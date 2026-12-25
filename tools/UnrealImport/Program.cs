@@ -6,7 +6,7 @@ internal static class Program{
     private static int Main(string[] Args){
         Console.OutputEncoding=Encoding.UTF8;
         if(Args.Length<3||!Directory.Exists(Args[0])||!Directory.Exists(Args[1])){
-            Console.Error.WriteLine("使い方: UnrealImport 書き出したフォルダー ゲームのフォルダー 名前空間 [マップの場所の一部]\n"
+            Console.Error.WriteLine("使い方: UnrealImport 書き出したフォルダー ゲームのフォルダー 名前空間 [マップの場所の一部] [使う分だけ]\n"
                 +"例: UnrealImport G:/UE/取り出し/ContentExamples Games/UE見本 UE見本 Blueprint_Overview");
             return 2;
         }
@@ -34,7 +34,14 @@ internal static class Program{
             Console.WriteLine($"形 {Convert.CopyModels()} 個を写し直した");
             return 0;
         }
-        var Code=new Code.Conversion(Source);
+        var Chosen=Levels.Where(Item=>Array.Exists(Filter.Split('|'),Name=>Item.Contains(Name,StringComparison.Ordinal))).ToList();
+        HashSet<string>? Only=null;
+        if(Args.Length>4&&Args[4]=="使う分だけ"){
+            Only=Reach.From(Source,Chosen,Levels.ToHashSet(StringComparer.Ordinal));
+            Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　たどって着いた素材 {Only.Count} 個");
+        }
+        bool Wanted(string Package)=>Only is null||Only.Contains(Package);
+        var Code=new Code.Conversion(Source,Wanted);
         Convert.Figures=Code;
         if(Filter=="図"){
             Code.Write([],[]);
@@ -48,16 +55,17 @@ internal static class Program{
         var Maps=new Maps(Source,Convert,Blueprints,new Templates(Source),Code,Sequences);
         var Added=new Added(Source,Convert);
         var Views=new List<Maps.View>();
-        foreach(var Package in Levels.Where(Item=>Array.Exists(Filter.Split('|'),Name=>Item.Contains(Name,StringComparison.Ordinal)))){
+        foreach(var Package in Chosen){
             Views.Add(Maps.Write(Package));
             Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　{Views[^1].Name}（物 {Views[^1].Actors} 個）");
         }
         // C# は全部の Blueprint を直すので、生み出す相手の場面も全部そろえる。
-        foreach(var Package in Parts.Union(Code.Scenes,StringComparer.Ordinal)){ Blueprints.Find(Package); }
+        foreach(var Package in Parts.Where(Wanted).Union(Code.Scenes,StringComparer.Ordinal)){ Blueprints.Find(Package); }
         foreach(var Item in Blueprints.All.ToArray()){ Blueprints.Write(Item); }
         Blueprints.Screens.Write();
-        foreach(var Package in Packages(".templates.json")){ Added.Write(Package); }
+        foreach(var Package in Packages(".templates.json").Where(Wanted)){ Added.Write(Package); }
         if(Environment.GetEnvironmentVariable("UE_NO_CODE") is null){
+            if(Only is not null){ Differences.Clean(Source,"場面","部品","ひな形"); }
             Code.Write(Blueprints.All.ToDictionary(static Item=>Item.Package,static Item=>Item.Scene,StringComparer.Ordinal),Added.Scenes);
         }
         if(Filter.Length==0||Filter is "Game" or "粒子"){
@@ -75,6 +83,7 @@ internal static class Program{
         Sequences.Write(Packages(".t3d"));
         Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　時間割 {Sequences.Count} 個");
         Table.Import(Code.Assets.Concat(Motions.Used).Concat(Sounds.Used).Concat(Sequences.Used).Distinct(StringComparer.Ordinal));
+        foreach(var Package in Code.Drawn){ Materials.MarkCanvas(Package); }
         Table.Write();
         WriteList(Source,Views);
         Materials.Finish();

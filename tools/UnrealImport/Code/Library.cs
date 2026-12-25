@@ -39,13 +39,15 @@ internal sealed partial class Library{
                         Result.Events.TryAdd(Entry.Name,Entry);
                     } else if(Type.Modifiers.Any(SyntaxKind.StaticKeyword)&&Method.Modifiers.Any(SyntaxKind.InternalKeyword)){
                         Result.Methods.TryAdd((Name,Entry.Name),Entry);
-                        Result.ByName.TryAdd(Entry.Name,Entry);
+                        // 操る図の節は、Blueprint から名前だけで呼ばれる関数ではない。
+                        if(Name!=ControlRigs.Works){ Result.ByName.TryAdd(Entry.Name,Entry); }
                     }
                 }
             }
         }
         return Result;
     }
+    internal LibraryMethod? Exact(string Class,string Name)=>this.Methods.GetValueOrDefault((Class,Name));
     private void AddStruct(string Name,TypeDeclarationSyntax Type){
         var Members=new Dictionary<string,string>(StringComparer.Ordinal);
         if(Type is RecordDeclarationSyntax{ ParameterList: { } Parameters }){
@@ -65,7 +67,7 @@ internal sealed partial class Library{
     }
     /// <summary>省ける実数の引数は「LogicalScalar?」と書く。渡す側は、ふつうの実数でよい。</summary>
     private static string Plain(string Type){
-        if(Type==Names.Real+"?"){ return Names.Real; }
+        if(Type.EndsWith('?')){ return Type[..^1]; }
         return Type;
     }
     private bool Inherits(string Class,string Parent){

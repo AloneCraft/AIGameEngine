@@ -1,6 +1,7 @@
 using System.Text.Json;
 namespace AIGameEngine.UnrealImport.Code;
-internal sealed record Variable(string Raw,string Name,GraphType Type);
+/// <param name="Context">状態木の節で、持ち主や操り手がひとりでに入る変数か。</param>
+internal sealed record Variable(string Raw,string Name,GraphType Type,bool Context=false);
 /// <summary>図の関数や出来事の形。</summary>
 internal sealed record Signature(string Name,List<(string Name,GraphType Type)> Inputs,List<(string Name,GraphType Type)> Outputs){
     /// <summary>この線の名前だけで、関数の名前が決まる。</summary>
@@ -17,13 +18,14 @@ internal sealed class BlueprintCode{
     internal bool Interface=>this.ParentPath.EndsWith(".Interface",StringComparison.Ordinal);
     internal List<Variable> Variables { get; }=[];
     /// <summary>部品の変数。値は部品の物なので、ECS には持たない。</summary>
-    internal HashSet<string> Components { get; }=new(StringComparer.Ordinal);
+    internal HashSet<string> Components { get; }=new(StringComparer.OrdinalIgnoreCase);
     internal List<Graph> Events { get; }=[];
     internal List<Graph> Functions { get; }=[];
     /// <summary>体の姿勢を作る図（AnimGraph）。</summary>
     internal Graph? Poses { get; private set; }
     internal Dictionary<string,UnrealObject> Macros { get; }=new(StringComparer.Ordinal);
-    internal Dictionary<string,Signature> Signatures { get; }=new(StringComparer.Ordinal);
+    /// <summary>UE の名前は大文字と小文字を区別しない。</summary>
+    internal Dictionary<string,Signature> Signatures { get; }=new(StringComparer.OrdinalIgnoreCase);
     internal List<string> Interfaces { get; }=[];
     internal List<TimeLine> TimeLines { get; }=[];
     /// <summary>画面の部品の値を、毎フレーム、関数か変数から読む結びつき。</summary>
@@ -37,7 +39,15 @@ internal sealed class BlueprintCode{
     }
     internal (BlueprintCode Owner,Variable Variable)? FindVariable(string Raw){
         foreach(var Item in this.Chain()){
-            if(Item.Variables.Find(Entry=>Entry.Raw==Raw) is { } Found){ return (Item,Found); }
+            if(Item.Variables.Find(Entry=>Entry.Raw.Equals(Raw,StringComparison.OrdinalIgnoreCase)) is { } Found){ return (Item,Found); }
+        }
+        return null;
+    }
+    /// <summary>変数か部品の、宣言したとおりの名前。図の中では、大文字と小文字が違うことがある。</summary>
+    internal string? Declared(string Raw){
+        if(this.FindVariable(Raw) is { } Known){ return Known.Variable.Name; }
+        foreach(var Item in this.Chain()){
+            if(Item.Components.TryGetValue(Raw,out var Found)){ return Names.Identifier(Found); }
         }
         return null;
     }
@@ -63,7 +73,7 @@ internal sealed class BlueprintCode{
             if(Key.StartsWith("NewVariables(",StringComparison.Ordinal)){
                 var Values=UnrealText.Struct(Value);
                 var Raw=UnrealText.Unquote(Values.GetValueOrDefault("VarName",""));
-                this.Variables.Add(new(Raw,Names.Identifier(Raw),GraphType.Read(UnrealText.Struct(Values.GetValueOrDefault("VarType")),"")));
+                this.Variables.Add(new(Raw,Names.Identifier(Raw),GraphType.Read(UnrealText.Struct(Values.GetValueOrDefault("VarType")),""),Graph.LocalizedText(Values.GetValueOrDefault("Category",""))=="Context"));
             } else if(Key.StartsWith("MacroGraphs(",StringComparison.Ordinal)&&this.GraphOf(Value) is { } Macro){
                 this.Macros[Macro.Name]=Macro;
             } else if(Key.StartsWith("Bindings(",StringComparison.Ordinal)){
@@ -157,19 +167,20 @@ internal sealed class BlueprintCode{
         }
     }
     /// <summary>曲線の点を「時刻,値,入る傾き,出る傾き,種類」の並びにする。色や位置の曲線は、成分ごとに 1 本。</summary>
-    private static List<string> Keys(string Text){
-        var Result=new List<string>();
+    private static List<string> Keys(string Text)=>[.. Lines(Text).Select(static Line=>string.Join(",",Line.Select(static Item=>"new("+string.Join(",",Item[..4].Select(Names.Number))+","+(int)Item[4]+")")))];
+    /// <summary>曲線の素材の点。1 つの点は、時刻、値、入る傾き、出る傾き、種類（0 が段、1 が直線、2 が滑らか）。</summary>
+    internal static List<double[][]> Lines(string Text){
+        var Result=new List<double[][]>();
         var Curve=UnrealText.Parse(Text).Children.FirstOrDefault();
         if(Curve is null){ return Result; }
         foreach(var (Key,Value) in Curve.Properties){
             if(!Key.StartsWith("FloatCurve",StringComparison.Ordinal)){ continue; }
-            var Points=UnrealText.Struct(UnrealText.Struct(Value).GetValueOrDefault("Keys")).Values.Select(static Item=>{
+            Result.Add([.. UnrealText.Struct(UnrealText.Struct(Value).GetValueOrDefault("Keys")).Values.Select(static Item=>{
                 var Point=UnrealText.Struct(Item);
-                var Kind=Point.GetValueOrDefault("InterpMode","RCIM_Linear") switch{ "RCIM_Cubic"=>"2","RCIM_Constant"=>"0",_=>"1" };
-                return "new("+string.Join(",",Names.Number(UnrealText.Number(Point.GetValueOrDefault("Time"),0)),Names.Number(UnrealText.Number(Point.GetValueOrDefault("Value"),0)),
-                    Names.Number(UnrealText.Number(Point.GetValueOrDefault("ArriveTangent"),0)),Names.Number(UnrealText.Number(Point.GetValueOrDefault("LeaveTangent"),0)),Kind)+")";
-            });
-            Result.Add(string.Join(",",Points));
+                double Read(string Name)=>UnrealText.Number(Point.GetValueOrDefault(Name),0);
+                var Kind=Point.GetValueOrDefault("InterpMode","RCIM_Linear") switch{ "RCIM_Cubic"=>2,"RCIM_Constant"=>0,_=>1 };
+                return new[]{ Read("Time"),Read("Value"),Read("ArriveTangent"),Read("LeaveTangent"),Kind };
+            })]);
         }
         return Result;
     }

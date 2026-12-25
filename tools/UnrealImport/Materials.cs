@@ -15,6 +15,10 @@ internal sealed class Materials(Source Source){
     }
     /// <summary>地形の材質が使う層の名前。並びは、頂点の色の成分（赤・緑・青・透け方）の順。</summary>
     internal List<string> Layers(string? Path)=>this.Programs.Layers(Path);
+    internal void MarkCanvas(string Package){
+        this.Import(Package);
+        this.Programs.MarkCanvas(Package);
+    }
     internal void Finish()=>this.Programs.WriteShared();
     /// <summary>材質の素材のパス。書き出しに無い材質なら空。</summary>
     internal string Import(string? Path){

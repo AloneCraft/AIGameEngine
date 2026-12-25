@@ -135,7 +135,7 @@ internal sealed class Niagara(Source Source,Convert Convert){
             });
         } else { return null; }
         Pieces.Add(Source.Root+".UE.UE粒の口",new(){
-            ["名前"]=Title,["数"]=Plan.Burst,["遅れ"]=Round(Plan.Delay),["周期"]=Round(Plan.Period),["一度"]=Plan.Once,["使う値"]=string.Join(';',Plan.Uses.Select(static Pair=>Pair.Key+"="+Pair.Value)),
+            ["名前"]=Title,["数"]=Plan.Burst,["遅れ"]=Round(Plan.Delay),["周期"]=Round(Plan.Period),["一度"]=Plan.Once,["通り道"]=Plan.Channel,["使う値"]=string.Join(';',Plan.Uses.Select(static Pair=>Pair.Key+"="+Pair.Value)),
         });
         var Place=Plan.Offset;
         Pieces.Items.Insert(0,(Convert.TransformType,UnrealImport.Place.Transform([Place[0]*0.01,Place[2]*0.01,-Place[1]*0.01],Turn,[1,1,1])));
@@ -174,6 +174,8 @@ internal sealed class Niagara(Source Source,Convert Convert){
     internal sealed class Plan{
         internal double Rate,Life=1,LifeJitter,SpeedJitter,Spread,Scatter,Gravity,Drag,Turbulence,TurbulenceDetail=0.7,Attraction,Vortex,Bounce=0.35,Delay,Period;
         internal int Burst;
+        /// <summary>図が書いた行を受け取る通り道の場所。</summary>
+        internal string Channel="";
         internal bool Once,Round,Collides;
         /// <summary>煙の箱の大きさ（cm）。</summary>
         internal double[]? Gas;

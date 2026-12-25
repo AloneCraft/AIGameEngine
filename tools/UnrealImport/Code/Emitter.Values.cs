@@ -159,6 +159,7 @@ internal sealed partial class Emitter{
         switch(Node.Kind){
             case "K2Node_VariableGet":return this.VariableValue(Node);
             case "K2Node_Self":return "this.self";
+            case "K2Node_AnimNodeReference":return "this.世.図の節(this.self,"+Names.Quote(Node.Text("Tag"))+")";
             case "K2Node_AnimGetter":return this.Getter(Node,Pin);
             case "K2Node_Literal":return Names.Literal(new("object"),Node.Values.Get("ObjectRef")??"");
             case "K2Node_CallFunction":
@@ -170,6 +171,8 @@ internal sealed partial class Emitter{
             case "K2Node_GetInputAxisValue":
             case "K2Node_Message":return this.CallText(Node,out _);
             case "K2Node_EnumEquality":return "("+this.Value(Node.In("A"))+"=="+this.Value(Node.In("B"))+")";
+            // 選択肢は、名前の文字のまま持っている。
+            case "K2Node_GetEnumeratorNameAsString" or "K2Node_GetEnumeratorName" when Node.Pins.Find(static Item=>!Item.Output) is { } Chosen:return this.Value(Chosen);
             case "K2Node_EnumInequality":return "("+this.Value(Node.In("A"))+"!="+this.Value(Node.In("B"))+")";
             case "K2Node_MakeStruct":return this.MakeStruct(Node,Pin);
             case "K2Node_BreakStruct":return this.Value(Node.DataIn.First());
@@ -349,18 +352,24 @@ internal sealed partial class Emitter{
         var Target=Node.In("self");
         var Parent=UnrealText.Reference(Reference.GetValueOrDefault("MemberParent"))??"";
         if(Target is null||Target.Links.Count==0){
-            if(this.Code.FindVariable(Raw) is not null||this.Code.HasComponent(Raw)){ return "this."+Name; }
-            if(this.Code.Chain().Any(Item=>Item.TimeLines.Exists(Line=>Line.Name==Raw))){ return "this.部品("+Names.Quote("時間軸:"+Raw)+")"; }
+            if(this.Code.Declared(Raw) is { } Own){ return "this."+Own; }
+            if(this.Code.Chain().Any(Item=>Item.TimeLines.Exists(Line=>Line.Name.Equals(Raw,StringComparison.OrdinalIgnoreCase)))){ return "this.部品("+Names.Quote("時間軸:"+Raw)+")"; }
             return this.NativeVariable(Parent,Name,"this.self",Node.DataOut.FirstOrDefault()?.Type);
         }
         if(this.OwnerOf(Parent) is { } Owner){
-            if(Owner.FindVariable(Raw) is not null||Owner.HasComponent(Raw)){ return "("+Owner.Name+"の動き.の(this.世,"+this.Value(Target)+")?."+Name+"??default!)"; }
+            if(Owner.Declared(Raw) is { } Known){ return "("+Owner.Name+"の動き.の(this.世,"+this.Value(Target)+")?."+Known+"??default!)"; }
         }
         return this.NativeVariable(Parent,Name,this.Value(Target),Node.DataOut.FirstOrDefault()?.Type);
     }
     /// <summary>変数の持ち主のクラス。書いていなければ、同じクラスのほかの物を指している。</summary>
     private BlueprintCode? OwnerOf(string Parent){
         if(Parent.Length==0){ return this.Code; }
+        // 書き出しによっては、場所が無く名前だけのことがある。
+        if(!Parent.Contains('/',StringComparison.Ordinal)){
+            if(Parent.EndsWith("_C",StringComparison.Ordinal)){ Parent=Parent[..^2]; }
+            if(this.Code.Name.Equals(Parent,StringComparison.OrdinalIgnoreCase)){ return this.Code; }
+            return null;
+        }
         return All.GetValueOrDefault(Source.Package(Parent));
     }
     private string NativeVariable(string Parent,string Name,string Target,GraphType? Type){
