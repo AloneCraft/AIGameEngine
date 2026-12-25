@@ -1,0 +1,53 @@
+{
+  "id": "4f64e378",
+  "request": "add-spell",
+  "procedure": "refactor-record",
+  "with": false,
+  "ai": "Claude Code 2.1.358（2026-12-25）",
+  "version": "2153f61983b196ccfa33944e3005ac13f222e2b562c22eed4ba401040c6ec31b",
+  "startedUtc": "2026-12-25T11:27:27.529Z",
+  "finishedUtc": "2026-12-25T11:41:13.756Z",
+  "passed": true,
+  "checks": [
+    {
+      "id": "own-tests",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    },
+    {
+      "id": "requested",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    },
+    {
+      "id": "kept",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    },
+    {
+      "id": "screen",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    },
+    {
+      "id": "scope",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    }
+  ],
+  "changed": [
+    "Games/灯守の旅/ルール/データ.cs",
+    "Games/灯守の旅/試験/進行.cs"
+  ],
+  "outside": [],
+  "fixes": null,
+  "defects": null,
+  "minutes": 1.6,
+  "cost": 0.69,
+  "note": null
+}
