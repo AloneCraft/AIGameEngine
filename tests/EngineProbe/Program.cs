@@ -45,10 +45,12 @@ internal static class Program{
         ["ui.binding-cost"]=UiBindingProbe.Cost,
         ["ui.binding-build"]=UiBindingProbe.Build,
         ["studio.cli"]=StudioCliProbe.Run,
-        ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run
+        ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run,
+        ["studio.cli-busy"]=StudioBusyProbe.Run
     };
 
     private static int Main(string[] Args){
+        if(Environment.GetEnvironmentVariable(StudioBusyProbe.PretendVariable) is {Length:>0} Signals){return StudioBusyProbe.Pretend(Signals);}
         if(Args is not [var Name,var Output]||!Probes.TryGetValue(Name,out var Probe)){
             Console.Error.WriteLine("使い方: EngineProbe 測定名 出力ファイル\n測定名: "+string.Join("、",Probes.Keys));
             return 2;

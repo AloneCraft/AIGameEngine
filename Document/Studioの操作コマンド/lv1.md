@@ -134,7 +134,7 @@ Linux の Studio でできないことは次のとおりです。
 
 ## 検査
 
-`features/studio.cli`。測定は `tests/EngineProbe` の `studio.cli` で、小さなゲームを作り、CLI だけで地図を編集してファイルを読み直します。保存していない地図があるときに × と「終了」で尋ねることと、`stop --discard` で尋ねずに閉じることも測ります。`studio.cli-unsaved` は、地図に保存していない変更があるままゲームを切り替えるときに、変更が黙って消えないかを測ります。どちらもリポジトリの直下で実行します。Linux では、検査が `start` を使わずに Studio を起動する場面もあるので、全体を仮の画面の中で動かします。同じ理由で、.NET を導入スクリプトで入れたときは `DOTNET_ROOT` も要ります。
+`features/studio.cli`。測定は `tests/EngineProbe` の `studio.cli` で、小さなゲームを作り、CLI だけで地図を編集してファイルを読み直します。保存していない地図があるときに × と「終了」で尋ねることと、`stop --discard` で尋ねずに閉じることも測ります。`studio.cli-unsaved` は、地図に保存していない変更があるままゲームを切り替えるときに、変更が黙って消えないかを測ります。`studio.cli-busy` は、AI の作業中に「終了」で閉じられること、AI のプロセスと作業コピーが残らないこと、使えない操作を断ることを測ります。本物の `codex` は起動せず、終わらない代わりのプロセスを使います。どれもリポジトリの直下で実行します。Linux では、検査が `start` を使わずに Studio を起動する場面もあるので、全体を仮の画面の中で動かします。同じ理由で、.NET を導入スクリプトで入れたときは `DOTNET_ROOT` も要ります。
 
 ```bash
 export DOTNET_ROOT="$HOME/.dotnet"
@@ -150,4 +150,8 @@ xvfb-run -a dotnet tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll studio.cl
 
 ```bash
 xvfb-run -a dotnet tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll studio.cli-unsaved studio-unsaved.json
+```
+
+```bash
+xvfb-run -a dotnet tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll studio.cli-busy studio-busy.json
 ```
