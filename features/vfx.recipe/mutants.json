@@ -21,10 +21,10 @@
   },
   {
     "id": "loose-frames",
-    "breaks": "飛ばしたコマが、元の動きと合うかを確かめない",
+    "breaks": "飛ばしたコマのずれを、決めた幅の 4 倍まで許す",
     "file": "plugins/Recipes/Cook/MotionBaker.cs",
-    "find": "To-From<LongestGap&&IsClose(From,To+1)",
-    "replace": "To-From<LongestGap",
+    "find": "File.Tolerance*0.98f",
+    "replace": "File.Tolerance*4f",
     "caughtBy": [
       "motion"
     ]
