@@ -1,4 +1,5 @@
 import { dotnet } from "./_framework/dotnet.js";
+import { createEffects } from "./effects.js";
 
 const canvas = document.querySelector("canvas");
 const status = document.querySelector("output");
@@ -165,8 +166,10 @@ async function start() {
     const environmentEntry={binding:2,resource:{buffer:environmentBuffer}};
     const skyGroup=device.createBindGroup({layout:skyPipeline.getBindGroupLayout(0),entries:[environmentEntry]});
     const environmentData=new Float32Array(12);
+    const effects=await createEffects(device,api);
     const meshes = new Map(), objects = [];
-    let hdr, depth, blit, meterGroup, previous, active = true, metering=false;
+    // 画面に出す画像と、明るさを測る画像の組。粒があるときは、粒を合わせた後の画像を使う。
+    let hdr, depth, plain, mixed, previous, active = true, metering=false;
     // 粗く描くときの大きさ（使わないときは null）と、実際に描く大きさ。
     let pixel=null, renderWidth=0, renderHeight=0;
     function outputLayout(){
@@ -219,13 +222,17 @@ async function start() {
         renderWidth=nextWidth;renderHeight=nextHeight;hdr?.destroy();depth?.destroy();
         api.Resize(renderWidth,renderHeight);
         hdr=device.createTexture({size:[renderWidth,renderHeight],format:"rgba16float",usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
-        depth=device.createTexture({size:[renderWidth,renderHeight],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT});
-        const hdrEntry={binding:1,resource:hdr.createView()};
-        blit=device.createBindGroup({layout:present.getBindGroupLayout(0),
-            entries:[hdrEntry,environmentEntry,{binding:3,resource:{buffer:exposureState}}]});
-        meterGroup=device.createBindGroup({layout:meterPipeline.getBindGroupLayout(0),entries:[hdrEntry,binsEntry,paramsEntry]});
+        depth=device.createTexture({size:[renderWidth,renderHeight],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
+        plain=bindImage(hdr);
+        mixed=undefined;
     }
-    function updateExposure(encoder,enabled,elapsed) {
+    function bindImage(image) {
+        const hdrEntry={binding:1,resource:image.createView()};
+        return {image,
+            blit:device.createBindGroup({layout:present.getBindGroupLayout(0),entries:[hdrEntry,environmentEntry,{binding:3,resource:{buffer:exposureState}}]}),
+            meter:device.createBindGroup({layout:meterPipeline.getBindGroupLayout(0),entries:[hdrEntry,binsEntry,paramsEntry]})};
+    }
+    function updateExposure(encoder,enabled,elapsed,meterGroup) {
         if(!enabled){
             if(metering) device.queue.writeBuffer(exposureState,0,neutralExposure);
             metering=false;
@@ -278,6 +285,7 @@ async function start() {
         if(!active) return;
         active=false;api.Stop();
         delete globalThis.aigeGamePlaySound;
+        effects.destroy();
         soundBuffers.clear();
         audio?.close().catch(error=>console.warn("CGE-AUDIO-DEVICE-ERROR",error));
         exposureBins.destroy();exposureState.destroy();exposureParams.destroy();
@@ -375,6 +383,7 @@ async function start() {
             environmentData.set(layout?[layout.x,layout.y,layout.scale,pixel.levels]:[0,0,0,0],8);
             device.queue.writeBuffer(environmentBuffer,0,environmentData);
             const encoder=device.createCommandEncoder();
+            const shown=effects.advance(encoder,y*renderHeight/renderWidth,y);
             if(hasShadow){
                 const shadows=encoder.beginRenderPass({label:"aige-directional-shadows",colorAttachments:[],depthStencilAttachment:{
                     view:shadowView,depthLoadOp:"clear",depthStoreOp:"store",depthClearValue:1}});
@@ -403,7 +412,7 @@ async function start() {
                 receiver.end();
             }
             const pass=encoder.beginRenderPass({colorAttachments:[{view:hdr.createView(),loadOp:"clear",storeOp:"store",clearValue:[3.84,4.64,5.6,0]}],
-                depthStencilAttachment:{view:depth.createView(),depthLoadOp:"clear",depthStoreOp:"discard",depthClearValue:1}});
+                depthStencilAttachment:{view:depth.createView(),depthLoadOp:"clear",depthStoreOp:shown.length?"store":"discard",depthClearValue:1}});
             if(environmentData[3]>0){
                 pass.setPipeline(skyPipeline);
                 pass.setBindGroup(0,skyGroup);
@@ -419,9 +428,15 @@ async function start() {
                 pass.draw(mesh.count);
             }
             pass.end();
-            updateExposure(encoder,frame[6]===1,elapsed);
+            let final=plain;
+            if(shown.length) {
+                const image=effects.draw(encoder,shown,hdr,depth);
+                if(mixed?.image!==image) mixed=bindImage(image);
+                final=mixed;
+            }
+            updateExposure(encoder,frame[6]===1,elapsed,final.meter);
             const screen=encoder.beginRenderPass({colorAttachments:[{view:surface.getCurrentTexture().createView(),loadOp:"clear",storeOp:"store",clearValue:[0,0,0,1]}]});
-            screen.setPipeline(present);screen.setBindGroup(0,blit);screen.draw(3);screen.end();
+            screen.setPipeline(present);screen.setBindGroup(0,final.blit);screen.draw(3);screen.end();
             device.queue.submit([encoder.finish()]);
             // 初回の素材準備はゲーム内の経過時間に含めない。
             previous=previous===undefined?performance.now():time;

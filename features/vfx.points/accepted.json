@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-25T07:08:21Z",
+  "sourceFingerprint": "52891d8459a575fe60a531673c997aea9922ca73cb6ebc9c22431b8addfaab75",
+  "freezeFingerprint": "6b97add4457c21882e01e58ecb736049da72aa4e9094b785e986a3fcfd0adf5c",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "build-game",
+    "birth-errors",
+    "placement",
+    "particles",
+    "pictures",
+    "cost"
+  ],
+  "mutants": [
+    "one-tick",
+    "world-float",
+    "ignore-owner",
+    "encoded-color",
+    "ignore-depth",
+    "keep-old",
+    "near-first",
+    "lose-fraction",
+    "no-limit",
+    "whole-capacity",
+    "draw-again"
+  ]
+}

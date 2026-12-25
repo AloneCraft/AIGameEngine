@@ -1,0 +1,13 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- 効果の値と曲線を場面に書いた小さなゲーム。tests/EngineProbe が写しを作り、値だけを変えてビルドし直したときに、計算を翻訳し直さないことを確かめる。 -->
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>EffectValuesProbe</RootNamespace>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

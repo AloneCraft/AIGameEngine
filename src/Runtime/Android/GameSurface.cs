@@ -28,6 +28,9 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     private readonly AdaptiveRenderResolution Resolution=new();
     private AndroidGpuFrameTiming? GpuTiming;
     private readonly PortableVirtualShadowPages VirtualShadows=new();
+    private readonly AndroidEffects Effects=new();
+    /// <summary>画面に出す画像。粒があるときは、粒を合わせた後の画像。</summary>
+    private int FinalColor;
     private PortableScene? Scene;
     private int Geometry,Sky,Display,Framebuffer,Color,Depth,Width,Height;
     private int RenderWidth,RenderHeight;
@@ -439,7 +442,8 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     public void OnSurfaceCreated(IGL10? Gl,EGLConfig? Config){
         this.GpuTiming=AndroidFrameReport.GpuTimingEnabled||AndroidFrameReport.GpuSynchronizationEnabled
             ?AndroidGpuFrameTiming.Create(AndroidFrameReport.GpuSynchronizationEnabled):null;
-        this.Buffers.Clear();this.Framebuffer=this.Color=this.Depth=0;
+        this.Buffers.Clear();this.Framebuffer=this.Color=this.Depth=this.FinalColor=0;
+        this.Effects.Start();
         this.ReceiverTexture=this.ReceiverFramebuffer=this.ReceiverWidth=this.ReceiverHeight=0;
         this.ReceiverNormal=this.OcclusionTexture=this.OcclusionFramebuffer=0;
         this.RenderWidth=this.RenderHeight=0;
@@ -580,7 +584,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         if(this.Framebuffer==0){
             int[] Id=[0];
             GL.GlGenTextures(1,Id,0);this.Color=Id[0];
-            GL.GlGenRenderbuffers(1,Id,0);this.Depth=Id[0];
+            GL.GlGenTextures(1,Id,0);this.Depth=Id[0];
             GL.GlGenFramebuffers(1,Id,0);this.Framebuffer=Id[0];
         }
         GL.GlBindTexture(GL.GlTexture2d,this.Color);
@@ -589,11 +593,16 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMinFilter,Filter);GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMagFilter,Filter);
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapS,GL.GlClampToEdge);
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapT,GL.GlClampToEdge);
-        GL.GlBindRenderbuffer(GL.GlRenderbuffer,this.Depth);
-        GL.GlRenderbufferStorage(GL.GlRenderbuffer,GL.GlDepthComponent16,Width,Height);
+        // 粒が場面の深度を読むので、画像にする。
+        GL.GlBindTexture(GL.GlTexture2d,this.Depth);
+        GL.GlTexImage2D(GL.GlTexture2d,0,GL.GlDepthComponent16,Width,Height,0,GL.GlDepthComponent,GL.GlUnsignedShort,null);
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMinFilter,GL.GlNearest);
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMagFilter,GL.GlNearest);
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapS,GL.GlClampToEdge);
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapT,GL.GlClampToEdge);
         GL.GlBindFramebuffer(GL.GlFramebuffer,this.Framebuffer);
         GL.GlFramebufferTexture2D(GL.GlFramebuffer,GL.GlColorAttachment0,GL.GlTexture2d,this.Color,0);
-        GL.GlFramebufferRenderbuffer(GL.GlFramebuffer,GL.GlDepthAttachment,GL.GlRenderbuffer,this.Depth);
+        GL.GlFramebufferTexture2D(GL.GlFramebuffer,GL.GlDepthAttachment,GL.GlTexture2d,this.Depth,0);
         if(GL.GlCheckFramebufferStatus(GL.GlFramebuffer)!=GL.GlFramebufferComplete){throw new InvalidOperationException("Log HDR framebuffer incomplete.");}
         this.RenderWidth=Width;this.RenderHeight=Height;
         this.PreparedShadow=null;
@@ -646,6 +655,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         int Culled=0;
         if(!Reuse){
             Culled=this.DrawGeometry(Frame);
+            this.DrawEffects(Frame);
             this.HasHdrFrame=true;
         }
         if(!Reuse||(Frame?.UnrealFilmic==true)!=(this.PreparedShadow?.UnrealFilmic==true)){
@@ -690,7 +700,14 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         GL.GlDisable(GL.GlDepthTest);GL.GlUseProgram(this.Display);
         GL.GlUniform1f(this.DisplayLevels,this.ColorLevels);
         GL.GlUniform2f(this.DisplayMode,Frame?.AtmosphereRadiance is not null?1:0,Frame?.UnrealFilmic==true?1:0);
-        GL.GlBindTexture(GL.GlTexture2d,this.Color);GL.GlDrawArrays(GL.GlTriangles,0,3);
+        GL.GlBindTexture(GL.GlTexture2d,this.FinalColor);GL.GlDrawArrays(GL.GlTriangles,0,3);
+    }
+    private void DrawEffects(PortableFrame? Frame){
+        this.FinalColor=this.Color;
+        if(Frame is null){return;}
+        var (X,Y,_)=this.LensOf(Frame.Camera);
+        int Filter=this.PixelLookSettings.IsEnabled||this.Resolution.Percent==100?GL.GlNearest:GL.GlLinear;
+        this.FinalColor=this.Effects.Draw(Frame.Effects,Frame.EffectView(X,Y),this.Color,this.Depth,this.RenderWidth,this.RenderHeight,Filter);
     }
     private bool EnsureDisplayCache(){
         if(this.DisplayCacheFramebuffer!=0){return true;}
@@ -713,16 +730,8 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     }
     private int DrawGeometry(PortableFrame? Frame){
         int Culled=0;
-        float HalfFov=Frame is null?0:MathF.Tan(Frame.Camera.FovYRadians/2);
-        float Y=Frame is null?0:1/HalfFov;
-        int Parallel=0;
-        if(Frame?.Camera.PortableOrthographicSize is >0 and var Size){
-            Parallel=1;
-            Y=2/Size;
-            // 空の色は光線の傾きで決まる。平行な光線は傾かない。
-            HalfFov=0;
-        }
-        float X=Y*this.ViewSize.Height/this.ViewSize.Width;
+        var (X,Y,HalfFov)=Frame is null?(0,0,0):this.LensOf(Frame.Camera);
+        int Parallel=Frame?.Camera.PortableOrthographicSize>0?1:0;
         var Occlusion=Frame?.AmbientOcclusion;
         if(Frame is not null&&Occlusion is { } Settings){this.RenderOcclusion(Frame,X,Y,Parallel,Settings.Intensity,Settings.RadiusMeters);}
         else {this.DeleteReceiverDepth();}
@@ -791,6 +800,17 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             }
         }
         return Culled;
+    }
+    /// <summary>投影の横と縦の倍率と、縦の見える角の半分の傾き。</summary>
+    private (float X,float Y,float HalfFov) LensOf(Camera Camera){
+        float HalfFov=MathF.Tan(Camera.FovYRadians/2);
+        float Y=1/HalfFov;
+        if(Camera.PortableOrthographicSize is >0 and var Size){
+            Y=2/Size;
+            // 空の色は光線の傾きで決まる。平行な光線は傾かない。
+            HalfFov=0;
+        }
+        return (Y*this.ViewSize.Height/this.ViewSize.Width,Y,HalfFov);
     }
     private void RenderOcclusion(PortableFrame Frame,float X,float Y,int Parallel,float Intensity,float Radius){
         int Width=(this.RenderWidth+1)/2,Height=(this.RenderHeight+1)/2;
@@ -878,6 +898,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         &&Before.Sun==After.Sun&&Before.Ambient==After.Ambient&&Before.AtmosphereRadiance==After.AtmosphereRadiance
         &&Before.LowerAmbient==After.LowerAmbient
         &&Before.AmbientOcclusion==After.AmbientOcclusion
+        &&Before.Effects==null&&After.Effects==null
         &&Before.Camera.PixelWidth==After.Camera.PixelWidth&&Before.Camera.PixelHeight==After.Camera.PixelHeight&&Before.Camera.PixelColorLevels==After.Camera.PixelColorLevels
         &&Before.ShadowBiasMeters==After.ShadowBiasMeters&&Before.ShadowView==After.ShadowView
         &&Before.Draws.AsSpan().SequenceEqual(After.Draws);

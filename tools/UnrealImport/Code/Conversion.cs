@@ -1,8 +1,9 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>すべての Blueprint を C# に直す。親・マクロ・自作の構造体は、たがいに使うので、先に全部読んでから書く。</summary>
-internal sealed class Conversion{
+internal sealed partial class Conversion{
     internal const string LevelSuffix=":レベル";
     /// <summary>時間割の中に書いた図（Director Blueprint）。</summary>
     internal const string DirectorSuffix=":進行役";
@@ -13,32 +14,88 @@ internal sealed class Conversion{
     /// <summary>自作の列挙。UE の場所から、内部の名前と表示の名前へ。</summary>
     private readonly SortedDictionary<string,List<(string Name,string Shown)>> Enums=new(StringComparer.Ordinal);
     private readonly Dictionary<string,Dictionary<string,UnrealObject>> MacroLibraries=new(StringComparer.Ordinal);
+    internal Inputs Inputs { get; }
+    internal Choosers Choosers { get; }
+    internal Rigs Rigs { get; }
+    internal ControlRigs ControlRigs { get; }
+    private readonly Dictionary<string,UnrealObject> PoseSets=new(StringComparer.Ordinal);
+    /// <summary>形ごとの、剛体を持つ骨。</summary>
+    internal Bodies Bodies { get; }=new();
+    internal Pulls Pulls { get; }
+    internal StateTrees Trees { get; }
     /// <summary>まだ用意していない関数などと、使っている数。</summary>
     internal SortedDictionary<string,int> Lacking { get; }=new(StringComparer.Ordinal);
     internal SortedDictionary<string,string> Shapes { get; private set; }=[];
     internal int Count=>this.All.Count;
-    internal Conversion(Source Source){
+    /// <param name="Wanted">取り込む Blueprint とマップか。</param>
+    internal Conversion(Source Source,Func<string,bool> Wanted){
         this.Source=Source;
         this.Library=Library.Read(Path.Combine(Source.Game,"画面","UE"));
         this.Names=new(this.Library);
+        this.Inputs=new(this.Names);
+        this.Pulls=new(this.Names);
+        this.Choosers=new(this.Names,this.Miss);
+        this.Rigs=new(this.Miss);
+        this.ControlRigs=new(Source,this.Library,this.Miss);
+        this.Trees=new(this.Names,this.All,this.Miss);
         foreach(var File_ in Directory.EnumerateFiles(Source.From,"*.t3d",SearchOption.AllDirectories).Order(StringComparer.Ordinal)){
             var Path_="/"+Path.GetRelativePath(Source.From,File_)[..^4].Replace('\\','/');
             switch(ClassOf(File_)){
                 case "/Script/Engine.Blueprint":
                 case "/Script/UMGEditor.WidgetBlueprint":
-                case "/Script/Engine.AnimBlueprint":this.Add(Path_,File_,Source.NameOf(Path_));break;
-                case "/Script/Engine.LevelScriptBlueprint":{
-                    var Map=Path_[..^".level".Length];
-                    this.Add(Map+LevelSuffix,File_,Source.NameOf(Map)+"のレベル");
+                case "/Script/Engine.AnimBlueprint":{
+                    // 名前は、取り込む範囲によらず同じにする。
+                    var Name=Source.NameOf(Path_);
+                    if(Wanted(Path_)){ this.Add(Path_,File_,Name); }
                     break;
                 }
-                case "/Script/LevelSequence.LevelSequence":this.Add(Path_+DirectorSuffix,File_,Source.NameOf(Path_)+"の進行役");break;
+                case "/Script/Engine.LevelScriptBlueprint":{
+                    var Map=Path_[..^".level".Length];
+                    if(Wanted(Map)){ this.Add(Map+LevelSuffix,File_,Source.NameOf(Map)+"のレベル"); }
+                    break;
+                }
+                case "/Script/Engine.PoseAsset":this.PoseSets.Add(Path_,UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0]);break;
+                case "/Script/LevelSequence.LevelSequence":{
+                    var Name=Source.NameOf(Path_);
+                    if(Wanted(Path_)){ this.Add(Path_+DirectorSuffix,File_,Name+"の進行役"); }
+                    break;
+                }
+                case "/Script/EnhancedInput.InputAction":
+                    if(Wanted(Path_)){ this.Inputs.AddAction(Path_,File_); }
+                    break;
+                case "/Script/EnhancedInput.InputMappingContext":
+                    if(Wanted(Path_)){ this.Inputs.AddContext(Path_,File_); }
+                    break;
+                case "/Script/Chooser.ChooserTable":
+                    if(Wanted(Path_)){ this.Choosers.Add(Path_,File_); }
+                    break;
+                case "/Script/Engine.PhysicsAsset":this.Bodies.Add(Path_,File_);break;
+                case "/Script/PhysicsControl.PhysicsControlAsset":
+                    if(Wanted(Path_)){ this.Pulls.Add(Path_,File_); }
+                    break;
+                case "/Script/IKRig.IKRigDefinition":
+                    if(Wanted(Path_)){ this.Rigs.Add(Path_,File_); }
+                    break;
+                case "/Script/ControlRigDeveloper.ControlRigBlueprint":{
+                    var Name=Source.NameOf(Path_);
+                    if(Wanted(Path_)){ this.ControlRigs.Add(Path_,File_,Name); }
+                    break;
+                }
+                case "/Script/ProxyTable.ProxyTable":
+                    if(Wanted(Path_)){ this.Choosers.AddProxies(Path_,File_); }
+                    break;
+                case "/Script/StateTreeModule.StateTree":
+                    if(Wanted(Path_)){ this.Trees.Add(Path_,File_); }
+                    break;
+                case "/Script/AIModule.EnvQuery":
+                    if(Wanted(Path_)){ this.Trees.AddQuery(Path_,File_); }
+                    break;
                 case "/Script/CoreUObject.UserDefinedStruct":this.AddStruct(Path_,File_);break;
                 case "/Script/Engine.UserDefinedEnum":this.AddEnum(Path_,File_);break;
             }
         }
         foreach(var Item in this.All.Values){ Item.Parent=this.All.GetValueOrDefault(Source.Package(Item.ParentPath)); }
-        foreach(var Item in this.All.Values){ Item.ReadGraphs(this.Macro,this.Miss); }
+        foreach(var Item in this.All.Values){ Item.ReadGraphs(Path_=>this.Macro(Item,Path_),this.Miss); }
     }
     /// <summary>1 行目の Class だけを読む。</summary>
     internal static string ClassOf(string File_){
@@ -88,9 +145,11 @@ internal sealed class Conversion{
         }
         this.Enums[Package]=Rows;
     }
-    private UnrealObject? Macro(string Path_){
+    /// <param name="User">マクロを使う Blueprint。自分のマクロは、場所の無い「名前:マクロ」で書いてある。</param>
+    private UnrealObject? Macro(BlueprintCode User,string Path_){
         var Colon=Path_.LastIndexOf(':');
         if(Colon<0){ return null; }
+        if(!Path_.Contains('/',StringComparison.Ordinal)){ return User.Macros.GetValueOrDefault(Path_[(Colon+1)..]); }
         var Package=Source.Package(Path_[..Colon]);
         if(this.All.TryGetValue(Package,out var Known)&&Known.Macros.TryGetValue(Path_[(Colon+1)..],out var Own)){ return Own; }
         if(!this.MacroLibraries.TryGetValue(Package,out var Found)){
@@ -111,12 +170,41 @@ internal sealed class Conversion{
             Written.Add(Name+".g.cs");
             Source.Write(Path.Combine(Folder,Name+".g.cs"),Text);
         }
-        var Emitter=new Emitter(this.All,this.Library,this.Names,this.Miss){ RootName=this.Source.Root };
-        foreach(var Item in this.All.Values.OrderBy(static Item=>Item.Name,StringComparer.Ordinal)){ Save(Item.Name,Emitter.Write(Item)); }
+        var Emitter=new Emitter(this.All,this.Library,this.Names,this.Miss){ RootName=this.Source.Root,Choosers=this.Choosers,Rigs=this.Rigs,ControlRigs=this.ControlRigs,PoseSets=this.PoseSets,Bodies=this.Bodies,Pulls=this.Pulls };
+        foreach(var Item in this.All.Values.OrderBy(static Item=>Item.Name,StringComparer.Ordinal)){ 
+            var Text=Emitter.Write(Item);
+            this.NoteDrawn(Text);
+            Save(Item.Name,Text);
+        }
         this.Shapes=Emitter.Shapes;
+        foreach(var (Name,Text) in this.ControlRigs.Write(this.Header().ToString())){ Save(Name,Text); }
+        var Rigs=this.Header();
+        this.ControlRigs.WriteTable(Rigs);
+        Save("操りの表",Rigs.ToString());
+        var Reaching=this.Header();
+        this.Rigs.WriteTable(Reaching);
+        Save("骨組みの表",Reaching.ToString());
+        var Shaking=this.Header();
+        Shakes.Write(Shaking,this.All.Values.Where(Shakes.Is).OrderBy(static Item=>Item.Package,StringComparer.Ordinal),this.Miss);
+        Save("揺れの表",Shaking.ToString());
+        var Parts=this.Header();
+        this.Bodies.Write(Parts,this.Source,this.Names.Assets,this.Miss);
+        Save("剛体の表",Parts.ToString());
+        var Pulling=this.Header();
+        this.Pulls.Write(Pulling);
+        Save("引き寄せの表",Pulling.ToString());
         Save("自作の型",this.WriteTypes());
         Save("クラスの表",this.WriteClasses(Scenes));
         Save("変数の置き場",this.WriteStorage());
+        var Keys=this.Header();
+        this.Inputs.Write(Keys,this.All.Keys.Order(StringComparer.Ordinal).Select(Package=>(Package,UnrealText.Reference(this.Defaults(Package).Select(static Item=>Item?.Get("InputMapping")).FirstOrDefault(static Item=>Item is not null)))).Where(static Item=>Item.Item2 is not null).Select(static Item=>(Item.Package,Source.Package(Item.Item2!))));
+        Save("入力の表",Keys.ToString());
+        var Picks=this.Header();
+        this.Choosers.Write(Picks);
+        Save("選び表の表",Picks.ToString());
+        var Trees=this.Header();
+        this.Trees.Write(Trees);
+        Save("状態木の表",Trees.ToString());
         Save("ひな形の表",this.WriteAdded(Added));
         foreach(var Old in Directory.EnumerateFiles(Folder,"*.g.cs")){
             // 粒子の表は、粒子を取り込むときだけ書き直す。範囲を絞って取り込んだときは、前の物を残す。
@@ -143,12 +231,24 @@ internal sealed class Conversion{
         }
         return Text.Append("    };\n}\n").ToString();
     }
+    /// <summary>図が画像へ描く材質。描く関数を使うクラスが指している素材のうち、材質の物。</summary>
+    internal SortedSet<string> Drawn { get; }=new(StringComparer.Ordinal);
+    [GeneratedRegex("物\\.素材\\(\"(?<path>/[^\"]+)\"\\)")]private static partial Regex AssetText();
+    private void NoteDrawn(string Text){
+        if(!Text.Contains(".DrawMaterialToRenderTarget(",StringComparison.Ordinal)&&!Text.Contains(".K2_DrawMaterial(",StringComparison.Ordinal)){ return; }
+        foreach(Match Item in AssetText().Matches(Text)){
+            var Package=Source.Package(Item.Groups["path"].Value);
+            if(File.Exists(this.Source.File(Package,".material.json"))){ this.Drawn.Add(Package); }
+        }
+    }
     /// <summary>図の値が指している素材。</summary>
     internal IEnumerable<string> Assets=>this.Names.Assets;
     /// <summary>場面を持つクラスか。関数だけの集まりと、呼び方だけの約束（インターフェイス）と、マップに直に書いた図は、置く物ではない。</summary>
     internal bool HasScene(string Package)=>this.All.TryGetValue(Package,out var Code)&&!Code.Interface&&!Package.EndsWith(LevelSuffix,StringComparison.Ordinal)&&!Package.EndsWith(DirectorSuffix,StringComparison.Ordinal)&&!Code.Chain().Last().ParentPath.EndsWith("FunctionLibrary",StringComparison.Ordinal);
     /// <summary>図のどこかで、この名前の関数を呼ぶか。</summary>
     internal bool Calls(string Package,string Function)=>this.All.TryGetValue(Package,out var Code)&&Code.Events.Concat(Code.Functions).SelectMany(static Item=>Item.Nodes).Any(Node=>Node.Kind=="K2Node_CallFunction"&&Node.Member("FunctionReference").Name==Function);
+    /// <summary>構築処理の中で、部品を足すか。</summary>
+    internal bool Builds(string Package)=>this.All.TryGetValue(Package,out var Code)&&Code.Functions.Where(static Item=>Item.Name=="UserConstructionScript").SelectMany(static Item=>Item.Nodes).Any(static Node=>Node.Kind=="K2Node_AddComponent");
     internal IEnumerable<string> Scenes=>this.All.Keys.Where(this.HasScene);
     internal bool Has(string Package)=>this.All.ContainsKey(Package);
     /// <summary>クラスの場所から、動きを作る関数へ。</summary>
@@ -192,20 +292,17 @@ internal sealed class Conversion{
             var Members=new JsonObject();
             foreach(var Variable in Owner.Variables){
                 if(Owner.Components.Contains(Variable.Raw)||this.Names.Type(Variable.Type)==Names.Unknown){ continue; }
-                var Written=Layers.Where(static Item=>Item is not null).Select(Item=>Text(Item!,Variable)).FirstOrDefault(static Item=>Item is not null);
-                if(Written is null||this.Names.Json(Variable.Type,Written) is not { } Json){ continue; }
+                // 書いてあるのは、親と違う項目だけ。場面の部品は値を丸ごと持つので、親の値に重ねてから書く。
+                if(!Layers.Any(Item=>Inherited.Has(Item,Variable.Raw))){ continue; }
+                var Written=Inherited.Read([.. Layers,.. this.Defaults(Package)],Variable.Raw)!;
+                JsonNode? Json=new JsonArray();
+                if(Written!="()"||Variable.Type.Container is "None" or "Map"){ Json=this.Names.Json(Variable.Type,Written); }
+                if(Json is null){ continue; }
                 var Name=Variable.Name.TrimStart('@');
                 if(Name==Owner.Name){ Name+="_"; }
                 Members[Name]=Json;
             }
             if(Everything||Own&&Owner==Code||Members.Count>0){ yield return (this.Source.Root+".変換."+Owner.Name,Members); }
         }
-    }
-    /// <summary>並びは「名前(番号)=値」の行に分かれている。</summary>
-    private static string? Text(UnrealObject Values,Variable Variable){
-        if(Values.Get(Variable.Raw) is { } Single){ return Single; }
-        var Rows=Values.Properties.Where(Item=>Item.Key.StartsWith(Variable.Raw+"(",StringComparison.Ordinal)).Select(static Item=>Item.Value).ToArray();
-        if(Rows.Length==0){ return null; }
-        return "("+string.Join(",",Rows)+")";
     }
 }

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "never-cleared-queue",
+    "breaks": "頼まれた描画を、毎フレーム描き直す",
+    "file": "src/Runtime/Windows/SurfaceCanvases.cs",
+    "find": "        this.Queue.Clear();\n",
+    "replace": "",
+    "caughtBy": ["picture"]
+  },
+  {
+    "id": "wrong-area",
+    "breaks": "画像の一部へ描くとき、置き場所を使わない",
+    "file": "src/Windows/Graphics/StageRenderer.Canvases.cs",
+    "find": "this.CanvasRows[First-2]=new(Draw.Right,Draw.Down.X,Draw.Down.Y);",
+    "replace": "this.CanvasRows[First-2]=new(1f,0f,0f,1f);",
+    "caughtBy": ["picture"]
+  },
+  {
+    "id": "lost-values",
+    "breaks": "材質の値を渡さない",
+    "file": "src/Windows/Graphics/StageRenderer.Canvases.cs",
+    "find": "            this.WriteInputs(Material,this.CanvasRows.AsSpan(First,Material.Program.Document.RowCount));\n",
+    "replace": "",
+    "caughtBy": ["picture"]
+  }
+]

@@ -4,7 +4,7 @@ UE のエディターでしか読めないため Python で書く。プロジェ
 使い方: UnrealEditor-Cmd <uproject> -run=pythonscript -script=<このファイルの絶対パス> -AllowCommandletRendering
 環境変数:
   AIGE_UNREAL_OUT    書き出し先。素材の場所（/Game/...）と同じ並びでフォルダーを作る。
-  AIGE_UNREAL_KINDS  書き出す種類（コンマ区切り）。text, parts, timeline, template, level, view, ground, material, map, mesh, skeletal, anim, texture, sound, collision, collection, animinfo
+  AIGE_UNREAL_KINDS  書き出す種類（コンマ区切り）。text, parts, timeline, template, level, view, ground, stream, material, map, mesh, skeletal, anim, texture, sound, collision, collection, animinfo, morph, rig
   AIGE_UNREAL_ONLY   この文字で始まる場所だけを書き出す（省略すると全部）。
   AIGE_UNREAL_LIST   パッケージ名を 1 行ずつ書いたファイル。/Game の外にある、使っている素材だけを書き出すときに使う。
 途中で落ちても、もう一度動かせば続きから進む。落ちた素材は failed.txt に残して飛ばす。
@@ -27,6 +27,8 @@ FAILED = os.path.join(OUT, "failed.txt")
 # text は、中身を UE の文字の形（T3D）で書き出す種類。Blueprint のノードとつながり、材質の式、粒子の設定などが入る。
 MODELS = {"mesh": {"StaticMesh"}, "skeletal": {"SkeletalMesh"}, "anim": {"AnimSequence"}}
 MATERIALS = {"Material", "MaterialInstanceConstant"}
+# 図を持ち、ほかの図から使われる種類。
+GRAPHS = MATERIALS | {"MaterialFunction", "MaterialFunctionInstance", "MaterialParameterCollection"}
 IMAGES = {"Texture2D", "TextureCube", "Texture2DArray", "VolumeTexture"}
 BLUEPRINTS = {"Blueprint", "WidgetBlueprint", "AnimBlueprint", "ControlRigBlueprint"}
 SKIP_TEXT = set().union(*MODELS.values()) | IMAGES | {"World", "SoundWave", "MapBuildDataRegistry", "ObjectRedirector", "GeometryCollection",
@@ -311,6 +313,26 @@ def export_level(package, path):
     write_timelines(text.replace("\r", ""), package, path[:-len(".t3d")] + ".timelines.json")
 
 
+def read_flag(value):
+    """同じ名前の項目と関数がある物は、版によって、値か関数のどちらかが返る。"""
+    return bool(value() if callable(value) else value)
+
+
+def export_streams(package, path):
+    """マップが出し入れする、ほかのマップ。始めから要る物と、置き方も書く。"""
+    if not unreal.EditorLoadingAndSavingUtils.load_map(package):
+        raise RuntimeError("マップを開けない")
+    rows = []
+    for stream in unreal.ObjectIterator(unreal.LevelStreaming):
+        if not stream.get_path_name().startswith(package + "."):
+            continue
+        always = isinstance(stream, unreal.LevelStreamingAlwaysLoaded)
+        rows.append({"map": str(stream.get_editor_property("world_asset").get_path_name()).split(".")[0], "always": always, "world": transform(stream.get_editor_property("level_transform")),
+                     "loaded": always or read_flag(stream.should_be_loaded), "visible": always or read_flag(stream.should_be_visible)})
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(rows, file, ensure_ascii=False)
+
+
 def export_ground(package, path):
     """分けて読み込む地形の区画。UE は、マップの文字の書き出しからこの区画だけを除くので、1 つずつ書く。"""
     if not unreal.EditorLoadingAndSavingUtils.load_map(package):
@@ -325,7 +347,7 @@ def export_animation_facts(asset, path):
     """動き 1 つの、形の素材に入らない情報。足し合わせ用の動きか、その元の姿勢、速さ、途中の知らせ、曲線。"""
     library = unreal.AnimationLibrary
     row = {"length": library.get_sequence_length(asset)}
-    for name in ("additive_anim_type", "ref_pose_type", "ref_frame_index", "ref_pose_seq", "rate_scale", "enable_root_motion", "force_root_lock"):
+    for name in ("additive_anim_type", "ref_pose_type", "ref_frame_index", "ref_pose_seq", "rate_scale", "loop", "enable_root_motion", "force_root_lock"):
         try:
             value = asset.get_editor_property(name)
         except Exception:
@@ -377,6 +399,34 @@ def export_view(package, path):
         component.capture_scene()
     unreal.RenderingLibrary.export_render_target(world, image, os.path.dirname(path), os.path.basename(path))
     editor.destroy_actor(capture)
+
+
+def export_morphs(mesh, path):
+    """形の差分（モーフ）の名前。形のファイルには名前が入らないので、同じ並びで残す。"""
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump([str(name) for name in mesh.get_all_morph_target_names()], file, ensure_ascii=False)
+
+
+def export_rig(blueprint, path):
+    """骨を操る図（ControlRig）の、骨・つまみ・空の節・曲線の並び。文字の書き出しに入らないので、別に書く。"""
+    hierarchy = blueprint.get_editor_property("hierarchy")
+    rows = []
+    for key in hierarchy.get_all_keys(True):
+        kind = str(key.type).split(".")[-1].split(":")[0]
+        row = {"type": kind, "name": str(key.name)}
+        if kind != "CURVE":
+            row["local"] = transform(hierarchy.get_local_transform(key, True))
+            row["global"] = transform(hierarchy.get_global_transform(key, True))
+            row["parents"] = [{"type": str(parent.type).split(".")[-1].split(":")[0], "name": str(parent.name)} for parent in hierarchy.get_parents(key, False)]
+            if len(row["parents"]) > 1:
+                row["weights"] = [weight.export_text() for weight in hierarchy.get_parent_weight_array(key, True)]
+        if kind == "CONTROL":
+            row["offset"] = transform(hierarchy.get_global_control_offset_transform(key, True))
+            row["settings"] = hierarchy.get_control_settings(key).export_text()
+            row["value"] = hierarchy.get_control_value(key, unreal.RigControlValueType.INITIAL).export_text()
+        rows.append(row)
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(rows, file, ensure_ascii=False)
 
 
 def export_collision(mesh, path):
@@ -438,8 +488,24 @@ def listed():
         return
     with open(LIST, encoding="utf-8") as file:
         for line in file:
-            if line.strip():
+            if line.strip().endswith("+"):
+                yield from with_parts(registry, line.strip()[:-1])
+            elif line.strip():
                 yield from registry.get_assets_by_package_name(line.strip())
+
+
+def with_parts(registry, package):
+    """材質 1 つと、その図が使う親の材質・関数・値の集まり。一覧の行の終わりに + を付けると、こちらになる。"""
+    waiting, seen = [package], set()
+    while waiting:
+        now = waiting.pop()
+        if now in seen or now.startswith("/Script/"):
+            continue
+        seen.add(now)
+        found = list(registry.get_assets_by_package_name(now))
+        if any(str(data.asset_class_path.asset_name) in GRAPHS for data in found):
+            yield from found
+            waiting += [str(name) for name in registry.get_dependencies(now, unreal.AssetRegistryDependencyOptions()) or []]
 
 
 def export_texture(asset, path):
@@ -473,6 +539,10 @@ def jobs():
                 yield package, data, ".dds", export_texture
         if "animinfo" in KINDS and kind == "AnimSequence":
             yield package, data, ".anim.json", export_animation_facts
+        if "morph" in KINDS and kind == "SkeletalMesh":
+            yield package, data, ".morph.json", export_morphs
+        if "rig" in KINDS and kind == "ControlRigBlueprint":
+            yield package, data, ".rig.json", export_rig
         if "collision" in KINDS and kind == "StaticMesh":
             yield package, data, ".collision.json", export_collision
         if "collection" in KINDS and kind == "GeometryCollection":
@@ -489,6 +559,8 @@ def jobs():
             yield package, None, ".level.t3d", export_level
         if "ground" in KINDS and kind == "World":
             yield package, None, ".ground.t3d", export_ground
+        if "stream" in KINDS and kind == "World":
+            yield package, None, ".stream.json", export_streams
         if "view" in KINDS and kind == "World":
             yield package, None, ".view.png", export_view
         if "map" in KINDS and kind == "World":

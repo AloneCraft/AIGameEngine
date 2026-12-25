@@ -1,0 +1,26 @@
+[
+  {
+    "id": "no-anchor",
+    "breaks": "始めの関節も動かすとき、親を留め具にしない",
+    "file": "src/Runtime/Animation/RagdollBones.cs",
+    "find": "this.Anchor=Skeleton.ParentOf(this.Root);",
+    "replace": "this.Anchor=-1;",
+    "caughtBy": ["bones"]
+  },
+  {
+    "id": "lost-parent",
+    "breaks": "名指しされない関節を飛ばすと、その先の骨がつながらない",
+    "file": "src/Runtime/Animation/RagdollBones.cs",
+    "find": "if(Skipped){ BoneOf[Joint]=ParentBone;continue; }",
+    "replace": "if(Skipped){ continue; }",
+    "caughtBy": ["bones"]
+  },
+  {
+    "id": "always-root",
+    "breaks": "足元の基準点にも、いつも剛体を付ける",
+    "file": "src/Runtime/Animation/RagdollBones.cs",
+    "find": "if(!Chosen.Contains(Skeleton.JointNames[Joint])){ continue; }",
+    "replace": "",
+    "caughtBy": ["bones"]
+  }
+]

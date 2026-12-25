@@ -62,7 +62,8 @@ internal static class GameSystemBatchPlanner {
             for(var First=0;First<Systems.Length;First++){
                 bool[]Ordered=Reachable(First,Dependents);
                 for(var Second=First+1;Second<Systems.Length;Second++){
-                    if(Ordered[Second]){ continue; }
+                    // 画面の値を集める System は、前後の順をたどる時にだけ使う。描く前に集める物だけは、同じ部品を書く System より後に動くべきなので残す。
+                    if(Ordered[Second]||UiBindingEmitter.IsOrderFree(Systems[First])||UiBindingEmitter.IsOrderFree(Systems[Second])){ continue; }
                     // 同じ順に並んでいるので、後のものから前のものへの辺はない。
                     var Shared=Steps[First].SelectMany(Left=>Steps[Second].Select(Right=>SharedWrite(Left,Right))).FirstOrDefault(static Name=>Name is not null);
                     if(Shared is null){ continue; }
@@ -71,15 +72,22 @@ internal static class GameSystemBatchPlanner {
             }
             while(Pairs.Count>0){
                 var Subject=Enumerable.Range(0,Systems.Length)
-                    .OrderByDescending(System=>Pairs.Count(Pair=>Pair.First==System||Pair.Second==System)).ThenByDescending(static System=>System).First();
+                    .OrderBy(System=>UiBindingEmitter.IsMade(Systems[System])||!Pairs.Any(Pair=>Pair.First==System||Pair.Second==System))
+                    .ThenByDescending(System=>Pairs.Count(Pair=>Pair.First==System||Pair.Second==System)).ThenByDescending(static System=>System).First();
                 var Others=Pairs.Where(Pair=>Pair.First==Subject||Pair.Second==Subject).Select(Pair=>Pair.Second==Subject
-                    ?$"after '{Systems[Pair.First].ClassFullyQualifiedName}' ('{Pair.Shared}')"
-                    :$"before '{Systems[Pair.Second].ClassFullyQualifiedName}' ('{Pair.Shared}')");
+                    ?$"after '{Systems[Pair.First].ClassFullyQualifiedName}' ('{Pair.Shared}'{Hint(Systems[Pair.First])})"
+                    :$"before '{Systems[Pair.Second].ClassFullyQualifiedName}' ('{Pair.Shared}'{Hint(Systems[Pair.Second])})");
                 yield return Diagnostic.Create(GameSystemDiagnostics.SystemOrderIsNotDeclared,Systems[Subject].DeclarationLocation,
                     Systems[Subject].ClassFullyQualifiedName,string.Join(", ",Others));
                 Pairs.RemoveAll(Pair=>Pair.First==Subject||Pair.Second==Subject);
             }
         }
+    }
+
+    /// <summary>作った System の名前は、ゲームの属性に書いても、生成器が読む時にはまだ無い。代わりに書ける名前を案内する。</summary>
+    private static string Hint(GameSystemResult Other){
+        if(!UiBindingEmitter.IsMade(Other)){ return string.Empty; }
+        return "; generated, so declare RunsBefore(typeof(CSharpGameEngine.Runtime.Windows.UiScreenGather)) instead";
     }
 
     /// <summary>それぞれの処理を、待つ相手の次の組へ入れる。相手がなければ最初の組へ入れる。</summary>

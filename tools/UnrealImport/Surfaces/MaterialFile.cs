@@ -81,7 +81,10 @@ internal sealed class Overrides{
                 var Name=Key.Split('(')[0];
                 if(Name is "ScalarParameterValues" or "VectorParameterValues" or "TextureParameterValues"){
                     var Row=UnrealText.Struct(Value);
-                    if(ParameterName(Row) is not{ }Parameter||!Row.TryGetValue("ParameterValue",out var Text)){ continue; }
+                    if(ParameterName(Row) is not{ }Parameter){ continue; }
+                    // UE は、ゼロ（色なら黒）の値を書き出さない。「変えていない」のではない。
+                    var Text=Row.GetValueOrDefault("ParameterValue")??Name switch{ "ScalarParameterValues"=>"0","VectorParameterValues"=>"(R=0,G=0,B=0,A=0)",_=>null };
+                    if(Text is null){ continue; }
                     if(Name=="TextureParameterValues"){ this.Textures[Parameter]=Text; } else { this.Numbers[Parameter]=Text; }
                 }
                 if(Name is "StaticParametersRuntime" or "StaticParameters"){
@@ -118,12 +121,6 @@ internal sealed class Overrides{
         return null;
     }
     private static IEnumerable<Dictionary<string,string>> Rows(Dictionary<string,string> Parts,string Name)=>UnrealText.Struct(Parts.GetValueOrDefault(Name)).Values.Select(UnrealText.Struct);
-}
-internal static class ArrayText{
-    /// <summary><c>Name(0)</c>、<c>Name(1)</c> と並ぶ項目。UE は既定と同じ項目を書かないので、番号は飛ぶことがある。</summary>
-    internal static IEnumerable<(int Index,string Text)> Rows(this UnrealObject Object,string Name)=>Object.Properties
-        .Where(Item=>Item.Key.StartsWith(Name+"(",StringComparison.Ordinal))
-        .Select(Item=>((int)UnrealText.Number(Item.Key[(Name.Length+1)..^1],0),Item.Value)).OrderBy(static Item=>Item.Item1);
 }
 internal static class Numbers{
     internal static string Text(double Value){

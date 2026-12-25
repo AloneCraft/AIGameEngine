@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
@@ -15,6 +16,12 @@ public struct Ragdoll() {
     public bool Active=false;
     /// <summary>物理で動かし始める関節。空なら体の全部。<c>spine</c> なら上半身だけになり、その関節自身は動きに付いたままになる。</summary>
     public string Root="";
+    /// <summary><see cref="Root"/> の関節自身も物理で動かす。親の関節を動きに付いた留め具にして、そこからぶら下げる。</summary>
+    public bool RootMoves=false;
+    /// <summary>物理の姿勢を混ぜる割合（0～1）。0 なら、剛体は動くが見た目は動きのまま。</summary>
+    public float Weight=1f;
+    /// <summary>剛体を作る関節の名前を「|」で区切って並べる。空なら骨格の形から選ぶ。</summary>
+    public string Joints="";
     /// <summary>動きを追いかける強さ（0～1）。0 なら力が抜けた体。</summary>
     public LogicalScalar Strength=LogicalScalar.Zero;
     /// <summary>体全体の重さ（kg）。</summary>
@@ -43,84 +50,6 @@ public struct RagdollBody {
     /// <summary><see cref="RagdollBones"/> の番号。</summary>
     public int Bone;
 }
-/// <summary>どの関節にどんな剛体を付けるか。骨格の形から決める。</summary>
-internal sealed class RagdollBones {
-    internal readonly record struct Bone(int Joint,int Parent,Vector3 Centre,Quaternion Turn,float Radius,float HalfHeight);
-    internal readonly List<Bone>Items=[];
-    internal readonly Entity[]Bodies;
-    /// <summary>剛体を作らない骨の長さ（m）。</summary>
-    private const float ShortBone=0.09f;
-    /// <summary>重さの割合。体積のままだと足先が体の数百分の 1 になり、足だけで体を支えられない。平均との差を、この倍率までに収める。</summary>
-    private const float MassSpread=2.5f;
-    internal readonly float[]Shares;
-    /// <summary>剛体から見た、関節の行列。</summary>
-    internal readonly Matrix4x4[]JointInBody;
-    internal readonly int Root;
-    internal RagdollBones(Skeleton Skeleton,string?RootName,float Thickness){
-        var Model=new Matrix4x4[Skeleton.JointCount];
-        Skeleton.ComputeModel(Skeleton.Rest,Model);
-        this.Root=string.IsNullOrEmpty(RootName)?-1:Skeleton.IndexOf(RootName);
-        if(this.Root<0&&!string.IsNullOrEmpty(RootName)){ throw new InvalidDataException($"The skeleton has no joint '{RootName}'."); }
-        var BoneOf=new int[Skeleton.JointCount];
-        Array.Fill(BoneOf,-1);
-        foreach(var Joint in Skeleton.ParentsFirstOrder){
-            var Parent=Skeleton.ParentOf(Joint);
-            // 骨格のいちばん上（足元の基準点）は体ではない。
-            if(Parent<0){ continue; }
-            var ParentBone=BoneOf[Parent];
-            if(this.Root>=0&&Joint!=this.Root&&ParentBone<0){ continue; }
-            // 子が 1 つなら子まで、枝分かれするならいちばん遠い子へ、先端なら親の骨の続きへ伸びる骨とみなす。
-            var From=Model[Joint].Translation;
-            var To=Vector3.Zero;
-            var Children=0;
-            var Longest=0f;
-            for(var Child=0;Child<Skeleton.JointCount;Child++){
-                if(Skeleton.ParentOf(Child)!=Joint){ continue; }
-                Children++;
-                var Length2=Vector3.Distance(From,Model[Child].Translation);
-                if(Length2>Longest){ Longest=Length2;To=Model[Child].Translation; }
-            }
-            if(Children==0){
-                var Before=From-Model[Parent].Translation;
-                To=From+(Before.LengthSquared()>1e-8f?Before*0.6f:Vector3.UnitY*0.1f);
-            }
-            var Along=To-From;
-            var Length=Along.Length();
-            // 短い骨（つま先や指など）は、親の骨にまとめる。
-            if(Length<ShortBone&&ParentBone>=0){ BoneOf[Joint]=ParentBone;continue; }
-            var Radius=Math.Clamp(Length*Thickness*(Children>1?1.6f:1f),0.02f,Length*0.5f);
-            var Turn=TwoBoneIk.ToQuaternion(TwoBoneIk.FromTo(Vector3.UnitY,Along/Length));
-            BoneOf[Joint]=this.Items.Count;
-            this.Items.Add(new(Joint,ParentBone,(From+To)*0.5f,Turn,Radius,MathF.Max(Length*0.5f-Radius,0.005f)));
-        }
-        this.Bodies=new Entity[this.Items.Count];
-        this.Shares=new float[this.Items.Count];
-        var Volume=0f;
-        foreach(var Item in this.Items){ Volume+=VolumeOf(Item); }
-        var Total=0f;
-        for(var Index=0;Index<this.Items.Count;Index++){ Total+=this.Shares[Index]=Math.Clamp(VolumeOf(this.Items[Index])/Volume*this.Items.Count,1f/MassSpread,MassSpread); }
-        for(var Index=0;Index<this.Items.Count;Index++){ this.Shares[Index]/=Total; }
-        this.JointInBody=new Matrix4x4[this.Items.Count];
-        for(var Index=0;Index<this.Items.Count;Index++){
-            var Item=this.Items[Index];
-            Matrix4x4.Invert(Matrix4x4.CreateFromQuaternion(Item.Turn)*Matrix4x4.CreateTranslation(Item.Centre),out var Inverse);
-            this.JointInBody[Index]=TwoBoneIk.RotationOf(Model[Item.Joint])*Matrix4x4.CreateTranslation(Model[Item.Joint].Translation)*Inverse;
-        }
-    }
-    internal bool AnyAlive(in Entities.World World){
-        foreach(var Body in this.Bodies){
-            if(World.IsAlive(Body)){ return true; }
-        }
-        return false;
-    }
-    private static float VolumeOf(in Bone Item)=>Item.Radius*Item.Radius*(Item.HalfHeight*2f+Item.Radius*1.333f);
-    /// <summary>関節の行列から、剛体の置き方（モデルの座標）を求める。</summary>
-    internal Matrix4x4 BodyPlace(int Index,ReadOnlySpan<Matrix4x4>Model){
-        var Joint=Model[this.Items[Index].Joint];
-        Matrix4x4.Invert(this.JointInBody[Index],out var BodyInJoint);
-        return BodyInJoint*TwoBoneIk.RotationOf(Joint)*Matrix4x4.CreateTranslation(Joint.Translation);
-    }
-}
 /// <summary>保存から読み直した剛体を、持ち主の骨に戻す。持ち主の骨の一覧は保存されず、読み直した後は空か、消えた剛体を指している。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsBefore(typeof(RagdollBuild))]
@@ -128,15 +57,24 @@ internal struct RagdollAdopt:ISystem {
     public void Update(Entity Entity,in RagdollBody Tag,ref State State){
         if(!State.World.TryGetComponent(Tag.Owner,out RagdollRuntime Runtime)||!State.World.TryGetComponent(Tag.Owner,out Ragdoll Settings)||!Settings.Active){ return; }
         if(Runtime.Bones is not { } Bones){
-            if(!State.World.TryGetComponent(Tag.Owner,out SkeletalMeshRuntime Mesh)||Mesh.Skeleton is not { } Skeleton||Mesh.Error is not null){ return; }
-            // 使えない設定は、この後の RagdollBuild が報告する。
-            try{ Bones=new(Skeleton,Settings.Root,Settings.Thickness); }
-            catch(InvalidDataException){ return; }
-            Runtime.Bones=Bones;
-            Runtime.Simulating=true;
-            State.World.TrySetComponent(Tag.Owner,in Runtime);
+            if(!TryList(Tag.Owner,in Settings,ref Runtime,ref State,out Bones)){ return; }
+        } else if(!Bones.IsFor(Settings.Root,Settings.RootMoves,Settings.Joints)&&!Bones.AnyAlive(State.World)&&!TryList(Tag.Owner,in Settings,ref Runtime,ref State,out Bones)){
+            // 一覧と設定が違っても、剛体が残っているなら、遊んでいる途中の変更なので RagdollBuild に任せる。
+            return;
         }
         if((uint)Tag.Bone<(uint)Bones.Bodies.Length&&!State.World.IsAlive(Bones.Bodies[Tag.Bone])){ Bones.Bodies[Tag.Bone]=Entity; }
+    }
+    /// <summary>読み直した設定に合う骨の一覧を作り、持ち主に持たせる。</summary>
+    private static bool TryList(Entity Owner,in Ragdoll Settings,ref RagdollRuntime Runtime,ref State State,[NotNullWhen(true)]out RagdollBones?Bones){
+        Bones=null;
+        if(!State.World.TryGetComponent(Owner,out SkeletalMeshRuntime Mesh)||Mesh.Skeleton is not { } Skeleton||Mesh.Error is not null){ return false; }
+        // 使えない設定は、この後の RagdollBuild が報告する。
+        try{ Bones=new(Skeleton,Settings.Root,Settings.Thickness,Settings.RootMoves,Settings.Joints); }
+        catch(InvalidDataException){ return false; }
+        Runtime.Bones=Bones;
+        Runtime.Simulating=true;
+        State.World.TrySetComponent(Owner,in Runtime);
+        return true;
     }
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
@@ -154,10 +92,16 @@ internal struct RagdollBuild:ISystem {
         }
         // 剛体を作る前の保存へ巻き戻すと、剛体だけが全部消える。
         if(Runtime.Simulating&&Runtime.Bones is { } Lost&&!Lost.AnyAlive(State.World)){ Runtime.Simulating=false; }
+        // 始めの関節が変わったら、いったん外して、次のティックで作り直す。
+        if(Runtime.Simulating&&Runtime.Bones?.IsFor(Settings.Root,Settings.RootMoves,Settings.Joints)==false){
+            Runtime.Simulating=false;
+            Runtime.Bones=null;
+            return;
+        }
         if(Runtime.Simulating||Mesh.Skeleton is not { } Skeleton||Mesh.Model is not { } Model||Mesh.Error is not null
             ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success){ return; }
         RagdollBones Bones;
-        try{ Bones=new(Skeleton,Settings.Root,Settings.Thickness); }
+        try{ Bones=new(Skeleton,Settings.Root,Settings.Thickness,Settings.RootMoves,Settings.Joints); }
         catch(InvalidDataException Failure){ Mesh.Error=Failure.Message;return; }
         if(Bones.Items.Count==0){ return; }
         for(var Index=0;Index<Bones.Items.Count;Index++){
@@ -169,7 +113,7 @@ internal struct RagdollBuild:ISystem {
             };
             var Rigid=new RigidBody {
                 Mass=Settings.Mass*LogicalScalar.FromSingle(Bones.Shares[Index]),LinearDamping=LogicalScalar.FromSingle(0.1f),AngularDamping=LogicalScalar.FromSingle(1.5f),
-                MotionType=Item.Joint==Bones.Root?PhysicsMotionType.Kinematic:PhysicsMotionType.Dynamic,
+                MotionType=Item.Joint==Bones.Anchor?PhysicsMotionType.Kinematic:PhysicsMotionType.Dynamic,
             };
             var Turn=new PhysicsRotation { Value=Placed.Rotation };
             var Tag=new RagdollBody { Owner=Entity,Bone=Index };
@@ -184,14 +128,21 @@ internal struct RagdollBuild:ISystem {
             var Memory=new JointState { Bound=true,First=Bones.Bodies[Item.Parent],Placement=new(){
                 FirstPoint=PointIn(ParentPlace,Pivot),FirstFrame=TurnIn(ParentPlace,ChildPlace),SecondPoint=PointIn(ChildPlace,Pivot),SecondFrame=LogicalQuaternion.Identity,
             } };
-            var Joint=new Physics.Joint {
-                Type=JointType.Ball,Limited=true,SwingLimit=Settings.SwingLimit,MinimumAngle=LogicalScalar.FromSingle(-0.5f),MaximumAngle=LogicalScalar.FromSingle(0.5f),
-            };
+            var Joint=new Physics.Joint { Type=JointType.Ball,Limited=true };
+            Limit(ref Joint,in Settings);
             var Body=State.World.CreateDeferred(Placed,Shape,Rigid,Turn,PhysicsVelocity.Zero,Joint,Memory,Tag);
             Bones.Bodies[Index]=Body;
         }
         Runtime.Bones=Bones;
         Runtime.Simulating=true;
+    }
+    /// <summary>関節の開ける角度。ねじれは 0.5 ラジアンまでで、開ける角度の方が小さければそれに合わせる。</summary>
+    internal static void Limit(ref Physics.Joint Joint,in Ragdoll Settings){
+        var Twist=LogicalScalar.FromSingle(0.5f);
+        if(Settings.SwingLimit<Twist){ Twist=Settings.SwingLimit; }
+        Joint.SwingLimit=Settings.SwingLimit;
+        Joint.MinimumAngle=-Twist;
+        Joint.MaximumAngle=Twist;
     }
     private static Logical.Vector3 PointIn(in Matrix4x4 Place,Vector3 Point){ Matrix4x4.Invert(Place,out var Inverse);return AnimationMath.ToLogical(Vector3.Transform(Point,Inverse)); }
     private static LogicalQuaternion TurnIn(in Matrix4x4 Place,in Matrix4x4 Turned){ Matrix4x4.Invert(Place,out var Inverse);return AnimationMath.ToLogical(TwoBoneIk.ToQuaternion(TwoBoneIk.RotationOf(Turned*Inverse))); }
@@ -212,8 +163,9 @@ internal struct RagdollBuild:ISystem {
 internal struct RagdollDrive:ISystem {
     /// <summary>物理の命令の送り元の番号。命令は番号の小さい順に効く。速度を置き換えるので、いちばん先に効かせて、同じティックにゲームが加える力や力積を消さない。</summary>
     private const ulong CommandSource=0;
-    public void Update(Entity Entity,ref JointState Memory,in RagdollBody Tag){
+    public void Update(Entity Entity,ref JointState Memory,ref Physics.Joint Joint,in RagdollBody Tag,ref State State){
         if(Memory.Second==default){ Memory.Second=Entity; }
+        if(State.World.TryGetComponent(Tag.Owner,out Ragdoll Settings)&&Joint.SwingLimit!=Settings.SwingLimit){ RagdollBuild.Limit(ref Joint,in Settings); }
     }
     public void Update(Entity Entity,in Transform Transform,in PhysicsRotation Rotation,in PhysicsVelocity Velocity,in RigidBody Body,in RagdollBody Tag,IPhysicsHost Host,ref State State){
         if(!State.World.TryGetComponent(Tag.Owner,out RagdollRuntime Runtime)||!State.World.TryGetComponent(Tag.Owner,out Ragdoll Settings)||Runtime.Bones is not { } Bones
@@ -253,7 +205,7 @@ internal struct RagdollDrive:ISystem {
 [RunsBefore(typeof(JointAttachmentUpdate))]
 internal struct RagdollPose:ISystem {
     private const float MaximumDeltaSeconds=0.1f;
-    public void Update(Entity Entity,ref SkeletalMeshRuntime Mesh,ref RagdollRuntime Runtime,in State State){
+    public void Update(Entity Entity,ref SkeletalMeshRuntime Mesh,ref RagdollRuntime Runtime,in Ragdoll Settings,in State State){
         if(Mesh.Skeleton is not { } Skeleton||Mesh.Pose is not { } Pose||Mesh.Model is not { } Model||Mesh.Palette is null){ return; }
         var Animated=Runtime.Animated??=new Matrix4x4[Skeleton.JointCount];
         var Fade=Runtime.Fade??=new(Pose);
@@ -263,6 +215,7 @@ internal struct RagdollPose:ISystem {
         if(Runtime.Simulating&&Runtime.Bones is { } Bones){
             if(RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success){ return; }
             Animated.CopyTo(Model,0);
+            var Weight=Math.Clamp(Settings.Weight,0f,1f);
             var Next=0;
             foreach(var Joint in Skeleton.ParentsFirstOrder){
                 var ParentIndex=Skeleton.ParentOf(Joint);
@@ -273,8 +226,8 @@ internal struct RagdollPose:ISystem {
                 if(RuntimeWorldTransform.TryResolveWorld(Bones.Bodies[Index],State.World,out FixedAffineTransform Body,out _)!=FixedTransformResolveStatus.Success
                     ||!AnimationMath.TryRelative(in Body,in World,out var Place)||!Matrix4x4.Invert(Parent,out var Inverse)){ continue; }
                 var Local=Bones.JointInBody[Index]*TwoBoneIk.RotationOf(Place)*Matrix4x4.CreateTranslation(Place.Translation)*Inverse;
-                Blended[Joint].Translation=Local.Translation;
-                Blended[Joint].Rotation=TwoBoneIk.ToQuaternion(TwoBoneIk.RotationOf(Local));
+                Blended[Joint].Translation=Vector3.Lerp(Blended[Joint].Translation,Local.Translation,Weight);
+                Blended[Joint].Rotation=Quaternion.Normalize(Quaternion.Slerp(Blended[Joint].Rotation,TwoBoneIk.ToQuaternion(TwoBoneIk.RotationOf(Local)),Weight));
                 Model[Joint]=Blended[Joint].ToMatrix()*Parent;
             }
         }

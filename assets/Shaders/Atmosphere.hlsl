@@ -29,6 +29,7 @@ cbuffer AtmosphereCB : register(b0)
     float4 SkySphere;            // xyz = 中心（render space m）、w = 半径 m（0 = sky sphere なし）
     float4 SkySphereDepth;       // x = depth mapping（0 standard、1 radial）、y = radial transition T m、z = G = log2(1 + rMax / T)
     float4 CameraPosition;       // xyz = カメラ（render space m）
+    float4 VolumetricFogParams;  // rgb = 体積の霧が光をはね返す割合、w = その距離 m（0 = 体積の霧なし）
 };
 Texture2D<float4> TransmittanceLut : register(t0);
 Texture2D<float4> MultiScatteringLut : register(t1);
@@ -696,7 +697,15 @@ float3 ApplyHeightFog(float3 color, float3 cameraToReceiver, float3 skyAmbientLu
     lineIntegral *= rayLength;
     float transmittance = max(saturate(exp2(-lineIntegral)), FogParams.z);
     float3 inscattering = FogColor.rgb + skyAmbientLuminance * FogColor.w;
-    return color * transmittance + inscattering * (1.0 - transmittance);
+    // 体積の霧の範囲では、散らす光に霧の色を掛けます。Stage の ApplyPhysicalHeightFog と同じ式です。
+    float nearLength = min(rayLength, VolumetricFogParams.w);
+    float nearFalloff = rayLength > 0.0 ? falloff * (nearLength / rayLength) : 0.0;
+    float nearIntegral = abs(nearFalloff) > 1e-4
+        ? FogParams.x * (1.0 - exp2(-nearFalloff)) / nearFalloff
+        : FogParams.x * 0.6931471805599453;
+    float nearTransmittance = max(saturate(exp2(-nearIntegral * nearLength)), transmittance);
+    float3 scattered = VolumetricFogParams.rgb * (1.0 - nearTransmittance) + (nearTransmittance - transmittance);
+    return color * transmittance + inscattering * scattered;
 }
 
 groupshared float3 ShPartial[64][9];

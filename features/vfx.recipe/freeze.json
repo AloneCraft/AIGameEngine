@@ -1,0 +1,52 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.recipe/feature.json": "fa05f708fe60386076283e85fac5ae33e3288f182d49431dbf86da78d41d607b",
+    "tests/EffectRecipeProbe/Assets/Flag.cgerecipe": "7f15440219dd7298b9b189f1a6029366230ed30e787cb6ffcf5735d6bd62ccba",
+    "tests/EffectRecipeProbe/Assets/OtherRock.cgerecipe": "f0551fe1de8fb14e927f986d167be97951e398e8580f47efc01b452b6318aa44",
+    "tests/EffectRecipeProbe/Assets/Rock.cgerecipe": "910401c1a320f4c4003c4de81e86afac37e8aa6feed510095bfd00f54c765a13",
+    "tests/EffectRecipeProbe/Assets/Smoke.cgerecipe": "a31584d2a12e0d632d85d85b8e0517035555463cf2a3e5ed2dfa4d6bf2fcd64e",
+    "tests/EffectRecipeProbe/Probe.cs": "58dcf1b3a37d7f661a16a0b2ae530486b4a6ca9f24b1ff18d53e9e293b72ca02",
+    "tests/EffectRecipeProbe/Recipes/Flag.cs": "c95570f27a4487e2b38a3dde5f5209d352c6f584dd00be57b1b3ac3525e13b26",
+    "tests/EffectRecipeProbe/Recipes/Rock.cs": "ca84e1e30c3f6ae32787fd8409b384580622423df6dd6dd709307bd9921ee878",
+    "tests/EffectRecipeProbe/Scenes/Lvl_EffectRecipeProbe.json": "73e521bf59ea24995556eff221d1b7449a7c33e145b75d0d13c528715da48443",
+    "tests/EffectRecipeProbe/Scenes/ProbeGameMode.json": "2214475fb7f9675144c56d03545eef5147cecf2505a656bdfa07bb77a395c56a",
+    "tests/EngineProbe/EffectRecipeProbe.cs": "08388a2b2294e8f001cc3da092f5b7cb3ab456fb09cc019e9dc0c8437bd070d2",
+    "tests/作り方のテスト/MotionClipSpec.cs": "e26649ef4b78743c42d81cd7d3463d820be94c97de2d2bb55d1849b9899bfede",
+    "tests/作り方のテスト/MotionSurfaceSpec.cs": "16f0991785e2a60a1509bd7b9397411d969c4762da65f16f4001c28b768b7692",
+    "tests/作り方のテスト/RecipeCookerSpec.cs": "c167fe56f011060be14ab6fc95dcae7d47e037aca293c8322a8abc41c01ca591",
+    "tests/作り方のテスト/見本/Recipes/Broken.cs": "86d914e5e1e574578f193901970abda81dcbb76a89c6e20888f69e2baecc9dca",
+    "tests/作り方のテスト/見本/Recipes/Dials.cs": "ebfcc0dcfe575aaa75309bda47172c886f31a0a545022526bf35bf702b63dc43",
+    "tests/作り方のテスト/見本/Recipes/Flag.cs": "86b071f6084425aedd7a0825c51e50fad8e7f3f2e17c77eff8f8c20793481fa0",
+    "tests/作り方のテスト/見本/Recipes/Rock.cs": "1268f331241737f7e581a7a4fdfabdd97c8f6ae2de8b8f93580c995e5c74b750",
+    "tests/作り方のテスト/道具/Kitchen.cs": "d34068cb3fed73d6994f5306aca74f7623501b9493841b4b321152b42c5b6319"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T02:15:05Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.recipe/feature.json",
+        "tests/EffectRecipeProbe/Assets/Flag.cgerecipe",
+        "tests/EffectRecipeProbe/Assets/OtherRock.cgerecipe",
+        "tests/EffectRecipeProbe/Assets/Rock.cgerecipe",
+        "tests/EffectRecipeProbe/Assets/Smoke.cgerecipe",
+        "tests/EffectRecipeProbe/Probe.cs",
+        "tests/EffectRecipeProbe/Recipes/Flag.cs",
+        "tests/EffectRecipeProbe/Recipes/Rock.cs",
+        "tests/EffectRecipeProbe/Scenes/Lvl_EffectRecipeProbe.json",
+        "tests/EffectRecipeProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/EffectRecipeProbe.cs",
+        "tests/作り方のテスト/MotionClipSpec.cs",
+        "tests/作り方のテスト/MotionSurfaceSpec.cs",
+        "tests/作り方のテスト/RecipeCookerSpec.cs",
+        "tests/作り方のテスト/見本/Recipes/Broken.cs",
+        "tests/作り方のテスト/見本/Recipes/Dials.cs",
+        "tests/作り方のテスト/見本/Recipes/Flag.cs",
+        "tests/作り方のテスト/見本/Recipes/Rock.cs",
+        "tests/作り方のテスト/道具/Kitchen.cs"
+      ]
+    }
+  ]
+}

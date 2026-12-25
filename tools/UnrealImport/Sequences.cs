@@ -165,7 +165,7 @@ internal sealed partial class Sequences(Source Source){
             "MovieScene3DTransformTrack"=>"置き方","MovieSceneFloatTrack"=>"数","MovieSceneColorTrack"=>"色","MovieSceneVisibilityTrack"=>"見え","MovieSceneSkeletalAnimationTrack"=>"動き","MovieSceneSpawnTrack"=>"生む",
             "MovieSceneCameraCutTrack"=>"目","MovieSceneSubTrack" or "MovieSceneCinematicShotTrack"=>"中の時間割","MovieSceneComponentMaterialTrack"=>"材質の値","MovieSceneMaterialParameterCollectionTrack"=>"共有の値",
             "MovieScenePrimitiveMaterialTrack"=>"材質","MovieScene3DAttachTrack"=>"付ける","MovieSceneFadeTrack"=>"幕","MovieSceneAudioTrack"=>"音","MovieSceneEventTrack"=>"出来事","MovieSceneNiagaraSystemTrack"=>"粒子",
-            "MovieSceneNiagaraColorParameterTrack"=>"粒子の色","MovieSceneTimeWarpTrack"=>"時の曲げ","MovieSceneBindingLifetimeTrack"=>"生む",_=>"",
+            "MovieSceneNiagaraColorParameterTrack"=>"粒子の色","MovieSceneTimeWarpTrack"=>"時の曲げ","MovieSceneBindingLifetimeTrack"=>"生む","MovieSceneControlRigParameterTrack"=>"操り","MovieSceneCameraShakeTrack"=>"揺れ","TemplateSequenceTrack"=>"型の時間割",_=>"",
         };
         if(Kind.Length==0){
             Source.Miss("時間割の線："+Track.Class[(Track.Class.LastIndexOf('.')+1)..]);
@@ -177,8 +177,14 @@ internal sealed partial class Sequences(Source Source){
         if(Track.Get("MPC") is { } Shared&&UnrealText.Reference(Shared) is { } Path){ Row["素材"]=UnrealImport.Source.Package(Path); }
         if(UnrealText.Struct(Track.Get("Parameter")).GetValueOrDefault("Name") is { } Value){ Row["名"]=UnrealText.Unquote(Value); }
         if(Kind is "材質の値" or "材質"){ Row["番"]=(int)UnrealText.Number(UnrealText.Struct(Track.Get("MaterialInfo")).GetValueOrDefault("MaterialSlotIndex"),0); }
+        if(Kind=="操り"&&Child(Track,Track.Get("ControlRig")) is { } Rig){
+            (Row["名"],Row["順"])=(Track.Name,(int)UnrealText.Number(Track.Get("PriorityOrder"),100));
+            if(UnrealText.Bool(Rig.Get("bIsAdditive"),false)){ Row["足す"]=true; }
+            var Class=UnrealImport.Source.Package(Rig.Class);
+            if(Rig.Class.EndsWith(".FKControlRig",StringComparison.Ordinal)){ Row["式"]=Rig.Get("ApplyMode")??"Replace"; } else { Row["素材"]=Class; }
+        }
         var Sections=new JsonArray();
-        foreach(var Name in List(Track,"Sections").Concat(List(Track,"AnimationSections")).Concat(List(Track,"ConstraintSections")).Concat(List(Track,"AudioSections")).Concat(List(Track,"EventSections")).Distinct()){
+        foreach(var Name in List(Track,"Sections").Concat(List(Track,"AnimationSections")).Concat(List(Track,"ConstraintSections")).Concat(List(Track,"AudioSections")).Concat(List(Track,"EventSections")).Concat(List(Track,"CameraShakeSections")).Distinct()){
             if(Child(Track,Name) is { } Section&&UnrealText.Bool(Section.Get("bIsActive"),true)){ Sections.Add(this.Section(Kind,Section)); }
         }
         if(Sections.Count==0&&Kind=="時の曲げ"){
@@ -211,6 +217,27 @@ internal sealed partial class Sequences(Source Source){
                 Place.Round(UnrealText.Number(Tangent.GetValueOrDefault("ArriveTangent"),0)*Ticks),Place.Round(UnrealText.Number(Tangent.GetValueOrDefault("LeaveTangent"),0)*Ticks),Kind));
         }
         return Result;
+    }
+    /// <summary>ずっと同じ値の曲線は、数 1 つにする。つまみは数百本あり、多くは動かない。</summary>
+    private static JsonNode? Flat(JsonNode? Line){
+        if(Line is not JsonArray Points){ return Line; }
+        var First=Plain(Points[0]![1]);
+        foreach(var Point in Points){
+            if(Plain(Point![1])!=First||(int)Plain(Point[4])==2&&(Plain(Point[2])!=0||Plain(Point[3])!=0)){ return Line; }
+        }
+        return First;
+    }
+    /// <summary>整数か真偽の、段のように変わる曲線。</summary>
+    private static JsonNode? Steps(string? Text){
+        double Whole(string? Item){
+            if(Item is not null&&UnrealText.Bool(Item,false)){ return 1; }
+            return UnrealText.Number(Item,0);
+        }
+        var Row=UnrealText.Struct(Text);
+        var Values=UnrealText.Struct(Row.GetValueOrDefault("Values")).Values.ToArray();
+        var Points=new JsonArray([.. UnrealText.Struct(Row.GetValueOrDefault("Times")).Values.Select((Item,Index)=>(JsonNode)new JsonArray(Seconds(UnrealText.Struct(Item).GetValueOrDefault("Value")),Whole(Values.ElementAtOrDefault(Index)),0,0,0))]);
+        if(Points.Count==0){ return Whole(Row.GetValueOrDefault("DefaultValue")); }
+        return Flat(Points);
     }
     /// <summary>入り切りの曲線。<c>[[時,真か],…]</c> か、真か偽。</summary>
     private static JsonNode Switch(string? Text,bool Fallback){
@@ -264,7 +291,35 @@ internal sealed partial class Sequences(Source Source){
             if(UnrealText.Reference(Text) is not { } Path){ return; }
             var Package=UnrealImport.Source.Package(Path);
             Row["素材"]=Package;
-            if(Kind!="中の時間割"){ this.Used.Add(Package); }
+            if(Kind is not ("中の時間割" or "型の時間割")){ this.Used.Add(Package); }
+        }
+        // ほかの物への固定。固定の中身は、区間の子にある。
+        void Fix(UnrealObject Holder){
+            var Fixed=new JsonArray();
+            foreach(var Item in List(Holder,"ConstraintsChannels").Select(UnrealText.Struct)){
+                if(Child(Section,Item.GetValueOrDefault("ConstraintCopyToSpawn")) is not { } Rule){ continue; }
+                var (Way,Above,Below)=(Rule.Class[(Rule.Class.LastIndexOf('.')+1)..],Child(Rule,Rule.Get("ParentTRSHandle")),Child(Rule,Rule.Get("ChildTRSHandle")));
+                if(Way is not ("TickableParentConstraint" or "TickableLookAtConstraint")||Above is null||Below is null){
+                    Source.Miss("時間割の固定："+Way);
+                    continue;
+                }
+                var Rig=UnrealText.Unquote(Above.Get("ControlRig")??"").Split('.');
+                var Shift=UnrealText.Struct(Rule.Get("OffsetTransform"));
+                JsonArray Numbers(string? Text,string Parts,double Empty){
+                    var Values=UnrealText.Struct(Text);
+                    return new JsonArray([.. Parts.Select(Part=>(JsonNode)UnrealText.Number(Values.GetValueOrDefault(Part.ToString()),Empty))]);
+                }
+                var Turn=Numbers(Shift.GetValueOrDefault("Rotation"),"XYZW",0);
+                if(!Shift.ContainsKey("Rotation")){ Turn[3]=1; }
+                Fixed.Add(new JsonObject{
+                    ["向く"]=Way=="TickableLookAtConstraint",["段"]=Switch(Item.GetValueOrDefault("ActiveChannel"),true),
+                    ["つまみ"]=UnrealText.Unquote(Below.Get("ControlName")??""),
+                    ["親"]=UnrealText.Struct(Above.Get("ConstraintBindingID")).GetValueOrDefault("Guid")??"",
+                    ["親の線"]=Rig.ElementAtOrDefault(Rig.Length-2)??"",["親のつまみ"]=UnrealText.Unquote(Above.Get("ControlName")??""),
+                    ["場所"]=Numbers(Shift.GetValueOrDefault("Translation"),"XYZ",0),["向き"]=Turn,["軸"]=Numbers(Rule.Get("Axis"),"XYZ",0),
+                });
+            }
+            if(Fixed.Count>0){ Row["固定"]=Fixed; }
         }
         switch(Kind){
             case "置き方":
@@ -274,7 +329,42 @@ internal sealed partial class Sequences(Source Source){
                     if((Mask>>Number&1)!=0){ Put(Number.ToString(System.Globalization.CultureInfo.InvariantCulture),Curve(Section.Get(Names[Number]))); }
                 }
                 Put("重さ",Curve(Section.Get("ManualWeight")));
-                if(Section.Get("Constraints") is not null){ Source.Miss("時間割：置き方の中の、ほかの物への固定"); }
+                if(Child(Section,Section.Get("Constraints")) is { } Holder){ Fix(Holder); }
+                break;
+            case "操り":
+                var Hidden=UnrealText.Struct(Section.Get("ControlNameMask")).Values.Select(UnrealText.Unquote).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var Knobs=new JsonObject();
+                foreach(var (List_,Keys_) in new (string,string[])[]{
+                    ("ScalarParameterNamesAndCurves",["ParameterCurve"]),("BoolParameterNamesAndCurves",["ParameterCurve"]),("EnumParameterNamesAndCurves",["ParameterCurve"]),("IntegerParameterNamesAndCurves",["ParameterCurve"]),
+                    ("Vector2DParameterNamesAndCurves",["XCurve","YCurve"]),("VectorParameterNamesAndCurves",["XCurve","YCurve","ZCurve"]),
+                    ("TransformParameterNamesAndCurves",["Translation[0]","Translation[1]","Translation[2]","Rotation[0]","Rotation[1]","Rotation[2]","Scale[0]","Scale[1]","Scale[2]"]),
+                }){
+                    var Whole=List_[0] is 'B' or 'E' or 'I';
+                    foreach(var Item in List(Section,List_).Select(UnrealText.Struct)){
+                        var Name=UnrealText.Unquote(Item.GetValueOrDefault("ParameterName")??"");
+                        if(Hidden.Contains(Name)){ continue; }
+                        Knobs[Name]=new JsonArray([.. Keys_.Select(Key=>{
+                            if(Whole){ return Steps(Item.GetValueOrDefault(Key)); }
+                            return Flat(Curve(Item.GetValueOrDefault(Key)));
+                        })]);
+                    }
+                }
+                Row["つまみ"]=Knobs;
+                Put("重さ",Curve(Section.Get("Weight")));
+                var Spaces=new JsonObject();
+                foreach(var Item in List(Section,"SpaceChannels").Select(UnrealText.Struct)){
+                    var Space=UnrealText.Struct(Item.GetValueOrDefault("SpaceCurve"));
+                    var Moments=UnrealText.Struct(Space.GetValueOrDefault("KeyTimes")).Values.ToArray();
+                    Spaces[UnrealText.Unquote(Item.GetValueOrDefault("ControlName")??"")]=new JsonArray([.. UnrealText.Struct(Space.GetValueOrDefault("KeyValues")).Values.Select((Text,Number)=>{
+                        var Key=UnrealText.Struct(Text);
+                        var Element=UnrealText.Struct(Key.GetValueOrDefault("ControlRigElement"));
+                        var Name="";
+                        if(Key.GetValueOrDefault("SpaceType")=="ControlRig"){ Name=UnrealText.Unquote(Element.GetValueOrDefault("Type")??"Bone")+":"+UnrealText.Unquote(Element.GetValueOrDefault("Name")??""); }
+                        return (JsonNode)new JsonArray(Seconds(UnrealText.Struct(Moments.ElementAtOrDefault(Number)).GetValueOrDefault("Value")),Name);
+                    })]);
+                }
+                if(Spaces.Count>0){ Row["場"]=Spaces; }
+                Fix(Section);
                 break;
             case "数" or "幕":Put("値",Curve(Section.Get("FloatCurve")));break;
             case "色" or "粒子の色":
@@ -290,6 +380,20 @@ internal sealed partial class Sequences(Source Source){
                 }
                 if(UnrealText.Bool(Params.GetValueOrDefault("bReverse"),false)){ Row["逆"]=true; }
                 this.Rate(Row,Params.GetValueOrDefault("PlayRate"));
+                break;
+            case "揺れ":
+                var Shake=UnrealText.Struct(Section.Get("ShakeData"));
+                Use(Shake.GetValueOrDefault("ShakeClass"));
+                Row["速さ"]=Place.Round(UnrealText.Number(Shake.GetValueOrDefault("PlayScale"),1));
+                break;
+            case "型の時間割":
+                // 中の時間割と違い、中で生み出す物の代わりに、この線の相手を動かす。
+                Use(Section.Get("SubSequence"));
+                if((string?)Row["素材"] is { } Inner){
+                    var Outer=this.Asset;
+                    this.Read(Inner);
+                    this.Asset=Outer;
+                }
                 break;
             case "目":
                 Row["相手"]=UnrealText.Struct(Section.Get("CameraBindingID")).GetValueOrDefault("Guid")??"";

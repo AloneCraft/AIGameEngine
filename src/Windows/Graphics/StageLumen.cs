@@ -1,5 +1,6 @@
 using CSharpGameEngine.Rendering;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using CSharpGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
@@ -52,9 +53,12 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const uint PassReflectionTrace=5;
     private const uint PassReflectionResolve=6;
     private const uint PassVisualize=7;
-    private const uint PassCount=8;
-    private static readonly string[]PassNames=["Lumen カードの照明","Lumen 放射輝度キャッシュ","Lumen プローブの追跡","Lumen プローブのならし","Lumen まとめ","Lumen 反射の追跡","Lumen 反射のならし","Lumen 可視化"];
+    private const uint PassCardGather=8;
+    private const uint PassCount=9;
+    private static readonly string[]PassNames=["Lumen カードの照明","Lumen 放射輝度キャッシュ","Lumen プローブの追跡","Lumen プローブのならし","Lumen まとめ","Lumen 反射の追跡","Lumen 反射のならし","Lumen 可視化","Lumen カードの照り返し"];
     private const uint ConstantsStride=1024;
+    /// <summary>作業項目の面の番号に足す印。Lumen.hlsl の FreshCard と同じ値。</summary>
+    private const uint FreshCard=0x100;
     private const uint FlagHistory=1;
     private const uint FlagSkyMap=2;
     private const uint FlagGatherScreenTraces=4;
@@ -97,7 +101,8 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const int UavReflectionTrace=32;
     private const int UavReflection=33;
     private const int UavVisualize=34;
-    private const int DescriptorCount=35;
+    private const int UavCardIndirect=35;
+    private const int DescriptorCount=36;
     private const int RtvCardAlbedo=0;
     private const int RtvSurfaceNormal=3;
     private const int DsvCard=0;
@@ -129,11 +134,23 @@ internal sealed unsafe class StageLumen:IDisposable {
     private UploadRing ValidRing;
     // サーフェスキャッシュ。
     private LumenCardAtlas?Atlas;
+    /// <summary>カードの細かさを見積もり直す間隔と、場所を全部取り直すまでに空ける間隔（フレーム）。</summary>
+    private const int PlanIntervalFrames=16;
+    private const int RepackIntervalFrames=120;
+    private LumenCardPlan CardPlan=LumenCardPlan.Full;
+    private int PlannedObjects;
+    private int FramesSinceRepack;
+    /// <summary>直前のフレームで、場所を取れないカードがあったか。</summary>
+    private bool AllocationFailed;
+    private readonly List<(float Distance,Vector3 Size)>PlanObjects=[];
+    private readonly List<(float Distance,int Object,int Face,int Width,int Height)>CardRequests=[];
     private ID3D12Resource*CardAlbedo;
     private ID3D12Resource*CardNormal;
     private ID3D12Resource*CardEmissive;
     private ID3D12Resource*CardDepth;
     private ID3D12Resource*CardRadiance;
+    /// <summary>カードの各テクセルが、まわりの面と空から受ける照度（rgb）と、重ねた回数（a）。いつも書き込める状態に置く。</summary>
+    private ID3D12Resource*CardIndirect;
     private ObjectState[]Objects=[];
     // 放射輝度キャッシュ。
     private ID3D12Resource*CacheRadiance;
@@ -222,7 +239,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         var Reflections=Settings.Reflections&&Scalability.AllowsLumenReflections;
         var ReflectionDownsample=Scalability.Reflections>=ScalabilityLevel.Epic&&Settings.ReflectionQuality>=0.75f?1:2;
         return new LumenTier(
-            AtlasTexels:Epic?2048:1024,
+            AtlasTexels:2048,
             MaximumCardTexels:Epic?128:64,
             TexelsPerMeter:4f*Settings.SceneDetail*Settings.SurfaceCacheResolution,
             CardTexelsPerFrame:(int)((Epic?262144:65536)*Settings.SceneLightingQuality*Settings.SceneLightingUpdateSpeed),
@@ -266,18 +283,21 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.LightCards.Clear();
         var Statistics=new LumenStatistics();
         List<(float Distance,int Object,int Face)>Pending=[];
+        this.PlanObjects.Clear();
         for(var Index=0;Index<this.Objects.Length;Index++){
             ref var State=ref this.Objects[Index];
             var Record=Index<ObjectCount&&Active[Index]?MeshRecord(MeshIndices[Index]):-1;
             var Eligible=Record>=0&&IsFinite(Transforms[Index])&&Matrix4x4.Invert(Transforms[Index],out _);
             Vector3 BoxMinimum=default;
             Vector3 BoxMaximum=default;
+            var Distance=0f;
             if(Eligible){
                 var Bounds=MeshBounds(MeshIndices[Index]);
                 (BoxMinimum,BoxMaximum)=LumenCards.CardBox(Bounds.Minimum,Bounds.Maximum);
                 var Centre=Vector3.Transform((BoxMinimum+BoxMaximum)*0.5f,Transforms[Index]);
                 var Radius=((BoxMaximum-BoxMinimum)*AxisScales(Transforms[Index])).Length()*0.5f;
-                Eligible=(Centre-Input.CameraPosition).Length()-Radius<=Input.Settings.SceneViewDistanceMeters;
+                Distance=MathF.Max((Centre-Input.CameraPosition).Length()-Radius,0f);
+                Eligible=Distance<=Input.Settings.SceneViewDistanceMeters;
             }
             if(State.Tracked&&(!Eligible||State.Mesh!=MeshIndices[Index]||State.Material!=MaterialIndices[Index])){
                 this.Release(ref State);
@@ -295,27 +315,9 @@ internal sealed unsafe class StageLumen:IDisposable {
             }
             State.BoxMinimum=BoxMinimum;
             State.BoxMaximum=BoxMaximum;
-            var Scale=AxisScales(Transforms[Index]);
-            for(var Face=0;Face<LumenCards.FaceCount;Face++){
-                var (Width,Height)=LumenCards.Resolution(Face,BoxMinimum,BoxMaximum,Scale,Tier.TexelsPerMeter,Tier.MaximumCardTexels);
-                ref var Card=ref State.Faces[Face];
-                // カードは、サイズが2のべき乗を超えてずれたときだけ再割り当てする。ゆっくりスケールするオブジェクトのカードは維持する。
-                if(Card.Allocated&&(Card.Width*4<=Width||Card.Width>=Width*4||Card.Height*4<=Height||Card.Height>=Height*4)){
-                    this.Atlas!.Free(Card.X,Card.Y,Card.Width,Card.Height);
-                    Card=default;
-                    State.Captured&=(byte)~(1<<Face);
-                }
-                if(!Card.Allocated&&!Card.Failed){
-                    if(this.Atlas!.TryAllocate(Width,Height,out var X,out var Y)){
-                        Card=new CardAllocation { Allocated=true,X=X,Y=Y,Width=Width,Height=Height };
-                    } else {
-                        Card.Failed=true;
-                    }
-                }
-                if(Card.Allocated&&(State.Captured&(1<<Face))==0){
-                    Pending.Add(((Vector3.Transform((BoxMinimum+BoxMaximum)*0.5f,Transforms[Index])-Input.CameraPosition).Length(),Index,Face));
-                }
-            }
+            State.Distance=Distance;
+            State.Size=(BoxMaximum-BoxMinimum)*AxisScales(Transforms[Index]);
+            this.PlanObjects.Add((Distance,State.Size));
             if(State.EmissiveScale!=EmissiveScales[Index]){
                 State.EmissiveScale=EmissiveScales[Index];
                 State.RelightAll=true;
@@ -325,6 +327,7 @@ internal sealed unsafe class StageLumen:IDisposable {
             State.MeshRecord=Record;
             this.Records.Add(Index);
         }
+        this.AllocateCards(Tier,Pending);
         // 撮影対象：フレーム予算内で、未撮影カードのうち近いものから処理する。
         Pending.Sort(static (A,B)=>A.Distance.CompareTo(B.Distance));
         for(var Index=0;Index<Pending.Count&&this.Captures.Count<Tier.CapturesPerFrame;Index++){
@@ -411,6 +414,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         }
         Statistics.Objects=this.Records.Count;
         Statistics.FreeAtlasPages=this.Atlas!.FreePageCount;
+        Statistics.CardFit=this.CardPlan.Fit;
         // オブジェクト格子：カメラ周囲のセル列。各セルにはボックスが届くオブジェクトを記録する。
         var GridOrigin=new Vector2(MathF.Floor(Input.CameraPosition.X/GridCellMeters)*GridCellMeters-GridSide*GridCellMeters*0.5f,
             MathF.Floor(Input.CameraPosition.Z/GridCellMeters)*GridCellMeters-GridSide*GridCellMeters*0.5f);
@@ -420,10 +424,11 @@ internal sealed unsafe class StageLumen:IDisposable {
             var ObjectIndex=this.Records[RecordIndex];
             ref var State=ref this.Objects[ObjectIndex];
             var (Low,High)=TransformBounds(State.BoxMinimum,State.BoxMaximum,Transforms[ObjectIndex]);
-            var X0=Math.Clamp((int)MathF.Floor((Low.X-GridOrigin.X)/GridCellMeters)-1,0,GridSide);
-            var Z0=Math.Clamp((int)MathF.Floor((Low.Z-GridOrigin.Y)/GridCellMeters)-1,0,GridSide);
-            var X1=Math.Clamp((int)MathF.Floor((High.X-GridOrigin.X)/GridCellMeters)+1,-1,GridSide-1);
-            var Z1=Math.Clamp((int)MathF.Floor((High.Z-GridOrigin.Y)/GridCellMeters)+1,-1,GridSide-1);
+            var Margin=LumenObjectGrid.Margin(Field,Vector3.Max(Vector3.Abs(Low-Input.CameraPosition),Vector3.Abs(High-Input.CameraPosition)));
+            var X0=Math.Clamp((int)MathF.Floor((Low.X-Margin-GridOrigin.X)/GridCellMeters),0,GridSide);
+            var Z0=Math.Clamp((int)MathF.Floor((Low.Z-Margin-GridOrigin.Y)/GridCellMeters),0,GridSide);
+            var X1=Math.Clamp((int)MathF.Floor((High.X+Margin-GridOrigin.X)/GridCellMeters),-1,GridSide-1);
+            var Z1=Math.Clamp((int)MathF.Floor((High.Z+Margin-GridOrigin.Y)/GridCellMeters),-1,GridSide-1);
             Ranges[RecordIndex]=(X0,Z0,X1,Z1);
             for(var Z=Z0;Z<=Z1;Z++){
                 for(var X=X0;X<=X1;X++){
@@ -435,6 +440,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         for(var Cell=0;Cell<GridSide*GridSide;Cell++){
             this.CellStarts[Cell]=Running;
             Running+=this.CellCounts[Cell];
+            Statistics.MaximumCellObjects=Math.Max(Statistics.MaximumCellObjects,this.CellCounts[Cell]);
         }
         this.CellRing.Ensure(this,GridSide*GridSide*8,WaitForGpuIdle);
         this.CellObjectRing.Ensure(this,Math.Max(Running,1)*4,WaitForGpuIdle);
@@ -548,12 +554,16 @@ internal sealed unsafe class StageLumen:IDisposable {
         var WorkIndex=0;
         foreach(var Light in this.LightCards){
             ref var State=ref this.Objects[Light.Object];
+            // 場所を取ってから初めて照らすカードは、前にその場所を使っていたカードの照り返しを引き継がない。
+            var Kind=(uint)Light.Face;
+            if((State.Gathered&(1<<Light.Face))==0){ Kind|=FreshCard; }
+            State.Gathered|=(byte)(1<<Light.Face);
             for(var TileY=0;TileY<(Light.Height+7)/8;TileY++){
                 for(var TileX=0;TileX<(Light.Width+7)/8;TileX++){
                     Work[WorkIndex*4]=(uint)Light.Card;
                     Work[WorkIndex*4+1]=(uint)(TileX|(TileY<<16));
                     Work[WorkIndex*4+2]=(uint)State.RecordIndex;
-                    Work[WorkIndex*4+3]=(uint)Light.Face;
+                    Work[WorkIndex*4+3]=Kind;
                     WorkIndex++;
                 }
             }
@@ -584,6 +594,69 @@ internal sealed unsafe class StageLumen:IDisposable {
         var Card=State.Faces[Face];
         this.LightCards.Add((State.RecordIndex*LumenCards.FaceCount+Face,ObjectIndex,Face,Card.Width,Card.Height));
         return Card.Width*Card.Height;
+    }
+    /// <summary>
+    /// 物の数と目の位置に合う細かさで、カードの場所を取る。まだ撮っていない面を <paramref name="Pending"/> へ入れる。
+    /// 細かさが変わったときと、入るはずなのに隙間が足りないときは、全部の場所を取り直す。
+    /// </summary>
+    private void AllocateCards(in LumenTier Tier,List<(float Distance,int Object,int Face)>Pending){
+        this.FramesSinceRepack++;
+        var Due=this.PlannedObjects!=this.PlanObjects.Count||this.FramesSinceRepack%PlanIntervalFrames==0;
+        if(Due||this.AllocationFailed){
+            var Plan=LumenCardBudget.Plan(CollectionsMarshal.AsSpan(this.PlanObjects),Tier.TexelsPerMeter,Tier.MaximumCardTexels,this.Atlas!.PageCount,this.CardPlan);
+            this.PlannedObjects=this.PlanObjects.Count;
+            if(Plan.Fit!=this.CardPlan.Fit||this.AllocationFailed&&this.FramesSinceRepack>=RepackIntervalFrames){
+                foreach(var Index in this.Records){
+                    for(var Face=0;Face<LumenCards.FaceCount;Face++){
+                        this.FreeCard(ref this.Objects[Index],Face);
+                    }
+                }
+                this.FramesSinceRepack=0;
+            }
+            this.CardPlan=Plan;
+        }
+        this.AllocationFailed=false;
+        this.CardRequests.Clear();
+        foreach(var Index in this.Records){
+            ref var State=ref this.Objects[Index];
+            var Wanted=State.Distance<=this.CardPlan.MaximumDistance;
+            var Density=LumenCardBudget.Density(Tier.TexelsPerMeter,State.Distance)*this.CardPlan.Fit;
+            for(var Face=0;Face<LumenCards.FaceCount;Face++){
+                var (Width,Height)=LumenCards.Resolution(Face,State.Size,Density,Tier.MaximumCardTexels);
+                var Card=State.Faces[Face];
+                // カードは、サイズが2のべき乗を超えてずれたときだけ再割り当てする。ゆっくりスケールするオブジェクトのカードは維持する。
+                if(Card.Allocated&&(!Wanted||Card.Width*4<=Width||Card.Width>=Width*4||Card.Height*4<=Height||Card.Height>=Height*4)){
+                    this.FreeCard(ref State,Face);
+                    Card=default;
+                }
+                if(!Wanted){
+                    continue;
+                }
+                if(!Card.Allocated){
+                    this.CardRequests.Add((State.Distance,Index,Face,Width,Height));
+                } else if((State.Captured&(1<<Face))==0){
+                    Pending.Add((State.Distance,Index,Face));
+                }
+            }
+        }
+        this.CardRequests.Sort(static (A,B)=>A.Distance.CompareTo(B.Distance));
+        foreach(var (Distance,Index,Face,Width,Height) in this.CardRequests){
+            if(this.Atlas!.TryAllocate(Width,Height,out var X,out var Y)){
+                this.Objects[Index].Faces[Face]=new CardAllocation { Allocated=true,X=X,Y=Y,Width=Width,Height=Height };
+                Pending.Add((Distance,Index,Face));
+            } else {
+                this.AllocationFailed=true;
+            }
+        }
+    }
+    private void FreeCard(ref ObjectState State,int Face){
+        ref var Card=ref State.Faces[Face];
+        if(Card.Allocated){
+            this.Atlas!.Free(Card.X,Card.Y,Card.Width,Card.Height);
+        }
+        Card=default;
+        State.Captured&=(byte)~(1<<Face);
+        State.Gathered&=(byte)~(1<<Face);
     }
     private void Release(ref ObjectState State){
         for(var Face=0;Face<LumenCards.FaceCount;Face++){
@@ -764,13 +837,17 @@ internal sealed unsafe class StageLumen:IDisposable {
         var Plan=this.Plan;
         var Tier=Plan.Tier;
         var Input=Plan.Input;
+        // 8：カードから光線を飛ばし、前のフレームまでのカードの明るさを照り返しとして集める。
         // 0：カードの照明（Computeからもシャドウアトラスを読む）。
         if(Plan.CardTiles>0){
+            CommandList->SetComputeRootShaderResourceView(12,WorkAddress);
+            this.Dispatch(CommandList,FrameIndex,PassCardGather,Flags,(uint)Plan.CardTiles,1,1);
+            var Written=D3D12_RESOURCE_BARRIER.InitUAV(this.CardIndirect);
+            CommandList->ResourceBarrier(1,&Written);
             D3D12_RESOURCE_BARRIER*Before=stackalloc D3D12_RESOURCE_BARRIER[2];
             Before[0]=D3D12_RESOURCE_BARRIER.InitTransition(this.CardRadiance,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             Before[1]=D3D12_RESOURCE_BARRIER.InitTransition(Bindings.ShadowAtlas,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,ShaderResourceState);
             CommandList->ResourceBarrier(2,Before);
-            CommandList->SetComputeRootShaderResourceView(12,WorkAddress);
             this.Dispatch(CommandList,FrameIndex,PassCardLighting,Flags,(uint)Plan.CardTiles,1,1);
             D3D12_RESOURCE_BARRIER*After=stackalloc D3D12_RESOURCE_BARRIER[2];
             After[0]=D3D12_RESOURCE_BARRIER.InitTransition(this.CardRadiance,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,ShaderResourceState);
@@ -876,7 +953,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         var Tier=Plan.Tier;
         var Integers=(uint*)Target;
         Integers[0]=Pass;
-        Integers[1]=Pass==PassVisualize?this.VisualizeMode:Pass==PassCardLighting?(uint)Plan.CardTiles:(uint)Plan.CacheProbes;
+        Integers[1]=Pass==PassVisualize?this.VisualizeMode:Pass is PassCardLighting or PassCardGather?(uint)Plan.CardTiles:(uint)Plan.CacheProbes;
         Integers[2]=Input.FrameNumber;
         Integers[3]=Flags;
         Integers[4]=(uint)Input.Width;
@@ -1051,6 +1128,8 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.ReleaseTierResources();
         this.Tier=Key;
         this.Atlas=new LumenCardAtlas(Tier.AtlasTexels);
+        this.CardPlan=LumenCardPlan.Full;
+        (this.PlannedObjects,this.FramesSinceRepack,this.AllocationFailed)=(0,0,false);
         for(var Index=0;Index<this.Objects.Length;Index++){
             this.Objects[Index]=default;
         }
@@ -1074,6 +1153,8 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.WriteTextureSrv(this.CardDepth,DXGI_FORMAT_R32_FLOAT,SrvCardDepth);
         this.WriteTextureSrv(this.CardRadiance,RadianceFormat,SrvCardRadiance);
         this.WriteTextureUav(this.CardRadiance,RadianceFormat,UavCardRadiance);
+        this.CardIndirect=this.CreateTexture(RadianceFormat,Size,Size,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,null,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        this.WriteTextureUav(this.CardIndirect,RadianceFormat,UavCardIndirect);
         // 放射輝度キャッシュ：プローブごとにアトラスタイル1つとSH係数9つ。
         this.CacheProbeCount=Tier.CacheLevels*Tier.CacheResolution*Tier.CacheResolution*Tier.CacheResolution;
         this.CacheProbesPerRow=(int)MathF.Ceiling(MathF.Sqrt(this.CacheProbeCount));
@@ -1174,6 +1255,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         ReleaseResource(ref this.CardEmissive);
         ReleaseResource(ref this.CardDepth);
         ReleaseResource(ref this.CardRadiance);
+        ReleaseResource(ref this.CardIndirect);
         ReleaseResource(ref this.CacheRadiance);
         ReleaseResource(ref this.CacheIrradiance);
         this.Atlas=null;
@@ -1408,7 +1490,6 @@ internal sealed unsafe class StageLumen:IDisposable {
     internal readonly record struct Capture(int ObjectIndex,int Face,Matrix4x4 Projection,int X,int Y,int Width,int Height);
     private struct CardAllocation {
         public bool Allocated;
-        public bool Failed;
         public int X;
         public int Y;
         public int Width;
@@ -1423,11 +1504,17 @@ internal sealed unsafe class StageLumen:IDisposable {
         public int RecordIndex;
         public CardAllocation[]Faces;
         public byte Captured;
+        /// <summary>場所を取ってから、照り返しを集めたことがある面の印。</summary>
+        public byte Gathered;
         /// <summary>このフレームの照明対象に入れた面の印。</summary>
         public byte LitThisFrame;
         public bool RelightAll;
         public float EmissiveScale;
         public Vector3 BoxMinimum;
+        /// <summary>目から物の表面までの、おおよその距離（m）。</summary>
+        public float Distance;
+        /// <summary>スケールを掛けた、箱の各ローカル軸の長さ（m）。</summary>
+        public Vector3 Size;
         public Vector3 BoxMaximum;
     }
     private readonly record struct TierKey(int AtlasTexels,int CacheLevels,int CacheResolution);
@@ -1514,4 +1601,8 @@ internal record struct LumenStatistics {
     public int FreshProbes;
     public int TracedProbes;
     public int FreeAtlasPages;
+    /// <summary>場所を取れたカードの細かさに掛けた割合（<see cref="LumenCardPlan.Fit"/>）。</summary>
+    public float CardFit;
+    /// <summary>オブジェクト格子の 1 マスに入った物の、いちばん多い数。シェーダーの MaximumCellObjects を超えた分は、光線が当たっても見つからない。</summary>
+    public int MaximumCellObjects;
 }

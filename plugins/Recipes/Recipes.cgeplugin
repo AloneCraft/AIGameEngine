@@ -1,0 +1,7 @@
+{
+  "Name": "Recipes",
+  "Version": "0.1.0",
+  "EngineVersion": ">=0.1.0-dev.50",
+  "Description": "Shapes, motions and moving pictures calculated from C# before the game runs (what Houdini's geometry nodes and vertex animation textures do). Write an IShapeRecipe, IMotionRecipe or IPictureRecipe under Recipes/, name it in Assets/<Name>.cgerecipe with a seed and settings, and the build bakes Assets/Baked/<Name>.glb, .cgemotion or .png. ShapeMotion plays a baked motion; SmokePictures bakes the Smoke plugin's gas for Sprite.",
+  "Dependencies": []
+}

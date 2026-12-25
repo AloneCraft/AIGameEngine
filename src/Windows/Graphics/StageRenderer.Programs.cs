@@ -51,24 +51,31 @@ public sealed unsafe partial class StageRenderer {
         if(Inputs.Values.Length!=Document.Values.Count||Inputs.Textures.Length!=Document.Textures.Count){
             throw new ArgumentException($"The material program needs {Document.Values.Count} values and {Document.Textures.Count} textures, but got {Inputs.Values.Length} and {Inputs.Textures.Length}.",nameof(Inputs));
         }
-        if(!this.ProgramNumbers.TryGetValue(Inputs.Program,out var Number)){
-            this.Programs.Add(Inputs.Program);
-            Number=this.Programs.Count;
-            this.ProgramNumbers.Add(Inputs.Program,Number);
-        }
-        this.MaterialPrograms[MaterialIndex]=Number;
+        this.MaterialPrograms[MaterialIndex]=this.NumberOf(Inputs.Program);
         if(this.MaterialProgramRows[MaterialIndex].Count!=Document.RowCount){
             this.ReleaseProgramRows(MaterialIndex);
             this.MaterialProgramRows[MaterialIndex]=(this.TakeProgramRows(Document.RowCount),Document.RowCount);
         }
         var First=this.MaterialProgramRows[MaterialIndex].First;
-        Inputs.Values.CopyTo(this.ProgramRows,First);
-        for(var Index=0;Index<Inputs.Textures.Length;Index++){
-            var Srgb=Document.Textures[Index].Srgb;
-            var Texture=this.GetOrCreateMaterialTexture(Inputs.Textures[Index]??RenderMaterialDefaults.White,Srgb?RenderTextureColorSpace.Srgb:RenderTextureColorSpace.Linear);
-            this.ProgramRows[First+Inputs.Values.Length+Index/4][Index%4]=this.GetOrAddMaterialTextureView((nint)Texture,Srgb);
-        }
+        this.WriteInputs(Inputs,this.ProgramRows.AsSpan(First,Document.RowCount));
         return (uint)First;
+    }
+    private int NumberOf(StageMaterialProgram Program){
+        if(!this.ProgramNumbers.TryGetValue(Program,out var Number)){
+            this.Programs.Add(Program);
+            Number=this.Programs.Count;
+            this.ProgramNumbers.Add(Program,Number);
+        }
+        return Number;
+    }
+    /// <summary>材質の値と、画像の番号を並べる。画像がまだ描画器に無ければ、ここで作る。</summary>
+    private void WriteInputs(StageMaterialProgramInputs Inputs,Span<Vector4>Rows){
+        Inputs.Values.CopyTo(Rows);
+        for(var Index=0;Index<Inputs.Textures.Length;Index++){
+            var Srgb=Inputs.Program.Document.Textures[Index].Srgb;
+            var Texture=this.GetOrCreateMaterialTexture(Inputs.Textures[Index]??RenderMaterialDefaults.White,Srgb?RenderTextureColorSpace.Srgb:RenderTextureColorSpace.Linear);
+            Rows[Inputs.Values.Length+Index/4][Index%4]=this.GetOrAddMaterialTextureView((nint)Texture,Srgb);
+        }
     }
     private int TakeProgramRows(int Count){
         if(Count==0){ return 0; }
@@ -87,6 +94,10 @@ public sealed unsafe partial class StageRenderer {
     }
     private ID3D12PipelineState*ProgramPipeline(in StagePipelineDesc Desc,int Program){
         if(StagePipelines.MaterialProgram(Desc,Program) is not{ }Variant){ return this.ResolvePipelineState(Desc); }
+        return this.ProgramPipeline(Variant);
+    }
+    /// <summary>材質の計算の PSO。初めて使うときに作る。</summary>
+    private ID3D12PipelineState*ProgramPipeline(in StagePipelineDesc Variant){
         if(!this.PipelineStates.TryGetValue(Variant,out var Pipeline)){
             Pipeline=(nint)this.CreatePipelineState(Variant);
             this.PipelineStates.Add(Variant,Pipeline);
@@ -135,6 +146,7 @@ public sealed unsafe partial class StageRenderer {
             if(Buffer!=0){ _=((ID3D12Resource*)Buffer)->Release(); }
         }
         this.VertexExtraBuffers.Clear();
+        this.ReleaseCanvasResources();
         if(this.NoVertexExtras!=null){ _=this.NoVertexExtras->Release();this.NoVertexExtras=null; }
     }
     private void SetVertexExtras(int MeshIndex,IReadOnlyList<StageVertexExtra>?Extras){

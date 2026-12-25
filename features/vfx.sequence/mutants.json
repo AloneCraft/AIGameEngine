@@ -1,0 +1,92 @@
+[
+  {
+    "id": "forget-births",
+    "breaks": "戻したときに、生まれた数の控えを戻さない",
+    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "find": "NextSerial=this.NextSerial,FirstTick=this.FirstTick,Slot",
+    "replace": "FirstTick=this.FirstTick,Slot",
+    "caughtBy": [
+      "return"
+    ]
+  },
+  {
+    "id": "no-copy",
+    "breaks": "GPU の置き場を戻さずに、記録だけを進め直す",
+    "file": "src/Engine/Rendering/Effects/EffectSchedule.cs",
+    "find": "        Commands.Return(Slot);\n",
+    "replace": "",
+    "caughtBy": [
+      "return"
+    ]
+  },
+  {
+    "id": "lose-boxes",
+    "breaks": "写しに、箱の番号を入れない",
+    "file": "src/Engine/Rendering/Effects/EffectSchedule.cs",
+    "find": "Past.Versions.CopyTo(this.Versions,0);",
+    "replace": "this.Versions.AsSpan().Clear();",
+    "caughtBy": [
+      "return"
+    ]
+  },
+  {
+    "id": "keep-all",
+    "breaks": "写しを間引かない",
+    "file": "src/Runtime/Effects/EffectHistory.cs",
+    "find": "if(this.FreeSlots.Count==0){ this.Thin(); }",
+    "replace": "if(this.FreeSlots.Count==0){ this.FreeSlots.Push(this.Kept.Count); }",
+    "caughtBy": [
+      "limits"
+    ]
+  },
+  {
+    "id": "keep-record",
+    "breaks": "撮り直しで、記録を捨てない",
+    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "find": "            this.History!.Clear();\n            Now=this.Return(Now,0ul);\n",
+    "replace": "",
+    "caughtBy": [
+      "limits"
+    ]
+  },
+  {
+    "id": "web-no-return",
+    "breaks": "ブラウザーで、写しを戻さない",
+    "file": "src/Runtime/Browser/wwwroot/effects.js",
+    "find": "else encoder.copyBufferToBuffer(copy,0,data,0,data.size);",
+    "replace": "",
+    "caughtBy": [
+      "portable"
+    ]
+  },
+  {
+    "id": "android-no-return",
+    "breaks": "Android で、写しを戻さない",
+    "file": "src/Runtime/Android/AndroidEffects.cs",
+    "find": "public override void Return(int Slot)=>this.CopyData(this.Place.Kept[Slot],this.Place.Data);",
+    "replace": "public override void Return(int Slot){ }",
+    "caughtBy": [
+      "portable"
+    ]
+  },
+  {
+    "id": "windows-no-return",
+    "breaks": "Windows で、写しを戻さない",
+    "file": "src/Windows/Graphics/StageEffects.cs",
+    "find": "        this.CommandList->CopyBufferRegion(this.Current.Data,0,Kept,0,this.Current.DataBytes);\n",
+    "replace": "",
+    "caughtBy": [
+      "pictures"
+    ]
+  },
+  {
+    "id": "no-track",
+    "breaks": "シーケンサーの effect のトラックを、時計へ書かない",
+    "file": "src/Runtime/Behaviour/Sequence.cs",
+    "find": "{ Clock.Time=Value.Number.R; }",
+    "replace": "{ }",
+    "caughtBy": [
+      "pictures"
+    ]
+  }
+]

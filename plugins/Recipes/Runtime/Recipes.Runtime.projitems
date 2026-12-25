@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Configuration">
+    <HasSharedItems>true</HasSharedItems>
+    <Import_RootNamespace>CSharpGameEngine.Recipes</Import_RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)IShapeRecipe.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MotionClip.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MotionSurface.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ShapeMotion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ShapeNoise.cs" />
+  </ItemGroup>
+</Project>

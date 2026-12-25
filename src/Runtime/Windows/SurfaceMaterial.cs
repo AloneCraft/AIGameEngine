@@ -119,19 +119,40 @@ public sealed class SurfaceTextures {
         this.Surfaces.Add(Path,Read);
         return Read;
     }
+    /// <summary><see cref="MeshMaterials.Paths"/> の 1 つ分の書き方（素材のパスと、<c>?</c> の後ろの値）を読む。</summary>
+    internal SurfaceMaterial?Slot(string Text){
+        var Split=Text.IndexOf(MeshMaterials.Override);
+        if(Split<0){ return this.Surface(Text); }
+        if(this.Surface(Text[..Split]) is not{ }Surface){ return null; }
+        // 後に書いた値が優先されるので、素材の値の後ろに足す。
+        Surface.ProgramValues=Surface.ProgramValues+";"+Text[(Split+1)..];
+        return Surface;
+    }
     private readonly Dictionary<string,RenderTextureResource>Captures=new(StringComparer.Ordinal);
     /// <summary>描画先の画像を作るか作り直すたびに増える。材質が、名前から画像を引き直す合図になる。</summary>
     internal int CaptureVersion { get;private set; }
     /// <summary>名前の付いた描画先の画像。大きさが変わったときだけ作り直す。</summary>
     internal RenderTextureResource CaptureTarget(string Name,int Width,int Height){
-        if(this.Captures.TryGetValue(Name,out var Known)&&Known.Width==Width&&Known.Height==Height){ return Known; }
-        var Created=RenderTextureResource.CreateRenderTarget(Width,Height);
+        if(this.Captures.TryGetValue(Name,out var Known)&&Known.Width==Width&&Known.Height==Height&&!Known.IsHalf){ return Known; }
+        return this.AddCapture(Name,RenderTextureResource.CreateRenderTarget(Width,Height));
+    }
+    /// <summary>材質の計算で描く画像（<see cref="SurfaceCanvases"/>）。名前は <see cref="CaptureTarget"/> と分け合う。</summary>
+    internal RenderTextureResource CanvasTarget(string Name,int Width,int Height){
+        if(this.Captures.TryGetValue(Name,out var Known)&&Known.Width==Width&&Known.Height==Height&&Known.IsHalf){ return Known; }
+        return this.AddCapture(Name,RenderTextureResource.CreateCanvas(Width,Height));
+    }
+    private RenderTextureResource AddCapture(string Name,RenderTextureResource Created){
         this.Captures[Name]=Created;
         this.CaptureVersion++;
         return Created;
     }
-    internal static bool UsesCapture(in SurfaceMaterial Value)=>IsCapture(Value.ColorMap)||IsCapture(Value.EmissiveMap)
-        ||Value.ProgramValues is{ }Values&&Values.Contains("="+CapturePrefix,StringComparison.Ordinal);
+    /// <summary>使えない素材や頼み方を、1 度だけ記録する。</summary>
+    internal void Report(string Message){
+        if(!this.DiagnosticList.Contains(Message)){ this.DiagnosticList.Add(Message); }
+    }
+    internal bool UsesCapture(in SurfaceMaterial Value)=>IsCapture(Value.ColorMap)||IsCapture(Value.EmissiveMap)
+        ||Value.ProgramValues is{ }Values&&Values.Contains("="+CapturePrefix,StringComparison.Ordinal)
+        ||!string.IsNullOrEmpty(Value.Program)&&this.LoadProgram(Value.Program)?.Document.Textures.Any(static Texture=>IsCapture(Texture.Path))==true;
     private readonly Dictionary<string,StageMaterialProgram?>Programs=new(StringComparer.Ordinal);
     /// <summary>翻訳を終えた計算。同じパスは 1 度だけ読む。</summary>
     private StageMaterialProgram?LoadProgram(string Path){
@@ -154,7 +175,7 @@ public sealed class SurfaceTextures {
         this.Programs.Add(Path,Read);
         return Read;
     }
-    private StageMaterialProgramInputs?ProgramInputs(in SurfaceMaterial Value){
+    internal StageMaterialProgramInputs?ProgramInputs(in SurfaceMaterial Value){
         if(string.IsNullOrEmpty(Value.Program)||this.LoadProgram(Value.Program) is not{ }Program){ return null; }
         var Document=Program.Document;
         var Values=new Vector4[Document.Values.Count];
@@ -172,8 +193,7 @@ public sealed class SurfaceTextures {
                 try {
                     Values[Index]=ToRow(MaterialProgramDocument.ReadNumbers(Text.ToString()));
                 } catch(InvalidDataException Error){
-                    var Message=$"The value '{Name}' of the material program '{Value.Program}' is not usable: {Error.Message}";
-                    if(!this.DiagnosticList.Contains(Message)){ this.DiagnosticList.Add(Message); }
+                    this.Report($"The value '{Name}' of the material program '{Value.Program}' is not usable: {Error.Message}");
                 }
             }
             for(var Index=0;Index<Textures.Length;Index++){
@@ -265,7 +285,7 @@ internal struct SurfaceMaterialSync:ISystem {
             Runtime.Applied=false;
             return;
         }
-        var Changed=!Runtime.Applied||!Runtime.Shown.Equals(Material)||Runtime.CaptureVersion!=Textures.CaptureVersion&&SurfaceTextures.UsesCapture(in Material);
+        var Changed=!Runtime.Applied||!Runtime.Shown.Equals(Material)||Runtime.CaptureVersion!=Textures.CaptureVersion&&Textures.UsesCapture(in Material);
         if(Changed){
             Roster.SetSurface(Entity,Textures.ToStage(in Material),Renderer);
             Runtime.Applied=true;

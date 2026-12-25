@@ -80,14 +80,19 @@ public readonly record struct ExposureSettings(ExposureMode Mode,float Ev100,flo
     }
 }
 /// <summary>Unreal Engine 方式の指数高さフォグ。レイに沿ったフォグ量 Density * 2^(-Falloff * (height - FogHeight)) を解析式で積分する。各値はメートル単位で表す。</summary>
+/// <param name="VolumetricAlbedo">カメラから <paramref name="VolumetricDistanceMeters"/> までの霧が、受けた光をはね返す割合。その先の霧は白とみなす。</param>
+/// <param name="VolumetricDistanceMeters">光の筋をたどる距離。0 なら体積の霧は無し。</param>
 public readonly record struct PhysicalHeightFogSettings(
     float DensityPerMeter,float HeightFalloffPerMeter,float FogHeightMeters,
-    Vector3 InscatteringLuminance,float SkyAtmosphereContributionScale,float MaxOpacity){
+    Vector3 InscatteringLuminance,float SkyAtmosphereContributionScale,float MaxOpacity,
+    Vector3 VolumetricAlbedo,float VolumetricDistanceMeters){
     public bool IsValid=>float.IsFinite(this.DensityPerMeter)&&this.DensityPerMeter>=0f
         &&float.IsFinite(this.HeightFalloffPerMeter)&&this.HeightFalloffPerMeter>=0f
         &&float.IsFinite(this.FogHeightMeters)&&SkyAtmosphereSettings.IsFiniteNonNegative(this.InscatteringLuminance)
         &&float.IsFinite(this.SkyAtmosphereContributionScale)&&this.SkyAtmosphereContributionScale>=0f
-        &&float.IsFinite(this.MaxOpacity)&&this.MaxOpacity>=0f&&this.MaxOpacity<=1f;
+        &&float.IsFinite(this.MaxOpacity)&&this.MaxOpacity>=0f&&this.MaxOpacity<=1f
+        &&SkyAtmosphereSettings.IsFiniteNonNegative(this.VolumetricAlbedo)&&this.VolumetricAlbedo is{ X:<=1f,Y:<=1f,Z:<=1f }
+        &&float.IsFinite(this.VolumetricDistanceMeters)&&this.VolumetricDistanceMeters>=0f;
     /// <summary>カメラ位置での密度。解析式による線積分の定数項。</summary>
     public float RayOriginTerms(float CameraAltitudeMeters)=>
         this.DensityPerMeter*MathF.Pow(2f,-this.HeightFalloffPerMeter*(CameraAltitudeMeters-this.FogHeightMeters));

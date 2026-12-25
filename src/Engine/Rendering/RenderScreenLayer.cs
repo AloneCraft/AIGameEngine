@@ -29,7 +29,7 @@ public static class RenderScreenLayer {
     /// <summary>1フレームあたりの頂点数（4096個の四角形、各2三角形）。</summary>
     public const int MaximumVertices=24_576;
     /// <summary>1フレームあたりのバッチ数。フレームで使用できるテクスチャ数も決まる。</summary>
-    public const int MaximumBatches=32;
+    public const int MaximumBatches=256;
 
     /// <summary>レイヤーが有効な形式（有限値、完全な三角形、範囲内のバッチ）でなければ <see cref="ArgumentException"/> をスローする。</summary>
     public static void Validate(ReadOnlySpan<RenderScreenVertex>Vertices,ReadOnlySpan<RenderScreenBatch>Batches){

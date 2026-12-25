@@ -42,6 +42,7 @@ internal readonly struct GenerationGate(
     /// </summary>
     internal readonly bool HasAndroidHost=HasAndroidHost;
     internal readonly bool HasBrowserHost=HasBrowserHost;
+    internal const string BrowserHostMetadataName="CSharpGameEngine.Runtime.Browser.BrowserGame";
     internal const string AndroidHostMetadataName="CSharpGameEngine.Runtime.Android.AndroidGameHost";
     internal static GenerationGate FromCompilation(Compilation Compilation,CancellationToken CancellationToken){
         var RuntimeMarker=Compilation.GetTypeByMetadataName(GameSystemAnalyzer.SystemInterfaceMetadataName);
@@ -55,7 +56,7 @@ internal readonly struct GenerationGate(
                 &&Compilation.GetTypeByMetadataName("CSharpGameEngine.Runtime.Simulation.SimulationCacheIdentity") is not null,
             Compilation.GetTypeByMetadataName("CSharpGameEngine.Entities.ISpawnableScene") is not null,
             Compilation.GetTypeByMetadataName(AndroidHostMetadataName) is not null,
-            Compilation.GetTypeByMetadataName("CSharpGameEngine.Runtime.Browser.BrowserGame") is { } Browser
+            Compilation.GetTypeByMetadataName(BrowserHostMetadataName) is { } Browser
                 &&SymbolEqualityComparer.Default.Equals(Browser.ContainingAssembly,Compilation.Assembly));
     }
 

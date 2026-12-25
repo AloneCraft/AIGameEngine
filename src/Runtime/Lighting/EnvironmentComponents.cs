@@ -243,6 +243,12 @@ public struct ExponentialHeightFog() {
     public float VolumetricScatteringDistribution=0.2f;
     /// <summary>光の筋の濃さの倍率。</summary>
     public float VolumetricExtinctionScale=1f;
+    /// <summary>光の筋をたどる範囲の中で、霧の粒が光をはね返す割合（赤）。0 は光を吸うだけの黒い霧、1 は白い霧。</summary>
+    public float VolumetricAlbedoR=1f;
+    /// <summary>同じ割合（緑）。</summary>
+    public float VolumetricAlbedoG=1f;
+    /// <summary>同じ割合（青）。</summary>
+    public float VolumetricAlbedoB=1f;
 }
 /// <summary>
 /// 動的な拡散グローバルイルミネーションのプローブボリューム（ADR-0069）。EntityのTransform位置を中心とする軸平行ボックスで、回転とスケールは無視する。

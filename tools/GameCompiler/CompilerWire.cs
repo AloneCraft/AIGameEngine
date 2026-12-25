@@ -8,8 +8,9 @@ namespace AIGameEngine.Compiler;
 /// <see cref="Unsaved"/> は、保存していない編集。ファイルの中身の代わりに使う。
 /// <see cref="References"/> は、ビルドしたゲームのフォルダー。部品の既定値を読むときに、参照する dll をここから探す。空なら、部品の型の一覧を書かない。
 /// <see cref="ResourcesFrom"/> は、埋め込んだ素材を引き継ぐ dll。ブラウザー版は素材を dll に入れるためである。空なら引き継がない。
+/// <see cref="Ahead"/> は、人が待っていない先回りの頼み。低い優先度で行う。
 /// </summary>
-internal sealed record CompileRequest(int Id,string CommandLine,string Directory,string References,string ResourcesFrom,Dictionary<string,string> Unsaved);
+internal sealed record CompileRequest(int Id,string CommandLine,string Directory,string References,string ResourcesFrom,Dictionary<string,string> Unsaved,bool Ahead);
 
 /// <summary>返事の種類。1 つの頼みに、<see cref="Built"/> を 1 つ返し、作れたときは、残りの知らせも後から送る。</summary>
 internal enum CompileStage {

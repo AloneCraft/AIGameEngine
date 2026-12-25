@@ -11,8 +11,12 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <PackageReference Include="System.IO.Hashing" Version="10.0.0" />
   </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="UnrealImportのテスト" /></ItemGroup>
   <ItemGroup>
     <!-- 材質の計算が読む共通の関数。取り込むときにゲームへ書く。 -->
     <EmbeddedResource Include="Surfaces\UE.hlsl" LogicalName="UE.hlsl" />
+    <!-- 粒の素材の移し先。取り込むときにゲームへ写すので、ここではコンパイルしない。 -->
+    <Compile Remove="Effects\UnrealGlow.cs" />
+    <EmbeddedResource Include="Effects\UnrealGlow.cs" LogicalName="UnrealGlow.cs" />
   </ItemGroup>
 </Project>

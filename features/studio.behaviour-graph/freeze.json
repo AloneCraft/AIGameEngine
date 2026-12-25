@@ -3,12 +3,12 @@
   "files": {
     "features/studio.behaviour-graph/feature.json": "12ecfe17c049894ac8b7f6a582281eaf8aa2f0d1f5be9385c743f9113b8be1c6",
     "tests/AuthoringTests/BehaviorGraphBuild.cs": "d40eb7411b42c62da99209cfef65ce5ba3d3d989823d8408386dc3719a85fbab",
-    "tests/AuthoringTests/BehaviorGraphEditing.cs": "8446bddec84db856a64903fbaae79b18085c619740fe54068d8f27cf60782240",
+    "tests/AuthoringTests/BehaviorGraphEditing.cs": "562d7919944251afc3dd506fb70c74ec8a4b4f25cc1d558ea7b821730c84cd1a",
     "tests/AuthoringTests/BehaviorGraphFiles.cs": "8214b0329f832be912af4b929434dd8eccea96d2aee35ad346def777ad8500b1",
     "tests/AuthoringTests/BehaviorGraphLayout.cs": "bb67135c9e0bdfd24616934530d93384be4f9c35e2b586fe4aab107ac77ff034",
     "tests/AuthoringTests/BehaviorGraphWatchFile.cs": "0d6251943eea7a4ab1b6ca1cc87b470b5760051b861ea8c0426c755fd21ae367",
     "tests/BehaviorGraphWatchProbe/Graphs.cs": "a06bd93ae7e93e181af6beba0f4649e9cddcf53bb513e20c3140f200a4e0aca9",
-    "tests/BehaviorGraphWatchProbe/Probe.cs": "689580ce4cde6993da9de645ba7ae8a1f2568cb89a62b38796e87c2b23bdfc02",
+    "tests/BehaviorGraphWatchProbe/Probe.cs": "c4b67f8ce156d2c8b0b1b22261917c71586d60d92c1dcdbbe811ab563d788143",
     "tests/StudioDesktopProbe/BehaviorGraphPaneProbe.cs": "b9017cd62b36ab27bd590ea6da3cef300d84b4307caecad4a4e22c0087d1a0a5"
   },
   "history": [
@@ -35,6 +35,15 @@
       "changedFiles": [
         "features/studio.behaviour-graph/feature.json",
         "tests/StudioDesktopProbe/BehaviorGraphPaneProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T03:08:26Z",
+      "mode": "existing",
+      "reason": "固定した試験が、ファイルの改行(CRLF と LF)と、PC の文字コードに頼っていた。どの PC でも同じ結果になるように直した。検査の中身は緩めていない",
+      "changedFiles": [
+        "tests/AuthoringTests/BehaviorGraphEditing.cs",
+        "tests/BehaviorGraphWatchProbe/Probe.cs"
       ]
     }
   ]

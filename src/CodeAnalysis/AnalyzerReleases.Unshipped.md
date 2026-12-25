@@ -12,6 +12,11 @@ SYSGEN044 | CSharpGameEngine.Entities.CodeGen | Error | Static snapshot value co
 SYSGEN045 | CSharpGameEngine.Entities.CodeGen | Error | Conflicting transform components
 SYSGEN046 | CSharpGameEngine.Entities.CodeGen | Info | Why a system runs on one thread
 SYSGEN047 | CSharpGameEngine.Entities.CodeGen | Info | Two systems share a component without a declared order
+SYSGEN048 | CSharpGameEngine.Entities.CodeGen | Error | UiBindingDiagnostics
+SYSGEN049 | CSharpGameEngine.Entities.CodeGen | Error | UiBindingDiagnostics
+SYSGEN050 | CSharpGameEngine.Entities.CodeGen | Error | UiBindingDiagnostics
+SYSGEN051 | CSharpGameEngine.Entities.CodeGen | Warning | UiBindingDiagnostics
+SYSGEN052 | CSharpGameEngine.Entities.CodeGen | Warning | UiBindingDiagnostics
 SYSGEN001 | CSharpGameEngine.Entities.CodeGen | Error | GameSystemDiagnostics
 SYSGEN002 | CSharpGameEngine.Entities.CodeGen | Error | GameSystemDiagnostics
 SYSGEN003 | CSharpGameEngine.Entities.CodeGen | Error | GameSystemDiagnostics

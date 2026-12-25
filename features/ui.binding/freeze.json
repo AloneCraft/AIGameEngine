@@ -1,0 +1,62 @@
+{
+  "mode": "new",
+  "files": {
+    "features/ui.binding/feature.json": "164e5ca40d70fd297adf8370efccc9c05aa54ce5d00b0da34ddac6c44f9a679a",
+    "tests/ECSのテスト/UiScreenBindingSpec.cs": "83218e6fb2d1fbe12c1123eb6f24f8e08cba72da09ed61d5d265f118e8f0b5ae",
+    "tests/ECSのテスト/画面/二択.cgeui": "fe08a68c9617684bbdc764c96b8466e3fa5e453606ff72c4b8f7984d31aed1a7",
+    "tests/ECSのテスト/画面/会話.cgeui": "44a8caf4f238c9eb7b1217a19268497efd22caf71d950de8940cc94768b8723f",
+    "tests/ECSのテスト/画面/店.cgeui": "de07ae747ee835902681eb6a425fbb812faad1f72e031dc1d2b542172bb62766",
+    "tests/ECSのテスト/画面/店.cgeuitheme": "0dc7ad11e550dddcdd97c262a626cfdb8847932d4acf843cb5d067861a8bcdf9",
+    "tests/EngineProbe/UiBindingProbe.cs": "abe0dc2f86dad22d5ad6169bd575b006c62ace349c37262447f190f8390b095f",
+    "tests/UiMenuProbe/Assets/結び付け/百行.cgeui": "1081979397484b1c41a78658931b7c39b2e26a1166d234c3b558cf8e98faaa64",
+    "tests/UiMenuProbe/Assets/結び付け/百行.cgeuitheme": "b1e25b22bd7c14bebb121a41330903e93b6b96283db351a6679aac84b48e1796",
+    "tests/UiMenuProbe/Assets/結び付け/直書き.cgeui": "0c3a41b1e68e3fc4e1e06dad9826202b24af3ec5221ef42dffc0f8f58c442947",
+    "tests/UiMenuProbe/Bindings.cs": "ad726cf548566742369807ae3ebfca31be2a47824a856ccc60e6be554f716880",
+    "tests/生成器のテスト/UiBindingSpec.cs": "1668964b74b6c552ead0e847054406bbe536347d026a3ce4837344230799b116",
+    "tests/画面UIのテスト/UiBuildCheckSpec.cs": "4b84cac9015d31516a85f9d294af65aad71c227e9dfc1ca778744e98078e6e97",
+    "tests/画面UIのテスト/UiMenuBindingSpec.cs": "abaf6330821ce06077e35538210b05da0dcd43550091ef9356aa303f8e8aebdf"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T23:00:06Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ui.binding/feature.json",
+        "tests/ECSのテスト/UiScreenBindingSpec.cs",
+        "tests/ECSのテスト/画面/二択.cgeui",
+        "tests/ECSのテスト/画面/会話.cgeui",
+        "tests/ECSのテスト/画面/店.cgeui",
+        "tests/ECSのテスト/画面/店.cgeuitheme",
+        "tests/EngineProbe/UiBindingProbe.cs",
+        "tests/UiMenuProbe/Assets/結び付け/百行.cgeui",
+        "tests/UiMenuProbe/Assets/結び付け/百行.cgeuitheme",
+        "tests/UiMenuProbe/Assets/結び付け/直書き.cgeui",
+        "tests/UiMenuProbe/Bindings.cs",
+        "tests/生成器のテスト/UiBindingSpec.cs",
+        "tests/画面UIのテスト/UiBuildCheckSpec.cs",
+        "tests/画面UIのテスト/UiMenuBindingSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T23:23:17Z",
+      "mode": "new",
+      "reason": "小さなゲームが、画面の間違いとは別の理由で組み立てに失敗していた。直した後にゲームの全部が組み立つことも確かめる形にする",
+      "changedFiles": [
+        "features/ui.binding/feature.json",
+        "tests/EngineProbe/UiBindingProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T00:13:45Z",
+      "mode": "new",
+      "reason": "小さなゲームが別の理由で組み立てに失敗していた点を直した。2回目の見直しで見つけた誤り（土台の見た目、読むだけの窓、続く知らせの受け手の時期）の試験を足した",
+      "changedFiles": [
+        "features/ui.binding/feature.json",
+        "tests/生成器のテスト/UiBindingSpec.cs",
+        "tests/画面UIのテスト/UiBuildCheckSpec.cs",
+        "tests/画面UIのテスト/UiMenuBindingSpec.cs"
+      ]
+    }
+  ]
+}

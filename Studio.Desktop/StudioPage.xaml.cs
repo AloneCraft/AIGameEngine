@@ -238,6 +238,7 @@ public sealed partial class StudioPage:Page{
         this.CodeTools.Visibility=Doc?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true?Visibility.Visible:Visibility.Collapsed;
         this.Code.Text=Doc?.Text??"";
         this.RefreshFlow();
+        this.RefreshBlocks();
         // 同じ文字を開き直したときは TextChanged が出ないので、ここでも色を付ける。
         this.ColorCode();
         this.RefreshDependencies();

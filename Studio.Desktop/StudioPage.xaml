@@ -151,6 +151,7 @@
                     </Grid>
                     <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled">
                         <StackPanel x:Name="CodeTools" Orientation="Horizontal" Spacing="2">
+                            <ToggleButton x:Name="BlocksToggle" ui:Ui.Icon="panel" ui:Ui.Label="ブロック" ToolTipService.ToolTip="効果を、段とブロックの図で見て直す" Visibility="Collapsed" Checked="ToggleBlocks" Unchecked="ToggleBlocks"/>
                             <ToggleButton x:Name="FlowToggle" ui:Ui.Icon="flow" ui:Ui.Label="制御フロー" Checked="ToggleFlow" Unchecked="ToggleFlow"/>
                             <Button ui:Ui.Icon="text" ui:Ui.Label="補完" ToolTipService.ToolTip="Ctrl+Space" Click="CompleteCode"/>
                             <Button ui:Ui.Icon="method" ui:Ui.Label="引数" Click="ShowSignature"/>
@@ -179,6 +180,15 @@
                                 <TextBlock x:Name="HintText" TextWrapping="Wrap" MaxLines="14" FontFamily="{ThemeResource UiCodeFont}" AutomationProperties.LiveSetting="Polite"/>
                             </Border>
                         </Canvas>
+                    </Grid>
+                    <!-- 効果の図。コードと同じ文字を、段の列で見せる。下の段は、選んだ入力のノードの図か、足せる部品の一覧。 -->
+                    <Grid x:Name="BlocksPanel" Grid.Row="2" Visibility="Collapsed" Background="{StaticResource UiVoid}" RowSpacing="2">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBlock x:Name="BlocksStatus" TextWrapping="Wrap" Foreground="{StaticResource UiWarn}" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                        <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="BlocksColumns" Orientation="Horizontal" Spacing="2"/>
+                        </ScrollViewer>
+                        <Border x:Name="BlocksTool" Grid.Row="2" Visibility="Collapsed" Background="{StaticResource UiPanel}" Padding="1"/>
                     </Grid>
                     <Border x:Name="DependencyPanel" Grid.Row="3" Visibility="Collapsed" Background="{StaticResource UiPanel}" Padding="1">
                         <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">

@@ -59,13 +59,17 @@ internal static class Glb{
     /// 形の差分（モーフ）は、動く頂点だけを書く形に直して小さくする。骨の影響は、強い順に 8 つまでにまとめる。中身の無い並びも外す。
     /// UE が動きだけを書き出すと、形の無い節に骨の指定（skin）が付く。glTF の決まりに反して読めないので、その指定も外す。骨の一覧は残る。
     /// </summary>
-    internal static byte[] Tidy(byte[] Bytes){
+    internal static byte[] Tidy(byte[] Bytes,string Morphs="[]"){
         if(Bytes.Length<28||BinaryPrimitives.ReadUInt32LittleEndian(Bytes)!=0x46546C67){ return Bytes; }
         var JsonLength=BinaryPrimitives.ReadInt32LittleEndian(Bytes.AsSpan(12));
         var Root=JsonNode.Parse(Bytes.AsSpan(20,JsonLength))!.AsObject();
         var Bare=(Root["nodes"]?.AsArray()??[]).Select(static Item=>Item!.AsObject()).Where(static Item=>Item.ContainsKey("skin")&&!Item.ContainsKey("mesh")).ToArray();
         if(Root["bufferViews"] is not JsonArray Views||Root["accessors"] is not JsonArray Accessors){ return Bytes; }
         foreach(var Node in Bare){ Node.Remove("skin"); }
+        foreach(var Item in Root["meshes"]?.AsArray()??[]){
+            var Mesh=Item!.AsObject();
+            if(Morphs.Length>2&&Mesh["primitives"]![0]!["targets"] is not null){ Mesh["extras"]=new JsonObject{ ["targetNames"]=JsonNode.Parse(Morphs) }; }
+        }
         foreach(var Name in (string[])["images","textures","samplers","extensionsUsed","extensionsRequired"]){ Root.Remove(Name); }
         foreach(var Item in Root["materials"]?.AsArray()??[]){
             var Material=Item!.AsObject();

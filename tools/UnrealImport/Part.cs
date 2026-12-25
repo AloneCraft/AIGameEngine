@@ -27,6 +27,8 @@ internal sealed class Part{
     internal string Collision { get; init; }="";
     /// <summary>物理で動かす、と図が後から決めることのある部品か。</summary>
     internal bool MayMove { get; set; }
+    /// <summary>骨のある形なら、体の全部か一部を物理で動かす、と図が後から決めることのある部品か。</summary>
+    internal bool MayLimp { get; set; }
     /// <summary>歩く体（Character）の根の部品だけが持つ、歩き方の部品。</summary>
     internal Part? Movement { get; set; }
     /// <summary>歩く体の、見た目の部品か。</summary>
@@ -37,6 +39,7 @@ internal sealed class Part{
     internal string? Nested { get; init; }
     /// <summary>既定と違う値。文字のまま持つ。</summary>
     internal Dictionary<string,string> Values { get; }=new(StringComparer.Ordinal);
+    private readonly List<UnrealObject> Taken=[];
     internal static Part Read(JsonElement Row){
         var ClassPath=Row.GetProperty("class").GetString()!;
         var HasRelative=Row.TryGetProperty("relative",out var Relative);
@@ -73,10 +76,12 @@ internal sealed class Part{
         if(Row.TryGetProperty(Name,out var Found)&&Found.ValueKind==JsonValueKind.String){ return Found.GetString(); }
         return null;
     }
-    /// <summary>親の Blueprint で決めた値を受け継ぐ。書き出しには、親と違う値しか無い。</summary>
+    /// <summary>親の Blueprint で決めた値を受け継ぎ、その上に、自分に書いてある値を重ね直す。</summary>
     internal void Inherit(Part Parent){
-        foreach(var (Name,Value) in Parent.Values){ this.Values.TryAdd(Name,Value); }
+        foreach(var (Name,Value) in Parent.Values){ this.Values[Name]=Value; }
+        foreach(var Object in this.Taken){ this.Apply(Object); }
         this.MayMove|=Parent.MayMove;
+        this.MayLimp|=Parent.MayLimp;
     }
     /// <summary>歩く体なら、根と見た目の部品に印を付ける。UE の Character は、カプセルの寸法と当たりの既定が、ただのカプセルと違う。</summary>
     internal static void MarkWalker(Part? Movement,Part Root,IEnumerable<Part> Parts){
@@ -87,9 +92,15 @@ internal sealed class Part{
         Root.Values.TryAdd("CapsuleHalfHeight","88");
         foreach(var Part in Parts){ Part.IsWalkerMesh|=Part.Name=="Mesh"&&Part.Class=="SkeletalMeshComponent"; }
     }
+    private void Apply(UnrealObject Object){
+        Inherited.Apply(this.Values,Object);
+        // 並べる図は、部品の中のもう 1 つの物（PCGGraphInstance）が指す。
+        if(this.Class=="PCGComponent"&&Object.Children.Select(static Item=>Item.Get("Graph")).LastOrDefault(static Item=>Item is not null) is { } Graph){ this.Values["Graph"]=Graph; }
+    }
     internal void Take(UnrealObject? Object){
         if(Object is null){ return; }
-        foreach(var (Name,Value) in Object.Properties){ this.Values[Name]=Value; }
+        this.Taken.Add(Object);
+        this.Apply(Object);
         if(UnrealText.Bool(this.Values.GetValueOrDefault("bHiddenInGame"),false)){ this.Visible=false; }
     }
     internal string? Value(string Name)=>this.Values.GetValueOrDefault(Name);

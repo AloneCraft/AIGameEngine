@@ -1,0 +1,16 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "店の画面", "pause": true,
+  "children": [
+    { "kind": "text", "name": "せりふ", "text": "{店の会話.文}", "visible": "{店の会話.話す}", "reveal": 0.05 },
+    { "kind": "menu", "name": "外", "children": [
+      { "kind": "item", "name": "支払い", "text": "支払う {店の財布.額}", "enabled": "{店の財布.買える}",
+        "action": { "event": "店で支払う", "財布": "{店の財布.自分}", "額": "{店の財布.額}" } },
+      { "kind": "menu", "name": "荷物", "text": "荷物", "children": [
+        { "kind": "item", "name": "道具の行", "repeat": "店の道具", "sort": "{行.並び}", "text": "{行.名前}",
+          "action": { "event": "店の道具を使う", "道具": "{行}", "数": 2 } }
+      ] },
+      { "kind": "toggle", "name": "看板", "text": "看板", "value": "{店の財布.看板}", "action": { "event": "店の看板を変える", "財布": "{店の財布.自分}" } }
+    ] }
+  ]
+}
