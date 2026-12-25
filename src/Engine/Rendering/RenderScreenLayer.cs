@@ -18,10 +18,20 @@ public enum RenderScreenShading:byte {
     PixelImage=2,
     /// <summary><see cref="DistanceField"/> を、ドット絵の画面の点ごとに 1 回だけ読み、輪郭をぼかさない。</summary>
     PixelDistanceField=3,
+    /// <summary>
+    /// 字、白い点、小さな絵をまとめた 1 枚の絵。描き方は頂点の赤の成分に入れる。整数の所が番号、残りが <c>赤 × 0.5 ＋ 0.25</c>。
+    /// 番号 0 は絵で、1 以上は字の距離。<c>番号 − 1</c> の下の 2 ビットが距離の入った成分、残りが輪郭とみなす値（256 分の 1 単位）になる。
+    /// </summary>
+    Sheet=7,
+    /// <summary>
+    /// それまでに描いた絵を読み、白黒に寄せてから、頂点の色を掛ける。元の色の濃さは <see cref="RenderScreenBatch.PixelScale"/>、
+    /// 染めた絵へどれだけ近づけるかは、頂点の色のアルファ。<see cref="RenderScreenBatch.Texture"/> は使わない。
+    /// </summary>
+    Behind=8,
 }
 
 /// <summary>単一のテクスチャを使って描画する三角形の連続範囲。頂点は完全な三角形を構成する。バッチは配列順に描画するため、後のバッチが前のバッチを覆う。</summary>
-/// <remarks><see cref="PixelScale"/> と <see cref="PixelOrigin"/> は、<see cref="RenderScreenShading.PixelDistanceField"/> が使う、ドット絵の画面の 1 点の大きさと左上の場所（描画面のピクセル）。</remarks>
+/// <remarks><see cref="PixelScale"/> と <see cref="PixelOrigin"/> は、<see cref="RenderScreenShading.PixelDistanceField"/> が使う、ドット絵の画面の 1 点の大きさと左上の場所（描画面のピクセル）。<see cref="RenderScreenShading.Behind"/> では、<see cref="PixelScale"/> が元の色の濃さになる。</remarks>
 public readonly record struct RenderScreenBatch(RenderTextureResource Texture,RenderScreenShading Shading,int FirstVertex,int VertexCount,float PixelScale=1f,Vector2 PixelOrigin=default);
 
 /// <summary>スクリーンレイヤーの上限と検査条件。レンダラーとレイヤー構築コードで共有する。</summary>
@@ -52,7 +62,7 @@ public static class RenderScreenLayer {
             if(Batch.Texture is null){
                 throw new ArgumentException("A screen batch needs a texture.",nameof(Batches));
             }
-            if(Batch.Shading>RenderScreenShading.PixelDistanceField){
+            if(!Enum.IsDefined(Batch.Shading)){
                 throw new ArgumentException("A screen batch has an unknown shading.",nameof(Batches));
             }
             if(Batch.FirstVertex<0||Batch.VertexCount<0||Batch.VertexCount%3!=0

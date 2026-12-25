@@ -36,7 +36,7 @@ internal sealed class UiScreenSource(string Screen,string Look) {
     private readonly Dictionary<string,(DateTime Time,long Length)>Files=new(StringComparer.Ordinal);
     /// <summary>最後に正しく読めた物。まだ無ければ <see langword="null"/>。</summary>
     internal UiMenu?Menu { get;private set; }
-    /// <summary>読めなかった理由と、まだ描けない値。</summary>
+    /// <summary>読めなかった理由。</summary>
     internal IReadOnlyList<string>Messages { get;private set; }=[];
 
     /// <summary>まだ読んでいないか、ファイルが変わっていれば読む。書き間違いの間は、前に読めた物を残す。</summary>
@@ -71,8 +71,6 @@ internal sealed class UiScreenSource(string Screen,string Look) {
         }
         Messages.AddRange(Errors.Select(static Problem=>Problem.ToString()));
         if(Messages.Count>0){ return null; }
-        var Missing=UiMenuPainter.NotDrawn(Style!);
-        if(Missing.Count>0){ Messages.Add($"{Look}: まだ描けない値がある。残りだけで描く。{string.Join("、",Missing)}"); }
         return new(Document!,Style!);
     }
     private static UiProblem[]ErrorsIn(UiProblems Problems)=>[.. Problems.Items.Where(static Problem=>Problem.Severity==DiagnosticSeverity.Error)];
@@ -90,15 +88,26 @@ internal sealed class UiScreenSource(string Screen,string Look) {
     }
 }
 /// <summary>開いている画面 1 枚の控え。</summary>
-internal sealed class UiScreenView(UiScreenSource Source,IUiValues Values) {
+/// <param name="IsOpened">もう開いている画面なら true。見た目だけを替えた時に、開く動きをしない。</param>
+internal sealed class UiScreenView(UiScreenSource Source,IUiValues Values,bool IsOpened) {
     private UiMenu?Shared;
     private UiMenu?Own;
     internal UiScreenSource Source { get; }=Source;
     internal UiMenuControl Control { get; }=new();
+    /// <summary>開いてからの時間。</summary>
+    internal long Microseconds { get;set; }
+    /// <summary>動きの控え。</summary>
+    internal UiMotion Motion { get;private set; }=new(IsOpened);
+    /// <summary>重ねる順。閉じた後も、絵が残る間は使う。</summary>
+    internal int Layer { get;set; }
+    /// <summary>最後に入力を調べてから、絵を描いたか。</summary>
+    internal bool IsPainted { get;set; }
     /// <summary>この Entity から見える値で動く画面。まだ正しく読めていなければ <see langword="null"/>。</summary>
     internal UiMenu?Menu{
         get{
             if(!ReferenceEquals(this.Shared,this.Source.Menu)){
+                // 書き直したファイルを読んだ時も、開き直した時の動きはしない。
+                if(this.Shared is not null){ this.Motion=new(true); }
                 this.Shared=this.Source.Menu;
                 this.Own=this.Shared?.Fork();
             }
@@ -121,7 +130,19 @@ internal sealed class UiScreenView(UiScreenSource Source,IUiValues Values) {
     private UiMenuLayout?ShownLayout;
     internal UiMenuLayout Arrange(UiMenu Menu,UiMenuState At,Vector2 Screen,IUiMeasure Measure){
         this.ShownMenu=Menu;
+        this.ShownAt=At;
         return this.ShownLayout=UiMenuLayout.Create(Menu,At,Screen,Measure,this.Control.Scroll);
+    }
+    private UiMenuState ShownAt;
+    /// <summary>描く画面、状態、場所。閉じる動きの間は、最後に描いた物を使い続ける。描く物が無ければ <see langword="null"/>。</summary>
+    internal (UiMenu Menu,UiMenuState At,UiMenuLayout Layout)?Picture(in UiScreen Screen,Vector2 Size,IUiMeasure Measure){
+        if(this.Motion.IsClosing){
+            if(this.ShownMenu is not { }Last||this.ShownLayout is not { }Layout||!ReferenceEquals(Last,this.Menu)){ return null; }
+            return (Last,this.ShownAt,Layout);
+        }
+        if(this.Refresh() is not { }Menu){ return null; }
+        var At=Menu.Settle(UiScreens.StateOf(in Screen),Screen.SelectedIndex);
+        return (Menu,At,this.Arrange(Menu,At,Size,Measure));
     }
 }
 /// <summary>開いている画面の控え。読んだファイル、並べた場所、送った行数のような、捨てても作り直せる物だけを持つ。</summary>
@@ -129,8 +150,19 @@ internal sealed class UiScreenView(UiScreenSource Source,IUiValues Values) {
 public sealed partial class UiScreens {
     /// <summary>ファイルが変わったかを調べる間隔。</summary>
     private const float CheckSeconds=0.5f;
+    /// <summary>画面の時間を 1 フレームで進める、一番長い秒数。</summary>
+    private const float MostSeconds=0.1f;
     private readonly Dictionary<(string Screen,string Look),UiScreenSource>Sources=[];
     private readonly Dictionary<Entity,UiScreenView>Views=[];
+    /// <summary>画面を開いた回数。開くたびに引き直す乱数だけが使う。</summary>
+    private readonly Dictionary<Entity,int>Opens=[];
+    /// <summary>
+    /// 遊ぶ人の「動きを減らす」設定。true の間は、どの見た目でも、動きがすぐに終わりの姿になる。効果音は鳴る。
+    /// 遊ぶ人の好みなので、ECS の状態には入らない。ゲームが自分の設定と一緒に保存する。
+    /// </summary>
+    public bool ReducesMotion { get;set; }
+    /// <summary>あれば、画面の時間をこの値に止め、動きは全部終わった姿にする。試験と撮影で使う。</summary>
+    internal UiClock?FixedClock { get;set; }
     private readonly List<(Entity Entity,UiScreen Screen)>Open=[];
     private readonly Dictionary<Entity,(UiMenuState At,int Position)>Results=[];
     /// <summary>画面ファイルに書いた型の名前と、その Entity。</summary>
@@ -151,7 +183,7 @@ public sealed partial class UiScreens {
     internal IReadOnlyList<(Entity Screen,UiMenuSignal Signal)>Signals=>this.SignalList;
     /// <summary>カーソルが画面の部品の上にある。ゲームは、このとき世界の物を選ばないようにできる。</summary>
     public bool PointerOver { get;private set; }
-    /// <summary>読めなかったファイルと値、送れなかった知らせ、見た目に書いてあるがまだ描けない値。どれも、場所と直し方を書く。</summary>
+    /// <summary>読めなかったファイルと値、送れなかった知らせ。どれも、場所と直し方を書く。</summary>
     public IReadOnlyList<string>Diagnostics=>[.. this.Sources.Values.SelectMany(static Source=>Source.Messages).Concat(this.Unread).Concat(this.Unsent).Distinct()];
     private IEnumerable<string>Unread=>this.Views.Values.SelectMany(static View=>View.Menu?.Unread??[]).Select(static Item=>Item.ToString());
     /// <summary>画面の座標で書いた、カーソルの場所。画面に出す環境だけが書く。</summary>
@@ -223,6 +255,9 @@ public sealed partial class UiScreens {
     internal (Entity Entity,UiScreen Screen,UiScreenView View)[]Take(){
         if(!this.IsReady){ this.Prepare(); }
         this.IsReady=false;
+        foreach(var (Entity,View) in this.Views){
+            if(!this.Open.Exists(Item=>Item.Entity==Entity)){ View.Motion.Close(); }
+        }
         var Result=this.Open.OrderBy(static Item=>Item.Screen.Layer).ThenBy(static Item=>Item.Entity.Id).Select(Item=>(Item.Entity,Item.Screen,this.ViewOf(Item.Entity,in Item.Screen))).ToArray();
         this.Open.Clear();
         return Result;
@@ -233,18 +268,34 @@ public sealed partial class UiScreens {
             this.Sources.Add(Key,Source=new(Key.Item1,Key.Item2));
             Source.Refresh();
         }
-        if(this.Views.TryGetValue(Entity,out var Found)&&ReferenceEquals(Found.Source,Source)){ return Found; }
+        if(this.Views.TryGetValue(Entity,out var Found)&&ReferenceEquals(Found.Source,Source)){
+            Found.Layer=Screen.Layer;
+            if(Found.Motion.IsClosing){
+                // 閉じる動きの途中で開き直した。今の姿から、開く向きへ戻す。
+                Found.Motion.Open();
+                this.Opens[Entity]=this.Opens.GetValueOrDefault(Entity)+1;
+            }
+            return Found;
+        }
         // 前に読んだ物を使う時も、閉じている間に変わっていないかを調べる。
         Source.Refresh();
         if(this.Active==Entity){ this.Active=null; }
-        return this.Views[Entity]=new(Source,new UiScreenValues(this.Tables,Entity));
+        // 閉じた画面の控えは捨てるので、無ければ開き直している。見た目だけを替えた時は数えない。
+        if(Found is null){ this.Opens[Entity]=this.Opens.GetValueOrDefault(Entity)+1; }
+        return this.Views[Entity]=new(Source,new UiScreenValues(this.Tables,Entity),Found is { Motion.IsClosing:false }){ Microseconds=Found?.Microseconds??0L,Layer=Screen.Layer };
     }
     internal static UiMenuState StateOf(in UiScreen Screen)=>new(Screen.Path??"",Screen.Selected??"",UiScreenValues.RowOf(Screen.Row),Screen.RevealSeconds,Screen.RevealText);
 
     /// <summary>入力を 1 フレーム分進める。返すのは、開いている画面がゲームを止めるか。</summary>
     internal bool Solve(float Seconds){
         var Screens=this.Take();
-        foreach(var Closed in this.Views.Keys.Except(Screens.Select(static Item=>Item.Entity)).ToArray()){ this.Views.Remove(Closed); }
+        foreach(var (Entity,View) in this.Views){
+            // 読み込みで止まった後に、動きが飛ばないようにする。
+            View.Microseconds+=UiClock.From(Math.Min(Seconds,MostSeconds));
+            // 閉じる動きが終わったか、絵を出す所が無ければ、もう要らない。
+            if(View.Motion.IsClosing&&(View.Motion.IsGone||!View.IsPainted)){ this.Views.Remove(Entity); }
+            View.IsPainted=false;
+        }
         this.Tell();
         // UiInput が 1 つも無ければ、画面は見えるだけになる。
         var Written=this.Input??new UiInput { UsePointer=false };
@@ -266,6 +317,8 @@ public sealed partial class UiScreens {
                 if(HasChanged){ View.Control.Restart(in Now); }
                 var Signals=new List<UiMenuSignal>();
                 At=View.Control.Step(Menu,At,in Now,Seconds,View.Shown,Signals,Screen.SelectedIndex);
+                if(View.Control.Chose.Length>0){ View.Motion.Choose(View.Control.Chose); }
+                foreach(var Key in View.Control.Activated){ View.Motion.Activate(Key); }
                 foreach(var Signal in Signals){
                     this.SignalList.Add((Entity,Signal));
                     // 知らせが 1 つも無いままビルドしたゲームでは、送る System が無い。
@@ -279,6 +332,17 @@ public sealed partial class UiScreens {
             IsHolding|=Menu.IsPausing;
         }
         return IsHolding;
+    }
+    internal UiClock ClockOf(Entity Entity){
+        if(this.FixedClock is { }Fixed){ return Fixed; }
+        return new(this.Views[Entity].Microseconds,this.Opens.GetValueOrDefault(Entity)-1,this.ReducesMotion);
+    }
+    /// <summary>描く画面を、奥から順に渡す。閉じる動きの途中の物も入る。同じ <c>Layer</c> なら、番号の大きい Entity を手前とする。</summary>
+    internal (Entity Entity,UiScreen Screen,UiScreenView View)[]TakePictures(){
+        var Opened=this.Take();
+        var Result=Opened.Concat(this.Views.Where(static Pair=>Pair.Value.Motion.IsClosing).Select(static Pair=>(Pair.Key,default(UiScreen),Pair.Value))).OrderBy(static Item=>Item.Item3.Layer).ThenBy(static Item=>Item.Item1.Id).ToArray();
+        foreach(var (_,_,View) in Result){ View.Motion.IsStill=this.ReducesMotion||this.FixedClock is not null; }
+        return Result;
     }
     /// <summary>乗っている部品と、押している部品の <see cref="UiNode.Key"/>。操作を受けていない画面では、どちらも空。</summary>
     internal (string Hovered,string Pressed)TouchedIn(Entity Entity){

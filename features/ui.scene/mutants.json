@@ -1,0 +1,102 @@
+[
+  {
+    "id": "view-switch-jumps",
+    "breaks": "メニューを切り替えた時に、前の姿からつながず、すぐに行き先へ飛ぶ",
+    "file": "src/Engine/Core/UiMenu/UiScene.cs",
+    "find": "(this.From,this.Elapsed)=(this.Shown,0f);",
+    "replace": "(this.From,this.Elapsed)=(Target,0f);",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "outer-clip-is-lost",
+    "breaks": "二重の切り抜きで、外側の切り抜きが消える",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
+    "find": "Clips=[.. Outer.Clips??[],Array.ConvertAll",
+    "replace": "Clips=[Array.ConvertAll",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "closing-returns-to-usual",
+    "breaks": "画面を閉じる間に、場面がふだんの姿へ替わる",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
+    "find": "            this.View=Motion.Deepest;\n",
+    "replace": "            if(!Motion.IsClosing){ this.View=Motion.Deepest; }\n",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "reel-does-not-restart",
+    "breaks": "絵が替わっても、連番の絵が途中の番号から続く",
+    "file": "src/Engine/Core/UiMenu/UiScene.cs",
+    "find": "        else if(this.Source!=Source){ this.Elapsed=0f; }\n",
+    "replace": "",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "tint-before-grey",
+    "breaks": "色を掛けてから白黒にするので、後ろの画面が染まらない",
+    "file": "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
+    "find": "return float4(saturate(lerp(grey.xxx, behind, ScreenParams.y) * input.Color.rgb), input.Color.a);",
+    "replace": "return float4(saturate(lerp(dot(behind * input.Color.rgb, float3(0.2126, 0.7152, 0.0722)).xxx, behind, ScreenParams.y)), input.Color.a);",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "scene-is-not-held",
+    "breaks": "ゲームを止める画面の間も、3D を描き続ける",
+    "file": "src/Runtime/Windows/UiScreenView.cs",
+    "find": "Renderer.HoldsScene=IsHeld;",
+    "replace": "Renderer.HoldsScene=false;",
+    "caughtBy": [
+      "hold"
+    ]
+  },
+  {
+    "id": "held-scene-is-not-dropped",
+    "breaks": "画面を閉じても、取っておいた絵を敷き続ける",
+    "file": "src/Windows/Graphics/StageRenderer.SceneHold.cs",
+    "find": "if(!this.HoldsScene||this.PresentationMode!=RenderPresentationMode.Lit){",
+    "replace": "if(!this.HoldsScene&&!this.IsSceneKept){",
+    "caughtBy": [
+      "hold"
+    ]
+  },
+  {
+    "id": "decor-does-not-fade",
+    "breaks": "状態に付いた飾りが、薄い所からではなく、いきなり出る",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
+    "find": "Outer.Opacity*Math.Min(1f,Pose.Presence/Around)",
+    "replace": "Outer.Opacity",
+    "caughtBy": [
+      "existing-ui"
+    ]
+  },
+  {
+    "id": "game-is-not-paused",
+    "breaks": "ゲームを止める画面を開いても、ゲームが止まらない",
+    "file": "src/Runtime/Ui/UiScreen.cs",
+    "find": "IsHolding|=Menu.IsPausing;",
+    "replace": "IsHolding|=false;",
+    "caughtBy": [
+      "existing-screens"
+    ]
+  },
+  {
+    "id": "scene-drawn-twice",
+    "breaks": "場面の飾りを、奥と手前の両方で描く",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
+    "find": "                if(Layers.IsFront!=IsFront){ continue; }\n",
+    "replace": "",
+    "caughtBy": [
+      "cost"
+    ]
+  }
+]

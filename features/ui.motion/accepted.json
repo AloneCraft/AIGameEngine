@@ -1,0 +1,29 @@
+{
+  "utc": "2026-12-25T19:23:09Z",
+  "sourceFingerprint": "20556164b989401d674093238d85096a118f39e8fa06bcae24767e08cc6e9b13",
+  "freezeFingerprint": "4900c997edb4a3ab39d065b81be8ea62ff98df4c1208dc3996d2a31d8ad6cd63",
+  "checks": [
+    "build-ui-tests",
+    "build-tests",
+    "build-probe",
+    "build-game",
+    "motion",
+    "game-state",
+    "existing-ui",
+    "existing-screens",
+    "image",
+    "cost"
+  ],
+  "mutants": [
+    "interrupt-jumps",
+    "steps-are-skipped",
+    "submenu-stays-behind",
+    "loss-after-gain",
+    "less-motion-plays-clips",
+    "closing-has-no-picture",
+    "states-are-halved",
+    "back-screen-takes-input",
+    "sound-is-not-played",
+    "everything-drawn-twice"
+  ]
+}

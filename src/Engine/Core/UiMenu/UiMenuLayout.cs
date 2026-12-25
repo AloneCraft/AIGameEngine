@@ -27,6 +27,45 @@ public sealed class UiBox {
     public IReadOnlyList<UiBox>Children { get;internal set; }=[];
     /// <summary>出す字。折り返した所には改行が入る。</summary>
     public string Text { get;internal set; }="";
+    /// <summary>入れ物の中の、何行目か。まとまりなら、中の最初の行。</summary>
+    internal int Row { get;init; }
+    /// <summary>入れ物の中の、見えている何行目か。まとまりの中の行も通して数える。まとまりなら、中の最初の行。</summary>
+    internal int Order { get;private set; }
+    /// <summary>行の順を、上から決める。</summary>
+    internal int Count(int From){
+        this.Order=From;
+        if(this.Kind is not (UiKind.Screen or UiKind.Menu or UiKind.Group)){ return From+1; }
+        foreach(var Child in this.Children){ From=Child.Count(From); }
+        return From;
+    }
+    internal UiStyle Style { get;init; }=null!;
+    /// <summary>
+    /// 傾きと大きさ。自分の物と、入れ物の物を合わせてある。<see cref="Place"/> と <see cref="Size"/> は、これをかける前の場所。
+    /// 状態の無い値だけで決まるので、時間では動かない。
+    /// </summary>
+    public Matrix3x2 Turn { get;internal set; }=Matrix3x2.Identity;
+    /// <summary>自分の傾きと大きさを、中央を中心にかけ、その後で入れ物の物をかける。</summary>
+    internal static Matrix3x2 TurnOf(Vector2 Center,float Tilt,float Scale,Vector2 Shift,in Matrix3x2 Outer){
+        if(Tilt==0f&&Scale==1f){
+            if(Shift==Vector2.Zero){ return Outer; }
+            return Matrix3x2.CreateTranslation(Shift)*Outer;
+        }
+        return Matrix3x2.CreateTranslation(-Center)*Matrix3x2.CreateScale(Scale)*Matrix3x2.CreateRotation(Tilt*(MathF.PI/180f))*Matrix3x2.CreateTranslation(Center+Shift)*Outer;
+    }
+    /// <summary>自分と、中の部品の傾きを決める。</summary>
+    internal void Settle(in Matrix3x2 Outer){
+        this.Turn=TurnOf(this.Center,this.Style.TiltAt(this.Row),this.Style.ScaleAt(this.Row),Vector2.Zero,in Outer);
+        foreach(var Child in this.Children){ Child.Settle(this.Turn); }
+    }
+    internal Vector2 Center=>this.Place+this.Size*0.5f;
+    /// <summary>画面の点を、傾ける前の場所へ戻す。大きさが 0 の部品には、どの点も入らない。</summary>
+    private bool ToLocal(Vector2 Point,out Vector2 Local){
+        Local=Point;
+        if(this.Turn.IsIdentity){ return true; }
+        if(!Matrix3x2.Invert(this.Turn,out var Back)){ return false; }
+        Local=Vector2.Transform(Point,Back);
+        return true;
+    }
     /// <summary>中の部品を並べる向き。</summary>
     internal bool IsRow { get;init; }
     /// <summary>前と後ろに、送ると見える行がある。</summary>
@@ -34,11 +73,14 @@ public sealed class UiBox {
     internal bool HasAfter { get;init; }
     internal UiBox?Bar=>this.Children.FirstOrDefault(static Part=>Part.Inner==UiLookTable.Bar);
     /// <summary>帯の左端を 0、右端を 1 とした場所。端より外は、端とみなす。</summary>
-    internal float BarShareAt(float X){
-        if(this.Bar is not { Size.X:>0f }Bar){ return 0f; }
-        return Math.Clamp((X-Bar.Place.X)/Bar.Size.X,0f,1f);
+    internal float BarShareAt(Vector2 Point){
+        if(this.Bar is not { Size.X:>0f }Bar||!Bar.ToLocal(Point,out var Local)){ return 0f; }
+        return Math.Clamp((Local.X-Bar.Place.X)/Bar.Size.X,0f,1f);
     }
-    internal bool Holds(Vector2 Point)=>Point.X>=this.Place.X&&Point.Y>=this.Place.Y&&Point.X<this.Place.X+this.Size.X&&Point.Y<this.Place.Y+this.Size.Y;
+    /// <summary>帯の左端から右端までの間か。</summary>
+    internal bool IsAlongBar(Vector2 Point)=>this.Bar is { }Bar&&Bar.ToLocal(Point,out var Local)&&Local.X>=Bar.Place.X&&Local.X<=Bar.Place.X+Bar.Size.X;
+    /// <summary>押せる場所に入っているか。</summary>
+    public bool Holds(Vector2 Point)=>this.ToLocal(Point,out var Local)&&Local.X>=this.Place.X&&Local.Y>=this.Place.Y&&Local.X<this.Place.X+this.Size.X&&Local.Y<this.Place.Y+this.Size.Y;
 }
 /// <summary>押した場所に何があるか。</summary>
 /// <param name="Box">押せる行か、<c>back</c>。無ければ <see langword="null"/>。</param>
@@ -52,7 +94,10 @@ public sealed class UiMenuLayout {
         this.Screen=Screen;
         this.Layers=Layers;
         this.Mades=Mades;
-        foreach(var Layer in Layers){ this.Index(Layer); }
+        foreach(var Layer in Layers){
+            Layer.Count(0);
+            this.Index(Layer);
+        }
     }
     private void Index(UiBox Owner){
         foreach(var Child in Owner.Children){
@@ -96,7 +141,7 @@ public sealed class UiMenuLayout {
                     // 内側へ戻すので、画面の全部を使える。帯の下に出る一覧だけは、帯を隠さない長さにする。下が狭ければ、上へ戻す。
                     Room=Screen;
                     if(Submenu=="below"&&!Style.IsRow&&Row is not null){
-                        var Below=Screen.Y-Row.Place.Y-Row.Size.Y-Offset.Y;
+                        var Below=Screen.Y-Vector2.Transform(Row.Place+new Vector2(0f,Row.Size.Y),Row.Turn).Y-Offset.Y;
                         if(Below>=Screen.Y*0.5f){ Room.Y=Below; }
                     }
                 }
@@ -117,17 +162,21 @@ public sealed class UiMenuLayout {
             var Size=Flow.SizeOf(Surface);
             var Place=Parent.Place;
             if(Style.Place is not null){ Place=Flow.Anchor(Style.Place,Size); }
-            else if(Row is not null&&Submenu=="below"){ Place=Row.Place+new Vector2(0f,Row.Size.Y); }
-            else if(Row is not null&&Submenu=="beside"){ Place=Row.Place+new Vector2(Row.Size.X,0f); }
+            else if(Row is not null&&Submenu=="below"){ Place=Vector2.Transform(Row.Place+new Vector2(0f,Row.Size.Y),Row.Turn); }
+            else if(Row is not null&&Submenu=="beside"){ Place=Vector2.Transform(Row.Place+new Vector2(Row.Size.X,0f),Row.Turn); }
             Place=Vector2.Max(Vector2.Min(Place+Offset,Screen-Size),Vector2.Zero);
             if(Submenu=="replace"){ Layers.RemoveAt(Layers.Count-1); }
-            Layers.Add(Flow.Arrange(Surface,Place,Size));
+            Layers.Add(Settled(Flow.Arrange(Surface,Place,Size)));
         }
         return new(Screen,Layers,Made(Menu,At,Flow,Layers[^1],Opened));
     }
     private static UiBox Outermost(UiFlowLayout Flow,UiFlowNode Surface){
         var Size=Flow.SizeOf(Surface);
-        return Flow.Arrange(Surface,Flow.Anchor(Surface.Style.Place??"top-left",Size)+Surface.Style.Offset(0),Size);
+        return Settled(Flow.Arrange(Surface,Flow.Anchor(Surface.Style.Place??"top-left",Size)+Surface.Style.Offset(0),Size));
+    }
+    private static UiBox Settled(UiBox Layer){
+        Layer.Settle(Matrix3x2.Identity);
+        return Layer;
     }
     private static UiBox?Find(UiBox Owner,string Key){
         foreach(var Child in Owner.Children){
@@ -151,9 +200,10 @@ public sealed class UiMenuLayout {
         if(Menu.TakesInput&&Menu.MadeStyleOf(UiKind.Back) is { }Back){ Result.Add(Flow.Mark(UiKind.Back,Back)); }
         if(Chosen is not null&&Find(Deepest,Chosen.Key) is { }Row&&Menu.MadeStyleOf(UiKind.Cursor) is { }Cursor){
             var Box=Flow.Mark(UiKind.Cursor,Cursor);
-            Box.Place=new Vector2(Row.Place.X,Row.Place.Y+(Row.Size.Y-Box.Size.Y)*0.5f)+Cursor.Offset(0);
+            Box.Place=Vector2.Transform(new Vector2(Row.Place.X,Row.Place.Y+Row.Size.Y*0.5f),Row.Turn)-new Vector2(0f,Box.Size.Y*0.5f)+Cursor.Offset(0);
             Result.Add(Box);
         }
+        foreach(var Box in Result){ Box.Settle(Matrix3x2.Identity); }
         return Result;
     }
 
@@ -174,7 +224,7 @@ public sealed class UiMenuLayout {
                     if(Child.Kind==UiKind.Group){ Look(Child); }
                     if(!Child.Holds(Point)){ continue; }
                     IsOnPart=true;
-                    var Far=Vector2.DistanceSquared(Child.Place+Child.Size*0.5f,Point);
+                    var Far=Vector2.DistanceSquared(Vector2.Transform(Child.Center,Child.Turn),Point);
                     if(!Child.Part!.IsPressable||Far>Least){ continue; }
                     Least=Far;
                     Best=Child;
@@ -188,7 +238,7 @@ public sealed class UiMenuLayout {
         return new(null,false,null);
     }
     private static float?BarAt(UiBox Row,Vector2 Point){
-        if(Row is not { Kind:UiKind.Slider,Bar:{ }Bar }||Point.X<Bar.Place.X||Point.X>Bar.Place.X+Bar.Size.X){ return null; }
-        return Row.BarShareAt(Point.X);
+        if(Row.Kind!=UiKind.Slider||!Row.IsAlongBar(Point)){ return null; }
+        return Row.BarShareAt(Point);
     }
 }

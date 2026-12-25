@@ -58,6 +58,7 @@ public sealed class UiLook {
     internal UiLook(string File,UiLookSheet Sheet){
         this.File=File;
         this.Sheet=Sheet;
+        this.WrittenKinds=[.. Sheet.Rules.Keys.Select(static Key=>Key.Selector.Kind)];
         this.Rules=[.. Sheet.Rules.Select(static Pair=>new UiLookRule(Pair.Key.Container,Pair.Key.Selector,Pair.Value.Location,Pair.Value.Body.Values))];
     }
     public string File { get; }
@@ -78,22 +79,7 @@ public sealed class UiLook {
     public string Unit(string Name)=>this.Sheet.Units.GetValueOrDefault(Name,"{0}");
     /// <summary>相手に当たる値を全部重ねる。後の物ほど強い：状態、<c>inside</c>、入れ物の指し方、指し方の順に比べる。</summary>
     public UiResolvedLook Resolve(UiLookTarget Target,UiStates Active){
-        var Best=new Dictionary<(UiStates Motion,string Path),(Strength Strength,UiLookValue Value)>();
-        void Offer(UiStates Motion,string Path,Strength Strength,UiLookValue Value){
-            if(!Best.TryGetValue((Motion,Path),out var Now)||Strength.CompareTo(Now.Strength)>0){ Best[(Motion,Path)]=(Strength,Value); }
-        }
-        foreach(var (Key,Rule) in this.Sheet.Rules){
-            if(StrengthOf(Key,Target,Active) is not { }Strength){ continue; }
-            foreach(var (Path,Value) in Rule.Body.Values){
-                if(IsMotion(Path)){
-                    Offer(Key.Selector.State,Path,Strength,Value);
-                    continue;
-                }
-                Offer(UiStates.None,Path,Strength,Value);
-                if(!IsInherited(Path)){ continue; }
-                foreach(var Part in UiLookTable.TextParts(Target.Kind)){ Offer(UiStates.None,$"{Part}.{Path}",Strength with { Written=0 },Value); }
-            }
-        }
+        var Best=this.BestOf(Target,Active,null);
         var Values=new Dictionary<string,UiLookValue>(StringComparer.Ordinal);
         var Motions=new Dictionary<UiStates,IReadOnlyDictionary<string,UiLookValue>>();
         foreach(var ((Motion,Path),(_,Value)) in Best){
@@ -106,6 +92,39 @@ public sealed class UiLook {
         }
         return new(Values,Motions);
     }
+    /// <summary>値ごとに、一番強い書き方を選ぶ。</summary>
+    /// <param name="Only">あれば、この状態の鍵に書いた物だけを見る。</param>
+    private Dictionary<(UiStates Motion,string Path),(Strength Strength,UiLookValue Value)>BestOf(UiLookTarget Target,UiStates Active,UiStates?Only){
+        var Best=new Dictionary<(UiStates Motion,string Path),(Strength Strength,UiLookValue Value)>();
+        void Offer(UiStates Motion,string Path,Strength Strength,UiLookValue Value){
+            if(!Best.TryGetValue((Motion,Path),out var Now)||Strength.CompareTo(Now.Strength)>0){ Best[(Motion,Path)]=(Strength,Value); }
+        }
+        foreach(var (Key,Rule) in this.Sheet.Rules){
+            if((Only is not null&&Key.Selector.State!=Only)||StrengthOf(Key,Target,Active) is not { }Strength){ continue; }
+            foreach(var (Path,Value) in Rule.Body.Values){
+                if(IsMotion(Path)){
+                    Offer(Key.Selector.State,Path,Strength,Value);
+                    continue;
+                }
+                Offer(UiStates.None,Path,Strength,Value);
+                if(!IsInherited(Path)){ continue; }
+                foreach(var Part in UiLookTable.TextParts(Target.Kind)){ Offer(UiStates.None,$"{Part}.{Path}",Strength with { Written=0 },Value); }
+            }
+        }
+        return Best;
+    }
+    /// <summary>状態ごとに分けたままの値。弱い状態から順に重ねると、<see cref="Resolve"/> と同じになる。状態の間を動かす時に使う。</summary>
+    internal UiLayers LayersOf(UiLookTarget Target){
+        Dictionary<string,UiLookValue>Read(UiStates State){
+            var Result=new Dictionary<string,UiLookValue>(StringComparer.Ordinal);
+            foreach(var ((_,Path),(_,Value)) in this.BestOf(Target,State,State)){ Result.Add(Path,Value); }
+            return Result;
+        }
+        var Over=UiNames.States.Select(State=>(State,Values:(IReadOnlyDictionary<string,UiLookValue>)Read(State))).Where(static Item=>Item.Values.Count>0).ToArray();
+        return new(Target.Kind,Read(UiStates.None),Over);
+    }
+    /// <summary>相手で流す時間割。書いた名前の順。</summary>
+    internal IReadOnlyList<UiClip>ClipsOf(UiLookTarget Target)=>[.. this.Sheet.Clips.Where(Clip=>IsMatch(Clip.On,Target))];
     /// <summary>相手に当たる鍵のうち、一番強い物の場所。無ければ <see langword="null"/>。</summary>
     internal SourceLocation?StrongestRule(UiLookTarget Target)=>this.Matching(Target,UiStates.None).OrderByDescending(static Item=>Item.Strength).Select(static Item=>(SourceLocation?)Item.Rule.Location).FirstOrDefault();
     internal IEnumerable<(Strength Strength,UiLookSheet.Rule Rule)>Matching(UiLookTarget Target,UiStates Active){
@@ -114,6 +133,9 @@ public sealed class UiLook {
         }
     }
     internal UiLookSheet Written=>this.Sheet;
+    /// <summary>その種類の鍵が 1 つでもあるか。</summary>
+    internal bool HasRule(UiKind Kind)=>this.WrittenKinds.Contains(Kind);
+    private readonly HashSet<UiKind>WrittenKinds;
 
     /// <summary>重ねる時の強さ。左の項目から順に比べる。同じ鍵は 1 つしか無いので、同じ強さの値が 2 つ当たることは無い。</summary>
     /// <param name="Scope">0 は外側の <c>rules</c>。<c>inside</c> は 1 以上で、相手に近い入れ物ほど大きい。</param>

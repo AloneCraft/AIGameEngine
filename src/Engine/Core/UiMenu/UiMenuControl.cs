@@ -51,6 +51,11 @@ public sealed class UiMenuControl {
     public string Hovered { get;private set; }="";
     /// <summary>押している部品の <see cref="UiNode.Key"/>。</summary>
     public string Pressed { get;private set; }="";
+    /// <summary>直前の <see cref="Step"/> で、遊ぶ人が選んだ部品の <see cref="UiNode.Key"/>。開いた時や戻った時のように、エンジンが選んだ物は入れない。</summary>
+    public string Chose { get;private set; }="";
+    /// <summary>直前の <see cref="Step"/> で、遊ぶ人が決定した部品の <see cref="UiNode.Key"/>。</summary>
+    public IReadOnlyList<string>Activated=>this.ActivatedKeys;
+    private readonly List<string>ActivatedKeys=[];
     /// <summary>画面が開いたか、操作を受ける画面が替わった時に呼ぶ。もう押されているボタンは、離すまで数えない。</summary>
     public void Restart(in UiMenuInput Now){
         this.Before=Now with { Pointer=null };
@@ -69,17 +74,36 @@ public sealed class UiMenuControl {
         ArgumentNullException.ThrowIfNull(Menu);
         ArgumentNullException.ThrowIfNull(Signals);
         At=Menu.Settle(At,Position);
-        var Path=At.Path;
+        var (Path,Selected,Row)=(At.Path,At.Selected,At.Row);
+        this.Chose="";
+        this.ActivatedKeys.Clear();
         if(Shown is not null){ this.StepPointer(Menu,ref At,in Input,Shown,Signals); }
         this.StepWheel(Menu,At,Input.Scroll);
         var HasMoved=this.StepArrow(Menu,ref At,in Input,Seconds,Signals);
         // 何も書かない入力（default）では、字は null になる。
-        var HasKey=!HasMoved&&Input.Access is { Length:1 }&&Menu.Access(ref At,Input.Access[0],Signals);
-        if(Input.Submit&&!this.Before.Submit){ Menu.Decide(ref At,Signals); }
-        if(Input.Cancel&&!this.Before.Cancel){ Menu.Back(ref At,Signals); }
+        var HasKey=!HasMoved&&Input.Access is { Length:1 }&&this.PressAccess(Menu,ref At,Input.Access[0],Signals);
+        if(Input.Submit&&!this.Before.Submit){ this.Decide(Menu,ref At,Signals); }
+        if(Input.Cancel&&!this.Before.Cancel){ this.Back(Menu,ref At,Signals); }
         if(HasMoved||HasKey||At.Path!=Path){ this.Scroll.FollowsSelection=true; }
+        if(At.Path==Path&&(At.Selected!=Selected||At.Row!=Row)){ this.Chose=Menu.Chosen(At)?.Key??""; }
         this.Before=Input;
         return At;
+    }
+    /// <summary>選んでいる物を決定する。文の残りを出しただけなら、決定とは数えない。</summary>
+    private void Decide(UiMenu Menu,ref UiMenuState At,ICollection<UiMenuSignal>Signals){
+        if(Menu.ShowAll(ref At)){ return; }
+        var Key=Menu.Chosen(At)?.Key??"";
+        if(Menu.Decide(ref At,Signals)){ this.ActivatedKeys.Add(Key); }
+    }
+    private void Back(UiMenu Menu,ref UiMenuState At,ICollection<UiMenuSignal>Signals){
+        if(Menu.Back(ref At,Signals)){ this.ActivatedKeys.Add(BackName); }
+    }
+    private bool PressAccess(UiMenu Menu,ref UiMenuState At,char Letter,ICollection<UiMenuSignal>Signals){
+        if(Menu.ByAccess(At,Letter) is not { }Found){ return false; }
+        if(Menu.ShowAll(ref At)){ return true; }
+        Menu.Point(ref At,Found.Key);
+        this.Decide(Menu,ref At,Signals);
+        return true;
     }
 
     /// <returns>このフレームに、選択を動かす入力があったか。</returns>
@@ -147,7 +171,7 @@ public sealed class UiMenuControl {
             }
             if(this.Now==Press.Drag){ this.DragRows(Menu,At,Point,Shown); }
         }else if(this.Before.Held){
-            if(this.Now==Press.Item&&Name==this.Pressed){ Release(Menu,ref At,Hit,Signals); }
+            if(this.Now==Press.Item&&Name==this.Pressed){ this.Release(Menu,ref At,Hit,Signals); }
             this.Now=Press.None;
             this.Pressed="";
         }else if(HasMoved&&Hit.Box?.Part is { }Part&&Menu.ItemsOf(Menu.Opened(At)[^1]).Any(Item=>Item.Part==Part)){
@@ -159,23 +183,23 @@ public sealed class UiMenuControl {
         return Box.Node?.Key??BackName;
     }
     /// <summary>押した物の上で離した。</summary>
-    private static void Release(UiMenu Menu,ref UiMenuState At,UiMenuHit Hit,ICollection<UiMenuSignal>Signals){
+    private void Release(UiMenu Menu,ref UiMenuState At,UiMenuHit Hit,ICollection<UiMenuSignal>Signals){
         if(Hit.Box is null){
             // 何も無い所なら、一番外側まで戻る。画面は閉じない。
             while(!Hit.IsOnSurface&&At.Path.Length>0){ Menu.Back(ref At,Signals); }
             return;
         }
         if(Hit.Box.Node is not { }Node){
-            Menu.Back(ref At,Signals);
+            this.Back(Menu,ref At,Signals);
             return;
         }
         // 字が出そろう前なら、残りを出すだけにする。選んでいる物も、開いている階層も変えない。
         if(Menu.ShowAll(ref At)){ return; }
-        if(Menu.Point(ref At,Node.Key)){ Menu.Decide(ref At,Signals); }
+        if(Menu.Point(ref At,Node.Key)){ this.Decide(Menu,ref At,Signals); }
     }
     private void PlaceValue(UiMenu Menu,UiMenuState At,Vector2 Point,UiMenuLayout Shown,ICollection<UiMenuSignal>Signals){
         if(Shown.Row(this.Bar) is not { }Row||Menu.Chosen(At) is not { Range:{ }Range }Chosen||Chosen.Key!=this.Bar){ return; }
-        Menu.Place(At,Range.At(Row.BarShareAt(Point.X)),Signals);
+        Menu.Place(At,Range.At(Row.BarShareAt(Point)),Signals);
     }
     private void DragRows(UiMenu Menu,UiMenuState At,Vector2 Point,UiMenuLayout Shown){
         var Deepest=Menu.Opened(At)[^1];
