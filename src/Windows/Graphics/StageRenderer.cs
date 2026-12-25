@@ -2075,6 +2075,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         Unsafe.CopyBlock(Slot+FrameSkyLightParamsOffset,&SkyLightParams,(uint)sizeof(Vector4));
         Unsafe.CopyBlock(Slot+FramePhysicalFogParamsOffset,&FogParams,(uint)sizeof(Vector4));
         Unsafe.CopyBlock(Slot+FramePhysicalFogColorOffset,&FogColor,(uint)sizeof(Vector4));
+        var VolumetricFog=Settings.Fog is PhysicalHeightFogSettings Scattering?new Vector4(Scattering.VolumetricAlbedo,Scattering.VolumetricDistanceMeters):Vector4.Zero;
+        Unsafe.CopyBlock(Slot+FrameVolumetricFogParamsOffset,&VolumetricFog,(uint)sizeof(Vector4));
         this.WriteGlobalIlluminationConstants(Slot);
         var AmbientOcclusion=Settings.AmbientOcclusion is AmbientOcclusionSettings Occlusion
             ?new Vector4(1f,Occlusion.Intensity,1f/this.Width,1f/this.Height)

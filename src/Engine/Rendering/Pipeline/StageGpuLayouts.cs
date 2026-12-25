@@ -69,6 +69,8 @@ public struct StageFrameConstants {
     public StageMatrixArray16 VirtualShadowProjection;
     public Vector4 VirtualShadowParams;
     public Vector4 DirectionalSoftShadowParams;
+    /// <summary>xyz は体積の霧が光をはね返す割合、w はその距離（m。0 なら体積の霧は無し）。</summary>
+    public Vector4 VolumetricFogParams;
 }
 /// <summary>物体の表（Stage シェーダーの <c>Instances</c>、t20）の 1 件。物体 1 つにつき 1 件を、フレームごとに書く（ADR-0100 決定 2）。</summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -308,5 +310,6 @@ public static class StageGpuLayouts {
     public static readonly uint FrameVirtualProjectionOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.VirtualShadowProjection));
     public static readonly uint FrameVirtualParamsOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.VirtualShadowParams));
     public static readonly uint FrameDirectionalSoftShadowOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.DirectionalSoftShadowParams));
+    public static readonly uint FrameVolumetricFogParamsOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.VolumetricFogParams));
     private static uint Offset<T>(string Name) where T:struct=>checked((uint)Marshal.OffsetOf<T>(Name).ToInt64());
 }

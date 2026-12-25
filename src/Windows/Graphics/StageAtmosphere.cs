@@ -302,6 +302,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         Write(23,Sphere?.Center??Vector3.Zero,Sphere?.RadiusMeters??0f);
         Write(24,new Vector3(Frame.DepthMapping.X,Frame.DepthMapping.Y,Frame.DepthMapping.Z),0f);
         Write(25,Frame.CameraPosition,0f);
+        Write(26,Fog?.VolumetricAlbedo??Vector3.Zero,Fog?.VolumetricDistanceMeters??0f);
     }
     private void EnsurePipeline(){
         if(this.PipelineState!=null){

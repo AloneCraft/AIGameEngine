@@ -93,6 +93,8 @@ public sealed unsafe partial class StageRenderer {
         // 画面から求めた遮蔽と間接光は、主カメラの画素にしか合わない。
         *(float*)(Target+FrameAmbientOcclusionOffset)=0f;
         *(Vector4*)(Target+FrameLumenParamsOffset)=Vector4.Zero;
+        // 光の筋は主カメラの絵にだけ描く。
+        *(Vector4*)(Target+FrameVolumetricFogParamsOffset)=Vector4.Zero;
         var Grid=(uint*)(Target+FrameForwardPlusGridOffset);
         Grid[0]=1;
         Grid[1]=1;
