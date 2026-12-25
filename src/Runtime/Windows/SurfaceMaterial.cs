@@ -83,8 +83,38 @@ public struct SurfaceMaterial() {
     public float LayerB=0.95f;
     public float LayerRoughness=0.8f;
     public float LayerMetallic=0f;
+    /// <summary>影を段で塗り分ける（アニメ調）。使うと、粗さ、金属らしさ、クリアコート、回り込む光は効かない。</summary>
+    public bool Toon=false;
+    /// <summary>明るい所と影の境目（0〜1）。0 なら光の真横まで明るく、大きいほど影が広がる。</summary>
+    public float ToonShadowEdge=0.1f;
+    /// <summary>境目のぼかし（0〜1）。小さいほど、くっきり分かれる。</summary>
+    public float ToonBlur=0.02f;
+    /// <summary>影の色。光の当たった色に掛ける割合（リニア RGB、0〜1）。</summary>
+    public float ToonShadowR=0.6f;
+    public float ToonShadowG=0.55f;
+    public float ToonShadowB=0.65f;
+    /// <summary>2 つ目の濃い影の境目（-1〜1）と色。-1 なら使わない。影の境目より小さくする。</summary>
+    public float ToonDeepEdge=-1f;
+    public float ToonDeepR=0.35f;
+    public float ToonDeepG=0.3f;
+    public float ToonDeepB=0.4f;
+    /// <summary>縁の光の幅（0〜1）と色。幅が 0 なら使わない。</summary>
+    public float ToonRimWidth=0f;
+    public float ToonRimR=1f;
+    public float ToonRimG=1f;
+    public float ToonRimB=1f;
+    /// <summary>屋根の下のように、光の側へこの距離[m]進んだ辺りにも光が届かない所では、影の色ではなく、環境の光だけの明るさになる。体の厚みより大きくする。</summary>
+    public float ToonShadowReach=2f;
+    /// <summary>輪郭線の太さ[m]。0 なら引かない。離れるほど、画面では細くなる。半透明とデカールでは引かない。</summary>
+    public float OutlineWidth=0f;
+    /// <summary>輪郭線の、画面での太さの上限[画素]。</summary>
+    public float OutlineMaxPixels=4f;
+    /// <summary>輪郭線の色（リニア RGB、0〜1）。届く光に合わせて明るさが変わる。</summary>
+    public float OutlineR=0f;
+    public float OutlineG=0f;
+    public float OutlineB=0f;
     /// <summary>
-    /// 表面を求める計算の素材（<c>名前.cgesurface</c>）。あれば、上の値のうち <see cref="TwoSided"/> と <see cref="MaskThreshold"/> のほかは使わず、
+    /// 表面を求める計算の素材（<c>名前.cgesurface</c>）。あれば、上の値のうち <see cref="TwoSided"/>、<see cref="MaskThreshold"/>、トゥーン、輪郭線のほかは使わず、
     /// 重ね方も計算のファイルで決まる。
     /// </summary>
     public string?Program="";
@@ -239,12 +269,36 @@ public sealed class SurfaceTextures {
         return Texture;
     }
     internal StageMaterialCreateInfo ToStage(in SurfaceMaterial Value){
+        var Created=this.ToStageMaterial(in Value);
+        if(Created.Surface is{ Outline:not null,DrawsOutline:false }){
+            this.Report($"The outline of a surface (Blend {Value.Blend}, Program '{Value.Program}') is not drawn: translucent surfaces, decals and material programs that move vertices or cut pixels have none.");
+        }
+        return Created;
+    }
+    private StageMaterialCreateInfo ToStageMaterial(in SurfaceMaterial Value){
         if(this.ProgramInputs(in Value) is not{ }Inputs){ return this.ToPlainStage(in Value); }
         var Document=Inputs.Program.Document;
         return new(){
             BaseColorFactor=new Vector4(0.5f,0.5f,0.5f,1f),RoughnessFactor=0.6f,MetallicFactor=0f,
-            Surface=new StageSurface { Blend=BlendOf(Document.Blend),TwoSided=Value.TwoSided||Document.TwoSided,MaskThreshold=Ratio(Value.MaskThreshold,0.5f),Program=Inputs },
+            Surface=new StageSurface { Blend=BlendOf(Document.Blend),TwoSided=Value.TwoSided||Document.TwoSided,MaskThreshold=Ratio(Value.MaskThreshold,0.5f),Program=Inputs,
+                Toon=ToonOf(in Value),Outline=OutlineOf(in Value) },
         };
+    }
+    private static StageToon?ToonOf(in SurfaceMaterial Value){
+        if(!Value.Toon){ return null; }
+        var Edge=Ratio(Value.ToonShadowEdge,0.1f);
+        return new(){
+            ShadowEdge=Edge,Blur=Ratio(Value.ToonBlur,0.02f),
+            ShadowColor=new Vector3(Ratio(Value.ToonShadowR,0.6f),Ratio(Value.ToonShadowG,0.55f),Ratio(Value.ToonShadowB,0.65f)),
+            DeepEdge=Math.Clamp(Finite(Value.ToonDeepEdge,-1f),-1f,Edge),DeepColor=new Vector3(Ratio(Value.ToonDeepR,0.35f),Ratio(Value.ToonDeepG,0.3f),Ratio(Value.ToonDeepB,0.4f)),
+            RimWidth=Ratio(Value.ToonRimWidth,0f),RimColor=new Vector3(Positive(Value.ToonRimR),Positive(Value.ToonRimG),Positive(Value.ToonRimB)),
+            ShadowReach=Positive(Value.ToonShadowReach),
+        };
+    }
+    private static StageOutline?OutlineOf(in SurfaceMaterial Value){
+        var Outline=new StageOutline{ WidthMeters=Positive(Value.OutlineWidth),MaximumPixels=Positive(Value.OutlineMaxPixels),Color=new Vector3(Ratio(Value.OutlineR,0f),Ratio(Value.OutlineG,0f),Ratio(Value.OutlineB,0f)) };
+        if(Outline.WidthMeters<=0f||Outline.MaximumPixels<=0f){ return null; }
+        return Outline;
     }
     private StageMaterialCreateInfo ToPlainStage(in SurfaceMaterial Value)=>new(){
         BaseColorFactor=new Vector4(Ratio(Value.ColorR,0.6f),Ratio(Value.ColorG,0.6f),Ratio(Value.ColorB,0.6f),1f),
@@ -264,6 +318,7 @@ public sealed class SurfaceTextures {
             LayerAmount=Ratio(Value.LayerAmount,0f),LayerSlope=Ratio(Value.LayerSlope,0f),LayerSoftness=Ratio(Value.LayerSoftness,0.1f),LayerTexture=this.Load(Value.LayerMap),
             LayerColor=new Vector3(Ratio(Value.LayerR,0.9f),Ratio(Value.LayerG,0.92f),Ratio(Value.LayerB,0.95f)),LayerRoughness=Ratio(Value.LayerRoughness,0.8f),LayerMetallic=Ratio(Value.LayerMetallic,0f),
             UvScale=new Vector2(Finite(Value.TileU,1f),Finite(Value.TileV,1f)),UvOffset=new Vector2(Finite(Value.OffsetU,0f),Finite(Value.OffsetV,0f)),
+            Toon=ToonOf(in Value),Outline=OutlineOf(in Value),
         },
     };
     private static float Finite(float Value,float Fallback){

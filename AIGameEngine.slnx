@@ -53,6 +53,7 @@
   <Project Path="tests/GravityWorldProbe/GravityWorldProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/LightingProbe/LightingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/ToonProbe/ToonProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RagdollProbe/RagdollProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RestoreProbe/RestoreProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/BehaviorGraphProbe/BehaviorGraphProbe.csproj"><Build Project="false" /></Project>
@@ -82,6 +83,7 @@
   <Project Path="tests/作り方のテスト/作り方のテスト.csproj" />
   <Project Path="tests/取り込みのテスト/取り込みのテスト.csproj" />
   <Project Path="tests/計算の変換のテスト/計算の変換のテスト.csproj" />
+  <Project Path="tests/描画のテスト/描画のテスト.csproj" />
   <Project Path="tests/粒のテスト/粒のテスト.csproj" />
   <Project Path="tests/UnrealImportのテスト/UnrealImportのテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
