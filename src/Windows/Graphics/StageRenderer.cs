@@ -3864,6 +3864,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.DynamicMeshes?.Dispose();
         this.DynamicMeshes=null;
         this.GpuEffects?.Dispose();
+        this.Effects?.Dispose();
         this.GpuEffects=null;
         this.Instancing?.Dispose();
         this.Instancing=null;

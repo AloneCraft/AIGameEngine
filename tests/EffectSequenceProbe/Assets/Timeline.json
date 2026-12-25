@@ -1,0 +1,5 @@
+{"length":3,"tracks":[
+  {"node":"炎","property":"effect","keys":[{"t":0,"v":0},{"t":3,"v":3}]},
+  {"node":"火花","property":"effect","keys":[{"t":0,"v":0},{"t":0.25,"v":0},{"t":3,"v":2.75}]},
+  {"node":"火花","property":"position","keys":[{"t":0,"v":[0.4,0.6,0]},{"t":3,"v":[1.6,0.6,0]}]}
+]}

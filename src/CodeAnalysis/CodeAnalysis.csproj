@@ -37,6 +37,11 @@
     <Compile Include="..\SceneModel\**\*.cs"
              Exclude="..\SceneModel\obj\**\*.cs;..\SceneModel\bin\**\*.cs"
              Link="SceneModel\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- 視覚効果の C# を GPU の計算に直す変換器。 -->
+    <Compile Include="..\Kernels\**\*.cs"
+             Exclude="..\Kernels\obj\**\*.cs;..\Kernels\bin\**\*.cs;..\Kernels\Shared\*.cs"
+             Link="Kernels\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Kernels\Shared\*.cs" LogicalName="%(Filename)%(Extension)" Link="Kernels\Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

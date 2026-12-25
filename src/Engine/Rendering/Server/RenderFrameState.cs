@@ -1,5 +1,6 @@
 using CSharpGameEngine.Rendering.Pipeline;
 using System.Numerics;
+using CSharpGameEngine.Effects;
 using CSharpGameEngine.Rendering.Backend;
 using CSharpGameEngine.Rendering;
 
@@ -63,6 +64,7 @@ internal sealed class RenderFrameState {
     private bool HasSceneCaptures;
     private StageParticleField[]?ParticleFields;
     private StageGasVolume[]GasVolumes=[];
+    private (bool IsGiven,EffectBatch?Batch)Effects;
 
     public RenderFrameState(int ObjectCount){
         ArgumentOutOfRangeException.ThrowIfNegative(ObjectCount);
@@ -285,6 +287,8 @@ internal sealed class RenderFrameState {
         this.GasVolumes=Volumes.ToArray();
     }
 
+    public void RecordEffects(EffectBatch?Batch)=>this.Effects=(true,Batch);
+
     /// <summary>
     /// このフレームで設定されなかったレンダラーの永続設定を、直前の完了フレームから引き継ぐ。バックエンドは、環境光、フォグ、環境、カメラと描画原点の高度、ワールドグリッドの基準点、プレゼンテーションモードを
     /// 変更時まで保持する。そのため回復後の再生では、1度設定された値（Scene ビューではプレビュー作成時にだけ環境光を設定する）を最新フレームの値だけでなく復元する必要がある。
@@ -396,6 +400,7 @@ internal sealed class RenderFrameState {
         }
         if(this.HasSceneCaptures){ Renderer.SetSceneCaptures(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(this.SceneCaptures)); }
         if(this.ParticleFields is{ }Fields){ Renderer.SetGpuEffects(Fields,this.GasVolumes); }
+        if(this.Effects.IsGiven){ Renderer.SetEffects(this.Effects.Batch); }
     }
 
     public void Reset(){

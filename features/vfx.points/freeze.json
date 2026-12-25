@@ -1,0 +1,52 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.points/feature.json": "97b08ebde54a1e157f150eeecae0cc1c602e2f3f05b1f9941362dae1c998ae7a",
+    "tests/EffectProbe/Effects.cs": "dd12b43bc010d138bb172a14d22e3c52354e9303fe5ba55f20b6c235eda732f1",
+    "tests/EffectProbe/Probe.cs": "edf3fdfd5b344c15503c68cb887cab81799c82f22aabf1ad22b863fc1e081437",
+    "tests/EffectProbe/Scenes/Lvl_EffectProbe.json": "cf087c689ba457b710234a0b78fb79d48841ebb163eabc05e7ef79ee98feae75",
+    "tests/EffectProbe/Scenes/ProbeGameMode.json": "e77e438e0df7926507262d5c719579da78f352a5337c08c713d1f95477aac7a2",
+    "tests/EngineProbe/EffectProbe.cs": "4dca415a63cd4ce8512ad0119b5990e4f77f027c0bab0669fe8a124e9f6c25d6",
+    "tests/EngineProbe/GameRun.cs": "d663480a7d5f4e490fc0b96ff75aa734aef7bc50cb3a05539bdd1f10eec53ccd",
+    "tests/粒のテスト/EffectGroupSpec.cs": "6fabeacc80803c421dc8546e3e488f3dbb7eb49aab7db01cf9e60d533c3c5b0d",
+    "tests/粒のテスト/EffectRandomSpec.cs": "c3c04386682a87b2587e0f317602a4a75099bce395715d5e7056703666b73e0e",
+    "tests/粒のテスト/EffectScheduleSpec.cs": "0474b90afa385f3f4901922a5f2086ece42e922e906e31fd93096ac806179d75",
+    "tests/粒のテスト/KernelTranslatorSpec.cs": "7651816040683bb4848c9dbef5869c257f5065cebea77b810e41757755ca45a7",
+    "tests/粒のテスト/見本/Fountain.cs": "76e4666e811643c7a1e518d02a6abf111f306a4de68b38f68eed90c597a189c0",
+    "tests/粒のテスト/見本/Puff.cs": "5ecbe21125fdc7c7ee6ffa560fbbbeae452ac3643fb66f33a4af83347160dd35",
+    "tests/粒のテスト/道具/CpuParticles.cs": "530c7ca330b514abe4beefd8a4036dc7adf587f54d39270e009d25882230b8c4",
+    "tests/粒のテスト/道具/DawnEffect.cs": "d310ccf2cd4514afa1805a0a519cc239ab2a75a9adab051ec4c4a10112f3e23f",
+    "tests/粒のテスト/道具/EffectGpu.cs": "3162d4be3aec4fdc6a725f280f4ab5c3fa93b8b49df461bd8c1fc93e56087579",
+    "tests/粒のテスト/道具/Platform.cs": "fbf34fa6263d7aaf500bc864b26012366b207f49d81148a7180c31594bf03b31",
+    "tests/粒のテスト/道具/Stage.cs": "c05558c09fe9047f29dd1bbd49b21a2ff57e135ef8b4c5378a8feb21ed94d065",
+    "tests/粒のテスト/道具/VulkanEffect.cs": "35d431fb3415a2b20bb3faecf2c10938a71242dbfd1876a21eacdb8af3e3ddaf"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T06:29:51Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.points/feature.json",
+        "tests/EffectProbe/Effects.cs",
+        "tests/EffectProbe/Probe.cs",
+        "tests/EffectProbe/Scenes/Lvl_EffectProbe.json",
+        "tests/EffectProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/EffectProbe.cs",
+        "tests/EngineProbe/GameRun.cs",
+        "tests/粒のテスト/EffectGroupSpec.cs",
+        "tests/粒のテスト/EffectRandomSpec.cs",
+        "tests/粒のテスト/EffectScheduleSpec.cs",
+        "tests/粒のテスト/KernelTranslatorSpec.cs",
+        "tests/粒のテスト/見本/Fountain.cs",
+        "tests/粒のテスト/見本/Puff.cs",
+        "tests/粒のテスト/道具/CpuParticles.cs",
+        "tests/粒のテスト/道具/DawnEffect.cs",
+        "tests/粒のテスト/道具/EffectGpu.cs",
+        "tests/粒のテスト/道具/Platform.cs",
+        "tests/粒のテスト/道具/Stage.cs",
+        "tests/粒のテスト/道具/VulkanEffect.cs"
+      ]
+    }
+  ]
+}

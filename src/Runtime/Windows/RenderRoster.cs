@@ -95,6 +95,9 @@ internal sealed partial class RenderRoster {
             ||World.TryGetComponent(Source,out TileMap _)
             ||World.TryGetComponent(Source,out ProceduralMesh _));
     private readonly Dictionary<Entity,int>GeneratedOwners=[];
+    /// <summary>プラグインの部品から作った形。<see cref="IsDrawnSource"/> の一覧にはない部品なので、まだ付いているかを、渡された関数で調べる。</summary>
+    private readonly Dictionary<Entity,Func<Entity,CSharpGameEngine.Entities.World,bool>>PluginOwners=[];
+    internal bool IsDrawnByPlugin(Entity Source,CSharpGameEngine.Entities.World World)=>World.IsAlive(Source)&&this.PluginOwners.TryGetValue(Source,out var HasPart)&&HasPart(Source,World);
     /// <summary>描かなくなった、部品から作った形の番号。次に作る形で使い直す。</summary>
     private readonly Stack<int>FreeGenerated=[];
     /// <summary><see cref="SurfaceMaterial"/> を付けた Entity が使う材質。値を後から変えるので、ほかの Entity とは共有しない。消えた Entity の材質は使い回す。</summary>
@@ -188,7 +191,8 @@ internal sealed partial class RenderRoster {
     /// 部品の値から作った形（<see cref="WorldText"/>、<see cref="SplineMesh"/>）を Entity に割り当てる。2 回目からは形だけを差し替える。
     /// まだ描けないとき（カメラの前など）は false を返すので、次のフレームにもう一度呼ぶ。
     /// </summary>
-    internal bool SetGeneratedMesh(Entity Source,in Transform Transform,StageMeshCreateInfo Mesh,EngineHost Host,ref State State){
+    /// <param name="HasPart">プラグインの部品から作るときに渡す、その部品がまだ付いているかを調べる関数。外れたら、描くのをやめる。</param>
+    internal bool SetGeneratedMesh(Entity Source,in Transform Transform,StageMeshCreateInfo Mesh,EngineHost Host,ref State State,Func<Entity,CSharpGameEngine.Entities.World,bool>?HasPart=null){
         if(Host.Renderer is not { } Renderer){ return false; }
         if(this.GeneratedOwners.TryGetValue(Source,out var MeshIndex)){
             Renderer.ReplaceMesh(MeshIndex,Mesh);
@@ -205,6 +209,7 @@ internal sealed partial class RenderRoster {
             return false;
         }
         this.GeneratedOwners.Add(Source,MeshIndex);
+        if(HasPart is not null){ this.PluginOwners[Source]=HasPart; }
         return true;
     }
     private readonly Dictionary<(string Path,int Fragment),StageSceneDataBuilder.AssetObject[]>FragmentObjects=new();
@@ -510,6 +515,7 @@ internal sealed partial class RenderRoster {
         this.PlacedParts.Remove(Source);
         this.PlacedValuesOf.Remove(Source);
         if(this.GeneratedOwners.Remove(Source,out var Generated)){ this.FreeGenerated.Push(Generated); }
+        this.PluginOwners.Remove(Source);
         this.ReleaseBentMesh(Source);
         if(!Host.HasRenderObjects(Source)&&this.OwnSurfaces.Remove(Source,out var Parts)){
             foreach(var (Index,_,_) in Parts.Values){ this.FreeSurfaces.Push(Index); }

@@ -1,0 +1,246 @@
+{
+  "feature": "vfx.sequence",
+  "purpose": "シーケンサーと System から、効果の時刻を決められるようにする。時刻を戻しても、飛んでも、初めに通ったときと同じ絵になる",
+  "outOfScope": [
+    "Studio のタイムラインの画面。シーケンサーの編集画面を作るときに、この時刻につなぐ",
+    "効果のない物の動きを、時刻を戻したときに戻すこと。位置などはシーケンサーのトラックが決める",
+    "違う GPU どうしで、同じ絵にすること",
+    "記録を、ゲームを閉じた後まで残すこと。計算済みの動きの保存は vfx.recipe で扱う"
+  ],
+  "invariants": [
+    "GPU の結果を ECS へ戻さない",
+    "時計を付けない効果の粒は、今までと 1 ビットも変わらない",
+    "写しと記録の量には上限があり、長く流しても増え続けない",
+    "1 フレームに進める刻みの数には上限がある",
+    "同じ C# を Windows、ブラウザー、Android で使う"
+  ],
+  "oracle": [
+    "続けて流したときの粒と絵",
+    "時計を付けない、同じ効果の粒"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/視覚効果/lv1.md",
+    "Document/視覚効果/計算の作り方/lv2.md",
+    "Document/シーケンサー/編集状態と評価/lv2.md"
+  ],
+  "sources": [
+    "src/Kernels",
+    "src/Engine/Core/Effects",
+    "src/Engine/Rendering/Effects",
+    "src/Runtime/Effects",
+    "src/Runtime/Portable",
+    "src/Runtime/Browser",
+    "src/Runtime/Android/AndroidEffects.cs",
+    "src/Runtime/Windows/EffectSurroundings.cs",
+    "src/Windows/Graphics/StageEffects.cs",
+    "src/CodeAnalysis/EffectSystemEmitter.cs",
+    "src/Windows/Graphics/StageRenderer.GpuEffects.cs",
+    "src/Contracts/ShaderArtifacts",
+    "src/Runtime/Behaviour/Sequence.cs",
+    "src/Runtime/Behaviour/SequenceAsset.cs"
+  ],
+  "frozen": [
+    "tests/粒のテスト/EffectClockSpec.cs",
+    "tests/粒のテスト/道具/Clocks.cs",
+    "tests/粒のテスト/道具/AndroidGl.Copies.cs",
+    "tests/EffectSequenceProbe/Probe.cs",
+    "tests/EffectSequenceProbe/Assets",
+    "tests/EffectSequenceProbe/Scenes",
+    "tests/EngineProbe/EffectSequenceProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "変換器、生成器、試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-web",
+      "stage": 1,
+      "purpose": "Web 版を書き出せる",
+      "run": [
+        "dotnet",
+        "publish",
+        "tests/EffectSequenceProbe/EffectSequenceProbe.csproj",
+        "-p:Platform=Browser",
+        "-c",
+        "Debug",
+        "-o",
+        "tests/EffectSequenceProbe/bin/web",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "Windows 版のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EffectSequenceProbe/EffectSequenceProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "return",
+      "stage": 2,
+      "purpose": "戻しても、飛んでも、進め直しても、粒の値と描く板が、続けて進めたときと 1 ビットも違わない。立体の格子と水も戻る",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectClockSpec.Time|FullyQualifiedName~EffectClockSpec.Boxes|FullyQualifiedName~EffectClockSpec.Events|FullyQualifiedName~EffectClockSpec.Moving",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 8,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "limits",
+      "stage": 2,
+      "purpose": "撮り直すと今の値になる。写しの数と 1 フレームの刻みに上限がある。ほかの物の粒は戻らない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectClockSpec.Take|FullyQualifiedName~EffectClockSpec.Long|FullyQualifiedName~EffectClockSpec.Still|FullyQualifiedName~EffectClockSpec.Apart",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 4,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "portable",
+      "stage": 3,
+      "purpose": "ブラウザーと Android でも、戻して進めた絵が、続けて進めた絵と 1 ビットも違わない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectClockSpec.Portable",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 2,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "pictures",
+      "stage": 4,
+      "purpose": "シーケンサーで先まで流し、戻し、流し直した絵が、続けて流した絵と、全部の画素で一致する。Web 版とも合う",
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-web"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "effects.sequence",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "effectPixels",
+          "op": "ge",
+          "value": 10000
+        },
+        {
+          "measure": "movedPixels",
+          "op": "ge",
+          "value": 10000
+        },
+        {
+          "measure": "backChangedPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "againChangedPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "sparkPixels",
+          "op": "ge",
+          "value": 1000
+        },
+        {
+          "measure": "webPercentOfWindows",
+          "op": "ge",
+          "value": 70
+        },
+        {
+          "measure": "webPercentOfWindows",
+          "op": "le",
+          "value": 130
+        },
+        {
+          "measure": "webCenterApartPixels",
+          "op": "le",
+          "value": 8
+        }
+      ]
+    }
+  ]
+}

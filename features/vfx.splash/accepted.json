@@ -1,0 +1,23 @@
+{
+  "utc": "2026-12-25T03:27:42Z",
+  "sourceFingerprint": "8af8e424e42fce0a684185792d695fdcf7ab68f0c0663b70d3729742b99ef0ea",
+  "freezeFingerprint": "dbd54db2dbf4f5a265e3f0a0ff69f9ba0faaa40b51b18852cda34d857680df96",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "build-web",
+    "build-game",
+    "weights",
+    "level",
+    "portable",
+    "pictures"
+  ],
+  "mutants": [
+    "float-sum",
+    "weak-pressure",
+    "falling-wall",
+    "web-no-murk",
+    "android-no-mirror",
+    "no-murk"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.values/feature.json": "460e6a376c2300f6dbd2d601fec968dca37ea74344795936e5433fcca8e0b214",
+    "tests/AuthoringTests/EffectBlocks.cs": "a984c81f84b2268bd44ab00e59520814562a105ea8e2322c23da1bfd8351b446",
+    "tests/EffectValuesProbe/Ember.cs": "3eb40fe3f20a804722c4cd4c0a9d2f3246bdd23577e819326ae2ea955259e115",
+    "tests/EffectValuesProbe/Scenes/Lvl_EffectValuesProbe.json": "dc185b8dd773bca7595cf4e0fe027388eeae13f3709c64ac2898a4389104a843",
+    "tests/EffectValuesProbe/Scenes/ProbeGameMode.json": "bf184c3c3543520f8a206f1b1d0cd008d55c2dd8754ebac7eb36fa25315c1596",
+    "tests/EngineProbe/EffectValuesProbe.cs": "5e5a51569924d7569576a554326eb6a9c79104b291fe30eeaae7a7c9f56f400e",
+    "tests/UnrealImportのテスト/Niagara.cs": "f026b526cd2637aee59440daf6c4e40be880a35be936f4935d46f1e38215f15b",
+    "tests/粒のテスト/EffectCurvesSpec.cs": "eb0ed37e588413384d89f8cf67040ab2b6b4a1e1baf1b39a2a86383f519eff7e",
+    "tests/粒のテスト/UnrealGlowSpec.cs": "bfe540eafc3043f272d2728489a6c635748920e33e61f8ed7df6d9319c05c776",
+    "tests/粒のテスト/見本/Flare.cs": "51baa316ccc494b6b5e2033abfe2753614275cf7f7154377a09a87920d200f1c"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T21:53:05Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.values/feature.json",
+        "tests/AuthoringTests/EffectBlocks.cs",
+        "tests/EffectValuesProbe/Ember.cs",
+        "tests/EffectValuesProbe/Scenes/Lvl_EffectValuesProbe.json",
+        "tests/EffectValuesProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/EffectValuesProbe.cs",
+        "tests/UnrealImportのテスト/Niagara.cs",
+        "tests/粒のテスト/EffectCurvesSpec.cs",
+        "tests/粒のテスト/UnrealGlowSpec.cs",
+        "tests/粒のテスト/見本/Flare.cs"
+      ]
+    }
+  ]
+}

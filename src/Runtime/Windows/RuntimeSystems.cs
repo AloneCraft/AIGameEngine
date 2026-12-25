@@ -769,7 +769,7 @@ internal struct TransformSync:ISystem {
         if(Renderable.ObjectIndex<0){
             return;
         }
-        if(Renderable.HasSourceEntity&&!RenderRoster.IsDrawnSource(Renderable.SourceEntity,State.World)){
+        if(Renderable.HasSourceEntity&&!RenderRoster.IsDrawnSource(Renderable.SourceEntity,State.World)&&Host.Roster?.IsDrawnByPlugin(Renderable.SourceEntity,State.World)!=true){
             // M0105：Entity が破棄されたかメッシュを失った。対応するオブジェクトの描画を止め、ラッパーも削除する。
             Host.ReleaseRenderObject(Renderable.SourceEntity,Renderable.ObjectIndex);
             Renderable.ObjectIndex=-1;
@@ -835,7 +835,7 @@ internal struct EmissiveMeshLightSync:ISystem {
         VirtualObjectReadiness VirtualObjects,
         EngineHost Host,
         ref State State){
-        if(Lighting.HasSourceEntity&&!RenderRoster.IsDrawnSource(Lighting.SourceEntity,State.World)){
+        if(Lighting.HasSourceEntity&&!RenderRoster.IsDrawnSource(Lighting.SourceEntity,State.World)&&Host.Roster?.IsDrawnByPlugin(Lighting.SourceEntity,State.World)!=true){
             State.World.DestroyDeferred(Entity,ref State);
             return;
         }

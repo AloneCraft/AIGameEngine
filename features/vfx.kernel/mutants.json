@@ -1,0 +1,126 @@
+[
+  {
+    "id": "no-parentheses",
+    "breaks": "演算をかっこで囲まず、言語ごとの優先順位に任せる",
+    "file": "src/Kernels/Writers/KernelWriter.cs",
+    "find": "return $\"({this.Shifted(Item,Left)}{Sign}{Right})\";",
+    "replace": "return $\"{this.Shifted(Item,Left)}{Sign}{Right}\";",
+    "caughtBy": [
+      "answers",
+      "random"
+    ]
+  },
+  {
+    "id": "skip-unknown",
+    "breaks": "知らない式を、エラーを出さずに 0 とみなす",
+    "file": "src/Kernels/Lowering/MethodLowering.Values.cs",
+    "find": "        this.Problems.Report(KernelDiagnostics.UnsupportedCode,Operation.Syntax);\n        return this.Broken(Operation.Type);",
+    "replace": "        return this.Broken(Operation.Type);",
+    "caughtBy": [
+      "errors"
+    ]
+  },
+  {
+    "id": "skip-unknown-statement",
+    "breaks": "知らない文を、エラーを出さずに飛ばす",
+    "file": "src/Kernels/Lowering/MethodLowering.Statements.cs",
+    "find": "            default:\n                this.Problems.Report(KernelDiagnostics.UnsupportedCode,Operation.Syntax);\n                break;",
+    "replace": "            default:\n                break;",
+    "caughtBy": [
+      "errors"
+    ]
+  },
+  {
+    "id": "no-loop-limit",
+    "breaks": "くり返しの回数の上限を調べない",
+    "file": "src/Kernels/Lowering/MethodLowering.Statements.cs",
+    "find": "(High-Low)/Math.Abs(Step)>=MostIterations",
+    "replace": "(High-Low)/Math.Abs(Step)>=long.MaxValue",
+    "caughtBy": [
+      "errors"
+    ]
+  },
+  {
+    "id": "merge-across-grid",
+    "breaks": "格子へ足す段と、読む段の間でまとめを切らない",
+    "file": "src/Kernels/Analysis/PassPlanner.cs",
+    "find": "return !Pass.Any(Item=>Item.AddedGrids.Overlaps(Stage.ReadGrids)||Item.ReadGrids.Overlaps(Stage.AddedGrids));",
+    "replace": "return true;",
+    "caughtBy": [
+      "layout",
+      "merge"
+    ]
+  },
+  {
+    "id": "drop-later-read",
+    "breaks": "後の段が読む値も、最初の段が読まなければ外す",
+    "file": "src/Kernels/KernelProgram.cs",
+    "find": "var Read=new HashSet<KernelMember>(Access.Values.SelectMany(static Item=>Item.Reads));",
+    "replace": "var Read=new HashSet<KernelMember>(Access[Reader.Stages[0]].Reads);",
+    "caughtBy": [
+      "layout",
+      "merge"
+    ]
+  },
+  {
+    "id": "no-partial-load",
+    "breaks": "一部だけ書く値を、読まずに書き戻す",
+    "file": "src/Kernels/KernelProgram.cs",
+    "find": "Stages.SelectMany(Stage=>Access[Stage].Reads).Concat(Written)",
+    "replace": "Stages.SelectMany(Stage=>Access[Stage].Reads)",
+    "caughtBy": [
+      "layout"
+    ]
+  },
+  {
+    "id": "no-order",
+    "breaks": "引数の計算の順番を、GPU の言語に任せる",
+    "file": "src/Kernels/Lowering/MethodLowering.Values.cs",
+    "find": "if(Owner.Output.Count>Mark){",
+    "replace": "if(Owner.Output.Count>Mark&&Owner.Output.Count<0){",
+    "caughtBy": [
+      "answers",
+      "random"
+    ]
+  },
+  {
+    "id": "no-copy-of-in",
+    "breaks": "in の値のメソッドを、写しを作らずに呼ぶ",
+    "file": "src/Kernels/Lowering/MethodLowering.Values.cs",
+    "find": "Parameter.Parameter.RefKind is RefKind.None or RefKind.Ref or RefKind.Out,",
+    "replace": "true,",
+    "caughtBy": [
+      "answers"
+    ]
+  },
+  {
+    "id": "wide-shift",
+    "breaks": "ずらす幅を下の 5 ビットに限らない",
+    "file": "src/Kernels/Lowering/MethodLowering.Values.cs",
+    "find": "new BinaryExpression(KernelOperator.And,AsUInt(Right),new ConstantExpression(KernelType.UInt,31u),KernelType.UInt);",
+    "replace": "AsUInt(Right);",
+    "caughtBy": [
+      "layout"
+    ]
+  },
+  {
+    "id": "grid-without-limit",
+    "breaks": "格子の範囲の外への書き込みを捨てない",
+    "file": "src/Kernels/Writers/KernelWriter.cs",
+    "find": "        this.Block(this.Signature(\"AddCell\"+Grid.Number,this.Parameter(At)+\",\"+this.Parameter(Value),KernelType.Void),()=>\n            this.Block($\"if(At>={this.Whole(0)}&&At<{this.Whole(Grid.Count)})\",()=>{",
+    "replace": "        this.Block(this.Signature(\"AddCell\"+Grid.Number,this.Parameter(At)+\",\"+this.Parameter(Value),KernelType.Void),()=>\n            this.Block($\"if(At>={this.Whole(-1)}&&At<{this.Whole(Grid.Count)})\",()=>{",
+    "caughtBy": [
+      "answers"
+    ]
+  },
+  {
+    "id": "grid-read-without-limit",
+    "breaks": "格子の範囲の外を、0 でなく隣の格子の値で読む",
+    "file": "src/Kernels/Writers/KernelWriter.cs",
+    "find": "        this.Block(this.Signature(\"ReadCell\"+Grid.Number,this.Parameter(At),Grid.Cell),()=>{\n            this.Line(this.Declaration(Result.Name,Result.Type,this.Zero(Result.Type)));\n            this.Block($\"if(At>={this.Whole(0)}&&At<{this.Whole(Grid.Count)})\",()=>{",
+    "replace": "        this.Block(this.Signature(\"ReadCell\"+Grid.Number,this.Parameter(At),Grid.Cell),()=>{\n            this.Line(this.Declaration(Result.Name,Result.Type,this.Zero(Result.Type)));\n            this.Block($\"if(At>={this.Whole(-1)}&&At<{this.Whole(Grid.Count)})\",()=>{",
+    "caughtBy": [
+      "answers"
+    ]
+  }
+]

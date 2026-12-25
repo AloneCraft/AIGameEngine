@@ -27,7 +27,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>記述子の置き場で、混ぜる描画の画像（距離、色の写し、書く色）が始まる位置。影の画像の次。</summary>
     private const int BlendDescriptorBase=ShadowAtlasEnvironmentSlot+1;
     private const int BlendDescriptorCount=3;
-    private static readonly string[]SurfaceEntries=["SurfacePSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","GasVSMain","GasPSMain"];
+    private static readonly string[]SurfaceEntries=["SurfacePSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","ParticleMeshVSMain","ParticleMeshPSMain","GasVSMain","GasPSMain","LiquidPSMain"];
     private Dictionary<string,byte[]>SurfaceBytecodes=[];
     private StageSurface?[]MaterialSurfaces=[];
     private StageSurfaceData[]MaterialSurfaceData=[];
@@ -222,6 +222,7 @@ public sealed unsafe partial class StageRenderer {
     private bool DrawBlendedSurfaces(Vector3 Eye,ulong Constants,ulong LightList,D3D12_VIEWPORT View,RECT Scissor){
         this.BlendedObjectsLastFrame=0;
         if(this.PresentationMode!=RenderPresentationMode.Lit||this.DirectionalShadows.Compare){ return false; }
+        this.DrawEffectMeshes(Constants,LightList,View,Scissor);
         this.BlendedObjects.Clear();
         var Refracts=false;
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
@@ -233,7 +234,10 @@ public sealed unsafe partial class StageRenderer {
             this.BlendedObjects.Add((ObjectIndex,Decal?float.PositiveInfinity:Vector3.Distance(Centre,Eye)));
         }
         // 粒子と煙は、負の番号で同じ列に並べる。
-        for(var Index=0;Index<this.VisibleEffects.Count;Index++){ this.BlendedObjects.Add((-1-Index,Vector3.Distance(this.VisibleEffects[Index].Center,Eye))); }
+        for(var Index=0;Index<this.VisibleEffects.Count;Index++){
+            this.BlendedObjects.Add((-1-Index,Vector3.Distance(this.VisibleEffects[Index].Center,Eye)));
+            Refracts|=this.VisibleEffects[Index].Liquid;
+        }
         if(this.BlendedObjects.Count==0||!this.BlendingSupported){ return false; }
         this.BlendedObjects.Sort(static(Left,Right)=>{
             var Order=Right.Distance.CompareTo(Left.Distance);
@@ -262,7 +266,8 @@ public sealed unsafe partial class StageRenderer {
         var Bound=StagePipelines.Blend;
         var BoundProgram=0;
         foreach(var (ObjectIndex,_) in this.BlendedObjects){
-            var Wanted=ObjectIndex>=0?StagePipelines.Blend:this.VisibleEffects[-1-ObjectIndex].Gas?StagePipelines.Gas:StagePipelines.Particles;
+            var Wanted=StagePipelines.Blend;
+            if(ObjectIndex<0){ Wanted=PipelineOf(this.VisibleEffects[-1-ObjectIndex]); }
             var Program=ObjectIndex>=0?this.ProgramOf(ObjectIndex):0;
             if(Wanted!=Bound||Program!=BoundProgram){
                 Bound=Wanted;

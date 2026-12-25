@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script type="module">
+// 製品の effects.js を、C# が先に書いておいた命令の列で動かし、最後のフレームの置き場と絵を返す。
+import { createEffects } from "./effects.js";
+const problems=[];
+async function start() {
+    const {side,color,depths,texts}=await (await fetch("./scene.json")).json();
+    const adapter=await navigator.gpu.requestAdapter();
+    const device=await adapter.requestDevice();
+    device.onuncapturederror=event=>problems.push(event.error.message);
+    // 読み戻せるようにするだけで、ほかは変えない。
+    const createBuffer=device.createBuffer.bind(device),createTexture=device.createTexture.bind(device);
+    device.createBuffer=given=>createBuffer({...given,usage:given.usage&GPUBufferUsage.MAP_READ?given.usage:given.usage|GPUBufferUsage.COPY_SRC});
+    device.createTexture=given=>createTexture({...given,usage:given.usage|GPUTextureUsage.COPY_SRC});
+    const all=new Uint32Array(await (await fetch("./frames.bin")).arrayBuffer());
+    let at=0;
+    const next=()=>{const count=all[at++];const words=all.slice(at,at+count);at+=count;return new Uint8Array(words.buffer);};
+    const effects=await createEffects(device,{Effects:next,EffectText:number=>texts[number]});
+    const scene=device.createShaderModule({code:`
+        const color=vec3f(${color.map(value=>value.toExponential()).join(",")});
+        @vertex fn cover(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {return vec4f(vec2f(f32((i<<1)&2),f32(i&2))*2.-1.,0.,1.);}
+        struct Made {@location(0) color:vec4f,@builtin(frag_depth) depth:f32}
+        @fragment fn make(@builtin(position) at:vec4f)->Made {
+            return Made(vec4f(log2(1.+256.*color),1.),select(f32(${depths[1]}),f32(${depths[0]}),at.x<${side/2}.));
+        }`});
+    const pipeline=device.createRenderPipeline({layout:"auto",vertex:{module:scene},fragment:{module:scene,targets:[{format:"rgba16float"}]},
+        depthStencil:{format:"depth24plus",depthCompare:"always",depthWriteEnabled:true}});
+    const usage=GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING;
+    const hdr=device.createTexture({size:[side,side],format:"rgba16float",usage});
+    const depth=device.createTexture({size:[side,side],format:"depth24plus",usage});
+    let shown=[],image=hdr;
+    const encoder=device.createCommandEncoder();
+    const pass=encoder.beginRenderPass({colorAttachments:[{view:hdr.createView(),loadOp:"clear",storeOp:"store"}],
+        depthStencilAttachment:{view:depth.createView(),depthLoadOp:"clear",depthStoreOp:"store",depthClearValue:1}});
+    pass.setPipeline(pipeline);pass.draw(3);pass.end();
+    device.queue.submit([encoder.finish()]);
+    while(at<all.length) {
+        const encoder=device.createCommandEncoder();
+        shown=effects.advance(encoder,1,1);
+        image=shown.length?effects.draw(encoder,shown,hdr,depth):hdr;
+        device.queue.submit([encoder.finish()]);
+    }
+    const blocks=[];
+    async function read(size,copy) {
+        const target=createBuffer({size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+        const encoder=device.createCommandEncoder();
+        copy(encoder,target);
+        device.queue.submit([encoder.finish()]);
+        await target.mapAsync(GPUMapMode.READ);
+        blocks.push(new Uint32Array([size/4]),new Uint32Array(target.getMappedRange().slice()));
+    }
+    for(const {storage,drawing} of shown) {
+        for(const buffer of [storage.data,storage.args,storage.drawn[drawing]]) await read(buffer.size,(encoder,target)=>encoder.copyBufferToBuffer(buffer,0,target,0,buffer.size));
+    }
+    const row=Math.ceil(side*8/256)*256;
+    await read(row*side,(encoder,target)=>encoder.copyTextureToBuffer({texture:image},{buffer:target,bytesPerRow:row},[side,side]));
+    if(problems.length) throw new Error(problems.join("\n"));
+    return new Blob([new Uint32Array([0,shown.length]),...blocks]);
+}
+let answer;
+try {answer=await start();} catch(error) {answer=new Blob([new Uint32Array([1]),String(error.stack??error)+"\n"+problems.join("\n")]);}
+await fetch("./answer",{method:"POST",body:answer});
+</script>

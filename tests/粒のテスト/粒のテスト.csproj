@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    粒が生まれる視覚効果を、ゲームと同じ生成器と ECS で動かす。GPU の側は、Vulkan（HLSL、GLSL）と WebGPU（WGSL）で実際に計算し、
+    同じ C# を CPU で 1 個ずつ動かした答えと比べる。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CSharpGameEngine.Effects.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)Generated</CompilerGeneratedFilesOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Silk.NET.OpenGLES.ANGLE.Native" Version="2025.9.12" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
+    <PackageReference Include="Vortice.Dxc" Version="3.9.0" />
+    <PackageReference Include="Vortice.ShaderCompiler" Version="1.10.0" />
+    <PackageReference Include="WebGPUSharp" Version="0.5.8" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="CSharpGameEngine.Numerics" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Entities\*.cs" Exclude="..\..\src\Entities\SpatialPartitioning.cs;..\..\src\Entities\SpatialWorld.cs;..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\Runtime\Effects\*.cs" Link="Effects\%(Filename)%(Extension)" />
+    <Compile Include="..\..\plugins\Smoke\Runtime\*.cs" Link="Smoke\%(Filename)%(Extension)" />
+    <Compile Include="..\..\plugins\Liquid\Runtime\*.cs" Link="Liquid\%(Filename)%(Extension)" />
+    <Compile Include="..\計算の変換のテスト\道具\ShaderTools.cs" Link="道具\ShaderTools.cs" />
+    <!-- 見本と部品は、ここでコンパイルして CPU で動かし、同じ文字列を翻訳して GPU で動かす。 -->
+    <Compile Include="..\..\tools\UnrealImport\Effects\UnrealGlow.cs" Link="見本\UnrealGlow.cs" />
+    <EmbeddedResource Include="見本\*.cs;..\..\tools\UnrealImport\Effects\UnrealGlow.cs;..\..\src\Runtime\Effects\Effect*.cs;..\..\src\Runtime\Effects\Motion.cs;..\..\src\Runtime\Effects\Wind.cs;..\..\src\Runtime\Effects\Scene*.cs;..\..\src\Runtime\Effects\MeshSurface.cs;..\..\src\Runtime\Effects\SunLight.cs;..\..\plugins\Smoke\Runtime\Smoke.cs;..\..\plugins\Smoke\Runtime\SmokeSource.cs;..\..\plugins\Liquid\Runtime\Liquid.cs;..\..\plugins\Liquid\Runtime\LiquidSource.cs;..\..\assets\Shaders\GasVolume.hlsl" LogicalName="%(Filename)%(Extension)" />
+    <!-- 持ち運び版の実行役は、製品のファイルをそのまま動かす。ブラウザーは本物を、Android は同じ形の呼び口を使う。 -->
+    <Compile Include="..\..\src\Runtime\Portable\PortableEffects.cs;..\..\src\Runtime\Browser\BrowserEffects.cs;..\..\src\Runtime\Android\AndroidEffects.cs" Link="Effects\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="道具\effects.html;..\..\src\Runtime\Browser\wwwroot\effects.js;..\..\src\Runtime\Browser\wwwroot\effects.wgsl" LogicalName="%(Filename)%(Extension)" />
+    <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
+    <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\src\Kernels\Kernels.csproj" />
+    <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Import Project="..\..\src\Runtime\Runtime.projitems" Label="Shared" />
+  <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+</Project>

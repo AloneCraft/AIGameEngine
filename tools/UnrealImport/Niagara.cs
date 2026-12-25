@@ -63,6 +63,12 @@ internal sealed class Niagara(Source Source,Convert Convert){
         Directory.CreateDirectory(Path.GetDirectoryName(To)!);
         var Written=Text.Append("    };\n}\n").ToString();
         if(!File.Exists(To)||File.ReadAllText(To)!=Written){ File.WriteAllText(To,Written); }
+        if(!EffectScenes.IsWanted){ return; }
+        foreach(var (FileName,Code) in EffectScenes.Sources()){
+            var File_=Path.Combine(Path.GetDirectoryName(To)!,FileName);
+            // 作者が書き換えた効果は、上書きしない。
+            if(!File.Exists(File_)){ File.WriteAllText(File_,Code); }
+        }
     }
     /// <summary>値の入れ物（<c>SortedParameterOffsets</c> と <c>ParameterData</c>）を読む。</summary>
     internal static Dictionary<string,double[]> Store(string? Text){
@@ -125,8 +131,14 @@ internal sealed class Niagara(Source Source,Convert Convert){
                 ["StartSize"]=Round(Plan.Size(0)),["EndSize"]=Round(Plan.Size(1)),["Stretch"]=0,["FadeIn"]=Round(Plan.FadeIn),["StartColor"]=Triple(Plan.Color(0)),["EndColor"]=Triple(Plan.Color(1)),
                 ["StartOpacity"]=Round(Plan.StartOpacity),["EndOpacity"]=Round(Math.Clamp(Plan.Color(1)[3],0,1)),["Brightness"]=1,["Seed"]=1+Count,["BurstCount"]=Plan.Burst,
             };
-            if(!Unlit){ Members["Look"]="Smoke"; }
-            Pieces.Add(Windows+"GpuParticles",Members);
+            if(EffectScenes.IsWanted){
+                var Effect=EffectScenes.Name;
+                if(!Unlit){ Effect=EffectScenes.SmokeName; }
+                Pieces.Add(EffectScenes.Namespace+Effect,EffectScenes.Members(Plan,Half,Count));
+            } else {
+                if(!Unlit){ Members["Look"]="Smoke"; }
+                Pieces.Add(Windows+"GpuParticles",Members);
+            }
         } else if(Convert.Model(Shape) is { } Model){
             var Limit=1024/Math.Max(Plan.Life,0.01);
             Pieces.Add(Windows+"ParticleEmitter",new(){

@@ -1,0 +1,177 @@
+{
+  "feature": "vfx.kernel",
+  "purpose": "視覚効果の段を書いた 1 つの C# を、HLSL、WGSL、GLSL ES 3.1 の計算に翻訳する。GPU で動かせない書き方は、C# の行のエラーにする",
+  "outOfScope": [
+    "Windows、ブラウザー、Android での実行役、描画、Studio（段階 2 以降）",
+    "ソース生成器とゲームのビルドへの組み込み（段階 2）",
+    "出来事から粒が生まれる段（段階 2。今は使えない書き方として止める）",
+    "隣の粒、距離場、風を読む段（段階 5 以降）",
+    "本物の GPU での速さ（段階 2 で GpuParticles と比べる）"
+  ],
+  "invariants": [
+    "知らない書き方を黙って飛ばさない。必ず C# の行のエラーにし、1 つ目で止まらず全部を調べる",
+    "整数の答えは、CPU、3 つの言語のどれでも完全に一致する",
+    "C# の計算の順番と、値の写しの決まりを守る。言語ごとの決まりに任せない",
+    "段をまとめても、使わない値を外しても、答えを変えない",
+    "同じ C# からは、いつも同じ文字列を作る",
+    "変換器は .NET Standard 2.0 で動き、エンジンと描画を参照しない"
+  ],
+  "oracle": [
+    "同じ C# を、翻訳せずに CPU で動かした答え",
+    "小数の関数ごとの許す差。D3D11 と Vulkan の規格が GPU に許す幅を元に、実装の前に決めた表",
+    "製品で使う翻訳の道具（HLSL は DXC）が、書き出した文字列を受け取ること"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/視覚効果/lv1.md",
+    "Document/視覚効果/計算の作り方/lv2.md"
+  ],
+  "sources": [
+    "src/Kernels",
+    "src/Engine/Core/Effects"
+  ],
+  "frozen": [
+    "tests/計算の変換のテスト/KernelTranslatorSpec.cs",
+    "tests/計算の変換のテスト/KernelProgramSpec.cs",
+    "tests/計算の変換のテスト/KernelAnswerSpec.cs",
+    "tests/計算の変換のテスト/KernelMergeSpec.cs",
+    "tests/計算の変換のテスト/KernelRandomSpec.cs",
+    "tests/計算の変換のテスト/見本",
+    "tests/計算の変換のテスト/道具"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "変換器と試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/計算の変換のテスト/計算の変換のテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "errors",
+      "stage": 2,
+      "purpose": "GPU で動かせない書き方が、正しい行のエラーになる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/計算の変換のテスト/計算の変換のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~KernelTranslatorSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 67,
+      "startsFailing": true
+    },
+    {
+      "id": "layout",
+      "stage": 2,
+      "purpose": "値の置き場、段のまとめ方、外す値が決まりどおりで、DXC と shaderc が受け取る",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/計算の変換のテスト/計算の変換のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~KernelProgramSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 14,
+      "startsFailing": true
+    },
+    {
+      "id": "answers",
+      "stage": 3,
+      "purpose": "式、関数、文の答えが CPU と合う。HLSL と GLSL は Vulkan、WGSL は WebGPU で動かす",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/計算の変換のテスト/計算の変換のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~KernelAnswerSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 12,
+      "startsFailing": true,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "merge",
+      "stage": 3,
+      "purpose": "段をまとめた版と分けた版、値を外した版と外さない版が、1 ビットも違わない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/計算の変換のテスト/計算の変換のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~KernelMergeSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 12,
+      "startsFailing": true,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "random",
+      "stage": 4,
+      "purpose": "乱数で作った 60 個の計算で、整数の答えが CPU と完全に一致する",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/計算の変換のテスト/計算の変換のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~KernelRandomSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 3,
+      "startsFailing": true,
+      "requires": [
+        "vulkaninfo"
+      ]
+    }
+  ]
+}
