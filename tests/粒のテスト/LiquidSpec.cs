@@ -236,5 +236,15 @@ public sealed class LiquidSpec {
         Check("水の手前の壁",Back,-0.5f,4f,3.3f);
         //カメラが水の中にいる
         Check("水の中",Water(1f,0f),-2f,0f);
+        {
+            //黒い水の前では、水面に映る光だけが見える。まっすぐ見ると、まわりの光の 2 % が返る
+            var Bright=new Vector3(10f,20f,30f);
+            var Stage=new Stage();
+            Stage.Add(new(){ Position=new(0f,0f,LogicalScalar.FromSingle(4f)) },new Tub{ Level=-0.5f,Color=Vector3.Zero,Murk=20f });
+            Stage.Frame();
+            var Batch=new EffectBatch([..Stage.Frame().Select(Work=>PortableRun.For(Device,Work))],null);
+            var Found=PortableRun.Run(Device,new(Side,Back),(Batch,PortableScene.Look(2f) with{ Ambient=Bright })).Image[Side/2*Side+Side/2];
+            for(var Channel=0;Channel<3;Channel++){ Assert.InRange(Found[Channel],Bright[Channel]*0.02f*0.93f,Bright[Channel]*0.02f*1.07f); }
+        }
     }
 }
