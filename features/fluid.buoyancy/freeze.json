@@ -2,7 +2,7 @@
   "mode": "existing",
   "files": {
     "features/fluid.buoyancy/feature.json": "3f4e5214ee734d7420974ef97f552d394731b4f2a5b6e0bdacf121143aec0157",
-    "tests/EngineProbe/FloatProbe.cs": "6acec2836dbbe537288bac35c206d7660354f7508820bf255a5ac2b87e817d69",
+    "tests/EngineProbe/FloatProbe.cs": "1123af5f3b966a81f48dca7c39d2461762a226214875604f5cfc31ec622dc3a4",
     "tests/EngineProbe/GameProcess.cs": "eaf90d54212c8df162da360cd909a55e8e3261f62737469704c1a46f5227e814",
     "tests/WaterBodyProbe/FloatGame.cs": "cbc4358ea04db42071eb0983c4788142ff047500a06ffea7615f782180b65404"
   },
@@ -16,6 +16,14 @@
         "tests/EngineProbe/FloatProbe.cs",
         "tests/EngineProbe/GameProcess.cs",
         "tests/WaterBodyProbe/FloatGame.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-26T03:23:57Z",
+      "mode": "existing",
+      "reason": "main を取り込み、重力の値を GravityQuery から読むようにした。検査が読む入口の名前だけを替え、測る内容と合格値は変えていない",
+      "changedFiles": [
+        "tests/EngineProbe/FloatProbe.cs"
       ]
     }
   ]

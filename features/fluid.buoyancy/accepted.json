@@ -1,7 +1,7 @@
 {
-  "utc": "2026-12-25T10:00:11Z",
-  "sourceFingerprint": "eaabe1ab9be9824676252490da3e69c0a478d07a27e2b50cea357f6a72395858",
-  "freezeFingerprint": "246be3047c89de40596bc6104733c15565047622eb680e4d4181715ebdc44fce",
+  "utc": "2026-12-26T03:50:11Z",
+  "sourceFingerprint": "090703bc07e420aec4692491960f71487f2f57213a7684f0a1c2fcb7fb3bb7a2",
+  "freezeFingerprint": "aca28c08537506b501ff748ede44d376bae755d3683ea5fcc755ba9beaafa00e",
   "checks": [
     "build-probe",
     "build-game",

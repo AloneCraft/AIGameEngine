@@ -1,7 +1,7 @@
 {
   "mode": "existing",
   "files": {
-    "features/fluid.water-flow/feature.json": "29538955716ded7d987b494d9ce7526498e468e9bb61c42edae5ffba19f28c4f",
+    "features/fluid.water-flow/feature.json": "f0c7a9fda8c611ff260df7c4c6738780ace3083e0951dc6b836565203ba09027",
     "tests/ECSのテスト/SavedRuntimeStateSpec.cs": "25c429317cc6796e57acc8bd38e5ccb07ba87f2a0b643d843d7f4f84432a095a",
     "tests/EngineProbe/WaterProbe.cs": "b935366589c704e4a9d02ddf51226d01e49503562fe3e221de91959485857383",
     "tests/WaterFlowProbe/Probe.cs": "06c5cfbc0dd4edf92563e175331a171fb232628fed1c206ec6e43b2ce6a9de0a"
@@ -27,6 +27,14 @@
         "tests/ECSのテスト/SavedRuntimeStateSpec.cs",
         "tests/EngineProbe/WaterProbe.cs",
         "tests/WaterFlowProbe/Probe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-26T04:08:20Z",
+      "mode": "existing",
+      "reason": "速い PC では、2 倍むだに計算する実装も 2 ms に収まり、時間だけでは見つからない。段階 3 以降の検査と同じく、1 ティックを 1 回で計算する条件を足した。前の条件は変えていない",
+      "changedFiles": [
+        "features/fluid.water-flow/feature.json"
       ]
     }
   ]

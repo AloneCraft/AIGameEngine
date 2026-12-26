@@ -557,6 +557,11 @@
           "value": 2
         },
         {
+          "measure": "steps",
+          "op": "le",
+          "value": 1
+        },
+        {
           "measure": "activeBlocks",
           "op": "ge",
           "value": 64
