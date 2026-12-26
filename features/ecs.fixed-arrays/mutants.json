@@ -118,5 +118,25 @@
     "caughtBy": [
       "existing-snapshots"
     ]
+  },
+  {
+    "id": "inline-array-saved",
+    "breaks": "固定長の並びを持つ部品が、中身を落としたまま保存される",
+    "file": "src/CodeAnalysis/SnapshotGraphCodecBuilder.cs",
+    "find": "if(IsInlineArray(Type)){",
+    "replace": "if(IsInlineArray(Type)&&Type.TypeKind==TypeKind.Class){",
+    "caughtBy": [
+      "inline-arrays"
+    ]
+  },
+  {
+    "id": "inline-array-saved-at-runtime",
+    "breaks": "実行時に型を調べる保存が、固定長の並びの中身を落とす",
+    "file": "src/Entities/Snapshot.cs",
+    "find": "if(Type.IsDefined(typeof(System.Runtime.CompilerServices.InlineArrayAttribute),false)){",
+    "replace": "if(Type.IsClass&&Type.IsDefined(typeof(System.Runtime.CompilerServices.InlineArrayAttribute),false)){",
+    "caughtBy": [
+      "inline-arrays-runtime"
+    ]
   }
 ]

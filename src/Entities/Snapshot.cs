@@ -224,6 +224,7 @@ public static class EcsSnapshotComponentCodec<T>where T:struct {
         if(Type.IsEnum){ return "enum("+CanonicalTypeId(Type)+":"+CanonicalTypeId(Enum.GetUnderlyingType(Type))+")"; }
         if(FixedSeriesJsonConverterFactory.TryGetFormat(Type,out var Format)){ return "series("+CanonicalTypeId(typeof(FixedScalar<>))+"["+CanonicalTypeId(Format)+"][])"; }
         if(!Type.IsValueType){ throw new NotSupportedException($"Snapshot component field type {CanonicalTypeId(Type)} must be a string or value type."); }
+        if(Type.IsDefined(typeof(System.Runtime.CompilerServices.InlineArrayAttribute),false)){ throw new NotSupportedException($"Snapshot component field type {CanonicalTypeId(Type)} is an inline array, which exposes only its first element."); }
         if(!Stack.Add(Type)){ throw new NotSupportedException($"Snapshot component field type {CanonicalTypeId(Type)} is recursive."); }
         var Members=new List<(string Name,Type Type)>();
         if(ConstructedValueShape.TryGet(Type,out var Constructed)){

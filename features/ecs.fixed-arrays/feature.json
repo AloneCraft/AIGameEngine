@@ -29,6 +29,8 @@
     "tests/ECSのテスト/FixedScalarSpec.cs",
     "tests/ECSのテスト/SnapshotFormatSpec.cs",
     "tests/生成器のテスト/SnapshotSeriesSpec.cs",
+    "tests/生成器のテスト/SnapshotInlineArraySpec.cs",
+    "tests/ECSのテスト/InlineArraySnapshotSpec.cs",
     "tests/EngineProbe/NumericsProbe.cs"
   ],
   "checks": [
@@ -74,6 +76,22 @@
       "purpose": "固定小数点の 1 次元の並びだけを受け付け、ほかはビルドの誤りにする",
       "run": ["dotnet", "test", "tests/生成器のテスト/生成器のテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SnapshotSeriesSpec", "--logger", "trx;LogFileName={trx}"],
       "minTests": 8
+    },
+    {
+      "id": "inline-arrays",
+      "needs": ["build-generator"],
+      "stage": 2,
+      "purpose": "固定長の並び（InlineArray）を持つ部品を、中身を落として保存せず、ビルドの誤りにする",
+      "run": ["dotnet", "test", "tests/生成器のテスト/生成器のテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SnapshotInlineArraySpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 7
+    },
+    {
+      "id": "inline-arrays-runtime",
+      "needs": ["build-ecs"],
+      "stage": 2,
+      "purpose": "実行時に型を調べる保存でも、固定長の並びを拒む",
+      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~InlineArraySnapshotSpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 1
     },
     {
       "id": "existing-snapshots",
