@@ -88,6 +88,8 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
         return Index;
     }
     private (string Write,string Read)Object(INamedTypeSymbol Type){
+        // 固定長の並びは、宣言に先頭の要素しか現れない。メンバーごとに書くと、残りの値が黙って消える。
+        if(IsInlineArray(Type)){ throw new NotSupportedException("Inline arrays expose only their first element."); }
         if(HasJsonRules(Type)){ throw new NotSupportedException("Custom JSON type rules require a dedicated static codec."); }
         var Fields=Type.GetMembers().OfType<IFieldSymbol>().Where(static Field=>!Field.IsStatic&&Field.DeclaredAccessibility==Accessibility.Public).ToArray();
         var Properties=Type.GetMembers().OfType<IPropertySymbol>().Where(static Property=>!Property.IsStatic&&!Property.IsIndexer&&Property.DeclaredAccessibility==Accessibility.Public).ToArray();
@@ -175,6 +177,7 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
         internal readonly bool Writable=Writable;
         internal readonly bool Ignored=Ignored;
     }
+    private static bool IsInlineArray(INamedTypeSymbol Type)=>Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ToDisplayString()=="System.Runtime.CompilerServices.InlineArrayAttribute");
     private static bool HasJsonRules(ISymbol Symbol)=>Symbol.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ContainingNamespace.ToDisplayString()=="System.Text.Json.Serialization");
     private static string?StringValue(ITypeSymbol Type)=>Type.ToDisplayString() switch{
         "CSharpGameEngine.Numerics.LogicalScalar"=>"ParseInvariant",

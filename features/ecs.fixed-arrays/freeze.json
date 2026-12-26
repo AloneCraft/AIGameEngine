@@ -1,11 +1,13 @@
 {
   "mode": "existing",
   "files": {
-    "features/ecs.fixed-arrays/feature.json": "cd208dd038a4c69203e1c66268a52c9e28b5b7dde9e3c4892934dcdcd1fea5ff",
+    "features/ecs.fixed-arrays/feature.json": "6ddc57c8c153f618ae5f28a4190cbd5902b7bcd71167e598a41661dfad86e160",
     "tests/ECSのテスト/FixedScalarSpec.cs": "ce6210b85760537a0de739164656b0162ef7ad44a7776a3002ac3f15680e0605",
     "tests/ECSのテスト/FixedSeriesSnapshotSpec.cs": "c2cc3a3be9c4dee2916c48dae8c82c78b717639757319a0f57ee383fdd4090a6",
+    "tests/ECSのテスト/InlineArraySnapshotSpec.cs": "55b59a6282f6f54e5259b4419e6b7aaf267e923f1e61eec8c74a2207c6862fe7",
     "tests/ECSのテスト/SnapshotFormatSpec.cs": "13bd37922c40a2e3a4417a4f08f9864159832e5793d4d9002d76820ec1c13f9b",
     "tests/EngineProbe/NumericsProbe.cs": "2c6da3d9fba212d0c6fd727ca5f7e896b1483695478b9c8f1cbcc0d2dc00e7ba",
+    "tests/生成器のテスト/SnapshotInlineArraySpec.cs": "2b1b7b54c72889c13fb7215975cec21b106689fabb2df18bda7a75ef5bbd2baf",
     "tests/生成器のテスト/SnapshotSeriesSpec.cs": "c0324db49adc8302e94f099ecc080aad3c985a0864911af3af3a6cc96c1e95d0"
   },
   "history": [
@@ -28,6 +30,16 @@
       "reason": "速さの測定が JIT の最適化前に終わっていて、実際は約 3.5 倍のところを 15 倍と出していた。1.5 秒動かしてから測るように直した。合格の基準（3 倍以上）は変えていない",
       "changedFiles": [
         "tests/EngineProbe/NumericsProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-26T15:52:05Z",
+      "mode": "existing",
+      "reason": "固定長の並び（InlineArray）が中身を落として保存される不具合の検査を 2 つ加えた。前からある検査は変えていない",
+      "changedFiles": [
+        "features/ecs.fixed-arrays/feature.json",
+        "tests/ECSのテスト/InlineArraySnapshotSpec.cs",
+        "tests/生成器のテスト/SnapshotInlineArraySpec.cs"
       ]
     }
   ]
