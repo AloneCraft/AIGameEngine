@@ -1,0 +1,148 @@
+# main への反映とプルリクエストのたびに、エンジン、Studio、見本ゲームをビルドして試験する。
+# できた物は、実行結果のページの Artifacts から取り出せる。説明は Document/ビルド/自動ビルド/lv2.md。
+name: ビルドと試験
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同じプルリクエストに続けて反映したら、古い方を止める。main は止めない。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  windows:
+    name: エンジンと Studio（Windows）
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: ソリューション全体をビルド
+        run: dotnet build AIGameEngine.slnx -c Release
+      - name: 試験（機能開発ハーネス）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/EngineHarnessTests/EngineHarnessTests.csproj -c Release
+      - name: 試験（Authoring）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/AuthoringTests/AuthoringTests.csproj -c Release
+      - name: 試験（ECS）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/ECSのテスト/ECSのテスト.csproj -c Release
+      - name: 試験（生成器）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/生成器のテスト/生成器のテスト.csproj -c Release
+      - name: 試験（GameCompiler）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/GameCompilerのテスト/GameCompilerのテスト.csproj -c Release
+      - name: 試験（画面 UI）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/画面UIのテスト/画面UIのテスト.csproj -c Release
+      - name: SDK のパッケージを作る
+        run: dotnet pack packaging/Sdk/Sdk.csproj -c Release
+      - name: Studio を発行
+        run: dotnet publish Studio.Desktop/Studio.Desktop.csproj -c Release -o .artifacts/studio
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SDK
+          path: .artifacts/packages/*.nupkg
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Studio-Windows
+          path: .artifacts/studio
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Studio と試験（Linux）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Studio をビルド
+        run: dotnet build Studio.Desktop/Studio.Desktop.csproj -c Release
+      - name: 試験（機能開発ハーネス）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/EngineHarnessTests/EngineHarnessTests.csproj -c Release
+      - name: 試験（Authoring）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/AuthoringTests/AuthoringTests.csproj -c Release
+      - name: 試験（ECS、128 ビット）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/ECSのテスト/ECSのテスト.csproj -c Release
+      - name: 試験（ECS、192 ビット）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/ECSのテスト/ECSのテスト.csproj -c Release -p:CgeFixedBits=192
+      - name: 試験（生成器）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/生成器のテスト/生成器のテスト.csproj -c Release
+      - name: 試験（GameCompiler）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/GameCompilerのテスト/GameCompilerのテスト.csproj -c Release
+      - name: 試験（画面 UI）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/画面UIのテスト/画面UIのテスト.csproj -c Release
+      - name: 試験（灯守の旅）
+        if: ${{ !cancelled() }}
+        run: dotnet test Games/灯守の旅/試験/試験.csproj -c Release
+
+  games:
+    name: 見本ゲーム（${{ matrix.name }}）
+    runs-on: ${{ matrix.os || 'windows-latest' }}
+    timeout-minutes: 45
+    env:
+      LC_ALL: C.UTF-8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 横スクロール見本-Windows
+            command: dotnet publish Games/横スクロール見本/横スクロール見本.csproj -c Release -o .artifacts/game
+            output: .artifacts/game
+          - name: 灯守の旅-Windows
+            command: dotnet publish Games/灯守の旅/灯守の旅.csproj -c Release -o .artifacts/game
+            output: .artifacts/game
+          - name: 横スクロール見本-Web
+            command: dotnet publish Games/横スクロール見本/横スクロール見本.csproj -c Release -p:Platform=Browser -o .artifacts/game
+            output: .artifacts/game/wwwroot
+          - name: 横スクロール見本-Android
+            workload: android
+            # Android の道具は、英語の Windows では日本語の名前のファイルを扱えない。文字が UTF-8 の Linux で組み立てる。
+            os: ubuntu-latest
+            command: dotnet build Games/横スクロール見本/横スクロール見本.csproj -c Debug -p:Platform=Android
+            output: Games/横スクロール見本/bin/Android/Debug/**/*-Signed.apk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: ワークロードを入れる
+        if: ${{ matrix.workload }}
+        run: dotnet workload install ${{ matrix.workload }}
+      - name: ビルド
+        run: ${{ matrix.command }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.output }}
+          if-no-files-found: error
+          retention-days: 14
