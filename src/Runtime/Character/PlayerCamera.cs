@@ -23,17 +23,17 @@ public static class PlayerControl {
     /// UEのbUseControllerRotationYawがPawnへ与える挙動であり、ボディは視点に合わせて旋回するが、上／下は向かない（ADR-0078/M0107）。
     /// </summary>
     public static LogicalQuaternion YawRotation(in ViewAngles Controller){
-        var HalfYaw=Controller.YawDegrees*MathF.PI/360f;
-        var Yaw=new LogicalQuaternion(LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Sin(HalfYaw)),LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Cos(HalfYaw)));
+        var (Sin,Cos)=SinCosOfHalf(Controller.YawDegrees);
+        var Yaw=new LogicalQuaternion(LogicalScalar.Zero,Sin,LogicalScalar.Zero,Cos);
         return Yaw.TryNormalize(out var Result)?CharacterTilt.ToWorld(Controller.Tilt,Result):LogicalQuaternion.Identity;
     }
     /// <summary>+Fを制御方向へ向けるワールド回転。+RまわりのPitch、+UまわりのYaw、視点の「上」への傾き(<see cref="ViewAngles.Tilt"/>)の順に適用する。</summary>
     public static LogicalQuaternion ControlRotation(in ViewAngles Controller){
-        var HalfYaw=Controller.YawDegrees*MathF.PI/360f;
-        var HalfPitch=Controller.PitchDegrees*MathF.PI/360f;
+        var (SinYaw,CosYaw)=SinCosOfHalf(Controller.YawDegrees);
+        var (SinPitch,CosPitch)=SinCosOfHalf(Controller.PitchDegrees);
         // +Rまわりの正回転では+Fが-U方向を向くため、上を見る角度は負になる。
-        var Yaw=new LogicalQuaternion(LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Sin(HalfYaw)),LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Cos(HalfYaw)));
-        var Pitch=new LogicalQuaternion(LogicalScalar.FromSingle(-MathF.Sin(HalfPitch)),LogicalScalar.Zero,LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Cos(HalfPitch)));
+        var Yaw=new LogicalQuaternion(LogicalScalar.Zero,SinYaw,LogicalScalar.Zero,CosYaw);
+        var Pitch=new LogicalQuaternion(-SinPitch,LogicalScalar.Zero,LogicalScalar.Zero,CosPitch);
         return LogicalQuaternion.TryMultiply(Yaw,Pitch,out var Product)&&Product.TryNormalize(out var Result)?CharacterTilt.ToWorld(Controller.Tilt,Result):LogicalQuaternion.Identity;
     }
     /// <summary>
@@ -49,11 +49,20 @@ public static class PlayerControl {
             Right/=Length;
             Forward/=Length;
         }
-        var Yaw=Controller.YawDegrees*MathF.PI/180f;
-        var Sin=MathF.Sin(Yaw);
-        var Cos=MathF.Cos(Yaw);
+        var (Sin,Cos)=SinCosOfHalf(Controller.YawDegrees%360f*2f);
+        var ToRight=LogicalScalar.FromSingle(Right);
+        var ToForward=LogicalScalar.FromSingle(Forward);
         // Yawによって+Fは+Rを向く。したがって前方は(sin, 0, cos)、画面右（Yawで回した+R）は(cos, 0, -sin)。
-        return CharacterTilt.ToWorld(Controller.Tilt,new Logical.Vector3(LogicalScalar.FromSingle(Forward*Sin+Right*Cos),LogicalScalar.Zero,LogicalScalar.FromSingle(Forward*Cos-Right*Sin)));
+        return CharacterTilt.ToWorld(Controller.Tilt,new Logical.Vector3(ToForward*Sin+ToRight*Cos,LogicalScalar.Zero,ToForward*Cos-ToRight*Sin));
+    }
+    /// <summary>
+    /// 度で書いた角度の半分の、正弦と余弦。歩く向きと体の向きはゲームの正本へ入るので、固定小数点で求める。
+    /// MathFの三角関数はOSの数学ライブラリーを呼び、最後の桁がWindowsとLinuxで違うため、同じ入力でも動きがずれる。
+    /// </summary>
+    private static (LogicalScalar Sin,LogicalScalar Cos)SinCosOfHalf(float Degrees){
+        // 720度で割った余りはfloatで正確に求まる。大きな角度でも、固定小数点の範囲を超えない。
+        var Half=LogicalScalar.FromSingle(Degrees%720f)*LogicalMath.Pi/360;
+        return LogicalMath.TrySinCos(Half,out var Sin,out var Cos)?(Sin,Cos):throw new OverflowException();
     }
 }
 /// <summary>
