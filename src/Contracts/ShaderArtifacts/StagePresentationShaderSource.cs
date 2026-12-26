@@ -192,7 +192,8 @@ struct ScreenVertexOutput
 
 // The screen layer (M0104): the game's UI over the tone-mapped frame. It uses the post-process root signature:
 // t0 is the batch's texture, s0 a linear clamp sampler and b0 four root constants (x: 0 image, 1 distance field,
-// 2 unfiltered image, 3 distance field snapped to the dot grid of y pixels per dot starting at zw).
+// 2 unfiltered image, 3 distance field snapped to the dot grid of y pixels per dot starting at zw, 7 UI sheet,
+// 8 the frame behind, whose saturation is y).
 Texture2D ScreenTexture : register(t0);
 SamplerState ScreenSampler : register(s0);
 cbuffer ScreenCB : register(b0)
@@ -212,6 +213,29 @@ ScreenVertexOutput ScreenVSMain(ScreenVertexInput input)
 
 float4 ScreenPSMain(ScreenVertexOutput input) : SV_Target
 {
+    if (ScreenParams.x > 7.5)
+    {
+        // The frame behind, in display values: pull it towards grey first and tint it after, so the tint survives.
+        float3 behind = ScreenTexture.Load(int3(int2(input.Position.xy), 0)).rgb;
+        float grey = dot(behind, float3(0.2126, 0.7152, 0.0722));
+        return float4(saturate(lerp(grey.xxx, behind, ScreenParams.y) * input.Color.rgb), input.Color.a);
+    }
+    if (ScreenParams.x > 6.5)
+    {
+        // The UI sheet: glyph distances, a white dot and small pictures in one texture. The whole part of red says how to draw.
+        float way = floor(input.Color.r);
+        float4 color = float4((input.Color.r - way) * 2.0 - 0.5, input.Color.gba);
+        float4 dot = ScreenTexture.Sample(ScreenSampler, input.Uv);
+        if (way < 0.5)
+        {
+            return dot * color;
+        }
+        uint code = (uint)(way + 0.5) - 1;
+        float inside = dot[code & 3];
+        float edge = (code >> 2) / 256.0;
+        float width = max(fwidth(inside), 1.0 / 255.0);
+        return float4(color.rgb, color.a * smoothstep(edge - width, edge + width, inside));
+    }
     if (ScreenParams.x > 2.5)
     {
         // Read the distance once at the centre of the dot this pixel belongs to, so a whole dot is on or off.

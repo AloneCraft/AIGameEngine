@@ -25,9 +25,12 @@
 | 流れる模様 | `SurfaceMaterial（Offset）` |
 | 貼り絵（デカール） | `SurfaceMaterial（Blend=Decal）` |
 | 画面に映るカメラ（描画先テクスチャ） | `SceneCapture、SurfaceMaterial（capture:名前）` |
+| 材質で画像へ描き足す（波、汚れ、模様） | `EngineHost.Canvases.Draw（名前、幅、高さ、材質）`、材質の計算の `//@canvas`、`SurfaceMaterial（capture:名前）` |
+| 世界の中に置く画面（看板や操作盤） | `EngineHost.Panels.Open（名前、幅、高さ）、SurfaceMaterial（capture:名前）` |
 | 彫り込み（視差） | `SurfaceMaterial（HeightMap、HeightDepth）` |
 | 光が中へ回り込む表面 | `SurfaceMaterial（Scattering）` |
 | 透明な膜（クリアコート） | `SurfaceMaterial（ClearCoat）` |
+| [アニメ調の段の影と輪郭線](../視覚効果/トゥーン/lv2.md)（Windows） | `SurfaceMaterial（Toon…、Outline…）` |
 | 重ねる層 | `SurfaceMaterial（Layer…）` |
 | ピントの合う距離（被写界深度） | `PostProcessVolume（FocusDistanceMeters、ApertureFStop）` |
 | 動きのぶれ | `PostProcessVolume（MotionBlurAmount）` |
@@ -40,9 +43,10 @@
 | 目で追い、手を伸ばす（制御リグ） | `RigGoal、JointAttachment` |
 | 動きを選んで歩く（モーションマッチング） | `MotionMatching` |
 | 決めた時刻に動かす演出（シーケンサー） | `Sequence、SequenceTarget` |
-| 力が抜ける体（ラグドールと物理アニメ） | `Ragdoll` |
+| [力が抜ける体（ラグドールと物理アニメ）](#ラグドールの強さ) | `Ragdoll（Active、Root、RootMoves、Joints、Weight、Strength）` |
 | 揺れる髪 | `Hair` |
 | 状態で行動を選ぶ（状態木） | `StateTree` |
+| [線でつないだノードで行動を選ぶ（Behavior Graph）](行動のグラフ/lv1.md) | `IBehaviorGraph、IBehaviorAction` |
 | よけ合う群衆（群衆の回避） | `CrowdAvoidance` |
 | はねる火花（たくさんの粒子） | `GpuParticles（Collides）` |
 | 動いた跡（リボン） | `Trail` |
@@ -65,12 +69,53 @@
 | 通信で動きを写す | `NetworkSession、Replicated` |
 | 文字で並べる面 | `TileMap、TileMapCollider` |
 | 場所の響き | `ReverbZone` |
-| 計算で作る形（箱、曲がった板、帯） | `ProceduralMesh`、`ProceduralShape` |
+| 計算で作る形（箱、曲がった板、帯。頂点の色も付けられる） | `ProceduralMesh`、`ProceduralShape` |
+| 流れる煙と水（プラグイン `Smoke`、`Liquid`） | `Smoke`、`SmokeSource`、`Liquid`、`LiquidSource` |
+| ビルドのときに C# から焼く形、動き、絵（[書き方](../視覚効果/流体と形の計算/lv2.md#形と動きを焼く事実)。プラグイン `Recipes`） | `ShapeMotion`、`StaticMesh`、`Sprite` |
 
 ## コードから部品の組を作るとき
 
 - `CreateDeferred` で作る組は、System に `Spawn(ref A,ref B)` を宣言します。
 - シーンの読み込みと違い、実行時の部品（`IRuntimeComponent<T>`。例 `SurfaceMaterialRuntime`、`SpotLightRuntime`）は自動で付きません。一緒に渡します。渡さないと、材質・文字・明かりが効きません。
+
+## 剛体をコードから動かすとき
+
+動いている剛体の場所、向き、速度は、物理が持ちます。`RigidBody` がある物の `Transform`、`PhysicsRotation`、`PhysicsVelocity` に書いても取り込まれず、次のティックで上書きされます。`Host.Physics.Commands(Transform.Frame)` の命令で動かします。
+
+| したいこと | 命令 |
+| --- | --- |
+| 押す | `Impulse`、`Force`、`ForceAtPoint`、`Torque` |
+| 速度を決める | `SetVelocity` |
+| `Kinematic` の剛体を動かす | `SetKinematicTarget` |
+| `Dynamic` の剛体を別の場所へ移す | `Teleport` |
+
+命令は、送り元の番号（`SourceStableId`）の小さい順に効きます。番号 0 は、ラグドールが姿勢を追いかける命令に使います。ゲームは 1 以上を使うと、押した力が消えません。
+
+## ラグドールの強さ
+
+`Ragdoll` の `Strength` は、体が動きの姿勢を追いかける強さです。
+
+| `Strength` | 体の動き |
+| --- | --- |
+| 0 | 力が抜けて落ちる |
+| 0 と 1 の間 | 押されると動き、元の姿勢へ戻る。小さいほど、重さで姿勢が崩れ、戻りも遅い |
+| 1 | 姿勢をほぼ保つ。60 ティック毎秒で、重さによるずれは約 8 mm。0.5 なら約 1.6 cm |
+
+`Root` に関節の名前を書くと、その関節は動きのとおりに動き、そこから先だけが物理で動きます。例えば `spine` なら、上半身だけになります。
+
+[機能票 `physics.ragdoll-follow`](../../features/physics.ragdoll-follow/feature.json) が、[検査用のゲーム](../../tests/RagdollProbe/Probe.cs)で確かめます。
+
+## StateTree を保存するとき
+
+- 今の状態、入ってからの時間、`Done`、`Set` で渡した値は、保存に入ります。読み直すと続きから動きます。
+- 保存のために特別に書くことはありません。`Memory` はエンジンが使う値です。
+- 保存した後に、JSON の状態の名前を変えると、その状態にいた物は始めからになります。[詳しい決まり](../スケーラビリティ/入出力/lv2.md#statetree-の続き)があります。
+
+## 壊れる物の割れ方を読むとき
+
+- 割れたか、破片がいくつ残るかは、`DestructibleState` を読みます。
+- `DestructibleFracture`、`DestructionTouch`、`ForceFieldPush` は、エンジンが別の Entity に作る記録です。ゲームからは書き換えません。
+- 割れた後に保存しても、読み直すと続きから割れます。[使う時の注意](../スケーラビリティ/入出力/lv2.md#エンジンが遊んでいる間に作る物)があります。
 
 ## 明かりの選び方
 

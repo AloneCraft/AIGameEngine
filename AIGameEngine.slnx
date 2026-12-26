@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/Shared Items/">
     <File Path="src/Runtime/Runtime.projitems" />
+    <File Path="plugins/Liquid/Runtime/Liquid.Runtime.projitems" />
+    <File Path="plugins/Recipes/Runtime/Recipes.Runtime.projitems" />
+    <File Path="plugins/Smoke/Runtime/Smoke.Runtime.projitems" />
     <File Path="plugins/Vehicles/Runtime/Vehicles.Runtime.projitems" />
     <File Path="plugins/Navigation/Runtime/Navigation.Runtime.projitems" />
     <File Path="plugins/Destruction/Runtime/Destruction.Runtime.projitems" />
@@ -19,6 +22,10 @@
   <Project Path="plugins/Destruction/Runtime/Destruction.Runtime.shproj" />
   <Project Path="plugins/Navigation/Cook/Navigation.Cook.csproj" />
   <Project Path="plugins/Navigation/Runtime/Navigation.Runtime.shproj" />
+  <Project Path="plugins/Liquid/Runtime/Liquid.Runtime.shproj" />
+  <Project Path="plugins/Recipes/Cook/Recipes.Cook.csproj" />
+  <Project Path="plugins/Recipes/Runtime/Recipes.Runtime.shproj" />
+  <Project Path="plugins/Smoke/Runtime/Smoke.Runtime.shproj" />
   <Project Path="plugins/Vehicles/Runtime/Vehicles.Runtime.shproj" />
   <Project Path="src/CodeAnalysis/CodeAnalysis.csproj" />
   <Project Path="src/Contracts/Contracts.csproj" />
@@ -27,6 +34,7 @@
   <Project Path="src/Entities/Entities.csproj" />
   <Project Path="src/Execution/Execution.csproj" />
   <Project Path="src/Import/Import.csproj" />
+  <Project Path="src/Kernels/Kernels.csproj" />
   <Project Path="src/Numerics/Numerics.csproj" />
   <Project Path="src/Runtime/Runtime.shproj" />
   <Project Path="src/Windows/Windows.csproj">
@@ -39,20 +47,48 @@
   <Project Path="tests/AuthoringTests/AuthoringTests.csproj" />
   <Project Path="tests/ECSのテスト/ECSのテスト.csproj" />
   <Project Path="tests/CameraProbe/CameraProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/CharacterGravityProbe/CharacterGravityProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ColliderSyncProbe/ColliderSyncProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/DestructionProbe/DestructionProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/GravityWorldProbe/GravityWorldProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/WaterBodyProbe/WaterBodyProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/WaterLookProbe/WaterLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/WaterFlowProbe/WaterFlowProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/WaterLookProbe/WaterLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/LightingProbe/LightingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/ToonProbe/ToonProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/RagdollProbe/RagdollProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/RestoreProbe/RestoreProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/BehaviorGraphProbe/BehaviorGraphProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/BehaviorGraphWatchProbe/BehaviorGraphWatchProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/StateTreeProbe/StateTreeProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/UiMenuProbe/UiMenuProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectProbe/EffectProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectPortableProbe/EffectPortableProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectRecipeProbe/EffectRecipeProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectSequenceProbe/EffectSequenceProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectSourcesProbe/EffectSourcesProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectSplashProbe/EffectSplashProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectVolumeProbe/EffectVolumeProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectValuesProbe/EffectValuesProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/MaterialProgramProbe/MaterialProgramProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ECSの測定/ECSの測定.csproj" />
   <Project Path="tests/EngineHarnessTests/EngineHarnessTests.csproj" />
+  <Project Path="tests/GiReference/GiReference.csproj" />
+  <Project Path="tests/GiReferenceTests/GiReferenceTests.csproj" />
   <Project Path="tests/GameCompilerのテスト/GameCompilerのテスト.csproj" />
   <Project Path="tests/PlayLatencyProbe/PlayLatencyProbe.csproj" />
   <Project Path="tests/EngineProbe/EngineProbe.csproj" />
   <Project Path="tests/生成器のテスト/生成器のテスト.csproj" />
+  <Project Path="tests/画面UIのテスト/画面UIのテスト.csproj" />
+  <Project Path="tests/作り方のテスト/作り方のテスト.csproj" />
+  <Project Path="tests/取り込みのテスト/取り込みのテスト.csproj" />
+  <Project Path="tests/計算の変換のテスト/計算の変換のテスト.csproj" />
+  <Project Path="tests/描画のテスト/描画のテスト.csproj" />
+  <Project Path="tests/粒のテスト/粒のテスト.csproj" />
+  <Project Path="tests/UnrealImportのテスト/UnrealImportのテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
   <Project Path="tools/Cge/Cge.csproj" />
   <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />

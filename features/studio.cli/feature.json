@@ -10,10 +10,15 @@
     "--control を付けずに起動した Studio は、受け口を開かない",
     "受け口に接続できるのは、この PC の同じ利用者だけ",
     "マウスとキーボードの入力を奪わない",
-    "編集の結果は、画面から操作した場合と同じになる"
+    "編集の結果は、画面から操作した場合と同じになる",
+    "保存していない地図を、尋ねずに捨てない。捨てると指定した stop --discard だけは尋ねない",
+    "地図に保存していない変更があるままゲームを切り替えようとしたら、保存、破棄、やめるを選ぶまで切り替えない",
+    "AI などの作業中でも「終了」で閉じられ、AI のプロセスと作業コピーを残さない。作業中に使えない操作は、成功と返さずに断る"
   ],
   "oracle": [
-    "地図ファイルを読み直して、塗り、元に戻す、出来事の配置が指定どおりかを比べる"
+    "地図ファイルを読み直して、塗り、元に戻す、出来事の配置が指定どおりかを比べる",
+    "地図ファイルを読み直して、保存を選んだときだけ変わり、破棄、やめる、保存の失敗では変わらないかを比べる",
+    "AI の代わりのプロセスがつかむファイルを開けるかで、作業が続いているか、終わったかを確かめる"
   ],
   "needsAuthor": [],
   "documents": [
@@ -22,12 +27,20 @@
   "sources": [
     "tools/StudioCli",
     "Studio.Desktop/StudioPage.Control.cs",
+    "Studio.Desktop/StudioPage.Shell.cs",
     "Studio.Desktop/StudioPage.MapPane.cs",
+    "Studio.Desktop/StudioPage.TitleBar.cs",
+    "Studio.Desktop/StudioPage.xaml.cs",
     "Studio.Desktop/App.xaml.cs",
-    "Studio.Desktop/Platforms/Desktop/Program.cs"
+    "Studio.Desktop/Platforms/Desktop/Program.cs",
+    "Editor/CodexChat.cs",
+    "Authoring/ChildProcess.cs",
+    "Authoring/GameChangeReview.cs"
   ],
   "frozen": [
-    "tests/EngineProbe/StudioCliProbe.cs"
+    "tests/EngineProbe/StudioCliProbe.cs",
+    "tests/EngineProbe/StudioUnsavedMapProbe.cs",
+    "tests/EngineProbe/StudioBusyProbe.cs"
   ],
   "checks": [
     {
@@ -76,7 +89,7 @@
     {
       "id": "behavior",
       "stage": 2,
-      "purpose": "CLI だけで地図を編集して保存でき、受け口は指定したときだけ開く",
+      "purpose": "CLI だけで地図を編集して保存でき、受け口は指定したときだけ開く。保存していない地図は、閉じる前に尋ねる",
       "needs": [
         "build-studio",
         "build-cli",
@@ -125,9 +138,111 @@
         {
           "measure": "closedByDefault",
           "value": 1
+        },
+        {
+          "measure": "closeButtonAsks",
+          "value": 1
+        },
+        {
+          "measure": "closeSaves",
+          "value": 1
+        },
+        {
+          "measure": "closeDiscards",
+          "value": 1
+        },
+        {
+          "measure": "stopDiscards",
+          "value": 1
         }
       ],
       "startsFailing": true
+    },
+    {
+      "id": "unsaved-map",
+      "stage": 2,
+      "purpose": "ゲームを切り替えるとき、保存していない地図が黙って消えない。変更が無ければ尋ねない",
+      "needs": [
+        "build-studio",
+        "build-cli",
+        "build-probe"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "studio.cli-unsaved",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "switchAsks",
+          "value": 1
+        },
+        {
+          "measure": "switchCancelKeeps",
+          "value": 1
+        },
+        {
+          "measure": "switchSaveRefused",
+          "value": 1
+        },
+        {
+          "measure": "switchSaves",
+          "value": 1
+        },
+        {
+          "measure": "switchDiscards",
+          "value": 1
+        },
+        {
+          "measure": "cleanCloses",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "busy",
+      "stage": 2,
+      "purpose": "AI の作業中でも「終了」で閉じられ、保存していない地図は先に尋ねる。使えない操作は断る",
+      "needs": [
+        "build-studio",
+        "build-cli",
+        "build-probe"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "studio.cli-busy",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "busyExitCloses",
+          "value": 1
+        },
+        {
+          "measure": "busyExitLeavesNothing",
+          "value": 1
+        },
+        {
+          "measure": "busyExitAsks",
+          "value": 1
+        },
+        {
+          "measure": "busyExitSaves",
+          "value": 1
+        },
+        {
+          "measure": "busyRejects",
+          "value": 1
+        },
+        {
+          "measure": "idleAccepts",
+          "value": 1
+        }
+      ]
     }
   ]
 }

@@ -89,6 +89,53 @@ internal sealed class SceneInstanceTable {
         this.FreeSlots.Push(Instance.Slot);
     }
 
+    /// <summary>保存のために、生きている場面を番号順に書き出す。</summary>
+    internal EcsSnapshotSceneInstance[]Capture(Func<Entity,EcsSnapshotReference>ReferenceOf){
+        List<EcsSnapshotSceneInstance>Result=[];
+        for(var Index=0;Index<this.Slots.Count;Index++){
+            var Slot=this.Slots[Index];
+            if(!Slot.Alive){ continue; }
+            var Members=new EcsSnapshotReference[Slot.Entities.Count];
+            for(var Member=0;Member<Members.Length;Member++){ Members[Member]=ReferenceOf(Slot.Entities.GetRefUnchecked(Member)); }
+            Result.Add(new(new SceneInstance(Index,Slot.Version),Slot.Definition,ReferenceOf(Slot.Root),Members));
+        }
+        return [..Result];
+    }
+
+    /// <summary>空いた番号の並び。最後の物を、次の場面が使う。</summary>
+    internal SceneInstance[]CaptureFree()=>[..this.FreeSlots.Reverse().Select(Index=>new SceneInstance(Index,this.Slots[Index].Version))];
+
+    /// <summary>保存した場面のうち、今も同じ物が生きている番号。</summary>
+    internal HashSet<int>Matching(IReadOnlyList<EcsSnapshotSceneInstance>Saved)=>
+        [..Saved.Where(Entry=>this.Resolve(Entry.Handle)is { }Slot&&Slot.Definition==Entry.Definition).Select(static Entry=>Entry.Handle.Slot)];
+
+    /// <summary>保存した場面と同じ番号の組にする。生き続けている場面はそのまま残す。Entity と同じく、世代は戻さない。中の一覧は、呼び出し側が続けて決める。</summary>
+    internal void Restore(EcsSnapshotSceneState Saved,HashSet<int>Kept,Dictionary<int,SceneInstance>Handles){
+        for(var Index=0;Index<this.Slots.Count;Index++){
+            if(this.Slots[Index].Alive&&!Kept.Contains(Index)){ this.Free(new SceneInstance(Index,this.Slots[Index].Version)); }
+        }
+        foreach(var Entry in Saved.Scenes){
+            var Slot=this.Extend(Entry.Handle);
+            Slot.Alive=true;
+            Slot.Definition=Entry.Definition;
+            Handles.Add(Entry.Handle.Slot,new SceneInstance(Entry.Handle.Slot,Slot.Version));
+        }
+        foreach(var Entry in Saved.FreeScenes){ this.Extend(Entry); }
+        var Listed=Saved.FreeScenes.Select(static Entry=>Entry.Slot).ToHashSet();
+        this.FreeSlots.Clear();
+        for(var Index=this.Slots.Count-1;Index>=0;Index--){
+            if(!this.Slots[Index].Alive&&!Listed.Contains(Index)){ this.FreeSlots.Push(Index); }
+        }
+        foreach(var Entry in Saved.FreeScenes){ this.FreeSlots.Push(Entry.Slot); }
+    }
+
+    private SceneInstanceSlot Extend(SceneInstance Saved){
+        while(this.Slots.Count<=Saved.Slot){ this.Slots.Add(new(){ Version=1 }); }
+        var Slot=this.Slots[Saved.Slot];
+        Slot.Version=Math.Max(Slot.Version,Saved.Version);
+        return Slot;
+    }
+
     /// <summary>位置表が持つスロット番号から、世代付きのハンドルへ復元する。</summary>
     internal SceneInstance ToInstance(int SlotIndex){
         if((uint)SlotIndex>=(uint)this.Slots.Count){

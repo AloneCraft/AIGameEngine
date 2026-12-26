@@ -51,6 +51,7 @@ internal static class MaterialProgramBuild {
                 if(Contract.Stage==ShaderArtifactEntryStage.Vertex){ Defines.Add(new("PROGRAM_VERTEX","1")); }
                 if(Contract.LogicalName.Contains("Shadow",StringComparison.Ordinal)){ Defines.Add(new("PROGRAM_SHADOW","1")); }
                 if(Contract.LogicalName.Contains("Card",StringComparison.Ordinal)){ Defines.Add(new("PROGRAM_CARD","1")); }
+                if(Contract.LogicalName.Contains("Canvas",StringComparison.Ordinal)){ Defines.Add(new("PROGRAM_CANVAS","1")); }
                 var Result=HlslCompiler.Compile(new HlslCompileRequest{ FilePath=HlslPath,EntryPoint=Contract.LogicalName,TargetProfile=Contract.Profile,Defines=Defines,EnableDebugInfo=Debug });
                 if(!Result.Success){
                     foreach(var Diagnostic in Result.Diagnostics.Where(static Diagnostic=>Diagnostic.Severity==HlslDiagnosticSeverity.Error).Take(8)){

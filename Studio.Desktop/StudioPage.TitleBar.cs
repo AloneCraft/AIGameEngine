@@ -17,6 +17,8 @@ public sealed partial class StudioPage {
     private const double LeastTitleHeight=26;
     private static readonly SolidColorBrush CloseHover=new(Windows.UI.Color.FromArgb(255,196,43,28));
     private Window? OwnWindow;
+    //閉じる相手。題名の帯を自前にしない OS でも入れる。
+    private Window? HostWindow;
 
     private (Button Title,StackPanel Menu)[] BarMenus=>[(this.FileMenuButton,this.FileMenu),(this.DisplayMenuButton,this.DisplayMenu),
         (this.ToolMenuButton,this.ToolMenu),(this.HelpMenuButton,this.HelpMenu)];
@@ -25,6 +27,7 @@ public sealed partial class StudioPage {
     /// <summary>窓を画面に出す前に呼ぶ。Windows 以外では OS の帯を残し、窓のボタンは出さない。</summary>
     public void AttachWindow(Window Window){
         Window.Title=ProductName;
+        this.HostWindow=Window;
         if(!OperatingSystem.IsWindows()||!AppWindowTitleBar.IsCustomizationSupported()){return;}
         this.OwnWindow=Window;
         Window.ExtendsContentIntoTitleBar=true;
@@ -99,7 +102,7 @@ public sealed partial class StudioPage {
     }
     /// <summary>保存できないときは閉じない。画面から閉じるときは、窓の「閉じる前」の知らせが来ない。</summary>
     private void CloseWindow(object Sender,RoutedEventArgs Args){
-        if(this.TrySaveOnClose()){this.OwnWindow?.Close();}
+        if(this.ConfirmClose()){this.CloseHost();}
     }
 
     // ---- メニューの並び ----

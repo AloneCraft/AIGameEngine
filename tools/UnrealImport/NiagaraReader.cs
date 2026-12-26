@@ -26,12 +26,15 @@ internal sealed class Reader{
     private readonly List<Node> Modules=[];
     internal Dictionary<string,double[]> Known=>this.Users;
     internal UnrealObject Object { get; }
+    /// <summary>行を受け取る通り道の場所。受け取らない素材なら空。</summary>
+    private readonly string Channel;
     /// <summary>素材の名前。</summary>
     private readonly string Whole;
     /// <summary>値を求める間に通った、利用者の値。</summary>
     private readonly HashSet<string> Touched=new(StringComparer.Ordinal);
     internal Reader(Source Source,UnrealObject System_,UnrealObject Object,string Title,Dictionary<string,double[]> Users){
         (this.Source,this.Object,this.Users,this.Whole)=(Source,Object,Users,System_.Name);
+        this.Channel=UnrealImport.Source.Package(System_.All().Where(static Item=>Item.Class.EndsWith("DataChannelRead",StringComparison.Ordinal)).Select(static Item=>UnrealText.Reference(Item.Get("Channel"))).FirstOrDefault(static Item=>Item is not null)??"");
         foreach(var Script in System_.All().Where(static Item=>Item.Class.EndsWith(".NiagaraScript",StringComparison.Ordinal))){
             foreach(var (Name,Value) in Niagara.Store(Script.Get("RapidIterationParameters"))){
                 foreach(var Head in new[]{ "Constants."+Title+".","Constants." }){
@@ -220,21 +223,38 @@ internal sealed class Reader{
             return At(Line,T,None);
         })];
     }
-    internal static (double Time,double Value)[] Keys(string? Text){
+    /// <summary>曲線の点 1 つ。<c>Mode</c> は、次の点までの結び方。<c>Arrive</c> と <c>Leave</c> は、点の前と後ろの傾き。</summary>
+    internal readonly record struct CurveKey(double Time,double Value,string Mode="RCIM_Linear",double Arrive=0,double Leave=0);
+    internal static CurveKey[] Keys(string? Text){
         if(Text is null||Text.Length<3){ return []; }
         return [.. UnrealText.Split(Text[1..^1]).Select(static Item=>{
             var Key=UnrealText.Struct(Item);
-            return (UnrealText.Number(Key.GetValueOrDefault("Time"),0),UnrealText.Number(Key.GetValueOrDefault("Value"),0));
+            double Of(string Name)=>UnrealText.Number(Key.GetValueOrDefault(Name),0);
+            return new CurveKey(Of("Time"),Of("Value"),Key.GetValueOrDefault("InterpMode","RCIM_Linear"),Of("ArriveTangent"),Of("LeaveTangent"));
         })];
     }
-    internal static double At((double Time,double Value)[] Line,double T,double None){
+    internal static double At(CurveKey[] Line,double T,double None){
         if(Line.Length==0){ return None; }
         if(T<=Line[0].Time){ return Line[0].Value; }
         for(var Index=1;Index<Line.Length;Index++){
             var (Before,After)=(Line[Index-1],Line[Index]);
-            if(T<=After.Time){ return Before.Value+(After.Value-Before.Value)*(T-Before.Time)/Math.Max(After.Time-Before.Time,1e-9); }
+            if(T<After.Time||T==After.Time&&Index==Line.Length-1){ return Between(Before,After,T); }
         }
         return Line[^1].Value;
+    }
+    /// <summary>UE の <c>FRichCurve</c> と同じ結び方。重み付きの傾きは、重みを使わずに読む。</summary>
+    private static double Between(CurveKey Before,CurveKey After,double T){
+        var Wide=After.Time-Before.Time;
+        if(Wide<=0){ return After.Value; }
+        if(Before.Mode=="RCIM_Constant"){
+            if(T<After.Time){ return Before.Value; }
+            return After.Value;
+        }
+        var Part=(T-Before.Time)/Wide;
+        if(Before.Mode!="RCIM_Cubic"){ return Before.Value+(After.Value-Before.Value)*Part; }
+        var (First,Second)=(Before.Value+Before.Leave*Wide/3,After.Value-After.Arrive*Wide/3);
+        var Left=1-Part;
+        return Left*Left*Left*Before.Value+3*Left*Left*Part*First+3*Left*Part*Part*Second+Part*Part*Part*After.Value;
     }
     /// <summary>図には出てくるが、見た目への影響が無いか、エンジンがいつもしている部品。</summary>
     private static readonly HashSet<string> Quiet=new(StringComparer.Ordinal){
@@ -358,6 +378,15 @@ internal sealed class Reader{
                     }
                     break;
                 default:
+                    if(D.StartsWith("Spawn_From_NDC",StringComparison.Ordinal)||D.StartsWith("SpawnFromDataChannel",StringComparison.Ordinal)){
+                        // 通り道に届いた 1 行ごとに出る。数は、少ない方と多い方の真ん中。
+                        var Least=this.Number(Plan,"",D,"Min Count",this.Number(Plan,"",D,"Spawn Count Min",this.Number(Plan,"",D,"Min Spawn Count",1)));
+                        var Most=this.Number(Plan,"",D,"Max Count",this.Number(Plan,"",D,"Spawn Count Max",this.Number(Plan,"",D,"Max Spawn Count",1)));
+                        Plan.Burst+=(int)Math.Max(Math.Ceiling((Least+Most)/2),1);
+                        Plan.Channel=this.Channel;
+                        break;
+                    }
+                    if(D.StartsWith("Init_Particle_From_NDC",StringComparison.Ordinal)||D.StartsWith("Init_data_channel",StringComparison.Ordinal)||Item.Script=="CompleteIfUnused"){ break; }
                     if(!Quiet.Contains(Item.Script)){ this.Source.Miss("粒子の部品："+Item.Script); }
                     break;
             }

@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-25T16:54:53Z",
+  "sourceFingerprint": "a7f78de986e4f02ec202702a53eafb48740287a7e718cb2a365a66327cd5094a",
+  "freezeFingerprint": "372f7e45332a64496774773a5e0836ac554dde14bc5f92f6b13b6f00d0f86c81",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "build-web",
+    "build-game",
+    "scene",
+    "sources",
+    "shapes",
+    "pictures"
+  ],
+  "mutants": [
+    "no-lists",
+    "still-walls",
+    "flat-ground",
+    "calm-edge",
+    "by-triangle",
+    "flat-falls",
+    "join-all",
+    "web-mesh-no-depth",
+    "android-dark-mesh",
+    "empty-scene",
+    "thin-ribbon"
+  ]
+}

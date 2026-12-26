@@ -11,30 +11,41 @@ namespace CSharpGameEngine.EditorPreview.Host;
 /// 呼び出し側は <c>Authoring/PreparedGame.cs</c>。
 /// </summary>
 internal static class GameRunner {
+    /// <summary>準備の描画が終わらないので、ゲームを始めずに終わった。<c>PreparedGame.NeverReady</c> と同じ値。</summary>
+    private const int NeverReady=3071;
+    /// <summary>ゲームを受け取ってから、準備の描画が終わるのを待つ時間。</summary>
+    private static readonly TimeSpan WarmLimit=TimeSpan.FromSeconds(15);
     /// <param name="Folder">ビルドしたゲームのフォルダー。</param>
-    internal static int Run(string Folder,string AssemblyName){
+    /// <param name="Warm">待つ間に、作ってある版を描いておく。</param>
+    internal static int Run(string Folder,string AssemblyName,bool Warm){
         var Path=System.IO.Path.Combine(Folder,AssemblyName);
         // 日本語の理由を、Studio が読める形で返す。
-        Console.SetError(new StreamWriter(Console.OpenStandardError(),new System.Text.UTF8Encoding(false)) { AutoFlush=true });
+        var Errors=new StreamWriter(Console.OpenStandardError(),new System.Text.UTF8Encoding(false)) { AutoFlush=true };
+        // 準備で描くのは前の版なので、その誤りを、渡されたゲームのものとして見せない。
+        Console.SetError(TextWriter.Null);
         // ゲームは、自分のフォルダーから起動されたつもりで素材を探す。
         AppContext.SetData("APP_CONTEXT_BASE_DIRECTORY",System.IO.Path.EndsInDirectorySeparator(Folder)?Folder:Folder+System.IO.Path.DirectorySeparatorChar);
         Environment.CurrentDirectory=Folder;
+        // 渡す側を待たせないように、準備と並んで受け取る。
+        var Asked=Task.Run(ReadGame);
         GameAssemblies.Prepare(Path);
-        if(Environment.GetEnvironmentVariable("CGE_GRAPHICS_ADAPTER") is null or "" or "hardware"){
+        // 描画の検査を使うときは、ゲームが検査付きの装置を作る。先に普通の装置を作ると、それができなくなる。
+        if(Environment.GetEnvironmentVariable("CGE_GRAPHICS_ADAPTER") is null or "" or "hardware"&&Environment.GetEnvironmentVariable("CGE_D3D12_DEBUG_LAYER")!="1"){
             // 用意できなくても、ゲームの側で同じことを試して、理由を出す。
-            try { GraphicsKeeper.Keep(UseWarp:false); } catch(Exception Error){ Console.Error.WriteLine(Error.Message); }
+            try { GraphicsKeeper.Keep(UseWarp:false); } catch(Exception Error){ System.Diagnostics.Trace.WriteLine(Error.Message); }
+            if(Warm){
+                var Warming=Task.Factory.StartNew(()=>{
+                    try { WarmUp(Path,Folder,Asked); }
+                    catch(Exception Error)when(Error is not OutOfMemoryException){ System.Diagnostics.Trace.WriteLine($"The game was not warmed up: {Error.Message}"); }
+                },CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default);
+                Task.WaitAny(Warming,Asked);
+                // 作ってある版に終わらない処理があっても、直した版を始められるようにする。
+                if(Asked.IsCompleted&&!Warming.Wait(WarmLimit)){ Environment.Exit(NeverReady); }
+            }
         }
-        using var From=Console.OpenStandardInput();
-        var Length=new byte[8];
-        var Asked=Task.Run(()=>From.ReadAtLeast(Length,Length.Length,throwOnEndOfStream:false));
-        try { Warm(Path,Folder,Asked); }
-        catch(Exception Error)when(Error is not OutOfMemoryException){ Console.Error.WriteLine($"The game was not warmed up: {Error.Message}"); }
         // 使われないまま Studio が閉じた。
-        if(Asked.GetAwaiter().GetResult()<Length.Length){ return 0; }
-        var Assembly=new byte[BinaryPrimitives.ReadInt32LittleEndian(Length)];
-        var Symbols=new byte[BinaryPrimitives.ReadInt32LittleEndian(Length.AsSpan(4))];
-        From.ReadExactly(Assembly);
-        From.ReadExactly(Symbols);
+        if(Asked.GetAwaiter().GetResult() is not (var Assembly,var Symbols)){ return 0; }
+        Console.SetError(Errors);
         if(Assembly.Length==0){ (Assembly,Symbols)=GameAssemblies.ReadFiles(Path); }
         var Entry=GameAssemblies.Load(Path,Assembly,Symbols).Game.EntryPoint??throw new InvalidOperationException("The game has no entry point.");
         try {
@@ -46,7 +57,18 @@ internal static class GameRunner {
             return 1;
         } finally { Console.Out.Flush(); }
     }
-    private static void Warm(string Path,string Folder,Task Asked){
+    /// <summary>標準入力から、dll と pdb を受け取る。相手が閉じたら null。</summary>
+    private static (byte[]Assembly,byte[]Symbols)?ReadGame(){
+        using var From=Console.OpenStandardInput();
+        var Length=new byte[8];
+        if(From.ReadAtLeast(Length,Length.Length,throwOnEndOfStream:false)<Length.Length){ return null; }
+        var Assembly=new byte[BinaryPrimitives.ReadInt32LittleEndian(Length)];
+        var Symbols=new byte[BinaryPrimitives.ReadInt32LittleEndian(Length.AsSpan(4))];
+        From.ReadExactly(Assembly);
+        From.ReadExactly(Symbols);
+        return (Assembly,Symbols);
+    }
+    private static void WarmUp(string Path,string Folder,Task Asked){
         const int Width=640,Height=360,Frames=4;
         if(Asked.IsCompleted){ return; }
         // 自動の試験の設定は、本番の 1 回だけに効かせる。

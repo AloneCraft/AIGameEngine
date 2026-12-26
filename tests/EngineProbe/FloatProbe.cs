@@ -56,7 +56,7 @@ internal static class FloatProbe{
         internal WaterPush Measure(){
             this.World.TryGetFloating(this.Body,out var Floating);
             this.Water.Centre=Floating.Position;
-            return WaterFloat.Measure(in Floating,this.Water,this.Cell,DeterministicPhysicsWorld.GravityStrength,Second);
+            return WaterFloat.Measure(in Floating,this.Water,this.Cell,GravityQuery.RestingStrength,Second);
         }
         internal void Step(int Ticks,Action? Each=null){
             for(var Index=0;Index<Ticks;Index++){

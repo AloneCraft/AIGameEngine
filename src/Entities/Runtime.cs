@@ -104,6 +104,9 @@ internal sealed class WorldRuntimeState {
     internal int AliveEntityCount;
     internal uint ChangeVersion;
     internal SimulationMeasurement?Measurement;
+    /// <summary>最後に読み直した保存の番号のうち、この World では別の番号になった物。</summary>
+    internal Dictionary<Entity,Entity>?RestoredEntities;
+    internal Dictionary<SceneInstance,SceneInstance>?RestoredScenes;
 }
 
 /// <summary>1つのECS Worldのストレージ位置を所有し、State値をコピーしても可変Worldの状態が分岐しないようにする。</summary>
@@ -131,6 +134,11 @@ public partial struct State(World World){
     public bool Enabled { get; set;}
     public SimulationTiming Timing { get;internal set; }=SimulationTiming.Default;
     public SimulationPlaybackState PlaybackState { get;private set; }=SimulationPlaybackState.Running;
+    /// <summary>開いている画面が、ゲームを止めているか。<c>UiScreen</c> から毎フレーム求め直すので、保存しない。</summary>
+    /// <remarks><see cref="PlaybackState"/> とは混ぜない。画面を閉じた時に、ゲームや Studio が止めた分まで動き出すのを防ぐため。</remarks>
+    internal bool IsHeldByScreen { get;set; }
+    /// <summary>時計に合わせてティックを進めるか。</summary>
+    internal readonly bool IsSimulationAdvancing=>this.PlaybackState==SimulationPlaybackState.Running&&!this.IsHeldByScreen;
     public float InterpolationAlpha { get;internal set; }
     private int PendingSimulationSteps;
     private long LastFrameTimestamp;
@@ -192,6 +200,7 @@ public partial struct State(World World){
 }
 
 [StructLayout(LayoutKind.Auto)]
+// 部品の組み合わせの数だけ大きくなる構造体（見本のゲームで約 2.8 KB）。補助のメソッドには in で渡す。値で渡すと呼ぶ側のスタックが膨らみ、Android の AOT が止まることがある。
 public partial struct World {
     /// <summary>
     /// Entityの位置表。行番号がそのまま<see cref="Entity.Id"/>であり、<b>ここではswap-backしない</b>
@@ -348,6 +357,8 @@ public partial struct World {
             this.PersistentEntities.Remove(Row.Persistent);
         }
         var NextGeneration=Entity.Generation+1;
+        // 読み直した保存の中で別の物を表す番号を、新しい物に渡さない。渡すと、その保存へ続けて書くときに相手を取り違える。
+        if(this.RuntimeState.RestoredEntities is { }Restored&&Restored.ContainsKey(new Entity(Entity.Index,NextGeneration))){ NextGeneration++; }
         Row=new EntityLocation(new Entity(Entity.Index,NextGeneration),Archetype.None,-1);
         this.RuntimeState.AliveEntityCount--;
         if(NextGeneration!=0){ this.FreeEntityIndices.Add(Entity.Index); }
@@ -625,6 +636,14 @@ internal sealed class ChangeVersionColumn {
         if(unchecked(Latest.Value-Version.Value)<unchecked(Latest.Value-Chunk.Value)){ Chunk=Version; }
     }
 
+    /// <summary>2 つの行を入れ替える。どちらのチャンクも、入ってきた行より古くならない。</summary>
+    internal void SwapUnchecked(int First,int Second,ChangeVersion Latest){
+        var Version=this.Rows.GetRefUnchecked(First);
+        this.MoveUnchecked(Second,First,Latest);
+        this.Rows.GetRefUnchecked(Second)=Version;
+        this.MoveUnchecked(Second,Second,Latest);
+    }
+
     internal bool IsChunkNewerThan(int Chunk,ChangeVersion Since)=>this.Chunks[Chunk].IsNewerThan(Since);
 }
 
@@ -664,6 +683,9 @@ public sealed class ChunkList<T>{
     internal ref T GetRefUnchecked(int Index){
         return ref this.Chunks[Index >> ChunkShift][Index&ChunkMask];
     }
+
+    internal void SwapUnchecked(int First,int Second)=>
+        (this.GetRefUnchecked(First),this.GetRefUnchecked(Second))=(this.GetRefUnchecked(Second),this.GetRefUnchecked(First));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void ClearAtUnchecked(int Index){

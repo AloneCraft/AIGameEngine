@@ -1,7 +1,7 @@
 // Lumen 風の動的 global illumination と反射（ADR-0078/M0111）。すべての値を現在のシーンから毎 frame 再計算し、何も
 // ベイクしません。host（StageLumen）は LumenCB.Pass.x で pass を選びます。
 //   0 card lighting       surface cache：各 card texel（mesh から取得した albedo、normal、emission）に太陽光（shadow map、または cascade 外では global distance field）、
-//                         local light、前 frame の radiance cache を当て、bounce を積み重ねます。
+//                         local light、pass 8 が集めた照り返しを当て、bounce を積み重ねます。
 //   1 radiance cache      camera 周囲の clipmap にある world probe が global distance field を trace します。hit 時は surface cache、miss 時は空を読み取ります。
 //   2 screen probe trace  数 pixel ごとの probe が画面を trace し、その近傍では distance field、遠方では radiance cache を読み取ります。
 //   3 screen probe filter probe の radiance を隣接 probe とともに filter し、irradiance spherical harmonics に投影します。
@@ -10,8 +10,9 @@
 //                         probes instead.
 //   6 reflection resolve  trace 結果を filter し、前 frame の結果と blend します。
 //   7 visualize           デバッグ表示（Unreal の r.Lumen.Visualize）：diffuse irradiance、反射、または surface cache を frame に表示します。
+//   8 card gather         pass 0 の前に実行します。card texel ごとに ray を1本飛ばし、当たった surface の cache（前 frame までの値）と空を集めて照度にします。
 // Root signature（host が所有する StageLumen）：0 = root CBV b0 LumenCB、1 = root CBV b1（frame の Stage FrameCB）、2-14 = root SRV t0-t12、
-// 15 = SRV table t13-t37、16 = UAV table u0-u9。s0 linear clamp、s1 linear wrap、s2 shadow comparison、s3 point clamp。
+// 15 = SRV table t13-t37、16 = UAV table u0-u10。s0 linear clamp、s1 linear wrap、s2 shadow comparison、s3 point clamp。
 struct DirectionalLightData
 {
     float4 DirectionAndShadowBias;
@@ -153,6 +154,7 @@ RWTexture2D<float4> DiffuseOut : register(u6);
 RWTexture2D<float4> ReflectionTraceOut : register(u7);
 RWTexture2D<float4> ReflectionOut : register(u8);
 RWTexture2D<float4> VisualizeOut : register(u9);
+RWTexture2D<float4> CardIndirectOut : register(u10);      // card texel ごと：まわりから受ける irradiance、w = 重ねた回数
 SamplerState LinearClamp : register(s0);
 SamplerState LinearWrap : register(s1);
 SamplerComparisonState ShadowSampler : register(s2);
@@ -167,6 +169,9 @@ static const uint PassIntegrate = 4;
 static const uint PassReflectionTrace = 5;
 static const uint PassReflectionResolve = 6;
 static const uint PassVisualize = 7;
+static const uint PassCardGather = 8;
+static const uint FreshCard = 0x100u;          // WorkItems の面の番号に付く印：場所を取ってから初めて照らす card
+static const float MaximumCardFrames = 8.0;    // card の照り返しを重ねる回数の上限
 static const uint FlagHistory = 1u;
 static const uint FlagSkyMap = 2u;
 static const uint FlagGatherScreenTraces = 4u;
@@ -175,7 +180,7 @@ static const uint FlagAutoExposure = 16u;
 static const uint FlagSceneColorHistory = 32u;
 static const uint OctahedronTexels = 8;
 static const uint CacheTile = OctahedronTexels + 2;
-static const uint MaximumCellObjects = 32;
+static const uint MaximumCellObjects = 256;
 // surface cache、probe、反射は radiance を half float で保持します。これより明るい値（または有限値でないもの）は clamp または破棄します。
 static const float MaximumRadiance = 60000.0;
 
@@ -310,7 +315,7 @@ float3 GlobalNormal(float3 position, float voxelSize)
     float lengthSquared = dot(gradient, gradient);
     return lengthSquared > 1e-12 ? gradient * rsqrt(lengthSquared) : float3(0.0, 1.0, 0.0);
 }
-// tMin から tMax まで sphere tracing：x = hit までの距離（または tMax）、y = hit 地点の voxel size、z = hit 時に1。hit は surface から半 voxel の位置です。
+// tMin から tMax まで sphere tracing：x = hit までの距離（または tMax）、y = hit 地点の voxel size、z = hit 時に1、w = 歩数が尽きたら1（x はそこまでの距離）。hit は surface から半 voxel の位置です。
 // voxel より薄い壁でも、周囲の voxel 中心間の距離はその値を大きく下回りません。TraceSurface が候補を
 // object 自身の mesh distance field で確認します。
 float4 TraceGlobal(float3 origin, float3 direction, float tMin, float tMax, uint maximumSteps)
@@ -327,10 +332,11 @@ float4 TraceGlobal(float3 origin, float3 direction, float tMin, float tMax, uint
         t += max(fieldDistance, voxelSize * 0.25);
         if (t >= tMax)
         {
-            break;
+            return float4(tMax, 0.0, 0.0, 0.0);
         }
     }
-    return float4(tMax, 0.0, 0.0, 0.0);
+    // 歩数を使い切った：surface のすぐ近くを長く進んだ ray で、空へ抜けたとは限りません。
+    return float4(t, 0.0, 0.0, 1.0);
 }
 
 // ---- Mesh distance fields（GlobalDistanceField.hlsl と同様） ----------------------------------------------------------------------------------
@@ -524,11 +530,17 @@ SurfaceHit TraceSurface(float3 origin, float3 direction, float tMin, float tMax,
     result.Object = 0u;
     result.Local = 0.0;
     float t = tMin;
-    [loop] for (uint attempt = 0; attempt < 4; attempt++)
+    [loop] for (uint attempt = 0; attempt < 8; attempt++)
     {
         float4 candidate = TraceGlobal(origin, direction, t, tMax, maximumSteps);
         if (candidate.z <= 0.5)
         {
+            // 歩数が尽きた ray は、空ではなく、何も分からない surface に当たったとみなします。
+            if (candidate.w > 0.5)
+            {
+                result.Distance = candidate.x;
+                result.Hit = true;
+            }
             return result;
         }
         uint index;
@@ -569,6 +581,8 @@ SurfaceHit TraceSurface(float3 origin, float3 direction, float tMin, float tMax,
             return result;
         }
     }
+    result.Distance = t;
+    result.Hit = true;
     return result;
 }
 // ray が hit した surface から出る光：hit した object の card。点を見た card がない（または保持する object がない）場合は found = false。
@@ -603,8 +617,18 @@ float2 CacheAtlasUv(uint probe, float3 direction)
     return texel / float2(width, height);
 }
 // p を囲む probe のうち最も細かい level で trilinear 補間します。Mode 0 = n 方向の irradiance、1 = n 方向に沿う radiance。見つかった場合 w = 1。
+// p から見えない probe（壁の向こう側など）は混ぜません。混ぜると、屋外の明るさが薄い壁を抜けて室内へ漏れます。
 float4 CacheLookup(float3 p, float3 n, uint mode)
 {
+    float voxelSize;
+    float clear = SampleGlobalDistance(p, voxelSize);
+    // Mode 0 の p は surface の上なので、surface 自身に当たらない所から見通しを調べます。
+    float3 eye = p;
+    if (mode == 0u)
+    {
+        eye += n * (voxelSize * 0.75);
+        clear = SampleGlobalDistance(eye, voxelSize);
+    }
     [loop] for (uint level = 0; level < Cache.x; level++)
     {
         float spacing = CacheScale[level].x;
@@ -632,6 +656,13 @@ float4 CacheLookup(float3 p, float3 n, uint mode)
             float3 probePosition = CacheOrigin[level].xyz + (float3)local * spacing;
             float3 towardProbe = probePosition - p;
             float towardLength = length(towardProbe);
+            float3 sight = probePosition - eye;
+            float sightLength = length(sight);
+            if (weight <= 1e-4 || (sightLength > clear
+                && TraceGlobal(eye, sight / sightLength, voxelSize * 0.5, sightLength - voxelSize * 0.75, 12).z > 0.5))
+            {
+                continue;
+            }
             if (mode == 0u && towardLength > 1e-4)
             {
                 float wrap = (dot(towardProbe / towardLength, n) + 1.0) * 0.5;
@@ -664,6 +695,18 @@ float4 CacheLookup(float3 p, float3 n, uint mode)
     return float4(0.0, 0.0, 0.0, 0.0);
 }
 
+// 使える probe がない所の、空からの irradiance。n の先が何かに塞がれていれば 0 です。
+float3 OpenSkyIrradiance(float3 p, float3 n)
+{
+    if (SkyLightParams.x <= 0.5)
+    {
+        return 0.0;
+    }
+    float voxelSize;
+    SampleGlobalDistance(p, voxelSize);
+    float4 roof = TraceGlobal(p + n * voxelSize, n, voxelSize * 0.5, 100.0, 24);
+    return roof.z > 0.5 ? 0.0 : EvaluateSkyIrradiance(n);
+}
 // ---- Screen ------------------------------------------------------------------------------------------------------------------------------
 float3 PixelRay(float2 pixel)
 {
@@ -985,31 +1028,113 @@ float3 ProjectSharedToIrradiance(uint coefficient)
     return total * (4.0 * PI / max(weightSum, 1e-6)) * ShBandScale[coefficient];
 }
 
+// card texel の位置と normal。覆われていない texel なら false です。
+bool CardSurface(uint4 item, uint4 card, uint2 inCard, out uint2 texel, out float3 p, out float3 n)
+{
+    texel = card.xy + inCard;
+    p = 0.0;
+    n = 0.0;
+    if (any(inCard >= card.zw) || CardAlbedo.Load(int3(texel, 0)).a < 0.5)
+    {
+        return false;
+    }
+    LumenObject owner = Objects[item.z];
+    float2 clip = float2(((float)inCard.x + 0.5) / (float)card.z * 2.0 - 1.0, 1.0 - ((float)inCard.y + 0.5) / (float)card.w * 2.0);
+    p = ToWorld(owner, CardPoint(owner, item.w & 0xffu, clip, CardDepth.Load(int3(texel, 0))));
+    n = ToWorldNormal(owner, CardNormal.Load(int3(texel, 0)).xyz * 2.0 - 1.0);
+    return true;
+}
+groupshared float3 SharedNormal[64];
+// surface cache の照り返し（Unreal の Radiosity に相当）。probe の補間ではなく surface 自身から ray を飛ばすので、薄い壁の向こうの光が漏れません。
+// 8 x 8 texel が1本ずつ、4 x 4 の層に分けた cosine 分布の ray を担当し、同じ tile の結果を近さと向きで重み付けして共有します。
+void CardGather(uint3 groupId, uint3 groupThread, uint groupIndex)
+{
+    uint4 item = WorkItems[groupId.x];
+    uint4 card = Cards[item.x];
+    uint2 inCard = uint2(item.y & 0xffffu, item.y >> 16) * 8u + groupThread.xy;
+    uint2 texel;
+    float3 p;
+    float3 n;
+    bool covered = CardSurface(item, card, inCard, texel, p, n);
+    float3 radiance = 0.0;
+    if (covered)
+    {
+        float2 u = ((float2)(groupThread.xy & 3u) + Random2(texel, Pass.z)) * 0.25;
+        float radius = sqrt(u.x);
+        float angle = 2.0 * PI * u.y;
+        float3 t;
+        float3 b;
+        TangentFrame(n, t, b);
+        float3 direction = normalize(t * (radius * cos(angle)) + b * (radius * sin(angle)) + n * sqrt(max(1.0 - u.x, 1e-4)));
+        float voxelSize;
+        SampleGlobalDistance(p, voxelSize);
+        float3 start = p + n * (voxelSize * 0.75);
+        SurfaceHit hit = TraceSurface(start, direction, voxelSize * 0.25, Trace.x, 64);
+        if (hit.Hit)
+        {
+            bool found;
+            radiance = SurfaceRadiance(hit, found);
+            if (!found)
+            {
+                float3 at = start + direction * hit.Distance;
+                radiance = 0.18 * OpenSkyIrradiance(at, GlobalNormal(at, hit.VoxelSize)) / PI;
+            }
+        }
+        else
+        {
+            radiance = SkyRadianceAt(direction);
+        }
+    }
+    SharedRadiance[groupIndex] = Sanitize(radiance, MaximumRadiance);
+    SharedNormal[groupIndex] = n;
+    SharedWeight[groupIndex] = covered ? 1.0 : 0.0;
+    GroupMemoryBarrierWithGroupSync();
+    if (any(inCard >= card.zw))
+    {
+        return;
+    }
+    if (!covered)
+    {
+        CardIndirectOut[texel] = float4(0.0, 0.0, 0.0, 0.0);
+        return;
+    }
+    float3 total = 0.0;
+    float weightSum = 0.0;
+    for (uint other = 0; other < 64u; other++)
+    {
+        float2 away = float2(other & 7u, other >> 3) - (float2)groupThread.xy;
+        float alike = saturate(dot(SharedNormal[other], n));
+        float weight = SharedWeight[other] * exp(-dot(away, away) / 18.0) * alike * alike * alike * alike;
+        total += SharedRadiance[other] * weight;
+        weightSum += weight;
+    }
+    float3 irradiance = PI * total / max(weightSum, 1e-6);
+    float4 history = (item.w & FreshCard) != 0u ? float4(0.0, 0.0, 0.0, 0.0) : CardIndirectOut[texel];
+    float frames = min(history.w + 1.0, MaximumCardFrames);
+    CardIndirectOut[texel] = float4(Sanitize(lerp(history.rgb, irradiance, 1.0 / frames), MaximumRadiance), frames);
+}
+
 void CardLighting(uint3 groupId, uint3 groupThread)
 {
     uint4 item = WorkItems[groupId.x];
     uint4 card = Cards[item.x];
     uint2 inCard = uint2(item.y & 0xffffu, item.y >> 16) * 8u + groupThread.xy;
-    if (inCard.x >= card.z || inCard.y >= card.w)
+    if (any(inCard >= card.zw))
     {
         return;
     }
-    uint2 texel = card.xy + inCard;
-    float4 albedo = CardAlbedo.Load(int3(texel, 0));
-    if (albedo.a < 0.5)
+    uint2 texel;
+    float3 p;
+    float3 n;
+    if (!CardSurface(item, card, inCard, texel, p, n))
     {
         CardRadianceOut[texel] = float4(0.0, 0.0, 0.0, 0.0);
         return;
     }
     LumenObject owner = Objects[item.z];
-    uint face = item.w;
-    float2 clip = float2(((float)inCard.x + 0.5) / (float)card.z * 2.0 - 1.0, 1.0 - ((float)inCard.y + 0.5) / (float)card.w * 2.0);
-    float3 q = CardPoint(owner, face, clip, CardDepth.Load(int3(texel, 0)));
-    float3 p = ToWorld(owner, q);
-    float3 n = ToWorldNormal(owner, CardNormal.Load(int3(texel, 0)).xyz * 2.0 - 1.0);
+    float4 albedo = CardAlbedo.Load(int3(texel, 0));
     float3 direct = DirectIrradiance(p, n);
-    float4 indirect = CacheLookup(p + n * 0.1, n, 0u);
-    float3 bounce = indirect.w > 0.0 ? indirect.rgb : EvaluateSkyIrradiance(n);
+    float3 bounce = CardIndirectOut[texel].rgb;
     float3 diffuse = saturate(albedo.rgb * Surface.z);
     float3 radiance = diffuse * (direct + bounce) / PI + CardEmissive.Load(int3(texel, 0)).rgb * asfloat(owner.Cards.w);
     CardRadianceOut[texel] = float4(Sanitize(radiance, MaximumRadiance), 1.0);
@@ -1045,8 +1170,9 @@ void RadianceCacheTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
             radiance = SurfaceRadiance(hit, found);
             if (!found)
             {
-                // card が見ていない surface：開けた空の下にある灰色の surface。
-                radiance = 0.18 * EvaluateSkyIrradiance(GlobalNormal(p + direction * hit.Distance, hit.VoxelSize)) / PI;
+                // card が見ていない surface：灰色の surface とみなします。
+                float3 at = p + direction * hit.Distance;
+                radiance = 0.18 * OpenSkyIrradiance(at, GlobalNormal(at, hit.VoxelSize)) / PI;
             }
         }
         else
@@ -1128,7 +1254,7 @@ void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
                     if (!found)
                     {
                         float4 cached = CacheLookup(start + direction * max(hit.Distance - hit.VoxelSize, 0.0), direction, 1u);
-                        radiance = cached.w > 0.0 ? cached.rgb : 0.18 * EvaluateSkyIrradiance(-direction) / PI;
+                        radiance = cached.w > 0.0 ? cached.rgb : 0.18 * OpenSkyIrradiance(start + direction * hit.Distance, -direction) / PI;
                     }
                 }
                 else
@@ -1150,7 +1276,7 @@ void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
                         }
                         if (!found)
                         {
-                            radiance = far.Hit ? 0.18 * EvaluateSkyIrradiance(-direction) / PI : SkyRadianceAt(direction);
+                            radiance = far.Hit ? 0.18 * OpenSkyIrradiance(end + direction * far.Distance, -direction) / PI : SkyRadianceAt(direction);
                         }
                     }
                 }
@@ -1290,7 +1416,7 @@ void Integrate(uint2 pixel)
     else
     {
         float4 cached = CacheLookup(p + n * 0.1, n, 0u);
-        irradiance = cached.w > 0.0 ? cached.rgb : EvaluateSkyIrradiance(n);
+        irradiance = cached.w > 0.0 ? cached.rgb : OpenSkyIrradiance(p, n);
     }
     float4 history = Reproject(DiffuseHistory, p, n);
     if (history.w > 0.0)
@@ -1327,7 +1453,7 @@ float3 RoughSpecular(uint2 pixel, float3 p, float3 n, float distance, float3 ref
         return probes.rgb / PI;
     }
     float4 cached = CacheLookup(p + n * 0.1, reflected, 0u);
-    return (cached.w > 0.0 ? cached.rgb : EvaluateSkyIrradiance(reflected)) / PI;
+    return (cached.w > 0.0 ? cached.rgb : OpenSkyIrradiance(p, reflected)) / PI;
 }
 
 void ReflectionTraceMain(uint2 tracePixel)
@@ -1390,7 +1516,7 @@ void ReflectionTraceMain(uint2 tracePixel)
             if (!found)
             {
                 float4 cached = CacheLookup(start + direction * max(hit.Distance - hit.VoxelSize, 0.0), direction, 1u);
-                radiance = cached.w > 0.0 ? cached.rgb : 0.18 * EvaluateSkyIrradiance(-direction) / PI;
+                radiance = cached.w > 0.0 ? cached.rgb : 0.18 * OpenSkyIrradiance(start + direction * hit.Distance, -direction) / PI;
             }
         }
         else
@@ -1547,5 +1673,9 @@ void CSMain(uint3 groupId : SV_GroupID, uint3 groupThread : SV_GroupThreadID, ui
     else if (pass == PassVisualize)
     {
         Visualize(dispatchThreadId.xy);
+    }
+    else if (pass == PassCardGather)
+    {
+        CardGather(groupId, groupThread, groupIndex);
     }
 }

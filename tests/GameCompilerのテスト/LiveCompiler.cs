@@ -53,6 +53,13 @@ public sealed class LiveCompiler:IDisposable {
             Assert.Equal(33,Value(await Compiler.Compile(this.None,default)));
         }
         {
+            //画面の文字の改行が違っても、保存したときと同じ版になる
+            var Lines="public static class Holder{public static int Value=>@\"一\r\n二\".Length;}";
+            File.WriteAllText(Path.Combine(this.Folder,"値.cs"),Lines);
+            foreach(var Break in new[]{"\r","\n"}){Assert.Equal(4,Value(await Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Lines.ReplaceLineEndings(Break)+" "},default)));}
+            File.WriteAllText(Path.Combine(this.Folder,"値.cs"),Source(33));
+        }
+        {
             //ファイルの追加と削除に気づく
             File.WriteAllText(Path.Combine(this.Folder,"二つ目.cs"),"public static class Second{public const int Value=7;}");
             Assert.Equal(7,Value(await Compiler.Compile(new Dictionary<string,string>{["値.cs"]="public static class Holder{public static int Value=>Second.Value;}"},default)));
@@ -92,6 +99,126 @@ public sealed class LiveCompiler:IDisposable {
         await Compiler.Compile(new Dictionary<string,string>{["値.cs"]="#nullable enable\npublic static class Holder{public static string Value=>null;}"},default);
         var Found=await Done.Task.WaitAsync(TimeSpan.FromSeconds(60));
         Assert.Equal("CS8603",Assert.Single(Found.Diagnostics).Code);
+    }
+    [Fact,Trait("Category","Integration")]public async Task Checked_同じ頼みを続けたとき(){
+        using var Compiler=Create(this.Workspace);
+        var Results=new System.Collections.Concurrent.ConcurrentQueue<LiveCompilation>();
+        Compiler.Checked+=Results.Enqueue;
+        async Task Wait(int Count){
+            for(var Clock=Stopwatch.StartNew();Results.Count<Count;){
+                Assert.True(Clock.Elapsed<TimeSpan.FromSeconds(60));
+                await Task.Delay(50);
+            }
+        }
+        var Edited=new Dictionary<string,string>{["値.cs"]="#nullable enable\npublic static class Holder{public static string Value=>null;}"};
+        {
+            //検査の前に同じ頼みが来て取り消されても、後の頼みで検査する
+            await Compiler.Compile(Edited,default);
+            await Compiler.Compile(Edited,default);
+            await Wait(1);
+        }
+        {
+            //検査が済んだ後の同じ頼みでも、誤りがあることをもう一度知らせる
+            await Compiler.Compile(Edited,default);
+            await Wait(2);
+            Assert.All(Results,Found=>Assert.Equal("CS8603",Assert.Single(Found.Diagnostics).Code));
+        }
+    }
+    [Fact,Trait("Category","Integration")]public async Task Compile_環境が変わったとき(){
+        using var Compiler=Create(this.Workspace);
+        Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+        var Lines=Path.Combine(this.Folder,".cge","live","compiler.rsp");
+        {
+            //引数にあるファイルがなくなったら、引数を取り直す
+            File.WriteAllText(Lines,File.ReadAllText(Lines).Replace("System.Runtime.dll","System.Runtime.なくなった.dll"));
+            Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+            Assert.DoesNotContain("なくなった",File.ReadAllText(Lines));
+        }
+        {
+            //壊れた参照でも落ちずに理由を返し、直れば続けられる
+            var Bad=Path.Combine(this.Root,"壊れた.dll");
+            File.WriteAllText(Bad,"これは dll ではない");
+            var Good=File.ReadAllText(Lines);
+            File.WriteAllText(Lines,Good+"\n/analyzer:\""+Bad+"\"");
+            var Failed=await Compiler.Compile(this.None,default);
+            Assert.Null(Failed.Built);
+            Assert.Contains("壊れた.dll",Failed.Output);
+            File.WriteAllText(Lines,Good);
+            Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+        }
+    }
+    [Fact,Trait("Category","Integration")]public async Task TypesWritten(){
+        //部品の既定値は、ビルドした dll のあるフォルダーを使って読む
+        var Built=Directory.CreateDirectory(Path.Combine(this.Folder,"bin","Debug","net10.0-windows10.0.19041","win-x64")).FullName;
+        File.WriteAllText(Path.Combine(Built,Game+".dll"),"");
+        static string Part(string Initial)=>"public class Part{public int Speed="+Initial+";}\n"+"namespace CSharpGameEngine.Generated{static class CgeGeneratedSceneSchema{public const string Json=\"\"\"\n"
+            +"{\"definitions\":{\"component\":{\"properties\":{\"type\":{\"enum\":[\"Part\"]}}},\"type:Part\":{\"properties\":{\"Speed\":{\"type\":\"integer\"}}}}}\n\"\"\";}}";
+        var (Code,Schema)=(Path.Combine(this.Folder,"部品.cs"),Path.Combine(this.Folder,".cge","scene.schema.json"));
+        using var Compiler=Create(this.Workspace);
+        var Written=new System.Collections.Concurrent.BlockingCollection<bool>();
+        var Failed=new TaskCompletionSource<LiveCompilation>();
+        Compiler.TypesWritten+=Written.Add;
+        Compiler.Checked+=Found=>{if(Found.Diagnostics.Any(Item=>Item.Code=="AIGE010")){Failed.TrySetResult(Found);}};
+        bool Next(){
+            Assert.True(Written.TryTake(out var Changed,TimeSpan.FromSeconds(60)));
+            return Changed;
+        }
+        {
+            //一覧を書いたら知らせ、同じ版をもう一度頼んでも、そろっていると知らせる
+            File.WriteAllText(Code,Part("7"));
+            await Compiler.Compile(this.None,default);
+            Assert.True(Next());
+            Assert.Contains("\"default\": 7",File.ReadAllText(Schema));
+            await Compiler.Compile(this.None,default);
+            Assert.False(Next());
+        }
+        {
+            //保存していない C# の一覧は書かない
+            await Compiler.Compile(new Dictionary<string,string>{["部品.cs"]=Part("8")},default);
+            Assert.False(Written.TryTake(out _,TimeSpan.FromSeconds(2)));
+            Assert.Contains("\"default\": 7",File.ReadAllText(Schema));
+        }
+        {
+            //終わらない初期値があっても、次の頼みに答え、理由を知らせる
+            File.WriteAllText(Code,Part("Forever()").Replace("public class Part{","public class Part{static int Forever(){while(true){}}"));
+            Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+            Assert.Equal(6,Value(await Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Source(6)},default).WaitAsync(TimeSpan.FromSeconds(60))));
+            await Failed.Task.WaitAsync(TimeSpan.FromSeconds(60));
+            var Same=Compiler.ProcessId;
+            Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+            await Task.Delay(500);
+            Assert.Equal(Same,Compiler.ProcessId);
+        }
+        {
+            //直したら、また一覧を書く
+            File.WriteAllText(Code,Part("9"));
+            await Compiler.Compile(this.None,default);
+            Assert.True(Next());
+            Assert.Contains("\"default\": 9",File.ReadAllText(Schema));
+        }
+        {
+            //終わらない処理を読んでいる間に直したら、直した後の C# の一覧を書く
+            File.WriteAllText(Code,Part("Forever2()").Replace("public class Part{","public class Part{static int Forever2(){while(true){}}"));
+            await Compiler.Compile(this.None,default);
+            await Task.Delay(300);
+            File.WriteAllText(Code,Part("11"));
+            await Compiler.Compile(this.None,default).WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.True(Next());
+            Assert.Contains("\"default\": 11",File.ReadAllText(Schema));
+        }
+    }
+    [Fact,Trait("Category","Integration")]public async Task Compile_送っている間に止まったとき(){
+        using var Compiler=Create(this.Workspace);
+        await Compiler.Compile(this.None,default);
+        //頼みの途中でプロセスが落ちても、一度だけ起動し直して答える
+        using var Child=Process.GetProcessById(Compiler.ProcessId!.Value);
+        var Doing=Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Source(12)},default);
+        Child.Kill();
+        Assert.Equal(12,Value(await Doing));
+        //片付けた後の頼みでは、プロセスを始めない
+        Compiler.Dispose();
+        await Assert.ThrowsAnyAsync<Exception>(()=>Compiler.Compile(this.None,default));
+        Assert.Null(Compiler.ProcessId);
     }
     [Fact,Trait("Category","Integration")]public async Task Dispose_(){
         var Compiler=Create(this.Workspace);

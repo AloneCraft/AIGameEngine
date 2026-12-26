@@ -12,11 +12,15 @@ internal sealed class EcsSnapshotProfileSchema(int Bits) {
     private string Fingerprint=string.Empty;
     internal readonly int Bits=Bits;
 
-    internal static EcsSnapshotProfileSchema?Create(int Bits,EcsSnapshotArchetypeDescriptor[] Current,Dictionary<EcsSnapshotComponentDescriptor,EcsSnapshotComponentDescriptor> SourceDescriptors){
+    /// <param name="Bits">元の精度。</param>
+    /// <param name="Current">形の要約値に入る構成。</param>
+    /// <param name="SourceDescriptors">今の部品から、元の精度の部品を引く。</param>
+    /// <param name="Uncounted">対応付けるが、形の要約値には入れない構成。</param>
+    internal static EcsSnapshotProfileSchema?Create(int Bits,EcsSnapshotArchetypeDescriptor[] Current,Dictionary<EcsSnapshotComponentDescriptor,EcsSnapshotComponentDescriptor> SourceDescriptors,EcsSnapshotArchetypeDescriptor[]?Uncounted=null){
         var Map=new EcsSnapshotProfileSchema(Bits);
         var SourceArchetypes=new EcsSnapshotArchetypeDescriptor[Current.Length];
-        for(var Index=0;Index<Current.Length;Index++){
-            var Target=Current[Index];
+        for(var Index=0;Index<Current.Length+(Uncounted?.Length??0);Index++){
+            var Target=Index<Current.Length?Current[Index]:Uncounted![Index-Current.Length];
             var Components=new EcsSnapshotComponentDescriptor[Target.Components.Count];
             for(var I=0;I<Components.Length;I++){
                 var Component=Target.Components[I];
@@ -27,7 +31,7 @@ internal sealed class EcsSnapshotProfileSchema(int Bits) {
             }
             var Archetype=EcsSnapshotArchetypeDescriptor.Create(Components);
             if(!Map.ArchetypeKeys.TryAdd(Archetype.Key,Target.Key)){return null;}
-            SourceArchetypes[Index]=Archetype;
+            if(Index<SourceArchetypes.Length){SourceArchetypes[Index]=Archetype;}
         }
         Map.Fingerprint=EcsSnapshotSchema.ComputeFingerprint(SourceArchetypes);
         return Map;

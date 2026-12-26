@@ -118,11 +118,15 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
 
     /// <summary>新しい方が始められたときだけ替える。始められなければ、前のセッションをそのまま続ける。</summary>
     private RenderPreviewHostResponse Swap(RenderPreviewHostRequest Request,Entry Current){
-        IRenderPreviewSession Next;
+        IRenderPreviewSession?Next=null;
         try {
             Next=this.Factory(Request)
                 ??throw new InvalidOperationException("Preview session factory returned null.");
+            // レベルの読み込みと最初のシステムは、描くときに初めて動く。ここまで済むまで、前のセッションを捨てない。
+            Next.Render(CaptureForVerification:false);
         } catch(Exception Error){
+            try { Next?.Dispose(); }
+            catch(Exception Later){ Console.Error.WriteLine($"The new game did not shut down: {Later.Message}"); }
             return Failure(Request,RenderPreviewHostResultState.Failed,"PREVIEW_SWAP_FAILED",Error.Message,Current.Session);
         }
         var Old=Current.Session;

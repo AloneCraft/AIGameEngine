@@ -13,8 +13,8 @@
     "id": "gravity-weak",
     "breaks": "重力が 1 割弱い",
     "file": "src/Runtime/Physics/WaterFlowSolver.cs",
-    "find": "Gravity=42119241033L;",
-    "replace": "Gravity=37907316930L;",
+    "find": "Narrow(GravityQuery.RestingStrength).Raw.Value;",
+    "replace": "Narrow(GravityQuery.RestingStrength).Raw.Value/10*9;",
     "caughtBy": [
       "seiche"
     ]
@@ -142,9 +142,9 @@
   {
     "id": "shore-floats",
     "breaks": "乾いた所の水面を、地面より上に描く",
-    "file": "src/Runtime/Windows/WaterFlow.cs",
-    "find": "var Height=Lowest-Sink;",
-    "replace": "var Height=Lowest+Sink;",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "Result.Height=Result.Low-Sink;",
+    "replace": "Result.Height=Result.Low+Sink;",
     "caughtBy": [
       "game"
     ]
@@ -153,8 +153,8 @@
     "id": "precision-leaks",
     "breaks": "論理座標の精度の違いが、底の高さに入り込む",
     "file": "src/Runtime/Windows/WaterFlow.cs",
-    "find": "Solver.SetBed(Column,Row,Bed);",
-    "replace": "Solver.SetBed(Column,Row,new(new(Bed.Raw.Value+System.Runtime.CompilerServices.Unsafe.SizeOf<LogicalScalar>())));",
+    "find": "Flow.Blocks.SetGround(Column,Row,Bed);",
+    "replace": "Flow.Blocks.SetGround(Column,Row,new(new(Bed.Raw.Value+System.Runtime.CompilerServices.Unsafe.SizeOf<LogicalScalar>())));",
     "caughtBy": [
       "game-192"
     ]

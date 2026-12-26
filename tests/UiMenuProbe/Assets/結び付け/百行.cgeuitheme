@@ -1,0 +1,8 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rules": {
+    "menu": { "width": 600, "padding": 4, "fill": "#F9F9F9" },
+    "item": { "height": 10, "size": 8, "font": "Assets/Fonts/NotoSansJP.cgefont", "color": "#1A1A1A", "parts": ["label", "value"], "label": { "grow": 1 } },
+    "item:selected": { "fill": "#CCE4F7" }
+  }
+}

@@ -1,0 +1,26 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+    <CgeTargetPlatforms>Windows;Android</CgeTargetPlatforms>
+  </PropertyGroup>
+  <!-- Web 版の中間ファイルを分け、Windows 版と混ざらないようにする。 -->
+  <PropertyGroup Condition="'$(Platform)' == 'Browser' or '$(Platform)' == 'Android'">
+    <BaseIntermediateOutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'obj'))</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(MSBuildProjectDirectory)/obj/$(Platform)/</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+  <!-- 画面ファイルのメニューを出す小さなゲーム。tests/EngineProbe が窓を出さずに動かし、絵の点を調べる。 -->
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>UiMenuProbe</RootNamespace>
+    <AssemblyName>UiMenuProbe</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 字体は大きいので、サンプルのゲームの物を借りる。 -->
+    <None Include="../../Games/灯守の旅/Assets/Fonts/NotoSansJP.cgefont" Link="Assets/Fonts/NotoSansJP.cgefont" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+</Project>

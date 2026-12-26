@@ -1,0 +1,23 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- 重力の源と切り替えを、生成した実行順序のまま 1 ティックずつ動かして確かめる。窓も描画も素材も使わないので、Windows の画面が無い所でも動く。 -->
+  <PropertyGroup>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <CgeIncludeDefaultStageShaders>false</CgeIncludeDefaultStageShaders>
+    <CgeCopyAssets>false</CgeCopyAssets>
+    <CgeIncludeDefaultFonts>false</CgeIncludeDefaultFonts>
+    <CgeGenerateMeshDistanceFields>false</CgeGenerateMeshDistanceFields>
+  </PropertyGroup>
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>GravityWorldProbe</RootNamespace>
+    <AssemblyName>GravityWorldProbe</AssemblyName>
+    <StartupObject>GravityWorldProbe.Probe</StartupObject>
+    <CgePlugins>Vehicles</CgePlugins>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

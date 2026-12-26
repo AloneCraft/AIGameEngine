@@ -36,12 +36,19 @@ public struct StreamedSceneRuntime:IRuntimeComponent<StreamedScene> {
     /// <summary>読み込んだ回数。</summary>
     public int Loads;
 }
+/// <summary><see cref="StreamedScene"/> が読み込んだ場面 1 つ。エンジンが作り、片付けると消す。保存に入るので、読み直した後も、どの場面がどの印の物かが分かる。</summary>
+public struct StreamedSceneLoad {
+    /// <summary><see cref="StreamedScene"/> を持つ Entity。</summary>
+    public Entity Owner;
+    public SceneInstance Instance;
+}
 /// <summary>場面の名前と、読み込んだ物の対応。System の引数に <c>SceneStreaming Streaming</c> と書く。</summary>
 [EngineService]
 public sealed class SceneStreaming {
     private delegate SceneInstance Place(ref CSharpGameEngine.Entities.World World,Logical.Vector3 Position);
     private readonly Dictionary<string,Place>Scenes=new(StringComparer.Ordinal);
-    private readonly Dictionary<Entity,(SceneInstance Instance,bool Seen)>Loaded=[];
+    /// <summary>このフレームの <see cref="StreamedSceneLoad"/> を、印の Entity から引く表。正本は ECS にあり、毎フレーム作り直す。</summary>
+    private readonly Dictionary<Entity,(SceneInstance Instance,Entity Record,bool Seen)>Loaded=[];
     internal readonly List<Logical.Vector3>Sources=[];
     internal readonly HashSet<string>Layers=new(StringComparer.Ordinal);
     /// <summary>1 フレームに読み込む場面の数。多いほど早くそろい、1 フレームの重さは増える。</summary>
@@ -52,36 +59,49 @@ public sealed class SceneStreaming {
     /// <summary>場面 <typeparamref name="TScene"/> を <paramref name="Name"/> で読み込めるようにする。</summary>
     public void Register<TScene>(string Name)where TScene:ISpawnableScene=>this.Scenes[Name]=static(ref CSharpGameEngine.Entities.World World,Logical.Vector3 Position)=>TScene.InstantiateDeferredAt(ref World,Position);
     internal bool Knows(string Name)=>Name is not null&&this.Scenes.ContainsKey(Name);
+    internal void Begin(){
+        this.Loaded.Clear();
+        this.Sources.Clear();
+        this.Layers.Clear();
+        this.Started=0;
+    }
+    /// <summary>読み込んである場面を表に入れる。同じ印の 2 つ目は片付ける。</summary>
+    internal void Hold(Entity Record,in StreamedSceneLoad Load,ref State State){
+        if(!this.Loaded.TryAdd(Load.Owner,(Load.Instance,Record,false))){ Release(Load.Instance,Record,ref State); }
+    }
     internal bool IsLoaded(Entity Entity)=>this.Loaded.ContainsKey(Entity);
     internal void Touch(Entity Entity){
         if(this.Loaded.TryGetValue(Entity,out var Held)){ this.Loaded[Entity]=Held with { Seen=true }; }
     }
     internal void Load(Entity Entity,string Name,Logical.Vector3 Position,ref State State){
         this.Started++;
-        this.Loaded[Entity]=(this.Scenes[Name](ref State.World,Position),true);
+        var Instance=this.Scenes[Name](ref State.World,Position);
+        this.Loaded[Entity]=(Instance,State.World.CreateDeferred(new StreamedSceneLoad { Owner=Entity,Instance=Instance }),true);
     }
     internal void Unload(Entity Entity,ref State State){
-        if(this.Loaded.Remove(Entity,out var Held)){ State.World.UnloadSceneDeferred(Held.Instance,ref State); }
+        if(this.Loaded.Remove(Entity,out var Held)){ Release(Held.Instance,Held.Record,ref State); }
     }
     /// <summary>印の Entity が無くなった場面を片付ける。</summary>
     internal void ReleaseUnseen(ref State State){
         foreach(var Entity in this.Loaded.Keys.ToArray()){
-            if(this.Loaded[Entity].Seen){ this.Loaded[Entity]=this.Loaded[Entity] with { Seen=false }; } else { this.Unload(Entity,ref State); }
+            if(!this.Loaded[Entity].Seen){ this.Unload(Entity,ref State); }
         }
+    }
+    private static void Release(SceneInstance Instance,Entity Record,ref State State){
+        State.World.UnloadSceneDeferred(Instance,ref State);
+        State.World.DestroyDeferred(Record,ref State);
     }
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(Present))]
 internal struct SceneStreamingBegin:IWorldSystem {
-    public void Update(SceneStreaming Streaming,ref State State){
-        Streaming.Sources.Clear();
-        Streaming.Layers.Clear();
-        Streaming.Started=0;
-    }
+    public void Update(SceneStreaming Streaming,ref State State)=>Streaming.Begin();
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SceneStreamingBegin))]
 internal struct SceneStreamingCollect:ISystem {
+    public void Spawn(ref StreamedSceneLoad Load){}
+    public void Update(Entity Entity,in StreamedSceneLoad Load,SceneStreaming Streaming,ref State State)=>Streaming.Hold(Entity,in Load,ref State);
     public void Update(in DataLayer Layer,SceneStreaming Streaming){
         if(Layer.On&&!string.IsNullOrEmpty(Layer.Name)){ Streaming.Layers.Add(Layer.Name); }
     }

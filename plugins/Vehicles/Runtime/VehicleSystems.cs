@@ -24,6 +24,7 @@ internal struct VehicleBodySetup:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(StaticMeshColliderSync))]
+[RunsAfter(typeof(GravityFieldUpdate))]
 [RunsBefore(typeof(PhysicsStep))]
 internal struct VehicleMotionUpdate:ISystem {
     private static readonly ConditionalWeakTable<DeterministicPhysicsWorld,VehicleMotor>Motors=[];

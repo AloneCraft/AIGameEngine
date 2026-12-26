@@ -18,6 +18,7 @@ internal static class ShaderGraphCli {
                 "build"=>Build(Arguments),
                 "build-compute"=>BuildCompute(Arguments),
                 "build-programs"=>MaterialProgramBuild.Run(Arguments),
+                "build-effects"=>EffectBuild.Run(Arguments),
                 "build-distance-fields"=>BuildDistanceFields(Arguments),
                 "dump-hlsl"=>DumpHlsl(Arguments),
                 "publish"=>Publish(Arguments),
@@ -85,8 +86,7 @@ internal static class ShaderGraphCli {
             AbiHash=ShaderArtifactAbi.GetHash(Target),
             SemanticHash=SourceHash,
             DependencyHash=SourceHash,
-            CompilerProvenance=new ShaderCompilerProvenance(
-                "ShaderGraph.Cli",CompilerVersion,"1.9.2607.13"),
+            CompilerProvenance=Provenance(CompilerVersion),
             Entries=Entries,
         };
         using MemoryStream Buffer=new();
@@ -238,7 +238,7 @@ internal static class ShaderGraphCli {
             AbiHash=ShaderArtifactAbi.GetHash(Target),
             SemanticHash=SemanticHash,
             DependencyHash=Resolved.DependencyHash,
-            CompilerProvenance=new ShaderCompilerProvenance("CSharpGameEngine.ShaderGraph.Cli",CompilerVersion,"1.9.2607.13"),
+            CompilerProvenance=Provenance(CompilerVersion),
             Entries=Entries,
         };
         using var Buffer=new MemoryStream();
@@ -251,17 +251,20 @@ internal static class ShaderGraphCli {
         Console.WriteLine($"built {ArtifactPath} {SemanticHash}");
         return 0;
     }
+    /// <summary>成果物に書く、作った道具の印。書く側と <see cref="CanReuseArtifact"/> が同じ値を使うように、ここだけで決める。</summary>
+    internal static ShaderCompilerProvenance Provenance(string CompilerVersion)=>new("CSharpGameEngine.ShaderGraph.Cli",CompilerVersion,"1.9.2607.13");
     internal static bool CanReuseArtifact(string ArtifactPath,ShaderArtifactTargetKind Target,string SemanticHash,string DependencyHash,string CompilerVersion) {
         if(!File.Exists(ArtifactPath)) { return false; }
         try {
             using var Stream=File.OpenRead(ArtifactPath);
             if(!ShaderArtifactSerializer.TryRead(Stream,Target,ShaderArtifactAbi.GetHash(Target),out var Artifact,out _)||Artifact is null) { return false; }
             var Contracts=ShaderArtifactAbi.GetEntries(Target);
+            var Expected=Provenance(CompilerVersion);
             return Artifact.SemanticHash==SemanticHash
                 &&Artifact.DependencyHash==DependencyHash
-                &&Artifact.CompilerProvenance.CompilerName=="CSharpGameEngine.ShaderGraph.Cli"
-                &&Artifact.CompilerProvenance.CompilerVersion==CompilerVersion
-                &&Artifact.CompilerProvenance.DxcVersion=="1.9.2607.13"
+                &&Artifact.CompilerProvenance.CompilerName==Expected.CompilerName
+                &&Artifact.CompilerProvenance.CompilerVersion==Expected.CompilerVersion
+                &&Artifact.CompilerProvenance.DxcVersion==Expected.DxcVersion
                 &&Artifact.Entries.Count==Contracts.Count
                 &&Contracts.All(Contract=>Artifact.Entries.Any(Entry=>Entry.LogicalName==Contract.LogicalName&&Entry.Profile==Contract.Profile&&Entry.Stage==Contract.Stage&&Entry.Dxil.Length>0));
         } catch(IOException) { return false; }
@@ -404,6 +407,7 @@ internal static class ShaderGraphCli {
         Console.Error.WriteLine("build <graph> <artifact> [generated-hlsl] [Debug|Release]");
         Console.Error.WriteLine("build-compute <hlsl> <artifact> [Debug|Release]");
         Console.Error.WriteLine("build-programs <stage-hlsl> <list> [Debug|Release]");
+        Console.Error.WriteLine("build-effects <game assembly> <output directory> [Debug|Release]");
         Console.Error.WriteLine("build-distance-fields <model-content-directory> <source-uri> <output.cgesdf>");
         Console.Error.WriteLine("build-distance-fields <model-content-directory> <list>");
         Console.Error.WriteLine("dump-hlsl <graph> [output]");

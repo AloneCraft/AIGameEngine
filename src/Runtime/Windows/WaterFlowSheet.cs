@@ -4,6 +4,7 @@ using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Pipeline;
+using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>段差を落ちる水の、マス 1 つ分。</summary>
 /// <param name="Along">落ちる向きと直角の方向での、マスの番号。</param>
@@ -24,7 +25,8 @@ internal sealed class WaterFlowSheet {
     private const float Thin=0.0015f;
     /// <summary>乾いた所の点を、地面からこれだけ下げる（m）。水際は、地面との交わりで斜めに切れる。</summary>
     private const float Sink=0.05f;
-    private const float Gravity=9.80665f;
+    /// <summary>重力の強さ（m/s²）。</summary>
+    private static readonly float Strength=-GravityQuery.Visual.Y;
     private const int CellPoints=5;
     /// <summary>帯の点の数。落ちる向きに 4 段、横に 2 つ。物の輪郭で切った水面にも、同じ帯を使う。</summary>
     private const int StripRows=4;
@@ -413,19 +415,19 @@ internal sealed class WaterFlowSheet {
             var Longest=FallTime(Top.Y-Landing);
             for(var Step=0;Step<StripRows;Step++){
                 var Time=Longest*Step/(StripRows-1);
-                var Fallen=0.5f*Gravity*Time*Time;
+                var Fallen=0.5f*Strength*Time*Time;
                 var Place=Top+Out*(Thrown*Time);
                 Place.Y=MathF.Max(Top.Y-Fallen,MathF.Min(Landing,Top.Y));
-                var Tilt=Vector3.Normalize(Out*(Gravity*Time+1e-3f)+Vector3.UnitY*Thrown);
+                var Tilt=Vector3.Normalize(Out*(Strength*Time+1e-3f)+Vector3.UnitY*Thrown);
                 this.Vertices[First+Step*2+Edge]=new(Place,Tilt,new(Vector3.Normalize(To-From),1f),new(Vector3.Dot(Top,Width),Fallen));
-                this.Extras[First+Step*2+Edge]=new(){ Color=new(Math.Clamp(Foam+Step/(StripRows-1f)*0.8f,0f,1f),this.Picture.DepthValues[Cell],1f,Speed),Uv1=new(0f,Gravity*Time) };
+                this.Extras[First+Step*2+Edge]=new(){ Color=new(Math.Clamp(Foam+Step/(StripRows-1f)*0.8f,0f,1f),this.Picture.DepthValues[Cell],1f,Speed),Uv1=new(0f,Strength*Time) };
             }
         }
         var Height=(From.Y+To.Y)*0.5f-this.Tops[Near];
         var Middle=(From+To)*0.5f+Out*(ThrownAt(Speed)*FallTime(Height));
         this.Falls.Add(new(Side,Line,Along,Height,this.Picture.DepthValues[Cell]*Speed*Size,Middle with{ Y=this.Tops[Near] }));
     }
-    private static float FallTime(float Height)=>MathF.Sqrt(2f*MathF.Max(Height,0f)/Gravity);
+    private static float FallTime(float Height)=>MathF.Sqrt(2f*MathF.Max(Height,0f)/Strength);
     private static float ThrownAt(float Speed)=>Math.Clamp(Speed,0.3f,4f);
     /// <summary>帯の端の、飛び出す速さと着く高さ。となりのマスも同じ向きに落ちていれば、2 つの平均にして、帯をぴったりつなぐ。</summary>
     /// <param name="Corner">端にある、マスの角の番号。</param>

@@ -14,13 +14,19 @@ internal sealed class HeadlessEdge:IAsyncDisposable {
     /// <summary>ページが console に書いたもの。</summary>
     internal List<string> Lines{get;}=[];
 
-    private HeadlessEdge(ProcessStartInfo Info)=>this.Browser=Process.Start(Info)!;
-    internal static async Task<HeadlessEdge> Start(string Profile){
-        Directory.CreateDirectory(Profile);
+    private readonly string Profile;
+
+    private HeadlessEdge(ProcessStartInfo Info,string Profile){
+        this.Profile=Profile;
+        this.Browser=Process.Start(Info)!;
+    }
+    internal static async Task<HeadlessEdge> Start(){
+        // 普段のブラウザーと同じく、利用者の一時フォルダーに置く。作業場所が HDD だと、読み直しの時間がその書き込みで決まってしまう。
+        var Profile=Directory.CreateTempSubdirectory("aige-edge-").FullName;
         var Info=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"Microsoft","Edge","Application","msedge.exe")){UseShellExecute=false,CreateNoWindow=true};
         foreach(var Item in new[]{"--headless=new","--no-first-run","--disable-extensions","--disable-background-networking","--disable-sync","--mute-audio","--remote-debugging-port=0",
             "--enable-unsafe-webgpu","--enable-unsafe-swiftshader","--use-webgpu-adapter=swiftshader","--user-data-dir="+Profile,"about:blank"}){Info.ArgumentList.Add(Item);}
-        var Made=new HeadlessEdge(Info);
+        var Made=new HeadlessEdge(Info,Profile);
         try{
             Made.Job.Add(Made.Browser);
             var PortFile=Path.Combine(Profile,"DevToolsActivePort");
@@ -85,5 +91,10 @@ internal sealed class HeadlessEdge:IAsyncDisposable {
         this.Job.Dispose();
         await this.Browser.WaitForExitAsync();
         this.Browser.Dispose();
+        // 子のプロセスが、少しの間ファイルをつかんでいることがある。
+        for(var Try=0;Directory.Exists(this.Profile)&&Try<20;Try++){
+            try{Directory.Delete(this.Profile,true);}
+            catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){await Task.Delay(250);}
+        }
     }
 }

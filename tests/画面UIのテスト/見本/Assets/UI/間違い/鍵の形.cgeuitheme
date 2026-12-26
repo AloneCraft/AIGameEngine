@@ -1,0 +1,14 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rules": {
+    "item@3": {},
+    "item@1#保存": {},
+    "item#": {},
+    "item#保存@1": {},
+    "screen@1": {},
+    "cursor#印": {},
+    "menu:selected": {},
+    "value:disabled": {},
+    "item:": {}
+  }
+}

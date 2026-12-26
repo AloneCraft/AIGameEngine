@@ -33,7 +33,7 @@
     "id": "push-at-centre",
     "breaks": "浮く力を重心だけに掛ける",
     "file": "src/Runtime/Physics/WaterFloat.cs",
-    "find": "var Raise=Heavy*Gravity*Soft;",
+    "find": "var Raise=Heavy*Strength*Soft;",
     "replace": "var Raise=default(Fixed64);",
     "caughtBy": [
       "upright"

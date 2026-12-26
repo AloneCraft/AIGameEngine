@@ -1,0 +1,113 @@
+[
+  {
+    "id": "one-tick",
+    "breaks": "1 フレームに 1 刻みしか進めず、遅い描画で粒が遅れる",
+    "file": "src/Engine/Rendering/Effects/EffectBatch.cs",
+    "find": "var Lost=Math.Max(Ticks.Count-MaximumTicks,0);",
+    "replace": "var Lost=Math.Max(Ticks.Count-1,0);",
+    "caughtBy": [
+      "particles"
+    ]
+  },
+  {
+    "id": "world-float",
+    "breaks": "世界の場所を float に直してから差を取る",
+    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "find": "if(!(Placed.Pose.Place-Used.Place).TryToSingle(out var Origin)){ Origin=Vector3.Zero; }",
+    "replace": "Placed.Pose.Place.TryToSingle(out var Origin);\n        Used.Place.TryToSingle(out var Fixed);\n        Origin-=Fixed;",
+    "caughtBy": [
+      "particles"
+    ]
+  },
+  {
+    "id": "ignore-owner",
+    "breaks": "粒を持つ物の番号を見ず、どの粒も 1 つ目の物の値で動かす",
+    "file": "src/Kernels/Writers/KernelWriter.Particles.cs",
+    "find": "this.Line($\"Owner=Data[{Plan(Bank)}+{Program.WordOf(KernelParticles.Owner)}u*Capacity+{Row}];\");",
+    "replace": "this.Line(\"Owner=0u;\");",
+    "caughtBy": [
+      "particles"
+    ]
+  },
+  {
+    "id": "encoded-color",
+    "breaks": "線形の輝度でなく、対数に符号化した色を渡す",
+    "file": "src/Kernels/Writers/KernelWriter.Particles.cs",
+    "find": "        if(Result.Type.Find(\"Position\") is { } Position){\n",
+    "replace": "        if(Result.Type.Find(\"Color\") is { } Color){\n            var Shade=this.Value(new MemberExpression(new VariableExpression(Result),Color));\n            this.Line($\"{Shade}=log2({Shade}+{this.NameOf(KernelType.Vector3)}(1.0,1.0,1.0));\");\n        }\n        if(Result.Type.Find(\"Position\") is { } Position){\n",
+    "caughtBy": [
+      "particles",
+      "pictures"
+    ]
+  },
+  {
+    "id": "ignore-depth",
+    "breaks": "景色の深度を見ずに、壁の手前へ描く",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "float soft = sceneDistance > 0.0 ? saturate((sceneDistance - reach) / max(size * (smoke ? 0.5 : 0.1), 1e-4)) : 1.0;\n    soft *=",
+    "replace": "float soft = 1.0;\n    soft *=",
+    "caughtBy": [
+      "pictures"
+    ]
+  },
+  {
+    "id": "keep-old",
+    "breaks": "長く止まった後や世界を作り直した後も、残った粒を捨てない",
+    "file": "src/Engine/Rendering/Effects/EffectSchedule.cs",
+    "find": "if(!this.HasStarted||Passed is 0u or >LongestGap){",
+    "replace": "if(!this.HasStarted){",
+    "caughtBy": [
+      "particles"
+    ]
+  },
+  {
+    "id": "near-first",
+    "breaks": "煙を手前から並べる",
+    "file": "src/Kernels/Writers/KernelWriter.Particles.cs",
+    "find": "|(65535u-{this.NameOf(KernelType.UInt)}(Depth));",
+    "replace": "|{this.NameOf(KernelType.UInt)}(Depth);",
+    "caughtBy": [
+      "particles"
+    ]
+  },
+  {
+    "id": "lose-fraction",
+    "breaks": "1 個に満たない分を捨てる",
+    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "find": "MathF.Max(Owed-Whole*this.TickRate,0f)",
+    "replace": "0f",
+    "caughtBy": [
+      "placement"
+    ]
+  },
+  {
+    "id": "no-limit",
+    "breaks": "並べ替えられる数より多い煙を止めない",
+    "file": "src/Kernels/Lowering/StageReader.cs",
+    "find": "{ Most=KernelProgram.MaximumSorted; }",
+    "replace": "{ Most=KernelProgram.MaximumCapacity; }",
+    "caughtBy": [
+      "birth-errors"
+    ]
+  },
+  {
+    "id": "whole-capacity",
+    "breaks": "生きている数によらず、置き場の全部の計算を呼ぶ",
+    "file": "src/Kernels/Shared/EffectKernels.cs",
+    "find": "Args[UpdateArgs]=BlocksOf(Total);",
+    "replace": "Args[UpdateArgs]=BlocksOf(Plan.Capacity);",
+    "caughtBy": [
+      "particles"
+    ]
+  },
+  {
+    "id": "draw-again",
+    "breaks": "まとめて描く粒を、4 回ずつ描く",
+    "file": "src/Kernels/Shared/EffectKernels.cs",
+    "find": "        Args[AllArgs+1u]=1u;",
+    "replace": "        Args[AllArgs+1u]=4u;",
+    "caughtBy": [
+      "cost"
+    ]
+  }
+]

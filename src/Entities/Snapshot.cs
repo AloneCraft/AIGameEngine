@@ -26,25 +26,34 @@ public sealed record EcsSnapshotComponentData(string TypeId,bool Enabled,byte[]P
 public sealed record EcsSnapshotEntityData(WorldCellId Cell,PersistentEntityId Persistent,string ArchetypeKey,bool Enabled,IReadOnlyList<EcsSnapshotComponentData>Components);
 
 public sealed class EcsSnapshotDocument {
-    internal EcsSnapshotDocument(string SchemaFingerprint,ulong Tick,string StateHash,string EventHash,IReadOnlyList<WorldCellId>CapturedCells,IReadOnlyList<EcsSnapshotEntityData>Entities){
+    internal EcsSnapshotDocument(string SchemaFingerprint,ulong Tick,string StateHash,string EventHash,IReadOnlyList<WorldCellId>CapturedCells,IReadOnlyList<EcsSnapshotEntityData>Entities,EcsSnapshotSceneState?Scene=null){
         this.SchemaFingerprint=SchemaFingerprint;
         this.Tick=Tick;
         this.StateHash=StateHash;
         this.EventHash=EventHash;
         this.CapturedCells=CapturedCells;
         this.Entities=Entities;
+        this.Scene=Scene;
     }
     public string SchemaFingerprint{get;}
     public ulong Tick{get;}
     public string StateHash{get;}
     public string EventHash{get;}
     public IReadOnlyList<WorldCellId>CapturedCells{get;}
+    /// <summary>区画の Entity。区画に属さない物は入らない。</summary>
     public IReadOnlyList<EcsSnapshotEntityData>Entities{get;}
+    /// <summary>区画に属さない部分。区画だけの保存（版 2）と、保留中の区画には無い。</summary>
+    internal EcsSnapshotSceneState?Scene{get;}
 }
 
 public sealed class EcsSnapshotPending {
-    internal EcsSnapshotPending(EcsSnapshotDocument Document){ this.Document=Document; }
+    internal EcsSnapshotPending(EcsSnapshotDocument Document,EcsSnapshotHandles Handles){
+        this.Document=Document;
+        this.Handles=Handles;
+    }
     internal EcsSnapshotDocument Document{get;}
+    /// <summary>先に読み直した、区画に属さない物。後から読み込む区画の物が指す相手になる。</summary>
+    internal EcsSnapshotHandles Handles{get;}
     public int CellCount=>this.Document.CapturedCells.Count;
     public int EntityCount=>this.Document.Entities.Count;
     public bool IsEmpty=>this.CellCount==0;
@@ -238,18 +247,28 @@ public static class EcsSnapshotComponentCodec<T>where T:struct {
 
 public static class EcsSnapshotArtifactCodec {
     private static readonly byte[]Magic=Encoding.ASCII.GetBytes("CGECSNP1");
-    private const uint Version=2;
+    /// <summary>区画だけの保存。</summary>
+    private const uint CellVersion=2;
+    /// <summary>区画の部分は版 2 と同じ形で、後ろに区画に属さない部分が続く。</summary>
+    private const uint SceneVersion=3;
+    /// <summary>位置表の番号の上限。壊れた保存の番号で、表を際限なく広げない。</summary>
+    private const int MaximumSlots=10_000_000;
     private const int HeaderSize=80;
     private const int MaximumArtifactBytes=512*1024*1024;
-    public static byte[]Write(string SchemaFingerprint,ulong Tick,string EventHash,IEnumerable<WorldCellId>CapturedCells,IEnumerable<EcsSnapshotEntityData>Entities){
+    /// <summary>区画だけの保存を書く。読み直しても、区画に属さない物は変わらない。</summary>
+    public static byte[]Write(string SchemaFingerprint,ulong Tick,string EventHash,IEnumerable<WorldCellId>CapturedCells,IEnumerable<EcsSnapshotEntityData>Entities)=>
+        Write(SchemaFingerprint,Tick,EventHash,CapturedCells,Entities,null);
+    internal static byte[]Write(string SchemaFingerprint,ulong Tick,string EventHash,IEnumerable<WorldCellId>CapturedCells,IEnumerable<EcsSnapshotEntityData>Entities,EcsSnapshotSceneState?Scene){
         if(!IsHash(SchemaFingerprint)){ throw new ArgumentException("Snapshot schema fingerprint must be canonical SHA-256.",nameof(SchemaFingerprint)); }
         if(!IsHash(EventHash)){ throw new ArgumentException("Snapshot event hash must be canonical SHA-256.",nameof(EventHash)); }
         var Cells=CapturedCells.Distinct().Order().ToArray();
         if(Cells.Any(static Cell=>!Cell.IsValid)){ throw new ArgumentException("Snapshot captured cells must be valid.",nameof(CapturedCells)); }
         var CellSet=Cells.ToHashSet();
         EcsSnapshotEntityData[]OrderedEntities=Entities.Select(Canonicalize).OrderBy(static Entity=>Entity.Cell).ThenBy(static Entity=>Entity.Persistent.ToString(),StringComparer.Ordinal).ToArray();
+        Scene=Canonicalize(Scene);
         ValidateCanonical(Cells,OrderedEntities,CellSet);
-        byte[]StateSection=WriteStateSection(Cells,OrderedEntities);
+        ValidateScene(Scene,OrderedEntities);
+        byte[]StateSection=WriteStateSection(Cells,OrderedEntities,Scene);
         string StateHash=Hash(StateSection);
         byte[]Payload;
         using(var Stream=new MemoryStream()){
@@ -258,25 +277,29 @@ public static class EcsSnapshotArtifactCodec {
             Writer.Write(Convert.FromHexString(StateHash));
             Writer.Write(Convert.FromHexString(EventHash));
             Writer.Write(StateSection);
+            WriteGenerations(Writer,Scene);
             Writer.Flush();
             Payload=Stream.ToArray();
         }
         if(Payload.Length>MaximumArtifactBytes){ throw new InvalidOperationException("Snapshot artifact exceeds the maximum size."); }
         byte[]Result=new byte[checked(HeaderSize+Payload.Length)];
         Magic.CopyTo(Result,0);
-        BinaryPrimitives.WriteUInt32LittleEndian(Result.AsSpan(8),Version);
+        BinaryPrimitives.WriteUInt32LittleEndian(Result.AsSpan(8),Scene is null?CellVersion:SceneVersion);
         BinaryPrimitives.WriteInt32LittleEndian(Result.AsSpan(12),Payload.Length);
         Convert.FromHexString(SchemaFingerprint).CopyTo(Result,16);
         SHA256.HashData(Payload).CopyTo(Result,48);
         Payload.CopyTo(Result,HeaderSize);
         return Result;
     }
-    /// <summary>現在の版の Snapshot だけを読む。1.0 までセーブは互換を約束しないので、旧版は保存し直すよう案内して拒否する（ADR-0098 §5 の D）。</summary>
+    /// <summary>
+    /// 版 2（区画だけ）と版 3 の Snapshot を読む。区画の部分の形は同じなので、版 2 はそのまま読める。
+    /// 版 1 は数値の形が違う。1.0 までセーブは互換を約束しないので、保存し直すよう案内して拒否する（ADR-0098 §5 の D）。
+    /// </summary>
     public static bool TryRead(ReadOnlySpan<byte>Artifact,string ExpectedSchema,out EcsSnapshotDocument?Document,out EcsSnapshotError Error){
         Document=null;
         if(Artifact.Length<HeaderSize||!Artifact[..Magic.Length].SequenceEqual(Magic)){ Error=Create(EcsSnapshotErrorCode.InvalidHeader,"Snapshot magic/header is invalid.");return false; }
         var FormatVersion=BinaryPrimitives.ReadUInt32LittleEndian(Artifact[8..]);
-        if(FormatVersion!=Version){ Error=Create(EcsSnapshotErrorCode.UnsupportedVersion,$"Snapshot version {FormatVersion} is unsupported; this engine reads only version {Version}. Save the world again with this engine version.");return false; }
+        if(FormatVersion is not(CellVersion or SceneVersion)){ Error=Create(EcsSnapshotErrorCode.UnsupportedVersion,$"Snapshot version {FormatVersion} is unsupported; this engine reads only versions {CellVersion} and {SceneVersion}. Save the world again with this engine version.");return false; }
         int PayloadLength=BinaryPrimitives.ReadInt32LittleEndian(Artifact[12..]);
         if(PayloadLength<72||PayloadLength>MaximumArtifactBytes||Artifact.Length!=HeaderSize+PayloadLength){ Error=Create(EcsSnapshotErrorCode.InvalidLength,"Snapshot payload length is invalid.");return false; }
         string Schema=Convert.ToHexString(Artifact.Slice(16,32)).ToLowerInvariant();
@@ -294,55 +317,109 @@ public static class EcsSnapshotArtifactCodec {
             long StateOffset=Stream.Position;
             WorldCellId[]Cells=ReadCells(Reader);
             EcsSnapshotEntityData[]Entities=ReadEntities(Reader,Cells.ToHashSet());
+            var Scene=FormatVersion==SceneVersion?ReadScene(Reader):null;
+            int StateEnd=(int)Stream.Position;
+            Scene=ReadGenerations(Reader,Scene);
             if(Stream.Position!=Stream.Length){ throw new InvalidDataException("Snapshot payload has trailing bytes."); }
-            string ActualStateHash=Hash(Payload[(int)StateOffset..].ToArray());
+            string ActualStateHash=Hash(Payload[(int)StateOffset..StateEnd].ToArray());
             if(!string.Equals(StateHash,ActualStateHash,StringComparison.Ordinal)){ Error=Create(EcsSnapshotErrorCode.ChecksumMismatch,"Snapshot deterministic state hash is invalid.");return false; }
             if(!IsHash(EventHash)){ throw new InvalidDataException("Snapshot event hash is invalid."); }
-            Document=new EcsSnapshotDocument(Schema,Tick,StateHash,EventHash,Cells,Entities);
+            ValidateScene(Scene,Entities);
+            Document=new EcsSnapshotDocument(Schema,Tick,StateHash,EventHash,Cells,Entities,Scene);
             Error=EcsSnapshotError.None;
             return true;
         } catch(Exception Ex)when(Ex is EndOfStreamException or InvalidDataException or IOException or ArgumentException or OverflowException){ Error=Create(EcsSnapshotErrorCode.InvalidPayload,$"Snapshot payload is invalid: {Ex.Message}");return false; }
     }
-    public static byte[]Merge(EcsSnapshotDocument Previous,string SchemaFingerprint,ulong Tick,string EventHash,IEnumerable<WorldCellId>CapturedCells,IEnumerable<EcsSnapshotEntityData>Entities){
+    public static byte[]Merge(EcsSnapshotDocument Previous,string SchemaFingerprint,ulong Tick,string EventHash,IEnumerable<WorldCellId>CapturedCells,IEnumerable<EcsSnapshotEntityData>Entities)=>
+        Merge(Previous,SchemaFingerprint,Tick,EventHash,CapturedCells,Entities,null);
+    /// <summary>前の保存から、今は読み込まれていない区画だけを引き継ぐ。区画に属さない部分は、いつも全部が World にあるので <paramref name="Scene"/> で置き換える。</summary>
+    internal static byte[]Merge(EcsSnapshotDocument Previous,string SchemaFingerprint,ulong Tick,string EventHash,IEnumerable<WorldCellId>CapturedCells,IEnumerable<EcsSnapshotEntityData>Entities,EcsSnapshotSceneState?Scene){
         ArgumentNullException.ThrowIfNull(Previous);
         if(!string.Equals(Previous.SchemaFingerprint,SchemaFingerprint,StringComparison.Ordinal)){ throw new InvalidOperationException("A snapshot can only merge with the current schema."); }
         WorldCellId[]ReplacementCells=CapturedCells.Distinct().ToArray();
         var Replacement=ReplacementCells.ToHashSet();
         var MergedCells=Previous.CapturedCells.Where(Cell=>!Replacement.Contains(Cell)).Concat(ReplacementCells);
-        var MergedEntities=Previous.Entities.Where(Entity=>!Replacement.Contains(Entity.Cell)).Concat(Entities);
-        return Write(SchemaFingerprint,Tick,EventHash,MergedCells,MergedEntities);
+        // 引き継ぐ区画から場面へ移った物は、今の場面の側だけを残す。
+        var Moved=(Scene?.Entities??[]).Select(static Entity=>Entity.Data.Persistent).ToHashSet();
+        var MergedEntities=Previous.Entities.Where(Entity=>!Replacement.Contains(Entity.Cell)&&!Moved.Contains(Entity.Persistent)).Concat(Entities);
+        return Write(SchemaFingerprint,Tick,EventHash,MergedCells,MergedEntities,Scene);
     }
     internal static EcsSnapshotDocument Filter(EcsSnapshotDocument Source,IReadOnlySet<WorldCellId>Cells){
         WorldCellId[]FilteredCells=Source.CapturedCells.Where(Cells.Contains).ToArray();
         EcsSnapshotEntityData[]FilteredEntities=Source.Entities.Where(Entity=>Cells.Contains(Entity.Cell)).ToArray();
         return new EcsSnapshotDocument(Source.SchemaFingerprint,Source.Tick,Source.StateHash,Source.EventHash,FilteredCells,FilteredEntities);
     }
-    internal static EcsSnapshotDocument CreateDocument(string Schema,ulong Tick,string EventHash,IEnumerable<WorldCellId>CapturedCells,IEnumerable<EcsSnapshotEntityData>Entities){
+    internal static EcsSnapshotDocument CreateDocument(string Schema,ulong Tick,string EventHash,IEnumerable<WorldCellId>CapturedCells,IEnumerable<EcsSnapshotEntityData>Entities,EcsSnapshotSceneState?Scene){
         if(!IsHash(Schema)||!IsHash(EventHash)){ throw new ArgumentException("Snapshot hashes must be canonical."); }
         var Cells=CapturedCells.Distinct().Order().ToArray();
         if(Cells.Any(static Cell=>!Cell.IsValid)){ throw new ArgumentException("Snapshot cells must be valid."); }
         var Ordered=Entities.Select(Canonicalize).OrderBy(static Entity=>Entity.Cell).ThenBy(static Entity=>Entity.Persistent.ToString(),StringComparer.Ordinal).ToArray();
+        Scene=Canonicalize(Scene);
         ValidateCanonical(Cells,Ordered,Cells.ToHashSet());
-        var StateSection=WriteStateSection(Cells,Ordered);
+        ValidateScene(Scene,Ordered);
+        var StateSection=WriteStateSection(Cells,Ordered,Scene);
         if(StateSection.Length>MaximumArtifactBytes-72){ throw new InvalidOperationException("Normalized snapshot exceeds the maximum size."); }
-        return new EcsSnapshotDocument(Schema,Tick,Hash(StateSection),EventHash,Cells,Ordered);
+        return new EcsSnapshotDocument(Schema,Tick,Hash(StateSection),EventHash,Cells,Ordered,Scene);
     }
     private static EcsSnapshotEntityData Canonicalize(EcsSnapshotEntityData Entity)=>Entity with{Components=Entity.Components.OrderBy(static Component=>Component.TypeId,StringComparer.Ordinal).Select(static Component=>Component with{Payload=(byte[])Component.Payload.Clone()}).ToArray()};
     private static void ValidateCanonical(WorldCellId[]Cells,EcsSnapshotEntityData[]Entities,HashSet<WorldCellId>CellSet){
         var Persistent=new HashSet<PersistentEntityId>();
         foreach(var Entity in Entities){
             if(!Entity.Cell.IsValid||!Entity.Persistent.IsValid||!CellSet.Contains(Entity.Cell)){ throw new ArgumentException("Snapshot entity identity or captured cell is invalid."); }
-            if(!IsHash(Entity.ArchetypeKey)){ throw new ArgumentException("Snapshot archetype key must be canonical SHA-256."); }
             if(!Persistent.Add(Entity.Persistent)){ throw new ArgumentException("Snapshot persistent entity IDs must be globally unique."); }
-            string?Previous=null;
-            foreach(var Component in Entity.Components){
-                if(string.IsNullOrWhiteSpace(Component.TypeId)||Component.Payload is null||Component.Payload.Length==0){ throw new ArgumentException("Snapshot component metadata/payload is invalid."); }
-                if(Previous is not null&&string.CompareOrdinal(Previous,Component.TypeId)>=0){ throw new ArgumentException("Snapshot components must have unique canonical order."); }
-                Previous=Component.TypeId;
-            }
+            ValidateComponents(Entity);
         }
     }
-    private static byte[]WriteStateSection(IReadOnlyList<WorldCellId>Cells,IReadOnlyList<EcsSnapshotEntityData>Entities){
+    private static void ValidateComponents(EcsSnapshotEntityData Entity){
+        if(!IsHash(Entity.ArchetypeKey)){ throw new ArgumentException("Snapshot archetype key must be canonical SHA-256."); }
+        string?Previous=null;
+        foreach(var Component in Entity.Components){
+            if(string.IsNullOrWhiteSpace(Component.TypeId)||Component.Payload is null||Component.Payload.Length==0){ throw new ArgumentException("Snapshot component metadata/payload is invalid."); }
+            if(Previous is not null&&string.CompareOrdinal(Previous,Component.TypeId)>=0){ throw new ArgumentException("Snapshot components must have unique canonical order."); }
+            Previous=Component.TypeId;
+        }
+    }
+    private static EcsSnapshotSceneState?Canonicalize(EcsSnapshotSceneState?Scene)=>
+        Scene is null?null:Scene with{Entities=[..Scene.Entities.OrderBy(static Entity=>Entity.Handle.Index).Select(static Entity=>Entity with{Data=Canonicalize(Entity.Data)})]};
+    /// <summary>番号の重なり、相手のいない番号、抜けのある順番を、World に触れる前に見つける。</summary>
+    private static void ValidateScene(EcsSnapshotSceneState?Scene,EcsSnapshotEntityData[]CellEntities){
+        if(Scene is null){ return; }
+        var SceneSlots=new HashSet<int>();
+        void AddScene(SceneInstance Handle){
+            if((uint)Handle.Slot>=MaximumSlots||Handle.Version<=0||!SceneSlots.Add(Handle.Slot)){ throw new ArgumentException("Snapshot scene handles must be valid and unique."); }
+        }
+        foreach(var Entry in Scene.Scenes){ AddScene(Entry.Handle); }
+        var Alive=SceneSlots.ToHashSet();
+        foreach(var Handle in Scene.FreeScenes){ AddScene(Handle); }
+        var Slots=new HashSet<int>();
+        void AddEntity(Entity Handle){
+            if((uint)Handle.Index>=MaximumSlots||Handle.Generation==0||!Slots.Add(Handle.Index)){ throw new ArgumentException("Snapshot entity handles must be valid and unique."); }
+        }
+        var Persistent=CellEntities.Select(static Entity=>Entity.Persistent).ToHashSet();
+        var Rows=new Dictionary<string,HashSet<int>>(StringComparer.Ordinal);
+        var Previous=-1;
+        foreach(var Entity in Scene.Entities){
+            AddEntity(Entity.Handle);
+            if(Entity.Handle.Index<=Previous){ throw new ArgumentException("Snapshot scene entities are not canonically ordered."); }
+            Previous=Entity.Handle.Index;
+            if(Entity.Data.Cell.IsValid||(Entity.SceneSlot!=-1&&!Alive.Contains(Entity.SceneSlot))){ throw new ArgumentException("Snapshot scene entity has an invalid owner."); }
+            if(Entity.Data.Persistent.IsValid&&!Persistent.Add(Entity.Data.Persistent)){ throw new ArgumentException("Snapshot persistent entity IDs must be globally unique."); }
+            ValidateComponents(Entity.Data);
+            if(!Rows.TryGetValue(Entity.Data.ArchetypeKey,out var Used)){ Rows.Add(Entity.Data.ArchetypeKey,Used=[]); }
+            if(Entity.Row<0||!Used.Add(Entity.Row)){ throw new ArgumentException("Snapshot scene entity rows must be unique."); }
+        }
+        if(Rows.Values.Any(static Used=>Used.Max()!=Used.Count-1)){ throw new ArgumentException("Snapshot scene entity rows must be contiguous."); }
+        foreach(var Entry in Scene.Scenes){
+            foreach(var Reference in Entry.Entities.Prepend(Entry.Root)){
+                if(!Reference.Persistent.IsValid&&Reference.Slot!=-1&&!Slots.Contains(Reference.Slot)){ throw new ArgumentException("Snapshot scene refers to a missing entity."); }
+            }
+        }
+        foreach(var Handle in Scene.FreeEntities){ AddEntity(Handle); }
+        for(var Index=0;Index<Scene.Ordinals.Count;Index++){
+            if(Scene.Ordinals[Index].Value<=0||(Index>0&&Scene.Ordinals[Index-1].Key>=Scene.Ordinals[Index].Key)){ throw new ArgumentException("Snapshot scene ordinals are not canonical."); }
+        }
+    }
+    private static byte[]WriteStateSection(IReadOnlyList<WorldCellId>Cells,IReadOnlyList<EcsSnapshotEntityData>Entities,EcsSnapshotSceneState?Scene){
         using var Stream=new MemoryStream();
         using var Writer=new BinaryWriter(Stream,new UTF8Encoding(false),true);
         Writer.Write(Cells.Count);
@@ -351,14 +428,93 @@ public static class EcsSnapshotArtifactCodec {
         foreach(var Entity in Entities){
             WriteString(Writer,Entity.Cell.ToString());
             WriteString(Writer,Entity.Persistent.ToString());
-            Writer.Write(Convert.FromHexString(Entity.ArchetypeKey));
-            Writer.Write(Entity.Enabled);
-            Writer.Write(Entity.Components.Count);
-            foreach(var Component in Entity.Components){ WriteString(Writer,Component.TypeId);Writer.Write(Component.Enabled);Writer.Write(Component.Payload.Length);Writer.Write(Component.Payload); }
+            WriteComponents(Writer,Entity);
         }
+        if(Scene is not null){ WriteScene(Writer,Scene); }
         Writer.Flush();
         return Stream.ToArray();
     }
+    private static void WriteComponents(BinaryWriter Writer,EcsSnapshotEntityData Entity){
+        Writer.Write(Convert.FromHexString(Entity.ArchetypeKey));
+        Writer.Write(Entity.Enabled);
+        Writer.Write(Entity.Components.Count);
+        foreach(var Component in Entity.Components){ WriteString(Writer,Component.TypeId);Writer.Write(Component.Enabled);Writer.Write(Component.Payload.Length);Writer.Write(Component.Payload); }
+    }
+    private static void WriteScene(BinaryWriter Writer,EcsSnapshotSceneState Scene){
+        Writer.Write(Scene.Entities.Count);
+        foreach(var Entity in Scene.Entities){
+            Writer.Write(Entity.Handle.Index);
+            Writer.Write(Entity.SceneSlot);
+            Writer.Write(Entity.Row);
+            Writer.Write(Entity.Data.Persistent.IsValid);
+            if(Entity.Data.Persistent.IsValid){ WriteString(Writer,Entity.Data.Persistent.ToString()); }
+            WriteComponents(Writer,Entity.Data);
+        }
+        Writer.Write(Scene.Scenes.Count);
+        foreach(var Entry in Scene.Scenes){
+            Writer.Write(Entry.Handle.Slot);
+            Writer.Write(Entry.Definition is not null);
+            if(Entry.Definition is not null){ WriteString(Writer,Entry.Definition); }
+            WriteReference(Writer,Entry.Root);
+            Writer.Write(Entry.Entities.Count);
+            foreach(var Reference in Entry.Entities){ WriteReference(Writer,Reference); }
+        }
+        Writer.Write(Scene.FreeEntities.Count);
+        foreach(var Handle in Scene.FreeEntities){ Writer.Write(Handle.Index); }
+        Writer.Write(Scene.FreeScenes.Count);
+        foreach(var Handle in Scene.FreeScenes){ Writer.Write(Handle.Slot); }
+        Writer.Write(Scene.Ordinals.Count);
+        foreach(var Pair in Scene.Ordinals){ Writer.Write(Pair.Key);Writer.Write(Pair.Value); }
+    }
+    /// <summary>
+    /// 番号の世代。同じ World の物かを見分け、別に起動した World では番号ごと同じに戻すために持つ。
+    /// 巻き戻すと世代だけが進むので、状態の要約値には入れない。
+    /// </summary>
+    private static void WriteGenerations(BinaryWriter Writer,EcsSnapshotSceneState?Scene){
+        if(Scene is null){ return; }
+        foreach(var Entity in Scene.Entities){ Writer.Write(Entity.Handle.Generation); }
+        foreach(var Entry in Scene.Scenes){ Writer.Write(Entry.Handle.Version); }
+        foreach(var Handle in Scene.FreeEntities){ Writer.Write(Handle.Generation); }
+        foreach(var Handle in Scene.FreeScenes){ Writer.Write(Handle.Version); }
+    }
+    private static void WriteReference(BinaryWriter Writer,EcsSnapshotReference Reference){
+        Writer.Write(Reference.Persistent.IsValid);
+        if(Reference.Persistent.IsValid){ WriteString(Writer,Reference.Persistent.ToString()); } else { Writer.Write(Reference.Slot); }
+    }
+    private static EcsSnapshotReference ReadReference(BinaryReader Reader)=>
+        ReadFlag(Reader)?EcsSnapshotReference.Of(ReadPersistent(Reader)):EcsSnapshotReference.At(Reader.ReadInt32());
+    private static EcsSnapshotSceneState ReadScene(BinaryReader Reader){
+        var Entities=new EcsSnapshotSceneEntity[ReadCount(Reader,"scene entity")];
+        for(var Index=0;Index<Entities.Length;Index++){
+            var Handle=new Entity(Reader.ReadInt32());
+            var SceneSlot=Reader.ReadInt32();
+            var Row=Reader.ReadInt32();
+            var Persistent=ReadFlag(Reader)?ReadPersistent(Reader):default;
+            Entities[Index]=new(Handle,SceneSlot,Row,ReadComponents(Reader,default,Persistent));
+        }
+        var Scenes=new EcsSnapshotSceneInstance[ReadCount(Reader,"scene")];
+        for(var Index=0;Index<Scenes.Length;Index++){
+            var Handle=new SceneInstance(Reader.ReadInt32(),1);
+            var Definition=ReadFlag(Reader)?ReadString(Reader):null;
+            var Root=ReadReference(Reader);
+            var Members=new EcsSnapshotReference[ReadCount(Reader,"scene member")];
+            for(var Member=0;Member<Members.Length;Member++){ Members[Member]=ReadReference(Reader); }
+            Scenes[Index]=new(Handle,Definition,Root,Members);
+        }
+        var FreeEntities=new Entity[ReadCount(Reader,"free entity")];
+        for(var Index=0;Index<FreeEntities.Length;Index++){ FreeEntities[Index]=new(Reader.ReadInt32()); }
+        var FreeScenes=new SceneInstance[ReadCount(Reader,"free scene")];
+        for(var Index=0;Index<FreeScenes.Length;Index++){ FreeScenes[Index]=new(Reader.ReadInt32(),1); }
+        var Ordinals=new KeyValuePair<ulong,int>[ReadCount(Reader,"scene ordinal")];
+        for(var Index=0;Index<Ordinals.Length;Index++){ Ordinals[Index]=new(Reader.ReadUInt64(),Reader.ReadInt32()); }
+        return new(Entities,Scenes,FreeEntities,FreeScenes,Ordinals);
+    }
+    private static EcsSnapshotSceneState?ReadGenerations(BinaryReader Reader,EcsSnapshotSceneState?Scene)=>Scene is null?null:Scene with{
+        Entities=[..Scene.Entities.Select(Entity=>Entity with{Handle=new(Entity.Handle.Index,Reader.ReadUInt32())})],
+        Scenes=[..Scene.Scenes.Select(Entry=>Entry with{Handle=new(Entry.Handle.Slot,Reader.ReadInt32())})],
+        FreeEntities=[..Scene.FreeEntities.Select(Handle=>new Entity(Handle.Index,Reader.ReadUInt32()))],
+        FreeScenes=[..Scene.FreeScenes.Select(Handle=>new SceneInstance(Handle.Slot,Reader.ReadInt32()))],
+    };
     private static WorldCellId[]ReadCells(BinaryReader Reader){
         int Count=ReadCount(Reader,"captured cell",10_000_000);
         var Cells=new WorldCellId[Count];
@@ -378,29 +534,39 @@ public static class EcsSnapshotArtifactCodec {
         string?PreviousPersistent=null;
         for(int Index=0;Index<Count;Index++){
             if(!WorldCellId.TryParse(ReadString(Reader),out var Cell)||!Cells.Contains(Cell)){ throw new InvalidDataException("Snapshot entity cell is not captured."); }
-            PersistentEntityId Persistent;
-            try { Persistent=PersistentEntityId.Parse(ReadString(Reader)); }catch(FormatException){ throw new InvalidDataException("Snapshot persistent entity ID is invalid."); }
-            if(!Persistent.IsValid||!PersistentIds.Add(Persistent)){ throw new InvalidDataException("Snapshot persistent entity IDs are invalid or duplicated."); }
+            var Persistent=ReadPersistent(Reader);
+            if(!PersistentIds.Add(Persistent)){ throw new InvalidDataException("Snapshot persistent entity IDs are invalid or duplicated."); }
             if(Index>0&&(PreviousCell.CompareTo(Cell)>0||(PreviousCell==Cell&&string.CompareOrdinal(PreviousPersistent,Persistent.ToString())>=0))){ throw new InvalidDataException("Snapshot entities are not canonically ordered."); }
-            string ArchetypeKey=Convert.ToHexString(ReadExact(Reader,32)).ToLowerInvariant();
-            bool Enabled=Reader.ReadBoolean();
-            int ComponentCount=ReadCount(Reader,"component",128);
-            var Components=new EcsSnapshotComponentData[ComponentCount];
-            string?PreviousType=null;
-            for(int ComponentIndex=0;ComponentIndex<ComponentCount;ComponentIndex++){
-                string TypeId=ReadString(Reader);
-                if(string.IsNullOrWhiteSpace(TypeId)||(PreviousType is not null&&string.CompareOrdinal(PreviousType,TypeId)>=0)){ throw new InvalidDataException("Snapshot components are not canonically ordered and unique."); }
-                bool ComponentEnabled=Reader.ReadBoolean();
-                int Length=ReadCount(Reader,"component payload byte",64*1024*1024);
-                if(Length==0){ throw new InvalidDataException("Snapshot component payload is empty."); }
-                Components[ComponentIndex]=new EcsSnapshotComponentData(TypeId,ComponentEnabled,ReadExact(Reader,Length));
-                PreviousType=TypeId;
-            }
-            Entities[Index]=new EcsSnapshotEntityData(Cell,Persistent,ArchetypeKey,Enabled,Components);
+            Entities[Index]=ReadComponents(Reader,Cell,Persistent);
             PreviousCell=Cell;PreviousPersistent=Persistent.ToString();
         }
         return Entities;
     }
+    private static EcsSnapshotEntityData ReadComponents(BinaryReader Reader,WorldCellId Cell,PersistentEntityId Persistent){
+        string ArchetypeKey=Convert.ToHexString(ReadExact(Reader,32)).ToLowerInvariant();
+        bool Enabled=Reader.ReadBoolean();
+        int ComponentCount=ReadCount(Reader,"component",128);
+        var Components=new EcsSnapshotComponentData[ComponentCount];
+        string?PreviousType=null;
+        for(int ComponentIndex=0;ComponentIndex<ComponentCount;ComponentIndex++){
+            string TypeId=ReadString(Reader);
+            if(string.IsNullOrWhiteSpace(TypeId)||(PreviousType is not null&&string.CompareOrdinal(PreviousType,TypeId)>=0)){ throw new InvalidDataException("Snapshot components are not canonically ordered and unique."); }
+            bool ComponentEnabled=Reader.ReadBoolean();
+            int Length=ReadCount(Reader,"component payload byte",64*1024*1024);
+            if(Length==0){ throw new InvalidDataException("Snapshot component payload is empty."); }
+            Components[ComponentIndex]=new EcsSnapshotComponentData(TypeId,ComponentEnabled,ReadExact(Reader,Length));
+            PreviousType=TypeId;
+        }
+        return new EcsSnapshotEntityData(Cell,Persistent,ArchetypeKey,Enabled,Components);
+    }
+    private static PersistentEntityId ReadPersistent(BinaryReader Reader){
+        PersistentEntityId Persistent;
+        try { Persistent=PersistentEntityId.Parse(ReadString(Reader)); }catch(FormatException){ throw new InvalidDataException("Snapshot persistent entity ID is invalid."); }
+        return Persistent.IsValid?Persistent:throw new InvalidDataException("Snapshot persistent entity IDs are invalid or duplicated.");
+    }
+    private static bool ReadFlag(BinaryReader Reader)=>Reader.ReadByte() switch{ 0=>false,1=>true,_=>throw new InvalidDataException("Snapshot flag is invalid.") };
+    /// <summary>1 つに 1 バイト以上を使う物の数。残りのバイト数より多ければ、場所を確保する前に断る。</summary>
+    private static int ReadCount(BinaryReader Reader,string Name)=>ReadCount(Reader,Name,(int)(Reader.BaseStream.Length-Reader.BaseStream.Position));
     private static int ReadCount(BinaryReader Reader,string Name,int Maximum){ int Value=Reader.ReadInt32();if(Value<0||Value>Maximum){ throw new InvalidDataException($"Snapshot {Name} count is invalid."); }return Value; }
     private static byte[]ReadExact(BinaryReader Reader,int Length){ byte[]Bytes=Reader.ReadBytes(Length);if(Bytes.Length!=Length){ throw new EndOfStreamException(); }return Bytes; }
     private static void WriteString(BinaryWriter Writer,string Value){ byte[]Bytes=Encoding.UTF8.GetBytes(Value);if(Bytes.Length>ushort.MaxValue){ throw new InvalidOperationException("Snapshot string exceeds the canonical limit."); }Writer.Write((ushort)Bytes.Length);Writer.Write(Bytes); }

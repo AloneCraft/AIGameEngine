@@ -11,16 +11,19 @@ internal sealed class Convert(Source Source,Materials Materials){
     private readonly Fracture Cuts=new(Source,Materials,new(Source));
     private readonly Landscape Grounds=new(Source,Materials);
     internal Paper Cards { get; }=new(Source);
+    private readonly Panels Boards=new(Source,Materials);
+    private Placements? Placers;
     internal const string TransformType="CSharpGameEngine.Entities.Transform";
     private const double Half=0.70710678118654752;
     /// <summary>エディターでだけ見える部品と、場面では何もしない部品。</summary>
+    private static double FogAlbedo(Part Part,string Channel)=>Space.Linear(UnrealText.Number(UnrealText.Struct(Part.Value("VolumetricFogAlbedo")).GetValueOrDefault(Channel),255));
     private static readonly HashSet<string> Silent=new(StringComparer.Ordinal){
         "SceneComponent","BillboardComponent","ArrowComponent","DrawFrustumComponent","DrawSphereComponent","BrushComponent","ModelComponent",
         "SkyLightComponent","CapsuleComponent","BoxComponent","SphereComponent","PrimitiveComponent","ChildActorComponent","MaterialBillboardComponent","PhysicsConstraintComponent",
         // 地形の当たりは、見える区画の形が兼ねる。
         "LandscapeHeightfieldCollisionComponent",
         // 場所だけを決める部品。中身の動きは C# の側にある。
-        "SpringArmComponent","NavLinkRenderingComponent","ZoneGraphRenderingComponent","EQSRenderingComponent",
+        "SpringArmComponent","PhysicsControlComponent","PhysicsControlInitializerComponent","PhysicalAnimationComponent","NavLinkRenderingComponent","ZoneGraphRenderingComponent","EQSRenderingComponent",
     };
     internal Pieces Of(Part Part,string Key){
         var Result=new Pieces();
@@ -47,6 +50,20 @@ internal sealed class Convert(Source Source,Materials Materials){
                 Rotation=Turn(Rotation,[0,Half,0,Half]);
                 Scale=[1,1,1];
                 Result.Add(Windows+"Camera",new(){ ["Active"]=false,["FovY"]=FovY(Part.Number("FieldOfView",90)),["FarZ"]=20000 });
+                this.Effects(Part,Result);
+                break;
+            case "RadialForceComponent":
+                Result.Add(Source.Root+".UE.UE放射の力",new(){
+                    ["半径"]=Place_(Part.Number("Radius",200)),["力"]=Place_(Part.Number("ForceStrength",10)),["力積"]=Place_(Part.Number("ImpulseStrength",1000)),
+                    ["弱まる"]=Part.Value("Falloff")=="RIF_Linear",["速さとして"]=UnrealText.Bool(Part.Value("bImpulseVelChange"),false),["動く"]=UnrealText.Bool(Part.Value("bAutoActivate"),true),
+                });
+                break;
+            case "SceneCaptureComponent2D":
+                Rotation=Turn(Rotation,[0,Half,0,Half]);
+                Scale=[1,1,1];
+                if(UnrealText.Reference(Part.Value("TextureTarget")) is{ }Target&&UnrealImport.Source.Package(Target) is var Canvas&&Source.CanvasSize(Canvas) is var (Width,Height)){
+                    Result.Add(Windows+"SceneCapture",new(){ ["Name"]=Canvas,["Width"]=Width,["Height"]=Height,["FovY"]=FovY(Part.Number("FOVAngle",90),(double)Height/Width) });
+                }
                 break;
             case "SpringArmComponent":
                 Result.Add(Source.Root+".UE.UE腕",new(){
@@ -62,22 +79,29 @@ internal sealed class Convert(Source Source,Materials Materials){
                 Result.Add(Lighting+"ExponentialHeightFog",new(){
                     ["FogDensity"]=Place_(Part.Number("FogDensity",0.02)),["FogHeightFalloff"]=Place_(Part.Number("FogHeightFalloff",0.2)),
                     ["FogHeight"]=Place_(Part.World.Z*0.01),["Volumetric"]=UnrealText.Bool(Part.Value("bEnableVolumetricFog"),false),
+                    // UE の決まり：色は画面用の値（0〜255）で書き、計算は光の量で行う。
+                    ["VolumetricAlbedoR"]=Place_(FogAlbedo(Part,"R")),["VolumetricAlbedoG"]=Place_(FogAlbedo(Part,"G")),["VolumetricAlbedoB"]=Place_(FogAlbedo(Part,"B")),
+                    ["VolumetricDistanceMeters"]=Place_(Part.Number("VolumetricFogDistance",6000)*0.01),
+                    ["VolumetricScatteringDistribution"]=Place_(Part.Number("VolumetricFogScatteringDistribution",0.2)),
+                    ["VolumetricExtinctionScale"]=Place_(Part.Number("VolumetricFogExtinctionScale",1)),
                 });
                 break;
             case "VolumetricCloudComponent":Result.Add(Lighting+"VolumetricCloud");break;
             case "DecalComponent":this.Decal(Part,Result,ref Rotation,ref Scale);break;
             case "SkeletalMeshComponent":this.Skeletal(Part,Result);break;
             case "SplineComponent":Curve(Part,Result);break;
+            case "PCGComponent":(this.Placers??=new(Source,this,Materials)).Write(Part,Result);break;
             case "GeometryCollectionComponent":this.Cuts.Write(Part,Result);break;
             case "AudioComponent":this.Audio(Part,Result);break;
             case "PaperSpriteComponent":this.Cards.Write(Part,Result);break;
+            case "WidgetComponent":this.Boards.Write(Part,Result);break;
             case "PaperFlipbookComponent":this.Cards.WriteMoving(Part,Result);break;
             case "LandscapeComponent":
                 if(this.Grounds.Write(Part,Key) is{ }Ground){
                     Result.Add(Windows+"StaticMesh",new(){ ["AssetPath"]=Ground.Mesh });
                     if(Ground.Material.Length>0){ Result.Add(Windows+"MeshMaterials",new(){ ["Paths"]=Ground.Material }); }
                     Hide(Part,Result);
-                    Result.Add("CSharpGameEngine.Runtime.Physics.StaticMeshCollider",new(){ ["CollisionMeshPath"]=Ground.Mesh,["Layer"]=new JsonObject{ ["Value"]=0 } });
+                    Result.Add("CSharpGameEngine.Runtime.Physics.StaticMeshCollider",new(){ ["CollisionMeshPath"]=Ground.Mesh,["Layer"]=new JsonObject{ ["Value"]=0 },["Material"]=this.Hits.Surface(Part) });
                 }
                 break;
             case "NiagaraComponent" or "ParticleSystemComponent":
@@ -86,6 +110,12 @@ internal sealed class Convert(Source Source,Materials Materials){
                     ["素材"]=UnrealImport.Source.Package(UnrealText.Reference(Part.Value("Asset")??Part.Value("Template"))??""),["始める"]=UnrealText.Bool(Part.Value("bAutoActivate"),true),
                     ["値"]=string.Join(';',Niagara.Store(Part.Value("OverrideParameters")).Where(static Pair=>Pair.Key.StartsWith("User.",StringComparison.Ordinal)).Select(static Pair=>Pair.Key[5..]+"="+string.Join(',',Pair.Value.Select(static Item=>Item.ToString("R",CultureInfo.InvariantCulture))))),
                 });
+                break;
+            case "ProceduralMeshComponent":
+                // 形は図が作る。材質は、面の組の順に並べる。
+                Result.Add(Source.Root+".UE.UE手続きの形");
+                Result.Add(Windows+"MeshMaterials",new(){ ["Paths"]=string.Join('|',Part.Materials.Select(Materials.Import)) });
+                Hide(Part,Result);
                 break;
             default:
                 if(Part.Mesh is not null||Part.Instances is not null){
@@ -104,14 +134,10 @@ internal sealed class Convert(Source Source,Materials Materials){
         this.Mark(Part,Result);
         return Result;
     }
-    /// <summary>「,」で区切ったタグ。並びは「名前(番号)=値」の行に分かれている。</summary>
-    internal static string Tags(IEnumerable<UnrealObject?> Layers,string Name){
-        foreach(var Item in Layers){
-            if(Item is null){ continue; }
-            var Rows=Item.Properties.Where(Pair=>Pair.Key.StartsWith(Name+"(",StringComparison.Ordinal)).Select(static Pair=>UnrealText.Unquote(Pair.Value)).ToArray();
-            if(Rows.Length>0){ return string.Join(',',Rows); }
-        }
-        return "";
+    /// <summary>「,」で区切ったタグ。先の物が勝つ。どこにも書いていなければ null。</summary>
+    internal static string? Tags(IEnumerable<UnrealObject?> Layers){
+        if(Inherited.Read(Layers,"Tags") is not { } Written){ return null; }
+        return string.Join(',',UnrealText.Struct(Written).Values.Select(UnrealText.Unquote).Where(static Item=>Item.Length>0));
     }
     private static JsonObject Triple(string A,double X,string B,double Y,string C,double Z)=>new(){ [A]=Place_(X),[B]=Place_(Y),[C]=Place_(Z) };
     private static JsonObject Offset(string? Value){
@@ -144,11 +170,13 @@ internal sealed class Convert(Source Source,Materials Materials){
         });
         Result.Add(Character+"CharacterMotionState");
         Result.Add(Character+"MoveIntent");
+        // 行き先を決めたとき、道を探して歩く。
+        Result.Add("CSharpGameEngine.Navigation.NavAgent");
     }
     /// <summary>図から見える、部品の名前と種類。向きや大きさの決まりが UE と違う部品には、UE での置き方も書く。</summary>
     private void Mark(Part Part,Pieces Result){
         var Members=new JsonObject{ ["名前"]=Part.Name,["種類"]=Part.Class };
-        var Tags=string.Join(',',Part.Values.Where(static Pair=>Pair.Key.StartsWith("ComponentTags(",StringComparison.Ordinal)).Select(static Pair=>UnrealText.Unquote(Pair.Value)));
+        var Tags=string.Join(',',Inherited.Rows(Part.Values,"ComponentTags").Select(UnrealText.Unquote).Where(static Item=>Item.Length>0));
         if(Tags.Length>0){ Members["タグ"]=Tags; }
         if(UnrealText.Bool(Part.Value("bUsePawnControlRotation"),false)&&Part.Class!="SpringArmComponent"){ Members["目を合わせる"]=true; }
         if(Part.Class is "TextRenderComponent" or "SpotLightComponent" or "RectLightComponent" or "DirectionalLightComponent" or "CameraComponent" or "CineCameraComponent" or "DecalComponent"){
@@ -165,12 +193,13 @@ internal sealed class Convert(Source Source,Materials Materials){
             Members["大きさ"]=Triple("X",1,"Y",Part.Number("XScale",1),"Z",Part.Number("YScale",1));
             Members["ずれ"]=Place_(Part.Up);
         }
+        if(UnrealText.Reference(Part.Value("PhysicsControlAsset")) is { } Pulling){ Members["素材"]=UnrealImport.Source.Package(Pulling); }
         if(Part.CandelaScale!=0){ Members["明るさの倍率"]=Place_(Part.CandelaScale); }
         Result.Add(Source.Root+".UE.UE部品",Members);
     }
     private static JsonNode Place_(double Value)=>UnrealImport.Place.Round(Value);
     /// <summary>UE の画角は横。縦の画角（回転数）に直す。</summary>
-    private static JsonNode FovY(double Horizontal)=>Place_(2*Math.Atan(Math.Tan(Math.Clamp(Horizontal,5,170)*Math.PI/360)*9/16)/(2*Math.PI));
+    private static JsonNode FovY(double Horizontal,double Shape=9.0/16)=>Place_(2*Math.Atan(Math.Tan(Math.Clamp(Horizontal,5,170)*Math.PI/360)*Shape)/(2*Math.PI));
     internal static double[] Turn(double[] A,double[] B)=>[
         A[3]*B[0]+A[0]*B[3]+A[1]*B[2]-A[2]*B[1],A[3]*B[1]-A[0]*B[2]+A[1]*B[3]+A[2]*B[0],
         A[3]*B[2]+A[0]*B[1]-A[1]*B[0]+A[2]*B[3],A[3]*B[3]-A[0]*B[0]-A[1]*B[1]-A[2]*B[2]];
@@ -203,8 +232,13 @@ internal sealed class Convert(Source Source,Materials Materials){
     private void CopyModel(bool Again,string From,string To){
         if(!this.Copied.Add(To)){ return; }
         var Time=File.GetLastWriteTimeUtc(From);
+        var Listed=Path.ChangeExtension(From,".morph.json");
+        var Morphs="[]";
+        if(File.Exists(Listed)){ Morphs=File.ReadAllText(Listed); }
+        // 差分の名前が後から分かったときも、写し直す。
+        if(Morphs.Length>2&&File.GetLastWriteTimeUtc(Listed)>Time){ Time=File.GetLastWriteTimeUtc(Listed); }
         if(!Again&&File.Exists(To)&&File.GetLastWriteTimeUtc(To)==Time){ return; }
-        var Bytes=Glb.Tidy(File.ReadAllBytes(From));
+        var Bytes=Glb.Tidy(File.ReadAllBytes(From),Morphs);
         Glb.Repair(Bytes);
         Directory.CreateDirectory(Path.GetDirectoryName(To)!);
         File.WriteAllBytes(To,Bytes);
@@ -225,7 +259,7 @@ internal sealed class Convert(Source Source,Materials Materials){
         }));
         if(Paths.Trim('|').Length>0){ Result.Add(Windows+"MeshMaterials",new(){ ["Paths"]=Paths }); }
     }
-    private static void Hide(Part Part,Pieces Result){
+    internal static void Hide(Part Part,Pieces Result){
         Result.Add(Windows+"MeshVisibility",new(){ ["VisibleToCamera"]=Part.Visible,["CastsShadow"]=Part.Visible&&UnrealText.Bool(Part.Value("CastShadow"),true) });
     }
     private void Mesh(Part Part,Pieces Result,string Key){
@@ -461,6 +495,9 @@ internal sealed class Convert(Source Source,Materials Materials){
         Result.Add("CSharpGameEngine.Runtime.Animation.SkeletalMesh",new(){ ["AssetPath"]=Asset });
         this.Surfaces(Part,Result);
         Hide(Part,Result);
+        // 体の骨ごとの剛体。使うまでは止めておく。層は、歩く体を止めない「動く物」。
+        var Limp=UnrealText.Bool(UnrealText.Struct(Part.Value("BodyInstance")).GetValueOrDefault("bSimulatePhysics"),false);
+        if(Limp||Part.MayLimp){ Result.Add("CSharpGameEngine.Runtime.Animation.Ragdoll",new(){ ["Active"]=Limp,["Layer"]=new JsonObject{ ["Value"]=19 },["Joints"]=this.Figures?.Bodies.Of(Part.Mesh)??"" }); }
         var Data=UnrealText.Struct(Part.Value("AnimationData"));
         var Figure=UnrealText.Reference(Part.Value("AnimClass")) is { } Class?UnrealImport.Source.Package(Class):"";
         var Single=Part.Value("AnimationMode") is "AnimationSingleNode"||Figure.Length==0;
@@ -497,16 +534,38 @@ internal sealed class Convert(Source Source,Materials Materials){
         Result.Add(Windows+"AudioSource",new(){ ["Sound"]=Asset,["Volume"]=Place_(Part.Number("VolumeMultiplier",1)),["Pitch"]=Place_(Part.Number("PitchMultiplier",1)),
             ["Playing"]=UnrealText.Bool(Part.Value("bAutoActivate"),true) });
     }
-    /// <summary>後処理の設定。UE の手動の露出は、既定のカメラ（F4、1/60 秒、ISO 100）の露出から補正の分だけ明るくする。</summary>
-    internal static JsonObject PostProcess(string? Settings,bool Unbound,double Priority,double Blend,double[] HalfExtent){
-        const double CameraEv100=9.90689;
-        var Values=UnrealText.Struct(Settings);
-        bool Has(string Name)=>UnrealText.Bool(Values.GetValueOrDefault("bOverride_"+Name),false);
-        double Number(string Name,double Fallback){
-            if(!Has(Name)){ return Fallback; }
-            return UnrealText.Number(Values.GetValueOrDefault(Name),Fallback);
+    /// <summary>カメラの部品が持つ画面の効果と、映画用カメラの焦点。</summary>
+    private void Effects(Part Part,Pieces Result){
+        var Members=PostValues(UnrealText.Struct(Part.Value("PostProcessSettings")),Source.Miss);
+        // カメラが手動の露出を選んだときだけ、露出の方式を変える。今の見本には無い。
+        if(Members["ExposureMethod"]?.GetValue<string>()=="Manual"){ Source.Miss("カメラの手動の露出"); }
+        Members.Remove("ExposureMethod");
+        if(Part.Class=="CineCameraComponent"){
+            var Focus=UnrealText.Struct(Part.Value("FocusSettings"));
+            if(Focus.GetValueOrDefault("FocusMethod") is null or "Manual"){ Members["FocusDistanceMeters"]=Place_(UnrealText.Number(Focus.GetValueOrDefault("ManualFocusDistance"),100000)*0.01); }
+            Members["ApertureFStop"]=Place_(Part.Number("CurrentAperture",2.8));
+            Members["SensorWidthMillimeters"]=Place_(UnrealText.Number(UnrealText.Struct(Part.Value("Filmback")).GetValueOrDefault("SensorWidth"),23.76));
         }
-        var Members=new JsonObject{ ["Unbound"]=Unbound,["Priority"]=Place_(Priority) };
+        if(Members.Count==0){ return; }
+        Result.Add(Source.Root+".UE.UE目の後処理",new(){ ["濃さ"]=Place_(Part.Number("PostProcessBlendWeight",1)),["値"]=string.Join(';',Members.Select(static Item=>Item.Key+"="+Item.Value!.ToJsonString())) });
+    }
+    /// <summary>エンジンに同じ働きが無いので、使わない設定。</summary>
+    private static readonly HashSet<string> Unread=new(StringComparer.Ordinal){ "AutoExposureBiasBackup","ColorGradingIntensity","LensFlareTints","LensFlareTint","LensFlareThreshold","LensFlareBokehSize","LensFlareBokehShape","DynamicGlobalIlluminationMethod","DepthOfFieldScale" };
+    /// <summary>後処理の設定。変えると書いた値だけを入れる。UE の手動の露出は、既定のカメラ（F4、1/60 秒、ISO 100）の露出から補正の分だけ明るくする。</summary>
+    internal static JsonObject PostValues(Dictionary<string,string> Values,Action<string> Miss){
+        const double CameraEv100=9.90689;
+        var Members=new JsonObject();
+        bool Has(string Name)=>UnrealText.Bool(Values.GetValueOrDefault("bOverride_"+Name),false);
+        void Number(string Name,string Member,double Fallback,double Scale=1){
+            if(Has(Name)){ Members[Member]=Place_(UnrealText.Number(Values.GetValueOrDefault(Name),Fallback)*Scale); }
+        }
+        // 色ごとの値と、全部に掛ける値（W）を持つ。
+        double[] Four(string Name,double Fallback){
+            if(!Has(Name)){ return [Fallback,Fallback,Fallback]; }
+            var Row=UnrealText.Struct(Values.GetValueOrDefault(Name));
+            var All=UnrealText.Number(Row.GetValueOrDefault("W"),1);
+            return [UnrealText.Number(Row.GetValueOrDefault("X"),1)*All,UnrealText.Number(Row.GetValueOrDefault("Y"),1)*All,UnrealText.Number(Row.GetValueOrDefault("Z"),1)*All];
+        }
         if(Has("AutoExposureMethod")&&Values.GetValueOrDefault("AutoExposureMethod")=="AEM_Manual"){
             Members["ExposureMethod"]="Manual";
             var Ev=CameraEv100;
@@ -514,12 +573,86 @@ internal sealed class Convert(Source Source,Materials Materials){
             Members["MinEv100"]=Place_(Ev);
         } else {
             Members["ExposureMethod"]="AutoHistogram";
-            Members["MinEv100"]=Place_(Number("AutoExposureMinBrightness",-10));
-            Members["MaxEv100"]=Place_(Number("AutoExposureMaxBrightness",20));
+            Number("AutoExposureMinBrightness","MinEv100",-10);
+            Number("AutoExposureMaxBrightness","MaxEv100",20);
         }
-        Members["ExposureCompensation"]=Place_(Number("AutoExposureBias",1));
-        Members["BloomIntensity"]=Place_(Number("BloomIntensity",0.675));
-        Members["VignetteIntensity"]=Place_(Number("VignetteIntensity",0.4));
+        Number("AutoExposureBias","ExposureCompensation",1);
+        Number("AutoExposureSpeedUp","AutoExposureSpeedUp",3);
+        Number("AutoExposureSpeedDown","AutoExposureSpeedDown",1);
+        Number("BloomIntensity","BloomIntensity",0.675);
+        Number("VignetteIntensity","VignetteIntensity",0.4);
+        Number("SceneFringeIntensity","ChromaticAberration",0);
+        Number("FilmGrainIntensity","FilmGrain",0);
+        Number("MotionBlurAmount","MotionBlurAmount",0.5);
+        Number("MotionBlurMax","MotionBlurMaximumPercent",5);
+        Number("DepthOfFieldFocalDistance","FocusDistanceMeters",0,0.01);
+        Number("DepthOfFieldFstop","ApertureFStop",4);
+        Number("DepthOfFieldSensorWidth","SensorWidthMillimeters",24.576);
+        Number("AmbientOcclusionIntensity","AmbientOcclusionIntensity",0.5);
+        Number("AmbientOcclusionRadius","AmbientOcclusionRadiusMeters",200,0.01);
+        foreach(var Name in new[]{ "LumenSceneLightingQuality","LumenSceneDetail","LumenSceneLightingUpdateSpeed","LumenFinalGatherQuality","LumenFinalGatherLightingUpdateSpeed","LumenDiffuseColorBoost","LumenReflectionQuality","LumenSurfaceCacheResolution" }){ Number(Name,Name,1); }
+        Number("LumenSkylightLeaking","LumenSkylightLeaking",0);
+        if(Has("ColorSaturation")){ Members["Saturation"]=Place_(Four("ColorSaturation",1).Average()); }
+        if(Has("ColorContrast")){ Members["Contrast"]=Place_(Four("ColorContrast",1).Average()); }
+        if(Has("SceneColorTint")||Has("ColorGain")||Has("WhiteTemp")){
+            var Tint=Four("ColorGain",1);
+            if(Has("SceneColorTint")){
+                var Row=UnrealText.Struct(Values.GetValueOrDefault("SceneColorTint"));
+                for(var Index=0;Index<3;Index++){ Tint[Index]*=UnrealText.Number(Row.GetValueOrDefault("RGB"[Index].ToString()),1); }
+            }
+            if(Has("WhiteTemp")){
+                var White=WhiteBalance(UnrealText.Number(Values.GetValueOrDefault("WhiteTemp"),6500));
+                for(var Index=0;Index<3;Index++){ Tint[Index]*=White[Index]; }
+            }
+            (Members["TintR"],Members["TintG"],Members["TintB"])=(Place_(Tint[0]),Place_(Tint[1]),Place_(Tint[2]));
+        }
+        // 読んだ設定のほかに、効果のある物が残っていれば記録する。
+        foreach(var Name in Values.Keys.Where(static Key=>Key.StartsWith("bOverride_",StringComparison.Ordinal)).Select(static Key=>Key[10..]).Where(Has)){
+            if(!Read.Contains(Name)&&!Unread.Contains(Name)&&!Name.StartsWith("PathTracing",StringComparison.Ordinal)){ Miss("後処理："+Name); }
+        }
+        return Members;
+    }
+    private static readonly HashSet<string> Read=new(StringComparer.Ordinal){
+        "AutoExposureMethod","AutoExposureApplyPhysicalCameraExposure","AutoExposureMinBrightness","AutoExposureMaxBrightness","AutoExposureBias","AutoExposureSpeedUp","AutoExposureSpeedDown","BloomIntensity",
+        "VignetteIntensity","SceneFringeIntensity","FilmGrainIntensity","MotionBlurAmount","MotionBlurMax","DepthOfFieldFocalDistance","DepthOfFieldFstop","DepthOfFieldSensorWidth","AmbientOcclusionIntensity",
+        "AmbientOcclusionRadius","LumenSceneLightingQuality","LumenSceneDetail","LumenSceneLightingUpdateSpeed","LumenFinalGatherQuality","LumenFinalGatherLightingUpdateSpeed","LumenDiffuseColorBoost",
+        "LumenReflectionQuality","LumenSurfaceCacheResolution","LumenSkylightLeaking","ColorSaturation","ColorContrast","SceneColorTint","ColorGain","WhiteTemp",
+    };
+    /// <summary>この色温度（K）の光を白に見せるために、線形の RGB に掛ける数。6500 で 1 になる。</summary>
+    private static double[] WhiteBalance(double Kelvin){
+        var (From,To)=(Daylight(Kelvin),Daylight(6500));
+        var Result=new double[3];
+        for(var Index=0;Index<3;Index++){ Result[Index]=To[Index]/Math.Max(From[Index],0.01); }
+        return Result;
+    }
+    /// <summary>昼の光の色（CIE の D 系列。4000 K 未満は黒い体の色で近似する）。明るさ 1 の線形の RGB。</summary>
+    private static double[] Daylight(double Kelvin){
+        var T=1000/Math.Clamp(Kelvin,1667,25000);
+        double X,Y;
+        if(Kelvin>=4000){
+            if(Kelvin<=7000){ X=0.244063+0.09911*T+2.9678*T*T-4.6070*T*T*T; } else { X=0.237040+0.24748*T+1.9018*T*T-2.0064*T*T*T; }
+            Y=-3*X*X+2.87*X-0.275;
+        } else {
+            X=-0.2661239*T*T*T-0.2343589*T*T+0.8776956*T+0.179910;
+            Y=-0.9549476*X*X*X-1.37418593*X*X+2.09137015*X-0.16748867;
+        }
+        var (A,C)=(X/Y,(1-X-Y)/Y);
+        return [3.2404542*A-1.5371385-0.4985314*C,-0.9692660*A+1.8760108+0.0415560*C,0.0556434*A-0.2040259+1.0572252*C];
+    }
+    /// <summary>後処理の箱 1 つ。<paramref name="Settings"/> は、下に重なる物から順に並べる。上の物は、変えると書いた値だけを置き換える。</summary>
+    internal static JsonObject PostProcess(IEnumerable<string?> Settings,bool Unbound,double Priority,double Blend,double[] HalfExtent,Action<string> Miss){
+        var Values=new Dictionary<string,string>(StringComparer.Ordinal);
+        foreach(var Text in Settings){
+            var Row=UnrealText.Struct(Text);
+            foreach(var Name in Row.Keys.Where(static Key=>Key.StartsWith("bOverride_",StringComparison.Ordinal)).Where(Key=>UnrealText.Bool(Row[Key],false)).Select(static Key=>Key[10..])){
+                Values["bOverride_"+Name]="True";
+                Values.Remove(Name);
+                if(Row.TryGetValue(Name,out var Value)){ Values[Name]=Value; }
+            }
+        }
+        // 何も変えていないときの、UE の値。
+        var Members=new JsonObject{ ["Unbound"]=Unbound,["Priority"]=Place_(Priority),["MinEv100"]=-10,["MaxEv100"]=20,["ExposureCompensation"]=1,["BloomIntensity"]=0.675,["VignetteIntensity"]=0.4,["MotionBlurAmount"]=0.5 };
+        foreach(var (Name,Value) in PostValues(Values,Miss)){ Members[Name]=Value!.DeepClone(); }
         if(!Unbound){
             Members["HalfExtent"]=Place.Vector(HalfExtent);
             Members["BlendDistanceMeters"]=Place_(Blend*0.01);

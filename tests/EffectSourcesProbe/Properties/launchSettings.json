@@ -1,0 +1,7 @@
+{
+    "profiles": {
+        "EffectSourcesProbe (Windows)": {
+            "commandName": "Project"
+        }
+    }
+}

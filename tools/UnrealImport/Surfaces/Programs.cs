@@ -85,6 +85,17 @@ internal sealed class Programs(Source Source){
         Origin=Source.Find(Name,".t3d").OrderByDescending(Item=>Item.Zip(Base).TakeWhile(static Pair=>Pair.First==Pair.Second).Count()).FirstOrDefault(Item=>this.Files.Load(Item)?.Class is "Material" or "MaterialInstanceConstant")??Base;
         return Root["parameters"];
     }
+    /// <summary>図が画像へ描く材質に、画像へ描く入口を足す。ほかの材質に足すと、使わない翻訳が増えるだけになる。</summary>
+    internal void MarkCanvas(string Package){
+        if(!this.Used.TryGetValue(Package,out var Compiler)||Compiler.Marked){ return; }
+        Compiler.Marked=true;
+        var Path_=Source.AssetFile(this.Made.Values.First(Item=>Item?.Compiler==Compiler)!.Value.Asset);
+        var Line="\n//@canvas\n";
+        if(Compiler.Signed){ Line="\n//@canvas signed\n"; }
+        var Text=System.IO.File.ReadAllText(Path_);
+        var At=Text.IndexOf('\n',Text.IndexOf("//@lighting",StringComparison.Ordinal));
+        UnrealImport.Source.Write(Path_,Text[..At]+Line+Text[(At+1)..]);
+    }
     /// <summary>共通の関数を、ゲームの素材の根に置く。</summary>
     internal void WriteShared(){
         using var Reader=new StreamReader(typeof(Programs).Assembly.GetManifestResourceStream("UE.hlsl")!,Encoding.UTF8);

@@ -3,6 +3,7 @@ using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>落ちる水のしぶき。となり合う落ちる水を 1 つの滝にまとめ、勢いの強い滝の下から、水の粒と細かい霧を出す。見た目だけで、水の量は変わらない。</summary>
 internal sealed class WaterFlowSpray {
@@ -74,9 +75,9 @@ internal sealed class WaterFlowSpray {
         // 落ちてきた水の、1 秒あたりの勢い（m⁴/s）。
         var Power=Fall.Flow*Fall.Height;
         // 落ちた速さの一部で、はね上がる。
-        var Hit=MathF.Sqrt(2f*9.80665f*MathF.Max(Fall.Height,0f));
+        var Hit=MathF.Sqrt(-2f*GravityQuery.Visual.Y*MathF.Max(Fall.Height,0f));
         return (new(){
-            Look=StageParticleLook.Smoke,Emitting=Emitting,Capacity=4096,Rate=Math.Clamp(Power*4000f,0f,5000f),Area=Area,Lifetime=DropLifetime,Speed=Math.Clamp(Hit*0.4f,0.6f,3.5f),SpeedJitter=0.6f,Spread=0.7f,Gravity=9.80665f,Drag=0.4f,
+            Look=StageParticleLook.Smoke,Emitting=Emitting,Capacity=4096,Rate=Math.Clamp(Power*4000f,0f,5000f),Area=Area,Lifetime=DropLifetime,Speed=Math.Clamp(Hit*0.4f,0.6f,3.5f),SpeedJitter=0.6f,Spread=0.7f,Gravity=-GravityQuery.Visual.Y,Drag=0.4f,
             StartSize=0.03f,EndSize=0.015f,Stretch=0.03f,FadeIn=0.02f,StartColor=new(0.92f,0.95f,0.97f),EndColor=new(0.92f,0.95f,0.97f),StartOpacity=0.75f,EndOpacity=0.3f,Collides=true,Bounce=0.1f,
         },new(){
             Look=StageParticleLook.Smoke,Emitting=Emitting,Capacity=1024,Rate=Math.Clamp(Power*400f,0f,500f),Area=Area,Lifetime=MistLifetime,Speed=Math.Clamp(Hit*0.12f,0.1f,1f),SpeedJitter=0.5f,Spread=0.9f,Gravity=0.3f,Drag=1.5f,

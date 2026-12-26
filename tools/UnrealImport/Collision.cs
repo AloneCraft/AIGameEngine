@@ -44,6 +44,15 @@ internal sealed class Collision(Source Source){
         ["Pawn"]=(2,Everything,0),["CharacterMesh"]=(2,Everything&~Walkers,0),["Spectator"]=(2,1,0),
         ["PhysicsActor"]=(3,Everything,0),["Ragdoll"]=(3,Everything&~4,0),["Vehicle"]=(4,Everything,0),["Destructible"]=(5,Everything,0),
     };
+    /// <summary>範囲（Brush）の形の、部品から見た小さい角と大きい角。UE の範囲は、どれも箱で作ってある。</summary>
+    internal static (double[] Low,double[] High)? BrushBox(Part Part){
+        var Setup=Part.Owner?.Children.Find(Item=>Item.Name==Part.Name)?.Children.Find(static Item=>Item.Class.EndsWith(".BodySetup",StringComparison.Ordinal));
+        var Corners=Rows(UnrealText.Struct(Setup?.Get("AggGeom")),"ConvexElems").SelectMany(static Row=>UnrealText.Struct(Row.GetValueOrDefault("VertexData")).Values).Select(Point).ToArray();
+        if(Corners.Length==0){ return null; }
+        var (Low,High)=(new double[3],new double[3]);
+        for(var Axis=0;Axis<3;Axis++){ (Low[Axis],High[Axis])=(Corners.Min(Item=>Item[Axis]),Corners.Max(Item=>Item[Axis])); }
+        return (Low,High);
+    }
     /// <summary>部品の当たりの設定。当たらない部品では null。</summary>
     private static Meeting? Response(Part Part,Dictionary<string,string> Body){
         if(Part.Collision.Contains("NO_COLLISION",StringComparison.Ordinal)||Body.GetValueOrDefault("CollisionEnabled")=="NoCollision"){ return null; }
@@ -128,30 +137,29 @@ internal sealed class Collision(Source Source){
                 break;
             }
             case "BrushComponent":{
-                // UE の範囲は、どれも箱で作ってある。
-                var Setup=Part.Owner?.Children.Find(Item=>Item.Name==Part.Name)?.Children.Find(static Item=>Item.Class.EndsWith(".BodySetup",StringComparison.Ordinal));
-                var Corners=Rows(UnrealText.Struct(Setup?.Get("AggGeom")),"ConvexElems").SelectMany(static Row=>UnrealText.Struct(Row.GetValueOrDefault("VertexData")).Values).Select(Point).ToArray();
-                if(Corners.Length==0){
+                if(BrushBox(Part) is not var (Low,High)){
                     Source.Miss("範囲の形が書き出しに無い物");
                     return;
                 }
-                var (Low,High)=(new double[3],new double[3]);
-                for(var Axis=0;Axis<3;Axis++){ (Low[Axis],High[Axis])=(Corners.Min(Item=>Item[Axis]),Corners.Max(Item=>Item[Axis])); }
                 double Half(int Axis)=>(High[Axis]-Low[Axis])*0.5;
                 Members=Box([(Low[0]+High[0])*0.5,(Low[2]+High[2])*0.5,-(Low[1]+High[1])*0.5],Half(0),Half(1),Half(2));
                 Volume=8*Half(0)*Half(1)*Half(2);
                 break;
             }
+            case "ProceduralMeshComponent":
+                // 当たりの形は、図が形を作ったときに決まる。それまでは切っておく。
+                if(Touch(Part,Result,Meets,Box([0,0,0],0.005,0.005,0.005))){ Move(Result,Body,UnrealText.Bool(Body.GetValueOrDefault("bSimulatePhysics"),false),1); }
+                return;
             default:
                 if((Part.Mesh??UnrealText.Reference(Part.Value("SourceSprite"))) is not{ }Shape||Model is null||Part.Instances is { Length:0 }){ return; }
                 if(this.Find(Source.Package(Shape)) is not { } Simple){ return; }
                 if(Part.Instances is not null){
                     // 並べた形は、1 つずつの当たりを、動かない 1 つの面にまとめる。
-                    if(Meets.Block!=0){ Result.Add(Physics+"StaticMeshCollider",new(){ ["CollisionMeshPath"]=Simple.Asset??Model,["Layer"]=new JsonObject{ ["Value"]=Meets.Layer } }); }
+                    if(Meets.Block!=0){ Result.Add(Physics+"StaticMeshCollider",new(){ ["CollisionMeshPath"]=Simple.Asset??Model,["Layer"]=new JsonObject{ ["Value"]=Meets.Layer },["Material"]=this.Surface(Part) }); }
                     return;
                 }
                 if(Simple.Complex){
-                    if(Meets.Block!=0){ Result.Add(Physics+"StaticMeshCollider",new(){ ["CollisionMeshPath"]=Model,["Layer"]=new JsonObject{ ["Value"]=Meets.Layer } }); }
+                    if(Meets.Block!=0){ Result.Add(Physics+"StaticMeshCollider",new(){ ["CollisionMeshPath"]=Model,["Layer"]=new JsonObject{ ["Value"]=Meets.Layer },["Material"]=this.Surface(Part) }); }
                     return;
                 }
                 Volume=Simple.Volume;
@@ -182,9 +190,21 @@ internal sealed class Collision(Source Source){
         Move(Result,Body,Simulates,Mass*Math.Abs(Size.X*Size.Y*Size.Z));
         return true;
     }
+    private readonly Dictionary<string,(double Friction,double Restitution)> Surfaces=new(StringComparer.Ordinal);
+    /// <summary>物の滑りやすさと弾みやすさ（PhysicalMaterial）。書いていない値は UE の既定。</summary>
+    internal static (double Friction,double Restitution) SurfaceOf(UnrealObject Asset)=>(UnrealText.Number(Asset.Get("Friction"),0.7),Math.Clamp(UnrealText.Number(Asset.Get("Restitution"),0.3),0,1));
+    internal JsonObject Surface(Part Part){
+        var Path_=Source.Package(UnrealText.Reference(UnrealText.Struct(Part.Value("BodyInstance")).GetValueOrDefault("PhysMaterialOverride"))??"");
+        if(!this.Surfaces.TryGetValue(Path_,out var Value)){
+            Value=(0.7,0.3);
+            if(Path_.Length>0&&Source.File(Path_,".t3d") is { } File_&&File.Exists(File_)){ Value=SurfaceOf(UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0]); }
+            this.Surfaces.Add(Path_,Value);
+        }
+        return new(){ ["Friction"]=Math.Round(Value.Friction,4),["Restitution"]=Math.Round(Value.Restitution,4) };
+    }
     /// <summary>当たりの部品を足す。</summary>
     /// <returns>止め合う当たりなら true。</returns>
-    private static bool Touch(Part Part,Pieces Result,Meeting Meets,JsonObject Members){
+    private bool Touch(Part Part,Pieces Result,Meeting Meets,JsonObject Members){
         var Trigger=Meets.Block==0||Part.Class is "BoxComponent" or "SphereComponent" or "CapsuleComponent"&&(Meets.Overlap&Walkers)!=0;
         var Mask=Meets.Block;
         if(Trigger){ Mask=Meets.Overlap; Members["IsTrigger"]=true; }
@@ -194,6 +214,7 @@ internal sealed class Collision(Source Source){
         if(Mask!=0){ With=Meeting.Mask(Mask); }
         Members["Layer"]=new JsonObject{ ["Value"]=Meets.Layer };
         Members["CollidesWith"]=new JsonObject{ ["Value"]=With };
+        Members["Material"]=this.Surface(Part);
         Result.Add(Physics+"Collider",Members);
         return !Trigger;
     }

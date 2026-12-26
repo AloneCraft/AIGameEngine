@@ -1,0 +1,195 @@
+{
+  "feature": "studio.behaviour-graph",
+  "purpose": "Studio で、行動のグラフ（Behavior Graph）を図として見て、直せる。C# のコードと図を行き来しても、触っていない行は 1 文字も変わらない。実行中は、動いているノードが分かる",
+  "outOfScope": [
+    "StateTree の書き方と、StateTree からの自動の変換",
+    "ブラウザー版の編集画面",
+    "Studio の CLI からのグラフの編集",
+    "ゲームの表示と GPU"
+  ],
+  "invariants": [
+    "正本は C# のコード 1 つだけにする。図だけにある情報は、ノードの場所と、次に使う番号だけにする",
+    "場所のファイルが無くても、壊れていても、グラフを開けて、ゲームの動きは変わらない",
+    "消したノードの既定の名前（Wait1 など）を使い回さない",
+    "編集の処理は Authoring に置き、画面なしで試験できる",
+    "動いているノードを書き出しても、グラフの動きは変わらない。頼まなければ書き出さない"
+  ],
+  "oracle": [
+    "手で書いた C# の文字と、編集した後の文字を 1 文字ずつ比べる",
+    "編集した C# を、本物の生成器とコンパイラーに通す",
+    "動いているノードの記録を、進み具合の部品から読んだ様子と比べる",
+    "Studio の画面を、マウスとキーの入力で操作し、カード、線、ファイルの中身を読む"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/行動のグラフ/lv1.md",
+    "Document/エディタ/画面設計/lv2.md"
+  ],
+  "sources": [
+    "Authoring/BehaviorGraphs",
+    "Studio.Desktop/BehaviorGraphPane.cs",
+    "Studio.Desktop/StudioPage.BehaviorGraph.cs",
+    "src/Runtime/Behaviour/BehaviorGraphWatch.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/BehaviorGraphEditing.cs",
+    "tests/AuthoringTests/BehaviorGraphLayout.cs",
+    "tests/AuthoringTests/BehaviorGraphFiles.cs",
+    "tests/AuthoringTests/BehaviorGraphWatchFile.cs",
+    "tests/AuthoringTests/BehaviorGraphBuild.cs",
+    "tests/BehaviorGraphWatchProbe/Probe.cs",
+    "tests/BehaviorGraphWatchProbe/Graphs.cs",
+    "tests/StudioDesktopProbe/BehaviorGraphPaneProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "編集の処理の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:2"
+      ]
+    },
+    {
+      "id": "build-watch",
+      "stage": 1,
+      "purpose": "動きを書き出す検査用のゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/BehaviorGraphWatchProbe/BehaviorGraphWatchProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "--nologo",
+        "-m:2"
+      ]
+    },
+    {
+      "id": "build-watch-wide",
+      "stage": 1,
+      "purpose": "動きを書き出す検査用のゲームの、192 ビットのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/BehaviorGraphWatchProbe/BehaviorGraphWatchProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeFixedBits=192",
+        "--nologo",
+        "-m:2"
+      ]
+    },
+    {
+      "id": "build-studio",
+      "stage": 1,
+      "purpose": "Studio と、画面を操作する検査のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/StudioDesktopProbe/StudioDesktopProbe.csproj",
+        "-p:StudioSkipMcp=true",
+        "--nologo",
+        "-m:2"
+      ]
+    },
+    {
+      "id": "edit",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "C# を図として読み、足す、つなぐ、外す、並べ替える、消す、名前と値を変える、元に戻す。触っていない所は変わらず、書いた C# はビルドできる",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~Tests.BehaviorGraph",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 180,
+      "startsFailing": true,
+      "minTests": 28
+    },
+    {
+      "id": "watch",
+      "needs": [
+        "build-watch"
+      ],
+      "stage": 2,
+      "purpose": "動いているノードの記録が、部品の様子と同じになる。書き出しても動きは変わらない",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphWatchProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphWatchProbe.dll",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 4
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "watch-wide",
+      "needs": [
+        "build-watch-wide"
+      ],
+      "stage": 2,
+      "purpose": "192 ビットでも、動いているノードの記録が部品の様子と同じになる",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphWatchProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/fixed-192-96/BehaviorGraphWatchProbe.dll",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 4
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "pane",
+      "needs": [
+        "build-studio"
+      ],
+      "stage": 2,
+      "purpose": "Studio の画面で、マウスとキーを使ってグラフを直し、保存し、間違いと動いているノードを見る",
+      "run": [
+        "dotnet",
+        "tests/StudioDesktopProbe/bin/Debug/net10.0-desktop/StudioDesktopProbe.dll",
+        "--behavior-graph={measure}"
+      ],
+      "timeoutSeconds": 180,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 19
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

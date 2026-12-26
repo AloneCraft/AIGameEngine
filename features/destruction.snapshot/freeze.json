@@ -1,0 +1,27 @@
+{
+  "mode": "new",
+  "files": {
+    "features/destruction.snapshot/feature.json": "bb3e5d2290042001f16171480b97111beb14a25995bcb495fe5a5ca78f240ff1",
+    "tests/DestructionProbe/Probe.cs": "6e66c1578792edaf98bec479df927f412ec75a48187b463d899fd61e590ad667"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T15:13:46Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/destruction.snapshot/feature.json",
+        "tests/DestructionProbe/Probe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T15:25:32Z",
+      "mode": "new",
+      "reason": "割れ方が小数の精度で変わらない壁に変え、戻せない物を 1 回だけ知らせる検査を足した",
+      "changedFiles": [
+        "features/destruction.snapshot/feature.json",
+        "tests/DestructionProbe/Probe.cs"
+      ]
+    }
+  ]
+}

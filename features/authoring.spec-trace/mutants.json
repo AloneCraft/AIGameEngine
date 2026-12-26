@@ -1,0 +1,82 @@
+[
+  {
+    "id": "whole-file-version",
+    "breaks": "版の欄だけを直しても、その下位が古くなる",
+    "file": "Authoring/GameHarness/Trace.cs",
+    "find": "版(Content),Upper",
+    "replace": "版(Text),Upper",
+    "caughtBy": [
+      "trace"
+    ]
+  },
+  {
+    "id": "line-ending-version",
+    "breaks": "改行の種類が違うだけで古くなる",
+    "file": "Authoring/GameHarness/Trace.cs",
+    "find": ".ReplaceLineEndings(\"\\n\")",
+    "replace": "",
+    "caughtBy": [
+      "trace"
+    ]
+  },
+  {
+    "id": "body-not-compared",
+    "breaks": "本文を変えても、対応する実装を挙げない",
+    "file": "Authoring/GameHarness/Trace.cs",
+    "find": "if(Doc.Implementation.Count>0){",
+    "replace": "if(Doc.Implementation.Count<0){",
+    "caughtBy": [
+      "trace"
+    ]
+  },
+  {
+    "id": "missing-skipped",
+    "breaks": "消えた参照を黙って飛ばす",
+    "file": "Authoring/GameHarness/Trace.cs",
+    "find": "if(Now==null){",
+    "replace": "if(Now==null){return;}if(Now==null){",
+    "caughtBy": [
+      "trace"
+    ]
+  },
+  {
+    "id": "problems-pass",
+    "breaks": "読めない書き方があっても、合っていると返す",
+    "file": "Authoring/GameHarness/Trace.cs",
+    "find": "&&Problems.Count==0,",
+    "replace": ",",
+    "caughtBy": [
+      "trace"
+    ]
+  },
+  {
+    "id": "cycle-pass",
+    "breaks": "循環を見つけても記録しない",
+    "file": "Authoring/GameHarness/Trace.cs",
+    "find": "Cycles.Add([..Trail.Skip(Start)]);",
+    "replace": "",
+    "caughtBy": [
+      "trace"
+    ]
+  },
+  {
+    "id": "cycle-tail",
+    "breaks": "循環に入る前の文書まで、循環に数える",
+    "file": "Authoring/GameHarness/Trace.cs",
+    "find": "Trail.Skip(Start)",
+    "replace": "Trail",
+    "caughtBy": [
+      "trace"
+    ]
+  },
+  {
+    "id": "lower-first",
+    "breaks": "名前の順に挙げ、下位を上位より先に示す",
+    "file": "Authoring/GameHarness/Trace.cs",
+    "find": "foreach(var Doc in Order){",
+    "replace": "foreach(var Doc in Documents.Values.OrderByDescending(Item=>Item.Path,StringComparer.Ordinal)){",
+    "caughtBy": [
+      "trace"
+    ]
+  }
+]

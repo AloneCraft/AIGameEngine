@@ -111,6 +111,7 @@ public sealed class TerrainGround:IDisposable {
     private int LastVersion;
     /// <summary>どれかの地形が変わるたびに増える。</summary>
     public int Version=>this.LastVersion;
+    internal bool HasAny=>this.Grounds.Count>0;
     internal Ground?Find(Entity Entity)=>this.Grounds.GetValueOrDefault(Entity);
     internal void Begin(){
         foreach(var Ground in this.Grounds.Values){

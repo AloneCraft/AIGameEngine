@@ -308,7 +308,7 @@ internal static class WaterFloat {
     }
     /// <summary>合計から力を求める。途中は、物の重さを 1 として計算する。</summary>
     /// <param name="Heavy">全部沈んだときに押しのける水（密度 1）が、物の何倍重いか。</param>
-    private static WaterPush Settle(in FloatingBody Body,in Collector Sum,in Fixed64Axes Axes,Fixed64Vector Stretch,Fixed64 Heavy,Fixed64 Gravity,Fixed64 DeltaSeconds){
+    private static WaterPush Settle(in FloatingBody Body,in Collector Sum,in Fixed64Axes Axes,Fixed64Vector Stretch,Fixed64 Heavy,Fixed64 Strength,Fixed64 DeltaSeconds){
         var Share=Min(Sum.Under/Sum.Total,Unit);
         if(Share.Raw.Value<=0){ return default; }
         var Density=Sum.Weight/Sum.Under;
@@ -317,14 +317,14 @@ internal static class WaterFloat {
         var PerMetre=Shift(Density*Heavy*Whole(3)/Sum.Total,Sum.Zoom);
         var Front=PerMetre*Sum.Front;
         var Plane=PerMetre*Max(Sum.Plane,default);
-        var Fall=Gravity*DeltaSeconds;
+        var Fall=Strength*DeltaSeconds;
         // 水の中の物が上下に動くときは、まわりの水も一緒に動く。押しのけている水の半分だけ物が重いとみなすので、軽い物が弾け飛ばない。
         // 最後の項は、1 ティックで釣り合う深さを通り過ぎるほど薄い物が、震え続けるのを防ぐ。
         var Soft=Unit/(Unit+Displaced*OneHalf+Front*Fall*DeltaSeconds);
         var Velocity=Fixed64Vector.Narrow(Body.Velocity.Linear);
         // 浮く力は、このティックで進んだ先の深さから決める。今の深さで決めると、薄い物は水面を飛び越えて跳ね続ける。
-        var Weight=Gravity*Narrow(Body.GravityFactor);
-        var Lift=Max(Weight+(Displaced*Gravity-Plane*Fall*Velocity.U-Weight)*Soft,default);
+        var Weight=Strength*Narrow(Body.GravityFactor);
+        var Lift=Max(Weight+(Displaced*Strength-Plane*Fall*Velocity.U-Weight)*Soft,default);
         // 水に支えられている物には Drag がそのまま、沈んでいく物には、沈んだ割合だけ働く。1 ティックに変える速さは、水との差の半分まで。
         var Fastest=OneHalf/DeltaSeconds;
         var Rate=Min(Max(Sum.Drag/Sum.Under,default)*Max(Share,Min(Displaced,Unit)),Fastest);
@@ -340,7 +340,7 @@ internal static class WaterFloat {
             var Spin=(Sum.Spin-(Sum.MiddleF*FlowR-Sum.MiddleR*FlowF))/Sum.Under;
             Torque+=new Fixed64Vector(default,Shift(Spin,-Sum.Zoom)*Rate,default);
         }
-        var Raise=Heavy*Gravity*Soft;
+        var Raise=Heavy*Strength*Soft;
         Torque+=new Fixed64Vector(-(Shift(Sum.WeightF/Sum.Total,-Sum.Zoom)*Raise),default,Shift(Sum.WeightR/Sum.Total,-Sum.Zoom)*Raise);
         return new(Force.Widen()*Body.Mass,Torque.Widen()*Body.Mass,Widen(Share));
     }

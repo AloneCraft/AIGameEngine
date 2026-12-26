@@ -1,0 +1,137 @@
+[
+  {
+    "id": "old-number",
+    "breaks": "中の Entity を、保存した時の番号のまま戻す",
+    "file": "src/Entities/SceneSnapshot.cs",
+    "find": ":Handles.Entities.TryGetValue(Reference.Slot,out Entity);",
+    "replace": ":(Entity=new Entity(Reference.Slot)).Index>=0;",
+    "caughtBy": [
+      "scene",
+      "scene-json"
+    ]
+  },
+  {
+    "id": "dead-partner",
+    "breaks": "消えた相手の番号を今使っている、別の物を指す",
+    "file": "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",
+    "find": "if (!this.IsAlive(Entity)) return EcsSnapshotReference.None;",
+    "replace": "if ((uint)Entity.Index >= (uint)this.EntityArchetypeIndices.Count || Entity.Generation == 0) return EcsSnapshotReference.None;",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "maybe-ignored",
+    "breaks": "無いことがある Entity の中だけ、付け替えない",
+    "file": "src/CodeAnalysis/SnapshotGraphCodecBuilder.cs",
+    "find": "Write{Child}(Writer, Value.Value, References);",
+    "replace": "Write{Child}(Writer, Value.Value, null);",
+    "caughtBy": [
+      "scene",
+      "scene-json"
+    ]
+  },
+  {
+    "id": "parent-lost",
+    "breaks": "親を保存しない",
+    "file": "src/CodeAnalysis/SnapshotSchemaMap.cs",
+    "find": "var OutsideCells=Shape.Transient&&SnapshotShapeBuilder.SavedOutsideCells(Type);",
+    "replace": "var OutsideCells=false;",
+    "caughtBy": [
+      "scene",
+      "scene-json"
+    ]
+  },
+  {
+    "id": "row-order",
+    "breaks": "行の順番を戻さない",
+    "file": "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",
+    "find": "if (Location.Index == Rows[Index]) continue;",
+    "replace": "if (Rows.Length > 0) continue;",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "free-order",
+    "breaks": "空き番号の並びを逆に戻す",
+    "file": "src/Entities/SceneSnapshot.cs",
+    "find": "foreach(var Entry in Scene.FreeEntities){",
+    "replace": "foreach(var Entry in Scene.FreeEntities.Reverse()){",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "same-generation",
+    "breaks": "戻した物の元の番号を、新しい物に渡す",
+    "file": "src/Entities/Runtime.cs",
+    "find": "Restored.ContainsKey(new Entity(Entity.Index,NextGeneration))",
+    "replace": "Restored.Count<0",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "engine-entity-saved",
+    "breaks": "エンジンが作り直す物まで保存する",
+    "file": "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",
+    "find": "if (OutsideCells && IsSnapshotDerived(Location.Archetype)) continue;",
+    "replace": "",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "version-two-refused",
+    "breaks": "版 2 の保存を断る",
+    "file": "src/Entities/Snapshot.cs",
+    "find": "if(FormatVersion is not(CellVersion or SceneVersion)){",
+    "replace": "if(FormatVersion!=SceneVersion){",
+    "caughtBy": [
+      "scene",
+      "cells"
+    ]
+  },
+  {
+    "id": "no-row-check",
+    "breaks": "順番に抜けのある保存を通す",
+    "file": "src/Entities/Snapshot.cs",
+    "find": "if(Rows.Values.Any(static Used=>Used.Max()!=Used.Count-1)){",
+    "replace": "if(Rows.Count<0){",
+    "caughtBy": [
+      "damaged"
+    ]
+  },
+  {
+    "id": "missing-partner-accepted",
+    "breaks": "保存に無い物を指す値を通す",
+    "file": "src/Entities/SnapshotReferences.cs",
+    "find": "?Handle:throw new JsonException($\"Snapshot refers to entity {Reference.Slot}, which it does not contain.\")",
+    "replace": "?Handle:default",
+    "caughtBy": [
+      "damaged"
+    ]
+  },
+  {
+    "id": "cell-parent-saved",
+    "breaks": "区画の Entity の親まで保存する",
+    "file": "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",
+    "find": "\"            var OutsideCells = !Location.Cell.IsValid;\"",
+    "replace": "\"            var OutsideCells = true;\"",
+    "caughtBy": [
+      "cells"
+    ]
+  },
+  {
+    "id": "always-changed",
+    "breaks": "値が同じ部品にも、変わった印を付ける",
+    "file": "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",
+    "find": "if (OutsideCells && CurrentEnabled ==",
+    "replace": "if (!OutsideCells && CurrentEnabled ==",
+    "caughtBy": [
+      "scene",
+      "cells"
+    ]
+  }
+]

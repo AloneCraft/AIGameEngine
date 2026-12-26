@@ -69,6 +69,8 @@ public struct StageFrameConstants {
     public StageMatrixArray16 VirtualShadowProjection;
     public Vector4 VirtualShadowParams;
     public Vector4 DirectionalSoftShadowParams;
+    /// <summary>xyz は体積の霧が光をはね返す割合、w はその距離（m。0 なら体積の霧は無し）。</summary>
+    public Vector4 VolumetricFogParams;
 }
 /// <summary>物体の表（Stage シェーダーの <c>Instances</c>、t20）の 1 件。物体 1 つにつき 1 件を、フレームごとに書く（ADR-0100 決定 2）。</summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -119,7 +121,7 @@ public struct StageMaterialData {
 [StructLayout(LayoutKind.Sequential)]
 public struct StageSurfaceData {
     public uint Blend;
-    /// <summary>1 なら裏からも見える。</summary>
+    /// <summary>1 は裏からも見える。2 は影を段で塗り分ける。</summary>
     public uint Flags;
     public uint HeightTexture;
     public uint LayerTexture;
@@ -142,14 +144,37 @@ public struct StageSurfaceData {
     /// <summary>材質の計算が受け取る値が、値の並び（t30）の何行目から始まるか。</summary>
     public uint ProgramRows;
     public float Padding;
-    public static StageSurfaceData Create(StageSurface Surface,uint HeightTexture,uint LayerTexture,uint ProgramRows=0)=>new(){
-        ProgramRows=ProgramRows,
-        Blend=(uint)Surface.Blend,Flags=Surface.TwoSided?1u:0u,HeightTexture=HeightTexture,LayerTexture=LayerTexture,
-        Opacity=Surface.Opacity,MaskThreshold=Surface.MaskThreshold,Refraction=Surface.Refraction,ParallaxDepth=Surface.HeightTexture is null?0f:Surface.ParallaxDepth,
-        ClearCoat=Surface.ClearCoat,ClearCoatRoughness=Surface.ClearCoatRoughness,SubsurfaceWrap=Surface.SubsurfaceWrap,SubsurfaceColor=Surface.SubsurfaceColor,
-        LayerAmount=Surface.LayerAmount,LayerSlope=Surface.LayerSlope,LayerSoftness=Surface.LayerSoftness,LayerColor=Surface.LayerColor,LayerRoughness=Surface.LayerRoughness,LayerMetallic=Surface.LayerMetallic,
-        UvScale=Surface.UvScale,UvOffset=Surface.UvOffset,
-    };
+    /// <summary>影の色と境目、濃い影の色と境目、縁の光の色と幅。</summary>
+    public Vector4 ToonShadow;
+    public Vector4 ToonDeep;
+    public Vector4 ToonRim;
+    public float ToonBlur;
+    public float ShadowReach;
+    public float OutlineWidth;
+    public float OutlineMaximumPixels;
+    public Vector3 OutlineColor;
+    public float OutlinePadding;
+    private const uint TwoSidedFlag=1;
+    private const uint ToonFlag=2;
+    public static StageSurfaceData Create(StageSurface Surface,uint HeightTexture,uint LayerTexture,uint ProgramRows=0){
+        var Flags=0u;
+        if(Surface.TwoSided){ Flags|=TwoSidedFlag; }
+        if(Surface.Toon is not null){ Flags|=ToonFlag; }
+        // 線だけを使う表面も、届く光を調べる長さは使う。
+        var Toon=Surface.Toon??new();
+        var Outline=Surface.Outline??new();
+        return new(){
+            ProgramRows=ProgramRows,
+            Blend=(uint)Surface.Blend,Flags=Flags,HeightTexture=HeightTexture,LayerTexture=LayerTexture,
+            Opacity=Surface.Opacity,MaskThreshold=Surface.MaskThreshold,Refraction=Surface.Refraction,ParallaxDepth=Surface.HeightTexture is null?0f:Surface.ParallaxDepth,
+            ClearCoat=Surface.ClearCoat,ClearCoatRoughness=Surface.ClearCoatRoughness,SubsurfaceWrap=Surface.SubsurfaceWrap,SubsurfaceColor=Surface.SubsurfaceColor,
+            LayerAmount=Surface.LayerAmount,LayerSlope=Surface.LayerSlope,LayerSoftness=Surface.LayerSoftness,LayerColor=Surface.LayerColor,LayerRoughness=Surface.LayerRoughness,LayerMetallic=Surface.LayerMetallic,
+            UvScale=Surface.UvScale,UvOffset=Surface.UvOffset,
+            ToonShadow=new(Toon.ShadowColor,Toon.ShadowEdge),ToonDeep=new(Toon.DeepColor,Math.Min(Toon.DeepEdge,Toon.ShadowEdge)),ToonRim=new(Toon.RimColor,Toon.RimWidth),
+            ToonBlur=Toon.Blur,ShadowReach=Toon.ShadowReach,
+            OutlineWidth=Outline.WidthMeters,OutlineMaximumPixels=Outline.MaximumPixels,OutlineColor=Outline.Color,
+        };
+    }
 }
 /// <summary>描画ごとの印（Stage シェーダーの <c>DrawFlags</c>）。</summary>
 [Flags]
@@ -308,5 +333,6 @@ public static class StageGpuLayouts {
     public static readonly uint FrameVirtualProjectionOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.VirtualShadowProjection));
     public static readonly uint FrameVirtualParamsOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.VirtualShadowParams));
     public static readonly uint FrameDirectionalSoftShadowOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.DirectionalSoftShadowParams));
+    public static readonly uint FrameVolumetricFogParamsOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.VolumetricFogParams));
     private static uint Offset<T>(string Name) where T:struct=>checked((uint)Marshal.OffsetOf<T>(Name).ToInt64());
 }

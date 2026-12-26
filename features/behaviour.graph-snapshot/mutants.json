@@ -1,0 +1,135 @@
+[
+  {
+    "id": "time-forgotten",
+    "breaks": "待っていたティックを保存しない",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "\"Wait\" or \"Timeout\" when Node.Running=>Node.Until,",
+    "replace": "",
+    "caughtBy": [
+      "resume",
+      "resume-wide",
+      "precision"
+    ]
+  },
+  {
+    "id": "rest-forgotten",
+    "breaks": "間を空けている時間を保存しない",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "\"Cooldown\" when !Node.Running=>Node.Until,",
+    "replace": "",
+    "caughtBy": [
+      "resume"
+    ]
+  },
+  {
+    "id": "count-forgotten",
+    "breaks": "繰り返した回数を保存しない",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "\"Repeat\" when Node.Running=>Node.Step,",
+    "replace": "",
+    "caughtBy": [
+      "resume"
+    ]
+  },
+  {
+    "id": "finished-runs-again",
+    "breaks": "同時に行う子のうち、終わったものをやり直す",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "if(!Node.Running&&!Node.Seen&&Node.Result==BehaviorResult.Running&&Number==0){ continue; }",
+    "replace": "if(!Node.Running){ continue; }",
+    "caughtBy": [
+      "resume"
+    ]
+  },
+  {
+    "id": "step-forgotten",
+    "breaks": "順番の何番目かを、読む時に決めない",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "Nodes[Parent].Step=Links[Index].Position;",
+    "replace": "",
+    "caughtBy": [
+      "resume",
+      "changed"
+    ]
+  },
+  {
+    "id": "cells-too",
+    "breaks": "区画の物の続きも書き換える",
+    "file": "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",
+    "find": ".Transient || OutsideCells\";",
+    "replace": ".Transient || true\";",
+    "caughtBy": [
+      "cell"
+    ]
+  },
+  {
+    "id": "former-name-ignored",
+    "breaks": "前の名前を引き継がない",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "if(Links[Other].FormerNames.Contains(Name,StringComparer.Ordinal)){ Index=Other; }",
+    "replace": "",
+    "caughtBy": [
+      "changed"
+    ]
+  },
+  {
+    "id": "kind-ignored",
+    "breaks": "種類や行動が変わったノードを、続けてしまう",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "if(Index<0||!string.Equals(Links[Index].Kind,Fields[4],StringComparison.Ordinal)){",
+    "replace": "if(Index<0){",
+    "caughtBy": [
+      "changed"
+    ]
+  },
+  {
+    "id": "parent-ignored",
+    "breaks": "別の親へつないだノードを、続けてしまう",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "if(!Nodes[Parent].Running){",
+    "replace": "if(Parent<0){",
+    "caughtBy": [
+      "changed"
+    ]
+  },
+  {
+    "id": "told-every-tick",
+    "breaks": "続けられないことを、毎ティック知らせる",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "        this.Lost=null;\n    }",
+    "replace": "    }",
+    "caughtBy": [
+      "changed"
+    ]
+  },
+  {
+    "id": "orphan-runs",
+    "breaks": "グラフから消えた行動が、動き続ける",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorGraphEmitter.cs",
+    "find": "if(Orphans.Length>0){",
+    "replace": "if(Orphans.Length<0){",
+    "caughtBy": [
+      "changed"
+    ]
+  },
+  {
+    "id": "schema-follows-graph",
+    "breaks": "ノードを変えると、保存全体を読めなくなる",
+    "file": "src/CodeAnalysis/GameSystemIndexAssigner.cs",
+    "find": "!NamedComboKeys.Contains(string.Join(\",\",Combo.OrderBy(static Index=>Index)))",
+    "replace": "false",
+    "caughtBy": [
+      "changed"
+    ]
+  },
+  {
+    "id": "two-nodes-one-name",
+    "breaks": "2 つのノードに、同じ前の名前を許す",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorGraphDeclaration.cs",
+    "find": "}else if(!Taken.Add(Name)){",
+    "replace": "}else if(!Taken.Add(Name)&&Name.Length==0){",
+    "caughtBy": [
+      "names"
+    ]
+  }
+]

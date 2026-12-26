@@ -179,7 +179,7 @@ public sealed class Waters {
             WaterPush Push;
             try{
                 this.Near.Move(Body.Position,PhysicsLayerMask.FromLayer(Body.Collider.Layer.Value));
-                Push=WaterFloat.Measure(in Body,this.Near,Narrow(CellSize),DeterministicPhysicsWorld.GravityStrength,DeltaSeconds);
+                Push=WaterFloat.Measure(in Body,this.Near,Narrow(CellSize),GravityQuery.RestingStrength,DeltaSeconds);
             }catch(OverflowException){ continue; }
             if(Push.Under.IsZero){ continue; }
             if(Body.IsSleeping){

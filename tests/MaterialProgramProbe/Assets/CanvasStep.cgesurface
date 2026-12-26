@@ -1,0 +1,5 @@
+//@lighting Unlit
+//@canvas signed
+//@texture Before = Assets/Checker.png
+// 前の画像に、赤は 1 を足し、青は 0.5 を引く。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){ o.Emissive=Before.Load(int3(m.Pixel,0)).rgb+float3(1.0,0.0,-0.5); }

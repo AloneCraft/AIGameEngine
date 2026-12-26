@@ -1,0 +1,7 @@
+{
+  "Name": "Liquid",
+  "Version": "0.1.0",
+  "EngineVersion": ">=0.1.0-dev.50",
+  "Description": "Water that pushes itself apart, written as a C# visual effect: drops carry their speed to a 3D grid, the grid keeps the volume, and the drops read it back. Pours, fills a container, splashes and is drawn as one surface.",
+  "Dependencies": []
+}

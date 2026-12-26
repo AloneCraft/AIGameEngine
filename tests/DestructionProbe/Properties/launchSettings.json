@@ -1,0 +1,7 @@
+{
+    "profiles": {
+        "DestructionProbe (Windows)": {
+            "commandName": "Project"
+        }
+    }
+}

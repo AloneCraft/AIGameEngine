@@ -1,0 +1,62 @@
+[
+  {
+    "id": "float-sum",
+    "breaks": "粒の重さを、切り捨てた分を足さずに分ける",
+    "file": "plugins/Liquid/Runtime/Liquid.cs",
+    "find": "if(Corner==7){ Weight=Left; }",
+    "replace": "if(Corner==8){ Weight=Left; }",
+    "caughtBy": [
+      "weights"
+    ]
+  },
+  {
+    "id": "weak-pressure",
+    "breaks": "圧力を弱くする",
+    "file": "plugins/Liquid/Runtime/Liquid.cs",
+    "find": "Speed-=(PressureAt(",
+    "replace": "Speed-=0.1f*(PressureAt(",
+    "caughtBy": [
+      "level"
+    ]
+  },
+  {
+    "id": "falling-wall",
+    "breaks": "壁の中の面に重力の速さをためる",
+    "file": "plugins/Liquid/Runtime/Liquid.cs",
+    "find": "Speed=Sum/Count;",
+    "replace": "Speed=Along(Around[Here.R,Here.U,Here.F].Flow,Axis);",
+    "caughtBy": [
+      "level"
+    ]
+  },
+  {
+    "id": "web-no-murk",
+    "breaks": "ブラウザーで、水の濁りを使わない",
+    "file": "src/Runtime/Browser/wwwroot/effects.wgsl",
+    "find": "let opacity=1.-exp(-fogPlace.center.w*depth);",
+    "replace": "let opacity=0.;",
+    "caughtBy": [
+      "portable"
+    ]
+  },
+  {
+    "id": "android-no-mirror",
+    "breaks": "Android で、水面の反射をなくす",
+    "file": "src/Runtime/Android/AndroidEffects.cs",
+    "find": "float fresnel=.02+.98*pow(",
+    "replace": "float fresnel=0.*pow(",
+    "caughtBy": [
+      "portable"
+    ]
+  },
+  {
+    "id": "no-murk",
+    "breaks": "Windows で、水の濁りを使わない",
+    "file": "src/Windows/Graphics/StageEffects.cs",
+    "find": "Values[17]=Fog.Strength;",
+    "replace": "Values[17]=Fog.Strength*0f;",
+    "caughtBy": [
+      "pictures"
+    ]
+  }
+]

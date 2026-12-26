@@ -9,6 +9,9 @@
         </ResourceDictionary>
     </Page.Resources>
     <Grid x:Name="Root">
+    <!-- 作業が終わるまで操作を止める部分。閉じる前の確認と窓のボタンは、作業中も押せるように外に置く。 -->
+    <ContentControl x:Name="WorkArea" IsTabStop="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+    <Grid>
     <Grid x:Name="WorkspaceGrid" RowSpacing="2" Background="{StaticResource UiVoid}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
@@ -40,6 +43,8 @@
                     <StackPanel x:Name="ModeTabs" Grid.Column="1" Orientation="Horizontal" Spacing="2">
                         <ToggleButton x:Name="ViewportTab" ui:Ui.Icon="cube" ui:Ui.Label="シーン" Click="ShowViewport" IsChecked="True"/>
                         <ToggleButton x:Name="SourceTab" ui:Ui.Icon="code" ui:Ui.Label="コード" Click="ShowSource"/>
+                        <!-- 行動のグラフを書いた C# を開いている間だけ出す。 -->
+                        <ToggleButton x:Name="GraphTab" ui:Ui.Icon="flow" ui:Ui.Label="グラフ" ToolTipService.ToolTip="行動のグラフを編集する" Click="ShowGraph" Visibility="Collapsed"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
                         <Button x:Name="FindButton" ui:Ui.Icon="search" ui:Ui.Label="探す" ui:Ui.Note="F1" ToolTipService.ToolTip="操作・ファイル・シーンの物を探す" Click="OpenFind"/>
@@ -136,6 +141,7 @@
                         <Button x:Name="ViewMoreButton" ui:Ui.Icon="more" AutomationProperties.Name="表示の操作" ToolTipService.ToolTip="表示の操作" Click="OpenViewMenu"/>
                     </StackPanel>
                 </Grid>
+                <Grid x:Name="GraphDock" Visibility="Collapsed"/>
                 <Grid x:Name="SourceDock" Visibility="Collapsed" RowSpacing="2" Background="{StaticResource UiVoid}">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
@@ -145,6 +151,7 @@
                     </Grid>
                     <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled">
                         <StackPanel x:Name="CodeTools" Orientation="Horizontal" Spacing="2">
+                            <ToggleButton x:Name="BlocksToggle" ui:Ui.Icon="panel" ui:Ui.Label="ブロック" ToolTipService.ToolTip="効果を、段とブロックの図で見て直す" Visibility="Collapsed" Checked="ToggleBlocks" Unchecked="ToggleBlocks"/>
                             <ToggleButton x:Name="FlowToggle" ui:Ui.Icon="flow" ui:Ui.Label="制御フロー" Checked="ToggleFlow" Unchecked="ToggleFlow"/>
                             <Button ui:Ui.Icon="text" ui:Ui.Label="補完" ToolTipService.ToolTip="Ctrl+Space" Click="CompleteCode"/>
                             <Button ui:Ui.Icon="method" ui:Ui.Label="引数" Click="ShowSignature"/>
@@ -154,6 +161,7 @@
                             <Button ui:Ui.Icon="ok" ui:Ui.Label="検査" Click="InspectCode"/>
                             <Button ui:Ui.Icon="bulb" ui:Ui.Label="修正" Click="QuickFix"/>
                             <ToggleButton x:Name="DependencyToggle" ui:Ui.Icon="refs" ui:Ui.Label="依存関係" Checked="ToggleDependencies" Unchecked="ToggleDependencies"/>
+                            <Button ui:Ui.Icon="flow" ui:Ui.Label="グラフを足す" ToolTipService.ToolTip="行動のグラフ（Behavior Graph）を、このファイルに足す" Click="AddGraph"/>
                         </StackPanel>
                     </ScrollViewer>
                     <Grid Grid.Row="2">
@@ -172,6 +180,15 @@
                                 <TextBlock x:Name="HintText" TextWrapping="Wrap" MaxLines="14" FontFamily="{ThemeResource UiCodeFont}" AutomationProperties.LiveSetting="Polite"/>
                             </Border>
                         </Canvas>
+                    </Grid>
+                    <!-- 効果の図。コードと同じ文字を、段の列で見せる。下の段は、選んだ入力のノードの図か、足せる部品の一覧。 -->
+                    <Grid x:Name="BlocksPanel" Grid.Row="2" Visibility="Collapsed" Background="{StaticResource UiVoid}" RowSpacing="2">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBlock x:Name="BlocksStatus" TextWrapping="Wrap" Foreground="{StaticResource UiWarn}" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                        <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="BlocksColumns" Orientation="Horizontal" Spacing="2"/>
+                        </ScrollViewer>
+                        <Border x:Name="BlocksTool" Grid.Row="2" Visibility="Collapsed" Background="{StaticResource UiPanel}" Padding="1"/>
                     </Grid>
                     <Border x:Name="DependencyPanel" Grid.Row="3" Visibility="Collapsed" Background="{StaticResource UiPanel}" Padding="1">
                         <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
@@ -200,15 +217,20 @@
                         <TextBox x:Name="NodeSearch" Grid.Column="1" PlaceholderText="シーン内を検索" AutomationProperties.Name="シーン内を検索" TextChanged="FilterNodes"/>
                     </Grid>
                     <ListView x:Name="Nodes" Grid.Row="1" AutomationProperties.Name="シーン階層" SelectionChanged="NodeSelected"/>
-                    <StackPanel x:Name="NodeTools" Grid.Row="2" Orientation="Horizontal" Spacing="2">
-                        <Button Content="新しい場面" Click="CreateScene"/>
-                        <Button Content="起動順" Click="ChooseStartupOrder"/>
-                        <Button Content="素材" ToolTipService.ToolTip="演出や状態の木などの素材を作る" Click="EditDataAsset"/>
-                        <Button Content="追加" ToolTipService.ToolTip="選んでいる物の下に、空の物を追加" Click="AddEmptyNode"/>
-                        <Button Content="複製" Click="DuplicateSelectedNode"/>
-                        <Button Content="削除" Click="RemoveSelectedNode"/>
-                        <Button Content="部品を追加" Click="ChooseComponent"/>
-                        <Button Content="部品を外す" Click="ChooseRemovedComponent"/>
+                    <!-- 1 行では右の幅に入り切らないので、場面の操作と物の操作を分ける。 -->
+                    <StackPanel x:Name="NodeTools" Grid.Row="2" Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Content="新しい場面" Click="CreateScene"/>
+                            <Button Content="起動順" Click="ChooseStartupOrder"/>
+                            <Button Content="素材" ToolTipService.ToolTip="演出や状態の木などの素材を作る" Click="EditDataAsset"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Content="追加" ToolTipService.ToolTip="選んでいる物の下に、空の物を追加" Click="AddEmptyNode"/>
+                            <Button Content="複製" Click="DuplicateSelectedNode"/>
+                            <Button Content="削除" Click="RemoveSelectedNode"/>
+                            <Button Content="部品を追加" Click="ChooseComponent"/>
+                            <Button Content="部品を外す" Click="ChooseRemovedComponent"/>
+                        </StackPanel>
                     </StackPanel>
                 </Grid>
                 <Grid x:Name="LowerArea" Grid.Row="1" RowSpacing="2">
@@ -280,6 +302,7 @@
                 <Button x:Name="LargerButton" Grid.Column="3" ui:Ui.Icon="plus" AutomationProperties.Name="文字を大きくする" ToolTipService.ToolTip="Ctrl+＋" Click="GrowText"/>
             </Grid>
             <CheckBox x:Name="Motion" ui:Ui.Icon="motion" ui:Ui.Label="動き" IsChecked="True"/>
+            <TextBlock x:Name="MotionReason" Margin="1" MaxWidth="300" TextWrapping="Wrap" Foreground="{StaticResource UiSub}" Visibility="Collapsed" Text="Windows の「アニメーション効果」がオフなので、止めています。Windows でオンにすると動きます。"/>
             <CheckBox x:Name="Audio" ui:Ui.Icon="sound" ui:Ui.Label="操作音" IsChecked="True"/>
         </StackPanel>
         <StackPanel x:Name="ToolMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
@@ -416,6 +439,23 @@
                 </StackPanel>
             </ScrollViewer>
         </Border>
+    </Grid>
+    </Grid>
+    </ContentControl>
+    <Grid x:Name="MapAskLayer" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="MapAskKeyDown">
+        <StackPanel MaxWidth="620" Margin="16" VerticalAlignment="Center" Spacing="2" Background="{StaticResource UiVoid}">
+            <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <ui:UiIcon Kind="cube"/><TextBlock Grid.Column="1" Text="保存していない地図" Style="{StaticResource UiTitleText}"/>
+            </Grid>
+            <TextBlock x:Name="MapAskText" Margin="4" TextWrapping="Wrap"/>
+            <Grid ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Button x:Name="MapAskCancel" ui:Ui.Icon="close" ui:Ui.Label="やめる" Click="CancelMapAsk"/>
+                <Button x:Name="MapAskDiscard" Grid.Column="1" ui:Ui.Icon="forward" ui:Ui.Label="破棄して切り替える" Click="DiscardMapAndGo"/>
+                <Button x:Name="MapAskSave" Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="save" ui:Ui.Label="保存して切り替える" Click="SaveMapAndGo"/>
+            </Grid>
+        </StackPanel>
     </Grid>
     <!-- 窓のボタン。ゲームを選ぶ画面などが出ていても押せるように、いちばん上に置く。 -->
     <StackPanel x:Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">

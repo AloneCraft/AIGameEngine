@@ -1,0 +1,20 @@
+{
+  "mode": "new",
+  "files": {
+    "features/authoring.planning-docs/feature.json": "a40349967afdc39dcc8f231b6a44be4cf075e6b60d1a20b4e3061a68127b29cf",
+    "tests/AuthoringTests/GameChangeReview.cs": "2970fde35f80b12de0077a6352dc389728c80d95c2c274dcc02f4ab8da9f55f2",
+    "tests/AuthoringTests/GameDevelopment.cs": "6a37919ca24763166ed4ad95e4a64238084263651f38aaa10cc3cbec9b64c7bf"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T03:05:47Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/authoring.planning-docs/feature.json",
+        "tests/AuthoringTests/GameChangeReview.cs",
+        "tests/AuthoringTests/GameDevelopment.cs"
+      ]
+    }
+  ]
+}

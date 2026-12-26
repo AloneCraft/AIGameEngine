@@ -1,0 +1,292 @@
+{
+  "feature": "vfx.grid",
+  "purpose": "効果が、立体の格子を持てるようにする。煙と炎を格子の段で書き、粒と互いに読み書きする",
+  "outOfScope": [
+    "粒どうしが押し合う水（vfx.splash）",
+    "今の GasVolume を消すこと。本物の GPU で速さを比べた後に、作者が決める",
+    "煙が落とす影と、煙の中へ届く影"
+  ],
+  "invariants": [
+    "GPU の結果を ECS へ戻さない",
+    "粒から格子へ足す値は整数にし、足す順番で答えを変えない",
+    "一定の刻みで進め、描画の間隔で答えを変えない",
+    "箱の場所は固定小数点のまま差を取り、GPU へは固定点からの差だけを送る",
+    "深度と色の対数の符号化は、環境ごとの境で直す",
+    "同じ C# を Windows、ブラウザー、Android で使う"
+  ],
+  "oracle": [
+    "同じ C# を CPU で動かした答え",
+    "今の GasVolume の計算シェーダーを、同じ設定で動かした答え",
+    "今の GasVolume の絵と GPU 時間",
+    "濃さが一定の箱を通る光の式"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/視覚効果/lv1.md",
+    "Document/視覚効果/流体と形の計算/lv2.md",
+    "Document/視覚効果/計算の作り方/lv2.md"
+  ],
+  "sources": [
+    "src/Kernels",
+    "src/Engine/Core/Effects",
+    "src/Engine/Rendering/Effects",
+    "src/Runtime/Effects",
+    "src/Runtime/Portable",
+    "src/Runtime/Browser",
+    "src/Runtime/Android/AndroidEffects.cs",
+    "src/Runtime/Windows/EffectSurroundings.cs",
+    "src/Windows/Graphics/StageEffects.cs",
+    "src/CodeAnalysis/EffectSystemEmitter.cs",
+    "plugins/Smoke",
+    "assets/Shaders/GasVolume.hlsl"
+  ],
+  "frozen": [
+    "tests/粒のテスト/EffectVolumeSpec.cs",
+    "tests/粒のテスト/SmokeSpec.cs",
+    "tests/粒のテスト/見本/Steam.cs",
+    "tests/粒のテスト/道具/Volumes.cs",
+    "tests/粒のテスト/道具/GasReference.cs",
+    "tests/粒のテスト/道具/KernelProblems.cs",
+    "tests/粒のテスト/道具/AndroidGl.Volumes.cs",
+    "tests/EffectVolumeProbe/Probe.cs",
+    "tests/EffectVolumeProbe/Scenes",
+    "tests/EngineProbe/EffectVolumeProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "変換器、生成器、試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-web",
+      "stage": 1,
+      "purpose": "Web 版を書き出せる",
+      "run": [
+        "dotnet",
+        "publish",
+        "tests/EffectVolumeProbe/EffectVolumeProbe.csproj",
+        "-p:Platform=Browser",
+        "-c",
+        "Debug",
+        "-o",
+        "tests/EffectVolumeProbe/bin/web",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "Windows 版のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EffectVolumeProbe/EffectVolumeProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "volumes",
+      "stage": 2,
+      "purpose": "格子の段が、3 つの言語で CPU と同じ値になる。箱が動いても、遠くても、何個置いても、fps が違っても変わらない。書き方の間違いを知らせる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectVolumeSpec&FullyQualifiedName!~EffectVolumeSpec.Draw",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 11,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "smoke",
+      "stage": 2,
+      "purpose": "煙が CPU の答えと合い、今の GasVolume と目ごとの差が 1 % 未満で、残る湧き出しが増えない。粒が流れに乗り、煙を足す",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~SmokeSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 8,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "portable",
+      "stage": 3,
+      "purpose": "ブラウザーと Android の煙と炎の絵が、式と合い、壁に隠れる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectVolumeSpec.Draw",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 2,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "pictures",
+      "stage": 4,
+      "purpose": "Windows の絵が今の GasVolume と合う。遠い原点でも変わらず、風に流れ、物をよける。Web 版とも合う",
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-web"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "effects.volume",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "smokePixels",
+          "op": "ge",
+          "value": 10000
+        },
+        {
+          "measure": "apartPercentOfWeakFire",
+          "op": "le",
+          "value": 100
+        },
+        {
+          "measure": "strengthPercentOfOld",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "strengthPercentOfOld",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "farChangedPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "windShiftPixels",
+          "op": "ge",
+          "value": 15
+        },
+        {
+          "measure": "shelfRisePixels",
+          "op": "ge",
+          "value": 25
+        },
+        {
+          "measure": "emberChangedPixels",
+          "op": "ge",
+          "value": 5000
+        },
+        {
+          "measure": "flameWindowsPixels",
+          "op": "ge",
+          "value": 1500
+        },
+        {
+          "measure": "flameWebPercentOfWindows",
+          "op": "ge",
+          "value": 25
+        },
+        {
+          "measure": "flameWebPercentOfWindows",
+          "op": "le",
+          "value": 120
+        },
+        {
+          "measure": "flameCenterApartPixels",
+          "op": "le",
+          "value": 20
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "stage": 5,
+      "purpose": "同じ箱で、GPU の時間が GasVolume より遅くない（測定のぶれ 10 % を許す）",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "effects.volume-cost",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "newPercentOfOld",
+          "op": "le",
+          "value": 110
+        }
+      ]
+    }
+  ]
+}

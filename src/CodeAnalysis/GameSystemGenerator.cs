@@ -60,6 +60,25 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                   .Where(static Result=>Result.HasValue)
                   .Select(static(Result,_)=>Result!.Value);
 
+        // Behavior Graph：C# の宣言を読み、グラフの名前で動く System を 1 つ作る。
+        var Graphs=Context.SyntaxProvider.CreateSyntaxProvider(
+                                                              static(Node,_)=>BehaviorGraphAnalyzer.IsCandidate(Node),
+                                                              static(Ctx,Ct)=>BehaviorGraphAnalyzer.TryAnalyze(Ctx,Ct))
+                          .Where(static Result=>Result.HasValue)
+                          .Select(static(Result,_)=>Result!.Value);
+        Context.RegisterSourceOutput(Graphs,static(Spc,Graph)=>{
+            foreach(var Notice in Graph.Notices){ Spc.ReportDiagnostic(Notice); }
+            if(Graph.Source is { }Text){ Spc.AddSource("BehaviorGraph."+Graph.System.ClassFullyQualifiedName+".g.cs",Text); }
+        });
+
+        // グラフを付けた物では、始めるまで行動の部品を無効にしておく。どの部品が行動かを集める。
+        var BehaviorActions=Context.SyntaxProvider.CreateSyntaxProvider(
+                                                                       static(Node,_)=>SceneRuntimeComponentCollector.IsCandidate(Node),
+                                                                       static(Ctx,Ct)=>BehaviorGraphAnalyzer.TryGetAction(Ctx,Ct))
+                                   .Where(static Name=>Name is not null)
+                                   .Select(static(Name,_)=>Name!)
+                                   .Collect();
+
         // ADR-0070：シーンは Scenes\**\*.json の AdditionalFiles (SceneFiles)。C# のシーンクラスはビルドしない (SCENE206)。
         // それらの診断は SceneJsonDslAnalyzer が担当する。ここでは出力するかどうかだけを判断する。
         // シンボルに依存しない SceneEmitModels だけを後段へ渡す (SceneModelBridge を参照)。
@@ -151,6 +170,20 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                                        .Collect();
         Context.RegisterSourceOutput(InputActionOutputs,static(Spc,Outputs)=>InputActionsEmitter.Emit(Spc,Outputs));
 
+        // 視覚効果。GPU の計算と一緒に、値を渡す System も作り、手書きの System の一覧に加える。
+        var Effects=Context.SyntaxProvider.ForAttributeWithMetadataName(
+                                                                        EffectSystemEmitter.AttributeMetadataName,
+                                                                        static(Node,_)=>Node is StructDeclarationSyntax,
+                                                                        static(Ctx,Ct)=>EffectSystemEmitter.Transform(Ctx,Ct))
+                           .Where(static Output=>Output is not null)
+                           .Select(static(Output,_)=>Output!);
+        Context.RegisterSourceOutput(Effects,static(Spc,Output)=>EffectSystemEmitter.Emit(Spc,Output));
+        var HasEffects=Effects.Collect().Select(static(Outputs,_)=>Outputs.Any(static Output=>Output.Source.Length>0));
+        Context.RegisterSourceOutput(HasEffects.Combine(Context.CompilationProvider).Select(static(Pair,Ct)=>{
+            if(Pair.Left){ return EffectSystemEmitter.WriteShared(Pair.Right,Ct); }
+            return string.Empty;
+        }),static(Spc,Source)=>EffectSystemEmitter.EmitShared(Spc,Source));
+
         Context.RegisterSourceOutput(Systems,static(Spc,Result)=>GameSystemDiagnostics.ReportAll(Spc,Result));
 
         // Compilationそのものをキャッシュキーに含めると、キーストロークのたびに重い生成段が丸ごと
@@ -158,17 +191,38 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
         var Gate=Context.CompilationProvider.Select(
                                                    static(Compilation,Ct)=>GenerationGate.FromCompilation(Compilation,Ct));
 
+        // 画面ファイル（.cgeui）に書いた値と知らせを C# と比べ、値を集めて知らせを送る System を作る。
+        var UiBindings=Context.AdditionalTextsProvider
+                              .Where(static File=>File.Path.EndsWith(UiBindingAnalyzer.Extension,StringComparison.OrdinalIgnoreCase))
+                              .Select(static(File,Ct)=>(File.Path,Text:File.GetText(Ct)))
+                              .Where(static Pair=>Pair.Text is not null)
+                              .Select(static(Pair,_)=>(Pair.Path,Text:Pair.Text!))
+                              .Collect()
+                              .Combine(Context.CompilationProvider)
+                              .Select(static(Pair,_)=>UiBindingAnalyzer.Analyze(Pair.Left,Pair.Right));
+        Context.RegisterSourceOutput(UiBindings,static(Spc,Model)=>{
+            foreach(var Problem in Model.Diagnostics){ Spc.ReportDiagnostic(Problem); }
+            UiBindingEmitter.Emit(Spc,Model);
+        });
+
         IncrementalValueProvider<((ImmutableArray<GameSystemResult>Systems,ImmutableArray<SceneEmitModel>SceneDeclarations,ImmutableArray<SceneRuntimeComponentPair>RuntimeComponentPairs)Sources,GenerationGate Gate)>Combined=
             Systems.Collect()
+                .Combine(Effects.Collect())
+                .Select(static(Data,_)=>Data.Left.AddRange(Data.Right.SelectMany(static Output=>Output.Systems)))
+                .Combine(Graphs.Select(static(Graph,_)=>Graph.System).Collect()).Select(static(Pair,_)=>Pair.Left.AddRange(Pair.Right))
+                .Combine(UiBindings)
+                .Select(static(Data,_)=>Data.Left.AddRange(UiBindingEmitter.Systems(Data.Right)))
                 .Combine(AllSceneDeclarations)
-                .Combine(RuntimeComponentPairs.Collect())
+                .Combine(RuntimeComponentPairs.Collect().Combine(Graphs.Select(static(Graph,_)=>Graph.Runtime).Collect()).Select(static(Pair,_)=>Pair.Left.AddRange(Pair.Right)))
                 .Select(static(Data,_)=>(Data.Left.Left,Data.Left.Right,Data.Right))
                 .Combine(Gate);
 
         var WithSnapshotSchemas=Combined.Combine(Context.CompilationProvider).Select(static(Pair,_)=>
             (Pair.Left.Sources,Pair.Left.Gate,Schemas:SnapshotSchemaMap.Build(Pair.Right,Pair.Left.Sources.Systems,Pair.Left.Sources.SceneDeclarations,Pair.Left.Sources.RuntimeComponentPairs),
-             GameTransformFamily:GetGameTransformFamily(Pair.Right)));
-        Context.RegisterSourceOutput(WithSnapshotSchemas,static(Spc,Source)=>{
+             GameTransformFamily:GetGameTransformFamily(Pair.Right))).Combine(BehaviorActions)
+            .Select(static(Pair,_)=>(Pair.Left.Sources,Pair.Left.Gate,Pair.Left.Schemas,Pair.Left.GameTransformFamily,BehaviorActions:Pair.Right));
+        Context.RegisterSourceOutput(WithSnapshotSchemas.Combine(UiBindings),static(Spc,Pair)=>{
+            var (Source,UiBinding)=Pair;
             if(!Source.Gate.HasRuntimeMarker){
                 return;
             }
@@ -201,10 +255,13 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
 
             // ADR-0077 ステージ 6：イベント受信側は、イベントを送信するシステムからフェーズと順序を引き継ぐ。
             List<Diagnostic>WiringDiagnostics=[];
+            AllSystemResults=UiEventTiming.Apply(AllSystemResults,UiBinding,WiringDiagnostics);
             AllSystemResults=GameSystemEventWiring.Apply(AllSystemResults,WiringDiagnostics);
             foreach(var WiringDiagnostic in WiringDiagnostics){
                 Spc.ReportDiagnostic(WiringDiagnostic);
             }
+
+            AllSystemResults=BehaviorGraphWiring.OrderActions(AllSystemResults);
 
             foreach(var OrderDiagnostic in GameSystemExecutionOrder.Validate(AllSystemResults)){
                 Spc.ReportDiagnostic(OrderDiagnostic);
@@ -224,6 +281,10 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 AdditionalComponentSets.AddRange(SceneComponentSetCollector.Collect(SceneDeclaration,RuntimeComponents));
             }
 
+            foreach(var GraphDiagnostic in BehaviorGraphWiring.Check(AllSystemResults,AdditionalComponentSets)){
+                Spc.ReportDiagnostic(GraphDiagnostic);
+            }
+
             // ブラウザーホストはユーザー定義の Main があるゲームでも Bootstrap を生成して起動する。
             var EntryPointPlan=
                 GameSystemEntryPointEmitter.ShouldEmitPlan(Source.Gate,AllSystemResults);
@@ -236,7 +297,7 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 AdditionalComponentSets.Add([GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName]);
             }
 
-            var Registry=GameSystemIndexAssigner.Assign(AllSystemResults,AdditionalComponentSets,Source.GameTransformFamily);
+            var Registry=GameSystemIndexAssigner.Assign(AllSystemResults,AdditionalComponentSets,Source.GameTransformFamily,ImmutableHashSet.CreateRange(StringComparer.Ordinal,Source.BehaviorActions));
 
             foreach(var Diagnostic in Registry.Diagnostics){
                 Spc.ReportDiagnostic(Diagnostic);

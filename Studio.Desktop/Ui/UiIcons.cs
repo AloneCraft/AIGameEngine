@@ -7,6 +7,10 @@ internal static class UiIcons {
     /// <summary>線ではなく面で描くアイコン。「実行」だけに使う。</summary>
     internal const string Filled="run";
     internal static readonly IReadOnlyDictionary<string,string> Paths=new Dictionary<string,string>(StringComparer.Ordinal){
+        ["clock"]="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13zM8 4.5V8l2.5 2",
+        ["trash"]="M3 4.5h10M6 4.5v-2h4v2M4.5 4.5l.5 9h6l.5-9M7 7v4M9 7v4",
+        ["undo"]="M5.5 3L2.5 6l3 3M2.5 6H10a3.5 3.5 0 0 1 0 7H6",
+        ["redo"]="M10.5 3l3 3-3 3M13.5 6H6a3.5 3.5 0 0 0 0 7h4",
         ["minus"]="M3 8h10",
         ["size"]="M1.5 13L5.5 3l4 10M3 9.5h5M10 13l2.5-6 2.5 6M11 11h3",
         ["spin"]="M8 2a6 6 0 1 1-6 6",

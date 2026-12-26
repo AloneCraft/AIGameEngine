@@ -88,6 +88,7 @@ internal struct PhysicsBodySync:ISystem {
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(StaticMeshColliderSync))]
 [RunsAfter(typeof(JointSync))]
+[RunsAfter(typeof(GravityFieldUpdate))]
 internal struct PhysicsStep:IWorldSystem {
     public void Update(IPhysicsHost Host,ref State State){
         Host.Physics.Step(State.FixedTick,State.FixedTickRate,State.ExecutionMode==EngineExecutionMode.Runtime);

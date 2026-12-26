@@ -1,6 +1,7 @@
 using CSharpGameEngine.Rendering.Pipeline;
 using CSharpGameEngine.Rendering.Backend;
 using System.Numerics;
+using CSharpGameEngine.Effects;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Core;
 using CSharpGameEngine.Rendering;
@@ -103,6 +104,18 @@ public sealed class RenderServer:IDisposable {
         }
     }
     private LumenVisualization LumenVisualizationValue;
+    /// <summary>
+    /// true の間は、3D の絵を 1 枚取っておいて敷き、描き直さない。ゲームを止める UI が開いている間に使う。
+    /// 画面の大きさが変わった時と、デバイスを作り直した時は取り直す。
+    /// </summary>
+    public bool HoldsScene{
+        get=>this.HoldsSceneValue;
+        set{
+            this.HoldsSceneValue=value;
+            this.Backend.HoldsScene=value;
+        }
+    }
+    private bool HoldsSceneValue;
     /// <summary>設定すると、毎コマの画素を読み戻して渡す（別プロセスの編集画面用）。デバイス回復後も保持する。</summary>
     public FramePixelReader?FrameReader{
         get=>this.FrameReaderValue;
@@ -444,10 +457,28 @@ public sealed class RenderServer:IDisposable {
         this.PendingFrame.RecordSceneCaptures(Captures);
     }
 
+    /// <summary>画面 UI の絵を描く画像の一覧（<see cref="RenderScreenPanel"/>）。渡さないフレームは、前の一覧のまま。</summary>
+    public void SetScreenPanels(ReadOnlySpan<RenderScreenPanel>Panels){
+        this.Backend.SetScreenPanels(Panels);
+        this.PendingFrame.RecordScreenPanels(Panels);
+    }
+
+    /// <summary>材質の計算で、画像へ描く（<see cref="RenderCanvasDraw"/>）。このフレームに、渡した順で 1 度だけ描く。</summary>
+    public void DrawCanvases(ReadOnlySpan<RenderCanvasDraw>Draws){
+        this.Backend.DrawCanvases(Draws);
+        this.PendingFrame.RecordCanvases(Draws);
+    }
+
     /// <summary>GPU の粒子と煙の箱の一覧。毎フレーム渡す。渡さないフレームは、進めずに同じ物を描く。</summary>
     public void SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes){
         this.Backend.SetGpuEffects(Fields,Volumes);
         this.PendingFrame.RecordGpuEffects(Fields,Volumes);
+    }
+
+    /// <summary>C# で書いた効果の、このフレームの仕事。毎フレーム渡す。渡さないフレームは、進めずに同じ物を描く。</summary>
+    public void SetEffects(EffectBatch?Batch){
+        this.Backend.SetEffects(Batch);
+        this.PendingFrame.RecordEffects(Batch);
     }
 
     public RenderCameraPreviewDiagnostics[]GetCameraPreviewDiagnostics()=>
@@ -545,6 +576,7 @@ public sealed class RenderServer:IDisposable {
                 Replacement.Scalability=Scalability;
             }
             Replacement.LumenVisualization=this.LumenVisualizationValue;
+            Replacement.HoldsScene=this.HoldsSceneValue;
             Replacement.FrameReader=this.FrameReaderValue;
             foreach(var (MeshIndex,(Values,Extras)) in this.MeshVertices){ Replacement.SetMeshVertices(MeshIndex,Values,Extras); }
             foreach(var (MeshIndex,(Values,Count)) in this.MeshInstances){

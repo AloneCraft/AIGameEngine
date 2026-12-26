@@ -13,7 +13,8 @@
   <Import Project="..\..\build\CSharpGameEngine.Game.props" />
   <PropertyGroup>
     <RootNamespace>横スクロール見本</RootNamespace>
-    <AssemblyName>横スクロール見本</AssemblyName>
+    <!-- Android では、Game.props が英数字と下線に直した名前を使う。日本語の名前の部品は、端末が読み込まない恐れがある。 -->
+    <AssemblyName Condition="'$(Platform)' != 'Android'">横スクロール見本</AssemblyName>
     <!-- 検査は別のプログラム。記録は操作の記録で、ゲームには入れない。 -->
     <DefaultItemExcludes>$(DefaultItemExcludes);検査\**;記録\**</DefaultItemExcludes>
   </PropertyGroup>

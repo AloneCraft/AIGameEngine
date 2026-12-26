@@ -10,6 +10,12 @@ internal sealed class Blueprint{
     internal required string RootId { get; init; }
     /// <summary>歩く体の、歩き方の部品。</summary>
     internal Part? Movement { get; init; }
+    /// <summary>飛ぶ、回るなど、物を動かし続ける部品の値。</summary>
+    internal JsonObject? Mover { get; init; }
+    /// <summary>まわりを見たり聞いたりする部品の値。</summary>
+    internal JsonObject? Senses { get; init; }
+    /// <summary>状態木を動かす部品の値。</summary>
+    internal JsonObject? Tree { get; init; }
     /// <summary>自分の部品と、受け継いだ部品のすべて。値は、この Blueprint での値。</summary>
     internal Dictionary<string,Part> Parts { get; }=new(StringComparer.Ordinal);
     /// <summary>この場面の中での、部品ごとの物の id。</summary>
@@ -39,16 +45,54 @@ internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion C
         using var Document=JsonDocument.Parse(Written);
         var Parts=new List<Part>();
         var Moves=Code.Calls(Package,"SetSimulatePhysics");
+        var Limps=Moves||Code.Calls(Package,"SetAllBodiesBelowSimulatePhysics")||Code.Calls(Package,"SetAllBodiesSimulatePhysics");
+        Limps|=Written.Contains("PhysicsControlComponent",StringComparison.Ordinal);
         Part? Movement=null;
+        JsonObject? Mover=null;
+        JsonObject? Tree=null;
+        JsonObject? Senses=null;
         foreach(var Row in Document.RootElement.GetProperty("components").EnumerateArray()){
             var Part=UnrealImport.Part.Read(Row);
             if(Part.Class=="CharacterMovementComponent"){
                 Part.Take(UnrealText.Parse(Row.GetProperty("values").GetString()!).Children.FirstOrDefault());
                 Movement=Part;
             }
-            if(!Part.HasPlace){ continue; }
+            if(Part.Class is "ProjectileMovementComponent" or "RotatingMovementComponent"){
+                Part.Take(UnrealText.Parse(Row.GetProperty("values").GetString()!).Children.FirstOrDefault());
+                Mover=MoverOf(Part);
+                continue;
+            }
+            if(Part.Class is "StateTreeComponent" or "StateTreeAIComponent"){
+                Part.Take(UnrealText.Parse(Row.GetProperty("values").GetString()!).Children.FirstOrDefault());
+                Tree=Code.Trees.ComponentOf(Package,Part);
+                continue;
+            }
+            if(Part.Class=="AIPerceptionComponent"){
+                var Sensing=UnrealText.Parse(Row.GetProperty("values").GetString()!).Children.FirstOrDefault();
+                Part.Take(Sensing);
+                Senses=this.SensesOf(Part,Sensing);
+                continue;
+            }
+            // 道をたどる働きは、体の NavAgent がする。見つかる側の印は、どの体にも初めから有るものとして扱う。
+            if(Part.Class is "PathFollowingComponent" or "AIPerceptionStimuliSourceComponent"){ continue; }
+            // 体の動きを助ける部品は場所を持たないが、図から名前で指すので、何も付けない物として置く。
+            if(Part.Class is "PhysicalAnimationComponent" or "PhysicsControlComponent"){
+                Parts.Add(new(){ Name=Part.Name,Class=Part.Class,ClassPath=Part.ClassPath,HasPlace=true });
+                continue;
+            }
+            // 形を並べる部品も場所を持たないが、図が名前で指して、並べ直しを頼む。
+            if(Part.Class=="PCGComponent"){
+                var Placer=new Part{ Name=Part.Name,Class=Part.Class,ClassPath=Part.ClassPath,HasPlace=true };
+                Placer.Take(UnrealText.Parse(Row.GetProperty("values").GetString()!).Children.FirstOrDefault());
+                Parts.Add(Placer);
+                continue;
+            }
+            if(!Part.HasPlace){
+                if(Part.Class!="CharacterMovementComponent"){ Source.Miss("場所の無い部品："+Part.Class); }
+                continue;
+            }
             Part.Take(UnrealText.Parse(Row.GetProperty("values").GetString()!).Children.FirstOrDefault());
-            Part.MayMove=Moves;
+            (Part.MayMove,Part.MayLimp)=(Moves,Limps);
             Parts.Add(Part);
         }
         if(Code.HasScene(Package)&&this.Screens.Read(Package) is { } Cards){ Parts=Cards; }
@@ -67,11 +111,11 @@ internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion C
         }
         // 根が違う Blueprint は、受け継がずに自分だけで書く。
         if(Base is not null&&Base.RootName!=Root.Name){ Base=null; }
-        var Result=new Blueprint{ Package=Package,Scene=Source.Root+".部品."+Source.NameOf(Package),Base=Base,RootName=Root.Name,RootId=UnrealImport.Source.Id(Package),Movement=Movement };
+        var Result=new Blueprint{ Package=Package,Scene=Source.Root+".部品."+Source.NameOf(Package),Base=Base,RootName=Root.Name,RootId=UnrealImport.Source.Id(Package),Movement=Movement,Mover=Mover,Tree=Tree,Senses=Senses };
         foreach(var Part in Parts){
             // UE は、根の部品の場所と向きを使わず、置いた場所を使う。
             if(Part==Root){ Part.Relative=Place.Identity with { Sx=Part.Relative.Sx,Sy=Part.Relative.Sy,Sz=Part.Relative.Sz }; } else if(Part.Parent is null||!Parts.Exists(Item=>Item.Name==Part.Parent)){ Part.Parent=Root.Name; }
-            if(Base is not null&&Base.Parts.TryGetValue(Part.Name,out var Inherited)){ Part.Inherit(Inherited); }
+            if(Base is not null&&Base.Parts.TryGetValue(Part.Name,out var Origin)){ Part.Inherit(Origin); }
         }
         Part.MarkWalker(Movement,Root,Parts);
         foreach(var Part in Parts){
@@ -94,21 +138,72 @@ internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion C
         this.Loaded[Package]=Result;
         return Result;
     }
+    /// <summary>まわりの体を見つける部品。場所を持たないので、操る者の根に付ける。</summary>
+    private JsonObject SensesOf(Part Part,UnrealObject? Written){
+        var Result=new JsonObject{ ["名前"]=Part.Name };
+        foreach(var Sense in Written?.Children??[]){
+            JsonNode Number(string Name,double Fallback)=>Place.Round(UnrealText.Number(Sense.Get(Name),Fallback));
+            var Kind=Sense.Class[(Sense.Class.LastIndexOf('.')+1)..];
+            if(!UnrealText.Bool(Sense.Get("bStartsEnabled"),true)){ continue; }
+            switch(Kind){
+                case "AISenseConfig_Sight":
+                    Result["見る"]=Number("SightRadius",3000);
+                    Result["見失う"]=Number("LoseSightRadius",3500);
+                    Result["角"]=Number("PeripheralVisionAngleDegrees",90);
+                    Result["見て覚える"]=Number("MaxAge",0);
+                    break;
+                case "AISenseConfig_Hearing":
+                    Result["聞く"]=Number("HearingRange",3000);
+                    Result["聞いて覚える"]=Number("MaxAge",0);
+                    break;
+                default:
+                    Source.Miss("気配の種類："+Kind);
+                    break;
+            }
+        }
+        return Result;
+    }
+    /// <summary>物を動かし続ける部品。場所を持たないので、物の根に付ける。</summary>
+    private static JsonObject MoverOf(Part Part){
+        static JsonObject Triple(string? Text,string[] Names,double[] Fallback){
+            var Row=UnrealText.Struct(Text);
+            return new(Names.Select((Name,Index)=>new KeyValuePair<string,JsonNode?>(Name,Place.Round(UnrealText.Number(Row.GetValueOrDefault(Name),Fallback[Index])))));
+        }
+        var Result=new JsonObject{ ["名前"]=Part.Name,["回るだけ"]=Part.Class=="RotatingMovementComponent" };
+        if(Part.Class=="RotatingMovementComponent"){
+            Result["回り"]=Triple(Part.Value("RotationRate"),["Pitch","Yaw","Roll"],[0,180,0]);
+            return Result;
+        }
+        Result["速さ"]=Triple(Part.Value("Velocity"),["X","Y","Z"],[1,0,0]);
+        Result["始めの速さ"]=Place.Round(Part.Number("InitialSpeed",0));
+        Result["上限"]=Place.Round(Part.Number("MaxSpeed",0));
+        Result["重力"]=Place.Round(Part.Number("ProjectileGravityScale",1));
+        Result["向きを合わせる"]=UnrealText.Bool(Part.Value("bRotationFollowsVelocity"),false);
+        Result["跳ね返る"]=UnrealText.Bool(Part.Value("bShouldBounce"),false);
+        Result["跳ね返り"]=Place.Round(Part.Number("Bounciness",0.6));
+        return Result;
+    }
     /// <summary>乗り移れる体（Pawn）なら、目の高さなど。</summary>
     private static IEnumerable<(string,JsonObject)> Pawn(Source Source,IEnumerable<UnrealObject?> Layers){
         var Written=Layers.ToArray();
         string? Value(string Name)=>Written.Select(Item=>Item?.Get(Name)).FirstOrDefault(static Item=>Item is not null);
         if(Value("BaseEyeHeight") is not { } Eye){ yield break; }
+        // エンジンの決まりの操り手は、体そのもので代える。
+        var Driver=UnrealText.Reference(Value("AIControllerClass"))??"";
+        if(Value("AutoPossessAI")=="Disabled"||Driver.StartsWith("/Script/",StringComparison.Ordinal)){ Driver=""; }
         yield return (Source.Root+".UE.UE体",new(){ ["目の高さ"]=Place.Round(UnrealText.Number(Eye,64)),["向きを合わせる"]=UnrealText.Bool(Value("bUseControllerRotationYaw"),false),
-            ["操られる"]=(Value("AutoPossessPlayer")??"Disabled")=="Player0" });
+            ["操られる"]=(Value("AutoPossessPlayer")??"Disabled")=="Player0",["操り手"]=Driver });
     }
     /// <summary>場面のファイルを書く。</summary>
     internal void Write(Blueprint Item){
         var Layers=Code.Defaults(Item.Package).ToArray();
         if(Item.Base is not null){ Layers=[.. Layers.Take(1)]; }
-        var Mark=new JsonObject{ ["クラス"]=Item.Package,["タグ"]=Convert.Tags(Layers,"Tags") };
+        var Mark=new JsonObject{ ["クラス"]=Item.Package,["タグ"]=Convert.Tags(Code.Defaults(Item.Package))??"" };
         if(Code.Defaults(Item.Package).FirstOrDefault()?.Get("AutoReceiveInput")=="Player0"){ Mark["入力を受ける"]=true; }
         (string,JsonObject)[] Extra=[(Source.Root+".UE.UE物",Mark),.. Pawn(Source,Code.Defaults(Item.Package)),.. Code.Components(Item.Package,Layers,Item.Base is null,true)];
+        if(Item.Mover is { } Mover){ Extra=[.. Extra,(Source.Root+".UE.UE動き続ける",Mover)]; }
+        if(Item.Tree is { } Tree){ Extra=[.. Extra,(Source.Root+".UE.UE状態木",Tree)]; }
+        if(Item.Senses is { } Senses){ Extra=[.. Extra,(Source.Root+".UE.UE気配",Senses)]; }
         var Root=new JsonObject{ ["id"]=Item.RootId,["name"]=Item.Scene[(Item.Scene.LastIndexOf('.')+1)..] };
         var Children=new Dictionary<string,List<string>>(StringComparer.Ordinal);
         foreach(var Part in Item.Parts.Values){
@@ -193,6 +288,17 @@ internal static class Differences{
         var Document=new JsonObject{ ["$schema"]="../../.cge/scene.schema.json",["schemaVersion"]=3,["namespace"]=Scene[..Dot],["className"]=Scene[(Dot+1)..] };
         if(Startup is { } Order){ Document["startupOrder"]=Order; }
         Document["root"]=Root;
-        UnrealImport.Source.Write(Path.Combine(Source.Game,"Scenes",Folder,Scene[(Dot+1)..]+".json"),Document);
+        var File_=Path.Combine(Source.Game,"Scenes",Folder,Scene[(Dot+1)..]+".json");
+        Written.Add(File_);
+        UnrealImport.Source.Write(File_,Document);
+    }
+    private static readonly HashSet<string> Written=new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>今回書かなかった場面を消す。</summary>
+    internal static void Clean(Source Source,params ReadOnlySpan<string> Folders){
+        foreach(var Folder in Folders){
+            foreach(var Old in Directory.EnumerateFiles(Path.Combine(Source.Game,"Scenes",Folder),"*.json")){
+                if(!Written.Contains(Old)){ File.Delete(Old); }
+            }
+        }
     }
 }

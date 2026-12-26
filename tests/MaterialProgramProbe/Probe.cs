@@ -14,10 +14,42 @@ internal struct ProbeLook:ISystem {
         if(Mode!="all"){ Visibility.VisibleToCamera=Visibility.CastsShadow=false; }
     }
 }
-/// <summary>読めなかった素材を、試験の側へ知らせる。</summary>
+/// <summary>材質の計算で描いた画像を見せる物。MATERIAL_PROBE が canvas か selfread のときだけ見せる。</summary>
+public struct OnCanvas;
+/// <summary>
+/// 2 枚の画像を入れ替えながら、前の画像に足した物を次の画像へ描く。材質も、毎回新しいほうへ替える。
+/// 3 枚目は 1 度も塗らずに足し続ける。頼んだ描画をもう 1 度描くと、値が合わなくなる。
+/// </summary>
+internal struct ProbeCanvas:ISystem {
+    private const int Size=32;
+    private int Steps;
+    public void Update(in OnCanvas Tag,ref MeshVisibility Visibility,ref SurfaceMaterial Surface,EngineHost Host){
+        if(ProbeLook.Mode is not("canvas" or "selfread")){
+            Visibility.VisibleToCamera=Visibility.CastsShadow=false;
+            return;
+        }
+        if(this.Steps==0){
+            Host.Canvases.Clear("one",Size,Size,new(0f,0f,3f,0f));
+            Host.Canvases.Clear("two",Size,Size,new(0f,0f,3f,0f));
+        }
+        this.Steps++;
+        var (Before,Now)=this.Steps%2==0?("one","two"):("two","one");
+        Host.Canvases.Draw(Now,Size,Size,"Assets/CanvasStep.json?Before=capture:"+Before);
+        Host.Canvases.Draw(Now,Size,Size,"Assets/CanvasDot.json?Strength=0.25",new CanvasArea{ Right=new(0.5f,0f),Down=new(0f,0.5f) });
+        Host.Canvases.Draw("sum",Size,Size,"Assets/CanvasDot.json?Strength=0.25");
+        // 自分が描く画像を読む材質は断られるので、頼んでも絵は変わらない。
+        if(ProbeLook.Mode=="selfread"){ Host.Canvases.Draw(Now,Size,Size,"Assets/CanvasStep.json?Before=capture:"+Now); }
+        Surface.ProgramValues=$"Picture=capture:{Now};Sum=capture:sum;Steps={this.Steps}";
+    }
+}
+/// <summary>読めなかった素材を、試験の側へ知らせる。MATERIAL_PROBE_LOG にファイルを書くと、そこへも残す。</summary>
 internal struct ProbeDiagnostics:ISystem {
+    private static readonly string?LogPath=Environment.GetEnvironmentVariable("MATERIAL_PROBE_LOG");
     private int Shown;
     public void Update(in Camera Camera,SurfaceTextures Textures){
-        for(;this.Shown<Textures.Diagnostics.Count;this.Shown++){ Console.WriteLine("PROBE "+Textures.Diagnostics[this.Shown]); }
+        for(;this.Shown<Textures.Diagnostics.Count;this.Shown++){
+            Console.WriteLine("PROBE "+Textures.Diagnostics[this.Shown]);
+            if(LogPath is not null){ File.AppendAllText(LogPath,Textures.Diagnostics[this.Shown]+"\n"); }
+        }
     }
 }

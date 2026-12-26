@@ -1,0 +1,298 @@
+{
+  "feature": "physics.gravity-source",
+  "purpose": "重力の源（中心へ引く、一方向に引く）を部品で置けるようにする。重力をどう決めるかは、座標枠の全体の設定と、物ごとの値で、動かしながら切り替えられる。乗り物の静止の荷重も、その場所の重力に合わせる",
+  "outOfScope": [
+    "キャラクターの上の向き（physics.character-up）",
+    "浮力の向き（physics.buoyancy-up）",
+    "布、髪、粒子",
+    "源ごとに引く相手を選ぶ設定と、強さを高さで表に書く設定",
+    "速さの合否。測った値を残すだけにする"
+  ],
+  "invariants": [
+    "源も設定も無い場面の動きとハッシュを変えない",
+    "スレッドの数と、Entity を作る順番で結果を変えない",
+    "世界の座標と加速度は固定小数点で計算する",
+    "休んでいる物は、受ける重力が変わらない限り休み続ける",
+    "使えない値の源は効かせず、理由を調べられる"
+  ],
+  "oracle": [
+    "一定の加速度の式 a・dt²・n(n+1)/2",
+    "距離の 2 乗に反比例する重力で落ちる時間の式（エネルギーの保存から積分した式）",
+    "円を描いて回り続ける速さ √(g・R²/r)",
+    "小数点以下 192 ビットの整数で計算した重力",
+    "源の無い同じ場面の、全部のティックの状態"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/物理演算/重力の源/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Physics",
+    "src/Runtime/Windows/EngineHost.cs",
+    "plugins/Vehicles/Runtime",
+    "plugins/Destruction/Runtime",
+    "src/Numerics"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/GravityFieldSpec.cs",
+    "tests/EngineProbe/GravitySourceProbe.cs",
+    "tests/GravityWorldProbe/Probe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-world",
+      "stage": 1,
+      "purpose": "ゲームの形の検査役（生成した実行順序）のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/GravityWorldProbe/GravityWorldProbe.csproj",
+        "--nologo",
+        "-m:8",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCopyAssets=false",
+        "-p:CgeCompileModels=false"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "field",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "一つの座標枠で、源の選び方、混ぜ方、強さ、向きが決まりどおりになる",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~GravityFieldSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 4
+    },
+    {
+      "id": "motion",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "落ちる、回る、範囲の端を通る動きが、数式の答えと合う",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "physics.gravity-source-motion",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "directionErrorMetres",
+          "op": "le",
+          "value": 1e-05
+        },
+        {
+          "measure": "directionMetres",
+          "op": "ge",
+          "value": 12
+        },
+        {
+          "measure": "surfaceErrorTicks",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "surfaceSidewaysMetres",
+          "op": "le",
+          "value": 1e-06
+        },
+        {
+          "measure": "orbitTurns",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "orbitRadiusError",
+          "op": "le",
+          "value": 0.005
+        },
+        {
+          "measure": "sharpWrongTicks",
+          "value": 0
+        },
+        {
+          "measure": "sharpPartialTicks",
+          "value": 0
+        },
+        {
+          "measure": "blendWrongTicks",
+          "value": 0
+        },
+        {
+          "measure": "blendPartialTicks",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "overflowFaults",
+          "value": 1
+        },
+        {
+          "measure": "allFaults",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "切り替え、物ごとの値、休んでいる物、原点から遠い場所が決まりどおりになる",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "physics.gravity-source-rules",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "sceneTicks",
+          "value": 240
+        },
+        {
+          "measure": "uniformOnlyDifferentTick",
+          "value": 0
+        },
+        {
+          "measure": "automaticDiffers",
+          "value": true
+        },
+        {
+          "measure": "perBodyWrong",
+          "value": []
+        },
+        {
+          "measure": "weightlessChangedTicks",
+          "value": 0
+        },
+        {
+          "measure": "switchWrongTicks",
+          "value": 0
+        },
+        {
+          "measure": "restingCases",
+          "value": 10
+        },
+        {
+          "measure": "restingWrong",
+          "value": []
+        },
+        {
+          "measure": "farDifferentTick",
+          "value": 0
+        },
+        {
+          "measure": "farTicks",
+          "value": 600
+        }
+      ]
+    },
+    {
+      "id": "world",
+      "needs": [
+        "build-world"
+      ],
+      "stage": 3,
+      "purpose": "部品を置く、変える、消すことが、座標枠、保存、記録と再生、乗り物を通して、生成した実行順序のまま届く",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "exec",
+        "tests/GravityWorldProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/GravityWorldProbe.dll",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "expect": [
+        {
+          "measure": "checks",
+          "op": "ge",
+          "value": 220
+        },
+        {
+          "measure": "failures",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "workers",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 5,
+      "purpose": "源のある場面の全部のティックが、1 本と 8 本のスレッドで一致し、重力の違いがハッシュに出る",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "physics.gravity-source-workers",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "expect": [
+        {
+          "measure": "workerTicks",
+          "value": 720
+        },
+        {
+          "measure": "workerDifferences",
+          "value": []
+        },
+        {
+          "measure": "hashVariations",
+          "value": 14
+        },
+        {
+          "measure": "differentHashes",
+          "value": 14
+        }
+      ]
+    }
+  ]
+}

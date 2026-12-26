@@ -54,6 +54,8 @@ internal sealed class GraphNode{
     internal int Number { get; set; }
     /// <summary>節の中にある図（状態機械、状態、移り方の条件）。</summary>
     internal Graph? Inner { get; set; }
+    /// <summary>混ぜる図（BlendSpaceGraph）の、点ごとの図。</summary>
+    internal List<Graph> Samples { get; }=[];
     internal GraphPin? Pin(string Name)=>this.Pins.Find(Item=>Item.Name.Equals(Name,StringComparison.OrdinalIgnoreCase));
     internal GraphPin? In(string Name)=>this.Pins.Find(Item=>!Item.Output&&Item.Name.Equals(Name,StringComparison.OrdinalIgnoreCase));
     internal GraphPin? Out(string Name)=>this.Pins.Find(Item=>Item.Output&&Item.Name.Equals(Name,StringComparison.OrdinalIgnoreCase));
@@ -75,7 +77,7 @@ internal sealed class Graph{
     internal required string Name { get; init; }
     internal List<GraphNode> Nodes { get; }=[];
     /// <summary>中の図も含めた、すべての節。</summary>
-    internal IEnumerable<GraphNode> All()=>this.Nodes.SelectMany(static Node=>(IEnumerable<GraphNode>)[Node,.. Node.Inner?.All()??[]]);
+    internal IEnumerable<GraphNode> All()=>this.Nodes.SelectMany(static Node=>(IEnumerable<GraphNode>)[Node,.. Node.Inner?.All()??[],.. Node.Samples.SelectMany(static Item=>Item.All())]);
     /// <summary>標準マクロは、C# の書き方に直に直すので展開しない。</summary>
     internal static readonly HashSet<string> Standard=new(StringComparer.Ordinal){
         "ForEachLoop","ForEachLoopWithBreak","ReverseForEachLoop","ForLoop","ForLoopWithBreak","WhileLoop","IsValid","DoOnce","FlipFlop","Gate","Do N","Switch Has Authority","IncrementInt","DecrementInt","IncrementFloat",
@@ -117,6 +119,14 @@ internal sealed class Graph{
             foreach(var Pin in Node.Pins.Where(static Item=>Item.ParentId.Length>0)){
                 Pin.Parent=Node.Pins.Find(Item=>Item.Id==Pin.ParentId);
                 Pin.Parent?.Parts.Add(Pin);
+            }
+        }
+        foreach(var Node in Result.Nodes.Where(static Item=>Item.Kind=="AnimGraphNode_BlendSpaceGraph")){
+            if(Node.Values.Children.Find(static Item=>Item.Class.EndsWith(".BlendSpaceGraph",StringComparison.Ordinal)) is not { } Whole){ continue; }
+            // 並び順は、点の番号と同じ。
+            for(var Index=0;UnrealText.Reference(Whole.Get($"SubGraphs({Index})")) is { } Title;Index++){
+                Title=Title[(Title.LastIndexOfAny(['.',':'])+1)..];
+                if(Whole.Children.Find(Item=>Item.Name==Title) is { } Found){ Node.Samples.Add(Read(Found,Macro,Miss)); }
             }
         }
         foreach(var Node in Result.Nodes){

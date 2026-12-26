@@ -1,0 +1,48 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.portable/feature.json": "ebf45ce07485784e2beeadb8bb5c034b13885842e941a67462c92f3011ebd072",
+    "tests/EffectPortableProbe/Effects.cs": "3ae3f065daa5dbab5813f623356e9aa3f9dd810f30daf977ae10697b1b33eae1",
+    "tests/EffectPortableProbe/Scenes/Lvl_EffectPortableProbe.json": "6146d61fddda441ee6a2bcfb75f3614deb7fb830b7d4ad586812ec4a6f797862",
+    "tests/EffectPortableProbe/Scenes/ProbeGameMode.json": "8c9aee88b16c068b2851ac271cb75ee29474912b8c7563d548bbcfaf9d52f61f",
+    "tests/EngineProbe/EffectPortableProbe.cs": "7a237bb29b4f3d32aa25e46518ce4e8f9f463b4fcc38887b8ec4a75d45140006",
+    "tests/EngineProbe/WebGameRun.cs": "fae2376c4d10ace33b07cbf193f482283a0f31a7d44db3257a783d06958f9432",
+    "tests/粒のテスト/EffectBatchSpec.cs": "1a6a8e49420268ad25956560a94bc9d7cecad64698a333d6b23ab1a5b1d9367a",
+    "tests/粒のテスト/EffectLoopSpec.cs": "7506248ecba2a407cb37e368b696e63346e658696d5727a74b1cef70af6c682b",
+    "tests/粒のテスト/PortableEffectsSpec.cs": "7cc9d295d4931700bc61d5b5d1bafa758f2ad6cc6cbfa77e7d80fa781ae65786",
+    "tests/粒のテスト/見本/Fireflies.cs": "ce3d78e2fc8517afac017931bcae652812400950f207f0301f0b817f73c0fa73",
+    "tests/粒のテスト/道具/AndroidGl.cs": "aade516217f66ad328cff7b92c47fdbef3b7b3c43e978abc3c5d0a16346a8740",
+    "tests/粒のテスト/道具/AndroidScreen.cs": "38fc6ee989b59e6705184cc2477c034111aa56a7cfa4a628cb15d3e07d31198d",
+    "tests/粒のテスト/道具/BrowserFiles.cs": "5a12cf6e6337cd7a76e9b0446dbac307cc4307c83555b8264406fad0c9074bc8",
+    "tests/粒のテスト/道具/BrowserScreen.cs": "dad2b5435756b4d2ee0890d57e8d51f4e3716ad622a1cdaf8fda0d6613a1bf8b",
+    "tests/粒のテスト/道具/CpuLoops.cs": "bdb2a6365ae83b3004a7697ed1f6962c633129ad48c7ef57bfee6b15de97e9e4",
+    "tests/粒のテスト/道具/PortableRun.cs": "3672f99b12c6e7cdbc053586a16a4f74dbd31cc98604c8ec5c515ef1369abd81",
+    "tests/粒のテスト/道具/effects.html": "a96ed1c8b24a0644321dad40441a7950d6e93b0792ea9f9dfb31b6ec4b484f2e"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T22:34:18Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.portable/feature.json",
+        "tests/EffectPortableProbe/Effects.cs",
+        "tests/EffectPortableProbe/Scenes/Lvl_EffectPortableProbe.json",
+        "tests/EffectPortableProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/EffectPortableProbe.cs",
+        "tests/EngineProbe/WebGameRun.cs",
+        "tests/粒のテスト/EffectBatchSpec.cs",
+        "tests/粒のテスト/EffectLoopSpec.cs",
+        "tests/粒のテスト/PortableEffectsSpec.cs",
+        "tests/粒のテスト/見本/Fireflies.cs",
+        "tests/粒のテスト/道具/AndroidGl.cs",
+        "tests/粒のテスト/道具/AndroidScreen.cs",
+        "tests/粒のテスト/道具/BrowserFiles.cs",
+        "tests/粒のテスト/道具/BrowserScreen.cs",
+        "tests/粒のテスト/道具/CpuLoops.cs",
+        "tests/粒のテスト/道具/PortableRun.cs",
+        "tests/粒のテスト/道具/effects.html"
+      ]
+    }
+  ]
+}

@@ -9,12 +9,40 @@ internal struct DestructionShapes:ISystem {
     public void Spawn(ref Transform Transform,ref FragmentMesh Mesh,ref DestructibleFragment Fragment){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity,ref PhysicsStableId StableId,ref DestructiblePiece Piece){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref PhysicsRotation Rotation,ref PhysicsStableId StableId,ref DestructiblePiece Piece){}
+    public void Spawn(ref DestructibleFracture Fracture){}
+    public void Spawn(ref DestructionTouch Touch){}
+    public void Spawn(ref ForceFieldPush Push){}
 }
-/// <summary>各 <see cref="Destructible"/> を、存在して最初の固定ティックに読み込む（一度だけ。問題は一度だけ出力し、<see cref="DestructibleState.Problem"/> に保持する）。</summary>
+/// <summary>固定ティックの始めに、<see cref="Destruction"/> の控えを ECS の記録に合わせる。ふだんは記録と触れた相手を集めるだけで、保存から読み直した後だけ控えを作り直す。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
+internal struct DestructionBegin:IWorldSystem {
+    public void Update(Destruction Destruction)=>Destruction.Begin();
+}
+[SystemPhase(SystemPhase.FixedSimulation)]
+[RunsAfter(typeof(DestructionBegin))]
+internal struct DestructionCollect:ISystem {
+    public void Update(Entity Entity,in DestructibleFracture Fracture,Destruction Destruction,in State State)=>Destruction.Hold(Entity,Fracture.Root,in State);
+    public void Update(Entity Entity,in DestructionTouch Touch,Destruction Destruction)=>Destruction.Hold(Entity,in Touch);
+    public void Update(in ForceFieldPush Push,Destruction Destruction)=>Destruction.Hold(in Push);
+}
+/// <summary>読み直した記録の、破片の Entity を集める。</summary>
+[SystemPhase(SystemPhase.FixedSimulation)]
+[RunsAfter(typeof(DestructionCollect))]
+internal struct DestructionGather:ISystem {
+    public void Update(Entity Entity,in DestructiblePiece Piece,Destruction Destruction)=>Destruction.Gather(Entity,in Piece);
+    public void Update(Entity Entity,in DestructibleFragment Fragment,Destruction Destruction)=>Destruction.Gather(Entity,in Fragment);
+}
+[SystemPhase(SystemPhase.FixedSimulation)]
+[RunsAfter(typeof(DestructionGather))]
+internal struct DestructionAdopt:IWorldSystem {
+    public void Update(Destruction Destruction,IPhysicsHost Host,ref State State)=>Destruction.Adopt(Host,ref State);
+}
+/// <summary>各 <see cref="Destructible"/> を、存在して最初の固定ティックに読み込む（一度だけ。問題は一度だけ出力し、<see cref="DestructibleState.Problem"/> に保持する）。読み込む前の保存へ戻った物は、もう一度読み込む。</summary>
+[SystemPhase(SystemPhase.FixedSimulation)]
+[RunsAfter(typeof(DestructionAdopt))]
 internal struct DestructibleLoad:ISystem {
     public void Update(Entity Entity,ref Transform Transform,ref Destructible Destructible,ref DestructibleState Runtime,Destruction Destruction,ref State State){
-        if(Runtime.Attempted){ return; }
+        if(Runtime.Attempted&&(Runtime.Problem is not null||Destruction.Knows(Entity))){ return; }
         Destruction.Load(Entity,in Transform,in Destructible,ref Runtime,ref State);
     }
 }
@@ -36,14 +64,14 @@ internal struct DestructionImpacts:ISystem {
         var SegmentHalf=Motion.CapsuleHalfHeight-Radius;
         var Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf };
         List<PhysicsShapeContact>Contacts=[];
-        Host.Physics.Active.MutableWorld.CollectContacts(Capsule,Transform.Position+Velocity*Step,LogicalQuaternion.Identity,Motion.CollidesWith,Contacts);
+        Host.Physics.Active.MutableWorld.CollectContacts(Capsule,Transform.Position+Velocity*Step,CharacterTilt.Of(Moving.Tilt),Motion.CollidesWith,Contacts);
         var Sequence=0u;
         foreach(var Contact in Contacts){
             if(!Destruction.Owns(Contact.Entity)){ continue; }
             var Approach=Logical.Vector3.Dot(Velocity,Contact.Normal);
             if(Approach<Impact.MinimumSpeed){ continue; }
             var Impulse=Impact.Mass*Approach;
-            Destruction.ApplyCharacterImpulse(Entity,Contact.Entity,Contact.Point,Impulse,State.FixedTick);
+            Destruction.ApplyCharacterImpulse(Entity,Contact.Entity,Contact.Point,Impulse,ref State);
             if(Host.Physics.Active.World.TryGetBodyState(Contact.Entity,out var Body)&&Body.MotionType==PhysicsMotionType.Dynamic
                 &&State.World.TryGetComponent(Contact.Entity,out RigidBody Rigid)&&Rigid.Mass>LogicalScalar.Zero){
                 // 動く破片は、キャラクターと破片の換算質量 M·m/(M+m) で押す（くっつく衝突）。破片の速さは接近速度を超えない。
@@ -168,7 +196,7 @@ internal struct DestructionReplayUpdate:ISystem {
         return Mixed.TryNormalize(out var Unit)?Unit:From;
     }
 }
-/// <summary>Entity が消えた（シーンのアンロードまたは破棄）破壊可能オブジェクトのボディと描画用破片を、次のティックに削除する。破壊可能オブジェクトが消えたティック内に作成されたボディは、そのティック中には破棄できないため。</summary>
+/// <summary>Entity が消えた（シーンのアンロードまたは破棄）破壊可能オブジェクトのボディと描画用破片と記録を、次のティックに削除する。破壊可能オブジェクトが消えたティック内に作成されたボディは、そのティック中には破棄できないため。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
 internal struct DestructionOrphans:ISystem {
     public void Update(Entity Entity,ref DestructiblePiece Piece,ref State State){
@@ -176,5 +204,14 @@ internal struct DestructionOrphans:ISystem {
     }
     public void Update(Entity Entity,ref DestructibleFragment Fragment,ref State State){
         if(!State.World.IsAlive(Fragment.Root)){ State.World.DestroyDeferred(Entity,ref State); }
+    }
+    public void Update(Entity Entity,in DestructibleFracture Fracture,ref State State){
+        if(!State.World.IsAlive(Fracture.Root)){ State.World.DestroyDeferred(Entity,ref State); }
+    }
+    public void Update(Entity Entity,in DestructionTouch Touch,ref State State){
+        if(!State.World.IsAlive(Touch.Character)||!State.World.IsAlive(Touch.Body)){ State.World.DestroyDeferred(Entity,ref State); }
+    }
+    public void Update(Entity Entity,in ForceFieldPush Push,ref State State){
+        if(!State.World.IsAlive(Push.Field)||!State.World.IsAlive(Push.Body)){ State.World.DestroyDeferred(Entity,ref State); }
     }
 }

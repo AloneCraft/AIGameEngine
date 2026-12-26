@@ -16,8 +16,8 @@ internal sealed class WaterFlowSolver {
     private const int BlockShift=4;
     private const int BlockSize=1<<BlockShift;
     private const long One=1L<<32;
-    /// <summary>重力（m/s²）。</summary>
-    private const long Gravity=42119241033L;
+    /// <summary>重力の強さ（m/s²）。</summary>
+    private static readonly long Strength=Fixed64Math.Narrow(GravityQuery.RestingStrength).Raw.Value;
     /// <summary>これより浅い水（1 mm）は、動かない。</summary>
     private const long Dry=One/1000;
     /// <summary>流れをいつも少しずつ遅くする強さ（0.002 m/s²）。弱い揺れが止まる。</summary>
@@ -70,14 +70,14 @@ internal sealed class WaterFlowSolver {
         this.Moving=new bool[this.BlockColumns*this.BlockRows];
         this.Active=new int[this.Moving.Length];
         // 上限は、せき止めた水を放したときに先端が進む速さ 2√(gH)。
-        var Wave=SquareRoot((UInt128)(ulong)Multiply(Gravity,Grid.MaximumDepth.Raw.Value)<<32);
+        var Wave=SquareRoot((UInt128)(ulong)Multiply(Strength,Grid.MaximumDepth.Raw.Value)<<32);
         this.Limit=Wave*2;
         // 流れと波を合わせても、1 回に 1 マスより先へ進まない回数に分ける。
         var Reach=(Int128)Wave*3*One/((Int128)Grid.CellSize.Raw.Value*Grid.TickRate);
         this.Steps=(int)((Reach+One-1)/One);
         var Rate=(long)Grid.TickRate*this.Steps;
         this.Ratio=(long)((Int128)One*One/((Int128)Grid.CellSize.Raw.Value*Rate));
-        this.Pull=Multiply(Gravity,this.Ratio);
+        this.Pull=Multiply(Strength,this.Ratio);
         this.Calm=Calming/Rate;
         this.Drag=Grid.Friction.Raw.Value*2/Rate;
     }
@@ -365,7 +365,7 @@ internal sealed class WaterFlowSolver {
         var (Above,Below,Coming)=(Near,Far,Math.Max(Before[Face-Side].Raw.Value,0));
         if(Raw<0){ (Above,Below,Coming)=(Far,Near,Math.Max(-Before[Face+Side].Raw.Value,0)); }
         var Fall=Math.Max(Above-Math.Max(Below,Jet),0);
-        var Fastest=SquareRoot((UInt128)(ulong)(Multiply(Gravity*2,Fall)+Multiply(Coming,Coming))<<32);
+        var Fastest=SquareRoot((UInt128)(ulong)(Multiply(Strength*2,Fall)+Multiply(Coming,Coming))<<32);
         return new(new(Math.Clamp(Raw,-Fastest,Fastest)));
     }
     /// <summary>物がある境目の流量を、すき間の厚みから求め直す。<paramref name="Stops"/> なら、流量ではなく次の速さを抑える。</summary>

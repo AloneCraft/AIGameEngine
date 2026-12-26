@@ -1,0 +1,70 @@
+{
+  "mode": "new",
+  "files": {
+    "features/ui.menu/feature.json": "fb6ae14983dce332b4708285da1b949307afe6dd63a506ddd7f56f91e2f7bcce",
+    "tests/ECSのテスト/UiScreenPauseSpec.cs": "285d2128a2c1e15ac6331b704f157f9b33d11fc5f35dbab84aac4f5e57e7bfd4",
+    "tests/ECSのテスト/UiScreenRig.cs": "93a4ca48b81b9d6d35464ccaf4679404b0a6a11dbadf73794344a1e98f0d347d",
+    "tests/ECSのテスト/UiScreenSnapshotSpec.cs": "e4546def6ca8b1ac3106740d75b62313f91c7298ca5f40a8f864de377d0b1416",
+    "tests/ECSのテスト/UiScreenSpec.cs": "12c61c9b74166f5203d3ec5ba22e056b63c65365bcc76ee846a00010ea35a24c",
+    "tests/EngineProbe/UiMenuProbe.cs": "8c361db0c1a77b474b6325dc0c6f4f9cfe1350efadccb38dcdfcb64a8780c100",
+    "tests/UiMenuProbe/Assets/UI/メニュー.cgeui": "4be742f45bcb88041017482210fe62343831cca196f8e773def8f3f78467d4a7",
+    "tests/UiMenuProbe/Assets/UI/標準.cgeuitheme": "000710a28e0b04ed7aff992f48b72d0b2e7271355ae6339b06192f9af8e0061f",
+    "tests/UiMenuProbe/Assets/UI/標準/保存.png": "7c96c5b5931bd8e22981014bc979a8dbd7410b8def0031138740b056ea2cc1f1",
+    "tests/UiMenuProbe/Assets/UI/標準/文書.png": "ea9cf4a903a62613912d5250cfb14d3fc4090aa0b9b2c1a255c7fa869c729211",
+    "tests/UiMenuProbe/Probe.cs": "97a9248cd7ad0dc7e8521ff765014f15e6ab4b96eb3e9a48de8d5182ada1dfac",
+    "tests/UiMenuProbe/Scenes/Lvl_UiMenuProbe.json": "cc886f51e821d946a2383bf6453834a5ca2d2bff94ac38b9c3aa722a62cc0d31",
+    "tests/UiMenuProbe/Scenes/ProbeGameMode.json": "aa20189907becd81651ecd1b7be7bfb9ede0c65d9d29c37d1dd0ec7b213820cd",
+    "tests/画面UIのテスト/UiMenuLayoutSpec.cs": "20bfbeab519a4ba57f44f1e96cd752df193584c9367f12ae5d2a2cdc399e08e4",
+    "tests/画面UIのテスト/UiMenuNavigationSpec.cs": "06659e801313c9b20770a4f0f8baabc9659c87e6397301d4e37a202b161dc308",
+    "tests/画面UIのテスト/UiMenuSamples.cs": "e51e7d96bf1cc564318808616a66fd9210ac3d6457bd9965de13de8e103e2c4b",
+    "tests/画面UIのテスト/見本/Assets/UI/メニュー.cgeui": "4be742f45bcb88041017482210fe62343831cca196f8e773def8f3f78467d4a7",
+    "tests/画面UIのテスト/見本/Assets/UI/標準.cgeuitheme": "000710a28e0b04ed7aff992f48b72d0b2e7271355ae6339b06192f9af8e0061f"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T15:02:10Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ui.menu/feature.json",
+        "tests/ECSのテスト/UiScreenPauseSpec.cs",
+        "tests/ECSのテスト/UiScreenRig.cs",
+        "tests/ECSのテスト/UiScreenSnapshotSpec.cs",
+        "tests/ECSのテスト/UiScreenSpec.cs",
+        "tests/EngineProbe/UiMenuProbe.cs",
+        "tests/UiMenuProbe/Assets/UI/メニュー.cgeui",
+        "tests/UiMenuProbe/Assets/UI/標準.cgeuitheme",
+        "tests/UiMenuProbe/Assets/UI/標準/保存.png",
+        "tests/UiMenuProbe/Assets/UI/標準/文書.png",
+        "tests/UiMenuProbe/Probe.cs",
+        "tests/UiMenuProbe/Scenes/Lvl_UiMenuProbe.json",
+        "tests/UiMenuProbe/Scenes/ProbeGameMode.json",
+        "tests/画面UIのテスト/UiMenuLayoutSpec.cs",
+        "tests/画面UIのテスト/UiMenuNavigationSpec.cs",
+        "tests/画面UIのテスト/UiMenuSamples.cs",
+        "tests/画面UIのテスト/見本/Assets/UI/メニュー.cgeui",
+        "tests/画面UIのテスト/見本/Assets/UI/標準.cgeuitheme"
+      ]
+    },
+    {
+      "utc": "2026-12-24T18:22:58Z",
+      "mode": "existing",
+      "reason": "実装後の見直し。1:無作為な手数を400から1200に増やした（400手では一番深い一覧に届かない）。2:試験用の見た目に日本語の字体を書いた（書かないと書き間違いとして断る決まりのため）。3:読み直した後に何も押さないフレームを1つ足した（押されたままのボタンを数えない決まりのため）。4:検査用ゲームの出力をUTF-8に決め、カーソルの調べ方を足し、時間の測定で捨てる回数を100から1600に増やした（1コアでは約1600回まで速くなり続けた。上限の1.0ミリ秒は変えない）。5:止める画面の手前に止めない画面が重なる場合を足した（壊した実装を1件見のがしたため）。",
+      "changedFiles": [
+        "tests/ECSのテスト/UiScreenPauseSpec.cs",
+        "tests/ECSのテスト/UiScreenRig.cs",
+        "tests/ECSのテスト/UiScreenSnapshotSpec.cs",
+        "tests/UiMenuProbe/Probe.cs",
+        "tests/画面UIのテスト/UiMenuNavigationSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T17:02:11Z",
+      "mode": "new",
+      "reason": "段階 6 で全部の値を描けるようになり、「まだ描けない値の名前を返す」関数と、その試験が要らなくなった。ほかの試験は変えていない",
+      "changedFiles": [
+        "tests/画面UIのテスト/UiMenuLayoutSpec.cs"
+      ]
+    }
+  ]
+}

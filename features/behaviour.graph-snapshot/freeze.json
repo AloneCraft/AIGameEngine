@@ -1,0 +1,32 @@
+{
+  "mode": "new",
+  "files": {
+    "features/behaviour.graph-snapshot/feature.json": "33e257ea4cb8868f639b221b5be6836e4d995f58d58add825824b236dcd77f78",
+    "tests/BehaviorGraphSnapshotProbe/Actions.cs": "53643ce2f3f208afd09c2128e37d54aa45ba948f839e6d1bdf183887e7f07227",
+    "tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj": "64e6cb1fb39b77a9a1b7518bda9e5edb0d17ed53a3c976966592b69d8baec45a",
+    "tests/BehaviorGraphSnapshotProbe/Edited.After.cs": "01ba13c400683cb74c7135bff50aed54014865d9a57c4ddf6621f2e3e57d5ca2",
+    "tests/BehaviorGraphSnapshotProbe/Edited.Before.cs": "130f2b3a84d06d2c5257a4113c3ade50566517c337b2c76a6d226e88e49e1816",
+    "tests/BehaviorGraphSnapshotProbe/Graphs.cs": "b879f3bb855b020bec0305024cb1dcdfa4e66a3c5d13f4b2c58148ce6ef1d6e1",
+    "tests/BehaviorGraphSnapshotProbe/Probe.cs": "4868cb788ec85f065f4f02ab9ba71609a07dbb81ccdf9699e82e9d79de8acd58",
+    "tests/BehaviorGraphSnapshotProbe/Stands.cs": "c2e242bbee814d94a30206cf6103c2531a0976d61cc023e7a295a3093547ef82",
+    "tests/生成器のテスト/BehaviorGraphFormerNameSpec.cs": "738cfd4052afd7ff9bd4258a57be6323618d13cd0450fd7b3dd12749f21861f0"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T18:09:02Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/behaviour.graph-snapshot/feature.json",
+        "tests/BehaviorGraphSnapshotProbe/Actions.cs",
+        "tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj",
+        "tests/BehaviorGraphSnapshotProbe/Edited.After.cs",
+        "tests/BehaviorGraphSnapshotProbe/Edited.Before.cs",
+        "tests/BehaviorGraphSnapshotProbe/Graphs.cs",
+        "tests/BehaviorGraphSnapshotProbe/Probe.cs",
+        "tests/BehaviorGraphSnapshotProbe/Stands.cs",
+        "tests/生成器のテスト/BehaviorGraphFormerNameSpec.cs"
+      ]
+    }
+  ]
+}

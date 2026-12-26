@@ -100,18 +100,34 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        if(Args.Contains("--effect-blocks")){
+            EffectBlocksProbe.Prepare(Options.Open());
+            const string MeasureOption="--measure=";
+            var Measure=Args.FirstOrDefault(static Arg=>Arg.StartsWith(MeasureOption,StringComparison.Ordinal))?[MeasureOption.Length..];
+            UnoPlatformHostBuilder.Create().App(()=>new EffectBlocksProbe(Options,Output,Measure))
+                .UseHeadless(Host=>Host.WithSize(1600,900)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--component-forms")){
             ComponentFormsProbe.Prepare(Options.Open());
             UnoPlatformHostBuilder.Create().App(()=>new ComponentFormsProbe(Options,Output))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        // 行動のグラフを、画面の操作だけで書き換える。--behavior-graph=<結果を書くファイル>
+        const string GraphOption="--behavior-graph=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(GraphOption,StringComparison.Ordinal)) is { } Graph){
+            BehaviorGraphPaneProbe.Prepare(Options.Games);
+            UnoPlatformHostBuilder.Create().App(()=>new BehaviorGraphPaneProbe(Options,Output,Graph[GraphOption.Length..]))
+                .UseHeadless(Host=>Host.WithSize(1700,900)).Build().Run();
+            return Environment.ExitCode;
+        }
         // 「ゲームと同じ表示」を確かめる。シーンを一時的に書き換えてビルドするので、試験用のゲームを渡す。最後に元へ戻す。
-        // 表示の試験（--studio-game-view=）、時間のかかるビルドの試験（--studio-game-build=）、ブラウザーでの「実行」の試験（--studio-browser-run=）を分ける。同じゲームで同時には動かさない。
-        const string ViewOption="--studio-game-view=",ViewBuildOption="--studio-game-build=",BrowserOption="--studio-browser-run=";
-        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(ViewOption,StringComparison.Ordinal)||Arg.StartsWith(ViewBuildOption,StringComparison.Ordinal)||Arg.StartsWith(BrowserOption,StringComparison.Ordinal)) is { } View){
+        // 表示の試験（--studio-game-view=）、その中のドラッグだけの短い試験（--studio-game-drag=）、時間のかかるビルドの試験（--studio-game-build=）、ブラウザーでの「実行」の試験（--studio-browser-run=）を分ける。同じゲームで同時には動かさない。
+        const string ViewOption="--studio-game-view=",DragOption="--studio-game-drag=",ViewBuildOption="--studio-game-build=",BrowserOption="--studio-browser-run=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(ViewOption,StringComparison.Ordinal)||Arg.StartsWith(DragOption,StringComparison.Ordinal)||Arg.StartsWith(ViewBuildOption,StringComparison.Ordinal)||Arg.StartsWith(BrowserOption,StringComparison.Ordinal)) is { } View){
             Options=Options with{Games=Path.GetFullPath(View[(View.IndexOf('=')+1)..])};
-            var Part=View.StartsWith(ViewBuildOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Build:View.StartsWith(BrowserOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Browser:StudioGpuProbe.Part.View;
+            var Part=View.StartsWith(DragOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Drag:View.StartsWith(ViewBuildOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Build:View.StartsWith(BrowserOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Browser:StudioGpuProbe.Part.View;
             UnoPlatformHostBuilder.Create().GraphicsBackend(Uno.UI.Composition.WebGpu.WebGpuBackend.CreateGraphicsProvider())
                 .App(()=>new StudioGpuProbe(Options,Output,Part)).UseWin32().Build().Run();
             return Environment.ExitCode;

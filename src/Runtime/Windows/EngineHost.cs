@@ -168,6 +168,14 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     /// <summary>画面に文字と画像を出す入口(ADR-0078/M0104)。System の引数に <c>ScreenUi</c> と書くと、これが渡される。</summary>
     public ScreenUi Ui=>this.UiStorage??=new ScreenUi(this);
 
+    private ScreenPanels?PanelsStorage;
+    /// <summary>世界の中に置く画面（看板や操作盤）に、画面 UI の文字と画像を出す入口。</summary>
+    public ScreenPanels Panels=>this.PanelsStorage??=new ScreenPanels(this);
+
+    private SurfaceCanvases?CanvasesStorage;
+    /// <summary>材質の計算で、画像へ絵を描く入口。水面の高さや、足跡、塗った跡のように、前の絵に描き足していく物に使う。</summary>
+    public SurfaceCanvases Canvases=>this.CanvasesStorage??=new SurfaceCanvases(this);
+
     private InstancedMeshes?InstancedMeshesStorage;
     /// <summary>同じメッシュを大勢まとめて描く入口。</summary>
     public InstancedMeshes InstancedMeshes=>this.InstancedMeshesStorage??=new InstancedMeshes(this);
@@ -259,7 +267,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     public PhysicsCachePlaybackState PhysicsCacheState=>this.Physics.Active.CacheState;
 
     public EngineHost(){
-        this.Physics=new PhysicsDomainRegistry(Frame=>this.FrameSnapshot.Contains(Frame)) {Substeps=PhysicsSubsteps};
+        this.Physics=new PhysicsDomainRegistry(Frame=>this.FrameSnapshot.Contains(Frame)) {Substeps=PhysicsSubsteps,FrameSnapshots=()=>this.FrameSnapshot};
     }
 
     private const string SubstepCacheDomainPrefix="physics-substeps-";
@@ -388,6 +396,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     }
 
     public bool TryGetPhysicsSyncFailure(Entity Entity,out PhysicsFaultType Failure){
+        if(this.Physics.TryGetGravityFailure(Entity,out Failure)){return true;}
         if(this.World.TryGetComponent(Entity,out Transform Transform)
             &&this.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)){
             return Domain.TryGetSyncFailure(Entity,out Failure);

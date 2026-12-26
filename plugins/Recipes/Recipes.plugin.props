@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    The Recipes engine plugin (ADR-0079). A game enables it with <CgePlugins>Recipes</CgePlugins>.
+    Every plugin writes these three properties itself: MSBuild imports one file only once per project, so a shared file would decide
+    for the first plugin only. Imports and properties are evaluated in order, so the import below sees this plugin's decision.
+  -->
+  <PropertyGroup>
+    <CgePluginEnabled>false</CgePluginEnabled>
+    <CgePluginEnabled Condition="'$(_CgePluginLocation)' != 'Engine' or $([System.String]::Copy(';$(CgePlugins);').Contains(';Recipes;'))">true</CgePluginEnabled>
+    <CgePluginRoots Condition="'$(CgePluginEnabled)' == 'true'">$(CgePluginRoots)|Recipes=$(MSBuildThisFileDirectory)</CgePluginRoots>
+    <!-- The build bakes these files, so a scene may name one that Assets does not hold yet. -->
+    <CgeCookedAssetExtensions Condition="'$(CgePluginEnabled)' == 'true'">$(CgeCookedAssetExtensions)|.cgemotion</CgeCookedAssetExtensions>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)Recipes.plugin.items" Condition="'$(CgePluginEnabled)' == 'true'" />
+</Project>

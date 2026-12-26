@@ -187,6 +187,11 @@ internal sealed class StaticMeshCollisionCooker {
         this.ShapeIdByPlacement[Placement]=Id;
         return true;
     }
+    /// <summary>物から見た三角形。読めなければ false。</summary>
+    internal bool TryGetTriangles(string AssetPath,out Vector3[]Positions,out int[]Indices){
+        if(!AssetPath.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){ AssetPath=CSharpGameEngine.Entities.ContentRoot.Resolve(AssetPath); }
+        return this.TryImport(AssetPath,out Positions,out Indices,out _);
+    }
     private bool TryImport(string FullPath,out Vector3[]Positions,out int[]Indices,out string Error){
         Error=string.Empty;
         if(this.Imported.TryGetValue(FullPath,out var Cached)){

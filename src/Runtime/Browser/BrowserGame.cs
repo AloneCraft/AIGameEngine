@@ -57,6 +57,12 @@ public static partial class BrowserGame {
         }
         return MemoryMarshal.AsBytes(Data.AsSpan()).ToArray();
     }
+    /// <summary>このフレームの、粒の計算の命令。<c>effects.js</c> が読む。</summary>
+    /// <param name="LensX">横の倍率。縦横比が掛かっている。</param>
+    [JSExport]
+    public static byte[] Effects(float LensX,float LensY)=>Primary?.Effects(LensX,LensY)??[];
+    [JSExport]
+    public static string EffectText(int Number)=>Primary?.EffectText(Number)??string.Empty;
     [JSExport]
     public static byte[] ExposureMetering(){
         if(Primary?.Metering is not { } Metering){return [];}
@@ -108,6 +114,7 @@ internal sealed class BrowserGameSession:IDisposable {
     private readonly EngineHost Host=new();
     private readonly PortableVirtualShadowPages VirtualShadows=new();
     private readonly ArrayBufferWriter<float> ShadowPacket=new();
+    private readonly BrowserEffects EffectWriter=new();
     private readonly Engine<LogicalScalar> Engine;
     private bool Disposed;
 
@@ -133,6 +140,12 @@ internal sealed class BrowserGameSession:IDisposable {
     }
 
     internal byte[] Mesh(int Index)=>MemoryMarshal.AsBytes(this.Host.PortableScene.Mesh(Index).AsSpan()).ToArray();
+
+    internal byte[] Effects(float LensX,float LensY){
+        if(this.Host.PortableScene.Latest is not { } Frame){return [];}
+        return MemoryMarshal.AsBytes(this.EffectWriter.Write(Frame.Effects,Frame.EffectView(LensX,LensY)).Span).ToArray();
+    }
+    internal string EffectText(int Number)=>this.EffectWriter.TextOf(Number);
 
     internal byte[] ShadowPages(int Width,int Height,float Aspect,float CoarseTexelMeters){
         var Frame=this.Host.PortableScene.Latest;

@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-25T17:19:51Z",
+  "sourceFingerprint": "f373b4897001d4d3be9601ad67f15c01e6e0a5879425b14689c9f99590eb5ae7",
+  "freezeFingerprint": "066390650bac5cd0ed04308ff4ab34e1758f9b21f69868379762c6cd17b0165c",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "build-web",
+    "build-game",
+    "return",
+    "limits",
+    "portable",
+    "pictures"
+  ],
+  "mutants": [
+    "forget-births",
+    "no-copy",
+    "lose-boxes",
+    "keep-all",
+    "keep-record",
+    "web-no-return",
+    "android-no-return",
+    "windows-no-return",
+    "no-track"
+  ]
+}

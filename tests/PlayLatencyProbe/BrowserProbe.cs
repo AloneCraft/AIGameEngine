@@ -18,6 +18,9 @@ internal static class BrowserProbe {
         var (CodeText,SceneText)=(File.ReadAllText(Path.Combine(Folder,Code)),File.ReadAllText(Path.Combine(Folder,Scene)));
         for(var Index=1;Index<=Times;Index++){
             await Build("C# "+Index,new(){[Code]=CodeText+$"\ninternal static class LatencyProbe{Index}{{internal const int Value={Index};}}\n"});
+            var Rested=new Dictionary<string,string>{[Code]=CodeText+$"\ninternal static class RestedProbe{Index}{{}}\n"};
+            await Live.Prepare(Rested,CancellationToken.None);
+            await Build("裏で済ませた "+Index,Rested);
         }
         for(var Index=1;Index<=Times;Index++){
             await Build("シーン "+Index,new(){[Scene]=SceneText.Replace("\"name\": \"","\"name\": \"測定"+Index)});

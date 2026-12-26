@@ -1,0 +1,296 @@
+{
+  "feature": "ui.shapes",
+  "purpose": "見た目ファイルに、傾き、大きさ、多角形、飾り、縁取り、字の間、1 字ごとの字体と箱、乱数を書くと、そのまま画面に出る。字体と形が何種類あっても、描く命令は 1 つか 2 つで済む",
+  "outOfScope": [
+    "状態の差を時間で動かすこと、時間割、帯の動き、効果音、「動きを減らす」（ui.motion で扱う）",
+    "切り抜き、場面の飾り、メニューごとの姿、連番の絵、止めた画面（ui.scene で扱う）",
+    "Android とブラウザーでの描画、指のために押せる場所を広げること（ui.portable で扱う）",
+    "見た目が狙いに合うかの判断（作者が絵を見て決める）"
+  ],
+  "invariants": [
+    "乱数は、続きを持ち歩かずに毎回計算する。部品を足しても、ほかの部品の値は変わらない",
+    "押せる場所は、状態と時間によらない。描いた字の下にある",
+    "見た目と乱数の種を替えても、UiScreen の Look を除いて ECS の状態は変わらない",
+    "上限を超えたら、飾り、面、字の順に省き、画面と部品の名前を知らせる。例外を投げない",
+    "傾いていない四角と字は、今までと同じ画素に出る",
+    "画面ファイルを使わない ScreenText と ScreenImage の表示を変えない",
+    "三角形を作る所は、環境と ECS を知らない普通の C# にする"
+  ],
+  "oracle": [
+    "傾いた四角の角、多角形の面積、縁の面積は、手で計算した値",
+    "傾いていない字の場所は、今ある ScreenTextLayout の結果",
+    "まとめた絵の点は、元の字体の絵の同じ点",
+    "操作の結果は、飾りの無い標準の見た目で動かした結果",
+    "明るさの比は、WCAG の式"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム画面のUI/lv1.md",
+    "Document/ゲーム画面のUI/見た目ファイル/lv2.md",
+    "Document/ゲーム画面のUI/動きと乱数/lv2.md",
+    "Document/ゲーム画面のUI/操作と状態/lv2.md",
+    "Document/ゲーム画面のUI/実装と段階/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Core/UiMenu",
+    "src/Engine/Core/Ui/UiLook.cs",
+    "src/Engine/Core/Ui/UiLookSheet.cs",
+    "src/Engine/Rendering/Ui",
+    "src/Engine/Rendering/RenderScreenLayer.cs",
+    "src/Runtime/Ui",
+    "src/Runtime/Windows/UiScreenView.cs",
+    "src/Runtime/Windows/ScreenUi.cs",
+    "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs"
+  ],
+  "frozen": [
+    "tests/画面UIのテスト/UiShapeSamples.cs",
+    "tests/画面UIのテスト/UiDiceSpec.cs",
+    "tests/画面UIのテスト/UiShapeSpec.cs",
+    "tests/画面UIのテスト/UiMeshSpec.cs",
+    "tests/ECSのテスト/UiScreenLookSpec.cs",
+    "tests/EngineProbe/UiShapesProbe.cs",
+    "tests/EngineProbe/UiGameRun.cs",
+    "tests/UiMenuProbe/Shapes.cs",
+    "tests/UiMenuProbe/Assets/形"
+  ],
+  "checks": [
+    {
+      "id": "build-ui-tests",
+      "stage": 1,
+      "purpose": "画面の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "絵を撮るための小さなゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/UiMenuProbe/UiMenuProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "random",
+      "stage": 2,
+      "purpose": "作り直しても頂点が一致する。部品や値を足しても、ほかの値は変わらない。範囲、候補、行ごとの並び、引き直す時、「動きを減らす」時の値が決まりどおりになる",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiDiceSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 6,
+      "startsFailing": true
+    },
+    {
+      "id": "shapes",
+      "stage": 2,
+      "purpose": "着せ替え、傾いた押せる場所、読みやすさ、字のつぶれ、描く順、上限の 8 割の検査が通る",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiShapeSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 11,
+      "startsFailing": true
+    },
+    {
+      "id": "mesh",
+      "stage": 2,
+      "purpose": "多角形、縁、切り抜きが面積の分だけ塗られ、斜めの辺が 1 画素で消える。字は今までと同じ場所に、同じ点で出る。上限を超えたら飾りから省く",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiMeshSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 12,
+      "startsFailing": true,
+      "timeoutSeconds": 180
+    },
+    {
+      "id": "game-state",
+      "stage": 2,
+      "purpose": "見た目と種を替えて同じ意味の操作を流しても、ECS の状態と知らせが同じになる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiScreenLookSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 1
+    },
+    {
+      "id": "existing-ui",
+      "stage": 3,
+      "purpose": "今ある、並べ方、操作、値の結び付けの試験が通る",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiMenuNavigationSpec|FullyQualifiedName~UiMenuLayoutSpec|FullyQualifiedName~UiMenuBindingSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 30,
+      "timeoutSeconds": 180
+    },
+    {
+      "id": "image",
+      "stage": 3,
+      "purpose": "切り抜きの見た目が 1920×1080 の画面に出る。2 回動かした絵が一致する。字体が 3 種類あっても、まとまりは 1 つになる。斜めの辺がなめらかになる",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.shapes",
+        "{measure}"
+      ],
+      "timeoutSeconds": 240,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "changedPixelsBetweenRuns",
+          "value": 0
+        },
+        {
+          "measure": "selectionReached",
+          "value": 1
+        },
+        {
+          "measure": "batches",
+          "value": 1
+        },
+        {
+          "measure": "problems",
+          "value": 0
+        },
+        {
+          "measure": "trianglesSeen",
+          "value": 1
+        },
+        {
+          "measure": "letterColorsSeen",
+          "value": 1
+        },
+        {
+          "measure": "helpLineAtCorner",
+          "value": 1
+        },
+        {
+          "measure": "jaggedEdges",
+          "op": "le",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "stage": 7,
+      "purpose": "切り抜きの画面と 100 行の一覧の、描く物と三角形を毎フレーム作り直す時間。最適化しない構成の、CPU コア 1 つで測る。100 行の頂点は、面 2 つと字 780 字の四角で 4692 になる",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.shapes-cost",
+        "{measure}"
+      ],
+      "timeoutSeconds": 240,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "cutLookMilliseconds",
+          "op": "le",
+          "value": 0.5
+        },
+        {
+          "measure": "hundredRowsMilliseconds",
+          "op": "le",
+          "value": 2.0
+        },
+        {
+          "measure": "hundredRowsVertices",
+          "value": 4692
+        }
+      ]
+    }
+  ]
+}

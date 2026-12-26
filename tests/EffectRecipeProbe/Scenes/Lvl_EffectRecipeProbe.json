@@ -1,0 +1,291 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "EffectRecipeProbe.Scenes",
+  "className": "Lvl_EffectRecipeProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "7e13f0a9-52c8-4b6d-8a41-90d3be570000",
+    "name": "Level",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "members": {
+          "ExposureMethod": "Manual",
+          "MinEv100": 10,
+          "MaxEv100": 10,
+          "ExposureCompensation": 0,
+          "ToneMapper": "Legacy",
+          "BloomIntensity": 0
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "members": {
+          "Intensity": 1
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "7e13f0a9-52c8-4b6d-8a41-90d3be570001",
+        "name": "Floor",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": -0.5,
+                "F": 10
+              },
+              "Scale": {
+                "R": 40,
+                "U": 1,
+                "F": 60
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.4,
+              "ColorG": 0.4,
+              "ColorB": 0.4,
+              "Roughness": 1
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7e13f0a9-52c8-4b6d-8a41-90d3be570003",
+        "name": "Sun",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": 0
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.13,
+                  "U": 0.12,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 1,
+                "B": 1
+              },
+              "Illuminance": {
+                "Lux": 2000
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "members": {
+              "Priority": 100,
+              "Bias": {
+                "Meters": 0.005
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7e13f0a9-52c8-4b6d-8a41-90d3be570004",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 1.8,
+                "F": -7
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "FarZ": 20000
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7e13f0a9-52c8-4b6d-8a41-90d3be570010",
+        "name": "Rock",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -3.2,
+                "U": 0.4,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "members": {
+              "AssetPath": "Assets/Baked/Rock.glb"
+            }
+          },
+          {
+            "type": "EffectRecipeProbe.ProbePart",
+            "members": {
+              "Name": "rock"
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7e13f0a9-52c8-4b6d-8a41-90d3be570011",
+        "name": "OtherRock",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -1.4,
+                "U": 0.4,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "members": {
+              "AssetPath": "Assets/Baked/OtherRock.glb"
+            }
+          },
+          {
+            "type": "EffectRecipeProbe.ProbePart",
+            "members": {
+              "Name": "rock"
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7e13f0a9-52c8-4b6d-8a41-90d3be570012",
+        "name": "Flag",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -0.2,
+                "U": 1.2,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Recipes.ShapeMotion",
+            "members": {
+              "AssetPath": "Assets/Baked/Flag.cgemotion",
+              "Speed": 0
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "TwoSided": true,
+              "ColorR": 0.05,
+              "ColorG": 0.7,
+              "ColorB": 0.05,
+              "Roughness": 1
+            }
+          },
+          {
+            "type": "EffectRecipeProbe.ProbePart",
+            "members": {
+              "Name": "flag"
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7e13f0a9-52c8-4b6d-8a41-90d3be570013",
+        "name": "Smoke",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 3,
+                "U": 0,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Sprite",
+            "members": {
+              "Width": 3,
+              "Height": 3,
+              "Columns": 4,
+              "Rows": 2,
+              "Count": 8,
+              "FramesPerSecond": 0,
+              "Facing": "Upright"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "Blend": "Translucent",
+              "ColorR": 1,
+              "ColorG": 1,
+              "ColorB": 1,
+              "Roughness": 1,
+              "ColorMap": "Assets/Baked/Smoke.png",
+              "EmissiveR": 3000,
+              "EmissiveG": 3000,
+              "EmissiveB": 3000,
+              "EmissiveMap": "Assets/Baked/Smoke.glow.png"
+            }
+          },
+          {
+            "type": "EffectRecipeProbe.ProbePart",
+            "members": {
+              "Name": "smoke"
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}
