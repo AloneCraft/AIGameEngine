@@ -1,9 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.InteropServices;
 
 namespace Android.Opengl {
     internal static unsafe partial class Es {
-        [DllImport(Library)]internal static extern void glCopyBufferSubData(int From,int To,nint FromAt,nint ToAt,nint Size);
+        internal static void glCopyBufferSubData(int From,int To,nint FromAt,nint ToAt,nint Size)=>((delegate* unmanaged<int,int,nint,nint,nint,void>)At())(From,To,FromAt,ToAt,Size);
     }
     /// <summary>置き場を写す呼び口。</summary>
     [SuppressMessage("Style","IDE1006",Justification="Android の名前に合わせる。")]

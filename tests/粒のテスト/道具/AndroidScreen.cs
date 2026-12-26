@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Android.Opengl;
 using CSharpGameEngine.Runtime.Android;
 
@@ -7,59 +6,17 @@ namespace CSharpGameEngine.Effects.Tests;
 
 /// <summary>製品の <see cref="AndroidEffects"/> を、この機材の OpenGL ES で動かす。画面は出さない。</summary>
 internal static unsafe class AndroidScreen {
-    private const string EglLibrary="aige-egl";
-    [DllImport(EglLibrary)]private static extern nint eglGetProcAddress([MarshalAs(UnmanagedType.LPUTF8Str)]string Name);
-    [DllImport(EglLibrary)]private static extern int eglInitialize(nint Display,int*Major,int*Minor);
-    [DllImport(EglLibrary)]private static extern int eglBindAPI(int Api);
-    [DllImport(EglLibrary)]private static extern int eglChooseConfig(nint Display,int*Wanted,nint*Found,int Size,int*Count);
-    [DllImport(EglLibrary)]private static extern nint eglCreateContext(nint Display,nint Config,nint Shared,int*Wanted);
-    [DllImport(EglLibrary)]private static extern int eglDestroyContext(nint Display,nint Context);
-    [DllImport(EglLibrary)]private static extern int eglMakeCurrent(nint Display,nint Draw,nint Read,nint Context);
-    [DllImport(EglLibrary)]private static extern int eglGetError();
     private static readonly Lock Gate=new();
-    private static readonly Lazy<nint>Display=new(Open);
-
-    private static nint Open(){
-        var Assembly=typeof(AndroidScreen).Assembly;
-        // Windows には OpenGL ES がないので、D3D11 の上で動く ANGLE を使う。Linux では、入っている OpenGL ES を、画面を開かずに使う。
-        string[]Names=["libGLESv2.so.2","libEGL.so.1"];
-        var (Platform,Wanted)=(0x31DD,new[]{ 0x3038 });
-        if(OperatingSystem.IsWindows()){
-            Names=["libGLESv2","libEGL"];
-            // EGL_PLATFORM_ANGLE_ANGLE、EGL_PLATFORM_ANGLE_TYPE_ANGLE=D3D11
-            (Platform,Wanted)=(0x3202,[0x3203,0x3208,0x3038]);
-        }
-        var Gles=NativeLibrary.Load(Names[0],Assembly,null);
-        var Egl=NativeLibrary.Load(Names[1],Assembly,null);
-        NativeLibrary.SetDllImportResolver(Assembly,(Name,_,_)=>Name switch{ Es.Library=>Gles,EglLibrary=>Egl,_=>0 });
-        var Get=(delegate* unmanaged<int,nint,int*,nint>)eglGetProcAddress("eglGetPlatformDisplayEXT");
-        nint Display;
-        fixed(int*At=Wanted){ Display=Get(Platform,0,At); }
-        var (Major,Minor)=(0,0);
-        Require(Display!=0&&eglInitialize(Display,&Major,&Minor)!=0,"eglInitialize");
-        Require(eglBindAPI(0x30A0)!=0,"eglBindAPI");
-        return Display;
-    }
-    private static void Require(bool Right,string Step){
-        if(!Right){ throw new InvalidOperationException($"{Step}: EGL の間違い 0x{eglGetError():X}"); }
-    }
 
     internal static PortableAnswer Run(PortableScene Scene,(EffectBatch?Batch,EffectView View)[]Frames,bool IsOld){
         // GL の状態は 1 組なので、1 つずつ動かす。
         lock(Gate){
-            var Display=AndroidScreen.Display.Value;
-            var Wanted=stackalloc int[]{ 0x3033,0,0x3040,0x40,0x3038 };
-            nint Config;
-            var Count=0;
-            Require(eglChooseConfig(Display,Wanted,&Config,1,&Count)!=0&&Count==1,"eglChooseConfig");
-            var Version=stackalloc int[]{ 0x3098,3,0x30FB,1,0x3038 };
-            var Context=eglCreateContext(Display,Config,0,Version);
-            Require(Context!=0&&eglMakeCurrent(Display,0,0,Context)!=0,"eglCreateContext");
+            using var Device=AndroidDevice.Open();
+            Es.Use(Device);
             try{
                 return Draw(Scene,Frames,IsOld);
             }finally{
-                eglMakeCurrent(Display,0,0,0);
-                eglDestroyContext(Display,Context);
+                Es.Use(null);
             }
         }
     }

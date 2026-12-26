@@ -200,6 +200,8 @@ public static EffectSprite Draw(in Fly Fly)=>…;
 - 段は、この段と描く段だけにする。ほかの粒を読めず、出来事からも生まれない。
 - 足りないときは、大切な物の粒を先に出す。
 
+Windows の試験は、GPU のドライバーが出す OpenGL ES 3.1 で `AndroidEffects` を直接動かす（[`AndroidDevice.cs`](../../../tests/粒のテスト/道具/AndroidDevice.cs)）。NVIDIA の GPU で確かめた（2026-12-26）。このとき、煙と水の箱が消える不具合が 1 つ見つかった。平行投影かどうかを条件の式で選ぶと、ドライバーが最初の翻訳だけ間違える。同じ意味の `mix` に替えて直した。
+
 Android の実機では、まだ動かしていない。`GameSurface.cs` への組み込みは、この環境でコンパイルできず、確かめていない。
 
 ## 段階 5 で作ったもの（事実）
