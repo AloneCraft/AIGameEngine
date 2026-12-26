@@ -17,6 +17,8 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\Contracts\Contracts.csproj" />
+    <!-- The kernels every effect shares: the schedule uses their constants and layout; src/Kernels translates the same text. -->
+    <Compile Include="..\Kernels\Shared\*.cs" Link="Rendering\Effects\Shared\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
@@ -24,6 +26,9 @@
     </AssemblyAttribute>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>Windowsのテスト</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>粒のテスト</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 </Project>

@@ -83,6 +83,7 @@ public sealed partial class StudioPage{
     private async void CodeChanged(object Sender,TextChangedEventArgs Args){
         this.HideSuggestions();
         this.RefreshFlow();
+        this.RefreshBlocks();
         if(!this.CanAnalyze||!this.IsLoaded||!this.HasChanges){return;}
         var Pending=new CancellationTokenSource();this.CompletionPending=Pending;
         try{

@@ -1,0 +1,38 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.grid/feature.json": "0477bdb1c8b159d3ac61178d281346a4770d82748fccc592fa49a84b8d16a9a5",
+    "tests/EffectVolumeProbe/Probe.cs": "aef9b849a93648e0b441d44b35b553251ef42ac3c48bec3338d04c08009fb0be",
+    "tests/EffectVolumeProbe/Scenes/Lvl_EffectVolumeProbe.json": "53e681b0d8e2c09514a7188856584caa4b573f638bcaa83bd5dc74a5093a77e4",
+    "tests/EffectVolumeProbe/Scenes/ProbeGameMode.json": "38ed9dca75dcaca414dca0bd77e23c71766b77a285ae7adddf9b25f0bb117d59",
+    "tests/EngineProbe/EffectVolumeProbe.cs": "81522ee21a5726f4e2951ff6017915664c4cdb79f179fb44e90d15ab48413036",
+    "tests/粒のテスト/EffectVolumeSpec.cs": "bd758fab4fd8ddcd234690dbb5085d7499d8638808393e647ac7f250a79129bf",
+    "tests/粒のテスト/SmokeSpec.cs": "3053739149a550feb8c33207e18d0970c583154f43e1d4fa9baf8dd8cb222e75",
+    "tests/粒のテスト/見本/Steam.cs": "bf9819791f33692aea1ace4c688e997c88e718c5578a40cf6ee36176dde9005b",
+    "tests/粒のテスト/道具/AndroidGl.Volumes.cs": "8166ab54ceece83de82d433648b714f40f8fc38ccb2392539e44db896ddc480a",
+    "tests/粒のテスト/道具/GasReference.cs": "26769ff0b754a8531df24db07c77f4324313292401c541dcfaa0274e76a35dd5",
+    "tests/粒のテスト/道具/KernelProblems.cs": "5a5193dd0a2f8b896cbdee8b5a7dc6c8d6bd3bf15e050f1841fb8ac9d8cef4ad",
+    "tests/粒のテスト/道具/Volumes.cs": "650977b10c932ef1be2507c438674ab92b5b51dc71d81fa4bf1c625c35330b9f"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T03:57:57Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.grid/feature.json",
+        "tests/EffectVolumeProbe/Probe.cs",
+        "tests/EffectVolumeProbe/Scenes/Lvl_EffectVolumeProbe.json",
+        "tests/EffectVolumeProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/EffectVolumeProbe.cs",
+        "tests/粒のテスト/EffectVolumeSpec.cs",
+        "tests/粒のテスト/SmokeSpec.cs",
+        "tests/粒のテスト/見本/Steam.cs",
+        "tests/粒のテスト/道具/AndroidGl.Volumes.cs",
+        "tests/粒のテスト/道具/GasReference.cs",
+        "tests/粒のテスト/道具/KernelProblems.cs",
+        "tests/粒のテスト/道具/Volumes.cs"
+      ]
+    }
+  ]
+}

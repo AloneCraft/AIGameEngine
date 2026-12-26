@@ -1,0 +1,9 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rules": {
+    "menu": { "layout": "column", "submenu": "beside" },
+    "item": { "font": "Assets/Fonts/NotoSansJP.cgefont" },
+    "toggle": { "font": "Assets/Fonts/NotoSansJP.cgefont" },
+    "text": { "font": "Assets/Fonts/NotoSansJP.cgefont" }
+  }
+}

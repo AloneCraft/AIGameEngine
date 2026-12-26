@@ -1,0 +1,69 @@
+{
+  "feature": "authoring.spec-trace",
+  "purpose": "作者が企画書の上位か実装を変えたとき、合わせ直しが要る下位の文書と実装を、AI の記憶に頼らずに一覧にする",
+  "outOfScope": [
+    "下位の文書と実装を自動で書き換えること",
+    "Studio での表示",
+    "見出し単位の追跡",
+    "素材（Assets）と試遊の条件の追跡",
+    "決定、案、実測の印の検査"
+  ],
+  "invariants": [
+    "調べるだけで、ゲームのファイルを変えない",
+    "版の欄だけを直しても、その下位は古くならない",
+    "改行の種類の違いで古くならない",
+    "読めない書き方を、合っていると報告しない",
+    "ゲームの外と、企画書、C#、シーン以外のファイルは読まない"
+  ],
+  "oracle": [
+    "手で書いた企画書と、手で並べた合わせ直しの一覧を比べる",
+    "別の道具（Python の hashlib）で求めた SHA-256 の先頭 12 桁と版を比べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/AIによるゲーム開発/仕様の階層/lv2.md",
+    "Document/AIによるゲーム開発/開発ハーネス/lv2.md"
+  ],
+  "sources": [
+    "Authoring/GameHarness/Trace.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/追跡.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:2"
+      ]
+    },
+    {
+      "id": "trace",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "直接の下位だけが上から順に挙がり、版の欄だけの変更で伝播が止まり、消えた参照、読めない書き方、循環を見落とさない",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~Tests.追跡",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "minTests": 4
+    }
+  ]
+}

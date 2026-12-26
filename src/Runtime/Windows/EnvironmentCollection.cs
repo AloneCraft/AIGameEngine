@@ -99,7 +99,8 @@ internal sealed class EnvironmentCollection {
         PhysicalHeightFogSettings?Fog=this.Fog is ExponentialHeightFog F
             ?new PhysicalHeightFogSettings(F.FogDensity*0.1f,F.FogHeightFalloff*0.1f,F.FogHeight,
                 new Vector3(F.InscatteringLuminanceR,F.InscatteringLuminanceG,F.InscatteringLuminanceB),
-                F.SkyAtmosphereAmbientContributionScale,F.FogMaxOpacity)
+                F.SkyAtmosphereAmbientContributionScale,F.FogMaxOpacity,
+                new Vector3(F.VolumetricAlbedoR,F.VolumetricAlbedoG,F.VolumetricAlbedoB),F.Volumetric?F.VolumetricDistanceMeters:0f)
             :null;
         var Post=this.PostProcess;
         var ToneMapperValue=Post?.ToneMapper==ToneMapperKind.UnrealFilmic?ToneMapper.UnrealFilmicSrgb:ToneMapper.LegacyAces;

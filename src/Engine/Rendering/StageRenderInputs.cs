@@ -109,10 +109,44 @@ public sealed record StageSurface {
     public RenderTextureResource?LayerTexture { get; init;}
     public Vector2 UvScale { get; init;}=Vector2.One;
     public Vector2 UvOffset { get; init;}
-    /// <summary>表面の色や形を求める計算。あれば、重ね方と裏の見え方としきい値のほかの値は使わない。</summary>
+    /// <summary>影を段で塗り分ける設定。null なら使わない。使うと、金属、粗さ、クリアコート、回り込む光は効かない。</summary>
+    public StageToon?Toon { get; init;}
+    /// <summary>輪郭線の設定。null なら線を引かない。</summary>
+    public StageOutline?Outline { get; init;}
+    /// <summary>表面の色や形を求める計算。あれば、重ね方と裏の見え方としきい値とトゥーンのほかの値は使わない。</summary>
     public StageMaterialProgramInputs?Program { get; init;}
     /// <summary>主な描画の後で、下の絵に混ぜる表面か。</summary>
     public bool BlendsWithScene=>this.Blend is StageSurfaceBlend.Translucent or StageSurfaceBlend.Decal;
+    /// <summary>輪郭線を引くか。混ぜる表面と、頂点を動かすか画素を抜く計算の材質では、形が合わないので引かない。</summary>
+    public bool DrawsOutline=>this.Outline is{ WidthMeters:>0f,MaximumPixels:>0f }&&!this.BlendsWithScene
+        &&(this.Program is null||this.Program.Program.Document is{ HasOffset:false,Blend:ShaderArtifacts.MaterialProgramBlend.Opaque });
+}
+/// <summary>影を段で塗り分ける設定（<see cref="StageSurface.Toon"/>）。境目は、面の向きと光の来る向きの内積（1 は光の正面、0 は真横、-1 は真裏）で決める。</summary>
+public sealed record StageToon {
+    /// <summary>明るい所と影の境目（0〜1）。面が光の真横より裏を向くと、いつも影になる。</summary>
+    public float ShadowEdge { get; init;}=0.1f;
+    /// <summary>境目のぼかしの半分の幅。0 に近いほど、くっきり分かれる。</summary>
+    public float Blur { get; init;}=0.02f;
+    /// <summary>影の色。光の当たった色に掛ける割合（リニア RGB）。</summary>
+    public Vector3 ShadowColor { get; init;}=new(0.6f,0.55f,0.65f);
+    /// <summary>2 つ目の濃い影の境目（-1〜<see cref="ShadowEdge"/>）。-1 なら使わない。</summary>
+    public float DeepEdge { get; init;}=-1f;
+    public Vector3 DeepColor { get; init;}
+    /// <summary>縁の光の幅（0〜1）。0 なら使わない。</summary>
+    public float RimWidth { get; init;}
+    /// <summary>縁の光の色。その場所へ届く光に掛けて足す（リニア RGB）。</summary>
+    public Vector3 RimColor { get; init;}=Vector3.One;
+    /// <summary>光の側へこの距離[m]進んだ辺りにも光が届かなければ、影の色ではなく、環境の光だけの明るさになる。屋内で影が光って見えるのを防ぐ。体の厚みより大きくする。</summary>
+    public float ShadowReach { get; init;}=2f;
+}
+/// <summary>輪郭線の設定（<see cref="StageSurface.Outline"/>）。形を法線の向きに膨らませ、裏の面だけを描く。</summary>
+public sealed record StageOutline {
+    /// <summary>線の太さ[m]。離れるほど、画面では細くなる。</summary>
+    public float WidthMeters { get; init;}
+    /// <summary>画面での太さの上限[画素]。</summary>
+    public float MaximumPixels { get; init;}=4f;
+    /// <summary>線の色（リニア RGB）。その場所へ届く光に掛ける。</summary>
+    public Vector3 Color { get; init;}
 }
 /// <summary>ワールド位置から各ピクセルのグリッドを生成するため、メッシュの大きさや UV にかかわらず床や壁で同じ大きさを保つ（シェーダーが支配的なワールド軸に沿って投影する）。マテリアルのベースカラーは線の間の表面色。</summary>
 /// <param name="GridSizeMeters">主グリッド線の間隔。</param>

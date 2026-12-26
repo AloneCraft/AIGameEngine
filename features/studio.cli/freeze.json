@@ -1,8 +1,10 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
-    "features/studio.cli/feature.json": "6141a317413f2d965396361af780a0bc21e445ee3240e94b61b9fc3740826fd1",
-    "tests/EngineProbe/StudioCliProbe.cs": "b44ba78d1b1505380ad35a3cc19147594466ee32e084e1f473a6c5669721a0a6"
+    "features/studio.cli/feature.json": "955603ec1c2c86171abe2b9a2d900f3ec0d38cb0c410d67b2a85060ff55ac0ab",
+    "tests/EngineProbe/StudioBusyProbe.cs": "e94e525bbf05710fa6d4cb56949984ad595b8236e22b33442bfd2f74c18095f4",
+    "tests/EngineProbe/StudioCliProbe.cs": "8e61b6305aae459e2fdf01dd2eb5d13718b05a55bf862714b7fd355d9110f9d4",
+    "tests/EngineProbe/StudioUnsavedMapProbe.cs": "86e1803bb9ea1d75221d6bf3d877e69e9e2d0503ccfde344956464c12280fa76"
   },
   "history": [
     {
@@ -28,6 +30,41 @@
       "reason": "機能票の実装ファイル名の誤りを直した（StudioControl.cs → StudioPage.Control.cs）。合格条件と試験は変えていない",
       "changedFiles": [
         "features/studio.cli/feature.json"
+      ]
+    },
+    {
+      "utc": "2026-12-24T13:19:55Z",
+      "mode": "existing",
+      "reason": "Linux でも測れるように、起動する Studio のファイル名を OS で分けた。合格条件は変えていない",
+      "changedFiles": [
+        "tests/EngineProbe/StudioCliProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T15:05:08Z",
+      "mode": "existing",
+      "reason": "保存していない地図を、× と「終了」で尋ねずに捨てないことと、stop --discard で尋ねずに閉じることの 4 項目を足した。前からある項目と条件は変えていない",
+      "changedFiles": [
+        "features/studio.cli/feature.json",
+        "tests/EngineProbe/StudioCliProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T16:34:34Z",
+      "mode": "existing",
+      "reason": "ゲームの切り替えで保存していない地図が黙って消えないことの 5 項目と、変更が無ければ尋ねずに閉じることの 1 項目を、unsaved-map として足した。前からある項目と条件は変えていない。作者の了承済み",
+      "changedFiles": [
+        "features/studio.cli/feature.json",
+        "tests/EngineProbe/StudioUnsavedMapProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T08:06:33Z",
+      "mode": "existing",
+      "reason": "AI の作業中に「終了」で閉じること、AI のプロセスと作業コピーを残さないこと、保存していない地図を尋ねること、使えない操作を断ることの 6 項目を、busy として足した。前からある項目と条件は変えていない。作者の依頼による",
+      "changedFiles": [
+        "features/studio.cli/feature.json",
+        "tests/EngineProbe/StudioBusyProbe.cs"
       ]
     }
   ]

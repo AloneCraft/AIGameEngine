@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-25T18:11:22Z",
+  "sourceFingerprint": "4e914397cb1cb2630c05e3a3601a05736e7eca529c94c61f682d856edc25cacf",
+  "freezeFingerprint": "be1d8b62566819c811a38a3c79a11c4f529b79f71a93ec640879c84f67a5859d",
+  "checks": [
+    "build-ui-tests",
+    "build-tests",
+    "build-probe",
+    "build-game",
+    "navigation",
+    "layout",
+    "pause",
+    "screens",
+    "existing-pause",
+    "image",
+    "snapshot",
+    "cost"
+  ],
+  "mutants": [
+    "repeat-too-soon",
+    "resting-pointer-selects",
+    "replaced-parent-stays",
+    "submenu-leaves-screen",
+    "one-row-too-many",
+    "screen-does-not-hold",
+    "game-pause-ignored",
+    "last-screen-decides",
+    "back-screen-takes-input",
+    "typo-clears-screen",
+    "selection-not-saved",
+    "red-and-blue-swapped",
+    "styles-resolved-every-frame"
+  ]
+}

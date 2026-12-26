@@ -1,0 +1,9 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "item", "name": "保存", "text": "保存", "action": "する", "icon": "sav" },
+    { "kind": "item", "name": "出さない", "text": "出さない", "action": "する", "icon": "none" },
+    { "kind": "value", "name": "所持金", "text": "所持金", "value": 5,
+      "unit": "coin" }
+  ]
+}

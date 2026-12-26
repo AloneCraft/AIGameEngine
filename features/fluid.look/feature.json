@@ -1,0 +1,580 @@
+{
+  "feature": "fluid.look",
+  "purpose": "流れる水を、水際、さざ波、泡、滝、しぶきのある水として見せる。水の計算と物の動きは変えない",
+  "outOfScope": [
+    "砕けて立ち上がる波、水の中の光の筋",
+    "水の計算へ書き戻す見た目",
+    "水の音",
+    "WaterSurface の見た目",
+    "見た目のよしあし（作者が画像と動画を見て決める）"
+  ],
+  "invariants": [
+    "描いても描かなくても、水の状態は 1 ビットも変わらない",
+    "つながった水の上で、描く水面と、浮く力に使う水面のずれは 2 cm 以下",
+    "静かな水は、描き直さない",
+    "奥行きは対数で読み、奥の光は線形に戻してから重ねる",
+    "保存する物は増えない"
+  ],
+  "oracle": [
+    "同じ場所を、水を調べる入口（Waters.TrySample）で読んだ高さ",
+    "まっすぐな水際の式",
+    "柱の断面の面積",
+    "放物線 x＝v√(2h/g)",
+    "落ちる量＝幅×深さ×速さ",
+    "水の外に置いた、同じ明るさの板",
+    "段階 3 で決めた合格値"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/物理演算/流体/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Physics",
+    "src/Runtime/Windows",
+    "src/Engine/Rendering",
+    "src/Windows/Graphics",
+    "src/Contracts/ShaderArtifacts",
+    "assets/Shaders",
+    "tests/WaterLookProbe/Assets"
+  ],
+  "frozen": [
+    "tests/EngineProbe/LookProbe.cs",
+    "tests/WaterBodyProbe/LookGame.cs",
+    "tests/WaterLookProbe/Probe.cs",
+    "tests/WaterLookProbe/Scenes"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "timeoutSeconds": 1800,
+      "purpose": "最適化した測定用プログラムのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "-c",
+        "Release",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "timeoutSeconds": 1800,
+      "purpose": "水と物を置いたゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/WaterBodyProbe/WaterBodyProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCompileModels=false",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-look",
+      "stage": 1,
+      "timeoutSeconds": 1800,
+      "purpose": "水の材質と画面を確かめるゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/WaterLookProbe/WaterLookProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCompileModels=false",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "shape",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "stage": 2,
+      "purpose": "描く水面は浮く力に使う水面と 2 cm 以内で合い、水際、物の際、滝、泡、しぶきの形が、式と合う",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.look-shape",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "drawSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "followErrorMetres",
+          "op": "le",
+          "value": 0.02
+        },
+        {
+          "measure": "followPoints",
+          "op": "ge",
+          "value": 100000
+        },
+        {
+          "measure": "followWaveMetres",
+          "op": "ge",
+          "value": 0.1
+        },
+        {
+          "measure": "shores",
+          "op": "eq",
+          "value": 18
+        },
+        {
+          "measure": "shoreOverMetres",
+          "op": "le",
+          "value": 0
+        },
+        {
+          "measure": "shoreAboveMetres",
+          "op": "le",
+          "value": 0
+        },
+        {
+          "measure": "shoreShortMetres",
+          "op": "le",
+          "value": 0.25
+        },
+        {
+          "measure": "wallGapMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "wallLevelErrorMetres",
+          "op": "le",
+          "value": 0.0001
+        },
+        {
+          "measure": "pillarAreaErrorPercent",
+          "op": "le",
+          "value": 0.1
+        },
+        {
+          "measure": "floorEdgeSinks",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "floorEdgeClosed",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "falls",
+          "op": "eq",
+          "value": 8
+        },
+        {
+          "measure": "fallEdgePoints",
+          "op": "eq",
+          "value": 36
+        },
+        {
+          "measure": "fallHighest",
+          "op": "ge",
+          "value": 1.799
+        },
+        {
+          "measure": "fallLowest",
+          "op": "le",
+          "value": 0.401
+        },
+        {
+          "measure": "fallLowest",
+          "op": "ge",
+          "value": 0.399
+        },
+        {
+          "measure": "fallCurveErrorMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "fallFlowErrorPercent",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "fallSlopedMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "fallBackwards",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "fallsWhenStill",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "fallsOnLowStep",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "foamUnderFall",
+          "op": "ge",
+          "value": 0.5
+        },
+        {
+          "measure": "foamAboveFall",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "foamTooEarly",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "foamCarried",
+          "op": "ge",
+          "value": 0.1
+        },
+        {
+          "measure": "foamWhereFlowMeets",
+          "op": "ge",
+          "value": 0.5
+        },
+        {
+          "measure": "foamBeforeMeeting",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "foamLeft",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "foamLastSeconds",
+          "op": "le",
+          "value": 10
+        },
+        {
+          "measure": "sprayGroups",
+          "op": "eq",
+          "value": 2
+        },
+        {
+          "measure": "sprayWidestCells",
+          "op": "eq",
+          "value": 8
+        },
+        {
+          "measure": "sprayCentreErrorMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "sprayWidthMetres",
+          "op": "ge",
+          "value": 1.99
+        },
+        {
+          "measure": "sprayWidthMetres",
+          "op": "le",
+          "value": 2.01
+        },
+        {
+          "measure": "sprayStrongerRate",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "sprayMost",
+          "op": "eq",
+          "value": 8
+        },
+        {
+          "measure": "quietDraws",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "betweenTicksErrorMetres",
+          "op": "le",
+          "value": 0.0001
+        },
+        {
+          "measure": "resizes",
+          "op": "le",
+          "value": 8
+        },
+        {
+          "measure": "spreadAreaErrorPercent",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "leftBehind",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "float-game",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "stage": 3,
+      "purpose": "水面の補い方を描く面にそろえても、水から物への力は、段階 3 で決めたとおりのままになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.float-game",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "sampleWrong",
+          "op": "eq",
+          "value": ""
+        },
+        {
+          "measure": "sampleSurfaceOutside",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "turnedFlows",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "turnedOutside",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "depthErrorPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "overlapErrorPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "channelFastestShare",
+          "op": "le",
+          "value": 1.0001
+        },
+        {
+          "measure": "channelLastShare",
+          "op": "ge",
+          "value": 0.9
+        },
+        {
+          "measure": "channelMetres",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "channelFaults",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "sleeps",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "staysAsleepTicks",
+          "op": "eq",
+          "value": 300
+        },
+        {
+          "measure": "raisedErrorMetres",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "fallsWhenDrained",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "pondSleeps",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "pondFallsWhenMoved",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "restored",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "resumeDifferentTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "resumeDistinctTicks",
+          "op": "eq",
+          "value": 120
+        },
+        {
+          "measure": "farSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "threadsSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cacheLoaded",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cachePlaying",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cacheDifferentTicks",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "panel",
+      "needs": [
+        "build-probe",
+        "build-look"
+      ],
+      "stage": 3,
+      "purpose": "半分透ける水の下、上、外に置いた板が、近くからも 2 km 上からも、同じ明るさに見える（奥行きと明るさの対数）",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.look-panel",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "nearWorstDifference",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "farWorstDifference",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "nearAir",
+          "op": "ge",
+          "value": 40
+        },
+        {
+          "measure": "nearAir",
+          "op": "le",
+          "value": 230
+        },
+        {
+          "measure": "farAir",
+          "op": "ge",
+          "value": 40
+        },
+        {
+          "measure": "farAir",
+          "op": "le",
+          "value": 230
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "image",
+      "needs": [
+        "build-probe",
+        "build-look"
+      ],
+      "stage": 3,
+      "purpose": "門が開くと滝と泡が出る。閉じている間は出ない",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.look-image",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "fallWhiteBefore",
+          "op": "le",
+          "value": 0.1
+        },
+        {
+          "measure": "fallWhiteAfter",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "poolWhiteAfter",
+          "op": "le",
+          "value": 1
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "water-speed",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 4,
+      "purpose": "描く処理を足しても、128×128 マスの水の計算が、1 スレッドで 1 ティック 2 ms 以下のままになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.speed",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "millisecondsPerTick",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "steps",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "activeBlocks",
+          "op": "ge",
+          "value": 64
+        }
+      ]
+    }
+  ]
+}

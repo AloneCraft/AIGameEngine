@@ -1,0 +1,41 @@
+{
+  "utc": "2026-12-26T04:25:39Z",
+  "sourceFingerprint": "c0672554f95ccdc71e695cb2cf0709911b131d0a005edcae77ec24419416d516",
+  "freezeFingerprint": "b33de645db50ec6c866f045ee830cb2800ae7aaebf88dfb6dba118290c298cc6",
+  "checks": [
+    "build-probe",
+    "build-ecs",
+    "build-game",
+    "build-game-192",
+    "dam",
+    "still",
+    "seiche",
+    "slope",
+    "edge",
+    "saved-state",
+    "conservation",
+    "resting",
+    "lanes",
+    "game",
+    "game-192",
+    "speed"
+  ],
+  "mutants": [
+    "momentum-lost",
+    "gravity-weak",
+    "open-edge-shut",
+    "friction-half",
+    "step-pulls",
+    "takes-too-much",
+    "drain-uncounted",
+    "neighbour-asleep",
+    "lanes-round",
+    "needless-steps",
+    "mark-ignored",
+    "series-unreadable",
+    "source-any-floor",
+    "speed-forgotten",
+    "shore-floats",
+    "precision-leaks"
+  ]
+}

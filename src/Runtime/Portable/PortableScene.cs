@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Numerics;
 using CSharpGameEngine.Authoring;
+using CSharpGameEngine.Effects;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Runtime.Lighting;
@@ -18,6 +19,15 @@ internal sealed record PortableFrame(PortableScene Scene,PortableDraw[] Draws,Ca
     ExposureSettings? AutoExposure){
     internal PortableShadowView? ShadowView { get;init; }
     internal AmbientOcclusionSettings? AmbientOcclusion { get;init; }
+    /// <summary>粒の効果。1 つもなければ null。</summary>
+    internal EffectBatch? Effects { get;init; }
+    /// <summary>世界の向きからカメラの向きへ直す行列。</summary>
+    internal Matrix4x4 View { get;init; }=Matrix4x4.Identity;
+    /// <summary>光の粒に掛ける明るさ。</summary>
+    internal float Exposure { get;init; }=1;
+    /// <summary>粒を描くときの、画面と光。</summary>
+    internal EffectView EffectView(float LensX,float LensY)=>
+        new(this.View,new(LensX,LensY,this.Camera.NearZ,this.Camera.FarZ),this.Camera.PortableOrthographicSize>0,this.TowardLight,this.Sun,this.Ambient,this.Exposure);
 }
 
 internal sealed class PortableScene {
@@ -33,6 +43,7 @@ internal sealed class PortableScene {
     private Matrix4x4 View=Matrix4x4.Identity;
     private Camera Camera=new();
     private DirectionalLightSubmission? DirectionalLight;
+    private EffectBatch? Effects;
     internal float FovYRadians=>this.Camera.FovYRadians;
     /// <summary>画面の縦に入る長さ[m]。透視なら 0。</summary>
     internal float OrthographicSize=>this.Camera.PortableOrthographicSize;
@@ -172,6 +183,7 @@ internal sealed class PortableScene {
             this.Draws.Add(new(P.Mesh,Pose*this.View,Color??P.Color,GridPose,Grid,CastsShadow));
         }
     }
+    internal void SetEffects(EffectBatch? Batch)=>this.Effects=Batch;
     internal void AddDirectionalLight(DirectionalLightSubmission Light)=>this.DirectionalLight??=Light;
     internal PortableFrame Submit(EnvironmentCollection Environment,EngineHost Host){
         var Toward=Vector3.Normalize(new Vector3(.3f,.8f,-.5f));
@@ -187,6 +199,12 @@ internal sealed class PortableScene {
         var Filmic=Post?.ToneMapper==ToneMapperKind.UnrealFilmic;
         if(Filmic&&this.DirectionalLight is { } AuthoredSun){
             Sun=new Vector3(AuthoredSun.Color.R,AuthoredSun.Color.G,AuthoredSun.Color.B)*(AuthoredSun.Illuminance.Lux/MathF.PI);
+        }
+        // 粒の光の値は、照度と同じ物差しで書いてある。太陽を画面に合わせて縮めた割合だけ、粒の光も縮める。
+        var EffectScale=.64f*MathF.PI/6;
+        if(this.DirectionalLight is { Illuminance.Lux:>0 and var Lux }){
+            if(Filmic){EffectScale=1;}
+            else {EffectScale=.64f*Math.Clamp(Lux/6,0,4)*MathF.PI/Lux;}
         }
         var AmbientTint=Vector3.One;
         var GroundAlbedo=Vector3.Zero;
@@ -219,7 +237,8 @@ internal sealed class PortableScene {
         var Frame=new PortableFrame(this,this.Draws.ToArray(),this.Camera,Vector3.TransformNormal(Toward,this.View),Sun*Exposure,UpperAmbient,LowerAmbient,
             Vector3.TransformNormal(Vector3.UnitY,this.View),Vector3.TransformNormal(Vector3.UnitX,this.View),
             this.DirectionalLight?.Shadow?.Bias.Meters,AtmosphereRadiance,Filmic,Metering)
-            { ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion };
+            { ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,
+              Effects=this.Effects,View=this.View,Exposure=Exposure*EffectScale };
         this.Latest=Frame;
         this.Draws.Clear();
         this.DirectionalLight=null;

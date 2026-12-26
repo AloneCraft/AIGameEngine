@@ -42,15 +42,15 @@ public sealed partial class StudioPage {
         UiMotion.Enabled=StudioSettings.Motion;
         this.Motion.IsChecked=StudioSettings.Motion;
         this.Motion.Click+=(_,_)=>{
-            UiMotion.Enabled=this.Motion.IsChecked==true;
-            this.RestartCue();
-            this.NavigationPreview.Invalidate();
-            try{StudioSettings.Motion=UiMotion.Enabled;}
+            var On=this.Motion.IsChecked==true;
+            UiMotion.Enabled=On;
+            // Windows の設定で止まっていても、利用者が選んだほうを保存する。
+            try{StudioSettings.Motion=On;}
             catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){this.ShowError(Error);}
         };
         this.RowLight.Fill=this.RowBrush;
         this.BusyLight.Fill=this.BusyBrush;
-        foreach(var Group in new ToggleButton[][]{[this.ViewportTab,this.SourceTab],[this.AssetLibraryToggle,this.FilesTab],
+        foreach(var Group in new ToggleButton[][]{[this.ViewportTab,this.SourceTab,this.GraphTab],[this.AssetLibraryToggle,this.FilesTab],
             [this.DetailTab,this.ChatTab],[this.MoveTool,this.RotateTool,this.ScaleTool]}){
             var Last=Group.First(Tab=>Tab.IsChecked==true);
             foreach(var Tab in Group){
@@ -70,12 +70,16 @@ public sealed partial class StudioPage {
         this.Loaded+=(_,_)=>{
             UiMotion.Tick-=this.Animate;
             UiMotion.Tick+=this.Animate;
+            UiMotion.Changed-=this.ShowMotionState;
+            UiMotion.Changed+=this.ShowMotionState;
+            this.ShowMotionState();
             FocusManager.GettingFocus-=this.ChooseFocusFrame;
             FocusManager.GettingFocus+=this.ChooseFocusFrame;
             UiMotion.Start();
         };
         this.Unloaded+=(_,_)=>{
             UiMotion.Tick-=this.Animate;
+            UiMotion.Changed-=this.ShowMotionState;
             FocusManager.GettingFocus-=this.ChooseFocusFrame;
         };
     }
@@ -83,6 +87,12 @@ public sealed partial class StudioPage {
     /// <summary>画面の中は滑る枠で示す。別の層に出る一覧や確認の画面には届かないので、そこだけ標準の枠を使う。</summary>
     private void ChooseFocusFrame(object? Sender,GettingFocusEventArgs Args){
         if(Args.NewFocusedElement is Control Next&&Next is not TextBox){Next.UseSystemFocusVisuals=!Contains(this,Next);}
+    }
+
+    /// <summary>「動き」がオンなのに止まっているときは、理由を項目の下に出す。</summary>
+    private void ShowMotionState(){
+        this.RestartCue();
+        this.MotionReason.Visibility=UiMotion.StoppedBySystem?Visibility.Visible:Visibility.Collapsed;
     }
 
     /// <summary>道具の動きを、R または中心から始め直す。</summary>

@@ -41,13 +41,24 @@
     <Compile Include="../../src/Runtime/Portable/PortableReceiverMesh.cs" Link="Rendering/PortableReceiverMesh.cs" />
     <Compile Include="../../src/Runtime/Windows/PlaytestPhysicsReport.cs" Link="Diagnostics/PlaytestPhysicsReport.cs" />
     <Compile Include="../../src/Runtime/Physics/TriangleGeometry.cs" Link="Physics/TriangleGeometry.cs" />
-    <Compile Include="../../src/Runtime/Physics/DeterministicPhysicsWorld.cs;../../src/Runtime/Physics/DeterministicPhysicsWorld.Joints.cs;../../src/Runtime/Physics/DeterministicPhysicsWorld.Contacts.cs;../../src/Runtime/Physics/DeterministicPhysicsWorld.Motion.cs;../../src/Runtime/Physics/PhysicsJoints.cs;../../src/Runtime/Physics/DeterministicAabbTree.cs;../../src/Runtime/Physics/PhysicsAabb.cs;../../src/Runtime/Physics/PhysicsCache.cs;../../src/Runtime/Physics/PhysicsComponents.cs;../../src/Runtime/Physics/PhysicsContracts.cs;../../src/Runtime/Physics/PhysicsDebug.cs;../../src/Runtime/Physics/PhysicsNarrowPhase.cs;../../src/Runtime/Physics/PhysicsRayShapes.cs;../../src/Runtime/Physics/PhysicsShapeAssets.cs;../../src/Runtime/Physics/ConvexCollision.cs;../../src/Runtime/Physics/ConvexHull.cs;../../src/Runtime/Physics/PrefractureAssembler.cs;../../src/Runtime/Physics/PrefractureCooking.cs;../../src/Runtime/Physics/FractureSolver.cs;../../src/Runtime/Physics/PhysicsCooking.cs" Link="Physics/%(Filename)%(Extension)" />
-    <Compile Include="../../src/Runtime/Animation/Skeleton.cs;../../src/Runtime/Animation/AnimationClip.cs;../../src/Runtime/Animation/SkeletonRetarget.cs;../../src/Runtime/Animation/RootMotion.cs;../../src/Runtime/Animation/RigSolver.cs;../../src/Runtime/Animation/TwoBoneIk.cs" Link="Animation/%(Filename)%(Extension)" />
+    <Compile Include="../../src/Runtime/Physics/DeterministicPhysicsWorld.cs;../../src/Runtime/Physics/DeterministicPhysicsWorld.Joints.cs;../../src/Runtime/Physics/DeterministicPhysicsWorld.Contacts.cs;../../src/Runtime/Physics/DeterministicPhysicsWorld.Motion.cs;../../src/Runtime/Physics/PhysicsJoints.cs;../../src/Runtime/Physics/GravityQuery.cs;../../src/Runtime/Physics/GravityField.cs;../../src/Runtime/Physics/DeterministicAabbTree.cs;../../src/Runtime/Physics/PhysicsAabb.cs;../../src/Runtime/Physics/PhysicsCache.cs;../../src/Runtime/Physics/PhysicsComponents.cs;../../src/Runtime/Physics/PhysicsContracts.cs;../../src/Runtime/Physics/PhysicsDebug.cs;../../src/Runtime/Physics/PhysicsNarrowPhase.cs;../../src/Runtime/Physics/PhysicsRayShapes.cs;../../src/Runtime/Physics/PhysicsShapeAssets.cs;../../src/Runtime/Physics/ConvexCollision.cs;../../src/Runtime/Physics/ConvexHull.cs;../../src/Runtime/Physics/PrefractureAssembler.cs;../../src/Runtime/Physics/PrefractureCooking.cs;../../src/Runtime/Physics/FractureSolver.cs;../../src/Runtime/Physics/PhysicsCooking.cs" Link="Physics/%(Filename)%(Extension)" />
+    <Compile Include="../../src/Runtime/Animation/Skeleton.cs;../../src/Runtime/Animation/AnimationClip.cs;../../src/Runtime/Animation/SkeletonRetarget.cs;../../src/Runtime/Animation/RootMotion.cs;../../src/Runtime/Animation/RigSolver.cs;../../src/Runtime/Animation/TwoBoneIk.cs;../../src/Runtime/Animation/RagdollBones.cs" Link="Animation/%(Filename)%(Extension)" />
     <Compile Include="../../src/Runtime/Behaviour/StateTreeAsset.cs;../../src/Runtime/Behaviour/SequenceAsset.cs" Link="Behaviour/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
   <ItemGroup>
-    <Compile Include="../../src/Runtime/Character/CharacterMotor.cs;../../src/Runtime/Character/CharacterComponents.cs" />
+    <Compile Include="../../src/Runtime/Character/CharacterMotor.cs;../../src/Runtime/Character/CharacterTilt.cs;../../src/Runtime/Character/CharacterComponents.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Runtime/Ui/*.cs" Link="Ui/%(Filename)%(Extension)" />
+    <None Include="../画面UIのテスト/見本/Assets/UI/メニュー.cgeui;../画面UIのテスト/見本/Assets/UI/標準.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 傾き、飾り、乱数の付いた見た目。見た目を替えても、ゲームの状態が変わらないことを確かめる。 -->
+    <None Include="../UiMenuProbe/Assets/形/切り抜き.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/動き/切り抜き動き.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/形/切り抜き.cgeuitheme" Link="Assets/形/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 値と知らせを C# と結び付ける画面。生成器にも渡す。 -->
+    <AdditionalFiles Include="画面/*.cgeui" />
+    <None Include="画面/*.cgeui;画面/店.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

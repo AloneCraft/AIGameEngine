@@ -7,7 +7,10 @@
 # 利用者のゲームは対象外。エンジンの見本と、公開を決めた自作のゲームだけは含める。
 Games/*
 !Games/横スクロール見本/
+!Games/水門の荷運び/
 !Games/灯守の旅/
 **/*.user
 Templates/*/Assets/
 src/Entities/Generated/
+# ビルドのたびに作り方から焼き直せる、検査用のゲームの素材。
+tests/EffectRecipeProbe/Assets/Baked/

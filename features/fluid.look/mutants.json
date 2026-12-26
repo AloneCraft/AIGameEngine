@@ -1,0 +1,172 @@
+[
+  {
+    "id": "flat-between",
+    "breaks": "浮く力に使う水面を、マスごとに平らにする",
+    "file": "src/Runtime/Windows/WaterFlow.cs",
+    "find": "Level=Max(Of(Top)+Rise,Bed);",
+    "replace": "Level=Max(Of(Top)+Rise*default(Fixed64),Bed);",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "steps-between-ticks",
+    "breaks": "ティックの間を補わず、今のティックの水面を描く",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "(Picture.DepthValues[Index]-Picture.PreviousValues[Index])*Alpha;",
+    "replace": "(Picture.DepthValues[Index]-Picture.PreviousValues[Index])*MathF.Ceiling(Alpha);",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "shore-floats",
+    "breaks": "乾いた岸の点を沈めない",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "Middle=MathF.Min(Sum/Count,Picture.BedValues[Cell]-Sink);",
+    "replace": "Middle=Sum/Count;",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "walls-uncut",
+    "breaks": "物の輪郭でマスを切らない",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "WaterOutline.Cut(Picture,this.Outsides);",
+    "replace": "if(Picture.Columns<0){ WaterOutline.Cut(Picture,this.Outsides); }",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "falls-straight",
+    "breaks": "滝が、縁から真下へ落ちる",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "var Place=Top+Out*(Thrown*Time);",
+    "replace": "var Place=Top+Out*(Thrown*Time*0f);",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "falls-torn",
+    "breaks": "滝の帯の端を、となりとそろえない",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "(Speed+this.SpeedToward(Row*this.Columns+Column,Side))*0.5f",
+    "replace": "Speed",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "falls-when-still",
+    "breaks": "流れていない水も落ちる",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "&&this.SpeedToward(Here,Side)>0.02f;",
+    "replace": ";",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "foam-stays",
+    "breaks": "泡が消えない",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "private const float Fading=0.7f;",
+    "replace": "private const float Fading=0f;",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "foam-still",
+    "breaks": "泡が流れに運ばれない",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "this.Sample(Column-SpeedR[Cell]*Shift,Row-SpeedF[Cell]*Shift)",
+    "replace": "this.Sample(Column-SpeedR[Cell]*Shift*0f,Row-SpeedF[Cell]*Shift)",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "always-redraws",
+    "breaks": "静かな水も描き直す",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "if(Still&&this.Settled&&this.DrawnChange==Picture.ChangedTick){ return false; }",
+    "replace": "if(Still&&this.Settled&&this.DrawnChange>Picture.ChangedTick){ return false; }",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "old-points-stay",
+    "breaks": "使わなくなった点が、画面に残る",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "        this.Clear();\n        return true;",
+    "replace": "        return true;",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "spray-per-cell",
+    "breaks": "となり合う滝をまとめない",
+    "file": "src/Runtime/Windows/WaterFlowSpray.cs",
+    "find": "Last.To+1==Fall.Along",
+    "replace": "Last.To+2==Fall.Along",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "log-blend",
+    "breaks": "奥の光を、対数のまま重ねる",
+    "file": "src/Contracts/ShaderArtifacts/MaterialProgramShaderSource.cs",
+    "find": "    float3 background = DecodeSceneColor(BlendTarget[pixel].rgb);\n#if PROGRAM_BLEND == 3",
+    "replace": "    float3 background = BlendTarget[pixel].rgb;\n#if PROGRAM_BLEND == 3",
+    "caughtBy": [
+      "panel"
+    ]
+  },
+  {
+    "id": "no-depth",
+    "breaks": "手前の物を見ずに、水を重ねる",
+    "file": "src/Contracts/ShaderArtifacts/MaterialProgramShaderSource.cs",
+    "find": "if (sceneDistance > 0.0 && distance(input.Base.WorldPosition, CameraPositionWS.xyz) > sceneDistance)",
+    "replace": "if (sceneDistance < -1.0 && distance(input.Base.WorldPosition, CameraPositionWS.xyz) > sceneDistance)",
+    "caughtBy": [
+      "panel"
+    ]
+  },
+  {
+    "id": "foam-unseen",
+    "breaks": "泡の値を、描く側へ渡さない",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "Roster.SetGeneratedVertices(Entity,View.Sheet.Vertices,Renderer,View.Sheet.Extras);",
+    "replace": "Roster.SetGeneratedVertices(Entity,View.Sheet.Vertices,Renderer);",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "sleeps-in-air",
+    "breaks": "水が引いても、眠った物を起こさない",
+    "file": "src/Runtime/Windows/Waters.cs",
+    "find": "if(Floating.Tick!=Tick){ this.Gone.Add(Entity); }",
+    "replace": "if(Floating.Tick>Tick){ this.Gone.Add(Entity); }",
+    "caughtBy": [
+      "float-game"
+    ]
+  },
+  {
+    "id": "needless-steps",
+    "breaks": "必要な回数の 2 倍に分けて計算する",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "this.Steps=(int)((Reach+One-1)/One);",
+    "replace": "this.Steps=(int)((Reach+One-1)/One)*2;",
+    "caughtBy": [
+      "water-speed"
+    ]
+  }
+]

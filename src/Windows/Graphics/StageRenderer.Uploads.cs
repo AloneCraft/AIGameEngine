@@ -24,7 +24,7 @@ public sealed unsafe partial class StageRenderer {
         this.ThrowIfDisposed();
         if(!Texture.IsDynamic){ throw new InvalidOperationException("Only a dynamic texture can be updated."); }
         if(X<0||Y<0||Width<1||Height<1||X+Width>Texture.Width||Y+Height>Texture.Height||Rgba8.Length!=Width*Height*4){ throw new ArgumentOutOfRangeException(nameof(X),"The region must lie inside the texture and match the RGBA8 length."); }
-        if(!this.ResidentTextures.TryGetValue((Texture.ContentHash,Texture.PreparedColorSpace??RenderTextureColorSpace.Srgb),out var Resident)){ return; }
+        if(!this.ResidentTextures.TryGetValue((Texture.ContentHash,Texture.PreparedColorSpace??RenderTextureColorSpace.Srgb),out var Resident)&&!this.ScreenTextures.TryGetValue(Texture.ContentHash,out Resident)){ return; }
         var Desc=((ID3D12Resource*)Resident)->GetDesc();
         var RowPitch=((uint)Width*4u+255u)&~255u;
         var Footprint=new D3D12_PLACED_SUBRESOURCE_FOOTPRINT { Offset=0,Footprint=new D3D12_SUBRESOURCE_FOOTPRINT { Format=Desc.Format,Width=(uint)Width,Height=(uint)Height,Depth=1,RowPitch=RowPitch } };

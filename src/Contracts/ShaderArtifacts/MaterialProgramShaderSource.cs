@@ -166,7 +166,9 @@ MaterialOutputs ProgramEvaluate(inout MaterialInputs m)
     o.BaseColor = saturate(o.BaseColor);
     o.Metallic = saturate(o.Metallic);
     o.Roughness = max(saturate(o.Roughness), 0.045);
+#if !defined(PROGRAM_CANVAS) || !defined(PROGRAM_SIGNED_CANVAS)
     o.Emissive = max(o.Emissive, 0.0);
+#endif
     o.Emissive = all(isfinite(o.Emissive)) ? min(o.Emissive, 1e8) : 0.0;
     o.Opacity = saturate(o.Opacity);
     return o;
@@ -228,7 +230,69 @@ ProgramVertex ProgramTransform(VertexInput input, uint vertexId, float4x4 world)
     return vertex;
 }
 
+#ifdef PROGRAM_CANVAS
+struct CanvasVertex
+{
+    float4 Position : SV_Position;
+    float2 Uv : TEXCOORD0;
+};
 #ifdef PROGRAM_VERTEX
+CanvasVertex ProgramCanvasVSMain(uint vertexId : SV_VertexID)
+{
+    // 四角形 1 つ。DrawInstance は材質の行の始まりで、置き方はその手前の行にある。
+    float2 corner = float2(vertexId == 1u || vertexId >= 4u ? 1.0 : 0.0, vertexId == 2u || vertexId == 3u || vertexId == 5u ? 1.0 : 0.0);
+    float4 axes = ProgramRows[DrawInstance - 2u];
+    float4 uv = ProgramRows[DrawInstance - 1u];
+    float2 place = ProgramRows[DrawInstance - 3u].xy + axes.xy * corner.x + axes.zw * corner.y;
+    CanvasVertex vertex;
+    vertex.Position = float4(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 0.5, 1.0);
+    vertex.Uv = uv.xy + uv.zw * corner;
+    return vertex;
+}
+#else
+float4 ProgramCanvasPSMain(CanvasVertex input) : SV_Target
+{
+    ProgramRowBase = DrawInstance;
+    MaterialInputs m;
+    m.Position = 0.0;
+    m.WorldPosition = 0.0;
+    m.LocalPosition = 0.0;
+    m.VertexNormal = float3(0.0, 1.0, 0.0);
+    m.Tangent = float3(1.0, 0.0, 0.0);
+    m.Bitangent = float3(0.0, 0.0, 1.0);
+    m.Normal = m.VertexNormal;
+    m.View = m.VertexNormal;
+    m.CameraPosition = m.VertexNormal;
+    m.CameraForward = -m.VertexNormal;
+    m.Color = 1.0;
+    m.Uv0 = input.Uv;
+    m.Uv1 = input.Uv;
+    m.Uv2 = input.Uv;
+    m.Uv3 = input.Uv;
+    m.World = ProgramIdentity();
+    m.Origin = 0.0;
+    m.Time = ProgramRows[0].x;
+    m.DeltaTime = ProgramRows[0].y;
+    m.FrontFace = true;
+    m.Pixel = input.Position.xy;
+    m.ScreenUv = m.Pixel * ProgramRows[DrawInstance - 3u].zw;
+    m.Depth = 1.0;
+    m.SceneDepth = 1e7;
+    MaterialOutputs o = ProgramEvaluate(m);
+#if PROGRAM_BLEND == 1
+    if (o.OpacityMask < 0.5)
+    {
+        discard;
+    }
+#endif
+#if PROGRAM_BLEND <= 1
+    return float4(o.Emissive, 1.0);
+#else
+    return float4(o.Emissive, o.Opacity);
+#endif
+}
+#endif
+#elif defined(PROGRAM_VERTEX)
 #ifdef PROGRAM_OFFSET
 float3 ProgramOffsetOf(ProgramVertex vertex)
 {

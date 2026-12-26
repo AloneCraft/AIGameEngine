@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-25T16:50:42Z",
+  "sourceFingerprint": "099dfda9ff6be786204f692233546a8f4cff5e8f32da25529657d672a6ffe54a",
+  "freezeFingerprint": "888971921e41807fdc42653ffab7470811c008bfc0b890f47af7b57febcc426c",
+  "checks": [
+    "build-tests",
+    "build-import",
+    "build-authoring",
+    "build-probe",
+    "curves",
+    "import",
+    "blocks",
+    "translations"
+  ],
+  "mutants": [
+    "no-spread",
+    "nearest",
+    "old-tables",
+    "straight-only",
+    "radius",
+    "keep-blank-line",
+    "accept-anything",
+    "always-build"
+  ]
+}

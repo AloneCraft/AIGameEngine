@@ -93,6 +93,13 @@ internal sealed partial class Emitter(IReadOnlyDictionary<string,BlueprintCode> 
         this.Out.Append(Text);
     }
     internal string RootName { get; init; }="UE見本";
+    internal required ControlRigs ControlRigs { get; init; }
+    /// <summary>名前の付いた姿勢の素材（PoseAsset）。</summary>
+    internal required IReadOnlyDictionary<string,UnrealObject> PoseSets { get; init; }
+    internal required Bodies Bodies { get; init; }
+    internal required Pulls Pulls { get; init; }
+    internal required Choosers Choosers { get; init; }
+    internal required Rigs Rigs { get; init; }
     private void WriteInterface(){
         this.Open("internal interface "+this.Code.Name);
         foreach(var Item in this.Code.Signatures.Values.OrderBy(static Item=>Item.Name,StringComparer.Ordinal)){
@@ -141,7 +148,8 @@ internal sealed partial class Emitter(IReadOnlyDictionary<string,BlueprintCode> 
     }
     private void WriteBehaviour(){
         var Class=this.Code.Name+"の動き";
-        var Interfaces=string.Concat(this.Code.Interfaces.Where(All.ContainsKey).Select(Item=>","+All[Item].Name).Distinct(StringComparer.Ordinal));
+        // 親の約束も名乗り直す。名乗らないと、子で初めて書いた関数は、約束を通して呼ばれない。
+        var Interfaces=string.Concat(this.Code.Chain().SelectMany(static Item=>Item.Interfaces).Where(All.ContainsKey).Select(Item=>","+All[Item].Name).Distinct(StringComparer.Ordinal));
         this.Open("internal class "+Class+":"+this.ParentClass+Interfaces);
         this.Line("internal "+Class+"(世界 世,物 self):base(世,self){ }");
         this.Line("internal static new "+Class+"? の(世界 世,物 相手)=>世.動き(相手) as "+Class+";");
@@ -261,6 +269,12 @@ internal sealed partial class Emitter(IReadOnlyDictionary<string,BlueprintCode> 
         foreach(var Item in Rows){ this.Line("case "+Names.Quote(Item.Name)+":this."+Item.Name+"=一つ<"+Names.Type(Item.Type)+">(値);return;"); }
         this.Close();
         this.Line("base.入れる(名,値);");
+        this.Close();
+        this.Open("internal override object? 取り出す(string 名)");
+        this.Open("switch(名)");
+        foreach(var Item in Rows){ this.Line("case "+Names.Quote(Item.Name)+":return this."+Item.Name+";"); }
+        this.Close();
+        this.Line("return base.取り出す(名);");
         this.Close();
     }
     /// <summary>用意した出来事と同じ名前なら、その引数に合わせる。</summary>

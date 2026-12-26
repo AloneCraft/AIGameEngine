@@ -1,0 +1,7 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rules": {
+    "item": { "font": "Assets/a.cgefont" },
+    "menu": { "inside": { "value": { "font": "Assets/a.cgefont" } } }
+  }
+}

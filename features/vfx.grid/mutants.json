@@ -1,0 +1,104 @@
+[
+  {
+    "id": "few-rounds",
+    "breaks": "圧力を解く回数を減らす",
+    "file": "plugins/Smoke/Runtime/Smoke.cs",
+    "find": "private const int Rounds=40;",
+    "replace": "private const int Rounds=4;",
+    "caughtBy": [
+      "smoke"
+    ]
+  },
+  {
+    "id": "wrong-push",
+    "breaks": "圧力を引く向きを逆にする",
+    "file": "plugins/Smoke/Runtime/Smoke.cs",
+    "find": "Vector3.Clamp(Cell.Flow-Push,",
+    "replace": "Vector3.Clamp(Cell.Flow+Push,",
+    "caughtBy": [
+      "smoke"
+    ]
+  },
+  {
+    "id": "one-tick",
+    "breaks": "1 フレームに 1 刻みしか進めず、描画の間隔で煙が変わる",
+    "file": "src/Engine/Rendering/Effects/EffectBatch.cs",
+    "find": "var Lost=Math.Max(Ticks.Count-MaximumTicks,0);",
+    "replace": "var Lost=Math.Max(Ticks.Count-1,0);",
+    "caughtBy": [
+      "volumes",
+      "smoke"
+    ]
+  },
+  {
+    "id": "read-after-move",
+    "breaks": "箱が動く前に書いた値を、動いた後の場所で読む",
+    "file": "src/Kernels/KernelProgram.cs",
+    "find": "Use.IsBeforeMove=!HasMoved&&",
+    "replace": "Use.IsBeforeMove=false&&",
+    "caughtBy": [
+      "volumes"
+    ]
+  },
+  {
+    "id": "smoke-follows",
+    "breaks": "煙が、動いた箱に付いて行く",
+    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "find": "this.WriteBox(this.Rows,Placed,Moved);",
+    "replace": "this.WriteBox(this.Rows,Placed,Vector3.Zero);",
+    "caughtBy": [
+      "volumes",
+      "smoke"
+    ]
+  },
+  {
+    "id": "own-side",
+    "breaks": "隣が読む値を、入れ替えずに上書きする",
+    "file": "src/Kernels/KernelProgram.cs",
+    "find": "Use.Swapped.IntersectWith(VolumeAccess.ReadsOf(Stages[0].Function));",
+    "replace": "Use.Swapped.Clear();",
+    "caughtBy": [
+      "volumes"
+    ]
+  },
+  {
+    "id": "keep-last-owner",
+    "breaks": "消えた物の箱を、消さずに次の物へ渡す",
+    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "find": "Placed.BoxVersion=++this.LastBoxVersion;",
+    "replace": "Placed.BoxVersion=1u;",
+    "caughtBy": [
+      "volumes"
+    ]
+  },
+  {
+    "id": "web-ignore-wall",
+    "breaks": "ブラウザーで、壁の向こうの煙も描く",
+    "file": "src/Runtime/Browser/wwwroot/effects.wgsl",
+    "find": "if(encoded<1.){first=max(",
+    "replace": "if(encoded<0.){first=max(",
+    "caughtBy": [
+      "portable"
+    ]
+  },
+  {
+    "id": "double-fire",
+    "breaks": "炎の明るさの単位を間違える",
+    "file": "src/Windows/Graphics/StageEffects.cs",
+    "find": "Values[17]=Fog.Strength;",
+    "replace": "Values[17]=Fog.Strength*2f;",
+    "caughtBy": [
+      "pictures"
+    ]
+  },
+  {
+    "id": "whole-volume",
+    "breaks": "箱の大きさによらず、いつも 16 倍の組を呼ぶ",
+    "file": "src/Engine/Rendering/Effects/EffectSchedule.cs",
+    "find": "Commands.Run(Kernel,Plan,GroupsOf(Plan.Count));",
+    "replace": "Commands.Run(Kernel,Plan,GroupsOf(Plan.Count)*16u);",
+    "caughtBy": [
+      "cost"
+    ]
+  }
+]

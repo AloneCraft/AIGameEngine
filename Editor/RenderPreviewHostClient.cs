@@ -311,7 +311,7 @@ internal sealed class RenderPreviewHostProcessTransport:IDisposable {
     private void Stop(bool Abort){
         Volatile.Write(ref this.Disposed,1);
         if(Interlocked.CompareExchange(ref this.StopStarted,1,0)!=0){
-            if(!this.StopCompleted.Wait(TimeSpan.FromSeconds(3))){
+            if(!this.StopCompleted.Wait(TimeSpan.FromSeconds(12))){
                 throw new TimeoutException("Preview host termination did not complete.");
             }
             if(this.StopFailure is not null){ throw new IOException("Preview host termination failed.",this.StopFailure); }
@@ -320,7 +320,8 @@ internal sealed class RenderPreviewHostProcessTransport:IDisposable {
         try {
             if(!this.Process.HasExited&&(Abort||!this.Process.WaitForExit(1_000))){
                 this.Process.Kill();
-                if(!this.Process.WaitForExit(1_000)){
+                // GPU の記憶を OS が片付け終わるまで、プロセスは残る。混んでいると 1 秒を超える。
+                if(!this.Process.WaitForExit(10_000)){
                     throw new TimeoutException("Preview host did not exit after termination.");
                 }
             }

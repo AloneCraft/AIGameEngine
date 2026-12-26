@@ -1,0 +1,62 @@
+[
+  {
+    "id": "strength-ignored",
+    "breaks": "強さを物理へ渡さない",
+    "file": "src/Runtime/Animation/Ragdoll.cs",
+    "find": "Domain.Commands.SetVelocity(State.FixedTick,CommandSource,(uint)Entity.Index,Entity,Linear,Angular);",
+    "replace": "_=(Linear,Angular);",
+    "caughtBy": [
+      "follow"
+    ]
+  },
+  {
+    "id": "strength-always-full",
+    "breaks": "強さの割合を見ず、いつも最大で追いかける",
+    "file": "src/Runtime/Animation/Ragdoll.cs",
+    "find": "var Weight=Settings.Strength;",
+    "replace": "var Weight=LogicalScalar.One;",
+    "caughtBy": [
+      "follow"
+    ]
+  },
+  {
+    "id": "turn-ignored",
+    "breaks": "向きを追いかけない",
+    "file": "src/Runtime/Animation/Ragdoll.cs",
+    "find": "*(Sign*Reach)-Velocity.Angular)*Weight;",
+    "replace": "*(Sign*Reach)-Velocity.Angular)*LogicalScalar.Zero;",
+    "caughtBy": [
+      "follow"
+    ]
+  },
+  {
+    "id": "push-erased",
+    "breaks": "ゲームが同じティックに押した力積を、後から消す",
+    "file": "src/Runtime/Animation/Ragdoll.cs",
+    "find": "private const ulong CommandSource=0;",
+    "replace": "private const ulong CommandSource=ulong.MaxValue;",
+    "caughtBy": [
+      "push"
+    ]
+  },
+  {
+    "id": "root-stays",
+    "breaks": "根元の骨を動かさない",
+    "file": "src/Runtime/Animation/Ragdoll.cs",
+    "find": "Domain.Commands.SetKinematicTarget(State.FixedTick,CommandSource,(uint)Entity.Index,Entity,Goal.Position,Goal.Rotation);",
+    "replace": "_=Goal;",
+    "caughtBy": [
+      "root"
+    ]
+  },
+  {
+    "id": "root-does-not-turn",
+    "breaks": "根元の骨の向きを変えない",
+    "file": "src/Runtime/Animation/Ragdoll.cs",
+    "find": "Entity,Goal.Position,Goal.Rotation);",
+    "replace": "Entity,Goal.Position,Transform.Rotation);",
+    "caughtBy": [
+      "root"
+    ]
+  }
+]

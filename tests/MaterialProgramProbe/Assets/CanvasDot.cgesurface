@@ -1,0 +1,5 @@
+//@blend Additive
+//@lighting Unlit
+//@canvas
+//@value Strength = 1
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){ o.Emissive=float3(0.0,Strength.x,0.0); }

@@ -1,0 +1,7 @@
+{
+  "Name": "Smoke",
+  "Version": "0.1.0",
+  "EngineVersion": ">=0.1.0-dev.50",
+  "Description": "Smoke and fire that flow through a 3D grid, written as a C# visual effect: air that carries smoke and heat, swirls, goes around objects and follows the wind, and embers that ride it and leave smoke behind.",
+  "Dependencies": []
+}

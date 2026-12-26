@@ -26,6 +26,7 @@ internal sealed class CodexChat {
         if(this.Session!=null){Info.ArgumentList.Add(this.Session);}
         Info.ArgumentList.Add("-");
         using var Child=Process.Start(Info)??throw new IOException("Codex CLI を起動できません。");
+        using var Stopping=Child.KillWith(Token);
         var Errors=Child.StandardError.ReadToEndAsync();
         var Response=new StringBuilder();
         try{

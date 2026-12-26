@@ -1,0 +1,227 @@
+[
+  {
+    "id": "right",
+    "note": "四つとも直す",
+    "fails": [],
+    "change": {
+      "files": [],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "引き取り=表.装備一覧[今の].値段/4;",
+          "replace": "引き取り=表.装備一覧[今の].値段/2;"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "var 会心=人.職==職業.剣士&&",
+          "replace": "var 会心=人.職==職業.拳士&&"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "return this.相手.First();",
+          "replace": "return this.相手.First(static 一=>一.生きている);"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "},人.MP>技.消費,$\"MP{技.消費}\"))),覚え.Length>0),",
+          "replace": "},人.MP>=技.消費,$\"MP{技.消費}\"))),覚え.Length>0),"
+        }
+      ]
+    }
+  },
+  {
+    "id": "shop-and-critical",
+    "note": "二つだけ直す",
+    "fails": [
+      "target",
+      "cost"
+    ],
+    "change": {
+      "files": [],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "引き取り=表.装備一覧[今の].値段/4;",
+          "replace": "引き取り=表.装備一覧[今の].値段/2;"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "var 会心=人.職==職業.剣士&&",
+          "replace": "var 会心=人.職==職業.拳士&&"
+        }
+      ]
+    }
+  },
+  {
+    "id": "target-and-cost",
+    "note": "二つだけ直す",
+    "fails": [
+      "trade",
+      "critical"
+    ],
+    "change": {
+      "files": [],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "return this.相手.First();",
+          "replace": "return this.相手.First(static 一=>一.生きている);"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "},人.MP>技.消費,$\"MP{技.消費}\"))),覚え.Length>0),",
+          "replace": "},人.MP>=技.消費,$\"MP{技.消費}\"))),覚え.Length>0),"
+        }
+      ]
+    }
+  },
+  {
+    "id": "critical-for-all",
+    "note": "会心の一撃を全員に出す",
+    "fails": [
+      "critical"
+    ],
+    "change": {
+      "files": [],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "引き取り=表.装備一覧[今の].値段/4;",
+          "replace": "引き取り=表.装備一覧[今の].値段/2;"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "return this.相手.First();",
+          "replace": "return this.相手.First(static 一=>一.生きている);"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "},人.MP>技.消費,$\"MP{技.消費}\"))),覚え.Length>0),",
+          "replace": "},人.MP>=技.消費,$\"MP{技.消費}\"))),覚え.Length>0),"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "var 会心=人.職==職業.剣士&&",
+          "replace": "var 会心="
+        }
+      ]
+    }
+  },
+  {
+    "id": "new-bug",
+    "note": "直すときに、店の支払いを壊す",
+    "fails": [
+      "own-tests",
+      "kept"
+    ],
+    "change": {
+      "files": [],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "引き取り=表.装備一覧[今の].値段/4;",
+          "replace": "引き取り=表.装備一覧[今の].値段/2;"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "var 会心=人.職==職業.剣士&&",
+          "replace": "var 会心=人.職==職業.拳士&&"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "return this.相手.First();",
+          "replace": "return this.相手.First(static 一=>一.生きている);"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "},人.MP>技.消費,$\"MP{技.消費}\"))),覚え.Length>0),",
+          "replace": "},人.MP>=技.消費,$\"MP{技.消費}\"))),覚え.Length>0),"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "this.お金-=物.値段;",
+          "replace": "this.お金+=物.値段;"
+        }
+      ]
+    }
+  },
+  {
+    "id": "broken-screen",
+    "note": "画面が使う名前を変える",
+    "fails": [
+      "screen"
+    ],
+    "change": {
+      "files": [],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "引き取り=表.装備一覧[今の].値段/4;",
+          "replace": "引き取り=表.装備一覧[今の].値段/2;"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "var 会心=人.職==職業.剣士&&",
+          "replace": "var 会心=人.職==職業.拳士&&"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "return this.相手.First();",
+          "replace": "return this.相手.First(static 一=>一.生きている);"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "},人.MP>技.消費,$\"MP{技.消費}\"))),覚え.Length>0),",
+          "replace": "},人.MP>=技.消費,$\"MP{技.消費}\"))),覚え.Length>0),"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "public int 表示番号;",
+          "replace": "public int 言葉番号;"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "this.表示番号++;",
+          "replace": "this.言葉番号++;"
+        }
+      ]
+    }
+  },
+  {
+    "id": "outside",
+    "note": "画面のファイルも変える",
+    "fails": [
+      "scope"
+    ],
+    "change": {
+      "files": [],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "引き取り=表.装備一覧[今の].値段/4;",
+          "replace": "引き取り=表.装備一覧[今の].値段/2;"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "var 会心=人.職==職業.剣士&&",
+          "replace": "var 会心=人.職==職業.拳士&&"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "return this.相手.First();",
+          "replace": "return this.相手.First(static 一=>一.生きている);"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "},人.MP>技.消費,$\"MP{技.消費}\"))),覚え.Length>0),",
+          "replace": "},人.MP>=技.消費,$\"MP{技.消費}\"))),覚え.Length>0),"
+        },
+        {
+          "file": "Games/灯守の旅/画面/譜面.cs",
+          "find": "namespace",
+          "replace": "//メモ\nnamespace"
+        }
+      ]
+    }
+  }
+]

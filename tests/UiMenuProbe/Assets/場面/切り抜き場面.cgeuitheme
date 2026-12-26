@@ -1,0 +1,35 @@
+{
+  "schema": "cge-ui-theme/2",
+  "base": "Assets/形/切り抜き.cgeuitheme",
+  "backdrop": { "saturation": 0, "tint": "$赤" },
+  "scene": {
+    "切り口": {
+      "clip": [[1060, -40], [2600, -40], [2600, 1120], [720, 1120]],
+      "closed": { "shift": [1300, 0] },
+      "motion": { "time": 0.26, "ease": "out" },
+      "children": {
+        "柄": { "source": "Assets/場面/柄.png", "order": 0, "closed": { "shift": [-1300, 0] }, "motion": { "time": 0.26, "ease": "out" } },
+        "人物": {
+          "source": "Assets/場面/人物.png", "order": 1, "shift": [1120, 90],
+          "closed": { "shift": [320, 90] }, "motion": { "time": 0.26, "ease": "out" }
+        }
+      }
+    },
+    "切り口の縁": {
+      "order": 1, "fill": "$黒", "points": [[1036, -40], [1064, -40], [724, 1120], [676, 1120]],
+      "closed": { "shift": [1300, 0] }, "motion": { "time": 0.26, "ease": "out" }
+    },
+    "火花": {
+      "layer": "front", "source": "Assets/場面/火花.png", "place": "bottom-left", "shift": [60, -40],
+      "motion": { "delay": 0.2 }, "frames": { "columns": 4, "count": 8, "rate": 20 }
+    }
+  },
+  "views": {
+    "ファイル": { "人物": { "shift": [900, 60], "tilt": -6, "scale": 1.15, "motion": { "time": 0.35, "ease": "smooth" } } }
+  },
+  "rules": {
+    "menu:open": { "opacity": 0, "shift": [-80, 0], "motion": { "time": 0.08 } },
+    "item:closed": { "opacity": 0, "motion": { "time": 0.08, "delay": 0.3 } },
+    "item@2:closed": { "opacity": 0, "shift": [120, 0], "motion": { "time": 0.08, "delay": 0 } }
+  }
+}

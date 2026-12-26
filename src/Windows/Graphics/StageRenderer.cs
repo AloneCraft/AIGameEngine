@@ -2075,6 +2075,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         Unsafe.CopyBlock(Slot+FrameSkyLightParamsOffset,&SkyLightParams,(uint)sizeof(Vector4));
         Unsafe.CopyBlock(Slot+FramePhysicalFogParamsOffset,&FogParams,(uint)sizeof(Vector4));
         Unsafe.CopyBlock(Slot+FramePhysicalFogColorOffset,&FogColor,(uint)sizeof(Vector4));
+        var VolumetricFog=Settings.Fog is PhysicalHeightFogSettings Scattering?new Vector4(Scattering.VolumetricAlbedo,Scattering.VolumetricDistanceMeters):Vector4.Zero;
+        Unsafe.CopyBlock(Slot+FrameVolumetricFogParamsOffset,&VolumetricFog,(uint)sizeof(Vector4));
         this.WriteGlobalIlluminationConstants(Slot);
         var AmbientOcclusion=Settings.AmbientOcclusion is AmbientOcclusionSettings Occlusion
             ?new Vector4(1f,Occlusion.Intensity,1f/this.Width,1f/this.Height)
@@ -2996,6 +2998,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         if(!OutputChanged&&this.Width==Width&&this.Height==Height){
             return;
         }
+        this.ForgetHeldScene();
         this.OutputWidth=NewOutputWidth;
         this.OutputHeight=NewOutputHeight;
 
@@ -3044,7 +3047,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CreateSceneDistanceBuffer(Width,Height);
         this.CreateForwardPlusTileBuffer(Width,Height);
         this.WriteBlendDescriptors();
+        // 新しい画像が、解放した画像と同じアドレスになることがある。アドレスで見分ける側に、ビューを必ず書き直させる。
         this.Atmosphere?.InvalidateSceneDescriptors();
+        this.ShadowRequests?.InvalidateSceneDescriptors();
+        this.HiZ?.InvalidateSceneDescriptors();
+        this.AmbientOcclusion?.InvalidateSceneDescriptors();
         if(this.Lumen is not null){
             // GPUはアイドル状態。次のLumenフレームが新サイズのターゲットを作るまで、Stageのt16／t17ビューをnullに戻す。
             this.Lumen.ReleaseScreen();
@@ -3331,18 +3338,19 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
     /// <summary>次フレーム以降、スキニングメッシュのスキンパレット（ジョイントごとに逆バインド×ジョイントモデル、行ベクトル規約）を設定する。</summary>
     /// <summary>次のフレームからの頂点。数は、作ったときの頂点の数と同じにする。距離場は元の形のままなので外す。</summary>
-    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices){
+    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras=default){
         this.ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(MeshIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(MeshIndex,this.MeshCount);
         if((uint)Vertices.Length*(uint)sizeof(Vertex)!=this.VertexBufferViews[MeshIndex].SizeInBytes){
             throw new ArgumentException($"Mesh {MeshIndex} has {this.VertexBufferViews[MeshIndex].SizeInBytes/(uint)sizeof(Vertex)} vertices, but {Vertices.Length} were given.",nameof(Vertices));
         }
+        if(Extras.Length>0&&Extras.Length!=Vertices.Length){ throw new ArgumentException($"{Vertices.Length} vertices need the same number of extra values, but {Extras.Length} were given.",nameof(Extras)); }
         if(this.MeshHasVirtualGeometry(MeshIndex)||this.Instancing!.IsInstanced(MeshIndex)){
             throw new InvalidOperationException("The vertices of virtual geometry and instanced meshes cannot be set.");
         }
         if(!this.DynamicMeshes!.IsDynamic(MeshIndex)){ this.GlobalDistanceField!.SetMesh(MeshIndex,null); }
-        var (Minimum,Maximum)=this.DynamicMeshes.Set(MeshIndex,Vertices);
+        var (Minimum,Maximum)=this.DynamicMeshes.Set(MeshIndex,Vertices,Extras);
         this.MeshBoundsMinimums[MeshIndex]=Minimum;
         this.MeshBoundsMaximums[MeshIndex]=Maximum;
         this.MeshBoundsCentres[MeshIndex]=(Minimum+Maximum)*0.5f;
@@ -3420,7 +3428,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
     /// <summary>計画を決める、この描画面の今の状態（表示モード、選択、影の比較、物理空、自動露出）。</summary>
     public StageFrameInputs FrameInputs=>new(this.PresentationMode,this.SelectedObjectCount>0,this.ShadowSettings.Compare,
-        this.EnvironmentSettings.Atmosphere is not null,this.AutoExposureActive);
+        this.EnvironmentSettings.Atmosphere is not null,this.AutoExposureActive,this.SceneHold);
     /// <summary>光源の計画に要る、描画面の今のビュー（主ビューのビュー投影、カスケード用の逆行列を取れるビュー投影、カメラの位置、Forward+ のタイル）。</summary>
     public StageLightPlanInputs LightPlanInputs=>new(this.CurrentViewProjection,this.InvertibleViewProjection,this.CurrentCameraPosition,
         this.Width,this.Height,this.ForwardPlusTileCountX,this.ForwardPlusTileCountY,ForwardPlusTileSizePixels);
@@ -3484,6 +3492,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 case StagePass.CameraPreviews:this.RenderCameraPreviews(this.HdrRenderTargetHandle,this.DsvHeap->GetCPUDescriptorHandleForHeapStart());break;
                 case StagePass.PostProcess:this.RecordPostProcess();break;
                 case StagePass.Overlay:this.RenderOverlay();break;
+                case StagePass.KeepScene:this.RecordKeepScene();break;
+                case StagePass.HeldScene:this.RecordHeldScene();break;
                 case StagePass.ScreenLayer:this.DrawScreenLayer();break;
                 case StagePass.Capture:this.RecordCapture();break;
                 case StagePass.PresentTransition:this.RecordPresentTransition();break;
@@ -3492,6 +3502,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.PassTimings?.Mark(this.CommandList,Pass.ToString());
             Execution.FrameRecorder.Leave(MeasuredPass);
         }
+        this.SettleSceneHold(Plan.Key.Inputs.Hold);
         this.PassTimings?.End(this.CommandList);
         D3D12Diagnostics.EnsureSuccess(this.CommandList->Close(),"ID3D12GraphicsCommandList::Close","closing the frame command list");
         Execution.FrameRecorder.Leave(Measured);
@@ -3860,6 +3871,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.DynamicMeshes?.Dispose();
         this.DynamicMeshes=null;
         this.GpuEffects?.Dispose();
+        this.Effects?.Dispose();
         this.GpuEffects=null;
         this.Instancing?.Dispose();
         this.Instancing=null;

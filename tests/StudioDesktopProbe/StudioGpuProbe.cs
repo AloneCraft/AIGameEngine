@@ -16,8 +16,8 @@ using Windows.UI.Input.Preview.Injection;
 /// 本物の窓が画面に出る。ビルドの試験だけはゲームを書き換え、最後に戻す。途中で止まったときは、次の試験の始めに戻す。
 /// </summary>
 internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Output,StudioGpuProbe.Part Test):Application{
-    /// <summary>軽い表示、ゲームと同じ表示、構成の変化とビルド、ブラウザーでの「実行」、エンジンのデモ、窓の上段。</summary>
-    internal enum Part{Light,View,Build,Browser,Demo,TitleBar}
+    /// <summary>軽い表示、ゲームと同じ表示、その中のドラッグだけ、構成の変化とビルド、ブラウザーでの「実行」、エンジンのデモ、窓の上段。</summary>
+    internal enum Part{Light,View,Drag,Build,Browser,Demo,TitleBar}
     private Window? Window;
     private StudioPage Page=null!;
     private InputInjector Injector=null!;
@@ -32,8 +32,10 @@ internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Out
         this.Page.AttachWindow(this.Window);
         this.Page.Loaded+=async (_,_)=>{
             try{
+                IgnoreHostInput();
                 switch(Test){
                     case Part.View:await this.CheckGameView();break;
+                    case Part.Drag:await this.CheckDragOnly();break;
                     case Part.Build:await this.CheckGameBuild();break;
                     case Part.Browser:await this.CheckBrowserRun();break;
                     case Part.Demo:await this.CheckDemo();break;
@@ -48,6 +50,16 @@ internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Out
         };
         this.Window.Activate();
     }
+
+    /// <summary>PC を使っている人のマウスとキーを、試験の窓に届かせない。試験の操作は Uno の中へ直接送るので、影響を受けない。</summary>
+    private static void IgnoreHostInput(){
+        if(!OperatingSystem.IsWindows()){return;}
+        using var Own=System.Diagnostics.Process.GetCurrentProcess();
+        Require(Own.MainWindowHandle!=0,"試験の窓が見つかりません。");
+        EnableWindow(Own.MainWindowHandle,false);
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool EnableWindow(nint Window,bool Enable);
 
     private T Find<T>(string Name) where T:FrameworkElement=>(T)this.Page.FindName(Name);
     private static void Require(bool Condition,string Message){

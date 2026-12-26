@@ -1,0 +1,133 @@
+[
+  {
+    "id": "repeat-too-soon",
+    "breaks": "押し続けた時に、0.4 秒待たずに繰り返す",
+    "file": "src/Engine/Core/UiMenu/UiMenuControl.cs",
+    "find": "FirstRepeatSeconds=0.4f",
+    "replace": "FirstRepeatSeconds=0.1f",
+    "caughtBy": [
+      "navigation"
+    ]
+  },
+  {
+    "id": "resting-pointer-selects",
+    "breaks": "止まっているカーソルが、矢印で選んだ項目を奪う",
+    "file": "src/Engine/Core/UiMenu/UiMenuControl.cs",
+    "find": "}else if(HasMoved&&Hit.Box?.Part is { }Part",
+    "replace": "}else if(Hit.Box?.Part is { }Part",
+    "caughtBy": [
+      "navigation"
+    ]
+  },
+  {
+    "id": "replaced-parent-stays",
+    "breaks": "replace で開いても、親の一覧が残って押せる",
+    "file": "src/Engine/Core/UiMenu/UiMenuLayout.cs",
+    "find": "if(Submenu==\"replace\"){ Layers.RemoveAt(Layers.Count-1); }",
+    "replace": "",
+    "caughtBy": [
+      "layout"
+    ]
+  },
+  {
+    "id": "submenu-leaves-screen",
+    "breaks": "画面の端で開いた一覧が、画面の外へはみ出す",
+    "file": "src/Engine/Core/UiMenu/UiMenuLayout.cs",
+    "find": "Place=Vector2.Max(Vector2.Min(Place+Offset,Screen-Size),Vector2.Zero);",
+    "replace": "Place+=Offset;",
+    "caughtBy": [
+      "layout"
+    ]
+  },
+  {
+    "id": "one-row-too-many",
+    "breaks": "rows に書いた数より 1 行多く見せる",
+    "file": "src/Engine/Core/UiMenu/UiFlowLayout.cs",
+    "find": "To-From<Style.Rows",
+    "replace": "To-From<=Style.Rows",
+    "caughtBy": [
+      "layout"
+    ]
+  },
+  {
+    "id": "screen-does-not-hold",
+    "breaks": "画面を開いてもゲームが止まらない",
+    "file": "src/Entities/Runtime.cs",
+    "find": "this.PlaybackState==SimulationPlaybackState.Running&&!this.IsHeldByScreen",
+    "replace": "this.PlaybackState==SimulationPlaybackState.Running",
+    "caughtBy": [
+      "pause"
+    ]
+  },
+  {
+    "id": "game-pause-ignored",
+    "breaks": "ゲームや Studio が止めても、画面が無ければ動き続ける",
+    "file": "src/Entities/Runtime.cs",
+    "find": "this.PlaybackState==SimulationPlaybackState.Running&&!this.IsHeldByScreen",
+    "replace": "!this.IsHeldByScreen",
+    "caughtBy": [
+      "pause",
+      "existing-pause"
+    ]
+  },
+  {
+    "id": "last-screen-decides",
+    "breaks": "止める画面が開いていても、手前の画面が止めないなら動く",
+    "file": "src/Runtime/Ui/UiScreen.cs",
+    "find": "IsHolding|=Menu.IsPausing;",
+    "replace": "IsHolding=Menu.IsPausing;",
+    "caughtBy": [
+      "pause"
+    ]
+  },
+  {
+    "id": "back-screen-takes-input",
+    "breaks": "一番奥の画面が操作を受ける",
+    "file": "src/Runtime/Ui/UiScreen.cs",
+    "find": "this.Open.OrderBy(static Item=>Item.Screen.Layer)",
+    "replace": "this.Open.OrderByDescending(static Item=>Item.Screen.Layer)",
+    "caughtBy": [
+      "screens"
+    ]
+  },
+  {
+    "id": "typo-clears-screen",
+    "breaks": "書き間違えて保存すると、出ていた画面が消える",
+    "file": "src/Runtime/Ui/UiScreen.cs",
+    "find": "if(this.Read(Messages) is { }Read){ this.Menu=Read; }",
+    "replace": "this.Menu=this.Read(Messages);",
+    "caughtBy": [
+      "screens"
+    ]
+  },
+  {
+    "id": "selection-not-saved",
+    "breaks": "選んでいる項目が保存に入らない",
+    "file": "src/Runtime/Ui/UiScreen.cs",
+    "find": "Screen.Selected=At.Selected;",
+    "replace": "Screen.Selected=\"\";",
+    "caughtBy": [
+      "snapshot"
+    ]
+  },
+  {
+    "id": "red-and-blue-swapped",
+    "breaks": "面の赤と青が入れ替わる",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "this.Sheet.White,this.Sheet.White,Coded(Color,0),HasSoftEdge);",
+    "replace": "this.Sheet.White,this.Sheet.White,Coded(new(Color.Z,Color.Y,Color.X,Color.W),0),HasSoftEdge);",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "styles-resolved-every-frame",
+    "breaks": "部品の見た目を覚えておかず、フレームのたびに計算し直す",
+    "file": "src/Engine/Core/UiMenu/UiMenu.cs",
+    "find": "        var Result=new UiMenuState(\"\",\"\",null,At.RevealSeconds,At.RevealText);\n",
+    "replace": "        this.Styles.Clear();\n        var Result=new UiMenuState(\"\",\"\",null,At.RevealSeconds,At.RevealText);\n",
+    "caughtBy": [
+      "cost"
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "text", "text": "名前が無い" },
+    { "name": "種類が無い" },
+    { "kind": "slider", "name": "音量", "text": "音量", "value": "{設定.音量}", "min": 0, "max": 10, "action": "音量を変える" },
+    { "kind": "gauge", "name": "体力", "value": "{勇者.体力}" },
+    { "kind": "image", "name": "顔" },
+    { "kind": "toggle", "name": "字幕", "text": "字幕", "action": "字幕を変える" },
+    { "kind": "item", "name": "字が無い", "action": "する" },
+    { "kind": "item", "name": "知らせが無い", "text": "はい" },
+    { "kind": "value", "name": "所持金", "text": "所持金", "unit": "money" }
+  ]
+}

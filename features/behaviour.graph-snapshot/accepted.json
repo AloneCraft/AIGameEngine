@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-25T00:50:21Z",
+  "sourceFingerprint": "f823ee892c2d74df3626ddcb15ad1e9a772ec3b1af31521ec12d4132c7d8301e",
+  "freezeFingerprint": "4196f3921b2f4258bf3a395453e7f81bb7fc0a4076aae52e1fcd04922824a321",
+  "checks": [
+    "build-probe",
+    "build-changed",
+    "build-wide",
+    "build-generator",
+    "resume",
+    "cell",
+    "changed",
+    "names",
+    "precision",
+    "resume-wide"
+  ],
+  "mutants": [
+    "time-forgotten",
+    "rest-forgotten",
+    "count-forgotten",
+    "finished-runs-again",
+    "step-forgotten",
+    "cells-too",
+    "former-name-ignored",
+    "kind-ignored",
+    "parent-ignored",
+    "told-every-tick",
+    "orphan-runs",
+    "schema-follows-graph",
+    "two-nodes-one-name"
+  ]
+}

@@ -48,6 +48,7 @@ public struct GridMover() {
     public bool Walking=false;
     public GridDirection Want=GridDirection.Down;
 }
+[EcsSnapshotOutsideCells]
 public struct GridMoverState:IRuntimeComponent<GridMover> {
     public int FromX;
     public int FromY;

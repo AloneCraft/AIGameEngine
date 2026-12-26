@@ -1,7 +1,7 @@
 using System.Text.Json;
 using CSharpGameEngine.Numerics;
 namespace CSharpGameEngine.Runtime.Behaviour;
-public enum SequenceProperty:byte { Position,Rotation,Scale,Color,Emissive,Light,Fov,Morph,Visible,Clip,Camera,Event }
+public enum SequenceProperty:byte { Position,Rotation,Scale,Color,Emissive,Light,Fov,Morph,Visible,Clip,Camera,Event,Effect }
 /// <summary>ある時刻の値。数の項目は <see cref="Number"/>、名前の項目は <see cref="Text"/>。</summary>
 public readonly record struct SequenceValue(Logical.Vector3 Number,string?Text);
 /// <summary>読み込んだ時間割。</summary>
@@ -40,7 +40,7 @@ public sealed class SequenceAsset {
         if(Named){ return new(Time,new(default,Source.GetProperty("text").GetString()??string.Empty),Ease.Step); }
         var Value=Source.GetProperty("v");
         if(Property==SequenceProperty.Visible){ return new(Time,new(Value.GetBoolean()?Logical.Vector3.UnitR:default,null),Ease.Step); }
-        if(Property is SequenceProperty.Light or SequenceProperty.Fov or SequenceProperty.Morph){ return new(Time,new(new(Number(Value),LogicalScalar.Zero,LogicalScalar.Zero),null),Curve); }
+        if(Property is SequenceProperty.Light or SequenceProperty.Fov or SequenceProperty.Morph or SequenceProperty.Effect){ return new(Time,new(new(Number(Value),LogicalScalar.Zero,LogicalScalar.Zero),null),Curve); }
         return Value.GetArrayLength()!=3?throw new InvalidDataException($"A key of '{Property}' needs 3 numbers."):new(Time,new(new(Number(Value[0]),Number(Value[1]),Number(Value[2])),null),Curve);
     }
     // 指数の書き方（1e-3）は固定小数点の読み取りが受けないので、そのときだけ float を通す。

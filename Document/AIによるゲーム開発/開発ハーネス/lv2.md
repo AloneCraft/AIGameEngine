@@ -80,8 +80,108 @@ dotnet $h play Walk tools/GameHarness/examples/topdown.json
 
 - 1 ファイルの変更は 1 件にまとめる。`members` は既存シーンの複数ノードを扱える。複合値を変えるときは残す成分も含めて値を渡す。
 - C# とシーン全文には `members` の代わりに `text` を使う。`read Walk Gameplay/ClickToMove.cs` で現在の全文と版を取得できる。新規ファイルには `revision` に `"new"` を指定する。
+- 企画書はゲームの `企画` フォルダーに Markdown で置く。下の階層も使える。`context` に版が出て、`read` で読み、`text` で変える。例：`企画/物語/長老.md`。ほかの場所の Markdown（`README.md` など）は扱わない。
 - `review` は保存しない。`apply` では版と変更前の値を照合し、書き込み時にもう一度対象ファイルの版を確認する。競合時は変更案を残して現在の版を読み直す。人間の作業を保持して統合し、差分を再確認する。自動ブランチと履歴全体の保存は[別の仕様](../../変更履歴と復元/lv1.md)で扱う。
 - `check` は対象文書の読み込みと各シーン内の Entity ID の欠落・重複を検査する。コンパイルや値の意味の検証はビルドとゲーム固有の試験で行う。
+
+## 合わせ直しを見つける
+
+`trace` は、企画書の上位や実装が変わったあと、まだ合わせていない関係を、上の文書から順に返す。ファイルは変えない。書き方は[仕様の階層](../仕様の階層/lv2.md#依存の書き方)を参照。
+
+```powershell
+dotnet $h trace Walk
+```
+
+| 結果 | 意味と次の作業 |
+| --- | --- |
+| `mismatches` の `stale` | 相手が変わった。`relation` が `upper` なら上位、`implementation` なら実装、`body` ならこの文書の本文である。影響を調べ、直すか、合っていると確かめてから `current` の版を書く |
+| `mismatches` の `unrecorded` | 版を書いていない。合っていることを確かめてから `current` を書く |
+| `mismatches` の `missing` | 参照先がない。場所を直すか、関係を消す |
+| `cycles` | 上位が回っている。どれが上位かを決め直す |
+| `problems` | 読めない書き方の場所と理由 |
+| `isolated` | どこにもつながらない文書。知らせるだけで、不合格にはしない |
+| `versions` | 文書と、参照している実装の今の版 |
+
+1 回に挙がるのは直接の下位だけである。直して版を書いたら、もう一度実行して次の下位を調べる。すべて合っていれば `consistent` が `true` になり、終了コードは 0、それ以外は 1 になる。
+
+調べられるのは企画書、C#、`Scenes` の JSON で、ファイル単位で比べる。`Assets` の地図や素材、試遊の条件は調べない。版が合っていることは、内容が正しいことの証明ではない。
+
+## 標準ルールに合わせる
+
+`lint` は、ゲームの C# が[標準ルール](../リファクタリング/lv2.md#標準ルール)に合わない場所を返す。ファイルは変えない。直すときは、変更案を書き出すファイルを付け、ほかの変更と同じように確認して反映する。
+
+```powershell
+dotnet $h lint Walk .artifacts/walk-lint.json
+dotnet $h review Walk .artifacts/walk-lint.json
+dotnet $h apply Walk .artifacts/walk-lint.json
+```
+
+| `rule` | 見つけるもの | 直し方 |
+| --- | --- | --- |
+| `space` | 識別子や記号の間の余分な空白、2 つ以上続く空白 | 自動 |
+| `trailing-space` | 行の終わりの空白 | 自動 |
+| `blank-line` | 余分な空行 | 自動 |
+| `final-newline` | 末尾の改行の不足 | 自動 |
+| `tab` | 字下げのタブ | 自動 |
+| `this` | `this.` のないインスタンスメンバー | 自動 |
+| `ternary` | 三項演算子 | 手で書き直す |
+| `syntax` | 構文の誤り。そのファイルのほかの規則は調べない | 手で直す |
+
+- 同じ行の同じ規則は 1 件と数える。`violations` は先頭の 200 件で、残りの数は `omitted`、規則ごとの全体の数は `counts` に入る。
+- 変更案のファイルが既にあるときは、上書きせずに止まる。自動で直せるものがなければ、ファイルを作らない。
+- 合わない場所が残っていれば終了コードは 1、なければ 0。
+- 空白の修正では、直した後の C# が元と同じ構文になることを毎回確かめる。
+- `this` は、ゲームのソースにあるメンバーだけを見つける。エンジンの型から継いだメンバーと、`#if` で無効になっている部分は調べない。
+- 改行の位置と字下げの幅は調べない。
+
+## 整理の前後で動きが同じかを比べる
+
+動きを変えない整理（リファクタリング）では、コードを変える前に `refactor-start` で今の結果を記録し、変えた後に `refactor-check` で比べる。
+
+```powershell
+dotnet $h refactor-start Walk .artifacts/walk-refactor.json
+```
+
+```powershell
+dotnet $h refactor-check Walk
+```
+
+条件のファイルの例は次のとおり。省くと、試験と、Windows ではビルドだけを比べる。
+
+```json
+{"build":"auto","scenarios":[{"frames":8,"input":"MouseLeft@1-2","expect":[{"path":"frames","value":8}]}]}
+```
+
+| 比べるもの | 違いとするもの |
+| --- | --- |
+| ビルド（`build`） | ビルドが通らない。ゲームの C# の警告が、種類ごとの数で増えた |
+| 試験（`tests`） | ゲームのフォルダーにある `dotnet test` の試験で、結果が変わった、消えた、増えた |
+| 試験の側（`test-files`） | 試験のフォルダーのファイルを、整理の間に変えた、足した、消した |
+| 試遊（`playtest`） | `scenarios` の試遊で、レポートの値か最後の画像が変わった |
+
+- `build` の `auto` は、Windows では `Windows` を作り、ほかでは作らない。`none`、`Windows`、`Android`、`Browser` も選べる。
+- 整理の前から不合格の試験があるとき、合格した試験がないとき、比べるものが一つもないときは、`ready` が `false` になり、記録を残さない。
+- 試遊は前後とも 2 回ずつ動かす。整理の前の 2 回で違った項目（時間など）は比べず、`unstable` に示す。
+- 比べていないものは `unverified` に示す。`dotnet test` で動かない検査プログラムもここに入る。
+- `changedSources` は、整理で変わった C# とシーン。`Assets` の素材の変更は調べない。
+- 違いがあれば終了コードは 1、なければ 0。記録がないとき、比べる間にソースが変わったときは 2。
+- 記録は `<ゲーム>/.cge/refactor/before.json` に一つだけ残り、次の `refactor-start` で置き換わる。
+
+`same: true` は、**比べた範囲で同じ**という意味である。試験も試遊も通らないコードの変化は、結果の違いとしては見つからない。そこで、整理で変えた行のうち、試験が一度も通っていない行を `coverage` に示す。
+
+```json
+{"measured":true,"untested":[{"path":"ルール/データ.cs","line":15,"lastLine":15,"side":"after","text":"public static int 必要経験(int レベル)=>…"}],"omitted":0}
+```
+
+- `side` の `after` は整理の後の行、`before` は整理で消した行。消した行は、整理の前の試験が通っていなかったときに示す。
+- 示した行があっても、`same` と終了コードは変えない。整理の前のコードに戻し、その行を通る試験を足してから、`refactor-start` でやり直す。
+- 空白、空行、コメントだけの変更は示さない。続く行は一つにまとめ、先頭の 50 件だけを示して、残りの数を `omitted` に入れる。
+- `measured` が `false` なら、行の記録が取れていない。`untested` が空でも、通っていない行がないとは言えない。試験のプロジェクトが一つもないときや、一つでも記録できないときにこうなる。
+- 試遊だけが通る行も `untested` に入る。試遊が通った行は記録していない。
+- 1 行の一部だけを通った場合（三項演算子の片側など）は、通った行と数える。定数の値のように、動く行として記録されない変更も示さない。
+- 通った行でも、試験がその結果を確かめているとは限らない。
+
+記録には、試験のプロジェクトが使っている `Microsoft.NET.Test.Sdk` に付いてくる道具を使うので、ゲームに参照を足す必要はない。
 
 ## 試遊を判定する
 
@@ -96,7 +196,7 @@ dotnet $h play Walk tools/GameHarness/examples/topdown.json
 | `expect` | 1 件以上の `{path, op, value}`。既定の `eq` は JSON の一致、数値の `ge` と `le` は以上・以下。欠落パスは不合格 |
 | `path` | 例は `physicsPrecision.storageSelection` や `renderObjectCounts.0`。追加指標 `focusHorizontalDistance` は先頭と末尾の `focusPositions` の水平変位。親を観測できない場合は測定不能 |
 
-試遊の前後で C# とシーンの版を照合する。前後で異なる場合は `sourcesUnchanged` と `passed` がともに false になる。素材や SDK の同一性までは照合しない。完走時は `<ゲーム>/.cge/playtests/<実行ID>/` に `frame.png`、`report.json`、入力・版・判定をまとめた `result.json` が残る。
+試遊の前後で C# とシーンの版を照合する。企画書はゲームに入らないので照合しない。前後で異なる場合は `sourcesUnchanged` と `passed` がともに false になる。素材や SDK の同一性までは照合しない。完走時は `<ゲーム>/.cge/playtests/<実行ID>/` に `frame.png`、`report.json`、入力・版・判定をまとめた `result.json` が残る。
 
 CLI は成功時に `ok: true` と終了コード 0 を返す。ビルドコマンドの失敗・試遊の判定不一致は 1、入力不備・競合・試遊前のビルド失敗や実行エラーは 2、中断は 130。MCP の試遊は応答の `passed` と各検査結果を読む。
 

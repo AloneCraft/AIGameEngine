@@ -1,0 +1,20 @@
+[
+  {"name": "room-point", "purpose": "色の壁の小部屋を、点の光で照らす", "file": "tests/LightingProbe/Scenes/Lvl_LightingProbe.json", "mode": "room-point"},
+  {"name": "room-sun", "purpose": "色の壁の小部屋から天井を外し、平行光で照らす", "file": "tests/LightingProbe/Scenes/Lvl_LightingProbe.json", "mode": "room-sun"},
+  {"name": "room-panel", "purpose": "色の壁の小部屋を、矩形の面の光で照らす", "file": "tests/GiReference/Scenes/ColorRoom.json", "mode": "room-panel"},
+  {"name": "room-glow", "purpose": "色の壁の小部屋を、光る箱で照らす", "file": "tests/GiReference/Scenes/ColorRoom.json", "mode": "room-glow"},
+  {"name": "person-none", "purpose": "明るい色の服の人物が壁の前にいる場面から、人物を除いたもの", "file": "tests/LightingProbe/Scenes/Lvl_LightingProbe.json", "mode": "person-none", "cameraRight": 80},
+  {"name": "person-skin", "purpose": "骨つきの形の人物（最初の姿勢）が、壁の前にいる", "file": "tests/LightingProbe/Scenes/Lvl_LightingProbe.json", "mode": "person-skin", "cameraRight": 80},
+  {"name": "person-box", "purpose": "同じ大きさの箱が、壁の前にある", "file": "tests/LightingProbe/Scenes/Lvl_LightingProbe.json", "mode": "person-box", "cameraRight": 80},
+  {"name": "door-closed", "purpose": "厚さ 5 cm の壁と、閉じた扉。隣の部屋だけに光がある", "file": "tests/GiReference/Scenes/DoorRooms.json", "mode": "door-closed"},
+  {"name": "door-ajar", "purpose": "扉が少し開いている", "file": "tests/GiReference/Scenes/DoorRooms.json", "mode": "door-ajar"},
+  {"name": "door-open", "purpose": "扉が開いている", "file": "tests/GiReference/Scenes/DoorRooms.json", "mode": "door-open"},
+  {"name": "shelf-fallen", "purpose": "扉が開き、棚が倒れた後", "file": "tests/GiReference/Scenes/DoorRooms.json", "mode": "shelf-fallen"},
+  {"name": "gloss-spheres", "purpose": "粗さを変えた、金属と樹脂の球の列", "file": "tests/GiReference/Scenes/Gloss.json", "mode": "gloss-spheres"},
+  {"name": "mirror-corridor", "purpose": "両側と突き当たりが鏡の廊下。赤い箱はカメラの後ろにあり、鏡にだけ映る", "file": "tests/GiReference/Scenes/Gloss.json", "mode": "mirror-corridor"},
+  {"name": "cave-inside", "purpose": "暗い洞窟の中", "file": "tests/GiReference/Scenes/Cave.json", "mode": "cave-inside"},
+  {"name": "cave-outside", "purpose": "洞窟から出た、晴れた外", "file": "tests/GiReference/Scenes/Cave.json", "mode": "cave-outside"},
+  {"name": "outdoor-noon", "purpose": "昼の屋外", "file": "tests/GiReference/Scenes/Outdoor.json", "mode": "outdoor-noon"},
+  {"name": "outdoor-evening", "purpose": "夕方の屋外", "file": "tests/GiReference/Scenes/Outdoor.json", "mode": "outdoor-evening"},
+  {"name": "outdoor-night", "purpose": "月明かりの屋外", "file": "tests/GiReference/Scenes/Outdoor.json", "mode": "outdoor-night"}
+]

@@ -46,7 +46,7 @@ internal static class GeneratedSceneBakeHostEmitter {
             "        if (Output is null || !Output.CanWrite) { Error = "+Quote("A writable output stream is required.")+"; return false; }",
             "        global::CSharpGameEngine.Runtime.Windows.EngineHost? EngineHost = null;",
             "        global::CSharpGameEngine.Entities.State State = default;",
-            "        GeneratedSystemSet Systems = default;",
+            "        ref var Systems = ref (new GeneratedSystemSet[1])[0];",
             "        bool LoopInitialized = false;",
             "        bool Succeeded = false;",
             "        try {",
@@ -113,7 +113,7 @@ internal static class GeneratedSceneBakeHostEmitter {
         Lines.Add("        if (Output is null || !Output.CanWrite) { Error = "+Quote("A writable output stream is required.")+"; return false; }");
         Lines.Add("        global::CSharpGameEngine.Runtime.Windows.EngineHost? EngineHost = null;");
         Lines.Add("        global::CSharpGameEngine.Entities.State State = default;");
-        Lines.Add("        GeneratedSystemSet Systems = default;");
+        Lines.Add("        ref var Systems = ref (new GeneratedSystemSet[1])[0];");
         Lines.Add("        bool LoopInitialized = false;");
         Lines.Add("        bool Succeeded = false;");
         Lines.Add("        try {");

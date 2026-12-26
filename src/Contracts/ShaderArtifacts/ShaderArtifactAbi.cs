@@ -33,6 +33,8 @@ public static class ShaderArtifactAbi {
         new ShaderArtifactEntryContract("VirtualGeometryVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex),
         new ShaderArtifactEntryContract("VirtualGeometryShadowVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex),
         new ShaderArtifactEntryContract("SurfacePSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
+        new ShaderArtifactEntryContract("OutlineVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex),
+        new ShaderArtifactEntryContract("OutlinePSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
         new ShaderArtifactEntryContract("SurfaceNormalPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
         new ShaderArtifactEntryContract("SurfaceShadowVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex),
         new ShaderArtifactEntryContract("SurfaceShadowPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
@@ -42,8 +44,11 @@ public static class ShaderArtifactAbi {
         new ShaderArtifactEntryContract("SceneCaptureCopyPS","ps_6_0",ShaderArtifactEntryStage.Pixel),
         new ShaderArtifactEntryContract("ParticleVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex),
         new ShaderArtifactEntryContract("ParticlePSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
+        new ShaderArtifactEntryContract("ParticleMeshVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex),
+        new ShaderArtifactEntryContract("ParticleMeshPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
         new ShaderArtifactEntryContract("GasVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex),
         new ShaderArtifactEntryContract("GasPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
+        new ShaderArtifactEntryContract("LiquidPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
     };
     private static readonly IReadOnlyList<ShaderArtifactEntryContract>ComputeEntries=new[] {
         new ShaderArtifactEntryContract("CSMain","cs_6_0",ShaderArtifactEntryStage.Compute),
@@ -51,8 +56,8 @@ public static class ShaderArtifactAbi {
     public static string GetHash(ShaderArtifactTargetKind Target) {
         var Contract=Target switch {
             ShaderArtifactTargetKind.Stage=>
-                "stage-v27:mrt1-physical-scene-distance,b0-frame2016-depth-encoding-inverse-viewport-virtual-shadow-maps16-soft-shadows,b1-draw-instance-presentation-flags-object-normal-map,space1-t0-unbounded-material-textures,t4-shadow-environment-table,t5-lights,t6-tiles,t7-spot,t8-point,t9-area-meta,t10-area-projection,t11-sky-irradiance-sh,t12-gi-irradiance,t13-gi-distance,t14-ambient-occlusion,t15-exposure-state,t16-lumen-diffuse,t17-lumen-reflection,t18-virtual-shadow,t19-virtual-pages,t20-instances84,t21-materials128-texture-indices,t22-vg-vertices48,t23-vg-indices,t24-vg-clusters16,t25-vg-visible,t26-surface-extras112,t27-blend-distance,t28-blend-scene-copy,t29-moved-objects64-particle-sprites-gas-cells,t30-program-rows,t31-vertex-extras48,u0-blend-target-rov,shadow-t22-t25-vg,shadow-t21-t26-space1-surfaces,s0-anisotropic-wrap,s1-shadow,post-b0-params,screen-t0-texture,screen-b0-params:"
-                +"VSMain,PSMain,VSShadowMain,FullscreenVS,PostProcessPS,PreviewPSMain,PreviewCleanPSMain,OverlayVSMain,OverlayPSMain,ScreenVSMain,ScreenPSMain,ObserverVSMain,SurfacePrepassPSMain,LumenCardPSMain,VirtualGeometryVSMain,VirtualGeometryShadowVSMain,SurfacePSMain,SurfaceNormalPSMain,SurfaceShadowVSMain,SurfaceShadowPSMain,BlendPSMain,VolumetricFogPSMain,ObjectMotionPSMain,SceneCaptureCopyPS,ParticleVSMain,ParticlePSMain,GasVSMain,GasPSMain:"
+                "stage-v29:mrt1-physical-scene-distance,b0-frame2016-depth-encoding-inverse-viewport-virtual-shadow-maps16-soft-shadows,b1-draw-instance-presentation-flags-object-normal-map,space1-t0-unbounded-material-textures,t4-shadow-environment-table,t5-lights,t6-tiles,t7-spot,t8-point,t9-area-meta,t10-area-projection,t11-sky-irradiance-sh,t12-gi-irradiance,t13-gi-distance,t14-ambient-occlusion,t15-exposure-state,t16-lumen-diffuse,t17-lumen-reflection,t18-virtual-shadow,t19-virtual-pages,t20-instances84,t21-materials128-texture-indices,t22-vg-vertices48,t23-vg-indices,t24-vg-clusters16,t25-vg-visible,t26-surface-extras192,t27-blend-distance,t28-blend-scene-copy,t29-moved-objects64-particle-sprites-gas-cells,t30-program-rows,t31-vertex-extras48,u0-blend-target-rov,shadow-t22-t25-vg,shadow-t21-t26-space1-surfaces,s0-anisotropic-wrap,s1-shadow,post-b0-params,screen-t0-texture,screen-b0-params:"
+                +"VSMain,PSMain,VSShadowMain,FullscreenVS,PostProcessPS,PreviewPSMain,PreviewCleanPSMain,OverlayVSMain,OverlayPSMain,ScreenVSMain,ScreenPSMain,ObserverVSMain,SurfacePrepassPSMain,LumenCardPSMain,VirtualGeometryVSMain,VirtualGeometryShadowVSMain,SurfacePSMain,OutlineVSMain,OutlinePSMain,SurfaceNormalPSMain,SurfaceShadowVSMain,SurfaceShadowPSMain,BlendPSMain,VolumetricFogPSMain,ObjectMotionPSMain,SceneCaptureCopyPS,ParticleVSMain,ParticlePSMain,ParticleMeshVSMain,ParticleMeshPSMain,GasVSMain,GasPSMain,LiquidPSMain:"
                 +ComputeHash(StagePresentationShaderSource.SceneEncoding+StagePresentationShaderSource.Source),
             // Compute アーティファクトは共通のエントリー契約を持つ。各ディスパッチホストが所有するルートシグネチャを、
             // HLSL の隣に記載する（Atmosphere.hlsl と StageAtmosphere など）。

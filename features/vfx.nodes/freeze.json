@@ -1,0 +1,20 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.nodes/feature.json": "3aed4cef9028bf50bec9552ec1ba4e4143445b5fbdc2b8ed14f4bfd23f888ca2",
+    "tests/AuthoringTests/EffectNodes.cs": "b062b96eee5e8f9551beaf328a6a004f6a0db0942a75816aba256414030b6aa1",
+    "tests/StudioDesktopProbe/EffectBlocksProbe.cs": "4f7750e43ff6d28a73359006131932aaea013d0992055cc79e31ec68f0d1f6a4"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T00:26:08Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.nodes/feature.json",
+        "tests/AuthoringTests/EffectNodes.cs",
+        "tests/StudioDesktopProbe/EffectBlocksProbe.cs"
+      ]
+    }
+  ]
+}

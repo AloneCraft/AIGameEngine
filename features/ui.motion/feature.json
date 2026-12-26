@@ -1,0 +1,268 @@
+{
+  "feature": "ui.motion",
+  "purpose": "見た目ファイルに、状態ごとの姿と速さ、時間割、効果音を書くと、メニューの開閉、選択、決定、値の変化に合わせて動く。途中で操作が変わっても、値は飛ばない。「動きを減らす」を選ぶと、どの見た目でも、すぐに終わりの姿になる",
+  "outOfScope": [
+    "場面の飾り、メニューごとの姿、切り抜き、連番の絵、止めた画面（ui.scene で扱う）",
+    "Android とブラウザーでの描画（ui.portable で扱う）",
+    "なぜその値になったかを見せる道具（ui.authoring で扱う）",
+    "効果音の大きさと、鳴らす装置の選び方（今ある Audio に任せる）"
+  ],
+  "invariants": [
+    "動きの途中の値は、ECS の状態に書かない。ゲームには知らせない",
+    "閉じる動きの間、UiScreen の Open はもう false で、操作を受けない",
+    "どの向きから割り込まれても、値は 1 フレームで進むはずの量より大きく動かない",
+    "押せる場所は、動きと揺れによらない",
+    "エンジンが選んだ物は動かさず、選ぶ音も鳴らさない",
+    "飛び飛びの鍵は、フレームが遅くても必ず 1 フレームは見せる",
+    "広い範囲の明るさが、1 秒に 3 回を超えて点滅しない",
+    "動きの無い見た目と、画面ファイルを使わない表示は、今までと同じ絵になる",
+    "三角形を作る所と動きを決める所は、環境と ECS を知らない普通の C# にする"
+  ],
+  "oracle": [
+    "途中の値は、進み方の式から手で計算した値",
+    "動きが終わった姿は、動きの控えを渡さずに描いた姿",
+    "操作の結果は、動きの無い見た目で、絵を描かずに動かした結果",
+    "点滅の数え方は、WCAG 2.3.1"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム画面のUI/lv1.md",
+    "Document/ゲーム画面のUI/動きと乱数/lv2.md",
+    "Document/ゲーム画面のUI/操作と状態/lv2.md",
+    "Document/ゲーム画面のUI/実装と段階/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Core/UiMenu",
+    "src/Engine/Core/Ui/UiLook.cs",
+    "src/Engine/Core/Ui/UiLookSheet.cs",
+    "src/Runtime/Ui",
+    "src/Runtime/Windows/UiScreenView.cs"
+  ],
+  "frozen": [
+    "tests/画面UIのテスト/UiMotionRig.cs",
+    "tests/画面UIのテスト/UiMotionSpec.cs",
+    "tests/画面UIのテスト/UiFlicker.cs",
+    "tests/ECSのテスト/UiScreenMotionSpec.cs",
+    "tests/EngineProbe/UiMotionProbe.cs",
+    "tests/UiMenuProbe/Motions.cs",
+    "tests/UiMenuProbe/Assets/動き"
+  ],
+  "checks": [
+    {
+      "id": "build-ui-tests",
+      "stage": 1,
+      "purpose": "画面の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "絵を撮るための小さなゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/UiMenuProbe/UiMenuProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "motion",
+      "stage": 2,
+      "purpose": "状態の差、開閉、途中 20 か所での割り込み、時間割、帯、印、字の出方、「動きを減らす」、点滅、押せる場所が、手で計算した値と決まりのとおりになる",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiMotionSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 29,
+      "startsFailing": true,
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "game-state",
+      "stage": 2,
+      "purpose": "動きがあっても無くても、描かなくても、「動きを減らす」でも、ECS の状態と知らせが同じになる。閉じる途中の画面は絵だけが残る",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiScreenMotionSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 3,
+      "startsFailing": true
+    },
+    {
+      "id": "existing-ui",
+      "stage": 3,
+      "purpose": "今ある、並べ方、操作、形、三角形、乱数の試験が通る",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiMenuNavigationSpec|FullyQualifiedName~UiMenuLayoutSpec|FullyQualifiedName~UiMenuBindingSpec|FullyQualifiedName~UiShapeSpec|FullyQualifiedName~UiMeshSpec|FullyQualifiedName~UiDiceSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 50,
+      "timeoutSeconds": 240
+    },
+    {
+      "id": "existing-screens",
+      "stage": 3,
+      "purpose": "今ある、画面と ECS をつなぐ試験が通る",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiScreen",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 10,
+      "timeoutSeconds": 240
+    },
+    {
+      "id": "image",
+      "stage": 3,
+      "purpose": "選んだ瞬間に水色の三角が左へ伸び、0.1 秒で戻る。閉じる途中の絵が見え、閉じ切ると元の絵に戻る。「動きを減らす」では、すぐに終わりの絵になる。2 回動かした絵が一致する",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.motion",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1100,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "changedPixelsBetweenRuns",
+          "value": 0
+        },
+        {
+          "measure": "selectionReached",
+          "value": 1
+        },
+        {
+          "measure": "sounds",
+          "value": 2
+        },
+        {
+          "measure": "problems",
+          "value": 0
+        },
+        {
+          "measure": "triangleReachesLeft",
+          "value": 1
+        },
+        {
+          "measure": "lessMotionIsSettledAtOnce",
+          "value": 1
+        },
+        {
+          "measure": "lessMotionStaysStill",
+          "value": 0
+        },
+        {
+          "measure": "closingIsVisible",
+          "value": 1
+        },
+        {
+          "measure": "changedPixelsAfterClosing",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "stage": 7,
+      "purpose": "100 行が全部動いている間の、描く物と三角形を毎フレーム作り直す時間。遅い方から 1 割の所。最適化しない構成の、CPU コア 1 つで測る",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.motion-cost",
+        "{measure}"
+      ],
+      "timeoutSeconds": 240,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "movingHundredRowsMilliseconds",
+          "op": "le",
+          "value": 2.0
+        },
+        {
+          "measure": "movingHundredRowsDraws",
+          "value": 164
+        }
+      ]
+    }
+  ]
+}

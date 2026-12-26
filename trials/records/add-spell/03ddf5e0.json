@@ -1,0 +1,53 @@
+{
+  "id": "03ddf5e0",
+  "request": "add-spell",
+  "procedure": "refactor-record",
+  "with": true,
+  "ai": "Claude Code 2.1.358（2026-12-25）",
+  "version": "b85af64cfeb529b30b3b17bf08bbfc23f4ad11e4be1c7a415e04f42e8b245f32",
+  "startedUtc": "2026-12-25T10:19:12.915Z",
+  "finishedUtc": "2026-12-25T10:26:16.723Z",
+  "passed": true,
+  "checks": [
+    {
+      "id": "own-tests",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    },
+    {
+      "id": "requested",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    },
+    {
+      "id": "kept",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    },
+    {
+      "id": "screen",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    },
+    {
+      "id": "scope",
+      "passed": true,
+      "reason": "",
+      "failures": []
+    }
+  ],
+  "changed": [
+    "Games/灯守の旅/ルール/データ.cs",
+    "Games/灯守の旅/試験/進行.cs"
+  ],
+  "outside": [],
+  "fixes": null,
+  "defects": null,
+  "minutes": 0.8,
+  "cost": 0.31,
+  "note": "AI が手順書を開かずに作業したため、手順の比較には使えない。"
+}

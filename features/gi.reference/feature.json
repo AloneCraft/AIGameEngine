@@ -1,0 +1,122 @@
+{
+  "feature": "gi.reference",
+  "purpose": "照明の方式を比べるための、正しい答えになる絵を CPU の経路追跡で作り、2 枚の絵の差を設計書の指標で測れるようにする",
+  "outOfScope": [
+    "製品やゲームの中で経路追跡を使うこと",
+    "大気、霧、透ける材質、独自の計算を持つ材質",
+    "ちらつき、遅れ、残像のように、続けて撮った絵が要る測定",
+    "エンジンの側で、直接光、拡散、鏡面を別々に書き出すこと",
+    "動く光の照り返しを、どの機材で例外にするかを決めること"
+  ],
+  "invariants": [
+    "エンジンの描画のコードを参照しない。同じ間違いを、両方が持つのを避けるためである",
+    "対応していない部品がある場面は、黙って飛ばさずに止める",
+    "同じ種と同じ量なら、スレッドの数を変えても、同じ絵になる",
+    "撮った絵の条件（機材、方式、大きさ）が違うときは、成績表に入れない"
+  ],
+  "oracle": [
+    "光の無い閉じた部屋は 0。一様に光る閉じた部屋の中は、発光 ÷（1 − 反射率）",
+    "一様な空の下の床の照度は π × 空の輝度。一様な明るさの中の、すべて反射する球は背景に溶ける",
+    "点の光の照度は、光度 × 余弦 ÷ 距離の 2 乗。平行光は、照度 × 余弦",
+    "矩形の面の光は、形の係数の式（Lambert）。光る球は、π × 輝度 ×（半径 ÷ 距離）の 2 乗 × 余弦",
+    "球の中心に点の光を置くと、照度の合計は、直接の照度 ÷（1 − 反射率）",
+    "つやのある面が返す割合は、経路追跡とは別に、向きを細かく区切った足し算で求める",
+    "見た目の差（FLIP）は、論文の作者が公開している flip-evaluator 1.7 の結果と小数 4 桁まで合う",
+    "骨つきの人物と、同じ大きさ、同じ材質の箱は、同じ絵になる",
+    "小部屋では、カード式の全体の明るさは基準とほぼ同じになる。大きくずれたら、露出か場面の読み方が違う"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/照明/比べ方と段階/lv2.md",
+    "Document/照明/比べ方と段階/基準の絵/lv3.md"
+  ],
+  "sources": [
+    "tests/GiReference",
+    "tests/EngineProbe/PngImage.cs"
+  ],
+  "frozen": [
+    "tests/GiReference/Analytic.cs",
+    "tests/GiReference/Probes.cs",
+    "tests/GiReference/Scenes",
+    "tests/GiReferenceTests",
+    "tests/LightingProbe/Scenes/Lvl_LightingProbe.json",
+    "tests/LightingProbe/Assets/Person.glb"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "道具と試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/GiReferenceTests/GiReferenceTests.csproj", "--nologo", "-m:8"]
+    },
+    {
+      "id": "analytic",
+      "stage": 2,
+      "purpose": "式で答えが分かる 17 場面の 47 個の値が、すべて 1 % 以下の差に入る",
+      "run": ["dotnet", "tests/GiReference/bin/Debug/net10.0/GiReference.dll", "measure", "analytic", "{measure}"],
+      "timeoutSeconds": 300,
+      "expect": [
+        { "measure": "cases", "value": 17 },
+        { "measure": "values", "value": 47 },
+        { "measure": "worstPercent", "op": "le", "value": 1 },
+        { "measure": "worstErrorPercent", "op": "le", "value": 0.25 }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "tools",
+      "stage": 3,
+      "purpose": "乱数、場面の読み込み、絵の読み書き、差の指標が、手で計算した値や公式の道具の値と合う",
+      "run": ["dotnet", "test", "tests/GiReferenceTests/GiReferenceTests.csproj", "--no-build", "--nologo", "--logger", "trx;LogFileName={trx}"],
+      "timeoutSeconds": 300,
+      "minTests": 34,
+      "startsFailing": true
+    },
+    {
+      "id": "scenes",
+      "stage": 3,
+      "purpose": "比べる 18 場面が読め、閉じた扉からは漏れず、骨つきの人物は箱と同じ絵になり、原点から 1 兆 km 離れても絵が変わらない",
+      "run": ["dotnet", "tests/GiReference/bin/Debug/net10.0/GiReference.dll", "measure", "scenes", "{measure}"],
+      "timeoutSeconds": 300,
+      "expect": [
+        { "measure": "scenes", "value": 18 },
+        { "measure": "darkScenes", "value": 1 },
+        { "measure": "skinnedPercentOfBox", "op": "ge", "value": 99.5 },
+        { "measure": "skinnedPercentOfBox", "op": "le", "value": 100.5 },
+        { "measure": "boxAddsRedness", "value": true },
+        { "measure": "closedDoorLeak", "value": 0 },
+        { "measure": "openDoorBrighterThanAjar", "value": true },
+        { "measure": "farOriginSame", "value": true }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "repeat",
+      "stage": 5,
+      "purpose": "同じ種なら、スレッドの数や機材が違っても 1 ビットも違わない絵になり、種を変えると雑音だけが変わる",
+      "run": ["dotnet", "tests/GiReference/bin/Debug/net10.0/GiReference.dll", "measure", "repeat", "{measure}"],
+      "timeoutSeconds": 300,
+      "expect": [
+        { "measure": "sameWithThreads", "value": true },
+        { "measure": "otherSeedPercent", "op": "ge", "value": 1 },
+        { "measure": "otherSeedPercent", "op": "le", "value": 30 },
+        { "measure": "pictureHash", "value": "e4d2ca20eb600f46d3ea05eae4d806f666a5dfc2ae15025914b5943baf94c420" }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "scorecard",
+      "stage": 7,
+      "purpose": "今の 2 方式の絵を 5 場面と 3 つの品質で撮り、基準の絵と比べた成績表を作る。Windows と GPU が要る",
+      "run": ["dotnet", "tests/GiReference/bin/Debug/net10.0/GiReference.dll", "measure", "scorecard", "{measure}"],
+      "timeoutSeconds": 5400,
+      "requires": ["powershell"],
+      "expect": [
+        { "measure": "pictures", "value": 15 },
+        { "measure": "methods", "value": 2 },
+        { "measure": "cardRoomBiasStops", "op": "le", "value": 0.2 },
+        { "measure": "worstNoiseStops", "op": "le", "value": 0.2 }
+      ]
+    }
+  ]
+}

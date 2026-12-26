@@ -1,0 +1,27 @@
+{
+  "utc": "2026-12-25T05:22:33Z",
+  "sourceFingerprint": "903664b4df9b4eef62fc8d1e9ce5038bbf8577c266f16d9a5248b4cb7b4183a9",
+  "freezeFingerprint": "22d25cd4fc8990afad991ce21c0ef3869612a08dec2cb6c452228dc43034681d",
+  "checks": [
+    "build-tests",
+    "errors",
+    "layout",
+    "answers",
+    "merge",
+    "random"
+  ],
+  "mutants": [
+    "no-parentheses",
+    "skip-unknown",
+    "skip-unknown-statement",
+    "no-loop-limit",
+    "merge-across-grid",
+    "drop-later-read",
+    "no-partial-load",
+    "no-order",
+    "no-copy-of-in",
+    "wide-shift",
+    "grid-without-limit",
+    "grid-read-without-limit"
+  ]
+}

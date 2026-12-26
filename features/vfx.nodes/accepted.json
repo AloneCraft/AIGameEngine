@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-25T10:05:47Z",
+  "sourceFingerprint": "a90753a6682b6cf9c9782547c4e0af38794ce60e7ae5481be036a9d18a050a8c",
+  "freezeFingerprint": "84c85b299ea53b20e3e7241d7d47dee30bf3968edcc4896dea5781b5d4fb0d09",
+  "checks": [
+    "build-authoring",
+    "build-studio",
+    "graph",
+    "screen"
+  ],
+  "mutants": [
+    "drop-brackets",
+    "loop",
+    "tidy-file",
+    "hide-error",
+    "stale-graph"
+  ]
+}

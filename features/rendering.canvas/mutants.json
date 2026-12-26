@@ -1,0 +1,92 @@
+[
+  {
+    "id": "never-cleared-queue",
+    "breaks": "頼まれた描画を、毎フレーム描き直す",
+    "file": "src/Runtime/Windows/SurfaceCanvases.cs",
+    "find": "        this.Queue.Clear();\n",
+    "replace": "",
+    "caughtBy": [
+      "picture"
+    ]
+  },
+  {
+    "id": "wrong-area",
+    "breaks": "画像の一部へ描くとき、置き場所を使わない",
+    "file": "src/Windows/Graphics/StageRenderer.Canvases.cs",
+    "find": "this.CanvasRows[First-2]=new(Draw.Right,Draw.Down.X,Draw.Down.Y);",
+    "replace": "this.CanvasRows[First-2]=new(1f,0f,0f,1f);",
+    "caughtBy": [
+      "picture"
+    ]
+  },
+  {
+    "id": "lost-values",
+    "breaks": "材質の値を渡さない",
+    "file": "src/Windows/Graphics/StageRenderer.Canvases.cs",
+    "find": "            this.WriteInputs(Material,this.CanvasRows.AsSpan(First,Material.Program.Document.RowCount));\n",
+    "replace": "",
+    "caughtBy": [
+      "picture"
+    ]
+  },
+  {
+    "id": "reversed-order",
+    "breaks": "頼んだ順と逆に描く",
+    "file": "src/Windows/Graphics/StageRenderer.Canvases.cs",
+    "find": "            this.PendingCanvases.Add(new(Draw,Texture,this.NumberOf(Material.Program),First));\n",
+    "replace": "            this.PendingCanvases.Insert(0,new(Draw,Texture,this.NumberOf(Material.Program),First));\n",
+    "caughtBy": [
+      "picture"
+    ]
+  },
+  {
+    "id": "ignored-clear",
+    "breaks": "塗りつぶしを頼んでも、前の中身が残る",
+    "file": "src/Runtime/Windows/SurfaceCanvases.cs",
+    "find": "new(Target,Inputs,Asked.Clear)",
+    "replace": "new(Target,Inputs,null)",
+    "caughtBy": [
+      "picture"
+    ]
+  },
+  {
+    "id": "silent-self-read",
+    "breaks": "自分が描く画像を読む材質を、知らせずに捨てる",
+    "file": "src/Runtime/Windows/SurfaceCanvases.cs",
+    "find": "            Textures.Report($\"The material '{Surface.Program}' reads the canvas '{Name}' that it draws to; use a second canvas.\");\n",
+    "replace": "",
+    "caughtBy": [
+      "picture"
+    ]
+  },
+  {
+    "id": "cut-negative",
+    "breaks": "signed と書いても、0 より小さい値を 0 にする",
+    "file": "src/Contracts/ShaderArtifacts/MaterialProgramShaderSource.cs",
+    "find": "#if !defined(PROGRAM_CANVAS) || !defined(PROGRAM_SIGNED_CANVAS)",
+    "replace": "#if 1",
+    "caughtBy": [
+      "picture"
+    ]
+  },
+  {
+    "id": "canvas-everywhere",
+    "breaks": "どの材質にも、画像へ描く入口を作る",
+    "file": "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
+    "find": "    public bool DrawsToCanvas { get;private set; }\n    /// <summary>画像へ描くとき、0 より小さい光る色を残すか。</summary>\n    public bool SignedCanvas { get;private set; }\n",
+    "replace": "    public bool DrawsToCanvas { get;private set; }=true;\n    /// <summary>画像へ描くとき、0 より小さい光る色を残すか。</summary>\n    public bool SignedCanvas { get;private set; }=true;\n",
+    "caughtBy": [
+      "entries"
+    ]
+  },
+  {
+    "id": "still-wave",
+    "breaks": "形を揺らす計算を、材質から外す",
+    "file": "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
+    "find": "case \"offset\":Document.HasOffset=true;break;",
+    "replace": "case \"offset\":break;",
+    "caughtBy": [
+      "programs"
+    ]
+  }
+]

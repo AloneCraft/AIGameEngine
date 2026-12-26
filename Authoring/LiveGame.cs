@@ -8,7 +8,14 @@ public enum LivePlatform {
 }
 
 /// <summary>動かせるゲーム。<paramref name="Code"/> が null なら、<paramref name="AssemblyPath"/> の dll がそのまま今の版。</summary>
-public sealed record GameVersion(string AssemblyPath,LiveAssembly? Code);
+public sealed record GameVersion(string AssemblyPath,LiveAssembly? Code) {
+    /// <summary>
+    /// ゲームの隣にある、すべての dll の時刻と大きさ。普通のビルドでどれかが替わると変わる。
+    /// エンジンの dll だけが替わることもあるので、ゲームの dll だけを見て「同じ」としない。
+    /// </summary>
+    public string BuiltStamp()=>string.Join('\n',new DirectoryInfo(Path.GetDirectoryName(this.AssemblyPath)!).EnumerateFiles("*.dll")
+        .OrderBy(File=>File.Name,StringComparer.Ordinal).Select(File=>$"{File.Name} {File.Length} {File.LastWriteTimeUtc.Ticks}"));
+}
 
 /// <summary>ゲームを作れなかった。<see cref="Output"/> に、コンパイラーかビルドの出力がある。</summary>
 public sealed class GameBuildException(string Output):IOException("ビルドに失敗しました。理由はログにあります。") {
@@ -31,6 +38,8 @@ public sealed class LiveGame:IDisposable {
     private readonly Lock Gate=new();
     private LiveCompiler? Compiler;
     private bool Ended;
+    /// <summary>最後の普通のビルドが失敗したときの出力と、終わった時刻。成功したら null。</summary>
+    private (string Output,DateTime At)? Failure;
     /// <summary>コンパイラーを動かした回数。試験で、要らないときに動かしていないことを確かめる。</summary>
     internal int Compilations{get;private set;}
     internal int? CompilerProcessId=>this.Compiler?.ProcessId;
@@ -38,7 +47,7 @@ public sealed class LiveGame:IDisposable {
     /// <param name="Tool">AIGameEngine.GameCompiler.dll の場所。</param>
     public LiveGame(string Tool,GameWorkspace Workspace,string Name,LivePlatform Platform=LivePlatform.Windows){
         (this.Tool,this.Workspace,this.Name,this.Platform)=(Tool,Workspace,Name,Platform);
-        this.Idle=new Timer(_=>this.Rest(),null,Timeout.Infinite,Timeout.Infinite);
+        this.Idle=new Timer(_=>this.RestIfIdle(),null,Timeout.Infinite,Timeout.Infinite);
     }
     /// <summary>メモリの中で作った版を、普通のビルドと同じ検査にかけた結果。動かした後に、裏のスレッドから届く。</summary>
     public event Action<LiveCompilation>? Checked;
@@ -62,31 +71,85 @@ public sealed class LiveGame:IDisposable {
 
     /// <summary>今の版を用意する。作れなければ <see cref="GameBuildException"/>。</summary>
     /// <param name="Unsaved">保存していない編集。ゲームのフォルダーからの相対の名前と、今の文字。</param>
-    public async Task<GameVersion> Latest(IReadOnlyDictionary<string,string> Unsaved,CancellationToken Token){
+    /// <param name="ToRun">ゲームを動かす。経路の地図など、シーンから普通のビルドが作るデータも新しくする。</param>
+    public async Task<GameVersion> Latest(IReadOnlyDictionary<string,string> Unsaved,CancellationToken Token,bool ToRun=false){
+        // 裏の準備は長くかかることがある。何も作らなくてよいなら、終わるのを待たない。
+        // 途中のビルドは「作りかけ」の印を残すので、ここで終わったものとは見なさない。
+        if(await Task.Run(()=>this.Unchanged(Unsaved,ToRun),Token) is { } Same){return Same;}
+        var AskedAt=DateTime.UtcNow;
+        lock(this.Gate){this.Compiler?.Hurry();}
         await this.Turn.WaitAsync(Token);
         try{
-            var Edited=Unsaved.Where(Item=>!this.IsSaved(Item.Key,Item.Value)).ToDictionary();
+            var Edited=this.Edits(Unsaved);
             var Need=await Task.Run(()=>this.Freshness().Check(this.Built()),Token);
+            var (Bakes,Scenes)=ToRun&&Need!=BuildNeed.Full?await Task.Run(this.Freshness().CheckBakes,Token):([],"");
+            // ブラウザー版はデータを dll に埋め込むので、土台から作り直す。
+            if(Bakes.Length>0&&this.Platform==LivePlatform.Browser){(Need,Bakes)=(BuildNeed.Full,[]);}
             if(Need==BuildNeed.Full){
-                this.Building?.Invoke();
-                // エンジンや SDK が替わることがあるので、今のコンパイラーは使い続けない。
-                this.Rest();
-                var Result=this.Platform==LivePlatform.Browser?await this.Workspace.PublishBrowserLive(this.Name,Token):await this.Workspace.Build(this.Name,Token);
-                if(Result.ExitCode!=0){throw new GameBuildException(Result.Output);}
-                Need=BuildNeed.None;
-                this.TypesChanged?.Invoke();
+                // 同じ入力のビルドが失敗したばかりなら、結果を分け合う。「実行」を押し直したときは、ファイルのほかの原因が直ったかもしれないので、作り直す。
+                if(this.Failure is { } Known&&(!ToRun||AskedAt<Known.At)&&await Task.Run(this.Freshness().IsAsBegun,Token)){throw new GameBuildException(Known.Output);}
+                await this.BuildFully(Token);
+                return await this.Compile(BuildNeed.None,Edited,Token);
             }
-            var Path=this.Built()??throw new FileNotFoundException("ビルドしたゲームが見つかりません。");
-            if(Need==BuildNeed.None&&Edited.Count==0){return new(Path,null);}
-            this.Compilations++;
-            var Clock=System.Diagnostics.Stopwatch.StartNew();
-            var Made=await this.Start().Compile(Edited,Token);
-            System.Diagnostics.Trace.WriteLine($"版を作った {Clock.ElapsedMilliseconds} ms（うちコンパイラー {Made.Took.TotalMilliseconds:0}）");
-            return new(Path,Made.Built??throw new GameBuildException(Made.Output));
+            try{return await this.BakeAndCompile(Need,Edited,Bakes,Scenes,Token);}
+            catch(CompilerSettingsException Error){
+                // 消えたパッケージなどは、普通のビルドが戻す。戻せなければ、その理由が普通のビルドの出力に出る。
+                System.Diagnostics.Trace.WriteLine(Error.Message);
+                await this.BuildFully(Token);
+                return await this.Compile(BuildNeed.None,Edited,Token);
+            }
         }finally{
             this.Turn.Release();
             this.Wait();
         }
+    }
+    /// <summary>普通のビルドを行う。失敗したら <see cref="GameBuildException"/>。</summary>
+    private async Task BuildFully(CancellationToken Token){
+        this.Building?.Invoke();
+        // エンジンや SDK が替わることがあるので、今のコンパイラーは使い続けない。
+        this.Rest();
+        var Result=this.Platform==LivePlatform.Browser?await this.Workspace.PublishBrowserLive(this.Name,Token):await this.Workspace.Build(this.Name,Token);
+        if(Result.ExitCode!=0){
+            this.Failure=(Result.Output,DateTime.UtcNow);
+            throw new GameBuildException(Result.Output);
+        }
+        this.Failure=null;
+        // 型の一覧も、普通のビルドが書いた。
+        if(this.Platform==LivePlatform.Windows&&File.Exists(this.TypesMark)){File.Delete(this.TypesMark);}
+        this.TypesChanged?.Invoke();
+    }
+    private async Task<GameVersion> BakeAndCompile(BuildNeed Need,Dictionary<string,string> Edited,int[] Bakes,string Scenes,CancellationToken Token){
+        if(Bakes.Length==0){return await this.Compile(Need,Edited,Token);}
+        // コンパイルと並べて進める。どちらかに失敗したら、もう片方も止める。
+        using var Both=CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var Baking=this.Workspace.Bake(this.Name,Bakes,Scenes,Both.Token);
+        try{
+            var Made=await this.Compile(Need,Edited,Token);
+            if(await Baking is {ExitCode:not 0} Bad){throw new GameBuildException(Bad.Output);}
+            return Made;
+        }finally{
+            Both.Cancel();
+            // 途中のプロセスが終わるまで、次のビルドを始めない。
+            await Baking.ContinueWith(static Ended=>Ended.Exception,CancellationToken.None,TaskContinuationOptions.ExecuteSynchronously,TaskScheduler.Default);
+        }
+    }
+    private Dictionary<string,string> Edits(IReadOnlyDictionary<string,string> Unsaved)=>Unsaved.Where(Item=>!this.IsSaved(Item.Key,Item.Value)).ToDictionary();
+    private GameVersion? Unchanged(IReadOnlyDictionary<string,string> Unsaved,bool ToRun){
+        if(this.Built() is not { } Path||this.Edits(Unsaved).Count>0||this.Freshness().Check(Path)!=BuildNeed.None||(ToRun&&this.Freshness().CheckBakes().Bakes.Length>0)){return null;}
+        this.RestoreTypes();
+        return new(Path,null);
+    }
+    private async Task<GameVersion> Compile(BuildNeed Need,Dictionary<string,string> Edited,CancellationToken Token){
+        var Path=this.Built()??throw new FileNotFoundException("ビルドしたゲームが見つかりません。");
+        if(Need==BuildNeed.None&&Edited.Count==0){
+            this.RestoreTypes();
+            return new(Path,null);
+        }
+        this.Compilations++;
+        var Clock=System.Diagnostics.Stopwatch.StartNew();
+        var Made=await this.Start().Compile(Edited,Token);
+        System.Diagnostics.Trace.WriteLine($"版を作った {Clock.ElapsedMilliseconds} ms（うちコンパイラー {Made.Took.TotalMilliseconds:0}）");
+        return new(Path,Made.Built??throw new GameBuildException(Made.Output));
     }
     /// <summary>
     /// 次の編集がすぐ作れるように、裏でコンパイラーを温めておく。最初の 1 回は時間がかかるためである。
@@ -98,13 +161,36 @@ public sealed class LiveGame:IDisposable {
             if(this.Built() is { } Path&&await Task.Run(()=>this.Freshness().Check(Path),Token)!=BuildNeed.Full){
                 this.Compilations++;
                 var Clock=System.Diagnostics.Stopwatch.StartNew();
-                await this.Start().Compile(Unsaved,Token);
+                await this.Start().Compile(Unsaved,Token,Ahead:true);
                 System.Diagnostics.Trace.WriteLine($"先回りで作った {Clock.ElapsedMilliseconds} ms");
             }
         }finally{
             this.Turn.Release();
             this.Wait();
         }
+    }
+    /// <summary>
+    /// メモリの中の版から型の一覧を書いた印。編集を元に戻してビルドの版へ戻ると、コンパイルが要らないので、一覧だけが古いまま残る。
+    /// その前に Studio を閉じることもあるので、ファイルで残す。
+    /// </summary>
+    private string TypesMark=>Path.Combine(this.Workspace.GameDirectory(this.Name),".cge","live","types-from-memory");
+    private int Restoring;
+    private void RestoreTypes(){
+        if(this.Platform!=LivePlatform.Windows||!File.Exists(this.TypesMark)||Interlocked.Exchange(ref this.Restoring,1)==1){return;}
+        // 一覧を書くのはコンパイラーなので、今の版を裏で一度作る。待たせない。印は、書き終えたときに消える。
+        _=Task.Run(async()=>{
+            try{await this.Prepare(new Dictionary<string,string>(),CancellationToken.None);}
+            catch(Exception Error)when(Error is not OutOfMemoryException){System.Diagnostics.Trace.WriteLine(Error.Message);}
+            finally{Volatile.Write(ref this.Restoring,0);}
+        });
+    }
+    private void TypesWritten(bool Changed){
+        try{
+            // 作った版がビルドの版と同じなら、一覧も合っている。
+            if(this.Freshness().Check(this.Built())==BuildNeed.None){File.Delete(this.TypesMark);}
+            else{File.WriteAllText(this.TypesMark,"");}
+        }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){System.Diagnostics.Trace.WriteLine(Error.Message);}
+        if(Changed){this.TypesChanged?.Invoke();}
     }
     private bool IsSaved(string Relative,string Text){
         var PathName=Path.Combine(this.Workspace.GameDirectory(this.Name),Relative);
@@ -117,7 +203,7 @@ public sealed class LiveGame:IDisposable {
             if(this.Compiler is { } Active){return Active;}
             var Made=new LiveCompiler(this.Tool,this.Workspace,this.Name,this.Platform);
             Made.Checked+=Found=>this.Checked?.Invoke(Found);
-            Made.TypesChanged+=()=>this.TypesChanged?.Invoke();
+            Made.TypesWritten+=this.TypesWritten;
             return this.Compiler=Made;
         }
     }
@@ -125,6 +211,12 @@ public sealed class LiveGame:IDisposable {
         lock(this.Gate){
             if(!this.Ended){this.Idle.Change(IdleLimit,Timeout.InfiniteTimeSpan);}
         }
+    }
+    /// <summary>時間が来た。使っている最中なら何もしない。終わったときに、次の時刻を決め直す。</summary>
+    private void RestIfIdle(){
+        if(!this.Turn.Wait(0)){return;}
+        try{this.Rest();}
+        finally{this.Turn.Release();}
     }
     private void Rest(){
         lock(this.Gate){

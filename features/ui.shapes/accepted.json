@@ -1,0 +1,35 @@
+{
+  "utc": "2026-12-25T17:43:49Z",
+  "sourceFingerprint": "9ef792b6abfee6c1d673f9c8ec997f5d4c1b77aea93b778ab2c1cbf09b7abc7b",
+  "freezeFingerprint": "49aa390785a5b3bdcd38d8741e6188f790c807d7f47a0572251d425eab73768e",
+  "checks": [
+    "build-ui-tests",
+    "build-tests",
+    "build-probe",
+    "build-game",
+    "random",
+    "shapes",
+    "mesh",
+    "game-state",
+    "existing-ui",
+    "image",
+    "cost"
+  ],
+  "mutants": [
+    "neighbour-same-font",
+    "dice-carries-on",
+    "still-keeps-rolling",
+    "hit-ignores-tilt",
+    "row-does-not-wrap",
+    "inverted-hides-letter",
+    "decor-over-letters",
+    "hard-edges",
+    "concave-as-fan",
+    "letters-omitted-first",
+    "stale-sheet",
+    "batch-per-glyph",
+    "look-writes-state",
+    "one-row-too-many",
+    "sheet-every-frame"
+  ]
+}

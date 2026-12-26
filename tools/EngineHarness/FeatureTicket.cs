@@ -79,14 +79,14 @@ internal static partial class FeatureFiles{
         if(Ticket.Checks.Any(Check=>Check==null)){
             Problems.Add("checks に null があります。");
         }else{
+            if(Ticket.Checks.All(Check=>Check.Stage!=BuildStage)){Problems.Add("stage 1（ビルド）の検査が必要です。");}
+            if(Ticket.Checks.All(Check=>Check.Stage==BuildStage)){Problems.Add("stage 2 以降の検査が必要です。");}
             ValidateChecks(Problems,Ticket.Checks);
         }
         Throw(Problems);
     }
 
     private static void ValidateChecks(List<string> Problems,FeatureCheck[] Checks){
-        if(Checks.All(Check=>Check.Stage!=BuildStage)){Problems.Add("stage 1（ビルド）の検査が必要です。");}
-        if(Checks.All(Check=>Check.Stage==BuildStage)){Problems.Add("stage 2 以降の検査が必要です。");}
         var Ids=new HashSet<string>();
         var Builds=Checks.Where(Check=>Check.Stage==BuildStage).Select(Check=>Check.Id).ToHashSet();
         foreach(var Check in Checks){

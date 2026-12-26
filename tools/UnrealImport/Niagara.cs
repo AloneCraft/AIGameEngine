@@ -63,6 +63,12 @@ internal sealed class Niagara(Source Source,Convert Convert){
         Directory.CreateDirectory(Path.GetDirectoryName(To)!);
         var Written=Text.Append("    };\n}\n").ToString();
         if(!File.Exists(To)||File.ReadAllText(To)!=Written){ File.WriteAllText(To,Written); }
+        if(!EffectScenes.IsWanted){ return; }
+        foreach(var (FileName,Code) in EffectScenes.Sources()){
+            var File_=Path.Combine(Path.GetDirectoryName(To)!,FileName);
+            // 作者が書き換えた効果は、上書きしない。
+            if(!File.Exists(File_)){ File.WriteAllText(File_,Code); }
+        }
     }
     /// <summary>値の入れ物（<c>SortedParameterOffsets</c> と <c>ParameterData</c>）を読む。</summary>
     internal static Dictionary<string,double[]> Store(string? Text){
@@ -125,8 +131,14 @@ internal sealed class Niagara(Source Source,Convert Convert){
                 ["StartSize"]=Round(Plan.Size(0)),["EndSize"]=Round(Plan.Size(1)),["Stretch"]=0,["FadeIn"]=Round(Plan.FadeIn),["StartColor"]=Triple(Plan.Color(0)),["EndColor"]=Triple(Plan.Color(1)),
                 ["StartOpacity"]=Round(Plan.StartOpacity),["EndOpacity"]=Round(Math.Clamp(Plan.Color(1)[3],0,1)),["Brightness"]=1,["Seed"]=1+Count,["BurstCount"]=Plan.Burst,
             };
-            if(!Unlit){ Members["Look"]="Smoke"; }
-            Pieces.Add(Windows+"GpuParticles",Members);
+            if(EffectScenes.IsWanted){
+                var Effect=EffectScenes.Name;
+                if(!Unlit){ Effect=EffectScenes.SmokeName; }
+                Pieces.Add(EffectScenes.Namespace+Effect,EffectScenes.Members(Plan,Half,Count));
+            } else {
+                if(!Unlit){ Members["Look"]="Smoke"; }
+                Pieces.Add(Windows+"GpuParticles",Members);
+            }
         } else if(Convert.Model(Shape) is { } Model){
             var Limit=1024/Math.Max(Plan.Life,0.01);
             Pieces.Add(Windows+"ParticleEmitter",new(){
@@ -135,7 +147,7 @@ internal sealed class Niagara(Source Source,Convert Convert){
             });
         } else { return null; }
         Pieces.Add(Source.Root+".UE.UE粒の口",new(){
-            ["名前"]=Title,["数"]=Plan.Burst,["遅れ"]=Round(Plan.Delay),["周期"]=Round(Plan.Period),["一度"]=Plan.Once,["使う値"]=string.Join(';',Plan.Uses.Select(static Pair=>Pair.Key+"="+Pair.Value)),
+            ["名前"]=Title,["数"]=Plan.Burst,["遅れ"]=Round(Plan.Delay),["周期"]=Round(Plan.Period),["一度"]=Plan.Once,["通り道"]=Plan.Channel,["使う値"]=string.Join(';',Plan.Uses.Select(static Pair=>Pair.Key+"="+Pair.Value)),
         });
         var Place=Plan.Offset;
         Pieces.Items.Insert(0,(Convert.TransformType,UnrealImport.Place.Transform([Place[0]*0.01,Place[2]*0.01,-Place[1]*0.01],Turn,[1,1,1])));
@@ -174,6 +186,8 @@ internal sealed class Niagara(Source Source,Convert Convert){
     internal sealed class Plan{
         internal double Rate,Life=1,LifeJitter,SpeedJitter,Spread,Scatter,Gravity,Drag,Turbulence,TurbulenceDetail=0.7,Attraction,Vortex,Bounce=0.35,Delay,Period;
         internal int Burst;
+        /// <summary>図が書いた行を受け取る通り道の場所。</summary>
+        internal string Channel="";
         internal bool Once,Round,Collides;
         /// <summary>煙の箱の大きさ（cm）。</summary>
         internal double[]? Gas;

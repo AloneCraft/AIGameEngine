@@ -16,7 +16,7 @@ internal sealed class Motions(Source Source){
         return Package;
     }
     internal void Write(IEnumerable<string> Infos,IEnumerable<string> Texts){
-        var (Clips,Spaces,Montages,Retargets)=(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject());
+        var (Clips,Spaces,Montages,Moves)=(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject());
         foreach(var Package in Infos){
             if(this.Facts(Package) is{ }Row){ Clips[Package]=Row; }
         }
@@ -30,11 +30,11 @@ internal sealed class Motions(Source Source){
                     if(Top(File_) is{ }Montage){ Montages[Package]=this.Montage(Montage); }
                     break;
                 case "IKRetargeter":
-                    if(Top(File_) is{ }Retarget){ Retargets[Package]=this.Retarget(Retarget); }
+                    if(Top(File_) is{ }Retarget){ Moves[Package]=Retargets.Write(Source,Retarget); }
                     break;
             }
         }
-        UnrealImport.Source.Write(Source.AssetFile("Assets/動きの表.json"),new JsonObject{ ["動き"]=Clips,["混ぜ"]=Spaces,["山場"]=Montages,["移し"]=Retargets });
+        UnrealImport.Source.Write(Source.AssetFile("Assets/動きの表.json"),new JsonObject{ ["動き"]=Clips,["混ぜ"]=Spaces,["山場"]=Montages,["移し"]=Moves });
     }
     private static string Kind(string File_){
         var Class=Code.Conversion.ClassOf(File_);
@@ -59,9 +59,15 @@ internal sealed class Motions(Source Source){
         }
         var Rate=Root.TryGetProperty("rate_scale",out var Scale)?Scale.GetDouble():1;
         if(Rate!=1){ Row["速さ"]=Round(Rate); }
+        if(Root.TryGetProperty("loop",out var Loop)&&Loop.ValueKind==JsonValueKind.False){ Row["一度"]=true; }
         var Notes=new JsonArray();
         foreach(var Note in Root.GetProperty("notifies").EnumerateArray()){ Notes.Add(new JsonArray(Round(Note.GetProperty("time").GetDouble()),Note.GetProperty("name").GetString())); }
         if(Notes.Count>0){ Row["知らせ"]=Notes; }
+        if(Root.TryGetProperty("curves",out var Curves)&&Curves.ValueKind==JsonValueKind.Object){
+            var Lines=new JsonObject();
+            foreach(var Line in Curves.EnumerateObject()){ Lines[Line.Name]=new JsonArray([.. Line.Value.EnumerateArray().Select(static Key=>(JsonNode)new JsonArray(Round(Key[0].GetDouble()),Round(Key[1].GetDouble())))]); }
+            if(Lines.Count>0){ Row["曲線"]=Lines; }
+        }
         if(Row.Count==0){ return null; }
         return Row;
     }
@@ -111,29 +117,5 @@ internal sealed class Motions(Source Source){
         var Sections=new JsonObject();
         foreach(var Row in Rows(Main,"CompositeSections")){ Sections[UnrealText.Unquote(Row.GetValueOrDefault("SectionName",""))]=Round(Number(Row,"LinkValue",0)); }
         return new(){ ["長さ"]=Round(UnrealText.Number(Main.Get("SequenceLength"),0)),["入り"]=Round(Blend("BlendIn")),["出"]=Round(Blend("BlendOut")),["口"]=Slots,["知らせ"]=Notes,["区切り"]=Sections };
-    }
-    /// <summary>骨のつながりの組。[移す先の始め, 終わり, 元の始め, 終わり]。</summary>
-    private JsonObject Retarget(UnrealObject Main){
-        Dictionary<string,(string Start,string End)> Chains(string Name,out string Hip){
-            var Result=new Dictionary<string,(string,string)>(StringComparer.Ordinal);
-            Hip="";
-            if(UnrealText.Reference(Main.Get(Name)) is not{ }Path||!File.Exists(Source.File(UnrealImport.Source.Package(Path),".t3d"))||Top(Source.File(UnrealImport.Source.Package(Path),".t3d")) is not{ }Rig){ return Result; }
-            var Definition=UnrealText.Struct(Rig.Get("RetargetDefinition"));
-            Hip=UnrealText.Unquote(Definition.GetValueOrDefault("PelvisBone",Definition.GetValueOrDefault("RootBone","")));
-            foreach(var Item in UnrealText.Struct(Definition.GetValueOrDefault("BoneChains")).Values){
-                var Row=UnrealText.Struct(Item);
-                string Bone(string Key)=>UnrealText.Unquote(UnrealText.Struct(Row.GetValueOrDefault(Key)).GetValueOrDefault("BoneName",""));
-                Result[UnrealText.Unquote(Row.GetValueOrDefault("ChainName",""))]=(Bone("StartBone"),Bone("EndBone"));
-            }
-            return Result;
-        }
-        var (From,To)=(Chains("SourceIKRigAsset",out var FromHip),Chains("TargetIKRigAsset",out var ToHip));
-        var Pairs=new JsonArray();
-        if(FromHip.Length>0&&ToHip.Length>0){ Pairs.Add(new JsonArray(ToHip,ToHip,FromHip,FromHip)); }
-        foreach(var Item in Main.All()){
-            if(!Item.Name.StartsWith("RetargetChainSettings",StringComparison.Ordinal)||Item.Get("TargetChain") is not{ }Target||Item.Get("SourceChain") is not{ }Chain){ continue; }
-            if(To.TryGetValue(UnrealText.Unquote(Target),out var A)&&From.TryGetValue(UnrealText.Unquote(Chain),out var B)){ Pairs.Add(new JsonArray(A.Start,A.End,B.Start,B.End)); }
-        }
-        return new(){ ["組"]=Pairs };
     }
 }

@@ -1,0 +1,573 @@
+{
+  "feature": "fluid.water-flow",
+  "purpose": "作者が範囲と水源を置くと、水が低い所へ流れ、たまり、あふれる。同じ操作からは同じ流れになり、保存した所から続けられる",
+  "outOfScope": [
+    "浮く力、流す力、水位を物理やゲームから調べる入口（fluid.buoyancy で扱う）",
+    "動く門と板、Blocks と Affects（fluid.gates で扱う）",
+    "物から水への作用（fluid.reaction で扱う）",
+    "水際、泡、しぶき、滝の見た目（fluid.look で扱う）",
+    "1 つの範囲を複数のスレッドで計算すること",
+    "範囲どうしをつなぐこと"
+  ],
+  "invariants": [
+    "水の総量は、始めの量に水源と出口の量を足し引きした値と、1 ビットも違わない",
+    "深さが負にならず、速さが 2√(gH) を超えない",
+    "静かな水は、いつまでも 1 ビットも変わらない",
+    "休んでいる組を飛ばすことは、結果を変えない",
+    "保存した所から続けた流れは、続けて動かした流れと、毎ティック一致する",
+    "水の状態は、範囲の場所と論理座標の精度によらない",
+    "計算の途中と結果に float と double を使わない。描画のための写しだけに float を使い、計算へ書き戻さない",
+    "既にある部品の保存の形とハッシュを変えない"
+  ],
+  "oracle": [
+    "せき止めた板を外した後の Stoker の理論解",
+    "長い波の周期 2L/√(gH)",
+    "坂を流れる水の、重さと底のざらつきの釣り合い h³ = Cf・q²/(g・S)",
+    "足した量と吸った量を、試験の側で任意の桁の整数で足した値",
+    "地形の筆の式（盛りと縁のぼかし）から計算した深さ",
+    "乾いた所へ放した水が縁を通る量（Ritter の解、幅 1 m あたり 8/27・h√(gh)）",
+    "同じ水を 1 マスずつ計算した答え"
+  ],
+  "needsAuthor": [
+    {
+      "question": "水の格子の値を 64 ビットと論理座標のどちらで持つか",
+      "answer": "64 ビットで持つ"
+    }
+  ],
+  "documents": [
+    "Document/物理演算/流体/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Physics/WaterFlowSolver.cs",
+    "src/Runtime/Windows/WaterFlow.cs",
+    "src/Entities",
+    "src/CodeAnalysis"
+  ],
+  "frozen": [
+    "tests/EngineProbe/WaterProbe.cs",
+    "tests/WaterFlowProbe/Probe.cs",
+    "tests/ECSのテスト/SavedRuntimeStateSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "最適化した測定用プログラムのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "-c",
+        "Release",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-ecs",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "timeoutSeconds": 1800,
+      "purpose": "水を置いたゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/WaterFlowProbe/WaterFlowProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCompileModels=false",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game-192",
+      "stage": 1,
+      "timeoutSeconds": 1800,
+      "purpose": "論理座標が 192 ビットの構成でも、同じゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/WaterFlowProbe/WaterFlowProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCompileModels=false",
+        "--nologo",
+        "-m:8",
+        "-p:CgeFixedBits=192",
+        "--artifacts-path",
+        ".artifacts/water192"
+      ]
+    },
+    {
+      "id": "dam",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "板を外した後の深さと波の先端が理論と合い、向きによらない",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.dam",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "maxDepthErrorPercent",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "maxFrontErrorPercent",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "directionsMatch",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "still",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "でこぼこの底の静かな水が、600 ティック後も 1 ビットも変わらない",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.still",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "ticks",
+          "op": "eq",
+          "value": 600
+        },
+        {
+          "measure": "changedTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "wetCells",
+          "op": "ge",
+          "value": 1000
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "seiche",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "器の中の揺れの周期が式と合う",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.seiche",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "periodErrorPercent",
+          "op": "le",
+          "value": 2
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "slope",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "坂を流れる水の深さが、重さとざらつきの釣り合いの式と合う",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.slope",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "depthErrorPercent",
+          "op": "le",
+          "value": 3
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "edge",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "縁から流れ出る量が、マスを細かくするほど理論へ近づく",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.edge",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "fineErrorPercent",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "timesCloser",
+          "op": "ge",
+          "value": 2.5
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "saved-state",
+      "needs": [
+        "build-ecs"
+      ],
+      "stage": 2,
+      "purpose": "印を付けた実行時の部品だけが、保存と復元に入る",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~SavedRuntimeStateSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 2,
+      "startsFailing": true
+    },
+    {
+      "id": "conservation",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "乱数で作った底、水、水源、出口で、総量がずれず、深さが負にならず、速さが上限を超えない",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.conservation",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "wrongTotals",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "negativeDepths",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "tooFast",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "worldsThatDrained",
+          "op": "ge",
+          "value": 5
+        },
+        {
+          "measure": "ticksWithSource",
+          "op": "ge",
+          "value": 1000
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "resting",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "休んでいる組を飛ばしても毎ティック同じになり、揺れは最後に止まり、水を足すとまた動く",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.resting",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "firstDifferentTick",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "skippedBlocks",
+          "op": "ge",
+          "value": 10000
+        },
+        {
+          "measure": "activeBlocksAtRest",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "movedAgain",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "lanes",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "4 マスずつの計算が、1 マスずつの計算と毎ティック最後の 1 ビットまで一致する",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.lanes",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "differentTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "movingTicks",
+          "op": "ge",
+          "value": 4000
+        },
+        {
+          "measure": "lanesAvailable",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "game",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "stage": 3,
+      "purpose": "部品を置いたゲームで、地形の底、水源、辺、保存と再開、遠い場所、誤りの知らせ、読み取り、水面の形が決めたとおりになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.game",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "terrainWrongCells",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "terrainDryCells",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "terrainVolumeChange",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "terrainMovedWater",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "sourceVolumeErrorPercent",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "sourceOtherFloor",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "drainLeftPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "drainNegative",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "openEdgeErrorPercent",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "closedEdgeChange",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "restored",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "resumeDifferentTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "resumeSameHash",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "resumeDistinctTicks",
+          "op": "eq",
+          "value": 120
+        },
+        {
+          "measure": "farSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "faults",
+          "op": "eq",
+          "value": "InvalidQuaternion,InvalidScale,InvalidShape,InvalidShape,NumericOverflow,None"
+        },
+        {
+          "measure": "faultCleared",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "pictureWrong",
+          "op": "eq",
+          "value": ""
+        },
+        {
+          "measure": "surfaceWrongCorners",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "surfaceFlatCorners",
+          "op": "ge",
+          "value": 1000
+        },
+        {
+          "measure": "surfaceDryCorners",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "surfaceContinues",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "surfaceBetweenWrong",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "surfaceMovedCorners",
+          "op": "ge",
+          "value": 50
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "game-192",
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-game-192"
+      ],
+      "stage": 3,
+      "purpose": "論理座標が 192 ビットの構成でも、水が毎ティック最後の 1 ビットまで同じになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.precision",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "logical192Same",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "speed",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 4,
+      "purpose": "128×128 マス全部が動いていても、1 スレッドで 1 ティック 2 ms 以下",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.speed",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "millisecondsPerTick",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "steps",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "activeBlocks",
+          "op": "ge",
+          "value": 64
+        }
+      ],
+      "startsFailing": true
+    }
+  ]
+}

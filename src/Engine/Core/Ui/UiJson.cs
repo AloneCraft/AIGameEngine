@@ -1,0 +1,139 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using CSharpGameEngine.Core;
+namespace CSharpGameEngine.Ui;
+/// <summary>JSON の項目 1 つ。<paramref name="Location"/> は名前の場所。</summary>
+public sealed record UiJsonMember(string Name,SourceLocation Location,UiJsonNode Value);
+/// <summary>
+/// 行と列を覚えている JSON の値。<c>JsonDocument</c> は場所を持たず、同じ鍵の 2 回目も黙って受け入れるので使わない。
+/// </summary>
+public sealed class UiJsonNode {
+    internal UiJsonNode(JsonValueKind Kind,SourceLocation Location,string Text="",IReadOnlyList<UiJsonMember>?Members=null,IReadOnlyList<UiJsonNode>?Items=null){
+        this.Kind=Kind;
+        this.Location=Location;
+        this.Text=Text;
+        this.Members=Members??[];
+        this.Items=Items??[];
+    }
+    public JsonValueKind Kind { get; }
+    public SourceLocation Location { get; }
+    /// <summary>字の中身。数なら、ファイルに書いてあるとおりの字。</summary>
+    public string Text { get; }
+    public IReadOnlyList<UiJsonMember>Members { get; }
+    public IReadOnlyList<UiJsonNode>Items { get; }
+    /// <summary>数の値。数でなければ <see cref="float.NaN"/>。</summary>
+    public float Number{
+        get{
+            if(this.Kind!=JsonValueKind.Number){ return float.NaN; }
+            return float.Parse(this.Text,NumberStyles.Float,CultureInfo.InvariantCulture);
+        }
+    }
+    public UiJsonNode?Find(string Name){
+        foreach(var Member in this.Members){
+            if(Member.Name==Name){ return Member.Value; }
+        }
+        return null;
+    }
+    /// <summary>空白の無い JSON。</summary>
+    public string ToJson()=>this.Kind switch {
+        JsonValueKind.Object=>"{"+string.Join(",",this.Members.Select(static Member=>Quoted(Member.Name)+":"+Member.Value.ToJson()))+"}",
+        JsonValueKind.Array=>"["+string.Join(",",this.Items.Select(static Item=>Item.ToJson()))+"]",
+        JsonValueKind.String=>Quoted(this.Text),
+        JsonValueKind.Number=>this.Text,
+        JsonValueKind.True=>"true",
+        JsonValueKind.False=>"false",
+        _=>"null",
+    };
+    /// <remarks><c>JsonSerializer</c> は使わない。ブラウザー版の、使わない部分を削る処理が誤りにするため。</remarks>
+    private static string Quoted(string Text)=>"\""+JsonEncodedText.Encode(Text,JavaScriptEncoder.UnsafeRelaxedJsonEscaping)+"\"";
+    public override string ToString()=>this.ToJson();
+    /// <summary>読めなければ <see langword="null"/> を返し、理由を <paramref name="Problems"/> に残す。</summary>
+    public static UiJsonNode?Parse(ReadOnlyMemory<byte>Utf8,string File,UiProblems Problems){
+        if(Utf8.Span.StartsWith(Encoding.UTF8.Preamble)){ Utf8=Utf8[Encoding.UTF8.Preamble.Length..]; }
+        var Lines=new UiJsonLines(Utf8,File);
+        if(Lines.FirstBrokenByte() is { }Broken){
+            Problems.Error(UiProblemKind.BrokenJson,Lines.At(Broken),"UTF-8 として読めない字がある。","文字コードを UTF-8 にして保存し直す。");
+            return null;
+        }
+        var Reader=new Utf8JsonReader(Utf8.Span);
+        try {
+            Reader.Read();
+            var Result=Read(ref Reader,Lines,Problems);
+            Reader.Read();
+            return Result;
+        } catch(JsonException Error){
+            var At=Lines.At((int)(Error.LineNumber??0L),(int)(Error.BytePositionInLine??0L));
+            Problems.Error(UiProblemKind.BrokenJson,At,"JSON として読めない。","この場所か直前の、コンマ、引用符、閉じかっこを確かめる。注釈と、最後の要素の後のコンマは書けない。");
+        } catch(InvalidOperationException){
+            // 組になっていない \uD800 などは、字へ直す時に見つかる。
+            Problems.Error(UiProblemKind.BrokenJson,Lines.At((int)Reader.TokenStartIndex),"字に直せない \\u の指定がある。","字をそのまま書く。");
+        }
+        return null;
+    }
+    private static UiJsonNode Read(ref Utf8JsonReader Reader,UiJsonLines Lines,UiProblems Problems){
+        var At=Lines.At((int)Reader.TokenStartIndex);
+        switch(Reader.TokenType){
+            case JsonTokenType.StartObject:{
+                var Members=new List<UiJsonMember>();
+                var Seen=new Dictionary<string,SourceLocation>(StringComparer.Ordinal);
+                while(Reader.Read()&&Reader.TokenType!=JsonTokenType.EndObject){
+                    var Name=Reader.GetString()!;
+                    var NameAt=Lines.At((int)Reader.TokenStartIndex);
+                    Reader.Read();
+                    var Value=Read(ref Reader,Lines,Problems);
+                    if(Seen.TryGetValue(Name,out var First)){
+                        Problems.Error(UiProblemKind.DuplicateKey,NameAt,$"同じ鍵 \"{Name}\" が 2 回ある。",$"{First.Line} 行目の物と 1 つにまとめる。");
+                    }else{
+                        Seen.Add(Name,NameAt);
+                        Members.Add(new(Name,NameAt,Value));
+                    }
+                }
+                return new(JsonValueKind.Object,At,Members:Members);
+            }
+            case JsonTokenType.StartArray:{
+                var Items=new List<UiJsonNode>();
+                while(Reader.Read()&&Reader.TokenType!=JsonTokenType.EndArray){ Items.Add(Read(ref Reader,Lines,Problems)); }
+                return new(JsonValueKind.Array,At,Items:Items);
+            }
+            case JsonTokenType.String:return new(JsonValueKind.String,At,Reader.GetString()!);
+            case JsonTokenType.Number:return new(JsonValueKind.Number,At,Encoding.UTF8.GetString(Reader.ValueSpan));
+            case JsonTokenType.True:return new(JsonValueKind.True,At);
+            case JsonTokenType.False:return new(JsonValueKind.False,At);
+            default:return new(JsonValueKind.Null,At);
+        }
+    }
+}
+/// <summary>バイトの位置から、行と列（どちらも 1 から）を求める。</summary>
+internal sealed class UiJsonLines {
+    private readonly ReadOnlyMemory<byte>Utf8;
+    private readonly string File;
+    private readonly List<int>Starts=[0];
+    internal UiJsonLines(ReadOnlyMemory<byte>Utf8,string File){
+        this.Utf8=Utf8;
+        this.File=File;
+        var Bytes=Utf8.Span;
+        for(var Index=0;Index<Bytes.Length;Index++){
+            if(Bytes[Index]==(byte)'\n'){ this.Starts.Add(Index+1); }
+        }
+    }
+    internal SourceLocation At(int Offset){
+        var Line=this.Starts.BinarySearch(Offset);
+        if(Line<0){ Line=~Line-1; }
+        return this.At(Line,Offset-this.Starts[Line]);
+    }
+    internal SourceLocation At(int Line,int BytesInLine){
+        Line=Math.Min(Line,this.Starts.Count-1);
+        var Start=this.Starts[Line];
+        var Length=Math.Min(BytesInLine,this.Utf8.Length-Start);
+        return new(this.File,Line+1,Encoding.UTF8.GetCharCount(this.Utf8.Span.Slice(Start,Length))+1);
+    }
+    internal int?FirstBrokenByte(){
+        var Bytes=this.Utf8.Span;
+        if(System.Text.Unicode.Utf8.IsValid(Bytes)){ return null; }
+        var Offset=0;
+        while(Rune.DecodeFromUtf8(Bytes[Offset..],out _,out var Consumed)==System.Buffers.OperationStatus.Done){ Offset+=Consumed; }
+        return Offset;
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-25T12:17:03Z",
+  "sourceFingerprint": "de7d2a779e8f086e23f419d30a6fddc49d161ab77bbfc4e549115f39366b2fe1",
+  "freezeFingerprint": "9978eb70232309b8b834cf938c01e421c0d4aac1c0779290fc595fdfc081520a",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "build-web",
+    "build-game",
+    "volumes",
+    "smoke",
+    "portable",
+    "pictures",
+    "cost"
+  ],
+  "mutants": [
+    "few-rounds",
+    "wrong-push",
+    "one-tick",
+    "read-after-move",
+    "smoke-follows",
+    "own-side",
+    "keep-last-owner",
+    "web-ignore-wall",
+    "double-fire",
+    "whole-volume"
+  ]
+}

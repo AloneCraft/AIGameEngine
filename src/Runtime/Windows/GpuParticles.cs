@@ -5,6 +5,7 @@ using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Server;
 using CSharpGameEngine.Runtime.Animation;
+using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>
 /// GPU で動かす、たくさんの粒子（最大 <see cref="StageParticleField.MaximumCapacity"/> 個）。光る粒と、光を受ける煙を出せる。
@@ -161,7 +162,13 @@ internal struct GpuParticlesUpdate:ISystem {
     public void Update(Entity Entity,in GpuParticles Particles,ref GpuParticlesRuntime Runtime,GpuEffectCollector Collector,EngineHost Host,ref State State){
         if(Host.Renderer is null||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
             ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success){ return; }
-        var Place=new Logical.Vector3(World.M41,World.M42,World.M43);
+        Emit(GpuEffectCollector.KeyOf(Entity,0u),in Particles,ref Runtime,new(World.M41,World.M42,World.M43),View.Translation,in View,Collector,State.FrameDeltaSeconds);
+    }
+    /// <summary>1 組の粒子を 1 フレーム進める。</summary>
+    /// <param name="Place">粒子の固定点を決める、世界の場所。</param>
+    /// <param name="Seen">描画の座標での <paramref name="Place"/>。</param>
+    /// <param name="View">粒子が出る所の、描画の座標への行列。</param>
+    internal static void Emit(ulong Key,in GpuParticles Particles,ref GpuParticlesRuntime Runtime,Logical.Vector3 Place,Vector3 Seen,in Matrix4x4 View,GpuEffectCollector Collector,float FrameSeconds){
         var Shift=Vector3.Zero;
         if(!Runtime.Started){
             Runtime.Started=true;
@@ -174,7 +181,7 @@ internal struct GpuParticlesUpdate:ISystem {
             Runtime.Anchor=Place;
             Origin=Vector3.Zero;
         }
-        var Step=Math.Clamp(State.FrameDeltaSeconds,0f,0.1f);
+        var Step=Math.Clamp(FrameSeconds,0f,0.1f);
         var Capacity=Math.Clamp(Particles.Capacity,1,StageParticleField.MaximumCapacity);
         Runtime.Clock+=Step;
         Runtime.Serial++;
@@ -190,15 +197,15 @@ internal struct GpuParticlesUpdate:ISystem {
         static Vector4 With(Vector3 Value,float W)=>new(Value,W);
         static Vector3 Axis(float R,float U,float F){ var Value=new Vector3(R,U,F);return Value.LengthSquared()>1e-12f?Vector3.Normalize(Value):Vector3.Zero; }
         var Light=Particles.Look==StageParticleLook.Glow?MathF.Max(Particles.Brightness,0f):1f;
-        var AnchorPlace=View.Translation-Origin;
+        var AnchorPlace=Seen-Origin;
         StageParticleSettings Settings=new(){
             Clock=new(Step,Runtime.Clock,0f,Math.Max(Particles.PerSource,1)),
             RightAndShape=With(Axis(View.M11,View.M12,View.M13),Particles.RoundArea?1f:0f),
             UpAndSpeed=With(Axis(View.M21,View.M22,View.M23),Particles.Speed),
             ForwardAndSpeedJitter=With(Axis(View.M31,View.M32,View.M33),Particles.SpeedJitter),
-            OriginAndSpread=With(Origin,Particles.Spread),
+            OriginAndSpread=With(Origin+(View.Translation-Seen),Particles.Spread),
             AreaAndLifetime=With(Particles.Area,MathF.Max(Particles.Lifetime,1e-3f)),
-            LifeJitterGravityDragInherit=new(Math.Clamp(Particles.LifetimeJitter,0f,0.99f),Particles.Gravity,MathF.Max(Particles.Drag,0f),Particles.Inherit),
+            LifeJitterGravityDragInherit=new(Math.Clamp(Particles.LifetimeJitter,0f,0.99f),-GravityQuery.VisualToward(Particles.Gravity).Y,MathF.Max(Particles.Drag,0f),Particles.Inherit),
             WindAndTurbulence=With(Particles.Wind,Particles.Turbulence),
             TurbulenceVortexAttract=new(Particles.TurbulenceDetail,Particles.TurbulenceSpeed,Particles.Vortex,Particles.Attraction),
             AttractAndSlide=With(Vector3.Transform(Particles.Attractor,View)-AnchorPlace,Math.Clamp(Particles.Slide,0f,1f)),
@@ -208,7 +215,7 @@ internal struct GpuParticlesUpdate:ISystem {
             EndColor=With(Particles.EndColor*Light,Math.Clamp(Particles.EndOpacity,0f,1f)),
             Shift=With(Shift,Math.Clamp(Particles.Scatter,0f,1f)),
         };
-        Collector.Add(Particles.Name,Particles.Source,new StageParticleField(GpuEffectCollector.KeyOf(Entity,0u),Capacity,Particles.Look,Particles.Handoff,0ul,Runtime.Serial,First,Born,Particles.Seed,Settings));
+        Collector.Add(Particles.Name,Particles.Source,new StageParticleField(Key,Capacity,Particles.Look,Particles.Handoff,0ul,Runtime.Serial,First,Born,Particles.Seed,Settings));
     }
 }
 [SystemPhase(SystemPhase.Presentation)]

@@ -159,3 +159,9 @@ internal static class UnrealText{
         return Result.ToString();
     }
 }
+internal static class ArrayText{
+    /// <summary><c>Name(0)</c>、<c>Name(1)</c> と並ぶ項目。UE は既定と同じ項目を書かないので、番号は飛ぶことがある。</summary>
+    internal static IEnumerable<(int Index,string Text)> Rows(this UnrealObject Object,string Name)=>Object.Properties
+        .Where(Item=>Item.Key.StartsWith(Name+"(",StringComparison.Ordinal))
+        .Select(Item=>((int)UnrealText.Number(Item.Key[(Name.Length+1)..^1],0),Item.Value)).OrderBy(static Item=>Item.Item1);
+}

@@ -26,6 +26,8 @@ public sealed unsafe partial class StageRenderer {
         this.SceneCaptures.AddRange(Captures);
     }
     private void RecordSceneCaptures(){
+        this.RecordScreenPanels();
+        this.RecordCanvases();
         if(this.SceneCaptures.Count==0||this.PresentationMode!=RenderPresentationMode.Lit||this.DirectionalShadows.Compare){ return; }
         var Count=Math.Min(this.SceneCaptures.Count,RenderSceneCapture.MaximumPerFrame);
         for(var Index=0;Index<Count;Index++){
@@ -91,6 +93,8 @@ public sealed unsafe partial class StageRenderer {
         // 画面から求めた遮蔽と間接光は、主カメラの画素にしか合わない。
         *(float*)(Target+FrameAmbientOcclusionOffset)=0f;
         *(Vector4*)(Target+FrameLumenParamsOffset)=Vector4.Zero;
+        // 光の筋は主カメラの絵にだけ描く。
+        *(Vector4*)(Target+FrameVolumetricFogParamsOffset)=Vector4.Zero;
         var Grid=(uint*)(Target+FrameForwardPlusGridOffset);
         Grid[0]=1;
         Grid[1]=1;

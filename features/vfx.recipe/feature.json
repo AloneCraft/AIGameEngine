@@ -1,0 +1,252 @@
+{
+  "feature": "vfx.recipe",
+  "purpose": "C# で書いた作り方と種から、形、点の動き、動く絵をビルドの前に計算し、ふつうの素材として使えるようにする",
+  "outOfScope": [
+    "作り方をノードの画面で組み立てること",
+    "Houdini のファイルを読むこと",
+    "焼いた動きに、影と当たり以外の物理をつなぐこと",
+    "点の数が途中で変わる動き",
+    "焼いた動きと Sprite を、ブラウザーと Android で描くこと",
+    "違う機種の CPU どうしで、1 ビットも違わない素材にすること"
+  ],
+  "invariants": [
+    "同じ種と設定からは、何度焼いても同じファイルになる",
+    "再生した点と計算した点の差は、作り方に書いた幅を超えない",
+    "焼いた結果は、エンジンがもともと読める素材か、上限のあるファイルにする",
+    "変わっていない作り方は焼き直さない",
+    "作り方の誤りは、ファイルと行を付けてビルドの誤りにする",
+    "ゲームの ECS の状態は変えない"
+  ],
+  "oracle": [
+    "焼く前の計算をそのまま動かした点と形",
+    "エンジンの glTF の読み取り",
+    "式で答えが分かる絵"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/視覚効果/lv1.md",
+    "Document/視覚効果/計算の作り方/lv2.md",
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "plugins/Recipes",
+    "plugins/Smoke/Runtime",
+    "src/Runtime/Effects",
+    "src/Runtime/Windows/ProceduralShape.cs",
+    "src/Runtime/Windows/RenderRoster.cs",
+    "src/Cooking",
+    "tools/Cook.Cli"
+  ],
+  "frozen": [
+    "tests/作り方のテスト/RecipeCookerSpec.cs",
+    "tests/作り方のテスト/MotionClipSpec.cs",
+    "tests/作り方のテスト/MotionSurfaceSpec.cs",
+    "tests/作り方のテスト/道具",
+    "tests/作り方のテスト/見本",
+    "tests/EffectRecipeProbe/Probe.cs",
+    "tests/EffectRecipeProbe/Recipes",
+    "tests/EffectRecipeProbe/Scenes",
+    "tests/EffectRecipeProbe/Assets/Rock.cgerecipe",
+    "tests/EffectRecipeProbe/Assets/OtherRock.cgerecipe",
+    "tests/EffectRecipeProbe/Assets/Flag.cgerecipe",
+    "tests/EffectRecipeProbe/Assets/Smoke.cgerecipe",
+    "tests/EngineProbe/EffectRecipeProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "焼く側と試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/作り方のテスト/作り方のテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "ビルドの途中で作り方を焼き、その素材を使うゲームができる",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EffectRecipeProbe/EffectRecipeProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "same",
+      "stage": 2,
+      "purpose": "同じ種からは同じバイト列、違う種からは違う物になる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/作り方のテスト/作り方のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~RecipeCookerSpec.Cook",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 3
+    },
+    {
+      "id": "shape",
+      "stage": 2,
+      "purpose": "焼いた .glb をエンジンの読み取りで読むと、元の形に戻る",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/作り方のテスト/作り方のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~RecipeCookerSpec.Shape",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 1
+    },
+    {
+      "id": "motion",
+      "stage": 2,
+      "purpose": "再生した点は、計算した点と決めた幅で合い、くり返しがつながる。面の向きも正しい",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/作り方のテスト/作り方のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~RecipeCookerSpec.Motion|FullyQualifiedName~MotionClipSpec|FullyQualifiedName~MotionSurfaceSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 6
+    },
+    {
+      "id": "picture",
+      "stage": 3,
+      "purpose": "動く絵のコマの並び、色、くり返しのつなぎ目が正しい",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/作り方のテスト/作り方のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~RecipeCookerSpec.Picture",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 1
+    },
+    {
+      "id": "mistakes",
+      "stage": 3,
+      "purpose": "誤りは、直す所の分かる知らせになり、何も書かない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/作り方のテスト/作り方のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~RecipeCookerSpec.Mistakes",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 1
+    },
+    {
+      "id": "pictures",
+      "stage": 4,
+      "purpose": "焼いた石、旗、煙がゲームに出て、時刻とコマで変わり、旗はくり返す",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "effects.recipe",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "rockPixels",
+          "op": "ge",
+          "value": 20000
+        },
+        {
+          "measure": "flagGreenPixels",
+          "op": "ge",
+          "value": 6000
+        },
+        {
+          "measure": "flagMovedPixels",
+          "op": "ge",
+          "value": 3000
+        },
+        {
+          "measure": "flagLoopChangedPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "flamePixels",
+          "op": "ge",
+          "value": 2000
+        },
+        {
+          "measure": "smokeMovedPixels",
+          "op": "ge",
+          "value": 3000
+        }
+      ]
+    }
+  ]
+}

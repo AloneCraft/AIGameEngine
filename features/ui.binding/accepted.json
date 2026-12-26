@@ -1,0 +1,35 @@
+{
+  "utc": "2026-12-25T18:41:25Z",
+  "sourceFingerprint": "eb02ac3d2a2c9cf52388f90cc6ee95c5c499b9498484780ded2193aee21a9698",
+  "freezeFingerprint": "d7fcbae761e51b18f493ad69daee99972e656592759921344538be6188cacd31",
+  "checks": [
+    "build-ui-tests",
+    "build-generator-tests",
+    "build-tests",
+    "build-probe",
+    "build-game",
+    "values",
+    "files",
+    "names",
+    "events",
+    "image",
+    "game-build",
+    "saving",
+    "cost"
+  ],
+  "mutants": [
+    "order-reversed",
+    "reveal-never-restarts",
+    "gone-row-selects-first",
+    "wrong-type-accepted",
+    "receiver-stays-in-ticks",
+    "signal-twice",
+    "many-reads-first",
+    "position-not-saved",
+    "reveal-not-saved",
+    "only-one-row",
+    "mistake-without-place",
+    "hidden-menu-shown",
+    "same-screen-shares-values"
+  ]
+}

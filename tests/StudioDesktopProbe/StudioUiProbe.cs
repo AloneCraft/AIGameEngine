@@ -222,6 +222,37 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
             Math.Abs(A.X-B.X)<=Within&&Math.Abs(A.Y-B.Y)<=Within&&Math.Abs(A.Right-B.Right)<=Within&&Math.Abs(A.Bottom-B.Bottom)<=Within;
     }
 
+    /// <summary>起動した後に Windows の設定が変わっても従い、止まった理由を示す。OS の設定には触れず、読み方だけを置き換える。</summary>
+    private async Task CheckSystemMotion(){
+        var Motion=this.Find<CheckBox>("Motion");
+        var Light=this.Find<FrameworkElement>("RowLight");
+        var Allowed=true;
+        Inner("UiMotion").GetProperty("SystemAllows",All)!.SetValue(null,(Func<bool>)(()=>Allowed));
+        var Reason=this.Find<TextBlock>("MotionReason");
+        var Viewport=typeof(StudioPage).GetField("NavigationPreview",All)!.GetValue(this.Page)!;
+        bool Moves()=>(bool)Viewport.GetType().GetProperty("Moving",All)!.GetValue(Viewport)!;
+        bool Saved()=>(bool)JsonNode.Parse(File.ReadAllText(Path.Combine(Output,"studio-settings.json")))!["motion"]!;
+        void Toggle()=>((IToggleProvider)new CheckBoxAutomationPeer(Motion)).Toggle();
+        string State()=>$" 動き: {Moves()}、行の光: {Light.Visibility}、理由: {Reason.Visibility}";
+        // 光は次の描き直しで出る。
+        await Task.Delay(1300);
+        Require(Moves()&&Light.Visibility==Visibility.Visible&&Reason.Visibility==Visibility.Collapsed,"Windows の設定がオンなのに、動きが止まっています。"+State());
+        Allowed=false;
+        await Task.Delay(1300);
+        Require(!Moves()&&Light.Visibility==Visibility.Collapsed,"Windows の設定をオフにしても、動きが止まりません。"+State());
+        Require(Motion.IsChecked==true&&Reason.Visibility==Visibility.Visible,"Windows の設定で止まった理由が出ません。");
+        await this.Click(this.Find<Button>("DisplayMenuButton"));
+        await this.Picture("motion-stopped-by-windows");
+        await this.Press(VirtualKey.Escape);
+        Toggle();
+        Require(Reason.Visibility==Visibility.Collapsed&&!Saved(),"利用者が切ったときの表示か保存が違います。");
+        Toggle();
+        Require(Reason.Visibility==Visibility.Visible&&Saved(),"Windows の設定で止まっている間に、利用者の「オン」が保存されません。");
+        Allowed=true;
+        await Task.Delay(1300);
+        Require(Moves()&&Light.Visibility==Visibility.Visible&&Reason.Visibility==Visibility.Collapsed,"Windows の設定をオンに戻しても、動きが戻りません。"+State());
+    }
+
     private const System.Reflection.BindingFlags All=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic;
     private static Type Inner(string Name)=>typeof(StudioPage).Assembly.GetType("AIGameEngine.Studio."+Name,true)!;
     private static void SetScale(int Percent)=>Inner("UiScale").GetMethod("Set",All)!.Invoke(null,[Percent]);
@@ -303,6 +334,8 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         Nodes.SelectedItem=Nodes.Items.Cast<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id=="lamp");
         await Task.Delay(100);
         await this.CheckIcons();
+        // メニューを開くと次の配置が重くなるので、滑らかさを測る試験の後に置く。
+        await this.CheckSystemMotion();
         var Cards=this.Find<StackPanel>("ComponentCards").Children.Cast<Expander>().ToArray();
         Require(Cards.Select(Card=>(string)Card.Header).SequenceEqual(["Transform","ProbeLamp"]),"部品の並びが一致しません。");
         Cards[1].IsExpanded=true;
@@ -491,7 +524,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
             "古い型を使っていることが詳細に出ません。");
         this.Named<TextBox>("Position.U");
         // 作業中は画面を操作できなくする。終わった後も、選んでいた行が見分けられること。
-        while(!this.Page.IsEnabled){await Task.Delay(30,Limit.Token);}
+        while(!this.Find<ContentControl>("WorkArea").IsEnabled){await Task.Delay(30,Limit.Token);}
         await this.Picture("build-failed");
         foreach(var List in new[]{Files,Nodes}){
             var Marked=List.Items.Select(Item=>List.ContainerFromItem(Item)).OfType<ListViewItem>().Where(Item=>

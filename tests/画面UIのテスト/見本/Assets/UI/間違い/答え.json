@@ -1,0 +1,315 @@
+[
+  { "files": ["壊れたJSON.cgeui"], "problems": [
+    {"file": "壊れたJSON.cgeui", "line": 3, "kind": "BrokenJson", "fix": "コンマ"}
+  ] },
+  { "files": ["形式の名前.cgeui"], "problems": [
+    {"file": "形式の名前.cgeui", "line": 2, "kind": "WrongSchema", "fix": "cge-ui/1"}
+  ] },
+  { "files": ["同じ鍵.cgeui"], "problems": [
+    {"file": "同じ鍵.cgeui", "line": 6, "kind": "DuplicateKey", "fix": "5 行目"}
+  ] },
+  { "files": ["知らない言葉.cgeui"], "problems": [
+    {"file": "知らない言葉.cgeui", "line": 3, "kind": "UnknownWord", "fix": "\"cancel\" と書く"},
+    {"file": "知らない言葉.cgeui", "line": 5, "kind": "UnknownWord", "fix": "\"item\" と書く"},
+    {"file": "知らない言葉.cgeui", "line": 6, "kind": "UnknownWord", "fix": "\"text\" と書く"},
+    {"file": "知らない言葉.cgeui", "line": 7, "kind": "UnknownWord", "fix": "\"text\" と書く"},
+    {"file": "知らない言葉.cgeui", "line": 8, "kind": "UnknownWord", "fix": "\"action\" と書く"},
+    {"file": "知らない言葉.cgeui", "line": 9, "kind": "UnknownWord", "fix": "使えるのは"}
+  ] },
+  { "files": ["見た目を書いた.cgeui"], "problems": [
+    {"file": "見た目を書いた.cgeui", "line": 5, "kind": "Misplaced", "fix": "見た目ファイル"},
+    {"file": "見た目を書いた.cgeui", "line": 6, "kind": "Misplaced", "fix": "見た目ファイル"},
+    {"file": "見た目を書いた.cgeui", "line": 7, "kind": "Misplaced", "fix": "見た目ファイル"},
+    {"file": "見た目を書いた.cgeui", "line": 8, "kind": "Misplaced", "fix": "見た目ファイル"}
+  ] },
+  { "files": ["使えない種類.cgeui"], "problems": [
+    {"file": "使えない種類.cgeui", "line": 5, "kind": "Misplaced", "fix": "入れ子"},
+    {"file": "使えない種類.cgeui", "line": 8, "kind": "Misplaced", "fix": "gauge、slider"},
+    {"file": "使えない種類.cgeui", "line": 9, "kind": "Misplaced", "fix": "text"},
+    {"file": "使えない種類.cgeui", "line": 10, "kind": "Misplaced", "fix": "screen"},
+    {"file": "使えない種類.cgeui", "line": 11, "kind": "Misplaced", "fix": "menu"},
+    {"file": "使えない種類.cgeui", "line": 13, "kind": "Misplaced", "fix": "action"},
+    {"file": "使えない種類.cgeui", "line": 14, "kind": "Misplaced", "fix": "item"},
+    {"file": "使えない種類.cgeui", "line": 15, "kind": "Misplaced", "fix": "item、group、value、gauge、image"},
+    {"file": "使えない種類.cgeui", "line": 17, "kind": "Misplaced", "fix": "repeat"}
+  ] },
+  { "files": ["足りない項目.cgeui"], "problems": [
+    {"file": "足りない項目.cgeui", "line": 4, "kind": "MissingEntry", "fix": "\"name\""},
+    {"file": "足りない項目.cgeui", "line": 5, "kind": "MissingEntry", "fix": "\"kind\""},
+    {"file": "足りない項目.cgeui", "line": 6, "kind": "MissingEntry", "fix": "\"step\""},
+    {"file": "足りない項目.cgeui", "line": 7, "kind": "MissingEntry", "fix": "\"max\""},
+    {"file": "足りない項目.cgeui", "line": 8, "kind": "MissingEntry", "fix": "\"source\""},
+    {"file": "足りない項目.cgeui", "line": 9, "kind": "MissingEntry", "fix": "\"value\""},
+    {"file": "足りない項目.cgeui", "line": 10, "kind": "MissingEntry", "fix": "\"text\""},
+    {"file": "足りない項目.cgeui", "line": 11, "kind": "MissingEntry", "fix": "\"action\""},
+    {"file": "足りない項目.cgeui", "line": 12, "kind": "MissingEntry", "fix": "\"value\""}
+  ] },
+  { "files": ["値の形.cgeui"], "problems": [
+    {"file": "値の形.cgeui", "line": 3, "kind": "WrongValue", "fix": "true か false"},
+    {"file": "値の形.cgeui", "line": 4, "kind": "WrongValue", "fix": "イベント"},
+    {"file": "値の形.cgeui", "line": 7, "kind": "WrongValue", "fix": "{型.項目}"},
+    {"file": "値の形.cgeui", "line": 8, "kind": "WrongValue", "fix": "1 文字"},
+    {"file": "値の形.cgeui", "line": 9, "kind": "WrongValue", "fix": "別の名前"},
+    {"file": "値の形.cgeui", "line": 10, "kind": "WrongValue", "fix": "\"\""},
+    {"file": "値の形.cgeui", "line": 11, "kind": "WrongValue", "fix": "閉じて"},
+    {"file": "値の形.cgeui", "line": 12, "kind": "WrongValue", "fix": "{型.項目}"},
+    {"file": "値の形.cgeui", "line": 13, "kind": "WrongValue", "fix": "repeat"},
+    {"file": "値の形.cgeui", "line": 14, "kind": "WrongValue", "fix": "イベント"},
+    {"file": "値の形.cgeui", "line": 15, "kind": "MissingEntry", "fix": "\"event\""},
+    {"file": "値の形.cgeui", "line": 16, "kind": "WrongValue", "fix": "イベント"},
+    {"file": "値の形.cgeui", "line": 17, "kind": "WrongValue", "fix": "true か false"},
+    {"file": "値の形.cgeui", "line": 18, "kind": "WrongValue", "fix": "エンジン"},
+    {"file": "値の形.cgeui", "line": 19, "kind": "WrongValue", "fix": "{型.項目}"},
+    {"file": "値の形.cgeui", "line": 21, "kind": "WrongValue", "fix": "min より大きい"},
+    {"file": "値の形.cgeui", "line": 22, "kind": "WrongValue", "fix": "0 より大きい"},
+    {"file": "値の形.cgeui", "line": 23, "kind": "WrongValue", "fix": "0 より大きい"},
+    {"file": "値の形.cgeui", "line": 24, "kind": "WrongValue", "fix": "型の名前"},
+    {"file": "値の形.cgeui", "line": 24, "kind": "WrongValue", "fix": "{行."},
+    {"file": "値の形.cgeui", "line": 25, "kind": "WrongValue", "fix": "{行.項目}"},
+    {"file": "値の形.cgeui", "line": 26, "kind": "WrongValue", "fix": "Assets/"},
+    {"file": "値の形.cgeui", "line": 27, "kind": "WrongValue", "fix": "/"},
+    {"file": "値の形.cgeui", "line": 28, "kind": "WrongValue", "fix": "A から Z"},
+    {"file": "値の形.cgeui", "line": 29, "kind": "WrongValue", "fix": "{ \"kind\""}
+  ] },
+  { "files": ["名前の重なり.cgeui"], "problems": [
+    {"file": "名前の重なり.cgeui", "line": 6, "kind": "DuplicateName", "fix": "4 行目"},
+    {"file": "名前の重なり.cgeui", "line": 7, "kind": "DuplicateName", "fix": "2 行目"}
+  ] },
+  { "files": ["メニューが2つ.cgeui"], "problems": [
+    {"file": "メニューが2つ.cgeui", "line": 6, "kind": "Placement", "fix": "1 つ"},
+    {"file": "メニューが2つ.cgeui", "line": 8, "kind": "Placement", "fix": "一番外側"}
+  ] },
+  { "files": ["メニューの外の項目.cgeui"], "problems": [
+    {"file": "メニューの外の項目.cgeui", "line": 8, "kind": "Placement", "fix": "メニューの中"},
+    {"file": "メニューの外の項目.cgeui", "line": 9, "kind": "Placement", "fix": "メニューの中"}
+  ] },
+  { "files": ["繰り返しの中.cgeui"], "problems": [
+    {"file": "繰り返しの中.cgeui", "line": 6, "kind": "Placement", "fix": "repeat"},
+    {"file": "繰り返しの中.cgeui", "line": 7, "kind": "Placement", "fix": "repeat"},
+    {"file": "繰り返しの中.cgeui", "line": 8, "kind": "Placement", "fix": "repeat"},
+    {"file": "繰り返しの中.cgeui", "line": 9, "kind": "DuplicateAccess", "fix": "repeat"}
+  ] },
+  { "files": ["一字ずつが2つ.cgeui"], "problems": [
+    {"file": "一字ずつが2つ.cgeui", "line": 5, "kind": "Placement", "fix": "1 つ"}
+  ] },
+  { "files": ["選ぶ字の重なり.cgeui"], "problems": [
+    {"file": "選ぶ字の重なり.cgeui", "line": 7, "kind": "DuplicateAccess", "fix": "保存"}
+  ] },
+  { "files": ["同じ鍵.cgeuitheme"], "problems": [
+    {"file": "同じ鍵.cgeuitheme", "line": 6, "kind": "DuplicateKey", "fix": "4 行目"}
+  ] },
+  { "files": ["知らない言葉.cgeuitheme"], "problems": [
+    {"file": "知らない言葉.cgeuitheme", "line": 3, "kind": "UnknownWord", "fix": "\"rules\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 5, "kind": "UnknownWord", "fix": "\"item\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "\"selected\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 8, "kind": "UnknownWord", "fix": "\"color\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 9, "kind": "UnknownWord", "fix": "\"fill\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 10, "kind": "UnknownWord", "fix": "使えるのは"},
+    {"file": "知らない言葉.cgeuitheme", "line": 11, "kind": "UnknownWord", "fix": "\"color\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 12, "kind": "UnknownWord", "fix": "\"shortcut\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 13, "kind": "UnknownWord", "fix": "\"size\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 16, "kind": "UnknownWord", "fix": "\"column\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 17, "kind": "UnknownWord", "fix": "\"top-left\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 18, "kind": "UnknownWord", "fix": "beside"},
+    {"file": "知らない言葉.cgeuitheme", "line": 20, "kind": "UnknownWord", "fix": "\"smooth\" と書く"}
+  ] },
+  { "files": ["鍵の形.cgeuitheme"], "problems": [
+    {"file": "鍵の形.cgeuitheme", "line": 4, "kind": "WrongValue", "fix": "item@2"},
+    {"file": "鍵の形.cgeuitheme", "line": 5, "kind": "WrongValue", "fix": "item#保存"},
+    {"file": "鍵の形.cgeuitheme", "line": 6, "kind": "WrongValue", "fix": "item#名前"},
+    {"file": "鍵の形.cgeuitheme", "line": 7, "kind": "WrongValue", "fix": "item#保存"},
+    {"file": "鍵の形.cgeuitheme", "line": 8, "kind": "Misplaced", "fix": "screen"},
+    {"file": "鍵の形.cgeuitheme", "line": 9, "kind": "Misplaced", "fix": "cursor"},
+    {"file": "鍵の形.cgeuitheme", "line": 10, "kind": "Misplaced", "fix": "open"},
+    {"file": "鍵の形.cgeuitheme", "line": 11, "kind": "Misplaced", "fix": "closed"},
+    {"file": "鍵の形.cgeuitheme", "line": 12, "kind": "UnknownWord", "fix": "selected"}
+  ] },
+  { "files": ["書けない所.cgeuitheme"], "problems": [
+    {"file": "書けない所.cgeuitheme", "line": 5, "kind": "Misplaced", "fix": "押せる種類"},
+    {"file": "書けない所.cgeuitheme", "line": 6, "kind": "Misplaced", "fix": "label"},
+    {"file": "書けない所.cgeuitheme", "line": 7, "kind": "Misplaced", "fix": "menu"},
+    {"file": "書けない所.cgeuitheme", "line": 8, "kind": "Misplaced", "fix": "menu、group"},
+    {"file": "書けない所.cgeuitheme", "line": 11, "kind": "Misplaced", "fix": "押せる種類"},
+    {"file": "書けない所.cgeuitheme", "line": 12, "kind": "Misplaced", "fix": "item"},
+    {"file": "書けない所.cgeuitheme", "line": 14, "kind": "Misplaced", "fix": "item"},
+    {"file": "書けない所.cgeuitheme", "line": 15, "kind": "Misplaced", "fix": "menu、group"},
+    {"file": "書けない所.cgeuitheme", "line": 18, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "書けない所.cgeuitheme", "line": 19, "kind": "Misplaced", "fix": "item"},
+    {"file": "書けない所.cgeuitheme", "line": 20, "kind": "Misplaced", "fix": "gauge"},
+    {"file": "書けない所.cgeuitheme", "line": 21, "kind": "Misplaced", "fix": "cursor"}
+  ] },
+  { "files": ["状態の差.cgeuitheme"], "problems": [
+    {"file": "状態の差.cgeuitheme", "line": 5, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 6, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 7, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 8, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 9, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 10, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 11, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 12, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 13, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 16, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 19, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 20, "kind": "WrongState", "fix": "状態の無い鍵"},
+    {"file": "状態の差.cgeuitheme", "line": 23, "kind": "WrongState", "fix": "\"x\""},
+    {"file": "状態の差.cgeuitheme", "line": 24, "kind": "WrongState", "fix": "item:closed"}
+  ] },
+  { "files": ["引き直し.cgeuitheme"], "problems": [
+    {"file": "引き直し.cgeuitheme", "line": 5, "kind": "WrongEvery", "fix": "every を消す"},
+    {"file": "引き直し.cgeuitheme", "line": 6, "kind": "WrongEvery", "fix": "every を消す"},
+    {"file": "引き直し.cgeuitheme", "line": 7, "kind": "WrongEvery", "fix": "every を消す"},
+    {"file": "引き直し.cgeuitheme", "line": 8, "kind": "WrongEvery", "fix": "every を消す"},
+    {"file": "引き直し.cgeuitheme", "line": 10, "kind": "WrongEvery", "fix": "every を消す"},
+    {"file": "引き直し.cgeuitheme", "line": 15, "kind": "MissingEntry", "fix": "\"every\""},
+    {"file": "引き直し.cgeuitheme", "line": 16, "kind": "WrongValue", "fix": "\"open\""},
+    {"file": "引き直し.cgeuitheme", "line": 17, "kind": "WrongValue", "fix": "\"open\""}
+  ] },
+  { "files": ["値の形.cgeuitheme"], "problems": [
+    {"file": "値の形.cgeuitheme", "line": 3, "kind": "WrongValue", "fix": "整数"},
+    {"file": "値の形.cgeuitheme", "line": 5, "kind": "WrongValue", "fix": "#RRGGBB"},
+    {"file": "値の形.cgeuitheme", "line": 6, "kind": "WrongValue", "fix": "$"},
+    {"file": "値の形.cgeuitheme", "line": 7, "kind": "WrongValue", "fix": "色、寸法、字体"},
+    {"file": "値の形.cgeuitheme", "line": 9, "kind": "WrongValue", "fix": "Assets/"},
+    {"file": "値の形.cgeuitheme", "line": 11, "kind": "WrongValue", "fix": "{0}"},
+    {"file": "値の形.cgeuitheme", "line": 12, "kind": "WrongValue", "fix": "{0}"},
+    {"file": "値の形.cgeuitheme", "line": 14, "kind": "WrongValue", "fix": "0 以上"},
+    {"file": "値の形.cgeuitheme", "line": 17, "kind": "WrongValue", "fix": "#RRGGBB"},
+    {"file": "値の形.cgeuitheme", "line": 18, "kind": "WrongValue", "fix": "#RRGGBB"},
+    {"file": "値の形.cgeuitheme", "line": 19, "kind": "WrongValue", "fix": "0 から 1"},
+    {"file": "値の形.cgeuitheme", "line": 20, "kind": "WrongValue", "fix": "0 より大きい"},
+    {"file": "値の形.cgeuitheme", "line": 21, "kind": "WrongValue", "fix": "[横, 縦]"},
+    {"file": "値の形.cgeuitheme", "line": 22, "kind": "WrongValue", "fix": "\"full\""},
+    {"file": "値の形.cgeuitheme", "line": 23, "kind": "WrongValue", "fix": "小さい方"},
+    {"file": "値の形.cgeuitheme", "line": 24, "kind": "WrongValue", "fix": "[小さい方, 大きい方]"},
+    {"file": "値の形.cgeuitheme", "line": 25, "kind": "WrongValue", "fix": "1 つ以上"},
+    {"file": "値の形.cgeuitheme", "line": 26, "kind": "WrongValue", "fix": "1 つ以上"},
+    {"file": "値の形.cgeuitheme", "line": 27, "kind": "WrongValue", "fix": "\"pick\""},
+    {"file": "値の形.cgeuitheme", "line": 27, "kind": "WrongValue", "fix": "数"},
+    {"file": "値の形.cgeuitheme", "line": 28, "kind": "WrongValue", "fix": ".cgefont"},
+    {"file": "値の形.cgeuitheme", "line": 29, "kind": "WrongValue", "fix": "0 以上"},
+    {"file": "値の形.cgeuitheme", "line": 30, "kind": "WrongValue", "fix": "3 つ以上"},
+    {"file": "値の形.cgeuitheme", "line": 31, "kind": "WrongValue", "fix": "{ }"},
+    {"file": "値の形.cgeuitheme", "line": 32, "kind": "WrongValue", "fix": "{ }"},
+    {"file": "値の形.cgeuitheme", "line": 34, "kind": "WrongValue", "fix": "1 以上の整数"},
+    {"file": "値の形.cgeuitheme", "line": 34, "kind": "WrongValue", "fix": "0 以上"},
+    {"file": "値の形.cgeuitheme", "line": 35, "kind": "WrongValue", "fix": "1 回だけ"},
+    {"file": "値の形.cgeuitheme", "line": 36, "kind": "WrongValue", "fix": "2 段まで"},
+    {"file": "値の形.cgeuitheme", "line": 37, "kind": "WrongValue", "fix": "\"bar\""},
+    {"file": "値の形.cgeuitheme", "line": 38, "kind": "WrongValue", "fix": "parts には書かず"},
+    {"file": "値の形.cgeuitheme", "line": 38, "kind": "WrongValue", "fix": "0 から 1"},
+    {"file": "値の形.cgeuitheme", "line": 39, "kind": "WrongValue", "fix": "true か false"},
+    {"file": "値の形.cgeuitheme", "line": 39, "kind": "WrongValue", "fix": "どれか 1 つ"},
+    {"file": "値の形.cgeuitheme", "line": 40, "kind": "WrongValue", "fix": "{ }"}
+  ] },
+  { "files": ["無い名前.cgeuitheme"], "problems": [
+    {"file": "無い名前.cgeuitheme", "line": 6, "kind": "UnknownName", "fix": "使える"},
+    {"file": "無い名前.cgeuitheme", "line": 7, "kind": "Misplaced", "fix": "scene"},
+    {"file": "無い名前.cgeuitheme", "line": 11, "kind": "UnknownName", "fix": "\"$本文\""},
+    {"file": "無い名前.cgeuitheme", "line": 12, "kind": "WrongValue", "fix": "#RRGGBB"},
+    {"file": "無い名前.cgeuitheme", "line": 14, "kind": "UnknownName", "fix": "\"$赤\""}
+  ] },
+  { "files": ["飾り.cgeuitheme"], "problems": [
+    {"file": "飾り.cgeuitheme", "line": 4, "kind": "WrongValue", "fix": "へこみ"},
+    {"file": "飾り.cgeuitheme", "line": 6, "kind": "MissingEntry", "fix": "\"clip\""},
+    {"file": "飾り.cgeuitheme", "line": 6, "kind": "Misplaced", "fix": "外側"},
+    {"file": "飾り.cgeuitheme", "line": 7, "kind": "MissingEntry", "fix": "\"points\""},
+    {"file": "飾り.cgeuitheme", "line": 8, "kind": "WrongValue", "fix": "どちらか"},
+    {"file": "飾り.cgeuitheme", "line": 9, "kind": "Misplaced", "fix": "\"points\""},
+    {"file": "飾り.cgeuitheme", "line": 10, "kind": "Misplaced", "fix": "\"source\""},
+    {"file": "飾り.cgeuitheme", "line": 11, "kind": "MissingEntry", "fix": "\"rate\""},
+    {"file": "飾り.cgeuitheme", "line": 12, "kind": "UnknownWord", "fix": "front"},
+    {"file": "飾り.cgeuitheme", "line": 13, "kind": "WrongValue", "fix": "."},
+    {"file": "飾り.cgeuitheme", "line": 15, "kind": "DuplicateName", "fix": "7 行目"},
+    {"file": "飾り.cgeuitheme", "line": 19, "kind": "MissingEntry", "fix": "\"points\""},
+    {"file": "飾り.cgeuitheme", "line": 20, "kind": "Misplaced", "fix": "scene"}
+  ] },
+  { "files": ["時間割.cgeuitheme"], "problems": [
+    {"file": "時間割.cgeuitheme", "line": 5, "kind": "WrongValue", "fix": "item:selected"},
+    {"file": "時間割.cgeuitheme", "line": 5, "kind": "MissingEntry", "fix": "\"tracks\""},
+    {"file": "時間割.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "\"opened\" と書く"},
+    {"file": "時間割.cgeuitheme", "line": 7, "kind": "Misplaced", "fix": "changed"},
+    {"file": "時間割.cgeuitheme", "line": 8, "kind": "MissingEntry", "fix": "\"on\""},
+    {"file": "時間割.cgeuitheme", "line": 8, "kind": "WrongValue", "fix": ".wav"},
+    {"file": "時間割.cgeuitheme", "line": 9, "kind": "MissingEntry", "fix": "\"length\""},
+    {"file": "時間割.cgeuitheme", "line": 13, "kind": "ClipEnd", "fix": "[0, 0]"},
+    {"file": "時間割.cgeuitheme", "line": 14, "kind": "ClipEnd", "fix": "0"},
+    {"file": "時間割.cgeuitheme", "line": 15, "kind": "ClipEnd", "fix": "1"},
+    {"file": "時間割.cgeuitheme", "line": 16, "kind": "ClipEnd", "fix": "null"},
+    {"file": "時間割.cgeuitheme", "line": 17, "kind": "WrongValue", "fix": "早い順"},
+    {"file": "時間割.cgeuitheme", "line": 18, "kind": "WrongValue", "fix": "length"},
+    {"file": "時間割.cgeuitheme", "line": 19, "kind": "WrongValue", "fix": "数"},
+    {"file": "時間割.cgeuitheme", "line": 20, "kind": "WrongValue", "fix": "[時刻, 値]"},
+    {"file": "時間割.cgeuitheme", "line": 21, "kind": "UnknownWord", "fix": "shift"},
+    {"file": "時間割.cgeuitheme", "line": 22, "kind": "UnknownName", "fix": "\"label\""},
+    {"file": "時間割.cgeuitheme", "line": 23, "kind": "UnknownName", "fix": "\"decor.三角\""},
+    {"file": "時間割.cgeuitheme", "line": 24, "kind": "Misplaced", "fix": "fill"},
+    {"file": "時間割.cgeuitheme", "line": 25, "kind": "MissingEntry", "fix": "\"keys\""},
+    {"file": "時間割.cgeuitheme", "line": 26, "kind": "MissingEntry", "fix": "\"property\""}
+  ] },
+  { "files": ["手で決めた字.cgeuitheme"], "problems": [
+    {"file": "手で決めた字.cgeuitheme", "line": 4, "kind": "MissingEntry", "fix": "\"for\""},
+    {"file": "手で決めた字.cgeuitheme", "line": 5, "kind": "WrongValue", "fix": "3 字"},
+    {"file": "手で決めた字.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "\"inverted\" と書く"},
+    {"file": "手で決めた字.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "使えるのは"},
+    {"file": "手で決めた字.cgeuitheme", "line": 6, "kind": "WrongValue", "fix": "1 字"}
+  ] },
+  { "files": ["無い土台.cgeuitheme"], "problems": [
+    {"file": "無い土台.cgeuitheme", "line": 3, "kind": "MissingFile", "fix": "Assets/"}
+  ] },
+  { "files": ["土台の土台.cgeuitheme"], "problems": [
+    {"file": "土台の土台.cgeuitheme", "line": 3, "kind": "WrongBase", "fix": "1 つだけ"}
+  ] },
+  { "files": ["古い土台.cgeuitheme"], "problems": [
+    {"file": "古い土台.cgeuitheme", "line": 3, "kind": "WrongBase", "fix": "cge-ui-theme/2"}
+  ] },
+  { "files": ["古い形式.cgeuitheme"], "problems": [
+    {"file": "古い形式.cgeuitheme", "line": 4, "kind": "WrongValue", "fix": "zero or a positive"},
+    {"file": "古い形式.cgeuitheme", "line": 5, "kind": "WrongValue", "fix": "#RRGGBB"}
+  ] },
+  { "files": ["形式の名前.cgeuitheme"], "problems": [
+    {"file": "形式の名前.cgeuitheme", "line": 2, "kind": "WrongSchema", "fix": "cge-ui-theme/2"}
+  ] },
+  { "files": ["組_無い名前.cgeuitheme", "組_画面.cgeui"], "problems": [
+    {"file": "組_無い名前.cgeuitheme", "line": 8, "kind": "UnknownName", "fix": "下"},
+    {"file": "組_無い名前.cgeuitheme", "line": 14, "kind": "UnknownName", "fix": "item#保存"},
+    {"file": "組_無い名前.cgeuitheme", "line": 15, "kind": "UnknownName", "fix": "group#残す"},
+    {"file": "組_無い名前.cgeuitheme", "line": 16, "kind": "UnknownName", "fix": "menu#主"},
+    {"file": "組_無い名前.cgeuitheme", "line": 19, "kind": "UnknownName", "fix": "item#別名"},
+    {"file": "組_無い名前.cgeuitheme", "line": 25, "kind": "UnknownName", "fix": "保存"},
+    {"file": "組_無い名前.cgeuitheme", "line": 26, "kind": "UnknownName", "fix": "字のある部品"},
+    {"file": "組_無い名前.cgeuitheme", "line": 29, "kind": "UnknownName", "fix": "item#別名"}
+  ] },
+  { "files": ["組_印と単位.cgeuitheme", "組_印と単位.cgeui"], "problems": [
+    {"file": "組_印と単位.cgeui", "line": 4, "kind": "MissingIcon", "fix": "\"save\""},
+    {"file": "組_印と単位.cgeui", "line": 7, "kind": "MissingUnit", "fix": "money"}
+  ] },
+  { "files": ["組_種類の鍵.cgeuitheme", "組_種類の鍵.cgeui"], "problems": [
+    {"file": "組_種類の鍵.cgeui", "line": 8, "kind": "MissingRule", "fix": "\"gauge\""}
+  ] },
+  { "files": ["組_まとまり.cgeuitheme", "組_画面.cgeui"], "problems": [
+    {"file": "組_まとまり.cgeuitheme", "line": 9, "kind": "Misplaced", "fix": "menu"},
+    {"file": "組_まとまり.cgeuitheme", "line": 10, "kind": "Misplaced", "fix": "押せる"},
+    {"file": "組_まとまり.cgeuitheme", "line": 11, "kind": "Misplaced", "fix": "押せる"}
+  ] },
+  { "files": ["組_飾りの順.cgeuitheme", "組_画面.cgeui"], "problems": [
+    {"file": "組_飾りの順.cgeuitheme", "line": 8, "kind": "DuplicateOrder", "fix": "\"order\""},
+    {"file": "組_飾りの順.cgeuitheme", "line": 18, "kind": "DuplicateOrder", "fix": "\"order\""}
+  ] },
+  { "files": ["組_縁の太さ.cgeuitheme", "組_画面.cgeui"], "problems": [
+    {"file": "組_縁の太さ.cgeuitheme", "line": 8, "kind": "ThickOutline", "fix": "5"},
+    {"file": "組_縁の太さ.cgeuitheme", "line": 9, "kind": "ThickOutline", "fix": "2.5"}
+  ] },
+  { "files": ["組_字体.cgeuitheme", "組_画面.cgeui"], "problems": [
+    {"file": "組_字体.cgeuitheme", "line": 6, "kind": "MissingGlyph", "fix": "\"font\""},
+    {"file": "組_字体.cgeuitheme", "line": 7, "kind": "MissingGlyph", "fix": "\"font\""}
+  ] },
+  { "files": ["組_一字ずつ.cgeuitheme", "組_画面.cgeui"], "problems": [
+    {"file": "組_一字ずつ.cgeuitheme", "line": 9, "kind": "Misplaced", "fix": "reveal"}
+  ] },
+  { "files": ["組_使わない言葉.cgeuitheme", "組_画面.cgeui"], "problems": [
+    {"file": "組_使わない言葉.cgeuitheme", "line": 7, "kind": "Unused", "fix": "保存"}
+  ] },
+  { "files": ["文字コード.cgeui"], "problems": [
+    {"file": "文字コード.cgeui", "line": 3, "kind": "BrokenJson", "fix": "UTF-8"}
+  ] }
+]

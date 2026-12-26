@@ -1,0 +1,10 @@
+<Project>
+  <!-- 水門の荷運び。流れる水、動く門、浮く荷物、滝を 1 面にまとめた見本。 -->
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>水門の荷運び</RootNamespace>
+    <AssemblyName>水門の荷運び</AssemblyName>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

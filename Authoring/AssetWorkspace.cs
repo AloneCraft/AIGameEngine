@@ -241,6 +241,7 @@ public sealed partial class GameWorkspace {
             Start.ArgumentList.Add(Arg);
         }
         using(var Blender=StartBlender(Start)){
+            using var Stopping=Blender.KillWith(Token);
             var Stdout=Blender.StandardOutput.ReadToEndAsync();
             var Stderr=Blender.StandardError.ReadToEndAsync();
             try{await Blender.WaitForExitAsync(Token).ConfigureAwait(false);}

@@ -1,0 +1,214 @@
+{
+  "feature": "vfx.values",
+  "purpose": "寿命の間に変わる値を、文字で書ける曲線と範囲で持ち、GPU の計算を翻訳し直さずに変えられる。効果の C# を段とブロックに分けて読み、UE の Niagara の曲線を途中の値ごと移す",
+  "outOfScope": [
+    "ノードの図（段階 3b）",
+    "粒の struct の中に曲線を持つこと",
+    "生まれる段のない効果での曲線",
+    "Niagara の帯、当たり、光の描き方の移し替え",
+    "シーンの詳細の欄で、曲線の形をマウスで動かすこと"
+  ],
+  "invariants": [
+    "値と曲線の点の数や形を変えても、GPU の計算の文字は変わらない",
+    "CPU と GPU は同じ表を読む",
+    "曲線はシーンの JSON に文字のまま残り、保存と復元で変わらない",
+    "図は保存しない。正本は C# だけ",
+    "取り込みは、頼まれたときだけ新しい効果を使い、作者が直したファイルを上書きしない"
+  ],
+  "oracle": [
+    "同じ C# を CPU で動かした答え",
+    "UE の FRichCurve の式を、取り込みとは別にエルミートの形で書いた答え",
+    "翻訳した成果物の名前と、書いた時刻",
+    "手で書いた、段とブロックの一覧"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/視覚効果/lv1.md",
+    "Document/視覚効果/計算の作り方/lv2.md"
+  ],
+  "sources": [
+    "src/Kernels",
+    "src/Engine/Core/Effects",
+    "src/Engine/Rendering/Effects",
+    "src/Runtime/Effects",
+    "src/CodeAnalysis/EffectSystemEmitter.cs",
+    "tools/Cge/ShaderGraph/EffectBuild.cs",
+    "build/CSharpGameEngine.Effects.targets",
+    "tools/UnrealImport/EffectScenes.cs",
+    "tools/UnrealImport/Effects",
+    "tools/UnrealImport/Niagara.cs",
+    "tools/UnrealImport/NiagaraReader.cs",
+    "Authoring/EffectBlocks.cs"
+  ],
+  "frozen": [
+    "tests/粒のテスト/EffectCurvesSpec.cs",
+    "tests/粒のテスト/UnrealGlowSpec.cs",
+    "tests/粒のテスト/見本/Flare.cs",
+    "tests/UnrealImportのテスト/Niagara.cs",
+    "tests/AuthoringTests/EffectBlocks.cs",
+    "tests/EngineProbe/EffectValuesProbe.cs",
+    "tests/EffectValuesProbe/Ember.cs",
+    "tests/EffectValuesProbe/Scenes"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "変換器、生成器、試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-import",
+      "stage": 1,
+      "purpose": "UE の取り込みと、その試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/UnrealImportのテスト/UnrealImportのテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-authoring",
+      "stage": 1,
+      "purpose": "ブロックを読む側と、その試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "curves",
+      "stage": 2,
+      "purpose": "曲線の値が CPU と GPU の 3 つの言語で合い、動いている間に変えられ、書き間違いは理由と一緒に伝わる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectCurvesSpec|FullyQualifiedName~UnrealGlowSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 18,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "import",
+      "stage": 2,
+      "purpose": "取り込んだ曲線の途中の値が、UE の曲線と 0.4 % 以内で合う",
+      "needs": [
+        "build-import"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/UnrealImportのテスト/UnrealImportのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~NiagaraSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 1
+    },
+    {
+      "id": "blocks",
+      "stage": 2,
+      "purpose": "段とブロックに分けて読め、直した所のほかは 1 文字も変わらない",
+      "needs": [
+        "build-authoring"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectBlocksTest",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 6
+    },
+    {
+      "id": "translations",
+      "stage": 3,
+      "purpose": "値と曲線を変えてビルドし直しても、翻訳は 0 回で、絵だけが変わる",
+      "needs": [
+        "build-probe"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "effects.values",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "firstTranslations",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "translationsAfterValues",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "translationsAfterCode",
+          "op": "ge",
+          "value": 1
+        },
+        {
+          "measure": "changedPixels",
+          "op": "ge",
+          "value": 10000
+        }
+      ]
+    }
+  ]
+}

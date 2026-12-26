@@ -10,6 +10,8 @@ public sealed partial class StudioPage{
     private string? OpenScenePath;
     private Document? ViewportDocument;
     private ScenePreviewGeometry? SceneGeometry;
+    /// <summary>最後に展開した場面の、元の文と、置いた場面を展開した文。</summary>
+    private (string Text,string Expanded) ExpandedScene=("","");
     private CancellationTokenSource? ViewportLoad;
     private static bool IsScenePath(string PathName)=>PathName.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)
         &&PathName.EndsWith(".json",StringComparison.OrdinalIgnoreCase);
@@ -110,8 +112,12 @@ public sealed partial class StudioPage{
         try{
             var Directory=this.Workspace.GameDirectory(Name);
             var Assets=this.Workspace.TemplateAssetDirectory(Name);
-            var Geometry=await Task.Run(()=>ScenePreviewGeometry.Read(Doc.Text,Directory,Assets,Load.Token),Load.Token);
+            var (Expanded,Geometry)=await Task.Run(()=>{
+                var Text=SceneComposition.Expand(Doc.Text,Directory);
+                return (Text,ScenePreviewGeometry.Read(Text,Directory,Assets,Load.Token));
+            },Load.Token);
             Load.Token.ThrowIfCancellationRequested();
+            this.ExpandedScene=(Doc.Text,Expanded);
             this.SceneGeometry=Geometry;
             this.NavigationPreview.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,Frame,Geometry);
             this.HighlightSceneNode();
@@ -124,10 +130,21 @@ public sealed partial class StudioPage{
                 this.SceneGeometry=null;
                 this.NavigationPreview.ShowScene([],default,1,false);
                 this.SceneNotice.Text=Error.Message;
+                this.ShowViewState();
             }
         }finally{if(this.ViewportLoad==Load){this.ViewportLoad=null;}}
     }
 
+    /// <summary>ゲームと同じ表示に渡す、置いた場面を展開した文。</summary>
+    private string ExpandScene(string Text){
+        if(this.ExpandedScene.Text!=Text&&this.Game is { } Name){
+            try{this.ExpandedScene=(Text,SceneComposition.Expand(Text,this.Workspace.GameDirectory(Name)));}
+            // 書きかけの文は、そのまま渡す。描く側が、前の正しい表示を続ける。
+            catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or InvalidDataException){return Text;}
+        }
+        if(this.ExpandedScene.Text!=Text){return Text;}
+        return this.ExpandedScene.Expanded;
+    }
     private void HighlightSceneNode(){
         this.NavigationPreview.HighlightNode(
             this.SceneGeometry is { } Geometry&&this.ActiveNodeId is { } Id?Array.IndexOf(Geometry.Nodes,Id):-1);
@@ -138,15 +155,19 @@ public sealed partial class StudioPage{
         this.SetViewportMode(false);
         this.Code.Focus(FocusState.Programmatic);
     }
-    private void SetViewportMode(bool Show){
+    private void SetViewportMode(bool Show)=>this.SetCenter(Show?Center.Scene:Center.Code);
+    private void SetCenter(Center Shown){
+        var Show=Shown==Center.Scene;
         this.ViewportTab.IsChecked=Show;
-        this.SourceTab.IsChecked=!Show;
+        this.SourceTab.IsChecked=Shown==Center.Code;
+        this.GraphTab.IsChecked=Shown==Center.Graph;
         this.ViewportDock.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        this.SourceDock.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
+        this.SourceDock.Visibility=Shown==Center.Code?Visibility.Visible:Visibility.Collapsed;
+        this.GraphDock.Visibility=Shown==Center.Graph?Visibility.Visible:Visibility.Collapsed;
         if(Show&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
         if(!Show){
             this.MainViewport.Children.Clear();
-            UiMotion.Enter(this.SourceDock,SlideMs,6);
+            UiMotion.Enter(Shown==Center.Graph?this.GraphDock:this.SourceDock,SlideMs,6);
         }
     }
 

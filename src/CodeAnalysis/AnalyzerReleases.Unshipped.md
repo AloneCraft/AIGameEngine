@@ -12,6 +12,11 @@ SYSGEN044 | CSharpGameEngine.Entities.CodeGen | Error | Static snapshot value co
 SYSGEN045 | CSharpGameEngine.Entities.CodeGen | Error | Conflicting transform components
 SYSGEN046 | CSharpGameEngine.Entities.CodeGen | Info | Why a system runs on one thread
 SYSGEN047 | CSharpGameEngine.Entities.CodeGen | Info | Two systems share a component without a declared order
+SYSGEN048 | CSharpGameEngine.Entities.CodeGen | Error | UiBindingDiagnostics
+SYSGEN049 | CSharpGameEngine.Entities.CodeGen | Error | UiBindingDiagnostics
+SYSGEN050 | CSharpGameEngine.Entities.CodeGen | Error | UiBindingDiagnostics
+SYSGEN051 | CSharpGameEngine.Entities.CodeGen | Warning | UiBindingDiagnostics
+SYSGEN052 | CSharpGameEngine.Entities.CodeGen | Warning | UiBindingDiagnostics
 SYSGEN001 | CSharpGameEngine.Entities.CodeGen | Error | GameSystemDiagnostics
 SYSGEN002 | CSharpGameEngine.Entities.CodeGen | Error | GameSystemDiagnostics
 SYSGEN003 | CSharpGameEngine.Entities.CodeGen | Error | GameSystemDiagnostics
@@ -87,3 +92,15 @@ PLUGIN003 | CSharpGameEngine.Plugins | Error | PluginManifestAnalyzer
 PLUGIN004 | CSharpGameEngine.Plugins | Error | PluginManifestAnalyzer
 PLUGIN005 | CSharpGameEngine.Plugins | Error | PluginManifestAnalyzer
 PLUGIN006 | CSharpGameEngine.Plugins | Error | PluginManifestAnalyzer
+BEHAVIOR001 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR002 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR003 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR004 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR005 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR006 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR007 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR008 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR009 | CSharpGameEngine.Behaviour | Warning | BehaviorGraphDiagnostics
+BEHAVIOR010 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR011 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR012 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics

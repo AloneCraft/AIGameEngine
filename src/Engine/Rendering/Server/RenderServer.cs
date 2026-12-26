@@ -1,6 +1,7 @@
 using CSharpGameEngine.Rendering.Pipeline;
 using CSharpGameEngine.Rendering.Backend;
 using System.Numerics;
+using CSharpGameEngine.Effects;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Core;
 using CSharpGameEngine.Rendering;
@@ -103,6 +104,18 @@ public sealed class RenderServer:IDisposable {
         }
     }
     private LumenVisualization LumenVisualizationValue;
+    /// <summary>
+    /// true の間は、3D の絵を 1 枚取っておいて敷き、描き直さない。ゲームを止める UI が開いている間に使う。
+    /// 画面の大きさが変わった時と、デバイスを作り直した時は取り直す。
+    /// </summary>
+    public bool HoldsScene{
+        get=>this.HoldsSceneValue;
+        set{
+            this.HoldsSceneValue=value;
+            this.Backend.HoldsScene=value;
+        }
+    }
+    private bool HoldsSceneValue;
     /// <summary>設定すると、毎コマの画素を読み戻して渡す（別プロセスの編集画面用）。デバイス回復後も保持する。</summary>
     public FramePixelReader?FrameReader{
         get=>this.FrameReaderValue;
@@ -362,14 +375,16 @@ public sealed class RenderServer:IDisposable {
     /// 頂点を次のフレームから替える。数は、作ったときの頂点の数と同じ。索引と材質はそのまま。布・髪・モーフのように、毎フレーム形が変わる物に使う。
     /// 値はデバイス回復用に写しておく。
     /// </summary>
-    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices){
-        this.Backend.SetMeshVertices(MeshIndex,Vertices);
-        if(!this.MeshVertices.TryGetValue(MeshIndex,out var Stored)||Stored.Length!=Vertices.Length){
-            this.MeshVertices[MeshIndex]=Stored=new StageDynamicVertex[Vertices.Length];
+    /// <param name="Extras">材質の計算だけが読む、頂点の追加の値。空でなければ、頂点と同じ数にする。</param>
+    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras=default){
+        this.Backend.SetMeshVertices(MeshIndex,Vertices,Extras);
+        if(!this.MeshVertices.TryGetValue(MeshIndex,out var Stored)||Stored.Vertices.Length!=Vertices.Length||Stored.Extras.Length!=Extras.Length){
+            this.MeshVertices[MeshIndex]=Stored=(new StageDynamicVertex[Vertices.Length],new Pipeline.StageVertexExtra[Extras.Length]);
         }
-        Vertices.CopyTo(Stored);
+        Vertices.CopyTo(Stored.Vertices);
+        Extras.CopyTo(Stored.Extras);
     }
-    private readonly Dictionary<int,StageDynamicVertex[]>MeshVertices=[];
+    private readonly Dictionary<int,(StageDynamicVertex[]Vertices,Pipeline.StageVertexExtra[]Extras)>MeshVertices=[];
 
     /// <summary>
     /// まとめて描くメッシュ（<see cref="StageMeshCreateInfo.Instancing"/>）を、次のフレームからどこに何人置くか。次に呼ぶまで同じ置き方で描く。
@@ -442,10 +457,28 @@ public sealed class RenderServer:IDisposable {
         this.PendingFrame.RecordSceneCaptures(Captures);
     }
 
+    /// <summary>画面 UI の絵を描く画像の一覧（<see cref="RenderScreenPanel"/>）。渡さないフレームは、前の一覧のまま。</summary>
+    public void SetScreenPanels(ReadOnlySpan<RenderScreenPanel>Panels){
+        this.Backend.SetScreenPanels(Panels);
+        this.PendingFrame.RecordScreenPanels(Panels);
+    }
+
+    /// <summary>材質の計算で、画像へ描く（<see cref="RenderCanvasDraw"/>）。このフレームに、渡した順で 1 度だけ描く。</summary>
+    public void DrawCanvases(ReadOnlySpan<RenderCanvasDraw>Draws){
+        this.Backend.DrawCanvases(Draws);
+        this.PendingFrame.RecordCanvases(Draws);
+    }
+
     /// <summary>GPU の粒子と煙の箱の一覧。毎フレーム渡す。渡さないフレームは、進めずに同じ物を描く。</summary>
     public void SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes){
         this.Backend.SetGpuEffects(Fields,Volumes);
         this.PendingFrame.RecordGpuEffects(Fields,Volumes);
+    }
+
+    /// <summary>C# で書いた効果の、このフレームの仕事。毎フレーム渡す。渡さないフレームは、進めずに同じ物を描く。</summary>
+    public void SetEffects(EffectBatch?Batch){
+        this.Backend.SetEffects(Batch);
+        this.PendingFrame.RecordEffects(Batch);
     }
 
     public RenderCameraPreviewDiagnostics[]GetCameraPreviewDiagnostics()=>
@@ -543,8 +576,9 @@ public sealed class RenderServer:IDisposable {
                 Replacement.Scalability=Scalability;
             }
             Replacement.LumenVisualization=this.LumenVisualizationValue;
+            Replacement.HoldsScene=this.HoldsSceneValue;
             Replacement.FrameReader=this.FrameReaderValue;
-            foreach(var (MeshIndex,Values) in this.MeshVertices){ Replacement.SetMeshVertices(MeshIndex,Values); }
+            foreach(var (MeshIndex,(Values,Extras)) in this.MeshVertices){ Replacement.SetMeshVertices(MeshIndex,Values,Extras); }
             foreach(var (MeshIndex,(Values,Count)) in this.MeshInstances){
                 Replacement.SetMeshInstances(MeshIndex,Values.AsSpan(0,Count));
             }

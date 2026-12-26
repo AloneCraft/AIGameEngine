@@ -11,13 +11,36 @@ internal sealed partial class AssetTable(Source Source,Materials Materials,Conve
             if(Package.StartsWith("/Script/",StringComparison.Ordinal)||Package.Contains(':',StringComparison.Ordinal)){ continue; }
             if(File.Exists(Source.File(Package,".glb"))){ Convert.Model(Package); } else if(File.Exists(Source.File(Package,".material.json"))){ Materials.Import(Package); } else if(File.Exists(Source.File(Package,".wav"))){
                 UnrealImport.Source.Copy(Source.File(Package,".wav"),Source.AssetFile(UnrealImport.Source.Asset(Package,".wav")));
-            } else if(File.Exists(Source.File(Package,".png"))||File.Exists(Source.File(Package,".hdr"))||File.Exists(Source.File(Package,".dds"))){ Source.TextureAsset(Package,""); } else if(File.Exists(Source.File(Package,".t3d"))&&Code.Conversion.ClassOf(Source.File(Package,".t3d")).EndsWith(".PaperFlipbook",StringComparison.Ordinal)){ Convert.Cards.Book(Package); }
+            } else if(File.Exists(Source.File(Package,".png"))||File.Exists(Source.File(Package,".hdr"))||File.Exists(Source.File(Package,".dds"))){ Source.TextureAsset(Package,""); } else if(File.Exists(Source.File(Package,".t3d"))){
+                var Class=Code.Conversion.ClassOf(Source.File(Package,".t3d"));
+                if(Class.EndsWith(".PaperFlipbook",StringComparison.Ordinal)){ Convert.Cards.Book(Package); }
+                if(Source.CanvasSize(Package) is var (Width,Height)){ UnrealImport.Source.Write(Source.AssetFile(UnrealImport.Source.Asset(Package,CanvasFile)),new JsonArray(Width,Height)); }
+                if(Class=="/Script/Niagara.NiagaraDataChannelAsset"){
+                    var Systems=UnrealText.Parse(UnrealText.ReadFile(Source.File(Package,".t3d"))).Children[0].All().SelectMany(static Item=>Item.Rows("Systems")).Select(static Item=>(JsonNode)UnrealImport.Source.Package(UnrealText.Unquote(Item.Text)));
+                    UnrealImport.Source.Write(Source.AssetFile(UnrealImport.Source.Asset(Package,ChannelFile)),new JsonArray([.. Systems]));
+                }
+                if(Class=="/Script/PhysicsCore.PhysicalMaterial"){
+                    var (Friction,Restitution)=Collision.SurfaceOf(UnrealText.Parse(UnrealText.ReadFile(Source.File(Package,".t3d"))).Children[0]);
+                    UnrealImport.Source.Write(Source.AssetFile(UnrealImport.Source.Asset(Package,SurfaceFile)),new JsonArray(Friction,Restitution));
+                }
+                if(Class is "/Script/Engine.CurveFloat" or "/Script/Engine.CurveVector" or "/Script/Engine.CurveLinearColor"){ Curve(Package); }
+            }
         }
+    }
+    /// <summary>画面に出す材質を、画像 1 枚（<c>.画面.png</c>）に焼いたときの、掛ける色。</summary>
+    internal const string PictureFile=".画面.json";
+    private const string CurveFile=".曲線.json",CanvasFile=".画布.json",SurfaceFile=".面.json",ChannelFile=".通り道.json";
+    /// <summary>曲線の素材。1 本を「時刻,値,入る傾き,出る傾き,種類」を「;」でつないだ文字にする。</summary>
+    private void Curve(string Package){
+        var Lines=Code.BlueprintCode.Lines(UnrealText.ReadFile(Source.File(Package,".t3d")));
+        UnrealImport.Source.Write(Source.AssetFile(UnrealImport.Source.Asset(Package,CurveFile)),new JsonArray([.. Lines.Select(static Line=>
+            (JsonNode)string.Join(';',Line.Select(static Item=>string.Join(',',Item.Select(static Number=>Number.ToString("0.######",System.Globalization.CultureInfo.InvariantCulture))))))]));
     }
     /// <summary>ゲームの中に今ある素材から作るので、範囲を絞って取り込んだときも、前に取り込んだ物が残る。</summary>
     internal void Write(){
         var Root=Source.AssetFile("Assets");
-        var (Surfaces,Values,Models,Boxes,Lengths,Sounds,Images)=(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject());
+        var (Canvases,Contacts,Channels,Pictures,Placers)=(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject());
+        var (Surfaces,Values,Models,Boxes,Lengths,Sounds,Images,Curves)=(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject());
         foreach(var File_ in Directory.EnumerateFiles(Root,"*",SearchOption.AllDirectories).Order(StringComparer.Ordinal)){
             var Asset="Assets/"+Path.GetRelativePath(Root,File_).Replace('\\','/');
             string Package(string Extension)=>Asset["Assets".Length..^Extension.Length];
@@ -27,12 +50,24 @@ internal sealed partial class AssetTable(Source Source,Materials Materials,Conve
             } else if(Asset.EndsWith(".glb",StringComparison.Ordinal)){
                 Models[Package(".glb")]=Asset;
                 Measure(File_,Asset,Boxes,Lengths);
+            } else if(Asset.EndsWith(CurveFile,StringComparison.Ordinal)){
+                Curves[Package(CurveFile)]=JsonNode.Parse(File.ReadAllText(File_));
+            } else if(Asset.EndsWith(CanvasFile,StringComparison.Ordinal)){
+                Canvases[Package(CanvasFile)]=JsonNode.Parse(File.ReadAllText(File_));
+            } else if(Asset.EndsWith(PictureFile,StringComparison.Ordinal)){
+                Pictures[Package(PictureFile)]=JsonNode.Parse(File.ReadAllText(File_));
+            } else if(Asset.EndsWith(ChannelFile,StringComparison.Ordinal)){
+                Channels[Package(ChannelFile)]=JsonNode.Parse(File.ReadAllText(File_));
+            } else if(Asset.EndsWith(Placements.File_,StringComparison.Ordinal)){
+                Placers[Package(Placements.File_)]=JsonNode.Parse(File.ReadAllText(File_));
+            } else if(Asset.EndsWith(SurfaceFile,StringComparison.Ordinal)){
+                Contacts[Package(SurfaceFile)]=JsonNode.Parse(File.ReadAllText(File_));
             } else if(Asset.EndsWith(".wav",StringComparison.Ordinal)){
                 Sounds[Package(".wav")]=Asset;
                 Lengths[Asset]=WaveSeconds(File_);
             } else if(Path.GetExtension(Asset) is ".png" or ".hdr" or ".dds"&&!Images.ContainsKey(Package(Path.GetExtension(Asset)))){ Images[Package(Path.GetExtension(Asset))]=Asset; }
         }
-        UnrealImport.Source.Write(Path.Combine(Root,"素材の表.json"),new JsonObject{ ["絵の動き"]=Convert.Cards.Books,["材質"]=Surfaces,["材質の値"]=Values,["形"]=Models,["箱"]=Boxes,["長さ"]=Lengths,["音"]=Sounds,["画像"]=Images });
+        UnrealImport.Source.Write(Path.Combine(Root,"素材の表.json"),new JsonObject{ ["画布"]=Canvases,["面"]=Contacts,["通り道"]=Channels,["画面の絵"]=Pictures,["手続き"]=Placers,["絵の動き"]=Convert.Cards.Books,["材質"]=Surfaces,["材質の値"]=Values,["形"]=Models,["箱"]=Boxes,["長さ"]=Lengths,["音"]=Sounds,["画像"]=Images,["曲線"]=Curves });
     }
     private JsonObject? ValuesOf(string File_){
         using var Document=JsonDocument.Parse(File.ReadAllText(File_));

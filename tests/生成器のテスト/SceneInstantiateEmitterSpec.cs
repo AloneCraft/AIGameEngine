@@ -82,6 +82,36 @@ public sealed class SceneInstantiateEmitterSpec {
         Assert.Equal((Nodes-1)*2,(int)Run.Invoke(null,null)!);
     }
 
+    /// <summary>
+    /// 部品、構成、物が増えても、生成したメソッドのローカル変数と World の大きさが増え続けないか。
+    /// どちらかが増え続けると、AOT のスタックが大きくなり、ゲームが育った所でビルドが止まる。
+    /// </summary>
+    [Fact,Trait("Category","Unit")]
+    public void LocalsDoNotGrow(){
+        var (SmallLocals,SmallFields)=Measure(12);
+        var (LargeLocals,LargeFields)=Measure(60);
+        Assert.InRange(LargeLocals.Count,1,SmallLocals.Count);
+        Assert.InRange(LargeFields,1,SmallFields);
+
+        static ((string Method,int Count) Locals,int Fields) Measure(int Parts){
+            var Code="using CSharpGameEngine.Entities;\nnamespace Sample;\n"+string.Concat(Enumerable.Range(0,Parts).Select(static Index=>string.Create(CultureInfo.InvariantCulture,$"public struct P{Index} {{ public int Value; }}\n")));
+            // 部品が 3 つの構成を部品の数だけ作り、それぞれを 6 個ずつ置く。
+            var Children=string.Join(",",Enumerable.Range(0,Parts*6).Select(Index=>string.Create(CultureInfo.InvariantCulture,$$$"""
+                {"id":"00000000-0000-0000-0001-{{{Index:D12}}}","name":"N{{{Index}}}","components":[
+                {"type":"Sample.P{{{Index%Parts}}}","members":{"Value":{{{Index}}}}},{"type":"Sample.P{{{(Index+1)%Parts}}}","members":{"Value":{{{Index}}}}}],"children":[]}
+                """)));
+            var Built=CompileWith(Code,$$$"""
+                {"schemaVersion":3,"namespace":"Sample.Scenes","className":"Level",
+                "root":{"id":"00000000-0000-0000-0000-000000000001","name":"Level","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{} }],"children":[{{{Children}}}]}}
+                """,0);
+            const BindingFlags Declared=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
+            var World=Built.GetType("CSharpGameEngine.Entities.World",throwOnError:true)!;
+            MethodBase[]Methods=[..World.GetMethods(Declared),..World.GetConstructors(Declared),..Built.GetType("Sample.Scenes.Level",throwOnError:true)!.GetMethods(Declared)];
+            return (Methods.Select(static Method=>(Method.Name,Method.GetMethodBody()?.LocalVariables.Count??0)).MaxBy(static Item=>Item.Item2),
+                World.GetFields(Declared).Count(static Field=>!Field.IsStatic));
+        }
+    }
+
     /// <summary>番号 i の物の親が (i-1)/3 の、入れ子の場面。</summary>
     private static string NestedScene(int Nodes){
         string Node(int Index)=>string.Create(CultureInfo.InvariantCulture,$$$"""
@@ -133,16 +163,19 @@ public sealed class SceneInstantiateEmitterSpec {
         Assert.Equal(["Assets/B.wav"],Missing("|.cgefracture"));
     }
 
-    private static CSharpCompilation Prepare(int ExtraFields){
+    private static CSharpCompilation Prepare(int ExtraFields,string?Code=null){
         var Extra=string.Concat(Enumerable.Range(0,ExtraFields).Select(static Index=>string.Create(CultureInfo.InvariantCulture,$"public long Extra{Index};")));
         return CSharpCompilation.Create("SceneSample"+Guid.NewGuid().ToString("N"),
-            [CSharpSyntaxTree.ParseText(Source.Replace("/*Wide*/",Extra,StringComparison.Ordinal),GameSystemParallelAnalyzerSpec.Options),CSharpSyntaxTree.ParseText("global using Logical=Logical128;",GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],
+            [CSharpSyntaxTree.ParseText((Code??Source).Replace("/*Wide*/",Extra,StringComparison.Ordinal),GameSystemParallelAnalyzerSpec.Options),CSharpSyntaxTree.ParseText("global using Logical=Logical128;",GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],
             GameSystemParallelAnalyzerSpec.References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true,optimizationLevel:OptimizationLevel.Release));
     }
 
-    internal static Assembly Compile(string Json,int ExtraFields,params (string Name,string Json)[] Others){
-        var Compilation=Prepare(ExtraFields);
+    internal static Assembly Compile(string Json,int ExtraFields,params (string Name,string Json)[] Others)=>CompileWith(null,Json,ExtraFields,Others);
+
+    /// <param name="Code">場面と一緒に組み立てるゲームのコード。無ければ、このファイルの物を使う。</param>
+    internal static Assembly CompileWith(string?Code,string Json,int ExtraFields,params (string Name,string Json)[] Others){
+        var Compilation=Prepare(ExtraFields,Code);
         var Project=Path.GetTempPath();
         var Driver=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],
             [new Text(Path.Combine(Project,"Scenes","Level.json"),Json),..Others.Select(Scene=>new Text(Path.Combine(Project,"Scenes",Scene.Name+".json"),Scene.Json))],GameSystemParallelAnalyzerSpec.Options,new ProjectOptions(Project)).RunGenerators(Compilation);

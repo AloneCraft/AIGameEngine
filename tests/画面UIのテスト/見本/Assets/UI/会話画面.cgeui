@@ -1,0 +1,7 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "会話画面",
+  "children": [
+    { "kind": "text", "name": "会話", "text": "{会話.今の文}", "reveal": 0.022, "action": "会話を進める" }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/fluid.reaction/feature.json": "a7e7c363e26596d0422bfe27f286f291c2ee5e245eae712a81fd642eb9c63d84",
+    "tests/EngineProbe/WaveProbe.cs": "eec3a6d424297362c282648afe2cd3d725e4729ec69c82a5889599f81219e115",
+    "tests/WaterBodyProbe/WaveGame.cs": "b356117709892249a255402a157d1345afaa516803164ed1c6331520f2e4f2eb"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T14:33:44Z",
+      "mode": "existing",
+      "reason": "段階 5 の実装は、段階 4 と同じ計算の上に先に書いてあった。検査が正しいことは、壊した実装を全部見つけることで確かめる。波の速さの検査は、水が全部休んでから物を沈めるように直した。前は、休んでいる水を起こさない実装を見逃した",
+      "changedFiles": [
+        "features/fluid.reaction/feature.json",
+        "tests/EngineProbe/WaveProbe.cs",
+        "tests/WaterBodyProbe/WaveGame.cs"
+      ]
+    }
+  ]
+}

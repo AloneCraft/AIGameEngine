@@ -82,6 +82,10 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
     }
     private MaterialFile Material { get; }=Material;
     internal bool TwoSided=>UnrealText.Bool(this.Setting("TwoSided"),false);
+    /// <summary>画像へ描く入口を足し終えたか。</summary>
+    internal bool Marked { get;set; }
+    /// <summary>画像へ描くとき、0 より小さい値を残すか。</summary>
+    internal bool Signed=>UnrealText.Bool(this.Setting("bAllowNegativeEmissiveColor"),false);
     internal double MaskThreshold=>UnrealText.Number(this.Setting("OpacityMaskClipValue"),0.3333);
     /// <summary>面に塗る材質か、貼る絵（デカール）か。画面全体の加工や霧の材質は、面の計算にできない。</summary>
     internal string? Unusable=>this.Material.Main.Get("MaterialDomain") switch{

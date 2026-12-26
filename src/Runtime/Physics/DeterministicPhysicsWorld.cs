@@ -13,7 +13,8 @@ internal readonly record struct TerrainReactionImpulse(Logical.Vector3 Linear,Lo
         this.Add(new(Impulse,Logical.Vector3.Cross(Lever,Impulse)));
 }
 
-internal readonly record struct PhysicsBodyContinuation(TerrainReactionImpulse Impulse,ushort SleepTicks,bool IsSleeping,bool WakeRequested);
+/// <param name="RestingGravity">眠ったときに受けていた重力。どこでも同じ重力だったなら null。</param>
+internal readonly record struct PhysicsBodyContinuation(TerrainReactionImpulse Impulse,ushort SleepTicks,bool IsSleeping,bool WakeRequested,Logical.Vector3? RestingGravity=null);
 internal readonly record struct CompletedPhysicsStep(ulong Tick,int TickRate,int Substeps,LogicalScalar SubstepSeconds,LogicalScalar LastSubstepSeconds);
 
 /// <summary>ローカルのメートル座標領域に対する決定論的な剛体ワールド。外部からの操作とステップは単一の所有者が行う。</summary>
@@ -45,10 +46,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         internal TerrainReactionImpulse TerrainReaction;
         /// <summary>ADR-0078/M0113：接触していたボディが削除または変更されたため、スリープ中のボディを次のステップ開始時に起こす（支持を失った可能性がある）。</summary>
         internal bool WakeRequested;
+        /// <summary>眠ったときに受けていた重力。今の答えと違えば起こす。眠っている間だけ意味を持つ。</summary>
+        internal Logical.Vector3 RestingGravity=GravityQuery.Everywhere;
         /// <summary>接触を解く間だけ使う、Island の中での番号。動的ボディは 1 つの Island にだけ属する。</summary>
         internal int SolverSlot;
         /// <summary>眠る組を決める間だけ使う印。</summary>
         internal bool CanSleep;
+        /// <summary>このティックに水から力を受けた印。</summary>
+        internal bool InWater;
     }
 
     internal struct CachedPoint {
@@ -182,10 +187,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private const int DefaultTickRate=60;
     // 既存の60 Hzキャッシュと軌跡の演算値を維持する。
     private static readonly LogicalScalar DefaultDeltaSeconds=LogicalScalar.FromSingle(1f/DefaultTickRate);
-    private static readonly Logical.Vector3 Gravity=new(0,LogicalScalar.FromSingle(-9.80665f),0);
     private static readonly LogicalScalar SleepLinearSquared=LogicalScalar.FromSingle(0.0001f);
     /// <summary>眠りに入る角速度の 2 乗。UE の既定値（毎秒 0.05 ラジアン）と同じ。</summary>
     private static readonly LogicalScalar SleepAngularSquared=LogicalScalar.FromSingle(0.0025f);
+    /// <summary>
+    /// 水に触れている物が眠りに入る速さの 2 乗。浮いた物は、ゆっくり上下しながら釣り合う深さへ近づくので、ふつうの 10 分の 1 の速さになるまで待つ。
+    /// </summary>
+    private static readonly LogicalScalar FloatingLinearSquared=SleepLinearSquared/LogicalScalar.FromInt64(100);
+    private static readonly LogicalScalar FloatingAngularSquared=SleepAngularSquared/LogicalScalar.FromInt64(100);
     private static readonly LogicalScalar RestitutionVelocityThreshold=LogicalScalar.FromSingle(0.5f);
     private static readonly LogicalScalar PositionCorrection=LogicalScalar.FromSingle(0.8f);
     private static readonly LogicalScalar ContactSlop=LogicalScalar.FromSingle(0.0001f);
@@ -228,6 +237,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private readonly SortedDictionary<ulong,Body> BoundTerrain=[];
     private int TerrainReactionCaptureCount;
     private FrameDynamics? ActiveFrameDynamics;
+    /// <summary>この座標枠の重力。ティックの始めに作り直し、進めている間は変えない。</summary>
+    internal GravityField Gravity { get; }=new();
     internal FrameDynamics? ConfiguredFrameDynamics=>this.ActiveFrameDynamics;
 
     private readonly List<PhysicsBondBreak> MutableBondBreaks=[];
@@ -557,9 +568,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             (Converted.Velocity.Linear!=Logical.Vector3.Zero||Converted.Velocity.Angular!=Logical.Vector3.Zero)){
             Converted=Converted with{IsSleeping=false,SleepTicks=0};
         }
-        if(RigidBody.MotionType==PhysicsMotionType.Dynamic&&!RigidBody.GravityFactor.IsZero
-            &&(!FrameRotation.R.IsZero||!FrameRotation.F.IsZero)){
-            Error="A body affected by gravity requires matching up axes in both physics domains.";
+        // どちらかの領域で「どこでも同じ重力」を受ける物は、移すと重力の向きが変わってしまう。源だけに引かれる物は、源も一緒に向きが直る。
+        if(RigidBody.MotionType==PhysicsMotionType.Dynamic&&!RigidBody.GravityFactor.IsZero&&!GravityQuery.KeepsDirection(FrameRotation)
+            &&(this.UsesEverywhereGravity(Body.Position,RigidBody)||Target.UsesEverywhereGravity(Converted.Position,RigidBody))){
+            Error="A body affected by uniform gravity requires matching up axes in both physics domains.";
             return false;
         }
         PhysicsBodyDescription Description=new(Entity,Id,Body.Collider,RigidBody,
@@ -577,12 +589,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Target.Shapes.Add(Asset);
             Target.Shapes.TryGet(Asset.Id,out Asset);
         }
-        Target.Bodies.Add(Id,new Body(Description,Asset) {
+        var Moved=new Body(Description,Asset) {
             InitialPosition=Initial.Position,InitialRotation=Initial.Rotation,InitialVelocity=Initial.Velocity,
             DeferredLinearImpulse=Converted.DeferredLinearImpulse,DeferredAngularImpulse=Converted.DeferredAngularImpulse,
             IsSleeping=Converted.IsSleeping,SleepTicks=Converted.SleepTicks,WakeRequested=Body.WakeRequested,
             SnapshotRevision=Body.SnapshotRevision
-        });
+        };
+        Target.RecordRestingGravity(Moved);
+        Target.Bodies.Add(Id,Moved);
         Target.StableIdByEntity.Add(Entity,Id);
         Target.Broadphase.Upsert(Id,Bounds);
         this.Remove(Entity);
@@ -695,9 +709,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     }
 
     private int SelectAdaptiveSubsteps(ulong Tick,LogicalScalar Duration,int Minimum,int Maximum){
+        this.WakeWhereGravityChanged();
         foreach(var Pending in this.Commands.Pending){
             var Command=Pending.Payload;
-            if(Command.TargetTick==Tick&&Command.Type!=PhysicsCommandType.Sleep
+            if(Command.TargetTick==Tick&&Command.Type is not (PhysicsCommandType.Sleep or PhysicsCommandType.Water)
                 &&this.StableIdByEntity.TryGetValue(Command.Entity,out var Id)
                 &&this.Bodies[Id].RigidBody!=null){return Maximum;}
         }
@@ -723,7 +738,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 if(this.ActiveFrameDynamics is { } Frame&&Frame!=default){return Maximum;}
                 var Travel=Length(Body.Velocity.Linear*Duration);
                 if(RigidBody.MotionType==PhysicsMotionType.Dynamic){
-                    Travel+=Length((Gravity*RigidBody.GravityFactor)*Duration)*Duration;
+                    Travel+=Length(this.GravityOn(Body.Position,RigidBody)*Duration)*Duration;
                 }
                 if(Body.Velocity.Angular!=default){
                     // A centered sphere has no angular sweep; its offset can still move the surface.
@@ -759,6 +774,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         this.MutableBondStrains.Clear();
         this.CommittedCommands.Clear();
         this.Commands.Commit(Tick,this.CommittedCommands);
+        this.WakeWhereGravityChanged();
         try {
             for(int Index=0;Index<Substeps;Index++){
                 bool Last=Index==Substeps-1;
@@ -1027,10 +1043,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     /// 接触点を返す。安定 ID、続いて形状要素で順序付ける。法線は問い合わせ形状からボディへ向ける。トリガーは対象外。
     /// </summary>
     public PhysicsQueryResult CollectContacts(in Collider Shape,in Logical.Vector3 Position,in LogicalQuaternion Rotation,PhysicsLayerMask Layers,List<PhysicsShapeContact> Results)=>
-        this.CollectContacts(Shape,Position,Rotation,Layers,Results,null);
+        this.CollectContacts(Shape,Position,Rotation,Layers,Results,null,Logical.Vector3.Zero);
 
+    /// <remarks>
+    /// 箱の辺や角では、触れている面が 2 つか 3 つあるが、接触点は 1 つしか返さない。<paramref name="Up"/> を渡すと、そのうちいちばん <paramref name="Up"/> を向いた面を
+    /// <see cref="PhysicsShapeContact.SurfaceNormal"/> に入れる。ゼロなら接触の向きのままにする。
+    /// </remarks>
     internal PhysicsQueryResult CollectContacts(in Collider Shape,in Logical.Vector3 Position,in LogicalQuaternion Rotation,PhysicsLayerMask Layers,
-        List<PhysicsShapeContact> Results,LogicalScalar? WalkableCos){
+        List<PhysicsShapeContact> Results,LogicalScalar? WalkableCos,Logical.Vector3 Up){
         ArgumentNullException.ThrowIfNull(Results);
         if(Shape.Shape is not (ColliderShape.Sphere or ColliderShape.Capsule)||Shape.Radius<=LogicalScalar.Zero||Shape.HalfHeight<LogicalScalar.Zero){
             return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0);
@@ -1053,7 +1073,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                     }
                 }
                 else if(this.NarrowPhase.TryCreateContact(Query,Target,out PhysicsContactCandidate Contact)){
-                    Results.Add(new PhysicsShapeContact(Body.Entity,StableId,Contact.Position,Contact.Normal,Contact.Penetration,-Contact.Normal));
+                    Results.Add(new PhysicsShapeContact(Body.Entity,StableId,Contact.Position,Contact.Normal,Contact.Penetration,
+                        PhysicsNarrowPhase.UpwardFace(Target,-Contact.Normal,Up)));
                 }
             }
             return new PhysicsQueryResult(PhysicsQueryStatus.Success,Results.Count-Start);
@@ -1126,6 +1147,16 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             return false;
         }
         State=CaptureBodyState(Body);
+        return true;
+    }
+
+    /// <summary>当たりの形と、今の置き方。壊れた計算で止めたボディでは false。</summary>
+    internal bool TryGetSurface(ulong StableId,out Collider Collider,out PhysicsShapeAsset?Asset,out PhysicsBodyState State){
+        if(!this.Bodies.TryGetValue(StableId,out var Body)||Body.Faulted){
+            (Collider,Asset,State)=(default,null,default);
+            return false;
+        }
+        (Collider,Asset,State)=(Body.Collider,Body.Asset,CaptureBodyState(Body));
         return true;
     }
 
@@ -1238,7 +1269,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         foreach(var Body in this.Bodies.Values){
             if(!IsDynamic(Body)){continue;}
             var State=new PhysicsBodyContinuation(new(Body.DeferredLinearImpulse,Body.DeferredAngularImpulse),
-                Body.SleepTicks,Body.IsSleeping,Body.WakeRequested);
+                Body.SleepTicks,Body.IsSleeping,Body.WakeRequested,ChangedRestingGravity(Body));
             if(State!=default){Results.Add((Body.Entity,State));}
         }
     }
@@ -1254,6 +1285,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         Body.SleepTicks=State.SleepTicks;
         Body.IsSleeping=State.IsSleeping;
         Body.WakeRequested=State.WakeRequested;
+        Body.RestingGravity=State.RestingGravity??GravityQuery.Everywhere;
     }
 
     internal bool TryApplyCacheFrame(in PhysicsCacheFrame Frame,out string Error){
@@ -1309,6 +1341,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Body.SleepTicks=State.SleepTicks;
             Body.Faulted=false;
             Body.WakeRequested=false;
+            this.RecordRestingGravity(Body);
             this.Broadphase.Upsert(Body.StableId,this.CalculateBounds(Body));
         }
         this.ContactCache.Clear();
@@ -1351,7 +1384,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 Hash=((Hash^0x7eUL)*Prime^Owner.StableId)*Prime;
             }
             Hash=(Hash^(Body.IsSleeping?1UL:0UL))*Prime;
+            if(Body.RigidBody is { GravityResponse:not GravityResponse.Local } RigidBody){Hash=((Hash^0x6aUL)*Prime^(ulong)RigidBody.GravityResponse)*Prime;}
+            if(ChangedRestingGravity(Body) is { } Resting){
+                Hash=(Hash^0x6bUL)*Prime;
+                Hash=HashScalar(HashScalar(HashScalar(Hash,Resting.R,Prime),Resting.U,Prime),Resting.F,Prime);
+            }
         }
+        Hash=this.Gravity.AddTo(Hash,static(Value,Item)=>HashScalar(Value,Item,Prime));
         return this.HashJoints(Hash,Prime);
     }
 
@@ -1365,9 +1404,43 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         return Hash;
     }
 
+    /// <summary>この場所で剛体が受ける、重力の加速度。重力を受けない物では、場所を調べない。</summary>
+    private Logical.Vector3 GravityOn(in Logical.Vector3 Position,in RigidBody RigidBody)=>RigidBody.GravityFactor.IsZero
+        ?Logical.Vector3.Zero:GravityQuery.At(this.Gravity,Position,RigidBody.GravityResponse)*RigidBody.GravityFactor;
+
+    private bool UsesEverywhereGravity(in Logical.Vector3 Position,in RigidBody RigidBody){
+        try{return GravityQuery.UsesEverywhere(this.Gravity,Position,RigidBody.GravityResponse);}
+        catch(OverflowException){return true;}
+    }
+
+    /// <summary>この剛体の場所の、重力の強さ（m/s²）。剛体が無ければ、どこでも同じ重力の強さ。</summary>
+    internal LogicalScalar GravityStrength(Entity Entity){
+        if(!this.StableIdByEntity.TryGetValue(Entity,out var Id)||this.Bodies[Id] is not { RigidBody:{ } RigidBody } Body){return GravityQuery.RestingStrength;}
+        return GravityField.StrengthOf(GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse));
+    }
+
+    /// <summary>眠っている物のうち、受ける重力が眠ったときと違う物を起こす。</summary>
+    private void WakeWhereGravityChanged(){
+        foreach(var Body in this.Bodies.Values){
+            if(!Body.IsSleeping||Body.WakeRequested||!IsDynamic(Body)||Body.RigidBody is not { GravityFactor.IsZero:false } RigidBody){continue;}
+            try{Body.WakeRequested=GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse)!=Body.RestingGravity;}
+            catch(OverflowException){Body.WakeRequested=true;}
+        }
+    }
+
+    private void RecordRestingGravity(Body Body){
+        if(!Body.IsSleeping||Body.RigidBody is not { } RigidBody){return;}
+        try{Body.RestingGravity=GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse);}
+        catch(OverflowException){Body.WakeRequested=true;}
+    }
+
+    /// <summary>眠ったときの重力。眠っていないか、どこでも同じ重力だったなら null。</summary>
+    private static Logical.Vector3? ChangedRestingGravity(Body Body)=>
+        IsDynamic(Body)&&Body.IsSleeping&&Body.RestingGravity!=GravityQuery.Everywhere?Body.RestingGravity:null;
+
     /// <summary>重力、座標系の見かけの力、減衰で、剛体 1 つの速度を進める。書き換えるのはこの剛体だけ。</summary>
     private void IntegrateVelocity(Body Body,in RigidBody RigidBody,LogicalScalar DeltaSeconds){
-        Logical.Vector3 Acceleration=Gravity*RigidBody.GravityFactor;
+        Logical.Vector3 Acceleration=this.GravityOn(Body.Position,RigidBody);
         if(this.ActiveFrameDynamics is { } Frame){
             var Spin=Frame.AngularVelocity;
             Acceleration-=Frame.Acceleration.Linear
@@ -1402,7 +1475,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private void ApplyCommands(ulong Tick,LogicalScalar DeltaSeconds,bool First){
         foreach(SimulationCommand Envelope in this.CommittedCommands){
             PhysicsCommand Command=Envelope.Payload;
-            if(!First&&Command.Type is not (PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint or PhysicsCommandType.Torque)){ continue; }
+            if(!First&&Command.Type is not (PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint or PhysicsCommandType.Torque or PhysicsCommandType.Water)){ continue; }
             if(!this.StableIdByEntity.TryGetValue(Command.Entity,out ulong StableId)||!this.Bodies.TryGetValue(StableId,out Body? Body)){ continue; }
             if(!First&&Body.Faulted){ continue; }
             Logical.Vector3 PreviousPosition=Body.Position;
@@ -1430,6 +1503,11 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                         ApplyTorque(Body,Command.Vector,DeltaSeconds);
                         Wake(Body,Tick,this.MutableEvents);
                         break;
+                    case PhysicsCommandType.Water when Body is { IsSleeping:false,RigidBody:{ MotionType:PhysicsMotionType.Dynamic } RigidBody }:
+                        Body.InWater=true;
+                        Body.Velocity.Linear+=Command.Vector/RigidBody.Mass*DeltaSeconds;
+                        ApplyTorque(Body,Command.Point,DeltaSeconds);
+                        break;
                     case PhysicsCommandType.SetVelocity when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }:
                         Body.Velocity=new PhysicsVelocity { Linear=Command.Vector,Angular=Command.Point };
                         Body.DeferredLinearImpulse=default;
@@ -1444,6 +1522,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                             Body.Velocity=PhysicsVelocity.Zero;
                             Body.DeferredLinearImpulse=default;
                             Body.DeferredAngularImpulse=default;
+                            this.RecordRestingGravity(Body);
                         }
                         break;
                     case PhysicsCommandType.Teleport when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }:
@@ -2772,8 +2851,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     private static void CountRest(Body Body){
         if(Body.IsSleeping){ return; }
-        var Rested=Body.RigidBody is { AllowSleep:true }
-            &&Body.Velocity.Linear.LengthSquared<=SleepLinearSquared&&Body.Velocity.Angular.LengthSquared<=SleepAngularSquared;
+        var (Linear,Angular)=(SleepLinearSquared,SleepAngularSquared);
+        if(Body.InWater){ (Linear,Angular)=(FloatingLinearSquared,FloatingAngularSquared); }
+        Body.InWater=false;
+        var Rested=Body.RigidBody is { AllowSleep:true }&&Body.Velocity.Linear.LengthSquared<=Linear&&Body.Velocity.Angular.LengthSquared<=Angular;
         if(!Rested){ Body.SleepTicks=0; }
         else if(Body.SleepTicks<RestTicksToSleep){ Body.SleepTicks++; }
     }
@@ -2820,6 +2901,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             if(!Body.CanSleep){ continue; }
             Body.IsSleeping=true;
             Body.Velocity=PhysicsVelocity.Zero;
+            this.RecordRestingGravity(Body);
             this.MutableEvents.Add(new PhysicsEvent(Tick,BuildPairId(Body.StableId,Body.StableId),PhysicsEventType.Sleep,Body.Entity,default,default,default));
         }
     }

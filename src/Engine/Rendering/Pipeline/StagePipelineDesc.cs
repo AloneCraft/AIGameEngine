@@ -45,6 +45,8 @@ public enum StageRenderTargets {
     BackBuffer,
     /// <summary>画面の効果の途中の画像（霧の光、物の動き）。</summary>
     ScreenEffect,
+    /// <summary>材質の計算で描く画像（<see cref="RenderCanvasDraw"/>）。16 ビット小数。</summary>
+    Canvas,
 }
 /// <summary>深度バッファ。</summary>
 public enum StageDepthTarget {
@@ -62,6 +64,12 @@ public enum StageBlend {
     AlphaOver,
     /// <summary>ストレートアルファで重ね、バックバッファのアルファはそのまま残す（画面レイヤー）。</summary>
     AlphaOverKeepingFrameAlpha,
+    /// <summary>元の色を足す。アルファはそのまま残す。</summary>
+    Add,
+    /// <summary>元の色を掛ける。アルファはそのまま残す。</summary>
+    Multiply,
+    /// <summary>濃さを掛け終えた色を重ねる。</summary>
+    PremultipliedOver,
 }
 /// <summary>
 /// Stage の PSO（GPU へ渡す描き方の設定の束）を値で表す（ADR-0087 §1-4）。値が等しければ同じ PSO で、L0 の PSO のキャッシュのキーになる。
@@ -181,9 +189,31 @@ public static class StagePipelines {
         ("VSShadowMain","ShadowPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramShadowVSMain",PixelEntry="ProgramShadowPSMain",Program=Program },
         _=>null,
     };
+    /// <summary>材質の計算 <paramref name="Program"/> で、画像へ四角形を描く（<see cref="RenderCanvasDraw"/>）。初めて使うときに作る。</summary>
+    public static StagePipelineDesc Canvas(int Program,ShaderArtifacts.MaterialProgramBlend Blend)=>new("ProgramCanvasVSMain","ProgramCanvasPSMain",StageRootSignature.Main,StageInputLayout.None,StageFillMode.Solid,
+        StagePrimitiveTopology.Triangle,StageRenderTargets.Canvas,WriteSceneDistance:false,DepthClip:true,StageDepthTarget.None,DepthTest:false,Blend switch{
+            ShaderArtifacts.MaterialProgramBlend.Opaque or ShaderArtifacts.MaterialProgramBlend.Masked=>StageBlend.Opaque,
+            ShaderArtifacts.MaterialProgramBlend.Additive=>StageBlend.Add,
+            ShaderArtifacts.MaterialProgramBlend.Modulate=>StageBlend.Multiply,
+            ShaderArtifacts.MaterialProgramBlend.Premultiplied=>StageBlend.PremultipliedOver,
+            _=>StageBlend.AlphaOver,
+        },Program);
+    /// <summary>
+    /// 輪郭線を描く変種。形を膨らませる頂点シェーダーに替え、裏の面だけを描く。描き込む先は元の設定のまま。
+    /// 線を描かない描画（影、深度の下書き、カードの撮影、観察ビューなど）では null。
+    /// </summary>
+    public static StagePipelineDesc?Outline(in StagePipelineDesc Desc)=>(Desc.VertexEntry,Desc.PixelEntry,Desc.Fill) switch{
+        ("VSMain","PSMain" or "PreviewPSMain" or "PreviewCleanPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="OutlineVSMain",PixelEntry="OutlinePSMain" },
+        _=>null,
+    };
+    private static StagePipelineDesc OutlineOf(in StagePipelineDesc Desc)=>Outline(Desc)??throw new InvalidOperationException("The pipeline has no outline variant.");
     private static StagePipelineDesc SurfaceOf(in StagePipelineDesc Desc)=>Surface(Desc)??throw new InvalidOperationException("The pipeline has no surface variant.");
     /// <summary>照明済みの描画の、特別な表面の変種。</summary>
     public static StagePipelineDesc SurfaceLit{get;}=SurfaceOf(Lit);
+    /// <summary>照明済みの描画の、輪郭線。</summary>
+    public static StagePipelineDesc OutlineLit{get;}=OutlineOf(Lit);
+    /// <summary>カメラプレビューの、輪郭線。</summary>
+    public static StagePipelineDesc OutlineCameraPreview{get;}=OutlineOf(CameraPreview);
     /// <summary>カメラプレビューの、特別な表面の変種。</summary>
     public static StagePipelineDesc SurfaceCameraPreview{get;}=SurfaceOf(CameraPreview);
     /// <summary>Lumen の画面の下書きの、特別な表面の変種。</summary>
@@ -194,16 +224,22 @@ public static class StagePipelines {
     public static StagePipelineDesc Blend{get;}=Lit with{ PixelEntry="BlendPSMain",Targets=StageRenderTargets.None,Depth=StageDepthTarget.None,DepthTest=false };
     /// <summary>GPU の粒子。頂点は値の置き場から作る。</summary>
     public static StagePipelineDesc Particles{get;}=Blend with{ VertexEntry="ParticleVSMain",PixelEntry="ParticlePSMain",InputLayout=StageInputLayout.None };
+    /// <summary>粒ごとに置く不透明な形。頂点は値の置き場から作り、色、距離、深度を書く。</summary>
+    public static StagePipelineDesc ParticleMeshes{get;}=Lit with{ VertexEntry="ParticleMeshVSMain",PixelEntry="ParticleMeshPSMain",InputLayout=StageInputLayout.None };
     /// <summary>煙と炎の箱。値の置き場と、混ぜ方は粒子と同じ。</summary>
     public static StagePipelineDesc Gas{get;}=Particles with{ VertexEntry="GasVSMain",PixelEntry="GasPSMain" };
+    /// <summary>水の箱。箱の形と値の置き場は、煙と同じ。</summary>
+    public static StagePipelineDesc Liquid{get;}=Gas with{ PixelEntry="LiquidPSMain" };
     /// <summary>体積の霧の光を、半分の大きさの画像へ描く。</summary>
     public static StagePipelineDesc VolumetricFog{get;}=Blend with{ VertexEntry="FullscreenVS",PixelEntry="VolumetricFogPSMain",InputLayout=StageInputLayout.None,Targets=StageRenderTargets.ScreenEffect };
     /// <summary>動いた物の、画面の上の動きを描く。</summary>
     public static StagePipelineDesc ObjectMotion{get;}=Blend with{ PixelEntry="ObjectMotionPSMain",Targets=StageRenderTargets.ScreenEffect };
     /// <summary>別のカメラの絵を、材質の画像へ写す。</summary>
     public static StagePipelineDesc SceneCaptureCopy{get;}=PostProcess with{ PixelEntry="SceneCaptureCopyPS" };
+    /// <summary>画面 UI の絵を、材質の画像へ描く。画像のアルファに、重ねた濃さを残す。</summary>
+    public static StagePipelineDesc ScreenPanel{get;}=Screen with{ Blend=StageBlend.AlphaOver };
     /// <summary>作る PSO のすべて。重複は無い。</summary>
     public static IReadOnlyList<StagePipelineDesc>All{get;}=[Lit,Presentation,Wireframe,CameraPreview,CameraPreviewWireframe,Observer,ObserverWireframe,LumenSurface,LumenCard,OverlayTriangles,OverlayLines,Shadow,PostProcess,Screen,VirtualGeometryLit,VirtualGeometryPresentation,VirtualGeometryWireframe,
         VirtualGeometryCameraPreview,VirtualGeometryCameraPreviewWireframe,VirtualGeometryLumenSurface,VirtualGeometryLumenCard,VirtualGeometryShadow,
-        SurfaceLit,SurfaceCameraPreview,SurfaceLumenSurface,SurfaceShadow,Blend,Particles,Gas,VolumetricFog,ObjectMotion,SceneCaptureCopy];
+        SurfaceLit,OutlineLit,OutlineCameraPreview,SurfaceCameraPreview,SurfaceLumenSurface,SurfaceShadow,Blend,Particles,ParticleMeshes,Gas,Liquid,VolumetricFog,ObjectMotion,SceneCaptureCopy,ScreenPanel];
 }

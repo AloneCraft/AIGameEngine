@@ -1,0 +1,30 @@
+{
+  "mode": "new",
+  "files": {
+    "features/ui.scene/feature.json": "5c2c0c829bcae008da7da0ceb7e608d96118aa14fb0e6c3750d1c76591890f95",
+    "tests/EngineProbe/UiSceneProbe.cs": "86e64c296c7b1cfdea994239c02fbc12e21f840e918dc88a6eb36c8a13f4ca2b",
+    "tests/UiMenuProbe/Assets/場面/人物.png": "f250b493a75d7c8f9922e0cad4ecdd5e7a4e939a90350da601511c28212c29f2",
+    "tests/UiMenuProbe/Assets/場面/切り抜き場面.cgeuitheme": "5bc3b7d6e569fe59e5a4e7fdac751b0122d18ed188db2ae7fdaef737ff730745",
+    "tests/UiMenuProbe/Assets/場面/柄.png": "c0c4e5eb2d7ee8237dc86c91ce5c1b4ee5cbd38a531acfdb8593308ec179563c",
+    "tests/UiMenuProbe/Assets/場面/火花.png": "f1c60c32dfa1e8d6b015f85485493620381db81356286c23c44c4b943369fba5",
+    "tests/UiMenuProbe/Scenes.cs": "1c62669cb6664a0e2331dabf9958855cdf049de9c4eb9f6b1215f1607a5d6766",
+    "tests/画面UIのテスト/UiSceneSpec.cs": "22910d1baf47abb85de5369556f3f193e78c2321c8290e459cea0514b3e63473"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T16:15:12Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ui.scene/feature.json",
+        "tests/EngineProbe/UiSceneProbe.cs",
+        "tests/UiMenuProbe/Assets/場面/人物.png",
+        "tests/UiMenuProbe/Assets/場面/切り抜き場面.cgeuitheme",
+        "tests/UiMenuProbe/Assets/場面/柄.png",
+        "tests/UiMenuProbe/Assets/場面/火花.png",
+        "tests/UiMenuProbe/Scenes.cs",
+        "tests/画面UIのテスト/UiSceneSpec.cs"
+      ]
+    }
+  ]
+}

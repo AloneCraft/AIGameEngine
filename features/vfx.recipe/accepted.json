@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-25T18:29:25Z",
+  "sourceFingerprint": "5cc2206a3024982638db35beae2a41282febb329164e916b29da583f87b236d3",
+  "freezeFingerprint": "a66c32b7c17ae88cba2bd47fbd073643ab344d99eec5716f15f0b1fb7a7371d6",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "build-game",
+    "same",
+    "shape",
+    "motion",
+    "picture",
+    "mistakes",
+    "pictures"
+  ],
+  "mutants": [
+    "clock-seed",
+    "left-handed",
+    "loose-frames",
+    "no-join",
+    "inside-out",
+    "plain-colors",
+    "silent-names",
+    "drop-plugin-shape"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/fluid.gates/feature.json": "8849bf42be65fe6b5b81ff6cb8b7145a6b98edb7f799802e3cc1dc01f8b9f992",
+    "tests/EngineProbe/GateProbe.cs": "3eb95276bea94f39d00b1ebfe62bc75d6babc96af7f264ab4547b0066bc1a4f4",
+    "tests/WaterBodyProbe/GateGame.cs": "c48d504bb91868181a397cd5a430cdc1b507836bd4f265c86c11f977f923fa14"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T12:01:17Z",
+      "mode": "existing",
+      "reason": "段階 4 の実装は、段階 3 と同じ計算の上に先に書いてあった。検査が正しいことは、壊した実装を全部見つけることで確かめる。速さの検査は、上下に動く門だけでなく、毎回切り分け直しになる回る扉も半分入れて、厳しくした。上下に動いた物を使い回した答えが、切り直した答えと 1 ビットも違わないことも調べる",
+      "changedFiles": [
+        "features/fluid.gates/feature.json",
+        "tests/EngineProbe/GateProbe.cs",
+        "tests/WaterBodyProbe/GateGame.cs"
+      ]
+    }
+  ]
+}
