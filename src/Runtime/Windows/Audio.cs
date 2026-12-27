@@ -56,21 +56,41 @@ public sealed partial class Audio {
             return;
         }
         var Gain=float.IsFinite(Source.Volume)?Math.Clamp(Source.Volume,0f,4f)*Mix.Attenuation:0f;
+        var Heard=this.Occluded(Entity,Clip,Source.Loop,ref Gain);
+        this.LastGain=Gain;
+        this.LastMuffled=!ReferenceEquals(Heard,Clip);
         var Levels=new AudioTrackLevels(Gain,Mix.Pan,AudioPlayhead.ClampPitch(Source.Pitch));
         this.Feed(Entity,Clip,in Source,Gain,Levels.Pitch,Source.Elapsed==0f);
         if(Source.Elapsed==0f){
             this.SourcesPlayed++;
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-            if(Gain>0f){ this.Host.PlayOneShot(Clip,Gain,Mix.Pan); }
+            if(Gain>0f){ this.Host.PlayOneShot(Heard,Gain,Mix.Pan); }
 #endif
         }
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
         this.Tracks??=new(this.Host.EnsureAudioDevice());
-        Source.Elapsed=this.Tracks.Submit(Entity,Clip,Source.Loop,Source.Elapsed,DeltaSeconds,Levels,out var Finished);
+        Source.Elapsed=this.Tracks.Submit(Entity,Heard,Source.Loop,Source.Elapsed,DeltaSeconds,Levels,out var Finished);
 #else
         Source.Elapsed=AudioPlayhead.Advance(Source.Elapsed,DeltaSeconds,Levels.Pitch,Clip.DurationSeconds,Source.Loop,out var Finished);
 #endif
         if(Finished){ Source.Playing=false; }
+    }
+    /// <summary>直近に鳴らした置き音の音量と、こもらせたか。試験と診断が読む。</summary>
+    internal float LastGain{get;private set;}
+    internal bool LastMuffled{get;private set;}
+    private readonly Dictionary<(PcmClip Clip,float Cutoff,bool Loop),PcmClip>MuffledClips=[];
+    /// <summary>音源に <see cref="AudioOcclusion"/> があれば、音量を下げ、遮られている間はこもった音に替える。</summary>
+    private PcmClip Occluded(Entity Source,PcmClip Clip,bool Loop,ref float Gain){
+        if(!this.Host.World.TryGetComponent(Source,out AudioOcclusion Occlusion)){ return Clip; }
+        Gain*=Occlusion.Gain;
+        if(!Occlusion.Muffled||!(Occlusion.CutoffHertz>0f)){ return Clip; }
+        // 細かな値の違いでは作り直さない。
+        var Key=(Clip,MathF.Ceiling(Occlusion.CutoffHertz/50f)*50f,Loop);
+        if(!this.MuffledClips.TryGetValue(Key,out var Muffled)){
+            if(this.MuffledClips.Count>=64){ this.MuffledClips.Clear(); }
+            this.MuffledClips.Add(Key,Muffled=SoundMuffle.Render(Clip,Key.Item2,Loop));
+        }
+        return Muffled;
     }
     private readonly Dictionary<SynthSettings,string>SynthNames=[];
     /// <summary>作った音を名前で鳴らせるようにする。同じ作り方の音は、1 度だけ作る。</summary>
@@ -81,6 +101,7 @@ public sealed partial class Audio {
             foreach(var Old in this.SynthNames.Values){ this.Clips.Remove(Old); }
             this.SynthNames.Clear();
             this.WetClips.Clear();
+            this.MuffledClips.Clear();
         }
         Name="synth:"+this.SynthsMade++;
         this.SynthNames.Add(Settings,Name);
@@ -171,11 +192,13 @@ public sealed partial class Audio {
             if(Clip is null||!float.IsFinite(Value.Volume)||Value.Volume<=0f){ continue; }
             var Gain=Math.Min(Value.Volume,4f);
             var Pan=0f;
+            var Heard=Clip;
             if(!Value.Local&&this.Host.TrySpatialize(Value.Source,out var Mix)){
                 Gain*=Mix.Attenuation;
                 Pan=Mix.Pan;
+                Heard=this.Occluded(Value.Source,Clip,false,ref Gain);
             }
-            this.Host.PlayOneShot(Clip,Gain,Pan);
+            this.Host.PlayOneShot(Heard,Gain,Pan);
             if(this.Reverb is{ } Setting){ this.Host.PlayOneShot(this.WetOf(Clip,in Setting,false),Gain*Setting.Amount,0f); }
         }
         this.Pending.Clear();

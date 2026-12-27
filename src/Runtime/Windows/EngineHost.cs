@@ -44,7 +44,7 @@ public readonly record struct AudioSourceSnapshot(
 /// 1つのゲームループが使う、プロセス内ランタイムリソースを所有する。ECS状態はこのコンテキストを借用する。
 /// ネイティブウィンドウ、レンダラー、オーディオボイス、ホストリースはコンポーネントに保存しない。
 /// </summary>
-public sealed class EngineHost:IDisposable,IPhysicsHost {
+public sealed partial class EngineHost:IDisposable,IPhysicsHost {
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
     internal PortableScene PortableScene { get; }=new();
 #if CGE_PLATFORM_ANDROID
@@ -156,6 +156,9 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     private Audio?SoundStorage;
     /// <summary>ゲームコードが効果音を鳴らす入口(ADR-0077)。System の引数に <c>Audio</c> と書くと、これが渡される。</summary>
     public Audio Sound=>this.SoundStorage??=new Audio(this);
+    private Localization?TextsStorage;
+    /// <summary>言語ごとの文を引く入口。System の引数に <c>Localization</c> と書くと、これが渡される。</summary>
+    public Localization Texts=>this.TextsStorage??=new Localization(ScreenUi.ReadBesideTheGame);
     private Hud?HudStorage;
     /// <summary>画面に出す情報の入口(ADR-0077)。System の引数に <c>Hud</c> と書くと、これが渡される。</summary>
     public Hud Hud=>this.HudStorage??=new Hud(this);
@@ -926,6 +929,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 
     public void Dispose(){
         if(this.Disposed){ return; }
+        this.StopRumble();
         this.Disposed=true;
         try {
             this.WorldStreaming?.DisposeAsync().AsTask().GetAwaiter().GetResult();

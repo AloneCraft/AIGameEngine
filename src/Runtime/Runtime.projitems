@@ -124,9 +124,14 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\PrimitiveType.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\PrimitiveRoster.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Audio.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\EngineHost.Rumble.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\Rumble.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\EngineHost.Occlusion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\AudioOcclusion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Picking.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Hud.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ScreenUi.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\Localization.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\InstancedMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\TextInput.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\RuntimeComponents.cs" />

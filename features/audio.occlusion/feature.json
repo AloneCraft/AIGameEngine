@@ -1,0 +1,130 @@
+{
+  "feature": "audio.occlusion",
+  "purpose": "耳と音源の間に形がある間、音を小さくこもらせる",
+  "outOfScope": [
+    "壁を回り込んで届く音",
+    "壁の材質と厚さによる違い",
+    "CustomAudio の音",
+    "実際の聞こえ方の確認"
+  ],
+  "invariants": [
+    "AudioOcclusion の無い音の鳴り方は変えない",
+    "ゲームの状態と物理の結果は変えない"
+  ],
+  "oracle": [
+    "手で決めた箱の位置から数えた、遮られる光線の本数",
+    "高さの分かる正弦波の大きさ"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Engine/Core/Audio/SoundMuffle.cs",
+    "src/Runtime/Windows/AudioOcclusion.cs",
+    "src/Runtime/Windows/EngineHost.Occlusion.cs",
+    "src/Runtime/Windows/Audio.cs",
+    "src/Windows/Audio/AudioDeviceServer.cs"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/SoundMuffleSpec.cs",
+    "tests/AudioTextProbe/Probe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "ゲームの形の検査役（生成した実行順序）のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AudioTextProbe/AudioTextProbe.csproj",
+        "--nologo",
+        "-m:8",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCopyAssets=false",
+        "-p:CgeCompileModels=false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "math",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "高い音を弱める計算",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~SoundMuffleSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 1,
+      "startsFailing": true
+    },
+    {
+      "id": "occlusion",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "壁、角、層、自分の形、切り替えの速さと、鳴らす音量",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/AudioTextProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/AudioTextProbe.dll",
+        "occlusion",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "failures",
+          "value": []
+        },
+        {
+          "measure": "checked",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "id": "existing",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 5,
+      "purpose": "これまでの ECS の試験が、すべて通る",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName!~SoundMuffleSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 500
+    }
+  ]
+}

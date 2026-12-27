@@ -1,0 +1,20 @@
+{
+  "mode": "new",
+  "files": {
+    "features/ui.localization/feature.json": "462b91690c9107ba778e419f79135b703d5d41ea2af5c4e7ae9731af06d5173d",
+    "tests/AudioTextProbe/Probe.cs": "547c852f3c198fcc7535146658cef323b4ebcbf36343d96391a990c1bc792dc9",
+    "tests/ECSのテスト/TextTableSpec.cs": "2d9bbe1462d0201cd3621092fb9e7722f12ff41e0c9b565fc2b65dc1b4fe8873"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T09:12:09Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ui.localization/feature.json",
+        "tests/AudioTextProbe/Probe.cs",
+        "tests/ECSのテスト/TextTableSpec.cs"
+      ]
+    }
+  ]
+}
