@@ -38,10 +38,15 @@ internal sealed class 動態の率 {
     /// 理由は分けず、外から来る流れとして扱う。24 歳までは、学校に通う人の数の変化が混ざるので 0 とする［推奨］。
     /// </summary>
     internal readonly double[][]働く流れ;
+    /// <summary>［産業］。働く人のうち、その産業で働く人の割合が、1 年に動く大きさ（自然対数）。全国の、始めの日の 5 年前から始めの年までの変化から決める［推奨］。</summary>
+    internal readonly double[]産業の流れ;
     /// <summary>［年齢-15］。女性 1 人が 1 年に産む数。</summary>
     internal readonly double[]出生;
     /// <summary>［年齢-15］。有配偶の女性 1 人が 1 年に産む数。</summary>
     internal readonly double[]有配偶の出生;
+    /// <summary>始めの日の 5 年前の、妻 1 人が 1 年に産む率を、始めの日の妻に掛けた、1 年の出生。</summary>
+    private readonly double 前の率の出生;
+    private readonly int 前の年;
     /// <summary>［性］［年齢］。1 か月の純移動の見込み（10 億分の 1）。正なら入る人、負なら出る人。表がなければ 0。</summary>
     internal readonly int[][]純移動=[new int[死亡の最高+1],new int[死亡の最高+1]];
 
@@ -55,6 +60,7 @@ internal sealed class 動態の率 {
         this.純移動を読む(根);
         this.結婚を読む(根,死亡の年);
         this.働く流れ=働く流れを読む(根);
+        this.産業の流れ=産業の流れを読む(根,統計.産業の名);
         for(var 性=0;性<2;性++){
             for(var 齢=0;齢<=死亡の最高;齢++){ this.死亡[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]/12))); }
         }
@@ -69,7 +75,20 @@ internal sealed class 動態の率 {
         // 始めの日の、女性のうち有配偶の割合。
         var 割合=なめらかにする([..Enumerable.Range(0,7).Select(区=>統計.配偶関係[1][区][(int)配偶.有配偶]/統計.配偶関係[1][区].Sum())]);
         this.有配偶の出生=[..Enumerable.Range(0,産む幅).Select(番=>Math.Min(有配偶の上限,this.出生[番]*(1-有配偶でない割合[番/5])/割合[番]))];
+        this.前の年=int.Parse(死亡の年,CultureInfo.InvariantCulture);
+        var 前の女性=File.ReadLines(Path.Combine(根,"一宮市",$"年齢と配偶関係_{死亡の年}.csv")).Select(static 行=>行.Split(',')).Where(static 行=>行[0]=="2_女").ToArray();
+        double[]前の人(string 名)=>[..前の女性.Single(行=>行[1]==名)[3..(3+元.Length)].Select(数)];
+        this.前の率の出生=元.Zip(前の人("0_総数"),前の人("2_有配偶")).Select((一つ,区)=>一つ.First*一つ.Second/一つ.Third*統計.配偶関係[1][区][(int)配偶.有配偶]).Sum();
     }
+
+    /// <summary>
+    /// 妻 1 人あたりの出生が、1 年に動く大きさ（自然対数）。始めの日の 5 年前を真ん中とする期間の率と 5 年前の配偶関係から、
+    /// 妻 1 人の率が変わらなければ始めの年に生まれた数を出し、実際に生まれた数と比べる。死亡と働く割合の流れと同じく、始めの日より後の値は使わない［推奨］。
+    /// </summary>
+    internal double 出生の流れ(int 始めの年,double 始めの年の出生)=>Math.Log(始めの年の出生/this.前の率の出生)/(始めの年-this.前の年);
+
+    /// <summary>始めの日からの月に、妻 1 人あたりの出生が何倍になるか。流れは、死亡の改善と同じ 20 年で止まる［仮定］。</summary>
+    internal static double 出生の伸び(double 流れ,int 月)=>Math.Exp(流れ*Math.Min(月/12.0,改善が続く年));
 
     internal const int 目盛=1_000_000_000;
 
@@ -222,6 +241,16 @@ internal sealed class 動態の率 {
     private static double[]全国の死力(string 根,int 性,string 年)=>[..File.ReadLines(全国の表(根,性,年)).Skip(1).Select(static 行=>-Math.Log(1-数(行.Split(',')[1])))];
 
     /// <summary>5 年前の全国の表と比べ、前後の年齢を合わせた死力が 1 年に下がる割合を求める。上がっている年齢は、続くとみなさず 0 とする［仮定］。</summary>
+    private static double[]産業の流れを読む(string 根,string[]産業の名){
+        var 行=File.ReadLines(Path.Combine(根,"全国","産業ごとの働く人.csv")).Select(static 行=>行.Split(',')).ToArray();
+        var 間=数(行[0][2])-数(行[0][1]);
+        // 産業の名は、表によって書き方が少し違うので、分類の記号で合わせる。
+        double[][]人=[..産業の名.Select(名=>行.Single(一つ=>一つ[0].StartsWith(名[..2],StringComparison.Ordinal))[1..].Select(数).ToArray())];
+        var 前=人.Sum(static 一つ=>一つ[0]);
+        var 後=人.Sum(static 一つ=>一つ[1]);
+        return [..人.Select(一つ=>Math.Log(一つ[1]/後/(一つ[0]/前))/間)];
+    }
+
     private static double[][]働く流れを読む(string 根){
         var 結婚の分=結婚が減った分(根);
         // 性、年、15〜19 歳から 60〜64 歳まで 5 歳ごと、65 歳以上、65〜69 歳、70 歳以上。

@@ -93,7 +93,7 @@ public struct 財布 {
     public long 借り入れ;
 }
 
-/// <summary>産業ごとの席。会社のまとまりとして、働く人の数の目標を持つ［推奨、Economy］。目標は始めの日の数で、毎月、働く人と探す人の合計に比例させて使う。</summary>
+/// <summary>産業ごとの席。会社のまとまりとして、働く人の数の目標を持つ［推奨、Economy］。目標は、人手の合計が始めの日と同じ時の数で、毎月、全国の産業の流れで動かし、働く人と探す人の合計に比例させて使う。</summary>
 public struct 産業の席 {
     public int 目標;
     public byte 産業;

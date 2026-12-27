@@ -16,6 +16,8 @@ internal struct 産む人を決める:ISystem {
     private ulong 種;
     private int 版;
     private bool 選ぶ;
+    /// <summary>始めの日から今月までに、妻 1 人あたりの出生が何倍になったか。</summary>
+    private double 伸び;
     /// <summary>毎月 0 から数え直すので、月をまたいで残る状態ではない。</summary>
     private 数[]?年齢ごと;
     /// <summary>下見の世界で使う。［母の年齢 5 歳ごと］今月の、一緒に住む夫婦の妻の、率の版の見込みの和と、選ぶ版の見込みの和（10 億分の 1）。</summary>
@@ -56,9 +58,12 @@ internal struct 産む人を決める:ISystem {
     }
 
     public void Update(in 市 市,in State State){
+        var 版=決まり.版(市.版);
+        this.伸び=1;
+        if(!版.合わせる){ this.伸び=動態の率.出生の伸び(版.出生の流れ,(int)State.FixedTick); }
         for(var 番=0;番<this.年齢ごと!.Length;番++){
             ref var 組=ref this.年齢ごと[番];
-            組.見込み=決まり.版(市.版).率.産む見込み(番,組.女,組.有配偶,組.産める);
+            組.見込み=版.率.産む見込み(番,組.女,組.有配偶,組.産める);
         }
     }
 
@@ -106,11 +111,19 @@ internal struct 産む人を決める:ISystem {
         var 家族=(State.World.価値観を読む(人).家族+State.World.価値観を読む(暮らし.相手).家族)/4;
         Span<int>見込み=[望み*決め方.一+決まり.版(this.版).子を持つ[番/5]+家族,0];
         Span<bool>できる=[true,true];
-        期待=妊娠しやすさ[番/5]/(1+Math.Pow(2,-(double)見込み[0]/決め方.倍になる差));
+        // 選ぶ割合が、流れの分だけ増えるか減るように、見込みを動かす。妊娠しやすさは体の条件なので動かさない。
+        var 割合=1/(1+Math.Pow(2,-(double)見込み[0]/決め方.倍になる差));
+        if(this.伸び!=1){
+            割合=Math.Min(選ぶ最高,割合*this.伸び);
+            見込み[0]=(int)Math.Round(Math.Log2(割合/(1-割合))*決め方.倍になる差);
+        }
+        期待=妊娠しやすさ[番/5]*割合;
         if(決め方.選ぶ(見込み,できる,ref 乱数,out _)!=0){ return 0; }
         return 妊娠しやすさ[番/5];
     }
 
+    /// <summary>流れで動かした後の、子を持つ側を選ぶ割合の上限。</summary>
+    private const double 選ぶ最高=0.99;
     /// <summary>夫婦でない人の出生の、率に対する割合［仮定］。</summary>
     internal const double 夫婦でない人の割合=0.02;
 
@@ -358,10 +371,29 @@ internal struct 亡くなった人を家から外す:ISystem {
             }
             State.World.書く(知らせ.乙,new 暮らし{ 家=新しい家,次の人=続き,相手=知らせ.甲,配偶=(byte)配偶.有配偶,役=(byte)((int)役.夫+乙の身元.性),世帯主=!甲が主 });
         }
+        this.仕事を離れるか(知らせ.甲,月,ref State,ref 記録);
+        this.仕事を離れるか(知らせ.乙,月,ref State,ref 記録);
         記録.結婚++;
         if(知らせ.場==(byte)場.アプリ){ 記録.アプリで結婚++; }
         State.World.書く(this.市.最後の記録,記録);
         State.World.書く(this.市の印,this.市);
+    }
+
+    /// <summary>結婚した人が、仕事を離れて家にいる側へ移るか。割合は、始めの日の住民から決める（暮らしの決まり.結婚で離れる）。</summary>
+    private readonly void 仕事を離れるか(Entity 人,int 月,ref State State,ref 月の記録 記録){
+        var 仕事=State.World.仕事を読む(人);
+        if(仕事.状態 is not((byte)仕事の状態.働く or (byte)仕事の状態.探す)){ return; }
+        var 身元=State.World.身元を読む(人);
+        var くじ=決まり.くじ(this.市.種,用途.結婚の後の仕事,身元.番号,月);
+        if(!決まり.版(this.市.版).暮らし.結婚で離れる(身元.性,身元.年齢(月),ref くじ)){ return; }
+        if(仕事.状態==(byte)仕事の状態.働く){
+            仕事.最後の収入=仕事.月の収入;
+            記録.辞めた++;
+        }
+        仕事.月の収入=0;
+        仕事.状態=(byte)仕事の状態.家にいる;
+        仕事.始めた月=月;
+        State.World.書く(人,仕事);
     }
 
     private static void 連れていく子(Entity 親,List<Entity>結果,ref State State){

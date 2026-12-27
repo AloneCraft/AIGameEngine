@@ -16,6 +16,8 @@ internal struct 暮らしを決める:ISystem {
     private 月の記録 記録;
     private 筋書き? 筋書き;
     private 暮らしの決まり? 決まり;
+    /// <summary>［産業］。今月の、人手の合計が始めの日と同じ時の席。</summary>
+    private int[]? 席の目標;
     private int[]? 今の数;
     private int[]? 考える;
     private List<応募した人>[]? 応募;
@@ -29,6 +31,7 @@ internal struct 暮らしを決める:ISystem {
         var 率=社会.決まり.版(市.版).率;
         var 月=(int)State.FixedTick;
         this.考える=this.決まり.働くことを考える(率.働く見込みの動き(月),率.働く見込みの動き(月+12));
+        this.席の目標=this.決まり.産業ごとの席(月);
         this.今の数??=new int[this.決まり.産業の数];
         Array.Clear(this.今の数);
         if(this.応募 is null){ this.応募=[..Enumerable.Range(0,this.決まり.産業の数).Select(static _=>new List<応募した人>())]; }
@@ -308,8 +311,9 @@ internal struct 暮らしを決める:ISystem {
     }
 
     /// <summary>席の空きに、応募した人をくじの順に入れる。会社のまとまりの残高は、市の外への売り上げで 0 に戻す［仮定］。</summary>
-    public void Update(in 産業の席 席,ref State State){
+    public void Update(ref 産業の席 席,ref State State){
         var 月=(int)State.FixedTick;
+        席.目標=this.席の目標![席.産業];
         var 並び=this.応募![席.産業];
         並び.Sort(static (甲,乙)=>{
             var 比べ=甲.くじ.CompareTo(乙.くじ);
