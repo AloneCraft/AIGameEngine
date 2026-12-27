@@ -30,7 +30,7 @@ cbuffer AtmosphereCB : register(b0)
     float4 SkySphereDepth;       // x = depth mapping（0 standard、1 radial）、y = radial transition T m、z = G = log2(1 + rMax / T)、w = PassDistantScene が書く面の番号
     float4 CameraPosition;       // xyz = カメラ（render space m）、w = 1 なら sky light に遠くの物（DistantScene）を入れる
     float4 VolumetricFogParams;  // rgb = 体積の霧が光をはね返す割合、w = その距離 m（0 = 体積の霧なし）
-    float4 AerialPerspective;    // x = 距離の倍率（0 = 空気遠近なし）、y = 始まる距離 km
+    float4 AerialPerspective;    // x = 距離の倍率（0 = 空気遠近なし）、y = 始まる距離 km、z = 1 なら透過率と多重散乱を細かく計算、0 なら粗く計算
 };
 Texture2D<float4> TransmittanceLut : register(t0);
 Texture2D<float4> MultiScatteringLut : register(t1);
@@ -169,7 +169,7 @@ struct IntegrationResult
 };
 
 // 1本の ray に沿って単一散乱を積分します。有効時は多重散乱の近似も加えます。
-IntegrationResult IntegrateScatteredLuminance(float3 worldPos, float3 worldDir, float3 sunDir, bool ground, uint sampleCount, bool miePhaseRayleighPhase, bool multiScattering, float tMaxLimit)
+IntegrationResult IntegrateScatteredLuminance(float3 worldPos, float3 worldDir, float3 sunDir, bool ground, uint sampleCount, bool miePhaseRayleighPhase, bool multiScattering, float tMaxLimit, bool denseNear = false)
 {
     IntegrationResult result;
     result.Luminance = 0.0;
@@ -200,6 +200,14 @@ IntegrationResult IntegrateScatteredLuminance(float3 worldPos, float3 worldDir, 
     for (uint s = 0; s < sampleCount; s++)
     {
         float t = tMax * ((float)s + 0.3) / (float)sampleCount;
+        if (denseNear)
+        {
+            // 地面の近くほど濃いので、手前ほど区間を短くします（区間の端は距離の2乗で並びます）。
+            float start = (float)s / (float)sampleCount;
+            float end = ((float)s + 1.0) / (float)sampleCount;
+            dt = tMax * (end * end - start * start);
+            t = tMax * start * start + dt * 0.3;
+        }
         float3 p = worldPos + t * worldDir;
         MediumSample medium = SampleMedium(p);
         float3 sampleTransmittance = exp(-medium.Extinction * dt);
@@ -239,12 +247,14 @@ float3 IntegrateTransmittance(float viewHeight, float viewZenithCosAngle)
     float3 worldPos = float3(0.0, viewHeight, 0.0);
     float3 worldDir = float3(sqrt(max(0.0, 1.0 - viewZenithCosAngle * viewZenithCosAngle)), viewZenithCosAngle, 0.0);
     float tMax = RaySphereIntersectNearest(worldPos, worldDir, TopRadius());
-    const uint sampleCount = 40;
+    bool precise = AerialPerspective.z > 0.5;
+    uint sampleCount = precise ? 40u : 10u;
+    float offset = precise ? 0.5 : 0.3;
     float3 opticalDepth = 0.0;
     float dt = max(tMax, 0.0) / (float)sampleCount;
     for (uint s = 0; s < sampleCount; s++)
     {
-        float t = ((float)s + 0.5) * dt;
+        float t = ((float)s + offset) * dt;
         opticalDepth += SampleMedium(worldPos + t * worldDir).Extinction * dt;
     }
     return exp(-opticalDepth);
@@ -254,6 +264,15 @@ float3 ComputeMultiScattering(float viewHeight, float sunZenithCosAngle)
 {
     float3 worldPos = float3(0.0, viewHeight, 0.0);
     float3 sunDir = normalize(float3(0.0, sunZenithCosAngle, -sqrt(saturate(1.0 - sunZenithCosAngle * sunZenithCosAngle))));
+    if (AerialPerspective.z < 0.5)
+    {
+        // 粗い計算：真上と真下の2方向だけで球全体を見積もり、5回目の散乱で打ち切ります。
+        IntegrationResult upward = IntegrateScatteredLuminance(worldPos, float3(0.0, 1.0, 0.0), sunDir, true, 15, false, false, 9000000.0);
+        IntegrationResult downward = IntegrateScatteredLuminance(worldPos, float3(0.0, -1.0, 0.0), sunDir, true, 15, false, false, 9000000.0);
+        float3 again = 0.5 * (upward.MultiScatteringAs1 + downward.MultiScatteringAs1);
+        float3 events = 1.0 + again * (1.0 + again * (1.0 + again * (1.0 + again)));
+        return Planet.w * 0.5 * (upward.Luminance + downward.Luminance) * events;
+    }
     const uint sqrtSampleCount = 8;
     float3 multiScatteringAs1 = 0.0;
     float3 luminance = 0.0;
@@ -342,7 +361,7 @@ float3 ComputeSkyView(float2 uv)
     float3 sunDir = normalize(float3(sqrt(saturate(1.0 - sunZenithCosAngle * sunZenithCosAngle)), sunZenithCosAngle, 0.0));
     float viewZenithSinAngle = sqrt(saturate(1.0 - viewZenithCosAngle * viewZenithCosAngle));
     float3 worldDir = float3(viewZenithSinAngle * lightViewCosAngle, viewZenithCosAngle, viewZenithSinAngle * sqrt(saturate(1.0 - lightViewCosAngle * lightViewCosAngle)));
-    IntegrationResult r = IntegrateScatteredLuminance(worldPos, worldDir, sunDir, false, 30, true, true, 9000000.0);
+    IntegrationResult r = IntegrateScatteredLuminance(worldPos, worldDir, sunDir, false, 48, true, true, 9000000.0, true);
     return r.Luminance;
 }
 

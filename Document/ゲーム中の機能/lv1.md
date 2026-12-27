@@ -37,9 +37,10 @@
 | 透明な膜（クリアコート） | `SurfaceMaterial（ClearCoat）` |
 | 重ねる層 | `SurfaceMaterial（Layer…）` |
 | ピントの合う距離（被写界深度） | `PostProcessVolume（FocusDistanceMeters、ApertureFStop）` |
-| 動きのぶれ | `PostProcessVolume（MotionBlurAmount）` |
+| 動きのぶれ | `PostProcessVolume（MotionBlurAmount）`。物の移動のほか、骨・表情・布で動く頂点もぶれる。`MovingMesh` は `MovingShape（HasEarlier、Earlier）` に前の場所を書いた形だけ。`ModelCrowd` と、材質が動かす頂点はぶれない。Windows だけ |
 | 画面全体に掛ける材質（色の反転、輪郭、段の付いた色など） | `PostProcessVolume（Materials）`、材質の計算の `//@blend Screen` と `//@screen`。Windows だけ |
 | 広い光のにじみ | `PostProcessVolume（BloomSpread）` |
+| [画像の形に広がるにじみ](#レンズと色の表) | `PostProcessVolume（BloomMethod=Convolution、BloomKernel…）`。Windows だけ |
 | [レンズの光（明るい物の反対側に出る形）](#レンズと色の表) | `PostProcessVolume（LensFlare…）`。Windows だけ |
 | [レンズの汚れ（にじみで浮かぶ模様）](#レンズと色の表) | `PostProcessVolume（BloomDirt…）`。Windows だけ |
 | [色の表（LUT）](#レンズと色の表) | `PostProcessVolume（ColorTable、ColorTableIntensity）`。Windows だけ |
@@ -153,6 +154,7 @@
 
 どれも `PostProcessVolume` の値です。強さの既定は 0 で、画像が無いか読めないときは働きません。
 
+- **画像の形に広がるにじみ**：`BloomMethod` を `Convolution` にすると、1 点の光が `BloomKernel` の画像の形に広がります。画像でいちばん明るい点が、元の点の場所になります。広がった分だけ元の点を暗くするので、光の合計は変わりません。広がる割合は、`BloomKernelScatter` とにじみの強さで決まります。画像が無ければ、`Spread` と同じにじみになります。ほかの方法より重い計算です。
 - **レンズの光**：`LensFlareThreshold` より明るい所を、画面の中心をはさんだ反対側などへ 8 枚重ねます。`LensFlareSize` は 1 点の形の大きさで、画面の幅に対する % です。`LensFlareShape` に画像を書くと、その形になります。空なら丸です。
 - **レンズの汚れ**：`BloomDirtMask` の明るい所だけ、にじみを強めます。にじみが無い場面では見えません。
 - **色の補正**：`ColorGrading` に「全体|暗い所|中間|明るい所|境目」と書きます。1 つの場所は「鮮やかさ;明暗の差;ガンマ;掛ける色;足す色」で、どれも「赤,緑,青」です。書かない所は変わりません。例：`;1.2,1.2,1.2|;;;;0,0,0.02` は、全体の明暗の差を強め、暗い所に青を足します。

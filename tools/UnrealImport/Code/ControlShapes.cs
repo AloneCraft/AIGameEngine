@@ -9,6 +9,8 @@ internal sealed class ControlShapes(Source Source,Names Names,Action<string> Mis
     internal const string LibraryRow="LIBRARY";
     private sealed record Shape(string Mesh,string Material,string Parameter,string Place);
     private readonly SortedDictionary<string,string> Rigs=new(StringComparer.Ordinal);
+    /// <summary>図が組み立てのときに作るつまみの、形の表。</summary>
+    private readonly SortedDictionary<string,string> Made=new(StringComparer.Ordinal);
     private readonly Dictionary<string,Dictionary<string,Shape>> Libraries=new(StringComparer.Ordinal);
     /// <summary>置いた物に付ける値。相手か図が無ければ、何も見せない物なので空。</summary>
     internal JsonObject? Of(UnrealObject Item){
@@ -32,6 +34,7 @@ internal sealed class ControlShapes(Source Source,Names Names,Action<string> Mis
             Miss("つまみの形の一覧が無い："+Rig);
             return "[]";
         }
+        this.ReadMade(Rig,Known);
         var Text=new StringBuilder("[\n");
         foreach(var Row in Rows){
             if(Row.GetProperty("type").GetString()!="CONTROL"){ continue; }
@@ -54,6 +57,28 @@ internal sealed class ControlShapes(Source Source,Names Names,Action<string> Mis
                 Flag(UnrealText.Bool(Settings.GetValueOrDefault("bShapeVisible"),true)),Flag(Word("AnimationType")=="ProxyControl"&&Word("ShapeVisibility")=="BasedOnSelection"))).Append("),\n");
         }
         return Text.Append("        ]").ToString();
+    }
+    /// <summary>図がつまみを作るときは、図に書いてある名前の形と、既定の形を表にする。</summary>
+    private void ReadMade(string Rig,string[] Known){
+        var File_=Source.File(Rig,".t3d");
+        if(!File.Exists(File_)){ return; }
+        var Graph=UnrealText.ReadFile(File_);
+        if(!Graph.Contains("RigUnit_HierarchyAddControl",StringComparison.Ordinal)){ return; }
+        var Text=new StringBuilder("new(StringComparer.Ordinal){\n");
+        var Written=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var Library in Known.Reverse()){
+            foreach(var (Name,Found) in this.Shapes(Library)){
+                // 名前の無い形は、先頭の一覧の物だけを使う。
+                if(Name.Length==0){
+                    if(Library!=Known[0]){ continue; }
+                } else if(!Graph.Contains("DefaultValue=\""+Name+"\"",StringComparison.OrdinalIgnoreCase)){ continue; }
+                if(!Written.Add(Name)){ continue; }
+                Names.Assets.Add(Source.Package(Found.Mesh));
+                Names.Assets.Add(Source.Package(Found.Material));
+                Text.Append("            [").Append(Names.Quote(Name)).Append("]=new(\"\",").Append(string.Join(",",Names.Quote(Found.Mesh),Names.Quote(Found.Material),Names.Quote(Found.Parameter),Found.Place)).Append(",置き.無,default,true,false),\n");
+            }
+        }
+        this.Made.Add(Rig,Text.Append("        }").ToString());
     }
     private static float[] Values(JsonElement Row,string Part,float Default){
         if(Row.TryGetProperty("shape",out var Shape_)){ return [.. Shape_.GetProperty(Part).EnumerateArray().Select(static Item=>(float)Item.GetDouble())]; }
@@ -104,6 +129,8 @@ internal sealed class ControlShapes(Source Source,Names Names,Action<string> Mis
     internal void Write(StringBuilder Text){
         Text.Append("internal static class 操りの印の表{\n    internal static readonly Dictionary<string,つまみの形[]> 全部=new(StringComparer.Ordinal){\n");
         foreach(var (Rig,Rows) in this.Rigs){ Text.Append("        [").Append(Names.Quote(Rig)).Append("]=").Append(Rows).Append(",\n"); }
+        Text.Append("    };\n    /// <summary>図が作るつまみの、形の名前（小文字）と形。</summary>\n    internal static readonly Dictionary<string,Dictionary<string,つまみの形>> 作る形=new(StringComparer.Ordinal){\n");
+        foreach(var (Rig,Rows) in this.Made){ Text.Append("        [").Append(Names.Quote(Rig)).Append("]=").Append(Rows).Append(",\n"); }
         Text.Append("    };\n}\n");
     }
 }

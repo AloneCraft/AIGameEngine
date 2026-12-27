@@ -245,6 +245,7 @@ SurfaceData ProgramSurfaceData(MaterialInputs m, MaterialOutputs o, float emissi
     surface.Emissive = o.Emissive * emissiveScale;
     surface.DielectricF0 = 0.08 * saturate(o.Specular);
     surface.Occlusion = saturate(o.Occlusion);
+    surface.UnderCoat = 0.0;
     return surface;
 }
 float3 ProgramLight(SurfaceData surface, MaterialOutputs o, SurfaceExtraData extra, float4 pixelPosition, out float3 fogOnly)
@@ -880,7 +881,7 @@ SurfacePrepassOutput ProgramNormalPSMain(ProgramVertex input)
     SurfaceExtraData extra;
     MaterialOutputs o = ProgramOpaque(input, m, extra);
     SurfacePrepassOutput output;
-    output.NormalRoughness = float4(m.Normal, o.ClearCoat > 0.5 ? max(saturate(o.ClearCoatRoughness), 0.045) : o.Roughness);
+    output.NormalRoughness = float4(m.Normal, o.ClearCoat > 0.5 ? -max(saturate(o.ClearCoatRoughness), 0.045) : o.Roughness);
     float3 depthPosition = DepthEncoding0.x == 2.0 ? input.Base.DepthPosition : input.Base.WorldPosition - CameraPositionWS.xyz;
     output.Distance = RadialSafeLength(depthPosition);
     output.Depth = DepthEncoding0.x == 0.0 ? EncodeOrthographicDepth(input.Base.Position.z) : EncodeRadialDepth(depthPosition);

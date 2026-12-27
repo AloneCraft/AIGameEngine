@@ -1513,6 +1513,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         try {
             for(var I=0;I< this.MaterialCount;I++){
                 this.SetUpMaterial(I,Materials[I]);
+                this.SendTexturesWhenFull();
             }
         } catch {
             this.ReleaseOwnedMaterialTextures();
@@ -1548,6 +1549,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             throw;
         }
         this.MaterialCount=Index+1;
+        this.SendTexturesWhenFull();
         return Index;
     }
 
@@ -1590,6 +1592,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.ResidentTextures.Add(Key,(nint)Created);
         this.OwnedMaterialTextures.Add((nint)Created);
         this.OwnedTextureHashes[(nint)Created]=Key;
+        Texture.ReleasePixels();
         return Created;
     }
 
@@ -1659,7 +1662,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 }
             }
             Staging->Unmap(0,null);
-            this.PendingTextureUploads.Add(new PendingTextureUpload((nint)GpuTexture,(nint)Staging,Footprints));
+            this.PendingTextureUploads.Add(new PendingTextureUpload((nint)GpuTexture,(nint)Staging,Footprints,TotalBytes));
         } catch {
             if(Staging!=null){ _=Staging->Release(); }
             _=GpuTexture->Release();
@@ -2094,6 +2097,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         var AmbientOcclusion=Settings.AmbientOcclusion is AmbientOcclusionSettings Occlusion
             ?new Vector4(1f,Occlusion.Intensity,1f/this.Width,1f/this.Height)
             :Vector4.Zero;
+        // x：1 は半解像度の遮りをすべての間接光に掛ける。2 は Lumen の近くの遮りで、拡散だけに掛ける（粗い反射には Lumen が掛けてある）。
+        if(this.LumenOcclusionActive){ AmbientOcclusion=new(2f,Settings.Lumen!.Value.AmbientOcclusionIntensity,1f/this.Width,1f/this.Height); }
         Unsafe.CopyBlock(Slot+FrameAmbientOcclusionOffset,&AmbientOcclusion,(uint)sizeof(Vector4));
     }
 
@@ -2122,6 +2127,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     }
     /// <summary>AOは共有物理距離を読み取り、半解像度の遮蔽量とぼかしを維持する。</summary>
     private void RenderAmbientOcclusion(){
+        if(this.LumenOcclusionActive!=this.OcclusionViewFromLumen){
+            this.WaitForGpuIdle();
+            this.WriteEnvironmentDescriptors();
+        }
+        if(this.LumenOcclusionActive){ return; }
         if(this.EnvironmentSettings.AmbientOcclusion is not AmbientOcclusionSettings Settings){
             return;
         }
@@ -2287,7 +2297,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.GlobalIllumination!.WriteShadingDescriptors(
             new D3D12_CPU_DESCRIPTOR_HANDLE(Start,0,this.SrvDescriptorSize),
             new D3D12_CPU_DESCRIPTOR_HANDLE(Start,1,this.SrvDescriptorSize));
-        this.AmbientOcclusion!.WriteShadingDescriptor(new D3D12_CPU_DESCRIPTOR_HANDLE(Start,2,this.SrvDescriptorSize));
+        D3D12_CPU_DESCRIPTOR_HANDLE OcclusionView=new(Start,2,this.SrvDescriptorSize);
+        this.OcclusionViewFromLumen=this.LumenOcclusionActive;
+        if(this.OcclusionViewFromLumen){ this.Lumen!.WriteOcclusionDescriptor(OcclusionView); } else { this.AmbientOcclusion!.WriteShadingDescriptor(OcclusionView); }
         this.AutoExposureStage!.WriteShadingDescriptor(new D3D12_CPU_DESCRIPTOR_HANDLE(Start,3,this.SrvDescriptorSize));
         this.Lumen!.WriteShadingDescriptors(
             new D3D12_CPU_DESCRIPTOR_HANDLE(Start,4,this.SrvDescriptorSize),
@@ -2296,7 +2308,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.WriteShadowAtlasEnvironmentDescriptor();
         this.WriteBlendDescriptors();
         this.GlobalIlluminationDescriptorsLive=this.GlobalIllumination.HasResources;
-        this.AmbientOcclusionDescriptorGeneration=this.AmbientOcclusion.Generation;
+        this.AmbientOcclusionDescriptorGeneration=this.AmbientOcclusion!.Generation;
         this.LumenDescriptorGeneration=this.Lumen.Generation;
     }
 
@@ -3366,7 +3378,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
     /// <summary>次フレーム以降、スキニングメッシュのスキンパレット（ジョイントごとに逆バインド×ジョイントモデル、行ベクトル規約）を設定する。</summary>
     /// <summary>次のフレームからの頂点。数は、作ったときの頂点の数と同じにする。<paramref name="Extras"/> は、空なら前のまま。距離場は元の形のままなので外す。</summary>
-    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras){
+    /// <param name="Earlier">前のフレームの頂点の場所。渡すと、頂点の動きもぶれになる。</param>
+    /// <param name="KeepsOrder">頂点の順が変わらない形か。真なら、前に渡された場所を前のフレームの場所として使う。</param>
+    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras,ReadOnlySpan<Vector3>Earlier=default,bool KeepsOrder=false){
         this.ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(MeshIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(MeshIndex,this.MeshCount);
@@ -3376,11 +3390,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         var WantedExtras=Vertices.Length;
         if(this.MorePieceMeshes.Contains(MeshIndex)){ WantedExtras*=2; }
         if(!Extras.IsEmpty&&Extras.Length!=WantedExtras){ throw new ArgumentException($"{Vertices.Length} vertices of this mesh need {WantedExtras} extras, not {Extras.Length}.",nameof(Extras)); }
+        if(!Earlier.IsEmpty&&Earlier.Length!=Vertices.Length){ throw new ArgumentException($"{Vertices.Length} vertices need as many earlier positions, not {Earlier.Length}.",nameof(Earlier)); }
         if(this.MeshHasVirtualGeometry(MeshIndex)||this.Instancing!.IsInstanced(MeshIndex)){
             throw new InvalidOperationException("The vertices of virtual geometry and instanced meshes cannot be set.");
         }
         if(!this.DynamicMeshes!.IsDynamic(MeshIndex)){ this.GlobalDistanceField!.SetMesh(MeshIndex,null); }
-        var (Minimum,Maximum)=this.DynamicMeshes.Set(MeshIndex,Vertices,Extras);
+        var (Minimum,Maximum)=this.DynamicMeshes.Set(MeshIndex,Vertices,Extras,Earlier,KeepsOrder);
         this.MeshBoundsMinimums[MeshIndex]=Minimum;
         this.MeshBoundsMaximums[MeshIndex]=Maximum;
         this.MeshBoundsCentres[MeshIndex]=(Minimum+Maximum)*0.5f;
@@ -3585,10 +3600,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     private void UseDynamicVertices(int MeshIndex,ulong Address){
         if(this.Skinning!.IsSkinned(MeshIndex)){ this.Skinning.SetRest(MeshIndex,Address); } else { this.VertexBufferViews[MeshIndex].BufferLocation=Address; }
     }
+    private void UseSkinnedVertices(int MeshIndex,ulong Address)=>this.VertexBufferViews[MeshIndex].BufferLocation=Address;
     private void RecordSkinning(ref FrameRecording Recording){
         this.DynamicMeshes!.Record(this.FrameIndex,this.UseDynamicVertices);
         if(this.Skinning is{ HasMeshes:true }){
-            this.Skinning.Record(this.CommandList,this.FrameIndex);
+            this.Skinning.Record(this.CommandList,this.FrameIndex,this.EnvironmentSettings.Effects is{ HasMotionBlur:true },this.UseSkinnedVertices);
             this.CommandList->SetPipelineState(Recording.MainPipeline);
         }
         if(this.Instancing!.Record(this.CommandList,this.FrameIndex)){

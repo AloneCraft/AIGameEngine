@@ -284,7 +284,7 @@ internal struct HairUpdate:ISystem {
         Simulation.Advance(Moved,ToLocal,Math.Min(State.FrameDeltaSeconds,0.1f),Hair with{ WindR=Hair.WindR+Air.X,WindU=Hair.WindU+Air.Y,WindF=Hair.WindF+Air.Z });
         // View はカメラを原点とするので、カメラの場所は原点を戻した点になる。
         Simulation.Write(ToLocal.Translation,in Hair);
-        Roster.SetGeneratedVertices(Entity,Simulation.Strips.Vertices,Renderer);
+        Roster.SetGeneratedVertices(Entity,Simulation.Strips.Vertices,Renderer,KeepsOrder:true);
     }
     private static bool SameShape(in Hair A,in Hair B)=>string.Equals(A.Asset,B.Asset,StringComparison.Ordinal)&&A.Strands==B.Strands&&A.Guides==B.Guides&&A.Segments==B.Segments&&A.Length==B.Length&&A.LengthJitter==B.LengthJitter&&A.RootRadius==B.RootRadius&&A.Coverage==B.Coverage;
 }

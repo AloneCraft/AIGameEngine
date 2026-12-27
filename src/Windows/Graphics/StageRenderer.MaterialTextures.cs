@@ -1,6 +1,7 @@
 using System.Numerics;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Pipeline;
+using CSharpGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
 using static TerraFX.Interop.Windows.Windows;

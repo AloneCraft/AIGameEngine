@@ -1,6 +1,7 @@
 // 画面の効果。主な描画と空と半透明が終わったシーン色（対数）へ、体積の霧、被写界深度、動きのぶれ、光のにじみ、色の仕上げを順に掛ける。
 // ホストは StageScreenEffects。1 回の実行が 1 つの Pass で、入力と出力はホストが表で渡す。
 // 色の画像はどれも対数で符号化したまま持ち、足し算と平均は必ず線形に戻してから行う。
+// 波の計算（Wave で始まる Pass）の途中の画像だけは、線形の値を 32 ビット小数で持つ。
 // t0 = 入力の色、t1 = シーンの距離（半径方向、0 は空）、t2・t3 = Pass ごとの補助、u0 = 出力。
 cbuffer EffectsCB : register(b0)
 {
@@ -42,6 +43,11 @@ static const uint PassFlareSpread = 14u;
 static const uint PassFlareAdd = 15u;
 static const uint PassDisplayGrade = 16u;
 static const uint PassDisplayAntialias = 17u;
+static const uint PassWaveLoad = 18u;
+static const uint PassWaveKernel = 19u;
+static const uint PassWave = 20u;
+static const uint PassWaveMultiply = 21u;
+static const uint PassWaveStore = 22u;
 static const float FarAway = 1e6;
 
 float4 Encode(float3 color)
@@ -340,6 +346,89 @@ float4 GlowBlur(float2 uv, int2 pixel)
     return Encode(color);
 }
 
+// 画像の形で広げるにじみ。絵と形を波に分けて（FFT）掛け算する。1 画素に、2 つの複素数（xy と zw）が入る。値は線形のまま。
+// 波 1：絵を半分に縮めて置く。まわりは黒い余白。明るさ A.x を超えた分を A.z 倍に強める（上限 A.y）。
+float4 WaveLoad(int2 pixel)
+{
+    int2 last = int2(SourceSize.xy) - 1;
+    if (any(pixel * 2 > last))
+    {
+        return 0.0;
+    }
+    float3 sum = 0.0;
+    for (int index = 0; index < 4; index++)
+    {
+        float3 color = Decode(Source.Load(int3(min(pixel * 2 + int2(index & 1, index >> 1), last), 0)).rgb);
+        float luminance = dot(color, float3(0.299, 0.587, 0.114));
+        if (luminance > A.x)
+        {
+            color *= min((luminance - A.x) * A.z + A.x, A.y) / luminance;
+        }
+        sum += color * 0.25;
+    }
+    return float4(sum, 0.0);
+}
+// 波 2：形の画像（Source）を、中心（A.xy）が左上の角に来るように置く。はみ出す所は反対の端へ回す。1 画素は、画像の A.z 画素ぶんの合計。A.w = 1 画素の上限。
+float4 WaveKernel(int2 pixel)
+{
+    int2 size = int2(Pass.yz);
+    int2 away = pixel - int2(pixel * 2 >= size) * size;
+    float2 from = A.xy + 0.5 + (float2(away) - 0.5) * A.z;
+    float2 to = from + A.z;
+    int2 first = max(int2(floor(from)), 0);
+    int2 last = min(int2(ceil(to)), int2(SourceSize.xy)) - 1;
+    float3 sum = 0.0;
+    for (int y = first.y; y <= last.y; y++)
+    {
+        for (int x = first.x; x <= last.x; x++)
+        {
+            float2 covered = min(to, float2(x, y) + 1.0) - max(from, float2(x, y));
+            sum += clamp(Source.Load(int3(x, y, 0)).rgb, 0.0, A.w) * (max(covered.x, 0.0) * max(covered.y, 0.0));
+        }
+    }
+    return float4(sum * B.rgb, 0.0);
+}
+float2 Times(float2 left, float2 right)
+{
+    return float2(left.x * right.x - left.y * right.y, left.x * right.y + left.y * right.x);
+}
+// 波 3：1 辺（A.x = 0 なら横、1 なら縦）の変換の、1 回分。A.y = 済んだ長さ、A.z = 今回まとめる数、A.w = 1 なら波に分け、-1 なら絵に戻す。
+float4 Wave(int2 pixel)
+{
+    bool down = A.x > 0.5;
+    int size = down ? int(Pass.z) : int(Pass.y);
+    int at = down ? pixel.y : pixel.x;
+    int done = int(A.y);
+    int count = int(A.z);
+    int span = done * count;
+    int start = at / span * done + at % done;
+    int turn = at % span;
+    float4 sum = 0.0;
+    for (int index = 0; index < count; index++)
+    {
+        int place = start + index * (size / count);
+        float4 value = Source.Load(int3(down ? int2(pixel.x, place) : int2(place, pixel.y), 0));
+        float2 wave;
+        sincos(-6.28318530718 * A.w * float(index * turn % span) / float(span), wave.y, wave.x);
+        sum += float4(Times(value.xy, wave), Times(value.zw, wave));
+    }
+    return sum;
+}
+// 波 4：絵の波（Source）と形の波（First）を掛ける。xy には赤と緑が一緒に入っているので、反対の番号の波を使って分ける。
+float4 WaveMultiply(int2 pixel)
+{
+    int2 size = int2(Pass.yz);
+    int2 other = (size - pixel) % size;
+    float4 image = Source.Load(int3(pixel, 0));
+    float4 shape = First.Load(int3(pixel, 0));
+    float2 imageOther = Source.Load(int3(other, 0)).xy * float2(1.0, -1.0);
+    float2 shapeOther = First.Load(int3(other, 0)).xy * float2(1.0, -1.0);
+    float2 red = Times(image.xy + imageOther, shape.xy + shapeOther) * 0.25;
+    // 緑は (値 − 反対) / 2i。2 つを掛けると -1/4 倍になり、赤の 90 度先に置く（i を掛ける）。
+    float2 green = Times(image.xy - imageOther, shape.xy - shapeOther) * -0.25;
+    return float4(red + float2(-green.y, green.x), Times(image.zw, shape.zw));
+}
+
 // レンズの光。画面の中心からの位置（端が 1）で、円く弱まる覆い。
 float RoundMask(float2 place)
 {
@@ -443,6 +532,8 @@ float4 Finish(float2 uv, float2 pixel)
     {
         color = Decode(Source.Load(int3(int2(pixel), 0)).rgb);
     }
+    // 掛ける色は、にじみには掛けない（Unreal と同じ）。
+    color *= C.rgb;
     if (A.x > 0.0)
     {
         float3 strength = A.x;
@@ -456,7 +547,7 @@ float4 Finish(float2 uv, float2 pixel)
     float2 round = centred * float2(aspect, 1.0) / sqrt(1.0 + aspect * aspect);
     // Unreal と同じ、レンズの cos^4 の落ち方。round の長さは画面の角で 1。
     float fall = 1.0 / (1.0 + dot(round, round) * A.y * A.y * 2.0);
-    color *= fall * fall * C.rgb;
+    color *= fall * fall;
     color = max(lerp(Luminance(color).xxx, color, B.x), 0.0);
     // 中くらいの明るさ（0.18）を変えずに、明暗の差を変える。
     color = 0.18 * pow(max(color, 1e-6) / 0.18, B.y);
@@ -638,6 +729,11 @@ void CSMain(uint3 id : SV_DispatchThreadID)
         case PassFlareBright: result = FlareBright(uv); break;
         case PassFlareSpread: result = FlareSpread(uv); break;
         case PassFlareAdd: result = FlareAdd(uv); break;
+        case PassWaveLoad: result = WaveLoad(pixel); break;
+        case PassWaveKernel: result = WaveKernel(pixel); break;
+        case PassWave: result = Wave(pixel); break;
+        case PassWaveMultiply: result = WaveMultiply(pixel); break;
+        case PassWaveStore: result = Encode(Source.Load(int3(pixel, 0)).rgb * B.rgb); break;
         case PassDisplayGrade: result = DisplayGrade(pixel); break;
         case PassDisplayAntialias: result = DisplayAntialias(pixel, uv); break;
         case PassDisplayBlur: result = DisplayBlur(uv); break;

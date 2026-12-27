@@ -47,6 +47,8 @@ public struct SkyAtmosphere() {
     public float OtherTentTipAltitudeKm=25f;
     public float OtherTentWidthKm=30f;
     public float MultiScatteringFactor=1f;
+    /// <summary>空気の中で何度も散る光と太陽の弱まりを、細かく計算する。切ると Unreal の既定と同じ粗い計算になり、空は 1〜3 割暗くなる。</summary>
+    public bool HighPrecision=true;
     /// <summary>空気遠近：遠くの物が、間の空気でかすむ強さ。距離に掛ける倍率で、Unreal の既定（Aerial Perspective View Distance Scale）は 1。0 なら無し。</summary>
     public float AerialPerspectiveDistanceScale=0f;
     /// <summary>空気遠近が始まる距離（km）。</summary>
@@ -106,6 +108,8 @@ public enum BloomMethod {
     Spread,
     /// <summary>幅の違う 6 枚のぼけを重ねる（Unreal の Standard と同じ計算）。Windows だけで動く。</summary>
     Layers,
+    /// <summary>1 点の光を、画像（<see cref="PostProcessVolume.BloomKernel"/>）の形に広げる（Unreal の Convolution と同じ計算）。重い。Windows だけで動く。</summary>
+    Convolution,
 }
 /// <summary>
 /// シーン全体に適用する、ボリューム範囲を持たないポストプロセス設定。露出、トーンマッピング、ブルーム、およびUnrealの既定値を使うLumen設定
@@ -155,6 +159,16 @@ public struct PostProcessVolume() {
     /// <see cref="BloomMethod.Layers"/> で使う。
     /// </summary>
     public string BloomLayers="";
+    /// <summary>1 点の光が広がる形の画像。いちばん明るい画素が、元の点の場所になる。空か読めなければ、<see cref="BloomMethod.Spread"/> と同じになる。<see cref="BloomMethod.Convolution"/> で使う。</summary>
+    public string BloomKernel="";
+    /// <summary>形の画像の大きさ（画面の長い方の辺に対する割合。1 が上限）。</summary>
+    public float BloomKernelSize=1f;
+    /// <summary>広がる光の割合に掛ける倍率。にじみの強さ（<see cref="BloomIntensity"/>）も掛かる。</summary>
+    public float BloomKernelScatter=1f;
+    /// <summary>この明るさ（露出の後）より明るい所を、にじみの中だけで <see cref="BloomKernelBoost"/> 倍に強める。上限は <see cref="BloomKernelBoostLimit"/>。</summary>
+    public float BloomKernelBoostFrom=7f;
+    public float BloomKernelBoostLimit=15000f;
+    public float BloomKernelBoost=15f;
     /// <summary>レンズの中で跳ね返った光の輪の強さ。0 なら無し。にじみがあるときだけ働く。Windows だけで動く。</summary>
     public float LensFlareIntensity=0f;
     public float LensFlareTintR=1f;
@@ -192,8 +206,10 @@ public struct PostProcessVolume() {
     public float ApertureFStop=4f;
     /// <summary>撮像素子の幅（mm）。大きいほど、同じ画角でも大きくぼける。</summary>
     public float SensorWidthMillimeters=24.576f;
-    /// <summary>動いた物とカメラのぶれ。1 フレームのうち、シャッターが開いている割合（0～1）。0 なら無し。</summary>
+    /// <summary>動いた物とカメラのぶれ。1 コマ（<see cref="MotionBlurTargetFrameRate"/>）のうち、シャッターが開いている割合（0～1）。0 なら無し。</summary>
     public float MotionBlurAmount=0f;
+    /// <summary>ぶれの長さの元にするコマ数（1 秒あたり）。描く速さが変わっても、ぶれの長さが変わらない。0 なら、実際の 1 コマを元にする。</summary>
+    public float MotionBlurTargetFrameRate=30f;
     /// <summary>ぶれの長さの上限（画面の幅に対する％）。</summary>
     public float MotionBlurMaximumPercent=5f;
     /// <summary>画面の周りを暗くする強さ。値の意味は Unreal の Vignette Intensity と同じ（Unreal の既定は 0.4）。</summary>
@@ -206,7 +222,7 @@ public struct PostProcessVolume() {
     public float Saturation=1f;
     /// <summary>明暗の差（1 でそのまま）。</summary>
     public float Contrast=1f;
-    /// <summary>絵の全体に掛ける色。</summary>
+    /// <summary>場面の色に掛ける色。にじみとレンズの光には掛けない（Unreal の Scene Color Tint と同じ）。</summary>
     public float TintR=1f;
     public float TintG=1f;
     public float TintB=1f;
@@ -253,6 +269,11 @@ public struct PostProcessVolume() {
     public float LumenDiffuseColorBoost=1f;
     /// <summary>Final Gatherの照度が、開放空の照度に対して保つ最小割合（UnrealのSkylight Leaking、0～1。暗い室内を抑えるためのアート調整値）。</summary>
     public float LumenSkylightLeaking=0f;
+    /// <summary>
+    /// 近くの物による間接光の遮りの強さ（UnrealのLumen Ambient Occlusion Intensity、0～1）。間接光の点の間隔より細かいすき間や隅を暗くする。
+    /// Lumenが動いている間は、<see cref="AmbientOcclusionIntensity"/>の代わりにこちらを使う。0なら調べず、粗い反射も暗くしない。
+    /// </summary>
+    public float LumenAmbientOcclusionIntensity=1f;
     /// <summary>Epicでは0.75以上ならフル解像度で反射を描画し、それ未満なら2 x 2ピクセルごとに描画する（UnrealのLumen Reflection Quality）。</summary>
     public float LumenReflectionQuality=1f;
     /// <summary>これより粗い面はレイトレースせず、Final Gatherのプローブを反射する（UnrealのMax Roughness To Trace Reflections、0.4）。</summary>
@@ -310,8 +331,14 @@ public struct PostProcessVolume() {
         Result.BloomSpread=float.Lerp(From.BloomSpread,To.BloomSpread,Weight);
         Result.BloomThreshold=float.Lerp(From.BloomThreshold,To.BloomThreshold,Weight);
         Result.BloomSizeScale=float.Lerp(From.BloomSizeScale,To.BloomSizeScale,Weight);
+        Result.BloomKernelSize=float.Lerp(From.BloomKernelSize,To.BloomKernelSize,Weight);
+        Result.BloomKernelScatter=float.Lerp(From.BloomKernelScatter,To.BloomKernelScatter,Weight);
+        Result.BloomKernelBoostFrom=float.Lerp(From.BloomKernelBoostFrom,To.BloomKernelBoostFrom,Weight);
+        Result.BloomKernelBoostLimit=float.Lerp(From.BloomKernelBoostLimit,To.BloomKernelBoostLimit,Weight);
+        Result.BloomKernelBoost=float.Lerp(From.BloomKernelBoost,To.BloomKernelBoost,Weight);
         Result.SensorWidthMillimeters=float.Lerp(From.SensorWidthMillimeters,To.SensorWidthMillimeters,Weight);
         Result.MotionBlurAmount=float.Lerp(From.MotionBlurAmount,To.MotionBlurAmount,Weight);
+        Result.MotionBlurTargetFrameRate=float.Lerp(From.MotionBlurTargetFrameRate,To.MotionBlurTargetFrameRate,Weight);
         Result.MotionBlurMaximumPercent=float.Lerp(From.MotionBlurMaximumPercent,To.MotionBlurMaximumPercent,Weight);
         Result.VignetteIntensity=float.Lerp(From.VignetteIntensity,To.VignetteIntensity,Weight);
         Result.ChromaticAberration=float.Lerp(From.ChromaticAberration,To.ChromaticAberration,Weight);
@@ -329,6 +356,7 @@ public struct PostProcessVolume() {
         Result.AmbientImageTintB=float.Lerp(From.AmbientImageTintB,To.AmbientImageTintB,Weight);
         // Lumen の細かさは、置き場の大きさを変えるので混ぜずに切り替える。色に掛ける値だけを混ぜる。
         Result.LumenDiffuseColorBoost=float.Lerp(From.LumenDiffuseColorBoost,To.LumenDiffuseColorBoost,Weight);
+        Result.LumenAmbientOcclusionIntensity=float.Lerp(From.LumenAmbientOcclusionIntensity,To.LumenAmbientOcclusionIntensity,Weight);
         Result.LumenSkylightLeaking=float.Lerp(From.LumenSkylightLeaking,To.LumenSkylightLeaking,Weight);
         return Result;
     }

@@ -21,7 +21,8 @@ public readonly record struct SkyAtmosphereSettings(
     Vector3 GroundAlbedo,
     float MultiScatteringFactor,
     float AerialPerspectiveDistanceScale=0f,
-    float AerialPerspectiveStartKm=0.1f){
+    float AerialPerspectiveStartKm=0.1f,
+    bool HighPrecision=true){
     public static SkyAtmosphereSettings Earth=>new(
         new Vector3(0.175287f,0.409607f,1f)*0.0331f,8f,
         new Vector3(1f,1f,1f)*0.003996f,new Vector3(1f,1f,1f)*0.000444f,1.2f,0.8f,
@@ -256,7 +257,8 @@ public readonly record struct LumenSettings(
     float ReflectionQuality,
     float MaxRoughnessToTraceReflections,
     bool ReflectionScreenTraces,
-    float SurfaceCacheResolution){
+    float SurfaceCacheResolution,
+    float AmbientOcclusionIntensity=1f){
     /// <summary>Unreal 5.8 の PostProcessVolume 既定値。4つすべてのテンプレートで使う（tools/UnrealExport/probe_lumen.py）。</summary>
     public static LumenSettings Unreal=>new(true,true,1f,1f,200f,1f,1f,1f,true,200f,1f,0f,1f,0.4f,true,1f);
     public bool IsValid=>
@@ -264,7 +266,8 @@ public readonly record struct LumenSettings(
         &&InRange(this.SceneViewDistanceMeters,1f,100000f)&&InRange(this.SceneLightingUpdateSpeed,0.5f,4f)
         &&InRange(this.FinalGatherQuality,0.25f,4f)&&InRange(this.FinalGatherLightingUpdateSpeed,0.5f,4f)
         &&InRange(this.MaxTraceDistanceMeters,1f,100000f)&&InRange(this.DiffuseColorBoost,1f,4f)&&InRange(this.SkylightLeaking,0f,1f)
-        &&InRange(this.ReflectionQuality,0.25f,4f)&&InRange(this.MaxRoughnessToTraceReflections,0f,1f)&&InRange(this.SurfaceCacheResolution,0.5f,1f);
+        &&InRange(this.ReflectionQuality,0.25f,4f)&&InRange(this.MaxRoughnessToTraceReflections,0f,1f)&&InRange(this.SurfaceCacheResolution,0.5f,1f)
+        &&InRange(this.AmbientOcclusionIntensity,0f,1f);
     private static bool InRange(float Value,float Minimum,float Maximum)=>float.IsFinite(Value)&&Value>=Minimum&&Value<=Maximum;
 }
 /// <summary>Unreal のスケーラビリティレベル（sg.GlobalIlluminationQuality / sg.ReflectionQuality、0～3）。</summary>
@@ -300,11 +303,13 @@ public enum LumenVisualization {
     Reflections,
     /// <summary>サーフェスキャッシュに記録された各ピクセル位置の面の放射輝度。カードに捉えられていない場所は黒。</summary>
     SurfaceCache,
+    /// <summary>近くの物に遮られていない割合。白は遮り無し。</summary>
+    Occlusion,
 }
 /// <summary>
 /// CGE_SCALABILITY_GI と CGE_SCALABILITY_REFLECTIONS（low、medium、high、epic）から
 /// <see cref="RenderScalability"/> の上書きを読み込む。また、CGE_LUMEN_VISUALIZE（none、diffuse、reflections、
-/// surfacecache）からデバッグ表示を読み込む。
+/// surfacecache、occlusion）からデバッグ表示を読み込む。
 /// </summary>
 public static class RenderScalabilityResolver {
     public const string GlobalIlluminationVariable="CGE_SCALABILITY_GI";
@@ -315,7 +320,8 @@ public static class RenderScalabilityResolver {
         "diffuse"=>LumenVisualization.Diffuse,
         "reflections"=>LumenVisualization.Reflections,
         "surfacecache"=>LumenVisualization.SurfaceCache,
-        _=>throw new InvalidOperationException($"{VisualizeVariable} must be none, diffuse, reflections or surfacecache."),
+        "occlusion"=>LumenVisualization.Occlusion,
+        _=>throw new InvalidOperationException($"{VisualizeVariable} must be none, diffuse, reflections, surfacecache or occlusion."),
     };
     /// <summary>アダプターの既定値。それぞれのレベルには対応する変数名で上書きでき、反射の値だけが指定された場合は GI のレベルに合わせる。</summary>
     public static RenderScalability FromEnvironment(bool IsWarp)=>Resolve(IsWarp,Environment.GetEnvironmentVariable(GlobalIlluminationVariable),Environment.GetEnvironmentVariable(ReflectionsVariable));
@@ -345,7 +351,7 @@ public static class RenderScalabilityResolver {
 /// <param name="FocusDistanceMeters">焦点の合う距離。0 なら被写界深度は無し。</param>
 /// <param name="ApertureFStop">絞り（F 値）。小さいほど大きくぼける。</param>
 /// <param name="SensorWidthMeters">撮像素子の幅。画角と合わせて焦点距離が決まる。</param>
-/// <param name="MotionBlurAmount">シャッターが開いている割合（0～1）。0 ならぶれは無し。</param>
+/// <param name="MotionBlurAmount">シャッターが開いている割合（0～1）。0 ならぶれは無し。割合の元は <paramref name="MotionBlurTargetFrameRate"/> の 1 コマ。</param>
 /// <param name="MotionBlurMaximumPercent">ぶれの長さの上限（画面の幅に対する％）。</param>
 /// <param name="BloomSpread">にじみの広がり（0～1）。0 なら、数画素だけのにじみ。</param>
 /// <param name="BloomGlow">明るさの違うぼけを何枚も重ねるにじみ。無しなら <paramref name="BloomSpread"/> を使う。</param>
@@ -353,6 +359,8 @@ public static class RenderScalabilityResolver {
 /// <param name="Dirt">レンズの汚れ。にじみがあるときだけ働く。</param>
 /// <param name="Tables">完成した絵の色を置き換える表。</param>
 /// <param name="Grading">場所の明るさごとの色の補正。<paramref name="Saturation"/>・<paramref name="Contrast"/> の後に掛かる。</param>
+/// <param name="MotionBlurTargetFrameRate">ぶれの長さの元にするコマ数（1 秒あたり）。描く速さが変わっても、ぶれの長さが変わらない。0 なら、実際の 1 コマを元にする。</param>
+/// <param name="Kernel">画像の形で広げるにじみ。あれば、<paramref name="BloomGlow"/> と <paramref name="BloomSpread"/> の代わりに使う。</param>
 /// <param name="FogDistanceMeters">光の筋をたどる距離。0 なら体積の霧は無し。</param>
 /// <param name="FogAnisotropy">光が前へ散る度合い（-0.9～0.9）。</param>
 /// <param name="FogExtinctionScale">高さの霧の濃さに対する倍率。</param>
@@ -361,7 +369,13 @@ public readonly record struct ScreenEffectSettings(
     float MotionBlurAmount,float MotionBlurMaximumPercent,float BloomSpread,
     float Vignette,float ChromaticAberration,float Grain,float Saturation,float Contrast,Vector3 Tint,
     float FogDistanceMeters,float FogAnisotropy,float FogExtinctionScale,Vector3 OriginMovedMeters,BloomGlow?BloomGlow=null,
-    LensFlares?Flares=null,LensDirt?Dirt=null,ColorTables?Tables=null,ColorGrading?Grading=null){
+    LensFlares?Flares=null,LensDirt?Dirt=null,ColorTables?Tables=null,ColorGrading?Grading=null,
+    float MotionBlurTargetFrameRate=30f,BloomKernel?Kernel=null){
+    /// <summary>1 コマで動いた量に掛ける、ぶれの長さの割合。<paramref name="FrameSeconds"/> は実際の 1 コマの時間（止まっていれば 0）。</summary>
+    public float MotionBlurScale(float FrameSeconds){
+        if(this.MotionBlurTargetFrameRate<=0f||!(FrameSeconds>0f)){ return this.MotionBlurAmount; }
+        return this.MotionBlurAmount/(this.MotionBlurTargetFrameRate*FrameSeconds);
+    }
     public bool HasDepthOfField=>this.FocusDistanceMeters>0f;
     /// <summary>体積の霧だけ。</summary>
     public ScreenEffectSettings OnlyFog=>(this with{ FocusDistanceMeters=0f }).WithoutLate;
@@ -369,19 +383,19 @@ public readonly record struct ScreenEffectSettings(
     public ScreenEffectSettings OnlyFocus=>(this with{ FogDistanceMeters=0f }).WithoutLate;
     /// <summary>体積の霧と焦点のぼけを除いた残り。</summary>
     public ScreenEffectSettings Late=>this with{ FogDistanceMeters=0f,FocusDistanceMeters=0f };
-    private ScreenEffectSettings WithoutLate=>this with{ MotionBlurAmount=0f,BloomSpread=0f,BloomGlow=null,Flares=null,Dirt=null,Vignette=0f,ChromaticAberration=0f,Grain=0f,Saturation=1f,Contrast=1f,Tint=Vector3.One,Grading=null };
+    private ScreenEffectSettings WithoutLate=>this with{ MotionBlurAmount=0f,BloomSpread=0f,BloomGlow=null,Kernel=null,Flares=null,Dirt=null,Vignette=0f,ChromaticAberration=0f,Grain=0f,Saturation=1f,Contrast=1f,Tint=Vector3.One,Grading=null };
     public bool HasMotionBlur=>this.MotionBlurAmount>0f;
-    public bool HasWideBloom=>this.BloomSpread>0f||this.BloomGlow is not null||this.Flares is not null||this.Dirt is not null;
+    public bool HasWideBloom=>this.BloomSpread>0f||this.BloomGlow is not null||this.Kernel is not null||this.Flares is not null||this.Dirt is not null;
     public bool HasVolumetricFog=>this.FogDistanceMeters>0f&&this.FogExtinctionScale>0f;
     /// <summary>最後の仕上げ（にじみを足す、色を直す）が要るか。</summary>
     public bool HasFinish=>this.HasWideBloom||this.Vignette>0f||this.ChromaticAberration>0f||this.Grain>0f||this.Saturation!=1f||this.Contrast!=1f||this.Tint!=Vector3.One||this.Grading is not null;
     public bool IsActive=>this.HasDepthOfField||this.HasMotionBlur||this.HasVolumetricFog||this.HasFinish||this.Tables is not null;
     public bool IsValid=>Within(this.FocusDistanceMeters,0f,1e6f)&&Within(this.ApertureFStop,0.5f,64f)&&Within(this.SensorWidthMeters,1e-3f,1f)
-        &&Within(this.MotionBlurAmount,0f,1f)&&Within(this.MotionBlurMaximumPercent,0f,20f)&&Within(this.BloomSpread,0f,1f)
+        &&Within(this.MotionBlurAmount,0f,1f)&&Within(this.MotionBlurMaximumPercent,0f,20f)&&Within(this.MotionBlurTargetFrameRate,0f,1000f)&&Within(this.BloomSpread,0f,1f)
         &&Within(this.Vignette,0f,4f)&&Within(this.ChromaticAberration,0f,10f)&&Within(this.Grain,0f,4f)&&Within(this.Saturation,0f,4f)&&Within(this.Contrast,0.1f,4f)
         &&Within(this.Tint.X,0f,16f)&&Within(this.Tint.Y,0f,16f)&&Within(this.Tint.Z,0f,16f)
         &&Within(this.FogDistanceMeters,0f,1e5f)&&Within(this.FogAnisotropy,-0.9f,0.9f)&&Within(this.FogExtinctionScale,0f,100f)
-        &&this.BloomGlow is null or{ IsValid:true }&&this.Flares is null or{ IsValid:true }&&this.Dirt is null or{ IsValid:true }&&this.Tables is null or{ IsValid:true }&&this.Grading is null or{ IsValid:true };
+        &&this.BloomGlow is null or{ IsValid:true }&&this.Kernel is null or{ IsValid:true }&&this.Flares is null or{ IsValid:true }&&this.Dirt is null or{ IsValid:true }&&this.Tables is null or{ IsValid:true }&&this.Grading is null or{ IsValid:true };
     private static bool Within(float Value,float Minimum,float Maximum)=>Value>=Minimum&&Value<=Maximum;
 }
 /// <summary>
@@ -443,6 +457,8 @@ public readonly record struct GlobalIlluminationSettings(
 /// <summary>大気の透過率を計算する CPU 参照実装。レンダラーはこれを使って指向性ライトを減衰させ、テストでは GPU の透過率 LUT の正解値として使う。</summary>
 public static class AtmosphereTransmittance {
     private const int SampleCount=64;
+    private const int CoarseSampleCount=15;
+    private const float CoarseAltitudeMeters=500f;
     /// <summary>地表から <paramref name="AltitudeMeters"/> の高度にある点から、<paramref name="DirectionTowardLight"/> 方向への透過率（+Y が上向き）。</summary>
     public static Vector3 Evaluate(in SkyAtmosphereSettings Atmosphere,float AltitudeMeters,Vector3 DirectionTowardLight){
         if(!Atmosphere.IsValid){
@@ -451,6 +467,15 @@ public static class AtmosphereTransmittance {
         var Direction=Vector3.Normalize(DirectionTowardLight);
         if(!float.IsFinite(Direction.X)||!float.IsFinite(AltitudeMeters)){
             throw new ArgumentException("The direction and altitude must be finite.");
+        }
+        var Count=SampleCount;
+        var Offset=0.5f;
+        if(!Atmosphere.HighPrecision){
+            // 粗い計算は、高さを 500 m に決め、区間の始まりの濃さで積分する（Unreal の太陽の弱まり方と同じ粗さ）。
+            Count=CoarseSampleCount;
+            Offset=0f;
+            AltitudeMeters=CoarseAltitudeMeters;
+        }else{
         }
         var Origin=new Vector3(0f,Atmosphere.BottomRadiusKm+MathF.Max(AltitudeMeters,0f)*0.001f,0f);
         // 惑星に遮られるのは、ローカル地平線より下へ向かうレイだけ。原点が地面上にあると、ちょうど
@@ -462,10 +487,10 @@ public static class AtmosphereTransmittance {
         if(Distance<=0f){
             return Vector3.One;
         }
-        var Step=Distance/SampleCount;
+        var Step=Distance/Count;
         var OpticalDepth=Vector3.Zero;
-        for(var Index=0;Index<SampleCount;Index++){
-            var Point=Origin+Direction*((Index+0.5f)*Step);
+        for(var Index=0;Index<Count;Index++){
+            var Point=Origin+Direction*((Index+Offset)*Step);
             OpticalDepth+=Extinction(Atmosphere,Point)*Step;
         }
         return new Vector3(MathF.Exp(-OpticalDepth.X),MathF.Exp(-OpticalDepth.Y),MathF.Exp(-OpticalDepth.Z));

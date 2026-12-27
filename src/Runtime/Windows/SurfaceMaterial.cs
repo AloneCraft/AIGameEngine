@@ -229,7 +229,8 @@ public sealed class SurfaceTextures {
         try {
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
             // ADR-0101 段階1：画像をほどく WIC は Windows にしか無い。ほかの機種では、画像なしの表面になる。
-            if(ScreenUi.ReadBesideTheGame(Path) is{ } Bytes){ Texture=RenderTextureArtifactAdapter.DecodeOptional(Bytes); }
+            Texture=Decode(Path);
+            Texture?.SetReload(()=>Decode(Path));
 #endif
             if(Texture is null){ this.DiagnosticList.Add($"The surface image '{Path}' was not found or is not an image."); }
         } catch(Exception Error) when(Error is InvalidDataException or IOException or UnauthorizedAccessException){
@@ -238,6 +239,12 @@ public sealed class SurfaceTextures {
         this.Loaded.Add(Path,Texture);
         return Texture;
     }
+#if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
+    private static RenderTextureResource?Decode(string Path){
+        if(ScreenUi.ReadBesideTheGame(Path) is not{ }Bytes){ return null; }
+        return RenderTextureArtifactAdapter.DecodeOptional(Bytes);
+    }
+#endif
     internal StageMaterialCreateInfo ToStage(in SurfaceMaterial Value){
         if(this.ProgramInputs(in Value) is not{ }Inputs){ return this.ToPlainStage(in Value); }
         var Document=Inputs.Program.Document;

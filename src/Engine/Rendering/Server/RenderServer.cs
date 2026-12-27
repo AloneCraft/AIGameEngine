@@ -363,9 +363,10 @@ public sealed class RenderServer:IDisposable {
     /// <summary>
     /// 頂点を次のフレームから替える。数は、作ったときの頂点の数と同じ。索引と材質はそのまま。布・髪・モーフのように、毎フレーム形が変わる物に使う。
     /// <paramref name="Extras"/> は頂点の追加の値で、渡すなら頂点と同じ数にする。空なら前のまま。値はデバイス回復用に写しておく。
+    /// 頂点の動きもぶれにするには、前のフレームの場所を <paramref name="Earlier"/> で渡す。頂点の順が変わらない形なら、<paramref name="KeepsOrder"/> を真にするだけでよい。
     /// </summary>
-    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras=default){
-        this.Backend.SetMeshVertices(MeshIndex,Vertices,Extras);
+    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras=default,ReadOnlySpan<Vector3>Earlier=default,bool KeepsOrder=false){
+        this.Backend.SetMeshVertices(MeshIndex,Vertices,Extras,Earlier,KeepsOrder);
         if(!this.MeshVertices.TryGetValue(MeshIndex,out var Stored)||Stored.Vertices.Length!=Vertices.Length){
             Stored=(new StageDynamicVertex[Vertices.Length],[]);
         }

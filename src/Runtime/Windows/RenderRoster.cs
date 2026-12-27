@@ -181,10 +181,11 @@ internal sealed partial class RenderRoster {
         this.SharedSurfaces[Path]=(Index,Textures.CaptureVersion);
         return Index;
     }
-    /// <summary><see cref="SetGeneratedMesh"/> で作った形の、頂点だけを替える。索引と頂点の数は変えない。追加の値は、空なら前のまま。</summary>
-    internal bool SetGeneratedVertices(Entity Source,ReadOnlySpan<StageDynamicVertex>Vertices,RenderServer Renderer,ReadOnlySpan<StageVertexExtra>Extras=default){
+    /// <summary><see cref="SetGeneratedMesh"/> で作った形の、頂点だけを替える。索引と頂点の数は変えない。追加の値は、空なら前のまま。
+    /// <paramref name="Earlier"/> と <paramref name="KeepsOrder"/> は、頂点の動きをぶれにするとき（<see cref="RenderServer.SetMeshVertices"/>）。</summary>
+    internal bool SetGeneratedVertices(Entity Source,ReadOnlySpan<StageDynamicVertex>Vertices,RenderServer Renderer,ReadOnlySpan<StageVertexExtra>Extras=default,ReadOnlySpan<Vector3>Earlier=default,bool KeepsOrder=false){
         if(!this.GeneratedOwners.TryGetValue(Source,out var MeshIndex)){ return false; }
-        Renderer.SetMeshVertices(MeshIndex,Vertices,Extras);
+        Renderer.SetMeshVertices(MeshIndex,Vertices,Extras,Earlier,KeepsOrder);
         return true;
     }
     /// <summary>
