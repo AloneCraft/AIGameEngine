@@ -64,6 +64,35 @@ internal static class 採点 {
         return new(表.名,表.取っておいた,大きい.Count,大外れ,小さい,小外れ,中央値(大きい),大きい.LastOrDefault(),最も);
     }
 
+    /// <summary>就業構造基本調査の 1 世帯が、市の何世帯分にあたるか。表の細かい欄の値から見積もった［仮定］。</summary>
+    internal const int 見本の重み=200;
+
+    /// <summary>
+    /// 住民から同じ大きさの見本を取り、その見本の表と住民全員の表を比べる。住民が完全に正しくても出る外れの大きさが分かる。
+    /// 小さい順に返す。見本の世帯は、どれも同じ確率で選ぶ。本物の調査は地区ごとに選ぶので、揺れはこれより大きいと思われる。
+    /// </summary>
+    internal static double[]見本の揺れ(目標の表 表,人口 人口,int 重み,int 回数,乱数 乱数){
+        var 普通=Enumerable.Range(0,人口.世帯.Length).Where(番=>!人口.世帯[番].施設).ToArray();
+        var 全員=表.数える(人口);
+        var 結果=new double[回数];
+        for(var 回=0;回<回数;回++){
+            List<世帯>世帯=[];
+            List<人>人=[];
+            for(var 番=0;番<普通.Length/重み;番++){
+                // 選んだ世帯を先頭へ寄せ、同じ世帯を 2 度選ばないようにする。
+                var 先=番+乱数.整数(普通.Length-番);
+                (普通[番],普通[先])=(普通[先],普通[番]);
+                世帯.Add(new(){ 始め=人.Count,人数=人口.世帯[普通[番]].人数 });
+                人.AddRange(人口.家族(普通[番]));
+            }
+            // 調査の表と同じく、100 世帯の単位に丸める。
+            double[]見本=[..表.数える(new([..人],[..世帯])).Select(数=>Math.Round(数*重み/100.0)*100)];
+            結果[回]=比べる(表 with{ 目標=見本 },全員).大きい欄の中央値;
+        }
+        Array.Sort(結果);
+        return 結果;
+    }
+
     internal static double 中央値(List<double>並び){
         if(並び.Count==0){ return 0; }
         return (並び[(並び.Count-1)/2]+並び[並び.Count/2])/2;

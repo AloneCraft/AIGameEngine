@@ -22,6 +22,8 @@ if(args[0]=="壊す"){ return 壊す(); }
 var 種の数=20;
 if(args.Length>1){ 種の数=int.Parse(args[1]); }
 var 本命か=args[0] is "本命" or "最後の採点";
+List<目標の表>見本=[目標.世帯の所得の表(統計)];
+if(args[0]=="最後の採点"){ 見本.Add(目標.取っておいた見本の表(根)); }
 var 名前="単純な作り方";
 Func<ulong,人口>作る=作り方.作る;
 var 同時=1;
@@ -31,11 +33,13 @@ if(本命か){
     同時=Environment.ProcessorCount;
 }
 var 全部=new 採点の結果[種の数];
+var 見本の結果=new (表の結果 結果,double[]揺れ)[種の数][];
 Parallel.For(0,種の数,new(){ MaxDegreeOfParallelism=同時 },番=>{
     var 時=Stopwatch.StartNew();
     var 人口=作る((ulong)番+1);
     var 作る時間=時.ElapsedMilliseconds;
     全部[番]=採点.する(人口,表,統計.町の名.Length);
+    見本の結果[番]=[..見本.Select(表=>(採点.比べる(表,表.数える(人口)),採点.見本の揺れ(表,人口,採点.見本の重み,40,new((ulong)番+1,20,0))))];
     if(番==0&&args[0]=="本命"){ 外れを並べる(人口); }
     if(番==0){ Console.WriteLine($"種 1: {人口.人.Length} 人、{人口.世帯.Length} 世帯（施設の {統計.施設の人} 人は 1 人ずつ数える）、作る {作る時間} ms、採点 {時.ElapsedMilliseconds-作る時間} ms"); }
 });
@@ -50,6 +54,12 @@ for(var 番=0;番<表.Count;番++){
     var 名=並び[0].名;
     if(並び[0].取っておいた){ 名="（取っておいた）"+名; }
     Console.WriteLine($"| {名} | {並び[0].大きい欄} | {幅(並び.Select(static 一つ=>一つ.大きい欄の外れ))} | {並び[0].小さい欄} | {幅(並び.Select(static 一つ=>一つ.小さい欄の外れ))} | {並び.Min(static 一つ=>一つ.大きい欄の中央値):P1}〜{並び.Max(static 一つ=>一つ.大きい欄の中央値):P1} | {並び.Count(static 一つ=>一つ.合格)}/{種の数} |");
+}
+Console.WriteLine($"見本の調査の表。1 世帯が市の {採点.見本の重み} 世帯分を代表すると置いた。合格の線には入れていない。");
+for(var 番=0;番<見本.Count;番++){
+    var 外れ=見本の結果.Select(一つ=>一つ[番].結果.大きい欄の中央値).ToArray();
+    var 揺れ=見本の結果.SelectMany(一つ=>一つ[番].揺れ).Order().ToArray();
+    Console.WriteLine($"  {見本[番].名}: 1,000以上の {見本の結果[0][番].結果.大きい欄} 欄の外れの中央値 {外れ.Min():P1}〜{外れ.Max():P1}。この住民から同じ大きさの見本を取り直した時の揺れは、真ん中 {揺れ[揺れ.Length/2]:P1}、20 回に 19 回は {揺れ[揺れ.Length*19/20]:P1} 以内");
 }
 Console.WriteLine($"あり得ない物: {全部.Sum(static 結果=>結果.あり得ない.Values.Sum())} 件 {string.Join("、",全部.SelectMany(static 結果=>結果.あり得ない).GroupBy(static 組=>組.Key).Select(static 組=>$"{組.Key} {組.Sum(static 一つ=>一つ.Value)}"))}");
 Console.WriteLine($"同じ家族の写し（3人以上の世帯）: {全部.Min(static 結果=>結果.写しの割合):P2}〜{全部.Max(static 結果=>結果.写しの割合):P2}");

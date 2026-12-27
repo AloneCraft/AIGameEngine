@@ -120,6 +120,7 @@ internal sealed class 人口の統計 {
     internal readonly 統計の表 世帯主の表;
     internal readonly 統計の表 子の表;
     internal readonly 統計の表 夫婦の表;
+    internal readonly 統計の表 世帯の所得の表;
     internal readonly 統計の表 町と年齢の表;
     internal readonly 統計の表 町と家族の表;
     internal readonly string[]町の鍵;
@@ -173,6 +174,7 @@ internal sealed class 人口の統計 {
         this.世帯主の表=new(所("世帯主と家族の種類"),"世帯主の男女","世帯主の年齢");
         this.子の表=new(所("夫婦の子の数と末の子"),"子供の有無・数","最年少の子供の年齢");
         this.夫婦の表=new(所("夫婦だけの世帯の年齢の組"),"夫の年齢");
+        this.世帯の所得の表=new(所("世帯の所得と家族の種類_2022"),"世帯主の年齢","世帯所得");
         this.町と年齢の表=new(所("町と年齢"),"男女","町丁字コード","大字・町名");
         this.町と家族の表=new(所("町と家族の種類"),"世帯員の年齢による世帯の種類","町丁字コード","大字・町名");
         this.町の鍵=[..this.町と年齢の表.鍵の列.Where(static 鍵=>鍵.StartsWith("総数|",StringComparison.Ordinal)&&!鍵.StartsWith("総数|-",StringComparison.Ordinal)).Select(static 鍵=>鍵[3..])];
