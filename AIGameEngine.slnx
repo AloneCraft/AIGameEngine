@@ -47,6 +47,8 @@
   <Project Path="tests/AuthoringTests/AuthoringTests.csproj" />
   <Project Path="tests/ECSのテスト/ECSのテスト.csproj" />
   <Project Path="tests/CameraProbe/CameraProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/AnimationProbe/AnimationProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/AudioTextProbe/AudioTextProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/CharacterGravityProbe/CharacterGravityProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ColliderSyncProbe/ColliderSyncProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/DestructionProbe/DestructionProbe.csproj"><Build Project="false" /></Project>
@@ -64,6 +66,7 @@
   <Project Path="tests/BehaviorGraphWatchProbe/BehaviorGraphWatchProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/StateTreeProbe/StateTreeProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/UiMenuProbe/UiMenuProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/UiPortableProbe/UiPortableProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectProbe/EffectProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectPortableProbe/EffectPortableProbe.csproj"><Build Project="false" /></Project>
@@ -83,6 +86,7 @@
   <Project Path="tests/EngineProbe/EngineProbe.csproj" />
   <Project Path="tests/生成器のテスト/生成器のテスト.csproj" />
   <Project Path="tests/画面UIのテスト/画面UIのテスト.csproj" />
+  <Project Path="tests/Windowsのテスト/Windowsのテスト.csproj" />
   <Project Path="tests/作り方のテスト/作り方のテスト.csproj" />
   <Project Path="tests/取り込みのテスト/取り込みのテスト.csproj" />
   <Project Path="tests/計算の変換のテスト/計算の変換のテスト.csproj" />

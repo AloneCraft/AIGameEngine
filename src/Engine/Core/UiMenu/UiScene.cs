@@ -50,11 +50,11 @@ internal readonly record struct UiDecorLook(string Source,Vector2 Shift,float Ti
     internal static UiDecorLook Mix(in UiDecorLook From,in UiDecorLook To,float Weight){
         if(Weight>=1f){ return To; }
         return To with {
-            Shift=Vector2.Lerp(From.Shift,To.Shift,Weight),
+            Shift=UiMath.Lerp(From.Shift,To.Shift,Weight),
             Tilt=UiPose.Mix(From.Tilt,To.Tilt,Weight),
             Scale=UiPose.Mix(From.Scale,To.Scale,Weight),
             Opacity=UiPose.Mix(From.Opacity,To.Opacity,Weight),
-            Fill=Vector4.Lerp(From.Fill,To.Fill,Weight),
+            Fill=UiMath.Lerp(From.Fill,To.Fill,Weight),
             Points=Mix(From.Points,To.Points,Weight),
             Clip=Mix(From.Clip,To.Clip,Weight),
         };
@@ -75,7 +75,7 @@ internal readonly record struct UiDecorLook(string Source,Vector2 Shift,float Ti
             return UiPose.Mix(From,To,Away,false);
         }
         var Fill=this.Fill;
-        if(Closed.Fill is { }Color){ Fill=Vector4.Lerp(Fill,Color.At(in Dice),Away); }
+        if(Closed.Fill is { }Color){ Fill=UiMath.Lerp(Fill,Color.At(in Dice),Away); }
         return this with {
             Shift=new(Number(Closed.ShiftX,this.Shift.X),Number(Closed.ShiftY,this.Shift.Y)),
             Tilt=Number(Closed.Tilt,this.Tilt),

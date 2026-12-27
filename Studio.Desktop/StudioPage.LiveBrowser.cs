@@ -12,21 +12,14 @@ public sealed partial class StudioPage {
     private LiveGame? BrowserLive;
     private readonly List<string> PageLog=[];
     private bool PageStopped;
+    /// <summary>ページで動いているゲームの、始めた順の番号。</summary>
+    private int PageRun;
     /// <summary>ページを開く方法。試験では、画面に出ないブラウザーに替える。</summary>
     private Action<string> OpenPage=Url=>{using var Browser=Process.Start(new ProcessStartInfo(Url){UseShellExecute=true});};
 
     private async Task RunInBrowser(string Name,CancellationToken Token){
         this.Status.Text="ブラウザー用に用意しています…";
-        // 開いているゲームが替わると CloseLive が閉じるので、ここにあるのは今のゲームのもの。
-        this.LiveFor(Name);
-        if(this.BrowserLive is not { } Live){
-            this.BrowserLive=Live=new LiveGame(GameCompiler,this.Workspace,Name,LivePlatform.Browser);
-            void Tell(){if(this.BrowserLive==Live){this.Status.Text="ブラウザー用の土台を作っています。次からは速くなります…";}}
-            // 後に回すと、すぐに失敗したときの理由を上書きする。
-            Live.Building+=()=>{
-                if(this.DispatcherQueue.HasThreadAccess){Tell();}else{this.DispatcherQueue.TryEnqueue(Tell);}
-            };
-        }
+        var Live=this.BrowserLiveFor(Name);
         var Version=await this.VersionToRun(Live,Token);
         this.PageLog.Clear();
         this.PageStopped=false;
@@ -46,6 +39,7 @@ public sealed partial class StudioPage {
         Token.ThrowIfCancellationRequested();
         var Preview=this.BrowserPreview;
         Preview.Live!.Set(Version.Code);
+        this.PageRun=++this.RunCount;
         var Reloaded=Preview.Live.Reload();
         if(Reloaded){
             // ゲームに終わらない処理があると、ページは読み直しの合図を受け取れない。
@@ -63,7 +57,23 @@ public sealed partial class StudioPage {
             }
         }
         if(!Reloaded){this.Status.Text="ブラウザー · "+Preview.Url;}
+        // ページは、動いているノードを知らせない。前に動かした Windows のゲームの色を、このゲームのものに見せない。
+        this.LeaveGraphWatch();
         this.WarmBrowser(Live);
+    }
+    private LiveGame BrowserLiveFor(string Name){
+        // 開いているゲームが替わると CloseLive が閉じるので、ここにあるのは今のゲームのもの。
+        this.LiveFor(Name);
+        if(this.BrowserLive is { } Active){return Active;}
+        var Live=new LiveGame(GameCompiler,this.Workspace,Name,LivePlatform.Browser);
+        this.BrowserLive=Live;
+        void Tell(){if(this.BrowserLive==Live){this.Status.Text="ブラウザー用の土台を作っています。次からは速くなります…";}}
+        // 後に回すと、すぐに失敗したときの理由を上書きする。
+        Live.Building+=()=>{
+            if(this.DispatcherQueue.HasThreadAccess){Tell();}else{this.DispatcherQueue.TryEnqueue(Tell);}
+        };
+        Live.Checked+=Found=>this.DispatcherQueue.TryEnqueue(()=>{if(this.BrowserLive==Live){this.ShowCheck(Found,LogSource.BrowserCheck);}});
+        return Live;
     }
     /// <summary>少し前に開いたか読み直させたページが、つながるのを待つ。そのページをもう閉じていれば偽。</summary>
     private async Task<bool> PageComes(BrowserGamePreview Preview,CancellationToken Token){
@@ -75,10 +85,19 @@ public sealed partial class StudioPage {
     /// <summary>次に C# かシーンを変えたとき、すぐ作れるようにしておく。</summary>
     private async void WarmBrowser(LiveGame Live)=>await this.Quietly(async()=>{
         await Task.Delay(TimeSpan.FromSeconds(3),this.Lifetime.Token);
-        if(this.BrowserLive==Live&&HasRoom){await Live.Prepare(new Dictionary<string,string>(),this.Lifetime.Token);}
+        // 待つ間に別の動かし先へ戻したら、2 つ目のコンパイラーを起動しない。
+        if(this.BrowserLive==Live&&this.TargetTag=="Browser"&&HasRoom){await Live.Prepare(new Dictionary<string,string>(),this.Lifetime.Token);}
     });
     /// <summary>動いているゲームの注意は、ログに載せるだけにする。止まった理由は、注意が多くても必ず先頭に出す。</summary>
     private void ShowPageLog(string Text,bool Stopped){
+        if(this.PageRun!=this.RunCount){
+            // 後から始めた別の「実行」のログを上書きしない。
+            if(Stopped&&!this.PageStopped){
+                this.PageStopped=true;
+                this.Status.Text="前にブラウザーで始めたゲームが、誤りで止まりました。";
+            }
+            return;
+        }
         var First=Stopped&&!this.PageStopped;
         if(!First&&this.PageLog.Count>=PageLogLimit){return;}
         this.PageLog.Insert(First?0:this.PageLog.Count,Text);

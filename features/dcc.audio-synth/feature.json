@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.audio-synth",
+  "purpose": "外部プラグイン（VST等）なしの C# 決定論的シンセ・効果音レシピ・DSP・物理材質＆衝突速度連動音、および「AI の耳」による自動波形検査（ピーク・ラウドネス・ループ継ぎ目段差・先頭無音）を提供する",
+  "outOfScope": [
+    "OS オーディオデバイスへのリアルタイム出力ドライバ（既存の AudioBackend が担当）"
+  ],
+  "invariants": [
+    "同じレシピと種からは 2 回合成しても 1 サンプルも違わない",
+    "ループ音は末尾の余韻を先頭へラップし、ループ継ぎ目の波形段差がしきい値以下に収まり、音割れ（ピーク > 1.0）を起こさない",
+    "物理材質（Wood/Metal/Stone）と衝突速度の違いが合成波形の特性と音量へ明確に反映される"
+  ],
+  "oracle": [
+    "2 回生成のサンプル列完全一致",
+    "AI の耳（ピーク・クリップ 0・ループ段差・先頭無音）の数値検証",
+    "Wood と Metal、弱衝突と強衝突のスペクトル・エネルギー比較"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/音とライブ映像/lv2.md",
+    "Document/外部ツール連携/DAW/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccAudioSynth.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccAudioSynthSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "audio-synth",
+      "stage": 2,
+      "purpose": "決定論的シンセ・物理連動音・AI の耳自動検査が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccAudioSynthSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

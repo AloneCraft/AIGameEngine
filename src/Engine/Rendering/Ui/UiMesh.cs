@@ -100,7 +100,7 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
             case UiDrawKind.Text:this.Text(in Draw,in Turn);break;
             case UiDrawKind.Image:this.Image(in Draw,in Turn,HasSoftEdge);break;
             default:
-                if(Draw.Points is { }Points){ this.Shape(Array.ConvertAll(Points,Point=>Vector2.Transform(Point,Turn)),Draw.Color,Draw.LineWidth*ScaleOf(in Turn)); }
+                if(Draw.Points is { }Points){ this.Shape(Array.ConvertAll(Points,Point=>UiMath.Transform(Point,Turn)),Draw.Color,Draw.LineWidth*ScaleOf(in Turn)); }
                 else { this.Quad(Draw.Place,Draw.Size,in Turn,Draw.Color,HasSoftEdge); }
                 break;
         }
@@ -108,15 +108,15 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
     private static float ScaleOf(in Matrix3x2 Turn)=>MathF.Sqrt(MathF.Abs(Turn.GetDeterminant()));
     /// <summary>部品の座標から画素へ。傾いていなければ、置いた場所を画素にそろえる。動いている途中のずれは丸めない。</summary>
     private (Matrix3x2 Turn,bool HasSoftEdge)TurnOf(in UiDraw Draw){
-        var Whole=Matrix3x2.CreateScale(this.Scale)*Matrix3x2.CreateTranslation(this.Origin);
+        var Whole=UiMath.ScaleThenMove(this.Scale,this.Origin);
         var Own=Draw.Turn??Matrix3x2.Identity;
-        if(Own is not { M11:1f,M12:0f,M21:0f,M22:1f }){ return (Own*Whole,true); }
-        if(Draw.Points is not null){ return (Own*Whole,true); }
+        if(Own is not { M11:1f,M12:0f,M21:0f,M22:1f }){ return (UiMath.Multiply(in Own,in Whole),true); }
+        if(Draw.Points is not null){ return (UiMath.Multiply(in Own,in Whole),true); }
         var Place=Draw.Place*this.Scale;
         var Shift=Own.Translation*this.Scale;
         var Snapped=Round(Place)+Shift;
         if(this.IsDotted){ Snapped=Round(Place+Shift); }
-        return (Matrix3x2.CreateScale(this.Scale)*Matrix3x2.CreateTranslation(this.Origin+Snapped-Place),Vector2.DistanceSquared(Snapped,Round(Snapped))>1e-4f);
+        return (UiMath.ScaleThenMove(this.Scale,this.Origin+Snapped-Place),Vector2.DistanceSquared(Snapped,Round(Snapped))>1e-4f);
     }
     private static Vector2 Round(Vector2 Place)=>new(MathF.Round(Place.X),MathF.Round(Place.Y));
 
@@ -126,8 +126,8 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
     }
     private void Quad(Vector2 Place,Vector2 Size,in Matrix3x2 Turn,Vector2 From,Vector2 To,Vector4 Color,bool HasSoftEdge){
         Span<Vector2>Points=[
-            Vector2.Transform(Place,Turn),Vector2.Transform(Place+new Vector2(Size.X,0f),Turn),
-            Vector2.Transform(Place+Size,Turn),Vector2.Transform(Place+new Vector2(0f,Size.Y),Turn),
+            UiMath.Transform(Place,in Turn),UiMath.Transform(Place+new Vector2(Size.X,0f),in Turn),
+            UiMath.Transform(Place+Size,in Turn),UiMath.Transform(Place+new Vector2(0f,Size.Y),in Turn),
         ];
         Span<Vector2>Uvs=[From,new(To.X,From.Y),To,new(From.X,To.Y)];
         Span<Corner>Inner=stackalloc Corner[4];
@@ -296,7 +296,7 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
             var Size=Draw.FontSize*Own.Scale;
             var Width=Used.Width*Size;
             var Around=Turn;
-            if(Own.Tilt!=0f){ Around=Matrix3x2.CreateRotation(Own.Tilt*(MathF.PI/180f),Pen+new Vector2(Cell*0.5f,Own.Y))*Turn; }
+            if(Own.Tilt!=0f){ Around=UiMath.Multiply(UiMath.Around(Pen+new Vector2(Cell*0.5f,Own.Y),Own.Tilt),in Turn); }
             if(Size>0f&&Own.Opacity>0f){ this.Laid.Add(new(Used,Size,Pen+new Vector2((Cell-Width)*0.5f,Own.Y),Width,Around,Own.Look,Own.Opacity)); }
             Pen.X+=Cell+Draw.Spacing;
         }
@@ -393,7 +393,7 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
             if(Here>=0f){ Result.Add(Now); }
             if(Here>=0f==There>=0f||Here==There){ continue; }
             var Share=Here/(Here-There);
-            Result.Add(new(Vector2.Lerp(Now.Place,Next.Place,Share),Vector2.Lerp(Now.Uv,Next.Uv,Share),Vector4.Lerp(Now.Color,Next.Color,Share)));
+            Result.Add(new(UiMath.Lerp(Now.Place,Next.Place,Share),UiMath.Lerp(Now.Uv,Next.Uv,Share),UiMath.Lerp(Now.Color,Next.Color,Share)));
         }
         return Result;
     }

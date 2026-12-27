@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.auto-optimize/feature.json": "eae1217a18879f16c9adec71a9f48a0931bf0acbd69ab89ea6f5400d05b1dcbb",
+    "tests/AuthoringTests/DccAutoOptimizeSpec.cs": "c24458cc95c851ec2581b9b8629dde4e4c270839a0c3936df62589700c907db8"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:36:29Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.auto-optimize/feature.json",
+        "tests/AuthoringTests/DccAutoOptimizeSpec.cs"
+      ]
+    }
+  ]
+}

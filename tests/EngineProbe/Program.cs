@@ -89,6 +89,9 @@ internal static class Program{
         ["ui.scene"]=UiSceneProbe.Windows,
         ["ui.scene-hold"]=UiSceneProbe.Hold,
         ["ui.scene-cost"]=UiSceneProbe.Cost,
+        ["ui.portable-web"]=UiPortableProbe.Web,
+        ["ui.portable-android"]=UiPortableProbe.Android,
+        ["import.texture-compression"]=TextureCompressionProbe.Run,
         ["studio.cli"]=StudioCliProbe.Run,
         ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run,
         ["studio.cli-busy"]=StudioBusyProbe.Run

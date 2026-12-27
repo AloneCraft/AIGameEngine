@@ -30,6 +30,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeAssets.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsNarrowPhase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsRayShapes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeCast.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Contacts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Motion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\TriangleGeometry.cs" />
@@ -60,6 +61,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\FractureSolver.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsDebug.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationClip.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationNotifies.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\PoseLayers.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\BlendSpace2D.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\FirstPersonRig.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\FootIk.cs" />
@@ -68,6 +71,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationSystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationPlayer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationLayers.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RootMotion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RigGoals.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RigSolver.cs" />
@@ -120,9 +124,15 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\PrimitiveType.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\PrimitiveRoster.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Audio.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\EngineHost.Rumble.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\Rumble.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\EngineHost.Occlusion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\AudioOcclusion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Picking.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Hud.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ScreenUi.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\GameFiles.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\Localization.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\InstancedMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\TextInput.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\RuntimeComponents.cs" />

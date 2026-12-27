@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.audio-synth/feature.json": "7df133704e1d3791f3e02cfef0fbdc51524b02ef1765e356452ad69d27012de2",
+    "tests/AuthoringTests/DccAudioSynthSpec.cs": "4c98dacdcf318b9b2c83f3c7fc8eaad2e74ca76428f49269e4514b2656ae2dae"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:57:35Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.audio-synth/feature.json",
+        "tests/AuthoringTests/DccAudioSynthSpec.cs"
+      ]
+    }
+  ]
+}

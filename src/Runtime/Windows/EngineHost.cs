@@ -44,7 +44,7 @@ public readonly record struct AudioSourceSnapshot(
 /// 1つのゲームループが使う、プロセス内ランタイムリソースを所有する。ECS状態はこのコンテキストを借用する。
 /// ネイティブウィンドウ、レンダラー、オーディオボイス、ホストリースはコンポーネントに保存しない。
 /// </summary>
-public sealed class EngineHost:IDisposable,IPhysicsHost {
+public sealed partial class EngineHost:IDisposable,IPhysicsHost {
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
     internal PortableScene PortableScene { get; }=new();
 #if CGE_PLATFORM_ANDROID
@@ -52,6 +52,21 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 #else
     internal PortableInput PortableControls { get; }=new();
 #endif
+    /// <summary>画面の UI を、ゲームとは別の所で描く側へ渡す物。</summary>
+    internal ScreenLayerRecorder ScreenLayers { get; }=new();
+    /// <summary>画面の UI の出し先。無ければ null。</summary>
+    internal IScreenSurface?Screen=>this.ScreenLayers;
+    /// <summary>指で操作していて、今は触れていない。</summary>
+    internal bool IsFingerLifted=>this.PortableControls.IsLifted;
+    /// <summary>指で押す場所の長さの下限。画面の画素の数。カーソルなら 0。</summary>
+    internal float FingerReach=>this.PortableControls.FingerReach;
+    /// <summary>ゲームを止める画面が開いている。</summary>
+    internal bool IsHeldByScreen{ set=>this.PortableControls.IsHeldByScreen=value; }
+#else
+    internal IScreenSurface?Screen=>this.Renderer;
+    internal bool IsFingerLifted=>false;
+    internal float FingerReach=>0f;
+    internal bool IsHeldByScreen{ set{} }
 #endif
     private ReferenceFrameGraph FrameGraphStorage=new(ReferenceFrameId.Root);
     private readonly WorldOwner WorldStorage=new();
@@ -156,6 +171,9 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     private Audio?SoundStorage;
     /// <summary>ゲームコードが効果音を鳴らす入口(ADR-0077)。System の引数に <c>Audio</c> と書くと、これが渡される。</summary>
     public Audio Sound=>this.SoundStorage??=new Audio(this);
+    private Localization?TextsStorage;
+    /// <summary>言語ごとの文を引く入口。System の引数に <c>Localization</c> と書くと、これが渡される。</summary>
+    public Localization Texts=>this.TextsStorage??=new Localization(ScreenUi.ReadBesideTheGame);
     private Hud?HudStorage;
     /// <summary>画面に出す情報の入口(ADR-0077)。System の引数に <c>Hud</c> と書くと、これが渡される。</summary>
     public Hud Hud=>this.HudStorage??=new Hud(this);
@@ -187,7 +205,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     internal void SubmitScreenUi(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.ScreenLayerFingerprint=0;
-        if(this.UiStorage is not { }Ui||this.Renderer is not { }Surface){ return; }
+        if(this.UiStorage is not { }Ui||this.Screen is not { }Surface){ return; }
         if(Ui.Build(Surface.SurfaceWidth,Surface.SurfaceHeight,out var Vertices,out var Batches)){
             Surface.SetScreenLayer(Vertices,Batches);
             if(this.Automation is not null){ this.ScreenLayerFingerprint=ScreenUi.Fingerprint(Vertices); }
@@ -200,7 +218,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     public Picking Picking=>this.PickingStorage??=new Picking(this);
     /// <summary>
     /// このフレームのポインター。自動検証の <c>CGE_AUTOMATION_CURSOR</c> があればそれ、なければウィンドウ上の実際のカーソル。
-    /// ウィンドウが無い、領域の外にあるときは <c>Inside</c> が false。
+    /// ウィンドウが無い、領域の外にある、自動検証で場所を決めていないときは <c>Inside</c> が false。
     /// </summary>
     public CSharpGameEngine.Input.Pointer Cursor{
         get{
@@ -227,7 +245,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         var OrthographicSize=this.PortableScene.OrthographicSize;
         var Pixel=this.PortableScene.PixelLook;
         if(Pixel.IsEnabled){
-            // 粗く描くときは、拡大した四角の中だけが画面。Web では描く大きさがそのまま渡るので、変わらない。
+            // 粗く描くときは、拡大した四角の中だけが画面。
             var(SurfaceWidth,SurfaceHeight)=this.PortableControls.Surface;
             if(SurfaceWidth<=0||SurfaceHeight<=0){ return false; }
             var Layout=PixelLook.Layout(SurfaceWidth,SurfaceHeight,Pixel.Width,Pixel.Height);
@@ -513,6 +531,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         ObjectDisposedException.ThrowIf(this.Disposed,this);
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
         this.Input.ProcessEvents(this.PortableControls.Drain());
+        this.ScreenLayers.Resize(this.PortableControls.Surface.Width,this.PortableControls.Surface.Height);
         #if CGE_PLATFORM_BROWSER
         return true;
 #else
@@ -926,6 +945,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 
     public void Dispose(){
         if(this.Disposed){ return; }
+        this.StopRumble();
         this.Disposed=true;
         try {
             this.WorldStreaming?.DisposeAsync().AsTask().GetAwaiter().GetResult();

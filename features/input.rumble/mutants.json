@@ -1,0 +1,43 @@
+[
+  {
+    "id": "weak-wins",
+    "breaks": "重なる間に弱い方を使う",
+    "file": "src/Engine/Core/RumbleMixer.cs",
+    "find": "Low=MathF.Max(Low,Levels.Low);",
+    "replace": "Low=MathF.Min(1,Levels.Low);",
+    "caughtBy": [
+      "math"
+    ]
+  },
+  {
+    "id": "never-ends",
+    "breaks": "時間が来ても止まらない",
+    "file": "src/Engine/Core/RumbleMixer.cs",
+    "find": "if(Remaining-Delta>0.0001f){",
+    "replace": "if(true){",
+    "caughtBy": [
+      "math",
+      "rumble"
+    ]
+  },
+  {
+    "id": "not-advanced",
+    "breaks": "毎フレームの処理が振動を進めない",
+    "file": "src/Runtime/Windows/EngineHost.Rumble.cs",
+    "find": "Host.FlushRumble(Math.Clamp(State.FrameDeltaSeconds,0f,0.25f));",
+    "replace": "",
+    "caughtBy": [
+      "rumble"
+    ]
+  },
+  {
+    "id": "playhead-existing",
+    "breaks": "無関係の再生位置を壊し、既存の試験が走っていることを確かめる",
+    "file": "src/Engine/Core/Audio/AudioSourceTracks.cs",
+    "find": "if(Loop){ return Elapsed%Duration; }",
+    "replace": "if(Loop){ return 0f; }",
+    "caughtBy": [
+      "existing"
+    ]
+  }
+]

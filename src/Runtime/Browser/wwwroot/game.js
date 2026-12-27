@@ -1,5 +1,6 @@
 import { dotnet } from "./_framework/dotnet.js";
 import { createEffects } from "./effects.js";
+import { createScreen } from "./screen.js";
 
 const canvas = document.querySelector("canvas");
 const status = document.querySelector("output");
@@ -167,11 +168,14 @@ async function start() {
     const skyGroup=device.createBindGroup({layout:skyPipeline.getBindGroupLayout(0),entries:[environmentEntry]});
     const environmentData=new Float32Array(12);
     const effects=await createEffects(device,api);
+    const screen=await createScreen(device,api,format);
     const meshes = new Map(), objects = [];
     // 画面に出す画像と、明るさを測る画像の組。粒があるときは、粒を合わせた後の画像を使う。
     let hdr, depth, plain, mixed, previous, active = true, metering=false;
     // 粗く描くときの大きさ（使わないときは null）と、実際に描く大きさ。
     let pixel=null, renderWidth=0, renderHeight=0;
+    // C# に知らせた画面の大きさと細かさ。画面の絵を読み返せる設定にしたか。
+    let surfaceSize="", canReadSurface=false;
     function outputLayout(){
         if(!pixel) return null;
         const scale=Math.max(1,Math.min(Math.floor(canvas.width/pixel.width),Math.floor(canvas.height/pixel.height)));
@@ -218,9 +222,11 @@ async function start() {
         const height=Math.min(device.limits.maxTextureDimension2D,Math.max(1,Math.round(canvas.clientHeight*devicePixelRatio)));
         const nextWidth=pixel?pixel.width:width,nextHeight=pixel?pixel.height:height;
         if(canvas.width!==width || canvas.height!==height){canvas.width=width;canvas.height=height;}
+        // 画面の UI と指す場所は、粗く描く時も、画面全体の大きさで数える。
+        const size=`${width}x${height}x${devicePixelRatio}`;
+        if(size!==surfaceSize){surfaceSize=size;api.Resize(width,height,devicePixelRatio);}
         if(hdr && renderWidth===nextWidth && renderHeight===nextHeight) return;
         renderWidth=nextWidth;renderHeight=nextHeight;hdr?.destroy();depth?.destroy();
-        api.Resize(renderWidth,renderHeight);
         hdr=device.createTexture({size:[renderWidth,renderHeight],format:"rgba16float",usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
         depth=device.createTexture({size:[renderWidth,renderHeight],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
         plain=bindImage(hdr);
@@ -286,6 +292,7 @@ async function start() {
         active=false;api.Stop();
         delete globalThis.aigeGamePlaySound;
         effects.destroy();
+        screen.destroy();
         soundBuffers.clear();
         audio?.close().catch(error=>console.warn("CGE-AUDIO-DEVICE-ERROR",error));
         exposureBins.destroy();exposureState.destroy();exposureParams.destroy();
@@ -334,6 +341,101 @@ async function start() {
         shadows.end();
         atlasInitialized=true;
     }
+    /** 3D の場面を hdr へ描く。画面に出す画像の組を返す。 */
+    function drawScene(encoder,frame,elapsed) {
+        updateOcclusion();
+        // 正投影（縦に入る長さが 0 より大きい）では、奥行きで割らずに画面へ写す。
+        const parallel=frame[28]>0;
+        const y=parallel?2/frame[28]:1/Math.tan(frame[0]/2);
+        for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++) {
+            const id=frame[i];
+            if(!meshes.has(id)){
+                const data=api.Mesh(id);
+                const buffer=device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
+                device.queue.writeBuffer(buffer,0,data);
+                meshes.set(id,{buffer,count:data.byteLength/24,bounds:meshBounds(data)});
+            }
+            if(!objects[instance]){
+                const buffer=device.createBuffer({label:"aige-object-"+instance,size:uniformFloats*4,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+                const group=device.createBindGroup({layout:objectLayout,entries:[{binding:0,resource:{buffer}}]});
+                objects.push({buffer,group});
+            }
+            const uniforms=new Float32Array(uniformFloats);uniforms.set(frame.subarray(i+1,i+21));
+            uniforms.set([y*renderHeight/renderWidth,y,frame[1],frame[2]],20);
+            uniforms.set(frame.subarray(i+21,i+drawStride),24);
+            uniforms.set(frame.subarray(3,10),52);
+            uniforms[59]=parallel?1:0;
+            device.queue.writeBuffer(objects[instance].buffer,0,uniforms);
+        }
+        const hasShadow=projectShadow(frame,meshes,shadowData);
+        shadowData.set(frame.subarray(17,20),20);
+        shadowData.set(frame.subarray(25,28),24);
+        shadowData.set(frame.subarray(11,14),28);
+        device.queue.writeBuffer(shadowBuffer,0,shadowData);
+        environmentData.set(frame.subarray(20,24));
+        environmentData[4]=frame[24]??0;
+        // 空の色は光線の傾きで決まる。平行な光線は傾かない。
+        environmentData[5]=frame.length&&!parallel?1/y:0;
+        environmentData[6]=renderWidth;
+        environmentData[7]=renderHeight;
+        // 拡大の位置と倍率、色の段階数。倍率 0 は拡大しない。
+        const layout=outputLayout();
+        environmentData.set(layout?[layout.x,layout.y,layout.scale,pixel.levels]:[0,0,0,0],8);
+        device.queue.writeBuffer(environmentBuffer,0,environmentData);
+        const shown=effects.advance(encoder,y*renderHeight/renderWidth,y);
+        if(hasShadow){
+            const shadows=encoder.beginRenderPass({label:"aige-directional-shadows",colorAttachments:[],depthStencilAttachment:{
+                view:shadowView,depthLoadOp:"clear",depthStoreOp:"store",depthClearValue:1}});
+            shadows.setPipeline(shadowPipeline);
+            shadows.setBindGroup(1,shadowWrite,[0]);
+            for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++){
+                if(frame[i+drawStride-1]===0) continue;
+                const mesh=meshes.get(frame[i]);
+                shadows.setBindGroup(0,objects[instance].group);
+                shadows.setVertexBuffer(0,mesh.buffer);
+                shadows.draw(mesh.count);
+            }
+            shadows.end();
+        }
+        renderVirtualShadows(encoder,frame,hasShadow);
+        if(receiverView){
+            const receiver=encoder.beginRenderPass({label:"aige-ambient-receiver-depth",colorAttachments:[],depthStencilAttachment:{
+                view:receiverView,depthLoadOp:"clear",depthStoreOp:"store",depthClearValue:1}});
+            receiver.setPipeline(receiverPipeline);
+            for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++){
+                const mesh=meshes.get(frame[i]);
+                receiver.setBindGroup(0,objects[instance].group);
+                receiver.setVertexBuffer(0,mesh.buffer);
+                receiver.draw(mesh.count);
+            }
+            receiver.end();
+        }
+        const pass=encoder.beginRenderPass({colorAttachments:[{view:hdr.createView(),loadOp:"clear",storeOp:"store",clearValue:[3.84,4.64,5.6,0]}],
+            depthStencilAttachment:{view:depth.createView(),depthLoadOp:"clear",depthStoreOp:shown.length?"store":"discard",depthClearValue:1}});
+        if(environmentData[3]>0){
+            pass.setPipeline(skyPipeline);
+            pass.setBindGroup(0,skyGroup);
+            pass.draw(3);
+        }
+        pass.setPipeline(geometry);
+        pass.setBindGroup(1,shadowRead);
+        pass.setBindGroup(2,occlusionGroup);
+        for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++){
+            const mesh=meshes.get(frame[i]);
+            pass.setBindGroup(0,objects[instance].group);
+            pass.setVertexBuffer(0,mesh.buffer);
+            pass.draw(mesh.count);
+        }
+        pass.end();
+        let final=plain;
+        if(shown.length) {
+            const image=effects.draw(encoder,shown,hdr,depth);
+            if(mixed?.image!==image) mixed=bindImage(image);
+            final=mixed;
+        }
+        updateExposure(encoder,frame[6]===1,elapsed,final.meter);
+        return final;
+    }
     function draw(time) {
         if(!active) return;
         try {
@@ -343,100 +445,20 @@ async function start() {
             const frame=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);
             pixel=frame[29]>0&&frame[30]>0?{width:frame[29],height:frame[30],levels:frame[31]}:null;
             resize();
-            updateOcclusion();
-            // 正投影（縦に入る長さが 0 より大きい）では、奥行きで割らずに画面へ写す。
-            const parallel=frame[28]>0;
-            const y=parallel?2/frame[28]:1/Math.tan(frame[0]/2);
-            for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++) {
-                const id=frame[i];
-                if(!meshes.has(id)){
-                    const data=api.Mesh(id);
-                    const buffer=device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
-                    device.queue.writeBuffer(buffer,0,data);
-                    meshes.set(id,{buffer,count:data.byteLength/24,bounds:meshBounds(data)});
-                }
-                if(!objects[instance]){
-                    const buffer=device.createBuffer({label:"aige-object-"+instance,size:uniformFloats*4,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-                    const group=device.createBindGroup({layout:objectLayout,entries:[{binding:0,resource:{buffer}}]});
-                    objects.push({buffer,group});
-                }
-                const uniforms=new Float32Array(uniformFloats);uniforms.set(frame.subarray(i+1,i+21));
-                uniforms.set([y*renderHeight/renderWidth,y,frame[1],frame[2]],20);
-                uniforms.set(frame.subarray(i+21,i+drawStride),24);
-                uniforms.set(frame.subarray(3,10),52);
-                uniforms[59]=parallel?1:0;
-                device.queue.writeBuffer(objects[instance].buffer,0,uniforms);
-            }
-            const hasShadow=projectShadow(frame,meshes,shadowData);
-            shadowData.set(frame.subarray(17,20),20);
-            shadowData.set(frame.subarray(25,28),24);
-            shadowData.set(frame.subarray(11,14),28);
-            device.queue.writeBuffer(shadowBuffer,0,shadowData);
-            environmentData.set(frame.subarray(20,24));
-            environmentData[4]=frame[24]??0;
-            // 空の色は光線の傾きで決まる。平行な光線は傾かない。
-            environmentData[5]=frame.length&&!parallel?1/y:0;
-            environmentData[6]=renderWidth;
-            environmentData[7]=renderHeight;
-            // 拡大の位置と倍率、色の段階数。倍率 0 は拡大しない。
-            const layout=outputLayout();
-            environmentData.set(layout?[layout.x,layout.y,layout.scale,pixel.levels]:[0,0,0,0],8);
-            device.queue.writeBuffer(environmentBuffer,0,environmentData);
             const encoder=device.createCommandEncoder();
-            const shown=effects.advance(encoder,y*renderHeight/renderWidth,y);
-            if(hasShadow){
-                const shadows=encoder.beginRenderPass({label:"aige-directional-shadows",colorAttachments:[],depthStencilAttachment:{
-                    view:shadowView,depthLoadOp:"clear",depthStoreOp:"store",depthClearValue:1}});
-                shadows.setPipeline(shadowPipeline);
-                shadows.setBindGroup(1,shadowWrite,[0]);
-                for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++){
-                    if(frame[i+drawStride-1]===0) continue;
-                    const mesh=meshes.get(frame[i]);
-                    shadows.setBindGroup(0,objects[instance].group);
-                    shadows.setVertexBuffer(0,mesh.buffer);
-                    shadows.draw(mesh.count);
-                }
-                shadows.end();
+            const ui=screen.read();
+            if(!canReadSurface&&ui.readsTarget){
+                canReadSurface=true;
+                surface.configure({device,format,alphaMode:"opaque",usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
             }
-            renderVirtualShadows(encoder,frame,hasShadow);
-            if(receiverView){
-                const receiver=encoder.beginRenderPass({label:"aige-ambient-receiver-depth",colorAttachments:[],depthStencilAttachment:{
-                    view:receiverView,depthLoadOp:"clear",depthStoreOp:"store",depthClearValue:1}});
-                receiver.setPipeline(receiverPipeline);
-                for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++){
-                    const mesh=meshes.get(frame[i]);
-                    receiver.setBindGroup(0,objects[instance].group);
-                    receiver.setVertexBuffer(0,mesh.buffer);
-                    receiver.draw(mesh.count);
-                }
-                receiver.end();
+            // ゲームを止める画面が開いている間は、取っておいた絵を敷くだけにして、3D を描かない。
+            const final=ui.isShown?undefined:drawScene(encoder,frame,elapsed);
+            const target=surface.getCurrentTexture();
+            if(final){
+                const output=encoder.beginRenderPass({colorAttachments:[{view:target.createView(),loadOp:"clear",storeOp:"store",clearValue:[0,0,0,1]}]});
+                output.setPipeline(present);output.setBindGroup(0,final.blit);output.draw(3);output.end();
             }
-            const pass=encoder.beginRenderPass({colorAttachments:[{view:hdr.createView(),loadOp:"clear",storeOp:"store",clearValue:[3.84,4.64,5.6,0]}],
-                depthStencilAttachment:{view:depth.createView(),depthLoadOp:"clear",depthStoreOp:shown.length?"store":"discard",depthClearValue:1}});
-            if(environmentData[3]>0){
-                pass.setPipeline(skyPipeline);
-                pass.setBindGroup(0,skyGroup);
-                pass.draw(3);
-            }
-            pass.setPipeline(geometry);
-            pass.setBindGroup(1,shadowRead);
-            pass.setBindGroup(2,occlusionGroup);
-            for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++){
-                const mesh=meshes.get(frame[i]);
-                pass.setBindGroup(0,objects[instance].group);
-                pass.setVertexBuffer(0,mesh.buffer);
-                pass.draw(mesh.count);
-            }
-            pass.end();
-            let final=plain;
-            if(shown.length) {
-                const image=effects.draw(encoder,shown,hdr,depth);
-                if(mixed?.image!==image) mixed=bindImage(image);
-                final=mixed;
-            }
-            updateExposure(encoder,frame[6]===1,elapsed,final.meter);
-            const screen=encoder.beginRenderPass({colorAttachments:[{view:surface.getCurrentTexture().createView(),loadOp:"clear",storeOp:"store",clearValue:[0,0,0,1]}]});
-            screen.setPipeline(present);screen.setBindGroup(0,final.blit);screen.draw(3);screen.end();
+            screen.draw(encoder,target);
             device.queue.submit([encoder.finish()]);
             // 初回の素材準備はゲーム内の経過時間に含めない。
             previous=previous===undefined?performance.now():time;
@@ -448,23 +470,17 @@ async function start() {
     const held=new Set();
     window.addEventListener("keydown",e=>{if(active && !e.repeat){unlockAudio();held.add(e.keyCode);api.Key(e.keyCode,true);}});
     window.addEventListener("keyup",e=>{if(active){held.delete(e.keyCode);api.Key(e.keyCode,false);}});
-    let pointer = null;
+    let pointer = null, isFinger = false;
     function point(e, button = -1) {
         const area = canvas.getBoundingClientRect();
-        let x = (e.clientX - area.left) / area.width;
-        let y = (e.clientY - area.top) / area.height;
-        // 粗く描くときは、拡大した四角の中だけが画面。
-        const layout=outputLayout();
-        if(layout){
-            x=(x*canvas.width-layout.x)/(pixel.width*layout.scale);
-            y=(y*canvas.height-layout.y)/(pixel.height*layout.scale);
-        }
-        api.Point(x,y,x>=0&&x<1&&y>=0&&y<1,button);
+        const x = (e.clientX - area.left) / area.width;
+        const y = (e.clientY - area.top) / area.height;
+        api.Point(x,y,x>=0&&x<1&&y>=0&&y<1,button,e.pointerType==="touch");
     }
     function cancelPointer() {
         if(pointer===null) return;
         pointer=null;
-        api.Point(0,0,false,0);
+        api.Point(0,0,false,0,isFinger);
     }
     window.addEventListener("blur",()=>{
         if(!active) return;
@@ -479,6 +495,7 @@ async function start() {
         if(e.button===2){ canvas.requestPointerLock()?.catch(()=>{});return; }
         if(e.button!==0||document.pointerLockElement===canvas) return;
         pointer=e.pointerId;
+        isFinger=e.pointerType==="touch";
         canvas.setPointerCapture(pointer);
         point(e,1);
     });

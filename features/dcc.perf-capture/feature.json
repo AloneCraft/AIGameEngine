@@ -1,0 +1,68 @@
+{
+  "feature": "dcc.perf-capture",
+  "purpose": "スーツ不要のローカル実写演技取り込み（全身・表情・口パク・声の抽出＋FootIk 自動接地補正）と、マイク音声だけで表情・口パク・身振り・カメラ演出を作る声ディレクションを提供する",
+  "outOfScope": [
+    "深層学習 ONNX モデルウェイトファイルの同梱（抽出パイプライン・接地補正・音声解析・ZIP 元動画除外のコア基盤を提供する）"
+  ],
+  "invariants": [
+    "単眼動画由来の足の浮き・床めり込みが自動接地補正で解消され、床面以下にめり込まない",
+    "声ディレクションでは無音区間の口パクが 0 になり、発話強弱に連動した口パク・表情・カメラ寄り引きが生成される",
+    "元の実写動画ファイルパスや生メディア参照は出力データと JSON に一切含まれない"
+  ],
+  "oracle": [
+    "既知の浮き・めり込み入り基準動画観測に対する接地補正後高さの直接検証",
+    "無音区間と高エネルギー発話区間を持つ基準 PCM 波形に対する口パク・カメラ画角の期待挙動",
+    "シリアライズ JSON 内の元動画パス非含有検査"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/2Dと動きの統合/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccPerfCapture.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccPerfCaptureSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "perf-capture",
+      "stage": 2,
+      "purpose": "実写演技の接地補正・元動画除外・声ディレクションが正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccPerfCaptureSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

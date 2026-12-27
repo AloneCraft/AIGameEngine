@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-27T16:04:11Z",
+  "sourceFingerprint": "693b50c2d9b800ea0027ed7eff21a65448743b05371d31dacec75fa374620aa2",
+  "freezeFingerprint": "95a579ff4743a1529275dd5100a6c9bc4a38328040af56fe4e976880fe732ae6",
+  "checks": [
+    "build",
+    "video-live"
+  ],
+  "mutants": [
+    "leak-raw-camera-path",
+    "ignore-subtitle-language",
+    "desync-audio-length"
+  ]
+}

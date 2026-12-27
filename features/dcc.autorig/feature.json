@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.autorig",
+  "purpose": "人型・四足・機械の標準骨格への自動フィットと、距離ベースの自動ウェイト付け（重み正規化 1.0 厳密保証・最小限手動補正）を提供する",
+  "outOfScope": [
+    "複雑な手動ウェイトペイントブラシ UI",
+    "自由な触手・多腕クリーチャーの専用自動リグ（Phase 4 候補）"
+  ],
+  "invariants": [
+    "体形の異なるキャラクター（小人〜巨人）でも標準人型骨格が左右対称かつバウンディング内に自動フィットする",
+    "全頂点のスキニング重みの合計が 1.0 ± 1e-4 以内に厳密に収まり、影響骨数は上限（4 本）を超えない",
+    "最小限の手動骨割り当て補正が自動ウェイトを上書きして反映される"
+  ],
+  "oracle": [
+    "複数体形バウンディングに対する左右対称骨位置の手計算検証",
+    "全頂点のウェイト合計・負値 0・影響数上限チェック",
+    "手動補正指定頂点の骨インデックスと重み 1.0 の直接検証"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/2Dと動きの統合/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccAutoRig.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccAutoRigSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "autorig",
+      "stage": 2,
+      "purpose": "自動骨格フィット・自動ウェイト正規化・手動補正が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccAutoRigSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

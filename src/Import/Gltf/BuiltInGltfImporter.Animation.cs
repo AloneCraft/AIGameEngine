@@ -74,6 +74,26 @@ public sealed partial class BuiltInGltfImporter {
         }
         return (Skeletons.ToImmutable(),Skins.ToImmutable());
     }
+    /// <summary>動きの途中の合図。<c>extras.events</c> に <c>{"time":秒,"name":"名前","payload":"付け足し"}</c> を並べて書く。</summary>
+    private static ImmutableArray<InterchangeAnimationEvent>ReadEvents(SharpGLTF.Schema2.Animation Animation,IImportContext Context,string Source){
+        if(Animation.Extras?["events"] is not System.Text.Json.Nodes.JsonArray Items){ return []; }
+        var Result=new List<InterchangeAnimationEvent>();
+        var Skipped=0;
+        foreach(var Item in Items){
+            if(Item is System.Text.Json.Nodes.JsonObject Entry
+                &&Entry["time"] is System.Text.Json.Nodes.JsonValue Time&&Time.GetValueKind()==System.Text.Json.JsonValueKind.Number
+                &&Entry["name"] is System.Text.Json.Nodes.JsonValue Name&&Name.GetValueKind()==System.Text.Json.JsonValueKind.String){
+                var Seconds=float.Parse(Time.ToJsonString(),System.Globalization.CultureInfo.InvariantCulture);
+                if(float.IsFinite(Seconds)&&Seconds>=0f&&Name.ToString().Length>0){
+                    Result.Add(new(Seconds,Name.ToString(),Entry["payload"]?.ToString()??string.Empty));
+                    continue;
+                }
+            }
+            Skipped++;
+        }
+        if(Skipped>0){ Context.Report(new(ImportSeverity.Warning,"IMP145",Identity,ImportPhase.Read,$"Animation '{Animation.Name}' has {Skipped} events without a name or a time of zero or more; they are skipped.",new(Source))); }
+        return [..Result.OrderBy(static Event=>Event.TimeSeconds)];
+    }
     private static ImmutableArray<InterchangeAnimationClip>ReadClips(ModelRoot Model,IReadOnlyDictionary<Node,int>NodeMap,IImportContext Context,string Source){
         var Clips=ImmutableArray.CreateBuilder<InterchangeAnimationClip>();
         foreach(var Animation in Model.LogicalAnimations){
@@ -96,7 +116,7 @@ public sealed partial class BuiltInGltfImporter {
                 }else{ Values=[..Sampler.GetLinearKeys()]; }
                 return new([..Values.Select(static Value=>Value.Time)],[..Values.Select(static Value=>Value.Value)],Sampler.InterpolationMode==AnimationInterpolationMode.STEP?InterchangeInterpolation.Step:InterchangeInterpolation.Linear,[],[]);
             }
-            Clips.Add(new(Animation.Name??string.Empty,0f,Duration,0f,InterchangeClipFlags.None,Tracks.ToImmutable(),[],[],[],[],null));
+            Clips.Add(new(Animation.Name??string.Empty,0f,Duration,0f,InterchangeClipFlags.None,Tracks.ToImmutable(),[],[],[],ReadEvents(Animation,Context,Source),null));
         }
         return Clips.ToImmutable();
     }

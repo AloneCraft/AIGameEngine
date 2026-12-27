@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-27T09:20:35Z",
+  "sourceFingerprint": "f5e9e36b21563e04f14125b679b66ac07d95812b4cafe6a6be24214958a45ad5",
+  "freezeFingerprint": "c7bfcc0376f9c4566bb3fff572de912647f2762479b70f420b53e624069a29b4",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "math",
+    "rumble",
+    "existing"
+  ],
+  "mutants": [
+    "weak-wins",
+    "never-ends",
+    "not-advanced",
+    "playhead-existing"
+  ]
+}

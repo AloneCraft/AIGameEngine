@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.geo-core",
+  "purpose": "粘土（SDF／CSG／スムースブレンド）・線（カーブ／チューブ）・手続きメッシュを1つの統合ジオメトリで扱い、多様体（穴・裏返り0）かつ決定論的なメッシュ化と統一属性継承を提供する",
+  "outOfScope": [
+    "GPU テッセレーション描画",
+    "100 種を超える Blender 型ポリゴン手編集コマンド"
+  ],
+  "invariants": [
+    "SDF の基本形・CSG・スムースブレンドから生成したメッシュは穴 0・裏返り 0（閉じた多様体かつ正体積・外向き法線）である",
+    "カーブからスイープ生成したチューブも閉じた正体積メッシュになる",
+    "同じ入力と種からは 2 回生成しても 1 バイトも違わない"
+  ],
+  "oracle": [
+    "球・箱の解析的な体積・バウンディング寸法との比較",
+    "オイラー標数・辺共有数（全辺が2三角形共有）・符号付き体積の直接計算",
+    "2 回実行の SHA-256 ハッシュ比較"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/3D形状と材質/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccGeoCore.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccGeoCoreSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "geo-core",
+      "stage": 2,
+      "purpose": "SDF/CSG/スムースブレンド・カーブチューブ・多様体＆決定論検証が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccGeoCoreSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

@@ -63,7 +63,7 @@ public sealed class WorldTextShapes {
         if(this.Fonts.TryGetValue(Name,out var Known)){ return Known; }
         FontAtlas?Font=null;
         try {
-            if(ScreenUi.ReadBesideTheGame(Name) is { } Bytes){ Font=FontAtlas.Parse(Bytes); }
+            if(GameFiles.Read(Name) is { } Bytes){ Font=FontAtlas.Parse(Bytes); }
             else{ this.DiagnosticList.Add($"The font '{Name}' was not found."); }
         } catch(Exception Error) when(Error is FormatException or IOException or UnauthorizedAccessException){
             this.DiagnosticList.Add($"The font '{Name}' could not be read: {Error.Message}");

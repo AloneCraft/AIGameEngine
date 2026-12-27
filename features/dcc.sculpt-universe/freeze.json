@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.sculpt-universe/feature.json": "207e07985877c26a00b34e3069ae8d08bb6112479731952760e6853eb13494f3",
+    "tests/AuthoringTests/DccSculptUniverseSpec.cs": "fb1b349db047160e63d7b2fe284164307efecebd0ede88d078f408fb896ef821"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:36:39Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.sculpt-universe/feature.json",
+        "tests/AuthoringTests/DccSculptUniverseSpec.cs"
+      ]
+    }
+  ]
+}
