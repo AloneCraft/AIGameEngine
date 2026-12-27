@@ -1,0 +1,21 @@
+{
+  "utc": "2026-12-27T08:49:26Z",
+  "sourceFingerprint": "059f2c068a1e369275cc7f75d4009b313df7c1b1164fd5fa671e1c3b9688ac50",
+  "freezeFingerprint": "3da7de13e4571342448f5ffb8049e3de7826fbf1bd8860ec150f678fd0394d7c",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "no-overlap",
+    "character",
+    "imported-model"
+  ],
+  "mutants": [
+    "no-continuous-check",
+    "no-contact-pairs",
+    "body-ignored",
+    "nothing-pinned",
+    "looseness-ignored",
+    "missing-part-silent",
+    "body-not-fitted"
+  ]
+}

@@ -36,7 +36,12 @@ internal static class Probe {
         var State=new SkinnedClothState();
         State.Wanted.Add(new SkinnedCloth { Parts="Outfit/primitive0" });
         State.Build(Model,Skeleton,Skinned,Index=>Meshes[Index],Report);
-        if(State.Parts.Count!=1){ Console.Error.WriteLine($"布の部品が {State.Parts.Count} 個。{string.Join(' ',Reports)}");return 1; }
+        if(State.Parts.Count!=1){
+            Console.Error.WriteLine($"布の部品が {State.Parts.Count} 個。{string.Join(' ',Reports)}");
+            // 組み立てられない場合も、判定できるように個数を書く。
+            Write(Arguments,new(){["placements"]=Placements.Length,["matchingPlacements"]=Matching,["missingReported"]=Reported,["clothParts"]=State.Parts.Count});
+            return 1;
+        }
         var Source=State.Parts[0].Source;
         var Skin=Source.Skin!;
         var Surface=new SurfaceMesh(Source.Positions,[.. Source.Indices.Select(static Value=>(int)Value)]);
@@ -84,14 +89,17 @@ internal static class Probe {
         }
         var Milliseconds=Clock.ElapsedMilliseconds/(float)Frames;
         var Values=new Dictionary<string,object>{
-            ["skinnedMeshes"]=Skinned.Length,["matchingPlacements"]=Matching,["placements"]=Placements.Length,["missingReported"]=Reported,
+            ["skinnedMeshes"]=Skinned.Length,["clothParts"]=State.Parts.Count,["matchingPlacements"]=Matching,["placements"]=Placements.Length,["missingReported"]=Reported,
             ["points"]=Surface.Rest.Length,["deepest"]=Deepest,["rigidDeepest"]=Rigid,["pinnedError"]=PinnedError,["crossings"]=Crossings,["millisecondsPerFrame"]=Milliseconds,
         };
+        Write(Arguments,Values);
+        return Matching==Placements.Length&&Reported&&Deepest<0.015f&&Rigid>0.03f&&PinnedError<1e-3f&&Crossings==0?0:1;
+    }
+    /// <summary>測った値を表示し、引数にファイル名があれば書く。開発ハーネスは、測定値を measures の中から読む。</summary>
+    private static void Write(string[]Arguments,Dictionary<string,object>Values){
         var Json=JsonSerializer.Serialize(Values);
         Console.WriteLine(Json);
-        // 開発ハーネスは、測定値を measures の中から読む。
         if(Arguments.Length>0){ File.WriteAllText(Arguments[^1],$"{{\"measures\":{Json}}}"); }
-        return Matching==Placements.Length&&Reported&&Deepest<0.015f&&Rigid>0.03f&&PinnedError<1e-3f&&Crossings==0?0:1;
     }
     private static float Depth(Vector3[]Places,IReadOnlyList<uint>Indices,Vector3 Start,Vector3 End){
         var Deepest=0f;

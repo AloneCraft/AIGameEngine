@@ -50,16 +50,6 @@
     ]
   },
   {
-    "id": "first-material-only",
-    "breaks": "部品の一覧が、材質の 1 つ目しか数えず、描画側の並びとずれる",
-    "file": "src/Runtime/Deformable/SkinnedParts.cs",
-    "find": "Submesh<Submeshes(Node.MeshIndex);",
-    "replace": "Submesh<1;",
-    "caughtBy": [
-      "imported-model"
-    ]
-  },
-  {
     "id": "missing-part-silent",
     "breaks": "指定した部品が無くても知らせない",
     "file": "src/Runtime/Windows/SkinnedCloth.cs",

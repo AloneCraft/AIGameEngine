@@ -1,9 +1,11 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
-    "features/physics.cloth-contact/feature.json": "0405f6b26cba88b57c74218ef0b31f00259a650ce3b6bfde1e121f55a10c7565",
-    "tests/ECSのテスト/CharacterClothSpec.cs": "729900bc645d044002b434eaf6fafdb6b62eee5251b2ad2fddf3ddda223115e6",
-    "tests/ECSのテスト/SurfaceContactsSpec.cs": "5f8a755347a0a07d69b3bbee9ff19a594e06d09fc486fda93510b003fdecbf5a"
+    "features/physics.cloth-contact/feature.json": "fdbc72778d9b9f2ac9e156edcef0068704b1da7c59ccb114c73fba796104191e",
+    "tests/ECSのテスト/CharacterClothSpec.cs": "336d33e958343ad70cd389c14a57413ac403ba476b0158e6556922fca4b0b1ea",
+    "tests/ECSのテスト/SurfaceContactsSpec.cs": "770e49a71c58435d737b7a6be8d7e6fe6dc6a7bbcc0f42a445bbc6cc782dc51a",
+    "tests/SkinnedClothProbe/Assets/Skirt.glb": "b450f8a8c6334b9bc4b65cb52196a9fabe2a525dbcca0ef949b4bf36b8d3776d",
+    "tests/SkinnedClothProbe/Probe.cs": "c2211c58696ecffa396f3be1d4e7dac2f4f28f656c43d107773803690ee90bfc"
   },
   "history": [
     {
@@ -22,6 +24,18 @@
       "reason": "速い布の対照は、当たりを切ると布が完全に素通りして貫く組が残らないので、下へ抜けたことを確かめる形に直した（実装前）",
       "changedFiles": [
         "tests/ECSのテスト/SurfaceContactsSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T08:34:35Z",
+      "mode": "existing",
+      "reason": "実装後に検査を直した。(1) 2枚・3枚重ねの確認は、上の布と下の布の平均の高さを比べていたが、下の布は固定した縁が平均を持ち上げるので、中央の点の高さを比べるように変えた。貫いている組が0という条件は同じ。(2) スカートの確認は、布にしない場合の食い込みが2.6cmで前提の3cmに届かなかったので、腰の追従を0.5から0.3にして脚の振れを厳しくした。合格の値は同じ。(3) 取り込んだGLBで確かめる2つの確認を足した。(4) 小さなゲームが測定値を measures の中に書いておらず、部品を組み立てられない場合は何も書いていなかったので直し、組み立てた布の部品の数が1であることも条件に足した。",
+      "changedFiles": [
+        "features/physics.cloth-contact/feature.json",
+        "tests/ECSのテスト/CharacterClothSpec.cs",
+        "tests/ECSのテスト/SurfaceContactsSpec.cs",
+        "tests/SkinnedClothProbe/Assets/Skirt.glb",
+        "tests/SkinnedClothProbe/Probe.cs"
       ]
     }
   ]

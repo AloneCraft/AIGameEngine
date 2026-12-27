@@ -129,6 +129,10 @@
       "timeoutSeconds": 300,
       "expect": [
         {
+          "measure": "clothParts",
+          "value": 1
+        },
+        {
           "measure": "placements",
           "op": "ge",
           "value": 3

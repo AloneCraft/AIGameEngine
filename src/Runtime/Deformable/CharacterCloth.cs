@@ -256,7 +256,9 @@ internal sealed class CharacterCloth {
                 continue;
             }
             var Settings=this.Parts[this.Group[Point]].Settings;
-            var Move=(this.Place[Point]-this.Last[Point])*MathF.Exp(-MathF.Max(Settings.Damping,0f)*Step)+Down*(Settings.Gravity*Step*Step);
+            // 部品ごとの設定は効き具合の倍率だけで、加速度そのものは呼び出し側が GravityQuery から読んで渡す。
+            var Scale=Settings.Gravity;
+            var Move=(this.Place[Point]-this.Last[Point])*MathF.Exp(-MathF.Max(Settings.Damping,0f)*Step)+Down*(Scale*Step*Step);
             var Length=Move.Length();
             if(Length>this.LongestMove){ Move*=this.LongestMove/Length; }
             this.Place[Point]+=Move;
