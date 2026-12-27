@@ -9,6 +9,9 @@ Games/*
 !Games/横スクロール見本/
 !Games/水門の荷運び/
 !Games/灯守の旅/
+!Games/人工人間/
+# 公式の統計の元のファイル。大きいので入れず、取り込みの道具で取り直す。
+Games/人工人間/統計/原本/
 **/*.user
 Templates/*/Assets/
 src/Entities/Generated/
