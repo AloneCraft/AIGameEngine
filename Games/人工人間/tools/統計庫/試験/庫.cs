@@ -135,6 +135,12 @@ public class 庫の試験 {
             Assert.Equal(1,庫.数(線,$"select count(distinct 知り得た日) from 埋め.値 where 方法='県の割合で大学院を分ける' and 知り得た日=(select max(知り得た日) from 使う.元の値 where 資料='{作り物.昔の学歴}')"));
             Assert.Equal(0,庫.数(線,$"select count(*) from 使う.元の値 where 資料='{作り物.昔の学歴}' and 学歴 in('大学','大学院')"));
         }
+        {
+            //学校にいる人の表は、男女と年齢ごとに、全部の人と大学院の人を書く。値のない欄は 0 になる
+            var 出=書き出し.在学者の学校(線).ToArray();
+            Assert.Equal("2010年/愛知県/在学者の学校_2007.csv",出[0].名);
+            Assert.Equal("性,年齢の下限,在学者,大学院\n男,20,50,5\n男,25,0,0\n女,20,0,0\n女,25,0,0\n",出[0].文);
+        }
     }
 
     [Fact]public void 開く(){

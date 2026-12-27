@@ -25,8 +25,12 @@ internal sealed class 動態の率 {
     /// <summary>［性］［年齢］。1 か月の純移動の見込み（10 億分の 1）。正なら入る人、負なら出る人。表がなければ 0。</summary>
     internal readonly int[][]純移動=[new int[死亡の最高+1],new int[死亡の最高+1]];
 
-    /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間。どちらも、始めの日より前に分かっていた表を使う。</summary>
-    internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017"){
+    /// <summary>始めの日に学校にいる人の、学校の種類。</summary>
+    internal readonly 在学の決まり 在学;
+
+    /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間、在学の年は就業構造基本調査の年。どれも、始めの日より前に分かっていた表を使う。</summary>
+    internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017",string 在学の年="2017"){
+        this.在学=new(根,在学の年);
         this.死力=[死力を作る(根,0,死亡の年),死力を作る(根,1,死亡の年)];
         this.純移動を読む(根);
         for(var 性=0;性<2;性++){

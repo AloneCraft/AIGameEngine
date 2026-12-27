@@ -72,7 +72,7 @@ internal sealed class 表の形 {
         this.値の始まり=元.値(行,"値の始まり");
         this.行の選び方=元.値(行,"行の選び方");
         this.指紋=元.値(行,"見出しの指紋");
-        if(this.種類 is not ("横" or "市の生命表" or "各歳の生命表" or "県の表の古い形" or "県の就業の表の古い形")||this.行の選び方 is not ("名前" or "県の全体" or "番号と名前" or "コードと識別" or "全体の印" or "全部")){ throw new InvalidDataException($"{this.資料}: 表の形に、知らない種類か行の選び方がある"); }
+        if(this.種類 is not ("横" or "市の生命表" or "各歳の生命表" or "県の表の古い形" or "県の就業の表の古い形")||this.行の選び方 is not ("名前" or "県の全体" or "県の在学者" or "番号と名前" or "コードと識別" or "全体の印" or "全部")){ throw new InvalidDataException($"{this.資料}: 表の形に、知らない種類か行の選び方がある"); }
     }
 
     /// <summary>登録した全部の形で見出しを調べ、ちょうど 1 つ合う物で読む。値は、合った後にだけ返す。</summary>
@@ -217,6 +217,8 @@ internal sealed class 表の形 {
         "名前"=>行.値.Any(static 値=>値==市の名||値.EndsWith("_"+市の名,StringComparison.Ordinal)),
         "全体の印"=>整える(行.欄(0))==市の全体,
         "県の全体"=>整える(行.欄(0))=="23000",
+        // 学校にいる人の学校の種類だけを使う。市部と、ほかの県の行は入れない。
+        "県の在学者"=>行.値.Contains("23_愛知県")&&行.値.Any(static 値=>値.Contains("在学者",StringComparison.Ordinal)),
         "番号と名前"=>整える(行.欄(0))==市のコード+市の名,
         // 識別の 2 は「人口集中地区」や合併前の市町村を含まない、今の市の全体。
         _=>行.欄(左の列.Single(static 一つ=>一つ.軸=="地域コード").列)==市のコード&&行.欄(左の列.Single(static 一つ=>一つ.軸=="地域識別コード").列)=="2",

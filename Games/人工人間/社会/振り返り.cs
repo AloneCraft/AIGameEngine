@@ -40,7 +40,7 @@ internal static class 振り返り {
         var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(Path.Combine(根,"一宮市",$"年齢と所得_{年}.csv")));
         人口の統計 統計=new(根,所得の年);
         var 全国=全国の表(Path.Combine(根,"全国"));
-        動態の率 率=new(根,統計,"2005","2003-2007");
+        動態の率 率=new(根,統計,"2005","2003-2007","2007");
         本命の作り方 作り方=new(統計,new(根,全国.母,全国.年金));
         var 住民=new 人口[人口の数];
         Parallel.For(0,人口の数,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>住民[番]=作り方.作る((ulong)番+1));

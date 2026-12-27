@@ -109,6 +109,14 @@ internal static class 書き出し {
         }
     }
 
+    /// <summary>学校にいる人と、そのうちの大学院生の数。国勢調査は学校の種類を分けないので、県の調査から借りる。値のない欄は 0 と書く。</summary>
+    internal static IEnumerable<(string 名,string 文)>在学者の学校(DuckDBConnection 線){
+        foreach(var (名,資料) in new[]{ ("2010年/愛知県/在学者の学校_2007.csv","就業構造基本調査2007_年齢と教育_愛知県"),("愛知県/在学者の学校_2017.csv","就業構造基本調査2017_年齢と教育_愛知県") }){
+            var 行=庫.行(線,$"select 性,年齢の下限,coalesce(max(値) filter(cardinality(そのほかの鍵)=0),0),coalesce(max(値) filter(そのほかの鍵=map{{'内訳':'大学院'}}),0) from そろえ.値 where 資料={庫.文字(資料)} and 学歴='在学者' and 性<>'総数' and 年齢の種類='区間' group by 性,年齢の下限 order by 性='女',年齢の下限");
+            yield return (名,"性,年齢の下限,在学者,大学院\n"+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n")));
+        }
+    }
+
     /// <summary>数でない所が全部同じ時に、数の最も大きい外れ（大きさとの割合）を返す。形が違えば無限大。</summary>
     internal static (double 外れ,string 例)外れ(string 今,string 新しい){
         var 前=今.Split('\n');
