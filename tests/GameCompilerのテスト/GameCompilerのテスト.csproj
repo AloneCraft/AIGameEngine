@@ -8,6 +8,9 @@
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
     <!-- 試験の生成器は dll として配らないので、配るときの決まりは当てはまらない。 -->
     <NoWarn>$(NoWarn);RS1035;RS1036;RS1041;RS2008</NoWarn>
+    <!-- 違いだけの版を、この試験のプロセスの中で当てる。 -->
+    <MetadataUpdaterSupport>true</MetadataUpdaterSupport>
+    <RunSettingsFilePath>$(MSBuildProjectDirectory)/試験.runsettings</RunSettingsFilePath>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -16,6 +19,8 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <!-- 「実行」のプロセスと同じ方法で、当てたコードの行を調べる。 -->
+    <Compile Include="..\..\tools\EditorPreview.Host\DeltaLines.cs" Link="DeltaLines.cs" />
     <ProjectReference Include="..\..\tools\GameCompiler\GameCompiler.csproj" />
     <ProjectReference Include="..\..\Authoring\Authoring.csproj" />
   </ItemGroup>

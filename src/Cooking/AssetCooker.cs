@@ -21,6 +21,8 @@ public sealed class CookRequest(string InputPath,string OutputDirectory,string P
     public string ProjectDirectory { get; }=ProjectDirectory;
     /// <summary>呼出元が明示した正規コンテンツ生成物の場所。ソースの代替読込先として探索しない。</summary>
     public string?ContentDirectory { get;init; }
+    /// <summary>ゲームの場面の一覧。続けて調理するときは、読んだ場面を使い回せるように、呼出元が同じ物を渡す。</summary>
+    public CookScenes Scenes { get;init; }=new(ProjectDirectory);
 }
 /// <summary>1 回の調理の結果。<see cref="Outputs"/> は <see cref="CookRequest.OutputDirectory"/> からの相対パス。</summary>
 public sealed class CookResult(bool Succeeded,IReadOnlyList<string> Outputs,IReadOnlyList<string> Messages) {

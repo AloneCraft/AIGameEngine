@@ -13,7 +13,7 @@ public sealed class NavMeshCooker:IAssetCooker {
     public IReadOnlyList<string> InputExtensions=>[".json"];
     public CookResult Cook(CookRequest Request){
         var SceneName=Path.GetFileName(Request.InputPath);
-        var Scenes=new CookScenes(Request.ProjectDirectory);
+        var Scenes=Request.Scenes;
         if(!SceneGeometry.TryLoad(Request.InputPath,Request.ProjectDirectory,out var Geometry,out var LoadError,Request.ContentDirectory,Scenes)){ return CookResult.Failure(LoadError); }
         List<string>Messages=[.. Geometry.Messages];
         if(Geometry.Volumes.Count==0){
