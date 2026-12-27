@@ -34,6 +34,19 @@ internal static class UiPortableProbe{
     internal static JsonObject Web()=>Measure(static ()=>new WebGamePage(Path.Combine(GameRun.Root(),"tests",Game,"bin","web","wwwroot"),Width,Height,Density/160.0),true);
     internal static JsonObject Android()=>Measure(static ()=>new AndroidGameApp(Path.Combine(GameRun.Root(),"tests",Game,"bin","Android"),Width,Height,Density),false);
 
+    /// <summary>
+    /// 続けて撮った 3 枚の、隣どうしの違いの大きい方。箱は左右を往復するので、2 枚だけだと、折り返しの前と後で同じ場所に来て、止まって見えることがある。
+    /// </summary>
+    private static int Motion(IPortableGame Game,string Scene,PngImage Shot){
+        var Most=0;
+        for(var Index=0;Index<2;Index++){
+            Game.Rest();
+            var Next=Take(Game,Scene);
+            Most=Math.Max(Most,UiGameRun.Changed(Shot,Next));
+            Shot=Next;
+        }
+        return Most;
+    }
     private static JsonObject Measure(Func<IPortableGame> Open,bool ChecksMouse){
         var Windows=WindowsRun();
         using var Other=Open();
@@ -46,14 +59,12 @@ internal static class UiPortableProbe{
             var Shot=Take(Other,Scene);
             if(Scene=="moving"){
                 // 3D を止めた画面と見分けるために、止まっていない時の動きも測る。
-                Other.Rest();
-                Moving=UiGameRun.Changed(Shot,Take(Other,Scene));
+                Moving=Motion(Other,Scene,Shot);
             }else{
                 Shot=Still(Other,Scene,Shot,ref Unsettled);
             }
             if(Scene=="held"){
-                Other.Rest();
-                Held=UiGameRun.Changed(Shot,Take(Other,Scene));
+                Held=Motion(Other,Scene,Shot);
             }
             Shots[Scene]=Shot;
             if(Scene!="touch"){Other.Click(1700,900);}
