@@ -70,7 +70,7 @@ internal struct 産む人を決める:ISystem {
         var 乱数=決まり.くじ(this.種,用途.出産,身元.番号,月);
         if(this.選ぶ){
             var 率の見込み=見込み;
-            見込み=this.選んで産む(出産,身元,暮らし,好み,番,月,見込み,ref 乱数,out var 期待,in State);
+            見込み=this.選んで産む(人,出産,身元,暮らし,好み,番,月,見込み,ref 乱数,out var 期待,in State);
             if(暮らし.相手!=default){
                 this.率の和![番/5]+=率の見込み;
                 this.選ぶ和![番/5]+=期待;
@@ -88,7 +88,7 @@ internal struct 産む人を決める:ISystem {
     /// 夫婦だが別々に住んでいる人は、相手の望みが見えないので、率の版の見込みを使う［仮定］。
     /// </summary>
     /// <param name="期待">くじを引く前の、産む見込み（選ぶ割合 × 妊娠しやすさ）。下見の世界で定数を合わせるのに使う。</param>
-    private readonly int 選んで産む(in 出産 出産,in 身元 身元,in 暮らし 暮らし,in 好み 好み,int 番,int 月,int 率の見込み,ref 乱数 乱数,out double 期待,in State State){
+    private readonly int 選んで産む(Entity 人,in 出産 出産,in 身元 身元,in 暮らし 暮らし,in 好み 好み,int 番,int 月,int 率の見込み,ref 乱数 乱数,out double 期待,in State State){
         期待=0;
         if(暮らし.相手==default&&暮らし.配偶==(byte)配偶.有配偶){
             期待=率の見込み;
@@ -102,7 +102,9 @@ internal struct 産む人を決める:ISystem {
         var 相手=State.World.好みを読む(暮らし.相手);
         var 望み=Math.Min(好み.子の希望,相手.子の希望)-出産.子の数;
         if(望み<=0){ return 0; }
-        Span<int>見込み=[望み*決め方.一+決まり.版(this.版).子を持つ[番/5],0];
+        // 家族を重く見る夫婦ほど、子を持つ側へ寄る［Values：価値観は見込みの重みだけに効く］。
+        var 家族=(State.World.価値観を読む(人).家族+State.World.価値観を読む(暮らし.相手).家族)/4;
+        Span<int>見込み=[望み*決め方.一+決まり.版(this.版).子を持つ[番/5]+家族,0];
         Span<bool>できる=[true,true];
         期待=妊娠しやすさ[番/5]/(1+Math.Pow(2,-(double)見込み[0]/決め方.倍になる差));
         if(決め方.選ぶ(見込み,できる,ref 乱数,out _)!=0){ return 0; }
@@ -165,7 +167,7 @@ internal struct 生まれる人を家に入れる:ISystem {
         暮らし 子の暮らし=new(){ 家=母の暮らし.家,次の人=家.先頭の人,配偶=(byte)配偶.未婚,役=(byte)子の役((役)母の暮らし.役) };
         var 遺伝=決まり.遺伝.子(父の遺伝,State.World.遺伝を読む(知らせ.母),new(this.市.種,用途.子の遺伝,(ulong)子.番号));
         乱数 好みのくじ=new(this.市.種,用途.好み,(ulong)子.番号);
-        家.先頭の人=State.World.CreateDeferred(子,子の暮らし,new 出産{ 最後の月=出産.なし },遺伝,new 仕事{ 産業=人口.産業なし,始めた月=月 },new 学び{ 学歴=(byte)学歴.なし },default(理由),結婚の決まり.作る(子.性,ref 好みのくじ),default(交際));
+        家.先頭の人=State.World.CreateDeferred(子,子の暮らし,new 出産{ 最後の月=出産.なし },遺伝,new 仕事{ 産業=人口.産業なし,始めた月=月 },new 学び{ 学歴=(byte)学歴.なし },default(理由),結婚の決まり.作る(子.性,ref 好みのくじ),default(交際),価値観の決まり.生まれた子(ref 好みのくじ));
         家.人数++;
         State.World.書く(母の暮らし.家,家);
         if(母の暮らし.役==(byte)役.ひとり){
@@ -607,7 +609,7 @@ internal struct 転入の人を入れる:ISystem {
         学び 学び=new(){ 学歴=予定.学歴,学校=予定.学校,卒業の月=予定.卒業の月 };
         var 遺伝=決まり.遺伝.始祖(new(this.市.種,用途.転入の遺伝,(ulong)人.番号));
         乱数 好みのくじ=new(this.市.種,用途.好み,(ulong)人.番号);
-        家.先頭の人=State.World.CreateDeferred(人,new 暮らし{ 家=印,役=(byte)役.ひとり,配偶=(byte)配偶.未婚,世帯主=true },new 出産{ 最後の月=出産.なし },遺伝,仕事,学び,default(理由),結婚の決まり.作る(人.性,ref 好みのくじ),default(交際));
+        家.先頭の人=State.World.CreateDeferred(人,new 暮らし{ 家=印,役=(byte)役.ひとり,配偶=(byte)配偶.未婚,世帯主=true },new 出産{ 最後の月=出産.なし },遺伝,仕事,学び,default(理由),結婚の決まり.作る(人.性,ref 好みのくじ),default(交際),価値観の決まり.始めの値(人.年齢(月),ref 好みのくじ));
         家.人数=1;
         予定.済み=true;
         var 記録=State.World.月の記録を読む(this.市.最後の記録);
@@ -629,8 +631,9 @@ internal struct 次の月の記録を作る:ISystem {
 
 /// <summary>使う部品の組を宣言する。</summary>
 internal struct 住民の形:ISystem {
-    public void Spawn(ref 身元 身元,ref 暮らし 暮らし,ref 出産 出産,ref 遺伝 遺伝,ref 仕事 仕事,ref 学び 学び,ref 理由 理由,ref 好み 好み,ref 交際 交際){}
+    public void Spawn(ref 身元 身元,ref 暮らし 暮らし,ref 出産 出産,ref 遺伝 遺伝,ref 仕事 仕事,ref 学び 学び,ref 理由 理由,ref 好み 好み,ref 交際 交際,ref 価値観 価値観){}
     public void Spawn(ref 関係 関係){}
+    public void Spawn(ref 属性の値 値){}
     public void Spawn(ref 家 家,ref 財布 財布){}
     public void Spawn(ref 家 家,ref 財布 財布,ref 転入の予定 予定){}
     public void Spawn(ref 産業の席 席){}

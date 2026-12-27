@@ -20,9 +20,10 @@ switch(args){
     case ["速さ",..]:return 速さ(数(1,決まり.統計.総人口));
     case ["一回",_]:return 一回(数(1,0));
     case ["暮らし",..]:return 暮らし(数(1,5),数(2,決まり.統計.総人口),数(3,0)==1);
+    case ["価値観",..]:return 価値観(数(1,10),数(2,60_000));
     case ["振り返る",..]:return 振り返り.する(数(1,2),数(2,5),数(3,120),数(4,0)==1);
     default:
-        Console.Error.WriteLine("使い方: 進める [人口の数] [くじの数] | 長く <年> [人数] | 世代 [種の数] | 速さ [人数] | 暮らし [年] [人数] | 振り返る [人口の数] [くじの数] [月数] [選ぶ版だけ]");
+        Console.Error.WriteLine("使い方: 進める [人口の数] [くじの数] | 長く <年> [人数] | 世代 [種の数] | 速さ [人数] | 暮らし [年] [人数] | 振り返る [人口の数] [くじの数] [月数] [選ぶ版だけ] | 価値観 [年] [人数]");
         return 2;
 }
 
@@ -150,8 +151,11 @@ static int 速さ(int 人数){
     return Convert.ToInt32(要約.Distinct().Count()!=1);
 }
 
+// 出会い、結婚、出生の選択と、価値観と、属性の仕組みを全部入れた選ぶ版で測る（作る順の段 7）。作る時間には、下見の世界の 24 か月を含む。
 static int 一回(int 人数){
-    using 世界 世界=new(new 単純な作り方(決まり.統計).作る(1,人数),1);
+    var 作る時=Stopwatch.StartNew();
+    using 世界 世界=new(new 単純な作り方(決まり.統計).作る(1,人数),1,true);
+    var 作る秒=作る時.Elapsed.TotalSeconds;
     世界.進める(6);
     var 時間=new double[60];
     Stopwatch 時=new();
@@ -162,7 +166,7 @@ static int 一回(int 人数){
     }
     Array.Sort(時間);
     using var 自分=Process.GetCurrentProcess();
-    Console.WriteLine($"{人数:N0} 人、1か月の真ん中 {時間[30]:F1} ms、最も長い月 {時間[^1]:F1} ms、プロセスの最大 {自分.PeakWorkingSet64/1e6:F0} MB");
+    Console.WriteLine($"{人数:N0} 人、作るまで {作る秒:F1} 秒、1か月の真ん中 {時間[30]:F1} ms、最も長い月 {時間[^1]:F1} ms、プロセスの最大 {自分.PeakWorkingSet64/1e6:F0} MB");
     世界.World.Measurement=new SimulationMeasurement(MeasuresTimes:true,HashesTicks:true);
     世界.進める(3);
     var 要約=世界.World.Measurement.Hashes;
@@ -180,6 +184,40 @@ static int その年の数(月の記録 月,int 列){
 static string?拡張子(){
     if(OperatingSystem.IsWindows()){ return ".exe"; }
     return null;
+}
+
+// 同じ住民と種で、3 つの筋書きを動かし、価値観と、小さい子のいる母の働く割合の動きを並べる（作る順の段 5）。
+static int 価値観(int 年,int 人数){
+    var 時=Stopwatch.StartNew();
+    人口 住民;
+    if(人数==決まり.統計.総人口){
+        住民=new 本命の作り方(決まり.統計,new(決まり.統計の根)).作る(1);
+    }else{
+        住民=new 単純な作り方(決まり.統計).作る(1,人数);
+    }
+    (string 名,筋書き 筋書き)[]筋書きの組=[("ふつう",人工人間.社会.筋書き.ふつう),("保育が使いにくい",new(保育の重さ:2500)),("影響を切る",new(影響:false))];
+    var 結果=new (List<月の記録>記録,int 悪い)[筋書きの組.Length];
+    Parallel.For(0,筋書きの組.Length,番=>{
+        using 世界 世界=new(住民,1,true,筋書きの組[番].筋書き);
+        世界.進める(年*12);
+        結果[番]=(世界.記録(),検査.する(世界).Values.Sum());
+    });
+    Console.WriteLine($"{人数:N0} 人、{年} 年。15 歳以上の値の平均と散らばり（標準偏差）。値は -1,000 から 1,000。");
+    Console.WriteLine();
+    Console.WriteLine("| 年 | 筋書き | 伝統の平均 | 伝統の散らばり | 家族の平均 | 家族の散らばり | 小さい子の母のうち働く | 結婚 | 出生 |");
+    Console.WriteLine("|---|---|---|---|---|---|---|---|---|");
+    for(var 今=0;今<年;今++){
+        for(var 番=0;番<筋書きの組.Length;番++){
+            var 記録=結果[番].記録;
+            var 年の分=記録.Skip(今*12).Take(12).ToList();
+            var 四月=年の分.First(static 月=>月.月%12==6);
+            var 末=年の分[^1];
+            Console.WriteLine($"| {今+1} | {筋書きの組[番].名} | {四月.伝統の平均} | {四月.伝統の散らばり} | {四月.家族の平均} | {四月.家族の散らばり} | {末.働く小さい子の母/(double)Math.Max(1,末.小さい子の母):P1} | {年の分.Sum(static 月=>月.結婚):N0} | {年の分.Sum(static 月=>月.出生):N0} |");
+        }
+    }
+    Console.WriteLine($"つじつまの合わない物: {結果.Sum(static 一つ=>一つ.悪い)} 件");
+    Console.WriteLine($"{時.Elapsed.TotalSeconds:F1} 秒");
+    return Convert.ToInt32(結果.Any(static 一つ=>一つ.悪い>0));
 }
 
 static int 暮らし(int 年,int 人数,bool 選ぶ){

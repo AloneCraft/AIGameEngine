@@ -14,6 +14,7 @@ internal struct 暮らしを決める:ISystem {
     private Entity 市の印;
     private 市 市;
     private 月の記録 記録;
+    private 筋書き? 筋書き;
     private 暮らしの決まり? 決まり;
     private int[]? 今の数;
     private List<応募した人>[]? 応募;
@@ -23,6 +24,7 @@ internal struct 暮らしを決める:ISystem {
         this.市の印=自分;
         this.市=市;
         this.決まり=社会.決まり.版(市.版).暮らし;
+        this.筋書き=社会.決まり.版(市.版).筋書き;
         this.今の数??=new int[this.決まり.産業の数];
         Array.Clear(this.今の数);
         if(this.応募 is null){ this.応募=[..Enumerable.Range(0,this.決まり.産業の数).Select(static _=>new List<応募した人>())]; }
@@ -65,6 +67,10 @@ internal struct 暮らしを決める:ISystem {
             }
             var 世話=小さい子&&暮らしの決まり.世話をする人((役)暮らし.役,仕事.月の収入,相手の収入(暮らし));
             var 差=暮らしの決まり.働く見込み(年齢,手取り,this.家族.Count,仕事.月の年金>0,世話);
+            if(世話){
+                // 世話をする人が働くかには、伝統の値と、保育の使いやすさ（筋書き）が効く。性別には掛けない［Society の制約］。
+                差-=State.World.価値観を読む(人).伝統/2+this.筋書き!.保育の重さ-決め方.一;
+            }
             this.働く(身元,年齢,月,差,ref 仕事,ref 理由);
             if(仕事.状態==(byte)仕事の状態.働く){ this.今の数![仕事.産業]++; }
             if(仕事.状態==(byte)仕事の状態.探す){ this.応募する(人,身元,年齢,月,学び,仕事); }
@@ -74,6 +80,10 @@ internal struct 暮らしを決める:ISystem {
                 this.記録.辞めた++;
             }
             this.数える(仕事);
+            if(小さい子&&暮らし.役==(byte)役.妻&&暮らし.相手!=default){
+                this.記録.小さい子の母++;
+                if(仕事.状態==(byte)仕事の状態.働く){ this.記録.働く小さい子の母++; }
+            }
             State.World.書く(人,仕事);
             State.World.書く(人,学び);
             if(理由.何!=(byte)決定.なし){ State.World.書く(人,理由); }

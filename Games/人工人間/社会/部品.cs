@@ -150,6 +150,17 @@ public struct 月の記録 {
     public int 離婚;
     /// <summary>結婚すると決めたが、子と暮らすひとり親が家を出る形になり、まだ表せなかった数。</summary>
     public int 住めなかった結婚;
+    /// <summary>4 月だけ書く。15 歳以上の、伝統と家族の値の平均と散らばり（標準偏差）。</summary>
+    public int 伝統の平均;
+    public int 伝統の散らばり;
+    public int 家族の平均;
+    public int 家族の散らばり;
+    /// <summary>6 歳未満の子と暮らす妻と、そのうち働く人。</summary>
+    public int 小さい子の母;
+    public int 働く小さい子の母;
+    /// <summary>月の初めにあった、動的な番号の属性の値と、そのうち不明の数。</summary>
+    public int 属性の値;
+    public int 属性の不明;
     public int 働く;
     public int 探す;
     public int 家にいる;

@@ -38,6 +38,9 @@ internal static class 決まり {
 /// <summary>1 つの世界の、変わらない決まり。始めの年の統計と、始めの住民から決まる。</summary>
 /// <param name="選ぶ">真なら、出会い、結婚、離婚、出生を、選択から起こす（作る順の段 4）。偽なら、出生は率で決め、結婚と離婚は起きない（段 2 の比べる基準）。</param>
 internal sealed record 版(int 始めの年,動態の率 率,暮らしの決まり 暮らし,bool 選ぶ){
+    internal 筋書き 筋書き{ get; init; }=筋書き.ふつう;
+    /// <summary>動的な番号の属性の登録票。足すには、この版を写して登録票を足した新しい版を登録し、市の版を替える。</summary>
+    internal IReadOnlyList<属性の登録票> 属性{ get; init; }=[];
     /// <summary>真なら下見の世界。子を持つかの定数を、毎月、率の版の夫婦の出生に近づける。</summary>
     internal bool 合わせる{ get; init; }
     /// <summary>［母の年齢 5 歳ごと］。子を持つかの見込みに足す定数。下見の世界を動かして合わせる（世界の作り方を見る）。</summary>
@@ -96,6 +99,11 @@ internal static class 読み書き {
         return 値;
     }
 
+    internal static 価値観 価値観を読む(this in World World,Entity 印){
+        確かめる(World.TryGetComponent(印,out 価値観 値),"価値観");
+        return 値;
+    }
+
     internal static 好み 好みを読む(this in World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 好み 値),"好み");
         return 値;
@@ -137,26 +145,26 @@ internal sealed class 世界:IDisposable {
     internal int 始めの人数{ get; }
     internal 市 市=>this.World.市を読む(this.市の印);
 
-    internal 世界(人口 人口,ulong 種,bool 選ぶ=false):this(人口,種,2020,決まり.率,選ぶ){}
+    internal 世界(人口 人口,ulong 種,bool 選ぶ=false,筋書き? 筋書き=null):this(人口,種,2020,決まり.率,選ぶ,筋書き){}
 
     /// <summary>下見の世界を動かす月数。</summary>
     internal const int 下見の月数=24;
 
-    internal 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ=false):this(人口,種,始めの年,率,選ぶ,下見の定数(人口,種,始めの年,率,選ぶ),false){}
+    internal 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ=false,筋書き? 筋書き=null):this(人口,種,始めの年,率,選ぶ,筋書き??筋書き.ふつう,下見の定数(人口,種,始めの年,率,選ぶ,筋書き??筋書き.ふつう),false){}
 
     /// <summary>
     /// 選ぶ版の、子を持つかの定数を決める。始めの日の形から二分法で決めた値で下見の世界を作り、24 か月動かす。下見の中では、毎月、
     /// 一緒に住む夫婦の妻について「率の版ならこの人たちに生まれる見込みの和」と「選ぶ版で生まれる見込みの和」を比べ、定数を少しずつ動かす。
     /// 始めの日の、望む子の数は、今いる子の数と関係なくくじで決めるので、始めの日の形で合わせた定数は、動き始めると合わなくなるため［仮定］。
     /// </summary>
-    private static int[]? 下見の定数(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ){
+    private static int[]? 下見の定数(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,筋書き 筋書き){
         if(!選ぶ){ return null; }
-        using 世界 下見=new(人口,種,始めの年,率,true,null,true);
+        using 世界 下見=new(人口,種,始めの年,率,true,筋書き,null,true);
         下見.進める(下見の月数);
         return [..決まり.版(下見.市.版).子を持つ];
     }
 
-    private 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,int[]? 子を持つ,bool 合わせる){
+    private 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,筋書き 筋書き,int[]? 子を持つ,bool 合わせる){
         this.始めの人数=人口.人.Length;
         this.状態=this.持ち主.CreateState();
         this.状態.Enabled=true;
@@ -184,7 +192,8 @@ internal sealed class 世界:IDisposable {
             // 作り方は、年金を受け取らない高齢者も作る。暮らしの決まりでは、年金の年齢の人には全員に年金があるとする［仮定］。
             if(元.年齢>=暮らしの決まり.年金の年齢&&仕事.月の年金==0){ 仕事.月の年金=お金の決まり.月の年金(仕事.月の収入); }
             乱数 好みのくじ=new(種,用途.好み,(ulong)番);
-            人[番]=World.Create(new 身元{ 番号=番,父=元.父,母=元.母,生まれた月=生まれた月[番],性=元.性 },new 暮らし{ 家=this.家[元.世帯],役=(byte)元.役,配偶=(byte)元.配偶,世帯主=元.世帯主,別居=元.別居 },new 出産{ 最後の月=最後の出産[番],子の数=子の数[番] },遺伝[番],仕事,学び,default(理由),結婚の決まり.作る(元.性,ref 好みのくじ),default(交際));
+            乱数 価値観のくじ=new(種,用途.始めの価値観,(ulong)番);
+            人[番]=World.Create(new 身元{ 番号=番,父=元.父,母=元.母,生まれた月=生まれた月[番],性=元.性 },new 暮らし{ 家=this.家[元.世帯],役=(byte)元.役,配偶=(byte)元.配偶,世帯主=元.世帯主,別居=元.別居 },new 出産{ 最後の月=最後の出産[番],子の数=子の数[番] },遺伝[番],仕事,学び,default(理由),結婚の決まり.作る(元.性,ref 好みのくじ),default(交際),価値観の決まり.始めの値(元.年齢,ref 価値観のくじ));
         }
         // 相手と、次の人は、全員を作った後でつなぐ。
         for(var 番=0;番<人.Length;番++){
@@ -205,7 +214,7 @@ internal sealed class 世界:IDisposable {
         long 残高=0;
         for(var 番=0;番<this.家.Length;番++){ 残高+=World.財布を読む(this.家[番]).残高; }
         // 始めの残高は、市の外から来たとして数え始める。
-        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録,始めの年=始めの年,版=決まり.登録(new(始めの年,率,暮らしの数字,選ぶ){ 子を持つ=子を持つ??子を持つを校正する(人口,子の数,最後の出産,率,種),合わせる=合わせる }),外=-残高 });
+        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録,始めの年=始めの年,版=決まり.登録(new(始めの年,率,暮らしの数字,選ぶ){ 子を持つ=子を持つ??子を持つを校正する(人口,子の数,最後の出産,率,種),合わせる=合わせる,筋書き=筋書き }),外=-残高 });
     }
 
     /// <summary>
@@ -323,6 +332,35 @@ internal sealed class 世界:IDisposable {
         }
     }
 
+    /// <summary>
+    /// ECS の状態を保存する。保存した月も一緒に入る。出来事は毎月の初めに消え、月と月の間には持ち越す物がないので、
+    /// 出来事のハッシュは、空の中身の SHA-256 とする。
+    /// </summary>
+    internal byte[] 保存()=>this.World.CaptureSnapshot(this.状態.FixedTick,空の出来事);
+
+    private static readonly string 空の出来事=Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(ReadOnlySpan<byte>.Empty));
+
+    /// <summary>
+    /// 保存を読み込み、月をその保存の月に合わせる。同じ住民と種と版で作った世界に読み込む（Entity の番号が、保存した時と同じに戻る）。
+    /// 版の番号は、この程の中だけで通じる。別の程で読むには、同じ順で版を登録し直す。
+    /// </summary>
+    internal void 読み込む(byte[]保存){
+        var 結果=this.状態.World.RestoreSnapshot(保存);
+        if(!結果.Succeeded){ throw new InvalidOperationException($"保存を読めない: {結果.Error.Message}"); }
+        if(!EcsSnapshotArtifactCodec.TryRead(保存,World.SnapshotSchemaFingerprint,out var 中身,out var 誤り)){ throw new InvalidOperationException($"保存の月を読めない: {誤り.Message}"); }
+        this.状態.SetSimulationTiming(中身!.Tick,this.状態.FixedTickRate,SystemPhase.FixedSimulation);
+    }
+
+    /// <summary>ECS の状態のハッシュ。</summary>
+    internal string 状態のハッシュ()=>this.World.ComputeStateHash();
+
+    /// <summary>市の版を替える。属性を足す時と、元へ戻す時に使う。</summary>
+    internal void 版を替える(int 版){
+        var 市=this.市;
+        市.版=版;
+        this.状態.World.書く(this.市の印,市);
+    }
+
     internal void 進める(int 月数=1){
         for(var 回=0;回<月数;回++){ GeneratedGameLoop.RunBakeTick(ref this.状態,ref this.処理); }
     }
@@ -356,6 +394,7 @@ internal sealed class 世界:IDisposable {
     internal 財布 財布(in 家 家)=>this.World.財布を読む(this.World.暮らしを読む(家.先頭の人).家);
 
     internal 仕事 仕事(Entity 人)=>this.World.仕事を読む(人);
+    internal 価値観 価値観(Entity 人)=>this.World.価値観を読む(人);
 
     internal 学び 学び(Entity 人)=>this.World.学びを読む(人);
 
