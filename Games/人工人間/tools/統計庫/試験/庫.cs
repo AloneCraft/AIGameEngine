@@ -64,13 +64,13 @@ public class 庫の試験 {
         {
             //元の値は変わらず、不詳を割り振った値は、名前を指定した時だけ、幅と印を付けて出る
             Assert.Equal(["3"],庫.文の列(線,$"select 値 from 使う.元の値 where {欄}"));
-            Assert.Equal(["元の値,3,,","埋めた値,3.75,3,4"],庫.行(線,$"select 印,値,低い側,高い側 from 使う.埋めを含む値 where {欄} order by 印").Select(static 値=>string.Join(',',値)));
+            Assert.Equal(["元の値,3,,","埋めた値,3.75,3,4"],庫.行(線,$"select 印,値,低い側,高い側 from 使う.埋めを含む値 where {欄} and coalesce(版,1)=1 order by 印").Select(static 値=>string.Join(',',値)));
         }
         {
             //2010年の表の公表の日より前には、埋めた値も出ない
             Assert.Equal(0,庫.数(線,"select count(*) from 埋め.値 where 知り得た日<date '2011-10-26'"));
         }
-        var (名,文,印)=書き出し.写し直す(線,帳.開く("CSVの形")).First(static 一つ=>一つ.名.EndsWith("配偶関係.csv"));
+        var (名,文,印)=書き出し.写し直す(線,帳.開く("CSVの形"),1).First(static 一つ=>一つ.名.EndsWith("配偶関係.csv"));
         {
             //2020年の見出しで、総数は元の値、ほかは割り振った値、足した年齢は足した後に割り振った値になる
             Assert.Equal("2010年/一宮市/年齢と配偶関係.csv",名);
@@ -82,10 +82,45 @@ public class 庫の試験 {
             Assert.Equal(文.Split('\n')[7].Split(',').Length,印.Split('\n')[7].Split(',').Length);
         }
         {
+            //版 2 では、総数が、男女と細かい年齢に分けた物の和になる
+            var 直した=書き出し.写し直す(線,帳.開く("CSVの形"),2).First(static 一つ=>一つ.名.EndsWith("配偶関係.csv")).文.Split('\n');
+            var 数=直した.Skip(1).Where(static 行=>行.Length>0).Select(static 行=>行.Split(',')).ToArray();
+            Assert.Equal(double.Parse(数[1][2]),double.Parse(数[6][2])+double.Parse(数[11][2]),6);
+            Assert.Equal(double.Parse(数[1][2]),数[1][3..].Zip(直した[0].Split(',')[3..]).Where(static 組=>!組.Second.Contains("再掲")).Sum(static 組=>double.Parse(組.First)),6);
+        }
+        {
             //作り物の表には65歳以上の再掲がないが、細かい年齢を足して作る
             var 列=Array.FindIndex(文.Split('\n')[0].Split(','),static 値=>値.StartsWith("R2_"));
             Assert.Equal("40",文.Split('\n')[6].Split(',')[列]);
             Assert.Equal("計算した値",印.Split('\n')[6].Split(',')[列]);
+        }
+    }
+
+    [Fact]public void 大学院を分ける(){
+        using 仮の所 所=new();
+        庫 先=new(所.根);
+        先.入れる(作り物.昔の学歴,1,帳.形[作り物.昔の学歴].Single().読む(作り物.昔の学歴の表(),帳.封印));
+        var 県=帳.形[作り物.県の教育].Single().読む(作り物.県の教育の表(),帳.封印);
+        {
+            //市部の行は入れない。有業者の行は、総数と分けて入れる
+            Assert.Equal(6,県.行の数);
+            Assert.Equal(["総数","　有業者"],県.左.Where(static 一つ=>一つ.軸=="就業状態").Select(static 一つ=>一つ.文字).Distinct());
+            Assert.Contains(県.上,static 欄=>欄.軸=="教育"&&表の形.整える(欄.文字)=="卒業者:大学院");
+            Assert.Contains(県.上,static 欄=>欄.軸=="教育"&&表の形.整える(欄.文字)=="在学者:大学院");
+        }
+        先.入れる(作り物.県の教育,1,県);
+        先.作る(帳);
+        using var 線=先.開く();
+        string 値(string 性,string 学歴,string 年齢)=>庫.文の列(線,$"select round(値,6) from 埋め.値 where 方法='県の割合で大学院を分ける' and 性='{性}' and 学歴='{学歴}' and {年齢}").Single();
+        {
+            //男女と年齢ごとの割合で分け、総数は足した物になる
+            Assert.Equal(["10","40","20","60","70"],new[]{ 値("男","大学院","年齢の下限=20"),値("男","大学院","年齢の下限=25"),値("女","大学院","年齢の下限=25"),値("総数","大学院","年齢の下限=25"),値("総数","大学院","年齢の種類='総数'") });
+            Assert.Equal("530",値("総数","大学","年齢の種類='総数'"));
+        }
+        {
+            //県の表にも、2010 年の表にも知り得た日があり、遅い方を使う。元の値は変わらない
+            Assert.Equal(1,庫.数(線,$"select count(distinct 知り得た日) from 埋め.値 where 方法='県の割合で大学院を分ける' and 知り得た日=(select max(知り得た日) from 使う.元の値 where 資料='{作り物.昔の学歴}')"));
+            Assert.Equal(0,庫.数(線,$"select count(*) from 使う.元の値 where 資料='{作り物.昔の学歴}' and 学歴 in('大学','大学院')"));
         }
     }
 

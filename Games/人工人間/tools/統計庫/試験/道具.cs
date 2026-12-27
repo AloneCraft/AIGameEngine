@@ -10,6 +10,8 @@ internal sealed class 仮の所:IDisposable {
 internal static class 作り物 {
     internal const string 配偶="国勢調査2020_年齢と配偶関係";
     internal const string 昔の配偶="国勢調査2010_年齢と配偶関係";
+    internal const string 昔の学歴="国勢調査2010_年齢と学歴";
+    internal const string 県の教育="就業構造基本調査2007_年齢と教育_愛知県";
     internal static readonly string 帳簿の所=Path.Combine(AppContext.BaseDirectory,"帳簿");
 
     internal static IEnumerable<string[]>読む(string 所){
@@ -29,6 +31,41 @@ internal static class 作り物 {
         }
         足す("総数（15歳以上年齢）",年齢.Length);
         foreach(var 名 in 年齢){ 足す(名,1); }
+        return 行;
+    }
+
+    /// <summary>2010 年の学歴の表。男女のどちらも、20〜24 歳の 100 人と 25〜29 歳の 200 人の全員が「大学・大学院」を出ている。</summary>
+    internal static List<string[]>昔の学歴の表(){
+        List<string[]>行=[..読む(見本(昔の学歴)).TakeWhile(static 行=>行[2]!="23203")];
+        foreach(var (性,人) in new[]{ ("0",2),("1",1),("2",1) }){
+            foreach(var (名,数) in new[]{ ("総数（男女別）",300),("　　15～19歳",0),("　　20～24歳",100),("　　25～29歳",200) }){
+                var 値=$"{数*人}";
+                行.Add(["","","23203","2","danjo.000"+性,"","","",名,値,値,"0","0","0",値,"0","0","0"]);
+            }
+        }
+        return 行;
+    }
+
+    /// <summary>2007 年の県の表。大学と大学院は、男の 20〜24 歳が 90 人と 10 人、25〜29 歳が 80 人と 20 人。女は 100 人と「-」、90 人と 10 人。後に続く有業者と市部は、違う数にする。</summary>
+    internal static List<string[]>県の教育の表(){
+        List<string[]>行=[..読む(見本(県の教育)).TakeWhile(static 行=>!行[1].StartsWith("23000",StringComparison.Ordinal))];
+        void 足す(string 番号,string 名,params string[]数){
+            string[]値=[..Enumerable.Repeat("-",56)];
+            (値[1],値[7],値[30],値[31],値[45],値[46])=(番号,名,数[0],数[1],数[2],数[3]);
+            行.Add(値);
+        }
+        foreach(var 番号 in new[]{ "23000       ","23001       " }){
+            foreach(var 状態 in new[]{ "総数","　有業者" }){
+                足す(番号,状態,"170","30","190","10");
+                if(番号[4]=='0'&&状態=="総数"){
+                    足す(番号,"　　　20 ～ 24　歳","90","10","100","-");
+                    足す(番号,"　　　25 ～ 29","80","20","90","10");
+                }else{
+                    足す(番号,"　　　20 ～ 24　歳","1","99","1","99");
+                    足す(番号,"　　　25 ～ 29","1","99","1","99");
+                }
+            }
+        }
         return 行;
     }
 

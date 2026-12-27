@@ -37,6 +37,19 @@ insert into そろえ.計算した値 by name
 select v.* replace('総数' as 世帯の種類,v.値+t.人 as 値,null as 列),'一般世帯と施設等の世帯を足した' 作り方
 from そろえ.値 v join 四人まで t using(資料) where v.世帯の種類='施設等の世帯' and v.数えた物='人' and v.そのほかの鍵['世帯の人数']='世帯人員が1~4人';
 
+-- 65 歳以上の単独世帯は、世帯主の年齢ごとの単独世帯を足すと決まる。今の CSV は 0 なので、写し方の版 2 だけで使う。
+create temp table 高齢の単独 as
+select v.行,coalesce(sum(f.値),0) 値 from そろえ.値 v left join そろえ.値 f on f.資料=v.資料 and f.性=v.性 and f.数えた物='世帯' and f.家族の種類='単独世帯' and f.年齢の種類='区間' and not f.再掲 and f.年齢の下限>=65
+    and (v.年齢の種類='総数' or f.年齢の下限>=v.年齢の下限 and coalesce(f.年齢の上限,9999)<=coalesce(v.年齢の上限,9999))
+where v.資料='国勢調査2010_世帯主と家族の種類' and v.数えた物='世帯' and v.家族の種類='単独世帯' and v.年齢の種類<>'不詳' group by v.行;
+insert into そろえ.計算した値 by name
+select v.* replace('65歳以上の単独世帯' as 家族の種類,true as 再掲,null as 列,s.値 as 値),'単独世帯を世帯主の年齢で数えた' 作り方
+from そろえ.値 v join 高齢の単独 s using(行) where v.資料='国勢調査2010_世帯主と家族の種類' and v.数えた物='世帯' and v.家族の種類='単独世帯'
+union all by name
+select v.* replace('65歳以上の単独世帯' as 家族の種類,true as 再掲,null as 列,case when coalesce(v.そのほかの鍵['世帯の人数'],'') in('','世帯人員が1人') then t.値 else 0 end as 値),'単独世帯を世帯主の年齢で数えた' 作り方
+from そろえ.値 v cross join (select s.値 from 高齢の単独 s join そろえ.値 h using(行) where h.資料='国勢調査2010_世帯主と家族の種類' and h.数えた物='世帯' and h.家族の種類='単独世帯' and h.性='総数' and h.年齢の種類='総数') t
+where v.資料='国勢調査2010_世帯の人数と家族の種類' and v.数えた物='世帯' and v.家族の種類='単独世帯';
+
 -- 元の値と計算した値。ここから先の材料にする。
 create view 埋め.もと as
 select * from (from そろえ.値 union all by name select * exclude(作り方) from そろえ.計算した値) where 状態='数' and 値 is not null;
@@ -62,6 +75,13 @@ join 配偶の欄 t on t.性=v.性 and t.配偶関係='総数' and 鍵.帯(t.年
 join (select 性,鍵.帯(年齢の種類,年齢の下限,年齢の上限) 帯,sum(値) 和 from 配偶の欄 where 配偶関係 in('未婚','有配偶','死別','離別') group by all) w on w.性=v.性 and w.帯=鍵.帯(v.年齢の種類,v.年齢の下限,v.年齢の上限)
 join 知った日 d on d.資料=v.資料
 where v.配偶関係<>'総数' and w.和>0;
+-- 版 2 は、割り振るのを男女と細かい年齢だけにし、男女の総数と広い年齢は、割り振った物を足す。
+insert into 埋め.値 by name
+with 前 as(select * from 埋め.値 where 方法='同じ表の割合で割り振る' and 版=1)
+select any_value(columns(t.* exclude(値,低い側,高い側,版))),2 版,sum(f.値) 値,sum(f.低い側) 低い側,sum(f.高い側) 高い側
+from 前 t join 前 f on f.性<>'総数' and f.年齢の種類='区間' and not f.再掲 and f.配偶関係=t.配偶関係 and (t.性='総数' or f.性=t.性)
+    and (t.年齢の種類='総数' or f.年齢の下限>=t.年齢の下限 and coalesce(f.年齢の上限,9999)<=coalesce(t.年齢の上限,9999))
+group by t.性,t.配偶関係,t.年齢の種類,t.年齢の下限,t.年齢の上限,t.再掲;
 
 -- 85 歳以上を 3 つに分ける。
 create temp table 高齢の人口 as
@@ -75,6 +95,37 @@ where v.資料 in('国勢調査2010_年齢と産業','国勢調査2010_年齢と
 insert into 埋め.値 by name
 select m.* exclude(七十五,八十,八十五,九十,九十五,日) replace(b.下限 as 年齢の下限,b.上限 as 年齢の上限,m.値*b.人/(八十五+九十+九十五) as 値,null as 列),'人口の割合で分ける' 方法,1 版,0 低い側,m.値 高い側,m.日 知り得た日,'85歳以上' 代わりをする欄
 from 分ける材料 m,lateral (values(85,90,m.八十五),(90,95,m.九十),(95,null,m.九十五)) b(下限,上限,人);
+-- 版 2 は、男女を分けた後に足して、総数とする。
+insert into 埋め.値 by name
+with 前 as(select * from 埋め.値 where 方法='人口の割合で分ける' and 版=1 and 資料='国勢調査2010_年齢と学歴')
+select any_value(columns(t.* exclude(値,版))),2 版,sum(f.値) 値 from 前 t join 前 f on f.性<>'総数' and (t.性='総数' or f.性=t.性) and f.学歴=t.学歴 and f.年齢の下限=t.年齢の下限 and f.そのほかの鍵=t.そのほかの鍵
+group by t.性,t.学歴,t.年齢の下限,t.そのほかの鍵;
+-- 2010 年の表は大学と大学院を分けていない。2010 年より前に公表された、2007 年の県の割合で分ける。
+-- 県の表は見本の調査で、大学院の人が少ない年齢は大きく揺れる。35 歳からは 10 歳ごと、65 歳からは 1 つにまとめる。
+create temp table 県の大学院 as
+select v.性,b.下限,b.上限,coalesce(sum(v.値) filter(v.学歴='大学院'),0)/sum(v.値) 割合
+from そろえ.値 v join (values(20,25),(25,30),(30,35),(35,45),(45,55),(55,65),(65,null)) b(下限,上限) on v.年齢の下限>=b.下限 and (b.上限 is null or v.年齢の上限<=b.上限)
+where v.資料='就業構造基本調査2007_年齢と教育_愛知県' and v.学歴 in('大学','大学院') and v.性<>'総数' and v.年齢の種類='区間' and cardinality(v.そのほかの鍵)=0 group by all;
+create temp table 大学を分けた as
+with もと as(
+    select 資料,性,年齢の種類,年齢の下限,年齢の上限,値 from そろえ.値 where 資料='国勢調査2010_年齢と学歴' and 学歴='大学・大学院' and 性<>'総数' and 年齢の種類='区間'
+    union all select 資料,性,年齢の種類,年齢の下限,年齢の上限,値 from 埋め.値 where 方法='人口の割合で分ける' and 版=2 and 学歴='大学・大学院' and 性<>'総数'
+),
+-- 県の表に大学を出た人が 1 人もいない年齢は、分ける人がいない時だけ、分けなくてよい。
+分けた as(
+    select m.*,case when m.値=0 then 0 else k.割合 end*m.値 院 from もと m left join 県の大学院 k on k.性=m.性 and m.年齢の下限>=k.下限 and (k.上限 is null or m.年齢の下限<k.上限)
+)
+-- 総数の年齢には、85 歳以上の 1 つだけを足す。3 つに分けた物も足すと、二重になる。
+select 性,年齢の種類,年齢の下限,年齢の上限,院,値 from 分けた
+union all by name select 性,'総数' 年齢の種類,null 年齢の下限,null 年齢の上限,sum(院) 院,sum(値) 値 from 分けた where 年齢の下限<85 or 年齢の下限=85 and 年齢の上限 is null group by 性;
+insert into 埋め.値 by name
+with 全部 as(
+    from 大学を分けた union all by name select '総数' 性,年齢の種類,年齢の下限,年齢の上限,case when count(院)=2 then sum(院) end 院,sum(値) 値 from 大学を分けた group by 年齢の種類,年齢の下限,年齢の上限
+),
+見本 as(select * from そろえ.値 where 資料='国勢調査2010_年齢と学歴' and 学歴='大学・大学院' and 性='総数' and 年齢の種類='総数')
+select v.* replace(a.性 as 性,a.年齢の種類 as 年齢の種類,a.年齢の下限 as 年齢の下限,a.年齢の上限 as 年齢の上限,x.学歴 as 学歴,case x.学歴 when '大学院' then a.院 else a.値-a.院 end as 値,null as 行,null as 列),
+    '県の割合で大学院を分ける' 方法,1 版,0 低い側,a.値 高い側,(select max(日) from 知った日 where 資料 in('国勢調査2010_年齢と学歴','国勢調査2010_人口_年齢各歳','就業構造基本調査2007_年齢と教育_愛知県')) 知り得た日,'大学・大学院' 代わりをする欄
+from 全部 a cross join 見本 v cross join (values('大学'),('大学院')) x(学歴);
 create temp table 率で分けた as
 with 前 as(
     select v.資料,v.行,v.性,v.産業,v.そのほかの鍵,v.年齢の下限,v.値 from 埋め.もと v where v.資料='国勢調査2010_年齢と産業' and v.数えた物='人' and v.年齢の下限 in(75,80) and v.年齢の種類='区間' and not v.再掲
@@ -147,6 +198,9 @@ join (select * from そろえ.値 where 数えた物='人' and 性='総数' and 
 
 create table 埋め.材料 as
 select '同じ表の割合で割り振る' 方法,1 版,'国勢調査2010_年齢と配偶関係' 資料,'国勢調査2010_年齢と配偶関係' 材料
+union all select '同じ表の割合で割り振る',2,'国勢調査2010_年齢と配偶関係','国勢調査2010_年齢と配偶関係'
+union all select '人口の割合で分ける',2,'国勢調査2010_年齢と学歴',unnest(['国勢調査2010_年齢と学歴','国勢調査2010_人口_年齢各歳'])
+union all select '県の割合で大学院を分ける',1,'国勢調査2010_年齢と学歴',unnest(['国勢調査2010_年齢と学歴','国勢調査2010_人口_年齢各歳','就業構造基本調査2007_年齢と教育_愛知県'])
 union all select '30人以上の一般世帯はないと置く',1,'国勢調査2010_世帯の種類と人数','国勢調査2010_世帯の種類と人数'
 union all select m.方法,1,m.資料,x from (values('人口の割合で分ける','国勢調査2010_年齢と産業'),('人口の割合で分ける','国勢調査2010_年齢と学歴'),('率の下がり方を延ばして分ける','国勢調査2010_年齢と産業')) m(方法,資料),lateral (select unnest([m.資料,'国勢調査2010_人口_年齢各歳']) x)
 union all select '人口の差から純移動率を計算する',版,今,x from 出入りの材料,lateral (select unnest([今,前,生命表]) x),(values(1),(2)) w(版)
@@ -157,17 +211,18 @@ select '元の値' 印,null::varchar 作り方,null::integer 版,* exclude(公�
 union all by name select '計算した値' 印,c.作り方,c.* exclude(作り方),d.日 知り得た日 from そろえ.計算した値 c join (select 資料,知り得た日 日 from (select distinct 資料,知り得た日 from 使う.元の値)) d using(資料)
 union all by name select '埋めた値' 印,f.方法 作り方,f.* exclude(方法) from 埋め.値 f;
 
--- ここから、2010 年の値を 2020 年の表の形に写し直す（今の写し方、版 1）。
+-- ここから、2010 年の値を 2020 年の表の形に写し直す。どの埋め方を使うかは、帳簿の「写し方」で決める。版 1 は今の CSV と同じ物、版 2 は直した方法。
 create temp table 値の帯 as
 select v.* exclude(そのほかの鍵),鍵.帯(年齢の種類,年齢の下限,年齢の上限) 帯,coalesce(そのほかの鍵['妻の年齢'],'総数') 妻,
     cast(map_from_entries(list_filter(map_entries(そのほかの鍵),lambda x:x.key<>'妻の年齢')) as varchar) ほか,
     case when 町の段 is not null then 行 end 町行
-from (select *,'元の値' 印 from そろえ.値 where 状態='数' union all by name select * exclude(作り方),'計算した値' 印 from そろえ.計算した値 union all by name select * exclude(方法,版,低い側,高い側,知り得た日,代わりをする欄),'埋めた値' 印 from 埋め.値 where 方法<>'率の下がり方を延ばして分ける') v
+from (select *,'元の値' 印,null::integer 写し方 from そろえ.値 where 状態='数' union all by name select c.* exclude(作り方),'計算した値' 印,cast(h.版 as integer) 写し方 from そろえ.計算した値 c left join 帳簿.写し方 h on h.資料=c.資料 and h.方法=c.作り方
+    union all by name select f.* exclude(方法,版,低い側,高い側,知り得た日,代わりをする欄),'埋めた値' 印,cast(h.版 as integer) 写し方 from 埋め.値 f join 帳簿.写し方 h on h.資料=f.資料 and h.方法=f.方法 and cast(h.方法の版 as integer)=f.版) v
 where 資料 in(select 見本の資料 from 帳簿.昔の形 union all select 元の資料 from 帳簿.昔の形) and 国籍='国籍総数' and (町の段 is null or 町の段 in('1','2'));
 -- 同じ欄に 2 つの値がある時は、帳簿で決めた方を使う。
 create temp table 元の欄 as
-select v.*,f.CSV from 値の帯 v join 帳簿.昔の形 f on f.元の資料=v.資料
-qualify row_number() over(partition by v.資料,数えた物,性,帯,妻,配偶関係,家族の種類,世帯の種類,産業,学歴,労働力状態,ほか,町行 order by (印='埋めた値')=(f.優先='埋めた値') desc,印='元の値' desc,再掲)=1;
+select v.* exclude(写し方),w.版,f.CSV from 値の帯 v join 帳簿.昔の形 f on f.元の資料=v.資料 join (select distinct cast(版 as integer) 版 from 帳簿.写し方) w on v.写し方 is null or v.写し方=w.版
+qualify row_number() over(partition by w.版,v.資料,数えた物,性,帯,妻,配偶関係,家族の種類,世帯の種類,産業,学歴,労働力状態,ほか,町行 order by (印='埋めた値')=(f.優先='埋めた値') desc,印='元の値' desc,再掲)=1;
 create temp table 見本の欄 as
 select f.CSV,v.* from 値の帯 v join 帳簿.昔の形 f on f.見本の資料=v.資料 where 印='元の値' and coalesce(町の段,'1')='1';
 
@@ -193,39 +248,40 @@ union all select CSV,軸,帯,元の帯,個数 from 足す where そろうか;
 
 -- 産業と学歴の読み替え。同じ区分、最小の単位がちょうど合う細かい区分、「区分の写し方」に書いた広い区分の順に探す。
 create temp table 区分の写し as
-with 元 as(select distinct CSV,k 鍵,case k when '産業' then 産業 else 学歴 end 区分,再掲 from 元の欄 cross join (values('産業'),('学歴')) t(k)),
-欲しい as(select distinct CSV,k 鍵,case k when '産業' then 産業 else 学歴 end 区分 from 見本の欄 cross join (values('産業'),('学歴')) t(k)),
-同じ as(select distinct w.* from 欲しい w join 元 using(CSV,鍵,区分)),
+with 元 as(select distinct 版,CSV,k 鍵,case k when '産業' then 産業 else 学歴 end 区分,再掲 from 元の欄 cross join (values('産業'),('学歴')) t(k)),
+欲しい as(select distinct 版,CSV,k 鍵,case k when '産業' then 産業 else 学歴 end 区分 from 見本の欄 cross join (values('産業'),('学歴')) t(k) cross join (select distinct 版 from 元)),
+同じ as(select distinct w.* from 欲しい w join 元 using(版,CSV,鍵,区分)),
 足す as(
-    select w.CSV,w.鍵,w.区分,u.区分 元の区分,count(distinct m.最小単位) 覆う,(select count(*) from 鍵.区分の中身 z where z.鍵=w.鍵 and z.区分=w.区分) 全部
-    from 欲しい w join (select distinct CSV,鍵,区分 from 元 where not 再掲) u using(CSV,鍵) join 鍵.区分の中身 m on m.鍵=u.鍵 and m.区分=u.区分
-    where w.鍵='産業' and not exists(select 1 from 同じ s where s.CSV=w.CSV and s.鍵=w.鍵 and s.区分=w.区分)
+    select w.版,w.CSV,w.鍵,w.区分,u.区分 元の区分,count(distinct m.最小単位) 覆う,(select count(*) from 鍵.区分の中身 z where z.鍵=w.鍵 and z.区分=w.区分) 全部
+    from 欲しい w join (select distinct 版,CSV,鍵,区分 from 元 where not 再掲) u using(版,CSV,鍵) join 鍵.区分の中身 m on m.鍵=u.鍵 and m.区分=u.区分
+    where w.鍵='産業' and not exists(select 1 from 同じ s where s.版=w.版 and s.CSV=w.CSV and s.鍵=w.鍵 and s.区分=w.区分)
         and not exists(select 1 from 鍵.区分の中身 z where z.鍵=u.鍵 and z.区分=u.区分 and not exists(select 1 from 鍵.区分の中身 y where y.鍵=w.鍵 and y.区分=w.区分 and y.最小単位=z.最小単位))
         and u.区分<>'農業' group by all
 )
-select CSV,鍵,区分,区分 元の区分,1 個数,false 広いか from 同じ
-union all select CSV,鍵,区分,元の区分,count(*) over(partition by CSV,鍵,区分),false from 足す qualify sum(覆う) over(partition by CSV,鍵,区分)=全部
-union all select w.CSV,w.鍵,w.区分,c.元の区分,1,true from 欲しい w join 帳簿.区分の写し方 c on c.鍵=w.鍵 and c.区分=w.区分 and c.版='1' where not exists(select 1 from 同じ s where s.CSV=w.CSV and s.鍵=w.鍵 and s.区分=w.区分);
+select 版,CSV,鍵,区分,区分 元の区分,1 個数,false 広いか from 同じ
+union all select 版,CSV,鍵,区分,元の区分,count(*) over(partition by 版,CSV,鍵,区分),false from 足す qualify sum(覆う) over(partition by 版,CSV,鍵,区分)=全部
+union all select w.版,w.CSV,w.鍵,w.区分,c.元の区分,1,true from 欲しい w join 帳簿.区分の写し方 c on c.鍵=w.鍵 and c.区分=w.区分 and cast(c.版 as integer)=w.版 where not exists(select 1 from 同じ s where s.版=w.版 and s.CSV=w.CSV and s.鍵=w.鍵 and s.区分=w.区分);
 
 create schema 写し;
 create table 写し.欄 as
-with 町 as(select distinct CSV,町行 from 元の欄),
-要る as(select t.*,c.町行 元の町行 from 見本の欄 t join 町 c using(CSV)),
+with 町 as(select distinct 版,CSV,町行 from 元の欄),
+要る as(select t.*,c.版,c.町行 元の町行 from 見本の欄 t join 町 c using(CSV)),
 当てはめ as(
-    select t.CSV,t.行,t.列,t.元の町行,u.値,u.印,a.個数*b.個数*i.個数*g.個数 要る数,g.広いか
+    select t.版,t.CSV,t.行,t.列,t.元の町行,u.値,u.印,a.個数*b.個数*i.個数*g.個数 要る数,g.広いか
     from 要る t
     join 年齢の写し a on a.CSV=t.CSV and a.軸='年齢' and a.帯=t.帯
     join 年齢の写し b on b.CSV=t.CSV and b.軸='妻' and b.帯=t.妻
-    join 区分の写し i on i.CSV=t.CSV and i.鍵='産業' and i.区分=t.産業
-    join 区分の写し g on g.CSV=t.CSV and g.鍵='学歴' and g.区分=t.学歴
-    join 元の欄 u on u.CSV=t.CSV and u.帯=a.元の帯 and u.妻=b.元の帯 and u.産業=i.元の区分 and u.学歴=g.元の区分 and u.数えた物=t.数えた物 and u.性=t.性
+    join 区分の写し i on i.版=t.版 and i.CSV=t.CSV and i.鍵='産業' and i.区分=t.産業
+    join 区分の写し g on g.版=t.版 and g.CSV=t.CSV and g.鍵='学歴' and g.区分=t.学歴
+    join 元の欄 u on u.版=t.版 and u.CSV=t.CSV and u.帯=a.元の帯 and u.妻=b.元の帯 and u.産業=i.元の区分 and u.学歴=g.元の区分 and u.数えた物=t.数えた物 and u.性=t.性
         and u.配偶関係=t.配偶関係 and u.家族の種類=t.家族の種類 and u.世帯の種類=t.世帯の種類 and u.労働力状態=t.労働力状態 and u.ほか=t.ほか and u.町行 is not distinct from t.元の町行
 ),
 足した as(
-    select CSV,行,列,元の町行,sum(値) 値,case when bool_or(印='埋めた値') then '埋めた値' when bool_or(広いか) then '広い区分の値' when count(*)>1 then '計算した値' else min(印) end 印
-    from 当てはめ group by CSV,行,列,元の町行 having count(値)=any_value(要る数)
+    select 版,CSV,行,列,元の町行,sum(値) 値,case when bool_or(印='埋めた値') then '埋めた値' when bool_or(広いか) then '広い区分の値' when count(*)>1 then '計算した値' else min(印) end 印
+    from 当てはめ group by 版,CSV,行,列,元の町行 having count(値)=any_value(要る数)
 )
-select t.CSV,t.行,t.列,t.元の町行 町行,s.値,coalesce(s.印,'不明') 印 from 要る t left join 足した s on s.CSV=t.CSV and s.行=t.行 and s.列=t.列 and s.元の町行 is not distinct from t.元の町行;
+-- 足す順番で小数の終わりの桁が変わるので、版 2 は丸めて、何度作っても同じにする。版 1 は今の CSV に合わせて、丸めない。
+select t.版,t.CSV,t.行,t.列,t.元の町行 町行,case when t.版=1 then s.値 else round(s.値,6) end 値,coalesce(s.印,'不明') 印 from 要る t left join 足した s on s.版=t.版 and s.CSV=t.CSV and s.行=t.行 and s.列=t.列 and s.元の町行 is not distinct from t.元の町行;
 
 create view 確かめ.埋めて止まる理由 as
 select format('{}: 埋めた値 {} 欄に、幅、方法、知り得た日のどれかがない',資料,count(*)) 内容 from 埋め.値 where 値 is null or 方法='' or 版<1 or 低い側 is null or 高い側 is null or 知り得た日 is null group by 資料
@@ -233,6 +289,10 @@ union all select format('{}: 「{}」の値が幅の外にある（{} 欄）',�
 union all select format('{}: 「{}」が、帳簿の埋め方にない',資料,方法) from 埋め.値 f where not exists(select 1 from 帳簿.埋め方 h where h.方法=f.方法 and cast(h.版 as integer)=f.版) group by 資料,方法
 union all select format('{}: 「{}」の材料が書かれていない',資料,方法) from 埋め.値 f where not exists(select 1 from 埋め.材料 m where m.方法=f.方法 and m.版=f.版 and m.資料=f.資料) group by 資料,方法
 union all select format('{}: 「{}」で分けた和が、元の合計と {} 組で違う',資料,方法,count(*)) from (
-    select 資料,方法,sum(値) 和,any_value(高い側) 全部 from 埋め.値 where 代わりをする欄='85歳以上' group by 資料,方法,性,産業,学歴,そのほかの鍵,再掲
+    select 資料,方法,sum(値) 和,any_value(高い側) 全部 from 埋め.値 where 代わりをする欄='85歳以上' group by 資料,方法,版,性,産業,学歴,そのほかの鍵,再掲
 ) where abs(和-全部)>0.0001 group by 資料,方法
+union all select format('{}: 大学と大学院の和が、元の「大学・大学院」と {} 組で違う',資料,count(*)) from (
+    select 資料,sum(値) 和,any_value(高い側) 全部 from 埋め.値 where 代わりをする欄='大学・大学院' group by 資料,方法,版,性,年齢の種類,年齢の下限,年齢の上限
+) where abs(和-全部)>0.0001 group by 資料
+union all select format('「写し方」の {} の「{}」版 {} が、帳簿の埋め方にない',資料,方法,方法の版) from 帳簿.写し方 w where 方法の版 is not null and not exists(select 1 from 帳簿.埋め方 h where h.方法=w.方法 and h.版=w.方法の版)
 union all select format('{}: 計算した値が 0 より小さい欄が {} ある',資料,count(*)) from そろえ.計算した値 where 値<0 group by 資料;

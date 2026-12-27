@@ -31,7 +31,7 @@ create macro 鍵.区間の種類(文) as case
 
 -- 使う資料が少ない鍵は、まとめて 1 つの列に入れる。年が違っても同じ名前になるように、番号と印を外し、総数は書かない。
 create macro 鍵.そのほか(組) as map_from_entries(list_sort(list_filter(list_transform(
-    list_filter(map_entries(組),lambda x:x.key in('妻の年齢','夫婦のいる世帯の種類','世帯の人数','世帯員の年齢','子の数','世帯の収入の種類','働き方','出生の月','内訳','内訳の続き')),
+    list_filter(map_entries(組),lambda x:x.key in('妻の年齢','夫婦のいる世帯の種類','世帯の人数','世帯員の年齢','子の数','世帯の収入の種類','働き方','就業状態','出生の月','内訳','内訳の続き')),
     lambda x:{'key':x.key,'value':case
         when x.key='妻の年齢' and 鍵.区間の種類(x.value)='総数' then '総数'
         when x.key='妻の年齢' then 鍵.区間の文(x.value)
@@ -86,8 +86,8 @@ with 値 as(select v.* from 元.値 v join 帳簿.表の形 f on f.資料=v.資�
     from 値 v left join 左 h using(資料,行) left join 上 u using(資料,列)
 )
 select g.資料,g.行,g.列,
-    case when d.細かさ='全国' then '全国' when year(cast(d.対象の終わり as date))<2005 then '一宮市（2005年3月まで）' else '一宮市（2005年4月から）' end 地域,
-    case when d.細かさ='全国' then '全国' else '一宮市' end 地域名,
+    case when d.細かさ='全国' then '全国' when d.細かさ='都道府県' then '愛知県' when year(cast(d.対象の終わり as date))<2005 then '一宮市（2005年3月まで）' else '一宮市（2005年4月から）' end 地域,
+    case when d.細かさ='全国' then '全国' when d.細かさ='都道府県' then '愛知県' else '一宮市' end 地域名,
     g.鍵['町の番号'] 町の番号,g.鍵['町の段'] 町の段,g.鍵['町'] 町,g.鍵['丁目'] 丁目,
     cast(d.対象の始まり as date) 対象の始まり,cast(d.対象の終わり as date) 対象の時,
     coalesce(g.鍵['数えた物'],d.数えた物) 数えた物,d.母集団,

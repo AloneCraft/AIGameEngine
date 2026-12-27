@@ -19,7 +19,8 @@ try{
         ["取っておく表を取り込む"]=>Task.FromResult(取り込む(扱い.保管場所だけ,new(Path.Combine(保管().根,"庫")))),
         ["作る"]=>Task.FromResult(作る()),
         ["比べる"]=>Task.FromResult(比べる()),
-        ["書き出す",var 先]=>Task.FromResult(書き出す(先)),
+        ["書き出す",var 先]=>Task.FromResult(書き出す(先,1)),
+        ["書き出す",var 先,"1" or "2"]=>Task.FromResult(書き出す(先,args[2][0]-'0')),
         ["問い合わせる",var 文]=>Task.FromResult(問い合わせる(文)),
         ["取っておく表を移す"]=>Task.FromResult(取っておく表を移す()),
         _=>Task.FromResult(使い方()),
@@ -45,7 +46,8 @@ int 使い方(){
           取り込む                許した行だけを、書かれたままの文字で元の層に入れる
           作る                    データベースを作り直し、合計を検算する
           比べる                  書き出した CSV が、今の CSV と同じかを調べる
-          書き出す <フォルダー>   ゲームが読む形の CSV を書く
+          書き出す <フォルダー> [版]
+                                  ゲームが読む形の CSV を書く。版 1（書かない時）は今と同じ物、版 2 は直した方法
           問い合わせる <文>       読むだけで開き、ほかのファイルへの道を閉じて、結果を表示する
 
         封印した物を扱う（環境変数 {保管場所.変数} に、リポジトリの外の保管場所を書いた人だけ）
@@ -147,7 +149,7 @@ int 作る(){
 int 比べる(){
     using var 線=普段.開く();
     int 同じ=0,丸め=0,違う=0;
-    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形")).Concat(書き出し.写し直す(線,帳.開く("CSVの形")).Select(static 一つ=>(一つ.名,一つ.文)))){
+    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形")).Concat(書き出し.写し直す(線,帳.開く("CSVの形"),1).Select(static 一つ=>(一つ.名,一つ.文)))){
         var 今=File.ReadAllText(Path.Combine(統計の根,名));
         if(今==文){
             同じ++;
@@ -165,7 +167,7 @@ int 比べる(){
     return Math.Min(違う,1);
 }
 
-int 書き出す(string 先){
+int 書き出す(string 先,int 版){
     using var 線=普段.開く();
     void 書く(string 名,string 文){
         var 所=Path.Combine(先,名);
@@ -173,7 +175,7 @@ int 書き出す(string 先){
         File.WriteAllText(所,文);
     }
     foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形"))){ 書く(名,文); }
-    foreach(var (名,文,印) in 書き出し.写し直す(線,帳.開く("CSVの形"))){
+    foreach(var (名,文,印) in 書き出し.写し直す(線,帳.開く("CSVの形"),版)){
         書く(名,文);
         書く("印/"+名,印);
     }

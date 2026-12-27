@@ -56,8 +56,9 @@ internal static class 書き出し {
         }
     }
 
+    /// <param name="版">帳簿の「写し方」の版。1 は今の CSV と同じ物、2 は直した方法。</param>
     /// <summary>2010 年の値を、2020 年の表の見出しと並び順で書く。欄ごとに、値と、どこから来たかの印を返す。</summary>
-    internal static IEnumerable<(string 名,string 文,string 印)>写し直す(DuckDBConnection 線,表 形){
+    internal static IEnumerable<(string 名,string 文,string 印)>写し直す(DuckDBConnection 線,表 形,int 版){
         foreach(var 名 in 庫.文の列(線,"select CSV from 帳簿.昔の形 order by rowid")){
             var 見本=形.行.Single(行=>形.値(行,"CSV")==名["2010年/".Length..]);
             var 資料=形.値(見本,"資料");
@@ -68,7 +69,7 @@ internal static class 書き出し {
             var 元の札=左の見出し(線,元の資料);
             StringBuilder 文=new(string.Join(',',左.Concat(上.Select(static 欄=>欄.文字)))+"\n");
             StringBuilder 印=new(文.ToString());
-            foreach(var 行 in 庫.行(線,$"select 町行,行,列,値,印 from 写し.欄 where CSV={庫.文字(名)} order by 行,町行").GroupBy(static 欄=>(町:欄[0],行:欄[1]))){
+            foreach(var 行 in 庫.行(線,$"select 町行,行,列,値,印 from 写し.欄 where 版={版} and CSV={庫.文字(名)} order by 行,町行").GroupBy(static 欄=>(町:欄[0],行:欄[1]))){
                 var 軸=new Dictionary<string,string>(札[int.Parse(行.Key.行)]);
                 // 町の番号と名前は、その年の物を使う。段が 1 の行は市の全体で、番号がない。
                 if(行.Key.町.Length>0&&元の札[int.Parse(行.Key.町)] is { } 町&&町["地域識別番号"]!="1"){
@@ -93,7 +94,7 @@ internal static class 書き出し {
             yield return (名,文.ToString(),印.ToString());
         }
         foreach(var (名,資料) in new[]{ ("2010年/一宮市/純移動率.csv","国勢調査2010_人口_年齢各歳"),("一宮市/純移動率.csv","国勢調査2020_人口_年齢各歳") }){
-            var 行=庫.行(線,$"select 性,年齢の下限,値 from 埋め.値 where 資料={庫.文字(資料)} and 数えた物='五年の純移動率' and 版=1 order by 性='女',年齢の下限");
+            var 行=庫.行(線,$"select 性,年齢の下限,値 from 埋め.値 f join 帳簿.写し方 w on w.資料=f.資料 and w.方法=f.方法 and cast(w.方法の版 as integer)=f.版 where f.資料={庫.文字(資料)} and 数えた物='五年の純移動率' and w.版='{版}' order by 性='女',年齢の下限");
             const string 頭="性,年齢の下限,五年の純移動率\n";
             yield return (名,頭+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n")),頭+string.Concat(行.Select(static 欄=>$"{欄[0]},{欄[1]},埋めた値\n")));
         }

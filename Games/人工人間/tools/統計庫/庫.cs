@@ -42,7 +42,7 @@ internal sealed class 庫(string 根) {
         using(var 線=new DuckDBConnection($"Data Source={途中}")){
             線.Open();
             実行(線,"create schema 帳簿;create schema 地域;create schema 鍵;create schema 元;create schema そろえ;create schema 埋め;create schema 使う;create schema 確かめ");
-            foreach(var (組,名) in new[]{ ("帳簿","資料"),("帳簿","ファイル"),("帳簿","表の形"),("帳簿","書き出し"),("帳簿","見た値"),("帳簿","封印の一覧"),("帳簿","開封の記録"),("帳簿","写す時に変えたこと"),("地域","版"),("地域","対応"),("地域","上下"),("鍵","軸の読み替え"),("鍵","見出しの読み替え"),("鍵","区分の中身"),("帳簿","昔の形"),("帳簿","区分の写し方"),("帳簿","埋め方") }){
+            foreach(var (組,名) in new[]{ ("帳簿","資料"),("帳簿","ファイル"),("帳簿","表の形"),("帳簿","書き出し"),("帳簿","見た値"),("帳簿","封印の一覧"),("帳簿","開封の記録"),("帳簿","写す時に変えたこと"),("地域","版"),("地域","対応"),("地域","上下"),("鍵","軸の読み替え"),("鍵","見出しの読み替え"),("鍵","区分の中身"),("帳簿","昔の形"),("帳簿","区分の写し方"),("帳簿","写し方"),("帳簿","埋め方") }){
                 実行(線,$"create table {組}.{名} as from read_csv({文字(Path.Combine(帳.所,名+".csv"))},all_varchar=true,header=true,delim=',',quote='\"',nullstr='')");
             }
             foreach(var 名 in new[]{ "値","見出し" }){ 実行(線,$"create table 元.{名} as from read_parquet({文字(Path.Combine(this.元,$"*.{名}.parquet"))}) order by 資料,行,列"); }
