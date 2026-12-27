@@ -76,7 +76,7 @@ internal sealed class UiTrack {
     /// <param name="Usual">時間割が無い時の色。</param>
     internal Vector4 Color(in UiPlay Play,in UiDice Dice,Vector4 Usual){
         var (From,To,Share)=this.At(in Play);
-        return Vector4.Lerp(this.Colors[From]?.At(in Dice)??Usual,this.Colors[To]?.At(in Dice)??Usual,Share);
+        return UiMath.Lerp(this.Colors[From]?.At(in Dice)??Usual,this.Colors[To]?.At(in Dice)??Usual,Share);
     }
     internal Vector2[]?Corners(in UiPlay Play,Vector2[]?Usual){
         var (From,To,Share)=this.At(in Play);

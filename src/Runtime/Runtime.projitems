@@ -123,6 +123,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Picking.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Hud.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ScreenUi.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\GameFiles.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\InstancedMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\TextInput.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\RuntimeComponents.cs" />

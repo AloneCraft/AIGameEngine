@@ -1,0 +1,142 @@
+[
+  {
+    "id": "mix-in-one-rounding",
+    "breaks": "切り抜きの角の色を、環境で最後の桁が変わる計算で混ぜる",
+    "file": "src/Engine/Core/UiMenu/UiClip.cs",
+    "find": "UiMath.Lerp(",
+    "replace": "Vector4.Lerp(",
+    "caughtBy": [
+      "math"
+    ]
+  },
+  {
+    "id": "turn-without-quarters",
+    "breaks": "90 度ごとの割り振りをせず、大きな角度で答えがずれる",
+    "file": "src/Engine/Core/UiMenu/UiMath.cs",
+    "find": "var Quarter=MathF.Round(Degrees/90f);",
+    "replace": "var Quarter=0f;",
+    "caughtBy": [
+      "math"
+    ]
+  },
+  {
+    "id": "reach-beats-direct",
+    "breaks": "指でじかに触れた行より、広げた行を先に選ぶ",
+    "file": "src/Engine/Core/UiMenu/UiMenuLayout.cs",
+    "find": "if(Direct.Box is not null||Reach<=0f){ return Direct; }",
+    "replace": "if(Reach<=0f){ return Direct; }",
+    "caughtBy": [
+      "touch"
+    ]
+  },
+  {
+    "id": "reach-lost-on-lift",
+    "breaks": "指を離したフレームで、押す場所の広さを忘れる",
+    "file": "src/Engine/Core/UiMenu/UiMenuControl.cs",
+    "find": "if(Input.Pointer is null){ Reach=this.Before.Reach; }",
+    "replace": "if(Input.Pointer is null){ Reach=0f; }",
+    "caughtBy": [
+      "touch"
+    ]
+  },
+  {
+    "id": "quick-tap-is-lost",
+    "breaks": "遅いフレームの間の、押した事と離した事を、一緒に渡す",
+    "file": "src/Runtime/Portable/PortableInput.cs",
+    "find": "if(HasPressed&&Update.Down==false){ break; }",
+    "replace": "",
+    "caughtBy": [
+      "touch"
+    ]
+  },
+  {
+    "id": "letters-come-too-early",
+    "breaks": "まだ先のフレームの書き足しまで、描く側へ渡す",
+    "file": "src/Engine/Rendering/Screen/ScreenLayerRecorder.cs",
+    "find": "&&Next.Number<=Frame.LastUpdate",
+    "replace": "",
+    "caughtBy": [
+      "recorder"
+    ]
+  },
+  {
+    "id": "old-frame-after-restart",
+    "breaks": "描く側を作り直した後に、絵の無い古いフレームを描く",
+    "file": "src/Engine/Rendering/Screen/ScreenLayerRecorder.cs",
+    "find": "if(Frame.Restarts!=this.Restarts){ return false; }",
+    "replace": "",
+    "caughtBy": [
+      "recorder"
+    ]
+  },
+  {
+    "id": "hold-at-once",
+    "breaks": "明るさが落ち着く前の、荒れた 3D の絵を取っておく",
+    "file": "src/Engine/Rendering/Pipeline/SceneHold.cs",
+    "find": "if(this.Frames<FramesBefore){ return StageSceneHold.None; }",
+    "replace": "",
+    "caughtBy": [
+      "hold"
+    ]
+  },
+  {
+    "id": "image-keeps-its-channels",
+    "breaks": "灰色や濃さの無い png を、4 つの値の並びに直さない",
+    "file": "src/Runtime/Portable/PortableImage.cs",
+    "find": "ColorComponents.RedGreenBlueAlpha",
+    "replace": "ColorComponents.Default",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "web-ignores-back-color",
+    "breaks": "ブラウザーで、後ろの画面を白黒に寄せない",
+    "file": "src/Runtime/Browser/wwwroot/screen.wgsl",
+    "find": "mix(vec3f(grey),shown,batch.scale)",
+    "replace": "shown",
+    "caughtBy": [
+      "web"
+    ]
+  },
+  {
+    "id": "web-never-holds",
+    "breaks": "ブラウザーで、ゲームを止める画面の後ろの 3D を描き続ける",
+    "file": "src/Runtime/Browser/BrowserScreen.cs",
+    "find": "this.Scene.Next(Frame.HoldsScene)",
+    "replace": "this.Scene.Next(false)",
+    "caughtBy": [
+      "web"
+    ]
+  },
+  {
+    "id": "web-loses-its-rows",
+    "breaks": "上限の無い行の数を、環境で答えが変わる変換で整数にする",
+    "file": "src/Engine/Core/UiMenu/UiStyle.cs",
+    "find": "UiMath.Whole(this.Number(\"rows\")??float.MaxValue)",
+    "replace": "(int)(this.Number(\"rows\")??float.MaxValue)",
+    "caughtBy": [
+      "web"
+    ]
+  },
+  {
+    "id": "android-thin-outline",
+    "breaks": "Android で、字の縁の太さの読み方が違う",
+    "file": "src/Runtime/Android/AndroidScreenUi.cs",
+    "find": "float edge=float(code>>2)/256.;",
+    "replace": "float edge=float(code>>2)/200.;",
+    "caughtBy": [
+      "android"
+    ]
+  },
+  {
+    "id": "android-forgets-letters",
+    "breaks": "Android で、描く側の置き場が消えた後に、字と絵を送り直さない",
+    "file": "src/Runtime/Android/AndroidScreenUi.cs",
+    "find": "        this.Recorder=null;\n",
+    "replace": "",
+    "caughtBy": [
+      "android"
+    ]
+  }
+]

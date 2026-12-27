@@ -9,7 +9,7 @@ using CSharpGameEngine.Rendering;
 namespace CSharpGameEngine.Rendering.Server;
 
 /// <summary>送信済みフレーム状態、名簿アーティファクト、デバイス世代の回復処理を所有する。</summary>
-public sealed class RenderServer:IDisposable {
+public sealed class RenderServer:IDisposable,IScreenSurface {
     private static readonly StableId RecoveryArtifactNamespace=
         StableId.Parse("ef11e972-e4bd-5127-82a4-7f52175f9d48");
     private readonly IStageRenderBackendFactory Factory;

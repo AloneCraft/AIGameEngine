@@ -24,7 +24,7 @@ internal static class UiReveal {
         return Text[..At];
     }
     private static bool IsBreak(char Letter)=>Letter is '\n' or '\r';
-    internal static int LettersAt(float Seconds,float PerLetter)=>(int)(Seconds/PerLetter+Tolerance);
+    internal static int LettersAt(float Seconds,float PerLetter)=>UiMath.Whole(Seconds/PerLetter+Tolerance);
     /// <summary>文を見分ける数。UTF-8 から FNV-1a の 64 ビットで作るので、どの環境でも、何回動かしても同じになる。0 は「文が無い」に使う。</summary>
     internal static ulong Mark(string Text){
         var Result=14695981039346656037UL;

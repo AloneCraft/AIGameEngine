@@ -371,8 +371,8 @@ internal sealed partial class RenderRoster {
         StageMeshInstance[]Places;
         string[]?Values=null;
         try {
-            Places=PlacedMeshes.Read(ScreenUi.ReadBesideTheGame(PlacementsPath)??throw new FileNotFoundException("The file was not found."));
-            if(ValuesPath.Length>0){ Values=PlacedMeshes.ReadValues(ScreenUi.ReadBesideTheGame(ValuesPath)??throw new FileNotFoundException($"The value file '{ValuesPath}' was not found."),Places.Length); }
+            Places=PlacedMeshes.Read(GameFiles.Read(PlacementsPath)??throw new FileNotFoundException("The file was not found."));
+            if(ValuesPath.Length>0){ Values=PlacedMeshes.ReadValues(GameFiles.Read(ValuesPath)??throw new FileNotFoundException($"The value file '{ValuesPath}' was not found."),Places.Length); }
         } catch(Exception Error) when(Error is InvalidDataException or IOException or UnauthorizedAccessException){
             this.DiagnosticList.Add($"The placement file '{PlacementsPath}' could not be read: {Error.Message}");
             return ([],default);

@@ -4,8 +4,8 @@
     "Games/横スクロール見本/検査/Program.cs": "bd9c825d9217716e0eb2941803f837c59c9c64104d99cd08a4941a7b6774246b",
     "Games/横スクロール見本/検査/取り決め.md": "47b88108d54f345a17bb4c97e4e7968461a0225112ee6c750766c40f78815477",
     "Games/横スクロール見本/検査/検査.csproj": "04b49fabbf68bc767aec17f6c3557100c2b1b2443547c449ae76de523207af12",
-    "features/sample.side-scroller/feature.json": "e65555d898748e83c6c09597ba383aefd00c957c79aa402a71f63f5ce01996d2",
-    "tests/EngineProbe/SideScrollerProbe.cs": "722dc3cdf6a492e8f7e2da68fb275bf0b0f5721c1f3fbb10672327b9ce0b8511"
+    "features/sample.side-scroller/feature.json": "7858f574c2c59bd104402175b395f383b998417d0c0079738850a1c4aba1f0df",
+    "tests/EngineProbe/SideScrollerProbe.cs": "e0c9a1da3130cae9986ffa39cc9107e6b45a97bac817bafd152864cae13de9eb"
   },
   "history": [
     {
@@ -35,6 +35,15 @@
       "reason": "別のチャットが見本のコードの空白を詰めた(空白と改行だけの違いで、中身と合格の条件は同じ)。",
       "changedFiles": [
         "Games/横スクロール見本/検査/Program.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-26T15:13:56Z",
+      "mode": "existing",
+      "reason": "画面の字と UI を、ブラウザーでも出力の解像度で重ねるようにした（ui.portable）。前はブラウザーに字が出ていなかったので、整数倍かどうかを画面の全部で見ていた。手紙の数の字の四角だけを分け、その外は今までどおり 0 個、中には細かい字が 50 個以上あることを求める。ほかの条件は変えていない。",
+      "changedFiles": [
+        "features/sample.side-scroller/feature.json",
+        "tests/EngineProbe/SideScrollerProbe.cs"
       ]
     }
   ]

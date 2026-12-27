@@ -65,6 +65,8 @@
        (_CgeWindowsDefault): nothing on Android reads them yet. -->
   <PropertyGroup Condition="'$(CgePlatform)' == 'Android'">
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <!-- 素材は CSharpGameEngine.PortableContent.targets が DLL へ埋め込む。SDK は Assets フォルダーを Android の素材としても入れるので、探す場所を変える。そのままだと、同じ物が 2 つ入り、Windows では日本語の名前で止まる。 -->
+    <MonoAndroidAssetsPrefix Condition="'$(MonoAndroidAssetsPrefix)' == ''">Platforms\Android\Assets</MonoAndroidAssetsPrefix>
     <!-- Debug APKs can package managed assemblies as native-library entries. Android 11 rejects spaces in those filenames. -->
     <AssemblyName Condition="'$(AssemblyName)' == ''">$(MSBuildProjectName)</AssemblyName>
     <AssemblyName>$([System.Text.RegularExpressions.Regex]::Replace('$(AssemblyName)', '[^A-Za-z0-9_.-]', '_'))</AssemblyName>
@@ -118,6 +120,11 @@
     <!-- NAME001 (ADR-0099) checks the engine runtime source a game compiles only when this is true: the repository's own
          games set it in Directory.Build.props. A user's game leaves it unset, so its names are not checked. -->
     <CompilerVisibleProperty Include="CgeEnforceEnglishApi" />
+  </ItemGroup>
+
+  <!-- 画面用の png と jpg をほどく部品。Windows では OS の部品を使う。 -->
+  <ItemGroup Condition="'$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser'">
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Source'">

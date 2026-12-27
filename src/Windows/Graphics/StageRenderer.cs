@@ -2998,7 +2998,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         if(!OutputChanged&&this.Width==Width&&this.Height==Height){
             return;
         }
-        this.ForgetHeldScene();
+        this.SceneHoldRule.Forget();
         this.OutputWidth=NewOutputWidth;
         this.OutputHeight=NewOutputHeight;
 
@@ -3502,7 +3502,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.PassTimings?.Mark(this.CommandList,Pass.ToString());
             Execution.FrameRecorder.Leave(MeasuredPass);
         }
-        this.SettleSceneHold(Plan.Key.Inputs.Hold);
+        this.SceneHoldRule.Settle(Plan.Key.Inputs.Hold);
         this.PassTimings?.End(this.CommandList);
         D3D12Diagnostics.EnsureSuccess(this.CommandList->Close(),"ID3D12GraphicsCommandList::Close","closing the frame command list");
         Execution.FrameRecorder.Leave(Measured);

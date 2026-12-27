@@ -1,0 +1,82 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/ui.portable/feature.json": "513e1bb6ef7b84272568397323c677c5d131f2724785fd24eb13d06b2670da1c",
+    "tests/EngineProbe/AndroidGameApp.cs": "9092c819ce8319338eabee57cd69a69b48fc87759cc332e43d01113dbf61f03e",
+    "tests/EngineProbe/UiPictureGap.cs": "244361c1f2986d4d6904775bf0c1e7a61569de1f400dca205ac3b75b629a1262",
+    "tests/EngineProbe/UiPortableProbe.cs": "461a6806506edf6eb85a8043b82d78c701b6f1c5015b36bf5574d94a6b8966b8",
+    "tests/EngineProbe/WebGamePage.cs": "ab72821841a8e93d75e28ea62951ce363ae1d4a6f11f4be04684250c1460df9f",
+    "tests/UiPortableProbe/Assets/Picture/Back.png": "4097ab11defcfca6b4f0529b6e66fc69292ea789e2b94d07ff4ac04125463170",
+    "tests/UiPortableProbe/Assets/Picture/Photo.jpg": "1a9f0f3fd2bb82a3f1b46e7cece1711a6f4eec784df3f80a5e43ad2796d41137",
+    "tests/UiPortableProbe/Assets/UI/Cut.cgeuitheme": "c7eca03251642755d6e4e8f2fb05b8a6eb1b061e03e38e1977c38ab7e5cf3c2f",
+    "tests/UiPortableProbe/Assets/UI/Menu.cgeui": "4be742f45bcb88041017482210fe62343831cca196f8e773def8f3f78467d4a7",
+    "tests/UiPortableProbe/Assets/UI/Motion.cgeuitheme": "496a7539347745c16483c7edff973a35688216dbc86e251b1855b760177a5d38",
+    "tests/UiPortableProbe/Assets/UI/Scene.cgeuitheme": "d7798e35d0bc546d8907176a6bd7b60ce40fc63a423a0d70bc864776a713c5d7",
+    "tests/UiPortableProbe/Assets/UI/Standard.cgeuitheme": "ef48b69be4e90446c7055e0c38a689bfd2e91c3d7fc5033ec78332307b0fc103",
+    "tests/UiPortableProbe/Assets/日本語の名前.txt": "1f3965b9ed931187b692244d9df1a16f1ae36bad9472cd8cf7f39e1be40d563c",
+    "tests/UiPortableProbe/Bindings.cs": "368f38e6206681414f169570eadb2b9508931d4825eab5934055cfb28c3665c8",
+    "tests/UiPortableProbe/LostSurface.cs": "3812f6ef2bcaac9a80369fe6080b6bdc9a45d2829cb47452bdcbed73e2d5f2e4",
+    "tests/UiPortableProbe/Scenes/Lvl_UiPortableProbe.json": "73fffbb035c2c159fc5039f029f4b802054979ab20e9236c78beccda8f66e85c",
+    "tests/UiPortableProbe/Scenes/ProbeGameMode.json": "aae16178c8dcd2288374b5359678936d8e1a04b98b503e5f15b24b1deb5748ff",
+    "tests/UiPortableProbe/Stage.cs": "81a0faa315f5cc9e926af8e8e2e40c06c5d4aa2ab798608994a100097a0a00d2",
+    "tests/UiPortableProbe/UiPortableProbe.csproj": "257c4153ae3d4a1da5efde1e25bd50c509da7575be3d46808db985980a8c265b",
+    "tests/画面UIのテスト/PortableImageSpec.cs": "68d3eb169e2b004ba8e84cc99503f2982079eac06ffe2ea0d78e2231f4a8e45e",
+    "tests/画面UIのテスト/SceneHoldSpec.cs": "e7a932d7bbb55a97214e5c888811fd94856395a4216e0da687a970633e6d5770",
+    "tests/画面UIのテスト/ScreenLayerRecorderSpec.cs": "05963ffacab8ed463ff473234682bdcc991e59556cb635262ecef57ae0cdfb10",
+    "tests/画面UIのテスト/UiMathSpec.cs": "f71be06ed1a517f2d713564eac576f4851df411683d9aab6d49ffa54a58f0824",
+    "tests/画面UIのテスト/UiTouchSpec.cs": "5b21b2770f0bf9958dcffdc5aebe22c1a31d7ee79a149ac77470df5da68482df"
+  },
+  "history": [
+    {
+      "utc": "2026-12-26T10:16:21Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ui.portable/feature.json",
+        "tests/EngineProbe/AndroidGameApp.cs",
+        "tests/EngineProbe/UiPictureGap.cs",
+        "tests/EngineProbe/UiPortableProbe.cs",
+        "tests/EngineProbe/WebGamePage.cs",
+        "tests/UiPortableProbe/Assets/Picture/Back.png",
+        "tests/UiPortableProbe/Assets/Picture/Photo.jpg",
+        "tests/UiPortableProbe/Assets/UI/Cut.cgeuitheme",
+        "tests/UiPortableProbe/Assets/UI/Menu.cgeui",
+        "tests/UiPortableProbe/Assets/UI/Motion.cgeuitheme",
+        "tests/UiPortableProbe/Assets/UI/Scene.cgeuitheme",
+        "tests/UiPortableProbe/Assets/UI/Standard.cgeuitheme",
+        "tests/UiPortableProbe/Bindings.cs",
+        "tests/UiPortableProbe/Scenes/Lvl_UiPortableProbe.json",
+        "tests/UiPortableProbe/Scenes/ProbeGameMode.json",
+        "tests/UiPortableProbe/Stage.cs",
+        "tests/UiPortableProbe/UiPortableProbe.csproj",
+        "tests/画面UIのテスト/PortableImageSpec.cs",
+        "tests/画面UIのテスト/SceneHoldSpec.cs",
+        "tests/画面UIのテスト/ScreenLayerRecorderSpec.cs",
+        "tests/画面UIのテスト/UiMathSpec.cs",
+        "tests/画面UIのテスト/UiTouchSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T04:25:03Z",
+      "mode": "existing",
+      "reason": "遅い環境で、アプリの起動を頼んだ直後に「動いていない」と判断して止まることがあった。処理の番号が見えるまで、最長 2 分待つようにした（AndroidGameApp.cs）。日本語の名前の素材を 1 つ足し、Windows で Android 版を作れることも守る。描く側の置き場（GL）を失っても同じ絵に戻る検査を足した（LostSurface.cs、afterLossChangedPixels は 0）。前からある合格の条件は変えていない。",
+      "changedFiles": [
+        "features/ui.portable/feature.json",
+        "tests/EngineProbe/AndroidGameApp.cs",
+        "tests/EngineProbe/UiPortableProbe.cs",
+        "tests/UiPortableProbe/Assets/日本語の名前.txt",
+        "tests/UiPortableProbe/LostSurface.cs",
+        "tests/UiPortableProbe/UiPortableProbe.csproj",
+        "tests/画面UIのテスト/ScreenLayerRecorderSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T11:58:16Z",
+      "mode": "existing",
+      "reason": "遅い環境で、アプリの起動を頼んだ直後に「動いていない」と判断して止まることがあった。処理の番号が見えるまで、最長 2 分待つようにした（AndroidGameApp.cs）。日本語の名前の素材を 1 つ足し、Windows で Android 版を作れることも守る。描く側の置き場（GL）を失っても同じ絵に戻る検査を足した（LostSurface.cs、afterLossChangedPixels は 0）。開き直した直後に Android が出す「閉じる直前の絵の写し」を、ゲームの絵と取り違えて撮ることがあったので、写しが消えてから撮る（2 分で消えなければ失敗）。前からある合格の条件は変えていない。",
+      "changedFiles": [
+        "tests/EngineProbe/AndroidGameApp.cs"
+      ]
+    }
+  ]
+}

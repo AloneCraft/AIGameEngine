@@ -48,9 +48,9 @@ public sealed class UiBox {
     internal static Matrix3x2 TurnOf(Vector2 Center,float Tilt,float Scale,Vector2 Shift,in Matrix3x2 Outer){
         if(Tilt==0f&&Scale==1f){
             if(Shift==Vector2.Zero){ return Outer; }
-            return Matrix3x2.CreateTranslation(Shift)*Outer;
+            return UiMath.Multiply(Matrix3x2.CreateTranslation(Shift),in Outer);
         }
-        return Matrix3x2.CreateTranslation(-Center)*Matrix3x2.CreateScale(Scale)*Matrix3x2.CreateRotation(Tilt*(MathF.PI/180f))*Matrix3x2.CreateTranslation(Center+Shift)*Outer;
+        return UiMath.Multiply(UiMath.Around(Center,Tilt,Scale,Shift),in Outer);
     }
     /// <summary>自分と、中の部品の傾きを決める。</summary>
     internal void Settle(in Matrix3x2 Outer){
@@ -63,7 +63,7 @@ public sealed class UiBox {
         Local=Point;
         if(this.Turn.IsIdentity){ return true; }
         if(!Matrix3x2.Invert(this.Turn,out var Back)){ return false; }
-        Local=Vector2.Transform(Point,Back);
+        Local=UiMath.Transform(Point,Back);
         return true;
     }
     /// <summary>中の部品を並べる向き。</summary>
@@ -81,6 +81,22 @@ public sealed class UiBox {
     internal bool IsAlongBar(Vector2 Point)=>this.Bar is { }Bar&&Bar.ToLocal(Point,out var Local)&&Local.X>=Bar.Place.X&&Local.X<=Bar.Place.X+Bar.Size.X;
     /// <summary>押せる場所に入っているか。</summary>
     public bool Holds(Vector2 Point)=>this.ToLocal(Point,out var Local)&&Local.X>=this.Place.X&&Local.Y>=this.Place.Y&&Local.X<this.Place.X+this.Size.X&&Local.Y<this.Place.Y+this.Size.Y;
+    /// <summary>広さが足りている向きに、縁の外で受け取る長さ。指で押す場所の長さに対する割合。約 7 mm の指なら、約 1 mm になる。</summary>
+    private const float Slip=0.125f;
+    /// <summary>
+    /// 縦と横を、画面での長さが <paramref name="Reach"/> になるまで両側へ広げた四角に入っているか。足りている向きも、指の場所のずれの分だけは広げる。
+    /// 入っていれば、元の四角の縁までの、画面での距離を返す。
+    /// </summary>
+    internal float?NearnessTo(Vector2 Point,float Reach){
+        if(this.Size.X<=0f||this.Size.Y<=0f||!this.ToLocal(Point,out var Local)){ return null; }
+        // 傾けた向きごとの、画面での長さの倍率。
+        var Zoom=new Vector2(new Vector2(this.Turn.M11,this.Turn.M12).Length(),new Vector2(this.Turn.M21,this.Turn.M22).Length());
+        var Far=Vector2.Abs(Local-this.Center)*Zoom;
+        var Half=this.Size*0.5f*Zoom;
+        var Wide=Vector2.Max(Half+new Vector2(Reach*Slip),new Vector2(Reach*0.5f));
+        if(Far.X>Wide.X||Far.Y>Wide.Y){ return null; }
+        return Vector2.Max(Far-Half,Vector2.Zero).Length();
+    }
 }
 /// <summary>押した場所に何があるか。</summary>
 /// <param name="Box">押せる行か、<c>back</c>。無ければ <see langword="null"/>。</param>
@@ -141,7 +157,7 @@ public sealed class UiMenuLayout {
                     // 内側へ戻すので、画面の全部を使える。帯の下に出る一覧だけは、帯を隠さない長さにする。下が狭ければ、上へ戻す。
                     Room=Screen;
                     if(Submenu=="below"&&!Style.IsRow&&Row is not null){
-                        var Below=Screen.Y-Vector2.Transform(Row.Place+new Vector2(0f,Row.Size.Y),Row.Turn).Y-Offset.Y;
+                        var Below=Screen.Y-UiMath.Transform(Row.Place+new Vector2(0f,Row.Size.Y),Row.Turn).Y-Offset.Y;
                         if(Below>=Screen.Y*0.5f){ Room.Y=Below; }
                     }
                 }
@@ -162,8 +178,8 @@ public sealed class UiMenuLayout {
             var Size=Flow.SizeOf(Surface);
             var Place=Parent.Place;
             if(Style.Place is not null){ Place=Flow.Anchor(Style.Place,Size); }
-            else if(Row is not null&&Submenu=="below"){ Place=Vector2.Transform(Row.Place+new Vector2(0f,Row.Size.Y),Row.Turn); }
-            else if(Row is not null&&Submenu=="beside"){ Place=Vector2.Transform(Row.Place+new Vector2(Row.Size.X,0f),Row.Turn); }
+            else if(Row is not null&&Submenu=="below"){ Place=UiMath.Transform(Row.Place+new Vector2(0f,Row.Size.Y),Row.Turn); }
+            else if(Row is not null&&Submenu=="beside"){ Place=UiMath.Transform(Row.Place+new Vector2(Row.Size.X,0f),Row.Turn); }
             Place=Vector2.Max(Vector2.Min(Place+Offset,Screen-Size),Vector2.Zero);
             if(Submenu=="replace"){ Layers.RemoveAt(Layers.Count-1); }
             Layers.Add(Settled(Flow.Arrange(Surface,Place,Size)));
@@ -200,7 +216,7 @@ public sealed class UiMenuLayout {
         if(Menu.TakesInput&&Menu.MadeStyleOf(UiKind.Back) is { }Back){ Result.Add(Flow.Mark(UiKind.Back,Back)); }
         if(Chosen is not null&&Find(Deepest,Chosen.Key) is { }Row&&Menu.MadeStyleOf(UiKind.Cursor) is { }Cursor){
             var Box=Flow.Mark(UiKind.Cursor,Cursor);
-            Box.Place=Vector2.Transform(new Vector2(Row.Place.X,Row.Place.Y+Row.Size.Y*0.5f),Row.Turn)-new Vector2(0f,Box.Size.Y*0.5f)+Cursor.Offset(0);
+            Box.Place=UiMath.Transform(new Vector2(Row.Place.X,Row.Place.Y+Row.Size.Y*0.5f),Row.Turn)-new Vector2(0f,Box.Size.Y*0.5f)+Cursor.Offset(0);
             Result.Add(Box);
         }
         foreach(var Box in Result){ Box.Settle(Matrix3x2.Identity); }
@@ -212,19 +228,56 @@ public sealed class UiMenuLayout {
     /// <summary>開いているメニューの中身。</summary>
     public UiBox?Surface(string Menu)=>this.Layers.FirstOrDefault(Layer=>Layer.Part!.Name==Menu);
     public UiBox?Made(UiKind Kind)=>this.Mades.FirstOrDefault(Box=>Box.Kind==Kind);
-    public UiMenuHit HitAt(Vector2 Point){
+    public UiMenuHit HitAt(Vector2 Point,float Reach=0f){
+        var Direct=this.DirectHitAt(Point);
+        if(Direct.Box is not null||Reach<=0f){ return Direct; }
+        // 指の下に押せる物が無い。一番手前のメニューから、広げた四角の中で、縁が近い物を探す。
+        var IsFront=true;
+        for(var Index=this.Layers.Count-1;Index>=0;Index--){
+            var Layer=this.Layers[Index];
+            UiBox?Best=null;
+            var Least=(Edge:float.PositiveInfinity,Center:float.PositiveInfinity);
+            void Try(UiBox Box){
+                if(Box.NearnessTo(Point,Reach) is not { }Edge){ return; }
+                var Far=(Edge,Center:Vector2.DistanceSquared(UiMath.Transform(Box.Center,Box.Turn),Point));
+                if(Far.CompareTo(Least)>0){ return; }
+                Least=Far;
+                Best=Box;
+            }
+            void Look(UiBox Owner){
+                foreach(var Child in Owner.Children){
+                    if(Child.Kind==UiKind.Group){ Look(Child); }
+                    if(Child.Part is { IsPressable:true }){ Try(Child); }
+                }
+            }
+            if(IsFront&&this.Made(UiKind.Back) is { }Back){ Try(Back); }
+            IsFront=false;
+            Look(Layer);
+            if(Best is not null){ return new(Best,true,BarAt(Best,Point)); }
+            // 面の上なら、その裏のメニューへは届かない。
+            if(IsOnSurfaceOf(Layer,Point)){ return Direct; }
+        }
+        return Direct;
+    }
+    /// <summary>画面そのものは、部品の間に何も描かないので、部品の上だけを面とみなす。</summary>
+    private static bool IsOnSurfaceOf(UiBox Layer,Vector2 Point){
+        if(Layer.Kind==UiKind.Menu&&Layer.Holds(Point)){ return true; }
+        foreach(var Child in Layer.Children){
+            if(Child.Holds(Point)||(Child.Kind==UiKind.Group&&IsOnSurfaceOf(Child,Point))){ return true; }
+        }
+        return false;
+    }
+    private UiMenuHit DirectHitAt(Vector2 Point){
         if(this.Made(UiKind.Back) is { }Back&&Back.Holds(Point)){ return new(Back,true,null); }
         for(var Index=this.Layers.Count-1;Index>=0;Index--){
             var Layer=this.Layers[Index];
             UiBox?Best=null;
             var Least=float.PositiveInfinity;
-            var IsOnPart=false;
             void Look(UiBox Owner){
                 foreach(var Child in Owner.Children){
                     if(Child.Kind==UiKind.Group){ Look(Child); }
                     if(!Child.Holds(Point)){ continue; }
-                    IsOnPart=true;
-                    var Far=Vector2.DistanceSquared(Vector2.Transform(Child.Center,Child.Turn),Point);
+                    var Far=Vector2.DistanceSquared(UiMath.Transform(Child.Center,Child.Turn),Point);
                     if(!Child.Part!.IsPressable||Far>Least){ continue; }
                     Least=Far;
                     Best=Child;
@@ -232,8 +285,7 @@ public sealed class UiMenuLayout {
             }
             Look(Layer);
             if(Best is not null){ return new(Best,true,BarAt(Best,Point)); }
-            // 画面そのものは、部品の間に何も描かないので、部品の上だけを面とみなす。
-            if(IsOnPart||(Layer.Kind==UiKind.Menu&&Layer.Holds(Point))){ return new(null,true,null); }
+            if(IsOnSurfaceOf(Layer,Point)){ return new(null,true,null); }
         }
         return new(null,false,null);
     }

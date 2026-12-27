@@ -1,0 +1,499 @@
+{
+  "feature": "ui.portable",
+  "purpose": "画面ファイルのメニューを、ブラウザーと Android でも、Windows と同じ形、同じ動き、同じ乱数で出し、指で押せるようにする",
+  "outOfScope": [
+    "Android の実機での見た目、速さ、指の届きやすさ。PC の上のエミュレーターで確かめ、実機は未確認と書く",
+    "ブラウザーと Android で音を鳴らす所（ブラウザーは段階 5 の Sound の入口のまま）",
+    "字の入力（日本語の変換）",
+    "奥の 3D の絵と全体の明るさを、Windows と同じにする事",
+    "iPhone と Safari"
+  ],
+  "invariants": [
+    "並べ方、動き、乱数、三角形作りは、環境ごとに書き直さず、1 つの C# を共有する",
+    "描く側がフレームを飛ばしても、字と絵の書き足しを失わない",
+    "描く側の結果を ECS へ戻さない",
+    "指で押す所を広げても、見た目と、カーソルで押す所は変わらない",
+    "3D の場面の、深度と HDR の色の対数の符号化は変えない"
+  ],
+  "oracle": [
+    "Windows 版が同じ場面、同じ時刻に出す三角形と乱数",
+    "Windows 版の絵（CPU での描画）",
+    "掛け算と足し算を別々に丸めた答えと、倍精度の三角関数",
+    "手で計算した、見本の画面の行の位置"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム画面のUI/lv1.md",
+    "Document/ゲーム画面のUI/実装と段階/lv2.md",
+    "Document/ゲーム画面のUI/操作と状態/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Core/Ui",
+    "src/Engine/Core/UiMenu",
+    "src/Engine/Rendering/Ui",
+    "src/Engine/Rendering/Screen",
+    "src/Engine/Rendering/Pipeline/SceneHold.cs",
+    "src/Engine/Rendering/Server/RenderServer.cs",
+    "src/Windows/Graphics/StageRenderer.SceneHold.cs",
+    "src/Runtime/Ui",
+    "src/Runtime/Portable",
+    "src/Runtime/Browser",
+    "src/Runtime/Android",
+    "src/Runtime/Windows/ScreenUi.cs",
+    "src/Runtime/Windows/UiScreenView.cs",
+    "src/Runtime/Windows/EngineHost.cs",
+    "build/CSharpGameEngine.Game.props",
+    "build/CSharpGameEngine.PortableContent.targets"
+  ],
+  "frozen": [
+    "tests/画面UIのテスト/UiMathSpec.cs",
+    "tests/画面UIのテスト/UiTouchSpec.cs",
+    "tests/画面UIのテスト/ScreenLayerRecorderSpec.cs",
+    "tests/画面UIのテスト/SceneHoldSpec.cs",
+    "tests/画面UIのテスト/PortableImageSpec.cs",
+    "tests/UiPortableProbe/Stage.cs",
+    "tests/UiPortableProbe/Bindings.cs",
+    "tests/UiPortableProbe/LostSurface.cs",
+    "tests/UiPortableProbe/Assets",
+    "tests/UiPortableProbe/Scenes",
+    "tests/EngineProbe/UiPortableProbe.cs",
+    "tests/EngineProbe/UiPictureGap.cs",
+    "tests/EngineProbe/WebGamePage.cs",
+    "tests/EngineProbe/AndroidGameApp.cs",
+    "tests/UiPortableProbe/UiPortableProbe.csproj"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--nologo",
+        "-m:1",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:1",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "Windows 版のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/UiPortableProbe/UiPortableProbe.csproj",
+        "--nologo",
+        "-m:1",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-web",
+      "stage": 1,
+      "purpose": "Web 版を書き出せる",
+      "run": [
+        "dotnet",
+        "publish",
+        "tests/UiPortableProbe/UiPortableProbe.csproj",
+        "-p:Platform=Browser",
+        "-c",
+        "Debug",
+        "-o",
+        "tests/UiPortableProbe/bin/web",
+        "--nologo",
+        "-m:1",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-android",
+      "stage": 1,
+      "purpose": "Android 版のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/UiPortableProbe/UiPortableProbe.csproj",
+        "-p:Platform=Android",
+        "-p:EmbedAssembliesIntoApk=true",
+        "-c",
+        "Debug",
+        "--nologo",
+        "-m:1",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "math",
+      "stage": 2,
+      "purpose": "画面の計算が、環境で答えの変わる命令を使わず、1 桁も違わない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiMathSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 4,
+      "startsFailing": true
+    },
+    {
+      "id": "touch",
+      "stage": 2,
+      "purpose": "指は決めた長さまで届き、じかに触れた行が先で、カーソルは変わらない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiTouchSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 6,
+      "startsFailing": true
+    },
+    {
+      "id": "recorder",
+      "stage": 2,
+      "purpose": "描く側が飛ばしても作り直されても、三角形と絵の書き足しが正しく届く",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ScreenLayerRecorderSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 4,
+      "startsFailing": true
+    },
+    {
+      "id": "hold",
+      "stage": 2,
+      "purpose": "3D の絵を取っておいて敷く決まりが、どの環境でも同じ",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~SceneHoldSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "startsFailing": true
+    },
+    {
+      "id": "image",
+      "stage": 2,
+      "purpose": "png をほどき、壊れた絵を断る",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~PortableImageSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 2,
+      "startsFailing": true
+    },
+    {
+      "id": "web",
+      "stage": 3,
+      "purpose": "Web 版の頂点と乱数が Windows 版と一致し、絵の差が決めた幅に入り、指とカーソルで押せる",
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-web"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.portable-web",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1500,
+      "expect": [
+        {
+          "measure": "scenes",
+          "op": "ge",
+          "value": 7
+        },
+        {
+          "measure": "vertices",
+          "op": "ge",
+          "value": 3000
+        },
+        {
+          "measure": "scenesWithOtherVertices",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "diceAnswers",
+          "op": "ge",
+          "value": 2000
+        },
+        {
+          "measure": "diceTilts",
+          "op": "ge",
+          "value": 1000
+        },
+        {
+          "measure": "diceBroken",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "diceUnlikeWindows",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "unreadFiles",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "worstMeanGap",
+          "op": "le",
+          "value": 0.6
+        },
+        {
+          "measure": "worstSeenPercent",
+          "op": "le",
+          "value": 0.5
+        },
+        {
+          "measure": "worstLoudPercent",
+          "op": "le",
+          "value": 0.05
+        },
+        {
+          "measure": "unsettledScenes",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "movingChangedPixels",
+          "op": "ge",
+          "value": 1000
+        },
+        {
+          "measure": "heldChangedPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "heldMenuSeenPercent",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "fingerOpens",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "measure": "nearFingerOpens",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "measure": "farFingerCloses",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "measure": "mouseOpens",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "measure": "nearMouseOpens",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "android",
+      "stage": 3,
+      "purpose": "Android 版（エミュレーターか実機）の頂点と乱数が Windows 版と一致し、絵の差が決めた幅に入り、指で押せて、描く側の置き場を失っても、閉じて開き直しても、同じ絵が出る",
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-android"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.portable-android",
+        "{measure}"
+      ],
+      "timeoutSeconds": 2400,
+      "expect": [
+        {
+          "measure": "scenes",
+          "op": "ge",
+          "value": 7
+        },
+        {
+          "measure": "vertices",
+          "op": "ge",
+          "value": 3000
+        },
+        {
+          "measure": "scenesWithOtherVertices",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "diceAnswers",
+          "op": "ge",
+          "value": 2000
+        },
+        {
+          "measure": "diceTilts",
+          "op": "ge",
+          "value": 1000
+        },
+        {
+          "measure": "diceBroken",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "diceUnlikeWindows",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "unreadFiles",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "worstMeanGap",
+          "op": "le",
+          "value": 0.6
+        },
+        {
+          "measure": "worstSeenPercent",
+          "op": "le",
+          "value": 0.5
+        },
+        {
+          "measure": "worstLoudPercent",
+          "op": "le",
+          "value": 0.05
+        },
+        {
+          "measure": "unsettledScenes",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "movingChangedPixels",
+          "op": "ge",
+          "value": 1000
+        },
+        {
+          "measure": "heldChangedPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "heldMenuSeenPercent",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "fingerOpens",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "measure": "nearFingerOpens",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "measure": "farFingerCloses",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "measure": "afterLossChangedPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "afterReturnChangedPixels",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true,
+      "requires": [
+        "adb"
+      ]
+    }
+  ]
+}

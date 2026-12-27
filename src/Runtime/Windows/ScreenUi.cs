@@ -150,7 +150,7 @@ public sealed class ScreenUi {
     private readonly HashSet<string>Reported=new(StringComparer.Ordinal);
     private readonly Func<string,byte[]?>ReadFile;
 
-    internal ScreenUi(EngineHost Host):this(ReadBesideTheGame){
+    internal ScreenUi(EngineHost Host):this(GameFiles.Read){
         ArgumentNullException.ThrowIfNull(Host);
     }
 
@@ -413,8 +413,11 @@ public sealed class ScreenUi {
             byte[]?Bytes=this.ReadFile(Path);
             if(Bytes is null){ this.ReportOnce($"The image '{Path}' was not found."); }
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-            // ADR-0101 段階1：画像をほどく WIC は Windows にしか無い。
-            else { this.ReportOnce($"The image '{Path}' cannot be decoded on Android yet."); }
+            // 画像をほどく OS の部品（WIC）は Windows にしか無い。
+            else {
+                var Decoded=PortableImage.Decode(Bytes);
+                Texture=RenderArtifactCodec.CreateProceduralTexture(Decoded.Width,Decoded.Height,Decoded.Rgba8);
+            }
 #else
             else { Texture=RenderTextureArtifactAdapter.DecodeOptional(Bytes); }
 #endif
@@ -441,10 +444,8 @@ public sealed class ScreenUi {
         return Hash;
     }
 
-    internal static byte[]?ReadBesideTheGame(string Path){
-        string Full=System.IO.Path.IsPathRooted(Path)?Path:System.IO.Path.Combine(ContentRoot.Directory,Path);
-        return File.Exists(Full)?File.ReadAllBytes(Full):null;
-    }
+    /// <summary><see cref="GameFiles.Read"/> と同じ。ゲームのコードが、この名前で呼んでいる。</summary>
+    internal static byte[]?ReadBesideTheGame(string Path)=>GameFiles.Read(Path);
 
     private static bool IsFinite(params ReadOnlySpan<float>Values){
         foreach(float Value in Values){

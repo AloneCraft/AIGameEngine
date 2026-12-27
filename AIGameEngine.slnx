@@ -64,6 +64,7 @@
   <Project Path="tests/BehaviorGraphWatchProbe/BehaviorGraphWatchProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/StateTreeProbe/StateTreeProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/UiMenuProbe/UiMenuProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/UiPortableProbe/UiPortableProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectProbe/EffectProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectPortableProbe/EffectPortableProbe.csproj"><Build Project="false" /></Project>

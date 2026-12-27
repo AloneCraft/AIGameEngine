@@ -185,7 +185,7 @@ public sealed partial class Audio {
         if(this.Clips.TryGetValue(Sound,out var Cached)){ return Cached; }
         PcmClip?Clip=null;
         try {
-            if(!WavReader.TryRead(ReadSound(Sound),out Clip,out var Error)){
+            if(!WavReader.TryRead(GameFiles.Read(Sound)??throw new FileNotFoundException("The sound was not found.",Sound),out Clip,out var Error)){
                 Console.Error.WriteLine($"CGE-AUDIO-CLIP-REJECTED path={Sound} reason={Error}");
             }
         }
@@ -197,19 +197,6 @@ public sealed partial class Audio {
         }
         this.Clips[Sound]=Clip;
         return Clip;
-    }
-    private static byte[] ReadSound(string Sound){
-#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-        using var Embedded=typeof(Audio).Assembly.GetManifestResourceStream("Cge.Audio/"+Sound.Replace('\\','/'));
-        if(Embedded!=null){
-            using var Data=new MemoryStream();
-            Embedded.CopyTo(Data);
-            return Data.ToArray();
-        }
-        return File.ReadAllBytes(ContentRoot.Resolve(Sound));
-#else
-        return File.ReadAllBytes(Path.Combine(ContentRoot.Directory,Sound));
-#endif
     }
     private readonly record struct Request(string Sound,Entity Source,bool Local,float Volume);
 }

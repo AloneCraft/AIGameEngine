@@ -10,36 +10,12 @@ namespace CSharpGameEngine.Graphics.D3D12;
 /// ゲームを止める UI が開いている間は、開いた時の 3D の絵を 1 枚取っておいて敷き、3D を描き直さない。
 /// </summary>
 public sealed unsafe partial class StageRenderer {
-    /// <summary>
-    /// 絵を取っておく前に、同じ大きさで続けて描くフレームの数。間接光は前のフレームの結果を重ねて決めるので、
-    /// 起動した直後と大きさが変わった直後の絵を取ると、荒れた絵のまま止まってしまう。
-    /// </summary>
-    private const int FramesBeforeHold=60;
     private ID3D12Resource*HeldScene;
     private ID3D12Resource*OutputCopy;
-    /// <summary>取っておいた絵が、今の画面に使えるか。</summary>
-    private bool IsSceneKept;
-    private int FramesSinceResize;
+    private readonly SceneHold SceneHoldRule=new();
     public bool HoldsScene { get;set; }
     /// <summary>このフレームで、3D の絵をどう扱うか。</summary>
-    private StageSceneHold SceneHold{
-        get{
-            if(!this.HoldsScene||this.PresentationMode!=RenderPresentationMode.Lit){ return StageSceneHold.None; }
-            if(this.IsSceneKept){ return StageSceneHold.Show; }
-            if(this.FramesSinceResize<FramesBeforeHold){ return StageSceneHold.None; }
-            return StageSceneHold.Keep;
-        }
-    }
-    /// <summary>このフレームの扱いを記録に合わせる。描いた後に呼ぶ。</summary>
-    private void SettleSceneHold(StageSceneHold Done){
-        this.IsSceneKept=Done!=StageSceneHold.None;
-        if(Done!=StageSceneHold.Show){ this.FramesSinceResize=Math.Min(this.FramesSinceResize+1,FramesBeforeHold); }
-    }
-    /// <summary>画面の大きさが変わった。次に描く絵から取り直す。</summary>
-    private void ForgetHeldScene(){
-        this.IsSceneKept=false;
-        this.FramesSinceResize=0;
-    }
+    private StageSceneHold SceneHold=>this.SceneHoldRule.Next(this.HoldsScene&&this.PresentationMode==RenderPresentationMode.Lit);
     /// <summary>描き終えた 3D の絵を取っておく。画面の UI を重ねる前に呼ぶ。</summary>
     private void RecordKeepScene(){
         var Output=this.OpenOutput(out _);
@@ -95,7 +71,7 @@ public sealed unsafe partial class StageRenderer {
         Copy=Created;
     }
     private void ReleaseSceneHold(){
-        this.ForgetHeldScene();
+        this.SceneHoldRule.Forget();
         if(this.HeldScene!=null){ _=this.HeldScene->Release();this.HeldScene=null; }
         if(this.OutputCopy!=null){ _=this.OutputCopy->Release();this.OutputCopy=null; }
     }
