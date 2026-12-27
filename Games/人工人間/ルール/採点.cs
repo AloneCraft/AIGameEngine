@@ -64,6 +64,16 @@ internal static class 採点 {
         return new(表.名,表.取っておいた,大きい.Count,大外れ,小さい,小外れ,中央値(大きい),大きい.LastOrDefault(),最も);
     }
 
+    internal const int 見本の回数=200;
+
+    /// <summary>
+    /// 見本の調査の表の合格の線。正しい人口でも 20 回に 19 回は収まる揺れの範囲に入り、かつ単純な作り方の最も小さい外れより小さい。
+    /// </summary>
+    /// <param name="揺れ">小さい順に並べた、見本の揺れだけの外れ。</param>
+    internal static bool 見本の合格(表の結果 結果,double[]揺れ,double 単純の最小)=>結果.大きい欄>0&&結果.大きい欄の中央値<=揺れの上限(揺れ)&&結果.大きい欄の中央値<単純の最小;
+
+    internal static double 揺れの上限(double[]揺れ)=>揺れ[(揺れ.Length*19+19)/20-1];
+
     /// <summary>就業構造基本調査の 1 世帯が、市の何世帯分にあたるか。表の細かい欄の値と、愛知県で調べた戸数から見積もった［推定］。</summary>
     internal const int 見本の重み=200;
 

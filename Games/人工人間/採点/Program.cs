@@ -39,7 +39,7 @@ Parallel.For(0,種の数,new(){ MaxDegreeOfParallelism=同時 },番=>{
     var 人口=作る((ulong)番+1);
     var 作る時間=時.ElapsedMilliseconds;
     全部[番]=採点.する(人口,表,統計.町の名.Length);
-    見本の結果[番]=[..見本.Select(表=>(採点.比べる(表,表.数える(人口)),採点.見本の揺れ(表,人口,採点.見本の重み,40,new((ulong)番+1,20,0))))];
+    見本の結果[番]=[..見本.Select(表=>(採点.比べる(表,表.数える(人口)),採点.見本の揺れ(表,人口,採点.見本の重み,採点.見本の回数,new((ulong)番+1,20,0))))];
     if(番==0&&args[0]=="本命"){ 外れを並べる(人口); }
     if(番==0){ Console.WriteLine($"種 1: {人口.人.Length} 人、{人口.世帯.Length} 世帯（施設の {統計.施設の人} 人は 1 人ずつ数える）、作る {作る時間} ms、採点 {時.ElapsedMilliseconds-作る時間} ms"); }
 });
@@ -55,15 +55,26 @@ for(var 番=0;番<表.Count;番++){
     if(並び[0].取っておいた){ 名="（取っておいた）"+名; }
     Console.WriteLine($"| {名} | {並び[0].大きい欄} | {幅(並び.Select(static 一つ=>一つ.大きい欄の外れ))} | {並び[0].小さい欄} | {幅(並び.Select(static 一つ=>一つ.小さい欄の外れ))} | {並び.Min(static 一つ=>一つ.大きい欄の中央値):P1}〜{並び.Max(static 一つ=>一つ.大きい欄の中央値):P1} | {並び.Count(static 一つ=>一つ.合格)}/{種の数} |");
 }
-Console.WriteLine($"見本の調査の表。1 世帯が市の {採点.見本の重み} 世帯分を代表すると置いた。合格の線には入れていない。");
+// 比べる相手は、同じ種の数だけ作った単純な作り方のうち、最も外れの小さい物とする。
+var 単純=new double[種の数][];
+Parallel.For(0,種の数,番=>{
+    var 人口=作り方.作る((ulong)番+1);
+    単純[番]=[..見本.Select(表=>採点.比べる(表,表.数える(人口)).大きい欄の中央値)];
+});
+Console.WriteLine($"見本の調査の表。1 世帯が市の {採点.見本の重み} 世帯分を代表すると置いた。");
+Console.WriteLine("| 表 | 1,000以上の欄 | 外れの中央値 | 揺れの真ん中 | 揺れの上限（20回に19回） | 単純な作り方の外れ | 合格 |");
+Console.WriteLine("|---|---|---|---|---|---|---|");
+var 見本も合格=Enumerable.Repeat(true,種の数).ToArray();
 for(var 番=0;番<見本.Count;番++){
-    var 外れ=見本の結果.Select(一つ=>一つ[番].結果.大きい欄の中央値).ToArray();
-    var 揺れ=見本の結果.SelectMany(一つ=>一つ[番].揺れ).Order().ToArray();
-    Console.WriteLine($"  {見本[番].名}: 1,000以上の {見本の結果[0][番].結果.大きい欄} 欄の外れの中央値 {外れ.Min():P1}〜{外れ.Max():P1}。この住民から同じ大きさの見本を取り直した時の揺れは、真ん中 {揺れ[揺れ.Length/2]:P1}、20 回に 19 回は {揺れ[揺れ.Length*19/20]:P1} 以内");
+    var 最小=単純.Min(行=>行[番]);
+    var 一つ=見本の結果.Select(行=>行[番]).ToArray();
+    var 合格=一つ.Select(組=>採点.見本の合格(組.結果,組.揺れ,最小)).ToArray();
+    for(var 種=0;種<種の数;種++){ 見本も合格[種]&=合格[種]; }
+    Console.WriteLine($"| {見本[番].名} | {一つ[0].結果.大きい欄} | {割合の幅(一つ.Select(static 組=>組.結果.大きい欄の中央値))} | {割合の幅(一つ.Select(static 組=>採点.中央値([..組.揺れ])))} | {割合の幅(一つ.Select(static 組=>採点.揺れの上限(組.揺れ)))} | {割合の幅(単純.Select(行=>行[番]))} | {合格.Count(static 値=>値)}/{種の数} |");
 }
 Console.WriteLine($"あり得ない物: {全部.Sum(static 結果=>結果.あり得ない.Values.Sum())} 件 {string.Join("、",全部.SelectMany(static 結果=>結果.あり得ない).GroupBy(static 組=>組.Key).Select(static 組=>$"{組.Key} {組.Sum(static 一つ=>一つ.Value)}"))}");
 Console.WriteLine($"同じ家族の写し（3人以上の世帯）: {全部.Min(static 結果=>結果.写しの割合):P2}〜{全部.Max(static 結果=>結果.写しの割合):P2}");
-Console.WriteLine($"全部の線を通った住民: {全部.Count(static 結果=>結果.合格)}/{種の数}");
+Console.WriteLine($"全部の線を通った住民: {全部.Where((結果,番)=>結果.合格&&見本も合格[番]).Count()}/{種の数}");
 return 0;
 
 int 壊す(){
@@ -99,6 +110,11 @@ void 外れを並べる(人口 人口){
             if(Math.Abs(数[欄]-一つ.目標[欄])>線){ Console.WriteLine($"  外れ {一つ.名}: {一つ.欄の名[欄]}（統計 {一つ.目標[欄]:F0}、作った {数[欄]}）"); }
         }
     }
+}
+
+static string 割合の幅(IEnumerable<double>数){
+    var 並び=数.ToArray();
+    return $"{並び.Min():P1}〜{並び.Max():P1}";
 }
 
 static string 幅(IEnumerable<int>数){
