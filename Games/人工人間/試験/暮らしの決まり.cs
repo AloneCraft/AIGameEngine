@@ -7,6 +7,18 @@ public class 暮らしの決まり {
     private static readonly 人口 人口=共有.作り方.作る(1,100_000);
     private static readonly 人工人間.社会.暮らしの決まり 決まり=new(人口,共有.統計.産業の名.Length);
 
+    [Fact]public void 定数(){
+        // 学びの定数は、どの行き先でも、見込みの差として意味のある大きさに収まる
+        Assert.All(決まり.定数.SelectMany(static 一つ=>一つ),static 値=>Assert.InRange(値,-20_000,20_000));
+        // 大学院を出た人が 1 人もいない住民でも、壊れない
+        var 元=共有.作り方.作る(1,60_000);
+        for(var 番=0;番<元.人.Length;番++){
+            if(元.人[番].学歴==学歴.大学院){ 元.人[番].学歴=学歴.大学; }
+        }
+        人工人間.社会.暮らしの決まり いない=new(元,共有.統計.産業の名.Length);
+        Assert.All(いない.定数.SelectMany(static 一つ=>一つ),static 値=>Assert.InRange(値,-20_000,20_000));
+    }
+
     [Fact]public void 働くことを考える(){
         {
             // 考える割合は上限までに収まり、性ごとの違いは、この割合にだけ残る（定数は年齢だけで決まる）
