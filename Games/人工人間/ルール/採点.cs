@@ -64,7 +64,7 @@ internal static class 採点 {
         return new(表.名,表.取っておいた,大きい.Count,大外れ,小さい,小外れ,中央値(大きい),大きい.LastOrDefault(),最も);
     }
 
-    /// <summary>就業構造基本調査の 1 世帯が、市の何世帯分にあたるか。表の細かい欄の値から見積もった［仮定］。</summary>
+    /// <summary>就業構造基本調査の 1 世帯が、市の何世帯分にあたるか。表の細かい欄の値と、愛知県で調べた戸数から見積もった［推定］。</summary>
     internal const int 見本の重み=200;
 
     /// <summary>
