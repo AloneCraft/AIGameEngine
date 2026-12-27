@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-27T15:19:56Z",
+  "sourceFingerprint": "1d778eed3286eefb001dc6ce36f99fd8ff0402b248276c19418ac4dd07ab4639",
+  "freezeFingerprint": "e01e4ff496eb7b808443263eb40fc4a59d441346247d596e920bde14b85fcaf0",
+  "checks": [
+    "build",
+    "determinism-and-delta",
+    "zip-roundtrip-and-exclusions"
+  ],
+  "mutants": [
+    "skip-determinism-verify",
+    "ignore-seed",
+    "drop-orphaned-delta",
+    "match-by-name-instead-of-id",
+    "pack-includes-caches-and-media",
+    "extract-allows-raw-media"
+  ]
+}
