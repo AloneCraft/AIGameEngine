@@ -167,4 +167,43 @@ public class 動態の率 {
             Assert.Equal(率.働く見込みの動き(12*人工人間.動態の率.改善が続く年),率.働く見込みの動き(1200));
         }
     }
+
+    [Fact]public void 届け出に合わせる(){
+        var 所=Path.Combine(共有.根,"一宮市","届け出の純移動_2015-2019.csv");
+        double[][]五年=[[..Enumerable.Repeat(0.1,18)],[..Enumerable.Repeat(-0.1,18)]];
+        人工人間.動態の率.届け出に合わせる(五年,所);
+        string[][]行=[..File.ReadLines(所).Skip(1).Select(static 行=>行.Split(','))];
+        {
+            // 5 歳からの合計は、届け出と同じになる。男女の差のような形は、元のまま残る
+            var 合計=行.Where(static 値=>値[1]!="0").Sum(値=>double.Parse(値[2])*五年[Convert.ToInt32(値[0]=="女")][int.Parse(値[1])/5]);
+            Assert.Equal(行.Where(static 値=>値[1]!="0").Sum(static 値=>double.Parse(値[3])),合計,6);
+            Assert.Equal(0.2,五年[0][5]-五年[1][5],9);
+        }
+        {
+            // 0〜4 歳は届け出の値。85 歳からは変えない
+            Assert.Equal(253.0/7431*2,五年[0][0],9);
+            Assert.Equal(0.1,五年[0][17]);
+        }
+        {
+            // 届け出の表がなければ、何も変えない
+            double[][]元=[[..Enumerable.Repeat(0.1,18)],[..Enumerable.Repeat(0.1,18)]];
+            人工人間.動態の率.届け出に合わせる(元,所+".ない");
+            Assert.All(元.SelectMany(static 値=>値),static 値=>Assert.Equal(0.1,値));
+        }
+    }
+
+    [Fact]public void 純移動の中(){
+        double[]五年=[..Enumerable.Range(0,18).Select(static 番=>番*0.01)];
+        {
+            // 0〜4 歳の値は 2 歳まで、ほかの組の値は、その組の始めの年齢で、表と同じ
+            Assert.Equal(0,人工人間.動態の率.純移動の中(五年,2),9);
+            Assert.Equal(0.01,人工人間.動態の率.純移動の中(五年,5),9);
+            Assert.Equal(0.04,人工人間.動態の率.純移動の中(五年,20),9);
+        }
+        {
+            // 間は直線
+            Assert.Equal(0.045,人工人間.動態の率.純移動の中(五年,22.5),9);
+            Assert.Equal(0.005,人工人間.動態の率.純移動の中(五年,3.5),9);
+        }
+    }
 }

@@ -17,6 +17,8 @@ internal static class 振り返り {
     private sealed class 姿 {
         internal double 人口;
         internal readonly double[]年齢の組=new double[3];
+        /// <summary>［性×18＋5 歳ごとの年齢］。最後の区切りは 85 歳から。</summary>
+        internal readonly double[]性と5歳=new double[36];
         /// <summary>［性］［年齢の区切り］。就業者、15 歳以上の人。</summary>
         internal readonly double[][]働く=[new double[区切り.Length],new double[区切り.Length]];
         internal readonly double[][]人=[new double[区切り.Length],new double[区切り.Length]];
@@ -301,6 +303,7 @@ internal static class 振り返り {
             foreach(var 一人 in 人){
                 var 齢=一人.身元.年齢(月);
                 姿.人口++;
+                姿.性と5歳[一人.身元.性*18+Math.Min(齢/5,17)]++;
                 if(齢<15){
                     姿.年齢の組[0]++;
                 }else if(齢<65){
@@ -329,6 +332,7 @@ internal static class 振り返り {
         姿 姿=new(){ 人口=統計.総人口,産業=new double[統計.産業の名.Length] };
         for(var 齢=0;齢<=人口の統計.最高年齢;齢++){
             var 数=統計.年齢[0][齢]+統計.年齢[1][齢];
+            for(var 性=0;性<2;性++){ 姿.性と5歳[性*18+Math.Min(齢/5,17)]+=統計.年齢[性][齢]; }
             if(齢<15){
                 姿.年齢の組[0]+=数;
             }else if(齢<65){
@@ -440,6 +444,8 @@ internal static class 振り返り {
         行("15歳未満の割合",static 姿=>姿.年齢の組[0]/姿.年齢の組.Sum(),"P1");
         行("65歳以上の割合",static 姿=>姿.年齢の組[2]/姿.年齢の組.Sum(),"P1");
         行("一般世帯の数",static 姿=>姿.世帯,"N0");
+        double 年齢の外れ(Func<int,double>予測)=>Enumerable.Range(0,36).Sum(番=>Math.Abs(予測(番)-後.性と5歳[番]))/後.性と5歳.Sum();
+        Console.WriteLine($"| 性と5歳ごとの人口の外れ | {年齢の外れ(番=>結果[0].Average(姿=>姿.性と5歳[番])):P2} | {年齢の外れ(番=>結果[1].Average(姿=>姿.性と5歳[番])):P2} | {年齢の外れ(番=>前.性と5歳[番]):P2} | |");
         行("就業者",static 姿=>姿.働く.Sum(static 行_=>行_.Sum()),"N0");
         行("完全失業者",static 姿=>姿.失業,"N0");
         Console.WriteLine();

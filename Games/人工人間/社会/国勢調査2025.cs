@@ -28,10 +28,12 @@ internal static class 国勢調査2025 {
         ("夫婦の世帯の子の数の割合",true,0.015),
     ];
 
-    private static string 予測の場所=>Path.Combine(決まり.統計の根,"予測","2025年10月.csv");
+    /// <summary>名のない物が、表を開く前に記録した予測。名を付けた物は、開いた後に作り方を直した版で、目隠しの検証には数えない。</summary>
+    private static string 予測の場所(string 版の名)=>Path.Combine(決まり.統計の根,"予測",$"2025年10月{版の名}.csv");
 
     /// <summary>予測を書き出す。すでにあれば上書きせず、同じ値になるかだけを確かめる。</summary>
-    internal static int 予測する(int 人口の数,int くじの数){
+    internal static int 予測する(int 人口の数,int くじの数,string 版の名){
+        var 所=予測の場所(版の名);
         if(WorkerThreads.Count!=1){
             Console.Error.WriteLine($"{WorkerThreads.Variable}=1 を付けて動かす");
             return 2;
@@ -53,24 +55,24 @@ internal static class 国勢調査2025 {
             var 値=結果.Select(一つ=>一つ[鍵]).ToArray();
             行.Add(string.Create(CultureInfo.InvariantCulture,$"{鍵.Item1},{鍵.Item2},{値.Average():F5},{値.Min():F5},{値.Max():F5}"));
         }
-        if(File.Exists(予測の場所)){
-            var 同じ=File.ReadLines(予測の場所).SequenceEqual(行);
+        if(File.Exists(所)){
+            var 同じ=File.ReadLines(所).SequenceEqual(行);
             Console.WriteLine($"記録した予測と同じ: {同じ}");
             return Convert.ToInt32(!同じ);
         }
-        Directory.CreateDirectory(Path.GetDirectoryName(予測の場所)!);
-        File.WriteAllText(予測の場所,string.Join('\n',行)+"\n");
-        Console.WriteLine($"{結果.Length} 通りの平均を {予測の場所} に書いた");
+        Directory.CreateDirectory(Path.GetDirectoryName(所)!);
+        File.WriteAllText(所,string.Join('\n',行)+"\n");
+        Console.WriteLine($"{結果.Length} 通りの平均を {所} に書いた");
         return 0;
     }
 
     /// <summary>記録した予測を、国勢調査の一宮市の表と比べる。答えの年を 2020 にすると、採点の道具だけを試せる。</summary>
-    internal static int 採点する(int 答えの年){
+    internal static int 採点する(int 答えの年,string 版の名){
         var 答えの根=決まり.統計の根;
         if(答えの年!=2020){ 答えの根=Path.Combine(決まり.統計の根,$"{答えの年}年"); }
         var 前=表から(決まり.統計の根);
         var 後=表から(答えの根);
-        var 予測=File.ReadLines(予測の場所).Skip(1).Select(static 行=>行.Split(',')).ToDictionary(static 値=>(値[0],値[1]),static 値=>double.Parse(値[2],CultureInfo.InvariantCulture));
+        var 予測=File.ReadLines(予測の場所(版の名)).Skip(1).Select(static 行=>行.Split(',')).ToDictionary(static 値=>(値[0],値[1]),static 値=>double.Parse(値[2],CultureInfo.InvariantCulture));
         if(!予測.Keys.ToHashSet().SetEquals(後.Keys)||!前.Keys.ToHashSet().SetEquals(後.Keys)){ throw new InvalidDataException("予測と表の欄がそろっていない"); }
         var 流れ=配偶の流れ(前);
         var 進めた=年を進める(前);
