@@ -58,6 +58,8 @@
 
 出典：e-Stat の[2020年](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032118502&fileKind=1)、[2025年](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040503615&fileKind=1)など。2015、2016、2018、2019年も同じ種類の表があるが、まだ読んでいない。
 
+この件数だけでは、未婚者が減ったのか、市の外へ移ったのか、結婚する割合が変わったのかは分からない。年齢ごとの未婚者の数と、転入、転出を合わせて見る（[評価の決め方](Validation_Lv2.md)）。
+
 ## 出会いの場の統計
 
 | 年 | 値 | 対象 | 印 |
