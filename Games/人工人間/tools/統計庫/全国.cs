@@ -1,0 +1,140 @@
+using System.Text.RegularExpressions;
+using DuckDB.NET.Data;
+
+namespace 統計庫;
+
+/// <summary>全国の表の 1 行。鍵は、地域のほかの左の見出しをつないだ物。</summary>
+internal readonly record struct 地域の行(string コード,string 名,string 鍵,string[]値);
+
+/// <summary>全国の表の行を、ふつうの側と、保管場所の側に分ける。</summary>
+internal sealed partial class 行を分ける(Action<地域の行>ふつう,Action<地域の行>保管場所) {
+    internal const string 分からない="不明";
+    internal int ふつうの行{ get; private set; }
+    internal int 封印した行{ get; private set; }
+    internal int 分からない行{ get; private set; }
+    internal int 使わない行{ get; private set; }
+
+    [GeneratedRegex(@"^\d{5}(?=_|$)")]private static partial Regex コードの形();
+
+    /// <param name="始め">値の始まりの列。それより左が見出し。</param>
+    internal void 入れる(原本の行 行,IReadOnlyList<左の軸>左,int 始め,IReadOnlyList<int>値の列,封印 封印){
+        if(値の列.All(列=>string.IsNullOrWhiteSpace(行.欄(列)))){
+            this.使わない行++;
+            return;
+        }
+        var 見出し=行.値.AsSpan(0,Math.Min(始め,行.値.Length));
+        var コード=分からない;
+        foreach(var 文 in 見出し){
+            var 合う=コードの形().Match(表の形.整える(文));
+            if(合う.Success){
+                コード=合う.Value;
+                break;
+            }
+        }
+        var 名=string.Concat(左.Where(static 一つ=>一つ.軸=="地域名").Select(一つ=>行.欄(一つ.列)));
+        名=名[(名.IndexOf('_')+1)..];
+        var 鍵=string.Join('|',左.Where(static 一つ=>一つ.軸!="地域名").OrderBy(static 一つ=>一つ.軸,StringComparer.Ordinal).Select(一つ=>行.欄(一つ.列)));
+        地域の行 出=new(コード,名,鍵,[..値の列.Select(行.欄)]);
+        if(封印.封印した地域か(見出し)){
+            this.封印した行++;
+            保管場所(出);
+        }else if(コード==分からない||名.Length==0){
+            this.分からない行++;
+            保管場所(出);
+        }else if(名.StartsWith("（旧：",StringComparison.Ordinal)){
+            // 2000 年の市町村の範囲に組み替えた行。今の市町村の中身なので、足すと二重になる。
+            this.使わない行++;
+        }else{
+            this.ふつうの行++;
+            ふつう(出);
+        }
+    }
+}
+
+/// <summary>2020 年の国勢調査の、全国の市区町村の表。見出しの意味は、一宮市で確かめた物をそのまま使う。</summary>
+internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
+    private const string 列の宣言="(地域コード varchar,地域名 varchar,鍵 varchar,列 integer,文字 varchar)";
+    private string ふつう=>Path.Combine(ふつうの根,"元_全国");
+    private string 保管=>Path.Combine(保管の根,"元_全国");
+    private string 場所=>Path.Combine(ふつうの根,"全国.duckdb");
+
+    internal static bool 対象か(資料 一つ,封印 封印)=>一つ.調査=="国勢調査"&&一つ.終わり==new DateOnly(2020,10,1)&&一つ.細かさ=="市区町村"&&封印.調べる(一つ)==扱い.ふつう;
+
+    /// <summary>1 つの表を、2 つの側に分けて書く。分からない行があれば、保管場所へ書いてから止まる。</summary>
+    internal 行を分ける 入れる(string 資料,表の形 形,IEnumerable<string[]>行,封印 封印){
+        Directory.CreateDirectory(this.ふつう);
+        Directory.CreateDirectory(this.保管);
+        using var 線=new DuckDBConnection("Data Source=:memory:");
+        線.Open();
+        庫.実行(線,$"set threads=2;create table ふつう{列の宣言};create table 保管{列の宣言}");
+        行を分ける 分け;
+        読んだ表 結果;
+        using(var ふつうへ=線.CreateAppender("ふつう")){
+            using var 保管へ=線.CreateAppender("保管");
+            int[]値の列=[];
+            分け=new(一つ=>足す(ふつうへ,値の列,一つ),一つ=>足す(保管へ,値の列,一つ));
+            結果=形.全国を読む(行,封印,(行,左,始め,列)=>{
+                値の列=列;
+                分け.入れる(行,左,始め,列,封印);
+            });
+        }
+        if(結果.指紋!=形.指紋){ throw new InvalidDataException($"{資料}: 見出しが登録と違う"); }
+        書く(線,"保管",Path.Combine(this.保管,資料+".parquet"));
+        if(分け.分からない行>0){ throw new InvalidDataException($"{資料}: どの地域か分からない行が {分け.分からない行} ある。保管場所へ入れて止める"); }
+        書く(線,"ふつう",Path.Combine(this.ふつう,資料+".parquet"));
+        return 分け;
+        static void 足す(DuckDBAppender 先,int[]列,地域の行 一つ){
+            for(var 番=0;番<列.Length;番++){ 先.CreateRow().AppendValue(一つ.コード).AppendValue(一つ.名).AppendValue(一つ.鍵).AppendValue(列[番]).AppendValue(一つ.値[番]).EndRow(); }
+        }
+    }
+
+    private static void 書く(DuckDBConnection 線,string 表,string 先){
+        if(File.Exists(先)){
+            if(庫.数(線,$"select count(*) from ((from {表} except all from read_parquet({庫.文字(先)})) union all (from read_parquet({庫.文字(先)}) except all from {表}))")!=0){ throw new InvalidDataException($"{Path.GetFileName(先)}: 前に入れた物と違う。上書きしないで止める"); }
+            return;
+        }
+        庫.実行(線,$"copy (from {表} order by 地域コード,鍵,列) to {庫.文字(先+".途中")} (format parquet)");
+        File.Move(先+".途中",先);
+    }
+
+    /// <summary>ふつうの側だけから、データベースを作る。</summary>
+    internal void 作る(string 一宮市の庫){
+        var 途中=this.場所+".途中";
+        File.Delete(途中);
+        using(var 線=new DuckDBConnection($"Data Source={途中}")){
+            線.Open();
+            庫.実行(線,$"attach {庫.文字(一宮市の庫)} as 一宮 (read_only)");
+            庫.実行(線,$"create temp view 元 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet({庫.文字(Path.Combine(this.ふつう,"*.parquet"))},filename=true)");
+            庫.実行(線,読む("全国.sql"));
+            var 悪い=庫.文の列(線,"select 内容 from 止まる理由 order by 内容 limit 40");
+            if(悪い.Count>0){ throw new InvalidDataException("検算に外れた。\n"+string.Join('\n',悪い)); }
+            庫.実行(線,"detach 一宮;checkpoint");
+        }
+        File.Move(途中,this.場所,true);
+    }
+
+    /// <summary>
+    /// 保管場所の中だけで、市区町村の和と県の値、県の和と全国の値が合うかを調べる。返すのは、調べた組の数と合わない組の数だけで、値は返さない。
+    /// </summary>
+    internal List<(string 資料,string 段,long 調べた数,long 合わない数)>和を確かめる(){
+        using var 線=new DuckDBConnection("Data Source=:memory:");
+        線.Open();
+        庫.実行(線,$"attach {庫.文字(this.場所)} as 全 (read_only)");
+        庫.実行(線,$"create view 元 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet([{庫.文字(Path.Combine(this.ふつう,"*.parquet"))},{庫.文字(Path.Combine(this.保管,"*.parquet"))}],filename=true)");
+        return [..庫.行(線,読む("全国の和.sql")).Select(static 行=>(行[0],行[1],long.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture),long.Parse(行[3],System.Globalization.CultureInfo.InvariantCulture)))];
+    }
+
+    internal DuckDBConnection 開く(){
+        if(!File.Exists(this.場所)){ throw new FileNotFoundException("全国のデータベースがまだない。先に「全国を作る」を動かす"); }
+        var 線=new DuckDBConnection($"Data Source={this.場所};ACCESS_MODE=READ_ONLY");
+        線.Open();
+        庫.実行(線,"set enable_external_access=false;set lock_configuration=true");
+        return 線;
+    }
+
+    internal static string 読む(string 名){
+        using var 口=typeof(庫).Assembly.GetManifestResourceStream(名)!;
+        using var 読=new StreamReader(口);
+        return 読.ReadToEnd();
+    }
+}

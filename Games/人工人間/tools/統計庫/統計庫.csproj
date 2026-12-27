@@ -12,6 +12,8 @@
     <Compile Include="*.cs" />
     <EmbeddedResource Include="作る.sql" LogicalName="作る.sql" />
     <EmbeddedResource Include="埋める.sql" LogicalName="埋める.sql" />
+    <EmbeddedResource Include="全国.sql" LogicalName="全国.sql" />
+    <EmbeddedResource Include="全国の和.sql" LogicalName="全国の和.sql" />
     <InternalsVisibleTo Include="統計庫の試験" />
     <PackageReference Include="DuckDB.NET.Data.Full" Version="2.0.1" />
     <!-- 2007 年ごろまでの、古い形式の表計算のファイルを読む。 -->

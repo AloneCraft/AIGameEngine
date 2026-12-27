@@ -6,7 +6,8 @@ Console.OutputEncoding=Encoding.UTF8;
 var 根=Path.GetDirectoryName(この場所())!;
 var 統計の根=Path.GetFullPath(Path.Combine(根,"..","..","統計"));
 var 帳=new 帳簿(Path.Combine(根,"帳簿"));
-var 普段=new 庫(Path.Combine(統計の根,"庫"));
+var 普段の所=Path.Combine(統計の根,"庫");
+var 普段=new 庫(普段の所);
 try{
     return await (args switch{
         ["確かめる"]=>Task.FromResult(確かめる()),
@@ -22,6 +23,10 @@ try{
         ["書き出す",var 先]=>Task.FromResult(書き出す(先,null)),
         ["書き出す",var 先,"1" or "2"]=>Task.FromResult(書き出す(先,args[2][0]-'0')),
         ["問い合わせる",var 文]=>Task.FromResult(問い合わせる(文)),
+        ["全国を取り込む"]=>Task.FromResult(全国を取り込む()),
+        ["全国を作る"]=>Task.FromResult(全国を作る()),
+        ["全国に問い合わせる",var 文]=>Task.FromResult(全国に問い合わせる(文)),
+        ["隠して当てる"]=>Task.FromResult(全国で試す()),
         ["取っておく表を移す"]=>Task.FromResult(取っておく表を移す()),
         _=>Task.FromResult(使い方()),
     });
@@ -49,6 +54,11 @@ int 使い方(){
           書き出す <フォルダー> [版]
                                   ゲームが読む形の CSV を書く。版を書かない時は、帳簿の「使う版」で決めた物。版 1 は手で写した前の物、版 2 は直した方法
           問い合わせる <文>       読むだけで開き、ほかのファイルへの道を閉じて、結果を表示する
+
+          全国を取り込む          2020 年の国勢調査の、全国の市区町村の行を入れる。封印した地域の行は、保管場所へ分ける
+          全国を作る              全国のデータベースを作り、市区町村の和と県の値を、保管場所の中で比べる
+          全国に問い合わせる <文> 全国のデータベースを読むだけで開き、結果を表示する
+          隠して当てる            全国の市区町村をわざと隠し、合計とほかの地域の形から当てて、外れと幅を測る
 
         封印した物を扱う（環境変数 {保管場所.変数} に、リポジトリの外の保管場所を書いた人だけ）
 
@@ -193,6 +203,54 @@ int 書き出す(string 先,int?版){
 
 int 問い合わせる(string 文){
     using var 線=普段.開く();
+    foreach(var 行 in 庫.行(線,文,static 名=>Console.WriteLine(string.Join('\t',名)))){ Console.WriteLine(string.Join('\t',行)); }
+    return 0;
+}
+
+int 全国を取り込む(){
+    var 箱=保管();
+    全国の庫 先=new(普段の所,Path.Combine(箱.根,"庫"));
+    var 対象=帳.資料.Values.Where(一つ=>全国の庫.対象か(一つ,帳.封印)).ToArray();
+    var 悪い=0;
+    Parallel.ForEach(対象,new ParallelOptions{ MaxDegreeOfParallelism=2 },一つ=>{
+        try{
+            using(var 流=File.OpenRead(箱.原本(一つ))){
+                if(Convert.ToHexStringLower(SHA256.HashData(流))!=帳.控え.GetValueOrDefault(一つ.名)?.指紋){ throw new InvalidDataException("原本の指紋が、帳簿にないか、帳簿と違う"); }
+            }
+            var 分け=先.入れる(一つ.名,帳.形[一つ.名].Single(),原本.行(箱.原本(一つ)),帳.封印);
+            Console.WriteLine($"{一つ.名}: ふつうの側 {分け.ふつうの行} 行、保管場所の側 {分け.封印した行} 行、使わない行 {分け.使わない行}");
+        }catch(Exception 失敗)when(失敗 is InvalidDataException or IOException or InvalidOperationException){
+            Interlocked.Increment(ref 悪い);
+            Console.WriteLine($"{一つ.名}: 止めた。{失敗.Message}");
+        }
+    });
+    Console.WriteLine($"{対象.Length} 表のうち {対象.Length-悪い} 表が入っている");
+    return Math.Min(悪い,1);
+}
+
+int 全国を作る(){
+    全国の庫 先=new(普段の所,Path.Combine(保管().根,"庫"));
+    先.作る(Path.Combine(普段の所,"統計.duckdb"));
+    using(var 線=先.開く()){
+        foreach(var 行 in 庫.行(線,"select 段,count(*) from 地域.市区町村 group by 段 order by 2")){ Console.WriteLine($"{行[0]}: {行[1]}"); }
+        Console.WriteLine($"値 {庫.数(線,"select count(*) from 値")} 欄");
+    }
+    var 合わない=0L;
+    foreach(var (資料,段,調べた数,合わない数) in 先.和を確かめる()){
+        合わない+=合わない数;
+        Console.WriteLine($"{資料}、{段}: {調べた数} 組を調べ、合わない組 {合わない数}");
+    }
+    return (int)Math.Min(合わない,1);
+}
+
+int 全国で試す(){
+    using var 線=new 全国の庫(普段の所,"").開く();
+    隠して当てる.する(線,Console.Out);
+    return 0;
+}
+
+int 全国に問い合わせる(string 文){
+    using var 線=new 全国の庫(普段の所,"").開く();
     foreach(var 行 in 庫.行(線,文,static 名=>Console.WriteLine(string.Join('\t',名)))){ Console.WriteLine(string.Join('\t',行)); }
     return 0;
 }

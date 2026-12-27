@@ -97,7 +97,12 @@ internal sealed class 表の形 {
 
     internal 読んだ表 読む(string 所,封印 封印)=>this.読む(原本.行(所,this.シート),封印);
 
-    internal 読んだ表 読む(IEnumerable<string[]>元,封印 封印){
+    /// <summary>全国の表を読む。見出しだけを返し、値の行は、行を分ける所へ 1 行ずつ渡す。</summary>
+    internal 読んだ表 全国を読む(IEnumerable<string[]>元,封印 封印,Action<原本の行,左の軸[],int,int[]>行ごと)=>this.読む(元,封印,行ごと);
+
+    internal 読んだ表 読む(IEnumerable<string[]>元,封印 封印)=>this.読む(元,封印,null);
+
+    private 読んだ表 読む(IEnumerable<string[]>元,封印 封印,Action<原本の行,左の軸[],int,int[]>?行ごと){
         読んだ表 出=new();
         var 行=元.Select(static (値,番)=>new 原本の行(番+1,値));
         if(this.種類=="市の生命表"){
@@ -114,6 +119,7 @@ internal sealed class 表の形 {
         左の軸[]左の列=[];
         var 名の位置=-1;
         var 始め=0;
+        int[]?値の列=null;
         foreach(var 一行 in 行){
             if(名の位置<0||前.Count<=名の位置+上の範囲){
                 // 見出しが終わる前に市の行が来たら、形が違う。封印した行を見出しに混ぜない。
@@ -127,6 +133,12 @@ internal sealed class 表の形 {
                     throw new InvalidDataException($"見出しの目印「{this.目印}」がない");
                 }
                 if(名の位置>=0&&前.Count==名の位置+上の範囲+1){ this.上を読む(前,名の位置,始め,出); }
+                continue;
+            }
+            if(行ごと is not null){
+                値の列??=[..出.上.Select(static 一つ=>一つ.列).Distinct()];
+                行ごと(一行,左の列,始め,値の列);
+                出.行の数++;
                 continue;
             }
             // 人数の値が、たまたま封印した地域の番号と同じことがある。見出しの列だけを調べる。
