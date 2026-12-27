@@ -138,7 +138,7 @@
     {
       "id": "jump",
       "stage": 3,
-      "purpose": "カメラを飛ばした 1 コマ目から、物と光の位置が合う。前の場所の名残は、8～20 コマで 1 % 以下になる（今の動き）",
+      "purpose": "カメラを飛ばした 1 コマ目から、物と光の位置が合う。前の場所の名残は、5 コマ以内で 1 % 以下になる。落ち着いた後の絵は、間接光の履歴でほとんど揺れない（今の動き）",
       "needs": [
         "build-probe",
         "build-game"
@@ -167,14 +167,14 @@
           "value": 1
         },
         {
-          "measure": "leftoverPercentFrame2",
-          "op": "ge",
-          "value": 1.8
+          "measure": "settledFlickerPercent",
+          "op": "le",
+          "value": 1.5
         },
         {
           "measure": "leftoverPercentFrame2",
           "op": "le",
-          "value": 3.5
+          "value": 1.5
         },
         {
           "measure": "leftoverPercentFrame30",
@@ -188,13 +188,8 @@
         },
         {
           "measure": "framesUntilOnePercent",
-          "op": "ge",
-          "value": 8
-        },
-        {
-          "measure": "framesUntilOnePercent",
           "op": "le",
-          "value": 20
+          "value": 5
         }
       ]
     },
