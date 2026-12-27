@@ -272,7 +272,6 @@ internal static class NavMeshBuilder {
         }
         public void FilterLedges(){
             // 隣の柱の判定は、この関数が書き換える前の値で行う(順序に依存しない)。
-            var Remove=new bool[this.Columns.Length];
             List<(int Column,int Span)>Ledges=[];
             for(var Z=0;Z<this.Depth;Z++){
                 for(var X=0;X<this.Width;X++){

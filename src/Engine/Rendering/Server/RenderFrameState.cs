@@ -109,6 +109,8 @@ internal sealed class RenderFrameState {
         &&!this.HasScreenPanels
         &&this.Canvases.Count==0
         &&this.ParticleFields is null
+        &&this.GasVolumes.Length==0
+        &&!this.Effects.IsGiven
         &&this.LightOrder.Count==0
         &&this.TouchedObjectIndices.Count==0&&this.TouchedSelectionIndices.Count==0&&this.TouchedVisibilityIndices.Count==0&&this.TouchedEmissiveIndices.Count==0
         &&this.TouchedSkinMeshes.Count==0;
@@ -443,6 +445,7 @@ internal sealed class RenderFrameState {
         this.ScreenPanels.Clear();
         this.ParticleFields=null;
         this.GasVolumes=[];
+        this.Effects=default;
         this.OverlayTriangleCount=0;
         this.OverlayLineCount=0;
         this.CameraPreviewCount=0;

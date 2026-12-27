@@ -19,9 +19,6 @@
     <ProjectReference Include="../../src/Engine/Engine.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Windowsのテスト" />
-  </ItemGroup>
-  <ItemGroup>
     <!-- ADR-0070 B1: the runtime view reads the editor's scene JSON with the generator's own reader. -->
     <Compile Include="../../src/SceneModel/Json/SceneJson.cs" Link="SceneJson/SceneJson.cs" />
     <Compile Include="../../src/SceneModel/Json/SceneJsonReader.cs" Link="SceneJson/SceneJsonReader.cs" />

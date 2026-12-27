@@ -106,5 +106,7 @@
     <Project Path="Games/灯守の旅/灯守の旅.csproj"><Build Project="false" /></Project>
     <Project Path="Games/灯守の旅/試験/試験.csproj"><Build Project="false" /></Project>
   </Folder>
+  <Folder Name="/Trials/">
+    <Project Path="trials/shared/採点.csproj"><Build Project="false" /></Project>
+  </Folder>
 </Solution>
-

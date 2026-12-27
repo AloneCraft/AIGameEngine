@@ -33,7 +33,7 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
     public bool Equals(SnapshotSchemaMap Other)=>this.Key==Other.Key;
     public override bool Equals(object?Other)=>Other is SnapshotSchemaMap Map&&this.Equals(Map);
     public override int GetHashCode()=>StringComparer.Ordinal.GetHashCode(this.Key);
-    internal static SnapshotSchemaMap Build(Compilation Compilation,ImmutableArray<GameSystemResult>Systems,ImmutableArray<SceneEmitModel>Scenes,ImmutableArray<SceneRuntimeComponentPair>Pairs){
+    internal static SnapshotSchemaMap Build(Compilation Compilation,ImmutableArray<GameSystemResult>Systems,ImmutableArray<SceneEmitModel>Scenes,ImmutableArray<SceneRuntimeComponentPair>Pairs,bool?SnapshotRequiredOverride=null){
         var Names=new HashSet<string>(StringComparer.Ordinal);
         foreach(var System in Systems){ foreach(var Method in System.Methods){ foreach(var Component in Method.Components){ Names.Add(Component.TypeFullyQualifiedName); }foreach(var Relation in Method.Relations){ Names.Add(Relation.ComponentTypeFullyQualifiedName); } } }
         Names.Add(GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName);
@@ -82,8 +82,34 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
                 // 出力対象のComponentに限り、Emitterがビルド診断にする。
             }
         }
-        var Required=Compilation.SyntaxTrees.Any(Tree=>RequiresSnapshot(Compilation,Tree));
+        bool Required;
+        if(SnapshotRequiredOverride.HasValue){
+            Required=SnapshotRequiredOverride.Value;
+        }else{
+            Required=Compilation.SyntaxTrees.Any(Tree=>RequiresSnapshot(Compilation,Tree));
+        }
         return new SnapshotSchemaMap(Expressions,Writers,Readers,TypeIds,TransientTypes,OutsideCellTypes,DerivedTypes,Required,ProfileExpressions,ProfileName);
+    }
+    internal static bool IsSnapshotInvocationCandidate(SyntaxNode Node){
+        if(Node is not InvocationExpressionSyntax Invocation){ return false; }
+        var Name=Invocation.Expression switch{
+            MemberAccessExpressionSyntax Access=>Access.Name.Identifier.ValueText,
+            MemberBindingExpressionSyntax Binding=>Binding.Name.Identifier.ValueText,
+            IdentifierNameSyntax Identifier=>Identifier.Identifier.ValueText,
+            _=>string.Empty,
+        };
+        return IsSnapshotMethod(Name);
+    }
+    internal static bool IsWorldSnapshotInvocation(GeneratorSyntaxContext Context,CancellationToken CancellationToken){
+        if(Context.Node is not InvocationExpressionSyntax Invocation){ return false; }
+        ITypeSymbol?Receiver=Invocation.Expression switch{
+            MemberAccessExpressionSyntax Access=>Context.SemanticModel.GetTypeInfo(Access.Expression,CancellationToken).Type,
+            MemberBindingExpressionSyntax=>Invocation.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstOrDefault() is {}Conditional?Context.SemanticModel.GetTypeInfo(Conditional.Expression,CancellationToken).Type:null,
+            IdentifierNameSyntax=>Context.SemanticModel.GetEnclosingSymbol(Invocation.SpanStart,CancellationToken)?.ContainingType,
+            _=>null,
+        };
+        if(Receiver is INamedTypeSymbol Nullable&&Nullable.OriginalDefinition.SpecialType==SpecialType.System_Nullable_T){ Receiver=Nullable.TypeArguments[0]; }
+        return Receiver?.ToDisplayString()=="CSharpGameEngine.Entities.World";
     }
     private static string ProfileExpressionPart(string Template)=>string.Join(" + VectorName + ",Template.Split(SnapshotShapeBuilder.ProfileVectorMarker).Select(static Part=>SymbolDisplay.FormatLiteral(Part,true)));
     private static bool RequiresSnapshot(Compilation Compilation,SyntaxTree Tree){

@@ -21,8 +21,8 @@ public sealed partial class DeterministicPhysicsWorld {
         internal bool Seen;
     }
 
-    /// <summary>世界に固定した関節の相手。動かない剛体として扱う。</summary>
-    private static readonly Body Ground=new(new PhysicsBodyDescription(default,0,new Collider(),null,Logical.Vector3.Zero,LogicalQuaternion.Identity,PhysicsVelocity.Zero),null);
+    /// <summary>世界に固定した関節の相手。動かない剛体としてワールド単位で所有する。</summary>
+    private readonly Body Ground=new(new PhysicsBodyDescription(default,0,new Collider(),null,Logical.Vector3.Zero,LogicalQuaternion.Identity,PhysicsVelocity.Zero),null);
     /// <summary>安定 ID の順。解く順番を、足した順に頼らせない。</summary>
     private readonly SortedList<ulong,JointConstraint>Joints=[];
     private readonly Dictionary<Entity,ulong>JointIdByEntity=[];
@@ -37,7 +37,7 @@ public sealed partial class DeterministicPhysicsWorld {
     public PhysicsUpdateStatus UpsertJoint(in PhysicsJointDescription Description,uint SnapshotRevision=0){
         var Settings=Description.Settings;
         if(!this.TryFindBody(Description.First,out var First)){ return PhysicsUpdateStatus.InvalidInput; }
-        var Second=Ground;
+        var Second=this.Ground;
         if(Description.Second!=default&&!this.TryFindBody(Description.Second,out Second!)||ReferenceEquals(First,Second)
             ||!Enum.IsDefined(Settings.Type)
             ||Settings.MinimumAngle>Settings.MaximumAngle||Settings.MinimumDistance>Settings.MaximumDistance
@@ -70,7 +70,10 @@ public sealed partial class DeterministicPhysicsWorld {
         Joint.First=First;
         Joint.Second=Second;
         // 設定が変わったら（モーターを回す、範囲を変える）、眠っている物も動き出す。復元した直後は、保存した眠りのままにする。
-        if(!Restored||SnapshotRevision==0){ First.WakeRequested=Second.WakeRequested=true; }
+        if(!Restored||SnapshotRevision==0){
+            First.WakeRequested=true;
+            if(!ReferenceEquals(Second,this.Ground)){ Second.WakeRequested=true; }
+        }
         this.RefreshJoinedPairs();
         return PhysicsUpdateStatus.Success;
     }
@@ -79,7 +82,8 @@ public sealed partial class DeterministicPhysicsWorld {
         if(!this.JointIdByEntity.Remove(Entity,out var Id)){ return false; }
         var Joint=this.Joints[Id];
         this.Joints.Remove(Id);
-        Joint.First.WakeRequested=Joint.Second.WakeRequested=true;
+        Joint.First.WakeRequested=true;
+        if(!ReferenceEquals(Joint.Second,this.Ground)){ Joint.Second.WakeRequested=true; }
         this.RefreshJoinedPairs();
         return true;
     }
@@ -127,7 +131,7 @@ public sealed partial class DeterministicPhysicsWorld {
     private void RefreshJoinedPairs(){
         this.JoinedPairs.Clear();
         foreach(var Joint in this.Joints.Values){
-            if(Joint.Broken||Joint.Settings.CollideConnected||ReferenceEquals(Joint.Second,Ground)){ continue; }
+            if(Joint.Broken||Joint.Settings.CollideConnected||ReferenceEquals(Joint.Second,this.Ground)){ continue; }
             this.JoinedPairs.Add(PairKey(Joint.First,Joint.Second));
         }
     }

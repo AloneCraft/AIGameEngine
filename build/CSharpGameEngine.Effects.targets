@@ -15,10 +15,10 @@
       <_CgeEffectSign Include="$(CompilerGeneratedFilesOutputPath)\**\GameSystem.EffectKernels.g.cs;$(CgeEffectIntermediateDirectory)*.cgeshaderartifact" />
     </ItemGroup>
   </Target>
-  <Target Name="CompileCgeEffects" AfterTargets="FindCgeEffects" DependsOnTargets="BuildCgeShaderGraphCli" Condition="'@(_CgeEffectSign)' != ''"
-          Inputs="@(IntermediateAssembly);$(CgeShaderGraphCliExe)" Outputs="$(CgeEffectIntermediateDirectory)effects.stamp">
+  <Target Name="CompileCgeEffects" AfterTargets="FindCgeEffects" DependsOnTargets="_CgeEnsureCgeTool" Condition="'@(_CgeEffectSign)' != ''"
+          Inputs="@(IntermediateAssembly);$(CgeToolDll)" Outputs="$(CgeEffectIntermediateDirectory)effects.stamp">
     <MakeDir Directories="$(CgeEffectIntermediateDirectory)" />
-    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(CgeShaderGraphCliExe)&quot; shader-graph build-effects &quot;@(IntermediateAssembly)&quot; &quot;$(CgeEffectIntermediateDirectory).&quot; &quot;$(CgeShaderConfiguration)&quot;" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="dotnet &quot;$(CgeToolDll)&quot; shader-graph build-effects &quot;@(IntermediateAssembly)&quot; &quot;$(CgeEffectIntermediateDirectory).&quot; &quot;$(CgeShaderConfiguration)&quot;" />
     <Touch Files="$(CgeEffectIntermediateDirectory)effects.stamp" AlwaysCreate="true" />
   </Target>
   <Target Name="CopyCgeEffects" AfterTargets="CompileCgeEffects" DependsOnTargets="CompileCgeEffects"

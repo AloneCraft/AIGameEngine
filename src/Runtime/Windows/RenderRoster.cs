@@ -510,17 +510,19 @@ internal sealed partial class RenderRoster {
             Renderer.RemoveObject(ObjectIndex);
         }
         Host.UnregisterRenderObject(Source,ObjectIndex);
-        this.Bound.Remove(Source);
-        this.PlacedParts.Remove(Source);
-        this.PlacedValuesOf.Remove(Source);
-        if(this.GeneratedOwners.Remove(Source,out var Generated)){ this.FreeGenerated.Push(Generated); }
-        this.PluginOwners.Remove(Source);
-        this.ReleaseBentMesh(Source);
-        if(!Host.HasRenderObjects(Source)&&this.OwnSurfaces.Remove(Source,out var Parts)){
-            foreach(var (Index,_,_) in Parts.Values){ this.FreeSurfaces.Push(Index); }
-            this.OwnLists.Remove(Source);
+        if(!Host.HasRenderObjects(Source)){
+            this.Bound.Remove(Source);
+            this.PlacedParts.Remove(Source);
+            this.PlacedValuesOf.Remove(Source);
+            if(this.GeneratedOwners.Remove(Source,out var Generated)){ this.FreeGenerated.Push(Generated); }
+            this.PluginOwners.Remove(Source);
+            this.ReleaseBentMesh(Source);
+            if(this.OwnSurfaces.Remove(Source,out var Parts)){
+                foreach(var (Index,_,_) in Parts.Values){ this.FreeSurfaces.Push(Index); }
+                this.OwnLists.Remove(Source);
+            }
+            if(this.SurfaceOwners.Remove(Source,out var Surface)){ this.FreeSurfaces.Push(Surface); }
         }
-        if(!Host.HasRenderObjects(Source)&&this.SurfaceOwners.Remove(Source,out var Surface)){ this.FreeSurfaces.Push(Surface); }
         if(this.SkeletalOwners.TryGetValue(Source,out var Owner)&&!Host.HasRenderObjects(Source)){
             // スケルタルEntityの最後のオブジェクトを破棄する。メッシュとマテリアルは次の同アセットEntity用に保持する。
             this.SkeletalOwners.Remove(Source);

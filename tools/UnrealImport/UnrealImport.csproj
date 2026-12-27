@@ -8,8 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- 変換先のゲームが持つ「UE と同じ名前の関数」の一覧を、C# のソースから読む。 -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
-    <PackageReference Include="System.IO.Hashing" Version="10.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="System.IO.Hashing" />
   </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="UnrealImportのテスト" /></ItemGroup>
   <ItemGroup>

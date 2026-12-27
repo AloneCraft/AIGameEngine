@@ -5,13 +5,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <!-- 元の試験は、出力先から上へたどってゲームの場所を探す。 -->
-    <OutputPath>..\..\Games\灯守の旅\obj\採点\</OutputPath>
+    <!-- 元の試験は、出力先から上へたどってゲームの場所を探す。既定は従来互換だが、プロパティで上書き可能にする。 -->
+    <OutputPath Condition="'$(OutputPath)' == ''">..\..\Games\灯守の旅\obj\採点\</OutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

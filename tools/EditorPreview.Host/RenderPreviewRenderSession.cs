@@ -97,28 +97,32 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
 
         Dictionary<string,int>ReplacementIndices=BuildObjectIndices(Scene);
         RenderServer Prior=this.Active;
+        // 同一 HWND に D3D12 SwapChain を 2 つ同時作成できないため旧サーバーを先に解放する。
+        // 新規生成に失敗した場合は例外を再送出する前にセッション状態を明示クリアする。
         this.Server=null;
         Prior.Dispose();
         this.LastFrameHash=string.Empty;
         this.CameraPreviewDiagnosticsValue=[];
-        RenderServer Replacement=CreateServer(
-            this.SurfaceHandle,this.Width,this.Height,this.DeviceOptions,
-            this.ShaderArtifactPath,Scene,out RenderPreviewSkeletalAsset?ReplacementSkeletal,out RenderPreviewStaticAsset?ReplacementStatic,this.Skeletal,this.StaticAsset);
+        RenderServer?Replacement=null;
         try {
+            Replacement=CreateServer(
+                this.SurfaceHandle,this.Width,this.Height,this.DeviceOptions,
+                this.ShaderArtifactPath,Scene,out RenderPreviewSkeletalAsset?ReplacementSkeletal,out RenderPreviewStaticAsset?ReplacementStatic,this.Skeletal,this.StaticAsset);
             // StageRenderer の構築でスワップチェーンがクリアされる場合がある。置き換え後のフレーム全体を Present し、
-            // セッションに公開してから、HWND が後の WPF 描画 tick を待つ状態にならないようにする。
-            // 初期化時のクリア画面を表示している間に待ち状態が発生するのを防ぐ。
+            // セッションに公開してから、HWND が後の描画 tick を待つ状態にならないようにする。
             if(this.LastLighting is{ }Lighting){ RenderPreviewLightingApplier.Apply(Replacement,Lighting,ApplyEnvironment:true); }
             Replacement.RenderFrame(CaptureForVerification:false);
             this.Server=Replacement;
+            this.ObjectIndices=ReplacementIndices;
+            this.Skeletal=ReplacementSkeletal;
+            this.StaticAsset=ReplacementStatic;
+            this.AppliedEnvironmentRevision=this.LastLighting?.EnvironmentRevision??int.MinValue;
         } catch {
-            Replacement.Dispose();
+            Replacement?.Dispose();
+            this.Server=null;
+            this.ObjectIndices=[];
             throw;
         }
-        this.ObjectIndices=ReplacementIndices;
-        this.Skeletal=ReplacementSkeletal;
-        this.StaticAsset=ReplacementStatic;
-        this.AppliedEnvironmentRevision=this.LastLighting?.EnvironmentRevision??int.MinValue;
     }
 
     public void UpdateFrame(RenderPreviewFrame Frame){

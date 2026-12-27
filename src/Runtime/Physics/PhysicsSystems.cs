@@ -45,8 +45,13 @@ internal struct PhysicsBodySync:ISystem {
     }
     /// <summary>親をたどって、自分の置き方を世界の置き方にする。成功なら null。</summary>
     internal static PhysicsFaultType?TryPlace(Entity Entity,EcsWorld World,ref Transform Placement){
+        const int MaxHierarchyDepth=64;
         var Current=Entity;
+        var Depth=0;
         while(World.TryGetComponent(Current,out Parent Parent)){
+            if(++Depth>MaxHierarchyDepth||Parent.Value==Entity||Parent.Value==Current){
+                return PhysicsFaultType.InvalidHierarchy;
+            }
             Current=Parent.Value;
             if(!RuntimeWorldTransform.TryGetLocalTransform(Current,World,out var Outer,out var HasTransform)){ return PhysicsFaultType.InvalidHierarchy; }
             if(HasTransform&&Outer.Frame!=Placement.Frame){ return PhysicsFaultType.ReferenceFrameMismatch; }

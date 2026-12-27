@@ -1,0 +1,32 @@
+<Project>
+  <!-- Uno.Sdk は内部で独自の暗黙 PackageReference を挿入するため、Uno 系プロジェクトのみ CPM を無効化する。 -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Studio.Desktop' and '$(MSBuildProjectName)' != 'StudioDesktopProbe'">
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)' == 'true'">
+    <PackageVersion Include="AssetRipper.TextureDecoder" Version="2.7.0" />
+    <PackageVersion Include="AssimpNet" Version="4.1.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.3.0-2.25625.1" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
+    <PackageVersion Include="Microsoft.Direct3D.DXC" Version="1.9.2607.13" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="ModelContextProtocol" Version="1.2.0" />
+    <PackageVersion Include="SharpGLTF.Core" Version="1.0.6" />
+    <PackageVersion Include="SharpGLTF.Toolkit" Version="1.0.6" />
+    <PackageVersion Include="Silk.NET.OpenGLES.ANGLE.Native" Version="2025.9.12" />
+    <PackageVersion Include="Silk.NET.Vulkan" Version="2.23.0" />
+    <PackageVersion Include="StbImageSharp" Version="2.30.16" />
+    <PackageVersion Include="System.Drawing.Common" Version="10.0.0" />
+    <PackageVersion Include="System.IO.Hashing" Version="10.0.0" />
+    <PackageVersion Include="System.Text.Json" Version="8.0.5" />
+    <PackageVersion Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
+    <PackageVersion Include="UnityShaderParser" Version="0.10.0" />
+    <PackageVersion Include="Uno.WinUI.Runtime.Headless" Version="7.0.65" />
+    <PackageVersion Include="Vortice.Dxc" Version="3.9.0" />
+    <PackageVersion Include="Vortice.ShaderCompiler" Version="1.10.0" />
+    <PackageVersion Include="WebGPUSharp" Version="0.5.8" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+</Project>

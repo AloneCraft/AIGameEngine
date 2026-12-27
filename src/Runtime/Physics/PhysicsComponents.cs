@@ -68,7 +68,7 @@ public readonly record struct PhysicsLayerMask(ulong Value) {
     public static PhysicsLayerMask None=>default;
     public static PhysicsLayerMask All=>new(ulong.MaxValue);
     public static PhysicsLayerMask FromLayer(int Layer)=>Layer is >=0 and <64?new(1UL<<Layer):throw new ArgumentOutOfRangeException(nameof(Layer));
-    public bool Contains(PhysicsLayer Layer)=>(this.Value&(1UL<<Layer.Value))!=0;
+    public bool Contains(PhysicsLayer Layer)=>Layer.Value<64&&(this.Value&(1UL<<Layer.Value))!=0;
 }
 
 public struct PhysicsMaterial() {

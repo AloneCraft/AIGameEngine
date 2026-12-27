@@ -29,7 +29,4 @@
     <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\..\src\Import\Import.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>エンジンのテスト</_Parameter1></AssemblyAttribute>
-  </ItemGroup>
 </Project>

@@ -42,7 +42,7 @@ public struct Terrain() {
     public int PageTexels=64;
 }
 /// <summary>地形がうまく描けない理由。</summary>
-public enum TerrainFailure { None,InvalidSettings,NoCamera,NoTransform,HeightTilesMissing,NoRenderer }
+public enum TerrainFailure { None,InvalidSettings,NoCamera,NoTransform,HeightTilesMissing,ColorTilesMissing,NoRenderer }
 /// <summary><see cref="Terrain"/> の実行時の状態。</summary>
 public struct TerrainRuntime:IRuntimeComponent<Terrain> {
     /// <summary>このフレームに描いたマスの数。</summary>
@@ -155,7 +155,7 @@ public sealed class TerrainStreaming:IDisposable {
             if(Settings.VirtualTexture&&Settings.ColorTiles.Length>0){
                 var ColorPath=System.IO.Path.IsPathRooted(Settings.ColorTiles)?Settings.ColorTiles:System.IO.Path.Combine(ContentRoot.Directory,Settings.ColorTiles);
                 if(!File.Exists(ColorPath)){
-                    Runtime.Failure=TerrainFailure.HeightTilesMissing;
+                    Runtime.Failure=TerrainFailure.ColorTilesMissing;
                     return;
                 }
                 State.ColorPyramid=TilePyramid.Open(ColorPath);
@@ -180,7 +180,6 @@ public sealed class TerrainStreaming:IDisposable {
             this.ReturnSlots(State);
         }
         var Cells=TerrainCells.Select(Wanted,Camera,Metric);
-        var Selected=new HashSet<TerrainCell>(Cells);
         // 選ばれなくなったマスの枠を空ける（新しいマスを作れなかった所は、下でそのまま描き続ける）。
         var Built=0;
         var Pending=0;

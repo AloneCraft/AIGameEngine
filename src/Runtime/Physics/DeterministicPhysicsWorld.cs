@@ -2141,8 +2141,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             for(int PointIndex=0;PointIndex<Contact.PointCount;PointIndex++){ PrepareBounce(Contact,PointIndex,DeltaSeconds); }
         }
         if(Rows.TrySolve(Contacts,Joints,DeltaSeconds)){ return; }
-        // 質量が極端な物に触れている間は、関節を解けない。力をためずに、次のティックを待つ。
-        foreach(var Joint in Joints){ Joint.PointImpulse=Joint.TurnImpulse=default; }
+        // 接触側に極端な質量や地形反作用がある場合は接触を逐次経路で解き、関節拘束は単独パスで維持する。
         foreach(var Contact in Contacts){
             for(int PointIndex=0;PointIndex<Contact.PointCount;PointIndex++){
                 CachedPoint Point=Contact.Points[PointIndex];
@@ -2162,7 +2161,11 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 for(int PointIndex=0;PointIndex<Contact.PointCount;PointIndex++){ SolvePosition(Contact,PointIndex); }
             }
         }
+        if(Joints.Count>0&&!Rows.TrySolve(EmptyContacts,Joints,DeltaSeconds)){
+            foreach(var Joint in Joints){ Joint.PointImpulse=Joint.TurnImpulse=default; }
+        }
     }
+    private static readonly List<CachedContact>EmptyContacts=[];
 
     /// <summary>
     /// 普通の大きさの質量・慣性・速度だけから成る Island を、拘束の行に直して解く。反復の間に変わらない値（てこの腕、慣性、有効質量）は

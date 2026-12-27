@@ -32,6 +32,13 @@ internal sealed class WorkerPool {
         internal readonly AutoResetEvent Signal=new(false);
         internal Thread?Thread;
         internal Flags Flags;
+        private int SignalOwners=2;
+
+        internal void ReleaseSignalOwner(){
+            if(Interlocked.Decrement(ref this.SignalOwners)==0){
+                this.Signal.Dispose();
+            }
+        }
     }
 
     private static readonly Lock Gate=new();
@@ -95,11 +102,13 @@ internal sealed class WorkerPool {
 
     private void Stop(bool Wait){
         this.Quit=true;
-        foreach(var Worker in this.Workers){ Worker?.Signal.Set(); }
-        if(!Wait){ return; }
         foreach(var Worker in this.Workers){
-            Worker?.Thread!.Join();
-            Worker?.Signal.Dispose();
+            if(Worker is null){ continue; }
+            Worker.Signal.Set();
+            if(Wait){
+                Worker.Thread!.Join();
+            }
+            Worker.ReleaseSignalOwner();
         }
     }
 
@@ -156,25 +165,29 @@ internal sealed class WorkerPool {
     }
 
     private void Work(Worker Worker){
-        ref var Flags=ref Worker.Flags;
-        var Since=Stopwatch.GetTimestamp();
-        while(!this.Quit){
-            if(Volatile.Read(ref Flags.State)==Requested&&Interlocked.CompareExchange(ref Flags.State,Running,Requested)==Requested){
-                this.SignalChildren(Worker.Number);
-                this.Take(Worker.Number);
-                Volatile.Write(ref Flags.State,Idle);
+        try{
+            ref var Flags=ref Worker.Flags;
+            var Since=Stopwatch.GetTimestamp();
+            while(!this.Quit){
+                if(Volatile.Read(ref Flags.State)==Requested&&Interlocked.CompareExchange(ref Flags.State,Running,Requested)==Requested){
+                    this.SignalChildren(Worker.Number);
+                    this.Take(Worker.Number);
+                    Volatile.Write(ref Flags.State,Idle);
+                    Since=Stopwatch.GetTimestamp();
+                    continue;
+                }
+                if(Stopwatch.GetTimestamp()-Since<SpinDuration){
+                    Thread.SpinWait(4);
+                    continue;
+                }
+                // 眠る印を付けてから、もう一度だけ確かめる。頼む側は、頼んでから印を見る。どちらかが必ず気付く。
+                Interlocked.Exchange(ref Flags.Sleeping,1);
+                if(Volatile.Read(ref Flags.State)!=Requested&&!this.Quit){ Worker.Signal.WaitOne(); }
+                Interlocked.Exchange(ref Flags.Sleeping,0);
                 Since=Stopwatch.GetTimestamp();
-                continue;
             }
-            if(Stopwatch.GetTimestamp()-Since<SpinDuration){
-                Thread.SpinWait(4);
-                continue;
-            }
-            // 眠る印を付けてから、もう一度だけ確かめる。頼む側は、頼んでから印を見る。どちらかが必ず気付く。
-            Interlocked.Exchange(ref Flags.Sleeping,1);
-            if(Volatile.Read(ref Flags.State)!=Requested&&!this.Quit){ Worker.Signal.WaitOne(); }
-            Interlocked.Exchange(ref Flags.Sleeping,0);
-            Since=Stopwatch.GetTimestamp();
+        }finally{
+            Worker.ReleaseSignalOwner();
         }
     }
 

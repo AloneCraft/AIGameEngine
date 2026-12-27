@@ -81,8 +81,8 @@ public sealed partial class NavMesh {
     private static LogicalScalar FromRatio(int SubUnitCount,LogicalScalar CellSize)=>LogicalNumeric.ScaleByRatio(CellSize,SubUnitCount,SubUnits);
     private bool Nearest(long X,long Z,long Step,int RadiusSubUnits,out int Best){
         Best=-1;
-        var BestDistance=long.MaxValue;
-        var RadiusSquared=(long)RadiusSubUnits*RadiusSubUnits;
+        var BestDistance=Int128.MaxValue;
+        var RadiusSquared=(Int128)RadiusSubUnits*RadiusSubUnits;
         var Cells=(RadiusSubUnits/SubUnits)+1;
         var CellX=X>>4;
         var CellZ=Z>>4;
@@ -97,9 +97,9 @@ public sealed partial class NavMesh {
                     var Polygon=this.PolygonArray[Candidate];
                     var Rise=Math.Abs(Polygon.Y-Step);
                     if(Rise>this.VerticalRangeSteps){ continue; }
-                    var Horizontal=HorizontalDistanceSquared(Polygon,X,Z);
+                    var Horizontal=(Int128)HorizontalDistanceSquared(Polygon,X,Z);
                     if(Horizontal>RadiusSquared){ continue; }
-                    var Vertical=Rise*this.HeightSubUnitsPerStep;
+                    var Vertical=(Int128)Rise*this.HeightSubUnitsPerStep;
                     var Distance=Horizontal+Vertical*Vertical;
                     if(Distance<BestDistance||(Distance==BestDistance&&Candidate<Best)){
                         BestDistance=Distance;

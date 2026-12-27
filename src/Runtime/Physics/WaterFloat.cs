@@ -195,8 +195,21 @@ internal static class WaterFloat {
         }
     }
     private static Fixed64 Shift(Fixed64 Value,int Bits){
-        if(Bits>=0){ return Of(Value.Raw.Value<<Bits); }
-        return Of(Value.Raw.Value>>-Bits);
+        if(Bits>=0){
+            if(Bits>=64){
+                if(Value.Raw.Value!=0){ throw new OverflowException(); }
+                return default;
+            }
+            var Shifted=Value.Raw.Value<<Bits;
+            if((Shifted>>Bits)!=Value.Raw.Value){ throw new OverflowException(); }
+            return Of(Shifted);
+        }
+        var Right=-Bits;
+        if(Right>=64){
+            if(Value.Raw.Value<0){ return Of(-1); }
+            return default;
+        }
+        return Of(Value.Raw.Value>>Right);
     }
     /// <summary>水が剛体を押す力。水に触れていなければ <see cref="WaterPush.Under"/> が 0。</summary>
     /// <param name="CellSize">水の様子が変わる細かさ（m）。表面をこれに合わせて細かく分ける。0 なら、水面は平ら。</param>

@@ -153,12 +153,14 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
             .Select(static(Pair,Ct)=>(Path:AssetCatalogEmitter.RelativeAssetPath(Pair.Left.Path.Substring(0,Pair.Left.Path.Length-5),Pair.Right.GlobalOptions),Json:Pair.Left.GetText(Ct)?.ToString()))
             .Where(static Pair=>Pair.Path is not null&&Pair.Json is not null)
             .Select(static(Pair,_)=>(Pair.Path!,Pair.Json!)).Collect();
-        var RuntimeGate=Context.CompilationProvider.Select(static(Compilation,Ct)=>GenerationGate.FromCompilation(Compilation,Ct));
-        Context.RegisterSourceOutput(AssetPaths.Combine(DataAssets).Combine(ImageMetadata).Combine(RuntimeGate),static(Spc,Data)=>{
+        // Compilationそのものをキャッシュキーに含めると、キーストロークのたびに重い生成段が丸ごと
+        // 再実行されてしまう。生成可否の判定に必要な事実だけを小さな比較可能値へ縮約する(ADR-0040)。
+        var Gate=Context.CompilationProvider.Select(static(Compilation,Ct)=>GenerationGate.FromCompilation(Compilation,Ct));
+        Context.RegisterSourceOutput(AssetPaths.Combine(DataAssets).Combine(ImageMetadata).Combine(Gate),static(Spc,Data)=>{
             if(Data.Right.HasRuntimeMarker){ AssetCatalogEmitter.Emit(Spc,Data.Left.Left.Left,Data.Left.Left.Right,Data.Left.Right); }
         });
         var CookedExtensions=Context.AnalyzerConfigOptionsProvider.Select(static(Options,_)=>AssetCatalogEmitter.CookedExtensionsOf(Options.GlobalOptions));
-        Context.RegisterSourceOutput(AssetPaths.Combine(SceneTexts).Combine(CookedExtensions).Combine(RuntimeGate),static(Spc,Data)=>{
+        Context.RegisterSourceOutput(AssetPaths.Combine(SceneTexts).Combine(CookedExtensions).Combine(Gate),static(Spc,Data)=>{
             if(Data.Right.HasRuntimeMarker){ AssetCatalogEmitter.ReportMissing(Spc,Data.Left.Left.Left,Data.Left.Left.Right,Data.Left.Right); }
         });
 
@@ -186,10 +188,13 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
 
         Context.RegisterSourceOutput(Systems,static(Spc,Result)=>GameSystemDiagnostics.ReportAll(Spc,Result));
 
-        // Compilationそのものをキャッシュキーに含めると、キーストロークのたびに重い生成段が丸ごと
-        // 再実行されてしまう。生成可否の判定に必要な事実だけを小さな比較可能値へ縮約する(ADR-0040)。
-        var Gate=Context.CompilationProvider.Select(
-                                                   static(Compilation,Ct)=>GenerationGate.FromCompilation(Compilation,Ct));
+        // Snapshot 呼び出しの有無を構文ノード単位で増分検出し、全構文木走査を回避する。
+        var SnapshotRequired=Context.SyntaxProvider.CreateSyntaxProvider(
+                static(Node,_)=>SnapshotSchemaMap.IsSnapshotInvocationCandidate(Node),
+                static(Ctx,Ct)=>SnapshotSchemaMap.IsWorldSnapshotInvocation(Ctx,Ct))
+            .Where(static Found=>Found)
+            .Collect()
+            .Select(static(Items,_)=>Items.Length>0);
 
         // 画面ファイル（.cgeui）に書いた値と知らせを C# と比べ、値を集めて知らせを送る System を作る。
         var UiBindings=Context.AdditionalTextsProvider
@@ -217,8 +222,8 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 .Select(static(Data,_)=>(Data.Left.Left,Data.Left.Right,Data.Right))
                 .Combine(Gate);
 
-        var WithSnapshotSchemas=Combined.Combine(Context.CompilationProvider).Select(static(Pair,_)=>
-            (Pair.Left.Sources,Pair.Left.Gate,Schemas:SnapshotSchemaMap.Build(Pair.Right,Pair.Left.Sources.Systems,Pair.Left.Sources.SceneDeclarations,Pair.Left.Sources.RuntimeComponentPairs),
+        var WithSnapshotSchemas=Combined.Combine(SnapshotRequired).Combine(Context.CompilationProvider).Select(static(Pair,_)=>
+            (Pair.Left.Left.Sources,Pair.Left.Left.Gate,Schemas:SnapshotSchemaMap.Build(Pair.Right,Pair.Left.Left.Sources.Systems,Pair.Left.Left.Sources.SceneDeclarations,Pair.Left.Left.Sources.RuntimeComponentPairs,Pair.Left.Right),
              GameTransformFamily:GetGameTransformFamily(Pair.Right))).Combine(BehaviorActions)
             .Select(static(Pair,_)=>(Pair.Left.Sources,Pair.Left.Gate,Pair.Left.Schemas,Pair.Left.GameTransformFamily,BehaviorActions:Pair.Right));
         Context.RegisterSourceOutput(WithSnapshotSchemas.Combine(UiBindings),static(Spc,Pair)=>{
