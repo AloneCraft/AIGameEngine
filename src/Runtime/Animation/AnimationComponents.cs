@@ -20,6 +20,7 @@ public struct SkeletalMeshRuntime:IRuntimeComponent<SkeletalMesh> {
     /// <summary>動きの部品が無いときの姿勢。毎フレーム、静止した姿勢に戻す。</summary>
     internal JointPose[]?RestPose;
     internal (int Mesh,Windows.MorphedMesh Shape)[]?Morphs;
+    internal Windows.SkinnedClothState?Cloth;
     /// <summary>この描画フレームに集めた <see cref="RigGoal"/>。</summary>
     internal List<(RigGoal Goal,Vector3 Place,Quaternion Turn)>?Goals;
     public string?Error;

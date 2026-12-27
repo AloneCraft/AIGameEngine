@@ -1,0 +1,28 @@
+{
+  "mode": "new",
+  "files": {
+    "features/physics.cloth-contact/feature.json": "0405f6b26cba88b57c74218ef0b31f00259a650ce3b6bfde1e121f55a10c7565",
+    "tests/ECSのテスト/CharacterClothSpec.cs": "729900bc645d044002b434eaf6fafdb6b62eee5251b2ad2fddf3ddda223115e6",
+    "tests/ECSのテスト/SurfaceContactsSpec.cs": "5f8a755347a0a07d69b3bbee9ff19a594e06d09fc486fda93510b003fdecbf5a"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T07:43:36Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/physics.cloth-contact/feature.json",
+        "tests/ECSのテスト/CharacterClothSpec.cs",
+        "tests/ECSのテスト/SurfaceContactsSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T07:44:05Z",
+      "mode": "new",
+      "reason": "速い布の対照は、当たりを切ると布が完全に素通りして貫く組が残らないので、下へ抜けたことを確かめる形に直した（実装前）",
+      "changedFiles": [
+        "tests/ECSのテスト/SurfaceContactsSpec.cs"
+      ]
+    }
+  ]
+}

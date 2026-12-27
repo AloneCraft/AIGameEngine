@@ -470,6 +470,7 @@ internal sealed partial class RenderRoster {
             var Identity=Enumerable.Repeat(Matrix4x4.Identity,CSharpGameEngine.Runtime.Animation.SkeletalAssetCache.Skeleton(Mesh.AssetPath).JointCount).ToArray();
             foreach(var MeshIndex in Instance.SkinnedMeshIndices){
                 Renderer.SetSkinPalette(MeshIndex,Identity);
+                this.RestoreClothedMesh(MeshIndex,Renderer);
             }
         }
     }
@@ -639,6 +640,24 @@ internal sealed partial class RenderRoster {
         this.NoteMaterial(MaterialIndex,Material);
         this.PrimitiveMaterials.Add(Key,MaterialIndex);
         return true;
+    }
+    /// <summary>布（<see cref="SkinnedCloth"/>）が頂点を書き換えた、骨で動く形。</summary>
+    private readonly HashSet<int>ClothedMeshes=[];
+    internal void SetClothedVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,RenderServer Renderer){
+        this.ClothedMeshes.Add(MeshIndex);
+        Renderer.SetMeshVertices(MeshIndex,Vertices);
+    }
+    /// <summary>布が書き換えた頂点を、モデルの元の形に戻す。書き換えていない形には何もしない。</summary>
+    internal void RestoreClothedMesh(int MeshIndex,RenderServer Renderer){
+        if(!this.ClothedMeshes.Remove(MeshIndex)){ return; }
+        var Source=Renderer.MeshSource(MeshIndex);
+        var Vertices=new StageDynamicVertex[Source.Positions.Count];
+        for(var Vertex=0;Vertex<Vertices.Length;Vertex++){ Vertices[Vertex]=new(Source.Positions[Vertex],Source.Normals[Vertex],Source.Tangents[Vertex],Source.Uvs[Vertex]); }
+        Renderer.SetMeshVertices(MeshIndex,Vertices);
+    }
+    /// <summary>同じ <paramref name="Key"/> の診断は、1 回だけ出す。</summary>
+    internal void Report(string Key,string Message){
+        if(!this.FailedAssets.Contains(Key)){ this.Fail(Key,Message); }
     }
     private void Fail(string Key,string Message){
         this.FailedAssets.Add(Key);

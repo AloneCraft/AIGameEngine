@@ -21,6 +21,13 @@
   </ItemGroup>
   <!-- 残りは物理・アニメーション・キャラクター・光・Windows の画面と音。CgeRuntimeSimulationOnly が true のプロジェクトには入れない。 -->
   <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)Deformable\Nearest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Deformable\Coplanar.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Deformable\SurfaceMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Deformable\SurfaceContacts.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Deformable\BodyCapsules.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Deformable\CharacterCloth.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Deformable\SkinnedParts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityQuery.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityField.cs" />
@@ -161,6 +168,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ProceduralMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ProceduralShape.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SoftCollider.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\SkinnedCloth.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\GpuParticles.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\GasVolume.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\EffectShow.cs" />

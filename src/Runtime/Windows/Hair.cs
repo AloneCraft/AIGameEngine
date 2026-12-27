@@ -8,7 +8,8 @@ namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>
 /// 細い毛の束。頭に見立てた球（半径 <see cref="RootRadius"/>、中心は Entity の場所）から生え、動きと重力と風で揺れる。
 /// <see cref="JointAttachment"/> を付けた Entity の子に置くと、体の動きに付いて動く。色と質感は <see cref="PrimitiveMaterial"/> か <see cref="SurfaceMaterial"/> で決める。
-/// 全部の毛を計算せず、一部の「芯」の毛を動かして、残りはそれにならう。見た目だけで、ゲームの状態には影響しない。
+/// 全部の毛を計算せず、一部の「芯」の毛を動かして、残りはそれにならう。芯の毛は <see cref="SoftCollider"/> にも当たる。
+/// 見た目だけで、ゲームの状態には影響しない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,10)]
 public struct Hair() {
@@ -129,7 +130,7 @@ internal sealed class HairSimulation {
     }
     /// <param name="Moved">前のフレームの座標から今の座標への変換。体が動いても、毛は世界の中で遅れて付いてくる。</param>
     /// <param name="Down">世界の座標を、Entity から見た向きへ直す行列。</param>
-    internal void Advance(in Matrix4x4 Moved,in Matrix4x4 Down,float Seconds,in Hair Settings){
+    internal void Advance(in Matrix4x4 Moved,in Matrix4x4 Down,float Seconds,in Hair Settings,List<SoftBodies.Body>Bodies){
         for(var Index=0;Index<this.Place.Length;Index++){
             this.Place[Index]=Vector3.Transform(this.Place[Index],Moved);
             this.Last[Index]=Vector3.Transform(this.Last[Index],Moved);
@@ -167,6 +168,12 @@ internal sealed class HairSimulation {
                             if(Point==1){ B-=Correction; } else { A+=Correction*0.5f;B-=Correction*0.5f; }
                         }
                         B=PushOut(B,Settings.RootRadius);
+                        foreach(var Body in Bodies){
+                            var Away=B-SoftBodies.Nearest(in Body,B);
+                            var Reach=Body.Radius+Settings.RootWidth;
+                            var Squared=Away.LengthSquared();
+                            if(Squared<Reach*Reach&&Squared>1e-12f){ B+=Away*(Reach/MathF.Sqrt(Squared)-1f); }
+                        }
                     }
                 }
             }
@@ -192,9 +199,10 @@ internal sealed class HairSimulation {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsAfter(typeof(JointAttachmentUpdate))]
+[RunsAfter(typeof(SoftBodiesCollect))]
 [RunsBefore(typeof(TransformSync))]
 internal struct HairUpdate:ISystem {
-    public void Update(Entity Entity,in Transform Transform,in Hair Hair,ref HairRuntime Runtime,EngineHost Host,ref State State){
+    public void Update(Entity Entity,in Transform Transform,in Hair Hair,ref HairRuntime Runtime,SoftBodies Bodies,EngineHost Host,ref State State){
         if(Host.Roster is not { } Roster||Host.Renderer is not { } Renderer||!(Hair.RootRadius>0f)
             ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
             ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success
@@ -210,7 +218,11 @@ internal struct HairUpdate:ISystem {
         if(Runtime.HasPrevious&&!AnimationMath.TryRelative(in Runtime.Previous,in World,out Moved)||Moved.Translation.LengthSquared()>4f){ Moved=Matrix4x4.Identity; }
         Runtime.Previous=World;
         Runtime.HasPrevious=true;
-        Simulation.Advance(Moved,ToLocal,Math.Min(State.FrameDeltaSeconds,0.1f),in Hair);
+        List<SoftBodies.Body>Near=[];
+        Bodies.In(in ToLocal,Near);
+        var Reach=Hair.Length*2f+Hair.RootRadius;
+        Near.RemoveAll(Body=>SoftBodies.Nearest(in Body,Vector3.Zero).Length()>Reach+Body.Radius);
+        Simulation.Advance(Moved,ToLocal,Math.Min(State.FrameDeltaSeconds,0.1f),in Hair,Near);
         // View はカメラを原点とするので、カメラの場所は原点を戻した点になる。
         Simulation.Write(ToLocal.Translation,in Hair);
         Roster.SetGeneratedVertices(Entity,Simulation.Strips.Vertices,Renderer);

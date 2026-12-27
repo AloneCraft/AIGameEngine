@@ -1,0 +1,166 @@
+{
+  "feature": "physics.cloth-contact",
+  "purpose": "キャラクターの服や髪を布として揺らし、布どうし、布と自分、布と体が重ならないようにする。VTuber のモデルで重なりが目立たないようにする",
+  "outOfScope": [
+    "遊びの結果に使う布（見た目だけの計算にする。作者の決定）",
+    "VRM の読み込み",
+    "別々の Entity に置いた四角い布どうしの重なり",
+    "1 つの形にまとまった服を、部品に分けること"
+  ],
+  "invariants": [
+    "布の結果を物理とゲームの状態へ戻さない",
+    "重力の値と向きは GravityQuery から読む",
+    "布を置かない場面の描画と動きを変えない"
+  ],
+  "oracle": [
+    "全部の辺と全部の三角形を総当たりで調べ、貫いている組を数える（実装の当たり判定とは別の計算）",
+    "点と体の形の中心線との距離を、総当たりで測る"
+  ],
+  "needsAuthor": [
+    {
+      "question": "布は見た目だけにするか、遊びにも影響させるか",
+      "answer": "見た目だけ"
+    },
+    {
+      "question": "VTuber のモデルはどこで動かすか",
+      "answer": "このエンジンの中"
+    },
+    {
+      "question": "モデルは何で作るか",
+      "answer": "まだ決めていない。どの作り方でも使えるように、部品を指定する方式で先に作る"
+    }
+  ],
+  "documents": [
+    "Document/物理演算/布/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Deformable",
+    "src/Runtime/Windows/Cloth.cs",
+    "src/Runtime/Windows/SkinnedCloth.cs",
+    "src/Runtime/Windows/Hair.cs",
+    "src/Runtime/Windows/RenderRoster.cs"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/SurfaceContactsSpec.cs",
+    "tests/ECSのテスト/CharacterClothSpec.cs",
+    "tests/SkinnedClothProbe/Probe.cs",
+    "tests/SkinnedClothProbe/Assets/Skirt.glb"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "布の計算を含む試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "no-overlap",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "折り重なる布、2 枚の布、速くぶつかる布で、貫いている組が 1 つも出ない",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~SurfaceContactsSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 5
+    },
+    {
+      "id": "character",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "骨の付いたスカートが、脚を振っても体に入らず、自分とも重ならない",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~CharacterClothSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 6
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "取り込んだモデルで確かめる小さなゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/SkinnedClothProbe/SkinnedClothProbe.csproj",
+        "--nologo",
+        "-p:EnableWindowsTargeting=true",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "imported-model",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "取り込んだ GLB の服で、部品の指定が描画側の並びと合い、脚を振っても体に入らず重ならない",
+      "run": [
+        "dotnet",
+        "tests/SkinnedClothProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/SkinnedClothProbe.dll",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "placements",
+          "op": "ge",
+          "value": 3
+        },
+        {
+          "measure": "matchingPlacements",
+          "value": 3
+        },
+        {
+          "measure": "missingReported",
+          "value": true
+        },
+        {
+          "measure": "crossings",
+          "value": 0
+        },
+        {
+          "measure": "deepest",
+          "op": "le",
+          "value": 0.015
+        },
+        {
+          "measure": "rigidDeepest",
+          "op": "ge",
+          "value": 0.03
+        },
+        {
+          "measure": "pinnedError",
+          "op": "le",
+          "value": 0.001
+        }
+      ]
+    }
+  ]
+}

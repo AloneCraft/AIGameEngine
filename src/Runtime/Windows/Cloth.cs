@@ -3,6 +3,7 @@ using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Animation;
+using CSharpGameEngine.Runtime.Deformable;
 using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>布の留め方。</summary>
@@ -20,7 +21,7 @@ public enum ClothPin {
 }
 /// <summary>
 /// 四角い布。Entity の場所が布の中心で、広げた形は R と U の面に置く。寝かせた布は、Entity を回して作る。
-/// 風と重力で揺れ、<see cref="SoftCollider"/> と床（<see cref="Ground"/>）に当たる。両面から見えるようにするには、<see cref="SurfaceMaterial"/> の両面を使う。
+/// 風と重力で揺れ、<see cref="SoftCollider"/> と床（<see cref="Ground"/>）に当たり、自分を通り抜けない（<see cref="SelfContact"/>）。両面から見えるようにするには、<see cref="SurfaceMaterial"/> の両面を使う。
 /// 見た目だけで、ゲームの状態には影響しない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,13)]
@@ -46,6 +47,8 @@ public struct Cloth() {
     public float Ground=-1000f;
     /// <summary>触れた物の上でのすべりにくさ（0～1）。</summary>
     public float Friction=0.4f;
+    /// <summary>布が自分を通り抜けないようにする。点の多い布では計算が重くなる。</summary>
+    public bool SelfContact=true;
 }
 public struct ClothRuntime:IRuntimeComponent<Cloth> {
     internal ClothSimulation?Simulation;
@@ -63,6 +66,8 @@ internal sealed class ClothSimulation {
     private readonly Vector3[]Rest;
     private readonly bool[]Fixed;
     private readonly Link[]Links;
+    private readonly SurfaceContacts?Contacts;
+    private readonly Vector3[]Start;
     private float Owed;
     private float Clock;
     internal ClothSimulation(in Cloth Settings){
@@ -98,6 +103,15 @@ internal sealed class ClothSimulation {
         this.Place=[.. this.Rest];
         this.Last=[.. this.Rest];
         this.Sheet=new(Columns,Rows,this.Rest);
+        this.Start=new Vector3[this.Rest.Length];
+        if(Settings.SelfContact){
+            var Surface=new SurfaceMesh(this.Rest,[.. this.Sheet.Mesh.Indices.Select(static Index=>(int)Index)]);
+            // 幅や高さが無いに近い布は点がまとまるので、当てない。
+            if(Surface.Rest.Length==this.Rest.Length){
+                this.Contacts=new(Surface.Rest,Surface.Triangles,Surface.Edges,[.. this.Fixed.Select(static Value=>!Value)],
+                    [.. Enumerable.Repeat(MathF.Max(Settings.Thickness,0.002f),this.Rest.Length)],new int[this.Rest.Length],[true]);
+            }
+        }
     }
     /// <param name="Moved">前のフレームの座標から今の座標への変換。</param>
     /// <param name="Down">世界の向きを、Entity から見た向きへ直す行列。</param>
@@ -119,6 +133,7 @@ internal sealed class ClothSimulation {
             var Gust=1f+Math.Clamp(Settings.Gust,0f,1f)*(MathF.Sin(this.Clock*1.7f)*0.5f+MathF.Sin(this.Clock*4.3f+1f)*0.35f);
             var Air=Vector3.TransformNormal(Settings.Wind*Gust,Down);
             var Blows=Air.LengthSquared()>1e-8f;
+            this.Place.CopyTo(this.Start,0);
             for(var Index=0;Index<this.Place.Length;Index++){
                 if(this.Fixed[Index]){
                     this.Place[Index]=this.Last[Index]=this.Rest[Index];
@@ -153,6 +168,7 @@ internal sealed class ClothSimulation {
                 }
             }
             this.Touch(Settings,Up,Bodies);
+            this.Contacts?.Resolve(this.Start,this.Place);
         }
         this.Sheet.Write(this.Place);
     }
@@ -210,5 +226,5 @@ internal struct ClothUpdate:ISystem {
         Simulation.Advance(in Moved,in ToLocal,Math.Clamp(State.FrameDeltaSeconds,0f,0.1f),in Cloth,Near);
         Roster.SetGeneratedVertices(Entity,Simulation.Sheet.Vertices,Renderer);
     }
-    private static bool SameShape(in Cloth A,in Cloth B)=>A.Width==B.Width&&A.Height==B.Height&&A.Columns==B.Columns&&A.Rows==B.Rows&&A.Pin==B.Pin;
+    private static bool SameShape(in Cloth A,in Cloth B)=>A.Width==B.Width&&A.Height==B.Height&&A.Columns==B.Columns&&A.Rows==B.Rows&&A.Pin==B.Pin&&A.SelfContact==B.SelfContact&&A.Thickness==B.Thickness;
 }

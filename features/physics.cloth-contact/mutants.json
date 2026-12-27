@@ -1,0 +1,82 @@
+[
+  {
+    "id": "no-continuous-check",
+    "breaks": "刻みの間の通り抜けを調べないので、速い布がすり抜ける",
+    "file": "src/Runtime/Deformable/SurfaceContacts.cs",
+    "find": "this.Stop(Start,Position);",
+    "replace": "_=this.Pairs;",
+    "caughtBy": [
+      "no-overlap"
+    ]
+  },
+  {
+    "id": "no-contact-pairs",
+    "breaks": "当たりそうな点と三角形の組を探さない",
+    "file": "src/Runtime/Deformable/SurfaceContacts.cs",
+    "find": "this.Spread(Start,false);",
+    "replace": "_=Start.Length;",
+    "caughtBy": [
+      "no-overlap"
+    ]
+  },
+  {
+    "id": "body-ignored",
+    "breaks": "布を体の外へ押し出さない",
+    "file": "src/Runtime/Deformable/CharacterCloth.cs",
+    "find": "this.Keep();\n        this.Contacts",
+    "replace": "this.Contacts",
+    "caughtBy": [
+      "character"
+    ]
+  },
+  {
+    "id": "nothing-pinned",
+    "breaks": "付け根が無くなり、布がまったく揺れず体を避けない",
+    "file": "src/Runtime/Deformable/CharacterCloth.cs",
+    "find": "if(Order<=Math.Clamp(Source.Settings.Pinned,0f,1f)+1e-4f){",
+    "replace": "if(Order<0f){",
+    "caughtBy": [
+      "character"
+    ]
+  },
+  {
+    "id": "looseness-ignored",
+    "breaks": "離れてよい距離の設定を使わない",
+    "file": "src/Runtime/Deformable/CharacterCloth.cs",
+    "find": "Far[Point]*MathF.Max(Source.Settings.Looseness,0f);",
+    "replace": "Far[Point];",
+    "caughtBy": [
+      "character"
+    ]
+  },
+  {
+    "id": "first-material-only",
+    "breaks": "部品の一覧が、材質の 1 つ目しか数えず、描画側の並びとずれる",
+    "file": "src/Runtime/Deformable/SkinnedParts.cs",
+    "find": "Submesh<Submeshes(Node.MeshIndex);",
+    "replace": "Submesh<1;",
+    "caughtBy": [
+      "imported-model"
+    ]
+  },
+  {
+    "id": "missing-part-silent",
+    "breaks": "指定した部品が無くても知らせない",
+    "file": "src/Runtime/Windows/SkinnedCloth.cs",
+    "find": "if(!Matched){",
+    "replace": "if(!Matched&&Meshes.Length<0){",
+    "caughtBy": [
+      "imported-model"
+    ]
+  },
+  {
+    "id": "body-not-fitted",
+    "breaks": "布でない部品から体の太さを測らない",
+    "file": "src/Runtime/Windows/SkinnedCloth.cs",
+    "find": "BodyCapsules.Fit(Positions,Joints,Weights,Parents,Places)",
+    "replace": "[]",
+    "caughtBy": [
+      "imported-model"
+    ]
+  }
+]

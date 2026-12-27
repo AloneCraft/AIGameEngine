@@ -58,6 +58,7 @@
   <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ToonProbe/ToonProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RagdollProbe/RagdollProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/SkinnedClothProbe/SkinnedClothProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RestoreProbe/RestoreProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/BehaviorGraphProbe/BehaviorGraphProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj"><Build Project="false" /></Project>
