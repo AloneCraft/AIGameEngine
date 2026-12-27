@@ -45,8 +45,10 @@ internal struct FootIkUpdate:ISystem {
         if(Ik.IsNeutral){
             return;
         }
-        Ik.Apply(Pose,Runtime.Scratch!);
-        Skeleton.ComputePalette(Pose,Mesh.Model,Mesh.Palette);
+        // 動きを重ねたときは、描く姿勢が移動の姿勢と別の並びになる。
+        var Shown=Mesh.Pose??Pose;
+        Ik.Apply(Shown,Runtime.Scratch!);
+        Skeleton.ComputePalette(Shown,Mesh.Model,Mesh.Palette);
     }
     /// <summary><paramref name="Entity"/> か、その親のキャラクターの「上」。どれもキャラクターでなければ、まっすぐ。</summary>
     internal static LogicalQuaternion TiltAbove(Entity Entity,EcsWorld World){

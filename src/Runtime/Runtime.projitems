@@ -61,6 +61,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\FractureSolver.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsDebug.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationClip.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationNotifies.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\PoseLayers.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\BlendSpace2D.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\FirstPersonRig.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\FootIk.cs" />
@@ -69,6 +71,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationSystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationPlayer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationLayers.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RootMotion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RigGoals.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RigSolver.cs" />

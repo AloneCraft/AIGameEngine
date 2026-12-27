@@ -1,0 +1,31 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/animation.layers/feature.json": "f994a0f888a587e05f3aee1bd30c8dbb9c878798c9bac3a9917ae5a4c4ab8752",
+    "tests/AnimationProbe/Probe.cs": "7cb1c2b1b5bfe05ad25a3fccdea226e0e5934c44a8526ef8359bbf819ccfba24",
+    "tests/ECSのテスト/AnimationLayerSpec.cs": "b08b2e68823a2f108a7d49eb082b53a9ad5a4de838e8345771aff2a80021d55e",
+    "tests/取り込みのテスト/BuiltInGltfImporterSpec.cs": "db9fb9590b5e5e1a144cbbf0a35b76d3d3504fb965f463675689ef3106e30a1d"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T08:24:55Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/animation.layers/feature.json",
+        "tests/AnimationProbe/Probe.cs",
+        "tests/ECSのテスト/AnimationLayerSpec.cs",
+        "tests/取り込みのテスト/BuiltInGltfImporterSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T08:38:48Z",
+      "mode": "existing",
+      "reason": "試験の誤りを直した。配列そのものではなく中身を比べる。繰り返す動きの終わりの合図は、流し始めではなく端に着いたときに出るのが正しい",
+      "changedFiles": [
+        "tests/ECSのテスト/AnimationLayerSpec.cs",
+        "tests/取り込みのテスト/BuiltInGltfImporterSpec.cs"
+      ]
+    }
+  ]
+}
