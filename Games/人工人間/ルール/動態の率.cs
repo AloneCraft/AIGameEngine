@@ -24,11 +24,18 @@ internal sealed class 動態の率 {
     internal readonly double[]有配偶の出生;
     /// <summary>［性］［年齢］。1 か月の純移動の見込み（10 億分の 1）。正なら入る人、負なら出る人。表がなければ 0。</summary>
     internal readonly int[][]純移動=[new int[死亡の最高+1],new int[死亡の最高+1]];
+    /// <summary>［性］［年齢 5 歳ごと、0〜4 歳が 0］。始めの年の国勢調査の、未婚の割合（配偶関係の分からない人を除く）。15 歳より下は 1。</summary>
+    internal readonly double[][]未婚の割合;
+    /// <summary>同じ形で、5 年前の国勢調査の値。表がなければ null。</summary>
+    internal readonly double[][]? 前の未婚の割合;
 
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間。どちらも、始めの日より前に分かっていた表を使う。</summary>
     internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017"){
         this.死力=[死力を作る(根,0,死亡の年),死力を作る(根,1,死亡の年)];
         this.純移動を読む(根);
+        this.未婚の割合=未婚の割合を読む(Path.Combine(根,"一宮市","年齢と配偶関係.csv"))!;
+        var 前=Directory.GetFiles(Path.Combine(根,"一宮市"),"年齢と配偶関係_*.csv");
+        if(前.Length==1){ this.前の未婚の割合=未婚の割合を読む(前[0]); }
         for(var 性=0;性<2;性++){
             for(var 齢=0;齢<=死亡の最高;齢++){ this.死亡[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]/12))); }
         }
@@ -87,6 +94,25 @@ internal sealed class 動態の率 {
             if(区<0||区>=元.Length){ return 0; }
             return 元[区];
         }
+    }
+
+    /// <summary>国勢調査の、配偶関係と 5 歳ごとの年齢の表から、未婚の割合を読む。分母は配偶関係の 4 つの和。</summary>
+    private static double[][]? 未婚の割合を読む(string 所){
+        if(!File.Exists(所)){ return null; }
+        統計の表 表=new(所,"男女","配偶関係");
+        var 割合=new double[2][];
+        for(var 性=0;性<2;性++){
+            割合[性]=new double[19];
+            Array.Fill(割合[性],1.0);
+            var 鍵=((string[])["1_男","2_女"])[性];
+            foreach(var 列 in 表.値の列.Where(static 列=>列.Contains('歳')&&!列.Contains("再掲"))){
+                var 組=int.Parse(列[..2],System.Globalization.CultureInfo.InvariantCulture)+2;
+                if(組>=割合[性].Length){ continue; }
+                var 四つ=((string[])["1_未婚","2_有配偶","3_死別","4_離別"]).Sum(種=>表.値($"{鍵}|{種}",列));
+                if(四つ>0){ 割合[性][組]=表.値($"{鍵}|1_未婚",列)/四つ; }
+            }
+        }
+        return 割合;
     }
 
     /// <summary>純移動率は、前の国勢調査からの 5 年の変化から、生き残りの分を引いて求めた値。5 歳ごとの表を 1 か月の見込みに直す。</summary>

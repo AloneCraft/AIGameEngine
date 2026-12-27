@@ -52,6 +52,34 @@ public class 決め方 {
         }
     }
 
+    [Fact]public void 選ぶ割合(){
+        {
+            // 倍になる差だけ見込みが低い候補は、半分の重さ。2 つなら 3 分の 1 と 3 分の 2
+            ReadOnlySpan<int>見込み=[0,人工人間.決め方.倍になる差];
+            ReadOnlySpan<bool>できる=[true,true];
+            Assert.InRange(人工人間.決め方.選ぶ割合(見込み,できる,0),1/3.0-1e-6,1/3.0+1e-6);
+            Assert.InRange(人工人間.決め方.選ぶ割合(見込み,できる,1),2/3.0-1e-6,2/3.0+1e-6);
+        }
+        {
+            // できない候補は 0。残りの候補は 1
+            ReadOnlySpan<int>見込み=[0,100];
+            ReadOnlySpan<bool>できる=[true,false];
+            Assert.Equal(0,人工人間.決め方.選ぶ割合(見込み,できる,1));
+            Assert.Equal(1,人工人間.決め方.選ぶ割合(見込み,できる,0));
+        }
+        {
+            // くじで選んだ割合と合う
+            ReadOnlySpan<int>見込み=[0,300,-200];
+            ReadOnlySpan<bool>できる=[true,true,true];
+            var 当たり=0;
+            for(var 番=0;番<20000;番++){
+                乱数 くじ=new(9,1,(ulong)番);
+                if(人工人間.決め方.選ぶ(見込み,できる,ref くじ,out _)==1){ 当たり++; }
+            }
+            Assert.InRange(当たり/20000.0,人工人間.決め方.選ぶ割合(見込み,できる,1)-0.02,人工人間.決め方.選ぶ割合(見込み,できる,1)+0.02);
+        }
+    }
+
     [Fact]public void 重さ(){
         {
             // 差が 0 なら最も重く、倍になる差で半分

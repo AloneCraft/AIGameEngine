@@ -1,5 +1,6 @@
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Generated;
+using System.Globalization;
 
 namespace 人工人間.社会;
 
@@ -43,8 +44,17 @@ internal sealed record 版(int 始めの年,動態の率 率,暮らしの決ま�
     internal IReadOnlyList<属性の登録票> 属性{ get; init; }=[];
     /// <summary>真なら下見の世界。子を持つかの定数を、毎月、率の版の夫婦の出生に近づける。</summary>
     internal bool 合わせる{ get; init; }
+    /// <summary>
+    /// 下見の世界で、子を持つかの定数を合わせる時に、率の版の見込みに掛ける倍率。始めの年に実際に生まれた数 ÷ 始めの日の女性に率を掛けた 1 年の数。
+    /// 率は始めの日より数年前の期間の値なので、始めの年の出生の水準とずれる。そのずれを、年齢の形は率のまま、水準だけ直す［推奨］。
+    /// </summary>
+    internal double 出生の倍率{ get; init; }=1;
     /// <summary>［母の年齢 5 歳ごと］。子を持つかの見込みに足す定数。下見の世界を動かして合わせる（世界の作り方を見る）。</summary>
     internal int[]子を持つ{ get; init; }=new int[7];
+    /// <summary>［性］［5 歳ごとの節］。交際中の人が結婚へ進む見込みに足す定数。下見の世界を動かして合わせる（結婚の決まり.節の数を見る）。</summary>
+    internal int[][]結婚の定数{ get; init; }=結婚の決まり.始めの定数();
+    /// <summary>［性］［年齢］。未婚の人が 1 か月に初めて結婚する割合の目標。5 年前と始めの年の国勢調査の、未婚の割合から決める。</summary>
+    internal double[][]結婚の目標{ get; init; }=[new double[結婚の決まり.年齢の数],new double[結婚の決まり.年齢の数]];
 }
 
 /// <summary>必ずあるはずの部品を読み書きする。なければ、つながりが壊れている。</summary>
@@ -56,6 +66,11 @@ internal static class 読み書き {
 
     internal static 暮らし 暮らしを読む(this in World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 暮らし 値),"暮らし");
+        return 値;
+    }
+
+    internal static 出産 出産を読む(this in World World,Entity 印){
+        確かめる(World.TryGetComponent(印,out 出産 値),"出産");
         return 値;
     }
 
@@ -148,23 +163,28 @@ internal sealed class 世界:IDisposable {
     internal 世界(人口 人口,ulong 種,bool 選ぶ=false,筋書き? 筋書き=null):this(人口,種,2020,決まり.率,選ぶ,筋書き){}
 
     /// <summary>下見の世界を動かす月数。</summary>
-    internal const int 下見の月数=24;
+    internal const int 下見の月数=60;
 
     internal 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ=false,筋書き? 筋書き=null):this(人口,種,始めの年,率,選ぶ,筋書き??筋書き.ふつう,下見の定数(人口,種,始めの年,率,選ぶ,筋書き??筋書き.ふつう),false){}
+
+    /// <summary>下見の世界で合わせた定数。</summary>
+    private sealed record 合わせた定数(int[]子を持つ,int[][]結婚);
 
     /// <summary>
     /// 選ぶ版の、子を持つかの定数を決める。始めの日の形から二分法で決めた値で下見の世界を作り、24 か月動かす。下見の中では、毎月、
     /// 一緒に住む夫婦の妻について「率の版ならこの人たちに生まれる見込みの和」と「選ぶ版で生まれる見込みの和」を比べ、定数を少しずつ動かす。
     /// 始めの日の、望む子の数は、今いる子の数と関係なくくじで決めるので、始めの日の形で合わせた定数は、動き始めると合わなくなるため［仮定］。
     /// </summary>
-    private static int[]? 下見の定数(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,筋書き 筋書き){
+    /// 結婚へ進むかの定数も、同じ下見の中で、性と年齢 5 歳ごとに、未婚の人が初めて結婚する見込みを、目標の割合へ近づける（結婚の決まり.目標を見る）。
+    private static 合わせた定数? 下見の定数(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,筋書き 筋書き){
         if(!選ぶ){ return null; }
         using 世界 下見=new(人口,種,始めの年,率,true,筋書き,null,true);
         下見.進める(下見の月数);
-        return [..決まり.版(下見.市.版).子を持つ];
+        var 版=決まり.版(下見.市.版);
+        return new([..版.子を持つ],[..版.結婚の定数.Select(static 一つ=>(int[])[..一つ])]);
     }
 
-    private 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,筋書き 筋書き,int[]? 子を持つ,bool 合わせる){
+    private 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,筋書き 筋書き,合わせた定数? 定数,bool 合わせる){
         this.始めの人数=人口.人.Length;
         this.状態=this.持ち主.CreateState();
         this.状態.Enabled=true;
@@ -214,7 +234,23 @@ internal sealed class 世界:IDisposable {
         long 残高=0;
         for(var 番=0;番<this.家.Length;番++){ 残高+=World.財布を読む(this.家[番]).残高; }
         // 始めの残高は、市の外から来たとして数え始める。
-        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録,始めの年=始めの年,版=決まり.登録(new(始めの年,率,暮らしの数字,選ぶ){ 子を持つ=子を持つ??子を持つを校正する(人口,子の数,最後の出産,率,種),合わせる=合わせる,筋書き=筋書き }),外=-残高 });
+        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録,始めの年=始めの年,版=決まり.登録(new(始めの年,率,暮らしの数字,選ぶ){ 子を持つ=定数?.子を持つ??子を持つを校正する(人口,子の数,最後の出産,率,種),結婚の定数=定数?.結婚??結婚の決まり.始めの定数(),結婚の目標=結婚の決まり.目標(率),出生の倍率=出生の倍率(人口,率,始めの年),合わせる=合わせる,筋書き=筋書き }),外=-残高 });
+    }
+
+    /// <summary>
+    /// 始めの年に一宮市で実際に生まれた数を、始めの日の女性に母の年齢ごとの率を掛けた 1 年の数で割る。始めの年の数がなければ 1。
+    /// 始めの年の数は、始めの日（10 月 1 日）より後の 3 か月を含む［仮定］。
+    /// </summary>
+    private static double 出生の倍率(人口 人口,動態の率 率,int 始めの年){
+        var 所=Path.Combine(決まり.統計の根,"一宮市","年ごとの出生と死亡.csv");
+        var 行=File.ReadLines(所).Skip(1).Select(static 行=>行.Split(',')).FirstOrDefault(行=>行[0]==始めの年.ToString(CultureInfo.InvariantCulture));
+        if(行 is null){ return 1; }
+        double 見込み=0;
+        foreach(ref readonly var 人 in 人口.人.AsSpan()){
+            if(人.性==1&&人.年齢>=動態の率.産む最低&&人.年齢<動態の率.産む最低+率.出生.Length){ 見込み+=率.出生[人.年齢-動態の率.産む最低]; }
+        }
+        if(見込み<=0){ return 1; }
+        return int.Parse(行[1],CultureInfo.InvariantCulture)/見込み;
     }
 
     /// <summary>
@@ -233,7 +269,7 @@ internal sealed class 世界:IDisposable {
                 if(-最後の出産[番]<動態の率.産む間){ continue; }
                 乱数 自分=new(種,用途.好み,(ulong)番);
                 乱数 相手=new(種,用途.好み,(ulong)人.相手);
-                望み.Add(Math.Min(結婚の決まり.作る(1,ref 自分).子の希望,結婚の決まり.作る(0,ref 相手).子の希望)-子の数[番]);
+                望み.Add(結婚の決まり.夫婦の望み(結婚の決まり.作る(1,ref 自分).子の希望,結婚の決まり.作る(0,ref 相手).子の希望)-子の数[番]);
             }
             if(望み.Count==0){ continue; }
             目標/=望み.Count;

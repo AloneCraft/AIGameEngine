@@ -49,6 +49,20 @@ internal static class 決め方 {
         return 選んだ;
     }
 
+    /// <summary>選ぶでくじを引く前の、その候補が選ばれる割合。校正に使う。</summary>
+    internal static double 選ぶ割合(ReadOnlySpan<int>見込み,ReadOnlySpan<bool>できる,int 候補){
+        if(!できる[候補]){ return 0; }
+        var 最高=int.MinValue;
+        for(var 番=0;番<見込み.Length;番++){
+            if(できる[番]&&見込み[番]>最高){ 最高=見込み[番]; }
+        }
+        double 合計=0;
+        for(var 番=0;番<見込み.Length;番++){
+            if(できる[番]){ 合計+=重さ(最高-見込み[番]); }
+        }
+        return 重さ(最高-見込み[候補])/合計;
+    }
+
     /// <summary>最高との差から、くじの重さ。差が「倍になる差」だけ増えるごとに半分になる。</summary>
     internal static long 重さ(int 差){
         var 段=(long)差*16/倍になる差;

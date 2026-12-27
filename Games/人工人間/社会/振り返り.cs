@@ -1,3 +1,4 @@
+using CSharpGameEngine.Entities;
 using CSharpGameEngine.Execution;
 
 namespace 人工人間.社会;
@@ -66,6 +67,75 @@ internal static class 振り返り {
         var 悪い=結果.Sum(static 版=>版.Sum(static 一つ=>一つ.悪い.Values.Sum()));
         Console.WriteLine($"つじつまの合わない物: {悪い} 件 {string.Join("、",結果.SelectMany(static 版=>版.SelectMany(static 一つ=>一つ.悪い)).Where(static 組=>組.Value>0).GroupBy(static 組=>組.Key).Select(static 組=>$"{組.Key} {組.Sum(static 一つ=>一つ.Value)}"))}");
         return Convert.ToInt32(悪い>0);
+    }
+
+    /// <summary>
+    /// 選ぶ版の出生が減る理由を調べる。2010 年の住民を 1 つ作り、選ぶ版で動かし、毎年 10 月に、20〜44 歳の女性を 5 歳ごとに数える。
+    /// 人数、有配偶、夫と住む、子をまだ望む（夫と住み、2 人の望む子の数の少ない方が今の子の数より多い）、交際中、この 1 年に産んだ人の割合を出す。
+    /// </summary>
+    internal static int 出生を調べる(int 月数){
+        var 根=Path.Combine(決まり.統計の根,"2010年");
+        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(Path.Combine(根,"一宮市",$"年齢と所得_{年}.csv")));
+        人口の統計 統計=new(根,所得の年);
+        var 全国=全国の表(Path.Combine(根,"全国"));
+        動態の率 率=new(根,統計,"2005","2003-2007");
+        var 住民=new 本命の作り方(統計,new(根,全国.母,全国.年金)).作る(1);
+        using 世界 世界=new(住民,1,2010,率,true);
+        var 版=決まり.版(世界.市.版);
+        for(var 性=0;性<2;性++){
+            Console.WriteLine($"{性の鍵[性]} 結婚の定数（2 歳から 5 歳ごとの節）: {string.Join(" ",版.結婚の定数[性])}");
+            Console.WriteLine($"{性の鍵[性]} 目標（千分の、1 か月、18 歳から 2 歳ごと）: {string.Join(" ",版.結婚の目標[性].Skip(18).Where(static (_,番)=>番%2==0).Select(static 値=>$"{値*1000:F2}"))}");
+        }
+        Console.WriteLine("年 | 年齢 | 人数 | 有配偶 | 夫と住む | 子を望む | 交際中 | 1年に産んだ | 産んだ人数");
+        Dictionary<Entity,int>前の未婚=[];
+        for(var 年=0;年*12<=月数;年++){
+            if(年>0){ 世界.進める(12); }
+            // 1 年前に未婚だった人のうち、今、未婚でない人の割合を、1 年前の性と年齢 5 歳ごとに、1 か月の割合に直す。
+            var 未婚だった=new double[2,12];
+            var 結婚した=new double[2,12];
+            Dictionary<Entity,int>今の未婚=[];
+            foreach(var (_,人) in 世界.家族()){
+                foreach(var 一人 in 人){
+                    var 齢=一人.身元.年齢(世界.月);
+                    if(前の未婚.TryGetValue(一人.印,out var 前)){
+                        未婚だった[前/100,前%100]++;
+                        if(一人.暮らし.配偶!=(byte)配偶.未婚){ 結婚した[前/100,前%100]++; }
+                    }
+                    if(一人.暮らし.配偶==(byte)配偶.未婚&&齢 is >=結婚の決まり.最低 and <=結婚の決まり.最高){ 今の未婚[一人.印]=一人.身元.性*100+齢/5; }
+                }
+            }
+            if(年>0){
+                for(var 性=0;性<2;性++){
+                    Console.WriteLine($"{2010+年} {性の鍵[性]} 1 年前に未婚だった人が 1 か月に結婚した割合（千分の）: {string.Join(" ",Enumerable.Range(3,9).Select(組=>$"{-Math.Log(1-結婚した[性,組]/Math.Max(1,未婚だった[性,組]))/12*1000:F2}"))}");
+                }
+            }
+            前の未婚=今の未婚;
+            var 数=new double[5,7];
+            foreach(var (_,人) in 世界.家族()){
+                foreach(var 一人 in 人){
+                    var 齢=一人.身元.年齢(世界.月);
+                    if(一人.身元.性!=1||齢<20||齢>=45){ continue; }
+                    var 区=(齢-20)/5;
+                    数[区,0]++;
+                    if(一人.暮らし.配偶==(byte)配偶.有配偶){ 数[区,1]++; }
+                    var 出産=世界.World.出産を読む(一人.印);
+                    if(一人.暮らし.相手!=default){
+                        数[区,2]++;
+                        var 望み=結婚の決まり.夫婦の望み(世界.World.好みを読む(一人.印).子の希望,世界.World.好みを読む(一人.暮らし.相手).子の希望);
+                        if(望み>出産.子の数){ 数[区,3]++; }
+                    }
+                    if(世界.World.TryGetComponent(一人.印,out 交際 交際)&&交際.関係!=default){ 数[区,4]++; }
+                    if(出産.最後の月>世界.月-12){
+                        数[区,5]++;
+                    }
+                }
+            }
+            for(var 区=0;区<5;区++){
+                var 全=Math.Max(1,数[区,0]);
+                Console.WriteLine($"{2010+年} | {20+区*5}〜 | {数[区,0]:N0} | {数[区,1]/全:P0} | {数[区,2]/全:P0} | {数[区,3]/全:P0} | {数[区,4]/全:P0} | {数[区,5]/全:P1} | {数[区,5]:N0}");
+            }
+        }
+        return 0;
     }
 
     private static (string 母,string 年金)全国の表(string 所){
