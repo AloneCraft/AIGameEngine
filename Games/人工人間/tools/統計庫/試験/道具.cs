@@ -9,6 +9,7 @@ internal sealed class 仮の所:IDisposable {
 
 internal static class 作り物 {
     internal const string 配偶="国勢調査2020_年齢と配偶関係";
+    internal const string 昔の配偶="国勢調査2010_年齢と配偶関係";
     internal static readonly string 帳簿の所=Path.Combine(AppContext.BaseDirectory,"帳簿");
 
     internal static IEnumerable<string[]>読む(string 所){
@@ -17,6 +18,19 @@ internal static class 作り物 {
     }
 
     internal static string 見本(string 名)=>Path.Combine(AppContext.BaseDirectory,"見本",名+".1.csv");
+
+    /// <summary>2010 年の配偶関係の表。男女のどの年齢も、未婚 3 人、有配偶 1 人、不詳 1 人。</summary>
+    internal static List<string[]>昔の配偶の表(){
+        List<string[]>行=[..読む(見本(昔の配偶)).TakeWhile(static 行=>行[2]!="23203")];
+        var 年齢=Enumerable.Range(0,17).Select(static 番=>$"　{15+番*5}～{19+番*5}歳").Append("　100歳以上").ToArray();
+        void 足す(string 名,int 数){
+            int[]一組=[5,3,1,0,0,1];
+            行.Add(["","01","23203","2","","",名,..new[]{ 2,1,1 }.SelectMany(人=>一組.Select(一つ=>$"{一つ*人*数}"))]);
+        }
+        足す("総数（15歳以上年齢）",年齢.Length);
+        foreach(var 名 in 年齢){ 足す(名,1); }
+        return 行;
+    }
 
     /// <summary>配偶関係の表。どの内訳も同じ数なので、総数との和が必ず合う。</summary>
     internal static List<string[]>配偶の表(int 数,string 市="23203_一宮市"){

@@ -1,5 +1,5 @@
 -- 元の層と帳簿から、そろえる層と窓口を作る。道具が「作る」のたびに、新しいデータベースで上から動かす。
--- 値は足し合わせも割り算もしない。割り当ては埋める層の仕事で、まだここにはない。
+-- 値は足し合わせも割り算もしない。割り当ては 埋める.sql の仕事である。
 
 -- 比べるために、空白をなくし、全角の英数字と記号を半角にし、読点をカンマにする。元の文字は 元.見出し に残る。
 create macro 鍵.整える(文) as regexp_replace(translate(文,'！＂＃＄％＆＇（）＊＋，－．／０１２３４５６７８９：；＜＝＞？＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ｛｜｝～〜、','!"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~~,'),'[\s　]','','g');
@@ -29,6 +29,17 @@ create macro 鍵.区間の種類(文) as case
     when 鍵.区間の下限(文) is not null then '区間'
     else '読めない' end;
 
+-- 使う資料が少ない鍵は、まとめて 1 つの列に入れる。年が違っても同じ名前になるように、番号と印を外し、総数は書かない。
+create macro 鍵.そのほか(組) as map_from_entries(list_sort(list_filter(list_transform(
+    list_filter(map_entries(組),lambda x:x.key in('妻の年齢','夫婦のいる世帯の種類','世帯の人数','世帯員の年齢','子の数','世帯の収入の種類','働き方','出生の月','内訳','内訳の続き')),
+    lambda x:{'key':x.key,'value':case
+        when x.key='妻の年齢' and 鍵.区間の種類(x.value)='総数' then '総数'
+        when x.key='妻の年齢' then 鍵.区間の文(x.value)
+        when x.value='夫婦のいる一般世帯' then '総数'
+        when starts_with(x.key,'内訳') then x.value
+        else 鍵.区分の名(x.value) end}),
+    lambda x:x.value<>'総数')));
+
 -- 見出しの 1 つずつに、共通の鍵を付ける。
 create table そろえ.軸 as
 with 対象 as(
@@ -36,19 +47,29 @@ with 対象 as(
     from 元.見出し h join 帳簿.表の形 f on f.資料=h.資料 and cast(f.版 as integer)=h.形の版
     where h.向き<>'注記' and f.そろえる='はい'
 ),
-読み替え as(
-    select t.*,coalesce(
-        (select max(m.鍵||'='||m.区分) from 鍵.見出しの読み替え m where m.軸=t.軸 and m.文字=t.文 and starts_with(t.資料,coalesce(m.資料,''))),
+-- 「子供が2人」の下に「最年少の子供が0歳」と続く表は、上の行の見出しも要る。
+段 as(
+    select *,case when 軸='子供の有無・数・年齢' then last_value(case when not regexp_matches(文,'^(最年少の)?子供が\d+(~\d+)?歳') then 文 end ignore nulls) over(partition by 資料,向き,軸 order by 行) end 上の見出し
+    from 対象
+),
+-- 1 つの見出しに、2 つ以上の鍵が入っていることがある。
+読み方 as(
+    select t.*,unnest(case
+        when t.軸='子供の有無・数・年齢' then [{'鍵':'子の数','区分':t.上の見出し},{'鍵':'年齢','区分':case when t.上の見出し=t.文 then '総数' else regexp_replace(t.文,'^(最年少の)?子供が','') end}]
+        when t.軸='項目' and regexp_matches(t.文,'^\([^)]+\)世帯(数|人員)(,|$)') then [
+            {'鍵':'世帯の種類','区分':regexp_extract(t.文,'^\(([^)]+)\)',1)},
+            {'鍵':'数えた物','区分':case regexp_extract(t.文,'\)世帯(数|人員)',1) when '数' then '世帯' else '人' end},
+            {'鍵':'世帯の人数','区分':coalesce(nullif(regexp_extract(t.文,',(.+)$',1),''),'総数')}]
         -- 年齢の並びの中に、平均や割合の列が混じる表がある。
-        case when regexp_matches(t.文,'^\(?(平均年齢|年齢中位数|総年齢|年齢別割合|年令別割合)') then '数えた物='||t.文 end
-    ) 決めた読み方
-    from 対象 t
+        when regexp_matches(t.文,'^\(?(平均年齢|年齢中位数|総年齢|年齢別割合|年令別割合)') then [{'鍵':'数えた物','区分':t.文}]
+        else coalesce((select list({'鍵':m.鍵,'区分':m.区分} order by m.鍵) from 鍵.見出しの読み替え m where m.軸=t.軸 and m.文字=t.文 and starts_with(t.資料,coalesce(m.資料,''))),[null]) end) 決めた
+    from 段 t
 )
 select r.資料,r.向き,r.行,r.列,r.軸,r.文字,
-    coalesce(split_part(r.決めた読み方,'=',1),a.鍵) 鍵,a.持ち主,
-    coalesce(split_part(r.決めた読み方,'=',2),r.文) 文,r.決めた読み方 is not null 決めたか,
+    coalesce(r.決めた.鍵,a.鍵) 鍵,coalesce(a.持ち主,case when r.軸='子供の有無・数・年齢' and r.決めた.鍵='年齢' then '末の子' end) 持ち主,
+    coalesce(r.決めた.区分,r.文) 文,r.決めた is not null 決めたか,
     r.文字 like '%再掲%' 再掲
-from 読み替え r left join 鍵.軸の読み替え a on a.軸=r.軸;
+from 読み方 r left join 鍵.軸の読み替え a on a.軸=r.軸;
 
 create table そろえ.値 as
 with 値 as(select v.* from 元.値 v join 帳簿.表の形 f on f.資料=v.資料 and cast(f.版 as integer)=v.形の版 where f.そろえる='はい'),
@@ -82,7 +103,7 @@ select g.資料,g.行,g.列,
     g.所得の持ち主,鍵.区間の種類(coalesce(g.鍵['所得'],'総数')) 所得の種類,
     鍵.区間の下限(g.鍵['所得']) 所得の下限,鍵.区間の上限(g.鍵['所得']) 所得の上限,
     鍵.区分の名(coalesce(g.鍵['国籍'],split_part(g.鍵['性と国籍'],'｜',2),'国籍総数')) 国籍,
-    map_from_entries(list_filter(map_entries(g.鍵),lambda x:x.key in('妻の年齢','夫婦のいる世帯の種類','世帯の人数','世帯員の年齢','子の数','世帯の収入の種類','働き方','内訳','内訳の続き'))) そのほかの鍵,
+    鍵.そのほか(g.鍵) そのほかの鍵,
     g.再掲,
     case when 秘匿 or g.文字='X' then null when g.文字='-' and starts_with(d.調査,'国勢調査') then 0 else try_cast(replace(g.文字,',','') as double) end 値,
     case

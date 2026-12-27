@@ -53,6 +53,42 @@ public class 庫の試験 {
         }
     }
 
+    [Fact]public void 埋める(){
+        using 仮の所 所=new();
+        庫 先=new(所.根);
+        先.入れる(作り物.配偶,1,形.読む(作り物.配偶の表(1),帳.封印));
+        先.入れる(作り物.昔の配偶,1,帳.形[作り物.昔の配偶].Single().読む(作り物.昔の配偶の表(),帳.封印));
+        先.作る(帳);
+        using var 線=先.開く();
+        const string 欄="性='男' and 配偶関係='未婚' and 年齢の下限=15 and 年齢の上限=20 and year(対象の時)=2010";
+        {
+            //元の値は変わらず、不詳を割り振った値は、名前を指定した時だけ、幅と印を付けて出る
+            Assert.Equal(["3"],庫.文の列(線,$"select 値 from 使う.元の値 where {欄}"));
+            Assert.Equal(["元の値,3,,","埋めた値,3.75,3,4"],庫.行(線,$"select 印,値,低い側,高い側 from 使う.埋めを含む値 where {欄} order by 印").Select(static 値=>string.Join(',',値)));
+        }
+        {
+            //2010年の表の公表の日より前には、埋めた値も出ない
+            Assert.Equal(0,庫.数(線,"select count(*) from 埋め.値 where 知り得た日<date '2011-10-26'"));
+        }
+        var (名,文,印)=書き出し.写し直す(線,帳.開く("CSVの形")).First(static 一つ=>一つ.名.EndsWith("配偶関係.csv"));
+        {
+            //2020年の見出しで、総数は元の値、ほかは割り振った値、足した年齢は足した後に割り振った値になる
+            Assert.Equal("2010年/一宮市/年齢と配偶関係.csv",名);
+            Assert.StartsWith("男女,配偶関係,00_総数,01_15～19歳,",文);
+            Assert.StartsWith("1_男,0_総数,90,5,",文.Split('\n')[6]);
+            Assert.StartsWith("1_男,1_未婚,67.5,3.75,",文.Split('\n')[7]);
+            Assert.StartsWith("1_男,0_総数,元の値,元の値,",印.Split('\n')[6]);
+            Assert.StartsWith("1_男,1_未婚,埋めた値,埋めた値,",印.Split('\n')[7]);
+            Assert.Equal(文.Split('\n')[7].Split(',').Length,印.Split('\n')[7].Split(',').Length);
+        }
+        {
+            //作り物の表には65歳以上の再掲がないが、細かい年齢を足して作る
+            var 列=Array.FindIndex(文.Split('\n')[0].Split(','),static 値=>値.StartsWith("R2_"));
+            Assert.Equal("40",文.Split('\n')[6].Split(',')[列]);
+            Assert.Equal("計算した値",印.Split('\n')[6].Split(',')[列]);
+        }
+    }
+
     [Fact]public void 開く(){
         using 仮の所 所=new();
         var 秘密=Path.Combine(所.根,"取っておく.csv");
@@ -89,5 +125,16 @@ public class 書き出しの試験 {
         //今の CSV と同じく、「-」は 0 と書く
         Assert.StartsWith("2_女,4_離別,18,1,0,",行[15]);
         Assert.Equal(17,行.Length);
+    }
+    [Fact]public void 外れ(){
+        {
+            //計算の終わりの桁だけの違いは、ごく小さい外れになる
+            Assert.InRange(書き出し.外れ("a,b\n1,107.69045613190515\n","a,b\n1,107.69045613190517\n").外れ,0,1e-12);
+        }
+        {
+            Assert.Equal(0.5,書き出し.外れ("a\n2\n","a\n3\n").外れ);
+            Assert.Equal(double.PositiveInfinity,書き出し.外れ("a\n2\n","b\n2\n").外れ);
+            Assert.Equal(double.PositiveInfinity,書き出し.外れ("a\n2\n","a\n2\n3\n").外れ);
+        }
     }
 }

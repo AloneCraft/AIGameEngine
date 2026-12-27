@@ -146,25 +146,36 @@ int 作る(){
 
 int 比べる(){
     using var 線=普段.開く();
-    int 同じ=0,違う=0;
-    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形"))){
-        if(Encoding.UTF8.GetBytes(文).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(統計の根,名)))){
+    int 同じ=0,丸め=0,違う=0;
+    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形")).Concat(書き出し.写し直す(線,帳.開く("CSVの形")).Select(static 一つ=>(一つ.名,一つ.文)))){
+        var 今=File.ReadAllText(Path.Combine(統計の根,名));
+        if(今==文){
             同じ++;
+            continue;
+        }
+        var (外れ,例)=書き出し.外れ(今,文);
+        if(外れ<=1e-9){
+            丸め++;
         }else{
             違う++;
-            Console.WriteLine($"違う: {名}");
+            Console.WriteLine($"違う: {名}。最も大きい外れ {外れ:G4}、{例}");
         }
     }
-    Console.WriteLine($"1 文字も違わない CSV {同じ}、違う CSV {違う}");
+    Console.WriteLine($"1 文字も違わない CSV {同じ}、計算の終わりの桁だけ違う CSV {丸め}、違う CSV {違う}");
     return Math.Min(違う,1);
 }
 
 int 書き出す(string 先){
     using var 線=普段.開く();
-    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形"))){
+    void 書く(string 名,string 文){
         var 所=Path.Combine(先,名);
         Directory.CreateDirectory(Path.GetDirectoryName(所)!);
         File.WriteAllText(所,文);
+    }
+    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形"))){ 書く(名,文); }
+    foreach(var (名,文,印) in 書き出し.写し直す(線,帳.開く("CSVの形"))){
+        書く(名,文);
+        書く("印/"+名,印);
     }
     return 0;
 }

@@ -36,7 +36,10 @@ internal sealed class 読んだ表 {
 /// <summary>1 つの資料の、見出しの置き方。合わない表は、推測せずに止める。</summary>
 internal sealed class 表の形 {
     private const string 市のコード="23203";
+    /// <summary>2005 年の県の表で、市の全体を表す印。印のない番号は、人口集中地区。</summary>
+    private const string 市の全体="23203**";
     private const string 市の名="一宮市";
+    private const int 県の表の値の列=11;
     internal readonly string 資料;
     internal readonly int 版;
     internal readonly string 指紋;
@@ -65,7 +68,7 @@ internal sealed class 表の形 {
         this.値の始まり=元.値(行,"値の始まり");
         this.行の選び方=元.値(行,"行の選び方");
         this.指紋=元.値(行,"見出しの指紋");
-        if(this.種類 is not ("横" or "市の生命表" or "各歳の生命表")||this.行の選び方 is not ("名前" or "番号と名前" or "コードと識別" or "全部")){ throw new InvalidDataException($"{this.資料}: 表の形に、知らない種類か行の選び方がある"); }
+        if(this.種類 is not ("横" or "市の生命表" or "各歳の生命表" or "県の表の古い形")||this.行の選び方 is not ("名前" or "番号と名前" or "コードと識別" or "全体の印" or "全部")){ throw new InvalidDataException($"{this.資料}: 表の形に、知らない種類か行の選び方がある"); }
     }
 
     /// <summary>登録した全部の形で見出しを調べ、ちょうど 1 つ合う物で読む。値は、合った後にだけ返す。</summary>
@@ -97,6 +100,8 @@ internal sealed class 表の形 {
             行=市の生命表(行,出);
         }else if(this.種類=="各歳の生命表"){
             行=各歳の生命表(行);
+        }else if(this.種類=="県の表の古い形"){
+            行=県の表の古い形(行);
         }
         var 上の範囲=Math.Max(0,this.上.Select(static 一つ=>一つ.ずれ).DefaultIfEmpty(0).Max());
         List<原本の行>前=[];
@@ -147,10 +152,17 @@ internal sealed class 表の形 {
         // 市の生命表は、見出しの前に「表」と番号の行、後に「男」の行がある。
         var 残す=結果.左.Select(static 一つ=>一つ.行).Distinct().Take(3).ToHashSet();
         var 数=0;
+        // 原本の列で数えた、値の始まり。横に並んだ表の一部だけを読む時も、読まない列の本物の値を見本に残さない。
+        var 始め=結果.値の始まり-ずれ;
+        if(this.種類=="県の表の古い形"){
+            始め=県の表の値の列;
+        }else if(this.値の始まり.Contains('-')){
+            始め=this.左.Max(static 一つ=>int.Parse(一つ.名.AsSpan(1),CultureInfo.InvariantCulture))+1;
+        }
         return [..原本.行(所,this.シート).Select(static (値,番)=>new 原本の行(番+1,値)).Where(行=>行.番>=結果.見出しの行.始まり-ずれ&&行.番<=結果.見出しの行.終わり+ずれ||残す.Contains(行.番)).Select(行=>{
             if(行.番<=結果.見出しの行.終わり+ずれ&&!残す.Contains(行.番)){ return 行.値; }
             return [..行.値.Select((値,列)=>{
-                if(列<結果.値の始まり-ずれ||string.IsNullOrWhiteSpace(値)||値=="年"){ return 値; }
+                if(列<始め||string.IsNullOrWhiteSpace(値)||値=="年"){ return 値; }
                 return (++数).ToString(CultureInfo.InvariantCulture);
             })];
         })];
@@ -165,7 +177,7 @@ internal sealed class 表の形 {
 
     private int 始めを探す(string[]名の行){
         if(this.値の始まり.Length==0){ return Array.FindLastIndex(名の行,static 値=>!string.IsNullOrWhiteSpace(値))+1; }
-        if(this.値の始まり.StartsWith('#')){ return int.Parse(this.値の始まり.AsSpan(1),CultureInfo.InvariantCulture); }
+        if(this.値の始まり.StartsWith('#')){ return int.Parse(this.値の始まり[1..].Split('-')[0],CultureInfo.InvariantCulture); }
         var 位置=Array.FindIndex(名の行,値=>整える(値)==this.値の始まり);
         if(位置<0){ throw new InvalidDataException($"値の始まりの見出し「{this.値の始まり}」がない"); }
         return 位置;
@@ -173,7 +185,14 @@ internal sealed class 表の形 {
 
     private void 上を読む(List<原本の行>前,int 名の位置,int 始め,読んだ表 出){
         出.注記.AddRange(前.Take(名の位置).SelectMany(static 行=>行.値.Take(1)).Where(static 値=>値.Trim().Length>8));
-        var 終わり=this.上.Max(一つ=>Array.FindLastIndex(前[名の位置+一つ.ずれ].値,static 値=>!string.IsNullOrWhiteSpace(値)));
+        // 「#33-48」と書くと、横に並んだ表のうち、その列だけを読む。
+        var 範囲=this.値の始まり.Split('-');
+        int 終わり;
+        if(this.値の始まり.StartsWith('#')&&範囲.Length==2){
+            終わり=int.Parse(範囲[1],CultureInfo.InvariantCulture);
+        }else{
+            終わり=this.上.Max(一つ=>Array.FindLastIndex(前[名の位置+一つ.ずれ].値,static 値=>!string.IsNullOrWhiteSpace(値)));
+        }
         foreach(var (ずれ,前を写す,軸) in this.上){
             if(名の位置+ずれ<0){ throw new InvalidDataException("上の見出しの行が足りない"); }
             var 今="";
@@ -188,6 +207,7 @@ internal sealed class 表の形 {
     private bool 許した行か(原本の行 行,左の軸[]左の列)=>this.行の選び方 switch{
         "全部"=>true,
         "名前"=>行.値.Any(static 値=>値==市の名||値.EndsWith("_"+市の名,StringComparison.Ordinal)),
+        "全体の印"=>整える(行.欄(0))==市の全体,
         "番号と名前"=>整える(行.欄(0))==市のコード+市の名,
         // 識別の 2 は「人口集中地区」や合併前の市町村を含まない、今の市の全体。
         _=>行.欄(左の列.Single(static 一つ=>一つ.軸=="地域コード").列)==市のコード&&行.欄(左の列.Single(static 一つ=>一つ.軸=="地域識別コード").列)=="2",
@@ -229,6 +249,21 @@ internal sealed class 表の形 {
             }else if(頭.Length>0&&char.IsAsciiDigit(頭[0])&&性.Length>0){
                 yield return 行 with{ 値=[性,..行.値] };
             }
+        }
+    }
+
+    /// <summary>年齢の見出しが 3 つの列に分かれ、1 歳ごとの後に 5 歳ごとの再掲が続く。番号、段、年齢、値の順に並べ直す。</summary>
+    private static IEnumerable<原本の行>県の表の古い形(IEnumerable<原本の行>元){
+        var 段="";
+        foreach(var 行 in 元){
+            var 齢=行.欄(7)+行.欄(8)+行.欄(9);
+            var 整えた=整える(齢);
+            if(整えた=="総数"){
+                段="";
+            }else if(整えた.StartsWith("0~4",StringComparison.Ordinal)){
+                段="（再掲）5歳ごと";
+            }
+            yield return 行 with{ 値=[行.欄(1),段,齢,..行.値.Skip(県の表の値の列)] };
         }
     }
 

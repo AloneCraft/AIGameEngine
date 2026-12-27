@@ -39,10 +39,12 @@ internal static class 原本 {
         return 前??new(表.名,流.Length,指紋,DateTime.UtcNow.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture));
     }
 
-    /// <summary>先頭の 2 文字で、表計算のファイルか、文字のファイルかを見分ける。</summary>
+    /// <summary>先頭の 2 文字で、表計算のファイル（新しい形式と古い形式）か、文字のファイルかを見分ける。</summary>
     internal static IEnumerable<string[]>行(string 所,int 何枚目=0){
         using(var 流=File.OpenRead(所)){
-            if(流.ReadByte()=='P'&&流.ReadByte()=='K'){ return 表計算の行(所,何枚目); }
+            var 頭=(流.ReadByte(),流.ReadByte());
+            if(頭==('P','K')){ return 表計算の行(所,何枚目); }
+            if(頭==(0xD0,0xCF)){ return 古い表計算の行(所,何枚目); }
         }
         return 文字の行(所);
     }
@@ -52,6 +54,23 @@ internal static class 原本 {
         // 読めない文字があれば、置き換えずに止まる。
         using var 読=new StreamReader(所,Encoding.GetEncoding(932,EncoderFallback.ExceptionFallback,DecoderFallback.ExceptionFallback));
         while(表.分ける(読) is { } 値){ yield return 値; }
+    }
+
+    private static IEnumerable<string[]>古い表計算の行(string 所,int 何枚目){
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        using var 読=ExcelDataReader.ExcelReaderFactory.CreateBinaryReader(File.OpenRead(所));
+        for(var 番=0;番<何枚目;番++){
+            if(!読.NextResult()){ throw new InvalidDataException($"シートが {番+1} 枚しかない"); }
+        }
+        while(読.Read()){
+            // 古い形式は、数を文字ではなく数のまま持つ。元に戻せる、最も短い文字にする。
+            yield return [..Enumerable.Range(0,読.FieldCount).Select(列=>読.GetValue(列) switch{
+                null=>"",
+                double 数=>数.ToString("R",CultureInfo.InvariantCulture),
+                IFormattable 数=>数.ToString(null,CultureInfo.InvariantCulture),
+                var 値=>値.ToString()??"",
+            })];
+        }
     }
 
     private static IEnumerable<string[]>表計算の行(string 所,int 何枚目){

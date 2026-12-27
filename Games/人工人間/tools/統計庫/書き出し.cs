@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using DuckDB.NET.Data;
 
@@ -29,32 +30,102 @@ internal static class 書き出し {
     /// <summary>1 行だけの市の値を、見出しごとの行に並べ替える。</summary>
     private static IEnumerable<string>縦(DuckDBConnection 線,string 資料,string 列の軸,string[][]選び)=>選び.Select(一つ=>{
         var 欄=庫.行(線,$"select h.文字,v.文字 from 元.見出し h join 元.値 v using(資料,列) where 資料={庫.文字(資料)} and 向き='上' and 軸={庫.文字(列の軸)} order by 列").First(値=>表の形.整える(値[0])==一つ[^1]);
-        return 欄[0]+","+数にする(欄[1]);
+        // 「書く名前=元の見出し」と書いた時は、書く名前を使う。
+        var 名=欄[0];
+        if(一つ.Length==2){ 名=一つ[0]; }
+        return 名+","+数にする(欄[1]);
     });
 
     private static void 本文(DuckDBConnection 線,string 資料,string[]左,string[][]絞り,string 列の軸,string[][]選び,List<string>見出し,StringBuilder 文){
         var 名=庫.文字(資料);
-        var 上=庫.行(線,$"select 列,文字 from 元.見出し where 資料={名} and 向き='上' and 軸={庫.文字(列の軸)} order by 列").Select(static 値=>(列:値[0],文字:値[1])).ToList();
+        var 上=上の見出し(線,資料,列の軸);
         if(選び.Length>0){
             上=[..選び.Select(一つ=>(上.First(欄=>表の形.整える(欄.文字)==一つ[1]).列,一つ[0]))];
-        }else{
-            // 右の端にある、見出しのない列（平均年齢など）は、今の CSV に入れていない。
-            上=上[..(上.FindLastIndex(static 欄=>!string.IsNullOrWhiteSpace(欄.文字))+1)];
         }
         if(見出し.Count==0){
             見出し.AddRange(上.Select(static 欄=>欄.文字));
         }else if(!見出し.SequenceEqual(上.Select(static 欄=>欄.文字))){
             throw new InvalidDataException($"{資料}: 前の資料と、書き出す列が違う");
         }
-        var 札=庫.行(線,$"select 行,軸,文字 from 元.見出し where 資料={名} and 向き='左'").GroupBy(static 値=>int.Parse(値[0])).OrderBy(static 組=>組.Key).Select(static 組=>(行:組.Key,軸:組.ToDictionary(static 値=>値[1],static 値=>値[2])));
         var 値=庫.行(線,$"select 行,列,文字 from 元.値 where 資料={名}").ToDictionary(static 値=>(int.Parse(値[0]),値[1]),static 値=>値[2]);
-        foreach(var (行,軸) in 札){
+        foreach(var (行,軸) in 左の見出し(線,資料).OrderBy(static 組=>組.Key)){
             if(絞り.Any(一つ=>軸[一つ[0].TrimEnd('!')]==一つ[1]==一つ[0].EndsWith('!'))){ continue; }
             文.AppendJoin(',',左.Select(指定=>左の値(資料,指定,軸)));
             foreach(var (列,_) in 上){ 文.Append(',').Append(数にする(値[(行,列)])); }
             文.Append('\n');
         }
     }
+
+    /// <summary>2010 年の値を、2020 年の表の見出しと並び順で書く。欄ごとに、値と、どこから来たかの印を返す。</summary>
+    internal static IEnumerable<(string 名,string 文,string 印)>写し直す(DuckDBConnection 線,表 形){
+        foreach(var 名 in 庫.文の列(線,"select CSV from 帳簿.昔の形 order by rowid")){
+            var 見本=形.行.Single(行=>形.値(行,"CSV")==名["2010年/".Length..]);
+            var 資料=形.値(見本,"資料");
+            var 左=形.値(見本,"左の列").Split(';');
+            var 元の資料=庫.文の列(線,$"select 元の資料 from 帳簿.昔の形 where CSV={庫.文字(名)}").Single();
+            var 上=上の見出し(線,資料,形.値(見本,"列の見出し"));
+            var 札=左の見出し(線,資料);
+            var 元の札=左の見出し(線,元の資料);
+            StringBuilder 文=new(string.Join(',',左.Concat(上.Select(static 欄=>欄.文字)))+"\n");
+            StringBuilder 印=new(文.ToString());
+            foreach(var 行 in 庫.行(線,$"select 町行,行,列,値,印 from 写し.欄 where CSV={庫.文字(名)} order by 行,町行").GroupBy(static 欄=>(町:欄[0],行:欄[1]))){
+                var 軸=new Dictionary<string,string>(札[int.Parse(行.Key.行)]);
+                // 町の番号と名前は、その年の物を使う。段が 1 の行は市の全体で、番号がない。
+                if(行.Key.町.Length>0&&元の札[int.Parse(行.Key.町)] is { } 町&&町["地域識別番号"]!="1"){
+                    foreach(var (鍵,値) in 町){ 軸[鍵]=値; }
+                    軸["地域階層レベル"]=軸["地域識別番号"];
+                }
+                var 値の表=行.ToDictionary(static 欄=>欄[2]);
+                var 頭=string.Join(',',左.Select(指定=>左の値(資料,指定,軸)));
+                文.Append(頭);
+                印.Append(頭);
+                foreach(var (列,_) in 上){
+                    var 欄=値の表[列];
+                    var 数=欄[3];
+                    // 今の読み手は、数でない欄があると止まる。分からない欄は、印の側に「不明」と残して 0 と書く。
+                    if(数.Length==0){ 数="0"; }
+                    文.Append(',').Append(数);
+                    印.Append(',').Append(欄[4]);
+                }
+                文.Append('\n');
+                印.Append('\n');
+            }
+            yield return (名,文.ToString(),印.ToString());
+        }
+        foreach(var (名,資料) in new[]{ ("2010年/一宮市/純移動率.csv","国勢調査2010_人口_年齢各歳"),("一宮市/純移動率.csv","国勢調査2020_人口_年齢各歳") }){
+            var 行=庫.行(線,$"select 性,年齢の下限,値 from 埋め.値 where 資料={庫.文字(資料)} and 数えた物='五年の純移動率' and 版=1 order by 性='女',年齢の下限");
+            const string 頭="性,年齢の下限,五年の純移動率\n";
+            yield return (名,頭+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n")),頭+string.Concat(行.Select(static 欄=>$"{欄[0]},{欄[1]},埋めた値\n")));
+        }
+    }
+
+    /// <summary>数でない所が全部同じ時に、数の最も大きい外れ（大きさとの割合）を返す。形が違えば無限大。</summary>
+    internal static (double 外れ,string 例)外れ(string 今,string 新しい){
+        var 前=今.Split('\n');
+        var 後=新しい.Split('\n');
+        if(前.Length!=後.Length){ return (double.PositiveInfinity,$"行の数が {前.Length} と {後.Length}"); }
+        var 出=(外れ:0.0,例:"");
+        for(var 行=0;行<前.Length;行++){
+            var 一=前[行].Split(',');
+            var 二=後[行].Split(',');
+            if(一.Length!=二.Length){ return (double.PositiveInfinity,$"{行+1} 行目の欄の数が違う"); }
+            for(var 列=0;列<一.Length;列++){
+                if(一[列]==二[列]){ continue; }
+                var 外れ=double.PositiveInfinity;
+                if(double.TryParse(一[列],NumberStyles.Float,CultureInfo.InvariantCulture,out var 甲)&&double.TryParse(二[列],NumberStyles.Float,CultureInfo.InvariantCulture,out var 乙)){ 外れ=Math.Abs(甲-乙)/Math.Max(1,Math.Abs(甲)); }
+                if(外れ>出.外れ){ 出=(外れ,$"{行+1} 行目の {列+1} 番目が {一[列]} と {二[列]}"); }
+            }
+        }
+        return 出;
+    }
+
+    // 右の端にある、見出しのない列（平均年齢など）は、今の CSV に入れていない。
+    private static List<(string 列,string 文字)>上の見出し(DuckDBConnection 線,string 資料,string 軸){
+        var 上=庫.行(線,$"select 列,文字 from 元.見出し where 資料={庫.文字(資料)} and 向き='上' and 軸={庫.文字(軸)} order by 列").Select(static 値=>(列:値[0],文字:値[1])).ToList();
+        return 上[..(上.FindLastIndex(static 欄=>!string.IsNullOrWhiteSpace(欄.文字))+1)];
+    }
+
+    private static Dictionary<int,Dictionary<string,string>>左の見出し(DuckDBConnection 線,string 資料)=>庫.行(線,$"select 行,軸,文字 from 元.見出し where 資料={庫.文字(資料)} and 向き='左'").GroupBy(static 値=>int.Parse(値[0])).ToDictionary(static 組=>組.Key,static 組=>組.ToDictionary(static 値=>値[1],static 値=>値[2]));
 
     /// <summary>「名前=軸」と書くと別の名前にし、「名前=年」と書くと資料の対象の年を入れる。</summary>
     private static string 左の値(string 資料,string 指定,Dictionary<string,string>軸){

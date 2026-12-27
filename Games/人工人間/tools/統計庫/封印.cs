@@ -35,11 +35,12 @@ internal sealed class 封印 {
         return 扱い.ふつう;
     }
 
-    /// <summary>行のどこかに、封印した地域のコードか名前があるか。</summary>
+    /// <summary>行のどこかに、封印した地域のコードか名前があるか。古い表は、名前の字の間に空白がある。</summary>
     internal bool 封印した地域か(ReadOnlySpan<string>行){
         foreach(var 一つ in this.一覧){
             if(一つ.種類!="地域"){ continue; }
-            foreach(var 値 in 行){
+            foreach(var 元の値 in 行){
+                var 値=表の形.整える(元の値);
                 if(値.Contains(一つ.地域の名前,StringComparison.Ordinal)||値.StartsWith(一つ.地域コード,StringComparison.Ordinal)){ return true; }
             }
         }
