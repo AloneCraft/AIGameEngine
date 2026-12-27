@@ -56,7 +56,16 @@ internal static class 書き出し {
         }
     }
 
-    /// <param name="版">帳簿の「写し方」の版。1 は今の CSV と同じ物、2 は直した方法。</param>
+    /// <summary>帳簿の「使う版」で決めた版で、写し直した CSV を作る。ゲームが読む CSV は、これと同じでなければならない。</summary>
+    internal static IEnumerable<(string 名,string 文,string 印)>使う物(DuckDBConnection 線,表 形,表 使う版){
+        foreach(var 行 in 使う版.行){
+            foreach(var 一つ in 写し直す(線,形,int.Parse(使う版.値(行,"版"),CultureInfo.InvariantCulture))){
+                if(一つ.名.StartsWith(使う版.値(行,"CSV"),StringComparison.Ordinal)){ yield return 一つ; }
+            }
+        }
+    }
+
+    /// <param name="版">帳簿の「写し方」の版。1 は手で写した前の CSV と同じ物、2 は直した方法。</param>
     /// <summary>2010 年の値を、2020 年の表の見出しと並び順で書く。欄ごとに、値と、どこから来たかの印を返す。</summary>
     internal static IEnumerable<(string 名,string 文,string 印)>写し直す(DuckDBConnection 線,表 形,int 版){
         foreach(var 名 in 庫.文の列(線,"select CSV from 帳簿.昔の形 order by rowid")){

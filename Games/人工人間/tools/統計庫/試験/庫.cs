@@ -89,6 +89,19 @@ public class 庫の試験 {
             Assert.Equal(double.Parse(数[1][2]),数[1][3..].Zip(直した[0].Split(',')[3..]).Where(static 組=>!組.Second.Contains("再掲")).Sum(static 組=>double.Parse(組.First)),6);
         }
         {
+            //使う物は、帳簿の「使う版」で決めた版になり、同じ名前は 1 つだけになる
+            var 帳の使う版=帳.開く("使う版");
+            Assert.Equal("2",帳の使う版.値(帳の使う版.行.Single(行=>帳の使う版.値(行,"CSV")=="2010年/一宮市/"),"版"));
+            Assert.Equal(書き出し.写し直す(線,帳.開く("CSVの形"),2).Select(static 一つ=>一つ.名).Order(),書き出し.使う物(線,帳.開く("CSVの形"),帳の使う版).Select(static 一つ=>一つ.名).Order());
+            //作り物では版 1 と版 2 が同じ値になるので、欄のない版 3 を混ぜて、名前ごとに版が選ばれることを確かめる
+            var 別の版=Path.Combine(所.根,"使う版.csv");
+            File.WriteAllText(別の版,"CSV,版,理由\n2010年/一宮市/年齢と配偶関係.csv,1,試験\n2010年/一宮市/人口_年齢各歳.csv,3,試験\n");
+            var 使う=書き出し.使う物(線,帳.開く("CSVの形"),new(別の版)).ToArray();
+            Assert.Equal(["2010年/一宮市/年齢と配偶関係.csv","2010年/一宮市/人口_年齢各歳.csv"],使う.Select(static 一つ=>一つ.名));
+            Assert.Equal(文,使う[0].文);
+            Assert.Single(使う[1].文.TrimEnd('\n').Split('\n'));
+        }
+        {
             //作り物の表には65歳以上の再掲がないが、細かい年齢を足して作る
             var 列=Array.FindIndex(文.Split('\n')[0].Split(','),static 値=>値.StartsWith("R2_"));
             Assert.Equal("40",文.Split('\n')[6].Split(',')[列]);

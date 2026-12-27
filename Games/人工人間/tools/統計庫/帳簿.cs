@@ -67,7 +67,7 @@ internal sealed class 帳簿 {
             }
         }
         if(統計の根 is null){ return 悪い; }
-        var ある=Directory.EnumerateFiles(統計の根,"*.csv",SearchOption.AllDirectories).Select(所=>Path.GetRelativePath(統計の根,所).Replace('\\','/')).Where(static 名=>!名.StartsWith("庫/",StringComparison.Ordinal)).ToHashSet();
+        var ある=Directory.EnumerateFiles(統計の根,"*.csv",SearchOption.AllDirectories).Select(所=>Path.GetRelativePath(統計の根,所).Replace('\\','/')).Where(static 名=>!名.StartsWith("庫/",StringComparison.Ordinal)&&!名.StartsWith("印/",StringComparison.Ordinal)).ToHashSet();
         悪い.AddRange(ある.Where(名=>!出典あり.Contains(名)).Order(StringComparer.Ordinal).Select(static 名=>$"CSV {名}: 出典の行がない"));
         // 取っておく表は、保管場所へ移した後は、ここにないのが正しい。
         悪い.AddRange(出典あり.Where(名=>!ある.Contains(名)&&!名.StartsWith("取っておく/",StringComparison.Ordinal)).Order(StringComparer.Ordinal).Select(static 名=>$"CSV {名}: 帳簿にあるが、ファイルがない"));

@@ -37,7 +37,7 @@ insert into そろえ.計算した値 by name
 select v.* replace('総数' as 世帯の種類,v.値+t.人 as 値,null as 列),'一般世帯と施設等の世帯を足した' 作り方
 from そろえ.値 v join 四人まで t using(資料) where v.世帯の種類='施設等の世帯' and v.数えた物='人' and v.そのほかの鍵['世帯の人数']='世帯人員が1~4人';
 
--- 65 歳以上の単独世帯は、世帯主の年齢ごとの単独世帯を足すと決まる。今の CSV は 0 なので、写し方の版 2 だけで使う。
+-- 65 歳以上の単独世帯は、世帯主の年齢ごとの単独世帯を足すと決まる。前の CSV は 0 だったので、写し方の版 2 だけで使う。
 create temp table 高齢の単独 as
 select v.行,coalesce(sum(f.値),0) 値 from そろえ.値 v left join そろえ.値 f on f.資料=v.資料 and f.性=v.性 and f.数えた物='世帯' and f.家族の種類='単独世帯' and f.年齢の種類='区間' and not f.再掲 and f.年齢の下限>=65
     and (v.年齢の種類='総数' or f.年齢の下限>=v.年齢の下限 and coalesce(f.年齢の上限,9999)<=coalesce(v.年齢の上限,9999))
@@ -181,7 +181,7 @@ u as(select 資料,性,b.組,sum(人) filter(齢=b.組-5) 前,sum(人) filter(�
 select 資料,性,組,case when 組=90 then 今/前 else (今-次)/(前-今) end 率 from u;
 create temp table 出入り as
 with 前の人 as(
-    -- 90 歳以上になるのは、5 年前に 85 歳以上だった人の全部。版 1（今の CSV）は、90 歳以上だった人を数え落としている。
+    -- 90 歳以上になるのは、5 年前に 85 歳以上だった人の全部。版 1（前の CSV）は、90 歳以上だった人を数え落としている。
     select 資料,性,b.組,w.版,sum(人) 人,any_value(不詳) 不詳,any_value(分かる) 分かる from 五歳の人 cross join (values(1),(2)) w(版) join (select unnest(range(5,95,5)) 組) b on 五歳の人.組=b.組-5 or w.版=2 and b.組=90 and 五歳の人.組=90 group by all
 )
 select m.今,n.性,n.組,p.版,
@@ -211,7 +211,7 @@ select '元の値' 印,null::varchar 作り方,null::integer 版,* exclude(公�
 union all by name select '計算した値' 印,c.作り方,c.* exclude(作り方),d.日 知り得た日 from そろえ.計算した値 c join (select 資料,知り得た日 日 from (select distinct 資料,知り得た日 from 使う.元の値)) d using(資料)
 union all by name select '埋めた値' 印,f.方法 作り方,f.* exclude(方法) from 埋め.値 f;
 
--- ここから、2010 年の値を 2020 年の表の形に写し直す。どの埋め方を使うかは、帳簿の「写し方」で決める。版 1 は今の CSV と同じ物、版 2 は直した方法。
+-- ここから、2010 年の値を 2020 年の表の形に写し直す。どの埋め方を使うかは、帳簿の「写し方」で決める。版 1 は手で写した前の CSV と同じ物、版 2 は直した方法。
 create temp table 値の帯 as
 select v.* exclude(そのほかの鍵),鍵.帯(年齢の種類,年齢の下限,年齢の上限) 帯,coalesce(そのほかの鍵['妻の年齢'],'総数') 妻,
     cast(map_from_entries(list_filter(map_entries(そのほかの鍵),lambda x:x.key<>'妻の年齢')) as varchar) ほか,
@@ -280,8 +280,8 @@ with 町 as(select distinct 版,CSV,町行 from 元の欄),
     select 版,CSV,行,列,元の町行,sum(値) 値,case when bool_or(印='埋めた値') then '埋めた値' when bool_or(広いか) then '広い区分の値' when count(*)>1 then '計算した値' else min(印) end 印
     from 当てはめ group by 版,CSV,行,列,元の町行 having count(値)=any_value(要る数)
 )
--- 足す順番で小数の終わりの桁が変わるので、版 2 は丸めて、何度作っても同じにする。版 1 は今の CSV に合わせて、丸めない。
-select t.版,t.CSV,t.行,t.列,t.元の町行 町行,case when t.版=1 then s.値 else round(s.値,6) end 値,coalesce(s.印,'不明') 印 from 要る t left join 足した s on s.版=t.版 and s.CSV=t.CSV and s.行=t.行 and s.列=t.列 and s.元の町行 is not distinct from t.元の町行;
+-- 足す順番で小数の終わりの桁が変わるので、版 2 は、埋めた値と計算した値だけを丸めて、何度作っても同じにする。元の値は丸めない。版 1 は前の CSV に合わせて、丸めない。
+select t.版,t.CSV,t.行,t.列,t.元の町行 町行,case when t.版=1 or s.印='元の値' then s.値 else round(s.値,6) end 値,coalesce(s.印,'不明') 印 from 要る t left join 足した s on s.版=t.版 and s.CSV=t.CSV and s.行=t.行 and s.列=t.列 and s.元の町行 is not distinct from t.元の町行;
 
 create view 確かめ.埋めて止まる理由 as
 select format('{}: 埋めた値 {} 欄に、幅、方法、知り得た日のどれかがない',資料,count(*)) 内容 from 埋め.値 where 値 is null or 方法='' or 版<1 or 低い側 is null or 高い側 is null or 知り得た日 is null group by 資料
