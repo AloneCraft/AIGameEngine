@@ -4,7 +4,13 @@ namespace 統計庫;
 
 /// <summary>1 つの統計表の、1 つの版。</summary>
 internal sealed record 資料(string 名,string 調査,string 題,string 番号,int 種別,DateOnly 始まり,DateOnly 終わり,DateOnly?公表,string 公表の確かさ,string 細かさ,string 読み方){
-    internal string 場所=>$"https://www.e-stat.go.jp/stat-search/file-download?statInfId={this.番号}&fileKind={this.種別}";
+    internal string 場所{
+        get{
+            // 統計表の番号がない公式の一覧は、取る先をそのまま書く。
+            if(this.番号.StartsWith("https://www.e-stat.go.jp/",StringComparison.Ordinal)){ return this.番号; }
+            return $"https://www.e-stat.go.jp/stat-search/file-download?statInfId={this.番号}&fileKind={this.種別}";
+        }
+    }
 }
 
 internal sealed record 控え(string 名,long 大きさ,string 指紋,string 取った日);

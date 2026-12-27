@@ -11,14 +11,21 @@ public class 全国の庫の試験 {
         return 行;
     }
 
-    private static 全国の庫 作り物の全国(string 根,List<string[]>行){
+    /// <summary>1980 年には、一宮市は 3 つの市町だった。</summary>
+    private static List<string[]>昔の表(int 愛知県の男=6)=>時系列の試験.三区分(1980,"",("23000","愛知県",愛知県の男,6),("23203","一宮市",1,1),("23218","尾西市",1,2),("23381","木曽川町",2,1),("23206","春日井市",2,2),("01000","北海道",3,3),("01201","札幌市",3,3));
+
+    private static 全国の庫 作り物の全国(string 根,List<string[]>行,List<string[]>?昔=null){
         var 普段の所=Path.Combine(根,"普段");
         庫 一宮=new(普段の所);
         一宮.入れる(作り物.配偶,1,形.読む(作り物.配偶の表(1),帳.封印));
         一宮.作る(帳);
         全国の庫 出=new(普段の所,Path.Combine(根,"保管"));
         出.入れる(作り物.配偶,形,行,帳.封印);
-        出.作る(Path.Combine(普段の所,"統計.duckdb"));
+        長い年 長い=new(普段の所,Path.Combine(根,"保管"));
+        長い.入れる(長い年.三区分+"23愛知県",時系列.三区分の表(昔??昔の表()),帳.封印);
+        var 帳簿の所=Directory.CreateDirectory(Path.Combine(根,"帳簿")).FullName;
+        File.WriteAllText(Path.Combine(帳簿の所,"廃置分合.csv"),"日,元,先,入り方\n1990-04-01,01201,01100,全部\n2005-04-01,23218,23203,全部\n2005-04-01,23381,23203,全部\n");
+        出.作る(Path.Combine(普段の所,"統計.duckdb"),帳簿の所);
         return 出;
     }
 
@@ -70,6 +77,29 @@ public class 全国の庫の試験 {
             //隠した市は出てこない。県の合計には、隠した市があるという印が付く
             Assert.Equal(0,庫.数(線,"select count(*) from 使う where 地域コード='23206'"));
             Assert.Equal(["23000"],庫.文の列(線,"select distinct 地域コード from 使う where 隠した市がある"));
+        }
+    }
+
+    [Fact]public void 作る長い年(){
+        {
+            //合併の前の 3 つの市町を、今の一宮市にまとめる。封印した市は、昔の年にも出てこない
+            using 仮の所 所=new();
+            using var 線=作り物の全国(所.根,表()).開く();
+            Assert.Equal(["24,3"],庫.行(線,"select 値,元の市町村の数 from 長い年.今の市町村 where 地域名='一宮市' and 年=1980 and 性='男' and 年齢の下限 is null").Select(static 行=>string.Join(',',行)));
+            Assert.Equal(0,庫.数(線,"select count(*) from 長い年.使う where 地域コード='23206'"));
+        }
+        {
+            //行き先の分からない市町村があれば止まる
+            using 仮の所 所=new();
+            var 昔=昔の表();
+            昔.Insert(昔.Count-1,時系列の試験.三区分(1980,"",("23999","消えた町",0,0))[6]);
+            var 失敗=Assert.Throws<InvalidDataException>(()=>作り物の全国(所.根,表(),昔));
+            Assert.Contains("消えた町",失敗.Message);
+        }
+        {
+            //県の値が違う時は、保管場所の中の検算で見つかる
+            using 仮の所 所=new();
+            Assert.Contains(作り物の全国(所.根,表(),昔の表(7)).和を確かめる(),static 一つ=>一つ.資料.StartsWith("長い年",StringComparison.Ordinal)&&一つ.合わない数>0);
         }
     }
 

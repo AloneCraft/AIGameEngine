@@ -39,6 +39,12 @@ internal static class 原本 {
         return 前??new(表.名,流.Length,指紋,DateTime.UtcNow.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture));
     }
 
+    /// <summary>新しい形式の表計算の、シートの数。</summary>
+    internal static int 枚数(string 所){
+        using var 箱=ZipFile.OpenRead(所);
+        return 箱.Entries.Count(static 口=>口.FullName.StartsWith("xl/worksheets/sheet",StringComparison.Ordinal));
+    }
+
     /// <summary>先頭の 2 文字で、表計算のファイル（新しい形式と古い形式）か、文字のファイルかを見分ける。</summary>
     internal static IEnumerable<string[]>行(string 所,int 何枚目=0){
         using(var 流=File.OpenRead(所)){

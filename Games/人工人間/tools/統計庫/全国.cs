@@ -79,26 +79,26 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
             });
         }
         if(結果.指紋!=形.指紋){ throw new InvalidDataException($"{資料}: 見出しが登録と違う"); }
-        書く(線,"保管",Path.Combine(this.保管,資料+".parquet"));
+        書く(線,"保管",Path.Combine(this.保管,資料+".parquet"),"地域コード,鍵,列");
         if(分け.分からない行>0){ throw new InvalidDataException($"{資料}: どの地域か分からない行が {分け.分からない行} ある。保管場所へ入れて止める"); }
-        書く(線,"ふつう",Path.Combine(this.ふつう,資料+".parquet"));
+        書く(線,"ふつう",Path.Combine(this.ふつう,資料+".parquet"),"地域コード,鍵,列");
         return 分け;
         static void 足す(DuckDBAppender 先,int[]列,地域の行 一つ){
             for(var 番=0;番<列.Length;番++){ 先.CreateRow().AppendValue(一つ.コード).AppendValue(一つ.名).AppendValue(一つ.鍵).AppendValue(列[番]).AppendValue(一つ.値[番]).EndRow(); }
         }
     }
 
-    private static void 書く(DuckDBConnection 線,string 表,string 先){
+    internal static void 書く(DuckDBConnection 線,string 表,string 先,string 並び){
         if(File.Exists(先)){
             if(庫.数(線,$"select count(*) from ((from {表} except all from read_parquet({庫.文字(先)})) union all (from read_parquet({庫.文字(先)}) except all from {表}))")!=0){ throw new InvalidDataException($"{Path.GetFileName(先)}: 前に入れた物と違う。上書きしないで止める"); }
             return;
         }
-        庫.実行(線,$"copy (from {表} order by 地域コード,鍵,列) to {庫.文字(先+".途中")} (format parquet)");
+        庫.実行(線,$"copy (from {表} order by {並び}) to {庫.文字(先+".途中")} (format parquet)");
         File.Move(先+".途中",先);
     }
 
     /// <summary>ふつうの側だけから、データベースを作る。</summary>
-    internal void 作る(string 一宮市の庫){
+    internal void 作る(string 一宮市の庫,string 帳簿の所){
         var 途中=this.場所+".途中";
         File.Delete(途中);
         using(var 線=new DuckDBConnection($"Data Source={途中}")){
@@ -106,7 +106,20 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
             庫.実行(線,$"attach {庫.文字(一宮市の庫)} as 一宮 (read_only)");
             庫.実行(線,$"create temp view 元 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet({庫.文字(Path.Combine(this.ふつう,"*.parquet"))},filename=true)");
             庫.実行(線,読む("全国.sql"));
-            var 悪い=庫.文の列(線,"select 内容 from 止まる理由 order by 内容 limit 40");
+            長い年 長い=new(ふつうの根,保管の根);
+            庫.実行(線,$"create temp view 元の長い年 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet({庫.文字(Path.Combine(長い.ふつう,"*.parquet"))},filename=true)");
+            庫.実行(線,$"create table 地域.廃置分合 as from read_csv({庫.文字(Path.Combine(帳簿の所,"廃置分合.csv"))},all_varchar=true,header=true)");
+            // 昔のコードが、2020 年 10 月 1 日のどのコードになったかを、合併の一覧をたどって求める。
+            var 移り=庫.行(線,"select 日,元,先,入り方 from 地域.廃置分合").Select(static 行=>new 移り(行[0],行[1],行[2],行[3])).ToLookup(static 一つ=>一つ.元);
+            庫.実行(線,"create table 地域.今へ(年 integer,コード varchar,今のコード varchar,分かれた boolean)");
+            var 昔=庫.行(線,"select distinct 年,地域コード from 元の長い年 where 資料 like '%年齢3区分%' and 地域コード not like '%000'");
+            using(var 足す=線.CreateAppender("地域","今へ")){
+                foreach(var 行 in 昔){
+                    foreach(var (コード,分かれた) in 合併.たどる(行[1],$"{行[0]}-10-01",移り)){ 足す.CreateRow().AppendValue(int.Parse(行[0],System.Globalization.CultureInfo.InvariantCulture)).AppendValue(行[1]).AppendValue(コード).AppendValue(分かれた).EndRow(); }
+                }
+            }
+            庫.実行(線,読む("長い年.sql"));
+            var 悪い=庫.文の列(線,"select 内容 from (from 止まる理由 union all from 長い年.止まる理由) order by 内容 limit 40");
             if(悪い.Count>0){ throw new InvalidDataException("検算に外れた。\n"+string.Join('\n',悪い)); }
             庫.実行(線,"detach 一宮;checkpoint");
         }
@@ -121,7 +134,9 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
         線.Open();
         庫.実行(線,$"attach {庫.文字(this.場所)} as 全 (read_only)");
         庫.実行(線,$"create view 元 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet([{庫.文字(Path.Combine(this.ふつう,"*.parquet"))},{庫.文字(Path.Combine(this.保管,"*.parquet"))}],filename=true)");
-        return [..庫.行(線,読む("全国の和.sql")).Select(static 行=>(行[0],行[1],long.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture),long.Parse(行[3],System.Globalization.CultureInfo.InvariantCulture)))];
+        長い年 長い=new(ふつうの根,保管の根);
+        庫.実行(線,$"create view 元の長い年 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet([{庫.文字(Path.Combine(長い.ふつう,"*.parquet"))},{庫.文字(Path.Combine(長い.保管,"*.parquet"))}],filename=true)");
+        return [..new[]{ "全国の和.sql","長い年の和.sql" }.SelectMany(名=>庫.行(線,読む(名))).Select(static 行=>(行[0],行[1],long.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture),long.Parse(行[3],System.Globalization.CultureInfo.InvariantCulture)))];
     }
 
     internal DuckDBConnection 開く(){

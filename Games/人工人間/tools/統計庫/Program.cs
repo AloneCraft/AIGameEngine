@@ -24,6 +24,7 @@ try{
         ["書き出す",var 先,"1" or "2"]=>Task.FromResult(書き出す(先,args[2][0]-'0')),
         ["問い合わせる",var 文]=>Task.FromResult(問い合わせる(文)),
         ["全国を取り込む"]=>Task.FromResult(全国を取り込む()),
+        ["長い年を取り込む"]=>Task.FromResult(長い年を取り込む()),
         ["全国を作る"]=>Task.FromResult(全国を作る()),
         ["全国に問い合わせる",var 文]=>Task.FromResult(全国に問い合わせる(文)),
         ["隠して当てる"]=>Task.FromResult(全国で試す()),
@@ -56,6 +57,7 @@ int 使い方(){
           問い合わせる <文>       読むだけで開き、ほかのファイルへの道を閉じて、結果を表示する
 
           全国を取り込む          2020 年の国勢調査の、全国の市区町村の行を入れる。封印した地域の行は、保管場所へ分ける
+          長い年を取り込む        1920 年から 2020 年までの国勢調査の時系列と、市区町村の合併の一覧を入れる
           全国を作る              全国のデータベースを作り、市区町村の和と県の値を、保管場所の中で比べる
           全国に問い合わせる <文> 全国のデータベースを読むだけで開き、結果を表示する
           隠して当てる            全国の市区町村をわざと隠し、合計とほかの地域の形から当てて、外れと幅を測る
@@ -228,9 +230,46 @@ int 全国を取り込む(){
     return Math.Min(悪い,1);
 }
 
+int 長い年を取り込む(){
+    var 箱=保管();
+    長い年 先=new(普段の所,Path.Combine(箱.根,"庫"));
+    string 確かめた原本(string 名){
+        var 所=箱.原本(帳.資料[名]);
+        using var 流=File.OpenRead(所);
+        if(Convert.ToHexStringLower(SHA256.HashData(流))!=帳.控え.GetValueOrDefault(名)?.指紋){ throw new InvalidDataException($"{名}: 原本の指紋が、帳簿にないか、帳簿と違う"); }
+        return 所;
+    }
+    List<string[]>合併の行=[];
+    using(var 読=new StreamReader(確かめた原本(長い年.廃置分合))){
+        while(表.分ける(読) is { } 行){ 合併の行.Add(行); }
+    }
+    var 移り=合併.読む(合併の行.Skip(1));
+    表.書く(Path.Combine(帳.所,"廃置分合.csv"),["日","元","先","入り方"],移り.Select(static 一つ=>new[]{ 一つ.日,一つ.元,一つ.先,一つ.入り方 }));
+    Console.WriteLine($"コードの移り変わり {移り.Count} 件");
+    var ふつう=0;
+    var 封印した=0;
+    foreach(var 名 in 帳.資料.Values.Where(static 一つ=>一つ.読み方=="時系列").Select(static 一つ=>一つ.名)){
+        var 所=確かめた原本(名);
+        IEnumerable<年の値>?値=null;
+        if(名.StartsWith(長い年.三区分,StringComparison.Ordinal)){
+            値=Enumerable.Range(0,原本.枚数(所)).SelectMany(枚=>時系列.三区分の表(原本.行(所,枚)));
+        }else if(名==長い年.県の五歳){
+            値=時系列.県の五歳の表(原本.行(所));
+        }else if(名==長い年.配偶関係){
+            値=時系列.全国の配偶関係の表(原本.行(所));
+        }
+        if(値 is null){ continue; }
+        var (甲,乙)=先.入れる(名,値,帳.封印);
+        ふつう+=甲;
+        封印した+=乙;
+    }
+    Console.WriteLine($"ふつうの側 {ふつう} 欄、保管場所の側 {封印した} 欄");
+    return 0;
+}
+
 int 全国を作る(){
     全国の庫 先=new(普段の所,Path.Combine(保管().根,"庫"));
-    先.作る(Path.Combine(普段の所,"統計.duckdb"));
+    先.作る(Path.Combine(普段の所,"統計.duckdb"),帳.所);
     using(var 線=先.開く()){
         foreach(var 行 in 庫.行(線,"select 段,count(*) from 地域.市区町村 group by 段 order by 2")){ Console.WriteLine($"{行[0]}: {行[1]}"); }
         Console.WriteLine($"値 {庫.数(線,"select count(*) from 値")} 欄");
