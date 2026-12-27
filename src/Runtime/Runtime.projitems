@@ -152,6 +152,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\BentMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\MorphTargets.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Hair.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\SkinnedCloth.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\DynamicStrips.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\DynamicSheet.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\TerrainGround.cs" />
@@ -168,6 +169,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Synth.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SoundProgram.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Network.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\MovingMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ProceduralMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ProceduralShape.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SoftCollider.cs" />
@@ -210,6 +212,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SceneCapture.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ScreenPanels.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SurfaceCanvases.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\ScreenMaterials.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\GpuComputes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SurfaceMaterial.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\MeshMaterials.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\PlacedMeshes.cs" />

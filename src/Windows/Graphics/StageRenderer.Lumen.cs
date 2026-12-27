@@ -55,8 +55,10 @@ public sealed unsafe partial class StageRenderer {
             Inverse=Matrix4x4.Identity;
         }
         var Input=new LumenFrameInput(this.EnvironmentSettings.Lumen!.Value,this.Scalability,this.EnvironmentSettings.DistanceField!.Value,Field.ClipmapConstants,Field.LevelCount,
-            this.CurrentViewProjection,Inverse,this.CurrentCameraPosition,this.Width,this.Height,this.FramesRendered,this.AutoExposureActive,this.CurrentExposureScale());
-        Lumen.Prepare(this.FrameIndex,Input,this.ObjectInScene,this.ObjectMeshIndices,this.ObjectMaterialIndices,this.MaterialVersions,this.ObjectTransforms,this.ObjectEmissiveScales,this.ObjectCount,
+            this.CurrentViewProjection,Inverse,this.CurrentCameraPosition,this.Width,this.Height,this.FramesRendered,this.AutoExposureActive,this.CurrentExposureScale(),this.LumenAmbient(out var AmbientPicture));
+        // 記録中のコマンドはまだこの見え方を読まないので、前のフレームが読み終わるのだけを待つ。
+        if(Lumen.NeedsDescribing(AmbientPicture)){ this.WaitForGpuIdle(); }
+        Lumen.Prepare(this.FrameIndex,Input,this.ObjectInScene,this.ObjectMeshIndices,this.ObjectMaterialIndices,this.MaterialVersions,this.ObjectTransforms,this.ObjectEmissiveScales,this.Lights.DirectEmission,this.ObjectCount,
             Mesh=>Field.TryGetMeshRecord(Mesh,out var Record)?Record:-1,Mesh=>(this.MeshBoundsMinimums[Mesh],this.MeshBoundsMaximums[Mesh]),this.WaitForGpuIdle);
         if(this.LumenDescriptorGeneration!=Lumen.Generation){
             this.WriteEnvironmentDescriptors();
@@ -122,6 +124,9 @@ public sealed unsafe partial class StageRenderer {
             Lumen.EndCaptures(this.CommandList);
         }
         this.PassTimings?.Mark(this.CommandList,"Lumen カードの撮影");
+        StageScreenEffects.Borrow(this.CommandList,AmbientPicture,true);
+        var SkyMap=this.Atmosphere!.SkyRadianceMapResource;
+        if(this.EnvironmentSettings.SkyLightSource is null){ SkyMap=null; }
         Lumen.RecordCompute(this.CommandList,this.FrameIndex,new LumenComputeBindings {
             FrameConstants=this.GetFrameConstantsAddress(this.FrameIndex),
             LocalLights=this.GetLocalLightsAddress(this.FrameIndex),
@@ -131,9 +136,22 @@ public sealed unsafe partial class StageRenderer {
             ExposureState=this.AutoExposureStage!.StateAddress,
             ExposureStateResource=this.AutoExposureStage.StateResource,
             ShadowAtlas=this.ShadowAtlas,
-            SkyMap=this.EnvironmentSettings.Atmosphere is not null?this.Atmosphere.SkyRadianceMapResource:null,
+            SkyMap=SkyMap,
+            AmbientImage=AmbientPicture,
             Field=Field,
         });
+        StageScreenEffects.Borrow(this.CommandList,AmbientPicture,false);
+    }
+    private RenderTextureResource?AmbientSource;
+    private Vector3[]?AmbientIrradiance;
+    /// <summary>周りの景色の光。画像が無ければ、光は無し。面の照度の係数は、画像が替わったときだけ求める。</summary>
+    private LumenAmbientImage LumenAmbient(out ID3D12Resource*Picture){
+        Picture=null;
+        if(this.EnvironmentSettings.AmbientImage is not{ }Ambient){ return default; }
+        Picture=this.EffectPicture(Ambient.Image,RenderTextureColorSpace.Srgb);
+        if(Picture==null){ return default; }
+        if(!ReferenceEquals(this.AmbientSource,Ambient.Image)){ (this.AmbientSource,this.AmbientIrradiance)=(Ambient.Image,AmbientImage.IrradianceOf(Ambient.Image)); }
+        return new(Ambient.Color,Picture->GetDesc().MipLevels,this.AmbientIrradiance,Ambient.AfterExposure);
     }
     /// <summary>テスト専用：デバイスが削除された理由（動作中はS_OK）。</summary>
     internal int DeviceRemovedReasonForTesting=>this.Device!.Device->GetDeviceRemovedReason().Value;

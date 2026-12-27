@@ -57,6 +57,8 @@
   <Project Path="tests/WaterFlowProbe/WaterFlowProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/WaterLookProbe/WaterLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/LightingProbe/LightingProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/AntiAliasingProbe/AntiAliasingProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EmissiveLightProbe/EmissiveLightProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ToonProbe/ToonProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RagdollProbe/RagdollProbe.csproj"><Build Project="false" /></Project>

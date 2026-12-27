@@ -238,7 +238,7 @@ public sealed class SurfaceTextures {
         return new(Program,Values,Textures);
     }
     /// <summary>成分が 1 つだけの値は、4 つの成分すべてに入れる。足りない成分は 0。</summary>
-    private static Vector4 ToRow(float[]Numbers)=>Numbers.Length switch{
+    internal static Vector4 ToRow(float[]Numbers)=>Numbers.Length switch{
         1=>new(Numbers[0]),
         2=>new(Numbers[0],Numbers[1],0f,0f),
         3=>new(Numbers[0],Numbers[1],Numbers[2],0f),
@@ -334,6 +334,7 @@ public sealed class SurfaceTextures {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
+[RunsBefore(typeof(Present))]
 internal struct SurfaceMaterialSync:ISystem {
     public void Update(Entity Entity,in SurfaceMaterial Material,ref SurfaceMaterialRuntime Runtime,SurfaceTextures Textures,EngineHost Host){
         if(Host.Roster is not{ } Roster||Host.Renderer is not{ } Renderer||!Host.HasRenderObjects(Entity)){

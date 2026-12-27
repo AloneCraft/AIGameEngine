@@ -83,6 +83,17 @@ float MeshDistance(MeshRecord mesh, float3 local)
     return lerp(lerp(d00, d10, f.y), lerp(d01, d11, f.y), f.z) * mesh.VoxelSize + outside;
 }
 
+// 点から mesh の box までの world 距離の下限。row は world から mesh 空間への変換です。軸ごとに実際の縮尺で測るので、薄く伸ばした
+// 物でも、横へ離れた点の距離を小さく見積もりません（最小スケールを掛けただけの距離は、薄い板の周りを何メートルも太らせます）。
+// 距離の volume は、mesh の box の外に2 voxel の余白を持ちます（MeshDistanceFieldBuilder.Margin）。
+float BoxDistance(MeshRecord mesh, float3 row0, float3 row1, float3 row2, float3 local)
+{
+    float3 low = mesh.BoundsMin + 2.0 * mesh.VoxelSize;
+    float3 high = mesh.BoundsMin + (float3(mesh.Resolution) - 2.0) * mesh.VoxelSize;
+    float3 away = max(max(low - local, local - high), 0.0) / float3(length(row0), length(row1), length(row2));
+    return max(away.x, max(away.y, away.z));
+}
+
 // render-space の点における field。trilinear read 用に1 voxel の余裕を持って点を含む最も細かい level を使い、どの level にも含まれない場合は最も粗い level の
 // truncation を使います。使用した level の voxel size も書き込みます。M0111 の tracing が参照する値です。
 float SampleGlobalDistance(float3 position, uint levelCount, out float voxelSize)
@@ -150,7 +161,8 @@ void CSMain(uint3 groupId : SV_GroupID, uint3 groupThread : SV_GroupThreadID, ui
             dot(item.WorldToLocal0.xyz, position) + item.WorldToLocal0.w,
             dot(item.WorldToLocal1.xyz, position) + item.WorldToLocal1.w,
             dot(item.WorldToLocal2.xyz, position) + item.WorldToLocal2.w);
-        fieldDistance = min(fieldDistance, MeshDistance(Meshes[item.Mesh], local) * item.DistanceScale);
+        MeshRecord mesh = Meshes[item.Mesh];
+        fieldDistance = min(fieldDistance, max(MeshDistance(mesh, local) * item.DistanceScale, BoxDistance(mesh, item.WorldToLocal0.xyz, item.WorldToLocal1.xyz, item.WorldToLocal2.xyz, local)));
     }
     uint resolution = (uint)Level.z;
     LevelOutput[(brick.TexelStart + groupThread) % resolution] = clamp(fieldDistance, -truncation, truncation);

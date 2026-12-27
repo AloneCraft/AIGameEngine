@@ -1,5 +1,6 @@
 using System.Numerics;
 using CSharpGameEngine.Contracts;
+using CSharpGameEngine.Effects;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Animation;
@@ -20,7 +21,7 @@ public enum ClothPin {
 }
 /// <summary>
 /// 四角い布。Entity の場所が布の中心で、広げた形は R と U の面に置く。寝かせた布は、Entity を回して作る。
-/// 風と重力で揺れ、<see cref="SoftCollider"/> と床（<see cref="Ground"/>）に当たる。両面から見えるようにするには、<see cref="SurfaceMaterial"/> の両面を使う。
+/// 風（<see cref="Wind"/> と、場面の <see cref="WindSource"/>）と重力で揺れ、<see cref="SoftCollider"/> と床（<see cref="Ground"/>）に当たる。両面から見えるようにするには、<see cref="SurfaceMaterial"/> の両面を使う。
 /// 見た目だけで、ゲームの状態には影響しない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,13)]
@@ -187,7 +188,7 @@ internal sealed class ClothSimulation {
 [RunsAfter(typeof(SoftBodiesCollect))]
 [RunsBefore(typeof(TransformSync))]
 internal struct ClothUpdate:ISystem {
-    public void Update(Entity Entity,in Transform Transform,in Cloth Cloth,ref ClothRuntime Runtime,SoftBodies Bodies,EngineHost Host,ref State State){
+    public void Update(Entity Entity,in Transform Transform,in Cloth Cloth,ref ClothRuntime Runtime,SoftBodies Bodies,EffectServer Effects,EngineHost Host,ref State State){
         if(Host.Roster is not { } Roster||Host.Renderer is not { } Renderer||!(Cloth.Width>0f)||!(Cloth.Height>0f)
             ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
             ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success
@@ -207,7 +208,7 @@ internal struct ClothUpdate:ISystem {
         Bodies.In(in ToLocal,Near);
         var Reach=MathF.Max(Cloth.Width,Cloth.Height)*1.5f;
         Near.RemoveAll(Body=>SoftBodies.Nearest(in Body,Vector3.Zero).Length()>Reach+Body.Radius);
-        Simulation.Advance(in Moved,in ToLocal,Math.Clamp(State.FrameDeltaSeconds,0f,0.1f),in Cloth,Near);
+        Simulation.Advance(in Moved,in ToLocal,Math.Clamp(State.FrameDeltaSeconds,0f,0.1f),Cloth with{ Wind=Cloth.Wind+WindField.At(Effects.Scene,new(World.M41,World.M42,World.M43)) },Near);
         Roster.SetGeneratedVertices(Entity,Simulation.Sheet.Vertices,Renderer);
     }
     private static bool SameShape(in Cloth A,in Cloth B)=>A.Width==B.Width&&A.Height==B.Height&&A.Columns==B.Columns&&A.Rows==B.Rows&&A.Pin==B.Pin;

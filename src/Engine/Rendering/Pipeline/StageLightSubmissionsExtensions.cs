@@ -1,4 +1,5 @@
 using System.Numerics;
+using CSharpGameEngine.Lighting;
 namespace CSharpGameEngine.Rendering.Pipeline;
 /// <summary>
 /// 物理単位と型付きの光源の提出を、<see cref="StageLightSubmissions"/> の提出へ写す（M0120 単位 5b-2 で L0 の
@@ -20,16 +21,16 @@ public static class StageLightSubmissionsExtensions {
         Lights.AddDirectionalLightTowardLight(-NormalizeForward(LightForward),LinearRgb,IlluminanceLux,CastsShadows,ShadowPriority,ShadowBiasMeters);
     }
     /// <summary>このフレームに物理単位の点光源（光束 lm）を 1 つ追加する。</summary>
-    public static void AddPhysicalPointLight(this StageLightSubmissions Lights,Vector3 Position,Vector3 LinearRgb,float LuminousFluxLumens,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){
+    public static void AddPhysicalPointLight(this StageLightSubmissions Lights,Vector3 Position,Vector3 LinearRgb,float LuminousFluxLumens,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters,LightSourceSize SourceSize=default,Vector3 SourceAxis=default,LightFalloff Falloff=default){
         ArgumentNullException.ThrowIfNull(Lights);
         PhysicalLightUnits.ValidateLightRange(RangeMeters);
         ValidateShadowSettings(ShadowBiasMeters);
-        Lights.AddPointLight(Position,LinearRgb,PhysicalLightUnits.PointLumensToCandela(LuminousFluxLumens),RangeMeters,ShadowPriority,CastsShadows,ShadowBiasMeters);
+        Lights.AddPointLight(Position,LinearRgb,PhysicalLightUnits.PointLumensToCandela(LuminousFluxLumens),RangeMeters,ShadowPriority,CastsShadows,ShadowBiasMeters,SourceSize,SourceAxis,Falloff);
     }
     /// <summary>このフレームに物理単位のスポットライト（光束 lm、円錐は全角の度）を 1 つ追加する。</summary>
     public static void AddPhysicalSpotLight(this StageLightSubmissions Lights,Vector3 Position,Vector3 LightForward,Vector3 LinearRgb,
         float LuminousFluxLumens,float RangeMeters,float InnerConeFullAngleDegrees,float OuterConeFullAngleDegrees,
-        bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){
+        bool CastsShadows,int ShadowPriority,float ShadowBiasMeters,LightSourceSize SourceSize=default,Vector3 SourceAxis=default,LightFalloff Falloff=default){
         ArgumentNullException.ThrowIfNull(Lights);
         PhysicalLightUnits.ValidateLightRange(RangeMeters);
         PhysicalLightUnits.ValidateSpotAngles(InnerConeFullAngleDegrees,OuterConeFullAngleDegrees);
@@ -38,7 +39,7 @@ public static class StageLightSubmissionsExtensions {
             PhysicalLightUnits.SpotLumensToCandela(LuminousFluxLumens,InnerConeFullAngleDegrees,OuterConeFullAngleDegrees),
             RangeMeters,
             PhysicalLightUnits.FullConeAngleDegreesToHalfAngleRadians(InnerConeFullAngleDegrees),
-            PhysicalLightUnits.FullConeAngleDegreesToHalfAngleRadians(OuterConeFullAngleDegrees),ShadowPriority,CastsShadows,ShadowBiasMeters);
+            PhysicalLightUnits.FullConeAngleDegreesToHalfAngleRadians(OuterConeFullAngleDegrees),ShadowPriority,CastsShadows,ShadowBiasMeters,SourceSize,SourceAxis,Falloff);
     }
     /// <summary>このフレームに物理単位の片面の矩形の光源（輝度 nit）を 1 つ追加する。右と上は光の向きから決める。</summary>
     public static void AddPhysicalAreaLight(this StageLightSubmissions Lights,Vector3 Position,Vector3 LightForward,Vector3 LinearRgb,
@@ -73,14 +74,14 @@ public static class StageLightSubmissionsExtensions {
         Value.Validate();
         var Color=new Vector3(Value.Color.R,Value.Color.G,Value.Color.B);
         var Shadow=Value.Shadow;
-        Lights.AddPhysicalPointLight(Value.Position,Color,Value.Flux.Lumens,Value.Range.Meters,Shadow.HasValue,Shadow?.Priority??0,Shadow?.Bias.Meters??0f);
+        Lights.AddPhysicalPointLight(Value.Position,Color,Value.Flux.Lumens,Value.Range.Meters,Shadow.HasValue,Shadow?.Priority??0,Shadow?.Bias.Meters??0f,Value.SourceSize,Value.SourceAxis,Value.Falloff);
     }
     /// <summary>型付きのスポットライトの追加。</summary>
     public static void Submit(this StageLightSubmissions Lights,in SpotLightSubmission Value){
         Value.Validate();
         var Color=new Vector3(Value.Color.R,Value.Color.G,Value.Color.B);
         var Shadow=Value.Shadow;
-        Lights.AddPhysicalSpotLight(Value.Position,Value.Forward,Color,Value.Flux.Lumens,Value.Range.Meters,Value.Cone.InnerFullAngleDegrees,Value.Cone.OuterFullAngleDegrees,Shadow.HasValue,Shadow?.Priority??0,Shadow?.Bias.Meters??0f);
+        Lights.AddPhysicalSpotLight(Value.Position,Value.Forward,Color,Value.Flux.Lumens,Value.Range.Meters,Value.Cone.InnerFullAngleDegrees,Value.Cone.OuterFullAngleDegrees,Shadow.HasValue,Shadow?.Priority??0,Shadow?.Bias.Meters??0f,Value.SourceSize,Value.SourceAxis,Value.Falloff);
     }
     /// <summary>型付きの矩形の光源の追加。右と上は提出の上方向から決める。</summary>
     public static void Submit(this StageLightSubmissions Lights,in RectAreaLightSubmission Value){
@@ -107,11 +108,12 @@ public static class StageLightSubmissionsExtensions {
     /// 発光面のパッチ 1 つを、片面の矩形の光源として提出する。範囲は <paramref name="RangeMeters"/> を限りとし、弱い光はほとんど届かなくなる所までに縮める。
     /// 小さな字や印が、画面いっぱいの範囲を取らないようにするため。
     /// </summary>
-    public static void SubmitEmissivePatch(this StageLightSubmissions Lights,in EmissivePatch Patch,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){
+    /// <param name="ObjectIndex">光る面を持つ描画物の番号。間接光で二重に数えないために使う。分からなければ -1。</param>
+    public static void SubmitEmissivePatch(this StageLightSubmissions Lights,in EmissivePatch Patch,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters,int ObjectIndex=-1){
         var Reach=MathF.Sqrt(Patch.LuminanceNits*Patch.WidthMeters*Patch.HeightMeters/EmissiveCutoffLux);
         RangeMeters=MathF.Min(RangeMeters,MathF.Max(Reach,MinimumEmissiveRangeMeters));
         Lights.AddAreaLight(Patch.Center,Patch.Forward,Patch.Right,Patch.Up,Patch.LinearRgb,Patch.LuminanceNits,
-            Patch.WidthMeters,Patch.HeightMeters,RangeMeters,ShadowPriority,CastsShadows,ShadowBiasMeters,PhysicalLightKind.Emissive);
+            Patch.WidthMeters,Patch.HeightMeters,RangeMeters,ShadowPriority,CastsShadows,ShadowBiasMeters,PhysicalLightKind.Emissive,ObjectIndex);
     }
     private static Vector3 NormalizeForward(Vector3 LightForward){
         if(!float.IsFinite(LightForward.X)||!float.IsFinite(LightForward.Y)||!float.IsFinite(LightForward.Z)||LightForward.LengthSquared()<=MinimumDirectionLengthSquared){

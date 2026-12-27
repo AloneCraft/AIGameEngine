@@ -254,10 +254,22 @@ public sealed class RuntimeAutomation {
         var Parts=Text.Split(',',StringSplitOptions.TrimEntries);
         return Parts.Length==2&&float.TryParse(Parts[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var X)&&float.TryParse(Parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var Y)?(X,Y):null;
     }
-    /// <summary>撮る絵の名前にこの文字があると、最後だけでなく毎フレーム撮り、番号に置き換えて保存する。</summary>
+    /// <summary>
+    /// 何フレームごとに撮るか。<see cref="CaptureVariable"/> に <c>{frame}</c> があるときだけ使い、書かなければ毎フレーム撮る。
+    /// カメラを動かしながら 1 回の実行で何か所も撮るときに使う。
+    /// </summary>
+    public const string CaptureEveryVariable="CGE_AUTOMATION_CAPTURE_EVERY";
+    /// <summary>何フレームごとに撮るか（1 以上）。</summary>
+    public int CaptureEvery { get; }=ParseCaptureEvery(Environment.GetEnvironmentVariable(CaptureEveryVariable));
+    internal static int ParseCaptureEvery(string?Value){
+        if(string.IsNullOrWhiteSpace(Value)){ return 1; }
+        if(int.TryParse(Value,NumberStyles.None,CultureInfo.InvariantCulture,out var Every)&&Every>0){ return Every; }
+        throw new InvalidOperationException($"{CaptureEveryVariable} must be a positive integer, but was '{Value}'.");
+    }
+    /// <summary>撮る絵の名前にこの文字があると、最後だけでなく途中のフレームも撮り、番号に置き換えて保存する。</summary>
     private const string FrameNumberToken="{frame}";
-    private bool CapturesEveryFrame=>this.CapturePath?.Contains(FrameNumberToken,StringComparison.Ordinal)==true&&this.PresentedFrames<this.ExitAfterFrames;
-    internal bool CapturesNextFrame=>this.CapturePath is not null&&this.PresentedFrames+1==this.ExitAfterFrames||this.CapturesEveryFrame;
+    private bool CapturesOnTheWay=>this.CapturePath?.Contains(FrameNumberToken,StringComparison.Ordinal)==true&&this.PresentedFrames<this.ExitAfterFrames&&(this.PresentedFrames+1)%this.CaptureEvery==0;
+    internal bool CapturesNextFrame=>this.CapturePath is not null&&this.PresentedFrames+1==this.ExitAfterFrames||this.CapturesOnTheWay;
     internal void RecordPresented(RenderServer Renderer,Vector3?CameraPosition,EngineHost Host,int AudioRequests=0,int AudioStarted=0,ulong ScreenLayerFingerprint=0,Vector3?FocusPosition=null){
         this.AudioRequests=AudioRequests;
         this.AudioStarted=AudioStarted;

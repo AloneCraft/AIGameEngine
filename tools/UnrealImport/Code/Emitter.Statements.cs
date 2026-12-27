@@ -33,6 +33,11 @@ internal sealed partial class Emitter{
             this.Return("if("+Name+"()){ return 戻り; }","if("+Name+"()){ return; }");
         }
     }
+    /// <summary>移した構造体に無い項目へ渡す線か。例は、状態木への合図に添える値で、見本の状態木はどれも読まない。</summary>
+    private bool Unread(GraphPin Next){
+        if(Next.Node.Kind!="K2Node_MakeStruct"||Next.Node.DataOut.FirstOrDefault() is not{ }Made||Names.Type(Made.Type)==Names.Unknown){ return false; }
+        return !Names.Members(Made.Type).Any(Item=>Names.Identifier(Item.Name)==Names.Identifier(Next.Name));
+    }
     private void Else(){
         this.Close("} else {");
         this.Depth++;
@@ -117,7 +122,7 @@ internal sealed partial class Emitter{
             case "K2Node_GenericCreateObject":this.Create(Node);break;
             case "K2Node_AddComponent":this.AddPart(Node);break;
             // 値を作るだけの節。使う節が、中身を読む。
-            case "K2Node_InstancedStruct" when Node.Pins.TrueForAll(static Item=>!Item.Output||Item.Links.Count==0||Item.Type.IsExec):break;
+            case "K2Node_InstancedStruct" when Node.Pins.TrueForAll(Item=>!Item.Output||Item.Type.IsExec||Item.Links.TrueForAll(Unread)):break;
             case "K2Node_WriteDataChannel":{
                 this.Prepare(Node.DataIn);
                 var Row=Node.DataIn.Where(static Item=>Item.Name is not("self" or "WorldContextObject" or "Channel" or "SearchParams" or "bVisibleToBlueprint" or "bVisibleToNiagaraCPU" or "bVisibleToNiagaraGPU"))

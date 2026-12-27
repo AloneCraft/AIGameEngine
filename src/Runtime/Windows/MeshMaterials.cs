@@ -29,6 +29,7 @@ internal sealed partial class SurfaceMaterialJson:JsonSerializerContext;
 /// <summary>描画物は Entity が出てくるたびに作り直されるので、部分ごとの材質の番号は毎フレーム確かめる。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
+[RunsBefore(typeof(Present))]
 internal struct MeshMaterialsSync:ISystem {
     public void Update(Entity Entity,in MeshMaterials Materials,SurfaceTextures Textures,EngineHost Host,ref State State){
         if(string.IsNullOrEmpty(Materials.Paths)||Host.Roster is not{ }Roster||Host.Renderer is not{ }Renderer||!Host.HasRenderObjects(Entity)

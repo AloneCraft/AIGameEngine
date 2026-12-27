@@ -87,6 +87,10 @@ internal struct RigGoalApply:ISystem {
 [SceneComponentOrder(SceneComponentCategory.Rendering,7)]
 public struct JointAttachment() {
     public string Joint="";
+    /// <summary>
+    /// true なら、関節の場所そのものではなく、形を作ったときの姿からの動きだけを写す。体の形と同じ座標で作った髪や飾りが、肌と同じように動く。
+    /// </summary>
+    public bool KeepBindPlace=false;
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(RigGoalApply))]
@@ -96,8 +100,10 @@ internal struct JointAttachmentUpdate:ISystem {
         if(Owner.Value.Skeleton is not { } Skeleton||Owner.Value.Model is not { } Model){ return; }
         var Joint=Skeleton.IndexOf(Attachment.Joint??string.Empty);
         if(Joint<0||Model[Joint].M44==0f){ return; }
-        var Place=Model[Joint].Translation;
-        var Turn=TwoBoneIk.ToQuaternion(TwoBoneIk.RotationOf(Model[Joint]));
+        var Moved=Model[Joint];
+        if(Attachment.KeepBindPlace&&Owner.Value.Palette is { } Palette){ Moved=Palette[Joint]; }
+        var Place=Moved.Translation;
+        var Turn=TwoBoneIk.ToQuaternion(TwoBoneIk.RotationOf(Moved));
         if(LogicalScalar.TryFromSingle(Place.X,out var R)&&LogicalScalar.TryFromSingle(Place.Y,out var U)&&LogicalScalar.TryFromSingle(Place.Z,out var F)){
             Transform.Position=new(R,U,F);
             Transform.Rotation=AnimationMath.ToLogical(Turn);

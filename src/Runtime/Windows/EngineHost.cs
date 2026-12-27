@@ -194,6 +194,14 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     /// <summary>材質の計算で、画像へ絵を描く入口。水面の高さや、足跡、塗った跡のように、前の絵に描き足していく物に使う。</summary>
     public SurfaceCanvases Canvases=>this.CanvasesStorage??=new SurfaceCanvases(this);
 
+    private ScreenMaterials?ScreenMaterialsStorage;
+    /// <summary>後処理の箱に書いた、画面全体に掛ける材質。</summary>
+    internal ScreenMaterials ScreenMaterials=>this.ScreenMaterialsStorage??=new ScreenMaterials();
+
+    private GpuComputes?ComputeStorage;
+    /// <summary>GPU の計算（<c>.cgecompute</c>）を動かす入口。大きな格子の計算など、見た目だけに使う重い計算に使う。</summary>
+    public GpuComputes Compute=>this.ComputeStorage??=new GpuComputes(this);
+
     private InstancedMeshes?InstancedMeshesStorage;
     /// <summary>同じメッシュを大勢まとめて描く入口。</summary>
     public InstancedMeshes InstancedMeshes=>this.InstancedMeshesStorage??=new InstancedMeshes(this);
@@ -202,10 +210,11 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     /// <summary>文字の入力（日本語などの変換を含む）。</summary>
     public TextInput TextInput=>this.TextInputStorage??=new TextInput(this);
     /// <summary>このフレームに集まった画面 UI をレンダラーへ渡す。何も無ければ画面レイヤーは設定しない(そのフレームは UI を描かない)。</summary>
-    internal void SubmitScreenUi(){
+    internal void SubmitScreenUi(SurfaceTextures Textures){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.ScreenLayerFingerprint=0;
         if(this.UiStorage is not { }Ui||this.Screen is not { }Surface){ return; }
+        Ui.Surfaces=Textures;
         if(Ui.Build(Surface.SurfaceWidth,Surface.SurfaceHeight,out var Vertices,out var Batches)){
             Surface.SetScreenLayer(Vertices,Batches);
             if(this.Automation is not null){ this.ScreenLayerFingerprint=ScreenUi.Fingerprint(Vertices); }

@@ -41,6 +41,8 @@ public enum StageRenderTargets {
     LumenSurface,
     /// <summary>Lumen のカード撮影（アルベド・法線・発光）。</summary>
     LumenCard,
+    /// <summary>見える面の材質の値（色と金属らしさ、向きと粗さ、奥行き）。</summary>
+    SurfaceValues,
     /// <summary>表示するバックバッファ。</summary>
     BackBuffer,
     /// <summary>画面の効果の途中の画像（霧の光、物の動き）。</summary>
@@ -126,6 +128,8 @@ public static class StagePipelines {
     public static StagePipelineDesc LumenSurface{get;}=Mesh("SurfacePrepassPSMain",Targets:StageRenderTargets.LumenSurface);
     /// <summary>Lumen のカード撮影。</summary>
     public static StagePipelineDesc LumenCard{get;}=Mesh("LumenCardPSMain",Targets:StageRenderTargets.LumenCard);
+    /// <summary>見える面の材質の値（<see cref="GpuSurfaces"/>）。</summary>
+    public static StagePipelineDesc Values{get;}=Mesh("ValuesPSMain",Targets:StageRenderTargets.SurfaceValues);
     /// <summary>オーバーレイの三角形。</summary>
     public static StagePipelineDesc OverlayTriangles{get;}=Overlay(StagePrimitiveTopology.Triangle);
     /// <summary>オーバーレイの線。</summary>
@@ -174,6 +178,7 @@ public static class StagePipelines {
     public static StagePipelineDesc?Surface(in StagePipelineDesc Desc)=>(Desc.VertexEntry,Desc.PixelEntry,Desc.Fill) switch{
         ("VSMain","PSMain" or "PreviewPSMain" or "PreviewCleanPSMain",StageFillMode.Solid)=>Desc with{ PixelEntry="SurfacePSMain" },
         ("VSMain","SurfacePrepassPSMain",StageFillMode.Solid)=>Desc with{ PixelEntry="SurfaceNormalPSMain" },
+        ("VSMain","ValuesPSMain",StageFillMode.Solid)=>Desc with{ PixelEntry="SurfaceValuesPSMain" },
         ("VSShadowMain","ShadowPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="SurfaceShadowVSMain",PixelEntry="SurfaceShadowPSMain" },
         _=>null,
     };
@@ -185,6 +190,7 @@ public static class StagePipelines {
         ("VSMain","PSMain" or "PreviewPSMain" or "PreviewCleanPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramVSMain",PixelEntry="ProgramPSMain",Program=Program },
         ("VSMain","SurfacePrepassPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramVSMain",PixelEntry="ProgramNormalPSMain",Program=Program },
         ("VSMain","LumenCardPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramVSMain",PixelEntry="ProgramCardPSMain",Program=Program },
+        ("VSMain","ValuesPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramVSMain",PixelEntry="ProgramValuesPSMain",Program=Program },
         ("VSMain","BlendPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramVSMain",PixelEntry="ProgramBlendPSMain",Program=Program },
         ("VSShadowMain","ShadowPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramShadowVSMain",PixelEntry="ProgramShadowPSMain",Program=Program },
         _=>null,
@@ -218,6 +224,10 @@ public static class StagePipelines {
     public static StagePipelineDesc SurfaceCameraPreview{get;}=SurfaceOf(CameraPreview);
     /// <summary>Lumen の画面の下書きの、特別な表面の変種。</summary>
     public static StagePipelineDesc SurfaceLumenSurface{get;}=SurfaceOf(LumenSurface);
+    /// <summary>見える面の材質の値の、特別な表面の変種。</summary>
+    public static StagePipelineDesc SurfaceValues{get;}=SurfaceOf(Values);
+    /// <summary>見える面の材質の値の、仮想ジオメトリの変種（代理メッシュを描く）。</summary>
+    public static StagePipelineDesc VirtualGeometryValues{get;}=VirtualGeometryOf(Values);
     /// <summary>抜いた所を通す影。</summary>
     public static StagePipelineDesc SurfaceShadow{get;}=SurfaceOf(Shadow);
     /// <summary>半透明とデカール。描画先も深度も使わず、画素シェーダーが対数の色を読んで混ぜて書く。</summary>
@@ -241,5 +251,5 @@ public static class StagePipelines {
     /// <summary>作る PSO のすべて。重複は無い。</summary>
     public static IReadOnlyList<StagePipelineDesc>All{get;}=[Lit,Presentation,Wireframe,CameraPreview,CameraPreviewWireframe,Observer,ObserverWireframe,LumenSurface,LumenCard,OverlayTriangles,OverlayLines,Shadow,PostProcess,Screen,VirtualGeometryLit,VirtualGeometryPresentation,VirtualGeometryWireframe,
         VirtualGeometryCameraPreview,VirtualGeometryCameraPreviewWireframe,VirtualGeometryLumenSurface,VirtualGeometryLumenCard,VirtualGeometryShadow,
-        SurfaceLit,OutlineLit,OutlineCameraPreview,SurfaceCameraPreview,SurfaceLumenSurface,SurfaceShadow,Blend,Particles,ParticleMeshes,Gas,Liquid,VolumetricFog,ObjectMotion,SceneCaptureCopy,ScreenPanel];
+        SurfaceLit,OutlineLit,OutlineCameraPreview,SurfaceCameraPreview,SurfaceLumenSurface,SurfaceShadow,Blend,Particles,ParticleMeshes,Gas,Liquid,VolumetricFog,ObjectMotion,SceneCaptureCopy,ScreenPanel,Values,SurfaceValues,VirtualGeometryValues];
 }

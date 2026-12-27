@@ -25,6 +25,7 @@ public struct SceneCapture() {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
 [RunsBefore(typeof(SurfaceMaterialSync))]
+[RunsBefore(typeof(Present))]
 internal struct SceneCaptureSync:ISystem {
     public void Update(Entity Entity,in SceneCapture Capture,SurfaceTextures Textures,EngineHost Host,ref State State){
         if(!Capture.Enabled||string.IsNullOrEmpty(Capture.Name)||Host.Renderer is null){ return; }

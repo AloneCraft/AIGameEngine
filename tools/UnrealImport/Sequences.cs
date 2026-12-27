@@ -104,6 +104,8 @@ internal sealed partial class Sequences(Source Source){
         this.Table[Package]=Result;
         var Span=Limits(Scene.Get("PlaybackRange"));
         (Result["始め"],Result["終わり"])=(Span.From??0,Span.To??0);
+        var Rate=UnrealText.Struct(Scene.Get("DisplayRate")??"");
+        Result["コマ"]=UnrealText.Number(Rate.GetValueOrDefault("Numerator"),30)/UnrealText.Number(Rate.GetValueOrDefault("Denominator"),1);
         // 相手。
         var Targets=new JsonObject();
         var Parents=new Dictionary<string,string>(StringComparer.Ordinal);
@@ -120,14 +122,20 @@ internal sealed partial class Sequences(Source Source){
                 var Name=Regex.Match((Asset.Get("BindingReferences")??"")[Match.Index..],@"CustomBinding=""[^']*'([^']*)'").Groups[1].Value;
                 Name=Name[(Name.LastIndexOf('.')+1)..];
                 var Binding=Scene.Children.Find(Item=>Item.Name==Name);
-                if(Binding?.Get("PreviewSpawnable") is { } Preview){ Binding=Child(Scene,Preview); }
-                if(Binding?.Get("ActorTemplate") is not { } Template||Child(Scene,Template) is not { } Object){
-                    Source.Miss("時間割：元の形が無い、生み出す物");
-                    continue;
+                // 編集画面では代わりの物を見せ、実行中は図が相手を選ぶ設定。
+                var Choice=Regex.Match(Binding?.Get("DynamicBinding")??"",@"WeakEndpoint=""[^']*'[^']*\.([^'.]+)\.[^'.]+'").Groups[1].Value;
+                if(Choice.Length>0){ Target["選ぶ"]=Choice; }
+                if(Binding?.Class.StartsWith("/Game/",StringComparison.Ordinal)==true){ Target["選ぶ型"]=UnrealImport.Source.Package(Binding.Class); }
+                if(Target.Count==0){
+                    if(Binding?.Get("PreviewSpawnable") is { } Preview){ Binding=Child(Scene,Preview); }
+                    if(Binding?.Get("ActorTemplate") is not { } Template||Child(Scene,Template) is not { } Object){
+                        Source.Miss("時間割：元の形が無い、生み出す物");
+                        continue;
+                    }
+                    var Key=Package[(Package.LastIndexOf('/')+1)..]+"/"+Id[..8];
+                    Target["生む"]=Key;
+                    Templates_[Key]=Object;
                 }
-                var Key=Package[(Package.LastIndexOf('/')+1)..]+"/"+Id[..8];
-                Target["生む"]=Key;
-                Templates_[Key]=Object;
             }
             if(Parents.TryGetValue(Id,out var Holder)){ Target["親"]=Holder; }
             if(Targets[Id] is JsonObject Before){
@@ -161,10 +169,12 @@ internal sealed partial class Sequences(Source Source){
         return (Side(1,2),Side(3,4));
     }
     private void Track(UnrealObject Scene,UnrealObject Track,string? Target,JsonArray Result){
+        // エディターで切ってある線は、ゲーム中も働かない。
+        if(UnrealText.Bool(Track.Get("bIsEvalDisabled"),false)){ return; }
         var Kind=Track.Class[(Track.Class.LastIndexOf('.')+1)..] switch{
             "MovieScene3DTransformTrack"=>"置き方","MovieSceneFloatTrack"=>"数","MovieSceneColorTrack"=>"色","MovieSceneVisibilityTrack"=>"見え","MovieSceneSkeletalAnimationTrack"=>"動き","MovieSceneSpawnTrack"=>"生む",
             "MovieSceneCameraCutTrack"=>"目","MovieSceneSubTrack" or "MovieSceneCinematicShotTrack"=>"中の時間割","MovieSceneComponentMaterialTrack"=>"材質の値","MovieSceneMaterialParameterCollectionTrack"=>"共有の値",
-            "MovieScenePrimitiveMaterialTrack"=>"材質","MovieScene3DAttachTrack"=>"付ける","MovieSceneFadeTrack"=>"幕","MovieSceneAudioTrack"=>"音","MovieSceneEventTrack"=>"出来事","MovieSceneNiagaraSystemTrack"=>"粒子",
+            "MovieScenePrimitiveMaterialTrack"=>"材質","MovieScene3DAttachTrack"=>"付ける","MovieSceneFadeTrack"=>"幕","MovieSceneAudioTrack"=>"音","MovieSceneEventTrack"=>"出来事","MovieSceneNiagaraSystemTrack"=>"粒子","MovieSceneNiagaraCacheTrack"=>"粒子の録画",
             "MovieSceneNiagaraColorParameterTrack"=>"粒子の色","MovieSceneTimeWarpTrack"=>"時の曲げ","MovieSceneBindingLifetimeTrack"=>"生む","MovieSceneControlRigParameterTrack"=>"操り","MovieSceneCameraShakeTrack"=>"揺れ","TemplateSequenceTrack"=>"型の時間割",_=>"",
         };
         if(Kind.Length==0){
@@ -380,6 +390,20 @@ internal sealed partial class Sequences(Source Source){
                 }
                 if(UnrealText.Bool(Params.GetValueOrDefault("bReverse"),false)){ Row["逆"]=true; }
                 this.Rate(Row,Params.GetValueOrDefault("PlayRate"));
+                break;
+            case "粒子の録画":
+                var Replay=UnrealText.Struct(Section.Get("Params"));
+                foreach(var (Name,Key) in new[]{ ("飛ばす始め","StartFrameOffset"),("飛ばす終わり","EndFrameOffset"),("初めの所","FirstLoopStartFrameOffset") }){
+                    if(Seconds(UnrealText.Struct(Replay.GetValueOrDefault(Key)).GetValueOrDefault("Value")) is not 0 and var Offset){ Row[Name]=Offset; }
+                }
+                if(UnrealText.Bool(Replay.GetValueOrDefault("bReverse"),false)){ Row["逆"]=true; }
+                if(Replay.GetValueOrDefault("SectionStretchMode") is null or "TimeDilate"){ Row["伸ばす"]=true; }
+                Row["速さ"]=Place.Round(UnrealText.Number(Replay.GetValueOrDefault("PlayRate"),1));
+                if(Child(Section,Replay.GetValueOrDefault("SimCache")) is not { } Cache){
+                    Source.Miss("時間割の、録画の無い粒子");
+                    break;
+                }
+                (Row["録画の始め"],Row["録画の長さ"])=(Place.Round(UnrealText.Number(Cache.Get("StartSeconds"),0)),Place.Round(UnrealText.Number(Cache.Get("DurationSeconds"),0)));
                 break;
             case "揺れ":
                 var Shake=UnrealText.Struct(Section.Get("ShakeData"));

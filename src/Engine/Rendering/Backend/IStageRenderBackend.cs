@@ -64,12 +64,12 @@ public interface IStageRenderBackend:IDisposable {
     void SetMaterialTime(float Seconds,float DeltaSeconds);
     void SetObjectTransform(int ObjectIndex,Matrix4x4 World);
     void SetSkinPalette(int MeshIndex,ReadOnlySpan<Matrix4x4>Palette);
-    /// <summary>メッシュの頂点。変更するまで値を保持する。<paramref name="Extras"/> は材質の計算だけが読む追加の値で、空なら、作ったときの値のままにする。</summary>
+    /// <summary>メッシュの頂点と、その追加の値。追加の値は、空なら変えない。変更するまで値を保持する。</summary>
     void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras=default);
     /// <summary>まとめて描くメッシュの置き方。変更するまで値を保持する。</summary>
-    void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances);
+    void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances,ReadOnlySpan<StageMeshPiece>Pieces);
     void SetPresentationMode(RenderPresentationMode Mode);
-    void SetObjectVisibility(int ObjectIndex,bool VisibleInView,bool CastsShadow);
+    void SetObjectVisibility(int ObjectIndex,bool VisibleInView,bool CastsShadow,bool AffectsIndirectLight);
     void SetObjectEmissiveScale(int ObjectIndex,float Scale);
     void SetObjectSelectionWeight(int ObjectIndex,float Weight);
     void SetOverlay(ReadOnlySpan<RenderOverlayVertex>Triangles,ReadOnlySpan<RenderOverlayVertex>Lines);
@@ -79,8 +79,12 @@ public interface IStageRenderBackend:IDisposable {
     void SetSceneCaptures(ReadOnlySpan<RenderSceneCapture>Captures);
     /// <summary>画面 UI の絵を描く画像の一覧。次に渡すまで、値を保持する。</summary>
     void SetScreenPanels(ReadOnlySpan<RenderScreenPanel>Panels);
+    /// <summary>画面全体を置き換える材質を、掛ける順に渡す。次に渡すまで、値を保持する。</summary>
+    void SetScreenMaterials(ReadOnlySpan<StageMaterialProgramInputs>Materials);
     /// <summary>次のフレームに、渡した順で 1 度だけ画像へ描く。続けて呼ぶと、後ろに足す。</summary>
     void DrawCanvases(ReadOnlySpan<RenderCanvasDraw>Draws);
+    /// <summary>次のフレームに、渡した順で 1 度だけ GPU の仕事をする。画像へ描く仕事より先に行う。続けて呼ぶと、後ろに足す。</summary>
+    void RunCompute(ReadOnlySpan<GpuTask>Tasks);
     /// <summary>GPU の粒子と煙の箱の一覧。次に渡すまで、描き続ける。</summary>
     void SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes);
     /// <summary>C# で書いた効果の仕事。次に渡すまで、進めずに同じ物を描き続ける。</summary>

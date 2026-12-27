@@ -61,7 +61,7 @@ public readonly struct MeshCreateInfo {
 /// </summary>
 public sealed unsafe partial class StageRenderer:IDisposable {
     public const int FrameCount=2;
-    private const int CameraPassCount=1+RenderCameraPreview.MaximumCount+RenderSceneCapture.MaximumPerFrame;
+    private const int CameraPassCount=1+RenderCameraPreview.MaximumCount+RenderSceneCapture.MaximumPerFrame+StageAtmosphere.DistantSceneFaces+1;
     public const DXGI_FORMAT BackBufferFormat=DXGI_FORMAT_R8G8B8A8_UNORM;
     public const DXGI_FORMAT DepthBufferFormat=DXGI_FORMAT_D32_FLOAT;
     private const DXGI_FORMAT HdrColorFormat=DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -333,6 +333,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private bool[]ObjectHiddenFromView=[];
     /// <summary>影を落とさないオブジェクト（UEでCastShadowを無効化）。シャドウパスから省く（M0107）。</summary>
     private bool[]ObjectNoShadow=[];
+    private bool[]ObjectNoIndirectLight=[];
     /// <summary>生きていて、映像か影のどちらかに出る。完全に隠した物は、間接光と距離場からも外す（見えない光る物が周りを照らさない）。</summary>
     private bool[]ObjectInScene=[];
     /// <summary>各オブジェクトでマテリアルの発光に掛ける係数（ADR-0078/M0109。ブレーキライトなど、ゲーム実行中に変更するマテリアルのスカラー値）。既定値は1。</summary>
@@ -1017,12 +1018,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         MaterialTableParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=21,RegisterSpace=0 };
 
         // 材質のテクスチャの配列（t0 space1、上限なし）。シェーダーは材質の表に書いた番号で引く（ADR-0100 決定 2）。
-        D3D12_DESCRIPTOR_RANGE SrvRange=new(){
-            RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
-            NumDescriptors=uint.MaxValue,
-            BaseShaderRegister=0,
-            RegisterSpace=1,
-        };
+        // その手前に、材質から読む距離の場（t0～t3 space2）を置く。
+        D3D12_DESCRIPTOR_RANGE*MaterialRanges=stackalloc D3D12_DESCRIPTOR_RANGE[2];
+        WriteMaterialRanges(MaterialRanges);
 
         // 画像と繰り返しの読み方は、頂点を動かす材質の計算も使う。
         D3D12_ROOT_PARAMETER TextureParam=new(){
@@ -1123,7 +1121,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         RootParams[0]=FrameParam;
         RootParams[DrawConstantsRootParameter]=DrawParam;
         RootParams[2]=TextureParam;
-        RootParams[2].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&SrvRange };
+        RootParams[2].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=2,pDescriptorRanges=MaterialRanges };
         RootParams[3]=LocalLightsParam;
         RootParams[4]=ForwardPlusTileListParam;
         RootParams[5]=SpotShadowProjectionsParam;
@@ -1190,10 +1188,16 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         }
     }
 
+    /// <summary>材質の束の並び。距離の場（t0～t3 space2）の後ろに、材質のテクスチャ（t0～ space1、上限なし）。</summary>
+    private static void WriteMaterialRanges(D3D12_DESCRIPTOR_RANGE*Ranges){
+        Ranges[0]=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=MaterialProgramDocument.DistanceLevels,RegisterSpace=2 };
+        Ranges[1]=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=uint.MaxValue,RegisterSpace=1,OffsetInDescriptorsFromTableStart=MaterialProgramDocument.DistanceLevels };
+    }
     private void CreateShadowRootSignature(){
-        D3D12_ROOT_PARAMETER FrameParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_VERTEX };
+        // 体積の影は、画素の計算でも光の行列と物の番号を読む。
+        D3D12_ROOT_PARAMETER FrameParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
         FrameParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0,RegisterSpace=0 };
-        D3D12_ROOT_PARAMETER DrawParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_VERTEX };
+        D3D12_ROOT_PARAMETER DrawParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
         DrawParam.Constants=new D3D12_ROOT_CONSTANTS { ShaderRegister=1,RegisterSpace=0,Num32BitValues=DrawConstantCount };
         D3D12_ROOT_PARAMETER InstanceTableParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
         InstanceTableParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=20,RegisterSpace=0 };
@@ -1211,9 +1215,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         RootParams[ShadowSurfaceTableRootParameter]=ProgramTable(26);
         RootParams[ShadowProgramRowsRootParameter]=ProgramTable(30);
         RootParams[ShadowVertexExtrasRootParameter]=ProgramTable(31);
-        D3D12_DESCRIPTOR_RANGE TextureRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=uint.MaxValue,RegisterSpace=1 };
+        D3D12_DESCRIPTOR_RANGE*MaterialRanges=stackalloc D3D12_DESCRIPTOR_RANGE[2];
+        WriteMaterialRanges(MaterialRanges);
         RootParams[ShadowTextureTableRootParameter]=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        RootParams[ShadowTextureTableRootParameter].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&TextureRange };
+        RootParams[ShadowTextureTableRootParameter].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=2,pDescriptorRanges=MaterialRanges };
         D3D12_STATIC_SAMPLER_DESC MaskSampler=new(){
             Filter=D3D12_FILTER.D3D12_FILTER_MIN_MAG_MIP_LINEAR,AddressU=D3D12_TEXTURE_ADDRESS_MODE_WRAP,AddressV=D3D12_TEXTURE_ADDRESS_MODE_WRAP,AddressW=D3D12_TEXTURE_ADDRESS_MODE_WRAP,
             MaxLOD=float.MaxValue,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
@@ -1321,7 +1326,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         (this.MeshBoundsMinimums[Index],this.MeshBoundsMaximums[Index])=Bounds(Mesh.Positions);
         this.CreateVertexBuffer(Index,Mesh.Positions,Mesh.Normals,Mesh.Tangents,Mesh.Uvs);
         this.CreateIndexBuffer(Index,Mesh.Indices);
-        this.SetVertexExtras(Index,Mesh.Extras);
+        this.SetVertexExtras(Index,Mesh);
         this.SetVirtualGeometryMesh(Index,Mesh.VirtualGeometry);
         if(Mesh.Instancing is not null){
             this.AddInstancing(Index,Mesh);
@@ -1358,11 +1363,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         (this.MeshBoundsMinimums[MeshIndex],this.MeshBoundsMaximums[MeshIndex])=Bounds(Mesh.Positions);
         this.CreateVertexBuffer(MeshIndex,Mesh.Positions,Mesh.Normals,Mesh.Tangents,Mesh.Uvs);
         this.CreateIndexBuffer(MeshIndex,Mesh.Indices);
-        this.SetVertexExtras(MeshIndex,Mesh.Extras);
+        this.SetVertexExtras(MeshIndex,Mesh);
         this.Retire(OldVertices);
         this.Retire(OldIndices);
-        var OldDynamic=this.DynamicMeshes!.Remove(MeshIndex);
-        if(OldDynamic!=null){ this.Retire(OldDynamic); }
+        this.DynamicMeshes!.Remove(MeshIndex,Resource=>this.Retire((void*)Resource));
         this.GlobalDistanceField!.SetMesh(MeshIndex,Mesh.DistanceField);
     }
 
@@ -1377,9 +1381,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     }
 
     /// <summary>まとめて描くメッシュの、次のフレームからの置き方。</summary>
-    public void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances){
+    public void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances,ReadOnlySpan<StageMeshPiece>Pieces){
         this.ThrowIfDisposed();
-        var (IndexCount,Minimum,Maximum)=this.Instancing!.SetInstances(MeshIndex,Instances);
+        var (IndexCount,Minimum,Maximum)=this.Instancing!.SetInstances(MeshIndex,Instances,Pieces);
         this.IndexCounts[MeshIndex]=IndexCount;
         this.MeshBoundsMinimums[MeshIndex]=Minimum;
         this.MeshBoundsMaximums[MeshIndex]=Maximum;
@@ -1434,7 +1438,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             (this.MeshBoundsMinimums[I],this.MeshBoundsMaximums[I])=Bounds(Mesh.Positions);
             this.CreateVertexBuffer(I,Mesh.Positions,Mesh.Normals,Mesh.Tangents,Mesh.Uvs);
             this.CreateIndexBuffer(I,Mesh.Indices);
-            this.SetVertexExtras(I,Mesh.Extras);
+            this.SetVertexExtras(I,Mesh);
             this.SetVirtualGeometryMesh(I,Mesh.VirtualGeometry);
             if(Mesh.Instancing is not null){
                 this.AddInstancing(I,Mesh);
@@ -1674,6 +1678,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.ObjectActive=new bool[this.ObjectCapacity];
         this.ObjectHiddenFromView=new bool[this.ObjectCapacity];
         this.ObjectNoShadow=new bool[this.ObjectCapacity];
+        this.ObjectNoIndirectLight=new bool[this.ObjectCapacity];
         this.ObjectInScene=new bool[this.ObjectCapacity];
         this.ObjectEmissiveScales=new float[this.ObjectCapacity];
         Array.Fill(this.ObjectEmissiveScales,1f);
@@ -1700,6 +1705,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         Array.Resize(ref this.ObjectActive,Capacity);
         Array.Resize(ref this.ObjectHiddenFromView,Capacity);
         Array.Resize(ref this.ObjectNoShadow,Capacity);
+        Array.Resize(ref this.ObjectNoIndirectLight,Capacity);
         Array.Resize(ref this.ObjectInScene,Capacity);
         Array.Resize(ref this.ObjectEmissiveScales,Capacity);
         Array.Fill(this.ObjectEmissiveScales,1f,Before,Capacity-Before);
@@ -1734,6 +1740,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.ObjectActive[Index]=true;
         this.ObjectHiddenFromView[Index]=false;
         this.ObjectNoShadow[Index]=false;
+        this.ObjectNoIndirectLight[Index]=false;
         this.RefreshObjectInScene(Index);
         this.ObjectEmissiveScales[Index]=1f;
         this.CameraPreviewDiagnosticsDirty=true;
@@ -1744,16 +1751,17 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     /// オブジェクトの描画方法を選択する（M0107。UEのOwnerNoSee／OnlyOwnerSeeおよびCastShadowに相当）。
     /// <paramref name="VisibleInView"/>がfalseならカメラパス（GIプローブおよびプレビューも含む）から省く。
     /// <paramref name="CastsShadow"/>がfalseならすべてのシャドウマップから省く。どちらもオブジェクト追加時の既定値はtrue。
-    /// 両方falseなら完全に隠れ、間接光（Lumen）と距離場からも省く。
+    /// 両方falseなら完全に隠れ、間接光（Lumen）と距離場からも省く。<paramref name="AffectsIndirectLight"/>がfalseなら、映っていても間接光と距離場から省く。
     /// 設定した値は変更するまで有効であり、フレームごとの呼び出しは不要。
     /// </summary>
-    public void SetObjectVisibility(int ObjectIndex,bool VisibleInView,bool CastsShadow){
+    public void SetObjectVisibility(int ObjectIndex,bool VisibleInView,bool CastsShadow,bool AffectsIndirectLight=true){
         this.ThrowIfDisposed();
         if((uint)ObjectIndex>=(uint)this.ObjectCount){
             throw new ArgumentOutOfRangeException(nameof(ObjectIndex));
         }
         this.ObjectHiddenFromView[ObjectIndex]=!VisibleInView;
         this.ObjectNoShadow[ObjectIndex]=!CastsShadow;
+        this.ObjectNoIndirectLight[ObjectIndex]=!AffectsIndirectLight;
         this.RefreshObjectInScene(ObjectIndex);
     }
 
@@ -1826,8 +1834,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.ForwardPlusTileCountX=(Width+ForwardPlusTileSizePixels-1)/ForwardPlusTileSizePixels;
         this.ForwardPlusTileCountY=(Height+ForwardPlusTileSizePixels-1)/ForwardPlusTileSizePixels;
         uint TileCount=checked((uint)(this.ForwardPlusTileCountX*this.ForwardPlusTileCountY));
-        // 最後の 1 つは、描画先テクスチャのカメラが使う（すべての局所光）。
-        this.ForwardPlusTileFrameSize=checked((TileCount+1u)*ForwardPlusTileRecordStride);
+        // 後ろの 2 つは、間接光のプローブの撮影（光る面だけ）と、描画先テクスチャのカメラ（すべての局所光）が使う。
+        this.ForwardPlusTileFrameSize=checked((TileCount+2u)*ForwardPlusTileRecordStride);
         this.ForwardPlusTileRecords=new uint[checked(TileCount*ForwardPlusTileRecordUIntCount)];
         uint BufferSize=checked(this.ForwardPlusTileFrameSize*FrameCount);
         this.CreateUploadBuffer(BufferSize,out this.ForwardPlusTileListBuffer,out this.ForwardPlusTileListMapped,"creating the Forward+ tile-list StructuredBuffer");
@@ -1992,6 +2000,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         var ComparisonChanged=this.ShadowSettings.Compare!=(Settings.DirectionalShadows?.Compare??false);
         if(Settings.DirectionalShadows is { }ShadowPolicy&&(ShadowPolicy.Compare||ShadowPolicy.Mode==DirectionalShadowMode.Virtual)){ this.EnsureShadowPageResources(ShadowPolicy.PageBudget); }
         this.EnvironmentSettings=Settings;
+        this.PrepareEffectPictures();
         if(ComparisonChanged&&this.RetainedViewSource.HasValue){ this.SetViewSource(this.RetainedViewSource); }
         this.WriteExposure(this.FrameIndex,this.CurrentCameraEv100);
     }
@@ -2050,7 +2059,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     private void PrepareEnvironment(uint FrameIndex){
         var Settings=this.EnvironmentSettings;
         var SkyLightEnabled=0f;
-        if(Settings.Atmosphere is SkyAtmosphereSettings Atmosphere){
+        if(Settings.SkyLightSource is SkyAtmosphereSettings Atmosphere){
+            var Real=Settings.Atmosphere is not null;
             if(!Matrix4x4.Invert(this.InvertibleViewProjection,out var Inverse)){
                 Inverse=Matrix4x4.Identity;
             }
@@ -2058,11 +2068,14 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             var DepthMapping=this.CurrentViewDepth.Encoding==RenderDepthEncoding.Logarithmic
                 ?new Vector3(1f,this.CurrentViewDepth.Projection.Curve.TransitionMeters,1f/this.CurrentViewDepth.Projection.InverseMaximumG)
                 :Vector3.Zero;
+            var SunIlluminance=this.AtmosphereSunIlluminance;
+            var Clouds=Settings.Clouds;
+            if(!Real){ (SunIlluminance,Clouds)=(Vector3.Zero,null); }
             this.CurrentAtmosphereFrame=new AtmosphereFrame(
                 Atmosphere,Settings.SkyLight??new SkyLightSettings(0f,Vector3.Zero),Settings.Fog,
-                this.AtmosphereSunDirection,this.AtmosphereSunIlluminance,Settings.SunAngularRadiusRadians,
+                this.AtmosphereSunDirection,SunIlluminance,Settings.SunAngularRadiusRadians,
                 this.CameraAltitudeMeters,this.CurrentExposureScale(),Inverse,
-                Settings.Clouds,Settings.SkySphere,DepthMapping,this.CurrentCameraPosition);
+                Clouds,Settings.SkySphere,DepthMapping,this.CurrentCameraPosition);
             this.Atmosphere!.Update(this.CommandList,FrameIndex,this.CurrentAtmosphereFrame);
             SkyLightEnabled=Settings.SkyLight is null?0f:1f;
         }
@@ -2133,9 +2146,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     /// </summary>
     private void UpdateGlobalDistanceField(){
         if(this.EnvironmentSettings.DistanceField is not GlobalDistanceFieldSettings Settings){
+            this.ProgramRows[MaterialProgramDocument.DistanceRow]=default;
             return;
         }
         this.GlobalDistanceField!.Update(this.CommandList,this.FrameIndex,Settings,this.ObjectInScene,this.ObjectMeshIndices,this.ObjectTransforms,this.ObjectCount,this.WaitForGpuIdle);
+        this.ShareDistanceField(this.GlobalDistanceField);
     }
     /// <summary>グローバル距離場のレベル1つ分のテスト専用コピー（M0110）。GPUの完了を待つ。</summary>
     internal (float[]Values,int Resolution,LongVector3 ClipMinimum) ReadGlobalDistanceFieldForTesting(int Level){
@@ -2199,7 +2214,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
     /// <summary>
     /// 今フレームに予定されたGIプローブを再撮影する（ADR-0069）。各面はフレーム定数のコピーを使い、照明済みStageパイプラインで描画する。
-    /// プローブをカメラとして扱い、露出は1（シーン放射輝度を保持）、フォグはオフ、局所ライトはオフとする。Forward+のタイル一覧はメインカメラ用のためである。
+    /// プローブをカメラとして扱い、露出は1（シーン放射輝度を保持）、フォグはオフとする。Forward+のタイル一覧はメインカメラ用なので、局所ライトは使わない。
+    /// ただし、直接光で数えた光る面は、発光を撮影から除き、代わりに面の光として照らす（光の跳ね返りだけを残す）。
     /// 前回のGI結果はバインドしたままにし、更新のたびに光の反射を1回追加する。
     /// </summary>
     private void RenderGlobalIlluminationProbes(){
@@ -2215,6 +2231,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         var CaptureDepth=StageProbeCapture.Depth;
         GlobalIllumination.BeginCapture(this.CommandList);
         this.BindMainPassState(this.PipelineState);
+        var CountsEmissionOnce=this.BindProbeEmission();
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         D3D12_VIEWPORT Viewport=new(){ Width=StageGlobalIllumination.CaptureResolution,Height=StageGlobalIllumination.CaptureResolution,MaxDepth=1f };
         RECT Scissor=new(){ right=StageGlobalIllumination.CaptureResolution,bottom=StageGlobalIllumination.CaptureResolution };
@@ -2235,7 +2252,14 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 ((float*)(Destination+FrameExposureOffset))[2]=0f;
                 ((float*)(Destination+FrameFogParamsOffset))[0]=0f;
                 ((float*)(Destination+FrameSkyLightParamsOffset))[1]=0f;
-                ((int*)(Destination+FrameLightCountsOffset))[0]=0;
+                if(CountsEmissionOnce){
+                    var Grid=(uint*)(Destination+FrameForwardPlusGridOffset);
+                    Grid[0]=1;
+                    Grid[1]=1;
+                    Grid[2]=1u<<20;
+                }else{
+                    ((int*)(Destination+FrameLightCountsOffset))[0]=0;
+                }
                 ((float*)(Destination+FrameAmbientOcclusionOffset))[0]=0f;
                 *(Vector4*)(Destination+FrameLumenParamsOffset)=Vector4.Zero;
                 *(Vector4*)(Destination+FrameDepthEncoding0Offset)=CaptureDepth.Packet0;
@@ -2252,7 +2276,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             }
         }
         GlobalIllumination.RecordConvolution(this.CommandList,this.FrameIndex,Settings,this.Atmosphere!.ShBufferAddress,
-            this.EnvironmentSettings.SkyLight is not null&&this.EnvironmentSettings.Atmosphere is not null);
+            this.EnvironmentSettings.SkyLight is not null&&this.EnvironmentSettings.SkyLightSource is not null);
     }
 
     /// <summary>
@@ -3113,8 +3137,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CommandList->RSSetScissorRects(1,&ShadowScissor);
         var VariantAvailable=this.VirtualGeometryPipelineFor(StagePipelines.Shadow)!=null;
         for(var I=0;I< this.ObjectCount;I++){
-            if(!this.ObjectActive[I]||this.ObjectNoShadow[I]||this.BlendsWithScene(I)||this.SkipsNormalDraw(I,VariantAvailable)){ continue; }
+            if(!this.ObjectActive[I]||!this.CastsShadow(I)||this.SkipsNormalDraw(I,VariantAvailable)){ continue; }
             this.UseShadowPipelineFor(I);
+            if(this.FillsVolume(I)){
+                this.DrawVolume(I,ShadowVertexExtrasRootParameter);
+                continue;
+            }
             var MeshIndex= this.ObjectMeshIndices[I];
             this.SetDrawConstants(I,this.BindVertexExtras(I,ShadowVertexExtrasRootParameter));
             fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=&this.VertexBufferViews[MeshIndex])
@@ -3269,11 +3297,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     /// </summary>
     /// <param name="CountForTesting">主パスでは、間接描画で描いた物体の数を試験用に残す。</param>
     /// <param name="Proxy">主ビューと関係の無い視点（光のプローブの撮影）では、仮想ジオメトリのメッシュを代理メッシュ（根の段の塊）で描く。</param>
-    private void DrawObjects(int ExcludedObjectIndex,in StagePipelineDesc Desc,bool CountForTesting=false,bool Proxy=false,VirtualGeometryList List=VirtualGeometryList.Selected){
+    private void DrawObjects(int ExcludedObjectIndex,in StagePipelineDesc Desc,bool CountForTesting=false,bool Proxy=false,VirtualGeometryList List=VirtualGeometryList.Selected,float FartherThan=0f){
         var VariantAvailable=this.VirtualGeometryPipelineFor(Desc)!=null;
         var SurfacePipeline=this.SurfacePipelineFor(Desc);
         for(int ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
             if(ObjectIndex==ExcludedObjectIndex||!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]){ continue; }
+            if(FartherThan>0f&&!this.ReachesBeyond(ObjectIndex,FartherThan)){ continue; }
             if(this.SurfaceOf(ObjectIndex) is{ }Surface){
                 // 特別な表面は後でまとめて描く。混ぜる表面は、主な描画の後の別のパスで描く。
                 if(!Surface.BlendsWithScene){ this.SpecialSurfaceObjects.Add(ObjectIndex); }
@@ -3337,7 +3366,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     }
 
     /// <summary>次フレーム以降、スキニングメッシュのスキンパレット（ジョイントごとに逆バインド×ジョイントモデル、行ベクトル規約）を設定する。</summary>
-    /// <summary>次のフレームからの頂点。数は、作ったときの頂点の数と同じにする。距離場は元の形のままなので外す。</summary>
+    /// <summary>次のフレームからの頂点。数は、作ったときの頂点の数と同じにする。<paramref name="Extras"/> は、空なら前のまま。距離場は元の形のままなので外す。</summary>
     public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras=default){
         this.ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(MeshIndex);
@@ -3345,7 +3374,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         if((uint)Vertices.Length*(uint)sizeof(Vertex)!=this.VertexBufferViews[MeshIndex].SizeInBytes){
             throw new ArgumentException($"Mesh {MeshIndex} has {this.VertexBufferViews[MeshIndex].SizeInBytes/(uint)sizeof(Vertex)} vertices, but {Vertices.Length} were given.",nameof(Vertices));
         }
-        if(Extras.Length>0&&Extras.Length!=Vertices.Length){ throw new ArgumentException($"{Vertices.Length} vertices need the same number of extra values, but {Extras.Length} were given.",nameof(Extras)); }
+        var WantedExtras=Vertices.Length;
+        if(this.MorePieceMeshes.Contains(MeshIndex)){ WantedExtras*=2; }
+        if(!Extras.IsEmpty&&Extras.Length!=WantedExtras){ throw new ArgumentException($"{Vertices.Length} vertices of this mesh need {WantedExtras} extras, not {Extras.Length}.",nameof(Extras)); }
         if(this.MeshHasVirtualGeometry(MeshIndex)||this.Instancing!.IsInstanced(MeshIndex)){
             throw new InvalidOperationException("The vertices of virtual geometry and instanced meshes cannot be set.");
         }
@@ -3431,7 +3462,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.EnvironmentSettings.Atmosphere is not null,this.AutoExposureActive,this.SceneHold);
     /// <summary>光源の計画に要る、描画面の今のビュー（主ビューのビュー投影、カスケード用の逆行列を取れるビュー投影、カメラの位置、Forward+ のタイル）。</summary>
     public StageLightPlanInputs LightPlanInputs=>new(this.CurrentViewProjection,this.InvertibleViewProjection,this.CurrentCameraPosition,
-        this.Width,this.Height,this.ForwardPlusTileCountX,this.ForwardPlusTileCountY,ForwardPlusTileSizePixels);
+        this.Width,this.Height,this.ForwardPlusTileCountX,this.ForwardPlusTileCountY,ForwardPlusTileSizePixels,this.EmissionInIndirectLight);
     /// <summary>プロファイラに出す、パスごとの区間の名前。</summary>
     private static readonly string[]PassNames=[..Enum.GetNames<StagePass>().Select(static Name=>"("+Name+")")];
     /// <summary>1 フレームの記録の途中で、パスの間で受け渡す値。</summary>
@@ -3659,7 +3690,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             Recording.RanComputeAfterMainPass=true;
         }
     }
+    /// <summary>画面を塗る材質があるか。あれば、塗った後の絵を測る。</summary>
+    private bool MetersAfterScreenMaterials=>this.PresentationMode==RenderPresentationMode.Lit
+        &&(this.HasScreenMaterials(MaterialProgramScreenPlace.BeforeFocus)||this.HasScreenMaterials(MaterialProgramScreenPlace.AfterFocus));
     private void RecordExposureMetering(ref FrameRecording Recording){
+        if(!this.MetersAfterScreenMaterials){ this.MeterExposure(ref Recording); }
+    }
+    private void MeterExposure(ref FrameRecording Recording){
         if(this.AutoExposureActive){
             // 同じターゲットへカメラプレビューを描画する前に測光する。
             this.AutoExposureStage!.RecordMetering(this.CommandList,this.FrameIndex,this.HdrColorBuffer,this.Width,this.Height,this.EnvironmentSettings.Exposure,Recording.AutoExposureDeltaSeconds);
@@ -3728,6 +3765,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         this.CommandList->DrawInstanced(3,1,0,0);
+        // 粗い画面の絵は、画素の角が絵の一部なので、ならさない。
+        if(!Pixel.IsEnabled){ this.AntialiasOutput(BackBuffer); }
+        this.GradeOutput(BackBuffer);
     }
     private void RecordCapture(){
         if(this.FrameReader is not null){
@@ -3872,6 +3912,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.DynamicMeshes=null;
         this.GpuEffects?.Dispose();
         this.Effects?.Dispose();
+        this.Compute?.Dispose();
+        this.ReleaseSurfaceValues();
         this.GpuEffects=null;
         this.Instancing?.Dispose();
         this.Instancing=null;

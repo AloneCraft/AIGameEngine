@@ -186,12 +186,21 @@ public static class HlslCompiler {
                     _ =>HlslDiagnosticSeverity.Info,
                 };
 
+                var Message=Match.Groups["message"].Value.TrimEnd();
+                // 翻訳後の検査の理由は、行番号の無い次の行から書かれる。
+                if(Message=="validation errors"){
+                    var From=Match.Index+Match.Length;
+                    var Next=Match.NextMatch();
+                    var To=Text.Length;
+                    if(Next.Success){ To=Next.Index; }
+                    Message=string.Join(" / ",Text[From..To].Split('\n',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Prepend(Message));
+                }
                 Diagnostics.Add(new HlslDiagnostic(
                     Match.Groups["file"].Value,
                     int.Parse(Match.Groups["line"].Value),
                     int.Parse(Match.Groups["column"].Value),
                     Severity,
-                    Match.Groups["message"].Value.TrimEnd()));
+                    Message));
             }
 
             return Diagnostics;

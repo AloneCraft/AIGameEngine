@@ -1,0 +1,72 @@
+[
+  {
+    "id": "cards-twice",
+    "breaks": "Lumen が、直接光で数えた発光も数える",
+    "file": "src/Windows/Graphics/StageLumen.cs",
+    "find": "if(this.HasDirectEmission&&DirectEmission.TryGetValue(ObjectIndex,out var Direct)){",
+    "replace": "if(DirectEmission.TryGetValue(ObjectIndex,out var Direct)&&ObjectIndex<0){",
+    "caughtBy": [
+      "once"
+    ]
+  },
+  {
+    "id": "probes-twice",
+    "breaks": "プローブ式が、直接光で数えた発光も数える",
+    "file": "src/Windows/Graphics/StageRenderer.DirectEmission.cs",
+    "find": "return Direct.IndirectShare(Vector3.Distance(Centre,Nearest));",
+    "replace": "return MathF.Max(1f,Direct.IndirectShare(Vector3.Distance(Centre,Nearest)));",
+    "caughtBy": [
+      "once"
+    ]
+  },
+  {
+    "id": "probes-lose-bounce",
+    "breaks": "プローブ式で、光る面の跳ね返りが消える",
+    "file": "src/Windows/Graphics/StageRenderer.DirectEmission.cs",
+    "find": "Record[0]=Count;",
+    "replace": "Record[0]=0u;",
+    "caughtBy": [
+      "once"
+    ]
+  },
+  {
+    "id": "screen-twice",
+    "breaks": "画面の色から、直接光で数えた発光も拾う",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "(diffuse && (Pass.w & FlagDirectEmission) != 0u && OnDirectEmitter(",
+    "replace": "(false && (Pass.w & FlagDirectEmission) != 0u && OnDirectEmitter(",
+    "caughtBy": [
+      "once"
+    ]
+  },
+  {
+    "id": "no-range",
+    "breaks": "長方形の明かりが届かない所でも、間接光から除く",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "f16tof32(item.Cards.z) * RangeWindow(distance, f16tof32(item.Cards.z >> 16))",
+    "replace": "f16tof32(item.Cards.z)",
+    "caughtBy": [
+      "kept"
+    ]
+  },
+  {
+    "id": "mirror-loses",
+    "breaks": "鏡に映る光る面からも、直接光で数えた発光を除く",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "radiance = SurfaceRadiance(hit, hit.Distance, false, found);",
+    "replace": "radiance = SurfaceRadiance(hit, hit.Distance, true, found);",
+    "caughtBy": [
+      "unchanged"
+    ]
+  },
+  {
+    "id": "overflow-stays",
+    "breaks": "区画から溢れた面も、直接光で数えたことにする",
+    "file": "src/Engine/Rendering/Pipeline/StageLightSubmissions.cs",
+    "find": "&&LightsIndirectly!(Submission.ObjectIndex,Submission.Position)){ continue; }",
+    "replace": "&&LightsIndirectly is null){ continue; }",
+    "caughtBy": [
+      "choice"
+    ]
+  }
+]

@@ -18,6 +18,7 @@ internal static class ShaderGraphCli {
                 "build"=>Build(Arguments),
                 "build-compute"=>BuildCompute(Arguments),
                 "build-programs"=>MaterialProgramBuild.Run(Arguments),
+                "build-computes"=>ComputeProgramBuild.Run(Arguments),
                 "build-effects"=>EffectBuild.Run(Arguments),
                 "build-distance-fields"=>BuildDistanceFields(Arguments),
                 "dump-hlsl"=>DumpHlsl(Arguments),
@@ -407,6 +408,7 @@ internal static class ShaderGraphCli {
         Console.Error.WriteLine("build <graph> <artifact> [generated-hlsl] [Debug|Release]");
         Console.Error.WriteLine("build-compute <hlsl> <artifact> [Debug|Release]");
         Console.Error.WriteLine("build-programs <stage-hlsl> <list> [Debug|Release]");
+        Console.Error.WriteLine("build-computes <list> [Debug|Release]");
         Console.Error.WriteLine("build-effects <game assembly> <output directory> [Debug|Release]");
         Console.Error.WriteLine("build-distance-fields <model-content-directory> <source-uri> <output.cgesdf>");
         Console.Error.WriteLine("build-distance-fields <model-content-directory> <list>");

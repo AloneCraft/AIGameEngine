@@ -45,9 +45,27 @@ public readonly struct MaterialProgramAsset(string Path) {
     public static implicit operator string(MaterialProgramAsset Asset)=>Asset.Path;
     public override string ToString()=>this.Path;
 }
+/// <summary><c>GpuComputes.Program</c> が読む、GPU の計算(<c>.cgecompute</c>)。</summary>
+public readonly struct ComputeProgramAsset(string Path) {
+    public readonly string Path=Path;
+    public static implicit operator string(ComputeProgramAsset Asset)=>Asset.Path;
+    public override string ToString()=>this.Path;
+}
 /// <summary><c>PlacedMeshes</c> が読む、置き方の並び(<c>.cgeplaces</c>)。</summary>
 public readonly struct PlacementsAsset(string Path) {
     public readonly string Path=Path;
     public static implicit operator string(PlacementsAsset Asset)=>Asset.Path;
+    public override string ToString()=>this.Path;
+}
+/// <summary><c>SkinnedCloth.Asset</c> が読む、体に付いた布(<c>.cgecloth</c>)。</summary>
+public readonly struct ClothGarmentAsset(string Path) {
+    public readonly string Path=Path;
+    public static implicit operator string(ClothGarmentAsset Asset)=>Asset.Path;
+    public override string ToString()=>this.Path;
+}
+/// <summary><c>Hair.Asset</c> が読む、毛筋の並び(<c>.cgehair</c>)。</summary>
+public readonly struct HairStrandsAsset(string Path) {
+    public readonly string Path=Path;
+    public static implicit operator string(HairStrandsAsset Asset)=>Asset.Path;
     public override string ToString()=>this.Path;
 }
