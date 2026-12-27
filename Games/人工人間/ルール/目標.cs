@@ -179,10 +179,19 @@ internal static class 目標 {
     });
 
     /// <summary>
+    /// 取っておく表の場所。環境変数 STATISTICS_VAULT に、リポジトリの外の保管場所を渡す。まだ移していなければ、元の場所を読む。
+    /// </summary>
+    internal static string 取っておく所(string 根,string 名){
+        var 保管=Environment.GetEnvironmentVariable("STATISTICS_VAULT");
+        if(!string.IsNullOrEmpty(保管)&&Directory.Exists(Path.Combine(保管,"取っておく"))){ return Path.Combine(保管,"取っておく",名+".csv"); }
+        return Path.Combine(根,"取っておく",名+".csv");
+    }
+
+    /// <summary>
     /// 作り方に使わず、採点だけが読む表。欄の中身は表示しない。ここを見て作り方を直したら、「使った表」へ移し、別の表を取っておく。
     /// </summary>
     internal static List<目標の表>取っておいた表(string 根,人口の統計 統計){
-        string 所(string 名)=>Path.Combine(根,"取っておく",名+".csv");
+        string 所(string 名)=>取っておく所(根,名);
         string[]性=["男","女"];
         var 種類=家族の種類.数;
         string[]配偶の種類=["未婚","有配偶","死別","離別"];
@@ -282,7 +291,7 @@ internal static class 目標 {
     /// 見本の揺れを小さくするため、中を見る前に、所得を 4 つにまとめ、家族の種類は足し合わせると決めた。
     /// </summary>
     internal static 目標の表 取っておいた見本の表(string 根){
-        var 元=new 統計の表(Path.Combine(根,"取っておく","妻の年齢と世帯の所得と働き方_2022.csv"),"妻の年齢","世帯の家族類型・６歳未満の子供の有無","世帯所得");
+        var 元=new 統計の表(取っておく所(根,"妻の年齢と世帯の所得と働き方_2022"),"妻の年齢","世帯の家族類型・６歳未満の子供の有無","世帯所得");
         string[]妻の年齢=["1_30歳未満","2_30～39歳","3_40～49歳","4_50～59歳","5_60～69歳","6_70歳以上"];
         string[]所得=["300万円未満","300～599万円","600～999万円","1000万円以上"];
         string[]働き方=["1_夫婦ともに有業","2_夫が有業で妻が無業","3_夫が無業で妻が有業","4_夫婦ともに無業"];

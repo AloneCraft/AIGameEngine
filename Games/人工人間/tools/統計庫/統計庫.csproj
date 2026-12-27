@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 公式の統計を 1 つのデータベースにまとめ、今と同じ形の CSV を書き出す。ゲームとエンジンは、これに依存しない。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>統計庫</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <EmbeddedResource Include="作る.sql" LogicalName="作る.sql" />
+    <InternalsVisibleTo Include="統計庫の試験" />
+    <PackageReference Include="DuckDB.NET.Data.Full" Version="2.0.1" />
+  </ItemGroup>
+</Project>

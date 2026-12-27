@@ -1,0 +1,195 @@
+using System.Security.Cryptography;
+using System.Text;
+using 統計庫;
+
+Console.OutputEncoding=Encoding.UTF8;
+var 根=Path.GetDirectoryName(この場所())!;
+var 統計の根=Path.GetFullPath(Path.Combine(根,"..","..","統計"));
+var 帳=new 帳簿(Path.Combine(根,"帳簿"));
+var 普段=new 庫(Path.Combine(統計の根,"庫"));
+try{
+    return await (args switch{
+        ["確かめる"]=>Task.FromResult(確かめる()),
+        ["取る",..]=>取る(扱い.ふつう),
+        ["取っておく表を取る"]=>取る(扱い.保管場所だけ),
+        ["形を見る",var 名]=>Task.FromResult(形を見る(名)),
+        ["形を登録する"]=>Task.FromResult(形を登録する()),
+        ["見本を作る"]=>Task.FromResult(見本を作る()),
+        ["取り込む"]=>Task.FromResult(取り込む(扱い.ふつう,普段)),
+        ["取っておく表を取り込む"]=>Task.FromResult(取り込む(扱い.保管場所だけ,new(Path.Combine(保管().根,"庫")))),
+        ["作る"]=>Task.FromResult(作る()),
+        ["比べる"]=>Task.FromResult(比べる()),
+        ["書き出す",var 先]=>Task.FromResult(書き出す(先)),
+        ["問い合わせる",var 文]=>Task.FromResult(問い合わせる(文)),
+        ["取っておく表を移す"]=>Task.FromResult(取っておく表を移す()),
+        _=>Task.FromResult(使い方()),
+    });
+}catch(Exception 失敗)when(失敗 is InvalidDataException or InvalidOperationException or IOException or HttpRequestException or KeyNotFoundException or DuckDB.NET.Data.DuckDBException){
+    Console.Error.WriteLine("止めた: "+失敗.Message);
+    return 1;
+}
+
+static string この場所([System.Runtime.CompilerServices.CallerFilePath]string 所="")=>所;
+
+static 保管場所 保管()=>new(Environment.GetEnvironmentVariable(保管場所.変数));
+
+int 使い方(){
+    Console.WriteLine($"""
+        使い方: dotnet run --project tools/統計庫 -- <すること>
+
+          確かめる                帳簿のつじつまと、今の CSV の全部に出典があるかを調べる
+          取る                    公式のファイルを保管場所へ取り、指紋を帳簿と比べる
+          形を見る <資料>         見出しだけを表示する。値は表示しない
+          形を登録する            まだ登録のない見出しの指紋を、帳簿に書く
+          見本を作る              見出しと作り物の数だけの見本を、試験のために書く
+          取り込む                許した行だけを、書かれたままの文字で元の層に入れる
+          作る                    データベースを作り直し、合計を検算する
+          比べる                  書き出した CSV が、今の CSV と同じかを調べる
+          書き出す <フォルダー>   ゲームが読む形の CSV を書く
+          問い合わせる <文>       読むだけで開き、ほかのファイルへの道を閉じて、結果を表示する
+
+        封印した物を扱う（環境変数 {保管場所.変数} に、リポジトリの外の保管場所を書いた人だけ）
+
+          取っておく表を取る、取っておく表を取り込む、取っておく表を移す
+        """);
+    return 2;
+}
+
+int 確かめる(){
+    var 悪い=帳.確かめる(統計の根);
+    foreach(var 一つ in 悪い){ Console.WriteLine(一つ); }
+    Console.WriteLine($"資料 {帳.資料.Count}、指紋のある物 {帳.控え.Count}、直す所 {悪い.Count}");
+    return Math.Min(悪い.Count,1);
+}
+
+async Task<int>取る(扱い 何を){
+    var 箱=保管();
+    using var 網=new HttpClient{ Timeout=TimeSpan.FromMinutes(5) };
+    網.DefaultRequestHeaders.UserAgent.ParseAdd("statistics-fetch/1.0");
+    using var 枠=new SemaphoreSlim(4);
+    var 結果=await Task.WhenAll(帳.資料.Values.Where(一つ=>一つ.番号.Length>0&&帳.封印.調べる(一つ)==何を).Select(async 一つ=>{
+        await 枠.WaitAsync();
+        try{ return await 原本.取る(網,一つ,箱,帳.控え.GetValueOrDefault(一つ.名)); }finally{ 枠.Release(); }
+    }));
+    foreach(var 一つ in 結果){ 帳.控え[一つ.名]=一つ; }
+    帳.控えを書く();
+    Console.WriteLine($"{結果.Length} 表、合計 {結果.Sum(static 一つ=>一つ.大きさ)/1e6:F0}MB。指紋は全部、帳簿と同じか、初めて書いた物");
+    return 0;
+}
+
+int 形を見る(string 名){
+    var 資料=帳.資料[名];
+    foreach(var 形 in 帳.形[名]){
+        var 結果=形.読む(保管().原本(資料),帳.封印);
+        Console.WriteLine($"{名} 版 {形.版}: 指紋 {結果.指紋}、入れる行 {結果.行の数}、ほかの行 {結果.ほかの行の数}、封印した行 {結果.封印した行の数}");
+        foreach(var 文 in 結果.注記){ Console.WriteLine($"  注記 {文}"); }
+        foreach(var 組 in 結果.左.Where(static 一つ=>一つ.軸!="町丁字コード").GroupBy(static 一つ=>一つ.軸)){ Console.WriteLine($"  左 {組.Key}: {string.Join('｜',組.Select(static 一つ=>一つ.文字.Trim()).Distinct().Take(60))}"); }
+        foreach(var 組 in 結果.上.GroupBy(static 一つ=>一つ.軸)){ Console.WriteLine($"  上 {組.Key}: {string.Join('｜',組.Select(static 一つ=>一つ.文字.Trim()).Distinct())}"); }
+    }
+    return 0;
+}
+
+// 指紋が空の行だけに書く。すでにある指紋は、人が消さない限り変わらない。
+int 形を登録する(){
+    var 元=帳.開く("表の形");
+    var 列=Array.IndexOf(元.見出し,"見出しの指紋");
+    var 数=0;
+    foreach(var 行 in 元.行.Where(行=>行[列].Length==0)){
+        行[列]=new 表の形(元,行).読む(保管().原本(帳.資料[元.値(行,"資料")]),帳.封印).指紋;
+        数++;
+    }
+    表.書く(Path.Combine(帳.所,"表の形.csv"),元.見出し,元.行);
+    Console.WriteLine($"{数} 個の形に指紋を書いた");
+    return 0;
+}
+
+int 見本を作る(){
+    var 先=Path.Combine(根,"試験","見本");
+    Directory.CreateDirectory(先);
+    // 同じ見出しの表は、1 つあれば足りる。
+    foreach(var 形 in 帳.形.Values.SelectMany(static 組=>組).DistinctBy(static 一つ=>一つ.指紋)){
+        var 行=形.見本(保管().原本(帳.資料[形.資料]),帳.封印);
+        表.書く(Path.Combine(先,$"{形.資料}.{形.版}.csv"),行[0],行.Skip(1));
+    }
+    return 0;
+}
+
+int 取り込む(扱い 何を,庫 先){
+    var 箱=保管();
+    var 対象=帳.資料.Values.Where(一つ=>帳.封印.調べる(一つ)==何を&&帳.形.ContainsKey(一つ.名)).ToArray();
+    var 悪い=0;
+    Parallel.ForEach(対象,new ParallelOptions{ MaxDegreeOfParallelism=4 },一つ=>{
+        try{
+            using(var 流=File.OpenRead(箱.原本(一つ))){
+                if(Convert.ToHexStringLower(SHA256.HashData(流))!=帳.控え.GetValueOrDefault(一つ.名)?.指紋){ throw new InvalidDataException("原本の指紋が、帳簿にないか、帳簿と違う"); }
+            }
+            var 結果=表の形.合う形で読む(一つ.名,帳.形[一つ.名],箱.原本(一つ),帳.封印);
+            var 新しい=先.入れる(一つ.名,帳.形[一つ.名].First(形=>形.指紋==結果.指紋).版,結果);
+            var 印="前と同じ";
+            if(新しい){ 印="入れた"; }
+            Console.WriteLine($"{一つ.名}: {印}。{結果.行の数} 行、{結果.値.Count} 欄。封印した行 {結果.封印した行の数} は数えただけ");
+        }catch(Exception 失敗)when(失敗 is InvalidDataException or IOException){
+            Interlocked.Increment(ref 悪い);
+            Console.WriteLine($"{一つ.名}: 止めた。{失敗.Message}");
+        }
+    });
+    Console.WriteLine($"{対象.Length} 表のうち {対象.Length-悪い} 表が入っている");
+    return Math.Min(悪い,1);
+}
+
+int 作る(){
+    普段.作る(帳);
+    using var 線=普段.開く();
+    foreach(var 行 in 庫.行(線,"select 内容 from 確かめ.まとめ")){ Console.WriteLine(行[0]); }
+    return 0;
+}
+
+int 比べる(){
+    using var 線=普段.開く();
+    int 同じ=0,違う=0;
+    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形"))){
+        if(Encoding.UTF8.GetBytes(文).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(統計の根,名)))){
+            同じ++;
+        }else{
+            違う++;
+            Console.WriteLine($"違う: {名}");
+        }
+    }
+    Console.WriteLine($"1 文字も違わない CSV {同じ}、違う CSV {違う}");
+    return Math.Min(違う,1);
+}
+
+int 書き出す(string 先){
+    using var 線=普段.開く();
+    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形"))){
+        var 所=Path.Combine(先,名);
+        Directory.CreateDirectory(Path.GetDirectoryName(所)!);
+        File.WriteAllText(所,文);
+    }
+    return 0;
+}
+
+int 問い合わせる(string 文){
+    using var 線=普段.開く();
+    foreach(var 行 in 庫.行(線,文,static 名=>Console.WriteLine(string.Join('\t',名)))){ Console.WriteLine(string.Join('\t',行)); }
+    return 0;
+}
+
+// 中身は表示しない。写した先の指紋が同じだと確かめてから、元を消す。
+int 取っておく表を移す(){
+    var 元=Path.Combine(統計の根,"取っておく");
+    var 先=保管().取っておく;
+    if(!Directory.Exists(元)){ throw new IOException("統計/取っておく がない。もう移してある"); }
+    Directory.CreateDirectory(先);
+    var 数=0;
+    foreach(var 所 in Directory.GetFiles(元,"*.csv")){
+        var 行き先=Path.Combine(先,Path.GetFileName(所));
+        if(!File.Exists(行き先)){ File.Copy(所,行き先); }
+        if(!SHA256.HashData(File.ReadAllBytes(所)).AsSpan().SequenceEqual(SHA256.HashData(File.ReadAllBytes(行き先)))){ throw new IOException($"{Path.GetFileName(所)}: 保管場所に、中身の違う同じ名前の物がある"); }
+        File.Delete(所);
+        数++;
+    }
+    if(!Directory.EnumerateFileSystemEntries(元).Any()){ Directory.Delete(元); }
+    Console.WriteLine($"{数} 個を保管場所へ移した");
+    return 0;
+}

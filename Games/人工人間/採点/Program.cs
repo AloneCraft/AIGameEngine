@@ -7,6 +7,7 @@ using 人工人間;
 //   採点 最後の採点 [種の数]  本命の作り方を、取っておいた表も入れて採点する。結果を見て作り方を直したら、その表はもう目隠しに使えない
 //   採点 壊す              種 1 の住民をわざと壊し、統計からの外れがどう変わるかを並べる
 // 統計の置き場は、環境変数 PEOPLE_STATISTICS か、この場所から上へたどって見つける。
+// 取っておいた表を開くと、統計庫の帳簿の「開封の記録」に 1 行足す。保管場所へ移した後は、環境変数 STATISTICS_VAULT に場所を書く。
 Console.OutputEncoding=System.Text.Encoding.UTF8;
 if(args.Length<1||args[0] is not ("作る" or "本命" or "最後の採点" or "壊す")){
     Console.Error.WriteLine("使い方: 作る [種の数] | 本命 [種の数] | 最後の採点 [種の数] | 壊す");
@@ -16,7 +17,10 @@ var 根=統計の置き場();
 人口の統計 統計=new(根);
 単純な作り方 作り方=new(統計);
 List<目標の表>表=目標.使った表(統計);
-if(args[0]!="本命"){ 表.AddRange(目標.取っておいた表(根,統計)); }
+if(args[0]!="本命"){
+    開封を記録する();
+    表.AddRange(目標.取っておいた表(根,統計));
+}
 if(args[0]=="壊す"){ return 壊す(); }
 
 var 種の数=20;
@@ -121,6 +125,9 @@ static string 幅(IEnumerable<int>数){
     var 並び=数.ToArray();
     return $"{並び.Min()}〜{並び.Max()}";
 }
+
+// 書けない時は、開かずに止まる。
+void 開封を記録する()=>File.AppendAllText(Path.Combine(根,"..","tools","統計庫","帳簿","開封の記録.csv"),$"{DateTime.UtcNow:yyyy-MM-dd},採点 {args[0]},取っておく表の全部,表ごとの外れの幅と合否だけ\n");
 
 static string 統計の置き場(){
     if(Environment.GetEnvironmentVariable("PEOPLE_STATISTICS") is { Length:>0 } 指定){ return 指定; }
