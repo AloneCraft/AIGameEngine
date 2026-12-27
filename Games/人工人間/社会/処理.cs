@@ -490,6 +490,55 @@ internal struct 亡くなった人を家から外す:ISystem {
         State.World.書く(this.市の印,this.市);
     }
 
+    /// <summary>
+    /// 親の家を出て、1 人の新しい家を作る。同じ月に結婚した人や、家にいる自分の子がいる人は出ない［仮定］。
+    /// 家のお金から、1 人分までで、半年分の収入を持って出る［仮定］。
+    /// </summary>
+    public void Update(in 独立する 知らせ,ref State State){
+        if(this.去った!.Contains(知らせ.人)){ return; }
+        var 暮らし=State.World.暮らしを読む(知らせ.人);
+        // 今月、本人か親の結婚でできた家は、まだ読めない。その時は出ない。
+        if(!State.World.TryGetComponent(暮らし.家,out 家 家)){ return; }
+        if(家.施設||暮らし.相手!=default||!独立の決まり.出られる((役)暮らし.役,(配偶)暮らし.配偶,暮らし.世帯主)){ return; }
+        List<Entity>子=[];
+        連れていく子(知らせ.人,子,ref State);
+        if(子.Count>0){ return; }
+        var 財布=State.World.財布を読む(暮らし.家);
+        var 持つ=Math.Clamp(財布.残高/家.人数,0,State.World.仕事を読む(知らせ.人).月の収入*6L);
+        State.World.書く(暮らし.家,財布 with{ 残高=財布.残高-持つ });
+        this.家から出す(知らせ.人,配偶.死別,ref State);
+        var 新しい家=State.World.CreateDeferred(new 家{ 番号=-1,人数=1,先頭の人=知らせ.人,町=家.町,前の家=this.市.最後の新しい家 },new 財布{ 残高=持つ });
+        this.市.最後の新しい家=新しい家;
+        State.World.書く(知らせ.人,new 暮らし{ 家=新しい家,配偶=暮らし.配偶,役=(byte)役.ひとり,世帯主=true });
+        var 記録=State.World.月の記録を読む(this.市.最後の記録);
+        記録.独立++;
+        State.World.書く(this.市.最後の記録,記録);
+        State.World.書く(this.市の印,this.市);
+    }
+
+    /// <summary>家を出て、施設に入る。後に 18 歳未満だけが残る時は入らない［仮定］。家のお金から、1 人分を持って出る［仮定］。</summary>
+    public void Update(in 施設に入る 知らせ,ref State State){
+        if(this.去った!.Contains(知らせ.人)){ return; }
+        var 暮らし=State.World.暮らしを読む(知らせ.人);
+        // 今月、だれかの結婚でできた家は、まだ読めない。その時は入らない。
+        if(暮らし.相手!=default||!State.World.TryGetComponent(暮らし.家,out 家 家)||家.施設){ return; }
+        if(おとなが残らない(知らせ.人,[],(int)State.FixedTick,ref State)){ return; }
+        var 財布=State.World.財布を読む(暮らし.家);
+        if(家.人数>1){
+            var 持つ=Math.Max(0,財布.残高/家.人数);
+            State.World.書く(暮らし.家,財布 with{ 残高=財布.残高-持つ });
+            財布=new(){ 残高=持つ };
+        }
+        this.家から出す(知らせ.人,配偶.死別,ref State);
+        var 新しい家=State.World.CreateDeferred(new 家{ 番号=-1,人数=1,先頭の人=知らせ.人,町=家.町,施設=true,前の家=this.市.最後の新しい家 },財布);
+        this.市.最後の新しい家=新しい家;
+        State.World.書く(知らせ.人,new 暮らし{ 家=新しい家,配偶=暮らし.配偶,役=(byte)役.施設,別居=暮らし.別居 });
+        var 記録=State.World.月の記録を読む(this.市.最後の記録);
+        記録.施設に入った人++;
+        State.World.書く(this.市.最後の記録,記録);
+        State.World.書く(this.市の印,this.市);
+    }
+
     /// <summary>この人が家を出ると、家に「子」の立場で、親がだれも残らない人ができるか。</summary>
     private static bool 親のいない子が残る(Entity 出る人,ref State State){
         var 家=State.World.家を読む(State.World.暮らしを読む(出る人).家);

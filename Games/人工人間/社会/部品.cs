@@ -148,6 +148,9 @@ public struct 月の記録 {
     public int 結婚;
     public int アプリで結婚;
     public int 離婚;
+    /// <summary>結婚しないで親の家を出た人。</summary>
+    public int 独立;
+    public int 施設に入った人;
     /// <summary>結婚すると決めたが、子を連れて出ると、後におとなの残らない家ができるため、成り立たなかった数。</summary>
     public int 住めなかった結婚;
     /// <summary>4 月だけ書く。15 歳以上の、伝統と家族の値の平均と散らばり（標準偏差）。</summary>

@@ -27,6 +27,13 @@ internal static class 振り返り {
         /// <summary>25〜34 歳の卒業者の、中学まで、高校、短大と高専、大学、大学院。</summary>
         internal readonly double[]学歴=new double[5];
         internal double 世帯;
+        internal double 施設の人;
+        /// <summary>夫婦の世帯。先頭は子なし。続きは［子の数 1〜4 × 8＋末の子の年齢の区切り］。</summary>
+        internal readonly double[]夫婦の子=new double[33];
+        /// <summary>1 人の世帯。［15 歳からの 5 歳ごとの年齢］。最後の区切りは 85 歳から。</summary>
+        internal readonly double[]ひとり=new double[15];
+        /// <summary>18 歳から、親の家に子の立場で住む、夫か妻のいない人。［15 歳からの 5 歳ごとの年齢］。国勢調査の側は 0 のまま。</summary>
+        internal readonly double[]親の家=new double[15];
         /// <summary>［性］［年齢の区切り］。有配偶の人。</summary>
         internal readonly double[][]有配偶=[new double[区切り.Length],new double[区切り.Length]];
     }
@@ -299,7 +306,12 @@ internal static class 振り返り {
         姿 姿=new(){ 産業=new double[決まり.統計.産業の名.Length] };
         var 月=世界.月;
         foreach(var (家,人) in 世界.家族()){
-            if(!家.施設){ 姿.世帯++; }
+            if(家.施設){ 姿.施設の人+=人.Count(); }
+            if(!家.施設){
+                姿.世帯++;
+                if(人.Count()==1){ 姿.ひとり[Math.Clamp(人.First().身元.年齢(月)/5-3,0,14)]++; }
+                if(夫婦の子の欄([..人.Select(一人=>((役)一人.暮らし.役,一人.身元.年齢(月)))]) is var 欄 and >=0){ 姿.夫婦の子[欄]++; }
+            }
             foreach(var 一人 in 人){
                 var 齢=一人.身元.年齢(月);
                 姿.人口++;
@@ -312,6 +324,7 @@ internal static class 振り返り {
                     姿.年齢の組[2]++;
                 }
                 if(齢<15){ continue; }
+                if(齢>=18&&!家.施設&&(役)一人.暮らし.役==役.子&&一人.暮らし.相手==default){ 姿.親の家[Math.Min(齢/5-3,14)]++; }
                 var 区=Array.FindLastIndex(区切り,低=>低<=齢);
                 var 仕事=世界.仕事(一人.印);
                 姿.人[一人.身元.性][区]++;
@@ -324,6 +337,14 @@ internal static class 振り返り {
             }
         }
         return 姿;
+    }
+
+    /// <summary>夫婦の世帯の、子の数と末の子の年齢の欄。夫と妻がそろっていない家は −1。</summary>
+    private static int 夫婦の子の欄(List<(役 役,int 年齢)>家族){
+        if(家族.Count(static 一人=>一人.役 is 役.夫 or 役.妻)<2){ return -1; }
+        var 子=家族.Where(static 一人=>一人.役==役.子).Select(static 一人=>一人.年齢).ToArray();
+        if(子.Length==0){ return 0; }
+        return 1+(Math.Min(子.Length,4)-1)*8+目標.末の子の区切り(子.Min());
     }
 
     /// <summary>国勢調査の表から、同じ数を取る。年齢の分からない人の分は、分かる人の割合で分けない（割合で比べるので消える）。</summary>
@@ -380,6 +401,13 @@ internal static class 振り返り {
             for(var 番=0;番<学歴の列.Length;番++){ 姿.学歴[段[番]]+=学.値("0_総数|"+年齢,学歴の列[番]); }
         }
         姿.世帯=統計.世帯の数;
+        姿.施設の人=統計.施設の人;
+        // 年齢の分からない 1 人の世帯は、分かる世帯の割合で分ける［仮定］。
+        for(var 番=0;番<15;番++){ 姿.ひとり[番]=統計.世帯主の表.値(統計.世帯主の表.鍵の列.Single(鍵=>鍵.StartsWith($"0_総数|{番+2:D2}_",StringComparison.Ordinal)),"3_単独世帯"); }
+        var 全部=統計.世帯主の表.値("0_総数|00_総数","3_単独世帯")/姿.ひとり.Sum();
+        for(var 番=0;番<15;番++){ 姿.ひとり[番]*=全部; }
+        姿.夫婦の子[0]=統計.子の表.値("1_子供なし|0_総数","0_総数");
+        for(var 番=0;番<32;番++){ 姿.夫婦の子[番+1]=統計.子の表.値($"{目標.子の数[番/8+1]}|{目標.末の子[番%8]}","0_総数"); }
         return 姿;
     }
 
@@ -430,6 +458,7 @@ internal static class 振り返り {
             Console.WriteLine();
         }
         Console.WriteLine($"選ぶ版の、10 年の交際の始まり {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.交際)):N0}、アプリでの結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.アプリで結婚)):N0}、後におとなが残らないため成り立たなかった結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.住めなかった結婚)):N0}。");
+        Console.WriteLine($"選ぶ版の、10 年の独立 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.独立)):N0}、施設に入った人 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.施設に入った人)):N0}。");
         Console.WriteLine($"転入 − 転出（10 年）: 率の版 {記録[0].Average(static 一つ=>一つ.Sum(static 月=>月.転入-月.転出)):N0}、選ぶ版 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.転入-月.転出)):N0}");
         Console.WriteLine();
     }
@@ -444,6 +473,7 @@ internal static class 振り返り {
         行("15歳未満の割合",static 姿=>姿.年齢の組[0]/姿.年齢の組.Sum(),"P1");
         行("65歳以上の割合",static 姿=>姿.年齢の組[2]/姿.年齢の組.Sum(),"P1");
         行("一般世帯の数",static 姿=>姿.世帯,"N0");
+        行("施設に住む人",static 姿=>姿.施設の人,"N0");
         double 年齢の外れ(Func<int,double>予測)=>Enumerable.Range(0,36).Sum(番=>Math.Abs(予測(番)-後.性と5歳[番]))/後.性と5歳.Sum();
         Console.WriteLine($"| 性と5歳ごとの人口の外れ | {年齢の外れ(番=>結果[0].Average(姿=>姿.性と5歳[番])):P2} | {年齢の外れ(番=>結果[1].Average(姿=>姿.性と5歳[番])):P2} | {年齢の外れ(番=>前.性と5歳[番]):P2} | |");
         行("就業者",static 姿=>姿.働く.Sum(static 行_=>行_.Sum()),"N0");
@@ -451,8 +481,32 @@ internal static class 振り返り {
         Console.WriteLine();
         性と年齢("働く人の割合",static 姿=>姿.働く,結果,前,後);
         性と年齢("有配偶の割合",static 姿=>姿.有配偶,結果,前,後);
+        夫婦の子の表(結果,前,後);
+        ひとりの表(結果,前,後);
         割合の表("産業",産業の名,static 姿=>姿.産業,結果,前,後,"F2");
         割合の表("25〜34歳の最後の学校",["中学まで","高校","短大と高専","大学","大学院"],static 姿=>姿.学歴,結果,前,後,"F1");
+    }
+
+    /// <summary>夫婦の世帯の、子の数の割合と、その内訳の世帯の数。</summary>
+    private static void 夫婦の子の表(姿[][]結果,姿 前,姿 後){
+        double[]数(姿 姿)=>[姿.夫婦の子[0],..Enumerable.Range(0,4).Select(子=>姿.夫婦の子[(1+子*8)..(9+子*8)].Sum())];
+        割合の表("夫婦の世帯の子の数",["0人","1人","2人","3人","4人から"],数,結果,前,後,"F2");
+        Console.WriteLine("| 夫婦の世帯（選ぶ版／2010年／2020年の実際） | 1人 | 2人 | 3人から |");
+        Console.WriteLine("|---|---|---|---|");
+        for(var 末=0;末<8;末++){
+            string 欄(int[]子)=>string.Join("／",((姿[][])[結果[1],[前],[後]]).Select(組=>組.Average(姿=>子.Sum(数=>姿.夫婦の子[1+数*8+末])).ToString("N0")));
+            Console.WriteLine($"| 末の子 {目標.末の子[末][2..]} | {欄([0])} | {欄([1])} | {欄([2,3])} |");
+        }
+        Console.WriteLine();
+    }
+
+    private static void ひとりの表(姿[][]結果,姿 前,姿 後){
+        Console.WriteLine("| 1 人の世帯の年齢 | 率の版 | 選ぶ版 | 2010年が続く | 2020年の実際 | 選ぶ版で、親の家に住む子 |");
+        Console.WriteLine("|---|---|---|---|---|---|");
+        for(var 番=0;番<15;番++){
+            Console.WriteLine($"| {15+番*5}〜 | {結果[0].Average(姿=>姿.ひとり[番]):N0} | {結果[1].Average(姿=>姿.ひとり[番]):N0} | {前.ひとり[番]:N0} | {後.ひとり[番]:N0} | {結果[1].Average(姿=>姿.親の家[番]):N0} |");
+        }
+        Console.WriteLine();
     }
 
     /// <summary>性と年齢ごとの割合。外れは、割合の差（ポイント）の平均。</summary>

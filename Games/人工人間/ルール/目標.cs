@@ -2,8 +2,8 @@ namespace 人工人間;
 
 /// <summary>統計の表から、採点に使う目標を作る。</summary>
 internal static class 目標 {
-    private static readonly string[]子の数=["1_子供なし","21_子供が1人","22_子供が2人","23_子供が3人","24_子供が4人以上"];
-    private static readonly string[]末の子=["1_0歳","2_1～2歳","3_3～5歳","4_6～8歳","5_9～11歳","6_12～14歳","7_15～17歳","8_18歳以上"];
+    internal static readonly string[]子の数=["1_子供なし","21_子供が1人","22_子供が2人","23_子供が3人","24_子供が4人以上"];
+    internal static readonly string[]末の子=["1_0歳","2_1～2歳","3_3～5歳","4_6～8歳","5_9～11歳","6_12～14歳","7_15～17歳","8_18歳以上"];
     /// <summary>夫婦の働き方の表だけは、18 歳以上が 2 つに分かれている。</summary>
     private static readonly string[]働き方の末の子=[..末の子[..7],"8_18～19歳","9_20歳以上"];
     private static readonly string[]夫婦の世帯=["1_夫婦のいる核家族世帯","2_夫婦のいるその他の世帯（同居の親あり）","3_夫婦のいるその他の世帯（同居の親なし）"];
