@@ -13,8 +13,8 @@ internal static partial class 合併 {
     [GeneratedRegex(@"^(?<元>.*)が(?<先>[^が]+)に編入$")]private static partial Regex 編入();
     [GeneratedRegex(@"が.*に(?:町制施行|市制施行|名称変更|区域変更|郡の区域変更)$")]private static partial Regex 変更();
     [GeneratedRegex(@"^[^の]+の[^の]+への政令指定都市(?:施行|移行)$")]private static partial Regex 政令();
-    /// <summary>コードの引き継ぎに関わらない物。郡の廃止、区の新設、特例市などへの移行、区を分ける時（元の区のコードは残る）。</summary>
-    [GeneratedRegex(@"(?:の廃止|の新設|市に移行|市へ移行)$|から分離し、.*を新設$")]private static partial Regex 関わらない();
+    /// <summary>コードの引き継ぎに関わらない物。郡の廃止、区の新設、特例市などへの移行、区を分ける時（市の合計は変わらない）。</summary>
+    [GeneratedRegex(@"(?:の廃止|の新設|市に移行|市へ移行)$|から分離し、.*を新設$|^[^、]*区\(\d{5}\)を分割し、.*を新設$")]private static partial Regex 関わらない();
 
     private static (string 名,string コード)[]並び(string 文)=>[..地域().Matches(文).Select(static 合う=>(合う.Groups["名"].Value,合う.Groups["コード"].Value))];
 

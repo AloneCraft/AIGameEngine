@@ -275,7 +275,7 @@ int 全国を作る(){
         Console.WriteLine($"値 {庫.数(線,"select count(*) from 値")} 欄");
     }
     var 合わない=0L;
-    foreach(var (資料,段,調べた数,合わない数) in 先.和を確かめる()){
+    foreach(var (資料,段,調べた数,合わない数) in 先.和を確かめる(帳.所)){
         合わない+=合わない数;
         Console.WriteLine($"{資料}、{段}: {調べた数} 組を調べ、合わない組 {合わない数}");
     }

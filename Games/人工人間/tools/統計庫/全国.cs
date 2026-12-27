@@ -108,14 +108,16 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
             庫.実行(線,読む("全国.sql"));
             長い年 長い=new(ふつうの根,保管の根);
             庫.実行(線,$"create temp view 元の長い年 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet({庫.文字(Path.Combine(長い.ふつう,"*.parquet"))},filename=true)");
-            庫.実行(線,$"create table 地域.廃置分合 as from read_csv({庫.文字(Path.Combine(帳簿の所,"廃置分合.csv"))},all_varchar=true,header=true)");
+            庫.実行(線,$"create table 地域.廃置分合 as from read_csv({庫.文字(Path.Combine(帳簿の所,"廃置分合.csv"))},all_varchar=true,header=true) union all by name select 日,元,先,入り方 from read_csv({庫.文字(Path.Combine(帳簿の所,"廃置分合の補い.csv"))},all_varchar=true,header=true)");
+            庫.実行(線,$"create schema 長い年;create table 長い年.紙の表 as {紙の表を読む([紙の表(帳簿の所)])}");
             // 昔のコードが、2020 年 10 月 1 日のどのコードになったかを、合併の一覧をたどって求める。
             var 移り=庫.行(線,"select 日,元,先,入り方 from 地域.廃置分合").Select(static 行=>new 移り(行[0],行[1],行[2],行[3])).ToLookup(static 一つ=>一つ.元);
             庫.実行(線,"create table 地域.今へ(年 integer,コード varchar,今のコード varchar,分かれた boolean)");
-            var 昔=庫.行(線,"select distinct 年,地域コード from 元の長い年 where 資料 like '%年齢3区分%' and 地域コード not like '%000'");
+            // 紙の表の値は、本に書いてある年の境界で並んでいる。1960 年と 1965 年の値は、1970 年の境界にそろえてある。
+            var 昔=庫.行(線,"select distinct 年,地域コード,年 区域の年 from 元の長い年 where 資料 like '%年齢3区分%' and 地域コード not like '%000' union select distinct 年,地域コード,区域の年 from 長い年.紙の表 where 使う");
             using(var 足す=線.CreateAppender("地域","今へ")){
                 foreach(var 行 in 昔){
-                    foreach(var (コード,分かれた) in 合併.たどる(行[1],$"{行[0]}-10-01",移り)){ 足す.CreateRow().AppendValue(int.Parse(行[0],System.Globalization.CultureInfo.InvariantCulture)).AppendValue(行[1]).AppendValue(コード).AppendValue(分かれた).EndRow(); }
+                    foreach(var (コード,分かれた) in 合併.たどる(行[1],$"{行[2]}-10-01",移り)){ 足す.CreateRow().AppendValue(int.Parse(行[0],System.Globalization.CultureInfo.InvariantCulture)).AppendValue(行[1]).AppendValue(コード).AppendValue(分かれた).EndRow(); }
                 }
             }
             庫.実行(線,読む("長い年.sql"));
@@ -129,15 +131,21 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
     /// <summary>
     /// 保管場所の中だけで、市区町村の和と県の値、県の和と全国の値が合うかを調べる。返すのは、調べた組の数と合わない組の数だけで、値は返さない。
     /// </summary>
-    internal List<(string 資料,string 段,long 調べた数,long 合わない数)>和を確かめる(){
+    internal List<(string 資料,string 段,long 調べた数,long 合わない数)>和を確かめる(string 帳簿の所){
         using var 線=new DuckDBConnection("Data Source=:memory:");
         線.Open();
         庫.実行(線,$"attach {庫.文字(this.場所)} as 全 (read_only)");
         庫.実行(線,$"create view 元 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet([{庫.文字(Path.Combine(this.ふつう,"*.parquet"))},{庫.文字(Path.Combine(this.保管,"*.parquet"))}],filename=true)");
         長い年 長い=new(ふつうの根,保管の根);
         庫.実行(線,$"create view 元の長い年 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet([{庫.文字(Path.Combine(長い.ふつう,"*.parquet"))},{庫.文字(Path.Combine(長い.保管,"*.parquet"))}],filename=true)");
+        庫.実行(線,$"create view 紙の表 as {紙の表を読む([紙の表(帳簿の所),..new[]{ Path.Combine(保管の根,"..","読み取り","紙の表.csv") }.Where(File.Exists)])}");
         return [..new[]{ "全国の和.sql","長い年の和.sql" }.SelectMany(名=>庫.行(線,読む(名))).Select(static 行=>(行[0],行[1],long.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture),long.Parse(行[3],System.Globalization.CultureInfo.InvariantCulture)))];
     }
+
+    private static string 紙の表(string 帳簿の所)=>Path.Combine(帳簿の所,"..","読み取り","紙の表.csv");
+
+    /// <summary>紙の表を画像から読み取った値。川崎市と福岡市は、番号が 30 で終わる政令指定都市。1975 年の本の 1970 年の値は、2 冊を比べる時だけに使う。</summary>
+    private static string 紙の表を読む(string[]所)=>$"select 本の年,年,case when 本の年=1965 then 1970 else 本の年 end 区域の年,コード 地域コード,人口 値,読み方,substr(コード,3,1)='1' and right(コード,2)<>'00' and コード not in('14130','40130') 区か,not(本の年=1975 and 年=1970) 使う from read_csv([{string.Join(',',所.Select(庫.文字))}],header=true,columns={{'本の年':'integer','年':'integer','コード':'varchar','人口':'bigint','読み方':'varchar'}})";
 
     internal DuckDBConnection 開く(){
         if(!File.Exists(this.場所)){ throw new FileNotFoundException("全国のデータベースがまだない。先に「全国を作る」を動かす"); }

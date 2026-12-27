@@ -111,7 +111,7 @@ internal sealed class 長い年(string ふつうの根,string 保管の根) {
     internal const string 三区分="国勢調査1980から2020_年齢3区分_";
     internal const string 県の五歳="国勢調査1920から2020_年齢5歳_県";
     internal const string 配偶関係="国勢調査1920から2020_配偶関係_全国";
-    internal const string 廃置分合="市区町村の廃置分合1980から2020";
+    internal const string 廃置分合="市区町村の廃置分合1970から2020";
     private const string 列の宣言="(年 integer,扱い varchar,地域コード varchar,地域名 varchar,性 varchar,年齢 varchar,配偶関係 varchar,文字 varchar)";
     internal string ふつう=>Path.Combine(ふつうの根,"元_長い年");
     internal string 保管=>Path.Combine(保管の根,"元_長い年");
