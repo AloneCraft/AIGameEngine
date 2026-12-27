@@ -40,6 +40,8 @@ public sealed partial class StudioPage {
         this.CatalogNotice.Visibility=Visibility.Visible;
         this.AllowBoxCollider(false);
         this.InspectEntityBlenderObject(null);
+        this.UpdateNodeTools(null,[]);
+        this.UpdateDccContext(AIGameEngine.Authoring.Dcc.DccSelectionKind.SceneObject);
         this.HighlightSceneNode();
     }
     private void AllowBoxCollider(bool Allow){
@@ -121,6 +123,9 @@ public sealed partial class StudioPage {
         this.CatalogNotice.Text="まだビルドしていないため、シーンに書かれた値だけを出しています。ビルドすると、C# にあるすべての値が出ます。";
         if(this.CatalogStale){this.CatalogNotice.Text="ビルドに失敗しています。最後に成功したときの C# の値を出しています。";}
         this.CatalogNotice.Visibility=this.Catalog==null||this.CatalogStale?Visibility.Visible:Visibility.Collapsed;
+        var ComponentTypeList=Components.Select(static C=>(string?)C["type"]).OfType<string>().ToArray();
+        this.UpdateNodeTools(Node.Entry,ComponentTypeList);
+        this.UpdateDccContextFromTypes(ComponentTypeList);
         this.HighlightSceneNode();
         this.AllowBoxCollider(Components.All(Component=>
             (string?)Component["type"] is not ("CSharpGameEngine.Runtime.Physics.Collider" or "CSharpGameEngine.Runtime.Physics.StaticMeshCollider")));

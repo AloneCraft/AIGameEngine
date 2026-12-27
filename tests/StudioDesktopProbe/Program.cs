@@ -163,6 +163,12 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        if(Args.Contains("--ui-exploratory")){
+            UiConsistencyExploratoryProbe.Prepare(Options.Games);
+            UnoPlatformHostBuilder.Create().App(()=>new UiConsistencyExploratoryProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--studio-ui")){
             StudioUiProbe.Prepare(Options.Open());
             UnoPlatformHostBuilder.Create().App(()=>new StudioUiProbe(Options,Output))

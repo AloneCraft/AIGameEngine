@@ -310,7 +310,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
             Sizes.Add(Zoom.ScaleX);
             await Task.Delay(16);
         }
-        Require(Heading.ActualWidth==28&&Math.Abs(Zoom.ScaleX-28/16d)<.0001,$"文字を大きくしても、アイコンが同じ比率になりません。 {Heading.ActualWidth} {Zoom.ScaleX}");
+        Require(Heading.ActualWidth==36&&Math.Abs(Zoom.ScaleX-36/16d)<.0001,$"文字を大きくしても、アイコンが同じ比率になりません。 {Heading.ActualWidth} {Zoom.ScaleX}");
         Require(Sizes.Any(Size=>Size>From+.05&&Size<Zoom.ScaleX-.05),"アイコンの大きさが、滑らかに変わりません。");
         SetScale(100);
         await Task.Delay(300);
@@ -501,13 +501,13 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         var Title=this.Find<TextBlock>("EntityTitle");
         for(var Step=0;Step<5;Step++){await this.Press(VirtualKey.Add,VirtualKey.Control);}
         await this.Picture("detail-200");
-        Require(Math.Abs(Title.FontSize-24)<.01,"200% で文字の大きさが 2 倍になりません。 "+Title.FontSize);
+        Require(Math.Abs(Title.FontSize-28)<.01,"200% で文字の大きさが 2 倍になりません。 "+Title.FontSize);
         for(var Step=0;Step<2;Step++){await this.Press(VirtualKey.Subtract,VirtualKey.Control);}
         await this.Picture("detail-150");
-        Require(Math.Abs(Title.FontSize-15)<.01||Math.Abs(Title.FontSize-18)<.01,"文字の大きさを戻せません。 "+Title.FontSize);
+        Require(Math.Abs(Title.FontSize-17.5)<.01||Math.Abs(Title.FontSize-21)<.01,"文字の大きさを戻せません。 "+Title.FontSize);
         Require(File.ReadAllText(Path.Combine(Output,"studio-settings.json")).Contains("150",StringComparison.Ordinal),"文字の大きさが保存されません。");
         await this.Press(VirtualKey.Number0,VirtualKey.Control);
-        Require(Math.Abs(Title.FontSize-12)<.01,"Ctrl+0 で 100% に戻りません。");
+        Require(Math.Abs(Title.FontSize-14)<.01,"Ctrl+0 で 100% に戻りません。");
 
         // ビルドに失敗したらログを開き、前に成功したときの型を使っていることを詳細に示す。
         var Log=this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("LogTab");

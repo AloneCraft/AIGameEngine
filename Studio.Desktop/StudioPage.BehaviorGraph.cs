@@ -9,7 +9,7 @@ namespace AIGameEngine.Studio;
 /// 場所のファイルは、C# と一緒に保存する。
 /// </summary>
 public sealed partial class StudioPage{
-    private enum Center{Scene,Code,Graph}
+    private enum Center{Scene,Timeline,Code,Graph}
     /// <summary>書くのが止まってから、型の間違いを調べるまでの時間。</summary>
     private static readonly TimeSpan GraphCheckPause=TimeSpan.FromMilliseconds(600);
     private readonly BehaviorGraphPane GraphPane=new();

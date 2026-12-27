@@ -122,7 +122,7 @@ public sealed partial class UiIcon:UserControl {
             var End=Index+1<this.Parts.Length?this.Parts[Index+1].From:Lines.Length;
             var Line=new Path{
                 Data=(Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry),"M"+string.Join('M',Lines[Part.From..End])),
-                StrokeThickness=1.4,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,IsHitTestVisible=false,
+                StrokeThickness=1.5,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,IsHitTestVisible=false,
                 RenderTransform=new CompositeTransform{CenterX=Part.CenterX,CenterY=Part.CenterY},
             };
             Line.SetBinding(Shape.StrokeProperty,new Binding{Source=this,Path=new PropertyPath(nameof(this.Foreground))});

@@ -81,7 +81,7 @@ public sealed partial class BrowserFilesPane:UserControl {
     private async void ReloadFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
         if(this.Current is not { } Doc){return;}
         if(this.Editor.Text!=this.DisplayedText){
-            var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,Title="編集内容を破棄して読み直しますか？",
+            var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="編集内容を破棄して読み直しますか？",
                 PrimaryButtonText="読み直す",CloseButtonText="編集を続ける"};
             if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
         }

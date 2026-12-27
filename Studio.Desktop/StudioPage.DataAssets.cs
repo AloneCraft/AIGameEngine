@@ -15,19 +15,20 @@ public sealed partial class StudioPage {
 
     private void EditDataAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Game=this.Game??throw new InvalidOperationException("ゲームを開いてください。");
+        var Anchor=this.ScenePopupAnchor(Sender);
         JsonNode? Data=null;
         var File="";
-        var Name=new TextBox{PlaceholderText="Assets/演出/開幕.sequence.json",Width=320};
+        var Name=new TextBox{PlaceholderText="Assets/演出/開幕.sequence.json",Width=UiScale.Size(340)};
         AutomationProperties.SetName(Name,"素材の場所");
-        var Files=new ComboBox{ItemsSource=this.Workspace.DataAssets(Game),Width=320,PlaceholderText="今ある素材"};
+        var Files=new ComboBox{ItemsSource=this.Workspace.DataAssets(Game),Width=UiScale.Size(340),PlaceholderText="今ある素材"};
         AutomationProperties.SetName(Files,"今ある素材");
-        var Body=new StackPanel{Spacing=2};
+        var Body=new StackPanel{Spacing=UiScale.Gap};
         void Rebuild(){
             Body.Children.Clear();
             if(Data!=null){this.AddDataRows(Body,Data,"全体","",0,Rebuild);}
         }
-        Button Make(string Label,string Automation,Action Run){
-            var Button=new Button{Content=Label};
+        Button Make(string Icon,string Label,string Automation,Action Run,bool Primary=false){
+            var Button=Primary?Ui.PrimaryButton(Icon,Label):Ui.Button(Icon,Label);
             AutomationProperties.SetName(Button,Automation);
             Button.Click+=(_,_)=>this.Command(Button,Run);
             return Button;
@@ -42,33 +43,34 @@ public sealed partial class StudioPage {
             Name.Text=Chosen;
             this.Command(Files,()=>Open(this.Workspace.ReadDataAsset(Game,Chosen)));
         };
-        var Head=new StackPanel{Orientation=Orientation.Horizontal,Spacing=2};
-        Head.Children.Add(Make("組で作る","素材を組で作る",()=>Open(new JsonObject())));
-        Head.Children.Add(Make("保存","素材を保存",()=>{
+        var Head=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        Head.Children.Add(Make("plus","組で作る","素材を組で作る",()=>Open(new JsonObject())));
+        Head.Children.Add(Make("save","保存","素材を保存",()=>{
             if(Data==null){throw new InvalidOperationException("素材を開くか作ってください。");}
             this.Workspace.SaveDataAsset(Game,File,Data);
             Files.ItemsSource=this.Workspace.DataAssets(Game);
             this.Status.Text="保存しました · "+File;
-        }));
-        var Panel=new StackPanel{Spacing=4};
+        },Primary:true));
+        var Panel=new StackPanel{Spacing=UiScale.Gap};
+        Panel.Children.Add(Ui.Line("asset","素材を編集"));
         Panel.Children.Add(Files);
         Panel.Children.Add(Name);
         Panel.Children.Add(Head);
-        Panel.Children.Add(new ScrollViewer{Content=Body,MaxHeight=420,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto});
-        new Flyout{Content=Panel}.ShowAt((FrameworkElement)Sender);
+        Panel.Children.Add(new ScrollViewer{Content=Body,MaxHeight=UiScale.Size(420),HorizontalScrollBarVisibility=ScrollBarVisibility.Auto});
+        Ui.Flyout(Panel).ShowAt(Anchor);
     });
 
     /// <summary>組と一覧には足す行を、値には入力欄を出す。</summary>
     private void AddDataRows(StackPanel Body,JsonNode Node,string Path,string Prefix,int Depth,Action Rebuild){
         var Indent=new Thickness(Depth*12,0,0,0);
-        var Add=new StackPanel{Orientation=Orientation.Horizontal,Spacing=2,Margin=Indent};
-        var Key=new TextBox{PlaceholderText="名前",Width=120};
+        var Add=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap,Margin=Indent};
+        var Key=new TextBox{PlaceholderText="名前",Width=UiScale.Size(128)};
         AutomationProperties.SetName(Key,Path+" に足す名前");
         if(Node is JsonObject){Add.Children.Add(Key);}
         var Kind=new ComboBox{ItemsSource=DataKinds,SelectedIndex=0};
         AutomationProperties.SetName(Kind,Path+" に足す種類");
         Add.Children.Add(Kind);
-        var Button=new Button{Content=Path+" に足す"};
+        var Button=Ui.Button("plus",Path+" に足す");
         AutomationProperties.SetName(Button,Path+" に足す");
         Button.Click+=(_,_)=>this.Command(Button,()=>{
             JsonNode Item=Kind.SelectedIndex switch{
@@ -92,10 +94,10 @@ public sealed partial class StudioPage {
             :((JsonArray)Node).Select((Value,Index)=>(Name:Index.ToString(CultureInfo.InvariantCulture),Value)).ToArray();
         foreach(var (ChildName,Value) in Children){
             var ChildPath=Prefix+ChildName;
-            var Row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=2,Margin=Indent};
-            Row.Children.Add(new TextBlock{Text=ChildName,MinWidth=80,VerticalAlignment=VerticalAlignment.Center});
+            var Row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap,Margin=Indent};
+            Row.Children.Add(new TextBlock{Text=ChildName,MinWidth=UiScale.Size(84),VerticalAlignment=VerticalAlignment.Center});
             if(Value is JsonValue Leaf){
-                var Input=new TextBox{Text=Leaf.TryGetValue<string>(out var Text)?Text:Leaf.ToJsonString(),MinWidth=160};
+                var Input=new TextBox{Text=Leaf.TryGetValue<string>(out var Text)?Text:Leaf.ToJsonString(),MinWidth=UiScale.Size(168)};
                 AutomationProperties.SetName(Input,ChildPath);
                 var Written=Leaf.GetValueKind();
                 Input.TextChanged+=(_,_)=>{
@@ -117,8 +119,7 @@ public sealed partial class StudioPage {
                 };
                 Row.Children.Add(Input);
             }
-            var Remove=new Button{Content="消す"};
-            AutomationProperties.SetName(Remove,ChildPath+" を消す");
+            var Remove=Ui.IconButton("trash",ChildPath+" を消す");
             Remove.Click+=(_,_)=>this.Command(Remove,()=>{
                 if(Node is JsonObject Object){
                     Object.Remove(ChildName);

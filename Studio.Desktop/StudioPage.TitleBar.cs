@@ -14,7 +14,7 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage {
     private const string ProductName="AIGameEngine Studio";
     // 窓の上端の 8px は、OS が窓の大きさを変える場所に使う。残りを押せるように、1 段目はほかの行より高くする。
-    private const double LeastTitleHeight=26;
+    private const double LeastTitleHeight=34;
     private static readonly SolidColorBrush CloseHover=new(Windows.UI.Color.FromArgb(255,196,43,28));
     private Window? OwnWindow;
     //閉じる相手。題名の帯を自前にしない OS でも入れる。
@@ -22,7 +22,7 @@ public sealed partial class StudioPage {
 
     private (Button Title,StackPanel Menu)[] BarMenus=>[(this.FileMenuButton,this.FileMenu),(this.DisplayMenuButton,this.DisplayMenu),
         (this.ToolMenuButton,this.ToolMenu),(this.HelpMenuButton,this.HelpMenu)];
-    private StackPanel[] Menus=>[..this.BarMenus.Select(Bar=>Bar.Menu),this.TargetMenu,this.ViewMenu];
+    private StackPanel[] Menus=>[..this.BarMenus.Select(Bar=>Bar.Menu),this.TargetMenu,this.ViewMenu,this.SceneAddMenu,this.SceneMoreMenu,this.CodeMenu];
 
     /// <summary>窓を画面に出す前に呼ぶ。Windows 以外では OS の帯を残し、窓のボタンは出さない。</summary>
     public void AttachWindow(Window Window){
@@ -59,9 +59,9 @@ public sealed partial class StudioPage {
         this.AppMark.Width=Height+UiScale.Gap+UiScale.Row;
         this.AppMark.Height=this.AppMark.Width;
         this.WindowButtons.Height=Height;
-        foreach(var Item in this.WindowButtons.Children.Cast<Button>()){Item.Width=UiScale.Size(40);}
-        if(this.OwnWindow!=null){this.WindowButtonsRoom.Width=UiScale.Size(40)*this.WindowButtons.Children.Count+UiScale.Gap;}
-        this.GameButton.MaxWidth=UiScale.Size(320);
+        foreach(var Item in this.WindowButtons.Children.Cast<Button>()){Item.Width=UiScale.Size(44);}
+        if(this.OwnWindow!=null){this.WindowButtonsRoom.Width=UiScale.Size(44)*this.WindowButtons.Children.Count+UiScale.Gap;}
+        this.GameButton.MaxWidth=UiScale.Size(340);
     }
 
     /// <summary>つかめる場所と窓のボタンの場所を、画面の点の単位で OS に伝える。</summary>
