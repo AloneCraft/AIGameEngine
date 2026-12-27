@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:40:39Z",
+  "sourceFingerprint": "4a0dd26bead508fa6b444352c7d20881999797a0c5d629e1d90b6cbcb4f921c7",
+  "freezeFingerprint": "63ac20b313e204d877c7f8917f521a4d16f1d0f2f1cd160878bf50abb4b0a2f9",
+  "checks": [
+    "build",
+    "geo-core"
+  ],
+  "mutants": [
+    "invert-smooth-union-sign",
+    "flip-surface-winding"
+  ]
+}
