@@ -97,13 +97,42 @@ public struct ScreenImage {
     public float SourceHeight;
     /// <summary>拡大してもぼかさず、画像の点をそのまま描く。</summary>
     public bool Pixelated;
+    /// <summary>
+    /// 画像の代わりに塗る材質（<c>//@canvas</c> を書いた計算を使う物）。<c>素材のパス?名前=1,0,0;絵の名前=capture:名前</c> と書くと、値を変えて塗る。
+    /// 材質の光る色と濃さに、色を掛ける。<see cref="ScreenSnapshot"/> で写した画面の絵も読める。世界の中に置く画面では描かない。
+    /// </summary>
+    public string Material;
+    /// <summary>画像の代わりに、この箱より下に描いた絵を、この標準偏差（<see cref="Width"/> と同じ単位）でぼかして塗る。0 ならしない。</summary>
+    public float BackdropBlur;
 
     public ScreenImage(){
         this.Image=string.Empty;
+        this.Material=string.Empty;
         this.ColorR=1f;
         this.ColorG=1f;
         this.ColorB=1f;
         this.ColorA=1f;
+        this.Visible=true;
+    }
+}
+
+/// <summary>
+/// 画面 UI を <see cref="Layer"/> まで描いた時点の絵を、名前の付いた画像へ写す。<see cref="ScreenImage.Material"/> の材質が、画像の値に <c>capture:名前</c> と書いて読む。
+/// 画像は画面と同じ大きさで、値は表示用（sRGB）のまま入る。材質の中で線形に直してから計算する。
+/// </summary>
+[SceneComponentOrder(SceneComponentCategory.Rendering,22)]
+[SceneComponentIcon("Assets/Editor/ComponentIcons/ScreenImage.svg")]
+public struct ScreenSnapshot {
+    /// <summary>画像の名前。</summary>
+    public string Name;
+    /// <summary>ぼかしの標準偏差（<see cref="ScreenImage.Width"/> と同じ単位）。0 ならぼかさない。</summary>
+    public float Blur;
+    /// <summary>この層の、先に足した要素までを写す。</summary>
+    public int Layer;
+    public bool Visible;
+
+    public ScreenSnapshot(){
+        this.Name=string.Empty;
         this.Visible=true;
     }
 }
@@ -130,12 +159,15 @@ public sealed class ScreenUi {
     /// <summary><see cref="Canvas"/> の下に敷き、外側を覆う色。</summary>
     internal Vector4 Backdrop { get;set; }
 
-    private enum ElementKind:byte { Text,Image }
+    private enum ElementKind:byte { Text,Image,Snapshot }
     private readonly record struct Element(ElementKind Kind,int Layer,int Order,int Index);
 
     private readonly List<Element>Elements=[];
     private readonly List<ScreenText>Texts=[];
     private readonly List<ScreenImage>Images=[];
+    private readonly List<ScreenSnapshot>Snapshots=[];
+    /// <summary>材質と、画面を写す画像の置き場。無ければ、どちらも描かない。</summary>
+    internal SurfaceTextures?Surfaces { get;set; }
     private readonly List<RenderScreenVertex>VertexBuffer=[];
     private readonly List<RenderScreenBatch>BatchBuffer=[];
     private readonly Dictionary<string,FontAtlas?>Fonts;
@@ -193,6 +225,13 @@ public sealed class ScreenUi {
         this.Images.Add(Image);
     }
 
+    public void Add(in ScreenSnapshot Snapshot){
+        if(!Snapshot.Visible||string.IsNullOrEmpty(Snapshot.Name)){ return; }
+        if(this.Elements.Count>=MaximumElements){ this.ReportOnce("The screen UI has more than "+MaximumElements+" elements; the rest are not drawn."); return; }
+        this.Elements.Add(new Element(ElementKind.Snapshot,Snapshot.Layer,this.Elements.Count,this.Snapshots.Count));
+        this.Snapshots.Add(Snapshot);
+    }
+
     /// <summary>指定サイズの描画面に対し、前回の呼び出し以降に収集した要素をレイヤーにまとめ、要素を消去する。描画対象がなければ false を返す。戻り値の範囲は次の呼び出しまで有効。</summary>
     public bool Build(int SurfaceWidth,int SurfaceHeight,out ReadOnlySpan<RenderScreenVertex>Vertices,out ReadOnlySpan<RenderScreenBatch>Batches){
         this.VertexBuffer.Clear();
@@ -212,25 +251,47 @@ public sealed class ScreenUi {
             }
             this.Zoom=Scale;
             this.Elements.Sort(static(Left,Right)=>Left.Layer!=Right.Layer?Left.Layer.CompareTo(Right.Layer):Left.Order.CompareTo(Right.Order));
-            RenderTextureResource?BatchTexture=null;
-            RenderScreenShading BatchShading=RenderScreenShading.Image;
-            int BatchFirst=0;
+            // 今まとめている範囲。頂点の数は、閉じるときに決める。
+            RenderScreenBatch?Open=null;
             if(this.Canvas is not null){
                 this.AppendRectangle(Vector2.Zero,new(SurfaceWidth,SurfaceHeight),this.Backdrop);
-                BatchTexture=RenderMaterialDefaults.White;
+                Open=new(RenderMaterialDefaults.White,RenderScreenShading.Image,0,0,this.Zoom,this.Origin);
             }
             foreach(Element Element in this.Elements){
                 int Before=this.VertexBuffer.Count;
+                RenderScreenBatch Next;
                 RenderTextureResource?Texture;
                 RenderScreenShading Shading;
+                if(Element.Kind==ElementKind.Snapshot){
+                    var Snapshot=this.Snapshots[Element.Index];
+                    if(this.Surfaces is not{ }Surfaces){ this.ReportOnce("A screen snapshot works only on the screen itself."); continue; }
+                    if(Open is{ }Below){ this.BatchBuffer.Add(Below with{ VertexCount=Before-Below.FirstVertex }); }
+                    Open=null;
+                    if(this.BatchBuffer.Count>=RenderScreenLayer.MaximumBatches){ this.ReportOnce(TooManyBatches); break; }
+                    this.BatchBuffer.Add(new(Surfaces.CanvasTarget(Snapshot.Name,SurfaceWidth,SurfaceHeight),RenderScreenShading.Snapshot,Before,0){ Blur=BlurOf(Snapshot.Blur,Scale) });
+                    continue;
+                }
                 if(Element.Kind==ElementKind.Text){
                     ScreenText Text=this.Texts[Element.Index];
                     Texture=this.AppendText(in Text,AreaWidth,AreaHeight,Scale);
                     Shading=Text.Pixelated?RenderScreenShading.PixelDistanceField:RenderScreenShading.DistanceField;
+                    Next=new(Texture!,Shading,Before,0,this.Zoom,this.Origin);
                 } else {
                     ScreenImage Image=this.Images[Element.Index];
+                    var Material=default(StageMaterialProgramInputs);
+                    if(!string.IsNullOrEmpty(Image.Material)){
+                        Material=this.MaterialOf(Image.Material);
+                        if(Material is null){ continue; }
+                    }
+                    if(Material is not null||Image.BackdropBlur>0f){ Image.Image=string.Empty; }
                     Texture=this.AppendImage(in Image,AreaWidth,AreaHeight,Scale);
                     Shading=Image.Pixelated?RenderScreenShading.PixelImage:RenderScreenShading.Image;
+                    if(Material is not null){
+                        Shading=RenderScreenShading.Material;
+                    } else if(Image.BackdropBlur>0f){
+                        Shading=RenderScreenShading.Backdrop;
+                    }
+                    Next=new(Texture!,Shading,Before,0,this.Zoom,this.Origin){ Material=Material,Blur=BlurOf(Image.BackdropBlur,Scale) };
                 }
                 if(Texture is null||this.VertexBuffer.Count==Before){
                     this.VertexBuffer.RemoveRange(Before,this.VertexBuffer.Count-Before);
@@ -241,21 +302,18 @@ public sealed class ScreenUi {
                     this.ReportOnce("The screen UI needs more than "+RenderScreenLayer.MaximumVertices+" vertices; the rest are not drawn.");
                     break;
                 }
-                bool SameBatch=BatchTexture is not null&&ReferenceEquals(BatchTexture,Texture)&&BatchShading==Shading;
-                if(!SameBatch){
-                    if(BatchTexture is not null){ this.BatchBuffer.Add(new RenderScreenBatch(BatchTexture,BatchShading,BatchFirst,Before-BatchFirst,this.Zoom,this.Origin)); }
-                    if(this.BatchBuffer.Count>=RenderScreenLayer.MaximumBatches){
-                        this.VertexBuffer.RemoveRange(Before,this.VertexBuffer.Count-Before);
-                        this.ReportOnce("The screen UI uses more than "+RenderScreenLayer.MaximumBatches+" fonts and images in one frame; the rest are not drawn.");
-                        BatchTexture=null;
-                        break;
-                    }
-                    BatchTexture=Texture;
-                    BatchShading=Shading;
-                    BatchFirst=Before;
+                // 材質と、画面の絵を読む物は、1 つずつ分ける。
+                if(Open is{ }Same&&Shading<RenderScreenShading.Material&&Same.Shading==Shading&&ReferenceEquals(Same.Texture,Texture)){ continue; }
+                if(Open is{ }Last){ this.BatchBuffer.Add(Last with{ VertexCount=Before-Last.FirstVertex }); }
+                Open=null;
+                if(this.BatchBuffer.Count>=RenderScreenLayer.MaximumBatches){
+                    this.VertexBuffer.RemoveRange(Before,this.VertexBuffer.Count-Before);
+                    this.ReportOnce(TooManyBatches);
+                    break;
                 }
+                Open=Next;
             }
-            if(BatchTexture is not null){ this.BatchBuffer.Add(new RenderScreenBatch(BatchTexture,BatchShading,BatchFirst,this.VertexBuffer.Count-BatchFirst,this.Zoom,this.Origin)); }
+            if(Open is{ }Rest){ this.BatchBuffer.Add(Rest with{ VertexCount=this.VertexBuffer.Count-Rest.FirstVertex }); }
             // 画面の外へはみ出した絵を、上下左右の帯で隠す。
             if(this.Canvas is not null&&this.Origin!=Vector2.Zero&&this.BatchBuffer.Count<RenderScreenLayer.MaximumBatches&&this.VertexBuffer.Count+24<=RenderScreenLayer.MaximumVertices){
                 var First=this.VertexBuffer.Count;
@@ -279,8 +337,24 @@ public sealed class ScreenUi {
             this.Elements.Clear();
             this.Texts.Clear();
             this.Images.Clear();
+            this.Snapshots.Clear();
             this.Canvas=null;
         }
+    }
+    private static readonly string TooManyBatches="The screen UI uses more than "+RenderScreenLayer.MaximumBatches+" fonts and images in one frame; the rest are not drawn.";
+    private static float BlurOf(float Blur,float Scale){
+        if(!float.IsFinite(Blur)){ return 0f; }
+        return Math.Clamp(Blur*Scale,0f,RenderScreenLayer.MaximumBlur);
+    }
+    /// <summary>画面に塗る材質の計算。使えなければ、理由を 1 度だけ知らせて null。</summary>
+    private StageMaterialProgramInputs?MaterialOf(string Text){
+        if(this.Surfaces is not{ }Surfaces){
+            this.ReportOnce("A material in the screen UI works only on the screen itself.");
+            return null;
+        }
+        if(Surfaces.Slot(Text) is{ }Surface&&Surfaces.ProgramInputs(in Surface) is{ Program.Document.DrawsToCanvas:true }Inputs){ return Inputs; }
+        this.ReportOnce($"The material '{Text}' cannot be drawn in the screen UI; it needs a material program with a '//@canvas' line.");
+        return null;
     }
 
     /// <summary>ドット絵の画面を何倍で描くか。入るなら整数倍。画面のほうが小さいときは、収まる倍率。</summary>

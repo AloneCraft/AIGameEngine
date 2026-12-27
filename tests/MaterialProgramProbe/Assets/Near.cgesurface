@@ -1,0 +1,19 @@
+//@lighting Unlit
+//@blend Screen
+Texture3D<float> DistanceLevels[4] : register(t0, space2);
+// 床から少し上の点で、いちばん近い面までの距離を読む。床までの高さと同じなら緑、違えば赤。距離の場が無ければ青。
+// 物の近くと、遠い床と、床でない所は、前の絵を残す。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.Emissive=DecodeSceneColor(BlendSceneCopy[uint2(m.Pixel)].rgb)/SceneExposure();
+    if(abs(m.WorldPosition.y)>0.02||m.WorldPosition.z>-4.0||m.SceneDepth>50.0){ return; }
+    if(ProgramRows[4].x<1.0){
+        o.Emissive=float3(0.0,0.0,1.0);
+        return;
+    }
+    const float height=0.4;
+    float4 scale=ProgramRows[5];
+    float3 grid=(m.Position+float3(0.0,height,0.0)-ProgramRows[9].xyz)/scale.x;
+    float near=DistanceLevels[0].SampleLevel(LinearSampler,(ProgramRows[13].xyz+grid)*scale.w,0);
+    bool same=all(grid>1.0)&&all(grid<scale.z-1.0)&&abs(near-height)<scale.x*0.25;
+    o.Emissive=same?float3(0.0,1.0,0.0):float3(1.0,0.0,0.0);
+}

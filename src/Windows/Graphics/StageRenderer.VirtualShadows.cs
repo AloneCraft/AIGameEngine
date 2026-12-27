@@ -59,6 +59,10 @@ public sealed unsafe partial class StageRenderer {
             }
             var ObjectIndex=Object.Id;
             this.UseShadowPipelineFor(ObjectIndex);
+            if(this.FillsVolume(ObjectIndex)){
+                this.DrawVolume(ObjectIndex,ShadowVertexExtrasRootParameter);
+                continue;
+            }
             var Mesh=this.ObjectMeshIndices[ObjectIndex];
             this.SetDrawConstants(ObjectIndex,this.BindVertexExtras(ObjectIndex,ShadowVertexExtrasRootParameter));
             if(Mesh!=BoundMesh){

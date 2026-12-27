@@ -15,18 +15,25 @@ public static class GlyphSolid {
     /// <summary>これより小さい輪郭（em の 2 乗）は、絵の乱れとして捨てる。</summary>
     private const float SmallestArea=0.0002f;
 
-    /// <summary>文字を並べる。基準点は、段落の横はそろえ方、縦は中央。</summary>
-    public static List<SolidGlyphPlace> Layout(FontAtlas Font,string Text,TextAlignment Alignment){
+    /// <summary>文字を並べる。基準点は、段落の横はそろえ方、縦は中央。<paramref name="EmptyLineHeight"/> は空の行の高さ（em。0 以下ならほかの行と同じ）。</summary>
+    public static List<SolidGlyphPlace> Layout(FontAtlas Font,string Text,TextAlignment Alignment,float EmptyLineHeight=0f){
         ArgumentNullException.ThrowIfNull(Font);
         ArgumentNullException.ThrowIfNull(Text);
         List<SolidGlyphPlace>Result=[];
         var Lines=Text.Replace("\r",string.Empty,StringComparison.Ordinal).Split('\n');
-        var Top=Lines.Length*Font.LineHeight/2f;
+        if(!(EmptyLineHeight>0f)){ EmptyLineHeight=Font.LineHeight; }
+        var Empty=Lines.Count(static Line=>Line.Length==0);
+        var Top=((Lines.Length-Empty)*Font.LineHeight+Empty*EmptyLineHeight)/2f;
         for(var Line=0;Line<Lines.Length;Line++){
+            if(Lines[Line].Length==0){
+                Top-=EmptyLineHeight;
+                continue;
+            }
             var Width=0f;
             foreach(var Rune in Lines[Line].EnumerateRunes()){ if(Find(Font,Rune.Value,out var Glyph)){ Width+=Glyph.Advance; } }
             var X=Alignment switch { TextAlignment.Center=>-Width/2f,TextAlignment.Right=>-Width,_=>0f };
-            var Baseline=Top-Line*Font.LineHeight-Font.Ascent;
+            var Baseline=Top-Font.Ascent;
+            Top-=Font.LineHeight;
             foreach(var Rune in Lines[Line].EnumerateRunes()){
                 if(!Find(Font,Rune.Value,out var Glyph)){ continue; }
                 if(Glyph.HasQuad){ Result.Add(new(Glyph.CodePoint,X,Baseline)); }

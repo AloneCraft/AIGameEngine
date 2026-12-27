@@ -1,4 +1,5 @@
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using CSharpGameEngine.ShaderArtifacts;
@@ -25,8 +26,8 @@ namespace CSharpGameEngine.Graphics.D3D12;
 /// 光を間接反射させる。</item>
 /// <item>放射輝度キャッシュ：カメラ周囲に、ワールドのボクセル格子に固定したクリップマップを配置する。プローブがグローバル距離場をトレースする。
 /// ヒット時はメッシュ距離場上の数ステップ後にヒットオブジェクトのカードを読み、ミス時は空の放射輝度マップを読む。</item>
-/// <item>Final Gather：サーフェスプリパス（LumenSurfacePSMain）で表面上の16または32ピクセルごとにプローブを置き、まずスクリーン、次に近傍の距離場をトレースし、
-/// 放射輝度キャッシュを読む。隣接プローブを使ってフィルタリングし、各ピクセルで補間して前フレームの値とブレンドする。</item>
+/// <item>Final Gather：サーフェスプリパス（LumenSurfacePSMain）で表面上の16または32ピクセルごとにプローブを置き、まずスクリーン、次に距離場を最後まで
+/// トレースする。ヒットした面にカードがないときだけ、放射輝度キャッシュを読む。隣接プローブを使ってフィルタリングし、各ピクセルで補間して前フレームの値とブレンドする。</item>
 /// <item>反射：各ピクセル（Highでは2x2ピクセルごと）にGGXサンプリングしたレイを1本ずつ使い、スクリーン、距離場、空の順にトレースする。
 /// 粗いローブではプローブを読み取る。トレース結果はフィルタリングし、前フレームの値とブレンドする。</item>
 /// </list>
@@ -61,9 +62,12 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const uint FreshCard=0x100;
     private const uint FlagHistory=1;
     private const uint FlagSkyMap=2;
+    /// <summary>直接光で数えた光る物がある。拡散の光線は、画面の色からその発光を拾わない。</summary>
+    private const uint FlagDirectEmission=64;
     private const uint FlagGatherScreenTraces=4;
     private const uint FlagReflectionScreenTraces=8;
     private const uint FlagAutoExposure=16;
+    private const uint FlagAmbientAfterExposure=128;
     private const uint FlagSceneColorHistory=32;
     private const int ObjectRecordSize=144;
     private const int GridSide=128;
@@ -90,19 +94,20 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const int SrvReflectionHistory=22;
     private const int SrvReflectionTrace=23;
     private const int SrvHistoryExposure=24;
-    private const int SrvCount=25;
-    private const int UavCardRadiance=25;
-    private const int UavCacheRadiance=26;
-    private const int UavCacheIrradiance=27;
-    private const int UavProbeRadiance=28;
-    private const int UavProbeInfo=29;
-    private const int UavProbeSh=30;
-    private const int UavDiffuse=31;
-    private const int UavReflectionTrace=32;
-    private const int UavReflection=33;
-    private const int UavVisualize=34;
-    private const int UavCardIndirect=35;
-    private const int DescriptorCount=36;
+    private const int SrvAmbientImage=25;
+    private const int SrvCount=26;
+    private const int UavCardRadiance=26;
+    private const int UavCacheRadiance=27;
+    private const int UavCacheIrradiance=28;
+    private const int UavProbeRadiance=29;
+    private const int UavProbeInfo=30;
+    private const int UavProbeSh=31;
+    private const int UavDiffuse=32;
+    private const int UavReflectionTrace=33;
+    private const int UavReflection=34;
+    private const int UavVisualize=35;
+    private const int UavCardIndirect=36;
+    private const int DescriptorCount=37;
     private const int RtvCardAlbedo=0;
     private const int RtvSurfaceNormal=3;
     private const int DsvCard=0;
@@ -190,6 +195,7 @@ internal sealed unsafe class StageLumen:IDisposable {
     // レンダラーが所有するリソース用に書き込むディスクリプター。
     private nint DescribedShadowAtlas;
     private nint DescribedSkyMap;
+    private nint DescribedAmbientImage;
     private nint DescribedSceneColor;
     private LumenComputeBindings LastBindings;
     private readonly nint[]DescribedLevels=new nint[GlobalDistanceFieldSettings.MaximumClipmapCount];
@@ -259,7 +265,7 @@ internal sealed unsafe class StageLumen:IDisposable {
     ///（なければ-1）、<paramref name="MeshBounds"/>はその頂点境界を表す。距離場がまだなくLumenを実行できない場合はfalse。
     /// </summary>
     internal bool Prepare(uint FrameIndex,in LumenFrameInput Input,ReadOnlySpan<bool>Active,ReadOnlySpan<int>MeshIndices,ReadOnlySpan<int>MaterialIndices,ReadOnlySpan<int>MaterialVersions,
-        ReadOnlySpan<Matrix4x4>Transforms,ReadOnlySpan<float>EmissiveScales,int ObjectCount,Func<int,int>MeshRecord,Func<int,(Vector3 Minimum,Vector3 Maximum)>MeshBounds,
+        ReadOnlySpan<Matrix4x4>Transforms,ReadOnlySpan<float>EmissiveScales,IReadOnlyDictionary<int,StageDirectEmission>DirectEmission,int ObjectCount,Func<int,int>MeshRecord,Func<int,(Vector3 Minimum,Vector3 Maximum)>MeshBounds,
         Action WaitForGpuIdle){
         this.EnsurePipeline();
         var Tier=ResolveTier(Input.Settings,Input.Scalability);
@@ -278,6 +284,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         if(this.Objects.Length<ObjectCount){
             Array.Resize(ref this.Objects,Math.Max(ObjectCount,this.Objects.Length*2));
         }
+        this.HasDirectEmission=DirectEmission.Count>0;
         this.Records.Clear();
         this.Captures.Clear();
         this.LightCards.Clear();
@@ -318,10 +325,7 @@ internal sealed unsafe class StageLumen:IDisposable {
             State.Distance=Distance;
             State.Size=(BoxMaximum-BoxMinimum)*AxisScales(Transforms[Index]);
             this.PlanObjects.Add((Distance,State.Size));
-            if(State.EmissiveScale!=EmissiveScales[Index]){
-                State.EmissiveScale=EmissiveScales[Index];
-                State.RelightAll=true;
-            }
+            State.EmissiveScale=EmissiveScales[Index];
             State.LitThisFrame=0;
             State.RecordIndex=this.Records.Count;
             State.MeshRecord=Record;
@@ -340,7 +344,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         }
         Statistics.Captures=this.Captures.Count;
         Statistics.PendingCaptures=Pending.Count-this.Captures.Count;
-        // 照明対象カード：今フレームに撮影したカード、発光が変化したオブジェクト、予算内で撮影済みの全カードをラウンドロビン処理する。
+        // 照明対象カード：今フレームに撮影したカード、予算内で撮影済みの全カードをラウンドロビン処理する。
         var Texels=0;
         foreach(var Light in this.LightCards){
             Texels+=Light.Width*Light.Height;
@@ -353,15 +357,6 @@ internal sealed unsafe class StageLumen:IDisposable {
                     this.CapturedCards.Add((ObjectIndex,Face));
                 }
             }
-            if(!State.RelightAll){
-                continue;
-            }
-            for(var Face=0;Face<LumenCards.FaceCount;Face++){
-                if((State.Captured&(1<<Face))!=0){
-                    Texels+=this.LightCard(ObjectIndex,ref State,Face);
-                }
-            }
-            State.RelightAll=false;
         }
         for(var Visited=0;Texels<Tier.CardTexelsPerFrame&&Visited<this.CapturedCards.Count;Visited++){
             this.LightCursor%=this.CapturedCards.Count;
@@ -408,7 +403,11 @@ internal sealed unsafe class StageLumen:IDisposable {
             var CardsTarget=(uint*)(Target+32);
             CardsTarget[0]=(uint)(RecordIndex*LumenCards.FaceCount);
             CardsTarget[1]=Ready;
+            // 直接光で数えた割合と、その範囲（半精度 2 つ）。0 なら、発光をすべて間接光で数える。
             CardsTarget[2]=0;
+            if(this.HasDirectEmission&&DirectEmission.TryGetValue(ObjectIndex,out var Direct)){
+                CardsTarget[2]=BitConverter.HalfToUInt16Bits((Half)Direct.Share)|(uint)BitConverter.HalfToUInt16Bits((Half)Direct.RangeMeters)<<16;
+            }
             ((float*)CardsTarget)[3]=State.EmissiveScale;
             Statistics.Cards+=BitOperations.PopCount(Ready);
         }
@@ -800,6 +799,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         CommandList->ResourceBarrier(1,&ToTarget);
     }
     private uint VisualizeMode;
+    private bool HasDirectEmission;
     private uint Bind(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,in LumenComputeBindings Bindings){
         var Plan=this.Plan;
         var Input=Plan.Input;
@@ -831,6 +831,8 @@ internal sealed unsafe class StageLumen:IDisposable {
         if(Input.Settings.FinalGatherScreenTraces){ Flags|=FlagGatherScreenTraces; }
         if(Input.Settings.ReflectionScreenTraces){ Flags|=FlagReflectionScreenTraces; }
         if(Input.AutoExposure){ Flags|=FlagAutoExposure; }
+        if(this.HasDirectEmission){ Flags|=FlagDirectEmission; }
+        if(Input.AmbientImage.AfterExposure){ Flags|=FlagAmbientAfterExposure; }
         return Flags;
     }
     private void RecordPasses(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,in LumenComputeBindings Bindings,uint Flags,ulong WorkAddress){
@@ -979,7 +981,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         Store(Target,64,Input.CameraPosition,this.PreviousExposureForHistory);
         Store(Target,68,Plan.PreviousCamera,0f);
         Target[72]=Input.Settings.MaxTraceDistanceMeters;
-        Target[73]=2f*Tier.CacheSpacingMeters;
+        Target[73]=0f;
         Target[74]=2f;
         Target[75]=Input.Settings.MaxRoughnessToTraceReflections;
         Target[76]=Tier.AtlasTexels;
@@ -1021,6 +1023,13 @@ internal sealed unsafe class StageLumen:IDisposable {
         Target[193]=0.2f;
         Target[194]=0.75f;
         Target[195]=Input.ManualExposure;
+        var Ambient=Input.AmbientImage;
+        Store(Target,196,Ambient.Color,Ambient.Levels);
+        for(var Index=0;Index<AmbientImage.CoefficientCount;Index++){
+            var Coefficient=Vector3.Zero;
+            if(Ambient.Irradiance is{ }Known){ Coefficient=Known[Index]; }
+            Store(Target,200+Index*4,Coefficient,0f);
+        }
         static void Store(float*Target,int Index,Vector3 Value,float W){
             Target[Index]=Value.X;
             Target[Index+1]=Value.Y;
@@ -1028,6 +1037,8 @@ internal sealed unsafe class StageLumen:IDisposable {
             Target[Index+3]=W;
         }
     }
+    /// <summary>この画像を読むために、見え方を書き直す必要があるか。書き直す前に、GPU が使い終わるのを待つ。</summary>
+    internal bool NeedsDescribing(ID3D12Resource*AmbientImage)=>this.DescribedAmbientImage!=(nint)AmbientImage;
     /// <summary>前フレームの手動露出。シーンカラー履歴はこの値で描画されている。</summary>
     private float PreviousExposureForHistory=>this.Plan.SceneColorValid?this.PlanPreviousExposure:0f;
     private float PlanPreviousExposure;
@@ -1060,6 +1071,10 @@ internal sealed unsafe class StageLumen:IDisposable {
         if(this.DescribedSkyMap!=(nint)Bindings.SkyMap){
             this.DescribedSkyMap=(nint)Bindings.SkyMap;
             this.WriteTextureSrv(Bindings.SkyMap,RadianceFormat,SrvSkyRadiance);
+        }
+        if(this.DescribedAmbientImage!=(nint)Bindings.AmbientImage){
+            this.DescribedAmbientImage=(nint)Bindings.AmbientImage;
+            this.WriteTextureSrv(Bindings.AmbientImage,StageScreenEffects.PictureFormat(Bindings.AmbientImage,true),SrvAmbientImage);
         }
     }
     /// <summary>Stageのt16（拡散照度）とt17（反射放射輝度）ビューを書き込む。出力が作成されるまではnullビュー。</summary>
@@ -1374,7 +1389,7 @@ internal sealed unsafe class StageLumen:IDisposable {
     }
     private void WriteTextureSrv(ID3D12Resource*Resource,DXGI_FORMAT Format,int Slot){
         D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){ Format=Format,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
-        Srv.Texture2D.MipLevels=1;
+        Srv.Texture2D.MipLevels=uint.MaxValue;
         this.Device.Device->CreateShaderResourceView(Resource,&Srv,this.CpuHandle(Slot));
     }
     private void WriteTextureUav(ID3D12Resource*Resource,DXGI_FORMAT Format,int Slot){
@@ -1508,7 +1523,6 @@ internal sealed unsafe class StageLumen:IDisposable {
         public byte Gathered;
         /// <summary>このフレームの照明対象に入れた面の印。</summary>
         public byte LitThisFrame;
-        public bool RelightAll;
         public float EmissiveScale;
         public Vector3 BoxMinimum;
         /// <summary>目から物の表面までの、おおよその距離（m）。</summary>
@@ -1562,7 +1576,10 @@ internal readonly record struct LumenFrameInput(
     int Height,
     uint FrameNumber,
     bool AutoExposure,
-    float ManualExposure);
+    float ManualExposure,
+    LumenAmbientImage AmbientImage);
+/// <summary>一様に足す、周りの景色の光（<see cref="AmbientImage"/>）。<paramref name="Levels"/> は画像の縮めた段の数で、0 なら光は無し。</summary>
+internal readonly record struct LumenAmbientImage(Vector3 Color,int Levels,Vector3[]?Irradiance,bool AfterExposure);
 /// <summary>Computeパスが読み込むレンダラーのバッファとテクスチャ。</summary>
 internal readonly unsafe struct LumenComputeBindings {
     internal ulong FrameConstants { get;init; }
@@ -1574,6 +1591,7 @@ internal readonly unsafe struct LumenComputeBindings {
     internal ID3D12Resource*ExposureStateResource { get;init; }
     internal ID3D12Resource*ShadowAtlas { get;init; }
     internal ID3D12Resource*SkyMap { get;init; }
+    internal ID3D12Resource*AmbientImage { get;init; }
     internal StageGlobalDistanceField Field { get;init; }
 }
 /// <summary>Lumenティアのサイズとフレームごとの予算（<see cref="StageLumen.ResolveTier"/>を参照）。</summary>

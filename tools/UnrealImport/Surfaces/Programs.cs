@@ -98,7 +98,9 @@ internal sealed class Programs(Source Source){
     }
     /// <summary>共通の関数を、ゲームの素材の根に置く。</summary>
     internal void WriteShared(){
-        using var Reader=new StreamReader(typeof(Programs).Assembly.GetManifestResourceStream("UE.hlsl")!,Encoding.UTF8);
-        UnrealImport.Source.Write(Source.AssetFile("Assets/UE.hlsl"),Reader.ReadToEnd());
+        foreach(var Name in (string[])["UE.hlsl","UECustom.hlsl","UEDistance.hlsl"]){
+            using var Reader=new StreamReader(typeof(Programs).Assembly.GetManifestResourceStream(Name)!,Encoding.UTF8);
+            UnrealImport.Source.Write(Source.AssetFile("Assets/"+Name),Reader.ReadToEnd());
+        }
     }
 }

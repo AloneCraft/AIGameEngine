@@ -1,0 +1,16 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "AntiAliasingProbe.Scenes",
+  "className": "ProbeGameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "7c2a91d4-1b0e-4f57-9a3c-5d8e2b6f4a05",
+    "name": "GameMode",
+    "components": [
+      { "type": "CSharpGameEngine.Runtime.Windows.AppHost", "members": { "Title": "Anti Aliasing Probe", "Width": 960, "Height": 540 } },
+      { "type": "CSharpGameEngine.Runtime.Windows.Level", "members": { "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact" } }
+    ],
+    "children": []
+  }
+}

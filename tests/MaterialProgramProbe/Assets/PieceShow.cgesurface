@@ -1,0 +1,12 @@
+//@lighting Unlit
+//@twosided
+// 1 個ごとの値が、同じフレームの頂点とそろって届けば緑、違えば赤。値の決め方は PieceProbe.cs と同じ。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    float phase=m.PieceValues.z;
+    float4 want=float4(0.2*(m.PieceValues.w+1.0),phase,0.5,0.7);
+    bool shape=m.PieceValues.y>0.5;
+    bool same=m.HasPiece&&all(abs(m.PieceColor-want)<0.001)&&abs(m.PieceValues.x-phase*2.0)<0.001&&abs(m.PieceRandom-(m.PieceValues.w+0.5)*0.25)<0.001;
+    // 動く形は、頂点の色も同じ値。奥行きにも同じ値が入っている。模型の頂点の色は白のまま。
+    same=same&&(shape?abs(m.LocalPosition.z-phase*0.1)<0.0005&&all(abs(m.Color-want)<0.001)&&abs(m.Uv1.x-phase)<0.001:all(abs(m.Color-1.0)<0.001));
+    o.Emissive=same?float3(0.0,6.0,0.0):float3(6.0,0.0,0.0);
+}

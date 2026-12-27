@@ -23,6 +23,8 @@ internal sealed partial class Conversion{
     internal Bodies Bodies { get; }=new();
     internal Pulls Pulls { get; }
     internal StateTrees Trees { get; }
+    internal Crowds Crowds { get; }
+    internal ControlShapes ControlShapes { get; }
     /// <summary>まだ用意していない関数などと、使っている数。</summary>
     internal SortedDictionary<string,int> Lacking { get; }=new(StringComparer.Ordinal);
     internal SortedDictionary<string,string> Shapes { get; private set; }=[];
@@ -38,6 +40,8 @@ internal sealed partial class Conversion{
         this.Rigs=new(this.Miss);
         this.ControlRigs=new(Source,this.Library,this.Miss);
         this.Trees=new(this.Names,this.All,this.Miss);
+        this.Crowds=new(this.Names,this.Miss);
+        this.ControlShapes=new(Source,this.Names,this.Miss);
         foreach(var File_ in Directory.EnumerateFiles(Source.From,"*.t3d",SearchOption.AllDirectories).Order(StringComparer.Ordinal)){
             var Path_="/"+Path.GetRelativePath(Source.From,File_)[..^4].Replace('\\','/');
             switch(ClassOf(File_)){
@@ -89,6 +93,9 @@ internal sealed partial class Conversion{
                     break;
                 case "/Script/AIModule.EnvQuery":
                     if(Wanted(Path_)){ this.Trees.AddQuery(Path_,File_); }
+                    break;
+                case "/Script/MassSpawner.MassEntityConfigAsset":
+                    if(Wanted(Path_)){ this.Crowds.Add(Path_,File_); }
                     break;
                 case "/Script/CoreUObject.UserDefinedStruct":this.AddStruct(Path_,File_);break;
                 case "/Script/Engine.UserDefinedEnum":this.AddEnum(Path_,File_);break;
@@ -205,10 +212,16 @@ internal sealed partial class Conversion{
         var Trees=this.Header();
         this.Trees.Write(Trees);
         Save("状態木の表",Trees.ToString());
+        var Many=this.Header();
+        this.Crowds.Write(Many);
+        Save("群衆の表",Many.ToString());
+        var Handles=this.Header();
+        this.ControlShapes.Write(Handles);
+        Save("操りの印の表",Handles.ToString());
         Save("ひな形の表",this.WriteAdded(Added));
         foreach(var Old in Directory.EnumerateFiles(Folder,"*.g.cs")){
             // 粒子の表は、粒子を取り込むときだけ書き直す。範囲を絞って取り込んだときは、前の物を残す。
-            if(!Written.Contains(Path.GetFileName(Old))&&Path.GetFileName(Old)!="粒子の表.g.cs"){ File.Delete(Old); }
+            if(!Written.Contains(Path.GetFileName(Old))&&Path.GetFileName(Old) is not("粒子の表.g.cs" or Particles.ParticleSystems.TableFile)){ File.Delete(Old); }
         }
     }
     private StringBuilder Header(){

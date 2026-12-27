@@ -22,6 +22,7 @@ public sealed partial class Audio {
         internal required string Name;
         internal required SoundStreamPlayer Player;
         internal bool Driven;
+        internal AudioTrackLevels Levels;
     }
     private readonly Dictionary<string,Func<Entity,ISoundStream>>Programs=new(StringComparer.Ordinal);
     private readonly Dictionary<Entity,Running>Streams=[];
@@ -52,6 +53,7 @@ public sealed partial class Audio {
         var Gain=0f;
         if(float.IsFinite(Source.Volume)){ Gain=Math.Clamp(Source.Volume,0f,4f)*Mix.Attenuation; }
         var Levels=new AudioTrackLevels(Gain,Mix.Pan,AudioPlayhead.ClampPitch(Source.Pitch));
+        Now.Levels=Levels;
         if(Now.Player.Drive(this.StreamOutput,in Levels,DeltaSeconds)){
             Source.Elapsed+=MathF.Max(DeltaSeconds,1e-6f);
             return true;

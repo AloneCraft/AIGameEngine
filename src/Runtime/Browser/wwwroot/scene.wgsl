@@ -219,7 +219,10 @@ struct EnvironmentData { atmosphere: vec4f, display: vec4f, pixel: vec4f }
 @group(0) @binding(3) var<storage,read> displayExposure:vec4f;
 struct ExposureMetering {
     limitsAndSpeeds:vec4f,
-    compensationAndDelta:vec4f,
+    // x=補正（段）、y=測った log2 輝度に足して EV100 にする数、z=前回からの秒。
+    compensationMeterAndDelta:vec4f,
+    // x=これより暗い画素は数えない、y=これより明るい画素はこの輝度として数える（0 なら上限なし）、z=1 なら色の 3 成分の平均を輝度とみなす。
+    weighing:vec4f,
 }
 @group(0) @binding(4) var<storage,read_write> exposureBins:array<atomic<u32>,64>;
 @group(0) @binding(5) var<uniform> exposureMetering:ExposureMetering;
@@ -236,10 +239,12 @@ fn meterExposure(@builtin(global_invocation_id) id:vec3u,@builtin(local_invocati
         let point=vec2i((vec2f(id.xy)+.5)*vec2f(dimensions)/vec2f(grid));
         let encoded=textureLoad(hdr,point,0).rgb;
         let linear=max((exp2(encoded)-1.)/256.,vec3f(0));
-        let bakedGain=exp2(clamp(exposureMetering.compensationAndDelta.x,-8.,8.));
-        let luminance=dot(linear,vec3f(.2126,.7152,.0722))/bakedGain;
-        let bin=u32(clamp((log2(max(luminance,1e-10))+16.)*2.,0.,63.));
-        if(luminance>0.){atomicAdd(&localExposureBins[bin],1u);}
+        let bakedGain=exp2(clamp(exposureMetering.compensationMeterAndDelta.x,-8.,8.));
+        let weighing=exposureMetering.weighing;
+        let luminance=dot(linear,select(vec3f(.2126,.7152,.0722),vec3f(1./3.),weighing.z>.5))/bakedGain;
+        let metered=select(luminance,min(luminance,weighing.y),weighing.y>0.);
+        let bin=u32(clamp((log2(max(metered,1e-10))+16.)*2.,0.,63.));
+        if(luminance>0.&&luminance>=weighing.x){atomicAdd(&localExposureBins[bin],1u);}
     }
     workgroupBarrier();
     let count=atomicLoad(&localExposureBins[index]);
@@ -264,13 +269,13 @@ fn adaptExposure() {
     }
     if(weight<=0.){return;}
     let settings=exposureMetering.limitsAndSpeeds;
-    let targetEv=clamp(weighted/weight+3.,settings.x,settings.y);
+    let targetEv=clamp(weighted/weight+exposureMetering.compensationMeterAndDelta.y,settings.x,settings.y);
     var ev=targetEv;
     if(measuredExposure.z>0.){
         let speed=select(settings.w,settings.z,targetEv>measuredExposure.x);
-        ev=mix(measuredExposure.x,targetEv,1.-exp(-speed*exposureMetering.compensationAndDelta.y));
+        ev=mix(measuredExposure.x,targetEv,1.-exp(-speed*exposureMetering.compensationMeterAndDelta.z));
     }
-    let compensation=exposureMetering.compensationAndDelta.x;
+    let compensation=exposureMetering.compensationMeterAndDelta.x;
     let stops=clamp(compensation-clamp(compensation,-8.,8.)-ev,-80.,80.);
     measuredExposure=vec4f(ev,exp2(stops)/1.2,1.,0.);
 }

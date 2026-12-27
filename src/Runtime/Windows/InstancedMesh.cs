@@ -34,8 +34,9 @@ public sealed class InstancedMeshes {
         return this.Entries.Count-1;
     }
     /// <summary>次のフレームから描く数と置き方。次に呼ぶまで同じ置き方で描く。</summary>
-    public void Set(int Handle,ReadOnlySpan<StageMeshInstance>Instances)=>
-        (this.Host.Renderer??throw new InvalidOperationException("The level has no renderer yet.")).SetMeshInstances(this.Entries[Handle].Mesh,Instances);
+    /// <param name="Pieces">1 つずつの値。<see cref="StageInstancingCreateInfo.HasPieces"/> のメッシュだけに、置く数と同じだけ渡す。</param>
+    public void Set(int Handle,ReadOnlySpan<StageMeshInstance>Instances,ReadOnlySpan<StageMeshPiece>Pieces=default)=>
+        (this.Host.Renderer??throw new InvalidOperationException("The level has no renderer yet.")).SetMeshInstances(this.Entries[Handle].Mesh,Instances,Pieces);
     internal (int Mesh,int Material)?Find(int Handle){
         if(Handle<0||Handle>=this.Entries.Count){ return null; }
         return this.Entries[Handle];

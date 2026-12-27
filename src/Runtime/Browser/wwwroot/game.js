@@ -151,8 +151,9 @@ async function start() {
         device.createComputePipelineAsync({layout:"auto",compute:{module,entryPoint}})));
     const exposureBins=device.createBuffer({label:"aige-exposure-bins",size:256,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
     const exposureState=device.createBuffer({label:"aige-exposure-state",size:16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
-    const exposureParams=device.createBuffer({label:"aige-exposure-parameters",size:32,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-    const exposureData=new Float32Array(8);
+    const exposureParams=device.createBuffer({label:"aige-exposure-parameters",size:48,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    const exposureData=new Float32Array(12);
+    let exposureSettings=new Float32Array(9);
     const neutralExposure=new Float32Array([0,1,0,0]);
     device.queue.writeBuffer(exposureState,0,neutralExposure);
     const binsEntry={binding:4,resource:{buffer:exposureBins}};
@@ -239,13 +240,15 @@ async function start() {
             return;
         }
         const bytes=api.ExposureMetering();
-        const settings=new Float32Array(bytes.buffer,bytes.byteOffset,5);
-        if(!metering||settings.some((value,index)=>value!==exposureData[index])){
+        const settings=new Float32Array(bytes.buffer,bytes.byteOffset,9);
+        if(!metering||settings.some((value,index)=>value!==exposureSettings[index])){
             device.queue.writeBuffer(exposureState,0,neutralExposure);
         }
         metering=true;
-        exposureData.set(settings);
-        exposureData[5]=elapsed/1000;
+        exposureSettings=settings.slice();
+        exposureData.set(settings.subarray(0,6));
+        exposureData.set(settings.subarray(6),8);
+        exposureData[6]=elapsed/1000;
         device.queue.writeBuffer(exposureParams,0,exposureData);
         encoder.clearBuffer(exposureBins);
         const meter=encoder.beginComputePass({label:"aige-exposure-histogram"});

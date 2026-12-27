@@ -6,6 +6,8 @@ public enum ShaderArtifactTargetKind:byte {
     Compute=4,
     /// <summary>材質の計算（<see cref="MaterialProgramDocument"/>）。入口は計算ごとに違う。</summary>
     MaterialProgram=5,
+    /// <summary>GPU の計算（<see cref="ComputeProgramDocument"/>）。入口は計算ごとに違う。</summary>
+    ComputeProgram=6,
 }
 public enum ShaderArtifactEntryStage:byte {
     Unknown=0,

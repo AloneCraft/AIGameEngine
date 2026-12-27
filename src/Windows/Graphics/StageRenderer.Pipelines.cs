@@ -163,6 +163,10 @@ public sealed unsafe partial class StageRenderer {
                     PsoDesc.RTVFormats[1]=StageLumen.CardNormalFormat;
                     PsoDesc.RTVFormats[2]=StageLumen.CardEmissiveFormat;
                     break;
+                case StageRenderTargets.SurfaceValues:
+                    PsoDesc.NumRenderTargets=StageSurfaceValues.Planes;
+                    for(var Plane=0;Plane<StageSurfaceValues.Planes;Plane++){ PsoDesc.RTVFormats[Plane]=StageSurfaceValues.FormatOf(Plane); }
+                    break;
                 case StageRenderTargets.ScreenEffect:
                     PsoDesc.NumRenderTargets=1;
                     PsoDesc.RTVFormats[0]=StageScreenEffects.TargetFormat;

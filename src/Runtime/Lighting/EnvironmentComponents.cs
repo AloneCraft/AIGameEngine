@@ -47,6 +47,10 @@ public struct SkyAtmosphere() {
     public float OtherTentTipAltitudeKm=25f;
     public float OtherTentWidthKm=30f;
     public float MultiScatteringFactor=1f;
+    /// <summary>空気遠近：遠くの物が、間の空気でかすむ強さ。距離に掛ける倍率で、Unreal の既定（Aerial Perspective View Distance Scale）は 1。0 なら無し。</summary>
+    public float AerialPerspectiveDistanceScale=0f;
+    /// <summary>空気遠近が始まる距離（km）。</summary>
+    public float AerialPerspectiveStartKm=0.1f;
     /// <summary>太陽円盤の全角直径（度数。UnrealのDirectionalLight Source Angle）。</summary>
     [Angle(AngleUnit.Degrees)]
     public float SunDiskAngleDegrees=0.5357f;
@@ -59,6 +63,8 @@ public struct SkyLight() {
     public float LowerHemisphereR=0f;
     public float LowerHemisphereG=0f;
     public float LowerHemisphereB=0f;
+    /// <summary>カメラからこの距離（メートル）より遠い物の色も、空の光に入れる。絵を貼った空の球で場面を照らすときに使う。0 なら大気だけ。</summary>
+    public float CaptureDistanceMeters=0f;
 }
 /// <summary>露出モデル。Legacyではレンダラー本来の2^-EV100スケールを維持する。</summary>
 public enum ExposureMethod {
@@ -88,6 +94,19 @@ public enum ReflectionMethod {
     /// <summary>Lumen風の反射（スクリーントレース後、距離場とサーフェスキャッシュを使用）。スケーラビリティが許す環境で有効にする。</summary>
     Lumen,
 }
+/// <summary>輪郭のぎざぎざを減らす方法。</summary>
+public enum AntiAliasingMethod {
+    None,
+    /// <summary>完成した絵の輪郭を探して、画素の間をならす（FXAA）。画面 UI の前に掛ける。Windows だけで動く。</summary>
+    Fxaa,
+}
+/// <summary>光のにじみの作り方。</summary>
+public enum BloomMethod {
+    /// <summary>明るさ 1 を超えた分だけを、<see cref="PostProcessVolume.BloomSpread"/> の広さににじませる。</summary>
+    Spread,
+    /// <summary>幅の違う 6 枚のぼけを重ねる（Unreal の Standard と同じ計算）。Windows だけで動く。</summary>
+    Layers,
+}
 /// <summary>
 /// シーン全体に適用する、ボリューム範囲を持たないポストプロセス設定。露出、トーンマッピング、ブルーム、およびUnrealの既定値を使うLumen設定
 ///（ADR-0078/M0111）を含む。Unreal 5.8の4つのテンプレートでも変更せずに使われている（tools/UnrealExport/probe_lumen.py）。
@@ -104,12 +123,69 @@ public struct PostProcessVolume() {
     public float AutoExposureSpeedUp=3f;
     /// <summary>暗いシーンへ向かうヒストグラム適応速度（毎秒、Unrealの既定値は1）。</summary>
     public float AutoExposureSpeedDown=1f;
+    /// <summary>自動露出が、測った平均の輝度を合わせる明るさ。大きいほど明るく写る。既定は K=12.5 の露出計。Unreal は 0.18。</summary>
+    public float AutoExposureMiddleGrey=ExposureSettings.ReflectedLightMeterGrey;
+    /// <summary>自動露出が数えない暗さ（cd/m²）。これより暗い画素は、画面の平均に入れない。0 なら全部数える。Unreal の既定は 2^-8。</summary>
+    public float AutoExposureIgnoreBelow=0f;
+    /// <summary>自動露出が見分ける明るさの上限（cd/m²）。これより明るい画素は、この明るさとして数える。0 なら上限なし。Unreal の既定は 2^4。</summary>
+    public float AutoExposureClampAbove=0f;
+    /// <summary>
+    /// 自動露出が平均する画素の範囲。暗い順に並べた画素の、何％目から何％目まで。同じ値なら測らず、平均の輝度を 1 cd/m² とみなす。
+    /// </summary>
+    public float AutoExposureLowPercent=10f;
+    public float AutoExposureHighPercent=90f;
+    /// <summary>自動露出が、色の 3 成分の平均を輝度とみなすか。いいえなら、目の感度に合わせた重みを使う。Unreal の既定は「はい」。</summary>
+    public bool AutoExposureEqualChannels=false;
     /// <summary>段数で指定する露出補正（UnrealのExposure Compensation／AutoExposureBias）。</summary>
     public float ExposureCompensation=1f;
     public ToneMapperKind ToneMapper=ToneMapperKind.UnrealFilmic;
+    /// <summary>輪郭のぎざぎざを減らす方法。</summary>
+    public AntiAliasingMethod AntiAliasing=AntiAliasingMethod.None;
     public float BloomIntensity=0.675f;
-    /// <summary>にじみの広がり（0～1）。0 なら数画素だけ、大きいほど画面に広く光がにじむ。</summary>
+    /// <summary>にじみの作り方。</summary>
+    public BloomMethod BloomMethod=BloomMethod.Spread;
+    /// <summary>にじみの広がり（0～1）。0 なら数画素だけ、大きいほど画面に広く光がにじむ。<see cref="BloomMethod.Spread"/> で使う。</summary>
     public float BloomSpread=0f;
+    /// <summary>この明るさから、にじみ始める。-1 以下なら、暗い所もすべてにじむ（Unreal の既定）。<see cref="BloomMethod.Layers"/> で使う。</summary>
+    public float BloomThreshold=-1f;
+    /// <summary>どのぼけの幅にも掛ける倍率（Unreal の既定は 4）。<see cref="BloomMethod.Layers"/> で使う。</summary>
+    public float BloomSizeScale=4f;
+    /// <summary>
+    /// 重ねる 6 枚のぼけ。1 枚ごとに「幅,赤,緑,青」を書き、| で区切る。幅は画面の幅に対する％。空なら Unreal の既定の 6 枚。
+    /// <see cref="BloomMethod.Layers"/> で使う。
+    /// </summary>
+    public string BloomLayers="";
+    /// <summary>レンズの中で跳ね返った光の輪の強さ。0 なら無し。にじみがあるときだけ働く。Windows だけで動く。</summary>
+    public float LensFlareIntensity=0f;
+    public float LensFlareTintR=1f;
+    public float LensFlareTintG=1f;
+    public float LensFlareTintB=1f;
+    /// <summary>1 つの光の輪の大きさ（画面の幅に対する％）。</summary>
+    public float LensFlareSize=3f;
+    /// <summary>赤・緑・青の合計（露出の後）がこの明るさ以上の所だけが、光の輪を作る。</summary>
+    public float LensFlareThreshold=8f;
+    /// <summary>光の輪の形の画像。空なら丸。</summary>
+    public string LensFlareShape="";
+    /// <summary>レンズの汚れの画像。明るい所ほど、にじみが強くなる。Windows だけで動く。</summary>
+    public string BloomDirtMask="";
+    /// <summary>レンズの汚れの強さ。にじみの強さとは別に掛かる。</summary>
+    public float BloomDirtIntensity=0f;
+    public float BloomDirtTintR=0.5f;
+    public float BloomDirtTintG=0.5f;
+    public float BloomDirtTintB=0.5f;
+    /// <summary>
+    /// 完成した絵の色を置き換える表の画像。赤を横、緑を縦、青を枚数にした N×N の絵を、横に N 枚並べた物（256×16 など）。
+    /// 範囲が重なる所では、効きの強い 2 つを混ぜる。Windows だけで動く。
+    /// </summary>
+    public string ColorTable="";
+    /// <summary>色の表の効き方（0～1）。残りは元の色のままにする。</summary>
+    public float ColorTableIntensity=1f;
+    /// <summary>
+    /// 画面全体に掛ける材質。素材のパスを、掛ける順に | で区切って書く。<c>素材のパス?名前=1,0,0;名前=2</c> と書くと、値を変えて使う。
+    /// 材質の計算の <c>//@blend Screen</c> の物だけを使える。範囲が重なる所では、優先度の低い範囲の材質から順に、全部を掛ける。
+    /// 同じ計算の材質が 2 つ以上あれば 1 つにまとめて、値を効きの強さで混ぜる。Windows だけで動く。
+    /// </summary>
+    public string Materials="";
     /// <summary>焦点の合う距離（m）。0 なら、どこにも焦点が合う。</summary>
     public float FocusDistanceMeters=0f;
     /// <summary>絞り（F 値）。小さいほど、焦点の外れた所が大きくぼける。</summary>
@@ -120,9 +196,9 @@ public struct PostProcessVolume() {
     public float MotionBlurAmount=0f;
     /// <summary>ぶれの長さの上限（画面の幅に対する％）。</summary>
     public float MotionBlurMaximumPercent=5f;
-    /// <summary>画面の周りを暗くする強さ。</summary>
+    /// <summary>画面の周りを暗くする強さ。値の意味は Unreal の Vignette Intensity と同じ（Unreal の既定は 0.4）。</summary>
     public float VignetteIntensity=0f;
-    /// <summary>画面の周りで、赤と青がずれる強さ。</summary>
+    /// <summary>画面の周りで、赤・緑・青がずれる強さ。値の意味は Unreal の Scene Fringe Intensity と同じ（5 で、赤は端で約 5 ％ずれる）。</summary>
     public float ChromaticAberration=0f;
     /// <summary>フィルムのような粒の強さ。</summary>
     public float FilmGrain=0f;
@@ -134,10 +210,27 @@ public struct PostProcessVolume() {
     public float TintR=1f;
     public float TintG=1f;
     public float TintB=1f;
+    /// <summary>
+    /// 明るさの場所ごとの色の補正。「全体|暗い所|中間|明るい所|境目」と書く。1 つの場所は「鮮やかさ;明暗の差;ガンマ;掛ける色;足す色」で、どれも「赤,緑,青」。
+    /// 境目は輝度で、「暗い所の上の端,明るい所の下の端,明るい所の上の端」（既定は 0.09,0.5,1）。書かない所は変えない。Windows だけで動く。
+    /// </summary>
+    public string ColorGrading="";
     /// <summary>間接光に対するスクリーン空間アンビエントオクルージョンの強度。0でオフ、1はUnrealの既定値0.5。</summary>
     public float AmbientOcclusionIntensity=0.5f;
     /// <summary>ワールド空間でのアンビエントオクルージョン半径（m、Unrealでは200 cm）。</summary>
     public float AmbientOcclusionRadiusMeters=2f;
+    /// <summary>
+    /// 周りの景色の画像。どの面にも一様に足す光になる。影は作らない。横に経度、縦に緯度を取った 1 枚の絵で、小数の画像なら値を輝度（cd/m²）とみなす。
+    /// <see cref="GlobalIlluminationMethod.Lumen"/> のときだけ働く。つやには、Lumen の反射もいる。Windows だけで動く。
+    /// </summary>
+    public string AmbientImage="";
+    /// <summary><see cref="AmbientImage"/> の強さ。0 なら無し。</summary>
+    public float AmbientImageIntensity=0f;
+    public float AmbientImageTintR=1f;
+    public float AmbientImageTintG=1f;
+    public float AmbientImageTintB=1f;
+    /// <summary><see cref="AmbientImage"/> の値を、輝度ではなく、露出を掛けた後の明るさとみなす。露出が変わっても画面での明るさは変わらない（Unreal の Ambient Cubemap と同じ）。</summary>
+    public bool AmbientImageAfterExposure=false;
     public GlobalIlluminationMethod GlobalIlluminationMethod=GlobalIlluminationMethod.Lumen;
     public ReflectionMethod ReflectionMethod=ReflectionMethod.Lumen;
     /// <summary>フレームごとに照明を計算するサーフェスキャッシュのテクセル数を倍率指定（UnrealのLumen Scene Lighting Quality、0.25～4）。</summary>
@@ -195,11 +288,28 @@ public struct PostProcessVolume() {
         Result.MaxEv100=float.Lerp(From.MaxEv100,To.MaxEv100,Weight);
         Result.AutoExposureSpeedUp=float.Lerp(From.AutoExposureSpeedUp,To.AutoExposureSpeedUp,Weight);
         Result.AutoExposureSpeedDown=float.Lerp(From.AutoExposureSpeedDown,To.AutoExposureSpeedDown,Weight);
+        Result.AutoExposureMiddleGrey=float.Lerp(From.AutoExposureMiddleGrey,To.AutoExposureMiddleGrey,Weight);
+        Result.AutoExposureIgnoreBelow=float.Lerp(From.AutoExposureIgnoreBelow,To.AutoExposureIgnoreBelow,Weight);
+        Result.AutoExposureClampAbove=float.Lerp(From.AutoExposureClampAbove,To.AutoExposureClampAbove,Weight);
+        Result.AutoExposureLowPercent=float.Lerp(From.AutoExposureLowPercent,To.AutoExposureLowPercent,Weight);
+        Result.AutoExposureHighPercent=float.Lerp(From.AutoExposureHighPercent,To.AutoExposureHighPercent,Weight);
         Result.ExposureCompensation=float.Lerp(From.ExposureCompensation,To.ExposureCompensation,Weight);
         Result.BloomIntensity=float.Lerp(From.BloomIntensity,To.BloomIntensity,Weight);
+        Result.LensFlareIntensity=float.Lerp(From.LensFlareIntensity,To.LensFlareIntensity,Weight);
+        Result.LensFlareTintR=float.Lerp(From.LensFlareTintR,To.LensFlareTintR,Weight);
+        Result.LensFlareTintG=float.Lerp(From.LensFlareTintG,To.LensFlareTintG,Weight);
+        Result.LensFlareTintB=float.Lerp(From.LensFlareTintB,To.LensFlareTintB,Weight);
+        Result.LensFlareSize=float.Lerp(From.LensFlareSize,To.LensFlareSize,Weight);
+        Result.LensFlareThreshold=float.Lerp(From.LensFlareThreshold,To.LensFlareThreshold,Weight);
+        Result.BloomDirtIntensity=float.Lerp(From.BloomDirtIntensity,To.BloomDirtIntensity,Weight);
+        Result.BloomDirtTintR=float.Lerp(From.BloomDirtTintR,To.BloomDirtTintR,Weight);
+        Result.BloomDirtTintG=float.Lerp(From.BloomDirtTintG,To.BloomDirtTintG,Weight);
+        Result.BloomDirtTintB=float.Lerp(From.BloomDirtTintB,To.BloomDirtTintB,Weight);
         // 焦点は、合わせる側とどこにも合う側の間を混ぜられないので、切り替える。ぼけの大きさは絞りで混ぜる。
         Result.ApertureFStop=float.Lerp(From.ApertureFStop,To.ApertureFStop,Weight);
         Result.BloomSpread=float.Lerp(From.BloomSpread,To.BloomSpread,Weight);
+        Result.BloomThreshold=float.Lerp(From.BloomThreshold,To.BloomThreshold,Weight);
+        Result.BloomSizeScale=float.Lerp(From.BloomSizeScale,To.BloomSizeScale,Weight);
         Result.SensorWidthMillimeters=float.Lerp(From.SensorWidthMillimeters,To.SensorWidthMillimeters,Weight);
         Result.MotionBlurAmount=float.Lerp(From.MotionBlurAmount,To.MotionBlurAmount,Weight);
         Result.MotionBlurMaximumPercent=float.Lerp(From.MotionBlurMaximumPercent,To.MotionBlurMaximumPercent,Weight);
@@ -213,6 +323,10 @@ public struct PostProcessVolume() {
         Result.TintB=float.Lerp(From.TintB,To.TintB,Weight);
         Result.AmbientOcclusionIntensity=float.Lerp(From.AmbientOcclusionIntensity,To.AmbientOcclusionIntensity,Weight);
         Result.AmbientOcclusionRadiusMeters=float.Lerp(From.AmbientOcclusionRadiusMeters,To.AmbientOcclusionRadiusMeters,Weight);
+        Result.AmbientImageIntensity=float.Lerp(From.AmbientImageIntensity,To.AmbientImageIntensity,Weight);
+        Result.AmbientImageTintR=float.Lerp(From.AmbientImageTintR,To.AmbientImageTintR,Weight);
+        Result.AmbientImageTintG=float.Lerp(From.AmbientImageTintG,To.AmbientImageTintG,Weight);
+        Result.AmbientImageTintB=float.Lerp(From.AmbientImageTintB,To.AmbientImageTintB,Weight);
         // Lumen の細かさは、置き場の大きさを変えるので混ぜずに切り替える。色に掛ける値だけを混ぜる。
         Result.LumenDiffuseColorBoost=float.Lerp(From.LumenDiffuseColorBoost,To.LumenDiffuseColorBoost,Weight);
         Result.LumenSkylightLeaking=float.Lerp(From.LumenSkylightLeaking,To.LumenSkylightLeaking,Weight);

@@ -74,7 +74,9 @@
           Inputs="@(AdditionalFiles);$(CgeCookCli);$(CgeDestructionCookModule)" Outputs="$(CgeDestructionCookDirectory).stamp">
     <RemoveDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
     <MakeDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
-    <Exec Condition="'@(CgeDestructionScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeDestructionCookModule)&quot; &quot;%(CgeDestructionScene.FullPath)&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot;" />
+    <!-- One process cooks every scene: starting it and reading the scenes that others place costs more than most cooks. -->
+    <WriteLinesToFile Condition="'@(CgeDestructionScene)' != ''" File="$(CgeDestructionCookDirectory).scenes.txt" Lines="@(CgeDestructionScene->'%(FullPath)')" Overwrite="true" />
+    <Exec Condition="'@(CgeDestructionScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeDestructionCookModule)&quot; &quot;@$(CgeDestructionCookDirectory).scenes.txt&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot;" />
     <Touch Files="$(CgeDestructionCookDirectory).stamp" AlwaysCreate="true" Time="$(_CgeDestructionCookStarted)" />
   </Target>
 

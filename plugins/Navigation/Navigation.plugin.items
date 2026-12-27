@@ -74,7 +74,9 @@
           Inputs="@(AdditionalFiles);$(CgeCookCli);$(CgeNavigationCookModule)" Outputs="$(CgeNavigationCookDirectory).stamp">
     <RemoveDir Condition="'@(CgeNavigationScene)' != ''" Directories="$(CgeNavigationCookDirectory)" />
     <MakeDir Condition="'@(CgeNavigationScene)' != ''" Directories="$(CgeNavigationCookDirectory)" />
-    <Exec Condition="'@(CgeNavigationScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeNavigationCookModule)&quot; &quot;%(CgeNavigationScene.FullPath)&quot; &quot;$(CgeNavigationCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; --content-root &quot;$(CgeModelCookDirectory)&quot;" />
+    <!-- One process cooks every scene: starting it and reading the scenes that others place costs more than most cooks. -->
+    <WriteLinesToFile Condition="'@(CgeNavigationScene)' != ''" File="$(CgeNavigationCookDirectory).scenes.txt" Lines="@(CgeNavigationScene->'%(FullPath)')" Overwrite="true" />
+    <Exec Condition="'@(CgeNavigationScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeNavigationCookModule)&quot; &quot;@$(CgeNavigationCookDirectory).scenes.txt&quot; &quot;$(CgeNavigationCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; --content-root &quot;$(CgeModelCookDirectory)&quot;" />
     <Touch Files="$(CgeNavigationCookDirectory).stamp" AlwaysCreate="true" Time="$(_CgeNavigationCookStarted)" />
   </Target>
 

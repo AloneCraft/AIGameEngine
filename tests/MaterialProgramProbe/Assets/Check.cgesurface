@@ -1,0 +1,17 @@
+//@lighting Unlit
+//@blend Screen
+//@value Want = 0
+// 前に掛けた材質の明るさ（Want）が読めれば緑、違えば赤。画面の下では、床の場所（高さ 0）と奥行きも確かめる。右の端の 1/4 は、前の絵を残す。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    float3 before=DecodeSceneColor(BlendSceneCopy[uint2(m.Pixel)].rgb)/SceneExposure();
+    if(m.ScreenUv.x>0.75){
+        o.Emissive=before;
+        return;
+    }
+    bool same=all(abs(before-Want.x)<0.03*Want.x);
+    if(m.ScreenUv.y>0.9){
+        float away=length(m.WorldPosition-m.CameraPosition)*dot(-m.View,m.CameraForward);
+        same=same&&abs(m.WorldPosition.y)<0.02&&abs(away-m.SceneDepth)<0.02&&m.SceneDepth<50.0;
+    }
+    o.Emissive=same?float3(0.0,1.0,0.0):float3(1.0,0.0,0.0);
+}
