@@ -77,6 +77,18 @@
     "SHA-256": "573f5d6b83af91a54d6d283b7286c2a886804a487b7af1ef43e7ce5b1aadc852",
     "取った日": "2026-12-27"
   },
+  "一宮市/世帯の所得と家族の種類_2022": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077670&fileKind=0",
+    "大きさ": 894951,
+    "SHA-256": "cce63b2a465d5e2891e66b6f373a0d4879fe5c44e27fec7447702b7430781987",
+    "取った日": "2026-12-27"
+  },
+  "一宮市/世帯の収入の種類_2022": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077671&fileKind=0",
+    "大きさ": 966069,
+    "SHA-256": "6ea573a792a8fbaf8e1cbe336444404aca17afd36cec0915c3cdcc16fc08c7bc",
+    "取った日": "2026-12-27"
+  },
   "取っておく/家族の種類と年齢_全員": {
     "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032142517&fileKind=0",
     "大きさ": 27187514,
@@ -113,10 +125,10 @@
     "SHA-256": "29b7c0cbac9937bd9e7f7af2a9c3e4c8d72efa06247a55843a4093f41506bf1e",
     "取った日": "2026-12-27"
   },
-  "取っておく/世帯の所得と家族の種類_2022": {
-    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077670&fileKind=0",
-    "大きさ": 894951,
-    "SHA-256": "cce63b2a465d5e2891e66b6f373a0d4879fe5c44e27fec7447702b7430781987",
+  "取っておく/妻の年齢と世帯の所得と働き方_2022": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077672&fileKind=0",
+    "大きさ": 5580049,
+    "SHA-256": "0075271725253b3c4cae3cefb7effa15d0bd3131af80169131d1b26be2072f3f",
     "取った日": "2026-12-27"
   }
 }
