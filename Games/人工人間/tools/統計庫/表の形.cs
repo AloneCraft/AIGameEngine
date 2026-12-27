@@ -271,7 +271,8 @@ internal sealed class 表の形 {
             var 整えた=整える(齢);
             if(整えた=="総数"){
                 段="";
-            }else if(整えた.StartsWith("0~4",StringComparison.Ordinal)){
+            }else if(整えた.StartsWith("0~4",StringComparison.Ordinal)||整えた.StartsWith("15~19",StringComparison.Ordinal)){
+                // 15 歳以上の人だけの表は、15～19 歳から始まる。
                 段="（再掲）5歳ごと";
             }
             yield return 行 with{ 値=[行.欄(1),段,齢,..行.値.Skip(県の表の値の列)] };

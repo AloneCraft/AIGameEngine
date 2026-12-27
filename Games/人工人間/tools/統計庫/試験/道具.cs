@@ -10,6 +10,7 @@ internal sealed class 仮の所:IDisposable {
 internal static class 作り物 {
     internal const string 配偶="国勢調査2020_年齢と配偶関係";
     internal const string 昔の配偶="国勢調査2010_年齢と配偶関係";
+    internal const string 五年前の配偶="国勢調査2005_年齢と配偶関係";
     internal const string 昔の学歴="国勢調査2010_年齢と学歴";
     internal const string 県の教育="就業構造基本調査2007_年齢と教育_愛知県";
     internal static readonly string 帳簿の所=Path.Combine(AppContext.BaseDirectory,"帳簿");
@@ -31,6 +32,24 @@ internal static class 作り物 {
         }
         足す("総数（15歳以上年齢）",年齢.Length);
         foreach(var 名 in 年齢){ 足す(名,1); }
+        return 行;
+    }
+
+    /// <summary>2005 年の配偶関係の表。男は 15〜19 歳が未婚 9 人と有配偶 1 人、20〜24 歳が未婚 6 人と有配偶 4 人。女はどちらも未婚 5 人と有配偶 5 人。どの組にも、不詳が 1 人いる。人口集中地区の行は、違う数にする。</summary>
+    internal static List<string[]>五年前の配偶の表(){
+        List<string[]>行=[..読む(見本(五年前の配偶)).TakeWhile(static 行=>!行[1].StartsWith("23203",StringComparison.Ordinal))];
+        void 足す(string 番号,string 齢,int 男の未婚,int 男の有配偶,int 女の未婚,int 女の有配偶,int 不詳){
+            string[]値=[..Enumerable.Repeat("",22)];
+            (値[1],値[7])=(番号,齢);
+            int[]数=[男の未婚+男の有配偶+女の未婚+女の有配偶+2*不詳,男の未婚+男の有配偶+不詳,男の未婚,男の有配偶,0,0,女の未婚+女の有配偶+不詳,女の未婚,女の有配偶,0,0];
+            for(var 番=0;番<数.Length;番++){ 値[11+番]=$"{数[番]}"; }
+            行.Add(値);
+        }
+        foreach(var (番号,倍) in new[]{ ("23203**     ",1),("2320300     ",7) }){
+            足す(番号,"総数",15*倍,5*倍,10*倍,10*倍,2*倍);
+            足す(番号,"15～19",9*倍,倍,5*倍,5*倍,倍);
+            足す(番号,"20～24",6*倍,4*倍,5*倍,5*倍,倍);
+        }
         return 行;
     }
 

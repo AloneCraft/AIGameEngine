@@ -49,6 +49,20 @@ internal static class 決め方 {
         return 選んだ;
     }
 
+    /// <summary>くじを引かずに、1 つの候補が選ばれる割合（10 億分の 1）を計算する。</summary>
+    internal static int 割合(ReadOnlySpan<int>見込み,ReadOnlySpan<bool>できる,int 選ぶ番){
+        if(!できる[選ぶ番]){ return 0; }
+        var 最高=int.MinValue;
+        for(var 番=0;番<見込み.Length;番++){
+            if(できる[番]){ 最高=Math.Max(最高,見込み[番]); }
+        }
+        long 合計=0;
+        for(var 番=0;番<見込み.Length;番++){
+            if(できる[番]){ 合計+=重さ(最高-見込み[番]); }
+        }
+        return (int)(重さ(最高-見込み[選ぶ番])*1_000_000_000L/合計);
+    }
+
     /// <summary>最高との差から、くじの重さ。差が「倍になる差」だけ増えるごとに半分になる。</summary>
     internal static long 重さ(int 差){
         var 段=(long)差*16/倍になる差;

@@ -35,15 +35,7 @@ internal static class 振り返り {
             Console.Error.WriteLine($"{WorkerThreads.Variable}=1 を付けて動かす");
             return 2;
         }
-        var 根=Path.Combine(決まり.統計の根,"2010年");
-        // 2010 年以前の所得の表がまだないので、後の年の表を借りている（出典の帳簿に書く）。古い年の表があれば、それを使う。
-        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(Path.Combine(根,"一宮市",$"年齢と所得_{年}.csv")));
-        人口の統計 統計=new(根,所得の年);
-        var 全国=全国の表(Path.Combine(根,"全国"));
-        動態の率 率=new(根,統計,"2005","2003-2007","2007");
-        本命の作り方 作り方=new(統計,new(根,全国.母,全国.年金));
-        var 住民=new 人口[人口の数];
-        Parallel.For(0,人口の数,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>住民[番]=作り方.作る((ulong)番+1));
+        var (住民,率,統計,所得の年)=始まり(人口の数);
         var 結果=new (姿 姿,List<月の記録>記録,SortedDictionary<string,int>悪い)[2][];
         for(var 版=0;版<2;版++){
             var 選ぶ=版==1;
@@ -57,7 +49,7 @@ internal static class 振り返り {
             結果[版]=一つの版;
         }
         結果[0]??=結果[1];
-        var 前=表から(根,統計);
+        var 前=表から(Path.Combine(決まり.統計の根,"2010年"),統計);
         var 後=表から(決まり.統計の根,決まり.統計);
         Console.WriteLine($"2010 年 10 月から {月数} か月。人口 {人口の数} 通り × くじ {くじの数} 通りの平均。所得の表は {所得の年} 年。");
         Console.WriteLine();
@@ -66,6 +58,19 @@ internal static class 振り返り {
         var 悪い=結果.Sum(static 版=>版.Sum(static 一つ=>一つ.悪い.Values.Sum()));
         Console.WriteLine($"つじつまの合わない物: {悪い} 件 {string.Join("、",結果.SelectMany(static 版=>版.SelectMany(static 一つ=>一つ.悪い)).Where(static 組=>組.Value>0).GroupBy(static 組=>組.Key).Select(static 組=>$"{組.Key} {組.Sum(static 一つ=>一つ.Value)}"))}");
         return Convert.ToInt32(悪い>0);
+    }
+
+    /// <summary>2010 年 10 月 1 日の住民と、その時までに分かっていた率。</summary>
+    internal static (人口[]住民,動態の率 率,人口の統計 統計,string 所得の年)始まり(int 人口の数){
+        var 根=Path.Combine(決まり.統計の根,"2010年");
+        // 2010 年以前の所得の表がまだないので、後の年の表を借りている（出典の帳簿に書く）。古い年の表があれば、それを使う。
+        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(Path.Combine(根,"一宮市",$"年齢と所得_{年}.csv")));
+        人口の統計 統計=new(根,所得の年);
+        var 全国=全国の表(Path.Combine(根,"全国"));
+        本命の作り方 作り方=new(統計,new(根,全国.母,全国.年金));
+        var 住民=new 人口[人口の数];
+        Parallel.For(0,人口の数,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>住民[番]=作り方.作る((ulong)番+1));
+        return (住民,new(根,統計,"2005","2003-2007","2007"),統計,所得の年);
     }
 
     private static (string 母,string 年金)全国の表(string 所){

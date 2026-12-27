@@ -149,7 +149,7 @@ int 作る(){
 int 比べる(){
     using var 線=普段.開く();
     int 同じ=0,丸め=0,違う=0;
-    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形")).Concat(書き出し.在学者の学校(線)).Concat(書き出し.使う物(線,帳.開く("CSVの形"),帳.開く("使う版")).SelectMany(static 一つ=>new[]{ (一つ.名,一つ.文),("印/"+一つ.名,一つ.印) }))){
+    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形")).Concat(書き出し.在学者の学校(線)).Concat(書き出し.未婚の変化(線)).Concat(書き出し.使う物(線,帳.開く("CSVの形"),帳.開く("使う版")).SelectMany(static 一つ=>new[]{ (一つ.名,一つ.文),("印/"+一つ.名,一つ.印) }))){
         var 所=Path.Combine(統計の根,名);
         if(!File.Exists(所)){
             違う++;
@@ -183,7 +183,7 @@ int 書き出す(string 先,int?版){
         Directory.CreateDirectory(Path.GetDirectoryName(所)!);
         File.WriteAllText(所,文);
     }
-    foreach(var (名,文) in 書き出し.作る(線,形).Concat(書き出し.在学者の学校(線))){ 書く(名,文); }
+    foreach(var (名,文) in 書き出し.作る(線,形).Concat(書き出し.在学者の学校(線)).Concat(書き出し.未婚の変化(線))){ 書く(名,文); }
     foreach(var (名,文,印) in 写した物){
         書く(名,文);
         書く("印/"+名,印);
