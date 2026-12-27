@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.sequencer-unified/feature.json": "70c81e600b33192c044a0b97b27650d1dc7d0a2e0a0fee0e3b99bde7ae025b9b",
+    "tests/AuthoringTests/DccSequencerUnifiedSpec.cs": "96216dbf4872b8a64559c66882b79bd753157cd8e69397bc08f7a7cb3d84c491"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:48:19Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.sequencer-unified/feature.json",
+        "tests/AuthoringTests/DccSequencerUnifiedSpec.cs"
+      ]
+    }
+  ]
+}

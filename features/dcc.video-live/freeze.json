@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.video-live/feature.json": "977c4a3fd82348fd3271ae7c2361ef67426640d7e649c087f8868c7e1302936e",
+    "tests/AuthoringTests/DccVideoLiveSpec.cs": "a3a48d7e3135d8c38958abaa107f89d060bb1c1b6b3631db530385e66659ce14"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:57:52Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.video-live/feature.json",
+        "tests/AuthoringTests/DccVideoLiveSpec.cs"
+      ]
+    }
+  ]
+}

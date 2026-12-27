@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.graph-common",
+  "purpose": "VFX・3D 形状・材質・音で共通に使う『C# 正本 ↔ ブロック／ノード図』の往復変換と、値だけの変更で再コンパイルを不要にする判定基盤を提供する",
+  "outOfScope": [
+    "Studio のキャンバス描画・ドラッグ操作 UI",
+    "HLSL/WGSL/GLSL のシェーダー出力本体（Phase 1 の dcc.material-csharp で扱う）"
+  ],
+  "invariants": [
+    "C# ソースからブロックと入力ノードを読み取り、一部入力を変更して書き戻しても、触っていない行（コメント・空行・別メソッド）は 1 文字も変わらない",
+    "書き戻した C# を開き直すと、変更後のブロック・ノード図と完全に一致する",
+    "数値・色などの定数リテラル変更だけなら再コンパイル不要（false）、式構造やブロック順が変わった場合は再コンパイル必要（true）と判定する"
+  ],
+  "oracle": [
+    "変更前後 C# ソースの行単位・文字単位の直接差分比較",
+    "Roslyn 構文木による再パース往復一致",
+    "既知の定数変更ケースと構造変更ケースに対する RequiresRecompile 判定"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/共通基盤とUI/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccGraphCommon.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccGraphCommonSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "graph-roundtrip",
+      "stage": 2,
+      "purpose": "C#↔ブロック／ノード図の往復一致、未変更行の不変保証、再コンパイル要否判定が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccGraphCommonSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.geo-core/feature.json": "d94f70db24d7148fea5c998ee5edc8c8b9f0abc586295bea74ef54d319ba077d",
+    "tests/AuthoringTests/DccGeoCoreSpec.cs": "898883538744263ba5de449fcae830b2b1db2a9d3efac42340c0ef7c27866b1d"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:36:18Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.geo-core/feature.json",
+        "tests/AuthoringTests/DccGeoCoreSpec.cs"
+      ]
+    }
+  ]
+}

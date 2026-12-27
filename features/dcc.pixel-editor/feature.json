@@ -1,0 +1,70 @@
+{
+  "feature": "dcc.pixel-editor",
+  "purpose": "2D の世界への一本化に乗る内蔵ドット絵・スプライト編集（非破壊レイヤー、パレット管理・色違い差し替え、対称描画・塗りつぶし、色完全一致検証、固定ティックコマ送り）を提供する",
+  "outOfScope": [
+    "Photoshop 型の筆圧・水彩・写真レタッチ機能",
+    "Windows／Web の 2D 描画パス本体（別途 2D 一本化の機能票で扱う）"
+  ],
+  "invariants": [
+    "不透明画素の色はパレット色と 8 ビット差 0 で完全一致し、パレット外の滲み色が混入しない",
+    "パレットを差し替えるだけで非破壊にカラーバリエーションが切り替わる",
+    "スプライトのコマ番号は描画 FPS に依存せず固定ティック番号だけで決まる"
+  ],
+  "oracle": [
+    "レイヤー合成後の全画素 RGBA8 と手計算期待値の完全一致",
+    "対称描画と塗りつぶし結果の画素座標直接検証",
+    "30/60/144 Hz 相当の同一固定ティックに対するコマ番号一致"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/2Dと動きの統合/lv2.md",
+    "Document/ドット絵の2D/世界への一本化/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccPixelEditor.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccPixelEditorSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "pixel-editor",
+      "stage": 2,
+      "purpose": "非破壊レイヤー・パレット・対称描画・塗りつぶし・固定ティックコマ送りが正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccPixelEditorSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

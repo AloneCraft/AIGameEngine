@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.attributes",
+  "purpose": "3D・2D・音・タイムラインの全分野で使える型付きの統一属性スキーマ、要素間の属性継承、およびビルド時の未使用・制作専用属性の自動除去を提供する",
+  "outOfScope": [
+    "GPU シェーダーバッファへの直接パック（Phase 1 の材質・ジオメトリ側で扱う）",
+    "Studio の属性インスペクター描画 UI"
+  ],
+  "invariants": [
+    "未登録の属性名や型不一致の書き込みは実行前にエラーとして拒否する",
+    "要素間の継承（面→点、ジオメトリ→材質/音など）で属性値と型が失われない",
+    "ビルド時の未使用属性除去では、制作専用属性と参照されない属性が 1 件も残らず、必要な実行時属性だけは完全保持される"
+  ],
+  "oracle": [
+    "既知スキーマに対する正常・異常書き込みの期待結果",
+    "継承前後の属性値と要素 ID の直接比較",
+    "StripUnusedForRuntime 後の残存キー集合と期待集合の完全一致"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/共通基盤とUI/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccAttributes.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccAttributesSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "attributes",
+      "stage": 2,
+      "purpose": "型検査・分野横断の読み書き・継承・未使用属性除去が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccAttributesSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

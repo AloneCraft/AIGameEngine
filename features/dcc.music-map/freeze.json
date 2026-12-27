@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.music-map/feature.json": "940dc1fc2107bf0370782b334ada64c4af4007658c4bc28348c5c88ea7257b85",
+    "tests/AuthoringTests/DccMusicMapSpec.cs": "709cb40381320aff64f92187ca69773b6fc868cca19c84d1d7b2a1a6759adf02"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:57:44Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.music-map/feature.json",
+        "tests/AuthoringTests/DccMusicMapSpec.cs"
+      ]
+    }
+  ]
+}

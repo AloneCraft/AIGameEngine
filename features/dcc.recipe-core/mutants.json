@@ -1,0 +1,62 @@
+[
+  {
+    "id": "skip-determinism-verify",
+    "breaks": "決定論 2 回再生成の照合を行わない",
+    "file": "Authoring/Dcc/DccRecipeCore.cs",
+    "find": "if(VerifyDeterminism){",
+    "replace": "if(false&&VerifyDeterminism){",
+    "caughtBy": [
+      "determinism-and-delta"
+    ]
+  },
+  {
+    "id": "ignore-seed",
+    "breaks": "レシピの種を無視して常に 0 を使う",
+    "file": "Authoring/Dcc/DccRecipeCore.cs",
+    "find": "var Random=new DccRandom(Document.Seed,0u);",
+    "replace": "var Random=new DccRandom(0u,0u);",
+    "caughtBy": [
+      "determinism-and-delta"
+    ]
+  },
+  {
+    "id": "drop-orphaned-delta",
+    "breaks": "貼り先が消えたデルタを隔離せず黙って捨てる",
+    "file": "Authoring/Dcc/DccRecipeCore.cs",
+    "find": "Orphaned.Add(new DccOrphanedDelta(Delta,$\"Target element '{Delta.TargetId}' was not found.\"));",
+    "replace": "",
+    "caughtBy": [
+      "determinism-and-delta"
+    ]
+  },
+  {
+    "id": "match-by-name-instead-of-id",
+    "breaks": "永続 ID ではなく要素名でデルタを探す",
+    "file": "Authoring/Dcc/DccRecipeCore.cs",
+    "find": "if(!ById.TryGetValue(Delta.TargetId,out var Target)){",
+    "replace": "var Target=Elements.FirstOrDefault(Item=>string.Equals(Item.Name,Delta.TargetId.Value,StringComparison.Ordinal));if(Target is null){",
+    "caughtBy": [
+      "determinism-and-delta"
+    ]
+  },
+  {
+    "id": "pack-includes-caches-and-media",
+    "breaks": "ZIP 作成時にキャッシュと生メディアを除外しない",
+    "file": "Authoring/GameArchive.cs",
+    "find": "if(IsExcludedPath(Segments)){",
+    "replace": "if(false&&IsExcludedPath(Segments)){",
+    "caughtBy": [
+      "zip-roundtrip-and-exclusions"
+    ]
+  },
+  {
+    "id": "extract-allows-raw-media",
+    "breaks": "ZIP 展開時に混入したキャッシュと生メディアを除外しない",
+    "file": "Authoring/GameArchive.cs",
+    "find": "if(IsDirectory||IsExcludedPath(Segments.AsSpan(1))){continue;}",
+    "replace": "if(IsDirectory){continue;}",
+    "caughtBy": [
+      "zip-roundtrip-and-exclusions"
+    ]
+  }
+]
