@@ -78,3 +78,13 @@ dotnet run --file tools/統計/取り込む.cs
 ```
 
 結果は、[評価の決め方](../../Document/人工人間/Validation_Lv2.md)と[実装設計](../../Document/人工人間/Architecture.md)に書いた。
+
+2025年の国勢調査での検証。1 行目は記録した予測と同じ値になるかを確かめ、2 行目は採点する（`統計/2025年` は採点だけが読む）。
+
+```bash
+CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 2025年を予測する
+```
+
+```bash
+CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 2025年を採点する
+```
