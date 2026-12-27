@@ -1,0 +1,22 @@
+[
+  {
+    "id": "show-all-tools",
+    "breaks": "対象外の使えない道具もすべて表示してしまう",
+    "file": "Authoring/Dcc/DccUiShell.cs",
+    "find": "if(Tool.Scope==this.CurrentSelection){",
+    "replace": "if(Tool.Scope==this.CurrentSelection||Tool.Id.Length>0){",
+    "caughtBy": [
+      "ui-shell"
+    ]
+  },
+  {
+    "id": "bypass-external-approval",
+    "breaks": "作者の許可なしで外部生成AIを実行してしまう",
+    "file": "Authoring/Dcc/DccUiShell.cs",
+    "find": "if(!Request.AuthorApproved){",
+    "replace": "if(!Request.AuthorApproved&&Request.Prompt.Length<0){",
+    "caughtBy": [
+      "ui-shell"
+    ]
+  }
+]

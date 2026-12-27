@@ -1,0 +1,67 @@
+{
+  "feature": "dcc.style-director",
+  "purpose": "プロジェクト共通の世界観ガイド（Style Guide レシピ）に基づき、3D・2D・材質・音のテイスト外れを自動検査し、1 クリック馴染ませで作品全体の統一感を保つアートディレクター AI 基盤を提供する",
+  "outOfScope": [
+    "主観的な美しさの自動採点（数値化できる色・彩度・輪郭・密度・ラウドネス・リバーブ帯域に限定する）"
+  ],
+  "invariants": [
+    "世界観ガイドの基準帯域から外れた彩度・明度・輪郭幅・情報密度・ラウドネス・リバーブを確実に違反として報告する",
+    "基準内の素材は違反 0 件で合格になる",
+    "1 クリック馴染ませ（Harmonize）を適用した結果を再監査すると、違反が 0 件になる"
+  ],
+  "oracle": [
+    "基準帯域の境界値・外れ値に対する違反種別と逸脱量の手計算期待値",
+    "Harmonize 適用後の再監査結果（違反件数 0）"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/共通基盤とUI/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccStyleDirector.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccStyleDirectorSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "style-director",
+      "stage": 2,
+      "purpose": "外れ値検出・基準内合格・1 クリック馴染ませが正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccStyleDirectorSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

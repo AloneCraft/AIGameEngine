@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:29:20Z",
+  "sourceFingerprint": "16befbf5596f519a9d2090c61a709e9f9c003be7c7e9141f0d7a07a3a722d9db",
+  "freezeFingerprint": "701d6ad33546401de9a8d298b415166a98164d03b55f60282ecf571b1b6d7da9",
+  "checks": [
+    "build",
+    "graph-roundtrip"
+  ],
+  "mutants": [
+    "corrupt-untouched-line",
+    "always-recompile"
+  ]
+}
