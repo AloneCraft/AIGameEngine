@@ -1,0 +1,94 @@
+[
+  {
+    "id": "gravity-mirrored",
+    "breaks": "1.0 の重力の向きが左右逆になる",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "new(-Direction.X,Direction.Y,Direction.Z),Number(Link,\"dragForce\"",
+    "replace": "new(Direction.X,Direction.Y,Direction.Z),Number(Link,\"dragForce\"",
+    "caughtBy": [
+      "import",
+      "game"
+    ]
+  },
+  {
+    "id": "legacy-collider-mirrored",
+    "breaks": "0.x の当たりの前後が逆になる",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "Number(Value,\"y\",0f),Number(Value,\"z\",0f)):Vector3.Zero;",
+    "replace": "Number(Value,\"y\",0f),-Number(Value,\"z\",0f)):Vector3.Zero;",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "legacy-roots-only",
+    "breaks": "0.x で指定した骨だけを揺らし、その先を揺らさない",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "Waiting.Push(Below[Index]);",
+    "replace": "Waiting.TryPeek(out _);",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "bones-not-joints",
+    "breaks": "揺れる骨を骨格の関節にしない",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "Document=SkeletonClosure.Include(Document,Joints.",
+    "replace": "_=SkeletonClosure.Include(Document,Joints.",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "stretches",
+    "breaks": "骨の長さを保たない",
+    "file": "src/Runtime/Animation/SpringBoneSolver.cs",
+    "find": "return Head+Out*(Length/Size);",
+    "replace": "return Tail;",
+    "caughtBy": [
+      "solver"
+    ]
+  },
+  {
+    "id": "no-collision",
+    "breaks": "当たりで押し出さない",
+    "file": "src/Runtime/Animation/SpringBoneSolver.cs",
+    "find": "if(Distance<Least&&Distance>1e-6f){",
+    "replace": "if(Distance<0f&&Distance>1e-6f){",
+    "caughtBy": [
+      "solver"
+    ]
+  },
+  {
+    "id": "motion-ignored",
+    "breaks": "モデルを動かしても揺れない",
+    "file": "src/Runtime/Animation/SpringBoneSolver.cs",
+    "find": "if(Moved!=Matrix4x4.Identity){",
+    "replace": "if(Moved!=Matrix4x4.Identity&&this.Count<0){",
+    "caughtBy": [
+      "solver",
+      "game"
+    ]
+  },
+  {
+    "id": "frame-stepped",
+    "breaks": "画面の更新ごとに 1 回進め、速さで揺れ方が変わる",
+    "file": "src/Runtime/Animation/SpringBoneSolver.cs",
+    "find": "var Steps=(int)(this.Waiting/Step+0.001f);",
+    "replace": "var Steps=1;",
+    "caughtBy": [
+      "solver"
+    ]
+  },
+  {
+    "id": "system-idle",
+    "breaks": "ゲームの中で揺れを計算しない",
+    "file": "src/Runtime/Animation/SpringBones.cs",
+    "find": "Springs.Solver.Advance(Pose,",
+    "replace": "if(Settings.Stiffness<0f)Springs.Solver.Advance(Pose,",
+    "caughtBy": [
+      "game"
+    ]
+  }
+]

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Text.Json;
+using CSharpGameEngine.Content.Models;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Cooking;
 using CSharpGameEngine.Import.Models;
@@ -40,6 +41,8 @@ internal sealed class VrmImport(JsonElement Json,Func<int,int>NodeOfSource,Func<
         Document=Expressions(Document,Vrm,Modern);
         // 1.0 は glTF の +Z、0.x は -Z を向く。エンジンの前は、座標系を直した後の -Z の側なので、1.0 だけ回す。
         if(Modern){ Document=TurnAround(Document); }
+        // 骨を足すと関節の番号が変わるので、番号で指す人型の割り当てより先に足す。
+        Document=Springs(Document,Extensions,Vrm,Modern);
         return Humanoid(Document,Vrm,Modern);
     }
     private static InterchangeLicense License(JsonElement Vrm,bool Modern){
@@ -185,6 +188,95 @@ internal sealed class VrmImport(JsonElement Json,Func<int,int>NodeOfSource,Func<
         for(var Node=Mapped.Any(static Value=>Value.Bone==HumanoidBone.Hips)?Hips.Node:-1;Node>=0;Node=Document.Nodes[Node].ParentIndex){ World*=Document.Nodes[Node].Local.ToMatrix(); }
         var Avatar=new InterchangeAvatar(0,0,[..Mapped.Select(Value=>new InterchangeHumanBone(Value.Bone,Joints.IndexOf(Value.Node)))],ReferencePoseKind.TPose,[],MathF.Max(0f,World.Translation.Y),"VRM",[]);
         return Document with { Rig=new([Avatar]) };
+    }
+    /// <summary>揺れものの設定を、エンジンの座標にして持たせる。揺れる骨、当たりの付く骨、基準の骨は、骨格の関節にする。</summary>
+    private InterchangeDocument Springs(InterchangeDocument Document,JsonElement Extensions,JsonElement Vrm,bool Modern){
+        if(Document.Skins.Length==0){ return Document; }
+        List<ModelSpringJoint>Joints=[];
+        List<ModelSpringCollider>Colliders=[];
+        List<int[]>Groups=[];
+        var Used=new HashSet<int>();
+        ImmutableArray<int>Against(JsonElement Value)=>Value.TryGetProperty("colliderGroups",out var Indices)
+            ?[..Indices.EnumerateArray().Select(static Index=>Index.GetInt32()).Where(Index=>Index>=0&&Index<Groups.Count).SelectMany(Index=>Groups[Index]).Distinct()]:[];
+        int Center(JsonElement Value)=>Value.TryGetProperty("center",out var Found)&&Found.GetInt32()>=0?NodeOfSource(Found.GetInt32()):-1;
+        if(Modern){
+            if(!Extensions.TryGetProperty("VRMC_springBone",out var Spring)){ return Document; }
+            // 1.0 の座標は glTF のもの。ノードから見た位置は前後だけ、世界の向きは左右だけが、エンジンと違う。
+            static Vector3 Local(Vector3 Value)=>new(Value.X,Value.Y,-Value.Z);
+            if(Spring.TryGetProperty("colliders",out var Sources)){
+                foreach(var Source in Sources.EnumerateArray()){
+                    var Shape=Source.GetProperty("shape");
+                    var Capsule=Shape.TryGetProperty("capsule",out var Form);
+                    if(!Capsule){ Form=Shape.GetProperty("sphere"); }
+                    var Offset=Local(Point(Form,"offset",Vector3.Zero));
+                    Colliders.Add(new(NodeOfSource(Source.GetProperty("node").GetInt32()),Offset,Capsule?Local(Point(Form,"tail",Vector3.Zero)):Offset,Number(Form,"radius",0f)));
+                }
+            }
+            if(Spring.TryGetProperty("colliderGroups",out var Sets)){
+                foreach(var Set in Sets.EnumerateArray()){ Groups.Add([..Set.GetProperty("colliders").EnumerateArray().Select(static Index=>Index.GetInt32())]); }
+            }
+            if(Spring.TryGetProperty("springs",out var Chains)){
+                foreach(var Chain in Chains.EnumerateArray()){
+                    var Links=Chain.TryGetProperty("joints",out var Array)?Array.EnumerateArray().ToArray():[];
+                    // 列の最後は先端の位置にだけ使う。
+                    for(var Index=0;Index+1<Links.Length;Index++){
+                        var Link=Links[Index];
+                        var Node=NodeOfSource(Link.GetProperty("node").GetInt32());
+                        if(!Used.Add(Node)){ continue; }
+                        var Direction=Point(Link,"gravityDir",-Vector3.UnitY);
+                        Joints.Add(new(Node,NodeOfSource(Links[Index+1].GetProperty("node").GetInt32()),Number(Link,"stiffness",1f),Number(Link,"gravityPower",0f),
+                            new(-Direction.X,Direction.Y,Direction.Z),Number(Link,"dragForce",0.5f),Number(Link,"hitRadius",0f),Center(Chain),Against(Chain)));
+                    }
+                }
+            }
+        } else {
+            if(!Vrm.TryGetProperty("secondaryAnimation",out var Spring)){ return Document; }
+            // 0.x の当たりの位置と向きは Unity の座標で書かれていて、エンジンの座標と同じになる。
+            if(Spring.TryGetProperty("colliderGroups",out var Sets)){
+                foreach(var Set in Sets.EnumerateArray()){
+                    var Node=NodeOfSource(Set.GetProperty("node").GetInt32());
+                    List<int>Members=[];
+                    foreach(var Source in Set.GetProperty("colliders").EnumerateArray()){
+                        var Offset=Source.TryGetProperty("offset",out var Value)?new Vector3(Number(Value,"x",0f),Number(Value,"y",0f),Number(Value,"z",0f)):Vector3.Zero;
+                        Members.Add(Colliders.Count);
+                        Colliders.Add(new(Node,Offset,Offset,Number(Source,"radius",0f)));
+                    }
+                    Groups.Add([..Members]);
+                }
+            }
+            if(Spring.TryGetProperty("boneGroups",out var Sections)){
+                var Nodes=Json.GetProperty("nodes");
+                foreach(var Section in Sections.EnumerateArray()){
+                    if(!Section.TryGetProperty("bones",out var Roots)){ continue; }
+                    var Direction=Section.TryGetProperty("gravityDir",out var Value)?new Vector3(Number(Value,"x",0f),Number(Value,"y",-1f),Number(Value,"z",0f)):-Vector3.UnitY;
+                    var Waiting=new Stack<int>(Roots.EnumerateArray().Select(static Index=>Index.GetInt32()).Reverse());
+                    // 指定した骨から先のすべての骨が揺れる。
+                    while(Waiting.Count>0){
+                        var Source=Waiting.Pop();
+                        var Node=NodeOfSource(Source);
+                        if(!Used.Add(Node)){ continue; }
+                        var Below=Nodes[Source].TryGetProperty("children",out var Children)?Children.EnumerateArray().Select(static Index=>Index.GetInt32()).Where(Index=>!Nodes[Index].TryGetProperty("mesh",out _)).ToArray():[];
+                        Joints.Add(new(Node,Below.Length>0?NodeOfSource(Below[0]):-1,Number(Section,"stiffiness",1f),Number(Section,"gravityPower",0f),
+                            Direction,Number(Section,"dragForce",0.4f),Number(Section,"hitRadius",0.02f),Center(Section),Against(Section)));
+                        for(var Index=Below.Length-1;Index>=0;Index--){ Waiting.Push(Below[Index]); }
+                    }
+                }
+            }
+        }
+        if(Joints.Count==0){ return Document; }
+        if(Joints.Count>ModelSpringBones.Maximum||Colliders.Count>ModelSpringBones.Maximum){
+            Warn("IMP147","The model has more spring bones or colliders than the engine reads; they do not sway.");
+            return Document;
+        }
+        Document=SkeletonClosure.Include(Document,Joints.SelectMany(static Joint=>new[]{ Joint.Node,Joint.Tail,Joint.Center })
+            .Concat(Colliders.Select(static Collider=>Collider.Node)).Where(static Node=>Node>=0).Distinct());
+        var Block=new ModelSpringBones([..Joints],[..Colliders]).Write();
+        return Document with { RuntimeBlocks=Document.RuntimeBlocks.Add(new(Block.Schema,Block.Payload)) };
+    }
+    private static float Number(JsonElement Value,string Name,float Default)=>Value.TryGetProperty(Name,out var Found)&&Found.ValueKind==JsonValueKind.Number?Found.GetSingle():Default;
+    private static Vector3 Point(JsonElement Value,string Name,Vector3 Default){
+        if(!Value.TryGetProperty(Name,out var Found)||Found.ValueKind!=JsonValueKind.Array||Found.GetArrayLength()<3){ return Default; }
+        return new(Found[0].GetSingle(),Found[1].GetSingle(),Found[2].GetSingle());
     }
     private static string Text(JsonElement Value,string Name)=>Value.TryGetProperty(Name,out var Found)&&Found.ValueKind==JsonValueKind.String?Found.GetString()!:string.Empty;
 }

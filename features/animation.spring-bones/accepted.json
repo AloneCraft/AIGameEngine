@@ -1,0 +1,24 @@
+{
+  "utc": "2026-12-27T12:53:56Z",
+  "sourceFingerprint": "30759ee4a3aac18ac3c69ac6953dfe47f441142eef1869a90d489b71c841f538",
+  "freezeFingerprint": "5a1199cad86f9f944c1691deea8c423228daec016442d85ffaff67c6e099c9f1",
+  "checks": [
+    "build-tests",
+    "build-solver",
+    "build-probe",
+    "import",
+    "solver",
+    "game"
+  ],
+  "mutants": [
+    "gravity-mirrored",
+    "legacy-collider-mirrored",
+    "legacy-roots-only",
+    "bones-not-joints",
+    "stretches",
+    "no-collision",
+    "motion-ignored",
+    "frame-stepped",
+    "system-idle"
+  ]
+}

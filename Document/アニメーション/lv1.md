@@ -11,7 +11,7 @@
 | 骨の動き | glTF の骨とクリップを読み、補間して再生する（[`AnimationClip`](../../src/Runtime/Animation/AnimationClip.cs)） |
 | 歩きと走り | 8 方向の動きを混ぜる `Locomotion`。ジャンプ、落下、着地も扱う |
 | 足の接地 | 地面に足を合わせる計算（[`FootIk`](../../src/Runtime/Animation/FootIk.cs)） |
-| VRM の読み込み | VTuber 用の人型モデルを、表情、人型の骨、トゥーンの陰影つきで読む（[VRM の読み込み](VRMの読み込み/lv2.md)） |
+| VRM の読み込み | VTuber 用の人型モデルを、表情、人型の骨、トゥーンの陰影つきで読み、髪や服の端を揺らす（[VRM の読み込み](VRMの読み込み/lv2.md)） |
 | 一人称の腕 | 専用の骨組み（[`FirstPersonRig`](../../src/Runtime/Animation/FirstPersonRig.cs)） |
 | データの形 | 表情（モーフ）、動きの合図、体の移動量（ルートモーション）を入れる場所が[モデルのデータ](../../src/Engine/Content/Models/ModelData.cs)にある |
 

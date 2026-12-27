@@ -59,6 +59,7 @@
   <Project Path="tests/ToonProbe/ToonProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RagdollProbe/RagdollProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/SkinnedClothProbe/SkinnedClothProbe.csproj"><Build Project="false" /></Project>
+    <Project Path="tests/SpringBoneProbe/SpringBoneProbe.csproj"><Build Project="false" /></Project>
     <Project Path="tests/VrmProbe/VrmProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RestoreProbe/RestoreProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/BehaviorGraphProbe/BehaviorGraphProbe.csproj"><Build Project="false" /></Project>

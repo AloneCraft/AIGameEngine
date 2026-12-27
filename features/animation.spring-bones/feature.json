@@ -1,0 +1,255 @@
+{
+  "feature": "animation.spring-bones",
+  "purpose": "VRM に入っている揺れもの（髪、服の端など）を、モデルの設定どおりに揺らす。当たりの球とカプセルで体にめり込みにくくする",
+  "outOfScope": [
+    "揺れる骨どうしの当たり",
+    "VRMC_springBone の拡張の当たり（内側の当たり、平面）",
+    "揺れものの値を場面の画面で骨ごとに変えること",
+    "視線の追従とコンストレイント"
+  ],
+  "invariants": [
+    "SpringBones を付けない人物の骨は動かさない",
+    "見た目だけで、ゲームの状態には影響しない",
+    "骨の長さは変わらない",
+    "アニメーションの姿勢は書き換えない"
+  ],
+  "oracle": [
+    "VRM の仕様の参照実装と同じ手順。垂れた形は、元の向きへ戻る力と重力の和の向きとして手で計算できる。髪の先は下へ 0.187m、左へ 0.056m、前へ 0.057m 動く",
+    "自分で組み立てた骨の列を、重力だけ、当たりだけ、モデルを動かすなどの条件で進めて、位置と長さを比べる",
+    "ゲームのビルドが焼いた VRM を、生成した実行順序のまま画面なしで動かす",
+    "実在の見本 2 体を同じように動かして、確認用の簡単な描画で目で見る。リポジトリには入れない"
+  ],
+  "needsAuthor": [
+    {
+      "question": "VRoid などで作った VRM モデルを読み込めるようにするか（髪とスカートの揺れは 2 段目として予告した）",
+      "answer": "VRMの読み込みを作る"
+    }
+  ],
+  "documents": [
+    "Document/アニメーション/VRMの読み込み/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Animation/SpringBoneSolver.cs",
+    "src/Runtime/Animation/SpringBones.cs",
+    "src/Engine/Content/Models/ModelSpringBones.cs",
+    "src/Import/Gltf/VrmImport.cs"
+  ],
+  "frozen": [
+    "tests/取り込みのテスト/SpringSample.cs",
+    "tests/取り込みのテスト/VrmSpringImportSpec.cs",
+    "tests/ECSのテスト/SpringBoneSolverSpec.cs",
+    "tests/SpringBoneProbe/Probe.cs",
+    "tests/SpringBoneProbe/Assets/Hair.vrm",
+    "tests/SpringBoneProbe/Assets/HairLegacy.vrm"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "取り込みの試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/取り込みのテスト/取り込みのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "import",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "揺れる骨、当たり、設定の値が、1.0 と 0.x の両方で手で計算した値になる",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/取り込みのテスト/取り込みのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~VrmSpringImportSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 8,
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-solver",
+      "stage": 1,
+      "purpose": "計算の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "solver",
+      "needs": [
+        "build-solver"
+      ],
+      "stage": 2,
+      "purpose": "垂れ方、揺れて戻ること、当たり、基準の骨、刻み、重力の向きが正しい",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~SpringBoneSolverSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 8,
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "髪の骨を持つ VRM を置いた小さなゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/SpringBoneProbe/SpringBoneProbe.csproj",
+        "--nologo",
+        "-c",
+        "Release",
+        "-p:EnableWindowsTargeting=true",
+        "-m:8"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "game",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "ゲームとして動かすと、髪が垂れ、動かすと遅れ、止めると戻る",
+      "run": [
+        "dotnet",
+        "tests/SpringBoneProbe/bin/Release/net10.0-windows10.0.19041.0/win-x64/SpringBoneProbe.dll",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "modernFell",
+          "op": "ge",
+          "value": 0.177
+        },
+        {
+          "measure": "modernFell",
+          "op": "le",
+          "value": 0.197
+        },
+        {
+          "measure": "modernLeft",
+          "op": "ge",
+          "value": 0.046
+        },
+        {
+          "measure": "modernLeft",
+          "op": "le",
+          "value": 0.066
+        },
+        {
+          "measure": "modernForward",
+          "op": "ge",
+          "value": 0.047
+        },
+        {
+          "measure": "modernForward",
+          "op": "le",
+          "value": 0.067
+        },
+        {
+          "measure": "modernLag",
+          "op": "ge",
+          "value": 0.1
+        },
+        {
+          "measure": "modernReturned",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "modernLengthError",
+          "op": "le",
+          "value": 0.0001
+        },
+        {
+          "measure": "modernUnchanged",
+          "op": "le",
+          "value": 0.0001
+        },
+        {
+          "measure": "modernErrors",
+          "value": 0
+        },
+        {
+          "measure": "legacyFell",
+          "op": "ge",
+          "value": 0.177
+        },
+        {
+          "measure": "legacyFell",
+          "op": "le",
+          "value": 0.197
+        },
+        {
+          "measure": "legacyLeft",
+          "op": "ge",
+          "value": 0.046
+        },
+        {
+          "measure": "legacyLeft",
+          "op": "le",
+          "value": 0.066
+        },
+        {
+          "measure": "legacyForward",
+          "op": "ge",
+          "value": 0.047
+        },
+        {
+          "measure": "legacyForward",
+          "op": "le",
+          "value": 0.067
+        },
+        {
+          "measure": "legacyLag",
+          "op": "ge",
+          "value": 0.1
+        },
+        {
+          "measure": "legacyReturned",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "legacyLengthError",
+          "op": "le",
+          "value": 0.0001
+        },
+        {
+          "measure": "legacyUnchanged",
+          "op": "le",
+          "value": 0.0001
+        },
+        {
+          "measure": "legacyErrors",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

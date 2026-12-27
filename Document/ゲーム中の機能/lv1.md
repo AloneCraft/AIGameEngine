@@ -54,6 +54,7 @@
 | 炎と煙（流れの計算） | `GasVolume、GasEmitter、SoftCollider` |
 | 風になびく布 | `Cloth、SoftCollider` |
 | キャラクターの服や髪を揺らし、体と重ならないようにする | `SkinnedCloth、SoftCollider` |
+| VRM の髪や服の端を、モデルの設定どおりに揺らす | `SpringBones` |
 | 壊れた所から土けむり（壊れた知らせ） | `DestructibleState（BreakSerial、LastBreakPosition）` |
 | 光を受ける煙 | `GpuParticles（Look=Smoke）` |
 | 渦に集まる 20 万個 | `GpuParticles（Attraction、Vortex）` |

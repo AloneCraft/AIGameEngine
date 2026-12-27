@@ -1,0 +1,36 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/animation.spring-bones/feature.json": "14e92407c995eb3ed213ac713ce0758d6907027ee0e16510369c9936150b36f0",
+    "tests/ECSのテスト/SpringBoneSolverSpec.cs": "8da2a6d9cf87ea6c8ceb7092e8ce87246ccbe40234aaf5955d743905c7ac9a17",
+    "tests/SpringBoneProbe/Assets/Hair.vrm": "d4dd80b141f5990fd009a898fb344a11342550d3a68e71974153fc0ed423c34a",
+    "tests/SpringBoneProbe/Assets/HairLegacy.vrm": "6902a624b94163880353d1519e99dd0b371989e4031b87fb3af32e27e2a4cc47",
+    "tests/SpringBoneProbe/Probe.cs": "99beff8846a1ccbcfb39a93fc28a3d50fae2d0f1dc08c81b59c9d34cfe84479e",
+    "tests/取り込みのテスト/SpringSample.cs": "eba77617a75ece70d0af4a66f612113043ebfeabdce6825b592a59774de79c74",
+    "tests/取り込みのテスト/VrmSpringImportSpec.cs": "8fd6b9fc9689d42529707ac08bbf0114627ec4f10b01787afef58cd9a3745b9b"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T12:38:18Z",
+      "mode": "existing",
+      "reason": "最初の固定。実装の後で、仕様の手順と手で計算した値の検査を置いた",
+      "changedFiles": [
+        "features/animation.spring-bones/feature.json",
+        "tests/ECSのテスト/SpringBoneSolverSpec.cs",
+        "tests/SpringBoneProbe/Assets/Hair.vrm",
+        "tests/SpringBoneProbe/Assets/HairLegacy.vrm",
+        "tests/SpringBoneProbe/Probe.cs",
+        "tests/取り込みのテスト/SpringSample.cs",
+        "tests/取り込みのテスト/VrmSpringImportSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T12:50:14Z",
+      "mode": "existing",
+      "reason": "重力の入口の検査（physics.gravity-query）が、揺れものの垂れる量の名前 Gravity を重力の計算とみなした。名前を Sag に直したので、試験の読む名前を 1 か所合わせる。期待する値は変えていない",
+      "changedFiles": [
+        "tests/取り込みのテスト/VrmSpringImportSpec.cs"
+      ]
+    }
+  ]
+}
