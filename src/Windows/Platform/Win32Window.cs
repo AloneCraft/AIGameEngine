@@ -266,11 +266,11 @@ public sealed unsafe class Win32Window:IDisposable {
         this.InputAdapter.RecordMouseDelta(DeltaX,DeltaY);
     }
 
-    /// <summary>クライアント領域のピクセル座標で表すカーソル位置。位置を読み取れない場合はfalse。</summary>
+    /// <summary>クライアント領域のピクセル座標で表すカーソル位置。位置を読み取れない場合と、<see cref="Win32WindowOptions.IgnoreDeviceInput"/>の場合はfalse。</summary>
     public bool TryGetCursorClient(out int X,out int Y){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         POINT Point;
-        if(!GetCursorPos(&Point)||!ScreenToClient(this.Hwnd,&Point)){
+        if(this.IgnoreDeviceInput||!GetCursorPos(&Point)||!ScreenToClient(this.Hwnd,&Point)){
             X=0;
             Y=0;
             return false;

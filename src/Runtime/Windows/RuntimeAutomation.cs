@@ -74,7 +74,7 @@ public sealed class RuntimeAutomation {
         }
         throw new InvalidOperationException($"{TextVariable} is invalid: '{Name}' is not an editing key.");
     }
-    /// <summary>スクリプトで指定するカーソル位置。クライアント領域に対する<c>x,y</c>の割合（0～1、左上を原点）。途中で動かすときは、<c>0.5,0.5;200:0.6,0.5</c> のように、動かす表示フレームの番号を前に付けて <c>;</c> で足す。これを使う実行では実カーソルを読み取らない。</summary>
+    /// <summary>スクリプトで指定するカーソル位置。クライアント領域に対する<c>x,y</c>の割合（0～1、左上を原点）。途中で動かすときは、<c>0.5,0.5;200:0.6,0.5</c> のように、動かす表示フレームの番号を前に付けて <c>;</c> で足す。自動実行では実カーソルを読み取らないので、書かなければ、カーソルは領域の外にある。</summary>
     public const string CursorVariable="CGE_AUTOMATION_CURSOR";
     /// <summary>
     /// デバッグビュー：<c>r,u,f,yawDegrees,pitchDegrees</c>。シーンカメラを置き換え、カメラがぶら下がるEntityからのワールド空間オフセット位置に配置する。Yaw（U軸
@@ -225,7 +225,6 @@ public sealed class RuntimeAutomation {
     /// <summary>ゲームがこれまでに要求したサウンド（ADR-0077）と、デバイスが実際に開始した数。検証時にレポートから読み取る。</summary>
     private int AudioRequests;
     private int AudioStarted;
-    /// <summary>クライアント領域に対する割合で表したスクリプトカーソル。nullなら実カーソルを使う。</summary>
     internal float[]?CameraOverride { get;}=ParseCameraOverride(Environment.GetEnvironmentVariable(CameraVariable));
     private static float[]?ParseCameraOverride(string?Text){
         var Parts=(Text??string.Empty).Split(',',StringSplitOptions.TrimEntries);
@@ -236,6 +235,7 @@ public sealed class RuntimeAutomation {
         }
         return Values;
     }
+    /// <summary>クライアント領域に対する割合で表したスクリプトカーソル。nullなら、カーソルは領域の外にある。</summary>
     internal (float X,float Y)? ScriptedCursor=>this.CursorMoves.LastOrDefault(Move=>Move.Frame<=this.PresentedFrames).At;
     private readonly (int Frame,(float X,float Y)?At)[]CursorMoves=ParseCursorMoves(Environment.GetEnvironmentVariable(CursorVariable));
     private static (int Frame,(float X,float Y)?At)[]ParseCursorMoves(string?Text){

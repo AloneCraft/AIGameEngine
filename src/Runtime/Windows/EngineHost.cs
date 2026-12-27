@@ -215,7 +215,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     public Picking Picking=>this.PickingStorage??=new Picking(this);
     /// <summary>
     /// このフレームのポインター。自動検証の <c>CGE_AUTOMATION_CURSOR</c> があればそれ、なければウィンドウ上の実際のカーソル。
-    /// ウィンドウが無い、領域の外にあるときは <c>Inside</c> が false。
+    /// ウィンドウが無い、領域の外にある、自動検証で場所を決めていないときは <c>Inside</c> が false。
     /// </summary>
     public CSharpGameEngine.Input.Pointer Cursor{
         get{
