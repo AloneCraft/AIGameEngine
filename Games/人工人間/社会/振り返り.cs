@@ -37,8 +37,6 @@ internal static class 振り返り {
             return 2;
         }
         var 根=Path.Combine(決まり.統計の根,"2010年");
-        // 2010 年以前の所得の表がまだないので、後の年の表を借りている（出典の帳簿に書く）。古い年の表があれば、それを使う。
-        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(Path.Combine(根,"一宮市",$"年齢と所得_{年}.csv")));
         人口の統計 統計=new(根,所得の年);
         var 全国=全国の表(Path.Combine(根,"全国"));
         動態の率 率=new(根,統計,"2005","2003-2007");
@@ -69,11 +67,14 @@ internal static class 振り返り {
         return Convert.ToInt32(悪い>0);
     }
 
+    /// <summary>2010 年より前で一番新しい、所得の表の年。</summary>
+    private const string 所得の年="2007";
+
     /// <summary>2010 年の世界で、性と年齢ごとに、働く、探す、家にいる、学校にいる人の割合を、毎年数える。働く割合の外れの理由を調べる時に使う。</summary>
-    internal static int 働きを調べる(int 月数){
-        var (住民,率)=二〇一〇年();
-        using 世界 世界=new(住民,1,2010,率,true);
-        Console.WriteLine($"家にいる人が 1 か月に働くことを考える割合（百分の）: {string.Join(" ",決まり.版(世界.市.版).暮らし.働くことを考える.Select(static 値=>$"{値/1e7:F1}"))}、働く側の定数: {string.Join(" ",決まり.版(世界.市.版).暮らし.働く側の定数)}");
+    internal static int 働きを調べる(int 月数,int 始めの年=2010){
+        var (住民,率)=始めの住民(始めの年);
+        using 世界 世界=new(住民,1,始めの年,率,true);
+        Console.WriteLine($"家にいる人が 1 か月に働くことを考える割合（百分の）: {string.Join(" ",決まり.版(世界.市.版).暮らし.働くことを考える(率.働く見込みの動き(0),率.働く見込みの動き(12)).Select(static 値=>$"{値/1e7:F1}"))}、働く側の定数: {string.Join(" ",決まり.版(世界.市.版).暮らし.働く側の定数)}、出産の後の定数: {string.Join(" ",決まり.版(世界.市.版).暮らし.出産の後の定数)}");
         Console.WriteLine("| 月 | 性 | 年齢 | 人 | 働く | 探す | 家にいる | 学校（うち働く） |");
         Console.WriteLine("|---|---|---|---|---|---|---|---|");
         for(var 月=0;月<=月数;月+=12){
@@ -95,9 +96,41 @@ internal static class 振り返り {
                     Console.WriteLine($"| {月} | {人口の統計.性の名[性][2..]} | {区切り[区]}〜 | {数[性,区,0]:N0} | {割合(2)} | {割合(3)} | {割合(4)} | {割合(1)}（{割合(5)}） |");
                 }
             }
+            母の働き(世界);
             世界.進める(12);
         }
         return 0;
+    }
+
+    /// <summary>25〜44 歳の女性を、夫と住むかと、末の子の年齢で分け、人数と、働くか探す人の割合を出す。</summary>
+    private static void 母の働き(世界 世界){
+        string[]組=["夫と住まない","夫と住み、子なし","末の子 0 歳","末の子 1〜2 歳","末の子 3〜5 歳","末の子 6 歳から"];
+        var 数=new int[4,組.Length,2];
+        foreach(var (_,人) in 世界.家族()){
+            var 末=int.MaxValue;
+            foreach(var 一人 in 人){
+                if(一人.暮らし.役==(byte)役.子){ 末=Math.Min(末,一人.身元.年齢(世界.月)); }
+            }
+            foreach(var 一人 in 人){
+                var 齢=一人.身元.年齢(世界.月);
+                if(一人.身元.性!=1||齢 is <25 or >=45){ continue; }
+                var 種=0;
+                if(一人.暮らし.役==(byte)役.妻){
+                    種=末 switch{
+                        <1=>2,
+                        <3=>3,
+                        <6=>4,
+                        int.MaxValue=>1,
+                        _=>5,
+                    };
+                }
+                数[(齢-25)/5,種,0]++;
+                数[(齢-25)/5,種,1]+=Convert.ToInt32((仕事の状態)世界.仕事(一人.印).状態 is 仕事の状態.働く or 仕事の状態.探す);
+            }
+        }
+        for(var 区=0;区<4;区++){
+            Console.WriteLine($"母 {世界.月} 女 {25+5*区}〜：{string.Join("、",組.Select((名,種)=>$"{名} {数[区,種,0]:N0} 人 {(100.0*数[区,種,1]/Math.Max(1,数[区,種,0])).ToString("F1",System.Globalization.CultureInfo.InvariantCulture)}%"))}");
+        }
     }
 
     /// <summary>
@@ -105,13 +138,7 @@ internal static class 振り返り {
     /// 人数、有配偶、夫と住む、子をまだ望む（夫と住み、2 人の望む子の数の少ない方が今の子の数より多い）、交際中、この 1 年に産んだ人の割合を出す。
     /// </summary>
     internal static int 出生を調べる(int 月数,int 始めの年=2010){
-        人口 住民;
-        動態の率 率;
-        if(始めの年==2020){
-            (住民,率)=(new 本命の作り方(決まり.統計,new(決まり.統計の根)).作る(1),決まり.率);
-        }else{
-            (住民,率)=二〇一〇年();
-        }
+        var (住民,率)=始めの住民(始めの年);
         using 世界 世界=new(住民,1,始めの年,率,true);
         var 版=決まり.版(世界.市.版);
         for(var 性=0;性<結婚の決まり.種類の数;性++){
@@ -180,11 +207,15 @@ internal static class 振り返り {
 
     private static (人口 住民,動態の率 率)二〇一〇年(){
         var 根=Path.Combine(決まり.統計の根,"2010年");
-        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(Path.Combine(根,"一宮市",$"年齢と所得_{年}.csv")));
         人口の統計 統計=new(根,所得の年);
         var 全国=全国の表(Path.Combine(根,"全国"));
         動態の率 率=new(根,統計,"2005","2003-2007");
         return (new 本命の作り方(統計,new(根,全国.母,全国.年金)).作る(1),率);
+    }
+
+    private static (人口 住民,動態の率 率)始めの住民(int 始めの年){
+        if(始めの年==2020){ return (new 本命の作り方(決まり.統計,new(決まり.統計の根)).作る(1),決まり.率); }
+        return 二〇一〇年();
     }
 
     private static (string 母,string 年金)全国の表(string 所){
