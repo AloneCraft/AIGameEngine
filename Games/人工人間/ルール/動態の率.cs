@@ -1,0 +1,132 @@
+using System.Globalization;
+
+namespace 人工人間;
+
+/// <summary>
+/// 年齢ごとに、亡くなる率と産む率。比べる基準の版に使う。どれも 2020 年より前の統計から作る。
+/// </summary>
+internal sealed class 動態の率 {
+    internal const int 死亡の最高=125,産む最低=15,産む最高=49,産む幅=産む最高-産む最低+1;
+    /// <summary>出産の後、次に産めるまでの月。</summary>
+    internal const int 産む間=12;
+    /// <summary>1 人の人が 1 年に産む率の上限。10 代の有配偶の女性は少なく、割り算の値が大きくなりすぎるため。</summary>
+    private const double 有配偶の上限=0.6;
+    /// <summary>有配偶でない母から生まれる割合。母の年齢 5 歳ごとに、おおよその値を置いた［仮定］。</summary>
+    private static readonly double[]有配偶でない割合=[0.25,0.06,0.02,0.013,0.02,0.03,0.03];
+
+    /// <summary>［性］［年齢］。1 か月に亡くなる見込み。10 億分の 1 を単位とする。</summary>
+    internal readonly int[][]死亡=[new int[死亡の最高+1],new int[死亡の最高+1]];
+    /// <summary>［性］［年齢］。1 年の死力。</summary>
+    internal readonly double[][]死力;
+    /// <summary>［年齢-15］。女性 1 人が 1 年に産む数。</summary>
+    internal readonly double[]出生;
+    /// <summary>［年齢-15］。有配偶の女性 1 人が 1 年に産む数。</summary>
+    internal readonly double[]有配偶の出生;
+
+    internal 動態の率(string 根,人口の統計 統計){
+        this.死力=[死力を作る(根,0),死力を作る(根,1)];
+        for(var 性=0;性<2;性++){
+            for(var 齢=0;齢<=死亡の最高;齢++){ this.死亡[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]/12))); }
+        }
+        double[]元=[..File.ReadLines(Path.Combine(根,"一宮市","母の年齢と出生率_2013-2017.csv")).Skip(1).Select(static 行=>数(行.Split(',')[1])/1000)];
+        if(元.Length!=7){ throw new InvalidDataException("出生率の区切りが 7 つでない"); }
+        this.出生=なめらかにする(元);
+        for(var 区=0;区<元.Length;区++){
+            var 組=this.出生.AsSpan(区*5,5);
+            var 倍=元[区]*5/合計(組);
+            foreach(ref var 値 in 組){ 値*=倍; }
+        }
+        // 始めの日の、女性のうち有配偶の割合。
+        var 割合=なめらかにする([..Enumerable.Range(0,7).Select(区=>統計.配偶関係[1][区][(int)配偶.有配偶]/統計.配偶関係[1][区].Sum())]);
+        this.有配偶の出生=[..Enumerable.Range(0,産む幅).Select(番=>Math.Min(有配偶の上限,this.出生[番]*(1-有配偶でない割合[番/5])/割合[番]))];
+    }
+
+    internal const int 目盛=1_000_000_000;
+
+    /// <summary>
+    /// ある年齢の女性の、1 か月に産む見込み。年齢ごとの出生の合計は、いつも「女性の数×率」に合う。
+    /// 有配偶の人がその率で産む分を引き、残りを有配偶でない人の分とする。
+    /// </summary>
+    /// <param name="産める">今月産める人。産んだばかりの人を除く。［有配偶でない人、有配偶の人］</param>
+    internal (int 有配偶でない,int 有配偶)産む見込み(int 番,int 女,int 有配偶,(int 有配偶でない,int 有配偶)産める){
+        var 要る=this.出生[番]/12*女;
+        var 夫婦の分=Math.Min(要る,this.有配偶の出生[番]/12*有配偶);
+        if(産める.有配偶==0){ 夫婦の分=0; }
+        return (見込み(要る-夫婦の分,産める.有配偶でない),見込み(夫婦の分,産める.有配偶));
+    }
+
+    private static int 見込み(double 数,int 人){
+        if(人==0){ return 0; }
+        return (int)Math.Round(目盛*Math.Min(1,数/人));
+    }
+
+    private static double 数(string 文)=>double.Parse(文,CultureInfo.InvariantCulture);
+
+    private static double 合計(ReadOnlySpan<double>値){
+        var 和=0.0;
+        foreach(var 一つ in 値){ 和+=一つ; }
+        return 和;
+    }
+
+    /// <summary>5 歳ごとの値を、真ん中の年齢どうしを結ぶ線で 1 歳ごとに直す。</summary>
+    private static double[]なめらかにする(double[]元){
+        var 結果=new double[産む幅];
+        for(var 番=0;番<結果.Length;番++){
+            var 位=(番-2)/5.0;
+            var 左=(int)Math.Floor(位);
+            var 寄り=位-左;
+            // 両端の外では、値が 0 へ近づく。
+            結果[番]=値(左)*(1-寄り)+値(左+1)*寄り;
+        }
+        return 結果;
+        double 値(int 区){
+            if(区<0||区>=元.Length){ return 0; }
+            return 元[区];
+        }
+    }
+
+    /// <summary>市の生命表は 5 歳ごとなので、中の形は全国の 1 歳ごとの表から取り、市の値に合うように倍率を掛ける。</summary>
+    private static double[]死力を作る(string 根,int 性){
+        var 名="男女"[性..(性+1)];
+        double[]全国=[..File.ReadLines(Path.Combine(根,"全国",$"1歳ごとの死亡率_{名}_2015.csv")).Skip(1).Select(static 行=>-Math.Log(1-数(行.Split(',')[1])))];
+        var 力=new double[死亡の最高+1];
+        for(var 齢=0;齢<力.Length;齢++){ 力[齢]=全国[Math.Min(齢,全国.Length-1)]; }
+        var 市=File.ReadLines(Path.Combine(根,"一宮市","死亡率_2015.csv")).Select(static 行=>行.Split(',')).Where(行=>行[0]==名).ToArray();
+        for(var 番=0;番<市.Length;番++){
+            var 始め=下限(市[番]);
+            if(番+1==市.Length){
+                // 最後の区切りには終わりがないので、平均余命に合わせる。
+                var (低,高)=(0.2,5.0);
+                for(var 回=0;回<60;回++){
+                    var 中=(低+高)/2;
+                    if(平均余命(力,始め,中)>数(市[番][3])){
+                        低=中;
+                    }else{
+                        高=中;
+                    }
+                }
+                掛ける(力.AsSpan(始め),低);
+            }else{
+                var 組=力.AsSpan(始め..下限(市[番+1]));
+                掛ける(組,-Math.Log(1-数(市[番][2]))/合計(組));
+            }
+        }
+        return 力;
+        static int 下限(string[]行)=>int.Parse(行[1].Split('～')[0],CultureInfo.InvariantCulture);
+    }
+
+    private static void 掛ける(Span<double>値,double 倍){
+        foreach(ref var 一つ in 値){ 一つ*=倍; }
+    }
+
+    internal static double 平均余命(ReadOnlySpan<double>死力,int 年齢,double 倍=1){
+        var (生存,和)=(1.0,0.0);
+        for(var 齢=年齢;齢<死力.Length;齢++){
+            var 力=死力[齢]*倍;
+            var 次=生存*Math.Exp(-力);
+            和+=(生存-次)/力;
+            生存=次;
+        }
+        return 和;
+    }
+}

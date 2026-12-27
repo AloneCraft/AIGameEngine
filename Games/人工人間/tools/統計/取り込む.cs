@@ -36,6 +36,11 @@ var 根=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(この場所())!,"..
     // 2026-12-27 に取っておいた表から移した。外れの理由を調べるため、中身を見た。
     new("一宮市/世帯の所得と家族の種類_2022",40077670,0,[]),
     new("一宮市/世帯の収入の種類_2022",40077671,0,[]),
+    // 人を動かす率。2020 年の時点で分かっていた値だけを使う。
+    new("一宮市/死亡率_2015",31693271,2,[]),
+    new("全国/1歳ごとの死亡率_男_2015",31543051,3,[]),
+    new("全国/1歳ごとの死亡率_女_2015",31543031,3,[]),
+    new("一宮市/母の年齢と出生率_2013-2017",31976396,4,[]),
     new("取っておく/家族の種類と年齢_全員",32142517,0,[]),
     new("取っておく/家族の種類と年齢_未婚",32142518,0,[]),
     new("取っておく/家族の種類と年齢_有配偶",32142519,0,[]),
@@ -89,9 +94,9 @@ return 0;
 
 static string この場所([CallerFilePath]string 所="")=>所;
 
-static string 場所(統計表 表)=>$"https://www.e-stat.go.jp/stat-search/file-download?statInfId=0000{表.番号}&fileKind={表.形}";
+static string 場所(統計表 表)=>$"https://www.e-stat.go.jp/stat-search/file-download?statInfId=0000{表.番号}&fileKind={(表.形==1?1:0)}";
 
-string 置き場(統計表 表)=>Path.Combine(根,"原本",表.名.Split('/')[1]+(表.形==0?".xlsx":".csv"));
+string 置き場(統計表 表)=>Path.Combine(根,"原本",表.名.Split('/')[1]+(表.形==1?".csv":".xlsx"));
 
 async Task<(long 大きさ,string 控え)>取る(統計表 表){
     var 所=置き場(表);
@@ -121,6 +126,13 @@ async Task<(long 大きさ,string 控え)>取る(統計表 表){
 
 // 見出しの行と、一宮市の行だけを拾う。
 void 書き出す(統計表 表){
+    if(表.形>=2){
+        var 文字=表.形 switch{ 2=>市の生命表(置き場(表)),3=>全国の生命表(置き場(表)),_=>市の出生率(置き場(表)) };
+        var 所=Path.Combine(根,表.名+".csv");
+        File.WriteAllText(所,文字);
+        Console.WriteLine($"{表.名}: {文字.Count(static 字=>字=='\n')-1} 行");
+        return;
+    }
     List<string[]>見出し=[];
     List<string[]>市=[];
     foreach(var 行 in 表.形==0?表計算の行(置き場(表)):文字の行(置き場(表))){
@@ -165,6 +177,50 @@ int 始め;
     Console.WriteLine($"{表.名}: {数} 行 × {幅} 列");
 }
 
+// 市区町村の生命表は、市ごとの表が縦に並ぶ。一宮市の表（23203）の間だけを拾う。
+static string 市の生命表(string 所){
+    StringBuilder 文=new("性,年齢,死亡率,平均余命\n");
+    var 中=false;
+    var 性="";
+    foreach(var 行 in 表計算の行(所,4)){
+        var 値=行.Where(static 値=>値.Trim().Length>0).ToArray();
+        if(値.Length==0){ continue; }
+        if(値[0].StartsWith('表')){ 中=値[0]=="表23203"; }
+        if(!中){ continue; }
+        if(値[0] is "男" or "女"){
+            性=値[0];
+        }else if(性.Length>0&&値.Length==7){
+            文.Append(性).Append(',').Append(string.Concat(値[0].Where(static 字=>!char.IsWhiteSpace(字)))).Append(',').Append(値[1]).Append(',').Append(値[6]).Append('\n');
+        }
+    }
+    if(文.ToString().Count(static 字=>字=='\n')!=43){ throw new InvalidDataException("一宮市の生命表が 21 行 × 男女でない"); }
+    return 文.ToString();
+}
+
+// 1 歳ごとの全国の表。前にある生後 1 年未満の内訳は、使わない。
+static string 全国の生命表(string 所){
+    StringBuilder 文=new("年齢,死亡率\n");
+    var 次=0;
+    var 始まった=false;
+    foreach(var 行 in 表計算の行(所)){
+        var 値=行.Where(static 値=>値.Trim().Length>0).ToArray();
+        始まった|=値.Length>1&&値[1]=="年";
+        if(!始まった){ continue; }
+        値=[..値.Where(static 値=>値!="年")];
+        if(値.Length<5||!int.TryParse(値[0],out var 齢)||齢!=次){ continue; }
+        文.Append(齢).Append(',').Append(値[4]).Append('\n');
+        次++;
+    }
+    if(次<100){ throw new InvalidDataException($"全国の生命表が {次} 歳までしか読めない"); }
+    return 文.ToString();
+}
+
+// 母の年齢 5 歳ごとの、女性 1,000 人あたりの 1 年の出生。
+static string 市の出生率(string 所){
+    var 市=表計算の行(所).Single(static 行=>行.Any(static 値=>値.Trim().StartsWith("23203",StringComparison.Ordinal))).Where(static 値=>値.Trim().Length>0).ToArray();
+    return "母の年齢,出生率\n"+string.Concat(Enumerable.Range(0,7).Select(番=>$"{15+番*5}～{19+番*5}歳,{市[2+番]}\n"));
+}
+
 static bool 一宮市か(string 値)=>値=="一宮市"||値.EndsWith("_一宮市",StringComparison.Ordinal);
 
 static bool 捨てる見出し(string 名)=>名 is "地域識別コード" or "都道府県" or "都道府県名" or "階層レベル" or "市区町村コード" or "市区町村名" or "地域名" or "地域区分" or "字・丁目名" or "国籍総数か日本人" or "従業上の地位・雇用形態・起業の有無"||名.StartsWith("20",StringComparison.Ordinal);
@@ -196,13 +252,15 @@ static IEnumerable<string[]>文字の行(string 所){
     }
 }
 
-static IEnumerable<string[]>表計算の行(string 所){
+static IEnumerable<string[]>表計算の行(string 所,int 何枚目=0){
     using var 箱=ZipFile.OpenRead(所);
     List<string>共有=[];
     if(箱.GetEntry("xl/sharedStrings.xml") is { } 共有の口){
         using var 読=XmlReader.Create(共有の口.Open());
         StringBuilder 今=new();
         while(読.Read()){
+            // 読みがな（rPh）は、値に含めない。
+            while(読.NodeType==XmlNodeType.Element&&読.LocalName=="rPh"){ 読.Skip(); }
             if(読.NodeType==XmlNodeType.Element&&読.LocalName=="si"){
                 今.Clear();
             }else if(読.NodeType==XmlNodeType.Text||読.NodeType==XmlNodeType.SignificantWhitespace){
@@ -212,7 +270,7 @@ static IEnumerable<string[]>表計算の行(string 所){
             }
         }
     }
-    var 紙=箱.Entries.Where(static 口=>口.FullName.StartsWith("xl/worksheets/sheet",StringComparison.Ordinal)).OrderBy(static 口=>口.FullName,StringComparer.Ordinal).First();
+    var 紙=箱.Entries.Where(static 口=>口.FullName.StartsWith("xl/worksheets/sheet",StringComparison.Ordinal)).OrderBy(static 口=>口.FullName,StringComparer.Ordinal).ElementAt(何枚目);
     using var 本=XmlReader.Create(紙.Open());
     List<string>行=[];
     var 位=0;
@@ -254,5 +312,5 @@ static int 列の位置(string 番地){
     return 位-1;
 }
 
-/// <summary>1 つの統計表。形は 0 が Excel、1 が CSV。絞りは、残す行の見出しと値。</summary>
+/// <summary>1 つの統計表。形は 0 が Excel、1 が CSV、2 が市の生命表、3 が全国の生命表、4 が市の出生率。絞りは、残す行の見出しと値。</summary>
 internal sealed record 統計表(string 名,int 番号,int 形,(string 見出し,string 値)[]絞り);

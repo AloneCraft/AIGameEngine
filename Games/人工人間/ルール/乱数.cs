@@ -51,3 +51,8 @@ internal sealed class くじ {
         return 低;
     }
 }
+
+/// <summary>くじの用途。用途が違えば、同じ人と月でも別のくじになる。10〜12 は、人口の作り方が使っている。</summary>
+internal static class 用途 {
+    internal const ulong 始めの遺伝=20,いない親=21,いない相手=22,子の遺伝=23,生まれ月=24,出産=30,死亡=31,子の性別=32;
+}

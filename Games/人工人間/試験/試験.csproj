@@ -13,7 +13,25 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
-    <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
+    <Using Include="CSharpGameEngine.Numerics" />
     <Compile Include="..\ルール\*.cs" Link="ルール\%(Filename).cs" />
+    <Compile Include="..\社会\*.cs" Exclude="..\社会\Program.cs" Link="社会\%(Filename).cs" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- 生成されたループを、社会.csproj と同じ取り込み方で、この試験の中にも作る。 -->
+    <Compile Include="..\..\..\src\Entities\*.cs" Exclude="..\..\..\src\Entities\FixedTransform.cs;..\..\..\src\Entities\SpatialPartitioning.cs;..\..\..\src\Entities\SpatialWorld.cs;..\..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
+    <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\..\src\Execution\Execution.csproj" />
+    <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- 実行時の部品のうち Simulation だけを使う。 -->
+    <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
+  </PropertyGroup>
+  <Import Project="..\..\..\src\Runtime\Runtime.projitems" Label="Shared" />
+
+  <Import Project="../../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
 </Project>

@@ -44,6 +44,9 @@
 | 収入の種類、世帯の所得、家族の種類 | [同じ調査の第139表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077671&fileKind=0) | 行あり。中身を見た | 参考 |
 | 妻の年齢、世帯の所得、夫婦が働いているか | [同じ調査の第140表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077672&fileKind=0) | 行があることだけを確かめた | **使わずに採点に取っておく** |
 | 資産と負債 | [全国家計構造調査](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032081457&fileKind=0)、2019年 | 一宮市の列あり | 市の平均だけ。集計した世帯が200前後と少ない |
+| **使った**：年齢ごとの死亡 | [市区町村別の生命表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031693271&fileKind=0)、2015年 | 一宮市の表あり | 死亡の率 |
+| **使った**：1歳ごとの死亡（全国） | 第22回完全生命表、2015年。[男](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031543051&fileKind=0)、[女](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031543031&fileKind=0) | 全国だけ | 5歳ごとの中の形 |
+| **使った**：母の年齢ごとの出生 | [人口動態の特殊報告](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031976396&fileKind=0)、2013〜2017年 | 行あり | 出生の率 |
 | 年齢ごとの死亡 | [市区町村別の生命表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040052725&fileKind=0)、2020年 | 目次に一宮市あり | 死亡の率 |
 | 母の年齢ごとの出生 | [人口動態の特殊報告](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040174881&fileKind=0)、2018〜2022年 | 行あり | 出生の率。始まりより後の年を含むので、2020年に知っていた値としては使わない |
 
@@ -101,6 +104,7 @@
 | 取っておく3つの表の、**全国**の行の一部（表の形の確認中に見た） | 2026-12-27 | 一宮市の行は見ていない。作り方には使わない |
 | 春日井市の資産の調査の、集計した世帯の数（表の見出しの確認中に見た） | 2026-12-27 | 資産の値は見ていない |
 | **2025年の国勢調査の、市区町村の表** | **見ていない** | **最後の検証に取っておく** |
+| 2020年の生命表と、2018〜2022年の母の年齢ごとの出生の率 | 2026-12-27 | 始まりより後を含むので、率には使わない。外れの理由を調べる手計算にだけ使った |
 
 ## 社会シミュレーターとの共有
 

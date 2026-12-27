@@ -89,6 +89,30 @@
     "SHA-256": "6ea573a792a8fbaf8e1cbe336444404aca17afd36cec0915c3cdcc16fc08c7bc",
     "取った日": "2026-12-27"
   },
+  "一宮市/死亡率_2015": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031693271&fileKind=0",
+    "大きさ": 4853763,
+    "SHA-256": "acebcdf4e28a0d0022ba8e364cc3df81e1f3d4bfedc89532883b7dfbd82ccdb0",
+    "取った日": "2026-12-27"
+  },
+  "全国/1歳ごとの死亡率_男_2015": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031543051&fileKind=0",
+    "大きさ": 34354,
+    "SHA-256": "6cea481e82404425e5b2c584a278de980a851b0073cd365f677680b9dec5fea9",
+    "取った日": "2026-12-27"
+  },
+  "全国/1歳ごとの死亡率_女_2015": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031543031&fileKind=0",
+    "大きさ": 33840,
+    "SHA-256": "2a898753a90c9f64570839520985c728c9bef852605a2e319ce34dfd4846d98c",
+    "取った日": "2026-12-27"
+  },
+  "一宮市/母の年齢と出生率_2013-2017": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031976396&fileKind=0",
+    "大きさ": 288524,
+    "SHA-256": "958c3741c0a800c91e059fbe5cd0e0a4fd4e0a38db18a6607785aa642ccd0419",
+    "取った日": "2026-12-27"
+  },
   "取っておく/家族の種類と年齢_全員": {
     "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032142517&fileKind=0",
     "大きさ": 27187514,
