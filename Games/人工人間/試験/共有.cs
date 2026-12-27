@@ -16,3 +16,9 @@ internal static class 共有 {
         throw new DirectoryNotFoundException("統計の置き場が見つからない");
     }
 }
+
+internal sealed class 人を比べる:IEqualityComparer<人> {
+    internal static readonly 人を比べる これ=new();
+    public bool Equals(人 甲,人 乙)=>甲.Equals(乙);
+    public int GetHashCode(人 人)=>人.GetHashCode();
+}

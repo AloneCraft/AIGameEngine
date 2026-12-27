@@ -16,11 +16,13 @@ internal static class 目標 {
         return [..名];
     }
 
+    internal static 年齢の区切り 世帯主の区切り(人口の統計 統計)=>new(統計.世帯主の表.鍵の列.Where(static 鍵=>鍵.StartsWith("1_男|",StringComparison.Ordinal)).Select(static 鍵=>鍵[4..]));
+
     internal static int 末の子の区切り(int 年齢){
         return 年齢 switch{ 0=>0,<=2=>1,<=5=>2,<=8=>3,<=11=>4,<=14=>5,<=17=>6,_=>7 };
     }
 
-    private static int 夫婦の年齢の区切り(int 年齢)=>Math.Clamp((年齢-55)/5,0,6);
+    internal static int 夫婦の年齢の区切り(int 年齢)=>Math.Clamp((年齢-55)/5,0,6);
 
     /// <summary>夫婦と、その子の数と末の子の年齢。夫婦のいない世帯なら false。</summary>
     private static bool 夫婦を調べる(ReadOnlySpan<人>家族,out int 夫,out int 妻,out int 子,out int 末){
@@ -69,7 +71,7 @@ internal static class 目標 {
             }),
         ];
 
-        年齢の区切り 主の区切り=new(統計.世帯主の表.鍵の列.Where(static 鍵=>鍵.StartsWith("1_男|",StringComparison.Ordinal)).Select(static 鍵=>鍵[4..]));
+        var 主の区切り=世帯主の区切り(統計);
         List<double>主の目標=[];
         for(var 性番=0;性番<2;性番++){
             var 名=人口の統計.性の名[性番];
@@ -264,7 +266,7 @@ internal static class 目標 {
                 var 種=家族の種類.調べる(家族);
                 if(種<0){ continue; }
                 var 合計=0;
-                foreach(ref readonly var 人 in 家族){ 合計+=人.年収; }
+                foreach(ref readonly var 人 in 家族){ 合計+=人.年収+人.年金; }
                 var 列=種 switch{ 家族の種類.夫婦のみ=>0,家族の種類.夫婦と両親 or 家族の種類.夫婦とひとり親=>1,家族の種類.夫婦と子=>2,家族の種類.夫婦と子と両親 or 家族の種類.夫婦と子とひとり親=>3,家族の種類.ひとり=>5,_=>4 };
                 数[Array.FindLastIndex(下限,低=>低<=合計)*6+列]++;
             }

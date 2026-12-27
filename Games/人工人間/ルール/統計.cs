@@ -109,6 +109,10 @@ internal sealed class 人口の統計 {
     internal readonly 年齢の区切り 学歴の区切り;
     internal readonly double[][][]所得;
     internal readonly 年齢の区切り 所得の区切り;
+    /// <summary>［性］［区切り］。働く人のうち未婚の人の割合。2022 年の調査による。</summary>
+    internal readonly double[][]未婚で働く割合;
+    /// <summary>［性］［区切り］［所得］。未婚で働く人。2022 年の調査の人数のまま。</summary>
+    internal readonly double[][][]未婚の所得;
     internal readonly string[]所得の名;
     internal readonly string[]町の名;
     internal readonly double[]町の世帯;
@@ -163,6 +167,8 @@ internal sealed class 人口の統計 {
         this.所得の名=[..得.鍵の列.Where(static 鍵=>鍵.StartsWith("1_男|0_総数|",StringComparison.Ordinal)).Select(static 鍵=>鍵["1_男|0_総数|".Length..]).Where(static 名=>!名.EndsWith("総数",StringComparison.Ordinal))];
         if(this.所得の名.Length!=所得の数){ throw new InvalidDataException($"所得の区切りが {this.所得の名.Length} 個ある"); }
         this.所得=this.人に合わせる(this.所得の区切り,所得の数,(性,区,種)=>得.値($"{性の名[性]}|0_総数|{this.所得の名[種]}",this.所得の区切り.名[区]),this.働く人の数);
+        this.未婚の所得=[..性の名.Select(性=>行列(this.所得の区切り.数,所得の数,(区,種)=>得.値($"{性}|1_うち未婚|{this.所得の名[種]}",this.所得の区切り.名[区])))];
+        this.未婚で働く割合=[..性の名.Select(性=>this.所得の区切り.名.Select(列=>得.値($"{性}|1_うち未婚|00_総数",列)/得.値($"{性}|0_総数|00_総数",列)).ToArray())];
 
         this.世帯主の表=new(所("世帯主と家族の種類"),"世帯主の男女","世帯主の年齢");
         this.子の表=new(所("夫婦の子の数と末の子"),"子供の有無・数","最年少の子供の年齢");

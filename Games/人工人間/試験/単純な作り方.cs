@@ -28,10 +28,4 @@ public class 単純な作り方 {
             Assert.Equal(家族の種類.数+1,種類.Count);
         }
     }
-
-    private sealed class 人を比べる:IEqualityComparer<人> {
-        internal static readonly 人を比べる これ=new();
-        public bool Equals(人 甲,人 乙)=>甲.Equals(乙);
-        public int GetHashCode(人 人)=>人.GetHashCode();
-    }
 }

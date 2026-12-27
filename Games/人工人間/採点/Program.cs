@@ -3,36 +3,46 @@ using 人工人間;
 
 // 使い方:
 //   採点 作る [種の数]     単純な作り方で住民を作り、種ごとに採点して幅をまとめる
+//   採点 本命 [種の数]     本命の作り方で作り、使った表だけで採点する。取っておいた表は開かない
+//   採点 最後の採点 [種の数]  本命の作り方を、取っておいた表も入れて採点する。結果を見て作り方を直したら、その表はもう目隠しに使えない
 //   採点 壊す              種 1 の住民をわざと壊し、統計からの外れがどう変わるかを並べる
 // 統計の置き場は、環境変数 PEOPLE_STATISTICS か、この場所から上へたどって見つける。
 Console.OutputEncoding=System.Text.Encoding.UTF8;
-if(args.Length<1||args[0] is not ("作る" or "壊す")){
-    Console.Error.WriteLine("使い方: 作る [種の数] | 壊す");
+if(args.Length<1||args[0] is not ("作る" or "本命" or "最後の採点" or "壊す")){
+    Console.Error.WriteLine("使い方: 作る [種の数] | 本命 [種の数] | 最後の採点 [種の数] | 壊す");
     return 2;
 }
 var 根=統計の置き場();
 人口の統計 統計=new(根);
 単純な作り方 作り方=new(統計);
-List<目標の表>表=[..目標.使った表(統計),..目標.取っておいた表(根,統計)];
+List<目標の表>表=目標.使った表(統計);
+if(args[0]!="本命"){ 表.AddRange(目標.取っておいた表(根,統計)); }
 if(args[0]=="壊す"){ return 壊す(); }
 
 var 種の数=20;
 if(args.Length>1){ 種の数=int.Parse(args[1]); }
-List<採点の結果>全部=[];
-for(var 種=1;種<=種の数;種++){
-    var 時=Stopwatch.StartNew();
-    var 人口=作り方.作る((ulong)種);
-    var 作る=時.ElapsedMilliseconds;
-    var 結果=採点.する(人口,表,統計.町の名.Length);
-    全部.Add(結果);
-    if(種==1){
-        Console.WriteLine($"種 1: {人口.人.Length} 人、{人口.世帯.Length} 世帯（施設の {統計.施設の人} 人は 1 人ずつ数える）、作る {作る} ms、採点 {時.ElapsedMilliseconds-作る} ms");
-        foreach(var 一つ in 結果.表){
-            if(!一つ.取っておいた){ Console.WriteLine($"  最も外れた欄 {一つ.名}: {一つ.最も外れた欄}"); }
-        }
-    }
+var 本命か=args[0] is "本命" or "最後の採点";
+var 名前="単純な作り方";
+Func<ulong,人口>作る=作り方.作る;
+var 同時=1;
+if(本命か){
+    名前="本命の作り方";
+    作る=new 本命の作り方(統計,new(根)).作る;
+    同時=Environment.ProcessorCount;
 }
-Console.WriteLine($"単純な作り方、{種の数} 通り。数は最小〜最大。");
+var 全部=new 採点の結果[種の数];
+Parallel.For(0,種の数,new(){ MaxDegreeOfParallelism=同時 },番=>{
+    var 時=Stopwatch.StartNew();
+    var 人口=作る((ulong)番+1);
+    var 作る時間=時.ElapsedMilliseconds;
+    全部[番]=採点.する(人口,表,統計.町の名.Length);
+    if(番==0&&args[0]=="本命"){ 外れを並べる(人口); }
+    if(番==0){ Console.WriteLine($"種 1: {人口.人.Length} 人、{人口.世帯.Length} 世帯（施設の {統計.施設の人} 人は 1 人ずつ数える）、作る {作る時間} ms、採点 {時.ElapsedMilliseconds-作る時間} ms"); }
+});
+foreach(var 一つ in 全部[0].表){
+    if(!一つ.取っておいた){ Console.WriteLine($"  最も外れた欄 {一つ.名}: {一つ.最も外れた欄}"); }
+}
+Console.WriteLine($"{名前}、{種の数} 通り。数は最小〜最大。");
 Console.WriteLine("| 表 | 1,000人以上の欄 | 外れ | 1,000人未満の欄 | 外れ | 1,000人以上の外れの中央値 | 合格 |");
 Console.WriteLine("|---|---|---|---|---|---|---|");
 for(var 番=0;番<表.Count;番++){
@@ -68,6 +78,17 @@ int 壊す(){
         }
     }
     return 0;
+}
+
+void 外れを並べる(人口 人口){
+    foreach(var 一つ in 表){
+        if(一つ.取っておいた){ continue; }
+        var 数=一つ.数える(人口);
+        for(var 欄=0;欄<数.Length;欄++){
+            var 線=Math.Max(表の結果.小さい欄の線,一つ.目標[欄]*表の結果.使った表の線);
+            if(Math.Abs(数[欄]-一つ.目標[欄])>線){ Console.WriteLine($"  外れ {一つ.名}: {一つ.欄の名[欄]}（統計 {一つ.目標[欄]:F0}、作った {数[欄]}）"); }
+        }
+    }
 }
 
 static string 幅(IEnumerable<int>数){

@@ -241,7 +241,7 @@ internal sealed class 単純な作り方 {
     }
 
     /// <summary>区切りの中は、どの額も同じ割合とする。上限のない区切りは、2,500 万円までとする。</summary>
-    private static int 区切りから引く(int 区,ref 乱数 乱数){
+    internal static int 区切りから引く(int 区,ref 乱数 乱数){
         var 下=人口の統計.所得の下限[区];
         var 上=2500;
         if(区+1<人口の統計.所得の数){ 上=人口の統計.所得の下限[区+1]; }
