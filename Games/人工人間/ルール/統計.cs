@@ -125,7 +125,8 @@ internal sealed class 人口の統計 {
     internal readonly 統計の表 町と家族の表;
     internal readonly string[]町の鍵;
 
-    internal 人口の統計(string 根){
+    /// <summary>所得の年は、就業構造基本調査の年。2020 年の人口なら 2022 年、2010 年の人口なら、それより前の年。</summary>
+    internal 人口の統計(string 根,string 所得の年="2022"){
         string 所(string 名)=>Path.Combine(根,"一宮市",名+".csv");
         var 一歳=new 統計の表(所("人口_年齢各歳"),"男女");
         this.総人口=(int)一歳.値("0_総数","000_総数");
@@ -163,7 +164,7 @@ internal sealed class 人口の統計 {
             if(種>=2&&卒>分からない){ 値*=卒/(卒-分からない); }
             return 値;
         },this.人の数);
-        var 得=new 統計の表(所("年齢と所得_2022"),"男女","配偶関係","所得（主な仕事からの年間収入・収益）");
+        var 得=new 統計の表(所($"年齢と所得_{所得の年}"),"男女","配偶関係","所得（主な仕事からの年間収入・収益）");
         this.所得の区切り=new(得.値の列);
         this.所得の名=[..得.鍵の列.Where(static 鍵=>鍵.StartsWith("1_男|0_総数|",StringComparison.Ordinal)).Select(static 鍵=>鍵["1_男|0_総数|".Length..]).Where(static 名=>!名.EndsWith("総数",StringComparison.Ordinal))];
         if(this.所得の名.Length!=所得の数){ throw new InvalidDataException($"所得の区切りが {this.所得の名.Length} 個ある"); }
@@ -174,7 +175,7 @@ internal sealed class 人口の統計 {
         this.世帯主の表=new(所("世帯主と家族の種類"),"世帯主の男女","世帯主の年齢");
         this.子の表=new(所("夫婦の子の数と末の子"),"子供の有無・数","最年少の子供の年齢");
         this.夫婦の表=new(所("夫婦だけの世帯の年齢の組"),"夫の年齢");
-        this.世帯の所得の表=new(所("世帯の所得と家族の種類_2022"),"世帯主の年齢","世帯所得");
+        this.世帯の所得の表=new(所($"世帯の所得と家族の種類_{所得の年}"),"世帯主の年齢","世帯所得");
         this.町と年齢の表=new(所("町と年齢"),"男女","町丁字コード","大字・町名");
         this.町と家族の表=new(所("町と家族の種類"),"世帯員の年齢による世帯の種類","町丁字コード","大字・町名");
         this.町の鍵=[..this.町と年齢の表.鍵の列.Where(static 鍵=>鍵.StartsWith("総数|",StringComparison.Ordinal)&&!鍵.StartsWith("総数|-",StringComparison.Ordinal)).Select(static 鍵=>鍵[3..])];

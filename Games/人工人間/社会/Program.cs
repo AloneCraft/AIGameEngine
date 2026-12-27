@@ -10,6 +10,8 @@ using 人工人間.社会;
 //   社会 長く <年> [人数]              長い年月を動かし、つじつまを調べる
 //   社会 世代 [種の数]                 遺伝の決まりだけを 30 世代回す
 //   社会 速さ [人数]                   スレッドの数（1、2、4）を変えて、時間と、結果の要約値を比べる
+//   社会 暮らし [年] [人数]            学ぶ、働く、お金を動かし、年ごとの数を出す
+//   社会 振り返る [人口の数] [くじの数] [月数] [選ぶ版だけ] 2010年の住民を作り、2020年まで動かして、2020年の国勢調査と比べる。合わせる途中は、月数を短くし、選ぶ版だけを 1 にする
 Console.OutputEncoding=System.Text.Encoding.UTF8;
 switch(args){
     case ["進める",..]:return 進める(数(1,4),数(2,5));
@@ -17,8 +19,10 @@ switch(args){
     case ["世代",..]:return 世代(数(1,20));
     case ["速さ",..]:return 速さ(数(1,決まり.統計.総人口));
     case ["一回",_]:return 一回(数(1,0));
+    case ["暮らし",..]:return 暮らし(数(1,5),数(2,決まり.統計.総人口),数(3,0)==1);
+    case ["振り返る",..]:return 振り返り.する(数(1,2),数(2,5),数(3,120),数(4,0)==1);
     default:
-        Console.Error.WriteLine("使い方: 進める [人口の数] [くじの数] | 長く <年> [人数] | 世代 [種の数] | 速さ [人数]");
+        Console.Error.WriteLine("使い方: 進める [人口の数] [くじの数] | 長く <年> [人数] | 世代 [種の数] | 速さ [人数] | 暮らし [年] [人数] | 振り返る [人口の数] [くじの数] [月数] [選ぶ版だけ]");
         return 2;
 }
 
@@ -176,4 +180,68 @@ static int その年の数(月の記録 月,int 列){
 static string?拡張子(){
     if(OperatingSystem.IsWindows()){ return ".exe"; }
     return null;
+}
+
+static int 暮らし(int 年,int 人数,bool 選ぶ){
+    var 時=Stopwatch.StartNew();
+    // 本命の作り方は、市の全員しか作れない。少ない人数で試す時は、単純な作り方を使う。
+    人口 住民;
+    if(人数==決まり.統計.総人口){
+        住民=new 本命の作り方(決まり.統計,new(決まり.統計の根)).作る(1);
+    }else{
+        住民=new 単純な作り方(決まり.統計).作る(1,人数);
+    }
+    using 世界 世界=new(住民,1,選ぶ);
+    Console.WriteLine($"作るまで {時.Elapsed.TotalSeconds:F1} 秒");
+    Console.WriteLine("| 年 | 人口 | 出生 | 死亡 | 交際 | 結婚 | うちアプリ | 離婚 | 働く | 探す | 家にいる | 学校 | 失業率 | 雇われた | 辞めた | 仕事の収入(億円) | 年金(億円) | 使った(億円) | 世帯の残高(億円) |");
+    Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+    for(var 今=1;今<=年;今++){
+        世界.進める(12);
+        var 年の分=世界.記録().TakeLast(12).ToArray();
+        var 末=年の分[^1];
+        long 残高=0;
+        foreach(var (家,_) in 世界.家族()){ 残高+=世界.財布(家).残高-世界.財布(家).借り入れ; }
+        Console.WriteLine($"| {今} | {末.人口:N0} | {年の分.Sum(static 月=>月.出生):N0} | {年の分.Sum(static 月=>月.死亡):N0} | {年の分.Sum(static 月=>月.交際):N0} | {年の分.Sum(static 月=>月.結婚):N0} | {年の分.Sum(static 月=>月.アプリで結婚):N0} | {年の分.Sum(static 月=>月.離婚):N0} | {末.働く:N0} | {末.探す:N0} | {末.家にいる:N0} | {末.学校:N0} | {末.探す/(double)(末.働く+末.探す):P1} | {年の分.Sum(static 月=>月.雇われた):N0} | {年の分.Sum(static 月=>月.辞めた):N0} | {年の分.Sum(static 月=>月.仕事の収入)/1e8:N0} | {年の分.Sum(static 月=>月.年金)/1e8:N0} | {年の分.Sum(static 月=>月.使った)/1e8:N0} | {残高/1e8:N0} |");
+    }
+    var 月=世界.月;
+    var 区切り=new[]{15,20,25,30,35,40,45,50,55,60,65,70,75};
+    foreach(var 性 in (byte[])[0,1]){
+        var 行=new List<string>();
+        for(var 区=0;区<区切り.Length;区++){
+            var (働,全)=(0,0);
+            foreach(var (_,人) in 世界.家族()){
+                foreach(var 一人 in 人){
+                    var 齢=一人.身元.年齢(月);
+                    if(一人.身元.性!=性||齢<区切り[区]||区+1<区切り.Length&&齢>=区切り[区+1]){ continue; }
+                    全++;
+                    if(世界.仕事(一人.印).状態==(byte)仕事の状態.働く){ 働++; }
+                }
+            }
+            行.Add($"{区切り[区]}〜 {働/(double)Math.Max(全,1):P0}");
+        }
+        string[]名=["男","女"];
+        Console.WriteLine($"{名[性]}の働く割合: {string.Join("、",行)}");
+    }
+    // 学校にいる人を、年齢と学校で数える。
+    var 学校の数=new SortedDictionary<string,int>(StringComparer.Ordinal);
+    var 決定の数=new SortedDictionary<string,int>(StringComparer.Ordinal);
+    foreach(var (_,人) in 世界.家族()){
+        foreach(var 一人 in 人){
+            var 仕事=世界.仕事(一人.印);
+            if(仕事.状態==(byte)仕事の状態.学校){
+                var 鍵=$"{(学校)世界.学び(一人.印).学校}{Math.Min(一人.身元.年齢(月),30):D2}";
+                学校の数[鍵]=学校の数.GetValueOrDefault(鍵)+1;
+            }
+            if(世界.World.TryGetComponent(一人.印,out 理由 理由)&&理由.何!=0){
+                var 鍵=$"{(決定)理由.何}:{理由.選んだ}";
+                決定の数[鍵]=決定の数.GetValueOrDefault(鍵)+1;
+            }
+        }
+    }
+    Console.WriteLine($"学校にいる人: {string.Join("、",学校の数.Select(static 一つ=>$"{一つ.Key} {一つ.Value}"))}");
+    Console.WriteLine($"最後の決定（候補の番号）: {string.Join("、",決定の数.Select(static 一つ=>$"{一つ.Key} {一つ.Value}"))}");
+    var 結果=検査.する(世界);
+    Console.WriteLine($"つじつまの合わない物: {結果.Values.Sum()} 件 {string.Join("、",結果.Select(static 一つ=>$"{一つ.Key} {一つ.Value}"))}");
+    Console.WriteLine($"{時.Elapsed.TotalSeconds:F1} 秒");
+    return Convert.ToInt32(結果.Count>0);
 }

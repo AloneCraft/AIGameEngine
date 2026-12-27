@@ -9,6 +9,19 @@ internal static class 決まり {
     internal static readonly 人口の統計 統計=new(統計の根);
     internal static readonly 動態の率 率=new(統計の根,統計);
     internal static readonly 遺伝の決まり 遺伝=遺伝の決まり.無関係;
+    private static readonly List<版>版の一覧=[];
+
+    /// <summary>世界を作る時に 1 回だけ登録し、その後は変えない。</summary>
+    internal static int 登録(版 版){
+        lock(版の一覧){
+            版の一覧.Add(版);
+            return 版の一覧.Count-1;
+        }
+    }
+
+    internal static 版 版(int 番){
+        lock(版の一覧){ return 版の一覧[番]; }
+    }
 
     /// <summary>1 人の 1 か月に 1 つのくじ。動く順番や、並べる本数に左右されない。</summary>
     internal static 乱数 くじ(ulong 種,ulong 用途,int 番号,int 月)=>new(種,用途,(ulong)番号<<32|(uint)月);
@@ -20,6 +33,15 @@ internal static class 決まり {
         }
         throw new DirectoryNotFoundException("統計の置き場が見つからない");
     }
+}
+
+/// <summary>1 つの世界の、変わらない決まり。始めの年の統計と、始めの住民から決まる。</summary>
+/// <param name="選ぶ">真なら、出会い、結婚、離婚、出生を、選択から起こす（作る順の段 4）。偽なら、出生は率で決め、結婚と離婚は起きない（段 2 の比べる基準）。</param>
+internal sealed record 版(int 始めの年,動態の率 率,暮らしの決まり 暮らし,bool 選ぶ){
+    /// <summary>真なら下見の世界。子を持つかの定数を、毎月、率の版の夫婦の出生に近づける。</summary>
+    internal bool 合わせる{ get; init; }
+    /// <summary>［母の年齢 5 歳ごと］。子を持つかの見込みに足す定数。下見の世界を動かして合わせる（世界の作り方を見る）。</summary>
+    internal int[]子を持つ{ get; init; }=new int[7];
 }
 
 /// <summary>必ずあるはずの部品を読み書きする。なければ、つながりが壊れている。</summary>
@@ -59,6 +81,36 @@ internal static class 読み書き {
         return 値;
     }
 
+    internal static 仕事 仕事を読む(this in World World,Entity 印){
+        確かめる(World.TryGetComponent(印,out 仕事 値),"仕事");
+        return 値;
+    }
+
+    internal static 学び 学びを読む(this in World World,Entity 印){
+        確かめる(World.TryGetComponent(印,out 学び 値),"学び");
+        return 値;
+    }
+
+    internal static 財布 財布を読む(this in World World,Entity 印){
+        確かめる(World.TryGetComponent(印,out 財布 値),"財布");
+        return 値;
+    }
+
+    internal static 好み 好みを読む(this in World World,Entity 印){
+        確かめる(World.TryGetComponent(印,out 好み 値),"好み");
+        return 値;
+    }
+
+    internal static void 書く(this ref World World,Entity 印,in 交際 値)=>確かめる(World.TrySetComponent(印,値),"交際");
+
+    internal static void 書く(this ref World World,Entity 印,in 財布 値)=>確かめる(World.TrySetComponent(印,値),"財布");
+
+    internal static void 書く(this ref World World,Entity 印,in 仕事 値)=>確かめる(World.TrySetComponent(印,値),"仕事");
+
+    internal static void 書く(this ref World World,Entity 印,in 学び 値)=>確かめる(World.TrySetComponent(印,値),"学び");
+
+    internal static void 書く(this ref World World,Entity 印,in 理由 値)=>確かめる(World.TrySetComponent(印,値),"理由");
+
     internal static void 書く(this ref World World,Entity 印,in 暮らし 値)=>確かめる(World.TrySetComponent(印,値),"暮らし");
 
     internal static void 書く(this ref World World,Entity 印,in 家 値)=>確かめる(World.TrySetComponent(印,値),"家");
@@ -85,7 +137,26 @@ internal sealed class 世界:IDisposable {
     internal int 始めの人数{ get; }
     internal 市 市=>this.World.市を読む(this.市の印);
 
-    internal 世界(人口 人口,ulong 種){
+    internal 世界(人口 人口,ulong 種,bool 選ぶ=false):this(人口,種,2020,決まり.率,選ぶ){}
+
+    /// <summary>下見の世界を動かす月数。</summary>
+    internal const int 下見の月数=24;
+
+    internal 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ=false):this(人口,種,始めの年,率,選ぶ,下見の定数(人口,種,始めの年,率,選ぶ),false){}
+
+    /// <summary>
+    /// 選ぶ版の、子を持つかの定数を決める。始めの日の形から二分法で決めた値で下見の世界を作り、24 か月動かす。下見の中では、毎月、
+    /// 一緒に住む夫婦の妻について「率の版ならこの人たちに生まれる見込みの和」と「選ぶ版で生まれる見込みの和」を比べ、定数を少しずつ動かす。
+    /// 始めの日の、望む子の数は、今いる子の数と関係なくくじで決めるので、始めの日の形で合わせた定数は、動き始めると合わなくなるため［仮定］。
+    /// </summary>
+    private static int[]? 下見の定数(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ){
+        if(!選ぶ){ return null; }
+        using 世界 下見=new(人口,種,始めの年,率,true,null,true);
+        下見.進める(下見の月数);
+        return [..決まり.版(下見.市.版).子を持つ];
+    }
+
+    private 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,int[]? 子を持つ,bool 合わせる){
         this.始めの人数=人口.人.Length;
         this.状態=this.持ち主.CreateState();
         this.状態.Enabled=true;
@@ -93,20 +164,27 @@ internal sealed class 世界:IDisposable {
         this.家=new Entity[人口.世帯.Length];
         for(var 番=0;番<this.家.Length;番++){
             var 元=人口.世帯[番];
-            this.家[番]=World.Create(new 家{ 番号=番,人数=元.人数,町=元.町,施設=元.施設 });
+            this.家[番]=World.Create(new 家{ 番号=番,人数=元.人数,町=元.町,施設=元.施設 },new 財布{ 残高=始めの残高(人口,番) });
         }
         var 遺伝=決まり.遺伝.始めの住民(人口,種);
         var 生まれた月=生まれ月を決める(人口,種);
         var 最後の出産=new int[人口.人.Length];
+        var 子の数=new int[人口.人.Length];
         Array.Fill(最後の出産,出産.なし);
         for(var 番=0;番<人口.人.Length;番++){
             var 母=人口.人[番].母;
-            if(母>=0){ 最後の出産[母]=Math.Max(最後の出産[母],生まれた月[番]); }
+            if(母<0){ continue; }
+            最後の出産[母]=Math.Max(最後の出産[母],生まれた月[番]);
+            子の数[母]++;
         }
         var 人=new Entity[人口.人.Length];
         for(var 番=0;番<人.Length;番++){
             ref readonly var 元=ref 人口.人[番];
-            人[番]=World.Create(new 身元{ 番号=番,父=元.父,母=元.母,生まれた月=生まれた月[番],性=元.性 },new 暮らし{ 家=this.家[元.世帯],役=(byte)元.役,配偶=(byte)元.配偶,世帯主=元.世帯主,別居=元.別居 },new 出産{ 最後の月=最後の出産[番] },遺伝[番]);
+            var (仕事,学び)=始めの仕事(元);
+            // 作り方は、年金を受け取らない高齢者も作る。暮らしの決まりでは、年金の年齢の人には全員に年金があるとする［仮定］。
+            if(元.年齢>=暮らしの決まり.年金の年齢&&仕事.月の年金==0){ 仕事.月の年金=お金の決まり.月の年金(仕事.月の収入); }
+            乱数 好みのくじ=new(種,用途.好み,(ulong)番);
+            人[番]=World.Create(new 身元{ 番号=番,父=元.父,母=元.母,生まれた月=生まれた月[番],性=元.性 },new 暮らし{ 家=this.家[元.世帯],役=(byte)元.役,配偶=(byte)元.配偶,世帯主=元.世帯主,別居=元.別居 },new 出産{ 最後の月=最後の出産[番],子の数=子の数[番] },遺伝[番],仕事,学び,default(理由),結婚の決まり.作る(元.性,ref 好みのくじ),default(交際));
         }
         // 相手と、次の人は、全員を作った後でつなぐ。
         for(var 番=0;番<人.Length;番++){
@@ -118,7 +196,109 @@ internal sealed class 世界:IDisposable {
         }
         for(var 番=0;番<this.家.Length;番++){ World.書く(this.家[番],World.家を読む(this.家[番]) with{ 先頭の人=人[人口.世帯[番].始め] }); }
         var 記録=World.Create(new 月の記録{ 人口=人.Length });
-        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録 });
+        var 暮らしの数字=new 暮らしの決まり(人口,決まり.統計.産業の名.Length);
+        var 席=new int[暮らしの数字.産業の数];
+        foreach(ref readonly var 元 in 人口.人.AsSpan()){
+            if(元.働く&&元.産業!=人口.産業なし&&元.学歴!=学歴.在学&&元.働き!=働き.通学のかたわら仕事){ 席[元.産業]++; }
+        }
+        for(var 番=0;番<席.Length;番++){ World.Create(new 産業の席{ 産業=(byte)番,目標=席[番] }); }
+        long 残高=0;
+        for(var 番=0;番<this.家.Length;番++){ 残高+=World.財布を読む(this.家[番]).残高; }
+        // 始めの残高は、市の外から来たとして数え始める。
+        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録,始めの年=始めの年,版=決まり.登録(new(始めの年,率,暮らしの数字,選ぶ){ 子を持つ=子を持つ??子を持つを校正する(人口,子の数,最後の出産,率,種),合わせる=合わせる }),外=-残高 });
+    }
+
+    /// <summary>
+    /// 子を持つかの定数を、母の年齢 5 歳ごとに決める。始めの日の、一緒に住む夫婦のうち今月産める妻について、選ぶ割合 × 妊娠しやすさの和が、
+    /// 一緒に住む夫婦の妻すべての、率の版の有配偶の出生（1 か月分）の和に等しくなるように、二分法で探す。率の版と同じく、産んだばかりの人の分を、産める人が受け持つ。
+    /// </summary>
+    private static int[]子を持つを校正する(人口 人口,int[]子の数,int[]最後の出産,動態の率 率,ulong 種){
+        var 結果=new int[7];
+        for(var 組=0;組<7;組++){
+            List<int>望み=[];
+            var 目標=0.0;
+            for(var 番=0;番<人口.人.Length;番++){
+                ref readonly var 人=ref 人口.人[番];
+                if(人.性!=1||人.相手<0||人.年齢<動態の率.産む最低+組*5||人.年齢>=動態の率.産む最低+組*5+5){ continue; }
+                目標+=率.有配偶の出生[人.年齢-動態の率.産む最低]/12;
+                if(-最後の出産[番]<動態の率.産む間){ continue; }
+                乱数 自分=new(種,用途.好み,(ulong)番);
+                乱数 相手=new(種,用途.好み,(ulong)人.相手);
+                望み.Add(Math.Min(結婚の決まり.作る(1,ref 自分).子の希望,結婚の決まり.作る(0,ref 相手).子の希望)-子の数[番]);
+            }
+            if(望み.Count==0){ continue; }
+            目標/=望み.Count;
+            var (低,高)=(-20*決め方.一,20*決め方.一);
+            for(var 回=0;回<40;回++){
+                var 中=(低+高)/2;
+                // 2 つの候補（持つ、持たない）のうち、持つを選ぶ割合。
+                var 平均=望み.Where(static 値=>値>0).Sum(値=>1.0/(1+Math.Pow(2,-(値*決め方.一+中)/(double)決め方.倍になる差)))/望み.Count*産む割合(組);
+                if(平均<目標){
+                    低=中;
+                }else{
+                    高=中;
+                }
+            }
+            結果[組]=(低+高)/2;
+        }
+        return 結果;
+    }
+
+    private static double 産む割合(int 組)=>産む人を決める.妊娠しやすさ[組]/(double)動態の率.目盛;
+
+    /// <summary>
+    /// 始めの日の、学校と仕事。在学中の人の学校は、年齢から決める（15〜17 歳は高校、18〜21 歳は大学、22 歳から大学院）［仮定］。
+    /// 学校のかたわらに働く人は、学校にいるとする。
+    /// </summary>
+    private static (仕事 仕事,学び 学び)始めの仕事(in 人 元){
+        仕事 仕事=new(){ 産業=元.産業,月の年金=元.年金*10_000/12,始めた月=0 };
+        学び 学び=new(){ 学歴=(byte)元.学歴 };
+        if(元.年齢<15){
+            仕事.状態=(byte)仕事の状態.子ども;
+            学び.学歴=(byte)学歴.なし;
+            return (仕事,学び);
+        }
+        if(元.学歴==学歴.在学||元.働き is 働き.通学 or 働き.通学のかたわら仕事){
+            仕事.状態=(byte)仕事の状態.学校;
+            仕事.産業=人口.産業なし;
+            var (学校,始め,年)=(社会.学校.高校,15,3);
+            if(元.年齢>=22){
+                (学校,始め,年)=(社会.学校.大学院,22,2);
+                学び.学歴=(byte)学歴.大学;
+            }else if(元.年齢>=18){
+                (学校,始め,年)=(社会.学校.大学,18,4);
+                学び.学歴=(byte)学歴.高校;
+            }else{
+                学び.学歴=(byte)学歴.中学校;
+            }
+            学び.学校=(byte)学校;
+            // 0 の月は 10 月なので、次の 4 月は 6。
+            学び.卒業の月=6+12*Math.Max(0,始め+年-1-元.年齢);
+            return (仕事,学び);
+        }
+        if(元.学歴 is 学歴.未就学 or 学歴.なし){ 学び.学歴=(byte)学歴.中学校; }
+        if(元.働く&&元.産業!=人口.産業なし){
+            仕事.状態=(byte)仕事の状態.働く;
+            仕事.主に仕事=元.働き is 働き.主に仕事 or 働き.休業;
+            仕事.月の収入=Math.Max(元.年収,1)*10_000/12;
+        }else if(元.働き==働き.失業){
+            仕事.状態=(byte)仕事の状態.探す;
+        }else{
+            仕事.状態=(byte)仕事の状態.家にいる;
+        }
+        return (仕事,学び);
+    }
+
+    /// <summary>始めの日の貯え。世帯主が 25 歳を超えた 5 年ごとに、1 年の手取りの半分ずつ貯まっていたとする［仮定］。</summary>
+    private static long 始めの残高(人口 人口,int 番){
+        long 年収=0;
+        var 主の年齢=0;
+        foreach(ref readonly var 人 in 人口.家族(番)){
+            年収+=(人.年収+人.年金)*10_000L;
+            if(人.世帯主){ 主の年齢=人.年齢; }
+        }
+        var 手取り=年収*(お金の決まり.千-お金の決まり.仕事の負担)/お金の決まり.千;
+        return 手取り*Math.Clamp(主の年齢-25,0,45)/10;
     }
 
     /// <summary>
@@ -148,9 +328,19 @@ internal sealed class 世界:IDisposable {
     }
 
     /// <summary>生きている人を、家ごとに返す。</summary>
+    /// <summary>始めの日の家と、その後にできた家の全部。</summary>
+    internal IEnumerable<Entity>家の印(){
+        foreach(var 印 in this.家){ yield return 印; }
+        for(var 印=this.市.最後の新しい家;印!=default;){
+            yield return 印;
+            if(!this.World.TryGetComponent(印,out 家 家)){ break; }
+            印=家.前の家;
+        }
+    }
+
     internal IEnumerable<(家 家,List<(Entity 印,身元 身元,暮らし 暮らし,遺伝 遺伝)>人)>家族(){
-        foreach(var 印 in this.家){
-            if(!this.World.TryGetComponent(印,out 家 家)){ continue; }
+        foreach(var 印 in this.家の印()){
+            if(!this.World.TryGetComponent(印,out 家 家)||家.人数==0){ continue; }
             List<(Entity,身元,暮らし,遺伝)>人=[];
             for(var 次=家.先頭の人;次!=default;){
                 var 暮らし=this.World.暮らしを読む(次);
@@ -161,6 +351,13 @@ internal sealed class 世界:IDisposable {
             yield return (家,人);
         }
     }
+
+    /// <summary>家の財布。家の部品は自分の印を持たないので、先頭の人から家をたどる。</summary>
+    internal 財布 財布(in 家 家)=>this.World.財布を読む(this.World.暮らしを読む(家.先頭の人).家);
+
+    internal 仕事 仕事(Entity 人)=>this.World.仕事を読む(人);
+
+    internal 学び 学び(Entity 人)=>this.World.学びを読む(人);
 
     /// <summary>終わった月の記録を、古い順に返す。</summary>
     internal List<月の記録>記録(){

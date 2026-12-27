@@ -10,13 +10,13 @@ internal sealed class 全国の値 {
     /// <summary>［性］。月額 1 万円ごとの人数。</summary>
     internal readonly double[][]厚生年金;
 
-    internal 全国の値(string 根){
+    internal 全国の値(string 根,string 母の年="2021",string 年金の年="2020年度末"){
         double[][]読む(string 名)=>[..File.ReadLines(Path.Combine(根,"全国",名+".csv")).Skip(1).Select(static 文=>文.Split(',').Select(static 値=>double.Parse(値,System.Globalization.CultureInfo.InvariantCulture)).ToArray())];
-        var 母=読む("末の子の年齢と母の仕事_2021");
+        var 母=読む($"末の子の年齢と母の仕事_{母の年}");
         this.末の子の下限=[..母.Select(static 行=>(int)行[0])];
         this.母が働く=[..母.Select(static 行=>行[1]/(行[1]+行[5]))];
         this.母は仕事が主=[..母.Select(static 行=>(行[2]+行[4]/2)/行[1])];
-        var 年金=読む("厚生年金の月額_2020年度末");
+        var 年金=読む($"厚生年金の月額_{年金の年}");
         this.厚生年金=[[..年金.Select(static 行=>行[1])],[..年金.Select(static 行=>行[2])]];
     }
 

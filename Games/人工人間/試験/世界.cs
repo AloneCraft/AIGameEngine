@@ -33,7 +33,7 @@ public class 世界 {
             // 毎月の出入りと、家族のつながりが、全員で合う
             Assert.Empty(検査.する(世界));
             Assert.Equal(12,記録.Count);
-            Assert.Equal(人口.人.Length+記録.Sum(static 月=>月.出生)-記録.Sum(static 月=>月.死亡),世界.市.人口);
+            Assert.Equal(人口.人.Length+記録.Sum(static 月=>月.出生)-記録.Sum(static 月=>月.死亡)+記録.Sum(static 月=>月.転入)-記録.Sum(static 月=>月.転出),世界.市.人口);
         }
         {
             // 数は、見込みの 4 標準偏差まで
@@ -56,6 +56,28 @@ public class 世界 {
     }
 
     /// <summary>検査が、わざと壊した世界を見つける。</summary>
+    [Fact]public void 選んで進める(){
+        // 出会い、結婚、離婚、出生を選択から起こす版。下見で合わせた後、1 年動かしても、家族とお金のつじつまが合う
+        var 人口=共有.作り方.作る(1,60_000);
+        using 人工人間.社会.世界 世界=new(人口,7,true);
+        世界.進める(12);
+        var 記録=世界.記録();
+        Assert.Empty(検査.する(世界));
+        Assert.Equal(人口.人.Length+記録.Sum(static 月=>月.出生)-記録.Sum(static 月=>月.死亡)+記録.Sum(static 月=>月.転入)-記録.Sum(static 月=>月.転出),世界.市.人口);
+        {
+            // 結婚と離婚と出生が起き、結婚した 2 人は互いを指す（検査が見る）
+            Assert.True(記録.Sum(static 月=>月.結婚)>0);
+            Assert.True(記録.Sum(static 月=>月.離婚)>0);
+            Assert.True(記録.Sum(static 月=>月.出生)>0);
+        }
+        {
+            // 同じ住民と種なら、同じ結果になる
+            using 人工人間.社会.世界 もう一つ=new(人口,7,true);
+            もう一つ.進める(12);
+            Assert.Equal(記録,もう一つ.記録());
+        }
+    }
+
     [Fact]public void 壊した世界を見つける(){
         var 人口=共有.作り方.作る(1,20_000);
         void 見つかる(string 名,Action<人工人間.社会.世界>壊す){

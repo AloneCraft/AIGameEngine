@@ -33,6 +33,8 @@ public struct 出産 {
     internal const int なし=-1000;
     /// <summary>最後に産んだ月。</summary>
     public int 最後の月;
+    /// <summary>産んだ子の数。</summary>
+    public int 子の数;
 }
 
 public struct 家 {
@@ -41,10 +43,74 @@ public struct 家 {
     public int 人数;
     public short 町;
     public bool 施設;
+    /// <summary>始めの日より後にできた家どうしのつながり。</summary>
+    public Entity 前の家;
+}
+
+/// <summary>何をして過ごしているか。</summary>
+internal enum 仕事の状態:byte { 子ども,学校,働く,探す,家にいる }
+
+internal enum 学校:byte { なし,高校,短大,大学,大学院 }
+
+/// <summary>働き方と収入。金額は円。</summary>
+public struct 仕事 {
+    public int 月の収入;
+    public int 月の年金;
+    /// <summary>働いていた最後の月の収入。年金の計算に使う。</summary>
+    public int 最後の収入;
+    /// <summary>今の状態になった月。</summary>
+    public int 始めた月;
+    public byte 状態;
+    /// <summary>今か、最後に働いた産業。なければ 255。</summary>
+    public byte 産業;
+    /// <summary>主に仕事をしている。偽なら、家事や学校のかたわらに働く。</summary>
+    public bool 主に仕事;
+}
+
+public struct 学び {
+    public int 卒業の月;
+    /// <summary>卒業した学校。学歴の型の番号。</summary>
+    public byte 学歴;
+    public byte 学校;
+}
+
+/// <summary>
+/// 入ってくる人の予定。新しい家と同じ実体に付け、次の月の初めに、この予定から人を作る。
+/// 家と人は互いを指すので、同じ区切りの中では両方を作れない。
+/// </summary>
+public struct 転入の予定 {
+    public int 年齢;
+    public int 月の年金;
+    public int 卒業の月;
+    public byte 性;
+    public byte 状態;
+    public byte 学歴;
+    public byte 学校;
+    public bool 済み;
+}
+
+/// <summary>世帯のお金。家の部品と同じ実体に付ける。</summary>
+public struct 財布 {
+    public long 残高;
+    public long 借り入れ;
+}
+
+/// <summary>産業ごとの席。会社のまとまりとして、働く人の数の目標を持つ［推奨、Economy］。</summary>
+public struct 産業の席 {
+    public int 目標;
+    public byte 産業;
 }
 
 /// <summary>街に 1 つ。</summary>
 public struct 市 {
+    /// <summary>0 の月が、この年の 10 月である。</summary>
+    public int 始めの年;
+    /// <summary>この世界の、変わらない決まりの番号。</summary>
+    public int 版;
+    /// <summary>市の中の会社のまとまりの残高。</summary>
+    public long 会社;
+    /// <summary>市の外（国、ほかの地域）の残高。市へ入ったお金だけ減る。</summary>
+    public long 外;
     public ulong 種;
     public int 人口;
     public int 次の番号;
@@ -52,12 +118,16 @@ public struct 市 {
     public int 子だけになった家;
     public Entity 最後の記録;
     public Entity 最後の故人;
+    public Entity 最後の新しい家;
 }
 
 /// <summary>亡くなった人の、家系の記録。</summary>
 public struct 故人 {
     public 身元 身元;
+    /// <summary>亡くなったか、市の外へ出た月。</summary>
     public int 亡くなった月;
+    /// <summary>真なら、亡くなったのではなく、市の外へ出た。</summary>
+    public bool 転出;
     public Entity 前;
 }
 
@@ -69,9 +139,37 @@ public struct 月の記録 {
     public int 死亡;
     public int 有配偶でない母の出生;
     public int 父の分からない出生;
+    public int 転入;
+    public int 転出;
+    /// <summary>転入の見込みがあったが、18 歳未満の 1 人だけの転入は、まだ表せないので入れなかった数。</summary>
+    public int 入れなかった転入;
+    public int 交際;
+    public int アプリで交際;
+    public int 結婚;
+    public int アプリで結婚;
+    public int 離婚;
+    /// <summary>結婚すると決めたが、子と暮らすひとり親が家を出る形になり、まだ表せなかった数。</summary>
+    public int 住めなかった結婚;
+    public int 働く;
+    public int 探す;
+    public int 家にいる;
+    public int 学校;
+    public int 雇われた;
+    public int 辞めた;
+    public long 仕事の収入;
+    public long 年金;
+    public long 使った;
+    public long 税と保険;
+    public long 相続先のない残高;
     public Entity 前;
 }
 
 public readonly record struct 生まれる(Entity 母):IEvent;
 
 public readonly record struct 亡くなる(Entity 人):IEvent;
+
+/// <summary>市の外へ出る。世帯主か、家にいる夫婦の片方なら、家ごと出る。</summary>
+public readonly record struct 出ていく(Entity 人):IEvent;
+
+/// <summary>この人と同じ年齢と性別の人が、市の外から 1 人入ってくる。</summary>
+public readonly record struct 入ってくる(Entity 元の人):IEvent;
