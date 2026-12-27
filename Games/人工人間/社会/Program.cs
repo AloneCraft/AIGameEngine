@@ -6,23 +6,23 @@ using 人工人間;
 using 人工人間.社会;
 
 // 使い方:
-//   社会 進める [人口の数] [くじの数]   本命の作り方で住民を作り、2025年12月まで動かして、実際の年ごとの数と並べる
+//   社会 進める [人口の数] [くじの数] [1なら実際の寿命の筋書き] [1なら選ぶ版]   本命の作り方で住民を作り、2025年12月まで動かして、実際の年ごとの数と並べる
 //   社会 長く <年> [人数]              長い年月を動かし、つじつまを調べる
 //   社会 世代 [種の数]                 遺伝の決まりだけを 30 世代回す
 //   社会 速さ [人数]                   スレッドの数（1、2、4）を変えて、時間と、結果の要約値を比べる
 //   社会 暮らし [年] [人数]            学ぶ、働く、お金を動かし、年ごとの数を出す
-//   社会 出生を調べる [月数] 2010年の住民を選ぶ版で動かし、20〜44歳の女性の結婚、夫と住むか、子の望み、出生を毎年数える
+//   社会 出生を調べる [月数] [2010か2020] その年の住民を選ぶ版で動かし、20〜44歳の女性の結婚、夫と住むか、子の望み、出生を毎年数える
 //   社会 振り返る [人口の数] [くじの数] [月数] [選ぶ版だけ] 2010年の住民を作り、2020年まで動かして、2020年の国勢調査と比べる。合わせる途中は、月数を短くし、選ぶ版だけを 1 にする
 Console.OutputEncoding=System.Text.Encoding.UTF8;
 switch(args){
-    case ["進める",..]:return 進める(数(1,4),数(2,5));
+    case ["進める",..]:return 進める(数(1,4),数(2,5),数(3,0)==1,数(4,0)==1);
     case ["長く",_,..]:return 長く(数(1,0),数(2,決まり.統計.総人口));
     case ["世代",..]:return 世代(数(1,20));
     case ["速さ",..]:return 速さ(数(1,決まり.統計.総人口));
     case ["一回",_]:return 一回(数(1,0));
     case ["暮らし",..]:return 暮らし(数(1,5),数(2,決まり.統計.総人口),数(3,0)==1);
     case ["価値観",..]:return 価値観(数(1,10),数(2,60_000));
-    case ["出生を調べる",..]:return 振り返り.出生を調べる(数(1,120));
+    case ["出生を調べる",..]:return 振り返り.出生を調べる(数(1,120),数(2,2010));
     case ["振り返る",..]:return 振り返り.する(数(1,2),数(2,5),数(3,120),数(4,0)==1);
     default:
         Console.Error.WriteLine("使い方: 進める [人口の数] [くじの数] | 長く <年> [人数] | 世代 [種の数] | 速さ [人数] | 暮らし [年] [人数] | 振り返る [人口の数] [くじの数] [月数] [選ぶ版だけ] | 価値観 [年] [人数]");
@@ -34,7 +34,12 @@ int 数(int 番,int なければ){
     return int.Parse(args[番],CultureInfo.InvariantCulture);
 }
 
-static int 進める(int 人口の数,int くじの数){
+static int 進める(int 人口の数,int くじの数,bool 実際の寿命,bool 選ぶ){
+    var 筋書き=人工人間.社会.筋書き.ふつう;
+    if(実際の寿命){
+        筋書き=人工人間.社会.筋書き.実際の寿命();
+        Console.WriteLine("全国の実際の平均寿命を渡した筋書き。予測ではない");
+    }
     const int 月数=63;
     // 世界どうしを並べて動かすので、1 つの世界は 1 本で動かす。
     if(WorkerThreads.Count!=1){ Console.Error.WriteLine($"{WorkerThreads.Variable}=1 を付けて動かす"); return 2; }
@@ -43,16 +48,22 @@ static int 進める(int 人口の数,int くじの数){
     Parallel.For(0,人口の数,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>住民[番]=作り方.作る((ulong)番+1));
     var 結果=new (List<月の記録>記録,SortedDictionary<string,int>検査,string[]文)[人口の数*くじの数];
     Parallel.For(0,結果.Length,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>{
-        using 世界 世界=new(住民[番/くじの数],(ulong)番+1);
+        using 世界 世界=new(住民[番/くじの数],(ulong)番+1,選ぶ,筋書き);
         世界.進める(月数);
         string[]文=[];
         if(番==0){ 文=様子(世界); }
         結果[番]=(世界.記録(),検査.する(世界),文);
     });
-    var 実際=File.ReadLines(Path.Combine(決まり.統計の根,"一宮市","年ごとの出生と死亡.csv")).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0]);
-    foreach(var (何,列) in ((string,int)[])[("出生",1),("死亡",2)]){
+    static Dictionary<int,int[]>年の表(string 名)=>File.ReadLines(Path.Combine(決まり.統計の根,"一宮市",名)).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0],static 行=>行[1..]);
+    var 結婚=年の表("年ごとの結婚と離婚.csv");
+    // 年ごとに、出生、死亡、結婚、離婚の順に並べる。
+    var 実際=年の表("年ごとの出生と死亡.csv").Where(一つ=>結婚.ContainsKey(一つ.Key)).ToDictionary(static 一つ=>一つ.Key,一つ=>(int[])[..一つ.Value,..結婚[一つ.Key]]);
+    var 比べる=((string,int)[])[("出生",0),("死亡",1),("結婚",2),("離婚",3)];
+    // 率の版には、結婚と離婚がない。
+    if(!選ぶ){ 比べる=比べる[..2]; }
+    foreach(var (何,列) in 比べる){
         Console.WriteLine($"{何}（{結果.Length} 通りの平均と、最小〜最大）");
-        Console.WriteLine("| 年 | 率で動かした版 | 最小〜最大 | 2020年の数が続く | 2017→2020年の流れが続く | 実際 |");
+        Console.WriteLine("| 年 | 動かした版 | 最小〜最大 | 2020年の数が続く | 2017→2020年の流れが続く | 実際 |");
         Console.WriteLine("|---|---|---|---|---|---|");
         var 外れ=new double[3];
         for(var 年=2021;年<=2025;年++){
@@ -179,8 +190,7 @@ static int 一回(int 人数){
 }
 
 static int その年の数(月の記録 月,int 列){
-    if(列==1){ return 月.出生; }
-    return 月.死亡;
+    return 列 switch{ 0=>月.出生,1=>月.死亡,2=>月.結婚,_=>月.離婚 };
 }
 
 static string?拡張子(){

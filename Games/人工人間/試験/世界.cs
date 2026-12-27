@@ -42,6 +42,23 @@ public class 世界 {
             Assert.InRange(記録.Sum(static 月=>月.出生),産む-4*Math.Sqrt(産む),産む+4*Math.Sqrt(産む));
         }
         {
+            // 家族ごと移っても、出入りの合計は、1 人ずつの率の合計に合う。家族の人数がそろって動くので、揺れは広めに見る
+            var (入る,出る)=(0.0,0.0);
+            foreach(var 人 in 人口.人){
+                var 率=12.0*決まり.率.純移動[人.性][人.年齢]/人工人間.動態の率.目盛;
+                if(率>0){
+                    入る+=率;
+                }else{
+                    出る-=率;
+                }
+            }
+            Assert.InRange(記録.Sum(static 月=>月.転入),入る*0.75,入る*1.25);
+            Assert.InRange(記録.Sum(static 月=>月.転出),出る*0.75,出る*1.25);
+            // 夫婦と、その子も入ってくる
+            var 新しい=世界.家族().Where(家=>家.人[^1].身元.番号>=人口.人.Length&&家.人[^1].身元.母<0).ToArray();
+            Assert.Contains(新しい,static 家=>家.人.Exists(static 一人=>一人.暮らし.相手!=default)&&家.人.Exists(static 一人=>一人.暮らし.役==(byte)役.子&&一人.身元.母>=0));
+        }
+        {
             // 同じ種なら同じ結果、違う種なら違う結果
             Assert.Equal(記録.Select(数),動かす(人口,7));
             Assert.NotEqual(記録.Select(数),動かす(人口,8));
@@ -69,7 +86,9 @@ public class 世界 {
             // 結婚と離婚と出生が起き、結婚した 2 人は互いを指す（検査が見る）
             Assert.True(記録.Sum(static 月=>月.結婚)>0);
             Assert.True(記録.Sum(static 月=>月.離婚)>0);
-            Assert.True(記録.Sum(static 月=>月.出生)>0);
+            // 市の一部の人数で動かしても、出生は市全体の数（2020 年は 2,599 人）を人数の比で縮めた数に近い
+            var 縮めた=2599.0*人口.人.Length/共有.統計.総人口;
+            Assert.InRange(記録.Sum(static 月=>月.出生),縮めた*0.75,縮めた*1.25);
         }
         {
             // 同じ住民と種なら、同じ結果になる

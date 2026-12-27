@@ -95,7 +95,7 @@ internal struct 産む人を決める:ISystem {
             return 率の見込み;
         }
         if(暮らし.相手==default){
-            var 値=(int)(決まり.版(this.版).率.出生[番]/12*0.02*動態の率.目盛);
+            var 値=(int)(決まり.版(this.版).率.出生[番]/12*夫婦でない人の割合*動態の率.目盛);
             期待=値;
             return 値;
         }
@@ -110,6 +110,9 @@ internal struct 産む人を決める:ISystem {
         if(決め方.選ぶ(見込み,できる,ref 乱数,out _)!=0){ return 0; }
         return 妊娠しやすさ[番/5];
     }
+
+    /// <summary>夫婦でない人の出生の、率に対する割合［仮定］。</summary>
+    internal const double 夫婦でない人の割合=0.02;
 
     /// <summary>子を望む夫婦が、1 か月に子を授かる割合（10 億分の 1）。母の年齢 5 歳ごと［仮定、体の制約］。</summary>
     internal static readonly int[]妊娠しやすさ=[100_000_000,120_000_000,110_000_000,90_000_000,60_000_000,25_000_000,4_000_000];
@@ -129,7 +132,8 @@ internal struct 亡くなる人を決める:ISystem {
 
     public void Update(in 市 市,in State State){
         this.種=市.種;
-        this.見込み=決まり.版(市.版).率.死亡見込み(市.始めの年,(int)State.FixedTick);
+        var 版=決まり.版(市.版);
+        this.見込み=版.率.死亡見込み(市.始めの年,(int)State.FixedTick,版.筋書き.寿命);
     }
 
     public void Update(Entity 人,in 身元 身元,in EventWriter<亡くなる> 知らせ,in State State){
@@ -139,8 +143,8 @@ internal struct 亡くなる人を決める:ISystem {
     }
 }
 
-/// <summary>子を作り、母の家に入れる。</summary>
-[SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(暮らしを決める))]
+/// <summary>子を作り、母の家に入れる。転入は、写す家族をたどるので、まだ World に入っていない子が家につながる前に済ませる。</summary>
+[SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(転入の人を入れる))]
 internal struct 生まれる人を家に入れる:ISystem {
     private Entity 市の印;
     private 市 市;
@@ -199,7 +203,7 @@ internal struct 生まれる人を家に入れる:ISystem {
 /// 亡くなった人と、市の外へ出た人を家から外し、家系の記録を残す。入ってくる人の家も、ここで作る。
 /// 生まれた子が World に入った後で動くように、次の区切りに置く。亡くなる人を先に扱うので、同じ月に亡くなる人は出ていかない。
 /// </summary>
-[SystemPhase(SystemPhase.PhysicsSimulation)]
+[SystemPhase(SystemPhase.PhysicsSimulation),RunsAfter(typeof(転入の夫婦を結ぶ))]
 internal struct 亡くなった人を家から外す:ISystem {
     private readonly record struct 同居(Entity 印,身元 身元,暮らし 暮らし);
 
@@ -223,7 +227,8 @@ internal struct 亡くなった人を家から外す:ISystem {
     }
 
     /// <summary>
-    /// 出ていく人。世帯主、家にいる夫婦の片方、1 人だけの家の人は、家ごと出る。18 歳未満の子は、1 人では出ない。
+    /// 出ていく人。世帯主、家にいる夫婦の片方、1 人だけの家の人、18 歳未満の子は、家ごと出る。ほかの人は 1 人で出る。
+    /// 家ごと出る時は、人数分の 1 の割合でだけ出る。だれが選ばれても全員が出るので、こうすると出る人の合計が率に合う［推奨］。
     /// 同じ月に亡くなった人と、すでに家ごと出た人は、もう一度は扱わない。
     /// </summary>
     public void Update(in 出ていく 知らせ,ref State State){
@@ -231,8 +236,8 @@ internal struct 亡くなった人を家から外す:ISystem {
         var 月=(int)State.FixedTick;
         var 暮らし=State.World.暮らしを読む(知らせ.人);
         var 家=State.World.家を読む(暮らし.家);
-        if(暮らし.世帯主||暮らし.相手!=default||家.人数==1||家.施設){
-            if(家.施設){ return; }
+        if(暮らし.世帯主||暮らし.相手!=default||家.人数==1||家.施設||State.World.身元を読む(知らせ.人).年齢(月)<18){
+            if(家.施設||!this.単位で移るか(知らせ.人,月,家.人数,ref State)){ return; }
             // 若い人から順に外す。途中で、子だけが残る形にならないようにする。
             List<(int 生まれ,Entity 印)>全員=[];
             for(var 印=家.先頭の人;印!=default;印=State.World.暮らしを読む(印).次の人){ 全員.Add((State.World.身元を読む(印).生まれた月,印)); }
@@ -242,32 +247,33 @@ internal struct 亡くなった人を家から外す:ISystem {
             }
             return;
         }
-        if(State.World.身元を読む(知らせ.人).年齢(月)<18){ return; }
         this.去った.Add(知らせ.人);
         this.外す(知らせ.人,true,ref State);
     }
 
-    /// <summary>同じ年齢と性別の人が、市の外から入ってくる予定を作る。18 歳未満は入れない（家族の転入をまだ表せない）。</summary>
+    private readonly bool 単位で移るか(Entity 人,int 月,int 人数,ref State State)=>決まり.くじ(this.市.種,用途.移る単位,State.World.身元を読む(人).番号,月).整数(人数)==0;
+
+    /// <summary>
+    /// 選ばれた人の家族に似た家族が、市の外から入ってくる予定を作る。家族は、夫婦（またはひとり親か、ひとり）と、その 18 歳未満の子。
+    /// 家族のだれが選ばれても全員が入るので、人数分の 1 の割合でだけ入れる。こうすると、入る人の合計が率に合う［推奨］。
+    /// </summary>
     public void Update(in 入ってくる 知らせ,ref State State){
         var 月=(int)State.FixedTick;
         if(!State.World.TryGetComponent(this.市.最後の記録,out 月の記録 記録)||記録.月!=月){ throw new InvalidOperationException("今月の記録がない"); }
         if(this.去った!.Contains(知らせ.元の人)){ return; }
-        var 元=State.World.身元を読む(知らせ.元の人);
-        var 年齢=元.年齢(月);
-        if(年齢<18){
+        this.家族??=[];
+        if(!移る家族.集める(知らせ.元の人,月,this.家族,ref State)){
             記録.入れなかった転入++;
             State.World.書く(this.市.最後の記録,記録);
             return;
         }
-        var 元の仕事=State.World.仕事を読む(知らせ.元の人);
-        var 元の学び=State.World.学びを読む(知らせ.元の人);
+        if(!this.単位で移るか(知らせ.元の人,月,this.家族.Count,ref State)){ return; }
         var 元の家=State.World.家を読む(State.World.暮らしを読む(知らせ.元の人).家);
-        // 学歴と、働くか学校かは、同じ年齢と性別の住民を写す。仕事はこれから探す［仮定］。
-        var 状態=元の仕事.状態;
-        if(状態==(byte)仕事の状態.働く){ 状態=(byte)仕事の状態.探す; }
-        this.市.最後の新しい家=State.World.CreateDeferred(new 家{ 番号=-1,町=元の家.町,前の家=this.市.最後の新しい家 },new 財布(),new 転入の予定{ 年齢=年齢,性=元.性,状態=状態,月の年金=元の仕事.月の年金,学歴=元の学び.学歴,学校=元の学び.学校,卒業の月=元の学び.卒業の月 });
+        this.市.最後の新しい家=State.World.CreateDeferred(new 家{ 番号=-1,町=元の家.町,前の家=this.市.最後の新しい家 },new 財布(),new 転入の予定{ 元の人=this.家族[0] });
         State.World.書く(this.市の印,this.市);
     }
+
+    private List<Entity>?家族;
 
     /// <summary>
     /// 結婚した 2 人が一緒に住む。片方が、夫婦のいない家の世帯主なら、もう片方がその家に入る。そうでなければ、2 人で新しい家を作る［仮定］。
@@ -288,14 +294,19 @@ internal struct 亡くなった人を家から外す:ISystem {
         }else if(乙.世帯主&&!夫婦がいる(乙.家,ref State)){
             (残る,動く)=(知らせ.乙,知らせ.甲);
         }
-        // 子と暮らす親が家を出ると、親のいない子が残るので、その形の結婚（子を連れて移る）はまだ表せない［仮定］。
-        var 出ると困る=残る==default&&(親のいない子が残る(知らせ.甲,ref State)||親のいない子が残る(知らせ.乙,ref State))||残る!=default&&親のいない子が残る(動く,ref State);
-        if(出ると困る||残る!=default&&State.World.暮らしを読む(動く).役==(byte)役.ひとり親||残る==default&&(甲.役==(byte)役.ひとり親||乙.役==(byte)役.ひとり親)){
+        // 家を出る人は、同じ家の、夫か妻のいない自分の子を連れて移る。後におとなが残らない家は作らない。
+        List<Entity>甲の子=[];
+        List<Entity>乙の子=[];
+        if(残る!=知らせ.甲){ 連れていく子(知らせ.甲,甲の子,ref State); }
+        if(残る!=知らせ.乙){ 連れていく子(知らせ.乙,乙の子,ref State); }
+        if(残る!=知らせ.甲&&おとなが残らない(知らせ.甲,甲の子,月,ref State)||残る!=知らせ.乙&&おとなが残らない(知らせ.乙,乙の子,月,ref State)){
             記録.住めなかった結婚++;
             State.World.書く(this.市.最後の記録,記録);
             return;
         }
         if(残る!=default){
+            List<Entity>子=[..甲の子,..乙の子];
+            foreach(var 一人 in 子){ this.家から出す(一人,配偶.死別,ref State); }
             var 財布=this.家から出す(動く,配偶.死別,ref State);
             var 残る人=State.World.暮らしを読む(残る);
             var 家=State.World.家を読む(残る人.家);
@@ -321,27 +332,65 @@ internal struct 亡くなった人を家から外す:ISystem {
             残る人=残る人 with{ 相手=動く,配偶=(byte)配偶.有配偶,役=(byte)((int)役.夫+残る身元.性),別居=false };
             家.先頭の人=動く;
             家.人数++;
+            子をつなぐ(子,残る人.家,ref 家,ref State);
             State.World.書く(残る,残る人);
             State.World.書く(動く,動く人);
             State.World.書く(残る人.家,家);
             var 家の財布=State.World.財布を読む(残る人.家);
             State.World.書く(残る人.家,new 財布{ 残高=家の財布.残高+財布.残高,借り入れ=家の財布.借り入れ+財布.借り入れ });
         }else{
+            foreach(var 一人 in 甲の子){ this.家から出す(一人,配偶.死別,ref State); }
+            foreach(var 一人 in 乙の子){ this.家から出す(一人,配偶.死別,ref State); }
             var 甲の財布=this.家から出す(知らせ.甲,配偶.死別,ref State);
             var 乙の財布=this.家から出す(知らせ.乙,配偶.死別,ref State);
             var 甲の身元=State.World.身元を読む(知らせ.甲);
             var 乙の身元=State.World.身元を読む(知らせ.乙);
-            var 新しい家=State.World.CreateDeferred(new 家{ 番号=-1,人数=2,先頭の人=知らせ.甲,町=甲の家.町,前の家=this.市.最後の新しい家 },new 財布{ 残高=甲の財布.残高+乙の財布.残高,借り入れ=甲の財布.借り入れ+乙の財布.借り入れ });
+            List<Entity>子=[..甲の子,..乙の子];
+            var 新しい家=State.World.CreateDeferred(new 家{ 番号=-1,人数=2+子.Count,先頭の人=知らせ.甲,町=甲の家.町,前の家=this.市.最後の新しい家 },new 財布{ 残高=甲の財布.残高+乙の財布.残高,借り入れ=甲の財布.借り入れ+乙の財布.借り入れ });
             this.市.最後の新しい家=新しい家;
             // 世帯主は、収入の多い方とする［仮定］。
             var 甲が主=State.World.仕事を読む(知らせ.甲).月の収入>=State.World.仕事を読む(知らせ.乙).月の収入;
             State.World.書く(知らせ.甲,new 暮らし{ 家=新しい家,次の人=知らせ.乙,相手=知らせ.乙,配偶=(byte)配偶.有配偶,役=(byte)((int)役.夫+甲の身元.性),世帯主=甲が主 });
-            State.World.書く(知らせ.乙,new 暮らし{ 家=新しい家,相手=知らせ.甲,配偶=(byte)配偶.有配偶,役=(byte)((int)役.夫+乙の身元.性),世帯主=!甲が主 });
+            var 続き=default(Entity);
+            foreach(var 一人 in 子){
+                State.World.書く(一人,State.World.暮らしを読む(一人) with{ 家=新しい家,次の人=続き,役=(byte)役.子,世帯主=false });
+                続き=一人;
+            }
+            State.World.書く(知らせ.乙,new 暮らし{ 家=新しい家,次の人=続き,相手=知らせ.甲,配偶=(byte)配偶.有配偶,役=(byte)((int)役.夫+乙の身元.性),世帯主=!甲が主 });
         }
         記録.結婚++;
         if(知らせ.場==(byte)場.アプリ){ 記録.アプリで結婚++; }
         State.World.書く(this.市.最後の記録,記録);
         State.World.書く(this.市の印,this.市);
+    }
+
+    private static void 連れていく子(Entity 親,List<Entity>結果,ref State State){
+        var 番号=State.World.身元を読む(親).番号;
+        for(var 印=State.World.家を読む(State.World.暮らしを読む(親).家).先頭の人;印!=default;){
+            var 暮らし=State.World.暮らしを読む(印);
+            var 身元=State.World.身元を読む(印);
+            if((身元.父==番号||身元.母==番号)&&暮らし.相手==default&&(暮らし.役==(byte)役.子||身元.年齢((int)State.FixedTick)<18)){ 結果.Add(印); }
+            印=暮らし.次の人;
+        }
+    }
+
+    private static bool おとなが残らない(Entity 出る人,List<Entity>子,int 月,ref State State){
+        var だれか残る=false;
+        for(var 印=State.World.家を読む(State.World.暮らしを読む(出る人).家).先頭の人;印!=default;印=State.World.暮らしを読む(印).次の人){
+            if(印==出る人||子.Contains(印)){ continue; }
+            if(State.World.身元を読む(印).年齢(月)>=18){ return false; }
+            だれか残る=true;
+        }
+        return だれか残る;
+    }
+
+    /// <summary>連れてきた子を、家の鎖の先頭に足す。</summary>
+    private static void 子をつなぐ(List<Entity>子,Entity 家の印,ref 家 家,ref State State){
+        foreach(var 印 in 子){
+            State.World.書く(印,State.World.暮らしを読む(印) with{ 家=家の印,次の人=家.先頭の人,役=(byte)役.子,世帯主=false });
+            家.先頭の人=印;
+            家.人数++;
+        }
     }
 
     /// <summary>離婚して、この人が 1 人の新しい家へ出る。子は、もう片方と残る。家のお金の半分を持って出る［仮定］。</summary>
@@ -589,11 +638,55 @@ internal struct 移る人を決める:ISystem {
     }
 }
 
-/// <summary>前の月に決まった転入の予定から、人を作って新しい家に入れる。</summary>
+/// <summary>一緒に市へ入ってくる人のまとまり。</summary>
+internal static class 移る家族 {
+    /// <summary>
+    /// この人と一緒に移る人を集める。先頭は大人で、家にいる相手がいれば 2 番目に来る。残りは、その 18 歳未満の子。
+    /// 18 歳未満の人は、親の家族として集める。親が家にいなければ、集められない。
+    /// </summary>
+    internal static bool 集める(Entity 人,int 月,List<Entity>結果,ref State State){
+        結果.Clear();
+        var 身元=State.World.身元を読む(人);
+        var 暮らし=State.World.暮らしを読む(人);
+        var 家=State.World.家を読む(暮らし.家);
+        if(身元.年齢(月)<18&&暮らし.相手==default){
+            var 親=default(Entity);
+            for(var 印=家.先頭の人;印!=default&&!家.施設;印=State.World.暮らしを読む(印).次の人){
+                var 一人=State.World.身元を読む(印);
+                if((一人.番号==身元.父||一人.番号==身元.母)&&一人.年齢(月)>=18){ 親=印; }
+            }
+            if(親==default){ return false; }
+            人=親;
+            身元=State.World.身元を読む(人);
+            暮らし=State.World.暮らしを読む(人);
+        }
+        結果.Add(人);
+        if(家.施設){ return true; }
+        var 相手の番号=身元.番号;
+        if(暮らし.相手!=default){
+            結果.Add(暮らし.相手);
+            相手の番号=State.World.身元を読む(暮らし.相手).番号;
+        }
+        for(var 印=家.先頭の人;印!=default;){
+            var 一人=State.World.身元を読む(印);
+            var 一人の暮らし=State.World.暮らしを読む(印);
+            var 子=一人.父==身元.番号||一人.母==身元.番号||一人.父==相手の番号||一人.母==相手の番号;
+            if(子&&一人.年齢(月)<18&&一人の暮らし.相手==default){ 結果.Add(印); }
+            印=一人の暮らし.次の人;
+        }
+        return true;
+    }
+}
+
+/// <summary>
+/// 前の月に決まった転入の予定から、元の家族を写して人を作り、新しい家に入れる。年齢、性、配偶関係、学歴、産んだ子の数は同じにする。
+/// 遺伝、好み、価値観は新しく引く。働く人は、これから仕事を探す［仮定］。
+/// </summary>
 [SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(暮らしを決める))]
 internal struct 転入の人を入れる:ISystem {
     private Entity 市の印;
     private 市 市;
+    private List<Entity>?元の家族;
 
     public void Update(Entity 自分,in 市 市){
         this.市の印=自分;
@@ -602,23 +695,105 @@ internal struct 転入の人を入れる:ISystem {
 
     public void Update(Entity 印,ref 家 家,ref 転入の予定 予定,ref State State){
         if(予定.済み){ return; }
-        var 月=(int)State.FixedTick;
-        身元 人=new(){ 番号=this.市.次の番号++,父=-1,母=-1,性=予定.性 };
-        var 乱数=決まり.くじ(this.市.種,用途.転入の生まれ月,人.番号,月);
-        人.生まれた月=月-予定.年齢*12-1-乱数.整数(12);
-        仕事 仕事=new(){ 産業=人口.産業なし,始めた月=月,月の年金=予定.月の年金,状態=予定.状態 };
-        学び 学び=new(){ 学歴=予定.学歴,学校=予定.学校,卒業の月=予定.卒業の月 };
-        var 遺伝=決まり.遺伝.始祖(new(this.市.種,用途.転入の遺伝,(ulong)人.番号));
-        乱数 好みのくじ=new(this.市.種,用途.好み,(ulong)人.番号);
-        家.先頭の人=State.World.CreateDeferred(人,new 暮らし{ 家=印,役=(byte)役.ひとり,配偶=(byte)配偶.未婚,世帯主=true },new 出産{ 最後の月=出産.なし },遺伝,仕事,学び,default(理由),結婚の決まり.作る(人.性,ref 好みのくじ),default(交際),価値観の決まり.始めの値(人.年齢(月),ref 好みのくじ));
-        家.人数=1;
         予定.済み=true;
+        var 月=(int)State.FixedTick;
         var 記録=State.World.月の記録を読む(this.市.最後の記録);
-        this.市.人口++;
-        記録.転入++;
+        this.元の家族??=[];
+        // 予定を作った後に、写す人が亡くなるか出ていったら、入れない。家は空のまま残す。
+        if(!State.World.TryGetComponent(予定.元の人,out 身元 代表)||!移る家族.集める(予定.元の人,月,this.元の家族,ref State)){
+            記録.入れなかった転入++;
+            State.World.書く(this.市.最後の記録,記録);
+            return;
+        }
+        var 夫婦=State.World.暮らしを読む(予定.元の人).相手!=default;
+        var 大人=1;
+        if(夫婦){ 大人=2; }
+        var 相手=代表;
+        var 代表が主=true;
+        if(夫婦){
+            var 相手の暮らし=State.World.暮らしを読む(this.元の家族[1]);
+            相手=State.World.身元を読む(this.元の家族[1]);
+            代表が主=!相手の暮らし.世帯主&&(State.World.暮らしを読む(予定.元の人).世帯主||State.World.仕事を読む(予定.元の人).月の収入>=State.World.仕事を読む(this.元の家族[1]).月の収入);
+        }
+        var 始めの番号=this.市.次の番号;
+        Span<遺伝>親の遺伝=stackalloc 遺伝[2];
+        for(var 番=0;番<this.元の家族.Count;番++){
+            var 元=this.元の家族[番];
+            var 元の身元=State.World.身元を読む(元);
+            身元 人=new(){ 番号=this.市.次の番号++,父=-1,母=-1,生まれた月=元の身元.生まれた月,性=元の身元.性 };
+            暮らし 暮らし=new(){ 家=印,次の人=家.先頭の人,役=(byte)役.子,配偶=(byte)配偶.未婚 };
+            遺伝 遺伝;
+            価値観 価値観;
+            乱数 好みのくじ=new(this.市.種,用途.好み,(ulong)人.番号);
+            var 好み=結婚の決まり.作る(人.性,ref 好みのくじ);
+            if(番<大人){
+                遺伝=決まり.遺伝.始祖(new(this.市.種,用途.転入の遺伝,(ulong)人.番号));
+                親の遺伝[番]=遺伝;
+                var 元の暮らし=State.World.暮らしを読む(元);
+                暮らし.配偶=元の暮らし.配偶;
+                暮らし.別居=元の暮らし.別居;
+                暮らし.世帯主=(番==0)==代表が主;
+                if(夫婦){
+                    暮らし.役=(byte)((int)役.夫+人.性);
+                }else if(this.元の家族.Count>1){
+                    暮らし.役=(byte)役.ひとり親;
+                }else{
+                    暮らし.役=(byte)役.ひとり;
+                }
+                価値観=価値観の決まり.始めの値(人.年齢(月),ref 好みのくじ);
+            }else{
+                if(元の身元.父==代表.番号||元の身元.母==代表.番号){ 親を書く(ref 人,代表.性,始めの番号); }
+                if(夫婦&&(元の身元.父==相手.番号||元の身元.母==相手.番号)){ 親を書く(ref 人,相手.性,始めの番号+1); }
+                遺伝 もう一方;
+                if(夫婦){
+                    もう一方=親の遺伝[1];
+                }else{
+                    もう一方=決まり.遺伝.いない親(this.市.種,始めの番号);
+                }
+                遺伝=決まり.遺伝.子(親の遺伝[0],もう一方,new(this.市.種,用途.子の遺伝,(ulong)人.番号));
+                価値観=価値観の決まり.始めの値(人.年齢(月),ref 好みのくじ);
+            }
+            var 元の仕事=State.World.仕事を読む(元);
+            var 状態=元の仕事.状態;
+            if(状態==(byte)仕事の状態.働く){ 状態=(byte)仕事の状態.探す; }
+            仕事 仕事=new(){ 産業=人口.産業なし,始めた月=月,月の年金=元の仕事.月の年金,状態=状態 };
+            State.World.TryGetComponent(元,out 出産 出産);
+            var できた=State.World.CreateDeferred(人,暮らし,出産,遺伝,仕事,State.World.学びを読む(元),default(理由),好み,default(交際),価値観);
+            家.先頭の人=できた;
+        }
+        家.人数=this.元の家族.Count;
+        予定.結ぶ=夫婦;
+        this.市.人口+=家.人数;
+        記録.転入+=家.人数;
         記録.人口=this.市.人口;
         State.World.書く(this.市.最後の記録,記録);
         State.World.書く(this.市の印,this.市);
+    }
+
+    private static void 親を書く(ref 身元 子,byte 親の性,int 親の番号){
+        if(親の性==0){
+            子.父=親の番号;
+        }else{
+            子.母=親の番号;
+        }
+    }
+}
+
+/// <summary>入ってきた夫婦が、互いを指すようにする。2 人が World に入った後で動くように、次の区切りに置く。</summary>
+[SystemPhase(SystemPhase.PhysicsSimulation)]
+internal struct 転入の夫婦を結ぶ:ISystem {
+    public void Update(in 家 家,ref 転入の予定 予定,ref State State){
+        if(!予定.結ぶ){ return; }
+        予定.結ぶ=false;
+        var (夫,妻)=(default(Entity),default(Entity));
+        for(var 印=家.先頭の人;印!=default;){
+            var 一人=State.World.暮らしを読む(印);
+            if(一人.役==(byte)役.夫){ 夫=印; }
+            if(一人.役==(byte)役.妻){ 妻=印; }
+            印=一人.次の人;
+        }
+        State.World.書く(夫,State.World.暮らしを読む(夫) with{ 相手=妻 });
+        State.World.書く(妻,State.World.暮らしを読む(妻) with{ 相手=夫 });
     }
 }
 

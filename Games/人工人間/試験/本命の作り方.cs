@@ -11,8 +11,9 @@ public class 本命の作り方 {
         var 人口=作り方.作る(1);
         var 結果=人工人間.採点.する(人口,共有.使った表,共有.統計.町の名.Length);
         {
-            // あり得ない物が 1 件もなく、使った表の全部の線を通る
+            // あり得ない物も、おとなのいない家も 1 件もなく、使った表の全部の線を通る
             Assert.Empty(結果.あり得ない);
+            Assert.DoesNotContain(Enumerable.Range(0,人口.世帯.Length),番号=>!人口.世帯[番号].施設&&!人口.家族(番号).ToArray().Any(static 人=>人.年齢>=18));
             Assert.All(結果.表,static 表=>Assert.True(表.合格,$"{表.名}: {表.最も外れた欄}"));
         }
         {

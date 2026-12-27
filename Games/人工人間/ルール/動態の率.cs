@@ -18,8 +18,15 @@ internal sealed class 動態の率 {
     internal readonly int[][]死亡=[new int[死亡の最高+1],new int[死亡の最高+1]];
     /// <summary>［性］［年齢］。1 年の死力。</summary>
     internal readonly double[][]死力;
+    /// <summary>元の統計の、市の人口。</summary>
+    internal readonly int 総人口;
     /// <summary>［性］［年齢］。死力が 1 年に下がる割合（自然対数）。全国の、生命表の年と 5 年前の完全生命表を比べる。5 年前の表がなければ 0。</summary>
     internal readonly double[][]死力の改善;
+    /// <summary>［種類］［年齢］。全国の、相手のいない人が 1 年に結婚する率。種類は、未婚の男、未婚の女、死別か離別した男、同じく女。</summary>
+    internal readonly double[][]結婚=[new double[60],new double[60],new double[60],new double[60]];
+    /// <summary>［性］。全国の結婚のうち、18〜59 歳の人の割合。</summary>
+    internal readonly double[]結婚の年齢の中=new double[2];
+    private readonly double[][]全国;
     /// <summary>生命表の年の真ん中。市区町村の生命表は、前後を合わせた 3 年の死亡から作られる。</summary>
     private readonly double 生命表の時;
     /// <summary>始めの日から、この年数までは死力が下がり続け、その後は止まる［仮定］。長く動かした時に、寿命が限りなく延びるのを防ぐ。</summary>
@@ -32,20 +39,16 @@ internal sealed class 動態の率 {
     internal readonly double[]有配偶の出生;
     /// <summary>［性］［年齢］。1 か月の純移動の見込み（10 億分の 1）。正なら入る人、負なら出る人。表がなければ 0。</summary>
     internal readonly int[][]純移動=[new int[死亡の最高+1],new int[死亡の最高+1]];
-    /// <summary>［性］［年齢 5 歳ごと、0〜4 歳が 0］。始めの年の国勢調査の、未婚の割合（配偶関係の分からない人を除く）。15 歳より下は 1。</summary>
-    internal readonly double[][]未婚の割合;
-    /// <summary>同じ形で、5 年前の国勢調査の値。表がなければ null。</summary>
-    internal readonly double[][]? 前の未婚の割合;
 
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間。どちらも、始めの日より前に分かっていた表を使う。</summary>
     internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017"){
+        this.総人口=統計.総人口;
         this.死力=[死力を作る(根,0,死亡の年),死力を作る(根,1,死亡の年)];
+        this.全国=[全国の死力(根,0,死亡の年),全国の死力(根,1,死亡の年)];
         this.死力の改善=[改善を読む(根,0,死亡の年),改善を読む(根,1,死亡の年)];
         this.生命表の時=数(死亡の年)+0.5;
         this.純移動を読む(根);
-        this.未婚の割合=未婚の割合を読む(Path.Combine(根,"一宮市","年齢と配偶関係.csv"))!;
-        var 前=Directory.GetFiles(Path.Combine(根,"一宮市"),"年齢と配偶関係_*.csv");
-        if(前.Length==1){ this.前の未婚の割合=未婚の割合を読む(前[0]); }
+        this.結婚を読む(根,死亡の年);
         for(var 性=0;性<2;性++){
             for(var 齢=0;齢<=死亡の最高;齢++){ this.死亡[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]/12))); }
         }
@@ -68,14 +71,35 @@ internal sealed class 動態の率 {
     /// ［性］［年齢］。始めの年の 10 月から、ある月数だけたった時の、1 か月に亡くなる見込み。
     /// 生命表の年の死力を、その年からたった年数だけ、改善の割合で下げる［推奨］。始めの日より前に分かっていた表だけを使う。
     /// </summary>
-    internal int[][]死亡見込み(int 始めの年,int 月){
+    /// <param name="寿命">外から渡す筋書き。年ごとの、全国の男と女の平均寿命。その年があれば、全国の死亡率がこの平均寿命になるように、全部の年齢の死亡率に同じ倍率を掛ける。</param>
+    internal int[][]死亡見込み(int 始めの年,int 月,IReadOnlyDictionary<int,double[]>? 寿命=null){
         var たった年=始めの年+0.75-this.生命表の時+Math.Min(月/12.0,改善が続く年);
         var 結果=new int[2][];
+        double[]? 今年の寿命=null;
+        寿命?.TryGetValue(始めの年+(月+9)/12,out 今年の寿命);
         for(var 性=0;性<2;性++){
+            var 倍=1.0;
+            if(今年の寿命 is not null){ 倍=this.寿命に合う倍率(性,今年の寿命[性],たった年); }
             結果[性]=new int[死亡の最高+1];
-            for(var 齢=0;齢<=死亡の最高;齢++){ 結果[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]*Math.Exp(-this.死力の改善[性][齢]*たった年)/12))); }
+            for(var 齢=0;齢<=死亡の最高;齢++){ 結果[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]*倍*Math.Exp(-this.死力の改善[性][齢]*たった年)/12))); }
         }
         return 結果;
+    }
+
+    /// <summary>全国の死力を、たった年数だけ改善の割合で下げた物に、どれだけの倍率を掛けると、渡した平均寿命になるか。</summary>
+    private double 寿命に合う倍率(int 性,double 寿命,double たった年){
+        var 力=new double[死亡の最高+1];
+        for(var 齢=0;齢<力.Length;齢++){ 力[齢]=this.全国[性][Math.Min(齢,this.全国[性].Length-1)]*Math.Exp(-this.死力の改善[性][齢]*たった年); }
+        var (低,高)=(0.2,5.0);
+        for(var 回=0;回<40;回++){
+            var 中=(低+高)/2;
+            if(平均余命(力,0,中)>寿命){
+                低=中;
+            }else{
+                高=中;
+            }
+        }
+        return 低;
     }
 
     /// <summary>
@@ -120,23 +144,21 @@ internal sealed class 動態の率 {
         }
     }
 
-    /// <summary>国勢調査の、配偶関係と 5 歳ごとの年齢の表から、未婚の割合を読む。分母は配偶関係の 4 つの和。</summary>
-    private static double[][]? 未婚の割合を読む(string 所){
-        if(!File.Exists(所)){ return null; }
-        統計の表 表=new(所,"男女","配偶関係");
-        var 割合=new double[2][];
+    /// <summary>
+    /// 性と 1 歳ごとの、結婚と初婚の数、相手のいない人と未婚の人の数から、初婚率と再婚率を作る。
+    /// 若い人の再婚は数が少なく揺れるので、再婚率は前後 2 歳を合わせてならす。
+    /// </summary>
+    private void 結婚を読む(string 根,string 年){
+        var 行=File.ReadLines(Path.Combine(根,"全国",$"年齢ごとの結婚_{年}.csv")).Skip(1).Select(static 行=>行.Split(',')).ToArray();
         for(var 性=0;性<2;性++){
-            割合[性]=new double[19];
-            Array.Fill(割合[性],1.0);
-            var 鍵=((string[])["1_男","2_女"])[性];
-            foreach(var 列 in 表.値の列.Where(static 列=>列.Contains('歳')&&!列.Contains("再掲"))){
-                var 組=int.Parse(列[..2],System.Globalization.CultureInfo.InvariantCulture)+2;
-                if(組>=割合[性].Length){ continue; }
-                var 四つ=((string[])["1_未婚","2_有配偶","3_死別","4_離別"]).Sum(種=>表.値($"{鍵}|{種}",列));
-                if(四つ>0){ 割合[性][組]=表.値($"{鍵}|1_未婚",列)/四つ; }
+            var 値=行.Where(行=>行[0]=="男女"[性..(性+1)]).ToDictionary(static 行=>(int)数(行[1]),static 行=>(結婚:数(行[2]),初婚:数(行[3]),無配偶:数(行[4]),未婚:数(行[5])));
+            this.結婚の年齢の中[性]=値.Where(static 一つ=>一つ.Key is >=18 and <=59).Sum(static 一つ=>一つ.Value.結婚)/値.Values.Sum(static 一つ=>一つ.結婚);
+            for(var 齢=18;齢<=59;齢++){
+                this.結婚[性][齢]=値[齢].初婚/値[齢].未婚;
+                var 近い=値.Where(一つ=>Math.Abs(一つ.Key-齢)<=2).Select(static 一つ=>一つ.Value).ToArray();
+                this.結婚[性+2][齢]=近い.Sum(static 一つ=>一つ.結婚-一つ.初婚)/近い.Sum(static 一つ=>一つ.無配偶-一つ.未婚);
             }
         }
-        return 割合;
     }
 
     /// <summary>純移動率は、前の国勢調査からの 5 年の変化から、生き残りの分を引いて求めた値。5 歳ごとの表を 1 か月の見込みに直す。</summary>

@@ -73,19 +73,21 @@ internal static class 振り返り {
     /// 選ぶ版の出生が減る理由を調べる。2010 年の住民を 1 つ作り、選ぶ版で動かし、毎年 10 月に、20〜44 歳の女性を 5 歳ごとに数える。
     /// 人数、有配偶、夫と住む、子をまだ望む（夫と住み、2 人の望む子の数の少ない方が今の子の数より多い）、交際中、この 1 年に産んだ人の割合を出す。
     /// </summary>
-    internal static int 出生を調べる(int 月数){
-        var 根=Path.Combine(決まり.統計の根,"2010年");
-        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(Path.Combine(根,"一宮市",$"年齢と所得_{年}.csv")));
-        人口の統計 統計=new(根,所得の年);
-        var 全国=全国の表(Path.Combine(根,"全国"));
-        動態の率 率=new(根,統計,"2005","2003-2007");
-        var 住民=new 本命の作り方(統計,new(根,全国.母,全国.年金)).作る(1);
-        using 世界 世界=new(住民,1,2010,率,true);
-        var 版=決まり.版(世界.市.版);
-        for(var 性=0;性<2;性++){
-            Console.WriteLine($"{性の鍵[性]} 結婚の定数（2 歳から 5 歳ごとの節）: {string.Join(" ",版.結婚の定数[性])}");
-            Console.WriteLine($"{性の鍵[性]} 目標（千分の、1 か月、18 歳から 2 歳ごと）: {string.Join(" ",版.結婚の目標[性].Skip(18).Where(static (_,番)=>番%2==0).Select(static 値=>$"{値*1000:F2}"))}");
+    internal static int 出生を調べる(int 月数,int 始めの年=2010){
+        人口 住民;
+        動態の率 率;
+        if(始めの年==2020){
+            (住民,率)=(new 本命の作り方(決まり.統計,new(決まり.統計の根)).作る(1),決まり.率);
+        }else{
+            (住民,率)=二〇一〇年();
         }
+        using 世界 世界=new(住民,1,始めの年,率,true);
+        var 版=決まり.版(世界.市.版);
+        for(var 性=0;性<結婚の決まり.種類の数;性++){
+            Console.WriteLine($"{((string[])["未婚の男","未婚の女","再婚の男","再婚の女"])[性]} 結婚の定数（2 歳から 5 歳ごとの節）: {string.Join(" ",版.結婚の定数[性])}");
+            Console.WriteLine($"  目標（千分の、1 か月、18 歳から 2 歳ごと）: {string.Join(" ",版.結婚の目標[性].Skip(18).Where(static (_,番)=>番%2==0).Select(static 値=>$"{値*1000:F2}"))}");
+        }
+        Console.WriteLine($"子を持つかの定数: {string.Join(" ",版.子を持つ)}、出生の倍率 {版.出生の倍率:F3}");
         Console.WriteLine("年 | 年齢 | 人数 | 有配偶 | 夫と住む | 子を望む | 交際中 | 1年に産んだ | 産んだ人数");
         Dictionary<Entity,int>前の未婚=[];
         for(var 年=0;年*12<=月数;年++){
@@ -93,10 +95,13 @@ internal static class 振り返り {
             // 1 年前に未婚だった人のうち、今、未婚でない人の割合を、1 年前の性と年齢 5 歳ごとに、1 か月の割合に直す。
             var 未婚だった=new double[2,12];
             var 結婚した=new double[2,12];
+            // 今の相手のいない人に、目標の割合を 1 年分掛けた件数［男、女］。
+            var 目標の件数=new double[2];
             Dictionary<Entity,int>今の未婚=[];
             foreach(var (_,人) in 世界.家族()){
                 foreach(var 一人 in 人){
                     var 齢=一人.身元.年齢(世界.月);
+                    if(一人.暮らし.配偶!=(byte)配偶.有配偶&&齢 is >=結婚の決まり.最低 and <=結婚の決まり.最高){ 目標の件数[一人.身元.性]+=12*版.結婚の目標[結婚の決まり.種類(一人.身元.性,一人.暮らし.配偶)][齢]; }
                     if(前の未婚.TryGetValue(一人.印,out var 前)){
                         未婚だった[前/100,前%100]++;
                         if(一人.暮らし.配偶!=(byte)配偶.未婚){ 結婚した[前/100,前%100]++; }
@@ -104,9 +109,13 @@ internal static class 振り返り {
                     if(一人.暮らし.配偶==(byte)配偶.未婚&&齢 is >=結婚の決まり.最低 and <=結婚の決まり.最高){ 今の未婚[一人.印]=一人.身元.性*100+齢/5; }
                 }
             }
+            Console.WriteLine($"{始めの年+年} 今の相手のいない人の、目標どおりの 1 年の結婚: 男 {目標の件数[0]:N0}、女 {目標の件数[1]:N0}");
             if(年>0){
+                Console.WriteLine($"{始めの年+年} 月ごとの出生: {string.Join(" ",世界.記録().TakeLast(12).Select(static 一つ=>一つ.出生))}");
+                var 結婚=世界.記録().TakeLast(12).Sum(static 一つ=>一つ.結婚);
+                Console.WriteLine($"{始めの年+年} 結婚 {結婚:N0} 件。1 年前に未婚で、今は未婚でない人: 男 {Enumerable.Range(0,12).Sum(組=>結婚した[0,組]):N0}、女 {Enumerable.Range(0,12).Sum(組=>結婚した[1,組]):N0}（年齢 5 歳ごと、15 歳から。男 {string.Join(" ",Enumerable.Range(3,8).Select(組=>結婚した[0,組]))}、女 {string.Join(" ",Enumerable.Range(3,8).Select(組=>結婚した[1,組]))}）");
                 for(var 性=0;性<2;性++){
-                    Console.WriteLine($"{2010+年} {性の鍵[性]} 1 年前に未婚だった人が 1 か月に結婚した割合（千分の）: {string.Join(" ",Enumerable.Range(3,9).Select(組=>$"{-Math.Log(1-結婚した[性,組]/Math.Max(1,未婚だった[性,組]))/12*1000:F2}"))}");
+                    Console.WriteLine($"{始めの年+年} {性の鍵[性]} 1 年前に未婚だった人が 1 か月に結婚した割合（千分の）: {string.Join(" ",Enumerable.Range(3,9).Select(組=>$"{-Math.Log(1-結婚した[性,組]/Math.Max(1,未婚だった[性,組]))/12*1000:F2}"))}");
                 }
             }
             前の未婚=今の未婚;
@@ -132,10 +141,19 @@ internal static class 振り返り {
             }
             for(var 区=0;区<5;区++){
                 var 全=Math.Max(1,数[区,0]);
-                Console.WriteLine($"{2010+年} | {20+区*5}〜 | {数[区,0]:N0} | {数[区,1]/全:P0} | {数[区,2]/全:P0} | {数[区,3]/全:P0} | {数[区,4]/全:P0} | {数[区,5]/全:P1} | {数[区,5]:N0}");
+                Console.WriteLine($"{始めの年+年} | {20+区*5}〜 | {数[区,0]:N0} | {数[区,1]/全:P0} | {数[区,2]/全:P0} | {数[区,3]/全:P0} | {数[区,4]/全:P0} | {数[区,5]/全:P1} | {数[区,5]:N0}");
             }
         }
         return 0;
+    }
+
+    private static (人口 住民,動態の率 率)二〇一〇年(){
+        var 根=Path.Combine(決まり.統計の根,"2010年");
+        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(Path.Combine(根,"一宮市",$"年齢と所得_{年}.csv")));
+        人口の統計 統計=new(根,所得の年);
+        var 全国=全国の表(Path.Combine(根,"全国"));
+        動態の率 率=new(根,統計,"2005","2003-2007");
+        return (new 本命の作り方(統計,new(根,全国.母,全国.年金)).作る(1),率);
     }
 
     private static (string 母,string 年金)全国の表(string 所){
@@ -269,7 +287,7 @@ internal static class 振り返り {
             Console.WriteLine($"| 外れの平均 | {外れ[0]/年数:P1} | {外れ[1]/年数:P1} | {外れ[2]/年数:P1} | |");
             Console.WriteLine();
         }
-        Console.WriteLine($"選ぶ版の、10 年の交際の始まり {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.交際)):N0}、アプリでの結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.アプリで結婚)):N0}、子と暮らすひとり親のため住めなかった結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.住めなかった結婚)):N0}。");
+        Console.WriteLine($"選ぶ版の、10 年の交際の始まり {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.交際)):N0}、アプリでの結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.アプリで結婚)):N0}、後におとなが残らないため成り立たなかった結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.住めなかった結婚)):N0}。");
         Console.WriteLine($"転入 − 転出（10 年）: 率の版 {記録[0].Average(static 一つ=>一つ.Sum(static 月=>月.転入-月.転出)):N0}、選ぶ版 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.転入-月.転出)):N0}");
         Console.WriteLine();
     }

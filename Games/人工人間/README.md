@@ -35,6 +35,8 @@ dotnet test 試験
 
 ```bash
 CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 進める 4 5
+# 後ろに 0 1 を足すと選ぶ版、1 1 を足すと、全国の実際の平均寿命を渡した選ぶ版（予測ではない）
+CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 進める 4 2 0 1
 ```
 
 ほかに、`長く 100`（100年動かしてつじつまを調べる）、`世代`（遺伝だけを30世代回す）、`速さ`（選ぶ版を 1、2、4 本で測る）がある。
@@ -54,7 +56,7 @@ CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 振り返る 1 2
 選ぶ版の出生が減る理由を調べる。2010 年の住民を選ぶ版で動かし、20〜44 歳の女性の結婚、夫と住むか、子の望み、出生と、未婚の人が結婚した割合を毎年数える。
 
 ```bash
-dotnet run --project 社会 -c Release -- 出生を調べる 120
+dotnet run --project 社会 -c Release -- 出生を調べる 120 2010
 ```
 
 同じ住民から、ふつう、保育が使いにくい、影響を切る、の 3 つの筋書きを動かし、価値観の動きを並べる。

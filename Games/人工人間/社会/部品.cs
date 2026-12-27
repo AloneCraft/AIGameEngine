@@ -75,18 +75,15 @@ public struct 学び {
 }
 
 /// <summary>
-/// 入ってくる人の予定。新しい家と同じ実体に付け、次の月の初めに、この予定から人を作る。
+/// 入ってくる家族の予定。新しい家と同じ実体に付け、次の月の初めに、元の人の家族を写して人を作る。
 /// 家と人は互いを指すので、同じ区切りの中では両方を作れない。
 /// </summary>
 public struct 転入の予定 {
-    public int 年齢;
-    public int 月の年金;
-    public int 卒業の月;
-    public byte 性;
-    public byte 状態;
-    public byte 学歴;
-    public byte 学校;
+    /// <summary>写す家族の大人の 1 人。</summary>
+    public Entity 元の人;
     public bool 済み;
+    /// <summary>夫婦がまだ互いを指していない。人を作った次の区切りで結ぶ。</summary>
+    public bool 結ぶ;
 }
 
 /// <summary>世帯のお金。家の部品と同じ実体に付ける。</summary>
@@ -148,7 +145,7 @@ public struct 月の記録 {
     public int 結婚;
     public int アプリで結婚;
     public int 離婚;
-    /// <summary>結婚すると決めたが、子と暮らすひとり親が家を出る形になり、まだ表せなかった数。</summary>
+    /// <summary>結婚すると決めたが、子を連れて出ると、後におとなの残らない家ができるため、成り立たなかった数。</summary>
     public int 住めなかった結婚;
     /// <summary>4 月だけ書く。15 歳以上の、伝統と家族の値の平均と散らばり（標準偏差）。</summary>
     public int 伝統の平均;
@@ -179,8 +176,8 @@ public readonly record struct 生まれる(Entity 母):IEvent;
 
 public readonly record struct 亡くなる(Entity 人):IEvent;
 
-/// <summary>市の外へ出る。世帯主か、家にいる夫婦の片方なら、家ごと出る。</summary>
+/// <summary>市の外へ出る。世帯主か、家にいる夫婦の片方か、18 歳未満なら、家ごと出る。</summary>
 public readonly record struct 出ていく(Entity 人):IEvent;
 
-/// <summary>この人と同じ年齢と性別の人が、市の外から 1 人入ってくる。</summary>
+/// <summary>この人の家族に似た家族が、市の外から入ってくる。</summary>
 public readonly record struct 入ってくる(Entity 元の人):IEvent;

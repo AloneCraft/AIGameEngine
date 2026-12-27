@@ -27,8 +27,12 @@ public struct 価値観 {
 /// <summary>外から渡す筋書き。制度の変化は、人が変えるのではなく、外から渡す形から始める［Society］。</summary>
 /// <param name="保育の重さ">子の世話をする人が、働くのをやめる側へ寄る強さ（1,000 を 1）。保育が使いにくい筋書きでは大きくする。</param>
 /// <param name="影響">偽なら、価値観は動かない（影響を全部切ると平均が動かない、を確かめる）。</param>
-internal sealed record 筋書き(int 保育の重さ=1000,bool 影響=true) {
+/// <param name="寿命">年ごとの、全国の男と女の平均寿命。渡した年だけ、死亡率をこれに合わせて上げ下げする（感染症の流行など）。渡さなければ、始めの日より前の流れが続く。</param>
+internal sealed record 筋書き(int 保育の重さ=1000,bool 影響=true,IReadOnlyDictionary<int,double[]>? 寿命=null) {
     internal static readonly 筋書き ふつう=new();
+
+    /// <summary>実際に起きた全国の平均寿命を渡す筋書き。始めの日より後の値なので、予測の採点には使わず、外れの理由を調べる時だけ使う。</summary>
+    internal static 筋書き 実際の寿命()=>new(寿命:File.ReadLines(Path.Combine(決まり.統計の根,"筋書き","全国の平均寿命.csv")).Skip(1).Select(static 行=>行.Split(',')).ToDictionary(static 行=>int.Parse(行[0],System.Globalization.CultureInfo.InvariantCulture),static 行=>(double[])[double.Parse(行[1],System.Globalization.CultureInfo.InvariantCulture),double.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture)]));
 }
 
 internal static class 価値観の決まり {
