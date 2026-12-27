@@ -1,0 +1,32 @@
+[
+  {
+    "id": "leak-raw-camera-path",
+    "breaks": "リアルタイム収録時の生カメラデバイス・ファイルパスを保存データへ漏洩させる",
+    "file": "Authoring/Dcc/DccVideoLive.cs",
+    "find": "var TakeId=DccElementId.FromName(\"LiveTake\",$\"start:{StartTick}:poses:{SyncedPoses.Count}:cams:{SyncedCameras.Count}\").ToString();",
+    "replace": "var TakeId=RawCameraDeviceOrPath;",
+    "caughtBy": [
+      "video-live"
+    ]
+  },
+  {
+    "id": "ignore-subtitle-language",
+    "breaks": "字幕の言語切替を無視して常に日本語を返す",
+    "file": "Authoring/Dcc/DccVideoLive.cs",
+    "find": "if(Entry.TextByLanguage.TryGetValue(Language,out var Localized)){",
+    "replace": "if(Entry.TextByLanguage.TryGetValue(\"ja\",out var Localized)){",
+    "caughtBy": [
+      "video-live"
+    ]
+  },
+  {
+    "id": "desync-audio-length",
+    "breaks": "書き出し音声長を映像尺と2倍にずらして音同期を破る",
+    "file": "Authoring/Dcc/DccVideoLive.cs",
+    "find": "Audio=DccAudioSynthEngine.Render(Project.BackgroundAudioPatch,(float)TotalSeconds,SampleRate);",
+    "replace": "Audio=DccAudioSynthEngine.Render(Project.BackgroundAudioPatch,(float)TotalSeconds*2f,SampleRate);",
+    "caughtBy": [
+      "video-live"
+    ]
+  }
+]
