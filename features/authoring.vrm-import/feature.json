@@ -1,0 +1,103 @@
+{
+  "feature": "authoring.vrm-import",
+  "purpose": "VTuber 用の人型モデル VRM（0.x と 1.0）を読み込み、向き、表情、人型の骨、透明と両面、トゥーンの陰影、利用条件をゲームで使えるようにする",
+  "outOfScope": [
+    "髪やスカートの揺れ（VRM のばね骨）。次の段で作る",
+    "視線の追従、一人称の指定、コンストレイント、表情による色と画像の位置の変化",
+    "MToon の縁の光、球の画像、影の色と境目の画像、画像の流れ、輪郭線の太さの画像",
+    "Studio の場面の画面と素材の取り込み操作"
+  ],
+  "invariants": [
+    "VRM ではないモデルの取り込み結果は、透明と両面の指定が描画に届くことと、照明を受けない材質が金属にならないことの他は変えない",
+    "見せ方を持たない材質の焼いた中身は、以前と同じ",
+    "改変を禁止するモデルは、権利の宣言なしに作り直さない"
+  ],
+  "oracle": [
+    "自分で組み立てた小さな VRM の頂点の位置を手で計算した値と比べる。1.0 と 0.x は同じ人物を表すので、同じ結果になる",
+    "ゲームのビルドが焼いた結果を実行時の読み込みで開き、位置、表情の名前、骨の数、描画の表面を数える",
+    "実在の見本 2 体（vrm-c/vrm-specification の Seed-san と Twist）を読み込み、確認用の簡単な描画で目で見る。リポジトリには入れない"
+  ],
+  "needsAuthor": [
+    {
+      "question": "VRoid などで作った VRM モデルを読み込めるようにするか",
+      "answer": "VRMの読み込みを作る"
+    }
+  ],
+  "documents": [
+    "Document/アニメーション/VRMの読み込み/lv2.md"
+  ],
+  "sources": [
+    "src/Import/Gltf",
+    "src/Import/Models",
+    "src/Cooking/Interchange",
+    "src/Engine/Rendering/MaterialArtifacts.cs",
+    "src/Runtime/Windows/StageModelAssets.cs",
+    "build/CSharpGameEngine.ModelContent.targets",
+    "build/CSharpGameEngine.Game.props"
+  ],
+  "frozen": [
+    "tests/取り込みのテスト/VrmImportSpec.cs",
+    "tests/取り込みのテスト/VrmSample.cs",
+    "tests/VrmProbe/Probe.cs",
+    "tests/VrmProbe/Assets/Avatar.vrm",
+    "tests/VrmProbe/Assets/Legacy.vrm"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "取り込みの試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/取り込みのテスト/取り込みのテスト.csproj", "--nologo", "-m:8"],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "import",
+      "needs": ["build-tests"],
+      "stage": 2,
+      "purpose": "VRM の向き、結び付け、表情、人型の骨、利用条件、材質が、手で計算した値になる",
+      "run": [
+        "dotnet", "test", "tests/取り込みのテスト/取り込みのテスト.csproj", "--no-build", "--nologo",
+        "--filter", "FullyQualifiedName~VrmImportSpec", "--logger", "trx;LogFileName={trx}"
+      ],
+      "minTests": 14,
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "VRM を Assets に置いた小さなゲームのビルドが通る",
+      "run": ["dotnet", "build", "tests/VrmProbe/VrmProbe.csproj", "-c", "Release", "--nologo", "-p:EnableWindowsTargeting=true", "-m:8"],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "game",
+      "needs": ["build-probe"],
+      "stage": 3,
+      "purpose": "ゲームのビルドが焼いた VRM を実行時に開くと、向き、表情、骨、描画の表面が届いている",
+      "run": ["dotnet", "tests/VrmProbe/bin/Release/net10.0-windows10.0.19041.0/win-x64/VrmProbe.dll", "{measure}"],
+      "timeoutSeconds": 300,
+      "expect": [
+        {"measure": "modernJoints", "value": 5},
+        {"measure": "modernHumanBones", "value": 5},
+        {"measure": "modernExpressions", "value": 3},
+        {"measure": "modernNoseForward", "value": 1},
+        {"measure": "modernLeftHand", "value": 1},
+        {"measure": "modernMasked", "value": 2},
+        {"measure": "modernTranslucent", "value": 1},
+        {"measure": "modernTwoSided", "value": 1},
+        {"measure": "modernToon", "value": 2},
+        {"measure": "modernOutline", "value": 1},
+        {"measure": "legacyJoints", "value": 5},
+        {"measure": "legacyHumanBones", "value": 5},
+        {"measure": "legacyExpressions", "value": 3},
+        {"measure": "legacyNoseForward", "value": 1},
+        {"measure": "legacyLeftHand", "value": 1},
+        {"measure": "legacyMasked", "value": 2},
+        {"measure": "legacyTranslucent", "value": 1},
+        {"measure": "legacyTwoSided", "value": 1},
+        {"measure": "legacyToon", "value": 2},
+        {"measure": "legacyOutline", "value": 2}
+      ]
+    }
+  ]
+}

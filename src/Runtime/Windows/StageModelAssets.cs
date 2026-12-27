@@ -124,7 +124,14 @@ internal static class StageModelAssets {
             var Material=Catalog.RegisterMaterial(Reference.ToReference().Key,Bytes);
             Materials.Add(new(){BaseColorFactor=Material.BaseColorFactor,RoughnessFactor=Material.RoughnessFactor,MetallicFactor=Material.MetallicFactor,
                 EmissiveNits=Material.EmissiveNits,EmissiveTextureLuminanceScale=Material.EmissiveTextureLuminanceScale,BaseColorTexture=Material.BaseColorTexture,
-                NormalTexture=Material.NormalTexture,MetallicRoughnessTexture=Material.MetallicRoughnessTexture,EmissiveTexture=Material.EmissiveTexture,WorldGrid=Material.WorldGrid});
+                NormalTexture=Material.NormalTexture,MetallicRoughnessTexture=Material.MetallicRoughnessTexture,EmissiveTexture=Material.EmissiveTexture,WorldGrid=Material.WorldGrid,
+                Surface=Material.Look is{ }Look?Surface(Look):null});
         }
     }
+    /// <summary>取り込んだ材質の透明の扱い、両面、トゥーンの陰影と輪郭線を、描画の表面にする。</summary>
+    private static StageSurface Surface(StageImportedLook Look)=>new(){
+        Blend=Look.Blend,MaskThreshold=Look.MaskThreshold,TwoSided=Look.TwoSided,
+        Toon=Look.Toon is{ }Toon?new StageToon { ShadowEdge=Toon.ShadowEdge,Blur=Toon.Blur,ShadowColor=Toon.ShadowColor }:null,
+        Outline=Look.Toon is{ OutlineWidthMeters:>0f }Line&&Look.Blend!=StageSurfaceBlend.Translucent?new StageOutline { WidthMeters=Line.OutlineWidthMeters,Color=Line.OutlineColor }:null,
+    };
 }

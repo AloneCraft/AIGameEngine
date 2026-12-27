@@ -7,7 +7,8 @@ namespace CSharpGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter {
     /// <summary>形の差分（モーフ）。名前は、多くの道具が書く <c>extras.targetNames</c> から取る。</summary>
     private static ImmutableArray<InterchangeMorphTarget>ReadMorphs(Mesh Mesh,MeshPrimitive Primitive,int Count){
-        var Names=Mesh.Extras?["targetNames"] as System.Text.Json.Nodes.JsonArray;
+        // UniVRM などは、名前を形ではなく部分の extras に書く。
+        var Names=Mesh.Extras?["targetNames"] as System.Text.Json.Nodes.JsonArray??Primitive.Extras?["targetNames"] as System.Text.Json.Nodes.JsonArray;
         var Weights=Mesh.MorphWeights;
         var Result=ImmutableArray.CreateBuilder<InterchangeMorphTarget>(Primitive.MorphTargetsCount);
         for(var Index=0;Index<Primitive.MorphTargetsCount;Index++){

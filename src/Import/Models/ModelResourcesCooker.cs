@@ -69,7 +69,7 @@ public sealed class ModelResourcesCooker:IAssetCooker {
             }
             foreach(var Material in Document.Materials){
                 var Definition=new RenderMaterialArtifactDefinition(Material.BaseColorFactor,Material.RoughnessFactor,Material.MetallicFactor,Material.EmissiveNits,Material.EmissiveTextureLuminanceScale,
-                    Texture(Material.BaseColor,TextureUsage.Color,White),Texture(Material.Normal,TextureUsage.Normal,Flat),Texture(Material.MetallicRoughness,TextureUsage.Packed,White),Texture(Material.Emissive,TextureUsage.Emission,White),ModelWorldGridBlock.Read(Material.Blocks));
+                    Texture(Material.BaseColor,TextureUsage.Color,White),Texture(Material.Normal,TextureUsage.Normal,Flat),Texture(Material.MetallicRoughness,TextureUsage.Packed,White),Texture(Material.Emissive,TextureUsage.Emission,White),ModelWorldGridBlock.Read(Material.Blocks),ModelToonBlock.Look(Material));
                 Publish(SubAssetKind.Material,Material.Name,RenderArtifactCodec.CreateMaterialEnvelope(Provenance,Definition));
             }
             File.WriteAllBytes(Path.Combine(Request.OutputDirectory,"resources.json"),JsonSerializer.SerializeToUtf8Bytes(new { Schema="cge-model-resources/1",AssetId=Asset.ToString(),Outputs=Entries }));

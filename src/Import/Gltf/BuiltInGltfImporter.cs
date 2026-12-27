@@ -7,12 +7,12 @@ using SharpGLTF.Schema2;
 namespace CSharpGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter:IAssetImporter {
     internal const string Identity="cge.gltf";
-    public ImporterDescriptor Descriptor=>new(Identity,2,"glTF 2.0",[".gltf",".glb"],100,"CSharpGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,
+    public ImporterDescriptor Descriptor=>new(Identity,3,"glTF 2.0 / VRM",[".gltf",".glb",".vrm"],100,"CSharpGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,
         ImportCapabilities.Mesh|ImportCapabilities.Scene|ImportCapabilities.Materials|ImportCapabilities.Skin|ImportCapabilities.Animation,[],[],[]);
-    public ImportSniffResult Sniff(ImportSniffRequest Request)=>Path.GetExtension(Request.SourcePath).ToLowerInvariant() is ".gltf" or ".glb"?ImportSniffResult.Definite:ImportSniffResult.Rejected;
+    public ImportSniffResult Sniff(ImportSniffRequest Request)=>Path.GetExtension(Request.SourcePath).ToLowerInvariant() is ".gltf" or ".glb" or ".vrm"?ImportSniffResult.Definite:ImportSniffResult.Rejected;
     public ValueTask<ImportResult>ImportAsync(ImportRequest Request,IImportContext Context,CancellationToken CancellationToken){
         var Directory=Path.GetDirectoryName(Request.SourceUri)??string.Empty;
-        var Reader=ReadContext.Create(Resource=>{
+        ArraySegment<byte>Read(string Resource){
             CancellationToken.ThrowIfCancellationRequested();
             var Relative=Path.GetRelativePath(Request.ProjectDirectory,Path.GetFullPath(Path.Combine(Request.ProjectDirectory,Directory,Uri.UnescapeDataString(Resource)))).Replace('\\','/');
             using var Input=Context.OpenRead(Relative);
@@ -25,8 +25,10 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
                 Bytes.Write(Buffer,0,Count);
             }
             return new ArraySegment<byte>(Bytes.ToArray());
-        });
-        var Model=Reader.ReadSchema2(Path.GetFileName(Request.SourceUri));
+        }
+        var Main=Path.GetFileName(Request.SourceUri);
+        var Content=Read(Main);
+        var Model=ReadContext.Create(Resource=>Resource==Main?Content:Read(Resource)).ReadSchema2(Main);
         var Materials=ReadMaterials(Model,Context,Request.SourceUri);
         var Meshes=ImmutableArray.CreateBuilder<InterchangeMesh>();
         var MeshIndices=new Dictionary<MeshPrimitive,int>();
@@ -81,13 +83,26 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
             if(Render){ foreach(var Child in Source.VisualChildren){ AddNode(Child,Index,true); } }
         }
         var (Skeletons,Skins)=ReadSkins(Model,NodeMap);
-        return ValueTask.FromResult(new ImportResult(new InterchangeDocument {
+        var Document=new InterchangeDocument {
             Space=new(InterchangeSpaceState.Source,SourceConvention.Gltf,1f,AssetFacing.Unknown,ReferencePoseKind.Unknown,UvOrigin.TopLeft,default,"glTF 2.0 source coordinates"),
             Nodes=Nodes.ToImmutable(),Meshes=Meshes.ToImmutable(),Materials=Materials,
             Skeletons=Skeletons,Skins=Skins,Clips=ReadClips(Model,NodeMap,Context,Request.SourceUri),
             Images=[..Model.LogicalImages.Select(static Image=>new InterchangeImage(Image.Name??string.Empty,Image.Content.MimeType,[..Image.Content.Content.Span]))],
             Textures=[..Model.LogicalTextures.Select(static Texture=>new InterchangeTexture(Texture.Name??string.Empty,Texture.PrimaryImage.LogicalIndex,new(10497,10497,9987,9729)))]
-        }));
+        };
+        using(var Json=VrmImport.ReadJson(Content)){
+            if(Json is not null){
+                int[]Of(Mesh?Mesh)=>Mesh is null?[]:[..Mesh.Primitives.Where(MeshIndices.ContainsKey).Select(Primitive=>MeshIndices[Primitive])];
+                void Warn(string Code,string Message)=>Context.Report(new(ImportSeverity.Warning,Code,Identity,ImportPhase.Read,Message,new(Request.SourceUri)));
+                var Vrm=new VrmImport(Json.RootElement,Index=>NodeMap[Model.LogicalNodes[Index]],Index=>Of(Model.LogicalNodes[Index].Mesh),Index=>Of(Model.LogicalMeshes[Index]),Warn);
+                try {
+                    Document=Vrm.Apply(Document);
+                } catch(Exception Error) when(Error is KeyNotFoundException or InvalidOperationException or ArgumentException or FormatException or IndexOutOfRangeException){
+                    throw new InvalidDataException("IMP101: the VRM extension is malformed: "+Error.Message);
+                }
+            }
+        }
+        return ValueTask.FromResult(new ImportResult(Document));
     }
     /// <summary>The channels the runtime material samples (occlusion comes from the metallic-roughness texture).</summary>
     private static readonly string[]MappedChannels=["BaseColor","Normal","MetallicRoughness","Emissive"];
@@ -147,7 +162,11 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
                 MetallicFactor=Metallic?.GetFactor("MetallicFactor")??1f,RoughnessFactor=Metallic?.GetFactor("RoughnessFactor")??1f,
                 EmissiveFactor=Factor,EmissiveStrength=Strength,EmissiveNits=Factor*Strength*100f,
                 EmissiveTextureLuminanceScale=EmissiveTextureLuminance.CalculateOrIdentity(Emissive?.Texture?.PrimaryImage?.Content.Content.ToArray()),
+                AlphaMode=Material.Alpha switch{ AlphaMode.MASK=>InterchangeAlphaMode.Mask,AlphaMode.BLEND=>InterchangeAlphaMode.Blend,_=>InterchangeAlphaMode.Opaque },
+                AlphaCutoff=Material.AlphaCutoff,DoubleSided=Material.DoubleSided,
                 BaseColor=Texture(Base),Normal=Texture(Material.FindChannel("Normal")),MetallicRoughness=Texture(Metallic),Emissive=Texture(Emissive),Blocks=Grid is null?[]:[Grid] });
+            // 照明を受けない材質には金属度と粗さが無い。既定の金属度 1 のままだと黒くなる。
+            if(Material.Unlit){ Result[^1]=Result[^1] with { MetallicFactor=0f,RoughnessFactor=1f }; }
             if(Unmapped.Count>0){
                 Context.Report(new(ImportSeverity.Warning,"IMP141",Identity,ImportPhase.Read,$"Material '{Material.Name}' maps {string.Join(", ",Unmapped)} with a texture transform that cannot be baked relative to UV0; those textures use UV0's mapping.",new(Source)));
             }

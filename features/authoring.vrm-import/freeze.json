@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/authoring.vrm-import/feature.json": "35989f66dd2c586f4e15f4be33597f69909eaa3d3b01117d72abb0c0d4cf1aff",
+    "tests/VrmProbe/Assets/Avatar.vrm": "7c1ff0c950b8d8765f13d965e61417c6c8f034d1b572110a9b8faa1ebccbb49e",
+    "tests/VrmProbe/Assets/Legacy.vrm": "c188a2a1fda12ae72657940eb93064c5996649bfb04663c5480a8e09363cbcfd",
+    "tests/VrmProbe/Probe.cs": "f3ed8028199b3e1c45be8238e966900c6eca04bcd2922e8110c5a982b4e6d00b",
+    "tests/取り込みのテスト/VrmImportSpec.cs": "3781d277f59ca37f9e38e106afc74b8c9db47e47b61243a70afef26d5a90c777",
+    "tests/取り込みのテスト/VrmSample.cs": "9f187681c36446326cb3250dcb4b52b55881a7f24dd4134a4a2509b8a129c54a"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T12:14:54Z",
+      "mode": "existing",
+      "reason": "最初の固定。実装の後で、手で計算した値の検査を置いた",
+      "changedFiles": [
+        "features/authoring.vrm-import/feature.json",
+        "tests/VrmProbe/Assets/Avatar.vrm",
+        "tests/VrmProbe/Assets/Legacy.vrm",
+        "tests/VrmProbe/Probe.cs",
+        "tests/取り込みのテスト/VrmImportSpec.cs",
+        "tests/取り込みのテスト/VrmSample.cs"
+      ]
+    }
+  ]
+}

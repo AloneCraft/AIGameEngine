@@ -11,12 +11,12 @@
     <CgeModelImportModule Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelImportModule)' == ''">$(CgeEngineRoot)tools\ModelImport\Import.dll</CgeModelImportModule>
   </PropertyGroup>
   <ItemGroup Condition="'$(CgeGameProject)' == 'true'">
-    <CgeModelSource Condition="'$(AigeTemplateDirectory)' != ''" Include="$(AigeTemplateDirectory)\Assets\**\*.glb;$(AigeTemplateDirectory)\Assets\**\*.gltf" Exclude="$(AigeTemplateDirectory)\Assets\Editor\**;$(MSBuildProjectDirectory)\Assets\**" />
-    <CgeModelSource Include="Assets\**\*.gltf;Assets\**\*.glb" Exclude="Assets\Editor\**" />
+    <CgeModelSource Condition="'$(AigeTemplateDirectory)' != ''" Include="$(AigeTemplateDirectory)\Assets\**\*.glb;$(AigeTemplateDirectory)\Assets\**\*.gltf;$(AigeTemplateDirectory)\Assets\**\*.vrm" Exclude="$(AigeTemplateDirectory)\Assets\Editor\**;$(MSBuildProjectDirectory)\Assets\**" />
+    <CgeModelSource Include="Assets\**\*.gltf;Assets\**\*.glb;Assets\**\*.vrm" Exclude="Assets\Editor\**" />
   </ItemGroup>
   <ItemGroup Condition="'$(CgeGameProject)' == 'true' and '$(CgeCompileModels)' == 'true'">
-    <None Condition="'$(AigeTemplateDirectory)' != ''" Update="$(AigeTemplateDirectory)\Assets\**\*.gltf;$(AigeTemplateDirectory)\Assets\**\*.glb" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
-    <None Update="Assets\**\*.gltf;Assets\**\*.glb" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <None Condition="'$(AigeTemplateDirectory)' != ''" Update="$(AigeTemplateDirectory)\Assets\**\*.gltf;$(AigeTemplateDirectory)\Assets\**\*.glb;$(AigeTemplateDirectory)\Assets\**\*.vrm" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <None Update="Assets\**\*.gltf;Assets\**\*.glb;Assets\**\*.vrm" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
   <Target Name="_CgeBuildModelTools" Condition="'$(CgeEngineMode)' == 'Source' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'">
     <ItemGroup>

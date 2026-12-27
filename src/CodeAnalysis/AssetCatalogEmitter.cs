@@ -10,7 +10,7 @@ namespace CSharpGameEngine.CodeAnalysis;
 
 /// <summary>
 /// ADR-0077 stage 7: <c>Assets/</c> の下のファイルから、型付きのアセット参照 <c>Assets.Sounds.Jump</c> を生成する。
-/// ファイルの一覧(AdditionalFiles)だけを使い、中身は読まない。<c>.wav</c> は <c>SoundAsset</c>、<c>.glb</c>/<c>.gltf</c>/<c>.fbx</c> は
+/// ファイルの一覧(AdditionalFiles)だけを使い、中身は読まない。<c>.wav</c> は <c>SoundAsset</c>、<c>.glb</c>/<c>.gltf</c>/<c>.vrm</c>/<c>.fbx</c> は
 /// <c>ModelAsset</c>、<c>.png</c>/<c>.jpg</c> は <c>TextureAsset</c>、<c>.cgefont</c> は <c>FontAsset</c>、<c>.json</c> は <c>JsonAsset</c>。シーン JSON が <c>"Assets/…"</c> で書いたパスに対応するファイルが
 /// 無ければ SCENE208(エラー)にする。モデルの後ろに付けた「:動きの名前」は外して調べる。プラグインが組み立ての途中で作るファイル（<c>CgeCookedAssetExtensions</c> の拡張子）は、ここからは見えないので調べない。
 /// </summary>
@@ -22,7 +22,7 @@ internal static partial class AssetCatalogEmitter {
     internal static readonly DiagnosticDescriptor MissingAsset=new(
         id:"SCENE208",
         title:"A scene refers to an asset file that does not exist",
-        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png, .jpg, .hdr, .dds, .json, .cgeui, .cgeuitheme, .cgeplaces or .cgesurface with this path)",
+        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .vrm, .fbx, .png, .jpg, .hdr, .dds, .json, .cgeui, .cgeuitheme, .cgeplaces or .cgesurface with this path)",
         category:"CSharpGameEngine.Entities.CodeGen",
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
@@ -79,7 +79,7 @@ internal static partial class AssetCatalogEmitter {
         var Extension=System.IO.Path.GetExtension(Path).ToLowerInvariant();
         return Extension switch {
             ".wav"=>"SoundAsset",
-            ".glb" or ".gltf" or ".fbx"=>"ModelAsset",
+            ".glb" or ".gltf" or ".vrm" or ".fbx"=>"ModelAsset",
             ".png" or ".jpg" or ".jpeg" or ".hdr" or ".dds"=>"TextureAsset",
             ".cgefont"=>"FontAsset",
             // 地図、タイル定義、画面、画面の見た目は、中身が JSON。

@@ -13,5 +13,6 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\tools\Cge\Cge.csproj" />
+    <ProjectReference Include="..\..\src\Import\Import.csproj" />
   </ItemGroup>
 </Project>

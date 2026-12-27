@@ -1,0 +1,116 @@
+[
+  {
+    "id": "no-turn",
+    "breaks": "1.0 のモデルを回さず、後ろ向きになる",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "if(Modern){ Document=TurnAround(Document); }",
+    "replace": "if(Modern&&Document.Nodes.Length<0){ Document=TurnAround(Document); }",
+    "caughtBy": [
+      "import",
+      "game"
+    ]
+  },
+  {
+    "id": "no-rebind",
+    "breaks": "結び付けた姿勢の違いを作り直さない",
+    "file": "src/Cooking/Interchange/ModelImportPipeline.cs",
+    "find": "Document=RestPoseBake.Apply(Document,Report); }",
+    "replace": "Report(ImportSeverity.Info,\"IMP107\",\"skipped\"); }",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "weight-ignored",
+    "breaks": "表情の強さを使わず、差分をそのまま足す",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "Sum.Position+=Morph.PositionDeltas[Index]*Weight;",
+    "replace": "Sum.Position+=Morph.PositionDeltas[Index];",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "legacy-names",
+    "breaks": "0.x の表情の名前を 1.0 の名前にしない",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "var Name=Presets.TryGetValue(Preset,out var Modernised)?Modernised:Text(Group,\"name\");",
+    "replace": "var Name=Text(Group,\"name\")+Presets.Count.ToString()[..0];",
+    "caughtBy": [
+      "import",
+      "game"
+    ]
+  },
+  {
+    "id": "license-ignored",
+    "breaks": "改変の禁止を読まない",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "is not(\"allowModification\" or \"allowModificationRedistribution\")",
+    "replace": "is \"never\"",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "thumb-shift",
+    "breaks": "0.x の親指の名前を読み替えない",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "if(!Modern){ Name=Name.Replace",
+    "replace": "if(!Modern&&Name.Length<0){ Name=Name.Replace",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "unused-bones-dropped",
+    "breaks": "どのスキンも使わない人型の骨を骨格に足さない",
+    "file": "src/Import/Gltf/VrmImport.cs",
+    "find": "Document=SkeletonClosure.Include(Document,Mapped.Select(static Value=>Value.Node));",
+    "replace": "Mapped.RemoveAll(Value=>!Document.Skeletons[0].JointNodes.Contains(Value.Node));",
+    "caughtBy": [
+      "import",
+      "game"
+    ]
+  },
+  {
+    "id": "alpha-ignored",
+    "breaks": "両面の指定を読まない",
+    "file": "src/Import/Gltf/BuiltInGltfImporter.cs",
+    "find": "AlphaCutoff=Material.AlphaCutoff,DoubleSided=Material.DoubleSided,",
+    "replace": "AlphaCutoff=Material.AlphaCutoff,",
+    "caughtBy": [
+      "import",
+      "game"
+    ]
+  },
+  {
+    "id": "shade-edge-negated",
+    "breaks": "0.x の影の境目の符号を逆にする",
+    "file": "src/Import/Models/ModelToonBlock.cs",
+    "find": "return Block((Shift+Lit)*0.5f,",
+    "replace": "return Block(-(Shift+Lit)*0.5f,",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "look-not-cooked",
+    "breaks": "焼く時に材質の見せ方を捨てる",
+    "file": "src/Import/Models/ModelResourcesCooker.cs",
+    "find": "ModelWorldGridBlock.Read(Material.Blocks),ModelToonBlock.Look(Material));",
+    "replace": "ModelWorldGridBlock.Read(Material.Blocks));",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "surface-not-applied",
+    "breaks": "焼いた見せ方を描画の表面にしない",
+    "file": "src/Runtime/Windows/StageModelAssets.cs",
+    "find": "Surface=Material.Look is{ }Look?Surface(Look):null});",
+    "replace": "Surface=null});",
+    "caughtBy": [
+      "game"
+    ]
+  }
+]

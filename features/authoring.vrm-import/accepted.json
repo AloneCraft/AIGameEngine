@@ -1,0 +1,24 @@
+{
+  "utc": "2026-12-27T12:19:11Z",
+  "sourceFingerprint": "f7f9f44d67218d1a1afd7de9cb7dda435d689af1a4c1c4c1f7b1b0a7522a646c",
+  "freezeFingerprint": "f65729d7ef237be230e6ecb71bc5532cd9d9bfcf81c2d165f78abbef244cd509",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "import",
+    "game"
+  ],
+  "mutants": [
+    "no-turn",
+    "no-rebind",
+    "weight-ignored",
+    "legacy-names",
+    "license-ignored",
+    "thumb-shift",
+    "unused-bones-dropped",
+    "alpha-ignored",
+    "shade-edge-negated",
+    "look-not-cooked",
+    "surface-not-applied"
+  ]
+}

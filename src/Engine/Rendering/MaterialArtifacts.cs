@@ -11,7 +11,14 @@ public readonly record struct RenderMaterialArtifactDefinition(
     AssetArtifactReference BaseColorTexture,
     AssetArtifactReference NormalTexture,
     AssetArtifactReference MetallicRoughnessTexture,
-    AssetArtifactReference EmissiveTexture,StageWorldGrid?WorldGrid=null);
+    AssetArtifactReference EmissiveTexture,StageWorldGrid?WorldGrid=null,StageImportedLook?Look=null);
+/// <summary>取り込んだ材質の、普通の不透明な面との違い。</summary>
+/// <param name="Blend">透明の扱い。</param>
+/// <param name="MaskThreshold">抜くかどうかを決める透明度のしきい値。</param>
+/// <param name="TwoSided">裏からも見えるか。</param>
+public sealed record StageImportedLook(StageSurfaceBlend Blend,float MaskThreshold,bool TwoSided,StageImportedToon?Toon);
+/// <summary>取り込んだトゥーンの陰影と輪郭線。値の意味は <see cref="StageToon"/> と <see cref="StageOutline"/> と同じ。</summary>
+public sealed record StageImportedToon(float ShadowEdge,float Blur,Vector3 ShadowColor,float OutlineWidthMeters,Vector3 OutlineColor);
 
 public sealed class RenderTextureResource {
     private readonly byte[]PixelsStorage;
@@ -130,6 +137,7 @@ public sealed class RenderMaterialResource {
         this.MetallicRoughnessTexture=MetallicRoughnessTexture;
         this.EmissiveTexture=EmissiveTexture;
         this.WorldGrid=Definition.WorldGrid;
+        this.Look=Definition.Look;
     }
 
     public Hash256 ArtifactAddress { get; }
@@ -143,6 +151,7 @@ public sealed class RenderMaterialResource {
     public RenderTextureResource MetallicRoughnessTexture { get; }
     public RenderTextureResource EmissiveTexture { get; }
     public StageWorldGrid?WorldGrid { get; }
+    public StageImportedLook?Look { get; }
 
     public Vector4 ShadeBaseColor(float U,float V)=>
         this.BaseColorTexture.Sample(U,V)*this.BaseColorFactor;
@@ -156,6 +165,7 @@ public static class RenderArtifactCodec {
     private const int TextureHeaderSize=16;
     private const int MaterialHeaderSize=48;
     private const int WorldGridSize=36;
+    private const int LookSize=48;
     private const int TextureSlotCount=4;
     private const int MaterialPayloadSize=MaterialHeaderSize+
         TextureSlotCount*CanonicalAssetKeyCodec.EncodedLength;
@@ -202,11 +212,15 @@ public static class RenderArtifactCodec {
             }
             Dependencies[Slot.Key]=Slot;
         }
-        var SlotStart=MaterialHeaderSize+(Definition.WorldGrid.HasValue?WorldGridSize:0);
+        // 見せ方を持つ材質だけが版 3。持たない材質の中身は、以前と 1 バイトも変わらない。
+        var GridStart=MaterialHeaderSize;
+        var LookStart=GridStart+(Definition.WorldGrid.HasValue?WorldGridSize:0);
+        var SlotStart=LookStart+(Definition.Look is null?0:LookSize);
         byte[]Payload=new byte[MaterialPayloadSize+SlotStart-MaterialHeaderSize];
         BinaryPrimitives.WriteUInt32LittleEndian(Payload.AsSpan(0,4),MaterialMagic);
-        BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(4,2),Definition.WorldGrid.HasValue?(ushort)2:SchemaVersion);
+        BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(4,2),Definition.Look is not null?(ushort)3:Definition.WorldGrid.HasValue?(ushort)2:SchemaVersion);
         BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(6,2),Definition.WorldGrid is { }GridFlags?(ushort)(GridFlags.AnchorToObject?3:1):(ushort)0);
+        if(Definition.Look is{ }Look){ WriteLook(Payload.AsSpan(LookStart,LookSize),Look); }
         WriteVector4(Payload.AsSpan(8,16),Definition.BaseColorFactor);
         WriteSingle(Payload.AsSpan(24,4),Definition.RoughnessFactor);
         WriteSingle(Payload.AsSpan(28,4),Definition.MetallicFactor);
@@ -297,15 +311,20 @@ public static class RenderArtifactCodec {
             return false;
         }
         ReadOnlySpan<byte>Payload=Artifact.Payload.AsSpan();
-        if(Payload.Length<MaterialPayloadSize
-            ||BinaryPrimitives.ReadUInt32LittleEndian(Payload.Slice(0,4))!=MaterialMagic
-            ||!(Payload.Length==MaterialPayloadSize&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(4,2))==SchemaVersion&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2))==0
-                ||Payload.Length==MaterialPayloadSize+WorldGridSize&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(4,2))==2&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2)) is 1 or 3)){
+        if(Payload.Length<MaterialPayloadSize||BinaryPrimitives.ReadUInt32LittleEndian(Payload.Slice(0,4))!=MaterialMagic){
             Error="Material payload header is invalid or unsupported.";
             return false;
         }
-        var HasGrid=Payload.Length==MaterialPayloadSize+WorldGridSize;
-        var SlotStart=MaterialHeaderSize+(HasGrid?WorldGridSize:0);
+        var Version=BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(4,2));
+        var Flags=BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2));
+        var HasGrid=Flags is 1 or 3;
+        var HasLook=Version==3;
+        var LookStart=MaterialHeaderSize+(HasGrid?WorldGridSize:0);
+        var SlotStart=LookStart+(HasLook?LookSize:0);
+        if(!(Version==SchemaVersion&&Flags==0||Version==2&&HasGrid||HasLook&&(Flags==0||HasGrid))||Payload.Length!=MaterialPayloadSize+SlotStart-MaterialHeaderSize){
+            Error="Material payload header is invalid or unsupported.";
+            return false;
+        }
         StageWorldGrid?Grid=HasGrid?new(ReadSingle(Payload.Slice(48,4)),BinaryPrimitives.ReadInt32LittleEndian(Payload.Slice(52,4)),ReadSingle(Payload.Slice(56,4)),ReadVector3(Payload.Slice(60,12)),ReadVector3(Payload.Slice(72,12)),BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2))==3):null;
         AssetKey[]Keys=new AssetKey[TextureSlotCount];
         for(int Index=0;Index<Keys.Length;Index++){
@@ -340,7 +359,7 @@ public static class RenderArtifactCodec {
             ReadSingle(Payload.Slice(28,4)),
             ReadVector3(Payload.Slice(32,12)),
             ReadSingle(Payload.Slice(44,4)),
-            Slots[0],Slots[1],Slots[2],Slots[3],Grid);
+            Slots[0],Slots[1],Slots[2],Slots[3],Grid,HasLook?ReadLook(Payload.Slice(LookStart,LookSize)):null);
         try { ValidateMaterial(Definition); }
         catch(ArgumentException Exception){
             Error=Exception.Message;
@@ -348,6 +367,23 @@ public static class RenderArtifactCodec {
             return false;
         }
         return true;
+    }
+
+    private static void WriteLook(Span<byte>Bytes,StageImportedLook Look){
+        BinaryPrimitives.WriteUInt16LittleEndian(Bytes,(ushort)Look.Blend);
+        BinaryPrimitives.WriteUInt16LittleEndian(Bytes[2..],(ushort)((Look.TwoSided?1:0)|(Look.Toon is null?0:2)));
+        WriteSingle(Bytes.Slice(4,4),Look.MaskThreshold);
+        if(Look.Toon is not{ }Toon){ return; }
+        WriteSingle(Bytes.Slice(8,4),Toon.ShadowEdge);
+        WriteSingle(Bytes.Slice(12,4),Toon.Blur);
+        WriteVector3(Bytes.Slice(16,12),Toon.ShadowColor);
+        WriteSingle(Bytes.Slice(28,4),Toon.OutlineWidthMeters);
+        WriteVector3(Bytes.Slice(32,12),Toon.OutlineColor);
+    }
+    private static StageImportedLook ReadLook(ReadOnlySpan<byte>Bytes){
+        var Flags=BinaryPrimitives.ReadUInt16LittleEndian(Bytes[2..]);
+        var Toon=(Flags&2)==0?null:new StageImportedToon(ReadSingle(Bytes.Slice(8,4)),ReadSingle(Bytes.Slice(12,4)),ReadVector3(Bytes.Slice(16,12)),ReadSingle(Bytes.Slice(28,4)),ReadVector3(Bytes.Slice(32,12)));
+        return new((StageSurfaceBlend)BinaryPrimitives.ReadUInt16LittleEndian(Bytes),ReadSingle(Bytes.Slice(4,4)),(Flags&1)!=0,Toon);
     }
 
     private static AssetArtifactReference[]GetSlots(
@@ -365,6 +401,15 @@ public static class RenderArtifactCodec {
     }
 
     private static void ValidateMaterial(in RenderMaterialArtifactDefinition Definition){
+        if(Definition.Look is{ }Look){
+            if(Look.Blend is not(StageSurfaceBlend.Opaque or StageSurfaceBlend.Masked or StageSurfaceBlend.Translucent)||Look.MaskThreshold is not(>=0f and <=1f)){
+                throw new ArgumentOutOfRangeException(nameof(Definition),"The surface look is outside the supported range.");
+            }
+            if(Look.Toon is{ }Toon&&!(float.IsFinite(Toon.ShadowEdge)&&float.IsFinite(Toon.Blur)&&Toon.OutlineWidthMeters>=0f&&float.IsFinite(Toon.OutlineWidthMeters)
+                &&float.IsFinite(Toon.ShadowColor.LengthSquared())&&float.IsFinite(Toon.OutlineColor.LengthSquared()))){
+                throw new ArgumentOutOfRangeException(nameof(Definition),"The toon values are outside the supported range.");
+            }
+        }
         if(Definition.WorldGrid is{}Grid){
             ValidateFinite(Grid.GridColor,nameof(Grid.GridColor));ValidateFinite(Grid.SubGridColor,nameof(Grid.SubGridColor));
             if(!float.IsFinite(Grid.GridSizeMeters)||Grid.GridSizeMeters<=0f||Grid.SubGridDivisions<1||!float.IsFinite(Grid.WireHalfWidth)||Grid.WireHalfWidth<=0f||Grid.WireHalfWidth>=0.5f

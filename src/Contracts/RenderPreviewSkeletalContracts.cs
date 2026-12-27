@@ -91,7 +91,7 @@ public static class RenderPreviewSkeletalValidation {
         if(Path!.Length>RenderPreviewAssetSource.MaximumPathLength||Path.IndexOf('\0')>=0){ return Name+" is invalid."; }
         bool Rooted=Path.Length>=3&&Path[1]==':'&&(Path[2]=='\\'||Path[2]=='/')||Path.StartsWith("\\\\",System.StringComparison.Ordinal);
         if(!Rooted){ return Name+" must be an absolute path."; }
-        bool Gltf=Path.EndsWith(".glb",System.StringComparison.OrdinalIgnoreCase)||Path.EndsWith(".gltf",System.StringComparison.OrdinalIgnoreCase);
-        return Gltf?null:Name+" must be a .glb or .gltf file.";
+        bool Gltf=Path.EndsWith(".glb",System.StringComparison.OrdinalIgnoreCase)||Path.EndsWith(".gltf",System.StringComparison.OrdinalIgnoreCase)||Path.EndsWith(".vrm",System.StringComparison.OrdinalIgnoreCase);
+        return Gltf?null:Name+" must be a .glb, .gltf, or .vrm file.";
     }
 }

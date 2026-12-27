@@ -9,7 +9,7 @@ public readonly struct SoundAsset(string Path) {
     public static implicit operator string(SoundAsset Asset)=>Asset.Path;
     public override string ToString()=>this.Path;
 }
-/// <summary>メッシュ・骨格・アニメーションのクリップ(<c>.glb</c>/<c>.gltf</c>/<c>.fbx</c>)。</summary>
+/// <summary>メッシュ・骨格・アニメーションのクリップ(<c>.glb</c>/<c>.gltf</c>/<c>.vrm</c>/<c>.fbx</c>)。</summary>
 public readonly struct ModelAsset(string Path) {
     public readonly string Path=Path;
     public static implicit operator string(ModelAsset Asset)=>Asset.Path;

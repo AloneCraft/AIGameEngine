@@ -37,8 +37,8 @@ public static class AssetAuthoringService {
         string Importer=Path.GetExtension(Source).ToLowerInvariant()switch {
             ".png" or ".jpg" or ".jpeg"=>ImageImportSettings.Importer,
             ".fbx"=>"AssimpNet",
-            ".glb" or ".gltf"=>"cge.gltf",
-            _=>throw new NotSupportedException("Asset authoring supports .fbx, .glb, and .gltf sources."),
+            ".glb" or ".gltf" or ".vrm"=>"cge.gltf",
+            _=>throw new NotSupportedException("Asset authoring supports .fbx, .glb, .gltf, and .vrm sources."),
         };
         return new AuthoringContext(Source,Source+".meta",Relative,Importer);
     }

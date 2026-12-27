@@ -11,7 +11,7 @@ internal static class ModelPreviewPreparation {
             var Root=Path.GetFullPath(Request.Root);var Selected=Request.PreviewSourcePaths.Append(Request.SourcePath).Where(static PathValue=>!string.IsNullOrWhiteSpace(PathValue)).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             var Assets=Path.Combine(Root,"Assets");
             string[]Sources=Directory.Exists(Assets)?Directory.EnumerateFiles(Assets,"*",new EnumerationOptions {RecurseSubdirectories=true,AttributesToSkip=FileAttributes.ReparsePoint})
-                .Where(static PathValue=>Path.GetExtension(PathValue).ToLowerInvariant() is ".glb" or ".gltf")
+                .Where(static PathValue=>Path.GetExtension(PathValue).ToLowerInvariant() is ".glb" or ".gltf" or ".vrm")
                 .Where(PathValue=>!Path.GetRelativePath(Assets,PathValue).Replace('\\','/').StartsWith("Editor/",StringComparison.OrdinalIgnoreCase)).ToArray():[];
             Sources=[..Sources.Concat(Selected).Distinct(StringComparer.OrdinalIgnoreCase)];
             var Content=Path.Combine(Root,"obj","cge-content","models");

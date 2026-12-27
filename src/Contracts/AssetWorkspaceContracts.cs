@@ -114,7 +114,7 @@ public static class AssetWorkspaceClassification {
         if(Normalized.EndsWith(".schema.json",StringComparison.OrdinalIgnoreCase)){ return null; }
         return Extension switch {
             ".json" when ("/"+Normalized).IndexOf("/Scenes/",StringComparison.OrdinalIgnoreCase)>=0=>AssetWorkspaceKind.Scene,
-            ".glb" or ".gltf" or ".fbx"=>AssetWorkspaceKind.Model,
+            ".glb" or ".gltf" or ".vrm" or ".fbx"=>AssetWorkspaceKind.Model,
             ".png" or ".jpg" or ".jpeg" or ".dds" or ".tga" or ".hdr" or ".exr"=>AssetWorkspaceKind.Texture,
             ".wav" or ".ogg" or ".mp3" or ".flac"=>AssetWorkspaceKind.Audio,
             ".cgeshadergraph" or ".cgesubgraph"=>AssetWorkspaceKind.ShaderGraph,

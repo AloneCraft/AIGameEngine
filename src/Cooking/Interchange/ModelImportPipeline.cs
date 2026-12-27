@@ -66,6 +66,9 @@ public static class ModelImportPipeline {
             };
         }
         foreach(var Diagnostic in InterchangeValidator.Validate(Document,true)){ Report(Diagnostic.Severity,Diagnostic.Code,Diagnostic.Message); }
+        if(!Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)){ Document=RestPoseBake.Apply(Document,Report); }
+        // 結び直しを断った時は、その理由だけを伝える。この後の検査は、結び付けの不一致を重ねて報告するだけになる。
+        if(Diagnostics.Any(D=>D.Code=="IMP705")){ return new(null,[..Diagnostics.Take(256)]); }
         ValidateBind(Document,Report);
         if(Document.Skins.Length>1&&!Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)){ Document=MergeSkins(Document,Report); }
         foreach(var Diagnostic in ValidateEngine(Document)){ Report(Diagnostic.Severity,Diagnostic.Code,Diagnostic.Message); }
@@ -189,37 +192,47 @@ public static class ModelImportPipeline {
             for(var Joint=0;Joint<Skin.JointMap.Length;Joint++){
                 var Rest=World[Skeleton.JointNodes[Skin.JointMap[Joint]]];
                 var Palette=Skin.InverseBindMatrices[Joint]*Rest;
-                // 位置の丸めの誤差は、原点から遠い関節ほど大きい。1 m を超えたら、その距離に比べて測る。
-                var Reach=MathF.Max(1f,Rest.Translation.Length());
-                var Error=0f;
-                for(var Row=0;Row<4;Row++){
-                    for(var Column=0;Column<4;Column++){
-                        var Difference=MathF.Abs(Palette[Row,Column]-(Row==Column?1f:0f));
-                        if(Row==3){ Difference/=Reach; }
-                        Error=MathF.Max(Error,Difference);
-                    }
-                }
-                if(Error>1e-4f){ Report(ImportSeverity.Error,"IMP105",$"Skin '{Skin.Name}' joint {Joint} rest palette differs from identity ({Error}).");break; }
+                if(!IsBound(Palette,Rest.Translation)){ Report(ImportSeverity.Error,"IMP105",$"Skin '{Skin.Name}' joint {Joint} rest palette differs from identity ({Difference(Palette,Rest.Translation)}).");break; }
             }
         }
     }
+    internal const string ModificationRefused="The licence of this model prohibits modification, and using it needs its skins rebound or combined. If you hold the rights, declare them in the asset's .meta (license.kind and license.confirmed).";
+    /// <summary>関節の行列が、結び付けた姿勢そのまま（何も動かさない）か。</summary>
+    internal static bool IsBound(Matrix4x4 Palette,Vector3 Joint)=>Difference(Palette,Joint)<=1e-4f;
+    private static float Difference(Matrix4x4 Palette,Vector3 Joint){
+        // 位置の丸めの誤差は、原点から遠い関節ほど大きい。1 m を超えたら、その距離に比べて測る。
+        var Reach=MathF.Max(1f,Joint.Length());
+        var Error=0f;
+        for(var Row=0;Row<4;Row++){
+            for(var Column=0;Column<4;Column++){
+                var Value=MathF.Abs(Palette[Row,Column]-(Row==Column?1f:0f));
+                if(Row==3){ Value/=Reach; }
+                Error=MathF.Max(Error,Value);
+            }
+        }
+        return Error;
+    }
     private static InterchangeDocument MergeSkins(InterchangeDocument Document,Action<ImportSeverity,string,string>Report){
         if(Document.Provenance.License.Restrictions.Contains("ModificationProhibited")){
-            Report(ImportSeverity.Error,"IMP705","The declared licence prohibits skin merging.");
+            Report(ImportSeverity.Error,"IMP705",ModificationRefused);
             return Document;
         }
         var SkeletonIndices=Document.Skins.Select(Skin=>Skin.SkeletonIndex).Distinct().ToArray();
         var Skeletons=SkeletonIndices.Select(Index=>Document.Skeletons[Index]).ToArray();
-        if(Skeletons.Select(Skeleton=>Skeleton.RootParentNode).Distinct().Count()!=1||Document.Skins.Any(Skin=>Skin.BindShape!=Matrix4x4.Identity)){
-            Report(ImportSeverity.Error,"IMP160","Skins require compatible roots and identity bind-shape transforms.");
+        if(Document.Skins.Any(Skin=>Skin.BindShape!=Matrix4x4.Identity)){
+            Report(ImportSeverity.Error,"IMP160","Skins require identity bind-shape transforms.");
             return Document;
         }
-        var Union=Skeletons.SelectMany(Skeleton=>Skeleton.JointNodes).Distinct().Order().ToArray();
-        if(Union.Length>65535||Document.Rig.Avatars.Length>0){
-            Report(ImportSeverity.Error,"IMP160","Skin union exceeds the joint limit or needs avatar remapping outside v1.");
+        // 骨の根元が違うスキン（体と服を別々に書き出したモデルなど）は、共通の親の下の 1 つの骨格にする。
+        var (Union,RootParent)=SkeletonClosure.Under(Document.Nodes,Skeletons.SelectMany(Skeleton=>Skeleton.JointNodes));
+        if(Union.Length>65535){
+            Report(ImportSeverity.Error,"IMP160","Skin union exceeds the joint limit.");
             return Document;
         }
         var UnionIndex=Union.Select((Node,Index)=>(Node,Index)).ToDictionary(Pair=>Pair.Node,Pair=>Pair.Index);
+        // スキンに入れるのは、どれかのスキンが頂点を動かすのに使う関節だけ。ほかの関節は逆行列を持たない。
+        var Deforming=Document.Skins.SelectMany(Skin=>Skin.JointMap.Select(Joint=>Document.Skeletons[Skin.SkeletonIndex].JointNodes[Joint])).Distinct().Order().ToArray();
+        var DeformingIndex=Deforming.Select((Node,Index)=>(Node,Index)).ToDictionary(Pair=>Pair.Node,Pair=>Pair.Index);
         var InverseBind=new Dictionary<int,Matrix4x4>();
         var Mappings=new List<int[]>();
         foreach(var Skin in Document.Skins){
@@ -227,7 +240,7 @@ public static class ModelImportPipeline {
             var Map=new int[Skin.JointMap.Length];
             for(var Joint=0;Joint<Map.Length;Joint++){
                 var Node=Skeleton.JointNodes[Skin.JointMap[Joint]];
-                Map[Joint]=UnionIndex[Node];
+                Map[Joint]=DeformingIndex[Node];
                 var Matrix=Skin.InverseBindMatrices[Joint];
                 if(InverseBind.TryGetValue(Node,out var Existing)){
                     for(var Row=0;Row<4;Row++){
@@ -261,14 +274,22 @@ public static class ModelImportPipeline {
             }
             Nodes[Index]=Node with { SkinIndex=0,MeshIndex=MeshIndex };
         }
-        var JointFlags=Union.Select(Node=>Skeletons.Aggregate(InterchangeJointFlags.None,(Flags,Skeleton)=>{
-            var Index=Skeleton.JointNodes.IndexOf(Node);
-            return Index<0?Flags:Flags|Skeleton.JointFlags[Index];
-        })).ToImmutableArray();
+        var JointFlags=Union.Select(Node=>{
+            var Flags=Skeletons.Aggregate(InterchangeJointFlags.None,(Flags,Skeleton)=>{
+                var Index=Skeleton.JointNodes.IndexOf(Node);
+                return Index<0?Flags:Flags|Skeleton.JointFlags[Index];
+            });
+            return Skeletons.Any(Skeleton=>Skeleton.JointNodes.Contains(Node))?Flags:InterchangeJointFlags.Helper;
+        }).ToImmutableArray();
+        var Avatars=Document.Rig.Avatars.Select(Avatar=>Avatar with {
+            SkeletonIndex=0,
+            Bones=[..Avatar.Bones.Select(Bone=>Bone with { JointIndex=UnionIndex[Document.Skeletons[Avatar.SkeletonIndex].JointNodes[Bone.JointIndex]] })],
+            RestToReference=[]
+        }).ToImmutableArray();
         return Document with {
-            Nodes=[..Nodes],Meshes=Meshes.ToImmutable(),
-            Skeletons=[new(Skeletons[0].Name,[..Union],JointFlags,Skeletons[0].RootParentNode)],
-            Skins=[new(Document.Skins[0].Name,0,[..Enumerable.Range(0,Union.Length)],[..Union.Select(Node=>InverseBind.GetValueOrDefault(Node,Matrix4x4.Identity))],Matrix4x4.Identity,InterchangeSkinningMethod.LinearBlend)]
+            Nodes=[..Nodes],Meshes=Meshes.ToImmutable(),Rig=Document.Rig with { Avatars=Avatars },
+            Skeletons=[new(Skeletons[0].Name,[..Union],JointFlags,RootParent)],
+            Skins=[new(Document.Skins[0].Name,0,[..Deforming.Select(Node=>UnionIndex[Node])],[..Deforming.Select(Node=>InverseBind[Node])],Matrix4x4.Identity,InterchangeSkinningMethod.LinearBlend)]
         };
     }
 }
