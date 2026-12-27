@@ -53,7 +53,9 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
         ["D0B0FA0314D74455A851BAC581A0788B"]="Refraction",["0AC97EC3E3D047BAB610167DC4D919FF"]="PixelDepthOffset",["D9423FFFD77E4D828FF9CF5E055D1255"]="ShadingModel",
         ["D30EC284E13A416087BB52302ED115DC"]="CustomizedUV0",["C67B093C2A5249AAABC97ADE4A1F49C5"]="CustomizedUV1",["85C15B24F3E047CA8585687201AE0F4F"]="CustomizedUV2",["777819DC31AE4676B864EF77B807E873"]="CustomizedUV3",
     };
-    private enum Part{ Offset,Normal,Surface }
+    private enum Part{ Offset,Normal,Surface,Vertex }
+    /// <summary>頂点で行う計算か。</summary>
+    private bool AtVertex=>this.Current is Part.Offset or Part.Vertex;
     private readonly Source Source=Files.Source;
     private readonly Scope Root=new(Material,"",null,Overrides);
     private readonly List<(string Id,string Name,string Default)> Values=[];
@@ -61,7 +63,7 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
     private readonly StringBuilder Functions=new();
     private readonly Dictionary<string,string> FunctionNames=new(StringComparer.Ordinal);
     private readonly HashSet<string> ShadingModels=new(StringComparer.Ordinal);
-    private readonly Dictionary<string,Value> Known=new(StringComparer.Ordinal);
+    private Dictionary<string,Value> Known=new(StringComparer.Ordinal);
     private readonly HashSet<string> Running=new(StringComparer.Ordinal);
     private readonly SortedSet<string> Missing=new(StringComparer.Ordinal);
     private StringBuilder Body=new();
@@ -86,10 +88,16 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
     internal bool Marked { get;set; }
     /// <summary>画像へ描くとき、0 より小さい値を残すか。</summary>
     internal bool Signed=>UnrealText.Bool(this.Setting("bAllowNegativeEmissiveColor"),false);
+    /// <summary>煙や霧のような体積の材質か。</summary>
+    private bool FillsVolume=>this.Material.Main.Get("MaterialDomain")=="MD_Volume";
+    /// <summary>画面全体を置き換える材質か。</summary>
+    private bool CoversScreen=>this.Material.Main.Get("MaterialDomain")=="MD_PostProcess";
+    /// <summary>1 個ごとの値（DynamicParameter）を、何組読むか。</summary>
+    private int PieceValues=1;
     internal double MaskThreshold=>UnrealText.Number(this.Setting("OpacityMaskClipValue"),0.3333);
-    /// <summary>面に塗る材質か、貼る絵（デカール）か。画面全体の加工や霧の材質は、面の計算にできない。</summary>
+    /// <summary>面に塗る材質か、貼る絵（デカール）か、画面の部品の材質か、煙のような体積の材質か、画面全体を加工する材質か。光の形の材質は、面の計算にできない。</summary>
     internal string? Unusable=>this.Material.Main.Get("MaterialDomain") switch{
-        null or "MD_Surface" or "MD_DeferredDecal"=>null,
+        null or "MD_Surface" or "MD_DeferredDecal" or "MD_UI" or "MD_Volume" or "MD_PostProcess"=>null,
         var Domain=>Domain,
     };
     internal string Compile(){
@@ -102,10 +110,21 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
             "BLEND_AlphaComposite"=>"Premultiplied",_=>"Translucent",
         };
         if(this.Material.Main.Get("MaterialDomain")=="MD_DeferredDecal"){ Blend="Decal"; }
+        if(this.FillsVolume){ Blend="Volume"; }
+        if(this.CoversScreen){ (Blend,Normal)=("Screen",null); }
         Text.Append("//@blend ").Append(Blend).Append("\n//@lighting ").Append(this.Lighting()).Append('\n');
+        if(this.CoversScreen){
+            var Place=this.Setting("BlendableLocation")??"BL_SceneColorAfterTonemapping";
+            if(Place is not("BL_SceneColorBeforeDOF" or "BL_SceneColorAfterDOF" or "BL_SceneColorBeforeBloom")){ this.Missing.Add("画面全体の材質を掛ける時："+Place); }
+            Text.Append("//@screen ").Append(Place switch{ "BL_SceneColorBeforeDOF"=>"BeforeFocus",_=>"AfterFocus" }).Append('\n');
+        }
         if(this.TwoSided){ Text.Append("//@twosided\n"); }
+        if(Blend is "Translucent" or "Additive" or "Modulate" or "Premultiplied"&&UnrealText.Bool(this.Setting("bDisableDepthTest"),false)){ Text.Append("//@nodepth\n"); }
+        if(this.CoversScreen){ Offset=null; }
         if(Offset is not null){ Text.Append("//@offset\n"); }
         if(Normal is not null){ Text.Append("//@normal\n"); }
+        if(this.VertexSize>0){ Text.Append("//@interpolate ").Append((this.VertexSize+3)/4).Append('\n'); }
+        if(this.PieceValues>1){ Text.Append("//@pieces ").Append(this.PieceValues).Append('\n'); }
         if(this.ReadsScene&&Blend is not("Opaque" or "Masked")){ Text.Append("//@readsscene\n"); }
         foreach(var (Id,Name,Default) in this.Values){ Text.Append("//@value ").Append(Id).Append(" \"").Append(Name).Append("\" = ").Append(Default).Append('\n'); }
         foreach(var (Id,Name,Path,Srgb) in this.Textures){
@@ -113,7 +132,11 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
             if(Srgb){ Text.Append(" srgb"); }
             Text.Append('\n');
         }
-        Text.Append("#include \"Assets/UE.hlsl\"\n").Append(this.Functions);
+        Text.Append("#include \"Assets/UE.hlsl\"\n");
+        if(this.ReadsDistance){ Text.Append("#include \"Assets/UEDistance.hlsl\"\n"); }
+        if(this.UsesCustom){ Text.Append("#include \"Assets/UECustom.hlsl\"\n"); }
+        Text.Append(this.Functions);
+        if(this.VertexSize>0){ Text.Append("void MaterialInterpolate(MaterialInputs m, out float4 v[PROGRAM_INTERPOLANTS])\n{\n    UeParameters p = UeBegin(m);\n    v = (float4[PROGRAM_INTERPOLANTS])0;\n").Append(this.VertexBody).Append("}\n"); }
         if(Offset is not null){ Text.Append("float3 MaterialOffset(MaterialInputs m)\n{\n").Append(Offset).Append("}\n"); }
         if(Normal is not null){ Text.Append("float3 MaterialNormal(MaterialInputs m)\n{\n").Append(Normal).Append("}\n"); }
         return Text.Append("void MaterialSurface(MaterialInputs m, inout MaterialOutputs o)\n{\n").Append(Surface).Append("}\n").ToString();
@@ -144,6 +167,14 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
             var Code=Direction.Cast(3).Code;
             if(UnrealText.Bool(this.Material.Main.Get("bTangentSpaceNormal"),true)){ Code=$"UeTangentToWorld(p, {Code})"; }
             return this.Body.Append("    return EngineAxis(").Append(Code).Append(");\n").ToString();
+        }
+        if(this.FillsVolume){
+            // UE の量は 1 cm あたり、エンジンの量は 1 m あたり。UE は既定では、この体積に空の光を当てない。
+            this.Body.Append("    o.Occlusion = 0.0;\n");
+            if(this.Output("BaseColor") is{ }Scattered){ this.Body.Append("    o.BaseColor = ").Append(Scattered.Cast(3).Code).Append(";\n"); }
+            if(this.Output("EmissiveColor") is{ }Glow){ this.Body.Append("    o.Emissive = ").Append(Glow.Cast(3).Code).Append(" * 100.0;\n"); }
+            if(this.Output("SubsurfaceColor") is{ }Thick){ this.Body.Append("    o.Extinction = ").Append(Thick.Cast(3).Code).Append(" * 100.0;\n"); }
+            return this.Body.ToString();
         }
         foreach(var (From,To) in ((string,string)[])[("BaseColor","BaseColor"),("Metallic","Metallic"),("Specular","Specular"),("Roughness","Roughness"),("EmissiveColor","Emissive"),("Opacity","Opacity"),
             ("OpacityMask","OpacityMask"),("AmbientOcclusion","Occlusion"),("SubsurfaceColor","Subsurface")]){
@@ -190,6 +221,32 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
         this.Body.Append("    ").Append(Value.Type(Size)).Append(' ').Append(Name).Append(" = ").Append(Code).Append(";\n");
         return Value.Number(Name,Size);
     }
+    private readonly StringBuilder VertexBody=new();
+    private readonly Dictionary<string,Value> VertexKnown=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,Value?> VertexValues=new(StringComparer.Ordinal);
+    /// <summary>頂点から画素へ渡す数の合計。</summary>
+    private int VertexSize;
+    /// <summary>頂点で計算して、面の中をなめらかにつないだ値。同じ <paramref name="Key"/> の計算は 1 回だけ書く。渡せる数を超えたら、画素で計算する。</summary>
+    private Value? Interpolate(string Key,Func<Value?> Make){
+        const int Limit=16;
+        if(this.AtVertex){ return Make(); }
+        if(this.VertexValues.TryGetValue(Key,out var Found)){ return Found; }
+        var (Body,Known,Current)=(this.Body,this.Known,this.Current);
+        (this.Body,this.Known,this.Current)=(this.VertexBody,this.VertexKnown,Part.Vertex);
+        var Made=Make();
+        (this.Body,this.Known,this.Current)=(Body,Known,Current);
+        if(Made is{ Kind:ValueKind.Number }){
+            if(this.VertexSize+Made.Size>Limit){ return Make(); }
+            var Places=Enumerable.Range(this.VertexSize,Made.Size).Select(static Index=>$"[{Index/4}].{"xyzw"[Index%4]}").ToArray();
+            this.VertexSize+=Made.Size;
+            for(var Index=0;Index<Places.Length;Index++){
+                this.VertexBody.Append("    v").Append(Places[Index]).Append(" = ").Append(Made.Pick("rgba"[Index].ToString()).Code).Append(";\n");
+            }
+            Made=Value.Number($"{Value.Type(Made.Size)}({string.Join(", ",Places.Select(static Place=>"m.Interpolated"+Place))})",Made.Size);
+        }
+        this.VertexValues[Key]=Made;
+        return Made;
+    }
     private Value KeepSurface(string Code){
         var Name="s"+this.Count++;
         this.Body.Append("    UeSurface ").Append(Name).Append(" = ").Append(Code).Append(";\n");
@@ -222,7 +279,24 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
             this.Textures.Add(("X"+Index,Label,this.Source.TextureAsset(Package,Sampler),Srgb));
         }
         this.Packages["X"+Index]=Package;
+        if(Path is not null&&(Path.Contains(".VolumeTexture'",StringComparison.Ordinal)||Path.Contains(".TextureRenderTargetVolume'",StringComparison.Ordinal))){ this.Volumes.TryAdd("X"+Index,Label); }
         return new(ValueKind.Texture,"X"+Index,0,Sampler);
+    }
+    /// <summary>奥行きのある画像の、変数の名前と画像の名前。</summary>
+    private readonly Dictionary<string,string> Volumes=new(StringComparer.Ordinal);
+    /// <summary>UE の計算の文だけが使う名前を、共通の関数に足すか。</summary>
+    private bool UsesCustom;
+    /// <summary>近くの面までの距離を読むか。</summary>
+    private bool ReadsDistance;
+    /// <summary>奥行きのある画像を読む物。升の数は、計算で作った画像に替えられるように、「画像の名前 Size」の値で受け取る。</summary>
+    private string Volume(string Image){
+        this.UsesCustom=true;
+        double[] Size=[1,1,1,0];
+        if(this.Source.File(this.Packages[Image],".dds") is var Raw&&File.Exists(Raw)){
+            var (Width,Height,Depth)=FloatImage.Size(Raw);
+            Size=[Width,Height,Depth,0];
+        }
+        return $"UeMakeVolume({Image}, {this.Parameter(this.Volumes[Image]+" Size",Size).Code})";
     }
     private Value Lack(string What,int Size=1){
         this.Missing.Add(What);

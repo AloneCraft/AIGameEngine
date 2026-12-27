@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text.Json.Nodes;
 namespace AIGameEngine.UnrealImport;
 /// <summary>画面の Blueprint（Widget Blueprint）の部品の木を、場面の部品に直す。画面の部品 1 つが、場面の物 1 つになる。</summary>
-internal sealed class Widgets(Source Source){
+internal sealed class Widgets(Source Source,Materials Materials){
     internal const string Type=".UE.UE札";
     internal const string BlueprintClass="/Script/UMGEditor.WidgetBlueprint";
     private readonly Dictionary<string,(string Asset,double[] Tint)> Pictures=new(StringComparer.Ordinal);
@@ -231,12 +231,32 @@ internal sealed class Widgets(Source Source){
             case "CommonActivatableWidgetSwitcher":
             case "CommonAnimatedSwitcher":
             case "CommonWidgetCarousel":Card["値"]=Number(UnrealText.Number(Widget.Get("ActiveWidgetIndex"),0));break;
-            case "BackgroundBlur":
-            case "PostBufferUpdate":
-                Source.Miss("画面："+Widget.Class[(Widget.Class.LastIndexOf('.')+1)..]);
-                break;
+            case "BackgroundBlur":Card["値"]=Number(UnrealText.Number(Widget.Get("BlurStrength"),0));break;
+            case "PostBufferUpdate":Card["文"]=Snapshots(Widget);break;
         }
         return Card;
+    }
+    /// <summary>
+    /// 今の画面の絵を写す先（ESlatePostRT）の一覧。1 つは「番号 ぼかしの強さ 写すか」で、「,」で区切る。強さが -1 なら、前の強さのまま。
+    /// </summary>
+    private static string Snapshots(UnrealObject Widget){
+        static string Number(string? Buffer)=>(Buffer??"ESlatePostRT_0").Replace("ESlatePostRT_","",StringComparison.Ordinal);
+        var Rows=new List<string>();
+        foreach(var (Key,Value) in Widget.Properties){
+            if(!Key.StartsWith("UpdateBufferInfos(",StringComparison.Ordinal)){ continue; }
+            var Info=UnrealText.Struct(Value);
+            var Name=Last(Info.GetValueOrDefault("PostParamUpdater"));
+            var Changed=Widget.Children.Find(Item=>Item.Name==Name);
+            var Strength=-1.0;
+            if(Changed is not null){ Strength=UnrealText.Number(Changed.Get("GaussianBlurStrength"),10); }
+            Rows.Add($"{Number(Info.GetValueOrDefault("BufferToUpdate"))} {Strength.ToString(System.Globalization.CultureInfo.InvariantCulture)} {(UnrealText.Bool(Changed?.Get("bSkipBufferUpdate"),false)?0:1)}");
+        }
+        if(Rows.Count==0){
+            foreach(var (Key,Value) in Widget.Properties){
+                if(Key.StartsWith("BuffersToUpdate(",StringComparison.Ordinal)){ Rows.Add(Number(Value)+" -1 1"); }
+            }
+        }
+        return string.Join(',',Rows);
     }
     /// <summary>ボタンの 4 つの様子。UE の標準の見た目は、灰色の箱。</summary>
     private void Button(UnrealObject Widget,JsonObject Card){
@@ -254,16 +274,16 @@ internal sealed class Widgets(Source Source){
         Card["様子の色"]=string.Join(',',Colors);
         if(Images.Exists(static Item=>Item.Length>0)){ Card["絵"]=string.Join('|',Images); }
     }
-    /// <summary>画面に出す画像。画面用の材質は、絵 1 枚と色の掛け算なら、透け方も入れた 1 枚の画像に焼く。</summary>
+    /// <summary>画面に出す画像。画面用の材質は、絵 1 枚と色の掛け算なら、透け方も入れた 1 枚の画像に焼く。計算の要る物は、材質の素材のまま塗る。</summary>
     private (string Asset,double[] Tint) Picture(string? Reference){
         var Package=Source.Package(UnrealText.Reference(Reference)??"");
         if(Package.Length==0||Package=="None"){ return ("",[1,1,1,1]); }
         if(this.Pictures.TryGetValue(Package,out var Known)){ return Known; }
         var Result=(Asset:"",Tint:new double[]{ 1,1,1,1 });
         if(File.Exists(Source.File(Package,".png"))){ Result.Asset=Source.TextureAsset(Package,""); } else if(this.Bake(Package) is { } Baked){ Result=Baked; } else {
-            // 計算の要る材質は、まだ画面に描けない。白い箱で隠さないように、透けさせる。
-            Source.Miss("画面の材質："+Package);
-            Result.Tint=[1,1,1,0];
+            Result.Asset=Materials.Import(Package);
+            // 書き出しが無い材質は、白い箱で隠さないように、透けさせる。
+            if(Result.Asset.Length==0){ Result.Tint=[1,1,1,0]; } else { Materials.MarkCanvas(Package); }
         }
         this.Pictures.Add(Package,Result);
         return Result;

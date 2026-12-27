@@ -1,6 +1,7 @@
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Character;
+using CSharpGameEngine.Runtime.Windows;
 namespace CSharpGameEngine.Navigation;
 /// <summary>
 /// <see cref="NavMeshBounds"/>を持つ Entity が現れたら、そのナビメッシュを読む(1 度だけ)。読めなければ理由を標準エラーへ 1 回出し、
@@ -18,6 +19,23 @@ internal struct NavigationLoad:ISystem {
             Console.Error.WriteLine("CGE-NAVIGATION "+Problem);
         }
     }
+}
+/// <summary>置いてある近道を、この tick の分だけ集める。</summary>
+[SystemPhase(SystemPhase.PhysicsSimulation)]
+[RunsAfter(typeof(NavigationLoad))]
+[RunsBefore(typeof(NavigationLinks))]
+internal struct NavigationLinkGather:ISystem {
+    public void Update(Entity Entity,in NavLink Link,Navigator Navigator,in State State){
+        if(!Link.Enabled||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World)!=FixedTransformResolveStatus.Success
+            ||!World.Logical.TryTransformPoint(Link.From,out var From)||!World.Logical.TryTransformPoint(Link.To,out var To)){ return; }
+        Navigator.Put(new NavPassage(From,To,Link.BothWays));
+    }
+}
+/// <summary>集めた近道が前と違うときだけ、ナビメッシュへ渡す。</summary>
+[SystemPhase(SystemPhase.PhysicsSimulation)]
+[RunsBefore(typeof(NavigationSteering))]
+internal struct NavigationLinks:IWorldSystem {
+    public void Update(Navigator Navigator)=>Navigator.CommitLinks();
 }
 /// <summary>
 /// <c>MoveIntent.MoveTo</c>の目的地への経路を、ナビメッシュで探して追う(ADR-0079/M0106)。キャラクターの移動(<c>CharacterMotionUpdate</c>)の前に、

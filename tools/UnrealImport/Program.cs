@@ -30,6 +30,11 @@ internal static class Program{
             Report(Source,[],null);
             return 0;
         }
+        if(Filter=="粒"){
+            // 粒子の計算だけを直す。5 つ目の引数があれば、その名前を含む素材だけ。
+            Particles.ParticleSystems.Write(Source,[.. Packages(".niagara.json").Where(Item=>Args.Length<5||Item.Contains(Args[4],StringComparison.Ordinal))]);
+            return 0;
+        }
         if(Filter=="形"){
             Console.WriteLine($"形 {Convert.CopyModels()} 個を写し直した");
             return 0;
@@ -50,7 +55,7 @@ internal static class Program{
             Report(Source,[],Code);
             return 0;
         }
-        var Blueprints=new Blueprints(Source,Convert,Code);
+        var Blueprints=new Blueprints(Source,Convert,Code,Materials);
         var Sequences=new Sequences(Source);
         var Maps=new Maps(Source,Convert,Blueprints,new Templates(Source),Code,Sequences);
         var Added=new Added(Source,Convert);
@@ -64,15 +69,21 @@ internal static class Program{
         foreach(var Item in Blueprints.All.ToArray()){ Blueprints.Write(Item); }
         Blueprints.Screens.Write();
         foreach(var Package in Packages(".templates.json").Where(Wanted)){ Added.Write(Package); }
+        List<string> Systems=[];
+        if(!EffectScenes.IsWanted){ Systems=[.. Packages(".niagara.json").Where(Wanted)]; }
+        foreach(var Package in Systems){ Added.Particles(Package); }
         if(Environment.GetEnvironmentVariable("UE_NO_CODE") is null){
             if(Only is not null){ Differences.Clean(Source,"場面","部品","ひな形"); }
             Code.Write(Blueprints.All.ToDictionary(static Item=>Item.Package,static Item=>Item.Scene,StringComparer.Ordinal),Added.Scenes);
         }
-        if(Filter.Length==0||Filter is "Game" or "粒子"){
-            var Particles=new Niagara(Source,Convert);
-            foreach(var Package in Packages(".t3d").Where(Item=>Niagara.Is(Source.File(Item,".t3d")))){ Particles.Write(Package); }
-            Particles.WriteTable();
-            Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　粒子 {Particles.Scenes.Count} 個");
+        IReadOnlyCollection<string> Effects=[];
+        if(Filter.Length==0||Only is not null||Filter is "Game" or "粒子"){
+            // 計算の文が書き出してある素材は、UE と同じ計算にする。文を持たない古い素材（Cascade）は、エンジンの粒子の値で近づける。
+            Effects=Particles.ParticleSystems.Write(Source,Systems);
+            var Old=new Niagara(Source,Convert);
+            foreach(var Package in Packages(".t3d").Where(Wanted).Except(Systems,StringComparer.Ordinal).Where(Item=>Niagara.Is(Source.File(Item,".t3d")))){ Old.Write(Package); }
+            Old.WriteTable();
+            Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　粒子 {Systems.Count} 個、古い粒子 {Old.Scenes.Count} 個");
         }
         var Table=new AssetTable(Source,Materials,Convert);
         var Motions=new Motions(Source);
@@ -82,7 +93,7 @@ internal static class Program{
         Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　音の図 {Sounds.Count} 個");
         Sequences.Write(Packages(".t3d"));
         Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　時間割 {Sequences.Count} 個");
-        Table.Import(Code.Assets.Concat(Motions.Used).Concat(Sounds.Used).Concat(Sequences.Used).Distinct(StringComparer.Ordinal));
+        Table.Import(Code.Assets.Concat(Motions.Used).Concat(Sounds.Used).Concat(Sequences.Used).Concat(Effects).Distinct(StringComparer.Ordinal));
         foreach(var Package in Code.Drawn){ Materials.MarkCanvas(Package); }
         Table.Write();
         WriteList(Source,Views);

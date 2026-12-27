@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using CSharpGameEngine.Authoring;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
@@ -12,6 +13,19 @@ public sealed class Navigator {
     public const string DisableVariable="CGE_NAVIGATION_DISABLED";
     private readonly Dictionary<string,NavMesh>Meshes=new(StringComparer.Ordinal);
     private readonly List<NavMesh>Order=[];
+    private List<NavPassage>Passages=[];
+    private List<NavPassage>Gathered=[];
+    /// <summary>近道を渡したときの、ナビメッシュの数。後から読んだナビメッシュにも渡すために覚える。</summary>
+    private int Linked;
+    internal void Put(in NavPassage Passage)=>this.Gathered.Add(Passage);
+    internal void CommitLinks(){
+        if(this.Linked!=this.Order.Count||!CollectionsMarshal.AsSpan(this.Gathered).SequenceEqual(CollectionsMarshal.AsSpan(this.Passages))){
+            this.Linked=this.Order.Count;
+            foreach(var Mesh in this.Order){ Mesh.SetPassages(CollectionsMarshal.AsSpan(this.Gathered)); }
+            (this.Passages,this.Gathered)=(this.Gathered,this.Passages);
+        }
+        this.Gathered.Clear();
+    }
     /// <summary>読み込み済みのナビメッシュの数。</summary>
     public int Count=>this.Order.Count;
     /// <summary>

@@ -5,8 +5,12 @@ using AIGameEngine.Compiler;
 
 namespace AIGameEngine.Authoring;
 
-/// <summary>メモリの中で作ったゲームのアセンブリ。</summary>
-public sealed record LiveAssembly(byte[] Assembly,byte[] Symbols);
+/// <summary>
+/// メモリの中で作ったゲームのアセンブリ。<paramref name="Delta"/> があれば、<paramref name="Assembly"/> を読み込んだ後、何も動かす前に当てる。
+/// </summary>
+public sealed record LiveAssembly(byte[] Assembly,byte[] Symbols,LiveDelta? Delta=null);
+/// <summary>変わったメソッドの中身だけを書いたもの。</summary>
+public sealed record LiveDelta(byte[] Metadata,byte[] Code,byte[] Symbols);
 /// <summary>
 /// コンパイルの結果。<paramref name="Built"/> が null なら失敗で、<paramref name="Output"/> に普通のビルドと同じ形の理由がある。
 /// </summary>
@@ -36,8 +40,13 @@ public sealed class LiveCompiler:IDisposable {
     /// <summary><see cref="Child"/>、<see cref="Waiting"/>、<see cref="Ended"/> を守る。</summary>
     private readonly Lock Gate=new();
     private Process? Child;
-    private Ask? Waiting;
+    /// <summary>返事を待つ頼み。急ぐ頼みは、ほかの頼みと並んで待つ。</summary>
+    private readonly Dictionary<int,Ask> Waiting=[];
+    /// <summary>急がない頼みのうち、最後の番号。検査の結果は、これに合うものだけを知らせる。</summary>
+    private int LastWhole;
     private bool Ended;
+    /// <summary>今のプロセスが、全体を一度は作り終えた。</summary>
+    private bool Whole;
     private int Id;
     /// <summary>頼みを送っている処理。途中でやめた頼みでも、最後まで送る。残りに次の頼みを混ぜると、相手が読めなくなる。</summary>
     private Task Sending=Task.CompletedTask;
@@ -68,25 +77,60 @@ public sealed class LiveCompiler:IDisposable {
         await this.Turn.WaitAsync(Either.Token);
         try{
             var Edited=Unsaved.ToDictionary(Item=>Item.Key,Item=>this.AsSaved(Item.Key,Item.Value));
-            var Lines=await this.Capture(Either.Token);
+            var (Lines,Mark,Key)=await this.Kept(Either.Token);
+            if(Key!=null&&!await Task.Run(()=>this.Relist(Lines,Mark,Key),Either.Token)){await this.Capture(Lines,Mark,Key,Either.Token);}
             var Stamp=await Task.Run(()=>this.CodeStamp(Edited),Either.Token);
             for(var Again=false;;Again=true){
-                await this.Sending.WaitAsync(Either.Token);
-                Either.Token.ThrowIfCancellationRequested();
                 // ここで読めないファイルがあれば、頼む前に失敗させる。
                 var Request=await Task.Run(()=>new CompileRequest(0,Lines,this.Game,this.TypesFailed==Stamp?"":this.References(),this.ResourcesFrom(),Edited,Ahead),Either.Token);
-                var Now=this.Begin(Stamp);
-                // 相手が作っている間は読まないので、書き込みが止まることがある。呼び出し側の画面のスレッドでは書かない。
-                this.Sending=Task.Run(()=>this.Send(Now,Request with {Id=Now.Id}),CancellationToken.None);
-                try{
-                    // 途中でやめても、プロセスは作り終える。次の頼みは、その結果を使い回す。
-                    var (Reply,Built)=await Now.Answer.Task.WaitAsync(Either.Token);
-                    return Describe(Reply,Built);
-                }catch(CompilerEndedException)when(!Again){
+                // 途中でやめても、プロセスは作り終える。次の頼みは、その結果を使い回す。
+                try{return await this.Answer(Request,Stamp,Either.Token);}
+                catch(CompilerEndedException)when(!Again){
                     // 前の頼みの後か、この頼みの間に落ちた。一度だけ起動し直す。
                 }
             }
         }finally{this.Turn.Release();}
+    }
+    /// <summary>
+    /// 動かす直前の版。作っている途中の頼みに割り込む。変わったのがメソッドの中身だけなら、前の版との違いで返るので、全体を作るより速い。
+    /// すぐには頼めないときは null。そのときは <see cref="Compile"/> を使う。
+    /// 検査と型の一覧は行わないので、動かし始めたら、同じ中身を <see cref="Compile"/> でも頼む。
+    /// </summary>
+    public async Task<LiveCompilation?> CompileQuick(IReadOnlyDictionary<string,string> Unsaved,CancellationToken Token){
+        using var Either=CancellationTokenSource.CreateLinkedTokenSource(Token,this.Lifetime.Token);
+        lock(this.Gate){
+            // 起動してから全体を一度作るまでは、割り込んでも速くならない。
+            if(!this.Whole||this.Child is not {HasExited:false}){return null;}
+        }
+        string Lines;
+        string? Key;
+        try{(Lines,_,Key)=await this.Kept(Either.Token);}
+        catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
+            // ほかの処理が、設定を書いている。
+            Trace.WriteLine(Error.Message);
+            return null;
+        }
+        if(Key!=null){return null;}
+        var Edited=Unsaved.ToDictionary(Item=>Item.Key,Item=>this.AsSaved(Item.Key,Item.Value));
+        var Request=await Task.Run(()=>new CompileRequest(0,Lines,this.Game,"",this.ResourcesFrom(),Edited,Ahead:false,Quick:true),Either.Token);
+        try{
+            var Made=await this.Answer(Request,null,Either.Token);
+            // C# の誤りではなく、コンパイラーの都合で作れなかった。
+            if(Made is {Built:null,Diagnostics.Length:0}){
+                Trace.WriteLine(Made.Output);
+                return null;
+            }
+            return Made;
+        }catch(CompilerEndedException){return null;}
+    }
+    private async Task<LiveCompilation> Answer(CompileRequest Request,string? Stamp,CancellationToken Token){
+        var Now=this.Begin(Request,Stamp);
+        try{
+            var (Reply,Built)=await Now.Answer.Task.WaitAsync(Token);
+            return Describe(Reply,Built);
+        }finally{
+            lock(this.Gate){this.Waiting.Remove(Now.Id);}
+        }
     }
     /// <summary>保存したときと同じ改行にする。違うと、先に作った版が、保存した後に別の中身と見なされる。</summary>
     private string AsSaved(string Relative,string Text){
@@ -110,8 +154,9 @@ public sealed class LiveCompiler:IDisposable {
         Reply.Failure.Length>0?Reply.Failure:string.Join(Environment.NewLine,Reply.Diagnostics.Select(Item=>Item.ToString())),
         TimeSpan.FromMilliseconds(Reply.Milliseconds));
 
-    /// <summary>動いているコンパイラーを選ぶか起動し、次の返事を待つ相手にする。</summary>
-    private Ask Begin(string Stamp){
+    /// <summary>動いているコンパイラーを選ぶか起動し、頼みを送り始める。</summary>
+    /// <param name="Stamp">頼むときの C# の様子。型の一覧を作らない頼みでは null。</param>
+    private Ask Begin(CompileRequest Request,string? Stamp){
         lock(this.Gate){
             ObjectDisposedException.ThrowIf(this.Ended,this);
             if(this.Child is not { HasExited:false }){
@@ -122,8 +167,13 @@ public sealed class LiveCompiler:IDisposable {
                 this.Child=Made;
                 _=Task.Run(()=>this.Read(Made));
             }
-            this.Stamps[++this.Id]=Stamp;
-            return this.Waiting=new(this.Id,this.Child!,new(TaskCreationOptions.RunContinuationsAsynchronously));
+            var Now=new Ask(++this.Id,this.Child!,new(TaskCreationOptions.RunContinuationsAsynchronously));
+            if(Stamp!=null){this.Stamps[Now.Id]=Stamp;}
+            if(!Request.Quick){this.LastWhole=Now.Id;}
+            this.Waiting[Now.Id]=Now;
+            // 相手が読むのを待つことがあるので、呼び出し側の画面のスレッドでは書かない。前の頼みを送り終えてから送る。
+            this.Sending=this.Sending.ContinueWith(_=>this.Send(Now,Request with {Id=Now.Id}),CancellationToken.None,TaskContinuationOptions.None,TaskScheduler.Default);
+            return Now;
         }
     }
     private void Send(Ask Now,CompileRequest Request){
@@ -137,7 +187,7 @@ public sealed class LiveCompiler:IDisposable {
     /// <summary>このプロセスとは、もうやり取りできない。止めて、待っている頼みに知らせる。</summary>
     private void Lose(Process From){
         lock(this.Gate){
-            if(this.Waiting?.To==From){this.Waiting.Answer.TrySetException(new CompilerEndedException());}
+            foreach(var Left in this.Waiting.Values.Where(Item=>Item.To==From)){Left.Answer.TrySetException(new CompilerEndedException());}
             if(this.Child==From){this.Stop();}
         }
     }
@@ -151,22 +201,27 @@ public sealed class LiveCompiler:IDisposable {
         try{
             var Stream=From.StandardOutput.BaseStream;
             while(await CompilerWire.Read<CompileReply>(Stream).ConfigureAwait(false) is { } Reply){
-                var Built=Reply.AssemblyLength>0?new LiveAssembly(await CompilerWire.ReadBytes(Stream,Reply.AssemblyLength).ConfigureAwait(false),await CompilerWire.ReadBytes(Stream,Reply.SymbolsLength).ConfigureAwait(false)):null;
+                var Blobs=new byte[Reply.Lengths.Length][];
+                for(var Index=0;Index<Blobs.Length;Index++){Blobs[Index]=await CompilerWire.ReadBytes(Stream,Reply.Lengths[Index]).ConfigureAwait(false);}
                 Ask? Now;
+                bool Newest;
                 lock(this.Gate){
-                    Now=this.Waiting;
-                    foreach(var Old in this.Stamps.Keys.Where(Key=>Key<Reply.Id).ToArray()){this.Stamps.Remove(Old);}
+                    Now=this.Waiting.GetValueOrDefault(Reply.Id);
+                    Newest=this.Child==From&&this.LastWhole==Reply.Id;
+                    if(this.Stamps.ContainsKey(Reply.Id)){
+                        foreach(var Old in this.Stamps.Keys.Where(Key=>Key<Reply.Id).ToArray()){this.Stamps.Remove(Old);}
+                    }
+                    if(this.Child==From&&Reply.Stage==CompileStage.Built&&Reply.Succeeded){this.Whole=true;}
                 }
-                var Same=Now!=null&&Now.To==From&&Now.Id==Reply.Id;
                 switch(Reply.Stage){
-                    case CompileStage.Built when Same:Now!.Answer.TrySetResult((Reply,Built));break;
+                    case CompileStage.Built:Now?.Answer.TrySetResult((Reply,Reply.Succeeded?Assemble(Blobs):null));break;
                     case CompileStage.ReadingTypes:lock(this.Gate){Reading=this.Stamps.GetValueOrDefault(Reply.Id);}break;
                     // 一覧はファイルに書いてあるので、新しい版を頼んだ後に届いても役に立つ。前の版の検査は、もう意味がない。
                     case CompileStage.Types:
                         Reading=null;
                         if(Reply.Failure.Length==0){Tell(()=>this.TypesWritten?.Invoke(Reply.Succeeded));}
                         break;
-                    case CompileStage.Checked when Same:Tell(()=>this.Checked?.Invoke(Describe(Reply,null)));break;
+                    case CompileStage.Checked when Newest:Tell(()=>this.Checked?.Invoke(Describe(Reply,null)));break;
                 }
             }
         }catch(Exception Error)when(Error is not OutOfMemoryException){Trace.WriteLine(Error.Message);}
@@ -180,6 +235,7 @@ public sealed class LiveCompiler:IDisposable {
             if(Reading!=null){Tell(()=>this.Checked?.Invoke(new(null,[new("",0,0,"error","AIGE010",TypesFailure)],"error AIGE010: "+TypesFailure,TimeSpan.Zero)));}
         }
     }
+    private static LiveAssembly Assemble(byte[][] Blobs)=>new(Blobs[0],Blobs[1],Blobs.Length>2?new(Blobs[2],Blobs[3],Blobs[4]):null);
     internal const string TypesFailure="部品の既定値を読めませんでした。部品のコンストラクターか初期値に、終わらない処理があります。詳細の欄は、前の一覧のままです。";
     /// <summary>先回りの仕事を、人が待ち始めた。低くした優先度を戻す。</summary>
     internal void Hurry(){
@@ -192,6 +248,7 @@ public sealed class LiveCompiler:IDisposable {
     private void Stop(){
         if(this.Child is not { } Old){return;}
         this.Child=null;
+        this.Whole=false;
         try{if(!Old.HasExited){Old.Kill();}}
         catch(Exception Error)when(Error is InvalidOperationException or System.ComponentModel.Win32Exception){Trace.WriteLine(Error.Message);}
         Old.Dispose();
@@ -200,7 +257,7 @@ public sealed class LiveCompiler:IDisposable {
         this.Lifetime.Cancel();
         lock(this.Gate){
             this.Ended=true;
-            this.Waiting?.Answer.TrySetCanceled();
+            foreach(var Left in this.Waiting.Values){Left.Answer.TrySetCanceled();}
             this.Stop();
         }
     }
@@ -213,16 +270,19 @@ public sealed class LiveCompiler:IDisposable {
         if(Platform==LivePlatform.Browser){Folder="live-browser";}
         return Path.Combine(Directory.CreateDirectory(Path.Combine(Game,".cge",Folder)).FullName,"compiler.key");
     }
-    /// <summary>
-    /// 普通のビルドと同じ引数を、一度だけ取り出して使い続ける。ファイルが増減したときと、設定が変わったときに取り直す。
-    /// コンパイルそのものは行わないので、1 秒ほどで終わる。
-    /// </summary>
-    private async Task<string> Capture(CancellationToken Token){
+    /// <summary>取り出してある引数のファイルと、その印。取り直すなら、<c>Key</c> に新しい印の中身が入る。</summary>
+    private async Task<(string Lines,string Mark,string? Key)> Kept(CancellationToken Token){
         var Mark=CapturedMark(this.Game,this.Platform);
-        var Kept=Directory.CreateDirectory(Path.GetDirectoryName(Mark)!).FullName;
-        var Lines=Path.Combine(Kept,"compiler.rsp");
+        var Lines=Path.Combine(Path.GetDirectoryName(Mark)!,"compiler.rsp");
         var Key=await Task.Run(this.InputKey,Token);
-        if(File.Exists(Lines)&&File.Exists(Mark)&&await File.ReadAllTextAsync(Mark,Token)==Key&&await Task.Run(()=>this.Missing(Lines),Token)==null){return Lines;}
+        if(File.Exists(Lines)&&this.Marked(Mark)==Key&&await Task.Run(()=>this.Missing(File.ReadLines(Lines)),Token)==null){return (Lines,Mark,null);}
+        return (Lines,Mark,Key);
+    }
+    /// <summary>
+    /// 普通のビルドと同じ引数を、一度だけ取り出して使い続ける。設定が変わったときと、<see cref="Relist"/> で直せないときに取り直す。
+    /// コンパイルそのものは行わないが、空きコアが少ないと 20 秒近くかかる。
+    /// </summary>
+    private async Task Capture(string Lines,string Mark,string Key,CancellationToken Token){
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=this.Game,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
         // 常駐する MSBuild を残さない。残ると、エンジンの dll をつかんだままになる。
@@ -235,7 +295,7 @@ public sealed class LiveCompiler:IDisposable {
         if(this.Platform==LivePlatform.Browser){
             foreach(var Item in GameWorkspace.BrowserLiveSettings){Info.ArgumentList.Add(Item);}
         }
-        File.Delete(Mark);
+        lock(this.Marking){File.Delete(Mark);}
         using var Active=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
         using var Stopping=Active.KillWith(Token);
         var (Output,Error)=(Active.StandardOutput.ReadToEndAsync(CancellationToken.None),Active.StandardError.ReadToEndAsync(CancellationToken.None));
@@ -245,12 +305,56 @@ public sealed class LiveCompiler:IDisposable {
             throw;
         }
         if(Active.ExitCode!=0||!File.Exists(Lines)){throw new CompilerSettingsException("コンパイルの設定を取り出せません。\n"+await Output+await Error);}
-        if(await Task.Run(()=>this.Missing(Lines),Token) is { } Gone){throw new CompilerSettingsException("コンパイルに使うファイルがありません。 "+Gone);}
-        await File.WriteAllTextAsync(Mark,Key,Token);
-        return Lines;
+        if(await Task.Run(()=>this.Missing(File.ReadLines(Lines)),Token) is { } Gone){throw new CompilerSettingsException("コンパイルに使うファイルがありません。 "+Gone);}
+        lock(this.Marking){File.WriteAllText(Mark,Key);}
+    }
+    /// <summary>
+    /// ゲームの C# のファイルが増減しただけなら、取り出してある引数の一覧を直す。MSBuild を動かさずに済む。
+    /// MSBuild と同じ一覧になると言い切れないときは、何もせずに偽を返す。
+    /// </summary>
+    private bool Relist(string Lines,string Mark,string Key){
+        if(this.Marked(Mark) is not { } Before||!File.Exists(Lines)){return false;}
+        var (Old,New)=(Before.Split('\n'),Key.Split('\n'));
+        if(Old[0]!=New[0]||this.ChoosesSources()){return false;}
+        var List=File.ReadAllLines(Lines).ToList();
+        string Folder(string Name)=>Path.GetDirectoryName(Name)!;
+        var Known=Old.Skip(1).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var Now=New.Skip(1).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach(var Place in Known.Except(Now).Concat(Now.Except(Known)).Select(Folder).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()){
+            // 同じフォルダーの C# が、前はすべて、名前の順に続けて並んでいたか。違えば、設定が選んでいるか、並びの決まりが分からない。
+            bool Here(string? Name)=>Name!=null&&Name.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)&&Folder(Name).Equals(Place,StringComparison.OrdinalIgnoreCase);
+            string[] Sorted(IEnumerable<string> Names)=>[..Names.Where(Here).Order(StringComparer.OrdinalIgnoreCase)];
+            var First=List.FindIndex(Line=>Here(this.InputOf(Line)));
+            var Were=Sorted(Known);
+            if(First<0||List.Count(Line=>Here(this.InputOf(Line)))!=Were.Length
+                ||!List.Skip(First).Take(Were.Length).Select(this.InputOf).SequenceEqual(Were,StringComparer.OrdinalIgnoreCase)){return false;}
+            var Next=Sorted(Now);
+            // フォルダーが空になったら、次に足すときの場所が分からなくなる。
+            if(Next.Length==0){return false;}
+            List.RemoveRange(First,Were.Length);
+            List.InsertRange(First,Next.Select(File=>Path.GetRelativePath(this.Game,File)));
+        }
+        // 参照する dll なども消えている。MSBuild でなければ、今の場所が分からない。
+        if(this.Missing(List)!=null){return false;}
+        lock(this.Marking){File.Delete(Mark);}
+        File.WriteAllLines(Lines,List,Encoding.UTF8);
+        lock(this.Marking){File.WriteAllText(Mark,Key);}
+        return true;
+    }
+    /// <summary>作者の設定が、コンパイルする C# を自分で選んでいる。</summary>
+    private bool ChoosesSources()=>Directory.EnumerateFiles(this.Game).Where(IsSetting).Concat(BuildFreshness.ParentSettings(this.Game))
+        .Concat(new BuildFreshness(this.Workspace,this.Name,this.Platform).Taken().Where(IsSetting)).Select(File.ReadAllText)
+        .Any(Text=>Text.Contains("<Compile ",StringComparison.OrdinalIgnoreCase)||Text.Contains("DefaultItem",StringComparison.OrdinalIgnoreCase)||Text.Contains("DefaultCompileItems",StringComparison.OrdinalIgnoreCase));
+    /// <summary>印を読み書きする短い間だけ守る。急ぐ頼みは、ほかの頼みが印を書き直す間にも読む。</summary>
+    private readonly Lock Marking=new();
+    private string? Marked(string Mark){
+        lock(this.Marking){
+            if(!File.Exists(Mark)){return null;}
+            return File.ReadAllText(Mark);
+        }
     }
     /// <summary>引数にあるのに、残っていないファイルの 1 つ。なければ null。SDK の更新や、パッケージの置き場の掃除でなくなることがある。</summary>
-    private string? Missing(string Lines)=>File.ReadLines(Lines).Select(this.InputOf).FirstOrDefault(Name=>Name!=null&&!File.Exists(Name));
+    private string? Missing(IEnumerable<string> Lines)=>Lines.Select(this.InputOf).FirstOrDefault(Name=>Name!=null&&!File.Exists(Name));
     /// <summary>引数の 1 行が入力のファイルなら、その場所。</summary>
     private string? InputOf(string Line){
         var Name=Line;
@@ -271,7 +375,11 @@ public sealed class LiveCompiler:IDisposable {
     }
     /// <summary>MSBuild が特別に扱う文字を、値として渡す。</summary>
     private static string Escape(string Value)=>Value.Replace("%","%25").Replace(";","%3B").Replace("$","%24").Replace("@","%40").Replace("'","%27");
-    /// <summary>引数を変えるもの: 入力のファイルの名前と、プロジェクトの設定の中身。C# とシーンの中身は含めない。</summary>
+    private static bool IsSetting(string File)=>Path.GetExtension(File).ToLowerInvariant() is ".csproj" or ".props" or ".targets" or ".projitems"||Path.GetFileName(File)==".editorconfig";
+    /// <summary>
+    /// 引数を変えるもの: 入力のファイルの名前と、プロジェクトの設定の中身。C# とシーンの中身は含めない。
+    /// 1 行目がゲームの C# の名前のほかをまとめた値で、2 行目からがゲームの C# の名前。
+    /// </summary>
     private string InputKey(){
         var Text=new StringBuilder();
         void Names(string Folder,Func<string,bool> Take){
@@ -284,20 +392,21 @@ public sealed class LiveCompiler:IDisposable {
         void Contents(IEnumerable<string> Files){
             foreach(var File in Files.Order(StringComparer.Ordinal)){Text.Append(File).Append(' ').AppendLine(Convert.ToHexString(SHA256.HashData(System.IO.File.ReadAllBytes(File))));}
         }
-        static bool Setting(string File)=>Path.GetExtension(File).ToLowerInvariant() is ".csproj" or ".props" or ".targets" or ".projitems"||Path.GetFileName(File)==".editorconfig";
         Text.AppendLine(this.Tool);
         if(this.Platform==LivePlatform.Browser){Text.AppendLine(string.Join(' ',GameWorkspace.BrowserLiveSettings));}
         foreach(var Version in SdkVersions()){Text.AppendLine(Version);}
-        Names(this.Game,File=>Path.GetExtension(File).Equals(".cs",StringComparison.OrdinalIgnoreCase));
         foreach(var Folder in new[]{"Scenes","Assets","Plugins"}){Names(Path.Combine(this.Game,Folder),_=>true);}
         if(TemplateAssets.SourceDirectory(this.Game) is { } Shared){Names(Path.Combine(Shared,"Assets"),_=>true);}
-        Contents(Directory.EnumerateFiles(this.Game).Where(Setting));
+        Contents(Directory.EnumerateFiles(this.Game).Where(IsSetting));
         Contents(BuildFreshness.ParentSettings(this.Game));
         // プロジェクトが、ほかの場所から取り込むファイル。
         foreach(var File in new BuildFreshness(this.Workspace,this.Name,this.Platform).Taken()){Text.AppendLine(File);}
-        if(Directory.Exists(Path.Combine(this.EngineRoot,"build"))){Contents(Directory.EnumerateFiles(Path.Combine(this.EngineRoot,"build")).Where(Setting));}
+        if(Directory.Exists(Path.Combine(this.EngineRoot,"build"))){Contents(Directory.EnumerateFiles(Path.Combine(this.EngineRoot,"build")).Where(IsSetting));}
         if(File.Exists(Path.Combine(this.EngineRoot,"src","Runtime","Runtime.projitems"))){Contents([Path.Combine(this.EngineRoot,"src","Runtime","Runtime.projitems")]);}
         Names(Path.Combine(this.EngineRoot,"src","Entities"),File=>File.EndsWith(".cs",StringComparison.OrdinalIgnoreCase));
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Text.ToString())));
+        var Rest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Text.ToString())));
+        Text.Clear();
+        Names(this.Game,File=>Path.GetExtension(File).Equals(".cs",StringComparison.OrdinalIgnoreCase));
+        return (Rest+'\n'+Text.ToString().ReplaceLineEndings("\n")).TrimEnd('\n');
     }
 }

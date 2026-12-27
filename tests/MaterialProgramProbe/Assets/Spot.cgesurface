@@ -1,0 +1,14 @@
+//@lighting Unlit
+//@blend Screen
+//@screen BeforeFocus
+//@value Base = 0,0,0
+//@value Level = 0
+//@value Place = 0.25,0.5,0.01
+//@value Ramp = 0
+// 画面全体を Base で塗り、Place.xy を中心に、半分の幅が画面の幅の Place.z の、明るさ Level の正方形を置く。Ramp = 1 なら、横に赤、縦に緑が増え、青は逆に減る色にする。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    float2 size=m.Pixel/m.ScreenUv;
+    float2 away=abs(m.ScreenUv-Place.xy)*float2(1.0,size.y/size.x);
+    o.Emissive=max(away.x,away.y)<Place.z&&Level.x>0.0?Level.xxx:Base.rgb;
+    if(Ramp.x>0.5){ o.Emissive=float3(m.ScreenUv.x,m.ScreenUv.y,1.0-m.ScreenUv.x)*0.7; }
+}

@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import traceback
 
 import unreal
@@ -80,8 +81,20 @@ def model_options(bake=False):
     return options
 
 
+def build_full_detail(mesh):
+    """細かい形のまま描く決まり（Nanite）の形は、ふつうに書き出すと、粗い代用品になる。決まりを切って、元の細かさの形を作り直す。素材は保存しない。"""
+    if not isinstance(mesh, unreal.StaticMesh):
+        return
+    editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    settings = editor.get_nanite_settings(mesh)
+    if settings.get_editor_property("enabled"):
+        settings.set_editor_property("enabled", False)
+        editor.set_nanite_settings(mesh, settings, True)
+
+
 def export_model(mesh, path):
     """形と、面の組ごとの材質の番号、元の材質。面の組は、書き出した形の primitives と同じ順。"""
+    build_full_detail(mesh)
     run_task(mesh, path, options=model_options())
     if isinstance(mesh, unreal.StaticMesh):
         slots = mesh.get_editor_property("static_materials")
@@ -181,7 +194,7 @@ def component_row(component):
         color = component.get_light_color()
         row["light"] = {"intensity": component.get_editor_property("intensity"), "color": [color.r, color.g, color.b],
                         "shadows": component.get_editor_property("cast_shadows")}
-        for name in ("attenuation_radius", "inner_cone_angle", "outer_cone_angle", "source_width", "source_height", "source_radius", "intensity_units", "temperature", "use_temperature"):
+        for name in ("attenuation_radius", "inner_cone_angle", "outer_cone_angle", "source_width", "source_height", "source_radius", "soft_source_radius", "source_length", "intensity_units", "temperature", "use_temperature"):
             try:
                 value = component.get_editor_property(name)
                 row["light"][name] = value if isinstance(value, (int, float, bool)) else str(value)
@@ -254,6 +267,16 @@ def export_parts(blueprint, path):
     with open(path, "w", encoding="utf-8") as file:
         json.dump({"parent": path_of(unreal.BlueprintEditorLibrary.get_blueprint_parent_class(blueprint)) if hasattr(unreal.BlueprintEditorLibrary, "get_blueprint_parent_class") else None,
                    "components": rows, "defaults": text_of(defaults)}, file, ensure_ascii=False)
+
+
+def export_director(sequence, path):
+    """時間割の中に書いた図の、変数の既定値。図が無ければ、既定値も空にする。"""
+    package = str(sequence.get_outermost().get_name())
+    name = package.rsplit("/", 1)[-1]
+    kind = unreal.load_object(None, "%s.%s_DirectorBP_C" % (package, name))
+    values = "" if kind is None else text_of(unreal.get_default_object(kind))
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump({"components": [], "defaults": values}, file, ensure_ascii=False)
 
 
 def export_timelines(blueprint, path):
@@ -424,7 +447,11 @@ def export_rig(blueprint, path):
             row["offset"] = transform(hierarchy.get_global_control_offset_transform(key, True))
             row["settings"] = hierarchy.get_control_settings(key).export_text()
             row["value"] = hierarchy.get_control_value(key, unreal.RigControlValueType.INITIAL).export_text()
+            row["shape"] = transform(hierarchy.get_local_control_shape_transform(key, True))
         rows.append(row)
+    # つまみの形の一覧。後ろの物ほど優先される。
+    for library in blueprint.get_editor_property("shape_libraries"):
+        rows.append({"type": "LIBRARY", "name": path_of(library)})
     with open(path, "w", encoding="utf-8") as file:
         json.dump(rows, file, ensure_ascii=False)
 
@@ -510,12 +537,30 @@ def with_parts(registry, package):
 
 def export_texture(asset, path):
     base = path[:-len(".dds")]
+    if asset.get_editor_property("srgb") is False:
+        with open(base + ".image.json", "w", encoding="utf-8") as output:
+            json.dump({"srgb": False}, output)
     for extension in (".png", ".hdr", ".dds", ".jpg", ".tga"):
         try:
             return run_task(asset, base + extension)
-        except RuntimeError as error:
-            last = error
-    raise last
+        except RuntimeError:
+            pass
+    draw_texture(asset, base + ".png")
+
+
+def draw_texture(asset, path):
+    """元の絵をファイルに直せない画像（成分の数や精度が特別な物）は、画像へ描いてから書き出す。"""
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    formats, size = unreal.TextureRenderTargetFormat, (asset.blueprint_get_size_x(), asset.blueprint_get_size_y())
+    kind = formats.RTF_RGBA8_SRGB if asset.get_editor_property("srgb") else formats.RTF_RGBA8
+    target = unreal.RenderingLibrary.create_render_target2d(world, size[0], size[1], kind)
+    unreal.AutomationLibrary.finish_loading_before_screenshot()
+    canvas, _, context = unreal.RenderingLibrary.begin_draw_canvas_to_render_target(world, target)
+    canvas.draw_texture(asset, unreal.Vector2D(0, 0), unreal.Vector2D(*size), unreal.Vector2D(0, 0), unreal.Vector2D(1, 1), unreal.LinearColor(1, 1, 1, 1), unreal.BlendMode.BLEND_OPAQUE)
+    unreal.RenderingLibrary.end_draw_canvas_to_render_target(world, context)
+    unreal.RenderingLibrary.export_render_target(world, target, os.path.dirname(path), os.path.basename(path))
+    if not os.path.exists(path):
+        raise RuntimeError("画像へ描いても書き出せない：" + path)
 
 
 def run_model(asset, path):
@@ -551,6 +596,8 @@ def jobs():
             yield package, data, ".wav", lambda asset, path: run_task(asset, path)
         if "parts" in KINDS and kind in BLUEPRINTS:
             yield package, data, ".parts.json", export_parts
+        if "parts" in KINDS and kind == "LevelSequence":
+            yield package, data, ".director.json", export_director
         if "template" in KINDS and kind == "Blueprint":
             yield package, data, ".templates.json", export_templates
         if "timeline" in KINDS and kind == "Blueprint":
@@ -570,7 +617,9 @@ def jobs():
 
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(os.path.join(OUT, "Config"), exist_ok=True)
+    # 取り込みは、値の単位を決めるプロジェクトの設定（露出の単位など）も読む。
+    shutil.copy(os.path.join(unreal.Paths.project_config_dir(), "DefaultEngine.ini"), os.path.join(OUT, "Config"))
     if os.path.exists(MARK):
         with open(MARK, encoding="utf-8") as file:
             note(FAILED, file.read().strip() + "\tUE が途中で落ちた")

@@ -155,7 +155,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
     /// <summary>もう計算した節と、その値の名前。区切りごとに積む。</summary>
     private List<Dictionary<RigNode,string>> Done=[];
     /// <summary>働きを写さない節。目印の線や、画面に見せるだけの物、書き方の分からない変形。</summary>
-    private static bool Shown(string Work)=>Work.Contains("Debug",StringComparison.Ordinal)||Work is "DrawControlRigSpline" or "SetControlVisibility" or "HierarchySetShapeSettings" or "SendEvent" or "SetControlColor";
+    private static bool Shown(string Work)=>Work.Contains("Debug",StringComparison.Ordinal)||Work is "DrawControlRigSpline" or "HierarchySetShapeSettings" or "SendEvent" or "SetControlColor";
     // 読む。
     private static RigPin ReadPin(UnrealObject Raw){
         var Pin=new RigPin(Raw.Name){ Type=UnrealText.Unquote(Raw.Get("CPPType")??""),Default=UnrealText.Unquote(Raw.Get("DefaultValue")??""),Direction=Raw.Get("Direction")??"" };
@@ -251,6 +251,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
         Works.TryAdd("前向き",new());
         foreach(var (Method,Written) in Works){ Text.Append("    protected override void ").Append(Method).Append("(){\n").Append(Written).Append("    }\n"); }
         foreach(var (Method,Node) in this.Functions.Values){ this.WriteFunction(Text,Method,Node); }
+        Text.Append("    internal override string 場所=>").Append(Names.Quote(Package)).Append(";\n");
         Text.Append("    protected override string 骨組みの表()=>\"\"\"\n").Append(this.Rows(Package)).Append("        \"\"\";\n}\n");
         return Text.ToString();
     }
@@ -669,6 +670,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
         var Places=new Dictionary<string,float[]?>(StringComparer.Ordinal);
         foreach(var Row in Json.RootElement.EnumerateArray()){ Places[Row.GetProperty("type").GetString()+":"+Row.GetProperty("name").GetString()]=Ten(Row,"global"); }
         foreach(var Row in Json.RootElement.EnumerateArray()){
+            if(Row.GetProperty("type").GetString()==ControlShapes.LibraryRow){ continue; }
             string Word(string Name){
                 if(Row.TryGetProperty(Name,out var Value)&&Value.ValueKind==JsonValueKind.String){ return Value.GetString()!; }
                 return "";

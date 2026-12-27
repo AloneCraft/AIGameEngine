@@ -137,6 +137,7 @@ internal sealed class BlueprintCode{
     };
     private void ReadParts(Source Source){
         var File_=Source.File(this.Package,".parts.json");
+        if(this.Package.EndsWith(Conversion.DirectorSuffix,StringComparison.Ordinal)){ File_=Source.File(this.Package[..^Conversion.DirectorSuffix.Length],".director.json"); }
         if(!File.Exists(File_)){ return; }
         using var Document=JsonDocument.Parse(File.ReadAllText(File_));
         foreach(var Row in Document.RootElement.GetProperty("components").EnumerateArray()){ this.Components.Add(Row.GetProperty("name").GetString()!); }

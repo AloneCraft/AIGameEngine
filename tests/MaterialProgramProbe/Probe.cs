@@ -1,3 +1,4 @@
+using System.Numerics;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Runtime.Windows;
 namespace MaterialProgramProbe;
@@ -14,13 +15,28 @@ internal struct ProbeLook:ISystem {
         if(Mode!="all"){ Visibility.VisibleToCamera=Visibility.CastsShadow=false; }
     }
 }
-/// <summary>材質の計算で描いた画像を見せる物。MATERIAL_PROBE が canvas のときだけ見せる。</summary>
+/// <summary>材質の計算で描いた画像を見せる物。MATERIAL_PROBE が canvas か pixels か compute のときだけ見せる。</summary>
 public struct OnCanvas;
 /// <summary>2 枚の画像を入れ替えながら、前の画像に足した物を次の画像へ描く。材質も、毎回新しいほうへ替える。</summary>
 internal struct ProbeCanvas:ISystem {
     private const int Size=32;
     private int Steps;
+    /// <summary>CPU で計算した画素を、大きさの違う 2 枚へ毎フレーム書き、2 枚目を見せる。</summary>
+    private void Write(ref SurfaceMaterial Surface,EngineHost Host){
+        const int Width=13,Height=7;
+        this.Steps++;
+        Host.Canvases.Write("other",40,3,new Vector4[120]);
+        var Pixels=new Vector4[Width*Height];
+        for(var Index=0;Index<Pixels.Length;Index++){ Pixels[Index]=new(Index%Width,Index/Width,-0.5f*Index,this.Steps); }
+        Host.Canvases.Write("pixels",Width,Height,Pixels);
+        Surface.ProgramValues=$"Picture=capture:pixels;Steps={this.Steps};Written=1";
+    }
     public void Update(in OnCanvas Tag,ref MeshVisibility Visibility,ref SurfaceMaterial Surface,EngineHost Host){
+        if(ProbeLook.Mode=="pixels"){
+            this.Write(ref Surface,Host);
+            return;
+        }
+        if(ProbeLook.Mode=="compute"){ return; }
         if(ProbeLook.Mode!="canvas"){
             Visibility.VisibleToCamera=Visibility.CastsShadow=false;
             return;

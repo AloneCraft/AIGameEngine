@@ -285,6 +285,16 @@ SurfacePrepassOutput SurfaceNormalPSMain(VertexOutput input)
     return output;
 }
 
+SurfaceValuesOutput SurfaceValuesPSMain(VertexOutput input)
+{
+    bool frontFace = SeesOuterSide(input);
+    uint materialIndex = SurfaceMaterialIndex(input);
+    VertexOutput prepared = PrepareSurface(input, frontFace, SurfaceExtras[materialIndex]);
+    SurfaceValuesOutput output = ValuesPSMain(prepared);
+    output.NormalRoughness.a = SurfaceNormalPSMain(input).NormalRoughness.a;
+    return output;
+}
+
 struct SurfaceShadowVertex
 {
     noperspective centroid float4 Position : SV_Position;
@@ -352,11 +362,12 @@ float3 VolumeLocalLight(LocalLightData light, float3 position, float3 along, flo
     }
     float distanceToLight = sqrt(max(squared, 1e-6));
     float3 l = toLight / distanceToLight;
-    float amount = DistanceAttenuation(max(distanceToLight, 0.1), range);
+    float amount = DistanceAttenuation(light, distanceToLight, 1.0 / max(squared, 0.01));
     if (light.TypeAndPadding.x >= 1.5)
     {
-        float facing = saturate(dot(-l, light.DirectionAndInnerCos.xyz));
-        amount *= facing * 4.0 * light.RightAndHalfWidth.w * light.UpAndHalfHeight.w;
+        float4 rectangle = RectangleIrradiance(light, position);
+        l = rectangle.xyz;
+        amount = rectangle.w * RangeWindow(distanceToLight, range);
         amount *= amount > 0.0 ? ComputeAreaShadow(position, int(light.TypeAndPadding.y), light.TypeAndPadding.z) : 0.0;
     }
     else if (light.TypeAndPadding.x < 0.5)

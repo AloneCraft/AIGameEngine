@@ -13,8 +13,18 @@
   </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="UnrealImportのテスト" /></ItemGroup>
   <ItemGroup>
+    <!-- 毛筋と布のファイルの形は、読む側のエンジンと同じソースで決める。 -->
+    <Compile Include="..\..\src\Engine\Rendering\Cloth\ClothGarment.cs" Link="ClothGarment.cs" />
+    <Compile Include="..\..\src\Engine\Rendering\Hair\HairStrands.cs" Link="HairStrands.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- 材質の計算が読む共通の関数。取り込むときにゲームへ書く。 -->
     <EmbeddedResource Include="Surfaces\UE.hlsl" LogicalName="UE.hlsl" />
+    <EmbeddedResource Include="Surfaces\UECustom.hlsl" LogicalName="UECustom.hlsl" />
+    <EmbeddedResource Include="Surfaces\UEDistance.hlsl" LogicalName="UEDistance.hlsl" />
+    <!-- 粒子の計算が読む共通の関数。取り込むときにゲームへ書く。 -->
+    <EmbeddedResource Include="Particles\粒子.hlsl" LogicalName="粒子.hlsl" />
+    <EmbeddedResource Include="Particles\粒子の下ごしらえ.cgecompute" LogicalName="粒子の下ごしらえ.cgecompute" />
     <!-- 粒の素材の移し先。取り込むときにゲームへ写すので、ここではコンパイルしない。 -->
     <Compile Remove="Effects\UnrealGlow.cs" />
     <EmbeddedResource Include="Effects\UnrealGlow.cs" LogicalName="UnrealGlow.cs" />

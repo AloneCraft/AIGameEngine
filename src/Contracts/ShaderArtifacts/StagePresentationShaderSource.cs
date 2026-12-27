@@ -283,6 +283,33 @@ SurfacePrepassOutput SurfacePrepassPSMain(VertexOutput input)
     return output;
 }
 
+// 見える面の、材質の値（GpuSurfaces）。色は、暗い所の細かさを残すために平方根で入れる。3 枚目は、見る向きに沿った奥行き（メートル）。
+struct SurfaceValuesOutput
+{
+    float4 ColorMetallic : SV_Target0;
+    float4 NormalRoughness : SV_Target1;
+    float ViewDepth : SV_Target2;
+    float Depth : SV_Depth;
+};
+
+SurfaceValuesOutput SurfaceValues(SurfacePrepassOutput surface, float3 baseColor, float metallic, float3 worldPosition)
+{
+    SurfaceValuesOutput output;
+    output.ColorMetallic = float4(sqrt(saturate(baseColor)), saturate(metallic));
+    output.NormalRoughness = float4(normalize(surface.NormalRoughness.xyz) * 0.5 + 0.5, surface.NormalRoughness.a);
+    output.ViewDepth = mul(float4(worldPosition, 1.0), ViewProjection).w;
+    output.Depth = surface.Depth;
+    return output;
+}
+
+SurfaceValuesOutput ValuesPSMain(VertexOutput input)
+{
+    MaterialData material = Materials[Instances[input.Instance].Material];
+    float3 baseColor = MaterialTextures[NonUniformResourceIndex(material.Textures.x)].Sample(LinearSampler, input.Uv).rgb * material.BaseColorFactor.rgb;
+    float metallic = MaterialTextures[NonUniformResourceIndex(material.Textures.z)].Sample(LinearSampler, input.Uv).b * material.MaterialParams.y;
+    return SurfaceValues(SurfacePrepassPSMain(input), baseColor, metallic, input.WorldPosition);
+}
+
 struct LumenCardOutput
 {
     float4 Albedo : SV_Target0;

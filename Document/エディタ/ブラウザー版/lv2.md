@@ -37,7 +37,7 @@
 
 ## 現行版との関係
 
-現行の [ブラウザー内の保存処理](../../../Studio.Desktop/wwwroot/studio-storage.js) にはフォルダーの取り込みとソースの ZIP 書き出しがある。[シーン編集画面](../../../Studio.Desktop/BrowserFilesPane.Scene.cs) では 3D 表示やギズモ操作を扱う。[Web 向けゲームの発行と起動](../../../Studio.Desktop/StudioPage.LiveBrowser.cs) はデスクトップ版に処理がある。
+現行の [ブラウザー内の保存処理](../../../Studio.Desktop/wwwroot/studio-storage.js) にはフォルダーの取り込みとソースの ZIP 書き出しがある。[シーン編集画面](../../../Studio.Desktop/BrowserFilesPane.Scene.cs) では 3D 表示やギズモ操作を扱う。保存していない編集があると、ファイル名の横に「未保存」と出し、タブを閉じる前にブラウザーが確かめる。[Web 向けゲームの発行と起動](../../../Studio.Desktop/StudioPage.LiveBrowser.cs) はデスクトップ版に処理がある。
 
 ソースの書き出し、編集画面の 3D 表示、プレイヤー向けゲームのビルドはそれぞれ別の機能として確認する。無料版でのプロジェクト復元とブラウザー単独でのゲームのビルドは実機未検証。
 

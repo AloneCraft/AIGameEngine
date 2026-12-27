@@ -246,7 +246,7 @@ internal sealed class Collision(Source Source){
             Result=this.Read(Package,UnrealText.Parse(UnrealText.ReadFile(Source.File(Package,".t3d"))).All().FirstOrDefault(static Item=>Item.Class.EndsWith(".BodySetup",StringComparison.Ordinal)));
         } else {
             // 当たりの書き出しが無い形は、見えている面で当てる。
-            Source.Miss("当たりの書き出しが無い形");
+            Source.Miss("当たりの書き出しが無い形："+Package);
             Result=new(true,null,null,0);
         }
         this.Shapes.Add(Package,Result);

@@ -29,9 +29,9 @@ internal sealed class Blueprint{
         return false;
     }
 }
-internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion Code){
+internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion Code,Materials Materials){
     private readonly Dictionary<string,Blueprint?> Loaded=new(StringComparer.Ordinal);
-    internal Widgets Screens { get; }=new(Source);
+    internal Widgets Screens { get; }=new(Source,Materials);
     internal IEnumerable<Blueprint> All=>this.Loaded.Values.Where(static Item=>Item is not null)!;
     /// <summary>クラスの場所（<c>/Game/A/BP.BP_C</c>）から。場面にする部品が無い物や、書き出しに無い物は null。</summary>
     internal Blueprint? Find(string? ClassPath){
@@ -88,7 +88,8 @@ internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion C
                 continue;
             }
             if(!Part.HasPlace){
-                if(Part.Class!="CharacterMovementComponent"){ Source.Miss("場所の無い部品："+Part.Class); }
+                // 歩き・つかむ・群れの一体の働きは、部品としてではなく、図の文と群衆の側にある。
+                if(Part.Class is not ("CharacterMovementComponent" or "PhysicsHandleComponent" or "MassAgentComponent")){ Source.Miss("場所の無い部品："+Part.Class); }
                 continue;
             }
             Part.Take(UnrealText.Parse(Row.GetProperty("values").GetString()!).Children.FirstOrDefault());
@@ -215,7 +216,9 @@ internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion C
             var Result=new JsonObject{ ["id"]=Item.Ids[Name],["name"]=Name };
             if(this.Find(Item.Parts[Name].Nested) is { } Inside){ Result["scene"]=Inside.Scene; }
             Result["components"]=Item.Pieces[Name].ToJson();
-            Result["children"]=ChildrenOf(Name);
+            var Under=ChildrenOf(Name);
+            foreach(var Extra in Item.Pieces[Name].UnderNodes(Item.Ids[Name])){ Under.Add(Extra); }
+            Result["children"]=Under;
             return Result;
         }
         JsonArray ChildrenOf(string Name){
@@ -237,7 +240,11 @@ internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion C
             foreach(var (Type,Members) in Extra){ Components.Add(new JsonObject{ ["type"]=Type,["members"]=Members }); }
             Root["components"]=Components;
         }
-        Root["children"]=ChildrenOf(Item.RootName);
+        var Inside=ChildrenOf(Item.RootName);
+        if(Item.Base is null){
+            foreach(var Extra_ in Item.Pieces[Item.RootName].UnderNodes(Item.RootId)){ Inside.Add(Extra_); }
+        }
+        Root["children"]=Inside;
         Differences.WriteScene(Source,"部品",Item.Scene,Root,null);
     }
 }
@@ -274,6 +281,7 @@ internal static class Differences{
             }
             var Changed=Between(Base.Pieces[Name],Pieces[Name],out var Removed);
             var Added=Children(Name);
+            Under(Base.Ids[Name],Base.Pieces[Name],Pieces[Name],Result,Added);
             if(Changed.Count==0&&Removed.Count==0&&Added.Count==0){ continue; }
             var Entry=new JsonObject{ ["node"]=Base.Ids[Name] };
             if(Changed.Count>0){ Entry["components"]=Changed; }
@@ -282,6 +290,25 @@ internal static class Differences{
             Result.Add(Entry);
         }
         return Result;
+    }
+    /// <summary>部品の中の子（<see cref="Pieces.Under"/>）の違い。</summary>
+    private static void Under(string Parent,Pieces Before,Pieces After,JsonArray Result,JsonArray Added){
+        foreach(var (Name,Old) in Before.Under){
+            var Id=Pieces.UnderId(Parent,Name);
+            if(After.Under.Find(Item=>Item.Name==Name).Pieces is not { } Now){
+                Result.Add(new JsonObject{ ["node"]=Id,["removed"]=true });
+                continue;
+            }
+            var Changed=Between(Old,Now,out var Removed);
+            if(Changed.Count==0&&Removed.Count==0){ continue; }
+            var Entry=new JsonObject{ ["node"]=Id };
+            if(Changed.Count>0){ Entry["components"]=Changed; }
+            if(Removed.Count>0){ Entry["removeComponents"]=Removed; }
+            Result.Add(Entry);
+        }
+        foreach(var (Name,Now) in After.Under){
+            if(!Before.Under.Exists(Item=>Item.Name==Name)){ Added.Add(Now.Node(Pieces.UnderId(Parent,Name),Name)); }
+        }
     }
     internal static void WriteScene(Source Source,string Folder,string Scene,JsonObject Root,int? Startup){
         var Dot=Scene.LastIndexOf('.');

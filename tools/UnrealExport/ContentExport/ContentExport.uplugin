@@ -1,0 +1,11 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "ContentExport",
+  "Description": "Python からは読めない素材（毛筋、粒子の計算、体に付いた布）を、tools/UnrealImport が読める形で書き出す。",
+  "Category": "AIGameEngine",
+  "EnabledByDefault": false,
+  "Modules": [{ "Name": "ContentExport", "Type": "Editor", "LoadingPhase": "Default" }, { "Name": "ContentTour", "Type": "UncookedOnly", "LoadingPhase": "PostEngineInit" }],
+  "Plugins": [{ "Name": "HairStrands", "Enabled": true }, { "Name": "Niagara", "Enabled": true }]
+}

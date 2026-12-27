@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using CSharpGameEngine.Effects;
 using CSharpGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
-using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
@@ -25,7 +24,6 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     private const uint ParameterCount=6;
     /// <summary>描くときに物体の表の代わりに渡す、2 行分の値。</summary>
     private const int DrawValueFloats=42;
-    private const ulong ConstantAlignment=256;
     private const D3D12_RESOURCE_STATES ReadState=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE|D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
     private readonly string ArtifactFolder=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(StageArtifactPath))??string.Empty,"Effects");
     private readonly Dictionary<object,Storage>Storages=[];
@@ -61,43 +59,6 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         /// <summary>置いた物をいくつまで入れられるか。</summary>
         internal int Rows;
         internal bool Used;
-    }
-
-    /// <summary>1 フレームの間だけ使う、CPU から GPU へ渡す値。足りなくなったらページを足し、次に同じ枠が回ってきたら先頭から使い直す。</summary>
-    private sealed class UploadPages(GraphicsDevice Device) {
-        private const ulong PageSize=1<<18;
-        private readonly List<(nint Resource,nint Mapped,ulong Size)>Pages=[];
-        private int Page;
-        private ulong Next;
-        internal void Reset()=>(this.Page,this.Next)=(0,0);
-        internal byte*Take(ulong Bytes,out ulong Address){
-            var At=(this.Next+ConstantAlignment-1)&~(ConstantAlignment-1);
-            while(this.Page<this.Pages.Count&&At+Bytes>this.Pages[this.Page].Size){
-                this.Page++;
-                At=0;
-            }
-            if(this.Page==this.Pages.Count){
-                At=0;
-                var Size=Math.Max(PageSize,Bytes);
-                var Made=CreateBuffer(Device,D3D12_HEAP_TYPE_UPLOAD,Size,D3D12_RESOURCE_FLAG_NONE,D3D12_RESOURCE_STATE_GENERIC_READ);
-                D3D12_RANGE NoRead=new();
-                byte*Mapped;
-                D3D12Diagnostics.EnsureSuccess(Made->Map(0,&NoRead,(void**)&Mapped),"ID3D12Resource::Map","mapping the values of the effects");
-                this.Pages.Add(((nint)Made,(nint)Mapped,Size));
-            }
-            this.Next=At+Bytes;
-            var Used=this.Pages[this.Page];
-            Address=((ID3D12Resource*)Used.Resource)->GetGPUVirtualAddress()+At;
-            return (byte*)Used.Mapped+At;
-        }
-        internal void Release(){
-            foreach(var (Resource,_,_) in this.Pages){
-                ((ID3D12Resource*)Resource)->Unmap(0,null);
-                _=((ID3D12Resource*)Resource)->Release();
-            }
-            this.Pages.Clear();
-            this.Reset();
-        }
     }
 
     internal void Set(EffectBatch?Batch)=>this.Batch=Batch;
@@ -180,7 +141,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     private ulong ShapeOf(EffectShape Shape){
         if(!this.Shapes.TryGetValue(Shape,out var Known)){
             var Bytes=(ulong)Shape.Points.Length*sizeof(float);
-            var Made=CreateBuffer(Device,D3D12_HEAP_TYPE_UPLOAD,Bytes,D3D12_RESOURCE_FLAG_NONE,D3D12_RESOURCE_STATE_GENERIC_READ);
+            var Made=UploadPages.CreateBuffer(Device,D3D12_HEAP_TYPE_UPLOAD,Bytes,D3D12_RESOURCE_FLAG_NONE,D3D12_RESOURCE_STATE_GENERIC_READ);
             D3D12_RANGE NoRead=new();
             void*Mapped;
             D3D12Diagnostics.EnsureSuccess(Made->Map(0,&NoRead,&Mapped),"ID3D12Resource::Map","mapping the shape of an effect");
@@ -246,7 +207,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     }
     public void Keep(int Slot){
         if(!this.Current.Kept.TryGetValue(Slot,out var Kept)){
-            Kept=(nint)CreateBuffer(Device,D3D12_HEAP_TYPE_DEFAULT,this.Current.DataBytes,D3D12_RESOURCE_FLAG_NONE,D3D12_RESOURCE_STATE_COPY_DEST);
+            Kept=(nint)UploadPages.CreateBuffer(Device,D3D12_HEAP_TYPE_DEFAULT,this.Current.DataBytes,D3D12_RESOURCE_FLAG_NONE,D3D12_RESOURCE_STATE_COPY_DEST);
             this.Current.Kept.Add(Slot,Kept);
         }
         this.Turn(this.Current.Data,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_COPY_SOURCE);
@@ -322,16 +283,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         }
     }
 
-    private ID3D12Resource*CreateStorage(uint Words,D3D12_RESOURCE_STATES State)=>CreateBuffer(Device,D3D12_HEAP_TYPE_DEFAULT,Words*(ulong)sizeof(uint),D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,State);
-    private static ID3D12Resource*CreateBuffer(GraphicsDevice Device,D3D12_HEAP_TYPE Type,ulong Bytes,D3D12_RESOURCE_FLAGS Flags,D3D12_RESOURCE_STATES State){
-        D3D12_HEAP_PROPERTIES Heap=new(Type);
-        var Desc=D3D12_RESOURCE_DESC.Buffer(Bytes,Flags);
-        ID3D12Resource*Buffer;
-        D3D12Diagnostics.EnsureSuccess(Device.Device->CreateCommittedResource(&Heap,D3D12_HEAP_FLAG_NONE,&Desc,State,null,__uuidof<ID3D12Resource>(),(void**)&Buffer),
-            "ID3D12Device::CreateCommittedResource","creating the storage of an effect");
-        return Buffer;
-    }
-
+    private ID3D12Resource*CreateStorage(uint Words,D3D12_RESOURCE_STATES State)=>UploadPages.CreateBuffer(Device,D3D12_HEAP_TYPE_DEFAULT,Words*(ulong)sizeof(uint),D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,State);
     private ID3D12PipelineState*PipelineOf(EffectKernel Kernel){
         if(this.Pipelines.TryGetValue(Kernel.Key,out var Known)){ return (ID3D12PipelineState*)Known; }
         var ArtifactPath=Path.Combine(this.ArtifactFolder,Kernel.Key+".cgeshaderartifact");

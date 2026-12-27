@@ -1,6 +1,7 @@
 using System.Numerics;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Pipeline;
+using CSharpGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
@@ -44,8 +45,19 @@ public sealed unsafe partial class StageRenderer {
         this.MotionTableBuffer=null;
     }
     private void RecordScreenEffects(ref FrameRecording Recording){
-        if(this.EnvironmentSettings.Effects is not{ IsActive:true } Settings||this.PresentationMode!=RenderPresentationMode.Lit){
+        if(this.PresentationMode!=RenderPresentationMode.Lit){
             this.HasEffectHistory=false;
+            return;
+        }
+        var (Before,After)=(this.HasScreenMaterials(MaterialProgramScreenPlace.BeforeFocus),this.HasScreenMaterials(MaterialProgramScreenPlace.AfterFocus));
+        if(this.EnvironmentSettings.Effects is not{ IsActive:true } Settings){
+            this.HasEffectHistory=false;
+            if(Before){ this.DrawScreenMaterials(MaterialProgramScreenPlace.BeforeFocus); }
+            if(After){ this.DrawScreenMaterials(MaterialProgramScreenPlace.AfterFocus); }
+            if(Before||After){
+                this.MeterExposure(ref Recording);
+                this.ReturnToMainTargets(ref Recording);
+            }
             return;
         }
         var Effects=this.ScreenEffects??=new StageScreenEffects(this.Device!,this.ShaderArtifactPath,FrameCount);
@@ -62,9 +74,67 @@ public sealed unsafe partial class StageRenderer {
             Barrier=D3D12_RESOURCE_BARRIER.InitTransition(this.SceneDistanceBuffer,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_RENDER_TARGET);
             this.CommandList->ResourceBarrier(1,&Barrier);
         }
-        Effects.Record(this.CommandList,this.FrameIndex,(uint)this.FramesRendered,this.HdrColorBuffer,this.SceneDistanceBuffer,Settings,FogUsable,MotionUsable,
-            this.InvertibleViewProjection,ToPrevious*this.PreviousEffectViewProjection,this.CurrentCameraPosition,this.EnvironmentSettings.BloomIntensity);
+        // 画面の材質を間に掛けるときだけ、効果を前と後ろに分ける。
+        var Rest=Settings;
+        var Continues=false;
+        if(Before){
+            if(FogUsable){ this.ApplyScreenEffects(Effects,Settings.OnlyFog,ToPrevious,true,false,ref Continues); }
+            this.DrawScreenMaterials(MaterialProgramScreenPlace.BeforeFocus);
+            if(!After){ this.MeterExposure(ref Recording); }
+            (Rest,FogUsable)=(Rest with{ FogDistanceMeters=0f },false);
+        }
+        if(After){
+            if(FogUsable||Rest.HasDepthOfField){
+                var Early=Rest.OnlyFocus with{ FogDistanceMeters=Rest.FogDistanceMeters };
+                this.ApplyScreenEffects(Effects,Early,ToPrevious,FogUsable,false,ref Continues);
+            }
+            this.DrawScreenMaterials(MaterialProgramScreenPlace.AfterFocus);
+            this.MeterExposure(ref Recording);
+            (Rest,FogUsable)=(Rest.Late,false);
+        }
+        this.ApplyScreenEffects(Effects,Rest,ToPrevious,FogUsable,MotionUsable,ref Continues);
         if(Settings.HasMotionBlur){ this.RememberMotion(); }
+        this.ReturnToMainTargets(ref Recording);
+    }
+    private void ApplyScreenEffects(StageScreenEffects Effects,in ScreenEffectSettings Settings,in Matrix4x4 ToPrevious,bool Fog,bool Motion,ref bool Continues){
+        Effects.Record(this.CommandList,this.FrameIndex,(uint)this.FramesRendered,this.HdrColorBuffer,this.SceneDistanceBuffer,Settings,Fog,Motion,
+            this.InvertibleViewProjection,ToPrevious*this.PreviousEffectViewProjection,this.CurrentCameraPosition,this.EnvironmentSettings.BloomIntensity,
+            this.EffectPicture(Settings.Flares?.Shape,RenderTextureColorSpace.Srgb),this.EffectPicture(Settings.Dirt?.Image,RenderTextureColorSpace.Srgb),Continues);
+        Continues=true;
+    }
+    /// <summary>画面の効果と、周りの景色の光が読む画像を用意する。画像は、フレームを記録する前に作る。</summary>
+    private void PrepareEffectPictures(){
+        if(this.EnvironmentSettings.AmbientImage is{ }Ambient){ _=this.GetOrCreateMaterialTexture(Ambient.Image,RenderTextureColorSpace.Srgb); }
+        if(this.EnvironmentSettings.Effects is not{ }Settings){ return; }
+        if(Settings.Flares?.Shape is{ }Shape){ _=this.GetOrCreateMaterialTexture(Shape,RenderTextureColorSpace.Srgb); }
+        if(Settings.Dirt?.Image is{ }Dirt){ _=this.GetOrCreateMaterialTexture(Dirt,RenderTextureColorSpace.Srgb); }
+        if(Settings.Tables is{ }Tables){
+            _=this.GetOrCreateMaterialTexture(Tables.First,RenderTextureColorSpace.Linear);
+            if(Tables.Second is{ }Second){ _=this.GetOrCreateMaterialTexture(Second,RenderTextureColorSpace.Linear); }
+        }
+    }
+    /// <summary><see cref="PrepareEffectPictures"/> で作った画像。無ければ null。</summary>
+    private ID3D12Resource*EffectPicture(RenderTextureResource?Picture,RenderTextureColorSpace ColorSpace){
+        if(Picture is null||!this.ResidentTextures.TryGetValue((Picture.ContentHash,Picture.PreparedColorSpace??ColorSpace),out var Known)){ return null; }
+        return (ID3D12Resource*)Known;
+    }
+    /// <summary>完成した絵の色を、表で置き換える。画面 UI を重ねる前に呼ぶ。描画先の束縛は変わらない。</summary>
+    private void GradeOutput(ID3D12Resource*Output){
+        if(this.PresentationMode!=RenderPresentationMode.Lit||this.EnvironmentSettings.Effects?.Tables is not{ }Tables){ return; }
+        var First=this.EffectPicture(Tables.First,RenderTextureColorSpace.Linear);
+        if(First==null){ return; }
+        var Effects=this.ScreenEffects??=new StageScreenEffects(this.Device!,this.ShaderArtifactPath,FrameCount);
+        Effects.EnsureDisplay(this.OutputWidth,this.OutputHeight,this.WaitForGpuIdle);
+        Effects.GradeDisplay(this.CommandList,this.FrameIndex,Output,First,Tables.FirstWeight,this.EffectPicture(Tables.Second,RenderTextureColorSpace.Linear),Tables.SecondWeight);
+    }
+    /// <summary>完成した絵の輪郭をならす。色の表と画面 UI より前に呼ぶ。描画先の束縛は変わらない。粗い画面の絵は、角を残す。</summary>
+    private void AntialiasOutput(ID3D12Resource*Output){
+        if(this.PresentationMode!=RenderPresentationMode.Lit||!this.EnvironmentSettings.Fxaa){ return; }
+        var Effects=this.ScreenEffects??=new StageScreenEffects(this.Device!,this.ShaderArtifactPath,FrameCount);
+        Effects.EnsureDisplay(this.OutputWidth,this.OutputHeight,this.WaitForGpuIdle);
+        Effects.AntialiasDisplay(this.CommandList,this.FrameIndex,Output);
+    }
+    private void ReturnToMainTargets(ref FrameRecording Recording){
         // この後のカメラプレビューは、主パスの描画先がそのまま束縛されている前提で描く。
         var Hdr=this.HdrRenderTargetHandle;
         var Depth=this.DsvHeap->GetCPUDescriptorHandleForHeapStart();

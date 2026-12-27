@@ -214,6 +214,7 @@ internal sealed partial class Emitter(IReadOnlyDictionary<string,BlueprintCode> 
             this.Close();
         }
         this.WriteCallByName();
+        this.WriteTargetChoice();
         this.WriteBindings();
         this.WriteFill();
         foreach(var (Name,Type) in this.Fields){
@@ -240,6 +241,17 @@ internal sealed partial class Emitter(IReadOnlyDictionary<string,BlueprintCode> 
         }
         this.Close();
         this.Line("return base.呼ぶ(名,値);");
+        this.Close();
+    }
+    /// <summary>時間割の相手を実行中に選ぶ関数を、名前で呼べるようにする。</summary>
+    private void WriteTargetChoice(){
+        var Rows=this.Code.Signatures.Values.Where(static Item=>Item.Inputs.Count==0&&Item.Outputs.Count==1&&Item.Outputs[0].Type.ObjectName=="MovieSceneDynamicBindingResolveResult").OrderBy(static Item=>Item.Name,StringComparer.Ordinal).ToArray();
+        if(Rows.Length==0){ return; }
+        this.Open("internal override MovieSceneDynamicBindingResolveResult? 相手を選ぶ(string 名)");
+        this.Open("switch(名)");
+        foreach(var Item in Rows){ this.Line("case "+Names.Quote(Item.Name)+":return this."+Item.Method+"();"); }
+        this.Close();
+        this.Line("return base.相手を選ぶ(名);");
         this.Close();
     }
     /// <summary>画面の部品に結びつけた値を、毎フレーム配る。</summary>

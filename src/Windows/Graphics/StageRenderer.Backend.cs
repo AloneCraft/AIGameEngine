@@ -11,6 +11,8 @@ public sealed unsafe partial class StageRenderer:IStageRenderBackend {
     void IStageRenderBackend.SetEffects(CSharpGameEngine.Effects.EffectBatch?Batch)=>this.SetEffects(Batch);
     void IStageRenderBackend.SetSceneCaptures(ReadOnlySpan<RenderSceneCapture>Captures)=>this.SetSceneCaptures(Captures);
     void IStageRenderBackend.SetScreenPanels(ReadOnlySpan<RenderScreenPanel>Panels)=>this.SetScreenPanels(Panels);
+    void IStageRenderBackend.SetScreenMaterials(ReadOnlySpan<StageMaterialProgramInputs>Materials)=>this.SetScreenMaterials(Materials);
     void IStageRenderBackend.DrawCanvases(ReadOnlySpan<RenderCanvasDraw>Draws)=>this.DrawCanvases(Draws);
+    void IStageRenderBackend.RunCompute(ReadOnlySpan<GpuTask>Tasks)=>this.RunCompute(Tasks);
     RenderCameraPreviewDiagnostics[]IStageRenderBackend.GetCameraPreviewDiagnostics()=>this.GetCameraPreviewDiagnostics();
 }

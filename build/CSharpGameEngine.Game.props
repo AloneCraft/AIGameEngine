@@ -34,6 +34,9 @@
     <_CgeWindowsDefault Condition="'$(CgePlatform)' == 'Windows' and '$(DesignTimeBuild)' != 'true'">true</_CgeWindowsDefault>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SelfContained Condition="'$(SelfContained)' == '' and '$(CgePlatform)' == 'Windows'">false</SelfContained>
+    <!-- The .NET SDK adds the C# projections of the Windows Runtime (25 MB in every output folder) to a net10.0-windows10.0 project. The
+         engine calls Win32 and D3D12 through TerraFX and does not use them. A game that uses Windows.* types sets this to true. -->
+    <IncludeWindowsSDKRefFrameworkReferences Condition="'$(IncludeWindowsSDKRefFrameworkReferences)' == ''">false</IncludeWindowsSDKRefFrameworkReferences>
     <IsPackable>false</IsPackable>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath Condition="'$(CompilerGeneratedFilesOutputPath)' == ''">$(BaseIntermediateOutputPath)Generated</CompilerGeneratedFilesOutputPath>
@@ -103,7 +106,7 @@
     <AdditionalFiles Include="Scenes\**\*.json" />
     <!-- ADR-0077: the file list of Assets (not the contents) becomes the typed catalog Assets.* and lets the generator check
          the paths that scenes name. -->
-    <AdditionalFiles Include="Assets\**\*.wav;Assets\**\*.glb;Assets\**\*.gltf;Assets\**\*.fbx;Assets\**\*.png;Assets\**\*.jpg;Assets\**\*.jpeg;Assets\**\*.hdr;Assets\**\*.dds;Assets\**\*.cgefont;Assets\**\*.json;Assets\**\*.cgemap;Assets\**\*.cgetileset;Assets\**\*.cgeui;Assets\**\*.cgeuitheme;Assets\**\*.cgeplaces;Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
+    <AdditionalFiles Include="Assets\**\*.wav;Assets\**\*.glb;Assets\**\*.gltf;Assets\**\*.fbx;Assets\**\*.png;Assets\**\*.jpg;Assets\**\*.jpeg;Assets\**\*.hdr;Assets\**\*.dds;Assets\**\*.cgefont;Assets\**\*.json;Assets\**\*.cgemap;Assets\**\*.cgetileset;Assets\**\*.cgeui;Assets\**\*.cgeuitheme;Assets\**\*.cgeplaces;Assets\**\*.cgehair;Assets\**\*.cgecloth;Assets\**\*.cgesurface;Assets\**\*.cgecompute" Exclude="Assets\Editor\**" />
     <!-- ADR-0079: a data asset's contents are read too; the generator compiles each into its [DataAsset] type's value. -->
     <AdditionalFiles Include="Assets\**\*.meta" Exclude="Assets\Editor\**" />
     <AdditionalFiles Include="Assets\**\*.cgeasset" />
@@ -164,6 +167,8 @@
   <ItemGroup Condition="'$(CgeIncludeDefaultStageShaders)' == 'true'">
     <CgeMaterialProgram Include="Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
     <CgeMaterialProgramInclude Include="Assets\**\*.hlsl" Exclude="Assets\Editor\**" />
+    <!-- Compute programs: each Assets\**\*.cgecompute is compiled on its own; it may include the same *.hlsl files. -->
+    <CgeComputeProgram Include="Assets\**\*.cgecompute" Exclude="Assets\Editor\**" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeCopyAssets)' == 'true'">

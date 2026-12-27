@@ -103,6 +103,29 @@ public sealed class LiveGame:IDisposable {
             this.Wait();
         }
     }
+    /// <summary>
+    /// 動かすための今の版を、すぐに用意できるなら返す。裏の準備や 3D 画面のための仕事が途中でも、終わるのを待たない。
+    /// 普通のビルドやデータの作り直しが要るときは null。そのときは <see cref="Latest"/> を使う。
+    /// </summary>
+    public async Task<GameVersion?> Soon(IReadOnlyDictionary<string,string> Unsaved,CancellationToken Token){
+        if(await Task.Run(()=>this.Unchanged(Unsaved,ToRun:true),Token) is { } Same){return Same;}
+        // ブラウザーのページは、dll を丸ごと受け取る。
+        if(this.Platform==LivePlatform.Browser){return null;}
+        LiveCompiler? Active;
+        lock(this.Gate){Active=this.Compiler;}
+        if(Active==null||this.Built() is not { } Path){return null;}
+        if(await Task.Run(()=>this.Freshness().Check(Path)==BuildNeed.Full||this.Freshness().CheckBakes().Bakes.Length>0,Token)){return null;}
+        Active.Hurry();
+        LiveCompilation? Made;
+        // 普通のビルドが始まると、コンパイラーは閉じられる。
+        try{Made=await Active.CompileQuick(this.Edits(Unsaved),Token);}
+        catch(Exception Error)when(!Token.IsCancellationRequested&&Error is ObjectDisposedException or OperationCanceledException){return null;}
+        finally{this.Wait();}
+        if(Made==null){return null;}
+        this.Compilations++;
+        System.Diagnostics.Trace.WriteLine($"すぐ動かす版を作った {Made.Took.TotalMilliseconds:0} ms、違いだけ {Made.Built?.Delta!=null}");
+        return new(Path,Made.Built??throw new GameBuildException(Made.Output));
+    }
     /// <summary>普通のビルドを行う。失敗したら <see cref="GameBuildException"/>。</summary>
     private async Task BuildFully(CancellationToken Token){
         this.Building?.Invoke();

@@ -1,0 +1,57 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "EmissiveLightProbe.Scenes",
+  "className": "Lvl_EmissiveLightProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "b2f0a3de-6f0e-5b7c-9c57-1d1f9f3c8a01",
+    "name": "Level",
+    "components": [
+      { "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume", "members": { "ExposureMethod": "Manual", "MinEv100": 7, "MaxEv100": 7, "ExposureCompensation": 0, "ToneMapper": "Legacy", "BloomIntensity": 0 } },
+      { "type": "CSharpGameEngine.Runtime.Lighting.GlobalDistanceField", "members": {} }
+    ],
+    "children": [
+      {
+        "id": "b2f0a3de-6f0e-5b7c-9c57-1d1f9f3c8a02",
+        "name": "Stage",
+        "components": [
+          { "type": "CSharpGameEngine.Entities.Transform", "members": {} },
+          { "type": "EmissiveLightProbe.ProbeStage", "members": {} }
+        ],
+        "children": []
+      },
+      {
+        "id": "b2f0a3de-6f0e-5b7c-9c57-1d1f9f3c8a03",
+        "name": "Lamp",
+        "components": [
+          { "type": "CSharpGameEngine.Entities.Transform", "members": { "Position": { "R": 0, "U": 1.9, "F": 0 } } },
+          { "type": "CSharpGameEngine.Runtime.Lighting.PointLight", "members": { "Color": { "R": 1, "G": 1, "B": 1 }, "Flux": { "Lumens": 11509 }, "Range": { "Meters": 100 } } },
+          { "type": "CSharpGameEngine.Runtime.Lighting.LightVisibility", "members": {} },
+          { "type": "EmissiveLightProbe.ProbeLamp", "members": {} }
+        ],
+        "children": []
+      },
+      {
+        "id": "b2f0a3de-6f0e-5b7c-9c57-1d1f9f3c8a04",
+        "name": "Probes",
+        "components": [
+          { "type": "CSharpGameEngine.Entities.Transform", "members": { "Position": { "R": 0, "U": 2, "F": 0 } } },
+          { "type": "CSharpGameEngine.Runtime.Lighting.GlobalIlluminationVolume", "members": { "HalfExtentX": 2.01, "HalfExtentY": 2.01, "HalfExtentZ": 2.01, "ProbeSpacingMeters": 1 } },
+          { "type": "EmissiveLightProbe.ProbeVolume", "members": {} }
+        ],
+        "children": []
+      },
+      {
+        "id": "b2f0a3de-6f0e-5b7c-9c57-1d1f9f3c8a05",
+        "name": "Camera",
+        "components": [
+          { "type": "CSharpGameEngine.Entities.Transform", "members": { "Position": { "R": 0, "U": 1.5, "F": -1.5 }, "Rotation": { "EulerRuf": { "R": 0.125, "U": 0, "F": 0 } } } },
+          { "type": "CSharpGameEngine.Runtime.Windows.Camera", "members": { "Active": true } },
+          { "type": "EmissiveLightProbe.ProbeCamera", "members": {} }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

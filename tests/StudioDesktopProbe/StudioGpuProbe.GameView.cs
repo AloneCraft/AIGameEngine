@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
@@ -24,6 +25,22 @@ internal sealed partial class StudioGpuProbe {
             Require(Clock.Elapsed.TotalSeconds<Seconds,Message+" "+this.Notice+" "+this.Inside);
             await Task.Delay(50);
         }
+    }
+    /// <summary>
+    /// 裏で行う、冷えたコンパイラーの最初の 1 回が終わるまで待つ。コアの数で大きく変わるので、決まった秒数では待たない。
+    /// 期限を超えたら失敗にし、かかった時間は記録に出す。
+    /// </summary>
+    /// <param name="Field"><see cref="StudioPage"/> が持つ、版を作る部品の名前。</param>
+    private async Task Warmed(string Field){
+        var Clock=Stopwatch.StartNew();
+        await this.Until(()=>{
+            var Live=typeof(StudioPage).GetField(Field,Hidden)!.GetValue(this.Page);
+            // デスクトップ側は、名前などとの組で持つ。
+            if(Live is ITuple Parts){Live=Parts[0];}
+            var Compiler=Live?.GetType().GetField("Compiler",Hidden)!.GetValue(Live);
+            return Compiler!=null&&(bool)Compiler.GetType().GetField("Whole",Hidden)!.GetValue(Compiler)!;
+        },240,"最初のコンパイルが、裏で終わりません。");
+        Console.WriteLine($"最初のコンパイルが裏で終わるまで、さらに {Clock.Elapsed.TotalSeconds:0.0} 秒");
     }
     /// <summary>失敗したときに出す、版を合わせる処理の状態。</summary>
     private string Inside=>string.Join(' ',new[]{"Matching","MatchAgain","ViewSwapping","ViewStale","ViewHidden","BuildFailed","ViewFailed","LiveBuilding"}
@@ -77,6 +94,46 @@ internal sealed partial class StudioGpuProbe {
     private async Task CheckGameBuild(){
         await this.OpenGameView();
         await this.CheckStructure();
+    }
+    private async Task CheckGameRun(){
+        await this.OpenGameView();
+        File.Copy(this.SceneFile,this.SceneFile+".probe",overwrite:true);
+        Trace.Listeners.Add(new TimedLog());
+        try{
+            await this.CheckRunNow();
+            await this.CheckRun();
+        }finally{this.RestoreGame();}
+    }
+    /// <summary>C# を保存してすぐ「実行」を押しても、古い版ではなく、保存した C# が動くこと。</summary>
+    private async Task CheckRunNow(){
+        var Picture=Path.Combine(Output,"now.png");
+        // 3D 画面の版は、この環境変数を持たないので書かない。
+        void Save(int Value)=>File.WriteAllText(this.Broken,"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeMarks:ISystem{private static int Count;public void Update(ref Transform Place){"
+            +"if(System.Environment.GetEnvironmentVariable(\"STUDIO_PROBE_MARK\") is { } Mark&&System.Threading.Interlocked.Increment(ref Count)==1){System.IO.File.WriteAllText(Mark,\""+Value+"\");}}}\n");
+        Save(0);
+        // 冷えたコンパイラーの最初の 1 回は、コアが少ないと 1 分を超える。ここで確かめるのは、その後の速さ。
+        await this.Calm("C# を足しても、新しい版になりません。",240);
+        Environment.SetEnvironmentVariable("CGE_AUTOMATION_FRAMES","2");
+        Environment.SetEnvironmentVariable("CGE_AUTOMATION_CAPTURE",Picture);
+        Environment.SetEnvironmentVariable("STUDIO_PROBE_MARK",Picture+".txt");
+        try{
+            typeof(StudioPage).GetMethod("DropPrepared",Hidden)!.Invoke(this.Page,null);
+            for(var Value=1;Value<=4;Value++){
+                File.Delete(Picture);
+                File.Delete(Picture+".txt");
+                Save(Value);
+                var Clock=Stopwatch.StartNew();
+                new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
+                await this.Until(()=>File.Exists(Picture)&&new FileInfo(Picture).Length>0,60,"実行しても、絵が出ません。 "+this.Find<TextBlock>("Status").Text);
+                Console.WriteLine($"C# を保存してすぐの「実行」 {Value}: 2 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
+                Require(File.Exists(Picture+".txt")&&File.ReadAllText(Picture+".txt")==Value.ToString(),"保存した C# ではなく、前の版が動きました。");
+                await Task.Delay(1500);
+            }
+        }finally{
+            foreach(var Name in new[]{"CGE_AUTOMATION_FRAMES","CGE_AUTOMATION_CAPTURE","STUDIO_PROBE_MARK"}){Environment.SetEnvironmentVariable(Name,null);}
+        }
+        File.Delete(this.Broken);
+        await this.Calm("足した C# を消しても、落ち着きません。");
     }
     private async Task CheckGameView(){
         await this.OpenGameView();
@@ -406,8 +463,7 @@ internal sealed partial class StudioGpuProbe {
         File.Copy(this.SceneFile,this.SceneFile+".probe",overwrite:true);
         Trace.Listeners.Add(new TimedLog());
         try{
-            // 最初のコンパイルを裏で済ませる時間。
-            await Task.Delay(25000);
+            await this.Warmed("Live");
             var Text=this.Find<TextBox>("Code").Text;
             var Before=File.ReadAllText(this.SceneFile);
             var Process=this.ViewProcess;
@@ -469,10 +525,10 @@ internal sealed partial class StudioGpuProbe {
         }finally{this.RestoreGame();}
     }
     private string Folder=>Path.Combine(Options.Games,"Walk");
-    private async Task Calm(string Message){
+    private async Task Calm(string Message,double Seconds=60){
         // 保存に気づくまでの間は、まだ前の版で落ち着いている。
         await Task.Delay(500);
-        await this.Until(()=>!this.Is("Matching")&&!this.Is("ViewSwapping")&&!this.Stale&&this.Pictured&&this.Notice.Length==0,60,Message);
+        await this.Until(()=>!this.Is("Matching")&&!this.Is("ViewSwapping")&&!this.Stale&&this.Pictured&&this.Notice.Length==0,Seconds,Message);
     }
     /// <summary>待たずに続けて編集しても、最後の状態に合い、プロセスも古い版も増えないこと。</summary>
     private async Task CheckBusyEdits(string Text,int? Process){

@@ -29,9 +29,10 @@ if(args.Length>=2&&args[0] is "describe" or "import-worker"){
 // ADR-0079：プラグインの Cook モジュールを Visual Studio とゲームの外で実行する。
 //   list <cook-module.dll>
 //   cook <cook-module.dll> <input> <output-directory> [--project <directory>] [--cooker <name>] [--verify]
+// <input> を @<一覧のファイル> にすると、1 行に 1 つずつ書いた入力を続けて調理する。1 つが失敗しても残りを調理し、最後に失敗を返す。
 if(args.Length<2||args[0] is not ("list" or "cook")){
     Console.Error.WriteLine("Usage: Cook.Cli list <cook-module.dll>");
-    Console.Error.WriteLine("       Cook.Cli cook <cook-module.dll> <input> <output-directory> [--project <directory>] [--cooker <name>] [--verify]");
+    Console.Error.WriteLine("       Cook.Cli cook <cook-module.dll> <input | @list.txt> <output-directory> [--project <directory>] [--cooker <name>] [--verify]");
     return 2;
 }
 try {
@@ -59,16 +60,26 @@ try {
                 return 2;
         }
     }
-    var Selected=Host.Select(args[2],Name);
-    List<string>Messages=[];
-    var Outputs=CookerHost.Cook(Selected,args[2],args[3],Project??Path.GetDirectoryName(Path.GetFullPath(args[2]))!,Verify,Messages,ContentDirectory);
-    // クッカー自身のメモ（警告、統計）は標準エラーへ出す。標準出力にはファイル一覧だけを出す。
-    foreach(var Message in Messages){ Console.Error.WriteLine(Message); }
-    foreach(var Output in Outputs){ Console.WriteLine(Output); }
+    string[]Inputs=[args[2]];
+    if(args[2].StartsWith('@')){ Inputs=[..File.ReadLines(args[2][1..]).Where(static Line=>Line.Length>0)]; }
+    CSharpGameEngine.Cooking.CookScenes?Scenes=null;
+    if(Project is not null){ Scenes=new(Path.GetFullPath(Project)); }
+    var Failed=false;
+    foreach(var Input in Inputs){
+        var Selected=Host.Select(Input,Name);
+        List<string>Messages=[];
+        try {
+            var Outputs=CookerHost.Cook(Selected,Input,args[3],Project??Path.GetDirectoryName(Path.GetFullPath(Input))!,Verify,Messages,ContentDirectory,Scenes);
+            // クッカー自身のメモ（警告、統計）は標準エラーへ出す。標準出力にはファイル一覧だけを出す。
+            foreach(var Message in Messages){ Console.Error.WriteLine(Message); }
+            foreach(var Output in Outputs){ Console.WriteLine(Output); }
+        } catch(CookerHost.CookFailedException Failure){
+            foreach(var Message in Failure.Messages){ Console.Error.WriteLine(Message); }
+            Failed=true;
+        }
+    }
+    if(Failed){ return 1; }
     return 0;
-} catch(CookerHost.CookFailedException Failure){
-    foreach(var Message in Failure.Messages){ Console.Error.WriteLine(Message); }
-    return 1;
 } catch(Exception Error) when(Error is IOException or InvalidOperationException or BadImageFormatException or UnauthorizedAccessException){
     Console.Error.WriteLine(Error.Message);
     return 1;
