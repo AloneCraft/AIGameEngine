@@ -1,0 +1,52 @@
+[
+  {
+    "id": "never-simplified",
+    "breaks": "点が多くても粗い面を作らず、全部の点を計算する",
+    "file": "src/Runtime/Deformable/CharacterCloth.cs",
+    "find": "if(Limit>0&&Fine.Rest.Length>=Limit*2){",
+    "replace": "if(Limit<0){",
+    "caughtBy": [
+      "speed"
+    ]
+  },
+  {
+    "id": "no-padding",
+    "breaks": "描く面がはみ出す分を、粗い面の厚みに足さない",
+    "file": "src/Runtime/Deformable/CharacterCloth.cs",
+    "find": "Thickness.Add(Thick+Padding[Point]);",
+    "replace": "Thickness.Add(Thick);",
+    "caughtBy": [
+      "proxy"
+    ]
+  },
+  {
+    "id": "fine-shape-dropped",
+    "breaks": "描く点を粗い面の上に置くだけで、細かい形を失う",
+    "file": "src/Runtime/Deformable/CharacterCloth.cs",
+    "find": "Vector3.Lerp(Vector3.Transform(Offset,this.Turns[Point]),Vector3.Transform(Shape,this.Frames[Point]),Free);",
+    "replace": "Vector3.Zero;",
+    "caughtBy": [
+      "proxy"
+    ]
+  },
+  {
+    "id": "skin-offset-everywhere",
+    "breaks": "揺れて離れた所にも骨の形のずれを使い、裂け目を持ち込む",
+    "file": "src/Runtime/Deformable/CharacterCloth.cs",
+    "find": "/Loose,0f,1f);",
+    "replace": "/Loose,0f,0f);",
+    "caughtBy": [
+      "proxy"
+    ]
+  },
+  {
+    "id": "pinned-not-exact",
+    "breaks": "付け根の描く点も、粗い面に付いて動かす",
+    "file": "src/Runtime/Deformable/CharacterCloth.cs",
+    "find": "if(this.ShownMaximum[Point]<=0f){",
+    "replace": "if(this.ShownMaximum[Point]<0f){",
+    "caughtBy": [
+      "proxy"
+    ]
+  }
+]

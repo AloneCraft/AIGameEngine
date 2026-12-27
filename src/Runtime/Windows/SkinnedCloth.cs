@@ -36,6 +36,11 @@ public struct SkinnedCloth() {
     public bool SelfContact=true;
     /// <summary>体の太さの倍率。服が体から浮くときは小さく、体が服を突き抜けるときは大きくする。</summary>
     public float BodyScale=1f;
+    /// <summary>
+    /// 点がこの 2 倍以上ある部品は、この点の数の粗い面を計算し、細かい形はそれに付いて動かす。
+    /// 大きくするほど細かく揺れて重くなる。0 なら粗くしない。
+    /// </summary>
+    public int SimulationPoints=500;
 }
 /// <summary>1 人のキャラクターの布。</summary>
 internal sealed class SkinnedClothState {
@@ -90,7 +95,7 @@ internal sealed class SkinnedClothState {
                 Claimed[Candidate.Order]=true;
                 var Count=Source.Positions.Count;
                 Parts.Add(new(Source.Positions,Source.Normals,Source.Tangents,[.. Source.Indices.Select(static Value=>checked((int)Value))],Skin.JointIndices,Skin.Weights,
-                    new(Settings.Pinned,Settings.Looseness,Settings.Stiffness,Settings.BendStiffness,Settings.Damping,Settings.Gravity,Settings.Thickness,Settings.SelfContact,Settings.BodyScale),PinPlace));
+                    new(Settings.Pinned,Settings.Looseness,Settings.Stiffness,Settings.BendStiffness,Settings.Damping,Settings.Gravity,Settings.Thickness,Settings.SelfContact,Settings.BodyScale,Settings.SimulationPoints),PinPlace));
                 this.Parts.Add((Index,Source,new Vector3[Count],new Vector3[Count],new Vector4[Count],new StageDynamicVertex[Count]));
             }
             if(!Matched){

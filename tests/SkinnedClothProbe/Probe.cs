@@ -42,6 +42,10 @@ internal static class Probe {
             Write(Arguments,new(){["placements"]=Placements.Length,["matchingPlacements"]=Matching,["missingReported"]=Reported,["clothParts"]=State.Parts.Count});
             return 1;
         }
+        // 点の上限の指定が、布の計算まで届くか。このスカートは 800 点なので、2 倍以上になる上限では粗くする。
+        var Coarse=new SkinnedClothState();
+        Coarse.Wanted.Add(new SkinnedCloth { Parts="Outfit/primitive0",SimulationPoints=250 });
+        Coarse.Build(Model,Skeleton,Skinned,Index=>Meshes[Index],Report);
         var Source=State.Parts[0].Source;
         var Skin=Source.Skin!;
         var Surface=new SurfaceMesh(Source.Positions,[.. Source.Indices.Select(static Value=>(int)Value)]);
@@ -89,11 +93,11 @@ internal static class Probe {
         }
         var Milliseconds=Clock.ElapsedMilliseconds/(float)Frames;
         var Values=new Dictionary<string,object>{
-            ["skinnedMeshes"]=Skinned.Length,["clothParts"]=State.Parts.Count,["matchingPlacements"]=Matching,["placements"]=Placements.Length,["missingReported"]=Reported,
+            ["skinnedMeshes"]=Skinned.Length,["clothParts"]=State.Parts.Count,["limitedPoints"]=Coarse.Cloth?.SimulationPointCount??0,["matchingPlacements"]=Matching,["placements"]=Placements.Length,["missingReported"]=Reported,
             ["points"]=Surface.Rest.Length,["deepest"]=Deepest,["rigidDeepest"]=Rigid,["pinnedError"]=PinnedError,["crossings"]=Crossings,["millisecondsPerFrame"]=Milliseconds,
         };
         Write(Arguments,Values);
-        return Matching==Placements.Length&&Reported&&Deepest<0.015f&&Rigid>0.03f&&PinnedError<1e-3f&&Crossings==0?0:1;
+        return Coarse.Cloth is { SimulationPointCount:>0 and <=250 }&&Matching==Placements.Length&&Reported&&Deepest<0.015f&&Rigid>0.03f&&PinnedError<1e-3f&&Crossings==0?0:1;
     }
     /// <summary>測った値を表示し、引数にファイル名があれば書く。開発ハーネスは、測定値を measures の中から読む。</summary>
     private static void Write(string[]Arguments,Dictionary<string,object>Values){

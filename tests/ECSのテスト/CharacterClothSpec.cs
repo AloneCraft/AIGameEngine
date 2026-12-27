@@ -81,6 +81,39 @@ public class CharacterClothSpec {
         for(var Frame=0;Frame<60;Frame++){ Cloth.Advance(Pose3(0f,new(5f,0f,0f)),Matrix4x4.Identity,new(0f,-9.8f,0f),1f/60f); }
         foreach(var Value in Cloth.Positions){ Assert.InRange(Vector3.Distance(Value,new(5f,0.7f,0f)),0f,1f); }
     }
+    [Fact]public void FastArmSwingDoesNotPassThroughTheSleeve(){
+        // 肩の高さの筒（袖）の片端を骨に付け、骨を原点の周りに速く振る。袖の先は毎秒約 4 m で動く。
+        const int Ring=17,Rows=15;
+        List<Vector3>Positions=[];List<Vector3>Normals=[];List<Vector4>Tangents=[];List<int>Indices=[];
+        for(var Row=0;Row<Rows;Row++){
+            var Fraction=Row/(float)(Rows-1);
+            for(var Step=0;Step<=Ring;Step++){
+                var Angle=(Step%Ring)*MathF.Tau/Ring;
+                var Wide=0.05f+0.05f*Fraction;
+                Positions.Add(new(-0.2f-0.4f*Fraction,1.3f+MathF.Cos(Angle)*Wide,MathF.Sin(Angle)*Wide));
+                Normals.Add(new(0f,MathF.Cos(Angle),MathF.Sin(Angle)));
+                Tangents.Add(new(-1f,0f,0f,1f));
+            }
+        }
+        for(var Row=0;Row<Rows-1;Row++){
+            for(var Step=0;Step<Ring;Step++){
+                var A=Row*(Ring+1)+Step;
+                Indices.AddRange([A,A+1,A+Ring+1,A+1,A+Ring+2,A+Ring+1]);
+            }
+        }
+        var Joints=new ushort[Positions.Count*8];
+        var Weights=new float[Positions.Count*8];
+        for(var Vertex=0;Vertex<Positions.Count;Vertex++){ Weights[Vertex*8]=1f; }
+        var Part=new ClothPart(Positions,Normals,Tangents,Indices,Joints,Weights,Settings,new Vector3(-0.2f,1.3f,0f));
+        var Cloth=new CharacterCloth([Part],[]);
+        var (Triangles,Edges)=Surface(Part,Cloth);
+        var Crossings=0;
+        for(var Frame=0;Frame<180;Frame++){
+            Cloth.Advance([Matrix4x4.CreateRotationZ(MathF.Sin(Frame/45f*MathF.Tau)*0.7f)],Matrix4x4.Identity,new(0f,-9.8f,0f),1f/60f);
+            if(Frame%15==14){ Crossings=Math.Max(Crossings,Crossing.Count(Cloth.Positions.ToArray(),Triangles,Edges)); }
+        }
+        Assert.Equal(0,Crossings);
+    }
     [Fact]public void BodyThicknessIsMeasuredFromTheMesh(){
         // 半径 9 cm の筒を、1 本の骨に付ける。
         List<Vector3>Positions=[];List<ushort>Joints=[];List<float>Weights=[];

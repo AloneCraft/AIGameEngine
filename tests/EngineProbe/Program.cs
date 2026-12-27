@@ -11,6 +11,7 @@ internal static class Program{
         ["camera.orthographic-web"]=CameraProbe.Web,
         ["camera.turn"]=CameraTurnProbe.Windows,
         ["effects.pictures"]=EffectProbe.Pictures,
+        ["physics.cloth-proxy-speed"]=ClothProbe.Speed,
         ["effects.cost"]=EffectProbe.Cost,
         ["effects.portable"]=EffectPortableProbe.Pictures,
         ["effects.sources"]=EffectSourcesProbe.Pictures,

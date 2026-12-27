@@ -3,11 +3,11 @@ namespace CSharpGameEngine.Runtime.Deformable;
 /// <summary>
 /// 布の面が自分や他の面を通り抜けないようにする。刻みの始めは交わっていないことを前提に、刻みの終わりも交わらないように直す。
 /// まず、厚みより近づいた点と三角形、辺と辺を、始めにいた側へ押し戻す。次に、刻みの間の動きを連続して調べ、
-/// それでも通り抜ける組の点は、組でそろえた動き（互いにはぶつからない）にし、だめなら始めの場所へ戻す。
+/// それでも通り抜ける組の点は、組でそろえた動き（互いにはぶつからない）にし、だめなら重なり方が変わらない場所へ戻す。
 /// </summary>
 internal sealed class SurfaceContacts {
     private const int Passes=2;
-    /// <summary>組でそろえた動きを試す回数。その後は、始めの場所へ戻す。</summary>
+    /// <summary>組でそろえた動きを試す回数。その後は、戻す先へ戻す。</summary>
     private const int Shared=3;
     /// <summary>これより多くのマスにまたがる物は、マスに入れず、全部と比べる。</summary>
     private const int LargestSpan=64;
@@ -87,14 +87,15 @@ internal sealed class SurfaceContacts {
     internal int Stops { get;private set; }
     /// <param name="Start">刻みの始めの場所。交わっていないとみなす。</param>
     /// <param name="Position">刻みの終わりの場所。通り抜けが起きないように直す。</param>
-    internal void Resolve(ReadOnlySpan<Vector3>Start,Span<Vector3>Position){
+    /// <param name="Fallback">そろえた動きでも通り抜ける点を戻す先。重なり方が始めと変わらない場所にする。省くと始めの場所。</param>
+    internal void Resolve(ReadOnlySpan<Vector3>Start,Span<Vector3>Position,ReadOnlySpan<Vector3>Fallback=default){
         if(!this.Built||this.Left(Start,Position)){ this.Build(Start,Position); }
         for(var Pass=0;Pass<Passes;Pass++){
             foreach(var Pair in this.Pairs){
                 if(Pair.Edges){ this.PushEdges(in Pair,Start,Position); } else { this.PushPoint(in Pair,Start,Position); }
             }
         }
-        this.Stop(Start,Position);
+        this.Stop(Start,Position,Fallback.IsEmpty?Start:Fallback);
     }
     /// <summary>組を作った時から、組の外の物が近づけるほど動いた点があるか。全体がそろって動く分は、距離を変えないので除く。</summary>
     private bool Left(ReadOnlySpan<Vector3>Start,ReadOnlySpan<Vector3>Position){
@@ -330,7 +331,7 @@ internal sealed class SurfaceContacts {
         Position[D]-=Push*Wd;
     }
     /// <summary>刻みの間の動きで通り抜ける組を見つけ、その点の動きを直す。通り抜ける組がなくなるまで繰り返す。</summary>
-    private void Stop(ReadOnlySpan<Vector3>Start,Span<Vector3>Position){
+    private void Stop(ReadOnlySpan<Vector3>Start,Span<Vector3>Position,ReadOnlySpan<Vector3>Fallback){
         Array.Fill(this.Changed,true);
         var Stopped=false;
         for(var Round=0;;Round++){
@@ -341,10 +342,10 @@ internal sealed class SurfaceContacts {
                 if(!this.Changed[A]&&!this.Changed[B]&&!this.Changed[C]&&!this.Changed[D]){ continue; }
                 if(!Hits(in Pair,Start,Position)){ continue; }
                 Stopped=true;
-                var Mean=Round<Shared?(Position[A]-Start[A]+(Position[B]-Start[B])+(Position[C]-Start[C])+(Position[D]-Start[D]))*0.25f:Vector3.Zero;
+                var Mean=(Position[A]-Start[A]+(Position[B]-Start[B])+(Position[C]-Start[C])+(Position[D]-Start[D]))*0.25f;
                 foreach(var Point in (ReadOnlySpan<int>)[A,B,C,D]){
                     if(!this.Movable[Point]){ continue; }
-                    var Next=Start[Point]+Mean;
+                    var Next=Round<Shared?Start[Point]+Mean:Fallback[Point];
                     if(Next==Position[Point]){ continue; }
                     Position[Point]=Next;
                     this.Changing[Point]=true;

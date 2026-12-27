@@ -3,7 +3,7 @@
     "id": "no-continuous-check",
     "breaks": "刻みの間の通り抜けを調べないので、速い布がすり抜ける",
     "file": "src/Runtime/Deformable/SurfaceContacts.cs",
-    "find": "this.Stop(Start,Position);",
+    "find": "this.Stop(Start,Position,Fallback.IsEmpty?Start:Fallback);",
     "replace": "_=this.Pairs;",
     "caughtBy": [
       "no-overlap"
@@ -23,8 +23,8 @@
     "id": "body-ignored",
     "breaks": "布を体の外へ押し出さない",
     "file": "src/Runtime/Deformable/CharacterCloth.cs",
-    "find": "this.Keep();\n        this.Contacts",
-    "replace": "this.Contacts",
+    "find": "this.Keep();\n        this.Carry",
+    "replace": "this.Carry",
     "caughtBy": [
       "character"
     ]
@@ -65,6 +65,26 @@
     "file": "src/Runtime/Windows/SkinnedCloth.cs",
     "find": "BodyCapsules.Fit(Positions,Joints,Weights,Parents,Places)",
     "replace": "[]",
+    "caughtBy": [
+      "imported-model"
+    ]
+  },
+  {
+    "id": "fallback-left-behind",
+    "breaks": "止めきれない点を体の動きに乗せず、刻みの始めの場所へ戻す。速く振る袖が貫く",
+    "file": "src/Runtime/Deformable/SurfaceContacts.cs",
+    "find": "Fallback.IsEmpty?Start:Fallback);",
+    "replace": "Start);",
+    "caughtBy": [
+      "character"
+    ]
+  },
+  {
+    "id": "limit-not-passed",
+    "breaks": "部品で指定した点の上限が、布の計算へ渡らない",
+    "file": "src/Runtime/Windows/SkinnedCloth.cs",
+    "find": ",Settings.BodyScale,Settings.SimulationPoints),PinPlace));",
+    "replace": ",Settings.BodyScale),PinPlace));",
     "caughtBy": [
       "imported-model"
     ]

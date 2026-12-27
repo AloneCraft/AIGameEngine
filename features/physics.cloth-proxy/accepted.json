@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-27T11:35:56Z",
+  "sourceFingerprint": "ab594785fbc44cb5c23b1ef6b6cea10315d39259c225f424af4d95fea0faa281",
+  "freezeFingerprint": "04d6ef167f29152ff3a22766b1d173d5d0d872c6b9f97ba6470d93e08d312f06",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "proxy",
+    "speed"
+  ],
+  "mutants": [
+    "never-simplified",
+    "no-padding",
+    "fine-shape-dropped",
+    "skin-offset-everywhere",
+    "pinned-not-exact"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/physics.cloth-proxy/feature.json": "2bc220e9fe4816ca8e48de852fb24f6ea3f5225a89eeb2f077edfd0f8831f42c",
+    "tests/ECSのテスト/ClothProxySpec.cs": "d0c4aabcd41ef9e1dbc393d4547917a8f24818ed22b8fcea18036bb0702bdc87",
+    "tests/EngineProbe/ClothProbe.cs": "659fce19de576a2e4c5833320db899cf07e26bca0738ae76d6d1f8da61264f8a"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T09:09:07Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/physics.cloth-proxy/feature.json",
+        "tests/ECSのテスト/ClothProxySpec.cs",
+        "tests/EngineProbe/ClothProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T10:45:39Z",
+      "mode": "existing",
+      "reason": "実装後に検査を直した。(1) 辺の伸びの上限を1.6倍から3倍にした。この場面のスカートは脚の骨の付き方が急に変わり、粗くしなくても2.6倍まで伸びるので、元の値は測らずに置いた誤りだった。(2) ひだの深さの上限を元の1.5倍から3倍にした。重力で下がると、粗くしない場合も1.2cmのひだが2〜3.5cmになる。下限は同じ。(3) 激しく振る袖は、貫き0から、食い込みの深さ1.2cm未満(体への食い込みの上限と同じ)にした。粗い面は貫かないが、鋭く折れた筒の内側で細かい面が浅く食い合う。粗くしない計算もこの場面を続けると貫く。細長い布は貫き0のまま。(4) 細かい形を落とす壊し方が検出できなかったので、粗い面で表せない細かいしわが残ることを調べる場面を足した。",
+      "changedFiles": [
+        "tests/ECSのテスト/ClothProxySpec.cs"
+      ]
+    }
+  ]
+}

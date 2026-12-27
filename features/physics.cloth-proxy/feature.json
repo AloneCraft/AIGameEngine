@@ -1,0 +1,122 @@
+{
+  "feature": "physics.cloth-proxy",
+  "purpose": "服の点が多くても重くならないようにする。点の多い部品は粗い面で計算し、細かい面を付いて動かす。重ならないことと、細かい形は保つ",
+  "outOfScope": [
+    "GPU での計算",
+    "材質ごとに分かれた部品のつなぎ目をつなぐこと",
+    "粗い面では表せない大きさのしわが、新しく生まれること"
+  ],
+  "invariants": [
+    "点の少ない部品の結果は変えない",
+    "骨に付けた点は、骨の動きのとおりにする",
+    "布の結果を物理とゲームの状態へ戻さない",
+    "physics.cloth-contact の検査に合格し続ける"
+  ],
+  "oracle": [
+    "描く細かい面の、全部の辺と全部の三角形を総当たりで調べ、貫いている組を数える",
+    "細かい面の点と体の形の中心線との距離を、総当たりで測る",
+    "ひだの残り方は、1 周の半径から波の大きさを取り出して、元の深さと比べる",
+    "速さは、同じ端末で続けて測った、粗くしない場合との比"
+  ],
+  "needsAuthor": [
+    {
+      "question": "点の多い服が重くならないようにする改善を進めるか",
+      "answer": "はい"
+    }
+  ],
+  "documents": [
+    "Document/物理演算/布/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Deformable",
+    "src/Runtime/Windows/SkinnedCloth.cs",
+    "tests/EngineProbe/EngineProbe.csproj"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/ClothProxySpec.cs",
+    "tests/EngineProbe/ClothProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "布の計算を含む試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "速さを測る道具のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "-c",
+        "Release",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "proxy",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "粗い面で計算しても、描く面が体に入らず重ならず、細かい形が残る",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ClothProxySpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 8,
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "speed",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 4,
+      "purpose": "5000 点の二重のスカートの時間が、粗くしない場合の 3 割以下になる",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "physics.cloth-proxy-speed",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "points",
+          "op": "ge",
+          "value": 5000
+        },
+        {
+          "measure": "limitedSimulated",
+          "op": "le",
+          "value": 1000
+        },
+        {
+          "measure": "ratio",
+          "op": "le",
+          "value": 0.3
+        }
+      ]
+    }
+  ]
+}

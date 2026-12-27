@@ -21,6 +21,8 @@
     <Compile Include="..\..\src\Runtime\Character\CharacterMotor.cs;..\..\src\Runtime\Character\CharacterTilt.cs;..\..\src\Runtime\Character\CharacterComponents.cs" Link="Character\%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Runtime\Windows\ParticleSimulation.cs" Link="Windows\%(Filename)%(Extension)" />
     <Compile Include="..\..\plugins\Vehicles\Runtime\VehicleChaos.cs;..\..\plugins\Vehicles\Runtime\VehicleComponents.cs;..\..\plugins\Vehicles\Runtime\VehicleMotor.cs;..\..\plugins\Vehicles\Runtime\VehicleSetup.cs" Link="Vehicles\%(Filename)%(Extension)" />
+    <!-- 布の計算は見た目だけの部品なので Simulation に入らない。速さを測るために、ソースを足す。 -->
+    <Compile Include="..\..\src\Runtime\Deformable\Nearest.cs;..\..\src\Runtime\Deformable\Coplanar.cs;..\..\src\Runtime\Deformable\SurfaceMesh.cs;..\..\src\Runtime\Deformable\SurfaceContacts.cs;..\..\src\Runtime\Deformable\CoarseMesh.cs;..\..\src\Runtime\Deformable\BodyCapsules.cs;..\..\src\Runtime\Deformable\CharacterCloth.cs" Link="Deformable\%(Filename)%(Extension)" />
     <Compile Include="..\StudioDesktopProbe\ChildProcessJob.cs" Link="ChildProcessJob.cs" />
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />

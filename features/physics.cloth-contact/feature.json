@@ -133,6 +133,16 @@
           "value": 1
         },
         {
+          "measure": "limitedPoints",
+          "op": "le",
+          "value": 250
+        },
+        {
+          "measure": "limitedPoints",
+          "op": "ge",
+          "value": 1
+        },
+        {
           "measure": "placements",
           "op": "ge",
           "value": 3

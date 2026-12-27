@@ -1,11 +1,11 @@
 {
   "mode": "existing",
   "files": {
-    "features/physics.cloth-contact/feature.json": "fdbc72778d9b9f2ac9e156edcef0068704b1da7c59ccb114c73fba796104191e",
-    "tests/ECSのテスト/CharacterClothSpec.cs": "336d33e958343ad70cd389c14a57413ac403ba476b0158e6556922fca4b0b1ea",
+    "features/physics.cloth-contact/feature.json": "7f0999c2b00df86af62baff1665e9da4bdc9f4ae00e972ccf8d6a2e8e2b3b94d",
+    "tests/ECSのテスト/CharacterClothSpec.cs": "5d9267ced112bc491b9299eba1725d1e4c4e8483c9cd603908cd46e498b6dbe6",
     "tests/ECSのテスト/SurfaceContactsSpec.cs": "770e49a71c58435d737b7a6be8d7e6fe6dc6a7bbcc0f42a445bbc6cc782dc51a",
     "tests/SkinnedClothProbe/Assets/Skirt.glb": "b450f8a8c6334b9bc4b65cb52196a9fabe2a525dbcca0ef949b4bf36b8d3776d",
-    "tests/SkinnedClothProbe/Probe.cs": "c2211c58696ecffa396f3be1d4e7dac2f4f28f656c43d107773803690ee90bfc"
+    "tests/SkinnedClothProbe/Probe.cs": "8a6194365221d773b00699f97b011b07eeb4acb7a312603d1fbeac1c14fd8b04"
   },
   "history": [
     {
@@ -35,6 +35,16 @@
         "tests/ECSのテスト/CharacterClothSpec.cs",
         "tests/ECSのテスト/SurfaceContactsSpec.cs",
         "tests/SkinnedClothProbe/Assets/Skirt.glb",
+        "tests/SkinnedClothProbe/Probe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T11:08:30Z",
+      "mode": "existing",
+      "reason": "前回送った版に、腕を速く振ると袖が貫く不具合が見つかったので、その場面の試験を足した。直したのに合わせて、壊し方2件の当てはめ先を新しいコードにし、不具合を戻す壊し方を1件足した。点の多い部品を粗くする処理を足したので、部品で指定した点の上限が布の計算まで届くことを、取り込んだモデルの確認の条件と壊し方に足した。",
+      "changedFiles": [
+        "features/physics.cloth-contact/feature.json",
+        "tests/ECSのテスト/CharacterClothSpec.cs",
         "tests/SkinnedClothProbe/Probe.cs"
       ]
     }

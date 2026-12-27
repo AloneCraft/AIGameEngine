@@ -25,6 +25,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Deformable\Coplanar.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Deformable\SurfaceMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Deformable\SurfaceContacts.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Deformable\CoarseMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Deformable\BodyCapsules.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Deformable\CharacterCloth.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Deformable\SkinnedParts.cs" />
