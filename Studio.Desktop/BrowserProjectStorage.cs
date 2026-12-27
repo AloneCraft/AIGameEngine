@@ -50,6 +50,8 @@ internal static partial class BrowserProjectStorage {
 
     internal static Task<bool> Export(string Project,Action<int> Progress)=>ExportProject(Project,Progress);
 
+    [JSImport("askBeforeLeaving","aigeStudioStorage")]
+    internal static partial void AskBeforeLeaving(bool Ask);
     [JSImport("listFiles","aigeStudioStorage")]
     private static partial Task<string> ListFiles();
     [JSImport("readText","aigeStudioStorage")]

@@ -136,6 +136,9 @@ public sealed partial class StudioPage {
         Ui.SetIcon(this.TargetButton,Ui.GetIcon(Item));
         // 通常のビルドのときだけ種類を書き、よく使う構成は名前だけにする。
         Ui.SetLabel(this.TargetButton,Ui.GetLabel(Item)+(this.TargetTag is "Android" or "Browser"?" 通常":""));
+        if(this.TargetTag!="Browser"){this.SolveLogProblem(LogSource.BrowserCheck);}
+        // 土台ができていれば、最初の「実行」の前にコンパイラーを温めておく。土台がまだなら、何もしない。
+        if(this.TargetTag=="Browser"&&this.Game is { } Name&&OperatingSystem.IsWindows()){this.WarmBrowser(this.BrowserLiveFor(Name));}
     }
 
     // ---- 重ねて出す画面 ----

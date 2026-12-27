@@ -348,8 +348,11 @@ public sealed partial class StudioPage:Page{
     private async void BuildGame(object Sender,RoutedEventArgs Args)=>await this.RunAside(Sender,async(Name,Token)=>{
         this.Status.Text="コンパイル中…";
         var (Target,Aot)=this.SelectedTarget;
-        await this.BuildForRun(Name,Target,Aot,false,Token);
-        this.Status.Text="ビルドに成功しました";
+        if(Target=="Browser"){this.Status.Text="ビルドに成功しました · "+await this.PublishForBrowser(Name,Aot,Token);}
+        else{
+            await this.BuildForRun(Name,Target,Aot,false,Token);
+            this.Status.Text="ビルドに成功しました";
+        }
         this.Feedback("saved",this.StatusPanel);
     });
     private async void SendPrompt(object Sender,RoutedEventArgs Args){

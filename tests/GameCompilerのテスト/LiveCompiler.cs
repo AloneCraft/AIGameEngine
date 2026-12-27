@@ -32,8 +32,69 @@ public sealed class LiveCompiler:IDisposable {
         try{return (int)Context.LoadFromStream(new MemoryStream(Result.Built!.Assembly),new MemoryStream(Result.Built.Symbols)).GetType("Holder")!.GetProperty("Value",BindingFlags.Public|BindingFlags.Static)!.GetValue(null)!;}
         finally{Context.Unload();}
     }
+    /// <summary>動かすときと同じように、違いを当ててから読む。</summary>
+    private static int Run(LiveAssembly Made){
+        var Game=new AssemblyLoadContext("動かす版").LoadFromStream(new MemoryStream(Made.Assembly),new MemoryStream(Made.Symbols));
+        if(Made.Delta is { } Delta){System.Reflection.Metadata.MetadataUpdater.ApplyUpdate(Game,Delta.Metadata,Delta.Code,Delta.Symbols);}
+        return (int)Game.GetType("Holder")!.GetProperty("Value",BindingFlags.Public|BindingFlags.Static)!.GetValue(null)!;
+    }
     private readonly Dictionary<string,string> None=[];
 
+    [Fact,Trait("Category","Integration")]public async Task CompileQuick(){
+        using var Compiler=Create(this.Workspace);
+        {
+            //全体を一度も作っていなければ、断る
+            Assert.Null(await Compiler.CompileQuick(this.None,default));
+        }
+        Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+        {
+            //ほかの頼みの途中のどこで割り込んでも、どちらも自分の頼んだ中身を受け取る
+            for(var Index=0;Index<12;Index++){
+                var (Slow,Fast)=(100+Index,200+Index);
+                var Whole=Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Source(Slow)},default,Ahead:Index%2==0);
+                await Task.Delay(Index*15);
+                var Made=await Compiler.CompileQuick(new Dictionary<string,string>{["値.cs"]=Source(Fast)},default);
+                Assert.NotNull(Made!.Built!.Delta);
+                Assert.Equal(Fast,Run(Made.Built));
+                Assert.Equal(Slow,Value(await Whole));
+            }
+        }
+        {
+            //頼んだ人が待つのをやめても、次の頼みに混ざらない
+            for(var Index=0;Index<8;Index++){
+                using var Stop=new CancellationTokenSource();
+                var Left=Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Source(300+Index)},Stop.Token);
+                await Task.Delay(Index*5);
+                Stop.Cancel();
+                //やめる前に終わっていれば、その版を受け取る
+                try{Assert.Equal(300+Index,Value(await Left));}
+                catch(OperationCanceledException){}
+                Assert.Equal(400+Index,Run((await Compiler.CompileQuick(new Dictionary<string,string>{["値.cs"]=Source(400+Index)},default))!.Built!));
+                Assert.Equal(500+Index,Value(await Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Source(500+Index)},default)));
+            }
+        }
+        {
+            //誤りは、普通の頼みと同じように返す
+            var Bad=await Compiler.CompileQuick(new Dictionary<string,string>{["値.cs"]="public static class Holder{public static int Value=>Missing;}"},default);
+            Assert.Null(Bad!.Built);
+            Assert.Equal("CS0103",Assert.Single(Bad.Diagnostics).Code);
+        }
+        {
+            //ファイルが増えたら、設定を取り直すまで断る
+            File.WriteAllText(Path.Combine(this.Folder,"二つ目.cs"),"public static class Second{}");
+            Assert.Null(await Compiler.CompileQuick(this.None,default));
+        }
+        {
+            //途中で落ちたら、断る
+            await Compiler.Compile(this.None,default);
+            using(var Child=Process.GetProcessById(Compiler.ProcessId!.Value)){
+                Child.Kill();
+                await Child.WaitForExitAsync();
+            }
+            Assert.Null(await Compiler.CompileQuick(this.None,default));
+            Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+        }
+    }
     [Fact,Trait("Category","Integration")]public async Task Compile(){
         using var Compiler=Create(this.Workspace);
         {
@@ -205,6 +266,55 @@ public sealed class LiveCompiler:IDisposable {
             await Compiler.Compile(this.None,default).WaitAsync(TimeSpan.FromSeconds(60));
             Assert.True(Next());
             Assert.Contains("\"default\": 11",File.ReadAllText(Schema));
+        }
+    }
+    [Fact,Trait("Category","Integration")]public async Task Compile_ファイルの増減(){
+        var Mark=Path.Combine(this.Folder,".cge","live","compiler.key");
+        var Lines=Path.Combine(Path.GetDirectoryName(Mark)!,"compiler.rsp");
+        void Put(string Name,string Text){
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(this.Folder,Name))!);
+            File.WriteAllText(Path.Combine(this.Folder,Name),Text);
+        }
+        const string Sign="/define:KEPT";
+        using var Compiler=Create(this.Workspace);
+        //一覧を MSBuild で取り直したら、足しておいた印が消える。残っていれば、直しただけ
+        async Task<bool> Relisted(int Expected){
+            File.WriteAllLines(Lines,[..File.ReadAllLines(Lines),Sign],System.Text.Encoding.UTF8);
+            Assert.Equal(Expected,Value(await Compiler.Compile(this.None,default)));
+            var Now=File.ReadAllLines(Lines);
+            File.WriteAllLines(Lines,Now.Where(Line=>Line!=Sign),System.Text.Encoding.UTF8);
+            return Now.Contains(Sign);
+        }
+        //直した一覧が、MSBuild の作るものと同じ
+        async Task SameAsBuild(){
+            var Kept=File.ReadAllText(Lines);
+            File.Delete(Mark);
+            await Compiler.Compile(this.None,default);
+            Assert.Equal(File.ReadAllText(Lines),Kept);
+        }
+        Put("部品/B.cs","internal class B{}");
+        Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+        {
+            //足す、消す、名前を変える。名前の順、空白、日本語、大文字と小文字
+            Put("値.cs","public static class Holder{public static int Value=>new A().Value;}");
+            foreach(var Name in new[]{"部品/a b.cs","部品/_先.cs","部品/C-1.cs","a.cs","Z (1).cs","んん.cs"}){Put(Name,"");}
+            Put("部品/A.cs","internal class A{public int Value=>5;}");
+            Assert.True(await Relisted(5));
+            await SameAsBuild();
+            File.Delete(Path.Combine(this.Folder,"部品/B.cs"));
+            File.Move(Path.Combine(this.Folder,"部品/A.cs"),Path.Combine(this.Folder,"部品/Y.cs"));
+            Assert.True(await Relisted(5));
+            await SameAsBuild();
+        }
+        {
+            //並ぶ場所が分からない新しいフォルダーと、設定が C# を選んでいるときは、MSBuild に任せる
+            Put("新しい/N.cs","");
+            Assert.False(await Relisted(5));
+            var Project=Path.Combine(this.Folder,Game+".csproj");
+            File.WriteAllText(Project,File.ReadAllText(Project).Replace("</Project>","<ItemGroup><Compile Remove=\"**/*.skip.cs\" /></ItemGroup></Project>"));
+            Assert.False(await Relisted(5));
+            Put("部品/壊れた.skip.cs","broken");
+            Assert.False(await Relisted(5));
         }
     }
     [Fact,Trait("Category","Integration")]public async Task Compile_送っている間に止まったとき(){

@@ -91,6 +91,15 @@
         <Setter Property="Background" Value="{StaticResource UiViolet}"/>
         <Setter Property="Foreground" Value="#FFFFFF"/>
     </Style>
+    <!-- ダイアログの答えのボタン。 -->
+    <Style x:Key="UiDialogButton" TargetType="Button" BasedOn="{StaticResource UiButton}">
+        <Setter Property="MinHeight" Value="{ThemeResource UiDialogRow}"/>
+        <Setter Property="MaxWidth" Value="{ThemeResource UiDialogWidth}"/>
+    </Style>
+    <Style x:Key="UiDialogPrimary" TargetType="Button" BasedOn="{StaticResource UiPrimary}">
+        <Setter Property="MinHeight" Value="{ThemeResource UiDialogRow}"/>
+        <Setter Property="MaxWidth" Value="{ThemeResource UiDialogWidth}"/>
+    </Style>
     <Style x:Key="UiQuiet" TargetType="Button" BasedOn="{StaticResource UiButton}">
         <Setter Property="Background" Value="{StaticResource UiPanel}"/>
         <Setter Property="Foreground" Value="{StaticResource UiSub}"/>

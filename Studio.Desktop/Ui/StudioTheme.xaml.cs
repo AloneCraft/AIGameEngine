@@ -21,6 +21,12 @@ public sealed partial class StudioTheme:ResourceDictionary {
         this["UiTitleLine"]=UiScale.Size(21);
         this["UiLine"]=UiScale.Line;
         this["UiRow"]=UiScale.Row;
+        // ダイアログは情報を詰める場所ではないので、ボタンを高く、幅を抑える。
+        this["UiDialogRow"]=UiScale.Row*2.5;
+        this["UiDialogWidth"]=UiScale.Size(160);
+        // ボタンを 2px の間隔で中央にまとめるときの、並び全体の幅。
+        this["UiDialogTwo"]=UiScale.Size(160)*2+UiScale.Gap;
+        this["UiDialogThree"]=UiScale.Size(160)*3+UiScale.Gap*2;
         this["UiIcon"]=UiScale.Icon;
         this["UiPopup"]=UiScale.Row*14;
         this["UiFont"]=Font;

@@ -179,14 +179,16 @@ public sealed partial class StudioPage{
         }
         this.GraphTimer.Start();
     }
+    /// <summary>色を付けるのをやめる。書いているゲームは動いているかもしれないので、ファイルは残す。</summary>
+    private void LeaveGraphWatch(){
+        this.GraphTimer?.Stop();
+        this.GraphWatched=null;
+        this.GraphPane.ShowRunning([]);
+    }
     /// <summary>そのファイルを見ていれば、やめる。後から始めた別のゲームは、見続ける。</summary>
     public void StopGraphWatch(string? FileName){
         if(FileName is null){return;}
-        if(this.GraphWatched==FileName){
-            this.GraphTimer?.Stop();
-            this.GraphWatched=null;
-            this.GraphPane.ShowRunning([]);
-        }
+        if(this.GraphWatched==FileName){this.LeaveGraphWatch();}
         try{File.Delete(FileName);}
         catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){System.Diagnostics.Trace.WriteLine(Error.Message);}
     }

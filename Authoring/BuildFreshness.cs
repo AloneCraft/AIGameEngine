@@ -176,6 +176,8 @@ public sealed class BuildFreshness {
         var Now=this.Inputs(Known.Taken??[]).ToDictionary(Item=>Item.Key,Item=>Item.Value,StringComparer.OrdinalIgnoreCase);
         return Now.Count==Known.Files.Count&&Now.All(Item=>Known.Files.TryGetValue(Item.Key,out var Old)&&Same(Item.Key,Item.Value,Old));
     }
+    /// <summary>割れた形を作る道具は、エンジンの物理のソースから作る。</summary>
+    private const string Physics=Engine+"src/Runtime/Physics/";
     /// <summary>
     /// シーンから作るデータのうち、ゲームを動かす前に作り直すもの（<see cref="Bakes"/> の番号）。普通のビルドが要らないと分かった後に調べる。
     /// 3D 画面はそのデータを使わないので、編集のたびには作らない。作るときはほかのシーンの形も読むので、どのシーンが変わっても作り直す。
@@ -184,7 +186,6 @@ public sealed class BuildFreshness {
         var Folder=new DirectoryInfo(Path.Combine(this.Game,"Scenes"));
         if(!Folder.Exists||this.Load() is not { } Known){return ([],"");}
         var (Found,Now)=(new HashSet<int>(),new SortedDictionary<string,string?>(StringComparer.OrdinalIgnoreCase));
-        static string Mark(Entry File)=>File.Hash??File.Written.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
         // プラグインの場面は、ゲームの場面の中に置いて使う。選び方は plugins/*/*.plugin.items と合わせる。
         var Placed=new DirectoryInfo(Path.Combine(this.Game,"Plugins"));
         var Folders=(Placed.Exists?Placed.EnumerateDirectories():[]).Select(Plugin=>new DirectoryInfo(Path.Combine(Plugin.FullName,"Scenes"))).Where(Scenes=>Scenes.Exists).Prepend(Folder);
@@ -196,8 +197,6 @@ public sealed class BuildFreshness {
                 if(Text.Contains(Bakes[Index].Part,StringComparison.Ordinal)){Found.Add(Index);}
             }
         }
-        // 割れた形を作る道具は、エンジンの物理のソースから作る。
-        const string Physics=Engine+"src/Runtime/Physics/";
         var Sources=new DirectoryInfo(Path.Combine(this.EngineRoot,"src","Runtime","Physics"));
         if(this.FromSource&&Sources.Exists){
             foreach(var File in Files(Sources)){
@@ -205,10 +204,18 @@ public sealed class BuildFreshness {
                 Now[Key]=Mark(Describe(File,Known.Files.GetValueOrDefault(Key)));
             }
         }
-        static string Join(IEnumerable<KeyValuePair<string,string?>> Scenes)=>string.Join('\n',Scenes.Select(Item=>Item.Key+" "+Item.Value));
         var Scenes=Join(Now);
-        var Built=Join(Known.Files.Where(Item=>IsPlacedScene(Item.Key)||Under(Item.Key,Physics)).OrderBy(Item=>Item.Key,StringComparer.OrdinalIgnoreCase).Select(Item=>KeyValuePair.Create<string,string?>(Item.Key,Mark(Item.Value))));
-        return Scenes==(Known.Baked??Built)?([],Scenes):([..Found.Order()],Scenes);
+        return Scenes==BakedFrom(Known)?([],Scenes):([..Found.Order()],Scenes);
+    }
+    private static string Mark(Entry File)=>File.Hash??File.Written.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static string Join(IEnumerable<KeyValuePair<string,string?>> Scenes)=>string.Join('\n',Scenes.Select(Item=>Item.Key+" "+Item.Value));
+    /// <summary>今あるデータを、何から作ったか。</summary>
+    private static string BakedFrom(State Known)=>Known.Baked??Join(Known.Files.Where(Item=>IsPlacedScene(Item.Key)||Under(Item.Key,Physics)).OrderBy(Item=>Item.Key,StringComparer.OrdinalIgnoreCase).Select(Item=>KeyValuePair.Create<string,string?>(Item.Key,Mark(Item.Value))));
+    /// <summary>データを作る道具が、今あるデータを作ったときのままか。シーンだけが変わったなら、道具をビルドしなくてよい。</summary>
+    /// <param name="Scenes"><see cref="CheckBakes"/> が返したもの。</param>
+    internal bool HasBakeTools(string Scenes){
+        static string Tools(string From)=>string.Join('\n',From.Split('\n').Where(Line=>Line.StartsWith(Engine,StringComparison.Ordinal)));
+        return this.Load() is {Building:false} Known&&Tools(Scenes)==Tools(BakedFrom(Known));
     }
     internal void SaveBaked(string Scenes){
         if(this.Load() is { } Known){this.Write(Known with {Baked=Scenes});}
