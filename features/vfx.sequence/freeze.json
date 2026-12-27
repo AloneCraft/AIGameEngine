@@ -8,7 +8,7 @@
     "tests/EffectSequenceProbe/Scenes/ProbeGameMode.json": "409eb5673171a9c4d6f9d425d2a8b5b32de0c3bfe593bedbd0e3b46ab8c9ffca",
     "tests/EngineProbe/EffectSequenceProbe.cs": "54e2a2a86f676a9ec5803f0d8c2885a4dccf023db6c362fcb8134b0c8eb07c3d",
     "tests/粒のテスト/EffectClockSpec.cs": "f6d1e9dd58bfc261936201af9e3ebe273caf0ff64f5bcb86278e7cf108d03219",
-    "tests/粒のテスト/道具/AndroidGl.Copies.cs": "a5b33fd6da531e4e6b53d08e32e785c4a6a913398876c8e581c5b0aead2886e7",
+    "tests/粒のテスト/道具/AndroidGl.Copies.cs": "a32226cd8634ae0f354f790b3935b8a01e9fd54a2d76e54e26697e11b5d0fd39",
     "tests/粒のテスト/道具/Clocks.cs": "c0bdb2315322606d5e5150c75eedf2515d9422f40c01160daf83efd86c252f14"
   },
   "history": [
@@ -26,6 +26,14 @@
         "tests/粒のテスト/EffectClockSpec.cs",
         "tests/粒のテスト/道具/AndroidGl.Copies.cs",
         "tests/粒のテスト/道具/Clocks.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T09:56:35Z",
+      "mode": "existing",
+      "reason": "Android 用の試験の道具が使っていた ANGLE の部品は、64 ビット用の場所に 32 ビットの DLL が入っていて、Windows で読み込めなかった。部品をやめ、GPU のドライバーの OpenGL ES を直接呼ぶ形に替えた。確かめる内容と条件は変えない。",
+      "changedFiles": [
+        "tests/粒のテスト/道具/AndroidGl.Copies.cs"
       ]
     }
   ]
