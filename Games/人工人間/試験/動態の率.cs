@@ -89,4 +89,21 @@ public class 動態の率 {
             Assert.InRange(少ない-多い,-1,1);
         }
     }
+    [Fact]public void 働く見込みの動き(){
+        var 十年=率.働く見込みの動き(120);
+        {
+            // 始めの日は 0。24 歳までは動かない
+            Assert.All(率.働く見込みの動き(0),static 段ごと=>Assert.All(段ごと,static 値=>Assert.Equal(0,値)));
+            Assert.All(十年,static 段ごと=>Assert.Equal([0,0],段ごと[..2]));
+        }
+        {
+            // 全国の 30〜34 歳の女性は、2015 年の 71.2% から 2020 年の 77.8% へ上がった。同じ流れが 10 年続く
+            var 五年=Math.Log2(77.8/22.2)-Math.Log2(71.2/28.8);
+            Assert.InRange(十年[1][3],(int)Math.Floor(五年*2*人工人間.決め方.倍になる差),(int)Math.Ceiling(五年*2*人工人間.決め方.倍になる差));
+        }
+        {
+            // 20 年で止まる
+            Assert.Equal(率.働く見込みの動き(12*人工人間.動態の率.改善が続く年),率.働く見込みの動き(1200));
+        }
+    }
 }

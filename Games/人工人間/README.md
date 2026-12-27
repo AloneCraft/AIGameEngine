@@ -57,6 +57,8 @@ CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 振り返る 1 2
 
 ```bash
 dotnet run --project 社会 -c Release -- 出生を調べる 120 2010
+# 性と年齢ごとに、働く、探す、家にいる、学校にいる人の割合を毎年数える
+dotnet run --project 社会 -c Release -- 働きを調べる 120
 ```
 
 同じ住民から、ふつう、保育が使いにくい、影響を切る、の 3 つの筋書きを動かし、価値観の動きを並べる。

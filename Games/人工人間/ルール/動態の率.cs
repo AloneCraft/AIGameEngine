@@ -33,6 +33,11 @@ internal sealed class 動態の率 {
     internal const int 改善が続く年=20;
     /// <summary>改善の割合をならす、前後の年齢の幅［仮定］。</summary>
     private const int 改善の幅=5;
+    /// <summary>
+    /// ［性］［年齢の段］。働くか家にいるかの見込みの差が、1 年に動く大きさ。全国の労働力人口比率の、始めの日の 5 年前から始めの年までの変化から決める。
+    /// 理由は分けず、外から来る流れとして扱う。24 歳までは、学校に通う人の数の変化が混ざるので 0 とする［推奨］。
+    /// </summary>
+    internal readonly double[][]働く流れ;
     /// <summary>［年齢-15］。女性 1 人が 1 年に産む数。</summary>
     internal readonly double[]出生;
     /// <summary>［年齢-15］。有配偶の女性 1 人が 1 年に産む数。</summary>
@@ -49,6 +54,7 @@ internal sealed class 動態の率 {
         this.生命表の時=数(死亡の年)+0.5;
         this.純移動を読む(根);
         this.結婚を読む(根,死亡の年);
+        this.働く流れ=働く流れを読む(根);
         for(var 性=0;性<2;性++){
             for(var 齢=0;齢<=死亡の最高;齢++){ this.死亡[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]/12))); }
         }
@@ -216,6 +222,29 @@ internal sealed class 動態の率 {
     private static double[]全国の死力(string 根,int 性,string 年)=>[..File.ReadLines(全国の表(根,性,年)).Skip(1).Select(static 行=>-Math.Log(1-数(行.Split(',')[1])))];
 
     /// <summary>5 年前の全国の表と比べ、前後の年齢を合わせた死力が 1 年に下がる割合を求める。上がっている年齢は、続くとみなさず 0 とする［仮定］。</summary>
+    private static double[][]働く流れを読む(string 根){
+        // 性、年、15〜19 歳から 60〜64 歳まで 5 歳ごと、65 歳以上、65〜69 歳、70 歳以上。
+        var 行=File.ReadLines(Path.Combine(根,"全国","年齢ごとの働く比率.csv")).Skip(1).Select(static 行=>行.Split(',')).ToArray();
+        return [..((string[])["男","女"]).Select(性=>{
+            var 前後=行.Where(一つ=>一つ[0]==性).OrderBy(static 一つ=>数(一つ[1])).ToArray();
+            if(前後.Length!=2){ throw new InvalidDataException("働く比率は、2 つの年を並べる"); }
+            var 流れ=new double[お金の決まり.年齢の区切り];
+            for(var 段=2;段<流れ.Length;段++){
+                var 列=2+段;
+                // 65 歳以上をまとめた列を飛ばす。
+                if(段>=10){ 列++; }
+                流れ[段]=(働く側の強さ(数(前後[1][列]))-働く側の強さ(数(前後[0][列])))/(数(前後[1][1])-数(前後[0][1]));
+            }
+            return 流れ;
+        })];
+    }
+
+    /// <summary>その割合（%）の人が働く側を選ぶ時の、見込みの差。</summary>
+    private static double 働く側の強さ(double 割合)=>Math.Log2(割合/(100-割合))*決め方.倍になる差;
+
+    /// <summary>始めの日からの月に、性と年齢の段ごとに、働く側へ足す大きさ。流れは、死亡の改善と同じ 20 年で止まる［仮定］。</summary>
+    internal int[][]働く見込みの動き(int 月)=>[..this.働く流れ.Select(段ごと=>段ごと.Select(一年=>(int)Math.Round(一年*Math.Min(月/12.0,改善が続く年))).ToArray())];
+
     private static double[]改善を読む(string 根,int 性,string 年){
         const int 間=5;
         var 改善=new double[死亡の最高+1];

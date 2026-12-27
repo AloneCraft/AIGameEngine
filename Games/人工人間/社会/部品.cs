@@ -54,6 +54,7 @@ internal enum 学校:byte { なし,高校,短大,大学,大学院 }
 
 /// <summary>働き方と収入。金額は円。</summary>
 public struct 仕事 {
+    /// <summary>働く人と、学校に通いながら働く人の給料。ほかの人は 0。</summary>
     public int 月の収入;
     public int 月の年金;
     /// <summary>働いていた最後の月の収入。年金の計算に使う。</summary>
