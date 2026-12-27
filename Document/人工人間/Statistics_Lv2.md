@@ -56,6 +56,8 @@
 
 **年齢ごとの結婚：** 厚生労働省「[平成28年度 人口動態統計特殊報告 婚姻に関する統計](https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/tokusyu/konin16/index.html)」の統計表2。全国の、性と 1 歳ごとの、結婚、初婚、無配偶の人、未婚の人の数。2010 年の世界は 2005 年、2020 年の世界は 2015 年の列を使う。写した数の合計が、表の総数と年齢不詳の数人を除いて合うことと、数から計算した率が表の率と合うことを確かめた。取った日は 2026-12-27。
 
+**結婚からの年数と第 1 子：** 人口動態統計 中巻 出生 第17表（母の年齢、出生順位、結婚してからの期間ごとの出生数、全国）の、2009 年（[statInfId=000008185309](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000008185309&fileKind=1)）と 2015 年（[000032018410](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032018410&fileKind=1)）。2010 年の世界は 2009 年、2020 年の世界は 2015 年を使う。結婚した人の数は、上の「年齢ごとの結婚」の初婚の数である。同じ表の、何人目の子かの合計（2009 年は 1 人目 499,601、2 人目 385,543、3 人目 131,192）は、望む子の数の散らばりを確かめるのに使った。取った日は 2026-12-27。
+
 **2010 年の大学と大学院の分け方：** 2010 年の国勢調査は「大学・大学院」を 1 つにまとめている。2007 年の就業構造基本調査 地域別主要結果編の、年齢、男女、教育ごとの 15 歳以上人口（全国は [statInfId=000001234416](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000001234416&fileKind=0)、人口 30 万人以上の市は [000001234417](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000001234417&fileKind=0)）で分けた。年齢と性の形は全国、水準は一宮市の 25〜64 歳に合わせる（全国の 0.45 倍）。市の値は標本約 19 人分なので荒い。市の表は一宮市の行だけを読んだ。取った日は 2026-12-27。
 
 **女性の流れから結婚の分を引く表：** 労働力調査 基本集計の、全国、女性の、年齢ごとの人口と労働力人口（総数と有配偶）。[2005 年](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000000116201&fileKind=0)、[2010 年](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000008359953&fileKind=0)、[2015 年](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031575201&fileKind=0)、[2020 年](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032174201&fileKind=0)。取った日は 2026-12-27。

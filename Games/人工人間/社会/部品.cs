@@ -35,6 +35,8 @@ public struct 出産 {
     public int 最後の月;
     /// <summary>産んだ子の数。</summary>
     public int 子の数;
+    /// <summary>今の相手と結婚した月。始めの日の夫婦は 0 以下。結婚していない人の値は使わない。</summary>
+    public int 結婚した月;
 }
 
 public struct 家 {

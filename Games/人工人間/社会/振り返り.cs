@@ -134,6 +134,73 @@ internal static class 振り返り {
     }
 
     /// <summary>
+    /// 動かした後に初めて結婚した、子のない妻を追い、結婚した年齢の 5 歳ごとと、結婚からの年数ごとに、1 年に第 1 子を産む数を出す。
+    /// 全国の人口動態統計（結婚期間と母の年齢ごとの第 1 子）と比べるため。
+    /// </summary>
+    internal static int 第一子を調べる(int 月数,int 始めの年){
+        const int 年の数=動態の率.結婚の年数の数;
+        var (住民,率)=始めの住民(始めの年);
+        using 世界 世界=new(住民,1,始めの年,率,true);
+        var 版=決まり.版(世界.市.版);
+        Console.WriteLine($"定数：子のない夫婦 {string.Join(" / ",版.第一子.Chunk(年の数).Select(static 一つ=>string.Join(" ",一つ)))}、子のある夫婦 {string.Join(" ",版.子を持つ)}");
+        HashSet<Entity>未婚=[];
+        Dictionary<Entity,(int 月,int 区)>待つ=[];
+        // ［結婚した年齢 20〜39 歳を 5 歳ごと］［結婚からの年数］。
+        var 産んだ=new double[4,年の数];
+        var 居た月=new double[4,年の数];
+        var 結婚=new int[4];
+        // ［何人目の子］この 1 年に生まれた数。［子の数］夫と住む 20〜49 歳の妻の数と、そのうちまだ子を望む妻の数。
+        var 生まれた=new int[5];
+        for(var 回=0;回<=月数;回++){
+            if(回>0){ 世界.進める(); }
+            var 月=世界.月;
+            if(回%12==0){
+                var 妻=new int[4];
+                var 望む=new int[4];
+                foreach(var (_,人) in 世界.家族()){
+                    foreach(var (印,身元,暮らし,_) in 人){
+                        if(身元.性!=1||暮らし.相手==default||身元.年齢(月) is <20 or >=50){ continue; }
+                        var 数=世界.World.出産を読む(印).子の数;
+                        妻[Math.Min(3,数)]++;
+                        if(結婚の決まり.夫婦の望み(世界.World.好みを読む(印).子の希望,世界.World.好みを読む(暮らし.相手).子の希望)>数){ 望む[Math.Min(3,数)]++; }
+                    }
+                }
+                Console.WriteLine($"{始めの年+回/12} 生まれた子（1 人目から） {string.Join(" ",生まれた[1..])}、夫と住む妻（子 0、1、2、3 人から） {string.Join(" ",妻)}、そのうちまだ望む {string.Join(" ",望む)}");
+                Array.Clear(生まれた);
+            }
+            foreach(var (_,人) in 世界.家族()){
+                foreach(var (印,身元,暮らし,_) in 人){
+                    if(身元.性!=1){ continue; }
+                    var 出産=世界.World.出産を読む(印);
+                    var 子の数=出産.子の数;
+                    if(回>0&&出産.最後の月==月-1){ 生まれた[Math.Min(4,子の数)]++; }
+                    if(暮らし.配偶==(byte)配偶.未婚){
+                        未婚.Add(印);
+                    }else if(未婚.Remove(印)&&暮らし.相手!=default&&子の数==0&&身元.年齢(月) is >=20 and <40){
+                        var 区=(身元.年齢(月)-20)/5;
+                        結婚[区]++;
+                        待つ.Add(印,(月,区));
+                    }else if(待つ.TryGetValue(印,out var 初め)){
+                        var 年=(月-初め.月-1)/12;
+                        if(暮らし.相手==default||年>=年の数){
+                            待つ.Remove(印);
+                            continue;
+                        }
+                        居た月[初め.区,年]++;
+                        if(子の数==0){ continue; }
+                        産んだ[初め.区,年]++;
+                        待つ.Remove(印);
+                    }
+                }
+            }
+        }
+        for(var 区=0;区<4;区++){
+            Console.WriteLine($"{20+5*区}〜{24+5*区} 歳で結婚 {結婚[区]:N0} 件、結婚からの年数ごとの、子のない妻 1 人の 1 年の第 1 子: {string.Join(" ",Enumerable.Range(0,年の数).Select(年=>$"{1-Math.Exp(-12*産んだ[区,年]/Math.Max(1,居た月[区,年])):F2}"))}");
+        }
+        return 0;
+    }
+
+    /// <summary>
     /// 選ぶ版の出生が減る理由を調べる。2010 年の住民を 1 つ作り、選ぶ版で動かし、毎年 10 月に、20〜44 歳の女性を 5 歳ごとに数える。
     /// 人数、有配偶、夫と住む、子をまだ望む（夫と住み、2 人の望む子の数の少ない方が今の子の数より多い）、交際中、この 1 年に産んだ人の割合を出す。
     /// </summary>

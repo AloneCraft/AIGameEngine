@@ -44,6 +44,12 @@ internal sealed class 動態の率 {
     internal readonly double[]出生;
     /// <summary>［年齢-15］。有配偶の女性 1 人が 1 年に産む数。</summary>
     internal readonly double[]有配偶の出生;
+    /// <summary>結婚した年齢の区切り（24 歳まで、25〜29、30〜34、35〜39、40 歳から）と、結婚からの年数の区切り（最後は 9 年目から先の全部）。</summary>
+    internal const int 結婚の年齢の数=5,結婚の年数の数=9;
+    /// <summary>［結婚した年齢 × 結婚からの年数］。全国の、子のない妻 1 人が 1 か月に第 1 子を産む割合。始めの日より前に分かっていた表を使う。</summary>
+    internal readonly double[]第一子;
+    /// <summary>［年齢］。全国の、1 年に初めて結婚した女性の数。始めの日の夫婦が、いつ結婚したかを引くのに使う。</summary>
+    private readonly double[]初婚=new double[60];
     /// <summary>始めの日の 5 年前の、妻 1 人が 1 年に産む率を、始めの日の妻に掛けた、1 年の出生。</summary>
     private readonly double 前の率の出生;
     private readonly int 前の年;
@@ -59,6 +65,8 @@ internal sealed class 動態の率 {
         this.生命表の時=数(死亡の年)+0.5;
         this.純移動を読む(根);
         this.結婚を読む(根,死亡の年);
+        this.第一子=[..File.ReadLines(Directory.GetFiles(Path.Combine(根,"全国"),"結婚からの年数と第一子_*.csv").Single()).Skip(1).SelectMany(static 行=>行.Split(',')[1..]).Select(static 値=>-Math.Log(1-数(値))/12)];
+        if(this.第一子.Length!=結婚の年齢の数*結婚の年数の数){ throw new InvalidDataException("第一子の表の大きさが合わない"); }
         this.働く流れ=働く流れを読む(根);
         this.産業の流れ=産業の流れを読む(根,統計.産業の名);
         for(var 性=0;性<2;性++){
@@ -89,6 +97,31 @@ internal sealed class 動態の率 {
 
     /// <summary>始めの日からの月に、妻 1 人あたりの出生が何倍になるか。流れは、死亡の改善と同じ 20 年で止まる［仮定］。</summary>
     internal static double 出生の伸び(double 流れ,int 月)=>Math.Exp(流れ*Math.Min(月/12.0,改善が続く年));
+
+    /// <summary>第一子の表の欄。結婚した年齢と、結婚からの月数から決める。</summary>
+    internal static int 第一子の欄(int 結婚した年齢,int 月数)=>Math.Clamp((結婚した年齢-20)/5,0,結婚の年齢の数-1)*結婚の年数の数+Math.Clamp((月数-1)/12,0,結婚の年数の数-1);
+
+    /// <summary>
+    /// 始めの日の、子のない妻が、結婚してから何か月たっているか。それぞれの年齢で結婚した人の数に、今まで子がないままでいる割合を掛けた重みで引く［推奨］。
+    /// 住民の作り方には結婚した時がなく、一宮市の値も見つからないため、全国の表から決める。
+    /// </summary>
+    internal int 始めの結婚の月数(int 年齢,ref 乱数 乱数){
+        const int 若い=18;
+        var 長さ=Math.Clamp(年齢-若い+1,1,this.初婚.Length-若い);
+        Span<double>重み=stackalloc double[長さ];
+        var 和=0.0;
+        for(var 年=0;年<長さ;年++){
+            var 結婚した年齢=Math.Clamp(年齢-年,若い,this.初婚.Length-1);
+            var 残る=0.0;
+            for(var 前=0;前<年;前++){ 残る+=this.第一子[第一子の欄(結婚した年齢,前*12+1)]*12; }
+            重み[年]=this.初婚[結婚した年齢]*Math.Exp(-残る);
+            和+=重み[年];
+        }
+        var くじ=乱数.整数(目盛)/(double)目盛*和;
+        var 選んだ=0;
+        while(選んだ<長さ-1&&くじ>=重み[選んだ]){ くじ-=重み[選んだ++]; }
+        return 選んだ*12+乱数.整数(12)+1;
+    }
 
     internal const int 目盛=1_000_000_000;
 
@@ -179,6 +212,7 @@ internal sealed class 動態の率 {
             var 値=行.Where(行=>行[0]=="男女"[性..(性+1)]).ToDictionary(static 行=>(int)数(行[1]),static 行=>(結婚:数(行[2]),初婚:数(行[3]),無配偶:数(行[4]),未婚:数(行[5])));
             this.結婚の年齢の中[性]=値.Where(static 一つ=>一つ.Key is >=18 and <=59).Sum(static 一つ=>一つ.Value.結婚)/値.Values.Sum(static 一つ=>一つ.結婚);
             for(var 齢=18;齢<=59;齢++){
+                if(性==1){ this.初婚[齢]=値[齢].初婚; }
                 this.結婚[性][齢]=値[齢].初婚/値[齢].未婚;
                 var 近い=値.Where(一つ=>Math.Abs(一つ.Key-齢)<=2).Select(static 一つ=>一つ.Value).ToArray();
                 this.結婚[性+2][齢]=近い.Sum(static 一つ=>一つ.結婚-一つ.初婚)/近い.Sum(static 一つ=>一つ.無配偶-一つ.未婚);

@@ -23,6 +23,11 @@ internal struct 産む人を決める:ISystem {
     /// <summary>下見の世界で使う。［母の年齢 5 歳ごと］今月の、一緒に住む夫婦の妻の、率の版の見込みの和と、選ぶ版の見込みの和（10 億分の 1）。</summary>
     private double[]? 率の和;
     private double[]? 選ぶ和;
+    /// <summary>下見の世界で使う。［結婚した年齢 × 結婚からの年数］今月の、子のない妻の、全国の割合の和と、選ぶ版の見込みの和。</summary>
+    private double[]? 第一子の目標;
+    private double[]? 第一子の和;
+    /// <summary>［母の年齢 5 歳ごと］第一子の目標の和。率の和から引いた残りを、2 人目からの目標にする。</summary>
+    private double[]? 引く分;
 
     public void Update(in 市 市){
         this.種=市.種;
@@ -33,16 +38,35 @@ internal struct 産む人を決める:ISystem {
         Array.Clear(this.年齢ごと);
         this.率の和??=new double[版.子を持つ.Length];
         this.選ぶ和??=new double[版.子を持つ.Length];
+        this.引く分??=new double[版.子を持つ.Length];
+        this.第一子の目標??=new double[版.第一子.Length];
+        this.第一子の和??=new double[版.第一子.Length];
         if(版.合わせる){
             // 先月の和を比べて、定数を動かす。見込みが 2 倍違えば、「倍になる差」の 3 割だけ動かす（揺れを抑える）［仮定］。
             for(var 組=0;組<版.子を持つ.Length;組++){
                 if(this.率の和[組]<=0||this.選ぶ和[組]<=0){ continue; }
-                版.子を持つ[組]+=(int)Math.Round(0.3*決め方.倍になる差*Math.Log2(this.率の和[組]*版.出生の倍率/this.選ぶ和[組]));
+                var 要る=this.率の和[組]*版.出生の倍率;
+                版.子を持つ[組]=動かす(版.子を持つ[組],二人目からの目標(要る,this.引く分[組]),this.選ぶ和[組]);
+            }
+            for(var 欄=0;欄<版.第一子.Length;欄++){
+                if(this.第一子の目標[欄]<=0||this.第一子の和[欄]<=0){ continue; }
+                版.第一子[欄]=動かす(版.第一子[欄],this.第一子の目標[欄],this.第一子の和[欄]);
             }
         }
         Array.Clear(this.率の和);
         Array.Clear(this.選ぶ和);
+        Array.Clear(this.引く分);
+        Array.Clear(this.第一子の目標);
+        Array.Clear(this.第一子の和);
+
+        static int 動かす(int 定数,double 目標,double 今)=>Math.Clamp(定数+(int)Math.Round(0.3*決め方.倍になる差*Math.Log2(目標/今)),-定数の最高,定数の最高);
     }
+
+    /// <summary>子を持つかの定数の大きさの上限［仮定］。妊娠しやすさだけでは目標に届かない欄で、定数が上がり続けるのを防ぐ。</summary>
+    internal const int 定数の最高=10*決め方.一;
+    /// <summary>2 人目からの出生の目標が、出生全体の目標に対して下回らない割合［仮定］。</summary>
+    private const double 残りの最低=0.2;
+    internal static double 二人目からの目標(double 全体,double 第一子)=>Math.Max(全体*残りの最低,全体-第一子);
 
     public void Update(in 身元 身元,in 暮らし 暮らし,in 出産 出産,in State State){
         if(!産む年齢(身元,(int)State.FixedTick,out var 番)){ return; }
@@ -78,7 +102,15 @@ internal struct 産む人を決める:ISystem {
             見込み=this.選んで産む(人,出産,身元,暮らし,好み,番,月,見込み,ref 乱数,out var 期待,in State);
             if(暮らし.相手!=default){
                 this.率の和![番/5]+=率の見込み;
-                this.選ぶ和![番/5]+=期待;
+                if(出産.子の数==0){
+                    var 欄=第一子の欄(出産,身元,月);
+                    var 目標=決まり.版(this.版).率.第一子[欄]*動態の率.目盛;
+                    this.引く分![番/5]+=目標;
+                    this.第一子の目標![欄]+=目標;
+                    this.第一子の和![欄]+=期待;
+                }else{
+                    this.選ぶ和![番/5]+=期待;
+                }
             }
         }
         if(乱数.整数(動態の率.目盛)>=見込み){ return; }
@@ -109,7 +141,10 @@ internal struct 産む人を決める:ISystem {
         if(望み<=0){ return 0; }
         // 家族を重く見る夫婦ほど、子を持つ側へ寄る［Values：価値観は見込みの重みだけに効く］。
         var 家族=(State.World.価値観を読む(人).家族+State.World.価値観を読む(暮らし.相手).家族)/4;
-        Span<int>見込み=[望み*決め方.一+決まり.版(this.版).子を持つ[番/5]+家族,0];
+        var 版=決まり.版(this.版);
+        var 定数=版.子を持つ[番/5];
+        if(出産.子の数==0){ 定数=版.第一子[第一子の欄(出産,身元,月)]; }
+        Span<int>見込み=[望み*決め方.一+定数+家族,0];
         Span<bool>できる=[true,true];
         // 選ぶ割合が、流れの分だけ増えるか減るように、見込みを動かす。妊娠しやすさは体の条件なので動かさない。
         var 割合=1/(1+Math.Pow(2,-(double)見込み[0]/決め方.倍になる差));
@@ -121,6 +156,8 @@ internal struct 産む人を決める:ISystem {
         if(決め方.選ぶ(見込み,できる,ref 乱数,out _)!=0){ return 0; }
         return 妊娠しやすさ[番/5];
     }
+
+    private static int 第一子の欄(in 出産 出産,in 身元 身元,int 月)=>動態の率.第一子の欄(身元.年齢(出産.結婚した月),月-出産.結婚した月);
 
     /// <summary>流れで動かした後の、子を持つ側を選ぶ割合の上限。</summary>
     private const double 選ぶ最高=0.99;
@@ -371,6 +408,7 @@ internal struct 亡くなった人を家から外す:ISystem {
             }
             State.World.書く(知らせ.乙,new 暮らし{ 家=新しい家,次の人=続き,相手=知らせ.甲,配偶=(byte)配偶.有配偶,役=(byte)((int)役.夫+乙の身元.性),世帯主=!甲が主 });
         }
+        foreach(var 一人 in (ReadOnlySpan<Entity>)[知らせ.甲,知らせ.乙]){ State.World.書く(一人,State.World.出産を読む(一人) with{ 結婚した月=月 }); }
         this.仕事を離れるか(知らせ.甲,月,ref State,ref 記録);
         this.仕事を離れるか(知らせ.乙,月,ref State,ref 記録);
         記録.結婚++;
