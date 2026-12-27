@@ -12,7 +12,7 @@ public sealed partial class UiDialog:ContentDialog {
         this.Foreground=Ui.Brush("UiInk");
         this.CornerRadius=new CornerRadius(0);
         this.BorderThickness=new Thickness(0);
-        this.PrimaryButtonStyle=(Style)Theme["UiPrimary"];
-        this.CloseButtonStyle=(Style)Theme["UiButton"];
+        this.PrimaryButtonStyle=(Style)Theme["UiDialogPrimary"];
+        this.CloseButtonStyle=(Style)Theme["UiDialogButton"];
     }
 }
