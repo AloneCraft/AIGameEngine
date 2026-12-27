@@ -30,6 +30,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeAssets.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsNarrowPhase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsRayShapes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeCast.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Contacts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Motion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\TriangleGeometry.cs" />
