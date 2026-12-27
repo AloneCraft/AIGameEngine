@@ -66,8 +66,11 @@ public static partial class BrowserGame {
     [JSExport]
     public static byte[] ExposureMetering(){
         if(Primary?.Metering is not { } Metering){return [];}
-        Span<float> Values=stackalloc float[5] {
-            Metering.Ev100,Metering.MaxEv100,Metering.SpeedUp,Metering.SpeedDown,Metering.Compensation
+        var EqualChannels=0f;
+        if(Metering.MeterEqualChannels){ EqualChannels=1f; }
+        Span<float> Values=stackalloc float[9] {
+            Metering.Ev100,Metering.MaxEv100,Metering.SpeedUp,Metering.SpeedDown,Metering.Compensation,Metering.MeterStops,
+            Metering.MeterFloor,Metering.MeterCeiling,EqualChannels
         };
         return MemoryMarshal.AsBytes(Values).ToArray();
     }

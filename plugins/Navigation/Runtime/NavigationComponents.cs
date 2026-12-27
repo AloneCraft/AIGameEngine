@@ -38,6 +38,19 @@ public struct NavMeshBoundsRuntime:IRuntimeComponent<NavMeshBounds> {
     public string?Problem;
 }
 /// <summary>
+/// 離れた床どうしをつなぐ近道(UE の NavLinkProxy に当たる)。歩く者は、経路の途中でこの両端をまっすぐ結んで進む。段差から飛び降りる所や、狭い隙間を越える所に置く。
+/// 動かす・消す・<see cref="Enabled"/>を変えると、次の tick から経路に効く。すでに歩いている経路は変えない。
+/// </summary>
+[SceneComponentOrder(SceneComponentCategory.Gameplay,32)]
+public struct NavLink() {
+    /// <summary>入口と出口。この Entity から見た足の位置(m)。</summary>
+    public Logical.Vector3 From=new(LogicalScalar.FromInt64(-1),LogicalScalar.Zero,LogicalScalar.Zero);
+    public Logical.Vector3 To=new(LogicalScalar.FromInt64(1),LogicalScalar.Zero,LogicalScalar.Zero);
+    /// <summary>出口から入口へも通れるか。</summary>
+    public bool BothWays=true;
+    public bool Enabled=true;
+}
+/// <summary>
 /// ナビメッシュの上を歩く者(ADR-0079/M0106)。<see cref="CharacterMotion"/>と<see cref="MoveIntent"/>を持つ Entity に付ける。
 /// <c>MoveIntent.MoveTo</c>の目的地への経路をナビメッシュで探し、経由点を一つずつ<see cref="MoveIntent.Waypoint"/>へ置いて歩かせる。
 /// ナビメッシュが読まれていない、または出発点がナビメッシュの外なら、従来どおり目的地へ直線で歩く。

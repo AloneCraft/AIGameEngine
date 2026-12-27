@@ -1,0 +1,10 @@
+//@lighting Unlit
+//@canvas
+//@value Invert = 0
+//@texture Picture = Assets/Checker.png
+// 画面を写した絵を、同じ場所にそのまま（Invert = 1 なら明暗を逆にして）塗る。写した絵は表示用の値なので、線形に直して返す。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    float3 shown=saturate(Picture.SampleLevel(LinearSampler,m.ScreenUv,0.0).rgb);
+    shown=lerp(shown,1.0-shown,Invert.x);
+    o.Emissive=lerp(shown/12.92,pow((shown+0.055)/1.055,2.4),step(0.04045,shown));
+}

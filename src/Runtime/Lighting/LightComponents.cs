@@ -13,6 +13,8 @@ public struct PointLight() {
     public LinearLightColor Color=new(1f,1f,1f);
     public LuminousFlux Flux=new(800f);
     public LightRange Range=new(10f);
+    public LightSourceSize SourceSize=new(0f,0f,0f);
+    public LightFalloff Falloff=new(0f);
 }
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,30)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/SpotLight.svg")]
@@ -21,6 +23,8 @@ public struct SpotLight() {
     public LuminousFlux Flux=new(800f);
     public LightRange Range=new(10f);
     public SpotConeAngles Cone=new(30f,45f);
+    public LightSourceSize SourceSize=new(0f,0f,0f);
+    public LightFalloff Falloff=new(0f);
 }
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,40)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/RectAreaLight.svg")]

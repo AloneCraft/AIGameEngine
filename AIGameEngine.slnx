@@ -52,6 +52,8 @@
   <Project Path="tests/DestructionProbe/DestructionProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/GravityWorldProbe/GravityWorldProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/LightingProbe/LightingProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/AntiAliasingProbe/AntiAliasingProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EmissiveLightProbe/EmissiveLightProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RagdollProbe/RagdollProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RestoreProbe/RestoreProbe.csproj"><Build Project="false" /></Project>

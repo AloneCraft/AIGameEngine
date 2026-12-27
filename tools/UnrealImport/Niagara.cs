@@ -80,8 +80,8 @@ internal sealed class Niagara(Source Source,Convert Convert){
             var Item=UnrealText.Struct(Row);
             var Kind=UnrealText.Struct(Item.GetValueOrDefault("TypeDefHandle")).GetValueOrDefault("RegisteredTypeIndex","");
             var At=(int)UnrealText.Number(Item.GetValueOrDefault("Offset"),0);
-            // 番号は UE 5.9 での並び。102 小数、104 整数、106～111 は小数の組、114 は真偽。
-            var Count=Kind switch{ "102"=>1,"106"=>2,"107" or "110"=>3,"109" or "111"=>4,"104" or "114"=>-1,_=>0 };
+            // 番号は UE 5.9 での並び。102 小数、104 整数、105 真偽、106～111 は小数の組。
+            var Count=Kind switch{ "102"=>1,"106"=>2,"107" or "110"=>3,"109" or "111"=>4,"104" or "105" or "114"=>-1,_=>0 };
             if(Count==0||At+Math.Abs(Count)*4>Data.Length){ continue; }
             var Name=UnrealText.Unquote(Item.GetValueOrDefault("Name",""));
             if(Count<0){
@@ -147,7 +147,7 @@ internal sealed class Niagara(Source Source,Convert Convert){
             });
         } else { return null; }
         Pieces.Add(Source.Root+".UE.UE粒の口",new(){
-            ["名前"]=Title,["数"]=Plan.Burst,["遅れ"]=Round(Plan.Delay),["周期"]=Round(Plan.Period),["一度"]=Plan.Once,["通り道"]=Plan.Channel,["使う値"]=string.Join(';',Plan.Uses.Select(static Pair=>Pair.Key+"="+Pair.Value)),
+            ["名前"]=Title,["数"]=Plan.Burst,["遅れ"]=Round(Plan.Delay),["周期"]=Round(Plan.Period),["一度"]=Plan.Once,
         });
         var Place=Plan.Offset;
         Pieces.Items.Insert(0,(Convert.TransformType,UnrealImport.Place.Transform([Place[0]*0.01,Place[2]*0.01,-Place[1]*0.01],Turn,[1,1,1])));
@@ -186,8 +186,6 @@ internal sealed class Niagara(Source Source,Convert Convert){
     internal sealed class Plan{
         internal double Rate,Life=1,LifeJitter,SpeedJitter,Spread,Scatter,Gravity,Drag,Turbulence,TurbulenceDetail=0.7,Attraction,Vortex,Bounce=0.35,Delay,Period;
         internal int Burst;
-        /// <summary>図が書いた行を受け取る通り道の場所。</summary>
-        internal string Channel="";
         internal bool Once,Round,Collides;
         /// <summary>煙の箱の大きさ（cm）。</summary>
         internal double[]? Gas;

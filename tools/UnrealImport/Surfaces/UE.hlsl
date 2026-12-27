@@ -44,8 +44,10 @@ struct UeParameters
     float3 Tangent;             // U が増える向き
     float3 Bitangent;           // V が増える向き
     float3 LocalPosition;
+    float3 LocalOrigin;         // 形の原点の場所
+    float3x3 LocalToWorld;      // 行が、形の X・Y・Z の向き（大きさ込み）。まとめて描く形では 1 個ごとに違う
     float3 ObjectPosition;
-    float3x3 LocalToWorld;      // 行が、形の X・Y・Z の向き（大きさ込み）
+    float3x3 ObjectToWorld;     // 物体の向き。まとめて描く形では全体で同じ
     float TwoSidedSign;
     float4 VertexColor;
     float4 SvPosition;
@@ -86,7 +88,9 @@ UeParameters UeBegin(MaterialInputs m)
     p.Tangent = UeAxis(m.Tangent);
     p.Bitangent = -UeAxis(m.Bitangent);
     p.LocalPosition = UeAxis(m.LocalPosition) * 100.0;
-    p.ObjectPosition = UeAxis(m.World[3].xyz + m.Origin) * 100.0;
+    p.LocalOrigin = UeAxis(m.World[3].xyz + m.Origin) * 100.0;
+    p.ObjectPosition = UeAxis(m.ObjectWorld[3].xyz + m.Origin) * 100.0;
+    p.ObjectToWorld = float3x3(UeAxis(m.ObjectWorld[0].xyz), -UeAxis(m.ObjectWorld[2].xyz), UeAxis(m.ObjectWorld[1].xyz));
     p.LocalToWorld = float3x3(UeAxis(m.World[0].xyz), -UeAxis(m.World[2].xyz), UeAxis(m.World[1].xyz));
     p.TwoSidedSign = m.FrontFace ? 1.0 : -1.0;
     p.VertexColor = m.Color;
@@ -118,16 +122,47 @@ UePrimitive GetPrimitiveData(UeParameters p)
     o.ObjectRadius = length(o.ObjectBounds);
     return o;
 }
-float3 UeLocalToWorld(UeParameters p, float3 v) { return mul(v, p.LocalToWorld); }
-float3 UeWorldToLocal(UeParameters p, float3 v)
+// 粒子などの、1 個ごとの値。無ければ材質の値（given）のまま。
+// 板の粒は、頂点の追加の UV に、次のこま（Uv1）、混ぜる割合（Uv2.x）、粒の中心（Uv2.y, Uv3.xy）を入れてある。
+bool UePlate(UeParameters p) { return p.Input.HasPiece && p.Input.PieceInVertices; }
+float4 UePieceColor(UeParameters p, float4 given) { return p.Input.HasPiece ? p.Input.PieceColor : given; }
+float4 UePieceValues(UeParameters p, float4 given) { return p.Input.HasPiece && p.Input.PieceValues.x > -1e29 ? p.Input.PieceValues : given; }
+#if PROGRAM_PIECE_MORE > 0
+float4 UePieceMore(UeParameters p, int set, float4 given) { return p.Input.PieceValueSets > 1 && p.Input.PieceMore[set].x > -1e29 ? p.Input.PieceMore[set] : given; }
+float4 UePieceValues1(UeParameters p, float4 given) { return UePieceMore(p, 0, given); }
+#endif
+#if PROGRAM_PIECE_MORE > 1
+float4 UePieceValues2(UeParameters p, float4 given) { return UePieceMore(p, 1, given); }
+#endif
+#if PROGRAM_PIECE_MORE > 2
+float4 UePieceValues3(UeParameters p, float4 given) { return UePieceMore(p, 2, given); }
+#endif
+float UePieceRandom(UeParameters p, float given) { return p.Input.HasPiece ? p.Input.PieceRandom : given; }
+float2 UePieceFrame(UeParameters p, float2 uv) { return UePlate(p) ? p.Input.Uv0 : uv; }
+float2 UePieceNextFrame(UeParameters p, float2 uv) { return UePlate(p) ? p.Input.Uv1 : uv; }
+float UePieceFrameBlend(UeParameters p) { return UePlate(p) ? p.Input.Uv2.x : 0.0; }
+float3 UePiecePosition(UeParameters p)
 {
-    float3 a = p.LocalToWorld[0];
-    float3 b = p.LocalToWorld[1];
-    float3 c = p.LocalToWorld[2];
+    if (!UePlate(p))
+    {
+        return p.LocalOrigin;
+    }
+    float4 middle = float4(p.Input.Uv2.y, p.Input.Uv3, 1.0);
+    return UeAxis(mul(middle, p.Input.World).xyz + p.Input.Origin) * 100.0;
+}
+float3 UeLocalToWorld(UeParameters p, float3 v) { return mul(v, p.LocalToWorld); }
+float3 UeObjectToWorld(UeParameters p, float3 v) { return mul(v, p.ObjectToWorld); }
+float3 UeWorldTo(float3x3 axes, float3 v)
+{
+    float3 a = axes[0];
+    float3 b = axes[1];
+    float3 c = axes[2];
     float volume = dot(a, cross(b, c));
     volume = abs(volume) > 1e-20 ? volume : 1e-20;
     return float3(dot(v, cross(b, c)), dot(v, cross(c, a)), dot(v, cross(a, b))) / volume;
 }
+float3 UeWorldToLocal(UeParameters p, float3 v) { return UeWorldTo(p.LocalToWorld, v); }
+float3 UeWorldToObject(UeParameters p, float3 v) { return UeWorldTo(p.ObjectToWorld, v); }
 float3 UeTangentToWorld(UeParameters p, float3 v) { return v.x * p.Tangent + v.y * p.Bitangent + v.z * p.VertexNormal; }
 float3 UeWorldToTangent(UeParameters p, float3 v) { return float3(dot(v, p.Tangent), dot(v, p.Bitangent), dot(v, p.VertexNormal)); }
 float3 UeViewToWorld(float3 v) { return v.x * View.ViewRight + v.y * View.ViewUp + v.z * View.ViewForward; }
@@ -312,6 +347,22 @@ float UeExposure()
     return max(SceneExposure(), 1e-12);
 #endif
 }
+// 空の光を、向きを決めて読む。エンジンの空の表はなめらかなので、つやのある映り込み（粗さが小さい）もぼけて見える。
+float3 UeSkyLight(float3 direction)
+{
+#if defined(PROGRAM_VERTEX) || defined(PROGRAM_CARD) || defined(PROGRAM_SHADOW) || defined(PROGRAM_CANVAS)
+    return 0.0;
+#else
+    float size = length(direction);
+    if (SkyLightParams.x <= 0.5 || size < 1e-6)
+    {
+        return 0.0;
+    }
+    // UE の向きは X が前、Y が右、Z が上。
+    float3 to = direction / size;
+    return max(EvaluateSkyIrradiance(float3(to.x, to.z, -to.y)), 0.0) / 3.14159265;
+#endif
+}
 float3 UeSceneColor(UeParameters p, float2 uv)
 {
 #if defined(PROGRAM_READS_SCENE) && PROGRAM_BLEND >= 2 && !defined(PROGRAM_VERTEX) && !defined(PROGRAM_CARD) && !defined(PROGRAM_SHADOW)
@@ -322,6 +373,21 @@ float3 UeSceneColor(UeParameters p, float2 uv)
 #endif
 }
 float UeSceneDepth(UeParameters p) { return p.Input.SceneDepth * 100.0; }
+// 画面のほかの所の奥行き[cm]。何も無い所は、とても遠い。
+float UeSceneDepthAt(UeParameters p, float2 uv)
+{
+#if PROGRAM_BLEND >= 2 && !defined(PROGRAM_VERTEX) && !defined(PROGRAM_SHADOW) && !defined(PROGRAM_CANVAS)
+    int2 pixel = clamp(int2(uv * ViewportSize.xy), int2(0, 0), int2(ViewportSize.xy) - 1);
+    float away = BlendDistance[pixel];
+    float2 at = (float2(pixel) + 0.5) * ViewportSize.zw;
+    float4 middle = mul(float4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.5, 1.0), InverseViewProjection);
+    float3 through = middle.xyz / middle.w;
+    float3 there = ScenePosition(through, -SurfaceViewDirection(through), away > 0.0 ? away : 1e5);
+    return dot(there - CameraPositionWS.xyz, p.Input.CameraForward) * 100.0;
+#else
+    return UeSceneDepth(p);
+#endif
+}
 
 // 材質の出力。面の向きは、材質が決めた接線の向き（Normal）のまま運ぶ。
 struct UeSurface

@@ -104,6 +104,15 @@ public readonly struct Wind(EffectTable Table):IEffectSource {
     }
 }
 
+/// <summary>CPU で動く見た目の物（布や毛）が読む風。粒が受ける <see cref="Wind"/> と同じ計算をする。</summary>
+internal static class WindField {
+    /// <summary>空気の速さ（m/s、世界の向き）。</summary>
+    internal static Vector3 At(EffectScene Scene,Logical.Vector3 Place){
+        if(Scene.Winds.Count==0){ return Vector3.Zero; }
+        return new Wind(new EffectTable(Wind.Gather(Scene,new EffectNear(default,new EffectFrame{ Anchor=Place },0f),[]))).At(Vector3.Zero);
+    }
+}
+
 /// <summary>置いてある風を集める。</summary>
 [SystemPhase(SystemPhase.PostPhysics)]
 [RunsAfter(typeof(EffectSceneBegin))]

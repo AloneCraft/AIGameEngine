@@ -12,6 +12,11 @@ namespace CSharpGameEngine.Runtime.Windows;
 public struct MeshVisibility() {
     public bool VisibleToCamera=true;
     public bool CastsShadow=true;
+    /// <summary>
+    /// 間接光に関わるか（UE の bAffectDynamicIndirectLighting）。無効にすると、映っていても光をはね返さず、さえぎらず、光る面としても働かない。
+    /// 場面を囲む空の球のような、光の計算では無い物として扱いたい飾りに使う。
+    /// </summary>
+    public bool AffectsIndirectLight=true;
 }
 /// <summary>
 /// ゲーム実行中に変更する、メッシュのマテリアル発光係数（ADR-0078/M0109）。UEの動的マテリアルインスタンスにスカラー値を与え、

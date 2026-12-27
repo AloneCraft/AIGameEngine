@@ -10,7 +10,7 @@ namespace CSharpGameEngine.Runtime.Windows;
 /// 材質は、自分が描いている画像を読めない。前の絵から次の絵を作るときは、画像を 2 枚以上使って入れ替える。
 /// </summary>
 public sealed class SurfaceCanvases {
-    private readonly record struct Asked(string Name,int Width,int Height,Vector4?Clear,string?Material,CanvasArea Area);
+    private readonly record struct Asked(string Name,int Width,int Height,Vector4?Clear,string?Material,CanvasArea Area,Half[]?Pixels=null);
     private readonly EngineHost Host;
     private readonly List<Asked>Queue=[];
     private readonly List<RenderCanvasDraw>Draws=[];
@@ -27,6 +27,16 @@ public sealed class SurfaceCanvases {
         ArgumentException.ThrowIfNullOrEmpty(Material);
         this.Ask(Name,Width,Height,null,Material,Area);
     }
+    /// <summary>画像の全体を、CPU で計算した画素に置き換える。</summary>
+    /// <param name="Pixels">左上から右へ、上から下への並び。長さは幅×高さ。1 成分は 16 ビット小数に丸める。</param>
+    public void Write(string Name,int Width,int Height,ReadOnlySpan<Vector4>Pixels){
+        ArgumentException.ThrowIfNullOrEmpty(Name);
+        if(Width is<1 or>4096||Height is<1 or>4096||Pixels.Length!=Width*Height){ throw new ArgumentException("The pixels do not match the size of the canvas.",nameof(Pixels)); }
+        var Halves=new Half[Pixels.Length*4];
+        var Floats=MemoryMarshal.Cast<Vector4,float>(Pixels);
+        for(var Index=0;Index<Halves.Length;Index++){ Halves[Index]=(Half)Floats[Index]; }
+        this.Queue.Add(new(Name,Width,Height,null,null,new(),Halves));
+    }
     private void Ask(string Name,int Width,int Height,Vector4?Clear,string?Material,CanvasArea Area){
         ArgumentException.ThrowIfNullOrEmpty(Name);
         this.Queue.Add(new(Name,Math.Clamp(Width,1,4096),Math.Clamp(Height,1,4096),Clear,Material,Area));
@@ -36,6 +46,10 @@ public sealed class SurfaceCanvases {
         if(this.Queue.Count==0||this.Host.Renderer is not{ }Renderer){ return; }
         foreach(var Asked in this.Queue){
             var Target=Textures.CanvasTarget(Asked.Name,Asked.Width,Asked.Height);
+            if(Asked.Pixels is{ }Pixels){
+                this.Draws.Add(new(Target,Pixels));
+                continue;
+            }
             StageMaterialProgramInputs?Inputs=null;
             if(Asked.Material is{ }Material){
                 Inputs=this.Inputs(Material,Asked.Name,Target,Textures);
@@ -73,12 +87,14 @@ public readonly struct CanvasArea() {
     public Vector2 Uv { get; init; }
     public Vector2 UvSize { get; init; }=Vector2.One;
 }
-/// <summary>材質が画像を引き直す前に、頼まれた描画を渡す。</summary>
+/// <summary>材質が画像を引き直す前に、頼まれた GPU の計算と描画を渡す。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
 [RunsBefore(typeof(SurfaceMaterialSync))]
+[RunsBefore(typeof(Present))]
 internal struct SurfaceCanvasSubmit:ISystem {
     public void Update(ref LevelRuntime Runtime,SurfaceTextures Textures,EngineHost Host,ref State State){
+        Host.Compute.Submit(Textures);
         Host.Canvases.Submit(Textures);
     }
 }

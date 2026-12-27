@@ -195,6 +195,8 @@ public struct EmissiveMeshLighting:IRuntimeComponent {
     /// <summary>発光テクスチャの線形輝度の平均。対応テクスチャが完全な黒なら0。</summary>
     public float EmissiveTextureLuminanceScale;
     public Matrix4x4 MeshLocalTransform;
+    /// <summary>光る面を持つ描画物の番号。間接光で同じ光を二重に数えないために渡す。</summary>
+    internal int ObjectIndex;
     /// <summary>Hierarchy を持つ作者 Entity。発光パッチもこの fixed world を追従する。</summary>
     public Entity SourceEntity;
     public Matrix4x4 LastCameraRelativeWorld;

@@ -36,6 +36,7 @@ internal struct FragmentMeshBind:ISystem {
 /// <summary>モデルで描く破片の材質を替える。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
+[RunsBefore(typeof(Present))]
 internal struct FragmentMaterialsSync:ISystem {
     public void Update(Entity Entity,in FragmentMesh Mesh,SurfaceTextures Textures,EngineHost Host,ref State State){
         if(string.IsNullOrEmpty(Mesh.Materials)||string.IsNullOrEmpty(Mesh.ModelPath)||Host.Roster is not{ }Roster||Host.Renderer is not{ }Renderer||!Host.HasRenderObjects(Entity)){ return; }

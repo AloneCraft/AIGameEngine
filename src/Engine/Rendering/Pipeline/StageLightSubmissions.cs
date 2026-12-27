@@ -1,4 +1,5 @@
 using System.Numerics;
+using CSharpGameEngine.Lighting;
 namespace CSharpGameEngine.Rendering.Pipeline;
 /// <summary>局所光の種類。値は GPU の局所光のレコードへそのまま書くので、並びを変えない。</summary>
 public enum StageLocalLightType {
@@ -22,14 +23,14 @@ public readonly struct StageLocalLight(
     StageLocalLightType Type,Vector3 Position,float Range,Vector3 Direction,float InnerConeCos,
     Vector3 ColorTimesIntensity,float OuterConeCos,int SelectionPriority,int StableSubmissionOrder,
     bool CastsShadows,float ShadowBiasMeters,
-    Vector3 Right,Vector3 Up,float HalfWidth,float HalfHeight,PhysicalLightKind ShadowKind) {
+    Vector3 Right,Vector3 Up,float HalfWidth,float HalfHeight,PhysicalLightKind ShadowKind,int ObjectIndex=-1) {
     public StageLocalLight(
         StageLocalLightType Type,Vector3 Position,float Range,Vector3 Direction,float InnerConeCos,
         Vector3 ColorTimesIntensity,float OuterConeCos,int SelectionPriority,int StableSubmissionOrder,
-        bool CastsShadows,float ShadowBiasMeters)
+        bool CastsShadows,float ShadowBiasMeters,LightSourceSize SourceSize=default,Vector3 SourceAxis=default,LightFalloff Falloff=default)
         :this(Type,Position,Range,Direction,InnerConeCos,ColorTimesIntensity,OuterConeCos,
             SelectionPriority,StableSubmissionOrder,CastsShadows,ShadowBiasMeters,
-            Vector3.Zero,Vector3.Zero,0f,0f,
+            new Vector3(SourceSize.SoftRadiusMeters,Falloff.Power,0f),SourceAxis,SourceSize.RadiusMeters,SourceSize.LengthMeters*0.5f,
             Type==StageLocalLightType.Point?PhysicalLightKind.Point:PhysicalLightKind.Spot) {
         if(Type==StageLocalLightType.Area)throw new ArgumentOutOfRangeException(nameof(Type));
     }
@@ -44,11 +45,28 @@ public readonly struct StageLocalLight(
     public int StableSubmissionOrder { get; }=StableSubmissionOrder;
     public bool CastsShadows { get; }=CastsShadows;
     public float ShadowBiasMeters { get; }=ShadowBiasMeters;
+    /// <summary>面光源の右の向き。点とスポットでは、X に映り込みをぼかす半径、Y に弱まり方の値（0 なら距離の 2 乗）を入れる。</summary>
     public Vector3 Right { get; }=Right;
+    /// <summary>面光源の上の向き。点とスポットでは、棒の形の光源が伸びる向き。</summary>
     public Vector3 Up { get; }=Up;
+    /// <summary>面光源の幅の半分。点とスポットでは、光源の半径。</summary>
     public float HalfWidth { get; }=HalfWidth;
+    /// <summary>面光源の高さの半分。点とスポットでは、棒の形の光源の長さの半分。</summary>
     public float HalfHeight { get; }=HalfHeight;
     public PhysicalLightKind ShadowKind { get; }=ShadowKind;
+    /// <summary>光る面を持つ描画物の番号。置いた光なら -1。</summary>
+    public int ObjectIndex { get; }=ObjectIndex;
+}
+/// <summary>光る物 1 つの明かりのうち、直接光（面の光）で数えた分。間接光は、この分を除いて数える。</summary>
+/// <param name="Share">直接光で数えた面の強さの割合（0～1）。</param>
+/// <param name="RangeMeters">直接光が届く範囲。これより遠くは間接光が受け持つ。</param>
+public readonly record struct StageDirectEmission(float Share,float RangeMeters){
+    /// <summary>この距離で、間接光に残す発光の割合。直接光が範囲の端で弱まる分だけ、間接光が増える。</summary>
+    public float IndirectShare(float DistanceMeters){
+        var Ratio=DistanceMeters*DistanceMeters/MathF.Max(this.RangeMeters*this.RangeMeters,1e-4f);
+        var Window=Math.Clamp(1f-Ratio*Ratio,0f,1f);
+        return 1f-this.Share*Window*Window;
+    }
 }
 /// <summary>局所光の影のアトラスへの割り当て 1 つ。点光源は 6 面の投影を <see cref="StageLightSubmissions.PointFaceViewProjections"/> に持つ。</summary>
 /// <param name="Kind">点・スポット・面のどれか。</param>
@@ -94,6 +112,9 @@ public sealed class StageLightSubmissions {
     private readonly Dictionary<int,int>LocalIndexByStableOrder=[];
     private readonly List<ShadowAtlasAllocation>AtlasAllocations=[];
     private readonly HashSet<int>AtlasOrderScratch=[];
+    private readonly Dictionary<int,StageDirectEmission>DirectEmissionStorage=[];
+    private readonly Dictionary<int,(float Total,float Direct,float Range)>EmissionStrengths=[];
+    private int[]TileLoads=[];
     private readonly DirectionalShadowCascade[]CascadeStorage=new DirectionalShadowCascade[DirectionalShadowCascades.Count];
     /// <summary>このフレームで使う方向光の数。単一設定のときはフレームをまたいで残る。</summary>
     public int DirectionalLightCount { get;private set; }
@@ -121,13 +142,17 @@ public sealed class StageLightSubmissions {
             DirectionalShadowCascades.BuildInto(Inputs.InvertibleViewProjection,Inputs.CameraPosition,Direction,this.CascadeStorage);
             this.Cascades=this.CascadeStorage;
         }
-        this.PlanLocal(Inputs.ViewProjection,Inputs.Width,Inputs.Height,Inputs.TileCountX,Inputs.TileCountY,Inputs.TileSizePixels);
+        this.PlanLocal(Inputs.ViewProjection,Inputs.Width,Inputs.Height,Inputs.TileCountX,Inputs.TileCountY,Inputs.TileSizePixels,Inputs.LightsIndirectly);
         this.PlanLocalShadows(Inputs.ViewProjection);
     }
     /// <summary>このフレームで使う局所光の数。</summary>
     public int LocalLightCount { get;private set; }
     /// <summary>使う順の局所光。</summary>
     public IReadOnlyList<StageLocalLight>SelectedLocals=>this.SelectedLocalsStorage;
+    /// <summary>
+    /// 直接光で数えた光る物（描画物の番号ごと）。光る面は、直接光と間接光のどちらか一方だけで数える。間接光が動いていなければ空。
+    /// </summary>
+    public IReadOnlyDictionary<int,StageDirectEmission>DirectEmission=>this.DirectEmissionStorage;
     /// <summary>使う局所光ごとの Forward+ のタイル範囲。画面の外なら null。</summary>
     public IReadOnlyList<StageTileRange?>SelectedLocalTiles=>this.SelectedLocalTilesStorage;
     /// <summary>局所光の影のアトラスへの割り当て。</summary>
@@ -180,26 +205,32 @@ public sealed class StageLightSubmissions {
         this.Directionals.Clear();
     }
     /// <summary>このフレームに点光源を 1 つ追加する。</summary>
-    public void AddPointLight(Vector3 Position,Vector3 Color,float Intensity,float Range,int SelectionPriority=0,bool CastsShadows=false,float ShadowBiasMeters=0f){
+    public void AddPointLight(Vector3 Position,Vector3 Color,float Intensity,float Range,int SelectionPriority=0,bool CastsShadows=false,float ShadowBiasMeters=0f,LightSourceSize SourceSize=default,Vector3 SourceAxis=default,LightFalloff Falloff=default){
         if(!float.IsFinite(ShadowBiasMeters)||ShadowBiasMeters<0f){
             throw new ArgumentOutOfRangeException(nameof(ShadowBiasMeters));
         }
         this.Locals.Add(new StageLocalLight(StageLocalLightType.Point,Position,Range,Vector3.Zero,0f,Color*Intensity,0f,
-            SelectionPriority,this.Locals.Count,CastsShadows,ShadowBiasMeters));
+            SelectionPriority,this.Locals.Count,CastsShadows,ShadowBiasMeters,SourceSize,AxisOf(SourceSize,SourceAxis),Falloff));
+    }
+    /// <summary>光源が伸びる向き。伸びない光源では 0。</summary>
+    private static Vector3 AxisOf(LightSourceSize Size,Vector3 Axis){
+        if(Size.LengthMeters<=0f){ return Vector3.Zero; }
+        if(!TryNormalize(Axis,out Vector3 Unit)){ throw new ArgumentException("A light source with a length needs an axis.",nameof(Axis)); }
+        return Unit;
     }
     /// <summary>このフレームにスポットライトを 1 つ追加する。<paramref name="Direction"/> は正規化していなくてよい。角度は半角（ラジアン）。</summary>
-    public void AddSpotLight(Vector3 Position,Vector3 Direction,Vector3 Color,float Intensity,float Range,float InnerConeAngleRadians,float OuterConeAngleRadians,int SelectionPriority=0,bool CastsShadows=false,float ShadowBiasMeters=0f){
+    public void AddSpotLight(Vector3 Position,Vector3 Direction,Vector3 Color,float Intensity,float Range,float InnerConeAngleRadians,float OuterConeAngleRadians,int SelectionPriority=0,bool CastsShadows=false,float ShadowBiasMeters=0f,LightSourceSize SourceSize=default,Vector3 SourceAxis=default,LightFalloff Falloff=default){
         if(!float.IsFinite(ShadowBiasMeters)||ShadowBiasMeters<0f){
             throw new ArgumentOutOfRangeException(nameof(ShadowBiasMeters));
         }
         this.Locals.Add(new StageLocalLight(StageLocalLightType.Spot,Position,Range,Vector3.Normalize(Direction),MathF.Cos(InnerConeAngleRadians),
-            Color*Intensity,MathF.Cos(OuterConeAngleRadians),SelectionPriority,this.Locals.Count,CastsShadows,ShadowBiasMeters));
+            Color*Intensity,MathF.Cos(OuterConeAngleRadians),SelectionPriority,this.Locals.Count,CastsShadows,ShadowBiasMeters,SourceSize,AxisOf(SourceSize,SourceAxis),Falloff));
     }
     /// <summary>このフレームに片面の矩形の光源（面光源か発光面）を 1 つ追加する。基底は右手系の正規直交でなければならない。</summary>
     public void AddAreaLight(
         Vector3 Position,Vector3 Direction,Vector3 Right,Vector3 Up,Vector3 LinearRgb,
         float LuminanceNits,float WidthMeters,float HeightMeters,float RangeMeters,
-        int SelectionPriority,bool CastsShadows,float ShadowBiasMeters,PhysicalLightKind ShadowKind){
+        int SelectionPriority,bool CastsShadows,float ShadowBiasMeters,PhysicalLightKind ShadowKind,int ObjectIndex=-1){
         if(ShadowKind!=PhysicalLightKind.Area&&ShadowKind!=PhysicalLightKind.Emissive){
             throw new ArgumentOutOfRangeException(nameof(ShadowKind));
         }
@@ -219,7 +250,7 @@ public sealed class StageLightSubmissions {
             throw new ArgumentException("Area lights require finite positive dimensions/range and a right-handed orthonormal basis.");
         }
         this.Locals.Add(new StageLocalLight(StageLocalLightType.Area,Position,RangeMeters,UnitDirection,0f,LinearRgb*LuminanceNits,0f,
-            SelectionPriority,this.Locals.Count,CastsShadows,ShadowBiasMeters,UnitRight,UnitUp,WidthMeters*0.5f,HeightMeters*0.5f,ShadowKind));
+            SelectionPriority,this.Locals.Count,CastsShadows,ShadowBiasMeters,UnitRight,UnitUp,WidthMeters*0.5f,HeightMeters*0.5f,ShadowKind,ObjectIndex));
     }
     /// <summary>
     /// 方向光を決める。単一設定ならその 1 灯、追加があれば寄与の順に 4 灯まで。影の優先度は選んだ直接光の中でだけ使う。
@@ -291,9 +322,16 @@ public sealed class StageLightSubmissions {
         }
     }
     /// <summary>局所光を、優先度 → 画面上の寄与 → 提出順で 1024 灯まで選び、それぞれの Forward+ のタイル範囲を決める。影の投影の数は 0 に戻す。</summary>
-    public void PlanLocal(in Matrix4x4 ViewProjection,int Width,int Height,int TileCountX,int TileCountY,int TileSizePixels){
+    /// <param name="LightsIndirectly">描画物の番号と場所を受け取り、その物の発光が間接光でも数えられるかを返す。null なら間接光は動いていない。</param>
+    /// <remarks>
+    /// 間接光でも数えられる光る面は、届くすべてのタイルに空きがあるときだけ直接光にする。どこかのタイルで溢れる面は、
+    /// 場所によって明かりが欠けるので、直接光から外して間接光に任せる。
+    /// </remarks>
+    public void PlanLocal(in Matrix4x4 ViewProjection,int Width,int Height,int TileCountX,int TileCountY,int TileSizePixels,Func<int,Vector3,bool>?LightsIndirectly=null){
         this.SelectedLocalsStorage.Clear();
         this.SelectedLocalTilesStorage.Clear();
+        this.DirectEmissionStorage.Clear();
+        this.EmissionStrengths.Clear();
         this.SpotShadowProjectionCount=0;
         this.PointShadowProjectionCount=0;
         this.AreaShadowProjectionCount=0;
@@ -305,17 +343,65 @@ public sealed class StageLightSubmissions {
             if(Submitted.Type==StageLocalLightType.Area){ Intensity*=4f*Submitted.HalfWidth*Submitted.HalfHeight; }
             // 光る材質から作った光は数が多い。置いた光を押し出さないように、いつも後に並べる。
             var Priority=Submitted.SelectionPriority;
-            if(Submitted.ShadowKind==PhysicalLightKind.Emissive){ Priority=int.MinValue; }
+            if(Submitted.ShadowKind==PhysicalLightKind.Emissive){
+                Priority=int.MinValue;
+                if(LightsIndirectly is not null&&Submitted.ObjectIndex>=0){
+                    var (Total,Direct,Range)=this.EmissionStrengths.GetValueOrDefault(Submitted.ObjectIndex);
+                    this.EmissionStrengths[Submitted.ObjectIndex]=(Total+EmissionStrength(Submitted),Direct,Range);
+                }
+            }
             Ranked[Position]=new StageLightRank(Position,Priority,
                 StageLightPlanner.LocalScreenContribution(Intensity,Submitted.Position,Submitted.Range,ViewProjection),Submitted.StableSubmissionOrder);
         }
         StageLightPlanner.SortLocal(Ranked);
-        this.LocalLightCount=Math.Min(Ranked.Length,MaxLocalLights);
-        this.DroppedLocalLightsThisFrame=Ranked.Length-this.LocalLightCount;
-        for(int LocalIndex=0;LocalIndex<this.LocalLightCount;LocalIndex++){
-            var Submission=this.Locals[Ranked[LocalIndex].Index];
+        var CountsTiles=this.EmissionStrengths.Count>0;
+        var Loads=Span<int>.Empty;
+        if(CountsTiles){
+            if(this.TileLoads.Length<TileCountX*TileCountY){ this.TileLoads=new int[TileCountX*TileCountY]; }
+            Loads=this.TileLoads.AsSpan(0,TileCountX*TileCountY);
+            Loads.Clear();
+        }
+        var Dropped=0;
+        foreach(var Rank in Ranked){
+            var Submission=this.Locals[Rank.Index];
+            if(this.SelectedLocalsStorage.Count>=MaxLocalLights){
+                Dropped++;
+                continue;
+            }
+            StageTileRange?Range=null;
+            if(StageLightPlanner.TryGetTileRange(Submission.Position,Submission.Range,ViewProjection,Width,Height,TileCountX,TileCountY,TileSizePixels,out var Tiles)){ Range=Tiles; }
+            if(CountsTiles){
+                var CountedOnce=Submission.ShadowKind==PhysicalLightKind.Emissive&&Submission.ObjectIndex>=0;
+                if(Range is not null){
+                    if(CountedOnce&&!HasRoom(Loads,Tiles,TileCountX)&&LightsIndirectly!(Submission.ObjectIndex,Submission.Position)){ continue; }
+                    Occupy(Loads,Tiles,TileCountX);
+                }
+                if(CountedOnce){
+                    var (Total,Direct,Reach)=this.EmissionStrengths[Submission.ObjectIndex];
+                    this.EmissionStrengths[Submission.ObjectIndex]=(Total,Direct+EmissionStrength(Submission),MathF.Max(Reach,Submission.Range));
+                }
+            }
             this.SelectedLocalsStorage.Add(Submission);
-            this.SelectedLocalTilesStorage.Add(StageLightPlanner.TryGetTileRange(Submission.Position,Submission.Range,ViewProjection,Width,Height,TileCountX,TileCountY,TileSizePixels,out var Tiles)?Tiles:null);
+            this.SelectedLocalTilesStorage.Add(Range);
+        }
+        this.LocalLightCount=this.SelectedLocalsStorage.Count;
+        this.DroppedLocalLightsThisFrame=Dropped;
+        foreach(var (ObjectIndex,(Total,Direct,Reach)) in this.EmissionStrengths){
+            if(Direct>0f){ this.DirectEmissionStorage.Add(ObjectIndex,new(MathF.Min(Direct/Total,1f),Reach)); }
+        }
+    }
+    /// <summary>光る面の強さ（輝度×面積）。同じ物の面どうしの割合にだけ使う。</summary>
+    private static float EmissionStrength(in StageLocalLight Light)=>
+        Vector3.Dot(Light.ColorTimesIntensity,new(0.2126f,0.7152f,0.0722f))*Light.HalfWidth*Light.HalfHeight;
+    private static bool HasRoom(ReadOnlySpan<int>Loads,in StageTileRange Tiles,int TileCountX){
+        for(var Y=Tiles.MinimumY;Y<=Tiles.MaximumY;Y++){
+            if(Loads.Slice(Y*TileCountX+Tiles.MinimumX,Tiles.MaximumX-Tiles.MinimumX+1).ContainsAnyExceptInRange(0,PhysicalLightBudget.MaxLightsPerTile-1)){ return false; }
+        }
+        return true;
+    }
+    private static void Occupy(Span<int>Loads,in StageTileRange Tiles,int TileCountX){
+        for(var Y=Tiles.MinimumY;Y<=Tiles.MaximumY;Y++){
+            foreach(ref var Load in Loads.Slice(Y*TileCountX+Tiles.MinimumX,Tiles.MaximumX-Tiles.MinimumX+1)){ Load++; }
         }
     }
     /// <summary>
@@ -459,4 +545,5 @@ public sealed class StageLightSubmissions {
 /// <param name="TileCountX">Forward+ の横のタイル数。</param>
 /// <param name="TileCountY">Forward+ の縦のタイル数。</param>
 /// <param name="TileSizePixels">Forward+ のタイルの一辺（ピクセル）。</param>
-public readonly record struct StageLightPlanInputs(Matrix4x4 ViewProjection,Matrix4x4 InvertibleViewProjection,Vector3 CameraPosition,int Width,int Height,int TileCountX,int TileCountY,int TileSizePixels);
+/// <param name="LightsIndirectly">描画物の発光が、間接光でも数えられるか。null なら間接光は動いていない。</param>
+public readonly record struct StageLightPlanInputs(Matrix4x4 ViewProjection,Matrix4x4 InvertibleViewProjection,Vector3 CameraPosition,int Width,int Height,int TileCountX,int TileCountY,int TileSizePixels,Func<int,Vector3,bool>?LightsIndirectly=null);

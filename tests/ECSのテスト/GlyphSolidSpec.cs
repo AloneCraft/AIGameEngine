@@ -64,6 +64,11 @@ public sealed class GlyphSolidSpec {
         Assert.Equal(0.75f,Places[2].X,3);
         Assert.Equal(-0.5f,Places[3].X,3);
         Assert.Equal(1f,Places[0].Y-Places[3].Y,3);
+        //空の行だけ高さを変えても、全体の中央は動かない
+        var Apart=GlyphSolid.Layout(Atlas,"O\n\nO",TextAlignment.Center,2f);
+        Assert.Equal(3f,Apart[0].Y-Apart[1].Y,3);
+        Assert.Equal(Places[0].Y+Places[3].Y,Apart[0].Y+Apart[1].Y,3);
+        Assert.Equal(2f,GlyphSolid.Layout(Atlas,"O\n\nO",TextAlignment.Center)[0].Y-GlyphSolid.Layout(Atlas,"O\n\nO",TextAlignment.Center)[1].Y,3);
         Assert.Null(Atlas.TryGetGlyph(' ',out var Space)?GlyphSolid.Build(Atlas,Space):null);
     }
 

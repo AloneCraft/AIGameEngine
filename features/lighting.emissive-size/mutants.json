@@ -1,0 +1,72 @@
+[
+  {
+    "id": "flat-grows",
+    "breaks": "薄い物が、横へ太って見える",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "return abs(d) * scale <= max(0.03, mesh.VoxelSize * scale) && (d <= 0.0 || dot(normal, localDirection) <= 0.0);",
+    "replace": "return true;",
+    "caughtBy": [
+      "cards"
+    ]
+  },
+  {
+    "id": "ray-lifted",
+    "breaks": "光線を、面の真上へ持ち上げた所から出す",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "if (reach <= 1e-3)",
+    "replace": "if (reach >= 0.0)",
+    "caughtBy": [
+      "cards"
+    ]
+  },
+  {
+    "id": "stops-early",
+    "breaks": "4 m より先の光る物を見ない",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "                SurfaceHit hit = TraceSurface(start, direction, voxelSize * 0.25, Trace.x, 64);\n",
+    "replace": "                SurfaceHit hit = TraceSurface(start, direction, voxelSize * 0.25, 4.0, 64);\n",
+    "caughtBy": [
+      "cards"
+    ]
+  },
+  {
+    "id": "under-surface",
+    "breaks": "面の下の方向に、近くの点の光を入れる",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "radiance = OwnRadiance(p, n);",
+    "replace": "radiance = CacheLookup(p + n * 0.25, direction, 1u).rgb;",
+    "caughtBy": [
+      "cards"
+    ]
+  },
+  {
+    "id": "field-grows",
+    "breaks": "全体の距離の場で、薄い物が太る",
+    "file": "assets/Shaders/GlobalDistanceField.hlsl",
+    "find": "max(MeshDistance(mesh, local) * item.DistanceScale, BoxDistance(mesh, item.WorldToLocal0.xyz, item.WorldToLocal1.xyz, item.WorldToLocal2.xyz, local))",
+    "replace": "MeshDistance(mesh, local) * item.DistanceScale",
+    "caughtBy": [
+      "cards"
+    ]
+  },
+  {
+    "id": "walls-open",
+    "breaks": "光線が、物に当たらず通り抜ける",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "if (Touches(item, mesh, q, d, localDirection))",
+    "replace": "if (false && Touches(item, mesh, q, d, localDirection))",
+    "caughtBy": [
+      "leaks"
+    ]
+  },
+  {
+    "id": "probe-weight",
+    "breaks": "プローブ式で、読み飛ばした方向の分を足さない",
+    "file": "assets/Shaders/GlobalIllumination.hlsl",
+    "find": " * (float)(CaptureSampleStride * CaptureSampleStride);",
+    "replace": ";",
+    "caughtBy": [
+      "probes"
+    ]
+  }
+]

@@ -1,6 +1,7 @@
 using System.Numerics;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Pipeline;
+using CSharpGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
@@ -27,7 +28,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>記述子の置き場で、混ぜる描画の画像（距離、色の写し、書く色）が始まる位置。影の画像の次。</summary>
     private const int BlendDescriptorBase=ShadowAtlasEnvironmentSlot+1;
     private const int BlendDescriptorCount=3;
-    private static readonly string[]SurfaceEntries=["SurfacePSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","ParticleMeshVSMain","ParticleMeshPSMain","GasVSMain","GasPSMain","LiquidPSMain"];
+    private static readonly string[]SurfaceEntries=["SurfacePSMain","ValuesPSMain","SurfaceValuesPSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","ParticleMeshVSMain","ParticleMeshPSMain","GasVSMain","GasPSMain","LiquidPSMain"];
     private Dictionary<string,byte[]>SurfaceBytecodes=[];
     private StageSurface?[]MaterialSurfaces=[];
     private StageSurfaceData[]MaterialSurfaceData=[];
@@ -62,9 +63,11 @@ public sealed unsafe partial class StageRenderer {
     }
     private StageSurface?SurfaceOf(int ObjectIndex)=>this.MaterialSurfaces[this.ObjectMaterialIndices[ObjectIndex]];
     private bool BlendsWithScene(int ObjectIndex)=>this.SurfaceOf(ObjectIndex) is{ BlendsWithScene:true };
-    /// <summary>間接光と距離場に入れる物体か。完全に隠した物と、混ぜる表面は入れない。</summary>
+    /// <summary>影を落とす物か。混ぜる表面は落とさないが、体積は濃さに応じて落とす。</summary>
+    private bool CastsShadow(int ObjectIndex)=>!this.ObjectNoShadow[ObjectIndex]&&(!this.BlendsWithScene(ObjectIndex)||this.FillsVolume(ObjectIndex));
+    /// <summary>間接光と距離場に入れる物体か。完全に隠した物、間接光に関わらない物、混ぜる表面は入れない。</summary>
     private void RefreshObjectInScene(int ObjectIndex)=>
-        this.ObjectInScene[ObjectIndex]=this.ObjectActive[ObjectIndex]&&!(this.ObjectHiddenFromView[ObjectIndex]&&this.ObjectNoShadow[ObjectIndex])&&!this.BlendsWithScene(ObjectIndex);
+        this.ObjectInScene[ObjectIndex]=this.ObjectActive[ObjectIndex]&&!this.ObjectNoIndirectLight[ObjectIndex]&&!(this.ObjectHiddenFromView[ObjectIndex]&&this.ObjectNoShadow[ObjectIndex])&&!this.BlendsWithScene(ObjectIndex);
     /// <summary>材質の値と画像を差し替える。画像は中身で共有するので、同じ画像なら GPU へ送り直さない。</summary>
     public void SetMaterial(int MaterialIndex,StageMaterialCreateInfo Material){
         this.ThrowIfDisposed();
@@ -229,6 +232,8 @@ public sealed unsafe partial class StageRenderer {
             if(!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]||this.SurfaceOf(ObjectIndex) is not{ BlendsWithScene:true }Surface){ continue; }
             if(Surface.Program is null&&Surface.Opacity<=0f&&Surface.Refraction<=0f&&Surface.Blend==StageSurfaceBlend.Decal){ continue; }
             var Decal=Surface.Blend==StageSurfaceBlend.Decal;
+            // 画面全体を置き換える材質は、物体には塗らない。
+            if(Surface.Program is{ Program.Document.Blend:MaterialProgramBlend.Screen }){ continue; }
             if(Surface.Program is{ }Inputs){ Refracts|=Inputs.Program.Document.ReadsScene; } else { Refracts|=!Decal&&Surface.Refraction>0f; }
             var Centre=Vector3.Transform(this.MeshBoundsCentres[this.ObjectMeshIndices[ObjectIndex]],this.ObjectTransforms[ObjectIndex]);
             this.BlendedObjects.Add((ObjectIndex,Decal?float.PositiveInfinity:Vector3.Distance(Centre,Eye)));
@@ -274,7 +279,7 @@ public sealed unsafe partial class StageRenderer {
                 BoundProgram=Program;
                 this.CommandList->SetPipelineState(Program>0?this.ProgramPipeline(Wanted,Program):this.ResolvePipelineState(Wanted));
             }
-            if(ObjectIndex>=0){ this.DrawPlainMesh(ObjectIndex); } else { this.DrawEffect(this.VisibleEffects[-1-ObjectIndex]); }
+            if(ObjectIndex<0){ this.DrawEffect(this.VisibleEffects[-1-ObjectIndex]); } else if(this.FillsVolume(ObjectIndex)){ this.DrawVolume(ObjectIndex); } else { this.DrawPlainMesh(ObjectIndex); }
         }
         this.BlendedObjectsLastFrame=this.BlendedObjects.Count;
         Barriers[0]=D3D12_RESOURCE_BARRIER.InitTransition(this.HdrColorBuffer,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_RENDER_TARGET);

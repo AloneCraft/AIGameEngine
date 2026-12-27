@@ -22,7 +22,7 @@ internal static partial class AssetCatalogEmitter {
     internal static readonly DiagnosticDescriptor MissingAsset=new(
         id:"SCENE208",
         title:"A scene refers to an asset file that does not exist",
-        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png, .jpg, .hdr, .dds, .json, .cgeui, .cgeuitheme, .cgeplaces or .cgesurface with this path)",
+        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png, .jpg, .hdr, .dds, .json, .cgeui, .cgeuitheme, .cgeplaces, .cgehair, .cgecloth, .cgesurface or .cgecompute with this path)",
         category:"CSharpGameEngine.Entities.CodeGen",
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
@@ -86,8 +86,14 @@ internal static partial class AssetCatalogEmitter {
             ".json" or ".cgemap" or ".cgetileset" or ".cgeui" or ".cgeuitheme"=>"JsonAsset",
             // たくさん置く形の、置き方の並び。
             ".cgeplaces"=>"PlacementsAsset",
+            // 毛筋の並び。
+            ".cgehair"=>"HairStrandsAsset",
+            // 体に付いた布。
+            ".cgecloth"=>"ClothGarmentAsset",
             // 表面を求める計算。
             ".cgesurface"=>"MaterialProgramAsset",
+            // GPU の計算。
+            ".cgecompute"=>"ComputeProgramAsset",
             DataAssetExtension=>DataAssetKind,
             _=>null,
         };
