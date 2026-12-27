@@ -34,6 +34,9 @@
     <_CgeWindowsDefault Condition="'$(CgePlatform)' == 'Windows' and '$(DesignTimeBuild)' != 'true'">true</_CgeWindowsDefault>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SelfContained Condition="'$(SelfContained)' == '' and '$(CgePlatform)' == 'Windows'">false</SelfContained>
+    <!-- The .NET SDK adds the C# projections of the Windows Runtime (25 MB in every output folder) to a net10.0-windows10.0 project. The
+         engine calls Win32 and D3D12 through TerraFX and does not use them. A game that uses Windows.* types sets this to true. -->
+    <IncludeWindowsSDKRefFrameworkReferences Condition="'$(IncludeWindowsSDKRefFrameworkReferences)' == ''">false</IncludeWindowsSDKRefFrameworkReferences>
     <IsPackable>false</IsPackable>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath Condition="'$(CompilerGeneratedFilesOutputPath)' == ''">$(BaseIntermediateOutputPath)Generated</CompilerGeneratedFilesOutputPath>

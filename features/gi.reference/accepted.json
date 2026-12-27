@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-27T04:13:46Z",
+  "sourceFingerprint": "9a7e69a4792df1ad869853d8bb60919ae983c0e45120fb3a090aa489275c0db7",
+  "freezeFingerprint": "fc8e8adf8f45dc488b967632bc1aab064f30ccb1b590a0e23512f4405c5e87b7",
+  "checks": [
+    "build",
+    "analytic",
+    "tools",
+    "scenes",
+    "repeat",
+    "scorecard"
+  ],
+  "mutants": [
+    "lose-light",
+    "count-panel-twice",
+    "same-noise-in-batches",
+    "natural-log",
+    "flip-power",
+    "skip-unknown-parts",
+    "float-before-subtract",
+    "person-does-not-bounce",
+    "noise-by-thread",
+    "judge-background"
+  ]
+}

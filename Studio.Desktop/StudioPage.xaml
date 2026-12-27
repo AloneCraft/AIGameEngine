@@ -431,10 +431,10 @@
                         <ui:UiIcon Kind="ai"/><TextBlock Grid.Column="1" Text="AI の変更を確認" Style="{StaticResource UiTitleText}"/>
                     </Grid>
                     <Border x:Name="ReviewContent"/>
-                    <Grid ColumnSpacing="2">
+                    <Grid ColumnSpacing="2" MaxWidth="{ThemeResource UiDialogTwo}">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Button x:Name="RejectReviewButton" ui:Ui.Icon="close" ui:Ui.Label="却下" Click="RejectReview"/>
-                        <Button x:Name="ApplyReviewButton" Grid.Column="1" Style="{StaticResource UiPrimary}" ui:Ui.Icon="check" ui:Ui.Label="選択したファイルに適用" Click="ApplyReview"/>
+                        <Button x:Name="RejectReviewButton" Style="{StaticResource UiDialogButton}" ui:Ui.Icon="close" ui:Ui.Label="却下" Click="RejectReview"/>
+                        <Button x:Name="ApplyReviewButton" Grid.Column="1" Style="{StaticResource UiDialogPrimary}" ui:Ui.Icon="check" ui:Ui.Label="選択したファイルに適用" Click="ApplyReview"/>
                     </Grid>
                 </StackPanel>
             </ScrollViewer>
@@ -449,11 +449,11 @@
                 <ui:UiIcon Kind="cube"/><TextBlock Grid.Column="1" Text="保存していない地図" Style="{StaticResource UiTitleText}"/>
             </Grid>
             <TextBlock x:Name="MapAskText" Margin="4" TextWrapping="Wrap"/>
-            <Grid ColumnSpacing="2">
+            <Grid ColumnSpacing="2" MaxWidth="{ThemeResource UiDialogThree}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Button x:Name="MapAskCancel" ui:Ui.Icon="close" ui:Ui.Label="やめる" Click="CancelMapAsk"/>
-                <Button x:Name="MapAskDiscard" Grid.Column="1" ui:Ui.Icon="forward" ui:Ui.Label="破棄して切り替える" Click="DiscardMapAndGo"/>
-                <Button x:Name="MapAskSave" Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="save" ui:Ui.Label="保存して切り替える" Click="SaveMapAndGo"/>
+                <Button x:Name="MapAskCancel" Style="{StaticResource UiDialogButton}" ui:Ui.Icon="close" ui:Ui.Label="やめる" Click="CancelMapAsk"/>
+                <Button x:Name="MapAskDiscard" Grid.Column="1" Style="{StaticResource UiDialogButton}" ui:Ui.Icon="forward" ui:Ui.Label="破棄して切り替える" Click="DiscardMapAndGo"/>
+                <Button x:Name="MapAskSave" Grid.Column="2" Style="{StaticResource UiDialogPrimary}" ui:Ui.Icon="save" ui:Ui.Label="保存して切り替える" Click="SaveMapAndGo"/>
             </Grid>
         </StackPanel>
     </Grid>

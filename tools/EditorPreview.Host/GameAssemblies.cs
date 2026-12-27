@@ -53,12 +53,12 @@ internal sealed class GameAssemblies {
         return (File.ReadAllBytes(AssemblyPath),File.Exists(Symbols)?File.ReadAllBytes(Symbols):[]);
     }
     /// <param name="AssemblyPath">ビルドしたゲームの dll。参照する dll を、この隣から読む。</param>
-    internal static GameAssemblies Load(string AssemblyPath,byte[]Assembly,byte[]Symbols){
+    internal static GameAssemblies Load(string AssemblyPath,byte[]Assembly,byte[]Symbols,bool Collectible=true){
         var Engine=EngineFor(AssemblyPath);
-        GameContext Context=new(Engine);
+        GameContext Context=new(Engine,Collectible);
         try { return new(Context,Engine,Assembly,Symbols); }
         catch {
-            Context.Unload();
+            if(Collectible){ Context.Unload(); }
             throw;
         }
     }
@@ -91,7 +91,7 @@ internal sealed class GameAssemblies {
         });
     }
 
-    private sealed class GameContext(EngineContext Engine):AssemblyLoadContext("CSharpGameEngine.RuntimeView",isCollectible:true) {
+    private sealed class GameContext(EngineContext Engine,bool Collectible):AssemblyLoadContext("CSharpGameEngine.RuntimeView",Collectible) {
         protected override Assembly?Load(AssemblyName Name)=>Engine.Find(Name);
         protected override nint LoadUnmanagedDll(string Name)=>Engine.FindUnmanaged(Name) is { }Found?this.LoadUnmanagedDllFromPath(Found):0;
     }

@@ -24,7 +24,7 @@ public sealed class FractureCooker:IAssetCooker {
     public IReadOnlyList<string> InputExtensions=>[".json"];
     public CookResult Cook(CookRequest Request){
         var SceneName=Path.GetFileName(Request.InputPath);
-        var Scenes=new CookScenes(Request.ProjectDirectory);
+        var Scenes=Request.Scenes;
         List<string>Messages=[];
         if(!DestructibleScene.TryRead(Scenes,Request.InputPath,Request.ProjectDirectory,Messages,out var Sources,out var Error)){ return CookResult.Failure(Error); }
         if(Sources.Count==0){

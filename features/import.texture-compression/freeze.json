@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/import.texture-compression/feature.json": "68c91b2dc09fbb6802bc56b1870ae657a0e0bab2948efb2621de357b5310cc01",
+    "tests/取り込みのテスト/TextureBlockEncoderSpec.cs": "8abfc7eb06a4dc7d57d57f7d2c10c87b85f4f1d86ddf3c8fb1ffa7a841f33c83"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T08:47:53Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/import.texture-compression/feature.json",
+        "tests/取り込みのテスト/TextureBlockEncoderSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T08:56:05Z",
+      "mode": "existing",
+      "reason": "試験の誤りを直した（急な色の変化の小さい画像の下限は 22 dB、法線でない試験画像では法線の X と Y だけを比べる）。上下左右を逆にした画像と、白黒だけの区画の確認を加えた",
+      "changedFiles": [
+        "tests/取り込みのテスト/TextureBlockEncoderSpec.cs"
+      ]
+    }
+  ]
+}

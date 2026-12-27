@@ -3,6 +3,8 @@ namespace CSharpGameEngine.Content;
 public sealed record ImageData(int Width,int Height,string MediaType,byte[]EncodedBytes);
 public sealed record TextureMipData(int Width,int Height,byte[]Pixels);
 public sealed record TextureOutputData(bool Srgb,TextureMipData[]Levels);
+/// <summary>区画に詰めた画像。<see cref="TextureMipData.Pixels"/> は区画の並び。</summary>
+public sealed record CompressedTextureData(bool Srgb,TextureBlockFormat Format,TextureMipData[]Levels);
 /// <summary>サイズ上限のあるエンジン所有ペイロード。Imageを読み込んでもデコードやGPUテクスチャの割り当ては行わない。</summary>
 public static class ImageArtifactCodec {
     public static RuntimeAssetCodec<ImageData>CreateImageRuntimeCodec()=>new(Kind=>Kind==ContentArtifactKind.Image,
@@ -38,9 +40,51 @@ public static class ImageArtifactCodec {
         if(Stream.Length>MaximumBytes){ throw new InvalidDataException("Texture exceeds payload bound."); }
         return Stream.ToArray();
     }
+    public const uint TextureMagic=0x31544743,CompressedTextureMagic=0x32544743;
+    public static byte[]WriteCompressedTexture(CompressedTextureData Texture){
+        if(!Enum.IsDefined(Texture.Format)||Texture.Levels is null||Texture.Levels.Length is <1 or >14){ throw new InvalidDataException("Invalid compressed texture."); }
+        using var Stream=new MemoryStream();using var Writer=new BinaryWriter(Stream,Encoding.UTF8,true);
+        Writer.Write(CompressedTextureMagic);Writer.Write(Texture.Srgb);Writer.Write((byte)Texture.Format);Writer.Write(Texture.Levels.Length);
+        var PreviousWidth=0;var PreviousHeight=0;
+        foreach(var Level in Texture.Levels){
+            CheckLevel(Level.Width,Level.Height,ref PreviousWidth,ref PreviousHeight);
+            if(Level.Pixels.Length!=TextureBlocks.ByteLength(Texture.Format,Level.Width,Level.Height)){ throw new InvalidDataException("Invalid compressed mip length."); }
+            Writer.Write(Level.Width);Writer.Write(Level.Height);Writer.Write(Level.Pixels.Length);Writer.Write(Level.Pixels);
+        }
+        if(Stream.Length>MaximumBytes){ throw new InvalidDataException("Texture exceeds payload bound."); }
+        return Stream.ToArray();
+    }
+    /// <summary>区画に詰めた画像は、RGBA8 の段へ戻して返す。</summary>
+    private static TextureOutputData ReadCompressedTexture(ReadOnlySpan<byte>Payload){
+        using var Stream=Open(Payload);using var Reader=new BinaryReader(Stream,Encoding.UTF8,true);
+        Reader.ReadInt32();
+        var Flag=Reader.ReadByte();if(Flag>1){ throw new InvalidDataException("Invalid colour encoding."); }
+        var Format=(TextureBlockFormat)Reader.ReadByte();if(!Enum.IsDefined(Format)){ throw new InvalidDataException("Unknown block format."); }
+        var Count=Reader.ReadInt32();if(Count is <1 or >14){ throw new InvalidDataException("Invalid mip count."); }
+        var Levels=new TextureMipData[Count];
+        var PreviousWidth=0;var PreviousHeight=0;long Total=0;
+        for(var I=0;I<Count;I++){
+            if(Stream.Length-Stream.Position<12){ throw new InvalidDataException("Truncated texture payload."); }
+            var Width=Reader.ReadInt32();var Height=Reader.ReadInt32();CheckLevel(Width,Height,ref PreviousWidth,ref PreviousHeight);var Length=Reader.ReadInt32();
+            if(Length!=TextureBlocks.ByteLength(Format,Width,Height)||Length>Stream.Length-Stream.Position){ throw new InvalidDataException("Invalid mip length."); }
+            // 戻した後の大きさにも、同じ上限をかける。
+            Total+=(long)Width*Height*4;if(Total>MaximumBytes){ throw new InvalidDataException("Texture exceeds payload bound."); }
+            Levels[I]=new(Width,Height,TextureBlocks.Decode(Format,Reader.ReadBytes(Length),Width,Height));
+        }
+        if(Stream.Position!=Stream.Length){ throw new InvalidDataException("Trailing texture payload."); }
+        return new(Flag==1,Levels);
+    }
+    private static void CheckLevel(int Width,int Height,ref int PreviousWidth,ref int PreviousHeight){
+        ValidateSize(Width,Height);
+        if(PreviousWidth>0&&(Width!=Math.Max(1,PreviousWidth/2)||Height!=Math.Max(1,PreviousHeight/2))){ throw new InvalidDataException("Invalid mip geometry."); }
+        if(PreviousWidth==1&&PreviousHeight==1){ throw new InvalidDataException("Extra mip after 1x1."); }
+        PreviousWidth=Width;PreviousHeight=Height;
+    }
     public static TextureOutputData ReadTexture(ReadOnlySpan<byte>Payload){
         using var Stream=Open(Payload);using var Reader=new BinaryReader(Stream,Encoding.UTF8,true);
-        if(Reader.ReadInt32()!=0x31544743){ throw new InvalidDataException("Unknown texture payload."); }
+        var Magic=Reader.ReadUInt32();
+        if(Magic==CompressedTextureMagic){ return ReadCompressedTexture(Payload); }
+        if(Magic!=TextureMagic){ throw new InvalidDataException("Unknown texture payload."); }
         var Flag=Reader.ReadByte();if(Flag>1){ throw new InvalidDataException("Invalid colour encoding."); }
         var Count=Reader.ReadInt32();if(Count is <1 or >14){ throw new InvalidDataException("Invalid mip count."); }
         var Levels=new TextureMipData[Count];
