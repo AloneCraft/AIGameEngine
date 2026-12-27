@@ -70,7 +70,7 @@ internal static class 振り返り {
         本命の作り方 作り方=new(統計,new(根,全国.母,全国.年金));
         var 住民=new 人口[人口の数];
         Parallel.For(0,人口の数,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>住民[番]=作り方.作る((ulong)番+1));
-        return (住民,new(根,統計,"2005","2003-2007","2007"),統計,所得の年);
+        return (住民,new(根,統計,"2005","2003-2007","2007",決まり.始めの年の件数(2010)),統計,所得の年);
     }
 
     private static (string 母,string 年金)全国の表(string 所){

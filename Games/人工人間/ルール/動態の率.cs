@@ -29,9 +29,14 @@ internal sealed class 動態の率 {
     internal readonly 在学の決まり 在学;
 
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間、在学の年は就業構造基本調査の年。どれも、始めの日より前に分かっていた表を使う。</summary>
-    internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017",string 在学の年="2017"){
+    /// <param name="始めの年の件数">始めの年の、市の出生と死亡の件数。渡すと、率の年齢の形はそのままで、高さだけを、始めの日の住民に掛けた時にこの件数になるように直す［推奨］。</param>
+    internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017",string 在学の年="2017",(int 出生,int 死亡)? 始めの年の件数=null){
         this.在学=new(根,在学の年);
         this.死力=[死力を作る(根,0,死亡の年),死力を作る(根,1,死亡の年)];
+        if(始めの年の件数 is var (_,亡くなった数)){
+            var 見込んだ数=Enumerable.Range(0,2).Sum(性=>統計.年齢[性].Select((人,齢)=>人*(1-Math.Exp(-this.死力[性][齢]))).Sum());
+            foreach(var 力 in this.死力){ 掛ける(力,亡くなった数/見込んだ数); }
+        }
         this.純移動を読む(根);
         for(var 性=0;性<2;性++){
             for(var 齢=0;齢<=死亡の最高;齢++){ this.死亡[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]/12))); }
@@ -43,6 +48,10 @@ internal sealed class 動態の率 {
             var 組=this.出生.AsSpan(区*5,5);
             var 倍=元[区]*5/合計(組);
             foreach(ref var 値 in 組){ 値*=倍; }
+        }
+        if(始めの年の件数 is var (生まれた数,_)){
+            var 見込んだ数=this.出生.Select((率,番)=>率*統計.年齢[1][産む最低+番]).Sum();
+            掛ける(this.出生,生まれた数/見込んだ数);
         }
         // 始めの日の、女性のうち有配偶の割合。
         var 割合=なめらかにする([..Enumerable.Range(0,7).Select(区=>統計.配偶関係[1][区][(int)配偶.有配偶]/統計.配偶関係[1][区].Sum())]);

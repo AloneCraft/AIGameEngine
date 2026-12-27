@@ -119,9 +119,12 @@ internal static class 書き出し {
 
     /// <summary>5 年前の国勢調査で同じ年齢だった人たちの、未婚の数と、配偶関係の分かる人の数。未婚の人が 5 年でどれだけ結婚したかを計算するのに使う。</summary>
     internal static IEnumerable<(string 名,string 文)>未婚の変化(DuckDBConnection 線){
-        const string 前="国勢調査2005_年齢と配偶関係",後="国勢調査2010_年齢と配偶関係";
-        var 行=庫.行(線,$"with 組 as(select 資料,性,年齢の下限,sum(値) filter(配偶関係='未婚') 未婚,sum(値) filter(配偶関係 in('未婚','有配偶','死別','離別')) 分かる人 from そろえ.値 where 資料 in({庫.文字(前)},{庫.文字(後)}) and 性<>'総数' and 年齢の種類='区間' and 年齢の上限-年齢の下限=5 and coalesce(国籍,'国籍総数')='国籍総数' and 数えた物='人' group by all) select 性,今.年齢の下限,前.未婚,前.分かる人,今.未婚,今.分かる人 from 組 前 join 組 今 using(性) where 前.資料={庫.文字(前)} and 今.資料={庫.文字(後)} and 今.年齢の下限=前.年齢の下限+5 and 今.年齢の下限<60 order by 性='女',今.年齢の下限");
-        yield return ("2010年/一宮市/未婚の変化_2005-2010.csv","性,後の年齢の下限,前の未婚,前の分かる人,後の未婚,後の分かる人\n"+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n")));
+        foreach(var (先,前の年,後の年) in ((string,int,int)[])[("2010年/一宮市",2005,2010),("一宮市",2015,2020)]){
+            var (前,後)=(庫.文字($"国勢調査{前の年}_年齢と配偶関係"),庫.文字($"国勢調査{後の年}_年齢と配偶関係"));
+            var 行=庫.行(線,$"with 組 as(select 資料,性,年齢の下限,sum(値) filter(配偶関係='未婚') 未婚,sum(値) filter(配偶関係 in('未婚','有配偶','死別','離別')) 分かる人 from そろえ.値 where 資料 in({前},{後}) and 性<>'総数' and 年齢の種類='区間' and 年齢の上限-年齢の下限=5 and coalesce(国籍,'国籍総数')='国籍総数' and 数えた物='人' group by all) select 性,今.年齢の下限,前.未婚,前.分かる人,今.未婚,今.分かる人 from 組 前 join 組 今 using(性) where 前.資料={前} and 今.資料={後} and 今.年齢の下限=前.年齢の下限+5 and 今.年齢の下限<60 order by 性='女',今.年齢の下限");
+            if(行.Count==0){ continue; }
+            yield return ($"{先}/未婚の変化_{前の年}-{後の年}.csv","性,後の年齢の下限,前の未婚,前の分かる人,後の未婚,後の分かる人\n"+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n")));
+        }
     }
 
     /// <summary>数でない所が全部同じ時に、数の最も大きい外れ（大きさとの割合）を返す。形が違えば無限大。</summary>

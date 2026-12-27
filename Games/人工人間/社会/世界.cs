@@ -7,7 +7,7 @@ namespace 人工人間.社会;
 internal static class 決まり {
     internal static readonly string 統計の根=見つける();
     internal static readonly 人口の統計 統計=new(統計の根);
-    internal static readonly 動態の率 率=new(統計の根,統計);
+    internal static readonly 動態の率 率=new(統計の根,統計,始めの年の件数:始めの年の件数(2020));
     internal static readonly 遺伝の決まり 遺伝=遺伝の決まり.無関係;
     private static readonly List<版>版の一覧=[];
 
@@ -25,6 +25,12 @@ internal static class 決まり {
 
     /// <summary>1 人の 1 か月に 1 つのくじ。動く順番や、並べる本数に左右されない。</summary>
     internal static 乱数 くじ(ulong 種,ulong 用途,int 番号,int 月)=>new(種,用途,(ulong)番号<<32|(uint)月);
+
+    /// <summary>始めの年の、市の出生と死亡の件数（人口動態調査）。その年の行だけを読む。</summary>
+    internal static (int 出生,int 死亡)始めの年の件数(int 年){
+        var 行=File.ReadLines(Path.Combine(統計の根,"一宮市","年ごとの出生と死亡.csv")).Single(行=>行.StartsWith($"{年},",StringComparison.Ordinal)).Split(',');
+        return (int.Parse(行[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture));
+    }
 
     private static string 見つける(){
         for(var 所=new DirectoryInfo(AppContext.BaseDirectory);所 is not null;所=所.Parent){
@@ -155,7 +161,7 @@ internal sealed class 世界:IDisposable {
     /// <summary>
     /// 選ぶ版の、子を持つかの定数を決める。始めの日の形から二分法で決めた値で下見の世界を作り、24 か月動かす。下見の中では、毎月、
     /// 一緒に住む夫婦の妻について「率の版ならこの人たちに生まれる見込みの和」と「選ぶ版で生まれる見込みの和」を比べ、定数を少しずつ動かす。
-    /// 始めの日の、望む子の数は、今いる子の数と関係なくくじで決めるので、始めの日の形で合わせた定数は、動き始めると合わなくなるため［仮定］。
+    /// 始めの日の後に結婚する夫婦は、始めの日の夫婦と、子の数や望みの形が違うため［仮定］。
     /// </summary>
     private static int[]? 下見の定数(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,筋書き 筋書き){
         if(!選ぶ){ return null; }
@@ -186,6 +192,7 @@ internal sealed class 世界:IDisposable {
             子の数[母]++;
         }
         var 人=new Entity[人口.人.Length];
+        var 好み=始めの好み(人口,子の数,最後の出産,率,種);
         var 大学院の見込み=率.在学.見込み(人口);
         for(var 番=0;番<人.Length;番++){
             ref readonly var 元=ref 人口.人[番];
@@ -197,9 +204,8 @@ internal sealed class 世界:IDisposable {
             var (仕事,学び)=始めの仕事(元,大学院);
             // 作り方は、年金を受け取らない高齢者も作る。暮らしの決まりでは、年金の年齢の人には全員に年金があるとする［仮定］。
             if(元.年齢>=暮らしの決まり.年金の年齢&&仕事.月の年金==0){ 仕事.月の年金=お金の決まり.月の年金(仕事.月の収入); }
-            乱数 好みのくじ=new(種,用途.好み,(ulong)番);
             乱数 価値観のくじ=new(種,用途.始めの価値観,(ulong)番);
-            人[番]=World.Create(new 身元{ 番号=番,父=元.父,母=元.母,生まれた月=生まれた月[番],性=元.性 },new 暮らし{ 家=this.家[元.世帯],役=(byte)元.役,配偶=(byte)元.配偶,世帯主=元.世帯主,別居=元.別居 },new 出産{ 最後の月=最後の出産[番],子の数=子の数[番] },遺伝[番],仕事,学び,default(理由),結婚の決まり.作る(元.性,ref 好みのくじ),default(交際),価値観の決まり.始めの値(元.年齢,ref 価値観のくじ));
+            人[番]=World.Create(new 身元{ 番号=番,父=元.父,母=元.母,生まれた月=生まれた月[番],性=元.性 },new 暮らし{ 家=this.家[元.世帯],役=(byte)元.役,配偶=(byte)元.配偶,世帯主=元.世帯主,別居=元.別居 },new 出産{ 最後の月=最後の出産[番],子の数=子の数[番] },遺伝[番],仕事,学び,default(理由),好み[番],default(交際),価値観の決まり.始めの値(元.年齢,ref 価値観のくじ));
         }
         // 相手と、次の人は、全員を作った後でつなぐ。
         for(var 番=0;番<人.Length;番++){
@@ -220,14 +226,55 @@ internal sealed class 世界:IDisposable {
         long 残高=0;
         for(var 番=0;番<this.家.Length;番++){ 残高+=World.財布を読む(this.家[番]).残高; }
         // 始めの残高は、市の外から来たとして数え始める。
-        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録,始めの年=始めの年,版=決まり.登録(new(始めの年,率,暮らしの数字,選ぶ){ 子を持つ=子を持つ??子を持つを校正する(人口,子の数,最後の出産,率,種),合わせる=合わせる,筋書き=筋書き }),外=-残高 });
+        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録,始めの年=始めの年,版=決まり.登録(new(始めの年,率,暮らしの数字,選ぶ){ 子を持つ=子を持つ??子を持つを校正する(人口,好み,子の数,最後の出産,率),合わせる=合わせる,筋書き=筋書き }),外=-残高 });
+    }
+
+    /// <summary>子のいない妻が、子を望んでいたとみなし始める年齢［仮定。2005 年頃の平均初婚年齢に近い値］。</summary>
+    private const int 望み始める年齢=28;
+
+    /// <summary>
+    /// 始めの日の好み。夫婦の望む子の数だけは、今いる子の数と、最後の子が生まれてからの月に合うように引き直す（<see cref="結婚の決まり.望みを引き直す"/>）。
+    /// 子を望む夫婦に子が生まれる率は、「有配偶の率 × 妻の数 ÷ 子を望む妻の数」なので、望む妻の数を数えては引き直すことを、数回くり返して決める。
+    /// </summary>
+    private static 好み[]始めの好み(人口 人口,int[]子の数,int[]最後の出産,動態の率 率,ulong 種){
+        var 好み=new 好み[人口.人.Length];
+        List<int>妻たち=[];
+        for(var 番=0;番<好み.Length;番++){
+            ref readonly var 人=ref 人口.人[番];
+            乱数 くじ=new(種,用途.好み,(ulong)番);
+            好み[番]=結婚の決まり.作る(人.性,ref くじ);
+            if(人.性==1&&人.相手>=0&&人.年齢 is >=動態の率.産む最低 and <=動態の率.産む最高){ 妻たち.Add(番); }
+        }
+        // ［母の年齢 5 歳ごと］有配偶の率に掛ける倍率。始めは、全員が子を望んでいるとする。
+        double[]倍率=[1,1,1,1,1,1,1];
+        for(var 回=0;回<5;回++){
+            var (妻の数,望む数)=(new double[7],new double[7]);
+            foreach(var 番 in 妻たち){
+                ref readonly var 妻=ref 人口.人[番];
+                var 待つ月=(妻.年齢-望み始める年齢)*12;
+                if(子の数[番]>0){ 待つ月=-最後の出産[番]-動態の率.産む間; }
+                var 待った=0.0;
+                for(var 前=0;前<待つ月;前++){
+                    var 齢=妻.年齢-動態の率.産む最低-前/12;
+                    if(齢<0){ break; }
+                    待った+=率.有配偶の出生[齢]/12*倍率[齢/5];
+                }
+                乱数 くじ=new(種,用途.望みの引き直し,(ulong)番);
+                (好み[番].子の希望,好み[妻.相手].子の希望)=結婚の決まり.望みを引き直す(子の数[番],待った,ref くじ);
+                var 組=(妻.年齢-動態の率.産む最低)/5;
+                妻の数[組]++;
+                if(Math.Min(好み[番].子の希望,好み[妻.相手].子の希望)>子の数[番]){ 望む数[組]++; }
+            }
+            for(var 組=0;組<倍率.Length;組++){ 倍率[組]=妻の数[組]/Math.Max(1,望む数[組]); }
+        }
+        return 好み;
     }
 
     /// <summary>
     /// 子を持つかの定数を、母の年齢 5 歳ごとに決める。始めの日の、一緒に住む夫婦のうち今月産める妻について、選ぶ割合 × 妊娠しやすさの和が、
     /// 一緒に住む夫婦の妻すべての、率の版の有配偶の出生（1 か月分）の和に等しくなるように、二分法で探す。率の版と同じく、産んだばかりの人の分を、産める人が受け持つ。
     /// </summary>
-    private static int[]子を持つを校正する(人口 人口,int[]子の数,int[]最後の出産,動態の率 率,ulong 種){
+    private static int[]子を持つを校正する(人口 人口,好み[]好み,int[]子の数,int[]最後の出産,動態の率 率){
         var 結果=new int[7];
         for(var 組=0;組<7;組++){
             List<int>望み=[];
@@ -237,9 +284,7 @@ internal sealed class 世界:IDisposable {
                 if(人.性!=1||人.相手<0||人.年齢<動態の率.産む最低+組*5||人.年齢>=動態の率.産む最低+組*5+5){ continue; }
                 目標+=率.有配偶の出生[人.年齢-動態の率.産む最低]/12;
                 if(-最後の出産[番]<動態の率.産む間){ continue; }
-                乱数 自分=new(種,用途.好み,(ulong)番);
-                乱数 相手=new(種,用途.好み,(ulong)人.相手);
-                望み.Add(Math.Min(結婚の決まり.作る(1,ref 自分).子の希望,結婚の決まり.作る(0,ref 相手).子の希望)-子の数[番]);
+                望み.Add(Math.Min(好み[番].子の希望,好み[人.相手].子の希望)-子の数[番]);
             }
             if(望み.Count==0){ continue; }
             目標/=望み.Count;

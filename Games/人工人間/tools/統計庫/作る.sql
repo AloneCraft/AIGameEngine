@@ -82,7 +82,7 @@ with 値 as(select v.* from 元.値 v join 帳簿.表の形 f on f.資料=v.資�
     from そろえ.軸 where 向き='上' group by 資料,列
 ),
 組 as(
-    select v.資料,v.行,v.列,v.文字,map_concat(coalesce(h.鍵,map{}),coalesce(u.鍵,map{})) 鍵,coalesce(h.持ち主,u.持ち主,'本人') 持ち主,h.所得の持ち主,coalesce(h.再掲,false) or coalesce(u.再掲,false) 再掲
+    select v.資料,v.行,v.列,v.文字,map_concat(coalesce(h.鍵,map{}),coalesce(u.鍵,map{})) 鍵,coalesce(h.持ち主,u.持ち主,'本人') 持ち主,h.所得の持ち主,coalesce(h.再掲,false) or coalesce(u.再掲,false) 再掲,h.鍵['数えた物']<>u.鍵['数えた物'] 食い違い
     from 値 v left join 左 h using(資料,行) left join 上 u using(資料,列)
 )
 select g.資料,g.行,g.列,
@@ -114,7 +114,8 @@ select g.資料,g.行,g.列,
         else '読めない' end 状態
 from (select *,文字='X' 秘匿 from 組) g join 帳簿.資料 d on d.資料=g.資料
 -- 見出しの結合で余った空の列と、各歳の生命表の単位の文字。
-where g.文字<>'' and not(g.文字 in('年') and d.調査='生命表')
+-- 平均年齢の行と、割合の列のように、数えた物が食い違う所の「-」は、値ではない。
+where g.文字<>'' and not(g.文字 in('年') and d.調査='生命表') and not(g.文字='-' and coalesce(g.食い違い,false))
 order by 資料,行,列;
 
 -- 1 つの区分が含む最小の単位。表の中で、より細かく分かれていない区分だけを足せば、二重にならない。
