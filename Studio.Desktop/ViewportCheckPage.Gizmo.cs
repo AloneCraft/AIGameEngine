@@ -4,8 +4,8 @@ using AIGameEngine.Editor;
 using CSharpGameEngine.Contracts;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using DrawingPoint=System.Drawing.Point;
-using DrawingSize=System.Drawing.Size;
+using DrawingPoint=AIGameEngine.Editor.ViewportPoint;
+using DrawingSize=AIGameEngine.Editor.ViewportSize;
 
 namespace AIGameEngine.Studio;
 

@@ -9,7 +9,7 @@
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Editor/RenderPreviewHostClient.cs" Link="RenderPreviewHostClient.cs" />
+    <ProjectReference Include="../../Studio.Core/Studio.Core.csproj" />
     <ProjectReference Include="../../Authoring/Authoring.csproj" />
     <ProjectReference Include="../../src/Contracts/Contracts.csproj" />
     <ProjectReference Include="../../tools/Bridge.Hosting/Bridge.Hosting.csproj" />

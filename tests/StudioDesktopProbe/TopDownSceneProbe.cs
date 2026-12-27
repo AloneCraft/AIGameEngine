@@ -4,8 +4,8 @@ using AIGameEngine.Studio;
 using CSharpGameEngine.Contracts;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
-using DrawingPoint=System.Drawing.Point;
-using DrawingSize=System.Drawing.Size;
+using DrawingPoint=AIGameEngine.Editor.ViewportPoint;
+using DrawingSize=AIGameEngine.Editor.ViewportSize;
 
 internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application {
     private Window? Window;

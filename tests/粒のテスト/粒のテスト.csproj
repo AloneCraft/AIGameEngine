@@ -43,6 +43,7 @@
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\src\World\World.csproj" />
     <ProjectReference Include="..\..\src\Kernels\Kernels.csproj" />
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>

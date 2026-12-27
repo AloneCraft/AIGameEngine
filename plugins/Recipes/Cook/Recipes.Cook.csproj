@@ -39,6 +39,7 @@
     <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\..\src\Execution\Execution.csproj" />
     <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\..\src\World\World.csproj" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>作り方のテスト</_Parameter1></AssemblyAttribute>

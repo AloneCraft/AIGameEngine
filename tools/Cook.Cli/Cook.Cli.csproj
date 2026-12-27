@@ -10,8 +10,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Cooking\Cooking.csproj" />
+    <ProjectReference Include="..\Tools.Shared\Tools.Shared.csproj" />
   </ItemGroup>
-  <ItemGroup><Compile Include="../Shared/ThumbnailPng.cs" Link="ThumbnailPng.cs" /></ItemGroup>
   <ItemGroup><PackageReference Include="TerraFX.Interop.Windows" /></ItemGroup>
   <!-- Game builds start this tool while other builds may rebuild it. -->
   <Import Project="..\..\build\CSharpGameEngine.BuildTool.targets" />

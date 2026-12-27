@@ -1,4 +1,3 @@
-using System.Drawing;
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
@@ -7,6 +6,12 @@ using AIGameEngine.Authoring;
 using CSharpGameEngine.Contracts;
 
 namespace AIGameEngine.Editor;
+
+/// <summary>プラットフォーム非依存のビューポート座標（画素単位）。</summary>
+internal readonly record struct ViewportPoint(int X,int Y);
+
+/// <summary>プラットフォーム非依存のビューポート寸法（画素単位）。</summary>
+internal readonly record struct ViewportSize(int Width,int Height);
 
 /// <summary>
 /// 選んだ物の移動・回転・拡縮。つかむ場所の判定と、ドラッグの結果の計算だけを行い、描画は呼び出し側に任せる。
@@ -21,10 +26,10 @@ internal sealed class SceneGizmo {
 
     private readonly List<Handle> Handles=[];
     private RenderPreviewCamera Camera;
-    private Size Size;
+    private ViewportSize Size;
     private Handle? Selected;
     private int Axis=-1;
-    private Point Start;
+    private ViewportPoint Start;
     private float StartAlong;
     private double? LastAngle;
     /// <summary>ドラッグの量。移動は世界の長さ、回転はラジアン、拡縮は倍率 − 1。</summary>
@@ -44,7 +49,7 @@ internal sealed class SceneGizmo {
     internal bool Turning=>this.Axis>=0&&this.Mode=="Rotation";
     internal float Turned=>this.Axis>=0&&this.Mode=="Rotation"?(float)this.Amount:0;
 
-    internal SceneGizmo(Document Doc,Size Size,RenderPreviewCamera Camera){
+    internal SceneGizmo(Document Doc,ViewportSize Size,RenderPreviewCamera Camera){
         this.Camera=Camera;
         this.Size=Size;
         this.Visit(JsonNode.Parse(Doc.Text)!["root"]!.AsObject(),"(root)",Matrix4x4.Identity);
@@ -92,7 +97,7 @@ internal sealed class SceneGizmo {
         var Scale=this.Size.Height/(this.ViewHeight*Local.Z);
         return new(this.Size.Width*.5f+Local.X*Scale,this.Size.Height*.5f-Local.Y*Scale);
     }
-    private Vector3 Ray(Point At){
+    private Vector3 Ray(ViewportPoint At){
         var Scale=this.ViewHeight/Math.Max(1,this.Size.Height);
         return Vector3.Normalize(Vector3.Transform(new Vector3((At.X-this.Size.Width*.5f)*Scale,(this.Size.Height*.5f-At.Y)*Scale,1),this.Orientation));
     }
@@ -137,8 +142,8 @@ internal sealed class SceneGizmo {
     }
 
     internal void Select(string? Id)=>this.Selected=this.Handles.FirstOrDefault(H=>H.Id==Id);
-    internal void SetView(RenderPreviewCamera Camera,Size Size){this.Camera=Camera;this.Size=Size;}
-    internal void PointerDown(Point At){
+    internal void SetView(RenderPreviewCamera Camera,ViewportSize Size){this.Camera=Camera;this.Size=Size;}
+    internal void PointerDown(ViewportPoint At){
         if(this.TryBeginAxis(At)){return;}
         var Cursor=new Vector2(At.X,At.Y);
         this.Selected=this.Handles.Select(H=>(Handle:H,Screen:this.Project(H.World.Translation)))
@@ -148,7 +153,7 @@ internal sealed class SceneGizmo {
 
     // ---- つかむ ----
 
-    private (int Axis,float Angle) Find(Point At){
+    private (int Axis,float Angle) Find(ViewportPoint At){
         var Found=(Axis:-1,Angle:0f);
         if(this.Selected==null||this.Project(this.Origin) is not { } Center){return Found;}
         var Cursor=new Vector2(At.X,At.Y);
@@ -178,13 +183,13 @@ internal sealed class SceneGizmo {
         }
     }
     /// <summary>ポインターの下の軸を調べる。変わったら真を返す。</summary>
-    internal bool PointAt(Point? At){
+    internal bool PointAt(ViewportPoint? At){
         var Next=At is { } Place?this.Find(Place).Axis:-1;
         var Changed=Next!=this.Hover;
         this.Hover=Next;
         return Changed;
     }
-    internal bool TryBeginAxis(Point At){
+    internal bool TryBeginAxis(ViewportPoint At){
         (this.Axis,this.TurnFrom)=this.Find(At);
         this.Start=At;
         this.Amount=0;
@@ -197,7 +202,7 @@ internal sealed class SceneGizmo {
     internal void Cancel(){this.Axis=-1;this.Amount=0;}
 
     /// <summary>ポインターの指す場所の、輪の面の上での角度。輪が真横に近いときは null。</summary>
-    private double? AngleAt(Point At){
+    private double? AngleAt(ViewportPoint At){
         var Normal=this.Direction(this.Axis);
         if(MathF.Abs(Vector3.Dot(Normal,Vector3.Normalize(this.Origin-this.Eye)))<.2f){return null;}
         var Ray=this.Ray(At);
@@ -207,7 +212,7 @@ internal sealed class SceneGizmo {
         return Math.Atan2(Vector3.Dot(Local,this.Direction((this.Axis+2)%3)),Vector3.Dot(Local,this.Direction((this.Axis+1)%3)));
     }
     /// <summary>軸の上で、ポインターの指す線にいちばん近い場所。軸が奥を向いているときは null。</summary>
-    private float? AlongAxis(Point At){
+    private float? AlongAxis(ViewportPoint At){
         var Along=this.Direction(this.Axis);
         var Ray=this.Ray(At);
         var Cos=Vector3.Dot(Along,Ray);
@@ -220,7 +225,7 @@ internal sealed class SceneGizmo {
     // ---- ドラッグ ----
 
     /// <summary>ドラッグを進める。物の見た目に掛ける変換は <see cref="Moved"/>、保存する値は <see cref="Edit"/> で得る。</summary>
-    internal void PointerMove(Point At){
+    internal void PointerMove(ViewportPoint At){
         if(this.Axis<0||this.Selected is not { } H){return;}
         var Drag=new Vector2(At.X-this.Start.X,At.Y-this.Start.Y);
         // 押しただけのわずかなずれでは動かさない。
@@ -302,7 +307,7 @@ internal sealed class SceneGizmo {
         var (At,Turn,Size)=(Vector(Members["Position"],Vector3.Zero),Rotation(Members["Rotation"]),Vector(Members["Scale"],Vector3.One));
         return new(){ObjectId=H.Path,Position=[At.X,At.Y,At.Z],Rotation=[Turn.X,Turn.Y,Turn.Z,Turn.W],Scale=[Size.X,Size.Y,Size.Z]};
     }
-    internal (string Id,string Member,JsonElement Value)? PointerUp(Point At){
+    internal (string Id,string Member,JsonElement Value)? PointerUp(ViewportPoint At){
         this.PointerMove(At);
         var Found=this.Edit();
         this.Cancel();

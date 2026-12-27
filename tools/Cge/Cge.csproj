@@ -13,17 +13,12 @@
     <DefineConstants>$(DefineConstants);CGE_NUMERIC_ADAPTER</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <!-- scene-schema writes C# default values with the generator's own number and angle text. -->
-    <Compile Include="../../src/SceneModel/Json/SceneJson.cs" Link="SceneJson/SceneJson.cs" />
-    <Compile Include="../../src/SceneModel/Json/SceneJsonReader.cs" Link="SceneJson/SceneJsonReader.cs" />
-    <Compile Include="../../src/SceneModel/Json/SceneJsonAngles.cs" Link="SceneJson/SceneJsonAngles.cs" />
-    <Compile Include="../../src/SceneModel/Json/SceneJsonDecimal.cs" Link="SceneJson/SceneJsonDecimal.cs" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Cooking\Cooking.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Import\Import.csproj" />
+    <ProjectReference Include="..\..\src\SceneModel.Json\SceneModel.Json.csproj" />
+    <ProjectReference Include="..\..\src\ShaderCompiler\ShaderCompiler.csproj" />
     <!-- ADR-0023: the bridges' resident-server mode (the serve option after the command name). -->
     <ProjectReference Include="..\Bridge.Hosting\Bridge.Hosting.csproj" />
     <!-- asset-authoring prepares models with Cook.Cli in a process of its own (copied to Cook/ below), never in this one. -->

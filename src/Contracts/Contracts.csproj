@@ -4,7 +4,13 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The shader graph document (ShaderGraph/, formerly its own library) reads and writes JSON. -->
+    <!-- The shader graph document (ShaderGraph/) reads and writes JSON. -->
     <PackageReference Include="System.Text.Json" />
+    <EmbeddedResource Include="..\..\assets\Shaders\Stage\StageSurface.hlsl" LogicalName="Stage.StageSurface.hlsl" Link="Shaders\StageSurface.hlsl" />
+    <EmbeddedResource Include="..\..\assets\Shaders\Stage\MaterialProgramInputs.hlsli" LogicalName="Stage.MaterialProgramInputs.hlsli" Link="Shaders\MaterialProgramInputs.hlsli" />
+    <EmbeddedResource Include="..\..\assets\Shaders\Stage\MaterialProgramEntries.hlsl" LogicalName="Stage.MaterialProgramEntries.hlsl" Link="Shaders\MaterialProgramEntries.hlsl" />
+    <EmbeddedResource Include="..\..\assets\Shaders\Stage\StagePresentationSceneEncoding.hlsli" LogicalName="Stage.StagePresentationSceneEncoding.hlsli" Link="Shaders\StagePresentationSceneEncoding.hlsli" />
+    <EmbeddedResource Include="..\..\assets\Shaders\Stage\StagePresentationColorEncoding.hlsli" LogicalName="Stage.StagePresentationColorEncoding.hlsli" Link="Shaders\StagePresentationColorEncoding.hlsli" />
+    <EmbeddedResource Include="..\..\assets\Shaders\Stage\StagePresentation.hlsl" LogicalName="Stage.StagePresentation.hlsl" Link="Shaders\StagePresentation.hlsl" />
   </ItemGroup>
 </Project>

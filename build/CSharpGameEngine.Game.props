@@ -129,6 +129,7 @@
     <ProjectReference Include="$(CgeEngineSourceRoot)Engine\Engine.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Execution\Execution.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Numerics\Numerics.csproj" />
+    <ProjectReference Include="$(CgeEngineSourceRoot)World\World.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeIncludeDefaultStageShaders)' == 'true'">

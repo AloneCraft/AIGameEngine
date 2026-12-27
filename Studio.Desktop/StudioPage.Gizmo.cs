@@ -5,8 +5,8 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
-using DrawingPoint=System.Drawing.Point;
-using DrawingSize=System.Drawing.Size;
+using DrawingPoint=AIGameEngine.Editor.ViewportPoint;
+using DrawingSize=AIGameEngine.Editor.ViewportSize;
 
 namespace AIGameEngine.Studio;
 

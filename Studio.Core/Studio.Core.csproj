@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>AIGameEngine.Studio</RootNamespace>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Authoring/Authoring.csproj" />
+    <ProjectReference Include="../src/Contracts/Contracts.csproj" />
+    <ProjectReference Include="../tools/Bridge.Hosting/Bridge.Hosting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Studio.Desktop" />
+    <InternalsVisibleTo Include="StudioDesktopProbe" />
+    <InternalsVisibleTo Include="PlayLatencyProbe" />
+  </ItemGroup>
+</Project>

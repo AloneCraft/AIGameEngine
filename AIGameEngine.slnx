@@ -9,9 +9,8 @@
     <File Path="plugins/Destruction/Runtime/Destruction.Runtime.projitems" />
   </Folder>
   <Project Path="Authoring/Authoring.csproj" />
-  <Project Path="Editor/Editor.csproj" />
+  <Project Path="Studio.Core/Studio.Core.csproj" />
   <Project Path="Studio.Desktop/Studio.Desktop.csproj" />
-  <Project Path="tests/StudioProbe/StudioProbe.csproj" />
   <Project Path="tests/StudioDesktopProbe/StudioDesktopProbe.csproj" />
   <Project Path="Mcp/Mcp.csproj" />
   <Project Path="tools/EngineHarness/EngineHarness.csproj" />
@@ -36,6 +35,9 @@
   <Project Path="src/Import/Import.csproj" />
   <Project Path="src/Kernels/Kernels.csproj" />
   <Project Path="src/Numerics/Numerics.csproj" />
+  <Project Path="src/SceneModel.Json/SceneModel.Json.csproj" />
+  <Project Path="src/ShaderCompiler/ShaderCompiler.csproj" />
+  <Project Path="src/World/World.csproj" />
   <Project Path="src/Runtime/Runtime.shproj" />
   <Project Path="src/Windows/Windows.csproj">
     <Platform Project="x64" />
@@ -92,6 +94,7 @@
   <Project Path="tests/粒のテスト/粒のテスト.csproj" />
   <Project Path="tests/UnrealImportのテスト/UnrealImportのテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
+  <Project Path="tools/Tools.Shared/Tools.Shared.csproj" />
   <Project Path="tools/Cge/Cge.csproj" />
   <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />
   <Project Path="tools/GameCompiler/GameCompiler.csproj" />

@@ -38,6 +38,7 @@
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Engine\Engine.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Execution\Execution.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Numerics\Numerics.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\World\World.csproj" />
     <!-- ADR-0079: build the Cook contract for the tool host; it is excluded from runtime lib below. -->
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Cooking\Cooking.csproj" />
     <None Include="build\AIGameEngine.Sdk.props;build\AIGameEngine.Sdk.targets" Pack="true" PackagePath="build\" />
@@ -49,6 +50,7 @@
     <None Include="$(CgeRepositoryRoot)build\CSharpGameEngine.UiContent.targets" Pack="true" PackagePath="build\" />
     <None Include="$(CgeRepositoryRoot)build\PropertyPages\**\*.xaml" Pack="true" PackagePath="build\PropertyPages\" />
     <None Include="$(CgeRepositoryRoot)src\Numerics\**\*.cs" Exclude="$(CgeRepositoryRoot)src\Numerics\bin\**;$(CgeRepositoryRoot)src\Numerics\obj\**" Pack="true" PackagePath="src\Numerics\" />
+    <None Include="$(CgeRepositoryRoot)src\World\**\*.cs" Exclude="$(CgeRepositoryRoot)src\World\bin\**;$(CgeRepositoryRoot)src\World\obj\**" Pack="true" PackagePath="src\World\" />
     <None Include="$(CgeRepositoryRoot)build\CSharpGameEngine.Game.props;$(CgeRepositoryRoot)build\CSharpGameEngine.Game.targets;$(CgeRepositoryRoot)build\CSharpGameEngine.Version.props;$(CgeRepositoryRoot)build\CSharpGameEngine.CgeTool.targets;$(CgeRepositoryRoot)build\CSharpGameEngine.ShaderGraph.targets;$(CgeRepositoryRoot)build\CSharpGameEngine.Effects.targets;$(CgeRepositoryRoot)build\CSharpGameEngine.SceneSchema.targets" Pack="true" PackagePath="build\" />
     <!-- Evaluation-time wildcards: NuGet keeps each file's RecursiveDir under PackagePath. Inside a target, an unqualified %(RecursiveDir) batched
          over the other None items and packed copies under their folders (src\<module>\win-x64\ in 0.1.15). -->
@@ -56,7 +58,7 @@
     <None Include="$(CgeRepositoryRoot)src\Entities\*.cs" Pack="true" PackagePath="src\Entities\" />
     <None Include="$(CgeRepositoryRoot)src\Runtime\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime\**\bin\**;$(CgeRepositoryRoot)src\Runtime\**\obj\**" Pack="true" PackagePath="src\Runtime\" />
     <None Include="$(CgeRepositoryRoot)assets\Fonts\*" Pack="true" PackagePath="assets\Fonts\" />
-    <None Include="$(CgeRepositoryRoot)assets\Shaders\*.cgeshadergraph;$(CgeRepositoryRoot)assets\Shaders\*.cgesubgraph;$(CgeRepositoryRoot)assets\Shaders\*.hlsl;$(CgeRepositoryRoot)assets\Shaders\*.hlsli" Pack="true" PackagePath="assets\Shaders\" />
+    <None Include="$(CgeRepositoryRoot)assets\Shaders\*.cgeshadergraph;$(CgeRepositoryRoot)assets\Shaders\*.cgesubgraph;$(CgeRepositoryRoot)assets\Shaders\**\*.hlsl;$(CgeRepositoryRoot)assets\Shaders\**\*.hlsli" Pack="true" PackagePath="assets\Shaders\" />
   </ItemGroup>
   <!-- Builds the engine libraries, the analyzer and the shader compiler, then adds their outputs to the package. -->
   <!-- These builds use the solution's own properties, so they join the solution's builds instead of making second builds into the

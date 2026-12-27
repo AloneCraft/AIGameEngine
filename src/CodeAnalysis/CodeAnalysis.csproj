@@ -34,6 +34,9 @@
     <Compile Include="..\Contracts\ImageImportSettings.cs" Link="Contracts\ImageImportSettings.cs" />
     <!-- 画面ファイルの {型.項目} の読み方と、近い言葉の探し方。cge ui check と同じ物を使う。 -->
     <Compile Include="..\Engine\Core\Ui\UiTemplate.cs;..\Engine\Core\Ui\UiWords.cs" Link="Ui\%(Filename)%(Extension)" />
+    <Compile Include="..\SceneModel.Json\**\*.cs"
+             Exclude="..\SceneModel.Json\obj\**\*.cs;..\SceneModel.Json\bin\**\*.cs"
+             Link="SceneModel\Json\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\SceneModel\**\*.cs"
              Exclude="..\SceneModel\obj\**\*.cs;..\SceneModel\bin\**\*.cs"
              Link="SceneModel\%(RecursiveDir)%(Filename)%(Extension)" />
@@ -52,9 +55,6 @@
   <ItemGroup>
     <!-- 生成層のモデル(SceneEmitModel/GenerationGate)は internal だが、値等価性が壊れると
          インクリメンタルキャッシュが静かにミスし続けて性能だけが劣化する。テストで直接固定する。 -->
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>エンジンのテスト</_Parameter1>
-    </AssemblyAttribute>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>生成器のテスト</_Parameter1>
     </AssemblyAttribute>

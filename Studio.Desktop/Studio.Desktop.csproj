@@ -28,13 +28,10 @@
              Link="language-server/%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../Authoring/Authoring.csproj" />
+    <ProjectReference Include="../Studio.Core/Studio.Core.csproj" />
     <ProjectReference Include="../src/Import/Import.csproj" />
     <!-- 動いている MCP が DLL をつかんでいる間も Studio を作れるように、StudioSkipMcp=true で外せる。 -->
     <ProjectReference Include="../Mcp/Mcp.csproj" ReferenceOutputAssembly="false" Condition="'$(StudioSkipMcp)' != 'true'" />
-    <Compile Include="../Editor/CodexChat.cs" Link="CodexChat.cs" />
-    <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
-    <!-- 「ゲームと同じ表示」を描く別プロセスと、その呼び出し。 -->
-    <Compile Include="../Editor/RenderPreviewHostClient.cs" Link="RenderPreviewHostClient.cs" />
     <ProjectReference Include="../tools/Bridge.Hosting/Bridge.Hosting.csproj" />
     <ProjectReference Include="../tools/EditorPreview.Host/EditorPreview.Host.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
@@ -53,8 +50,9 @@
     <Compile Remove="Ui/EditCell.cs;Ui/NumberCell.cs;Ui/ValueRow.cs" />
     <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs;../Authoring/NumberInput.cs;../Authoring/RotationValue.cs;../Authoring/SceneComposition.cs" />
     <!-- 置いた場面を、ビルドと同じ規則で展開する。 -->
-    <Compile Include="../src/SceneModel/Json/SceneJson.cs;../src/SceneModel/Json/SceneJsonReader.cs;../src/SceneModel/Json/SceneJsonWriter.cs;../src/SceneModel/Json/SceneJsonComposer.cs" LinkBase="SceneModel" />
-    <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
+    <ProjectReference Include="../src/SceneModel.Json/SceneModel.Json.csproj" />
+    <Compile Include="../Studio.Core/SceneGizmo.cs" Link="SceneGizmo.cs" />
+    <Compile Include="../Studio.Core/CameraFlight.cs" Link="CameraFlight.cs" />
     <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js" UnoDeploy="Root" />
     <ProjectReference Include="../src/Import/Import.csproj" />
   </ItemGroup>
