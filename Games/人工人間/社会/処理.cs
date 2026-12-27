@@ -124,16 +124,17 @@ internal struct 産む人を決める:ISystem {
 [SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(産む人を決める))]
 internal struct 亡くなる人を決める:ISystem {
     private ulong 種;
-    private 動態の率? 率;
+    /// <summary>［性］［年齢］。今月の見込み。毎月、始めの日からたった月数で計算し直す。</summary>
+    private int[][]? 見込み;
 
-    public void Update(in 市 市){
+    public void Update(in 市 市,in State State){
         this.種=市.種;
-        this.率=決まり.版(市.版).率;
+        this.見込み=決まり.版(市.版).率.死亡見込み(市.始めの年,(int)State.FixedTick);
     }
 
     public void Update(Entity 人,in 身元 身元,in EventWriter<亡くなる> 知らせ,in State State){
         var 月=(int)State.FixedTick;
-        var 見込み=this.率!.死亡[身元.性][Math.Min(身元.年齢(月),動態の率.死亡の最高)];
+        var 見込み=this.見込み![身元.性][Math.Min(身元.年齢(月),動態の率.死亡の最高)];
         if(決まり.くじ(this.種,用途.死亡,身元.番号,月).整数(動態の率.目盛)<見込み){ 知らせ.Send(new(人)); }
     }
 }

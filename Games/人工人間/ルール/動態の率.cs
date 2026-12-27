@@ -14,10 +14,18 @@ internal sealed class 動態の率 {
     /// <summary>有配偶でない母から生まれる割合。母の年齢 5 歳ごとに、おおよその値を置いた［仮定］。</summary>
     private static readonly double[]有配偶でない割合=[0.25,0.06,0.02,0.013,0.02,0.03,0.03];
 
-    /// <summary>［性］［年齢］。1 か月に亡くなる見込み。10 億分の 1 を単位とする。</summary>
+    /// <summary>［性］［年齢］。生命表の年の、1 か月に亡くなる見込み。10 億分の 1 を単位とする。年を追った値は 死亡見込み で求める。</summary>
     internal readonly int[][]死亡=[new int[死亡の最高+1],new int[死亡の最高+1]];
     /// <summary>［性］［年齢］。1 年の死力。</summary>
     internal readonly double[][]死力;
+    /// <summary>［性］［年齢］。死力が 1 年に下がる割合（自然対数）。全国の、生命表の年と 5 年前の完全生命表を比べる。5 年前の表がなければ 0。</summary>
+    internal readonly double[][]死力の改善;
+    /// <summary>生命表の年の真ん中。市区町村の生命表は、前後を合わせた 3 年の死亡から作られる。</summary>
+    private readonly double 生命表の時;
+    /// <summary>始めの日から、この年数までは死力が下がり続け、その後は止まる［仮定］。長く動かした時に、寿命が限りなく延びるのを防ぐ。</summary>
+    internal const int 改善が続く年=20;
+    /// <summary>改善の割合をならす、前後の年齢の幅［仮定］。</summary>
+    private const int 改善の幅=5;
     /// <summary>［年齢-15］。女性 1 人が 1 年に産む数。</summary>
     internal readonly double[]出生;
     /// <summary>［年齢-15］。有配偶の女性 1 人が 1 年に産む数。</summary>
@@ -32,6 +40,8 @@ internal sealed class 動態の率 {
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間。どちらも、始めの日より前に分かっていた表を使う。</summary>
     internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017"){
         this.死力=[死力を作る(根,0,死亡の年),死力を作る(根,1,死亡の年)];
+        this.死力の改善=[改善を読む(根,0,死亡の年),改善を読む(根,1,死亡の年)];
+        this.生命表の時=数(死亡の年)+0.5;
         this.純移動を読む(根);
         this.未婚の割合=未婚の割合を読む(Path.Combine(根,"一宮市","年齢と配偶関係.csv"))!;
         var 前=Directory.GetFiles(Path.Combine(根,"一宮市"),"年齢と配偶関係_*.csv");
@@ -53,6 +63,20 @@ internal sealed class 動態の率 {
     }
 
     internal const int 目盛=1_000_000_000;
+
+    /// <summary>
+    /// ［性］［年齢］。始めの年の 10 月から、ある月数だけたった時の、1 か月に亡くなる見込み。
+    /// 生命表の年の死力を、その年からたった年数だけ、改善の割合で下げる［推奨］。始めの日より前に分かっていた表だけを使う。
+    /// </summary>
+    internal int[][]死亡見込み(int 始めの年,int 月){
+        var たった年=始めの年+0.75-this.生命表の時+Math.Min(月/12.0,改善が続く年);
+        var 結果=new int[2][];
+        for(var 性=0;性<2;性++){
+            結果[性]=new int[死亡の最高+1];
+            for(var 齢=0;齢<=死亡の最高;齢++){ 結果[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]*Math.Exp(-this.死力の改善[性][齢]*たった年)/12))); }
+        }
+        return 結果;
+    }
 
     /// <summary>
     /// ある年齢の女性の、1 か月に産む見込み。年齢ごとの出生の合計は、いつも「女性の数×率」に合う。
@@ -138,7 +162,7 @@ internal sealed class 動態の率 {
     /// <summary>市の生命表は 5 歳ごとなので、中の形は全国の 1 歳ごとの表から取り、市の値に合うように倍率を掛ける。</summary>
     private static double[]死力を作る(string 根,int 性,string 年){
         var 名="男女"[性..(性+1)];
-        double[]全国=[..File.ReadLines(Path.Combine(根,"全国",$"1歳ごとの死亡率_{名}_{年}.csv")).Skip(1).Select(static 行=>-Math.Log(1-数(行.Split(',')[1])))];
+        var 全国=全国の死力(根,性,年);
         var 力=new double[死亡の最高+1];
         for(var 齢=0;齢<力.Length;齢++){ 力[齢]=全国[Math.Min(齢,全国.Length-1)]; }
         var 市=File.ReadLines(Path.Combine(根,"一宮市",$"死亡率_{年}.csv")).Select(static 行=>行.Split(',')).Where(行=>行[0]==名).ToArray();
@@ -163,6 +187,27 @@ internal sealed class 動態の率 {
         }
         return 力;
         static int 下限(string[]行)=>int.Parse(行[1].Split('～')[0],CultureInfo.InvariantCulture);
+    }
+
+    private static string 全国の表(string 根,int 性,string 年)=>Path.Combine(根,"全国",$"1歳ごとの死亡率_{"男女"[性..(性+1)]}_{年}.csv");
+
+    private static double[]全国の死力(string 根,int 性,string 年)=>[..File.ReadLines(全国の表(根,性,年)).Skip(1).Select(static 行=>-Math.Log(1-数(行.Split(',')[1])))];
+
+    /// <summary>5 年前の全国の表と比べ、前後の年齢を合わせた死力が 1 年に下がる割合を求める。上がっている年齢は、続くとみなさず 0 とする［仮定］。</summary>
+    private static double[]改善を読む(string 根,int 性,string 年){
+        const int 間=5;
+        var 改善=new double[死亡の最高+1];
+        var 前の年=(int.Parse(年,CultureInfo.InvariantCulture)-間).ToString(CultureInfo.InvariantCulture);
+        if(!File.Exists(全国の表(根,性,前の年))){ return 改善; }
+        var 前=全国の死力(根,性,前の年);
+        var 後=全国の死力(根,性,年);
+        var 最後=Math.Min(前.Length,後.Length)-1;
+        for(var 齢=0;齢<改善.Length;齢++){
+            var 中=Math.Min(齢,最後-改善の幅);
+            var 範囲=Math.Max(0,中-改善の幅)..(中+改善の幅+1);
+            改善[齢]=Math.Max(0,Math.Log(合計(前.AsSpan(範囲))/合計(後.AsSpan(範囲)))/間);
+        }
+        return 改善;
     }
 
     private static void 掛ける(Span<double>値,double 倍){
