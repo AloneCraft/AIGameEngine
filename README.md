@@ -300,10 +300,11 @@ dotnet build tests/InstancingProbe/InstancingProbe.csproj
 python -B tests/instancing_smoke.py
 python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates
 python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates --build --play
+python -B tests/mcp_watch_smoke.py
 ```
 
 `AuthoringTests` は元ファイルの監視を、Blender と同じ一時ファイルからの置き換え保存で確かめます。`--asset-reimport` は Blender を使わずに glTF を書き換え、Studio を閉じていた間の保存と、開いている間の保存が自動で取り込まれることを画面から確かめます。`--asset-references` は配置済みのメッシュの名前を元ファイルで変え、確認待ちの表示、提案どおりの置き換え、「変更しない」の扱いを確かめます。`--component-forms` は割り当て表とパーティクルの欄で値を変え、変えた項目だけが保存されることと、範囲外の値を保存しないことを確かめます。プレビューの点が共通の計算と同じ時刻・並び順で描かれることも確かめます。`--studio-ui` は、キーボードだけでの選択・編集・名前の変更・保存、文字の大きさ、C# の型から作る詳細の欄、ビルドに失敗したときの表示を確かめます。`--studio-ui-games=<フォルダー>` にビルド済みのゲームが 1 つ入ったフォルダーを渡すと、全部の物の詳細を開いて確かめます。`--studio-demo` は、本物の窓を出し、エンジンのデモを一覧から開いて実行し、箱と人形が描かれることを確かめます。`--studio-window` は、窓の上段で、つかむ場所、最大化、最小化、閉じるが動くことを確かめます。`instancing_smoke.py` は同じデモを窓なしで動かし、まとめて描いた絵が、裏返した物も含めて 1 つずつ描いた絵と一致することを確かめます。`AuthoringTests` の `ParticleSimulation` は、共通にした計算が以前のゲーム側の式とビット単位で一致することを確かめます。
 
 `--scene-authoring=<場面の JSON>` は、手本の場面をボタンと欄の操作だけで作り直し、物の名前、部品、値が同じかを比べます。手本のゲームは読むだけです。先にそのゲームをビルドしてください。`Assets` の JSON を指定すると、「素材」の画面で作り直して中身を比べます。作った場面は出力先の `scene-authoring-result` に残ります。
 
-MCP 試験は独立した保存先でサーバーを起動します。4種それぞれで新規作成、ファイル編集、古いリビジョンでの保存拒否、シーンのメンバー変更を確認します。`--build --play` を指定すると各ゲームをコンパイルし、実行レポートのフレーム数と PNG を検査します。
+MCP 試験は独立した保存先でサーバーを起動します。4種それぞれで新規作成、ファイル編集、古いリビジョンでの保存拒否、シーンのメンバー変更を確認します。`--build --play` を指定すると各ゲームをコンパイルし、実行レポートのフレーム数と PNG を検査します。`mcp_watch_smoke.py` は、サーバーが動いている間も、起動した場所の下のフォルダーの名前を変えられることを確かめます。素材は要りません。先に `Mcp` をビルドし、`TEMP` はエンジンの外にしてください。
