@@ -84,6 +84,8 @@ public struct 学び {
 public struct 転入の予定 {
     /// <summary>写す家族の大人の 1 人。</summary>
     public Entity 元の人;
+    /// <summary>戻る先の親。いなければ、新しい家に入る。</summary>
+    public Entity 親;
     public bool 済み;
     /// <summary>夫婦がまだ互いを指していない。人を作った次の区切りで結ぶ。</summary>
     public bool 結ぶ;
@@ -150,6 +152,9 @@ public struct 月の記録 {
     public int 離婚;
     /// <summary>結婚しないで親の家を出た人。</summary>
     public int 独立;
+    /// <summary>離婚して、または市の外から、親の家に戻った人。</summary>
+    public int 離婚して戻った;
+    public int 転入して戻った;
     public int 施設に入った人;
     /// <summary>結婚すると決めたが、子を連れて出ると、後におとなの残らない家ができるため、成り立たなかった数。</summary>
     public int 住めなかった結婚;

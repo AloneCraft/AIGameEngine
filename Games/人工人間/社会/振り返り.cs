@@ -242,6 +242,7 @@ internal static class 振り返り {
                 }
             }
         }
+        Console.WriteLine($"離婚して戻る割合（年代ごと） {string.Join(" ",決まり.版(世界.市.版).戻る割合.Select(static 値=>$"{値:P0}"))}。離婚 {世界.記録().Sum(static 月=>月.離婚):N0} 件、離婚して戻った {世界.記録().Sum(static 月=>月.離婚して戻った):N0}、転入して戻った {世界.記録().Sum(static 月=>月.転入して戻った):N0}");
         Console.WriteLine($"{始めの年} 年から {月数} か月。世帯 {家の数[0]:N0} → {家の数[1]:N0}");
         Console.WriteLine("| 年齢 | 始めの 1 人の世帯 | 終わり | 元もひとり | 親の家から | 夫婦から | そのほかから | 転入 | 未婚のうちひとり：始め | 終わり | 結婚した人（相手のいない）のうちひとり：始め | 終わり |");
         Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
@@ -503,6 +504,7 @@ internal static class 振り返り {
             Console.WriteLine();
         }
         Console.WriteLine($"選ぶ版の、10 年の交際の始まり {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.交際)):N0}、アプリでの結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.アプリで結婚)):N0}、後におとなが残らないため成り立たなかった結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.住めなかった結婚)):N0}。");
+        Console.WriteLine($"選ぶ版の、10 年に親の家へ戻った人：離婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.離婚して戻った)):N0}、転入 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.転入して戻った)):N0}");
         Console.WriteLine($"選ぶ版の、10 年の独立 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.独立)):N0}、施設に入った人 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.施設に入った人)):N0}。");
         Console.WriteLine($"転入 − 転出（10 年）: 率の版 {記録[0].Average(static 一つ=>一つ.Sum(static 月=>月.転入-月.転出)):N0}、選ぶ版 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.転入-月.転出)):N0}");
         Console.WriteLine();

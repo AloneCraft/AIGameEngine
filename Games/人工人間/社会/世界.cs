@@ -61,6 +61,8 @@ internal sealed record 版(int 始めの年,動態の率 率,暮らしの決ま�
     internal double[]独立の割合{ get; init; }=new double[独立の決まり.組の数];
     /// <summary>始めの日の、1 人で暮らす人の割合。</summary>
     internal double[]独立の目標{ get; init; }=new double[独立の決まり.組の数];
+    /// <summary>離婚して家を出る人が、親の家に戻る割合。年代の組ごと（親の家の決まりを見る）。</summary>
+    internal double[]戻る割合{ get; init; }=new double[親の家の決まり.組の数];
     /// <summary>1 回目の下見の世界だけが持つ。</summary>
     internal 出る速さの数え? 独立を数える{ get; init; }
     /// <summary>家に相手のいない高齢の人が、1 か月に施設に入る割合。1 回目の下見で測る。年齢の組は、施設の決まりを見る。</summary>
@@ -156,6 +158,10 @@ internal static class 読み書き {
     internal static void 書く(this ref World World,Entity 印,in 学び 値)=>確かめる(World.TrySetComponent(印,値),"学び");
 
     internal static void 書く(this ref World World,Entity 印,in 理由 値)=>確かめる(World.TrySetComponent(印,値),"理由");
+
+    internal static void 書く(this ref World World,Entity 印,in 遺伝 値)=>確かめる(World.TrySetComponent(印,値),"遺伝");
+
+    internal static void 書く(this ref World World,Entity 印,in 身元 値)=>確かめる(World.TrySetComponent(印,値),"身元");
 
     internal static void 書く(this ref World World,Entity 印,in 暮らし 値)=>確かめる(World.TrySetComponent(印,値),"暮らし");
 
@@ -341,7 +347,7 @@ internal sealed class 世界:IDisposable {
         出る速さの数え? 施設の数え=null;
         if(合わせる&&定数 is null){ (独立の数え,施設の数え)=(new(独立の決まり.組の数),new(施設の決まり.組の数)); }
         // 始めの残高は、市の外から来たとして数え始める。
-        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録,始めの年=始めの年,版=決まり.登録(new(始めの年,率,暮らしの数字,選ぶ){ 子を持つ=持つ定数,第一子=第一子の定数,結婚の定数=定数?.結婚??結婚の決まり.始めの定数(),結婚を合わせる=合わせる&&定数 is null,独立=定数?.独立??[..Enumerable.Repeat(-8*決め方.倍になる差,独立の決まり.組の数)],独立の割合=定数?.独立の割合??new double[独立の決まり.組の数],独立の目標=独立の決まり.目標(人口),独立を数える=独立の数え,施設の割合=定数?.施設の割合??new double[施設の決まり.組の数],施設の目標=施設の決まり.目標(人口),施設を数える=施設の数え,結婚の目標=結婚の目標,出生の倍率=倍率,出生の流れ=率.出生の流れ(始めの年,始めの年の数("年ごとの出生と死亡.csv",始めの年)),考え直す=結婚の決まり.考え直す割合(人口,始めの年の数("年ごとの結婚と離婚.csv",始めの年,2)*人口.人.Length/率.総人口,率.離婚の年齢,率.離婚の子の有無),合わせる=合わせる,筋書き=筋書き }),外=-残高 });
+        this.市の印=World.Create(new 市{ 種=種,人口=人.Length,次の番号=人.Length,最後の記録=記録,始めの年=始めの年,版=決まり.登録(new(始めの年,率,暮らしの数字,選ぶ){ 子を持つ=持つ定数,第一子=第一子の定数,結婚の定数=定数?.結婚??結婚の決まり.始めの定数(),結婚を合わせる=合わせる&&定数 is null,独立=定数?.独立??[..Enumerable.Repeat(-8*決め方.倍になる差,独立の決まり.組の数)],独立の割合=定数?.独立の割合??new double[独立の決まり.組の数],独立の目標=独立の決まり.目標(人口),戻る割合=親の家の決まり.割合(人口),独立を数える=独立の数え,施設の割合=定数?.施設の割合??new double[施設の決まり.組の数],施設の目標=施設の決まり.目標(人口),施設を数える=施設の数え,結婚の目標=結婚の目標,出生の倍率=倍率,出生の流れ=率.出生の流れ(始めの年,始めの年の数("年ごとの出生と死亡.csv",始めの年)),考え直す=結婚の決まり.考え直す割合(人口,始めの年の数("年ごとの結婚と離婚.csv",始めの年,2)*人口.人.Length/率.総人口,率.離婚の年齢,率.離婚の子の有無),合わせる=合わせる,筋書き=筋書き }),外=-残高 });
     }
 
     /// <summary>始めの日の、それぞれの人が最後に産んだ月と、子の数と、結婚した月。月はどれも、始めの日より前なので負になる。結婚した月は、子のない妻だけに引く。</summary>
