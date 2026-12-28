@@ -115,9 +115,9 @@ public sealed partial class StudioPage {
             if(Edit!=this.CodeEdits||this.Game is not { } Name||!HasRoom){return;}
             var Edited=new Dictionary<string,string>();
             if(this.HasChanges&&this.Current is { } Doc&&IsBuilt(Doc)){Edited[Doc.Path]=this.Code.Text;}
-            // 3D 画面もデスクトップ用の版を使うので、ブラウザーで動かすときも両方を作る。
-            await this.LiveFor(Name).Prepare(Edited,this.Lifetime.Token);
-            if(Edit==this.CodeEdits&&this.SelectedTarget==("Browser",false)&&this.BrowserLive is { } Browser){await Browser.Prepare(Edited,this.Lifetime.Token);}
+            // 次に動かす版を先に作る。3D 画面もデスクトップ用の版を使うので、ブラウザーで動かすときも両方を作る。
+            if(this.SelectedTarget==("Browser",false)&&this.BrowserLive is { } Browser){await Browser.Prepare(Edited,this.Lifetime.Token);}
+            if(Edit==this.CodeEdits){await this.LiveFor(Name).Prepare(Edited,this.Lifetime.Token);}
         });
     }
     /// <summary>先回りの準備は、できなくても困らない。理由は、本番のときに出る。</summary>

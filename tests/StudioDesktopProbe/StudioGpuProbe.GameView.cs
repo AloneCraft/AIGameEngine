@@ -118,14 +118,17 @@ internal sealed partial class StudioGpuProbe {
         Environment.SetEnvironmentVariable("STUDIO_PROBE_MARK",Picture+".txt");
         try{
             typeof(StudioPage).GetMethod("DropPrepared",Hidden)!.Invoke(this.Page,null);
-            for(var Value=1;Value<=4;Value++){
+            // 前の 4 回は続けて押す。後の 4 回は、次のプロセスの用意が済むだけの間を空ける。普段の使い方は、後のほうに近い。
+            for(var Value=1;Value<=8;Value++){
+                var Rested=Value>4;
+                if(Rested){await Task.Delay(20000);}
                 File.Delete(Picture);
                 File.Delete(Picture+".txt");
                 Save(Value);
                 var Clock=Stopwatch.StartNew();
                 new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
                 await this.Until(()=>File.Exists(Picture)&&new FileInfo(Picture).Length>0,60,"実行しても、絵が出ません。 "+this.Find<TextBlock>("Status").Text);
-                Console.WriteLine($"C# を保存してすぐの「実行」 {Value}: 2 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
+                Console.WriteLine($"C# を保存してすぐの「実行」 {Value}{(Rested?"（間を空けた）":"")}: 2 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
                 Require(File.Exists(Picture+".txt")&&File.ReadAllText(Picture+".txt")==Value.ToString(),"保存した C# ではなく、前の版が動きました。");
                 await Task.Delay(1500);
             }

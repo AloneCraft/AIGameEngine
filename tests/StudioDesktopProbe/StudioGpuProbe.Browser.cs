@@ -14,6 +14,8 @@ internal sealed partial class StudioGpuProbe {
             _=Edge.Open(Url);
         }));
         var Ids=new HashSet<string>();
+        // 読み直しを始めてからの時刻。どこで待つかを、Studio の側の時間と分ける。
+        const string PageTimes="(()=>{const all=performance.getEntriesByType('resource'),game=all.find(item=>item.name.endsWith('/Walk.dll'));return `今 ${performance.now()|0}、ゲームの dll ${game?.startTime|0}〜${game?.responseEnd|0}、最後のファイル ${Math.max(...all.map(item=>item.responseEnd))|0}`;})()";
         async Task<TimeSpan> Run(string Name,string Mark,bool Rested=false){
             if(Mark.Length>0){
                 File.WriteAllText(this.Broken,$$"""
@@ -38,12 +40,13 @@ internal sealed partial class StudioGpuProbe {
             var Ready=TimeSpan.Zero;
             while(true){
                 Require(this.Find<UiIcon>("StatusIcon").Kind!="error",$"{Name}: 「実行」が失敗しました。 {this.Find<TextBlock>("Status").Text}");
-                Require(Clock.Elapsed<Limit,$"{Name}: ページにゲームが出ません。 {this.Find<TextBlock>("Status").Text} {await Edge.Ask("document.querySelector('output')?.textContent")} {string.Join('\n',Edge.Lines.TakeLast(5))}");
+                Require(Clock.Elapsed<Limit,$"{Name}: ページにゲームが出ません。 {this.Find<TextBlock>("Status").Text} {await Edge.Ask("document.querySelector('output')?.textContent")} {await Edge.Ask(PageTimes)} {string.Join('\n',Edge.Lines.TakeLast(5))}");
                 await Task.Delay(100);
                 if(Ready==TimeSpan.Zero&&typeof(StudioPage).GetField("RunStop",Hidden)!.GetValue(this.Page)==null){Ready=Clock.Elapsed;}
                 var Page=await Edge.Ask("window.probe?`${probe.id} ${probe.frames}`:''");
                 if(((string?)Page??"").Split(' ') is [var Id,var Frames]&&int.Parse(Frames)>=3&&!Ids.Contains(Id)){Ids.Add(Id);break;}
             }
+            Console.WriteLine("ページの中（ミリ秒）: "+await Edge.Ask(PageTimes));
             Console.WriteLine($"ブラウザーの「実行」 {Name}: 渡すまで {Ready.TotalSeconds:0.0} 秒、3 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
             return Ready;
         }

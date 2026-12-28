@@ -70,7 +70,19 @@ public sealed class LiveGame:IDisposable {
         {
             //設定が外から取り込むファイルを変えたら、ビルドして写す
             this.Put("共有/深い/値.csv","22");
-            Assert.Equal((2,2),(Value(await Live.Latest(new Dictionary<string,string>(),default)),Builds));
+            int? Compiler()=>(int?)typeof(Target).GetProperty("CompilerProcessId",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(Live);
+            var Warm=Compiler();
+            Assert.NotNull(Warm);
+            var Whole=Live.Latest(new Dictionary<string,string>(),default);
+            while(Builds<2&&!Whole.IsCompleted){await Task.Delay(20);}
+            //ビルドの途中は、隣の dll や素材がそろっていないので、すぐ動かす版を渡さない
+            Assert.Null(await Live.Soon(new Dictionary<string,string>(),default));
+            Assert.Equal((2,2),(Value(await Whole),Builds));
+            //ビルドの後も、温まったコンパイラーを使い続ける
+            this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>21;}");
+            Assert.Equal((21,2),(Value(await Live.Latest(new Dictionary<string,string>(),default)),Builds));
+            Assert.Equal(Warm,Compiler());
+            this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>2;}");
             Assert.Equal("22",Copied("表/深い/値.csv"));
             await Live.Latest(new Dictionary<string,string>(),default);
             Assert.Equal(2,Builds);
