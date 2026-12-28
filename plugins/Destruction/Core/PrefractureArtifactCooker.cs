@@ -142,4 +142,3 @@ public static class PrefractureArtifactCooker {
             Path.GetFullPath(Parent).TrimEnd(Path.DirectorySeparatorChar),
             Path.GetDirectoryName(Path.GetFullPath(Child))?.TrimEnd(Path.DirectorySeparatorChar));
 }
-

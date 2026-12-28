@@ -209,4 +209,3 @@ public static class PrefractureArtifact {
             ?Value:throw new InvalidDataException();
     }
 }
-

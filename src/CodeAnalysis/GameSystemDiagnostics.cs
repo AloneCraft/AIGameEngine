@@ -121,7 +121,6 @@ internal static class GameSystemDiagnostics {
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
 
-
     internal static readonly DiagnosticDescriptor ShutdownMethodMustReturnVoid=new(
         id:"SYSGEN028",
         title:"Shutdown method must return void",
@@ -207,8 +206,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
-
 
     internal static readonly DiagnosticDescriptor AmbiguousScheduledAccessConflict=new(
         id:"SYSGEN032",

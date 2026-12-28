@@ -236,7 +236,6 @@ public sealed unsafe partial class StageRenderer {
             Destination+(Index*Stride),&Packed,(uint)Stride);
     }
 
-
     private void RenderOverlay(){
         int TotalCount=
             this.OverlayTriangleVertexCount+this.OverlayLineVertexCount;

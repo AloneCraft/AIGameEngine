@@ -30,7 +30,6 @@ internal static class SceneJsonRuntimeValues {
         return null;
     }
 
-
     private sealed record Reading(Func<string,object>?ParseLogicalScalar=null);
 
     private static object?Create(Type Type,SceneJsonValue Value,string Where,Reading Reading,SceneAngleUnit?Unit){

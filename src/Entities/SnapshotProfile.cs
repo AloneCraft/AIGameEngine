@@ -134,4 +134,3 @@ public sealed class EcsSnapshotProfileValues(int Bits) {
     private bool Fits(Dyadic Value,int Fraction)=>Fraction>=Value.Fraction&&
         (Value.Raw.IsZero||Value.Raw.GetBitLength()+Fraction-Value.Fraction<Bits);
 }
-

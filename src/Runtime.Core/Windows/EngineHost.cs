@@ -415,7 +415,6 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
         this.Input=Input??throw new ArgumentNullException(nameof(Input));
     }
 
-
     /// <summary>ホストのウィンドウを閉じ、外部の描画先を忘れる。</summary>
     private void DisposeWindow(){
         try { this.Window?.Dispose(); }

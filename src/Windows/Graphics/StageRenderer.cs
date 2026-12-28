@@ -697,7 +697,6 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         this.InitializeConstantsToDefaults();
     }
 
-
     private void ThrowIfDisposed(){
         if(this.Disposed){
             throw new ObjectDisposedException(nameof(StageRenderer));

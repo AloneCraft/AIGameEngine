@@ -29,7 +29,6 @@ public sealed class ImportedPbrMaterial {
     /// <summary>対応する発光テクスチャの線形Rec.709輝度の平均。テクスチャがない場合、または非対応のエンコード形式の場合は1。</summary>
     public float EmissiveTextureLuminanceScale { get; init;}=1f;
 
-
     public byte[]?BaseColorTextureBytes { get; init;}
 
     public byte[]?NormalTextureBytes { get; init;}

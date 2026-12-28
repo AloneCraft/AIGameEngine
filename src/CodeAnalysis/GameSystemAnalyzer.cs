@@ -492,7 +492,6 @@ internal static class GameSystemAnalyzer {
             }
         }
 
-
         if(!IsValid){
             return null;
         }

@@ -148,4 +148,3 @@ public sealed class FractureMesh {
         if(FirstRoot!=SecondRoot){ Parents[SecondRoot]=FirstRoot; }
     }
 }
-

@@ -19,7 +19,6 @@ public struct AppHost {
     /// <summary>trueなら、ウィンドウがマウスを捕捉して視点入力に使う(ADR-0077)。自動実行(automation)では捕捉しない。</summary>
     public bool CaptureMouse;
 
-
     /// <summary>パレットから追加した直後でも開けるウィンドウになるための既定値。</summary>
     public AppHost(){
         this.Title="C# Game Engine";

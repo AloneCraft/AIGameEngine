@@ -201,12 +201,6 @@ public sealed unsafe partial class StageRenderer {
         Unsafe.CopyBlock(Slot+FrameViewportSizeOffset,&ViewportSize,(uint)sizeof(Vector4));
     }
 
-
-
-
-
-
-
     /// <summary>
     /// フレームのカメラ確定後に、加算式Directional送信を確定する。直接照明の順位付けでは意図的に影の優先度を無視し、
     /// 寄与度、その後に安定した送信順で選ぶ。影の優先度は選択済みの直接ライトにだけ適用する。
@@ -569,13 +563,6 @@ public sealed unsafe partial class StageRenderer {
         this.WriteFog(this.FrameIndex,Fog);
     }
 
-
-
-
-
-
-
-
     /// <summary>構築中のフレーム用にオブジェクト1つのワールド変換を設定する（フレームスロットの契約は<see cref="SetCamera"/>を参照）。</summary>
     public void SetObjectTransform(int ObjectIndex,Matrix4x4 World){
         this.ThrowIfDisposed();
@@ -608,7 +595,6 @@ public sealed unsafe partial class StageRenderer {
         if(Previous>0f&&Weight<=0f){ this.SelectedObjectCount--; }
         this.ObjectSelectionWeights[ObjectIndex]=Weight;
     }
-
 
     private void WriteViewProjection(uint FrameIndex,Matrix4x4 ViewProjection){
         this.CurrentViewProjection=ViewProjection;
@@ -917,8 +903,6 @@ public sealed unsafe partial class StageRenderer {
             &ViewProjection,(uint)sizeof(Matrix4x4));
     }
 
-
-
     private void AddForwardPlusTileCandidate(int TileX,int TileY,int LocalLightIndex){
         int TileIndex=(TileY*this.ForwardPlusTileCountX)+TileX;
         var Record=this.ForwardPlusTileRecords.AsSpan(TileIndex*(int)ForwardPlusTileRecordUIntCount,(int)ForwardPlusTileRecordUIntCount);
@@ -980,8 +964,6 @@ public sealed unsafe partial class StageRenderer {
         ulong LinearSlot=((ulong)FrameIndex*(uint)ShadowAtlasProjectionConstantSlotCount)+(uint)Slot;
         return this.ShadowConstantsBuffer->GetGPUVirtualAddress()+(LinearSlot*ConstantAlignment);
     }
-
-
 
     /// <summary>選択されたDirectionalとSpotの投影タイルを、1組のアトラス遷移内で描画する。</summary>
     private void RenderShadowAtlasProjections(){

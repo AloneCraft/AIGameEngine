@@ -1,16 +1,16 @@
 # AI Syntax Rules
 
-このファイルは、GPT/Codex、Claude、DeepSeek などの AI エージェントがソリューション全体を編集するときに参照する共通の構文ルールです。
+このファイルは、AI エージェントが `AIGameEngine` ソリューション全体を編集するときに参照する共通の構文・構成ルールです。
 
 ## Scope
 
-- 対象はソリューション全体です。
+- 対象は `AIGameEngine` ソリューション全体（`src/`, `plugins/`, `Authoring/`, `Studio.Core/`, `Studio.Desktop/`, `Mcp/`, `tools/`, `Games/`, `Templates/`, `tests/`, `build/`, `packaging/`）です。
 - より近い階層に `.editorconfig` がある場合は、その設定も併用してください。
 - 既存ファイルの局所的な配置規則がある場合は、既存コードの形を優先してください。
 
 ## Encoding
 
-- テキストファイルは UTF-8 として扱ってください。
+- テキストファイルは UTF-8（BOM なし）として扱ってください。
 - PowerShell で日本語を含むファイルを読むときは、`Get-Content -Raw -Encoding UTF8 -Path <file>` を使ってください。
 - BOM を付けることで文字化けを回避しようとせず、読み取り側で UTF-8 を明示してください。
 
@@ -60,53 +60,42 @@ class A:IDisposable{
 }
 ```
 
-## Collection And LINQ Constraints
+## Architecture And Invariants
 
-- 大量データを扱う箇所では、全件を `List<T>` などのメモリ上コレクションへ蓄積しないでください。
-- `Tsavorite` を使う理由は、メモリに収まらないサイズのコレクションを扱うためです。
-- `Iterator`/`Enumerator` では、必要に応じて固定長配列などのチャンク単位でバッファリングし、少しずつ返してください。
+- ルート名前空間は `AIGameEngine.*` に統一してください。
+- ワールド座標・ECS `Transform`・物理は固定小数点の論理座標 `Logical.Vector3` を使用してください（流れる水格子内の深さ・速度のみ Q32.32 固定小数点 `Fixed64`）。
+- 3D 描画の深度と HDR 色・輝度は対数符号化を使用し、正本は `src/Engine/Rendering/LogEncoding.cs` および `assets/Shaders/Common/LogEncoding.hlsli` に集約してください。
+- 広範な `catch(Exception)` を書く場合は、必ず `AIGameEngine.Contracts.ExceptionGuard.IsFatal` で致命的例外を除外してください。
+- 64 ビット FNV-1a ハッシュは `AIGameEngine.Contracts.Fnv1aHash64`、プラグイン／ランタイムの診断出力は `AIGameEngine.Contracts.EngineDiagnostics` を共通利用してください。
+- ホットパス（毎フレーム更新・物理ティック・描画・UI 描画）では、不要な `List<T>` / 配列 / デリゲート / `Regex` / `SolidColorBrush` の毎フレーム確保を避け、再利用バッファやキャッシュを使用してください。
 
 ## Project And Solution Registration
 
-- 新しい `.csproj`/`.shproj` を作成または追加するときは、同じ変更の中で必ずソリューションファイル(`.sln`/`.slnx`)にも登録してください。登録を後回しにしないでください。
-- `.slnx` へは、既存の `<Folder>` 分類規約(例: テストプロジェクトは `/Tests/` フォルダ配下)に従って `<Project Path="..."/>` を追加してください。レガシー `.sln` へは `dotnet sln add <path>` を使い、GUID を手書きしないでください。
-- プロジェクト追加後は、リポジトリ全体の `*.csproj`/`*.shproj` を列挙し、ソリューションファイル内の `<Project Path>`(または `.sln` のプロジェクトエントリ)と突合して差分ゼロであることを確認してください。
-- 新規プロジェクトの `.csproj`/`.shproj` とその配下のソースファイルは、作業の完了条件として `git add` で必ずステージしてください。`git status` で未追跡(`??`)のまま放置しないでください。
-- Visual Studio でプロジェクトが読み込まれない、または Solution Explorer 上でフォルダの中身が空に見える場合、多くは (a) ソリューションファイルへの未登録、(b) `.gitignore` パターンが新規フォルダ名へ意図せず一致、のいずれかが原因です。プロジェクト作成後はこの両方を確認してください。
+- 共有コードは `.shproj`/`.projitems` や `<Compile Include>` の直引きを使わず、通常の `.csproj` クラスライブラリ＋`<ProjectReference>` として構成してください。
+- 新しい `.csproj` を作成または追加するときは、同じ変更の中で必ず `AIGameEngine.slnx` にも登録してください。登録を後回しにしないでください。
+- `AIGameEngine.slnx` へは、既存の `<Folder>` 分類規約に従って `<Project Path="..."/>` を追加してください。
+- プロジェクト追加・削除後は、リポジトリ全体の `*.csproj` を列挙し、`AIGameEngine.slnx` 内の `<Project Path>` と突合して差分ゼロであることを確認してください。
+- 新規プロジェクトの `.csproj` とその配下のソースファイルは、作業の完了条件として `git add` で必ずステージしてください。`git status` で未追跡(`??`)のまま放置しないでください。
 
 ## Source Generator Rules
 
-- コード生成ルールの多くは、演算子や機能単位の Fragment クラス側に置いてください。
-- 中央の orchestration ファイルには、構文/意味モデルから Fragment を選択・構築する処理だけを置いてください。
-- `interceptor.cs` のような中央ファイルに、LINQ 演算子名で分岐して C# ソース文字列を直接 `AppendLine` する特殊処理を増やさないでください。
-- LINQ メソッドごとに専用 Fragment を作り、Enumerator の状態遷移として意味を表現してください。
-- `GeneratedMethodFragments` 的な `System.Linq.Enumerable.Xxx(...)` 再呼び出し経路は追加しないでください。
-- Enumerator ベースの Fragment では、static/capturing lambda を安易に `Func` delegate として primary constructor に渡さないでください。
-- `Where`、`Select`、`TakeWhile`、`SkipWhile` などで式として安全に展開できる `LambdaFunc` は、`TryGetNext` 内へ `FuncInvoke`/`FuncAssign` で直接埋め込み、生成 `.g.cs` 上でも元ラムダ式が見える形を優先してください。
-- コード生成で完全修飾名を多用せず、必要な `using` を生成して短い型名で書くことを優先してください。ただし衝突が疑われる場合は安全性を優先してください。
+- `src/CodeAnalysis/` のコード生成では、構文・意味解析（`*Analyzer`）、モデル構築（`*Model`）、コード出力（`*Emitter` / `*Fragment`）の責務を分離してください。
+- フェーズ番号などの定数は `SystemPhaseConstants` 等の単一正本に集約し、マジックナンバーを重複させないでください。
+- 生成コードの出力整形には `CodeWriter` を活用し、無指定の `#pragma warning disable` は使用しないでください（必要な個別警告を抑制する場合は必ず対応する `#pragma warning restore` を出力してください）。
+- コード生成では衝突が疑われる型には安全性を優先して `global::` を使用しつつ、可読性を保ってください。
 
 ## File Layout Rules
 
-- `Fragments` 配下の配置は、役割で分けてください。
-- `Bases` には、`abstract` または `virtual` を持つ共通基底クラスだけを置いてください。
-- `Helpers` には、複数クラスから使う純粋な共通ヘルパーだけを置いてください。
-- 1 つのクラスからしか使われない共通処理は、可能ならそのクラスのファイル内に file-scoped でまとめてください。
-- `Bases` に置くものは、`JoinBase`、`MinMaxByBase` のような複数クラスで共有する基底に限定してください。
-- `Helpers` に置くものは、`InlinedScalarFunc` のような状態を持たない共通補助処理に限定してください。
-- `DistinctBase` や `ToLookupBase` のように実質 1 系列専用の基底は、対応する本体ファイルへ集約してください。
-- `GroupBySupport` のような補助ロジックは、関連する本体クラスのファイルへ移してください。
-- アクセス修飾は最小にしてください。
-- 外部公開 API である必要がない型は `internal` を優先してください。
-- ファイル内限定で足りる補助関数は `private` にしてください。
-- 新しい共通基底やヘルパーを追加するときは、まずこの分類に当てはめてから配置を決めてください。
+- 1 ファイルが肥大化（目安 600 行超）した場合は、責務ごとに `partial` ファイルまたは独立クラスへ分割してください。
+- 複数クラスから使う純粋な共通ヘルパーは専用ファイルへ切り出し、1 クラス限定の補助処理はそのクラス内に `private` / file-scoped でまとめてください。
+- アクセス修飾は最小にしてください。外部公開 API である必要がない型は `internal`、ファイル内限定で足りる補助関数は `private` を優先してください。
 
 ## Tests
 
-- テストクラスはテスト対象クラスと同じ名前にしてください。
+- テストクラスはテスト対象クラスに対応する明確な名前を付けてください。
 - テストメソッドの順序はテスト対象の public メンバー順に合わせてください。
 - 1 つの対象メソッドに関する複数ケースは、同じテストメソッド内で `{}` スコープを分け、コメントでケースを明示してください。
-- `#if`/`#else` でバージョン差分を分岐しないでください。
-- 版ごとにテストしたい場合は、対応するテストプロジェクト双方へ同じテストコードを置いてください。
+- 静的レジストリ（例: `World` の生成バックエンド登録）を共有する動的ロードテストには `[Collection(...)]` を付与して並列競合を防止してください。
 
 例:
 

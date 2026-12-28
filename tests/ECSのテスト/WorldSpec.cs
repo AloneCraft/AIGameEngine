@@ -108,4 +108,3 @@ public class WorldSpec {
         Assert.Equal(0,State.World.Archetype0.Count);
     }
 }
-

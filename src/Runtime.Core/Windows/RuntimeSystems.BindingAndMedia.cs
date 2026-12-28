@@ -90,7 +90,6 @@ public struct AudioSourceSync:ISystem {
     }
 }
 
-
 /// <summary>表示されているすべての <see cref="ScreenText"/> をスクリーン UI サービスに渡す（ADR-0078/M0104）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioSourceSync))]

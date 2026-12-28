@@ -196,7 +196,6 @@ public sealed unsafe partial class StageRenderer {
         this.ShadowAtlas=Resource;
     }
 
-
     private void UpdateViewportAndScissor(int Width,int Height){
         this.Viewport=new D3D12_VIEWPORT {
                                              TopLeftX=0,

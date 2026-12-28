@@ -273,7 +273,6 @@ public struct LevelLoad:ISystem {
         LevelRuntime.ShaderArtifactDiagnosticCount=Renderer.ShaderArtifactDiagnostics.Count;
         Host.SubmitCamera(Camera);
 
-
         for(var ObjectIndex=0;ObjectIndex<Scene.Objects.Length;ObjectIndex++){
             FixedTransformStatus Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(
                 Scene.SourceEntities[ObjectIndex],State.World,Host,

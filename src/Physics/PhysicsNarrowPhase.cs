@@ -137,7 +137,6 @@ public sealed partial class PhysicsNarrowPhase {
             Consider(Segment,Edge,ref Best,ref OnSegment,ref OnTriangle);
         }
 
-
         public bool TryGetUnitNormal(out Logical.Vector3 Unit){
             if(!this.NormalComputed){
                 this.HasUnitNormal=this.Normal.TryNormalize(out this.UnitNormal);

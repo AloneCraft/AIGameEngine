@@ -164,5 +164,3 @@ public static class PhysicsShapeCooker {
             Path.GetFullPath(Parent).TrimEnd(Path.DirectorySeparatorChar),
             Path.GetDirectoryName(Path.GetFullPath(Child))?.TrimEnd(Path.DirectorySeparatorChar));
 }
-
-

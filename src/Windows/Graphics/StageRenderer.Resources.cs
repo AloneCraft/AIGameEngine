@@ -535,7 +535,6 @@ public sealed unsafe partial class StageRenderer {
         this.CameraPreviewDiagnosticsDirty=true;
     }
 
-
     /// <summary>次フレーム以降、スキニングメッシュのスキンパレット（ジョイントごとに逆バインド×ジョイントモデル、行ベクトル規約）を設定する。</summary>
     /// <summary>次のフレームからの頂点。数は、作ったときの頂点の数と同じにする。距離場は元の形のままなので外す。</summary>
     public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras=default){

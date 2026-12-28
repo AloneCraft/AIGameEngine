@@ -171,7 +171,7 @@ internal sealed partial class Conversion{
             Source.Write(Path.Combine(Folder,Name+".g.cs"),Text);
         }
         var Emitter=new Emitter(this.All,this.Library,this.Names,this.Miss){ RootName=this.Source.Root,Choosers=this.Choosers,Rigs=this.Rigs,ControlRigs=this.ControlRigs,PoseSets=this.PoseSets,Bodies=this.Bodies,Pulls=this.Pulls };
-        foreach(var Item in this.All.Values.OrderBy(static Item=>Item.Name,StringComparer.Ordinal)){ 
+        foreach(var Item in this.All.Values.OrderBy(static Item=>Item.Name,StringComparer.Ordinal)){
             var Text=Emitter.Write(Item);
             this.NoteDrawn(Text);
             Save(Item.Name,Text);

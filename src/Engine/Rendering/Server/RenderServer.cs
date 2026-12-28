@@ -128,7 +128,6 @@ public sealed class RenderServer:IDisposable {
     /// <summary>前フレームが、プローブボリュームとスカイライトの代わりに Lumen 相当の GI でシーンを照らしたか（M0111）。</summary>
     public bool LumenActive=>this.Backend.LumenActiveLastFrame;
 
-
     private IStageRenderBackend Backend{
         get{
             this.Lifecycle.EnsureCanSubmit();
@@ -852,6 +851,5 @@ public sealed class RenderServer:IDisposable {
             [Material],
             [new StageObjectCreateInfo { MeshIndex=0,MaterialIndex=0 }]);
     }
-
 
 }
