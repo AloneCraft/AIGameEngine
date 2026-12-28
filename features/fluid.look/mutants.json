@@ -133,8 +133,8 @@
     "id": "no-depth",
     "breaks": "手前の物を見ずに、水を重ねる",
     "file": "src/Contracts/ShaderArtifacts/MaterialProgramShaderSource.cs",
-    "find": "if (sceneDistance > 0.0 && distance(input.Base.WorldPosition, CameraPositionWS.xyz) > sceneDistance)",
-    "replace": "if (sceneDistance < -1.0 && distance(input.Base.WorldPosition, CameraPositionWS.xyz) > sceneDistance)",
+    "find": "ClipSurface(input.Base, frontFace, extra);\n    if (sceneDistance > 0.0 && distance(input.Base.WorldPosition, CameraPositionWS.xyz) > sceneDistance)",
+    "replace": "ClipSurface(input.Base, frontFace, extra);\n    if (sceneDistance < -1.0 && distance(input.Base.WorldPosition, CameraPositionWS.xyz) > sceneDistance)",
     "caughtBy": [
       "panel"
     ]

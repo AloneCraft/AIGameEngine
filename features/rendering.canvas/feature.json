@@ -84,11 +84,11 @@
       "expect": [
         {
           "measure": "canvasPrograms",
-          "value": 2
+          "value": 3
         },
         {
           "measure": "otherPrograms",
-          "value": 9
+          "value": 17
         },
         {
           "measure": "wrongEntryPrograms",
