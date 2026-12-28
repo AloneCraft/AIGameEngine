@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using AIGameEngine.Compiler;
 
+// ブラウザー版 Studio へ渡す束を一度だけ作る。
+if(args is ["--browser-kit",..var Kit]){return KitWriter.Run(Kit);}
 // 編集中のゲームを、メモリの中でコンパイルし続けるプロセス。標準入力から頼みを受け、標準出力へ返す。相手が閉じたら終わる。
 using var To=Console.OpenStandardOutput();
 using var From=Console.OpenStandardInput();

@@ -14,9 +14,11 @@
   </PropertyGroup>
   <PropertyGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
     <DefaultItemExcludes>$(DefaultItemExcludes);StudioPage.xaml</DefaultItemExcludes>
+    <!-- 丸ごと残す GLB の部品にも、型を調べるコードがあるという警告は出る。中身は残すので、発行は止めない。 -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104</WarningsNotAsErrors>
   </PropertyGroup>
   <PropertyGroup Condition="$(TargetFramework.EndsWith('-desktop'))">
-    <DefaultItemExcludes>$(DefaultItemExcludes);BrowserFilesPane.xaml;BrowserFilesPane*.cs;BrowserProjectStorage.cs</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);BrowserFilesPane.xaml;BrowserFilesPane*.cs;BrowserProjectStorage.cs;BrowserPlayer.cs;ViewportCheckPage.Play.cs</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'browserwasm' and !$(TargetFramework.EndsWith('-browserwasm'))">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -55,7 +57,7 @@
     <!-- 置いた場面を、ビルドと同じ規則で展開する。 -->
     <Compile Include="../src/SceneModel/Json/SceneJson.cs;../src/SceneModel/Json/SceneJsonReader.cs;../src/SceneModel/Json/SceneJsonWriter.cs;../src/SceneModel/Json/SceneJsonComposer.cs" LinkBase="SceneModel" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
-    <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js" UnoDeploy="Root" />
+    <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js;wwwroot/studio-play.js;wwwroot/studio-play-worker.js" UnoDeploy="Root" />
     <ProjectReference Include="../src/Import/Import.csproj" />
   </ItemGroup>
   <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" Condition="$(TargetFramework.EndsWith('-desktop'))" />
@@ -79,6 +81,27 @@
       <GameViewHostFile Include="$(GameViewHostFolder)**/*" />
       <None Include="@(GameViewHostFile)" Link="game-view/%(GameViewHostFile.RecursiveDir)%(GameViewHostFile.Filename)%(GameViewHostFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+  <!-- 「実行」で使うコンパイラーは、別の WebAssembly として発行し、ページの隣の compiler フォルダーへ置く。 -->
+  <Target Name="AddBrowserCompiler" AfterTargets="Publish" Condition="$(TargetFramework.EndsWith('-browserwasm'))">
+    <PropertyGroup>
+      <BrowserCompilerProject>$(MSBuildThisFileDirectory)../tools/BrowserCompiler/BrowserCompiler.csproj</BrowserCompilerProject>
+      <BrowserCompilerOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)','$(IntermediateOutputPath)','browser-compiler'))</BrowserCompilerOutput>
+      <BrowserCompilerTo>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)','$(PublishDir)','wwwroot','compiler'))</BrowserCompilerTo>
+    </PropertyGroup>
+    <MSBuild Projects="$(BrowserCompilerProject)" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;PublishDir;StudioBrowser" />
+    <MSBuild Projects="$(BrowserCompilerProject)" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(BrowserCompilerOutput)"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;StudioBrowser" />
+    <ItemGroup><BrowserCompilerFile Include="$(BrowserCompilerOutput)wwwroot/**/*" /></ItemGroup>
+    <Copy SourceFiles="@(BrowserCompilerFile)" DestinationFolder="$(BrowserCompilerTo)%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <!-- GLB を読む部品は、実行中に型を調べて JSON を読む。使っていないと見なされた型を削ると、読めない GLB が出るので、丸ごと残す。 -->
+  <Target Name="KeepGltfReader" BeforeTargets="PrepareForILLink" Condition="$(TargetFramework.EndsWith('-browserwasm'))">
+    <ItemGroup>
+      <ManagedAssemblyToLink Condition="$([System.String]::Copy('%(Filename)').StartsWith('SharpGLTF.'))"><TrimMode>copy</TrimMode></ManagedAssemblyToLink>
+      <TrimmerRootAssembly Include="SharpGLTF.Core" />
     </ItemGroup>
   </Target>
   <Target Name="UseDesktopFrameworkLogging" AfterTargets="UnoImplicitPackages" Condition="$(TargetFramework.EndsWith('-desktop'))">

@@ -270,6 +270,12 @@ public sealed class LiveCompiler:IDisposable {
         if(Platform==LivePlatform.Browser){Folder="live-browser";}
         return Path.Combine(Directory.CreateDirectory(Path.Combine(Game,".cge",Folder)).FullName,"compiler.key");
     }
+    /// <summary>普通のビルドがコンパイラーへ渡す引数のファイル。1 行に 1 つ。</summary>
+    internal async Task<string> Arguments(CancellationToken Token){
+        var (Lines,Mark,Key)=await this.Kept(Token);
+        if(Key!=null){await this.Capture(Lines,Mark,Key,Token);}
+        return Lines;
+    }
     /// <summary>取り出してある引数のファイルと、その印。取り直すなら、<c>Key</c> に新しい印の中身が入る。</summary>
     private async Task<(string Lines,string Mark,string? Key)> Kept(CancellationToken Token){
         var Mark=CapturedMark(this.Game,this.Platform);

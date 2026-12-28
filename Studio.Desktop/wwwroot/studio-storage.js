@@ -28,6 +28,19 @@ async function workspace() {
     return root.getDirectoryHandle("aigameengine-studio",{create:true});
 }
 
+/** 作業フォルダーの中の 1 つのプロジェクト。名前がなければ、作業フォルダーそのもの。 */
+export async function projectFolder(project) {
+    const root=await workspace();
+    if(!project) return root;
+    return root.getDirectoryHandle(pathSegments(project,anyFile)[0]);
+}
+
+/** 編集できる種類でなくても、文字として読む。先頭の印（BOM）は、C# の読み方に合わせて外れる。 */
+export async function readProjectFile(project,path) {
+    const {directory,name}=await locate(project+"/"+path,false,anyFile);
+    return new TextDecoder("utf-8",{fatal:true}).decode(await (await (await directory.getFileHandle(name)).getFile()).arrayBuffer());
+}
+
 async function locate(path,create,extension) {
     const segments=pathSegments(path,extension);
     const name=segments.pop();
@@ -60,7 +73,10 @@ export async function listFiles() {
     async function visit(directory,prefix) {
         for await(const [name,handle] of directory.entries()) {
             const path=prefix+name;
-            if(handle.kind==="directory") await visit(handle,path+"/");
+            if(handle.kind==="directory"){
+                // 束と実行の結果は、道具が作る物なので、一覧に出さない。
+                if(name.toLowerCase()!==".cge") await visit(handle,path+"/");
+            }
             else if(/\.(cs|json)$/iu.test(name)) result.push(path);
         }
     }
@@ -136,21 +152,32 @@ export async function importFolder() {
         const path=file.webkitRelativePath;
         if(skipArchivePath(path))continue;
         portablePath(path);
-        if(textPath.test(path)&&file.size>textLimit){
+        if(textPath.test(path)&&!isKit(path)&&file.size>textLimit){
             throw new Error(path+" は取り込みサイズの上限を超えています。");
         }
         entries.push({file,path});
     }
+    // 目次は最後に写す。途中で止まったときに、新しい目次と古い中身が組にならない。
+    entries.sort((a,b)=>Number(/\/kit\.json$/iu.test(a.path)&&isKit(a.path))-Number(/\/kit\.json$/iu.test(b.path)&&isKit(b.path)));
     return navigator.locks.request(workspaceLock,{mode:"shared"},()=>copyFolder(entries,files.length));
 }
 
 async function copyFolder(entries,selectedCount){
     let added=0, existing=0;
+    // 束は道具が作る物なので、新しい物に置き換える。編集したファイルは残る。
+    for(const {path} of entries){
+        if(!isKit(path)) continue;
+        try{
+            const {directory}=await locate(path,false,anyFile);
+            await directory.removeEntry("kit.json");
+        }catch(error){if(error.name!=="NotFoundError")throw error;}
+        break;
+    }
     for(const {file,path} of entries){
         try {
             const copied=await navigator.locks.request("aigameengine-studio:"+path,async()=>{
                 const {directory,name}=await locate(path,true,anyFile);
-                try { await directory.getFileHandle(name);return false; }
+                try { await directory.getFileHandle(name);if(!isKit(path)) return false; }
                 catch(error) { if(error.name!=="NotFoundError")throw error; }
                 const target=await directory.getFileHandle(name,{create:true});
                 try { await file.stream().pipeTo(await target.createWritable()); }
@@ -165,8 +192,12 @@ async function copyFolder(entries,selectedCount){
     return JSON.stringify({added,existing,skipped:selectedCount-entries.length});
 }
 
+/** ブラウザーで動かすための束。ほかの .cge の中身と違い、取り込みと書き出しに含める。 */
+const isKit=path=>/^[^/]+\/\.cge\/browser-kit\/kit\.(json|bin)$/iu.test(path);
+
 function skipArchivePath(path){
     const segments=path.split("/");
+    if(isKit(path)) return false;
     return segments.slice(1,-1).some(name=>skippedFolders.has(name.toLowerCase()))
         ||[".aige.local.props",".authoring.lock"].includes(segments.at(-1).toLowerCase());
 }
@@ -198,7 +229,8 @@ export async function exportProject(project,notify){
             for await(const [name,handle] of directory.entries()){
                 const path=prefix+"/"+name;
                 if(handle.kind==="directory"){
-                    if(!skippedFolders.has(name.toLowerCase()))await visit(handle,path);
+                    const kit=/^[^/]+\/\.cge(\/browser-kit)?$/iu.test(path);
+                    if(kit||!skippedFolders.has(name.toLowerCase()))await visit(handle,path);
                 }else if(!skipArchivePath(path)){
                     portablePath(path);
                     const key=path.normalize("NFC").toUpperCase();
