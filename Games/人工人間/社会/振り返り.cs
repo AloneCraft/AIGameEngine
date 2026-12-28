@@ -526,6 +526,13 @@ internal static class 振り返り {
         行("就業者",static 姿=>姿.働く.Sum(static 行_=>行_.Sum()),"N0");
         行("完全失業者",static 姿=>姿.失業,"N0");
         Console.WriteLine();
+        Console.WriteLine("| 性 | 年齢 | 率の版 | 選ぶ版 | 2020年の実際 | 選ぶ版の差 |");
+        Console.WriteLine("|---|---|---|---|---|---|");
+        for(var 番=0;番<36;番++){
+            var 予測=結果.Select(版=>版.Average(姿=>姿.性と5歳[番])).ToArray();
+            Console.WriteLine($"| {"男女"[番/18]} | {番%18*5}〜 | {予測[0]:N0} | {予測[1]:N0} | {後.性と5歳[番]:N0} | {予測[1]-後.性と5歳[番]:N0} |");
+        }
+        Console.WriteLine();
         性と年齢("働く人の割合",static 姿=>姿.働く,結果,前,後);
         性と年齢("有配偶の割合",static 姿=>姿.有配偶,結果,前,後);
         性と年齢("死別の割合",static 姿=>姿.死別,結果,前,後);

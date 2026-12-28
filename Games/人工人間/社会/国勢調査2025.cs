@@ -32,8 +32,13 @@ internal static class 国勢調査2025 {
     private static string 予測の場所(string 版の名)=>Path.Combine(決まり.統計の根,"予測",$"2025年10月{版の名}.csv");
 
     /// <summary>予測を書き出す。すでにあれば上書きせず、同じ値になるかだけを確かめる。</summary>
-    internal static int 予測する(int 人口の数,int くじの数,string 版の名){
+    internal static int 予測する(int 人口の数,int くじの数,string 版の名,bool 実際の寿命){
         var 所=予測の場所(版の名);
+        var 筋書き=人工人間.社会.筋書き.ふつう;
+        if(実際の寿命){
+            筋書き=人工人間.社会.筋書き.実際の寿命();
+            Console.WriteLine("全国の実際の平均寿命を渡した筋書き。予測ではない");
+        }
         if(WorkerThreads.Count!=1){
             Console.Error.WriteLine($"{WorkerThreads.Variable}=1 を付けて動かす");
             return 2;
@@ -44,7 +49,7 @@ internal static class 国勢調査2025 {
         Parallel.For(0,人口の数,並べる,番=>住民[番]=作り方.作る((ulong)番+1));
         var 結果=new Dictionary<(string,string),double>[人口の数*くじの数];
         Parallel.For(0,結果.Length,並べる,番=>{
-            using 世界 世界=new(住民[番/くじの数],(ulong)番+1,true);
+            using 世界 世界=new(住民[番/くじの数],(ulong)番+1,true,筋書き);
             世界.進める(月数);
             結果[番]=数える(世界);
             var 悪い=検査.する(世界).Values.Sum();

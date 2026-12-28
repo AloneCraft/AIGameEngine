@@ -821,7 +821,7 @@ internal struct 亡くなった人を家から外す:ISystem {
 [SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(亡くなる人を決める))]
 internal struct 移る人を決める:ISystem {
     private ulong 種;
-    private 動態の率? 率;
+    private 版? 版;
     /// <summary>［性］［年齢］［0 が独身、1 が結婚したことのある人］。今月の人数。毎月 0 から数え直す。</summary>
     private int[][][]? 人数;
     /// <summary>同じ並びの、1 か月の純移動の率（10 億分の 1）。</summary>
@@ -829,7 +829,7 @@ internal struct 移る人を決める:ISystem {
 
     public void Update(in 市 市){
         this.種=市.種;
-        this.率=決まり.版(市.版).率;
+        this.版=決まり.版(市.版);
         this.人数??=[..Enumerable.Range(0,2).Select(static _=>(int[][])[..Enumerable.Range(0,動態の率.死亡の最高+1).Select(static _=>new int[2])])];
         foreach(var 組 in this.人数.SelectMany(static 性=>性)){ Array.Clear(組); }
     }
@@ -839,9 +839,9 @@ internal struct 移る人を決める:ISystem {
     }
 
     public void Update(in 市 市,in State State){
-        var 率=this.率!;
+        var (率,純移動)=(this.版!.率,this.版.純移動);
         this.見込み=[..this.人数!.Select((性の数,性)=>(int[][])[..性の数.Select((数,齢)=>{
-            var (独身,結婚した)=動態の率.移動の率((double)率.純移動[性][齢]/動態の率.目盛,率.移動の差[性][齢],数[0],数[1]);
+            var (独身,結婚した)=動態の率.移動の率((double)純移動[性][齢]/動態の率.目盛,率.移動の差[性][齢],数[0],数[1]);
             return (int[])[(int)Math.Round(独身*動態の率.目盛),(int)Math.Round(結婚した*動態の率.目盛)];
         })])];
     }
