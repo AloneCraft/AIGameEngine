@@ -36,7 +36,10 @@ if(本命か){
     作る=new 本命の作り方(統計,new(根)).作る;
     同時=Environment.ProcessorCount;
 }
+平均年収? 平均年収=null;
+if(args[0]=="最後の採点"){ 平均年収=平均年収.読む(根); }
 var 全部=new 採点の結果[種の数];
+var 年収の結果=new (double 外れ,double 上限)[種の数];
 var 見本の結果=new (表の結果 結果,double[]揺れ)[種の数][];
 Parallel.For(0,種の数,new(){ MaxDegreeOfParallelism=同時 },番=>{
     var 時=Stopwatch.StartNew();
@@ -44,6 +47,10 @@ Parallel.For(0,種の数,new(){ MaxDegreeOfParallelism=同時 },番=>{
     var 作る時間=時.ElapsedMilliseconds;
     全部[番]=採点.する(人口,表,統計.町の名.Length);
     見本の結果[番]=[..見本.Select(組=>(採点.比べる(組.表,組.表.数える(人口)),採点.見本の揺れ(組.表,人口,組.重み,採点.見本の回数,new((ulong)番+1,20,0),組.単位)))];
+    if(平均年収 is not null){
+        var 年収=平均年収.世帯の年収(人口);
+        年収の結果[番]=(平均年収.外れ(年収),採点.揺れの上限(平均年収.揺れ(年収,new((ulong)番+1,21,0))));
+    }
     if(番==0&&args[0]=="本命"){ 外れを並べる(人口); }
     if(番==0){ Console.WriteLine($"種 1: {人口.人.Length} 人、{人口.世帯.Length} 世帯（施設の {統計.施設の人} 人は 1 人ずつ数える）、作る {作る時間} ms、採点 {時.ElapsedMilliseconds-作る時間} ms"); }
 });
@@ -61,8 +68,10 @@ for(var 番=0;番<表.Count;番++){
 }
 // 比べる相手は、同じ種の数だけ作った単純な作り方のうち、最も外れの小さい物とする。
 var 単純=new double[種の数][];
+var 単純の年収=new double[種の数];
 Parallel.For(0,種の数,番=>{
     var 人口=作り方.作る((ulong)番+1);
+    if(平均年収 is not null){ 単純の年収[番]=平均年収.外れ(平均年収.世帯の年収(人口)); }
     単純[番]=[..見本.Select(組=>採点.比べる(組.表,組.表.数える(人口)).大きい欄の中央値)];
 });
 Console.WriteLine($"見本の調査の表。1 世帯が市の何世帯分を代表するか: {string.Join("、",見本.Select(static 組=>$"{組.表.名} {組.重み}"))}");
@@ -75,6 +84,11 @@ for(var 番=0;番<見本.Count;番++){
     var 合格=一つ.Select(組=>採点.見本の合格(組.結果,組.揺れ,最小)).ToArray();
     for(var 種=0;種<種の数;種++){ 見本も合格[種]&=合格[種]; }
     Console.WriteLine($"| {見本[番].表.名} | {一つ[0].結果.大きい欄} | {割合の幅(一つ.Select(static 組=>組.結果.大きい欄の中央値))} | {割合の幅(一つ.Select(static 組=>採点.中央値([..組.揺れ])))} | {割合の幅(一つ.Select(static 組=>採点.揺れの上限(組.揺れ)))} | {割合の幅(単純.Select(行=>行[番]))} | {合格.Count(static 値=>値)}/{種の数} |");
+}
+if(平均年収 is not null){
+    var 合格=年収の結果.Select(組=>組.外れ<=組.上限&&組.外れ<単純の年収.Min()).ToArray();
+    for(var 種=0;種<種の数;種++){ 見本も合格[種]&=合格[種]; }
+    Console.WriteLine($"家族の種類ごとの平均年収（2014、2019、2024年。調べた世帯 {平均年収.世帯の数.Sum()}）: 外れの平均 {割合の幅(年収の結果.Select(static 組=>組.外れ))}、揺れの上限 {割合の幅(年収の結果.Select(static 組=>組.上限))}、単純な作り方 {割合の幅(単純の年収)}、合格 {合格.Count(static 値=>値)}/{種の数}");
 }
 Console.WriteLine($"あり得ない物: {全部.Sum(static 結果=>結果.あり得ない.Values.Sum())} 件 {string.Join("、",全部.SelectMany(static 結果=>結果.あり得ない).GroupBy(static 組=>組.Key).Select(static 組=>$"{組.Key} {組.Sum(static 一つ=>一つ.Value)}"))}");
 Console.WriteLine($"同じ家族の写し（3人以上の世帯）: {全部.Min(static 結果=>結果.写しの割合):P2}〜{全部.Max(static 結果=>結果.写しの割合):P2}");
