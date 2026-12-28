@@ -1,10 +1,13 @@
--- 生まれた人、亡くなった人、結婚、離婚の件数と、寿命。2004 年から 2025 年は公式の件数。
+-- 生まれた人、亡くなった人、結婚、離婚の件数と、寿命。2004 年から、公式の表のある最後の年までは公式の件数。
 -- 県は 1950 年から 5 年ごとにも公式の件数がある。ほかの年は、日本全体の件数を、その年の地域の人口と、その地域らしさ（日本全体との比）で分ける。
 
 -- 亡くなる人の数は、65 歳以上の人の多さで決まる。65 歳以上の 1 人を、若い人の何人分と数えるか。
 -- 昔は若い人も多く亡くなったので、年ごとに変える［仮定。1920 年、2010 年、2025 年の、年齢別の死亡の、おおよその割合から置いた］。
 create macro 出来事.年寄りの重み(年) as case when 年<=1920 then 4 when 年<=2010 then 4*pow(19.0/4,(年-1920)/90.0) when 年<2025 then 19*pow(27.0/19,(年-2010)/15.0) else 27 end;
 create macro 出来事.基の値(何,年,若い,働く,年寄り) as case when 何='死亡' then 若い+働く+出来事.年寄りの重み(年)*年寄り else 働く end;
+-- 公式の件数のある、最後の年。毎年の更新で 1 年ずつ進む。
+create table 出来事.最後 as select max(年)::integer 年 from 出来事.元 where 何='出生' and 地域コード='00000';
+create macro 出来事.最後の年() as (select 年 from 出来事.最後);
 create macro 出来事.級(件) as case when 件<10 then 0 when 件<100 then 1 when 件<1000 then 2 else 3 end;
 -- 地域らしさは、離れた年ほど日本全体に近づける。50 年で、違いが約 3 分の 1 になる［仮定。1950 年までの県の件数で試すと、25 年や 100 年と大きくは変わらない］。
 create macro 出来事.弱める(離れ) as exp(-greatest(離れ,0)/50.0);
@@ -27,7 +30,7 @@ select c.何,c.年,c.地域コード,c.値,n.率*出来事.基の値(c.何,c.年
 
 -- 地域らしさ。日本全体の率で起きると見た件数との比。件数の少ない町は、10 件分だけ県の比へ寄せる［仮定］。
 create table 出来事.らしさ as
-with 端 as(select * from (values('前',2004,2008,2006),('後',2021,2025,2023)) t(端,始め,終わり,真ん中)),
+with 端 as(select * from (values('前',2004,2008,2006)) t(端,始め,終わり,真ん中) union all select '後',年-4,年,年-2 from 出来事.最後),
 和 as(select 何,端,真ん中,地域コード,sum(値) 値,sum(期待) 期待 from 出来事.材料 join 端 on 年 between 始め and 終わり group by all having count(*)=5)
 select a.何,a.端,a.真ん中,a.地域コード,case when a.地域コード like '%000' then a.値/a.期待 else (a.値+10*k.値/k.期待)/(a.期待+10) end 比
 from 和 a join 和 k on k.何=a.何 and k.端=a.端 and k.地域コード=left(a.地域コード,2)||'000';
@@ -66,7 +69,7 @@ select 何,離れ,max(下) over(partition by 何 order by 離れ) 下,max(上) o
 -- 表の始まりより前と、終わりより後に使う、日本全体の率。
 create table 出来事.端の率 as
 select c.何,case when c.年<1910 then '前' else '後' end 端,sum(c.値)/sum(出来事.基の値(c.何,c.年,p.若い,p.働く,p.年寄り)) 率
-from 出来事.数えた c join 出来事.人 p using(年,地域コード) where 地域コード='00000' and (c.年 between 1899 and 1903 or c.年 between 2021 and 2025) group by all;
+from 出来事.数えた c join 出来事.人 p using(年,地域コード) where 地域コード='00000' and (c.年 between 1899 and 1903 or c.年 between 出来事.最後の年()-4 and 出来事.最後の年()) group by all;
 
 -- 寿命。男と女の、0 歳の平均余命。2020 年より前の市町村は、今と同じコードの所だけを使う。
 create table 出来事.寿命 as
@@ -96,12 +99,12 @@ with 人 as(select 地域コード,sum(値) filter(年齢='0～14歳') 若い,su
         when a.年=問う年 then a.値
         when a.年 is not null and z.年 is not null then a.値+(z.値-a.値)*(問う年-a.年)/(z.年-a.年)
         else e.率*b.基 end 値,
-        a.年=問う年 数えたか,a.年 is not null and z.年 is not null and a.年<>問う年 資料がない,greatest(1899-問う年,問う年-2025,0) 外
+        a.年=問う年 数えたか,a.年 is not null and z.年 is not null and a.年<>問う年 資料がない,greatest(1899-問う年,問う年-出来事.最後の年(),0) 外
     from 基 b join 基 o on o.何=b.何 and o.地域コード='47000' left join 前の年 a on a.何=b.何 left join 後の年 z on z.何=b.何
         left join 出来事.端の率 e on e.何=b.何 and e.端=case when 問う年<1899 then '前' else '後' end
     where b.地域コード='00000'),
 国の答 as(select n.*,coalesce(w.下,0)*sqrt(greatest(1,n.外/40)) 下幅,coalesce(w.上,0)*sqrt(greatest(1,n.外/40)) 上幅 from 国 n left join 出来事.国の幅 w on w.何=n.何 and n.外>0 and w.離れ=case when n.外<=5 then 5 when n.外<=10 then 10 when n.外<=20 then 20 when n.外<=30 then 30 else 40 end),
--- その年の県らしさ。節の間は直線でつなぎ、1950 年より前と 2025 年より後は、日本全体へ近づける。
+-- その年の県らしさ。節の間は直線でつなぎ、1950 年より前と、公式の件数の最後の年より後は、日本全体へ近づける。
 県節 as(select *,lead(年) over(partition by 何,地域コード order by 年) 次の年,lead(比) over(partition by 何,地域コード order by 年) 次の比,min(年) over(partition by 何,地域コード) 初め from 出来事.県の節),
 県の比 as(select 何,地域コード 県,case when 問う年<初め then exp(ln(比)*出来事.弱める(初め-問う年)) when 次の年 is null then exp(ln(比)*出来事.弱める(問う年-年-2)) else exp(ln(比)+(ln(次の比)-ln(比))*(問う年-年)/(次の年-年)) end 比,
     case when 問う年<初め then 初め-問う年 when 次の年 is null then 問う年-年 else least(問う年-年,次の年-問う年) end 離れ
@@ -128,8 +131,8 @@ select a.地域コード,g.地域名,問う年::integer 年,a.何,
     case when c.値 is not null then c.値 else greatest(0,round((a.値+0.5)*exp(-a.下-case when a.資料がない then 0.2 else 0 end)-0.5)) end::bigint 下,
     -- 1944 年から 1946 年は戦災で資料がない。亡くなった人は、前後の年の 2 倍までありえたと置く［仮定］。
     case when c.値 is not null then c.値 else round((a.値+0.5)*exp(a.上+case when a.資料がない and a.何='死亡' then ln(2) when a.資料がない then 0.2 else 0 end)-0.5) end::bigint 上,
-    case when c.値 is not null then '元の値' when a.外>0 and 問う年>2025 then '見通し' when a.離れ<=20 then '近い材料' else '遠い材料' end 段,
-    case when c.値 is not null then '公式の件数' when a.資料がない then '戦災で資料のない年。前後の年の間を直線でつないだ' when 問う年>2025 then '2021 年から 2025 年の率のまま。人口は見通し' when 問う年<1899 then '1899 年から 1903 年の率のまま。人口は復元' when a.地域コード='00000' then '公式の件数に、沖縄県の分を足した' when a.地域コード like '%000' then '前後の公式の年の県らしさで、日本全体の件数を分けた' else '県の件数を、市町村の人口と、近い 5 年の地域らしさで分けた' end 方法
+    case when c.値 is not null then '元の値' when a.外>0 and 問う年>出来事.最後の年() then '見通し' when a.離れ<=20 then '近い材料' else '遠い材料' end 段,
+    case when c.値 is not null then '公式の件数' when a.資料がない then '戦災で資料のない年。前後の年の間を直線でつないだ' when 問う年>出来事.最後の年() then (出来事.最後の年()-4)||' 年から '||出来事.最後の年()||' 年の率のまま。人口は見通し' when 問う年<1899 then '1899 年から 1903 年の率のまま。人口は復元' when a.地域コード='00000' then '公式の件数に、沖縄県の分を足した' when a.地域コード like '%000' then '前後の公式の年の県らしさで、日本全体の件数を分けた' else '県の件数を、市町村の人口と、近い 5 年の地域らしさで分けた' end 方法
 from 答 a join 必ず.地域の名 g using(地域コード) left join 出来事.数えた c on c.何=a.何 and c.年=問う年 and c.地域コード=a.地域コード and not(a.地域コード='00000' and 問う年 between 1947 and 1972);
 
 -- 男と女の寿命は、公式の生命表のある 2010 年から 2020 年だけ答える。ほかの年は、男女を合わせて答える。

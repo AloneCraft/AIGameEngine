@@ -42,6 +42,14 @@ try{
         ["訂正を取り消す",var 番号]=>Task.FromResult(訂正を取り消す(番号)),
         ["市の一式",var 市,var 先]=>Task.FromResult(市の一式を書く(市,先)),
         ["隠して当てる"]=>Task.FromResult(全国で試す()),
+        ["新しい表を探す"]=>新しい表を探す(),
+        ["知らせを読んだ"]=>知らせを読んだ(),
+        ["更新する"]=>更新する(false),
+        ["更新を試す"]=>更新する(true),
+        ["読み方の案を出す",var 資料,var 書いてある見出し,var 読む時の見出し,var わけ,var だれ]=>Task.FromResult(読み方の案を出す(資料,書いてある見出し,読む時の見出し,わけ,だれ)),
+        ["読み方の案の一覧"]=>Task.FromResult(読み方の案の一覧()),
+        ["読み方を認める",var 番号,var だれ]=>Task.FromResult(読み方を認める(番号,だれ)),
+        ["読み方の案を捨てる",var 番号]=>Task.FromResult(読み方の案を捨てる(番号)),
         ["取っておく表を移す"]=>Task.FromResult(取っておく表を移す()),
         _=>Task.FromResult(使い方()),
     });
@@ -95,6 +103,15 @@ int 使い方(){
           訂正の一覧、訂正を取り消す <番号>
                                   取り消した訂正も、一覧には残る
 
+          新しい表を探す          公式の一覧を見て、帳簿にない新しい年の表、直された表、ほかの調査の知らせを並べる。表のファイルは開かない。保管場所も要らない
+          知らせを読んだ          今の知らせを「見た物」に書く。次からは、新しい知らせだけが出る
+          更新する                見つけた表を取り、別の場所で取り込んで検算し、全部通った時だけ本番と入れ替える
+          更新を試す              まだ認めていない読み方の案も使って検算だけをする。本番は変えない
+          読み方の案を出す <資料> <書いてある見出し> <読む時の見出し> <わけ> <だれ>
+                                  見出しの言い方が変わった表の、読み替えの案を書く。値は書けない
+          読み方の案の一覧、読み方を認める <番号> <だれ>、読み方の案を捨てる <番号>
+                                  人が認めた案だけが、更新に使われる
+
           隠して当てる            全国の市区町村をわざと隠し、合計とほかの地域の形から当てて、外れと幅を測る
 
         封印した物を扱う（環境変数 {保管場所.変数} に、リポジトリの外の保管場所を書いた人だけ）
@@ -113,8 +130,7 @@ int 確かめる(){
 
 async Task<int>取る(扱い 何を){
     var 箱=保管();
-    using var 網=new HttpClient{ Timeout=TimeSpan.FromMinutes(5) };
-    網.DefaultRequestHeaders.UserAgent.ParseAdd("statistics-fetch/1.0");
+    using var 網=網を作る();
     using var 枠=new SemaphoreSlim(4);
     var 結果=await Task.WhenAll(帳.資料.Values.Where(一つ=>一つ.番号.Length>0&&帳.封印.調べる(一つ)==何を).Select(async 一つ=>{
         await 枠.WaitAsync();
@@ -341,8 +357,81 @@ int 内訳を取り込む(){
     return 0;
 }
 int 出来事を取り込む(){
-    var (ふつう,封印した)=new 出来事(普段の所,Path.Combine(保管().根,"庫")).入れる([..帳.資料.Values.Where(出来事の表.対象か).Select(一つ=>(一つ.名,(Func<List<出来事の値>>)(()=>[..出来事の表.読む(一つ.名,一つ.終わり.Year,確かめた原本(一つ.名))])))],帳.封印);
+    読み方の案 案たち=new(帳.所);
+    var (ふつう,封印した)=new 出来事(普段の所,Path.Combine(保管().根,"庫")).入れる([..見張り.新しい版だけ(帳.資料.Values.Where(出来事の表.対象か)).Select(一つ=>(一つ.名,(Func<List<出来事の値>>)(()=>[..出来事の表.読む(一つ.名,一つ.終わり.Year,確かめた原本(一つ.名),案たち.当てる物(帳,一つ,false))])))],帳.封印);
     Console.WriteLine($"ふつうの側 {ふつう} 欄、保管場所の側 {封印した} 欄。どの年も、市区町村の和が県の値と同じ");
+    return 0;
+}
+
+static HttpClient 網を作る(){
+    var 網=new HttpClient{ Timeout=TimeSpan.FromMinutes(5) };
+    網.DefaultRequestHeaders.UserAgent.ParseAdd("statistics-fetch/1.0");
+    return 網;
+}
+
+async Task<List<見つけた物>>探した物(HttpClient 網){
+    var 見つけた=await new 探す(帳,new(網),DateTime.UtcNow.Year).する(見張り.読む(帳.開く("見張り")));
+    見た物 前=new(帳.所);
+    foreach(var 組 in 見つけた.Where(一つ=>一つ.方!=見つけ方.知らせ||前.新しいか(一つ)).GroupBy(static 一つ=>一つ.方).OrderBy(static 組=>組.Key)){
+        Console.WriteLine(組.Key switch{ 見つけ方.新しい=>"新しい表（「更新する」で取り込める）",見つけ方.直された=>"公式の側で入れ替わった表（「更新する」で取り込める）",見つけ方.閉じてある=>"閉じてある表（名前だけ。中は見ていない）",見つけ方.そろわない=>"まだ全部がそろっていない表（そろうまで待つ）",_=>"ほかの調査の知らせ（取り込むかは人が決める。読んだら「知らせを読んだ」）" });
+        // 県ごとの 47 個は、1 行にまとめる。
+        foreach(var 多い in 組.Where(static 一つ=>一つ.元.数>1).GroupBy(static 一つ=>(一つ.元.名,一つ.年))){ Console.WriteLine($"  {多い.Key.名}\t{多い.Key.年} 年\t{多い.Count()} 表\t{多い.First().場所} など"); }
+        foreach(var 一つ in 組.Where(static 一つ=>一つ.元.数<=1)){
+            var 話=一つ.話;
+            if(一つ.方==見つけ方.知らせ&&話.Length==0&&前.前に見たか(一つ)){ 話="公開の日が変わった"; }
+            Console.WriteLine($"  {一つ.元.名}\t{一つ.題}\t{一つ.公開:yyyy-MM-dd}\t{一つ.場所}\t{話}".TrimEnd('\t'));
+        }
+    }
+    return 見つけた;
+}
+
+async Task<int>新しい表を探す(){
+    using var 網=網を作る();
+    var 見つけた=await 探した物(網);
+    if(!見つけた.Any(static 一つ=>一つ.方 is 見つけ方.新しい or 見つけ方.直された)){ Console.WriteLine("取り込める新しい表は、まだ出ていない"); }
+    return 0;
+}
+
+async Task<int>知らせを読んだ(){
+    using var 網=網を作る();
+    new 見た物(帳.所).見た(await 探した物(網));
+    Console.WriteLine("上の知らせを、見た物に書いた");
+    return 0;
+}
+
+async Task<int>更新する(bool 試し){
+    using var 網=網を作る();
+    var 見つけた=await 探した物(網);
+    if(await new 更新(帳.所,普段の所,保管(),Console.Out).する(網,見つけた,試し)){ return 0; }
+    return 1;
+}
+
+int 読み方の案を出す(string 資料,string 書いてある見出し,string 読む時の見出し,string わけ,string だれ){
+    var 足した=new 読み方の案(帳.所).出す(資料,書いてある見出し,読む時の見出し,わけ,だれ,DateOnly.FromDateTime(DateTime.Now));
+    Console.WriteLine($"案 {足した.番号} を書いた。「更新を試す」で検算し、通ったら人が「読み方を認める {足した.番号} <だれ>」");
+    return 0;
+}
+
+int 読み方の案の一覧(){
+    var 全部=new 読み方の案(帳.所).全部;
+    foreach(var 一つ in 全部){
+        var 今="まだ認めていない";
+        if(一つ.認めたか){ 今=$"{一つ.認めた日} に {一つ.認めた人} が認めた"; }
+        Console.WriteLine($"{一つ.番号}\t{一つ.資料}\t「{一つ.書いてある見出し}」を「{一つ.読む時の見出し}」と読む\t{一つ.わけ}\t{一つ.作った日} {一つ.作った人}\t{今}");
+    }
+    Console.WriteLine($"案 {全部.Count} 個");
+    return 0;
+}
+
+int 読み方を認める(string 番号,string だれ){
+    var 認めた=new 読み方の案(帳.所).認める(int.Parse(番号,CultureInfo.InvariantCulture),だれ,DateOnly.FromDateTime(DateTime.Now));
+    Console.WriteLine($"案 {認めた.番号} を認めた。「更新する」で使う");
+    return 0;
+}
+
+int 読み方の案を捨てる(string 番号){
+    new 読み方の案(帳.所).捨てる(int.Parse(番号,CultureInfo.InvariantCulture));
+    Console.WriteLine($"案 {番号} を捨てた");
     return 0;
 }
 

@@ -116,6 +116,21 @@ public class 出来事の試験 {
                 Assert.Equal(["23206"],庫.文の列(線,$"select 地域コード from read_parquet({庫.文字(Path.Combine(根,"保管","元_出来事","値.parquet"))})"));
             }
             {
+                //何度入れ直しても同じ。新しい年を足せるが、前からある値が変わっていれば止まり、前のまま残る
+                var 先=new 出来事(Path.Combine(根,"ふつう"),Path.Combine(根,"保管"));
+                var 所=Path.Combine(根,"ふつう","元_出来事","値.parquet");
+                var 前=File.ReadAllBytes(所);
+                先.入れる([("人口動態統計2010_総覧",()=>県("2","5"))],帳.封印);
+                Assert.Equal(前,File.ReadAllBytes(所));
+                Assert.Throws<InvalidDataException>(()=>先.入れる([("人口動態統計2010_総覧",()=>県("4","7"))],帳.封印));
+                Assert.Equal(前,File.ReadAllBytes(所));
+                先.入れる([("人口動態統計2011_総覧",()=>県("4","7"))],帳.封印,new HashSet<string>{ "人口動態統計2010_総覧" });
+                using var 線=new DuckDBConnection("Data Source=:memory:");
+                線.Open();
+                Assert.Equal(4,庫.数(線,$"select count(*) from read_parquet({庫.文字(所)})"));
+                Assert.Throws<InvalidDataException>(()=>先.入れる([("人口動態統計2011_総覧",()=>県("4","7"))],帳.封印,new HashSet<string>{ "人口動態統計2009_総覧" }));
+            }
+            {
                 //市区町村の和が県と違えば止まり、何も書かない
                 var 先=Path.Combine(根,"違う");
                 Assert.Throws<InvalidDataException>(()=>new 出来事(先,先).入れる([("人口動態統計2010_総覧",()=>県("2","6"))],帳.封印));

@@ -42,6 +42,7 @@ internal static partial class 出来事の表 {
                 名だけ[頭]=値;
             }
         }
+        if(列たち.Length==0){ throw new InvalidDataException("2 列目が「出生数」の、見出しの行がない"); }
         if(県の行 is null){ throw new InvalidDataException("県の行がない"); }
         // 政令指定都市と特別区部の全体は、番号がなく名前だけの行にある。同じ形で書いた、ほかの市の保健所の行は使わない。
         List<(string コード,string 名,string[]値)>大きい市=[];
@@ -220,9 +221,12 @@ internal static partial class 出来事の表 {
 
     internal static bool 対象か(資料 一つ)=>一つ.読み方=="出来事"||一つ.名=="生命表2015_市区町村"||総覧の形().IsMatch(一つ.名);
 
-    [GeneratedRegex(@"^人口動態統計\d{4}_総覧(_(\d\d).+)?$")]private static partial Regex 総覧の形();
+    [GeneratedRegex(@"^人口動態統計\d{4}_総覧(_(\d\d).+?)?(_版\d+)?$")]private static partial Regex 総覧の形();
 
     [GeneratedRegex(@"^統計でみる市区町村のすがた(\d{4})_(人口世帯|経済基盤)$")]private static partial Regex すがたの形();
+
+    /// <summary>見出しの読み替えの案で、読み替える先に書ける見出し。</summary>
+    internal static string[]知っている見出し=>[..件数の列.Select(static 一つ=>一つ.見出し),..すがたの件数.Concat(すがたの世帯).Concat(すがたの所得).Select(static 一つ=>一つ.項目)];
 
     private static IEnumerable<string[]>シートの全部(string 所){
         for(var 番=1;;番++){
@@ -236,25 +240,28 @@ internal static partial class 出来事の表 {
         }
     }
 
-    internal static IEnumerable<出来事の値>読む(string 名,int 年,string 所){
+    internal static IEnumerable<出来事の値>読む(string 名,int 年,string 所,IReadOnlyDictionary<string,string>?替え=null){
+        // 直された表の 2 つ目の版は、名前の終わりに版が付く。読み方は同じ。
+        名=名.Replace($"_版{見張り.版(名)}","");
+        IEnumerable<string[]>全行()=>読み方の案.当てる(原本.行(所),替え??new Dictionary<string,string>());
         if(総覧の形().Match(名) is { Success:true } 合う){
             var 県=23;
             if(合う.Groups[2].Success){ 県=int.Parse(合う.Groups[2].ValueSpan,CultureInfo.InvariantCulture); }
-            return 総覧(原本.行(所),年,県);
+            return 総覧(全行(),年,県);
         }
         if(すがたの形().Match(名) is { Success:true } 版){
             var 版の年=int.Parse(版.Groups[1].ValueSpan,CultureInfo.InvariantCulture);
-            if(版.Groups[2].Value=="経済基盤"){ return すがた(原本.行(所),[..すがたの所得.Select(一つ=>(一つ.項目,一つ.何,版の年-2))]); }
+            if(版.Groups[2].Value=="経済基盤"){ return すがた(全行(),[..すがたの所得.Select(一つ=>(一つ.項目,一つ.何,版の年-2))]); }
             // 件数は、県ごとの総覧がない 2009 年まで。世帯は、国勢調査の年が新しくなった版だけを使う。
             var 項目たち=版の年 switch{ 2007=>すがたの世帯.Select(static 一つ=>(一つ.項目,一つ.何,2005)),2013=>すがたの世帯.Select(static 一つ=>(一つ.項目,一つ.何,2010)),2018=>すがたの世帯.Select(static 一つ=>(一つ.項目,一つ.何,2015)),2023=>すがたの世帯.Select(static 一つ=>(一つ.項目,一つ.何,2020)),_=>[] };
             if(版の年<2013){ 項目たち=項目たち.Concat(すがたの件数.Select(一つ=>(一つ.項目,一つ.何,版の年-3))); }
-            return すがた(原本.行(所),[..項目たち]);
+            return すがた(全行(),[..項目たち]);
         }
-        if(名.EndsWith("_世帯の種類_一般",StringComparison.Ordinal)){ return 世帯の種類(原本.行(所),"一般世帯"); }
-        if(名.EndsWith("_世帯の種類_普通",StringComparison.Ordinal)){ return 世帯の種類(原本.行(所),"普通世帯"); }
-        if(名.EndsWith("_世帯人員の人数_全国",StringComparison.Ordinal)){ return 世帯の人数(原本.行(所)); }
-        if(名.EndsWith("_県",StringComparison.Ordinal)){ return 県ごとの年次(原本.行(所),名.Split('_')[1].Replace("婚姻","結婚")); }
-        if(名.EndsWith("_全国",StringComparison.Ordinal)){ return 年ごとの全国(原本.行(所)); }
+        if(名.EndsWith("_世帯の種類_一般",StringComparison.Ordinal)){ return 世帯の種類(全行(),"一般世帯"); }
+        if(名.EndsWith("_世帯の種類_普通",StringComparison.Ordinal)){ return 世帯の種類(全行(),"普通世帯"); }
+        if(名.EndsWith("_世帯人員の人数_全国",StringComparison.Ordinal)){ return 世帯の人数(全行()); }
+        if(名.EndsWith("_県",StringComparison.Ordinal)){ return 県ごとの年次(全行(),名.Split('_')[1].Replace("婚姻","結婚")); }
+        if(名.EndsWith("_全国",StringComparison.Ordinal)){ return 年ごとの全国(全行()); }
         return 寿命(シートの全部(所),年);
     }
 }
@@ -265,7 +272,8 @@ internal sealed class 出来事(string ふつうの根,string 保管の根) {
     internal string ふつう=>Path.Combine(ふつうの根,"元_出来事");
     private string 保管=>Path.Combine(保管の根,"元_出来事");
 
-    internal (int ふつうの値,int 封印した値)入れる(IReadOnlyList<(string 資料,Func<List<出来事の値>>読む)>表たち,封印 封印){
+    /// <param name="残す">前に取り込んだ値を、読み直さずにそのまま使う資料。毎年の更新で、新しい表だけを読む時に渡す。</param>
+    internal (int ふつうの値,int 封印した値)入れる(IReadOnlyList<(string 資料,Func<List<出来事の値>>読む)>表たち,封印 封印,IReadOnlySet<string>?残す=null){
         Directory.CreateDirectory(this.ふつう);
         Directory.CreateDirectory(this.保管);
         var 読んだ=new List<出来事の値>[表たち.Count];
@@ -281,6 +289,11 @@ internal sealed class 出来事(string ふつうの根,string 保管の根) {
         using var 線=new DuckDBConnection("Data Source=:memory:");
         線.Open();
         庫.実行(線,$"create table ふつう{列の宣言};create table 保管{列の宣言}");
+        if(残す is not null){
+            foreach(var (表,所) in new[]{ ("ふつう",this.ふつう),("保管",this.保管) }){ 庫.実行(線,$"insert into {表} from read_parquet({庫.文字(Path.Combine(所,"値.parquet"))}) where 資料 in({string.Join(',',残す.Select(庫.文字))})"); }
+            var 抜け=残す.Count-庫.数(線,"select count(distinct 資料) from (from ふつう union all from 保管)");
+            if(抜け!=0){ throw new InvalidDataException($"前に取り込んだはずの資料のうち、{抜け} 個の値がない。先に「出来事を取り込む」を動かす"); }
+        }
         var (ふつうの値,封印した値)=(0,0);
         using(var ふつうへ=線.CreateAppender("ふつう")){
             using var 保管へ=線.CreateAppender("保管");
@@ -309,9 +322,23 @@ internal sealed class 出来事(string ふつうの根,string 保管の根) {
             select 資料||' '||何||' 県'||県 from (select 資料,何,left(地域コード,2) 県,sum(値) filter(地域コード like '%000') 県の値,sum(値) filter(地域コード not like '%000') 和,count(*)-count(値) 空 from 数 group by all) where 県の値 is null or 和 is null or 空>0 or abs(和-県の値)>case when 県='19' then 県の値*0.005 when 何='所得_総額' then 100 else 1 end
             """);
         if(合わない>0||違う所.Count>0){ throw new InvalidDataException($"市区町村の和が県の値と違う組が、総覧に {合わない} ある。ほかに "+string.Join('、',違う所.Take(20))); }
-        全国の庫.書く(線,"保管",Path.Combine(this.保管,"値.parquet"),"all");
-        全国の庫.書く(線,"ふつう",Path.Combine(this.ふつう,"値.parquet"),"all");
+        // どちらの側も確かめてから書く。
+        foreach(var (表,所) in new[]{ ("ふつう",this.ふつう),("保管",this.保管) }){ 前と同じか(線,表,Path.Combine(所,"値.parquet")); }
+        foreach(var (表,所) in new[]{ ("保管",this.保管),("ふつう",this.ふつう) }){ 書き替える(線,表,Path.Combine(所,"値.parquet")); }
         return (ふつうの値,封印した値);
+    }
+
+    /// <summary>毎年、新しい資料が増え、新しい版に替わった資料は抜ける。前からある資料の値が変わることは許さない。</summary>
+    private static void 前と同じか(DuckDBConnection 線,string 表,string 先){
+        if(!File.Exists(先)){ return; }
+        var 前=$"read_parquet({庫.文字(先)})";
+        var 違い=庫.文の列(線,$"with 両方 as(select 資料 from {表} intersect select 資料 from {前}),今 as(from {表} where 資料 in(from 両方)),昔 as(from {前} where 資料 in(from 両方)) select distinct 資料 from ((from 今 except all from 昔) union all (from 昔 except all from 今)) order by 1 limit 5");
+        if(違い.Count>0){ throw new InvalidDataException($"前に取り込んだ値と違う資料がある: {string.Join('、',違い)}"); }
+    }
+
+    private static void 書き替える(DuckDBConnection 線,string 表,string 先){
+        庫.実行(線,$"copy (from {表} order by all) to {庫.文字(先+".途中")} (format parquet)");
+        File.Move(先+".途中",先,true);
     }
 
     /// <summary>窓口に、出来事と寿命を足す。</summary>
@@ -325,9 +352,10 @@ internal sealed class 出来事(string ふつうの根,string 保管の根) {
                 foreach(var (コード,分かれた) in 合併.たどる(行[1],行[2],移り)){ 足す.CreateRow().AppendValue(行[0]).AppendValue(行[1]).AppendValue(コード).AppendValue(分かれた).EndRow(); }
             }
         }
-        // 件数を人口で割るための、年ごとの年齢 3 区分の人口。
+        // 件数を人口で割るための、年ごとの年齢 3 区分の人口。公式の件数のある、最後の年まで。
+        var 最後=(int)庫.数(線,"select max(年) from 出来事.元 where 何='出生' and 地域コード='00000'");
         庫.実行(線,"create table 出来事.人(年 integer,地域コード varchar,若い double,働く double,年寄り double)");
-        foreach(var 年 in Enumerable.Range(1899,5).Concat([1920,1930,1940]).Concat(Enumerable.Range(0,12).Select(static 番=>1950+番*5)).Concat(Enumerable.Range(2004,22)).Distinct()){
+        foreach(var 年 in Enumerable.Range(1899,5).Concat([1920,1930,1940]).Concat(Enumerable.Range(0,12).Select(static 番=>1950+番*5)).Concat(Enumerable.Range(2004,最後-2003)).Distinct()){
             庫.実行(線,$"insert into 出来事.人 select {年},地域コード,sum(値) filter(年齢='0～14歳'),sum(値) filter(年齢='15～64歳'),sum(値) filter(年齢='65歳以上') from 必ず.その年の日本({年}) where 性='総数' group by 地域コード");
         }
         庫.実行(線,全国の庫.読む("出来事.sql"));

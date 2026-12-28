@@ -46,6 +46,10 @@ with 生 as(select 所,何,種類,級,離れ,quantile_cont(外れ,0.9) 外れ,co
 幅 as(select 所,何,種類,級,max(外れ/sqrt(離れ)) 幅,sum(個) 個 from 生 group by all)
 from 幅 where not(種類='国' and 何='核家族の世帯') union all select * replace('核家族の世帯' as 何) from 幅 where 種類='国' and 何='1人の世帯';
 
+-- 所得の額のある、最後の年。
+create table 出来事.所得の最後 as select max(年)::integer 年 from 出来事.元 where 何='所得_総額';
+create macro 出来事.所得の最後の年() as (select 年 from 出来事.所得の最後);
+
 create macro 出来事.その年の家(問う年) as table
 with 節 as(select 何,地域コード,種類,max(年) filter(年<=問う年) 前,min(年) filter(年>=問う年) 後,arg_max(差,年) filter(年<=問う年) 前の差,arg_min(差,年) filter(年>=問う年) 後の差,(arg_max(差,年)-arg_max(差,年) filter(年<=2010))/10 傾き,any_value(値) filter(年=問う年 and 数えたか) 公式 from 出来事.家の差 group by all),
 違い as(select *,case when 前 is null then 後-問う年 when 後 is null then 問う年-前 else least(問う年-前,後-問う年) end 離れ,前 is null or 後 is null 外か,
@@ -64,7 +68,7 @@ with 節 as(select 何,地域コード,種類,max(年) filter(年<=問う年) �
     union all select '課税対象の所得（納税者 1 人、万円）',4,地域コード,round(公式,1),round(公式,1),round(公式,1),true,0 from 足した where 何='所得' and 公式 is not null
     union all select '所得の高さ（全国を 100）',5,地域コード,round(100*exp(比),1),round(100*exp(比-幅),1),round(100*exp(比+幅),1),公式 is not null,離れ from 足した where 何='所得' and 問う年 between 1975 and 2050)
 select a.地域コード,g.地域名,問う年::integer 年,a.何,a.順,a.値,a.下,a.上,
-    case when 元か and a.順<4 then '元の値' when 元か then '計算した値' when 問う年>2020 and a.順<4 or 問う年>2023 then '見通し' when a.離れ<=20 then '近い材料' else '遠い材料' end 段,
+    case when 元か and a.順<4 then '元の値' when 元か then '計算した値' when 問う年>2020 and a.順<4 or 問う年>出来事.所得の最後の年() then '見通し' when a.離れ<=20 then '近い材料' else '遠い材料' end 段,
     case when 元か and a.順<4 then '国勢調査の数' when 元か then '所得の合計を、所得割を納める人の数で割った' when 問う年>2020 then '近い 10 年の動きと、地域の違いを、弱めながら延ばした' when a.順=5 then '2005 年の全国との違いを、弱めながら昔へ延ばした' when 問う年<1960 then '日本全体と県の昔の世帯の大きさから求めた。世帯の数え方の違いは、1960 年の比で直した' else '前後の国勢調査の間をつなぎ、人口に掛けた' end 方法
 from 答 a join 必ず.地域の名 g using(地域コード);
 
@@ -73,7 +77,7 @@ with 合う as(select 地域コード from 必ず.地域の名 where 地域コ�
 出た as(from 出来事.その年の家(問う年) where 地域コード in(select 地域コード from 合う) and 問う年 between 1872 and 2100)
 select * exclude(順) from (from 出た union all
 select 問う地域,問う地域,問う年::integer,q.何,q.順,null,null,null,case when exists(from 封印した名 where 名=問う地域) then '封印している' else '材料がない' end,
-    case when exists(from 封印した名 where 名=問う地域) then '最後の採点まで中を見ない市なので、値を返さない' when not exists(from 合う) then '答えられるのは、日本の全国、県、市町村だけ' when q.順=3 and 問う年<2005 then '核家族の数を読んだのは 2005 年から' when q.順=4 then '所得の額を読んだのは、2005 年から 2023 年まで' else '答えられる年の外か、その年に人がいない' end
+    case when exists(from 封印した名 where 名=問う地域) then '最後の採点まで中を見ない市なので、値を返さない' when not exists(from 合う) then '答えられるのは、日本の全国、県、市町村だけ' when q.順=3 and 問う年<2005 then '核家族の数を読んだのは 2005 年から' when q.順=4 then '所得の額を読んだのは、2005 年から '||出来事.所得の最後の年()||' 年まで' else '答えられる年の外か、その年に人がいない' end
 from (values('世帯',1),('1人の世帯',2),('核家族の世帯',3),('課税対象の所得（納税者 1 人、万円）',4),('所得の高さ（全国を 100）',5)) q(何,順) where not exists(from 出た o where o.順=q.順)) order by 地域コード,順;
 
 -- 検算。
