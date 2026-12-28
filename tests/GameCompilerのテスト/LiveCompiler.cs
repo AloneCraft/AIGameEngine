@@ -95,6 +95,25 @@ public sealed class LiveCompiler:IDisposable {
             Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
         }
     }
+    [Fact,Trait("Category","Integration")]public async Task CompileQuick_FewCores(){
+        var Before=Environment.GetEnvironmentVariable("DOTNET_PROCESSOR_COUNT");
+        Environment.SetEnvironmentVariable("DOTNET_PROCESSOR_COUNT","2");
+        try{
+            using var Compiler=Create(this.Workspace);
+            Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+            //動かす版を渡した後の全体は、始まる所のゲームにコアを譲ってから作る
+            Assert.Equal(2,Run((await Compiler.CompileQuick(new Dictionary<string,string>{["値.cs"]=Source(2)},default))!.Built!));
+            var Clock=Stopwatch.StartNew();
+            var Whole=Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Source(3)},default);
+            await Task.Delay(1000);
+            Assert.False(Whole.IsCompleted);
+            //譲っている間も、次の「実行」は待たせない
+            Assert.Equal(4,Run((await Compiler.CompileQuick(new Dictionary<string,string>{["値.cs"]=Source(4)},default))!.Built!));
+            Assert.False(Whole.IsCompleted);
+            Assert.Equal(3,Value(await Whole));
+            Assert.True(Clock.Elapsed>TimeSpan.FromSeconds(4),$"譲らずに作りました。 {Clock.Elapsed.TotalSeconds:0.0} 秒");
+        }finally{Environment.SetEnvironmentVariable("DOTNET_PROCESSOR_COUNT",Before);}
+    }
     [Fact,Trait("Category","Integration")]public async Task Compile(){
         using var Compiler=Create(this.Workspace);
         {

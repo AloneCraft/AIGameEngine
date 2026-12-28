@@ -253,6 +253,7 @@ public sealed partial class StudioPage {
                 // 同じ番号を、ゲームが自分で返すこともある。始め直しは、その理由がありうるときだけにする。
                 var NeedsWhole=Child.ExitCode==PreparedGame.NeedsWhole&&Version.Code?.Delta!=null;
                 if(NeedsWhole||(Child.ExitCode==PreparedGame.NeverReady&&Warm)){
+                    Trace.WriteLine($"渡したゲームを始められなかったので、始め直す（番号 {Child.ExitCode}）");
                     // 別のゲームを開いた後なら、もう始めない。
                     if(this.Live?.Live!=Game.Live){return;}
                     // 作ってある版に、終わらない処理がある。準備をせずに、渡した版だけを始める。

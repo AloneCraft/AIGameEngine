@@ -11,6 +11,10 @@ using var Server=new CompilerServer();
 var Gate=new object();
 // 部品の既定値を読む時間の上限。作者の C# を動かすので、終わらないことがある。
 var TypesLimit=TimeSpan.FromSeconds(15);
+// 「実行」用の版を渡した後、始まる所のゲームにコアを譲る時間。コアが多ければ、並べて動かせるので譲らない。
+var StartsIn=TimeSpan.FromSeconds(4);
+var FewCores=Environment.ProcessorCount<=4;
+var Lent=0L;
 var (Check,Stop)=(Task.CompletedTask,new CancellationTokenSource());
 void Reply(CompileReply Value,params byte[][] Blobs){lock(Gate){CompilerWire.Write(To,Value with {Lengths=[..Blobs.Select(static Blob=>Blob.Length)]},Blobs);}}
 static WireDiagnostic[] Wire(IEnumerable<GameDiagnostic> Found)=>[..Found.Select(Item=>new WireDiagnostic(Item.Id,Item.IsError,Item.Message,Item.Path,Item.Line,Item.Column))];
@@ -23,6 +27,14 @@ while(await Next() is { } Request){
     await Check;
     Stop.Dispose();
     Stop=new();
+    // 3D 画面用の全体のコンパイルは、ゲームの起動の数倍の CPU 時間を使う。コアが少ないと、押した人が待つ時間がその分だけ延びる。
+    if(!Request.Quick&&Lent!=0&&StartsIn-Stopwatch.GetElapsedTime(Lent) is {Ticks:>0} Left){
+        if(await Task.WhenAny(Task.Delay(Left),Reading)==Reading){
+            // 新しい頼みが来た。どちらを先にするかを決め直す。
+            Asked.Insert(0,Request);
+            continue;
+        }
+    }
     var Clock=Stopwatch.StartNew();
     // 人が待つ間だけ普通の優先度にし、先回りと裏の検査では編集とゲームの表示を優先する。
     if(Request.Ahead){Self.PriorityClass=ProcessPriorityClass.BelowNormal;}
@@ -36,6 +48,7 @@ while(await Next() is { } Request){
         var Built=new CompileReply(Request.Id,CompileStage.Built,Result.Succeeded,Wire(Result.Diagnostics),"",(int)Clock.ElapsedMilliseconds);
         if(Result.Delta is { } Delta){Reply(Built,Result.Assembly,Result.Symbols,Delta.Metadata,Delta.Code,Delta.Symbols);}
         else{Reply(Built,Result.Assembly,Result.Symbols);}
+        if(FewCores&&Request.Quick&&Result.Succeeded){Lent=Stopwatch.GetTimestamp();}
         // 急ぐ版は、動かすためだけのもの。検査と型の一覧は、相手が続けて頼む、急がない版で行う。
         if(Result.Succeeded&&!Request.Quick){Check=CheckLater(Request,Result.Assembly,Stop.Token);}
         else{Check=Rest(Stop.Token);}
