@@ -2,11 +2,11 @@
   "mode": "existing",
   "files": {
     "features/lighting.baseline/feature.json": "6c751ba8c58873ce8663517a8758295adf28dda2c2237185cfc7ef74b32d0654",
-    "features/lighting.baseline/room-point-epic.png": "840aed786737e97930907b174887e3ad0ed0bd5918c9ab09b7dd50630f0fcd74",
-    "features/lighting.baseline/room-point-high.png": "22eb8b686b13427fb63614a3ba68cf501af3a44d86dbf299ee736e9b6b6dd23c",
+    "features/lighting.baseline/room-point-epic.png": "32b0739ec692b56c633018f822fd585518edefa1bb400753ac0f688427bf4b15",
+    "features/lighting.baseline/room-point-high.png": "8a7c5118fdf5df3340b3bc81ce8427464036ab565c8d6c2e1937853e4d778403",
     "features/lighting.baseline/room-point-low.png": "6ef79f0f4e5c497a3e7c28644ffd1aed5928b27247b126871f69ef581a75ed10",
-    "features/lighting.baseline/room-sun-epic.png": "a91258b090b64c064121c4ee071397aa58fd7044178586b26f939591ce6534ce",
-    "features/lighting.baseline/room-sun-high.png": "eedb0f1bcf4d5b9db3afaa1352f24646446d52983ecfa31f565a5559bd94b346",
+    "features/lighting.baseline/room-sun-epic.png": "db862454dd315f9959ae26e4268c628b81658f5867ac7fccdb88acd7ebf6c586",
+    "features/lighting.baseline/room-sun-high.png": "63819d1ff83255186d9e69a5957976e5d47b9c997aa09c11ca4425491834ac3f",
     "features/lighting.baseline/room-sun-low.png": "e88c239a2314e8b7d668daf4efda305ea7462533cea1d41cefa884b2216f3125",
     "tests/EngineProbe/LightingProbe.cs": "6654b23b3a14b4c6f8c98d75e91c41c2cb3ed869f1916c1aa765f834e5126747",
     "tests/LightingProbe/Assets/Person.glb": "88ece528c8b02d5f8475af162f2507447472b5d84aeacd18c17fccd887775d9f",
@@ -72,6 +72,17 @@
         "features/lighting.baseline/room-sun-epic.png",
         "features/lighting.baseline/room-sun-high.png",
         "tests/EngineProbe/LightingProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-28T08:36:49Z",
+      "mode": "existing",
+      "reason": "近くの遮りと、光線を最後まで追う変更で、high と epic の 4 枚が変わった。経路追跡で作った正しい答えと比べ、影の中のずれが 0.17〜0.21 段から 0.11〜0.14 段へ減ったので、撮り直した。low の 2 枚は 1 画素も変わっていない。壊し方 present-any-time は、ほかの処理の順番の決まりで順番が変わらなくなったので、同じ症状の late-transform に替えた。",
+      "changedFiles": [
+        "features/lighting.baseline/room-point-epic.png",
+        "features/lighting.baseline/room-point-high.png",
+        "features/lighting.baseline/room-sun-epic.png",
+        "features/lighting.baseline/room-sun-high.png"
       ]
     }
   ]

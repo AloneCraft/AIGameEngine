@@ -33,6 +33,12 @@
       "changedFiles": [
         "tests/粒のテスト/LiquidSpec.cs"
       ]
+    },
+    {
+      "utc": "2026-12-28T07:02:29Z",
+      "mode": "existing",
+      "reason": "LiquidSpec.Advance の速さの比べ方だけを直した。粒のごく一部しか届かない面では、整数の丸めが 1 違うだけで速さが 1/6 変わる。重さに対する丸め 1 つ分だけ、余計に許す。重さが十分にある面の条件は同じ。",
+      "changedFiles": []
     }
   ]
 }
