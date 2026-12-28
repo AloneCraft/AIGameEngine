@@ -37,7 +37,16 @@ public sealed partial class StudioPage {
         ],
     };
 
+    private bool DccCompactMode;
+
     private void InitializeDcc(){
+        this.ViewportDock.SizeChanged+=(_,_)=>{
+            var Compact=this.ViewportDock.ActualWidth is >0 and <560;
+            if(Compact!=this.DccCompactMode){
+                this.DccCompactMode=Compact;
+                this.RebuildDccContextTools();
+            }
+        };
         this.UpdateDccContext(DccSelectionKind.SceneObject);
         this.RefreshTimelineView();
     }
@@ -65,12 +74,19 @@ public sealed partial class StudioPage {
 
     private void UpdateDccContext(DccSelectionKind Kind){
         this.DccShell.Select(Kind);
+        this.DccCompactMode=this.ViewportDock?.ActualWidth is >0 and <560;
+        this.RebuildDccContextTools();
+    }
+
+    private void RebuildDccContextTools(){
         if(this.DccContextTools==null){return;}
         this.DccContextTools.Children.Clear();
         // SceneObject の基本 3 道具（移動・回転・拡縮）は常設トグルと重複させない。
-        if(Kind==DccSelectionKind.SceneObject){return;}
+        if(this.DccShell.SelectionKind==DccSelectionKind.SceneObject){return;}
         foreach(var Tool in this.DccShell.GetVisibleTools().Take(3)){
-            var Button=Ui.Button(DccToolIcon(Tool.Id),DccToolShortLabel(Tool.Id,Tool.Label),()=>this.RunDccCommand(Tool));
+            var Button=this.DccCompactMode
+                ?Ui.IconButton(DccToolIcon(Tool.Id),Tool.Label,()=>this.RunDccCommand(Tool))
+                :Ui.Button(DccToolIcon(Tool.Id),DccToolShortLabel(Tool.Id,Tool.Label),()=>this.RunDccCommand(Tool));
             AutomationProperties.SetName(Button,Tool.Label);
             ToolTipService.SetToolTip(Button,$"{Tool.Label}（選択連動ツール）");
             this.DccContextTools.Children.Add(Button);
@@ -237,8 +253,14 @@ public sealed partial class StudioPage {
             this.TimelineTracks.Children.Add(Row);
         }
         var EventsText=this.TimelineSequence.Notifies.Count==0?"なし":string.Join(" / ",this.TimelineSequence.Notifies.Select(static E=>$"{E.Tick}t:{E.Name}"));
-        var EventRow=new Grid{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),MinHeight=UiScale.Row};
-        EventRow.Children.Add(Ui.Line("flag","合図イベント",EventsText));
+        var EventRow=new Grid{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),ColumnSpacing=8,MinHeight=UiScale.Row};
+        EventRow.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        EventRow.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        EventRow.Children.Add(Ui.Line("flag","合図イベント"));
+        var EventDetail=new TextBlock{Text=EventsText,Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextTrimming=TextTrimming.CharacterEllipsis,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Center};
+        ToolTipService.SetToolTip(EventDetail,EventsText);
+        Grid.SetColumn(EventDetail,1);
+        EventRow.Children.Add(EventDetail);
         this.TimelineTracks.Children.Add(EventRow);
     }
 }

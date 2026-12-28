@@ -13,7 +13,7 @@ using SkiaSharp;
 /// UI のサイズ基準（ボタン高 30px・アイコン 18px・文字 14px）、アイコン統一、選択連動、
 /// 最小 3 タブ・メニュー統合・地図・ブラウザー版までを実際に描画して探索的に検証し、全画面の PNG を出力する。
 /// </summary>
-internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,string Output):Application {
+internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,string Output,bool Narrow=false):Application {
     private const string GameName="UI Exploratory Probe";
     private const string ScenePath="Scenes/Lvl_Explore.json";
     private const string GraphFile="Source/GuardGraph.cs";
@@ -169,7 +169,59 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         Require(SmallIcons.Count==0,$"[{Phase}] 小さすぎる SVG アイコンがあります (<{MinIconSize}px): "+string.Join(", ",SmallIcons.Take(8)));
     }
 
+    private async Task ExploreNarrow(){
+        this.Find<CheckBox>("Audio").IsChecked=false;
+        await this.Settle(200);
+        var Files=this.Find<ListView>("Files");
+        Files.SelectedItem=ScenePath;
+        await this.Settle(200);
+
+        // 上段 2 段目の主要操作が 960px 内に収まることを確認
+        foreach(var TopBtnName in new[]{"ViewportTab","TimelineTab","SourceTab","FindButton","SaveButton","TargetButton","RunGameButton"}){
+            var Btn=this.Find<FrameworkElement>(TopBtnName);
+            var Box=Btn.TransformToVisual(this.Page).TransformBounds(new(0,0,Btn.ActualWidth,Btn.ActualHeight));
+            Require(Box.Left>=0&&Box.Right<=this.Page.ActualWidth+1,$"[narrow] 上段ボタン {TopBtnName} が見切れています ({Box.Left:0}..{Box.Right:0} / {this.Page.ActualWidth:0})。");
+        }
+        var Center=this.Find<FrameworkElement>("CenterArea");
+        Require(Center.ActualWidth>=440,$"[narrow] 中央エリア幅が狭すぎます ({Center.ActualWidth:0}px)。");
+        this.AuditErgonomics(this.Page,"narrow-scene");
+        await this.Picture(this.Page,"narrow-01-scene");
+
+        var Nodes=this.Find<ListView>("Nodes");
+        Grid NodeRow(string Id)=>Nodes.Items.Cast<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id==Id);
+        Nodes.SelectedItem=NodeRow("prop");
+        await this.Settle();
+        var ViewportDock=this.Find<Grid>("ViewportDock");
+        var MoreBtn=this.Find<Button>("ViewMoreButton");
+        var MoreRight=MoreBtn.TransformToVisual(ViewportDock).TransformPoint(new Windows.Foundation.Point(MoreBtn.ActualWidth,0)).X;
+        Require(MoreRight<=ViewportDock.ActualWidth+1,$"[narrow] 形状選択時に SceneTools 右端が見切れています ({MoreRight:0} / {ViewportDock.ActualWidth:0})。");
+        await this.Picture(this.Page,"narrow-02-mesh-selected");
+
+        await this.Click(this.Find<ToggleButton>("TimelineTab"));
+        this.AuditErgonomics(this.Page,"narrow-timeline");
+        await this.Picture(this.Page,"narrow-03-timeline");
+
+        Files.SelectedItem=GraphFile;
+        await this.Settle(200);
+        var SourceDock=this.Find<Grid>("SourceDock");
+        var DepToggle=this.Find<ToggleButton>("DependencyToggle");
+        var DepRight=DepToggle.TransformToVisual(SourceDock).TransformPoint(new Windows.Foundation.Point(DepToggle.ActualWidth,0)).X;
+        Require(DepRight<=SourceDock.ActualWidth+1,$"[narrow] コードバー右端（依存関係）が見切れています ({DepRight:0} / {SourceDock.ActualWidth:0})。");
+        this.AuditErgonomics(this.Page,"narrow-code");
+        await this.Picture(this.Page,"narrow-04-code");
+
+        await this.Click(this.Find<Button>("MapButton"));
+        await this.Settle(150);
+        var MapSheet=this.Find<Grid>("MapSheet");
+        var WalkTool=Descendants(MapSheet).OfType<ToggleButton>().Single(B=>AutomationProperties.GetName(B)=="歩いて試す");
+        var WalkRight=WalkTool.TransformToVisual(MapSheet).TransformPoint(new Windows.Foundation.Point(WalkTool.ActualWidth,0)).X;
+        Require(WalkRight<=MapSheet.ActualWidth+1,$"[narrow] 地図ツールバー右端（試歩）が見切れています ({WalkRight:0} / {MapSheet.ActualWidth:0})。");
+        this.AuditErgonomics(MapSheet,"narrow-map");
+        await this.Picture(this.Page,"narrow-05-map");
+    }
+
     private async Task Explore(){
+        if(Narrow){await this.ExploreNarrow();return;}
         this.Find<CheckBox>("Audio").IsChecked=false;
         await this.Settle(200);
 
