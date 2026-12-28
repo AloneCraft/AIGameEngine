@@ -56,14 +56,6 @@
           {
             "type": "UiPreview.Preview",
             "members": {}
-          },
-          {
-            "type": "CSharpGameEngine.Runtime.Windows.UiInput",
-            "members": {}
-          },
-          {
-            "type": "CSharpGameEngine.Runtime.Windows.UiScreen",
-            "members": {}
           }
         ],
         "children": []
