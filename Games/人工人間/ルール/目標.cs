@@ -278,16 +278,19 @@ internal static class 目標 {
     }
 
     /// <summary>
-    /// 家族の種類と世帯の所得。2023 年の住宅・土地統計調査による。作り方に使わず、欄の中身は表示しない。
+    /// 家族の種類と世帯の所得。住宅・土地統計調査（2023 年か 2018 年）による。作り方に使わず、欄の中身は表示しない。
     /// 所得の聞き方と年が就業構造基本調査と違うので、全国の 2 つの調査の比で直してから比べる。
-    /// 直し方は、一宮市の行を開く前に決め、愛知県の行で確かめた（直した後の外れの真ん中は 3.0%）。
+    /// 直し方は、一宮市の行を開く前に決め、愛知県の行で確かめた（直した後の外れの真ん中は、2023 年が 3.0%、2018 年が 4.7%）。
     /// </summary>
-    internal static 目標の表 取っておいた住宅の調査の表(string 根,人口の統計 統計){
-        var 元=new 統計の表(Path.Combine(根,"取っておく","世帯の所得と家族の種類_住宅2023.csv"),"家族類型");
-        var 全国=File.ReadLines(Path.Combine(根,"全国","世帯の所得の調査の違い.csv")).Skip(1).Select(static 文=>文.Split(',')).ToArray();
+    internal static 目標の表 取っておいた住宅の調査の表(string 根,人口の統計 統計,int 年){
+        var 元=new 統計の表(Path.Combine(根,"取っておく",$"世帯の所得と家族の種類_住宅{年}.csv"),"家族類型");
+        var 全国の行=File.ReadLines(Path.Combine(根,"全国","世帯の所得の調査の違い.csv")).Select(static 文=>文.Split(',')).ToArray();
+        var 年の列=Array.FindIndex(全国の行[0],名=>名=="住宅・土地統計調査_"+年);
+        var 全国=全国の行[1..];
         string[]種の名=["夫婦のみ","夫婦と子","そのほか","ひとり"];
         string[]所得=[..全国.Take(6).Select(static 行=>行[1])];
-        string[]列=["1_300万円未満","2_300～500万円未満","3_500～700万円未満","4_700～1000万円未満","5_1000～1500万円未満","6_1500万円以上"];
+        // 年によって、列の番号の桁が違う。
+        string[]列=[..new[]{ "1_300万円未満","2_300～500万円未満","3_500～700万円未満","4_700～1000万円未満","5_1000～1500万円未満","6_1500万円以上" }.Select(名=>元.値の列.Single(列=>列.TrimStart('0')==名))];
         double[]行(string 頭){
             var 鍵=元.鍵の列.Single(鍵=>鍵.StartsWith(頭,StringComparison.Ordinal));
             return [..列.Select(名=>元.値(鍵,名))];
@@ -303,10 +306,10 @@ internal static class 目標 {
         for(var 種=0;種<4;種++){
             var 今=種;
             double 全国の割合(int 番,int 列番)=>double.Parse(全国[今*6+番][列番],System.Globalization.CultureInfo.InvariantCulture);
-            double[]直した=[..Enumerable.Range(0,6).Select(番=>数[今][番]*全国の割合(番,2)/全国の割合(番,3))];
+            double[]直した=[..Enumerable.Range(0,6).Select(番=>数[今][番]*全国の割合(番,2)/全国の割合(番,年の列))];
             目標.AddRange(直した.Select(値=>値*世帯[今]/直した.Sum()));
         }
-        return new("家族の種類と世帯の所得（住宅の調査）",true,名を組む(種の名,所得),[..目標],static (人口,数)=>{
+        return new($"家族の種類と世帯の所得（住宅の調査{年}年）",true,名を組む(種の名,所得),[..目標],static (人口,数)=>{
             for(var 番=0;番<人口.世帯.Length;番++){
                 var 家族=人口.家族(番);
                 var 種=家族の種類.調べる(家族);

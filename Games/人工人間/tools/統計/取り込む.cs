@@ -54,6 +54,7 @@ var 根=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(この場所())!,"..
     new("取っておく/夫婦の働き方",32201387,0,[]),
     new("取っておく/妻の年齢と世帯の所得と働き方_2022",40077672,0,[]),
     new("取っておく/世帯の所得と家族の種類_住宅2023",40209915,0,[("住宅の所有の関係","0_総数")]),
+    new("取っておく/世帯の所得と家族の種類_住宅2018",31865744,0,[("住宅の所有の関係","0_総数")]),
 ];
 
 var 帳=Path.Combine(根,"原本の控え.json");
@@ -152,7 +153,7 @@ void 書き出す(統計表 表){
     }
     if(市.Count==0){ throw new InvalidDataException($"{表.名}: 一宮市の行がない"); }
     // 左の見出しの名前が並ぶ行。どの表も「地域名」「地域区分」「市区町村名」のどれかを持つ。
-    var 名の行=見出し.First(static 行=>行.Any(static 値=>値 is "地域名" or "地域区分" or "市区町村名"));
+    var 名の行=見出し.First(static 行=>行.Any(static 値=>値 is "地域名" or "地域区分" or "地域区分－全国・都道府県・市区町村" or "市区町村名"));
     var 印=名の行.ToList();
     // 値の列は、左の見出しが終わった後から始まる。
 int 始め;
@@ -234,7 +235,7 @@ static string 市の出生率(string 所){
 
 static bool 一宮市か(string 値)=>値=="一宮市"||値.EndsWith("_一宮市",StringComparison.Ordinal);
 
-static bool 捨てる見出し(string 名)=>名 is "地域識別コード" or "都道府県" or "都道府県名" or "階層レベル" or "市区町村コード" or "市区町村名" or "地域名" or "地域区分" or "字・丁目名" or "国籍総数か日本人" or "従業上の地位・雇用形態・起業の有無"||名.StartsWith("20",StringComparison.Ordinal);
+static bool 捨てる見出し(string 名)=>名 is "地域識別コード" or "都道府県" or "都道府県名" or "階層レベル" or "市区町村コード" or "市区町村名" or "地域名" or "地域区分" or "地域区分－全国・都道府県・市区町村" or "字・丁目名" or "国籍総数か日本人" or "従業上の地位・雇用形態・起業の有無"||名.StartsWith("20",StringComparison.Ordinal);
 
 // 「-」は 0 人。それ以外の数でない印は、そのまま残して読む側で止める。
 static string 数にする(string 値){
