@@ -82,6 +82,13 @@ public sealed class UiTextDocument {
         this.Saved=this.Current;
         return true;
     }
+    /// <summary>別の所で作った中身へ置き換える。1 回の「元に戻す」で戻る。</summary>
+    internal void Replace(byte[]Next){
+        if(this.Current.AsSpan().SequenceEqual(Next)){ return; }
+        this.Past.Push(this.Current);
+        this.Future.Clear();
+        this.Current=Next;
+    }
     private void Append(UiJsonNode Owner,object Step,string Json){
         var IsObject=Owner.Kind==JsonValueKind.Object&&Step is string;
         if(!IsObject&&!(Owner.Kind==JsonValueKind.Array&&Step is int Number&&Number==Owner.Items.Count)){
@@ -104,10 +111,7 @@ public sealed class UiTextDocument {
     private void Apply(int Start,int End,string Text){
         var Added=Encoding.UTF8.GetBytes(Text);
         if(this.Current.AsSpan(Start,End-Start).SequenceEqual(Added)){ return; }
-        byte[]Next=[.. this.Current.AsSpan(0,Start),.. Added,.. this.Current.AsSpan(End)];
-        this.Past.Push(this.Current);
-        this.Future.Clear();
-        this.Current=Next;
+        this.Replace([.. this.Current.AsSpan(0,Start),.. Added,.. this.Current.AsSpan(End)]);
     }
     private static UiJsonNode?Child(UiJsonNode Node,object Step){
         if(Step is string Name){ return Node.Find(Name); }

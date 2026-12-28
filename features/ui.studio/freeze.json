@@ -1,7 +1,8 @@
 {
   "mode": "existing",
   "files": {
-    "features/ui.studio/feature.json": "cab2ec3d6299f08c8fd50e736c288012370d1144b0519e33b4462459c6f04660",
+    "features/ui.studio/feature.json": "734cdbee7210a7151d76d4a20c6f079698ddc828a9038e1790ed3bd1b9149be3",
+    "tests/画面UIのテスト/UiLookEditorSpec.cs": "d4e29598d0a50d6a0193d5ad1fbf45c90719f62a96b0a7975c8bd197825215c7",
     "tests/画面UIのテスト/UiTextDocumentSpec.cs": "d95b3a4e0b7532f2053e1a17ecda020b883477866034eadfc2faeedbde8640d6"
   },
   "history": [
@@ -12,6 +13,15 @@
       "changedFiles": [
         "features/ui.studio/feature.json",
         "tests/画面UIのテスト/UiTextDocumentSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-28T14:55:18Z",
+      "mode": "existing",
+      "reason": "検査に、間違いが増える変更を断る試験を足した。最少の件数を 4 から 6 に上げた",
+      "changedFiles": [
+        "features/ui.studio/feature.json",
+        "tests/画面UIのテスト/UiLookEditorSpec.cs"
       ]
     }
   ]

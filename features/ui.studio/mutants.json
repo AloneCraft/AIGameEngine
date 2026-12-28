@@ -5,7 +5,9 @@
     "file": "src/Engine/Core/Ui/UiJson.cs",
     "find": "var Start=Skipped+(int)Reader.TokenStartIndex;",
     "replace": "var Start=(int)Reader.TokenStartIndex;",
-    "caughtBy": ["edit"]
+    "caughtBy": [
+      "edit"
+    ]
   },
   {
     "id": "save-overwrites",
@@ -13,6 +15,18 @@
     "file": "src/Engine/Core/Ui/UiTextDocument.cs",
     "find": "if(!System.IO.File.Exists(this.File)||!System.IO.File.ReadAllBytes(this.File).AsSpan().SequenceEqual(this.Saved)){ return false; }",
     "replace": "",
-    "caughtBy": ["edit"]
+    "caughtBy": [
+      "edit"
+    ]
+  },
+  {
+    "id": "accept-errors",
+    "breaks": "間違いが増える変更も受け付ける",
+    "file": "src/Engine/Core/Ui/UiLookEditor.cs",
+    "find": "if(Added.Length==0){ this.Document.Replace(Copy.Current); }",
+    "replace": "this.Document.Replace(Copy.Current);",
+    "caughtBy": [
+      "edit"
+    ]
   }
 ]

@@ -32,7 +32,8 @@
     "src/Engine/Rendering/Ui"
   ],
   "frozen": [
-    "tests/画面UIのテスト/UiTextDocumentSpec.cs"
+    "tests/画面UIのテスト/UiTextDocumentSpec.cs",
+    "tests/画面UIのテスト/UiLookEditorSpec.cs"
   ],
   "checks": [
     {
@@ -45,10 +46,10 @@
       "id": "edit",
       "needs": ["build-tests"],
       "stage": 2,
-      "purpose": "値の字だけを差し替える。足す、消す、元に戻す、やり直し、外で変わったファイルは書かない",
-      "run": ["dotnet", "test", "tests/画面UIのテスト", "--no-build", "--nologo", "--filter", "FullyQualifiedName~UiTextDocument", "--logger", "trx;LogFileName={trx}"],
+      "purpose": "値の字だけを差し替える。足す、消す、元に戻す、やり直し、外で変わったファイルは書かない。間違いが増える変更は断り、土台は変えない",
+      "run": ["dotnet", "test", "tests/画面UIのテスト", "--no-build", "--nologo", "--filter", "FullyQualifiedName~UiTextDocument|FullyQualifiedName~UiLookEditor", "--logger", "trx;LogFileName={trx}"],
       "timeoutSeconds": 180,
-      "minTests": 4
+      "minTests": 6
     }
   ]
 }

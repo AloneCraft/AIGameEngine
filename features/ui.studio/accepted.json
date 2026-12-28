@@ -1,13 +1,14 @@
 {
-  "utc": "2026-12-28T14:52:06Z",
-  "sourceFingerprint": "7cebad38edf94229dbcf101c8b053d35a298bd08edb4047cd472528a0d8c5340",
-  "freezeFingerprint": "b9bdd1d1241f5e3515688cb8ca0cd063c4f425fb7dd77ebe1c76398f512c7883",
+  "utc": "2026-12-28T14:56:09Z",
+  "sourceFingerprint": "503e86f230865e2f5d86843402c7464a2e09b87199adf8c925eb7cd3c823ec9b",
+  "freezeFingerprint": "925a30e23fabc69e6f8e8bada1567f8ca5685a86e758f335eadb2a442e3cd200",
   "checks": [
     "build-tests",
     "edit"
   ],
   "mutants": [
     "bom-offset",
-    "save-overwrites"
+    "save-overwrites",
+    "accept-errors"
   ]
 }
