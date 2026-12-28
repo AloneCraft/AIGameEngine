@@ -18,6 +18,7 @@
     <EmbeddedResource Include="長い年の和.sql" LogicalName="長い年の和.sql" />
     <EmbeddedResource Include="必ず答える.sql" LogicalName="必ず答える.sql" />
     <EmbeddedResource Include="必ず答える_窓口.sql" LogicalName="必ず答える_窓口.sql" />
+    <EmbeddedResource Include="内訳.sql" LogicalName="内訳.sql" />
     <EmbeddedResource Include="世界の州.sql" LogicalName="世界の州.sql" />
     <InternalsVisibleTo Include="統計庫の試験" />
     <PackageReference Include="DuckDB.NET.Data.Full" Version="2.0.1" />

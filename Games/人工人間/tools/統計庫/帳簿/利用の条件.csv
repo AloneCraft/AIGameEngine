@@ -9,3 +9,4 @@
 公開データ（COVID-19 Open Data）,出典ごとに違う,"O. Wahltinez and others (2020). COVID-19 Open-Data.",確かめていない,値の比べにだけ使い、答えには入れない
 中国の省の人と資本（ファン・レーウェンほか）,CC0 1.0,"Van Leeuwen, Bas and others (2011). Provincial Human and Physical Capital Formation in China (1920-2009). https://doi.org/10.34894/UFI6JG",置き場（DataverseNL）の応答,なし
 アメリカの州の人口（合衆国国勢調査局の年ごとの推計のまとめ）,書かれていない,"U.S. Census Bureau, annual estimates of the population, as published by the Federal Reserve Bank of St. Louis.",置き場の説明の文,元は合衆国の政府の統計。置き場そのものに利用の条件はない
+統計でみる市区町村のすがた,国勢調査と同じ公開元（e-Stat）,「統計でみる市区町村のすがた」（総務省統計局）を加工して作成,e-Stat の利用規約。この版では読み直していない,国勢調査の行と同じ扱いとする

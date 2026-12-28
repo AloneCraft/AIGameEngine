@@ -124,7 +124,10 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
             庫.実行(線,読む("長い年.sql"));
             var 悪い=庫.文の列(線,"select 内容 from (from 止まる理由 union all from 長い年.止まる理由) order by 内容 limit 40");
             if(悪い.Count>0){ throw new InvalidDataException("検算に外れた。\n"+string.Join('\n',悪い)); }
-            if(封印した名 is not null){ this.窓口を作る(線,帳簿の所,封印した名); }
+            if(封印した名 is not null){
+                this.窓口を作る(線,帳簿の所,封印した名);
+                new 内訳(ふつうの根,保管の根).作る(線,移り);
+            }
             庫.実行(線,"detach 一宮;checkpoint");
         }
         File.Move(途中,this.場所,true);
