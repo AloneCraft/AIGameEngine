@@ -43,7 +43,7 @@
 | 世帯の所得、家族の種類 | [就業構造基本調査](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077670&fileKind=0)、2022年 | 行あり。中身を見た | 参考。見本の揺れが大きい |
 | 収入の種類、世帯の所得、家族の種類 | [同じ調査の第139表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077671&fileKind=0) | 行あり。中身を見た | 参考 |
 | 妻の年齢、世帯の所得、夫婦が働いているか | [同じ調査の第140表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077672&fileKind=0) | 行があることだけを確かめた | **使わずに採点に取っておく** |
-| 家族の種類、世帯の所得 | [住宅・土地統計調査 第41-3表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040209915&fileKind=0)、2023年 | 行があることだけを確かめた | **使わずに採点に取っておく**。全国の行は、調査の違いを直すのに使う |
+| 家族の種類、世帯の所得 | [住宅・土地統計調査 第41-3表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040209915&fileKind=0)、2023年 | 最後の採点に3回使った後、中身を見た | 使った。作り方を直すのに使った |
 | 家族の種類、世帯の所得 | [住宅・土地統計調査 第42-3表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031865744&fileKind=0)、2018年 | 比べ方と線を決めてから、一宮市の行を取り込んだ。中身は表示していない | 最後の確認で20通りとも線を超えた。その後に中身を見て、作り方を直すのに使った |
 | 家族の種類、世帯の所得 | [住宅・土地統計調査 愛知県 第33表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000028113176&fileKind=0)、2013年 | ファイルは取ったが、一宮市の欄は見ていない | 比べ方だけで6.3%外れるので、判定には使わない |
 | 1人暮らしかどうか、世帯の所得 | [就業構造基本調査 主要地域結果 第45-1表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031729927&fileKind=0)、2017年 | 比べ方と線を決めてから、一宮市の行を取り込んだ。中身は表示していない | 最後の確認に使った。20通りとも線を通らなかった |
