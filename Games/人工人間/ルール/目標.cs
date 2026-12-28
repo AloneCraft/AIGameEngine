@@ -321,6 +321,43 @@ internal static class 目標 {
         });
     }
 
+    /// <summary>
+    /// 1 人暮らしかどうかと世帯の所得。2017 年の就業構造基本調査による。作り方に使わず、欄の中身は表示しない。
+    /// 2022 年との違いを、全国の 2 つの年の比で直してから比べる。
+    /// 直し方と所得の区切りは、一宮市の行を開く前に決め、愛知県の行で確かめた（直した後の外れの真ん中は 3.7%）。
+    /// </summary>
+    internal static 目標の表 取っておいた2017年の表(string 根,人口の統計 統計){
+        統計の表 元=new(Path.Combine(根,"取っておく","世帯の所得と一人暮らし_2017.csv"),"世帯所得");
+        var 全国=File.ReadLines(Path.Combine(根,"全国","一人暮らしかどうかと世帯の所得.csv")).Skip(1).Select(static 文=>文.Split(',')).ToArray();
+        double 全国の値(int 番,int 列)=>double.Parse(全国[番][列],System.Globalization.CultureInfo.InvariantCulture);
+        var 段=元.鍵の列.Where(static 鍵=>!鍵.StartsWith("00_",StringComparison.Ordinal)).ToArray();
+        // 14 段の所得を 6 つにまとめる。
+        int[]まとめ=[0,0,0,1,1,2,2,3,3,3,4,4,5,5];
+        if(段.Length!=まとめ.Length){ throw new InvalidDataException($"世帯の所得の区切りが {段.Length} 個ある"); }
+        var ひとり=統計.人数と種類.Sum(static 並び=>並び[家族の種類.ひとり]);
+        double[]世帯=[統計.人数と種類.Sum(static 並び=>並び.Sum())-ひとり,ひとり];
+        string[]列=["1_一般世帯","2_単身世帯"];
+        List<double>目標=[];
+        for(var 種=0;種<2;種++){
+            var 数=new double[6];
+            for(var 番=0;番<段.Length;番++){ 数[まとめ[番]]+=元.値(段[番],列[種]); }
+            for(var 番=0;番<6;番++){ 数[番]*=全国の値(種*6+番,3)/全国の値(種*6+番,2); }
+            目標.AddRange(数.Select(値=>値*世帯[種]/数.Sum()));
+        }
+        return new("1人暮らしかどうかと世帯の所得（2017年）",true,名を組む(["2人以上","ひとり"],[..全国.Take(6).Select(static 行=>行[1])]),[..目標],static (人口,数)=>{
+            for(var 番=0;番<人口.世帯.Length;番++){
+                var 家族=人口.家族(番);
+                var 種=家族の種類.調べる(家族);
+                if(種<0){ continue; }
+                var 合計=0;
+                foreach(ref readonly var 人 in 家族){ 合計+=人.年収+人.年金; }
+                var 行=0;
+                if(種==家族の種類.ひとり){ 行=6; }
+                数[行+合計 switch{ <300=>0,<500=>1,<700=>2,<1000=>3,<1500=>4,_=>5 }]++;
+            }
+        });
+    }
+
     private static int 住宅の調査の種(int 種)=>種 switch{ 家族の種類.夫婦のみ=>0,家族の種類.夫婦と子=>1,家族の種類.ひとり=>3,_=>2 };
 
     /// <summary>

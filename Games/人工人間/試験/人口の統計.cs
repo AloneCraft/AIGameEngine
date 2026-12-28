@@ -60,6 +60,12 @@ public class 人口の統計 {
                 Assert.Equal(共有.統計.世帯の数,住宅.目標.Sum(),0);
                 Assert.All(住宅.目標,static 値=>Assert.True(値>0));
             }
+            // 2017 年の表も、1 人暮らしとそのほかの世帯の数を、国勢調査に合わせてある。欄の中身は確かめない
+            var 前の表=目標.取っておいた2017年の表(共有.根,共有.統計);
+            Assert.True(前の表.取っておいた);
+            Assert.Equal(12,前の表.目標.Length);
+            Assert.Equal(共有.統計.世帯の数,前の表.目標.Sum(),0);
+            Assert.All(前の表.目標,static 値=>Assert.True(値>=0));
             Assert.InRange(計("配偶関係と家族の種類"),大人-6446*1.05,大人-6446*0.8);
         }
     }
