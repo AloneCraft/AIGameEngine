@@ -12,7 +12,7 @@
     "breaks": "写す所で、それまでのまとまりを閉じない（同じ種類の箱が続くと、後の箱も写る）",
     "file": "src/Runtime/Windows/ScreenUi.cs",
     "find": "                    if(Open is{ }Below){ this.BatchBuffer.Add(Below with{ VertexCount=Before-Below.FirstVertex }); }\n                    Open=null;\n",
-    "replace": "                    if(Open is{ }Below){ this.BatchBuffer.Add(Below with{ VertexCount=Before-Below.FirstVertex+6 }); }\n                    Open=null;\n",
+    "replace": "                    if(Open is{ }Below){ this.BatchBuffer.Add(Below with{ VertexCount=Before-Below.FirstVertex+6*Convert.ToInt32(Below.Shading<RenderScreenShading.Material) }); }\n                    Open=null;\n",
     "caughtBy": ["picture"]
   },
   {

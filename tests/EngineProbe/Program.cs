@@ -30,6 +30,7 @@ internal static class Program{
         ["lighting.cost-sun"]=LightingProbe.CostSun,
         ["rendering.canvas"]=MaterialProgramProbe.Canvas,
         ["rendering.canvas-programs"]=MaterialProgramProbe.Programs,
+        ["ui.backdrop"]=ScreenBackdropProbe.Picture,
         ["rendering.canvas-entries"]=MaterialProgramProbe.Entries,
         ["lighting.emissive-once"]=EmissiveLightProbe.Once,
         ["lighting.emissive-kept"]=EmissiveLightProbe.Kept,

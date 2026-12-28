@@ -19,7 +19,7 @@
     "src/Windows/Graphics/StageScreenEffects.cs"
   ],
   "frozen": [
-    "tests/screen_backdrop_smoke.py",
+    "tests/EngineProbe/ScreenBackdropProbe.cs",
     "tests/MaterialProgramProbe/ScreenProbe.cs",
     "tests/MaterialProgramProbe/Assets/ScreenShow.cgesurface",
     "tests/MaterialProgramProbe/Assets/ScreenShow.json"
@@ -28,15 +28,28 @@
     {
       "id": "build-probe",
       "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": ["dotnet", "build", "tests/EngineProbe/EngineProbe.csproj", "--nologo", "-m:1", "-nodeReuse:false"],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
       "purpose": "試しのゲームのビルドが通る",
-      "run": ["dotnet", "build", "tests/MaterialProgramProbe", "-c", "Release", "--nologo", "-m:1"]
+      "run": ["dotnet", "build", "tests/MaterialProgramProbe/MaterialProgramProbe.csproj", "--nologo", "-m:1", "-nodeReuse:false"],
+      "timeoutSeconds": 1500
     },
     {
       "id": "picture",
-      "needs": ["build-probe"],
-      "stage": 2,
+      "needs": ["build-probe", "build-game"],
+      "stage": 3,
       "purpose": "ぼかした明るさ、写しの中身、材質に掛けた色が、計算した値と合う",
-      "run": ["python", "tests/screen_backdrop_smoke.py"]
+      "run": ["dotnet", "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll", "ui.backdrop", "{measure}"],
+      "timeoutSeconds": 300,
+      "expect": [
+        {"measure": "points", "value": 28},
+        {"measure": "wrong", "value": 0}
+      ]
     }
   ]
 }
