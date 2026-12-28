@@ -13,6 +13,8 @@
 //   8 card gather         pass 0 の前に実行します。card texel ごとに ray を1本飛ばし、当たった surface の cache（前 frame までの値）と空を集めて照度にします。
 // Root signature（host が所有する StageLumen）：0 = root CBV b0 LumenCB、1 = root CBV b1（frame の Stage FrameCB）、2-14 = root SRV t0-t12、
 // 15 = SRV table t13-t37、16 = UAV table u0-u10。s0 linear clamp、s1 linear wrap、s2 shadow comparison、s3 point clamp。
+#include "Common/LogEncoding.hlsli"
+
 struct DirectionalLightData
 {
     float4 DirectionAndShadowBias;
@@ -779,7 +781,7 @@ float4 HistoryColor(float3 p)
     float3 b = exp2(SceneColorHistory.Load(int3(clamp(basePixel + int2(1, 0), 0, last), 0)).rgb);
     float3 c = exp2(SceneColorHistory.Load(int3(clamp(basePixel + int2(0, 1), 0, last), 0)).rgb);
     float3 d = exp2(SceneColorHistory.Load(int3(clamp(basePixel + 1, 0, last), 0)).rgb);
-    float3 color = (lerp(lerp(a, b, weight.x), lerp(c, d, weight.x), weight.y) - 1.0) / 256.0;
+    float3 color = (lerp(lerp(a, b, weight.x), lerp(c, d, weight.x), weight.y) - 1.0) / AIGE_SCENE_COLOR_LOG_SCALE;
     if (!(exposure > 0.0) || any(!isfinite(color)))
     {
         return float4(0.0, 0.0, 0.0, 0.0);
@@ -859,7 +861,7 @@ float ComputeAtlasShadowProjected(float3 projected, float2 tileUv, float4 uvScal
     float bias = max(shadowBias, 0.0);
     // The Stage shadow pixel shader stores log depth. Apply the bias in projected depth first.
     float z = saturate(projected.z - bias);
-    float comparisonDepth = max(z, log2(1.0 + z));
+    float comparisonDepth = EncodeComparisonDepth(z);
     float2 texel = 1.0 / 4096.0;
     float2 tileMin = uvScaleOffset.zw + texel * 0.5;
     float2 tileMax = uvScaleOffset.zw + uvScaleOffset.xy - texel * 0.5;
@@ -1635,7 +1637,7 @@ void Visualize(uint2 pixel)
         }
     }
     float exposure = (Pass.w & FlagAutoExposure) != 0u ? ExposureState[0].y : Temporal.w;
-    VisualizeOut[pixel] = float4(log2(1.0 + 256.0 * max(0.0, value * exposure)), 1.0);
+    VisualizeOut[pixel] = float4(EncodeSceneColor3(value * exposure), 1.0);
 }
 
 [numthreads(8, 8, 1)]

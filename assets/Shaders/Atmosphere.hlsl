@@ -3,6 +3,8 @@
 // host は AtmosphereCB.Pass.x で pass を選択します。共通の medium/LUT コードは一度だけ定義します。
 // 大気内の距離は km 単位です。LUT の輝度値は単位上端大気太陽照度あたりであり、
 // このファイルを離れるときに SunIlluminance でスケーリングします。
+#include "Common/LogEncoding.hlsli"
+
 cbuffer AtmosphereCB : register(b0)
 {
     float4 RayleighScattering;   // rgb = 1/km、w = 指数スケールの高さ km
@@ -928,7 +930,7 @@ void CSMain(uint3 dispatchThreadId : SV_DispatchThreadID, uint groupIndex : SV_G
         {
             exposure = ExposureState[0].y;
         }
-        OutputTexture[pixel] = float4(log2(1.0 + 256.0 * max(0.0, luminance * exposure)), 1.0);
+        OutputTexture[pixel] = float4(EncodeSceneColor3(luminance * exposure), 1.0);
         return;
     }
 }

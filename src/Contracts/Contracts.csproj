@@ -10,7 +10,7 @@
     <EmbeddedResource Include="..\..\assets\Shaders\Stage\MaterialProgramInputs.hlsli" LogicalName="Stage.MaterialProgramInputs.hlsli" Link="Shaders\MaterialProgramInputs.hlsli" />
     <EmbeddedResource Include="..\..\assets\Shaders\Stage\MaterialProgramEntries.hlsl" LogicalName="Stage.MaterialProgramEntries.hlsl" Link="Shaders\MaterialProgramEntries.hlsl" />
     <EmbeddedResource Include="..\..\assets\Shaders\Stage\StagePresentationSceneEncoding.hlsli" LogicalName="Stage.StagePresentationSceneEncoding.hlsli" Link="Shaders\StagePresentationSceneEncoding.hlsli" />
-    <EmbeddedResource Include="..\..\assets\Shaders\Stage\StagePresentationColorEncoding.hlsli" LogicalName="Stage.StagePresentationColorEncoding.hlsli" Link="Shaders\StagePresentationColorEncoding.hlsli" />
+    <EmbeddedResource Include="..\..\assets\Shaders\Common\LogEncoding.hlsli" LogicalName="Common.LogEncoding.hlsli" Link="Shaders\LogEncoding.hlsli" />
     <EmbeddedResource Include="..\..\assets\Shaders\Stage\StagePresentation.hlsl" LogicalName="Stage.StagePresentation.hlsl" Link="Shaders\StagePresentation.hlsl" />
   </ItemGroup>
 </Project>

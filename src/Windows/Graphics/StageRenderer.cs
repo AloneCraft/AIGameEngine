@@ -43,19 +43,6 @@ using static TerraFX.Interop.Windows.Windows;
 namespace AIGameEngine.Graphics.D3D12;
 
 /// <summary>
-/// 従来方式（ADR-0018以前）の非テクスチャAPI用。ソリッドなベースカラーを持つ、プロシージャルまたはインポート済みメッシュ1つ。
-/// <see cref="StageRenderer.Create(nint, int, int, GraphicsDeviceOptions, string, IReadOnlyList{MeshCreateInfo})"/>
-/// の入力形状としてのみ残し、各項目を<see cref="StageMeshCreateInfo"/>＋<see cref="StageMaterialCreateInfo"/>＋
-/// <see cref="StageObjectCreateInfo"/>の組へ変換する。
-/// </summary>
-public readonly struct MeshCreateInfo {
-    public required IReadOnlyList<Vector3>Positions { get; init;}
-    public required IReadOnlyList<Vector3>Normals { get; init;}
-    public required IReadOnlyList<uint>Indices { get; init;}
-    public required Vector4 BaseColorFactor { get; init;}
-}
-
-/// <summary>
 /// テクスチャ付きメッシュを変換してネイティブの対数Stageパイプラインで描画する。物理ライティング、影、環境効果、プレゼンテーションに対応する。
 /// 単一の所有者が、インポート済み／プロシージャルジオメトリのスワップチェーン、フレームリソース、ホットリロード、リサイズを管理する。
 /// </summary>
@@ -620,36 +607,6 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         } finally {
             if(!Completed){ Renderer.Dispose(); }
         }
-    }
-
-    /// <summary>
-    /// 従来方式のアダプター（ADR-0018以前）。オブジェクトごとに非テクスチャの単色メッシュを1つ割り当て、以前のメッシュ／マテリアル／オブジェクトの1対1インデックスを厳密に再現する。既存の呼び出し側
-    /// と<c>StageGpuIntegrationTests</c>を変更せず動作させる。すべてのマテリアルが1x1の既定テクスチャへフォールバックするため、合成UV／接線の見た目への影響はない。
-    /// </summary>
-    public static StageRenderer Create(
-        nint Hwnd,int Width,int Height,GraphicsDeviceOptions DeviceOptions,string ShaderArtifactPath,
-        IReadOnlyList<MeshCreateInfo>Meshes){
-        ArgumentNullException.ThrowIfNull(Meshes);
-
-        var StageMeshes=new StageMeshCreateInfo[Meshes.Count];
-        var StageMaterials=new StageMaterialCreateInfo[Meshes.Count];
-        var StageObjects=new StageObjectCreateInfo[Meshes.Count];
-
-        for(var I=0;I<Meshes.Count;I++){
-            MeshCreateInfo Mesh=Meshes[I];
-            var VertexCount=Mesh.Positions.Count;
-            var Uvs=new Vector2[VertexCount];
-            var Tangents=new Vector4[VertexCount];
-            for(var V=0;V<VertexCount;V++){
-                Tangents[V]=StageMeshGeometry.ArbitraryTangentFor(Mesh.Normals[V]);
-            }
-
-            StageMeshes[I]=new StageMeshCreateInfo { Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents,Uvs=Uvs,Indices=Mesh.Indices };
-            StageMaterials[I]=new StageMaterialCreateInfo { BaseColorFactor=Mesh.BaseColorFactor,RoughnessFactor=1f,MetallicFactor=0f };
-            StageObjects[I]=new StageObjectCreateInfo { MeshIndex=I,MaterialIndex=I };
-        }
-
-        return Create(Hwnd,Width,Height,DeviceOptions,ShaderArtifactPath,StageMeshes,StageMaterials,StageObjects);
     }
 
     private StageRenderer(){
