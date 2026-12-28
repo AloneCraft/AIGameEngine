@@ -123,13 +123,14 @@ internal static class 広まり {
     private static void 書く(アプリの周り[]使い方){
         var 所=Path.Combine(決まり.統計の根,"作った値",アプリの始め.名);
         Directory.CreateDirectory(Path.GetDirectoryName(所)!);
-        List<string>行=["性,年齢,使う割合,夫婦のうちアプリで出会った割合"];
+        List<string>行=["性,年齢,使う割合,夫婦のうちアプリで出会った割合,使っていない人のうち使ったことがある割合"];
         for(var 性=0;性<2;性++){
             for(var 組=0;組<アプリの決まり.組の数;組++){
                 double 割合(Func<アプリの周り,int[][]>上,Func<アプリの周り,int>下)=>使い方.Sum(一つ=>(double)上(一つ)[性][組])/Math.Max(1,使い方.Sum(一つ=>(double)下(一つ)));
                 var 使う=割合(static 一つ=>一つ.使う,一つ=>一つ.相手なし[性][組]);
                 var 夫婦=割合(static 一つ=>一つ.アプリの夫婦,一つ=>一つ.全員[性][組]-一つ.相手なし[性][組]);
-                行.Add(string.Create(CultureInfo.InvariantCulture,$"{性},{(組+アプリの決まり.始めの組)*5},{使う:F5},{夫婦:F5}"));
+                var 使った=割合(static 一つ=>一つ.使った,一つ=>一つ.相手なし[性][組]-一つ.使う[性][組]);
+                行.Add(string.Create(CultureInfo.InvariantCulture,$"{性},{(組+アプリの決まり.始めの組)*5},{使う:F5},{夫婦:F5},{使った:F5}"));
             }
         }
         File.WriteAllText(所,string.Join('\n',行)+'\n');

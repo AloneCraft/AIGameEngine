@@ -19,18 +19,20 @@ internal sealed record アプリの効き(int 広告,int 口コミ,int 慣れ,in
     internal static readonly アプリの効き 合わせた値=new(20_000,800,10,60);
 }
 
-/// <summary>始めの日の、性と 5 歳ごとの、相手のいない人のうちアプリを使う割合と、夫婦のうちアプリで出会った割合。</summary>
-internal sealed record アプリの始め(double[][]使う,double[][]夫婦) {
+/// <summary>始めの日の、性と 5 歳ごとの、相手のいない人のうちアプリを使う割合と、夫婦のうちアプリで出会った割合と、今は使っていない人のうち使ったことがある割合。</summary>
+internal sealed record アプリの始め(double[][]使う,double[][]夫婦,double[][]経験) {
     internal const string 名="2020年10月のアプリ.csv";
 
     /// <summary>2020 年の値は、2010 年の世界を動かした結果を使う。使えるようになる前に始まる世界では、だれも使っていない。</summary>
     internal static アプリの始め 読む(int 始めの年){
-        アプリの始め 結果=new([new double[アプリの決まり.組の数],new double[アプリの決まり.組の数]],[new double[アプリの決まり.組の数],new double[アプリの決まり.組の数]]);
+        double[][]表()=>[new double[アプリの決まり.組の数],new double[アプリの決まり.組の数]];
+        アプリの始め 結果=new(表(),表(),表());
         if(始めの年<結婚の決まり.使える年(場.アプリ)){ return 結果; }
         foreach(var 行 in File.ReadLines(Path.Combine(決まり.統計の根,"作った値",$"{始めの年}年10月のアプリ.csv")).Skip(1).Select(static 行=>行.Split(','))){
             var (性,組)=(int.Parse(行[0],CultureInfo.InvariantCulture),int.Parse(行[1],CultureInfo.InvariantCulture)/5-アプリの決まり.始めの組);
             結果.使う[性][組]=double.Parse(行[2],CultureInfo.InvariantCulture);
             結果.夫婦[性][組]=double.Parse(行[3],CultureInfo.InvariantCulture);
+            結果.経験[性][組]=double.Parse(行[4],CultureInfo.InvariantCulture);
         }
         return 結果;
     }
@@ -38,7 +40,7 @@ internal sealed record アプリの始め(double[][]使う,double[][]夫婦) {
 
 /// <summary>その月の、性と 5 歳ごとの人数。ECS の状態から毎月数え直す。</summary>
 internal sealed class アプリの周り {
-    internal readonly int[][]全員=表(),相手なし=表(),使う=表(),アプリの夫婦=表();
+    internal readonly int[][]全員=表(),相手なし=表(),使う=表(),アプリの夫婦=表(),使った=表();
     /// <summary>20〜59 歳の、一度も結婚していない人。</summary>
     internal int 未婚;
     /// <summary>20〜49 歳の、結婚も交際もしていない人と、そのうちアプリを使ったことがある人。</summary>
@@ -47,7 +49,7 @@ internal sealed class アプリの周り {
     private static int[][]表()=>[new int[アプリの決まり.組の数],new int[アプリの決まり.組の数]];
 
     internal void 消す(){
-        foreach(var 一つ in (int[][][])[this.全員,this.相手なし,this.使う,this.アプリの夫婦]){ Array.Clear(一つ[0]);Array.Clear(一つ[1]); }
+        foreach(var 一つ in (int[][][])[this.全員,this.相手なし,this.使う,this.アプリの夫婦,this.使った]){ Array.Clear(一つ[0]);Array.Clear(一つ[1]); }
         (this.未婚,this.恋人なし,this.経験)=(0,0,0);
     }
 
@@ -63,7 +65,11 @@ internal sealed class アプリの周り {
                 this.恋人なし++;
                 if((好み.使う場&アプリの決まり.経験の印)!=0){ this.経験++; }
             }
-            if(アプリの決まり.使っている(好み)){ this.使う[性][組]++; }
+            if(アプリの決まり.使っている(好み)){
+                this.使う[性][組]++;
+            }else if((好み.使う場&アプリの決まり.経験の印)!=0){
+                this.使った[性][組]++;
+            }
         }
     }
 
@@ -146,6 +152,8 @@ internal static class アプリの決まり {
         if(くじ.整数(1_000_000_000)<1e9*始め.使う[人.性][組]){
             好み.使う場|=1<<(int)場.アプリ|経験の印;
             好み.会えない始め=-くじ.整数(12);
+        }else if(くじ.整数(1_000_000_000)<1e9*始め.経験[人.性][組]){
+            好み.使う場|=経験の印;
         }
         return 好み;
     }
