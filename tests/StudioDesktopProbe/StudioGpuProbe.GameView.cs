@@ -22,7 +22,7 @@ internal sealed partial class StudioGpuProbe {
     private async Task Until(Func<bool> Done,double Seconds,string Message){
         var Clock=Stopwatch.StartNew();
         while(!Done()){
-            Require(Clock.Elapsed.TotalSeconds<Seconds,Message+" "+this.Notice+" "+this.Inside);
+            Require(Clock.Elapsed.TotalSeconds<Seconds,Message+" "+this.Notice+" "+this.Inside+" "+this.Typing);
             await Task.Delay(50);
         }
     }
@@ -45,6 +45,17 @@ internal sealed partial class StudioGpuProbe {
     /// <summary>失敗したときに出す、版を合わせる処理の状態。</summary>
     private string Inside=>string.Join(' ',new[]{"Matching","MatchAgain","ViewSwapping","ViewStale","ViewHidden","BuildFailed","ViewFailed","LiveBuilding"}
         .Where(this.Is).Append("絵 "+this.Pictures));
+    /// <summary>詳細の欄の作り直しを待たせている理由。入力の位置と、開いている小窓。</summary>
+    private string Typing{
+        get{
+            var Focused=Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.Page.XamlRoot!);
+            var Open=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.Page.XamlRoot!).Select(static Item=>Item.Child?.GetType().Name);
+            var Path="";
+            for(var At=Focused as DependencyObject;At!=null&&Path.Length<200;At=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(At)){Path+="<"+At.GetType().Name+(At as FrameworkElement)?.Name;}
+            var Box=Focused as TextBox;
+            return $"待ち {this.Is("DetailWaiting")}、名前の入力中 {typeof(StudioPage).GetField("EndRename",Hidden)!.GetValue(this.Page)!=null}、入力の位置 {Path}「{Box?.Text}」読むだけ {Box?.IsReadOnly}、小窓 {string.Join(',',Open)}";
+        }
+    }
     /// <summary>間接光が落ち着き、描画が休むまで待つ。</summary>
     private async Task Rest(){
         await Task.Delay(250);
@@ -125,10 +136,12 @@ internal sealed partial class StudioGpuProbe {
                 File.Delete(Picture);
                 File.Delete(Picture+".txt");
                 Save(Value);
+                using var Used=new CpuShares();
                 var Clock=Stopwatch.StartNew();
                 new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
                 await this.Until(()=>File.Exists(Picture)&&new FileInfo(Picture).Length>0,60,"実行しても、絵が出ません。 "+this.Find<TextBlock>("Status").Text);
                 Console.WriteLine($"C# を保存してすぐの「実行」 {Value}{(Rested?"（間を空けた）":"")}: 2 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
+                Console.WriteLine("  その間の CPU 時間: "+Used.Take());
                 Require(File.Exists(Picture+".txt")&&File.ReadAllText(Picture+".txt")==Value.ToString(),"保存した C# ではなく、前の版が動きました。");
                 await Task.Delay(1500);
             }
@@ -660,8 +673,16 @@ internal sealed partial class StudioGpuProbe {
         typeof(StudioPage).GetMethod("RefreshTypes",Hidden)!.Invoke(this.Page,null);
         await Task.Delay(1200);
         Require(Under(Area).Contains(Cell)&&Box.Text=="1+"&&!Box.IsReadOnly,"打っている間に型の一覧が新しくなると、打った文字が消えます。");
+        // マウスの下に出る説明の吹き出しは、入力ではない。
+        var Tip=new ToolTip{Content="説明"};
+        ToolTipService.SetToolTip(this.Find<TextBlock>("Status"),Tip);
+        Tip.IsOpen=true;
+        await Task.Delay(100);
         Kind.BaseType!.GetMethod("Finish",Hidden)!.Invoke(Cell,[false]);
         await this.Until(()=>!Under(Area).Contains(Cell)&&!this.Is("DetailWaiting"),5,"打ち終わっても、欄を作り直しません。");
+        Require(Tip.IsOpen,"吹き出しを出したままにする確認が、できていません。");
+        Tip.IsOpen=false;
+        ToolTipService.SetToolTip(this.Find<TextBlock>("Status"),null);
         Require(this.Find<TextBox>("Code").Text==Before,"取り消した入力で、シーンの値が変わりました。");
         // 名前を打っている間も同じ。
         typeof(StudioPage).GetMethod("RenameNode",Hidden)!.Invoke(this.Page,[false]);
