@@ -2,6 +2,7 @@ using System.Reflection;
 
 namespace AIGameEngine.CodeAnalysis.Tests;
 
+[Collection("GeneratedWorldBackend")]
 public sealed class WorldPartSpec {
     /// <summary>
     /// 部品の種類と組み合わせの数だけ増えるコードが、World に直接集まらないこと。

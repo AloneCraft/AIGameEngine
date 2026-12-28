@@ -93,6 +93,7 @@ internal static class BehaviorGraphEmitter {
         foreach(var Node in Nodes){ Lines.AddRange(Node.Emit()); }
         Lines.Add("    }");
         Lines.Add("}");
+        Lines.Add("#pragma warning restore CS0162");
         return string.Join("\n",Lines)+"\n";
 
         void Collect(BehaviorNodeFragment Node){

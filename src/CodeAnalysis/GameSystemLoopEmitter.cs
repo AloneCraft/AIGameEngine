@@ -12,7 +12,7 @@ internal static class GameSystemLoopEmitter {
     /// <summary>構成ごとの行のループを 1 つのメソッドに並べる数。</summary>
     private const int RowLoopsPerMethod=16;
     private const string EngineHostTypeName="global::AIGameEngine.Runtime.Windows.EngineHost";
-    private const int PhysicsSimulationPhase=2; // Entities.SystemPhase.PhysicsSimulation
+    private const int PhysicsSimulationPhase=SystemPhaseConstants.PhysicsSimulation;
 
     internal static bool HasDispatchSystem(IEnumerable<GameSystemResult> Systems)=>
         Systems.Any(static System=>System.Diagnostics.Length==0&&System.Methods.Any(static Method=>Method.Role==GameSystemMethodRole.Dispatch));

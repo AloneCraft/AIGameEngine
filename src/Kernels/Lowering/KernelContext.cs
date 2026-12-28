@@ -311,7 +311,7 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
             ReturnType=Resolved.ContainingType;
             Name=ReturnType.Name;
         }
-        var Function=new KernelFunction(this.NameOf(Name),this.RequireType(ReturnType,Resolved.Locations[0])??KernelType.Void);
+        var Function=new KernelFunction(this.NameOf(Name),this.RequireType(ReturnType,Resolved.FirstLocation())??KernelType.Void);
         this.Functions[Key]=Function;
         this.Unfinished.Add(Key);
         var Before=this.Problems.Items.Count;

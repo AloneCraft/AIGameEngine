@@ -31,7 +31,7 @@ public static class SharedKernels {
         var Context=new KernelContext(Compilation,Token);
         var Functions=Compilation.GetTypeByMetadataName("AIGameEngine.Effects.EffectKernels")!.GetMembers().OfType<IMethodSymbol>()
             .Where(static Method=>Method.DeclaredAccessibility==Accessibility.Public)
-            .Select(Method=>(Method.Name,Function:Context.RequireFunction(Method,Method.Locations[0]))).ToArray();
+            .Select(Method=>(Method.Name,Function:Context.RequireFunction(Method,Method.FirstLocation()))).ToArray();
         if(Context.Problems.Items.Count>0){ throw new InvalidOperationException("The shared effect kernels do not translate: "+string.Join("; ",Context.Problems.Items)); }
         string Write(KernelFunction Function,KernelLanguage Language)=>KernelWriter.Create(Language).WriteShared(Function,Context.StructTypes);
         Known=[..Functions.Select(Item=>(Item.Name,Write(Item.Function!,KernelLanguage.Hlsl),Write(Item.Function!,KernelLanguage.Wgsl),Write(Item.Function!,KernelLanguage.Glsl)))];

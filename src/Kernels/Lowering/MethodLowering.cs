@@ -31,7 +31,7 @@ internal sealed partial class MethodLowering(KernelContext Context,IMethodSymbol
     internal void Lower(){
         var IsConstructor=this.Method.MethodKind==MethodKind.Constructor;
         if(!this.Method.IsStatic&&!IsConstructor){
-            var Type=this.Context.RequireType(this.Method.ContainingType,this.Method.Locations[0]);
+            var Type=this.Context.RequireType(this.Method.ContainingType,this.Method.FirstLocation());
             if(Type!=null){
                 this.Self=new(this.Context.NameOf("Self"),Type){ IsReference=!this.IsReadOnly(this.Method),IsByPlace=true };
                 this.Function.Parameters.Add(this.Self);
@@ -47,7 +47,7 @@ internal sealed partial class MethodLowering(KernelContext Context,IMethodSymbol
         var Body=this.OperationOf(Syntax);
         if(Body is IMethodBodyOperation Whole){ Body=Whole.BlockBody??Whole.ExpressionBody; }
         if(Body is not IBlockOperation Block){
-            this.Problems.Report(KernelDiagnostics.UnsupportedCall,this.Method.Locations[0],this.Method.ToDisplayString());
+            this.Problems.Report(KernelDiagnostics.UnsupportedCall,this.Method.FirstLocation(),this.Method.ToDisplayString());
             return;
         }
         this.Statement(Block);
@@ -61,7 +61,7 @@ internal sealed partial class MethodLowering(KernelContext Context,IMethodSymbol
     private bool IsReadOnly(IMethodSymbol Called)=>Called.IsReadOnly||Called.ContainingType.IsReadOnly;
 
     private void AddParameter(IParameterSymbol Parameter){
-        var Location=Parameter.Locations[0];
+        var Location=Parameter.FirstLocation();
         if(KernelContext.IsGrid(Parameter.Type)){
             this.Grids[Parameter]=new(this.Context.RequireGrid(Parameter.Type,Location),Parameter.RefKind==RefKind.Ref);
             return;
@@ -102,7 +102,7 @@ internal sealed partial class MethodLowering(KernelContext Context,IMethodSymbol
         if(Body!=null){
             this.Statement(Body.BlockBody??Body.ExpressionBody);
         }else if(Syntax is not TypeDeclarationSyntax){
-            this.Problems.Report(KernelDiagnostics.UnsupportedCall,this.Method.Locations[0],this.Method.ToDisplayString());
+            this.Problems.Report(KernelDiagnostics.UnsupportedCall,this.Method.FirstLocation(),this.Method.ToDisplayString());
         }
         this.Output.Add(new ReturnStatement(new VariableExpression(this.Self)));
     }

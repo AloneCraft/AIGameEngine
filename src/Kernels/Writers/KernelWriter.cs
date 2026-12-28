@@ -80,7 +80,7 @@ internal abstract partial class KernelWriter {
     private string Finish(IEnumerable<KernelType>StructTypes,int ParameterRows,ISet<string>Buffers,bool AddsCells){
         var Body=this.Text.ToString();
         // WebGPU は、宣言しても使わない置き場を自動の並びから外す。使う物だけを宣言すれば、宣言とつなぐ物がいつも一致する。
-        Buffers.IntersectWith([..Buffers.Where(Name=>Body.Contains(Name+"[")||this.Helpers.Any(Helper=>Helper.Contains(Name+"[")))]);
+        Buffers.IntersectWith([..Buffers.Where(Name=>UsesBufferSymbol(Body,Name)||this.Helpers.Any(Helper=>UsesBufferSymbol(Helper,Name)))]);
         this.Text.Clear();
         this.Text.Append(this.Prologue);
         foreach(var Type in StructTypes){
@@ -97,6 +97,18 @@ internal abstract partial class KernelWriter {
         }
         foreach(var Helper in this.Helpers){ this.Text.Append(Helper); }
         return this.Complete(this.Text.Append(Body).ToString());
+    }
+
+    private static bool UsesBufferSymbol(string Source,string Name){
+        var Needle=Name+"[";
+        var Index=0;
+        while((Index=Source.IndexOf(Needle,Index,StringComparison.Ordinal))>=0){
+            if(Index==0||(!char.IsLetterOrDigit(Source[Index-1])&&Source[Index-1]!='_'&&Source[Index-1]!='.')){
+                return true;
+            }
+            Index+=Needle.Length;
+        }
+        return false;
     }
 
     protected void Line(string Content)=>this.Text.Append(' ',this.Depth*4).Append(Content).Append('\n');

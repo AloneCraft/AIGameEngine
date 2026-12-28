@@ -12,6 +12,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>物が多い場面でも、生成した生成処理が動くか。</summary>
+[Collection("GeneratedWorldBackend")]
 public sealed class SceneInstantiateEmitterSpec {
     private const string Source="""
         using AIGameEngine.Entities;
