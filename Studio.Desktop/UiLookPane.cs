@@ -1,0 +1,380 @@
+using System.Text;
+using System.Text.Json;
+using CSharpGameEngine.Ui;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Foundation;
+using Windows.System;
+
+namespace AIGameEngine.Studio;
+
+/// <summary>
+/// 見た目ファイルを、絵を見ながら直す。ファイルの読み書きの決まりは <see cref="UiLookEditor"/> が持つので、ここは見せ方と入力だけ。
+/// 保存していない中身は、一時ファイルに書いて絵を撮る。
+/// </summary>
+internal sealed partial class UiLookPane:UserControl{
+    private const string Named="名前の値";
+    private static readonly string[] Addable=["fill","color","points","tilt","scale","x","y","width","height","size","opacity","padding","gap"];
+
+    private readonly ComboBox Screens=new(){MinWidth=160,Header="画面"},Looks=new(){MinWidth=160,Header="見た目"},Targets=new(){MinWidth=200,Header="直す所"},Adding=new(){MinWidth=110};
+    private readonly StackPanel Rows=new(){Spacing=UiScale.Gap};
+    private readonly Image Picture=new(){Stretch=Stretch.Uniform};
+    private readonly Canvas Overlay=new(){Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent)};
+    private readonly Border Selection=new(){BorderThickness=new Thickness(2),Visibility=Visibility.Collapsed,IsHitTestVisible=false};
+    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6,4)};
+    private readonly TextBox AddValue=new(){MinWidth=120,PlaceholderText="値"};
+    private readonly Button UndoButton,RedoButton,SaveButton;
+    /// <summary>開いた見た目ファイル。別のファイルへ移っても、保存していない分を残す。</summary>
+    private readonly Dictionary<string,UiLookEditor> Editors=new(StringComparer.OrdinalIgnoreCase);
+    private readonly string WorkFolder=Path.Combine(Path.GetTempPath(),"aige-ui-preview-"+Environment.ProcessId);
+    private IReadOnlyList<UiPreviewPart> Parts=[];
+    private string? EngineRoot,GameRoot,Chosen;
+    private string CanvasSize="";
+    private bool Filling,Shooting,Again;
+
+    /// <summary>撮り終わった。試験が待つ。</summary>
+    internal event Action<UiPreviewShot>? Shot;
+    /// <summary>絵を撮っている間は false。</summary>
+    internal bool IsIdle=>!this.Shooting;
+    internal bool HasUnsaved=>this.Editors.Values.Any(static Item=>Item.Document.IsChanged);
+    internal UiLookEditor? Editing{
+        get{
+            if(this.GameRoot is null||this.Looks.SelectedItem is not string Look){return null;}
+            return this.Editors.GetValueOrDefault(Path.Combine(this.GameRoot,Look));
+        }
+    }
+
+    internal UiLookPane(){
+        AutomationProperties.SetName(this.Screens,"映す画面");
+        AutomationProperties.SetName(this.Looks,"直す見た目ファイル");
+        AutomationProperties.SetName(this.Targets,"直す所");
+        AutomationProperties.SetName(this.Adding,"足す値の名前");
+        AutomationProperties.SetName(this.AddValue,"足す値");
+        AutomationProperties.SetName(this.Picture,"画面の絵");
+        AutomationProperties.SetName(this.Message,"画面の知らせ");
+        AutomationProperties.SetLiveSetting(this.Message,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        this.Selection.BorderBrush=Ui.Brush("UiViolet");
+        this.UndoButton=Ui.IconButton("undo","元に戻す（Ctrl+Z）",()=>this.Step(static Document=>Document.Undo()));
+        this.RedoButton=Ui.IconButton("redo","やり直す（Ctrl+Y）",()=>this.Step(static Document=>Document.Redo()));
+        this.SaveButton=Ui.PrimaryButton("save","見た目を保存",this.Save);
+        foreach(var Name in Addable){this.Adding.Items.Add(Name);}
+        this.Adding.SelectedIndex=0;
+
+        var Top=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap,Padding=new Thickness(4)};
+        foreach(var Item in new FrameworkElement[]{this.Screens,this.Looks,this.UndoButton,this.RedoButton,this.SaveButton}){
+            Item.VerticalAlignment=VerticalAlignment.Bottom;
+            Top.Children.Add(Item);
+        }
+        this.Overlay.Children.Add(this.Selection);
+        var Stage=new Grid{Background=Ui.Brush("UiVoid")};
+        Stage.Children.Add(this.Picture);
+        Stage.Children.Add(this.Overlay);
+
+        var AddRow=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        AddRow.Children.Add(this.Adding);
+        AddRow.Children.Add(this.AddValue);
+        AddRow.Children.Add(Ui.Button("plus","足す",this.Add));
+        var Side=new StackPanel{Spacing=UiScale.Gap,Padding=new Thickness(8),Children={this.Targets,this.Rows,AddRow}};
+        var Middle=new Grid{ColumnSpacing=UiScale.Gap};
+        Middle.ColumnDefinitions.Add(new(){Width=new(3,GridUnitType.Star)});
+        Middle.ColumnDefinitions.Add(new(){Width=new(2,GridUnitType.Star),MinWidth=UiScale.Size(260)});
+        Middle.Children.Add(Stage);
+        var SideView=new ScrollViewer{Content=Side,Background=Ui.Brush("UiPanel"),VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        Grid.SetColumn(SideView,1);
+        Middle.Children.Add(SideView);
+        var All=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
+        foreach(var Height in new[]{GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){All.RowDefinitions.Add(new(){Height=Height});}
+        foreach(var (Part,Row) in new (FrameworkElement,int)[]{(Top,0),(Middle,1),(new Border{Background=Ui.Brush("UiPanel"),Child=this.Message},2)}){
+            Grid.SetRow(Part,Row);
+            All.Children.Add(Part);
+        }
+        this.Content=All;
+
+        this.Screens.SelectionChanged+=(_,_)=>{
+            if(this.Filling){return;}
+            this.Chosen=null;
+            this.Refresh();
+        };
+        this.Looks.SelectionChanged+=(_,_)=>{
+            if(this.Filling){return;}
+            this.LoadLook();
+            this.ShowValues(Named);
+            this.Refresh();
+        };
+        this.Targets.SelectionChanged+=(_,_)=>{
+            if(!this.Filling&&this.Targets.SelectedItem is string Target){this.ShowRows(Target);}
+        };
+        this.Overlay.PointerPressed+=(_,Args)=>this.Pick(Args.GetCurrentPoint(this.Overlay).Position);
+        this.Overlay.SizeChanged+=(_,_)=>this.MarkSelection();
+        this.KeyDown+=(_,Args)=>{
+            if(Args.OriginalSource is TextBox){return;}
+            if(!Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)){return;}
+            if(Args.Key==VirtualKey.Z){this.Step(static Document=>Document.Undo());Args.Handled=true;}
+            if(Args.Key==VirtualKey.Y){this.Step(static Document=>Document.Redo());Args.Handled=true;}
+        };
+    }
+
+    /// <summary>ゲームを開く。同じゲームなら、選んでいる物を変えずに撮り直す。</summary>
+    internal void Open(string EngineRoot,string GameRoot){
+        if(this.GameRoot==GameRoot){
+            this.Refresh();
+            return;
+        }
+        (this.EngineRoot,this.GameRoot,this.Chosen)=(EngineRoot,GameRoot,null);
+        this.CanvasSize=ReadCanvasSize(GameRoot);
+        this.Filling=true;
+        foreach(var (List,Pattern) in new[]{(this.Screens,"*.cgeui"),(this.Looks,"*.cgeuitheme")}){
+            List.Items.Clear();
+            var Assets=Path.Combine(GameRoot,"Assets");
+            if(Directory.Exists(Assets)){
+                foreach(var File_ in Directory.EnumerateFiles(Assets,Pattern,SearchOption.AllDirectories).Where(File_=>File_.EndsWith(Pattern[1..],StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)){
+                    List.Items.Add(Path.GetRelativePath(GameRoot,File_).Replace('\\','/'));
+                }
+            }
+            if(List.Items.Count>0){List.SelectedIndex=0;}
+        }
+        this.Filling=false;
+        this.LoadLook();
+        this.ShowValues(Named);
+        this.Refresh();
+    }
+    /// <summary>映す画面と見た目を選ぶ。</summary>
+    internal void Choose(string Screen,string Look){
+        this.Screens.SelectedItem=Screen;
+        this.Looks.SelectedItem=Look;
+    }
+
+    /// <summary>ドット絵のゲームは、シーンに書いた画面の大きさで映す。</summary>
+    private static string ReadCanvasSize(string GameRoot){
+        var Scenes=Path.Combine(GameRoot,"Scenes");
+        if(!Directory.Exists(Scenes)){return "";}
+        foreach(var Scene in Directory.EnumerateFiles(Scenes,"*.json").Order(StringComparer.Ordinal)){
+            var Found=System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Scene),@"PixelScreen""\s*,\s*""members""\s*:\s*\{\s*""Width""\s*:\s*(\d+)\s*,\s*""Height""\s*:\s*(\d+)");
+            if(Found.Success){return Found.Groups[1].Value+"x"+Found.Groups[2].Value;}
+        }
+        return "";
+    }
+
+    private void LoadLook(){
+        if(this.GameRoot is not { } Root||this.Looks.SelectedItem is not string Look){return;}
+        var File_=Path.Combine(Root,Look);
+        // 保存していない分があれば、そのまま使う。なければ、読み直して外の変更を取り込む。
+        if(this.Editors.GetValueOrDefault(File_)?.Document.IsChanged==true){return;}
+        try{
+            this.Editors[File_]=new(new(File.ReadAllBytes(File_),File_),Path_=>{
+                var Full=Path.Combine(Root,Path_);
+                return File.Exists(Full)?File.ReadAllBytes(Full):(ReadOnlyMemory<byte>?)null;
+            });
+        }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or ArgumentException){
+            this.Editors.Remove(File_);
+            this.Say(Error.Message,Wrong:true);
+        }
+    }
+
+    // ---- 値の欄 ----
+
+    /// <summary>直す所の一覧を作り直して、指した所を開く。</summary>
+    private void ShowValues(string Target){
+        this.Filling=true;
+        this.Targets.Items.Clear();
+        this.Targets.Items.Add(Named);
+        if(this.Editing?.Document.Find("rules") is { } Rules){
+            foreach(var Rule in Rules.Members){this.Targets.Items.Add(Rule.Name);}
+        }
+        // 見た目にまだ書いていない部品も、値を足せるように並べる。
+        if(!this.Targets.Items.Contains(Target)){this.Targets.Items.Add(Target);}
+        this.Targets.SelectedItem=Target;
+        this.Filling=false;
+        this.ShowRows(Target);
+    }
+    private static object[] PathOf(string Target,string Member)=>Target==Named?["values",Member]:["rules",Target,Member];
+    private void ShowRows(string Target){
+        this.Rows.Children.Clear();
+        this.ShowState();
+        if(this.Editing is not { } Editing){return;}
+        var Owner=Target==Named?Editing.Document.Find("values"):Editing.Document.Find("rules",Target);
+        if(Owner is null){
+            this.Rows.Children.Add(new TextBlock{Text="まだ値がありません。下から足せます。",Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap});
+            return;
+        }
+        foreach(var Member in Owner.Members){
+            var Raw=Encoding.UTF8.GetString(Editing.Document.Current,Member.Value.Start,Member.Value.End-Member.Value.Start);
+            var Shown=Member.Value.Kind==JsonValueKind.String?Member.Value.Text:Raw;
+            var Row=new Grid{ColumnSpacing=UiScale.Gap};
+            foreach(var Width in new[]{new GridLength(UiScale.Size(90)),GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto}){Row.ColumnDefinitions.Add(new(){Width=Width});}
+            Put(new TextBlock{Text=Member.Name,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis},0);
+            if(ColorOf(Editing,Shown) is { } Color){
+                Put(new Border{Width=UiScale.Size(18),Height=UiScale.Size(18),VerticalAlignment=VerticalAlignment.Center,Background=new SolidColorBrush(Color),BorderBrush=Ui.Brush("UiSub"),BorderThickness=new Thickness(1)},1);
+            }
+            var Box=new TextBox{Text=Shown,MinWidth=60};
+            AutomationProperties.SetName(Box,Target+" の "+Member.Name);
+            var Name=Member.Name;
+            void Commit(){
+                if(Box.Text!=Shown&&Box.IsLoaded){this.Set(Target,Name,Box.Text);}
+            }
+            Box.LostFocus+=(_,_)=>Commit();
+            Box.KeyDown+=(_,Args)=>{
+                if(Args.Key==VirtualKey.Enter){
+                    Args.Handled=true;
+                    Commit();
+                }
+            };
+            Put(Box,2);
+            if(Target!=Named&&Shown.StartsWith('$')){
+                var Jump=Ui.IconButton("link","名前の値を直す（使っている所が全部変わる）",()=>this.ShowValues(Named));
+                Put(Jump,3);
+            }
+            Put(Ui.IconButton("close",Name+" を消す",()=>this.Apply(Target,Editing.TryRemove(PathOf(Target,Name)))),4);
+            this.Rows.Children.Add(Row);
+            void Put(FrameworkElement Item,int Column){
+                Grid.SetColumn(Item,Column);
+                Row.Children.Add(Item);
+            }
+        }
+    }
+    private static Windows.UI.Color? ColorOf(UiLookEditor Editing,string Text){
+        if(Text.StartsWith('$')){Text=Editing.Document.Find("values",Text[1..]) is {Kind:JsonValueKind.String} Named_?Named_.Text:"";}
+        if(Text.Length is not (7 or 9)||Text[0]!='#'||!uint.TryParse(Text.AsSpan(1),System.Globalization.NumberStyles.HexNumber,null,out var Bits)){return null;}
+        if(Text.Length==7){Bits=(Bits<<8)|0xFF;}
+        return Windows.UI.Color.FromArgb((byte)Bits,(byte)(Bits>>24),(byte)(Bits>>16),(byte)(Bits>>8));
+    }
+    /// <summary>引用符を書かなくても、字として読めるようにする。</summary>
+    private static string AsJson(string Text){
+        try{
+            using var Parsed=JsonDocument.Parse(Text);
+            return Text;
+        }catch(JsonException){
+            return JsonSerializer.Serialize(Text,new JsonSerializerOptions{Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping});
+        }
+    }
+    /// <summary>値を 1 つ書く。間違いが増える値は、書かずに理由を出す。</summary>
+    internal bool Set(string Target,string Member,string Value){
+        if(this.Editing is not { } Editing){return false;}
+        return this.Apply(Target,Editing.TrySet(AsJson(Value.Trim()),PathOf(Target,Member)));
+    }
+    private bool Apply(string Target,IReadOnlyList<UiProblem> Problems){
+        if(Problems.Count>0){
+            this.Say(string.Join("\n",Problems.Select(static Item=>Item.ToString())),Wrong:true);
+            return false;
+        }
+        this.Say("");
+        this.ShowValues(Target);
+        this.Refresh();
+        return true;
+    }
+    private void Add(){
+        if(this.Targets.SelectedItem is not string Target||this.Adding.SelectedItem is not string Member||this.AddValue.Text.Trim().Length==0){return;}
+        if(Target==Named){
+            this.Say("名前の値は、すでにある物を直せます。新しい名前は足せません。",Wrong:true);
+            return;
+        }
+        if(this.Set(Target,Member,this.AddValue.Text)){this.AddValue.Text="";}
+    }
+    private void Step(Action<UiTextDocument> Work){
+        if(this.Editing is not { } Editing||this.Targets.SelectedItem is not string Target){return;}
+        Work(Editing.Document);
+        this.Say("");
+        this.ShowValues(Target);
+        this.Refresh();
+    }
+    private void Save(){
+        if(this.Editing is not { } Editing){return;}
+        try{
+            if(!Editing.Document.Save()){
+                this.Say("このファイルは外で変わっています。上書きしていません。",Wrong:true);
+                return;
+            }
+            this.Say("保存しました。");
+        }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
+            this.Say(Error.Message,Wrong:true);
+        }
+        this.ShowState();
+    }
+    private void ShowState(){
+        var Document=this.Editing?.Document;
+        this.UndoButton.IsEnabled=Document?.CanUndo==true;
+        this.RedoButton.IsEnabled=Document?.CanRedo==true;
+        this.SaveButton.IsEnabled=Document?.IsChanged==true;
+    }
+    private void Say(string Text,bool Wrong=false){
+        this.Message.Text=Text;
+        this.Message.Foreground=Ui.Brush(Wrong?"UiError":"UiSub");
+    }
+
+    // ---- 絵 ----
+
+    /// <summary>絵を撮り直す。撮っている間の変更は、終わってからまとめて 1 回撮る。</summary>
+    private async void Refresh(){
+        if(this.Shooting){
+            this.Again=true;
+            return;
+        }
+        this.Shooting=true;
+        try{
+            do{
+                this.Again=false;
+                if(this.EngineRoot is not { } Engine||this.GameRoot is not { } Root||this.Screens.SelectedItem is not string Screen||this.Editing is not { } Editing){
+                    this.Say("このゲームに、画面ファイル（.cgeui）か見た目ファイル（.cgeuitheme）がありません。");
+                    break;
+                }
+                Directory.CreateDirectory(this.WorkFolder);
+                var Copy=Path.Combine(this.WorkFolder,"now.cgeuitheme");
+                File.WriteAllBytes(Copy,Editing.Document.Current);
+                if(this.Picture.Source is null){this.Say("絵を撮っています。");}
+                var Result=await UiPreviewRunner.Shoot(Engine,Root,Screen,Copy,"",this.CanvasSize,this.WorkFolder,CancellationToken.None);
+                if(Result.Picture.Length>0){
+                    var Bitmap=new BitmapImage();
+                    using(var Stream_=File.OpenRead(Result.Picture)){await Bitmap.SetSourceAsync(Stream_.AsRandomAccessStream());}
+                    this.Picture.Source=Bitmap;
+                    File.Delete(Result.Picture);
+                    this.Parts=Result.Parts;
+                    this.MarkSelection();
+                }
+                if(Result.Messages.Count>0){this.Say(string.Join("\n",Result.Messages),Wrong:true);}
+                else if(this.Message.Text=="絵を撮っています。"){this.Say("");}
+                this.Shot?.Invoke(Result);
+            }while(this.Again);
+        }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException){
+            this.Say(Error.Message,Wrong:true);
+        }finally{
+            this.Shooting=false;
+        }
+    }
+    /// <summary>絵が欄の中で占める場所の、拡大率と左上。</summary>
+    private (double Scale,double X,double Y)? Fit(){
+        if(this.Picture.Source is not BitmapImage {PixelWidth:>0} Bitmap||this.Overlay.ActualWidth<=0){return null;}
+        var Scale=Math.Min(this.Overlay.ActualWidth/Bitmap.PixelWidth,this.Overlay.ActualHeight/Bitmap.PixelHeight);
+        return (Scale,(this.Overlay.ActualWidth-Bitmap.PixelWidth*Scale)/2,(this.Overlay.ActualHeight-Bitmap.PixelHeight*Scale)/2);
+    }
+    private void Pick(Point At){
+        if(this.Fit() is not { } Fit){return;}
+        var Point_=new Point((At.X-Fit.X)/Fit.Scale,(At.Y-Fit.Y)/Fit.Scale);
+        // 重なった部品は、いちばん小さい物を選ぶ。
+        if(this.Parts.Where(Item=>Item.Bounds.Contains(Point_)).OrderBy(static Item=>Item.Bounds.Width*Item.Bounds.Height).FirstOrDefault() is { } Part){
+            this.Select(Part);
+        }
+    }
+    internal void Select(string Name){
+        if(this.Parts.FirstOrDefault(Item=>Item.Name==Name) is { } Part){this.Select(Part);}
+    }
+    private void Select(UiPreviewPart Part){
+        this.Chosen=Part.Name;
+        var Target=Part.Kind+"#"+Part.Name;
+        if(this.Editing?.Document.Find("rules",Target) is null&&this.Editing?.Document.Find("rules",Part.Kind+"#"+Part.Name) is null){this.Say(Target+" の値は、まだ見た目ファイルにありません。");}
+        this.ShowValues(Target);
+        this.MarkSelection();
+    }
+    private void MarkSelection(){
+        if(this.Fit() is not { } Fit||this.Parts.FirstOrDefault(Item=>Item.Name==this.Chosen) is not { } Part){
+            this.Selection.Visibility=Visibility.Collapsed;
+            return;
+        }
+        Canvas.SetLeft(this.Selection,Fit.X+Part.Bounds.X*Fit.Scale);
+        Canvas.SetTop(this.Selection,Fit.Y+Part.Bounds.Y*Fit.Scale);
+        this.Selection.Width=Part.Bounds.Width*Fit.Scale;
+        this.Selection.Height=Part.Bounds.Height*Fit.Scale;
+        this.Selection.Visibility=Visibility.Visible;
+    }
+}

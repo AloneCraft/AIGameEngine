@@ -168,7 +168,10 @@ public sealed partial class StudioPage{
     private void SetCenter(Center Shown){
         var ShowScene=Shown==Center.Scene;
         var ShowTimeline=Shown==Center.Timeline;
-        var ShowSource=Shown is Center.Code or Center.Graph;
+        var ShowSource=Shown is Center.Code or Center.Graph or Center.Look;
+        var ShowLook=Shown==Center.Look;
+        this.LookTab.IsChecked=ShowLook;
+        this.LookDock.Visibility=ShowLook?Visibility.Visible:Visibility.Collapsed;
         var ShowGraph=Shown==Center.Graph;
         this.ViewportTab.IsChecked=ShowScene;
         this.TimelineTab.IsChecked=ShowTimeline;
@@ -180,7 +183,7 @@ public sealed partial class StudioPage{
         this.SourceDock.Visibility=ShowSource?Visibility.Visible:Visibility.Collapsed;
         this.GraphDock.Visibility=ShowGraph?Visibility.Visible:Visibility.Collapsed;
         if(ShowGraph&&this.BlocksToggle.IsChecked==true){this.BlocksToggle.IsChecked=false;}
-        this.CodeEditorHost.Visibility=ShowGraph||this.BlocksPanel.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
+        this.CodeEditorHost.Visibility=ShowGraph||ShowLook||this.BlocksPanel.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
         if(ShowScene&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
         if(!ShowScene){
             this.MainViewport.Children.Clear();

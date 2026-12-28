@@ -114,6 +114,12 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        if(Args.Contains("--ui-look")){
+            UiLookPaneProbe.Prepare(Engine,Options.Games);
+            UnoPlatformHostBuilder.Create().App(()=>new UiLookPaneProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1600,900)).Build().Run();
+            return Environment.ExitCode;
+        }
         // 行動のグラフを、画面の操作だけで書き換える。--behavior-graph=<結果を書くファイル>
         const string GraphOption="--behavior-graph=";
         if(Args.FirstOrDefault(Arg=>Arg.StartsWith(GraphOption,StringComparison.Ordinal)) is { } Graph){

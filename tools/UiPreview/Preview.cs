@@ -47,7 +47,17 @@ internal struct PreviewDraw:IWorldSystem {
     private static string Of(string Name)=>Environment.GetEnvironmentVariable(Name)??"";
     private static UiMenu?Menu;
     private static UiScreenMeasure?Measure;
-    private static bool Loaded;
+    private static bool Loaded,Reported;
+    private static string Word(UiKind Kind)=>char.ToLowerInvariant(Kind.ToString()[0])+Kind.ToString()[1..];
+    /// <summary>絵の上で部品を選べるように、部品の場所を画素で出す。</summary>
+    private static void Report(UiBox Box,float Scale,Vector2 Origin){
+        if(Box.Part is { }Part&&Box.Inner.Length==0){
+            var At=Origin+Box.Place*Scale;
+            var Size=Box.Size*Scale;
+            Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,$"UIPREVIEW-PART\t{Word(Box.Kind)}\t{Part.Name}\t{At.X}\t{At.Y}\t{Size.X}\t{Size.Y}"));
+        }
+        foreach(var Child in Box.Children){ Report(Child,Scale,Origin); }
+    }
     public void Update(EngineHost Host,ref State State){
         if(Host.Screen is not{ }Surface||Surface.SurfaceWidth<=0){ return; }
         var Ui=Host.Ui;
@@ -64,6 +74,10 @@ internal struct PreviewDraw:IWorldSystem {
         Measure??=new UiScreenMeasure(Ui);
         var At=Menu.Settle(new(Of("UI_PREVIEW_PATH"),Of("UI_PREVIEW_SELECTED")));
         var Layout=UiMenuLayout.Create(Menu,At,Size,Measure);
+        if(!Reported){
+            Reported=true;
+            foreach(var Layer in Layout.Layers){ Report(Layer,Scale,Origin); }
+        }
         var Draws=new List<UiDraw>();
         UiMenuPainter.Paint(Menu,At,Layout,"","",Measure,Draws);
         if(UiMenuPainter.BackdropOf(Menu) is { }Stain){ Ui.Add(in Stain,0); }
