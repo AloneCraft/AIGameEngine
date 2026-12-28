@@ -103,12 +103,9 @@ public class UiBuildCheckSpec{
         Assert.Contains("無い.cgefont",string.Join("\n",Build(("Assets/UI/店.cgeui",Screen),("Assets/UI/店.cgeuitheme",Font)).Lines));
         const string Picture="""{"schema":"cge-ui-theme/2","icons":{"印":"Assets/絵/印.png"},"rules":{"menu":{},"item":{} }}""";
         Assert.Empty(Build(("Assets/UI/店.cgeui",Screen),("Assets/UI/店.cgeuitheme",Picture),("../別のゲーム/Assets/絵/印.png","")).Lines);
-        //前の形式だけを使うゲームは通るが、移し方を案内する警告が出る
-        var Old=Build(("Assets/UI/店.cgeui",Screen),("Assets/古い.cgeuitheme","""{"schema":"cge-ui-theme/1"}"""));
-        Assert.Equal(0,Old.Exit);
-        var Line=Assert.Single(Old.Lines);
-        Assert.Contains(": warning ",Line);
-        Assert.Contains("前の部品から移す",Line);
-        Assert.Equal(1,Build(("Assets/UI/店.cgeui",Screen),("Assets/UI/店.cgeuitheme","""{"schema":"cge-ui-theme/1"}"""),("Scenes/Main.json",Scene)).Exit);
+        //前の形式は、画面に当てていなくても、移し方を出して止まる
+        var Old=Build(("Assets/UI/店.cgeui",Screen),("Assets/古い.cgeuitheme",Samples.Text(Path.Combine("間違い","古い形式.cgeuitheme"))));
+        Assert.Equal(1,Old.Exit);
+        Assert.Contains("前の部品から移す",Assert.Single(Old.Lines));
     }
 }

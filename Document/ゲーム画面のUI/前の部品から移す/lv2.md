@@ -2,9 +2,7 @@
 
 [ゲーム画面の UI へ](../lv1.md) ・ [画面ファイル](../画面ファイル/lv2.md) ・ [見た目ファイル](../見た目ファイル/lv2.md) ・ [操作と状態](../操作と状態/lv2.md)
 
-**`UiKit`、`UiPanel`、`UiElement`、`TextReveal` と、`cge-ui-theme/1` のファイルは、次の版で使えなくなる。画面ファイル、見た目ファイル、`UiScreen` に置き換える。**
-
-今の版では、使うと組み立ての時に警告が出る。動きは変わらない。
+**`UiKit`、`UiPanel`、`UiElement`、`TextReveal` と、`cge-ui-theme/1` のファイルは、もう使えない。画面ファイル、見た目ファイル、`UiScreen` に置き換える。**
 
 `ScreenText`、`ScreenImage`、`ScreenFade` は残る。世界の中の物に付ける名前のように、画面ファイルに書かない字と絵は、今までどおりこれで出す。
 
@@ -32,7 +30,7 @@
 | `danger` | `gauge` の `low` に割合を書き、`gauge:low` に色を書く |
 | `charactersPerSecond` | 画面ファイルの `text` の `reveal`。1 字の秒数なので、1 秒に 45 字なら 0.0222222222 |
 
-前の形式のファイルがあると、組み立て（`cge ui build`）と検査（`cge ui check`）が、ファイルの名前と行、この文書の場所を警告に出す。画面ファイルに当てていれば、誤りとして止まる。
+前の形式のファイルを読ませると、黙って飛ばさず、ファイルの名前と行、この文書の場所を出して止まる。組み立て（`cge ui build`）と検査（`cge ui check`）は、どの画面にも当てていないファイルも調べる。
 
 ## `UiKit` と `TextReveal`
 

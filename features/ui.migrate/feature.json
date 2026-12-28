@@ -37,7 +37,8 @@
     "src/Runtime/Ui",
     "src/Runtime/Windows/UiScreenView.cs",
     "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
-    "tools/Cge/Ui"
+    "tools/Cge/Ui",
+    "build/CSharpGameEngine.UiContent.targets"
   ],
   "frozen": [
     "tests/画面UIのテスト/UiDottedMeshSpec.cs",
@@ -231,6 +232,31 @@
       ],
       "minTests": 100,
       "timeoutSeconds": 900
+    },
+    {
+      "id": "old-look-only",
+      "stage": 3,
+      "purpose": "画面ファイルが無く、前の形式の見た目だけを持つゲームのビルドも、場所と直し方を出して止まる",
+      "needs": [
+        "build-probe"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.migrate-build",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "stopsOnOldLook",
+          "value": 1
+        },
+        {
+          "measure": "explainsHowToMove",
+          "value": 1
+        }
+      ]
     },
     {
       "id": "pictures-short",

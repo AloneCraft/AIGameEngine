@@ -99,6 +99,7 @@ internal static class Program{
         ["ui.scene-cost"]=UiSceneProbe.Cost,
         ["ui.migrate"]=UiMigrateProbe.Compare,
         ["ui.migrate-short"]=UiMigrateProbe.CompareShort,
+        ["ui.migrate-build"]=UiMigrateProbe.Build,
         ["ui.migrate-record"]=UiMigrateProbe.Record,
         ["ui.portable-web"]=UiPortableProbe.Web,
         ["ui.portable-android"]=UiPortableProbe.Android,

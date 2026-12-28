@@ -1,10 +1,10 @@
 {
   "mode": "existing",
   "files": {
-    "features/ui.format/feature.json": "44a8afedadf63cf5810702697caf902ab380b04d544303b5c825018b96667c57",
+    "features/ui.format/feature.json": "43eb182cfcd9aa47e2596e3c2154aa8d86d84619dcb4ba40cfcf483f7ea42fb6",
     "tests/画面UIのテスト/Samples.cs": "09bd8e0082773aef1484e7f8e895d7e4b0f809c10c668ba0d1dee4a62d8aca5a",
-    "tests/画面UIのテスト/UiCommandSpec.cs": "65f30f7791a309f862e819e9d7ca8a7fddf7882e13d6a5a01dc5fa48008e915f",
-    "tests/画面UIのテスト/UiLookSpec.cs": "1164c88afb032faa6282146534762bd1c8b07abe2a50e6335278adf50dadf175",
+    "tests/画面UIのテスト/UiCommandSpec.cs": "4dfd465f37e0fcff3084037c6f080db2d5204ca3d3c007a39559000e5a224bd8",
+    "tests/画面UIのテスト/UiLookSpec.cs": "6a63f04a841f45e91fb75ada8deb007790f383f30f1d5fcd925aad3c7a5accb2",
     "tests/画面UIのテスト/UiScreenDocumentSpec.cs": "f5b4a7d49c6a5cc9c1c5d64ad91f2e9c5c8f1dd2a782f0629785991b66a5e62a",
     "tests/画面UIのテスト/見本/Assets/UI/メニュー.cgeui": "4be742f45bcb88041017482210fe62343831cca196f8e773def8f3f78467d4a7",
     "tests/画面UIのテスト/見本/Assets/UI/会話画面.cgeui": "22f16b0b3251ceb7425a2cdbee165900744f52dc2b2cd9be25199164f329295c",
@@ -36,7 +36,7 @@
     "tests/画面UIのテスト/見本/Assets/UI/間違い/状態の差.cgeuitheme": "4460f62b1cccec65fa0a2c11aa133bba06b5aa98e4d15c460c1b60e478512057",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/知らない言葉.cgeui": "11f3ef1a94780b7b9b4dd525609a922fb98d7c6cbc1bae26455e172aeee29230",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/知らない言葉.cgeuitheme": "4142d5e2b9cba349bfe9f790dc364cf0eda905712e613d93cca9ced589e71874",
-    "tests/画面UIのテスト/見本/Assets/UI/間違い/答え.json": "9a7995fb91bf04000b2738c712ee492b2c1574b071b9c658acd5a62e4760847c",
+    "tests/画面UIのテスト/見本/Assets/UI/間違い/答え.json": "bb73f198a4d481acb6e238fe8b97eb3c38ac31acc64da1b46b3cd00a3c6bdd0b",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/組_まとまり.cgeuitheme": "ae980939eb7592244c13af75f83afac81f1949295e681925f625292e67c9b042",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/組_一字ずつ.cgeuitheme": "b7d60c256d030ff361604258572b1fea08ea70aa13ab2faaa11301611f7ef377",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/組_使わない言葉.cgeuitheme": "5e11269278ed4ce6cd5b77a5ee7bad5c9a066bad5f0ccf422048159c0e8cf28d",
@@ -136,6 +136,17 @@
       "mode": "existing",
       "reason": "前の形式 cge-ui-theme/1 に、次の版で無くなると知らせる警告を足した。UiCommandSpec の「画面とは組にできない」は、画面に当てていない時の警告と案内も確かめるようにした。答えの表は、古い形式の 2 行目の警告を 1 つ足した。UiLookSpec は、灯守の旅から消したファイルの代わりに、同じ値の文字列を読む。緩めた所は無い。",
       "changedFiles": [
+        "tests/画面UIのテスト/UiCommandSpec.cs",
+        "tests/画面UIのテスト/UiLookSpec.cs",
+        "tests/画面UIのテスト/見本/Assets/UI/間違い/答え.json"
+      ]
+    },
+    {
+      "utc": "2026-12-28T08:46:43Z",
+      "mode": "existing",
+      "reason": "前の形式 cge-ui-theme/1 を消した。UiCommandSpec の「前の形式も調べられるが画面とは組にできない」と、UiLookSpec の「前の形式は今までどおり読める」は、無くなった動きを確かめていたので、「場所と直し方を出して断る」を確かめる試験に置き換えた。試験の数と、最少の件数は変えていない。答えの表の「古い形式」は、中の値を調べず、2 行目の形式の誤り 1 つだけにした。機能票の不変条件も「断る」に書き直した。",
+      "changedFiles": [
+        "features/ui.format/feature.json",
         "tests/画面UIのテスト/UiCommandSpec.cs",
         "tests/画面UIのテスト/UiLookSpec.cs",
         "tests/画面UIのテスト/見本/Assets/UI/間違い/答え.json"

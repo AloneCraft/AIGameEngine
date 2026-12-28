@@ -54,9 +54,19 @@
     "breaks": "前の形式を、案内せずに断る",
     "file": "src/Engine/Core/Ui/UiLook.cs",
     "find": "if(OldAt(Json) is { }Old){",
-    "replace": "if(Json is null&&OldAt(Json!) is { }Old){",
+    "replace": "if(OldAt(Json) is { Line:<0 }Old){",
     "caughtBy": [
       "old-format"
+    ]
+  },
+  {
+    "id": "old-look-only-skipped",
+    "breaks": "画面ファイルの無いゲームでは、前の形式の見た目を調べない",
+    "file": "build/CSharpGameEngine.UiContent.targets",
+    "find": "Condition=\"'%(Extension)' == '.cgeui' or '%(Extension)' == '.cgeuitheme'\" />",
+    "replace": "Condition=\"'%(Extension)' == '.cgeui'\" />",
+    "caughtBy": [
+      "old-look-only"
     ]
   },
   {
@@ -70,11 +80,11 @@
     ]
   },
   {
-    "id": "game-forgets-cancel",
-    "breaks": "「戻る」を画面へ渡さない",
+    "id": "game-forgets-submit",
+    "breaks": "「決定」を画面へ渡さない",
     "file": "Games/灯守の旅/画面/窓.cs",
-    "find": "画面へ.Cancel=状態.待つ戻る;",
-    "replace": "画面へ.Cancel=false;",
+    "find": "画面へ.Submit=状態.待つ決定;",
+    "replace": "画面へ.Submit=false;",
     "caughtBy": [
       "pictures-short"
     ]
@@ -87,6 +97,36 @@
     "replace": "\"group#仲間の窓\": { \"y\": 5 }",
     "caughtBy": [
       "pictures-short"
+    ]
+  },
+  {
+    "id": "one-row-too-many",
+    "breaks": "rows に書いた数より 1 行多く見せる",
+    "file": "src/Engine/Core/UiMenu/UiFlowLayout.cs",
+    "find": "To-From<Style.Rows",
+    "replace": "To-From<=Style.Rows",
+    "caughtBy": [
+      "existing-ui"
+    ]
+  },
+  {
+    "id": "game-shop-is-free",
+    "breaks": "道具を買っても、お金が減らない",
+    "file": "Games/灯守の旅/ルール/進行.cs",
+    "find": "this.お金-=物.値段;",
+    "replace": "this.お金-=0;",
+    "caughtBy": [
+      "rules"
+    ]
+  },
+  {
+    "id": "game-forgets-cancel",
+    "breaks": "「戻る」を画面へ渡さない。開いた一覧が閉じない",
+    "file": "Games/灯守の旅/画面/窓.cs",
+    "find": "画面へ.Cancel=状態.待つ戻る;",
+    "replace": "画面へ.Cancel=false;",
+    "caughtBy": [
+      "pictures"
     ]
   }
 ]

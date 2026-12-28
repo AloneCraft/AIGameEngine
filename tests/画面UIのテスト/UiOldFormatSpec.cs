@@ -79,7 +79,7 @@ public partial class UiOldFormatSpec{
     [Fact,Trait("Category","Unit")]
     public void 前の部品と形式を使うコードと素材が残っていない(){
         //前の形式を断る所と、その試験だけに名前を残す。Studio の UiPanel は色の名前なので見ない
-        string[]MayName=["src/Engine/Core/Ui/UiLook.cs","tests/画面UIのテスト/UiOldFormatSpec.cs","tests/ECSのテスト/UiScreenRevealSpec.cs","tests/画面UIのテスト/見本/Assets/UI/間違い/古い形式.cgeuitheme"];
+        string[]MayName=["src/Engine/Core/Ui/UiLook.cs","tests/画面UIのテスト/UiOldFormatSpec.cs","tests/ECSのテスト/UiScreenRevealSpec.cs","tests/EngineProbe/UiMigrateProbe.cs","tests/画面UIのテスト/見本/Assets/UI/間違い/古い形式.cgeuitheme"];
         string[]Folders=["src","tools","plugins","Authoring","build","tests","Games/灯守の旅","Games/機能別サンプル"];
         var Read=0;
         var Left=new List<string>();

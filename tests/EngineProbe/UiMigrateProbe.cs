@@ -21,6 +21,35 @@ internal static class UiMigrateProbe{
     private const string KeepVariable="UI_MIGRATE_KEEP";
     private static string Folder=>Path.Combine(GameRun.Root(),"features","ui.migrate","灯守の旅");
 
+    /// <summary>
+    /// 前の形式の見た目ファイルだけを持ち、画面ファイルの無い小さなゲームを、本物のビルドで調べる。黙って通らず、場所と直し方を出して止まるか。
+    /// </summary>
+    internal static JsonObject Build(){
+        var Game=Directory.CreateTempSubdirectory("ui-migrate-build-").FullName;
+        try{
+            Directory.CreateDirectory(Path.Combine(Game,"Assets"));
+            Directory.CreateDirectory(Path.Combine(Game,"Scenes"));
+            foreach(var Name in (string[])["Directory.Build.props","Directory.Build.targets"]){
+                File.WriteAllText(Path.Combine(Game,Name),$"""<Project><Import Project="{Path.Combine(GameRun.Root(),Name)}" /></Project>""");
+            }
+            File.WriteAllText(Path.Combine(Game,"Game.csproj"),$"""<Project Sdk="Microsoft.NET.Sdk"><Import Project="{Path.Combine(GameRun.Root(),"build","CSharpGameEngine.Game.props")}" /></Project>""");
+            File.WriteAllText(Path.Combine(Game,"Scenes","Main.json"),"""{"schemaVersion":3,"className":"Main","root":{"name":"Level","components":[]}}""");
+            File.WriteAllText(Path.Combine(Game,"Assets","古い.cgeuitheme"),"{\n\"schema\":\"cge-ui-theme/1\"\n}");
+            var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Game,RedirectStandardOutput=true,StandardOutputEncoding=Encoding.UTF8,ArgumentList={"build",Path.Combine(Game,"Game.csproj"),"-restore","-t:CgeCheckUi","-m:1","-nodeReuse:false","--nologo"}};
+            Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="true";
+            using var Run=Process.Start(Info)!;
+            var Output=Run.StandardOutput.ReadToEnd();
+            Run.WaitForExit();
+            var (Stops,Explains)=(0,0);
+            if(Run.ExitCode!=0){ Stops=1; }
+            if(Output.Split('\n').Any(static Line=>Line.Contains("古い.cgeuitheme(2,",StringComparison.Ordinal)&&Line.Contains(": error CGEUI001: ",StringComparison.Ordinal)&&Line.Contains("前の部品から移す",StringComparison.Ordinal))){ Explains=1; }
+            if(Explains==0){ Console.Error.WriteLine(Output); }
+            return new(){["stopsOnOldLook"]=Stops,["explainsHowToMove"]=Explains};
+        }finally{
+            Directory.Delete(Game,true);
+        }
+    }
+
     /// <summary>全部の台本を流し、基準の絵、記録、鳴らした音の数と比べる。</summary>
     internal static JsonObject Compare()=>Compare("");
     /// <summary>一番短い台本だけを比べる。壊した実装を見つけられるかを試す時に使う。</summary>
@@ -48,7 +77,7 @@ internal static class UiMigrateProbe{
             Saves++;
             if(!Run.Save.AsSpan().SequenceEqual(File.ReadAllBytes(SavePath(Script.Name)))){
                 WrongSaves++;
-                Console.Error.WriteLine($"{Script.Name}: 記録が基準と違う");
+                Console.Error.WriteLine($"{Script.Name}: 記録が基準と違う（{Run.Save.Length} バイト。0 なら書かれていない）");
             }
             var Sounds=int.Parse(File.ReadAllText(SoundPath(Script.Name)),CultureInfo.InvariantCulture);
             if(Run.Sounds!=Sounds){
@@ -72,6 +101,7 @@ internal static class UiMigrateProbe{
         var (Pictures,Torn)=(0,0);
         foreach(var Script in UiMigrateScript.All(Folder)){
             var Run=Play(Script);
+            if(Run.Save.Length==0){throw new InvalidOperationException($"{Script.Name}: 台本の終わりまでに記録が書かれていません。");}
             foreach(var (Name,Picture) in Run.Pictures){
                 Pictures++;
                 Torn+=Picture.Torn;
@@ -136,9 +166,10 @@ internal static class UiMigrateProbe{
             if(!(bool)Read["isWarp"]!||(int)Read["d3d12Errors"]!!=0){throw new InvalidOperationException($"{Script.Name} の描画の条件が違います。{Read["graphicsAdapter"]}");}
             var Pictures=Script.Shots.Select(Shot=>(Shot.Name,Dots(PngImage.Read(File.ReadAllBytes(Path.Combine(Temporary,Shot.Frame.ToString("D4",CultureInfo.InvariantCulture)+".png")))))).ToArray();
             Keep(Script,Pictures);
-            // 記録しない台本や、ほかの場所へ書いた時を、同じ記録と見まちがえない。
-            if(!File.Exists(Slot)||File.GetLastWriteTimeUtc(Slot)==Began){throw new InvalidOperationException($"{Script.Name}: 台本の終わりまでに記録が書かれていません。");}
-            return new(Pictures,File.ReadAllBytes(Slot),(int)Read["audioStarted"]!);
+            // 記録しなかった時や、ほかの場所へ書いた時は、空にする。前の記録と見まちがえない。
+            byte[] Save=[];
+            if(File.Exists(Slot)&&File.GetLastWriteTimeUtc(Slot)!=Began){Save=File.ReadAllBytes(Slot);}
+            return new(Pictures,Save,(int)Read["audioStarted"]!);
         }finally{
             Directory.Delete(Temporary,true);
         }

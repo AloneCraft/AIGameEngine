@@ -1,8 +1,8 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
     "Games/灯守の旅/試験/進行.cs": "af6edc4807d31ea299178b0205bf2c6c36eb73d50245722191fb9fd3c5158107",
-    "features/ui.migrate/feature.json": "8e046bfbd10ef35292a46b4feeebb091381b381f8a2dd17f3bb34b59aa08122e",
+    "features/ui.migrate/feature.json": "2ab60e5b5d0cb2868ed0d5c4a088bfc4d8a0c59db5901bb887791220ff4b2cd6",
     "features/ui.migrate/灯守の旅/台本/1題と会話.txt": "e1fa7021fbe24822d4912cb71dd9018a4e72cb43a57ddb022930d43760d2e03f",
     "features/ui.migrate/灯守の旅/台本/2歩きと一覧.txt": "0e441ab7348b171b18d07b5320d024c00a80e4d222749dd826ccc2862e4c8a7c",
     "features/ui.migrate/灯守の旅/台本/3店.txt": "dd0baed2e1ca731720e418c090eca4e52253aedea467d4eb6e21a844ecfbe11a",
@@ -116,9 +116,9 @@
     "features/ui.migrate/灯守の旅/基準/7主と終わり/逃げられない.png": "fb647c70af1ce4520a6a750be27dc26bef64b757b45652b9ee082277197574ae",
     "features/ui.migrate/灯守の旅/基準/7主と終わり/題へ戻った.png": "9c8e7cf2db40d6fdc2f2bfcdf656162c579509283a46cdcdaa9de0b6f4865943",
     "tests/ECSのテスト/UiScreenRevealSpec.cs": "ed7a174eb8026b6d9b98960f78783243e49d62f706dca7dccf628cf64e715ee4",
-    "tests/EngineProbe/UiMigrateProbe.cs": "2b945565c311557fa8190b171ca7b2bedcf2312329c57782c6a3616fbb269e5f",
-    "tests/画面UIのテスト/UiDottedMeshSpec.cs": "828fb45859fadbcedf7780dd87f316b090f8c535d6390d30b27d6314fda0cbc3",
-    "tests/画面UIのテスト/UiOldFormatSpec.cs": "70006a0a9d7acf5a558d133bde3cff80bc8d500a1798601e6e61725f4f669f95",
+    "tests/EngineProbe/UiMigrateProbe.cs": "d042335853c2335c4eec87acdf0f65711ec02c1317783ce34bca9901b76fa7b2",
+    "tests/画面UIのテスト/UiDottedMeshSpec.cs": "ef9ee8383f103aa7dfedc6d968dc23ddebf59543d187ad8c46c82c77b5fe6a12",
+    "tests/画面UIのテスト/UiOldFormatSpec.cs": "a79f32ca8f2001b56f81da6a9769217888832c0e7764d86e04051ba57b9ade9d",
     "tests/画面UIのテスト/UiPixelLookSpec.cs": "784b229b4135d79f50565b718cb13c0139fc35e520010482e775c14840f23128"
   },
   "history": [
@@ -246,6 +246,17 @@
         "tests/画面UIのテスト/UiDottedMeshSpec.cs",
         "tests/画面UIのテスト/UiOldFormatSpec.cs",
         "tests/画面UIのテスト/UiPixelLookSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-28T10:47:14Z",
+      "mode": "existing",
+      "reason": "(1) UiDottedMeshSpec の「字は今までと同じ所に出る」を、頂点の完全一致から、塗る点の一致と、読む所の差が絵の点の 0.02 以下、へ書き直した。1 つの点を作る画素の答えが割れるのを無くすため、読む所を 1024 分の 1 の目にそろえたので、頂点は前と完全には同じにならない。塗る点は今までと同じである事を、1 字ずつ確かめる。(2) UiOldFormatSpec は、前の形式の名前を持ってよいファイルに、検査役 UiMigrateProbe を 1 つ足した。(3) 画面ファイルの無いゲームが、前の形式の見た目を持っていても黙って通る穴が見つかったので、検査 old-look-only を足した。(4) UiMigrateProbe は、台本の終わりまでに記録が書かれない時に、例外で落ちる代わりに「違う記録」と数える。合否は同じで、必ず不合格になる。(5) 壊した実装を見直した。old-format-silent は、壊した版が組み立てられる書き方にした。「戻る」を画面へ渡さない壊し方は、一番短い台本では一覧の中で「戻る」を押さないため、全部の台本を流す pictures で見つける。短い台本には「決定」を渡さない壊し方を当てた。どの検査にも、見つける壊し方を 1 つ以上置いた。ほかの検査は緩めていない。",
+      "changedFiles": [
+        "features/ui.migrate/feature.json",
+        "tests/EngineProbe/UiMigrateProbe.cs",
+        "tests/画面UIのテスト/UiDottedMeshSpec.cs",
+        "tests/画面UIのテスト/UiOldFormatSpec.cs"
       ]
     }
   ]

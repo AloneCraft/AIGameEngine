@@ -185,10 +185,12 @@ public class UiLookSpec{
     }
 
     [Fact,Trait("Category","Unit")]
-    public void 前の形式は今までどおり読める(){
-#pragma warning disable CS0618 // 次の版で無くなる。それまでは、読み方を確かめる。
-        var Theme=UiTheme.Parse("""{"schema":"cge-ui-theme/1","font":"Assets/Fonts/NotoSansJP.cgefont","fontSize":11,"lineHeight":13,"padding":6,"cursor":"→","window":"#122028F5","border":"#D6AA5C"}"""u8.ToArray());
-        Assert.Equal(("Assets/Fonts/NotoSansJP.cgefont",11f,13f,6f,"→"),(Theme.Font,Theme.FontSize,Theme.LineHeight,Theme.Padding,Theme.Cursor));
-        Assert.Equal((new UiColor(0x12,0x20,0x28,0xF5),new UiColor(0xD6,0xAA,0x5C),new UiTheme().Text),(Theme.Window,Theme.Border,Theme.Text));
+    public void 前の形式は場所と直し方を出して断る(){
+        var Problems=new UiProblems();
+        Assert.Null(UiLook.Read(Encoding.UTF8.GetBytes(Samples.Text(Path.Combine("間違い","古い形式.cgeuitheme"))),"見た目.cgeuitheme",_=>null,Problems));
+        //中の値は前の形式の決まりなので、調べない。直す所は 1 つだけ出す
+        var Problem=Assert.Single(Problems.Items);
+        Assert.Equal((UiProblemKind.WrongSchema,2),(Problem.Kind,Problem.Location.Line));
+        Assert.Contains("前の部品から移す",Problem.Fix);
     }
 }
