@@ -25,6 +25,10 @@ public struct 好み {
     public byte 子の希望;
     /// <summary>今使っている出会いの場（ビットの組）。学校、職場、紹介、地域は、暮らしから決まるので持たない。</summary>
     public byte 使う場;
+    /// <summary>今の夫か妻と出会った場の番号に 1 を足した値。分からなければ 0。</summary>
+    public byte 出会った場;
+    /// <summary>アプリを使い始めたか、前の交際が終わった月。会えないまま長くなると、やめやすい。</summary>
+    public int 会えない始め;
 }
 
 /// <summary>今の交際。1 人が同時に持つ交際は 1 つまで［仮定］。</summary>
@@ -206,13 +210,6 @@ internal static class 結婚の決まり {
         };
     }
 
-    /// <summary>その年に、アプリを使い始めることを考える割合の上限（10 億分の 1）。使えるようになった年から、年ごとに増える筋書き［仮定］。</summary>
-    internal static int アプリを考える(int 年){
-        var 経った=年-使える年(場.アプリ);
-        if(経った<0){ return 0; }
-        return Math.Min(10,経った+1)*1_500_000;
-    }
-
     /// <summary>始めの日の好み。乱数から引く。</summary>
     internal static 好み 作る(byte 性,ref 乱数 乱数){
         int 正規(ref 乱数 乱数,int 中心,int 幅){
@@ -249,6 +246,12 @@ internal struct 出会いと交際:ISystem {
     private HashSet<Entity>? 今月;
 
     private bool 選ぶ;
+    /// <summary>先に数えた、今月の周りの人の使い方。</summary>
+    private アプリの周り? 周り;
+    /// <summary>使う人の割合を保つ時の目標。広まる時は使わない。</summary>
+    private アプリの始め? 保つ;
+    private アプリの効き? 効き;
+    private int 人口;
     private int[][]? 考え直す;
     /// <summary>［種類］［年齢］今月の、結婚へ進むかの定数。節の定数から作る。</summary>
     private int[][]? 定数;
@@ -262,6 +265,13 @@ internal struct 出会いと交際:ISystem {
         var 版=決まり.版(市.版);
         this.選ぶ=版.選ぶ;
         this.考え直す=版.考え直す;
+        this.人口=市.人口;
+        this.効き=版.筋書き.アプリの効き;
+        // 下見では、始めの日の使い方のままで、結婚の定数を合わせる。
+        this.保つ=null;
+        if(版.合わせる||版.筋書き.アプリ==アプリの動き.止める){ this.保つ=版.アプリの始め; }
+        this.周り??=new();
+        this.周り.消す();
         this.相手のない数??=表を作る<double>();
         this.結婚の見込み??=表を作る<double>();
         if(版.結婚を合わせる){
@@ -301,6 +311,34 @@ internal struct 出会いと交際:ISystem {
 
     private static 値[][]表を作る<値>()=>[..Enumerable.Range(0,結婚の決まり.種類の数).Select(static _=>new 値[結婚の決まり.年齢の数])];
 
+    /// <summary>周りの人のアプリの使い方を、全員分、先に数える。</summary>
+    public void Update(in 身元 身元,in 暮らし 暮らし,in 好み 好み,in 交際 交際,in State State){
+        var 年齢=身元.年齢((int)State.FixedTick);
+        if(!this.選ぶ||年齢<結婚の決まり.最低||年齢>結婚の決まり.最高){ return; }
+        this.周り!.足す(身元.性,年齢,暮らし.配偶==(byte)配偶.有配偶,暮らし.配偶==(byte)配偶.未婚,交際.関係!=default,好み);
+    }
+
+    /// <summary>アプリを使い始めるか、続けるか、やめるかを、本人が決める。</summary>
+    private readonly void アプリを決める(in 身元 身元,int 年齢,int 月,int 年,ref 好み 好み,ref 乱数 乱数){
+        var 周り=this.周り!;
+        var 組=アプリの決まり.組(年齢);
+        var 使う=アプリの決まり.使っている(好み);
+        var 替える=false;
+        if(this.保つ is not null){
+            替える=!使う&&乱数.整数(1_000_000_000)<アプリの決まり.保つ割合(this.保つ.使う[身元.性][組],周り.使う[身元.性][組],周り.相手なし[身元.性][組]);
+        }else if(年>=結婚の決まり.使える年(場.アプリ)){
+            var 候補=周り.候補(身元.性,組,this.人口);
+            if(使う){
+                替える=アプリの決まり.やめる(月-好み.会えない始め,候補,ref 乱数);
+            }else if(乱数.整数(1_000_000_000)<アプリの決まり.知る(周り.見聞き(組),this.効き!)){
+                替える=アプリの決まり.始める(好み.結婚願望,アプリの決まり.ためらい(this.種,身元.番号),周り.結婚した人(組),候補,this.効き!,ref 乱数);
+            }
+        }
+        if(!替える){ return; }
+        好み.使う場=(byte)(好み.使う場^1<<(int)場.アプリ|アプリの決まり.経験の印);
+        好み.会えない始め=月;
+    }
+
     /// <summary>相手のいない人を、使える場の池に入れる。アプリを使うかは、本人が決める。</summary>
     public void Update(Entity 人,in 身元 身元,in 暮らし 暮らし,in 仕事 仕事,in 学び 学び,in 遺伝 遺伝,ref 好み 好み,in 交際 交際,in State State){
         var 月=(int)State.FixedTick;
@@ -310,7 +348,7 @@ internal struct 出会いと交際:ISystem {
         if(交際.関係!=default){ return; }
         var 年=this.始めの年+(月+9)/12;
         var 乱数=決まり.くじ(this.種,用途.場を使う,身元.番号,月);
-        if((好み.使う場&1<<(int)場.アプリ)==0&&乱数.整数(1_000_000_000)<結婚の決まり.アプリを考える(年)*好み.結婚願望/1000){ 好み.使う場|=(byte)(1<<(int)場.アプリ); }
+        this.アプリを決める(身元,年齢,月,年,ref 好み,ref 乱数);
         if((好み.使う場&1<<(int)場.相談所)==0&&年齢>=28&&好み.結婚願望>800&&乱数.整数(1_000_000_000)<1_000_000){ 好み.使う場|=(byte)(1<<(int)場.相談所); }
         var 収入=仕事.月の収入;
         見える人 自分=new(人,身元.番号,身元.性,年齢,収入,お金の決まり.学歴の段((学歴)学び.学歴),遺伝.体の特徴/(遺伝.単位/1000),好み,State.World.家を読む(暮らし.家).町,仕事.産業,学び.学校);
@@ -318,7 +356,7 @@ internal struct 出会いと交際:ISystem {
         if(仕事.状態==(byte)仕事の状態.働く){ this.入れる(場.職場,仕事.産業,自分); }
         this.入れる(場.紹介,年齢/5,自分);
         this.入れる(場.地域,自分.町,自分);
-        if((好み.使う場&1<<(int)場.アプリ)!=0){ this.入れる(場.アプリ,0,自分); }
+        if(アプリの決まり.使っている(好み)){ this.入れる(場.アプリ,0,自分); }
         if((好み.使う場&1<<(int)場.相談所)!=0){ this.入れる(場.相談所,0,自分); }
     }
 
@@ -349,11 +387,17 @@ internal struct 出会いと交際:ISystem {
             並び.Sort(static (甲,乙)=>甲.番号.CompareTo(乙.番号));
         }
         for(var 巡=0;巡<巡る数;巡++){
-            this.会う(市,月,巡,ref State);
+            this.会う(市,月,巡,版.筋書き.会えない割合(市.始めの年,月-巡),ref State);
         }
+        var 記録=State.World.月の記録を読む(市.最後の記録);
+        記録.相手のない人=this.周り!.相手なし.Sum(static 一つ=>一つ.Sum());
+        記録.アプリを使う=this.周り.使う.Sum(static 一つ=>一つ.Sum());
+        記録.未婚の人=this.周り.未婚;
+        (記録.恋人のない人,記録.アプリの経験)=(this.周り.恋人なし,this.周り.経験);
+        State.World.書く(市.最後の記録,記録);
     }
 
-    private readonly void 会う(in 市 市,int 月,int 巡,ref State State){
+    private readonly void 会う(in 市 市,int 月,int 巡,int 会えない割合,ref State State){
         foreach(var (鍵,並び) in this.池!.OrderBy(static 一つ=>一つ.Key)){
             if(並び.Count<2){ continue; }
             var 場=(場)(鍵>>32);
@@ -361,8 +405,15 @@ internal struct 出会いと交際:ISystem {
                 if(this.今月!.Contains(甲.印)){ continue; }
                 // 始めの月の 2 回目より後は、前の月の番号のくじを使う（ほかの月のくじと重ならない）。
                 var 乱数=決まり.くじ(this.種,用途.出会い+(ulong)場,甲.番号,月-巡);
-                for(var 回=0;回<結婚の決まり.会う数;回++){
+                var 会えない=new 乱数();
+                if(会えない割合>0&&場<場.アプリ){ 会えない=決まり.くじ(this.種,用途.感染症+((ulong)場<<8),甲.番号,月-巡); }
+                var 会う数=結婚の決まり.会う数;
+                if(場==場.アプリ){ 会う数=this.効き!.会う数; }
+                for(var 回=0;回<会う数;回++){
+                    if(会えない割合>0&&場<場.アプリ&&会えない.整数(1000)<会えない割合){ continue; }
                     var 乙=並び[乱数.整数(並び.Count)];
+                    // アプリでは、自分の許せる年齢の異性だけに絞って探す［仮定］。
+                    for(var 見た=1;場==場.アプリ&&見た<アプリの決まり.見る数&&!年齢が合う(甲,乙);見た++){ 乙=並び[乱数.整数(並び.Count)]; }
                     if(乙.性==甲.性||this.今月.Contains(乙.印)||乙.印==甲.印){ continue; }
                     if(!良いと思う(甲,乙,場,ref 乱数)||!良いと思う(乙,甲,場,ref 乱数)){ continue; }
                     var 始めた月=月;
@@ -383,6 +434,8 @@ internal struct 出会いと交際:ISystem {
             }
         }
     }
+
+    private static bool 年齢が合う(in 見える人 自分,in 見える人 相手)=>自分.性!=相手.性&&Math.Abs(相手.年齢-自分.年齢-自分.好み.年齢差)<=自分.好み.年齢の幅*2;
 
     /// <summary>
     /// 見える値で相手を評価する。アプリは自己申告なので所得がぶれ、相談所は証明があるのでぶれない［仮定］。
@@ -451,8 +504,11 @@ internal struct 出会いと交際:ISystem {
     }
 
     private readonly void 終わる(Entity 印,in 関係 関係,ref State State){
-        if(State.World.TryGetComponent(関係.甲,out 交際 _)){ State.World.書く(関係.甲,new 交際()); }
-        if(State.World.TryGetComponent(関係.乙,out 交際 _)){ State.World.書く(関係.乙,new 交際()); }
+        foreach(var 人 in (ReadOnlySpan<Entity>)[関係.甲,関係.乙]){
+            if(!State.World.TryGetComponent(人,out 交際 _)){ continue; }
+            State.World.書く(人,new 交際());
+            State.World.書く(人,State.World.好みを読む(人) with{ 会えない始め=(int)State.FixedTick });
+        }
         State.World.DestroyDeferred(印,ref State);
     }
 

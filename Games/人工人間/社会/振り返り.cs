@@ -333,7 +333,7 @@ internal static class 振り返り {
         return (new 本命の作り方(統計,new(根,全国.母,全国.年金,全国.働き)).作る(1),率);
     }
 
-    private static (人口 住民,動態の率 率)始めの住民(int 始めの年){
+    internal static (人口 住民,動態の率 率)始めの住民(int 始めの年){
         if(始めの年==2020){ return (new 本命の作り方(決まり.統計,new(決まり.統計の根)).作る(1),決まり.率); }
         return 二〇一〇年();
     }

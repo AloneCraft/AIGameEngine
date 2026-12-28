@@ -481,6 +481,8 @@ internal struct 亡くなった人を家から外す:ISystem {
             State.World.書く(知らせ.乙,new 暮らし{ 家=新しい家,次の人=続き,相手=知らせ.甲,配偶=(byte)配偶.有配偶,役=(byte)((int)役.夫+乙の身元.性),世帯主=!甲が主 });
         }
         foreach(var 一人 in (ReadOnlySpan<Entity>)[知らせ.甲,知らせ.乙]){ State.World.書く(一人,State.World.出産を読む(一人) with{ 結婚した月=月 }); }
+        // 結婚したら、アプリと相談所をやめる。
+        foreach(var 一人 in (ReadOnlySpan<Entity>)[知らせ.甲,知らせ.乙]){ State.World.書く(一人,State.World.好みを読む(一人) with{ 使う場=(byte)(State.World.好みを読む(一人).使う場&アプリの決まり.経験の印),出会った場=(byte)(知らせ.場+1) }); }
         this.仕事を離れるか(知らせ.甲,月,ref State,ref 記録);
         this.仕事を離れるか(知らせ.乙,月,ref State,ref 記録);
         記録.結婚++;
@@ -991,6 +993,9 @@ internal struct 転入の人を入れる:ISystem {
             乱数 好みのくじ=new(this.市.種,用途.好み,(ulong)人.番号);
             var 好み=結婚の決まり.作る(人.性,ref 好みのくじ);
             if(番<大人){
+                // 出会いの場の使い方は、写す人と同じとする［仮定］。
+                var 元の好み=State.World.好みを読む(元);
+                好み=好み with{ 使う場=元の好み.使う場,出会った場=元の好み.出会った場,会えない始め=元の好み.会えない始め };
                 遺伝=決まり.遺伝.始祖(new(this.市.種,用途.転入の遺伝,(ulong)人.番号));
                 親の遺伝[番]=遺伝;
                 var 元の暮らし=State.World.暮らしを読む(元);

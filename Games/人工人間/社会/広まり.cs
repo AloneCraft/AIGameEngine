@@ -1,0 +1,138 @@
+using System.Diagnostics;
+using System.Globalization;
+
+namespace 人工人間.社会;
+
+/// <summary>マッチングアプリの広まりを、使う割合を与えずに出せるかを試す［要求］。比べ方は Validation_Lv2 の「段2」に書く。</summary>
+internal static class 広まり {
+    /// <summary>人と直接会う場で、感染症の間に会えなくなる割合（千分の）［仮定］。</summary>
+    internal const int 感染症=500;
+    /// <summary>結婚した夫婦のうち、アプリで出会った割合。2022 年に公表された民間の調査で、全国の値。合わせるのに使うのは、この 3 つだけ。</summary>
+    private static readonly (string 名,int 始め,int 終わり,double 割合)[]合わせる値=[("2010〜2014年",2010,2014,0.024),("2015〜2019年",2015,2019,0.066),("2020年",2020,2020,0.179)];
+
+    /// <summary>2020 年より後の、比べる値。調査の月（11 月）の前の 1 年に結婚した夫婦のうち、アプリで出会った割合。同じ会社の調査で、全国の値。合わせるのには使わない。</summary>
+    private static readonly (int 年,double 割合)[]後の値=[(2023,0.25),(2024,0.298),(2025,0.304),(2026,0.363)];
+
+    internal static int 暦の年(int 始めの年,int 月)=>始めの年+(月+9)/12;
+
+    internal static int する(int 始めの年,int くじの数,int 広告,int 口コミ,int 慣れ,int 会う数,bool 書き出す){
+        var 時=Stopwatch.StartNew();
+        var (住民,率)=振り返り.始めの住民(始めの年);
+        アプリの効き 効き=new(広告,口コミ,慣れ,会う数);
+        (string 名,筋書き 筋書き)[]世界の組=[("広まる",new(効き:効き,感染症:感染症))];
+        var 月数=123;
+        if(始めの年!=2010){
+            月数=75;
+            世界の組=[..世界の組,
+                ("2020年のまま",new(効き:効き,感染症:感染症,アプリ:アプリの動き.止める)),
+                ("周りの影響なし",new(効き:効き with{ 口コミ=0,慣れ=0 },感染症:感染症)),
+                ("感染症なし",new(効き:効き))];
+        }
+        var 記録=new List<月の記録>[世界の組.Length*くじの数];
+        var 使い方=new アプリの周り[くじの数];
+        var 悪い=new int[記録.Length];
+        Parallel.For(0,記録.Length,new(){ MaxDegreeOfParallelism=4 },番=>{
+            using 世界 世界=new(住民,(ulong)(番%くじの数)+1,始めの年,率,true,世界の組[番/くじの数].筋書き);
+            for(var 月=0;月<月数;月++){
+                if(月==120&&番<くじの数){ 使い方[番]=周りを数える(世界); }
+                世界.進める();
+            }
+            記録[番]=世界.記録();
+            悪い[番]=検査.する(世界).Values.Sum();
+        });
+        Console.WriteLine($"{始めの年}年から、くじ {くじの数} 通り。広告 {広告}、口コミ {口コミ}、慣れ {慣れ}、会う数 {会う数}。つじつまの合わない物 {悪い.Sum()} 件");
+        Console.WriteLine("| 世界 | 年 | 交際の始まり | 結婚 | うちアプリ | アプリの割合 | 未婚者（20〜59歳） | 未婚者千人あたりの結婚 | アプリを使う割合 | 使った経験 |");
+        Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|");
+        for(var 組=0;組<世界の組.Length;組++){
+            var 全部=記録.Skip(組*くじの数).Take(くじの数).SelectMany(static 一つ=>一つ).ToArray();
+            double 和(int 年,Func<月の記録,int>値)=>全部.Where(月=>暦の年(始めの年,月.月)==年).Sum(月=>(double)値(月))/くじの数;
+            for(var 年=始めの年+1;年<=暦の年(始めの年,月数-1);年++){
+                var (結婚,アプリ,未婚)=(和(年,static 月=>月.結婚),和(年,static 月=>月.アプリで結婚),和(年,static 月=>月.未婚の人)/12);
+                Console.WriteLine($"| {世界の組[組].名} | {年} | {和(年,static 月=>月.交際):N0} | {結婚:N0} | {アプリ:N0} | {アプリ/結婚:P1} | {未婚:N0} | {1000*結婚/未婚:F1} | {和(年,static 月=>月.アプリを使う)/和(年,static 月=>月.相手のない人):P1} | {和(年,static 月=>月.アプリの経験)/和(年,static 月=>月.恋人のない人):P1} |");
+            }
+        }
+        if(始めの年==2010){
+            var 全部=記録.SelectMany(static 一つ=>一つ).ToArray();
+            foreach(var (名,始め,終わり,割合) in 合わせる値){
+                var 中=全部.Where(月=>暦の年(始めの年,月.月) is var 年&&年>=始め&&年<=終わり).ToArray();
+                Console.WriteLine($"{名}に結婚した夫婦のうちアプリ: {中.Sum(static 月=>(double)月.アプリで結婚)/中.Sum(static 月=>月.結婚):P1}（調査 {割合:P1}）");
+            }
+            // 確かめ用。合わせるのには使わない。
+            var 公的=全部.Where(static 月=>月.月>=93).ToArray();
+            Console.WriteLine($"確かめ: 2018年7月〜2020年12月に結婚した夫婦のうちアプリ: {公的.Sum(static 月=>(double)月.アプリで結婚)/公的.Sum(static 月=>月.結婚):P1}（公的な調査、2018年7月〜2021年6月 13.6%）");
+            if(書き出す){ 書く(使い方); }
+        }
+        if(始めの年==2020){
+            for(var 組=0;組<世界の組.Length;組++){ 採点する(世界の組[組].名,[..記録.Skip(組*くじの数).Take(くじの数).SelectMany(static 一つ=>一つ)]); }
+        }
+        Console.WriteLine($"{時.Elapsed.TotalSeconds:F0} 秒");
+        return Convert.ToInt32(悪い.Sum()>0);
+    }
+
+    /// <summary>始めに決めた線と比べる（Validation_Lv2 の「段2」）。</summary>
+    private static void 採点する(string 名,月の記録[]記録){
+        var アプリ=後の値.Select(組=>{
+            var 中=記録.Where(月=>月.月>12*(組.年-2021)&&月.月<=12*(組.年-2020)).ToArray();
+            return 中.Sum(static 月=>(double)月.アプリで結婚)/中.Sum(static 月=>月.結婚);
+        }).ToArray();
+        var アプリの外れ=アプリ.Zip(後の値,static (値,組)=>Math.Abs(値-組.割合)).Average();
+        var 続く外れ=後の値.Average(static 組=>Math.Abs(合わせる値[^1].割合-組.割合));
+        var 世界の数=記録.Count(static 月=>月.月==0);
+        var 件数=Enumerable.Range(2021,5).ToDictionary(static 年=>年,static 年=>世界.始めの年の数("年ごとの結婚と離婚.csv",年));
+        double 結婚(int 年)=>記録.Where(月=>暦の年(2020,月.月)==年).Sum(static 月=>(double)月.結婚)/世界の数;
+        var 件数の外れ=件数.Average(組=>Math.Abs(結婚(組.Key)/組.Value-1));
+        var 続く件数=世界.始めの年の数("年ごとの結婚と離婚.csv",2020);
+        var 続く件数の外れ=件数.Average(組=>Math.Abs(続く件数/組.Value-1));
+        var (実際の始め,実際の終わり)=(未婚者(""),未婚者("2025年"));
+        double 未婚(int 月の番号)=>記録.Where(月=>月.月==月の番号).Average(static 月=>(double)月.未婚の人);
+        var (増え方,実際の増え方)=(未婚(60)/未婚(0)-1,実際の終わり/実際の始め-1);
+        // 年の真ん中の未婚者は、2 つの国勢調査をまっすぐ結んで求める［推定］。
+        double 実際の未婚(int 年)=>実際の始め+(実際の終わり-実際の始め)*(年-2020.25)/5;
+        double 起きやすさ(int 年)=>結婚(年)/(記録.Where(月=>暦の年(2020,月.月)==年).Sum(static 月=>(double)月.未婚の人)/世界の数/12);
+        var (動き,実際の動き)=(起きやすさ(2025)/起きやすさ(2021)-1,件数[2025]/実際の未婚(2025)/(件数[2021]/実際の未婚(2021))-1);
+        Console.WriteLine($"【{名}】");
+        Console.WriteLine($"  アプリの割合 {string.Join("、",アプリ.Zip(後の値,static (値,組)=>$"{組.年}年 {値:P1}（調査 {組.割合:P1}）"))}。外れの平均 {アプリの外れ:P1}、2020年が続く {続く外れ:P1} → {判定(アプリの外れ<=0.05&&アプリの外れ<続く外れ)}");
+        Console.WriteLine($"  結婚の件数の外れの平均 {件数の外れ:P1}、2020年が続く {続く件数の外れ:P1} → {判定(件数の外れ<=0.1&&件数の外れ<続く件数の外れ)}");
+        Console.WriteLine($"  未婚者の5年の増え方 {増え方:P1}（実際 {実際の増え方:P1}） → {判定(Math.Abs(増え方-実際の増え方)<=0.03)}");
+        Console.WriteLine($"  未婚者が結婚する割合の、2021年から2025年の動き {動き:P1}（実際 {実際の動き:P1}） → {判定(Math.Sign(動き)==Math.Sign(実際の動き)&&Math.Abs(動き-実際の動き)<=0.1)}");
+    }
+
+    private static string 判定(bool 合格){
+        if(合格){ return "合格"; }
+        return "不合格";
+    }
+
+    /// <summary>国勢調査の、20〜59 歳の未婚の人。</summary>
+    private static double 未婚者(string 年){
+        var 行=File.ReadLines(Path.Combine(決まり.統計の根,年,"一宮市","年齢と配偶関係.csv")).Select(static 行=>行.Split(',')).First(static 行=>行[0]=="0_総数"&&行[1]=="1_未婚");
+        return 行.Skip(4).Take(8).Sum(static 値=>double.Parse(値,CultureInfo.InvariantCulture));
+    }
+
+    private static アプリの周り 周りを数える(世界 世界){
+        アプリの周り 結果=new();
+        foreach(var (_,人) in 世界.家族()){
+            foreach(var 一人 in 人){
+                var 年齢=一人.身元.年齢(世界.月);
+                if(年齢 is <結婚の決まり.最低 or >結婚の決まり.最高){ continue; }
+                結果.足す(一人.身元.性,年齢,一人.暮らし.配偶==(byte)配偶.有配偶,一人.暮らし.配偶==(byte)配偶.未婚,世界.World.TryGetComponent(一人.印,out 交際 交際)&&交際.関係!=default,世界.World.好みを読む(一人.印));
+            }
+        }
+        return 結果;
+    }
+
+    private static void 書く(アプリの周り[]使い方){
+        var 所=Path.Combine(決まり.統計の根,"作った値",アプリの始め.名);
+        Directory.CreateDirectory(Path.GetDirectoryName(所)!);
+        List<string>行=["性,年齢,使う割合,夫婦のうちアプリで出会った割合"];
+        for(var 性=0;性<2;性++){
+            for(var 組=0;組<アプリの決まり.組の数;組++){
+                double 割合(Func<アプリの周り,int[][]>上,Func<アプリの周り,int>下)=>使い方.Sum(一つ=>(double)上(一つ)[性][組])/Math.Max(1,使い方.Sum(一つ=>(double)下(一つ)));
+                var 使う=割合(static 一つ=>一つ.使う,一つ=>一つ.相手なし[性][組]);
+                var 夫婦=割合(static 一つ=>一つ.アプリの夫婦,一つ=>一つ.全員[性][組]-一つ.相手なし[性][組]);
+                行.Add(string.Create(CultureInfo.InvariantCulture,$"{性},{(組+アプリの決まり.始めの組)*5},{使う:F5},{夫婦:F5}"));
+            }
+        }
+        File.WriteAllText(所,string.Join('\n',行)+'\n');
+        Console.WriteLine($"書き出した: {所}");
+    }
+}

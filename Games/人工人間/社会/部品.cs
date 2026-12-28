@@ -149,6 +149,13 @@ public struct 月の記録 {
     public int アプリで交際;
     public int 結婚;
     public int アプリで結婚;
+    /// <summary>月の初めの、18〜59 歳の、結婚していない人、そのうちアプリを使う人と、20〜59 歳の一度も結婚していない人。</summary>
+    public int 相手のない人;
+    public int アプリを使う;
+    public int 未婚の人;
+    /// <summary>20〜49 歳の、結婚も交際もしていない人と、そのうちアプリを使ったことがある人。</summary>
+    public int 恋人のない人;
+    public int アプリの経験;
     public int 離婚;
     /// <summary>結婚しないで親の家を出た人。</summary>
     public int 独立;

@@ -28,8 +28,20 @@ public struct 価値観 {
 /// <param name="保育の重さ">子の世話をする人が、働くのをやめる側へ寄る強さ（1,000 を 1）。保育が使いにくい筋書きでは大きくする。</param>
 /// <param name="影響">偽なら、価値観は動かない（影響を全部切ると平均が動かない、を確かめる）。</param>
 /// <param name="寿命">年ごとの、全国の男と女の平均寿命。渡した年だけ、死亡率をこれに合わせて上げ下げする（感染症の流行など）。渡さなければ、始めの日より前の流れが続く。</param>
-internal sealed record 筋書き(int 保育の重さ=1000,bool 影響=true,IReadOnlyDictionary<int,double[]>? 寿命=null) {
+/// <param name="アプリ">アプリの使われ方の動かし方。</param>
+/// <param name="効き">アプリの広まり方の強さ。渡さなければ、合わせた値を使う。</param>
+/// <param name="感染症">2020 年 4 月から 2022 年 3 月まで、アプリと相談所のほかの場で、会えなくなる割合（千分の）。</param>
+internal sealed record 筋書き(int 保育の重さ=1000,bool 影響=true,IReadOnlyDictionary<int,double[]>? 寿命=null,アプリの動き アプリ=アプリの動き.広まる,アプリの効き? 効き=null,int 感染症=0) {
     internal static readonly 筋書き ふつう=new();
+
+    internal アプリの効き アプリの効き=>this.効き??人工人間.社会.アプリの効き.合わせた値;
+
+    /// <summary>その月に、人と直接会う場で会えなくなる割合（千分の）。月 0 は、始めの年の 10 月。</summary>
+    internal int 会えない割合(int 始めの年,int 月){
+        var 通し=始めの年*12+9+月;
+        if(通し<2020*12+3||通し>=2022*12+3){ return 0; }
+        return this.感染症;
+    }
 
     /// <summary>実際に起きた全国の平均寿命を渡す筋書き。始めの日より後の値なので、予測の採点には使わず、外れの理由を調べる時だけ使う。</summary>
     internal static 筋書き 実際の寿命()=>new(寿命:File.ReadLines(Path.Combine(決まり.統計の根,"筋書き","全国の平均寿命.csv")).Skip(1).Select(static 行=>行.Split(',')).ToDictionary(static 行=>int.Parse(行[0],System.Globalization.CultureInfo.InvariantCulture),static 行=>(double[])[double.Parse(行[1],System.Globalization.CultureInfo.InvariantCulture),double.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture)]));
