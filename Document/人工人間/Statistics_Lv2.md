@@ -44,7 +44,7 @@
 | 収入の種類、世帯の所得、家族の種類 | [同じ調査の第139表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077671&fileKind=0) | 行あり。中身を見た | 参考 |
 | 妻の年齢、世帯の所得、夫婦が働いているか | [同じ調査の第140表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040077672&fileKind=0) | 行があることだけを確かめた | **使わずに採点に取っておく** |
 | 家族の種類、世帯の所得 | [住宅・土地統計調査 第41-3表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040209915&fileKind=0)、2023年 | 行があることだけを確かめた | **使わずに採点に取っておく**。全国の行は、調査の違いを直すのに使う |
-| 家族の種類、世帯の所得 | [住宅・土地統計調査 第42-3表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031865744&fileKind=0)、2018年 | 題名だけを見た。ファイルは開いていない | **次の確認に取っておく** |
+| 家族の種類、世帯の所得 | [住宅・土地統計調査 第42-3表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031865744&fileKind=0)、2018年 | 比べ方と線を決めてから、一宮市の行を取り込んだ。中身は表示していない | 最後の確認に使った。20通りとも線を超えた |
 | 資産と負債 | [全国家計構造調査](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032081457&fileKind=0)、2019年 | 一宮市の列あり | 市の平均だけ。集計した世帯が200前後と少ない |
 | **使った**：年齢ごとの死亡 | [市区町村別の生命表](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031693271&fileKind=0)、2015年 | 一宮市の表あり | 死亡の率 |
 | **使った**：1歳ごとの死亡（全国） | 第22回完全生命表、2015年。[男](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031543051&fileKind=0)、[女](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031543031&fileKind=0) | 全国だけ | 5歳ごとの中の形 |

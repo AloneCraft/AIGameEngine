@@ -171,7 +171,8 @@ int 始め;
         列=番号つき[始め..];
     }
     var 幅=Array.FindLastIndex(列,static 値=>値.Trim().Length>0)+1;
-    var 左=Enumerable.Range(0,始め).Where(番=>名の行[番].Trim().Length>0&&!捨てる見出し(名の行[番])).ToArray();
+    // 数字だけの見出しは、元のファイルの行の番号なので捨てる。
+    var 左=Enumerable.Range(0,始め).Where(番=>名の行[番].Trim().Length>0&&!捨てる見出し(名の行[番])&&!名の行[番].All(char.IsAsciiDigit)).ToArray();
     StringBuilder 文=new();
     文.AppendJoin(',',左.Select(番=>名の行[番])).Append(',').AppendJoin(',',列.Take(幅)).Append('\n');
     var 数=0;
