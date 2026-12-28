@@ -183,7 +183,7 @@ internal sealed class EnvironmentCollection {
                 new Vector3(A.OtherAbsorptionR,A.OtherAbsorptionG,A.OtherAbsorptionB)*A.OtherAbsorptionScale,
                 A.OtherTentTipAltitudeKm,A.OtherTentWidthKm,A.BottomRadiusKm,A.AtmosphereHeightKm,
                 new Vector3(A.GroundAlbedoR,A.GroundAlbedoG,A.GroundAlbedoB),A.MultiScatteringFactor,
-                A.AerialPerspectiveDistanceScale,A.AerialPerspectiveStartKm,A.HighPrecision)
+                A.AerialPerspectiveDistanceScale,A.AerialPerspectiveStartKm)
             :null;
         SkyLightSettings?Sky=this.SkyLight is SkyLight S&&(Atmosphere is not null||S.CaptureDistanceMeters>0f)
             ?new SkyLightSettings(S.Intensity,new Vector3(S.LowerHemisphereR,S.LowerHemisphereG,S.LowerHemisphereB),S.CaptureDistanceMeters)

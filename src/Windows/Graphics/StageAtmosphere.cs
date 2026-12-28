@@ -377,9 +377,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         if(this.HasDistantScene){ DistantScene=1f; }
         Write(25,Frame.CameraPosition,DistantScene);
         Write(26,Fog?.VolumetricAlbedo??Vector3.Zero,Fog?.VolumetricDistanceMeters??0f);
-        var HighPrecision=0f;
-        if(Atmosphere.HighPrecision){ HighPrecision=1f; }
-        Write(27,new Vector3(Atmosphere.AerialPerspectiveDistanceScale,Atmosphere.AerialPerspectiveStartKm,HighPrecision),0f);
+        Write(27,new Vector3(Atmosphere.AerialPerspectiveDistanceScale,Atmosphere.AerialPerspectiveStartKm,0f),0f);
     }
     private void EnsurePipeline(){
         if(this.PipelineState!=null){

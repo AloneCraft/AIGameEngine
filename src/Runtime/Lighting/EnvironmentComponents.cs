@@ -47,8 +47,6 @@ public struct SkyAtmosphere() {
     public float OtherTentTipAltitudeKm=25f;
     public float OtherTentWidthKm=30f;
     public float MultiScatteringFactor=1f;
-    /// <summary>空気の中で何度も散る光と太陽の弱まりを、細かく計算する。切ると Unreal の既定と同じ粗い計算になり、空は 1〜3 割暗くなる。</summary>
-    public bool HighPrecision=true;
     /// <summary>空気遠近：遠くの物が、間の空気でかすむ強さ。距離に掛ける倍率で、Unreal の既定（Aerial Perspective View Distance Scale）は 1。0 なら無し。</summary>
     public float AerialPerspectiveDistanceScale=0f;
     /// <summary>空気遠近が始まる距離（km）。</summary>

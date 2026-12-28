@@ -19,6 +19,23 @@ public readonly record struct BloomGlow(float Threshold,float SizeScale,BloomLay
             return true;
         }
     }
+    /// <summary>
+    /// 強さ <paramref name="Intensity"/> で広げるときの、元の絵に残す割合と、ぼけに掛ける強さ。
+    /// レンズは光を増やさないので、ぼけに回す分を元の絵から引く。一様な面の明るさは変わらない。
+    /// <see cref="Threshold"/> を指定したときは作品の表現なので、元の絵は減らさない。
+    /// </summary>
+    public (Vector3 Scene,float Glow) Shares(float Intensity){
+        if(this.Threshold>-1f){ return (Vector3.One,Intensity); }
+        var Scattered=Vector3.Zero;
+        foreach(var Layer in this.Layers){
+            if(Layer.W>0f){ Scattered+=new Vector3(Layer.X,Layer.Y,Layer.Z); }
+        }
+        Scattered*=Intensity/BloomLayers.Count;
+        // 全部の光より多くは、ぼけに回せない。
+        var Most=Math.Max(Scattered.X,Math.Max(Scattered.Y,Scattered.Z));
+        if(Most>1f){ return (Vector3.One-Scattered/Most,Intensity/Most); }
+        return (Vector3.One-Scattered,Intensity);
+    }
 }
 /// <summary>重ねるぼけの一覧。XYZ が掛ける色、W が幅（画面の幅に対する％）。番号が大きいほど、小さく縮めた絵をぼかす。</summary>
 [InlineArray(Count)]

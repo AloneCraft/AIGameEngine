@@ -21,8 +21,7 @@ public readonly record struct SkyAtmosphereSettings(
     Vector3 GroundAlbedo,
     float MultiScatteringFactor,
     float AerialPerspectiveDistanceScale=0f,
-    float AerialPerspectiveStartKm=0.1f,
-    bool HighPrecision=true){
+    float AerialPerspectiveStartKm=0.1f){
     public static SkyAtmosphereSettings Earth=>new(
         new Vector3(0.175287f,0.409607f,1f)*0.0331f,8f,
         new Vector3(1f,1f,1f)*0.003996f,new Vector3(1f,1f,1f)*0.000444f,1.2f,0.8f,
@@ -457,8 +456,6 @@ public readonly record struct GlobalIlluminationSettings(
 /// <summary>大気の透過率を計算する CPU 参照実装。レンダラーはこれを使って指向性ライトを減衰させ、テストでは GPU の透過率 LUT の正解値として使う。</summary>
 public static class AtmosphereTransmittance {
     private const int SampleCount=64;
-    private const int CoarseSampleCount=15;
-    private const float CoarseAltitudeMeters=500f;
     /// <summary>地表から <paramref name="AltitudeMeters"/> の高度にある点から、<paramref name="DirectionTowardLight"/> 方向への透過率（+Y が上向き）。</summary>
     public static Vector3 Evaluate(in SkyAtmosphereSettings Atmosphere,float AltitudeMeters,Vector3 DirectionTowardLight){
         if(!Atmosphere.IsValid){
@@ -467,15 +464,6 @@ public static class AtmosphereTransmittance {
         var Direction=Vector3.Normalize(DirectionTowardLight);
         if(!float.IsFinite(Direction.X)||!float.IsFinite(AltitudeMeters)){
             throw new ArgumentException("The direction and altitude must be finite.");
-        }
-        var Count=SampleCount;
-        var Offset=0.5f;
-        if(!Atmosphere.HighPrecision){
-            // 粗い計算は、高さを 500 m に決め、区間の始まりの濃さで積分する（Unreal の太陽の弱まり方と同じ粗さ）。
-            Count=CoarseSampleCount;
-            Offset=0f;
-            AltitudeMeters=CoarseAltitudeMeters;
-        }else{
         }
         var Origin=new Vector3(0f,Atmosphere.BottomRadiusKm+MathF.Max(AltitudeMeters,0f)*0.001f,0f);
         // 惑星に遮られるのは、ローカル地平線より下へ向かうレイだけ。原点が地面上にあると、ちょうど
@@ -487,10 +475,10 @@ public static class AtmosphereTransmittance {
         if(Distance<=0f){
             return Vector3.One;
         }
-        var Step=Distance/Count;
+        var Step=Distance/SampleCount;
         var OpticalDepth=Vector3.Zero;
-        for(var Index=0;Index<Count;Index++){
-            var Point=Origin+Direction*((Index+Offset)*Step);
+        for(var Index=0;Index<SampleCount;Index++){
+            var Point=Origin+Direction*((Index+0.5f)*Step);
             OpticalDepth+=Extinction(Atmosphere,Point)*Step;
         }
         return new Vector3(MathF.Exp(-OpticalDepth.X),MathF.Exp(-OpticalDepth.Y),MathF.Exp(-OpticalDepth.Z));

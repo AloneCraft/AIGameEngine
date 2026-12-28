@@ -12,25 +12,19 @@ public sealed class AtmosphereTransmittanceSpec {
         Assert.InRange(Actual.Z,Expected.Z-0.002f,Expected.Z+0.002f);
     }
     [Fact,Trait("Category","Unit")]public void Evaluate(){
-        var Fine=SkyAtmosphereSettings.Earth;
-        var Coarse=Fine with{ HighPrecision=false };
+        var Earth=SkyAtmosphereSettings.Earth;
         {
-            //細かい計算は、別に書いた計算と同じ値になる
-            Near(new Vector3(0.847f,0.681f,0.478f),AtmosphereTransmittance.Evaluate(Fine,2f,Toward(21.36f)));
+            //別に書いた計算と同じ値になる
+            Near(new Vector3(0.847f,0.681f,0.478f),AtmosphereTransmittance.Evaluate(Earth,2f,Toward(21.36f)));
         }
         {
-            //粗い計算は、少ない点で濃い側を読むので、青いほど多く弱まる
-            Near(new Vector3(0.812f,0.633f,0.411f),AtmosphereTransmittance.Evaluate(Coarse,2f,Toward(21.36f)));
-            Near(new Vector3(0.661f,0.402f,0.168f),AtmosphereTransmittance.Evaluate(Coarse,2f,Toward(10f)));
+            //太陽が低いほど、青が先に弱まる
+            var Low=AtmosphereTransmittance.Evaluate(Earth,2f,Toward(10f));
+            Assert.True(Low.Z<Low.Y&&Low.Y<Low.X);
         }
         {
-            //粗い計算は、カメラの高さで変わらない
-            Assert.Equal(AtmosphereTransmittance.Evaluate(Coarse,0f,Toward(30f)),AtmosphereTransmittance.Evaluate(Coarse,4000f,Toward(30f)));
-        }
-        {
-            //地平線の下の太陽は、どちらの計算でも届かない
-            Assert.Equal(Vector3.Zero,AtmosphereTransmittance.Evaluate(Fine,2f,Toward(-10f)));
-            Assert.Equal(Vector3.Zero,AtmosphereTransmittance.Evaluate(Coarse,2f,Toward(-10f)));
+            //地平線の下の太陽は届かない
+            Assert.Equal(Vector3.Zero,AtmosphereTransmittance.Evaluate(Earth,2f,Toward(-10f)));
         }
     }
 }

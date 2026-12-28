@@ -81,8 +81,6 @@ internal sealed class Convert(Source Source,Materials Materials){
             // 空の霧（AtmosphericFog）は、UE5 では大気と同じ部品として動く。
             case "SkyAtmosphereComponent" or "AtmosphericFogComponent":Result.Add(Lighting+"SkyAtmosphere",new(){
                     ["AerialPerspectiveDistanceScale"]=Place_(Part.Number("AerialPespectiveViewDistanceScale",1)),["AerialPerspectiveStartKm"]=Place_(Part.Number("AerialPerspectiveStartDepth",0.1)),
-                    // UE の既定（r.SkyAtmosphere.MultiScatteringLUT.HighQuality=0）は粗い計算。
-                    ["HighPrecision"]=false,
                 });
                 break;
             case "SkyLightComponent":
@@ -461,7 +459,9 @@ internal sealed class Convert(Source Source,Materials Materials){
         if(Units.Contains("LUMENS",StringComparison.Ordinal)){
             Candela=Intensity/Solid;
         } else if(Units.Contains("UNITLESS",StringComparison.Ordinal)){
+            // 「単位なし」の数に現実の意味は無く、UE で見える明るさが作者の決めた意味になる。UE は四角い光だけ 2 倍に出す。
             Candela=Intensity/625;
+            if(Part.Class=="RectLightComponent"){ Candela*=2; }
         } else if(Units.Contains("EV",StringComparison.Ordinal)){
             Candela=Math.Pow(2,Intensity-3);
         } else if(Units.Contains("NITS",StringComparison.Ordinal)){
@@ -491,8 +491,8 @@ internal sealed class Convert(Source Source,Materials Materials){
                 break;
             }
             default:
-                // UE の四角い光は、光度を面積の半分で割って輝度にする（FRectLightSceneProxy::GetLightShaderParameters）。
-                Result.Add(Lighting+"RectAreaLight",new(){ ["Color"]=Color,["Luminance"]=new JsonObject{ ["Nits"]=Place_(2*Candela/(Width*Height)) },
+                // 一様に光る面の輝度は、正面の光度÷面積。UE は実在の単位（カンデラなど）でも指定の 2 倍を出すが、合わせない。
+                Result.Add(Lighting+"RectAreaLight",new(){ ["Color"]=Color,["Luminance"]=new JsonObject{ ["Nits"]=Place_(Candela/(Width*Height)) },
                     ["Size"]=new JsonObject{ ["WidthMeters"]=Place_(Width),["HeightMeters"]=Place_(Height) },["Range"]=Range });
                 break;
         }
@@ -506,7 +506,12 @@ internal sealed class Convert(Source Source,Materials Materials){
             }
             Result.Add(Lighting+"LightShadow",new(){ ["Priority"]=Priority });
         }
-        if(Intensity!=0){ Part.CandelaScale=Candela/Intensity; }
+        if(Intensity!=0){
+            Part.CandelaScale=Candela/Intensity;
+        }else if(Part.Class=="RectLightComponent"&&Units.Contains("UNITLESS",StringComparison.Ordinal)){
+            Part.CandelaScale=2.0/625;
+        }else{
+        }
         Result.Add(Lighting+"LightVisibility",new(){ ["Visible"]=Part.Visible });
     }
     /// <summary>黒体の色温度の色（明るさは 1 にそろえる）。</summary>

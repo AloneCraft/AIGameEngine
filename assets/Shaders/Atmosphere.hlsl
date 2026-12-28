@@ -30,7 +30,7 @@ cbuffer AtmosphereCB : register(b0)
     float4 SkySphereDepth;       // x = depth mapping（0 standard、1 radial）、y = radial transition T m、z = G = log2(1 + rMax / T)、w = PassDistantScene が書く面の番号
     float4 CameraPosition;       // xyz = カメラ（render space m）、w = 1 なら sky light に遠くの物（DistantScene）を入れる
     float4 VolumetricFogParams;  // rgb = 体積の霧が光をはね返す割合、w = その距離 m（0 = 体積の霧なし）
-    float4 AerialPerspective;    // x = 距離の倍率（0 = 空気遠近なし）、y = 始まる距離 km、z = 1 なら透過率と多重散乱を細かく計算、0 なら粗く計算
+    float4 AerialPerspective;    // x = 距離の倍率（0 = 空気遠近なし）、y = 始まる距離 km
 };
 Texture2D<float4> TransmittanceLut : register(t0);
 Texture2D<float4> MultiScatteringLut : register(t1);
@@ -247,14 +247,12 @@ float3 IntegrateTransmittance(float viewHeight, float viewZenithCosAngle)
     float3 worldPos = float3(0.0, viewHeight, 0.0);
     float3 worldDir = float3(sqrt(max(0.0, 1.0 - viewZenithCosAngle * viewZenithCosAngle)), viewZenithCosAngle, 0.0);
     float tMax = RaySphereIntersectNearest(worldPos, worldDir, TopRadius());
-    bool precise = AerialPerspective.z > 0.5;
-    uint sampleCount = precise ? 40u : 10u;
-    float offset = precise ? 0.5 : 0.3;
+    const uint sampleCount = 40;
     float3 opticalDepth = 0.0;
     float dt = max(tMax, 0.0) / (float)sampleCount;
     for (uint s = 0; s < sampleCount; s++)
     {
-        float t = ((float)s + offset) * dt;
+        float t = ((float)s + 0.5) * dt;
         opticalDepth += SampleMedium(worldPos + t * worldDir).Extinction * dt;
     }
     return exp(-opticalDepth);
@@ -264,15 +262,6 @@ float3 ComputeMultiScattering(float viewHeight, float sunZenithCosAngle)
 {
     float3 worldPos = float3(0.0, viewHeight, 0.0);
     float3 sunDir = normalize(float3(0.0, sunZenithCosAngle, -sqrt(saturate(1.0 - sunZenithCosAngle * sunZenithCosAngle))));
-    if (AerialPerspective.z < 0.5)
-    {
-        // 粗い計算：真上と真下の2方向だけで球全体を見積もり、5回目の散乱で打ち切ります。
-        IntegrationResult upward = IntegrateScatteredLuminance(worldPos, float3(0.0, 1.0, 0.0), sunDir, true, 15, false, false, 9000000.0);
-        IntegrationResult downward = IntegrateScatteredLuminance(worldPos, float3(0.0, -1.0, 0.0), sunDir, true, 15, false, false, 9000000.0);
-        float3 again = 0.5 * (upward.MultiScatteringAs1 + downward.MultiScatteringAs1);
-        float3 events = 1.0 + again * (1.0 + again * (1.0 + again * (1.0 + again)));
-        return Planet.w * 0.5 * (upward.Luminance + downward.Luminance) * events;
-    }
     const uint sqrtSampleCount = 8;
     float3 multiScatteringAs1 = 0.0;
     float3 luminance = 0.0;

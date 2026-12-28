@@ -223,6 +223,7 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
                 Bloom=this.Up[Level];
             }
             Glowing=Bloom!=null;
+            if(Glowing){ (SceneShare,GlowStrength)=Glow.Shares(BloomIntensity); }
         }else if(Glowing){
             var Source=Current;
             for(var Level=0;Level<BloomLevels;Level++){

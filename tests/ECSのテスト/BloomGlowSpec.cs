@@ -19,6 +19,35 @@ public sealed class BloomGlowSpec{
             Assert.False(new BloomGlow(-1f,-1f,BloomLayers.Unreal).IsValid);
         }
     }
+    [Fact,Trait("Category","Unit")]public void Shares(){
+        {
+            //ぼけに回す分だけ、元の絵を減らす。足すと 1 になる
+            var (Scene,Glow)=new BloomGlow(-1f,4f,BloomLayers.Unreal).Shares(0.675f);
+            var Scattered=0.7951f/6f*0.675f;
+            Assert.Equal(1f-Scattered,Scene.X,5);
+            Assert.Equal(0.675f,Glow);
+        }
+        {
+            //幅が 0 の段はぼかさないので、数えない
+            var Layers=BloomLayers.Parse("0,1,1,1|0,1,1,1|0,1,1,1|0,1,1,1|0,1,1,1|1,0.6,0.3,0");
+            var (Scene,_)=new BloomGlow(-1f,4f,Layers).Shares(1f);
+            Assert.Equal(0.9f,Scene.X,5);
+            Assert.Equal(0.95f,Scene.Y,5);
+            Assert.Equal(1f,Scene.Z,5);
+        }
+        {
+            //全部の光より多くは回さない
+            var (Scene,Glow)=new BloomGlow(-1f,4f,BloomLayers.Unreal).Shares(100f);
+            Assert.Equal(0f,Scene.X,5);
+            Assert.Equal(6f/0.7951f,Glow,3);
+        }
+        {
+            //閾値を指定したにじみは、元の絵を減らさない
+            var (Scene,Glow)=new BloomGlow(1f,4f,BloomLayers.Unreal).Shares(0.675f);
+            Assert.Equal(Vector3.One,Scene);
+            Assert.Equal(0.675f,Glow);
+        }
+    }
 }
 public sealed class BloomLayersSpec{
     [Fact,Trait("Category","Unit")]public void Parse(){
