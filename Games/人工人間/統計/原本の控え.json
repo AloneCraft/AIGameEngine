@@ -179,13 +179,19 @@
     "SHA-256": "0075271725253b3c4cae3cefb7effa15d0bd3131af80169131d1b26be2072f3f",
     "取った日": "2026-12-27"
   },
-  "取っておく/世帯の所得と家族の種類_住宅2023": {
+  "一宮市/世帯の所得と家族の種類_住宅2023": {
     "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040209915&fileKind=0",
     "大きさ": 3165886,
     "SHA-256": "355bb94fbbd2cf4bb85ba2ddb4456006af85ba83c83618deb8ef3b3b44fcec36",
     "取った日": "2026-12-28"
   },
-  "取っておく/世帯の所得と家族の種類_住宅2018": {
+  "取っておく/世帯の所得と一人暮らし_2017": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031729927&fileKind=0",
+    "大きさ": 108158,
+    "SHA-256": "a11dce19d84d50a2a14e72c963ff53c60fef166f0339288ad473f762f1b3d566",
+    "取った日": "2026-12-28"
+  },
+  "一宮市/世帯の所得と家族の種類_住宅2018": {
     "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031865744&fileKind=0",
     "大きさ": 4127001,
     "SHA-256": "0839a5933411dc2434af6457844467c2f9cfcc586d29bf7538b24f6536e62484",

@@ -149,7 +149,7 @@ void 書き出す(統計表 表){
     List<string[]>見出し=[];
     List<string[]>市=[];
     foreach(var 行 in 表.形==0?表計算の行(置き場(表)):文字の行(置き場(表))){
-        if(市.Count==0&&見出し.Count<16){ 見出し.Add(行); }
+        if(市.Count==0&&見出し.Count<24){ 見出し.Add(行); }
         if(行.Any(一宮市か)){ 市.Add(行); }
     }
     if(市.Count==0){ throw new InvalidDataException($"{表.名}: 一宮市の行がない"); }

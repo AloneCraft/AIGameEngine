@@ -1,0 +1,16 @@
+世帯所得,Area classification,Income of Household,0_総数,1_一般世帯,2_単身世帯
+00_総数,234_Ichinomiya-shi,00_Total,152700,115000,37700
+01_100万円未満,234_Ichinomiya-shi,01_Less than 1 million yen,9700,3000,6700
+02_100～199万円,234_Ichinomiya-shi,02_1 to 1.99 million yen,20300,8200,12100
+03_200～299万円,234_Ichinomiya-shi,03_2 to 2.99 million yen,20700,13300,7400
+04_300～399万円,234_Ichinomiya-shi,04_3 to 3.99 million yen,16600,12600,4000
+05_400～499万円,234_Ichinomiya-shi,05_4 to 4.99 million yen,15500,14000,1500
+06_500～599万円,234_Ichinomiya-shi,06_5 to 5.99 million yen,16800,14500,2300
+07_600～699万円,234_Ichinomiya-shi,07_6 to 6.99 million yen,10900,10200,600
+08_700～799万円,234_Ichinomiya-shi,08_7 to 7.99 million yen,10000,9700,200
+09_800～899万円,234_Ichinomiya-shi,09_8 to 8.99 million yen,6600,6300,400
+10_900～999万円,234_Ichinomiya-shi,10_9 to 9.99 million yen,5800,5800,0
+11_1000～1249万円,234_Ichinomiya-shi,11_10 to 12.49 million yen,8200,7800,400
+12_1250～1499万円,234_Ichinomiya-shi,12_12.5 to 14.99 million yen,3200,3200,0
+13_1500～1999万円,234_Ichinomiya-shi,13_15 to 19.99 million yen,3000,3000,0
+14_2000万円以上,234_Ichinomiya-shi,14_20 million yen and over,1500,1500,0
