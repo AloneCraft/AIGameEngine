@@ -17,7 +17,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
     // 字下げ、空白、説明、改行の書き方が違う行を、わざと混ぜる。
     private const string Source="""
         using System.Numerics;
-        using CSharpGameEngine.Effects;
+        using AIGameEngine.Effects;
 
         /// <summary>試験の光。</summary>
         [Effect(Capacity=256)]

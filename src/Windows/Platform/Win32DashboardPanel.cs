@@ -1,12 +1,12 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Text;
-namespace CSharpGameEngine.Platform.Windows;
+namespace AIGameEngine.Platform.Windows;
 public sealed record DashboardLine(string Label,string Value);
 public sealed record DashboardBar(string Label,int Value,int Maximum);
 public sealed record DashboardDocument(string Title,string Subtitle,IReadOnlyList<DashboardLine>Lines,IReadOnlyList<DashboardBar>Bars,string Footer,string MachineStatus);
 public sealed class Win32DashboardPanel:IDisposable {
-    public const string WindowClassName="CSharpGameEngine.ShowcaseDashboard";
+    public const string WindowClassName="AIGameEngine.ShowcaseDashboard";
     private const uint WsChild=0x40000000;
     private const uint WsVisible=0x10000000;
     private const uint WsExNoActivate=0x08000000;

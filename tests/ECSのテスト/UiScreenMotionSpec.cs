@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>画面を描く係。ゲームの描く所の代わりに、同じ順で描く物を作る。</summary>
 public struct UiPainted(){
     public bool ReducesMotion;

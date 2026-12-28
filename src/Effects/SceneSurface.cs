@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>場面の表面のうち、ある場所にいちばん近い所。</summary>
 public struct SurfacePoint {

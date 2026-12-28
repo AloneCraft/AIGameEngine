@@ -1,10 +1,10 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 止めた画面と、後ろの画面の写し。どちらも、できあがった絵（表示する値のまま）を写す。
 /// ゲームを止める UI が開いている間は、開いた時の 3D の絵を 1 枚取っておいて敷き、3D を描き直さない。

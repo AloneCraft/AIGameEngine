@@ -5,15 +5,15 @@ using System.Text.Json.Nodes;
 namespace AIGameEngine.UnrealImport;
 /// <summary>UE の部品を、エンジンの部品に直す。</summary>
 internal sealed class Convert(Source Source,Materials Materials){
-    private const string Windows="CSharpGameEngine.Runtime.Windows.";
-    private const string Lighting="CSharpGameEngine.Runtime.Lighting.";
+    private const string Windows="AIGameEngine.Runtime.Windows.";
+    private const string Lighting="AIGameEngine.Runtime.Lighting.";
     private readonly Collision Hits=new(Source);
     private readonly Fracture Cuts=new(Source,Materials,new(Source));
     private readonly Landscape Grounds=new(Source,Materials);
     internal Paper Cards { get; }=new(Source);
     private readonly Panels Boards=new(Source,Materials);
     private Placements? Placers;
-    internal const string TransformType="CSharpGameEngine.Entities.Transform";
+    internal const string TransformType="AIGameEngine.Entities.Transform";
     private const double Half=0.70710678118654752;
     /// <summary>エディターでだけ見える部品と、場面では何もしない部品。</summary>
     private static double FogAlbedo(Part Part,string Channel)=>Space.Linear(UnrealText.Number(UnrealText.Struct(Part.Value("VolumetricFogAlbedo")).GetValueOrDefault(Channel),255));
@@ -101,7 +101,7 @@ internal sealed class Convert(Source Source,Materials Materials){
                     Result.Add(Windows+"StaticMesh",new(){ ["AssetPath"]=Ground.Mesh });
                     if(Ground.Material.Length>0){ Result.Add(Windows+"MeshMaterials",new(){ ["Paths"]=Ground.Material }); }
                     Hide(Part,Result);
-                    Result.Add("CSharpGameEngine.Runtime.Physics.StaticMeshCollider",new(){ ["CollisionMeshPath"]=Ground.Mesh,["Layer"]=new JsonObject{ ["Value"]=0 },["Material"]=this.Hits.Surface(Part) });
+                    Result.Add("AIGameEngine.Runtime.Physics.StaticMeshCollider",new(){ ["CollisionMeshPath"]=Ground.Mesh,["Layer"]=new JsonObject{ ["Value"]=0 },["Material"]=this.Hits.Surface(Part) });
                 }
                 break;
             case "NiagaraComponent" or "ParticleSystemComponent":
@@ -146,7 +146,7 @@ internal sealed class Convert(Source Source,Materials Materials){
     }
     /// <summary>歩く体。値の無い物は、UE の既定。</summary>
     private static void Walk(Part Root,Part Movement,Pieces Result){
-        const string Character="CSharpGameEngine.Runtime.Character.";
+        const string Character="AIGameEngine.Runtime.Character.";
         double Meters(string Name,double Fallback)=>Movement.Number(Name,Fallback)*0.01;
         var Size=Root.World;
         if(Size==UnrealImport.Place.Identity){ Size=Root.Relative; }
@@ -171,7 +171,7 @@ internal sealed class Convert(Source Source,Materials Materials){
         Result.Add(Character+"CharacterMotionState");
         Result.Add(Character+"MoveIntent");
         // 行き先を決めたとき、道を探して歩く。
-        Result.Add("CSharpGameEngine.Navigation.NavAgent");
+        Result.Add("AIGameEngine.Navigation.NavAgent");
     }
     /// <summary>図から見える、部品の名前と種類。向きや大きさの決まりが UE と違う部品には、UE での置き方も書く。</summary>
     private void Mark(Part Part,Pieces Result){
@@ -492,22 +492,22 @@ internal sealed class Convert(Source Source,Materials Materials){
     internal Code.Conversion? Figures { get; set; }
     private void Skeletal(Part Part,Pieces Result){
         if(this.Model(Part.Mesh) is not { } Asset){ return; }
-        Result.Add("CSharpGameEngine.Runtime.Animation.SkeletalMesh",new(){ ["AssetPath"]=Asset });
+        Result.Add("AIGameEngine.Runtime.Animation.SkeletalMesh",new(){ ["AssetPath"]=Asset });
         this.Surfaces(Part,Result);
         Hide(Part,Result);
         // 体の骨ごとの剛体。使うまでは止めておく。層は、歩く体を止めない「動く物」。
         var Limp=UnrealText.Bool(UnrealText.Struct(Part.Value("BodyInstance")).GetValueOrDefault("bSimulatePhysics"),false);
-        if(Limp||Part.MayLimp){ Result.Add("CSharpGameEngine.Runtime.Animation.Ragdoll",new(){ ["Active"]=Limp,["Layer"]=new JsonObject{ ["Value"]=19 },["Joints"]=this.Figures?.Bodies.Of(Part.Mesh)??"" }); }
+        if(Limp||Part.MayLimp){ Result.Add("AIGameEngine.Runtime.Animation.Ragdoll",new(){ ["Active"]=Limp,["Layer"]=new JsonObject{ ["Value"]=19 },["Joints"]=this.Figures?.Bodies.Of(Part.Mesh)??"" }); }
         var Data=UnrealText.Struct(Part.Value("AnimationData"));
         var Figure=UnrealText.Reference(Part.Value("AnimClass")) is { } Class?UnrealImport.Source.Package(Class):"";
         var Single=Part.Value("AnimationMode") is "AnimationSingleNode"||Figure.Length==0;
         if(Single&&this.Model(UnrealText.Reference(Data.GetValueOrDefault("AnimToPlay"))) is { } Clip){
-            Result.Add("CSharpGameEngine.Runtime.Animation.AnimationPlayer",new(){ ["Clip"]=Clip,["Loop"]=UnrealText.Bool(Data.GetValueOrDefault("bSavedLooping"),true),
+            Result.Add("AIGameEngine.Runtime.Animation.AnimationPlayer",new(){ ["Clip"]=Clip,["Loop"]=UnrealText.Bool(Data.GetValueOrDefault("bSavedLooping"),true),
                 ["Playing"]=UnrealText.Bool(Data.GetValueOrDefault("bSavedPlaying"),true),["Speed"]=Place_(UnrealText.Number(Data.GetValueOrDefault("SavedPlayRate"),1)) });
             return;
         }
         // 図が後から動きを流すことがあるので、動きの無い体にも、止まった部品を付ける。
-        Result.Add("CSharpGameEngine.Runtime.Animation.AnimationPlayer",new(){ ["Playing"]=false });
+        Result.Add("AIGameEngine.Runtime.Animation.AnimationPlayer",new(){ ["Playing"]=false });
         if(Single||Part.Value("AnimationMode") is "AnimationCustomMode"){ return; }
         if(this.Figures?.Has(Figure)!=true){
             Source.Miss("動きの図が無い体");

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 // ソース生成器（netstandard2.0）も同じファイルを使う。record と範囲の書き方は使わない。
 /// <summary>字の一切れ。<see cref="Type"/> が空なら、書いてあるとおりの <see cref="Literal"/>。そうでなければ ECS の値 <c>{Type.Member}</c>。</summary>
 public readonly struct UiTemplatePart(string Literal,string Type,string Member) {

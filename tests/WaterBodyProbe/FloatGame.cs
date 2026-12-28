@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
 namespace WaterBodyProbe;
 /// <summary>水を調べる入口を、試験から使えるようにする。</summary>
 [SystemPhase(SystemPhase.PostPhysics)]

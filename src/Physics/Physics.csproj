@@ -3,7 +3,7 @@
   <PropertyGroup>
     <CgeNumericProfileProject>true</CgeNumericProfileProject>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>CSharpGameEngine.Runtime.Physics</RootNamespace>
+    <RootNamespace>AIGameEngine.Runtime.Physics</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
 
   <ItemGroup>

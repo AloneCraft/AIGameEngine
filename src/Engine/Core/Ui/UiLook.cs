@@ -1,5 +1,5 @@
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>見た目ファイルに書いた値 1 つ。<see cref="Location"/> は、その値を決めた行。</summary>
 /// <param name="Json"><c>$名前</c> を値に直した後の JSON。</param>
 /// <param name="IsValid">書き間違いなら false。値は使えない。</param>

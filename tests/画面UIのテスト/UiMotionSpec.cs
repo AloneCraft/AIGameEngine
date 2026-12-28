@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>
 /// 状態の差、時間割、帯、下線のような印、字の出方。正しい答えは、設計書「動きと乱数」の決まりと、手で計算した途中の値。
 /// 時間は 1 フレーム 1/60 秒で進める。きっかけのあったフレームを、1 フレーム分進んだ所とする。

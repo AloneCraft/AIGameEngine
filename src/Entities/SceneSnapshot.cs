@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// 区画に属さない Entity 1 つ。<see cref="Handle"/> は保存した時の番号と世代、<see cref="Row"/> は同じ部品の組の中での順番。

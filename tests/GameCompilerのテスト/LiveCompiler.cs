@@ -212,7 +212,7 @@ public sealed class LiveCompiler:IDisposable {
         //部品の既定値は、ビルドした dll のあるフォルダーを使って読む
         var Built=Directory.CreateDirectory(Path.Combine(this.Folder,"bin","Debug","net10.0-windows10.0.19041","win-x64")).FullName;
         File.WriteAllText(Path.Combine(Built,Game+".dll"),"");
-        static string Part(string Initial)=>"public class Part{public int Speed="+Initial+";}\n"+"namespace CSharpGameEngine.Generated{static class CgeGeneratedSceneSchema{public const string Json=\"\"\"\n"
+        static string Part(string Initial)=>"public class Part{public int Speed="+Initial+";}\n"+"namespace AIGameEngine.Generated{static class CgeGeneratedSceneSchema{public const string Json=\"\"\"\n"
             +"{\"definitions\":{\"component\":{\"properties\":{\"type\":{\"enum\":[\"Part\"]}}},\"type:Part\":{\"properties\":{\"Speed\":{\"type\":\"integer\"}}}}}\n\"\"\";}}";
         var (Code,Schema)=(Path.Combine(this.Folder,"部品.cs"),Path.Combine(this.Folder,".cge","scene.schema.json"));
         using var Compiler=Create(this.Workspace);

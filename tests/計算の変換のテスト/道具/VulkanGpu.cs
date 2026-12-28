@@ -3,7 +3,7 @@ using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using VkBuffer=Silk.NET.Vulkan.Buffer;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>HLSL と GLSL を SPIR-V に直し、Vulkan で動かす。</summary>
 internal sealed unsafe class VulkanGpu:Gpu {

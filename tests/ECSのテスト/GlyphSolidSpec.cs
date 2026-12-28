@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>字体の距離の絵から作る、厚みのある文字。</summary>
 public sealed class GlyphSolidSpec {
     /// <summary>中心からの距離で決まる絵。輪は「O」、入れ子の輪は「回」のような形になる。</summary>

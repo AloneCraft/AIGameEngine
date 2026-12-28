@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>関節の動きを、手計算の答えと比べる。</summary>
 public sealed class JointSpec {
     private static LogicalScalar S(double Value)=>LogicalScalar.FromSingle((float)Value);

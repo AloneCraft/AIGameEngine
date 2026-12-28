@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Effects;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Effects;
 /// <summary>実行時のカメラ原点と描画先を <see cref="EffectShowBegin"/> / <see cref="EffectShowCommit"/> へ接続する。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]

@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>
 /// メソッド 1 つを関数に直す。ここは入口と引数だけを持ち、文は <c>Statements</c>、式は <c>Values</c>、呼び出しは <c>Calls</c> に分ける。

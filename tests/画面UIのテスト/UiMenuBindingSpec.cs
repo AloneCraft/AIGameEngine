@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+namespace AIGameEngine.Tests;
 /// <summary>画面ファイルに書いた値、繰り返しの行、知らせの中身、1 字ずつ出す文。正しい答えは、設計書「画面ファイル」と「操作と状態」。</summary>
 public class UiMenuBindingSpec{
     /// <summary>ECS の代わり。型ごとに、行と、その項目の値を持つ。</summary>

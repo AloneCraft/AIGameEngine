@@ -1,12 +1,12 @@
 using System.Runtime.InteropServices;
 using Android.Opengl;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 using Java.Nio;
 using GL=Android.Opengl.GLES20;
 using GL3=Android.Opengl.GLES30;
 using GL31=Android.Opengl.GLES31;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 /// <summary>
 /// C# で書いた効果を OpenGL ES で動かす。計算の順番は <see cref="EffectSchedule"/> が決め、ここは命令を出すだけ。

@@ -1,11 +1,11 @@
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>シーン JSON から作った物が、保存と読み直しで一致するか。</summary>
 public sealed class GameSystemSnapshotEmitterSpec {
     private const string Source="""
         using System.Collections.Generic;
         using System.Linq;
-        using CSharpGameEngine.Entities;
+        using AIGameEngine.Entities;
         namespace Sample;
         public struct C1 { public int Value; }
         public struct C2 { public Entity Friend; public Entity? Maybe; public SceneInstance Home; }
@@ -62,11 +62,11 @@ public sealed class GameSystemSnapshotEmitterSpec {
     private const string Json="""
         {"schemaVersion":3,"namespace":"Sample.Scenes","className":"Level",
         "root":{"id":"00000000-0000-0000-0000-000000000001","name":"Level","components":[],"children":[
-          {"id":"00000000-0000-0000-0001-000000000002","name":"N2","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":2,"U":0,"F":0} } },{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C2","members":{}}],"children":[
-            {"id":"00000000-0000-0000-0001-000000000003","name":"N3","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":3}}],"children":[
-              {"id":"00000000-0000-0000-0001-000000000004","name":"N4","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":4}},{"type":"Sample.C2","members":{}}],"children":[]}]}]},
-          {"id":"00000000-0000-0000-0001-000000000005","name":"N5","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":5,"U":0,"F":0} } },{"type":"Sample.C1","members":{"Value":5}}],"children":[]},
-          {"id":"00000000-0000-0000-0001-000000000006","name":"N6","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":6}}],"children":[]}]}}
+          {"id":"00000000-0000-0000-0001-000000000002","name":"N2","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":2,"U":0,"F":0} } },{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C2","members":{}}],"children":[
+            {"id":"00000000-0000-0000-0001-000000000003","name":"N3","components":[{"type":"AIGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":3}}],"children":[
+              {"id":"00000000-0000-0000-0001-000000000004","name":"N4","components":[{"type":"AIGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":4}},{"type":"Sample.C2","members":{}}],"children":[]}]}]},
+          {"id":"00000000-0000-0000-0001-000000000005","name":"N5","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":5,"U":0,"F":0} } },{"type":"Sample.C1","members":{"Value":5}}],"children":[]},
+          {"id":"00000000-0000-0000-0001-000000000006","name":"N6","components":[{"type":"AIGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":6}}],"children":[]}]}}
         """;
 
     [Fact,Trait("Category","Unit")]

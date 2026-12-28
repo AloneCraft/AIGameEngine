@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary><see cref="UiElement"/> の種類。</summary>
 public enum UiKind:byte { Text,Button,Toggle,Slider,Progress,Image,Space }
 /// <summary>並べる向き。</summary>

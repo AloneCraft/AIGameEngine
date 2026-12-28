@@ -1,9 +1,9 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Execution;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Execution;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>触れている組を探す。</summary>
 /// <remarks>
 /// 剛体ごとの判定は、位置と前のティックの接触を読むだけなので、どの剛体から調べても同じ答えになる。判定だけを複数のスレッドに分け、

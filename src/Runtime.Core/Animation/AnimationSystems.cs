@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>各 SkeletalMesh のスケルトンを読み込み、単位パレットのバインド姿勢で開始する。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 public struct SkeletalMeshSetup:ISystem {

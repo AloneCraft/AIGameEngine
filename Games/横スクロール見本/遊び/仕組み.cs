@@ -1,7 +1,7 @@
 using System.Globalization;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Windows;
 namespace 横スクロール見本;
 /// <summary>入力を、左右の移動と跳ぶ要求に直す。</summary>
 internal struct 操作を伝える:ISystem{

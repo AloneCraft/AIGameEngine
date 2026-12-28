@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
 
 namespace AIGameEngine.EngineProbe;
 

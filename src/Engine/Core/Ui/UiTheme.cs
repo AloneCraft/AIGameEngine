@@ -1,6 +1,6 @@
 using System.Text.Json;
-using CSharpGameEngine.Maps;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Maps;
+namespace AIGameEngine.Ui;
 /// <summary>sRGB の色。0～255。</summary>
 public readonly record struct UiColor(byte R,byte G,byte B,byte A=255) {
     /// <summary><c>#RRGGBB</c> か <c>#RRGGBBAA</c>。</summary>

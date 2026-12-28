@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Tests;
+namespace AIGameEngine.Tests;
 
 public sealed class PortableReceiverMeshSpec {
     [Theory]

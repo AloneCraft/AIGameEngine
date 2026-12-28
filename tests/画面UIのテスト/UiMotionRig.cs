@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>画面 1 枚を、1/60 秒ずつ動かす。入力から絵までを、ゲームと同じ順で通す。</summary>
 internal sealed class UiMotionRig{
     internal const float Tick=1f/60f;

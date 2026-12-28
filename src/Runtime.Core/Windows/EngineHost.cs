@@ -1,19 +1,19 @@
-using CSharpGameEngine.Rendering.Server;
+using AIGameEngine.Rendering.Server;
 using System.Numerics;
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.View;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.World;
-using RenderCamera=CSharpGameEngine.Rendering.View.RenderCamera;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Audio;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Input;
+using AIGameEngine.Numerics;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.View;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.World;
+using RenderCamera=AIGameEngine.Rendering.View.RenderCamera;
+using EcsWorld=AIGameEngine.Entities.World;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>
 /// ADR-0070 B1：Scene Designerなど、別プロセスのビューのように、ホストが自身で作成せず描画するウィンドウ。
@@ -74,7 +74,7 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     internal IRuntimeWindow?Window { get;private set; }
     internal ExternalRenderSurface?ExternalSurface { get;private set; }
     internal EditorCameraPose?EditorCamera { get;private set; }
-    private CSharpGameEngine.Contracts.RenderPreviewEffects EditorEffects=CSharpGameEngine.Contracts.RenderPreviewEffects.All;
+    private AIGameEngine.Contracts.RenderPreviewEffects EditorEffects=AIGameEngine.Contracts.RenderPreviewEffects.All;
     private FramePixelReader?EditorFrameReader;
     public RenderServer?Renderer { get;private set; }
     public InputServer Input { get;private set; }=new(new InputActionMap([]));
@@ -195,13 +195,13 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     /// このフレームのポインター。自動検証の <c>CGE_AUTOMATION_CURSOR</c> があればそれ、なければウィンドウ上の実際のカーソル。
     /// ウィンドウが無い、領域の外にあるときは <c>Inside</c> が false。
     /// </summary>
-    public CSharpGameEngine.Input.Pointer Cursor{
+    public AIGameEngine.Input.Pointer Cursor{
         get{
-            if(this.Automation?.ScriptedCursor is { }Scripted){ return new CSharpGameEngine.Input.Pointer(Scripted.X,Scripted.Y,true); }
+            if(this.Automation?.ScriptedCursor is { }Scripted){ return new AIGameEngine.Input.Pointer(Scripted.X,Scripted.Y,true); }
             if(this.IsPortable){ return this.PortableControls.Cursor; }
             if(this.Window is not { }Surface||Surface.ClientWidth<=0||Surface.ClientHeight<=0||!Surface.TryGetCursorClient(out var X,out var Y)){ return default; }
             var Inside=X>=0&&Y>=0&&X<Surface.ClientWidth&&Y<Surface.ClientHeight;
-            return new CSharpGameEngine.Input.Pointer(X/(float)Surface.ClientWidth,Y/(float)Surface.ClientHeight,Inside);
+            return new AIGameEngine.Input.Pointer(X/(float)Surface.ClientWidth,Y/(float)Surface.ClientHeight,Inside);
         }
     }
     /// <summary>
@@ -456,7 +456,7 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     public void ClearEditorCamera()=>this.EditorCamera=null;
 
     /// <summary>編集画面で見せる効果を選ぶ。シーンの Component は変えない。</summary>
-    public void SetEditorEffects(CSharpGameEngine.Contracts.RenderPreviewEffects Effects){
+    public void SetEditorEffects(AIGameEngine.Contracts.RenderPreviewEffects Effects){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.EditorEffects=Effects;
     }
@@ -665,7 +665,7 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     }
 
     /// <summary>ADR-0070 B1：カメラ相対の描画空間でScene Designerのギズモを表す。</summary>
-    public void SetEditorOverlay(ReadOnlySpan<CSharpGameEngine.Rendering.RenderOverlayVertex>Triangles,ReadOnlySpan<CSharpGameEngine.Rendering.RenderOverlayVertex>Lines){
+    public void SetEditorOverlay(ReadOnlySpan<AIGameEngine.Rendering.RenderOverlayVertex>Triangles,ReadOnlySpan<AIGameEngine.Rendering.RenderOverlayVertex>Lines){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.Renderer?.SetOverlay(Triangles,Lines);
     }
@@ -715,12 +715,12 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!this.IsPortable){
             if((this.ExternalSurface is not null||this.Window is { IsMinimized:false })&&this.Renderer is { } Renderer){
-                var Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(描画の設定)");
+                var Measured=AIGameEngine.Execution.FrameRecorder.Enter("(描画の設定)");
                 this.SubmitEnvironment(Renderer);
-                CSharpGameEngine.Execution.FrameRecorder.Leave(Measured);
-                Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(描画)");
+                AIGameEngine.Execution.FrameRecorder.Leave(Measured);
+                Measured=AIGameEngine.Execution.FrameRecorder.Enter("(描画)");
                 Renderer.RenderFrame(this.Automation?.CapturesNextFrame??false);
-                CSharpGameEngine.Execution.FrameRecorder.Leave(Measured);
+                AIGameEngine.Execution.FrameRecorder.Leave(Measured);
                 this.Automation?.RecordPresented(Renderer,this.AutomationCameraPosition(),this,this.Sound.FlushedRequests+this.Sound.SourcesPlayed,(this.AudioOutputStorage?.OneShotsStarted??0)+this.Sound.TracksStarted,this.ScreenLayerFingerprint,this.AutomationFocusPosition);
             }
         }else{
@@ -776,10 +776,10 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
             Collected.InvalidReason="EnvironmentLightingSettings";
             Settings=EnvironmentLightingSettings.Legacy;
         }
-        if(this.EditorEffects!=CSharpGameEngine.Contracts.RenderPreviewEffects.All){
+        if(this.EditorEffects!=AIGameEngine.Contracts.RenderPreviewEffects.All){
             Settings=EnvironmentCollection.Limit(Settings,this.EditorEffects);
             // 単純な高さの霧は環境の設定とは別に送られているので、ここで消す。
-            if((this.EditorEffects&CSharpGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Renderer.SetFog(default); }
+            if((this.EditorEffects&AIGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Renderer.SetFog(default); }
         }
         Renderer.SetEnvironmentLighting(Settings);
         Renderer.SetMaterialTime(this.CloudClock.Seconds,this.LastFrameSeconds);

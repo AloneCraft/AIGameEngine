@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>
 /// 画面の知らせを受ける System の時期を決める。知らせは FrameInput で送り、そのフレームの終わりに消える。
 /// 固定ティックは 1 フレームに 0 回のことがあり、ゲームを止めた画面では必ずそうなるので、固定ティックでは受けられない。

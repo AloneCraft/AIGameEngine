@@ -1,12 +1,12 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using static CSharpGameEngine.Runtime.Physics.Fixed64Math;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using static AIGameEngine.Runtime.Physics.Fixed64Math;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>ある場所の水。</summary>
 /// <param name="Water">水を持つ Entity（<see cref="WaterFlow"/> か <see cref="WaterSurface"/>）。</param>
 /// <param name="Level">水面の高さ（m）。世界の座標。</param>

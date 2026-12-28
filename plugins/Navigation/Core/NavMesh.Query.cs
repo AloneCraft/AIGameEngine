@@ -1,5 +1,5 @@
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Navigation;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Navigation;
 /// <summary>
 /// <see cref="NavMesh.TryFindRoute"/>の結果。<see cref="Points"/>は出発点の次から、目的地(またはそこに一番近い行ける点)までの折れ線の頂点で、
 /// 高さは各多角形の床。<see cref="IsPartial"/>は目的地に着けず、行ける中で一番近い点までの経路であることを示す。

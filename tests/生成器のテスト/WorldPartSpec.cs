@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 public sealed class WorldPartSpec {
     /// <summary>
@@ -10,10 +10,10 @@ public sealed class WorldPartSpec {
     [Fact,Trait("Category","Unit")]
     public void Build(){
         const int Kinds=24;
-        var Code="using CSharpGameEngine.Entities;\nnamespace Sample;\n"+string.Join("\n",Enumerable.Range(0,Kinds).Select(static Index=>$"public struct D{Index} {{ public int Value; public Entity Friend; }}"));
+        var Code="using AIGameEngine.Entities;\nnamespace Sample;\n"+string.Join("\n",Enumerable.Range(0,Kinds).Select(static Index=>$"public struct D{Index} {{ public int Value; public Entity Friend; }}"));
         var Nodes=string.Join(",",Enumerable.Range(0,Kinds).Select(static Index=>{
             var Parts=string.Join(",",Enumerable.Range(Index,3).Select(static At=>$"{{\"type\":\"Sample.D{At%Kinds}\",\"members\":{{}}}}"));
-            return $"{{\"id\":\"00000000-0000-0000-0002-{Index:d12}\",\"name\":\"D{Index}\",\"components\":[{{\"type\":\"CSharpGameEngine.Entities.Transform\",\"members\":{{}}}},{Parts}],\"children\":[]}}";
+            return $"{{\"id\":\"00000000-0000-0000-0002-{Index:d12}\",\"name\":\"D{Index}\",\"components\":[{{\"type\":\"AIGameEngine.Entities.Transform\",\"members\":{{}}}},{Parts}],\"children\":[]}}";
         }));
         var Json="{\"schemaVersion\":3,\"namespace\":\"Sample.Scenes\",\"className\":\"Level\",\"root\":{\"id\":\"00000000-0000-0000-0000-000000000001\",\"name\":\"Level\",\"components\":[],\"children\":["+Nodes+"]}}";
         var Backend=SceneInstantiateEmitterSpec.CompileWith(Code,Json,0).GetTypes().Single(static Type=>Type.Name=="GeneratedWorldBackend");

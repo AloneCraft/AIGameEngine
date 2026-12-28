@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-namespace CSharpGameEngine.Content.Models;
+namespace AIGameEngine.Content.Models;
 /// <summary>固定スキーマのバイナリープロジェクション。書くときだけ使う。JSONは項目を名前順に取り出すための仲立ちで、保存形式には現れない。読むのは <see cref="ModelBinaryReader"/>。</summary>
 internal static class ModelBinaryPayload {
     private static readonly UTF8Encoding Utf8=new(false,true);

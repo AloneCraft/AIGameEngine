@@ -1,7 +1,7 @@
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>保存の中で Entity を指す番号。区画の物は <see cref="PersistentEntityId"/>、ほかの物は保存した時の位置表の番号で指す。</summary>
 public readonly record struct EcsSnapshotReference(int Slot,PersistentEntityId Persistent) {

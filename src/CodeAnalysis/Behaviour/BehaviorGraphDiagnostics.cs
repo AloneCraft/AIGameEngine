@@ -1,10 +1,10 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>Behavior Graph の書き方が決まりから外れた時の知らせ。</summary>
 internal static class BehaviorGraphDiagnostics {
-    private const string Category="CSharpGameEngine.Behaviour";
+    private const string Category="AIGameEngine.Behaviour";
 
     internal static readonly DiagnosticDescriptor Shape=new("BEHAVIOR001","A behavior graph must be a plain partial struct",
         "'{0}' cannot be a behavior graph: {1}. Declare it as 'public partial struct {0}:IBehaviorGraph' directly in a namespace.",Category,DiagnosticSeverity.Error,isEnabledByDefault:true);

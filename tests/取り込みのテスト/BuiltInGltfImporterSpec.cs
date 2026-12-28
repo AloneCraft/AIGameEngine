@@ -1,10 +1,10 @@
 using System.Text;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Import.Gltf;
-using CSharpGameEngine.Interchange;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking;
+using AIGameEngine.Import.Gltf;
+using AIGameEngine.Interchange;
 
-namespace CSharpGameEngine.ContentCompiler.Tests;
+namespace AIGameEngine.ContentCompiler.Tests;
 
 /// <summary>glTF の動きに書いた合図（<c>extras.events</c>）が、取り込みで残ることを確かめる。</summary>
 public sealed class BuiltInGltfImporterSpec:IDisposable {

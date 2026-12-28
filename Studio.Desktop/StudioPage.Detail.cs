@@ -435,7 +435,7 @@ public sealed partial class StudioPage {
 
     /// <summary>ゲームの中で部品を宣言しているファイル。エンジンの部品なら null。</summary>
     private string? ComponentSource(string Type){
-        if(Type.StartsWith("CSharpGameEngine.",StringComparison.Ordinal)||this.Game is not { } Game){return null;}
+        if(Type.StartsWith("AIGameEngine.",StringComparison.Ordinal)||this.Game is not { } Game){return null;}
         if(this.ComponentSources.TryGetValue(Type,out var Known)){return Known;}
         var Declared=new Regex(@"\b(?:struct|class|record)\s+"+Regex.Escape(Type[(Type.LastIndexOf('.')+1)..])+@"\b");
         string? Found=null;

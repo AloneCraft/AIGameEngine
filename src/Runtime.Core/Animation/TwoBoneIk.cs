@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// 解析的な2ボーン逆運動学（太もも／ふくらはぎ／足、または上腕／前腕／手）。<see cref="Solve"/>で上側と中央のジョイントを回転させ、
 /// 末端ジョイントを目標位置へ移す。既存の曲がり方向を保ち、まっすぐな場合はヒントを使う。末端ジョイント自身のモデル空間での向きは維持し、

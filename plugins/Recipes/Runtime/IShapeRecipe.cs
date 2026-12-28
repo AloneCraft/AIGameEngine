@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Effects;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Recipes;
+namespace AIGameEngine.Recipes;
 
 /// <summary>
 /// 形を作る計算。ゲームの <c>Recipes</c> フォルダーに C# で書き、<c>Assets</c> の <c>.cgerecipe</c> で、種と設定を決める。

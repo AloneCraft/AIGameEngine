@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
-namespace CSharpGameEngine.ShaderArtifacts;
+namespace AIGameEngine.ShaderArtifacts;
 public sealed class ShaderArtifactEntryContract {
     public ShaderArtifactEntryContract(string LogicalName,string Profile,ShaderArtifactEntryStage Stage) {
         this.LogicalName=LogicalName;

@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary><see cref="Scatter"/> が並べる形。</summary>
 public enum ScatterKind:byte { Grass,Bush,Tree,Rock }
 /// <summary>
@@ -308,7 +308,7 @@ internal static class ScatterShapes {
             for(var X=0;X<Side;X++){
                 var Value=(X<Side/2?Color:Trunk)*Shade;
                 var At=(Y*Side+X)*4;
-                for(var Channel=0;Channel<3;Channel++){ Pixels[At+Channel]=(byte)MathF.Round(CSharpGameEngine.World.Terrain.TerrainColor.LinearToSrgb(Value[Channel])*255f); }
+                for(var Channel=0;Channel<3;Channel++){ Pixels[At+Channel]=(byte)MathF.Round(AIGameEngine.World.Terrain.TerrainColor.LinearToSrgb(Value[Channel])*255f); }
                 Pixels[At+3]=255;
             }
         }

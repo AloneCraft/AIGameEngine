@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Audio;
 
 /// <summary>置いて鳴らす音を出す装置。鳴らした音は番号で呼び分ける。</summary>
 public interface IAudioTrackOutput {

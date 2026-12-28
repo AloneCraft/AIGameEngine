@@ -1,4 +1,4 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 namespace 水門の荷運び;
 /// <summary>押している間だけ上がる門。離すと下りる。</summary>
 public struct 水門(){

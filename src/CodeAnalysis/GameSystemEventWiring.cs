@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// ADR-0077 stage 6：コンパイル全体にわたってイベント送信側と受信側を接続する。<c>[SystemPhase]</c>を

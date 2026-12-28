@@ -9,7 +9,7 @@ namespace AIGameEngine.UnrealImport;
 internal sealed record SimpleShape(bool Complex,JsonObject? Primitive,string? Asset,double Volume);
 /// <summary>UE の当たりを、エンジンの当たりの部品に直す。</summary>
 internal sealed class Collision(Source Source){
-    private const string Physics="CSharpGameEngine.Runtime.Physics.";
+    private const string Physics="AIGameEngine.Runtime.Physics.";
     private readonly record struct Hull(List<double[]> Vertices,List<int> Indices);
     private readonly Dictionary<string,SimpleShape?> Shapes=new(StringComparer.Ordinal);
     // 当たりの種類の番号。エンジンの Layer にそのまま使う。

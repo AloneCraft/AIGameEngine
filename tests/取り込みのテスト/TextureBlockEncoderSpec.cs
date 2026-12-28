@@ -1,11 +1,11 @@
 using AssetRipper.TextureDecoder.Astc;
 using AssetRipper.TextureDecoder.Bc;
 using AssetRipper.TextureDecoder.Rgb.Formats;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Import.Images;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Import.Images;
 
-namespace CSharpGameEngine.ContentCompiler.Tests;
+namespace AIGameEngine.ContentCompiler.Tests;
 
 /// <summary>詰めた区画を第三者の復号器で戻し、元の画像との差と、エンジンの読み方が同じことを確かめる。</summary>
 public sealed class TextureBlockEncoderSpec {

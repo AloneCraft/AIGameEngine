@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary><see cref="BentMesh"/> で、曲線に沿わせる形の軸。</summary>
 public enum BendAxis:byte { R,U,F }
 /// <summary>

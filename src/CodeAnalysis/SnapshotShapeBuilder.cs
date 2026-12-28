@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>保存構造をビルド時に抽出する。返す値は文字列だけで、Compilationを保持しない。</summary>
 internal static class SnapshotShapeBuilder {
     internal static Dictionary<string,INamedTypeSymbol>ResolveConstructedTypes(Compilation Compilation,IEnumerable<string>Names){
@@ -32,8 +32,8 @@ internal static class SnapshotShapeBuilder {
         }
     }
     /// <summary>実数は数値設定によらない共通の識別子にする（ADR-0095）。数値設定の違う Snapshot も同じ形として読める。</summary>
-    private const string RealTypeId="CSharpGameEngine.Numerics.NumericValue";
-    private const string FixedTypeId="CSharpGameEngine.Numerics.LogicalScalar";
+    private const string RealTypeId="AIGameEngine.Numerics.NumericValue";
+    private const string FixedTypeId="AIGameEngine.Numerics.LogicalScalar";
     internal const char ProfileVectorMarker='\u0001';
     internal static INamedTypeSymbol?FixedProfileVector(Compilation Compilation){
         var Numerics=Compilation.GetTypeByMetadataName(FixedTypeId)?.ContainingAssembly;
@@ -41,19 +41,19 @@ internal static class SnapshotShapeBuilder {
     }
     internal static (string TypeId,bool Transient,string Shape)Build(INamedTypeSymbol Type,INamedTypeSymbol?ProfileVector){
         bool Marked(string Name)=>Type.GetAttributes().Any(Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)==Name);
-        var Transient=Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="CSharpGameEngine.Entities.IRuntimeComponent")&&!Marked("CSharpGameEngine.Entities.EcsSnapshotSavedAttribute")
-            ||Marked("CSharpGameEngine.Entities.EcsSnapshotTransientAttribute");
+        var Transient=Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="AIGameEngine.Entities.IRuntimeComponent")&&!Marked("AIGameEngine.Entities.EcsSnapshotSavedAttribute")
+            ||Marked("AIGameEngine.Entities.EcsSnapshotTransientAttribute");
         return(TypeId(Type,ProfileVector:ProfileVector),Transient,Transient?"transient":Describe(Type,new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default),ProfileVector));
     }
     /// <summary>区画に属さない Entity でだけ値を保存する。</summary>
     internal static bool SavedOutsideCells(INamedTypeSymbol Type)=>
-        Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)=="CSharpGameEngine.Entities.EcsSnapshotOutsideCellsAttribute");
+        Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)=="AIGameEngine.Entities.EcsSnapshotOutsideCellsAttribute");
     /// <summary>
     /// 作者が置く部品と組になっていない実行中の部品。エンジンがほかの物から作り、GPU などの番号を持つ。
     /// これを持つ Entity は、作り直す元の側が作るので、保存しない。
     /// </summary>
-    internal static bool Derived(INamedTypeSymbol Type)=>Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="CSharpGameEngine.Entities.IRuntimeComponent")
-        &&!Type.AllInterfaces.Any(static Interface=>TypeId(Interface,IncludeTypeArguments:false)=="CSharpGameEngine.Entities.IRuntimeComponent`1");
+    internal static bool Derived(INamedTypeSymbol Type)=>Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="AIGameEngine.Entities.IRuntimeComponent")
+        &&!Type.AllInterfaces.Any(static Interface=>TypeId(Interface,IncludeTypeArguments:false)=="AIGameEngine.Entities.IRuntimeComponent`1");
     private static string Describe(ITypeSymbol Type,HashSet<ITypeSymbol>Stack,INamedTypeSymbol?ProfileVector){
         // 既存のコンポーネントが持つ値メンバーの記述を維持する。実体化した型引数はコンポーネント自体のIDに含める。
         var Id=TypeId(Type,IncludeTypeArguments:false,ProfileVector);
@@ -86,15 +86,15 @@ internal static class SnapshotShapeBuilder {
         }finally{ Stack.Remove(Type); }
     }
     /// <summary>精度の設定によらない固定小数点（<c>FixedScalar&lt;TFormat&gt;</c>）の 1 次元の並びか。</summary>
-    internal static bool IsFixedSeries(ITypeSymbol Type)=>Type is IArrayTypeSymbol {Rank:1,ElementType:INamedTypeSymbol {Arity:1}Element}&&TypeId(Element,IncludeTypeArguments:false)=="CSharpGameEngine.Numerics.FixedScalar`1";
+    internal static bool IsFixedSeries(ITypeSymbol Type)=>Type is IArrayTypeSymbol {Rank:1,ElementType:INamedTypeSymbol {Arity:1}Element}&&TypeId(Element,IncludeTypeArguments:false)=="AIGameEngine.Numerics.FixedScalar`1";
     private static bool IsReal(ITypeSymbol Type)=>Type.SpecialType is SpecialType.System_Single or SpecialType.System_Double||TypeId(Type)==FixedTypeId;
     private static bool IsTerminal(ITypeSymbol Type,string Id)=>Type.SpecialType is SpecialType.System_Boolean or SpecialType.System_Byte or SpecialType.System_SByte
         or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64
         or SpecialType.System_Char or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_IntPtr or SpecialType.System_UIntPtr or SpecialType.System_String
-        ||Id is "System.Int128" or "System.UInt128" or "CSharpGameEngine.Numerics.LogicalScalar" or "CSharpGameEngine.Core.StableId"
-        or "CSharpGameEngine.Contracts.ReferenceFrameId" or "CSharpGameEngine.Contracts.WorldCellId" or "CSharpGameEngine.Contracts.PersistentEntityId"
-        or "CSharpGameEngine.Contracts.Hash256" or "CSharpGameEngine.Contracts.AssetId" or "CSharpGameEngine.Contracts.SubAssetId"
-        or "CSharpGameEngine.Entities.Entity" or "CSharpGameEngine.Entities.SceneInstance";
+        ||Id is "System.Int128" or "System.UInt128" or "AIGameEngine.Numerics.LogicalScalar" or "AIGameEngine.Core.StableId"
+        or "AIGameEngine.Contracts.ReferenceFrameId" or "AIGameEngine.Contracts.WorldCellId" or "AIGameEngine.Contracts.PersistentEntityId"
+        or "AIGameEngine.Contracts.Hash256" or "AIGameEngine.Contracts.AssetId" or "AIGameEngine.Contracts.SubAssetId"
+        or "AIGameEngine.Entities.Entity" or "AIGameEngine.Entities.SceneInstance";
     private static string TypeId(ITypeSymbol Type,bool IncludeTypeArguments=true,INamedTypeSymbol?ProfileVector=null){
         if(SymbolEqualityComparer.Default.Equals(Type,ProfileVector)){ return ProfileVectorMarker.ToString(); }
         if(Type is IArrayTypeSymbol Array){ return TypeId(Array.ElementType,IncludeTypeArguments,ProfileVector)+"["+new string(',',Array.Rank-1)+"]"; }

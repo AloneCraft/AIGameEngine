@@ -1,5 +1,5 @@
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Audio;
+using AIGameEngine.Runtime.Windows;
 namespace 灯守の旅;
 /// <summary>曲と効果音は、このゲームのために書いた音の並び。<see cref="SynthSource"/> が鳴らす。</summary>
 internal static class 譜面 {

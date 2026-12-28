@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Runtime.Android;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Android;
 /// <summary>
 /// Android でゲームの生成済み Main を専用スレッドで動かし、<see cref="GameActivity"/>へ実行状態を提供する。
 /// 描画は GLSurfaceView のスレッドが担当し、入力は PortableInput を通してゲームへ渡す。
@@ -66,7 +66,7 @@ public static class AndroidGameHost {
     /// <summary>ゲームのループに終わるよう頼む。ループは次のフレームの初めに止まる。</summary>
     public static void RequestClose()=>CloseRequestedStorage=true;
     /// <summary>
-    /// 1フレームが終わるたびに<see cref="CSharpGameEngine.Runtime.Windows.EngineHost"/>から呼ばれる。描画の待ちが無いので、
+    /// 1フレームが終わるたびに<see cref="AIGameEngine.Runtime.Windows.EngineHost"/>から呼ばれる。描画の待ちが無いので、
     /// ここで約 60 回/秒に抑え、CPU と電池を使い切らないようにする。
     /// </summary>
     internal static void EndFrame(PortableFrame Frame){
@@ -89,7 +89,7 @@ public static class AndroidGameHost {
             Main();
         } catch(Exception Error){
             FailureStorage=Error.ToString();
-            global::Android.Util.Log.Error("CSharpGameEngine",Error.ToString());
+            global::Android.Util.Log.Error("AIGameEngine",Error.ToString());
         } finally {
             Clock.Stop();
             CompletedStorage=true;

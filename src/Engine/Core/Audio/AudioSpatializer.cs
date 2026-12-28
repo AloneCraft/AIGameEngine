@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Audio;
 
 public readonly record struct AudioSpatialParameters {
     public AudioSpatialParameters(float MinimumDistance,float MaximumDistance){

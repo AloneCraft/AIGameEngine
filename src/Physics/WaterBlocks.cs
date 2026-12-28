@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using static CSharpGameEngine.Runtime.Physics.Fixed64Math;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using static AIGameEngine.Runtime.Physics.Fixed64Math;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>マスの上に浮いている物。<see cref="Bottom"/> と <see cref="Top"/> の間を、水は通れない。高さは範囲の中心が 0。</summary>
 public readonly record struct WaterGate(int Column,int Row,Fixed64 Bottom,Fixed64 Top);
 /// <summary>

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 /// <summary>
 /// エンジン座標系における glTF スキン1つ（ADR-0066）。関節はスキン内の記載順に並び、頂点の <see cref="ImportedSkinInfluences"/> はこの順序を
 /// インデックスとして参照する。静止姿勢は各関節のローカル変換。姿勢に対するパレットは <c>InverseBindMatrices[j] * JointModel[j]</c>（行ベクトル規約）で求める

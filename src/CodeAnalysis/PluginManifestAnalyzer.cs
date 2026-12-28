@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// 有効なプラグインのマニフェストを検査する（ADR-0079）。ビルドは有効な各プラグインの<c>&lt;Name&gt;.cgeplugin</c>を
@@ -12,7 +12,7 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PluginManifestAnalyzer:DiagnosticAnalyzer {
-    private const string Category="CSharpGameEngine.Plugins";
+    private const string Category="AIGameEngine.Plugins";
     internal const string EngineVersionProperty="build_property.CgeEngineVersion";
 
     internal static readonly DiagnosticDescriptor InvalidManifest=new(

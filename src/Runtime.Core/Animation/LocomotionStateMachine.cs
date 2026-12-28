@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 public enum LocomotionState:byte {
     Locomotion,
     Jump,

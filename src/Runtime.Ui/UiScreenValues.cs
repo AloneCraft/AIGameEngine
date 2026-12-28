@@ -1,7 +1,7 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>コンポーネントの項目を、画面に出す値へ直す。生成されたコードが渡す。</summary>
 public delegate UiValue UiReader<T>(in T Component,string Member) where T:struct;
 /// <summary>画面が読む型 1 つの、今ある Entity。</summary>

@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>固定小数点の保存整数を展開して計算する、1024ビットの一時値。128 バイトあるので、読むだけの引数は in で受け取り、呼ぶ側に写しを作らない。</summary>
 public struct WideFixedInteger:IComparable<WideFixedInteger> {

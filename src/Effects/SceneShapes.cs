@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// <see cref="SceneSurface"/> が読む語を集める。近くを 1 辺 <see cref="Side"/> 個のますに分け、ますごとに、近い形の一覧を作る。

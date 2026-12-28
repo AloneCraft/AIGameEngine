@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 /// <summary>
 /// <see cref="GltfImporter.ImportScene"/>が使う、glTFのmetallic-roughnessマテリアル。各テクスチャスロットは個別に省略可能

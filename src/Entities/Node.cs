@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// Scene DSLの宣言的ノード。<b>実行時には決して構築されない</b>(ADR-0040)。

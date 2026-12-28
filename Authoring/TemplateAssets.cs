@@ -23,8 +23,8 @@ internal static class TemplateAssets {
         }
         foreach(var (Node,_) in SceneEditing.Walk(Root)){
             if(Node["components"] is not JsonArray Components){continue;}
-            var Mesh=Components.OfType<JsonObject>().FirstOrDefault(Component=>(string?)Component["type"]=="CSharpGameEngine.Runtime.Windows.StaticMesh");
-            var Collider=Components.OfType<JsonObject>().FirstOrDefault(Component=>(string?)Component["type"]=="CSharpGameEngine.Runtime.Physics.StaticMeshCollider");
+            var Mesh=Components.OfType<JsonObject>().FirstOrDefault(Component=>(string?)Component["type"]=="AIGameEngine.Runtime.Windows.StaticMesh");
+            var Collider=Components.OfType<JsonObject>().FirstOrDefault(Component=>(string?)Component["type"]=="AIGameEngine.Runtime.Physics.StaticMeshCollider");
             if(Collider?["members"] is JsonObject Members&&!Members.ContainsKey("CollisionMeshPath")
                 &&Mesh?["members"]?["AssetPath"]?.GetValue<string>() is { } AssetPath&&Bindings.TryGetValue(AssetPath,out var FileName)){
                 Members["CollisionMeshPath"]=CollisionDirectory+"/"+FileName;

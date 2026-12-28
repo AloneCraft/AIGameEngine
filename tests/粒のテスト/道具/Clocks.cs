@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests {
+namespace AIGameEngine.Effects.Tests {
     internal sealed partial class Stage {
         internal Entity Add(in Transform Transform,in Fountain Effect,in EffectClock Clock)=>this.World.Create(Transform,Effect,Clock);
         internal Entity Add(in Transform Transform,in Puff Effect,in Breeze Breeze,in EffectClock Clock)=>this.World.Create(Transform,Effect,Breeze,Clock);

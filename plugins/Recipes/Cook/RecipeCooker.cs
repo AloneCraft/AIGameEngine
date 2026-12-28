@@ -1,7 +1,7 @@
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Cooking;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Recipes.Cook;
+namespace AIGameEngine.Recipes.Cook;
 
 /// <summary>
 /// 作り方（<c>.cgerecipe</c>）1 つを焼く。書く物は、レシピの型が受け持つ仕事で決まる。

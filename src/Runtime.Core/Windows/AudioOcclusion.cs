@@ -1,8 +1,8 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>
 /// 壁ごしの音。<see cref="AudioSource"/> と同じ Entity に付けると、耳との間に形（<see cref="Collider"/>）がある間、

@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>形を動かす問い合わせと、球以外の連続衝突判定。正しい答えは、図形の式から手で求めた距離。</summary>
 public sealed class PhysicsShapeCastSpec{
     private static readonly LogicalScalar Tolerance=LogicalScalar.FromRatio(1,1000);

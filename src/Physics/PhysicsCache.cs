@@ -1,8 +1,8 @@
 using System.Text;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Simulation;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Simulation;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>
 /// ティック中に切れた破壊可能オブジェクトのボンド（ADR-0078/M0113）。破壊可能オブジェクトの物理安定 ID、調理済みアセット内のボンド番号、および切断したひずみ（N·s）を保持する。

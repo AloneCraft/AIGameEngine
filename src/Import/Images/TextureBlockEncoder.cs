@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Numerics;
-using CSharpGameEngine.Content;
-namespace CSharpGameEngine.Import.Images;
+using AIGameEngine.Content;
+namespace AIGameEngine.Import.Images;
 /// <summary>
 /// RGBA8 の画像を、4×4 の区画に詰める。区画ごとに色の並びの向きを求めて両端の 2 色を選び、各点に近い段を当ててから、両端を当てはめ直す。
 /// 区画ごとに別々なので、並べて実行する。結果はスレッドの数で変わらない。

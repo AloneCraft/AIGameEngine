@@ -1,5 +1,5 @@
-using CSharpGameEngine.Input;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Input;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 文字の入力（日本語などの変換を含む）。System の引数の <c>EngineHost Host</c> から <c>Host.TextInput</c> で使う。
 /// <see cref="Enabled"/> の間だけ、押した文字、変換して決めた文字、編集のキーが <see cref="TakeEvents"/> に届く。普段は、変換が W・A・S・D などの操作を奪わないように切っておく。

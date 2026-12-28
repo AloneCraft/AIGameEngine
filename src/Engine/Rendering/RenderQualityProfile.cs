@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 public enum RenderAntiAliasingMode:byte {
     None,

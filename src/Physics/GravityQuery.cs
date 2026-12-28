@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>
 /// 「この場所の重力」を答える、ただ一つの入口。重力の値と向きはここだけに書き、使う側は必ずここへ聞く。

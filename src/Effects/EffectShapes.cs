@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>粒 1 つに置く形を、描く側へ渡す頂点の列にする。</summary>
 internal static class EffectShapes {

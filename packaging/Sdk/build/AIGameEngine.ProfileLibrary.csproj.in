@@ -47,12 +47,12 @@
     <Compile Include="$(CgeEngineRoot)plugins\Destruction\Cook\*.cs" />
     <Compile Include="$(CgeEngineRoot)plugins\Destruction\Core\*.cs" />
     <Compile Include="$(CgeEngineRoot)src\Physics\PhysicsShapeAssets.cs;$(CgeEngineRoot)src\Physics\PhysicsCooking.cs;$(CgeEngineRoot)src\Physics\ConvexHull.cs;$(CgeEngineRoot)src\Physics\PhysicsAabb.cs" />
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
-  <Import Project="$(CgeEngineRoot)build\CSharpGameEngine.NumericProfile.props" />
+  <Import Project="$(CgeEngineRoot)build\AIGameEngine.NumericProfile.props" />
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Numerics' and '$(_CgeNumericVariant)' == 'true'">
     <Compile Remove="$(CgeEngineRoot)src\Numerics\LogicalScalar.cs" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
-  <Import Project="$(CgeEngineRoot)build\CSharpGameEngine.NumericProfile.targets" />
+  <Import Project="$(CgeEngineRoot)build\AIGameEngine.NumericProfile.targets" />
 </Project>

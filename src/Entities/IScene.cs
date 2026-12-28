@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// Scene定義。<b>これはRuntime instanceではなく宣言である</b>(ADR-0040)。

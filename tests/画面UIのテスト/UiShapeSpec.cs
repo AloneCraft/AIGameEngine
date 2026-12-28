@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-using static CSharpGameEngine.Tests.UiShapeSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+using static AIGameEngine.Tests.UiShapeSamples;
+namespace AIGameEngine.Tests;
 /// <summary>傾き、多角形、字ごとの指定の付いた見た目の、描く物の並びと押せる場所。</summary>
 public class UiShapeSpec{
     private static UiMenu Of(string Children,string Rules)=>UiMenuSamples.Menu(InMenu(Children),Rules);

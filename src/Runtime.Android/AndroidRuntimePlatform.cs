@@ -1,10 +1,10 @@
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Server;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 /// <summary>Android 実行環境向けのプラットフォーム実装を自動登録する初期化子。</summary>
 public static class AndroidRuntimeBootstrap {

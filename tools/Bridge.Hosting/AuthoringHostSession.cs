@@ -1,6 +1,6 @@
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Bridge.Hosting;
+namespace AIGameEngine.Bridge.Hosting;
 
 public sealed class AuthoringHostCrashedException:Exception {
     public AuthoringHostCrashedException(string Message):base(Message){ }

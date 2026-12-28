@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>
 /// 立体の格子の部分。箱の大きさと場所は、置いた物の行の後ろにある（<see cref="KernelVolume.RowWords"/> 語）。

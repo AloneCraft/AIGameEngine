@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>布の留め方。</summary>
 public enum ClothPin {
     /// <summary>上の辺の全部（カーテン）。</summary>

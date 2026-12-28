@@ -1,7 +1,7 @@
 using System.Globalization;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Input;
+using AIGameEngine.Runtime.Windows;
 namespace CameraProbe;
 /// <summary>試すカメラの印。</summary>
 public struct ProbeCamera {

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>ブラウザー用。WebGPU にそのまま渡す。</summary>
 internal sealed class WgslWriter:KernelWriter {

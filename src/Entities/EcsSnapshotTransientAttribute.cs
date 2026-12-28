@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// ECSコンポーネントに付ける。ランタイムで導出される状態をWorldスナップショットに永続化してはならないことを示す。

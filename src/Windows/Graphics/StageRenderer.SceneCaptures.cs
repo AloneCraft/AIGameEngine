@@ -1,14 +1,14 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
+using static AIGameEngine.Rendering.Pipeline.StageGpuLayouts;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 描画先テクスチャ（<see cref="RenderSceneCapture"/>）。主な描画の直前に、主な描画と同じ HDR 色・距離・深度の左上を借りて描き、材質の画像へ写す。
 /// 借りた描画先は、すぐ後の主な描画が消してから使う。窓より大きい画像は、窓に入る大きさで描いて引き伸ばす。

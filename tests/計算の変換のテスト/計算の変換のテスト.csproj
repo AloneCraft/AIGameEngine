@@ -5,7 +5,7 @@
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>CSharpGameEngine.Kernels.Tests</RootNamespace>
+    <RootNamespace>AIGameEngine.Kernels.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>

@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>
 /// 素材のファイルに書いた凸の形を、当たりに使えるようにする。<see cref="Collider.Asset"/> に <c>Assets/</c> で始まる JSON の場所を書くと、ここで読む。
 /// ファイルの形は <c>{"convex":[{"vertices":[R,U,F,…],"indices":[…]}]}</c>（単位は m）。面の並び <c>indices</c> を省くと、点を包む形を作る。

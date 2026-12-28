@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Recipes.Cook;
+namespace AIGameEngine.Recipes.Cook;
 
 /// <summary>点の動きを計算し、決めた幅に収まる、少ないコマに縮める。</summary>
 internal static class MotionBaker {

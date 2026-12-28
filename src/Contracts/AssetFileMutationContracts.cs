@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 public enum AssetFileOperation { Inspect,Rename,Move,Duplicate,Delete,Create,Copy,UpdateMetadata }
 public sealed class AssetFileMutationRequest {
     public int FileMutationCommand{get;set;}=1;

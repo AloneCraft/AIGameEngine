@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// Set呼び出しを1つも持たないScene Nodeに、GameSystemGeneratorが自動的に付与する

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>
 /// 点の集まりを包む凸の形を作る。点は 1/16384 m の升目に丸め、面の表裏は整数で厳密に判定するので、薄い形や同じ平面に並ぶ点でも、閉じた形になる。
 /// 点が多いときは、多くの向きで一番外にある点だけを使う（当たりの計算を軽くするため）。

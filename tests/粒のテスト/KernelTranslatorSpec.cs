@@ -1,13 +1,13 @@
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>粒が生まれる段の、書き間違いを見つける。</summary>
 public sealed class KernelTranslatorSpec {
     internal static ImmutableArrayView Translate(string Body,int Capacity=256,params string[]Extra){
-        var Head="using System;using System.Numerics;using CSharpGameEngine.Effects;using CSharpGameEngine.Entities;\npublic struct Hit:IEvent{ public Logical.Vector3 Place;public float Power;public string Note; }\n[Effect(Capacity="+Capacity+")]\npublic struct Fx{ public float Rate;public int Count;public string Name;public Logical.Vector3 Target;\n";
+        var Head="using System;using System.Numerics;using AIGameEngine.Effects;using AIGameEngine.Entities;\npublic struct Hit:IEvent{ public Logical.Vector3 Place;public float Power;public string Note; }\n[Effect(Capacity="+Capacity+")]\npublic struct Fx{ public float Rate;public int Count;public string Name;public Logical.Vector3 Target;\n";
         var Options=new CSharpParseOptions(LanguageVersion.Preview);
         static string Part(string Name){ using var Reader=new StreamReader(typeof(KernelTranslatorSpec).Assembly.GetManifestResourceStream(Name)!);return Reader.ReadToEnd(); }
         string[]Texts=[Head+Body+"\n}","global using Logical=Logical128;global using System;\n"+Part("EffectFrame.cs"),"using System;\n"+Part("EffectRandom.cs"),Part("EffectSprite.cs"),..Extra.Select(static Name=>"using System;\n"+Part(Name))];

@@ -23,16 +23,6 @@ internal static class 素材{
                 var Target=Path.Combine(Destination,Entry.Name);
                 if(Entry is DirectoryInfo Child){Copy(Child,Target);continue;}
                 if(Entry.Attributes.HasFlag(FileAttributes.ReparsePoint)){throw new IOException("リンクはコピーできません。 "+Entry.FullName);}
-                if(Entry.Name.EndsWith(".glb.meta",StringComparison.OrdinalIgnoreCase)||Entry.Name.EndsWith(".gltf.meta",StringComparison.OrdinalIgnoreCase)){
-                    var Meta=JsonNode.Parse(File.ReadAllText(Entry.FullName))!.AsObject();
-                    if((string?)Meta["importer"]=="aige.gltf"){
-                        Meta["importer"]="cge.gltf";
-                        using var Output=new FileStream(Target,FileMode.CreateNew,FileAccess.Write);
-                        System.Text.Json.JsonSerializer.Serialize(Output,Meta);
-                        Updated.Add(Path.GetRelativePath(Source.FullName,Entry.FullName));
-                        continue;
-                    }
-                }
                 File.Copy(Entry.FullName,Target);
             }
         }

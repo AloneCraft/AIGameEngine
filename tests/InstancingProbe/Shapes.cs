@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
 namespace InstancingProbe;
 /// <summary>試験に使う形。1 辺 1m の箱と、上下 2 つの骨で曲がる柱。</summary>
 internal static class Shapes {

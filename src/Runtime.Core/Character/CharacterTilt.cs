@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>
 /// ワールドの+Uをキャラクターの「上」へ移す回転。部品がまだ値を持たないとき(すべての成分がゼロ)は、まっすぐ立っているとみなす。
 /// まっすぐな間は、どの変換も値を最後の桁まで変えない。

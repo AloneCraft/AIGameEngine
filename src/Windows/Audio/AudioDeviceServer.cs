@@ -1,6 +1,6 @@
-namespace CSharpGameEngine.Audio.XAudio2;
+namespace AIGameEngine.Audio.XAudio2;
 
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
 public enum AudioDeviceState:byte {
     Unavailable,
@@ -19,10 +19,10 @@ public enum AudioBackendMode:byte {
 
 public readonly record struct AudioDeviceSnapshot(
     AudioDeviceState State,AudioBackendMode Mode,uint Generation,string?LastFailure,
-    global::CSharpGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery);
+    global::AIGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery);
 
 /// <summary>1つの XAudio2 エンジン世代だけを所有する。回復処理は明示的に行う。作成に失敗しても Ready を装わず、無音フォールバックがネイティブハンドルを所有することもない。</summary>
-public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio.IAudioTrackOutput,global::CSharpGameEngine.Audio.IAudioStreamOutput {
+public sealed class AudioDeviceServer:IDisposable,global::AIGameEngine.Audio.IAudioTrackOutput,global::AIGameEngine.Audio.IAudioStreamOutput {
     private readonly Func<XAudio2EngineHandle>CreateEngine;
     private readonly Action<XAudio2EngineHandle>DestroyEngine;
     private readonly bool AllowSilentFallback;
@@ -36,8 +36,8 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
             AllowSilentFallback){
     }
 
-    public global::CSharpGameEngine.Audio.AudioMixer Mixer { get; }=new(
-        global::CSharpGameEngine.Audio.AudioMixFormat.Default);
+    public global::AIGameEngine.Audio.AudioMixer Mixer { get; }=new(
+        global::AIGameEngine.Audio.AudioMixFormat.Default);
 
     internal AudioDeviceServer(
         Func<XAudio2EngineHandle>CreateEngine,
@@ -55,13 +55,13 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
     public AudioBackendMode Mode { get;private set; }
     public uint Generation { get;private set; }
     public string?LastFailure { get;private set; }
-    public global::CSharpGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery { get;private set; }
+    public global::AIGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery { get;private set; }
 
     public bool TryRecreateHardware()=>this.TryRecreateHardware(default,out _);
 
     public bool TryRecreateHardware(
-        Span<global::CSharpGameEngine.Audio.AudioVoiceRecoveryEvent>Events,
-        out global::CSharpGameEngine.Audio.AudioVoiceRecoveryReport Recovery){
+        Span<global::AIGameEngine.Audio.AudioVoiceRecoveryEvent>Events,
+        out global::AIGameEngine.Audio.AudioVoiceRecoveryReport Recovery){
         ObjectDisposedException.ThrowIf(this.State==AudioDeviceState.Disposed,this);
         this.State=AudioDeviceState.Recovering;
         this.Mode=AudioBackendMode.None;
@@ -121,7 +121,7 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
     /// <paramref name="Pan"/> はモノラル音声を左右のステレオスピーカー間に定位する。再生を開始しなかった場合（無音モード、デバイス障害）は false を返す。再生が終わったボイスは
     /// <see cref="ReapOneShots"/> が解放する。
     /// </summary>
-    public bool PlayOneShot(global::CSharpGameEngine.Audio.PcmClip Clip,float Gain,float Pan){
+    public bool PlayOneShot(global::AIGameEngine.Audio.PcmClip Clip,float Gain,float Pan){
         ObjectDisposedException.ThrowIf(this.State==AudioDeviceState.Disposed,this);
         ArgumentNullException.ThrowIfNull(Clip);
         this.OneShotsRequested++;
@@ -160,14 +160,14 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
     private int NextTrack;
 
     /// <summary>置いて鳴らす音を始める。装置が無いとき（無音モード）は false。</summary>
-    public bool TryStart(global::CSharpGameEngine.Audio.PcmClip Clip,bool Loop,int FromFrame,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels,out int Track){
+    public bool TryStart(global::AIGameEngine.Audio.PcmClip Clip,bool Loop,int FromFrame,in global::AIGameEngine.Audio.AudioTrackLevels Levels,out int Track){
         ObjectDisposedException.ThrowIf(this.State==AudioDeviceState.Disposed,this);
         ArgumentNullException.ThrowIfNull(Clip);
         Track=0;
         if(this.Mode!=AudioBackendMode.XAudio2||!this.HasEngine||Clip.FrameCount==0){ return false; }
         XAudio2VoiceHandle Voice=default;
         try {
-            Voice=XAudio2Backend.CreateTrack(this.Engine,Clip,Loop,FromFrame,global::CSharpGameEngine.Audio.AudioPlayhead.MaximumPitch);
+            Voice=XAudio2Backend.CreateTrack(this.Engine,Clip,Loop,FromFrame,global::AIGameEngine.Audio.AudioPlayhead.MaximumPitch);
             Apply(Voice,Clip.Channels==1,Levels);
             XAudio2Backend.Start(Voice);
         }
@@ -181,7 +181,7 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
         return true;
     }
 
-    public bool TryUpdate(int Track,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels){
+    public bool TryUpdate(int Track,in global::AIGameEngine.Audio.AudioTrackLevels Levels){
         if(!this.Tracks.TryGetValue(Track,out var Playing)){ return false; }
         try { Apply(Playing.Voice,Playing.Mono,Levels); }
         catch(AudioException Exception){
@@ -201,16 +201,16 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
         internal bool Mono;
         internal int Next;
     }
-    private const int StreamSlots=global::CSharpGameEngine.Audio.SoundStreamPlayer.BlocksAhead+2;
+    private const int StreamSlots=global::AIGameEngine.Audio.SoundStreamPlayer.BlocksAhead+2;
     private readonly Dictionary<int,StreamVoice>Streams=[];
 
-    bool global::CSharpGameEngine.Audio.IAudioStreamOutput.TryOpen(int SampleRate,int Channels,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels,out int Track){
+    bool global::AIGameEngine.Audio.IAudioStreamOutput.TryOpen(int SampleRate,int Channels,in global::AIGameEngine.Audio.AudioTrackLevels Levels,out int Track){
         ObjectDisposedException.ThrowIf(this.State==AudioDeviceState.Disposed,this);
         Track=0;
         if(this.Mode!=AudioBackendMode.XAudio2||!this.HasEngine){ return false; }
         XAudio2VoiceHandle Voice=default;
         try {
-            Voice=XAudio2Backend.CreateStream(this.Engine,SampleRate,Channels,StreamSlots,global::CSharpGameEngine.Audio.SoundStreamPlayer.BlockFrames,global::CSharpGameEngine.Audio.AudioPlayhead.MaximumPitch);
+            Voice=XAudio2Backend.CreateStream(this.Engine,SampleRate,Channels,StreamSlots,global::AIGameEngine.Audio.SoundStreamPlayer.BlockFrames,global::AIGameEngine.Audio.AudioPlayhead.MaximumPitch);
             Apply(Voice,Channels==1,Levels);
             XAudio2Backend.Start(Voice);
         }
@@ -224,12 +224,12 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
         return true;
     }
 
-    int global::CSharpGameEngine.Audio.IAudioStreamOutput.Queued(int Track){
+    int global::AIGameEngine.Audio.IAudioStreamOutput.Queued(int Track){
         if(!this.Streams.TryGetValue(Track,out var Playing)){ return -1; }
         return XAudio2Backend.QueuedBuffers(Playing.Voice);
     }
 
-    bool global::CSharpGameEngine.Audio.IAudioStreamOutput.Write(int Track,ReadOnlySpan<float>Block){
+    bool global::AIGameEngine.Audio.IAudioStreamOutput.Write(int Track,ReadOnlySpan<float>Block){
         if(!this.Streams.TryGetValue(Track,out var Playing)||XAudio2Backend.QueuedBuffers(Playing.Voice)>=StreamSlots){ return false; }
         try { XAudio2Backend.SubmitBlock(Playing.Voice,Playing.Next,Block); }
         catch(AudioException Exception){
@@ -241,7 +241,7 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
         return true;
     }
 
-    bool global::CSharpGameEngine.Audio.IAudioStreamOutput.TryUpdate(int Track,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels){
+    bool global::AIGameEngine.Audio.IAudioStreamOutput.TryUpdate(int Track,in global::AIGameEngine.Audio.AudioTrackLevels Levels){
         if(!this.Streams.TryGetValue(Track,out var Playing)){ return false; }
         try { Apply(Playing.Voice,Playing.Mono,Levels); }
         catch(AudioException Exception){
@@ -251,11 +251,11 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
         return true;
     }
 
-    void global::CSharpGameEngine.Audio.IAudioStreamOutput.Stop(int Track){
+    void global::AIGameEngine.Audio.IAudioStreamOutput.Stop(int Track){
         if(this.Streams.Remove(Track,out var Playing)){ XAudio2Backend.DestroyVoice(Playing.Voice); }
     }
 
-    private static void Apply(in XAudio2VoiceHandle Voice,bool Mono,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels){
+    private static void Apply(in XAudio2VoiceHandle Voice,bool Mono,in global::AIGameEngine.Audio.AudioTrackLevels Levels){
         XAudio2Backend.SetVolume(Voice,Math.Clamp(Levels.Gain,0f,4f));
         XAudio2Backend.SetPitch(Voice,Levels.Pitch);
         if(Mono){ XAudio2Backend.SetMonoPan(Voice,Levels.Pan); }

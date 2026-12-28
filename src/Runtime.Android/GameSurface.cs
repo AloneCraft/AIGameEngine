@@ -3,13 +3,13 @@ using System.Diagnostics;
 using Java.Nio;
 using Javax.Microedition.Khronos.Opengles;
 using EGLConfig=Javax.Microedition.Khronos.Egl.EGLConfig;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
 using System.Numerics;
 using GL=Android.Opengl.GLES20;
 using GL3=Android.Opengl.GLES30;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     private const int ShadowSize=1024;

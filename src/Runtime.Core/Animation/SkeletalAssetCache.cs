@@ -1,13 +1,13 @@
-using CSharpGameEngine.Content.Models;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Content.Models;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>描画と姿勢評価で同じ保存済みモデル・スキン対応表を共有する。</summary>
 public static class SkeletalAssetCache {
     private static readonly Lock Gate=new();
     private static readonly Dictionary<string,ModelAssetBundle>Assets=new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string,Skeleton>Skeletons=new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<(string Path,string?Selector,Skeleton Skeleton),AnimationClip>Clips=[];
-    private static string CacheKey(string FullPath)=>Path.GetFullPath(CSharpGameEngine.Entities.ContentRoot.ModelDirectory)+"|"+FullPath;
-    public static string ResolvePath(string AssetPath)=>CSharpGameEngine.Entities.ContentRoot.Resolve(AssetPath);
+    private static string CacheKey(string FullPath)=>Path.GetFullPath(AIGameEngine.Entities.ContentRoot.ModelDirectory)+"|"+FullPath;
+    public static string ResolvePath(string AssetPath)=>AIGameEngine.Entities.ContentRoot.Resolve(AssetPath);
     public static void Clear(){
         lock(Gate){ foreach(var Bundle in Assets.Values){ Bundle.Dispose(); }Assets.Clear();Skeletons.Clear();Clips.Clear(); }
     }
@@ -20,7 +20,7 @@ public static class SkeletalAssetCache {
         var Key=CacheKey(FullPath);
         lock(Gate){
             if(Assets.TryGetValue(Key,out var Cached)){ return Cached; }
-            var Root=CSharpGameEngine.Entities.ContentRoot.Directory;
+            var Root=AIGameEngine.Entities.ContentRoot.Directory;
             var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
             var Bundle=OpenBundle(SourceUri);
             if(Bundle.Model.Skins.Length!=1){ Bundle.Dispose();throw new InvalidDataException("A skeletal model must contain exactly one normalized skin."); }
@@ -44,7 +44,7 @@ public static class SkeletalAssetCache {
         var Key=CacheKey(FullPath);
         lock(Gate){
             if(Clips.TryGetValue((Key,Selector,Skeleton),out var Cached)){ return Cached; }
-            var Root=CSharpGameEngine.Entities.ContentRoot.Directory;
+            var Root=AIGameEngine.Entities.ContentRoot.Directory;
             var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
             using var Bundle=OpenBundle(SourceUri);
             var Data=Selector is null?Bundle.Clips.FirstOrDefault():Bundle.Clips.SingleOrDefault(Value=>Value.Name==Selector);
@@ -56,9 +56,9 @@ public static class SkeletalAssetCache {
     }
 
     private static ModelAssetBundle OpenBundle(string SourceUri){
-        if(CSharpGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.IsPortable){
-            return ModelAssetBundle.OpenPortableAsync(CSharpGameEngine.Entities.ContentRoot.ModelDirectory,SourceUri).GetAwaiter().GetResult();
+        if(AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.IsPortable){
+            return ModelAssetBundle.OpenPortableAsync(AIGameEngine.Entities.ContentRoot.ModelDirectory,SourceUri).GetAwaiter().GetResult();
         }
-        return ModelAssetBundle.OpenAsync(CSharpGameEngine.Entities.ContentRoot.ModelDirectory,SourceUri).GetAwaiter().GetResult();
+        return ModelAssetBundle.OpenAsync(AIGameEngine.Entities.ContentRoot.ModelDirectory,SourceUri).GetAwaiter().GetResult();
     }
 }

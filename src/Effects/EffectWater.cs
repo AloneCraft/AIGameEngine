@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>この刻みの、水の広がり 1 つ。+R と +F に並んだますごとに、水面の高さ、深さ、速さを持つ。</summary>
 /// <param name="Corner">先頭のますの真ん中の場所。高さは、どれもここから測る。</param>

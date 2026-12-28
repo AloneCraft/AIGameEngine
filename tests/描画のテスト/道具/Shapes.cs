@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering.Pipeline;
 
-namespace CSharpGameEngine.Drawing.Tests;
+namespace AIGameEngine.Drawing.Tests;
 
 /// <summary>試験で描く形。頂点の並びは、製品の 48 バイトの頂点と同じ。</summary>
 internal sealed record Shape(StageVirtualGeometryVertex[]Vertices,uint[]Indices) {

@@ -1,12 +1,12 @@
-using CSharpGameEngine.Rendering.View;
-using CSharpGameEngine.Rendering.Server;
+using AIGameEngine.Rendering.View;
+using AIGameEngine.Rendering.Server;
 using System.Numerics;
 using System.Security.Cryptography;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Graphics.D3D12;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+using AIGameEngine.Graphics.D3D12;
+using AIGameEngine.Rendering;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// 分離されたホストで使う具体的なプレビューセッション。共有 Render Server を 1 つだけ所有し、検証済みの wire DTO のみをプロバイダー境界への入力に変換する。
@@ -314,7 +314,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         try {
             SetView(Server,Scene.Camera!);
             Server.SetAmbientLight(new Vector3(0.4f));
-            Server.SetDirectionalLight(new CSharpGameEngine.Rendering.DirectionalLightSubmission(Vector3.Normalize(new Vector3(-0.4f,-0.8f,-0.5f)),new CSharpGameEngine.Lighting.LinearLightColor(1f,1f,1f),new CSharpGameEngine.Lighting.Illuminance(2.5f),new CSharpGameEngine.Lighting.LightShadowSettings(0,new CSharpGameEngine.Lighting.ShadowBias(0.0015f))));
+            Server.SetDirectionalLight(new AIGameEngine.Rendering.DirectionalLightSubmission(Vector3.Normalize(new Vector3(-0.4f,-0.8f,-0.5f)),new AIGameEngine.Lighting.LinearLightColor(1f,1f,1f),new AIGameEngine.Lighting.Illuminance(2.5f),new AIGameEngine.Lighting.LightShadowSettings(0,new AIGameEngine.Lighting.ShadowBias(0.0015f))));
             for(int Index=0;Index<Scene.Objects.Length;Index++){
                 Server.SetObjectTransform(Index,ToMatrix(Scene.Objects[Index].World));
             }

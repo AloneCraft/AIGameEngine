@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 細い毛の束。頭に見立てた球（半径 <see cref="RootRadius"/>、中心は Entity の場所）から生え、動きと重力と風で揺れる。
 /// <see cref="JointAttachment"/> を付けた Entity の子に置くと、体の動きに付いて動く。色と質感は <see cref="PrimitiveMaterial"/> か <see cref="SurfaceMaterial"/> で決める。

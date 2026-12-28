@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>すでに割ってある形を、そのまま壊れる物の破片にできること。</summary>
 public sealed class PrefractureAssemblerSpec {
     private static readonly PrefractureCookSettings Settings=new(FragmentCount:1,Seed:0,Density:2500,BondStrengthPerArea:100);

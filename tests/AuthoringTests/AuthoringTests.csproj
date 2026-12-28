@@ -21,7 +21,7 @@
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\src\Physics\Physics.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Core\Runtime.Core.csproj" />
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
     <!-- Studio の「軽い表示」が、シーンの JSON から作る頂点と色を確かめる。 -->
     <ProjectReference Include="..\..\src\Import\Import.csproj" />
     <Compile Include="..\..\Studio.Desktop\ScenePreviewGeometry.cs" Link="Shared\ScenePreviewGeometry.cs" />
@@ -35,5 +35,5 @@
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
     <EmbeddedResource Include="..\..\src\Runtime.Core\Behaviour\BehaviorGraph*.cs" LogicalName="Behaviour/%(Filename)%(Extension)" />
   </ItemGroup>
-  <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
+  <Import Project="..\..\build\AIGameEngine.NumericProfile.Aliases.props" />
 </Project>

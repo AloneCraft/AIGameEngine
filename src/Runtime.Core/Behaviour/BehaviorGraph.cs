@@ -1,14 +1,14 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Serialization;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Behaviour;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Behaviour;
 /// <summary>
 /// 線でつないだノードで、行動を選ぶ（Behavior Graph）。<c>partial struct</c> に付け、ノードを <see cref="BehaviorNodes"/> で書く。
 /// 1 つの宣言が 1 つのノードで、かっこの中の名前が線になる。宣言の中身は実行しない。ソース生成が読み、System のコードにする。
 /// <code>
-/// using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+/// using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
 /// public partial struct Guard:IBehaviorGraph{
 ///     static ref readonly Sight S=>ref Read&lt;Sight>();
 ///     public static BehaviorNode Root=>Selector(Hunt,Patrol);

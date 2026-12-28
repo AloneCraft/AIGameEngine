@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Import.Images;
+using AIGameEngine.Content;
+using AIGameEngine.Import.Images;
 
 namespace AIGameEngine.EngineProbe;
 

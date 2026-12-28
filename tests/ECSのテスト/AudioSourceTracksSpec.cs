@@ -1,5 +1,5 @@
-using CSharpGameEngine.Audio;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Audio;
+namespace AIGameEngine.Entities.Tests;
 
 /// <summary>置いて鳴らす音が、続き・繰り返し・停止・装置の作り直しで正しく鳴ること。</summary>
 public sealed class AudioSourceTracksSpec {

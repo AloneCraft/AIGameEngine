@@ -65,7 +65,7 @@ async function start() {
     const format = navigator.gpu.getPreferredCanvasFormat();
     surface.configure({device, format, alphaMode: "opaque"});
     const runtime = await dotnet.create();
-    const api = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).CSharpGameEngine.Runtime.Browser.BrowserGame;
+    const api = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).AIGameEngine.Runtime.Browser.BrowserGame;
     const module = device.createShaderModule({code: await (await fetch("./scene.wgsl")).text()});
     const objectLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{}}]});
     const shadowUniform={binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{}};

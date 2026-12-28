@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>1 フレームの入力。ボタンは、押されている間ずっと true。</summary>
 /// <param name="Pointer">カーソルか指の場所。使わないか、画面の外なら <see langword="null"/>。</param>
 /// <param name="MoveX">右が正。</param>

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>段をまとめることと、使わない値を外すことが、答えを変えないか。火花を実際に動かして比べる。</summary>
 public sealed class KernelMergeSpec {

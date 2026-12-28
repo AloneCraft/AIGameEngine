@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 
-namespace CSharpGameEngine.Drawing.Tests;
+namespace AIGameEngine.Drawing.Tests;
 
 /// <summary>描く物 1 つ。<paramref name="Surface"/> が null なら、普通の不透明な表面。</summary>
 internal sealed record Prop(Shape Shape,Matrix4x4 World,StageSurface?Surface) {

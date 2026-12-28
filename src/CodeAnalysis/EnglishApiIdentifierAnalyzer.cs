@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>
 /// NAME001（ADR-0099）：利用者が使うエンジンの API の名前は英語（ASCII の英数字と <c>_</c>）だけで書く。
 /// 対象は、外から見える宣言（public・protected の型、メンバー、引数、型引数、列挙値）。ソースのまま利用者のゲームへ入るファイル
@@ -15,7 +15,7 @@ public sealed class EnglishApiIdentifierAnalyzer:DiagnosticAnalyzer {
         "NAME001",
         "Engine API names are written in English",
         "'{0}' is part of the engine API that users see, so its name must use only ASCII letters, digits and '_'",
-        "CSharpGameEngine.Naming",
+        "AIGameEngine.Naming",
         DiagnosticSeverity.Error,
         true,
         "Names that users of the engine read (public and protected declarations, and internal declarations in source that games compile) are written in English. Names inside the engine and in tests may be Japanese (ADR-0099).");

@@ -4,14 +4,14 @@
     <CgeNumericProfileProject>true</CgeNumericProfileProject>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Destruction.Core</AssemblyName>
-    <RootNamespace>CSharpGameEngine.Destruction</RootNamespace>
+    <RootNamespace>AIGameEngine.Destruction</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
 
   <ItemGroup>

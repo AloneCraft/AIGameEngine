@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace WaterFlowProbe;
 /// <summary>試験で作る部品の組み合わせを宣言する。</summary>
 internal struct ProbeEntities:ISystem {

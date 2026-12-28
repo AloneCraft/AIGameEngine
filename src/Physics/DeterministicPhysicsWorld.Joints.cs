@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public sealed partial class DeterministicPhysicsWorld {
     private sealed class JointConstraint(Entity Entity,ulong StableId) {

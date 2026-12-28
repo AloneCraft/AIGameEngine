@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// たくさんの動きの中から、今の姿勢と、これから行きたい道筋にいちばん近い 1 コマを探し続けて流す（モーションマッチング）。
 /// 状態と移り変わりを人が書かなくてよい。動きの根の関節が、Entity を動かす（<see cref="AnimationPlayer.RootMotion"/> と同じ）。

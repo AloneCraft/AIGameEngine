@@ -3,11 +3,11 @@ using System.Buffers.Binary;
 #if CGE_FIXED_64
 using RawStorage=System.Int64;
 #elif CGE_FIXED_192
-using RawStorage=CSharpGameEngine.Numerics.Int192;
+using RawStorage=AIGameEngine.Numerics.Int192;
 #else
 using RawStorage=System.Int128;
 #endif
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 /// <summary>ビルドで選んだ幅・小数位置の固定小数点。演算に管理ヒープの作業領域を使わない。</summary>
 public readonly struct LogicalScalar(RawStorage Raw):IComparable<LogicalScalar>,IEquatable<LogicalScalar>,IFixedMathScalar<LogicalScalar> {
     public const int TotalBits=NumericBuildProfile.TotalBits;

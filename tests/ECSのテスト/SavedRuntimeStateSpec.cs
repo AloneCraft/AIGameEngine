@@ -1,6 +1,6 @@
-using CSharpGameEngine.Contracts;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Contracts;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Entities.Tests;
 public struct AuthoredTank {
     public int Size;
 }

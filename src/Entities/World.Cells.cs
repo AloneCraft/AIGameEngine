@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 public sealed partial class World {
     [EditorBrowsable(EditorBrowsableState.Never)]

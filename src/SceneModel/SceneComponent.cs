@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneAnalysis;
 
 /// <summary>
 /// ノードの<c>Components</c>配列の要素1つ。<b>Runtime Componentそのもの</b>であり、

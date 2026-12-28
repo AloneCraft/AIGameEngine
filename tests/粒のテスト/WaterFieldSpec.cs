@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>粒が読む水。</summary>
 public sealed class WaterFieldSpec {

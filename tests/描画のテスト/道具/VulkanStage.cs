@@ -1,11 +1,11 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering.Pipeline;
 using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using VkBuffer=Silk.NET.Vulkan.Buffer;
 
-namespace CSharpGameEngine.Drawing.Tests;
+namespace AIGameEngine.Drawing.Tests;
 
 /// <summary>
 /// 影、不透明な表面、輪郭線を、製品の描画の設定（<see cref="StagePipelines"/>）が指す入口で、製品と同じ順に描く。

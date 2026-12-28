@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 /// <summary>Scene View診断チャネルで使う、固定小数点に依存しない単一のワイヤーノード。</summary>
 public readonly record struct SpatialDebugWireNode(
     float MinX,float MinY,float MinZ,float MaxX,float MaxY,float MaxZ,
@@ -43,7 +43,7 @@ public static partial class SpatialDebugHub {
     /// Render ServerにはビューのWorldとエディターのWorldがあり、オーバーレイにはエディターのWorldが表示される）。
     /// </summary>
     private static Guid PreferredWorldId;
-    public static string PipeName=>$"CSharpGameEngine.SpatialDebug.{Environment.ProcessId}";
+    public static string PipeName=>$"AIGameEngine.SpatialDebug.{Environment.ProcessId}";
     public static void Prefer(Guid WorldId)=>PreferredWorldId=WorldId;
     public static void Publish(Guid WorldId,EntityLooseOctree Index){
         EnsureStarted();

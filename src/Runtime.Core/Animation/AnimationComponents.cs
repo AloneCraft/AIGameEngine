@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// このノードに配置する、スキニングされた glTF（ADR-0066）。ファイルにはスキンを正確に1つ含める。スキニング対象プリミティブはスケルトンの姿勢に従い、それ以外のプリミティブは glTF での
 /// 配置を保つ。アニメーターがなければメッシュはバインド姿勢のまま。

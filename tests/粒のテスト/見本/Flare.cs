@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>寿命の間に、大きさ、色、広がる速さが曲線で変わる炎。曲線の点は、置いた物ごとに違ってよい。</summary>
 [Effect(Capacity=2048)]

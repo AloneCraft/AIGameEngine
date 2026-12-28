@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Maps;
+using AIGameEngine.Core;
+using AIGameEngine.Maps;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace 灯守の旅.採点;

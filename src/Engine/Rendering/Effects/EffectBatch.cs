@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// 1 フレーム分の、効果の全種類の仕事。描く側は、読み込みの間や、別のスレッドで動くときに、フレームを飛ばすことがある。

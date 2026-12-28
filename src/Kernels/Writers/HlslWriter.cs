@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>Windows 用。DXC で翻訳する。</summary>
 internal sealed class HlslWriter:KernelWriter {

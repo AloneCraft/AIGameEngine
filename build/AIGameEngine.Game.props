@@ -4,7 +4,7 @@
     ゲームプロジェクトはこのファイルを1つImportするだけで、生成World/ループ/Mainに必要な共有ソース、
     Runtime Library、Analyzer、既定Stageシェーダーを得る。
     SourceMode: CgeEngineRootがエンジンのソースツリーを指す(このリポジトリ内のUserEcsProject/テンプレート原本)。
-    PackageMode: CSharpGameEngine.Sdkパッケージが同じ規約をパッケージ内パスで提供する(ADR-0065 Phase 5)。
+    PackageMode: AIGameEngine.Sdkパッケージが同じ規約をパッケージ内パスで提供する(ADR-0065 Phase 5)。
   -->
   <PropertyGroup>
     <CgeGameProject>true</CgeGameProject>
@@ -76,7 +76,7 @@
          android-arm64 and android-x64. -->
     <PlatformTarget Condition="'$(Platform)' == 'Android'">AnyCPU</PlatformTarget>
     <SupportedOSPlatformVersion Condition="'$(SupportedOSPlatformVersion)' == ''">24</SupportedOSPlatformVersion>
-    <ApplicationId Condition="'$(ApplicationId)' == ''">com.csharpgameengine.$(MSBuildProjectName.ToLowerInvariant())</ApplicationId>
+    <ApplicationId Condition="'$(ApplicationId)' == ''">com.aigameengine.$(MSBuildProjectName.ToLowerInvariant())</ApplicationId>
     <ApplicationTitle Condition="'$(ApplicationTitle)' == ''">$(MSBuildProjectName)</ApplicationTitle>
     <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">1</ApplicationVersion>
     <ApplicationDisplayVersion Condition="'$(ApplicationDisplayVersion)' == ''">1.0</ApplicationDisplayVersion>
@@ -91,13 +91,13 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
-  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.Version.props" />
+  <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.Version.props" />
 
   <ItemGroup>
-    <Using Include="CSharpGameEngine.Runtime.Animation" />
-    <Using Include="CSharpGameEngine.Runtime.Character" />
-    <Using Include="CSharpGameEngine.Runtime.Lighting" />
-    <Using Include="CSharpGameEngine.Lighting" />
+    <Using Include="AIGameEngine.Runtime.Animation" />
+    <Using Include="AIGameEngine.Runtime.Character" />
+    <Using Include="AIGameEngine.Runtime.Lighting" />
+    <Using Include="AIGameEngine.Lighting" />
     <Compile Remove="Generated\**\*.cs" />
     <!-- ADR-0070: scene documents are the *.json files under Scenes (SceneFiles), compiled to C# by
          GameSystemGenerator in the same build. The generator finds them with ProjectDir. -->
@@ -174,7 +174,7 @@
     <CgeMeshDistanceFieldSource Include="Assets\**\*.glb" Exclude="Assets\Editor\**" />
   </ItemGroup>
 
-  <!-- Material programs: each Assets\**\*.cgesurface is compiled with the Stage shader (CSharpGameEngine.ShaderGraph.targets). *.hlsl under Assets may be included by them. -->
+  <!-- Material programs: each Assets\**\*.cgesurface is compiled with the Stage shader (AIGameEngine.ShaderGraph.targets). *.hlsl under Assets may be included by them. -->
   <ItemGroup Condition="'$(CgeIncludeDefaultStageShaders)' == 'true'">
     <CgeMaterialProgram Include="Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
     <CgeMaterialProgramInclude Include="Assets\**\*.hlsl" Exclude="Assets\Editor\**" />

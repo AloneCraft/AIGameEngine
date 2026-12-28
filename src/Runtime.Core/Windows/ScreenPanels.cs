@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 世界の中に置く画面。看板や操作盤のように、画面 UI の文字と画像を、物の表面に出す。
 /// <see cref="Open"/> で得た描画面に、画面 UI と同じように <see cref="ScreenText"/> と <see cref="ScreenImage"/> を足す。

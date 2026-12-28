@@ -37,7 +37,7 @@
     "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
     "src/CodeAnalysis/EffectSystemEmitter.cs",
     "tools/Cge/ShaderGraph/EffectBuild.cs",
-    "build/CSharpGameEngine.Effects.targets"
+    "build/AIGameEngine.Effects.targets"
   ],
   "frozen": [
     "tests/粒のテスト/EffectGroupSpec.cs",

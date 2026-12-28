@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>形を動かして最初に触れる所。<see cref="Time"/> は移動量に掛ける倍率。<see cref="Normal"/> は相手の面から、動かした形へ向く。</summary>
 public readonly record struct PhysicsShapeCastHit(LogicalScalar Time,Logical.Vector3 Point,Logical.Vector3 Normal);

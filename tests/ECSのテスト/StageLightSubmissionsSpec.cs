@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 
 public sealed class StageLightSubmissions{
     private static Matrix4x4 View()=>
@@ -8,7 +8,7 @@ public sealed class StageLightSubmissions{
     [Fact,Trait("Category","Unit")]public void PlanLocal(){
         {
             //光る面の光は、先に提出しても、明るくても、置いた光の後になる
-            var Lights=new CSharpGameEngine.Rendering.Pipeline.StageLightSubmissions();
+            var Lights=new AIGameEngine.Rendering.Pipeline.StageLightSubmissions();
             Lights.SubmitEmissivePatch(new EmissivePatch(new(0,0,5),-Vector3.UnitZ,-Vector3.UnitX,Vector3.UnitY,Vector3.One,100000f,1f,1f,2),20f,false,0,0f);
             Lights.AddPointLight(new(0,0,5),Vector3.One,1f,3f);
             Lights.PlanLocal(View(),640,640,40,40,16);
@@ -16,7 +16,7 @@ public sealed class StageLightSubmissions{
         }
         {
             //面の光は面積も掛けて比べる
-            var Lights=new CSharpGameEngine.Rendering.Pipeline.StageLightSubmissions();
+            var Lights=new AIGameEngine.Rendering.Pipeline.StageLightSubmissions();
             Lights.AddAreaLight(new(0,0,5),Vector3.UnitZ,Vector3.UnitX,Vector3.UnitY,Vector3.One,1000f,.01f,.01f,3f,0,false,0f,PhysicalLightKind.Area);
             Lights.AddPointLight(new(0,0,5),Vector3.One,10f,3f);
             Lights.PlanLocal(View(),640,640,40,40,16);
@@ -26,7 +26,7 @@ public sealed class StageLightSubmissions{
     [Fact,Trait("Category","Unit")]public void SubmitEmissivePatch(){
         {
             //小さく弱い面は、届く範囲を縮める。強い面は指定の範囲まで
-            var Lights=new CSharpGameEngine.Rendering.Pipeline.StageLightSubmissions();
+            var Lights=new AIGameEngine.Rendering.Pipeline.StageLightSubmissions();
             Lights.SubmitEmissivePatch(new EmissivePatch(new(0,0,5),-Vector3.UnitZ,-Vector3.UnitX,Vector3.UnitY,Vector3.One,1f,.01f,.01f,2),20f,false,0,0f);
             Lights.SubmitEmissivePatch(new EmissivePatch(new(0,0,5),-Vector3.UnitZ,-Vector3.UnitX,Vector3.UnitY,Vector3.One,10000f,2f,2f,2),20f,false,0,0f);
             Lights.PlanLocal(View(),640,640,40,40,16);

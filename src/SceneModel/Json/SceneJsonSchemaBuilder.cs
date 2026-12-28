@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneAnalysis.Json;
 /// <summary>
 /// <see cref="SceneJsonSceneAnalyzer"/> と同じ Roslyn 規則を使い、プロジェクトごとの Scene JSON 用 JSON Schema を生成する（
 /// ADR-0070）。VS の JSON エディターが入力中の未定義コンポーネント型、メンバー、値の種類を警告し、名前を補完するために使う。ビルドでは引き続き正規の SCENE2xx エラーを報告する。
@@ -72,7 +72,7 @@ internal static class SceneJsonSchemaBuilder {
     }
     /// <summary>
     /// コンポーネント候補。Scene JSON 検査で受け入れられる非ジェネリック構造体で、ゲームのコンパイル（エンジンの共有ランタイムソースとプラグイン Runtime モジュールを含む）、
-    /// エンジンアセンブリ（Camera と PrimitiveMesh は CSharpGameEngine.Windows、StaticMesh は Entities ソース内）、またはプラグイン
+    /// エンジンアセンブリ（Camera と PrimitiveMesh は AIGameEngine.Windows、StaticMesh は Entities ソース内）、またはプラグイン
     /// Library モジュール（<c>[assembly: PluginLibrary]</c>、ADR-0079）で宣言されている。
     /// </summary>
     internal static IEnumerable<INamedTypeSymbol>EnumerateComponentTypes(Compilation Compilation){
@@ -89,12 +89,12 @@ internal static class SceneJsonSchemaBuilder {
         }
     }
     /// <summary>
-    /// 参照 DLL がエンジンのアセンブリか。DLL 名ではなく、エンジンの名前空間 <c>CSharpGameEngine</c> を持つかで判定する
+    /// 参照 DLL がエンジンのアセンブリか。DLL 名ではなく、エンジンの名前空間 <c>AIGameEngine</c> を持つかで判定する
     /// （DLL 名から接頭辞を外しても、スキーマの対象から黙って外れないようにするため。ADR-0099）。
     /// </summary>
     internal static bool IsEngineAssembly(IAssemblySymbol Assembly)=>
-        Assembly.GlobalNamespace.GetNamespaceMembers().Any(static Namespace=>Namespace.Name=="CSharpGameEngine");
-    internal const string PluginLibraryAttributeMetadataName="CSharpGameEngine.Authoring.PluginLibraryAttribute";
+        Assembly.GlobalNamespace.GetNamespaceMembers().Any(static Namespace=>Namespace.Name=="AIGameEngine");
+    internal const string PluginLibraryAttributeMetadataName="AIGameEngine.Authoring.PluginLibraryAttribute";
     /// <summary>参照 DLL がプラグイン Library モジュールか（<c>[assembly: PluginLibrary]</c>、ADR-0079）。</summary>
     internal static bool IsPluginLibrary(IAssemblySymbol Assembly)=>
         Assembly.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ToDisplayString()==PluginLibraryAttributeMetadataName);

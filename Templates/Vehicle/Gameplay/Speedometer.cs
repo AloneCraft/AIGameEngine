@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Vehicles;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Vehicles;
+using AIGameEngine.Runtime.Windows;
 namespace CgeVehicle;
 /// <summary>UI_Vehicleの速度の数字(Km/h)に付けるマーカー。同じEntityのScreenTextへ、親の車の速さを書く。</summary>
 public struct SpeedReadout {

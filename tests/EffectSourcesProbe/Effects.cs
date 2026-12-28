@@ -1,5 +1,5 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 namespace EffectSourcesProbe;
 // Chips、Rail、Block は、環境どうしで絵を比べるので、少したつと動かなくなる。
 

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>開いている階層と選択を保存し、読み直した所から続ける。正しい答えは、保存せずに続けた時の結果。</summary>
 [Collection(nameof(RowSchedulerSpec))]
 public sealed class UiScreenSnapshotSpec {

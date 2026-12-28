@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>骨格の姿勢を作り替える計算（写し替え、根の移動、向ける・届かせる）。</summary>
 public sealed class SkeletonSpec {
     /// <summary>根（床）→腰→胸→手 と、上へ伸びる骨格。</summary>

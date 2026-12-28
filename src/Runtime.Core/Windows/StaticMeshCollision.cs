@@ -1,13 +1,13 @@
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
-using EcsWorld=CSharpGameEngine.Entities.World;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
+using EcsWorld=AIGameEngine.Entities.World;
+namespace AIGameEngine.Runtime.Physics;
 internal sealed class StaticMeshDomainState {
     internal StaticMeshCollisionCooker Cooker { get; }=new();
     internal StaticMeshColliderPlacements Placements { get; }=new();
@@ -148,7 +148,7 @@ internal sealed class StaticMeshCollisionCooker {
     private bool TryEnsureByPlacement(PhysicsShapeCatalog Shapes,string AssetPath,in LogicalAffineTransform World,out string Id,out string Error){
         var FullPath=string.Join(PlacedSeparator,AssetPath.Split(PlacedSeparator).Select(static Path=>{
             if(Path.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){ return Path; }
-            return CSharpGameEngine.Entities.ContentRoot.Resolve(Path);
+            return AIGameEngine.Entities.ContentRoot.Resolve(Path);
         }));
         var Placement=FullPath+"|"+World;
         Error=string.Empty;
@@ -189,7 +189,7 @@ internal sealed class StaticMeshCollisionCooker {
     }
     /// <summary>物から見た三角形。読めなければ false。</summary>
     internal bool TryGetTriangles(string AssetPath,out Vector3[]Positions,out int[]Indices){
-        if(!AssetPath.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){ AssetPath=CSharpGameEngine.Entities.ContentRoot.Resolve(AssetPath); }
+        if(!AssetPath.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){ AssetPath=AIGameEngine.Entities.ContentRoot.Resolve(AssetPath); }
         return this.TryImport(AssetPath,out Positions,out Indices,out _);
     }
     private bool TryImport(string FullPath,out Vector3[]Positions,out int[]Indices,out string Error){

@@ -2,7 +2,7 @@
 // 一度作ったら、直すのは Studio の「地図を編集」で行う。同じ名前の地図があれば上書きしない。
 // 使い方（ゲームの場所で）: dotnet run --file tools/村を作る.cs
 #:project ../../../src/Engine/Engine.csproj
-using CSharpGameEngine.Maps;
+using AIGameEngine.Maps;
 
 const string 道="Assets/地図/村.cgemap",定義="Assets/地図/地形.cgetileset";
 if(File.Exists(道)){

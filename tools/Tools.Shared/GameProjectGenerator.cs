@@ -6,10 +6,10 @@ using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 
-namespace CSharpGameEngine.ProjectTemplates;
+namespace AIGameEngine.ProjectTemplates;
 
 /// <summary>
-/// テンプレートのソースプロジェクト (Templates/ThirdPerson) を、CSharpGameEngine.Sdk パッケージからビルドするゲームプロジェクトに変換する (ADR-0065、ADR-0068)。Visual Studio のプロジェクトテンプレートウィザードとパッケージのエンドツーエンド Stage が共有するため、どちらも同じプロジェクトを作成する。Visual Studio テンプレートだけは ReadMe.md を追加する。このファイルがあることで VSSDK がテンプレートのプロジェクトファイルをアーカイブする (ADR-0068)。テンプレートソースは通常のコンパイル可能なプロジェクトとして維持し、その名前空間 (<see cref="NamespaceOf"/>、ThirdPerson では <c>CgeThirdPerson</c>) はテンプレートトークンではなく、ここで置換する。
+/// テンプレートのソースプロジェクト (Templates/ThirdPerson) を、AIGameEngine.Sdk パッケージからビルドするゲームプロジェクトに変換する (ADR-0065、ADR-0068)。Visual Studio のプロジェクトテンプレートウィザードとパッケージのエンドツーエンド Stage が共有するため、どちらも同じプロジェクトを作成する。Visual Studio テンプレートだけは ReadMe.md を追加する。このファイルがあることで VSSDK がテンプレートのプロジェクトファイルをアーカイブする (ADR-0068)。テンプレートソースは通常のコンパイル可能なプロジェクトとして維持し、その名前空間 (<see cref="NamespaceOf"/>、ThirdPerson では <c>CgeThirdPerson</c>) はテンプレートトークンではなく、ここで置換する。
 /// </summary>
 internal static class GameProjectGenerator {
     internal const string DefaultTemplate="ThirdPerson";
@@ -103,7 +103,7 @@ internal static class GameProjectGenerator {
         "<Project>\r\n"
         +"  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk.WebAssembly\" Condition=\"'$(Platform)' == 'Browser'\" />\r\n"
         +"  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" Condition=\"'$(Platform)' != 'Browser'\" />\r\n"
-        +"  <!-- C# Game Engine game project. The CSharpGameEngine.Sdk package supplies the runtime, the ECS generator, the default shaders and the build conventions. -->\r\n"
+        +"  <!-- C# Game Engine game project. The AIGameEngine.Sdk package supplies the runtime, the ECS generator, the default shaders and the build conventions. -->\r\n"
         +"  <PropertyGroup>\r\n"
         +"    <OutputType>Exe</OutputType>\r\n"
         +"    <CgeTargetPlatforms>Windows;Android;Browser</CgeTargetPlatforms>\r\n"
@@ -143,15 +143,15 @@ internal static class GameProjectGenerator {
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"
         +"<configuration>\r\n"
         +"  <packageSources>\r\n"
-        +"    <add key=\"CSharpGameEngine\" value=\""+SecurityElementEscape(FeedDirectory)+"\" />\r\n"
+        +"    <add key=\"AIGameEngine\" value=\""+SecurityElementEscape(FeedDirectory)+"\" />\r\n"
         +"  </packageSources>\r\n"
         +"</configuration>\r\n";
 
     /// <summary>復元時に拡張機能が <paramref name="EngineVersion"/> のエンジンパッケージを展開する場所。</summary>
     internal static string DefaultFeedDirectory(string EngineVersion)=>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CSharpGameEngine","packages",EngineVersion);
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIGameEngine","packages",EngineVersion);
 
-    /// <summary><c>CSharpGameEngine.Sdk.&lt;version&gt;.nupkg</c> というファイル名に含まれるエンジンバージョン。</summary>
+    /// <summary><c>AIGameEngine.Sdk.&lt;version&gt;.nupkg</c> というファイル名に含まれるエンジンバージョン。</summary>
     internal static string VersionOfPackage(string PackagePath){
         var Name=Path.GetFileNameWithoutExtension(PackagePath);
         var Prefix=SdkPackageId+".";

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>画面がゲームを止める分と、ゲームや Studio が止める分を、混ぜない。</summary>
 [Collection(nameof(RowSchedulerSpec))]
 public sealed class UiScreenPauseSpec {

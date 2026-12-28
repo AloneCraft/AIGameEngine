@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Recipes;
+namespace AIGameEngine.Recipes;
 
 /// <summary>
 /// 流れる煙と炎を計算して、横から見た絵にする。計算は、プラグイン <c>Smoke</c> の効果と同じ C# を、CPU で動かす。

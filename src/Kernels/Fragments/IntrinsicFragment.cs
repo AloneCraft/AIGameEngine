@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>
 /// .NET の関数 1 つと、各言語での書き方。<c>{0}</c> が 1 番目の引数になる（インスタンスのメソッドでは、その値自身）。
@@ -87,9 +87,9 @@ internal sealed class IntrinsicFragment {
         Items["System.Numerics.Vector2.Reflect(System.Numerics.Vector2,System.Numerics.Vector2)"]=new("reflect({0},{1})");
         Items["System.Numerics.Vector3.Reflect(System.Numerics.Vector3,System.Numerics.Vector3)"]=new("reflect({0},{1})");
         Items["System.Numerics.Vector3.Cross(System.Numerics.Vector3,System.Numerics.Vector3)"]=new("cross({0},{1})");
-        Items["CSharpGameEngine.Effects.OverLife.At(float,float)"]=new("ReadCurve1({0},{1},{2})"){ Prepare=static Writer=>Writer.RequireCurve(KernelType.Float) };
-        Items["CSharpGameEngine.Effects.OverLife3.At(float,float)"]=new("ReadCurve3({0},{1},{2})"){ Prepare=static Writer=>Writer.RequireCurve(KernelType.Vector3) };
-        const string Table="CSharpGameEngine.Effects.EffectTable.";
+        Items["AIGameEngine.Effects.OverLife.At(float,float)"]=new("ReadCurve1({0},{1},{2})"){ Prepare=static Writer=>Writer.RequireCurve(KernelType.Float) };
+        Items["AIGameEngine.Effects.OverLife3.At(float,float)"]=new("ReadCurve3({0},{1},{2})"){ Prepare=static Writer=>Writer.RequireCurve(KernelType.Vector3) };
+        const string Table="AIGameEngine.Effects.EffectTable.";
         const string First="Given[{0}+{1}]";
         const string Second="Given[{0}+{1}+1u]";
         const string Third="Given[{0}+{1}+2u]";
@@ -97,7 +97,7 @@ internal sealed class IntrinsicFragment {
         Items[Table+"Word(uint)"]=new(First);
         Items[Table+"Number(uint)"]=new($"asfloat({First})",$"bitcast<f32>({First})",$"uintBitsToFloat({First})");
         Items[Table+"Vector(uint)"]=new($"asfloat(uint3({First},{Second},{Third}))",$"bitcast<vec3<f32>>(vec3<u32>({First},{Second},{Third}))",$"uintBitsToFloat(uvec3({First},{Second},{Third}))");
-        Items["CSharpGameEngine.Runtime.Physics.GravityQuery.VisualToward(float)"]=new("float3(0.0,-({0}),0.0)","vec3<f32>(0.0,-({0}),0.0)","vec3(0.0,-({0}),0.0)");
+        Items["AIGameEngine.Runtime.Physics.GravityQuery.VisualToward(float)"]=new("float3(0.0,-({0}),0.0)","vec3<f32>(0.0,-({0}),0.0)","vec3(0.0,-({0}),0.0)");
         return Items;
     }
 }

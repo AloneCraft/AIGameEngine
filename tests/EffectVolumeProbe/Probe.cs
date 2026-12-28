@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Effects;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace EffectVolumeProbe;
 /// <summary>煙を置く場所。</summary>
 public struct ProbeOrigin { }

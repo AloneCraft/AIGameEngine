@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Entities;
+using AIGameEngine.Effects;
 namespace EffectPortableProbe;
 // 絵を環境どうしで比べるので、どの効果も、少したつと動かなくなる。
 

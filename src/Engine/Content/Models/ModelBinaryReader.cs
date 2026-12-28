@@ -5,8 +5,8 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Text;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Content.Models;
 /// <summary>
 /// モデルv1の本体を、バイト列から直接レコードへ読む。数の並びはまとめて写す。
 /// 項目は <see cref="ModelBinarySchema"/> と同じ名前順に並ぶ。名前付き引数は書いた順に評価されるので、その順に書く。

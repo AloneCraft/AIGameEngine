@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 
 /// <summary>
 /// L8プレビュークライアントと分離されたRender Serverホスト間で使う、バージョン付きのプロバイダー非依存通信契約。

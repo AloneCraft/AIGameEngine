@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+namespace AIGameEngine.Tests;
 /// <summary>並べた位置、押せる場所、描く物の並び。位置の答えは、見本の値から手で計算した。</summary>
 public class UiMenuLayoutSpec{
     private static readonly Vector2 Wide=new(1920f,1080f);

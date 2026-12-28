@@ -15,6 +15,6 @@
     <ProjectReference Include="..\Contracts\Contracts.csproj" />
   </ItemGroup>
 
-  <Import Project="..\..\build\CSharpGameEngine.NumericProfile.props" />
-  <Import Project="..\..\build\CSharpGameEngine.NumericProfile.targets" />
+  <Import Project="..\..\build\AIGameEngine.NumericProfile.props" />
+  <Import Project="..\..\build\AIGameEngine.NumericProfile.targets" />
 </Project>

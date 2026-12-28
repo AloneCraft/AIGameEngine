@@ -11,7 +11,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 /// </summary>
 internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,string SourcePath,string ScenePath,string NodeId):Application {
     internal const string GameName="Asset Reference Probe";
-    private const string MeshType="CSharpGameEngine.Runtime.Windows.StaticMesh";
+    private const string MeshType="AIGameEngine.Runtime.Windows.StaticMesh";
     private Window? Window;
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){

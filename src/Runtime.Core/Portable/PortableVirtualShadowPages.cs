@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 
 public readonly record struct PortableShadowView(VirtualShadowAnchor Anchor,ReferenceFrameId ReferenceFrame,Matrix4x4 ViewToWorld,Vector3 TowardLight) {
     internal static PortableShadowView? Create(EngineHost Host,Matrix4x4 ViewToWorld,Vector3 TowardLight){

@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>プロセスが使ってよい物理コアを数える。1 つの物理コアに論理 CPU が 2 つある PC では、2 本目を動かしても計算はあまり速くならない。</summary>
 internal static class ProcessorCores {

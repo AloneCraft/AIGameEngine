@@ -2,9 +2,9 @@ using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.ContentCompiler;
 /// <summary>
 /// 入力も道具も変わらないモデルの準備を、次の組み立てで使い回す。記録には保管庫の中身の番地だけを残す。
 /// 保管庫から中身が消えていれば、使い回さずに準備をやり直す。

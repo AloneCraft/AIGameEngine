@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- ファミコン風の短い RPG。町・野・洞窟・ボス 1 体。地図は Assets/地図 の .cgemap を Studio で編集する。 -->
-  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
   <PropertyGroup>
     <RootNamespace>灯守の旅</RootNamespace>
     <AssemblyName>灯守の旅</AssemblyName>

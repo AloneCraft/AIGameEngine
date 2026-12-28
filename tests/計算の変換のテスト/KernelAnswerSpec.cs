@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>書き出した計算を GPU で動かし、同じ C# を CPU で動かした答えと比べる。</summary>
 public sealed class KernelAnswerSpec {

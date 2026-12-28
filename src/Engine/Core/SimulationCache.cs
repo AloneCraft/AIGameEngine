@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace CSharpGameEngine.Runtime.Simulation;
+namespace AIGameEngine.Runtime.Simulation;
 
 public readonly record struct SimulationCacheIdentity(
     string Domain,string LogicalProfile,int TickRate,string DependencyHash,int SchemaVersion);

@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Content;
 /// <summary>4×4 の区画ごとに詰める画像の形式。番号は保存の形に書くので変えない。</summary>
 public enum TextureBlockFormat:byte { Bc1=1,Bc3=2,Bc4=3,Bc5=4,Bc7=5,Astc4x4=6 }
 /// <summary>

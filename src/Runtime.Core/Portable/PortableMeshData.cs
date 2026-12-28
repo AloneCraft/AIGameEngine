@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>ポータブル描画バックエンド（Android / Browser）共通のメッシュ形状データ。</summary>
 public sealed record PortableMeshData(float[]Vertices,short[]?Indices16,int[]?Indices32,

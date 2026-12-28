@@ -2,7 +2,7 @@
   <!--
     NuGet entry point of the engine SDK package (ADR-0065). It selects PackageMode and applies the same
     game-project conventions as a repository build: the package root mirrors the repository, so
-    CSharpGameEngine.Game.props resolves the shared sources and shaders inside the package.
+    AIGameEngine.Game.props resolves the shared sources and shaders inside the package.
   -->
   <PropertyGroup>
     <CgeEngineMode>Package</CgeEngineMode>
@@ -14,7 +14,7 @@
     <CgeSceneSchemaCli>$(CgeEngineRoot)tools\Cge\Cge.dll</CgeSceneSchemaCli>
     <!-- ADR-0079: run a plugin's Cook module with "dotnet $(CgeCookCli) cook <module.dll> <input> <output-directory>". -->
     <CgeCookCli>$(CgeEngineRoot)tools\Cook\Cook.Cli.dll</CgeCookCli>
-    <CustomBeforeMicrosoftCommonTargets Condition="'$(CustomBeforeMicrosoftCommonTargets)' == ''">$(MSBuildThisFileDirectory)CSharpGameEngine.NumericProfile.BeforeCommon.targets</CustomBeforeMicrosoftCommonTargets>
+    <CustomBeforeMicrosoftCommonTargets Condition="'$(CustomBeforeMicrosoftCommonTargets)' == ''">$(MSBuildThisFileDirectory)AIGameEngine.NumericProfile.BeforeCommon.targets</CustomBeforeMicrosoftCommonTargets>
   </PropertyGroup>
-  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.Game.props" />
+  <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.Game.props" />
 </Project>

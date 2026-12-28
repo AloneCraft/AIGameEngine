@@ -1,8 +1,8 @@
 using CgeTopDown.Scenes;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Windows;
 namespace CgeTopDown;
 /// <summary>BP_TopDownControllerの<c>CachedDestination</c>。最後にクリックの下で見つけた地面の位置で、クリックを離したときの短押しの目的地になる。キャラクターのEntityに付ける。</summary>
 public struct ClickDestination {

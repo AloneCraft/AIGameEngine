@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>GPU の粒子の描き方。</summary>
 public enum StageParticleLook:uint {
     /// <summary>光を足す（火花、炎、魔法）。重なる順番によらない。</summary>

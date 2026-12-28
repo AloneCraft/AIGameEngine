@@ -1,5 +1,5 @@
-using CSharpGameEngine.Input;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Input;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>重なる振動をまとめる計算。</summary>
 public sealed class RumbleMixerSpec {
     [Fact,Trait("Category","Unit")]public void Play(){

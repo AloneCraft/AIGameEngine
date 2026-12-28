@@ -1,7 +1,7 @@
-using CSharpGameEngine.Numerics;
-using static CSharpGameEngine.Runtime.Physics.Fixed64Math;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Numerics;
+using static AIGameEngine.Runtime.Physics.Fixed64Math;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>当たりの、今の形と置き方。</summary>
 public readonly record struct PlacedShape(ulong StableId,ColliderShape Shape,Logical.Vector3 Center,Logical.Vector3 HalfExtents,LogicalScalar Radius,LogicalScalar HalfHeight,
     PhysicsShapeAsset?Asset,Logical.Vector3 Position,LogicalQuaternion Rotation);

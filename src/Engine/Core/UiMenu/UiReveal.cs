@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>1 字ずつ出す文の計算。字は、見た目の 1 字ずつに数える。改行は数えない。</summary>
 internal static class UiReveal {
     /// <summary>小数の足し算の誤差で、1 字遅れないための幅。</summary>

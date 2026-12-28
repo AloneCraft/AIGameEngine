@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 /// <summary>
 /// 1つのKHR_texture_transform：uv' = Offset + R * (Scale * uv)、R = [cos sin; -sin cos]。この行列順は拡張仕様が定める順序である
 ///（translation * rotation * scale）。

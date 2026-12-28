@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Recipes;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Effects;
+using AIGameEngine.Recipes;
+using AIGameEngine.Runtime.Windows;
 
 namespace EffectRecipeProbe.Recipes;
 

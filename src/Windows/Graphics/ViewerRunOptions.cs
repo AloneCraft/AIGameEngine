@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 
 public sealed class ViewerRunOptions {
     public required string ModelPath { get; init;}

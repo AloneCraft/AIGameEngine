@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
 namespace AIGameEngine.UnrealImport.Tests;
 
@@ -53,7 +53,7 @@ public sealed class NiagaraSpec {
             Niagara.WriteTable();
             Assert.Equal(AsEffect,File.Exists(Path.Combine(Folder,"game","画面","変換","UnrealGlow.cs")));
             var Scene=JsonNode.Parse(File.ReadAllText(Path.Combine(Folder,"game","Scenes","粒子","NS_Spark.json")))!;
-            return Scene["root"]!["children"]![0]!["components"]!.AsArray().Select(static Item=>Item!.AsObject()).Single(static Item=>(string)Item["type"]! is "UnrealParticles.UnrealGlow" or "UnrealParticles.UnrealSmoke" or "CSharpGameEngine.Runtime.Windows.GpuParticles");
+            return Scene["root"]!["children"]![0]!["components"]!.AsArray().Select(static Item=>Item!.AsObject()).Single(static Item=>(string)Item["type"]! is "UnrealParticles.UnrealGlow" or "UnrealParticles.UnrealSmoke" or "AIGameEngine.Runtime.Windows.GpuParticles");
         }finally{
             Environment.SetEnvironmentVariable("UE_PARTICLES",null);
             Directory.Delete(Folder,true);
@@ -98,7 +98,7 @@ public sealed class NiagaraSpec {
         {
             //頼まなければ、これまでと同じ GpuParticles のまま
             var Piece=Import(Modules,false);
-            Assert.Equal("CSharpGameEngine.Runtime.Windows.GpuParticles",(string)Piece["type"]!);
+            Assert.Equal("AIGameEngine.Runtime.Windows.GpuParticles",(string)Piece["type"]!);
             Assert.False(Piece["members"]!.AsObject().ContainsKey("Color"));
         }
         // 点を減らす分（0.2%）、64 等分の表の分、文字の桁の分。

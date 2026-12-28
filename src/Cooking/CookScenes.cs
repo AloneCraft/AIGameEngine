@@ -1,6 +1,6 @@
 using System.Text.Json;
-using CSharpGameEngine.SceneAnalysis.Json;
-namespace CSharpGameEngine.Cooking;
+using AIGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.Cooking;
 /// <summary>
 /// 場面を読む調理処理のための、ゲームの場面の一覧。中に置いた場面(<c>scene</c>、<c>overrides</c>、<c>removeComponents</c>)を、ゲームのビルドと同じ規則で展開して渡す。
 /// 調理処理は場面のファイルを直接読まず、必ずここから読む。直接読むと、置いた場面の中の物が抜ける。

@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>
 /// StaticMesh、PrimitiveMesh、PlacedMeshes ノードの三角形メッシュを使って衝突させる（ADR-0067）。並べた形では、並べた 1 つずつに当たる。<see cref="CollisionMeshPath"/> を指定すると、衝突用に書き出した別のメッシュを使う。

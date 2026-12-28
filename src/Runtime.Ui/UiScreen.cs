@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 画面ファイル（<c>.cgeui</c>）と見た目ファイル（<c>.cgeuitheme</c>）の 1 組を画面に出す。ゲームは <see cref="Open"/> を切り替えるだけでよい。
 /// 開いている階層と選択もここに持つので、保存した所から続けられる。

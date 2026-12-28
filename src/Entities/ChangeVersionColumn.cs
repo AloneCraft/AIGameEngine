@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// 変更番号の列。行ごとの番号に加えて、チャンクごとに「最後に変わった番号」を持つ。

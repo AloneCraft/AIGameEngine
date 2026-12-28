@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>関数が、立体の格子のほかの目から、どの値を読むか。</summary>
 internal static class VolumeAccess {

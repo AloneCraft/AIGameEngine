@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>Right、Up、Forward の軸を持つ論理空間の値型。各フィールドは同じ数値型を使用する。</summary>
 public static partial class Space<T> where T:unmanaged {

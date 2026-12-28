@@ -11,7 +11,7 @@
     <TieredCompilation>false</TieredCompilation>
   </PropertyGroup>
   <ItemGroup>
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\StudioDesktopProbe\ChildProcessJob.cs" Link="ChildProcessJob.cs" />
@@ -28,5 +28,5 @@
     <ProjectReference Include="..\..\src\World\World.csproj" />
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
-  <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
+  <Import Project="..\..\build\AIGameEngine.NumericProfile.Aliases.props" />
 </Project>

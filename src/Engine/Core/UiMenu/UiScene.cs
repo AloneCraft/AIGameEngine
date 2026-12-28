@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>後ろの画面の染め方。白黒に寄せてから、色を掛ける。</summary>
 /// <param name="Saturation">元の色の濃さ。0 で白黒、1 で元のまま。</param>
 /// <param name="Tint">掛ける色。0〜1 の sRGB。</param>

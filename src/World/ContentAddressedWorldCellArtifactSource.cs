@@ -1,7 +1,7 @@
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.World;
+namespace AIGameEngine.World;
 
 /// <summary>公開された1つのインデックススナップショットで解決した、不変CASオブジェクトに対する保持中のワールドセルリース。</summary>
 public sealed class ContentAddressedWorldCellArtifactSource:IWorldCellArtifactSource {

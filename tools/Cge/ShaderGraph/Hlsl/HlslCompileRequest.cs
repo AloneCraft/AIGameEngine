@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Compiler.Hlsl;
+namespace AIGameEngine.Compiler.Hlsl;
 
 public sealed class HlslCompileRequest {
     public required string FilePath { get; init;}

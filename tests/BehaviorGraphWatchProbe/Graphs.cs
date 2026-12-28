@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Behaviour;
-using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
 namespace BehaviorGraphWatchProbe;
 public struct 覚え { public int 回数;public bool 急ぐ; }
 public struct 働く:IBehaviorAction { public int 残り;public BehaviorResult Result{get;set;} }

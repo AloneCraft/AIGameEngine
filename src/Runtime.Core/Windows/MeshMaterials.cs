@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 読み込んだ形の、部分ごとの材質。材質は、<see cref="SurfaceMaterial"/> と同じ項目を書いた JSON の素材（<c>名前.material.json</c>）で、
 /// 同じ素材を使う物は 1 つの材質を共有する。素材ファイルに書かない項目は、部品の既定値になる。

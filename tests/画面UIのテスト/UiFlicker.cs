@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>
 /// 画面を粗い升目に分け、面の明るさの点滅を数える。数え方は WCAG 2.3.1：明るさが 1 割以上、上がって下がる（か、その逆の）組を 1 回とする。
 /// 字は細かく、広い範囲の明るさを変えないので数えない。何も描いていない所は、中くらいの灰色とみなす。

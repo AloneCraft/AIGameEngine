@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
-using CSharpGameEngine.Execution;
+using AIGameEngine.Execution;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 internal static class RowSchedulerExtensions {
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RowLoop,RowBatch>Batches=new();

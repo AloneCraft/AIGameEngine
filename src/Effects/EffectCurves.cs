@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// 寿命の間に変わる数。粒ごとのばらつきも持てる。効果の値として宣言し、段の中で <see cref="At"/> を呼ぶ。

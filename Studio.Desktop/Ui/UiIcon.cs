@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
+using XamlGeometry=Microsoft.UI.Xaml.Media.Geometry;
 using Path=Microsoft.UI.Xaml.Shapes.Path;
 using Shape=Microsoft.UI.Xaml.Shapes.Shape;
 
@@ -121,7 +122,7 @@ public sealed partial class UiIcon:UserControl {
             var Part=this.Parts[Index];
             var End=Index+1<this.Parts.Length?this.Parts[Index+1].From:Lines.Length;
             var Line=new Path{
-                Data=(Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry),"M"+string.Join('M',Lines[Part.From..End])),
+                Data=(XamlGeometry)XamlBindingHelper.ConvertValue(typeof(XamlGeometry),"M"+string.Join('M',Lines[Part.From..End])),
                 StrokeThickness=1.4,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,IsHitTestVisible=false,
                 RenderTransform=new CompositeTransform{CenterX=Part.CenterX,CenterY=Part.CenterY},
             };

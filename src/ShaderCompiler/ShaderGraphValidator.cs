@@ -1,8 +1,8 @@
-using CSharpGameEngine.Core;
+using AIGameEngine.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-namespace CSharpGameEngine.ShaderGraph;
+namespace AIGameEngine.ShaderGraph;
 public static class ShaderGraphValidator {
     public static ShaderGraphValidationResult Validate(ShaderGraphDocument Document) {
         var Result = new ShaderGraphValidationResult();

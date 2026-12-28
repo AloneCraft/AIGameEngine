@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>ビルドプロファイルから独立した固定小数点の値と演算。</summary>
 public readonly record struct FixedScalar<TFormat>(TFormat Raw):

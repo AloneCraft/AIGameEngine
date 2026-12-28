@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal static class AndroidFilmicCurve {
     internal const int Side=65;

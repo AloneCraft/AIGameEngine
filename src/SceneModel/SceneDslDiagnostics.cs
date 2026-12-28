@@ -1,9 +1,9 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneAnalysis;
 
 /// <summary>
-/// Scene DSLの診断定義(ADR-0040)。IDは<c>SCENE1##</c>、カテゴリは<c>CSharpGameEngine.Entities.CodeGen</c>
+/// Scene DSLの診断定義(ADR-0040)。IDは<c>SCENE1##</c>、カテゴリは<c>AIGameEngine.Entities.CodeGen</c>
 /// に統一する(既存規約)。ルートのTreatWarningsAsErrors=trueによりSeverityに関わらずビルドは失敗するため、
 /// 意図を明確にする目的ですべてErrorとして宣言する。
 ///
@@ -20,7 +20,7 @@ namespace CSharpGameEngine.SceneAnalysis;
 /// </para>
 /// </summary>
 internal static class SceneDslDiagnostics {
-    private const string Category="CSharpGameEngine.Entities.CodeGen";
+    private const string Category="AIGameEngine.Entities.CodeGen";
 
     internal static readonly DiagnosticDescriptor SceneMustBeNonGenericPartialClass=new(
         id:"SCENE100",

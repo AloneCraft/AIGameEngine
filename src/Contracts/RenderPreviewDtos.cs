@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 
 public enum RenderPreviewHostCommand:byte {
     Open,

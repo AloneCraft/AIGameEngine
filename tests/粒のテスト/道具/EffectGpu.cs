@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>効果 1 種類の、GPU の置き場と実行。計算の順番は、製品と同じ <see cref="EffectSchedule"/> が決める。</summary>
 internal abstract class EffectGpu:IEffectCommands,IDisposable {

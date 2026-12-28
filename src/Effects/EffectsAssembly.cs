@@ -1,5 +1,5 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Contracts;
+using AIGameEngine.Effects;
 
 [assembly: EcsSystemAssembly]
 [assembly: EcsRegisteredComponent(typeof(EffectClock))]

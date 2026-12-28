@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Recipes;
+namespace AIGameEngine.Recipes;
 
 /// <summary>場所から決まる、なめらかな乱れ。石の表面や、地面のうねりに使う。同じ種と場所からは、いつも同じ値になる。</summary>
 public static class ShapeNoise {

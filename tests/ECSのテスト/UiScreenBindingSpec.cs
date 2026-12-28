@@ -1,7 +1,7 @@
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 public struct 店の財布 {
     public Entity 自分;
     public LogicalScalar 額,支払った額;

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 

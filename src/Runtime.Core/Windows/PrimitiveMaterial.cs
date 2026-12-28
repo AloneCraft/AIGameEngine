@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// <see cref="PrimitiveMesh"/> の色と質感。同じ Entity に付ける。無ければ、つやの無い灰色（この型の既定値と同じ）で描く。
 /// 値は描き始めるときに読む。同じ値の材質は 1 つを共有するので、Entity を作り直しても材質は増えない。

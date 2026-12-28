@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Entities;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>効果が持つ立体の格子。</summary>
 public sealed class EffectVolumeSpec {
@@ -218,7 +218,7 @@ public sealed class EffectVolumeSpec {
         static string Errors(string Volume,string Stages,string Extra=""){
             var Text=$$"""
                 using System.Numerics;
-                using CSharpGameEngine.Effects;
+                using AIGameEngine.Effects;
                 [Effect]public struct Bad() {
                     public Vector3 Size=Vector3.One;public int Resolution=8;public float Glow;{{Extra}}
                     {{Volume}}

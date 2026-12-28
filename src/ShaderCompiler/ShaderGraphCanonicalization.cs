@@ -1,4 +1,4 @@
-using CSharpGameEngine.Core;
+using AIGameEngine.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-namespace CSharpGameEngine.ShaderGraph;
+namespace AIGameEngine.ShaderGraph;
 public static class ShaderGraphCanonicalization {
     private static readonly JsonSerializerOptions CanonicalOptions = new JsonSerializerOptions {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

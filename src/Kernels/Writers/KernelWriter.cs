@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>
 /// 計算 1 回を文字列にする。3 つの言語で同じ所はここに置き、違う所だけを派生クラスが決める。

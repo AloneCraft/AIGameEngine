@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 public readonly record struct LogicalAffineTransform(
     Logical.Vector3 RAxis,Logical.Vector3 UAxis,Logical.Vector3 FAxis,Logical.Vector3 Translation) {
     public static LogicalAffineTransform Identity=>new(Logical.Vector3.UnitR,Logical.Vector3.UnitU,Logical.Vector3.UnitF,Logical.Vector3.Zero);

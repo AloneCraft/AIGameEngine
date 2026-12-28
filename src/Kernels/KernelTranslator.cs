@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>視覚効果の C# を、GPU の計算に翻訳する。</summary>
 public static class KernelTranslator {

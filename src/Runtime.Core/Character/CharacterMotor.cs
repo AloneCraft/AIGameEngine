@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>
 /// 決定的な物理ワールドに対して<see cref="LogicalScalar"/>で実行する、キネマティックなキャラクター移動の固定ティック1回分（ADR-0067）。
 /// 貫通解消による押し戻しで衝突後に滑らせる。サブステップごとの移動をカプセル半径の半分以下に制限し、最も深い接触から押し出して、
@@ -319,12 +319,12 @@ public sealed class CharacterMotor {
     /// 壁は無視するため、段差の端も上から検出できる（端に立つ）。<paramref name="Heading"/> の向きに段があるときは、間を飛ばした端も探す。カプセルが既に床へめり込んでいる場合は、真上へ持ち上げて抜け出す。
     /// </summary>
     private bool TryFindFloor(Logical.Vector3 Position,Logical.Vector3 Heading,LogicalScalar Distance,out LogicalScalar Height,out LogicalScalar FloorPoint){
-        var FloorStarted=CSharpGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.StartPhysicsDetail();
+        var FloorStarted=AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.StartPhysicsDetail();
         try {
             return this.FindFloor(Position,Heading,Distance,out Height,out FloorPoint);
         }
         finally {
-            if(FloorStarted!=0){ CSharpGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.RecordPhysicsDetail("CharacterMotor.Floor",FloorStarted); }
+            if(FloorStarted!=0){ AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.RecordPhysicsDetail("CharacterMotor.Floor",FloorStarted); }
         }
     }
 
@@ -381,7 +381,7 @@ public sealed class CharacterMotor {
             return true;
         }
 #endif
-        var BisectionStarted=CSharpGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.StartPhysicsDetail();
+        var BisectionStarted=AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.StartPhysicsDetail();
         for(var Iteration=0;Iteration<FloorBisections;Iteration++){
             var Middle=Midpoint(Free,Touching);
             if(this.HasSupport(new Logical.Vector3(Position.R,Middle,Position.F),out var MiddlePoint)){
@@ -393,7 +393,7 @@ public sealed class CharacterMotor {
             }
         }
         if(BisectionStarted!=0){
-            CSharpGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.RecordPhysicsDetail("CharacterMotor.FloorBisection",BisectionStarted);
+            AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.RecordPhysicsDetail("CharacterMotor.FloorBisection",BisectionStarted);
         }
         Height=Free;
         return true;
@@ -495,7 +495,7 @@ public sealed class CharacterMotor {
             return this.Contacts.Count;
         }
         this.Contacts.Clear();
-        var ContactStarted=CSharpGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.StartPhysicsDetail();
+        var ContactStarted=AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.StartPhysicsDetail();
         try {
             // 登れない面を先に除く処理は、ワールドの+Uと面の角度を見るので、傾いているときは使わない。
             var Up=Logical.Vector3.Zero;
@@ -510,7 +510,7 @@ public sealed class CharacterMotor {
         }
         finally {
             if(ContactStarted!=0){
-                CSharpGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.RecordPhysicsDetail(SupportOnly?"CharacterMotor.SupportContacts":"CharacterMotor.FullContacts",ContactStarted);
+                AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.RecordPhysicsDetail(SupportOnly?"CharacterMotor.SupportContacts":"CharacterMotor.FullContacts",ContactStarted);
             }
         }
         this.LastContactSupportOnly=SupportOnly;

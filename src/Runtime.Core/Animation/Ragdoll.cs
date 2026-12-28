@@ -1,11 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// 体を物理で動かす（ラグドール）。<see cref="SkeletalMesh"/> と同じ Entity に付ける。<see cref="Active"/> の間、関節ごとに剛体を作って球の関節でつなぎ、
 /// その動きを姿勢に写す。<see cref="Strength"/> を上げると、物理で押されながら動きを追いかける（物理アニメ）。

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
 namespace PixelLookProbe;
 /// <summary>試すカメラの印。</summary>
 public struct ProbeCamera {

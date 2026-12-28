@@ -1,8 +1,8 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Navigation;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Navigation;
 /// <summary>
 /// 読み込んだナビメッシュを持つサービス(ADR-0079/M0106)。System の引数に<c>Navigator</c>と書くと、同じゲームの全 System が同じ 1 つを受ける。
 /// ナビメッシュは<see cref="NavMeshBounds"/>を持つ Entity が現れたときに読まれる(<c>NavigationLoad</c>)。

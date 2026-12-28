@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>
 /// 一つの座標枠の、このティックの重力。<see cref="GravityMethod"/> と源の向きは作るときに数へ直しておくので、

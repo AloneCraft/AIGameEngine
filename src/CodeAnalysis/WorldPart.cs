@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// 構成の数だけ増えるメソッドを、<c>World</c> の入れ子の型に分けて置く。

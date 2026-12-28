@@ -1,11 +1,11 @@
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Import.Images;
-using CSharpGameEngine.Interchange;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Import.Models;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking;
+using AIGameEngine.Import.Images;
+using AIGameEngine.Interchange;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Import.Models;
 public sealed class ModelResourcesCooker:IAssetCooker {
     public string Name=>"ModelResources";
     public IReadOnlyList<string>InputExtensions=>[".cgemodelresources"];

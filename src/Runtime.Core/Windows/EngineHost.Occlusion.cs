@@ -1,8 +1,8 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using EcsWorld=AIGameEngine.Entities.World;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 public sealed partial class EngineHost{
     private readonly List<PhysicsRayHit>OcclusionHits=[];

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// 別の骨格の姿勢を、この骨格の姿勢へ写す（リターゲット）。関節ごとに「静止した姿勢からどれだけ回ったか」をモデルの向きで比べて移すので、
 /// 骨の長さや太さが違っても、元の体の形は変わらない。腰の移動は、2 つの体の腰の高さの比で伸び縮みさせる。

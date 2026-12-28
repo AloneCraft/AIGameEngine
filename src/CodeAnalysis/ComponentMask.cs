@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// Component の有効マスクを、64 ビットの語の並びで扱う(ADR-0079。上限は <see cref="GameSystemIndexAssigner.MaxComponentTypes"/>)。

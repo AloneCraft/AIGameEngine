@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 布・水面・煙を押しのける丸い形。物理の <c>Collider</c> とは別で、見た目の計算だけが使う。物理の物を布や水にも効かせるときは、両方を付ける。
 /// <see cref="HalfHeight"/> が 0 なら球、正なら +U に沿ったカプセル。

@@ -1,12 +1,12 @@
 using System.Globalization;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.World;
 using Xunit.Abstractions;
-using Orbit=CSharpGameEngine.Runtime.Physics.Physics<CSharpGameEngine.Numerics.LogicalScalar>;
+using Orbit=AIGameEngine.Runtime.Physics.Physics<AIGameEngine.Numerics.LogicalScalar>;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
     [Theory]

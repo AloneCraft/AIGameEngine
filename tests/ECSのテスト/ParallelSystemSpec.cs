@@ -1,8 +1,8 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Execution;
-using CSharpGameEngine.Generated;
+using AIGameEngine.Contracts;
+using AIGameEngine.Execution;
+using AIGameEngine.Generated;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 /// <summary>生成された並列のループが、1 本で動かしたときと同じ状態とイベントの順番になるか。</summary>
 [Collection(nameof(RowSchedulerSpec))]

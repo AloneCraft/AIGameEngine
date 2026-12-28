@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.View;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.View;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// この Entity の場所から +F を見た絵を、画像へ描き続ける（描画先テクスチャ）。監視カメラの画面や、のぞき窓に使う。
 /// <see cref="SurfaceMaterial"/> の画像の欄に <c>capture:名前</c> と書くと、その絵が材質に出る。発光の画像にすると、画面のように光って見える。

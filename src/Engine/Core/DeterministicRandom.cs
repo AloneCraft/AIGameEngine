@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Core;
+namespace AIGameEngine.Core;
 /// <summary>
 /// 状態が値として持てる乱数（splitmix64）。ECS のコンポーネントや保存データに <see cref="State"/> を入れると、読み直しても同じ続きになる。
 /// </summary>

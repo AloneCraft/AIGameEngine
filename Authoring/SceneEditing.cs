@@ -14,14 +14,14 @@ public static partial class SceneEditing {
         var Shape=new JsonObject{
             ["id"]=Guid.NewGuid().ToString(),["name"]="Box Geometry",["children"]=new JsonArray(),
             ["components"]=new JsonArray(
-                Component("CSharpGameEngine.Entities.Transform",new(){
+                Component("AIGameEngine.Entities.Transform",new(){
                     ["Scale"]=new JsonObject{["R"]=Size.R,["U"]=Size.U,["F"]=Size.F}
                 }),
-                Component("CSharpGameEngine.Runtime.Windows.PrimitiveMesh",new(){["Type"]="Box"}))
+                Component("AIGameEngine.Runtime.Windows.PrimitiveMesh",new(){["Type"]="Box"}))
         };
         Children.Add((JsonNode)new JsonObject{
             ["id"]=Id,["name"]=Name,["children"]=new JsonArray(Shape),
-            ["components"]=new JsonArray(Component("CSharpGameEngine.Entities.Transform",new(){
+            ["components"]=new JsonArray(Component("AIGameEngine.Entities.Transform",new(){
                 ["Position"]=new JsonObject{["R"]=R,["U"]=U,["F"]=F}
             }))
         });
@@ -32,16 +32,16 @@ public static partial class SceneEditing {
         var Scene=Parse(Doc);
         var Node=Find(Scene,Id);
         var Components=(Node["components"] as JsonArray??[]).OfType<JsonObject>().ToArray();
-        var Mesh=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Animation.SkeletalMesh"||
-            (!Animation&&(string?)C["type"]=="CSharpGameEngine.Runtime.Windows.StaticMesh"));
+        var Mesh=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Animation.SkeletalMesh"||
+            (!Animation&&(string?)C["type"]=="AIGameEngine.Runtime.Windows.StaticMesh"));
         if((string?)Mesh?["members"]?["AssetPath"] is not {Length:>0} Path){
             throw new InvalidOperationException(Animation?"選択中の Entity にスケルタルメッシュが必要です。":"選択中の Entity にメッシュが必要です。");
         }
         if(Animation){
-            var Motion=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Animation.Locomotion");
+            var Motion=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Animation.Locomotion");
             if(Motion==null){
                 var Clip=Resolve(Path);
-                Node["components"]!.AsArray().Add((JsonNode)Component("CSharpGameEngine.Runtime.Animation.Locomotion",new(){
+                Node["components"]!.AsArray().Add((JsonNode)Component("AIGameEngine.Runtime.Animation.Locomotion",new(){
                     ["Idle"]=Clip,["Walk"]=Clip,["Jog"]=Clip,["Jump"]=Clip,["Fall"]=Clip,["Land"]=Clip
                 }));
             }else{
@@ -64,10 +64,10 @@ public static partial class SceneEditing {
         Children.Add((JsonNode)new JsonObject{
             ["id"]=Id,["name"]=Name,["children"]=new JsonArray(),
             ["components"]=new JsonArray(
-                Component("CSharpGameEngine.Entities.Transform",new(){
+                Component("AIGameEngine.Entities.Transform",new(){
                     ["Position"]=new JsonObject{["R"]=Right,["U"]=Up,["F"]=Forward}
                 }),
-                Component(HasSkin?"CSharpGameEngine.Runtime.Animation.SkeletalMesh":"CSharpGameEngine.Runtime.Windows.StaticMesh",
+                Component(HasSkin?"AIGameEngine.Runtime.Animation.SkeletalMesh":"AIGameEngine.Runtime.Windows.StaticMesh",
                     new(){["AssetPath"]=AssetPath}))
         });
         return (Format(Scene),Id);
@@ -81,11 +81,11 @@ public static partial class SceneEditing {
             ["id"]=Id,
             ["name"]="Floor",
             ["components"]=new JsonArray(
-                Component("CSharpGameEngine.Entities.Transform",new(){
+                Component("AIGameEngine.Entities.Transform",new(){
                     ["Position"]=new JsonObject{["R"]=0,["U"]=-0.1,["F"]=0},
                     ["Scale"]=new JsonObject{["R"]=4,["U"]=0.2,["F"]=4}
                 }),
-                Component("CSharpGameEngine.Runtime.Windows.PrimitiveMesh",new(){["Type"]="Box"})),
+                Component("AIGameEngine.Runtime.Windows.PrimitiveMesh",new(){["Type"]="Box"})),
             ["children"]=new JsonArray()
         });
         return (Format(Scene),Id);
@@ -95,8 +95,8 @@ public static partial class SceneEditing {
         var Scene=Parse(Doc);
         var Node=Find(Scene,Id);
         var Components=(Node["components"]??=new JsonArray()).AsArray();
-        const string Type="CSharpGameEngine.Runtime.Physics.Collider";
-        if(Components.OfType<JsonObject>().Any(C=>(string?)C["type"] is Type or "CSharpGameEngine.Runtime.Physics.StaticMeshCollider")){
+        const string Type="AIGameEngine.Runtime.Physics.Collider";
+        if(Components.OfType<JsonObject>().Any(C=>(string?)C["type"] is Type or "AIGameEngine.Runtime.Physics.StaticMeshCollider")){
             throw new InvalidOperationException("このノードには衝突形状がすでにあります。");
         }
         Components.Add((JsonNode)Component(Type,new(){
@@ -152,7 +152,7 @@ public static partial class SceneEditing {
     public static string SetTransform(Document Doc,string Id,string Member,JsonElement Value){
         if(Member is not ("Position" or "Rotation" or "Scale")){throw new ArgumentException("不明な Transform プロパティです。",nameof(Member));}
         var Scene=Parse(Doc);
-        const string Type="CSharpGameEngine.Entities.Transform";
+        const string Type="AIGameEngine.Entities.Transform";
         var Node=Find(Scene,Id);
         // 置いた場面では、置き方を書いていないことがある。
         if(Node["scene"]!=null&&Node["components"]==null){Node["components"]=new JsonArray();}

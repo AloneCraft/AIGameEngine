@@ -1,7 +1,7 @@
 using Vortice.Dxc;
 using Vortice.ShaderCompiler;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>書き出した HLSL と GLSL を、製品と同じ翻訳の道具に通す。</summary>
 internal static class ShaderTools {

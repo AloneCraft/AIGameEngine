@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>部品の種類。<see cref="Title"/> から後は、エンジンが作る部品。</summary>
 public enum UiKind:byte {
     /// <summary>書き間違いで、種類が分からない部品。</summary>

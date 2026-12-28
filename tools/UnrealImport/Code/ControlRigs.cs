@@ -52,7 +52,7 @@ internal sealed class ControlRigs(Source Source,Library Library,Action<string> M
     }
     /// <summary>時間割が、場所の文字から操る図を作るための表。</summary>
     internal void WriteTable(StringBuilder Text){
-        Text.Append("internal static class 操りの表{\n    internal static readonly Dictionary<string,Func<世界,物,CSharpGameEngine.Runtime.Animation.Skeleton,操り>> 全部=new(){\n");
+        Text.Append("internal static class 操りの表{\n    internal static readonly Dictionary<string,Func<世界,物,AIGameEngine.Runtime.Animation.Skeleton,操り>> 全部=new(){\n");
         foreach(var Package in this.All.Keys){ Text.Append("        [").Append(Names.Quote(Package)).Append("]=static (世,体,骨)=>new ").Append(this.Class(Package)).Append("(){ 世=世,体=体,骨=骨 },\n"); }
         Text.Append("    };\n}\n");
     }

@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 粒子を出し続ける物（火の粉、煙、噴水など）。Entity の +U の向きへ出す。粒子は 1 個ずつメッシュを持つ Entity で、<see cref="ParticleBurst"/> の粒子と同じ動きをする。
 /// 同じ Entity に <see cref="PrimitiveMaterial"/> を付けると、粒子の色と光り方になる（光は粒子の表面だけで、周りは照らさない）。数百個までに使う。

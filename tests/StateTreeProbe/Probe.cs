@@ -1,12 +1,12 @@
 using System.Diagnostics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Behaviour;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Behaviour;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.World;
 namespace StateTreeProbe;
 /// <summary>確認で作る物の部品の組を教える。</summary>
 [SystemPhase(SystemPhase.FrameInput)]

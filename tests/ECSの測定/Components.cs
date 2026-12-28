@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities.Measurement;
+namespace AIGameEngine.Entities.Measurement;
 
 public struct Position {
     public LogicalScalar R;

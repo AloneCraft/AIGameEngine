@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Import.Gltf;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Geometry;
+using AIGameEngine.Import.Gltf;
+using AIGameEngine.Rendering;
 
 namespace AIGameEngine.Studio;
 
@@ -41,10 +41,10 @@ internal sealed partial record ScenePreviewGeometry {
             var World=WorldOf(Components,Parent);
             foreach(var Component in Components){
                 var Members=Component["members"];
-                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.SkyLight"){
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.SkyLight"){
                     SkyIntensity=Math.Clamp((float?)Members?["Intensity"]??1,0,4);
                 }
-                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.SkyAtmosphere"){
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.SkyAtmosphere"){
                     // 書いていない値は、SkyAtmosphere の既定値（地球の青い空）と同じにする。
                     var Rayleigh=new Vector3((float?)Members?["RayleighScatteringR"]??.175287f,
                         (float?)Members?["RayleighScatteringG"]??.409607f,(float?)Members?["RayleighScatteringB"]??1);
@@ -54,7 +54,7 @@ internal sealed partial record ScenePreviewGeometry {
                     AtmosphereRadiance=PreviewAtmosphere.Radiance(Rayleigh,Scattering,HeightKm);
                     SkyDepth=Vector3.Clamp(Rayleigh*(Scattering*HeightKm),Vector3.Zero,new(4));
                 }
-                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.PostProcessVolume"){
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.PostProcessVolume"){
                     bool IsManual=Members?["ExposureMethod"]?.ToString() is null or "Manual";
                     // 書いていない値は、PostProcessVolume の既定値と同じにする。
                     var Least=(float?)Members?["MinEv100"]??0;
@@ -65,7 +65,7 @@ internal sealed partial record ScenePreviewGeometry {
                     if(!IsManual&&Least<=Most){Metering=new(Least,Most,Compensation);}
                     UseUnrealFilmic=((string?)Members?["ToneMapper"]??"UnrealFilmic")=="UnrealFilmic";
                 }
-                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.DirectionalLight"){
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.DirectionalLight"){
                     var Id=(string)Node["id"]!;
                     var Written=SceneComposition.Placed(Id)==Id;
                     if(Written){Lights.Add(Id);}
@@ -82,7 +82,7 @@ internal sealed partial record ScenePreviewGeometry {
                         // ランバート面から反射する放射輝度は、照度に拡散反射率を掛けて π で割る。
                         SunRadiance=new Vector3((float?)Color?["R"]??1,(float?)Color?["G"]??1,(float?)Color?["B"]??1)*
                             (Lux/MathF.PI);
-                        var Shadow=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Lighting.LightShadow");
+                        var Shadow=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Lighting.LightShadow");
                         ShadowBiasMeters=null;
                         if(Shadow!=null){ShadowBiasMeters=MathF.Max(0,(float?)Shadow["members"]?["Bias"]?["Meters"]??.005f);}
                     }
@@ -139,9 +139,8 @@ internal sealed partial record ScenePreviewGeometry {
             foreach(var Component in Components){
                 var Members=Component["members"];
                 switch((string?)Component["type"]){
-                    case "CSharpGameEngine.Runtime.Windows.StaticMesh":
-                    case "CSharpGameEngine.Runtime.Windows.SkeletalMesh":
-                    case "CSharpGameEngine.Runtime.Animation.SkeletalMesh":
+                    case "AIGameEngine.Runtime.Windows.StaticMesh":
+                    case "AIGameEngine.Runtime.Animation.SkeletalMesh":
                         if((string?)Members?["AssetPath"] is { Length:>0 } AssetPath&&ReadModel(AssetPath) is { } Model){
                             foreach(var Object in Model.Nodes){
                                 if(Object.MeshIndex is not { } MeshIndex){continue;}
@@ -152,7 +151,7 @@ internal sealed partial record ScenePreviewGeometry {
                             }
                         }
                         break;
-                    case "CSharpGameEngine.Runtime.Windows.PrimitiveMesh":
+                    case "AIGameEngine.Runtime.Windows.PrimitiveMesh":
                         if(PrimitiveMesh((string?)Members?["Type"]) is { } Primitive){
                             Add(Primitive.Positions,Primitive.Normals,Primitive.Indices,World,PrimitiveColor(Components),Index);
                         }
@@ -182,7 +181,7 @@ internal sealed partial record ScenePreviewGeometry {
         return Visit(Root).Distinct(StringComparer.Ordinal);
         static IEnumerable<string> Visit(JsonObject Node){
             foreach(var Component in ComponentsOf(Node)){
-                if((string?)Component["type"] is "CSharpGameEngine.Runtime.Windows.StaticMesh" or "CSharpGameEngine.Runtime.Windows.SkeletalMesh" or "CSharpGameEngine.Runtime.Animation.SkeletalMesh"
+                if((string?)Component["type"] is "AIGameEngine.Runtime.Windows.StaticMesh" or "AIGameEngine.Runtime.Animation.SkeletalMesh"
                     &&(string?)Component["members"]?["AssetPath"] is {Length:>0} Path){yield return Path;}
             }
             if(Node["children"] is JsonArray Children){
@@ -203,7 +202,7 @@ internal sealed partial record ScenePreviewGeometry {
     }
 
     private static Matrix4x4 WorldOf(JsonObject[] Components,Matrix4x4 Parent){
-        var Transform=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Entities.Transform")?["members"];
+        var Transform=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Entities.Transform")?["members"];
         return Transform==null?Parent:
             Matrix4x4.CreateScale(Vector(Transform["Scale"],Vector3.One))*
             Matrix4x4.CreateFromQuaternion(Rotation(Transform["Rotation"]))*
@@ -229,7 +228,7 @@ internal sealed partial record ScenePreviewGeometry {
     }
     /// <summary>基本の形の色。既定値と範囲は、ゲームの PrimitiveMaterial と同じにする。</summary>
     private static Vector3 PrimitiveColor(JsonObject[] Components){
-        var Members=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Windows.PrimitiveMaterial")?["members"];
+        var Members=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Windows.PrimitiveMaterial")?["members"];
         return new(Channel("ColorR"),Channel("ColorG"),Channel("ColorB"));
         float Channel(string Name)=>Math.Clamp((float?)Members?[Name]??.6f,0,1);
     }

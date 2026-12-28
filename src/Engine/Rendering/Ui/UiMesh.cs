@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Rendering;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Rendering;
 /// <summary>三角形にする画面 1 枚。</summary>
 /// <param name="Name">画面の名前。描き切れない時に知らせるために使う。</param>
 public readonly record struct UiMeshSource(string Name,IReadOnlyList<UiDraw>Draws);

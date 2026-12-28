@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Simulation;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Simulation;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>生成した ECS とメインループで、効果を置いて動かす。時計だけを、試験が決めた間隔で進める。</summary>
 internal sealed partial class Stage {

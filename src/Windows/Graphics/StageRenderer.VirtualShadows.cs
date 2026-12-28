@@ -1,14 +1,14 @@
 using System.Numerics;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
+using static AIGameEngine.Rendering.Pipeline.StageGpuLayouts;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 太陽の影の準備（カスケード影と仮想シャドウの共通部分）。仮想シャドウの計画と置き場は <c>StageRenderer.VirtualShadowMaps.cs</c>（M0132）。
 /// </summary>

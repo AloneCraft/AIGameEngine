@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Entities;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>状態を持たない粒。番号と時刻だけから、いつ作っても同じ粒になる。</summary>
 public sealed class EffectLoopSpec {

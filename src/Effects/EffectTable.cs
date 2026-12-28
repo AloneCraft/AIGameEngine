@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// CPU が場面から集めた語の列。段は番号で読む。GPU では置き場の中の場所だけを持つので、大きな列でも、値として渡してよい。

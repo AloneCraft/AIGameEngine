@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 /// <summary>文字 1 つを置く場所。em を 1 とした長さで、X は右、Y は上。</summary>
 public readonly record struct SolidGlyphPlace(int CodePoint,float X,float Y);

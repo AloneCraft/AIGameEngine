@@ -1,6 +1,6 @@
 using System;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// シーンコンポーネントを表示・正規化する際に使う、安定した機能分類。

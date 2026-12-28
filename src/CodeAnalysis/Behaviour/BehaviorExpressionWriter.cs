@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>式が使えない時に、場所と理由を持って抜ける。</summary>
 internal sealed class BehaviorExpressionException(SyntaxNode Syntax,string Reason,bool IsAccess=false):Exception(Reason) {
@@ -20,7 +20,7 @@ internal sealed class BehaviorExpressionException(SyntaxNode Syntax,string Reaso
 /// <param name="Host">コードを置くグラフ。ほかのグラフを呼ぶ時は <paramref name="Graph"/> と違う。</param>
 /// <param name="Parts">部品を受け取る場所。</param>
 internal sealed class BehaviorExpressionWriter(SemanticModel Model,BehaviorGraphDeclaration Graph,INamedTypeSymbol Host,BehaviorPartTable Parts) {
-    private const string NumericsNamespace="CSharpGameEngine.Numerics";
+    private const string NumericsNamespace="AIGameEngine.Numerics";
 
     internal string Write(ExpressionSyntax Expression){
         switch(Expression){

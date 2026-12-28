@@ -1,7 +1,7 @@
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Recipes.Cook;
+using AIGameEngine.Cooking;
+using AIGameEngine.Recipes.Cook;
 
-namespace CSharpGameEngine.Recipes.Tests;
+namespace AIGameEngine.Recipes.Tests;
 
 /// <summary>見本のレシピを持つ、試験ごとの小さなプロジェクト。</summary>
 internal sealed class Kitchen:IDisposable {

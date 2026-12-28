@@ -8,7 +8,7 @@ Visual Studio では `AIGameEngine.slnx` を開き、起動対象「AIGameEngine
 
 VS Code ではこのリポジトリのフォルダーを開き、実行構成「AIGameEngine Studio」を選んで `F5` を押します。Microsoft の C# 拡張機能がデバッガーを提供します。「ターミナル」→「タスクの実行」→「Studio を起動」からも実行できます。どちらも .NET 10 SDK でエディタープロジェクトを増分ビルドします。
 
-Windows 版 TopDown をデバッグする場合は、Visual Studio で [TopDown.slnx](Templates/TopDown/TopDown.slnx) を開き、起動プロファイル「TopDown (Windows)」を選んで `F5` を押します。VS Code ではエンジンのリポジトリを開き、実行構成「TopDown (Windows)」を選びます。どちらもエンジンのソースと TopDown をデバッグ構成でビルドします。素材は隣の `CSharpGameEngine/Templates/TopDown/Assets` から読み込みます。別の場所に置いている場合は、IDE を起動する環境の `AIGE_TEMPLATE_ASSETS` に `TopDown` を含むテンプレート一覧のフォルダーを指定します。
+Windows 版 TopDown をデバッグする場合は、Visual Studio で [TopDown.slnx](Templates/TopDown/TopDown.slnx) を開き、起動プロファイル「TopDown (Windows)」を選んで `F5` を押します。VS Code ではエンジンのリポジトリを開き、実行構成「TopDown (Windows)」を選びます。どちらもエンジンのソースと TopDown をデバッグ構成でビルドします。素材は隣の `AIGameEngine/Templates/TopDown/Assets` から読み込みます。別の場所に置いている場合は、IDE を起動する環境の `AIGE_TEMPLATE_ASSETS` に `TopDown` を含むテンプレート一覧のフォルダーを指定します。
 
 .NET 10 SDK が入った環境で、ソリューションのルートから初回にエディターをビルドします。初回復元には NuGet が必要です。
 
@@ -176,9 +176,9 @@ Android とブラウザーのゲーム描画にも、TopDown の素材に保存�
 
 両ターゲットはシーンの指向性ライトとスカイライトを使います。ライトの向きはシーン座標で解決するため、カメラを回してもステージ上で光が当たる向きは変わりません。
 
-既存の生成済みゲームで TopDown のタップ・クリック移動を利用する場合は、更新済み SDK をパッケージ化し、Studio で対象ゲームを開いて、「ツール」メニューの「SDK を更新」を押します。旧テンプレートから作った Windows 用プロジェクトには Android とブラウザーの構成も追加します。バージョンは `build/CSharpGameEngine.Version.props` の `AigeSdkVersion` で確認できます。
+既存の生成済みゲームで TopDown のタップ・クリック移動を利用する場合は、更新済み SDK をパッケージ化し、Studio で対象ゲームを開いて、「ツール」メニューの「SDK を更新」を押します。旧テンプレートから作った Windows 用プロジェクトには Android とブラウザーの構成も追加します。バージョンは `build/AIGameEngine.Version.props` の `AigeSdkVersion` で確認できます。
 
-素材の参照元は `--assets <フォルダー>` または環境変数 `AIGE_TEMPLATE_ASSETS` で指定します。初期候補は、このリポジトリの隣にある `CSharpGameEngine\Templates` です。各テンプレートの `Assets` にある素材は元の場所から読み込み、モデル・シェーダー等のビルド出力は生成したゲーム側に置きます。別の PC では「素材」で参照先を選び直してください。出典は各テンプレートの `THIRD_PARTY_NOTICES.md` に記載しています。
+素材の参照元は `--assets <フォルダー>` または環境変数 `AIGE_TEMPLATE_ASSETS` で指定します。初期候補は、このリポジトリの隣にある `AIGameEngine\Templates` です。各テンプレートの `Assets` にある素材は元の場所から読み込み、モデル・シェーダー等のビルド出力は生成したゲーム側に置きます。別の PC では「素材」で参照先を選び直してください。出典は各テンプレートの `THIRD_PARTY_NOTICES.md` に記載しています。
 
 TopDown の元レベルの衝突素材を用意するには、PythonScriptPlugin と EditorScriptingUtilities を有効にした UE の TopDown プロジェクトを `UnrealEditor-Cmd` で開きます。`AIGE_COLLISION_REPORT` に作業フォルダーの JSON パスを設定し、`-run=pythonscript` と `-script=<このリポジトリの tools/UnrealExport/export_topdown_collision.py の絶対パス>` で読み取ります。次に、その環境変数を解除してリポジトリのルートから実行します。
 
@@ -225,7 +225,7 @@ codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.d
         "G:\\GitHub\\AIGameEngine\\Mcp\\bin\\Debug\\net10.0\\Mcp.dll",
         "--engine", "G:\\GitHub\\AIGameEngine",
         "--games", "G:\\GitHub\\AIGameEngine\\Games",
-        "--assets", "G:\\GitHub\\CSharpGameEngine\\Templates"
+        "--assets", "G:\\GitHub\\AIGameEngine\\Templates"
       ]
     }
   }
@@ -270,7 +270,7 @@ Windows、Android、WebGPU のシャドウマップは、光源の投影深度 `
 
 ECS の位置と物理演算は固定小数点の論理座標を使います。ゲーム側の型名は `Logical.Vector3` です。既定の Q64.64 は `global using Logical = Logical128;`、`-p:CgeFixedBits=192` は `Logical192` を使います。SDK が数値プロファイルに合わせて別名と参照アセンブリを選びます。ゲームプロジェクトのビルドは `CgeNumericMode=Fixed` と `CgeDepthMapping=Logarithmic` を要求します。
 
-`CSharpGameEngine.Numerics.Space<T>` は、Right、Up、Forward の論理座標を型 `T` で保持する値型の集合です。閉じた `Space<T>.Position` は `T` ごとに独立した ECS コンポーネントとして登録され、スナップショットにも型引数が記録されます。位置・回転・スケールをまとめて保存する場合は、`Space<T>.Transform` 一つを登録できます。`Engine<T>.TryGetPosition` はその Transform からも位置を読み出します。同じ型ファミリーの Transform と個別の位置・回転・スケールを同一のアーキタイプに登録すると、ビルド時に `SYSGEN045` が出ます。異なる座標精度の間では `Space<T>.ConvertTransform` などの明示変換を使います。変換結果は `Exact`、`Rounded`、`OutOfRange`、`NonFinite` のいずれかで、失敗時は構造体全体が `default` になります。既存のゲーム実行時の姿勢と物理は引き続き `Entities.Transform` と固定小数点プロファイルを使います。
+`AIGameEngine.Numerics.Space<T>` は、Right、Up、Forward の論理座標を型 `T` で保持する値型の集合です。閉じた `Space<T>.Position` は `T` ごとに独立した ECS コンポーネントとして登録され、スナップショットにも型引数が記録されます。位置・回転・スケールをまとめて保存する場合は、`Space<T>.Transform` 一つを登録できます。`Engine<T>.TryGetPosition` はその Transform からも位置を読み出します。同じ型ファミリーの Transform と個別の位置・回転・スケールを同一のアーキタイプに登録すると、ビルド時に `SYSGEN045` が出ます。異なる座標精度の間では `Space<T>.ConvertTransform` などの明示変換を使います。変換結果は `Exact`、`Rounded`、`OutOfRange`、`NonFinite` のいずれかで、失敗時は構造体全体が `default` になります。既存のゲーム実行時の姿勢と物理は引き続き `Entities.Transform` と固定小数点プロファイルを使います。
 
 ゲームの `Entities.Transform` を登録した独立シミュレーションでは、`Engine<LogicalScalar>.TryGetPosition` でゲームと同じ固定小数点の位置を取得できます。一つのエンティティに `Entities.Transform` と `Space<LogicalScalar>` の `Position`、`Rotation`、`Scale`、`Transform` のいずれかを併置すると、同じ姿勢に二つの正本ができるため `SYSGEN045` を報告します。
 
@@ -298,8 +298,8 @@ dotnet run --project tests/StudioDesktopProbe -- --studio-demo
 dotnet run --project tests/StudioDesktopProbe -- --studio-window
 dotnet build tests/InstancingProbe/InstancingProbe.csproj
 python -B tests/instancing_smoke.py
-python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates
-python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates --build --play
+python -B tests/mcp_smoke.py --assets G:\GitHub\AIGameEngine\Templates
+python -B tests/mcp_smoke.py --assets G:\GitHub\AIGameEngine\Templates --build --play
 ```
 
 `AuthoringTests` は元ファイルの監視を、Blender と同じ一時ファイルからの置き換え保存で確かめます。`--asset-reimport` は Blender を使わずに glTF を書き換え、Studio を閉じていた間の保存と、開いている間の保存が自動で取り込まれることを画面から確かめます。`--asset-references` は配置済みのメッシュの名前を元ファイルで変え、確認待ちの表示、提案どおりの置き換え、「変更しない」の扱いを確かめます。`--component-forms` は割り当て表とパーティクルの欄で値を変え、変えた項目だけが保存されることと、範囲外の値を保存しないことを確かめます。プレビューの点が共通の計算と同じ時刻・並び順で描かれることも確かめます。`--studio-ui` は、キーボードだけでの選択・編集・名前の変更・保存、文字の大きさ、C# の型から作る詳細の欄、ビルドに失敗したときの表示を確かめます。`--studio-ui-games=<フォルダー>` にビルド済みのゲームが 1 つ入ったフォルダーを渡すと、全部の物の詳細を開いて確かめます。`--studio-demo` は、本物の窓を出し、エンジンのデモを一覧から開いて実行し、箱と人形が描かれることを確かめます。`--studio-window` は、窓の上段で、つかむ場所、最大化、最小化、閉じるが動くことを確かめます。`instancing_smoke.py` は同じデモを窓なしで動かし、まとめて描いた絵が、裏返した物も含めて 1 つずつ描いた絵と一致することを確かめます。`AuthoringTests` の `ParticleSimulation` は、共通にした計算が以前のゲーム側の式とビット単位で一致することを確かめます。

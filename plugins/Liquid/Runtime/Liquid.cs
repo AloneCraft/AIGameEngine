@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// 箱の中で押し合う水。<see cref="LiquidSource"/> を箱の中に置くと、そこから水が注がれる。初めから入れておくこともできる。

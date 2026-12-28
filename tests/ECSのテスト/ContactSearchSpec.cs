@@ -1,8 +1,8 @@
 using System.Buffers;
 using System.Text.Json;
-using CSharpGameEngine.Execution;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Execution;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>触れている組を複数のスレッドで探しても、1 本で探したときと同じ結果になること。</summary>
 [Collection(nameof(RowSchedulerSpec))]
 public sealed class ContactSearchSpec {

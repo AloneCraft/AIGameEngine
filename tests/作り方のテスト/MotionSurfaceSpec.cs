@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Recipes.Cook;
+using AIGameEngine.Recipes.Cook;
 
-namespace CSharpGameEngine.Recipes.Tests;
+namespace AIGameEngine.Recipes.Tests;
 
 /// <summary>動く点から求め直した、面の向き。</summary>
 public sealed class MotionSurfaceSpec {

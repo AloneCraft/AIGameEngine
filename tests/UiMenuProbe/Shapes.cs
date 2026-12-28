@@ -2,10 +2,10 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
 namespace UiMenuProbe;
 /// <summary>
 /// 環境変数 <c>UI_SHAPES</c> に見た目ファイルの名前を書くと、<c>Assets/形</c> のその見た目で画面を出す。<c>UI_PROBE</c> と一緒に使う。

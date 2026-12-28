@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace WaterBodyProbe;
 /// <summary>水を読む入口を、試験から使えるようにする。</summary>
 [SystemPhase(SystemPhase.PostPhysics)]

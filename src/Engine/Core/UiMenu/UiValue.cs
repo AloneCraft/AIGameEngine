@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Numerics;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>繰り返しの行の元。ECS を知らないここでは、Entity を番号と世代の組で表す。</summary>
 public readonly record struct UiRow(int Number,uint Generation);
 /// <summary>読んだ値の種類。<see cref="Whole"/> より前は、読めなかった理由。</summary>

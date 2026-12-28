@@ -1,9 +1,9 @@
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Graphics.D3D12;
-using CSharpGameEngine.Platform.Windows;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.EditorPreview.Host;
+using AIGameEngine.Contracts;
+using AIGameEngine.Graphics.D3D12;
+using AIGameEngine.Platform.Windows;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.EditorPreview.Host;
 /// <summary>One isolated snapshot; owns a hidden surface and never starts a game/editor world.</summary>
 internal static class AssetThumbnailWorker {
     internal static void Run(string RequestPath,string OutputPath){
@@ -24,7 +24,7 @@ internal static class AssetThumbnailWorker {
     internal static PixelReadbackResult Render(AssetThumbnailRequest Request,GraphicsDeviceOptions?AdapterOptions){
         if(Request.Scene is null){ throw new InvalidDataException("Image thumbnails belong to the Cook worker."); }
         var Edge=Request.MaxEdge;
-        using var Surface=new Win32Window(new(){Title="CSharpGameEngine Asset Thumbnail",Width=Edge,Height=Edge,Visible=false,IgnoreDeviceInput=true});
+        using var Surface=new Win32Window(new(){Title="AIGameEngine Asset Thumbnail",Width=Edge,Height=Edge,Visible=false,IgnoreDeviceInput=true});
         using var Session=RenderPreviewRenderSession.Open(new(){RequestId=Guid.NewGuid(),SessionId=Guid.NewGuid(),Sequence=1,Command=RenderPreviewHostCommand.Open,
             SurfaceHandle=(long)Surface.Handle,Width=Edge,Height=Edge,ShaderArtifactPath=Request.ShaderArtifactPath,Scene=Request.Scene},AdapterOptions);
         // プレビューレベル（Studio の部屋など）の照明・背景を適用してから描く。なければ従来の既定の見た目。
@@ -47,5 +47,5 @@ internal static class AssetThumbnailWorker {
         if(Frame.Format==RenderPixelFormat.Bgra8Unorm){ for(var I=0;I<Pixels.Length;I+=4){ (Pixels[I],Pixels[I+2])=(Pixels[I+2],Pixels[I]); } }
         return Pixels;
     }
-    internal static byte[]Encode(int Width,int Height,byte[]Pixels)=>CSharpGameEngine.Tools.Imaging.ThumbnailPng.Encode(Width,Height,Pixels);
+    internal static byte[]Encode(int Width,int Height,byte[]Pixels)=>AIGameEngine.Tools.Imaging.ThumbnailPng.Encode(Width,Height,Pixels);
 }

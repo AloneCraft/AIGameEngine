@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 /// <summary>
 /// glTF シーングラフから展開した、描画可能要素またはライトのインスタンス。<see cref="WorldTransform"/> は SharpGLTF の Node.WorldMatrix と

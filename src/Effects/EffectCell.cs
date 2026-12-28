@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>立体の格子の、目 1 つの場所。R・U・F は世界の軸の向きに数える番号である。</summary>
 public struct EffectCell {

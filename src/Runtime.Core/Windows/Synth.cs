@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Audio;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 数値から音を作る。同じ Entity の <see cref="AudioSource"/> が、作った音を鳴らす（音量・場所・繰り返しはそちらで決める）。
 /// 値を変えると、すぐ作り直す。

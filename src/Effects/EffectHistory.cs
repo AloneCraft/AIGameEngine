@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// 時刻を外から決める効果の、進めた刻みの記録。GPU の置き場は、間を空けて写しを取っておく。

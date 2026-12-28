@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>描く段が返す、帯の 1 点。同じ物から生まれた粒を、生まれた順につなぎ、光を足す 1 本の帯にする。</summary>
 public struct EffectRibbon(Vector3 Position,float Width,Vector3 Color,float Opacity=1f) {

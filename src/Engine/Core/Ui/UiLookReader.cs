@@ -1,6 +1,6 @@
 using System.Text.Json;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>飾りの場所。<paramref name="Children"/> は、中に飾りを入れていれば、その項目の場所。</summary>
 internal readonly record struct UiDecorPlace(SourceLocation Location,SourceLocation?Children);
 /// <summary>鍵 1 つの中身を、値までの道と値の組に平らにした物。</summary>

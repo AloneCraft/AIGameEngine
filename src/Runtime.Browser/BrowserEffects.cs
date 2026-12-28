@@ -1,9 +1,9 @@
 using System.Buffers;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Runtime.Browser;
+namespace AIGameEngine.Runtime.Browser;
 
 /// <summary>
 /// 効果の計算の順番を、数の列に書く。<c>effects.js</c> がこの列を読んで WebGPU を呼ぶ。

@@ -1,6 +1,6 @@
-using CSharpGameEngine.Spatial.Abstractions;
+using AIGameEngine.Spatial.Abstractions;
 
-namespace CSharpGameEngine.Spatial.Unreal;
+namespace AIGameEngine.Spatial.Unreal;
 
 /// <summary>
 /// Unreal 互換の物理マッピング：R=+Y、U=+Z、F=+X、左手系 (Docs/Specifications/Spatial-RUF.md の「Unreal互換」を参照)。<see cref="ToXyz"/>/<see cref="FromXyz"/> は固定の成分並べ替えであり、分岐も割り当てもない。

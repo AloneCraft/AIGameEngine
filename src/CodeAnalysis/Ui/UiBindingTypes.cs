@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Ui;
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>画面ファイルに書いた名前から、C# の型とその項目を探す。</summary>
 internal sealed class UiBindingTypes(Compilation Compilation) {
-    private const string EngineNamespace="CSharpGameEngine";
+    private const string EngineNamespace="AIGameEngine";
     private readonly Dictionary<string,ImmutableArray<INamedTypeSymbol>>Found=new(StringComparer.Ordinal);
     private INamedTypeSymbol[]?AllStructs;
 
@@ -59,7 +59,7 @@ internal sealed class UiBindingTypes(Compilation Compilation) {
     }
     private static bool IsRelevantAssembly(IAssemblySymbol Assembly){
         if(Assembly.Name is "Entities" or "Contracts" or "Numerics" or "World" or "Engine" or "Physics" or "Runtime.Core"){ return true; }
-        if(Assembly.Name.StartsWith("AIGameEngine",StringComparison.Ordinal)||Assembly.Name.StartsWith("CSharpGameEngine",StringComparison.Ordinal)){ return true; }
+        if(Assembly.Name.StartsWith("AIGameEngine",StringComparison.Ordinal)||Assembly.Name.StartsWith("AIGameEngine",StringComparison.Ordinal)){ return true; }
         return Assembly.GetAttributes().Any(static Attr=>Attr.AttributeClass?.Name is "EcsSystemAssemblyAttribute" or "EcsRegisteredComponentAttribute");
     }
     private static void CollectNamedTypes(INamespaceSymbol Space,string Name,List<INamedTypeSymbol>Results){

@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// 生成されたゲーム／テスト固有の Archetype ストレージ・構造変更再生・スナップショット・空間同期を

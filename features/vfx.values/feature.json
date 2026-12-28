@@ -33,7 +33,7 @@
     "src/Runtime/Effects",
     "src/CodeAnalysis/EffectSystemEmitter.cs",
     "tools/Cge/ShaderGraph/EffectBuild.cs",
-    "build/CSharpGameEngine.Effects.targets",
+    "build/AIGameEngine.Effects.targets",
     "tools/UnrealImport/EffectScenes.cs",
     "tools/UnrealImport/Effects",
     "tools/UnrealImport/Niagara.cs",

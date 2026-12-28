@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>
 /// 並べる計算に使う値。状態の無い鍵だけから作るので、選んでも、押しても変わらない。描く時だけに使う値は <see cref="UiLayer"/> が持つ。
 /// 項目の中の部品（<c>label</c> など）も、1 つずつこの形で持つ。

@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui.Cli;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui.Cli;
 /// <summary>前の形式 <c>cge-ui-theme/1</c> の検査。<see cref="UiTheme"/> が読めない値を、行を付けて返す。段階 7 で、形式と一緒に消す。</summary>
 internal static class UiOldLook {
     /// <summary>前の形式なら、<c>schema</c> の場所。</summary>

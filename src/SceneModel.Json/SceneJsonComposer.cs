@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneAnalysis.Json;
 /// <summary>
 /// ほかの場面から部品として使える場面の一覧。名前は <c>namespace.className</c>。同じ名前のファイルが複数あるときは、
 /// 生成器と同じく、パス順で最初の物を使う（SCENE207 が残りを報告する）。

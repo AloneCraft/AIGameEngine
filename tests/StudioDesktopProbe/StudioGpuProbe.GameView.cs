@@ -108,7 +108,7 @@ internal sealed partial class StudioGpuProbe {
     private async Task CheckRunNow(){
         var Picture=Path.Combine(Output,"now.png");
         // 3D 画面の版は、この環境変数を持たないので書かない。
-        void Save(int Value)=>File.WriteAllText(this.Broken,"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeMarks:ISystem{private static int Count;public void Update(ref Transform Place){"
+        void Save(int Value)=>File.WriteAllText(this.Broken,"namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeMarks:ISystem{private static int Count;public void Update(ref Transform Place){"
             +"if(System.Environment.GetEnvironmentVariable(\"STUDIO_PROBE_MARK\") is { } Mark&&System.Threading.Interlocked.Increment(ref Count)==1){System.IO.File.WriteAllText(Mark,\""+Value+"\");}}}\n");
         Save(0);
         // 冷えたコンパイラーの最初の 1 回は、コアが少ないと 1 分を超える。ここで確かめるのは、その後の速さ。
@@ -561,7 +561,7 @@ internal sealed partial class StudioGpuProbe {
         }finally{File.Delete(First);File.Delete(Second);}
         await this.Calm("ファイルを消した後、合いません。");
         // 最初に描くときに失敗する版。前の版を描き続け、同じ中身を保存し直しても、知らせを消さない。
-        const string Fails="namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeFails:ISystem{public void Update(ref Transform Place)=>throw new System.InvalidOperationException(\"probe-first-draw\");}\n";
+        const string Fails="namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeFails:ISystem{public void Update(ref Transform Place)=>throw new System.InvalidOperationException(\"probe-first-draw\");}\n";
         File.WriteAllText(this.Broken,Fails);
         await this.Until(()=>this.Notice.Contains("新しい版を始められない",StringComparison.Ordinal),60,"最初の描画で失敗したことを知らせません。");
         Require(this.Pictured&&this.ViewProcess==Process,"最初の描画で失敗したら、前の版の絵が消えました。");
@@ -592,7 +592,7 @@ internal sealed partial class StudioGpuProbe {
         File.WriteAllText(this.Broken,"namespace Walk;\npublic struct StudioProbePart{public int Amount=8;public StudioProbePart(){}}\n");
         await this.Calm("描画のプロセスが落ちた後、保存しても戻りません。");
         // 描く処理が終わらない版。直して保存すれば、返事を待つ時間の上限を待たずに戻る。
-        File.WriteAllText(this.Broken,"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeEndless:ISystem{public void Update(ref Transform Place){while(true){}}}\n");
+        File.WriteAllText(this.Broken,"namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeEndless:ISystem{public void Update(ref Transform Place){while(true){}}}\n");
         await this.Until(()=>this.Notice.Contains("新しい版を読み込んでいます",StringComparison.Ordinal),40,"差し替えに時間がかかっていることを知らせません。");
         await Task.Delay(1000);
         Require(this.Pictured,"差し替えを待つ間に、前の絵が消えました。");
@@ -601,7 +601,7 @@ internal sealed partial class StudioGpuProbe {
         await this.Calm("終わらない処理を直して保存しても、戻りません。");
         Console.WriteLine($"終わらない処理を直してから、新しい版になるまで {Stuck.Elapsed.TotalSeconds:0.0} 秒");
         // 始まって少したってから終わらなくなる版。差し替えは済んでいるので、返事を待っている版はない。
-        static string Draws(string Body)=>"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeDraws:ISystem{private static int Count;public void Update(ref Transform Place){"+Body+"}}\n";
+        static string Draws(string Body)=>"namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeDraws:ISystem{private static int Count;public void Update(ref Transform Place){"+Body+"}}\n";
         File.WriteAllText(this.Broken,Draws("if(++Count>2000){while(true){}}"));
         await this.Until(()=>this.Is("ViewSwapping"),40,"新しい版を頼みません。");
         var Same=0;

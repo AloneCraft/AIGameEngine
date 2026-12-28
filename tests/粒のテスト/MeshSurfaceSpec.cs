@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>粒を出すための、形の表面。</summary>
 public sealed class MeshSurfaceSpec {

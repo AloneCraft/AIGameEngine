@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering.Streaming;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering.Streaming;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 世界の中に立つ、厚みのある文字。+F へ向かって見ると正しく読める。照明と影を受け、ほかの物に隠れる。色と質感は同じ Entity の <see cref="PrimitiveMaterial"/> で決める。
 /// 文字列を変えると形を作り直す。毎フレーム変わる長い文には <see cref="ScreenText"/> のほうが軽い。光る材質にすると、文字の表面だけが光る。

@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Geometry;
+using AIGameEngine.Rendering;
 using Xunit;
 public sealed class PrimitiveUvSpec {
     public static TheoryData<string>Shapes=>["Plane","Box","Sphere","Cylinder","Cone","Torus","Disk","Capsule"];

@@ -1,5 +1,5 @@
 using System.Xml.Linq;
-using CSharpGameEngine.ProjectTemplates;
+using AIGameEngine.ProjectTemplates;
 
 namespace AIGameEngine.Authoring;
 

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Behaviour;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Behaviour;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>状態木と時間割の読み方。</summary>
 public sealed class BehaviourSpec {
     private static LogicalScalar S(double Value)=>LogicalScalar.FromSingle((float)Value);

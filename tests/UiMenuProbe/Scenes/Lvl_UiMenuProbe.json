@@ -9,17 +9,17 @@
     "name": "Level",
     "components": [
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.SkyAtmosphere",
+        "type": "AIGameEngine.Runtime.Lighting.SkyAtmosphere",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "type": "AIGameEngine.Runtime.Lighting.SkyLight",
         "members": {
           "Intensity": 1
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume",
         "members": {
           "BloomIntensity": 0
         }
@@ -31,7 +31,7 @@
         "name": "Wall",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -46,13 +46,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Box"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
             "members": {
               "ColorR": 0.6,
               "ColorG": 0.6,
@@ -68,7 +68,7 @@
         "name": "Red",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": -7,
@@ -90,13 +90,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Box"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
             "members": {
               "ColorR": 0.9,
               "ColorG": 0.05,
@@ -111,7 +111,7 @@
         "name": "Green",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": -3.5,
@@ -133,13 +133,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Box"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
             "members": {
               "ColorR": 0.05,
               "ColorG": 0.8,
@@ -154,7 +154,7 @@
         "name": "Sun",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Rotation": {
                 "EulerRuf": {
@@ -166,7 +166,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "type": "AIGameEngine.Runtime.Lighting.DirectionalLight",
             "members": {
               "Color": {
                 "R": 1,
@@ -186,7 +186,7 @@
         "name": "Camera",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -196,7 +196,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "type": "AIGameEngine.Runtime.Windows.Camera",
             "members": {
               "Active": true,
               "Projection": "Orthographic",
@@ -219,11 +219,11 @@
             "members": {}
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.UiInput",
+            "type": "AIGameEngine.Runtime.Windows.UiInput",
             "members": {}
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.UiScreen",
+            "type": "AIGameEngine.Runtime.Windows.UiScreen",
             "members": {
               "Screen": "Assets/UI/メニュー.cgeui",
               "Look": "Assets/UI/標準.cgeuitheme"

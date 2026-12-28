@@ -1,15 +1,15 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.World;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.World;
 namespace RestoreProbe;
 /// <summary>場面に名前を付け、確認で作る物の部品の組を教える。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
@@ -21,7 +21,7 @@ internal struct Kinds:ISystem {
     public void Spawn(ref Transform Transform,ref StreamedScene Scene,ref StreamedSceneRuntime Runtime){}
     public void Spawn(ref Transform Transform,ref StreamingSource Source){}
     public void Spawn(ref Transform Transform,ref SkeletalMesh Mesh,ref SkeletalMeshRuntime Runtime,ref Ragdoll Ragdoll,ref RagdollRuntime Bones){}
-    public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity,ref CSharpGameEngine.Runtime.Physics.Joint Joint,ref JointState Memory){}
+    public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity,ref AIGameEngine.Runtime.Physics.Joint Joint,ref JointState Memory){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity){}
     public void Spawn(ref Transform Transform,ref ParticleBurst Burst,ref ParticleBurstRuntime Runtime){}
     public void Spawn(ref Transform Transform,ref ParticleEmitter Emitter,ref ParticleEmitterRuntime Runtime){}
@@ -278,7 +278,7 @@ internal static class Probe {
     }
     private static Entity Door(Session Session,LogicalScalar Break,PhysicsVelocity Velocity)=>Session.World.Create(At(0),new Collider { Shape=ColliderShape.Box,HalfExtents=new(1,1,LogicalScalar.FromRatio(1,10)) },
         new RigidBody { GravityFactor=0,AllowSleep=false },new PhysicsRotation { Value=LogicalQuaternion.Identity },Velocity,
-        new CSharpGameEngine.Runtime.Physics.Joint { Type=JointType.Hinge,Limited=true,MinimumAngle=-1,MaximumAngle=1,MotorForce=Break>0?0:100,MotorTurnRate=1,BreakForce=Break },new JointState());
+        new AIGameEngine.Runtime.Physics.Joint { Type=JointType.Hinge,Limited=true,MinimumAngle=-1,MaximumAngle=1,MotorForce=Break>0?0:100,MotorTurnRate=1,BreakForce=Break },new JointState());
     private static JointState Joint(Session Session,Entity Entity){ Assert(Session.World.TryGetComponent(Entity,out JointState Joint),"関節がない");return Joint; }
     private static void Hinge(Session Session){
         var Door=Probe.Door(Session,0,PhysicsVelocity.Zero);

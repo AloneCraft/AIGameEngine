@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.SceneAnalysis;
+using AIGameEngine.SceneAnalysis;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// <c>[assembly: EcsSystemAssembly]</c> が付与された外部アセンブリから検出された <c>ISystem</c>・
@@ -83,8 +83,8 @@ internal readonly struct ExternalEcsDiscovery(
 }
 
 internal static class ExternalSystemCollector {
-    internal const string SystemAssemblyAttributeMetadataName="CSharpGameEngine.Contracts.EcsSystemAssemblyAttribute";
-    internal const string RegisteredComponentAttributeMetadataName="CSharpGameEngine.Contracts.EcsRegisteredComponentAttribute";
+    internal const string SystemAssemblyAttributeMetadataName="AIGameEngine.Contracts.EcsSystemAssemblyAttribute";
+    internal const string RegisteredComponentAttributeMetadataName="AIGameEngine.Contracts.EcsRegisteredComponentAttribute";
 
     internal static ExternalEcsDiscovery Collect(
         Compilation Compilation,

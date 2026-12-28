@@ -1,15 +1,15 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>外部参照アセンブリの [assembly: EcsSystemAssembly] / [assembly: EcsRegisteredComponent] 検出を検証する。</summary>
 public sealed class ExternalSystemDiscoverySpec {
     [Fact,Trait("Category","Unit")]
     public void DiscoversExternalSystemsAndSpawnArchetypesFromAnnotatedAssembly(){
         const string LibrarySource="""
-            using CSharpGameEngine.Contracts;
-            using CSharpGameEngine.Entities;
+            using AIGameEngine.Contracts;
+            using AIGameEngine.Entities;
             [assembly: EcsSystemAssembly]
             [assembly: EcsRegisteredComponent(typeof(ExternalLib.ExtraTag))]
             namespace ExternalLib;
@@ -25,7 +25,7 @@ public sealed class ExternalSystemDiscoverySpec {
             }
             """;
         const string UnmarkedSource="""
-            using CSharpGameEngine.Entities;
+            using AIGameEngine.Entities;
             namespace PlainLib;
             public struct IgnoredComp { public int Value; }
             [SystemPhase(SystemPhase.FixedSimulation)]
@@ -34,7 +34,7 @@ public sealed class ExternalSystemDiscoverySpec {
             }
             """;
         const string GameSource="""
-            using CSharpGameEngine.Entities;
+            using AIGameEngine.Entities;
             namespace Sample;
             public struct LocalComp { public int Value; }
             [SystemPhase(SystemPhase.FixedSimulation)]

@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>グラフが受け取る部品 1 つ。</summary>
 internal sealed class BehaviorPart(int Index,string TypeFullyQualifiedName) {

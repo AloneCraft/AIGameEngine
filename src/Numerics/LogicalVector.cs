@@ -1,6 +1,6 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 public readonly record struct LogicalQuaternion(LogicalScalar R,LogicalScalar U,LogicalScalar F,LogicalScalar W) {
-    public LogicalQuaternion([CSharpGameEngine.Contracts.Angle(CSharpGameEngine.Contracts.AngleUnit.Radians)]Logical.Vector3 EulerRuf):this(FromEulerRuf(EulerRuf),0){ }
+    public LogicalQuaternion([AIGameEngine.Contracts.Angle(AIGameEngine.Contracts.AngleUnit.Radians)]Logical.Vector3 EulerRuf):this(FromEulerRuf(EulerRuf),0){ }
     private LogicalQuaternion(LogicalQuaternion Value,byte _):this(Value.R,Value.U,Value.F,Value.W){ }
     public static LogicalQuaternion Identity=>new(LogicalScalar.Zero,LogicalScalar.Zero,LogicalScalar.Zero,LogicalScalar.One);
     public LogicalScalar LengthSquared=>this.R*this.R+this.U*this.U+this.F*this.F+this.W*this.W;

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// サーフェスキャッシュのカードアトラス（ADR-0078/M0111）。<see cref="MinimumCardTexels"/> から <see cref="PageTexels"/> まで、辺の
 /// 長さが2の累乗であるカードを、<see cref="PageTexels"/>^2 のページにサイズごとに格納する。割り当てと解放は最悪でも O(ページ数) で、断片化解消は不要。最後のカードが解放さ
@@ -99,7 +99,7 @@ internal static class LumenObjectGrid {
     /// 物の箱から、どれだけ離れたマスまで入れるか（m）。Lumen.hlsl の TraceSurface は、グローバル距離場で見つけた点から
     /// 1.5 ボクセル（少なくとも 0.3 m）以内の物を探す。<paramref name="Reach"/> は、カメラから箱のいちばん遠い所までの、軸ごとの長さ。
     /// </summary>
-    internal static float Margin(in CSharpGameEngine.Rendering.GlobalDistanceFieldSettings Field,Vector3 Reach){
+    internal static float Margin(in AIGameEngine.Rendering.GlobalDistanceFieldSettings Field,Vector3 Reach){
         var Voxel=Field.VoxelSizeMeters;
         var Far=MathF.Max(Reach.X,MathF.Max(Reach.Y,Reach.Z));
         for(var Level=1;Level<Field.ClipmapCount&&Far>Voxel*(Field.Resolution/2-2);Level++){

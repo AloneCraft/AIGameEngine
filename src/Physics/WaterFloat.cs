@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Entities;
-using static CSharpGameEngine.Runtime.Physics.Fixed64Math;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Entities;
+using static AIGameEngine.Runtime.Physics.Fixed64Math;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>ある地点の水。高さは剛体の重心から見た値、流れは m/s、重さは kg/m³ を 1000 で割った値、抵抗は 1 秒あたり。</summary>
 public readonly record struct WaterColumn(Fixed64 Level,Fixed64 FlowR,Fixed64 FlowF,Fixed64 Density,Fixed64 Drag);
 /// <summary>剛体のまわりの水を答える物。場所と高さは、剛体の重心から見た値。</summary>

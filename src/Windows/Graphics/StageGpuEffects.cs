@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Rendering;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
@@ -10,7 +10,7 @@ using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.D3D12_ROOT_PARAMETER_TYPE;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 internal unsafe delegate void RetireResource(ID3D12Resource*Resource);
 /// <summary>
 /// GPU だけで進める粒子（GpuParticles.hlsl）と、煙と炎の箱（GasVolume.hlsl）。主な景色を描いた後、混ぜる表面を描く前に進める。

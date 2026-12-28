@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Numerics;
 
-namespace CSharpGameEngine.Recipes;
+namespace AIGameEngine.Recipes;
 
 /// <summary>
 /// 計算済みの、点の動き（<c>.cgemotion</c>）。形の三角形は変わらず、点だけが動く。

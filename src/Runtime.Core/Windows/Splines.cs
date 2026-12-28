@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 点を順に通る滑らかな曲線。直接の子に付けた <see cref="SplinePoint"/> をつなぐ。点を動かすと曲線も変わる。
 /// 曲線に沿って動かすには <see cref="SplineFollower"/>、形を作るには <see cref="SplineMesh"/> を使う。

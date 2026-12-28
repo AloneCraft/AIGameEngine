@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class SimulationMeasurementSpec {
     [Fact,Trait("Category","Unit")]
@@ -100,12 +100,12 @@ public sealed class SimulationMeasurementSpec {
     public void RecordsEachFrameOfTheGeneratedLoop(){
         using TrackedLoop Loop=new();
         Loop.World.Create(new Tracked());
-        CSharpGameEngine.Execution.FrameRecorder Recorder=new();
+        AIGameEngine.Execution.FrameRecorder Recorder=new();
         Loop.World.Measurement=new SimulationMeasurement(MeasuresTimes:false,HashesTicks:false,Recorder);
         for(var Index=0;Index<3;Index++){ Loop.Tick(); }
 
         System.Buffers.ArrayBufferWriter<byte>Output=new();
-        Recorder.Write(Output,1,CSharpGameEngine.Generated.GeneratedSerialReasons.Create());
+        Recorder.Write(Output,1,AIGameEngine.Generated.GeneratedSerialReasons.Create());
         using var Json=System.Text.Json.JsonDocument.Parse(Output.WrittenMemory);
         var Sections=Json.RootElement.GetProperty("sections").EnumerateArray().ToArray();
         var Tracked=Assert.Single(Sections,static S=>S.GetProperty("name").GetString()!.EndsWith(".TrackedSystem",StringComparison.Ordinal));

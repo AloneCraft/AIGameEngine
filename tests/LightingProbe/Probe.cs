@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace LightingProbe;
 /// <summary>
 /// 環境変数 <c>LIGHTING_PROBE</c> で、置く物とカメラの場所を選ぶ。無ければ <c>room-point</c>。

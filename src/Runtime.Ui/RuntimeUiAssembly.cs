@@ -1,5 +1,5 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Windows;
 
 [assembly: EcsSystemAssembly]
 [assembly: EcsRegisteredComponent(typeof(UiInput))]

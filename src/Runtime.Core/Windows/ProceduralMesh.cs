@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 計算で作った形を描く Entity。<see cref="Transform"/> と一緒に付ける。色と質感は、同じ Entity の <see cref="SurfaceMaterial"/> か <see cref="PrimitiveMaterial"/> で決める。
 /// 当たりは付かないので、要るときは <c>Collider</c> を別に置く。

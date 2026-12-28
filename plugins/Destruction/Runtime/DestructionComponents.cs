@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Destruction;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Destruction;
 /// <summary>破壊時にも位置を保つ <see cref="Destructible"/> の破片（UE のアンカーフィールド）。</summary>
 public enum DestructibleAnchor:byte {
     /// <summary>None：オブジェクトが壊れると、すべての破片が落下する。</summary>

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 public sealed class ImportedScene {
     public required IReadOnlyList<ImportedSceneNode>Nodes { get; init;}

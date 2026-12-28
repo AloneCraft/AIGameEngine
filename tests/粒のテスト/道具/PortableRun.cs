@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>持ち運び版の環境。</summary>
 public enum PortableDevice {

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>
 /// 行ごとの処理を回すループ 1 つ。生成器が、並列にしてよいと確かめたシステムと構成の組ごとに 1 つ作る。

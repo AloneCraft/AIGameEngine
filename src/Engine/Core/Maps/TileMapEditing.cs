@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Maps;
+namespace AIGameEngine.Maps;
 /// <summary>
 /// 地図を編集する操作と、元に戻す・やり直す。1 回のドラッグは <see cref="Begin"/> から <see cref="End"/> までが 1 手になる。
 /// 画面に依存しないので、エディタの操作は試験でそのまま呼べる。

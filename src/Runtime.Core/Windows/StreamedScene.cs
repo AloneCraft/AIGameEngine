@@ -1,7 +1,7 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 近づくと場面を読み込み、離れると片付ける場所。読み込んだ場面の根は、この Entity の場所に置く。
 /// 名前は、始めに <see cref="SceneStreaming.Register{TScene}"/> で場面と結び付ける。
@@ -45,7 +45,7 @@ public struct StreamedSceneLoad {
 /// <summary>場面の名前と、読み込んだ物の対応。System の引数に <c>SceneStreaming Streaming</c> と書く。</summary>
 [EngineService]
 public sealed class SceneStreaming {
-    private delegate SceneInstance Place(CSharpGameEngine.Entities.World World,Logical.Vector3 Position);
+    private delegate SceneInstance Place(AIGameEngine.Entities.World World,Logical.Vector3 Position);
     private readonly Dictionary<string,Place>Scenes=new(StringComparer.Ordinal);
     /// <summary>このフレームの <see cref="StreamedSceneLoad"/> を、印の Entity から引く表。正本は ECS にあり、毎フレーム作り直す。</summary>
     private readonly Dictionary<Entity,(SceneInstance Instance,Entity Record,bool Seen)>Loaded=[];
@@ -57,7 +57,7 @@ public sealed class SceneStreaming {
     /// <summary>今、読み込まれている場面の数。</summary>
     public int LoadedCount=>this.Loaded.Count;
     /// <summary>場面 <typeparamref name="TScene"/> を <paramref name="Name"/> で読み込めるようにする。</summary>
-    public void Register<TScene>(string Name)where TScene:ISpawnableScene=>this.Scenes[Name]=static(CSharpGameEngine.Entities.World World,Logical.Vector3 Position)=>TScene.InstantiateDeferredAt(World,Position);
+    public void Register<TScene>(string Name)where TScene:ISpawnableScene=>this.Scenes[Name]=static(AIGameEngine.Entities.World World,Logical.Vector3 Position)=>TScene.InstantiateDeferredAt(World,Position);
     internal bool Knows(string Name)=>Name is not null&&this.Scenes.ContainsKey(Name);
     internal void Begin(){
         this.Loaded.Clear();

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using Target=CSharpGameEngine.Rendering.ShadowRange;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Rendering;
+using Target=AIGameEngine.Rendering.ShadowRange;
+namespace AIGameEngine.Entities.Tests;
 public sealed class ShadowRangeSpec {
     [Fact,Trait("Category","Unit")]public void Intersects(){
         var Unit=new Target(Matrix4x4.CreateOrthographicOffCenter(0f,1f,0f,1f,0f,10f));

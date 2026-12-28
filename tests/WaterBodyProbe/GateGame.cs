@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace WaterBodyProbe;
 /// <summary>当たりのある物を置いただけのゲームで、選んだ層の物だけが水をせき止め、動かせるかを測る。</summary>
 internal static class GateGame {

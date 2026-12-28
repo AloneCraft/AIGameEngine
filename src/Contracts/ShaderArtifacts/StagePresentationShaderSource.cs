@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.ShaderArtifacts;
+namespace AIGameEngine.ShaderArtifacts;
 
 /// <summary>
 /// DXC の前にすべての Stage 翻訳単位へ追加する、エンジン所有のプレゼンテーション用エントリー。

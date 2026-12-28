@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
 namespace MaterialProgramProbe;
 /// <summary>同じ見た目を、部品の値だけでも作れる物。環境変数 MATERIAL_PROBE が plain なら、計算を外して部品の値で描く。</summary>
 public struct Compared;

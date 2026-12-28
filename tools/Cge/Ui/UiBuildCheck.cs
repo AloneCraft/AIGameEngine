@@ -1,12 +1,12 @@
 using System.Text.Json;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui.Cli;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui.Cli;
 /// <summary>
 /// <c>Cge ui build</c>：ゲームのビルドの途中で、画面と見た目を全部調べる。型とイベントの名前は、同じビルドのソース生成器が調べる。
 /// 画面と見た目の組は、場面の <c>UiScreen</c> から決める。C# だけで作る組は分からないので、画面と見た目を別々に調べる。
 /// </summary>
 internal static class UiBuildCheck {
-    private const string ScreenType="CSharpGameEngine.Runtime.Windows.UiScreen",Code="CGEUI001",AssetsFolder="Assets/";
+    private const string ScreenType="AIGameEngine.Runtime.Windows.UiScreen",Code="CGEUI001",AssetsFolder="Assets/";
     private static readonly JsonDocumentOptions SceneFormat=new() { CommentHandling=JsonCommentHandling.Skip,AllowTrailingCommas=true };
 
     /// <param name="List">1 行に 1 つ、<c>ゲームの中の道|ファイルの場所</c> を書いた一覧。</param>

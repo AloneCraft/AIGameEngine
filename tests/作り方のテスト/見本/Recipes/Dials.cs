@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Recipes;
+using AIGameEngine.Effects;
+using AIGameEngine.Recipes;
 
 namespace Samples;
 

@@ -93,8 +93,8 @@
     "id": "nothing-accepted",
     "breaks": "固定小数点の並びを、保存できない並びとして扱う",
     "file": "src/CodeAnalysis/SnapshotShapeBuilder.cs",
-    "find": "\"CSharpGameEngine.Numerics.FixedScalar`1\"",
-    "replace": "\"CSharpGameEngine.Numerics.FixedScalar\"",
+    "find": "\"AIGameEngine.Numerics.FixedScalar`1\"",
+    "replace": "\"AIGameEngine.Numerics.FixedScalar\"",
     "caughtBy": [
       "accepted-types"
     ]

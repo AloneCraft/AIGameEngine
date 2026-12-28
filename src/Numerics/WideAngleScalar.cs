@@ -1,6 +1,6 @@
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
 using System.Buffers.Binary;
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 /// <summary>数学関数の一時値。保存する数値型を変えず、整数部と粗い設定の作業精度を確保する。</summary>
 internal readonly struct WideAngleScalar(ulong Low,ulong Middle1,ulong Middle2,long High):IFixedMathScalar<WideAngleScalar> {
     private readonly ulong Low=Low;

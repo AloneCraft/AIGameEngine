@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using Target=CSharpGameEngine.Rendering.VirtualShadowMapPlanner;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Rendering;
+using Target=AIGameEngine.Rendering.VirtualShadowMapPlanner;
+namespace AIGameEngine.Entities.Tests;
 public sealed class VirtualShadowMapPlannerSpec {
     private static readonly Vector3 Light=Vector3.Normalize(new(0.3f,1f,0.6f));
     private static VirtualShadowBounds Box(int Id,Vector3 Center,float Half=0.5f)=>new(Id,Center-new Vector3(Half),Center+new Vector3(Half),true,true);

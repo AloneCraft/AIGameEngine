@@ -2,13 +2,13 @@ using System.Numerics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Windows;
 namespace AnimationProbe;
 /// <summary>試験で作る部品の組み合わせを宣言する。</summary>
 internal struct ProbeEntities:ISystem {

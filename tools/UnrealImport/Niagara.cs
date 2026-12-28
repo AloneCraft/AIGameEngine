@@ -10,7 +10,7 @@ namespace AIGameEngine.UnrealImport;
 /// 値が乱数や曲線のときは、線をたどって「寿命の割合 T と、乱数 R の関数」として求める。直せなかった部品は、記録に残す。
 /// </remarks>
 internal sealed class Niagara(Source Source,Convert Convert){
-    private const string Windows="CSharpGameEngine.Runtime.Windows.";
+    private const string Windows="AIGameEngine.Runtime.Windows.";
     /// <summary>粒子の素材から、場面へ。</summary>
     internal SortedDictionary<string,string> Scenes { get; }=new(StringComparer.Ordinal);
     /// <summary>寿命の割合 T（0～1）と、乱数 R（0～1）から決まる値。</summary>
@@ -57,7 +57,7 @@ internal sealed class Niagara(Source Source,Convert Convert){
     }
     /// <summary>素材から場面を作る表。</summary>
     internal void WriteTable(){
-        var Text=new StringBuilder("// tools/UnrealImport が作った。手で直さない。\nnamespace ").Append(Source.Root).Append(".変換;\nusing ").Append(Source.Root).Append(".UE;\ninternal static class 粒子の表{\n    internal static readonly Dictionary<string,Func<世界,CSharpGameEngine.Entities.Entity,CSharpGameEngine.Entities.SceneInstance>> 全部=new(){\n");
+        var Text=new StringBuilder("// tools/UnrealImport が作った。手で直さない。\nnamespace ").Append(Source.Root).Append(".変換;\nusing ").Append(Source.Root).Append(".UE;\ninternal static class 粒子の表{\n    internal static readonly Dictionary<string,Func<世界,AIGameEngine.Entities.Entity,AIGameEngine.Entities.SceneInstance>> 全部=new(){\n");
         foreach(var (Package,Scene) in this.Scenes){ Text.Append("        [\"").Append(Package).Append("\"]=static (世,親)=>世.粒子を作る<global::").Append(Scene).Append(">(親),\n"); }
         var To=Path.Combine(Source.Game,"画面","変換","粒子の表.g.cs");
         Directory.CreateDirectory(Path.GetDirectoryName(To)!);

@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 
-namespace CSharpGameEngine.Recipes.Cook;
+namespace AIGameEngine.Recipes.Cook;
 
 /// <summary>1 点 4 バイト（赤、緑、青、濃さ）の絵を <c>.png</c> に書く。</summary>
 internal static class PngWriter {

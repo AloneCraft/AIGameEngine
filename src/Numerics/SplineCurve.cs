@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>曲線の通り道の 1 点。<paramref name="Tangent"/> が null なら、両隣の点から滑らかな向きを決める。</summary>
 public readonly record struct SplineKnot(int Order,Logical.Vector3 Position,Logical.Vector3?Tangent=null);

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Geometry;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>アセット作成時のL5プリミティブの種類から、L4のメッシュ／マテリアル／オブジェクト送信データを構築する。</summary>
 public static class PrimitiveRoster {
     private static readonly Vector4 DefaultBaseColorFactor=new(0.6f,0.6f,0.6f,1f);
@@ -23,7 +23,7 @@ public static class PrimitiveRoster {
         for(var Index=0;Index<DistinctTypes.Count;Index++){
             var Mesh=ToStageMesh(CreateProceduralMesh(DistinctTypes[Index]));
             // M0110：プリミティブはビルドではなくここで生成するため、距離場もここで（プロセスごとに一度）作る。
-            Meshes[Index]=Mesh with { DistanceField=MeshDistanceFieldBuilder.BuildFixed(Mesh.Positions,Mesh.Indices,CSharpGameEngine.Execution.WorkerThreads.Count) };
+            Meshes[Index]=Mesh with { DistanceField=MeshDistanceFieldBuilder.BuildFixed(Mesh.Positions,Mesh.Indices,AIGameEngine.Execution.WorkerThreads.Count) };
         }
         StageMaterialCreateInfo[]Materials=[
             new StageMaterialCreateInfo { BaseColorFactor=DefaultBaseColorFactor,RoughnessFactor=1f,MetallicFactor=0f },

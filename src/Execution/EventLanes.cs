@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>
 /// 並列の仕事が送ったイベントを、1 本で動かしたときと同じ順に並べる。スレッドごとの置き場所に書き、最後に仕事の番号の順でつなぐ。

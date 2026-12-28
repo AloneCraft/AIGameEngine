@@ -1,8 +1,8 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Contracts;
 using System.Security.Cryptography;
 using System.Text;
-namespace CSharpGameEngine.Input;
+namespace AIGameEngine.Input;
 /// <summary>
 /// Unreal Enhanced Input形式の値モディファイアー。バインディングのデッドゾーンとスケールを適用した後、順番に処理する。
 /// </summary>

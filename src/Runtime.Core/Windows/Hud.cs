@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// ゲームが画面に出す情報の入口(ADR-0077)。System の引数に <c>Hud Hud</c> と書くと、生成されたループが <c>EngineHost.Hud</c> を渡す。
 /// 画面の文字は <c>ScreenText</c>(M0104)で出す。これはウィンドウのタイトルバーに出す、デバッグ用の簡単な経路。

@@ -2,7 +2,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>GPU に渡す語を、前から順に書く。生成したコードだけが使う。</summary>
 public ref struct EffectWriter(Span<uint>Words,EffectTables?Tables=null) {

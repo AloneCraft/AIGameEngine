@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>
 /// 同時に動かしてよいループの組。違う構成の配列も、違うシステムも、まとめて 1 列の仕事にして配る。待ち合わせは組に 1 回で済む。

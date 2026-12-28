@@ -21,8 +21,8 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
     /// <summary>人が書いたコード。3 行だけ、改行の種類を変えてある。</summary>
     private static readonly string Original=
         """
-        using CSharpGameEngine.Runtime.Behaviour;
-        using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+        using AIGameEngine.Runtime.Behaviour;
+        using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
         namespace Sample;
         // 見張りの動き
         public partial struct 見張り:IBehaviorGraph{
@@ -41,7 +41,7 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
         """.ReplaceLineEndings("\n").Replace("// 見張りの動き\n","// 見張りの動き\r\n",StringComparison.Ordinal).Replace("東へ, // まず東\n","東へ, // まず東\r\n",StringComparison.Ordinal);
     private const string Parts=
         """
-        using CSharpGameEngine.Runtime.Behaviour;
+        using AIGameEngine.Runtime.Behaviour;
         namespace Sample;
         public struct 視界{ public int 距離;public int 東; }
         public struct 記憶{ public int 回数; }

@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Globalization;
 using System.Text;
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEquatable<LogicalScalar>,IFixedMathScalar<LogicalScalar> {
     public const int TotalBits=128;
     public const int FractionalBits=64;

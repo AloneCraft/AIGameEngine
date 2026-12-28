@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>Android 用（GLSL ES 3.1）。</summary>
 internal class GlslWriter:KernelWriter {

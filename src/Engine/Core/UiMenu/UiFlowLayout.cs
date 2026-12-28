@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Text;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>並べる前の部品 1 つ。</summary>
 internal sealed class UiFlowNode(UiNode Source,UiKind Kind,UiStyle Style) {
     internal UiNode Source { get; }=Source;

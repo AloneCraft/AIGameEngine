@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
-namespace CSharpGameEngine.Net;
+namespace AIGameEngine.Net;
 /// <summary>小さな荷物をやり取りする口。届かないこと、順番が入れ替わること、重なることがある。</summary>
 public interface INetworkPort:IDisposable {
     /// <summary>届いた荷物を 1 つ取り出す。無ければ false。</summary>

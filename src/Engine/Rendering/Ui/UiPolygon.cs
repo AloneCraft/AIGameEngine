@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>多角形の計算。座標は画素で、下が正。</summary>
 internal static class UiPolygon {
     private const float Tolerance=1e-3f;

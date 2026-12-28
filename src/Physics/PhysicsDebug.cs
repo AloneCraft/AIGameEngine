@@ -2,9 +2,9 @@ using System.Collections.Concurrent;
 using System.IO.Pipes;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public readonly record struct PhysicsDebugBody(
     int EntityId,ulong StableId,PhysicsAabb Bounds,Logical.Vector3 Position,
@@ -39,7 +39,7 @@ public static partial class PhysicsDebugHub {
     private static int Started;
     private static int SnapshotRequested;
 
-    public static string PipeName=>$"CSharpGameEngine.PhysicsDebug.{Environment.ProcessId}";
+    public static string PipeName=>$"AIGameEngine.PhysicsDebug.{Environment.ProcessId}";
 
     public static void EnsureStarted(){
         if(Interlocked.Exchange(ref Started,1)!=0){ return; }

@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>読むか渡す項目 1 つ。</summary>
 internal readonly struct UiBoundMember(string Name,string Type,UiValueShape Shape) {
     internal readonly string Name=Name;

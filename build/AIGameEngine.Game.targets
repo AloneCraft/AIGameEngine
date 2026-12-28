@@ -1,7 +1,7 @@
 <Project>
   <!--
     The game's plugins (ADR-0079). Imported after the project file (by Directory.Build.targets in the repository and by
-    CSharpGameEngine.Sdk.targets from the package), so the project's CgePlugins property is known here; Game.props comes too early.
+    AIGameEngine.Sdk.targets from the package), so the project's CgePlugins property is known here; Game.props comes too early.
     - Project plugins: every Plugins\<Name>\<Name>.plugin.props of the game. Placing the folder enables it.
     - Engine plugins: every plugins\<Folder>\<Name>.plugin.props of the engine. Only those named in CgePlugins
       (for example <CgePlugins>Vehicles</CgePlugins>) are enabled; each plugin's props decides from _CgePluginLocation.
@@ -60,13 +60,13 @@
     <Error Condition="$(CgeSimulationTickRate) &gt; 2147483647"
            Text="CgeSimulationTickRate exceeds the supported integer range." />
   </Target>
-  <!-- How many threads the game's calculations use. It never changes their result. CSharpGameEngine.Execution.WorkerThreads reads it at
+  <!-- How many threads the game's calculations use. It never changes their result. AIGameEngine.Execution.WorkerThreads reads it at
        startup from runtimeconfig.json; the environment variable CGE_WORKER_THREADS overrides it. -->
   <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
     <CgeWorkerThreads Condition="'$(CgeWorkerThreads)' == ''">Auto</CgeWorkerThreads>
   </PropertyGroup>
   <ItemGroup Condition="'$(CgeGameProject)' == 'true'">
-    <RuntimeHostConfigurationOption Include="CSharpGameEngine.WorkerThreads" Value="$(CgeWorkerThreads)" />
+    <RuntimeHostConfigurationOption Include="AIGameEngine.WorkerThreads" Value="$(CgeWorkerThreads)" />
   </ItemGroup>
   <Target Name="CgeValidateWorkerThreads" BeforeTargets="PrepareForBuild" Condition="'$(CgeGameProject)' == 'true'">
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CgeWorkerThreads)', '^([Aa][Uu][Tt][Oo]|[1-9][0-9]{0,2}|10[01][0-9]|102[0-4])$'))"
@@ -86,7 +86,7 @@
       <_CgePhysicsSubsteps Condition="'$(CgePhysicsSubsteps)' == ''">1</_CgePhysicsSubsteps>
       <_CgePhysicsSubsteps Condition="'$(CgePhysicsSubsteps)' != ''">$(CgePhysicsSubsteps)</_CgePhysicsSubsteps>
       <_CgeSimulationProfileFile>$(IntermediateOutputPath)SimulationBuildProfile.g.cs</_CgeSimulationProfileFile>
-      <_CgeSimulationProfileSource>namespace CSharpGameEngine.Runtime.Simulation%3B internal static class SimulationBuildProfile { internal const int TickRate = $(_CgeSimulationTickRate)%3B internal const int PhysicsSubsteps = $(_CgePhysicsSubsteps)%3B [global::System.Runtime.CompilerServices.ModuleInitializer] internal static void Apply() =&gt; global::CSharpGameEngine.Runtime.Windows.EngineHost.ConfigureSimulationDefaults(TickRate, PhysicsSubsteps)%3B }</_CgeSimulationProfileSource>
+      <_CgeSimulationProfileSource>namespace AIGameEngine.Runtime.Simulation%3B internal static class SimulationBuildProfile { internal const int TickRate = $(_CgeSimulationTickRate)%3B internal const int PhysicsSubsteps = $(_CgePhysicsSubsteps)%3B [global::System.Runtime.CompilerServices.ModuleInitializer] internal static void Apply() =&gt; global::AIGameEngine.Runtime.Windows.EngineHost.ConfigureSimulationDefaults(TickRate, PhysicsSubsteps)%3B }</_CgeSimulationProfileSource>
     </PropertyGroup>
     <!-- Encoding を指定しない（既定も UTF-8）。指定すると、SDK 10 の MSBuild は BOM の分だけ違うと見て毎回書き直し、変更がなくても作り直しになる。 -->
     <WriteLinesToFile File="$(_CgeSimulationProfileFile)" Lines="$(_CgeSimulationProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" />
@@ -95,7 +95,7 @@
       <FileWrites Include="$(_CgeSimulationProfileFile)" />
     </ItemGroup>
   </Target>
-  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.ModelContent.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.TileContent.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.UiContent.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.ModelContent.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.TileContent.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.UiContent.targets" />
 </Project>

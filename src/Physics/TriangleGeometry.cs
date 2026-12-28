@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public static class TriangleGeometry {
     public static bool HasArea(in Logical.Vector3 A,in Logical.Vector3 B,in Logical.Vector3 C){

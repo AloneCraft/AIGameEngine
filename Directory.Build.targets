@@ -17,14 +17,14 @@
   <PropertyGroup>
     <CgeNumericProfileLateImport Condition="'$(CgeGameProject)' == 'true' or '$(CgeNumericProfileProject)' == 'true'">true</CgeNumericProfileLateImport>
   </PropertyGroup>
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.NumericProfile.props" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(CgeNumericProfileApplied)' != 'true'" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.RenderProfile.props" Condition="'$(CgeGameProject)' == 'true' and '$(CgeRenderProfileApplied)' != 'true'" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.CgeTool.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.ShaderGraph.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Effects.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.SceneSchema.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.StartupProjects.targets" />
-  <!-- The game projects' plugins (ADR-0079); the package imports it from CSharpGameEngine.Sdk.targets. -->
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Game.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.NumericProfile.targets" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(MSBuildProjectName)' != 'Numerics'" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.NumericProfile.props" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(CgeNumericProfileApplied)' != 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.RenderProfile.props" Condition="'$(CgeGameProject)' == 'true' and '$(CgeRenderProfileApplied)' != 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.CgeTool.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.ShaderGraph.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.Effects.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.SceneSchema.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.StartupProjects.targets" />
+  <!-- The game projects' plugins (ADR-0079); the package imports it from AIGameEngine.Sdk.targets. -->
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.Game.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.NumericProfile.targets" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(MSBuildProjectName)' != 'Numerics'" />
 </Project>

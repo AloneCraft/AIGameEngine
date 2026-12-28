@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>計算の中身から決まる名前。中身が同じなら、いつどこで翻訳しても同じになる。</summary>
 public static class KernelKey {

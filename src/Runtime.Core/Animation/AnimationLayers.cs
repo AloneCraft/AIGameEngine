@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// 動きの途中の合図。<see cref="Source"/> は動きを流している Entity。固定ティックで送るので、受け取る System は
 /// <c>Update(in AnimationNotified Event)</c> と書けば、合図 1 回につき 1 回呼ばれる。

@@ -2,7 +2,7 @@ using System.Buffers;
 using System.Diagnostics;
 using System.Text.Json;
 
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>記録 1 件の種類。書き出した JSON では、この番号を使う。</summary>
 internal enum FrameRecordKind:byte {

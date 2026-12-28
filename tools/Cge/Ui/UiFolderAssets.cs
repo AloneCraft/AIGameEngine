@@ -1,6 +1,6 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Ui.Cli;
+using AIGameEngine.Core;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Ui.Cli;
 /// <summary>ディスクの上の素材。</summary>
 /// <param name="Find"><c>Assets/</c> から始まる道から、ファイルの場所を探す。無ければ <see langword="null"/>。</param>
 internal sealed class UiFolderAssets(Func<string,string?>Find):IUiAssets {

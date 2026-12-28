@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// イベントの印(ADR-0077)。<c>struct</c>に付けると、<c>Update(in TEvent Event, ...)</c>と書いたSystemが、送られたイベント1件ごとに

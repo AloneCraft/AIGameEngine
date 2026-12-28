@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>
 /// 状態を持たない粒を、同じ C# の段で、CPU の上で作る。GPU の側は番号と時刻から歳を割り算で求める。

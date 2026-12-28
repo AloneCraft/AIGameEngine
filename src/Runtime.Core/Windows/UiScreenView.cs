@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>画面に出す字体と絵で、大きさを測る。毎フレーム同じ字を測るので、結果を覚える。</summary>
 internal sealed class UiScreenMeasure(ScreenUi Ui):IUiMeasure {
     /// <summary>覚える数の上限。値が変わり続ける字で増え続けないように、超えたら最初から覚え直す。</summary>

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>描く段が返す、粒 1 つに置く形。光を受け、奥を隠す。形は <c>[EffectDraw(Mesh="Cube")]</c> のように段に書く。</summary>
 public struct EffectMesh(Vector3 Position,float Size,Vector3 Color) {

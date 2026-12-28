@@ -1,14 +1,14 @@
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Animation;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>宣言された個別StaticMeshを、固定ロースター型StageRendererの生成入力へ変換する。</summary>
 internal sealed class StageSceneDataBuilder {

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>GPU の計算 1 つ。中身は、環境ごとに 1 つの言語だけを持つ。</summary>
 /// <param name="Name">診断に出す名前。</param>

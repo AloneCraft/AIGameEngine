@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Numerics;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Numerics;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>物の近くの狭い範囲を、小数 32 ビットの固定小数点で計算する道具。論理座標との受け渡しも、ここで行う。</summary>
 public static class Fixed64Math {
     public static readonly Fixed64 Unit=Of(1L<<32);

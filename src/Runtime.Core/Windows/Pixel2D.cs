@@ -1,7 +1,7 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Maps;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Maps;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// ドット絵の 2D 画面の基本設定。<see cref="Width"/>×<see cref="Height"/> の画面を、整数倍に拡大して真ん中に置く。
 /// この部品があると、<see cref="ScreenText"/> や <see cref="ScreenImage"/> の長さはこの画面の 1 ドットが単位になり、外側は塗りつぶす。

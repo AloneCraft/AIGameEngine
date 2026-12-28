@@ -4,7 +4,7 @@ namespace AIGameEngine.Authoring;
 
 /// <summary>物と部品の追加、削除、複製、付け替え。画面の操作だけで場面を作るために使う。</summary>
 public static partial class SceneEditing {
-    private const string TransformType="CSharpGameEngine.Entities.Transform";
+    private const string TransformType="AIGameEngine.Entities.Transform";
 
     /// <summary>位置だけを持つ、空の場面を作る。</summary>
     public static string NewScene(string Namespace,string ClassName){

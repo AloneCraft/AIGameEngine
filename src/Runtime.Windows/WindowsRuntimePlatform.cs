@@ -1,16 +1,16 @@
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Audio.XAudio2;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Graphics.D3D12;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Platform.Windows;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
+using AIGameEngine.Audio;
+using AIGameEngine.Audio.XAudio2;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Graphics.D3D12;
+using AIGameEngine.Input;
+using AIGameEngine.Platform.Windows;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Server;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>Windows 実行環境向けのプラットフォーム実装を自動登録する初期化子。</summary>
 public static class WindowsRuntimeBootstrap {

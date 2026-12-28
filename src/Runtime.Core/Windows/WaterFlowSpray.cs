@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>落ちる水のしぶき。となり合う落ちる水を 1 つの滝にまとめ、勢いの強い滝の下から、水の粒と細かい霧を出す。見た目だけで、水の量は変わらない。</summary>
 internal sealed class WaterFlowSpray {
     /// <summary>しぶきを出す滝の数の上限。</summary>

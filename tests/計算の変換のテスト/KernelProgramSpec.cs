@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>値の置き場と、計算のまとめ方。GPU を使わずに確かめる。</summary>
 public sealed class KernelProgramSpec {

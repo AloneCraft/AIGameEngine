@@ -1,13 +1,13 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Content.VirtualGeometry;
-using CSharpGameEngine.Cooking.VirtualGeometry;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Interchange;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Content;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Content.VirtualGeometry;
+using AIGameEngine.Cooking.VirtualGeometry;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking;
+using AIGameEngine.Interchange;
+namespace AIGameEngine.ContentCompiler;
 /// <summary>準備した中身 1 個。保管庫へ書いた後は <paramref name="Envelope"/> を空にして、長さだけを残す。</summary>
 public sealed record PreparedModelArtifact(AssetKey Key,ContentArtifactKind Kind,string Name,byte[]Envelope,AssetArtifactReference Reference,Hash256 Address,ImmutableArray<AssetKey>Dependencies,int EnvelopeBytes);
 public sealed record PreparedModelSource(AssetId AssetId,string SourceUri,ImmutableArray<PreparedModelArtifact>Artifacts,ImmutableArray<ContentCompileNode>Nodes,AssetKey Root);

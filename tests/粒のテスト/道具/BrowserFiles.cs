@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>この機材のブラウザー。Windows では Edge か Chrome、ほかでは環境変数か、入れてある Chromium。</summary>
 internal static class BrowserFiles {

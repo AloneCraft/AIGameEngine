@@ -1,5 +1,5 @@
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>画面と C# の間で受け渡しできる値の種類。</summary>
 internal enum UiValueShape:byte {
     /// <summary>画面では扱えない型。</summary>
@@ -8,8 +8,8 @@ internal enum UiValueShape:byte {
 }
 /// <summary>C# の型と、画面の値の対応。</summary>
 internal static class UiValueShapes {
-    private const string Logical="CSharpGameEngine.Numerics.LogicalScalar";
-    private const string Entity="CSharpGameEngine.Entities.Entity";
+    private const string Logical="AIGameEngine.Numerics.LogicalScalar";
+    private const string Entity="AIGameEngine.Entities.Entity";
     internal static UiValueShape Of(ITypeSymbol Type)=>Type.SpecialType switch {
         SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16
             or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64=>UiValueShape.Whole,
@@ -27,12 +27,12 @@ internal static class UiValueShapes {
     internal static bool CanPass(UiValueShape From,UiValueShape To)=>From==To||(To is UiValueShape.Single or UiValueShape.Logical&&IsNumber(From));
     /// <summary>コンポーネントの項目を読む式。</summary>
     internal static string Read(UiValueShape Shape,string Value)=>Shape switch {
-        UiValueShape.Whole=>$"global::CSharpGameEngine.Ui.UiValue.Whole({Value})",
-        UiValueShape.Single=>$"global::CSharpGameEngine.Ui.UiValue.Fraction({Value})",
+        UiValueShape.Whole=>$"global::AIGameEngine.Ui.UiValue.Whole({Value})",
+        UiValueShape.Single=>$"global::AIGameEngine.Ui.UiValue.Fraction({Value})",
         UiValueShape.Logical=>$"UiNumbers.Of({Value})",
-        UiValueShape.Flag=>$"global::CSharpGameEngine.Ui.UiValue.Flag({Value})",
-        UiValueShape.Words=>$"global::CSharpGameEngine.Ui.UiValue.Words({Value})",
-        _=>$"global::CSharpGameEngine.Ui.UiValue.Of(UiScreenValues.RowOf({Value}))",
+        UiValueShape.Flag=>$"global::AIGameEngine.Ui.UiValue.Flag({Value})",
+        UiValueShape.Words=>$"global::AIGameEngine.Ui.UiValue.Words({Value})",
+        _=>$"global::AIGameEngine.Ui.UiValue.Of(UiScreenValues.RowOf({Value}))",
     };
     /// <summary>知らせの項目を C# の変数へ取り出す式。合わなければ false になる。</summary>
     internal static string Take(UiValueShape Shape,string Type,string Item,string Variable)=>Shape switch {

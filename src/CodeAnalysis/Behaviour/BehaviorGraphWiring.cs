@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>グラフの System と、ほかの System、シーン、構成とのつながりを決める。</summary>
 internal static class BehaviorGraphWiring {

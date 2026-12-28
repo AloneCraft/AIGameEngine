@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// Systemの実行順序を決める唯一の場所(ADR-0073)。<see cref="GameSystemIndexAssigner"/>と

@@ -16,7 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
 
   <ItemGroup>
@@ -36,5 +36,5 @@
     <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
   </PropertyGroup>
 
-  <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+  <Import Project="../../build/AIGameEngine.NumericProfile.Aliases.props" />
 </Project>

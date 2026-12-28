@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Reflection;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Character;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class ComponentDefaultsSpec {
     /// <summary>小数で書き切れない既定値。1/60 秒は比から作る。</summary>
@@ -14,7 +14,7 @@ public sealed class ComponentDefaultsSpec {
     public void ADefaultEqualsTheSameDecimalWrittenInAScene(){
         List<string>Different=[];
         var Checked=0;
-        Assembly[] Assemblies=[..new[]{ typeof(CharacterMotion).Assembly,typeof(Transform).Assembly,typeof(CSharpGameEngine.Runtime.Physics.RigidBody).Assembly }.Distinct()];
+        Assembly[] Assemblies=[..new[]{ typeof(CharacterMotion).Assembly,typeof(Transform).Assembly,typeof(AIGameEngine.Runtime.Physics.RigidBody).Assembly }.Distinct()];
         foreach(var Type in Assemblies.SelectMany(static Assembly=>Assembly.GetExportedTypes())){
             if(!Type.IsValueType||Type.IsGenericTypeDefinition||Type.GetConstructor(Type.EmptyTypes) is null){ continue; }
             var Default=Activator.CreateInstance(Type);

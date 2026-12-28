@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Reflection;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>同じ C# を、翻訳せずに CPU で動かす。段は 1 つずつ、全部の粒について終えてから次へ進む。</summary>
 internal sealed class CpuEffect {

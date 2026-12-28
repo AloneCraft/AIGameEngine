@@ -1,8 +1,8 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.World;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class PhysicsReferenceFrameSpec {
     private static readonly ReferenceFrameId Parent=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000002");

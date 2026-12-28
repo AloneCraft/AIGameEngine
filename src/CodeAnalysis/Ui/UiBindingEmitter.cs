@@ -3,15 +3,15 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>
 /// 画面ファイルが使う値を集める System と、知らせを送る System を作る。
 /// 生成したコードは同じ実行の中では見つけ直せないので、<see cref="SceneStartupSystemEmitter"/> と同じく、System の形も直接作って手書きの物に混ぜる。
 /// </summary>
 internal static class UiBindingEmitter {
-    private const string Space="CSharpGameEngine.Runtime.Windows";
+    private const string Space="AIGameEngine.Runtime.Windows";
     private const string Screens="global::"+Space+".UiScreens";
-    private const string Entity="global::CSharpGameEngine.Entities.Entity";
+    private const string Entity="global::AIGameEngine.Entities.Entity";
     private const string KeepForInput="UiValuesForInput",KeepForDraw="UiValuesForDraw",Send="UiEventSender";
     internal const string SenderGlobalName="global::"+Space+"."+Send;
     private const int FrameInput=0,Presentation=4;
@@ -58,12 +58,12 @@ internal static class UiBindingEmitter {
     private static void Register(List<string>Lines,UiBindingModel Model){
         Lines.Add("internal static class GeneratedUiBindings {");
         Lines.Add("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        Lines.Add("    internal static void Initialize() => global::CSharpGameEngine.Runtime.Windows.UiScreens.RegisterBindings(Register);");
-        Lines.Add("    private static void Register(global::System.Collections.Generic.Dictionary<string, global::CSharpGameEngine.Runtime.Windows.UiComponentRows> Tables, ref bool IsSending) {");
+        Lines.Add("    internal static void Initialize() => global::AIGameEngine.Runtime.Windows.UiScreens.RegisterBindings(Register);");
+        Lines.Add("    private static void Register(global::System.Collections.Generic.Dictionary<string, global::AIGameEngine.Runtime.Windows.UiComponentRows> Tables, ref bool IsSending) {");
         foreach(var Component in Model.Components){
-            Lines.Add($"        Tables.Add({Quoted(Component.Name)}, new global::CSharpGameEngine.Runtime.Windows.UiComponentRows<{Component.Type}>(static (in {Component.Type} Component, string Member) => Member switch {{");
+            Lines.Add($"        Tables.Add({Quoted(Component.Name)}, new global::AIGameEngine.Runtime.Windows.UiComponentRows<{Component.Type}>(static (in {Component.Type} Component, string Member) => Member switch {{");
             foreach(var Member in Component.Members){ Lines.Add($"            {Quoted(Member.Name)} => {UiValueShapes.Read(Member.Shape,"Component.@"+Member.Name)},"); }
-            Lines.Add("            _ => global::CSharpGameEngine.Ui.UiValue.Unbuilt,");
+            Lines.Add("            _ => global::AIGameEngine.Ui.UiValue.Unbuilt,");
             Lines.Add("        }));");
         }
         if(Model.Events.Length>0){ Lines.Add("        IsSending = true;"); }
@@ -72,7 +72,7 @@ internal static class UiBindingEmitter {
     }
     private static void Keep(List<string>Lines,UiBindingModel Model,string Name){
         Lines.Add("/// <summary>画面ファイルに書いた型の、今の値を控える。</summary>");
-        Lines.Add($"internal struct {Name} : global::CSharpGameEngine.Entities.ISystem {{");
+        Lines.Add($"internal struct {Name} : global::AIGameEngine.Entities.ISystem {{");
         foreach(var Component in Model.Components){
             Lines.Add($"    public void Update({Entity} Entity, in {Component.Type} Component, UiScreens Screens) => Screens.Keep({Quoted(Component.Name)}, Entity, in Component);");
         }
@@ -80,8 +80,8 @@ internal static class UiBindingEmitter {
     }
     private static void Sender(List<string>Lines,UiBindingModel Model){
         Lines.Add("/// <summary>画面で押した知らせを、C# のイベントにして送る。</summary>");
-        Lines.Add($"internal struct {Send} : global::CSharpGameEngine.Entities.IWorldSystem {{");
-        Lines.Add($"    public void Update(UiScreens Screens, {string.Join(", ",Model.Events.Select(static (Event,Index)=>$"in global::CSharpGameEngine.Entities.EventWriter<{Event.Type}> Writer{Index}"))}) {{");
+        Lines.Add($"internal struct {Send} : global::AIGameEngine.Entities.IWorldSystem {{");
+        Lines.Add($"    public void Update(UiScreens Screens, {string.Join(", ",Model.Events.Select(static (Event,Index)=>$"in global::AIGameEngine.Entities.EventWriter<{Event.Type}> Writer{Index}"))}) {{");
         Lines.Add("        foreach (var (_, Signal) in Screens.Signals) {");
         Lines.Add("            if (Signal.Event is not { } Event) { continue; }");
         Lines.Add("            switch (Event.Name) {");

@@ -1,9 +1,9 @@
 using System.Reflection;
 using System.Security.Cryptography;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.Contracts;
+using AIGameEngine.SceneAnalysis.Json;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// ADR-0070 B1：プレビューセッションは、ゲーム自身のランタイムを通してビルド済みゲームのワールドを表示する。ゲームアセンブリは独自のアンロード可能コンテキスト（<see cref="GameAssemblies"/>）に読み込むため、その静的データ（コンテンツルート、ランタイムビュー）はこのセッションに属し、次回のビルド時には新しく読み込まれる。ゲームが生成した <c>GeneratedEditorPreviewBridge</c> から <see cref="IRuntimePreviewBridge"/> を 1 回だけ取得し、型安全に操作する。
@@ -12,8 +12,8 @@ namespace CSharpGameEngine.EditorPreview.Host;
 /// </para>
 /// </summary>
 public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
-    private const string BridgeTypeName="CSharpGameEngine.Generated.GeneratedEditorPreviewBridge";
-    private const string TransformTypeName="CSharpGameEngine.Entities.Transform";
+    private const string BridgeTypeName="AIGameEngine.Generated.GeneratedEditorPreviewBridge";
+    private const string TransformTypeName="AIGameEngine.Entities.Transform";
     private readonly GameAssemblies Context;
     private readonly IRuntimePreviewBridge Bridge;
     private readonly RenderPreviewImage?Image;

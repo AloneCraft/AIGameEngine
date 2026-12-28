@@ -227,7 +227,7 @@ public sealed class IncrementalGameCompiler {
         System.Reflection.Metadata.MetadataUpdater.ApplyUpdate(Game,Made.Delta.Metadata,Made.Delta.Code,Made.Delta.Symbols);
         var Error=Assert.Throws<Exception>(()=>Game.GetType("T")!.GetMethod("Run")!.Invoke(null,BindingFlags.DoNotWrapExceptions,null,null,null));
         Assert.DoesNotContain("T.cs:line",Error.ToString());
-        var Shown=new CSharpGameEngine.EditorPreview.Host.DeltaLines(Game.ManifestModule,Made.Delta.Symbols).Describe(Error);
+        var Shown=new AIGameEngine.EditorPreview.Host.DeltaLines(Game.ManifestModule,Made.Delta.Symbols).Describe(Error);
         Assert.Contains("T.Bad — C:/T.cs:line 5",Shown);
     }
     [Fact,Trait("Category","Unit")]public void Compile_Quick_Symbols(){

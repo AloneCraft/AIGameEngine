@@ -1,11 +1,11 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.World;
-using SimulationCommand=CSharpGameEngine.Runtime.Simulation.SimulationCommand<CSharpGameEngine.Runtime.Physics.PhysicsCommand>;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.World;
+using SimulationCommand=AIGameEngine.Runtime.Simulation.SimulationCommand<AIGameEngine.Runtime.Physics.PhysicsCommand>;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public readonly record struct TerrainReactionImpulse(Logical.Vector3 Linear,Logical.Vector3 Angular){
     public TerrainReactionImpulse Add(in TerrainReactionImpulse Other)=>new(this.Linear+Other.Linear,this.Angular+Other.Angular);
@@ -246,7 +246,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private readonly List<PhysicsBondBreak> MutableBondBreaks=[];
     private readonly List<PhysicsBondStrain> MutableBondStrains=[];
 
-    public DeterministicPhysicsWorld():this(CSharpGameEngine.Execution.WorkerThreads.Count){}
+    public DeterministicPhysicsWorld():this(AIGameEngine.Execution.WorkerThreads.Count){}
 
     public DeterministicPhysicsWorld(int MaximumContactWorkers){
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumContactWorkers);
@@ -878,12 +878,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         }
         if(HasCcd){this.ResolveSweeps(Tick,DeltaSeconds);}
         this.UpdateBoundTerrainPoses(Tick);
-        var Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(接触を探す)");
+        var Measured=AIGameEngine.Execution.FrameRecorder.Enter("(接触を探す)");
         this.BuildContacts();
-        CSharpGameEngine.Execution.FrameRecorder.Leave(Measured);
-        Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(接触を解く)");
+        AIGameEngine.Execution.FrameRecorder.Leave(Measured);
+        Measured=AIGameEngine.Execution.FrameRecorder.Enter("(接触を解く)");
         this.SolveContacts(Tick,DeltaSeconds);
-        CSharpGameEngine.Execution.FrameRecorder.Leave(Measured);
+        AIGameEngine.Execution.FrameRecorder.Leave(Measured);
         if(CaptureReactions){
             foreach(var Contact in this.ContactCache.Values){AccumulateTerrainReactions(Contact);}
         }
@@ -2103,7 +2103,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 this.IslandOf(IsDynamic(Contact.FirstResponse)?Contact.FirstResponse:Contact.SecondResponse,ref IslandCount).Contacts.Add(Contact);
             }
             foreach(var Joint in this.SolvingJoints){ this.IslandOf(IsDynamic(Joint.First)?Joint.First:Joint.Second,ref IslandCount).Joints.Add(Joint); }
-            var Recorder=CSharpGameEngine.Execution.FrameRecorder.Active;
+            var Recorder=AIGameEngine.Execution.FrameRecorder.Active;
             // 反復の回数は塊ごとに決まる。並列に解かないときも同じ塊に分けて、結果を並列数に頼らせない。
             if(IslandCount==1||this.MaximumContactWorkers==1||this.SolvingContacts.Count+this.SolvingJoints.Count<32){
                 Recorder?.AddRows(this.SolvingContacts.Count);

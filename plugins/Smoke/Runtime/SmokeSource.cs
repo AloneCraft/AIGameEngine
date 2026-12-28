@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>煙と熱が出る所。場所が中に入っている <see cref="Smoke"/> の箱の、すべてに効く。</summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,34)]

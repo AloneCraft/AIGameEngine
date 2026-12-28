@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>キャラクターが地面からジャンプした(ADR-0077)。<see cref="Source"/>はキャラクターのEntity。</summary>
 public struct Jumped:IEvent {
     public Entity Source;

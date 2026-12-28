@@ -1,13 +1,13 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
+using static AIGameEngine.Rendering.Pipeline.StageGpuLayouts;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 画面の効果（<see cref="StageScreenEffects"/>）のうち、Stage の束縛で描く所。
 /// 霧の光の筋は、光源と影の一覧を使って視線をたどる。動いた物は、前のフレームの画面での位置との差を描く。

@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>並列にしてよいメソッドを、構成 1 つに対して動かす処理。</summary>
 internal readonly struct GameSystemStep(int System,GameSystemMethodModel Method,GameSystemArchetypeInfo Archetype) {
@@ -87,7 +87,7 @@ internal static class GameSystemBatchPlanner {
     /// <summary>作った System の名前は、ゲームの属性に書いても、生成器が読む時にはまだ無い。代わりに書ける名前を案内する。</summary>
     private static string Hint(GameSystemResult Other){
         if(!UiBindingEmitter.IsMade(Other)){ return string.Empty; }
-        return "; generated, so declare RunsBefore(typeof(CSharpGameEngine.Runtime.Windows.UiScreenGather)) instead";
+        return "; generated, so declare RunsBefore(typeof(AIGameEngine.Runtime.Windows.UiScreenGather)) instead";
     }
 
     /// <summary>それぞれの処理を、待つ相手の次の組へ入れる。相手がなければ最初の組へ入れる。</summary>

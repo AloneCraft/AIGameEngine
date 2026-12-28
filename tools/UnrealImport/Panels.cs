@@ -14,8 +14,8 @@ internal sealed class Panels(Source Source,Materials Materials){
         if((Part.Value("GeometryMode")??"Plane")!="Plane"){ Source.Miss("世界の中の画面：曲げた板"); }
         var (Size,Pivot)=(UnrealText.Struct(Part.Value("DrawSize")),UnrealText.Struct(Part.Value("Pivot")));
         var (Width,Height)=((int)UnrealText.Number(Size.GetValueOrDefault("X"),500),(int)UnrealText.Number(Size.GetValueOrDefault("Y"),500));
-        Result.Add("CSharpGameEngine.Runtime.Windows.StaticMesh",new(){ ["AssetPath"]=this.Board(Width,Height,UnrealText.Number(Pivot.GetValueOrDefault("X"),0.5),UnrealText.Number(Pivot.GetValueOrDefault("Y"),0.5)) });
-        Result.Add("CSharpGameEngine.Runtime.Windows.MeshMaterials",new(){ ["Paths"]=this.Material(Part) });
+        Result.Add("AIGameEngine.Runtime.Windows.StaticMesh",new(){ ["AssetPath"]=this.Board(Width,Height,UnrealText.Number(Pivot.GetValueOrDefault("X"),0.5),UnrealText.Number(Pivot.GetValueOrDefault("Y"),0.5)) });
+        Result.Add("AIGameEngine.Runtime.Windows.MeshMaterials",new(){ ["Paths"]=this.Material(Part) });
         Convert.Hide(Part,Result);
         Result.Add(Source.Root+".UE.UE世界の画面",new(){ ["クラス"]=UnrealText.Reference(Part.Value("WidgetClass"))??"",["幅"]=Width,["高さ"]=Height });
     }

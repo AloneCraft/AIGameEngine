@@ -2,13 +2,13 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>エンジンの標準のシステム（Runtime.Core / Runtime.Ui / Effects / Physics）を対象の環境ごとに生成器へ渡し、実行順を確かめる。</summary>
 public sealed class RuntimeSystemsSpec {
     private const string Usings="""
         global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Net.Http; global using System.Threading; global using System.Threading.Tasks;
-        global using CSharpGameEngine.Lighting; global using CSharpGameEngine.Runtime.Animation; global using CSharpGameEngine.Runtime.Character; global using CSharpGameEngine.Runtime.Lighting;
+        global using AIGameEngine.Lighting; global using AIGameEngine.Runtime.Animation; global using AIGameEngine.Runtime.Character; global using AIGameEngine.Runtime.Lighting;
         global using Logical = Logical128;
         """;
 
@@ -20,8 +20,8 @@ public sealed class RuntimeSystemsSpec {
     public void Present(string Name){
         var (Order,Errors)=Generate(Name);
         Assert.True(Errors.Length==0,Name+": "+string.Join("\n",Errors));
-        var Sync=Order.IndexOf("CSharpGameEngine.Runtime.Windows.TransformSync");
-        var Present=Order.IndexOf("CSharpGameEngine.Runtime.Windows.Present");
+        var Sync=Order.IndexOf("AIGameEngine.Runtime.Windows.TransformSync");
+        var Present=Order.IndexOf("AIGameEngine.Runtime.Windows.Present");
         Assert.True(Sync>=0&&Present>Sync,$"{Name}: TransformSync は {Sync} 番目、Present は {Present} 番目");
     }
 

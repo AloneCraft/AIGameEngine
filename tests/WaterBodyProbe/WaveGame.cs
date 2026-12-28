@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
 namespace WaterBodyProbe;
 /// <summary>部品を置いただけのゲームで、物が落ちた水、引きずられた水、静まった水を測る。</summary>
 internal static class WaveGame {

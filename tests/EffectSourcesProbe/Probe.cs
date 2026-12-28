@@ -1,7 +1,7 @@
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Effects;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace EffectSourcesProbe;
 /// <summary>効果を置く場所。</summary>
 public struct ProbeOrigin { }

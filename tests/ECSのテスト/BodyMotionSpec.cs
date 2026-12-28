@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>剛体の移動を分けても、1 本で動かしたときと同じ結果になること。</summary>
 [Collection(nameof(RowSchedulerSpec))]
 public sealed class BodyMotionSpec {

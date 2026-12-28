@@ -1,5 +1,5 @@
 using System.Text;
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 public enum SubAssetKind:byte { Mesh,Material,Texture,Skeleton,Clip,DistanceField,License,Image }
 public static class SubAssetIdentity {
     public static string KindName(SubAssetKind Kind)=>Kind switch {

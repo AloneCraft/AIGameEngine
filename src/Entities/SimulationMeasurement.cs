@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
-using CSharpGameEngine.Execution;
+using AIGameEngine.Execution;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>測った区間 1 つ分の合計。時間はナノ秒。</summary>
 public readonly record struct SimulationSectionTime(SystemPhase Phase,string Name,int Calls,long TotalNanoseconds,long MaximumNanoseconds);

@@ -9,7 +9,7 @@
     <CgeNumericProfileProject>true</CgeNumericProfileProject>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Navigation.Cook</AssemblyName>
-    <RootNamespace>CSharpGameEngine.Navigation.Cook</RootNamespace>
+    <RootNamespace>AIGameEngine.Navigation.Cook</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>

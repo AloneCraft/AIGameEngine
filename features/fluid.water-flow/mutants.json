@@ -103,7 +103,7 @@
     "id": "mark-ignored",
     "breaks": "保存する印を付けた実行時の部品を、保存しない",
     "file": "src/CodeAnalysis/SnapshotShapeBuilder.cs",
-    "find": "&&!Marked(\"CSharpGameEngine.Entities.EcsSnapshotSavedAttribute\")",
+    "find": "&&!Marked(\"AIGameEngine.Entities.EcsSnapshotSavedAttribute\")",
     "replace": "",
     "caughtBy": [
       "saved-state"

@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>ブラウザーと Android の実行役を、製品のファイルのまま動かし、CPU の答えと比べる。</summary>
 public sealed class PortableEffectsSpec {

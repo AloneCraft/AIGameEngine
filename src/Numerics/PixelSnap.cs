@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 /// <summary>描画に使うカメラの位置を、画面の 1 点の幅にそろえる。</summary>
 public static class PixelSnap{
     /// <summary><paramref name="Right"/> と <paramref name="Up"/> の向きの位置を、<paramref name="Step"/> の倍数へ切り下げる。奥行きは変えない。</summary>

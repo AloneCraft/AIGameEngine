@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Input;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
 namespace InstancingProbe;
 /// <summary>箱と人形を並べる場所の原点。</summary>
 public struct ProbeOrigin {

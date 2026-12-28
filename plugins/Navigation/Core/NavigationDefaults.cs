@@ -1,5 +1,5 @@
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Navigation;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Navigation;
 /// <summary>
 /// ナビメッシュを作る既定値(ADR-0079/M0106)。UE5.8 の TopDown テンプレートの RecastNavMesh の値(m)で、Cook の道具(<c>NavMeshCooker</c>)と、
 /// シーンの <see cref="NavMeshBounds"/> の既定値が同じ値を使う。出典は <c>Docs/Milestones/M0106-Navmesh-Bake-And-Path-Following.md</c>。

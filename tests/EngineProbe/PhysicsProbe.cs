@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
 
 namespace AIGameEngine.EngineProbe;
 

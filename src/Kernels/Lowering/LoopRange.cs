@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>整数の式が取りうる範囲。くり返しの回数に、翻訳する時に分かる上限があるかを調べる。</summary>
 internal readonly struct LoopRange(long Low,long High) {

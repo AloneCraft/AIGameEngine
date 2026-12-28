@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Audio;
 /// <summary>元になる波の形。</summary>
 public enum SynthWave:byte { Sine,Triangle,Square,Saw,Noise }
 /// <summary>音の作り方。同じ値からは、同じ音ができる。</summary>

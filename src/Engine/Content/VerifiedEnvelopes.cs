@@ -2,9 +2,9 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Content;
 
 /// <summary>
 /// 検査が済んだ素材の中身。素材は中身から作った名前で保存するので、同じ中身を何度も読み直して検査しなくてよい。
@@ -14,7 +14,7 @@ internal static class VerifiedEnvelopes {
     /// <summary>
     /// 使い終わった中身も残しておく量（バイト）を、プロセスの始めに <see cref="AppContext"/> で決める名前。同じ素材を何度も読み直す編集用のプロセスが使う。
     /// </summary>
-    internal const string KeptBytesName="CSharpGameEngine.KeptContentBytes";
+    internal const string KeptBytesName="AIGameEngine.KeptContentBytes";
     internal sealed record Verified(Hash256 Address,ContentArtifact Artifact){
         /// <summary>書き直しても同じバイト列になることを確かめた。</summary>
         internal volatile bool Canonical;

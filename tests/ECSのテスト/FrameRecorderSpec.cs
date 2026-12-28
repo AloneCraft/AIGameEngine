@@ -1,10 +1,10 @@
 using System.Buffers;
 using System.Diagnostics;
 using System.Text.Json;
-using CSharpGameEngine.Execution;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Execution;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 [Collection(nameof(RowSchedulerSpec))]
 public sealed class FrameRecorderSpec {

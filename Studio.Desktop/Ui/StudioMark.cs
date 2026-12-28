@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
+using XamlGeometry=Microsoft.UI.Xaml.Media.Geometry;
 using Path=Microsoft.UI.Xaml.Shapes.Path;
 
 namespace AIGameEngine.Studio;
@@ -21,7 +22,7 @@ public sealed partial class StudioMark:UserControl {
         this.Content=new Viewbox{Child=Board};
     }
     private static Path Line(string Data,string Color)=>new(){
-        Data=(Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry),Data),Stroke=Ui.Brush(Color),StrokeThickness=4,
+        Data=(XamlGeometry)XamlBindingHelper.ConvertValue(typeof(XamlGeometry),Data),Stroke=Ui.Brush(Color),StrokeThickness=4,
         StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,
     };
 }

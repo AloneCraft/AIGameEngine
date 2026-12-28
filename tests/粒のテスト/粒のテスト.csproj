@@ -5,7 +5,7 @@
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>CSharpGameEngine.Effects.Tests</RootNamespace>
+    <RootNamespace>AIGameEngine.Effects.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
@@ -25,7 +25,7 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\計算の変換のテスト\道具\ShaderTools.cs" Link="道具\ShaderTools.cs" />
@@ -50,5 +50,5 @@
     <ProjectReference Include="..\..\src\Kernels\Kernels.csproj" />
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
-  <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+  <Import Project="../../build/AIGameEngine.NumericProfile.Aliases.props" />
 </Project>

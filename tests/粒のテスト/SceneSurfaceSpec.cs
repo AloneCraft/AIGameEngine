@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>粒がぶつかる場面の形。CPU の答えを、形ごとの別の求め方と比べ、GPU の粒を CPU の粒と比べる。</summary>
 public sealed class SceneSurfaceSpec {

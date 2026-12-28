@@ -1,7 +1,7 @@
 <Project>
   <Target Name="CgeValidateNumericProfile" BeforeTargets="PrepareForBuild;CgeGenerateNumericProfile">
     <Error Condition="'$(CgeGameProject)' == 'true' and '$(CgeNumericMode)' != 'Fixed'" Text="Game projects require a fixed Logical coordinate profile. Set CgeNumericMode to Fixed." />
-    <Error Condition="'$(_CgeNumericVariant)' == 'true' and '$(CgeNumericProfileLateImport)' == 'true' and '$(CgeNumericProfileBeforeCommon)' != 'true'" Text="Numeric settings must be applied before Microsoft.Common targets. A custom CustomBeforeMicrosoftCommonTargets file must import CSharpGameEngine.NumericProfile.BeforeCommon.targets." />
+    <Error Condition="'$(_CgeNumericVariant)' == 'true' and '$(CgeNumericProfileLateImport)' == 'true' and '$(CgeNumericProfileBeforeCommon)' != 'true'" Text="Numeric settings must be applied before Microsoft.Common targets. A custom CustomBeforeMicrosoftCommonTargets file must import AIGameEngine.NumericProfile.BeforeCommon.targets." />
     <Error Condition="'$(CgeNumericMode)' != 'Fixed' and '$(CgeNumericMode)' != 'Float' and '$(CgeNumericMode)' != 'Double'" Text="CgeNumericMode must be Fixed, Float or Double." />
     <CallTarget Targets="CgeValidateFixedNumericProfile" Condition="'$(CgeNumericMode)' == 'Fixed'" />
   </Target>
@@ -14,7 +14,7 @@
     <PropertyGroup>
       <DefineConstants Condition="$(CgeFractionalBits) &lt; 32 or $(CgeFractionalBits) &gt; $([MSBuild]::Subtract($(CgeFixedBits),4))">$(DefineConstants);CGE_FIXED_EXTENDED_MATH</DefineConstants>
       <_CgeNumericProfileFile>$(IntermediateOutputPath)NumericBuildProfile.g.cs</_CgeNumericProfileFile>
-      <_CgeNumericProfileSource>namespace CSharpGameEngine.Numerics%3B internal static class NumericBuildProfile { internal const int TotalBits = $(CgeFixedBits)%3B internal const int FractionalBits = $(CgeFractionalBits)%3B }</_CgeNumericProfileSource>
+      <_CgeNumericProfileSource>namespace AIGameEngine.Numerics%3B internal static class NumericBuildProfile { internal const int TotalBits = $(CgeFixedBits)%3B internal const int FractionalBits = $(CgeFractionalBits)%3B }</_CgeNumericProfileSource>
     </PropertyGroup>
     <WriteLinesToFile File="$(_CgeNumericProfileFile)" Lines="$(_CgeNumericProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>

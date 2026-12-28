@@ -1,7 +1,7 @@
 using System.Runtime.ExceptionServices;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Execution;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Execution;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>剛体の移動と、探索木の箱の更新。</summary>
 /// <remarks>
 /// 剛体 1 つの計算は、その剛体と、書き換えないものしか使わない。探索木の葉は、形を変えずに済むときだけ分けたまま書き換える。

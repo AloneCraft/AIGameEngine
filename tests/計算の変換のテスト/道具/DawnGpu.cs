@@ -1,7 +1,7 @@
 using System.Text;
 using WebGpuSharp;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>WGSL を、Chrome と同じ WebGPU の実装（Dawn）で動かす。</summary>
 internal sealed class DawnGpu:Gpu {

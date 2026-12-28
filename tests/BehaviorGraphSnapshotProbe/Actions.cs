@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Behaviour;
-using CSharpGameEngine.Runtime.Simulation;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Behaviour;
+using AIGameEngine.Runtime.Simulation;
 namespace BehaviorGraphSnapshotProbe;
 /// <summary>グラフの条件が読む値。時刻だけで決まるので、同じ所から続ければ同じになる。</summary>
 public struct 値 {

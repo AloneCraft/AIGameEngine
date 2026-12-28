@@ -1,5 +1,5 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Maps;
+using AIGameEngine.Core;
+using AIGameEngine.Maps;
 namespace 灯守の旅;
 public enum 場面 { 題,歩き,戦い,終わり }
 public enum 鍵 { 上,下,左,右,決定,戻る }

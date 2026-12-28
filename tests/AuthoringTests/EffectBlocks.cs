@@ -7,7 +7,7 @@ public sealed class EffectBlocksTest {
         return File.ReadAllText(Path.Combine([Folder,..Parts]));
     }
     private const string Source="""
-        using CSharpGameEngine.Effects;
+        using AIGameEngine.Effects;
         /// <summary>火花。</summary>
         [Effect(Capacity=4096)]
         public struct Sparks() {

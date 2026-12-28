@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>
 /// 物理ステップ後、静的ジオメトリと同期した状態で、固定ティックごとに各キャラクターを1回移動させる。
 /// キャラクターはルートノードでなければならない。そのTransform位置が物理フレーム内のカプセル中心となる。

@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 1 つの形を、置き方のファイルのとおりに並べて描く。草木、石、同じ形の建物など、手で置いた物や道具が並べた物に使う。
 /// 小さな形はまとめて 1 度に描き、大きな形は 1 つずつの物体にして形を共有する（間接光と影に正しく加わるように）。材質は <see cref="MeshMaterials"/> で替えられる。当たり判定は付かない。

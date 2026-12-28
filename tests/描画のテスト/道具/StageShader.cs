@@ -1,8 +1,8 @@
-using CSharpGameEngine.ShaderArtifacts;
-using CSharpGameEngine.ShaderGraph.Cli;
+using AIGameEngine.ShaderArtifacts;
+using AIGameEngine.ShaderGraph.Cli;
 using Vortice.Dxc;
 
-namespace CSharpGameEngine.Drawing.Tests;
+namespace AIGameEngine.Drawing.Tests;
 
 /// <summary>製品の Stage のシェーダーを組み立て、入口ごとに翻訳する。</summary>
 internal static class StageShader {

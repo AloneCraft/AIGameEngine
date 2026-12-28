@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 internal enum KernelKind { Void,Bool,Int,UInt,Float,Vector,Struct }
 
@@ -20,10 +20,10 @@ internal sealed class KernelType {
     internal static readonly KernelType UInt=new(KernelKind.UInt,"uint","uint",[]);
     internal static readonly KernelType Float=new(KernelKind.Float,"float","float",[]);
     /// <summary>寿命の間に変わる値。GPU では、曲線の表の場所を持つ 1 語になる。</summary>
-    internal static readonly KernelType Curve=new(KernelKind.UInt,"uint","CSharpGameEngine.Effects.OverLife",[]);
-    internal static readonly KernelType Curve3=new(KernelKind.UInt,"uint","CSharpGameEngine.Effects.OverLife3",[]);
+    internal static readonly KernelType Curve=new(KernelKind.UInt,"uint","AIGameEngine.Effects.OverLife",[]);
+    internal static readonly KernelType Curve3=new(KernelKind.UInt,"uint","AIGameEngine.Effects.OverLife3",[]);
     /// <summary>CPU が集めた語の列。GPU では、<c>Given</c> の中の先頭を持つ 1 語になる。0 は「ない」。</summary>
-    internal static readonly KernelType Table=new(KernelKind.UInt,"uint","CSharpGameEngine.Effects.EffectTable",[]);
+    internal static readonly KernelType Table=new(KernelKind.UInt,"uint","AIGameEngine.Effects.EffectTable",[]);
     internal static readonly KernelType Vector2=Vector(2);
     internal static readonly KernelType Vector3=Vector(3);
     internal static readonly KernelType Vector4=Vector(4);

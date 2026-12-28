@@ -9,8 +9,8 @@ public sealed class BehaviorGraphEditing{
     private static readonly string Source=
         """
         // 見張りの動き
-        using CSharpGameEngine.Runtime.Behaviour;
-        using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+        using AIGameEngine.Runtime.Behaviour;
+        using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
         namespace Sample;
 
         public struct 視界{ public int 距離;   public int 東; }  // 見る
@@ -102,7 +102,7 @@ public sealed class BehaviorGraphEditing{
 
     [Fact,Trait("Category","Unit")]public void HasGraph(){
         Assert.True(Target.HasGraph(Source));
-        Assert.True(Target.HasGraph("partial struct A:CSharpGameEngine.Runtime.Behaviour.IBehaviorGraph{"));
+        Assert.True(Target.HasGraph("partial struct A:AIGameEngine.Runtime.Behaviour.IBehaviorGraph{"));
         Assert.False(Target.HasGraph("// IBehaviorGraph\npublic struct A:ISystem{}"));
     }
 
@@ -172,13 +172,13 @@ public sealed class BehaviorGraphEditing{
             //using をほかの using の後に足し、グラフを終わりに足す
             Target Editing=new("using System;\nnamespace Sample;\nclass A{}");
             Assert.Equal("Sample.番人",Editing.AddGraph("番人"));
-            Assert.Equal("using System;\nusing CSharpGameEngine.Runtime.Behaviour;\nusing static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;\nnamespace Sample;\nclass A{}\npublic partial struct 番人:IBehaviorGraph{\n    public static BehaviorNode Root=>Selector();\n}\n",Editing.Text);
+            Assert.Equal("using System;\nusing AIGameEngine.Runtime.Behaviour;\nusing static AIGameEngine.Runtime.Behaviour.BehaviorNodes;\nnamespace Sample;\nclass A{}\npublic partial struct 番人:IBehaviorGraph{\n    public static BehaviorNode Root=>Selector();\n}\n",Editing.Text);
         }
         {
             //空のファイルと、中かっこの名前空間
             Target Editing=new("");
             Assert.Equal("番人",Editing.AddGraph("番人"));
-            Assert.StartsWith("using CSharpGameEngine.Runtime.Behaviour;\n",Editing.Text,StringComparison.Ordinal);
+            Assert.StartsWith("using AIGameEngine.Runtime.Behaviour;\n",Editing.Text,StringComparison.Ordinal);
             Editing=new("namespace N\r\n{\r\n    class A{}\r\n}\r\n");
             Assert.Equal("N.番人",Editing.AddGraph("番人"));
             Assert.EndsWith("    class A{}\r\n    public partial struct 番人:IBehaviorGraph{\r\n        public static BehaviorNode Root=>Selector();\r\n    }\r\n}\r\n",Editing.Text,StringComparison.Ordinal);

@@ -1,6 +1,6 @@
 using System.Numerics;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Entities.Tests;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>64 ビット（小数 32 ビット）の演算が、任意の桁の整数で計算した答えと一致するか。丸めは、いちばん近い値、同じ近さなら偶数。</summary>
 public sealed class FixedScalarSpec {
     private const int Cases=200_000;

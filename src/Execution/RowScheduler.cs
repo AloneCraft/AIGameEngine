@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>試験のために動かし方を固定する。製品の設定では使わない。</summary>
 /// <param name="JobRows">0 なら時間から選ぶ。0 でなければ、必ずこの行数で分ける。</param>

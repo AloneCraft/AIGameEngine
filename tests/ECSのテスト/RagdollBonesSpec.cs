@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>力が抜ける体の、剛体を付ける関節の選び方。</summary>
 public sealed class RagdollBonesSpec {
     /// <summary>足元の基準点→腰→胸→腕→指 と伸び、腰から脚が分かれる骨格。</summary>

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>見た目ファイルの値の形。</summary>
 internal enum UiLookShape:byte {
     /// <summary>項目の集まり。中の項目は <see cref="UiLookEntry.Members"/>。</summary>

@@ -1,12 +1,12 @@
 using System.Text.Json;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Rendering.View;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering.View;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class PlaytestPhysicsReportSpec {
     [Fact]

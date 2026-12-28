@@ -1,9 +1,9 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 public static class EcsSnapshotArtifactCodec {
     private static readonly byte[]Magic=Encoding.ASCII.GetBytes("CGECSNP1");

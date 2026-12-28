@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 
 /// <summary>
 /// 外部クラスライブラリ（ランタイム・プラグイン等）に含まれる <c>ISystem</c>・<c>IRuntimeComponent&lt;T&gt;</c>・

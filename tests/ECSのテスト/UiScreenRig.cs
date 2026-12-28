@@ -1,7 +1,7 @@
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>画面が出した知らせを、出た順に残す。知らせを受けるゲームの System の代わり。</summary>
 public struct UiSignalLog(){
     public string Text="";

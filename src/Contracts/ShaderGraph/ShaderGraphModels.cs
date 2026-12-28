@@ -1,8 +1,8 @@
-using CSharpGameEngine.Core;
+using AIGameEngine.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-namespace CSharpGameEngine.ShaderGraph;
+namespace AIGameEngine.ShaderGraph;
 public enum ShaderGraphTargetKind { Stage=0 }
 public enum ShaderGraphValueType { Unknown, Float, Float2, Float3, Float4, Int, Bool, Texture2D, SamplerState }
 public enum ShaderGraphPortDirection { Input, Output }

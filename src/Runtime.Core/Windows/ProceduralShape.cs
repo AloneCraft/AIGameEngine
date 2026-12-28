@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 計算で作る形。点と三角形を足して作り、<see cref="ProceduralMesh"/> に入れて描く。長さの単位は m で、UV も m のまま入れると、大きさを変えても模様の細かさが変わらない。
 /// 描き始めた後に点を足したときは、<see cref="Changed"/> を呼ぶと作り直す。

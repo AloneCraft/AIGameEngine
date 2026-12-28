@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>SoA列を分ける単位。すべての列で同じ。</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]

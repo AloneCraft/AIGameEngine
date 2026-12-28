@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests {
+namespace AIGameEngine.Effects.Tests {
     internal sealed partial class Stage {
         /// <summary>場面の形を置く。置いたスレッドの、次の <see cref="Frame"/> から使う。</summary>
         internal static void Surround(Around?Around)=>Around.Current=Around;
@@ -60,7 +60,7 @@ namespace CSharpGameEngine.Effects.Tests {
     }
 }
 
-namespace CSharpGameEngine.Effects.Tests {
+namespace AIGameEngine.Effects.Tests {
     [SystemPhase(SystemPhase.PostPhysics)]
     [RunsAfter(typeof(EffectSceneBegin))]
     [RunsBefore(typeof(EffectSceneReady))]

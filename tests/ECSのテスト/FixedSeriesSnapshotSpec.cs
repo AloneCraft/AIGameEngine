@@ -1,9 +1,9 @@
 using System.Text;
-using CSharpGameEngine.Contracts;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-using Fixed128=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q64_64>;
-using Fixed192=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q96_96>;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Contracts;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+using Fixed128=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q64_64>;
+using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>固定小数点の並びを持つ部品。</summary>
 public struct FixedSeries {
     public int Count;

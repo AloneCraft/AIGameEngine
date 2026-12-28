@@ -1,11 +1,11 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Audio;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Browser;
+namespace AIGameEngine.Runtime.Browser;
 
 [SupportedOSPlatform("browser")]
 internal sealed partial class BrowserGameAudio:IAudioOutput {

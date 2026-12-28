@@ -1,4 +1,4 @@
-using CSharpGameEngine.Maps;
+using AIGameEngine.Maps;
 namespace 灯守の旅.試験;
 public class 進行の試験 {
     private static 地図帳 帳(){

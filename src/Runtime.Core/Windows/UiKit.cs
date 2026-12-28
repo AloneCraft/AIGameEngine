@@ -1,5 +1,5 @@
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>一覧の 1 行。</summary>
 public readonly record struct UiListItem(string Label,string Right="",bool Enabled=true);
 /// <summary>

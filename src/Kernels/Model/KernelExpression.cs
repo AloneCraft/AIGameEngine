@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 internal enum KernelOperator {
     Add,Subtract,Multiply,Divide,Remainder,And,Or,Xor,ShiftLeft,ShiftRight,LogicalAnd,LogicalOr,
