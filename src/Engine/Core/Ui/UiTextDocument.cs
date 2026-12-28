@@ -49,6 +49,18 @@ public sealed class UiTextDocument {
         }
         this.Append(Node,Path[Depth],Json);
     }
+    /// <summary>並びの途中に値を足す。道の最後は、足した値が入る番号。個数と同じ番号なら、後ろへ足す。</summary>
+    public void Insert(string Json,params object[]Path){
+        using(JsonDocument.Parse(Json)){ }
+        if(Path is not [..,int Index]||this.Find(Path[..^1]) is not {Kind:JsonValueKind.Array}Owner||Index<0||Index>Owner.Items.Count){
+            throw new ArgumentException("足せる場所がない。",nameof(Path));
+        }
+        if(Index==Owner.Items.Count){
+            this.Append(Owner,Index,Json);
+            return;
+        }
+        this.Apply(Owner.Items[Index].Start,Owner.Items[Index].Start,Json+", ");
+    }
     /// <summary>鍵か、並びの値を 1 つ消す。無ければ何もしない。</summary>
     public void Remove(params object[]Path){
         if(Path.Length==0){ throw new ArgumentException("全体は消せない。",nameof(Path)); }

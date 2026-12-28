@@ -76,6 +76,7 @@ internal sealed partial class UiLookPane:UserControl{
         AutomationProperties.SetName(this.Message,"画面の知らせ");
         AutomationProperties.SetLiveSetting(this.Message,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         this.Selection.BorderBrush=Ui.Brush("UiViolet");
+        this.InitializePoints();
         this.UndoButton=Ui.IconButton("undo","元に戻す（Ctrl+Z）",()=>this.Step(static Document=>Document.Undo()));
         this.RedoButton=Ui.IconButton("redo","やり直す（Ctrl+Y）",()=>this.Step(static Document=>Document.Redo()));
         this.SaveButton=Ui.PrimaryButton("save","見た目を保存",this.Save);
@@ -96,7 +97,7 @@ internal sealed partial class UiLookPane:UserControl{
         AddRow.Children.Add(this.Adding);
         AddRow.Children.Add(this.AddValue);
         AddRow.Children.Add(Ui.Button("plus","足す",this.Add));
-        var Side=new StackPanel{Spacing=UiScale.Gap,Padding=new Thickness(8),Children={this.Targets,this.Rows,AddRow}};
+        var Side=new StackPanel{Spacing=UiScale.Gap,Padding=new Thickness(8),Children={this.Targets,this.Rows,AddRow,this.Shapes}};
         var Middle=new Grid{ColumnSpacing=UiScale.Gap};
         Middle.ColumnDefinitions.Add(new(){Width=new(3,GridUnitType.Star)});
         Middle.ColumnDefinitions.Add(new(){Width=new(2,GridUnitType.Star),MinWidth=UiScale.Size(260)});
@@ -127,7 +128,10 @@ internal sealed partial class UiLookPane:UserControl{
             if(!this.Filling&&this.Targets.SelectedItem is string Target){this.ShowRows(Target);}
         };
         this.Overlay.PointerPressed+=(_,Args)=>this.Pick(Args.GetCurrentPoint(this.Overlay).Position);
-        this.Overlay.SizeChanged+=(_,_)=>this.MarkSelection();
+        this.Overlay.SizeChanged+=(_,_)=>{
+            this.MarkSelection();
+            this.ShowHandles();
+        };
         this.KeyDown+=(_,Args)=>{
             if(Args.OriginalSource is TextBox){return;}
             if(!Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)){return;}
@@ -216,6 +220,7 @@ internal sealed partial class UiLookPane:UserControl{
     private void ShowRows(string Target){
         this.Rows.Children.Clear();
         this.ShowState();
+        this.ListShapes(Target);
         if(this.Editing is not { } Editing){return;}
         UiJsonNode? Owner;
         if(Target==Named){
@@ -401,6 +406,7 @@ internal sealed partial class UiLookPane:UserControl{
         this.MarkSelection();
     }
     private void MarkSelection(){
+        this.ShowHandles();
         if(this.Fit() is not { } Fit||this.Parts.FirstOrDefault(Item=>Item.Name==this.Chosen) is not { } Part){
             this.Selection.Visibility=Visibility.Collapsed;
             return;

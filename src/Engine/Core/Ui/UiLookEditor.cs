@@ -15,6 +15,8 @@ public sealed class UiLookEditor {
     /// <returns>受け付けたら空。断ったら、その変更で増える間違い。中身は変わらない。</returns>
     public IReadOnlyList<UiProblem>TrySet(string Json,params object[]Path)=>this.Try(Copy=>Copy.Set(Json,Path));
     /// <returns>受け付けたら空。断ったら、その変更で増える間違い。</returns>
+    public IReadOnlyList<UiProblem>TryInsert(string Json,params object[]Path)=>this.Try(Copy=>Copy.Insert(Json,Path));
+    /// <returns>受け付けたら空。断ったら、その変更で増える間違い。</returns>
     public IReadOnlyList<UiProblem>TryRemove(params object[]Path)=>this.Try(Copy=>Copy.Remove(Path));
     private IReadOnlyList<UiProblem>Try(Action<UiTextDocument>Change){
         var Copy=new UiTextDocument(this.Document.Current,this.Document.File);

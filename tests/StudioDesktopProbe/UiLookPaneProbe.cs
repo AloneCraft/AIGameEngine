@@ -89,6 +89,29 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
         Call(Pane,"Save",[]);
         Check(File.ReadAllText(LookFile)==Before,"元に戻して保存すると元の字になる");
         await this.Idle();
+        await this.CheckPoints(Pane);
+    }
+    /// <summary>多角形の点を移す、足す、消す。つまみを引くマウスの操作は、この試験では行わない。</summary>
+    private async Task CheckPoints(DependencyObject Pane){
+        bool Set(string Member,string Value)=>(bool)Call(Pane,"Set",[typeof(string),typeof(string),typeof(string)],"text#名前",Member,Value)!;
+        Check(Set("fill","#203040")&&Set("points","[[0, 0], [1, 0], [0.5, 1]]"),"部品に三角形を書ける");
+        await this.Settle();
+        this.Named<ComboBox>("点を直す形").SelectedItem="この部品の形";
+        await this.Idle();
+        Check(this.Has("点 2")&&!this.Has("点 3")&&this.Has("辺 2 に点を足す"),"点と辺のつまみが出る");
+        Check((bool)Call(Pane,"MovePoint",[typeof(int),typeof(double),typeof(double)],2,0.25,1.5)!&&this.Text(Pane).Contains("[[0, 0], [1, 0], [0.25, 1.5]]",StringComparison.Ordinal),"点を移すと、その点の字だけ変わる");
+        Check((bool)Call(Pane,"InsertPoint",[typeof(int),typeof(double),typeof(double)],3,0.0,1.0)!&&this.Text(Pane).Contains("[0.25, 1.5], [0, 1]]",StringComparison.Ordinal),"点を足せる");
+        await this.Idle();
+        await this.Save("points");
+        Check((bool)Call(Pane,"RemovePoint",[typeof(int)],3)!&&this.Text(Pane).Contains("[[0, 0], [1, 0], [0.25, 1.5]]",StringComparison.Ordinal),"点を消せる");
+        Check(!(bool)Call(Pane,"RemovePoint",[typeof(int)],2)!&&this.Text(Pane).Contains("[0.25, 1.5]",StringComparison.Ordinal),"3 点より少なくはできない");
+        Call(Pane,"DiscardUnsaved",[]);
+        await this.Idle();
+    }
+    private bool Has(string Name)=>Descendants(this.Page).OfType<Border>().Any(Item=>AutomationProperties.GetName(Item)==Name);
+    private string Text(DependencyObject Pane){
+        var Editing=(CSharpGameEngine.Ui.UiLookEditor)Pane.GetType().GetProperty("Editing",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(Pane)!;
+        return System.Text.Encoding.UTF8.GetString(Editing.Document.Current);
     }
     private static object? Call(object Target,string Name,Type[] Types,params object[] Arguments)
         =>Target.GetType().GetMethod(Name,BindingFlags.Instance|BindingFlags.NonPublic,Types)!.Invoke(Target,Arguments);
