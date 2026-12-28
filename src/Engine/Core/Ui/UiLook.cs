@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CSharpGameEngine.Core;
 namespace CSharpGameEngine.Ui;
 /// <summary>見た目ファイルに書いた値 1 つ。<see cref="Location"/> は、その値を決めた行。</summary>
@@ -49,11 +50,19 @@ public sealed record UiResolvedLook(IReadOnlyDictionary<string,UiLookValue>Value
 }
 /// <summary>
 /// 画面の見え方を書いたファイル（<c>.cgeuitheme</c>、<c>cge-ui-theme/2</c>）。「どれを」「どの状態の時に」「どう見せるか」の一覧で、書いた順番は結果に関わらない。
-/// 前の形式 <c>cge-ui-theme/1</c> は <see cref="UiTheme"/> が読む。
+/// 前の形式 <c>cge-ui-theme/1</c> は断る。
 /// </summary>
 public sealed class UiLook {
     public const string Schema="cge-ui-theme/2";
-    public const string Extension=UiTheme.Extension;
+    public const string Extension=".cgeuitheme";
+    /// <summary>もう使えない、前の形式の名前。黙って無視せず、直し方を付けて断る。</summary>
+    internal const string OldSchema="cge-ui-theme/1";
+    internal const string OldMessage=$"前の形式 {OldSchema} は使えない。",OldFix=$"{Schema} の形に書き直す。項目ごとの移し方は、エンジンの Document/ゲーム画面のUI/前の部品から移す/lv2.md。";
+    /// <summary>前の形式なら、<c>schema</c> の場所。</summary>
+    internal static SourceLocation?OldAt(UiJsonNode Json){
+        if(Json.Find("schema") is { Kind:JsonValueKind.String,Text:OldSchema }Written){ return Written.Location; }
+        return null;
+    }
     private readonly UiLookSheet Sheet;
     internal UiLook(string File,UiLookSheet Sheet){
         this.File=File;
@@ -70,7 +79,12 @@ public sealed class UiLook {
     /// </summary>
     /// <param name="ReadBase"><c>Assets/</c> から始まる道のファイルを読む。無ければ <see langword="null"/> を返す。</param>
     public static UiLook?Read(ReadOnlyMemory<byte>Utf8,string File,Func<string,ReadOnlyMemory<byte>?>ReadBase,UiProblems Problems){
-        if(UiJsonNode.Parse(Utf8,File,Problems) is not { }Json||!UiShape.IsSchema(Json,Schema,Problems)){ return null; }
+        if(UiJsonNode.Parse(Utf8,File,Problems) is not { }Json){ return null; }
+        if(OldAt(Json) is { }Old){
+            Problems.Error(UiProblemKind.WrongSchema,Old,OldMessage,OldFix);
+            return null;
+        }
+        if(!UiShape.IsSchema(Json,Schema,Problems)){ return null; }
         return new(File,UiLookSheet.Read(Json,ReadBase,Problems));
     }
     /// <summary>印の絵のファイル。<c>icons</c> に無ければ空。</summary>
@@ -158,7 +172,7 @@ public sealed class UiLook {
         return Math.Min(Selector.Level,1);
     }
     /// <summary>部品に書くと、中の字の部品の全部に効く値か。</summary>
-    private static bool IsInherited(string Path)=>Path is "font" or "size" or "color" or "outline.color" or "outline.width";
+    private static bool IsInherited(string Path)=>Path is "font" or "size" or "lineHeight" or "color" or "outline.color" or "outline.width";
     private static bool IsMotion(string Path){
         var Last=Path.LastIndexOf('.');
         return Last>0&&Path[(Last+1)..] is "time" or "ease" or "delay" or "each"&&(Path[..Last]=="motion"||Path[..Last].EndsWith(".motion",StringComparison.Ordinal));

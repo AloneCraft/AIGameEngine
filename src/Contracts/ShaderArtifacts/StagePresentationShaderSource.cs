@@ -193,7 +193,7 @@ struct ScreenVertexOutput
 // The screen layer (M0104): the game's UI over the tone-mapped frame. It uses the post-process root signature:
 // t0 is the batch's texture, s0 a linear clamp sampler and b0 four root constants (x: 0 image, 1 distance field,
 // 2 unfiltered image, 3 distance field snapped to the dot grid of y pixels per dot starting at zw, 7 UI sheet,
-// 8 the frame behind, whose saturation is y).
+// 8 the frame behind, whose saturation is y, 9 the UI sheet snapped to the same dot grid as 3).
 Texture2D ScreenTexture : register(t0);
 SamplerState ScreenSampler : register(s0);
 cbuffer ScreenCB : register(b0)
@@ -213,6 +213,38 @@ ScreenVertexOutput ScreenVSMain(ScreenVertexInput input)
 
 float4 ScreenPSMain(ScreenVertexOutput input) : SV_Target
 {
+    if (ScreenParams.x > 8.5)
+    {
+        // The UI sheet on a dot grid: like 7, but everything is read at the centre of the dot, so a whole dot has one colour.
+        float2 centreOfDot = ScreenParams.zw + (floor((input.Position.xy - ScreenParams.zw) / ScreenParams.y) + 0.5) * ScreenParams.y;
+        float2 toCentre = centreOfDot - input.Position.xy;
+        float2 uvAcross = ddx(input.Uv);
+        float2 uvDown = ddy(input.Uv);
+        float2 sheetUv = input.Uv + uvAcross * toCentre.x + uvDown * toCentre.y;
+        float dotWay = floor(input.Color.r);
+        float4 dotColor = float4((input.Color.r - dotWay) * 2.0 - 0.5, input.Color.gba);
+        uint sheetWidth, sheetHeight;
+        ScreenTexture.GetDimensions(sheetWidth, sheetHeight);
+        if (dotWay < 0.5)
+        {
+            int2 sheetAt = clamp(int2(floor(sheetUv * float2(sheetWidth, sheetHeight))), int2(0, 0), int2(sheetWidth, sheetHeight) - 1);
+            return ScreenTexture.Load(int3(sheetAt, 0)) * dotColor;
+        }
+        // The mesh puts the centres of the dots on steps of 1/1024 texel, half a step in. Rounding back to them drops the error of the
+        // interpolation, so every pixel of the dot reads the same place and a level near the edge cannot split a dot.
+        float2 fine = float2(sheetWidth, sheetHeight) * 1024.0;
+        float2 nextAcross = round(uvAcross * ScreenParams.y * fine) / fine;
+        float2 nextDown = round(uvDown * ScreenParams.y * fine) / fine;
+        sheetUv = input.Uv + (nextAcross * toCentre.x + nextDown * toCentre.y) / ScreenParams.y;
+        sheetUv = (floor(sheetUv * fine) + 0.5) / fine;
+        // The same rule for thin strokes as 3, with the outline's own level instead of 0.5.
+        uint dotCode = (uint)(dotWay + 0.5) - 1;
+        float hereInside = ScreenTexture.SampleLevel(ScreenSampler, sheetUv, 0)[dotCode & 3];
+        float acrossInside = ScreenTexture.SampleLevel(ScreenSampler, sheetUv + nextAcross, 0)[dotCode & 3];
+        float downInside = ScreenTexture.SampleLevel(ScreenSampler, sheetUv + nextDown, 0)[dotCode & 3];
+        float changePerDot = max(abs(acrossInside - hereInside), abs(downInside - hereInside));
+        return float4(dotColor.rgb, dotColor.a * step((dotCode >> 2) / 256.0 - 0.25 * min(changePerDot, 0.3), hereInside));
+    }
     if (ScreenParams.x > 7.5)
     {
         // The frame behind, in display values: pull it towards grey first and tint it after, so the tint survives.

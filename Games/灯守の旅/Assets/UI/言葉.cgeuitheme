@@ -1,0 +1,9 @@
+{
+  "schema": "cge-ui-theme/2",
+  "base": "Assets/UI/灯守.cgeuitheme",
+  "rules": {
+    "text#言葉": { "place": "top-left", "x": 4, "y": 174, "width": 248, "height": 62, "padding": 6, "face": { "source": "Assets/絵/窓枠.png", "slice": 4 } },
+    "text#続きの印": { "place": "top-right", "x": -12, "y": 222, "color": "$目立つ字" },
+    "cursor": { "show": false }
+  }
+}

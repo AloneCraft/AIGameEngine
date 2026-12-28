@@ -44,6 +44,9 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class GameSystemGenerator:IIncrementalGenerator {
+    /// <summary>エンジンの部品を全部並べるコードでは、無くなる予定の部品の警告を止める。使っていないゲームにも出てしまう。ゲームの C# と場面が使う所では、そのまま出る。</summary>
+    internal const string AllowObsoleteParts="#pragma warning disable CS0612, CS0618";
+
     private static string? GetGameTransformFamily(Compilation Compilation){
         var Transform=Compilation.GetTypeByMetadataName(StandaloneEngineEmitter.GameTransformMetadataName);
         var Vector=Transform?.GetMembers("Position").OfType<IFieldSymbol>().FirstOrDefault()?.Type;

@@ -38,11 +38,6 @@ internal static class UiBuildCheck {
         foreach(var (Path,Place) in Files.Where(static File=>File.Key.EndsWith(UiLook.Extension,StringComparison.Ordinal))){
             var Used=Pairs.Where(Pair=>Pair.Look==Path&&Screens.ContainsKey(Pair.Screen)).Select(Pair=>Screens[Pair.Screen]).ToArray();
             if(UiCommand.ReadFile(Place) is not { }Bytes){ continue; }
-            if(UiOldLook.Find(Bytes,Place) is { }Schema){
-                // 前の形式は、画面ファイルを使わないゲームの物なので、当てた時だけ誤りにする。
-                if(Used.Length>0){ Problems.Error(UiProblemKind.WrongSchema,Schema,$"前の形式 {UiTheme.Schema} は、画面ファイルに当てられない。",$"{UiLook.Schema} で書き直す。{UiTheme.Schema} は UiKit だけが読む。"); }
-                continue;
-            }
             if(UiLook.Read(Bytes,Place,ReadServed,Problems) is not { }Look){ continue; }
             // 読めない画面があると、その画面にある名前まで「無い」と言ってしまう。
             if(Broken){ Used=[]; }

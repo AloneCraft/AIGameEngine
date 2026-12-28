@@ -29,6 +29,8 @@ public struct UiScreen() {
     public float RevealSeconds;
     /// <summary>秒数がどの文の物か。文の UTF-8 から、決まった式で作った数。</summary>
     public ulong RevealText;
+    /// <summary>1 字ずつ出す文が出そろった。「次へ」の印を、出そろった時だけ出すために読む。その文が無ければ false。</summary>
+    public bool Revealed;
 }
 /// <summary>画面と見た目のファイル 1 組を読んだ物。閉じても捨てないので、開き直す時に読み直さない。</summary>
 internal sealed class UiScreenSource(string Screen,string Look) {
@@ -158,7 +160,7 @@ public sealed partial class UiScreens {
     /// <summary>あれば、画面の時間をこの値に止め、動きは全部終わった姿にする。試験と撮影で使う。</summary>
     internal UiClock?FixedClock { get;set; }
     private readonly List<(Entity Entity,UiScreen Screen)>Open=[];
-    private readonly Dictionary<Entity,(UiMenuState At,int Position)>Results=[];
+    private readonly Dictionary<Entity,(UiMenuState At,int Position,bool IsRevealed)>Results=[];
     /// <summary>画面ファイルに書いた型の名前と、その Entity。</summary>
     private readonly Dictionary<string,UiComponentRows>Tables=new(StringComparer.Ordinal);
     /// <summary>集め始める準備が済んだか。</summary>
@@ -207,7 +209,7 @@ public sealed partial class UiScreens {
     internal void Add(Entity Entity,in UiScreen Screen){
         if(Screen.Open){ this.Open.Add((Entity,Screen)); }
         // 開き直した時に最初の項目から始まるように、閉じている画面の階層と選択は空にする。
-        else { this.Results[Entity]=(new("",""),0); }
+        else { this.Results[Entity]=(new("",""),0,false); }
     }
     /// <summary>開いている画面が使う型だけを、集めるようにする。</summary>
     private void Prepare(){
@@ -325,7 +327,7 @@ public sealed partial class UiScreens {
                 At=Menu.Settle(At,Screen.SelectedIndex);
             }
             At=Menu.Advance(At,Seconds);
-            this.Results[Entity]=(At,Menu.PositionOf(At));
+            this.Results[Entity]=(At,Menu.PositionOf(At),Menu.IsRevealed(At));
             IsHolding|=Menu.IsPausing;
         }
         return IsHolding;
@@ -348,7 +350,7 @@ public sealed partial class UiScreens {
     }
     /// <summary>変わった時だけ書く。</summary>
     internal bool Write(Entity Entity,ref UiScreen Screen){
-        if(!this.Results.TryGetValue(Entity,out var Result)||(Result.At==StateOf(in Screen)&&Result.Position==Screen.SelectedIndex)){ return false; }
+        if(!this.Results.TryGetValue(Entity,out var Result)||(Result.At==StateOf(in Screen)&&Result.Position==Screen.SelectedIndex&&Result.IsRevealed==Screen.Revealed)){ return false; }
         var At=Result.At;
         Screen.Path=At.Path;
         Screen.Selected=At.Selected;
@@ -356,6 +358,7 @@ public sealed partial class UiScreens {
         Screen.SelectedIndex=Result.Position;
         Screen.RevealSeconds=At.RevealSeconds;
         Screen.RevealText=At.RevealText;
+        Screen.Revealed=Result.IsRevealed;
         return true;
     }
 }

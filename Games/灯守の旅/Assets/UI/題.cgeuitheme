@@ -1,0 +1,11 @@
+{
+  "schema": "cge-ui-theme/2",
+  "base": "Assets/UI/灯守.cgeuitheme",
+  "rules": {
+    "menu": { "place": "top", "y": 144, "padding": 6, "rows": 3 },
+    "item": { "width": 98 },
+    "text#一段目の題": { "show": false },
+    "text#大きな題": { "place": "top", "y": 56, "size": 24, "color": "$題の字" },
+    "text#操作の説明": { "place": "top", "y": 222, "color": "$薄い字" }
+  }
+}

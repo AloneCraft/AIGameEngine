@@ -89,6 +89,10 @@ internal sealed class UiLookSheet {
         }
         if(UiJsonNode.Parse(Bytes,Written.Text,Problems) is not { }Base){ return null; }
         void Wrong(string What,string Fix)=>Problems.Error(UiProblemKind.WrongBase,Written.Location,What,Fix);
+        if(UiLook.OldAt(Base) is not null){
+            Wrong($"土台のファイル \"{Written.Text}\" の形式が違う。{UiLook.OldMessage}",UiLook.OldFix);
+            return null;
+        }
         if(Base.Find("schema") is not { Kind:JsonValueKind.String,Text:UiLook.Schema }){
             Wrong("土台のファイルの形式が違う。",$"土台は、schema が {UiLook.Schema} の見た目ファイルにする。");
             return null;

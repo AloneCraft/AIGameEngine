@@ -366,7 +366,7 @@ public static class UiMenuPainter {
             switch(Box.Kind){
                 case UiKind.Group:break;
                 case UiKind.Text:this.Text(Box,in Pose,in Own,Actor);break;
-                case UiKind.Image:this.Image(Box.Place+Box.Style.Padding,Box.Size-Box.Style.Padding*2f,Box.Node!.Image,in Own);break;
+                case UiKind.Image:this.Image(Box.Place+Box.Style.Padding.Start,Box.Size-Box.Style.Padding.Both,Box.Node!.Image,in Own);break;
                 default:this.Inner(Item);break;
             }
         }
@@ -382,8 +382,8 @@ public static class UiMenuPainter {
                 }
                 var Own=Over(Box,in Pose,Item.Own,Item.Own.Part);
                 this.Surface(new(Box,Pose,Own));
-                var Place=Box.Place+Box.Style.Padding;
-                var Size=Box.Size-Box.Style.Padding*2f;
+                var Place=Box.Place+Box.Style.Padding.Start;
+                var Size=Box.Size-Box.Style.Padding.Both;
                 switch(Box.Inner){
                     case UiLookTable.Icon:this.Image(Place,Size,Menu.Look.Icon(Box.Part!.Values["icon"].Text),in Own);break;
                     case UiLookTable.Arrow:this.Mark(Place,Size,Color,in Own,UiLookTable.Arrow,ArrowOf(Menu.StyleOf(OwnerOf(Box.Part!)).Submenu));break;
@@ -443,11 +443,12 @@ public static class UiMenuPainter {
             var Font=Pose.Word(static Layer=>Layer.Font,Usual.Font);
             var FontSize=Pose.Number(static Layer=>Layer.Size,Usual.Size);
             var Spacing=Pose.Number(static Layer=>Layer.Spacing,Usual.Spacing);
-            var Place=Box.Place+Usual.Padding;
-            var Size=Box.Size-Usual.Padding*2f;
+            var LineHeight=Pose.Number(static Layer=>Layer.LineHeight,Usual.LineHeight);
+            var Place=Box.Place+Usual.Padding.Start;
+            var Size=Box.Size-Usual.Padding.Both;
             // 状態で字の大きさが変わっても、押せる場所は動かさない。縦の中央だけをそろえる。
             if(FontSize!=Usual.Size||Font!=Usual.Font){
-                var Changed=UiText.SizeOf(Measure,Font,Box.Text,FontSize,Spacing);
+                var Changed=UiText.SizeOf(Measure,Font,Box.Text,FontSize,Spacing,LineHeight);
                 Place.Y+=(Size.Y-Changed.Y)*0.5f;
                 Size=Changed;
             }
@@ -455,7 +456,7 @@ public static class UiMenuPainter {
             var Width=Pose.Number(static Layer=>Layer.OutlineWidth,0f);
             var Line=Vector4.Zero;
             if(Width>0f||Letters is not null){ Line=Pose.ColorFrom(static Layer=>Layer.OutlineColor,Black); }
-            this.Add(new(UiDrawKind.Text,Place,Size,Pose.TextColor,Font,Text,FontSize){ LineWidth=Width,LineColor=Line,Spacing=Spacing,Letters=Letters,Rank=UiRank.Letter },in Own);
+            this.Add(new(UiDrawKind.Text,Place,Size,Pose.TextColor,Font,Text,FontSize){ LineWidth=Width,LineColor=Line,Spacing=Spacing,LineHeight=LineHeight,Letters=Letters,Rank=UiRank.Letter },in Own);
         }
         /// <summary>1 字ごとの指定。手で決めた字は、乱数より先に使う。何も書いていなければ <see langword="null"/>。</summary>
         private List<UiLetter>?LettersOf(UiBox Box,in UiPose Pose,string Text,string Font,UiActor?Actor){
@@ -524,20 +525,27 @@ public static class UiMenuPainter {
             Side*=Length*0.5f;
             this.Shape([Center+Tip,Center-Tip+Side,Center-Tip-Side],Color,in Own,UiRank.Letter);
         }
-        /// <summary>送ると見える行がある側の端に出す印。</summary>
+        /// <summary>送ると見える行がある側の端に出す印。見た目の <c>icons</c> に絵があれば、絵の大きさのまま端に付ける。</summary>
         private void Marks(UiBox Layer,in Paper Own,List<Row>Rows){
-            const float Length=16f;
             if(!Layer.HasBefore&&!Layer.HasAfter){ return; }
             var Color=Vector4.One;
             if(Rows.Find(static Item=>Item.Box.Kind!=UiKind.Group) is { }First){
                 Color=new UiPose(First.Pose.Layers,UiStates.None,First.Pose.Dice,0).TextColor;
             }
-            var Center=Layer.Center;
-            var Far=Layer.Size*0.5f-new Vector2(Length*0.5f);
-            var (Before,After,Side)=(UiArrow.Up,UiArrow.Down,new Vector2(0f,Far.Y));
-            if(Layer.IsRow){ (Before,After,Side)=(UiArrow.Left,UiArrow.Right,new Vector2(Far.X,0f)); }
-            if(Layer.HasBefore){ this.Triangle(Center-Side,Length,Before,Color,in Own); }
-            if(Layer.HasAfter){ this.Triangle(Center+Side,Length,After,Color,in Own); }
+            var (Before,After,Side)=(UiArrow.Up,UiArrow.Down,Vector2.UnitY);
+            if(Layer.IsRow){ (Before,After,Side)=(UiArrow.Left,UiArrow.Right,Vector2.UnitX); }
+            if(Layer.HasBefore){ this.EndMark(Layer,-Side,UiLookTable.Before,Before,Color,in Own); }
+            if(Layer.HasAfter){ this.EndMark(Layer,Side,UiLookTable.After,After,Color,in Own); }
+        }
+        /// <param name="Side">入れ物の中央から、印を付ける端への向き。</param>
+        private void EndMark(UiBox Layer,Vector2 Side,string Name,UiArrow Arrow,Vector4 Color,in Paper Own){
+            const float Length=16f;
+            var Picture=Menu.Look.Icon(Name);
+            var Size=new Vector2(Length);
+            if(Picture.Length>0){ Size=Measure.Image(Picture); }
+            var Center=Layer.Center+(Layer.Size-Size)*0.5f*Side;
+            if(Picture.Length>0){ this.Image(Center-Size*0.5f,Size,Picture,in Own); }
+            else { this.Triangle(Center,Length,Arrow,Color,in Own); }
         }
         private void Made(UiBox Box){
             var States=UiStates.None;
@@ -558,8 +566,8 @@ public static class UiMenuPainter {
             this.Surface(Item);
             this.Decors(Item,false);
             var Color=Pose.TextColor;
-            var Place=Box.Place+Box.Style.Padding;
-            var Size=Box.Size-Box.Style.Padding*2f;
+            var Place=Box.Place+Box.Style.Padding.Start;
+            var Size=Box.Size-Box.Style.Padding.Both;
             switch(Box.Kind){
                 case UiKind.Back:this.Mark(Place,Size,Color,in Own,"back",UiArrow.Left);break;
                 // 選んでいる項目に付く印は、色か枠の絵か飾りを書いてあれば、それを印とする。

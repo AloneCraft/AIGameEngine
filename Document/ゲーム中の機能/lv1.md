@@ -81,7 +81,7 @@
 | 層を切り替える | `DataLayer、StreamedScene` |
 | 地形に筆を入れる | `TerrainBrush、TerrainCollider、Scatter（OnTerrain）` |
 | 動く絵の板 | `Sprite` |
-| 画面の部品（[作り直しの設計案](../ゲーム画面のUI/lv1.md)がある） | `UiPanel、UiElement、UiInput` |
+| [画面の部品](../ゲーム画面のUI/lv1.md) | `UiScreen、UiInput`、画面ファイル `.cgeui`、見た目ファイル `.cgeuitheme` |
 | 計算で作る音 | `SynthSource` |
 | 今鳴っている音の、高さごとの強さ（音に合わせて動く見た目） | `Audio.Decibels（左右、高さ、幅）` |
 | 通信で動きを写す | `NetworkSession、Replicated` |

@@ -162,9 +162,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Ui\UiInput.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Ui\UiScreen.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Ui\UiScreenValues.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\UiLayout.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\UiScreenView.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Windows\UiKit.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Pixel2D.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Synth.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SoundProgram.cs" />

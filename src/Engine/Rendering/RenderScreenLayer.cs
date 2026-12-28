@@ -34,10 +34,15 @@ public enum RenderScreenShading:byte {
     /// 染めた絵へどれだけ近づけるかは、頂点の色のアルファ。<see cref="RenderScreenBatch.Texture"/> は使わない。
     /// </summary>
     Behind=8,
+    /// <summary>
+    /// <see cref="Sheet"/> を、ドット絵の画面の点ごとに、点の中央で 1 回だけ読む。絵は点を混ぜずに読み、字の輪郭はぼかさない。
+    /// 256 より大きい絵も、番号 0 の頂点の色でこれを使う。
+    /// </summary>
+    PixelSheet=9,
 }
 
 /// <summary>単一のテクスチャを使って描画する三角形の連続範囲。頂点は完全な三角形を構成する。バッチは配列順に描画するため、後のバッチが前のバッチを覆う。</summary>
-/// <remarks><see cref="PixelScale"/> と <see cref="PixelOrigin"/> は、<see cref="RenderScreenShading.PixelDistanceField"/> が使う、ドット絵の画面の 1 点の大きさと左上の場所（描画面のピクセル）。<see cref="RenderScreenShading.Behind"/> では、<see cref="PixelScale"/> が元の色の濃さになる。</remarks>
+/// <remarks><see cref="PixelScale"/> と <see cref="PixelOrigin"/> は、<see cref="RenderScreenShading.PixelDistanceField"/> と <see cref="RenderScreenShading.PixelSheet"/> が使う、ドット絵の画面の 1 点の大きさと左上の場所（描画面のピクセル）。<see cref="RenderScreenShading.Behind"/> では、<see cref="PixelScale"/> が元の色の濃さになる。</remarks>
 public readonly record struct RenderScreenBatch(RenderTextureResource Texture,RenderScreenShading Shading,int FirstVertex,int VertexCount,float PixelScale=1f,Vector2 PixelOrigin=default){
     /// <summary>ぼかしの標準偏差（描画面の画素）。0 ならぼかさない。</summary>
     public float Blur { get; init; }

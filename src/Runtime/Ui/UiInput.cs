@@ -16,10 +16,10 @@ public struct UiInput() {
     public float MoveY;
     /// <summary>選んだ物を決めるボタンが押されているか。</summary>
     public bool Submit;
-    /// <summary>1 つ戻るボタンが押されているか。<see cref="UiScreen"/> だけが使う。</summary>
+    /// <summary>1 つ戻るボタンが押されているか。</summary>
     public bool Cancel;
-    /// <summary>このフレームに一覧を送る行の数（下が正）。<see cref="UiScreen"/> だけが使う。</summary>
+    /// <summary>このフレームに一覧を送る行の数（下が正）。</summary>
     public float Scroll;
-    /// <summary>このフレームに押された 1 文字。画面ファイルの <c>access</c> と比べる。<see cref="UiScreen"/> だけが使う。</summary>
+    /// <summary>このフレームに押された 1 文字。画面ファイルの <c>access</c> と比べる。</summary>
     public string Access="";
 }

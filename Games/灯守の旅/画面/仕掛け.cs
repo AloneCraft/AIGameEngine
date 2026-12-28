@@ -2,7 +2,6 @@ using CSharpGameEngine.Core;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Maps;
 using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
 namespace 灯守の旅;
 /// <summary>冒険を進める Entity。地図と主人公の部品と同じ Entity に付ける。</summary>
 public struct 冒険() {
@@ -17,7 +16,15 @@ public struct 冒険状態:IRuntimeComponent<冒険> {
     internal int 見た歩数;
     internal int 押した向き;
     internal float 押した時間;
-    internal TextReveal 文字送り;
+    /// <summary>まだ画面に渡していない、押された物。向きは 1 が上、2 が下。</summary>
+    internal int 待つ向き;
+    internal bool 待つ決定;
+    internal bool 待つ戻る;
+    /// <summary>このフレームに、画面へ決定を渡した。</summary>
+    internal bool 渡した決定;
+    /// <summary>操作を受けている画面。0 なら無い。</summary>
+    internal int 手前;
+    internal bool 手前が替わった;
     internal int 見た表示番号;
     internal float 時間;
 }
@@ -25,51 +32,6 @@ public struct 冒険状態:IRuntimeComponent<冒険> {
 public struct 曲の音;
 /// <summary>効果音を鳴らす Entity。</summary>
 public struct 効果の音;
-[SystemPhase(SystemPhase.FrameInput)]
-internal struct 冒険の操作:ISystem {
-    public void Update(in 冒険 設定,ref 冒険状態 状態,in 操作 入力,EngineHost Host,ref State State){
-        if(状態.進み is null){
-            状態.進み=new(地図帳.読む(AppContext.BaseDirectory));
-            状態.記録=SaveSlots.ForGame("灯守の旅",1);
-            状態.進み.続きがある=状態.記録.Exists(設定.記録の枠);
-            状態.見た移動番号=-1;
-        }
-        var 進み=状態.進み;
-        状態.文字送り.Elapsed+=State.FrameDeltaSeconds;
-        状態.時間+=State.FrameDeltaSeconds;
-        var 向き=0;
-        if(入力.動く.Y>0.5f){ 向き=1; }
-        else if(入力.動く.Y<-0.5f){ 向き=2; }
-        // 選ぶ一覧の上下。押し続けると、少し待ってから繰り返す。
-        var 繰り返し=false;
-        if(向き!=状態.押した向き){
-            状態.押した向き=向き;
-            状態.押した時間=0f;
-            繰り返し=向き!=0;
-        }else if(向き!=0){
-            状態.押した時間+=State.FrameDeltaSeconds;
-            if(状態.押した時間>0.35f){
-                状態.押した時間-=0.1f;
-                繰り返し=true;
-            }
-        }
-        if(繰り返し&&進み.メニュー列.Count>0&&進み.表示中 is null){ 進み.押す(向き==1?鍵.上:鍵.下); }
-        if(入力.決定.Pressed){
-            // 文字を出している途中の決定は、残りを出すだけ。
-            if(進み.表示中 is{ }言葉&&状態.文字送り.Shown(言葉,45f)<言葉.Length){ 状態.文字送り.Skip(); }
-            else{ 進み.押す(鍵.決定); }
-        }
-        if(入力.戻る.Pressed){ 進み.押す(鍵.戻る); }
-        if(進み.保存を頼む){
-            進み.保存を頼む=false;
-            進み.保存した(状態.記録!.TryWrite(設定.記録の枠,進み.書き出す()));
-        }
-        if(進み.読込を頼む){
-            進み.読込を頼む=false;
-            if(!状態.記録!.TryRead(設定.記録の枠,out var 中身)||!進み.読み込む(中身)){ 進み.読込に失敗した(); }
-        }
-    }
-}
 /// <summary><see cref="GridMover"/> の歩きと、冒険の場所を合わせる。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsAfter(typeof(GridMoverStep))]
