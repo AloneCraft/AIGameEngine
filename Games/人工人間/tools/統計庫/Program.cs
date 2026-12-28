@@ -35,6 +35,11 @@ try{
         ["出来事を答える",var 地域,var 年]=>Task.FromResult(出来事を答える(地域,年)),
         ["世帯と所得を答える",var 地域,var 年]=>Task.FromResult(世帯と所得を答える(地域,年)),
         ["内訳を答える",var 地域,var 年]=>Task.FromResult(内訳を答える(地域,年)),
+        ["出典を答える",var 地域,var 年]=>Task.FromResult(出典を答える(地域,年)),
+        ["元の値を探す",var 地域コード,var 年]=>Task.FromResult(元の値を探す(地域コード,年)),
+        ["訂正する",var 資料,var 欄,var 直した文字,var 理由,var 根拠,var だれ]=>Task.FromResult(訂正する(資料,欄,直した文字,理由,根拠,だれ)),
+        ["訂正の一覧"]=>Task.FromResult(訂正の一覧()),
+        ["訂正を取り消す",var 番号]=>Task.FromResult(訂正を取り消す(番号)),
         ["市の一式",var 市,var 先]=>Task.FromResult(市の一式を書く(市,先)),
         ["隠して当てる"]=>Task.FromResult(全国で試す()),
         ["取っておく表を移す"]=>Task.FromResult(取っておく表を移す()),
@@ -80,6 +85,16 @@ int 使い方(){
                                   その年の、生まれた人、亡くなった人、結婚、離婚の件数と、寿命を答える（日本だけ）
           世帯と所得を答える <地域> <年>
                                   その年の、世帯の数、1 人の世帯、核家族、納税者 1 人の所得を答える（日本だけ）
+          出典を答える <地域> <年>
+                                  その年の、その地域の答えの全部について、使った資料の題と取る先を示す
+
+          元の値を探す <地域コード> <年>
+                                  公式の表に書かれたままの値を、資料と欄を付けて並べる。訂正する時に使う
+          訂正する <資料> <欄> <直した文字> <理由> <根拠> <だれ>
+                                  公式の表の 1 つの値の直しを書く。元の値は書き換えない。「全国を作る」で答えに重なる
+          訂正の一覧、訂正を取り消す <番号>
+                                  取り消した訂正も、一覧には残る
+
           隠して当てる            全国の市区町村をわざと隠し、合計とほかの地域の形から当てて、外れと幅を測る
 
         封印した物を扱う（環境変数 {保管場所.変数} に、リポジトリの外の保管場所を書いた人だけ）
@@ -90,7 +105,7 @@ int 使い方(){
 }
 
 int 確かめる(){
-    var 悪い=帳.確かめる(統計の根);
+    List<string>悪い=[..帳.確かめる(統計の根),..new 訂正の帳簿(帳.所).確かめる(帳)];
     foreach(var 一つ in 悪い){ Console.WriteLine(一つ); }
     Console.WriteLine($"資料 {帳.資料.Count}、指紋のある物 {帳.控え.Count}、直す所 {悪い.Count}");
     return Math.Min(悪い.Count,1);
@@ -352,13 +367,68 @@ int 全国で試す(){
     return 0;
 }
 
-int 答える(string 地域,string 年)=>全国に問い合わせる($"select 地域名,年,性,年齢,値,下,上,段,方法 from 必ず.答える({庫.文字(地域)},{int.Parse(年,System.Globalization.CultureInfo.InvariantCulture)}) order by 地域コード,性='総数' desc,性 desc,年齢='総数' desc,年齢");
+int 答える(string 地域,string 年)=>答えて出典を示す(地域,年,"地域名,年,性,年齢,値,下,上,段,方法","答える"," order by 地域コード,性='総数' desc,性 desc,年齢='総数' desc,年齢","人口","年齢の形","州の割合");
 
-int 出来事を答える(string 地域,string 年)=>全国に問い合わせる($"select 地域名,年,何,値,下,上,段,方法 from 必ず.出来事を答える({庫.文字(地域)},{int.Parse(年,CultureInfo.InvariantCulture)})");
+int 出来事を答える(string 地域,string 年)=>答えて出典を示す(地域,年,"地域名,年,何,値,下,上,段,方法","出来事を答える","","出生","死亡","結婚","離婚","寿命","人口");
 
-int 世帯と所得を答える(string 地域,string 年)=>全国に問い合わせる($"select 地域名,年,何,値,下,上,段,方法 from 必ず.世帯と所得を答える({庫.文字(地域)},{int.Parse(年,CultureInfo.InvariantCulture)})");
+int 世帯と所得を答える(string 地域,string 年)=>答えて出典を示す(地域,年,"地域名,年,何,値,下,上,段,方法","世帯と所得を答える","","世帯","1人の世帯","核家族の世帯","所得","人口");
 
-int 内訳を答える(string 地域,string 年)=>全国に問い合わせる($"select 地域名,年,問い,区分,値,百分率,下,上,段,方法,説明 from 必ず.内訳を答える({庫.文字(地域)},{int.Parse(年,System.Globalization.CultureInfo.InvariantCulture)})");
+int 内訳を答える(string 地域,string 年)=>答えて出典を示す(地域,年,"地域名,年,問い,区分,値,百分率,下,上,段,方法,説明","内訳を答える","","産業","配偶関係","学歴","人口");
+
+int 出典を答える(string 地域,string 年)=>答えて出典を示す(地域,年,"","","");
+
+// 答えの後に、使った資料の題と取る先を示す。問いを書かない時は、全部の問いの出典だけを示す。
+int 答えて出典を示す(string 地域,string 年,string 列,string 窓口,string 並び,params string[]問い){
+    var 引数=$"({庫.文字(地域)},{int.Parse(年,CultureInfo.InvariantCulture)})";
+    using var 線=new 全国の庫(普段の所,"").開く();
+    if(窓口.Length>0){
+        foreach(var 行 in 庫.行(線,$"select {列} from 必ず.{窓口}{引数}{並び}",static 名=>Console.WriteLine(string.Join('\t',名)))){ Console.WriteLine(string.Join('\t',行)); }
+        Console.WriteLine();
+    }
+    var 選ぶ="";
+    if(問い.Length>0){ 選ぶ=$" where list_has_any(string_split(問い,'、'),[{string.Join(',',問い.Select(庫.文字))}])"; }
+    var 数=0;
+    foreach(var 行 in 庫.行(線,$"select 範囲,年,問い,調査||'「'||題||'」',場所,coalesce('訂正 '||訂正||' を重ねた','') from 必ず.出典を答える{引数}{選ぶ}")){
+        if(数==0){ Console.WriteLine("出典（その年の表。なければ、すぐ前とすぐ後の年の表）"); }
+        数++;
+        Console.WriteLine(string.Join('\t',行).TrimEnd('\t'));
+    }
+    if(数==0){ Console.WriteLine("出典: 示せる資料がない"); }
+    return 0;
+}
+
+int 元の値を探す(string 地域コード,string 年){
+    if(帳.封印.封印した地域か([地域コード])){ throw new InvalidDataException("封印した市の値は見せない"); }
+    using var 線=new DuckDB.NET.Data.DuckDBConnection("Data Source=:memory:");
+    線.Open();
+    foreach(var (資料,欄,文字) in 訂正の帳簿.探す(線,普段の所,地域コード,int.Parse(年,CultureInfo.InvariantCulture))){ Console.WriteLine($"{資料}\t{欄}\t{文字}"); }
+    return 0;
+}
+
+int 訂正する(string 資料,string 欄,string 直した文字,string 理由,string 根拠,string だれ){
+    using var 線=new DuckDB.NET.Data.DuckDBConnection("Data Source=:memory:");
+    線.Open();
+    var 足した=new 訂正の帳簿(帳.所).足す(線,普段の所,帳,資料,欄,直した文字,理由,根拠,だれ,DateOnly.FromDateTime(DateTime.Now));
+    Console.WriteLine($"訂正 {足した.番号} を書いた: {足した.元の文字} を {足した.直した文字} に。「全国を作る」を動かすと、答えに重なる");
+    return 0;
+}
+
+int 訂正の一覧(){
+    var 全部=new 訂正の帳簿(帳.所).全部;
+    foreach(var 一つ in 全部){
+        var 今="";
+        if(!一つ.効くか){ 今=$"（{一つ.取り消した日} に取り消した）"; }
+        Console.WriteLine($"訂正 {一つ.番号}{今}\t{一つ.資料}\t{一つ.欄の文}\t{一つ.元の文字} → {一つ.直した文字}\t{一つ.理由}\t{一つ.根拠}\t{一つ.だれ}\t{一つ.日}");
+    }
+    Console.WriteLine($"訂正は {全部.Count}、今も効く物は {全部.Count(static 一つ=>一つ.効くか)}");
+    return 0;
+}
+
+int 訂正を取り消す(string 番号){
+    new 訂正の帳簿(帳.所).取り消す(int.Parse(番号,CultureInfo.InvariantCulture),DateOnly.FromDateTime(DateTime.Now));
+    Console.WriteLine($"訂正 {番号} を取り消した。「全国を作る」を動かすと、元の値に戻る");
+    return 0;
+}
 
 int 全国に問い合わせる(string 文){
     using var 線=new 全国の庫(普段の所,"").開く();

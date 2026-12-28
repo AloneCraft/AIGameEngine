@@ -68,7 +68,7 @@ select a.地域コード,g.地域名,問う年::integer 年,a.何,a.順,a.値,a.
     case when 元か and a.順<4 then '国勢調査の数' when 元か then '所得の合計を、所得割を納める人の数で割った' when 問う年>2020 then '近い 10 年の動きと、地域の違いを、弱めながら延ばした' when a.順=5 then '2005 年の全国との違いを、弱めながら昔へ延ばした' when 問う年<1960 then '日本全体と県の昔の世帯の大きさから求めた。世帯の数え方の違いは、1960 年の比で直した' else '前後の国勢調査の間をつなぎ、人口に掛けた' end 方法
 from 答 a join 必ず.地域の名 g using(地域コード);
 
-create macro 必ず.世帯と所得を答える(問う地域,問う年) as table
+create macro 必ず.印の前の世帯(問う地域,問う年) as table
 with 合う as(select 地域コード from 必ず.地域の名 where 地域コード=問う地域 or 地域名=問う地域 or 地域コード='00000' and 問う地域 in('JPN','Japan','全国')),
 出た as(from 出来事.その年の家(問う年) where 地域コード in(select 地域コード from 合う) and 問う年 between 1872 and 2100)
 select * exclude(順) from (from 出た union all

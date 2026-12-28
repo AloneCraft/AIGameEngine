@@ -155,7 +155,7 @@ select 地域コード,地域名,問う年::integer 年,'寿命（'||replace(性
     case when 外=0 and 前=後 and not 借りた and 性='総数' then '公式の生命表の、男と女の真ん中' when 外=0 and 前=後 and not 借りた then '公式の生命表' when 外=0 and 前=後 then '市町村の表がないので、県の表を借りた' when 外=0 then '前後の生命表の間を直線でつないだ' else '日本全体の寿命に、一番近い生命表での地域の差を、弱めながら足した' end 方法
 from 値;
 
-create macro 必ず.出来事を答える(問う地域,問う年) as table
+create macro 必ず.印の前の出来事(問う地域,問う年) as table
 with 合う as(select 地域コード from 必ず.地域の名 where 地域コード=問う地域 or 地域名=問う地域 or 地域コード='00000' and 問う地域 in('JPN','Japan','全国')),
 出た as(select 地域コード,地域名,年,何,値::double 値,下::double 下,上::double 上,段,方法 from 出来事.その年(問う年) where 地域コード in(select 地域コード from 合う) and 問う年 between 1872 and 2100
     union all select * from 出来事.その年の寿命(問う年) where 地域コード in(select 地域コード from 合う) and 問う年<=2100)

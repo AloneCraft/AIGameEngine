@@ -31,8 +31,9 @@ internal static class 市の一式 {
         表 形=new(元の形.見出し,[..元の形.行.Where(行=>元の形.値(行,"CSV").StartsWith(見本の市,StringComparison.Ordinal))]);
         string[]資料たち=[..形.行.SelectMany(行=>形.値(行,"資料").Split(';')).Concat(計算の材料).Append(在学の資料).Distinct()];
         Dictionary<string,材料>読んだ=[];
+        var 直し=new 訂正の帳簿(帳.所).効く物;
         Parallel.ForEach(資料たち,new ParallelOptions{ MaxDegreeOfParallelism=3 },名=>{
-            var 出=読む(帳,原本の所,名,市,県,人口の割合);
+            var 出=読む(帳,原本の所,名,市,県,人口の割合,直し);
             if(出 is { } 物){ lock(読んだ){ 読んだ[名]=物; } }
         });
         using var 線=new DuckDBConnection("Data Source=:memory:");
@@ -63,7 +64,7 @@ internal static class 市の一式 {
         return 印;
     }).Distinct());
 
-    internal static 材料?読む(帳簿 帳,Func<string,string>原本の所,string 名,対象の市 市,対象の市 県,double 人口の割合){
+    internal static 材料?読む(帳簿 帳,Func<string,string>原本の所,string 名,対象の市 市,対象の市 県,double 人口の割合,IReadOnlyList<訂正>?直し=null){
         var 所=名;
         // 町の表と人口動態の総覧は、県ごとにファイルが分かれている。
         var 県ごと=帳.資料.ContainsKey($"{名}_01北海道");
@@ -72,11 +73,13 @@ internal static class 市の一式 {
         var 率か=名.StartsWith("生命表",StringComparison.Ordinal)||名.Contains("出生率",StringComparison.Ordinal);
         try{
             var 表=表の形.合う形で読む(名,帳.形[名],原本の所(所),帳.封印,市);
+            var 重ねた=訂正の帳簿.市の表に重ねる(表,名,市.コード,直し??[]);
             if(市.区に分かれるか){
                 区の名を付ける(表);
                 市の全体を残す(表,市);
             }
             if(伏せた町を外す(表) is >0 and var 町){ return new(表,$"元の値（人数を伏せた {町} の町は、合わせた先の町に含む）"); }
+            if(重ねた.Count>0){ return new(表,$"元の値（訂正 {string.Join('、',重ねた)} を重ねた）"); }
             if(!率か||!表.値.Any(static 欄=>欄.文字==出していない)){ return new(表,"元の値"); }
             var 県の表=表の形.合う形で読む(名,帳.形[名],原本の所(所),帳.封印,県);
             var 県の値=県の表.値.GroupBy(static 欄=>欄.列).ToDictionary(static 組=>組.Key,static 組=>組.First().文字);
@@ -89,6 +92,7 @@ internal static class 市の一式 {
         }
         try{
             var 表=表の形.合う形で読む(名,帳.形[名],原本の所(所),帳.封印,県);
+            訂正の帳簿.市の表に重ねる(表,名,県.コード,直し??[]);
             if(率か){ return new(表,"県の率を借りた"); }
             var 桁=3;
             if(県ごと){ 桁=0; }

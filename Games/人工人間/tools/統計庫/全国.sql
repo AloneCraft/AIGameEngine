@@ -30,5 +30,5 @@ select 資料||': 一宮市にない見出しの欄が '||count(*)||' ある' �
 union all select 資料||': 読めない値が '||count(*)||' ある' from 値 where 状態='読めない' group by 資料
 union all select 資料||': 同じ地域の同じ鍵の値が 2 つ以上ある' from (select 資料 from 値 group by 資料,地域コード,鍵の番号 having count(*)>1) group by 資料
 union all select 資料||': 地域の数が '||count(distinct 地域コード)||' で、ほかの表と違う' from 値 group by 資料 having count(distinct 地域コード)<>(select count(*) from 地域.市区町村)
-union all select v.資料||': 一宮市の値が、一宮市のデータベースと違う' from 値 v join 鍵 k on k.番号=v.鍵の番号 join 一宮.そろえ.値 i on i.資料=k.資料 and i.行=k.行 and i.列=k.列 where v.地域コード='23203' and v.値 is distinct from i.値 group by v.資料
+union all select v.資料||': 一宮市の値が、一宮市のデータベースと違う' from 値 v join 鍵 k on k.番号=v.鍵の番号 join 一宮.そろえ.値 i on i.資料=k.資料 and i.行=k.行 and i.列=k.列 where not exists(from 訂正.一覧 t where t.資料=v.資料 and t.地域コード='23203') and v.地域コード='23203' and v.値 is distinct from i.値 group by v.資料
 union all select '封印した地域が、ふつうの側にある' from 地域.市区町村 where コード='23206' or 名前 like '%春日井%';

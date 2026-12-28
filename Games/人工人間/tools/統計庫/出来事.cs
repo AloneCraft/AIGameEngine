@@ -315,8 +315,8 @@ internal sealed class 出来事(string ふつうの根,string 保管の根) {
     }
 
     /// <summary>窓口に、出来事と寿命を足す。</summary>
-    internal void 作る(DuckDBConnection 線,ILookup<string,移り>移り){
-        庫.実行(線,$"create schema 出来事;create table 出来事.元 as select * exclude(文字),文字,case when trim(文字) in('-','－') then 0 else try_cast(replace(trim(文字),',','') as double) end 値 from read_parquet({庫.文字(Path.Combine(this.ふつう,"値.parquet"))});create table 出来事.今へ(資料 varchar,コード varchar,今のコード varchar,分かれた boolean)");
+    internal void 作る(DuckDBConnection 線,ILookup<string,移り>移り,IReadOnlyList<訂正>直し,bool 止めるか){
+        庫.実行(線,$"create schema 出来事;create table 出来事.元 as select * exclude(文字),文字,case when trim(文字) in('-','－') then 0 else try_cast(replace(trim(文字),',','') as double) end 値 from ({訂正の帳簿.重ねる(訂正の帳簿.出来事の表,ふつうの根,直し)});create table 出来事.今へ(資料 varchar,コード varchar,今のコード varchar,分かれた boolean)");
         // 年の途中で合併した町は、合併する前の分だけの行が、その年の表に残る。年の初めの範囲からたどる。
         // 「すがた」の市区町村の範囲は、版の前の年の春には決まっている。そこからたどる。
         var 昔=庫.行(線,"select distinct 資料,地域コード,case when 資料 like '%のすがた%' then (regexp_extract(資料,'(\\d{4})_',1)::int-1)||'-03-31' else 年||'-01-01' end from 出来事.元 where 地域コード not like '%000'");
@@ -333,6 +333,6 @@ internal sealed class 出来事(string ふつうの根,string 保管の根) {
         庫.実行(線,全国の庫.読む("出来事.sql"));
         庫.実行(線,全国の庫.読む("世帯と所得.sql"));
         var 悪い=庫.文の列(線,"select 内容 from (from 出来事.止まる理由 union all from 出来事.家の止まる理由) order by 内容 limit 20");
-        if(悪い.Count>0){ throw new InvalidDataException("出来事の検算に外れた。\n"+string.Join('\n',悪い)); }
+        if(止めるか&&悪い.Count>0){ throw new InvalidDataException("出来事の検算に外れた。\n"+string.Join('\n',悪い)); }
     }
 }

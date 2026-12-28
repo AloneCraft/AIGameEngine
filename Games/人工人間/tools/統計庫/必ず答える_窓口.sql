@@ -37,10 +37,14 @@ from 必ず.国の人口 k join (select 国,性,年齢,割合,null 下,null 上 
     left join 必ず.幅 w on w.問い=必ず.問い(r.性,r.年齢) and w.種類='国の年齢を先へ' and w.離れ=問う年-2023
 where k.年=問う年 and k.国<>'JPN';
 
+-- 番号か名前から、地域の番号を探す。
+create macro 必ず.合う地域(問う地域) as table
+select 地域コード from 必ず.地域の名 where 地域コード=問う地域 or 地域名=問う地域 or 地域コード='00000' and 問う地域 in('JPN','Japan','全国') union select 国 from 国の番号 where 国<>'JPN' and (国=問う地域 or 国名=問う地域) union select 記号 from 必ず.州 where 記号=問う地域 or 名=問う地域 or 英語名=問う地域 or 規格の記号=問う地域 union select distinct '旧国-'||旧国 from 必ず.県と旧国 where 問う地域 in(旧国,旧国||'国','旧国-'||旧国) and 旧国<>'琉球' union select '47000' where 問う地域 in('琉球','琉球国') union select 'WLD' where 問う地域 in('WLD','World','世界','世界全体');
+
 -- 1 つの地域の答え。番号でも名前でも聞ける。必ず 1 行以上を返し、答えられない時は、そのわけを段と方法に書く。
-create macro 必ず.答える(問う地域,問う年) as table
+create macro 必ず.印の前の答え(問う地域,問う年) as table
 with 全部 as(from 必ず.その年の日本(問う年) union all from 必ず.その年の世界(問う年) union all from 必ず.その年の州(問う年) union all from 必ず.その年の旧国(問う年)),
-合う as(select 地域コード from 必ず.地域の名 where 地域コード=問う地域 or 地域名=問う地域 or 地域コード='00000' and 問う地域 in('JPN','Japan','全国') union select 国 from 国の番号 where 国<>'JPN' and (国=問う地域 or 国名=問う地域) union select 記号 from 必ず.州 where 記号=問う地域 or 名=問う地域 or 英語名=問う地域 or 規格の記号=問う地域 union select distinct '旧国-'||旧国 from 必ず.県と旧国 where 問う地域 in(旧国,旧国||'国','旧国-'||旧国) and 旧国<>'琉球' union select '47000' where 問う地域 in('琉球','琉球国') union select 'WLD' where 問う地域 in('WLD','World','世界','世界全体')),
+合う as(from 必ず.合う地域(問う地域)),
 出た as(select a.* from 全部 a join 合う using(地域コード))
 from 出た union all
 select 問う地域,問う地域,問う年::integer,'総数','総数',null,null,null,
@@ -77,4 +81,4 @@ union all select '窓口: '||年||' 年の日本の答えの数が違う' from �
 union all select '窓口: '||年||' 年に、県の和が全国と違う' from 答え where 性='総数' and 年齢='総数' and 地域コード like '%000' group by 年 having abs(sum(値) filter(地域コード<>'00000')-any_value(値) filter(地域コード='00000'))>50
 -- 県の境をまたいで移った村があるので、0.6% までは許す。隠した市のある県は、和が県より小さいので調べない。
 union all select '窓口: '||年||' 年に、市の和が県と違う県が '||count(*)||' ある' from (select a.年,n.県,sum(a.値) 和,any_value(k.値) 県の値 from 答え a join 必ず.市の名簿 n using(地域コード) join 答え k on k.地域コード=n.県 and k.年=a.年 and k.性='総数' and k.年齢='総数' where a.性='総数' and a.年齢='総数' and a.年<1920 and 県 not in(select 県 from 必ず.市の1920年 c join 必ず.支点 p on p.地域コード=c.県 and p.年=1920 and p.性='総数' and p.年齢='総数' group by 県 having abs(sum(c.値)/any_value(p.値)-1)>0.006) group by all) where abs(和/県の値-1)>0.007 and abs(和-県の値)>50 group by 年
-union all select '窓口: 1 つの地域の答えが 12 行でない' where (select count(*) from 必ず.答える('全国',1700))<>12;
+union all select '窓口: 1 つの地域の答えが 12 行でない' where (select count(*) from 必ず.印の前の答え('全国',1700))<>12;

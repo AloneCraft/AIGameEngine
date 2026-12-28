@@ -17,7 +17,7 @@ public class 全国の庫の試験 {
     /// <summary>紙の表の作り物。1960 年は、木曽川町の値が確かめられない。</summary>
     private const string 紙の表="1970,1970,23203,3,機械が読んだ\n1970,1970,23218,3,機械が読んだ\n1970,1970,23381,2,機械が読んだ\n1965,1960,23203,2,機械が読んだ\n1965,1960,23218,1,機械が読んだ\n";
 
-    private static 全国の庫 作り物の全国(string 根,List<string[]>行,List<string[]>?昔=null,string 紙=紙の表){
+    private static 全国の庫 作り物の全国(string 根,List<string[]>行,List<string[]>?昔=null,string 紙=紙の表,string?訂正=null){
         var 普段の所=Path.Combine(根,"普段");
         庫 一宮=new(普段の所);
         一宮.入れる(作り物.配偶,1,形.読む(作り物.配偶の表(1),帳.封印));
@@ -30,6 +30,7 @@ public class 全国の庫の試験 {
         File.WriteAllText(Path.Combine(帳簿の所,"廃置分合.csv"),"日,元,先,入り方\n1990-04-01,01201,01100,全部\n2005-04-01,23218,23203,全部\n2005-04-01,23381,23203,全部\n");
         File.WriteAllText(Path.Combine(帳簿の所,"廃置分合の補い.csv"),"日,元,先,入り方,根拠\n");
         File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(根,"読み取り")).FullName,"紙の表.csv"),"本の年,年,コード,人口,読み方\n"+紙);
+        if(訂正 is not null){ File.WriteAllText(Path.Combine(帳簿の所,"訂正.csv"),string.Join(',',訂正の帳簿.見出し)+"\n"+訂正); }
         出.作る(Path.Combine(普段の所,"統計.duckdb"),帳簿の所);
         return 出;
     }
@@ -116,6 +117,49 @@ public class 全国の庫の試験 {
             //県の値が違う時は、保管場所の中の検算で見つかる
             using 仮の所 所=new();
             Assert.Contains(作り物の全国(所.根,表(),昔の表(7)).和を確かめる(Path.Combine(所.根,"帳簿")),static 一つ=>一つ.資料.StartsWith("長い年",StringComparison.Ordinal)&&一つ.合わない数>0);
+        }
+    }
+
+    [Fact]public void 作る訂正(){
+        const string 欄="年=1980;扱い=数えた値;地域コード=23218;性=男;年齢=";
+        static string 直し(int 番号,string 年齢,string 元,string 新)=>$"{番号},{長い年.三区分}23愛知県,{欄}{年齢};配偶関係=,{元},{新},誤植,本の正誤表,作者,2026-12-28,\n";
+        {
+            //直した値が答えに重なり、元の値の置き場は変わらない。直した所の一覧には、理由が残る
+            using 仮の所 所=new();
+            var 直す前=作り物の全国(所.根,表());
+            var (元の総数,元の若い)=("","");
+            using(var 線=直す前.開く()){
+                元の総数=庫.文の列(線,"select 値::bigint from 長い年.値 where 年=1980 and 地域コード='23218' and 性='男' and 年齢の下限 is null").Single();
+                元の若い=庫.文の列(線,"select 値::bigint from 長い年.値 where 年=1980 and 地域コード='23218' and 性='男' and 年齢の下限=0").Single();
+                Assert.Equal(0,庫.数(線,"select count(*) from 訂正.一覧"));
+            }
+            //男女の和が総数と合わなくなる直しだけでは、検算で止まる
+            using 仮の所 片方=new();
+            Assert.Contains("男女の和",Assert.Throws<InvalidDataException>(()=>作り物の全国(片方.根,表(),訂正:直し(1,"総数",元の総数,"9"))).Message);
+            //取り消した直しは重ねない
+            using 仮の所 取り消し=new();
+            using(var 線=作り物の全国(取り消し.根,表(),訂正:直し(1,"総数",元の総数,"9").Replace(",\n",",2026-12-28\n")).開く()){ Assert.Equal(元の総数,庫.文の列(線,"select 値::bigint from 長い年.値 where 年=1980 and 地域コード='23218' and 性='男' and 年齢の下限 is null").Single()); }
+            //全部をそろえて直せば通る
+            using 仮の所 全部=new();
+            static string 総数の直し(int 番号,string 年齢,string 元,string 新)=>直し(番号,年齢,元,新).Replace("性=男","性=総数");
+            string 値(string 性,string 下限){
+                using var 線=直す前.開く();
+                return 庫.文の列(線,$"select 値::bigint from 長い年.値 where 年=1980 and 地域コード='23218' and 性='{性}' and 年齢の下限 is not distinct from {下限}").Single();
+            }
+            static string 足す(string 数)=>(long.Parse(数,System.Globalization.CultureInfo.InvariantCulture)+5).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var 文=直し(1,"総数",元の総数,足す(元の総数))+直し(2,"15歳未満",元の若い,足す(元の若い))+総数の直し(3,"総数",値("総数","null"),足す(値("総数","null")))+総数の直し(4,"15歳未満",値("総数","0"),足す(値("総数","0")));
+            using(var 線=作り物の全国(全部.根,表(),訂正:文).開く()){
+                Assert.Equal(足す(元の総数),庫.文の列(線,"select 値::bigint from 長い年.値 where 年=1980 and 地域コード='23218' and 性='男' and 年齢の下限 is null").Single());
+                Assert.Equal(["1,誤植"],庫.行(線,"select 番号,理由 from 訂正.一覧 where 番号=1").Select(static 行=>string.Join(',',行)));
+            }
+            using DuckDB.NET.Data.DuckDBConnection 別=new("Data Source=:memory:");
+            別.Open();
+            Assert.Equal([元の総数],庫.文の列(別,$"select 文字 from read_parquet({庫.文字(Path.Combine(全部.根,"普段","元_長い年","*.parquet"))}) where 年=1980 and 地域コード='23218' and 性='男' and 年齢='総数'"));
+        }
+        {
+            //公式の表が入れ替わって、直す前の値が違っていれば止まる
+            using 仮の所 所=new();
+            Assert.Contains("直す前の値が、今の表の値と違う",Assert.Throws<InvalidDataException>(()=>作り物の全国(所.根,表(),訂正:直し(1,"総数","999","9"))).Message);
         }
     }
 

@@ -171,7 +171,7 @@ from 足した a left join 内訳.節点 s on s.問い=a.問い and s.地域コ�
     left join 内訳.不詳 u on u.問い=a.問い and u.地域コード=a.地域コード and u.年=a.年;
 
 -- 窓口。1920 年より前は 1920 年の割合、2020 年より後は 2020 年の割合のままとし、全国の割合が動いた幅で広げる。
-create macro 必ず.内訳を答える(問う地域,問う年) as table
+create macro 必ず.印の前の内訳(問う地域,問う年) as table
 with 合う as(select 地域コード from 必ず.地域の名 where 地域コード=問う地域 or 地域名=問う地域 or 地域コード='00000' and 問う地域 in('JPN','Japan','全国')),
 端 as(select least(2020,greatest(1920,問う年-((問う年%5)+5)%5)) 前,least(2020,greatest(1920,case when 問う年%5=0 then 問う年 else 問う年-問う年%5+5 end)) 後,greatest(1920-問う年,問う年-2020,0) 外),
 人口 as(select 地域コード,sum(値) 値,sum(下) 下,sum(上) 上,any_value(段) 段 from 必ず.その年の日本(問う年) where 性='総数' and 年齢 in('15～64歳','65歳以上') and 地域コード in(select 地域コード from 合う) group by 地域コード),
