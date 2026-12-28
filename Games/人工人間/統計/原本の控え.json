@@ -113,6 +113,18 @@
     "SHA-256": "01a9730884a24ca01864bbcb9447adb013aa01a263db1170b5e21ffe7a40e079",
     "取った日": "2026-12-27"
   },
+  "一宮市/人口_年齢各歳_2015": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032144424&fileKind=0",
+    "大きさ": 8052157,
+    "SHA-256": "93fe2fa6899506020d1eca62fad4bada29bd0f20df64893ac57a08d0ccd7df15",
+    "取った日": "2026-12-28"
+  },
+  "一宮市/年齢と配偶関係_2015": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032144428&fileKind=0",
+    "大きさ": 11561159,
+    "SHA-256": "b2c20464657b61ea75a2c780f621ee1777b1f1cbd9b25ffee297eacd87d49c42",
+    "取った日": "2026-12-28"
+  },
   "一宮市/死亡率_2015": {
     "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031693271&fileKind=0",
     "大きさ": 4853763,
