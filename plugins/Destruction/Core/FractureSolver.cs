@@ -475,8 +475,8 @@ public sealed class FractureState {
     /// <summary>このアセットの破片集合を識別する安定した名前。アセットのソースハッシュと、破片インデックス列の FNV-1a ハッシュから生成する。</summary>
     public string PieceKey(FracturePiece Piece){
         ArgumentNullException.ThrowIfNull(Piece);
-        var Hash=14695981039346656037UL;
-        foreach(var Fragment in Piece.Fragments){ Hash=(Hash^(ulong)(uint)Fragment)*1099511628211UL; }
+        var Hash=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
+        foreach(var Fragment in Piece.Fragments){ Hash=(Hash^(ulong)(uint)Fragment)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime; }
         var Source=this.Asset.SourceHash.Length>16?this.Asset.SourceHash[..16]:this.Asset.SourceHash;
         return $"{Source}.piece.{Piece.Fragments.Count}.{Hash:x16}";
     }

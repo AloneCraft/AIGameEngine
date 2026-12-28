@@ -22,7 +22,7 @@ public static partial class GltfImporter {
         ModelRoot Model;
         try {
             Model=ModelRoot.Load(FullPath);
-        } catch(Exception Ex){
+        } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             // SharpGLTFには、不正入力に対する網羅的な例外一覧が文書化されていない。
             // 不正ファイルによる未処理例外が、このインポーターから漏れてはならない。
             return Failed($"Failed to parse glTF file '{FullPath}': {Ex.Message}");
@@ -163,7 +163,7 @@ public static partial class GltfImporter {
         ModelRoot Model;
         try {
             Model=ModelRoot.Load(FullPath);
-        } catch(Exception Ex){
+        } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             // Import(string)と同様、SharpGLTFには不正入力に対する網羅的な例外一覧が文書化されていない。
             // そのため、不正ファイルによる未処理例外が漏れてはならない。
             return SceneFailed($"Failed to parse glTF file '{FullPath}': {Ex.Message}");
@@ -180,7 +180,7 @@ public static partial class GltfImporter {
         ModelRoot Model;
         try {
             Model=ModelRoot.ReadGLB(Source);
-        } catch(Exception Ex){
+        } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             return SceneFailed($"Failed to parse GLB: {Ex.Message}");
         }
         return ImportScene(Model,Options);

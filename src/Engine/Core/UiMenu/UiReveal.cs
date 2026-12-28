@@ -27,10 +27,10 @@ internal static class UiReveal {
     internal static int LettersAt(float Seconds,float PerLetter)=>(int)(Seconds/PerLetter+Tolerance);
     /// <summary>文を見分ける数。UTF-8 から FNV-1a の 64 ビットで作るので、どの環境でも、何回動かしても同じになる。0 は「文が無い」に使う。</summary>
     internal static ulong Mark(string Text){
-        var Result=14695981039346656037UL;
+        var Result=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
         Span<byte>Bytes=stackalloc byte[4];
         foreach(var Letter in Text.EnumerateRunes()){
-            foreach(var Byte in Bytes[..Letter.EncodeToUtf8(Bytes)]){ Result=unchecked((Result^Byte)*1099511628211UL); }
+            foreach(var Byte in Bytes[..Letter.EncodeToUtf8(Bytes)]){ Result=unchecked((Result^Byte)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime); }
         }
         return Math.Max(Result,1UL);
     }

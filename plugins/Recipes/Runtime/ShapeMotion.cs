@@ -38,7 +38,7 @@ public sealed class MotionClips {
             Found=MotionClip.Read(Input);
         }catch(Exception Error) when(Error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException){
             // 同じ知らせを毎フレーム出さないように、読めなかったことも覚える。
-            Console.Error.WriteLine($"CGE-MOTION {AssetPath}: {Error.Message}");
+            global::AIGameEngine.Contracts.EngineDiagnostics.Report("CGE-MOTION",$"{AssetPath}: {Error.Message}");
         }
         this.Loaded.Add(AssetPath,Found);
         return Found;

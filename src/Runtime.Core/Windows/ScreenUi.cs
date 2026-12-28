@@ -426,10 +426,10 @@ public sealed class ScreenUi {
 
     /// <summary>頂点バイト列の64ビット FNV-1a ハッシュ。描画結果が異なる2つのレイヤーは、ほぼ確実に異なるハッシュを持つ。同じレイヤーならハッシュも同じ。</summary>
     public static ulong Fingerprint(ReadOnlySpan<RenderScreenVertex>Vertices){
-        ulong Hash=14695981039346656037UL;
+        ulong Hash=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
         foreach(byte Value in MemoryMarshal.AsBytes(Vertices)){
             Hash^=Value;
-            Hash*=1099511628211UL;
+            Hash*=global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
         }
         return Hash;
     }

@@ -264,7 +264,7 @@ public static partial class GltfImporter {
         ModelRoot Model;
         try {
             Model=ModelRoot.Load(FullPath);
-        } catch(Exception Ex){
+        } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             return GltfAnimationImportResult.Failed([new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Error,$"Failed to parse glTF file '{FullPath}': {Ex.Message}")]);
         }
         List<ImportedAnimationClip>Clips=[];

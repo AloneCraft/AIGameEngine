@@ -69,8 +69,8 @@ public static class ShaderArtifactSerializer {
             }
             Output.Write(OutputBuffer.GetBuffer(), 0, (int)OutputBuffer.Length);
         }
-        catch (Exception Exception) {
-            Error = Exception.Message;
+        catch(Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){
+            Error=Exception.Message;
         }
     }
     public static bool TryRead(Stream Input,ShaderArtifactTargetKind ExpectedTarget,string ExpectedAbiHash, out ShaderArtifactDocument? Document, out string Error) {

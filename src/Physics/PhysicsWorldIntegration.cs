@@ -122,8 +122,8 @@ public sealed class PhysicsDomainRuntime:IDisposable {
         if(Persistent.IsValid){
             Span<byte> Bytes=stackalloc byte[16];
             Persistent.Value.ToGuid().TryWriteBytes(Bytes,bigEndian:true,out _);
-            ulong Hash=14695981039346656037UL;
-            foreach(byte Value in Bytes){Hash=unchecked((Hash^Value)*1099511628211UL);}
+            ulong Hash=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
+            foreach(byte Value in Bytes){Hash=unchecked((Hash^Value)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime);}
             // 一時 Entity のスロット由来 ID との衝突を避ける。
             return Hash|(1UL<<63);
         }

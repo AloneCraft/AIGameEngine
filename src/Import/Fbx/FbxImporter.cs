@@ -59,7 +59,7 @@ public static class FbxImporter {
                     Stream,
                     PostProcessSteps.Triangulate|PostProcessSteps.GenerateSmoothNormals|PostProcessSteps.JoinIdenticalVertices,
                     Path.GetExtension(FullPath).TrimStart('.'));
-            } catch(Exception Ex){
+            } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
                 // Assimpには不正入力に対する網羅的な例外一覧が文書化されていない。
                 // 不正ファイルによる未処理例外が、このインポーターから漏れてはならない。
                 return Failed($"Failed to parse FBX file '{FullPath}': {Ex.Message}");
