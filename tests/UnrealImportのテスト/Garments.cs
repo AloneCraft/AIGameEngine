@@ -64,7 +64,7 @@ public sealed class Garments {
             var Made=Made_(Cloth("\"edgeStiffnessWeighted\":{\"low\":0.5,\"high\":1},\"bUseSelfCollisions\":true,\"selfCollisionThickness\":3,\"bUseGravityOverride\":true,\"gravity\":{\"x\":0,\"y\":0,\"z\":-490.3325},\"linearVelocityScale\":{\"x\":0.5,\"y\":0.5,\"z\":0.5}"));
             Assert.Equal(0.5f,Made.Settings.Edge);
             Assert.Equal(0.03f,Made.Settings.SelfThickness,5);
-            Assert.Equal(0.5f,Made.Settings.Gravity,5);
+            Assert.Equal(0.5f,Made.Settings.PullScale,5);
             Assert.Equal(0.5f,Made.Settings.LinearLag,5);
         }
         {

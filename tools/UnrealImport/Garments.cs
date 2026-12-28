@@ -144,14 +144,14 @@ internal static class Garments{
     private static GarmentSettings Settings(Values Values){
         var Result=new GarmentSettings{
             Edge=Values.Range("EdgeStiffnessWeighted",1).Low,Bend=Values.Range("BendingStiffnessWeighted",1).Low,Area=Values.Range("AreaStiffnessWeighted",1).Low,TetherScale=Values.Range("TetherScale",1).Low,
-            Damping=Values.Number("DampingCoefficient",0.01f),LocalDamping=Math.Clamp(Values.Number("LocalDampingCoefficient",0f),0f,1f),Drag=Values.Range("Drag",0.035f).Low,Lift=Values.Range("Lift",0.035f).Low,Gravity=Values.Number("GravityScale",1),
+            Damping=Values.Number("DampingCoefficient",0.01f),LocalDamping=Math.Clamp(Values.Number("LocalDampingCoefficient",0f),0f,1f),Drag=Values.Range("Drag",0.035f).Low,Lift=Values.Range("Lift",0.035f).Low,PullScale=Values.Number("GravityScale",1),
             Thickness=Values.Number("CollisionThickness",1)*0.01f,Friction=Math.Clamp(Values.Number("FrictionCoefficient",0.8f),0f,1f),
             LinearLag=Math.Clamp(Values.Vector("LinearVelocityScale",0.75f),0f,1f),AngularLag=Math.Clamp(Values.Number("AngularVelocityScale",0.75f),0f,1f),
             Iterations=Math.Clamp((int)Values.Number("IterationCount",1),1,16)*Math.Clamp((int)Values.Number("SubdivisionCount",1),1,8),
         };
         if(Values.Range("TetherStiffness",1).Low<=0f){ Result.TetherScale=0f; }
         if(Values.Flag("bUseSelfCollisions")){ Result.SelfThickness=Values.Number("SelfCollisionThickness",2)*0.01f; }
-        if(Values.Flag("bUseGravityOverride")){ Result.Gravity=Values.Number("Gravity.Z",-980.665f)/-980.665f; }
+        if(Values.Flag("bUseGravityOverride")){ Result.PullScale=Values.Number("Gravity.Z",-980.665f)/-980.665f; }
         return Result;
     }
     private static GarmentCollider Collider(JsonElement Shape,int Joint){
