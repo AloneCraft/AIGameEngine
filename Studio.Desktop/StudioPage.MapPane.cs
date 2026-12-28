@@ -96,10 +96,10 @@ public sealed partial class StudioPage{
 /// </summary>
 internal sealed class MapPane:UserControl{
     private enum Tool{Paint,Erase,Fill,Close,Allow,Automatic,Event,Walk}
-    private static readonly (Tool Tool,string Icon,string Label)[] Tools=[
-        (Tool.Paint,"brush","塗る"),(Tool.Erase,"trash","消す"),(Tool.Fill,"fill","塗りつぶす"),
-        (Tool.Close,"lock","通れなくする"),(Tool.Allow,"unlock","通れるようにする"),(Tool.Automatic,"cube","タイル任せ"),
-        (Tool.Event,"spark","出来事と出入口"),(Tool.Walk,"walk","歩いて試す"),
+    private static readonly (Tool Tool,string Icon,string Label,string FullLabel)[] Tools=[
+        (Tool.Paint,"brush","塗る","塗る"),(Tool.Erase,"trash","消す","消す"),(Tool.Fill,"fill","塗潰し","塗りつぶす"),
+        (Tool.Close,"lock","通行不可","通れなくする"),(Tool.Allow,"unlock","通行可","通れるようにする"),(Tool.Automatic,"cube","自動判定","タイル任せ"),
+        (Tool.Event,"spark","出来事","出来事と出入口"),(Tool.Walk,"walk","試歩","歩いて試す"),
     ];
     //選択肢の並びは列挙型の値の順。
     private static readonly string[] KindLabels=["話す","宝箱","出入口","目印"],FacingLabels=["下","上","左","右"];
@@ -164,14 +164,15 @@ internal sealed class MapPane:UserControl{
         Top.Children.Add(Ui.IconButton("undo","元に戻す",()=>this.History(false)));
         Top.Children.Add(Ui.IconButton("redo","やり直す",()=>this.History(true)));
 
-        foreach(var (Which,Icon,Label) in Tools){
+        foreach(var (Which,Icon,Label,FullLabel) in Tools){
             if(Which is Tool.Close or Tool.Event){
                 this.ToolBar.Children.Add(new Border{Width=1,Background=Ui.Brush("UiHover"),Margin=new Thickness(4,4)});
             }
             var Button=new ToggleButton();
             Ui.SetIcon(Button,Icon);
             Ui.SetLabel(Button,Label);
-            ToolTipService.SetToolTip(Button,Label);
+            AutomationProperties.SetName(Button,FullLabel);
+            ToolTipService.SetToolTip(Button,FullLabel);
             Button.Click+=(_,_)=>this.Choose(Which);
             this.ToolButtons[Which]=Button;
             this.ToolBar.Children.Add(Button);

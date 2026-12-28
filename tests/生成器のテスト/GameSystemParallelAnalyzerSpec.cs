@@ -11,10 +11,11 @@ public sealed class GameSystemParallelAnalyzerSpec {
         using System;
         using System.Collections.Generic;
         using CSharpGameEngine.Contracts;
+        using CSharpGameEngine.Core;
         using CSharpGameEngine.Entities;
         using CSharpGameEngine.Numerics;
         namespace Sample;
-        public struct A { public int Value; public float Other; public Inner Nested; public int[]? Items; }
+        public struct A { public int Value; public float Other; public Inner Nested; public int[]? Items; public DeterministicRandom Random; public DeterministicRandom[]? Randoms; }
         public struct Inner { public int Value; public void Add(int Amount)=>this.Value+=Amount; }
         public struct B { public int Value; }
         public struct Link { public Entity Value; }
@@ -30,7 +31,9 @@ public sealed class GameSystemParallelAnalyzerSpec {
             public static int Loop(int Value)=>Value<=0?0:Loop(Value-1)+1;
             public static ref int Shared()=>ref Total;
         }
-        public sealed class Box { public int Value; }
+        public sealed class Box { public int Value; public DeterministicRandom Random; }
+        public struct Dice(ulong Seed) { private DeterministicRandom Source=new(Mix(Seed)); private static ulong Mix(ulong Value)=>Value*3; public int Roll(int Limit)=>this.Source.Next(Limit); }
+        public static class Shuffled { public static DeterministicRandom Random; public static readonly DeterministicRandom Fixed=new(1); public static ref DeterministicRandom Get()=>ref Random; }
         """;
 
     /// <summary>自分の行とローカル変数だけに書く。</summary>
@@ -59,6 +62,11 @@ public sealed class GameSystemParallelAnalyzerSpec {
     [InlineData("生きているかを調べる","public void Update(ref A A,in Link Link,in State State)=>A.Value=State.World.IsAlive(Link.Value)?1:0;")]
     [InlineData("補助へ World を渡す","public void Update(Entity Entity,ref A A,in State State)=>A.Value=Read(Entity,State.World);\nprivate static int Read(Entity Entity,in World World)=>World.TryGetComponent(Entity,out B Other)?Other.Value:0;")]
     [InlineData("補助へ State を渡す","public void Update(Entity Entity,ref A A,in State State)=>A.Value=Read(Entity,State);\nprivate static int Read(Entity Entity,in State State)=>State.World.TryGetComponent(Entity,out B Other)?Other.Value:0;")]
+    [InlineData("ローカルの乱数","public void Update(Entity Entity,ref A A){ var Random=new DeterministicRandom((ulong)Entity.Index); A.Value=Random.Next(10)+Random.Next(10); }")]
+    [InlineData("自分の行の乱数","public void Update(ref A A)=>A.Value=A.Random.Next(10);")]
+    [InlineData("乱数を ref で渡す","public void Update(ref A A)=>A.Value=Roll(ref A.Random);\nprivate static int Roll(ref DeterministicRandom Random)=>Random.Next(10);")]
+    [InlineData("乱数を包んだ型","public void Update(Entity Entity,ref A A){ var Dice=new Dice((ulong)Entity.Index); A.Value=Dice.Roll(10); }")]
+    [InlineData("読み取り専用の乱数は写しで引く","public void Update(ref A A)=>A.Value=Shuffled.Fixed.Next(10);")]
     public void Parallel(string Name,string Members){
         var (Loop,Notices)=Generate(Members);
         Assert.True(Notices.IsEmpty,Name+": "+string.Join("\n",Notices));
@@ -98,6 +106,15 @@ public sealed class GameSystemParallelAnalyzerSpec {
     [InlineData("リストに足す","List","private static readonly List<int>Items=[];\npublic void Update(ref A A)=>Items.Add(A.Value);")]
     [InlineData("作った口で送る","EventWriter","private static readonly List<Hit>Items=[];\npublic void Update(ref A A)=>new EventWriter<Hit>(Items).Send(new Hit(1));")]
     [InlineData("口を写してから送る","Copy.Send","public void Update(ref A A,in EventWriter<Hit>Hits){ var Copy=Hits; Copy.Send(new Hit(1)); }\npublic void Update(in Hit Hit,ref State State){}")]
+    [InlineData("静的な乱数","Shuffled.Random","public void Update(ref A A)=>A.Value=Shuffled.Random.Next(10);")]
+    [InlineData("静的な乱数への ref","Shuffled.Random","public void Update(ref A A){ ref var Random=ref Shuffled.Random; A.Value=Random.Next(10); }")]
+    [InlineData("静的な乱数を ref で渡す","Shuffled.Random","public void Update(ref A A)=>A.Value=Roll(ref Shuffled.Random);\nprivate static int Roll(ref DeterministicRandom Random)=>Random.Next(10);")]
+    [InlineData("ref で返る乱数","Shuffled.Get()","public void Update(ref A A)=>A.Value=Shuffled.Get().Next(10);")]
+    [InlineData("システムの乱数","this.Random","private DeterministicRandom Random;\npublic void Update(ref A A)=>A.Value=this.Random.Next(10);")]
+    [InlineData("システムの乱数を補助で引く","this.Random","private DeterministicRandom Random;\npublic void Update(ref A A)=>A.Value=this.Roll();\nprivate int Roll()=>this.Random.Next(10);")]
+    [InlineData("システムの包んだ乱数","this.Source","private Dice Dice;\npublic void Update(ref A A)=>A.Value=this.Dice.Roll(10);")]
+    [InlineData("配列の乱数","A.Randoms![0]","public void Update(ref A A)=>A.Value=A.Randoms![0].Next(10);")]
+    [InlineData("クラスの乱数","Box.Random","private static readonly Box Box=new();\npublic void Update(ref A A)=>A.Value=Box.Random.Next(10);")]
     public void Serial(string Name,string Reason,string Members){
         var (Loop,Notices)=Generate(Members);
         var Notice=Assert.Single(Notices);
@@ -146,7 +163,7 @@ public sealed class GameSystemParallelAnalyzerSpec {
 
     internal static readonly Lazy<MetadataReference[]>References=new(static ()=>[
         ..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is { }Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Numerics" or "Execution"))
+            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is { }Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Engine" or "Numerics" or "Execution"))
             .Select(static Path=>MetadataReference.CreateFromFile(Path)),
     ]);
 }

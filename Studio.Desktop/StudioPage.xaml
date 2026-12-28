@@ -121,10 +121,10 @@
                     <Grid x:Name="MainViewport" Background="#15131B"/>
                     <Canvas x:Name="PhysicsViewportMarkers" IsHitTestVisible="False" Visibility="Collapsed"/>
                     <Canvas x:Name="GizmoCanvas" IsHitTestVisible="False"/>
-                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Spacing="2" IsHitTestVisible="False">
+                    <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="6" Spacing="2" IsHitTestVisible="False">
                         <!-- 明るい空の上でも読めるように、文字の後ろだけ暗くする。 -->
                         <Border Background="#CC17151D" Padding="6,3" HorizontalAlignment="Left">
-                            <TextBlock x:Name="ViewportHint" Foreground="#D8D2E8" Text="W A S D で移動　右ドラッグで見回す　中ドラッグで平行移動　ホイールで近づく　クリックで選ぶ"/>
+                            <TextBlock x:Name="ViewportHint" Foreground="#D8D2E8" TextWrapping="Wrap" Text="W A S D で移動　右ドラッグで見回す　中ドラッグで平行移動　ホイールで近づく　クリックで選ぶ"/>
                         </Border>
                         <Border x:Name="SceneNoticeArea" Background="#CC17151D" Padding="6,3" HorizontalAlignment="Left" Visibility="Collapsed">
                             <TextBlock x:Name="SceneNotice" TextWrapping="Wrap" MaxWidth="520" Foreground="{StaticResource UiWarn}"/>
@@ -162,7 +162,7 @@
                         <ToggleButton x:Name="TimelinePlayToggle" ui:Ui.Icon="run" ui:Ui.Label="再生" Click="ToggleTimelinePlayback"/>
                         <Button x:Name="TimelineRewindButton" Grid.Column="1" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="back" AutomationProperties.Name="先頭へ戻す" ToolTipService.ToolTip="先頭へ戻す" Click="RewindTimeline"/>
                         <Button x:Name="TimelineAddKeyButton" Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="key" ui:Ui.Label="キー登録" ToolTipService.ToolTip="現在時刻にキーを登録" Click="AddTimelineKey"/>
-                        <TextBlock x:Name="TimelineBeatText" Grid.Column="3" Margin="10,0" VerticalAlignment="Center" Foreground="{StaticResource UiSub}" Text="0 tick · 1小節 1拍 · 120 BPM"/>
+                        <TextBlock x:Name="TimelineBeatText" Grid.Column="3" Margin="10,0" VerticalAlignment="Center" Foreground="{StaticResource UiSub}" TextTrimming="CharacterEllipsis" Text="0 tick · 1小節 1拍 · 120 BPM"/>
                         <Button x:Name="TimelineExportButton" Grid.Column="4" ui:Ui.Icon="video" ui:Ui.Label="書き出し確認" ToolTipService.ToolTip="決定論的フレーム・音声同期を確認" Click="PreviewTimelineExport"/>
                     </Grid>
                     <Grid Grid.Row="1" Background="{StaticResource UiPanel}" Padding="8,4" ColumnSpacing="8">
@@ -189,14 +189,16 @@
                         <Button x:Name="CodeMenuButton" Grid.Column="2" ui:Ui.Icon="more" ui:Ui.Label="操作" ToolTipService.ToolTip="補完・定義・検査・リファクタリング" Visibility="Collapsed" Click="OpenCodeMenu"/>
                     </Grid>
                     <!-- 視覚モード切替だけの簡潔 1 行バー（対象ファイルで使えるものだけ表示） -->
-                    <StackPanel x:Name="CodeTools" Grid.Row="1" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
-                        <ToggleButton x:Name="CodeTextTab" ui:Ui.Icon="code" ui:Ui.Label="コード" IsChecked="True" Click="ShowCodeText"/>
-                        <!-- 行動のグラフを書いた C# を開いている間だけ出す。 -->
-                        <ToggleButton x:Name="GraphTab" ui:Ui.Icon="flow" ui:Ui.Label="行動グラフ" ToolTipService.ToolTip="行動のグラフを編集する" Click="ShowGraph" Visibility="Collapsed"/>
-                        <ToggleButton x:Name="BlocksToggle" ui:Ui.Icon="panel" ui:Ui.Label="ブロック" ToolTipService.ToolTip="効果を、段とブロックの図で見て直す" Visibility="Collapsed" Checked="ToggleBlocks" Unchecked="ToggleBlocks"/>
-                        <ToggleButton x:Name="FlowToggle" ui:Ui.Icon="flow" ui:Ui.Label="制御フロー" Checked="ToggleFlow" Unchecked="ToggleFlow"/>
-                        <ToggleButton x:Name="DependencyToggle" ui:Ui.Icon="refs" ui:Ui.Label="依存関係" Checked="ToggleDependencies" Unchecked="ToggleDependencies"/>
-                    </StackPanel>
+                    <ScrollViewer Grid.Row="1" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="CodeTools" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+                            <ToggleButton x:Name="CodeTextTab" ui:Ui.Icon="code" ui:Ui.Label="コード" IsChecked="True" Click="ShowCodeText"/>
+                            <!-- 行動のグラフを書いた C# を開いている間だけ出す。 -->
+                            <ToggleButton x:Name="GraphTab" ui:Ui.Icon="flow" ui:Ui.Label="行動グラフ" ToolTipService.ToolTip="行動のグラフを編集する" Click="ShowGraph" Visibility="Collapsed"/>
+                            <ToggleButton x:Name="BlocksToggle" ui:Ui.Icon="panel" ui:Ui.Label="ブロック" ToolTipService.ToolTip="効果を、段とブロックの図で見て直す" Visibility="Collapsed" Checked="ToggleBlocks" Unchecked="ToggleBlocks"/>
+                            <ToggleButton x:Name="FlowToggle" ui:Ui.Icon="flow" ui:Ui.Label="制御フロー" Checked="ToggleFlow" Unchecked="ToggleFlow"/>
+                            <ToggleButton x:Name="DependencyToggle" ui:Ui.Icon="refs" ui:Ui.Label="依存関係" Checked="ToggleDependencies" Unchecked="ToggleDependencies"/>
+                        </StackPanel>
+                    </ScrollViewer>
                     <Grid Grid.Row="2">
                         <Grid x:Name="CodeEditorHost">
                             <TextBox x:Name="Code" Style="{StaticResource UiArea}" TextWrapping="NoWrap" TextChanged="CodeChanged" SelectionChanged="FlowSelectionChanged"

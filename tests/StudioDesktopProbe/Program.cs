@@ -165,8 +165,9 @@ internal static class Program{
         }
         if(Args.Contains("--ui-exploratory")){
             UiConsistencyExploratoryProbe.Prepare(Options.Games);
-            UnoPlatformHostBuilder.Create().App(()=>new UiConsistencyExploratoryProbe(Options,Output))
-                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            var Narrow=Args.Contains("--narrow");
+            UnoPlatformHostBuilder.Create().App(()=>new UiConsistencyExploratoryProbe(Options,Output,Narrow))
+                .UseHeadless(Host=>Host.WithSize(Narrow?960:1280,Narrow?640:800)).Build().Run();
             return Environment.ExitCode;
         }
         if(Args.Contains("--studio-ui")){

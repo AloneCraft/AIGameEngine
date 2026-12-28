@@ -327,10 +327,12 @@ public sealed partial class StudioPage {
         var Shown=this.PanelsHidden?Visibility.Collapsed:Visibility.Visible;
         this.LeftArea.Visibility=Shown;
         this.RightArea.Visibility=Shown;
-        // 幅の狭い画面では、中央の 3D 画面を残すために左右を詰める。
+        // 幅の狭い画面では、中央の 3D 画面やコード欄を残すために左右を詰める。
         var Width=this.ActualWidth<=0?double.PositiveInfinity:this.ActualWidth;
-        this.LeftColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(260),Width*.26));
-        this.RightColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(320),Width*.32));
+        var LeftRatio=Width<1100?.22:.26;
+        var RightRatio=Width<1100?.28:.32;
+        this.LeftColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(260),Width*LeftRatio));
+        this.RightColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(320),Width*RightRatio));
     }
 
     // ---- キー操作 ----
