@@ -106,6 +106,7 @@ internal sealed class 仕事を決める {
     internal void する(人口 人口,ulong 種){
         乱数 乱数=new(種,12,0);
         var 末の子=末の子の年齢(人口);
+        var 親と住む=親と住む世帯(人口);
         var 人=人口.人;
         for(var 番=0;番<人.Length;番++){
             人[番].学歴=学歴.なし;
@@ -130,7 +131,7 @@ internal sealed class 仕事を決める {
             }
             foreach(var (区,全員) in 分ける(人,性,this.統計.所得の区切り)){
                 int[]組=[..全員.Where(番=>人[番].働く)];
-                this.所得を配る(人,組,今の性,区,ref 乱数);
+                this.所得を配る(人,組,今の性,区,末の子,親と住む,ref 乱数);
             }
         }
         for(var 番=0;番<人.Length;番++){ this.年金を決める(ref 人[番],ref 乱数); }
@@ -347,8 +348,32 @@ internal sealed class 仕事を決める {
         }
     }
 
-    /// <summary>所得の高そうな順に並べ、市の人数のとおりに区切りを割り当てる。未婚の人の並びは、市の未婚の人の所得に合うまでずらす。</summary>
-    private void 所得を配る(人[]全員,int[]組,int 性,int 区,ref 乱数 乱数){
+    /// <summary>
+    /// 同じ性別と年齢で働く人の中の、所得の順位のずれ。だれと暮らしているかで決まる。
+    /// 世帯主の年齢ごとに、家族の種類の間の所得の順位が、愛知県と全国（2022 年）に近づくように置いた［推定］。
+    /// 所得の水準は借りず、市の人数のままにする。
+    /// </summary>
+    internal static double 暮らし方のずれ(役 役,int 年齢,int 末の子,bool 親と住む){
+        return 役 switch{
+            役.ひとり=>0.3,
+            役.子 when 年齢>=35=>-0.4,
+            役.ひとり親 when 末の子<18=>1.3,
+            役.夫 or 役.妻 when 親と住む=>-0.7,
+            _=>0
+        };
+    }
+
+    /// <summary>世帯ごとの、夫婦やひとり親の親が一緒に住んでいるか。</summary>
+    private static bool[]親と住む世帯(人口 人口){
+        var 結果=new bool[人口.世帯.Length];
+        foreach(ref readonly var 人 in 人口.人.AsSpan()){
+            if(人.役==役.親){ 結果[人.世帯]=true; }
+        }
+        return 結果;
+    }
+
+    /// <summary>所得の高そうな順に並べ、市の人数のとおりに区切りを割り当てる。だれと暮らしているかで順位を変え、未婚の人の並びは、市の未婚の人の所得に合うまでずらす。</summary>
+    private void 所得を配る(人[]全員,int[]組,int 性,int 区,byte[]末の子,bool[]親と住む,ref 乱数 乱数){
         if(組.Length==0){ return; }
         var 枚数=世帯を合わせる.割り振る(this.統計.所得[性][区],組.Length);
         var 点=new double[組.Length];
@@ -359,7 +384,7 @@ internal sealed class 仕事を決める {
             // 4 つの一様な乱数の和で、つりがね形のばらつきを作る。標準偏差は 0.9。
             var ばらつき=0.0;
             for(var 回=0;回<4;回++){ ばらつき+=乱数.整数(1_000_000)/1e6-0.5; }
-            点[位]=仕事+学+ばらつき*0.9*1.7320508;
+            点[位]=仕事+学+暮らし方のずれ(人.役,人.年齢,末の子[人.世帯],親と住む[人.世帯])+ばらつき*0.9*1.7320508;
         }
         var 札=new int[組.Length];
         var 順=new int[組.Length];
