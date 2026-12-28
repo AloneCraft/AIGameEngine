@@ -36,9 +36,6 @@ while(await Next() is { } Request){
         }
     }
     var Clock=Stopwatch.StartNew();
-    // 人が待つ間だけ普通の優先度にし、先回りと裏の検査では編集とゲームの表示を優先する。
-    if(Request.Ahead){Self.PriorityClass=ProcessPriorityClass.BelowNormal;}
-    else{Self.PriorityClass=ProcessPriorityClass.Normal;}
     try{
         if(await Compile(Request) is not { } Result){
             // 急ぐ頼みに譲った。その後で、最初から行う。
@@ -129,7 +126,7 @@ async Task CheckLater(CompileRequest Request,byte[] Assembly,CancellationToken T
         Server.Ready();
         // 続けて編集している間は始めない。
         await Task.Delay(700,Token);
-        Self.PriorityClass=ProcessPriorityClass.BelowNormal;
+        Reply(new(Id,CompileStage.Checking,true,[],"",0));
         var Clock=Stopwatch.StartNew();
         var Found=await Task.Run(()=>Server.Check(Token),Token);
         Reply(new(Id,CompileStage.Checked,!Found.Any(Item=>Item.IsError),Wire(Found),"",(int)Clock.ElapsedMilliseconds));

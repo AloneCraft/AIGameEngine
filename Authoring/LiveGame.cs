@@ -189,7 +189,7 @@ public sealed class LiveGame:IDisposable {
                 this.Compilations++;
                 var Clock=System.Diagnostics.Stopwatch.StartNew();
                 var Made=await this.Start().Compile(Unsaved,Token,Ahead:true);
-                System.Diagnostics.Trace.WriteLine($"先回りで作った {Clock.ElapsedMilliseconds} ms");
+                System.Diagnostics.Trace.WriteLine($"先回りで作った {Clock.ElapsedMilliseconds} ms（うちコンパイラー {Made.Took.TotalMilliseconds:0}）");
                 if(Made.Built==null){System.Diagnostics.Trace.WriteLine("先回りでは作れなかった "+Made.Output);}
             }else{
                 System.Diagnostics.Trace.WriteLine($"普通のビルドが要るので、先回りでは作らない（{this.Platform}）");

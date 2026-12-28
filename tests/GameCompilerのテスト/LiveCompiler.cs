@@ -114,6 +114,43 @@ public sealed class LiveCompiler:IDisposable {
             Assert.True(Clock.Elapsed>TimeSpan.FromSeconds(4),$"譲らずに作りました。 {Clock.Elapsed.TotalSeconds:0.0} 秒");
         }finally{Environment.SetEnvironmentVariable("DOTNET_PROCESSOR_COUNT",Before);}
     }
+    [Fact,Trait("Category","Integration")]public async Task Hurry(){
+        using var Compiler=Create(this.Workspace);
+        Assert.Equal(1,Value(await Compiler.Compile(this.None,default)));
+        async Task Reaches(ProcessPriorityClass Level){
+            var Clock=Stopwatch.StartNew();
+            while(true){
+                using var Now=Process.GetProcessById(Compiler.ProcessId!.Value);
+                if(Now.PriorityClass==Level){return;}
+                Assert.True(Clock.Elapsed<TimeSpan.FromSeconds(20),$"優先度が {Level} になりません。");
+                await Task.Delay(20);
+            }
+        }
+        async Task<ProcessPriorityClass[]> During(Task Work){
+            var Seen=new HashSet<ProcessPriorityClass>();
+            while(!Work.IsCompleted){
+                using(var Now=Process.GetProcessById(Compiler.ProcessId!.Value)){Seen.Add(Now.PriorityClass);}
+                await Task.Delay(5);
+            }
+            await Work;
+            return [..Seen];
+        }
+        //裏の検査と先回りでは、優先度を下げる
+        await Reaches(ProcessPriorityClass.BelowNormal);
+        Assert.Contains(ProcessPriorityClass.BelowNormal,await During(Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Source(2)},default,Ahead:true)));
+        await Reaches(ProcessPriorityClass.BelowNormal);
+        //人が待ち始めたら、その後に始まる先回りでも下げない
+        Compiler.Hurry();
+        await Reaches(ProcessPriorityClass.Normal);
+        Assert.Equal([ProcessPriorityClass.Normal],await During(Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Source(3)},default,Ahead:true)));
+        //人の頼みを送ったら、前の検査で下げた優先度を、相手が読む前に戻す
+        await Compiler.Compile(this.None,default);
+        await Reaches(ProcessPriorityClass.BelowNormal);
+        var Asked=Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Source(4)},default);
+        await Reaches(ProcessPriorityClass.Normal);
+        await Asked;
+        await Reaches(ProcessPriorityClass.BelowNormal);
+    }
     [Fact,Trait("Category","Integration")]public async Task Compile(){
         using var Compiler=Create(this.Workspace);
         {
@@ -324,6 +361,25 @@ public sealed class LiveCompiler:IDisposable {
             File.Move(Path.Combine(this.Folder,"部品/A.cs"),Path.Combine(this.Folder,"部品/Y.cs"));
             Assert.True(await Relisted(5));
             await SameAsBuild();
+        }
+        {
+            //シーンの隣に置かれた控えや一時ファイルは、設定に入らない。シーンの増減と、設定が自分で選ぶときは取り直す
+            Put("Scenes/A.json","{}");
+            Assert.False(await Relisted(5));
+            Put("Scenes/A.json.bak","{}");
+            Put("Scenes/~A.tmp","");
+            Assert.True(await Relisted(5));
+            await SameAsBuild();
+            Put("Scenes/B.JSON","{}");
+            Assert.False(await Relisted(5));
+            var Project=Path.Combine(this.Folder,Game+".csproj");
+            var Before=File.ReadAllText(Project);
+            File.WriteAllText(Project,Before.Replace("</Project>","<ItemGroup><AdditionalFiles Include=\"Scenes/*.txt\" /></ItemGroup></Project>"));
+            Assert.False(await Relisted(5));
+            Put("Scenes/C.txt","");
+            Assert.False(await Relisted(5));
+            File.WriteAllText(Project,Before);
+            Assert.False(await Relisted(5));
         }
         {
             //並ぶ場所が分からない新しいフォルダーと、設定が C# を選んでいるときは、MSBuild に任せる
