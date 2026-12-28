@@ -3,6 +3,7 @@ using AIGameEngine.Authoring;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Windows;
 using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;
+using Window=Microsoft.UI.Xaml.Window;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;

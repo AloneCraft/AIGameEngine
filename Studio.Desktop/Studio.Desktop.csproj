@@ -40,8 +40,8 @@
                       UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <ProjectReference Include="../src/Numerics/Numerics.csproj" />
-    <Compile Include="../src/Runtime.Core/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
-    <Compile Include="../src/Physics/GravityQuery.cs" Link="Shared/GravityQuery.cs" />
+    <ProjectReference Include="../src/Physics/Physics.csproj" />
+    <ProjectReference Include="../src/Runtime.Core/Runtime.Core.csproj" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">

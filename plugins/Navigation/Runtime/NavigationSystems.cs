@@ -8,7 +8,7 @@ namespace CSharpGameEngine.Navigation;
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(NavigationSteering))]
-internal struct NavigationLoad:ISystem {
+public struct NavigationLoad:ISystem {
     public void Update(in NavMeshBounds Bounds,ref NavMeshBoundsRuntime Runtime,Navigator Navigator){
         if(Runtime.Attempted){ return; }
         Runtime.Attempted=true;
@@ -26,7 +26,7 @@ internal struct NavigationLoad:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(CharacterMotionUpdate))]
-internal struct NavigationSteering:ISystem {
+public struct NavigationSteering:ISystem {
     public void Update(in Transform Transform,in CharacterMotion Motion,ref MoveIntent Intent,in NavAgent Agent,ref NavAgentState Walk,Navigator Navigator){
         if(!Intent.HasDestination){
             Walk.Route=null;

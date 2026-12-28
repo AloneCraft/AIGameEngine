@@ -76,8 +76,8 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     internal EditorCameraPose?EditorCamera { get;private set; }
     private CSharpGameEngine.Contracts.RenderPreviewEffects EditorEffects=CSharpGameEngine.Contracts.RenderPreviewEffects.All;
     private FramePixelReader?EditorFrameReader;
-    internal RenderServer?Renderer { get;private set; }
-    internal InputServer Input { get;private set; }=new(new InputActionMap([]));
+    public RenderServer?Renderer { get;private set; }
+    public InputServer Input { get;private set; }=new(new InputActionMap([]));
     internal RenderCamera RenderCamera { get;set; }
     internal FixedAffineTransform CameraFrameLocalOrigin { get;private set; }
     internal ReferenceFrameId CameraFrame { get;private set; }=ReferenceFrameId.Root;
@@ -282,7 +282,7 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
             return FormattableString.Invariant($"{FrameCacheDomainPrefix}{Frame}-substeps-{Substeps.Minimum}");
         }
     }
-    internal SimulationCacheIdentity CreatePhysicsCacheIdentity(string DependencyHash)=>new(
+    public SimulationCacheIdentity CreatePhysicsCacheIdentity(string DependencyHash)=>new(
         this.PhysicsCacheDomain,LogicalNumeric.CacheProfileId,this.FixedTicks.TickRate,DependencyHash,PhysicsCacheSerializer.SchemaVersion);
 
     public bool TryLoadPhysicsCache(

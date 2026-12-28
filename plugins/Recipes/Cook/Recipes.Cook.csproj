@@ -26,10 +26,8 @@
     <Using Include="CSharpGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\Runtime\IShapeRecipe.cs;..\Runtime\MotionClip.cs;..\Runtime\ShapeNoise.cs" Link="Runtime\%(Filename)%(Extension)" />
-    <Compile Include="..\..\Smoke\Runtime\*.cs" Link="Smoke\%(Filename)%(Extension)" />
-  </ItemGroup>
-  <ItemGroup>
+    <ProjectReference Include="..\Runtime\Recipes.Runtime.csproj" />
+    <ProjectReference Include="..\..\Smoke\Runtime\Smoke.Runtime.csproj" />
     <ProjectReference Include="..\..\..\src\Cooking\Cooking.csproj" />
     <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\Entities\Entities.csproj" />

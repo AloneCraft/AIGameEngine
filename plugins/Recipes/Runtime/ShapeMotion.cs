@@ -47,7 +47,7 @@ public sealed class MotionClips {
 /// <summary>シーケンサーの時刻に合わせる。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsAfter(typeof(SequenceStep))]
-internal struct ShapeMotionLead:ISystem {
+public struct ShapeMotionLead:ISystem {
     public void Update(ref ShapeMotionRuntime Runtime,in SequenceTarget Target,SequenceStage Stage,in State State){
         if(!Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Effect,out var Value)||!Value.Number.R.TryToSingle(out var Seconds)){ return; }
         Runtime.Seconds=Seconds;
@@ -57,7 +57,7 @@ internal struct ShapeMotionLead:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsBefore(typeof(TransformSync))]
-internal struct ShapeMotionUpdate:ISystem {
+public struct ShapeMotionUpdate:ISystem {
     public void Update(Entity Entity,in Transform Transform,in ShapeMotion Motion,ref ShapeMotionRuntime Runtime,MotionClips Clips,EngineHost Host,ref State State){
         if(Host.Roster is not { } Roster||Host.Renderer is not { } Renderer||string.IsNullOrEmpty(Motion.AssetPath)||Clips.Find(Motion.AssetPath) is not { } Clip){ return; }
         if(Runtime.Loaded!=Motion.AssetPath||Runtime.Surface is null){

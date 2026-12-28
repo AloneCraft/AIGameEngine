@@ -7,7 +7,8 @@ namespace CSharpGameEngine.Runtime.Physics;
 /// される。
 /// </summary>
 public static class PrefractureAssetCache {
-    private static readonly Dictionary<string,(PrefractureAsset Asset,long Length,DateTime Written,bool Registered)>Entries=new(StringComparer.OrdinalIgnoreCase);
+    private static readonly StringComparer PathComparer=OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal;
+    private static readonly Dictionary<string,(PrefractureAsset Asset,long Length,DateTime Written,bool Registered)>Entries=new(PathComparer);
     private static readonly Lock Gate=new();
     public static bool TryGet(string FullPath,out PrefractureAsset Asset,out string Error){
         ArgumentException.ThrowIfNullOrWhiteSpace(FullPath);

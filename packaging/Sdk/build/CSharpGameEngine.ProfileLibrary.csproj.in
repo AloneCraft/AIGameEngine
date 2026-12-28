@@ -41,12 +41,12 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Navigation.Cook'">
     <Compile Include="$(CgeEngineRoot)plugins\Navigation\Cook\*.cs" />
-    <Compile Include="$(CgeEngineRoot)plugins\Navigation\Runtime\NavMesh.cs;$(CgeEngineRoot)plugins\Navigation\Runtime\NavMesh.Query.cs;$(CgeEngineRoot)plugins\Navigation\Runtime\NavigationDefaults.cs" />
+    <Compile Include="$(CgeEngineRoot)plugins\Navigation\Core\*.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Destruction.Cook'">
     <Compile Include="$(CgeEngineRoot)plugins\Destruction\Cook\*.cs" />
-    <Compile Include="$(CgeEngineRoot)plugins\Destruction\Runtime\DestructionDefaults.cs" />
-    <Compile Include="$(CgeEngineRoot)src\Runtime\Physics\PhysicsShapeAssets.cs;$(CgeEngineRoot)src\Runtime\Physics\PhysicsCooking.cs;$(CgeEngineRoot)src\Runtime\Physics\PrefractureCooking.cs;$(CgeEngineRoot)src\Runtime\Physics\PrefractureAssembler.cs;$(CgeEngineRoot)src\Runtime\Physics\ConvexHull.cs;$(CgeEngineRoot)src\Runtime\Physics\PhysicsAabb.cs" />
+    <Compile Include="$(CgeEngineRoot)plugins\Destruction\Core\*.cs" />
+    <Compile Include="$(CgeEngineRoot)src\Physics\PhysicsShapeAssets.cs;$(CgeEngineRoot)src\Physics\PhysicsCooking.cs;$(CgeEngineRoot)src\Physics\ConvexHull.cs;$(CgeEngineRoot)src\Physics\PhysicsAabb.cs" />
     <Using Include="CSharpGameEngine.Numerics" />
   </ItemGroup>
   <Import Project="$(CgeEngineRoot)build\CSharpGameEngine.NumericProfile.props" />

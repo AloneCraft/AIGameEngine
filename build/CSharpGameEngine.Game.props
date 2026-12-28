@@ -135,7 +135,6 @@
     <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Windows\Runtime.Windows.csproj" Condition="'$(CgePlatform)' == 'Windows'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Android\Runtime.Android.csproj" Condition="'$(CgePlatform)' == 'Android'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Browser\Runtime.Browser.csproj" Condition="'$(CgePlatform)' == 'Browser'" />
-    <ProjectReference Include="$(CgeEngineRoot)plugins\Destruction\Core\Destruction.Core.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Windows\Windows.csproj" Condition="'$(CgePlatform)' == 'Windows'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Engine\Engine.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Execution\Execution.csproj" />

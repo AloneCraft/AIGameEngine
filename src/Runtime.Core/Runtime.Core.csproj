@@ -28,6 +28,10 @@
     <InternalsVisibleTo Include="粒のテスト" />
     <InternalsVisibleTo Include="EngineProbe" />
     <InternalsVisibleTo Include="DestructionProbe" />
+    <InternalsVisibleTo Include="WaterFlowProbe" />
+    <InternalsVisibleTo Include="UiMenuProbe" />
+    <InternalsVisibleTo Include="StudioDesktopProbe" />
+    <InternalsVisibleTo Include="作り方のテスト" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Contracts\Contracts.csproj" />
@@ -39,6 +43,5 @@
     <ProjectReference Include="..\Physics\Physics.csproj" />
     <ProjectReference Include="..\Effects\Effects.csproj" />
     <ProjectReference Include="..\Runtime.Ui\Runtime.Ui.csproj" />
-    <ProjectReference Include="..\..\plugins\Destruction\Core\Destruction.Core.csproj" />
   </ItemGroup>
 </Project>

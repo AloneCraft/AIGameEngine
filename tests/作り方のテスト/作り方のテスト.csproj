@@ -17,12 +17,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <!-- ゲームでは Windows の側と一緒にコンパイルするので、向きを求める計算だけを取り出す。 -->
-    <Compile Include="..\..\plugins\Recipes\Runtime\MotionSurface.cs" Link="Runtime\MotionSurface.cs" />
     <Compile Remove="見本\**\*.cs" />
     <None Include="見本\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\plugins\Recipes\Runtime\Recipes.Runtime.csproj" />
     <ProjectReference Include="..\..\plugins\Recipes\Cook\Recipes.Cook.csproj" />
     <ProjectReference Include="..\..\src\Import\Import.csproj" />
   </ItemGroup>

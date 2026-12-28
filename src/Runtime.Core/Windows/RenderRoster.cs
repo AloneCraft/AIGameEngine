@@ -76,13 +76,54 @@ internal sealed partial class RenderRoster {
     /// （FirstPerson の Manny 2 体で 1 フレームが約 4 倍に延びた）。
     /// </summary>
     internal static bool HasLightPatchShape(in StageMeshCreateInfo Mesh)=>Mesh.Skin is null;
+    private readonly Dictionary<Type,object>Extensions=[];
+    private static readonly Lock SourceCheckGate=new();
+    private static readonly List<Func<Entity,CSharpGameEngine.Entities.World,bool>>SourcePresenceChecks=[];
+    internal T GetOrCreateExtension<T>(Func<T>Factory) where T:class{
+        if(this.Extensions.TryGetValue(typeof(T),out var Found)){ return (T)Found; }
+        var Created=Factory();
+        this.Extensions.Add(typeof(T),Created);
+        return Created;
+    }
+    internal bool HasFailedAsset(string Key)=>this.FailedAssets.Contains(Key);
+    internal void RecordAssetFailure(string Key,string Message)=>this.Fail(Key,Message);
+    internal void RegisterEmissiveMaterial(int MaterialIndex,in StageMaterialCreateInfo Material)=>this.NoteMaterial(MaterialIndex,in Material);
+    internal bool TryGetStaticAssetObjects(string FullPath,RenderServer Renderer,EngineHost Host,out StageSceneDataBuilder.AssetObject[]Objects){
+        if(!this.TryGetStaticAsset(FullPath,Renderer,Host,out var Asset)){
+            Objects=[];
+            return false;
+        }
+        Objects=Asset.Objects;
+        return true;
+    }
+    internal bool TryGetCachedStaticAssetObjects(string FullPath,out StageSceneDataBuilder.AssetObject[]Objects){
+        if(!this.StaticAssets.TryGetValue(FullPath,out var Asset)){
+            Objects=[];
+            return false;
+        }
+        Objects=Asset.Objects;
+        return true;
+    }
+    internal static void RegisterSourcePresenceCheck(Func<Entity,CSharpGameEngine.Entities.World,bool>Predicate){
+        ArgumentNullException.ThrowIfNull(Predicate);
+        lock(SourceCheckGate){
+            if(!SourcePresenceChecks.Contains(Predicate)){ SourcePresenceChecks.Add(Predicate); }
+        }
+    }
+    private static bool HasRegisteredDrawnSource(Entity Source,CSharpGameEngine.Entities.World World){
+        lock(SourceCheckGate){
+            for(var Index=0;Index<SourcePresenceChecks.Count;Index++){
+                if(SourcePresenceChecks[Index](Source,World)){ return true; }
+            }
+        }
+        return false;
+    }
     /// <summary>Entityがまだ描画対象を持つかどうか。生存しており、メッシュコンポーネントがある。</summary>
     internal static bool IsDrawnSource(Entity Source,CSharpGameEngine.Entities.World World)=>
         World.IsAlive(Source)
         &&(World.TryGetComponent(Source,out StaticMesh _)
             ||World.TryGetComponent(Source,out PrimitiveMesh _)
             ||World.TryGetComponent(Source,out CSharpGameEngine.Runtime.Animation.SkeletalMesh _)
-            ||World.TryGetComponent(Source,out FragmentMesh _)
             ||World.TryGetComponent(Source,out InstancedMesh _)
             ||World.TryGetComponent(Source,out PlacedMeshes _)
             ||World.TryGetComponent(Source,out WorldText _)
@@ -95,7 +136,8 @@ internal sealed partial class RenderRoster {
             ||World.TryGetComponent(Source,out Trail _)
             ||World.TryGetComponent(Source,out Sprite _)
             ||World.TryGetComponent(Source,out TileMap _)
-            ||World.TryGetComponent(Source,out ProceduralMesh _));
+            ||World.TryGetComponent(Source,out ProceduralMesh _)
+            ||HasRegisteredDrawnSource(Source,World));
     private readonly Dictionary<Entity,int>GeneratedOwners=[];
     /// <summary>プラグインの部品から作った形。<see cref="IsDrawnSource"/> の一覧にはない部品なので、まだ付いているかを、渡された関数で調べる。</summary>
     private readonly Dictionary<Entity,Func<Entity,CSharpGameEngine.Entities.World,bool>>PluginOwners=[];
@@ -210,92 +252,6 @@ internal sealed partial class RenderRoster {
         this.GeneratedOwners.Add(Source,MeshIndex);
         if(HasPart is not null){ this.PluginOwners[Source]=HasPart; }
         return true;
-    }
-    private readonly Dictionary<(string Path,int Fragment),StageSceneDataBuilder.AssetObject[]>FragmentObjects=new();
-    private readonly Dictionary<(Vector3 Outer,Vector3 Interior),(int Outer,int Interior)>FragmentMaterials=new();
-    /// <summary>
-    /// ADR-0078/M0113：<see cref="FragmentMesh"/>を持つEntityにオブジェクトを割り当てる。破片の外側と切断面の三角形を2つのメッシュとして扱う
-    ///（アセット内の各破片につき一度作成）。色の組ごとに単色マテリアルを2つ用意する。アセットを読み込めない場合は一度だけ報告し、描画しない。
-    /// </summary>
-    internal void BindFragmentMesh(Entity Source,in Transform Transform,in FragmentMesh Mesh,EngineHost Host,ref State State){
-        if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }
-        if(string.IsNullOrEmpty(Mesh.AssetPath)){ return; }
-        var FullPath=ContentRoot.Resolve(Mesh.AssetPath);
-        if(this.FailedAssets.Contains(FullPath)){ return; }
-        if(!string.IsNullOrEmpty(Mesh.ModelPath)){
-            this.BindFragmentModel(Source,in Transform,in Mesh,FullPath,Renderer,Host,ref State);
-            return;
-        }
-        if(!this.FragmentObjects.TryGetValue((FullPath,Mesh.Fragment),out var Objects)){
-            if(!PrefractureAssetCache.TryGet(FullPath,out var Asset,out var Error)){
-                this.Fail(FullPath,Error);
-                return;
-            }
-            if((uint)Mesh.Fragment>=(uint)Asset.Fragments.Count){
-                var Key=$"{FullPath}#{Mesh.Fragment}";
-                if(!this.FailedAssets.Contains(Key)){ this.Fail(Key,$"The prefracture asset '{FullPath}' has no fragment {Mesh.Fragment}."); }
-                return;
-            }
-            if(!this.FragmentMaterials.TryGetValue((Mesh.OuterColor,Mesh.InteriorColor),out var Materials)){
-                if(Renderer.FreeMaterialSlots<2){
-                    this.Fail(FullPath,"The renderer has no room for the materials of a fragment.");
-                    return;
-                }
-                StageMaterialCreateInfo Outer=new(){ BaseColorFactor=new Vector4(Mesh.OuterColor,1f),RoughnessFactor=0.8f,MetallicFactor=0f };
-                StageMaterialCreateInfo Interior=new(){ BaseColorFactor=new Vector4(Mesh.InteriorColor,1f),RoughnessFactor=0.95f,MetallicFactor=0f };
-                Materials=(Renderer.AddMaterial(Outer),Renderer.AddMaterial(Interior));
-                this.NoteMaterial(Materials.Outer,Outer);
-                this.NoteMaterial(Materials.Interior,Interior);
-                this.FragmentMaterials.Add((Mesh.OuterColor,Mesh.InteriorColor),Materials);
-            }
-            List<StageSceneDataBuilder.AssetObject>Made=[];
-            foreach(var Slot in (ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
-                if(FragmentMeshBuilder.Build(Asset,Mesh.Fragment,Slot) is not { }Part){ continue; }
-                var MeshIndex=Renderer.AddMesh(Part);
-                Made.Add(new StageSceneDataBuilder.AssetObject(MeshIndex,Slot==FractureMesh.OuterSlot?Materials.Outer:Materials.Interior,Matrix4x4.Identity));
-            }
-            Objects=[.. Made];
-            this.FragmentObjects.Add((FullPath,Mesh.Fragment),Objects);
-        }
-        this.BindObjects(Source,in Transform,Objects,Renderer,Host,ref State);
-    }
-    /// <summary>モデルの、破片ごとの部分。形を持つノードを名前の順に並べた物。</summary>
-    private readonly Dictionary<string,StageSceneDataBuilder.AssetObject[][]>FragmentModels=new(StringComparer.Ordinal);
-    private StageSceneDataBuilder.AssetObject[]FragmentParts(string ModelPath,int Fragment){
-        if(!this.FragmentModels.TryGetValue(ModelPath,out var Nodes)){
-            if(!this.StaticAssets.TryGetValue(ModelPath,out var Model)){ return []; }
-            Nodes=[.. Model.Objects.GroupBy(static Object=>Object.Node??string.Empty,StringComparer.Ordinal).OrderBy(static Group=>Group.Key,StringComparer.Ordinal).Select(static Group=>Group.ToArray())];
-            this.FragmentModels.Add(ModelPath,Nodes);
-        }
-        if((uint)Fragment>=(uint)Nodes.Length){ return []; }
-        return Nodes[Fragment];
-    }
-    private void BindFragmentModel(Entity Source,in Transform Transform,in FragmentMesh Mesh,string FullPath,RenderServer Renderer,EngineHost Host,ref State State){
-        var ModelPath=ContentRoot.Resolve(Mesh.ModelPath!);
-        if(!this.TryGetStaticAsset(ModelPath,Renderer,Host,out _)){ return; }
-        if(!PrefractureAssetCache.TryGet(FullPath,out var Asset,out var Error)){
-            this.Fail(FullPath,Error);
-            return;
-        }
-        var Parts=this.FragmentParts(ModelPath,Mesh.Fragment);
-        if(Parts.Length==0||(uint)Mesh.Fragment>=(uint)Asset.Fragments.Count||!Asset.Fragments[Mesh.Fragment].LocalCenter.TryToSingle(out var Center)){
-            var Key=$"{ModelPath}#{Mesh.Fragment}";
-            if(!this.FailedAssets.Contains(Key)){ this.Fail(Key,$"The model '{ModelPath}' has no node for the fragment {Mesh.Fragment}."); }
-            return;
-        }
-        // モデルの頂点は壊れる物の座標なので、破片の中心を原点に直す。
-        var ToCenter=Matrix4x4.CreateTranslation(-Center);
-        this.BindObjects(Source,in Transform,[.. Parts.Select(Part=>Part with { LocalTransform=Part.LocalTransform*ToCenter })],Renderer,Host,ref State);
-    }
-    private readonly Dictionary<(string Model,int Fragment,string Materials),string>FragmentPaths=[];
-    internal void ApplyFragmentSurfaces(Entity Source,in FragmentMesh Mesh,SurfaceTextures Textures,RenderServer Renderer,EngineHost Host){
-        var Key=(Mesh.ModelPath!,Mesh.Fragment,Mesh.Materials!);
-        if(!this.FragmentPaths.TryGetValue(Key,out var Paths)){
-            var Slots=Mesh.Materials!.Split(MeshMaterials.Separator);
-            Paths=string.Join(MeshMaterials.Separator,this.FragmentParts(ContentRoot.Resolve(Mesh.ModelPath!),Mesh.Fragment).Select(Part=>Slots.ElementAtOrDefault(Part.Slot)??string.Empty));
-            this.FragmentPaths.Add(Key,Paths);
-        }
-        this.ApplySurfaces(Source,Paths,Textures,Renderer,Host);
     }
     private void NoteMaterial(int MaterialIndex,in StageMaterialCreateInfo Material){
         var Emission=EmissionOf(Material);
@@ -533,7 +489,7 @@ internal sealed partial class RenderRoster {
             Pool.Add(Owner);
         }
     }
-    private void BindObjects(Entity Source,in Transform Transform,ReadOnlySpan<StageSceneDataBuilder.AssetObject>Objects,RenderServer Renderer,EngineHost Host,ref State State){
+    internal void BindObjects(Entity Source,in Transform Transform,ReadOnlySpan<StageSceneDataBuilder.AssetObject>Objects,RenderServer Renderer,EngineHost Host,ref State State){
         // 描画領域がないとオブジェクトはカメラ位置に描画されてしまうため、次のフレームにEntityを再試行する。
         if(RuntimeWorldTransform.TryGetCameraRelativeMatrix(Source,State.World,Host,out var CameraRelative,out var ResolveStatus)!=FixedTransformStatus.Success){ return; }
         var Added=0;

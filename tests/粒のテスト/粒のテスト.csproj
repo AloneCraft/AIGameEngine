@@ -9,7 +9,7 @@
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
-    <CgeExternalSystemAssemblies>Effects</CgeExternalSystemAssemblies>
+    <CgeExternalSystemAssemblies>Effects,Smoke.Runtime,Liquid.Runtime</CgeExternalSystemAssemblies>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)Generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
@@ -28,8 +28,6 @@
     <Using Include="CSharpGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\..\plugins\Smoke\Runtime\*.cs" Link="Smoke\%(Filename)%(Extension)" />
-    <Compile Include="..\..\plugins\Liquid\Runtime\*.cs" Link="Liquid\%(Filename)%(Extension)" />
     <Compile Include="..\計算の変換のテスト\道具\ShaderTools.cs" Link="道具\ShaderTools.cs" />
     <!-- 見本と部品は、ここでコンパイルして CPU で動かし、同じ文字列を翻訳して GPU で動かす。 -->
     <Compile Include="..\..\tools\UnrealImport\Effects\UnrealGlow.cs" Link="見本\UnrealGlow.cs" />
@@ -41,6 +39,8 @@
     <ProjectReference Include="..\..\src\Entities\Entities.csproj" />
     <ProjectReference Include="..\..\src\Physics\Physics.csproj" />
     <ProjectReference Include="..\..\src\Effects\Effects.csproj" />
+    <ProjectReference Include="..\..\plugins\Smoke\Runtime\Smoke.Runtime.csproj" />
+    <ProjectReference Include="..\..\plugins\Liquid\Runtime\Liquid.Runtime.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Core\Runtime.Core.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Browser\Runtime.Browser.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />

@@ -476,7 +476,7 @@ public sealed class Destruction {
             var Velocity=World.TryGetBodyState(Body,out var Moving)&&Moving.MotionType==PhysicsMotionType.Dynamic?Moving.Velocity:PhysicsVelocity.Zero;
             Old[Piece.Id]=(Position,Rotation,Velocity,Piece.IsWhole?Logical.Vector3.Zero:Piece.Center);
             if(Piece.IsWhole){
-                State.World.SetComponentEnabled(Instance.Root,EcsComponentType.Collider,false);
+                State.World.SetComponentEnabled<Collider>(Instance.Root,false);
                 this.Owners.Remove(Instance.Root);
             }
             else {

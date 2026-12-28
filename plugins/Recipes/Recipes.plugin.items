@@ -9,7 +9,6 @@
     build error (the module prints "Name.cgerecipe: error RCPnnn: message", and C# errors with their file and line).
     CgeBakeRecipes is also the target to bake without a full build.
   -->
-  <Import Project="$(MSBuildThisFileDirectory)Runtime\Recipes.Runtime.projitems" Label="Shared" />
   <PropertyGroup>
     <CgeRecipesCookProject>$(MSBuildThisFileDirectory)Cook\Recipes.Cook.csproj</CgeRecipesCookProject>
     <!-- PackageMode: the SDK package carries the built Cook module next to its sources; SourceMode builds it (_CgeBuildRecipeTools). -->
@@ -18,6 +17,7 @@
     <CgeVerifyRecipes Condition="'$(CgeVerifyRecipes)' == ''">true</CgeVerifyRecipes>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Runtime\Recipes.Runtime.csproj" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Recipes.cgeplugin" />
     <CgeRecipe Include="Assets\**\*.cgerecipe" Exclude="Assets\Editor\**;Assets\Baked\**" />
     <CgeRecipeCode Include="Recipes\**\*.cs" />

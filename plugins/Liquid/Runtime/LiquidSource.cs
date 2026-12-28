@@ -63,7 +63,7 @@ public readonly struct LiquidSources(EffectTable Table):IEffectSource {
 [SystemPhase(SystemPhase.PostPhysics)]
 [RunsAfter(typeof(EffectSceneBegin))]
 [RunsBefore(typeof(EffectSceneReady))]
-internal struct LiquidSourceGather:ISystem {
+public struct LiquidSourceGather:ISystem {
     public void Update(Entity Entity,in LiquidSource Source,EffectServer Effects,in State State){
         if(!Effects.TryPose(Entity,State.World,out var Pose)){ return; }
         var Outlet=new LiquidOutlet(Pose.Place,Source.Radius,Pose.Up*Source.Speed);

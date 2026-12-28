@@ -10,8 +10,9 @@
     "scene.json: error DSTnnn: message"). CgeCookDestruction is also the target the Visual Studio extension can run to cook without a full build.
     A target's Condition is evaluated before its DependsOnTargets run, so the conditions on the scenes found by a target sit on the tasks.
   -->
-  <Import Project="$(MSBuildThisFileDirectory)Runtime\Destruction.Runtime.projitems" Label="Shared" />
   <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Core\Destruction.Core.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Runtime\Destruction.Runtime.csproj" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Destruction.cgeplugin" />
   </ItemGroup>
   <PropertyGroup>
