@@ -184,6 +184,12 @@ public enum StageDrawFlags:uint {
     MeshSpace=1,
     /// <summary>頂点の追加の値（色と 2〜4 枚目の貼り位置、t31）がある。</summary>
     VertexExtras=2,
+    /// <summary>頂点の追加の値に、1 個ごとの値（色、4 つの値、乱数）も入っている。</summary>
+    VertexPieces=4,
+    /// <summary>頂点の追加の値の後ろに、まとめて描く 1 個ごとの値が並んでいる。</summary>
+    InstancePieces=8,
+    /// <summary>頂点の追加の値の後ろに、頂点ごとの、1 個ごとの値の 2～4 組目が並んでいる。</summary>
+    MorePieceValues=16,
 }
 /// <summary>頂点の追加の値（Stage シェーダーの <c>VertexExtras</c>、t31）の 1 件。並びは、形の頂点と同じ。</summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -194,7 +200,11 @@ public struct StageVertexExtra {
     public Vector2 Uv3;
     /// <summary>頂点の数。最初の 1 件だけに、描画器が書く。</summary>
     public uint VertexCount;
-    public float Padding;
+    /// <summary>1 個ごとの乱数（0～1）と 4 つの値。<see cref="StageMeshCreateInfo.HasPieces"/> の形だけが使い、材質の計算の <c>PieceRandom</c>、<c>PieceValues</c> になる。</summary>
+    public float Random;
+    public Vector4 Values;
+    /// <summary>1 個ごとの値の 2～4 組目だけを入れた 1 件。</summary>
+    public static StageVertexExtra More(Vector4 Second,Vector4 Third,Vector4 Fourth)=>new(){ Color=Second,Uv1=new(Third.X,Third.Y),Uv2=new(Third.Z,Third.W),Values=Fourth };
 }
 /// <summary>描画ごとのルート定数（Stage シェーダーの <c>DrawCB</c>、b1）。</summary>
 [StructLayout(LayoutKind.Sequential)]

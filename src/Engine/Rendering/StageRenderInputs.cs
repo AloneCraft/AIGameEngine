@@ -24,8 +24,13 @@ public readonly struct StageMeshCreateInfo {
     public StageInstancingCreateInfo?Instancing { get; init;}
     /// <summary>形の差分（モーフ）。描画器は使わず、頂点を作り直す側が <c>RenderServer.MeshSource</c> から読む。</summary>
     public IReadOnlyList<StageMorphTarget>?Morphs { get; init;}
-    /// <summary>頂点ごとの色と、2〜4 枚目の貼り位置。材質の計算だけが読む。無ければ、色は白、貼り位置は 1 枚目と同じ。</summary>
+    /// <summary>
+    /// 頂点ごとの色と、2〜4 枚目の貼り位置。材質の計算だけが読む。無ければ、色は白、貼り位置は 1 枚目と同じ。
+    /// 数は頂点と同じ。<see cref="HasPieces"/> の形では、後ろにもう 1 回分、値の 2～4 組目（<see cref="Pipeline.StageVertexExtra.More"/>）を並べてもよい。
+    /// </summary>
     public IReadOnlyList<Pipeline.StageVertexExtra>?Extras { get; init;}
+    /// <summary><see cref="Extras"/> の色・乱数・4 つの値を、1 個ごとの値としても材質の計算へ渡すか。粒のように、1 つの形に何個分もの頂点を入れるときに使う。</summary>
+    public bool HasPieces { get; init;}
 }
 /// <summary>翻訳を終えた材質の計算 1 つ。描画器は、同じ物（参照）を使う材質の PSO を共有する。</summary>
 public sealed class StageMaterialProgram(ShaderArtifacts.MaterialProgramDocument Document,ShaderArtifacts.ShaderArtifactDocument Artifact) {

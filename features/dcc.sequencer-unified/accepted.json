@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:55:07Z",
+  "sourceFingerprint": "7f09d3152ceccd81e3ff634376b08bf8ec4603dfb4d3b39d0e85e51049a87c79",
+  "freezeFingerprint": "3444a180611b89400ec358791ae89b92a8d77758c21a9de20d29fd6f18130cd5",
+  "checks": [
+    "build",
+    "sequencer-unified"
+  ],
+  "mutants": [
+    "false-fire-notifies-on-jump",
+    "skip-linear-interpolation"
+  ]
+}

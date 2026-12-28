@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:31:18Z",
+  "sourceFingerprint": "200b7590622ec038e9baa6ab5ab53ec0187a4b192ee52b8f5eb1bff17204e731",
+  "freezeFingerprint": "0ecb65e2e421b9e609bbb2287906f71d56f34166eaa9663535f2a51548af9f81",
+  "checks": [
+    "build",
+    "history-multiverse"
+  ],
+  "mutants": [
+    "overwrite-branch-on-commit",
+    "ignore-cherry-pick-source"
+  ]
+}

@@ -9,7 +9,10 @@ namespace CSharpGameEngine.Cooking;
 public sealed class CookScenes(string ProjectDirectory) {
     /// <summary>展開した場面は、書いてある場面より深くなる。</summary>
     private static readonly JsonDocumentOptions Options=new() { AllowTrailingCommas=true,CommentHandling=JsonCommentHandling.Skip,MaxDepth=512 };
-    private readonly Dictionary<string,string>Expanded=new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>覚えておく展開結果の合計の文字数。超えたら忘れて、次に要るときに作り直す。</summary>
+    private const long MaximumExpanded=64L<<20;
+    private readonly Dictionary<string,(string Text,string[]Problems)>Expanded=new(StringComparer.OrdinalIgnoreCase);
+    private long ExpandedLength;
     private SceneJsonLibrary?Library;
     private List<(string Path,string Name,HashSet<string>Places)>?Placing;
     /// <summary>ほかの場面を置いているか、受け継いでいるか。文字だけを見るので、そうでないのに true になることがある。</summary>
@@ -79,12 +82,24 @@ public sealed class CookScenes(string ProjectDirectory) {
         return List.EnumerateArray();
     }
     private string Expand(string ScenePath,ICollection<string>?Problems){
-        if(this.Expanded.TryGetValue(ScenePath,out var Known)){ return Known; }
+        if(this.Expanded.TryGetValue(ScenePath,out var Known)){
+            foreach(var Problem in Known.Problems){ Problems?.Add(Problem); }
+            return Known.Text;
+        }
         var Text=File.ReadAllText(ScenePath);
         if(!UsesScenes(Text)){ return Text; }
         this.Library??=SceneJsonLibrary.Build(this.AllFiles().Select(static Scene=>new KeyValuePair<string,string>(Scene,File.ReadAllText(Scene))));
         try {
-            return this.Expanded[ScenePath]=SceneJsonComposer.ComposeText(Text,this.Library,(_,_,Message)=>Problems?.Add(Message));
+            List<string>Found=[];
+            var Result=SceneJsonComposer.ComposeText(Text,this.Library,(_,_,Message)=>Found.Add(Message));
+            foreach(var Problem in Found){ Problems?.Add(Problem); }
+            if(this.ExpandedLength+Result.Length>MaximumExpanded){
+                this.Expanded.Clear();
+                this.ExpandedLength=0;
+            }
+            this.Expanded[ScenePath]=(Result,[..Found]);
+            this.ExpandedLength+=Result.Length;
+            return Result;
         }
         catch(SceneJsonException Exception){
             throw new JsonException(Exception.Message,Exception);

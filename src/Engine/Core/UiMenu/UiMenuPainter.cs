@@ -168,7 +168,7 @@ public static class UiMenuPainter {
             var Own=Outer with { Turn=UiBox.TurnOf(Center,Look.Tilt,Look.Scale,Look.Shift,Outer.Turn),Opacity=Outer.Opacity*Look.Opacity };
             if(Look.Clip is { }Hole){
                 var Turn=Own.Turn;
-                Own=Own with { Clips=[.. Outer.Clips??[],Array.ConvertAll(Field.Spread(Hole),Point=>Vector2.Transform(Point,Turn))] };
+                Own=Own with { Clips=[.. Outer.Clips??[],Array.ConvertAll(Field.Spread(Hole),Point=>UiMath.Transform(Point,in Turn))] };
             }
             var Color=Vector4.One;
             if(Look.Points is { }Points){
@@ -552,7 +552,7 @@ public static class UiMenuPainter {
                 // 前に選んでいた項目の所から滑らせる。
                 var Slide=Actor!.SlideOf(Pose.Layers);
                 Slide.Follow(Motion,Box.Place,this.Chosen,Pose.Layers.Base?.Motion??UiMotionTime.None);
-                Own=Own with { Turn=Own.Turn*Matrix3x2.CreateTranslation(Slide.Shown-Box.Place) };
+                Own=Own with { Turn=UiMath.Multiply(Own.Turn,Matrix3x2.CreateTranslation(Slide.Shown-Box.Place)) };
                 Item=Item with { Own=Own };
             }
             this.Surface(Item);

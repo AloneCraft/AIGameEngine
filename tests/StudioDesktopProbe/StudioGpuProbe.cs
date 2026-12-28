@@ -17,7 +17,7 @@ using Windows.UI.Input.Preview.Injection;
 /// </summary>
 internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Output,StudioGpuProbe.Part Test):Application{
     /// <summary>軽い表示、ゲームと同じ表示、その中のドラッグだけ、構成の変化とビルド、ブラウザーでの「実行」、エンジンのデモ、窓の上段。</summary>
-    internal enum Part{Light,View,Drag,Build,Browser,Demo,TitleBar}
+    internal enum Part{Light,View,Drag,Build,Run,Browser,Demo,TitleBar}
     private Window? Window;
     private StudioPage Page=null!;
     private InputInjector Injector=null!;
@@ -37,6 +37,7 @@ internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Out
                     case Part.View:await this.CheckGameView();break;
                     case Part.Drag:await this.CheckDragOnly();break;
                     case Part.Build:await this.CheckGameBuild();break;
+                    case Part.Run:await this.CheckGameRun();break;
                     case Part.Browser:await this.CheckBrowserRun();break;
                     case Part.Demo:await this.CheckDemo();break;
                     case Part.TitleBar:await this.CheckTitleBar();break;

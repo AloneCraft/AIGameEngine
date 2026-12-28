@@ -73,18 +73,4 @@
     <ZipDirectory Condition="Exists('$(CgeModelRuntimeDirectory)')" SourceDirectory="$(CgeModelRuntimeDirectory)" DestinationFile="$(_CgePortableArchive)" Overwrite="true" />
     <ItemGroup><EmbeddedResource Condition="Exists('$(_CgePortableArchive)')" Include="$(_CgePortableArchive)" LogicalName="Cge.Models.zip" /></ItemGroup>
   </Target>
-  <Target Name="CgeEmbedPortableAudio" BeforeTargets="AssignTargetPaths"
-          Condition="('$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser') and '$(DesignTimeBuild)' != 'true'">
-    <ItemGroup>
-      <_CgeTemplateSound Include="$(AigeTemplateDirectory)\Assets\**\*.wav" Exclude="$(AigeTemplateDirectory)\Assets\Editor\**"
-                         Condition="'$(AigeTemplateDirectory)' != ''" />
-      <_CgeProjectSound Include="Assets\**\*.wav" Exclude="Assets\Editor\**" />
-      <_CgePortableSound Include="@(_CgeTemplateSound)"
-                         Condition="!Exists('$(MSBuildProjectDirectory)/Assets/%(_CgeTemplateSound.RecursiveDir)%(_CgeTemplateSound.Filename)%(_CgeTemplateSound.Extension)')" />
-      <_CgePortableSound Include="@(_CgeProjectSound)" />
-      <EmbeddedResource Include="@(_CgePortableSound)">
-        <LogicalName>Cge.Audio/Assets/$([System.String]::Copy('%(_CgePortableSound.RecursiveDir)').Replace('\','/'))%(_CgePortableSound.Filename)%(_CgePortableSound.Extension)</LogicalName>
-      </EmbeddedResource>
-    </ItemGroup>
-  </Target>
 </Project>

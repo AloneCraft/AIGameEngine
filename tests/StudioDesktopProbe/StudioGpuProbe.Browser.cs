@@ -52,6 +52,7 @@ internal sealed partial class StudioGpuProbe {
             // この時は、裏でコンパイラーを温めている。
             var Same=await Run("変更なし","");
             Require(Same<TimeSpan.FromSeconds(3),$"変わっていないのに、裏の準備が終わるのを待たされます。 {Same.TotalSeconds:0.0} 秒");
+            await this.Warmed("BrowserLive");
             for(var Index=1;Index<=4;Index++){
                 await Run("C# を変更 "+Index,$"WriteLine(\"probe-code-{Index}\")");
                 Require(Edge.Lines.Contains("probe-code-"+Index),"変更した C# が、ページで動いていません。");

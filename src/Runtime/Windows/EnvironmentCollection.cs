@@ -19,6 +19,15 @@ internal sealed class EnvironmentCollection {
         while(Index>0&&this.PostProcessVolumes[Index-1].Value.Priority>Value.Priority){ Index--; }
         this.PostProcessVolumes.Insert(Index,(Value,Weight));
     }
+    /// <summary>画面全体に掛ける材質と、効きの強さ。掛ける順。</summary>
+    internal IEnumerable<(string Material,float Weight)>ScreenMaterials{
+        get{
+            foreach(var (Value,Weight) in this.PostProcessVolumes){
+                if(string.IsNullOrEmpty(Value.Materials)){ continue; }
+                foreach(var Path in Value.Materials.Split('|',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)){ yield return (Path,Math.Min(Weight,1f)); }
+            }
+        }
+    }
     /// <summary>カメラの場所で効いている後処理。1 つも無ければ null。いちばん下の範囲は、既定値の上に効かせる。</summary>
     internal PostProcessVolume?PostProcess{
         get{
@@ -47,12 +56,89 @@ internal sealed class EnvironmentCollection {
     /// <summary>描画空間の原点（カメラ）が、前のフレームから動いた量[m]。EngineHost が Build の前に設定する。続けて写していなければ NaN。</summary>
     internal Vector3 OriginMovedMeters;
     internal bool AmbientSubmitted;
+    private string BloomText="";
+    private BloomLayers BloomLayers=BloomLayers.Unreal;
+    /// <summary>重ねるにじみの設定。文字の読み取りは、書き換わったときだけ行う。</summary>
+    private BloomGlow?Glow(in PostProcessVolume Post){
+        if(Post.BloomMethod!=BloomMethod.Layers){ return null; }
+        var Text=Post.BloomLayers??"";
+        if(Text!=this.BloomText){ (this.BloomText,this.BloomLayers)=(Text,BloomLayers.Parse(Text)); }
+        return new BloomGlow(Post.BloomThreshold,Post.BloomSizeScale,this.BloomLayers);
+    }
+    /// <summary>レンズの光・レンズの汚れ・色の表・周りの景色の画像を読む所。無ければ、どれも働かない。</summary>
+    internal SurfaceTextures?Pictures;
+    private LensFlares?Flares(in PostProcessVolume Post){
+        if(!(Post.LensFlareIntensity>0f)||this.Pictures is null){ return null; }
+        return new LensFlares(Post.LensFlareIntensity,new(Post.LensFlareTintR,Post.LensFlareTintG,Post.LensFlareTintB),Post.LensFlareSize,Post.LensFlareThreshold,this.Pictures.Load(Post.LensFlareShape));
+    }
+    private AmbientImage?Ambient(){
+        if(this.PostProcess is not{ AmbientImageIntensity:>0f }Post||this.Pictures?.Load(Post.AmbientImage) is not{ }Image){ return null; }
+        return new AmbientImage(Image,new Vector3(Post.AmbientImageTintR,Post.AmbientImageTintG,Post.AmbientImageTintB)*Post.AmbientImageIntensity,Post.AmbientImageAfterExposure);
+    }
+    private LensDirt?Dirt(in PostProcessVolume Post){
+        if(!(Post.BloomDirtIntensity>0f)||this.Pictures?.Load(Post.BloomDirtMask) is not{ }Image){ return null; }
+        return new LensDirt(Image,new Vector3(Post.BloomDirtTintR,Post.BloomDirtTintG,Post.BloomDirtTintB)*Post.BloomDirtIntensity);
+    }
+    /// <summary>効いている範囲の色の表。後の範囲は、前の範囲の表をその効きの分だけ弱める。残すのは強い 2 つまで。</summary>
+    private readonly Dictionary<string,ColorGrading>Gradings=new(StringComparer.Ordinal);
+    /// <summary>効いている範囲の色の補正を、優先度の低い順に混ぜた値。どの範囲も書いていなければ null。</summary>
+    private ColorGrading?Grading(){
+        var Result=ColorGrading.Unchanged;
+        var Any=false;
+        foreach(var (Value,Weight) in this.PostProcessVolumes){
+            var Text=Value.ColorGrading??"";
+            if(!this.Gradings.TryGetValue(Text,out var Own)){
+                try {
+                    Own=ColorGrading.Parse(Text);
+                } catch(FormatException Error){
+                    Own=ColorGrading.Unchanged;
+                    this.Pictures?.Report(Error.Message);
+                }
+                this.Gradings.Add(Text,Own);
+            }
+            Result=ColorGrading.Mix(Result,Own,Math.Min(Weight,1f));
+            Any|=Text.Length>0;
+        }
+        if(!Any||Result==ColorGrading.Unchanged){ return null; }
+        return Result;
+    }
+    private ColorTables?Tables(){
+        (string Path,float Weight) First=("",0f);
+        (string Path,float Weight) Second=("",0f);
+        foreach(var (Value,Weight) in this.PostProcessVolumes){
+            var Share=Math.Min(Weight,1f);
+            First.Weight*=1f-Share;
+            Second.Weight*=1f-Share;
+            var Added=Share*Math.Clamp(Value.ColorTableIntensity,0f,1f);
+            if(string.IsNullOrEmpty(Value.ColorTable)||!(Added>0f)){ continue; }
+            if(Value.ColorTable==First.Path){
+                First.Weight+=Added;
+            } else if(Value.ColorTable==Second.Path){
+                Second.Weight+=Added;
+            } else if(First.Weight<=Second.Weight){
+                First=(Value.ColorTable,Added);
+            } else {
+                Second=(Value.ColorTable,Added);
+            }
+        }
+        var (One,Two)=(this.Table(First),this.Table(Second));
+        if(One is not null&&Two is not null){ return new ColorTables(One,First.Weight,Two,Second.Weight); }
+        if(One is not null){ return new ColorTables(One,First.Weight); }
+        if(Two is not null){ return new ColorTables(Two,Second.Weight); }
+        return null;
+    }
+    private RenderTextureResource?Table((string Path,float Weight) Entry){
+        if(!(Entry.Weight>0f)||this.Pictures?.Load(Entry.Path) is not{ }Image){ return null; }
+        if(ColorTables.IsTable(Image)){ return Image; }
+        this.Pictures.Report($"The colour table '{Entry.Path}' must be N*N pixels wide and N pixels high.");
+        return null;
+    }
     private ScreenEffectSettings?ScreenEffects(){
         var Post=this.PostProcess??new PostProcessVolume();
         var Fog=this.Fog is{ Volumetric:true } Volume?Volume:new ExponentialHeightFog { VolumetricDistanceMeters=0f };
         var Settings=new ScreenEffectSettings(Post.FocusDistanceMeters,Post.ApertureFStop,Post.SensorWidthMillimeters*0.001f,Post.MotionBlurAmount,Post.MotionBlurMaximumPercent,Post.BloomSpread,
             Post.VignetteIntensity,Post.ChromaticAberration,Post.FilmGrain,Post.Saturation,Post.Contrast,new Vector3(Post.TintR,Post.TintG,Post.TintB),
-            Fog.VolumetricDistanceMeters,Fog.VolumetricScatteringDistribution,Fog.VolumetricExtinctionScale,this.OriginMovedMeters);
+            Fog.VolumetricDistanceMeters,Fog.VolumetricScatteringDistribution,Fog.VolumetricExtinctionScale,this.OriginMovedMeters,this.Glow(Post),this.Flares(Post),this.Dirt(Post),this.Tables(),this.Grading());
         if(!Settings.IsValid){
             this.InvalidReason=nameof(ScreenEffectSettings);
             return null;
@@ -77,7 +163,8 @@ internal sealed class EnvironmentCollection {
     }
     internal ExposureSettings Exposure()=>this.PostProcess switch {
         PostProcessVolume { ExposureMethod:ExposureMethod.Manual } P=>new(ExposureMode.PhysicalCamera,P.MinEv100,P.ExposureCompensation),
-        PostProcessVolume { ExposureMethod:ExposureMethod.AutoHistogram } P=>new(ExposureMode.AutoHistogram,P.MinEv100,P.ExposureCompensation,P.MaxEv100,P.AutoExposureSpeedUp,P.AutoExposureSpeedDown),
+        PostProcessVolume { ExposureMethod:ExposureMethod.AutoHistogram } P=>new(ExposureMode.AutoHistogram,P.MinEv100,P.ExposureCompensation,P.MaxEv100,P.AutoExposureSpeedUp,P.AutoExposureSpeedDown,P.AutoExposureMiddleGrey,P.AutoExposureIgnoreBelow,P.AutoExposureClampAbove,P.AutoExposureEqualChannels,
+            Math.Clamp(Math.Min(P.AutoExposureLowPercent,P.AutoExposureHighPercent),1f,99f)*0.01f,Math.Clamp(P.AutoExposureHighPercent,1f,99f)*0.01f),
         _=>ExposureSettings.Legacy,
     };
 
@@ -91,10 +178,11 @@ internal sealed class EnvironmentCollection {
                 A.MieExponentialDistributionKm,A.MieAnisotropy,
                 new Vector3(A.OtherAbsorptionR,A.OtherAbsorptionG,A.OtherAbsorptionB)*A.OtherAbsorptionScale,
                 A.OtherTentTipAltitudeKm,A.OtherTentWidthKm,A.BottomRadiusKm,A.AtmosphereHeightKm,
-                new Vector3(A.GroundAlbedoR,A.GroundAlbedoG,A.GroundAlbedoB),A.MultiScatteringFactor)
+                new Vector3(A.GroundAlbedoR,A.GroundAlbedoG,A.GroundAlbedoB),A.MultiScatteringFactor,
+                A.AerialPerspectiveDistanceScale,A.AerialPerspectiveStartKm)
             :null;
-        SkyLightSettings?Sky=Atmosphere is not null&&this.SkyLight is SkyLight S
-            ?new SkyLightSettings(S.Intensity,new Vector3(S.LowerHemisphereR,S.LowerHemisphereG,S.LowerHemisphereB))
+        SkyLightSettings?Sky=this.SkyLight is SkyLight S&&(Atmosphere is not null||S.CaptureDistanceMeters>0f)
+            ?new SkyLightSettings(S.Intensity,new Vector3(S.LowerHemisphereR,S.LowerHemisphereG,S.LowerHemisphereB),S.CaptureDistanceMeters)
             :null;
         PhysicalHeightFogSettings?Fog=this.Fog is ExponentialHeightFog F
             ?new PhysicalHeightFogSettings(F.FogDensity*0.1f,F.FogHeightFalloff*0.1f,F.FogHeight,
@@ -143,7 +231,7 @@ internal sealed class EnvironmentCollection {
             Lumen=null;
         }
         var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new CSharpGameEngine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(CSharpGameEngine.Rendering.DirectionalShadowSettings?)null;
-        return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows,Effects:this.ScreenEffects());
+        return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows,Effects:this.ScreenEffects(),AmbientImage:this.Ambient(),Fxaa:Post?.AntiAliasing==AntiAliasingMethod.Fxaa);
     }
     /// <summary>編集画面で切っている効果を外す。</summary>
     internal static EnvironmentLightingSettings Limit(in EnvironmentLightingSettings Settings,CSharpGameEngine.Contracts.RenderPreviewEffects Shown){

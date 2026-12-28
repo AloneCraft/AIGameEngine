@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-27T16:02:10Z",
+  "sourceFingerprint": "910b0df531009af11f3cd222c6f6f001b1858e207a3ec3f2b84eb16f64920af1",
+  "freezeFingerprint": "a55c08ae4eb9db85182c1f0ba469cca145c8871e2d75b07ba51e257b42c9cea8",
+  "checks": [
+    "build",
+    "audio-synth"
+  ],
+  "mutants": [
+    "ignore-metal-material",
+    "ignore-impact-speed-gain",
+    "ignore-clipping-in-ai-ear"
+  ]
+}

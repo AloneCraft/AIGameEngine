@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:28:24Z",
+  "sourceFingerprint": "a4ded7d7d555c7fffb54b92eba685240e185b32717ea3c9640c474fb5989929e",
+  "freezeFingerprint": "3a56593da4e1db4c2b6ba0338d7c77700052c595843443b697b82e1781ec4e90",
+  "checks": [
+    "build",
+    "attributes"
+  ],
+  "mutants": [
+    "skip-type-check",
+    "skip-runtime-strip"
+  ]
+}

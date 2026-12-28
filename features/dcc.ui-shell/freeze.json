@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.ui-shell/feature.json": "4ffb49fc6b860d1d09938d4feee6bdbbdc9388f3a994b9b3612d2a00ac0ca326",
+    "tests/AuthoringTests/DccUiShellSpec.cs": "9b4b8a23db3c78ae538754ded0b012bebeaee86f8c133c45982070dcdb52c73b"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:25:14Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.ui-shell/feature.json",
+        "tests/AuthoringTests/DccUiShellSpec.cs"
+      ]
+    }
+  ]
+}

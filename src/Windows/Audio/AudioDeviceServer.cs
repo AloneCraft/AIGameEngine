@@ -90,7 +90,8 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
             this.State=AudioDeviceState.Ready;
             return true;
         }
-        catch(AudioException Exception){
+        // 音の部品の DLL が無い環境でも、指定があれば無音で続ける。
+        catch(Exception Exception) when(Exception is AudioException or DllNotFoundException){
             this.Engine=default;
             this.HasEngine=false;
             this.LastFailure=Exception.Message;

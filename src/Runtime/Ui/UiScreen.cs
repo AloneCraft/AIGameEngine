@@ -41,7 +41,7 @@ internal sealed class UiScreenSource(string Screen,string Look) {
 
     /// <summary>まだ読んでいないか、ファイルが変わっていれば読む。書き間違いの間は、前に読めた物を残す。</summary>
     internal void Refresh(){
-        if(this.Files.Count>0&&this.Files.All(static File=>StampOf(File.Key)==File.Value)){ return; }
+        if(this.Files.Count>0&&this.Files.All(static File=>GameFiles.StampOf(File.Key)==File.Value)){ return; }
         this.Files.Clear();
         var Messages=new List<string>();
         try{
@@ -76,15 +76,9 @@ internal sealed class UiScreenSource(string Screen,string Look) {
     private static UiProblem[]ErrorsIn(UiProblems Problems)=>[.. Problems.Items.Where(static Problem=>Problem.Severity==DiagnosticSeverity.Error)];
     private ReadOnlyMemory<byte>?Bytes(string Path){
         // 読む前の時刻を覚える。読んでいる間に変わったら、次にもう一度読む。
-        this.Files[Path]=StampOf(Path);
-        if(Path.Length==0||!File.Exists(ContentRoot.Resolve(Path))){ return null; }
-        return File.ReadAllBytes(ContentRoot.Resolve(Path));
-    }
-    private static (DateTime Time,long Length)StampOf(string Path){
-        if(Path.Length==0){ return default; }
-        var File=new FileInfo(ContentRoot.Resolve(Path));
-        if(!File.Exists){ return default; }
-        return (File.LastWriteTimeUtc,File.Length);
+        this.Files[Path]=GameFiles.StampOf(Path);
+        if(GameFiles.Read(Path) is not { }Read){ return null; }
+        return Read;
     }
 }
 /// <summary>開いている画面 1 枚の控え。</summary>
@@ -188,6 +182,8 @@ public sealed partial class UiScreens {
     private IEnumerable<string>Unread=>this.Views.Values.SelectMany(static View=>View.Menu?.Unread??[]).Select(static Item=>Item.ToString());
     /// <summary>画面の座標で書いた、カーソルの場所。画面に出す環境だけが書く。</summary>
     internal Vector2?Pointer { get;set; }
+    /// <summary>指で押す場所の、縦と横の長さの下限。カーソルなら 0。</summary>
+    internal float Reach { get;set; }
     /// <summary>字と絵の測り方。画面に出す環境だけが書く。</summary>
     internal IUiMeasure?Measure { get;set; }
 
@@ -205,6 +201,7 @@ public sealed partial class UiScreens {
         this.SignalList.Clear();
         this.Input=null;
         this.Pointer=null;
+        this.Reach=0f;
     }
     internal void Set(in UiInput Input)=>this.Input=Input;
     internal void Add(Entity Entity,in UiScreen Screen){
@@ -300,7 +297,7 @@ public sealed partial class UiScreens {
         // UiInput が 1 つも無ければ、画面は見えるだけになる。
         var Written=this.Input??new UiInput { UsePointer=false };
         var Now=new UiMenuInput(null,Written.Held,Written.MoveX,Written.MoveY,Written.Submit,Written.Cancel,Written.Scroll,Written.Access??"");
-        if(Written.UsePointer){ Now=Now with { Pointer=this.Pointer }; }
+        if(Written.UsePointer){ Now=Now with { Pointer=this.Pointer,Reach=this.Reach }; }
         Entity?Front=null;
         foreach(var (Entity,_,View) in Screens){
             if(View.Refresh() is { TakesInput:true }){ Front=Entity; }
@@ -312,7 +309,7 @@ public sealed partial class UiScreens {
         foreach(var (Entity,Screen,View) in Screens){
             if(View.Menu is not { }Menu){ continue; }
             var At=StateOf(in Screen);
-            if(Now.Pointer is { }Point&&View.Shown is { }Shown&&Shown.HitAt(Point).IsOnSurface){ this.PointerOver=true; }
+            if(Now.Pointer is { }Point&&View.Shown is { }Shown&&Shown.HitAt(Point,Now.Reach).IsOnSurface){ this.PointerOver=true; }
             if(Entity==Front){
                 if(HasChanged){ View.Control.Restart(in Now); }
                 var Signals=new List<UiMenuSignal>();

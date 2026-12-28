@@ -5,11 +5,11 @@ using System.Text.RegularExpressions;
 namespace AIGameEngine.UnrealImport;
 /// <summary>図の中だけで使う素材も取り込み、UE の場所から素材を引く表（<c>Assets/素材の表.json</c>）を書く。</summary>
 internal sealed partial class AssetTable(Source Source,Materials Materials,Convert Convert){
-    [GeneratedRegex("^//@value \\S+ \"(?<name>[^\"]+)\" = (?<value>\\S+)",RegexOptions.Multiline)]private static partial Regex Value();
+    [GeneratedRegex("^//@(?:value|texture) \\S+ \"(?<name>[^\"]+)\" = (?<value>\\S+)",RegexOptions.Multiline)]private static partial Regex Value();
     internal void Import(IEnumerable<string> Packages){
         foreach(var Package in Packages.Order(StringComparer.Ordinal)){
             if(Package.StartsWith("/Script/",StringComparison.Ordinal)||Package.Contains(':',StringComparison.Ordinal)){ continue; }
-            if(File.Exists(Source.File(Package,".glb"))){ Convert.Model(Package); } else if(File.Exists(Source.File(Package,".material.json"))){ Materials.Import(Package); } else if(File.Exists(Source.File(Package,".wav"))){
+            if(File.Exists(Source.File(Package,".glb"))){ Convert.Model(Package); } else if(File.Exists(Source.File(Package,".groom"))){ Grooms.Import(Source,Materials,Package); } else if(File.Exists(Source.File(Package,".material.json"))){ Materials.Import(Package); } else if(File.Exists(Source.File(Package,".wav"))){
                 UnrealImport.Source.Copy(Source.File(Package,".wav"),Source.AssetFile(UnrealImport.Source.Asset(Package,".wav")));
             } else if(File.Exists(Source.File(Package,".png"))||File.Exists(Source.File(Package,".hdr"))||File.Exists(Source.File(Package,".dds"))){ Source.TextureAsset(Package,""); } else if(File.Exists(Source.File(Package,".t3d"))){
                 var Class=Code.Conversion.ClassOf(Source.File(Package,".t3d"));
@@ -39,7 +39,7 @@ internal sealed partial class AssetTable(Source Source,Materials Materials,Conve
     /// <summary>ゲームの中に今ある素材から作るので、範囲を絞って取り込んだときも、前に取り込んだ物が残る。</summary>
     internal void Write(){
         var Root=Source.AssetFile("Assets");
-        var (Canvases,Contacts,Channels,Pictures,Placers)=(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject());
+        var (Canvases,Contacts,Channels,Pictures,Placers,Hairs)=(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject());
         var (Surfaces,Values,Models,Boxes,Lengths,Sounds,Images,Curves)=(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject());
         foreach(var File_ in Directory.EnumerateFiles(Root,"*",SearchOption.AllDirectories).Order(StringComparer.Ordinal)){
             var Asset="Assets/"+Path.GetRelativePath(Root,File_).Replace('\\','/');
@@ -56,6 +56,8 @@ internal sealed partial class AssetTable(Source Source,Materials Materials,Conve
                 Canvases[Package(CanvasFile)]=JsonNode.Parse(File.ReadAllText(File_));
             } else if(Asset.EndsWith(PictureFile,StringComparison.Ordinal)){
                 Pictures[Package(PictureFile)]=JsonNode.Parse(File.ReadAllText(File_));
+            } else if(Asset.EndsWith(Grooms.TableFile,StringComparison.Ordinal)){
+                Hairs[Package(Grooms.TableFile)]=JsonNode.Parse(File.ReadAllText(File_));
             } else if(Asset.EndsWith(ChannelFile,StringComparison.Ordinal)){
                 Channels[Package(ChannelFile)]=JsonNode.Parse(File.ReadAllText(File_));
             } else if(Asset.EndsWith(Placements.File_,StringComparison.Ordinal)){
@@ -67,7 +69,7 @@ internal sealed partial class AssetTable(Source Source,Materials Materials,Conve
                 Lengths[Asset]=WaveSeconds(File_);
             } else if(Path.GetExtension(Asset) is ".png" or ".hdr" or ".dds"&&!Images.ContainsKey(Package(Path.GetExtension(Asset)))){ Images[Package(Path.GetExtension(Asset))]=Asset; }
         }
-        UnrealImport.Source.Write(Path.Combine(Root,"素材の表.json"),new JsonObject{ ["画布"]=Canvases,["面"]=Contacts,["通り道"]=Channels,["画面の絵"]=Pictures,["手続き"]=Placers,["絵の動き"]=Convert.Cards.Books,["材質"]=Surfaces,["材質の値"]=Values,["形"]=Models,["箱"]=Boxes,["長さ"]=Lengths,["音"]=Sounds,["画像"]=Images,["曲線"]=Curves });
+        UnrealImport.Source.Write(Path.Combine(Root,"素材の表.json"),new JsonObject{ ["画布"]=Canvases,["面"]=Contacts,["通り道"]=Channels,["毛筋"]=Hairs,["画面の絵"]=Pictures,["手続き"]=Placers,["絵の動き"]=Convert.Cards.Books,["材質"]=Surfaces,["材質の値"]=Values,["形"]=Models,["箱"]=Boxes,["長さ"]=Lengths,["音"]=Sounds,["画像"]=Images,["曲線"]=Curves });
     }
     private JsonObject? ValuesOf(string File_){
         using var Document=JsonDocument.Parse(File.ReadAllText(File_));

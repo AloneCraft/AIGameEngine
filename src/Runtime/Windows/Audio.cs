@@ -34,6 +34,33 @@ public sealed partial class Audio {
         }
         this.Pending.Add(Value);
     }
+    /// <summary>このフレームに鳴らしている、長さの決まった音。</summary>
+    private readonly record struct Sounding(PcmClip Clip,float Elapsed,bool Loop,AudioTrackLevels Levels);
+    private readonly List<Sounding>Heard=[];
+    /// <summary>1 度だけ鳴らす音の、今の位置。</summary>
+    private readonly List<Sounding>Shots=[];
+    private readonly SoundMeter Meter=new();
+    private bool MeterReady;
+    /// <summary>
+    /// 今鳴っている音の、左（0）か右（1）の、<paramref name="Hertz"/> の高さの強さ（dB。聞こえなければ <see cref="SoundMeter.Silence"/>）。
+    /// 音に合わせて動く見た目に使う。1 つ前のフレームで鳴らした音を測る。
+    /// </summary>
+    /// <param name="Width">平均する高さの幅（Hz）。</param>
+    public float Decibels(int Channel,float Hertz,float Width=0f){
+        if(!this.MeterReady){
+            this.MeterReady=true;
+            this.Meter.Clear();
+            foreach(var One in this.Heard){ this.Meter.Add(One.Clip,One.Elapsed,One.Loop,One.Levels); }
+            foreach(var One in this.Shots){ this.Meter.Add(One.Clip,One.Elapsed,false,One.Levels); }
+            foreach(var One in this.Echoes.Values){ this.Meter.Add(One.Clip,One.Elapsed,One.Loop,new(One.Gain,0f,One.Pitch)); }
+            foreach(var One in this.Streams.Values){ One.Player.Measure(this.Meter,One.Levels); }
+        }
+        return this.Meter.Decibels(Channel,Hertz,Width);
+    }
+    private void Shoot(PcmClip Clip,float Gain,float Pan){
+        this.Host.PlayOneShot(Clip,Gain,Pan);
+        this.Shots.Add(new(Clip,0f,false,new(Gain,Pan,1f)));
+    }
     /// <summary>始めから鳴らした音源の数。装置が無くても数える。</summary>
     internal int SourcesPlayed { get;private set;}
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
@@ -56,21 +83,41 @@ public sealed partial class Audio {
             return;
         }
         var Gain=float.IsFinite(Source.Volume)?Math.Clamp(Source.Volume,0f,4f)*Mix.Attenuation:0f;
+        var Heard=this.Occluded(Entity,Clip,Source.Loop,ref Gain);
+        this.LastGain=Gain;
+        this.LastMuffled=!ReferenceEquals(Heard,Clip);
         var Levels=new AudioTrackLevels(Gain,Mix.Pan,AudioPlayhead.ClampPitch(Source.Pitch));
         this.Feed(Entity,Clip,in Source,Gain,Levels.Pitch,Source.Elapsed==0f);
         if(Source.Elapsed==0f){
             this.SourcesPlayed++;
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-            if(Gain>0f){ this.Host.PlayOneShot(Clip,Gain,Mix.Pan); }
+            if(Gain>0f){ this.Host.PlayOneShot(Heard,Gain,Mix.Pan); }
 #endif
         }
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
         this.Tracks??=new(this.Host.EnsureAudioDevice());
-        Source.Elapsed=this.Tracks.Submit(Entity,Clip,Source.Loop,Source.Elapsed,DeltaSeconds,Levels,out var Finished);
+        Source.Elapsed=this.Tracks.Submit(Entity,Heard,Source.Loop,Source.Elapsed,DeltaSeconds,Levels,out var Finished);
 #else
         Source.Elapsed=AudioPlayhead.Advance(Source.Elapsed,DeltaSeconds,Levels.Pitch,Clip.DurationSeconds,Source.Loop,out var Finished);
 #endif
-        if(Finished){ Source.Playing=false; }
+        if(Finished){ Source.Playing=false; }else if(Gain>0f){ this.Heard.Add(new(Heard,Source.Elapsed,Source.Loop,Levels)); }
+    }
+    /// <summary>直近に鳴らした置き音の音量と、こもらせたか。試験と診断が読む。</summary>
+    internal float LastGain{get;private set;}
+    internal bool LastMuffled{get;private set;}
+    private readonly Dictionary<(PcmClip Clip,float Cutoff,bool Loop),PcmClip>MuffledClips=[];
+    /// <summary>音源に <see cref="AudioOcclusion"/> があれば、音量を下げ、遮られている間はこもった音に替える。</summary>
+    private PcmClip Occluded(Entity Source,PcmClip Clip,bool Loop,ref float Gain){
+        if(!this.Host.World.TryGetComponent(Source,out AudioOcclusion Occlusion)){ return Clip; }
+        Gain*=Occlusion.Gain;
+        if(!Occlusion.Muffled||!(Occlusion.CutoffHertz>0f)){ return Clip; }
+        // 細かな値の違いでは作り直さない。
+        var Key=(Clip,MathF.Ceiling(Occlusion.CutoffHertz/50f)*50f,Loop);
+        if(!this.MuffledClips.TryGetValue(Key,out var Muffled)){
+            if(this.MuffledClips.Count>=64){ this.MuffledClips.Clear(); }
+            this.MuffledClips.Add(Key,Muffled=SoundMuffle.Render(Clip,Key.Item2,Loop));
+        }
+        return Muffled;
     }
     private readonly Dictionary<SynthSettings,string>SynthNames=[];
     /// <summary>作った音を名前で鳴らせるようにする。同じ作り方の音は、1 度だけ作る。</summary>
@@ -81,6 +128,7 @@ public sealed partial class Audio {
             foreach(var Old in this.SynthNames.Values){ this.Clips.Remove(Old); }
             this.SynthNames.Clear();
             this.WetClips.Clear();
+            this.MuffledClips.Clear();
         }
         Name="synth:"+this.SynthsMade++;
         this.SynthNames.Add(Settings,Name);
@@ -151,6 +199,8 @@ public sealed partial class Audio {
     /// <summary>このフレームに鳴らす音源を集め始める。</summary>
     internal void BeginSources(){
         this.Reverb=null;
+        this.Heard.Clear();
+        this.MeterReady=false;
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
         this.Tracks?.Begin();
         this.EchoTracks?.Begin();
@@ -159,6 +209,10 @@ public sealed partial class Audio {
     /// <summary>貯めた要求をデバイスへ渡す。フレームの最後に1回呼ぶ。</summary>
     internal void Flush(float DeltaSeconds){
         this.DriveEchoes(DeltaSeconds);
+        for(var Index=this.Shots.Count-1;Index>=0;Index--){
+            var Elapsed=this.Shots[Index].Elapsed+DeltaSeconds;
+            if(Elapsed<this.Shots[Index].Clip.DurationSeconds){ this.Shots[Index]=this.Shots[Index] with{ Elapsed=Elapsed }; }else{ this.Shots.RemoveAt(Index); }
+        }
         this.EndPrograms();
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
         this.Tracks?.End();
@@ -171,12 +225,14 @@ public sealed partial class Audio {
             if(Clip is null||!float.IsFinite(Value.Volume)||Value.Volume<=0f){ continue; }
             var Gain=Math.Min(Value.Volume,4f);
             var Pan=0f;
+            var Heard=Clip;
             if(!Value.Local&&this.Host.TrySpatialize(Value.Source,out var Mix)){
                 Gain*=Mix.Attenuation;
                 Pan=Mix.Pan;
+                Heard=this.Occluded(Value.Source,Clip,false,ref Gain);
             }
-            this.Host.PlayOneShot(Clip,Gain,Pan);
-            if(this.Reverb is{ } Setting){ this.Host.PlayOneShot(this.WetOf(Clip,in Setting,false),Gain*Setting.Amount,0f); }
+            this.Shoot(Heard,Gain,Pan);
+            if(this.Reverb is{ } Setting){ this.Shoot(this.WetOf(Clip,in Setting,false),Gain*Setting.Amount,0f); }
         }
         this.Pending.Clear();
     }
@@ -185,7 +241,7 @@ public sealed partial class Audio {
         if(this.Clips.TryGetValue(Sound,out var Cached)){ return Cached; }
         PcmClip?Clip=null;
         try {
-            if(!WavReader.TryRead(ReadSound(Sound),out Clip,out var Error)){
+            if(!WavReader.TryRead(GameFiles.Read(Sound)??throw new FileNotFoundException("The sound was not found.",Sound),out Clip,out var Error)){
                 Console.Error.WriteLine($"CGE-AUDIO-CLIP-REJECTED path={Sound} reason={Error}");
             }
         }
@@ -197,19 +253,6 @@ public sealed partial class Audio {
         }
         this.Clips[Sound]=Clip;
         return Clip;
-    }
-    private static byte[] ReadSound(string Sound){
-#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-        using var Embedded=typeof(Audio).Assembly.GetManifestResourceStream("Cge.Audio/"+Sound.Replace('\\','/'));
-        if(Embedded!=null){
-            using var Data=new MemoryStream();
-            Embedded.CopyTo(Data);
-            return Data.ToArray();
-        }
-        return File.ReadAllBytes(ContentRoot.Resolve(Sound));
-#else
-        return File.ReadAllBytes(Path.Combine(ContentRoot.Directory,Sound));
-#endif
     }
     private readonly record struct Request(string Sound,Entity Source,bool Local,float Volume);
 }

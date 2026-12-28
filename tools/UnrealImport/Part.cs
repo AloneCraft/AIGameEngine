@@ -1,8 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 namespace AIGameEngine.UnrealImport;
 /// <summary>UE の部品（Component）1 つ。Blueprint の書き出しとマップの書き出しで、同じ形に読む。</summary>
-internal sealed class Part{
+internal sealed partial class Part{
     internal required string Name { get; init; }
     /// <summary><c>/Script/Engine.StaticMeshComponent</c> の、点より後ろ。</summary>
     internal required string Class { get; init; }
@@ -103,6 +104,14 @@ internal sealed class Part{
         this.Apply(Object);
         if(UnrealText.Bool(this.Values.GetValueOrDefault("bHiddenInGame"),false)){ this.Visible=false; }
     }
+    [GeneratedRegex("Name=\"([^\"]+)\",TypeDefHandle=[^)]*\\)\\), \\(DataInterface=\"[^']*'([^']+)'\"")]private static partial Regex Overridden();
+    /// <summary>粒子の部品が、値として渡している体。値の名前と、置いた物の名前。</summary>
+    internal IEnumerable<(string Parameter,string Actor)> Bodies(){
+        foreach(Match Found in Overridden().Matches(this.Value("InstanceParameterOverrides")??"")){
+            var Body=this.Taken.SelectMany(static Item=>Item.Children).LastOrDefault(Item=>Item.Name==Found.Groups[2].Value&&Item.Get("SoftSourceActor") is not null)?.Get("SoftSourceActor");
+            if(Body is not null){ yield return (Found.Groups[1].Value,UnrealText.Unquote(Body).Split('.')[^1]); }
+        }
+    }
     internal string? Value(string Name)=>this.Values.GetValueOrDefault(Name);
     internal double Number(string Name,double Fallback)=>UnrealText.Number(this.Value(Name),Fallback);
 }
@@ -111,6 +120,13 @@ internal sealed class Pieces{
     internal List<(string Type,JsonObject Members)> Items { get; }=[];
     /// <summary>置き方と名前の印のほかに、何も無いか。</summary>
     internal bool Bare=>this.Items.TrueForAll(static Item=>Item.Type==Convert.TransformType||Item.Type.EndsWith(".UE.UE部品",StringComparison.Ordinal));
+    /// <summary>UE では 1 つの部品だが、エンジンでは子の物に分ける部分（体に付いた布）。</summary>
+    internal List<(string Name,Pieces Pieces)> Under { get; }=[];
     internal void Add(string Type,JsonObject? Members=null)=>this.Items.Add((Type,Members??[]));
+    /// <summary><see cref="Under"/> の物の番号。親の番号から決まる。</summary>
+    internal static string UnderId(string Parent,string Name)=>UnrealImport.Source.Id(Parent+":"+Name);
+    /// <summary><see cref="Under"/> を、子の並びにする。</summary>
+    internal IEnumerable<JsonNode> UnderNodes(string Parent)=>this.Under.Select(Item=>Item.Pieces.Node(UnderId(Parent,Item.Name),Item.Name));
+    internal JsonNode Node(string Id,string Name)=>new JsonObject{ ["id"]=Id,["name"]=Name,["components"]=this.ToJson(),["children"]=new JsonArray([.. this.UnderNodes(Id)]) };
     internal JsonArray ToJson()=>[.. this.Items.Select(static Item=>(JsonNode)new JsonObject{ ["type"]=Item.Type,["members"]=Item.Members.DeepClone() })];
 }

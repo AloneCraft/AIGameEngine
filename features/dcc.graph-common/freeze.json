@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.graph-common/feature.json": "c003c6cc9ec3342833d155853ac3b71c9c92058eab9c7dac596714a6f2f3a4bd",
+    "tests/AuthoringTests/DccGraphCommonSpec.cs": "6040282713687d7d146b1cff8e72da4de5b4db20f0a58274031895c1f102b1e3"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:24:46Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.graph-common/feature.json",
+        "tests/AuthoringTests/DccGraphCommonSpec.cs"
+      ]
+    }
+  ]
+}

@@ -12,6 +12,8 @@ internal sealed partial class StateTrees(Names Names,Dictionary<string,Blueprint
     [GeneratedRegex(@"^(Tasks|EnterConditions|Conditions|Transitions|Children|SubTrees|Evaluators|GlobalTasks)\((\d+)\)$")]private static partial Regex Row();
     private readonly SortedDictionary<string,UnrealObject> Trees=new(StringComparer.Ordinal);
     private readonly SortedDictionary<string,UnrealObject> Queries=new(StringComparer.Ordinal);
+    /// <summary>関数でつないであるが、いつも同じ値になる項目。節の番号から。</summary>
+    private readonly Dictionary<string,(string Name,string Value)[]> Fixed=new(StringComparer.Ordinal);
     /// <summary>部品ごとに変えた引数。鍵から、C# の値の並びへ。</summary>
     private readonly SortedDictionary<string,string> Values=new(StringComparer.Ordinal);
     internal void Add(string Package,string File_)=>this.Trees[Package]=UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0];
@@ -66,7 +68,16 @@ internal sealed partial class StateTrees(Names Names,Dictionary<string,Blueprint
             var Link=UnrealText.Struct(Item);
             var (From,Path)=Side(Link.GetValueOrDefault("SourcePropertyPath"));
             var (To,Target)=Side(Link.GetValueOrDefault("TargetPropertyPath"));
-            if(Target.Length>0){ Links.Add((From,Path,To,Target)); }
+            if(Target.Length==0){ continue; }
+            var (Function,_)=Typed(UnrealText.Struct(Link.GetValueOrDefault("PropertyFunctionNode")).GetValueOrDefault("Node"));
+            if(Function=="StateTreeMakeIntervalPropertyFunction"&&Path is ["Result",var End]){
+                // 2 つの数を並べるだけの関数なので、つながず、その数を書く。
+                var (_,Given)=Typed(UnrealText.Struct(Link["PropertyFunctionNode"]).GetValueOrDefault("Instance"));
+                this.Fixed[To]=[.. this.Fixed.GetValueOrDefault(To,[]),(Target[^1],Given.GetValueOrDefault(End,"0.0"))];
+                continue;
+            }
+            if(Function.Length>0){ Miss("状態木の、値を作る関数："+Function); }
+            Links.Add((From,Path,To,Target));
         }
         var Text=new StringBuilder("new(){ 引数の番号=").Append(Names.Quote(Data.Get("RootParametersGuid")??"")).Append(",持ち主の番号=").Append(Names.Quote(Actor)).Append(",操り手の番号=").Append(Names.Quote(Controller));
         Text.Append(",引数=[").Append(this.Bag(Data.Get("RootParameterPropertyBag"))).Append(']');
@@ -143,7 +154,9 @@ internal sealed partial class StateTrees(Names Names,Dictionary<string,Blueprint
             Name=Kind.Replace("StateTree","",StringComparison.Ordinal);
             if(Name=="RunParallelTask"){ Name="RunParallelStateTreeTask"; }
             var (_,Given)=Typed(Values.GetValueOrDefault("Instance"));
+            foreach(var (Member,Value) in this.Fixed.GetValueOrDefault(Id,[])){ Given[Member]=Value; }
             foreach(var (Key,Value) in Own.Where(static Item=>Item.Key is "Text" or "TextColor" or "Offset" or "Operator" or "bInvert").Concat(Given)){ Rows.Add("("+Names.Quote(Key)+","+this.Guess(Value)+")"); }
+            if(Own.TryGetValue("AllowedAnnotationTags",out var Allowed)){ Rows.Add("(\"AllowedAnnotationTags\",new 車線の選び"+Crowds.Filter(Allowed)[3..]+")"); }
         }
         var Result="new("+Names.Quote(Id)+","+Names.Quote(Name)+string.Concat(Rows.Select(static Item=>","+Item))+")";
         var Marks=new List<string>();
@@ -185,6 +198,7 @@ internal sealed partial class StateTrees(Names Names,Dictionary<string,Blueprint
         if(Grid is null){ Miss("場所を選ぶ問いの、点の並べ方"); }
         var Test=One("EnvQueryTest_Distance");
         foreach(var Other in Root.All().Where(static Item=>Item.Name.StartsWith("EnvQueryTest_",StringComparison.Ordinal)&&!Item.Name.StartsWith("EnvQueryTest_Distance",StringComparison.Ordinal))){ Miss("場所を選ぶ問いの試し："+Other.Name); }
-        return "new("+Names.Number(Default(Grid,"GridSize",500))+","+Names.Number(Default(Grid,"SpaceBetween",100))+","+Names.Quote(UnrealText.Reference(Test?.Get("DistanceTo"))??"")+","+Names.Number(Default(Test,"FloatValueMin",0))+")";
+        return "new("+Names.Number(Default(Grid,"GridSize",500))+","+Names.Number(Default(Grid,"SpaceBetween",100))+","+Names.Quote(UnrealText.Reference(Test?.Get("DistanceTo"))??"")+","+Names.Number(Default(Test,"FloatValueMin",0))
+            +","+Names.Number(UnrealText.Number(UnrealText.Struct(Grid?.Get("ProjectionData")).GetValueOrDefault("PostProjectionVerticalOffset"),0))+")";
     }
 }

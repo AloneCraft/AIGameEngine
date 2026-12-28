@@ -26,7 +26,7 @@ internal sealed class UiStyle {
         this.Align=this.Word("align");
         this.Gap=this.Number("gap")??0f;
         this.Grow=this.Number("grow")??0f;
-        this.Rows=(int)(this.Number("rows")??float.MaxValue);
+        this.Rows=UiMath.Whole(this.Number("rows")??float.MaxValue);
         this.Low=this.Number("low")??-1f;
         this.Padding=this.Pair("padding");
         this.Width=this.Number("width");

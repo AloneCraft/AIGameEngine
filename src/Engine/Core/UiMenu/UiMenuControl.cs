@@ -6,7 +6,8 @@ namespace CSharpGameEngine.Ui;
 /// <param name="MoveY">下が正。</param>
 /// <param name="Scroll">このフレームに送る行の数。下が正。</param>
 /// <param name="Access">このフレームに押された 1 文字。無ければ空。</param>
-public readonly record struct UiMenuInput(Vector2?Pointer=null,bool Held=false,float MoveX=0f,float MoveY=0f,bool Submit=false,bool Cancel=false,float Scroll=0f,string Access="") {
+/// <param name="Reach">指で押す場所の、縦と横の長さの下限。狭い行は、押せる場所だけがここまで広がる。カーソルなら 0。</param>
+public readonly record struct UiMenuInput(Vector2?Pointer=null,bool Held=false,float MoveX=0f,float MoveY=0f,bool Submit=false,bool Cancel=false,float Scroll=0f,string Access="",float Reach=0f) {
     /// <summary>傾きの大きい方の向き。倒し方が浅ければ <see langword="null"/>。</summary>
     internal UiArrow?Arrow{
         get{
@@ -148,7 +149,9 @@ public sealed class UiMenuControl {
             this.Pressed="";
             return;
         }
-        var Hit=Shown.HitAt(Point);
+        var Reach=Input.Reach;
+        if(Input.Pointer is null){ Reach=this.Before.Reach; }
+        var Hit=Shown.HitAt(Point,Reach);
         var Name=NameOf(Hit.Box);
         if(Input.Pointer is not null){ this.Hovered=Name; }
         var HasMoved=Last is not null&&Last!=Point;

@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.auto-optimize",
+  "purpose": "手動リトポ・手動UV・手動LOD・当たり判定作り直しを廃止し、統合ジオメトリから自動UV・仮想ジオメトリクラスター・距離場・固定小数点当たり判定（穴を塞がない複合凸）・関節軸を自動生成する",
+  "outOfScope": [
+    "DirectX 12 実機 GPU での 120 fps 描画測定（Windows 実機環境で別途確認する）"
+  ],
+  "invariants": [
+    "自動 UV は全頂点が [0,1]^2 内に収まり NaN/無限大を含まない",
+    "仮想ジオメトリは全クラスターが 128 三角形以下で、全三角形を漏れなく覆う",
+    "アーチ状の穴を持つ形状でも複合当たり判定が中央の通路を塞がない",
+    "当たり判定と蝶番軸の座標は固定小数点（マイクロメートル／ミリメートル整数）で保持し float 誤差を混入させない"
+  ],
+  "oracle": [
+    "球・箱・アーチ見本に対する穴通過レイ／点判定と固定小数点寸法の直接検証",
+    "全クラスターの三角形数合計と元メッシュ三角形数の一致",
+    "SDF 真値と構築した距離場グリッド値の誤差比較"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/3D形状と材質/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccAutoOptimize.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccAutoOptimizeSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "auto-optimize",
+      "stage": 2,
+      "purpose": "自動UV・仮想ジオメトリクラスター・距離場・複合当たり判定と蝶番軸展開が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccAutoOptimizeSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

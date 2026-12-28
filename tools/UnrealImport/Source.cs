@@ -10,6 +10,48 @@ internal sealed class Source(string From,string Game,string Root){
     internal string Game { get; }=Game;
     /// <summary>場面と C# の名前空間の先頭。</summary>
     internal string Root { get; }=Root;
+    /// <summary>
+    /// 露出の下限と上限を、写真の単位（EV100）で書くプロジェクトか。UE の既定は「書かない」で、そのときは輝度（cd/m²）そのもの。
+    /// 新しいプロジェクトのひな形は、<c>Config/DefaultEngine.ini</c> に「書く」と入れる。
+    /// </summary>
+    internal bool ExtendedLuminance { get; }=Setting(From,"r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange") is "1" or "True" or "true";
+    /// <summary>何も書いていないときの、露出の下限。</summary>
+    internal double Darkest{
+        get{
+            if(this.ExtendedLuminance){ return -10; }
+            return 0.03;
+        }
+    }
+    /// <summary>何も書いていないときの、露出の上限。</summary>
+    internal double Brightest{
+        get{
+            if(this.ExtendedLuminance){ return 20; }
+            return 8;
+        }
+    }
+    /// <summary>露出の下限・上限に書いた値を EV100 にする。エンジンの露出は 1/(1.2×2^EV100)、UE の輝度で書く露出は 1/輝度。</summary>
+    internal double Ev100(double Value){
+        if(this.ExtendedLuminance){ return Value; }
+        return Math.Log2(Math.Max(Value,0.0001)/1.2);
+    }
+    /// <summary>自動露出の測光に書いた明るさの範囲（log2）を、輝度（cd/m²）にする。写真の単位で書くプロジェクトでは EV100。</summary>
+    internal double MeterLuminance(double Value){
+        if(this.ExtendedLuminance){ return 1.2*Math.Pow(2,Value); }
+        return Math.Pow(2,Value);
+    }
+    /// <summary>何も書いていないときの、測光の下限と上限（log2）。</summary>
+    internal (double Low,double High) MeterRange{
+        get{
+            if(this.ExtendedLuminance){ return (-10,20); }
+            return (-8,4);
+        }
+    }
+    /// <summary>プロジェクトの設定 1 つ。書いていなければ null。</summary>
+    private static string? Setting(string From,string Name){
+        var Path=System.IO.Path.Combine(From,"Config","DefaultEngine.ini");
+        if(!System.IO.File.Exists(Path)){ return null; }
+        return System.IO.File.ReadLines(Path).Select(static Line=>Line.Split(';')[0].Split('=',2)).LastOrDefault(Pair=>Pair.Length==2&&string.Equals(Pair[0].Trim(),Name,StringComparison.OrdinalIgnoreCase))?[1].Trim();
+    }
     /// <summary>そのまま直せなかった物と、その数。</summary>
     internal SortedDictionary<string,int> Missing { get; }=new(StringComparer.Ordinal);
     internal void Miss(string What){
@@ -93,13 +135,15 @@ internal sealed class Source(string From,string Game,string Root){
             }
             return Known;
         }
-        if(this.CanvasSize(Package) is not null){ return "capture:"+Package; }
+        if(this.CanvasSize(Package) is not null||Package.StartsWith(ScreenCopies,StringComparison.Ordinal)){ return "capture:"+Package; }
         if(Package.Length>0){ this.Miss("画像の書き出しが無い："+Package); }
         var Other="/Engine/EngineResources/WhiteSquareTexture";
         if(Sampler.Contains("Normal",StringComparison.Ordinal)){ Other="/Engine/EngineMaterials/DefaultNormal"; }
         if(Package==Other){ return ""; }
         return this.TextureAsset(Other,"");
     }
+    /// <summary>画面の絵の写し（SlatePostBuffer）。中身は、画面の部品（PostBufferUpdate）が作る。</summary>
+    private const string ScreenCopies="/Engine/EngineResources/SlatePost";
     /// <summary>描いて中身を作る画像（TextureRenderTarget2D）の大きさ。そうでない素材なら null。</summary>
     internal (int Width,int Height)? CanvasSize(string Package){
         var Path_=this.File(Package,".t3d");

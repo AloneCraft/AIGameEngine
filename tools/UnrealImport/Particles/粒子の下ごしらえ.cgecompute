@@ -1,0 +1,75 @@
+// 粒子の計算の、どの放出元でも使う共通の部品。Constants[8] から先に、仕事ごとの値が入る。
+//@kernel Fill
+//@kernel Load
+//@kernel Move
+//@kernel Commit
+//@kernel FillIds
+//@kernel FreeIds
+//@kernel Sort
+//@kernel NewIds
+#include "Assets/粒子.hlsl"
+/// 8.x から 8.y 語を、8.z で埋める。
+[numthreads(256,1,1)] void Fill(uint3 Id:SV_DispatchThreadID,uint3 Group:SV_GroupID){
+    uint At=Id.x+Id.y*65535*256;
+    if(At<Constants[8].y){ Storage[Constants[8].x+At]=asint(Constants[8].z); }
+}
+/// CPU から渡した並びを、8.x から 8.y 語へ写す。
+[numthreads(256,1,1)] void Load(uint3 Id:SV_DispatchThreadID){
+    uint At=Id.x+Id.y*65535*256;
+    if(At<Constants[8].y){ Storage[Constants[8].x+At]=Given[Constants[8].z+At]; }
+}
+/// 8.z から 8.y 語を、同じ置き場の 8.x へ写す。重なる場所には使わない。
+[numthreads(256,1,1)] void Move(uint3 Id:SV_DispatchThreadID){
+    uint At=Id.x+Id.y*65535*256;
+    if(At<Constants[8].y){ Storage[Constants[8].x+At]=Storage[Constants[8].z+At]; }
+}
+/// 書いた粒の数を、今の数にする。
+[numthreads(1,1,1)] void Commit(){
+    Storage[COUNTS]=min(Storage[COUNTS+1],(int)CAPACITY);
+    Storage[COUNTS+1]=0;
+    Storage[COUNTS+2]=0;
+}
+/// 粒が持っている札から、粒の番を引けるようにする。8.x は、札の成分の場所。
+[numthreads(64,1,1)] void FillIds(uint3 Id:SV_DispatchThreadID){
+    if((int)Id.x>=Storage[COUNTS]){ return; }
+    int Slot=Storage[READ_PARTICLES+Constants[8].x*CAPACITY+Id.x];
+    if((uint)Slot<ID_CAPACITY){ Storage[ID_TABLE+Slot]=(int)Id.x; }
+}
+/// 使っていない札を集める。
+[numthreads(64,1,1)] void FreeIds(uint3 Id:SV_DispatchThreadID){
+    if(Id.x>=ID_CAPACITY||Storage[ID_TABLE+Id.x]>=0){ return; }
+    int At;
+    InterlockedAdd(Storage[COUNTS+2],1,At);
+    Storage[FREE_IDS+At]=(int)Id.x;
+}
+/// このコマに生まれる粒が取る札を、8.x から 8.y 個、先に並べておく。TakeID と同じ順に取る。
+[numthreads(64,1,1)] void NewIds(uint3 Id:SV_DispatchThreadID){
+    if(Id.x>=Constants[8].y){ return; }
+    int At=Storage[COUNTS+2]-1-(int)Id.x;
+    int Taken=-1;
+    if(At>=0){ Taken=Storage[FREE_IDS+At]; }
+    Storage[Constants[8].x+Id.x]=Taken;
+}
+/// 升ごとにつないだ粒を、近い順に並べる。口の札は 8 行目から。
+[numthreads(64,1,1)] void Sort(uint3 Id:SV_DispatchThreadID){
+    const int Door=8;
+    uint Cell=Id.x+Id.y*65535*64;
+    if(Cell>=Constants[Door+1].w){ return; }
+    int Near[64],Particle[64],Tag[64];
+    int Count=0;
+    int Slot=Storage[Constants[Door].x+Cell];
+    [loop]while(Slot>=0&&Count<64){
+        int Entry=(int)Constants[Door].y+Slot*4;
+        int N=Storage[Entry+1],P=Storage[Entry+2],T=Storage[Entry+3];
+        int At=Count;
+        [loop]while(At>0&&(Near[At-1]>N||Near[At-1]==N&&Particle[At-1]>P)){ Near[At]=Near[At-1]; Particle[At]=Particle[At-1]; Tag[At]=Tag[At-1]; At--; }
+        Near[At]=N; Particle[At]=P; Tag[At]=T;
+        Count++;
+        Slot=Storage[Entry];
+    }
+    int Start=0;
+    if(Count>0){ InterlockedAdd(Storage[Constants[Door+2].z],Count,Start); }
+    Storage[Constants[Door+2].x+Cell]=Start;
+    Storage[Constants[Door+2].x+Constants[Door+1].w+Cell]=Count;
+    [loop]for(int Index=0;Index<Count;Index++){ Storage[Constants[Door+2].y+(Start+Index)*2]=Particle[Index]; Storage[Constants[Door+2].y+(Start+Index)*2+1]=Tag[Index]; }
+}

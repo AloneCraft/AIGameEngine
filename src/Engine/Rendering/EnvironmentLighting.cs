@@ -3,7 +3,8 @@ using System.Numerics;
 namespace CSharpGameEngine.Rendering;
 /// <summary>
 /// 物理ベースの大気係数（ADR-0069）。距離はキロメートル、散乱係数はキロメートルあたりで表し、Unreal Engine の SkyAtmosphere コンポーネントに合わせる。インポートした値
-/// の単位変換は不要。既定値は Unreal の地球プリセット。
+/// の単位変換は不要。既定値は Unreal の地球プリセット。<see cref="AerialPerspectiveDistanceScale"/> が 0 より大きいと、
+/// <see cref="AerialPerspectiveStartKm"/> より遠い物が空気でかすむ（距離にこの倍率を掛けて計算する）。
 /// </summary>
 public readonly record struct SkyAtmosphereSettings(
     Vector3 RayleighScatteringPerKm,
@@ -18,7 +19,9 @@ public readonly record struct SkyAtmosphereSettings(
     float BottomRadiusKm,
     float AtmosphereHeightKm,
     Vector3 GroundAlbedo,
-    float MultiScatteringFactor){
+    float MultiScatteringFactor,
+    float AerialPerspectiveDistanceScale=0f,
+    float AerialPerspectiveStartKm=0.1f){
     public static SkyAtmosphereSettings Earth=>new(
         new Vector3(0.175287f,0.409607f,1f)*0.0331f,8f,
         new Vector3(1f,1f,1f)*0.003996f,new Vector3(1f,1f,1f)*0.000444f,1.2f,0.8f,
@@ -31,13 +34,16 @@ public readonly record struct SkyAtmosphereSettings(
         &&this.MieScaleHeightKm>0f&&this.MieAnisotropy>-1f&&this.MieAnisotropy<1f
         &&IsFiniteNonNegative(this.OzoneAbsorptionPerKm)&&this.OzoneWidthKm>0f
         &&this.BottomRadiusKm>0f&&this.AtmosphereHeightKm>0f&&float.IsFinite(this.BottomRadiusKm+this.AtmosphereHeightKm)
-        &&IsFiniteNonNegative(this.GroundAlbedo)&&float.IsFinite(this.MultiScatteringFactor)&&this.MultiScatteringFactor>=0f;
+        &&IsFiniteNonNegative(this.GroundAlbedo)&&float.IsFinite(this.MultiScatteringFactor)&&this.MultiScatteringFactor>=0f
+        &&float.IsFinite(this.AerialPerspectiveDistanceScale)&&this.AerialPerspectiveDistanceScale>=0f&&float.IsFinite(this.AerialPerspectiveStartKm)&&this.AerialPerspectiveStartKm>=0f;
     internal static bool IsFiniteNonNegative(Vector3 Value)=>
         float.IsFinite(Value.X)&&float.IsFinite(Value.Y)&&float.IsFinite(Value.Z)&&Value.X>=0f&&Value.Y>=0f&&Value.Z>=0f;
 }
 /// <summary>大気から取り込んだスカイライト。<see cref="Intensity"/> を取り込んだ放射輝度に乗算する。</summary>
-public readonly record struct SkyLightSettings(float Intensity,Vector3 LowerHemisphereRadiance){
-    public bool IsValid=>float.IsFinite(this.Intensity)&&this.Intensity>=0f&&SkyAtmosphereSettings.IsFiniteNonNegative(this.LowerHemisphereRadiance);
+/// <param name="CaptureDistanceMeters">カメラからこの距離より遠い物（空の球など）の色も、空の光に入れる。0 なら入れない。大気が無くても働く。</param>
+public readonly record struct SkyLightSettings(float Intensity,Vector3 LowerHemisphereRadiance,float CaptureDistanceMeters=0f){
+    public bool IsValid=>float.IsFinite(this.Intensity)&&this.Intensity>=0f&&SkyAtmosphereSettings.IsFiniteNonNegative(this.LowerHemisphereRadiance)
+        &&float.IsFinite(this.CaptureDistanceMeters)&&this.CaptureDistanceMeters>=0f;
 }
 public enum ExposureMode {
     /// <summary>Scale = 2^-EV100（レンダラーの従来の動作）。</summary>
@@ -60,13 +66,23 @@ public enum ToneMapper {
 /// 露出モデル。<see cref="Ev100"/> は <see cref="ExposureMode.PhysicalCamera"/> の固定 EV100 であり、
 /// <see cref="ExposureMode.AutoHistogram"/> の最小値でもある。<see cref="MaxEv100"/>、<see cref="SpeedUp"/>、
 /// <see cref="SpeedDown"/>（明るい／暗いシーンへ適応する毎秒の速度）は、ヒストグラム方式でのみ使う。Unreal の既定値はそれぞれ3と1。
+/// <see cref="MiddleGrey"/> は、測った平均の輝度を露出の後でどの明るさに合わせるか。Unreal は 0.18。
+/// <see cref="MeterFloor"/> より暗い画素は数えず、<see cref="MeterCeiling"/> より明るい画素はその輝度として数える（どちらも 0 なら制限なし）。
+/// <see cref="MeterEqualChannels"/> なら、色の 3 成分の平均を輝度とみなす。
+/// 平均するのは、暗い順に並べた画素のうち <see cref="MeterLow"/> から <see cref="MeterHigh"/> までの割合。同じ値なら測らず、平均の輝度を 1 とみなす。
 /// </summary>
-public readonly record struct ExposureSettings(ExposureMode Mode,float Ev100,float Compensation,float MaxEv100=0f,float SpeedUp=3f,float SpeedDown=1f){
+public readonly record struct ExposureSettings(ExposureMode Mode,float Ev100,float Compensation,float MaxEv100=0f,float SpeedUp=3f,float SpeedDown=1f,float MiddleGrey=ExposureSettings.ReflectedLightMeterGrey,float MeterFloor=0f,float MeterCeiling=0f,bool MeterEqualChannels=false,float MeterLow=0.1f,float MeterHigh=0.9f){
+    /// <summary>反射光の露出計（K=12.5）が、測った平均の輝度を合わせる明るさ。100／12.5 で EV100 にし、1.2 倍した値の逆数。</summary>
+    public const float ReflectedLightMeterGrey=12.5f/(100f*1.2f);
+    /// <summary>測った輝度の log2 に足して、EV100 にする数。</summary>
+    public float MeterStops=>-MathF.Log2(1.2f*this.MiddleGrey);
     public static ExposureSettings Legacy=>new(ExposureMode.Legacy,0f,0f);
     public bool IsValid=>float.IsFinite(this.Ev100)&&float.IsFinite(this.Compensation)
         &&(this.Mode!=ExposureMode.AutoHistogram
             ||(float.IsFinite(this.MaxEv100)&&this.MaxEv100>=this.Ev100
-                &&float.IsFinite(this.SpeedUp)&&this.SpeedUp>0f&&float.IsFinite(this.SpeedDown)&&this.SpeedDown>0f));
+                &&float.IsFinite(this.SpeedUp)&&this.SpeedUp>0f&&float.IsFinite(this.SpeedDown)&&this.SpeedDown>0f
+                &&float.IsFinite(this.MiddleGrey)&&this.MiddleGrey>0f&&this.MeterLow>=0f&&this.MeterHigh>=this.MeterLow&&this.MeterHigh<=1f
+                &&float.IsFinite(this.MeterFloor)&&this.MeterFloor>=0f&&float.IsFinite(this.MeterCeiling)&&(this.MeterCeiling==0f||this.MeterCeiling>=this.MeterFloor)));
     /// <summary>トーンマッピング前にシーン輝度へ適用する線形乗数。ヒストグラム方式は最小 EV100 から開始する。</summary>
     public float Scale(float CameraEv100)=>this.Mode==ExposureMode.Legacy
         ?PhysicalLightUnits.Ev100ToExposureScale(CameraEv100)
@@ -99,7 +115,7 @@ public readonly record struct PhysicalHeightFogSettings(
 }
 /// <summary>
 /// シーン全体の環境ライティング（ADR-0069）。メンバーが null の場合は、レンダラーの従来経路を使う。大気がなければクリア色を背景にし、指向性ライトを減衰させない。スカイライトがなければ一様な
-/// 環境光だけを使う。物理フォグがなければ従来のフォグを使う。
+/// 環境光だけを使う。スカイライトは、大気か、遠くの物の取り込み（<see cref="SkyLightSettings.CaptureDistanceMeters"/>）があるときに働く。物理フォグがなければ従来のフォグを使う。
 /// </summary>
 public readonly record struct EnvironmentLightingSettings(
     SkyAtmosphereSettings?Atmosphere,
@@ -117,7 +133,16 @@ public readonly record struct EnvironmentLightingSettings(
     LumenSettings?Lumen=null,
     CSharpGameEngine.Rendering.DirectionalShadowSettings?DirectionalShadows=null,
     PixelColor?Background=null,
-    ScreenEffectSettings?Effects=null){
+    ScreenEffectSettings?Effects=null,
+    AmbientImage?AmbientImage=null,
+    bool Fxaa=false){
+    /// <summary>空の光の計算に使う大気。遠くの物だけを取り込むときは、太陽の無い（光らない）大気を代わりに使う。</summary>
+    public SkyAtmosphereSettings?SkyLightSource{
+        get{
+            if(this.Atmosphere is null&&this.SkyLight is { CaptureDistanceMeters:>0f }){ return SkyAtmosphereSettings.Earth; }
+            return this.Atmosphere;
+        }
+    }
     public static EnvironmentLightingSettings Legacy=>new(null,null,null,ExposureSettings.Legacy,ToneMapper.LegacyAces,1.8f,0.00465f);
     public bool IsValid=>(this.Atmosphere is null||this.Atmosphere.Value.IsValid)
         &&(this.SkyLight is null||this.SkyLight.Value.IsValid)
@@ -130,6 +155,7 @@ public readonly record struct EnvironmentLightingSettings(
         &&(this.Lumen is null||this.Lumen.Value.IsValid)
         &&(this.DirectionalShadows is null||this.DirectionalShadows.Value.IsValid)
         &&(this.Effects is null||this.Effects.Value.IsValid)
+        &&(this.AmbientImage is null||this.AmbientImage.Value.IsValid)
         &&this.Exposure.IsValid&&float.IsFinite(this.BloomIntensity)&&this.BloomIntensity>=0f
         &&float.IsFinite(this.SunAngularRadiusRadians)&&this.SunAngularRadiusRadians>0f&&this.SunAngularRadiusRadians<0.5f;
 }
@@ -322,6 +348,11 @@ public static class RenderScalabilityResolver {
 /// <param name="MotionBlurAmount">シャッターが開いている割合（0～1）。0 ならぶれは無し。</param>
 /// <param name="MotionBlurMaximumPercent">ぶれの長さの上限（画面の幅に対する％）。</param>
 /// <param name="BloomSpread">にじみの広がり（0～1）。0 なら、数画素だけのにじみ。</param>
+/// <param name="BloomGlow">明るさの違うぼけを何枚も重ねるにじみ。無しなら <paramref name="BloomSpread"/> を使う。</param>
+/// <param name="Flares">レンズの中で跳ね返った光。にじみがあるときだけ働く。</param>
+/// <param name="Dirt">レンズの汚れ。にじみがあるときだけ働く。</param>
+/// <param name="Tables">完成した絵の色を置き換える表。</param>
+/// <param name="Grading">場所の明るさごとの色の補正。<paramref name="Saturation"/>・<paramref name="Contrast"/> の後に掛かる。</param>
 /// <param name="FogDistanceMeters">光の筋をたどる距離。0 なら体積の霧は無し。</param>
 /// <param name="FogAnisotropy">光が前へ散る度合い（-0.9～0.9）。</param>
 /// <param name="FogExtinctionScale">高さの霧の濃さに対する倍率。</param>
@@ -329,19 +360,28 @@ public readonly record struct ScreenEffectSettings(
     float FocusDistanceMeters,float ApertureFStop,float SensorWidthMeters,
     float MotionBlurAmount,float MotionBlurMaximumPercent,float BloomSpread,
     float Vignette,float ChromaticAberration,float Grain,float Saturation,float Contrast,Vector3 Tint,
-    float FogDistanceMeters,float FogAnisotropy,float FogExtinctionScale,Vector3 OriginMovedMeters){
+    float FogDistanceMeters,float FogAnisotropy,float FogExtinctionScale,Vector3 OriginMovedMeters,BloomGlow?BloomGlow=null,
+    LensFlares?Flares=null,LensDirt?Dirt=null,ColorTables?Tables=null,ColorGrading?Grading=null){
     public bool HasDepthOfField=>this.FocusDistanceMeters>0f;
+    /// <summary>体積の霧だけ。</summary>
+    public ScreenEffectSettings OnlyFog=>(this with{ FocusDistanceMeters=0f }).WithoutLate;
+    /// <summary>焦点のぼけだけ。</summary>
+    public ScreenEffectSettings OnlyFocus=>(this with{ FogDistanceMeters=0f }).WithoutLate;
+    /// <summary>体積の霧と焦点のぼけを除いた残り。</summary>
+    public ScreenEffectSettings Late=>this with{ FogDistanceMeters=0f,FocusDistanceMeters=0f };
+    private ScreenEffectSettings WithoutLate=>this with{ MotionBlurAmount=0f,BloomSpread=0f,BloomGlow=null,Flares=null,Dirt=null,Vignette=0f,ChromaticAberration=0f,Grain=0f,Saturation=1f,Contrast=1f,Tint=Vector3.One,Grading=null };
     public bool HasMotionBlur=>this.MotionBlurAmount>0f;
-    public bool HasWideBloom=>this.BloomSpread>0f;
+    public bool HasWideBloom=>this.BloomSpread>0f||this.BloomGlow is not null||this.Flares is not null||this.Dirt is not null;
     public bool HasVolumetricFog=>this.FogDistanceMeters>0f&&this.FogExtinctionScale>0f;
     /// <summary>最後の仕上げ（にじみを足す、色を直す）が要るか。</summary>
-    public bool HasFinish=>this.HasWideBloom||this.Vignette>0f||this.ChromaticAberration>0f||this.Grain>0f||this.Saturation!=1f||this.Contrast!=1f||this.Tint!=Vector3.One;
-    public bool IsActive=>this.HasDepthOfField||this.HasMotionBlur||this.HasVolumetricFog||this.HasFinish;
+    public bool HasFinish=>this.HasWideBloom||this.Vignette>0f||this.ChromaticAberration>0f||this.Grain>0f||this.Saturation!=1f||this.Contrast!=1f||this.Tint!=Vector3.One||this.Grading is not null;
+    public bool IsActive=>this.HasDepthOfField||this.HasMotionBlur||this.HasVolumetricFog||this.HasFinish||this.Tables is not null;
     public bool IsValid=>Within(this.FocusDistanceMeters,0f,1e6f)&&Within(this.ApertureFStop,0.5f,64f)&&Within(this.SensorWidthMeters,1e-3f,1f)
         &&Within(this.MotionBlurAmount,0f,1f)&&Within(this.MotionBlurMaximumPercent,0f,20f)&&Within(this.BloomSpread,0f,1f)
         &&Within(this.Vignette,0f,4f)&&Within(this.ChromaticAberration,0f,10f)&&Within(this.Grain,0f,4f)&&Within(this.Saturation,0f,4f)&&Within(this.Contrast,0.1f,4f)
         &&Within(this.Tint.X,0f,16f)&&Within(this.Tint.Y,0f,16f)&&Within(this.Tint.Z,0f,16f)
-        &&Within(this.FogDistanceMeters,0f,1e5f)&&Within(this.FogAnisotropy,-0.9f,0.9f)&&Within(this.FogExtinctionScale,0f,100f);
+        &&Within(this.FogDistanceMeters,0f,1e5f)&&Within(this.FogAnisotropy,-0.9f,0.9f)&&Within(this.FogExtinctionScale,0f,100f)
+        &&this.BloomGlow is null or{ IsValid:true }&&this.Flares is null or{ IsValid:true }&&this.Dirt is null or{ IsValid:true }&&this.Tables is null or{ IsValid:true }&&this.Grading is null or{ IsValid:true };
     private static bool Within(float Value,float Minimum,float Maximum)=>Value>=Minimum&&Value<=Maximum;
 }
 /// <summary>

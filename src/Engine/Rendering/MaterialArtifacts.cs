@@ -243,7 +243,7 @@ public static class RenderArtifactCodec {
             return false;
         }
         ReadOnlySpan<byte>Payload=Artifact.Payload.AsSpan();
-        if(Payload.Length>=4&&BinaryPrimitives.ReadUInt32LittleEndian(Payload)==0x31544743){
+        if(Payload.Length>=4&&BinaryPrimitives.ReadUInt32LittleEndian(Payload) is ImageArtifactCodec.TextureMagic or ImageArtifactCodec.CompressedTextureMagic){
             try { Imported=ImageArtifactCodec.ReadTexture(Payload);Width=Imported.Levels[0].Width;Height=Imported.Levels[0].Height;Pixels=Imported.Levels[0].Pixels;return true; }
             catch(Exception Failure)when(Failure is IOException or ArgumentException or OverflowException){ Error=Failure.Message;return false; }
         }

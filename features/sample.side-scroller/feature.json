@@ -291,7 +291,7 @@
     {
       "id": "web-image",
       "stage": 5,
-      "purpose": "Web 版がブラウザーで動き、整数倍で映る",
+      "purpose": "Web 版がブラウザーで動き、整数倍で映る。手紙の数の字は、画面の細かさで重なる",
       "needs": [
         "build-probe",
         "build-web"
@@ -307,6 +307,11 @@
         {
           "measure": "unevenBlocks",
           "value": 0
+        },
+        {
+          "measure": "letterBlocks",
+          "op": "ge",
+          "value": 50
         },
         {
           "measure": "distinctColors",

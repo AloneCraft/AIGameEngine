@@ -1,0 +1,27 @@
+{
+  "utc": "2026-12-27T08:43:36Z",
+  "sourceFingerprint": "c15089aea78ab07f3e0ccaa879614beb5e4b5619797fc57b1c210de2c7ddda41",
+  "freezeFingerprint": "06445244944c71b1c95feadae3b6c8bac23f32120851fc7d335bb558e2f49a68",
+  "checks": [
+    "build-tests",
+    "build-import",
+    "build-probe",
+    "math",
+    "import",
+    "notify",
+    "layers",
+    "layer-notify",
+    "existing"
+  ],
+  "mutants": [
+    "notify-twice",
+    "no-subtree",
+    "add-no-reference",
+    "presentation-time",
+    "stack-on-output",
+    "layer-never-ends",
+    "no-gltf-events",
+    "events-unsorted",
+    "frozen-clip"
+  ]
+}

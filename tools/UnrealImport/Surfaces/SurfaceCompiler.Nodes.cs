@@ -7,7 +7,7 @@ internal sealed partial class SurfaceCompiler{
         Link? In(string Name)=>Link.Read(Node.Get(Name));
         Link? First(params string[] Names)=>Names.Select(In).FirstOrDefault(static Item=>Item is not null);
         switch(MaterialFile.ShortClass(Node.Class)["MaterialExpression".Length..]){
-            case "Reroute" or "NamedRerouteDeclaration" or "VertexInterpolator":return (Scope,In("Input"));
+            case "Reroute" or "NamedRerouteDeclaration":return (Scope,In("Input"));
             case "NamedRerouteUsage":{
                 if(Link.Name(Node.Get("Declaration")) is{ }Name&&Scope.File.Find(Name) is not null){ return (Scope,new(Name,0,"")); }
                 var Id=Node.Get("DeclarationGuid");
@@ -121,18 +121,30 @@ internal sealed partial class SurfaceCompiler{
             case "DynamicParameter":{
                 var Index=(int)Number("ParameterIndex",0);
                 var Default=Node.Get("DefaultValue") is{ }Start?Numbers.Vector(Start):[1,1,1,1];
-                return Masked(this.Parameter("Dynamic Parameter"+(Index==0?"":" "+Index),Default),"r","g","b","a","rgb","rgba");
+                var Given="UePieceValues";
+                var Label="Dynamic Parameter";
+                if(Index>0){
+                    this.PieceValues=Math.Max(this.PieceValues,Index+1);
+                    Given+=Index;
+                    Label+=" "+Index;
+                }
+                return Masked(Value.Number($"{Given}(p, {this.Parameter(Label,Default).Code})",4),"r","g","b","a","rgb","rgba");
             }
-            // 粒子の値。粒子の側が渡さないときは、UE と同じ中立の値になる。
-            case "ParticleColor":return Masked(this.Parameter("Particle Color",[1,1,1,1]),Color);
-            case "ParticleRandom":return this.Parameter("Particle Random",[0.5]).Pick("r");
+            // 粒子の値。1 個ごとの値があればそれを、無ければ材質の値を使う。
+            case "ParticleColor":return Masked(Value.Number($"UePieceColor(p, {this.Parameter("Particle Color",[1,1,1,1]).Code})",4),Color);
+            case "ParticleRandom":return Value.Number($"UePieceRandom(p, {this.Parameter("Particle Random",[0.5]).Pick("r").Code})",1);
+            // 粒の年齢（0～1）は、1 個ごとの値の 4 組目で受け取る（渡す側は Particles/Looks.cs）。
+            case "ParticleRelativeTime":
+                if(Scope.File.All("MaterialExpressionDynamicParameter").Any(static Item=>Item.Get("ParameterIndex")=="3")){ this.Missing.Add("粒の年齢と、4 組目の値を両方読む材質："+this.Material.Package); }
+                this.PieceValues=4;
+                return Value.Number($"UePieceValues3(p, {this.Parameter("Particle Relative Time",[0,0,0,0]).Code}).x",1);
             case "ParticleSpeed":return this.Parameter("Particle Speed",[0]).Pick("r");
             case "ParticleRadius":return this.Parameter("Particle Radius",[50]).Pick("r");
             case "ParticleSize":return this.Parameter("Particle Size",[100,100,0,0]).Pick("rg");
             case "ParticleDirection":return this.Parameter("Particle Direction",[0,0,1,0]).Pick("rgb");
             case "PerInstanceCustomData":return this.Parameter("Instance Data "+(int)Number("DataIndex",0),[Number("ConstDefaultValue",0)]).Pick("r");
             case "PerInstanceCustomData3Vector":return this.Parameter("Instance Data3 "+(int)Number("DataIndex",0),Node.Get("ConstDefaultValue") is{ }White?Numbers.Vector(White):[1,1,1,1]).Pick("rgb");
-            case "PerInstanceRandom":return this.Parameter("Instance Random",[0.5]).Pick("r");
+            case "PerInstanceRandom":return Value.Number($"UePieceRandom(p, {this.Parameter("Instance Random",[0.5]).Pick("r").Code})",1);
             case "Time":{
                 var Period=Number("Period",0);
                 if(UnrealText.Bool(Node.Get("bOverride_Period"),false)&&Period>0){ return this.Keep($"fmod(p.Time, {Numbers.Text(Period)})",1); }
@@ -233,6 +245,24 @@ internal sealed partial class SurfaceCompiler{
                 var Size=Math.Min(4,A.Size+B.Size);
                 return this.Keep($"{Value.Type(Size)}({A.Code}, {B.Cast(Size-A.Size).Code})",Size);
             }
+            case "Convert":{
+                // いくつかの入力の成分を、決めた出口の成分へつなぎ替える。既定のままの行（どれも 0 番）は書き出されない。
+                var Size=(UnrealText.Struct(Node.Get($"ConvertOutputs({Output})")).GetValueOrDefault("Type")??"") switch{ "Vector2"=>2,"Vector3"=>3,"Vector4"=>4,_=>1 };
+                var Parts=Enumerable.Repeat("0.0",Size).ToArray();
+                var Written=Node.Rows("ConvertMappings").Select(static Row=>(Row.Index,Values:UnrealText.Struct(Row.Text))).ToList();
+                if(!Written.Any(static Row=>Row.Index==0)){ Written.Insert(0,(0,[])); }
+                foreach(var (_,Row) in Written){
+                    int At(string Key)=>(int)UnrealText.Number(Row.GetValueOrDefault(Key),0);
+                    if(At("OutputIndex")!=Output||At("OutputComponentIndex")>=Size){ continue; }
+                    var Given=UnrealText.Struct(Node.Get($"ConvertInputs({At("InputIndex")})"));
+                    var From=this.Evaluate(Scope,Link.Read(Given.GetValueOrDefault("ExpressionInput")))??this.Vector(Numbers.Vector(Given.GetValueOrDefault("DefaultValue")));
+                    var Part=Math.Clamp(At("InputComponentIndex"),0,3);
+                    if(Part<Math.Max(From.Size,1)){ Parts[At("OutputComponentIndex")]=From.Pick("rgba"[Part].ToString()).Code; }
+                }
+                return this.Keep($"{Value.Type(Size)}({string.Join(", ",Parts)})",Size);
+            }
+            // エンジンが、どの描き方の段にも渡す共通の行。影の段でも、画面のカメラの写し方を返す（UE と同じ）。
+            case "IsOrthographic":return Value.Number("ProgramRows[3].w",1);
             case "DeriveNormalZ":{
                 var X=In("InXY").Cast(2).Code;
                 return this.Keep($"float3({X}, sqrt(saturate(1.0 - dot({X}, {X}))))",3);
@@ -266,15 +296,21 @@ internal sealed partial class SurfaceCompiler{
             }
             case "BumpOffset":return this.Keep($"UeBumpUv(p, {this.CoordinateOf(Scope,Node,"Coordinate").Cast(2).Code}, {In("Height").Cast(1).Code}, {this.Input(Scope,Node,"HeightRatioInput","HeightRatio",0.05).Cast(1).Code}, {Numbers.Text(Number("ReferencePlane",0.5))}).xy",2);
             case "RotateAboutAxis":return this.Keep($"UeRotateAboutAxis({In("NormalizedRotationAxis").Cast(3).Code}, {In("RotationAngle").Cast(1).Code} * {Numbers.Text(2*Math.PI/Number("Period",1))}, {In("PivotPoint").Cast(3).Code}, {In("Position").Cast(3).Code})",3);
+            // 頂点で計算して、面の中をなめらかにつなぐ。
+            case "VertexInterpolator":return this.Interpolate($"{Scope.Key}/{Node.Name}",()=>this.Evaluate(Scope,Link.Read(Node.Get("Input"))))??Value.Constant(0);
             case "DDX" or "DDY":{
                 var X=In("Value");
-                if(this.Current==Part.Offset){ return Value.Number("0.0",1).Cast(X.Size); }
+                if(this.AtVertex){ return Value.Number("0.0",1).Cast(X.Size); }
                 return this.Keep($"{Class.ToLowerInvariant()}({X.Code})",X.Size);
             }
             case "WorldPosition":return Masked(Value.Number((Node.Get("WorldPositionShaderOffset")??"").Contains("CameraRelative",StringComparison.Ordinal)?"(p.WorldPosition - p.CameraPosition)":"p.WorldPosition",3),"rgb","rg","b");
             case "LocalPosition" or "PreSkinnedPosition":return Value.Number("p.LocalPosition",3);
             case "CameraPositionWS":return Value.Number("p.CameraPosition",3);
-            case "ObjectPositionWS" or "ActorPositionWS" or "ParticlePositionWS":return Value.Number("p.ObjectPosition",3);
+            case "ParticlePositionWS":return Value.Number("UePiecePosition(p)",3);
+            case "ObjectPositionWS":
+                if(this.AtVertex){ return Value.Number("p.LocalOrigin",3); }
+                return Value.Number("p.ObjectPosition",3);
+            case "ActorPositionWS":return Value.Number("p.ObjectPosition",3);
             case "CameraVectorWS":return Value.Number("p.CameraVector",3);
             // 影の材質が無い向きの光は、まだ計算へ渡していない。上からの光とみなす。
             case "LightVector" or "SkyAtmosphereLightDirection" or "AtmosphericLightVector":return Value.Number("float3(0.0, 0.0, 1.0)",3);
@@ -304,7 +340,10 @@ internal sealed partial class SurfaceCompiler{
                 if(Output==1){ return Value.Number("View.ViewSizeAndInvSize.xy",2); }
                 if(Output==2){ return Value.Number("View.ViewSizeAndInvSize.zw",2); }
                 var Kind=Node.Get("SceneTextureId")??"PPI_SceneColor";
-                if(Kind is "PPI_SceneDepth"){ return Value.Number("((float4)UeSceneDepth(p))",4); }
+                if(Kind is "PPI_SceneDepth"){
+                    if(Linked("Coordinates") is{ }Where){ return this.Keep($"((float4)UeSceneDepthAt(p, {Where.Cast(2).Code}))",4); }
+                    return Value.Number("((float4)UeSceneDepth(p))",4);
+                }
                 if(Kind is not("PPI_SceneColor" or "PPI_PostProcessInput0")){ return this.Lack("画面の途中の絵："+Kind,4); }
                 this.ReadsScene=true;
                 return this.Keep($"float4(UeSceneColor(p, {(Linked("Coordinates")??Value.Number("p.Input.ScreenUv",2)).Cast(2).Code}), 1.0)",4);
@@ -320,9 +359,13 @@ internal sealed partial class SurfaceCompiler{
                 0=>"((GetPrimitiveData(p).LocalObjectBoundsMax - GetPrimitiveData(p).LocalObjectBoundsMin) * 0.5)",1=>"(GetPrimitiveData(p).LocalObjectBoundsMax - GetPrimitiveData(p).LocalObjectBoundsMin)",
                 2=>"GetPrimitiveData(p).LocalObjectBoundsMin",_=>"GetPrimitiveData(p).LocalObjectBoundsMax" },3);
             case "DistanceFieldApproxAO":return Value.Constant(1);
-            case "DistanceToNearestSurface":{ this.Missing.Add("材質から読む、近くの面までの距離"); return Value.Constant(1000); }
-            case "DistanceFieldGradient":{ this.Missing.Add("材質から読む、近くの面までの距離"); return Value.Number("float3(0.0, 0.0, 1.0)",3); }
-            case "SkyLightEnvMapSample":{ this.Missing.Add("材質から読む、空の光"); return Value.Number("float3(0.5, 0.5, 0.5)",3); }
+            case "DistanceToNearestSurface" or "DistanceFieldGradient":{
+                this.ReadsDistance=true;
+                var Spot=(Linked("Position")??Value.Number("p.WorldPosition",3)).Cast(3).Code;
+                if(Node.Class.EndsWith("DistanceFieldGradient",StringComparison.Ordinal)){ return this.Keep($"UeNearestDirection(p, {Spot})",3); }
+                return this.Keep($"UeNearestDistance(p, {Spot})",1);
+            }
+            case "SkyLightEnvMapSample":return this.Keep($"UeSkyLight({(Linked("Direction")??Value.Number("p.WorldNormal",3)).Cast(3).Code})",3);
             case "Transform":return this.Transform(In("Input").Cast(3),Node.Get("TransformSourceType")??"TRANSFORMSOURCE_Tangent",Node.Get("TransformType")??"TRANSFORM_World");
             case "TransformPosition":return this.TransformPosition(In("Input").Cast(3),Node.Get("TransformSourceType")??"TRANSFORMPOSSOURCE_Local",Node.Get("TransformType")??"TRANSFORMPOSSOURCE_Local");
             case "Noise":{
@@ -354,7 +397,7 @@ internal sealed partial class SurfaceCompiler{
             case "LandscapeVisibilityMask":return Value.Constant(1);
             case "FontSampleParameter" or "FontSample":return this.Lack("文字の画像",4);
             case "FontSignedDistance":return Value.Constant(1);
-            case "HairAttributes":return Output switch{ 0=>Value.Number("p.Input.Uv0.x",1),1=>Value.Number("p.Input.Uv0.y",1),4=>Value.Constant(0.5),5=>Value.Number("p.Tangent",3),6=>Value.Number("p.Input.Uv0",2),7=>Value.Number("float3(1.0, 1.0, 1.0)",3),_=>Value.Constant(1) };
+            case "HairAttributes":return Output switch{ 0=>Value.Number("p.Input.Uv0.y",1),1=>Value.Number("p.Input.Uv0.x",1),4=>Value.Constant(0.5),5=>Value.Number("p.Tangent",3),6=>Value.Number("p.Input.Uv0",2),7=>Value.Number("float3(1.0, 1.0, 1.0)",3),_=>Value.Constant(1) };
             case "ShadingModel":{
                 var Model=Node.Get("ShadingModel")??"MSM_DefaultLit";
                 this.ShadingModels.Add(Model);
@@ -396,11 +439,8 @@ internal sealed partial class SurfaceCompiler{
     }
     private Value Coordinate(int Index,double U,double V){
         var Code="p.Input.Uv"+Math.Min(Index,3);
-        // 頂点ごとに作り直す貼り位置（Customized UV）は、画素で同じ計算をして求める。
-        if(this.Current!=Part.Offset&&Index<4&&this.Running.Add("uv"+Index)){
-            if(this.Output("CustomizedUV"+Index) is{ }Custom){ Code=Custom.Cast(2).Code; }
-            this.Running.Remove("uv"+Index);
-        }
+        // 頂点ごとに作り直す貼り位置（Customized UV）。頂点の計算の中では、形が持つ貼り位置のまま。
+        if(!this.AtVertex&&Index<4&&this.Interpolate("CustomizedUV"+Index,()=>this.Output("CustomizedUV"+Index)?.Cast(2)) is{ }Custom){ Code=Custom.Code; }
         if(U==1&&V==1){ return Value.Number(Code,2); }
         return this.Keep($"{Code} * float2({Numbers.Text(U)}, {Numbers.Text(V)})",2);
     }
@@ -423,29 +463,33 @@ internal sealed partial class SurfaceCompiler{
             var At=this.CoordinateOf(Scope,Node,"Coordinates");
             var Uv=Class=="TextureSampleParameterCube"||File.Exists(this.Source.File(this.Packages[Image.Code],".hdr"))?$"UeCubeUv({At.Cast(3).Code})":At.Cast(2).Code;
             if((Node.Get("SamplerSource")??"").Contains("Clamp",StringComparison.Ordinal)){ Uv=$"saturate({Uv})"; }
-            if(Class is "ParticleSubUV" or "TextureSampleParameterSubUV"){
-                // 粒子の側が、こま（1 / 横の数、1 / 縦の数、ずれ）を渡す。渡さなければ画像の全体。
+            var Frames=Class is "ParticleSubUV" or "TextureSampleParameterSubUV";
+            if(Frames){
+                // 板の粒は、頂点の UV がもう今のこまを指している。ほかでは、材質の値（1 / 横の数、1 / 縦の数、ずれ）でこまを選ぶ。
                 var Frame=this.Parameter("Particle SubUV",[1,1,0,0]).Code;
-                Uv=$"({Uv} * {Frame}.xy + {Frame}.zw)";
+                Uv=this.Keep($"UePieceFrame(p, {Uv} * {Frame}.xy + {Frame}.zw)",2).Code;
             }
             var Mode=Node.Get("MipValueMode")??"TMVM_None";
             Value Mip()=>(this.Evaluate(Scope,Link.Read(Node.Get("MipValue")))??Value.Constant(Math.Max(UnrealText.Number(Node.Get("ConstMipValue"),0),0))).Cast(1);
-            string Code;
             var Slices=1;
             if(this.Source.File(this.Packages[Image.Code],".dds") is var Raw&&File.Exists(Raw)){ Slices=FloatImage.Size(Raw).Depth; }
-            if(Slices>1){
+            string Read(string Uv){
+                if(Mode=="TMVM_MipLevel"){ return $"{Image.Code}.SampleLevel(LinearSampler, {Uv}, {Mip().Code})"; }
+                if(this.AtVertex){ return $"{Image.Code}.SampleLevel(LinearSampler, {Uv}, 0.0)"; }
+                if(Mode=="TMVM_MipBias"){ return $"{Image.Code}.SampleBias(LinearSampler, {Uv}, {Mip().Code})"; }
+                if(Mode=="TMVM_Derivative"&&this.Evaluate(Scope,Link.Read(Node.Get("CoordinatesDX"))) is{ }Dx&&this.Evaluate(Scope,Link.Read(Node.Get("CoordinatesDY"))) is{ }Dy){
+                    return $"{Image.Code}.SampleGrad(LinearSampler, {Uv}, {Dx.Cast(2).Code}, {Dy.Cast(2).Code})";
+                }
+                return $"{Image.Code}.Sample(LinearSampler, {Uv})";
+            }
+            var Code=Read(Uv);
+            if(this.Volumes.ContainsKey(Image.Code)&&Slices==1){
+                Code=$"{this.Volume(Image.Code)}.SampleLevel(LinearSampler, {At.Cast(3).Code}, 0.0)";
+            } else if(Slices>1){
                 var Across=FloatImage.Columns(Slices);
                 Code=$"UeVolume({Image.Code}, {At.Cast(3).Code}, float2({Across}.0, {(Slices+Across-1)/Across}.0), {Slices}.0)";
-            } else if(Mode=="TMVM_MipLevel"){
-                Code=$"{Image.Code}.SampleLevel(LinearSampler, {Uv}, {Mip().Code})";
-            } else if(this.Current==Part.Offset){
-                Code=$"{Image.Code}.SampleLevel(LinearSampler, {Uv}, 0.0)";
-            } else if(Mode=="TMVM_MipBias"){
-                Code=$"{Image.Code}.SampleBias(LinearSampler, {Uv}, {Mip().Code})";
-            } else if(Mode=="TMVM_Derivative"&&this.Evaluate(Scope,Link.Read(Node.Get("CoordinatesDX"))) is{ }Dx&&this.Evaluate(Scope,Link.Read(Node.Get("CoordinatesDY"))) is{ }Dy){
-                Code=$"{Image.Code}.SampleGrad(LinearSampler, {Uv}, {Dx.Cast(2).Code}, {Dy.Cast(2).Code})";
-            } else {
-                Code=$"{Image.Code}.Sample(LinearSampler, {Uv})";
+            } else if(Frames){
+                Code=$"lerp({Code}, {Read($"UePieceNextFrame(p, {Uv})")}, UePieceFrameBlend(p))";
             }
             if(Sampler=="SAMPLERTYPE_Normal"||Sampler=="SAMPLERTYPE_VirtualNormal"){ Code=$"UeNormalSample({Code})"; }
             if(Sampler is "SAMPLERTYPE_Alpha" or "SAMPLERTYPE_VirtualAlpha" or "SAMPLERTYPE_DistanceFieldFont"){ Code+=".rrrr"; }
@@ -510,17 +554,22 @@ internal sealed partial class SurfaceCompiler{
         var Code=X.Code;
         var (Start,End)=(From[(From.IndexOf('_')+1)..],To[(To.IndexOf('_')+1)..]);
         if(Start==End){ return X; }
-        // いったん世界の向きに直してから、行き先へ直す。
-        Code=Start switch{ "Tangent"=>$"UeTangentToWorld(p, {Code})","Local" or "Instance"=>$"UeLocalToWorld(p, {Code})","View" or "Camera"=>$"UeViewToWorld({Code})",_=>Code };
-        Code=End switch{ "Tangent"=>$"UeWorldToTangent(p, {Code})","Local" or "Instance"=>$"UeWorldToLocal(p, {Code})","View" or "Camera"=>$"UeWorldToView({Code})",_=>Code };
+        // いったん世界の向きに直してから、行き先へ直す。まとめて描く形の Local は、頂点の計算では 1 個の向き、画素の計算では全体の向きになる。
+        (Start,End)=(this.Space(Start),this.Space(End));
+        Code=Start switch{ "Tangent"=>$"UeTangentToWorld(p, {Code})","Local"=>$"UeObjectToWorld(p, {Code})","Instance"=>$"UeLocalToWorld(p, {Code})","View" or "Camera"=>$"UeViewToWorld({Code})",_=>Code };
+        Code=End switch{ "Tangent"=>$"UeWorldToTangent(p, {Code})","Local"=>$"UeWorldToObject(p, {Code})","Instance"=>$"UeWorldToLocal(p, {Code})","View" or "Camera"=>$"UeWorldToView({Code})",_=>Code };
         return this.Keep(Code,3);
+    }
+    private string Space(string Name){
+        if(Name=="Local"&&this.AtVertex){ return "Instance"; }
+        return Name;
     }
     private Value TransformPosition(Value X,string From,string To){
         var Code=X.Code;
         var (Start,End)=(From[(From.IndexOf('_')+1)..],To[(To.IndexOf('_')+1)..]);
         if(Start==End){ return X; }
-        Code=Start switch{ "Local" or "Instance"=>$"(UeLocalToWorld(p, {Code}) + p.ObjectPosition)","View" or "Camera"=>$"(UeViewToWorld({Code}) + p.CameraPosition)","TranslatedWorld"=>$"({Code} + p.CameraPosition)",_=>Code };
-        Code=End switch{ "Local" or "Instance"=>$"UeWorldToLocal(p, {Code} - p.ObjectPosition)","View" or "Camera"=>$"UeWorldToView({Code} - p.CameraPosition)","TranslatedWorld"=>$"({Code} - p.CameraPosition)",_=>Code };
+        Code=Start switch{ "Local"=>$"(UeObjectToWorld(p, {Code}) + p.ObjectPosition)","Instance"=>$"(UeLocalToWorld(p, {Code}) + p.LocalOrigin)","View" or "Camera"=>$"(UeViewToWorld({Code}) + p.CameraPosition)","TranslatedWorld"=>$"({Code} + p.CameraPosition)",_=>Code };
+        Code=End switch{ "Local"=>$"UeWorldToObject(p, {Code} - p.ObjectPosition)","Instance"=>$"UeWorldToLocal(p, {Code} - p.LocalOrigin)","View" or "Camera"=>$"UeWorldToView({Code} - p.CameraPosition)","TranslatedWorld"=>$"({Code} - p.CameraPosition)",_=>Code };
         return this.Keep(Code,3);
     }
     /// <summary>色の曲線。等間隔に 33 点を取って、間を直線でつなぐ。</summary>
@@ -542,6 +591,11 @@ internal sealed partial class SurfaceCompiler{
         return Name;
     }
     [GeneratedRegex("\\breturn\\b")]private static partial Regex Return();
+    /// <summary>UE の計算の文に出てくる名前のうち、共通の関数で求め直す物。</summary>
+    private static readonly (string Name,string Function)[] CustomNames=[
+        ("Parameters.ScreenPosition","UeScreenPosition(Parameters)"),("ResolvedView.ScreenToWorld","UeScreenToWorld(Parameters)"),("View.ScreenToWorld","UeScreenToWorld(Parameters)"),
+        ("View.TemporalAAParams","float4(0.0, 0.0, 0.0, 0.0)"),
+    ];
     /// <summary>図の中に HLSL で書いてある式。関数として写し、読む値だけを渡す。</summary>
     private Value Custom(Scope Scope,UnrealObject Node,int Output){
         static int SizeOf(string? Type)=>Type switch{ "CMOT_Float1"=>1,"CMOT_Float2"=>2,"CMOT_Float4"=>4,_=>3 };
@@ -560,8 +614,13 @@ internal sealed partial class SurfaceCompiler{
                 var Name=UnrealText.Unquote(Row.GetValueOrDefault("InputName")??"");
                 if(Name.Length==0||this.Evaluate(Scope,Link.Read(Row.GetValueOrDefault("Input"))) is not{ }Given){ continue; }
                 if(Given.Kind==ValueKind.Texture){
-                    Takes.Add($"Texture2D<float4> {Name}, SamplerState {Name}Sampler");
-                    Gives.Add(Given.Code+", LinearSampler");
+                    if(this.Volumes.ContainsKey(Given.Code)){
+                        Takes.Add($"UeVolumeTexture {Name}, SamplerState {Name}Sampler");
+                        Gives.Add(this.Volume(Given.Code)+", LinearSampler");
+                    } else {
+                        Takes.Add($"Texture2D<float4> {Name}, SamplerState {Name}Sampler");
+                        Gives.Add(Given.Code+", LinearSampler");
+                    }
                 } else {
                     Takes.Add($"{Value.Type(Math.Max(Given.Size,1))} {Name}");
                     Gives.Add(Given.Code);
@@ -574,6 +633,12 @@ internal sealed partial class SurfaceCompiler{
                 this.Body.Append($"    {Value.Type(Extra)} {Id}{Name} = 0.0;\n");
             }
             var Code=UnrealText.Unquote(Node.Get("Code")??"0.0").Replace("\r","",StringComparison.Ordinal);
+            foreach(var (Name,Function_) in CustomNames){
+                if(!Code.Contains(Name,StringComparison.Ordinal)){ continue; }
+                Code=Code.Replace(Name,Function_,StringComparison.Ordinal);
+                this.UsesCustom=true;
+            }
+            this.UsesCustom|=Code.Contains("DFHackToFloat",StringComparison.Ordinal);
             if(!Return().IsMatch(Code)){ Code="return "+Code.Trim().TrimEnd(';')+";"; }
             var Signature=$"({string.Join(", ",Takes)})\n{{\n{Code}\n}}\n";
             var Function=this.Declare(Value.Type(Size)+Signature,Made=>Value.Type(Size)+" "+Made+Signature);
@@ -626,6 +691,19 @@ internal sealed partial class SurfaceCompiler{
                 var Made=this.KeepSurface("UeDefaults(p)");
                 Set(Made,"EmissiveColor",Three("EmissiveColor",0));
                 if(Linked("TransmittanceColor") is{ }Through){ Set(Made,"Opacity",$"1.0 - dot({Through.Cast(3).Code}, 1.0 / 3.0)"); }
+                return Made;
+            }
+            case "SubstratePostProcess":{
+                var Made=this.KeepSurface("UeDefaults(p)");
+                Set(Made,"EmissiveColor",Three("Color",0));
+                Set(Made,"Opacity",One("Opacity",1));
+                return Made;
+            }
+            case "SubstrateVolumetricFogCloudBSDF":{
+                var Made=this.KeepSurface("UeDefaults(p)");
+                Set(Made,"BaseColor",Three("Albedo",0));
+                Set(Made,"SubsurfaceColor",Three("Extinction",0));
+                Set(Made,"EmissiveColor",Three("EmissiveColor",0));
                 return Made;
             }
             case "SubstrateHairBSDF":{

@@ -1,0 +1,316 @@
+using System.Runtime.InteropServices.WindowsRuntime;
+using AIGameEngine.Authoring;
+using AIGameEngine.Studio;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using SkiaSharp;
+
+/// <summary>
+/// UI のサイズ基準（ボタン高 30px・アイコン 18px・文字 14px）、アイコン統一、選択連動、
+/// 最小 3 タブ・メニュー統合・地図・ブラウザー版までを実際に描画して探索的に検証し、全画面の PNG を出力する。
+/// </summary>
+internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,string Output):Application {
+    private const string GameName="UI Exploratory Probe";
+    private const string ScenePath="Scenes/Lvl_Explore.json";
+    private const string GraphFile="Source/GuardGraph.cs";
+    private Window? Window;
+    private StudioPage Page=null!;
+
+    internal static void Prepare(string Games){
+        var Root=Directory.CreateDirectory(Path.Combine(Games,GameName)).FullName;
+        Directory.CreateDirectory(Path.Combine(Root,"Scenes"));
+        Directory.CreateDirectory(Path.Combine(Root,"Source"));
+        Directory.CreateDirectory(Path.Combine(Root,".cge"));
+        File.WriteAllText(Path.Combine(Root,"game.json"),"""{"template":"Own"}""");
+        File.WriteAllText(Path.Combine(Root,ScenePath),"""
+            {
+              "namespace": "ExploreGame",
+              "root": {
+                "id": "root",
+                "name": "Root",
+                "components": [],
+                "children": [
+                  {
+                    "id": "hero",
+                    "name": "HeroCharacter",
+                    "components": [
+                      {"type": "CSharpGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 0, "F": 0}}},
+                      {"type": "CSharpGameEngine.Runtime.Animation.SkeletalMesh", "members": {"AssetPath": "Assets/Hero.glb"}}
+                    ],
+                    "children": []
+                  },
+                  {
+                    "id": "sun",
+                    "name": "SunLight",
+                    "components": [
+                      {"type": "CSharpGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 5, "F": 0}}},
+                      {"type": "CSharpGameEngine.Runtime.Windows.DirectionalLight", "members": {"Intensity": 2.0}}
+                    ],
+                    "children": []
+                  },
+                  {
+                    "id": "prop",
+                    "name": "StoneCrate",
+                    "components": [
+                      {"type": "CSharpGameEngine.Entities.Transform", "members": {}},
+                      {"type": "CSharpGameEngine.Runtime.Windows.StaticMesh", "members": {}}
+                    ],
+                    "children": []
+                  },
+                  {
+                    "id": "bgm",
+                    "name": "ForestAudio",
+                    "components": [
+                      {"type": "CSharpGameEngine.Entities.Transform", "members": {}},
+                      {"type": "CSharpGameEngine.Runtime.Audio.AudioSource", "members": {}}
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            }
+            """);
+        File.WriteAllText(Path.Combine(Root,GraphFile),"""
+            using CSharpGameEngine.Runtime.Behaviour;
+            using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+            namespace ExploreGame;
+            public partial struct GuardGraph:IBehaviorGraph{
+                public static BehaviorNode Root=>Selector(Patrol,Rest);
+                static BehaviorNode Patrol=>Wait(1);
+                static BehaviorNode Rest=>Wait(2);
+            }
+            """);
+    }
+
+    protected override void OnLaunched(LaunchActivatedEventArgs Args){
+        this.Resources.MergedDictionaries.Add(new XamlControlsResources());
+        this.Page=new StudioPage(Options);
+        this.Window=new Window{Content=this.Page};
+        this.Page.Loaded+=async (_,_)=>{
+            try{
+                await this.Explore();
+                Console.WriteLine("UI 探索的デバッグを完了しました。出力先: "+Output);
+            }catch(Exception Error){
+                Console.Error.WriteLine(Error);
+                await this.Picture(this.Page,"failed");
+                Environment.ExitCode=1;
+            }finally{
+                this.Page.Stop();
+                this.Exit();
+            }
+        };
+        this.Window.Activate();
+    }
+
+    private T Find<T>(string Name) where T:FrameworkElement=>(T)this.Page.FindName(Name);
+    private static void Require(bool Condition,string Message){
+        if(!Condition){throw new InvalidDataException(Message);}
+    }
+    private async Task Settle(int Ms=90){
+        await Task.Delay(Ms);
+        this.Page.UpdateLayout();
+        await Task.Delay(40);
+    }
+    private async Task Click(ButtonBase Target){
+        if(Target is ToggleButton Toggle){
+            ((IToggleProvider)new ToggleButtonAutomationPeer(Toggle)).Toggle();
+        }else{
+            ((IInvokeProvider)new ButtonAutomationPeer((Button)Target)).Invoke();
+        }
+        await this.Settle();
+    }
+    private async Task Picture(FrameworkElement Target,string Name){
+        Target.UpdateLayout();
+        await Task.Delay(60);
+        var Bitmap=new RenderTargetBitmap();
+        await Bitmap.RenderAsync(Target);
+        using var Image=SKImage.FromPixelCopy(
+            new SKImageInfo(Bitmap.PixelWidth,Bitmap.PixelHeight,SKColorType.Bgra8888,SKAlphaType.Premul),
+            (await Bitmap.GetPixelsAsync()).ToArray());
+        using var Png=Image.Encode(SKEncodedImageFormat.Png,100);
+        File.WriteAllBytes(Path.Combine(Output,Name+".png"),Png.ToArray());
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject Root){
+        for(var Index=0;Index<VisualTreeHelper.GetChildrenCount(Root);Index++){
+            var Child=VisualTreeHelper.GetChild(Root,Index);
+            yield return Child;
+            foreach(var Item in Descendants(Child)){yield return Item;}
+        }
+    }
+
+    /// <summary>可視ボタン・入力欄の高さ（>=28px）と SVG アイコンの大きさ（>=18px）を機械監査する。</summary>
+    private void AuditErgonomics(FrameworkElement Scope,string Phase,double MinControlHeight=28,double MinIconSize=18){
+        var SmallControls=new List<string>();
+        var SmallIcons=new List<string>();
+        foreach(var Node in Descendants(Scope).OfType<FrameworkElement>()){
+            if(Node.Visibility!=Visibility.Visible||Node.ActualWidth<=0||Node.ActualHeight<=0){continue;}
+            // 親が折りたたまれている要素は除外
+            var Hidden=false;
+            for(var Up=VisualTreeHelper.GetParent(Node);Up!=null;Up=VisualTreeHelper.GetParent(Up)){
+                if(Up is UIElement{Visibility:Visibility.Collapsed}){Hidden=true;break;}
+            }
+            if(Hidden){continue;}
+            if(Node is ButtonBase Btn and not RepeatButton&&Btn.Name is not ("MinimizeWindowButton" or "MaximizeWindowButton" or "CloseWindowButton")){
+                if(Btn.ActualHeight<MinControlHeight){
+                    SmallControls.Add($"{Btn.Name}/{AutomationProperties.GetName(Btn)} ({Btn.ActualWidth:0}x{Btn.ActualHeight:0})");
+                }
+            }else if(Node is UiIcon Icon){
+                if(Icon.ActualWidth<MinIconSize||Icon.ActualHeight<MinIconSize){
+                    SmallIcons.Add($"{Icon.Kind} ({Icon.ActualWidth:0}x{Icon.ActualHeight:0})");
+                }
+            }
+        }
+        Require(SmallControls.Count==0,$"[{Phase}] 高さが足りないボタンがあります (<{MinControlHeight}px): "+string.Join(", ",SmallControls.Take(8)));
+        Require(SmallIcons.Count==0,$"[{Phase}] 小さすぎる SVG アイコンがあります (<{MinIconSize}px): "+string.Join(", ",SmallIcons.Take(8)));
+    }
+
+    private async Task Explore(){
+        this.Find<CheckBox>("Audio").IsChecked=false;
+        await this.Settle(200);
+
+        // 1. シーン初期状態（ルート未選択→ルート選択→通常ノード選択での選択連動検証）
+        var Files=this.Find<ListView>("Files");
+        Files.SelectedItem=ScenePath;
+        await this.Settle(200);
+        this.AuditErgonomics(this.Page,"scene-default");
+        await this.Picture(this.Page,"01-scene-default");
+
+        var Nodes=this.Find<ListView>("Nodes");
+        Grid NodeRow(string Id)=>Nodes.Items.Cast<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id==Id);
+
+        // ルート選択時は複製・削除が非表示
+        Nodes.SelectedItem=NodeRow("root");
+        await this.Settle();
+        Require(this.Find<Button>("DuplicateNodeButton").Visibility==Visibility.Collapsed,"ルート選択時に複製ボタンが出ています。");
+        Require(this.Find<Button>("RemoveNodeButton").Visibility==Visibility.Collapsed,"ルート選択時に削除ボタンが出ています。");
+
+        // キャラ選択時は複製・削除・部品追加＋DCC 選択連動バー（自動リグ等）が表示
+        Nodes.SelectedItem=NodeRow("hero");
+        await this.Settle();
+        Require(this.Find<Button>("DuplicateNodeButton").Visibility==Visibility.Visible,"キャラ選択時に複製ボタンが出ません。");
+        Require(this.Find<Button>("RemoveNodeButton").Visibility==Visibility.Visible,"キャラ選択時に削除ボタンが出ません。");
+        Require(this.Find<StackPanel>("DccContextTools").Children.Count>=2,"キャラ選択時に DCC 選択連動道具が出ません。");
+        this.AuditErgonomics(this.Page,"scene-selected-hero");
+        await this.Picture(this.Page,"02-scene-selected-hero");
+
+        // 形状ノード選択時は 3 道具（粘土・カーブ・合体）と右端「…」が見切れずに収まる
+        Nodes.SelectedItem=NodeRow("prop");
+        await this.Settle();
+        var GeoTools=this.Find<StackPanel>("DccContextTools").Children.OfType<Button>().Select(AutomationProperties.GetName).ToArray();
+        Require(GeoTools.Length==3&&GeoTools.Contains("粘土スカルプト")&&GeoTools.Contains("パーツ合体・くり抜き"),"形状ノード選択時に3道具が揃いません: "+string.Join(",",GeoTools));
+        var ViewportDock=this.Find<Grid>("ViewportDock");
+        var MoreBtn=this.Find<Button>("ViewMoreButton");
+        var MoreRight=MoreBtn.TransformToVisual(ViewportDock).TransformPoint(new Windows.Foundation.Point(MoreBtn.ActualWidth,0)).X;
+        Require(MoreRight<=ViewportDock.ActualWidth+1,$"形状ノード選択時に SceneTools 右端が見切れています: right={MoreRight:0}, viewport={ViewportDock.ActualWidth:0}");
+        await this.Picture(this.Page,"02b-scene-selected-mesh");
+
+        // 音ノード選択時は音ツールへ切り替わる
+        Nodes.SelectedItem=NodeRow("bgm");
+        await this.Settle();
+        var AudioTools=this.Find<StackPanel>("DccContextTools").Children.OfType<Button>().Select(AutomationProperties.GetName).ToArray();
+        Require(AudioTools.Contains("ピアノロール")&&AudioTools.Contains("鼻歌から作曲"),"音ノード選択時に音用コンテキスト道具へ切り替わりません: "+string.Join(",",AudioTools));
+
+        // 統一メニュー群の展開撮影
+        await this.Click(this.Find<Button>("SceneAddButton"));
+        await this.Picture(this.Page,"03-menu-scene-add");
+        await this.Click(this.Find<Button>("SceneMoreButton"));
+        await this.Picture(this.Page,"04-menu-scene-more");
+        await this.Click(this.Find<Button>("ViewMoreButton"));
+        await this.Picture(this.Page,"05-menu-view");
+        await this.Click(this.Find<Button>("ToolMenuButton"));
+        await this.Picture(this.Page,"05b-menu-tool");
+        // メニューを閉じる
+        typeof(StudioPage).GetMethod("CloseMenus",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(this.Page,null);
+        await this.Settle();
+
+        // 2. タイムライン画面の探索
+        await this.Click(this.Find<ToggleButton>("TimelineTab"));
+        Require(this.Find<Grid>("TimelineDock").Visibility==Visibility.Visible,"タイムライン画面に切り替わりません。");
+        this.Find<Slider>("TimelineScrubber").Value=60;
+        await this.Settle();
+        await this.Click(this.Find<Button>("TimelineAddKeyButton"));
+        await this.Click(this.Find<Button>("TimelineExportButton"));
+        Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("同期ズレ",StringComparison.Ordinal),"タイムライン書き出し確認の結果が出ません。");
+        this.AuditErgonomics(this.Page,"timeline");
+        await this.Picture(this.Page,"06-timeline");
+
+        // 3. コード・グラフ画面（C# ファイル＋操作メニュー＋行動グラフ＋ノード追加メニュー）
+        Files.SelectedItem=GraphFile;
+        await this.Settle(200);
+        Require(this.Find<StackPanel>("CodeTools").Visibility==Visibility.Visible,"C# ファイルで CodeTools が出ません。");
+        Require(this.Find<Button>("CodeMenuButton").Visibility==Visibility.Visible,"C# ファイルで操作メニューボタンが出ません。");
+        Require(this.Find<ToggleButton>("GraphTab").Visibility==Visibility.Visible,"行動グラフ C# で行動グラフ切替が出ません。");
+        this.AuditErgonomics(this.Page,"code-csharp");
+        await this.Picture(this.Page,"07-code-csharp");
+
+        await this.Click(this.Find<Button>("CodeMenuButton"));
+        await this.Picture(this.Page,"08-menu-code");
+        typeof(StudioPage).GetMethod("CloseMenus",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(this.Page,null);
+        await this.Settle();
+
+        await this.Click(this.Find<ToggleButton>("GraphTab"));
+        Require(this.Find<Grid>("GraphDock").Visibility==Visibility.Visible,"行動グラフへ切り替わりません。");
+        var AddNodeBtn=Descendants(this.Find<Grid>("GraphDock")).OfType<Button>().Single(B=>AutomationProperties.GetName(B)=="ノードを足す");
+        await this.Click(AddNodeBtn);
+        await this.Settle(120);
+        this.AuditErgonomics(this.Page,"behavior-graph");
+        await this.Picture(this.Page,"09-behavior-graph-menu");
+        // Flyout を閉じる
+        foreach(var Popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(this.Page.XamlRoot)){Popup.IsOpen=false;}
+        await this.Settle();
+
+        // JSON ファイルでは C# 専用バーと操作ボタンが隠れる
+        Files.SelectedItem=ScenePath;
+        await this.Settle();
+        await this.Click(this.Find<ToggleButton>("SourceTab"));
+        Require(this.Find<StackPanel>("CodeTools").Visibility==Visibility.Collapsed,"JSON ファイルで C# 専用 CodeTools が出ています。");
+        Require(this.Find<Button>("CodeMenuButton").Visibility==Visibility.Collapsed,"JSON ファイルで C# 専用操作ボタンが出ています。");
+        await this.Click(this.Find<ToggleButton>("ViewportTab"));
+
+        // 4. 地図エディタ（塗るモード＝出来事非表示 vs 出来事モード＝表示）
+        await this.Click(this.Find<Button>("MapButton"));
+        Require(this.Find<Grid>("MapSheet").Visibility==Visibility.Visible,"地図エディタが開きません。");
+        await this.Settle(150);
+        var Ring=this.Find<FrameworkElement>("FocusRing");
+        Require(Ring.Visibility==Visibility.Collapsed||Ring.Width<500,$"シート展開中に背面の大きなフォーカス枠が残っています ({Ring.Width:0}x{Ring.Height:0})。");
+        this.AuditErgonomics(this.Find<Grid>("MapSheet"),"map-paint");
+        await this.Picture(this.Page,"10-map-paint");
+        var EventTool=Descendants(this.Find<Grid>("MapSheet")).OfType<ToggleButton>().Single(B=>AutomationProperties.GetName(B)=="出来事と出入口");
+        await this.Click(EventTool);
+        await this.Picture(this.Page,"11-map-event");
+        typeof(StudioPage).GetMethod("CloseSheets",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic,[])!.Invoke(this.Page,null);
+        await this.Settle();
+
+        // 5. 拡大率スイープ（150% と 80%）
+        var UiScaleType=typeof(StudioPage).Assembly.GetType("AIGameEngine.Studio.UiScale",true)!;
+        var SetScale=UiScaleType.GetMethod("Set",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
+        SetScale.Invoke(null,[150]);
+        await this.Settle(260);
+        this.AuditErgonomics(this.Page,"scale-150",MinControlHeight:40,MinIconSize:26);
+        foreach(var TopBtnName in new[]{"ViewportTab","TimelineTab","SourceTab","FindButton","SaveButton","TargetButton","RunGameButton"}){
+            var Btn=this.Find<FrameworkElement>(TopBtnName);
+            var Box=Btn.TransformToVisual(this.Page).TransformBounds(new(0,0,Btn.ActualWidth,Btn.ActualHeight));
+            Require(Box.Left>=0&&Box.Right<=this.Page.ActualWidth+1,$"150% 拡大時に上段ボタン {TopBtnName} が見切れています ({Box.Left:0}..{Box.Right:0} / {this.Page.ActualWidth:0})。");
+        }
+        await this.Picture(this.Page,"12-scale-150");
+        SetScale.Invoke(null,[80]);
+        await this.Settle(260);
+        this.AuditErgonomics(this.Page,"scale-80",MinControlHeight:22,MinIconSize:14);
+        await this.Picture(this.Page,"13-scale-80");
+        SetScale.Invoke(null,[100]);
+        await this.Settle(260);
+
+        // 6. ブラウザー版シェル（ViewportCheckPage）の実描画監査
+        var BrowserPage=new ViewportCheckPage();
+        this.Window!.Content=BrowserPage;
+        await Task.Delay(250);
+        BrowserPage.UpdateLayout();
+        this.AuditErgonomics(BrowserPage,"browser-viewport");
+        await this.Picture(BrowserPage,"14-browser-viewport");
+    }
+}

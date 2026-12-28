@@ -1,0 +1,22 @@
+[
+  {
+    "id": "overwrite-branch-on-commit",
+    "breaks": "Undo後の分岐時に元のRedo経路を消してしまう",
+    "file": "Authoring/Dcc/DccHistoryMultiverse.cs",
+    "find": "Parent.Children.Add(NewId);",
+    "replace": "Parent.Children.Clear();Parent.Children.Add(NewId);",
+    "caughtBy": [
+      "history-multiverse"
+    ]
+  },
+  {
+    "id": "ignore-cherry-pick-source",
+    "breaks": "部分マージで選択ブランチのセクションを取り込まない",
+    "file": "Authoring/Dcc/DccHistoryMultiverse.cs",
+    "find": "Merged.Sections[Section]=Copied;",
+    "replace": "if(Section.Length<0){Merged.Sections[Section]=Copied;}",
+    "caughtBy": [
+      "history-multiverse"
+    ]
+  }
+]

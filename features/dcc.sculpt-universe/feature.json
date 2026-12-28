@@ -1,0 +1,67 @@
+{
+  "feature": "dcc.sculpt-universe",
+  "purpose": "粘土（SDF）上の非破壊スカルプト差分・最小限の補正と、固定小数点自動ローカル原点による『惑星〜100万km先のミリ単位ネジまで同じ精度で編集できる宇宙スケール DCC』を提供する",
+  "outOfScope": [
+    "高解像度スカルプトブラシの GPU シェーダー描画 UI"
+  ],
+  "invariants": [
+    "スカルプト差分は正規化ローカル座標で保持するため、レシピの寸法変更後も相対位置へ正しく追従する",
+    "原点から 100 万 km 離れた惑星上のミリ単位編集でも、自動ローカル原点により原点付近と完全に同じ精度（1 μm 以内）で往復できる",
+    "スカルプト差分と最小限補正は JSON で保存・復元して同一結果になる"
+  ],
+  "oracle": [
+    "原点付近と 1,000,000 km 遠方での同一ミリ移動・スカルプト結果の厳密比較",
+    "レシピ寸法 2 倍変更後のスカルプト中心位置の手計算期待値との比較"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/3D形状と材質/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccSculptUniverse.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccSculptUniverseSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "sculpt-universe",
+      "stage": 2,
+      "purpose": "非破壊スカルプト追従と宇宙スケール固定小数点ローカル原点編集が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccSculptUniverseSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

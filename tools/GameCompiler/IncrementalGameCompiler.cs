@@ -33,6 +33,8 @@ public sealed record GameDiagnostic(string Id,bool IsError,string Message,string
 /// <summary>作ったアセンブリ。失敗したときは <see cref="Assembly"/> が空で、理由は <see cref="Diagnostics"/> にある。</summary>
 public sealed record GameCompileResult(byte[] Assembly,byte[] Symbols,ImmutableArray<GameDiagnostic> Diagnostics,TimeSpan Generated,TimeSpan Emitted) {
     public bool Succeeded=>this.Assembly.Length>0;
+    /// <summary><see cref="Assembly"/> に当てる違い。null なら、<see cref="Assembly"/> がそのまま今の版。</summary>
+    public GameDelta? Delta{get;init;}
 }
 
 /// <summary>
@@ -53,6 +55,8 @@ public sealed class IncrementalGameCompiler {
     private GeneratorDriver Driver;
     /// <summary>最後に作った版の、生成したコードまで含む全体。解析器を後から動かすために残す。</summary>
     private CSharpCompilation? Complete;
+    /// <summary>最後に全体を書き出した版。</summary>
+    private GameBase? Base;
 
     public IncrementalGameCompiler(GameCompileSettings Settings){
         this.Settings=Settings;
@@ -105,7 +109,8 @@ public sealed class IncrementalGameCompiler {
     }
 
     /// <summary>今の入力からアセンブリを作る。警告を探すだけの検査は行わない（<see cref="Analyze"/>）。</summary>
-    public GameCompileResult Compile(CancellationToken Token=default){
+    /// <param name="Quick">動かす直前の版。メソッドの中身だけが変わったなら、最後に全体を書き出した版と、それとの違いを返す。</param>
+    public GameCompileResult Compile(CancellationToken Token=default,bool Quick=false){
         var Clock=Stopwatch.StartNew();
         this.Complete=null;
         // 文法の誤りがあれば作れない。生成器を動かす前に返す。
@@ -114,14 +119,27 @@ public sealed class IncrementalGameCompiler {
         this.Driver=this.Driver.RunGeneratorsAndUpdateCompilation(this.Compilation,out var Whole,out var FromGenerators,Token);
         this.Complete=(CSharpCompilation)Whole;
         var Generated=Clock.Elapsed;
+        if(Quick&&!FromGenerators.Any(Item=>Item.Severity==DiagnosticSeverity.Error)&&this.Base?.Difference(this.Complete,Tree=>this.Trees.ContainsKey(Tree.FilePath),Token) is var (Delta,Difference)){
+            return new(this.Base.Assembly,this.Base.Symbols,Report(FromGenerators.Concat(Difference.Diagnostics)),Generated,Clock.Elapsed-Generated){Delta=Delta};
+        }
         using var Assembly=new MemoryStream();
         using var Symbols=new MemoryStream();
         var Done=Whole.Emit(Assembly,Symbols,manifestResources:this.Settings.Resources,options:this.Settings.Emit,cancellationToken:Token);
         var Found=Report(FromGenerators.Concat(Done.Diagnostics));
         // 生成器のエラーは Emit の成否に入らないので、合わせて判断する。
         if(!Done.Success||Found.Any(Item=>Item.IsError)){return new([],[],Found,Generated,Clock.Elapsed-Generated);}
-        return new(Assembly.ToArray(),Symbols.ToArray(),Found,Generated,Clock.Elapsed-Generated);
+        this.Base?.Dispose();
+        this.Base=null;
+        var (Bytes,Lines)=(Assembly.ToArray(),Symbols.ToArray());
+        // 最適化した dll には、.NET が違いを当てさせない。
+        if(this.Settings.Options.OptimizationLevel==OptimizationLevel.Debug){this.Base=new(this.Complete,Bytes,Lines);}
+        return new(Bytes,Lines,Found,Generated,Clock.Elapsed-Generated);
     }
+
+    /// <summary>違いの書き出しに使う表を、先に作る。</summary>
+    public void Ready()=>this.Base?.Ready();
+    /// <summary>全体を一度は書き出した。</summary>
+    public bool CanDiffer=>this.Base!=null;
 
     /// <summary>
     /// 最後に作った版を、普通のビルドと同じ警告と解析器で調べる。時間がかかるので、動かし始めた後に裏で行う。

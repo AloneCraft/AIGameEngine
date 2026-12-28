@@ -1,0 +1,35 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+    <CgeTargetPlatforms>Windows;Android</CgeTargetPlatforms>
+  </PropertyGroup>
+  <!-- Web 版の中間ファイルを分け、Windows 版と混ざらないようにする。 -->
+  <PropertyGroup Condition="'$(Platform)' == 'Browser' or '$(Platform)' == 'Android'">
+    <BaseIntermediateOutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'obj'))</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(MSBuildProjectDirectory)/obj/$(Platform)/</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+  <!-- 画面ファイルのメニューを、Windows、ブラウザー、Android で同じように出す小さなゲーム。tests/EngineProbe が動かして、頂点と絵を比べる。Windows で Android 版を作る時の決まりなので、ゲームの名前は英数字にする。 -->
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>UiPortableProbe</RootNamespace>
+    <AssemblyName>UiPortableProbe</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 字体、絵、音は、ほかのゲームの物を借りる。 -->
+    <None Include="../../Games/灯守の旅/Assets/Fonts/NotoSansJP.cgefont" Link="Assets/Fonts/NotoSansJP.cgefont" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/形/飾り太.cgefont" Link="Assets/Fonts/Bold.cgefont" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/形/飾り斜め.cgefont" Link="Assets/Fonts/Slanted.cgefont" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/UI/標準/文書.png" Link="Assets/Picture/Document.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/UI/標準/保存.png" Link="Assets/Picture/Save.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/動き/選ぶ.wav" Link="Assets/Sound/Choose.wav" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/動き/開く.wav" Link="Assets/Sound/Open.wav" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/場面/人物.png" Link="Assets/Picture/Figure.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/場面/柄.png" Link="Assets/Picture/Pattern.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../UiMenuProbe/Assets/場面/火花.png" Link="Assets/Picture/Spark.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+</Project>

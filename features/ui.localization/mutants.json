@@ -1,0 +1,53 @@
+[
+  {
+    "id": "key-first",
+    "breaks": "無い言語で、先頭の言語の文を使わない",
+    "file": "src/Engine/Core/Ui/TextTable.cs",
+    "find": "if(this.Order.Length>0&&this.TryGet(this.Order[0],Key,out Text)){return Text;}",
+    "replace": "",
+    "caughtBy": [
+      "math"
+    ]
+  },
+  {
+    "id": "end-included",
+    "breaks": "区間の終わりの時刻も字幕を出す",
+    "file": "src/Engine/Core/Ui/SubtitleCues.cs",
+    "find": "Seconds<this.Items[Index].End",
+    "replace": "Seconds<=this.Items[Index].End",
+    "caughtBy": [
+      "math"
+    ]
+  },
+  {
+    "id": "language-ignored",
+    "breaks": "場面の言語の指定を使わない",
+    "file": "src/Runtime/Windows/Localization.cs",
+    "find": "Host.Texts.Language=Language.Language??\"\";",
+    "replace": "",
+    "caughtBy": [
+      "texts",
+      "subtitles"
+    ]
+  },
+  {
+    "id": "stays-visible",
+    "breaks": "区間の外でも字幕を隠さない",
+    "file": "src/Runtime/Windows/Localization.cs",
+    "find": "Text.Visible=Key is not null;",
+    "replace": "Text.Visible=true;",
+    "caughtBy": [
+      "subtitles"
+    ]
+  },
+  {
+    "id": "playhead-existing",
+    "breaks": "無関係の再生位置を壊し、既存の試験が走っていることを確かめる",
+    "file": "src/Engine/Core/Audio/AudioSourceTracks.cs",
+    "find": "if(Loop){ return Elapsed%Duration; }",
+    "replace": "if(Loop){ return 0f; }",
+    "caughtBy": [
+      "existing"
+    ]
+  }
+]

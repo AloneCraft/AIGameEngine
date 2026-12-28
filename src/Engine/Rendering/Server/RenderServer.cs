@@ -9,7 +9,7 @@ using CSharpGameEngine.Rendering;
 namespace CSharpGameEngine.Rendering.Server;
 
 /// <summary>送信済みフレーム状態、名簿アーティファクト、デバイス世代の回復処理を所有する。</summary>
-public sealed class RenderServer:IDisposable {
+public sealed class RenderServer:IDisposable,IScreenSurface {
     private static readonly StableId RecoveryArtifactNamespace=
         StableId.Parse("ef11e972-e4bd-5127-82a4-7f52175f9d48");
     private readonly IStageRenderBackendFactory Factory;
@@ -351,10 +351,11 @@ public sealed class RenderServer:IDisposable {
             Patches,RangeMeters,CastsShadows,ShadowPriority,ShadowBiasMeters);
     }
     /// <summary>発光面のパッチ 1 つを提出する。</summary>
-    public void SubmitEmissivePatch(in EmissivePatch Patch,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){
+    /// <param name="ObjectIndex">光る面を持つ描画物の番号。間接光で二重に数えないために使う。分からなければ -1。</param>
+    public void SubmitEmissivePatch(in EmissivePatch Patch,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters,int ObjectIndex=-1){
         _=this.Backend;
-        this.Lights.SubmitEmissivePatch(Patch,RangeMeters,CastsShadows,ShadowPriority,ShadowBiasMeters);
-        this.PendingFrame.RecordEmissivePatch(Patch,RangeMeters,CastsShadows,ShadowPriority,ShadowBiasMeters);
+        this.Lights.SubmitEmissivePatch(Patch,RangeMeters,CastsShadows,ShadowPriority,ShadowBiasMeters,ObjectIndex);
+        this.PendingFrame.RecordEmissivePatch(Patch,RangeMeters,CastsShadows,ShadowPriority,ShadowBiasMeters,ObjectIndex);
     }
 
     public void SetObjectTransform(int ObjectIndex,Matrix4x4 World){
@@ -373,32 +374,36 @@ public sealed class RenderServer:IDisposable {
 
     /// <summary>
     /// 頂点を次のフレームから替える。数は、作ったときの頂点の数と同じ。索引と材質はそのまま。布・髪・モーフのように、毎フレーム形が変わる物に使う。
-    /// 値はデバイス回復用に写しておく。
+    /// <paramref name="Extras"/> は頂点の追加の値で、渡すなら頂点と同じ数にする。空なら前のまま。値はデバイス回復用に写しておく。
     /// </summary>
-    /// <param name="Extras">材質の計算だけが読む、頂点の追加の値。空でなければ、頂点と同じ数にする。</param>
     public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras=default){
         this.Backend.SetMeshVertices(MeshIndex,Vertices,Extras);
-        if(!this.MeshVertices.TryGetValue(MeshIndex,out var Stored)||Stored.Vertices.Length!=Vertices.Length||Stored.Extras.Length!=Extras.Length){
-            this.MeshVertices[MeshIndex]=Stored=(new StageDynamicVertex[Vertices.Length],new Pipeline.StageVertexExtra[Extras.Length]);
+        if(!this.MeshVertices.TryGetValue(MeshIndex,out var Stored)||Stored.Vertices.Length!=Vertices.Length){
+            Stored=(new StageDynamicVertex[Vertices.Length],[]);
         }
+        if(!Extras.IsEmpty&&Stored.Extras.Length!=Extras.Length){ Stored.Extras=new Pipeline.StageVertexExtra[Extras.Length]; }
         Vertices.CopyTo(Stored.Vertices);
         Extras.CopyTo(Stored.Extras);
+        this.MeshVertices[MeshIndex]=Stored;
     }
     private readonly Dictionary<int,(StageDynamicVertex[]Vertices,Pipeline.StageVertexExtra[]Extras)>MeshVertices=[];
 
     /// <summary>
     /// まとめて描くメッシュ（<see cref="StageMeshCreateInfo.Instancing"/>）を、次のフレームからどこに何人置くか。次に呼ぶまで同じ置き方で描く。
-    /// 動かないものは 1 回だけ渡せばよい。値はデバイス回復用に写しておく。
+    /// 動かないものは 1 回だけ渡せばよい。<paramref name="Pieces"/> は 1 つずつの値で、<see cref="StageInstancingCreateInfo.HasPieces"/> のメッシュだけに、置く数と同じだけ渡す。
+    /// 値はデバイス回復用に写しておく。
     /// </summary>
-    public void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances){
-        this.Backend.SetMeshInstances(MeshIndex,Instances);
-        if(!this.MeshInstances.TryGetValue(MeshIndex,out var Stored)||Stored.Values.Length<Instances.Length){
-            Stored.Values=new StageMeshInstance[Instances.Length];
-        }
+    public void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances,ReadOnlySpan<StageMeshPiece>Pieces=default){
+        this.Backend.SetMeshInstances(MeshIndex,Instances,Pieces);
+        if(!this.MeshInstances.TryGetValue(MeshIndex,out var Stored)){ Stored=([],[],0); }
+        if(Stored.Values.Length<Instances.Length){ Stored.Values=new StageMeshInstance[Instances.Length]; }
+        if(Stored.Pieces.Length!=Pieces.Length){ Stored.Pieces=new StageMeshPiece[Pieces.Length]; }
         Instances.CopyTo(Stored.Values);
-        this.MeshInstances[MeshIndex]=(Stored.Values,Instances.Length);
+        Pieces.CopyTo(Stored.Pieces);
+        Stored.Count=Instances.Length;
+        this.MeshInstances[MeshIndex]=Stored;
     }
-    private readonly Dictionary<int,(StageMeshInstance[]Values,int Count)>MeshInstances=[];
+    private readonly Dictionary<int,(StageMeshInstance[]Values,StageMeshPiece[]Pieces,int Count)>MeshInstances=[];
 
     public void SetPresentationMode(RenderPresentationMode Mode){
         if(!Enum.IsDefined(Mode)){ throw new ArgumentOutOfRangeException(nameof(Mode)); }
@@ -408,11 +413,11 @@ public sealed class RenderServer:IDisposable {
 
     /// <summary>
     /// オブジェクトをどこに描画するかを選択する（M0107）。カメラ視点では描画しない（UE の OwnerNoSee）、シャドウマップには描画しない（CastShadow オフ）、またはその両方を設定でき
-    /// る。設定するゲームがデバイス回復後も保持できるよう、フレームとともに記録する。
+    /// る。<paramref name="AffectsIndirectLight"/> が false なら、間接光と距離場に入れない（空の球など、場面を囲む飾り）。設定するゲームがデバイス回復後も保持できるよう、フレームとともに記録する。
     /// </summary>
-    public void SetObjectVisibility(int ObjectIndex,bool VisibleInView,bool CastsShadow){
-        this.Backend.SetObjectVisibility(ObjectIndex,VisibleInView,CastsShadow);
-        this.PendingFrame.RecordObjectVisibility(ObjectIndex,VisibleInView,CastsShadow);
+    public void SetObjectVisibility(int ObjectIndex,bool VisibleInView,bool CastsShadow,bool AffectsIndirectLight=true){
+        this.Backend.SetObjectVisibility(ObjectIndex,VisibleInView,CastsShadow,AffectsIndirectLight);
+        this.PendingFrame.RecordObjectVisibility(ObjectIndex,VisibleInView,CastsShadow,AffectsIndirectLight);
     }
 
     /// <summary>
@@ -463,11 +468,20 @@ public sealed class RenderServer:IDisposable {
         this.PendingFrame.RecordScreenPanels(Panels);
     }
 
+    /// <summary>画面全体を置き換える材質を、掛ける順に渡す。渡さないフレームは、前の並びのまま。</summary>
+    public void SetScreenMaterials(ReadOnlySpan<StageMaterialProgramInputs>Materials){
+        this.Backend.SetScreenMaterials(Materials);
+        this.PendingFrame.RecordScreenMaterials(Materials);
+    }
+
     /// <summary>材質の計算で、画像へ描く（<see cref="RenderCanvasDraw"/>）。このフレームに、渡した順で 1 度だけ描く。</summary>
     public void DrawCanvases(ReadOnlySpan<RenderCanvasDraw>Draws){
         this.Backend.DrawCanvases(Draws);
         this.PendingFrame.RecordCanvases(Draws);
     }
+
+    /// <summary>GPU の計算（<see cref="GpuTask"/>）を頼む。次のフレームに、渡した順で 1 度だけ行う。結果は GPU に残るので、同じフレームをやり直しても、もう 1 度は行わない。</summary>
+    public void RunCompute(ReadOnlySpan<GpuTask>Tasks)=>this.Backend.RunCompute(Tasks);
 
     /// <summary>GPU の粒子と煙の箱の一覧。毎フレーム渡す。渡さないフレームは、進めずに同じ物を描く。</summary>
     public void SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes){
@@ -578,9 +592,9 @@ public sealed class RenderServer:IDisposable {
             Replacement.LumenVisualization=this.LumenVisualizationValue;
             Replacement.HoldsScene=this.HoldsSceneValue;
             Replacement.FrameReader=this.FrameReaderValue;
-            foreach(var (MeshIndex,(Values,Extras)) in this.MeshVertices){ Replacement.SetMeshVertices(MeshIndex,Values,Extras); }
-            foreach(var (MeshIndex,(Values,Count)) in this.MeshInstances){
-                Replacement.SetMeshInstances(MeshIndex,Values.AsSpan(0,Count));
+            foreach(var (MeshIndex,(Vertices,Extras)) in this.MeshVertices){ Replacement.SetMeshVertices(MeshIndex,Vertices,Extras); }
+            foreach(var (MeshIndex,(Values,Pieces,Count)) in this.MeshInstances){
+                Replacement.SetMeshInstances(MeshIndex,Values.AsSpan(0,Count),Pieces);
             }
             this.AppliedShaderPackage=ShaderPackage;
             this.FenceBase=CompletedFence;
@@ -658,6 +672,8 @@ public sealed class RenderServer:IDisposable {
         StageMeshCreateInfo[]Result=new StageMeshCreateInfo[Meshes.Count];
         for(int Index=0;Index<Meshes.Count;Index++){
             StageMeshCreateInfo Mesh=Meshes[Index];
+            StageInstancingCreateInfo?Copied=null;
+            if(Mesh.Instancing is{ }Instancing){ Copied=new StageInstancingCreateInfo { MaximumInstances=Instancing.MaximumInstances,Poses=[.. Instancing.Poses],HasPieces=Instancing.HasPieces }; }
             Result[Index]=new StageMeshCreateInfo {
                 Positions=[.. Mesh.Positions],
                 Normals=[.. Mesh.Normals],
@@ -671,7 +687,8 @@ public sealed class RenderServer:IDisposable {
                 VirtualGeometry=Mesh.VirtualGeometry,
                 Morphs=Mesh.Morphs,
                 Extras=Mesh.Extras is null?null:[.. Mesh.Extras],
-                Instancing=Mesh.Instancing is{ }Instancing?new StageInstancingCreateInfo { MaximumInstances=Instancing.MaximumInstances,Poses=[.. Instancing.Poses] }:null,
+                Instancing=Copied,
+                HasPieces=Mesh.HasPieces,
             };
         }
         return Result;
@@ -756,9 +773,11 @@ public sealed class RenderServer:IDisposable {
         if(Mesh.Instancing is{ }Instancing){
             Writer.Write(Instancing.MaximumInstances);
             Writer.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes<Matrix4x4>([.. Instancing.Poses]));
+            if(Instancing.HasPieces){ Writer.Write(true); }
         }
         // 頂点の追加の値も描画器に渡すデータの一部。無いメッシュは以前の識別情報を保つ。
         if(Mesh.Extras is{ }Extras){ Writer.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes<Pipeline.StageVertexExtra>([.. Extras])); }
+        if(Mesh.HasPieces){ Writer.Write(true); }
         // M0130：仮想ジオメトリも描画器に渡すデータの一部。無いメッシュは以前の識別情報を保つ。
         if(Mesh.VirtualGeometry is{ }Geometry){
             Writer.Write(Geometry.Vertices.Length);

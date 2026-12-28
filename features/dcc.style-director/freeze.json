@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.style-director/feature.json": "344fe3c95c419a734ccc3a03dd0ee8ffd4b787e2e83cf6cc68b16985c13acd1d",
+    "tests/AuthoringTests/DccStyleDirectorSpec.cs": "ac9b133f0d73ceaed3c705a029c59672526f70b1c0ef8ba20bfba9ff6e890ac3"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:25:04Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.style-director/feature.json",
+        "tests/AuthoringTests/DccStyleDirectorSpec.cs"
+      ]
+    }
+  ]
+}

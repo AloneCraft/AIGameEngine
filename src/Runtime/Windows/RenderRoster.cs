@@ -95,7 +95,9 @@ internal sealed partial class RenderRoster {
             ||World.TryGetComponent(Source,out Trail _)
             ||World.TryGetComponent(Source,out Sprite _)
             ||World.TryGetComponent(Source,out TileMap _)
-            ||World.TryGetComponent(Source,out ProceduralMesh _));
+            ||World.TryGetComponent(Source,out ProceduralMesh _)
+            ||World.TryGetComponent(Source,out MovingMesh _)
+            ||World.TryGetComponent(Source,out MovingModels _));
     private readonly Dictionary<Entity,int>GeneratedOwners=[];
     /// <summary>プラグインの部品から作った形。<see cref="IsDrawnSource"/> の一覧にはない部品なので、まだ付いているかを、渡された関数で調べる。</summary>
     private readonly Dictionary<Entity,Func<Entity,CSharpGameEngine.Entities.World,bool>>PluginOwners=[];
@@ -180,7 +182,7 @@ internal sealed partial class RenderRoster {
         this.SharedSurfaces[Path]=(Index,Textures.CaptureVersion);
         return Index;
     }
-    /// <summary><see cref="SetGeneratedMesh"/> で作った形の、頂点だけを替える。索引と頂点の数は変えない。</summary>
+    /// <summary><see cref="SetGeneratedMesh"/> で作った形の、頂点だけを替える。索引と頂点の数は変えない。追加の値は、空なら前のまま。</summary>
     internal bool SetGeneratedVertices(Entity Source,ReadOnlySpan<StageDynamicVertex>Vertices,RenderServer Renderer,ReadOnlySpan<StageVertexExtra>Extras=default){
         if(!this.GeneratedOwners.TryGetValue(Source,out var MeshIndex)){ return false; }
         Renderer.SetMeshVertices(MeshIndex,Vertices,Extras);
@@ -307,13 +309,14 @@ internal sealed partial class RenderRoster {
         }
     }
     /// <summary>毎フレーム、発光オブジェクトのライトパッチを送信するラッパー。読み込み時と後からオブジェクトをバインドするたびに作成する。</summary>
-    internal static EmissiveMeshLighting NewEmissiveLighting(Entity Source,StageMeshCreateInfo Mesh,(Vector3 Nits,float LuminanceScale)Emission,
+    internal static EmissiveMeshLighting NewEmissiveLighting(Entity Source,int ObjectIndex,StageMeshCreateInfo Mesh,(Vector3 Nits,float LuminanceScale)Emission,
         Matrix4x4 MeshLocalTransform,Matrix4x4 CameraRelativeWorld,FixedTransformResolveStatus ResolveStatus)=>new(){
         Mesh=Mesh,
         EmissiveNits=Emission.Nits,
         EmissiveTextureLuminanceScale=Emission.LuminanceScale,
         SourceEntity=Source,
         HasSourceEntity=true,
+        ObjectIndex=ObjectIndex,
         MeshLocalTransform=MeshLocalTransform,
         LastCameraRelativeWorld=CameraRelativeWorld,
         RangeMeters=20f,
@@ -371,8 +374,8 @@ internal sealed partial class RenderRoster {
         StageMeshInstance[]Places;
         string[]?Values=null;
         try {
-            Places=PlacedMeshes.Read(ScreenUi.ReadBesideTheGame(PlacementsPath)??throw new FileNotFoundException("The file was not found."));
-            if(ValuesPath.Length>0){ Values=PlacedMeshes.ReadValues(ScreenUi.ReadBesideTheGame(ValuesPath)??throw new FileNotFoundException($"The value file '{ValuesPath}' was not found."),Places.Length); }
+            Places=PlacedMeshes.Read(GameFiles.Read(PlacementsPath)??throw new FileNotFoundException("The file was not found."));
+            if(ValuesPath.Length>0){ Values=PlacedMeshes.ReadValues(GameFiles.Read(ValuesPath)??throw new FileNotFoundException($"The value file '{ValuesPath}' was not found."),Places.Length); }
         } catch(Exception Error) when(Error is InvalidDataException or IOException or UnauthorizedAccessException){
             this.DiagnosticList.Add($"The placement file '{PlacementsPath}' could not be read: {Error.Message}");
             return ([],default);
@@ -404,6 +407,60 @@ internal sealed partial class RenderRoster {
             var Local=Matrix4x4.CreateScale(Place.Scale)*Matrix4x4.CreateFromQuaternion(Place.Rotation)*Matrix4x4.CreateTranslation(Place.Position);
             return Parts.Select(Object=>Object with { LocalTransform=Object.LocalTransform*Local });
         })];
+    }
+    /// <summary><see cref="MovingModels"/> が描く、部分ごとのメッシュ。描かなくなった物は、同じ模型の次の群れが使い直す。</summary>
+    private readonly Dictionary<Entity,(ModelCrowd Crowd,StageSceneDataBuilder.AssetObject[]Parts)>CrowdOwners=[];
+    private readonly Dictionary<(string Path,int Capacity,bool HasPieces),Stack<StageSceneDataBuilder.AssetObject[]>>FreeCrowds=[];
+    /// <summary>群れの置き方を次のフレームから替える。まだ描けないときと、模型が読めないときは false。</summary>
+    internal bool SetCrowd(Entity Source,in Transform Transform,ModelCrowd Crowd,EngineHost Host,ref State State){
+        if(Host.Renderer is not{ }Renderer){ return false; }
+        if(!this.CrowdOwners.TryGetValue(Source,out var Owned)){
+            if(this.Bound.Contains(Source)||!this.TryGetStaticAsset(ContentRoot.Resolve(Crowd.AssetPath),Renderer,Host,out var Asset)){ return false; }
+            if(this.FreeCrowds.TryGetValue(CrowdKey(Crowd),out var Free)&&Free.TryPop(out var Parts)){ Owned=(Crowd,Parts); } else {
+                Owned=(Crowd,[.. Asset.Objects.Select(Object=>new StageSceneDataBuilder.AssetObject(Renderer.AddMesh(CrowdMesh(Renderer.MeshSource(Object.MeshIndex),Object.LocalTransform,Crowd)),Object.MaterialIndex,Matrix4x4.Identity))]);
+            }
+            this.BindObjects(Source,in Transform,Owned.Parts,Renderer,Host,ref State);
+            if(!this.Bound.Contains(Source)){
+                this.KeepCrowd(Owned.Crowd,Owned.Parts);
+                return false;
+            }
+            this.CrowdOwners.Add(Source,Owned);
+        }else if(!ReferenceEquals(Owned.Crowd,Crowd)){
+            if(CrowdKey(Owned.Crowd)!=CrowdKey(Crowd)){ throw new InvalidOperationException("The crowd of an entity can only be exchanged for one of the same model and size."); }
+            this.CrowdOwners[Source]=Owned=(Crowd,Owned.Parts);
+        }
+        var Pieces=Span<StageMeshPiece>.Empty;
+        if(Crowd.HasPieces){ Pieces=Crowd.Pieces.AsSpan(0,Crowd.Count); }
+        foreach(var Part in Owned.Parts){ Renderer.SetMeshInstances(Part.MeshIndex,Crowd.Instances.AsSpan(0,Crowd.Count),Pieces); }
+        return true;
+    }
+    private static (string,int,bool)CrowdKey(ModelCrowd Crowd)=>(Crowd.AssetPath,Crowd.Instances.Length,Crowd.HasPieces);
+    private void KeepCrowd(ModelCrowd Crowd,StageSceneDataBuilder.AssetObject[]Parts){
+        if(!this.FreeCrowds.TryGetValue(CrowdKey(Crowd),out var Free)){ this.FreeCrowds.Add(CrowdKey(Crowd),Free=[]); }
+        Free.Push(Parts);
+    }
+    /// <summary>群れにする 1 部分。模型の中での置き方は、頂点へ入れておく。</summary>
+    private static StageMeshCreateInfo CrowdMesh(StageMeshCreateInfo Mesh,Matrix4x4 Local,ModelCrowd Crowd){
+        Mesh=Mesh with { VirtualGeometry=null,DistanceField=null,Morphs=null,Instancing=new(){ MaximumInstances=Crowd.Instances.Length,HasPieces=Crowd.HasPieces } };
+        if(Local.IsIdentity){ return Mesh; }
+        if(!Matrix4x4.Invert(Local,out var Inverse)){ Inverse=Matrix4x4.Identity; }
+        var ForNormals=Matrix4x4.Transpose(Inverse);
+        static Vector3 Unit(Vector3 Value,Vector3 Other){
+            if(Value.LengthSquared() is >1e-20f and var Squared){ return Value/MathF.Sqrt(Squared); }
+            return Other;
+        }
+        var Flip=1f;
+        var Indices=Mesh.Indices;
+        if(Local.GetDeterminant()<0f){
+            Flip=-1f;
+            Indices=[.. Mesh.Indices.Chunk(3).SelectMany(static Corner=>new[]{ Corner[0],Corner[2],Corner[1] })];
+        }
+        return Mesh with {
+            Positions=[.. Mesh.Positions.Select(Value=>Vector3.Transform(Value,Local))],
+            Normals=[.. Mesh.Normals.Select(Value=>Unit(Vector3.TransformNormal(Value,ForNormals),Value))],
+            Tangents=[.. Mesh.Tangents.Select(Value=>new Vector4(Unit(Vector3.TransformNormal(new(Value.X,Value.Y,Value.Z),Local),new(Value.X,Value.Y,Value.Z)),Value.W*Flip))],
+            Indices=Indices,
+        };
     }
     /// <summary>まとめて描くメッシュと、その材質をレンダラーへ足す（<see cref="InstancedMeshes.Add"/>）。</summary>
     internal (int Mesh,int Material)AddInstancedMesh(StageMeshCreateInfo Mesh,StageMaterialCreateInfo Material,RenderServer Renderer,EngineHost Host){
@@ -515,6 +572,7 @@ internal sealed partial class RenderRoster {
         this.PlacedValuesOf.Remove(Source);
         if(this.GeneratedOwners.Remove(Source,out var Generated)){ this.FreeGenerated.Push(Generated); }
         this.PluginOwners.Remove(Source);
+        if(this.CrowdOwners.Remove(Source,out var Crowd)){ this.KeepCrowd(Crowd.Crowd,Crowd.Parts); }
         this.ReleaseBentMesh(Source);
         if(!Host.HasRenderObjects(Source)&&this.OwnSurfaces.Remove(Source,out var Parts)){
             foreach(var (Index,_,_) in Parts.Values){ this.FreeSurfaces.Push(Index); }
@@ -559,7 +617,7 @@ internal sealed partial class RenderRoster {
                 LastWorldResolveStatus=ResolveStatus,
             });
             if(this.MaterialEmission.TryGetValue(Object.MaterialIndex,out var Emission)&&LightsTheScene(Source,State.World)&&this.EmissiveMeshes.TryGetValue(Object.MeshIndex,out var EmissiveMesh)){
-                State.World.CreateDeferred(Transform,NewEmissiveLighting(Source,EmissiveMesh,Emission,Object.LocalTransform,CameraRelative,ResolveStatus));
+                State.World.CreateDeferred(Transform,NewEmissiveLighting(Source,Index,EmissiveMesh,Emission,Object.LocalTransform,CameraRelative,ResolveStatus));
             }
             Added++;
         }

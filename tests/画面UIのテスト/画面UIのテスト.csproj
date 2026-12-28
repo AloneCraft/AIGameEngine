@@ -16,4 +16,10 @@
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\tools\Cge\Cge.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- ブラウザーと Android だけが使う、環境の部品を呼ばない所を、そのまま試す。 -->
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
+    <Compile Include="..\..\src\Runtime\Portable\PortableInput.cs" Link="製品\PortableInput.cs" />
+    <Compile Include="..\..\src\Runtime\Portable\PortableImage.cs" Link="製品\PortableImage.cs" />
+  </ItemGroup>
 </Project>

@@ -17,6 +17,8 @@ public struct WorldText() {
     public float Size=0.5f;
     /// <summary>厚み（m）。</summary>
     public float Depth=0.05f;
+    /// <summary>空の行の高さ（m）。段落の間を変える。0 なら、ほかの行と同じ。</summary>
+    public float EmptyLineHeight=0f;
     public TextAlignment Alignment=TextAlignment.Center;
 }
 public struct WorldTextRuntime:IRuntimeComponent<WorldText> {
@@ -40,7 +42,7 @@ public sealed class WorldTextShapes {
         List<Vector4>Tangents=[];
         List<uint>Indices=[];
         var Scale=new Vector3(Text.Size,Text.Size,Text.Depth);
-        foreach(var Place in GlyphSolid.Layout(Font,Text.Text??string.Empty,Text.Alignment)){
+        foreach(var Place in GlyphSolid.Layout(Font,Text.Text??string.Empty,Text.Alignment,Text.EmptyLineHeight/Text.Size)){
             if(this.Glyph(Text.Font!,Font,Place.CodePoint) is not { } Shape){ continue; }
             var Start=(uint)Positions.Count;
             var Offset=new Vector3(Place.X*Text.Size,Place.Y*Text.Size,-Text.Depth/2f);
@@ -63,7 +65,7 @@ public sealed class WorldTextShapes {
         if(this.Fonts.TryGetValue(Name,out var Known)){ return Known; }
         FontAtlas?Font=null;
         try {
-            if(ScreenUi.ReadBesideTheGame(Name) is { } Bytes){ Font=FontAtlas.Parse(Bytes); }
+            if(GameFiles.Read(Name) is { } Bytes){ Font=FontAtlas.Parse(Bytes); }
             else{ this.DiagnosticList.Add($"The font '{Name}' was not found."); }
         } catch(Exception Error) when(Error is FormatException or IOException or UnauthorizedAccessException){
             this.DiagnosticList.Add($"The font '{Name}' could not be read: {Error.Message}");
@@ -77,7 +79,7 @@ public sealed class WorldTextShapes {
 [RunsBefore(typeof(TransformSync))]
 internal struct WorldTextBuild:ISystem {
     /// <summary>文字が無いときに、描画物を残したまま何も描かないための、つぶれた三角形。</summary>
-    private static readonly StageMeshCreateInfo Nothing=new(){
+    internal static readonly StageMeshCreateInfo Nothing=new(){
         Positions=new Vector3[3],Normals=[Vector3.UnitY,Vector3.UnitY,Vector3.UnitY],Tangents=[new(1f,0f,0f,1f),new(1f,0f,0f,1f),new(1f,0f,0f,1f)],Uvs=new Vector2[3],Indices=[0u,1u,2u],
     };
     public void Update(Entity Entity,in Transform Transform,in WorldText Text,ref WorldTextRuntime Runtime,WorldTextShapes Shapes,EngineHost Host,ref State State){
@@ -86,6 +88,6 @@ internal struct WorldTextBuild:ISystem {
         Runtime.Built=true;
         Runtime.Shown=Text;
     }
-    private static bool Same(in WorldText Left,in WorldText Right)=>Left.Size==Right.Size&&Left.Depth==Right.Depth&&Left.Alignment==Right.Alignment
+    private static bool Same(in WorldText Left,in WorldText Right)=>Left.Size==Right.Size&&Left.Depth==Right.Depth&&Left.EmptyLineHeight==Right.EmptyLineHeight&&Left.Alignment==Right.Alignment
         &&string.Equals(Left.Text,Right.Text,StringComparison.Ordinal)&&string.Equals(Left.Font,Right.Font,StringComparison.Ordinal);
 }

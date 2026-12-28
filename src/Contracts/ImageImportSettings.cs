@@ -7,6 +7,8 @@ namespace CSharpGameEngine.Contracts;
 [AttributeUsage(AttributeTargets.Field|AttributeTargets.Property)]
 public sealed class TextureUsageAttribute(TextureUsage Usage):Attribute { public TextureUsage Usage{get;}=Usage; }
 public enum ImageOutputKind { Texture,Image }
+/// <summary>画像を保存するときの詰め方。<see cref="Auto"/> は使い道から BC の形式を選ぶ。</summary>
+public enum TextureCompression { None,Auto,Bc1,Bc3,Bc4,Bc5,Bc7,Astc4x4 }
 public enum TextureUsage { Color,Emission,Normal,Mask,Metallic,Roughness,AmbientOcclusion,Packed }
 /// <summary>1つのソースに対する名前付き解釈。Keyが識別情報を表し、Nameは表示用途に限る。</summary>
 public sealed class ImageOutputSettings {
@@ -21,8 +23,12 @@ public sealed class ImageOutputSettings {
     public string RoughnessChannel{get;set;}="one";
     public string MetallicChannel{get;set;}="zero";
     public bool InvertRoughness{get;set;}
+    public TextureCompression Compression{get;set;}
+    /// <summary>1 つの値だけを持つ使い道か。</summary>
+    public bool IsSingleChannel=>this.Usage is TextureUsage.Metallic or TextureUsage.Roughness or TextureUsage.AmbientOcclusion;
     public bool IsSrgb=>this.Kind==ImageOutputKind.Texture&&this.Usage is TextureUsage.Color or TextureUsage.Emission;
     public static ImageOutputSettings For(TextureUsage Usage)=>new(){Key=Token(Usage),Name=Usage.ToString(),Usage=Usage};
+    public static string Token(TextureCompression Compression)=>Compression.ToString().ToLowerInvariant();
     public static string Token(TextureUsage Usage)=>Usage==TextureUsage.AmbientOcclusion?"ao":Usage.ToString().ToLowerInvariant();
 }
 public sealed class ImageImportSettings {
@@ -67,6 +73,11 @@ public sealed class ImageImportSettings {
             if(!Enum.IsDefined(typeof(ImageOutputKind),Output.Kind)||!Enum.IsDefined(typeof(TextureUsage),Output.Usage)){
                 throw new ArgumentException("IMAGE_USAGE: unsupported output kind/usage.");
             }
+            // BC4 は 1 成分、BC5 は法線の 2 成分だけを持つ。
+            if(!Enum.IsDefined(typeof(TextureCompression),Output.Compression)||Output.Kind==ImageOutputKind.Image&&Output.Compression!=TextureCompression.None
+                ||Output.Compression==TextureCompression.Bc4&&!Output.IsSingleChannel||Output.Compression==TextureCompression.Bc5&&Output.Usage!=TextureUsage.Normal){
+                throw new ArgumentException("IMAGE_COMPRESSION: unsupported compression for this output.");
+            }
             foreach(var Channel in new[]{Output.Channel,Output.OcclusionChannel,Output.RoughnessChannel,Output.MetallicChannel}){
                 if(Channel is not("r" or "g" or "b" or "a" or "zero" or "one")){ throw new ArgumentException("IMAGE_CHANNEL: invalid channel selector."); }
             }
@@ -85,6 +96,7 @@ public sealed class ImageImportSettings {
             Values.Add(Prefix+"channel",Output.Channel);Values.Add(Prefix+"occlusion",Output.OcclusionChannel);
             Values.Add(Prefix+"roughness",Output.RoughnessChannel);Values.Add(Prefix+"metallic",Output.MetallicChannel);
             Values.Add(Prefix+"invertRoughness",Output.InvertRoughness?"true":"false");
+            if(Output.Compression!=TextureCompression.None){ Values.Add(Prefix+"compression",ImageOutputSettings.Token(Output.Compression)); }
         }
         return Values;
     }
@@ -100,9 +112,12 @@ public sealed class ImageImportSettings {
             var UsageToken=Read("usage","color");
             var Usage=Enum.GetValues(typeof(TextureUsage)).Cast<TextureUsage>().Where(U=>ImageOutputSettings.Token(U)==UsageToken).ToArray();
             if(Usage.Length!=1){ throw new ArgumentException("IMAGE_USAGE: unknown usage."); }
+            var CompressionToken=Read("compression","none");
+            var Compression=Enum.GetValues(typeof(TextureCompression)).Cast<TextureCompression>().Where(C=>ImageOutputSettings.Token(C)==CompressionToken).ToArray();
+            if(Compression.Length!=1){ throw new ArgumentException("IMAGE_COMPRESSION: unknown compression."); }
             Consumed.Add(Prefix+"key");
             OutputList.Add(new(){Key=Key,Name=Read("name",Key),Kind=Kind,Usage=Usage[0],FlipGreen=ReadBool("flipGreen",false),Mipmaps=ReadBool("mipmaps",true),
-                Channel=Read("channel","r"),OcclusionChannel=Read("occlusion","one"),RoughnessChannel=Read("roughness","one"),MetallicChannel=Read("metallic","zero"),InvertRoughness=ReadBool("invertRoughness",false)});
+                Channel=Read("channel","r"),OcclusionChannel=Read("occlusion","one"),RoughnessChannel=Read("roughness","one"),MetallicChannel=Read("metallic","zero"),InvertRoughness=ReadBool("invertRoughness",false),Compression=Compression[0]});
         }
         if(Values.Keys.Any(K=>!Consumed.Contains(K))){ throw new ArgumentException("IMAGE_OPTION: unknown or non-contiguous output option."); }
         var Settings=new ImageImportSettings{DefaultOutput=Default,Outputs=OutputList.ToArray()};Settings.Validate();return Settings;

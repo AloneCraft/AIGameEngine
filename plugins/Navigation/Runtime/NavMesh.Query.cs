@@ -217,6 +217,26 @@ public sealed partial class NavMesh {
                 PositionZ[Other]=NextZ;
                 Open.Push(NextCost+Heuristic,Other);
             }
+            if(!this.PassagesFrom.TryGetValue(Current,out var Passages)){ continue; }
+            foreach(var Index in Passages){
+                var Passage=this.PassageArray[Index];
+                if(Closed[Passage.To]){ continue; }
+                var NextCost=Cost[Current]+Distance(PositionX[Current],PositionZ[Current],Passage.FromX,Passage.FromZ)+Distance(Passage.FromX,Passage.FromZ,Passage.ToX,Passage.ToZ);
+                if(Passage.To==GoalPolygon){ NextCost+=Distance(Passage.ToX,Passage.ToZ,GoalAim.X,GoalAim.Z); }
+                if(Seen[Passage.To]&&NextCost>=Cost[Passage.To]){ continue; }
+                Seen[Passage.To]=true;
+                Cost[Passage.To]=NextCost;
+                Parent[Passage.To]=Current;
+                // 境の番号と区別するため、近道は負の番号で覚える。
+                ParentPortal[Passage.To]=~Index;
+                (PositionX[Passage.To],PositionZ[Passage.To])=(Passage.ToX,Passage.ToZ);
+                if(Passage.To==GoalPolygon){
+                    (PositionX[Passage.To],PositionZ[Passage.To])=GoalAim;
+                    Open.Push(NextCost,Passage.To);
+                } else {
+                    Open.Push(NextCost+Distance(Passage.ToX,Passage.ToZ,GoalAim.X,GoalAim.Z),Passage.To);
+                }
+            }
         }
         var End=Reached?GoalPolygon:Closest;
         var EndPoint=Reached?GoalAim:this.Clamp(End,GoalX,GoalZ);
@@ -231,6 +251,21 @@ public sealed partial class NavMesh {
         Gates.Reverse();
         Route=new NavRoute(this.Straighten(Corridor,Gates,Begin,EndPoint),!Reached);
         return true;
+    }
+    /// <summary>近道で区切った回廊を、1 区間ずつ折れ線にしてつなぐ。近道の両端は、必ず通る。</summary>
+    private List<Logical.Vector3> Straighten(List<int>Corridor,List<int>Gates,(long X,long Z)Begin,(long X,long Z)End){
+        List<Logical.Vector3>Points=[];
+        var First=0;
+        for(var Index=0;Index<Gates.Count;Index++){
+            if(Gates[Index]>=0){ continue; }
+            var Passage=this.PassageArray[~Gates[Index]];
+            this.Pull(Points,Corridor.GetRange(First,Index+1-First),Gates.GetRange(First,Index-First),Begin,(Passage.FromX,Passage.FromZ));
+            Begin=(Passage.ToX,Passage.ToZ);
+            First=Index+1;
+            AddPoint(Points,this.ToWorld(Begin.X,Begin.Z,this.PolygonArray[Corridor[First]].Y));
+        }
+        this.Pull(Points,Corridor.GetRange(First,Corridor.Count-First),Gates.GetRange(First,Gates.Count-First),Begin,End);
+        return Points;
     }
     /// <summary>
     /// 点<paramref name="Px"/>,<paramref name="Pz"/>から境を通って点<paramref name="Gx"/>,<paramref name="Gz"/>へ行く最短の折れ線が、境を横切る点(境の線分の上)。
@@ -263,12 +298,11 @@ public sealed partial class NavMesh {
     /// 回廊の境を、出発点から目的地へ引っ張って、角だけの折れ線にする(Mikko Mononen の simple stupid funnel)。座標はサブ単位の整数なので、面積の符号の判定は厳密。
     /// 面積の符号は Detour の dtTriArea2D と同じで、軸は R が右、F が上(数学の向き。+R へ進むとき、左は +F の側)。歩く向きに対して左・右の端を境から決める。
     /// </summary>
-    private List<Logical.Vector3> Straighten(List<int>Corridor,List<int>Gates,(long X,long Z)Begin,(long X,long Z)End){
-        List<Logical.Vector3>Points=[];
+    private void Pull(List<Logical.Vector3>Points,List<int>Corridor,List<int>Gates,(long X,long Z)Begin,(long X,long Z)End){
         var Last=Corridor[^1];
         if(Gates.Count==0){
             AddPoint(Points,this.ToWorld(End.X,End.Z,this.PolygonArray[Last].Y));
-            return Points;
+            return;
         }
         var Total=Gates.Count+2;
         var LeftX=new long[Total];
@@ -348,7 +382,6 @@ public sealed partial class NavMesh {
             }
         }
         AddPoint(Points,this.ToWorld(End.X,End.Z,Height[Total-1]));
-        return Points;
     }
     /// <summary>同じ点が続くときは足さない(最後の境が折れ線の最後の点と重なる場合)。</summary>
     private static void AddPoint(List<Logical.Vector3>Points,Logical.Vector3 Point){

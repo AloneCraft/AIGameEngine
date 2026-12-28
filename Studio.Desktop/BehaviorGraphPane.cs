@@ -37,19 +37,20 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     }
     private sealed class Card(string Node):ContentControl{
         internal readonly string Node=Node;
-        internal readonly Border Frame=new(){BorderThickness=new Thickness(1),Padding=new Thickness(3,2,3,2)};
+        internal readonly Border Frame=new(){BorderThickness=new Thickness(1),Padding=new Thickness(8,6)};
         internal readonly TextBlock Running=new(){Text="実行中",Foreground=Ui.Brush("UiWarn"),Visibility=Visibility.Collapsed};
         internal string Label="";
         internal Ellipse? Port;
     }
 
-    private readonly ComboBox Graphs=new(){MinWidth=120},Entities=new(){MinWidth=90,Visibility=Visibility.Collapsed};
-    private readonly StackPanel Words=new(){Orientation=Orientation.Horizontal,Spacing=UiScale.Gap},Side=new(){Spacing=UiScale.Gap};
+    private readonly ComboBox Graphs=new(){MinWidth=160},Entities=new(){MinWidth=110,Visibility=Visibility.Collapsed};
+    private readonly StackPanel Side=new(){Spacing=UiScale.Gap};
     private readonly Canvas Board=new(){Background=Ui.Brush("UiVoid"),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
     private readonly ScrollViewer View;
     private readonly ColumnDefinition SideColumn=new();
-    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(1)};
-    private readonly Button UndoButton,RedoButton;
+    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6,4)};
+    private readonly Button AddNodeButton,UndoButton,RedoButton;
+    private readonly Flyout AddNodeFlyout;
     private readonly List<Field> Fields=[];
     private readonly Dictionary<string,Card> Cards=[];
     private IReadOnlyDictionary<string,BehaviorPlace> Places=new Dictionary<string,BehaviorPlace>();
@@ -82,29 +83,50 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         AutomationProperties.SetLiveSetting(this.Message,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         this.UndoButton=Ui.IconButton("undo","元に戻す（Ctrl+Z）",()=>this.Run(static Editing=>Editing.Undo()));
         this.RedoButton=Ui.IconButton("redo","やり直す（Ctrl+Y）",()=>this.Run(static Editing=>Editing.Redo()));
-        foreach(var Shape in BehaviorNodeShape.All){
-            var Button=Ui.Button(Icons[Shape.Word],Shape.Label,()=>this.Add(Shape));
-            AutomationProperties.SetName(Button,"足す "+Shape.Label);
-            ToolTipService.SetToolTip(Button,$"{Shape.Label}（{Shape.Word}）を足す。選んだノードの下につなぐ");
-            this.Words.Children.Add(Button);
+
+        // 12 個のノード種類をカテゴリ別のフラットメニューに集約し、2 段目パレットをなくしてキャンバスを広げる。
+        var Menu=new StackPanel{Spacing=UiScale.Gap,MinWidth=UiScale.Size(220)};
+        this.AddNodeFlyout=Ui.Flyout(Menu);
+        void AddCategory(string Title,params string[] Words){
+            if(Menu.Children.Count>0){Menu.Children.Add(Ui.Divider());}
+            Menu.Children.Add(new TextBlock{Text=Title,Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,Margin=new Thickness(6,2)});
+            foreach(var Shape in BehaviorNodeShape.All.Where(S=>Words.Contains(S.Word))){
+                var Item=Ui.Button(Icons[Shape.Word],Shape.Label,()=>{
+                    this.AddNodeFlyout.Hide();
+                    this.Add(Shape);
+                });
+                Item.Style=Ui.Style("UiMenuItem");
+                AutomationProperties.SetName(Item,"足す "+Shape.Label);
+                ToolTipService.SetToolTip(Item,$"{Shape.Label}（{Shape.Word}）を足す。選んだノードの下につなぐ");
+                Menu.Children.Add(Item);
+            }
         }
-        var Top=new Grid{ColumnSpacing=UiScale.Gap,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1)};
+        AddCategory("制御","Sequence","Selector","Parallel");
+        AddCategory("条件・装飾","Condition","Repeat","Invert","Cooldown","Timeout");
+        AddCategory("行動・値","Do","Wait","Set","Graph");
+
+        this.AddNodeButton=Ui.PrimaryButton("plus","ノードを足す");
+        AutomationProperties.SetName(this.AddNodeButton,"ノードを足す");
+        ToolTipService.SetToolTip(this.AddNodeButton,"選んだノードの下に新しいノードを追加");
+        this.AddNodeButton.Click+=(_,_)=>this.AddNodeFlyout.ShowAt(this.AddNodeButton);
+
+        var Top=new Grid{ColumnSpacing=UiScale.Gap,Background=Ui.Brush("UiPanel"),Padding=new Thickness(4)};
         Put(Top,this.Graphs,GridLength.Auto);
+        Put(Top,this.AddNodeButton,GridLength.Auto);
         Put(Top,this.UndoButton,GridLength.Auto);
         Put(Top,this.RedoButton,GridLength.Auto);
         Put(Top,this.Entities,GridLength.Auto);
-        // 狭い時は、横に送って全部の種類を選べるようにする。
-        var Palette=new ScrollViewer{Content=this.Words,HorizontalScrollMode=ScrollMode.Enabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollMode=ScrollMode.Disabled};
         this.View=new(){Content=this.Board,HorizontalScrollMode=ScrollMode.Enabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var Middle=new Grid{ColumnSpacing=UiScale.Gap};
         Put(Middle,this.View,new(1,GridUnitType.Star));
         Middle.ColumnDefinitions.Add(this.SideColumn);
-        var SideView=new ScrollViewer{Content=this.Side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1)};
+        var SideView=new ScrollViewer{Content=this.Side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.Brush("UiPanel"),Padding=new Thickness(6)};
         Grid.SetColumn(SideView,1);
         Middle.Children.Add(SideView);
-        var All=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiPanel")};
-        foreach(var Height in new[]{GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){All.RowDefinitions.Add(new(){Height=Height});}
-        foreach(var (Part,Row) in new (FrameworkElement,int)[]{(Top,0),(Palette,1),(Middle,2),(this.Message,3)}){
+        var All=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
+        foreach(var Height in new[]{GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){All.RowDefinitions.Add(new(){Height=Height});}
+        var MessageBar=new Border{Background=Ui.Brush("UiPanel"),Child=this.Message};
+        foreach(var (Part,Row) in new (FrameworkElement,int)[]{(Top,0),(Middle,1),(MessageBar,2)}){
             Grid.SetRow(Part,Row);
             All.Children.Add(Part);
         }
