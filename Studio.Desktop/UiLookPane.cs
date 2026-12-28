@@ -53,11 +53,11 @@ internal sealed partial class UiLookPane:UserControl{
         this.ShowState();
         return null;
     }
-    /// <summary>保存していない見た目を捨てる。次に開く時は、ファイルを読み直す。</summary>
+    /// <summary>保存していない見た目を捨てて、ファイルを読み直す。</summary>
     internal void DiscardUnsaved(){
         this.Editors.Clear();
-        this.GameRoot=null;
-        this.ShowState();
+        this.LoadLook();
+        this.ShowValues(Named);
     }
     internal UiLookEditor? Editing{
         get{
@@ -106,8 +106,8 @@ internal sealed partial class UiLookPane:UserControl{
         Grid.SetColumn(SideView,1);
         Middle.Children.Add(SideView);
         var All=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
-        foreach(var Height in new[]{GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){All.RowDefinitions.Add(new(){Height=Height});}
-        foreach(var (Part,Row) in new (FrameworkElement,int)[]{(Top,0),(Middle,1),(new Border{Background=Ui.Brush("UiPanel"),Child=this.Message},2)}){
+        foreach(var Height in new[]{GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){All.RowDefinitions.Add(new(){Height=Height});}
+        foreach(var (Part,Row) in new (FrameworkElement,int)[]{(Top,0),(this.InitializeView(),1),(Middle,2),(new Border{Background=Ui.Brush("UiPanel"),Child=this.Message},3)}){
             Grid.SetRow(Part,Row);
             All.Children.Add(Part);
         }
@@ -362,8 +362,15 @@ internal sealed partial class UiLookPane:UserControl{
                 var Copy=Path.Combine(this.WorkFolder,"now.cgeuitheme");
                 File.WriteAllBytes(Copy,Editing.Document.Current);
                 if(this.Picture.Source is null){this.Say("絵を撮っています。");}
-                var Result=await UiPreviewRunner.Shoot(Engine,Root,Screen,Copy,"",this.CanvasSize,this.WorkFolder,CancellationToken.None);
-                if(Result.Picture.Length>0){
+                var View=this.CurrentView();
+                var Selected="";
+                if(View.State.Length>0){Selected=this.Chosen??"";}
+                var Result=await UiPreviewRunner.Shoot(Engine,Root,Screen,Copy,Selected,this.CanvasSize,this.WorkFolder,CancellationToken.None,View);
+                if(Result.Frames.Count>0){
+                    await this.ShowPlayed(Result.Frames);
+                    this.Parts=Result.Parts;
+                    this.MarkSelection();
+                }else if(Result.Picture.Length>0){
                     var Bitmap=new BitmapImage();
                     using(var Stream_=File.OpenRead(Result.Picture)){await Bitmap.SetSourceAsync(Stream_.AsRandomAccessStream());}
                     this.Picture.Source=Bitmap;
@@ -372,7 +379,7 @@ internal sealed partial class UiLookPane:UserControl{
                     this.MarkSelection();
                 }
                 if(Result.Messages.Count>0){this.Say(string.Join("\n",Result.Messages),Wrong:true);}
-                else if(this.Message.Text=="絵を撮っています。"){this.Say("");}
+                else if(this.Message.Text is "絵を撮っています。" or "動きを撮っています。"){this.Say("");}
                 this.Shot?.Invoke(Result);
             }while(this.Again);
         }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException){
@@ -404,6 +411,7 @@ internal sealed partial class UiLookPane:UserControl{
         if(this.Editing?.Document.Find("rules",Target) is null){this.Say(Target+" の値は、まだ見た目ファイルにありません。");}
         this.ShowValues(Target);
         this.MarkSelection();
+        if(this.State_.SelectedIndex>0){this.Refresh();}
     }
     private void MarkSelection(){
         this.ShowHandles();

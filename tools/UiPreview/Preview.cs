@@ -16,6 +16,7 @@ internal sealed partial class SampleValues:IUiValues {
     private const int Rows=3;
     private readonly HashSet<string>Numbers=new(StringComparer.Ordinal);
     private readonly HashSet<string>Flags=new(StringComparer.Ordinal);
+    private readonly HashSet<string>Enables=new(StringComparer.Ordinal);
     [GeneratedRegex(@"\{[^{}.]+\.([^{}]+)\}")]private static partial Regex Binding();
     internal SampleValues(UiJsonNode?Screen){ if(Screen is not null){ this.Scan("",Screen); } }
     private void Scan(string Name,UiJsonNode Node){
@@ -24,13 +25,18 @@ internal sealed partial class SampleValues:IUiValues {
         if(Node.Kind!=JsonValueKind.String){ return; }
         foreach(Match Found in Binding().Matches(Node.Text)){
             var Member=Found.Groups[1].Value;
-            if(Name=="visible"||Name=="enabled"){ this.Flags.Add(Member); }
+            if(Name=="visible"||Name=="enabled"){
+                this.Flags.Add(Member);
+                if(Name=="enabled"){ this.Enables.Add(Member); }
+            }
             else if(Name is "value" or "max" or "sort"||Found.Value!=Node.Text){ this.Numbers.Add(Member); }
         }
     }
+    /// <summary>真なら、押せるかどうかの値を全部偽にする。無効の見た目を映すため。</summary>
+    public bool IsDisabled { get;init; }
     public IReadOnlyList<UiRow>?RowsOf(string Type)=>[.. Enumerable.Range(1,Rows).Select(static Number=>new UiRow(Number,1U))];
     public UiValue Read(string Type,string Member,UiRow?Row){
-        if(this.Flags.Contains(Member)){ return UiValue.Flag(true); }
+        if(this.Flags.Contains(Member)){ return UiValue.Flag(!(this.IsDisabled&&this.Enables.Contains(Member))); }
         if(!this.Numbers.Contains(Member)){ return UiValue.Words(Member); }
         if(Member.StartsWith("最大",StringComparison.Ordinal)){ return UiValue.Whole(100); }
         return UiValue.Whole(60+(Row?.Number??0));
@@ -38,6 +44,8 @@ internal sealed partial class SampleValues:IUiValues {
 }
 /// <summary>
 /// 環境変数で指された画面を、本物の描画器で出す。<c>UI_PREVIEW_ROOT</c> はゲームのフォルダー、<c>UI_PREVIEW_SCREEN</c> と <c>UI_PREVIEW_LOOK</c> は、そこからの道。
+/// <c>UI_PREVIEW_STATE</c> は選んでいる部品の状態（<c>selected</c>、<c>hover</c>、<c>pressed</c>、<c>disabled</c>、<c>open</c>）、
+/// <c>UI_PREVIEW_TIME</c> は画面を開いてからの秒数（空なら、動きが終わった姿）、<c>UI_PREVIEW_PLAY</c> は時間を進めながら映す秒数。
 /// <c>UI_PREVIEW_PATH</c> は開いている下位メニュー、<c>UI_PREVIEW_SELECTED</c> は選んでいる部品の名前、<c>UI_PREVIEW_CANVAS</c> はドット絵の画面の大きさ（<c>256x240</c>）。
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
@@ -48,6 +56,12 @@ internal struct PreviewDraw:IWorldSystem {
     private static UiMenu?Menu;
     private static UiScreenMeasure?Measure;
     private static bool Loaded,Reported;
+    private static UiMotion?Motion;
+    private static int Frame;
+    /// <summary>撮り始めるまでの、描画器が落ち着くのを待つフレーム数。<c>UiPreviewRunner</c> と合わせる。</summary>
+    private const int Warmup=20;
+    private const float Step=1f/60f;
+    private static float?Seconds(string Name)=>float.TryParse(Of(Name),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var Value)?Value:null;
     /// <summary>Studio が読む出力。部品の名前は日本語なので、UTF-8 で書く。</summary>
     private static readonly TextWriter Out=new StreamWriter(Console.OpenStandardOutput(),new System.Text.UTF8Encoding(false)){AutoFlush=true};
     private static string Word(UiKind Kind)=>char.ToLowerInvariant(Kind.ToString()[0])+Kind.ToString()[1..];
@@ -74,15 +88,42 @@ internal struct PreviewDraw:IWorldSystem {
         var Size=new Vector2(Surface.SurfaceWidth,Surface.SurfaceHeight)/Scale;
         if(Ui.Canvas is{ }Dots){ Size=new(Dots.Width,Dots.Height); }
         Measure??=new UiScreenMeasure(Ui);
-        var At=Menu.Settle(new(Of("UI_PREVIEW_PATH"),Of("UI_PREVIEW_SELECTED")));
+        var Wanted=Of("UI_PREVIEW_STATE");
+        var Chosen=Of("UI_PREVIEW_SELECTED");
+        var Path=Of("UI_PREVIEW_PATH");
+        if(Wanted=="open"){ Path=Chosen; }
+        var At=Menu.Settle(new(Path,Chosen));
+        var Key=Menu.Chosen(At)?.Key??"";
+        var (Hovered,Pressed)=("","");
+        if(Wanted=="hover"){ Hovered=Key; }
+        if(Wanted=="pressed"){ Pressed=Key; }
+        var Play=Seconds("UI_PREVIEW_PLAY");
+        var Time=Seconds("UI_PREVIEW_TIME");
+        if(Play is{ }Length){ Time=Math.Clamp((++Frame-Warmup)*Step,0f,Length); }
+        if(Time is{ }Now){ At=At with { RevealSeconds=Now }; }
         var Layout=UiMenuLayout.Create(Menu,At,Size,Measure);
         if(!Reported){
             Reported=true;
             foreach(var Layer in Layout.Layers){ Report(Layer,Scale,Origin); }
         }
         var Draws=new List<UiDraw>();
-        UiMenuPainter.Paint(Menu,At,Layout,"","",Measure,Draws);
-        if(UiMenuPainter.BackdropOf(Menu) is { }Stain){ Ui.Add(in Stain,0); }
+        var Clock=default(UiClock);
+        if(Time is{ }Elapsed){
+            Clock=new(UiClock.From(Elapsed));
+            if(Motion is null){
+                // 状態を指した時は、開き終えた画面がふだんの姿から変わる所を映す。指さなければ、画面が開く所を映す。
+                var HasState=Wanted.Length>0;
+                Motion=new(HasState);
+                var Usual=At;
+                if(Wanted=="selected"){ Usual=At with { Selected="",Row=null }; }
+                UiMenuPainter.Paint(Menu,Usual,Layout,"","",Measure,new List<UiDraw>(),default,Motion);
+                for(var Passed=Step;Play is null&&Passed<Elapsed;Passed+=Step){
+                    UiMenuPainter.Paint(Menu,At,Layout,Hovered,Pressed,Measure,new List<UiDraw>(),new(UiClock.From(Passed)),Motion);
+                }
+            }
+        }
+        UiMenuPainter.Paint(Menu,At,Layout,Hovered,Pressed,Measure,Draws,Clock,Motion);
+        if(UiMenuPainter.BackdropOf(Menu,Motion) is { }Stain){ Ui.Add(in Stain,0); }
         foreach(var Part in Ui.Mesh.Build([new(Menu.Document.Root.Name,Draws)],Scale,Origin,Ui.Canvas is not null)){ Ui.Add(Part,0); }
         Ui.Mesh.Flush(Surface.UpdateTextureRegion);
     }
@@ -105,7 +146,7 @@ internal struct PreviewDraw:IWorldSystem {
             return null;
         }
         var Result=new UiMenu(Document,Style);
-        Result.Refresh(new SampleValues(Json));
+        Result.Refresh(new SampleValues(Json){ IsDisabled=Of("UI_PREVIEW_STATE")=="disabled" });
         return Result;
     }
 }

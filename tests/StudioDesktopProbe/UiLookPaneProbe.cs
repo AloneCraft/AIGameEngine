@@ -90,6 +90,7 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
         Check(File.ReadAllText(LookFile)==Before,"元に戻して保存すると元の字になる");
         await this.Idle();
         await this.CheckPoints(Pane);
+        await this.CheckView(Pane);
     }
     /// <summary>多角形の点を移す、足す、消す。つまみを引くマウスの操作は、この試験では行わない。</summary>
     private async Task CheckPoints(DependencyObject Pane){
@@ -107,6 +108,36 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
         Check(!(bool)Call(Pane,"RemovePoint",[typeof(int)],2)!&&this.Text(Pane).Contains("[0.25, 1.5]",StringComparison.Ordinal),"3 点より少なくはできない");
         Call(Pane,"DiscardUnsaved",[]);
         await this.Idle();
+    }
+    /// <summary>状態、時刻、再生で絵が撮れる。押せる項目がある一覧の画面で確かめる。</summary>
+    private async Task CheckView(DependencyObject Pane){
+        var Picture=this.Named<Image>("画面の絵");
+        this.Named<ComboBox>("映す画面").SelectedItem="Assets/UI/一段目の一覧.cgeui";
+        this.Named<ComboBox>("直す見た目ファイル").SelectedItem="Assets/UI/灯守.cgeuitheme";
+        await this.Idle();
+        await this.Save("list");
+        var Parts=(System.Collections.IEnumerable)Pane.GetType().GetField("Parts",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(Pane)!;
+        var Items=Parts.Cast<object>().Where(static Item=>Item.ToString()!.Contains("Kind = item",StringComparison.Ordinal)).Select(static Item=>(string)Item.GetType().GetProperty("Name")!.GetValue(Item)!).ToArray();
+        Check(Items.Length>1,"一覧の項目が "+Items.Length+" 個ある");
+        Call(Pane,"Select",[typeof(string)],Items[1]);
+        this.Named<ComboBox>("選んでいる部品の状態").SelectedItem="選んでいる";
+        await this.Idle();
+        await this.Save("selected");
+        this.Named<TextBox>("画面を開いてからの秒数").Text="0.05";
+        Call(Pane,"Reshoot",[]);
+        await this.Idle();
+        await this.Save("time");
+        this.Named<TextBox>("画面を開いてからの秒数").Text="";
+        this.Named<ComboBox>("選んでいる部品の状態").SelectedItem="ふだん";
+        await this.Idle();
+        Call(Pane,"Play",[]);
+        await this.Idle();
+        var Seen=new HashSet<object>(ReferenceEqualityComparer.Instance);
+        for(var Index=0;Index<30;Index++){
+            if(Picture.Source is { } Source){Seen.Add(Source);}
+            await Task.Delay(100);
+        }
+        Check(Seen.Count>3,"再生で絵が切り替わる（"+Seen.Count+" 枚を見た）");
     }
     private bool Has(string Name)=>Descendants(this.Page).OfType<Border>().Any(Item=>AutomationProperties.GetName(Item)==Name);
     private string Text(DependencyObject Pane){
