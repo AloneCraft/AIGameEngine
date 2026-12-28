@@ -255,6 +255,14 @@ public sealed class IncrementalGameCompiler {
             Assert.Contains(Made.Diagnostics,Item=>Item is {IsError:true,Id:"CS0103",Line:1});
         }
         {
+            //離れた所の誤りも、全体を作ったときと同じだけ知らせる
+            var Bad=Whole("static int F()=>Missing;public static string Run(){\nint X=\"字\";return F().ToString();}");
+            Compiler.SetSource("C:/T.cs",Bad);
+            var Made=Compiler.Compile(Quick:true).Diagnostics.Where(Item=>Item.IsError).ToHashSet();
+            Assert.Equal(2,Made.Count);
+            Assert.Equal(Compiler.Compile().Diagnostics.Where(Item=>Item.IsError).ToHashSet(),Made);
+        }
+        {
             Compiler.SetSource("C:/T.cs",Whole("static int F()=>7;public static string Run()=>F().ToString();"));
             var Made=Compiler.Compile(Quick:true);
             Assert.NotNull(Made.Delta);

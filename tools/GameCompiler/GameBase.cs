@@ -22,8 +22,8 @@ internal sealed class GameBase(CSharpCompilation Compilation,byte[] Assembly,byt
 
     /// <summary>違いの書き出しに使う表を、先に作る。</summary>
     internal void Ready()=>this.Start??=this.Open();
-    /// <returns>違い。中身だけの違いで表せないか、作れなければ null。そのときは全体を作る。</returns>
-    internal (GameDelta Delta,EmitDifferenceResult Result)? Difference(CSharpCompilation Now,Func<SyntaxTree,bool> Written,CancellationToken Token){
+    /// <returns>違い。中身だけの違いで表せないか、作れなければ null。そのときは全体を作る。C# に誤りがあれば、違いは空で、結果に誤りが入る。</returns>
+    internal (GameDelta? Delta,EmitDifferenceResult Result)? Difference(CSharpCompilation Now,Func<SyntaxTree,bool> Written,CancellationToken Token){
         try{return this.Emit(Now,Written,Token);}
         catch(Exception Error)when(Error is not (OperationCanceledException or OutOfMemoryException)){
             // 書き出せない違いの一部は、結果ではなく例外で届く。利用者の C# の誤りではない。
@@ -31,16 +31,23 @@ internal sealed class GameBase(CSharpCompilation Compilation,byte[] Assembly,byt
             return null;
         }
     }
-    private (GameDelta Delta,EmitDifferenceResult Result)? Emit(CSharpCompilation Now,Func<SyntaxTree,bool> Written,CancellationToken Token){
+    private (GameDelta? Delta,EmitDifferenceResult Result)? Emit(CSharpCompilation Now,Func<SyntaxTree,bool> Written,CancellationToken Token){
         if(MethodEdits.Find(this.Compilation,Now,Written,Token) is not { } Edits){return null;}
         this.Ready();
         using var Metadata=new MemoryStream();
         using var Code=new MemoryStream();
         using var Lines=new MemoryStream();
         var Result=Now.EmitDifference(this.Start!,Edits,static _=>false,Metadata,Code,Lines,Token);
-        // 誤りがあれば、全体を作るときに、ほかの誤りと合わせて知らせる。
+        // 変わったのは中身だけなので、誤りも変わった中身にしかない。全体を作っても同じ誤りになる。
+        if(!Result.Success&&IsMistake(Now,Written,Result,Token)){return (null,Result);}
         if(!Result.Success||this.AddsStorage(Metadata.ToArray())){return null;}
         return (new(Metadata.ToArray(),Code.ToArray(),Lines.ToArray()),Result);
+    }
+    /// <summary>書き出せない理由が、どれも利用者の C# の誤りか。違いの書き出しだけの都合なら、全体は作れる。</summary>
+    private static bool IsMistake(CSharpCompilation Now,Func<SyntaxTree,bool> Written,EmitDifferenceResult Result,CancellationToken Token){
+        var Errors=Result.Diagnostics.Where(static Item=>Item.Severity==DiagnosticSeverity.Error).ToArray();
+        return Errors.Length>0&&Errors.All(Item=>Item.Location.SourceTree is { } Tree&&Written(Tree)&&
+            Now.GetSemanticModel(Tree).GetDiagnostics(Item.Location.SourceSpan,Token).Any(Found=>Found.Id==Item.Id&&Found.Location==Item.Location));
     }
     /// <summary>
     /// 前からある型に、値の置き場が増えたか。型の引数や <c>field</c> を中身から使い始めると増える。

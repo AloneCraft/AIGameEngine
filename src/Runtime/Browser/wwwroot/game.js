@@ -65,7 +65,11 @@ async function start() {
     const surface = canvas.getContext("webgpu");
     const format = navigator.gpu.getPreferredCanvasFormat();
     surface.configure({device, format, alphaMode: "opaque"});
+    // ブラウザー版 Studio の「実行」では、ゲームを始める前に、変わったメソッドだけを当てる。
+    const live=globalThis.aigeLive;
+    if(live) dotnet.withEnvironmentVariable("DOTNET_MODIFIABLE_ASSEMBLIES","debug");
     const runtime = await dotnet.create();
+    if(live) await live.prepare(runtime);
     const api = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).CSharpGameEngine.Runtime.Browser.BrowserGame;
     const module = device.createShaderModule({code: await (await fetch("./scene.wgsl")).text()});
     const objectLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{}}]});

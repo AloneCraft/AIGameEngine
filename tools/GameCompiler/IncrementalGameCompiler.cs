@@ -57,6 +57,8 @@ public sealed class IncrementalGameCompiler {
     private CSharpCompilation? Complete;
     /// <summary>最後に全体を書き出した版。</summary>
     private GameBase? Base;
+    /// <summary><see cref="Adopt"/> で受け取った版。</summary>
+    private GameBase? Adopted;
 
     public IncrementalGameCompiler(GameCompileSettings Settings){
         this.Settings=Settings;
@@ -119,8 +121,13 @@ public sealed class IncrementalGameCompiler {
         this.Driver=this.Driver.RunGeneratorsAndUpdateCompilation(this.Compilation,out var Whole,out var FromGenerators,Token);
         this.Complete=(CSharpCompilation)Whole;
         var Generated=Clock.Elapsed;
-        if(Quick&&!FromGenerators.Any(Item=>Item.Severity==DiagnosticSeverity.Error)&&this.Base?.Difference(this.Complete,Tree=>this.Trees.ContainsKey(Tree.FilePath),Token) is var (Delta,Difference)){
-            return new(this.Base.Assembly,this.Base.Symbols,Report(FromGenerators.Concat(Difference.Diagnostics)),Generated,Clock.Elapsed-Generated){Delta=Delta};
+        if(Quick&&!FromGenerators.Any(Item=>Item.Severity==DiagnosticSeverity.Error)){
+            foreach(var From in new[]{this.Base,this.Adopted}.OfType<GameBase>().Distinct()){
+                if(From.Difference(this.Complete,Tree=>this.Trees.ContainsKey(Tree.FilePath),Token) is var (Delta,Difference)){
+                    if(Delta is null){return new([],[],Report(FromGenerators.Concat(Difference.Diagnostics)),Generated,Clock.Elapsed-Generated);}
+                    return new(From.Assembly,From.Symbols,Report(FromGenerators.Concat(Difference.Diagnostics)),Generated,Clock.Elapsed-Generated){Delta=Delta};
+                }
+            }
         }
         using var Assembly=new MemoryStream();
         using var Symbols=new MemoryStream();
@@ -128,12 +135,26 @@ public sealed class IncrementalGameCompiler {
         var Found=Report(FromGenerators.Concat(Done.Diagnostics));
         // 生成器のエラーは Emit の成否に入らないので、合わせて判断する。
         if(!Done.Success||Found.Any(Item=>Item.IsError)){return new([],[],Found,Generated,Clock.Elapsed-Generated);}
-        this.Base?.Dispose();
+        if(this.Base!=this.Adopted){this.Base?.Dispose();}
         this.Base=null;
         var (Bytes,Lines)=(Assembly.ToArray(),Symbols.ToArray());
         // 最適化した dll には、.NET が違いを当てさせない。
         if(this.Settings.Options.OptimizationLevel==OptimizationLevel.Debug){this.Base=new(this.Complete,Bytes,Lines);}
         return new(Bytes,Lines,Found,Generated,Clock.Elapsed-Generated);
+    }
+
+    /// <summary>
+    /// 今の入力から前に作った dll を、最後に全体を書き出した版とする。全体を書き出さずに、次から違いだけを作れる。
+    /// 後で全体を書き出しても残すので、元に戻す編集は、いつも違いだけで作れる。
+    /// 同じ設定と、同じ名前の同じ入力から作った dll でなければならない。
+    /// </summary>
+    public ImmutableArray<GameDiagnostic> Adopt(byte[] Assembly,CancellationToken Token=default){
+        this.Driver=this.Driver.RunGeneratorsAndUpdateCompilation(this.Compilation,out var Whole,out var FromGenerators,Token);
+        this.Complete=(CSharpCompilation)Whole;
+        this.Base?.Dispose();
+        this.Adopted?.Dispose();
+        this.Base=this.Adopted=new(this.Complete,Assembly,[]);
+        return Report(FromGenerators);
     }
 
     /// <summary>違いの書き出しに使う表を、先に作る。</summary>

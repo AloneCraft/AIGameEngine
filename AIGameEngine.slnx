@@ -96,6 +96,8 @@
   <Project Path="tests/粒のテスト/粒のテスト.csproj" />
   <Project Path="tests/UnrealImportのテスト/UnrealImportのテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
+  <Project Path="tools/BrowserCompiler/BrowserCompiler.csproj" />
+  <Project Path="tools/BrowserLiveUpdate/BrowserLiveUpdate.csproj" />
   <Project Path="tools/Cge/Cge.csproj" />
   <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />
   <Project Path="tools/GameCompiler/GameCompiler.csproj" />

@@ -212,7 +212,7 @@ dotnet $h profile Walk
 
 ## 対応範囲と再検証
 
-- Windows ホストのビルド先は `build GAME Windows`、`build GAME Android`、`build GAME Browser` から選択する。自動試遊は Windows 版。ブラウザーや実機の操作、音や遊び心地は別途確認する。
+- Windows ホストのビルド先は `build GAME Windows`、`build GAME Android`、`build GAME Browser` から選択する。`browser-kit GAME` は、[ブラウザー版 Studio の「実行」](../../エディタ/ブラウザー版/lv2.md)に要る束を作る。自動試遊は Windows 版。ブラウザーや実機の操作、音や遊び心地は別途確認する。
 - MCP では `game_context`、`review_game_changes`、`apply_game_changes`、`play_game_scenario`、`profile_game` に対象の `name` を渡す。Studio における作業コピーの破棄後はコピー内の証拠も残らないため、採用版を再検証する。
 - [共通ハーネス用の設定](../../../tools/GameHarness/accept.json) は `aih accept --project . --config tools/GameHarness/accept.json` でビルドと編集試験を行う。単独では Debug ビルド後に `python -B tests/game_harness_smoke.py` を実行する。
 - 画像付きの回帰試験は `python -B tests/game_harness_smoke.py --play --assets <素材ライブラリ>`。専用のゲームを作り、無入力で移動条件だけが不合格になることと、クリック入力で合格することを確かめる。試験用のゲームと証拠は `.artifacts/verification` に残る。

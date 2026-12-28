@@ -90,6 +90,20 @@ public sealed partial class BrowserFilesPane:UserControl {
         this.Status.Text="再読込しました。";
     });
 
+    /// <summary>開いているファイルのプロジェクト。</summary>
+    internal string? CurrentProject{
+        get{
+            if(this.Current is { } Doc&&Doc.Path.IndexOf('/') is >0 and var End){return Doc.Path[..End];}
+            return null;
+        }
+    }
+    /// <summary>実行の前に、編集中のファイルを保存する。ほかの操作の途中か、保存に失敗したときは false。</summary>
+    internal async Task<bool> SaveForPlay(){
+        if(this.Busy||!this.Initialized){return false;}
+        await this.Run(this.SavePending);
+        return !this.Unsaved;
+    }
+
     private async Task SavePending(){
         if(this.Current is not { } Doc||this.Editor.Text==this.DisplayedText){return;}
         var Eol=Doc.Text.Contains("\r\n",StringComparison.Ordinal)?"\r\n":"\n";
