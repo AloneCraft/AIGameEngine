@@ -442,6 +442,10 @@ dotnet run --project tools/統計庫 -- 内訳を取り込む
 ```
 
 ```bash
+dotnet run --project tools/統計庫 -- 出来事を取り込む
+```
+
+```bash
 dotnet run --project tools/統計庫 -- 全国を作る
 ```
 
@@ -455,6 +459,18 @@ dotnet run --project tools/統計庫 -- 答える 一宮市 1868
 
 ```bash
 dotnet run --project tools/統計庫 -- 内訳を答える 一宮市 1960
+```
+
+生まれた人、亡くなった人、結婚、離婚の件数と寿命も、どの市町村、どの年でも答える。
+
+```bash
+dotnet run --project tools/統計庫 -- 出来事を答える 一宮市 1960
+```
+
+世帯の数と所得は、次の命令で聞く。
+
+```bash
+dotnet run --project tools/統計庫 -- 世帯と所得を答える 一宮市 1960
 ```
 
 取り込んだ後の「作る」「比べる」「書き出す」「問い合わせる」には、保管場所はいらない。日々の作業では、環境変数を外しておく。

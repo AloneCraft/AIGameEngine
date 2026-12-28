@@ -13,6 +13,8 @@
     <EmbeddedResource Include="作る.sql" LogicalName="作る.sql" />
     <EmbeddedResource Include="埋める.sql" LogicalName="埋める.sql" />
     <EmbeddedResource Include="出入り.sql" LogicalName="出入り.sql" />
+    <EmbeddedResource Include="出来事.sql" LogicalName="出来事.sql" />
+    <EmbeddedResource Include="世帯と所得.sql" LogicalName="世帯と所得.sql" />
     <EmbeddedResource Include="全国.sql" LogicalName="全国.sql" />
     <EmbeddedResource Include="全国の和.sql" LogicalName="全国の和.sql" />
     <EmbeddedResource Include="長い年.sql" LogicalName="長い年.sql" />

@@ -127,6 +127,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
             if(封印した名 is not null){
                 this.窓口を作る(線,帳簿の所,封印した名);
                 new 内訳(ふつうの根,保管の根).作る(線,移り);
+                new 出来事(ふつうの根,保管の根).作る(線,移り);
             }
             庫.実行(線,"detach 一宮;checkpoint");
         }

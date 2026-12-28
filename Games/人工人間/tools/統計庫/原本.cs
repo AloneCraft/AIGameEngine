@@ -78,7 +78,7 @@ internal static class 原本 {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         using var 読=ExcelDataReader.ExcelReaderFactory.CreateBinaryReader(File.OpenRead(所));
         for(var 番=0;番<何枚目;番++){
-            if(!読.NextResult()){ throw new InvalidDataException($"シートが {番+1} 枚しかない"); }
+            if(!読.NextResult()){ throw new ArgumentOutOfRangeException(nameof(何枚目),$"シートが {番+1} 枚しかない"); }
         }
         while(読.Read()){
             // 古い形式は、数を文字ではなく数のまま持つ。元に戻せる、最も短い文字にする。
