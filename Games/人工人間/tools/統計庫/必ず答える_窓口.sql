@@ -107,15 +107,16 @@ with 端 as(select case when 問う年<1920 then 1920 else 問う年-問う年%5
         greatest(coalesce(ln(nullif(a.値,0)/nullif(a.下,0)),0),coalesce(ln(nullif(b.値,0)/nullif(b.下,0)),0)) 下,greatest(coalesce(ln(nullif(a.上,0)/nullif(a.値,0)),0),coalesce(ln(nullif(b.上,0)/nullif(b.値,0)),0)) 上
     from 端 join 必ず.支点 a on a.年=端.前 join 必ず.支点 b on b.年=端.後 and b.地域コード=a.地域コード and b.性=a.性 and b.年齢=a.年齢 join 必ず.支点 t on t.年=a.年 and t.地域コード=a.地域コード and t.性='総数' and t.年齢='総数'),
 昔の幅 as(
-    select 種類,問い,規模の級,下,上 from 必ず.幅 where 種類='市を戦前へ' and 離れ=1950-問う年 or 種類 in('県を昔へ','県の年齢を昔へ','国の年齢を昔へ') and 離れ=1920-問う年 or 種類='市の年齢を昔へ' and 離れ=1980-問う年),
+    select 種類,問い,規模の級,下,上 from 必ず.幅 where 種類='市を戦前へ' and 離れ=1950-問う年 or 種類 in('県の年齢を昔へ','国の年齢を昔へ') and 離れ=1920-問う年 or 種類='市の年齢を昔へ' and 離れ=1980-問う年),
 昔の足し as(
     select v.地域コード,v.性,v.年齢,coalesce(sqrt(sum(w.下*w.下)),0) 下,coalesce(sqrt(sum(w.上*w.上)),0) 上 from 二つ v left join 昔の幅 w
         on w.問い=case when w.種類 like '%年齢%' then 必ず.問い(v.性,v.年齢) else '総数' end
-        and case when w.種類 like '市%' then v.地域コード not like '%000' and w.規模の級=必ず.規模の級(v.地域コード,v.人口) when w.種類='県を昔へ' then v.地域コード<>'00000' when w.種類='県の年齢を昔へ' then v.地域コード like '%000' and v.地域コード<>'00000' else true end
+        and case when w.種類 like '市%' then v.地域コード not like '%000' and w.規模の級=必ず.規模の級(v.地域コード,v.人口) when w.種類='県の年齢を昔へ' then v.地域コード like '%000' and v.地域コード<>'00000' else true end
     where 問う年<1920 group by all),
 答 as(
-    select v.地域コード,v.性,v.年齢,v.値*k.値/t.値 値,v.値/t.値*k.下*exp(-z.下) 下,v.値/t.値*k.上*exp(z.上) 上,'遠い材料' 段,case when v.地域コード='00000' then k.方法||case when 必ず.問い(v.性,v.年齢)<>'総数' then '。男女と年齢は、1920 年の形のまま' else '' end else '1920 年の割合を、その年の全国の人口に掛けた。今の範囲に住んでいた人の数を表す。全国は、'||k.方法 end 方法
-        from 二つ v join 必ず.国の人口 k on k.国='JPN' and k.年=問う年 join 必ず.支点 t on t.地域コード='00000' and t.年=1920 and t.性='総数' and t.年齢='総数' join 昔の足し z on z.地域コード=v.地域コード and z.性=v.性 and z.年齢=v.年齢 where 問う年<1920
+    select v.地域コード,v.性,v.年齢,v.値*動き*k.値/t.値 値,v.値*動き/t.値*k.値*exp(-sqrt(pow(ln(k.値/k.下),2)+z.下*z.下+coalesce(h.下*h.下,0))) 下,v.値*動き/t.値*k.値*exp(sqrt(pow(ln(k.上/k.値),2)+z.上*z.上+coalesce(h.上*h.上,0))) 上,case when 問う年>=1873 and v.地域コード like '%000' then '近い材料' else '遠い材料' end 段,case when v.地域コード='00000' then k.方法||case when 必ず.問い(v.性,v.年齢)<>'総数' then '。男女と年齢は、1920 年の形のまま' else '' end else h.元||'から求めた県の割合を、その年の全国の人口に掛けた。'||case when v.地域コード like '%000' then '' else '県の中の割合は 1920 年のまま。' end||'今の範囲に住んでいた人の数を表す。全国は、'||k.方法 end 方法
+        from 二つ v join 必ず.国の人口 k on k.国='JPN' and k.年=問う年 join 必ず.支点 t on t.地域コード='00000' and t.年=1920 and t.性='総数' and t.年齢='総数' join 昔の足し z on z.地域コード=v.地域コード and z.性=v.性 and z.年齢=v.年齢
+            left join 必ず.昔の割合(問う年) h on h.地域コード=substr(v.地域コード,1,2)||'000' and v.地域コード<>'00000' left join 必ず.昔の節 今 on 今.地域コード=h.地域コード and 今.年=1920,lateral(select coalesce(h.割合/今.割合,1) 動き) where 問う年<1920
     union all
     select 地域コード,性,年齢,値,甲の下,甲の上,段,方法 from 二つ where 問う年>=1920 and 問う年%5=0
     union all
@@ -134,13 +135,13 @@ where k.年=問う年 and k.国<>'JPN';
 
 -- 1 つの地域の答え。番号でも名前でも聞ける。必ず 1 行以上を返し、答えられない時は、そのわけを段と方法に書く。
 create macro 必ず.答える(問う地域,問う年) as table
-with 全部 as(from 必ず.その年の日本(問う年) union all from 必ず.その年の世界(問う年) union all from 必ず.その年の州(問う年)),
-合う as(select 地域コード from 必ず.地域の名 where 地域コード=問う地域 or 地域名=問う地域 or 地域コード='00000' and 問う地域 in('JPN','Japan','全国') union select 国 from 国の番号 where 国<>'JPN' and (国=問う地域 or 国名=問う地域) union select 記号 from 必ず.州 where 記号=問う地域 or 名=問う地域 or 英語名=問う地域 or 規格の記号=問う地域 union select 'WLD' where 問う地域 in('WLD','World','世界','世界全体')),
+with 全部 as(from 必ず.その年の日本(問う年) union all from 必ず.その年の世界(問う年) union all from 必ず.その年の州(問う年) union all from 必ず.その年の旧国(問う年)),
+合う as(select 地域コード from 必ず.地域の名 where 地域コード=問う地域 or 地域名=問う地域 or 地域コード='00000' and 問う地域 in('JPN','Japan','全国') union select 国 from 国の番号 where 国<>'JPN' and (国=問う地域 or 国名=問う地域) union select 記号 from 必ず.州 where 記号=問う地域 or 名=問う地域 or 英語名=問う地域 or 規格の記号=問う地域 union select distinct '旧国-'||旧国 from 必ず.県と旧国 where 問う地域 in(旧国,旧国||'国','旧国-'||旧国) and 旧国<>'琉球' union select '47000' where 問う地域 in('琉球','琉球国') union select 'WLD' where 問う地域 in('WLD','World','世界','世界全体')),
 出た as(select a.* from 全部 a join 合う using(地域コード))
 from 出た union all
 select 問う地域,問う地域,問う年::integer,'総数','総数',null,null,null,
     case when exists(from 封印した名 where 名=問う地域) then '封印している' when not exists(from 合う) then '地域が見つからない' else '材料がない' end,
-    case when exists(from 封印した名 where 名=問う地域) then '最後の採点まで中を見ない市なので、値を返さない' when not exists(from 合う) then '2020 年 10 月の市町村の番号か名前、県の名前、国の 3 文字の記号、世界の州の名前か番号で聞く' else '答えられるのは、西暦 1 年から 2100 年まで' end
+    case when exists(from 封印した名 where 名=問う地域) then '最後の採点まで中を見ない市なので、値を返さない' when not exists(from 合う) then '2020 年 10 月の市町村の番号か名前、県の名前、国の 3 文字の記号、世界の州の名前か番号で聞く' when 問う年 between 1920 and 2100 then '旧国の人口は 1919 年まで答える。その後は、今の県か市町村の名前で聞く' else '答えられるのは、西暦 1 年から 2100 年まで' end
 where not exists(from 出た);
 
 -- 検算。元の値と推定が混ざっていないこと、どの市もどの節にも値があること、足し算が合うこと。
