@@ -108,6 +108,43 @@ internal static class 広まり {
         return 行.Skip(4).Take(8).Sum(static 値=>double.Parse(値,CultureInfo.InvariantCulture));
     }
 
+    /// <summary>始めの日の後に、交際の数と長さが落ち着いているかを、半年ごとに数える。使う割合は止め、感染症はなしで動かす。</summary>
+    internal static int 交際を調べる(int 始めの年,int くじの数,int 月数){
+        var (住民,率)=振り返り.始めの住民(始めの年);
+        var 行=new double[くじの数][][];
+        Parallel.For(0,くじの数,new(){ MaxDegreeOfParallelism=4 },番=>{
+            using 世界 世界=new(住民,(ulong)番+1,始めの年,率,true,new(アプリ:アプリの動き.止める));
+            行[番]=[..Enumerable.Range(0,月数/6).Select(_=>{
+                世界.進める(6);
+                double[]数=new double[7];
+                foreach(var (_,人) in 世界.家族()){
+                    foreach(var 一人 in 人){
+                        if(一人.身元.性!=0||!世界.World.TryGetComponent(一人.印,out 交際 交際)||!世界.World.TryGetComponent(交際.関係,out 関係 関係)){ continue; }
+                        数[0]++;
+                        数[1]+=Convert.ToInt32(世界.月-関係.始めた月>=結婚の決まり.結婚を考える月);
+                        数[2]+=関係.満足;
+                        数[3]+=世界.月-関係.始めた月;
+                    }
+                }
+                数[2]/=数[0];
+                数[3]/=数[0];
+                foreach(var 月 in 世界.記録().TakeLast(6)){
+                    数[4]+=月.交際;
+                    数[5]+=月.結婚;
+                    数[6]+=月.相手のない人/6.0;
+                }
+                return 数;
+            })];
+        });
+        Console.WriteLine("| 月 | 交際中の組 | うち12か月から | 満足の平均 | 長さの平均（月） | 半年に始まる | 半年の結婚 | 相手のない人 | 12か月からの組が半年に結婚する割合 |");
+        Console.WriteLine("|---|---|---|---|---|---|---|---|---|");
+        for(var 段=0;段<行[0].Length;段++){
+            var 数=Enumerable.Range(0,7).Select(列=>行.Average(一つ=>一つ[段][列])).ToArray();
+            Console.WriteLine($"| {(段+1)*6} | {string.Join(" | ",数.Select(static 値=>$"{値:N0}"))} | {数[5]/数[1]:P1} |");
+        }
+        return 0;
+    }
+
     private static アプリの周り 周りを数える(世界 世界){
         アプリの周り 結果=new();
         foreach(var (_,人) in 世界.家族()){

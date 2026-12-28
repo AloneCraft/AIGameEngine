@@ -51,6 +51,28 @@ public readonly record struct 結婚する(Entity 甲,Entity 乙,byte 場):IEven
 /// <summary>離婚して、この人が家を出る。</summary>
 public readonly record struct 別れる(Entity 人):IEvent;
 
+/// <summary>
+/// 始めの日に続いている交際の形。下見の世界で、数と長さが落ち着いた後の交際から取る［推奨］。
+/// 長く続いている組ほど満足が高いので、長さと満足は組のまま引く。
+/// </summary>
+internal sealed class 始めの交際 {
+    private const int 組の数=結婚の決まり.最高/5+1;
+    /// <summary>男の 5 歳ごとの、交際の長さ（月）と満足。</summary>
+    private readonly List<(int 長さ,int 満足)>[]組=[..Enumerable.Range(0,組の数).Select(static _=>new List<(int,int)>())];
+    /// <summary>相手のいない 18〜59 歳の人のうち、交際中の人の割合。</summary>
+    internal double 割合{ get; private set; }
+
+    internal void 足す(int 年齢,int 長さ,int 満足)=>this.組[Math.Min(年齢/5,組の数-1)].Add((長さ,満足));
+    internal void 割合を決める(int 相手のない人)=>this.割合=2.0*this.組.Sum(static 一つ=>一つ.Count)/Math.Max(1,相手のない人);
+
+    /// <summary>同じ年ごろの交際から 1 つを引く。同じ年ごろになければ、年の近い組から引く。</summary>
+    internal (int 長さ,int 満足)引く(int 年齢,ref 乱数 乱数){
+        var 中=Math.Min(年齢/5,組の数-1);
+        var 並び=Enumerable.Range(0,組の数).OrderBy(番=>Math.Abs(番-中)).Select(番=>this.組[番]).First(static 一つ=>一つ.Count>0);
+        return 並び[乱数.整数(並び.Count)];
+    }
+}
+
 /// <summary>出会い、交際、結婚、離婚の数字。根拠の資料がない物は［仮定］。</summary>
 internal static class 結婚の決まり {
     internal const int 最低=18,最高=59;
@@ -188,7 +210,7 @@ internal static class 結婚の決まり {
     /// <summary>目標の割合の下限。0 にすると定数が下がり続けるので、小さな値で止める［仮定］。</summary>
     internal const double 最も小さい目標=0.0002;
     /// <summary>
-    /// 始めの月に始まった交際は、始めの日より前から続いていた物とみなす。続いている交際の長さは、毎月この割合（10 億分の 1）で
+    /// 1 回目の下見だけで使う。始めの月に始まった交際は、始めの日より前から続いていた物とみなす。続いている交際の長さは、毎月この割合（10 億分の 1）で
     /// 続くとした時の分布（幾何分布）からくじで決め、始めた月をその分前へずらす［仮定。別れる見込みから計算すると、2 人の交際が 1 か月に
     /// 終わる割合はおよそ 6%。前の版の 84% は、別れる見込みが 500 だった時の値］。
     /// </summary>
@@ -199,8 +221,10 @@ internal static class 結婚の決まり {
     /// </summary>
     internal static int 夫婦の望み(int 甲,int 乙)=>(甲/2+乙/2+((甲^乙)&1))/2;
 
-    /// <summary>始めの月に、出会いをくり返す回数［仮定］。</summary>
+    /// <summary>1 回目の下見の始めの月に、出会いをくり返す回数［仮定］。</summary>
     internal const int 始めに巡る数=12;
+    /// <summary>始めの日の交際の数が、下見で落ち着いた割合に届くまで、出会いをくり返す回数の上限。</summary>
+    internal const int 始めに巡る上限=60;
 
     /// <summary>場が使えるようになった年。アプリと相談所は筋書きとして渡す［筋書き、Marriage の制約：使えるようになる前には置かない］。</summary>
     internal static int 使える年(場 場){
@@ -371,7 +395,7 @@ internal struct 出会いと交際:ISystem {
 
     /// <summary>
     /// 池ごとに、1 人ずつが数人と会う。互いに良いと思えば、交際を始める。
-    /// 始めの月だけは、出会いを 1 年分（12 回）くり返す。始めの日に、もう続いている交際の数を、1 年分の出会いに近づけるため［仮定］。
+    /// 始めの月だけは、交際中の人の割合が、下見の世界で落ち着いた割合に届くまで、出会いをくり返す。1 回目の下見では 1 年分（12 回）くり返す［仮定］。
     /// </summary>
     public void Update(in 市 市,ref State State){
         var 月=(int)State.FixedTick;
@@ -381,13 +405,20 @@ internal struct 出会いと交際:ISystem {
             for(var 齢=結婚の決まり.最低;齢<結婚の決まり.年齢の数;齢++){ this.定数![種][齢]+=結婚の決まり.流れの定数(版.率.結婚の流れ[種][齢],月); }
         }
         var 巡る数=1;
-        if(月==0){ 巡る数=結婚の決まり.始めに巡る数; }
+        var 目標=int.MaxValue;
+        if(月==0){
+            巡る数=結婚の決まり.始めに巡る数;
+            if(版.始めの交際 is not null){
+                巡る数=結婚の決まり.始めに巡る上限;
+                目標=(int)(版.始めの交際.割合*this.周り!.相手なし.Sum(static 一つ=>一つ.Sum()));
+            }
+        }
         foreach(var (鍵,並び) in this.池!.OrderBy(static 一つ=>一つ.Key)){
             if(並び.Count<2){ continue; }
             並び.Sort(static (甲,乙)=>甲.番号.CompareTo(乙.番号));
         }
-        for(var 巡=0;巡<巡る数;巡++){
-            this.会う(市,月,巡,版.筋書き.会えない割合(市.始めの年,月-巡),ref State);
+        for(var 巡=0;巡<巡る数&&this.今月!.Count<目標;巡++){
+            this.会う(市,月,巡,版.筋書き.会えない割合(市.始めの年,月-巡),版.始めの交際,目標,ref State);
         }
         var 記録=State.World.月の記録を読む(市.最後の記録);
         記録.相手のない人=this.周り!.相手なし.Sum(static 一つ=>一つ.Sum());
@@ -397,12 +428,13 @@ internal struct 出会いと交際:ISystem {
         State.World.書く(市.最後の記録,記録);
     }
 
-    private readonly void 会う(in 市 市,int 月,int 巡,int 会えない割合,ref State State){
+    private readonly void 会う(in 市 市,int 月,int 巡,int 会えない割合,始めの交際? 始め,int 目標,ref State State){
         foreach(var (鍵,並び) in this.池!.OrderBy(static 一つ=>一つ.Key)){
             if(並び.Count<2){ continue; }
             var 場=(場)(鍵>>32);
             foreach(var 甲 in 並び){
-                if(this.今月!.Contains(甲.印)){ continue; }
+                if(this.今月!.Count>=目標){ return; }
+                if(this.今月.Contains(甲.印)){ continue; }
                 // 始めの月の 2 回目より後は、前の月の番号のくじを使う（ほかの月のくじと重ならない）。
                 var 乱数=決まり.くじ(this.種,用途.出会い+(ulong)場,甲.番号,月-巡);
                 var 会えない=new 乱数();
@@ -417,10 +449,16 @@ internal struct 出会いと交際:ISystem {
                     if(乙.性==甲.性||this.今月.Contains(乙.印)||乙.印==甲.印){ continue; }
                     if(!良いと思う(甲,乙,場,ref 乱数)||!良いと思う(乙,甲,場,ref 乱数)){ continue; }
                     var 始めた月=月;
-                    if(月==0){
+                    var 満足=決め方.一;
+                    if(月==0&&始め is not null){
+                        var 男=甲;
+                        if(甲.性!=0){ 男=乙; }
+                        (var 長さ,満足)=始め.引く(男.年齢,ref 乱数);
+                        始めた月-=長さ;
+                    }else if(月==0){
                         while(始めた月>-120&&乱数.整数(1_000_000_000)<結婚の決まり.前からの交際が続く){ 始めた月--; }
                     }
-                    var 関係=State.World.CreateDeferred(new 関係{ 甲=甲.印,乙=乙.印,始めた月=始めた月,満足=決め方.一,場=(byte)場 });
+                    var 関係=State.World.CreateDeferred(new 関係{ 甲=甲.印,乙=乙.印,始めた月=始めた月,満足=満足,場=(byte)場 });
                     State.World.書く(甲.印,new 交際{ 関係=関係 });
                     State.World.書く(乙.印,new 交際{ 関係=関係 });
                     this.今月.Add(甲.印);

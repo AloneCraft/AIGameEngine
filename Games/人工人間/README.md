@@ -68,6 +68,12 @@ dotnet run --project 社会 -c Release -- 働きを調べる 120
 CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 広まり 2020 2
 ```
 
+始めの日の後に、交際の数、長さ、結婚が落ち着いているかを、半年ごとに数える。
+
+```bash
+CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 交際を調べる 2020 2 84
+```
+
 同じ住民から、ふつう、保育が使いにくい、影響を切る、の 3 つの筋書きを動かし、価値観の動きを並べる。
 
 ```bash
