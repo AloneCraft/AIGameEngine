@@ -121,6 +121,8 @@
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Source'">
     <ProjectReference Include="$(CgeEngineSourceRoot)Contracts\Contracts.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Entities\Entities.csproj" />
+    <ProjectReference Include="$(CgeEngineSourceRoot)Physics\Physics.csproj" />
+    <ProjectReference Include="$(CgeEngineRoot)plugins\Destruction\Core\Destruction.Core.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Windows\Windows.csproj" Condition="'$(CgePlatform)' == 'Windows'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Engine\Engine.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Execution\Execution.csproj" />

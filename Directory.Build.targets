@@ -3,10 +3,14 @@
        named in Japanese (ADR-0099). -->
   <ItemGroup Condition="'$(CgeSkipEngineAnalyzerReference)' != 'true' and '$(MSBuildProjectName)' != 'CodeAnalysis' and '$(CgeTestProject)' != 'true' and !$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Benchmarks'))">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
     <CompilerVisibleProperty Include="CgeEngineAssembly" />
     <CompilerVisibleProperty Include="CgeEnforceEnglishApi" />
     <CompilerVisibleProperty Include="CgeGameProject" />
     <CompilerVisibleProperty Include="CgeGenerateEcs" />
+    <CompilerVisibleProperty Include="CgeRuntimeSimulationOnly" />
+    <CompilerVisibleProperty Include="CgeDiscoverExternalSystems" />
   </ItemGroup>
 
   <PropertyGroup>

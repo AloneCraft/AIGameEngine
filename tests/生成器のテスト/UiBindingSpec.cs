@@ -356,7 +356,10 @@ public sealed class UiBindingSpec {
             Trees.Add(CSharpSyntaxTree.ParseText(Reader.ReadToEnd(),Options,File));
         }
         var Compilation=CSharpCompilation.Create("Sample",Trees,
-            [..GameSystemParallelAnalyzerSpec.References.Value,MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Engine.dll"))],
+            [..GameSystemParallelAnalyzerSpec.References.Value,
+                MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Engine.dll")),
+                MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"World.dll")),
+                MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Physics.dll"))],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true));
         ImmutableArray<AdditionalText>Files=[];
         if(Screen is not null){ Files=[new Text(Path,Screen)]; }

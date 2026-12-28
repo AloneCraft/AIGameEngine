@@ -30,12 +30,12 @@
     <Compile Include="..\..\Smoke\Runtime\*.cs" Link="Smoke\%(Filename)%(Extension)" />
     <Compile Include="..\..\..\src\Runtime\Windows\ProceduralShape.cs" Link="Runtime\ProceduralShape.cs" />
     <Compile Include="..\..\..\src\Runtime\Effects\*.cs" Link="Effects\%(Filename)%(Extension)" />
-    <Compile Include="..\..\..\src\Runtime\Physics\GravityQuery.cs" Link="Effects\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Cooking\Cooking.csproj" />
     <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\Entities\Entities.csproj" />
+    <ProjectReference Include="..\..\..\src\Physics\Physics.csproj" />
     <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\..\src\Execution\Execution.csproj" />
     <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />

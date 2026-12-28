@@ -39,7 +39,10 @@ public sealed class RuntimeSystemsSpec {
         }
         // D3D12 や Android の DLL は渡さないので、画面や音の型の一部は解決しない。システムの宣言と順番の指定は、ここにあるソースだけで決まる。
         var Compilation=CSharpCompilation.Create("Sample",Trees,
-            [..GameSystemParallelAnalyzerSpec.References.Value,MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Engine.dll"))],
+            [..GameSystemParallelAnalyzerSpec.References.Value,
+                MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Engine.dll")),
+                MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"World.dll")),
+                MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Physics.dll"))],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true));
         var Result=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],parseOptions:Options).RunGenerators(Compilation).GetRunResult();
         Assert.All(Result.Results,static Generator=>Assert.Null(Generator.Exception));

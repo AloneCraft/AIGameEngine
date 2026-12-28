@@ -26,6 +26,7 @@ public interface IWorldBackend {
     Entity CreateDeferred<T1,T2,T3,T4,T5,T6>(World World,in T1 C1,in T2 C2,in T3 C3,in T4 C4,in T5 C5,in T6 C6) where T1:struct where T2:struct where T3:struct where T4:struct where T5:struct where T6:struct;
     Entity CreateDeferred<T1,T2,T3,T4,T5,T6,T7>(World World,in T1 C1,in T2 C2,in T3 C3,in T4 C4,in T5 C5,in T6 C6,in T7 C7) where T1:struct where T2:struct where T3:struct where T4:struct where T5:struct where T6:struct where T7:struct;
     Entity CreateDeferred<T1,T2,T3,T4,T5,T6,T7,T8>(World World,in T1 C1,in T2 C2,in T3 C3,in T4 C4,in T5 C5,in T6 C6,in T7 C7,in T8 C8) where T1:struct where T2:struct where T3:struct where T4:struct where T5:struct where T6:struct where T7:struct where T8:struct;
+    string SnapshotSchemaFingerprint { get; }
     byte[]CaptureSnapshot(World World,ulong Tick,string EventHash);
     byte[]UpdateSnapshot(World World,ReadOnlySpan<byte>PreviousArtifact,ulong Tick,string EventHash);
     EcsSnapshotRestoreResult RestoreSnapshot(World World,ReadOnlySpan<byte>Artifact);
@@ -36,6 +37,8 @@ public interface IWorldBackend {
 
 internal sealed class EmptyWorldBackend:IWorldBackend {
     internal static readonly EmptyWorldBackend Instance=new();
+
+    public string SnapshotSchemaFingerprint=>string.Empty;
 
     public void Destroy(World World,Entity Entity)=>World.AssertDirectStructuralMutationAllowed();
 

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
@@ -9,57 +9,9 @@
     <Import_RootNamespace>CSharpGameEngine.Runtime</Import_RootNamespace>
   </PropertyGroup>
   <!-- ゲームにソースのまま取り込む実行時の部品。ファイルは部品ごとのフォルダーに置き、名前空間は CSharpGameEngine.Runtime.<部品> のまま。 -->
-  <!-- Simulation は、確かめ用の場面(stages)、Entities の試験、速さの計測からも単独で使う。 -->
-  <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)Simulation\SimulationMessages.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Simulation\SimulationCache.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\SphereContacts.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\CentralImpact.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalGravity.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalTimeline.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalTimelineCheckpoint.cs" />
-  </ItemGroup>
-  <!-- 残りは物理・アニメーション・キャラクター・光・Windows の画面と音。CgeRuntimeSimulationOnly が true のプロジェクトには入れない。 -->
+  <!-- 物理・アニメーション・キャラクター・光・Windows の画面と音。CgeRuntimeSimulationOnly が true のプロジェクトには入れない。 -->
   <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true'">
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsComponents.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityQuery.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityField.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravitySystems.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsContracts.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsAabb.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeAssets.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsNarrowPhase.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsRayShapes.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeCast.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Contacts.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Motion.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\TriangleGeometry.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\FixedLanes.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\WaterFlowSolver.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\Fixed64Math.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\WaterBlocks.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\WaterLoads.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\WaterPieces.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\WaterFloat.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Water.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsWorldIntegration.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsDomainRegistry.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalSimulationCheckpoint.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsSystems.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\StaticMeshCollision.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\ConvexCollision.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\ConvexHull.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PrefractureAssembler.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicAabbTree.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Joints.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsJoints.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\JointSystems.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsCache.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsCooking.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PrefractureCooking.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\FractureSolver.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsDebug.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\StaticMeshCollision.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationClip.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationNotifies.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\PoseLayers.cs" />

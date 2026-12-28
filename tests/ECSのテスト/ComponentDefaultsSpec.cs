@@ -14,7 +14,8 @@ public sealed class ComponentDefaultsSpec {
     public void ADefaultEqualsTheSameDecimalWrittenInAScene(){
         List<string>Different=[];
         var Checked=0;
-        foreach(var Type in typeof(CharacterMotion).Assembly.GetExportedTypes()){
+        Assembly[] Assemblies=[..new[]{ typeof(CharacterMotion).Assembly,typeof(Transform).Assembly,typeof(CSharpGameEngine.Runtime.Physics.RigidBody).Assembly }.Distinct()];
+        foreach(var Type in Assemblies.SelectMany(static Assembly=>Assembly.GetExportedTypes())){
             if(!Type.IsValueType||Type.IsGenericTypeDefinition||Type.GetConstructor(Type.EmptyTypes) is null){ continue; }
             var Default=Activator.CreateInstance(Type);
             foreach(var Field in Type.GetFields(BindingFlags.Public|BindingFlags.Instance)){

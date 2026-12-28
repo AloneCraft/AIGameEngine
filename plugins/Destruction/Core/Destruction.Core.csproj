@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <CgeNumericProfileProject>true</CgeNumericProfileProject>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Destruction.Core</AssemblyName>
+    <RootNamespace>CSharpGameEngine.Destruction</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="CSharpGameEngine.Numerics" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\..\src\Entities\Entities.csproj" />
+    <ProjectReference Include="..\..\..\src\Physics\Physics.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>ECSのテスト</_Parameter1></AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

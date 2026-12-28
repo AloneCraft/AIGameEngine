@@ -93,6 +93,7 @@ public sealed partial class World {
     public Entity CreateDeferred<T1,T2,T3,T4,T5,T6,T7>(in T1 C1,in T2 C2,in T3 C3,in T4 C4,in T5 C5,in T6 C6,in T7 C7) where T1:struct where T2:struct where T3:struct where T4:struct where T5:struct where T6:struct where T7:struct=>this.RequireBackend().CreateDeferred(this,in C1,in C2,in C3,in C4,in C5,in C6,in C7);
     public Entity CreateDeferred<T1,T2,T3,T4,T5,T6,T7,T8>(in T1 C1,in T2 C2,in T3 C3,in T4 C4,in T5 C5,in T6 C6,in T7 C7,in T8 C8) where T1:struct where T2:struct where T3:struct where T4:struct where T5:struct where T6:struct where T7:struct where T8:struct=>this.RequireBackend().CreateDeferred(this,in C1,in C2,in C3,in C4,in C5,in C6,in C7,in C8);
 
+    public string GetSnapshotSchemaFingerprint()=>this.RequireBackend().SnapshotSchemaFingerprint;
     public byte[]CaptureSnapshot(ulong Tick,string EventHash)=>this.RequireBackend().CaptureSnapshot(this,Tick,EventHash);
     public byte[]UpdateSnapshot(ReadOnlySpan<byte>PreviousArtifact,ulong Tick,string EventHash)=>this.RequireBackend().UpdateSnapshot(this,PreviousArtifact,Tick,EventHash);
     public EcsSnapshotRestoreResult RestoreSnapshot(ReadOnlySpan<byte>Artifact)=>this.RequireBackend().RestoreSnapshot(this,Artifact);

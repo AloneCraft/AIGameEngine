@@ -75,6 +75,7 @@ internal static class GameSystemSnapshotEmitter {
             .Where(Block=>Registry.Archetypes.Skip(Block*DescriptorsPerType).Take(DescriptorsPerType).Any(static Archetype=>Archetype.IsFromGraph)).Select(static Block=>$".. SnapshotArchetypes{Block}.FromGraphs"));
         if(FromGraphs.Length>0){ FromGraphs=$", [{FromGraphs}]"; }
         Lines.Add($"    public static string SnapshotSchemaFingerprint {{ get; }} = global::CSharpGameEngine.Entities.EcsSnapshotSchema.ComputeFingerprint([{Archetypes}]);");
+        Lines.Add("    string global::CSharpGameEngine.Entities.IWorldBackend.SnapshotSchemaFingerprint => SnapshotSchemaFingerprint;");
         if(HasProfiles){
             var Widths=new[]{64,128,192}.Where(Bits=>$"Logical{Bits}.Vector3"!=Schemas.ProfileVectorName);
             Lines.Add("    private static readonly global::System.Lazy<EcsSnapshotProfileSchema?[]> SnapshotProfiles = new(() => ["+string.Join(", ",Widths.Select(static Bits=>$"BuildSnapshotProfile({Bits}, \"Logical{Bits}.Vector3\")"))+"]);");

@@ -18,6 +18,7 @@
   <Project Path="tools/StudioCli/StudioCli.csproj" />
   <Project Path="packaging/Sdk/Sdk.csproj" />
   <Project Path="plugins/Destruction/Cook/Destruction.Cook.csproj" />
+  <Project Path="plugins/Destruction/Core/Destruction.Core.csproj" />
   <Project Path="plugins/Destruction/Runtime/Destruction.Runtime.shproj" />
   <Project Path="plugins/Navigation/Cook/Navigation.Cook.csproj" />
   <Project Path="plugins/Navigation/Runtime/Navigation.Runtime.shproj" />
@@ -35,6 +36,7 @@
   <Project Path="src/Import/Import.csproj" />
   <Project Path="src/Kernels/Kernels.csproj" />
   <Project Path="src/Numerics/Numerics.csproj" />
+  <Project Path="src/Physics/Physics.csproj" />
   <Project Path="src/SceneModel.Json/SceneModel.Json.csproj" />
   <Project Path="src/ShaderCompiler/ShaderCompiler.csproj" />
   <Project Path="src/World/World.csproj" />

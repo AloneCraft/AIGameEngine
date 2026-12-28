@@ -19,7 +19,7 @@ namespace AIGameEngine.EngineProbe;
 /// </summary>
 internal static partial class GravityProbe{
     private const string RecordPath="features/physics.gravity-query/基準のハッシュ.json";
-    private const string EntrancePath="src/Runtime/Physics/GravityQuery.cs";
+    private const string EntrancePath="src/Physics/GravityQuery.cs";
     private const int ManyWorkers=8;
     private static readonly (string Name,Func<int,List<ulong>> Run)[] Scenes=[
         ("積んだ箱",Piles),

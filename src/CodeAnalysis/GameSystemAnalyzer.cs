@@ -84,13 +84,13 @@ internal static class GameSystemAnalyzer {
             }
         }
 
-        return Declare(SystemSymbol,[.. MethodModels],Diagnostics.ToImmutable(),IsWorldSystem);
+        return Declare(SystemSymbol,[.. MethodModels],Diagnostics.ToImmutable(),IsWorldSystem,Compilation);
     }
 
     /// <summary>フェーズと順序の属性だけを読む。Behavior Graph のように、メソッドを別の所で作る型に使う。</summary>
-    internal static GameSystemResult AnalyzeDeclaration(INamedTypeSymbol Type,ImmutableArray<Diagnostic>Diagnostics)=>Declare(Type,[],Diagnostics,IsWorldSystem:false);
+    internal static GameSystemResult AnalyzeDeclaration(INamedTypeSymbol Type,ImmutableArray<Diagnostic>Diagnostics)=>Declare(Type,[],Diagnostics,IsWorldSystem:false,CurrentCompilation:null);
 
-    private static GameSystemResult Declare(INamedTypeSymbol SystemSymbol,ImmutableArray<GameSystemMethodModel>MethodModels,ImmutableArray<Diagnostic>Diagnostics,bool IsWorldSystem){
+    private static GameSystemResult Declare(INamedTypeSymbol SystemSymbol,ImmutableArray<GameSystemMethodModel>MethodModels,ImmutableArray<Diagnostic>Diagnostics,bool IsWorldSystem,Compilation?CurrentCompilation){
         var TypeLocation=SystemSymbol.Locations.FirstOrDefault()??Location.None;
         var ExecuteInEditor=false;
         var RealtimeInEditor=false;
@@ -117,7 +117,10 @@ internal static class GameSystemAnalyzer {
         var ReadsInput=MethodModels.Any(static Method=>Method.Resources.Length>0);
         // ADR-0077：[InputActions]を読み取るシステムはFrameInputで実行される。エンジンのWindowシステムがイベントを処理した後の段階である。
         // そのため入力処理のためにゲーム側が[SystemPhase]や[RunsAfter(typeof(Window))]を書く必要はない。明示的な[SystemPhase]があればそちらを優先する。
-        if(ReadsInput&&SystemSymbol.ContainingAssembly.GetTypeByMetadataName(WindowSystemMetadataName) is { }WindowSystem){
+        var WindowSystem=CurrentCompilation is not null
+            ?CurrentCompilation.GetTypeByMetadataName(WindowSystemMetadataName)
+            :SystemSymbol.ContainingAssembly.GetTypeByMetadataName(WindowSystemMetadataName);
+        if(ReadsInput&&WindowSystem is not null){
             var WindowFqn=WindowSystem.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             if(!RunsAfter.Contains(WindowFqn)){ RunsAfter.Add(WindowFqn); }
         }
@@ -415,7 +418,7 @@ internal static class GameSystemAnalyzer {
             // ADR-0077 stage 5：型がEngineHostのプロパティ（Audioなど）である参照型パラメーターはサービスとして扱う。
             // ループはHost.<Property>を渡す。これは下記のIPhysicsHost規則を一般化したもので、システム側に[Context]の記述は不要。
             if(Parameter.Type.TypeKind==TypeKind.Class
-                &&Method.ContainingAssembly.GetTypeByMetadataName(EngineHostMetadataName) is { }ServiceHost
+                &&Compilation.GetTypeByMetadataName(EngineHostMetadataName) is { }ServiceHost
                 &&ServiceHost.GetMembers().OfType<IPropertySymbol>().FirstOrDefault(Property=>!Property.IsStatic&&Property.GetMethod is not null&&SymbolEqualityComparer.Default.Equals(Property.Type,Parameter.Type)) is { }ServiceProperty){
                 if(Services.Any(Existing=>Existing.TypeFullyQualifiedName==ParameterTypeFqn)){
                     Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.DuplicateContextParameter,Parameter.Locations.FirstOrDefault(),Method.Name,ParameterTypeFqn));
@@ -436,7 +439,7 @@ internal static class GameSystemAnalyzer {
                     IsValid=false;
                     continue;
                 }
-                if(ServiceSourceOf(ServiceType,Method.ContainingAssembly) is not { }Source){
+                if(ServiceSourceOf(ServiceType,Compilation.Assembly) is not { }Source){
                     Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.EngineServiceCannotBeMade,Parameter.Locations.FirstOrDefault(),ParameterTypeFqn));
                     IsValid=false;
                     continue;
@@ -449,7 +452,7 @@ internal static class GameSystemAnalyzer {
             // M0096 G：エンジンホストが実装するインターフェース（IPhysicsHost）はホストそのものを表すため、移植可能な
             // システムで受け取り、ループから既存のホストインスタンスを渡せる。
             var ContextTypeFqn=Parameter.Type.TypeKind==TypeKind.Interface
-                &&Method.ContainingAssembly.GetTypeByMetadataName(EngineHostMetadataName) is { }EngineHost
+                &&Compilation.GetTypeByMetadataName(EngineHostMetadataName) is { }EngineHost
                 &&EngineHost.AllInterfaces.Contains(Parameter.Type,SymbolEqualityComparer.Default)
                     ?EngineHost.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
                     :ParameterTypeFqn;

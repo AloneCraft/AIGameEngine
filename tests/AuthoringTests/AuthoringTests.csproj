@@ -19,9 +19,9 @@
     <ProjectReference Include="..\..\Authoring\Authoring.csproj" />
     <!-- 実行側と Studio が共有するパーティクルの計算を、書き換え前の計算と照合する。 -->
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\src\Physics\Physics.csproj" />
     <Using Include="CSharpGameEngine.Numerics" />
     <Compile Include="..\..\src\Runtime\Windows\ParticleSimulation.cs" Link="Shared\ParticleSimulation.cs" />
-    <Compile Include="..\..\src\Runtime\Physics\GravityQuery.cs" Link="Shared\GravityQuery.cs" />
     <!-- Studio の「軽い表示」が、シーンの JSON から作る頂点と色を確かめる。 -->
     <ProjectReference Include="..\..\src\Import\Import.csproj" />
     <Compile Include="..\..\Studio.Desktop\ScenePreviewGeometry.cs" Link="Shared\ScenePreviewGeometry.cs" />

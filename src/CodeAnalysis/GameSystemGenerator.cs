@@ -221,7 +221,9 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
             .Collect();
 
         // [assembly: EcsSystemAssembly] が付いた外部アセンブリの ISystem / IRuntimeComponent / EcsRegisteredComponent および自アセンブリの属性登録を収集。
-        var ExternalEcs=Context.CompilationProvider.Select(static(Compilation,Ct)=>ExternalSystemCollector.Collect(Compilation,Ct));
+        var ExternalEcs=Context.CompilationProvider
+            .Combine(Context.AnalyzerConfigOptionsProvider)
+            .Select(static(Pair,Ct)=>ExternalSystemCollector.Collect(Pair.Left,Pair.Right.GlobalOptions,Ct));
 
         var AllSystems=Systems.Collect()
             .Combine(Effects.Collect())

@@ -68,7 +68,10 @@ internal static class ExternalSystemCollector {
     internal const string SystemAssemblyAttributeMetadataName="CSharpGameEngine.Contracts.EcsSystemAssemblyAttribute";
     internal const string RegisteredComponentAttributeMetadataName="CSharpGameEngine.Contracts.EcsRegisteredComponentAttribute";
 
-    internal static ExternalEcsDiscovery Collect(Compilation Compilation,CancellationToken Cancellation){
+    internal static ExternalEcsDiscovery Collect(
+        Compilation Compilation,
+        Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions?GlobalOptions,
+        CancellationToken Cancellation){
         var SystemAssemblyAttribute=Compilation.GetTypeByMetadataName(SystemAssemblyAttributeMetadataName);
         var RegisteredComponentAttribute=Compilation.GetTypeByMetadataName(RegisteredComponentAttributeMetadataName);
 
@@ -80,7 +83,14 @@ internal static class ExternalSystemCollector {
             CollectAssemblyRegisteredComponents(Compilation.Assembly,RegisteredComponentAttribute,Registered);
         }
 
-        if(SystemAssemblyAttribute is not null){
+        string?SimulationOnlyOption=null;
+        GlobalOptions?.TryGetValue("build_property.CgeRuntimeSimulationOnly",out SimulationOnlyOption);
+        string?DiscoverExternalOption=null;
+        GlobalOptions?.TryGetValue("build_property.CgeDiscoverExternalSystems",out DiscoverExternalOption);
+        var SkipExternal=string.Equals(SimulationOnlyOption,"true",StringComparison.OrdinalIgnoreCase)
+            ||string.Equals(DiscoverExternalOption,"false",StringComparison.OrdinalIgnoreCase);
+
+        if(!SkipExternal&&SystemAssemblyAttribute is not null){
             List<IAssemblySymbol>MarkedAssemblies=[];
             foreach(var Assembly in Compilation.SourceModule.ReferencedAssemblySymbols){
                 Cancellation.ThrowIfCancellationRequested();

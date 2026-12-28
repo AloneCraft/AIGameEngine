@@ -32,7 +32,7 @@ internal sealed class EffectSurroundings(EcsWorld World,PhysicsDomainRuntime Phy
             if(Asset is not null||!this.World.TryGetComponent(Entity,out Parent Parent)){ break; }
             Entity=Parent.Value;
         }
-        if(Asset is null||!this.Physics.StaticMeshes.TryGetTriangles(Asset,out var Positions,out var Indices)
+        if(Asset is null||!StaticMeshDomainState.For(this.Physics).Cooker.TryGetTriangles(Asset,out var Positions,out var Indices)
             ||RuntimeWorldTransform.TryResolveWorld(Entity,this.World,out var Placed)!=FixedTransformResolveStatus.Success
             ||!(new Logical.Vector3(Placed.M41,Placed.M42,Placed.M43)-Anchor).TryToSingle(out var Place)
             ||!new Logical.Vector3(Placed.M11,Placed.M12,Placed.M13).TryToSingle(out var Right)
@@ -42,7 +42,7 @@ internal sealed class EffectSurroundings(EcsWorld World,PhysicsDomainRuntime Phy
         return true;
     }
 
-    public bool TryShape(string AssetPath,out Vector3[]Positions,out int[]Indices)=>this.Physics.StaticMeshes.TryGetTriangles(AssetPath,out Positions,out Indices);
+    public bool TryShape(string AssetPath,out Vector3[]Positions,out int[]Indices)=>StaticMeshDomainState.For(this.Physics).Cooker.TryGetTriangles(AssetPath,out Positions,out Indices);
 
     public void Collect(Entity Self,Logical.Vector3 Anchor,Logical.Vector3 From,Logical.Vector3 To,List<EffectPiece>Pieces){
         var Bounds=new PhysicsAabb(From,To);
