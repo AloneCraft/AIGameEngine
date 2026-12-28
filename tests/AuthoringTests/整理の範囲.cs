@@ -4,7 +4,8 @@ namespace AIGameEngine.Authoring.Tests;
 
 public sealed class 整理の範囲{
     private const string Rules="ルール/成長.cs";
-    private const string Old="""
+    /// <summary>置き換えの目印に改行を使うので、取り出し方によらず改行をそろえる。</summary>
+    private static readonly string Old="""
         class 成長{
             const int 上限=20;
             //合計の経験
@@ -15,7 +16,7 @@ public sealed class 整理の範囲{
                 return 30+L;
             }
         }
-        """;
+        """.ReplaceLineEndings("\n");
     /// <summary>経験は一度も呼ばず、体力は呼ぶ試験の記録。</summary>
     private static readonly 通った行 Lines=new([7,8,9],[4,5,6]);
 
