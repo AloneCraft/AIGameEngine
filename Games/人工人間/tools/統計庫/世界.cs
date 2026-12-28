@@ -12,6 +12,7 @@ internal readonly record struct 国の値(string 国,string 国名,int 年,strin
 internal static class 世界 {
     internal const string 国連の指標="国連_世界人口推計2024_指標";
     internal const string 国連の年齢="国連_世界人口推計2024_年齢5歳";
+    internal const string 国連の生命表="国連_世界人口推計2024_生命表";
     internal const string マディソン="マディソン2023_人口と1人あたりの経済";
     internal const string クリオ="クリオインフラ_国の人口1500から2000";
     internal const string 年鑑="日本統計年鑑_人口の推移1872から1920";
@@ -21,6 +22,7 @@ internal static class 世界 {
     internal static IEnumerable<国の値>読む(string 名,string 所)=>名 switch{
         国連の指標=>指標(圧縮した行(所)),
         国連の年齢=>年齢(圧縮した行(所)),
+        国連の生命表=>生命表(圧縮した行(所)),
         マディソン=>マディソンの表(原本.行(所,4),原本.行(所,5)),
         クリオ=>クリオの表(原本.行(所)),
         年鑑=>年鑑の表(原本.行(所)),
@@ -73,6 +75,17 @@ internal static class 世界 {
             // 一番上は「100 歳以上」で、幅に -1 と書いてある。
             if(値("AgeGrp").EndsWith('+')){ 上=null; }
             foreach(var (列,性) in new[]{ ("PopMale","男"),("PopFemale","女"),("PopTotal","総数") }){ yield return new(国,名,年,年の中,"人口",性,下,上,値(列),1000); }
+        }
+    }
+
+    /// <summary>10 万人が生まれた時に、その年齢の間を生きる年数の合計。男女を合わせた物だけを使う。</summary>
+    internal static IEnumerable<国の値>生命表(IEnumerable<string[]>行){
+        foreach(var (国,名,年,値) in 国連の行(行)){
+            if(値("Sex")!="Total"){ continue; }
+            var 下=数(値("AgeGrpStart"));
+            int?上=下+数(値("AgeGrpSpan"));
+            if(値("AgeGrp").EndsWith('+')){ 上=null; }
+            yield return new(国,名,年,"1年間","生存延べ年数","総数",下,上,値("Lx"),1);
         }
     }
 

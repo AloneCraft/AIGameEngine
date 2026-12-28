@@ -135,7 +135,7 @@ internal static class 必ず答える {
         書く(線,引く.Values);
         幅を測る(線,国,県たち,組);
         国の系列.作る(線);
-        庫.実行(線,全国の庫.読む("必ず答える_窓口.sql"));
+        庫.実行(線,全国の庫.読む("必ず答える_節.sql"));
     }
 
     private static void 移す(IReadOnlyList<地域>組,double[][]表,int 番){

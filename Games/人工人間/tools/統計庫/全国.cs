@@ -143,11 +143,15 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
         庫.実行(線,$"create table 必ず.昔の調査 as select 種類,名,年::integer 年,人::double 人 from read_csv({庫.文字(Path.Combine(帳簿の所,"..","読み取り","昔の県と旧国.csv"))},all_varchar=true,header=true)");
         庫.実行(線,$"create table 必ず.県と旧国 as select * replace(\"1873年の人\"::double as \"1873年の人\") from read_csv({庫.文字(Path.Combine(帳簿の所,"県と旧国.csv"))},all_varchar=true,header=true)");
         庫.実行(線,読む("昔の県.sql"));
+        庫.実行(線,読む("昔の年齢.sql"));
+        庫.実行(線,$"create table 必ず.明治の町 as select t.地域コード,t.年::integer 年,t.人::double 人 from read_csv({庫.文字(Path.Combine(帳簿の所,"..","読み取り","明治の町.csv"))},all_varchar=true,header=true) t semi join 必ず.市の名簿 using(地域コード)");
+        庫.実行(線,読む("昔の市.sql"));
         foreach(var (表名,名) in new[]{ ("州の格子","州"),("州の昔","昔"),("公","公") }){ 庫.実行(線,$"create table {表名} as from read_parquet({庫.文字(Path.Combine(ふつうの根,"元_州",名+".parquet"))})"); }
         庫.実行(線,$"create table 州の昔のつながり as from read_csv({庫.文字(Path.Combine(帳簿の所,"州の昔のつながり.csv"))},all_varchar=true,header=true)");
         庫.実行(線,読む("世界の州.sql"));
+        庫.実行(線,読む("必ず答える_窓口.sql"));
         庫.実行(線,"drop table 州の格子;drop table 公");
-        var 悪い=庫.文の列(線,"select 内容 from (from 必ず.止まる理由 union all from 必ず.昔の止まる理由 union all from 必ず.州の止まる理由) limit 20");
+        var 悪い=庫.文の列(線,"select 内容 from (from 必ず.止まる理由 union all from 必ず.昔の止まる理由 union all from 必ず.州の止まる理由 union all from 必ず.昔の年齢の止まる理由 union all from 必ず.昔の市の止まる理由 union all from 必ず.窓口の止まる理由) limit 20");
         if(悪い.Count>0){ throw new InvalidDataException("必ず答える値の検算に外れた。\n"+string.Join('\n',悪い)); }
     }
 

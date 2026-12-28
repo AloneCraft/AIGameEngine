@@ -29,6 +29,13 @@ public class 世界の試験 {
         Assert.Equal(("総数","9"),(値[5].性,値[5].文字));
     }
 
+    [Fact]public void 生命表(){
+        string[]見出し=["LocTypeName","ISO3_code","Location","Variant","Time","Sex","AgeGrp","AgeGrpStart","AgeGrpSpan","lx","Lx"];
+        var 値=世界.生命表([見出し,["Country/Area","JPN","Japan","Medium","1950","Male","0","0","1","9","8"],["Country/Area","JPN","Japan","Medium","1950","Total","0","0","1","7","6"],["Country/Area","JPN","Japan","Medium","1950","Total","100+","100","-1","5","4"]]).ToArray();
+        //男だけの行は使わない。生き残る人（lx）ではなく、生きる年数（Lx）を読む
+        Assert.Equal([new 国の値("JPN","Japan",1950,"1年間","生存延べ年数","総数",0,1,"6",1),new 国の値("JPN","Japan",1950,"1年間","生存延べ年数","総数",100,null,"4",1)],値);
+    }
+
     [Fact]public void マディソンの表(){
         string[]見出し=["countrycode","country","region","year","gdppc","pop"];
         {
