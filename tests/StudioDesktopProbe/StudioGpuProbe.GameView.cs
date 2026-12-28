@@ -71,8 +71,24 @@ internal sealed partial class StudioGpuProbe {
         else{((IToggleProvider)new ToggleButtonAutomationPeer(Button)).Toggle();}
     }
     private async Task<SKBitmap> Settled(string Name){
+        // 光の動きで絵が変わらないように、比べる絵を写す間だけ「動き」を切る。ふだんは入れておき、止まる不具合を見逃さない。
+        var On=this.Find<CheckBox>("Motion").IsChecked==true;
+        this.SetMotion(false);
         await this.Rest();
-        return await this.Capture("game-"+Name);
+        try{return await this.Capture("game-"+Name);}
+        finally{this.SetMotion(On);}
+    }
+    /// <summary>選んだ物の輪郭とギズモが、差し替えや「実行」の後も動き続けること。</summary>
+    private async Task KeepsMoving(string When){
+        await this.Select("SM_Cylinder");
+        this.SetMotion(true);
+        await Task.Delay(700);
+        using var First=await this.Capture("moving-1");
+        await Task.Delay(370);
+        using var Second=await this.Capture("moving-2");
+        var Changed=Difference(First,Second);
+        Console.WriteLine($"{When}、選んだ物の光の動き {Changed:0.0000}（{this.Inside}）");
+        Require(Changed>.0005,When+"、選んだ物の光とギズモが止まっています。");
     }
     /// <summary>2 枚の絵の、違う場所の重なり。1 なら同じ場所。</summary>
     private static double Overlap(SKBitmap A1,SKBitmap A2,SKBitmap B1,SKBitmap B2){
@@ -97,13 +113,13 @@ internal sealed partial class StudioGpuProbe {
     private async Task OpenGameView(){
         var Clock=Stopwatch.StartNew();
         await this.OpenLevel();
-        this.SetMotion(false);
         await this.Until(()=>this.Pictured,150,"ゲームと同じ表示になりません。");
         Console.WriteLine($"開いてからゲームと同じ表示になるまで {Clock.Elapsed.TotalSeconds:0.0} 秒");
         Require(this.Notice.Length==0,"表示できた後も、準備中の知らせが残っています。");
     }
     private async Task CheckGameBuild(){
         await this.OpenGameView();
+        await this.KeepsMoving("開いた後");
         await this.CheckStructure();
     }
     private async Task CheckGameRun(){
@@ -111,6 +127,7 @@ internal sealed partial class StudioGpuProbe {
         File.Copy(this.SceneFile,this.SceneFile+".probe",overwrite:true);
         Trace.Listeners.Add(new TimedLog());
         try{
+            await this.KeepsMoving("開いた後");
             await this.CheckRunNow();
             await this.CheckRun();
         }finally{this.RestoreGame();}
@@ -153,6 +170,7 @@ internal sealed partial class StudioGpuProbe {
     }
     private async Task CheckGameView(){
         await this.OpenGameView();
+        this.SetMotion(false);
         if(Environment.GetEnvironmentVariable("STRESS")!=null){await Task.Delay(1500);return;}
         typeof(StudioPage).GetMethod("OpenViewMenu",Hidden)!.Invoke(this.Page,[this.Page,new RoutedEventArgs()]);
         await Task.Delay(400);
@@ -257,6 +275,7 @@ internal sealed partial class StudioGpuProbe {
     /// <summary>ドラッグの試験だけを行う。</summary>
     private async Task CheckDragOnly(){
         await this.OpenGameView();
+        this.SetMotion(false);
         // 1 つが不合格でも、残りの条件を確かめる。
         var Failures=new List<string>();
         foreach(var Part in new[]{this.CheckGameDrag,this.CheckTurnedDrag,this.CheckStaleDrag,this.CheckSwapDrag}){
@@ -535,6 +554,7 @@ internal sealed partial class StudioGpuProbe {
             await this.Until(()=>this.Source!=Old&&!this.Is("ViewSwapping")&&this.Notice.Length==0&&this.Pictured,40,"C# の誤りを直しても、新しい版になりません。");
             Console.WriteLine($"C# を直して保存してから、新しい版になるまで {Clock.Elapsed.TotalSeconds:0.0} 秒");
             Require(this.ViewProcess==Process,"C# を直しただけで、描画のプロセスを作り直しました。");
+            await this.KeepsMoving("差し替えた後");
             await this.CheckBusyEdits(Text,Process);
             // 「実行」はシーンを保存する。
             await this.CheckRun();
@@ -748,6 +768,7 @@ internal sealed partial class StudioGpuProbe {
                 await this.Until(()=>File.Exists(Picture)&&new FileInfo(Picture).Length>0,90,"実行しても、絵が出ません。 "+this.Find<TextBlock>("Status").Text);
                 Console.WriteLine($"{Name}の「実行」から 2 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
             }
+            await this.KeepsMoving("「実行」の後");
             Require(!File.ReadAllBytes(Map).AsSpan().SequenceEqual(OldMap),"壁を動かしても、経路の地図が前のままです。");
         }finally{
             Environment.SetEnvironmentVariable("CGE_AUTOMATION_FRAMES",null);
