@@ -54,7 +54,9 @@ def green(picture, area):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--configuration", default="Release")
-    program = next((ROOT / "tests/MaterialProgramProbe/bin" / parser.parse_args().configuration).rglob("MaterialProgramProbe.exe"))
+    parser.add_argument("--measure", help="合格したことを書く JSON の場所")
+    arguments = parser.parse_args()
+    program = next((ROOT / "tests/MaterialProgramProbe/bin" / arguments.configuration).rglob("MaterialProgramProbe.exe"))
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         plain, same, first, later, canvas, pixels, compute, pieces, more, volume, plate, cloud, soot, cover, focus, near = (run(program, folder, *case) for case in (("plain", 90), ("program", 90), ("all", 90), ("all", 97), ("canvas", 90), ("pixels", 90), ("compute", 90), ("pieces", 85), ("more", 85), ("volume", 90), ("plate", 90), ("cloud", 90), ("soot", 90), ("cover", 90), ("cover-focus", 90), ("near", 90)))
@@ -88,6 +90,7 @@ def main():
     assert (wrong := changed(volume, plate, 6, middle)) < 100, f"煙の体積が、同じだけ光を通す板と {wrong} 画素違う"
     assert changed(cloud, soot, 10, middle) > 9000, "煙に日の光が当たっていない"
     print(f"MATERIAL PROGRAM SMOKE PASS (部品の値との違い {different} 画素)")
+    write_measure(arguments.measure)
 
 
 if __name__ == "__main__":

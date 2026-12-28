@@ -175,6 +175,10 @@
 | [`animation.cloth-garment`](../../features/animation.cloth-garment/feature.json) | 体に付いた布の動き（絵の検査は未作成） |
 | [`navigation.nav-link`](../../features/navigation.nav-link/feature.json) | 離れた床をつなぐ近道の経路 |
 | [`audio.sound-meter`](../../features/audio.sound-meter/feature.json) | 鳴っている音の、高さごとの強さ |
+| [`rendering.hair`](../../features/rendering.hair/feature.json) | 毛筋の素材の読み書き（絵の検査は未作成） |
+| [`rendering.gpu-compute`](../../features/rendering.gpu-compute/feature.json) | 計算の素材の読み取りと、計算した値が画像と CPU へ届くこと |
+| [`rendering.screen-materials`](../../features/rendering.screen-materials/feature.json) | 画面全体に掛ける材質の設定と絵 |
+| [`rendering.motion-blur`](../../features/rendering.motion-blur/feature.json) | 動く頂点のぶれ（絵の検査だけ） |
 
 ## ブラウザー版で動かない機能
 

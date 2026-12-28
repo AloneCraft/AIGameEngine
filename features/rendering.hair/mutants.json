@@ -1,0 +1,12 @@
+[
+  {
+    "id": "accepts-extra-bytes",
+    "breaks": "余りのある素材を受け付ける",
+    "file": "src/Engine/Rendering/Hair/HairStrands.cs",
+    "find": "Bytes.Length!=HeaderBytes+Count*Points*12",
+    "replace": "Bytes.Length<HeaderBytes+Count*Points*12",
+    "caughtBy": [
+      "asset"
+    ]
+  }
+]

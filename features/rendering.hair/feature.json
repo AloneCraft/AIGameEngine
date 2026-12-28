@@ -1,0 +1,65 @@
+{
+  "feature": "rendering.hair",
+  "purpose": "素材として用意した毛筋の形（.cgehair）を読み、揺れる髪として描く",
+  "outOfScope": [
+    "描いた絵と揺れ方の確認（検査が未作成）",
+    "球から生やす形",
+    "ゲームの状態、保存、通信に入れること",
+    "ブラウザーと Android"
+  ],
+  "invariants": [
+    "形の違う素材、途中で切れた素材、余りのある素材は受け付けない",
+    "大きすぎる数を書いた素材で、メモリを取りすぎない"
+  ],
+  "oracle": [
+    "手で並べた 2 本の毛を書き出し、読み直して同じ値になる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Engine/Rendering/Hair",
+    "src/Runtime/Windows/Hair.cs"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/HairStrandsSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "部品の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "asset",
+      "stage": 2,
+      "purpose": "毛筋の素材の読み書きが合う",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~HairStrandsTests",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    }
+  ]
+}

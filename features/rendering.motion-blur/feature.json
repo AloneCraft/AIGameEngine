@@ -1,0 +1,67 @@
+{
+  "feature": "rendering.motion-blur",
+  "purpose": "物の移動のほか、骨、表情、布、動くメッシュで動く頂点も、動きのぶれにする",
+  "outOfScope": [
+    "群衆（ModelCrowd）と、材質が動かす頂点",
+    "ブラウザーと Android"
+  ],
+  "invariants": [
+    "止まっている物はぶれない",
+    "強さが 0 なら絵を変えない"
+  ],
+  "oracle": [
+    "同じ速さで往復する箱と、箱を止めたまま頂点だけを動かした物で、動きのぶれの有無だけが違う絵の輪郭の幅を比べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Windows/Graphics",
+    "assets/Shaders",
+    "src/Runtime/Windows/MovingMesh.cs"
+  ],
+  "frozen": [
+    "tests/lens_effects_smoke.py",
+    "tests/MaterialProgramProbe/LensProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "試しのゲームのビルドが通る（Windows）",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/MaterialProgramProbe/MaterialProgramProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "picture",
+      "stage": 3,
+      "purpose": "動く箱と動く頂点の輪郭が広がる（Windows と GPU）",
+      "needs": [
+        "build-probe"
+      ],
+      "run": [
+        "python",
+        "tests/lens_effects_smoke.py",
+        "--configuration",
+        "Debug",
+        "--measure",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1800,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}
