@@ -63,7 +63,7 @@
     {
       "id": "nooks",
       "stage": 3,
-      "purpose": "溝の底が暗くなり、開けた床は変わらない",
+      "purpose": "溝の底が暗くなり、開けた床と、溝の底の鏡に映る明るさは変わらない",
       "needs": [
         "build-probe",
         "build-game"
@@ -85,6 +85,21 @@
           "measure": "openChangePercent",
           "op": "le",
           "value": 103
+        },
+        {
+          "measure": "mirrorChangePercent",
+          "op": "ge",
+          "value": 97
+        },
+        {
+          "measure": "mirrorChangePercent",
+          "op": "le",
+          "value": 103
+        },
+        {
+          "measure": "mirrorPercentOfOpenFloor",
+          "op": "ge",
+          "value": 100
         },
         {
           "measure": "100x100-high",
@@ -145,29 +160,6 @@
           "measure": "60x200-epic",
           "op": "le",
           "value": 66
-        }
-      ]
-    },
-    {
-      "id": "mirror",
-      "stage": 3,
-      "purpose": "鏡に映る物の明るさが変わらない",
-      "needs": [
-        "build-probe",
-        "build-game"
-      ],
-      "run": [
-        "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
-        "lighting.emissive-unchanged",
-        "{measure}"
-      ],
-      "timeoutSeconds": 900,
-      "expect": [
-        {
-          "measure": "mirror-high-levels",
-          "op": "le",
-          "value": 2
         }
       ]
     }

@@ -28,5 +28,15 @@
     "caughtBy": [
       "nooks"
     ]
+  },
+  {
+    "id": "mirror-dark",
+    "breaks": "鏡のような反射も、間接光と同じ割合で暗くする",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "float shade = lerp(1.0, SpecularOcclusion(pixel, n, TowardView(p), roughness), GatheredShare(roughness));",
+    "replace": "float shade = (Pass.w & FlagOcclusion) == 0u ? 1.0 : OcclusionHistory.Load(int3(pixel, 0)).x;",
+    "caughtBy": [
+      "nooks"
+    ]
   }
 ]

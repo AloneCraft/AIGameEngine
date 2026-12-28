@@ -61,7 +61,8 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const uint PassOcclusionTrace=10;
     private const uint PassOcclusionResolve=11;
     private const uint PassCount=12;
-    private static readonly string[]PassNames=["Lumen カードの照明","Lumen 放射輝度キャッシュ","Lumen プローブの追跡","Lumen プローブのならし","Lumen まとめ","Lumen 反射の追跡","Lumen 反射のならし","Lumen 可視化","Lumen カードの照り返し","Lumen 近くの遮り","Lumen 近くの遮りのならし"];
+    /// <summary>段の番号の順の名前。数が <see cref="PassCount"/> と違えば、ビルドが止まる。</summary>
+    private static readonly string[]PassNames=new string[(int)PassCount]{"Lumen カードの照明","Lumen 放射輝度キャッシュ","Lumen プローブの追跡","Lumen プローブのならし","Lumen まとめ","Lumen 反射の追跡","Lumen 反射のならし","Lumen 可視化","Lumen カードの照り返し","Lumen 反射の仕上げ","Lumen 近くの遮り","Lumen 近くの遮りのならし"};
     private const uint ConstantsStride=1024;
     /// <summary>作業項目の面の番号に足す印。Lumen.hlsl の FreshCard と同じ値。</summary>
     private const uint FreshCard=0x100;

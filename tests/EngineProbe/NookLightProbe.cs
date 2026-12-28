@@ -14,6 +14,10 @@ internal static class NookLightProbe{
     internal static JsonObject Nooks()=>InFolder(Folder=>{
         var Open=Nit(Folder,"nook-0-0-100","high");
         var Result=new JsonObject{["openChangePercent"]=Math.Round(100*Open/Nit(Folder,"nook-0-0-0","high"),1)};
+        // 鏡に映る天井の明るさは、近くの遮りを入れても変わらない。計算値は、天井の 100 cd/m² × 鏡の反射率 0.9。
+        var (Shine,ShineOff)=(Nit(Folder,"shine-100-100-100","high"),Nit(Folder,"shine-100-100-0","high"));
+        Result["mirrorChangePercent"]=Math.Round(100*Shine/ShineOff,1);
+        Result["mirrorPercentOfOpenFloor"]=Math.Round(100*Shine/Open,1);
         foreach(var (Wide,Deep) in new[]{(100,100),(100,200),(200,200),(60,200)}){
             var Seen=Wide/2d/Math.Sqrt(Wide*Wide/4d+Deep*Deep);
             foreach(var Quality in new[]{"high","epic"}){
