@@ -22,8 +22,9 @@ public sealed partial class StudioPage {
                     :await this.Workspace.Build(Name,Token,Target,Aot);
         }finally{this.BuildTurn.Release();}
         this.Inspector.Text=Result.Output;
+        this.LogProblem=null;
         if(Result.ExitCode!=0){
-            this.ShowBuildErrors(Result.Output);
+            this.ShowBuildErrors(Result.Output,LogSource.Publish);
             throw new IOException(LaunchAndroid
                 ?"Android での実行に失敗しました。端末の接続と下部のビルドログを確認してください。"
                 :"ビルドに失敗しました。下部のビルドログを確認してください。");
@@ -33,13 +34,42 @@ public sealed partial class StudioPage {
         this.RefreshDetail();
         if(Target=="Windows"){this.RefreshGameView();}
     }
-    private void ShowBuildErrors(string Output){
-        this.Inspector.Text=WithErrorsFirst(Output);
+    /// <summary>
+    /// 配布用の版を発行し、置いた場所を返す。発行のたびに名前の違うファイルができるので、前の版と入れ替える。
+    /// </summary>
+    private async Task<string> PublishForBrowser(string Name,bool Aot,CancellationToken Token){
+        var Place=Path.Combine(this.Workspace.GameDirectory(Name),"bin","Browser","publish");
+        var Swap=new FolderSwap(Place);
+        await Task.Run(Swap.Begin,Token);
+        await this.BuildForRun(Name,"Browser",Aot,false,Token,Swap.Next);
+        await Task.Run(Swap.Finish,CancellationToken.None);
+        return Path.Combine(Place,"wwwroot");
+    }
+    private void ShowBuildErrors(string Output,LogSource From=LogSource.Build){
+        this.ShowLogProblem(WithErrorsFirst(Output),From);
         this.LogTab.IsChecked=true;
         // 直前に成功したときの型を使い続けるので、最新のコードとは違うことがあると知らせる。
         this.CatalogStale=this.Catalog!=null;
         this.RefreshDetail();
     }
+
+    /// <summary>誤りの出どころ。Build は 3D 画面と「実行」の版、Publish は端末や配布用のビルド。別の出どころが成功しても、直ったことにはならない。</summary>
+    private enum LogSource{Build,Check,BrowserCheck,Publish}
+    /// <summary>ログに出ている誤り。直ったら消す。ログの文字がその後に替わっていれば、触らない。</summary>
+    private (string Text,LogSource From)? LogProblem;
+    private void ShowLogProblem(string Text,LogSource From){
+        this.Inspector.Text=Text;
+        // 改行などを画面の部品が直すので、入った後の文字を覚える。
+        this.LogProblem=(this.Inspector.Text,From);
+    }
+    private void SolveLogProblem(LogSource From){
+        if(this.LogProblem?.From==From){this.ForgetLogProblem();}
+    }
+    private void ForgetLogProblem(){
+        if(this.ShowsLogProblem){this.Inspector.Text="";}
+        this.LogProblem=null;
+    }
+    private bool ShowsLogProblem=>this.LogProblem is { } Shown&&this.Inspector.Text==Shown.Text;
 
     private CancellationTokenSource? RunStop;
     /// <summary>
@@ -94,7 +124,8 @@ public sealed partial class StudioPage {
 
     private async Task<GameVersion> VersionToRun(LiveGame Live,CancellationToken Token){
         try{
-            var Version=await this.LatestVersion(Live,[],Token,ToRun:true);
+            var Version=await this.LatestToRun(Live,Token);
+            this.SolveLogProblem(LogSource.Build);
             // 前の失敗で出した「最後に成功したときの値」の印を消す。
             if(this.CatalogStale){this.RefreshTypes();}
             return Version;
@@ -107,7 +138,11 @@ public sealed partial class StudioPage {
         var (Target,Aot)=this.SelectedTarget;
         if(Target=="Windows"){
             this.Status.Text="ゲームを起動しています…";
-            await this.StartGame(Name,await this.VersionToRun(this.LiveFor(Name),Token),Token);
+            var Live=this.LiveFor(Name);
+            var Version=await this.VersionToRun(Live,Token);
+            // 普通のビルドをした間は、その理由を出している。
+            this.Status.Text="ゲームを起動しています…";
+            await this.StartGame(Live,Name,Version,Token);
             this.Status.Text="Windows ゲームを起動しました";
             // 普通のビルドをしたかもしれないので、3D 画面も同じ版にする。
             this.RefreshGameView();
@@ -125,6 +160,7 @@ public sealed partial class StudioPage {
         // 発行するたびに名前の違うファイルができ、前のものが残り続けるので、先に片付ける。
         if(PublishDirectory!=null&&Directory.Exists(PublishDirectory)){Directory.Delete(PublishDirectory,recursive:true);}
         await this.BuildForRun(Name,Target,Aot,Target=="Android",Token,PublishDirectory);
+        this.RunCount++;
         if(Target=="Browser"){
             var Root=Path.Combine(PublishDirectory!,"wwwroot");
             var Preview=await BrowserGamePreview.Start(Root,this.Lifetime.Token);

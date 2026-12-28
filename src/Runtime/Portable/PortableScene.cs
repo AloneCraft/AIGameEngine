@@ -19,6 +19,10 @@ internal sealed record PortableFrame(PortableScene Scene,PortableDraw[] Draws,Ca
     ExposureSettings? AutoExposure){
     internal PortableShadowView? ShadowView { get;init; }
     internal AmbientOcclusionSettings? AmbientOcclusion { get;init; }
+    /// <summary>上に重ねる画面の UI。</summary>
+    internal required ScreenLayerFrame Screen { get;init; }
+    /// <summary><see cref="Screen"/> の絵の書き足しを持つ物。ゲームを始め直すと別の物になる。</summary>
+    internal required ScreenLayerRecorder ScreenLayers { get;init; }
     /// <summary>粒の効果。1 つもなければ null。</summary>
     internal EffectBatch? Effects { get;init; }
     /// <summary>世界の向きからカメラの向きへ直す行列。</summary>
@@ -238,7 +242,7 @@ internal sealed class PortableScene {
             Vector3.TransformNormal(Vector3.UnitY,this.View),Vector3.TransformNormal(Vector3.UnitX,this.View),
             this.DirectionalLight?.Shadow?.Bias.Meters,AtmosphereRadiance,Filmic,Metering)
             { ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,
-              Effects=this.Effects,View=this.View,Exposure=Exposure*EffectScale };
+              Effects=this.Effects,View=this.View,Exposure=Exposure*EffectScale,Screen=Host.ScreenLayers.Take(),ScreenLayers=Host.ScreenLayers };
         this.Latest=Frame;
         this.Draws.Clear();
         this.DirectionalLight=null;

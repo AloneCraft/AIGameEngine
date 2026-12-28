@@ -28,6 +28,8 @@ internal static class 決まり {
     internal static 乱数 くじ(ulong 種,ulong 用途,int 番号,int 月)=>new(種,用途,(ulong)番号<<32|(uint)月);
 
     private static string 見つける(){
+        // 統計庫の「市の一式」で書き出した、ほかの市を使う時に、置き場を書く。
+        if(Environment.GetEnvironmentVariable("PEOPLE_STATISTICS") is { Length:>0 } 指定){ return 指定; }
         for(var 所=new DirectoryInfo(AppContext.BaseDirectory);所 is not null;所=所.Parent){
             var 候補=Path.Combine(所.FullName,"統計");
             if(Directory.Exists(Path.Combine(候補,"一宮市"))){ return 候補; }
@@ -335,10 +337,16 @@ internal sealed class 世界:IDisposable {
         var 始めの出産=始めの出産を作る(人口,生まれた月,率,種);
         var 望み=定数?.望み.引く(人口,始めの出産,種);
         var アプリ=アプリの始め.読む(始めの年);
+        var 大学院の見込み=率.在学.見込み(人口);
         var 人=new Entity[人口.人.Length];
         for(var 番=0;番<人.Length;番++){
             ref readonly var 元=ref 人口.人[番];
-            var (仕事,学び)=始めの仕事(元);
+            var 大学院=false;
+            if(元.年齢>=在学の決まり.大学院の最低&&在学の決まり.学校にいる(元)){
+                乱数 学校のくじ=new(種,用途.始めの学校,(ulong)番);
+                大学院=学校のくじ.整数(動態の率.目盛)<大学院の見込み[元.性][在学の決まり.区を決める(元.年齢)];
+            }
+            var (仕事,学び)=始めの仕事(元,大学院);
             // 作り方は、年金を受け取らない高齢者も作る。暮らしの決まりでは、年金の年齢の人には全員に年金があるとする［仮定］。
             if(元.年齢>=暮らしの決まり.年金の年齢&&仕事.月の年金==0){ 仕事.月の年金=お金の決まり.月の年金(仕事.月の収入); }
             乱数 好みのくじ=new(種,用途.好み,(ulong)番);
@@ -419,7 +427,7 @@ internal sealed class 世界:IDisposable {
 
     /// <summary>年ごとの表の、始めの年の値。列は、年の次を 1 とする。その年がなければ、水準を合わせないまま動くのを防ぐため、止める。</summary>
     internal static double 始めの年の数(string 名,int 始めの年,int 列=1){
-        var 行=File.ReadLines(Path.Combine(決まり.統計の根,"一宮市",名)).Skip(1).Select(static 行=>行.Split(',')).FirstOrDefault(行=>行[0]==始めの年.ToString(CultureInfo.InvariantCulture))??throw new InvalidDataException($"{名} に {始めの年} 年がない");
+        var 行=File.ReadLines(統計の置き場.市の表(決まり.統計の根,名)).Skip(1).Select(static 行=>行.Split(',')).FirstOrDefault(行=>行[0]==始めの年.ToString(CultureInfo.InvariantCulture))??throw new InvalidDataException($"{名} に {始めの年} 年がない");
         return double.Parse(行[列],CultureInfo.InvariantCulture);
     }
 
@@ -482,10 +490,11 @@ internal sealed class 世界:IDisposable {
     private static double 産む割合(int 組)=>産む人を決める.妊娠しやすさ[組]/(double)動態の率.目盛;
 
     /// <summary>
-    /// 始めの日の、学校と仕事。在学中の人の学校は、年齢から決める（15〜17 歳は高校、18〜22 歳は大学、23 歳から大学院。10 月の 22 歳は、大学 4 年生が多い）［仮定］。
+    /// 始めの日の、学校と仕事。在学中の人の学校は、15〜17 歳は高校、18〜21 歳は大学とする［仮定］。
+    /// 22 歳から上は、大学の最後の年か、大学院のどちらかで、県の統計の割合のくじで決める（<see cref="在学の決まり"/>）。
     /// 学校のかたわらに働く人は、学校にいて、収入のある人とする。
     /// </summary>
-    private static (仕事 仕事,学び 学び)始めの仕事(in 人 元){
+    private static (仕事 仕事,学び 学び)始めの仕事(in 人 元,bool 大学院){
         仕事 仕事=new(){ 産業=元.産業,月の年金=元.年金*10_000/12,始めた月=0 };
         学び 学び=new(){ 学歴=(byte)元.学歴 };
         if(元.年齢<15){
@@ -493,11 +502,11 @@ internal sealed class 世界:IDisposable {
             学び.学歴=(byte)学歴.なし;
             return (仕事,学び);
         }
-        if(元.学歴==学歴.在学||元.働き is 働き.通学 or 働き.通学のかたわら仕事){
+        if(在学の決まり.学校にいる(元)){
             仕事.状態=(byte)仕事の状態.学校;
             仕事.産業=人口.産業なし;
             var (学校,始め,年)=(社会.学校.高校,15,3);
-            if(元.年齢>=23){
+            if(大学院){
                 (学校,始め,年)=(社会.学校.大学院,22,2);
                 学び.学歴=(byte)学歴.大学;
             }else if(元.年齢>=18){

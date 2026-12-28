@@ -7,7 +7,9 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
     private static readonly HashSet<string> Silent=new(StringComparer.Ordinal){
         "Brush","WorldSettings","GPULightmassSettingsActor","GameplayDebuggerPlayerManager","MassVisualizer","AbstractNavData","BuoyancyManager","LightmassImportanceVolume",
         "WorldDataLayers","WorldPartitionMiniMap","DefaultPhysicsVolume","NavigationData","RecastNavMesh","PrecomputedVisibilityVolume","CameraBlockingVolume","NavMeshBoundsVolume",
-        "DocumentationActor","GroupActor",
+        "DocumentationActor","GroupActor","ZoneShape","ZoneGraphData",
+        // 編集画面に線だけが見える。
+        "BrushShape",
     };
     /// <summary>見えなくても、図が場所を使う物。</summary>
     private static readonly HashSet<string> Aimed=new(StringComparer.Ordinal){ "PlayerStart","TargetPoint","TriggerBox","TriggerSphere","TriggerCapsule","TriggerVolume","CameraActor","CineCameraActor","NiagaraActor","Emitter","AmbientSound","LevelSequenceActor" };
@@ -70,12 +72,13 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
         // どこでも効く後処理は、中だけで効く後処理の下に重なる。
         this.Everywhere=[.. Actors.Where(static Item=>Item.Class.EndsWith(".PostProcessVolume",StringComparison.Ordinal)&&Item.Values is { } Values&&UnrealText.Bool(Values.Get("bEnabled"),true)&&UnrealText.Bool(Values.Get("bUnbound"),false))
             .Select(static Item=>(UnrealText.Number(Item.Values!.Get("Priority"),0),Item.Values.Get("Settings"))).OrderBy(static Item=>Item.Item1)];
+        foreach(var Item in Actors.Where(static Item=>Item.Class.EndsWith(".ZoneGraphData",StringComparison.Ordinal)&&Item.Values is not null)){ Code.Crowds.AddLanes(Package,Item.Values!); }
         foreach(var Item in Top){ this.Prepare(Package,Item,Place.Identity); }
         foreach(var Item in Actors){ this.Connect(Item,ByName); }
         var Children=new JsonArray();
         // UE は、後処理の設定が無い場所でも、明るさを自動で合わせる。
         Children.Add(new JsonObject{ ["id"]=UnrealImport.Source.Id(Package+":既定の露出"),["name"]="既定の露出",["components"]=new JsonArray(
-            Component("CSharpGameEngine.Runtime.Lighting.PostProcessVolume",UnrealImport.Convert.PostProcess([],true,-1000,0,[1,1,1],Source.Miss))),["children"]=new JsonArray() });
+            Component("CSharpGameEngine.Runtime.Lighting.PostProcessVolume",UnrealImport.Convert.PostProcess([],true,-1000,0,[1,1,1],Source))),["children"]=new JsonArray() });
         foreach(var Item in Top){
             if(this.Node(Package,Item,Place.Identity) is { } Node){ Children.Add(Node); }
             if(Walkable(Package,Item) is { } Area){ Children.Add(Area); }
@@ -275,6 +278,7 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
             if(!Children.TryGetValue(Name,out var List)){ return Nodes; }
             foreach(var Part in List){
                 var Under=ChildrenOf(Part.Name);
+                foreach(var Extra in Pieces[Part.Name].UnderNodes(UnrealImport.Source.Id(Key+":"+Part.Name))){ Under.Add(Extra); }
                 // 何も描かず、子も無い物は、エディターの印なので置かない。
                 if(Under.Count==0&&Pieces[Part.Name].Bare&&!Coded){ continue; }
                 Nodes.Add(new JsonObject{ ["id"]=UnrealImport.Source.Id(Key+":"+Part.Name),["name"]=Part.Name,["components"]=Pieces[Part.Name].ToJson(),["children"]=Under });
@@ -282,7 +286,13 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
             return Nodes;
         }
         if(Class is "PostProcessVolume"){ this.PostProcess(Item,Pieces[Root.Name]); }
+        if(Class is "MassSpawner"&&Item.Values is not null){ Pieces[Root.Name].Add(Source.Root+".UE.UE群衆の口",Code.Crowds.SpawnerOf(Package,Item.Name,Item.Values)); }
+        if(Class is "ControlRigControlActor"&&Item.Values is not null&&Code.ControlShapes.Of(Item.Values) is { } Handles){ Pieces[Root.Name].Add(Source.Root+".UE.UE操りの印",Handles); }
+        if(Class is "NavLinkProxy"&&Item.Values is not null){ Convert.Passages(Item.Values,Pieces[Root.Name]); }
         var Inside=ChildrenOf(Root.Name);
+        if(Base is null){
+            foreach(var Extra in Pieces[Root.Name].UnderNodes(Key)){ Inside.Add(Extra); }
+        }
         if(Base is null&&Inside.Count==0&&Attached.Count==0&&Pieces[Root.Name].Bare&&!Coded&&!Aimed.Contains(Class)){
             if(Class is not("StaticMeshActor" or "InstancedFoliageActor" or "TextRenderActor" or "Note" or "Actor")){ Source.Miss("置いた物："+Class); }
             return null;
@@ -334,6 +344,6 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
         double Side(string Name)=>UnrealText.Number(Builder?.Get(Name),200)*0.005;
         Root.Add("CSharpGameEngine.Runtime.Lighting.PostProcessVolume",UnrealImport.Convert.PostProcess(
             this.Everywhere.Where(Below=>Below.Priority<Order||!Unbound&&Below.Priority==Order).Select(static Below=>Below.Settings).Append(Values.Get("Settings")),Unbound,Order,
-            UnrealText.Number(Values.Get("BlendRadius"),100),[Side("X"),Side("Z"),Side("Y")],Source.Miss));
+            UnrealText.Number(Values.Get("BlendRadius"),100),[Side("X"),Side("Z"),Side("Y")],Source,Convert.MaterialImport));
     }
 }

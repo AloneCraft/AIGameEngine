@@ -18,6 +18,12 @@ public enum RenderScreenShading:byte {
     PixelImage=2,
     /// <summary><see cref="DistanceField"/> を、ドット絵の画面の点ごとに 1 回だけ読み、輪郭をぼかさない。</summary>
     PixelDistanceField=3,
+    /// <summary>材質の計算（<c>//@canvas</c> を書いた物）の光る色と濃さを塗る。頂点は四角形 1 つで、その貼り位置を材質が読む。</summary>
+    Material=4,
+    /// <summary>そのバッチより前に描いた絵を、<see cref="RenderScreenBatch.Blur"/> だけぼかして塗る。頂点の貼り位置は使わない。</summary>
+    Backdrop=5,
+    /// <summary>そのバッチより前に描いた絵を、画面と同じ大きさの画像（<see cref="RenderTextureResource.CreateCanvas"/>）へ写す。頂点は持たない。値は表示用（sRGB）のまま入る。</summary>
+    Snapshot=6,
     /// <summary>
     /// 字、白い点、小さな絵をまとめた 1 枚の絵。描き方は頂点の赤の成分に入れる。整数の所が番号、残りが <c>赤 × 0.5 ＋ 0.25</c>。
     /// 番号 0 は絵で、1 以上は字の距離。<c>番号 − 1</c> の下の 2 ビットが距離の入った成分、残りが輪郭とみなす値（256 分の 1 単位）になる。
@@ -28,18 +34,32 @@ public enum RenderScreenShading:byte {
     /// 染めた絵へどれだけ近づけるかは、頂点の色のアルファ。<see cref="RenderScreenBatch.Texture"/> は使わない。
     /// </summary>
     Behind=8,
+    /// <summary>
+    /// <see cref="Sheet"/> を、ドット絵の画面の点ごとに、点の中央で 1 回だけ読む。絵は点を混ぜずに読み、字の輪郭はぼかさない。
+    /// 256 より大きい絵も、番号 0 の頂点の色でこれを使う。
+    /// </summary>
+    PixelSheet=9,
 }
 
 /// <summary>単一のテクスチャを使って描画する三角形の連続範囲。頂点は完全な三角形を構成する。バッチは配列順に描画するため、後のバッチが前のバッチを覆う。</summary>
-/// <remarks><see cref="PixelScale"/> と <see cref="PixelOrigin"/> は、<see cref="RenderScreenShading.PixelDistanceField"/> が使う、ドット絵の画面の 1 点の大きさと左上の場所（描画面のピクセル）。<see cref="RenderScreenShading.Behind"/> では、<see cref="PixelScale"/> が元の色の濃さになる。</remarks>
-public readonly record struct RenderScreenBatch(RenderTextureResource Texture,RenderScreenShading Shading,int FirstVertex,int VertexCount,float PixelScale=1f,Vector2 PixelOrigin=default);
+/// <remarks><see cref="PixelScale"/> と <see cref="PixelOrigin"/> は、<see cref="RenderScreenShading.PixelDistanceField"/> と <see cref="RenderScreenShading.PixelSheet"/> が使う、ドット絵の画面の 1 点の大きさと左上の場所（描画面のピクセル）。<see cref="RenderScreenShading.Behind"/> では、<see cref="PixelScale"/> が元の色の濃さになる。</remarks>
+public readonly record struct RenderScreenBatch(RenderTextureResource Texture,RenderScreenShading Shading,int FirstVertex,int VertexCount,float PixelScale=1f,Vector2 PixelOrigin=default){
+    /// <summary>ぼかしの標準偏差（描画面の画素）。0 ならぼかさない。</summary>
+    public float Blur { get; init; }
+    /// <summary><see cref="RenderScreenShading.Material"/> が塗る材質。</summary>
+    public StageMaterialProgramInputs?Material { get; init; }
+}
 
 /// <summary>スクリーンレイヤーの上限と検査条件。レンダラーとレイヤー構築コードで共有する。</summary>
 public static class RenderScreenLayer {
+    /// <summary>画面の上でだけ描ける塗り方。それまでに描いた画面の絵を読むか、画面と同じ大きさの画像を使う。</summary>
+    public static bool NeedsScreen(RenderScreenShading Shading)=>Shading is RenderScreenShading.Material or RenderScreenShading.Backdrop or RenderScreenShading.Snapshot or RenderScreenShading.Behind;
     /// <summary>1フレームあたりの頂点数（4096個の四角形、各2三角形）。</summary>
     public const int MaximumVertices=24_576;
     /// <summary>1フレームあたりのバッチ数。フレームで使用できるテクスチャ数も決まる。</summary>
     public const int MaximumBatches=256;
+    /// <summary>ぼかしの標準偏差の上限（画素）。</summary>
+    public const float MaximumBlur=200f;
 
     /// <summary>レイヤーが有効な形式（有限値、完全な三角形、範囲内のバッチ）でなければ <see cref="ArgumentException"/> をスローする。</summary>
     public static void Validate(ReadOnlySpan<RenderScreenVertex>Vertices,ReadOnlySpan<RenderScreenBatch>Batches){
@@ -68,6 +88,15 @@ public static class RenderScreenLayer {
             if(Batch.FirstVertex<0||Batch.VertexCount<0||Batch.VertexCount%3!=0
                 ||Batch.FirstVertex>Vertices.Length||Batch.VertexCount>Vertices.Length-Batch.FirstVertex){
                 throw new ArgumentException("A screen batch must cover complete triangles inside the vertices.",nameof(Batches));
+            }
+            if(!(Batch.Blur>=0f&&Batch.Blur<=MaximumBlur)){
+                throw new ArgumentException($"The blur of a screen batch must be between 0 and {MaximumBlur} pixels.",nameof(Batches));
+            }
+            if(Batch.Shading==RenderScreenShading.Material&&(Batch.Material is not{ Program.Document.DrawsToCanvas:true }||Batch.VertexCount!=6)){
+                throw new ArgumentException("A material screen batch needs one rectangle and a material program with a '//@canvas' line.",nameof(Batches));
+            }
+            if(Batch.Shading==RenderScreenShading.Snapshot&&!(Batch.Texture.IsRenderTarget&&Batch.Texture.IsHalf)){
+                throw new ArgumentException("A snapshot screen batch needs a canvas texture.",nameof(Batches));
             }
         }
     }

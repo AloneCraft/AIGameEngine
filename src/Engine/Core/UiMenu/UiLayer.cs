@@ -27,9 +27,9 @@ internal sealed record UiFrames(int Columns,int Count,float Rate,bool IsLoop) {
     internal int At(float Elapsed){
         if(Elapsed<=0f){ return 0; }
         // 1 フレームの長さを足し合わせた誤差で、1 枚遅れないようにする。
-        var Index=(long)(Elapsed*this.Rate+1e-3f);
-        if(this.IsLoop){ return (int)(Index%this.Count); }
-        return (int)Math.Min(Index,this.Count-1);
+        var Index=UiMath.Whole(Elapsed*this.Rate+1e-3f);
+        if(this.IsLoop){ return Index%this.Count; }
+        return Math.Min(Index,this.Count-1);
     }
     /// <summary>動かさない時に見せる絵。繰り返す物は 1 枚目、1 回だけの物は最後の絵。</summary>
     internal int Resting{
@@ -71,6 +71,7 @@ internal sealed class UiLayer {
         this.TextColor=this.Color("color");
         this.OutlineColor=this.Color("outline.color");
         this.OutlineWidth=this.Number("outline.width");
+        this.LineHeight=this.Number("lineHeight");
         this.Spacing=this.Number("spacing");
         if(this.Json("show") is { }Show){ this.IsShown=Show.Kind==JsonValueKind.True; }
         this.Points=this.Corners("points");
@@ -112,6 +113,7 @@ internal sealed class UiLayer {
     internal UiPick<Vector4>?TextColor { get; }
     internal UiPick<Vector4>?OutlineColor { get; }
     internal UiNumber?OutlineWidth { get; }
+    internal UiNumber?LineHeight { get; }
     internal UiNumber?Spacing { get; }
     internal bool?IsShown { get; }
     internal Vector2[]?Points { get; }
@@ -412,7 +414,7 @@ internal readonly struct UiPose {
         for(var Index=0;Index<this.Weights.Length;Index++){
             if(this.Weights[Index]<=0f||this.Layers.Over[Index] is not { }Over||Of(Over) is not { }Next){ continue; }
             var To=Next.At(this.Dice);
-            Result=Vector4.Lerp(Result??To with { W=0f },To,this.WeightOf(Index));
+            Result=UiMath.Lerp(Result??To with { W=0f },To,this.WeightOf(Index));
         }
         return Result;
     }
@@ -422,9 +424,9 @@ internal readonly struct UiPose {
         if(this.Layers.Base is { }Base&&Of(Base) is { }First){ Result=First.At(this.Dice); }
         for(var Index=0;Index<this.Weights.Length;Index++){
             if(this.Weights[Index]<=0f||this.Layers.Over[Index] is not { }Over||Of(Over) is not { }Next){ continue; }
-            Result=Vector4.Lerp(Result,Next.At(this.Dice),this.WeightOf(Index));
+            Result=UiMath.Lerp(Result,Next.At(this.Dice),this.WeightOf(Index));
         }
-        if(this.Away>0f&&Of(this.Layers.Closed!) is { }Far){ Result=Vector4.Lerp(Result,Far.At(this.Dice),this.Away); }
+        if(this.Away>0f&&Of(this.Layers.Closed!) is { }Far){ Result=UiMath.Lerp(Result,Far.At(this.Dice),this.Away); }
         return Result;
     }
     /// <summary>混ぜられない値。入っている状態のうち、一番強い物に書いてある値を使う。</summary>
@@ -473,7 +475,7 @@ internal readonly struct UiPose {
             return From;
         }
         var Result=new Vector2[To.Length];
-        for(var Index=0;Index<To.Length;Index++){ Result[Index]=Vector2.Lerp(From[Index],To[Index],Weight); }
+        for(var Index=0;Index<To.Length;Index++){ Result[Index]=UiMath.Lerp(From[Index],To[Index],Weight); }
         return Result;
     }
 }

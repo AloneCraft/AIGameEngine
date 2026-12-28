@@ -1,0 +1,42 @@
+{
+  "feature": "ui.backdrop",
+  "purpose": "画面 UI で、後ろの絵をぼかす箱、画面の絵の写し、材質の計算で塗る絵を使えるようにする",
+  "outOfScope": ["世界の中に置く画面で、これらを描くこと", "ブラウザーと Android で描くこと"],
+  "invariants": [
+    "ぼかすのは、その要素より前に描いた物だけ",
+    "写した後に描いた物は、写しに入らない",
+    "材質の計算の結果に、部品の色と濃さを 1 度だけ掛ける",
+    "この 3 つを使わない画面 UI の絵は変わらない"
+  ],
+  "oracle": ["打ち切った正規分布の式から求めた明るさ", "場面に書いた色から手で計算した値"],
+  "needsAuthor": [],
+  "documents": ["Document/ゲーム中の機能/lv1.md"],
+  "sources": [
+    "assets/Shaders/ScreenEffects.hlsl",
+    "src/Engine/Rendering/RenderScreenLayer.cs",
+    "src/Runtime/Windows/ScreenUi.cs",
+    "src/Windows/Graphics/StageRenderer.ScreenLayer.cs",
+    "src/Windows/Graphics/StageScreenEffects.cs"
+  ],
+  "frozen": [
+    "tests/screen_backdrop_smoke.py",
+    "tests/MaterialProgramProbe/ScreenProbe.cs",
+    "tests/MaterialProgramProbe/Assets/ScreenShow.cgesurface",
+    "tests/MaterialProgramProbe/Assets/ScreenShow.json"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "試しのゲームのビルドが通る",
+      "run": ["dotnet", "build", "tests/MaterialProgramProbe", "-c", "Release", "--nologo", "-m:1"]
+    },
+    {
+      "id": "picture",
+      "needs": ["build-probe"],
+      "stage": 2,
+      "purpose": "ぼかした明るさ、写しの中身、材質に掛けた色が、計算した値と合う",
+      "run": ["python", "tests/screen_backdrop_smoke.py"]
+    }
+  ]
+}

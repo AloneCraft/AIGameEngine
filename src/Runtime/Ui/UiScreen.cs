@@ -29,6 +29,8 @@ public struct UiScreen() {
     public float RevealSeconds;
     /// <summary>秒数がどの文の物か。文の UTF-8 から、決まった式で作った数。</summary>
     public ulong RevealText;
+    /// <summary>1 字ずつ出す文が出そろった。「次へ」の印を、出そろった時だけ出すために読む。その文が無ければ false。</summary>
+    public bool Revealed;
 }
 /// <summary>画面と見た目のファイル 1 組を読んだ物。閉じても捨てないので、開き直す時に読み直さない。</summary>
 internal sealed class UiScreenSource(string Screen,string Look) {
@@ -41,7 +43,7 @@ internal sealed class UiScreenSource(string Screen,string Look) {
 
     /// <summary>まだ読んでいないか、ファイルが変わっていれば読む。書き間違いの間は、前に読めた物を残す。</summary>
     internal void Refresh(){
-        if(this.Files.Count>0&&this.Files.All(static File=>StampOf(File.Key)==File.Value)){ return; }
+        if(this.Files.Count>0&&this.Files.All(static File=>GameFiles.StampOf(File.Key)==File.Value)){ return; }
         this.Files.Clear();
         var Messages=new List<string>();
         try{
@@ -76,15 +78,9 @@ internal sealed class UiScreenSource(string Screen,string Look) {
     private static UiProblem[]ErrorsIn(UiProblems Problems)=>[.. Problems.Items.Where(static Problem=>Problem.Severity==DiagnosticSeverity.Error)];
     private ReadOnlyMemory<byte>?Bytes(string Path){
         // 読む前の時刻を覚える。読んでいる間に変わったら、次にもう一度読む。
-        this.Files[Path]=StampOf(Path);
-        if(Path.Length==0||!File.Exists(ContentRoot.Resolve(Path))){ return null; }
-        return File.ReadAllBytes(ContentRoot.Resolve(Path));
-    }
-    private static (DateTime Time,long Length)StampOf(string Path){
-        if(Path.Length==0){ return default; }
-        var File=new FileInfo(ContentRoot.Resolve(Path));
-        if(!File.Exists){ return default; }
-        return (File.LastWriteTimeUtc,File.Length);
+        this.Files[Path]=GameFiles.StampOf(Path);
+        if(GameFiles.Read(Path) is not { }Read){ return null; }
+        return Read;
     }
 }
 /// <summary>開いている画面 1 枚の控え。</summary>
@@ -164,7 +160,7 @@ public sealed partial class UiScreens {
     /// <summary>あれば、画面の時間をこの値に止め、動きは全部終わった姿にする。試験と撮影で使う。</summary>
     internal UiClock?FixedClock { get;set; }
     private readonly List<(Entity Entity,UiScreen Screen)>Open=[];
-    private readonly Dictionary<Entity,(UiMenuState At,int Position)>Results=[];
+    private readonly Dictionary<Entity,(UiMenuState At,int Position,bool IsRevealed)>Results=[];
     /// <summary>画面ファイルに書いた型の名前と、その Entity。</summary>
     private readonly Dictionary<string,UiComponentRows>Tables=new(StringComparer.Ordinal);
     /// <summary>集め始める準備が済んだか。</summary>
@@ -188,6 +184,8 @@ public sealed partial class UiScreens {
     private IEnumerable<string>Unread=>this.Views.Values.SelectMany(static View=>View.Menu?.Unread??[]).Select(static Item=>Item.ToString());
     /// <summary>画面の座標で書いた、カーソルの場所。画面に出す環境だけが書く。</summary>
     internal Vector2?Pointer { get;set; }
+    /// <summary>指で押す場所の、縦と横の長さの下限。カーソルなら 0。</summary>
+    internal float Reach { get;set; }
     /// <summary>字と絵の測り方。画面に出す環境だけが書く。</summary>
     internal IUiMeasure?Measure { get;set; }
 
@@ -205,12 +203,13 @@ public sealed partial class UiScreens {
         this.SignalList.Clear();
         this.Input=null;
         this.Pointer=null;
+        this.Reach=0f;
     }
     internal void Set(in UiInput Input)=>this.Input=Input;
     internal void Add(Entity Entity,in UiScreen Screen){
         if(Screen.Open){ this.Open.Add((Entity,Screen)); }
         // 開き直した時に最初の項目から始まるように、閉じている画面の階層と選択は空にする。
-        else { this.Results[Entity]=(new("",""),0); }
+        else { this.Results[Entity]=(new("",""),0,false); }
     }
     /// <summary>開いている画面が使う型だけを、集めるようにする。</summary>
     private void Prepare(){
@@ -300,7 +299,7 @@ public sealed partial class UiScreens {
         // UiInput が 1 つも無ければ、画面は見えるだけになる。
         var Written=this.Input??new UiInput { UsePointer=false };
         var Now=new UiMenuInput(null,Written.Held,Written.MoveX,Written.MoveY,Written.Submit,Written.Cancel,Written.Scroll,Written.Access??"");
-        if(Written.UsePointer){ Now=Now with { Pointer=this.Pointer }; }
+        if(Written.UsePointer){ Now=Now with { Pointer=this.Pointer,Reach=this.Reach }; }
         Entity?Front=null;
         foreach(var (Entity,_,View) in Screens){
             if(View.Refresh() is { TakesInput:true }){ Front=Entity; }
@@ -312,7 +311,7 @@ public sealed partial class UiScreens {
         foreach(var (Entity,Screen,View) in Screens){
             if(View.Menu is not { }Menu){ continue; }
             var At=StateOf(in Screen);
-            if(Now.Pointer is { }Point&&View.Shown is { }Shown&&Shown.HitAt(Point).IsOnSurface){ this.PointerOver=true; }
+            if(Now.Pointer is { }Point&&View.Shown is { }Shown&&Shown.HitAt(Point,Now.Reach).IsOnSurface){ this.PointerOver=true; }
             if(Entity==Front){
                 if(HasChanged){ View.Control.Restart(in Now); }
                 var Signals=new List<UiMenuSignal>();
@@ -328,7 +327,7 @@ public sealed partial class UiScreens {
                 At=Menu.Settle(At,Screen.SelectedIndex);
             }
             At=Menu.Advance(At,Seconds);
-            this.Results[Entity]=(At,Menu.PositionOf(At));
+            this.Results[Entity]=(At,Menu.PositionOf(At),Menu.IsRevealed(At));
             IsHolding|=Menu.IsPausing;
         }
         return IsHolding;
@@ -351,7 +350,7 @@ public sealed partial class UiScreens {
     }
     /// <summary>変わった時だけ書く。</summary>
     internal bool Write(Entity Entity,ref UiScreen Screen){
-        if(!this.Results.TryGetValue(Entity,out var Result)||(Result.At==StateOf(in Screen)&&Result.Position==Screen.SelectedIndex)){ return false; }
+        if(!this.Results.TryGetValue(Entity,out var Result)||(Result.At==StateOf(in Screen)&&Result.Position==Screen.SelectedIndex&&Result.IsRevealed==Screen.Revealed)){ return false; }
         var At=Result.At;
         Screen.Path=At.Path;
         Screen.Selected=At.Selected;
@@ -359,6 +358,7 @@ public sealed partial class UiScreens {
         Screen.SelectedIndex=Result.Position;
         Screen.RevealSeconds=At.RevealSeconds;
         Screen.RevealText=At.RevealText;
+        Screen.Revealed=Result.IsRevealed;
         return true;
     }
 }

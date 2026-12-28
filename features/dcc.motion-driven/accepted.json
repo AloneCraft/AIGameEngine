@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:52:23Z",
+  "sourceFingerprint": "7c770005bbcd74a67e93ec8170c0c5c1678e1fa1598a9be6b21b781b4f290c9f",
+  "freezeFingerprint": "a1aded9c2401b8d58a45fa6ae674146481db35be2403ae4ac705b2b7bbcd114c",
+  "checks": [
+    "build",
+    "motion-driven"
+  ],
+  "mutants": [
+    "allow-planted-foot-slide",
+    "miss-boundary-notify"
+  ]
+}

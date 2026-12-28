@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
 using CSharpGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
@@ -46,6 +47,56 @@ internal sealed unsafe class StageMeshInstancing(GraphicsDevice Device,StageStat
         public ID3D12Resource*Upload;
         public byte*Mapped;
         public ID3D12Resource*Output;
+        public required StageVertexExtra[]VertexExtras;
+        /// <summary>1 つずつの色と値。渡さないメッシュでは空。</summary>
+        public required StageMeshPiece[]Pieces;
+        /// <summary>頂点の追加の値の後ろに、1 つずつの値と置き方を並べた物。材質の計算が読むときに初めて作り、フレームの枠の数だけ置く。</summary>
+        public ID3D12Resource*PieceUpload;
+        public byte*PieceMapped;
+        /// <summary>置き方を変えた回数と、フレームの枠ごとの、写してある回。</summary>
+        public int Version=1;
+        public int[]PieceVersions=[];
+    }
+    /// <summary>1 つにつき並べる件数。シェーダーの <c>ProgramTransform</c> と同じ。</summary>
+    private const int PieceRows=3;
+    /// <summary>
+    /// <paramref name="FrameIndex"/> の枠で読む、頂点の追加の値の場所。後ろに、1 つずつの値、置き方、値の 2～4 組目が 1 件ずつ並ぶ。まとめて描くメッシュでなければ 0。
+    /// 使うのは材質の計算だけなので、呼ばれたときに作って写す。
+    /// </summary>
+    internal ulong PiecesAddress(int MeshIndex,uint FrameIndex){
+        if(!this.Meshes.TryGetValue(MeshIndex,out var Mesh)){ return 0; }
+        var Capacity=Mesh.VertexExtras.Length+Mesh.Instances.Length*PieceRows;
+        var Size=(ulong)Capacity*(ulong)sizeof(StageVertexExtra);
+        if(Mesh.PieceUpload==null){
+            Mesh.PieceUpload=this.CreateBuffer(D3D12_HEAP_TYPE_UPLOAD,Size*FrameCount,D3D12_RESOURCE_FLAG_NONE,D3D12_RESOURCE_STATE_GENERIC_READ,"creating the mesh piece upload ring");
+            D3D12_RANGE NoRead=new();
+            byte*Mapped;
+            D3D12Diagnostics.EnsureSuccess(Mesh.PieceUpload->Map(0,&NoRead,(void**)&Mapped),"ID3D12Resource::Map","mapping the mesh piece upload ring");
+            Mesh.PieceMapped=Mapped;
+            Mesh.PieceVersions=new int[FrameCount];
+            for(var Frame=0u;Frame<FrameCount;Frame++){ Mesh.VertexExtras.CopyTo(new Span<StageVertexExtra>(Mapped+Size*Frame,Mesh.VertexExtras.Length)); }
+        }
+        if(Mesh.PieceVersions[FrameIndex]!=Mesh.Version){
+            Mesh.PieceVersions[FrameIndex]=Mesh.Version;
+            var Rows=new Span<StageVertexExtra>(Mesh.PieceMapped+Size*FrameIndex,Capacity)[Mesh.VertexExtras.Length..];
+            for(var Index=0;Index<Mesh.Count;Index++){
+                var Row=Rows.Slice(Index*PieceRows,PieceRows);
+                Row[0]=new(){ Color=Vector4.One,Random=0.5f };
+                Row[1]=PackPlacement(Mesh.Instances[Index]);
+                if(Mesh.Pieces.Length==0){ continue; }
+                ref readonly var Piece=ref Mesh.Pieces[Index];
+                Row[0]=new(){ Color=Piece.Color,Values=Piece.Values,Random=Piece.Random,VertexCount=1 };
+                Row[2]=StageVertexExtra.More(Piece.SecondValues,Piece.ThirdValues,Piece.FourthValues);
+            }
+        }
+        return Mesh.PieceUpload->GetGPUVirtualAddress()+Size*FrameIndex;
+    }
+    /// <summary>置き方の行列（行ベクトル）の 4 行を、3 列ずつ 1 件に詰める。シェーダーの <c>ProgramPlacement</c> と同じ並び。</summary>
+    internal static StageVertexExtra PackPlacement(in StageMeshInstance Instance){
+        var X=Vector3.Transform(Vector3.UnitX,Instance.Rotation)*Instance.Scale.X;
+        var Y=Vector3.Transform(Vector3.UnitY,Instance.Rotation)*Instance.Scale.Y;
+        var Z=Vector3.Transform(Vector3.UnitZ,Instance.Rotation)*Instance.Scale.Z;
+        return new(){ Color=new(X,Y.X),Uv1=new(Y.Y,Y.Z),Uv2=new(Z.X,Z.Y),Uv3=new(Z.Z,0f),Values=new(Instance.Position,0f) };
     }
     internal bool IsInstanced(int MeshIndex)=>this.Meshes.ContainsKey(MeshIndex);
     /// <summary>頂点がこのフレームで動いたか（影のページを描き直すため）。</summary>
@@ -69,6 +120,8 @@ internal sealed unsafe class StageMeshInstancing(GraphicsDevice Device,StageStat
         var JointCount=Info.Skin?.JointCount??0;
         Validate(Info);
         var OutputBytes=(ulong)VertexCount*VertexStride*(ulong)Instancing.MaximumInstances;
+        var PieceCount=0;
+        if(Instancing.HasPieces){ PieceCount=Instancing.MaximumInstances; }
         var Mesh=new InstancedMesh {
             VertexCount=VertexCount,
             IndexCount=(uint)Info.Indices.Count,
@@ -78,6 +131,8 @@ internal sealed unsafe class StageMeshInstancing(GraphicsDevice Device,StageStat
             PoseCount=JointCount==0?1:Instancing.Poses.Count/JointCount,
             Radius=Reach(Info),
             Instances=new StageMeshInstance[Instancing.MaximumInstances],
+            VertexExtras=new StageVertexExtra[VertexCount],
+            Pieces=new StageMeshPiece[PieceCount],
         };
         this.Meshes.Add(MeshIndex,Mesh);
         if(Info.Skin is{ }Skin){
@@ -89,6 +144,11 @@ internal sealed unsafe class StageMeshInstancing(GraphicsDevice Device,StageStat
         byte*Mapped;
         D3D12Diagnostics.EnsureSuccess(Mesh.Upload->Map(0,&NoRead,(void**)&Mapped),"ID3D12Resource::Map","mapping the mesh instance upload ring");
         Mesh.Mapped=Mapped;
+        for(var Index=0;Index<(int)VertexCount;Index++){
+            var Uv=Info.Uvs[Index];
+            if(Info.Extras is{ Count:>0 }Given){ Mesh.VertexExtras[Index]=Given[Index]; } else { Mesh.VertexExtras[Index]=new(){ Color=Vector4.One,Uv1=Uv,Uv2=Uv,Uv3=Uv }; }
+        }
+        Mesh.VertexExtras[0].VertexCount=VertexCount;
         Mesh.Output=this.CreateBuffer(D3D12_HEAP_TYPE_DEFAULT,OutputBytes,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,VertexState,"creating an instanced vertex buffer");
         return new D3D12_VERTEX_BUFFER_VIEW { BufferLocation=Mesh.Output->GetGPUVirtualAddress(),StrideInBytes=VertexStride,SizeInBytes=(uint)OutputBytes };
     }
@@ -132,12 +192,15 @@ internal sealed unsafe class StageMeshInstancing(GraphicsDevice Device,StageStat
         return Result;
     }
     /// <summary>次に記録するフレームからの置き方。描く索引の数と、全員を包む箱を返す。</summary>
-    internal (uint IndexCount,Vector3 Minimum,Vector3 Maximum)SetInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances){
+    internal (uint IndexCount,Vector3 Minimum,Vector3 Maximum)SetInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances,ReadOnlySpan<StageMeshPiece>Pieces){
         if(!this.Meshes.TryGetValue(MeshIndex,out var Mesh)){
             throw new ArgumentOutOfRangeException(nameof(MeshIndex),$"Mesh {MeshIndex} is not instanced.");
         }
         if(Instances.Length>Mesh.Instances.Length){
             throw new ArgumentException($"Mesh {MeshIndex} holds {Mesh.Instances.Length} instances, not {Instances.Length}.",nameof(Instances));
+        }
+        if(Mesh.Pieces.Length==0&&Pieces.Length!=0||Mesh.Pieces.Length!=0&&Pieces.Length!=Instances.Length){
+            throw new ArgumentException($"Mesh {MeshIndex} was given {Pieces.Length} pieces for {Instances.Length} instances.",nameof(Pieces));
         }
         var Minimum=new Vector3(float.PositiveInfinity);
         var Maximum=new Vector3(float.NegativeInfinity);
@@ -152,6 +215,8 @@ internal sealed unsafe class StageMeshInstancing(GraphicsDevice Device,StageStat
             Largest=MathF.Max(Largest,MathF.Max(Scale.X,MathF.Max(Scale.Y,Scale.Z)));
         }
         Instances.CopyTo(Mesh.Instances);
+        Pieces.CopyTo(Mesh.Pieces);
+        Mesh.Version++;
         Mesh.Count=Instances.Length;
         Mesh.Pending=true;
         if(Instances.IsEmpty){ return (0u,Vector3.Zero,Vector3.Zero); }
@@ -250,6 +315,7 @@ internal sealed unsafe class StageMeshInstancing(GraphicsDevice Device,StageStat
             if(Mesh.Poses!=null){ _=Mesh.Poses->Release(); }
             if(Mesh.Upload!=null){ _=Mesh.Upload->Release(); }
             if(Mesh.Output!=null){ _=Mesh.Output->Release(); }
+            if(Mesh.PieceUpload!=null){ _=Mesh.PieceUpload->Release(); }
         }
         this.Meshes.Clear();
         if(this.PipelineState!=null){ _=this.PipelineState->Release();this.PipelineState=null; }

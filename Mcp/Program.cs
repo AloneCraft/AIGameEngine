@@ -7,8 +7,9 @@ using ModelContextProtocol.Protocol;
 using System.ComponentModel;
 using System.Text.Json;
 
-var Builder=Host.CreateApplicationBuilder();
-Builder.Logging.ClearProviders();
+// 既定の作り方は、設定ファイルのために起動した場所の配下を全部見張る。起動した場所はエンジンの根元なので、
+// ほかの作業でフォルダーの名前が変わるたびに中を開いて回り、その移動や削除を失敗させる。
+var Builder=Host.CreateEmptyApplicationBuilder(null);
 Builder.Logging.AddConsole(Options=>Options.LogToStandardErrorThreshold=LogLevel.Trace);
 Builder.Services.AddSingleton(WorkspaceOptions.Parse(args).Open());
 Builder.Services.AddMcpServer().WithStdioServerTransport().WithTools<GameTools>();

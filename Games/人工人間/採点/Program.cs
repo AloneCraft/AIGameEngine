@@ -7,6 +7,7 @@ using 人工人間;
 //   採点 最後の採点 [種の数]  本命の作り方を、取っておいた表も入れて採点する。結果を見て作り方を直したら、その表はもう目隠しに使えない
 //   採点 壊す              種 1 の住民をわざと壊し、統計からの外れがどう変わるかを並べる
 // 統計の置き場は、環境変数 PEOPLE_STATISTICS か、この場所から上へたどって見つける。
+// 取っておいた表を開くと、統計庫の帳簿の「開封の記録」に 1 行足す。表は保管場所へ移したので、環境変数 STATISTICS_VAULT に場所を書く。
 Console.OutputEncoding=System.Text.Encoding.UTF8;
 if(args.Length<1||args[0] is not ("作る" or "本命" or "最後の採点" or "壊す")){
     Console.Error.WriteLine("使い方: 作る [種の数] | 本命 [種の数] | 最後の採点 [種の数] | 壊す");
@@ -16,7 +17,14 @@ var 根=統計の置き場();
 人口の統計 統計=new(根);
 単純な作り方 作り方=new(統計);
 List<目標の表>表=目標.使った表(統計);
-if(args[0]!="本命"){ 表.AddRange(目標.取っておいた表(根,統計)); }
+if(args[0]!="本命"){
+    if(目標.取っておく置き場(根) is null){
+        Console.Error.WriteLine("取っておく表がないので、採点しない。環境変数 STATISTICS_VAULT に、リポジトリの外の保管場所を書く");
+        return 1;
+    }
+    開封を記録する();
+    表.AddRange(目標.取っておいた表(根,統計));
+}
 if(args[0]=="壊す"){ return 壊す(); }
 
 var 種の数=20;
@@ -67,13 +75,21 @@ for(var 番=0;番<表.Count;番++){
     Console.WriteLine($"| {名} | {並び[0].大きい欄} | {幅(並び.Select(static 一つ=>一つ.大きい欄の外れ))} | {並び[0].小さい欄} | {幅(並び.Select(static 一つ=>一つ.小さい欄の外れ))} | {並び.Min(static 一つ=>一つ.大きい欄の中央値):P1}〜{並び.Max(static 一つ=>一つ.大きい欄の中央値):P1} | {並び.Count(static 一つ=>一つ.合格)}/{種の数} |");
 }
 // 比べる相手は、同じ種の数だけ作った単純な作り方のうち、最も外れの小さい物とする。
+// 単純な作り方は、人の少ない町では世帯を作れずに止まる。その時は比べる相手がないので、見本の表の合否を出さない。
 var 単純=new double[種の数][];
 var 単純の年収=new double[種の数];
-Parallel.For(0,種の数,番=>{
-    var 人口=作り方.作る((ulong)番+1);
-    if(平均年収 is not null){ 単純の年収[番]=平均年収.外れ(平均年収.世帯の年収(人口)); }
-    単純[番]=[..見本.Select(組=>採点.比べる(組.表,組.表.数える(人口)).大きい欄の中央値)];
-});
+try{
+    Parallel.For(0,種の数,番=>{
+        var 人口=作り方.作る((ulong)番+1);
+        if(平均年収 is not null){ 単純の年収[番]=平均年収.外れ(平均年収.世帯の年収(人口)); }
+        単純[番]=[..見本.Select(組=>採点.比べる(組.表,組.表.数える(人口)).大きい欄の中央値)];
+    });
+}catch(AggregateException){
+    Console.WriteLine("比べる相手の「単純な作り方」では、この町の世帯を作れない。見本の調査の表は、合否を出さない。");
+    Console.WriteLine($"あり得ない物: {全部.Sum(static 結果=>結果.あり得ない.Values.Sum())} 件");
+    Console.WriteLine($"使った表の線を全部通った住民: {全部.Count(static 結果=>結果.合格)}/{種の数}");
+    return 0;
+}
 Console.WriteLine($"見本の調査の表。1 世帯が市の何世帯分を代表するか: {string.Join("、",見本.Select(static 組=>$"{組.表.名} {組.重み}"))}");
 Console.WriteLine("| 表 | 1,000以上の欄 | 外れの中央値 | 揺れの真ん中 | 揺れの上限（20回に19回） | 単純な作り方の外れ | 合格 |");
 Console.WriteLine("|---|---|---|---|---|---|---|");
@@ -139,6 +155,9 @@ static string 幅(IEnumerable<int>数){
     var 並び=数.ToArray();
     return $"{並び.Min()}〜{並び.Max()}";
 }
+
+// 書けない時は、開かずに止まる。
+void 開封を記録する()=>File.AppendAllText(Path.Combine(根,"..","tools","統計庫","帳簿","開封の記録.csv"),$"{DateTime.UtcNow:yyyy-MM-dd},採点 {args[0]},取っておく表の全部,表ごとの外れの幅と合否だけ\n");
 
 static string 統計の置き場(){
     if(Environment.GetEnvironmentVariable("PEOPLE_STATISTICS") is { Length:>0 } 指定){ return 指定; }

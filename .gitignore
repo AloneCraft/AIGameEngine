@@ -17,3 +17,6 @@ Templates/*/Assets/
 src/Entities/Generated/
 # ビルドのたびに作り方から焼き直せる、検査用のゲームの素材。
 tests/EffectRecipeProbe/Assets/Baked/
+
+# 統計のデータベースは、保管場所の原本と帳簿から作り直す。
+Games/人工人間/統計/庫/

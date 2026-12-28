@@ -170,7 +170,7 @@ public sealed partial class StudioPage {
         this.ShowViewNotice(this.ViewNotice(Differs,NoGame,Settled));
     }
     private string ViewNotice(bool Differs,bool Hidden,bool Settled){
-        if(this.LiveBuilding){return "素材か設定が変わったので、裏でビルドしています…";}
+        if(this.LiveBuilding){return BuildingNotice;}
         if(this.ViewFailure is { } Failure){return "ゲームと同じ表示にできないため、軽い表示にしています。"+Failure;}
         if(this.ViewTarget==null||this.ViewportDocument==null){return "";}
         if(this.RunningView is not { } View){return PreparingNotice;}
@@ -300,6 +300,7 @@ public sealed partial class StudioPage {
         Token.ThrowIfCancellationRequested();
         if(this.ViewStart?.Token!=Token){return;}
         (this.BuildFailed,this.MatchProblem)=(false,null);
+        this.SolveLogProblem(LogSource.Build);
         // 前の失敗で出した「最後に成功したときの値」の印を消す。
         if(this.CatalogStale){this.RefreshTypes();}
         if(this.RunningView is not { } View||this.ViewSource is not { } Now||View.Unreleased>MostUnreleased
@@ -384,7 +385,7 @@ public sealed partial class StudioPage {
     }
     /// <summary>C# かシーンに誤りがある。前の版があれば、それを描き続ける。</summary>
     private void ExplainBuildError(GameBuildException Error){
-        this.Inspector.Text=WithErrorsFirst(Error.Output);
+        this.ShowLogProblem(WithErrorsFirst(Error.Output),LogSource.Build);
         this.CatalogStale=this.Catalog!=null;
         if(this.RunningView==null){this.FailGameView(Error.Message);}
         else{

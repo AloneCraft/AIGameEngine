@@ -5,22 +5,21 @@
 // next frame.
 // Passes（Control.z）：0 = 最小 EV100 で state を初期化、1 = bin を clear、2 = 各 pixel を binning、
 // 3 = 計測して適応（thread 1つ）。
-// Root signature（host が所有する StageAutoExposure）：b0 16 root constants、t0 table（HDR scene colour）、
+// Root signature（host が所有する StageAutoExposure）：b0 20 root constants、t0 table（HDR scene colour）、
 // u0 root UAV（RWStructuredBuffer<uint> bins）、u1 root UAV（RWStructuredBuffer<float4> state）。
 cbuffer HistogramCB : register(b0)
 {
     uint4 Control;       // xy = HDR size、z = pass
     float4 Range;        // x = 最小 log2 luminance、y = 1 / bin width、z = 前回適応からの秒数、w = compensation（stops）
     float4 Metering;     // x = 最小 EV100、y = 最大 EV100、z = speed up、w = speed down（毎秒）
-    float4 Percentiles;  // x = low、y = high：平均する pixel の割合
+    float4 Percentiles;  // x = low、y = high：平均する pixel の割合、z = 測った log2 輝度に足して EV100 にする数
+    float4 Weighing;     // x = これより暗い画素は数えない（0 なら全部数える）、y = これより明るい画素はこの輝度として数える（0 なら上限なし）、z = 1 なら色の 3 成分の平均を輝度とみなす
 };
 Texture2D<float4> SceneColor : register(t0);
 RWStructuredBuffer<uint> Bins : register(u0);
 RWStructuredBuffer<float4> State : register(u1);
 
 static const uint BinCount = 64;
-// log2(100 / 12.5)：K = 12.5 の反射光 meter で計測した輝度の EV100。
-static const float Log2LuminanceToEv100 = 3.0;
 groupshared uint LocalBins[BinCount];
 
 float ExposureScale(float ev100)
@@ -44,12 +43,14 @@ void Accumulate(uint3 dispatchThreadId, uint groupIndex)
     {
         float3 encoded = SceneColor.Load(int3(dispatchThreadId.xy, 0)).rgb;
         float3 color = (exp2(encoded) - 1.0) / 256.0;
-        float exposed = dot(color, float3(0.2126, 0.7152, 0.0722));
-        float bin = (log2(max(exposed / State[0].y, 1e-10)) - Range.x) * Range.y;
+        float exposed = dot(color, Weighing.z > 0.5 ? (float3)(1.0 / 3.0) : float3(0.2126, 0.7152, 0.0722));
+        float luminance = exposed / State[0].y;
+        float metered = Weighing.y > 0.0 ? min(luminance, Weighing.y) : luminance;
+        float bin = (log2(max(metered, 1e-10)) - Range.x) * Range.y;
         // RGBA16F の上限に達した（または infinity に overflow した）pixel は輝度の下限しか示さず、
         // 最後の bin が clipping を示します。
         uint index = exposed < 60000.0 ? (uint)clamp(bin, 0.0, (float)(BinCount - 2)) : BinCount - 1;
-        if (exposed > 0.0)
+        if (exposed > 0.0 && luminance >= Weighing.x)
         {
             InterlockedAdd(LocalBins[index], 1u);
         }
@@ -70,6 +71,11 @@ void Adapt()
     }
     if (total <= 0.0)
     {
+        // 暗い画素を数えない設定で、数える画素が 1 つも無い画面は、最も暗い画面として扱う。
+        if (Weighing.x > 0.0)
+        {
+            Initialize();
+        }
         return;
     }
     float low = total * Percentiles.x;
@@ -86,11 +92,17 @@ void Adapt()
         weighted += inside * (Range.x + ((float)index + 0.5) / Range.y);
         weight += inside;
     }
-    if (weight <= 0.0)
+    // 平均する範囲に幅が無ければ、測らずに輝度 1 とみなす（log2 で 0）。Unreal と同じ。
+    float metered = 0.0;
+    if (Percentiles.y - Percentiles.x >= 0.0001)
     {
-        return;
+        if (weight <= 0.0)
+        {
+            return;
+        }
+        metered = weighted / weight;
     }
-    float target = clamp(weighted / weight + Log2LuminanceToEv100, Metering.x, Metering.y);
+    float target = clamp(metered + Percentiles.z, Metering.x, Metering.y);
     float4 state = State[0];
     float ev100 = target;
     if (state.z > 0.5)

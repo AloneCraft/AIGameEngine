@@ -86,6 +86,25 @@ public static class ImageOutputCompiler {
         if(Settings.Usage==TextureUsage.Normal){ foreach(var Level in Levels){ for(var I=0;I<Level.Pixels.Length;I+=4){ Normalize(Level.Pixels,I); } } }
         return new(Settings.IsSrgb,Levels);
     }
+    /// <summary>画像の保存の形。詰め方の指定があれば、区画に詰める。</summary>
+    public static byte[]BuildTexturePayload(int Width,int Height,ReadOnlySpan<byte>Pixels,ImageOutputSettings Settings){
+        var Texture=BuildTexture(Width,Height,Pixels,Settings);
+        if(Settings.Compression==TextureCompression.None){ return ImageArtifactCodec.WriteTexture(Texture); }
+        var Format=BlockFormat(Settings);
+        return ImageArtifactCodec.WriteCompressedTexture(new(Texture.Srgb,Format,
+            [..Texture.Levels.Select(Level=>new TextureMipData(Level.Width,Level.Height,TextureBlockEncoder.Encode(Format,Level.Pixels,Level.Width,Level.Height)))]));
+    }
+    private static TextureBlockFormat BlockFormat(ImageOutputSettings Settings)=>Settings.Compression switch {
+        TextureCompression.Bc1=>TextureBlockFormat.Bc1,
+        TextureCompression.Bc3=>TextureBlockFormat.Bc3,
+        TextureCompression.Bc4=>TextureBlockFormat.Bc4,
+        TextureCompression.Bc5=>TextureBlockFormat.Bc5,
+        TextureCompression.Bc7=>TextureBlockFormat.Bc7,
+        TextureCompression.Astc4x4=>TextureBlockFormat.Astc4x4,
+        TextureCompression.Auto when Settings.Usage==TextureUsage.Normal=>TextureBlockFormat.Bc5,
+        TextureCompression.Auto when Settings.IsSingleChannel=>TextureBlockFormat.Bc4,
+        _=>TextureBlockFormat.Bc7,
+    };
     private static byte Channel(ReadOnlySpan<byte>Pixels,int I,string Channel)=>Channel switch {
         "r"=>Pixels[I],"g"=>Pixels[I+1],"b"=>Pixels[I+2],"a"=>Pixels[I+3],"zero"=>0,"one"=>255,_=>throw new ArgumentException("IMAGE_CHANNEL")
     };
@@ -106,6 +125,8 @@ public static class ImageOutputCompiler {
             var Profile=Output.Kind==ImageOutputKind.Image?new SortedDictionary<string,string>{{"kind","image"}}:new SortedDictionary<string,string>{
                 {"kind","texture"},{"usage",ImageOutputSettings.Token(Output.Usage)},{"flipGreen",Output.FlipGreen.ToString()},{"mipmaps",Output.Mipmaps.ToString()},
                 {"channel",Output.Channel},{"occlusion",Output.OcclusionChannel},{"roughness",Output.RoughnessChannel},{"metallic",Output.MetallicChannel},{"invertRoughness",Output.InvertRoughness.ToString()}};
+            // 詰めない画像は、これまでと同じ指紋のままにする。
+            if(Output.Kind==ImageOutputKind.Texture&&Output.Compression!=TextureCompression.None){ Profile.Add("compression",ImageOutputSettings.Token(Output.Compression)); }
             var ProfileHash=Hash256.Compute(JsonSerializer.SerializeToUtf8Bytes(Profile));
             var Prior=Previous?.SourceHash==Hash.ToString()?Previous.Outputs.SingleOrDefault(P=>P.Key==Output.Key&&P.OptionsHash==ProfileHash.ToString()):null;
             if(Prior is not null){
@@ -116,7 +137,7 @@ public static class ImageOutputCompiler {
             var Key=new AssetKey(Id,Output.GetSubAssetId());
             var Kind=Output.Kind==ImageOutputKind.Image?ContentArtifactKind.Image:ContentArtifactKind.Texture;
             var Payload=Output.Kind==ImageOutputKind.Image?ImageArtifactCodec.WriteImage(new(Width,Height,Bytes[0]==137?"image/png":"image/jpeg",Bytes))
-                :ImageArtifactCodec.WriteTexture(BuildTexture(Width,Height,Pixels,Output));
+                :BuildTexturePayload(Width,Height,Pixels,Output);
             var Artifact=new ContentArtifact(Kind,Provenance with{OptionsHash=ProfileHash},null,Payload);
             var Published=Store.PublishAsync(Key,ContentArtifactCodec.Write(Artifact)).AsTask().GetAwaiter().GetResult();
             Outputs.Add(new(Output.Key,Output.Kind.ToString(),ImageOutputSettings.Token(Output.Usage),new AssetUri(Key).ToString(),Published.Reference.ContentHash.ToString(),Published.Address.ToString(),ProfileHash.ToString()));

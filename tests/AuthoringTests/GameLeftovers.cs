@@ -25,8 +25,9 @@ public sealed class GameLeftovers{
                 //使わなくなったものと、消している途中のものだけを消す
                 Put(".cge/game-view/a/Game.dll");
                 Put(".cge/browser-preview/wwwroot/index.html");
+                Put(".cge/browser-preview-aot/wwwroot/index.html");
                 Put(".cge/removing-1/b.dll");
-                Assert.Equal(12,Target.Remove(Workspace,"Sample"));
+                Assert.Equal(16,Target.Remove(Workspace,"Sample"));
                 Assert.All(Kept,PathName=>Assert.True(File.Exists(PathName),PathName));
                 Assert.Equal(["browser-live","playtests"],Directory.GetDirectories(Path.Combine(Root,"Games","Sample",".cge")).Select(Path.GetFileName).Order());
             }
@@ -37,6 +38,11 @@ public sealed class GameLeftovers{
                 using(File.Open(Used,FileMode.Open,FileAccess.Read,FileShare.Read)){
                     Assert.Equal(0,Target.Remove(Workspace,"Sample"));
                     Assert.True(File.Exists(Used)&&File.Exists(Other));
+                }
+                //ほかでビルドしていれば、発行の途中かもしれないので触らない
+                using(File.Open(Put(".cge/build.lock"),FileMode.Open,FileAccess.ReadWrite,FileShare.None)){
+                    Assert.Equal(0,Target.Remove(Workspace,"Sample"));
+                    Assert.True(File.Exists(Used));
                 }
                 Assert.Equal(8,Target.Remove(Workspace,"Sample"));
             }

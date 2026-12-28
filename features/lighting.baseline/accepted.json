@@ -1,7 +1,7 @@
 {
-  "utc": "2026-12-24T10:15:04Z",
-  "sourceFingerprint": "bac4ae2ec1e7c5d860dc5efb50a9a2d26416f21a0dcc632189f18a11d040220c",
-  "freezeFingerprint": "9176062d7e8019867eb0df5f2f5c3ece3aba1bc21b3c43eac9fa5c119d07aa5f",
+  "utc": "2026-12-27T19:27:20Z",
+  "sourceFingerprint": "c541c16da5ae63a2ef19db314d99bf4cc6ec77f3e2fa1fe108932674dae5a120",
+  "freezeFingerprint": "b7615b48955362696ba9457211ec5c209826d945cd2fe496c7ccba006056ddc1",
   "checks": [
     "build-probe",
     "build-game",
@@ -14,6 +14,7 @@
   "mutants": [
     "no-box-field",
     "drop-history",
+    "present-any-time",
     "half-probes",
     "average-only",
     "missing-lumen"

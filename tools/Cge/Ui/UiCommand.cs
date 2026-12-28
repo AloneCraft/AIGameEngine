@@ -46,7 +46,6 @@ internal static class UiCommand {
         var Problems=new UiProblems();
         var Screens=new List<UiScreenDocument>();
         var Looks=new List<UiLook>();
-        var Old=new List<SourceLocation>();
         var AllRead=true;
         foreach(var File in Files.Distinct()){
             if(ReadFile(File) is not { }Bytes){
@@ -55,15 +54,9 @@ internal static class UiCommand {
             }else if(Path.GetExtension(File)==UiScreenDocument.Extension){
                 if(UiScreenDocument.Read(Bytes,File,Problems) is { }Screen){ Screens.Add(Screen); }
                 else { AllRead=false; }
-            }else if(UiOldLook.Find(Bytes,File) is { }Schema){
-                UiOldLook.Check(Bytes,File,Problems);
-                Old.Add(Schema);
             }else if(UiLook.Read(Bytes,File,Base=>ReadFile(Path.Combine(Project??ProjectOf(File),Base)),Problems) is { }Look){
                 Looks.Add(Look);
             }
-        }
-        if(Screens.Count>0){
-            foreach(var Location in Old){ Problems.Error(UiProblemKind.WrongSchema,Location,$"前の形式 {UiTheme.Schema} は、画面ファイルに当てられない。",$"{UiLook.Schema} で書き直す。{UiTheme.Schema} は UiKit だけが読む。"); }
         }
         var NotChecked=new List<string> { "型、項目、イベントの名前が C# にあるか（ゲームのビルドが調べる）","言葉の表（@ で始まる字）と、ゲーム中に決まる字" };
         IUiAssets?Assets=null;
@@ -74,7 +67,7 @@ internal static class UiCommand {
         if(!AllRead){ Paired=[]; }
         if(Looks.Count==0||Paired.Count==0){ NotChecked.Add("画面と見た目の組（両方が読めた時だけ調べる）"); }
         foreach(var Look in Looks){ UiLookCheck.Check(Look,Paired,Assets,Problems); }
-        Write(Problems,Screens.Count,Looks.Count+Old.Count,Looks.Count*Paired.Count,NotChecked,Output);
+        Write(Problems,Screens.Count,Looks.Count,Looks.Count*Paired.Count,NotChecked,Output);
         if(Problems.HasErrors){ return 1; }
         return 0;
     }

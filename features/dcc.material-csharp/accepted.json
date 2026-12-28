@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:43:24Z",
+  "sourceFingerprint": "acb585658ad2f66122072f08e03eff6c61c4bb63c29560bbfe2ff3cecdf84215",
+  "freezeFingerprint": "3d2f648308715b99bfb4f8aaccd5e44db5b64cd0622a0ddcf0abd9f5cbf3cb5b",
+  "checks": [
+    "build",
+    "material-csharp"
+  ],
+  "mutants": [
+    "hash-includes-layer-values",
+    "ignore-up-normal-mask"
+  ]
+}

@@ -52,6 +52,22 @@ public sealed class LiveGame:IDisposable {
             Assert.Equal((2,1),(Value(await Live.Latest(new Dictionary<string,string>(),default)),Builds));
         }
         {
+            //動かすときは、変わった所だけを受け取る。3D 画面のための仕事が途中でも待たない
+            this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>20;}");
+            var Shown=Live.Latest(new Dictionary<string,string>(),default);
+            var Soon=await Live.Soon(new Dictionary<string,string>(),default);
+            Assert.NotNull(Soon!.Code!.Delta);
+            Assert.Equal(20,Value(await Shown));
+            //素材が変わったときと、作れないときは、普通の道に任せるか、理由を返す
+            this.Put($"Games/{Game}/値.cs","broken");
+            await Assert.ThrowsAsync<GameBuildException>(()=>Live.Soon(new Dictionary<string,string>(),default));
+            this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>2;}");
+            var Extra=this.Put($"Games/{Game}/Assets/仮.txt","1");
+            Assert.Null(await Live.Soon(new Dictionary<string,string>(),default));
+            File.Delete(Extra);
+            Assert.Equal(1,Builds);
+        }
+        {
             //設定が外から取り込むファイルを変えたら、ビルドして写す
             this.Put("共有/深い/値.csv","22");
             Assert.Equal((2,2),(Value(await Live.Latest(new Dictionary<string,string>(),default)),Builds));

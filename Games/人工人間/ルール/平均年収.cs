@@ -18,7 +18,7 @@ internal sealed record 平均年収(double[]目標,int[]世帯の数) {
         var 和=new double[種の数];
         var 世帯の数=new int[種の数];
         foreach(var 年 in new[]{ 2014,2019,2024 }){
-            var (平均,数)=一回([..File.ReadLines(Path.Combine(根,"取っておく",$"家族の種類ごとの平均年収_{年}.csv"))]);
+            var (平均,数)=一回([..File.ReadLines(統計の置き場.市の表(根,$"家族の種類ごとの平均年収_{年}.csv"))]);
             var 家計=全国[$"家計の調査_{年}"];
             for(var 種=0;種<種の数;種++){
                 和[種]+=平均[種]*就業[種]/家計[種]*数[種];

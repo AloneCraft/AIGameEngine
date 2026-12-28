@@ -10,7 +10,7 @@ internal enum UiLookShape:byte {
     Number,Integer,
     /// <summary>数か <c>"full"</c>。</summary>
     Length,
-    /// <summary>数か <c>[横, 縦]</c>。</summary>
+    /// <summary>数か、<c>[横, 縦]</c> か、<c>[左, 上, 右, 下]</c>。</summary>
     Padding,
     /// <summary><c>[横, 縦]</c>。</summary>
     Pair,
@@ -41,8 +41,10 @@ internal sealed record UiLookEntry(string Name,UiLookShape Shape,UiLookRules Rul
 /// <summary>見た目ファイルに書ける物の表。設計書「書ける値」と「部品の中」を写した物で、読み込みと検査はここだけを見る。</summary>
 internal static class UiLookTable {
     internal const string Icon="icon",Label="label",Access="access",Shortcut="shortcut",Value="value",Help="help",Arrow="arrow",Bar="bar",Loss="loss";
+    /// <summary>一覧の前と後ろに、送ると見える行がある時の印。</summary>
+    internal const string Before="before",After="after";
     /// <summary>エンジンが絵を持つ印。見た目が <c>icons</c> で替えられる。</summary>
-    internal static readonly string[]MadeIcons=["back","cursor",Arrow];
+    internal static readonly string[]MadeIcons=["back","cursor",Arrow,Before,After];
     private const UiLookRules Layout=UiLookRules.NoState|UiLookRules.NoEvery;
     internal static readonly string[]Eases=["linear","smooth","in","out","step"];
 
@@ -60,7 +62,7 @@ internal static class UiLookTable {
     private static readonly UiLookEntry[]Letter=[new("font",UiLookShape.Font),Number("tilt"),Number("y"),Number("scale",UiLookRules.None,0f),Word("look",UiLookRules.None,"plain","box","inverted")];
     /// <summary>字の色と形。部品に書くと、中の字の部品の全部に効く。</summary>
     private static readonly UiLookEntry[]Letters=[
-        new("font",UiLookShape.Font,UiLookRules.NoEvery),Number("size",UiLookRules.NoEvery|UiLookRules.AboveLeast,0f),new("color",UiLookShape.Color),
+        new("font",UiLookShape.Font,UiLookRules.NoEvery),Number("size",UiLookRules.NoEvery|UiLookRules.AboveLeast,0f),Number("lineHeight",UiLookRules.NoEvery|UiLookRules.AboveLeast,0f),new("color",UiLookShape.Color),
         Group("outline",UiLookRules.None,new UiLookEntry("color",UiLookShape.Color),Number("width",UiLookRules.None,0f)),
     ];
     private static readonly UiLookEntry[]TextOnly=[Number("spacing",UiLookRules.NoEvery),Group("letters",UiLookRules.None,[.. Letter,Motion(UiLookRules.None)])];

@@ -34,6 +34,9 @@ public sealed class SoundStreamPlayer {
     private AudioTrackLevels Levels;
     private float Owed;
     private bool Ended;
+    /// <summary>作った音の新しい部分。聞こえるのは、装置で待っている分だけ前の音。</summary>
+    private float[]?Recent;
+    private int Waiting;
     public SoundStreamPlayer(ISoundStream Stream){
         ArgumentNullException.ThrowIfNull(Stream);
         if(Stream.Channels is <1 or >2){ throw new ArgumentException("A sound stream must have 1 or 2 channels.",nameof(Stream)); }
@@ -52,14 +55,24 @@ public sealed class SoundStreamPlayer {
                 this.Render();
                 if(!Output!.Write(this.Track,this.Block)){ break; }
             }
+            this.Waiting=Queued;
             return !this.Ended||Queued>0;
         }
+        this.Waiting=0;
         if(float.IsFinite(DeltaSeconds)&&DeltaSeconds>0f){ this.Owed+=MathF.Min(DeltaSeconds,1f)*AudioPlayhead.ClampPitch(Levels.Pitch)*this.Stream.SampleRate; }
         while(this.Owed>=BlockFrames&&!this.Ended){
             this.Owed-=BlockFrames;
             this.Render();
         }
         return !this.Ended;
+    }
+    /// <summary>今聞こえている音までの新しい部分を、<paramref name="Meter"/> に足す。初めて呼んだ時より後に作った音だけが入る。</summary>
+    public void Measure(SoundMeter Meter,in AudioTrackLevels Levels){
+        ArgumentNullException.ThrowIfNull(Meter);
+        var Length=(BlocksAhead+1)*this.Block.Length;
+        // 高く鳴らす音は、同じ時間に多くの標本を使う。
+        this.Recent??=new float[Length+(int)(SoundMeter.Frames*AudioPlayhead.MaximumPitch)*this.Stream.Channels*(this.Stream.SampleRate/SoundMeter.SampleRate+1)];
+        Meter.Add(this.Recent.AsSpan(0,this.Recent.Length-Math.Min(this.Waiting,BlocksAhead)*this.Block.Length),this.Stream.Channels,this.Stream.SampleRate,in Levels);
     }
     public void Stop(IAudioStreamOutput?Output){
         if(this.Track!=0){ Output?.Stop(this.Track); }
@@ -89,6 +102,10 @@ public sealed class SoundStreamPlayer {
         this.BlocksRendered++;
         foreach(ref var Sample in this.Block.AsSpan()){
             if(!float.IsFinite(Sample)){ Sample=0f; }
+        }
+        if(this.Recent is{ }Kept){
+            Kept.AsSpan(this.Block.Length).CopyTo(Kept);
+            this.Block.CopyTo(Kept,Kept.Length-this.Block.Length);
         }
     }
 }

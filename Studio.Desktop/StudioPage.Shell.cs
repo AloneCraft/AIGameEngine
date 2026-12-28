@@ -91,7 +91,7 @@ public sealed partial class StudioPage {
 
     private void ShowMenu(StackPanel Menu,FrameworkElement Anchor,bool Above=false){
         this.CloseMenus();
-        Menu.MinWidth=UiScale.Size(220);
+        Menu.MinWidth=UiScale.Size(248);
         Menu.Visibility=Visibility.Visible;
         this.MenuLayer.Visibility=Visibility.Visible;
         Menu.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
@@ -112,6 +112,9 @@ public sealed partial class StudioPage {
     }
     private void OpenTargetMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.TargetMenu,this.TargetButton);
     private void OpenViewMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.ViewMenu,this.ViewMoreButton,Above:true);
+    private void OpenSceneAddMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.SceneAddMenu,this.SceneAddButton,Above:true);
+    private void OpenSceneMoreMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.SceneMoreMenu,this.SceneMoreButton,Above:true);
+    private void OpenCodeMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.CodeMenu,this.CodeMenuButton);
     private void MenuLayerPressed(object Sender,PointerRoutedEventArgs Args){
         if(ReferenceEquals(Args.OriginalSource,this.MenuLayer)){this.CloseMenus();}
     }
@@ -119,7 +122,11 @@ public sealed partial class StudioPage {
         if(Args.Key==VirtualKey.Escape){
             Args.Handled=true;
             var Back=this.OpenBar>=0?this.BarMenus[this.OpenBar].Title:
-                this.TargetMenu.Visibility==Visibility.Visible?this.TargetButton:this.ViewMoreButton;
+                this.TargetMenu.Visibility==Visibility.Visible?this.TargetButton:
+                this.SceneAddMenu.Visibility==Visibility.Visible?this.SceneAddButton:
+                this.SceneMoreMenu.Visibility==Visibility.Visible?this.SceneMoreButton:
+                this.CodeMenu.Visibility==Visibility.Visible?this.CodeMenuButton:
+                this.ViewMoreButton;
             this.CloseMenus();
             Back.Focus(FocusState.Keyboard);
         }else if(Args.Key is VirtualKey.Down or VirtualKey.Up){
@@ -136,6 +143,9 @@ public sealed partial class StudioPage {
         Ui.SetIcon(this.TargetButton,Ui.GetIcon(Item));
         // 通常のビルドのときだけ種類を書き、よく使う構成は名前だけにする。
         Ui.SetLabel(this.TargetButton,Ui.GetLabel(Item)+(this.TargetTag is "Android" or "Browser"?" 通常":""));
+        if(this.TargetTag!="Browser"){this.SolveLogProblem(LogSource.BrowserCheck);}
+        // 土台ができていれば、最初の「実行」の前にコンパイラーを温めておく。土台がまだなら、何もしない。
+        if(this.TargetTag=="Browser"&&this.Game is { } Name&&OperatingSystem.IsWindows()){this.WarmBrowser(this.BrowserLiveFor(Name));}
     }
 
     // ---- 重ねて出す画面 ----
@@ -146,6 +156,11 @@ public sealed partial class StudioPage {
         this.CloseSheets();
         Sheet.Visibility=Visibility.Visible;
         UiMotion.Enter(Sheet,MenuMs,0);
+        this.DispatcherQueue.TryEnqueue(()=>{
+            if(Sheet.Visibility==Visibility.Visible){
+                (FocusManager.FindFirstFocusableElement(Sheet) as Control)?.Focus(FocusState.Programmatic);
+            }
+        });
     }
     private void CloseSheets(){
         foreach(var Sheet in new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}){Sheet.Visibility=Visibility.Collapsed;}
@@ -195,7 +210,8 @@ public sealed partial class StudioPage {
             yield return Press(Ui.GetIcon(Target)!,Ui.GetLabel(Target)!,Target);
         }
         yield return new("cube","シーンを表示","操作",()=>this.ShowViewport(this.ViewportTab,new RoutedEventArgs()));
-        yield return new("code","コードを表示","操作",()=>this.ShowSource(this.SourceTab,new RoutedEventArgs()));
+        yield return new("timeline","タイムラインを表示","操作",()=>this.ShowTimeline(this.TimelineTab,new RoutedEventArgs()));
+        yield return new("code","コード・グラフを表示","操作",()=>this.ShowSource(this.SourceTab,new RoutedEventArgs()));
         if(this.GraphTab.Visibility==Visibility.Visible){yield return new("flow","行動のグラフを表示","操作",()=>this.ShowGraph(this.GraphTab,new RoutedEventArgs()));}
         if(this.CanAnalyze){yield return new("flow","行動のグラフを足す","操作",()=>this.AddGraph(this.SourceTab,new RoutedEventArgs()));}
         yield return new("move","移動","操作",()=>this.SelectTool("Position"));
@@ -208,8 +224,14 @@ public sealed partial class StudioPage {
         yield return new("ai","AI に相談","操作",()=>this.ChatTab.IsChecked=true);
         yield return new("log","ログを開く","操作",()=>this.LogTab.IsChecked=true);
         yield return new("asset","アセットの一覧","操作",()=>this.AssetLibraryToggle.IsChecked=true);
+        foreach(var Tool in this.DccShell.GetVisibleTools()){
+            if(Tool.Id.StartsWith("scene.",StringComparison.Ordinal)){continue;}
+            yield return new(DccToolIcon(Tool.Id),Tool.Label,"DCC",()=>this.RunDccCommand(Tool));
+        }
         foreach(var Menu in this.Menus){
+            if(Menu==this.CodeMenu&&!this.CanAnalyze){continue;}
             foreach(var Item in Menu.Children.OfType<Button>()){
+                if(Item.Visibility!=Visibility.Visible){continue;}
                 var Label=Ui.GetLabel(Item)!;
                 if(Menu==this.TargetMenu&&Item!=this.BuildButton){Label="実行先："+Label+" "+Ui.GetNote(Item);}
                 var Target=Item;
@@ -273,12 +295,12 @@ public sealed partial class StudioPage {
         this.RequestedTheme=ElementTheme.Light;
         this.RequestedTheme=ElementTheme.Dark;
         Ui.SetLabel(this.ScaleButton,UiScale.Percent+"%");
-        this.ScaleButton.MinWidth=UiScale.Size(44);
-        foreach(var Tab in new[]{this.ViewportTab,this.SourceTab,this.GraphTab}){Tab.MinWidth=UiScale.Size(76);}
-        this.RunGameButton.MinWidth=UiScale.Size(76);
+        this.ScaleButton.MinWidth=UiScale.Size(56);
+        foreach(var Tab in new[]{this.ViewportTab,this.TimelineTab,this.SourceTab}){Tab.MinWidth=UiScale.Size(96);}
+        this.RunGameButton.MinWidth=UiScale.Size(88);
         this.ApplyTitleScale();
-        this.Prompt.MinHeight=UiScale.Row*4+UiScale.Gap;
-        this.Inspector.Height=UiScale.Row*9;
+        this.Prompt.MinHeight=UiScale.Row*3+UiScale.Gap;
+        this.Inspector.Height=UiScale.ListRow*7;
         this.ApplyPanels();
         // 一覧の字下げや色見本は、行を作るときの大きさで決まるため作り直す。
         if(this.Current is { } Doc&&IsScenePath(Doc.Path)&&this.NodeRows.Count>0){
@@ -305,10 +327,12 @@ public sealed partial class StudioPage {
         var Shown=this.PanelsHidden?Visibility.Collapsed:Visibility.Visible;
         this.LeftArea.Visibility=Shown;
         this.RightArea.Visibility=Shown;
-        // 幅の狭い画面では、中央の 3D 画面を残すために左右を詰める。
+        // 幅の狭い画面では、中央の 3D 画面やコード欄を残すために左右を詰める。
         var Width=this.ActualWidth<=0?double.PositiveInfinity:this.ActualWidth;
-        this.LeftColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(236),Width*.26));
-        this.RightColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(292),Width*.32));
+        var LeftRatio=Width<1100?.22:.26;
+        var RightRatio=Width<1100?.28:.32;
+        this.LeftColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(260),Width*LeftRatio));
+        this.RightColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(320),Width*RightRatio));
     }
 
     // ---- キー操作 ----
@@ -386,6 +410,9 @@ public sealed partial class StudioPage {
     }
     private bool FocusArea(FrameworkElement Area){
         if(Area==this.CenterArea){
+            if(this.TimelineDock.Visibility==Visibility.Visible){
+                return this.TimelineScrubber.Focus(FocusState.Keyboard);
+            }
             if(this.GraphDock.Visibility==Visibility.Visible){
                 this.GraphPane.Select(this.GraphPane.Selected??BehaviorGraphView.RootName,Focus:true);
                 return true;

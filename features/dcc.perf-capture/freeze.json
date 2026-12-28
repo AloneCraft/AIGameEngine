@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.perf-capture/feature.json": "41ccc78dd4a5b901494ea5c998fb637a296f8a643b2223630c76d8b1600a7a8a",
+    "tests/AuthoringTests/DccPerfCaptureSpec.cs": "f74ef88963def3d6b04f8595195be4955b3e038eb8ddd867d94446ec3652f8f0"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:48:10Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.perf-capture/feature.json",
+        "tests/AuthoringTests/DccPerfCaptureSpec.cs"
+      ]
+    }
+  ]
+}

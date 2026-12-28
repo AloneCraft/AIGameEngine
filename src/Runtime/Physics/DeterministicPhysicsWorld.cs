@@ -169,10 +169,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private readonly record struct CcdContact(ulong First,ulong Second,PhysicsContactCandidate Contact,ulong StaticSweepMover=0,
         LogicalScalar? AppliedImpulse=null);
 
-    private readonly record struct SphereMotion(Body Body,Logical.Vector3 Start,Logical.Vector3 Center,
+    private readonly record struct SweptMotion(Body Body,Logical.Vector3 Start,Logical.Vector3 Center,LogicalQuaternion Rotation,
         Logical.Vector3 Displacement,LogicalScalar StartTime,LogicalScalar Stop,PhysicsAabb Bounds,bool CanSweep) {
         internal Logical.Vector3 OffsetAt(LogicalScalar Time)=>this.Displacement*(Clamp(Time,this.StartTime,this.Stop)-this.StartTime);
         internal Logical.Vector3 CenterAt(LogicalScalar Time)=>this.Center+this.OffsetAt(Time);
+        internal Logical.Vector3 PositionAt(LogicalScalar Time)=>this.Start+this.OffsetAt(Time);
+        internal bool IsSphere=>this.Body.Collider.Shape==ColliderShape.Sphere;
     }
 
     private readonly record struct TerrainMotion(Body Cell,Logical.Vector3 Start,LogicalQuaternion Rotation,
@@ -220,14 +222,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private readonly SortedList<(ulong First,ulong Second),CachedContact> ContactCache=new(PairKeyComparer.Instance);
     private readonly List<ulong> QueryCandidates=[];
     private readonly List<SimulationCommand> CommittedCommands=[];
-    private readonly List<PhysicsRayHit> SweepRayHits=[];
+    private readonly List<int> CastTriangles=[];
     private readonly List<PhysicsEvent> MutableEvents=[];
     private readonly List<(ulong First,ulong Second)> ContactRemovalScratch=[];
     private readonly List<CcdContact> CcdContacts=[];
-    private readonly List<SphereMotion> SphereMotions=[];
+    private readonly List<SweptMotion> SweptMotions=[];
     private readonly List<TerrainMotion> TerrainMotions=[];
-    private readonly List<(int First,int Second)> SpherePairs=[];
-    private readonly HashSet<(ulong First,ulong Second)> SolvedSpherePairs=[];
+    private readonly List<(int First,int Second)> SweptPairs=[];
+    private readonly HashSet<(ulong First,ulong Second)> SolvedSweptPairs=[];
     private readonly HashSet<ulong> CacheValidationIds=[];
     private readonly int MaximumContactWorkers;
     private readonly List<CachedContact> SolvingContacts=[];
@@ -819,35 +821,35 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             if(CaptureReactions){Contact.FirstReaction=Contact.SecondReaction=default;}
         }
         this.ApplyCommands(Tick,DeltaSeconds,First);
-        var HasSphereCcd=false;
+        var HasCcd=false;
         for(int BodyIndex=0;BodyIndex<this.Bodies.Count;BodyIndex++){
             Body Body=this.Bodies.Values[BodyIndex];
-            HasSphereCcd|=!Body.Faulted&&Body.Collider.Shape==ColliderShape.Sphere
+            HasCcd|=!Body.Faulted&&Body.Collider.Shape!=ColliderShape.StaticTriangleMesh
                 &&Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic,Ccd:PhysicsCcdMode.ContinuousDynamic };
             if(!Body.WakeRequested){ continue; }
             Body.WakeRequested=false;
             if(IsDynamic(Body)&&Body.IsSleeping){ Wake(Body,Tick,this.MutableEvents); }
         }
-        this.SphereMotions.Clear();
+        this.SweptMotions.Clear();
         this.TerrainMotions.Clear();
-        // 球の掃引がないティックでは、ほかの剛体に左右されない剛体の移動を先に分けて済ませる。木の入れ直しと出来事は、下で剛体の順に行う。
-        if(!HasSphereCcd){ this.MoveBodies(DeltaSeconds); }
+        // 連続衝突判定の掃引がないティックでは、ほかの剛体に左右されない剛体の移動を先に分けて済ませる。木の入れ直しと出来事は、下で剛体の順に行う。
+        if(!HasCcd){ this.MoveBodies(DeltaSeconds); }
         for(int BodyIndex=0;BodyIndex<this.Bodies.Count;BodyIndex++){
             Body Body=this.Bodies.Values[BodyIndex];
-            if(!HasSphereCcd&&this.TryFinishMove(BodyIndex,Body,Tick)){ continue; }
+            if(!HasCcd&&this.TryFinishMove(BodyIndex,Body,Tick)){ continue; }
             if(!Body.Faulted&&Body.PrescribedTerrain is { } Motion){
-                this.AdvancePrescribedTerrain(Body,Motion,Tick,DeltaSeconds,HasSphereCcd,Last);
-            }else if(HasSphereCcd&&!Body.Faulted&&Body.IsSynchronizedTerrain&&Body.TerrainOwner==null){
+                this.AdvancePrescribedTerrain(Body,Motion,Tick,DeltaSeconds,HasCcd,Last);
+            }else if(HasCcd&&!Body.Faulted&&Body.IsSynchronizedTerrain&&Body.TerrainOwner==null){
                 try{
                     this.RecordTerrainMotion(Body,Body.Position,Body.Rotation,default,LogicalScalar.One,
                         default,default,FramePose.Identity,Body.Velocity);
                 }catch(OverflowException){this.FaultBody(Body,Tick,PhysicsFaultType.NumericOverflow);}
             }
             if(Body.Faulted||Body.RigidBody is not { MotionType:PhysicsMotionType.Dynamic } RigidBody){ continue; }
-            bool TrackSphere=HasSphereCcd&&Body.Collider.Shape==ColliderShape.Sphere&&!Body.Collider.IsTrigger;
+            bool TrackSweep=HasCcd&&Body.Collider.Shape!=ColliderShape.StaticTriangleMesh&&!Body.Collider.IsTrigger;
             if(Body.IsSleeping){
-                if(TrackSphere){this.RecordSphereMotion(Body,Body.Position,Body.Rotation,Logical.Vector3.Zero,LogicalScalar.One);}
-                if(HasSphereCcd&&Body.AttachedTerrain is { } SleepingCells){
+                if(TrackSweep){this.RecordMotion(Body,Body.Position,Body.Rotation,Logical.Vector3.Zero,LogicalScalar.One);}
+                if(HasCcd&&Body.AttachedTerrain is { } SleepingCells){
                     try{this.RecordTerrainMotions(Body,SleepingCells,Body.Position,Body.Rotation,default,LogicalScalar.One,DeltaSeconds);}
                     catch(OverflowException){this.FaultBody(Body,Tick,PhysicsFaultType.NumericOverflow);}
                 }
@@ -862,8 +864,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 Body.Position=this.IntegratePositionWithCcd(Body,PreviousPosition,Body.Position+Displacement,out var Stop);
                 Body.Rotation=IntegrateRotation(Body.Rotation,Body.Velocity.Angular,DeltaSeconds);
                 this.Broadphase.Upsert(Body.StableId,this.CalculateBounds(Body));
-                if(TrackSphere){this.RecordSphereMotion(Body,PreviousPosition,PreviousRotation,Displacement,Stop);}
-                if(HasSphereCcd&&Body.AttachedTerrain is { } Cells){
+                if(TrackSweep){this.RecordMotion(Body,PreviousPosition,PreviousRotation,Displacement,Stop);}
+                if(HasCcd&&Body.AttachedTerrain is { } Cells){
                     this.RecordTerrainMotions(Body,Cells,PreviousPosition,PreviousRotation,Displacement,Stop,DeltaSeconds);
                 }
             }
@@ -874,7 +876,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 this.FaultBody(Body,Tick,PhysicsFaultType.NumericOverflow);
             }
         }
-        if(HasSphereCcd){this.ResolveSphereSweeps(Tick,DeltaSeconds);}
+        if(HasCcd){this.ResolveSweeps(Tick,DeltaSeconds);}
         this.UpdateBoundTerrainPoses(Tick);
         var Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(接触を探す)");
         this.BuildContacts();
@@ -1020,22 +1022,50 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         }
     }
 
+    /// <summary>
+    /// 形を回さずに <paramref name="Origin"/> から動かし、当たる物を近い順に返す。位置は <c>Origin+Direction*距離</c> で、距離は <paramref name="Distance"/> まで。
+    /// 形そのもので判定し、トリガーも含む。<see cref="PhysicsSweepHit.Point"/> は相手の表面で触れる点、法線は相手から動かした形へ向く。
+    /// 始めから重なる物は距離 0 で返し、深く重なって向きが決まらないときの法線はゼロ。
+    /// </summary>
     public PhysicsQueryResult Sweep(in Collider Shape,in Logical.Vector3 Origin,in Logical.Vector3 Direction,LogicalScalar Distance,PhysicsLayerMask Layers,List<PhysicsSweepHit> Results){
         ArgumentNullException.ThrowIfNull(Results);
         if(Distance<LogicalScalar.Zero||Direction.LengthSquared.IsZero||Shape.Shape==ColliderShape.StaticTriangleMesh){
             return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0);
         }
-        int Start=Results.Count;
-        Logical.Vector3 HalfExtents=ShapeHalfExtents(Shape);
-        PhysicsRay Ray=new(Origin,Direction,Distance);
-        this.SweepRayHits.Clear();
-        PhysicsQueryResult RayResult=this.Raycast(Ray,Layers,this.SweepRayHits,false);
-        if(RayResult.Status!=PhysicsQueryStatus.Success){ return new PhysicsQueryResult(RayResult.Status,0); }
-        foreach(PhysicsRayHit Hit in this.SweepRayHits){
-            LogicalScalar ExpandedDistance=Max(LogicalScalar.Zero,Hit.Distance-Max(HalfExtents.R,Max(HalfExtents.U,HalfExtents.F)));
-            Results.Add(new PhysicsSweepHit(Hit.Entity,Hit.StableId,ExpandedDistance,Ray.Origin+Ray.Direction*ExpandedDistance,Hit.Normal));
+        PhysicsShapeAsset? Asset=null;
+        if(Shape.Shape is ColliderShape.ConvexAsset or ColliderShape.Compound){
+            var Kind=Shape.Shape==ColliderShape.Compound?PhysicsShapeAssetKind.Compound:PhysicsShapeAssetKind.Convex;
+            if(Shape.Asset is null||!this.Shapes.TryGet(Shape.Asset,out Asset)||Asset.Kind!=Kind){ return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0); }
+        }else if(Shape.Radius<LogicalScalar.Zero||Shape.HalfHeight<LogicalScalar.Zero){
+            return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0);
         }
-        return new PhysicsQueryResult(PhysicsQueryStatus.Success,Results.Count-Start);
+        int Start=Results.Count;
+        try {
+            PhysicsCollisionShape Query=new(Shape,Origin,LogicalQuaternion.Identity,Asset);
+            var AtStart=this.NarrowPhase.CalculateBounds(Query);
+            var Travel=Direction*Distance;
+            var Swept=Combine(AtStart,new(AtStart.Min+Travel,AtStart.Max+Travel)).ExpandClamped(ContactSlop);
+            PhysicsRay Ray=new(Origin,Direction,Distance);
+            this.QueryCandidates.Clear();
+            this.Broadphase.Query(Swept,this.QueryCandidates);
+            foreach(ulong StableId in this.QueryCandidates){
+                Body Body=this.Bodies[StableId];
+                if(Body.Faulted||!Layers.Contains(Body.Collider.Layer)){ continue; }
+                // 相手の範囲を動かす形の分だけ広げ、基準の点の線が通らなければ調べない。
+                var Bounds=this.CalculateBounds(Body);
+                PhysicsAabb Reach=new(Bounds.Min-(AtStart.Max-Origin),Bounds.Max+(Origin-AtStart.Min));
+                if(!TryRayAabb(Ray,Reach.ExpandClamped(ContactSlop),out _,out _)){ continue; }
+                if(PhysicsShapeCast.TryCast(Query,Direction,Distance,this.CreateShape(Body),false,this.CastTriangles,out var Hit)){
+                    Results.Add(new PhysicsSweepHit(Body.Entity,StableId,Hit.Time,Hit.Point,Hit.Normal));
+                }
+            }
+            Results.Sort(Start,Results.Count-Start,PhysicsSweepHitComparer.Instance);
+            return new PhysicsQueryResult(PhysicsQueryStatus.Success,Results.Count-Start);
+        }
+        catch(OverflowException){
+            Results.RemoveRange(Start,Results.Count-Start);
+            return new PhysicsQueryResult(PhysicsQueryStatus.NumericOverflow,0);
+        }
     }
 
     /// <summary>
@@ -1580,7 +1610,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         foreach(ulong StableId in this.QueryCandidates){
             if(StableId==Body.StableId){ continue; }
             Body Other=this.Bodies[StableId];
-            if(Other.RigidBody is not null||Other.Faulted||!CanCollide(Body,Other)||this.AreJoined(Body,Other)){ continue; }
+            if(Other.RigidBody is not null||Other.Faulted||Other.Collider.IsTrigger||Body.Collider.IsTrigger
+                ||!CanCollide(Body,Other)||this.AreJoined(Body,Other)){ continue; }
             var SpherePair=IsSphere&&Other.Collider.Shape==ColliderShape.Sphere;
             LogicalScalar HitDistance;
             Logical.Vector3 RayNormal;
@@ -1588,17 +1619,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             if(SpherePair){
                 if(!PhysicsNarrowPhase.TrySweepSphere(Ray,Displacement,Body.Collider.Radius,this.CreateShape(Other),out HitDistance,out RayNormal,out var Tangent)
                     ||Tangent){continue;}
-            }else if(IsSphere&&Other.Collider.Shape==ColliderShape.StaticTriangleMesh){
-                var Inverse=Other.Rotation.Conjugate();
-                if(Other.Asset is not { } Mesh
-                    ||!LogicalScalar.TryAdd(Body.Collider.Radius,PhysicsNarrowPhase.TriangleHalfThickness,out var Radius)
-                    ||!Inverse.TryRotate(StartCenter-Other.Position,out var Local)
-                    ||!Inverse.TryRotate(Displacement,out var LocalSweep)
-                    ||!this.NarrowPhase.TrySweepLinearTerrain(Mesh,Local,LocalSweep,Radius,out var Fraction,out var LocalPoint,out var LocalNormal)
-                    ||!Other.Rotation.TryRotate(LocalPoint,out var PointOnMesh)
-                    ||!Other.Rotation.TryRotate(LocalNormal,out RayNormal)){continue;}
-                HitDistance=Distance*Fraction;
-                SurfacePoint=Other.Position+PointOnMesh;
+            }else if(Body.Collider.Shape!=ColliderShape.StaticTriangleMesh){
+                var Mover=this.CreateShape(Body,Previous);
+                var Target=this.CreateShape(Other);
+                if(!PhysicsShapeCast.TryCast(Mover,Displacement,LogicalScalar.One,Target,true,this.CastTriangles,out var Cast)){continue;}
+                HitDistance=Distance*Cast.Time;
+                RayNormal=Cast.Normal;
+                SurfacePoint=PhysicsShapeCast.ImpactPoint(Mover with { Position=Previous+Displacement*Cast.Time },Target,Cast);
             }else{
                 PhysicsAabb Bounds=this.CalculateBounds(Other);
                 PhysicsAabb Expanded=new(Bounds.Min-HalfExtents,Bounds.Max+HalfExtents);
@@ -1628,58 +1655,63 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         return Result;
     }
 
-    private void RecordSphereMotion(Body Body,Logical.Vector3 Start,LogicalQuaternion Rotation,
+    private void RecordMotion(Body Body,Logical.Vector3 Start,LogicalQuaternion Rotation,
         Logical.Vector3 Displacement,LogicalScalar Stop){
         if(!PhysicsNarrowPhase.TryColliderCenter(this.CreateShape(Body,Start,Rotation),out var Center)){return;}
-        this.SphereMotions.Add(CreateSphereMotion(Body,Start,Center,Displacement,LogicalScalar.Zero,Stop,
+        this.SweptMotions.Add(this.CreateMotion(Body,Start,Center,Rotation,Displacement,LogicalScalar.Zero,Stop,
             Body.RigidBody?.Ccd==PhysicsCcdMode.ContinuousDynamic));
     }
 
-    private static SphereMotion CreateSphereMotion(Body Body,Logical.Vector3 Start,Logical.Vector3 Center,
+    private SweptMotion CreateMotion(Body Body,Logical.Vector3 Start,Logical.Vector3 Center,LogicalQuaternion Rotation,
         Logical.Vector3 Displacement,LogicalScalar StartTime,LogicalScalar Stop,bool CanSweep){
-        var Radius=Body.Collider.Radius;
-        var Extents=new Logical.Vector3(Radius,Radius,Radius);
-        var End=Center+Displacement*(Stop-StartTime);
-        var Swept=Combine(PhysicsAabb.FromCenterHalfExtents(Center,Extents),PhysicsAabb.FromCenterHalfExtents(End,Extents));
-        return new(Body,Start,Center,Displacement,StartTime,Stop,Swept,CanSweep);
+        PhysicsAabb AtStart;
+        if(Body.Collider.Shape==ColliderShape.Sphere){
+            var Radius=Body.Collider.Radius;
+            AtStart=PhysicsAabb.FromCenterHalfExtents(Center,new(Radius,Radius,Radius));
+        }else{
+            AtStart=this.CalculateBounds(Body,Start,Rotation);
+        }
+        var Travel=Displacement*(Stop-StartTime);
+        var Swept=Combine(AtStart,new(AtStart.Min+Travel,AtStart.Max+Travel));
+        return new(Body,Start,Center,Rotation,Displacement,StartTime,Stop,Swept,CanSweep);
     }
 
-    private void FindSpherePairs(){
-        this.SpherePairs.Clear();
-        this.SphereMotions.Sort(static(Left,Right)=>{
+    private void FindSweptPairs(){
+        this.SweptPairs.Clear();
+        this.SweptMotions.Sort(static(Left,Right)=>{
             int Order=Left.Bounds.Min.R.CompareTo(Right.Bounds.Min.R);
             return Order!=0?Order:Left.Body.StableId.CompareTo(Right.Body.StableId);
         });
-        for(int I=0;I<this.SphereMotions.Count;I++){
-            var Left=this.SphereMotions[I];
-            for(int J=I+1;J<this.SphereMotions.Count;J++){
-                var Right=this.SphereMotions[J];
+        for(int I=0;I<this.SweptMotions.Count;I++){
+            var Left=this.SweptMotions[I];
+            for(int J=I+1;J<this.SweptMotions.Count;J++){
+                var Right=this.SweptMotions[J];
                 if(Right.Bounds.Min.R>Left.Bounds.Max.R){break;}
                 if(!Left.CanSweep&&!Right.CanSweep||!Left.Bounds.Intersects(Right.Bounds)||!CanCollide(Left.Body,Right.Body)||this.AreJoined(Left.Body,Right.Body)){continue;}
                 var LeftId=Left.Body.StableId;
                 var RightId=Right.Body.StableId;
                 var Key=(Math.Min(LeftId,RightId),Math.Max(LeftId,RightId));
-                if(this.SolvedSpherePairs.Contains(Key)){continue;}
-                this.SpherePairs.Add(LeftId<RightId?(I,J):(J,I));
+                if(this.SolvedSweptPairs.Contains(Key)){continue;}
+                this.SweptPairs.Add(LeftId<RightId?(I,J):(J,I));
             }
         }
 
     }
 
-    private void ResolveSphereSweeps(ulong Tick,LogicalScalar DeltaSeconds){
-        this.SolvedSpherePairs.Clear();
-        this.FindSpherePairs();
+    private void ResolveSweeps(ulong Tick,LogicalScalar DeltaSeconds){
+        this.SolvedSweptPairs.Clear();
+        this.FindSweptPairs();
         var CurrentTime=LogicalScalar.Zero;
-        while(this.SpherePairs.Count>0||this.TerrainMotions.Count>0){
+        while(this.SweptPairs.Count>0||this.TerrainMotions.Count>0){
             int Selected=-1;
             var Earliest=LogicalScalar.One;
             var Normal=Logical.Vector3.Zero;
             var BestKey=(ulong.MaxValue,ulong.MaxValue);
-            for(int Index=0;Index<this.SpherePairs.Count;Index++){
-                var (FirstIndex,SecondIndex)=this.SpherePairs[Index];
-                var First=this.SphereMotions[FirstIndex];
-                var Second=this.SphereMotions[SecondIndex];
-                if(!TrySweepSphereMotions(First,Second,CurrentTime,out var Time,out var HitNormal)){continue;}
+            for(int Index=0;Index<this.SweptPairs.Count;Index++){
+                var (FirstIndex,SecondIndex)=this.SweptPairs[Index];
+                var First=this.SweptMotions[FirstIndex];
+                var Second=this.SweptMotions[SecondIndex];
+                if(!this.TrySweepMotions(First,Second,CurrentTime,out var Time,out var HitNormal)){continue;}
                 var Key=(First.Body.StableId,Second.Body.StableId);
                 if(Time>Earliest||Time==Earliest&&PairKeyComparer.Instance.Compare(Key,BestKey)>=0){continue;}
                 Selected=Index;
@@ -1691,14 +1723,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             int TerrainSphere=-1;
             TerrainMotion HitTerrain=default;
             Logical.Vector3 TerrainPoint=default;
-            for(int Index=0;Index<this.SphereMotions.Count;Index++){
-                var Sphere=this.SphereMotions[Index];
-                if(!Sphere.CanSweep||Sphere.Body.Faulted){continue;}
+            for(int Index=0;Index<this.SweptMotions.Count;Index++){
+                var Sphere=this.SweptMotions[Index];
+                if(!Sphere.CanSweep||!Sphere.IsSphere||Sphere.Body.Faulted){continue;}
                 foreach(var Terrain in this.TerrainMotions){
                     var Cell=Terrain.Cell;
                     if(Cell.Faulted||Cell.TerrainOwner?.Faulted==true||!CanCollide(Sphere.Body,Cell)||!Sphere.Bounds.Intersects(Terrain.Bounds)){continue;}
                     var Key=(Math.Min(Sphere.Body.StableId,Cell.StableId),Math.Max(Sphere.Body.StableId,Cell.StableId));
-                    if(this.SolvedSpherePairs.Contains(Key)
+                    if(this.SolvedSweptPairs.Contains(Key)
                         ||!this.TrySweepTerrain(Sphere,Terrain,CurrentTime,DeltaSeconds,out var Time,out var HitPoint,out var Outward)
                         ||Time>Earliest||Time==Earliest&&PairKeyComparer.Instance.Compare(Key,BestKey)>=0){continue;}
                     TerrainSphere=Index;
@@ -1711,40 +1743,40 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             }
             if(TerrainSphere>=0){
                 this.ResolveTerrainImpact(TerrainSphere,HitTerrain,BestKey,TerrainPoint,Normal,Earliest,Tick,DeltaSeconds);
-                this.FindSpherePairs();
+                this.FindSweptPairs();
                 CurrentTime=Earliest;
                 continue;
             }
             if(Selected<0){break;}
 
-            var (HitFirst,HitSecond)=this.SpherePairs[Selected];
-            var A=this.SphereMotions[HitFirst];
-            var B=this.SphereMotions[HitSecond];
-            var Point=A.CenterAt(Earliest)+Normal*A.Body.Collider.Radius;
-            this.ClipSphereMotion(HitFirst,Earliest);
-            this.ClipSphereMotion(HitSecond,Earliest);
-            this.SolvedSpherePairs.Add(BestKey);
+            var (HitFirst,HitSecond)=this.SweptPairs[Selected];
+            var A=this.SweptMotions[HitFirst];
+            var B=this.SweptMotions[HitSecond];
+            var Point=A.IsSphere&&B.IsSphere?A.CenterAt(Earliest)+Normal*A.Body.Collider.Radius:this.MotionImpactPoint(A,B,Earliest,Normal);
+            this.ClipMotion(HitFirst,Earliest);
+            this.ClipMotion(HitSecond,Earliest);
+            this.SolvedSweptPairs.Add(BestKey);
             var Candidate=new PhysicsContactCandidate(Point,Normal,ContactSlop,uint.MaxValue);
             // 先行する静的接触の力積はティック末尾に処理する。その軌道を先に反発させない。
             if((A.Stop==LogicalScalar.One||Earliest<A.Stop)&&(B.Stop==LogicalScalar.One||Earliest<B.Stop)){
                 var Applied=SolveCcdImpact(A.Body,B.Body,Point,Normal,Tick,this.MutableEvents,DeltaSeconds);
                 this.CcdContacts.Add(new(A.Body.StableId,B.Body.StableId,Candidate,AppliedImpulse:Applied));
-                this.ContinueSphereMotion(HitFirst,Earliest,DeltaSeconds);
-                this.ContinueSphereMotion(HitSecond,Earliest,DeltaSeconds);
+                this.ContinueMotion(HitFirst,Earliest,DeltaSeconds);
+                this.ContinueMotion(HitSecond,Earliest,DeltaSeconds);
                 // 反発後に初期の掃引範囲から外れた軌道も、新しい候補を作る。
-                this.FindSpherePairs();
+                this.FindSweptPairs();
             }else{
                 this.CcdContacts.Add(new(A.Body.StableId,B.Body.StableId,Candidate));
-                this.SpherePairs.RemoveAt(Selected);
+                this.SweptPairs.RemoveAt(Selected);
             }
             CurrentTime=Earliest;
         }
-        this.SpherePairs.Clear();
-        this.SphereMotions.Clear();
+        this.SweptPairs.Clear();
+        this.SweptMotions.Clear();
         this.TerrainMotions.Clear();
     }
 
-    private bool TrySweepTerrain(in SphereMotion Sphere,in TerrainMotion Terrain,LogicalScalar Start,LogicalScalar DeltaSeconds,
+    private bool TrySweepTerrain(in SweptMotion Sphere,in TerrainMotion Terrain,LogicalScalar Start,LogicalScalar DeltaSeconds,
         out LogicalScalar Time,out Logical.Vector3 Point,out Logical.Vector3 Outward){
         Time=default;
         Point=Outward=default;
@@ -1808,7 +1840,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     private void ResolveTerrainImpact(int Index,in TerrainMotion Terrain,(ulong,ulong) Key,
         Logical.Vector3 Point,Logical.Vector3 Normal,LogicalScalar Time,ulong Tick,LogicalScalar DeltaSeconds){
-        this.ClipSphereMotion(Index,Time);
+        this.ClipMotion(Index,Time);
         var Owner=Terrain.Cell.TerrainOwner??Terrain.Cell;
         var EndPosition=Owner.Position;
         var EndRotation=Owner.Rotation;
@@ -1824,12 +1856,44 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Owner.Rotation=EndRotation;
             if(Terrain.PrescribedVelocity.HasValue){Owner.Velocity=EndVelocity;}
         }
-        this.SolvedSpherePairs.Add(Key);
+        this.SolvedSweptPairs.Add(Key);
         this.CcdContacts.Add(new(Key.Item1,Key.Item2,new(Point,Normal,ContactSlop,uint.MaxValue),AppliedImpulse:Applied));
-        this.ContinueSphereMotion(Index,Time,DeltaSeconds);
+        this.ContinueMotion(Index,Time,DeltaSeconds);
     }
 
-    private static bool TrySweepSphereMotions(in SphereMotion First,in SphereMotion Second,LogicalScalar Start,
+    private PhysicsCollisionShape MotionShape(in SweptMotion Motion,LogicalScalar Time)=>
+        this.CreateShape(Motion.Body,Motion.PositionAt(Time),Motion.Rotation);
+
+    private Logical.Vector3 MotionImpactPoint(in SweptMotion First,in SweptMotion Second,LogicalScalar Time,Logical.Vector3 Normal){
+        var Mover=this.MotionShape(First,Time);
+        var Target=this.MotionShape(Second,Time);
+        PhysicsNarrowPhase.TryColliderCenter(Mover,out var Center);
+        // 法線は First から Second へ向く。掃引の結果は逆向き。
+        return PhysicsShapeCast.ImpactPoint(Mover,Target,new(LogicalScalar.Zero,Center,-Normal));
+    }
+
+    private bool TrySweepMotions(in SweptMotion First,in SweptMotion Second,LogicalScalar Start,
+        out LogicalScalar Time,out Logical.Vector3 Normal){
+        if(First.IsSphere&&Second.IsSphere){ return TrySweepSphereMotions(First,Second,Start,out Time,out Normal); }
+        while(Start<LogicalScalar.One){
+            var End=LogicalScalar.One;
+            if(First.Stop>Start){End=Min(End,First.Stop);}
+            if(Second.Stop>Start){End=Min(End,Second.Stop);}
+            var Relative=First.OffsetAt(End)-First.OffsetAt(Start)-(Second.OffsetAt(End)-Second.OffsetAt(Start));
+            if(Relative!=Logical.Vector3.Zero
+                &&PhysicsShapeCast.TryCast(this.MotionShape(First,Start),Relative,LogicalScalar.One,this.MotionShape(Second,Start),true,this.CastTriangles,out var Hit)){
+                Time=Start+(End-Start)*Hit.Time;
+                Normal=-Hit.Normal;
+                return true;
+            }
+            Start=End;
+        }
+        Time=default;
+        Normal=default;
+        return false;
+    }
+
+    private static bool TrySweepSphereMotions(in SweptMotion First,in SweptMotion Second,LogicalScalar Start,
         out LogicalScalar Time,out Logical.Vector3 Normal){
         // 静的接触などで一方が先に止まると、そこから先は相対速度が変わる。
         while(Start<LogicalScalar.One){
@@ -1856,12 +1920,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         return false;
     }
 
-    private void ClipSphereMotion(int Index,LogicalScalar Time){
-        var Motion=this.SphereMotions[Index];
+    private void ClipMotion(int Index,LogicalScalar Time){
+        var Motion=this.SweptMotions[Index];
         if(Time>=Motion.Stop){return;}
         Motion.Body.Position=Motion.Start+Motion.OffsetAt(Time);
         this.Broadphase.Upsert(Motion.Body.StableId,this.CalculateBounds(Motion.Body));
-        this.SphereMotions[Index]=Motion with {Stop=Time};
+        this.SweptMotions[Index]=Motion with {Stop=Time};
         this.CcdContacts.RemoveAll(Contact=>Contact.StaticSweepMover==Motion.Body.StableId);
     }
 
@@ -1884,8 +1948,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         if(Contact.SecondReaction!=default){Contact.Second.TerrainReaction=Contact.Second.TerrainReaction.Add(Contact.SecondReaction);}
     }
 
-    private void ContinueSphereMotion(int Index,LogicalScalar Time,LogicalScalar DeltaSeconds){
-        var Motion=this.SphereMotions[Index];
+    private void ContinueMotion(int Index,LogicalScalar Time,LogicalScalar DeltaSeconds){
+        var Motion=this.SweptMotions[Index];
         var Body=Motion.Body;
         var Start=Body.Position;
         var Center=Motion.CenterAt(Time);
@@ -1893,7 +1957,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         var Delta=Body.Velocity.Linear*DeltaSeconds;
         Body.Position=this.IntegratePositionWithCcd(Body,Start,Start+Delta*Remaining,out var Limit,ContinueSphereSweep:true);
         this.Broadphase.Upsert(Body.StableId,this.CalculateBounds(Body));
-        this.SphereMotions[Index]=CreateSphereMotion(Body,Start,Center,Delta,Time,Time+Remaining*Limit,CanSweep:true);
+        this.SweptMotions[Index]=this.CreateMotion(Body,Start,Center,Body.Rotation,Delta,Time,Time+Remaining*Limit,CanSweep:true);
     }
 
     /// <summary>
@@ -3065,6 +3129,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
     private static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Minimum,LogicalScalar Maximum)=>
         Value<Minimum?Minimum:Value>Maximum?Maximum:Value;
+
+    private sealed class PhysicsSweepHitComparer:IComparer<PhysicsSweepHit> {
+        internal static readonly PhysicsSweepHitComparer Instance=new();
+        public int Compare(PhysicsSweepHit Left,PhysicsSweepHit Right){
+            int Result=Left.Distance.CompareTo(Right.Distance);
+            return Result!=0?Result:Left.StableId.CompareTo(Right.StableId);
+        }
+    }
 
     private sealed class PhysicsRayHitComparer:IComparer<PhysicsRayHit> {
         internal static readonly PhysicsRayHitComparer Instance=new();

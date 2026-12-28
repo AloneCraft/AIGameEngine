@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.music-map",
+  "purpose": "構造化楽譜・曲の地図（テンポ・拍子・区間・重ねる層）・固定ティックによる決定論的な拍と小節頭切り替え、および鼻歌からの作曲＆日常音からの効果音レシピ化（未採用生録音 ZIP 除外）を提供する",
+  "outOfScope": [
+    "ピアノロール画面の GUI 描画"
+  ],
+  "invariants": [
+    "現在小節・拍・戦闘層の切り替えは音の再生クロックに頼らず固定ティック（60 tick/s）の整数演算で決定論的に計算される",
+    "鼻歌波形から基本ピッチに対応する楽譜と探索・戦闘層を持つ曲の地図が生成され、元の鼻歌ファイルパスは保存されない",
+    "日常音波形から主要周波数と減衰を持つ効果音レシピが生成され、元の生録音パスは保存されない"
+  ],
+  "oracle": [
+    "120 BPM・4/4 拍子での 1 小節＝120 ティックに対する小節・拍・戦闘切替ティックの手計算一致",
+    "440 Hz（A4＝MIDI 69）基準サイン波の鼻歌解析結果との一致",
+    "出力 JSON 内の生録音パス非含有検査"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/音とライブ映像/lv2.md",
+    "Document/外部ツール連携/DAW/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccMusicMap.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccMusicMapSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "music-map",
+      "stage": 2,
+      "purpose": "固定ティック拍同期・小節頭層切替・鼻歌作曲と日常音レシピ化が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccMusicMapSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

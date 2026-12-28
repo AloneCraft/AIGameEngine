@@ -1,0 +1,22 @@
+[
+  {
+    "id": "corrupt-untouched-line",
+    "breaks": "書き戻し時に触っていない行の空白や改行を壊す",
+    "file": "Authoring/Dcc/DccGraphCommon.cs",
+    "find": "return Builder.ToString();",
+    "replace": "return Builder.ToString().Replace(\"keep comment line\",\"changed\");",
+    "caughtBy": [
+      "graph-roundtrip"
+    ]
+  },
+  {
+    "id": "always-recompile",
+    "breaks": "リテラルだけの変更でも常に再コンパイル要と判定する",
+    "file": "Authoring/Dcc/DccGraphCommon.cs",
+    "find": "if(IsEditableLiteralToken(Left)){",
+    "replace": "if(false&&IsEditableLiteralToken(Left)){",
+    "caughtBy": [
+      "graph-roundtrip"
+    ]
+  }
+]

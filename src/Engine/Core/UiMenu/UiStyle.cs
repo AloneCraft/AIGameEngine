@@ -1,6 +1,12 @@
 using System.Numerics;
 using System.Text.Json;
 namespace CSharpGameEngine.Ui;
+/// <summary>縁からの間。</summary>
+/// <param name="Start">左と上。</param>
+/// <param name="End">右と下。</param>
+internal readonly record struct UiPadding(Vector2 Start,Vector2 End) {
+    internal Vector2 Both=>this.Start+this.End;
+}
 /// <summary>
 /// 並べる計算に使う値。状態の無い鍵だけから作るので、選んでも、押しても変わらない。描く時だけに使う値は <see cref="UiLayer"/> が持つ。
 /// 項目の中の部品（<c>label</c> など）も、1 つずつこの形で持つ。
@@ -26,9 +32,9 @@ internal sealed class UiStyle {
         this.Align=this.Word("align");
         this.Gap=this.Number("gap")??0f;
         this.Grow=this.Number("grow")??0f;
-        this.Rows=(int)(this.Number("rows")??float.MaxValue);
+        this.Rows=UiMath.Whole(this.Number("rows")??float.MaxValue);
         this.Low=this.Number("low")??-1f;
-        this.Padding=this.Pair("padding");
+        this.Padding=this.Edges("padding");
         this.Width=this.Number("width");
         this.Height=this.Number("height");
         this.IsFullWidth=this.Word("width")=="full";
@@ -40,6 +46,7 @@ internal sealed class UiStyle {
         this.IsShown=this.Json("show") is not { Kind:JsonValueKind.False };
         this.Font=this.Word("font")??UsualFont;
         this.Size=this.Number("size")??Owner?.Size??UsualSize;
+        this.LineHeight=this.Number("lineHeight")??0f;
         this.Spacing=this.Number("spacing")??0f;
         this.Columns=[];
         if(Prefix.Length>0){ return; }
@@ -64,7 +71,7 @@ internal sealed class UiStyle {
     internal float Grow { get; }
     internal int Rows { get; }
     internal float Low { get; }
-    internal Vector2 Padding { get; }
+    internal UiPadding Padding { get; }
     internal float?Width { get; }
     internal float?Height { get; }
     internal bool IsFullWidth { get; }
@@ -78,6 +85,8 @@ internal sealed class UiStyle {
     internal bool IsShown { get; }
     internal string Font { get; }
     internal float Size { get; }
+    /// <summary>行から次の行までの長さ。0 なら、字体の決めた長さ。</summary>
+    internal float LineHeight { get; }
     /// <summary>字の間に足す長さ。</summary>
     internal float Spacing { get; }
     /// <summary>項目の中の部品の並び。中の並びは、縦に重ねる。</summary>
@@ -94,9 +103,15 @@ internal sealed class UiStyle {
         if(Json.Kind==JsonValueKind.Object&&Json.Find("pick") is null){ return null; }
         return UiPick<string>.Read(Json,this.Prefix+Name,static Item=>Item.Text)!.At(in this.Dice);
     }
-    private Vector2 Pair(string Name){
+    private UiPadding Edges(string Name){
         if(this.Json(Name) is not { }Json){ return default; }
-        if(Json.Kind!=JsonValueKind.Array){ return new(this.Number(Name)??0f); }
-        return new(UiNumber.Read(Json.Items[0],this.Prefix+Name+".0")!.At(in this.Dice),UiNumber.Read(Json.Items[1],this.Prefix+Name+".1")!.At(in this.Dice));
+        if(Json.Kind!=JsonValueKind.Array){
+            var Same=new Vector2(this.Number(Name)??0f);
+            return new(Same,Same);
+        }
+        float At(int Index)=>UiNumber.Read(Json.Items[Index],this.Prefix+Name+"."+Index)!.At(in this.Dice);
+        var Start=new Vector2(At(0),At(1));
+        if(Json.Items.Count==2){ return new(Start,Start); }
+        return new(Start,new(At(2),At(3)));
     }
 }

@@ -1,0 +1,15 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "四段目の画面", "cancel": "一覧を閉じる",
+  "children": [
+    { "kind": "menu", "name": "四段目の一覧", "children": [
+      { "kind": "text", "name": "四段目の題", "text": "{一覧の窓.題}" },
+      { "kind": "group", "name": "狭い一覧", "visible": "{一覧の窓.狭い}", "children": [
+        { "kind": "item", "name": "項目", "repeat": "項目の行", "sort": "{行.番}", "visible": "{行.四段目}", "text": "{行.名前}", "enabled": "{行.使える}", "action": "項目を決める" }
+      ] },
+      { "kind": "group", "name": "広い一覧", "visible": "{一覧の窓.広い}", "children": [
+        { "kind": "item", "name": "値のある項目", "repeat": "項目の行", "sort": "{行.番}", "visible": "{行.四段目}", "text": "{行.名前}", "value": "{行.右}", "enabled": "{行.使える}", "action": "項目を決める" }
+      ] }
+    ] }
+  ]
+}

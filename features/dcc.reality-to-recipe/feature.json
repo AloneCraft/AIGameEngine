@@ -1,0 +1,68 @@
+{
+  "feature": "dcc.reality-to-recipe",
+  "purpose": "スマホ写真・動画の観測特徴から編集不能なポリゴン塊ではなく『編集できる手続き型レシピ＋材質＋物理材質』へ逆変換する機能と、古い木の扉（蝶番付き）の一貫 E2E パイプラインを提供する",
+  "outOfScope": [
+    "実写カメラからの深層学習モデル推論ウェイトの同梱（ローカル特徴抽出の標準契約とレシピ再構築コアを提供する）"
+  ],
+  "invariants": [
+    "逆変換の結果はパラメータ変更・再生成が可能な DccRecipeDocument と材質レシピであり、編集不能な生ポリゴン塊にしない",
+    "取り込みに使った元の生写真・生動画パスは正本レシピへ保存せず、ZIP にも混入しない",
+    "古い木の扉の E2E（レシピ→統合ジオメトリ→自動最適化→蝶番軸→C#材質→マルチバース比較）が Blender なしで完結する"
+  ],
+  "oracle": [
+    "観測寸法・色・粗さからの再構築レシピの寸法・材質誤差チェック",
+    "再構築後の幅パラメータ 2 倍変更による形状寸法 2 倍変化の検証",
+    "生成 JSON 内に元生メディアパスが 0 件であることの直接検査"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/3D形状と材質/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccRealityToRecipe.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccRealityToRecipeSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "reality-to-recipe",
+      "stage": 2,
+      "purpose": "現実→レシピ逆変換・元メディア除外・古い木の扉 E2E が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccRealityToRecipeSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

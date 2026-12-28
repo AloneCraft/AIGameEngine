@@ -34,6 +34,9 @@
     <_CgeWindowsDefault Condition="'$(CgePlatform)' == 'Windows' and '$(DesignTimeBuild)' != 'true'">true</_CgeWindowsDefault>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SelfContained Condition="'$(SelfContained)' == '' and '$(CgePlatform)' == 'Windows'">false</SelfContained>
+    <!-- The .NET SDK adds the C# projections of the Windows Runtime (25 MB in every output folder) to a net10.0-windows10.0 project. The
+         engine calls Win32 and D3D12 through TerraFX and does not use them. A game that uses Windows.* types sets this to true. -->
+    <IncludeWindowsSDKRefFrameworkReferences Condition="'$(IncludeWindowsSDKRefFrameworkReferences)' == ''">false</IncludeWindowsSDKRefFrameworkReferences>
     <IsPackable>false</IsPackable>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath Condition="'$(CompilerGeneratedFilesOutputPath)' == ''">$(BaseIntermediateOutputPath)Generated</CompilerGeneratedFilesOutputPath>
@@ -65,6 +68,8 @@
        (_CgeWindowsDefault): nothing on Android reads them yet. -->
   <PropertyGroup Condition="'$(CgePlatform)' == 'Android'">
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <!-- 素材は CSharpGameEngine.PortableContent.targets が DLL へ埋め込む。SDK は Assets フォルダーを Android の素材としても入れるので、探す場所を変える。そのままだと、同じ物が 2 つ入り、Windows では日本語の名前で止まる。 -->
+    <MonoAndroidAssetsPrefix Condition="'$(MonoAndroidAssetsPrefix)' == ''">Platforms\Android\Assets</MonoAndroidAssetsPrefix>
     <!-- Debug APKs can package managed assemblies as native-library entries. Android 11 rejects spaces in those filenames. -->
     <AssemblyName Condition="'$(AssemblyName)' == ''">$(MSBuildProjectName)</AssemblyName>
     <AssemblyName>$([System.Text.RegularExpressions.Regex]::Replace('$(AssemblyName)', '[^A-Za-z0-9_.-]', '_'))</AssemblyName>
@@ -103,7 +108,7 @@
     <AdditionalFiles Include="Scenes\**\*.json" />
     <!-- ADR-0077: the file list of Assets (not the contents) becomes the typed catalog Assets.* and lets the generator check
          the paths that scenes name. -->
-    <AdditionalFiles Include="Assets\**\*.wav;Assets\**\*.glb;Assets\**\*.gltf;Assets\**\*.fbx;Assets\**\*.png;Assets\**\*.jpg;Assets\**\*.jpeg;Assets\**\*.hdr;Assets\**\*.dds;Assets\**\*.cgefont;Assets\**\*.json;Assets\**\*.cgemap;Assets\**\*.cgetileset;Assets\**\*.cgeui;Assets\**\*.cgeuitheme;Assets\**\*.cgeplaces;Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
+    <AdditionalFiles Include="Assets\**\*.wav;Assets\**\*.glb;Assets\**\*.gltf;Assets\**\*.fbx;Assets\**\*.png;Assets\**\*.jpg;Assets\**\*.jpeg;Assets\**\*.hdr;Assets\**\*.dds;Assets\**\*.cgefont;Assets\**\*.json;Assets\**\*.cgemap;Assets\**\*.cgetileset;Assets\**\*.cgeui;Assets\**\*.cgeuitheme;Assets\**\*.cgeplaces;Assets\**\*.cgehair;Assets\**\*.cgecloth;Assets\**\*.cgesurface;Assets\**\*.cgecompute" Exclude="Assets\Editor\**" />
     <!-- ADR-0079: a data asset's contents are read too; the generator compiles each into its [DataAsset] type's value. -->
     <AdditionalFiles Include="Assets\**\*.meta" Exclude="Assets\Editor\**" />
     <AdditionalFiles Include="Assets\**\*.cgeasset" />
@@ -118,6 +123,11 @@
     <!-- NAME001 (ADR-0099) checks the engine runtime source a game compiles only when this is true: the repository's own
          games set it in Directory.Build.props. A user's game leaves it unset, so its names are not checked. -->
     <CompilerVisibleProperty Include="CgeEnforceEnglishApi" />
+  </ItemGroup>
+
+  <!-- 画面用の png と jpg をほどく部品。Windows では OS の部品を使う。 -->
+  <ItemGroup Condition="'$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser'">
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Source'">
@@ -164,6 +174,8 @@
   <ItemGroup Condition="'$(CgeIncludeDefaultStageShaders)' == 'true'">
     <CgeMaterialProgram Include="Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
     <CgeMaterialProgramInclude Include="Assets\**\*.hlsl" Exclude="Assets\Editor\**" />
+    <!-- Compute programs: each Assets\**\*.cgecompute is compiled on its own; it may include the same *.hlsl files. -->
+    <CgeComputeProgram Include="Assets\**\*.cgecompute" Exclude="Assets\Editor\**" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeCopyAssets)' == 'true'">

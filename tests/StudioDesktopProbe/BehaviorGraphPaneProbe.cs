@@ -334,7 +334,17 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
         await Until(()=>this.Find<TextBlock>("FileTitle").Text==Name,Name+" が開かない");
         await this.Settle();
     }
-    private Task Push(string Name)=>this.Push(this.Named<Button>(Name));
+    private async Task Push(string Name){
+        if(Name.StartsWith("足す ",StringComparison.Ordinal)){
+            await this.Push(this.Named<Button>("ノードを足す"));
+            var Item=VisualTreeHelper.GetOpenPopupsForXamlRoot(this.Page.XamlRoot)
+                .SelectMany(Popup=>Descendants(Popup.Child)).OfType<Button>()
+                .Single(Button=>AutomationProperties.GetName(Button)==Name);
+            await this.Push(Item);
+            return;
+        }
+        await this.Push(this.Named<Button>(Name));
+    }
     private async Task Push(ButtonBase Target){
         Require(Target.IsEnabled,"押せない");
         Target.Focus(FocusState.Programmatic);

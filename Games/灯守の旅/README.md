@@ -24,6 +24,7 @@ Visual Studio では `灯守の旅.slnx` を、VS Code ではこのフォルダ�
 
 - `ルール/` 画面や時間に依存しない規則。
 - `画面/` 入力、歩き、描画、音。
+- `Assets/UI/` 画面ファイル（`.cgeui`、何を出すか）と見た目ファイル（`.cgeuitheme`、色と場所）。書き方は [ゲーム画面の UI](../../Document/ゲーム画面のUI/lv1.md)。
 - `Assets/地図/` 地図。Studio の「地図を編集」で直す。
 - `tools/` 絵と地図を作った道具。ゲームの場所で `dotnet run --file tools/名前.cs`。
   - `野と洞を作る.cs` は地図を上書きするので、Studio で直した後は実行しない。

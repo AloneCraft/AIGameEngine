@@ -61,13 +61,19 @@ public static partial class BrowserGame {
     /// <param name="LensX">横の倍率。縦横比が掛かっている。</param>
     [JSExport]
     public static byte[] Effects(float LensX,float LensY)=>Primary?.Effects(LensX,LensY)??[];
+    /// <summary>このフレームの画面の UI と、3D の絵を描き直すか。<see cref="Frame"/> の後に、1 フレームに 1 度だけ呼ぶ。<c>screen.js</c> が読む。</summary>
+    [JSExport]
+    public static byte[] Screen()=>Primary?.Screen()??new byte[BrowserScreen.HeaderBytes];
     [JSExport]
     public static string EffectText(int Number)=>Primary?.EffectText(Number)??string.Empty;
     [JSExport]
     public static byte[] ExposureMetering(){
         if(Primary?.Metering is not { } Metering){return [];}
-        Span<float> Values=stackalloc float[5] {
-            Metering.Ev100,Metering.MaxEv100,Metering.SpeedUp,Metering.SpeedDown,Metering.Compensation
+        var EqualChannels=0f;
+        if(Metering.MeterEqualChannels){ EqualChannels=1f; }
+        Span<float> Values=stackalloc float[9] {
+            Metering.Ev100,Metering.MaxEv100,Metering.SpeedUp,Metering.SpeedDown,Metering.Compensation,Metering.MeterStops,
+            Metering.MeterFloor,Metering.MeterCeiling,EqualChannels
         };
         return MemoryMarshal.AsBytes(Values).ToArray();
     }
@@ -81,11 +87,13 @@ public static partial class BrowserGame {
     public static void Key(int Code,bool Down)=>Primary?.Controls.Key(Code,Down);
     [JSExport]
     public static void Look(int X,int Y)=>Primary?.Controls.Look(X,Y);
+    /// <param name="Density">160 分の 1 インチが何画素になるか。</param>
     [JSExport]
-    public static void Resize(int Width,int Height)=>Primary?.Controls.Resize(Width,Height);
+    public static void Resize(int Width,int Height,float Density)=>Primary?.Controls.Resize(Width,Height,Density);
+    /// <param name="X">画面全体の幅に対する割合。粗く描く時も同じ。</param>
     [JSExport]
-    public static void Point(float X,float Y,bool Inside,int Button)=>
-        Primary?.Controls.Point(X,Y,Inside,Button<0?null:Button!=0);
+    public static void Point(float X,float Y,bool Inside,int Button,bool IsFinger)=>
+        Primary?.Controls.Point(X,Y,Inside,Button<0?null:Button!=0,IsFinger);
     [JSExport]
     public static byte[] Mesh(int Index)=>Primary?.Mesh(Index)??[];
     [JSExport]
@@ -115,6 +123,7 @@ internal sealed class BrowserGameSession:IDisposable {
     private readonly PortableVirtualShadowPages VirtualShadows=new();
     private readonly ArrayBufferWriter<float> ShadowPacket=new();
     private readonly BrowserEffects EffectWriter=new();
+    private readonly BrowserScreen ScreenWriter=new();
     private readonly Engine<LogicalScalar> Engine;
     private bool Disposed;
 
@@ -146,6 +155,10 @@ internal sealed class BrowserGameSession:IDisposable {
         return MemoryMarshal.AsBytes(this.EffectWriter.Write(Frame.Effects,Frame.EffectView(LensX,LensY)).Span).ToArray();
     }
     internal string EffectText(int Number)=>this.EffectWriter.TextOf(Number);
+    internal byte[]?Screen(){
+        if(this.Host.PortableScene.Latest is not { } Frame){return null;}
+        return this.ScreenWriter.Write(Frame.ScreenLayers,Frame.Screen,new(Frame.Camera.PixelWidth,Frame.Camera.PixelHeight));
+    }
 
     internal byte[] ShadowPages(int Width,int Height,float Aspect,float CoarseTexelMeters){
         var Frame=this.Host.PortableScene.Latest;

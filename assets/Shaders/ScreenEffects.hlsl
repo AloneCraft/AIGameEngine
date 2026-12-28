@@ -13,7 +13,10 @@ cbuffer EffectsCB : register(b0)
     float4 A;
     float4 B;
     float4 C;
+    float4 D;
+    float4 Grade[16];                  // 色の補正（ColorGrading.Write）。暗い所・中間・明るい所の 5 行ずつと、境目の輝度。最後の行の w = 1 なら使う
 };
+static const uint GradeLimits = 15u;
 Texture2D<float4> Source : register(t0);
 Texture2D<float> SceneDistance : register(t1);
 Texture2D<float4> First : register(t2);
@@ -30,6 +33,15 @@ static const uint PassMotionBlur = 5u;
 static const uint PassBloomDown = 6u;
 static const uint PassBloomUp = 7u;
 static const uint PassFinish = 8u;
+static const uint PassDisplayBlur = 9u;
+static const uint PassDisplayEncode = 10u;
+static const uint PassGlowDown = 11u;
+static const uint PassGlowBlur = 12u;
+static const uint PassFlareBright = 13u;
+static const uint PassFlareSpread = 14u;
+static const uint PassFlareAdd = 15u;
+static const uint PassDisplayGrade = 16u;
+static const uint PassDisplayAntialias = 17u;
 static const float FarAway = 1e6;
 
 float4 Encode(float3 color)
@@ -286,39 +298,321 @@ float4 BloomUp(float2 uv, int2 pixel)
     return Encode(lerp(fine, wide, A.y));
 }
 
-// 仕上げ：A = にじみの強さ、周りの暗さ、色のずれ、粒。B = 彩度、明暗の差。C = 色の掛け算。
+// 重ねるにじみ：4x4 画素の平均で半分に縮める。A.x = 1 なら、明るさ A.y から先だけを、2 段の幅でなだらかに取り出す（Unreal の BloomThreshold）。
+float4 GlowDown(int2 pixel)
+{
+    int2 last = int2(SourceSize.xy) - 1;
+    float3 sum = 0.0;
+    for (int y = -1; y <= 2; y++)
+    {
+        for (int x = -1; x <= 2; x++)
+        {
+            float3 color = Decode(Source.Load(int3(clamp(pixel * 2 + int2(x, y), int2(0, 0), last), 0)).rgb);
+            if (A.x > 0.5)
+            {
+                color *= saturate((Luminance(color) - A.y) * 0.5);
+            }
+            sum += color;
+        }
+    }
+    return Encode(sum / 16.0);
+}
+// 重ねるにじみ：1 つの向きにぼかす。A.xy = 向き、A.z = 半径（画素）。B.rgb = 掛ける色、B.w = 1 なら、粗い段までの合計（First）を足す。
+float4 GlowBlur(float2 uv, int2 pixel)
+{
+    int2 last = int2(SourceSize.xy) - 1;
+    int reach = max(int(ceil(A.z)), 1);
+    float3 sum = 0.0;
+    float total = 0.0;
+    for (int at = -reach; at <= reach; at++)
+    {
+        float away = float(at) / A.z;
+        // 半径の所で消える、Unreal と同じ釣り鐘の形。
+        float weight = exp(-16.7 * away * away);
+        sum += Decode(Source.Load(int3(clamp(pixel + int2(A.xy) * at, int2(0, 0), last), 0)).rgb) * weight;
+        total += weight;
+    }
+    float3 color = sum / total * B.rgb;
+    if (B.w > 0.5)
+    {
+        color += Decode(First.SampleLevel(LinearClamp, uv, 0.0).rgb);
+    }
+    return Encode(color);
+}
+
+// レンズの光。画面の中心からの位置（端が 1）で、円く弱まる覆い。
+float RoundMask(float2 place)
+{
+    float inside = saturate(1.0 - dot(place, place));
+    return inside * inside;
+}
+// レンズの光 1：半分の大きさに縮め、赤・緑・青の合計が A.x 以上の所だけを残す。画面の端ほど弱い。
+float4 FlareBright(float2 uv)
+{
+    float3 color = Decode(Source.SampleLevel(LinearClamp, uv, 0.0).rgb) * RoundMask(uv - 0.5);
+    return Encode(dot(color, 1.0) < A.x ? 0.0 : color);
+}
+// レンズの光 2：1 画素の光を、一辺 A.x 画素の形（First。A.y = 0 なら丸）に広げる。出力は、画面の 2 倍の範囲（縦横とも）を写す。
+float4 FlareSpread(float2 uv)
+{
+    float2 at = (uv * 2.0 - 0.5) * SourceSize.xy;
+    int2 from = max(int2(ceil(at - A.x * 0.5 - 0.5)), 0);
+    int2 to = min(int2(floor(at + A.x * 0.5 - 0.5)), int2(SourceSize.xy) - 1);
+    float2 shapeSize;
+    First.GetDimensions(shapeSize.x, shapeSize.y);
+    float level = max(log2(max(shapeSize.x, 1.0) / A.x), 0.0);
+    float3 sum = 0.0;
+    for (int y = from.y; y <= to.y; y++)
+    {
+        for (int x = from.x; x <= to.x; x++)
+        {
+            float3 color = Decode(Source.Load(int3(x, y, 0)).rgb);
+            if (any(color > 0.0))
+            {
+                float2 inside = (at - (float2(x, y) + 0.5)) / A.x;
+                // 形の画像は、上下を逆にして使う（Unreal と同じ）。
+                float3 shape = A.y > 0.5 ? First.SampleLevel(LinearClamp, 0.5 + inside * float2(1.0, -1.0), level).rgb : (float3)smoothstep(0.5, 0.42, length(inside));
+                sum += color * shape;
+            }
+        }
+    }
+    return Encode(sum / (A.x * A.x));
+}
+// レンズの光 3：広げた絵（Source）を 8 通りの大きさと色で重ね、にじみ（First）に足す。B.rgb = 掛ける色。負の倍率は、中心をはさんで反対側に写す。
+float4 FlareAdd(float2 uv)
+{
+    const float4 flares[8] = {
+        float4(1.0, 0.8, 0.4, 0.6), float4(1.0, 1.0, 0.6, 0.53), float4(0.8, 0.8, 1.0, 0.46), float4(0.5, 1.0, 0.4, 0.39),
+        float4(0.5, 0.8, 1.0, 0.31), float4(0.9, 1.0, 0.8, 0.27), float4(1.0, 0.8, 0.4, 0.22), float4(0.9, 0.7, 0.7, 0.15) };
+    float2 place = uv * 2.0 - 1.0;
+    float3 sum = 0.0;
+    for (int index = 0; index < 8; index++)
+    {
+        float2 from = place / (flares[index].a * 7.0 - 3.5) * 0.25 + 0.5;
+        if (all(from == saturate(from)))
+        {
+            sum += Decode(Source.SampleLevel(LinearClamp, from, 0.0).rgb) * flares[index].rgb;
+        }
+    }
+    sum *= B.rgb * (RoundMask(place) * RoundMask(place * 0.8));
+    return Encode(Decode(First.SampleLevel(LinearClamp, uv, 0.0).rgb) + sum);
+}
+
+// 1 つの場所の色の補正。row から順に、鮮やかさ・明暗の差・ガンマ・掛ける色・足す色。
+float3 GradeArea(float3 color, float luminance, uint row)
+{
+    color = max(lerp(luminance.xxx, color, Grade[row].rgb), 0.0);
+    color = 0.18 * pow(color / 0.18, Grade[row + 1u].rgb);
+    color = pow(color, 1.0 / Grade[row + 2u].rgb);
+    return color * Grade[row + 3u].rgb + Grade[row + 4u].rgb;
+}
+// 明るさの場所ごとの色の補正（ColorGrading）。広い色域（ACEScg）で、暗い所・中間・明るい所の結果を輝度で混ぜる。
+float3 GradeColor(float3 color)
+{
+    const float3x3 toWide = {
+        0.613097, 0.339523, 0.047379,
+        0.070194, 0.916354, 0.013452,
+        0.020616, 0.109570, 0.869815 };
+    const float3x3 toUsual = {
+        1.704859, -0.621715, -0.083299,
+        -0.130078, 1.140734, -0.010560,
+        -0.023964, -0.128975, 1.153013 };
+    float3 wide = max(mul(toWide, color), 1e-7);
+    float luminance = dot(wide, float3(0.272229, 0.674082, 0.053689));
+    float3 limits = Grade[GradeLimits].xyz;
+    float dark = 1.0 - smoothstep(0.0, limits.x, luminance);
+    float bright = smoothstep(limits.y, limits.z, luminance);
+    float3 result = GradeArea(wide, luminance, 0u) * dark + GradeArea(wide, luminance, 5u) * (1.0 - dark - bright) + GradeArea(wide, luminance, 10u) * bright;
+    return max(mul(toUsual, result), 0.0);
+}
+
+// 仕上げ：D.w = 1 なら、にじみの強さにレンズの汚れ（Second）×D.rgb を足す。A = にじみの強さ、周りの暗さ、色のずれ、粒。B = 彩度、明暗の差。C = 色の掛け算。
 float4 Finish(float2 uv, float2 pixel)
 {
     float2 centred = uv * 2.0 - 1.0;
     float3 color;
     if (A.z > 0.0)
     {
-        float2 shift = centred * dot(centred, centred) * A.z * 0.01;
-        color.r = Decode(Source.SampleLevel(LinearClamp, uv - shift, 0.0).rgb).r;
-        color.g = Decode(Source.SampleLevel(LinearClamp, uv, 0.0).rgb).g;
-        color.b = Decode(Source.SampleLevel(LinearClamp, uv + shift, 0.0).rgb).b;
+        // 1 枚のレンズの色のずれは、波長の差（赤 611.3・緑 549.1・青 464.3 nm）にほぼ比例する。青を動かさず、赤と緑を中心寄りから読む。
+        float2 shift = centred * 0.5 * A.z * 0.01 * 0.007;
+        color.r = Decode(Source.SampleLevel(LinearClamp, uv - shift * (611.3 - 464.3), 0.0).rgb).r;
+        color.g = Decode(Source.SampleLevel(LinearClamp, uv - shift * (549.1 - 464.3), 0.0).rgb).g;
+        color.b = Decode(Source.SampleLevel(LinearClamp, uv, 0.0).rgb).b;
     }
     else
     {
         color = Decode(Source.Load(int3(int2(pixel), 0)).rgb);
     }
+    // 掛ける色は、にじみには掛けない（Unreal と同じ）。
+    color *= C.rgb;
     if (A.x > 0.0)
     {
-        color += Decode(First.SampleLevel(LinearClamp, uv, 0.0).rgb) * A.x;
+        float3 strength = A.x;
+        if (D.w > 0.5)
+        {
+            strength += Second.SampleLevel(LinearClamp, uv, 0.0).rgb * D.rgb;
+        }
+        color += Decode(First.SampleLevel(LinearClamp, uv, 0.0).rgb) * strength;
     }
     float aspect = SourceSize.x * SourceSize.w;
     float2 round = centred * float2(aspect, 1.0) / sqrt(1.0 + aspect * aspect);
-    float fall = 1.0 / (1.0 + dot(round, round) * A.y * 2.0);
-    color *= fall * fall * C.rgb;
+    // Unreal と同じ、レンズの cos^4 の落ち方。round の長さは画面の角で 1。
+    float fall = 1.0 / (1.0 + dot(round, round) * A.y * A.y * 2.0);
+    color *= fall * fall;
     color = max(lerp(Luminance(color).xxx, color, B.x), 0.0);
     // 中くらいの明るさ（0.18）を変えずに、明暗の差を変える。
     color = 0.18 * pow(max(color, 1e-6) / 0.18, B.y);
+    if (Grade[GradeLimits].w > 0.5)
+    {
+        color = GradeColor(color);
+    }
     if (A.w > 0.0)
     {
         float grain = Noise(pixel + float2(5.588238, 3.17) * float(Pass.w & 63u)) - 0.5;
         color *= exp2(grain * A.w);
     }
     return Encode(color);
+}
+
+// 完成した絵を、画面 UI のためにぼかす。値は表示用（sRGB）のまま。A.xy = 1 画素ぶんの向き、A.z = 標準偏差、A.w = 届く幅（画素）。
+float4 DisplayBlur(float2 uv)
+{
+    float3 sum = Source.SampleLevel(LinearClamp, uv, 0.0).rgb;
+    float total = 1.0;
+    float stride = max(1.0, A.w / 48.0);
+    for (float at = stride; at <= A.w; at += stride)
+    {
+        float weight = exp(-0.5 * at * at / (A.z * A.z));
+        sum += (Source.SampleLevel(LinearClamp, uv + A.xy * at, 0.0).rgb + Source.SampleLevel(LinearClamp, uv - A.xy * at, 0.0).rgb) * weight;
+        total += weight * 2.0;
+    }
+    return float4(sum / total, 1.0);
+}
+// 色の表を引く。表は、赤を横、緑を縦、青を枚数にした絵を横に並べた物。間の色は、となりの 2 枚を混ぜる。
+float3 LookUp(Texture2D<float4> table, float3 color)
+{
+    float2 size;
+    table.GetDimensions(size.x, size.y);
+    float3 at = (color * (size.y - 1.0) + 0.5) / size.y;
+    float slice = floor(color.b * (size.y - 1.0));
+    float next = min(slice + 1.0, size.y - 1.0);
+    float3 low = table.SampleLevel(LinearClamp, float2((at.r + slice) / size.y, at.g), 0.0).rgb;
+    float3 high = table.SampleLevel(LinearClamp, float2((at.r + next) / size.y, at.g), 0.0).rgb;
+    return lerp(low, high, color.b * (size.y - 1.0) - slice);
+}
+// 完成した絵の色を、表で置き換える。値は表示用（sRGB）のまま。A.x・A.y = First・Second の重み。残りは元の色。
+float4 DisplayGrade(int2 pixel)
+{
+    float4 color = saturate(Source.Load(int3(pixel, 0)));
+    float3 result = color.rgb * (1.0 - A.x - A.y);
+    if (A.x > 0.0)
+    {
+        result += LookUp(First, color.rgb) * A.x;
+    }
+    if (A.y > 0.0)
+    {
+        result += LookUp(Second, color.rgb) * A.y;
+    }
+    return float4(result, color.a);
+}
+// 輪郭のならし（FXAA）。入力は完成した絵（表示用の値）。明るさの差が大きい画素だけ、輪郭の向きを調べて端までたどり、
+// 端の位置から求めた分だけ輪郭の向こう側へずらして読む。1 画素だけの点は、周りとの平均で薄める。
+static const float EdgeThreshold = 0.125;
+static const float EdgeThresholdLowest = 0.0312;
+static const float SubpixelAmount = 0.75;
+static const uint EdgeSteps = 10u;
+static const float EdgeStepLength[EdgeSteps] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.5, 2.0, 2.0, 4.0, 8.0 };
+float Luma(float3 color)
+{
+    return dot(color, float3(0.299, 0.587, 0.114));
+}
+float LumaAtPixel(int2 pixel)
+{
+    return Luma(Source.Load(int3(clamp(pixel, int2(0, 0), int2(Pass.yz) - 1), 0)).rgb);
+}
+float LumaAtUv(float2 uv)
+{
+    return Luma(Source.SampleLevel(LinearClamp, uv, 0).rgb);
+}
+float4 DisplayAntialias(int2 pixel, float2 uv)
+{
+    float4 color = Source.Load(int3(pixel, 0));
+    float middle = Luma(color.rgb);
+    float north = LumaAtPixel(pixel + int2(0, -1));
+    float south = LumaAtPixel(pixel + int2(0, 1));
+    float west = LumaAtPixel(pixel + int2(-1, 0));
+    float east = LumaAtPixel(pixel + int2(1, 0));
+    float highest = max(middle, max(max(north, south), max(west, east)));
+    float lowest = min(middle, min(min(north, south), min(west, east)));
+    float range = highest - lowest;
+    if (range < max(EdgeThresholdLowest, highest * EdgeThreshold))
+    {
+        return color;
+    }
+    float northWest = LumaAtPixel(pixel + int2(-1, -1));
+    float northEast = LumaAtPixel(pixel + int2(1, -1));
+    float southWest = LumaAtPixel(pixel + int2(-1, 1));
+    float southEast = LumaAtPixel(pixel + int2(1, 1));
+    float acrossRows = abs(northWest + southWest - 2.0 * west) + 2.0 * abs(north + south - 2.0 * middle) + abs(northEast + southEast - 2.0 * east);
+    float acrossColumns = abs(northWest + northEast - 2.0 * north) + 2.0 * abs(west + east - 2.0 * middle) + abs(southWest + southEast - 2.0 * south);
+    bool horizontal = acrossRows >= acrossColumns;
+    float first = horizontal ? north : west;
+    float second = horizontal ? south : east;
+    float firstStep = abs(first - middle);
+    float secondStep = abs(second - middle);
+    bool towardFirst = firstStep >= secondStep;
+    float2 texel = SourceSize.zw;
+    float2 across = horizontal ? float2(0.0, texel.y) : float2(texel.x, 0.0);
+    float2 along = horizontal ? float2(texel.x, 0.0) : float2(0.0, texel.y);
+    if (towardFirst)
+    {
+        across = -across;
+    }
+    float border = 0.5 * (middle + (towardFirst ? first : second));
+    float enough = 0.25 * max(firstStep, secondStep);
+    // 輪郭の上を両側へたどり、明るさが境目の値から離れた所を端とする。
+    float2 start = uv + across * 0.5;
+    float2 back = start - along;
+    float2 ahead = start + along;
+    float backDifference = LumaAtUv(back) - border;
+    float aheadDifference = LumaAtUv(ahead) - border;
+    bool backDone = abs(backDifference) >= enough;
+    bool aheadDone = abs(aheadDifference) >= enough;
+    for (uint index = 1u; index < EdgeSteps && !(backDone && aheadDone); index++)
+    {
+        if (!backDone)
+        {
+            back -= along * EdgeStepLength[index];
+            backDifference = LumaAtUv(back) - border;
+            backDone = abs(backDifference) >= enough;
+        }
+        if (!aheadDone)
+        {
+            ahead += along * EdgeStepLength[index];
+            aheadDifference = LumaAtUv(ahead) - border;
+            aheadDone = abs(aheadDifference) >= enough;
+        }
+    }
+    float backDistance = horizontal ? (uv.x - back.x) : (uv.y - back.y);
+    float aheadDistance = horizontal ? (ahead.x - uv.x) : (ahead.y - uv.y);
+    bool backNearer = backDistance < aheadDistance;
+    float nearer = min(backDistance, aheadDistance);
+    float nearerDifference = backNearer ? backDifference : aheadDifference;
+    // 近い方の端で明るさが反対側へ変わるときだけずらす。そうでない画素は、輪郭の階段の外側にある。
+    bool shifts = (nearerDifference < 0.0) != (middle - border < 0.0);
+    float alongEdge = shifts ? 0.5 - nearer / (backDistance + aheadDistance) : 0.0;
+    float around = (2.0 * (north + south + west + east) + northWest + northEast + southWest + southEast) / 12.0;
+    float point_ = saturate(abs(around - middle) / range);
+    point_ = point_ * point_ * (3.0 - 2.0 * point_);
+    float shift = max(alongEdge, point_ * point_ * SubpixelAmount);
+    return float4(Source.SampleLevel(LinearClamp, uv + across * shift, 0).rgb, color.a);
+}
+// 画面 UI の材質が書いた線形の色を、表示用の値にする。
+float4 DisplayEncode(int2 pixel)
+{
+    float4 color = saturate(Source.Load(int3(pixel, 0)));
+    color.rgb = lerp(1.055 * pow(max(color.rgb, 1e-6), 1.0 / 2.4) - 0.055, color.rgb * 12.92, step(color.rgb, 0.0031308));
+    return color;
 }
 
 [numthreads(8, 8, 1)]
@@ -341,6 +635,15 @@ void CSMain(uint3 id : SV_DispatchThreadID)
         case PassMotionBlur: result = MotionBlur(uv, pixel); break;
         case PassBloomDown: result = BloomDown(uv); break;
         case PassBloomUp: result = BloomUp(uv, pixel); break;
+        case PassGlowDown: result = GlowDown(pixel); break;
+        case PassGlowBlur: result = GlowBlur(uv, pixel); break;
+        case PassFlareBright: result = FlareBright(uv); break;
+        case PassFlareSpread: result = FlareSpread(uv); break;
+        case PassFlareAdd: result = FlareAdd(uv); break;
+        case PassDisplayGrade: result = DisplayGrade(pixel); break;
+        case PassDisplayAntialias: result = DisplayAntialias(pixel, uv); break;
+        case PassDisplayBlur: result = DisplayBlur(uv); break;
+        case PassDisplayEncode: result = DisplayEncode(pixel); break;
         default: result = Finish(uv, float2(pixel)); break;
     }
     Output[id.xy] = result;

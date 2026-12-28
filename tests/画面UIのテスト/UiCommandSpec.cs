@@ -99,11 +99,13 @@ public partial class UiCommandSpec{
     }
 
     [Fact,Trait("Category","Unit")]
-    public void 前の形式も調べられるが画面とは組にできない(){
-        var Old=Path.Combine(Samples.Repository,"Games","灯守の旅","Assets","灯守.cgeuitheme");
-        Assert.Equal(0,Check(Old).Exit);
-        var(Exit,_,Problems)=Check(Old,Samples.PathOf("会話画面.cgeui"));
-        Assert.Equal((1,"WrongSchema",2),(Exit,Assert.Single(Problems).Kind,Problems[0].Line));
+    public void 前の形式は画面と組にしてもしなくても止まる(){
+        var Old=Samples.PathOf(Path.Combine("間違い","古い形式.cgeuitheme"));
+        foreach(var Files in (string[][])[[Old],[Old,Samples.PathOf("会話画面.cgeui")]]){
+            var(Exit,_,Problems)=Check(Files);
+            Assert.Equal((1,"WrongSchema",2),(Exit,Assert.Single(Problems).Kind,Problems[0].Line));
+            Assert.Contains("前の部品から移す",Problems[0].Fix);
+        }
     }
 
     [Fact,Trait("Category","Unit")]

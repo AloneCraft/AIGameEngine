@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-27T08:15:42Z",
+  "sourceFingerprint": "56d46d86f92c9b3b9ba77241c72a61791e21c2a6a325bc5369747696b29ab13e",
+  "freezeFingerprint": "9c676f5808073a935c6d9676cc2e78fe9dbfd3334f831818fe4ca5407ccd4a85",
+  "checks": [
+    "build-tests",
+    "shape-cast",
+    "existing"
+  ],
+  "mutants": [
+    "no-radius",
+    "no-shrink",
+    "trigger-blocks",
+    "sphere-only-pairs",
+    "no-ccd"
+  ]
+}

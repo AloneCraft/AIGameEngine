@@ -27,7 +27,9 @@ public sealed unsafe partial class StageRenderer {
     }
     private void RecordSceneCaptures(){
         this.RecordScreenPanels();
+        this.RecordCompute();
         this.RecordCanvases();
+        this.RecordDistantScene();
         if(this.SceneCaptures.Count==0||this.PresentationMode!=RenderPresentationMode.Lit||this.DirectionalShadows.Compare){ return; }
         var Count=Math.Min(this.SceneCaptures.Count,RenderSceneCapture.MaximumPerFrame);
         for(var Index=0;Index<Count;Index++){
@@ -43,9 +45,21 @@ public sealed unsafe partial class StageRenderer {
         var Width=Math.Max((int)(Capture.Target.Width*Shrink),1);
         var Height=Math.Max((int)(Capture.Target.Height*Shrink),1);
         var View=Capture.View;
-        this.WriteCaptureConstants(View,FirstCapturePass+Index,Width,Height);
+        this.BeginCapture(View,FirstCapturePass+Index,Width,Height,out var Constants,out var Viewport,out var Area);
+        this.DrawObjects(-1,StagePipelines.Lit,Proxy:true);
+        if(this.EnvironmentSettings.Atmosphere is not null&&Matrix4x4.Invert(View.AuxiliaryViewProjection,out var Inverse)){
+            this.Atmosphere!.CompositeSky(this.CommandList,this.FrameIndex,this.CurrentAtmosphereFrame with {
+                InverseViewProjection=Inverse,CameraPosition=View.CameraPosition,CameraAltitudeMeters=this.CameraAltitudeMeters+View.CameraPosition.Y-this.CurrentCameraPosition.Y,
+            },this.SceneDistanceBuffer,this.HdrColorBuffer,Width,Height,this.AutoExposureActive,Index+1);
+        }
+        this.DrawBlendedSurfaces(View.CameraPosition,Constants,this.CaptureLightListAddress,Viewport,Area);
+        this.CopyCapture(Texture,Capture.Target.Width,Capture.Target.Height,(float)Width/this.Width,(float)Height/this.Height);
+    }
+    /// <summary>主な描画の描画先の左上を消し、別のカメラで物を描ける状態にする。色は描画先の状態になる。</summary>
+    private void BeginCapture(in RenderView View,int Pass,int Width,int Height,out ulong Constants,out D3D12_VIEWPORT UsedViewport,out RECT UsedArea){
+        this.WriteCaptureConstants(View,Pass,Width,Height);
         this.WriteCaptureLights();
-        var Constants=this.GetFrameConstantsAddress(this.FrameIndex,FirstCapturePass+Index);
+        Constants=this.GetFrameConstantsAddress(this.FrameIndex,Pass);
         var Barrier=D3D12_RESOURCE_BARRIER.InitTransition(this.HdrColorBuffer,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_RENDER_TARGET);
         this.CommandList->ResourceBarrier(1,&Barrier);
         var Hdr=this.HdrRenderTargetHandle;
@@ -64,14 +78,7 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->RSSetViewports(1,&Viewport);
         this.CommandList->RSSetScissorRects(1,&Area);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-        this.DrawObjects(-1,StagePipelines.Lit,Proxy:true);
-        if(this.EnvironmentSettings.Atmosphere is not null&&Matrix4x4.Invert(View.AuxiliaryViewProjection,out var Inverse)){
-            this.Atmosphere!.CompositeSky(this.CommandList,this.FrameIndex,this.CurrentAtmosphereFrame with {
-                InverseViewProjection=Inverse,CameraPosition=View.CameraPosition,CameraAltitudeMeters=this.CameraAltitudeMeters+View.CameraPosition.Y-this.CurrentCameraPosition.Y,
-            },this.SceneDistanceBuffer,this.HdrColorBuffer,Width,Height,this.AutoExposureActive,Index+1);
-        }
-        this.DrawBlendedSurfaces(View.CameraPosition,Constants,this.CaptureLightListAddress,Viewport,Area);
-        this.CopyCapture(Texture,Capture.Target.Width,Capture.Target.Height,(float)Width/this.Width,(float)Height/this.Height);
+        (UsedViewport,UsedArea)=(Viewport,Area);
     }
     private ulong CaptureLightListAddress=>this.GetForwardPlusTileListAddress(this.FrameIndex)+this.ForwardPlusTileFrameSize-ForwardPlusTileRecordStride;
     /// <summary>主な描画の光の一覧は主カメラの画面の区切りごとなので、別のカメラでは全部の局所光を 1 つの区切りとして渡す。</summary>

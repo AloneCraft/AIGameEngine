@@ -33,6 +33,8 @@ public readonly record struct UiDraw(UiDrawKind Kind,Vector2 Place,Vector2 Size,
     public Vector4 LineColor { get;init; }
     /// <summary>字の間に足す長さ。</summary>
     public float Spacing { get;init; }
+    /// <summary>行から次の行までの長さ。0 なら、字体の決めた長さ。</summary>
+    public float LineHeight { get;init; }
     /// <summary>1 字ごとの指定。無ければ、どの字も文のまま出す。</summary>
     public IReadOnlyList<UiLetter>?Letters { get;init; }
     /// <summary>この中だけに出す、へこみの無い多角形。全部の内側だけが見える。座標は、変形した後の画面の物。</summary>
@@ -41,10 +43,11 @@ public readonly record struct UiDraw(UiDrawKind Kind,Vector2 Place,Vector2 Size,
     /// <summary>元の部品の名前。省いた時に知らせるために使う。</summary>
     public string Part { get;init; }="";
 }
-/// <summary>字の並びの長さ。字の間に足す長さは、字の測り方が知らないので、ここで足す。</summary>
+/// <summary>字の並びの長さ。字の間に足す長さと、書いた行の高さは、字の測り方が知らないので、ここで合わせる。</summary>
 internal static class UiText {
-    internal static Vector2 SizeOf(IUiMeasure Measure,string Font,string Text,float Size,float Spacing){
+    internal static Vector2 SizeOf(IUiMeasure Measure,string Font,string Text,float Size,float Spacing,float LineHeight=0f){
         var Result=Measure.Text(Font,Text,Size);
+        if(LineHeight>0f&&Text.Length>0){ Result.Y=LineHeight*(1+Text.Count(static Letter=>Letter=='\n')); }
         if(Spacing==0f||Text.Length==0){ return Result; }
         if(!Text.Contains('\n')){ return Result with { X=Math.Max(0f,Result.X+Spacing*(UiReveal.Count(Text)-1)) }; }
         Result.X=0f;

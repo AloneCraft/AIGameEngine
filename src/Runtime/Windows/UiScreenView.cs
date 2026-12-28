@@ -15,15 +15,22 @@ internal sealed class UiScreenMeasure(ScreenUi Ui):IUiMeasure {
     }
     public Vector2 Image(string Path)=>Ui.MeasureImage(Path);
 }
-/// <summary>カーソルの場所を、画面の部品と同じ座標にして渡す。</summary>
+/// <summary>カーソルか指の場所を、画面の部品と同じ座標にして渡す。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(UiScreenBegin))]
 [RunsBefore(typeof(UiScreenSolve))]
 internal struct UiScreenPointer:IWorldSystem {
     public void Update(UiScreens Screens,EngineHost Host,ref State State){
-        if(Host.Renderer is not{ }Renderer||!Host.Cursor.Inside){ return; }
+        if(Host.Screen is not{ }Surface){ return; }
+        if(Host.IsFingerLifted){
+            // OS が途中で取り消した指は、離しても決めない。どの部品からも遠い場所で離したことにする。
+            if(!Host.Cursor.Inside){ Screens.Pointer=new(-1e6f); }
+            return;
+        }
+        if(!Host.Cursor.Inside){ return; }
         var (Scale,Origin)=Host.Ui.LastPlacement;
-        Screens.Pointer=(new Vector2(Host.Cursor.X*Renderer.SurfaceWidth,Host.Cursor.Y*Renderer.SurfaceHeight)-Origin)/Scale;
+        Screens.Pointer=(new Vector2(Host.Cursor.X*Surface.SurfaceWidth,Host.Cursor.Y*Surface.SurfaceHeight)-Origin)/Scale;
+        Screens.Reach=Host.FingerReach/Scale;
     }
 }
 /// <summary>描く時に開いている画面を集め直す。ゲームの処理の間に開閉した分も、同じフレームに映る。</summary>
@@ -40,10 +47,10 @@ internal struct UiScreenGather:ISystem {
 internal struct UiScreenDraw:IWorldSystem {
     public void Update(UiScreens Screens,EngineHost Host,Audio Audio,ref State State){
         var Opened=Screens.TakePictures();
-        if(Host.Renderer is not{ }Renderer||Renderer.SurfaceWidth<=0||Renderer.SurfaceHeight<=0){ return; }
+        if(Host.Screen is not{ }Surface||Surface.SurfaceWidth<=0||Surface.SurfaceHeight<=0){ return; }
         var Ui=Host.Ui;
-        var (Scale,Origin)=ScreenUi.Placement(Renderer.SurfaceWidth,Renderer.SurfaceHeight,Ui.ReferenceShortestSide,Ui.Canvas);
-        var Size=new Vector2(Renderer.SurfaceWidth,Renderer.SurfaceHeight)/Scale;
+        var (Scale,Origin)=ScreenUi.Placement(Surface.SurfaceWidth,Surface.SurfaceHeight,Ui.ReferenceShortestSide,Ui.Canvas);
+        var Size=new Vector2(Surface.SurfaceWidth,Surface.SurfaceHeight)/Scale;
         if(Ui.Canvas is{ }Dots){ Size=new(Dots.Width,Dots.Height); }
         var Measure=Screens.Measure??=new UiScreenMeasure(Ui);
         var Sources=new List<UiMeshSource>();
@@ -62,7 +69,8 @@ internal struct UiScreenDraw:IWorldSystem {
             IsHeld|=Menu.IsPausing&&!View.Motion.IsClosing;
         }
         // 固定ティックを止めても、髪や粒子は描くフレームの秒で進み続ける。止まって見えるように、3D の絵を 1 枚取っておいて敷く。
-        Renderer.HoldsScene=IsHeld;
+        Surface.HoldsScene=IsHeld;
+        Host.IsHeldByScreen=IsHeld;
         if(Sources.Count==0){ return; }
         var Parts=Ui.Mesh.Build(Sources,Scale,Origin,Ui.Canvas is not null);
         for(var Index=0;Index<Parts.Length;Index++){
@@ -70,6 +78,6 @@ internal struct UiScreenDraw:IWorldSystem {
             if(Backdrop is { }Stain){ Ui.Add(in Stain,Layer); }
             Ui.Add(Parts[Index],Layer);
         }
-        Ui.Mesh.Flush(Renderer.UpdateTextureRegion);
+        Ui.Mesh.Flush(Surface.UpdateTextureRegion);
     }
 }

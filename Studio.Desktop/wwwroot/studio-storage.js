@@ -48,6 +48,13 @@ async function readFile(handle) {
     return {text:new TextDecoder("utf-8",{fatal:true}).decode(bytes),revision:await revision(bytes)};
 }
 
+const confirmLeaving=event=>event.preventDefault();
+export function askBeforeLeaving(ask) {
+    // 要らない間は外す。付けたままだと、ブラウザーがページを記憶に残せなくなる。
+    if(ask) window.addEventListener("beforeunload",confirmLeaving);
+    else window.removeEventListener("beforeunload",confirmLeaving);
+}
+
 export async function listFiles() {
     const result=[];
     async function visit(directory,prefix) {

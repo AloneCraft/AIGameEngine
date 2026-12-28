@@ -1,0 +1,20 @@
+{
+  "utc": "2026-12-27T09:24:40Z",
+  "sourceFingerprint": "6a17a56f3455411f0829f8f60e8a6782a68432d35c0eaf98fbd256fb6ae97df4",
+  "freezeFingerprint": "eca344bd66a895adbb48c05a5842a28e3d793eb85ad9088168e6f66541536e3a",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "math",
+    "texts",
+    "subtitles",
+    "existing"
+  ],
+  "mutants": [
+    "key-first",
+    "end-included",
+    "language-ignored",
+    "stays-visible",
+    "playhead-existing"
+  ]
+}

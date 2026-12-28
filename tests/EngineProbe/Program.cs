@@ -7,6 +7,7 @@ namespace AIGameEngine.EngineProbe;
 /// <summary>測定を一つ行い、<c>{"measures":{名前:値}}</c> をファイルに書く。合否は決めない。</summary>
 internal static class Program{
     private static readonly Dictionary<string,Func<JsonObject>> Probes=new(){
+        ["antialias.pictures"]=AntiAliasingProbe.Pictures,
         ["camera.orthographic"]=CameraProbe.Windows,
         ["camera.orthographic-web"]=CameraProbe.Web,
         ["camera.turn"]=CameraTurnProbe.Windows,
@@ -30,6 +31,13 @@ internal static class Program{
         ["rendering.canvas"]=MaterialProgramProbe.Canvas,
         ["rendering.canvas-programs"]=MaterialProgramProbe.Programs,
         ["rendering.canvas-entries"]=MaterialProgramProbe.Entries,
+        ["lighting.emissive-once"]=EmissiveLightProbe.Once,
+        ["lighting.emissive-kept"]=EmissiveLightProbe.Kept,
+        ["lighting.emissive-unchanged"]=EmissiveLightProbe.Unchanged,
+        ["lighting.emissive-record"]=EmissiveLightProbe.Record,
+        ["lighting.sized-cards"]=SizedLightProbe.Cards,
+        ["lighting.sized-probes"]=SizedLightProbe.Probes,
+        ["lighting.sized-leaks"]=SizedLightProbe.Leaks,
         ["rendering.pixel-look"]=PixelLookProbe.Windows,
         ["rendering.pixel-look-scroll"]=PixelLookProbe.Scroll,
         ["rendering.pixel-look-web"]=PixelLookProbe.Web,
@@ -89,6 +97,13 @@ internal static class Program{
         ["ui.scene"]=UiSceneProbe.Windows,
         ["ui.scene-hold"]=UiSceneProbe.Hold,
         ["ui.scene-cost"]=UiSceneProbe.Cost,
+        ["ui.migrate"]=UiMigrateProbe.Compare,
+        ["ui.migrate-short"]=UiMigrateProbe.CompareShort,
+        ["ui.migrate-build"]=UiMigrateProbe.Build,
+        ["ui.migrate-record"]=UiMigrateProbe.Record,
+        ["ui.portable-web"]=UiPortableProbe.Web,
+        ["ui.portable-android"]=UiPortableProbe.Android,
+        ["import.texture-compression"]=TextureCompressionProbe.Run,
         ["studio.cli"]=StudioCliProbe.Run,
         ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run,
         ["studio.cli-busy"]=StudioBusyProbe.Run

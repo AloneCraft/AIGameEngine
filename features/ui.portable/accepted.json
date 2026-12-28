@@ -1,0 +1,35 @@
+{
+  "utc": "2026-12-27T19:42:51Z",
+  "sourceFingerprint": "d24c2c5c4685f7444bda4f364ccd67b4c89f2903e38c5bab4de997d75d19bcd3",
+  "freezeFingerprint": "f9ce97f38c2e82cd912c66641263c189c72c6d01ada908e40772f8caa4c3aa32",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "build-game",
+    "build-web",
+    "build-android",
+    "math",
+    "touch",
+    "recorder",
+    "hold",
+    "image",
+    "web",
+    "android"
+  ],
+  "mutants": [
+    "mix-in-one-rounding",
+    "turn-without-quarters",
+    "reach-beats-direct",
+    "reach-lost-on-lift",
+    "quick-tap-is-lost",
+    "letters-come-too-early",
+    "old-frame-after-restart",
+    "hold-at-once",
+    "image-keeps-its-channels",
+    "web-ignores-back-color",
+    "web-never-holds",
+    "web-loses-its-rows",
+    "android-thin-outline",
+    "android-forgets-letters"
+  ]
+}

@@ -14,6 +14,7 @@
     <CgeShaderConfiguration Condition="'$(CgeShaderConfiguration)' == ''">Release</CgeShaderConfiguration>
     <CgeShaderGraphIntermediateDirectory>$(IntermediateOutputPath)ShaderGraph\</CgeShaderGraphIntermediateDirectory>
     <CgeMaterialProgramIntermediateDirectory>$(IntermediateOutputPath)MaterialPrograms\</CgeMaterialProgramIntermediateDirectory>
+    <CgeComputeProgramIntermediateDirectory>$(IntermediateOutputPath)ComputePrograms\</CgeComputeProgramIntermediateDirectory>
     <CgeMeshDistanceFieldIntermediateDirectory>$(IntermediateOutputPath)DistanceFields\</CgeMeshDistanceFieldIntermediateDirectory>
   </PropertyGroup>
   <Target Name="BuildCgeShaderGraphCli" BeforeTargets="CompileCgeShaderGraphs;CompileCgeComputeShaders;CompileCgeMeshDistanceFields" Condition="('@(CgeShaderGraph)' != '' or '@(CgeComputeShader)' != '' or '@(CgeMeshDistanceFieldSource)' != '') and '$(CgeEngineMode)' != 'Package'">
@@ -64,6 +65,28 @@
     <ItemGroup>
       <None Include="@(CgeMaterialProgram->'$(CgeMaterialProgramIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgeshaderartifact')"
             Link="Assets\%(CgeMaterialProgram.RecursiveDir)%(CgeMaterialProgram.Filename)%(CgeMaterialProgram.Extension).cgeshaderartifact"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+  <!--
+    Compute programs (CgeComputeProgram, Game.props: the game's Assets\**\*.cgecompute): each is compiled on its own and copied next to the game as
+    Assets\<path>.cgecompute.cgeshaderartifact. One CLI call builds them all and skips the ones whose text did not change.
+  -->
+  <Target Name="CompileCgeComputePrograms" BeforeTargets="PrepareForBuild" DependsOnTargets="BuildCgeShaderGraphCli"
+          Condition="'@(CgeComputeProgram)' != '' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(CgeComputeProgram);@(CgeMaterialProgramInclude);$(CgeShaderGraphCliExe)"
+          Outputs="$(CgeComputeProgramIntermediateDirectory)computes.stamp">
+    <MakeDir Directories="$(CgeComputeProgramIntermediateDirectory)" />
+    <WriteLinesToFile File="$(CgeComputeProgramIntermediateDirectory)computes.txt" Overwrite="true"
+                      Lines="@(CgeComputeProgram->'Assets/%(RecursiveDir)%(Filename)%(Extension)|$(CgeComputeProgramIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgeshaderartifact')" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(CgeShaderGraphCliExe)&quot; shader-graph build-computes &quot;$(CgeComputeProgramIntermediateDirectory)computes.txt&quot; &quot;$(CgeShaderConfiguration)&quot;" />
+    <Touch Files="$(CgeComputeProgramIntermediateDirectory)computes.stamp" AlwaysCreate="true" />
+  </Target>
+  <Target Name="CollectCgeComputePrograms" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileCgeComputePrograms"
+          Condition="'@(CgeComputeProgram)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <None Include="@(CgeComputeProgram->'$(CgeComputeProgramIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgeshaderartifact')"
+            Link="Assets\%(CgeComputeProgram.RecursiveDir)%(CgeComputeProgram.Filename)%(CgeComputeProgram.Extension).cgeshaderartifact"
             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>

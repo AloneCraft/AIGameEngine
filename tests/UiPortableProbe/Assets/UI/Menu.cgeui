@@ -1,0 +1,25 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "メニュー画面", "pause": true, "cancel": "メニューを閉じる",
+  "children": [
+    { "kind": "menu", "name": "主メニュー", "text": "メニュー", "children": [
+      { "kind": "menu", "name": "ファイル", "text": "ファイル", "icon": "file", "access": "F", "help": "文書を開く、残す", "children": [
+        { "kind": "item", "name": "新規作成", "text": "新規作成", "access": "N", "action": "新しく作る" },
+        { "kind": "item", "name": "別の窓で開く", "text": "別の窓で開く", "enabled": "{文書.窓を増やせる}", "help": "窓が 1 つの時だけ使えます", "action": "別の窓で開く" },
+        { "kind": "group", "name": "残す", "children": [
+          { "kind": "item", "name": "上書き保存", "text": "上書き保存", "icon": "save", "access": "S", "help": "今の文書を残す", "action": "上書き保存する" }
+        ] },
+        { "kind": "menu", "name": "開き直す", "text": "開き直す", "children": [
+          { "kind": "item", "name": "自動", "text": "自動", "action": { "event": "文字コードで開き直す", "番号": 0 } },
+          { "kind": "item", "name": "UTF-8", "text": "UTF-8", "action": { "event": "文字コードで開き直す", "番号": 1 } }
+        ] }
+      ] },
+      { "kind": "menu", "name": "道具", "text": "道具", "help": "持っている道具を使う", "children": [
+        { "kind": "item", "name": "道具の行", "repeat": "道具", "sort": "{行.並び}", "text": "{行.名前}", "value": "{行.個数}",
+          "action": { "event": "道具を使う", "道具": "{行}" } }
+      ] },
+      { "kind": "item", "name": "設定", "text": "設定", "action": "設定を開く" }
+    ] },
+    { "kind": "value", "name": "所持金", "text": "所持金", "value": "{財布.お金}", "unit": "money" }
+  ]
+}

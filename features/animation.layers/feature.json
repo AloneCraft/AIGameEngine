@@ -1,0 +1,216 @@
+{
+  "feature": "animation.layers",
+  "purpose": "動きの途中の合図を固定ティックで 1 回だけ知らせる。元の動きの上に、別の動きを部位ごとに上書きし、差を足し込める",
+  "outOfScope": [
+    "重ねる段を 3 つ以上にすること（上書き 1 つと足し込み 1 つまで）",
+    "重ねる動きの写し替え（別の骨格のための動き）",
+    "歩きと走り（Locomotion）の中の動きに入っている合図",
+    "一人称の腕へ、体に重ねた姿勢を移すこと"
+  ],
+  "invariants": [
+    "合図は画面の更新の回数で増えも減りもしない",
+    "合図も重ねる部品も無い Entity の姿勢と時刻の進み方は変えない",
+    "姿勢は今と同じ単精度の見た目の値とし、ゲームの位置は変えない"
+  ],
+  "oracle": [
+    "手で決めた時刻と長さから数えた合図の回数",
+    "決まった角度だけ回る動きを重ねた、関節の角度の足し算",
+    "glTF の文字から読める合図の時刻と名前"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/アニメーション/lv1.md"
+  ],
+  "sources": [
+    "src/Runtime/Animation",
+    "src/Runtime/Character/FootIkSystems.cs",
+    "src/Import/Gltf/BuiltInGltfImporter.Animation.cs"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/AnimationLayerSpec.cs",
+    "tests/AnimationProbe/Probe.cs",
+    "tests/取り込みのテスト/BuiltInGltfImporterSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-import",
+      "stage": 1,
+      "purpose": "取り込みの試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/取り込みのテスト/取り込みのテスト.csproj",
+        "--nologo"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "ゲームの形の検査役（生成した実行順序）のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AnimationProbe/AnimationProbe.csproj",
+        "--nologo",
+        "-m:8",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCopyAssets=false",
+        "-p:CgeCompileModels=false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "math",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "合図の読み取りと取り出し、部位の選び方、上書きと足し込みの計算",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~AnimationLayerSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 6,
+      "startsFailing": true
+    },
+    {
+      "id": "import",
+      "needs": [
+        "build-import"
+      ],
+      "stage": 2,
+      "purpose": "glTF の動きに書いた合図が取り込みで残る",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/取り込みのテスト/取り込みのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~BuiltInGltfImporterSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 1,
+      "startsFailing": true
+    },
+    {
+      "id": "notify",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "合図が固定ティックで 1 回だけ届き、画面の更新の回数で変わらない",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/AnimationProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/AnimationProbe.dll",
+        "notify",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "failures",
+          "value": []
+        },
+        {
+          "measure": "checked",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "id": "layers",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "上書きと足し込みが描く姿勢に入り、積み重ならず、やめると戻る",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/AnimationProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/AnimationProbe.dll",
+        "layers",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "failures",
+          "value": []
+        },
+        {
+          "measure": "checked",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "id": "layer-notify",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "一回だけの動きが合図を出して元へ戻り、やり直せる",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/AnimationProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/AnimationProbe.dll",
+        "layer-notify",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "failures",
+          "value": []
+        },
+        {
+          "measure": "checked",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "existing",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 5,
+      "purpose": "これまでの ECS の試験が、すべて通る",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName!~AnimationLayerSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 556
+    }
+  ]
+}

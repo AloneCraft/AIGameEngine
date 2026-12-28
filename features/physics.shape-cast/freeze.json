@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/physics.shape-cast/feature.json": "b74708cacfd3e0063304659467104dee746ebe5046098b4a38e5187bbdbcb882",
+    "tests/ECSのテスト/PhysicsShapeCastSpec.cs": "cc83a6f55a95910d0ed35e60479ada32cdc896d323617d7caf84d553dd11184a"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T07:51:59Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/physics.shape-cast/feature.json",
+        "tests/ECSのテスト/PhysicsShapeCastSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T08:01:20Z",
+      "mode": "existing",
+      "reason": "球と三角形の地面の経路は、置いた球を動けなくする不具合があり、新しい判定に置き換えた。守ることから、球と動かない三角形の計算を変えないという条件を外した。試験のファイルは変えていない",
+      "changedFiles": [
+        "features/physics.shape-cast/feature.json"
+      ]
+    }
+  ]
+}

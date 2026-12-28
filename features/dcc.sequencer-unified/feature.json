@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.sequencer-unified",
+  "purpose": "骨格・実写演技・声ディレクション・2D コマ・全 ECS 値・固定ティック合図・物理ベイクを 1 本の時間軸に統合し、直接ジャンプと順再生の完全一致と JSON 往復を提供する",
+  "outOfScope": [
+    "タイムライン GUI のドラッグ操作画面"
+  ],
+  "invariants": [
+    "どの時刻（固定ティック）へ直接ジャンプして評価しても、0 ティックから順再生して到達した状態と完全に一致する",
+    "順再生の区間評価では通過した合図を 1 回も取りこぼさず、ジャンプ評価では過去合図を誤発火しない",
+    "統合シーケンスは JSON 保存・復元後もすべてのトラック・キー・合図が完全一致する"
+  ],
+  "oracle": [
+    "直接ジャンプ評価結果と 0 からの逐次再生結果の全トラック値比較",
+    "区間 (From, To] に含まれる合図一覧の手計算期待集合との一致",
+    "JSON 往復前後の評価結果一致"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/2Dと動きの統合/lv2.md",
+    "Document/シーケンサー/lv1.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccSequencerUnified.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccSequencerUnifiedSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "sequencer-unified",
+      "stage": 2,
+      "purpose": "統合シーケンサーの直接ジャンプ一致・合図発火・JSON 往復が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccSequencerUnifiedSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

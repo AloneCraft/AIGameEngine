@@ -27,8 +27,6 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
     internal const int BinCount=64;
     internal const float MinLog2Luminance=-16f;
     internal const float MaxLog2Luminance=16f;
-    internal const float LowPercent=0.1f;
-    internal const float HighPercent=0.9f;
     private const uint StateBytes=16;
     private const uint PassInitialize=0;
     private const uint PassClear=1;
@@ -118,7 +116,7 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
         CommandList->SetComputeRootUnorderedAccessView(3,this.State->GetGPUVirtualAddress());
     }
     private static void SetConstants(ID3D12GraphicsCommandList*CommandList,uint Pass,int Width,int Height,in ExposureSettings Settings,float DeltaSeconds){
-        uint*Values=stackalloc uint[16];
+        uint*Values=stackalloc uint[ConstantCount];
         var Floats=(float*)Values;
         Values[0]=(uint)Width;
         Values[1]=(uint)Height;
@@ -132,12 +130,19 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
         Floats[9]=Settings.MaxEv100;
         Floats[10]=Settings.SpeedUp;
         Floats[11]=Settings.SpeedDown;
-        Floats[12]=LowPercent;
-        Floats[13]=HighPercent;
-        Floats[14]=0f;
+        Floats[12]=Settings.MeterLow;
+        Floats[13]=Settings.MeterHigh;
+        Floats[14]=Settings.MeterStops;
         Floats[15]=0f;
-        CommandList->SetComputeRoot32BitConstants(0,16,Values,0);
+        Floats[16]=Settings.MeterFloor;
+        Floats[17]=Settings.MeterCeiling;
+        Floats[18]=0f;
+        if(Settings.MeterEqualChannels){ Floats[18]=1f; }
+        Floats[19]=0f;
+        CommandList->SetComputeRoot32BitConstants(0,ConstantCount,Values,0);
     }
+    /// <summary><c>LuminanceHistogram.hlsl</c> の <c>HistogramCB</c> の、32 ビットの数。</summary>
+    private const int ConstantCount=20;
     /// <summary>状態（EV100、スケール、収束済み、有効）をテスト専用にコピーする。キューがアイドルであることは呼び出し側が保証する。</summary>
     internal Vector4 ReadStateForTesting(){
         ID3D12CommandAllocator*Allocator=null;
@@ -220,7 +225,7 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
         D3D12_DESCRIPTOR_RANGE SrvRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=1,BaseShaderRegister=0 };
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[4];
         Parameters[0]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[0].Constants=new D3D12_ROOT_CONSTANTS { ShaderRegister=0,Num32BitValues=16 };
+        Parameters[0].Constants=new D3D12_ROOT_CONSTANTS { ShaderRegister=0,Num32BitValues=ConstantCount };
         Parameters[1]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
         Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&SrvRange };
         Parameters[2]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };

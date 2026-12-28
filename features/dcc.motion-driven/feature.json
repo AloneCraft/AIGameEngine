@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.motion-driven",
+  "purpose": "別体形へのモーション自動移植、足接地 IK による浮き・めり込み・滑り抑制、非破壊ポーズ上書き微調整、固定小数点ルートモーションと固定ティック動き合図を提供する",
+  "outOfScope": [
+    "3D GPU スキニング描画（ランタイム描画側で扱う）"
+  ],
+  "invariants": [
+    "脚の長さ比が異なる体形へ移植しても、ルート移動量と腰高さが比率どおりに自動スケーリングされる",
+    "接地中の足は地面高さへ吸着し、めり込み 0 かつ足滑りが許容幅以下に抑えられる",
+    "ルートモーションは固定小数点（ミリメートル整数）で積算し、動きの合図は表示 FPS によらず同じ固定ティックで 1 回だけ発火する"
+  ],
+  "oracle": [
+    "体形比 0.6x / 1.5x の手計算期待移動量・腰高さとの比較",
+    "接地フレーム群の足高誤差・水平滑り量の直接測定",
+    "30/60/144 Hz 刻み進行と固定ティック合図発火回数の一致"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/2Dと動きの統合/lv2.md",
+    "Document/アニメーション/lv1.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccMotionDriven.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccMotionDrivenSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "motion-driven",
+      "stage": 2,
+      "purpose": "自動移植・足接地 IK・非破壊ポーズ微調整・固定ティック合図が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccMotionDrivenSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

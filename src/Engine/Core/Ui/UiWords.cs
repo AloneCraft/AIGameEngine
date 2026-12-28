@@ -10,7 +10,7 @@ internal static class UiWords {
     private static readonly Dictionary<string,string>Synonyms=new(StringComparer.OrdinalIgnoreCase) {
         ["button"]="item",["checkbox"]="toggle",["label"]="text",["bar"]="gauge",["img"]="image",["picture"]="image",["list"]="menu",["panel"]="group",
         ["background"]="fill",["background-color"]="fill",["backgroundColor"]="fill",["border"]="line",["stroke"]="outline",["fontSize"]="size",["font-size"]="size",
-        ["letterSpacing"]="spacing",["letter-spacing"]="spacing",["margin"]="gap",["rotation"]="tilt",["rotate"]="tilt",["angle"]="tilt",["direction"]="layout",
+        ["line-height"]="lineHeight",["leading"]="lineHeight",["letterSpacing"]="spacing",["letter-spacing"]="spacing",["margin"]="gap",["rotation"]="tilt",["rotate"]="tilt",["angle"]="tilt",["direction"]="layout",
         ["position"]="place",["anchor"]="place",["offset"]="shift",["alpha"]="opacity",["visible"]="show",["horizontal"]="row",["vertical"]="column",
         ["title"]="text",["caption"]="text",["onClick"]="action",["click"]="action",["event"]="action",["hotkey"]="access",["shortcut"]="access",
         ["focus"]="selected",["focused"]="selected",["active"]="pressed",["checked"]="on",["duration"]="time",["easing"]="ease",["polygon"]="points",

@@ -1,5 +1,4 @@
 using CSharpGameEngine.Maps;
-using CSharpGameEngine.Ui;
 using System.Text;
 using Xunit;
 
@@ -103,17 +102,5 @@ public class TileMapEditingSpec{
         Assert.True(Editing.Undo());
         Assert.Single(Editing.Map.Events);
         Assert.Equal(2,Editing.Map.Events[0].X);
-    }
-}
-
-public class UiThemeSpec{
-    [Fact,Trait("Category","Unit")]
-    public void 書いた値だけを置き換え誤りは断る(){
-        var Theme=UiTheme.Parse(Encoding.UTF8.GetBytes("""{"schema":"cge-ui-theme/1","border":"#102030","fontSize":8}"""));
-        Assert.Equal(new UiColor(16,32,48),Theme.Border);
-        Assert.Equal(8f,Theme.FontSize);
-        Assert.Equal(new UiTheme().Text,Theme.Text);
-        Assert.Throws<FormatException>(()=>UiTheme.Parse(Encoding.UTF8.GetBytes("""{"schema":"cge-ui-theme/1","border":"red"}""")));
-        Assert.Throws<FormatException>(()=>UiTheme.Parse(Encoding.UTF8.GetBytes("""{"schema":"cge-ui-theme/1","fontSize":-1}""")));
     }
 }

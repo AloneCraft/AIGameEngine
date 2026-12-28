@@ -67,7 +67,7 @@ static int 進める(int 人口の数,int くじの数,bool 実際の寿命,bool
         if(番==0){ 文=様子(世界); }
         結果[番]=(世界.記録(),検査.する(世界),文);
     });
-    static Dictionary<int,int[]>年の表(string 名)=>File.ReadLines(Path.Combine(決まり.統計の根,"一宮市",名)).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0],static 行=>行[1..]);
+    static Dictionary<int,int[]>年の表(string 名)=>File.ReadLines(統計の置き場.市の表(決まり.統計の根,名)).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0],static 行=>行[1..]);
     var 結婚=年の表("年ごとの結婚と離婚.csv");
     // 年ごとに、出生、死亡、結婚、離婚の順に並べる。
     var 実際=年の表("年ごとの出生と死亡.csv").Where(一つ=>結婚.ContainsKey(一つ.Key)).ToDictionary(static 一つ=>一つ.Key,一つ=>(int[])[..一つ.Value,..結婚[一つ.Key]]);

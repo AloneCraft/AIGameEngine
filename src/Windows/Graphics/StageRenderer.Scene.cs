@@ -33,6 +33,7 @@ public sealed unsafe partial class StageRenderer {
         this.ReleaseSurfaceTable();
         this.ReleaseMotionTable();
         this.ReleaseProgramTables();
+        this.ReleaseProbeInstances();
         if(this.InstanceTableBuffer!=null){
             this.InstanceTableBuffer->Unmap(0,null);
             this.InstanceTableMapped=null;
@@ -52,6 +53,7 @@ public sealed unsafe partial class StageRenderer {
         this.InstanceTableMapped=null;
         this.Retire(this.InstanceTableBuffer);
         this.InstanceTableBuffer=null;
+        this.RetireProbeInstances();
         this.CreateUploadBuffer(checked(InstanceDataSize*(uint)this.ObjectCapacity*FrameCount),out this.InstanceTableBuffer,out this.InstanceTableMapped,"growing the instance table");
     }
     private ulong InstanceTableOffset(uint FrameIndex)=>(ulong)FrameIndex*(ulong)this.ObjectCapacity*InstanceDataSize;
@@ -66,6 +68,7 @@ public sealed unsafe partial class StageRenderer {
         this.ReleaseCompletedRetirements();
         this.RecordPendingTextureUploads();
         var Instances=(StageInstanceData*)(this.InstanceTableMapped+this.InstanceTableOffset(this.FrameIndex));
+        var ProbeInstances=this.ProbeInstancesForThisFrame();
         var Logarithmic=this.CurrentViewDepth.Encoding==RenderDepthEncoding.Logarithmic;
         var ViewProjection=this.CurrentViewProjection;
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
@@ -78,13 +81,18 @@ public sealed unsafe partial class StageRenderer {
                 var Depth=this.CurrentViewDepth.Projection.ConservativeDepthAt(ViewDepth);
                 RasterDepth=new(Depth.Limit,Depth.Slope);
             }
-            Instances[ObjectIndex]=new(){
+            StageInstanceData Instance=new(){
                 World=World,
                 ConservativeRasterDepth=RasterDepth,
                 EmissiveScale=this.ObjectEmissiveScales[ObjectIndex],
                 SelectionWeight=this.ObjectSelectionWeights[ObjectIndex],
                 Material=(uint)this.ObjectMaterialIndices[ObjectIndex],
             };
+            Instances[ObjectIndex]=Instance;
+            if(ProbeInstances!=null){
+                Instance.EmissiveScale*=this.ProbeEmissionShare(ObjectIndex);
+                ProbeInstances[ObjectIndex]=Instance;
+            }
         }
         var Materials=(StageMaterialData*)(this.MaterialTableMapped+this.MaterialTableOffset(this.FrameIndex));
         for(var MaterialIndex=0;MaterialIndex<this.MaterialCount;MaterialIndex++){

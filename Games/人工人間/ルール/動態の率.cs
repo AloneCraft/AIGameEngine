@@ -75,8 +75,12 @@ internal sealed class 動態の率 {
     /// <summary>［18〜19 歳、20〜24 歳、…、35〜39 歳］。夫か妻のいない人のうち 1 人で暮らす割合の、1 年の動き（対数オッズ）。始めの日と、その 5 年前の国勢調査を比べる。</summary>
     internal readonly double[]独立の流れ;
 
-    /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間。どちらも、始めの日より前に分かっていた表を使う。</summary>
-    internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017"){
+    /// <summary>始めの日に学校にいる人の、学校の種類。</summary>
+    internal readonly 在学の決まり 在学;
+
+    /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間、在学の年は就業構造基本調査の年。どれも、始めの日より前に分かっていた表を使う。</summary>
+    internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017",string 在学の年="2017"){
+        this.在学=new(根,在学の年);
         this.総人口=統計.総人口;
         this.死力=[死力を作る(根,0,死亡の年),死力を作る(根,1,死亡の年)];
         this.全国=[全国の死力(根,0,死亡の年),全国の死力(根,1,死亡の年)];
@@ -100,7 +104,7 @@ internal sealed class 動態の率 {
         for(var 性=0;性<2;性++){
             for(var 齢=0;齢<=死亡の最高;齢++){ this.死亡[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]/12))); }
         }
-        double[]元=[..File.ReadLines(Path.Combine(根,"一宮市",$"母の年齢と出生率_{出生の年}.csv")).Skip(1).Select(static 行=>数(行.Split(',')[1])/1000)];
+        double[]元=[..File.ReadLines(統計の置き場.市の表(根,$"母の年齢と出生率_{出生の年}.csv")).Skip(1).Select(static 行=>数(行.Split(',')[1])/1000)];
         if(元.Length!=7){ throw new InvalidDataException("出生率の区切りが 7 つでない"); }
         this.出生=なめらかにする(元);
         for(var 区=0;区<元.Length;区++){
@@ -112,7 +116,7 @@ internal sealed class 動態の率 {
         var 割合=なめらかにする([..Enumerable.Range(0,7).Select(区=>統計.配偶関係[1][区][(int)配偶.有配偶]/統計.配偶関係[1][区].Sum())]);
         this.有配偶の出生=[..Enumerable.Range(0,産む幅).Select(番=>Math.Min(有配偶の上限,this.出生[番]*(1-有配偶でない割合[番/5])/割合[番]))];
         this.前の年=int.Parse(死亡の年,CultureInfo.InvariantCulture);
-        var 前の女性=File.ReadLines(Path.Combine(根,"一宮市",$"年齢と配偶関係_{死亡の年}.csv")).Select(static 行=>行.Split(',')).Where(static 行=>行[0]=="2_女").ToArray();
+        var 前の女性=File.ReadLines(統計の置き場.市の表(根,$"年齢と配偶関係_{死亡の年}.csv")).Select(static 行=>行.Split(',')).Where(static 行=>行[0]=="2_女").ToArray();
         double[]前の人(string 名)=>[..前の女性.Single(行=>行[1]==名)[3..(3+元.Length)].Select(数)];
         this.前の率の出生=元.Zip(前の人("0_総数"),前の人("2_有配偶")).Select((一つ,区)=>一つ.First*一つ.Second/一つ.Third*統計.配偶関係[1][区][(int)配偶.有配偶]).Sum();
     }
@@ -254,7 +258,7 @@ internal sealed class 動態の率 {
     /// 届け出の表があれば、全体の水準と 0〜4 歳の値はそちらに合わせる（国勢調査の差には、調べ漏れの変化も混じるため）。
     /// </summary>
     private void 純移動を読む(string 根){
-        var 所=Path.Combine(根,"一宮市","純移動率.csv");
+        var 所=統計の置き場.市の表(根,"純移動率.csv");
         if(!File.Exists(所)){ return; }
         // 85 歳以上は、生き残りの見積もりの誤差が大きく、施設への出入りも混じるので、0 と置く［仮定］。
         double[][]五年=[new double[純移動の組+1],new double[純移動の組+1]];
@@ -262,7 +266,7 @@ internal sealed class 動態の率 {
             var 組=(int)数(行[1])/5;
             if(組<純移動の組){ 五年[Array.IndexOf<string>(["男","女"],行[0])][組]=数(行[2]); }
         }
-        届け出に合わせる(五年,Path.Combine(根,"一宮市","届け出の純移動_2015-2019.csv"));
+        届け出に合わせる(五年,統計の置き場.市の表(根,"届け出の純移動_2015-2019.csv"));
         for(var 性=0;性<2;性++){
             for(var 齢=0;齢<純移動の組*5;齢++){
                 var 率=純移動の中(五年[性],齢+0.5);
@@ -317,7 +321,7 @@ internal sealed class 動態の率 {
     }
 
     private static double[]独立の流れを読む(string 根,string 前の年){
-        string[][]表(string 名)=>[..File.ReadLines(Path.Combine(根,"一宮市",名)).Select(static 行=>行.Split(','))];
+        string[][]表(string 名)=>[..File.ReadLines(統計の置き場.市の表(根,名)).Select(static 行=>行.Split(','))];
         var 前=表($"世帯主の年齢と1人の世帯_{前の年}.csv").Skip(1).Select(static 行=>数(行[2])).ToArray();
         var 今の表=表("世帯主と家族の種類.csv");
         var 列=Array.IndexOf(今の表[0],"3_単独世帯");
@@ -346,8 +350,8 @@ internal sealed class 動態の率 {
     /// 結婚の数は、全国の年齢ごとの率に、その 5 年に一宮市で届け出のあった件数に合う倍率を男女それぞれに掛けて求める。
     /// </summary>
     private void 移動の差を読む(string 根,人口の統計 統計,string 前の年){
-        var 前の所=Path.Combine(根,"一宮市",$"年齢と配偶関係_{前の年}.csv");
-        var 結婚の所=Path.Combine(根,"一宮市","五年の結婚.csv");
+        var 前の所=統計の置き場.市の表(根,$"年齢と配偶関係_{前の年}.csv");
+        var 結婚の所=統計の置き場.市の表(根,"五年の結婚.csv");
         if(!File.Exists(結婚の所)){ return; }
         var 件数=File.ReadLines(結婚の所).Skip(1).Average(static 行=>数(行.Split(',')[1]));
         var 行たち=File.ReadLines(前の所).Skip(1).Select(static 行=>行.Split(',')).ToArray();
@@ -432,7 +436,7 @@ internal sealed class 動態の率 {
         var 全国=全国の死力(根,性,年);
         var 力=new double[死亡の最高+1];
         for(var 齢=0;齢<力.Length;齢++){ 力[齢]=全国[Math.Min(齢,全国.Length-1)]; }
-        var 市=File.ReadLines(Path.Combine(根,"一宮市",$"死亡率_{年}.csv")).Select(static 行=>行.Split(',')).Where(行=>行[0]==名).ToArray();
+        var 市=File.ReadLines(統計の置き場.市の表(根,$"死亡率_{年}.csv")).Select(static 行=>行.Split(',')).Where(行=>行[0]==名).ToArray();
         for(var 番=0;番<市.Length;番++){
             var 始め=下限(市[番]);
             if(番+1==市.Length){

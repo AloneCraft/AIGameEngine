@@ -1,0 +1,20 @@
+{
+  "utc": "2026-12-27T09:28:43Z",
+  "sourceFingerprint": "81bfad722fc6a49723c438a713418267151654070310aac03f6571570019c55a",
+  "freezeFingerprint": "79d70e327183d8df247216bb7caca0443e179249f41b0056229f731a8700795f",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "math",
+    "occlusion",
+    "existing"
+  ],
+  "mutants": [
+    "muffle-none",
+    "trigger-blocks",
+    "own-blocks",
+    "volume-kept",
+    "one-ray",
+    "playhead-existing"
+  ]
+}

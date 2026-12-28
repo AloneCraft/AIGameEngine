@@ -29,6 +29,8 @@ internal sealed class LightValueContract {
         new("ShadowBias","m",new[]{"Meters"},false),
         new("LinearLightColor","Linear RGB",new[]{"R","G","B"},false),
         new("RectangleSize","m",new[]{"WidthMeters","HeightMeters"},true),
+        new("LightSourceSize","m",new[]{"RadiusMeters","SoftRadiusMeters","LengthMeters"},false),
+        new("LightFalloff","power",new[]{"Power"},false),
         new("SpotConeAngles","degree",new[]{"InnerFullAngleDegrees","OuterFullAngleDegrees"},true),
     };
     internal static LightValueContract?Find(ITypeSymbol?Type)=>Find(Type?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));

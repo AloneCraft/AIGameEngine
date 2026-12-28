@@ -1,0 +1,8 @@
+//@lighting Unlit
+//@blend Screen
+//@screen BeforeFocus
+//@value Level = 1
+// 画面全体を、同じ明るさで塗る。右の端の 1/4 だけは、前の絵を残す。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.Emissive=m.ScreenUv.x>0.75?DecodeSceneColor(BlendSceneCopy[uint2(m.Pixel)].rgb)/SceneExposure():Level.xxx;
+}

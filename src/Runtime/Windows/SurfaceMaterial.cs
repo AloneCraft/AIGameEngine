@@ -142,7 +142,7 @@ public sealed class SurfaceTextures {
         if(this.Surfaces.TryGetValue(Path,out var Known)){ return Known; }
         SurfaceMaterial?Read=null;
         try {
-            if(ScreenUi.ReadBesideTheGame(Path) is{ }Bytes){ Read=MeshMaterials.Read(Bytes); } else { this.DiagnosticList.Add($"The material '{Path}' was not found."); }
+            if(GameFiles.Read(Path) is{ }Bytes){ Read=MeshMaterials.Read(Bytes); } else { this.DiagnosticList.Add($"The material '{Path}' was not found."); }
         } catch(Exception Error) when(Error is System.Text.Json.JsonException or IOException or UnauthorizedAccessException){
             this.DiagnosticList.Add($"The material '{Path}' could not be read: {Error.Message}");
         }
@@ -189,7 +189,7 @@ public sealed class SurfaceTextures {
         if(this.Programs.TryGetValue(Path,out var Known)){ return Known; }
         StageMaterialProgram?Read=null;
         try {
-            if(ScreenUi.ReadBesideTheGame(Path) is{ }Text&&ScreenUi.ReadBesideTheGame(Path+MaterialProgramDocument.ArtifactSuffix) is{ }Bytes){
+            if(GameFiles.Read(Path) is{ }Text&&GameFiles.Read(Path+MaterialProgramDocument.ArtifactSuffix) is{ }Bytes){
                 using var Stream=new MemoryStream(Bytes);
                 if(ShaderArtifactSerializer.TryRead(Stream,ShaderArtifactTargetKind.MaterialProgram,ShaderArtifactAbi.GetHash(ShaderArtifactTargetKind.MaterialProgram),out var Artifact,out var Error)&&Artifact is not null){
                     Read=new(MaterialProgramDocument.Parse(System.Text.Encoding.UTF8.GetString(Text)),Artifact);
@@ -238,7 +238,7 @@ public sealed class SurfaceTextures {
         return new(Program,Values,Textures);
     }
     /// <summary>成分が 1 つだけの値は、4 つの成分すべてに入れる。足りない成分は 0。</summary>
-    private static Vector4 ToRow(float[]Numbers)=>Numbers.Length switch{
+    internal static Vector4 ToRow(float[]Numbers)=>Numbers.Length switch{
         1=>new(Numbers[0]),
         2=>new(Numbers[0],Numbers[1],0f,0f),
         3=>new(Numbers[0],Numbers[1],Numbers[2],0f),
@@ -259,7 +259,7 @@ public sealed class SurfaceTextures {
         try {
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
             // ADR-0101 段階1：画像をほどく WIC は Windows にしか無い。ほかの機種では、画像なしの表面になる。
-            if(ScreenUi.ReadBesideTheGame(Path) is{ } Bytes){ Texture=RenderTextureArtifactAdapter.DecodeOptional(Bytes); }
+            if(GameFiles.Read(Path) is{ } Bytes){ Texture=RenderTextureArtifactAdapter.DecodeOptional(Bytes); }
 #endif
             if(Texture is null){ this.DiagnosticList.Add($"The surface image '{Path}' was not found or is not an image."); }
         } catch(Exception Error) when(Error is InvalidDataException or IOException or UnauthorizedAccessException){
@@ -334,6 +334,7 @@ public sealed class SurfaceTextures {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
+[RunsBefore(typeof(Present))]
 internal struct SurfaceMaterialSync:ISystem {
     public void Update(Entity Entity,in SurfaceMaterial Material,ref SurfaceMaterialRuntime Runtime,SurfaceTextures Textures,EngineHost Host){
         if(Host.Roster is not{ } Roster||Host.Renderer is not{ } Renderer||!Host.HasRenderObjects(Entity)){

@@ -179,10 +179,27 @@ internal static class 目標 {
     });
 
     /// <summary>
+    /// 取っておく表の場所。環境変数 STATISTICS_VAULT に、リポジトリの外の保管場所を渡す。
+    /// </summary>
+    internal static string 取っておく所(string 根,string 名){
+        if(取っておく置き場(根) is not { } 置き場){ throw new DirectoryNotFoundException("取っておく表がない。環境変数 STATISTICS_VAULT に、リポジトリの外の保管場所を書く"); }
+        return Path.Combine(置き場,名+".csv");
+    }
+
+    /// <summary>取っておく表のフォルダー。保管場所が分からなければ null。中は開かない。</summary>
+    internal static string?取っておく置き場(string 根){
+        var 保管=Environment.GetEnvironmentVariable("STATISTICS_VAULT");
+        if(!string.IsNullOrEmpty(保管)&&Directory.Exists(Path.Combine(保管,"取っておく"))){ return Path.Combine(保管,"取っておく"); }
+        var 元=Path.Combine(根,"取っておく");
+        if(Directory.Exists(元)){ return 元; }
+        return null;
+    }
+
+    /// <summary>
     /// 作り方に使わず、採点だけが読む表。欄の中身は表示しない。ここを見て作り方を直したら、「使った表」へ移し、別の表を取っておく。
     /// </summary>
     internal static List<目標の表>取っておいた表(string 根,人口の統計 統計){
-        string 所(string 名)=>Path.Combine(根,"取っておく",名+".csv");
+        string 所(string 名)=>取っておく所(根,名);
         string[]性=["男","女"];
         var 種類=家族の種類.数;
         string[]配偶の種類=["未婚","有配偶","死別","離別"];
@@ -283,7 +300,7 @@ internal static class 目標 {
     /// 直し方は、一宮市の行を開く前に決め、愛知県の行で確かめた（直した後の外れの真ん中は、2023 年が 3.0%、2018 年が 4.7%）。
     /// </summary>
     internal static 目標の表 住宅の調査の表(string 根,人口の統計 統計,int 年){
-        var 元=new 統計の表(Path.Combine(根,"一宮市",$"世帯の所得と家族の種類_住宅{年}.csv"),"家族類型");
+        var 元=new 統計の表(統計の置き場.市の表(根,$"世帯の所得と家族の種類_住宅{年}.csv"),"家族類型");
         var 全国の行=File.ReadLines(Path.Combine(根,"全国","世帯の所得の調査の違い.csv")).Select(static 文=>文.Split(',')).ToArray();
         var 年の列=Array.FindIndex(全国の行[0],名=>名=="住宅・土地統計調査_"+年);
         var 全国=全国の行[1..];
@@ -327,7 +344,7 @@ internal static class 目標 {
     /// 直し方と所得の区切りは、一宮市の行を開く前に決め、愛知県の行で確かめた（直した後の外れの真ん中は 3.7%）。
     /// </summary>
     internal static 目標の表 取っておいた2017年の表(string 根,人口の統計 統計){
-        統計の表 元=new(Path.Combine(根,"取っておく","世帯の所得と一人暮らし_2017.csv"),"世帯所得");
+        統計の表 元=new(統計の置き場.市の表(根,"世帯の所得と一人暮らし_2017.csv"),"世帯所得");
         var 全国=File.ReadLines(Path.Combine(根,"全国","一人暮らしかどうかと世帯の所得.csv")).Skip(1).Select(static 文=>文.Split(',')).ToArray();
         double 全国の値(int 番,int 列)=>double.Parse(全国[番][列],System.Globalization.CultureInfo.InvariantCulture);
         var 段=元.鍵の列.Where(static 鍵=>!鍵.StartsWith("00_",StringComparison.Ordinal)).ToArray();
@@ -365,7 +382,7 @@ internal static class 目標 {
     /// 見本の揺れを小さくするため、中を見る前に、所得を 4 つにまとめ、家族の種類は足し合わせると決めた。
     /// </summary>
     internal static 目標の表 取っておいた見本の表(string 根){
-        var 元=new 統計の表(Path.Combine(根,"取っておく","妻の年齢と世帯の所得と働き方_2022.csv"),"妻の年齢","世帯の家族類型・６歳未満の子供の有無","世帯所得");
+        var 元=new 統計の表(取っておく所(根,"妻の年齢と世帯の所得と働き方_2022"),"妻の年齢","世帯の家族類型・６歳未満の子供の有無","世帯所得");
         string[]妻の年齢=["1_30歳未満","2_30～39歳","3_40～49歳","4_50～59歳","5_60～69歳","6_70歳以上"];
         string[]所得=["300万円未満","300～599万円","600～999万円","1000万円以上"];
         string[]働き方=["1_夫婦ともに有業","2_夫が有業で妻が無業","3_夫が無業で妻が有業","4_夫婦ともに無業"];

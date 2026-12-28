@@ -1,0 +1,8 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "題の画面",
+  "children": [
+    { "kind": "text", "name": "大きな題", "text": "{題の字.文}" },
+    { "kind": "text", "name": "操作の説明", "text": "矢印: 移動　Z: 決定　X: 戻る" }
+  ]
+}

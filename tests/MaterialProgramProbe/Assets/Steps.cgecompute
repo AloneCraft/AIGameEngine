@@ -1,0 +1,17 @@
+//@kernel Count
+//@kernel Paint
+// 0 番の数を、動かすたびに 1 ずつ増やす。前のフレームの値が残らなければ、増えていかない。
+#define PICTURE 128
+#define ROW 64
+#if defined(KERNEL_Count)
+[numthreads(1,1,1)] void Count(){ Storage[0]+=int(Constants[0].x)*Given[1]; }
+#endif
+#if defined(KERNEL_Paint)
+// 13×7 の画像。画素の番と、数えた回数を入れる。CanvasShow.cgesurface が確かめる。
+[numthreads(13,7,1)] void Paint(uint3 id:SV_DispatchThreadID){
+    float4 color=float4(id.xy,-0.5*float(id.x+id.y*13),Storage[0]);
+    uint4 half4=f32tof16(color);
+    Storage[PICTURE+id.y*ROW+id.x*2]=int(half4.x|half4.y<<16);
+    Storage[PICTURE+id.y*ROW+id.x*2+1]=int(half4.z|half4.w<<16);
+}
+#endif

@@ -9,16 +9,32 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage {
     private string SelectedNode()=>this.ActiveNodeId??throw new InvalidOperationException("対象の物を選択してください。");
 
+    private void UpdateNodeTools(SceneEntry? Entry,IReadOnlyList<string> ComponentTypes){
+        var HasNode=Entry!=null;
+        var CanMutateNode=Entry?.Parent!=null;
+        var HasComponents=HasNode&&ComponentTypes.Count>0;
+        this.DuplicateNodeButton.Visibility=CanMutateNode?Visibility.Visible:Visibility.Collapsed;
+        this.RemoveNodeButton.Visibility=CanMutateNode?Visibility.Visible:Visibility.Collapsed;
+        this.AddComponentButton.Visibility=HasNode?Visibility.Visible:Visibility.Collapsed;
+        this.RemoveComponentMenuItem.Visibility=HasComponents?Visibility.Visible:Visibility.Collapsed;
+        this.RemoveComponentDivider.Visibility=HasComponents?Visibility.Visible:Visibility.Collapsed;
+    }
+
+    private FrameworkElement ScenePopupAnchor(object Sender)=>
+        Sender is FrameworkElement Element&&Contains(this.MenuLayer,Element)?this.SceneMoreButton:(FrameworkElement)Sender;
+
     private void CreateScene(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Game=this.Game??throw new InvalidOperationException("ゲームを開いてください。");
-        var Name=new TextBox{PlaceholderText="場面の名前",Width=240};
+        var Anchor=this.ScenePopupAnchor(Sender);
+        var Name=new TextBox{PlaceholderText="場面の名前",Width=UiScale.Size(260)};
         AutomationProperties.SetName(Name,"場面の名前");
-        var Make=new Button{Content="作成"};
+        var Make=Ui.PrimaryButton("plus","作成");
         AutomationProperties.SetName(Make,"場面を作成");
-        var Panel=new StackPanel{Spacing=4};
+        var Panel=new StackPanel{Spacing=UiScale.Gap};
+        Panel.Children.Add(Ui.Line("cube","新しい場面"));
         Panel.Children.Add(Name);
         Panel.Children.Add(Make);
-        var Popup=new Flyout{Content=Panel};
+        var Popup=Ui.Flyout(Panel);
         Make.Click+=(_,_)=>this.Command(Make,()=>{
             this.SavePending();
             var Path_="Scenes/"+Name.Text+".json";
@@ -29,7 +45,7 @@ public sealed partial class StudioPage {
             this.Files.SelectedItem=Path_;
             Popup.Hide();
         });
-        Popup.ShowAt((FrameworkElement)Sender);
+        Popup.ShowAt(Anchor);
     });
 
     /// <summary>場面の C# の名前空間。ゲームにある場面と同じにし、場面がなければゲームの名前を使う。</summary>
@@ -41,15 +57,17 @@ public sealed partial class StudioPage {
     }
 
     private void ChooseStartupOrder(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        var Order=new TextBox{PlaceholderText="起動順（空なら指定なし）",Width=240,
+        var Anchor=this.ScenePopupAnchor(Sender);
+        var Order=new TextBox{PlaceholderText="起動順（空なら指定なし）",Width=UiScale.Size(260),
             Text=System.Text.Json.Nodes.JsonNode.Parse(this.SceneForEdit().Text)?["startupOrder"]?.ToJsonString()??""};
         AutomationProperties.SetName(Order,"起動順");
-        var Apply=new Button{Content="反映"};
+        var Apply=Ui.PrimaryButton("check","反映");
         AutomationProperties.SetName(Apply,"起動順を反映");
-        var Panel=new StackPanel{Spacing=4};
+        var Panel=new StackPanel{Spacing=UiScale.Gap};
+        Panel.Children.Add(Ui.Line("sliders","起動順"));
         Panel.Children.Add(Order);
         Panel.Children.Add(Apply);
-        var Popup=new Flyout{Content=Panel};
+        var Popup=Ui.Flyout(Panel);
         Apply.Click+=(_,_)=>this.Command(Apply,()=>{
             int? Value=null;
             if(Order.Text.Trim().Length>0){
@@ -60,7 +78,7 @@ public sealed partial class StudioPage {
             this.ShowSceneEdit(Scene,SceneEditing.SetStartupOrder(Scene,Value),this.ActiveNodeId??SceneEditing.Outline(Scene)[0].Id);
             Popup.Hide();
         });
-        Popup.ShowAt((FrameworkElement)Sender);
+        Popup.ShowAt(Anchor);
     });
 
     private void AddEmptyNode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
@@ -88,7 +106,7 @@ public sealed partial class StudioPage {
     private void ChooseComponent(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Target=this.SelectedNode();
         var Names=(this.Catalog??throw new InvalidOperationException("部品の一覧は、ゲームをビルドすると出ます。")).ComponentNames.ToArray();
-        this.ChooseType((FrameworkElement)Sender,Names,Type=>{
+        this.ChooseType(this.ScenePopupAnchor(Sender),"部品を追加",Names,Type=>{
             var Scene=this.SceneForEdit();
             this.ShowSceneEdit(Scene,SceneEditing.AddComponent(Scene,Target,Type),Target);
         });
@@ -97,25 +115,26 @@ public sealed partial class StudioPage {
     private void ChooseRemovedComponent(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Target=this.SelectedNode();
         var Names=SceneEditing.ComponentTypes(this.SceneForEdit())[Target];
-        this.ChooseType((FrameworkElement)Sender,Names,Type=>{
+        this.ChooseType(this.ScenePopupAnchor(Sender),"部品を外す",Names,Type=>{
             var Scene=this.SceneForEdit();
             this.ShowSceneEdit(Scene,SceneEditing.RemoveComponent(Scene,Target,Type),Target);
         });
     });
 
     /// <summary>型名を、文字で絞り込んで 1 つ選ぶ。</summary>
-    private void ChooseType(FrameworkElement Anchor,IReadOnlyList<string> Names,Action<string> Chosen){
-        var Search=new TextBox{PlaceholderText="部品を検索",Width=320};
+    private void ChooseType(FrameworkElement Anchor,string Heading,IReadOnlyList<string> Names,Action<string> Chosen){
+        var Search=new TextBox{PlaceholderText="部品を検索",Width=UiScale.Size(320)};
         AutomationProperties.SetName(Search,"部品を検索");
-        var List=new ListView{Height=320,SelectionMode=ListViewSelectionMode.Single};
+        var List=new ListView{Height=UiScale.Size(320),SelectionMode=ListViewSelectionMode.Single};
         AutomationProperties.SetName(List,"部品の一覧");
         void Fill()=>List.ItemsSource=Names.Where(Name=>Name.Contains(Search.Text,StringComparison.OrdinalIgnoreCase)).ToArray();
         Search.TextChanged+=(_,_)=>Fill();
         Fill();
-        var Panel=new StackPanel{Spacing=4};
+        var Panel=new StackPanel{Spacing=UiScale.Gap};
+        Panel.Children.Add(Ui.Line("sliders",Heading));
         Panel.Children.Add(Search);
         Panel.Children.Add(List);
-        var Popup=new Flyout{Content=Panel};
+        var Popup=Ui.Flyout(Panel);
         List.SelectionChanged+=(_,_)=>{
             if(List.SelectedItem is not string Picked){return;}
             Popup.Hide();
