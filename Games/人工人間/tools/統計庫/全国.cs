@@ -139,7 +139,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
         庫.実行(線,$"create table 国の番号 as from read_csv({庫.文字(Path.Combine(帳簿の所,"国の番号.csv"))},all_varchar=true,header=true)");
         庫.実行(線,"create table 封印した名(名 varchar)");
         foreach(var 名 in 封印した名){ 庫.実行(線,$"insert into 封印した名 values({庫.文字(名)})"); }
-        必ず答える.作る(線,Path.Combine(帳簿の所,"..","読み取り","昔の大きな市.csv"));
+        必ず答える.作る(線,Path.Combine(帳簿の所,"..","読み取り","昔の大きな市.csv"),Path.Combine(帳簿の所,"..","読み取り","明治の町.csv"));
         庫.実行(線,$"create table 必ず.昔の調査 as select 種類,名,年::integer 年,人::double 人 from read_csv({庫.文字(Path.Combine(帳簿の所,"..","読み取り","昔の県と旧国.csv"))},all_varchar=true,header=true)");
         庫.実行(線,$"create table 必ず.県と旧国 as select * replace(\"1873年の人\"::double as \"1873年の人\") from read_csv({庫.文字(Path.Combine(帳簿の所,"県と旧国.csv"))},all_varchar=true,header=true)");
         庫.実行(線,読む("昔の県.sql"));
