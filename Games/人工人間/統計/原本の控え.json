@@ -178,5 +178,11 @@
     "大きさ": 5580049,
     "SHA-256": "0075271725253b3c4cae3cefb7effa15d0bd3131af80169131d1b26be2072f3f",
     "取った日": "2026-12-27"
+  },
+  "取っておく/世帯の所得と家族の種類_住宅2023": {
+    "元の場所": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040209915&fileKind=0",
+    "大きさ": 3165886,
+    "SHA-256": "355bb94fbbd2cf4bb85ba2ddb4456006af85ba83c83618deb8ef3b3b44fcec36",
+    "取った日": "2026-12-28"
   }
 }
