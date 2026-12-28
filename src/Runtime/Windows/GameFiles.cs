@@ -7,6 +7,15 @@ namespace CSharpGameEngine.Runtime.Windows;
 /// Windows はゲームの隣のファイルを読む。Android とブラウザーは、ビルドで DLL に埋め込んだ物（<c>CSharpGameEngine.PortableContent.targets</c>）を先に探す。
 /// </summary>
 internal static class GameFiles {
+    /// <summary>画面の素材を、先にこのフォルダーから読む。無い物は、ふだんの場所から読む。画面の見本を映す道具だけが指す。</summary>
+    internal static string?PreviewRoot;
+    private static string Resolve(string Path){
+        if(PreviewRoot is { }Root){
+            var Full=System.IO.Path.Combine(Root,Path);
+            if(File.Exists(Full)){ return Full; }
+        }
+        return ContentRoot.Resolve(Path);
+    }
     /// <summary>無ければ null。</summary>
     internal static byte[]?Read(string Path){
         if(Path.Length==0){ return null; }
@@ -18,7 +27,7 @@ internal static class GameFiles {
             return Bytes;
         }
 #endif
-        var Full=ContentRoot.Resolve(Path);
+        var Full=Resolve(Path);
         if(!File.Exists(Full)){ return null; }
         return File.ReadAllBytes(Full);
     }
@@ -29,7 +38,7 @@ internal static class GameFiles {
         using var Embedded=Open(Path);
         if(Embedded is not null){ return (default,Embedded.Length); }
 #endif
-        var File=new FileInfo(ContentRoot.Resolve(Path));
+        var File=new FileInfo(Resolve(Path));
         if(!File.Exists){ return default; }
         return (File.LastWriteTimeUtc,File.Length);
     }

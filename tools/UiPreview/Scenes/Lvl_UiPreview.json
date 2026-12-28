@@ -1,0 +1,105 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "UiPreview.Scenes",
+  "className": "Lvl_UiPreview",
+  "startupOrder": 1,
+  "root": {
+    "id": "7a0b2f54-3b0e-4f57-9b7e-6c1f0a5d9e02",
+    "name": "Level",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyAtmosphere",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "members": {
+          "Intensity": 1
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "members": {
+          "BloomIntensity": 0
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "7a0b2f54-3b0e-4f57-9b7e-6c1f0a5d9e03",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 3,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7a0b2f54-3b0e-4f57-9b7e-6c1f0a5d9e04",
+        "name": "Menu",
+        "components": [
+          {
+            "type": "UiPreview.Preview",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.UiInput",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.UiScreen",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7a0b2f54-3b0e-4f57-9b7e-6c1f0a5d9e05",
+        "name": "Hidden",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": -50
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.6,
+              "ColorG": 0.6,
+              "ColorB": 0.6,
+              "Roughness": 0.3
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

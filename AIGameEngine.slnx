@@ -100,6 +100,7 @@
   <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />
   <Project Path="tools/GameCompiler/GameCompiler.csproj" />
   <Project Path="tools/UnrealImport/UnrealImport.csproj" />
+  <Project Path="tools/UiPreview/UiPreview.csproj" />
   <Project Path="tools/EditorPreview.Host/EditorPreview.Host.csproj">
     <Platform Project="x64" />
   </Project>
