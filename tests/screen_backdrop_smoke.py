@@ -9,7 +9,7 @@ from pathlib import Path
 import tempfile
 
 from instancing_smoke import ROOT
-from material_program_smoke import run
+from material_program_smoke import run, write_measure
 
 EDGE, BLUR, REACH = 960, 60, 1.5
 
@@ -24,7 +24,9 @@ def blurred(k):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--configuration", default="Release")
-    program = next((ROOT / "tests/MaterialProgramProbe/bin" / parser.parse_args().configuration).rglob("MaterialProgramProbe.exe"))
+    parser.add_argument("--measure", help="合格したことを書く JSON の場所")
+    arguments = parser.parse_args()
+    program = next((ROOT / "tests/MaterialProgramProbe/bin" / arguments.configuration).rglob("MaterialProgramProbe.exe"))
     with tempfile.TemporaryDirectory() as folder:
         width, height, pixels = run(program, Path(folder), "screen", 60)
     scale = height / 1080
@@ -53,6 +55,7 @@ def main():
     expect("材質の外の白", 1150, 500, (255, 255, 255), 1)
     expect("色と濃さを掛けた材質", 200, 750, (127.5, 64, 0), 3)
     print("SCREEN BACKDROP SMOKE PASS")
+    write_measure(arguments.measure)
 
 
 if __name__ == "__main__":

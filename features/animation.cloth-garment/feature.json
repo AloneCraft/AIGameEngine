@@ -1,0 +1,67 @@
+{
+  "feature": "animation.cloth-garment",
+  "purpose": "体に付いた服やマントを、体の動き、重力、風、体の形との当たりで揺らす",
+  "outOfScope": [
+    "ゲームの状態、保存、通信に入れること（見た目だけ）",
+    "描いた絵の確認（検査が未作成）",
+    "GPU で計算すること"
+  ],
+  "invariants": [
+    "留めた点は体に付いたまま",
+    "離れてよい距離を超えない",
+    "体の内側へ入らない"
+  ],
+  "oracle": [
+    "片側を留めた布は、伸びずに垂れ下がる",
+    "フレームの長さが違っても、落ち着く形はほぼ同じ",
+    "風が無ければ横へ動かない"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Engine/Rendering/Cloth",
+    "src/Runtime/Windows/SkinnedCloth.cs"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/ClothGarmentSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "部品の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "garment",
+      "stage": 2,
+      "purpose": "布の素材の読み取りと動きが合う",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ClothGarmentTests",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 4
+    }
+  ]
+}

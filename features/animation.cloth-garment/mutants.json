@@ -1,0 +1,22 @@
+[
+  {
+    "id": "no-reach",
+    "breaks": "体から離れてよい距離を守らない",
+    "file": "src/Engine/Rendering/Cloth/GarmentSimulation.cs",
+    "find": "if(Length>Point.Reach){ this.Next[Index]=Home+Away*(Point.Reach/Length); }",
+    "replace": "_=Length;",
+    "caughtBy": [
+      "garment"
+    ]
+  },
+  {
+    "id": "no-collision",
+    "breaks": "体の形に当たらない",
+    "file": "src/Engine/Rendering/Cloth/GarmentSimulation.cs",
+    "find": "this.Touch(Settings,Step,Steps);",
+    "replace": "_=Steps;",
+    "caughtBy": [
+      "garment"
+    ]
+  }
+]

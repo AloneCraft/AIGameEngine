@@ -28,6 +28,12 @@ def run(program, folder, mode, frames):
     return read_png(picture)
 
 
+def write_measure(path):
+    """台本の全部の確認を通ったことを、機能開発ハーネスが読む形で書く。"""
+    if path:
+        Path(path).write_text(json.dumps({"measures": {"passed": 1}}), encoding="utf-8")
+
+
 def changed(left, right, limit, area=None):
     """左右の絵で、どれかの色が limit より大きく違う画素の数。area は (左, 上, 右, 下)。"""
     width, height, a = left

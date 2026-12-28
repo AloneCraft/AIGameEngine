@@ -36,7 +36,8 @@
       "needs": ["build-probe"],
       "stage": 2,
       "purpose": "ぼかした明るさ、写しの中身、材質に掛けた色が、計算した値と合う",
-      "run": ["python", "tests/screen_backdrop_smoke.py"]
+      "run": ["python", "tests/screen_backdrop_smoke.py", "--configuration", "Release", "--measure", "{measure}"],
+      "expect": [{ "measure": "passed", "value": 1 }]
     }
   ]
 }

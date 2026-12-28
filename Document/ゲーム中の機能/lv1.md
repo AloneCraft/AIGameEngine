@@ -164,6 +164,18 @@
 - **測る画素の範囲**：自動の露出は、暗い方から `AutoExposureLowPercent`、明るい方は `AutoExposureHighPercent` までの画素の平均に合わせます。2 つが同じなら測る画素が無いので、平均を 1 cd/m² とみなします。
 - **景色の画像の光**：`AmbientImage` は、横に経度、縦に緯度を取った 1 枚の絵です。値は輝度（cd/m²）です。`AmbientImageAfterExposure` を付けると、露出を掛けた後の明るさとして足し、露出が変わっても画面での明るさが変わりません。まん中が +R、右から 1/4 の所が -F の向きです。影は作りません。`GlobalIlluminationMethod.Lumen` のときだけ働き、つやには Lumen の反射もいります。
 
+## 確かめ方（機能票の下書き）
+
+次の機能票は下書きで、検査の固定と受け入れはまだです。描いた絵の検査は Windows と GPU が要ります。
+
+| 機能票 | 確かめる内容 |
+| --- | --- |
+| [`rendering.bloom`](../../features/rendering.bloom/feature.json) | にじみが光を増やさないこと（部品の計算だけ。絵の検査は未作成） |
+| [`rendering.lens-effects`](../../features/rendering.lens-effects/feature.json) | 色の補正と景色の光の計算、レンズと色の表を掛けた絵 |
+| [`animation.cloth-garment`](../../features/animation.cloth-garment/feature.json) | 体に付いた布の動き（絵の検査は未作成） |
+| [`navigation.nav-link`](../../features/navigation.nav-link/feature.json) | 離れた床をつなぐ近道の経路 |
+| [`audio.sound-meter`](../../features/audio.sound-meter/feature.json) | 鳴っている音の、高さごとの強さ |
+
 ## 明かりの選び方
 
 - 画面の 16 画素の区画ごとに、使える明かりの数には上限があります。

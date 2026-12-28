@@ -15,6 +15,8 @@
 - 粗い画面（`PixelLook`）では掛けない。画素の角が絵の一部だからである。
 - Windows だけで動く。Web と Android は何もしない。
 
+[機能票 `rendering.antialias`](../../features/rendering.antialias/feature.json) は下書きです。合格の線（輪郭の画素が 15.5 dB 以上、全画素が 21 dB 以上）は、下の測定値から決めた案です。
+
 ## 限界
 
 1 画素より細い線が点線になる崩れは直らない。動く物のちらつきも減らない。複数のフレームを重ねる方式（TAA）で扱う（未実装）。
