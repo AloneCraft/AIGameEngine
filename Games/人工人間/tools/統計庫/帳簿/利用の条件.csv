@@ -1,0 +1,6 @@
+調査,条件,出典の書き方,確かめ方,注意
+国連の世界人口推計2024年版,CC BY 3.0 IGO,"United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition.",国連の報告書「結果のまとめ」と「方法」の文。データのファイルそのものの条件は公式のページを人が開いて確かめる,出典を書けば使える
+マディソン・プロジェクト2023年版,CC BY 4.0,"Bolt, Jutta and Jan Luiten van Zanden (2024). Maddison style estimates of the evolution of the world economy: A new 2023 update.",置き場（DataverseNL）の応答,12か国より少ない国を使う時と、図にする時は、元の論文も書く
+クリオインフラ,CC BY-SA 4.0,"Fink-Jensen, Jonathan (2026). Total Population. DataverseNL. https://doi.org/10.34894/HW27BU",置き場（DataverseNL）の応答,ここから作った物を公開する時は、同じ条件で公開しなければならない。公開する物には入れない
+日本統計年鑑,公共データ利用規約（第1.0版）,出典：「日本統計年鑑」（総務省統計局）,統計局のサイトの利用規約（2025年3月7日の版）を開いて確かめた,加工した時は加工したと書く
+国勢調査,公共データ利用規約（第1.0版）,出典：「国勢調査結果」（総務省統計局）,統計局のサイトの利用規約（2025年3月7日の版）を開いて確かめた,加工した時は加工したと書く

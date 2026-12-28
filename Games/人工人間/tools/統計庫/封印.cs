@@ -35,6 +35,9 @@ internal sealed class 封印 {
         return 扱い.ふつう;
     }
 
+    /// <summary>封印した地域の番号と名前。値は含まない。</summary>
+    internal string[]地域の名たち=>[..this.一覧.Where(static 一つ=>一つ.種類=="地域").SelectMany(static 一つ=>new[]{ 一つ.地域コード,一つ.地域の名前,一つ.地域の名前+"市" }).Distinct()];
+
     /// <summary>行のどこかに、封印した地域のコードか名前があるか。古い表は、名前の字の間に空白がある。</summary>
     internal bool 封印した地域か(ReadOnlySpan<string>行){
         foreach(var 一つ in this.一覧){

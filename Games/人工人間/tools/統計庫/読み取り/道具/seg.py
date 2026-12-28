@@ -14,7 +14,8 @@ def 傾き(点):
         q=np.bincount(np.round(y-s*x-(y-s*x).min()).astype(int)); q=np.convolve(q,[1,1,1]); v=(q.astype(float)**2).sum()
         if v>best[0]: best=(v,s)
     return best[1]
-字幅=13.0 if len(sys.argv)>1 and '0079170' in sys.argv[1] else 12.4
+_本=sys.argv[1] if len(sys.argv)>1 else ''
+字幅=13.0 if '0079170' in _本 else 13.4 if '00791489' in _本 else 15.8 if '00791462' in _本 else 12.4
 def 三角(a,c):
     b=a[c[1]:c[3],c[0]:c[2]]; h,w=b.shape
     if not 1.25*字幅<w<2.1*字幅: return False
@@ -66,7 +67,11 @@ if __name__=='__main__':
         A=~np.array(Image.open(f).convert('1')); W=A.shape[1]
         mid=W//2
         for side,(x0,x1) in enumerate(((0,mid),(mid,W))):
-            a=A[:,x0:x1]; r=半分(a,f)
+            a=A[:,x0:x1]
+            if '00791462' in _本:
+                q=os.environ.get('CLOSE','1,1').split(',')
+                a=nd.binary_closing(a,np.ones((int(q[0]),int(q[1]))))
+            r=半分(a,f)
             if r is None: continue
             s,rows,_=r
             for ym,g in rows:

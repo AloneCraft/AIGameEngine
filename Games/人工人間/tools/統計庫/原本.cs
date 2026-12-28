@@ -31,12 +31,24 @@ internal static class 原本 {
                     await Task.Delay(TimeSpan.FromSeconds(3*回));
                 }
             }
+            if(new Uri(表.場所).AbsolutePath.StartsWith("/api/access/datafiles/",StringComparison.Ordinal)){ 中身だけにする(途中); }
             File.Move(途中,所);
         }
         await using var 流=File.OpenRead(所);
         var 指紋=Convert.ToHexStringLower(await SHA256.HashDataAsync(流));
         if(前 is not null&&前.指紋!=指紋){ throw new InvalidDataException($"{表.名}: 指紋が帳簿と違う。直された表なら、新しい版の資料として帳簿に足す"); }
         return 前??new(表.名,流.Length,指紋,DateTime.UtcNow.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>研究データの置き場は、取るたびに時刻を書いた箱に詰め直す。同じ物は同じ指紋になるように、中の 1 つのファイルだけを残す。</summary>
+    internal static void 中身だけにする(string 所){
+        var 出した物=所+".中身";
+        using(var 箱=ZipFile.OpenRead(所)){
+            var 中=箱.Entries.Where(static 口=>口.FullName!="MANIFEST.TXT").ToArray();
+            if(中.Length!=1){ throw new InvalidDataException($"箱の中のファイルが {中.Length} 個ある"); }
+            中[0].ExtractToFile(出した物);
+        }
+        File.Move(出した物,所,true);
     }
 
     /// <summary>新しい形式の表計算の、シートの数。</summary>

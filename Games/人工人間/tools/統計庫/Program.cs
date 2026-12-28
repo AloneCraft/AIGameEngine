@@ -25,8 +25,10 @@ try{
         ["問い合わせる",var 文]=>Task.FromResult(問い合わせる(文)),
         ["全国を取り込む"]=>Task.FromResult(全国を取り込む()),
         ["長い年を取り込む"]=>Task.FromResult(長い年を取り込む()),
+        ["世界を取り込む"]=>Task.FromResult(世界を取り込む()),
         ["全国を作る"]=>Task.FromResult(全国を作る()),
         ["全国に問い合わせる",var 文]=>Task.FromResult(全国に問い合わせる(文)),
+        ["答える",var 地域,var 年]=>Task.FromResult(答える(地域,年)),
         ["隠して当てる"]=>Task.FromResult(全国で試す()),
         ["取っておく表を移す"]=>Task.FromResult(取っておく表を移す()),
         _=>Task.FromResult(使い方()),
@@ -58,8 +60,10 @@ int 使い方(){
 
           全国を取り込む          2020 年の国勢調査の、全国の市区町村の行を入れる。封印した地域の行は、保管場所へ分ける
           長い年を取り込む        1920 年から 2020 年までの国勢調査の時系列と、市区町村の合併の一覧を入れる
+          世界を取り込む          世界の国の人口と、明治と大正の全国の人口を入れる
           全国を作る              全国のデータベースを作り、市区町村の和と県の値を、保管場所の中で比べる
           全国に問い合わせる <文> 全国のデータベースを読むだけで開き、結果を表示する
+          答える <地域> <年>      その年の、その地域の人口を、男女と年齢 3 区分で答える。元の値がない所は、埋めた値に段と幅と方法を付ける
           隠して当てる            全国の市区町村をわざと隠し、合計とほかの地域の形から当てて、外れと幅を測る
 
         封印した物を扱う（環境変数 {保管場所.変数} に、リポジトリの外の保管場所を書いた人だけ）
@@ -230,15 +234,20 @@ int 全国を取り込む(){
     return Math.Min(悪い,1);
 }
 
+string 確かめた原本(string 名){
+    var 所=保管().原本(帳.資料[名]);
+    using var 流=File.OpenRead(所);
+    if(Convert.ToHexStringLower(SHA256.HashData(流))!=帳.控え.GetValueOrDefault(名)?.指紋){ throw new InvalidDataException($"{名}: 原本の指紋が、帳簿にないか、帳簿と違う"); }
+    return 所;
+}
+
+int 世界を取り込む(){
+    foreach(var 名 in 帳.資料.Values.Where(static 一つ=>一つ.読み方=="世界").Select(static 一つ=>一つ.名)){ Console.WriteLine($"{名}: {世界.入れる(普段の所,名,世界.読む(名,確かめた原本(名)))} 個"); }
+    return 0;
+}
+
 int 長い年を取り込む(){
-    var 箱=保管();
-    長い年 先=new(普段の所,Path.Combine(箱.根,"庫"));
-    string 確かめた原本(string 名){
-        var 所=箱.原本(帳.資料[名]);
-        using var 流=File.OpenRead(所);
-        if(Convert.ToHexStringLower(SHA256.HashData(流))!=帳.控え.GetValueOrDefault(名)?.指紋){ throw new InvalidDataException($"{名}: 原本の指紋が、帳簿にないか、帳簿と違う"); }
-        return 所;
-    }
+    長い年 先=new(普段の所,Path.Combine(保管().根,"庫"));
     List<string[]>合併の行=[];
     using(var 読=new StreamReader(確かめた原本(長い年.廃置分合))){
         while(表.分ける(読) is { } 行){ 合併の行.Add(行); }
@@ -269,7 +278,7 @@ int 長い年を取り込む(){
 
 int 全国を作る(){
     全国の庫 先=new(普段の所,Path.Combine(保管().根,"庫"));
-    先.作る(Path.Combine(普段の所,"統計.duckdb"),帳.所);
+    先.作る(Path.Combine(普段の所,"統計.duckdb"),帳.所,帳.封印.地域の名たち);
     using(var 線=先.開く()){
         foreach(var 行 in 庫.行(線,"select 段,count(*) from 地域.市区町村 group by 段 order by 2")){ Console.WriteLine($"{行[0]}: {行[1]}"); }
         Console.WriteLine($"値 {庫.数(線,"select count(*) from 値")} 欄");
@@ -287,6 +296,8 @@ int 全国で試す(){
     隠して当てる.する(線,Console.Out);
     return 0;
 }
+
+int 答える(string 地域,string 年)=>全国に問い合わせる($"select 地域名,年,性,年齢,値,下,上,段,方法 from 必ず.答える({庫.文字(地域)},{int.Parse(年,System.Globalization.CultureInfo.InvariantCulture)}) order by 地域コード,性='総数' desc,性 desc,年齢='総数' desc,年齢");
 
 int 全国に問い合わせる(string 文){
     using var 線=new 全国の庫(普段の所,"").開く();

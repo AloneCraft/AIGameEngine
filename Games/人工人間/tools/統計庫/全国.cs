@@ -98,7 +98,8 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
     }
 
     /// <summary>ふつうの側だけから、データベースを作る。</summary>
-    internal void 作る(string 一宮市の庫,string 帳簿の所){
+    /// <param name="封印した名">隠した市の番号と名前。窓口が「封印している」と答えるためだけに使う。値は持たない。渡さなければ、窓口は作らない。</param>
+    internal void 作る(string 一宮市の庫,string 帳簿の所,IReadOnlyList<string>?封印した名=null){
         var 途中=this.場所+".途中";
         File.Delete(途中);
         using(var 線=new DuckDBConnection($"Data Source={途中}")){
@@ -113,7 +114,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
             // 昔のコードが、2020 年 10 月 1 日のどのコードになったかを、合併の一覧をたどって求める。
             var 移り=庫.行(線,"select 日,元,先,入り方 from 地域.廃置分合").Select(static 行=>new 移り(行[0],行[1],行[2],行[3])).ToLookup(static 一つ=>一つ.元);
             庫.実行(線,"create table 地域.今へ(年 integer,コード varchar,今のコード varchar,分かれた boolean)");
-            // 紙の表の値は、本に書いてある年の境界で並んでいる。1960 年と 1965 年の値は、1970 年の境界にそろえてある。
+            // 紙の表の値は、本に書いてある年の境界で並んでいる。1965 年までの値は、1970 年の境界にそろえてある。
             var 昔=庫.行(線,"select distinct 年,地域コード,年 区域の年 from 元の長い年 where 資料 like '%年齢3区分%' and 地域コード not like '%000' union select distinct 年,地域コード,区域の年 from 長い年.紙の表 where 使う");
             using(var 足す=線.CreateAppender("地域","今へ")){
                 foreach(var 行 in 昔){
@@ -123,9 +124,21 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
             庫.実行(線,読む("長い年.sql"));
             var 悪い=庫.文の列(線,"select 内容 from (from 止まる理由 union all from 長い年.止まる理由) order by 内容 limit 40");
             if(悪い.Count>0){ throw new InvalidDataException("検算に外れた。\n"+string.Join('\n',悪い)); }
+            if(封印した名 is not null){ this.窓口を作る(線,帳簿の所,封印した名); }
             庫.実行(線,"detach 一宮;checkpoint");
         }
         File.Move(途中,this.場所,true);
+    }
+
+    /// <summary>世界の表を入れ、どの市、どの年でも答える窓口を作る。</summary>
+    private void 窓口を作る(DuckDBConnection 線,string 帳簿の所,IReadOnlyList<string>封印した名){
+        庫.実行(線,$"create temp view 元の世界 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet({庫.文字(Path.Combine(ふつうの根,"元_世界","*.parquet"))},filename=true)");
+        庫.実行(線,$"create table 国の番号 as from read_csv({庫.文字(Path.Combine(帳簿の所,"国の番号.csv"))},all_varchar=true,header=true)");
+        庫.実行(線,"create table 封印した名(名 varchar)");
+        foreach(var 名 in 封印した名){ 庫.実行(線,$"insert into 封印した名 values({庫.文字(名)})"); }
+        必ず答える.作る(線,Path.Combine(帳簿の所,"..","読み取り","昔の大きな市.csv"));
+        var 悪い=庫.文の列(線,"select 内容 from 必ず.止まる理由 limit 20");
+        if(悪い.Count>0){ throw new InvalidDataException("必ず答える値の検算に外れた。\n"+string.Join('\n',悪い)); }
     }
 
     /// <summary>
@@ -145,7 +158,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
     private static string 紙の表(string 帳簿の所)=>Path.Combine(帳簿の所,"..","読み取り","紙の表.csv");
 
     /// <summary>紙の表を画像から読み取った値。川崎市と福岡市は、番号が 30 で終わる政令指定都市。1975 年の本の 1970 年の値は、2 冊を比べる時だけに使う。</summary>
-    private static string 紙の表を読む(string[]所)=>$"select 本の年,年,case when 本の年=1965 then 1970 else 本の年 end 区域の年,コード 地域コード,人口 値,読み方,substr(コード,3,1)='1' and right(コード,2)<>'00' and コード not in('14130','40130') 区か,not(本の年=1975 and 年=1970) 使う from read_csv([{string.Join(',',所.Select(庫.文字))}],header=true,columns={{'本の年':'integer','年':'integer','コード':'varchar','人口':'bigint','読み方':'varchar'}})";
+    private static string 紙の表を読む(string[]所)=>$"select 本の年,年,greatest(本の年,1970) 区域の年,コード 地域コード,人口 値,読み方,substr(コード,3,1)='1' and right(コード,2)<>'00' and コード not in('14130','40130') 区か,not(本の年=1975 and 年=1970) 使う from read_csv([{string.Join(',',所.Select(庫.文字))}],header=true,columns={{'本の年':'integer','年':'integer','コード':'varchar','人口':'bigint','読み方':'varchar'}})";
 
     internal DuckDBConnection 開く(){
         if(!File.Exists(this.場所)){ throw new FileNotFoundException("全国のデータベースがまだない。先に「全国を作る」を動かす"); }

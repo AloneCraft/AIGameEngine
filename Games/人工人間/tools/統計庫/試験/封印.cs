@@ -24,6 +24,11 @@ public class 封印の試験 {
         }
     }
 
+    [Fact]public void 地域の名たち(){
+        // 窓口が「封印している」と答えるための、番号と名前だけ。
+        Assert.Equal(["23206","春日井","春日井市"],new 帳簿(作り物.帳簿の所).封印.地域の名たち.Order(StringComparer.Ordinal));
+    }
+
     [Fact]public void 封印した地域か(){
         Assert.True(帳.封印.封印した地域か(["a","23206_春日井市"]));
         Assert.True(帳.封印.封印した地域か(["23206"]));

@@ -37,11 +37,11 @@ from 長い年.値 v join 地域.今へ k on k.年=v.年 and k.コード=v.地�
 where v.段 in('市町村','政令指定都市','特別区部') and v.資料 like '%年齢3区分%'
 group by v.年,v.値の扱い,g.コード,g.名前,v.性,v.年齢の数え方,v.年齢の下限,v.年齢の上限;
 
--- 紙の表から読んだ、1960 年から 1975 年までの人口。1960 年は、確かめられない市町村を抜いてある。抜けた町村の行き先には、欠けがある印を付ける。
+-- 紙の表から読んだ、1950 年から 1975 年までの人口。1960 年までは、確かめられない市町村を抜いてある。抜けた町村の行き先には、欠けがある印を付ける。
 create view 長い年.紙の今の市町村 as
 with 段 as(from 長い年.紙の表 where 使う),
 町村 as(select y.年,c.地域コード from (select distinct 年,区域の年 from 段) y join (select distinct 区域の年,地域コード from 段 where not 区か) c using(区域の年) where not(c.地域コード='13421' and y.年<1968))
-select t.年,g.コード 地域コード,g.名前 地域名,sum(v.値) filter(not k.分かれた) 値,count(distinct t.地域コード) 元の市町村の数,bool_or(k.分かれた or v.値 is null) 欠けがある,coalesce(bool_or(v.読み方='境界の変更を比で直した'),false) 推定を含む
+select t.年,g.コード 地域コード,g.名前 地域名,sum(v.値) filter(not k.分かれた) 値,count(distinct t.地域コード) 元の市町村の数,bool_or(k.分かれた or v.値 is null) 欠けがある,coalesce(bool_or(v.読み方 in('境界の変更を比で直した','並び順で決めた')),false) 推定を含む
 from 町村 t left join 段 v on v.年=t.年 and v.地域コード=t.地域コード join 地域.今へ k on k.年=(select max(年) from 段 where 区域の年=(select any_value(区域の年) from 段 where 年=t.年)) and k.コード=t.地域コード join 地域.市にまとめる m on m.コード=k.今のコード join 地域.市区町村 g on g.コード=m.市のコード
 group by t.年,g.コード,g.名前;
 
@@ -56,6 +56,6 @@ union all select '2020 年の人口が、別の表と違う市区町村が '||co
 union all select '3 区分の表と 5 歳ごとの表で、県の値が違う所が '||count(*)||' ある' from (select a.値 甲,b.値 乙 from 長い年.値 a join 長い年.値 b on a.年=b.年 and a.値の扱い=b.値の扱い and a.地域コード=b.地域コード and a.性=b.性 and a.年齢の下限 is not distinct from b.年齢の下限 and a.年齢の上限 is not distinct from b.年齢の上限 where a.資料 like '%3区分%' and a.段='都道府県' and b.資料='国勢調査1920から2020_年齢5歳_県' and (b.再掲 or b.年齢の下限 is null)) where 甲<>乙 having count(*)>0
 union all select 年||' 年の '||count(*)||' の市町村が、2020 年のどの市町村になったか分からない: '||string_agg(名,'、' order by 名) from (select distinct 年,地域コード||地域名 名 from 長い年.値 v where 段 in('市町村','政令指定都市','特別区部') and not exists(select 1 from 地域.今へ k join 地域.市区町村 g on g.コード=k.今のコード where k.年=v.年 and k.コード=v.地域コード)) group by 年
 union all select 年||' 年: 2020 年の市町村にまとめ直すと、数が '||count(distinct 地域コード)||' になり、2020 年の数と違う' from 長い年.今の市町村 group by 年 having count(distinct 地域コード)<>(select count(*) from 地域.市区町村 where 段 in('市町村','政令指定都市','特別区部'))
-union all select '紙の表: 同じ鍵の値が 2 つ以上ある' where exists(select 1 from 長い年.紙の表 group by 本の年,年,地域コード having count(*)>1)
+union all select '紙の表: 同じ鍵の値が 2 つ以上ある' where exists(select 1 from 長い年.紙の表 group by 使う,年,地域コード having count(*)>1)
 union all select '紙の表: 読めない値がある' where exists(select 1 from 長い年.紙の表 where 値 is null or 値<0)
 union all select '紙の表、'||年||' 年の '||count(*)||' の市町村が、2020 年のどの市町村になったか分からない: '||string_agg(地域コード,'、' order by 地域コード) from (select distinct 年,地域コード from 長い年.紙の表 v where 使う and not 区か and not exists(select 1 from 地域.今へ k join 地域.市区町村 g on g.コード=k.今のコード where k.年=v.年 and k.コード=v.地域コード)) group by 年;
