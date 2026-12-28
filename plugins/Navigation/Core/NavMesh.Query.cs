@@ -141,12 +141,26 @@ public sealed partial class NavMesh {
         var Dz=Az-Bz;
         return IntegerSquareRoot(Dx*Dx+Dz*Dz);
     }
+    [ThreadStatic]
+    private static NavQueryWorkspace?SharedWorkspace;
+
     /// <summary>
     /// <paramref name="Start"/>から<paramref name="Goal"/>(どちらも足の位置)への経路を探す。多角形の隣接を A* で探し、通る境を引っ張って(funnel)折れ線にする。
     /// 出発点が多角形の近く(<see cref="ProjectionRadius"/>)に無ければ false。目的地が近くに無い、または着けないときは、行ける多角形のうち目的地に一番近い点までの
     /// 経路(<see cref="NavRoute.IsPartial"/>)を返す。整数だけで解くので、同じ入力から同じ経路になる。
     /// </summary>
     public bool TryFindRoute(Logical.Vector3 Start,Logical.Vector3 Goal,out NavRoute Route){
+        var Workspace=SharedWorkspace;
+        if(Workspace is null){
+            Workspace=new NavQueryWorkspace();
+            SharedWorkspace=Workspace;
+        }
+        return this.TryFindRoute(Start,Goal,Workspace,out Route);
+    }
+
+    /// <summary>再利用可能な <paramref name="Workspace"/> を使って経路を探す。</summary>
+    public bool TryFindRoute(Logical.Vector3 Start,Logical.Vector3 Goal,NavQueryWorkspace Workspace,out NavRoute Route){
+        ArgumentNullException.ThrowIfNull(Workspace);
         Route=new NavRoute([],false);
         var StartX=this.ToSubUnits(Start.R,this.Origin.R);
         var StartZ=this.ToSubUnits(Start.F,this.Origin.F);
@@ -154,30 +168,38 @@ public sealed partial class NavMesh {
         var GoalX=this.ToSubUnits(Goal.R,this.Origin.R);
         var GoalZ=this.ToSubUnits(Goal.F,this.Origin.F);
         var GoalStep=this.ToSteps(Goal.U);
-        var GoalPolygon=this.Nearest(GoalX,GoalZ,GoalStep,this.ProjectionRadiusSubUnits,out var Located)?Located:-1;
+        var GoalPolygon=-1;
+        if(this.Nearest(GoalX,GoalZ,GoalStep,this.ProjectionRadiusSubUnits,out var Located)){
+            GoalPolygon=Located;
+        }
         var Begin=this.Clamp(StartPolygon,StartX,StartZ);
         var Count=this.PolygonArray.Length;
-        var Cost=new long[Count];
-        var Parent=new int[Count];
-        var ParentPortal=new int[Count];
-        var PositionX=new long[Count];
-        var PositionZ=new long[Count];
-        var Closed=new bool[Count];
-        var Seen=new bool[Count];
-        Array.Fill(Parent,-1);
-        Array.Fill(ParentPortal,-1);
-        var Open=new MinHeap();
-        Seen[StartPolygon]=true;
+        var Stamp=Workspace.Begin(Count);
+        var Cost=Workspace.Cost;
+        var Parent=Workspace.Parent;
+        var ParentPortal=Workspace.ParentPortal;
+        var PositionX=Workspace.PositionX;
+        var PositionZ=Workspace.PositionZ;
+        var ClosedStamp=Workspace.ClosedStamp;
+        var SeenStamp=Workspace.SeenStamp;
+        var Open=Workspace.Open;
+        SeenStamp[StartPolygon]=Stamp;
+        Cost[StartPolygon]=0;
+        Parent[StartPolygon]=-1;
+        ParentPortal[StartPolygon]=-1;
         PositionX[StartPolygon]=Begin.X;
         PositionZ[StartPolygon]=Begin.Z;
-        var GoalAim=GoalPolygon>=0?this.Clamp(GoalPolygon,GoalX,GoalZ):(X:GoalX,Z:GoalZ);
+        (long X,long Z)GoalAim=(GoalX,GoalZ);
+        if(GoalPolygon>=0){
+            GoalAim=this.Clamp(GoalPolygon,GoalX,GoalZ);
+        }
         Open.Push(Distance(Begin.X,Begin.Z,GoalAim.X,GoalAim.Z),StartPolygon);
         var Closest=StartPolygon;
         var ClosestDistance=long.MaxValue;
         var Reached=false;
         while(Open.TryPop(out var Current)){
-            if(Closed[Current]){ continue; }
-            Closed[Current]=true;
+            if(ClosedStamp[Current]==Stamp){ continue; }
+            ClosedStamp[Current]=Stamp;
             var CurrentDistance=this.DistanceToPointSquared(this.PolygonArray[Current],GoalX,GoalZ,GoalStep);
             if(CurrentDistance<ClosestDistance){
                 ClosestDistance=CurrentDistance;
@@ -189,8 +211,9 @@ public sealed partial class NavMesh {
             }
             foreach(var PortalIndex in this.PortalsOfPolygon[Current]){
                 var Portal=this.PortalArray[PortalIndex];
-                var Other=Portal.PolygonA==Current?Portal.PolygonB:Portal.PolygonA;
-                if(Closed[Other]){ continue; }
+                var Other=Portal.PolygonB;
+                if(Portal.PolygonA!=Current){ Other=Portal.PolygonA; }
+                if(ClosedStamp[Other]==Stamp){ continue; }
                 // 境のうち、今の位置から目的地への最短の通り方に一番近い点を通るとして、その点までの費用を測る。目的地の多角形に入るときは、目的地までの残りも足す。
                 // (境の真ん中だと、大きな長方形どうしでは遠い側を回る経路を選んでしまう。)
                 var (MiddleX,MiddleZ)=Crossing(Portal,PositionX[Current],PositionZ[Current],GoalAim.X,GoalAim.Z);
@@ -208,8 +231,8 @@ public sealed partial class NavMesh {
                     NextCost=Entry;
                     Heuristic=Distance(MiddleX,MiddleZ,GoalAim.X,GoalAim.Z);
                 }
-                if(Seen[Other]&&NextCost>=Cost[Other]){ continue; }
-                Seen[Other]=true;
+                if(SeenStamp[Other]==Stamp&&NextCost>=Cost[Other]){ continue; }
+                SeenStamp[Other]=Stamp;
                 Cost[Other]=NextCost;
                 Parent[Other]=Current;
                 ParentPortal[Other]=PortalIndex;
@@ -218,11 +241,15 @@ public sealed partial class NavMesh {
                 Open.Push(NextCost+Heuristic,Other);
             }
         }
-        var End=Reached?GoalPolygon:Closest;
-        var EndPoint=Reached?GoalAim:this.Clamp(End,GoalX,GoalZ);
+        var End=Closest;
+        var EndPoint=this.Clamp(End,GoalX,GoalZ);
+        if(Reached){
+            End=GoalPolygon;
+            EndPoint=GoalAim;
+        }
         // 終わりから出発へ辿って、多角形の列(回廊)と、通る境を集める。
-        List<int>Corridor=[];
-        List<int>Gates=[];
+        var Corridor=Workspace.Corridor;
+        var Gates=Workspace.Gates;
         for(var Node=End;Node>=0;Node=Parent[Node]){
             Corridor.Add(Node);
             if(Parent[Node]>=0){ Gates.Add(ParentPortal[Node]); }
@@ -356,49 +383,4 @@ public sealed partial class NavMesh {
     }
     /// <summary>三角形(a,b,c)の面積の2倍の符号つきの値(Detour の dtTriArea2D と同じ)。</summary>
     private static long Area(long Ax,long Az,long Bx,long Bz,long Cx,long Cz)=>(Cx-Ax)*(Bz-Az)-(Bx-Ax)*(Cz-Az);
-    /// <summary>(費用, 多角形の番号)の小さい順に取り出す二分ヒープ。費用が同じなら番号の小さい方が先で、順序は決定的。</summary>
-    private sealed class MinHeap {
-        private long[]Keys=new long[64];
-        private int[]Values=new int[64];
-        private int Count;
-        public void Push(long Key,int Value){
-            if(this.Count==this.Keys.Length){
-                Array.Resize(ref this.Keys,this.Count*2);
-                Array.Resize(ref this.Values,this.Count*2);
-            }
-            var Index=this.Count++;
-            while(Index>0){
-                var Parent=(Index-1)/2;
-                if(!Less(Key,Value,this.Keys[Parent],this.Values[Parent])){ break; }
-                this.Keys[Index]=this.Keys[Parent];
-                this.Values[Index]=this.Values[Parent];
-                Index=Parent;
-            }
-            this.Keys[Index]=Key;
-            this.Values[Index]=Value;
-        }
-        public bool TryPop(out int Value){
-            Value=-1;
-            if(this.Count==0){ return false; }
-            Value=this.Values[0];
-            var Key=this.Keys[--this.Count];
-            var Last=this.Values[this.Count];
-            var Index=0;
-            while(true){
-                var Child=Index*2+1;
-                if(Child>=this.Count){ break; }
-                if(Child+1<this.Count&&Less(this.Keys[Child+1],this.Values[Child+1],this.Keys[Child],this.Values[Child])){ Child++; }
-                if(!Less(this.Keys[Child],this.Values[Child],Key,Last)){ break; }
-                this.Keys[Index]=this.Keys[Child];
-                this.Values[Index]=this.Values[Child];
-                Index=Child;
-            }
-            if(this.Count>0){
-                this.Keys[Index]=Key;
-                this.Values[Index]=Last;
-            }
-            return true;
-        }
-        private static bool Less(long KeyA,int ValueA,long KeyB,int ValueB)=>KeyA<KeyB||(KeyA==KeyB&&ValueA<ValueB);
-    }
 }

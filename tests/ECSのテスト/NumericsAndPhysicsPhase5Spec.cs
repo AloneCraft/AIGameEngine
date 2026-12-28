@@ -65,4 +65,20 @@ public sealed class NumericsAndPhysicsPhase5Spec {
 
         Assert.Throws<ArgumentOutOfRangeException>(()=>{ _=new WaterFlowSolver(new WaterFlowGrid(4,4,Cell,MaxDepth,Friction,60,Gravity:Fixed64.Zero)); });
     }
+
+    [Fact]
+    public void PrefractureArtifactRejectsMismatchedNumericProfileId(){
+        using var Stream=new MemoryStream();
+        using(var Writer=new BinaryWriter(Stream,System.Text.Encoding.UTF8,leaveOpen:true)){
+            Writer.Write("CGEFRAC4"u8);
+            Writer.Write(PrefractureArtifact.Version);
+            Writer.Write("OtherNumericProfile");
+            Writer.Write("source-hash");
+        }
+        Stream.Position=0;
+        var Ok=PrefractureArtifact.TryRead(Stream,out var Asset,out var Error);
+        Assert.False(Ok);
+        Assert.Null(Asset);
+        Assert.Contains("numeric profile mismatch",Error,StringComparison.OrdinalIgnoreCase);
+    }
 }

@@ -84,12 +84,41 @@ public struct VehicleState {
     public bool PreviousFlipCheck;
     /// <summary>この tick にリセットした(力を加えない)。</summary>
     public bool ResetThisTick;
+    public const int MaximumWheels=8;
     public VehicleWheelState Wheel0;
     public VehicleWheelState Wheel1;
     public VehicleWheelState Wheel2;
     public VehicleWheelState Wheel3;
-    /// <summary><paramref name="Index"/> 番目の車輪の状態(0 から 3)。</summary>
-    public readonly VehicleWheelState WheelAt(int Index)=>Index switch { 0=>this.Wheel0,1=>this.Wheel1,2=>this.Wheel2,3=>this.Wheel3,_=>throw new ArgumentOutOfRangeException(nameof(Index)) };
+    public VehicleWheelState Wheel4;
+    public VehicleWheelState Wheel5;
+    public VehicleWheelState Wheel6;
+    public VehicleWheelState Wheel7;
+    /// <summary><paramref name="Index"/> 番目の車輪の状態（0 から <see cref="MaximumWheels"/> - 1）。</summary>
+    public readonly VehicleWheelState WheelAt(int Index)=>Index switch {
+        0=>this.Wheel0,
+        1=>this.Wheel1,
+        2=>this.Wheel2,
+        3=>this.Wheel3,
+        4=>this.Wheel4,
+        5=>this.Wheel5,
+        6=>this.Wheel6,
+        7=>this.Wheel7,
+        _=>throw new ArgumentOutOfRangeException(nameof(Index)),
+    };
+    /// <summary><paramref name="Index"/> 番目の車輪の状態を更新する。</summary>
+    public void SetWheelAt(int Index,in VehicleWheelState Value){
+        switch(Index){
+            case 0:this.Wheel0=Value;break;
+            case 1:this.Wheel1=Value;break;
+            case 2:this.Wheel2=Value;break;
+            case 3:this.Wheel3=Value;break;
+            case 4:this.Wheel4=Value;break;
+            case 5:this.Wheel5=Value;break;
+            case 6:this.Wheel6=Value;break;
+            case 7:this.Wheel7=Value;break;
+            default:throw new ArgumentOutOfRangeException(nameof(Index));
+        }
+    }
 }
 /// <summary>車輪 1 つの状態(UE の FSimpleWheelSim・FSimpleSuspensionSim と FWheelsOutput)。</summary>
 public struct VehicleWheelState {

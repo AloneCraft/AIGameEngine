@@ -197,18 +197,18 @@ public sealed class VehicleMotor {
         var Position=BodyState.Position;
         var Linear=BodyState.Velocity.Linear;
         var Angular=BodyState.Velocity.Angular;
-        Span<VehicleWheelState>Wheels=stackalloc VehicleWheelState[4];
+        Span<VehicleWheelState>Wheels=stackalloc VehicleWheelState[Count];
         for(var Index=0;Index<Count;Index++){ Wheels[Index]=State.WheelAt(Index); }
-        Span<Logical.Vector3>WheelWorld=stackalloc Logical.Vector3[4];
-        Span<Logical.Vector3>WheelForce=stackalloc Logical.Vector3[4];
-        Span<LogicalScalar>LocalForward=stackalloc LogicalScalar[4];
-        Span<LogicalScalar>LocalRight=stackalloc LogicalScalar[4];
-        Span<LogicalScalar>HitDistance=stackalloc LogicalScalar[4];
-        Span<Logical.Vector3>HitPoint=stackalloc Logical.Vector3[4];
-        Span<Logical.Vector3>HitNormal=stackalloc Logical.Vector3[4];
-        Span<bool>Traced=stackalloc bool[4];
-        Span<bool>EngineBraking=stackalloc bool[4];
-        Span<LogicalScalar>Loads=stackalloc LogicalScalar[4];
+        Span<Logical.Vector3>WheelWorld=stackalloc Logical.Vector3[Count];
+        Span<Logical.Vector3>WheelForce=stackalloc Logical.Vector3[Count];
+        Span<LogicalScalar>LocalForward=stackalloc LogicalScalar[Count];
+        Span<LogicalScalar>LocalRight=stackalloc LogicalScalar[Count];
+        Span<LogicalScalar>HitDistance=stackalloc LogicalScalar[Count];
+        Span<Logical.Vector3>HitPoint=stackalloc Logical.Vector3[Count];
+        Span<Logical.Vector3>HitNormal=stackalloc Logical.Vector3[Count];
+        Span<bool>Traced=stackalloc bool[Count];
+        Span<bool>EngineBraking=stackalloc bool[Count];
+        Span<LogicalScalar>Loads=stackalloc LogicalScalar[Count];
         // UE の UpdateState: 車輪の位置と速さ、サスペンションの光線、接地。
         var OnGround=0;
         for(var Index=0;Index<Count;Index++){
@@ -230,14 +230,19 @@ public sealed class VehicleMotor {
         State.OnGround=OnGround>0;
         State.WheelsOnGround=OnGround;
         // UE の ApplyInput: エンジンへのアクセル(二乗)、ブレーキとエンジンブレーキとハンドブレーキのトルク。
-        var EngineThrottle=Tuning.HasEngine?Throttle*Throttle:LogicalScalar.Zero;
+        var EngineThrottle=LogicalScalar.Zero;
+        var EngineBrakingTorque=LogicalScalar.Zero;
+        if(Tuning.HasEngine){
+            EngineThrottle=Throttle*Throttle;
+            EngineBrakingTorque=State.EngineRpm*Setup.Engine.EngineBrakeEffect;
+        }
         State.EngineThrottle=EngineThrottle;
-        var EngineBrakingTorque=Tuning.HasEngine?State.EngineRpm*Setup.Engine.EngineBrakeEffect:LogicalScalar.Zero;
         for(var Index=0;Index<Count;Index++){
             var Wheel=Tuning.Wheels[Index];
-            var EngineBrakingForce=Throttle<VehicleChaos.SmallNumber&&VehicleChaos.Abs(State.ForwardSpeed)>VehicleChaos.SmallNumber&&Tuning.EngineEnabled[Index]
-                ?EngineBrakingTorque
-                :LogicalScalar.Zero;
+            var EngineBrakingForce=LogicalScalar.Zero;
+            if(Throttle<VehicleChaos.SmallNumber&&VehicleChaos.Abs(State.ForwardSpeed)>VehicleChaos.SmallNumber&&Tuning.EngineEnabled[Index]){
+                EngineBrakingForce=EngineBrakingTorque;
+            }
             if(Wheel.AffectedByBrake){
                 var BrakeTorque=Wheel.MaxBrakeTorque*Brake;
                 Wheels[Index].BrakeTorque=BrakeTorque+EngineBrakingForce;
@@ -254,15 +259,24 @@ public sealed class VehicleMotor {
             }
         }
         // UE の ApplyAerodynamics: 重心に、前後の空気抵抗と上下のダウンフォース(進む向きと逆の符号)。
-        var AirSign=State.ForwardSpeed<LogicalScalar.Zero?LogicalScalar.One:-LogicalScalar.One;
+        var AirSign=-LogicalScalar.One;
+        if(State.ForwardSpeed<LogicalScalar.Zero){ AirSign=LogicalScalar.One; }
         var Common=VehicleChaos.AirDensity*State.ForwardSpeed*State.ForwardSpeed*AirSign;
         var Aerodynamic=Forward*(Tuning.DragConstant*Common)+Up*(Tuning.DownforceConstant*Common);
         if(!Aerodynamic.LengthSquared.IsZero){ this.World.Commands.Force(Tick,Source,Sequence++,Body,Aerodynamic); }
         // UE の ProcessMechanicalSimulation: エンジンの回転、自動変速、駆動トルク。
         if(Tuning.HasEngine){
-            var WheelRpm=LogicalScalar.Zero;
+            var WheelRpmSum=LogicalScalar.Zero;
+            var DrivenWheelCount=0;
             for(var Index=0;Index<Count;Index++){
-                if(Tuning.EngineEnabled[Index]){ WheelRpm=VehicleChaos.Abs(Wheels[Index].Omega*VehicleChaos.RpmPerRadianPerSecond); }
+                if(Tuning.EngineEnabled[Index]){
+                    WheelRpmSum+=VehicleChaos.Abs(Wheels[Index].Omega*VehicleChaos.RpmPerRadianPerSecond);
+                    DrivenWheelCount++;
+                }
+            }
+            var WheelRpm=LogicalScalar.Zero;
+            if(DrivenWheelCount>0){
+                WheelRpm=WheelRpmSum/LogicalScalar.FromInt64(DrivenWheelCount);
             }
             var EngineRpmFromWheels=WheelRpm*Tuning.GearRatio(State.Gear);
             var WheelSpeedRpm=VehicleChaos.Abs(EngineRpmFromWheels);
@@ -276,7 +290,11 @@ public sealed class VehicleMotor {
             var TransmissionTorque=EngineThrottle*Tuning.EngineTorqueAt(State.EngineRpm)*Tuning.GearRatio(State.Gear)*Setup.Transmission.Efficiency;
             if(WheelSpeedRpm>Setup.Engine.MaxRpm){ TransmissionTorque=LogicalScalar.Zero; }
             for(var Index=0;Index<Count;Index++){
-                Wheels[Index].DriveTorque=Tuning.EngineEnabled[Index]?TransmissionTorque*Tuning.TorqueRatio[Index]:LogicalScalar.Zero;
+                if(Tuning.EngineEnabled[Index]){
+                    Wheels[Index].DriveTorque=TransmissionTorque*Tuning.TorqueRatio[Index];
+                } else {
+                    Wheels[Index].DriveTorque=LogicalScalar.Zero;
+                }
             }
         }
         else {
@@ -320,7 +338,8 @@ public sealed class VehicleMotor {
             Wheels[Index].SteeringAngleDegrees=Tuning.WheelSteeringAngle(Index,SteeringInput);
         }
         // UE の ApplyWheelFrictionForces: 舵の向きのタイヤの力を、地面の法線と車の右から作る向きで、車輪の位置に加える。
-        var MassPerWheel=Count>0?Setup.Mass/LogicalScalar.FromInt64(Count):LogicalScalar.Zero;
+        var MassPerWheel=LogicalScalar.Zero;
+        if(Count>0){ MassPerWheel=Setup.Mass/LogicalScalar.FromInt64(Count); }
         for(var Index=0;Index<Count;Index++){
             var Wheel=Tuning.Wheels[Index];
             var Contact=Loads[Index]>VehicleChaos.SmallNumber;
@@ -331,7 +350,9 @@ public sealed class VehicleMotor {
                 WheelForward=LogicalScalar.Zero;
                 WheelSide=LogicalScalar.Zero;
             }
-            SimulateWheel(Wheel,Tuning.Inertia[Index],ref Wheels[Index],Contact,Contact?Loads[Index]:LogicalScalar.Zero,WheelForward,WheelSide,EngineBraking[Index],MassPerWheel,DeltaSeconds,out var Longitudinal,out var Lateral);
+            var ContactLoad=LogicalScalar.Zero;
+            if(Contact){ ContactLoad=Loads[Index]; }
+            SimulateWheel(Wheel,Tuning.Inertia[Index],ref Wheels[Index],Contact,ContactLoad,WheelForward,WheelSide,EngineBraking[Index],MassPerWheel,DeltaSeconds,out var Longitudinal,out var Lateral);
             if(!Contact||!Traced[Index]){ continue; }
             var LocalLongitudinal=Longitudinal*Cos-Lateral*Sin;
             var LocalLateral=Longitudinal*Sin+Lateral*Cos;
@@ -343,10 +364,13 @@ public sealed class VehicleMotor {
         for(var Index=0;Index<Count;Index++){
             if(!WheelForce[Index].LengthSquared.IsZero){ this.World.Commands.ForceAtPoint(Tick,Source,Sequence++,Body,WheelForce[Index],WheelWorld[Index]); }
         }
-        State.Wheel0=Count>0?Wheels[0]:default;
-        State.Wheel1=Count>1?Wheels[1]:default;
-        State.Wheel2=Count>2?Wheels[2]:default;
-        State.Wheel3=Count>3?Wheels[3]:default;
+        for(var Index=0;Index<VehicleState.MaximumWheels;Index++){
+            if(Index<Count){
+                State.SetWheelAt(Index,in Wheels[Index]);
+            } else {
+                State.SetWheelAt(Index,default);
+            }
+        }
     }
     /// <summary>UE の FSimpleEngineSim::SetEngineRPM と Simulate。ギアが入っていなければ自由に回り、入っていれば車輪から決まる回転へ近づく。アイドルより下がらない。</summary>
     private void SimulateEngine(VehicleTuning Tuning,ref VehicleState State,bool FreeRunning,LogicalScalar EngineRpmFromWheels,LogicalScalar EngineThrottle,LogicalScalar DeltaSeconds){

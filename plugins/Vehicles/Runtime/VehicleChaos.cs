@@ -273,7 +273,7 @@ public sealed class VehicleTuning {
     public VehicleTuning(VehicleSetup Setup,VehicleWheelMount[]Mounts){
         this.Setup=Setup;
         this.Mounts=Mounts;
-        var Count=Math.Min(Mounts.Length,4);
+        var Count=Math.Min(Mounts.Length,VehicleState.MaximumWheels);
         this.WheelCount=Count;
         this.Wheels=new VehicleWheelSetup[Count];
         this.EngineEnabled=new bool[Count];
