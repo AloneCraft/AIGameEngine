@@ -96,6 +96,6 @@ internal struct SkinnedClothUpdate:ISystem {
         if(Cloth.Wind!=0f){ Air=Vector3.TransformNormal(WindField.At(Effects.Scene,new(World.M41,World.M42,World.M43)),ToLocal)*Cloth.Wind; }
         Simulation.Advance(Runtime.Palette,in Moved,Math.Clamp(State.FrameDeltaSeconds,0f,0.1f),Vector3.TransformNormal(new Vector3(0f,GravityQuery.Visual.Y*Cloth.Gravity,0f),ToLocal),Air,
             [..Around.Select(static Body=>new GarmentBody(Body.Start,Body.End,Body.Radius,Body.Velocity))]);
-        Roster.SetGeneratedVertices(Entity,Simulation.Vertices,Renderer);
+        Roster.SetGeneratedVertices(Entity,Simulation.Vertices,Renderer,KeepsOrder:true);
     }
 }

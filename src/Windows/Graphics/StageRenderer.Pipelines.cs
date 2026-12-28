@@ -99,6 +99,7 @@ public sealed unsafe partial class StageRenderer {
         fixed(byte*PTangent="TANGENT\0"u8)
         fixed(byte*PTexCoord="TEXCOORD\0"u8)
         fixed(byte*PColor="COLOR\0"u8)
+        fixed(byte*PEarlier="EARLIER\0"u8)
         fixed(byte*PVertexShader=VertexShader)
         fixed(byte*PPixelShader=PixelShader){
             var InputElements=stackalloc D3D12_INPUT_ELEMENT_DESC[4];
@@ -121,6 +122,11 @@ public sealed unsafe partial class StageRenderer {
                     InputElements[1]=new(){ SemanticName=(sbyte*)PTexCoord,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=8,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
                     InputElements[2]=new(){ SemanticName=(sbyte*)PColor,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=16,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
                     InputElementCount=3;
+                    break;
+                case StageInputLayout.MeshMotion:
+                    InputElements[0]=new(){ SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
+                    InputElements[1]=new(){ SemanticName=(sbyte*)PEarlier,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlot=1,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
+                    InputElementCount=2;
                     break;
             }
             D3D12_GRAPHICS_PIPELINE_STATE_DESC PsoDesc=new(){

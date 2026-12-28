@@ -99,7 +99,7 @@ internal struct MorphApply:ISystem {
     public void Update(ref SkeletalMeshRuntime Runtime,EngineHost Host){
         if(Runtime.Morphs is not { Length:>0 } Meshes||Host.Renderer is not { } Renderer){ return; }
         foreach(var (Mesh,Morphed) in Meshes){
-            if(Morphed.TryUpdate(out var Vertices)){ Renderer.SetMeshVertices(Mesh,Vertices); }
+            if(Morphed.TryUpdate(out var Vertices)){ Renderer.SetMeshVertices(Mesh,Vertices,KeepsOrder:true); }
         }
     }
 }

@@ -65,7 +65,11 @@ internal sealed class EnvironmentCollection {
         if(Text!=this.BloomText){ (this.BloomText,this.BloomLayers)=(Text,BloomLayers.Parse(Text)); }
         return new BloomGlow(Post.BloomThreshold,Post.BloomSizeScale,this.BloomLayers);
     }
-    /// <summary>レンズの光・レンズの汚れ・色の表・周りの景色の画像を読む所。無ければ、どれも働かない。</summary>
+    private BloomKernel?Kernel(in PostProcessVolume Post){
+        if(Post.BloomMethod!=BloomMethod.Convolution||this.Pictures?.Load(Post.BloomKernel) is not{ }Image){ return null; }
+        return new BloomKernel(Image,Post.BloomKernelSize,Post.BloomKernelScatter,Post.BloomKernelBoostFrom,Post.BloomKernelBoostLimit,Post.BloomKernelBoost);
+    }
+    /// <summary>レンズの光・レンズの汚れ・にじみの形・色の表・周りの景色の画像を読む所。無ければ、どれも働かない。</summary>
     internal SurfaceTextures?Pictures;
     private LensFlares?Flares(in PostProcessVolume Post){
         if(!(Post.LensFlareIntensity>0f)||this.Pictures is null){ return null; }
@@ -138,7 +142,7 @@ internal sealed class EnvironmentCollection {
         var Fog=this.Fog is{ Volumetric:true } Volume?Volume:new ExponentialHeightFog { VolumetricDistanceMeters=0f };
         var Settings=new ScreenEffectSettings(Post.FocusDistanceMeters,Post.ApertureFStop,Post.SensorWidthMillimeters*0.001f,Post.MotionBlurAmount,Post.MotionBlurMaximumPercent,Post.BloomSpread,
             Post.VignetteIntensity,Post.ChromaticAberration,Post.FilmGrain,Post.Saturation,Post.Contrast,new Vector3(Post.TintR,Post.TintG,Post.TintB),
-            Fog.VolumetricDistanceMeters,Fog.VolumetricScatteringDistribution,Fog.VolumetricExtinctionScale,this.OriginMovedMeters,this.Glow(Post),this.Flares(Post),this.Dirt(Post),this.Tables(),this.Grading());
+            Fog.VolumetricDistanceMeters,Fog.VolumetricScatteringDistribution,Fog.VolumetricExtinctionScale,this.OriginMovedMeters,this.Glow(Post),this.Flares(Post),this.Dirt(Post),this.Tables(),this.Grading(),Post.MotionBlurTargetFrameRate,this.Kernel(Post));
         if(!Settings.IsValid){
             this.InvalidReason=nameof(ScreenEffectSettings);
             return null;
@@ -253,7 +257,7 @@ internal sealed class EnvironmentCollection {
         return new LumenSettings(true,Volume.ReflectionMethod==ReflectionMethod.Lumen,Volume.LumenSceneLightingQuality,Volume.LumenSceneDetail,
             Volume.LumenSceneViewDistanceMeters,Volume.LumenSceneLightingUpdateSpeed,Volume.LumenFinalGatherQuality,Volume.LumenFinalGatherLightingUpdateSpeed,
             Volume.LumenFinalGatherScreenTraces,Volume.LumenMaxTraceDistanceMeters,Volume.LumenDiffuseColorBoost,Volume.LumenSkylightLeaking,Volume.LumenReflectionQuality,
-            Volume.LumenMaxRoughnessToTraceReflections,Volume.LumenReflectionsScreenTraces,Volume.LumenSurfaceCacheResolution);
+            Volume.LumenMaxRoughnessToTraceReflections,Volume.LumenReflectionsScreenTraces,Volume.LumenSurfaceCacheResolution,Volume.LumenAmbientOcclusionIntensity);
     }
     /// <summary>
     /// コンポーネントから取得するレンダラー用の雲。カメラのワールド上の位置と、ゲーム開始後の風の移動距離を、いずれもキロメートルで表す。

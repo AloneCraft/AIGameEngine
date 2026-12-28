@@ -209,7 +209,7 @@ internal struct ClothUpdate:ISystem {
         var Reach=MathF.Max(Cloth.Width,Cloth.Height)*1.5f;
         Near.RemoveAll(Body=>SoftBodies.Nearest(in Body,Vector3.Zero).Length()>Reach+Body.Radius);
         Simulation.Advance(in Moved,in ToLocal,Math.Clamp(State.FrameDeltaSeconds,0f,0.1f),Cloth with{ Wind=Cloth.Wind+WindField.At(Effects.Scene,new(World.M41,World.M42,World.M43)) },Near);
-        Roster.SetGeneratedVertices(Entity,Simulation.Sheet.Vertices,Renderer);
+        Roster.SetGeneratedVertices(Entity,Simulation.Sheet.Vertices,Renderer,KeepsOrder:true);
     }
     private static bool SameShape(in Cloth A,in Cloth B)=>A.Width==B.Width&&A.Height==B.Height&&A.Columns==B.Columns&&A.Rows==B.Rows&&A.Pin==B.Pin;
 }

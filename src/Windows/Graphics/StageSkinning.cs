@@ -44,7 +44,15 @@ internal sealed unsafe class StageSkinning:IDisposable {
         public required ulong RestAddress { get;set; }
         public ID3D12Resource*Influences;
         public ID3D12Resource*Output;
+        /// <summary>前のフレームの頂点。動きのぶれを使うときだけ作り、毎フレーム <see cref="Output"/> と入れ替える。</summary>
+        public ID3D12Resource*Earlier;
         public required Matrix4x4[]Palette;
+        /// <summary>前に計算してから、骨か元の形が変わったか。</summary>
+        public bool Changed=true;
+        /// <summary><see cref="Output"/> に、前のフレームの形が入っているか。</summary>
+        public bool Recorded;
+        /// <summary>このフレームで形が変わり、<see cref="Earlier"/> に前のフレームの形があるか。</summary>
+        public bool Moving;
     }
     internal StageSkinning(GraphicsDevice Device,StageStaticBuffers StaticBuffers,string StageArtifactPath,uint FrameCount){
         this.Device=Device;
@@ -73,19 +81,35 @@ internal sealed unsafe class StageSkinning:IDisposable {
             Palette=[.. Enumerable.Repeat(Matrix4x4.Identity,JointCount)],
         };
         Mesh.Influences=this.StaticBuffers.Create<uint>(Packed,"creating a skin influence buffer");
-        D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_DEFAULT);
-        var Desc=D3D12_RESOURCE_DESC.Buffer((ulong)VertexCount*VertexStride,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
-        ID3D12Resource*Output;
-        D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommittedResource(&Heap,D3D12_HEAP_FLAG_NONE,&Desc,VertexState,null,__uuidof<ID3D12Resource>(),(void**)&Output),
-            "ID3D12Device::CreateCommittedResource","creating a skinned vertex buffer");
-        Mesh.Output=Output;
+        Mesh.Output=this.CreateVertices(Mesh);
         this.Meshes.Add(Mesh);
         this.MeshesByIndex.Add(MeshIndex,Mesh);
         this.ReleasePalette();
-        return new D3D12_VERTEX_BUFFER_VIEW { BufferLocation=Output->GetGPUVirtualAddress(),StrideInBytes=VertexStride,SizeInBytes=VertexCount*VertexStride };
+        return View(Mesh,Mesh.Output);
+    }
+    private ID3D12Resource*CreateVertices(SkinnedMesh Mesh){
+        D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_DEFAULT);
+        var Desc=D3D12_RESOURCE_DESC.Buffer((ulong)Mesh.VertexCount*Mesh.VertexStride,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
+        ID3D12Resource*Vertices;
+        D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommittedResource(&Heap,D3D12_HEAP_FLAG_NONE,&Desc,VertexState,null,__uuidof<ID3D12Resource>(),(void**)&Vertices),
+            "ID3D12Device::CreateCommittedResource","creating a skinned vertex buffer");
+        return Vertices;
+    }
+    private static D3D12_VERTEX_BUFFER_VIEW View(SkinnedMesh Mesh,ID3D12Resource*Vertices)=>
+        new(){ BufferLocation=Vertices->GetGPUVirtualAddress(),StrideInBytes=Mesh.VertexStride,SizeInBytes=Mesh.VertexCount*Mesh.VertexStride };
+    /// <summary>このフレームで形が変わったメッシュの、前のフレームの頂点。変わっていないか、前の形が無ければ false。</summary>
+    internal bool TryEarlier(int MeshIndex,out D3D12_VERTEX_BUFFER_VIEW Earlier){
+        Earlier=default;
+        if(!this.MeshesByIndex.TryGetValue(MeshIndex,out var Mesh)||!Mesh.Moving){ return false; }
+        Earlier=View(Mesh,Mesh.Earlier);
+        return true;
     }
     /// <summary>骨で動かす前の頂点の場所を替える（モーフ）。</summary>
-    internal void SetRest(int MeshIndex,ulong Address)=>this.MeshesByIndex[MeshIndex].RestAddress=Address;
+    internal void SetRest(int MeshIndex,ulong Address){
+        var Mesh=this.MeshesByIndex[MeshIndex];
+        Mesh.Changed|=Mesh.RestAddress!=Address;
+        Mesh.RestAddress=Address;
+    }
     internal bool IsSkinned(int MeshIndex)=>this.MeshesByIndex.ContainsKey(MeshIndex);
     internal (Vector3 Minimum,Vector3 Maximum)ConservativeBounds(int MeshIndex,Vector3 Minimum,Vector3 Maximum){
         if(!this.MeshesByIndex.TryGetValue(MeshIndex,out var Mesh)){ return(Minimum,Maximum); }
@@ -104,14 +128,30 @@ internal sealed unsafe class StageSkinning:IDisposable {
         if(!this.MeshesByIndex.TryGetValue(MeshIndex,out var Mesh)){
             throw new ArgumentOutOfRangeException(nameof(MeshIndex),$"Mesh {MeshIndex} is not skinned.");
         }
-        Palette[..Math.Min(Palette.Length,Mesh.JointCount)].CopyTo(Mesh.Palette);
+        var Given=Palette[..Math.Min(Palette.Length,Mesh.JointCount)];
+        Mesh.Changed|=!Given.SequenceEqual(Mesh.Palette.AsSpan(0,Given.Length));
+        Given.CopyTo(Mesh.Palette);
     }
     /// <summary>このフレーム用にすべてのメッシュをスキニングする。Computeパイプラインがバインドされたまま戻るため、呼び出し側でグラフィックス状態を復元する。</summary>
-    internal void Record(ID3D12GraphicsCommandList*CommandList,uint FrameIndex){
+    /// <param name="KeepsEarlier">前のフレームの頂点を残すか（動きのぶれ）。頂点の置き場が 2 つになる。</param>
+    /// <param name="Use">メッシュの番号と、このフレームの頂点の場所を知らせる先。</param>
+    internal void Record(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,bool KeepsEarlier,Action<int,ulong>Use){
         if(this.Meshes.Count==0){
             return;
         }
         this.EnsurePipeline();
+        foreach(var Mesh in this.Meshes){
+            Mesh.Moving=KeepsEarlier&&Mesh.Changed&&Mesh.Recorded;
+            if(KeepsEarlier&&Mesh.Changed){
+                if(Mesh.Earlier==null){ Mesh.Earlier=this.CreateVertices(Mesh); }
+                var Older=Mesh.Earlier;
+                Mesh.Earlier=Mesh.Output;
+                Mesh.Output=Older;
+                Use(Mesh.MeshIndex,Mesh.Output->GetGPUVirtualAddress());
+            }
+            Mesh.Changed=false;
+            Mesh.Recorded=true;
+        }
         var FrameBase=FrameIndex*this.PaletteBytesPerFrame;
         foreach(var Mesh in this.Meshes){
             fixed(Matrix4x4*Source=Mesh.Palette){
@@ -253,6 +293,7 @@ internal sealed unsafe class StageSkinning:IDisposable {
         foreach(var Mesh in this.Meshes){
             if(Mesh.Influences!=null){ _=Mesh.Influences->Release(); }
             if(Mesh.Output!=null){ _=Mesh.Output->Release(); }
+            if(Mesh.Earlier!=null){ _=Mesh.Earlier->Release(); }
         }
         this.Meshes.Clear();
         this.MeshesByIndex.Clear();

@@ -62,6 +62,7 @@ public sealed unsafe partial class StageRenderer {
         }
         var Effects=this.ScreenEffects??=new StageScreenEffects(this.Device!,this.ShaderArtifactPath,FrameCount);
         Effects.EnsureSize(this.Width,this.Height,this.WaitForGpuIdle);
+        if(Settings.Kernel is{ }Kernel){ Effects.EnsureWaves(Kernel,this.WaitForGpuIdle); }
         var ToPrevious=Matrix4x4.CreateTranslation(Settings.OriginMovedMeters);
         var MotionUsable=Settings.HasMotionBlur&&this.HasEffectHistory&&this.EffectHistoryFrame+1==(uint)this.FramesRendered&&float.IsFinite(Settings.OriginMovedMeters.LengthSquared());
         var FogUsable=Settings.HasVolumetricFog&&this.EnvironmentSettings.Fog is not null;
@@ -99,7 +100,7 @@ public sealed unsafe partial class StageRenderer {
     private void ApplyScreenEffects(StageScreenEffects Effects,in ScreenEffectSettings Settings,in Matrix4x4 ToPrevious,bool Fog,bool Motion,ref bool Continues){
         Effects.Record(this.CommandList,this.FrameIndex,(uint)this.FramesRendered,this.HdrColorBuffer,this.SceneDistanceBuffer,Settings,Fog,Motion,
             this.InvertibleViewProjection,ToPrevious*this.PreviousEffectViewProjection,this.CurrentCameraPosition,this.EnvironmentSettings.BloomIntensity,
-            this.EffectPicture(Settings.Flares?.Shape,RenderTextureColorSpace.Srgb),this.EffectPicture(Settings.Dirt?.Image,RenderTextureColorSpace.Srgb),Continues);
+            this.EffectPicture(Settings.Flares?.Shape,RenderTextureColorSpace.Srgb),this.EffectPicture(Settings.Dirt?.Image,RenderTextureColorSpace.Srgb),this.EffectPicture(Settings.Kernel?.Image,RenderTextureColorSpace.Srgb),this.MaterialTime.DeltaSeconds,Continues);
         Continues=true;
     }
     /// <summary>画面の効果と、周りの景色の光が読む画像を用意する。画像は、フレームを記録する前に作る。</summary>
@@ -108,6 +109,7 @@ public sealed unsafe partial class StageRenderer {
         if(this.EnvironmentSettings.Effects is not{ }Settings){ return; }
         if(Settings.Flares?.Shape is{ }Shape){ _=this.GetOrCreateMaterialTexture(Shape,RenderTextureColorSpace.Srgb); }
         if(Settings.Dirt?.Image is{ }Dirt){ _=this.GetOrCreateMaterialTexture(Dirt,RenderTextureColorSpace.Srgb); }
+        if(Settings.Kernel?.Image is{ }Kernel){ _=this.GetOrCreateMaterialTexture(Kernel,RenderTextureColorSpace.Srgb); }
         if(Settings.Tables is{ }Tables){
             _=this.GetOrCreateMaterialTexture(Tables.First,RenderTextureColorSpace.Linear);
             if(Tables.Second is{ }Second){ _=this.GetOrCreateMaterialTexture(Second,RenderTextureColorSpace.Linear); }
@@ -183,17 +185,25 @@ public sealed unsafe partial class StageRenderer {
                 ||this.BlendsWithScene(ObjectIndex)){ continue; }
             var World=this.ObjectTransforms[ObjectIndex];
             var Previous=this.PreviousObjectTransforms[ObjectIndex];
-            if(!Moved(World*ToPrevious,Previous)||!Matrix4x4.Invert(World,out var Inverse)){ continue; }
-            Table[this.MovedObjects.Count]=Inverse*Previous*this.PreviousEffectViewProjection;
+            if(!Moved(World*ToPrevious,Previous)&&!this.TryEarlierVertices(ObjectIndex,out _)){ continue; }
+            Table[this.MovedObjects.Count]=Previous*this.PreviousEffectViewProjection;
             this.MovedObjects.Add(ObjectIndex);
         }
         Effects.OpenMotion(this.CommandList);
         this.OpenEffectTarget(Effects.MotionTarget,this.Width,this.Height,StagePipelines.ObjectMotion);
         for(var Slot=0;Slot<this.MovedObjects.Count;Slot++){
-            // 骨で動く体も、体全体の動きだけでぼかす。
-            this.DrawPlainMesh(this.MovedObjects[Slot],(uint)Slot);
+            // 2 本目の頂点の列は、前のフレームの場所。形が変わらない物は、今の場所と同じ。
+            var ObjectIndex=this.MovedObjects[Slot];
+            if(!this.TryEarlierVertices(ObjectIndex,out var Earlier)){ Earlier=this.VertexBufferViews[this.ObjectMeshIndices[ObjectIndex]]; }
+            this.CommandList->IASetVertexBuffers(1,1,&Earlier);
+            this.DrawPlainMesh(ObjectIndex,(uint)Slot);
         }
         Effects.CloseMotion(this.CommandList);
+    }
+    /// <summary>骨・布・粒のように、このフレームで頂点が動いた物の、前のフレームの頂点の場所。</summary>
+    private bool TryEarlierVertices(int ObjectIndex,out D3D12_VERTEX_BUFFER_VIEW View){
+        var MeshIndex=this.ObjectMeshIndices[ObjectIndex];
+        return this.Skinning!.TryEarlier(MeshIndex,out View)||this.DynamicMeshes!.TryEarlier(MeshIndex,out View);
     }
     private static bool Moved(in Matrix4x4 First,in Matrix4x4 Second){
         var Difference=First-Second;

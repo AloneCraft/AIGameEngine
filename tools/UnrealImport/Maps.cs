@@ -173,8 +173,7 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
             if(Hidden){ Part.Visible=false; }
             Result.Parts.Add(Part);
         }
-        var Names=Result.Parts.Select(static Item=>Item.Name).ToHashSet(StringComparer.Ordinal);
-        var Root=Result.Parts.Find(Item=>Item.Parent is null||!Names.Contains(Item.Parent));
+        var Root=Part.RootOf(Result.Parts,Values);
         if(Root is null){ return Result; }
         Result.RootName=Root.Name;
         Root.Parent=null;

@@ -169,7 +169,7 @@ struct IntegrationResult
 };
 
 // 1本の ray に沿って単一散乱を積分します。有効時は多重散乱の近似も加えます。
-IntegrationResult IntegrateScatteredLuminance(float3 worldPos, float3 worldDir, float3 sunDir, bool ground, uint sampleCount, bool miePhaseRayleighPhase, bool multiScattering, float tMaxLimit)
+IntegrationResult IntegrateScatteredLuminance(float3 worldPos, float3 worldDir, float3 sunDir, bool ground, uint sampleCount, bool miePhaseRayleighPhase, bool multiScattering, float tMaxLimit, bool denseNear = false)
 {
     IntegrationResult result;
     result.Luminance = 0.0;
@@ -200,6 +200,14 @@ IntegrationResult IntegrateScatteredLuminance(float3 worldPos, float3 worldDir, 
     for (uint s = 0; s < sampleCount; s++)
     {
         float t = tMax * ((float)s + 0.3) / (float)sampleCount;
+        if (denseNear)
+        {
+            // 地面の近くほど濃いので、手前ほど区間を短くします（区間の端は距離の2乗で並びます）。
+            float start = (float)s / (float)sampleCount;
+            float end = ((float)s + 1.0) / (float)sampleCount;
+            dt = tMax * (end * end - start * start);
+            t = tMax * start * start + dt * 0.3;
+        }
         float3 p = worldPos + t * worldDir;
         MediumSample medium = SampleMedium(p);
         float3 sampleTransmittance = exp(-medium.Extinction * dt);
@@ -342,7 +350,7 @@ float3 ComputeSkyView(float2 uv)
     float3 sunDir = normalize(float3(sqrt(saturate(1.0 - sunZenithCosAngle * sunZenithCosAngle)), sunZenithCosAngle, 0.0));
     float viewZenithSinAngle = sqrt(saturate(1.0 - viewZenithCosAngle * viewZenithCosAngle));
     float3 worldDir = float3(viewZenithSinAngle * lightViewCosAngle, viewZenithCosAngle, viewZenithSinAngle * sqrt(saturate(1.0 - lightViewCosAngle * lightViewCosAngle)));
-    IntegrationResult r = IntegrateScatteredLuminance(worldPos, worldDir, sunDir, false, 30, true, true, 9000000.0);
+    IntegrationResult r = IntegrateScatteredLuminance(worldPos, worldDir, sunDir, false, 48, true, true, 9000000.0, true);
     return r.Luminance;
 }
 

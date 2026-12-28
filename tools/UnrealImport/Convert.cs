@@ -254,10 +254,14 @@ internal sealed class Convert(Source Source,Materials Materials){
         if(Morphs.Length>2&&File.GetLastWriteTimeUtc(Listed)>Time){ Time=File.GetLastWriteTimeUtc(Listed); }
         var Cloth=Path.ChangeExtension(From,Garments.Extension);
         if(File.Exists(Cloth)&&File.GetLastWriteTimeUtc(Cloth)>Time){ Time=File.GetLastWriteTimeUtc(Cloth); }
+        var Hidden=Path.ChangeExtension(From,Garments.HiddenExtension);
+        if(File.Exists(Hidden)&&File.GetLastWriteTimeUtc(Hidden)>Time){ Time=File.GetLastWriteTimeUtc(Hidden); }
         if(!Again&&File.Exists(To)&&File.GetLastWriteTimeUtc(To)==Time){ return; }
         var Bytes=File.ReadAllBytes(From);
         // 布になる部分は、布の部品が描く。
         if(File.Exists(Cloth)){ Bytes=Garments.Strip(Bytes,File.ReadAllBytes(Cloth)); }
+        // UE が描かない部分（布の計算だけに使う形など）も外す。
+        if(File.Exists(Hidden)){ Bytes=Garments.Strip(Bytes,File.ReadAllBytes(Hidden)); }
         Bytes=Glb.Tidy(Bytes,Morphs);
         Glb.Repair(Bytes);
         Directory.CreateDirectory(Path.GetDirectoryName(To)!);
@@ -303,7 +307,7 @@ internal sealed class Convert(Source Source,Materials Materials){
         if(Part.Instances is { } Instances){
             if(Instances.Length==0){ return; }
             var Path="Assets/置き方/"+UnrealImport.Source.Id(Key)+".cgeplaces";
-            this.Write(Path,Instances,Part.World);
+            this.Write(Path,Part.Spots());
             var Members=new JsonObject{ ["AssetPath"]=Asset,["PlacementsPath"]=Path };
             if(this.InstanceValues(Part,Instances.Length) is{ } Lines){
                 var Values="Assets/置き方/"+UnrealImport.Source.Id(Key)+".values.json";
@@ -377,10 +381,10 @@ internal sealed class Convert(Source Source,Materials Materials){
             return Name+"="+string.Join(',',Enumerable.Range(Index,Size).Select(Slot=>((float)Data.GetValueOrDefault(Place*Stride+Slot)).ToString("R",CultureInfo.InvariantCulture)));
         }).Where(static Item=>Item.Length>0)))];
     }
-    private void Write(string Path,Place[] Instances,Place World){
+    private void Write(string Path,Place[] Instances){
         var Bytes=new byte[Instances.Length*40];
         for(var Index=0;Index<Instances.Length;Index++){
-            var (Position,Rotation,Scale)=Instances[Index].RelativeTo(World).ToEngine();
+            var (Position,Rotation,Scale)=Instances[Index].ToEngine();
             var Slot=0;
             foreach(var Value in (IEnumerable<double>)[.. Position,.. Rotation,.. Scale]){
                 BinaryPrimitives.WriteSingleLittleEndian(Bytes.AsSpan(Index*40+Slot*4),(float)Value);
@@ -455,7 +459,9 @@ internal sealed class Convert(Source Source,Materials Materials){
         if(Units.Contains("LUMENS",StringComparison.Ordinal)){
             Candela=Intensity/Solid;
         } else if(Units.Contains("UNITLESS",StringComparison.Ordinal)){
+            // 「単位なし」の数に現実の意味は無く、UE で見える明るさが作者の決めた意味になる。UE は四角い光だけ 2 倍に出す。
             Candela=Intensity/625;
+            if(Part.Class=="RectLightComponent"){ Candela*=2; }
         } else if(Units.Contains("EV",StringComparison.Ordinal)){
             Candela=Math.Pow(2,Intensity-3);
         } else if(Units.Contains("NITS",StringComparison.Ordinal)){
@@ -485,17 +491,27 @@ internal sealed class Convert(Source Source,Materials Materials){
                 break;
             }
             default:
-                // UE の四角い光は、光度を面積の半分で割って輝度にする（FRectLightSceneProxy::GetLightShaderParameters）。
-                Result.Add(Lighting+"RectAreaLight",new(){ ["Color"]=Color,["Luminance"]=new JsonObject{ ["Nits"]=Place_(2*Candela/(Width*Height)) },
+                // 一様に光る面の輝度は、正面の光度÷面積。UE は実在の単位（カンデラなど）でも指定の 2 倍を出すが、合わせない。
+                Result.Add(Lighting+"RectAreaLight",new(){ ["Color"]=Color,["Luminance"]=new JsonObject{ ["Nits"]=Place_(Candela/(Width*Height)) },
                     ["Size"]=new JsonObject{ ["WidthMeters"]=Place_(Width),["HeightMeters"]=Place_(Height) },["Range"]=Range });
                 break;
         }
         if(Info.GetProperty("shadows").GetBoolean()){
             var Priority=(int)Math.Clamp(Candela,1,90);
-            if(Part.Class=="DirectionalLightComponent"){ Priority=100; }
+            if(Part.Class=="DirectionalLightComponent"){
+                Priority=100;
+                // 太陽の影は、UE の既定（仮想の影の地図と、太陽の見かけの大きさによるぼけ）にそろえる。
+                var Angle=Math.Clamp(UnrealText.Number(Part.Values.GetValueOrDefault("LightSourceAngle"),0.5357),0,10);
+                Result.Add(Lighting+"DirectionalShadowRendering",new(){ ["Mode"]="Virtual",["SoftShadows"]=Angle>0,["SourceAngularDiameterDegrees"]=Place_(Angle) });
+            }
             Result.Add(Lighting+"LightShadow",new(){ ["Priority"]=Priority });
         }
-        if(Intensity!=0){ Part.CandelaScale=Candela/Intensity; }
+        if(Intensity!=0){
+            Part.CandelaScale=Candela/Intensity;
+        }else if(Part.Class=="RectLightComponent"&&Units.Contains("UNITLESS",StringComparison.Ordinal)){
+            Part.CandelaScale=2.0/625;
+        }else{
+        }
         Result.Add(Lighting+"LightVisibility",new(){ ["Visible"]=Part.Visible });
     }
     /// <summary>黒体の色温度の色（明るさは 1 にそろえる）。</summary>
@@ -685,7 +701,23 @@ internal sealed class Convert(Source Source,Materials Materials){
                 return string.Create(CultureInfo.InvariantCulture,$"{Size},{Tint[0]},{Tint[1]},{Tint[2]}");
             }));
         }
-        if(Has("BloomMethod")&&Values.GetValueOrDefault("BloomMethod")=="BM_FFT"){ Source.Miss("後処理：画像の形でにじませる（BM_FFT）"); }
+        if(Has("BloomMethod")&&Values.GetValueOrDefault("BloomMethod")=="BM_FFT"){
+            Members["BloomMethod"]="Convolution";
+            var Kernel="";
+            if(Has("BloomConvolutionTexture")){ Kernel=UnrealImport.Source.Package(UnrealText.Reference(Values.GetValueOrDefault("BloomConvolutionTexture"))??""); }
+            if(Kernel.Length==0){ Kernel="/Engine/EngineMaterials/DefaultBloomKernel"; }
+            Members["BloomKernel"]=Source.TextureAsset(Kernel,"");
+            Number("BloomConvolutionSize","BloomKernelSize",1);
+            // 倍率は 2 つに分かれているが、掛けて使う。
+            double Factor(string Name){
+                if(!Has(Name)){ return 1; }
+                return UnrealText.Number(Values.GetValueOrDefault(Name),1);
+            }
+            Members["BloomKernelScatter"]=Place_(Factor("BloomConvolutionScatterDispersion")*Factor("BloomConvolutionIntensity"));
+            Number("BloomConvolutionPreFilterMin","BloomKernelBoostFrom",7);
+            Number("BloomConvolutionPreFilterMax","BloomKernelBoostLimit",15000);
+            Number("BloomConvolutionPreFilterMult","BloomKernelBoost",15);
+        }
         Number("AutoExposureLowPercent","AutoExposureLowPercent",10);
         Number("AutoExposureHighPercent","AutoExposureHighPercent",90);
         void Color(string Name,string Member,double Fallback){
@@ -729,12 +761,13 @@ internal sealed class Convert(Source Source,Materials Materials){
         Number("FilmGrainIntensity","FilmGrain",0);
         Number("MotionBlurAmount","MotionBlurAmount",0.5);
         Number("MotionBlurMax","MotionBlurMaximumPercent",5);
+        Number("MotionBlurTargetFPS","MotionBlurTargetFrameRate",30);
         Number("DepthOfFieldFocalDistance","FocusDistanceMeters",0,0.01);
         Number("DepthOfFieldFstop","ApertureFStop",4);
         Number("DepthOfFieldSensorWidth","SensorWidthMillimeters",24.576);
         Number("AmbientOcclusionIntensity","AmbientOcclusionIntensity",0.5);
         Number("AmbientOcclusionRadius","AmbientOcclusionRadiusMeters",200,0.01);
-        foreach(var Name in new[]{ "LumenSceneLightingQuality","LumenSceneDetail","LumenSceneLightingUpdateSpeed","LumenFinalGatherQuality","LumenFinalGatherLightingUpdateSpeed","LumenDiffuseColorBoost","LumenReflectionQuality","LumenSurfaceCacheResolution" }){ Number(Name,Name,1); }
+        foreach(var Name in new[]{ "LumenSceneLightingQuality","LumenSceneDetail","LumenSceneLightingUpdateSpeed","LumenFinalGatherQuality","LumenFinalGatherLightingUpdateSpeed","LumenDiffuseColorBoost","LumenReflectionQuality","LumenSurfaceCacheResolution","LumenAmbientOcclusionIntensity" }){ Number(Name,Name,1); }
         Number("LumenSkylightLeaking","LumenSkylightLeaking",0);
         if(Grading(Values,Has) is{ Length:>0 }Grades){ Members["ColorGrading"]=Grades; }
         if(Has("SceneColorTint")||Has("WhiteTemp")||Has("WhiteTint")){
@@ -809,9 +842,9 @@ internal sealed class Convert(Source Source,Materials Materials){
         "AutoExposureLowPercent","AutoExposureHighPercent","LensFlareIntensity","LensFlareTints","LensFlareTint","LensFlareThreshold","LensFlareBokehSize","LensFlareBokehShape",
         "BloomDirtMask","BloomDirtMaskIntensity","BloomDirtMaskTint","ColorGradingLUT","ColorGradingIntensity","ReflectionMethod","AmbientCubemapIntensity","AmbientCubemapTint",
         "AutoExposureMethod","AutoExposureApplyPhysicalCameraExposure","AutoExposureMinBrightness","AutoExposureMaxBrightness","HistogramLogMin","HistogramLogMax","AutoExposureBias","AutoExposureSpeedUp","AutoExposureSpeedDown","BloomIntensity",
-        "VignetteIntensity","SceneFringeIntensity","FilmGrainIntensity","MotionBlurAmount","MotionBlurMax","DepthOfFieldFocalDistance","DepthOfFieldFstop","DepthOfFieldSensorWidth","AmbientOcclusionIntensity",
+        "VignetteIntensity","SceneFringeIntensity","FilmGrainIntensity","MotionBlurAmount","MotionBlurMax","MotionBlurTargetFPS","DepthOfFieldFocalDistance","DepthOfFieldFstop","DepthOfFieldSensorWidth","AmbientOcclusionIntensity",
         "AmbientOcclusionRadius","LumenSceneLightingQuality","LumenSceneDetail","LumenSceneLightingUpdateSpeed","LumenFinalGatherQuality","LumenFinalGatherLightingUpdateSpeed","LumenDiffuseColorBoost",
-        "LumenReflectionQuality","LumenSurfaceCacheResolution","LumenSkylightLeaking","SceneColorTint","WhiteTemp","WhiteTint",
+        "LumenReflectionQuality","LumenSurfaceCacheResolution","LumenAmbientOcclusionIntensity","LumenSkylightLeaking","SceneColorTint","WhiteTemp","WhiteTint",
     };
     private static bool IsGrading(string Name)=>GradeLimits.Any(Limit=>Limit.Name==Name)||GradeKinds.Any(Kind=>Name.StartsWith(Kind,StringComparison.Ordinal)&&GradeAreas.Contains(Name[Kind.Length..]));
     /// <summary>この色温度（K）と、緑から紫への寄り（-1～1）の光を白に見せるために、線形の RGB に掛ける数。6500 と 0 で 1 になる。</summary>

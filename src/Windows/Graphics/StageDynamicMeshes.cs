@@ -23,6 +23,15 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
         public ID3D12Resource*ExtraUpload;
         public byte*ExtraMapped;
         public ulong ExtraAddress;
+        /// <summary>前のフレームの頂点の場所。動きのぶれだけが使う。渡されなければ空。</summary>
+        public Vector3[]Earlier=[];
+        public ID3D12Resource*EarlierUpload;
+        public byte*EarlierMapped;
+        public ulong EarlierAddress;
+        /// <summary>前に <see cref="Record"/> を呼んでから、頂点が動いたか。</summary>
+        public bool Moved;
+        /// <summary>このフレームで動いたか。</summary>
+        public bool Moving;
     }
     private readonly Dictionary<int,Entry>Meshes=[];
     internal bool IsDynamic(int MeshIndex)=>this.Meshes.ContainsKey(MeshIndex);
@@ -31,12 +40,38 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
         if(this.Meshes.TryGetValue(MeshIndex,out var Mesh)){ return Mesh.ExtraAddress; }
         return 0;
     }
-    /// <summary>頂点を替える。数はメッシュの頂点の数と同じ。<paramref name="Extras"/> は、空なら前のまま。数は毎回同じにする。</summary>
-    internal (Vector3 Minimum,Vector3 Maximum)Set(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras){
-        if(!this.Meshes.TryGetValue(MeshIndex,out var Mesh)){
+    /// <summary>このフレームで動いたメッシュの、前のフレームの頂点の場所。動いていないか、前の場所が分からなければ false。</summary>
+    internal bool TryEarlier(int MeshIndex,out D3D12_VERTEX_BUFFER_VIEW View){
+        View=default;
+        if(!this.Meshes.TryGetValue(MeshIndex,out var Mesh)||!Mesh.Moving){ return false; }
+        View=new(){ BufferLocation=Mesh.EarlierAddress,StrideInBytes=(uint)sizeof(Vector3),SizeInBytes=(uint)(Mesh.Earlier.Length*sizeof(Vector3)) };
+        return true;
+    }
+    /// <summary>
+    /// 頂点を替える。数はメッシュの頂点の数と同じ。<paramref name="Extras"/> は、空なら前のまま。数は毎回同じにする。
+    /// 動きのぶれのため、前のフレームの場所を <paramref name="Earlier"/> で渡せる。頂点の順が変わらない形なら、代わりに <paramref name="KeepsOrder"/> を真にする。
+    /// </summary>
+    internal (Vector3 Minimum,Vector3 Maximum)Set(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras,ReadOnlySpan<Vector3>Earlier,bool KeepsOrder){
+        var Known=this.Meshes.TryGetValue(MeshIndex,out var Mesh);
+        if(Mesh is null){
             Mesh=new(){ Vertices=new StageDynamicVertex[Vertices.Length] };
             Mesh.Upload=this.CreateRing((ulong)Vertices.Length*(ulong)sizeof(StageDynamicVertex),out Mesh.Mapped);
             this.Meshes.Add(MeshIndex,Mesh);
+        }
+        if(!Earlier.IsEmpty||KeepsOrder&&Known){
+            if(Mesh.EarlierUpload==null){
+                Mesh.Earlier=new Vector3[Vertices.Length];
+                Mesh.EarlierUpload=this.CreateRing((ulong)Vertices.Length*(ulong)sizeof(Vector3),out Mesh.EarlierMapped);
+            }
+            if(!Earlier.IsEmpty){
+                Earlier.CopyTo(Mesh.Earlier);
+            }else if(!Mesh.Moved){
+                // 1 フレームに何度替えても、前に描いた場所を残す。
+                for(var Index=0;Index<Mesh.Earlier.Length;Index++){ Mesh.Earlier[Index]=Mesh.Vertices[Index].Position; }
+            }
+            Mesh.Moved=true;
+        }else{
+            Mesh.Moved=false;
         }
         Vertices.CopyTo(Mesh.Vertices);
         if(!Extras.IsEmpty){
@@ -81,6 +116,12 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
                 if(Mesh.ExtraUpload!=null){ Mesh.Extras.CopyTo(new Span<StageVertexExtra>(Mesh.ExtraMapped+ExtraOffset,Mesh.Extras.Length)); }
             }
             if(Mesh.ExtraUpload!=null){ Mesh.ExtraAddress=Mesh.ExtraUpload->GetGPUVirtualAddress()+ExtraOffset; }
+            (Mesh.Moving,Mesh.Moved)=(Mesh.Moved,false);
+            if(Mesh.Moving){
+                var EarlierOffset=(ulong)Mesh.Earlier.Length*(ulong)sizeof(Vector3)*FrameIndex;
+                Mesh.Earlier.CopyTo(new Span<Vector3>(Mesh.EarlierMapped+EarlierOffset,Mesh.Earlier.Length));
+                Mesh.EarlierAddress=Mesh.EarlierUpload->GetGPUVirtualAddress()+EarlierOffset;
+            }
             Use(MeshIndex,Mesh.Upload->GetGPUVirtualAddress()+Offset);
         }
     }
@@ -89,6 +130,7 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
         if(!this.Meshes.Remove(MeshIndex,out var Mesh)){ return; }
         Retire((nint)Mesh.Upload);
         if(Mesh.ExtraUpload!=null){ Retire((nint)Mesh.ExtraUpload); }
+        if(Mesh.EarlierUpload!=null){ Retire((nint)Mesh.EarlierUpload); }
     }
     public void Dispose(){
         this.Release();
@@ -98,6 +140,7 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
         foreach(var Mesh in this.Meshes.Values){
             _=Mesh.Upload->Release();
             if(Mesh.ExtraUpload!=null){ _=Mesh.ExtraUpload->Release(); }
+            if(Mesh.EarlierUpload!=null){ _=Mesh.EarlierUpload->Release(); }
         }
     }
 }
