@@ -29,10 +29,9 @@ public sealed partial class StudioPage {
     private static bool HasRoom{
         get{
             var Now=GC.GetGCMemoryInfo();
-            // 一度も回収していない間は 0 になる。
+            // 初回 GC 前は TotalAvailableMemoryBytes が 0 になるため、強制 GC は走らせず実行可として扱う。
             if(Now.TotalAvailableMemoryBytes==0){
-                GC.Collect(0);
-                Now=GC.GetGCMemoryInfo();
+                return true;
             }
             return Now.TotalAvailableMemoryBytes-Now.MemoryLoadBytes>RoomToPrepare;
         }

@@ -128,6 +128,13 @@ internal static class SceneGizmoOverlay {
             if(Index<Target.Children.Count){Target.Children[Index].Visibility=Visibility.Collapsed;}
         }
     }
+    private static readonly Dictionary<uint,SolidColorBrush> BrushCache=new();
+    private static SolidColorBrush CachedBrush(uint Rgb){
+        if(BrushCache.TryGetValue(Rgb,out var Cached)){return Cached;}
+        var Created=new SolidColorBrush(Windows.UI.Color.FromArgb(255,(byte)(Rgb>>16),(byte)(Rgb>>8),(byte)Rgb));
+        BrushCache[Rgb]=Created;
+        return Created;
+    }
     /// <summary>暗い縁を付けた文字を、中心をそろえて置く。</summary>
     internal static void Put(Canvas Target,int Index,string Text,Windows.Foundation.Point Place,double Size,uint Rgb){
         while(Target.Children.Count<=Index){
@@ -146,8 +153,9 @@ internal static class SceneGizmoOverlay {
             var Part=(TextBlock)Shown.Children[Layer];
             Part.Text=Text;
             Part.FontSize=Size;
-            var Ink=Layer<4?0x0B0A0F:Rgb;
-            Part.Foreground=new SolidColorBrush(Windows.UI.Color.FromArgb(255,(byte)(Ink>>16),(byte)(Ink>>8),(byte)Ink));
+            uint Ink=Rgb;
+            if(Layer<4){Ink=0x0B0A0F;}
+            Part.Foreground=CachedBrush(Ink);
         }
         Canvas.SetLeft(Shown,Place.X);
         Canvas.SetTop(Shown,Place.Y);

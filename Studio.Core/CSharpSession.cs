@@ -70,25 +70,35 @@ internal sealed class CSharpSession:IDisposable{
             finally{if(!Restore.HasExited){Restore.Kill(true);await Restore.WaitForExitAsync().ConfigureAwait(false);}}
             if(Restore.ExitCode!=0){throw new IOException("参照の復元に失敗しました。 "+await Log+await Errors);}
         }
-        var Folder=new{uri=UriOf(this.Root),name=Path.GetFileName(this.Root)};
-        var Result=await this.Request("initialize",new{processId=Environment.ProcessId,rootUri=Folder.uri,workspaceFolders=new[]{Folder},
-            capabilities=new{window=new{workDoneProgress=true},general=new{positionEncodings=new[]{"utf-16"}},workspace=new{configuration=true,workspaceFolders=true,workspaceEdit=new{documentChanges=true}},
-                textDocument=new{semanticTokens=new{requests=new{full=true},formats=new[]{"relative"},tokenModifiers=Array.Empty<string>(),
-                    tokenTypes=new[]{"namespace","type","class","enum","interface","struct","typeParameter","parameter","variable","property","enumMember","event","function","method","macro","keyword","modifier","comment","string","number","regexp","operator"}},
-                    hover=new{contentFormat=new[]{"plaintext","markdown"}},completion=new{completionItem=new{snippetSupport=false,resolveSupport=new{properties=new[]{"additionalTextEdits","textEdit","documentation"}}}},
-                    codeAction=new{codeActionLiteralSupport=new{codeActionKind=new{valueSet=new[]{"quickfix","refactor"}}},resolveSupport=new{properties=new[]{"edit"}}},
-                    diagnostic=new{dynamicRegistration=false},publishDiagnostics=new{relatedInformation=true}}},initializationOptions=new{csharp=new{analyzersEnabled=true}}},this.Lifetime.Token).ConfigureAwait(false);
+        var Folder=new LspWorkspaceFolder(UriOf(this.Root),Path.GetFileName(this.Root));
+        var Capabilities=new LspClientCapabilities(
+            new LspWindowCapabilities(WorkDoneProgress:true),
+            new LspGeneralCapabilities(["utf-16"]),
+            new LspWorkspaceCapabilities(Configuration:true,WorkspaceFolders:true,new LspWorkspaceEditCapabilities(DocumentChanges:true)),
+            new LspTextDocumentCapabilities(
+                new LspSemanticTokensCapabilities(
+                    new LspSemanticTokensRequests(Full:true),
+                    ["relative"],
+                    Array.Empty<string>(),
+                    ["namespace","type","class","enum","interface","struct","typeParameter","parameter","variable","property","enumMember","event","function","method","macro","keyword","modifier","comment","string","number","regexp","operator"]),
+                new LspHoverCapabilities(["plaintext","markdown"]),
+                new LspCompletionCapabilities(new LspCompletionItemCapabilities(SnippetSupport:false,new LspResolveSupport(["additionalTextEdits","textEdit","documentation"]))),
+                new LspCodeActionCapabilities(new LspCodeActionLiteralSupport(new LspCodeActionKindSupport(["quickfix","refactor"])),new LspResolveSupport(["edit"])),
+                new LspDiagnosticCapabilities(DynamicRegistration:false),
+                new LspPublishDiagnosticsCapabilities(RelatedInformation:true)));
+        var InitParams=new LspInitializeParams(Environment.ProcessId,Folder.Uri,[Folder],Capabilities,new LspInitializationOptions(new LspCSharpConfiguration(AnalyzersEnabled:true)));
+        var Result=await this.Request("initialize",InitParams,this.Lifetime.Token).ConfigureAwait(false);
         this.PullDiagnostics=Result.GetProperty("capabilities").TryGetProperty("diagnosticProvider",out var D)&&D.ValueKind is JsonValueKind.Object or JsonValueKind.True;
         if(Result.GetProperty("capabilities").TryGetProperty("semanticTokensProvider",out var Tokens)){
             this.TokenTypes=Tokens.GetProperty("legend").GetProperty("tokenTypes").EnumerateArray().Select(Item=>Item.GetString()!).ToArray();
         }
-        await this.Notify("initialized",new{}).ConfigureAwait(false);
+        await this.Notify("initialized",new LspEmptyParams()).ConfigureAwait(false);
     }
     internal async Task Notify(string Method,object Parameters){
-        await this.Write(new{jsonrpc="2.0",method=Method,@params=Parameters}).ConfigureAwait(false);
+        await this.Write(new LspNotificationMessage("2.0",Method,Parameters)).ConfigureAwait(false);
         if(Method=="textDocument/didOpen"&&!this.WorkspaceLoaded.Task.IsCompleted){
             var Document=JsonSerializer.SerializeToElement(Parameters).GetProperty("textDocument");
-            await this.Request("textDocument/documentSymbol",new{textDocument=new{uri=Document.GetProperty("uri").GetString()}},this.Lifetime.Token).ConfigureAwait(false);
+            await this.Request("textDocument/documentSymbol",new LspDocumentSymbolParams(new LspTextDocumentIdentifier(Document.GetProperty("uri").GetString())),this.Lifetime.Token).ConfigureAwait(false);
             await this.WorkspaceLoaded.Task.WaitAsync(TimeSpan.FromMinutes(3),this.Lifetime.Token).ConfigureAwait(false);
         }
     }
@@ -99,10 +109,10 @@ internal sealed class CSharpSession:IDisposable{
         var Reply=new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
         this.Pending[Id]=Reply;
         try{
-            await this.Write(new{jsonrpc="2.0",id=Id,method=Method,@params=Parameters}).ConfigureAwait(false);
+            await this.Write(new LspRequestMessage("2.0",Id,Method,Parameters)).ConfigureAwait(false);
             return await Reply.Task.WaitAsync(Limit.Token).ConfigureAwait(false);
         }catch(OperationCanceledException)when(!this.Lifetime.IsCancellationRequested){
-            await this.Notify("$/cancelRequest",new{id=Id}).ConfigureAwait(false);
+            await this.Notify("$/cancelRequest",new LspCancelParams(Id)).ConfigureAwait(false);
             throw;
         }finally{this.Pending.TryRemove(Id,out _);}
     }
@@ -150,11 +160,11 @@ internal sealed class CSharpSession:IDisposable{
                     }
                     if(Data.TryGetProperty("id",out var ServerId)){
                         object? Result=Method.GetString() switch{
-                            "workspace/workspaceFolders"=>new[]{new{uri=UriOf(this.Root),name=Path.GetFileName(this.Root)}},
+                            "workspace/workspaceFolders"=>new[]{new LspWorkspaceFolder(UriOf(this.Root),Path.GetFileName(this.Root))},
                             "workspace/configuration"=>Data.GetProperty("params").GetProperty("items").EnumerateArray().Select(I=>
-                                I.TryGetProperty("section",out var Section)&&Section.GetString()=="csharp"?(object?)new{analyzersEnabled=true}:null).ToArray(),
+                                I.TryGetProperty("section",out var Section)&&Section.GetString()=="csharp"?(object?)new LspCSharpConfiguration(AnalyzersEnabled:true):null).ToArray(),
                             _=>null};
-                        await this.Write(new{jsonrpc="2.0",id=ServerId,result=Result}).ConfigureAwait(false);
+                        await this.Write(new LspResponseMessage("2.0",ServerId,Result)).ConfigureAwait(false);
                     }
                 }else if(Data.TryGetProperty("id",out var Id)&&Id.TryGetInt32(out var Key)&&this.Pending.TryGetValue(Key,out var Tcs)){
                     if(Data.TryGetProperty("error",out var Error)){Tcs.TrySetException(new InvalidOperationException(Error.GetProperty("message").GetString()));}
@@ -166,10 +176,10 @@ internal sealed class CSharpSession:IDisposable{
             this.Lifetime.Cancel();
         }
     }
-    internal static object Position(string Text,int Cursor){
+    internal static LspPosition Position(string Text,int Cursor){
         var Start=0;var Line=0;
         for(var I=0;I<Cursor;I++){if(Text[I]=='\n'){Start=I+1;Line++;}else if(Text[I]=='\r'&&(I+1==Text.Length||Text[I+1]!='\n')){Start=I+1;Line++;}}
-        return new{line=Line,character=Cursor-Start};
+        return new LspPosition(Line,Cursor-Start);
     }
     internal static int Offset(string Text,JsonElement Position){
         var Line=Position.GetProperty("line").GetInt32();var Column=Position.GetProperty("character").GetInt32();int Start=0;

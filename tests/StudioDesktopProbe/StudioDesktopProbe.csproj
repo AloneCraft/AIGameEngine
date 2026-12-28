@@ -5,7 +5,6 @@
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Studio.Desktop/CSharpSession.cs" Link="CSharpSession.cs" />
     <ProjectReference Include="../../src/Runtime.Core/Runtime.Core.csproj" />
     <ProjectReference Include="../../Studio.Core/Studio.Core.csproj" />
     <ProjectReference Include="../../Studio.Desktop/Studio.Desktop.csproj" />

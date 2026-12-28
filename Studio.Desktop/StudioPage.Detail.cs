@@ -433,16 +433,23 @@ public sealed partial class StudioPage {
 
     // ---- 宣言のあるファイル ----
 
+    private static readonly Dictionary<string,Regex> ComponentDeclarationRegexCache=new(StringComparer.Ordinal);
+    private static Regex ComponentDeclarationRegex(string SimpleName){
+        if(ComponentDeclarationRegexCache.TryGetValue(SimpleName,out var Cached)){return Cached;}
+        var Created=new Regex(@"\b(?:struct|class|record)\s+"+Regex.Escape(SimpleName)+@"\b",RegexOptions.CultureInvariant,TimeSpan.FromSeconds(1));
+        ComponentDeclarationRegexCache[SimpleName]=Created;
+        return Created;
+    }
     /// <summary>ゲームの中で部品を宣言しているファイル。エンジンの部品なら null。</summary>
     private string? ComponentSource(string Type){
         if(Type.StartsWith("AIGameEngine.",StringComparison.Ordinal)||this.Game is not { } Game){return null;}
         if(this.ComponentSources.TryGetValue(Type,out var Known)){return Known;}
-        var Declared=new Regex(@"\b(?:struct|class|record)\s+"+Regex.Escape(Type[(Type.LastIndexOf('.')+1)..])+@"\b");
+        var Declared=ComponentDeclarationRegex(Type[(Type.LastIndexOf('.')+1)..]);
         string? Found=null;
         foreach(var Name in this.LibraryFiles.Where(Name=>Name.EndsWith(".cs",StringComparison.OrdinalIgnoreCase))){
             try{
                 if(!Declared.IsMatch(this.Workspace.Read(Game,Name).Text)){continue;}
-            }catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException){continue;}
+            }catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException or RegexMatchTimeoutException){continue;}
             Found=Name;
             break;
         }
