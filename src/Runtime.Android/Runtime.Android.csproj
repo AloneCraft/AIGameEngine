@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <RootNamespace>CSharpGameEngine.Runtime.Android</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <CgeNumericProfileProject>true</CgeNumericProfileProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Runtime.Core\Runtime.Core.csproj" />
+  </ItemGroup>
+</Project>

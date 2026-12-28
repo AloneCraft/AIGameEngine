@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Studio.Desktop/CSharpSession.cs" Link="CSharpSession.cs" />
-    <Compile Include="../../src/Runtime/Portable/PortableInput.cs" Link="PortableInput.cs" />
+    <ProjectReference Include="../../src/Runtime.Core/Runtime.Core.csproj" />
     <ProjectReference Include="../../Studio.Core/Studio.Core.csproj" />
     <ProjectReference Include="../../Studio.Desktop/Studio.Desktop.csproj" />
     <PackageReference Include="Uno.WinUI.Runtime.Headless" Version="7.0.65" />

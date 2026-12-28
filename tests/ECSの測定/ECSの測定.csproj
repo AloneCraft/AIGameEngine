@@ -35,7 +35,6 @@
     <!-- 実行時の部品のうち Simulation だけを使う。 -->
     <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
   </PropertyGroup>
-  <Import Project="..\..\src\Runtime\Runtime.projitems" Label="Shared" />
 
   <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
 </Project>

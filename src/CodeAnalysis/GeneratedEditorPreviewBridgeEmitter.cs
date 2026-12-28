@@ -192,7 +192,7 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("        global::CSharpGameEngine.Entities.ContentRoot.Use(ContentDirectory);");
         Lines.Add($"        var Host = new {Host}();");
         Lines.Add("        try {");
-        Lines.Add("            Host.UseExternalSurface(Surface, Width, Height, new global::CSharpGameEngine.Graphics.D3D12.GraphicsDeviceOptions { UseWarp = UseWarp });");
+        Lines.Add("            Host.UseExternalSurface(Surface, Width, Height, UseWarp);");
         Lines.Add("            ViewState = Host.CreateState();");
         Lines.Add("            ViewSystems = default;");
         Lines.Add("            bool Matched = SceneName is null;");

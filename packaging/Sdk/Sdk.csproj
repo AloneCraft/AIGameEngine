@@ -56,7 +56,13 @@
          over the other None items and packed copies under their folders (src\<module>\win-x64\ in 0.1.15). -->
     <None Include="$(CgeRepositoryRoot)plugins\**\*" Exclude="$(CgeRepositoryRoot)plugins\**\bin\**;$(CgeRepositoryRoot)plugins\**\obj\**" Pack="true" PackagePath="plugins\" />
     <None Include="$(CgeRepositoryRoot)src\Entities\*.cs" Pack="true" PackagePath="src\Entities\" />
-    <None Include="$(CgeRepositoryRoot)src\Runtime\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime\**\bin\**;$(CgeRepositoryRoot)src\Runtime\**\obj\**" Pack="true" PackagePath="src\Runtime\" />
+    <None Include="$(CgeRepositoryRoot)src\Physics\**\*" Exclude="$(CgeRepositoryRoot)src\Physics\**\bin\**;$(CgeRepositoryRoot)src\Physics\**\obj\**" Pack="true" PackagePath="src\Physics\" />
+    <None Include="$(CgeRepositoryRoot)src\Effects\**\*" Exclude="$(CgeRepositoryRoot)src\Effects\**\bin\**;$(CgeRepositoryRoot)src\Effects\**\obj\**" Pack="true" PackagePath="src\Effects\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Ui\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Ui\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Ui\**\obj\**" Pack="true" PackagePath="src\Runtime.Ui\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Core\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Core\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Core\**\obj\**" Pack="true" PackagePath="src\Runtime.Core\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Windows\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Windows\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Windows\**\obj\**" Pack="true" PackagePath="src\Runtime.Windows\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Android\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Android\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Android\**\obj\**" Pack="true" PackagePath="src\Runtime.Android\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Browser\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Browser\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Browser\**\obj\**" Pack="true" PackagePath="src\Runtime.Browser\" />
     <None Include="$(CgeRepositoryRoot)assets\Fonts\*" Pack="true" PackagePath="assets\Fonts\" />
     <None Include="$(CgeRepositoryRoot)assets\Shaders\*.cgeshadergraph;$(CgeRepositoryRoot)assets\Shaders\*.cgesubgraph;$(CgeRepositoryRoot)assets\Shaders\**\*.hlsl;$(CgeRepositoryRoot)assets\Shaders\**\*.hlsli" Pack="true" PackagePath="assets\Shaders\" />
   </ItemGroup>

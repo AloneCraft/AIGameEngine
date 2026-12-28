@@ -9,7 +9,7 @@ internal static class StandaloneEngineEmitter {
     internal const string SpacePrefix="global::CSharpGameEngine.Numerics.Space<";
     internal const string GameTransformMetadataName="CSharpGameEngine.Entities.Transform";
 
-    internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry,bool Hosted){
+    internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry,bool Hosted,bool RegisterWithBrowser=false){
         var CoordinateComponents=Registry.ComponentsByIndex.Where(static Component=>
             Component.TypeFullyQualifiedName.StartsWith(SpacePrefix,StringComparison.Ordinal)&&
             (Component.TypeFullyQualifiedName.EndsWith(">.Position",StringComparison.Ordinal)||
@@ -130,6 +130,23 @@ internal static class StandaloneEngineEmitter {
             ]);
         }
         Lines.Add("}");
+        if(Hosted&&RegisterWithBrowser){
+            Lines.AddRange([
+                "[global::System.Runtime.Versioning.SupportedOSPlatform(\"browser\")]",
+                "internal sealed class GeneratedBrowserEngineLoop:global::CSharpGameEngine.Runtime.Browser.IBrowserEngineLoop {",
+                "    private readonly Engine<global::CSharpGameEngine.Numerics.LogicalScalar> Inner;",
+                "    internal GeneratedBrowserEngineLoop(global::CSharpGameEngine.Runtime.Windows.EngineHost Host) {",
+                "        this.Inner = new(Host);",
+                $"        this.Inner.World.Create(new {GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName}());",
+                "    }",
+                "    public bool IsEnabled => this.Inner.IsEnabled;",
+                "    public void Update(long ElapsedCounter, long CounterFrequency) => this.Inner.Update(ElapsedCounter, CounterFrequency);",
+                "    public void Dispose() => this.Inner.Dispose();",
+                "    [global::System.Runtime.CompilerServices.ModuleInitializer]",
+                "    internal static void RegisterWithBrowser() => global::CSharpGameEngine.Runtime.Browser.BrowserGame.RegisterSessionFactory(static Host => new GeneratedBrowserEngineLoop(Host), typeof(GeneratedBrowserEngineLoop).Assembly);",
+                "}",
+            ]);
+        }
         Context.AddSource("GameSystem.Engine.g.cs",SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
     }
 

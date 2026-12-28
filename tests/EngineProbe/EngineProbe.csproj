@@ -14,9 +14,6 @@
     <Using Include="CSharpGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
-    <!-- 重力を使うキャラクター、乗り物、粒子の計算も、同じ場面で確かめる。 -->
-    <Compile Include="..\..\src\Runtime\Character\CharacterMotor.cs;..\..\src\Runtime\Character\CharacterTilt.cs;..\..\src\Runtime\Character\CharacterComponents.cs" Link="Character\%(Filename)%(Extension)" />
-    <Compile Include="..\..\src\Runtime\Windows\ParticleSimulation.cs" Link="Windows\%(Filename)%(Extension)" />
     <Compile Include="..\..\plugins\Vehicles\Runtime\VehicleChaos.cs;..\..\plugins\Vehicles\Runtime\VehicleComponents.cs;..\..\plugins\Vehicles\Runtime\VehicleMotor.cs;..\..\plugins\Vehicles\Runtime\VehicleSetup.cs" Link="Vehicles\%(Filename)%(Extension)" />
     <Compile Include="..\StudioDesktopProbe\ChildProcessJob.cs" Link="ChildProcessJob.cs" />
     <!-- 画像を区画に詰める変換の測定。 -->
@@ -24,12 +21,12 @@
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Entities\Entities.csproj" />
     <ProjectReference Include="..\..\src\Physics\Physics.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Core\Runtime.Core.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\src\World\World.csproj" />
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
-  <Import Project="..\..\src\Runtime\Runtime.projitems" Label="Shared" />
   <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
 </Project>

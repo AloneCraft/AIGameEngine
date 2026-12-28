@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CSharpGameEngine.Runtime.Windows</RootNamespace>
+    <CgeNumericProfileProject>true</CgeNumericProfileProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="CSharpGameEngine.Numerics" />
+    <InternalsVisibleTo Include="Runtime.Core" />
+    <InternalsVisibleTo Include="ECSのテスト" />
+    <InternalsVisibleTo Include="生成器のテスト" />
+    <InternalsVisibleTo Include="UiMenuProbe" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\Entities\Entities.csproj" />
+    <ProjectReference Include="..\Engine\Engine.csproj" />
+  </ItemGroup>
+</Project>

@@ -41,25 +41,37 @@ internal static class EffectSystemEmitter {
 
     internal static Output?Transform(GeneratorAttributeSyntaxContext Context,CancellationToken Token){
         var Compilation=Context.SemanticModel.Compilation;
+        if(IsMarkedSystemLibrary(Compilation)){ return null; }
+        var Options=(CSharpParseOptions)Context.TargetNode.SyntaxTree.Options;
+        return TransformSymbol(Compilation,(INamedTypeSymbol)Context.TargetSymbol,Options,Token);
+    }
+
+    internal static Output?TransformSymbol(Compilation Compilation,INamedTypeSymbol Effect,CSharpParseOptions?Options,CancellationToken Token){
         // 効果を動かす部品を入れていないプロジェクトでは、何も作らない。
         if(Compilation.GetTypeByMetadataName(ServerMetadataName) is null){ return null; }
-        var Effect=(INamedTypeSymbol)Context.TargetSymbol;
         var Name=Effect.ToDisplayString();
         var Result=KernelTranslator.Translate(Compilation,Effect,null,Token);
+        var ReportLocation=Effect.Locations.Length>0&&Effect.Locations[0].IsInSource?Effect.Locations[0]:Location.None;
         if(Result.Program is not { } Program){ return new(Name,string.Empty,Result.Diagnostics,[]); }
         if(Program.Particles is not { } Particles||Effect.ContainingType is not null||Effect.IsGenericType){
-            return new(Name,string.Empty,[Diagnostic.Create(KernelDiagnostics.StageShape,Effect.Locations[0],Effect.Name,"write it outside other types, and add a public static method with [EffectBirth] that creates particles")],[]);
+            return new(Name,string.Empty,[Diagnostic.Create(KernelDiagnostics.StageShape,ReportLocation,Effect.Name,"write it outside other types, and add a public static method with [EffectBirth] that creates particles")],[]);
         }
         var Writer=new Emission(Compilation,Effect,Program,Particles);
         var Source=Writer.Write();
-        var Options=(CSharpParseOptions)Context.TargetNode.SyntaxTree.Options;
+        Options??=Compilation.SyntaxTrees.FirstOrDefault()?.Options as CSharpParseOptions??new CSharpParseOptions(LanguageVersion.Preview);
         var Tree=CSharpSyntaxTree.ParseText(Source,Options,cancellationToken:Token);
         var Extended=Compilation.AddSyntaxTrees(Tree);
         var Prefix=string.Empty;
         if(!Effect.ContainingNamespace.IsGlobalNamespace){ Prefix=Effect.ContainingNamespace.ToDisplayString()+"."; }
         // 作ったソースの中の位置は、エラーの場所として使えない。効果の宣言の位置に置き換える。
-        var Systems=Writer.Systems.Select(System=>GameSystemAnalyzer.Analyze(Extended.GetTypeByMetadataName(Prefix+System)!,Extended,Token).At(Effect.Locations[0])).ToImmutableArray();
+        var Systems=Writer.Systems.Select(System=>GameSystemAnalyzer.Analyze(Extended.GetTypeByMetadataName(Prefix+System)!,Extended,Token).At(ReportLocation)).ToImmutableArray();
         return new(Name,Source,[],Systems);
+    }
+
+    private static bool IsMarkedSystemLibrary(Compilation Compilation){
+        var AttributeType=Compilation.GetTypeByMetadataName(ExternalSystemCollector.SystemAssemblyAttributeMetadataName);
+        return AttributeType is not null&&Compilation.Assembly.GetAttributes().Any(Attribute=>
+            SymbolEqualityComparer.Default.Equals(Attribute.AttributeClass,AttributeType));
     }
 
     internal static void Emit(SourceProductionContext Context,Output Output){

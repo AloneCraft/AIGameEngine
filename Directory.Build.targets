@@ -11,6 +11,7 @@
     <CompilerVisibleProperty Include="CgeGenerateEcs" />
     <CompilerVisibleProperty Include="CgeRuntimeSimulationOnly" />
     <CompilerVisibleProperty Include="CgeDiscoverExternalSystems" />
+    <CompilerVisibleProperty Include="CgeExternalSystemAssemblies" />
   </ItemGroup>
 
   <PropertyGroup>

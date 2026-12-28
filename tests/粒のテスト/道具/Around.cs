@@ -60,12 +60,14 @@ namespace CSharpGameEngine.Effects.Tests {
     }
 }
 
-namespace CSharpGameEngine.Effects {
+namespace CSharpGameEngine.Effects.Tests {
     [SystemPhase(SystemPhase.PostPhysics)]
-    internal struct EffectSceneBegin:IWorldSystem {
+    [RunsAfter(typeof(EffectSceneBegin))]
+    [RunsBefore(typeof(EffectSceneReady))]
+    internal struct AroundSceneBegin:IWorldSystem {
         public void Update(EffectServer Effects,in State State){
             var Around=Tests.Around.Current;
-            Effects.Scene.Begin(Around,State.FixedTick,State.FixedTickRate);
+            Effects.Scene.SetSurroundings(Around);
             if(Around is null){ return; }
             foreach(var Wind in Around.Winds){ Effects.Scene.Add(Wind); }
             foreach(var Water in Around.Waters){ Effects.Scene.Add(Water); }

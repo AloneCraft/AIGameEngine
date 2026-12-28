@@ -23,6 +23,10 @@
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Entities\Entities.csproj" />
     <ProjectReference Include="..\..\src\Physics\Physics.csproj" />
+    <ProjectReference Include="..\..\src\Effects\Effects.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Ui\Runtime.Ui.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Core\Runtime.Core.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Browser\Runtime.Browser.csproj" />
     <ProjectReference Include="..\..\src\World\World.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
@@ -31,8 +35,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\..\src\Runtime\Behaviour\BehaviorGraph.cs" LogicalName="Behaviour/BehaviorGraph.cs" />
-    <!-- エンジンの標準のシステム。対象の環境ごとに、実行順を確かめる。 -->
-    <EmbeddedResource Include="..\..\src\Runtime\**\*.cs" Exclude="..\..\src\Runtime\Behaviour\BehaviorGraph.cs" LogicalName="Runtime/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\src\Runtime.Core\Behaviour\BehaviorGraph.cs" LogicalName="Behaviour/BehaviorGraph.cs" />
   </ItemGroup>
 </Project>

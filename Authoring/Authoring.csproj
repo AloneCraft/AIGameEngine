@@ -6,7 +6,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- 効果の C# を、段とブロックの図として読む。部品の一覧は、エンジンのソースから作る。 -->
-    <EmbeddedResource Include="../src/Runtime/Effects/Motion.cs" LogicalName="Motion.cs" />
+    <EmbeddedResource Include="../src/Effects/Motion.cs" LogicalName="Motion.cs" />
   </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="AuthoringTests;Studio.Core;StudioDesktopProbe;PlayLatencyProbe" /></ItemGroup>
   <ItemGroup><PackageReference Include="Microsoft.CodeAnalysis.CSharp" /></ItemGroup>

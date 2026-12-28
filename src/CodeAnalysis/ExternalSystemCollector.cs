@@ -12,19 +12,35 @@ namespace CSharpGameEngine.CodeAnalysis;
 internal readonly struct ExternalEcsDiscovery(
     ImmutableArray<GameSystemResult>Systems,
     ImmutableArray<SceneRuntimeComponentPair>RuntimeComponentPairs,
-    ImmutableArray<string>RegisteredComponents):IEquatable<ExternalEcsDiscovery> {
+    ImmutableArray<string>RegisteredComponents,
+    ImmutableArray<string>BehaviorActions,
+    ImmutableArray<EffectSystemEmitter.Output>Effects):IEquatable<ExternalEcsDiscovery> {
     internal readonly ImmutableArray<GameSystemResult>Systems=Systems;
     internal readonly ImmutableArray<SceneRuntimeComponentPair>RuntimeComponentPairs=RuntimeComponentPairs;
     internal readonly ImmutableArray<string>RegisteredComponents=RegisteredComponents;
+    internal readonly ImmutableArray<string>BehaviorActions=BehaviorActions;
+    internal readonly ImmutableArray<EffectSystemEmitter.Output>Effects=Effects;
 
     public bool Equals(ExternalEcsDiscovery Other){
         if(this.Systems.Length!=Other.Systems.Length
             ||this.RuntimeComponentPairs.Length!=Other.RuntimeComponentPairs.Length
-            ||this.RegisteredComponents.Length!=Other.RegisteredComponents.Length){
+            ||this.RegisteredComponents.Length!=Other.RegisteredComponents.Length
+            ||this.BehaviorActions.Length!=Other.BehaviorActions.Length
+            ||this.Effects.Length!=Other.Effects.Length){
             return false;
         }
         for(var Index=0;Index<this.RegisteredComponents.Length;Index++){
             if(!string.Equals(this.RegisteredComponents[Index],Other.RegisteredComponents[Index],StringComparison.Ordinal)){
+                return false;
+            }
+        }
+        for(var Index=0;Index<this.BehaviorActions.Length;Index++){
+            if(!string.Equals(this.BehaviorActions[Index],Other.BehaviorActions[Index],StringComparison.Ordinal)){
+                return false;
+            }
+        }
+        for(var Index=0;Index<this.Effects.Length;Index++){
+            if(!this.Effects[Index].Equals(Other.Effects[Index])){
                 return false;
             }
         }
@@ -53,6 +69,8 @@ internal readonly struct ExternalEcsDiscovery(
             var Hash=17;
             Hash=Hash*31+this.Systems.Length;
             Hash=Hash*31+this.RuntimeComponentPairs.Length;
+            Hash=Hash*31+this.BehaviorActions.Length;
+            Hash=Hash*31+this.Effects.Length;
             foreach(var Component in this.RegisteredComponents){
                 Hash=Hash*31+StringComparer.Ordinal.GetHashCode(Component);
             }
@@ -74,26 +92,27 @@ internal static class ExternalSystemCollector {
         CancellationToken Cancellation){
         var SystemAssemblyAttribute=Compilation.GetTypeByMetadataName(SystemAssemblyAttributeMetadataName);
         var RegisteredComponentAttribute=Compilation.GetTypeByMetadataName(RegisteredComponentAttributeMetadataName);
+        var EffectAttribute=Compilation.GetTypeByMetadataName(EffectSystemEmitter.AttributeMetadataName);
 
         var Systems=ImmutableArray.CreateBuilder<GameSystemResult>();
         var RuntimePairs=ImmutableArray.CreateBuilder<SceneRuntimeComponentPair>();
         var Registered=new SortedSet<string>(StringComparer.Ordinal);
+        var BehaviorActions=new SortedSet<string>(StringComparer.Ordinal);
+        var Effects=ImmutableArray.CreateBuilder<EffectSystemEmitter.Output>();
 
         if(RegisteredComponentAttribute is not null){
             CollectAssemblyRegisteredComponents(Compilation.Assembly,RegisteredComponentAttribute,Registered);
         }
 
-        string?SimulationOnlyOption=null;
-        GlobalOptions?.TryGetValue("build_property.CgeRuntimeSimulationOnly",out SimulationOnlyOption);
-        string?DiscoverExternalOption=null;
-        GlobalOptions?.TryGetValue("build_property.CgeDiscoverExternalSystems",out DiscoverExternalOption);
-        var SkipExternal=string.Equals(SimulationOnlyOption,"true",StringComparison.OrdinalIgnoreCase)
-            ||string.Equals(DiscoverExternalOption,"false",StringComparison.OrdinalIgnoreCase);
+        var (SkipExternal,AllowedAssemblies)=ReadFilter(Compilation,SystemAssemblyAttribute,GlobalOptions);
 
         if(!SkipExternal&&SystemAssemblyAttribute is not null){
             List<IAssemblySymbol>MarkedAssemblies=[];
             foreach(var Assembly in Compilation.SourceModule.ReferencedAssemblySymbols){
                 Cancellation.ThrowIfCancellationRequested();
+                if(AllowedAssemblies is not null&&!AllowedAssemblies.Contains(Assembly.Identity.Name)){
+                    continue;
+                }
                 if(HasAttribute(Assembly,SystemAssemblyAttribute)){
                     MarkedAssemblies.Add(Assembly);
                 }
@@ -105,11 +124,11 @@ internal static class ExternalSystemCollector {
                 if(RegisteredComponentAttribute is not null){
                     CollectAssemblyRegisteredComponents(Assembly,RegisteredComponentAttribute,Registered);
                 }
-                VisitNamespace(Assembly.GlobalNamespace,Compilation,RegisteredComponentAttribute,Systems,RuntimePairs,Registered,Cancellation);
+                VisitNamespace(Assembly.GlobalNamespace,Compilation,RegisteredComponentAttribute,EffectAttribute,Systems,RuntimePairs,Registered,BehaviorActions,Effects,Cancellation);
             }
         }
 
-        return new ExternalEcsDiscovery(Systems.ToImmutable(),RuntimePairs.ToImmutable(),[.. Registered]);
+        return new ExternalEcsDiscovery(Systems.ToImmutable(),RuntimePairs.ToImmutable(),[.. Registered],[.. BehaviorActions],Effects.ToImmutable());
     }
 
     internal static string?TryExtractRegisteredStruct(GeneratorAttributeSyntaxContext Context){
@@ -123,17 +142,20 @@ internal static class ExternalSystemCollector {
         INamespaceSymbol Namespace,
         Compilation Compilation,
         INamedTypeSymbol?RegisteredComponentAttribute,
+        INamedTypeSymbol?EffectAttribute,
         ImmutableArray<GameSystemResult>.Builder Systems,
         ImmutableArray<SceneRuntimeComponentPair>.Builder RuntimePairs,
         SortedSet<string>Registered,
+        SortedSet<string>BehaviorActions,
+        ImmutableArray<EffectSystemEmitter.Output>.Builder Effects,
         CancellationToken Cancellation){
         foreach(var Type in Namespace.GetTypeMembers()){
             Cancellation.ThrowIfCancellationRequested();
-            VisitType(Type,Compilation,RegisteredComponentAttribute,Systems,RuntimePairs,Registered,Cancellation);
+            VisitType(Type,Compilation,RegisteredComponentAttribute,EffectAttribute,Systems,RuntimePairs,Registered,BehaviorActions,Effects,Cancellation);
         }
         foreach(var Child in Namespace.GetNamespaceMembers()){
             Cancellation.ThrowIfCancellationRequested();
-            VisitNamespace(Child,Compilation,RegisteredComponentAttribute,Systems,RuntimePairs,Registered,Cancellation);
+            VisitNamespace(Child,Compilation,RegisteredComponentAttribute,EffectAttribute,Systems,RuntimePairs,Registered,BehaviorActions,Effects,Cancellation);
         }
     }
 
@@ -141,9 +163,12 @@ internal static class ExternalSystemCollector {
         INamedTypeSymbol Type,
         Compilation Compilation,
         INamedTypeSymbol?RegisteredComponentAttribute,
+        INamedTypeSymbol?EffectAttribute,
         ImmutableArray<GameSystemResult>.Builder Systems,
         ImmutableArray<SceneRuntimeComponentPair>.Builder RuntimePairs,
         SortedSet<string>Registered,
+        SortedSet<string>BehaviorActions,
+        ImmutableArray<EffectSystemEmitter.Output>.Builder Effects,
         CancellationToken Cancellation){
         if(Compilation.IsSymbolAccessibleWithin(Type,Compilation.Assembly)){
             if(Type.TypeKind!=TypeKind.Interface&&!Type.IsGenericType){
@@ -163,12 +188,20 @@ internal static class ExternalSystemCollector {
                 if(RegisteredComponentAttribute is not null&&HasAttribute(Type,RegisteredComponentAttribute)){
                     Registered.Add(Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
                 }
+                if(BehaviorGraphSymbols.IsAction(Type)){
+                    BehaviorActions.Add(BehaviorGraphSymbols.Name(Type));
+                }
+                if(EffectAttribute is not null&&HasAttribute(Type,EffectAttribute)){
+                    if(EffectSystemEmitter.TransformSymbol(Compilation,Type,null,Cancellation) is { } Output){
+                        Effects.Add(Output);
+                    }
+                }
             }
         }
 
         foreach(var Nested in Type.GetTypeMembers()){
             Cancellation.ThrowIfCancellationRequested();
-            VisitType(Nested,Compilation,RegisteredComponentAttribute,Systems,RuntimePairs,Registered,Cancellation);
+            VisitType(Nested,Compilation,RegisteredComponentAttribute,EffectAttribute,Systems,RuntimePairs,Registered,BehaviorActions,Effects,Cancellation);
         }
     }
 
@@ -182,6 +215,47 @@ internal static class ExternalSystemCollector {
                 Registered.Add(ComponentType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
             }
         }
+    }
+
+    internal static bool IsAssemblyEnabled(
+        Compilation Compilation,
+        IAssemblySymbol Assembly,
+        Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions?GlobalOptions){
+        if(SymbolEqualityComparer.Default.Equals(Assembly,Compilation.Assembly)){
+            return true;
+        }
+        var SystemAssemblyAttribute=Compilation.GetTypeByMetadataName(SystemAssemblyAttributeMetadataName);
+        if(SystemAssemblyAttribute is null||!HasAttribute(Assembly,SystemAssemblyAttribute)){
+            return false;
+        }
+        var (SkipExternal,AllowedAssemblies)=ReadFilter(Compilation,SystemAssemblyAttribute,GlobalOptions);
+        if(SkipExternal){
+            return false;
+        }
+        return AllowedAssemblies is null||AllowedAssemblies.Contains(Assembly.Identity.Name);
+    }
+
+    private static (bool SkipExternal,HashSet<string>?AllowedAssemblies)ReadFilter(
+        Compilation Compilation,
+        INamedTypeSymbol?SystemAssemblyAttribute,
+        Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions?GlobalOptions){
+        string?SimulationOnlyOption=null;
+        GlobalOptions?.TryGetValue("build_property.CgeRuntimeSimulationOnly",out SimulationOnlyOption);
+        string?DiscoverExternalOption=null;
+        GlobalOptions?.TryGetValue("build_property.CgeDiscoverExternalSystems",out DiscoverExternalOption);
+        string?AllowedAssembliesOption=null;
+        GlobalOptions?.TryGetValue("build_property.CgeExternalSystemAssemblies",out AllowedAssembliesOption);
+        HashSet<string>?AllowedAssemblies=null;
+        if(!string.IsNullOrWhiteSpace(AllowedAssembliesOption)){
+            AllowedAssemblies=new HashSet<string>(
+                AllowedAssembliesOption!.Split([';',','],StringSplitOptions.RemoveEmptyEntries).Select(static Name=>Name.Trim()),
+                StringComparer.Ordinal);
+        }
+        var IsMarkedSelf=SystemAssemblyAttribute is not null&&HasAttribute(Compilation.Assembly,SystemAssemblyAttribute);
+        var SkipExternal=IsMarkedSelf
+            ||string.Equals(DiscoverExternalOption,"false",StringComparison.OrdinalIgnoreCase)
+            ||(AllowedAssemblies is null&&string.Equals(SimulationOnlyOption,"true",StringComparison.OrdinalIgnoreCase));
+        return (SkipExternal,AllowedAssemblies);
     }
 
     private static bool HasAttribute(ISymbol Symbol,INamedTypeSymbol AttributeType){

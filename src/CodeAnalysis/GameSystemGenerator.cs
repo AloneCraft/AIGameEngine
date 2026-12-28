@@ -181,11 +181,6 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                            .Where(static Output=>Output is not null)
                            .Select(static(Output,_)=>Output!);
         Context.RegisterSourceOutput(Effects,static(Spc,Output)=>EffectSystemEmitter.Emit(Spc,Output));
-        var HasEffects=Effects.Collect().Select(static(Outputs,_)=>Outputs.Any(static Output=>Output.Source.Length>0));
-        Context.RegisterSourceOutput(HasEffects.Combine(Context.CompilationProvider).Select(static(Pair,Ct)=>{
-            if(Pair.Left){ return EffectSystemEmitter.WriteShared(Pair.Right,Ct); }
-            return string.Empty;
-        }),static(Spc,Source)=>EffectSystemEmitter.EmitShared(Spc,Source));
 
         Context.RegisterSourceOutput(Systems,static(Spc,Result)=>GameSystemDiagnostics.ReportAll(Spc,Result));
 
@@ -205,7 +200,8 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                               .Select(static(Pair,_)=>(Pair.Path,Text:Pair.Text!))
                               .Collect()
                               .Combine(Context.CompilationProvider)
-                              .Select(static(Pair,_)=>UiBindingAnalyzer.Analyze(Pair.Left,Pair.Right));
+                              .Combine(Context.AnalyzerConfigOptionsProvider)
+                              .Select(static(Data,_)=>UiBindingAnalyzer.Analyze(Data.Left.Left,Data.Left.Right,Data.Right.GlobalOptions));
         Context.RegisterSourceOutput(UiBindings,static(Spc,Model)=>{
             foreach(var Problem in Model.Diagnostics){ Spc.ReportDiagnostic(Problem); }
             UiBindingEmitter.Emit(Spc,Model);
@@ -220,10 +216,23 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
             .Select(static(Name,_)=>Name!)
             .Collect();
 
-        // [assembly: EcsSystemAssembly] が付いた外部アセンブリの ISystem / IRuntimeComponent / EcsRegisteredComponent および自アセンブリの属性登録を収集。
+        // [assembly: EcsSystemAssembly] が付いた外部アセンブリの ISystem / IRuntimeComponent / EcsRegisteredComponent / BehaviorActions / [Effect] を収集。
         var ExternalEcs=Context.CompilationProvider
             .Combine(Context.AnalyzerConfigOptionsProvider)
             .Select(static(Pair,Ct)=>ExternalSystemCollector.Collect(Pair.Left,Pair.Right.GlobalOptions,Ct));
+
+        Context.RegisterSourceOutput(ExternalEcs.Combine(Gate),static(Spc,Pair)=>{
+            if(!Pair.Right.HasRuntimeMarker){ return; }
+            foreach(var Output in Pair.Left.Effects){ EffectSystemEmitter.Emit(Spc,Output); }
+        });
+
+        var HasEffects=Effects.Collect().Combine(ExternalEcs).Combine(Gate).Select(static(Data,_)=>
+            Data.Left.Left.Any(static Output=>Output.Source.Length>0)
+            ||(Data.Right.HasRuntimeMarker&&Data.Left.Right.Effects.Any(static Output=>Output.Source.Length>0)));
+        Context.RegisterSourceOutput(HasEffects.Combine(Context.CompilationProvider).Select(static(Pair,Ct)=>{
+            if(Pair.Left){ return EffectSystemEmitter.WriteShared(Pair.Right,Ct); }
+            return string.Empty;
+        }),static(Spc,Source)=>EffectSystemEmitter.EmitShared(Spc,Source));
 
         var AllSystems=Systems.Collect()
             .Combine(Effects.Collect())
@@ -233,7 +242,9 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
             .Combine(UiBindings)
             .Select(static(Data,_)=>Data.Left.AddRange(UiBindingEmitter.Systems(Data.Right)))
             .Combine(ExternalEcs)
-            .Select(static(Data,_)=>Data.Left.AddRange(Data.Right.Systems));
+            .Select(static(Data,_)=>Data.Left
+                .AddRange(Data.Right.Systems)
+                .AddRange(Data.Right.Effects.SelectMany(static Output=>Output.Systems)));
 
         var AllRuntimePairs=RuntimeComponentPairs.Collect()
             .Combine(Graphs.Select(static(Graph,_)=>Graph.Runtime).Collect())
@@ -250,6 +261,15 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 return ImmutableArray.CreateRange(Merged);
             });
 
+        var AllBehaviorActions=BehaviorActions
+            .Combine(ExternalEcs)
+            .Select(static(Pair,_)=>{
+                var Merged=new SortedSet<string>(StringComparer.Ordinal);
+                foreach(var Name in Pair.Left){ Merged.Add(Name); }
+                foreach(var Name in Pair.Right.BehaviorActions){ Merged.Add(Name); }
+                return ImmutableArray.CreateRange(Merged);
+            });
+
         var Combined=AllSystems
             .Combine(AllSceneDeclarations)
             .Combine(AllRuntimePairs)
@@ -259,7 +279,7 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
 
         var WithSnapshotSchemas=Combined.Combine(SnapshotRequired).Combine(Context.CompilationProvider).Select(static(Pair,_)=>
             (Sources:Pair.Left.Left.Left,Gate:Pair.Left.Left.Right,Schemas:SnapshotSchemaMap.Build(Pair.Right,Pair.Left.Left.Left.Systems,Pair.Left.Left.Left.SceneDeclarations,Pair.Left.Left.Left.RuntimeComponentPairs,Pair.Left.Right,Pair.Left.Left.Left.RegisteredComponents),
-             GameTransformFamily:GetGameTransformFamily(Pair.Right))).Combine(BehaviorActions)
+             GameTransformFamily:GetGameTransformFamily(Pair.Right))).Combine(AllBehaviorActions)
             .Select(static(Pair,_)=>(Pair.Left.Sources,Pair.Left.Gate,Pair.Left.Schemas,Pair.Left.GameTransformFamily,BehaviorActions:Pair.Right));
         Context.RegisterSourceOutput(WithSnapshotSchemas.Combine(UiBindings),static(Spc,Pair)=>{
             var (Source,UiBinding)=Pair;
@@ -356,7 +376,7 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
             GameSystemWorldEmitter.Emit(Spc,Registry);
             GameSystemSnapshotEmitter.Emit(Spc,Registry,Source.Schemas);
             SpatialWorldEmitter.Emit(Spc,Registry);
-            GameSystemLoopEmitter.Emit(Spc,Registry);
+            GameSystemLoopEmitter.Emit(Spc,Registry,Source.Gate.HasBrowserHost);
             GameSystemScheduleEmitter.Emit(Spc,Schedule);
             GeneratedEditorPreviewBridgeEmitter.Emit(Spc,ValidSceneDeclarations,Registry);
             GeneratedSceneBakeHostEmitter.Emit(Spc,ValidSceneDeclarations,Registry,Source.Gate);

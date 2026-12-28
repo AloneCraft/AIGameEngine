@@ -22,7 +22,7 @@ internal static class GameSystemLoopEmitter {
         return Contexts.Count==1&&Contexts[0].TypeFullyQualifiedName==EngineHostTypeName;
     }
 
-    internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry){
+    internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry,bool RegisterWithBrowser=false){
         List<GameSystemResult> DispatchSystems=[.. Registry.ValidSystems.Where(static System=>System.Methods.Any(static Method=>Method.Role==GameSystemMethodRole.Dispatch))];
         List<GameSystemResult> AllSystems=[.. Registry.ValidSystems.Where(static System=>System.Methods.Any(static Method=>Method.Role is GameSystemMethodRole.Dispatch or GameSystemMethodRole.Shutdown))];
         if(Registry.Archetypes.Length==0||DispatchSystems.Count==0){ return; }
@@ -333,7 +333,7 @@ internal static class GameSystemLoopEmitter {
         Lines.AddRange(BuildSerialReasons(Systems));
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
         if(Contexts.Count==0||Contexts.Count==1&&HasEngineHost){
-            StandaloneEngineEmitter.Emit(Context,Registry,HasEngineHost);
+            StandaloneEngineEmitter.Emit(Context,Registry,HasEngineHost,RegisterWithBrowser);
         }
     }
 

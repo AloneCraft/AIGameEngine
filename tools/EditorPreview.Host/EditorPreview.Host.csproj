@@ -17,14 +17,8 @@
     <ProjectReference Include="../Bridge.Hosting/Bridge.Hosting.csproj" />
     <!-- ADR-0097: decoding source models belongs to the production worker. -->
     <ProjectReference Include="../../src/Engine/Engine.csproj" />
+    <ProjectReference Include="../../src/Runtime.Core/Runtime.Core.csproj" />
     <ProjectReference Include="../../src/SceneModel.Json/SceneModel.Json.csproj" />
     <ProjectReference Include="../Tools.Shared/Tools.Shared.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- ADR-0090: the same skeleton/clip evaluation and glTF-to-stage conversion the game runs (ECS-free sources of the shared projects). -->
-    <Compile Include="../../src/Runtime/Animation/Skeleton.cs" Link="SharedRuntime/Skeleton.cs" />
-    <Compile Include="../../src/Runtime/Animation/AnimationClip.cs" Link="SharedRuntime/AnimationClip.cs" />
-    <Compile Include="../../src/Runtime/Animation/AnimationNotifies.cs" Link="SharedRuntime/AnimationNotifies.cs" />
-    <Compile Include="../../src/Runtime/Windows/StageModelAssets.cs" Link="SharedRuntime/StageModelAssets.cs" />
   </ItemGroup>
 </Project>

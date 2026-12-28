@@ -161,10 +161,10 @@ internal sealed partial class MethodLowering {
         this.Problems.Report(KernelDiagnostics.UnsupportedType,Instance.Syntax.Parent!.GetLocation(),Instance.Type+"."+Name);
         return null;
     }
-    private static bool IsPlace(IOperation Operation)=>!Operation.ConstantValue.HasValue&&Operation switch{
+    private bool IsPlace(IOperation Operation)=>!Operation.ConstantValue.HasValue&&Operation switch{
         ILocalReferenceOperation or IParameterReferenceOperation or IInstanceReferenceOperation=>true,
-        IFieldReferenceOperation Field=>Field.Instance!=null&&IsPlace(Field.Instance),
-        IPropertyReferenceOperation Property=>Property.Instance!=null&&IsStored(Property.Property)&&IsPlace(Property.Instance),
+        IFieldReferenceOperation Field=>Field.Instance!=null&&this.IsPlace(Field.Instance),
+        IPropertyReferenceOperation Property=>Property.Instance!=null&&this.IsStored(Property.Property)&&this.IsPlace(Property.Instance),
         _=>false
     };
     /// <summary>道の途中にプロパティがあるか。C# は、プロパティの値を渡すときに写しを作る。</summary>
@@ -174,9 +174,14 @@ internal sealed partial class MethodLowering {
         _=>false
     };
     /// <summary>値をそのまま持つプロパティ（<c>{ get; set; }</c>）。フィールドと同じに扱う。</summary>
-    private static bool IsStored(IPropertySymbol Property)=>!Property.IsStatic&&Property.ContainingType.GetMembers().Any(Item=>Item is IFieldSymbol Field&&SymbolEqualityComparer.Default.Equals(Field.AssociatedSymbol,Property))
-        &&!Property.DeclaringSyntaxReferences.IsEmpty&&Property.DeclaringSyntaxReferences[0].GetSyntax() is Microsoft.CodeAnalysis.CSharp.Syntax.PropertyDeclarationSyntax { AccessorList.Accessors:var Accessors }
-        &&Accessors.All(static Accessor=>Accessor.Body==null&&Accessor.ExpressionBody==null);
+    private bool IsStored(IPropertySymbol Property){
+        if(Property.IsStatic){ return false; }
+        var Resolved=this.Context.ResolveSourceProperty(Property);
+        if(!Resolved.ContainingType.GetMembers().Any(Item=>Item is IFieldSymbol Field&&SymbolEqualityComparer.Default.Equals(Field.AssociatedSymbol,Resolved))){ return false; }
+        if(Resolved.DeclaringSyntaxReferences.IsEmpty){ return true; }
+        return Resolved.DeclaringSyntaxReferences[0].GetSyntax() is Microsoft.CodeAnalysis.CSharp.Syntax.PropertyDeclarationSyntax { AccessorList.Accessors:var Accessors }
+            &&Accessors.All(static Accessor=>Accessor.Body==null&&Accessor.ExpressionBody==null);
+    }
 
     /// <summary>メソッドが中身を直接書き換えてよい場所か。違うときの C# は、写しを作って書き換える。</summary>
     private bool IsWritable(IOperation Operation)=>Operation switch{

@@ -28,14 +28,14 @@
   <ItemGroup>
     <Compile Include="..\Runtime\IShapeRecipe.cs;..\Runtime\MotionClip.cs;..\Runtime\ShapeNoise.cs" Link="Runtime\%(Filename)%(Extension)" />
     <Compile Include="..\..\Smoke\Runtime\*.cs" Link="Smoke\%(Filename)%(Extension)" />
-    <Compile Include="..\..\..\src\Runtime\Windows\ProceduralShape.cs" Link="Runtime\ProceduralShape.cs" />
-    <Compile Include="..\..\..\src\Runtime\Effects\*.cs" Link="Effects\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Cooking\Cooking.csproj" />
     <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\Entities\Entities.csproj" />
     <ProjectReference Include="..\..\..\src\Physics\Physics.csproj" />
+    <ProjectReference Include="..\..\..\src\Effects\Effects.csproj" />
+    <ProjectReference Include="..\..\..\src\Runtime.Core\Runtime.Core.csproj" />
     <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\..\src\Execution\Execution.csproj" />
     <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
@@ -44,5 +44,4 @@
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>作り方のテスト</_Parameter1></AssemblyAttribute>
   </ItemGroup>
-  <Import Project="..\..\..\src\Runtime\Runtime.projitems" Label="Shared" />
 </Project>

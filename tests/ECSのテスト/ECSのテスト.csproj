@@ -22,6 +22,9 @@
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Entities\Entities.csproj" />
     <ProjectReference Include="..\..\src\Physics\Physics.csproj" />
+    <ProjectReference Include="..\..\src\Effects\Effects.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Ui\Runtime.Ui.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Core\Runtime.Core.csproj" />
     <ProjectReference Include="..\..\plugins\Destruction\Core\Destruction.Core.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
@@ -30,24 +33,13 @@
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <PropertyGroup>
-    <!-- 実行時の部品のうち Simulation だけを使う。 -->
+    <!-- 実行時の部品のうち Simulation と UI 論理システムだけを使う。 -->
     <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
+    <CgeExternalSystemAssemblies>Runtime.Ui</CgeExternalSystemAssemblies>
   </PropertyGroup>
-  <Import Project="..\..\src\Runtime\Runtime.projitems" Label="Shared" />
-
-  <ItemGroup>
-    <Compile Include="../../src/Runtime/Portable/PortableReceiverMesh.cs" Link="Rendering/PortableReceiverMesh.cs" />
-    <Compile Include="../../src/Runtime/Windows/PlaytestPhysicsReport.cs" Link="Diagnostics/PlaytestPhysicsReport.cs" />
-    <Compile Include="../../src/Runtime/Animation/Skeleton.cs;../../src/Runtime/Animation/AnimationClip.cs;../../src/Runtime/Animation/AnimationNotifies.cs;../../src/Runtime/Animation/PoseLayers.cs;../../src/Runtime/Animation/PoseBlending.cs;../../src/Runtime/Animation/SkeletonRetarget.cs;../../src/Runtime/Animation/RootMotion.cs;../../src/Runtime/Animation/RigSolver.cs;../../src/Runtime/Animation/TwoBoneIk.cs;../../src/Runtime/Animation/RagdollBones.cs" Link="Animation/%(Filename)%(Extension)" />
-    <Compile Include="../../src/Runtime/Behaviour/StateTreeAsset.cs;../../src/Runtime/Behaviour/SequenceAsset.cs" Link="Behaviour/%(Filename)%(Extension)" />
-  </ItemGroup>
 
   <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
   <ItemGroup>
-    <Compile Include="../../src/Runtime/Character/CharacterMotor.cs;../../src/Runtime/Character/CharacterTilt.cs;../../src/Runtime/Character/CharacterComponents.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="../../src/Runtime/Ui/*.cs" Link="Ui/%(Filename)%(Extension)" />
     <None Include="../画面UIのテスト/見本/Assets/UI/メニュー.cgeui;../画面UIのテスト/見本/Assets/UI/標準.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- 傾き、飾り、乱数の付いた見た目。見た目を替えても、ゲームの状態が変わらないことを確かめる。 -->
     <None Include="../UiMenuProbe/Assets/形/切り抜き.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

@@ -20,10 +20,14 @@ internal sealed class UiBindingAnalyzer {
     private SourceText Text=SourceText.From("");
     private UiBindingAnalyzer(Compilation Compilation)=>this.Types=new(Compilation);
 
-    internal static UiBindingModel Analyze(ImmutableArray<(string Path,SourceText Text)>Screens,Compilation Compilation){
+    internal static UiBindingModel Analyze(
+        ImmutableArray<(string Path,SourceText Text)>Screens,
+        Compilation Compilation,
+        Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions?GlobalOptions=null){
         // 画面を使えないコンパイル（道具や、画面を持たない試験）では、何もしない。
-        if(Screens.IsEmpty||!IsOwn("CSharpGameEngine.Runtime.Windows.UiScreens")){ return UiBindingModel.Empty; }
-        bool IsOwn(string Name)=>Compilation.GetTypeByMetadataName(Name) is { }Type&&SymbolEqualityComparer.Default.Equals(Type.ContainingAssembly,Compilation.Assembly);
+        if(Screens.IsEmpty||Compilation.GetTypeByMetadataName("CSharpGameEngine.Runtime.Windows.UiScreens") is null){ return UiBindingModel.Empty; }
+        var DrawType=Compilation.GetTypeByMetadataName("CSharpGameEngine.Runtime.Windows.UiScreenDraw");
+        var IsDrawn=DrawType is not null&&ExternalSystemCollector.IsAssemblyEnabled(Compilation,DrawType.ContainingAssembly,GlobalOptions);
         var Work=new UiBindingAnalyzer(Compilation);
         foreach(var (Path,Text) in Screens.OrderBy(static Screen=>Screen.Path,StringComparer.Ordinal)){
             Work.Path=Path;
@@ -42,7 +46,7 @@ internal sealed class UiBindingAnalyzer {
                 return new UiBoundEvent(Pair.Key,FullName(Pair.Value.Type),[.. Arguments.Select(Bound)],[.. Settable.Select(Bound)],Repeated,Pair.Value.Written);
             })],
             [.. Work.Problems],
-            IsOwn("CSharpGameEngine.Runtime.Windows.UiScreenDraw"));
+            IsDrawn);
     }
     private static string FullName(ITypeSymbol Type)=>Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     private static UiBoundMember Bound((string Name,ITypeSymbol Type)Member)=>new(Member.Name,FullName(Member.Type),UiValueShapes.Of(Member.Type));

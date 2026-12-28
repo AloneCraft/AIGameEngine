@@ -48,9 +48,10 @@ internal sealed partial class MethodLowering {
         if(KernelContext.IsGrid(Property.ContainingType)){ return this.ReadGrid(Reference); }
         if(KernelContext.IsVolume(Property.ContainingType)){ return this.ReadVolume(Reference,Reference.Instance,VolumeRead.Cell,Reference.Arguments); }
         if(KernelContext.IsWords(Property.ContainingType)){ return this.Keep(this.Place(Reference)??this.Broken(Reference.Type)); }
-        if(IsStored(Property)){ return this.Place(Reference)??this.Broken(Reference.Type); }
+        if(this.IsStored(Property)){ return this.Place(Reference)??this.Broken(Reference.Type); }
         if(Property is { IsStatic:true }&&this.Context.TypeOf(Property.ContainingType) is { Kind:KernelKind.Vector } Vector&&NamedVector(Vector,Property.Name) is { } Known){ return Known; }
-        if(Property is { IsStatic:true,DeclaringSyntaxReferences.IsEmpty:false }&&Property.ContainingType.GetMembers().Any(Item=>Item is IFieldSymbol Field&&SymbolEqualityComparer.Default.Equals(Field.AssociatedSymbol,Property))){
+        var SourceProperty=this.Context.ResolveSourceProperty(Property);
+        if(SourceProperty is { IsStatic:true,DeclaringSyntaxReferences.IsEmpty:false }&&SourceProperty.ContainingType.GetMembers().Any(Item=>Item is IFieldSymbol Field&&SymbolEqualityComparer.Default.Equals(Field.AssociatedSymbol,SourceProperty))){
             this.Problems.Report(KernelDiagnostics.StaticValue,Reference.Syntax.GetLocation(),Property.ToDisplayString());
             return this.Broken(Reference.Type);
         }
@@ -206,7 +207,7 @@ internal sealed partial class MethodLowering {
     private void AddReceiver(Operands Values,IMethodSymbol Target,IOperation Instance){
         if(this.IsReadOnly(Target)){
             this.AddArgument(Values,Instance,RefKind.In);
-        }else if(IsPlace(Instance)&&this.IsWritable(Instance)){
+        }else if(this.IsPlace(Instance)&&this.IsWritable(Instance)){
             this.AddArgument(Values,Instance,RefKind.Ref);
         }else{
             // C# は、書き換えてはいけない値のメソッドを、写しに対して呼ぶ。
@@ -219,7 +220,7 @@ internal sealed partial class MethodLowering {
         }
     }
     private void AddArgument(Operands Values,IOperation Argument,RefKind Kind){
-        var ByPlace=Kind!=RefKind.None&&(IsPlace(Argument)&&!HasProperty(Argument)||Argument is IDeclarationExpressionOperation or IDiscardOperation);
+        var ByPlace=Kind!=RefKind.None&&(this.IsPlace(Argument)&&!HasProperty(Argument)||Argument is IDeclarationExpressionOperation or IDiscardOperation);
         if(ByPlace){
             Values.Add(()=>this.Place(Argument)??this.Broken(Argument.Type),true);
         }else if(Kind!=RefKind.None){
