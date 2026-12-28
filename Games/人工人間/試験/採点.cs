@@ -8,7 +8,7 @@ public class 採点(ITestOutputHelper 出力) {
     private static readonly int 町=共有.統計.町の名.Length;
     private static readonly 人口 正しい町=作り物の町.作る(100_000,町);
     /// <summary>作り物の町を数えた値を「統計」とみなす。</summary>
-    private static readonly List<目標の表>正しい表=[..共有.使った表.Concat(共有.取っておいた表).Select(static 表=>表 with{ 目標=[..表.数える(正しい町).Select(static 数=>(double)数)] })];
+    private static readonly List<目標の表>正しい表=[..共有.試す表().Select(static 表=>表 with{ 目標=[..表.数える(正しい町).Select(static 数=>(double)数)] })];
 
     private static 表の結果 一つ(double[]目標,int[]数,bool 取っておいた=false)=>人工人間.採点.比べる(new("",取っておいた,[..目標.Select(static 値=>$"{値}")],目標,static (_,_)=>{}),数);
 

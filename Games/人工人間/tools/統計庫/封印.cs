@@ -59,11 +59,16 @@ internal sealed class 保管場所 {
     internal 保管場所(string?根){
         if(string.IsNullOrWhiteSpace(根)){ throw new InvalidOperationException($"環境変数 {変数} に、リポジトリの外の保管場所を書く"); }
         this.根=Path.GetFullPath(根);
-        // リンクの先がリポジトリの中という置き方も止める。
+        // リンクの先がリポジトリの中という置き方も止める。まだない所は、リポジトリの外だと確かめてから作る。
         var 本当=this.根;
-        if(new DirectoryInfo(this.根).ResolveLinkTarget(true) is { } 先){ 本当=先.FullName; }
+        var まだない=!Directory.Exists(this.根);
+        if(!まだない&&new DirectoryInfo(this.根).ResolveLinkTarget(true) is { } 先){ 本当=先.FullName; }
         for(var 上=new DirectoryInfo(本当);上 is not null;上=上.Parent){
             if(Path.Exists(Path.Combine(上.FullName,".git"))){ throw new InvalidOperationException($"保管場所 {this.根} が、Git のリポジトリの中にある"); }
+        }
+        if(まだない){
+            Directory.CreateDirectory(this.根);
+            Console.Error.WriteLine($"保管場所がなかったので作った: {this.根}");
         }
     }
 

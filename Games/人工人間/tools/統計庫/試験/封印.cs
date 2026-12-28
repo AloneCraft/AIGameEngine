@@ -58,5 +58,14 @@ public class 保管場所の試験 {
         {
             Assert.Equal(所.根,new 保管場所(所.根).根);
         }
+        {
+            //まだないフォルダーは作る。リポジトリの中なら、作らずに断る
+            var 新しい=Path.Combine(所.根,"新しい","保管");
+            Assert.Equal(新しい,new 保管場所(新しい).根);
+            Assert.True(Directory.Exists(新しい));
+            var 中の新しい=Path.Combine(所.根,"リポジトリ","まだない");
+            Assert.Throws<InvalidOperationException>(()=>new 保管場所(中の新しい));
+            Assert.False(Directory.Exists(中の新しい));
+        }
     }
 }

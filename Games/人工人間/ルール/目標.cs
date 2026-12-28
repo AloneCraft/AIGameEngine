@@ -179,12 +179,20 @@ internal static class 目標 {
     });
 
     /// <summary>
-    /// 取っておく表の場所。環境変数 STATISTICS_VAULT に、リポジトリの外の保管場所を渡す。まだ移していなければ、元の場所を読む。
+    /// 取っておく表の場所。環境変数 STATISTICS_VAULT に、リポジトリの外の保管場所を渡す。
     /// </summary>
     internal static string 取っておく所(string 根,string 名){
+        if(取っておく置き場(根) is not { } 置き場){ throw new DirectoryNotFoundException("取っておく表がない。環境変数 STATISTICS_VAULT に、リポジトリの外の保管場所を書く"); }
+        return Path.Combine(置き場,名+".csv");
+    }
+
+    /// <summary>取っておく表のフォルダー。保管場所が分からなければ null。中は開かない。</summary>
+    internal static string?取っておく置き場(string 根){
         var 保管=Environment.GetEnvironmentVariable("STATISTICS_VAULT");
-        if(!string.IsNullOrEmpty(保管)&&Directory.Exists(Path.Combine(保管,"取っておく"))){ return Path.Combine(保管,"取っておく",名+".csv"); }
-        return Path.Combine(根,"取っておく",名+".csv");
+        if(!string.IsNullOrEmpty(保管)&&Directory.Exists(Path.Combine(保管,"取っておく"))){ return Path.Combine(保管,"取っておく"); }
+        var 元=Path.Combine(根,"取っておく");
+        if(Directory.Exists(元)){ return 元; }
+        return null;
     }
 
     /// <summary>
