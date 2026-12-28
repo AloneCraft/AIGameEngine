@@ -38,40 +38,8 @@ public static partial class BrowserGame {
     [JSExport]
     public static byte[] Frame(int Microseconds){
         var Frame=Primary?.Advance(Microseconds);
-        if(Frame==null){return [];}
-        const int HeaderSize=32;
-        const int DrawStride=49;
-        var Data=new float[HeaderSize+DrawStride*Frame.Draws.Length];
-        Data[0]=Frame.Camera.FovYRadians;Data[1]=Frame.Camera.NearZ;Data[2]=Frame.Camera.FarZ;
-        Data[3]=Frame.TowardLight.X;Data[4]=Frame.TowardLight.Y;Data[5]=Frame.TowardLight.Z;
-        Data[6]=Frame.AutoExposure.HasValue?1:0;
-        Data[7]=Frame.Sun.X;Data[8]=Frame.Sun.Y;Data[9]=Frame.Sun.Z;
-        Data[10]=Frame.ShadowBiasMeters??-1f;
-        Data[11]=Frame.WorldUp.X;Data[12]=Frame.WorldUp.Y;Data[13]=Frame.WorldUp.Z;
-        Data[14]=Frame.WorldRight.X;Data[15]=Frame.WorldRight.Y;Data[16]=Frame.WorldRight.Z;
-        Data[17]=Frame.Ambient.X;Data[18]=Frame.Ambient.Y;Data[19]=Frame.Ambient.Z;
-        if(Frame.AtmosphereRadiance is { } Atmosphere){
-            Data[20]=Atmosphere.X;Data[21]=Atmosphere.Y;Data[22]=Atmosphere.Z;Data[23]=1;
-        }
-        Data[24]=Frame.UnrealFilmic?1:0;
-        Data[25]=Frame.LowerAmbient.X;Data[26]=Frame.LowerAmbient.Y;Data[27]=Frame.LowerAmbient.Z;
-        Data[28]=Frame.Camera.PortableOrthographicSize;
-        var Pixel=new PixelLookSettings(Frame.Camera.PixelWidth,Frame.Camera.PixelHeight,Frame.Camera.PixelColorLevels);
-        if(Pixel.IsEnabled){
-            Data[29]=Pixel.Width;Data[30]=Pixel.Height;Data[31]=Pixel.ColorLevels;
-        }
-        int I=HeaderSize;
-        foreach(var Draw in Frame.Draws){
-            Data[I++]=Draw.Mesh;var M=Draw.Pose;
-            var Row=MemoryMarshal.Cast<float,System.Numerics.Matrix4x4>(Data.AsSpan(I,16));Row[0]=M;I+=16;
-            Data[I++]=Draw.Color.X;Data[I++]=Draw.Color.Y;Data[I++]=Draw.Color.Z;Data[I++]=Draw.Color.W;
-            MemoryMarshal.Cast<float,System.Numerics.Matrix4x4>(Data.AsSpan(I,16))[0]=Draw.GridPose;I+=16;
-            var Grid=Draw.Grid;
-            Data[I++]=Grid.GridSizeMeters;Data[I++]=Grid.SubGridDivisions;Data[I++]=Grid.WireHalfWidth;I++;
-            Data[I++]=Grid.GridColor.X;Data[I++]=Grid.GridColor.Y;Data[I++]=Grid.GridColor.Z;I++;
-            Data[I++]=Grid.SubGridColor.X;Data[I++]=Grid.SubGridColor.Y;Data[I++]=Grid.SubGridColor.Z;Data[I++]=Draw.CastsShadow?1f:0f;
-        }
-        return MemoryMarshal.AsBytes(Data.AsSpan()).ToArray();
+        if(Frame==null){ return []; }
+        return BrowserFramePacket.Encode(Frame);
     }
     /// <summary>このフレームの、粒の計算の命令。<c>effects.js</c> が読む。</summary>
     /// <param name="LensX">横の倍率。縦横比が掛かっている。</param>
@@ -164,7 +132,7 @@ internal sealed class BrowserGameSession:IDisposable {
 
     internal byte[] ShadowPages(int Width,int Height,float Aspect,float CoarseTexelMeters){
         var Frame=this.Host.PortableScene.Latest;
-        if(Frame?.ShadowBiasMeters is not { } Bias||Bias<0||!Frame.Draws.Any(static Draw=>Draw.CastsShadow)){
+        if(Frame?.ShadowBiasMeters is not { } Bias||Bias<0||!HasShadowCaster(Frame.Draws.Span)){
             this.VirtualShadows.Reset();
             return [];
         }
@@ -208,6 +176,13 @@ internal sealed class BrowserGameSession:IDisposable {
             Writer.Advance(19+Indices.Length);
         }
         return MemoryMarshal.AsBytes(Writer.WrittenSpan).ToArray();
+    }
+
+    private static bool HasShadowCaster(ReadOnlySpan<PortableDraw> Draws){
+        for(var I=0;I<Draws.Length;I++){
+            if(Draws[I].CastsShadow){ return true; }
+        }
+        return false;
     }
 
     public void Dispose(){

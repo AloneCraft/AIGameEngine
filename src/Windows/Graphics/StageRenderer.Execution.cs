@@ -108,9 +108,19 @@ public sealed unsafe partial class StageRenderer {
         return this.Skinning!.ReadSkinnedVerticesForTesting(MeshIndex);
     }
 
-    /// <summary>計画を決める、この描画面の今の状態（表示モード、選択、影の比較、物理空、自動露出）。</summary>
-    public StageFrameInputs FrameInputs=>new(this.PresentationMode,this.SelectedObjectCount>0,this.ShadowSettings.Compare,
-        this.EnvironmentSettings.Atmosphere is not null,this.AutoExposureActive,this.SceneHold);
+    /// <summary>計画を決める、この描画面の今の状態（表示モード、選択、影の比較、物理空、自動露出、実解像度）。</summary>
+    public StageFrameInputs FrameInputs=>new(
+        this.PresentationMode,
+        this.SelectedObjectCount>0,
+        this.ShadowSettings.Compare,
+        this.EnvironmentSettings.Atmosphere is not null,
+        this.AutoExposureActive,
+        this.SceneHold,
+        (uint)Math.Max(1,this.Width),
+        (uint)Math.Max(1,this.Height),
+        (uint)Math.Max(1,this.OutputWidth),
+        (uint)Math.Max(1,this.OutputHeight),
+        (uint)ShadowAtlasSizePixels);
     /// <summary>光源の計画に要る、描画面の今のビュー（主ビューのビュー投影、カスケード用の逆行列を取れるビュー投影、カメラの位置、Forward+ のタイル）。</summary>
     public StageLightPlanInputs LightPlanInputs=>new(this.CurrentViewProjection,this.InvertibleViewProjection,this.CurrentCameraPosition,
         this.Width,this.Height,this.ForwardPlusTileCountX,this.ForwardPlusTileCountY,ForwardPlusTileSizePixels);
@@ -381,11 +391,11 @@ public sealed unsafe partial class StageRenderer {
     }
     private void RecordPostProcess(){
         ID3D12Resource*BackBuffer=this.OpenOutput(out var RtvHandle);
-        D3D12_RESOURCE_BARRIER ToHdrShaderResource=D3D12_RESOURCE_BARRIER.InitTransition(this.HdrColorBuffer,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-        this.CommandList->ResourceBarrier(1,&ToHdrShaderResource);
-
-        D3D12_RESOURCE_BARRIER ToBackBufferRenderTarget=D3D12_RESOURCE_BARRIER.InitTransition(BackBuffer,D3D12_RESOURCE_STATE_PRESENT,D3D12_RESOURCE_STATE_RENDER_TARGET);
-        this.CommandList->ResourceBarrier(1,&ToBackBufferRenderTarget);
+        var BarrierBuffer=stackalloc D3D12_RESOURCE_BARRIER[D3D12ResourceBarrierBatcher.Capacity];
+        var Barriers=new D3D12ResourceBarrierBatcher(BarrierBuffer);
+        Barriers.AddTransition(this.CommandList,this.HdrColorBuffer,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        Barriers.AddTransition(this.CommandList,BackBuffer,D3D12_RESOURCE_STATE_PRESENT,D3D12_RESOURCE_STATE_RENDER_TARGET);
+        Barriers.Flush(this.CommandList);
         this.CommandList->OMSetRenderTargets(1,&RtvHandle,FALSE,null);
         this.CommandList->SetGraphicsRootSignature(this.PostProcessRootSignature);
         this.CommandList->SetPipelineState(this.PostProcessPipelineState);

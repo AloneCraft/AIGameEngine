@@ -59,19 +59,20 @@ public sealed class PortableVirtualShadowPages {
     internal void Prepare(PortableFrame Frame,int RenderWidth,int RenderHeight,float Aspect,float BiasMeters,float CoarseTexelMeters){
         this.Ready=false;
         const float FinestTexel=8f/VirtualShadowMapPlanner.VirtualTexels;
-        if(Frame.ShadowView is not { } View||Frame.Draws.Length==0
+        var Draws=Frame.Draws.Span;
+        if(Frame.ShadowView is not { } View||Draws.Length==0
             ||!float.IsFinite(CoarseTexelMeters)||CoarseTexelMeters<=FinestTexel){this.Reset();return;}
         if(this.ReferenceFrame is not { } Reference||!Reference.Equals(View.ReferenceFrame)){
             this.Reset();
             this.ReferenceFrame=View.ReferenceFrame;
         }
         var Depth=float.PositiveInfinity;
-        if(this.Casters.Length<Frame.Draws.Length){
-            Array.Resize(ref this.Casters,Frame.Draws.Length);
-            Array.Resize(ref this.MeshBounds,Frame.Draws.Length);
+        if(this.Casters.Length<Draws.Length){
+            Array.Resize(ref this.Casters,Draws.Length);
+            Array.Resize(ref this.MeshBounds,Draws.Length);
         }
-        for(var I=0;I<Frame.Draws.Length;I++){
-            var Draw=Frame.Draws[I];
+        for(var I=0;I<Draws.Length;I++){
+            var Draw=Draws[I];
             var Box=this.MeshBounds[I]=Frame.Scene.MeshBounds(Draw.Mesh);
             Depth=MathF.Min(Depth,FocusDepth(Draw.Pose,Box,Frame.Camera.NearZ,MathF.Min(Depth,Frame.Camera.FarZ)));
             var World=Draw.Pose*View.ViewToWorld;
@@ -81,11 +82,11 @@ public sealed class PortableVirtualShadowPages {
             bool ShapeChanged=I<this.PreviousCount&&(Before.GeometryId!=Draw.Mesh||BasisChanged(Before.Transform,World));
             this.Casters[I]=new(I,Center-Extent,Center+Extent,true,Draw.CastsShadow,ShapeChanged,Draw.Mesh,World);
         }
-        this.PreviousCount=Frame.Draws.Length;
+        this.PreviousCount=Draws.Length;
         int? RequestedLevel=null;
         var DetailFocus=Vector3.Zero;
         if(RenderWidth>0&&RenderHeight>0){
-            this.Receivers.Prepare(Frame.Scene,Frame.Draws);
+            this.Receivers.Prepare(Frame.Scene,Draws);
             if(VirtualShadowReceiverPixels.TrySelect(RenderWidth,RenderHeight,Aspect,Frame.Camera.FovYRadians,Frame.Camera.NearZ,
                 Frame.Camera.FarZ,Frame.TowardLight,this.ProbeDepth,out var Receiver,out _,out var DetailLevel,
                 OrthographicSize:Frame.Camera.PortableOrthographicSize)){
@@ -109,7 +110,7 @@ public sealed class PortableVirtualShadowPages {
         this.DetailProjection=View.ViewToWorld*this.Window.DetailProjection;
         this.DetailBias=this.Window.DetailBias;
         this.Window.DetailPageSlots.CopyTo(this.DetailSlots);
-        this.PreparePageDraws(Frame.Draws,View.ViewToWorld);
+        this.PreparePageDraws(Draws,View.ViewToWorld);
         this.Ready=true;
     }
 
