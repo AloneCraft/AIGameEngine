@@ -20,6 +20,8 @@ public enum StageInputLayout {
     OverlayColor,
     /// <summary>画面上の位置・UV・色（画面レイヤー）。</summary>
     Screen,
+    /// <summary>位置と、2 本目の頂点の列にある前のフレームの位置（動きのぶれ）。</summary>
+    MeshMotion,
 }
 /// <summary>三角形を塗るか、辺だけを描くか。</summary>
 public enum StageFillMode {
@@ -243,7 +245,7 @@ public static class StagePipelines {
     /// <summary>体積の霧の光を、半分の大きさの画像へ描く。</summary>
     public static StagePipelineDesc VolumetricFog{get;}=Blend with{ VertexEntry="FullscreenVS",PixelEntry="VolumetricFogPSMain",InputLayout=StageInputLayout.None,Targets=StageRenderTargets.ScreenEffect };
     /// <summary>動いた物の、画面の上の動きを描く。</summary>
-    public static StagePipelineDesc ObjectMotion{get;}=Blend with{ PixelEntry="ObjectMotionPSMain",Targets=StageRenderTargets.ScreenEffect };
+    public static StagePipelineDesc ObjectMotion{get;}=Blend with{ VertexEntry="ObjectMotionVSMain",PixelEntry="ObjectMotionPSMain",InputLayout=StageInputLayout.MeshMotion,Targets=StageRenderTargets.ScreenEffect };
     /// <summary>別のカメラの絵を、材質の画像へ写す。</summary>
     public static StagePipelineDesc SceneCaptureCopy{get;}=PostProcess with{ PixelEntry="SceneCaptureCopyPS" };
     /// <summary>画面 UI の絵を、材質の画像へ描く。画像のアルファに、重ねた濃さを残す。</summary>

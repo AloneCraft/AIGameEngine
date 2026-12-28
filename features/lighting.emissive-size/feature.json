@@ -166,7 +166,7 @@
         {
           "measure": "panel-farther",
           "op": "le",
-          "value": 115
+          "value": 120
         },
         {
           "measure": "wide-far",

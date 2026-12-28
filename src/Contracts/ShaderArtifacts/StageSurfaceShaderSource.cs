@@ -373,6 +373,8 @@ float3 LightSpecialSurface(SurfaceData surface, SurfaceExtraData extra, float4 p
     {
         return ApplySceneFog(ToonLighting(surface, extra, pixelPosition), surface.Position) * exposure;
     }
+    // 膜のある面では、追った反射は膜の物。その下の面は、粗い反射（SurfaceNormalPSMain を参照）で照らす。
+    surface.UnderCoat = extra.ClearCoat > 0.5 ? 1.0 : 0.0;
     float3 color = EvaluateSurfaceLighting(surface, pixelPosition);
     if (extra.SubsurfaceWrap > 0.0)
     {
@@ -387,6 +389,7 @@ float3 LightSpecialSurface(SurfaceData surface, SurfaceExtraData extra, float4 p
         coat.Normal = surface.VertexNormal;
         coat.Emissive = 0.0;
         coat.DielectricF0 = 0.04;
+        coat.UnderCoat = 0.0;
         float facing = saturate(dot(coat.Normal, SurfaceViewDirection(surface.Position)));
         float reflected = (0.04 + 0.96 * pow(1.0 - facing, 5.0)) * extra.ClearCoat;
         color = lerp(color, fogOnly, reflected) + (EvaluateSurfaceLighting(coat, pixelPosition) - fogOnly) * extra.ClearCoat;
@@ -486,7 +489,8 @@ SurfacePrepassOutput SurfaceNormalPSMain(VertexOutput input)
     SurfacePrepassOutput output = SurfacePrepassPSMain(prepared);
     if (extra.ClearCoat > 0.5)
     {
-        output.NormalRoughness.a = max(extra.ClearCoatRoughness, 0.045);
+        // 負の粗さは「膜の粗さ」。Lumen は膜の反射を追い、膜の下の面のために、粗い反射の明るさも a に入れて返す。
+        output.NormalRoughness.a = -max(extra.ClearCoatRoughness, 0.045);
     }
     return output;
 }
@@ -529,7 +533,12 @@ float SurfaceShadowPSMain(SurfaceShadowVertex input) : SV_DepthGreaterEqual
 
 // 体積の霧の光。DrawCB の 4 つの値（小数として読む）は、たどる距離、前への散りやすさ、濃さの倍率、フレーム番号。
 // 視線の上の点ごとに、太陽と局所光の影を調べて、散ってくる光を足す。空と周りの光は、高さの霧の式がもう足している。
-StructuredBuffer<row_major float4x4> MovedObjects : register(t29);
+// 行列は構造体に入れる。StructuredBuffer の型に直接書いた row_major は働かず、行と列が入れ替わって読まれる。
+struct MovedObject
+{
+    row_major float4x4 ToBefore;
+};
+StructuredBuffer<MovedObject> MovedObjects : register(t29);
 float VolumeTile(float3 projected, float4 uvScaleOffset, float bias)
 {
     float2 tileUv = projected.xy * float2(0.5, -0.5) + 0.5;
@@ -642,7 +651,35 @@ float4 VolumetricFogPSMain(PostProcessVertexOutput input) : SV_Target
 }
 
 // 動いた物の、1 フレームで画面の上を動いた量（画素）。DrawPresentationMode に、行列の番号が入る。
-float4 ObjectMotionPSMain(VertexOutput input) : SV_Target
+// 頂点の列は 2 本。2 本目は前のフレームの場所で、形が変わらない物では 1 本目と同じ。骨や布や粒の動きも、これで写る。
+struct MotionVertexInput
+{
+    float3 Position : POSITION;
+    float3 Earlier : EARLIER;
+};
+struct MotionVertexOutput
+{
+    noperspective centroid float4 Position : SV_Position;
+    float3 WorldPosition : TEXCOORD0;
+    float4 Before : TEXCOORD1;
+    float2 ClipDistance : SV_ClipDistance0;
+};
+MotionVertexOutput ObjectMotionVSMain(MotionVertexInput input)
+{
+    VertexInput plain;
+    plain.Position = input.Position;
+    plain.Normal = float3(0.0, 0.0, 1.0);
+    plain.Tangent = float4(1.0, 0.0, 0.0, 1.0);
+    plain.Uv = 0.0;
+    VertexOutput here = VSMain(plain);
+    MotionVertexOutput output;
+    output.Position = here.Position;
+    output.WorldPosition = here.WorldPosition;
+    output.Before = mul(float4(input.Earlier, 1.0), MovedObjects[DrawPresentationMode].ToBefore);
+    output.ClipDistance = here.ClipDistance;
+    return output;
+}
+float4 ObjectMotionPSMain(MotionVertexOutput input) : SV_Target
 {
     float sceneDistance = BlendDistance.Load(int3(int2(input.Position.xy), 0));
     float here = distance(input.WorldPosition, CameraPositionWS.xyz);
@@ -650,7 +687,7 @@ float4 ObjectMotionPSMain(VertexOutput input) : SV_Target
     {
         discard;
     }
-    float4 previous = mul(float4(input.WorldPosition, 1.0), MovedObjects[DrawPresentationMode]);
+    float4 previous = input.Before;
     if (previous.w <= 1e-4)
     {
         discard;
@@ -720,6 +757,7 @@ void BlendPSMain(VertexOutput input)
         surface.Emissive = MaterialTextures[NonUniformResourceIndex(material.Textures.w)].SampleGrad(LinearSampler, uv, uvDx, uvDy).rgb * material.EmissiveNits.xyz * Instances[input.Instance].EmissiveScale;
         surface.DielectricF0 = 0.04;
         surface.Occlusion = 1.0;
+        surface.UnderCoat = 0.0;
         float3 up = normalize(row1);
         float amount = saturate(color.a * extra.Opacity) * smoothstep(0.1, 0.45, dot(normal, up)) * smoothstep(0.5, 0.42, abs(local.y));
         float3 decalFog;
@@ -968,6 +1006,7 @@ StagePixelOutput ParticleMeshPSMain(ParticleMeshVertex input)
     surface.Emissive = input.Color.rgb * input.Color.a;
     surface.DielectricF0 = 0.04;
     surface.Occlusion = 1.0;
+    surface.UnderCoat = 0.0;
     VertexOutput placed = (VertexOutput)0;
     placed.Position = input.Position;
     placed.WorldPosition = input.WorldPosition;
@@ -1186,6 +1225,7 @@ void LiquidPSMain(GasVertex input)
     surface.Emissive = 0.0;
     surface.DielectricF0 = 0.02;
     surface.Occlusion = 1.0;
+    surface.UnderCoat = 0.0;
     // 水の厚みに合わせて、奥の絵をずらして見せる。ずらした先が手前の物なら、ずらさない。
     float bend = depth * 0.25;
     float4 bentClip = mul(float4(surface.Position - normal * bend, 1.0), ViewProjection);

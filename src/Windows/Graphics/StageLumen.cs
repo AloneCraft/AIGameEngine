@@ -46,6 +46,8 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const DXGI_FORMAT RadianceFormat=DXGI_FORMAT_R16G16B16A16_FLOAT;
     /// <summary>拡散照度とその履歴。太陽に照らされた白い床は、隣接画素へ半精度の上限値（65504）を超える光を与える。</summary>
     private const DXGI_FORMAT IrradianceFormat=DXGI_FORMAT_R32G32B32A32_FLOAT;
+    private const DXGI_FORMAT OcclusionTraceFormat=DXGI_FORMAT_R8G8B8A8_SNORM;
+    private const DXGI_FORMAT OcclusionFormat=DXGI_FORMAT_R16G16B16A16_SNORM;
     private const uint PassCardLighting=0;
     private const uint PassRadianceCache=1;
     private const uint PassScreenProbeTrace=2;
@@ -55,8 +57,11 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const uint PassReflectionResolve=6;
     private const uint PassVisualize=7;
     private const uint PassCardGather=8;
-    private const uint PassCount=9;
-    private static readonly string[]PassNames=["Lumen カードの照明","Lumen 放射輝度キャッシュ","Lumen プローブの追跡","Lumen プローブのならし","Lumen まとめ","Lumen 反射の追跡","Lumen 反射のならし","Lumen 可視化","Lumen カードの照り返し"];
+    private const uint PassReflectionFilter=9;
+    private const uint PassOcclusionTrace=10;
+    private const uint PassOcclusionResolve=11;
+    private const uint PassCount=12;
+    private static readonly string[]PassNames=["Lumen カードの照明","Lumen 放射輝度キャッシュ","Lumen プローブの追跡","Lumen プローブのならし","Lumen まとめ","Lumen 反射の追跡","Lumen 反射のならし","Lumen 可視化","Lumen カードの照り返し","Lumen 近くの遮り","Lumen 近くの遮りのならし"];
     private const uint ConstantsStride=1024;
     /// <summary>作業項目の面の番号に足す印。Lumen.hlsl の FreshCard と同じ値。</summary>
     private const uint FreshCard=0x100;
@@ -69,6 +74,7 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const uint FlagAutoExposure=16;
     private const uint FlagAmbientAfterExposure=128;
     private const uint FlagSceneColorHistory=32;
+    private const uint FlagOcclusion=256;
     private const int ObjectRecordSize=144;
     private const int GridSide=128;
     private const float GridCellMeters=4f;
@@ -95,19 +101,23 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const int SrvReflectionTrace=23;
     private const int SrvHistoryExposure=24;
     private const int SrvAmbientImage=25;
-    private const int SrvCount=26;
-    private const int UavCardRadiance=26;
-    private const int UavCacheRadiance=27;
-    private const int UavCacheIrradiance=28;
-    private const int UavProbeRadiance=29;
-    private const int UavProbeInfo=30;
-    private const int UavProbeSh=31;
-    private const int UavDiffuse=32;
-    private const int UavReflectionTrace=33;
-    private const int UavReflection=34;
-    private const int UavVisualize=35;
-    private const int UavCardIndirect=36;
-    private const int DescriptorCount=37;
+    private const int SrvOcclusionTrace=26;
+    private const int SrvOcclusionHistory=27;
+    private const int SrvCount=28;
+    private const int UavCardRadiance=28;
+    private const int UavCacheRadiance=29;
+    private const int UavCacheIrradiance=30;
+    private const int UavProbeRadiance=31;
+    private const int UavProbeInfo=32;
+    private const int UavProbeSh=33;
+    private const int UavDiffuse=34;
+    private const int UavReflectionTrace=35;
+    private const int UavReflection=36;
+    private const int UavVisualize=37;
+    private const int UavCardIndirect=38;
+    private const int UavOcclusionTrace=39;
+    private const int UavOcclusion=40;
+    private const int DescriptorCount=41;
     private const int RtvCardAlbedo=0;
     private const int RtvSurfaceNormal=3;
     private const int DsvCard=0;
@@ -186,6 +196,10 @@ internal sealed unsafe class StageLumen:IDisposable {
     private ID3D12Resource*ReflectionTrace;
     private ID3D12Resource*Reflection;
     private ID3D12Resource*ReflectionHistory;
+    // 近くの遮り。r = 開いている割合、gba = 開いている向き。
+    private ID3D12Resource*OcclusionTrace;
+    private ID3D12Resource*Occlusion;
+    private ID3D12Resource*OcclusionHistory;
     internal StagePassTimings?Timings { get;init; }
     private (int Width,int Height,int ProbeTexels,int ReflectionDownsample)?ScreenKey;
     private int ProbeCountX;
@@ -833,6 +847,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         if(Input.AutoExposure){ Flags|=FlagAutoExposure; }
         if(this.HasDirectEmission){ Flags|=FlagDirectEmission; }
         if(Input.AmbientImage.AfterExposure){ Flags|=FlagAmbientAfterExposure; }
+        if(Input.Settings.AmbientOcclusionIntensity>0f){ Flags|=FlagOcclusion; }
         return Flags;
     }
     private void RecordPasses(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,in LumenComputeBindings Bindings,uint Flags,ulong WorkAddress){
@@ -881,6 +896,15 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.Transition(CommandList,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,this.Diffuse,null);
         this.Dispatch(CommandList,FrameIndex,PassIntegrate,Flags,((uint)Input.Width+7u)/8u,((uint)Input.Height+7u)/8u,1);
         this.CopyToHistory(CommandList,this.Diffuse,this.DiffuseHistory,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        // 10-11：近くの遮り。粗い反射が読むので、反射より先に行う。
+        if((Flags&FlagOcclusion)!=0){
+            this.Transition(CommandList,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,this.OcclusionTrace,null);
+            this.Dispatch(CommandList,FrameIndex,PassOcclusionTrace,Flags,((uint)Input.Width+7u)/8u,((uint)Input.Height+7u)/8u,1);
+            this.Transition(CommandList,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,ShaderResourceState,this.OcclusionTrace,null);
+            this.Transition(CommandList,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,this.Occlusion,null);
+            this.Dispatch(CommandList,FrameIndex,PassOcclusionResolve,Flags,((uint)Input.Width+7u)/8u,((uint)Input.Height+7u)/8u,1);
+            this.CopyToHistory(CommandList,this.Occlusion,this.OcclusionHistory,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        }
         // 5-6：反射。
         if(Tier.Reflections&&Input.Settings.Reflections){
             this.Transition(CommandList,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,this.ReflectionTrace,null);
@@ -889,6 +913,10 @@ internal sealed unsafe class StageLumen:IDisposable {
             this.Transition(CommandList,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,this.Reflection,null);
             this.Dispatch(CommandList,FrameIndex,PassReflectionResolve,Flags,((uint)Input.Width+7u)/8u,((uint)Input.Height+7u)/8u,1);
             this.CopyToHistory(CommandList,this.Reflection,this.ReflectionHistory,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            // ためた値は履歴に残し、描画が読む値だけを、周りともう一度ならす。
+            this.Transition(CommandList,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,this.Reflection,null);
+            this.Dispatch(CommandList,FrameIndex,PassReflectionFilter,Flags,((uint)Input.Width+7u)/8u,((uint)Input.Height+7u)/8u,1);
+            this.Transition(CommandList,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,ShaderResourceState,this.Reflection,null);
         }
         // 今フレームの露出（測光はメインパスの後）は、次フレームのシーンカラー履歴に使う。
         D3D12_RESOURCE_BARRIER*ToCopy=stackalloc D3D12_RESOURCE_BARRIER[2];
@@ -1020,7 +1048,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         Integers[191]=0;
         // Unrealのスクリーンプローブ時間フィルターは約10フレームを保持する。履歴がそれより短ければ、現在までのサンプルを平均する。
         Target[192]=MathF.Min(1f,MathF.Max(1f/(this.HistoryFrames+1),0.12f*Input.Settings.FinalGatherLightingUpdateSpeed));
-        Target[193]=0.2f;
+        Target[193]=0f;
         Target[194]=0.75f;
         Target[195]=Input.ManualExposure;
         var Ambient=Input.AmbientImage;
@@ -1084,6 +1112,12 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.Device.Device->CreateShaderResourceView(this.Diffuse,&Srv,DiffuseHandle);
         Srv.Format=RadianceFormat;
         this.Device.Device->CreateShaderResourceView(this.Reflection,&Srv,ReflectionHandle);
+    }
+    /// <summary>近くの遮り（r = 開いている割合）を、Stage の t14 へ見せる。画面と同じ大きさ。</summary>
+    internal void WriteOcclusionDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE Handle){
+        D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){ Format=OcclusionFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
+        Srv.Texture2D.MipLevels=1;
+        this.Device.Device->CreateShaderResourceView(this.Occlusion,&Srv,Handle);
     }
     // ---------------------------------------------------------------------------------------------------------------------------------------
     // リソース。
@@ -1221,6 +1255,9 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.ReflectionTrace=this.CreateTexture(RadianceFormat,this.TraceWidth,this.TraceHeight,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,null);
         this.Reflection=this.CreateTexture(RadianceFormat,Width,Height,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,null);
         this.ReflectionHistory=this.CreateTexture(RadianceFormat,Width,Height,D3D12_RESOURCE_FLAG_NONE,null);
+        this.OcclusionTrace=this.CreateTexture(OcclusionTraceFormat,Width,Height,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,null);
+        this.Occlusion=this.CreateTexture(OcclusionFormat,Width,Height,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,null);
+        this.OcclusionHistory=this.CreateTexture(OcclusionFormat,Width,Height,D3D12_RESOURCE_FLAG_NONE,null);
         this.WriteRtv(this.SurfaceNormal,SurfaceNormalFormat,RtvSurfaceNormal);
         this.WriteRtv(this.SurfaceDistance,SurfaceDistanceFormat,RtvSurfaceNormal+1);
         D3D12_DEPTH_STENCIL_VIEW_DESC Dsv=new(){ Format=DXGI_FORMAT_D32_FLOAT,ViewDimension=D3D12_DSV_DIMENSION.D3D12_DSV_DIMENSION_TEXTURE2D };
@@ -1240,6 +1277,10 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.WriteTextureSrv(this.ReflectionTrace,RadianceFormat,SrvReflectionTrace);
         this.WriteTextureUav(this.ReflectionTrace,RadianceFormat,UavReflectionTrace);
         this.WriteTextureUav(this.Reflection,RadianceFormat,UavReflection);
+        this.WriteTextureSrv(this.OcclusionTrace,OcclusionTraceFormat,SrvOcclusionTrace);
+        this.WriteTextureUav(this.OcclusionTrace,OcclusionTraceFormat,UavOcclusionTrace);
+        this.WriteTextureSrv(this.OcclusionHistory,OcclusionFormat,SrvOcclusionHistory);
+        this.WriteTextureUav(this.Occlusion,OcclusionFormat,UavOcclusion);
         this.InvalidateHistory();
         this.Generation++;
     }
@@ -1257,6 +1298,9 @@ internal sealed unsafe class StageLumen:IDisposable {
         ReleaseResource(ref this.Diffuse);
         ReleaseResource(ref this.DiffuseHistory);
         ReleaseResource(ref this.ReflectionTrace);
+        ReleaseResource(ref this.OcclusionTrace);
+        ReleaseResource(ref this.Occlusion);
+        ReleaseResource(ref this.OcclusionHistory);
         ReleaseResource(ref this.Reflection);
         ReleaseResource(ref this.ReflectionHistory);
         this.ScreenKey=null;

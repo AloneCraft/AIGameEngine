@@ -38,6 +38,7 @@ internal static class Program{
         ["lighting.sized-cards"]=SizedLightProbe.Cards,
         ["lighting.sized-probes"]=SizedLightProbe.Probes,
         ["lighting.sized-leaks"]=SizedLightProbe.Leaks,
+        ["lighting.nooks"]=NookLightProbe.Nooks,
         ["rendering.pixel-look"]=PixelLookProbe.Windows,
         ["rendering.pixel-look-scroll"]=PixelLookProbe.Scroll,
         ["rendering.pixel-look-web"]=PixelLookProbe.Web,

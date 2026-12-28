@@ -1,0 +1,32 @@
+[
+  {
+    "id": "never-blocked",
+    "breaks": "近くの物を数えない",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "horizon[way] = max(horizon[way], cosine);",
+    "replace": "horizon[way] = max(horizon[way], -1.0);",
+    "caughtBy": [
+      "nooks"
+    ]
+  },
+  {
+    "id": "open-floor-dark",
+    "breaks": "傾いて見える面を、遮る物が無くても暗くする",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "float2 level = float2(-slope.y, slope.y);",
+    "replace": "float2 level = float2(0.3, 0.3);",
+    "caughtBy": [
+      "nooks"
+    ]
+  },
+  {
+    "id": "strength-ignored",
+    "breaks": "遮りの絵を描画へ渡さない",
+    "file": "src/Windows/Graphics/StageRenderer.cs",
+    "find": "AmbientOcclusion=new(2f,Settings.Lumen!.Value.AmbientOcclusionIntensity,",
+    "replace": "AmbientOcclusion=new(0f,Settings.Lumen!.Value.AmbientOcclusionIntensity,",
+    "caughtBy": [
+      "nooks"
+    ]
+  }
+]

@@ -28,7 +28,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>記述子の置き場で、混ぜる描画の画像（距離、色の写し、書く色）が始まる位置。影の画像の次。</summary>
     private const int BlendDescriptorBase=ShadowAtlasEnvironmentSlot+1;
     private const int BlendDescriptorCount=3;
-    private static readonly string[]SurfaceEntries=["SurfacePSMain","ValuesPSMain","SurfaceValuesPSMain","OutlineVSMain","OutlinePSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","ParticleMeshVSMain","ParticleMeshPSMain","GasVSMain","GasPSMain","LiquidPSMain"];
+    private static readonly string[]SurfaceEntries=["SurfacePSMain","ValuesPSMain","SurfaceValuesPSMain","OutlineVSMain","OutlinePSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionVSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","ParticleMeshVSMain","ParticleMeshPSMain","GasVSMain","GasPSMain","LiquidPSMain"];
     private Dictionary<string,byte[]>SurfaceBytecodes=[];
     private StageSurface?[]MaterialSurfaces=[];
     private StageSurfaceData[]MaterialSurfaceData=[];
@@ -75,6 +75,7 @@ public sealed unsafe partial class StageRenderer {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(MaterialIndex,this.MaterialCount);
         var Blended=this.MaterialSurfaces[MaterialIndex] is{ BlendsWithScene:true };
         this.SetUpMaterial(MaterialIndex,Material);
+        this.SendTexturesWhenFull();
         this.MaterialVersions[MaterialIndex]++;
         if(Blended==(Material.Surface is{ BlendsWithScene:true })){ return; }
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){

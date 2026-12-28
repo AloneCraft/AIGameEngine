@@ -139,6 +139,27 @@ namespace{
         return Result;
     }
 }
+namespace{
+    bool Save(const FNumbers& Rows,const FString& Path){
+        FString Text;
+        FJsonSerializer::Serialize(Rows,TJsonWriterFactory<TCHAR,TCondensedJsonPrintPolicy<TCHAR>>::Create(&Text));
+        return FFileHelper::SaveStringToFile(Text,*Path,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    }
+    /** 描かない印の付いた区分。布の計算だけに使う形などで、書き出した .glb には入ってしまう。 */
+    FNumbers HiddenSections(const FSkeletalMeshRenderData* Render){
+        FNumbers Rows;
+        if(!Render||Render->LODRenderData.Num()==0){ return Rows; }
+        FNumbers Hidden;
+        for(const FSkelMeshRenderSection& One:Render->LODRenderData[0].RenderSections){
+            if(One.bDisabled){ Hidden.Add(Section(Render->LODRenderData[0],One)); }
+        }
+        if(Hidden.Num()==0){ return Rows; }
+        TSharedRef<FJsonObject> Group=MakeShared<FJsonObject>();
+        Group->SetArrayField(TEXT("Sections"),Hidden);
+        Rows.Add(MakeShared<FJsonValueObject>(Group));
+        return Rows;
+    }
+}
 int32 UClothExportCommandlet::Main(const FString& Params){
     FString Out;
     if(!FParse::Value(*Params,TEXT("Out="),Out)){
@@ -163,6 +184,15 @@ int32 UClothExportCommandlet::Main(const FString& Params){
             Failed++;
             UE_LOG(LogTemp,Error,TEXT("CLOTH_EXPORT 読めない %s"),*Data.PackageName.ToString());
             continue;
+        }
+        const FNumbers Hidden=HiddenSections(Mesh->GetResourceForRendering());
+        if(Hidden.Num()>0){
+            const FString Path=FPaths::Combine(Out,Data.PackageName.ToString().RightChop(1)+TEXT(".hidden.json"));
+            if(!Save(Hidden,Path)){
+                Failed++;
+                UE_LOG(LogTemp,Error,TEXT("CLOTH_EXPORT 書けない %s"),*Path);
+            }
+            UE_LOG(LogTemp,Display,TEXT("CLOTH_EXPORT %s 描かない区分あり"),*Data.PackageName.ToString());
         }
         if(Mesh->GetMeshClothingAssets().Num()==0){ continue; }
         TArray<ClothingAssetUtils::FClothingAssetMeshBinding> Bindings;
@@ -203,10 +233,8 @@ int32 UClothExportCommandlet::Main(const FString& Params){
             Pair.Value->SetArrayField(TEXT("Sections"),Sections[Pair.Key]);
             Garments.Add(MakeShared<FJsonValueObject>(Pair.Value));
         }
-        FString Text;
-        FJsonSerializer::Serialize(Garments,TJsonWriterFactory<TCHAR,TCondensedJsonPrintPolicy<TCHAR>>::Create(&Text));
         const FString Path=FPaths::Combine(Out,Data.PackageName.ToString().RightChop(1)+TEXT(".cloth.json"));
-        if(!FFileHelper::SaveStringToFile(Text,*Path,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)){
+        if(!Save(Garments,Path)){
             Failed++;
             UE_LOG(LogTemp,Error,TEXT("CLOTH_EXPORT 書けない %s"),*Path);
             continue;

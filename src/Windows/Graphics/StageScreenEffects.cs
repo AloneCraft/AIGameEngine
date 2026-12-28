@@ -23,7 +23,7 @@ namespace CSharpGameEngine.Graphics.D3D12;
 /// 色は 2 枚の画像を行き来させ、最後にシーン色へ戻す。どの画像も、使わない間はシェーダーから読める状態にしておく。
 /// 完成した絵の上に重ねる画面 UI のための加工（<see cref="BlurDisplay"/>、<see cref="EncodeDisplay"/>）も、同じシェーダーで行う。こちらは表示用の値のまま扱う。
 /// </summary>
-internal sealed unsafe class StageScreenEffects:IDisposable {
+internal sealed unsafe partial class StageScreenEffects:IDisposable {
     internal const string ArtifactFileName="ScreenEffects.cgeshaderartifact";
     internal const DXGI_FORMAT TargetFormat=DXGI_FORMAT_R16G16B16A16_FLOAT;
     private const int BloomLevels=BloomLayers.Count;
@@ -31,7 +31,7 @@ internal sealed unsafe class StageScreenEffects:IDisposable {
     private const float MaximumGlowRadius=127f;
     /// <summary>動きの最大を調べる区切りの、一辺の最小。ぶれの長さの上限が大きければ、区切りも大きくする。</summary>
     private const int MinimumMotionTile=20;
-    private const uint ScenePasses=40;
+    private const uint ScenePasses=64;
     /// <summary>シーンの加工のうち、色の表（<see cref="GradeDisplay"/>）のために空けておく番号。</summary>
     private const uint GradePass=ScenePasses-1;
     /// <summary>シーンの加工のうち、輪郭をならす加工（<see cref="AntialiasDisplay"/>）のために空けておく番号。</summary>
@@ -45,7 +45,7 @@ internal sealed unsafe class StageScreenEffects:IDisposable {
     private const uint ConstantsStride=512;
     private const D3D12_RESOURCE_STATES ReadState=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE|D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
     /// <summary>ScreenEffects.hlsl の <c>Pass.x</c>。</summary>
-    private enum Kind:uint { Fog,FocusGather,FocusComposite,Velocity,VelocityTile,MotionBlur,BloomDown,BloomUp,Finish,DisplayBlur,DisplayEncode,GlowDown,GlowBlur,FlareBright,FlareSpread,FlareAdd,DisplayGrade,DisplayAntialias }
+    private enum Kind:uint { Fog,FocusGather,FocusComposite,Velocity,VelocityTile,MotionBlur,BloomDown,BloomUp,Finish,DisplayBlur,DisplayEncode,GlowDown,GlowBlur,FlareBright,FlareSpread,FlareAdd,DisplayGrade,DisplayAntialias,WaveLoad,WaveKernel,Wave,WaveMultiply,WaveStore }
     [StructLayout(LayoutKind.Sequential)]
     private struct Constants {
         internal Matrix4x4 InverseViewProjection;
@@ -142,10 +142,12 @@ internal sealed unsafe class StageScreenEffects:IDisposable {
     /// <paramref name="PreviousClip"/> は、今の描画空間の位置を前のフレームの画面へ写す行列。
     /// 1 フレームに 2 回目からは <paramref name="Continues"/> を true にして、前の値の置き場を残す。
     /// </summary>
+    /// <param name="FrameSeconds">このコマの時間。ぶれの長さを決める。</param>
     /// <param name="FlareShape">レンズの光の形。無しなら丸。</param>
-    /// <param name="Dirt">レンズの汚れ。どちらも、画素シェーダーから読める状態で受け取り、同じ状態で返す。</param>
+    /// <param name="Dirt">レンズの汚れ。</param>
+    /// <param name="KernelImage">にじみの形。どの画像も、画素シェーダーから読める状態で受け取り、同じ状態で返す。</param>
     internal void Record(ID3D12GraphicsCommandList*List,uint FrameIndex,uint FrameNumber,ID3D12Resource*SceneColor,ID3D12Resource*SceneDistance,in ScreenEffectSettings Settings,
-        bool FogDrawn,bool MotionDrawn,in Matrix4x4 ViewProjection,in Matrix4x4 PreviousClip,Vector3 CameraPosition,float BloomIntensity,ID3D12Resource*FlareShape,ID3D12Resource*Dirt,bool Continues=false){
+        bool FogDrawn,bool MotionDrawn,in Matrix4x4 ViewProjection,in Matrix4x4 PreviousClip,Vector3 CameraPosition,float BloomIntensity,ID3D12Resource*FlareShape,ID3D12Resource*Dirt,ID3D12Resource*KernelImage,float FrameSeconds,bool Continues=false){
         if(!Continues){ this.Slot=FrameIndex*MaximumPasses; }
         if(!Matrix4x4.Invert(ViewProjection,out var Inverse)){ Inverse=Matrix4x4.Identity; }
         var Shared=new Constants {
@@ -185,14 +187,18 @@ internal sealed unsafe class StageScreenEffects:IDisposable {
         if(MotionDrawn){
             var Values=Shared;
             var Longest=Settings.MotionBlurMaximumPercent*0.01f*this.Width;
-            Values.A=new(Settings.MotionBlurAmount,Longest,Math.Max(MinimumMotionTile,MathF.Ceiling(Longest*0.5f)),0f);
+            Values.A=new(Settings.MotionBlurScale(FrameSeconds),Longest,Math.Max(MinimumMotionTile,MathF.Ceiling(Longest*0.5f)),0f);
             Run(Kind.Velocity,Current,this.Motion,null,this.Velocity,Values);
             Run(Kind.VelocityTile,Current,this.Velocity,null,this.VelocityTiles,Values);
             Replace(Kind.MotionBlur,this.Velocity,this.VelocityTiles,Values);
         }
         var Glowing=Settings.HasWideBloom&&BloomIntensity>0f;
         var Bloom=this.Up[0];
-        if(Glowing&&Settings.BloomGlow is{ } Glow){
+        // 形の画像で広げるにじみは、割合を絵の側に掛け終えている。
+        var (SceneShare,GlowStrength)=(Vector3.One,BloomIntensity);
+        if(Glowing&&Settings.Kernel is{ }Kernel&&KernelImage!=null){
+            (SceneShare,GlowStrength)=(this.RunWaves(List,Current,KernelImage,Kernel,BloomIntensity,Bloom,Shared),1f);
+        }else if(Glowing&&Settings.BloomGlow is{ } Glow){
             var Source=Current;
             for(var Level=0;Level<BloomLevels;Level++){
                 var Values=Shared;
@@ -217,6 +223,7 @@ internal sealed unsafe class StageScreenEffects:IDisposable {
                 Bloom=this.Up[Level];
             }
             Glowing=Bloom!=null;
+            if(Glowing){ (SceneShare,GlowStrength)=Glow.Shares(BloomIntensity); }
         }else if(Glowing){
             var Source=Current;
             for(var Level=0;Level<BloomLevels;Level++){
@@ -250,7 +257,7 @@ internal sealed unsafe class StageScreenEffects:IDisposable {
             Borrow(List,FlareShape,true);
             this.RunPass(List,this.Slot++,Kind.FlareSpread,this.Down[Level],TargetFormat,SceneDistance,FlareShape,null,this.Side[Level-1],Values,PictureFormat(FlareShape,true));
             Borrow(List,FlareShape,false);
-            Values.B=new(Flares.Tint*Flares.Intensity,0f);
+            Values.B=new(Flares.Tint*Flares.Intensity*(BloomIntensity/GlowStrength),0f);
             // 足す先の大きさは半分の画面。にじみの細かい段と同じ。
             var Target=this.Side[0];
             if(Level==1){ Target=this.Down[0]; }
@@ -260,9 +267,9 @@ internal sealed unsafe class StageScreenEffects:IDisposable {
         if(Settings.HasFinish){
             var Values=Shared;
             Values.A=new(0f,Settings.Vignette,Settings.ChromaticAberration,Settings.Grain);
-            if(Glowing){ Values.A.X=BloomIntensity; }
+            if(Glowing){ Values.A.X=GlowStrength; }
             Values.B=new(Settings.Saturation,Settings.Contrast,0f,0f);
-            Values.C=new(Settings.Tint,0f);
+            Values.C=new(Settings.Tint*SceneShare,0f);
             if(Settings.Grading is{ }Grading){ Grading.Write(Values.Grade); }
             if(Glowing&&Dirt!=null&&Settings.Dirt is{ }Smear){ Values.D=new(Smear.Strength,1f); }
             Borrow(List,Dirt,true);
@@ -520,6 +527,7 @@ internal sealed unsafe class StageScreenEffects:IDisposable {
         Release(ref this.Motion);
         Release(ref this.Velocity);
         Release(ref this.VelocityTiles);
+        this.ReleaseWaves();
         for(var Level=0;Level<BloomLevels;Level++){
             Release(ref this.Down[Level]);
             Release(ref this.Up[Level]);
