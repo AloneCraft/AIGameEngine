@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using 統計庫;
@@ -31,6 +32,7 @@ try{
         ["全国に問い合わせる",var 文]=>Task.FromResult(全国に問い合わせる(文)),
         ["答える",var 地域,var 年]=>Task.FromResult(答える(地域,年)),
         ["内訳を答える",var 地域,var 年]=>Task.FromResult(内訳を答える(地域,年)),
+        ["市の一式",var 市,var 先]=>Task.FromResult(市の一式を書く(市,先)),
         ["隠して当てる"]=>Task.FromResult(全国で試す()),
         ["取っておく表を移す"]=>Task.FromResult(取っておく表を移す()),
         _=>Task.FromResult(使い方()),
@@ -58,6 +60,8 @@ int 使い方(){
           比べる                  書き出した CSV が、今の CSV と同じかを調べる
           書き出す <フォルダー> [版]
                                   ゲームが読む形の CSV を書く。版を書かない時は、帳簿の「使う版」で決めた物。版 1 は手で写した前の物、版 2 は直した方法
+          市の一式 <市> <フォルダー>
+                                  どの市区町村でも、ゲームが読む 2020 年の CSV の一式を書く。先に「全国を作る」が要る。元の値か、借りた値かは「値の生まれ方.csv」に書く
           問い合わせる <文>       読むだけで開き、ほかのファイルへの道を閉じて、結果を表示する
 
           全国を取り込む          2020 年の国勢調査の、全国の市区町村の行を入れる。封印した地域の行は、保管場所へ分ける
@@ -209,6 +213,31 @@ int 書き出す(string 先,int?版){
         書く("印/"+名,印);
     }
     return 0;
+}
+
+int 市の一式を書く(string 市,string 先){
+    var 封印した名=帳.封印.地域の名たち;
+    if(封印した名.Contains(市)){ throw new InvalidOperationException($"{市}は封印してある。書き出さない"); }
+    using var 線=new 全国の庫(普段の所,"").開く();
+    var 合う=庫.行(線,$"select c.コード,c.名前,p.コード,p.名前,(select a.値/b.値 from 必ず.支点 a join 必ず.支点 b using(年,性,年齢) where a.地域コード=c.コード and b.地域コード=p.コード and 年=2020 and 性='総数' and 年齢='総数') from 地域.市区町村 c join 地域.市区町村 p on p.コード=c.県のコード where c.段 in('市町村','政令指定都市','特別区部') and {庫.文字(市)} in(c.コード,c.名前,p.名前||c.名前)");
+    if(合う.Count!=1){ throw new InvalidDataException($"「{市}」に合う市区町村が {合う.Count} 個ある。県の名前を付けるか、5 桁の番号で書く"); }
+    var 箱=保管();
+    var 名=合う[0];
+    var 全部=市の一式.作る(帳,資料=>箱.原本(帳.資料[資料]),new(名[0],名[1]),new(名[2],名[3]),double.Parse(名[4],CultureInfo.InvariantCulture));
+    void 書く(string どこ,string 文){
+        var 所=Path.Combine(先,どこ);
+        Directory.CreateDirectory(Path.GetDirectoryName(所)!);
+        File.WriteAllText(所,文);
+    }
+    foreach(var 一つ in 全部){
+        Console.WriteLine($"{一つ.名}: {一つ.印}、{Math.Max(0,一つ.文.Count(static 字=>字=='\n')-1)} 行");
+        if(一つ.文.Length>0){ 書く(一つ.名,一つ.文); }
+    }
+    // どの市でも同じ全国の表は、そのまま写す。
+    foreach(var 所 in Directory.GetFiles(Path.Combine(統計の根,"全国"),"*.csv")){ 書く("全国/"+Path.GetFileName(所),File.ReadAllText(所)); }
+    書く("値の生まれ方.csv",市の一式.印の表(全部));
+    書く("対象の市.csv",$"市,県\n{名[1]},{名[3]}\n");
+    return Math.Min(全部.Count(static 一つ=>一つ.文.Length==0),1);
 }
 
 int 問い合わせる(string 文){

@@ -18,6 +18,12 @@ internal sealed class 表 {
         }
     }
 
+    internal 表(string[]見出し,IEnumerable<string[]>行){
+        this.見出し=見出し;
+        for(var 番=0;番<見出し.Length;番++){ this.列.Add(見出し[番],番); }
+        this.行.AddRange(行);
+    }
+
     internal string 値(string[]行,string 名)=>行[this.列[名]];
 
     /// <summary>引用符の中の区切りと改行を読む。終わりなら null。</summary>

@@ -112,10 +112,17 @@ internal static class 書き出し {
     /// <summary>学校にいる人と、そのうちの大学院生の数。国勢調査は学校の種類を分けないので、県の調査から借りる。値のない欄は 0 と書く。</summary>
     internal static IEnumerable<(string 名,string 文)>在学者の学校(DuckDBConnection 線){
         foreach(var (名,資料) in new[]{ ("2010年/愛知県/在学者の学校_2007.csv","就業構造基本調査2007_年齢と教育_愛知県"),("愛知県/在学者の学校_2017.csv","就業構造基本調査2017_年齢と教育_愛知県") }){
-            var 行=庫.行(線,$"select 性,年齢の下限,coalesce(max(値) filter(cardinality(そのほかの鍵)=0),0),coalesce(max(値) filter(そのほかの鍵=map{{'内訳':'大学院'}}),0) from そろえ.値 where 資料={庫.文字(資料)} and 学歴='在学者' and 性<>'総数' and 年齢の種類='区間' group by 性,年齢の下限 order by 性='女',年齢の下限");
-            yield return (名,"性,年齢の下限,在学者,大学院\n"+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n")));
+            yield return (名,在学者の学校(線,資料));
         }
     }
+
+    internal static string 在学者の学校(DuckDBConnection 線,string 資料){
+        var 行=庫.行(線,$"select 性,年齢の下限,coalesce(max(値) filter(cardinality(そのほかの鍵)=0),0),coalesce(max(値) filter(そのほかの鍵=map{{'内訳':'大学院'}}),0) from そろえ.値 where 資料={庫.文字(資料)} and 学歴='在学者' and 性<>'総数' and 年齢の種類='区間' group by 性,年齢の下限 order by 性='女',年齢の下限");
+        return "性,年齢の下限,在学者,大学院\n"+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n"));
+    }
+
+    /// <summary>「出入り」の計算から、直した方法の版だけを書く。</summary>
+    internal static string 純移動率(DuckDBConnection 線,string 資料)=>"性,年齢の下限,五年の純移動率\n"+string.Concat(庫.行(線,$"select 性,組,round(率,6) from 出入り where 今={庫.文字(資料)} and 版=2 order by 性='女',組").Select(static 欄=>string.Join(',',欄)+"\n"));
 
     /// <summary>5 年前の国勢調査で同じ年齢だった人たちの、未婚の数と、配偶関係の分かる人の数。未婚の人が 5 年でどれだけ結婚したかを計算するのに使う。</summary>
     internal static IEnumerable<(string 名,string 文)>未婚の変化(DuckDBConnection 線){

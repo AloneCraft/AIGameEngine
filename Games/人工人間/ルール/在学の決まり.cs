@@ -17,7 +17,7 @@ internal sealed class 在学の決まり {
 
     /// <summary>年は、調査の年。始めの日より前に公表された物を使う。</summary>
     internal 在学の決まり(string 根,string 年){
-        var 行=File.ReadLines(Path.Combine(根,"愛知県",$"在学者の学校_{年}.csv")).Skip(1).Select(static 行=>行.Split(',')).Select(static 欄=>(性:Array.IndexOf<string>(["男","女"],欄[0]),年齢:数(欄[1]),在学:数(欄[2]),大学院:数(欄[3]))).ToArray();
+        var 行=File.ReadLines(統計の置き場.県の表(根,$"在学者の学校_{年}.csv")).Skip(1).Select(static 行=>行.Split(',')).Select(static 欄=>(性:Array.IndexOf<string>(["男","女"],欄[0]),年齢:数(欄[1]),在学:数(欄[2]),大学院:数(欄[3]))).ToArray();
         this.割合=[..Enumerable.Range(0,2).Select(性=>Enumerable.Range(0,区の数).Select(区=>{
             var 組=行.Where(欄=>欄.性==性&&欄.年齢>=区の最低&&区を決める((int)欄.年齢)==区).ToArray();
             return 組.Sum(static 欄=>欄.大学院)/組.Sum(static 欄=>欄.在学);

@@ -49,7 +49,7 @@ static int 進める(int 人口の数,int くじの数){
         if(番==0){ 文=様子(世界); }
         結果[番]=(世界.記録(),検査.する(世界),文);
     });
-    var 実際=File.ReadLines(Path.Combine(決まり.統計の根,"一宮市","年ごとの出生と死亡.csv")).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0]);
+    var 実際=File.ReadLines(統計の置き場.市の表(決まり.統計の根,"年ごとの出生と死亡.csv")).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0]);
     foreach(var (何,列) in ((string,int)[])[("出生",1),("死亡",2)]){
         Console.WriteLine($"{何}（{結果.Length} 通りの平均と、最小〜最大）");
         Console.WriteLine("| 年 | 率で動かした版 | 最小〜最大 | 2020年の数が続く | 2017→2020年の流れが続く | 実際 |");

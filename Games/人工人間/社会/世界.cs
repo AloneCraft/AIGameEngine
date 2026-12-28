@@ -28,11 +28,13 @@ internal static class 決まり {
 
     /// <summary>始めの年の、市の出生と死亡の件数（人口動態調査）。その年の行だけを読む。</summary>
     internal static (int 出生,int 死亡)始めの年の件数(int 年){
-        var 行=File.ReadLines(Path.Combine(統計の根,"一宮市","年ごとの出生と死亡.csv")).Single(行=>行.StartsWith($"{年},",StringComparison.Ordinal)).Split(',');
+        var 行=File.ReadLines(統計の置き場.市の表(統計の根,"年ごとの出生と死亡.csv")).Single(行=>行.StartsWith($"{年},",StringComparison.Ordinal)).Split(',');
         return (int.Parse(行[1],System.Globalization.CultureInfo.InvariantCulture),int.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private static string 見つける(){
+        // 統計庫の「市の一式」で書き出した、ほかの市を使う時に、置き場を書く。
+        if(Environment.GetEnvironmentVariable("PEOPLE_STATISTICS") is { Length:>0 } 指定){ return 指定; }
         for(var 所=new DirectoryInfo(AppContext.BaseDirectory);所 is not null;所=所.Parent){
             var 候補=Path.Combine(所.FullName,"統計");
             if(Directory.Exists(Path.Combine(候補,"一宮市"))){ return 候補; }

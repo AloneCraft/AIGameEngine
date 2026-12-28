@@ -64,7 +64,7 @@ internal static class 振り返り {
     internal static (人口[]住民,動態の率 率,人口の統計 統計,string 所得の年)始まり(int 人口の数){
         var 根=Path.Combine(決まり.統計の根,"2010年");
         // 2010 年以前の所得の表がまだないので、後の年の表を借りている（出典の帳簿に書く）。古い年の表があれば、それを使う。
-        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(Path.Combine(根,"一宮市",$"年齢と所得_{年}.csv")));
+        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(統計の置き場.市の表(根,$"年齢と所得_{年}.csv")));
         人口の統計 統計=new(根,所得の年);
         var 全国=全国の表(Path.Combine(根,"全国"));
         本命の作り方 作り方=new(統計,new(根,全国.母,全国.年金));
@@ -114,7 +114,7 @@ internal static class 振り返り {
 
     /// <summary>国勢調査の表から、同じ数を取る。年齢の分からない人の分は、分かる人の割合で分けない（割合で比べるので消える）。</summary>
     private static 姿 表から(string 根,人口の統計 統計){
-        string 所(string 名)=>Path.Combine(根,"一宮市",名+".csv");
+        string 所(string 名)=>統計の置き場.市の表(根,名+".csv");
         姿 姿=new(){ 人口=統計.総人口,産業=new double[統計.産業の名.Length] };
         for(var 齢=0;齢<=人口の統計.最高年齢;齢++){
             var 数=統計.年齢[0][齢]+統計.年齢[1][齢];
@@ -176,7 +176,7 @@ internal static class 振り返り {
     }
 
     private static void 年ごと(List<月の記録>[][]記録){
-        Dictionary<int,int[]>読む(string 名)=>File.ReadLines(Path.Combine(決まり.統計の根,"一宮市",名+".csv")).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0]);
+        Dictionary<int,int[]>読む(string 名)=>File.ReadLines(統計の置き場.市の表(決まり.統計の根,名+".csv")).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0]);
         var 動態=読む("年ごとの出生と死亡");
         var 結婚=読む("年ごとの結婚と離婚");
         (string 名,Func<月の記録,int>何,Dictionary<int,int[]>実際,int 列)[]物=[

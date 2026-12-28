@@ -33,13 +33,76 @@ internal sealed class 読んだ表 {
     internal int ほかの行の数;
 }
 
+/// <summary>形は合ったが、選んだ市の行がない。ほかの間違いと分け、県から借りるかどうかを決めるのに使う。</summary>
+internal sealed class 市の行がない(string 文):IOException(文);
+
+/// <summary>原本から行を選ぶ市。名前の同じ市があるので、番号も見る。</summary>
+internal sealed record 対象の市(string コード,string 名) {
+    internal static readonly 対象の市 一宮=new("23203","一宮市");
+    /// <summary>市が使えない調査で、代わりに読む県。</summary>
+    internal bool 県か=>this.コード.EndsWith("000",StringComparison.Ordinal);
+
+    /// <summary>左の見出しに、この市の名前があるか。名前の前の番号は、5 桁の地域の番号、表の中の通し番号、県の番号に 1 桁を足した物があり、調査ごとに違う。</summary>
+    private const string 特別区部の番号="13100";
+    /// <summary>政令指定都市と特別区部。町の表では、区ごとに行が分かれている。</summary>
+    internal bool 区に分かれるか=>!this.県か&&this.コード[2]=='1'&&this.コード[4]=='0';
+
+    /// <summary>この市の区の行か。</summary>
+    internal bool 区の行か(ReadOnlySpan<string>見出し){
+        foreach(var 一つ in 見出し){
+            if(this.コード==特別区部の番号){
+                if(一つ.Length==5&&string.CompareOrdinal(一つ,"13101")>=0&&string.CompareOrdinal(一つ,"13123")<=0){ return true; }
+            }else if(一つ.Length>this.名.Length&&一つ.StartsWith(this.名,StringComparison.Ordinal)&&一つ[^1]=='区'){
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>番号と名前を続けて書く表の、最初の欄が、この地域か。県と、区に分かれる市は、番号の書き方が違う。</summary>
+    internal bool 番号と名前か(string 整えた欄){
+        if(整えた欄==this.コード+this.名){ return true; }
+        if(this.県か){ return 整えた欄==this.名||整えた欄==this.コード[..2]+this.名; }
+        if(!this.区に分かれるか){ return false; }
+        if(this.コード==特別区部の番号){ return 整えた欄 is "都区部" or "13100東京都の区部"; }
+        // 政令指定都市になる前の年は、別の 5 桁の番号が付いている。4 桁は保健所の番号。
+        return 整えた欄==this.名||整えた欄.Length==this.名.Length+5&&整えた欄.EndsWith(this.名,StringComparison.Ordinal)&&整えた欄.StartsWith(this.コード[..2],StringComparison.Ordinal);
+    }
+
+    internal bool 名前がある(ReadOnlySpan<string>見出し){
+        var 番号がある=false;
+        var 別の番号がある=false;
+        foreach(var 一つ in 見出し){
+            var 頭=一つ.AsSpan(0,Math.Max(0,一つ.IndexOf('_')));
+            if(頭.Length==0){ 頭=一つ; }
+            // 町ごとの表の番号は、市の番号の後に、町の番号が続く。
+            if(頭.Length<5||頭.ContainsAnyExceptInRange('0','9')){ continue; }
+            if(頭.StartsWith(this.コード)){
+                番号がある=true;
+            }else{
+                別の番号がある=true;
+            }
+        }
+        foreach(var 一つ in 見出し){
+            var 切れ目=一つ.IndexOf('_');
+            if(!一つ.AsSpan(切れ目+1).SequenceEqual(this.名)){ continue; }
+            if(番号がある){ return true; }
+            // 県ごとに分かれた古い表は、名前だけで書いてある。同じ名前の市がないと確かめた一宮市だけに許す。
+            if(切れ目<0&&this.コード==一宮.コード){ return true; }
+            if(別の番号がある||切れ目<0){ continue; }
+            var 番号=一つ.AsSpan(0,切れ目);
+            if(番号.StartsWith(this.コード.AsSpan(0,2))&&(this.県か&&番号.Length==2||!this.県か&&番号.Length==3)){ return true; }
+        }
+        return false;
+    }
+}
+
 /// <summary>1 つの資料の、見出しの置き方。合わない表は、推測せずに止める。</summary>
 internal sealed class 表の形 {
-    private const string 市のコード="23203";
     /// <summary>2005 年の県の表で、市の全体を表す印。印のない番号は、人口集中地区。</summary>
-    private const string 市の全体="23203**";
-    private const string 市の名="一宮市";
+    private const string 全体の印="**";
     private const int 県の表の値の列=11;
+    private const int 県の数の上限=60;
     /// <summary>2007 年の就業構造基本調査の県の表で、名前と、値の始まりと終わりの次の列。</summary>
     private const int 就業の表の名の列=7;
     private const int 就業の表の値の列=9;
@@ -76,18 +139,20 @@ internal sealed class 表の形 {
     }
 
     /// <summary>登録した全部の形で見出しを調べ、ちょうど 1 つ合う物で読む。値は、合った後にだけ返す。</summary>
-    internal static 読んだ表 合う形で読む(string 資料,IReadOnlyList<表の形>形,string 所,封印 封印){
+    internal static 読んだ表 合う形で読む(string 資料,IReadOnlyList<表の形>形,string 所,封印 封印,対象の市?市=null){
         List<読んだ表>合った=[];
         List<string>理由=[];
         foreach(var 一つ in 形){
             try{
-                var 結果=一つ.読む(所,封印);
+                var 結果=一つ.読む(所,封印,市);
                 if(結果.指紋==一つ.指紋){
                     合った.Add(結果);
                 }else{
                     理由.Add($"版 {一つ.版}: 見出しが登録と違う");
                 }
-            }catch(InvalidDataException 失敗){
+            }catch(市の行がない)when(市 is not null){
+                throw;
+            }catch(Exception 失敗)when(失敗 is InvalidDataException or 市の行がない){
                 理由.Add($"版 {一つ.版}: {失敗.Message}");
             }
         }
@@ -95,18 +160,32 @@ internal sealed class 表の形 {
         return 合った[0];
     }
 
-    internal 読んだ表 読む(string 所,封印 封印)=>this.読む(原本.行(所,this.シート),封印);
+    internal 読んだ表 読む(string 所,封印 封印,対象の市?市=null){
+        if(市 is null||this.種類!="市の生命表"){ return this.読む(原本.行(所,this.シート),封印,市,null); }
+        // 市区町村の生命表は、県ごとにシートが分かれている。
+        for(var 番=0;番<県の数の上限;番++){
+            try{
+                return this.読む(原本.行(所,番),封印,市,null);
+            }catch(Exception 失敗)when(失敗 is InvalidDataException or 市の行がない){
+                // 次の県のシートを見る。
+            }catch(ArgumentOutOfRangeException){
+                break;
+            }
+        }
+        throw new 市の行がない($"{市.名}の生命表がない");
+    }
 
     /// <summary>全国の表を読む。見出しだけを返し、値の行は、行を分ける所へ 1 行ずつ渡す。</summary>
-    internal 読んだ表 全国を読む(IEnumerable<string[]>元,封印 封印,Action<原本の行,左の軸[],int,int[]>行ごと)=>this.読む(元,封印,行ごと);
+    internal 読んだ表 全国を読む(IEnumerable<string[]>元,封印 封印,Action<原本の行,左の軸[],int,int[]>行ごと)=>this.読む(元,封印,null,行ごと);
 
-    internal 読んだ表 読む(IEnumerable<string[]>元,封印 封印)=>this.読む(元,封印,null);
+    internal 読んだ表 読む(IEnumerable<string[]>元,封印 封印)=>this.読む(元,封印,null,null);
 
-    private 読んだ表 読む(IEnumerable<string[]>元,封印 封印,Action<原本の行,左の軸[],int,int[]>?行ごと){
+    private 読んだ表 読む(IEnumerable<string[]>元,封印 封印,対象の市?指定,Action<原本の行,左の軸[],int,int[]>?行ごと){
+        var 市=指定??対象の市.一宮;
         読んだ表 出=new();
         var 行=元.Select(static (値,番)=>new 原本の行(番+1,値));
         if(this.種類=="市の生命表"){
-            行=市の生命表(行,出);
+            行=市の生命表(行,出,市.コード);
         }else if(this.種類=="各歳の生命表"){
             行=各歳の生命表(行);
         }else if(this.種類=="県の表の古い形"){
@@ -146,7 +225,7 @@ internal sealed class 表の形 {
                 出.封印した行の数++;
                 continue;
             }
-            if(!this.許した行か(一行,左の列)){
+            if(!this.許した行か(一行,左の列,市,始め)){
                 出.ほかの行の数++;
                 continue;
             }
@@ -155,7 +234,7 @@ internal sealed class 表の形 {
             foreach(var 列 in 出.上.Select(static 一つ=>一つ.列).Distinct()){ 出.値.Add(new(一行.番,列,一行.欄(列))); }
         }
         if(名の位置<0){ throw new InvalidDataException($"見出しの目印「{this.目印}」がない"); }
-        if(出.行の数==0){ throw new InvalidDataException("許した行が 1 つもない"); }
+        if(出.行の数==0){ throw new 市の行がない("許した行が 1 つもない"); }
         出.指紋=this.指紋を作る(前[名の位置],始め,出);
         出.見出しの行=(前[0].番,前[^1].番);
         出.値の始まり=始め;
@@ -224,17 +303,24 @@ internal sealed class 表の形 {
         }
     }
 
-    private bool 許した行か(原本の行 行,左の軸[]左の列)=>this.行の選び方 switch{
+    private bool 許した行か(原本の行 行,左の軸[]左の列,対象の市 市,int 始め)=>this.行の選び方 switch{
         "全部"=>true,
-        "名前"=>行.値.Any(static 値=>値==市の名||値.EndsWith("_"+市の名,StringComparison.Ordinal)),
-        "全体の印"=>整える(行.欄(0))==市の全体,
+        // 町の表だけは、市の全体の行がなく、区ごとの行になっている。
+        "名前" when 市.区に分かれるか&&左の列.Any(static 一つ=>一つ.軸=="町丁字コード")=>市.区の行か(行.値.AsSpan(0,Math.Min(始め,行.値.Length))),
+        "名前"=>市.名前がある(行.値.AsSpan(0,Math.Min(始め,行.値.Length))),
+        "全体の印"=>整える(行.欄(0))==市.コード+全体の印,
         "県の全体"=>整える(行.欄(0))=="23000",
         // 学校にいる人の学校の種類だけを使う。市部と、ほかの県の行は入れない。
-        "県の在学者"=>行.値.Contains("23_愛知県")&&行.値.Any(static 値=>値.Contains("在学者",StringComparison.Ordinal)),
-        "番号と名前"=>整える(行.欄(0))==市のコード+市の名,
-        // 識別の 2 は「人口集中地区」や合併前の市町村を含まない、今の市の全体。
-        _=>行.欄(左の列.Single(static 一つ=>一つ.軸=="地域コード").列)==市のコード&&行.欄(左の列.Single(static 一つ=>一つ.軸=="地域識別コード").列)=="2",
+        "県の在学者"=>行.値.Contains(在学の県(市))&&行.値.Any(static 値=>値.Contains("在学者",StringComparison.Ordinal)),
+        "番号と名前"=>市.番号と名前か(整える(行.欄(0))),
+        // 識別の 1 は政令指定都市と特別区部、2 は市、3 は町村、a は県の全体。人口集中地区や、合併前の市町村を含まない。
+        _=>行.欄(左の列.Single(static 一つ=>一つ.軸=="地域コード").列)==市.コード&&行.欄(左の列.Single(static 一つ=>一つ.軸=="地域識別コード").列) is "1" or "2" or "3" or "a",
     };
+
+    private static string 在学の県(対象の市 市){
+        if(市.県か){ return 市.コード[..2]+"_"+市.名; }
+        return "23_愛知県";
+    }
 
     private string 指紋を作る(原本の行 名の行,int 始め,読んだ表 出){
         StringBuilder 文=new();
@@ -250,14 +336,14 @@ internal sealed class 表の形 {
         return 字;
     }));
 
-    /// <summary>市ごとの表が縦に並ぶ。一宮市の表の間だけを、性の列を足して返す。</summary>
-    private static IEnumerable<原本の行>市の生命表(IEnumerable<原本の行>元,読んだ表 出){
+    /// <summary>市ごとの表が縦に並ぶ。選んだ市の表の間だけを、性の列を足して返す。</summary>
+    private static IEnumerable<原本の行>市の生命表(IEnumerable<原本の行>元,読んだ表 出,string コード){
         var 中=false;
         var 性="";
         foreach(var 行 in 元){
             var 頭=整える(行.欄(0));
             if(頭.StartsWith('表')){
-                中=頭=="表"+市のコード;
+                中=頭=="表"+コード;
                 if(!中){ 出.ほかの行の数++; }
                 continue;
             }

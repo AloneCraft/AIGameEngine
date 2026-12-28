@@ -19,8 +19,8 @@ internal static class 結婚を合わせる {
 
     /// <summary>［性］［始めの年齢 15 歳から 5 歳ごと］。未婚の人が 1 年に結婚する割合。</summary>
     internal static double[][]目標(int 始めの年){
-        var 所=Path.Combine(決まり.統計の根,"一宮市","未婚の変化_2015-2020.csv");
-        if(始めの年==2010){ 所=Path.Combine(決まり.統計の根,"2010年","一宮市","未婚の変化_2005-2010.csv"); }
+        var 所=統計の置き場.市の表(決まり.統計の根,"未婚の変化_2015-2020.csv");
+        if(始めの年==2010){ 所=統計の置き場.市の表(Path.Combine(決まり.統計の根,"2010年"),"未婚の変化_2005-2010.csv"); }
         double[][]出=[new double[結婚の決まり.節の数],new double[結婚の決まり.節の数]];
         foreach(var 行 in File.ReadLines(所).Skip(1).Select(static 行=>行.Split(','))){
             var 番=(int.Parse(行[1],CultureInfo.InvariantCulture)-結婚の決まり.節の始め)/結婚の決まり.節の幅;

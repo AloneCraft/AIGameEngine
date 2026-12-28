@@ -127,7 +127,7 @@ internal sealed class 人口の統計 {
 
     /// <summary>所得の年は、就業構造基本調査の年。2020 年の人口なら 2022 年、2010 年の人口なら、それより前の年。</summary>
     internal 人口の統計(string 根,string 所得の年="2022"){
-        string 所(string 名)=>Path.Combine(根,"一宮市",名+".csv");
+        string 所(string 名)=>統計の置き場.市の表(根,名+".csv");
         var 一歳=new 統計の表(所("人口_年齢各歳"),"男女");
         this.総人口=(int)一歳.値("0_総数","000_総数");
         var 配偶=new 統計の表(所("年齢と配偶関係"),"男女","配偶関係");
