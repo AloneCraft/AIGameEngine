@@ -1,0 +1,54 @@
+{
+  "feature": "ui.studio",
+  "purpose": "デザイナーが、JSON を開かずに、Studio の中で見た目ファイル（.cgeuitheme、cge-ui-theme/2）の色、傾き、位置、点、動きを直せる",
+  "outOfScope": [
+    "ブラウザー版の Studio と Linux",
+    "画面ファイル（.cgeui）の編集",
+    "cge ui shot と cge ui fix-letters",
+    "Studio のタイムライン（DccSequenceAsset）との統合"
+  ],
+  "invariants": [
+    "触っていない所は 1 文字も変えない。直さずに保存したらファイルは同じ。元に戻すと元の文字に戻る",
+    "並べ方、動き、三角形作りは、エンジンの C# をそのまま使う。Studio 用に書き直さない",
+    "間違った値は保存せず、理由と場所を出す。外でファイルが変わったら黙って上書きしない",
+    "土台（base）から来た値を直す時は、自分のファイルへ書き、土台を黙って変えない",
+    "$名前 の色は、名前の値を変えるか、ここだけ変えるかを選べる",
+    "Studio の絵とゲームの絵は、同じ画面、同じ時刻、同じ乱数の種で、頂点が同じになる"
+  ],
+  "oracle": [
+    "手で書いた JSON の字と、編集した後の字を 1 字ずつ比べる",
+    "重ねる順の試験（UiLookSpec）の手で並べた答えと、出どころの表示を比べる",
+    "エンジンが直接作った頂点と、Studio が使う頂点を比べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム画面のUI/lv1.md",
+    "Document/ゲーム画面のUI/実装と段階/lv2.md",
+    "Document/エディタ/画面設計/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Core/Ui",
+    "src/Engine/Core/UiMenu",
+    "src/Engine/Rendering/Ui"
+  ],
+  "frozen": [
+    "tests/画面UIのテスト/UiTextDocumentSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "画面の試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/画面UIのテスト", "--nologo", "-m:1"]
+    },
+    {
+      "id": "edit",
+      "needs": ["build-tests"],
+      "stage": 2,
+      "purpose": "値の字だけを差し替える。足す、消す、元に戻す、やり直し、外で変わったファイルは書かない",
+      "run": ["dotnet", "test", "tests/画面UIのテスト", "--no-build", "--nologo", "--filter", "FullyQualifiedName~UiTextDocument", "--logger", "trx;LogFileName={trx}"],
+      "timeoutSeconds": 180,
+      "minTests": 4
+    }
+  ]
+}

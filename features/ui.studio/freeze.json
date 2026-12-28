@@ -1,0 +1,18 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/ui.studio/feature.json": "cab2ec3d6299f08c8fd50e736c288012370d1144b0519e33b4462459c6f04660",
+    "tests/画面UIのテスト/UiTextDocumentSpec.cs": "d95b3a4e0b7532f2053e1a17ecda020b883477866034eadfc2faeedbde8640d6"
+  },
+  "history": [
+    {
+      "utc": "2026-12-28T14:51:29Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ui.studio/feature.json",
+        "tests/画面UIのテスト/UiTextDocumentSpec.cs"
+      ]
+    }
+  ]
+}

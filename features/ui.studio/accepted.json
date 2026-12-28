@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-28T14:52:06Z",
+  "sourceFingerprint": "7cebad38edf94229dbcf101c8b053d35a298bd08edb4047cd472528a0d8c5340",
+  "freezeFingerprint": "b9bdd1d1241f5e3515688cb8ca0cd063c4f425fb7dd77ebe1c76398f512c7883",
+  "checks": [
+    "build-tests",
+    "edit"
+  ],
+  "mutants": [
+    "bom-offset",
+    "save-overwrites"
+  ]
+}
