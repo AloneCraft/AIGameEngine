@@ -10,7 +10,7 @@ public readonly record struct UiMeshSource(string Name,IReadOnlyList<UiDraw>Draw
 public readonly record struct UiMeshPart(int FirstVertex,int VertexCount,int FirstBatch,int BatchCount);
 /// <summary>
 /// 描く物の並びから、画素の座標の三角形を作る。どの環境でも同じ頂点になる。
-/// 斜めの辺には、透明へ消える 1 画素の帯を付ける。
+/// 斜めの辺には、透明へ消える 1 画素の帯を付ける。ドット絵の画面では、帯を付けず、中央が中に入る点だけを塗る。
 /// </summary>
 /// <param name="FontOf">字体を読む。読めなければ <see langword="null"/>。</param>
 /// <param name="ImageOf">絵を読む。読めなければ <see langword="null"/>。</param>
@@ -39,7 +39,7 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
     private readonly List<(Vector2 From,Vector2 Inward)>Edges=[];
 
     /// <summary>画面を奥から順に三角形にする。上限を超えたら、飾り、面、字の順に省く。</summary>
-    /// <param name="IsDotted">ドット絵の画面なら true。傾いていない物は、いつも画素にそろえる。</param>
+    /// <param name="IsDotted">ドット絵の画面なら true。1 点の大きさは <paramref name="Scale"/> で、どの点も、全部塗るか、全部塗らないかになる。</param>
     public UiMeshPart[]Build(IReadOnlyList<UiMeshSource>Sources,float Scale,Vector2 Origin,bool IsDotted=false,int MostVertices=RenderScreenLayer.MaximumVertices,int MostBatches=RenderScreenLayer.MaximumBatches){
         (this.Scale,this.Origin,this.IsDotted)=(Scale,Origin,IsDotted);
         var Result=new UiMeshPart[Sources.Count];
@@ -106,30 +106,41 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
         }
     }
     private static float ScaleOf(in Matrix3x2 Turn)=>MathF.Sqrt(MathF.Abs(Turn.GetDeterminant()));
-    /// <summary>部品の座標から画素へ。傾いていなければ、置いた場所を画素にそろえる。動いている途中のずれは丸めない。</summary>
+    /// <summary>部品の座標から画素へ。傾いていなければ、置いた場所を画素にそろえる。動いている途中のずれは、ドット絵の画面でだけ、点の数に丸める。</summary>
     private (Matrix3x2 Turn,bool HasSoftEdge)TurnOf(in UiDraw Draw){
         var Whole=UiMath.ScaleThenMove(this.Scale,this.Origin);
         var Own=Draw.Turn??Matrix3x2.Identity;
+        if(this.IsDotted&&Own is { M11:1f,M12:0f,M21:0f,M22:1f }){
+            var Move=Round(Own.Translation)*this.Scale;
+            // 面の左上は点にそろえる。字は、1 点より細かく置いても、読む時に点へそろう。
+            var At=Round(Draw.Place)*this.Scale;
+            if(Draw.Kind==UiDrawKind.Text){ At=Round(Draw.Place*this.Scale); }
+            if(Draw.Points is not null){ At=Draw.Place*this.Scale; }
+            return (UiMath.ScaleThenMove(this.Scale,this.Origin+Move+At-Draw.Place*this.Scale),false);
+        }
         if(Own is not { M11:1f,M12:0f,M21:0f,M22:1f }){ return (UiMath.Multiply(in Own,in Whole),true); }
         if(Draw.Points is not null){ return (UiMath.Multiply(in Own,in Whole),true); }
         var Place=Draw.Place*this.Scale;
         var Shift=Own.Translation*this.Scale;
         var Snapped=Round(Place)+Shift;
-        if(this.IsDotted){ Snapped=Round(Place+Shift); }
         return (UiMath.ScaleThenMove(this.Scale,this.Origin+Snapped-Place),Vector2.DistanceSquared(Snapped,Round(Snapped))>1e-4f);
     }
     private static Vector2 Round(Vector2 Place)=>new(MathF.Round(Place.X),MathF.Round(Place.Y));
 
     private void Quad(Vector2 Place,Vector2 Size,in Matrix3x2 Turn,Vector4 Color,bool HasSoftEdge){
-        this.Use(this.Sheet.Texture,RenderScreenShading.Sheet);
+        this.UseSheet();
         this.Quad(Place,Size,in Turn,this.Sheet.White,this.Sheet.White,Coded(Color,0),HasSoftEdge);
     }
-    private void Quad(Vector2 Place,Vector2 Size,in Matrix3x2 Turn,Vector2 From,Vector2 To,Vector4 Color,bool HasSoftEdge){
+    private void Quad(Vector2 Place,Vector2 Size,in Matrix3x2 Turn,Vector2 From,Vector2 To,Vector4 Color,bool HasSoftEdge,bool IsLetter=false){
         Span<Vector2>Points=[
             UiMath.Transform(Place,in Turn),UiMath.Transform(Place+new Vector2(Size.X,0f),in Turn),
             UiMath.Transform(Place+Size,in Turn),UiMath.Transform(Place+new Vector2(0f,Size.Y),in Turn),
         ];
         Span<Vector2>Uvs=[From,new(To.X,From.Y),To,new(From.X,To.Y)];
+        if(this.IsDotted){
+            this.DottedQuad(Points,From,To,Color,IsLetter);
+            return;
+        }
         Span<Corner>Inner=stackalloc Corner[4];
         if(!HasSoftEdge&&this.Edges.Count==0){
             if(Color.W<=0f){ return; }
@@ -165,7 +176,11 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
     private void Shape(Vector2[]Points,Vector4 Color,float Width){
         Points=UiPolygon.Clean(Points);
         if(Points.Length==0){ return; }
-        this.Use(this.Sheet.Texture,RenderScreenShading.Sheet);
+        this.UseSheet();
+        if(this.IsDotted){
+            this.DottedShape(Points,Coded(Color,0),Width);
+            return;
+        }
         var Outwards=UiPolygon.OutwardsOf(Points);
         var Full=Coded(Color,0);
         if(Width>0f){
@@ -204,17 +219,153 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
             To=From+new Vector2(Cut.Z,Cut.W)/Whole;
         }
         if(Math.Max(Picture.Width,Picture.Height)>UiSheet.MostImage||Picture.IsRenderTarget||Picture.IsHalf){
-            this.Use(Picture,RenderScreenShading.Image);
-            this.Quad(Draw.Place,Draw.Size,in Turn,From,To,Draw.Color,HasSoftEdge);
+            var Tint=Draw.Color;
+            if(this.IsDotted){
+                this.Use(Picture,RenderScreenShading.PixelSheet);
+                Tint=Coded(Tint,0);
+            }else{
+                this.Use(Picture,RenderScreenShading.Image);
+            }
+            this.Quad(Draw.Place,Draw.Size,in Turn,From,To,Tint,HasSoftEdge);
             return;
         }
         if(this.Sheet.Of(Picture) is not { }Spot){
             this.IsFull=true;
             return;
         }
-        this.Use(this.Sheet.Texture,RenderScreenShading.Sheet);
+        this.UseSheet();
         var Size=Spot.To-Spot.From;
         this.Quad(Draw.Place,Draw.Size,in Turn,Spot.From+From*Size,Spot.From+To*Size,Coded(Draw.Color,0),HasSoftEdge);
+    }
+
+    // ---- ドット絵の画面 ----
+
+    /// <summary>点の目の座標にした場所。1 が 1 点で、0 が画面の左上。</summary>
+    private Vector2 DotOf(Vector2 Place)=>(Place-this.Origin)/this.Scale;
+    private Vector2[]DotsOf(ReadOnlySpan<Vector2>Places){
+        var Result=new Vector2[Places.Length];
+        for(var Index=0;Index<Result.Length;Index++){ Result[Index]=this.DotOf(Places[Index]); }
+        return Result;
+    }
+    /// <summary>四角を点ごとに塗る。</summary>
+    /// <param name="Points">左上から時計回りの、画素の場所。</param>
+    /// <param name="IsLetter">字の四角。場所は点の目に寄せず、中央が中に入る点だけを塗る。</param>
+    private void DottedQuad(ReadOnlySpan<Vector2>Points,Vector2 From,Vector2 To,Vector4 Color,bool IsLetter){
+        if(Color.W<=0f){ return; }
+        var Places=this.DotsOf(Points);
+        var IsStraight=Places[0].Y==Places[1].Y&&Places[1].X==Places[2].X&&Places[2].Y==Places[3].Y&&Places[3].X==Places[0].X;
+        if(IsStraight&&!IsLetter){
+            // 細い線が消えないように、大きさは切り上げる。計算の誤差では増やさない。
+            const float Slack=0.01f;
+            var Start=Round(Places[0]);
+            var Size=Vector2.Max(Places[2]-Places[0]-new Vector2(Slack),Vector2.Zero);
+            var End=Start+new Vector2(MathF.Ceiling(Size.X),MathF.Ceiling(Size.Y));
+            Places=[Start,new(End.X,Start.Y),End,new(Start.X,End.Y)];
+        }
+        var (Right,Down)=(Places[1]-Places[0],Places[3]-Places[0]);
+        var Area=UiPolygon.Cross(Right,Down);
+        if(MathF.Abs(Area)<1e-6f){ return; }
+        // 点の目を 1 進んだ時の、絵の中の動き。
+        var Span=To-From;
+        var Across=new Vector2(Down.Y*Span.X,-Right.Y*Span.Y)/Area;
+        var Along=new Vector2(-Down.X*Span.X,Right.X*Span.Y)/Area;
+        var Uv=From-Across*Places[0].X-Along*Places[0].Y;
+        if(IsLetter){
+            // 読む場所を、絵の点の 1024 分の 1 の目の真ん中にそろえる。1 つの点の中の画素が、計算の誤差で違う答えにならないようにする。
+            // 描く機械は 256 分の 1 まで見分ける。その境から離れるので、機械が端数を丸めても切り捨てても同じになる。
+            // 目にそろえた誤差は端へ行くほどたまるので、字の真ん中の点から始める。
+            const float Fine=UiSheet.Side*1024f;
+            var Center=(Places[0]+Places[2])*0.5f;
+            var Middle=new Vector2(MathF.Floor(Center.X)+0.5f,MathF.Floor(Center.Y)+0.5f);
+            var Read=(Uv+Across*Middle.X+Along*Middle.Y)*Fine;
+            Read=new Vector2(MathF.Floor(Read.X)+0.5f,MathF.Floor(Read.Y)+0.5f)/Fine;
+            (Across,Along)=(Round(Across*Fine)/Fine,Round(Along*Fine)/Fine);
+            Uv=Read-Across*Middle.X-Along*Middle.Y;
+        }
+        if(IsStraight&&this.Edges.Count==0){
+            // 点の目に乗っていない字は、中央が中に入る点までにする。
+            static Vector2 Snapped(Vector2 Place)=>new(MathF.Ceiling(Place.X-0.5f),MathF.Ceiling(Place.Y-0.5f));
+            this.DottedRun(Snapped(Places[0]),Snapped(Places[2]),Uv,Across,Along,Color);
+            return;
+        }
+        this.DottedFill(Places,null,Uv,Across,Along,Color);
+    }
+    /// <param name="Width">0 より大きければ、内側へこの太さの縁だけを塗る。1 点より細くはしない。</param>
+    private void DottedShape(Vector2[]Points,Vector4 Color,float Width){
+        var Outer=this.DotsOf(Points);
+        Vector2[]?Hole=null;
+        if(Width>0f){
+            Hole=UiPolygon.Grow(Outer,UiPolygon.OutwardsOf(Outer),-Math.Max(Width/this.Scale,1f));
+            for(var Index=0;Index<Outer.Length&&Hole is not null;Index++){
+                var Next=(Index+1)%Outer.Length;
+                // 縁が反対側の縁と重なったら、中は残らない。
+                if(Vector2.Dot(Hole[Next]-Hole[Index],Outer[Next]-Outer[Index])<=0f){ Hole=null; }
+            }
+        }
+        this.DottedFill(Outer,Hole,this.Sheet.White,Vector2.Zero,Vector2.Zero,Color);
+    }
+    /// <summary>塗る点の並び。<c>Last</c> の点は入らない。</summary>
+    private readonly record struct DotRun(int First,int Last,int Top);
+    /// <summary>中央が形の中にある点を塗る。同じ並びが続く行は、1 つの四角にまとめる。</summary>
+    /// <param name="Uv">点の目の (0,0) で読む、絵の中の場所。</param>
+    private void DottedFill(Vector2[]Shape,Vector2[]?Hole,Vector2 Uv,Vector2 Across,Vector2 Along,Vector4 Color){
+        var Top=UiMath.Whole(MathF.Floor(Shape.Min(static Point=>Point.Y)));
+        var Bottom=UiMath.Whole(MathF.Ceiling(Shape.Max(static Point=>Point.Y)));
+        var Cuts=new List<float>();
+        List<DotRun>Before=[],Now=[];
+        void Finish(DotRun Run,int Row)=>this.DottedRun(new(Run.First,Run.Top),new(Run.Last,Row),Uv,Across,Along,Color);
+        for(var Row=Top;Row<Bottom;Row++){
+            Cuts.Clear();
+            Now.Clear();
+            Crossings(Shape,Row+0.5f,Cuts);
+            if(Hole is not null){ Crossings(Hole,Row+0.5f,Cuts); }
+            Cuts.Sort();
+            for(var Index=0;Index+1<Cuts.Count;Index+=2){
+                var (Left,Right)=this.Within(Cuts[Index],Cuts[Index+1],Row+0.5f);
+                // 中央が左の端の上なら塗り、右の端の上なら塗らない。
+                var First=UiMath.Whole(MathF.Ceiling(Left-0.5f));
+                var Last=UiMath.Whole(MathF.Ceiling(Right-0.5f));
+                if(First>=Last){ continue; }
+                var Same=Before.FindIndex(Run=>Run.First==First&&Run.Last==Last);
+                if(Same<0){ Now.Add(new(First,Last,Row)); }
+                else {
+                    Now.Add(Before[Same]);
+                    Before.RemoveAt(Same);
+                }
+            }
+            foreach(var Run in Before){ Finish(Run,Row); }
+            (Before,Now)=(Now,Before);
+        }
+        foreach(var Run in Before){ Finish(Run,Bottom); }
+    }
+    private static void Crossings(Vector2[]Points,float Y,List<float>Into){
+        for(var Index=0;Index<Points.Length;Index++){
+            var (From,To)=(Points[Index],Points[(Index+1)%Points.Length]);
+            if(From.Y>Y!=To.Y>Y){ Into.Add(From.X+(Y-From.Y)/(To.Y-From.Y)*(To.X-From.X)); }
+        }
+    }
+    /// <summary>切り抜く辺で、行の左右を狭める。</summary>
+    private (float Left,float Right)Within(float Left,float Right,float Y){
+        foreach(var (From,Inward) in this.Edges){
+            var Start=this.DotOf(From);
+            var Rest=(Y-Start.Y)*Inward.Y;
+            if(MathF.Abs(Inward.X)<1e-6f){
+                if(Rest<0f){ return (0f,0f); }
+                continue;
+            }
+            var Edge=Start.X-Rest/Inward.X;
+            if(Inward.X>0f){ Left=Math.Max(Left,Edge); }
+            else { Right=Math.Min(Right,Edge); }
+        }
+        return (Left,Right);
+    }
+    /// <summary>点の目に乗った四角を 1 つ塗る。</summary>
+    private void DottedRun(Vector2 From,Vector2 To,Vector2 Uv,Vector2 Across,Vector2 Along,Vector4 Color){
+        if(To.X<=From.X||To.Y<=From.Y){ return; }
+        Corner At(float X,float Y)=>new(this.Origin+new Vector2(X,Y)*this.Scale,Uv+Across*X+Along*Y,Color);
+        var (A,B,C,D)=(At(From.X,From.Y),At(To.X,From.Y),At(To.X,To.Y),At(From.X,To.Y));
+        this.Emit(in A,in B,in D);
+        this.Emit(in B,in C,in D);
     }
 
     // ---- 字 ----
@@ -253,7 +404,7 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
     private readonly List<Placed>Laid=[];
     private void Text(in UiDraw Draw,in Matrix3x2 Turn){
         if(Draw.FontSize<=0f||FontOf(Draw.Source) is not { }Font){ return; }
-        this.Use(this.Sheet.Texture,RenderScreenShading.Sheet);
+        this.UseSheet();
         this.Lay(in Draw,Font,in Turn);
         var Letters=CollectionsMarshal.AsSpan(this.Laid);
         // 隣の字の箱と縁が字を隠さないように、箱、縁、字の順に描く。
@@ -279,11 +430,13 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
     /// <summary>字を並べる。1 字ごとに字体や大きさを替えても、文の字体の幅の升目の中央に置くので、行の長さは変わらない。</summary>
     private void Lay(in UiDraw Draw,FontAtlas Font,in Matrix3x2 Turn){
         this.Laid.Clear();
+        var LineHeight=Draw.LineHeight;
+        if(LineHeight<=0f){ LineHeight=Font.LineHeight*Draw.FontSize; }
         var Pen=Draw.Place+new Vector2(0f,Middle(Font,Draw.FontSize));
         var Index=0;
         foreach(var Form in this.FormsOf(Font,Draw.Text)){
             if(Form.Text[0] is '\n' or '\r'){
-                if(Form.Text.Contains('\n')){ Pen=new(Draw.Place.X,Pen.Y+Font.LineHeight*Draw.FontSize); }
+                if(Form.Text.Contains('\n')){ Pen=new(Draw.Place.X,Pen.Y+LineHeight); }
                 continue;
             }
             var Own=new UiLetter(string.Empty);
@@ -326,7 +479,7 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
             if(Glyph.HasQuad){
                 ref readonly var Spot=ref Form.Spots[Index];
                 var Size=new Vector2(Glyph.PlaneRight-Glyph.PlaneLeft,Glyph.PlaneTop-Glyph.PlaneBottom)*Item.Size;
-                this.Quad(Pen+new Vector2(Glyph.PlaneLeft,-Glyph.PlaneTop)*Item.Size,Size,Item.Turn,Spot.From,Spot.To,Coded(Color,1+Spot.Channel+4*(int)MathF.Round(Edge*256f)),false);
+                this.Quad(Pen+new Vector2(Glyph.PlaneLeft,-Glyph.PlaneTop)*Item.Size,Size,Item.Turn,Spot.From,Spot.To,Coded(Color,1+Spot.Channel+4*(int)MathF.Round(Edge*256f)),false,true);
             }
             Pen.X+=Glyph.Advance*Item.Size;
         }
@@ -346,6 +499,11 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
 
     /// <summary>描き方の番号を、赤の成分の整数の所に入れる。描き方が替わっても、描く命令を分けなくて済む。</summary>
     private static Vector4 Coded(Vector4 Color,int Way)=>Color with { X=Way+Math.Clamp(Color.X,0f,1f)*0.5f+0.25f };
+    private void UseSheet(){
+        var Shading=RenderScreenShading.Sheet;
+        if(this.IsDotted){ Shading=RenderScreenShading.PixelSheet; }
+        this.Use(this.Sheet.Texture,Shading);
+    }
     private void Use(RenderTextureResource Texture,RenderScreenShading Shading){
         if(this.BatchList.Count>this.FirstBatch&&ReferenceEquals(this.BatchList[^1].Texture,Texture)&&this.BatchList[^1].Shading==Shading){ return; }
         this.Close();

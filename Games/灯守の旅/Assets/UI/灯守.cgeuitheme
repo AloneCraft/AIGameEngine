@@ -1,0 +1,35 @@
+{
+  "schema": "cge-ui-theme/2",
+  "values": {
+    "本文": "Assets/Fonts/NotoSansJP.cgefont",
+    "字": "#F0ECDC", "薄い字": "#788282", "目立つ字": "#FFCD64", "題の字": "#FFD16B", "危ない": "#E86C5C",
+    "目盛り": "#62BE8C", "目盛りの地": "#323C42"
+  },
+  "icons": { "cursor": "Assets/絵/矢印.png", "before": "Assets/絵/上に続く.png", "after": "Assets/絵/下に続く.png" },
+  "rules": {
+    "menu": { "place": "top-left", "padding": [6, 19, 6, 6], "face": { "source": "Assets/絵/窓枠.png", "slice": 4 } },
+    "group": { "gap": 0 },
+    "item": { "width": 84, "height": 13, "padding": [11, 0, 0, 0], "font": "$本文", "size": 11, "lineHeight": 13, "color": "$字", "parts": ["label", "value"], "label": { "grow": 1 } },
+    "item#値のある項目": { "width": 138 },
+    "item:disabled": { "color": "$薄い字" },
+    "cursor": { "width": 11, "height": 13 },
+    "text": { "font": "$本文", "size": 11, "lineHeight": 13, "color": "$字" },
+    "text#一段目の題": { "color": "$目立つ字" },
+    "text#二段目の題": { "color": "$目立つ字" },
+    "text#三段目の題": { "color": "$目立つ字" },
+    "text#四段目の題": { "color": "$目立つ字" },
+    "group#仲間の窓": { "place": "top-left", "x": 4, "width": 248, "padding": [8, 6], "face": { "source": "Assets/絵/窓枠.png", "slice": 4 } },
+    "group#元気な人": { "layout": "row", "height": 13 },
+    "group#倒れた人": { "layout": "row", "height": 13, "inside": { "text": { "color": "$危ない" }, "text#倒れた人のレベル": { "color": "$薄い字" } } },
+    "text#名前": { "width": 32 },
+    "text#倒れた人の名前": { "width": 32 },
+    "text#レベル": { "width": 26, "color": "$薄い字" },
+    "text#倒れた人のレベル": { "width": 26, "color": "$薄い字" },
+    "group#HPの欄": { "width": 66, "align": "end" },
+    "group#倒れた人のHPの欄": { "width": 66, "align": "end" },
+    "gauge": { "width": 40, "height": 4, "x": 4, "y": 4, "fill": "$目盛りの地", "parts": ["bar"], "low": 0.25, "bar": { "width": 40, "height": 4, "fill": "$目盛り" } },
+    "gauge:low": { "bar": { "fill": "$危ない" } },
+    "group#MPの欄": { "width": 68, "align": "end" },
+    "group#倒れた人のMPの欄": { "width": 68, "align": "end" }
+  }
+}

@@ -36,7 +36,8 @@
           {"type": "CSharpGameEngine.Runtime.Windows.PixelScreen", "members": {"Width": 256, "Height": 240}},
           {"type": "CSharpGameEngine.Runtime.Windows.TileMapView", "members": {"Map": "Assets/地図/村.cgemap"}},
           {"type": "CSharpGameEngine.Runtime.Windows.GridMover", "members": {"X": 12, "Y": 10, "StepSeconds": 0.16}},
-          {"type": "CSharpGameEngine.Runtime.Windows.ScreenFade", "members": {"Seconds": 0.3, "Layer": 1000}}
+          {"type": "CSharpGameEngine.Runtime.Windows.ScreenFade", "members": {"Seconds": 0.3, "Layer": 1000}},
+          {"type": "CSharpGameEngine.Runtime.Windows.UiInput", "members": {"UsePointer": false}}
         ],
         "children": []
       },
@@ -59,6 +60,69 @@
           {"type": "灯守の旅.効果の音", "members": {}},
           {"type": "CSharpGameEngine.Runtime.Windows.AudioSource", "members": {"Volume": 0.35, "Loop": false, "Playing": false}},
           {"type": "CSharpGameEngine.Runtime.Windows.SynthSource", "members": {"Wave": "Square", "Notes": "-", "NoteSeconds": 0.06}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a010",
+        "name": "題の画面",
+        "components": [
+          {"type": "CSharpGameEngine.Runtime.Windows.UiScreen", "members": {"Screen": "Assets/UI/題の画面.cgeui", "Look": "Assets/UI/題.cgeuitheme", "Layer": 3}},
+          {"type": "灯守の旅.題の字", "members": {}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a011",
+        "name": "仲間の窓",
+        "components": [
+          {"type": "CSharpGameEngine.Runtime.Windows.UiScreen", "members": {"Screen": "Assets/UI/仲間の窓.cgeui", "Look": "Assets/UI/歩き.cgeuitheme", "Layer": 10}},
+          {"type": "灯守の旅.仲間の窓", "members": {}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a012",
+        "name": "一段目の一覧",
+        "components": [
+          {"type": "CSharpGameEngine.Runtime.Windows.UiScreen", "members": {"Screen": "Assets/UI/一段目の一覧.cgeui", "Look": "Assets/UI/歩き.cgeuitheme", "Layer": 20}},
+          {"type": "灯守の旅.一覧の窓", "members": {"段": 1}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a013",
+        "name": "二段目の一覧",
+        "components": [
+          {"type": "CSharpGameEngine.Runtime.Windows.UiScreen", "members": {"Screen": "Assets/UI/二段目の一覧.cgeui", "Look": "Assets/UI/歩き.cgeuitheme", "Layer": 23}},
+          {"type": "灯守の旅.一覧の窓", "members": {"段": 2}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a014",
+        "name": "三段目の一覧",
+        "components": [
+          {"type": "CSharpGameEngine.Runtime.Windows.UiScreen", "members": {"Screen": "Assets/UI/三段目の一覧.cgeui", "Look": "Assets/UI/歩き.cgeuitheme", "Layer": 26}},
+          {"type": "灯守の旅.一覧の窓", "members": {"段": 3}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a015",
+        "name": "四段目の一覧",
+        "components": [
+          {"type": "CSharpGameEngine.Runtime.Windows.UiScreen", "members": {"Screen": "Assets/UI/四段目の一覧.cgeui", "Look": "Assets/UI/歩き.cgeuitheme", "Layer": 29}},
+          {"type": "灯守の旅.一覧の窓", "members": {"段": 4}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a016",
+        "name": "言葉の窓",
+        "components": [
+          {"type": "CSharpGameEngine.Runtime.Windows.UiScreen", "members": {"Screen": "Assets/UI/言葉の窓.cgeui", "Look": "Assets/UI/言葉.cgeuitheme", "Layer": 60}},
+          {"type": "灯守の旅.言葉の窓", "members": {}}
         ],
         "children": []
       }

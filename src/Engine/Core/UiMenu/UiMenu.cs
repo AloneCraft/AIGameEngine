@@ -244,6 +244,11 @@ public sealed class UiMenu {
         At=At with { RevealSeconds=Length };
         return true;
     }
+    /// <summary>1 字ずつ出す文が、出そろっているか。その文が無ければ false。</summary>
+    public bool IsRevealed(UiMenuState At){
+        var Length=this.RevealLength(At);
+        return Length>0f&&At.RevealSeconds>=Length;
+    }
     /// <summary>1 字ずつ出す文の、今出ている字数。1 字ずつ出す部品でなければ、全部。</summary>
     internal int LettersOf(UiPart Part,UiMenuState At){
         if(Part!=this.Revealed||At.RevealSeconds>=this.RevealLength(At)){ return int.MaxValue; }

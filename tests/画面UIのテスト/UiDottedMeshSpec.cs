@@ -155,11 +155,31 @@ public class UiDottedMeshSpec{
     }
     [Fact,Trait("Category","Unit")]
     public void 字は点の目に合わせて読む描き方で今までと同じ所に出る(){
-        var Line=new UiDraw(UiDrawKind.Text,new(10.4f,20.6f),Vector2.One,Vector4.One,Body,"旅の人だね。\nもう日が暮れる",11f);
-        var Usual=Mesh((List<string>?)null);
-        Usual.Build([new("画面",[Line])],Dot,Origin);
-        var Actual=Dotted(Line);
-        Assert.Equal("PixelSheet",Assert.Single(Actual.Batches).Shading.ToString());
-        Assert.Equal(Usual.Vertices,Actual.Vertices);
+        //字の四角は余白で重なるので、1 字ずつ調べる
+        foreach(var (Text,Place) in new[]{("旅",new Vector2(10.4f,20.6f)),("。",new(11.7f,3f)),("\nも",new(0f,7.3f)),("暮",new(200.1f,150.9f))}){
+            var Line=new UiDraw(UiDrawKind.Text,Place,Vector2.One,Vector4.One,Body,Text,11f);
+            var Usual=Mesh((List<string>?)null);
+            Usual.Build([new("画面",[Line])],Dot,Origin);
+            var Actual=Dotted(Line);
+            Assert.Equal("PixelSheet",Assert.Single(Actual.Batches).Shading.ToString());
+            Assert.Equal(6,Usual.Vertices.Count);
+            var Corners=Usual.Vertices.Select(static Vertex=>((Vertex.Position-Origin)/Dot,Vertex.Uv)).ToArray();
+            var (From,FromUv)=Corners.MinBy(static Corner=>Corner.Item1.X+Corner.Item1.Y);
+            var (To,ToUv)=Corners.MaxBy(static Corner=>Corner.Item1.X+Corner.Item1.Y);
+            var Dots=DotsOf(Actual);
+            //塗るのは、中央が字の四角の中に入る点。どの点も、今までの描き方がその中央で読む所を読む
+            var Middles=Enumerable.Range((int)From.X-1,(int)(To.X-From.X)+4).SelectMany(X=>Enumerable.Range((int)From.Y-1,(int)(To.Y-From.Y)+4).Select(Y=>(X,Y)))
+                .Where(Item=>Item.X+0.5f>=From.X&&Item.X+0.5f<To.X&&Item.Y+0.5f>=From.Y&&Item.Y+0.5f<To.Y);
+            Assert.Equal(Middles.Order(),Dots.Keys.Order());
+            Assert.All(Dots,Item=>{
+                var Wanted=FromUv+(new Vector2(Item.Key.X+0.5f,Item.Key.Y+0.5f)-From)/(To-From)*(ToUv-FromUv);
+                Assert.True(Vector2.Distance(Item.Value,Wanted)*UiSheet.Side<0.02f,$"{Item.Key} が {Vector2.Distance(Item.Value,Wanted)*UiSheet.Side} だけ違う所を読む");
+                //読む所は、絵の点の 1024 分の 1 の目の真ん中。境から離れた所を読めば、点の中の画素の答えが割れない
+                foreach(var Part in new[]{Item.Value.X,Item.Value.Y}){
+                    var Rest=Part*UiSheet.Side*1024f;
+                    Assert.InRange(Rest-MathF.Floor(Rest),0.25f,0.75f);
+                }
+            });
+        }
     }
 }

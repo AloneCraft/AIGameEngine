@@ -71,6 +71,7 @@ internal sealed class UiLayer {
         this.TextColor=this.Color("color");
         this.OutlineColor=this.Color("outline.color");
         this.OutlineWidth=this.Number("outline.width");
+        this.LineHeight=this.Number("lineHeight");
         this.Spacing=this.Number("spacing");
         if(this.Json("show") is { }Show){ this.IsShown=Show.Kind==JsonValueKind.True; }
         this.Points=this.Corners("points");
@@ -112,6 +113,7 @@ internal sealed class UiLayer {
     internal UiPick<Vector4>?TextColor { get; }
     internal UiPick<Vector4>?OutlineColor { get; }
     internal UiNumber?OutlineWidth { get; }
+    internal UiNumber?LineHeight { get; }
     internal UiNumber?Spacing { get; }
     internal bool?IsShown { get; }
     internal Vector2[]?Points { get; }

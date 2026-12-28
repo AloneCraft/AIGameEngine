@@ -27,6 +27,27 @@ struct Corner {
     let change=fwidth(texel);
     let across=dpdx(in.uv);
     let down=dpdy(in.uv);
+    if(batch.shading>8.5){
+        let middle=batch.origin+(floor((in.position.xy-batch.origin)/batch.scale)+.5)*batch.scale;
+        let toMiddle=middle-in.position.xy;
+        let place=in.uv+across*toMiddle.x+down*toMiddle.y;
+        let kind=floor(in.color.r);
+        let tint=vec4f((in.color.r-kind)*2-.5,in.color.gba);
+        let size=vec2i(textureDimensions(image));
+        if(kind<.5){
+            return textureLoad(image,clamp(vec2i(floor(place*vec2f(size))),vec2i(0),size-1),0)*tint;
+        }
+        let mark=u32(kind+.5)-1;
+        let fine=vec2f(size)*1024;
+        let nextAcross=round(across*batch.scale*fine)/fine;
+        let nextDown=round(down*batch.scale*fine)/fine;
+        let exact=(floor((in.uv+(nextAcross*toMiddle.x+nextDown*toMiddle.y)/batch.scale)*fine)+.5)/fine;
+        let here=textureSampleLevel(image,smoothly,exact,0)[mark&3];
+        let right=textureSampleLevel(image,smoothly,exact+nextAcross,0)[mark&3];
+        let under=textureSampleLevel(image,smoothly,exact+nextDown,0)[mark&3];
+        let perDot=max(abs(right-here),abs(under-here));
+        return vec4f(tint.rgb,tint.a*step(f32(mark>>2)/256-.25*min(perDot,.3),here));
+    }
     if(batch.shading>7.5){
         let shown=textureLoad(behind,vec2i(in.position.xy),0).rgb;
         let grey=dot(shown,vec3f(.2126,.7152,.0722));

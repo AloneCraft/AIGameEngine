@@ -49,7 +49,27 @@ internal sealed class AndroidScreenUi {
           vec2 across=dFdx(uv);
           vec2 down=-dFdy(uv);
           vec2 here=vec2(gl_FragCoord.x,frame.y-gl_FragCoord.y);
-          if(frame.z>7.5){
+          if(frame.z>8.5){
+            vec2 delta=origin+(floor((here-origin)/frame.w)+.5)*frame.w-here;
+            vec2 at=uv+across*delta.x+down*delta.y;
+            float way=floor(color.r);
+            vec4 plain=vec4((color.r-way)*2.-.5,color.gba);
+            ivec2 size=textureSize(image,0);
+            if(way<.5){
+              result=texelFetch(image,clamp(ivec2(floor(at*vec2(size))),ivec2(0),size-1),0)*plain;
+            }else{
+              int code=int(way+.5)-1;
+              vec2 fine=vec2(size)*1024.;
+              vec2 nextAcross=floor(across*frame.w*fine+.5)/fine;
+              vec2 nextDown=floor(down*frame.w*fine+.5)/fine;
+              at=(floor((uv+(nextAcross*delta.x+nextDown*delta.y)/frame.w)*fine)+.5)/fine;
+              float center=textureLod(image,at,0.)[code&3];
+              float right=textureLod(image,at+nextAcross,0.)[code&3];
+              float under=textureLod(image,at+nextDown,0.)[code&3];
+              float perDot=max(abs(right-center),abs(under-center));
+              result=vec4(plain.rgb,plain.a*step(float(code>>2)/256.-.25*min(perDot,.3),center));
+            }
+          }else if(frame.z>7.5){
             vec3 shown=texelFetch(behind,ivec2(gl_FragCoord.xy),0).rgb;
             float grey=dot(shown,vec3(.2126,.7152,.0722));
             result=vec4(clamp(mix(vec3(grey),shown,frame.w)*color.rgb,0.,1.),color.a);

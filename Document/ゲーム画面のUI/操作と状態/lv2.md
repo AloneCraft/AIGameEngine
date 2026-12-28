@@ -137,6 +137,8 @@ public struct UiScreen(){
     public float RevealSeconds;
     /// <summary>秒数がどの文の物か。文の UTF-8 から、決まった式で作った数。</summary>
     public ulong RevealText;
+    /// <summary>1 字ずつ出す文が出そろった。「次へ」の印を、出そろった時だけ出すために読む。</summary>
+    public bool Revealed;
 }
 ```
 
@@ -146,6 +148,7 @@ public struct UiScreen(){
 - 繰り返しの行は、番号ではなく Entity で覚える。並べ替えても、同じ道具を選び続ける。
 - 画面を閉じて開き直したら、最初の項目から始める。閉じている間は、`Path` と `Selected` をエンジンが空にする。続きから始めたいゲームは、閉じる前の値を覚え、`Open` を true にするのと同時に書き戻す。
 - 出している文が `RevealText` と違う時だけ、秒数を 0 に戻す。文と秒数を一緒に保存するので、巻き戻しても、出そろったかが変わらない。同じ文を続けて出し直したいゲームは、`RevealSeconds` に 0 を書く。
+- `Revealed` は、画面が毎フレーム書く。1 字ずつ出す文が無い画面と、閉じている画面では false になる。
 - `/` を名前に使うのは誤りにする（[名前に使えない字](../画面ファイル/lv2.md#書ける項目)）。
 
 ### 保存と読み直し（事実）
@@ -176,7 +179,7 @@ public struct UiScreen(){
 - `UiScreen` の `Open` は、受け手の中で書いてよい。`cancel` を受けて閉じる時に要る。変えた結果は、同じフレームの `Presentation` に出る。ゲームを止める、動かすの切り替えは、次のフレームからになる。
 - 順番は、属性で書ける。`UiInput` を書く System には `[SystemPhase(SystemPhase.FrameInput)]` と `[RunsBefore(typeof(UiScreenBegin))]`、動いた後の選択を読む System には `[RunsAfter(typeof(UiScreenWriteback))]` を付ける。
 
-入力は、`UiElement` と同じ [`UiInput`](../../../src/Runtime/Ui/UiInput.cs) を使う。段階 2 で、戻る（`Cancel`）、送り（`Scroll`）、このフレームに押された 1 文字（`Access`）の 3 つを足した。`UiInput` が 1 つも無ければ、画面は見えるだけになる。
+入力は [`UiInput`](../../../src/Runtime/Ui/UiInput.cs) で渡す。`UiInput` が 1 つも無ければ、画面は見えるだけになる。
 
 ## ゲームを止める
 
