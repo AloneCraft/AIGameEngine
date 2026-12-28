@@ -128,6 +128,12 @@ internal static class 結婚の決まり {
         return 定数;
     }
 
+    /// <summary>
+    /// 始めの日からの月に、結婚へ進むかの定数へ足す大きさ。結婚は 2 人が選ぶので、起きやすさの動きの半分を、それぞれの定数に入れる［推奨］。
+    /// 流れは、死亡の改善と同じ 20 年で止まる［仮定］。
+    /// </summary>
+    internal static int 流れの定数(double 流れ,int 月)=>(int)Math.Round(決め方.倍になる差*流れ*Math.Min(月/12.0,動態の率.改善が続く年)/Math.Log(2)/2);
+
     /// <summary>年齢が、となりの 2 つの節のどちらに、どれだけ近いか。下の節と、上の節の重さ（0〜1）。</summary>
     internal static (int 下,double 上の重さ)節(int 齢){
         var 位置=(齢-2)/5.0;
@@ -156,7 +162,7 @@ internal static class 結婚の決まり {
     /// 再婚率から取る。水準は、始めの日の住民に掛けた 1 年の結婚の数が、始めの年に一宮市で届け出のあった件数に合うように、男女それぞれに 1 つの倍率で決める。
     /// 国勢調査どうしの未婚の割合の差から求める方法は、結婚している人が市に入り独身の人が出ていく分まで結婚に数えるので、やめた。
     /// </summary>
-    internal static double[][]目標(人口 人口,動態の率 率,double 件数){
+    internal static double[][]目標(人口 人口,動態の率 率,double 件数,int 始めの年){
         var 目標=new double[種類の数][];
         for(var 種=0;種<種類の数;種++){
             目標[種]=new double[年齢の数];
@@ -164,13 +170,13 @@ internal static class 結婚の決まり {
         }
         var 和=new double[2];
         foreach(ref readonly var 人 in 人口.人.AsSpan()){
-            if(人.配偶!=配偶.有配偶&&人.年齢 is >=最低 and <=最高){ 和[人.性]+=率.結婚[種類(人.性,(byte)人.配偶)][人.年齢]; }
+            if(人.配偶!=配偶.有配偶&&人.年齢 is >=最低 and <=最高){ 和[人.性]+=率.始めの結婚(種類(人.性,(byte)人.配偶),人.年齢,始めの年); }
         }
         for(var 種=0;種<種類の数;種++){
             var 性=種%2;
             var 倍=1.0;
             if(和[性]>0&&件数>0){ 倍=件数*率.結婚の年齢の中[性]/和[性]; }
-            for(var 齢=最低;齢<年齢の数;齢++){ 目標[種][齢]=Math.Max(最も小さい目標,率.結婚[種][齢]*倍/12); }
+            for(var 齢=最低;齢<年齢の数;齢++){ 目標[種][齢]=Math.Max(最も小さい目標,率.始めの結婚(種,齢,始めの年)*倍/12); }
         }
         return 目標;
     }
@@ -283,7 +289,7 @@ internal struct 出会いと交際:ISystem {
         }
         this.定数??=表を作る<int>();
         for(var 種=0;種<結婚の決まり.種類の数;種++){
-            for(var 齢=0;齢<結婚の決まり.年齢の数;齢++){ this.定数[種][齢]=結婚の決まり.年齢の定数(版.結婚の定数[種],齢); }
+            for(var 齢=0;齢<結婚の決まり.年齢の数;齢++){this.定数[種][齢]=結婚の決まり.年齢の定数(版.結婚の定数[種],齢); }
         }
         foreach(var 一つ in this.相手のない数){ Array.Clear(一つ); }
         foreach(var 一つ in this.結婚の見込み){ Array.Clear(一つ); }
@@ -331,6 +337,11 @@ internal struct 出会いと交際:ISystem {
     /// </summary>
     public void Update(in 市 市,ref State State){
         var 月=(int)State.FixedTick;
+        var 版=決まり.版(市.版);
+        // 下見では、流れを止めて定数を合わせる。
+        for(var 種=0;種<結婚の決まり.種類の数&&!版.合わせる;種++){
+            for(var 齢=結婚の決まり.最低;齢<結婚の決まり.年齢の数;齢++){ this.定数![種][齢]+=結婚の決まり.流れの定数(版.率.結婚の流れ[種][齢],月); }
+        }
         var 巡る数=1;
         if(月==0){ 巡る数=結婚の決まり.始めに巡る数; }
         foreach(var (鍵,並び) in this.池!.OrderBy(static 一つ=>一つ.Key)){

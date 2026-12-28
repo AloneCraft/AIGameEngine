@@ -64,6 +64,14 @@ internal sealed class 動態の率 {
     /// <summary>［性］［年齢］。1 か月の純移動の見込み（10 億分の 1）。正なら入る人、負なら出る人。表がなければ 0。</summary>
     internal readonly int[][]純移動=[new int[死亡の最高+1],new int[死亡の最高+1]];
 
+    /// <summary>
+    /// ［未婚の男、未婚の女、再婚の男、再婚の女］［年齢］。結婚の起きやすさが 1 年に動く大きさ（自然対数）。始めの日より前の、全国の 2 つの年の表を比べる。
+    /// 年齢の形だけを取り、全体の水準の動き（結婚の件数で重みを付けた平均）は引いてある［推奨］。水準は、始めの年の届け出で決める。
+    /// </summary>
+    internal readonly double[][]結婚の流れ=[new double[60],new double[60],new double[60],new double[60]];
+    /// <summary>［性］［年齢］。1 か月の純移動の率の、結婚したことのある人から独身の人を引いた差。20 歳より若い組と、60 歳からの組は 0。</summary>
+    internal readonly double[][]移動の差=[new double[死亡の最高+1],new double[死亡の最高+1]];
+
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間。どちらも、始めの日より前に分かっていた表を使う。</summary>
     internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017"){
         this.総人口=統計.総人口;
@@ -73,6 +81,8 @@ internal sealed class 動態の率 {
         this.生命表の時=数(死亡の年)+0.5;
         this.純移動を読む(根);
         this.結婚を読む(根,死亡の年);
+        this.結婚の流れを読む(根,死亡の年);
+        this.移動の差を読む(根,統計,死亡の年);
         this.第一子=[..File.ReadLines(Directory.GetFiles(Path.Combine(根,"全国"),"結婚からの年数と第一子_*.csv").Single()).Skip(1).SelectMany(static 行=>行.Split(',')[1..]).Select(static 値=>-Math.Log(1-数(値))/12)];
         if(this.第一子.Length!=結婚の年齢の数*結婚の年数の数){ throw new InvalidDataException("第一子の表の大きさが合わない"); }
         this.配偶の死亡比=配偶の死亡比を読む(根);
@@ -262,6 +272,101 @@ internal sealed class 動態の率 {
 
     /// <summary>率を使う 5 歳ごとの組の数。0〜4 歳から 80〜84 歳まで。</summary>
     private const int 純移動の組=17;
+    private const int 差の最初=4,差の最後=11;
+
+    private void 結婚の流れを読む(string 根,string 年){
+        var 前の表=Directory.GetFiles(Path.Combine(根,"全国"),"前の年齢ごとの結婚_*.csv").Single();
+        var たった年=数(年)-数(Path.GetFileNameWithoutExtension(前の表).Split('_')[1]);
+        double[][]読む(string 表,string 性)=>[..File.ReadLines(表).Skip(1).Select(static 行=>行.Split(',')).Where(行=>行[0]==性).Select(static 行=>(double[])[..行.Skip(1).Select(数)])];
+        for(var 性=0;性<2;性++){
+            var 流れ=結婚の流れを求める(読む(前の表,"男女"[性..(性+1)]),読む(Path.Combine(根,"全国",$"年齢ごとの結婚_{年}.csv"),"男女"[性..(性+1)]),たった年);
+            for(var 回=0;回<2;回++){ 流れ[回].CopyTo(this.結婚の流れ[性+2*回],0); }
+        }
+    }
+
+    /// <summary>
+    /// 初婚と再婚の起きやすさが、1 年に動く大きさを、18〜59 歳の 1 歳ごとに求める。表の行は、年齢、結婚、初婚、無配偶、未婚。
+    /// 1 歳ごとの揺れをならすため、前後 2 歳を合わせて比べる。
+    /// </summary>
+    internal static double[][]結婚の流れを求める(double[][]前,double[][]後,double たった年){
+        double[][]流れ=[new double[60],new double[60]];
+        var (和,重み)=(0.0,0.0);
+        for(var 齢=18;齢<60;齢++){
+            for(var 回=0;回<2;回++){
+                var 比=率(後,齢,回)/率(前,齢,回);
+                流れ[回][齢]=Math.Log(比)/たった年;
+                var 件数=後.Where(行=>行[0]==齢).Sum(行=>結婚した(行,回));
+                和+=件数*流れ[回][齢];
+                重み+=件数;
+            }
+        }
+        foreach(var 一つ in 流れ){
+            for(var 齢=18;齢<60;齢++){ 一つ[齢]-=和/重み; }
+        }
+        return 流れ;
+        static double 結婚した(double[]行,int 回)=>((double[])[行[2],行[1]-行[2]])[回];
+        static double 相手のない(double[]行,int 回)=>((double[])[行[4],行[3]-行[4]])[回];
+        static double 率(double[][]表,int 齢,int 回){
+            var 近い=表.Where(行=>Math.Abs(行[0]-齢)<=2).ToArray();
+            return 近い.Sum(行=>結婚した(行,回))/近い.Sum(行=>相手のない(行,回));
+        }
+    }
+
+    /// <summary>始めの日の、結婚の起きやすさの年齢の形。表の年から始めの日までにたった年数だけ、流れの分をずらす。</summary>
+    internal double 始めの結婚(int 種類,int 齢,int 始めの年)=>this.結婚[種類][齢]*Math.Exp(this.結婚の流れ[種類][齢]*(始めの年+0.75-this.生命表の時));
+
+    /// <summary>
+    /// 5 年前と始めの日の国勢調査で、同じ世代の独身（未婚）の人がどれだけ減ったかを、その間の結婚と死亡だけで減る分と比べる。残りを、独身の人の純移動とみなす［推奨］。
+    /// 結婚の数は、全国の年齢ごとの率に、その 5 年に一宮市で届け出のあった件数に合う倍率を男女それぞれに掛けて求める。
+    /// </summary>
+    private void 移動の差を読む(string 根,人口の統計 統計,string 前の年){
+        var 前の所=Path.Combine(根,"一宮市",$"年齢と配偶関係_{前の年}.csv");
+        var 結婚の所=Path.Combine(根,"一宮市","五年の結婚.csv");
+        if(!File.Exists(結婚の所)){ return; }
+        var 件数=File.ReadLines(結婚の所).Skip(1).Average(static 行=>数(行.Split(',')[1]));
+        var 行たち=File.ReadLines(前の所).Skip(1).Select(static 行=>行.Split(',')).ToArray();
+        for(var 性=0;性<2;性++){
+            // ［年齢の組、15〜19 歳から］［独身、結婚したことのある人］
+            double[]前の(string 種)=>[..行たち.Single(行=>行[0]==((string[])["1_男","2_女"])[性]&&行[1].StartsWith(種,StringComparison.Ordinal))[3..12].Select(数)];
+            var (未婚,有配偶,死別,離別)=(前の("1_"),前の("2_"),前の("3_"),前の("4_"));
+            double[][]前=[..Enumerable.Range(0,未婚.Length).Select(組=>(double[])[未婚[組],有配偶[組]+死別[組]+離別[組]])];
+            double[][]後=[..統計.配偶関係[性][..(未婚.Length+1)].Select(static 組=>(double[])[組[(int)配偶.未婚],組[(int)配偶.有配偶]+組[(int)配偶.死別]+組[(int)配偶.離別]])];
+            var 相手のない=Enumerable.Range(0,未婚.Length).Select(組=>(未婚:(未婚[組]+統計.配偶関係[性][組][(int)配偶.未婚])/2,別れた:(死別[組]+離別[組]+統計.配偶関係[性][組][(int)配偶.死別]+統計.配偶関係[性][組][(int)配偶.離別])/2));
+            var 一倍=相手のない.Select((数,組)=>数.未婚*平均(this.結婚[性],組)+数.別れた*平均(this.結婚[性+2],組)).Sum();
+            var 差=移動の差を求める(前,後,this.結婚[性],this.死力[性],件数*this.結婚の年齢の中[性]/一倍);
+            for(var 齢=0;齢<純移動の組*5;齢++){ this.移動の差[性][齢]=純移動の中(差,齢+0.5)/60; }
+        }
+        static double 平均(double[]率,int 組)=>合計(率.AsSpan(15+組*5,5))/5;
+    }
+
+    /// <summary>
+    /// 5 年の終わりの年齢の組ごとに、5 年の純移動の率の、結婚したことのある人から独身の人を引いた差を求める。
+    /// 前と後は、15〜19 歳からの 5 歳ごとの、独身の人と、結婚したことのある人の数。
+    /// </summary>
+    internal static double[]移動の差を求める(double[][]前,double[][]後,double[]初婚率,double[]死力,double 倍){
+        var 差=new double[純移動の組+1];
+        for(var 組=差の最初;組<=差の最後;組++){
+            var 元=前[組-差の最初];
+            // 組の中の年齢を一様とみなす。
+            var (独身のまま,生きる)=(0.0,0.0);
+            for(var 番=0;番<5;番++){
+                var 始め=(組-1)*5+番;
+                var 生=Math.Exp(-合計(死力.AsSpan(始め,5)))/5;
+                生きる+=生;
+                独身のまま+=生*Math.Exp(-倍*合計(初婚率.AsSpan(始め,5)));
+            }
+            double[]見込み=[元[0]*独身のまま,元[0]*(生きる-独身のまま)+元[1]*生きる];
+            差[組]=後[組-差の最初+1][1]/見込み[1]-後[組-差の最初+1][0]/見込み[0];
+        }
+        return 差;
+    }
+
+    /// <summary>独身の人と、結婚したことのある人の、1 か月の純移動の率。人数で平均すると、渡した全員の率になるように割り戻す［推奨］。</summary>
+    internal static (double 独身,double 結婚した)移動の率(double 全員,double 差,int 独身の数,int 結婚した数){
+        double 人=独身の数+結婚した数;
+        if(人==0){ return (全員,全員); }
+        return (全員-差*結婚した数/人,全員+差*独身の数/人);
+    }
 
     /// <summary>5 歳からの全部の年齢に同じ値を足して、合計を届け出に合わせる。</summary>
     internal static void 届け出に合わせる(double[][]五年,string 所){

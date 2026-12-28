@@ -103,6 +103,65 @@ public class 動態の率 {
         }
     }
 
+    [Fact]public void 結婚の流れを求める(){
+        // 年齢、結婚、初婚、無配偶、未婚。40 歳より若い人と 40 歳からの人で、10 年の動きを変える
+        static double[][]表(double 若い,double 上)=>[..Enumerable.Range(18,58).Select(齢=>{
+            var 倍=上;
+            if(齢<40){ 倍=若い; }
+            return (double[])[齢,200*倍,100*倍,20_000,10_000];
+        })];
+        {
+            // どの年齢も同じだけ下がるなら、年齢の形は動かない
+            var 流れ=人工人間.動態の率.結婚の流れを求める(表(1,1),表(0.5,0.5),10);
+            Assert.All(流れ.SelectMany(static 一つ=>一つ),static 値=>Assert.Equal(0,値,9));
+        }
+        {
+            // 若い人が半分、上の人がそのままなら、差は 10 年で半分になる速さ。件数で重みを付けた平均は 0
+            var 後=表(0.5,1);
+            var 流れ=人工人間.動態の率.結婚の流れを求める(表(1,1),後,10);
+            foreach(var 一つ in 流れ){ Assert.Equal(Math.Log(2)/10,一つ[50]-一つ[30],9); }
+            Assert.Equal(0,Enumerable.Range(18,42).Sum(齢=>後[齢-18][2]*(流れ[0][齢]+流れ[1][齢])),9);
+        }
+    }
+
+    [Fact]public void 始めの結婚(){
+        // 2015 年の表から 2020 年の始めの日までに、若い女性の初婚は形の上で減り、30 代後半は増える
+        Assert.True(率.始めの結婚(1,22,2020)<率.結婚[1][22]);
+        Assert.True(率.始めの結婚(1,37,2020)>率.結婚[1][37]);
+    }
+
+    [Fact]public void 移動の差を求める(){
+        // 1 年の初婚率が 0.1、死ぬ人なし。独身 100 人は、5 年で 100×exp(−0.5) 人になる
+        var 初婚率=Enumerable.Repeat(0.1,100).ToArray();
+        var 死力=new double[100];
+        double[][]前=[..Enumerable.Repeat((double[])[100,100],9)];
+        var 残る=100*Math.Exp(-0.5);
+        {
+            // 結婚だけで説明できれば、差は 0
+            var 差=人工人間.動態の率.移動の差を求める(前,[..Enumerable.Repeat((double[])[残る,200-残る],10)],初婚率,死力,1);
+            Assert.All(差,static 値=>Assert.Equal(0,値,9));
+        }
+        {
+            // 結婚した人だけが 1 割多ければ、差は 0.1。決めた年齢の外は 0
+            var 差=人工人間.動態の率.移動の差を求める(前,[..Enumerable.Repeat((double[])[残る,(200-残る)*1.1],10)],初婚率,死力,1);
+            Assert.All(差[4..12],static 値=>Assert.Equal(0.1,値,9));
+            Assert.All((double[])[..差[..4],..差[12..]],static 値=>Assert.Equal(0,値));
+        }
+    }
+
+    [Fact]public void 移動の率(){
+        {
+            // 差が保たれ、人数で平均すると全員の率に戻る
+            var (独身,結婚した)=人工人間.動態の率.移動の率(0.01,0.02,30,70);
+            Assert.Equal(0.02,結婚した-独身,12);
+            Assert.Equal(0.01,0.3*独身+0.7*結婚した,12);
+        }
+        {
+            // だれもいない年齢
+            Assert.Equal((0.01,0.01),人工人間.動態の率.移動の率(0.01,0.02,0,0));
+        }
+    }
+
     [Fact]public void 産む見込み(){
         const int 番=15;
         {
