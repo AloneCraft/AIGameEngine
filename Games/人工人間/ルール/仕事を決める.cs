@@ -9,8 +9,21 @@ internal sealed class 全国の値 {
     internal readonly double[]母は仕事が主;
     /// <summary>［性］。月額 1 万円ごとの人数。</summary>
     internal readonly double[][]厚生年金;
+    /// <summary>［性］。65 歳前の厚生年金が始まる年齢。2020 年は男 63 歳と女 61 歳、2010 年はどちらも 60 歳。</summary>
+    internal readonly int[]早い年金の年齢;
+    /// <summary>［性］［5 歳ごとの年齢］［配偶関係］。働く人の割合。死別と離別は、同じ値を使う。</summary>
+    internal readonly double[][][]働く割合;
+    /// <summary>［性］［5 歳ごとの年齢］。配偶関係を問わない、働く人の割合。</summary>
+    internal readonly double[][]全員の働く割合;
+    /// <summary>夫婦の働き方の表の、妻の年齢の区切り。</summary>
+    internal readonly int[]妻の年齢の下限;
+    /// <summary>［妻の年齢］。夫が働いている割合。</summary>
+    internal readonly double[]夫が働く;
+    /// <summary>［妻の年齢］。夫が働いている時の妻の働きやすさが、働いていない時の何倍か（オッズの比）。</summary>
+    internal readonly double[]働き方の近さ;
+    private const double 年齢の幅の分=1.2;
 
-    internal 全国の値(string 根,string 母の年="2021",string 年金の年="2020年度末"){
+    internal 全国の値(string 根,string 母の年="2021",string 年金の年="2020年度末",string 働きの年="2022"){
         double[][]読む(string 名)=>[..File.ReadLines(Path.Combine(根,"全国",名+".csv")).Skip(1).Select(static 文=>文.Split(',').Select(static 値=>double.Parse(値,System.Globalization.CultureInfo.InvariantCulture)).ToArray())];
         var 母=読む($"末の子の年齢と母の仕事_{母の年}");
         this.末の子の下限=[..母.Select(static 行=>(int)行[0])];
@@ -18,7 +31,29 @@ internal sealed class 全国の値 {
         this.母は仕事が主=[..母.Select(static 行=>(行[2]+行[4]/2)/行[1])];
         var 年金=読む($"厚生年金の月額_{年金の年}");
         this.厚生年金=[[..年金.Select(static 行=>行[1])],[..年金.Select(static 行=>行[2])]];
+        this.早い年金の年齢=[63,61];
+        if(string.CompareOrdinal(年金の年,"2013")<0){ this.早い年金の年齢=[60,60]; }
+        var 働く人=読む($"配偶関係ごとの働く人_{働きの年}").GroupBy(static 行=>(int)行[0]).OrderBy(static 組=>組.Key).Select(static 組=>組.ToArray()).ToArray();
+        this.全員の働く割合=[..働く人.Select(static 表=>表.Select(static 行=>(行[3]+行[5]+行[7])/(行[2]+行[4]+行[6])).ToArray())];
+        this.働く割合=[..働く人.Select((表,性)=>表.Select((行,区)=>{
+            // 人の少ない欄（若い有配偶など）は、全員の割合へ寄せる。
+            double 寄せる(int 列)=>(行[列+1]+20000*this.全員の働く割合[性][区])/(行[列]+20000);
+            return new[]{ 寄せる(2),寄せる(4),寄せる(6),寄せる(6) };
+        }).ToArray())];
+        var 夫婦=読む($"妻の年齢と夫婦の働き方_{働きの年}");
+        this.妻の年齢の下限=[..夫婦.Select(static 行=>(int)行[0])];
+        this.夫が働く=[..夫婦.Select(static 行=>(行[1]+行[2])/(行[1]+行[2]+行[3]+行[4]))];
+        this.働き方の近さ=[..夫婦.Select(static 行=>{
+            var 比=行[1]*行[4]/(行[2]*行[3]);
+            // 50 歳からは、10 歳の幅の中の年齢の違いだけでも、夫婦の働き方は似る。住民を数えて見積もったその分を除く［推定］。
+            if(行[0]>=50){ 比/=年齢の幅の分; }
+            return 比;
+        })];
     }
+
+    internal int 妻の年齢の位置(int 年齢)=>Array.FindLastIndex(this.妻の年齢の下限,低=>低<=年齢);
+
+    internal static int 働く年齢の区切り(int 年齢)=>Math.Clamp(年齢/5-3,0,14);
 
     internal int 位置(int 末の子)=>Array.FindLastIndex(this.末の子の下限,低=>低<=末の子);
 }
@@ -31,7 +66,7 @@ internal sealed class 仕事を決める {
     private readonly 人口の統計 統計;
     private readonly 全国の値 全国;
     private readonly くじ[]厚生年金;
-    /// <summary>［性］［所得の表の年齢の区切り］［未婚なら 0、そのほかは 1］。働く人の割合。</summary>
+    /// <summary>［性］［5 歳ごとの年齢］［配偶関係］。働く人の割合。</summary>
     private readonly double[][][]働く割合;
     /// <summary>［性］［所得の表の年齢の区切り］。未婚で働く人の、所得の区切りの平均の位置。</summary>
     private readonly double[][]未婚の所得;
@@ -40,25 +75,23 @@ internal sealed class 仕事を決める {
         this.統計=統計;
         this.全国=全国;
         this.厚生年金=[..全国.厚生年金.Select(static 行=>new くじ(行))];
-        this.働く割合=[..Enumerable.Range(0,2).Select(性=>人口の統計.行列(統計.所得の区切り.数,2,(区,種)=>this.割合(性,区,種)))];
+        this.働く割合=[..Enumerable.Range(0,2).Select(性=>人口の統計.行列(15,4,(区,種)=>this.割合(性,区,種)))];
         this.未婚の所得=[..Enumerable.Range(0,2).Select(性=>Enumerable.Range(0,統計.所得の区切り.数).Select(区=>平均の位置(統計.未婚の所得[性][区])).ToArray())];
     }
 
+    /// <summary>市の同じ年齢の人の働く割合を、全国の表の、配偶関係ごとの働きやすさの比（オッズの比）で動かす。</summary>
     private double 割合(int 性,int 区,int 種){
-        var (人,未婚)=(0.0,0.0);
-        for(var 番=0;番<this.統計.配偶の区切り.数;番++){
-            if(this.統計.所得の区切り.位置(this.統計.配偶の区切り.下限[番])!=区){ continue; }
-            人+=this.統計.配偶関係[性][番].Sum();
-            未婚+=this.統計.配偶関係[性][番][0];
+        var (人,働く人)=(0.0,0.0);
+        for(var 齢=15+区*5;齢<=人口の統計.最高年齢&&(区==14||齢<20+区*5);齢++){
+            人+=this.統計.人の数(性,齢);
+            働く人+=this.統計.働く人の数(性,齢);
         }
-        var 働く人=this.統計.所得[性][区].Sum();
-        // 2022 年の調査の割合を、2020 年の働く人の数へ掛ける。
-        var 未婚の働く人=働く人*this.統計.未婚で働く割合[性][区];
-        var (上,下)=(未婚の働く人,未婚);
-        if(種==1){ (上,下)=(働く人-未婚の働く人,人-未婚); }
-        // 欄の人数が少ない所は、全体の割合へ寄せる。
-        return Math.Clamp((上+200*働く人/人)/(下+200),0.02,0.97);
+        var 市=Math.Clamp(働く人/人,0.002,0.998);
+        var 比=オッズ(市)*オッズ(this.全国.働く割合[性][区][種])/オッズ(this.全国.全員の働く割合[性][区]);
+        return Math.Clamp(比/(1+比),0.002,0.995);
     }
+
+    private static double オッズ(double 割合)=>割合/(1-割合);
 
     private static double 平均の位置(double[]行){
         var (和,合計)=(0.0,0.0);
@@ -241,10 +274,7 @@ internal sealed class 仕事を決める {
             重み[(int)働き.通学のかたわら仕事]=1;
             return;
         }
-        var 区=this.統計.所得の区切り.位置(人.年齢);
-        var 未婚でない=1;
-        if(人.配偶==配偶.未婚){ 未婚でない=0; }
-        var 働く=this.働く割合[人.性][区][未婚でない];
+        var 働く=this.働く割合[人.性][全国の値.働く年齢の区切り(人.年齢)][(int)人.配偶];
         var 仕事が主=0.98;
         var 家事=0.1;
         var 休業=0.02;
@@ -281,10 +311,13 @@ internal sealed class 仕事を決める {
             倍=0.8;
         }
         if(人.性==1&&人.相手>=0){
-            if(!全員[人.相手].働く){
-                倍/=1.7;
-            }else if(人.年齢>=55){
-                倍*=1.7;
+            // 夫が働く時と働かない時の差を、表の比に合わせる。両方を合わせた妻全体の働きやすさは、おおよそ変えない。
+            var 位=this.全国.妻の年齢の位置(人.年齢);
+            var 夫が働く=this.全国.夫が働く[位];
+            if(全員[人.相手].働く){
+                倍*=Math.Pow(this.全国.働き方の近さ[位],1-夫が働く);
+            }else{
+                倍/=Math.Pow(this.全国.働き方の近さ[位],夫が働く);
             }
         }
         var 比=働く/(1-働く)*倍;
@@ -366,15 +399,27 @@ internal sealed class 仕事を決める {
         for(var 位=0;位<組.Length;位++){ 全員[組[位]].年収=単純な作り方.区切りから引く(札[位],ref 乱数); }
     }
 
-    /// <summary>公的年金。厚生年金を受け取る人の割合、国民年金だけの人の額、遺族の上乗せは、おおよその値を置いた［仮定］。</summary>
+    /// <summary>
+    /// 厚生年金を受け取る人の割合（%）。［性］［働いていれば 1］。働く高齢者には自営業や農家が多いので、低くする。
+    /// 全体では男 8 割、女 3 割になる。差の大きさは、夫婦の働き方ごとの世帯の所得（愛知県と全国、2022 年）に近づくように置いた［推定］。
+    /// </summary>
+    private static readonly int[][]厚生年金を持つ=[[97,50],[33,20]];
+
+    /// <summary>
+    /// 働いていない高齢者の、企業年金、個人年金、家賃、利子などの 1 年の額（万円）。年金に足して持つ。夫婦では、夫の側に足す。
+    /// 高齢者世帯の平均は、仕送りと企業年金などが 28.8 万円、財産の収入が 22.9 万円である（国民生活基礎調査 2021 年）。散らばり方は置いた［推定］。
+    /// </summary>
+    private const int ほかの収入を持つ割合=40,ほかの収入の平均=80;
+
+    /// <summary>公的年金。国民年金だけの人の額、遺族の上乗せは、おおよその値を置いた［仮定］。</summary>
     private void 年金を決める(ref 人 人,ref 乱数 乱数){
         人.年金=0;
-        var 持つ割合=85;
-        if(人.性==1){ 持つ割合=30; }
-        var 持つ=乱数.整数(100)<持つ割合;
+        var 働くか=0;
+        if(人.働く){ 働くか=1; }
+        var 持つ=乱数.整数(100)<厚生年金を持つ[人.性][働くか];
         if(人.年齢<65){
-            // 65 歳前の、報酬に比例する分だけの年金。男は 64 歳から、女は 62 歳から。
-            if(持つ&&人.年齢>=64-2*人.性){ 人.年金=(9-4*人.性)*12; }
+            // 65 歳前の、報酬に比例する分だけの年金。始まる年齢は、生まれた年で決まる。
+            if(持つ&&人.年齢>=this.全国.早い年金の年齢[人.性]){ 人.年金=(9-4*人.性)*12; }
             return;
         }
         // 十分の一万円を単位にした月額。
@@ -386,6 +431,9 @@ internal sealed class 仕事を決める {
         }
         if(人.性==1&&人.配偶==配偶.死別&&乱数.整数(100)<80){ 月額=Math.Max(月額,100+乱数.整数(50)); }
         人.年金=月額*12/10;
+        if(!人.働く&&(人.性==0||人.相手<0)&&乱数.整数(100)<ほかの収入を持つ割合){
+            人.年金+=(int)(-ほかの収入の平均*Math.Log((乱数.整数(1_000_000)+1)/1e6));
+        }
     }
 }
 

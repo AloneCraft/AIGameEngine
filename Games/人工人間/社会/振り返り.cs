@@ -51,7 +51,7 @@ internal static class 振り返り {
         人口の統計 統計=new(根,所得の年);
         var 全国=全国の表(Path.Combine(根,"全国"));
         動態の率 率=new(根,統計,"2005","2003-2007");
-        本命の作り方 作り方=new(統計,new(根,全国.母,全国.年金));
+        本命の作り方 作り方=new(統計,new(根,全国.母,全国.年金,全国.働き));
         var 住民=new 人口[人口の数];
         Parallel.For(0,人口の数,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>住民[番]=作り方.作る((ulong)番+1));
         var 結果=new (姿 姿,List<月の記録>記録,SortedDictionary<string,int>悪い)[2][];
@@ -330,7 +330,7 @@ internal static class 振り返り {
         人口の統計 統計=new(根,所得の年);
         var 全国=全国の表(Path.Combine(根,"全国"));
         動態の率 率=new(根,統計,"2005","2003-2007");
-        return (new 本命の作り方(統計,new(根,全国.母,全国.年金)).作る(1),率);
+        return (new 本命の作り方(統計,new(根,全国.母,全国.年金,全国.働き)).作る(1),率);
     }
 
     private static (人口 住民,動態の率 率)始めの住民(int 始めの年){
@@ -338,12 +338,12 @@ internal static class 振り返り {
         return 二〇一〇年();
     }
 
-    private static (string 母,string 年金)全国の表(string 所){
+    private static (string 母,string 年金,string 働き)全国の表(string 所){
         string 年(string 頭,string 尾){
             var 名=Path.GetFileNameWithoutExtension(Directory.GetFiles(所,頭+"*.csv").Single());
             return 名[頭.Length..^尾.Length];
         }
-        return (年("末の子の年齢と母の仕事_",""),年("厚生年金の月額_",""));
+        return (年("末の子の年齢と母の仕事_",""),年("厚生年金の月額_",""),年("妻の年齢と夫婦の働き方_",""));
     }
 
     private static 姿 数える(世界 世界){

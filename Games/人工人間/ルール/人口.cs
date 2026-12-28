@@ -17,7 +17,7 @@ internal struct 人 {
     internal int 母;
     /// <summary>1 年の仕事の収入（万円）。</summary>
     internal int 年収;
-    /// <summary>1 年の公的年金（万円）。</summary>
+    /// <summary>1 年の公的年金（万円）。働いていない高齢者では、企業年金や家賃などの収入も含む。</summary>
     internal int 年金;
     internal 役 役;
     /// <summary>0 が男、1 が女。</summary>

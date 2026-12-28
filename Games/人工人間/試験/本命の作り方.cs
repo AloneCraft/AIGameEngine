@@ -17,6 +17,27 @@ public class 本命の作り方 {
             Assert.All(結果.表,static 表=>Assert.True(表.合格,$"{表.名}: {表.最も外れた欄}"));
         }
         {
+            // 50 代の男は、結婚している人のほうが、別れた人より働いている
+            double 働く割合(配偶 配偶){
+                人[]組=[..人口.人.Where(人=>人.性==0&&人.年齢 is >=50 and <60&&人.配偶==配偶)];
+                return 組.Count(static 人=>人.働く)/(double)組.Length;
+            }
+            Assert.InRange(働く割合(配偶.有配偶),0.92,0.98);
+            Assert.True(働く割合(配偶.離別)<働く割合(配偶.有配偶)-0.04);
+        }
+        {
+            // 70 歳以上の妻は、夫が働いている時のほうが、ずっと働きやすい（全国の表では、オッズの比が 8.4）
+            人[]妻=[..人口.人.Where(static 人=>人.性==1&&人.年齢>=70&&人.相手>=0)];
+            double 数(bool 夫,bool 自分)=>妻.Count(人=>人口.人[人.相手].働く==夫&&人.働く==自分);
+            Assert.InRange(数(true,true)*数(false,false)/(数(true,false)*数(false,true)),7,10);
+        }
+        {
+            // 働いていない高齢の男は、働いている人より年金が多い。全体の平均は、月 15 万〜20 万円に収まる
+            人[]高齢の男=[..人口.人.Where(static 人=>人.性==0&&人.年齢>=65)];
+            Assert.True(高齢の男.Where(static 人=>!人.働く).Average(static 人=>人.年金)>高齢の男.Where(static 人=>人.働く).Average(static 人=>人.年金)+30);
+            Assert.InRange(高齢の男.Average(static 人=>人.年金),180,240);
+        }
+        {
             // 本物の統計を相手にしても、3% だけ壊した住民を見つける
             foreach(var (名,方法) in 人工人間.壊し方.一覧){
                 var 壊れた=人口.写す();
@@ -35,6 +56,36 @@ public class 本命の作り方 {
             Assert.True(組[0].人.AsSpan().SequenceEqual(組[1].人,人を比べる.これ));
             Assert.True(組[0].世帯.Select(static 世帯=>世帯.町).SequenceEqual(組[1].世帯.Select(static 世帯=>世帯.町)));
             Assert.False(組[0].人.AsSpan().SequenceEqual(組[2].人,人を比べる.これ));
+        }
+    }
+}
+
+public class 全国の値 {
+    [Fact]public void 働く割合(){
+        人工人間.全国の値 全国=new(共有.根);
+        {
+            // 50〜54 歳の男。未婚 80.6%、有配偶 98.0%、死別と離別 90.3%
+            var 男=全国.働く割合[0][人工人間.全国の値.働く年齢の区切り(52)];
+            Assert.Equal(0.806,男[(int)配偶.未婚],0.01);
+            Assert.Equal(0.980,男[(int)配偶.有配偶],0.01);
+            Assert.Equal(0.903,男[(int)配偶.離別],0.01);
+        }
+    }
+
+    [Fact]public void 働き方の近さ(){
+        人工人間.全国の値 全国=new(共有.根);
+        {
+            // 若い夫婦では表の比のまま、50 歳からは年齢の幅の分を除いた比になる
+            Assert.Equal(1.527,全国.働き方の近さ[全国.妻の年齢の位置(45)],0.001);
+            Assert.Equal(8.447/1.2,全国.働き方の近さ[全国.妻の年齢の位置(80)],0.001);
+        }
+    }
+
+    [Fact]public void 早い年金の年齢(){
+        {
+            // 2020 年の世界と、2010 年の世界
+            Assert.Equal([63,61],new 人工人間.全国の値(共有.根).早い年金の年齢);
+            Assert.Equal([60,60],new 人工人間.全国の値(Path.Combine(共有.根,"2010年"),"2010","2009年度末","2007").早い年金の年齢);
         }
     }
 }

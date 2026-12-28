@@ -22,8 +22,11 @@ if(args[0]=="壊す"){ return 壊す(); }
 var 種の数=20;
 if(args.Length>1){ 種の数=int.Parse(args[1]); }
 var 本命か=args[0] is "本命" or "最後の採点";
-List<目標の表>見本=[目標.世帯の所得の表(統計)];
-if(args[0]=="最後の採点"){ 見本.Add(目標.取っておいた見本の表(根)); }
+List<(目標の表 表,int 重み,int 単位)>見本=[(目標.世帯の所得の表(統計),採点.見本の重み,100)];
+if(args[0]=="最後の採点"){
+    見本.Add((目標.取っておいた見本の表(根),採点.見本の重み,100));
+    見本.Add((目標.取っておいた住宅の調査の表(根,統計),採点.住宅の調査の重み,10));
+}
 var 名前="単純な作り方";
 Func<ulong,人口>作る=作り方.作る;
 var 同時=1;
@@ -39,7 +42,7 @@ Parallel.For(0,種の数,new(){ MaxDegreeOfParallelism=同時 },番=>{
     var 人口=作る((ulong)番+1);
     var 作る時間=時.ElapsedMilliseconds;
     全部[番]=採点.する(人口,表,統計.町の名.Length);
-    見本の結果[番]=[..見本.Select(表=>(採点.比べる(表,表.数える(人口)),採点.見本の揺れ(表,人口,採点.見本の重み,採点.見本の回数,new((ulong)番+1,20,0))))];
+    見本の結果[番]=[..見本.Select(組=>(採点.比べる(組.表,組.表.数える(人口)),採点.見本の揺れ(組.表,人口,組.重み,採点.見本の回数,new((ulong)番+1,20,0),組.単位)))];
     if(番==0&&args[0]=="本命"){ 外れを並べる(人口); }
     if(番==0){ Console.WriteLine($"種 1: {人口.人.Length} 人、{人口.世帯.Length} 世帯（施設の {統計.施設の人} 人は 1 人ずつ数える）、作る {作る時間} ms、採点 {時.ElapsedMilliseconds-作る時間} ms"); }
 });
@@ -59,9 +62,9 @@ for(var 番=0;番<表.Count;番++){
 var 単純=new double[種の数][];
 Parallel.For(0,種の数,番=>{
     var 人口=作り方.作る((ulong)番+1);
-    単純[番]=[..見本.Select(表=>採点.比べる(表,表.数える(人口)).大きい欄の中央値)];
+    単純[番]=[..見本.Select(組=>採点.比べる(組.表,組.表.数える(人口)).大きい欄の中央値)];
 });
-Console.WriteLine($"見本の調査の表。1 世帯が市の {採点.見本の重み} 世帯分を代表すると置いた。");
+Console.WriteLine($"見本の調査の表。1 世帯が市の何世帯分を代表するか: {string.Join("、",見本.Select(static 組=>$"{組.表.名} {組.重み}"))}");
 Console.WriteLine("| 表 | 1,000以上の欄 | 外れの中央値 | 揺れの真ん中 | 揺れの上限（20回に19回） | 単純な作り方の外れ | 合格 |");
 Console.WriteLine("|---|---|---|---|---|---|---|");
 var 見本も合格=Enumerable.Repeat(true,種の数).ToArray();
@@ -70,7 +73,7 @@ for(var 番=0;番<見本.Count;番++){
     var 一つ=見本の結果.Select(行=>行[番]).ToArray();
     var 合格=一つ.Select(組=>採点.見本の合格(組.結果,組.揺れ,最小)).ToArray();
     for(var 種=0;種<種の数;種++){ 見本も合格[種]&=合格[種]; }
-    Console.WriteLine($"| {見本[番].名} | {一つ[0].結果.大きい欄} | {割合の幅(一つ.Select(static 組=>組.結果.大きい欄の中央値))} | {割合の幅(一つ.Select(static 組=>採点.中央値([..組.揺れ])))} | {割合の幅(一つ.Select(static 組=>採点.揺れの上限(組.揺れ)))} | {割合の幅(単純.Select(行=>行[番]))} | {合格.Count(static 値=>値)}/{種の数} |");
+    Console.WriteLine($"| {見本[番].表.名} | {一つ[0].結果.大きい欄} | {割合の幅(一つ.Select(static 組=>組.結果.大きい欄の中央値))} | {割合の幅(一つ.Select(static 組=>採点.中央値([..組.揺れ])))} | {割合の幅(一つ.Select(static 組=>採点.揺れの上限(組.揺れ)))} | {割合の幅(単純.Select(行=>行[番]))} | {合格.Count(static 値=>値)}/{種の数} |");
 }
 Console.WriteLine($"あり得ない物: {全部.Sum(static 結果=>結果.あり得ない.Values.Sum())} 件 {string.Join("、",全部.SelectMany(static 結果=>結果.あり得ない).GroupBy(static 組=>組.Key).Select(static 組=>$"{組.Key} {組.Sum(static 一つ=>一つ.Value)}"))}");
 Console.WriteLine($"同じ家族の写し（3人以上の世帯）: {全部.Min(static 結果=>結果.写しの割合):P2}〜{全部.Max(static 結果=>結果.写しの割合):P2}");
