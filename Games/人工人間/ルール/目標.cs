@@ -191,7 +191,8 @@ internal static class 目標 {
         var 保管=Environment.GetEnvironmentVariable("STATISTICS_VAULT");
         if(!string.IsNullOrEmpty(保管)&&Directory.Exists(Path.Combine(保管,"取っておく"))){ return Path.Combine(保管,"取っておく"); }
         var 元=Path.Combine(根,"取っておく");
-        if(Directory.Exists(元)){ return 元; }
+        // 表を移した後に空のフォルダーだけが残ることがあるので、中に表がある時だけ使う。
+        if(Directory.Exists(元)&&Directory.EnumerateFiles(元,"*.csv").Any()){ return 元; }
         return null;
     }
 
