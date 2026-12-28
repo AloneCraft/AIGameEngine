@@ -1,24 +1,14 @@
 using System.Text.Json;
 using CSharpGameEngine.Maps;
 namespace CSharpGameEngine.Ui;
-/// <summary>sRGB の色。0～255。</summary>
-public readonly record struct UiColor(byte R,byte G,byte B,byte A=255) {
-    /// <summary><c>#RRGGBB</c> か <c>#RRGGBBAA</c>。</summary>
-    public static UiColor Parse(string Text){
-        ArgumentNullException.ThrowIfNull(Text);
-        if(Text.Length is not (7 or 9)||Text[0]!='#'){ throw new FormatException($"'{Text}' is not #RRGGBB or #RRGGBBAA."); }
-        return new(Convert.ToByte(Text.Substring(1,2),16),Convert.ToByte(Text.Substring(3,2),16),Convert.ToByte(Text.Substring(5,2),16),
-            Text.Length==9?Convert.ToByte(Text.Substring(7,2),16):(byte)255);
-    }
-    public override string ToString()=>this.A==255?$"#{this.R:X2}{this.G:X2}{this.B:X2}":$"#{this.R:X2}{this.G:X2}{this.B:X2}{this.A:X2}";
-}
 /// <summary>
 /// 画面の部品の見た目をまとめた定義（<c>.cgeuitheme</c>）。部品は色と寸法を直接持たず、ここから読むので、1 か所の変更が全部の画面に効く。
 /// 寸法は画面の座標の値（ドット絵の画面では 1 が 1 ドット）。
 /// </summary>
+[Obsolete("UiTheme は次の版で無くなる。cge-ui-theme/2 の見た目ファイルに置き換える。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 public sealed record UiTheme {
     public const string Schema="cge-ui-theme/1";
-    public const string Extension=".cgeuitheme";
+    public const string Extension=UiLook.Extension;
     public string Font { get;init; }="Fonts/Roboto-Regular.cgefont";
     public float FontSize { get;init; }=10f;
     public float LineHeight { get;init; }=13f;
@@ -57,6 +47,7 @@ public sealed record UiTheme {
     }
 }
 /// <summary>1 文字ずつ出す会話送り。同じ経過時間なら同じ文字数になる。</summary>
+[Obsolete("TextReveal は次の版で無くなる。画面ファイルの text に reveal を書く。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 public struct TextReveal {
     public float Elapsed;
     private bool Skipped;

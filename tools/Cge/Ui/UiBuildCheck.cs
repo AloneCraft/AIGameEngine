@@ -39,8 +39,8 @@ internal static class UiBuildCheck {
             var Used=Pairs.Where(Pair=>Pair.Look==Path&&Screens.ContainsKey(Pair.Screen)).Select(Pair=>Screens[Pair.Screen]).ToArray();
             if(UiCommand.ReadFile(Place) is not { }Bytes){ continue; }
             if(UiOldLook.Find(Bytes,Place) is { }Schema){
-                // 前の形式は、画面ファイルを使わないゲームの物なので、当てた時だけ誤りにする。
-                if(Used.Length>0){ Problems.Error(UiProblemKind.WrongSchema,Schema,$"前の形式 {UiTheme.Schema} は、画面ファイルに当てられない。",$"{UiLook.Schema} で書き直す。{UiTheme.Schema} は UiKit だけが読む。"); }
+                if(Used.Length>0){ Problems.Error(UiProblemKind.WrongSchema,Schema,UiOldLook.Message,UiOldLook.Fix); }
+                else { Problems.Warning(UiProblemKind.WrongSchema,Schema,UiOldLook.Warning,UiOldLook.Fix); }
                 continue;
             }
             if(UiLook.Read(Bytes,Place,ReadServed,Problems) is not { }Look){ continue; }

@@ -186,7 +186,8 @@ public class UiLookSpec{
 
     [Fact,Trait("Category","Unit")]
     public void 前の形式は今までどおり読める(){
-        var Theme=UiTheme.Parse(File.ReadAllBytes(Path.Combine(Samples.Repository,"Games","灯守の旅","Assets","灯守.cgeuitheme")));
+#pragma warning disable CS0618 // 次の版で無くなる。それまでは、読み方を確かめる。
+        var Theme=UiTheme.Parse("""{"schema":"cge-ui-theme/1","font":"Assets/Fonts/NotoSansJP.cgefont","fontSize":11,"lineHeight":13,"padding":6,"cursor":"→","window":"#122028F5","border":"#D6AA5C"}"""u8.ToArray());
         Assert.Equal(("Assets/Fonts/NotoSansJP.cgefont",11f,13f,6f,"→"),(Theme.Font,Theme.FontSize,Theme.LineHeight,Theme.Padding,Theme.Cursor));
         Assert.Equal((new UiColor(0x12,0x20,0x28,0xF5),new UiColor(0xD6,0xAA,0x5C),new UiTheme().Text),(Theme.Window,Theme.Border,Theme.Text));
     }

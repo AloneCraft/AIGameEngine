@@ -106,6 +106,7 @@ public class TileMapEditingSpec{
     }
 }
 
+#pragma warning disable CS0618 // 次の版で無くなる。それまでは、読み方を確かめる。
 public class UiThemeSpec{
     [Fact,Trait("Category","Unit")]
     public void 書いた値だけを置き換え誤りは断る(){

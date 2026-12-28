@@ -4,13 +4,16 @@ using CSharpGameEngine.Entities;
 using CSharpGameEngine.Rendering;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary><see cref="UiElement"/> の種類。</summary>
+[Obsolete("この UiKind は次の版で無くなる。画面ファイル（.cgeui）と UiScreen に置き換える。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 public enum UiKind:byte { Text,Button,Toggle,Slider,Progress,Image,Space }
 /// <summary>並べる向き。</summary>
+[Obsolete("UiFlow は次の版で無くなる。画面ファイル（.cgeui）と UiScreen に置き換える。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 public enum UiFlow:byte { Down,Right }
 /// <summary>
 /// 画面の部品を自動で並べる箱。直接の子の <see cref="UiElement"/> と、入れ子の <see cref="UiPanel"/> を、番号の順に並べる。大きさは中身から決まる。
 /// 長さは <see cref="ScreenText"/> と同じで、短辺が 1080 の画面での値。
 /// </summary>
+[Obsolete("UiPanel は次の版で無くなる。画面ファイル（.cgeui）と UiScreen に置き換える。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 [SceneComponentOrder(SceneComponentCategory.Rendering,24)]
 public struct UiPanel() {
     public UiFlow Flow=UiFlow.Down;
@@ -36,6 +39,7 @@ public struct UiPanel() {
     public bool Visible=true;
 }
 /// <summary>箱の中の部品 1 つ。<see cref="UiPanel"/> の直接の子に置く。押されたかどうかは <see cref="UiElementState"/> で読む。</summary>
+[Obsolete("UiElement は次の版で無くなる。画面ファイル（.cgeui）と UiScreen に置き換える。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 [SceneComponentOrder(SceneComponentCategory.Rendering,25)]
 public struct UiElement() {
     public UiKind Kind=UiKind.Text;
@@ -62,6 +66,7 @@ public struct UiElement() {
     public float ColorB=0.9f;
 }
 /// <summary>部品の今の様子。<see cref="Clicked"/> と <see cref="Changed"/> は、起きたフレームだけ true。</summary>
+[Obsolete("UiElementState は次の版で無くなる。画面ファイル（.cgeui）と UiScreen に置き換える。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 public struct UiElementState:IRuntimeComponent<UiElement> {
     public bool Hovered;
     /// <summary>キーかゲームパッドで選ばれている。</summary>
@@ -71,6 +76,7 @@ public struct UiElementState:IRuntimeComponent<UiElement> {
     public bool Changed;
 }
 /// <summary>箱と部品を集め、並べ、入力を当て、<see cref="ScreenUi"/> へ渡す。</summary>
+[Obsolete("UiTree は次の版で無くなる。画面ファイル（.cgeui）と UiScreen に置き換える。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 [EngineService]
 public sealed class UiTree {
     internal sealed class Node {
@@ -335,11 +341,13 @@ public sealed class UiTree {
     }
 }
 [SystemPhase(SystemPhase.Presentation)]
+[Obsolete("UiTree と一緒に無くなる。")]
 internal struct UiTreeBegin:IWorldSystem {
     public void Update(UiTree Tree,ref State State)=>Tree.Begin();
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(UiTreeBegin))]
+[Obsolete("UiTree と一緒に無くなる。")]
 internal struct UiTreeCollect:ISystem {
     public void Update(in UiInput Input,UiTree Tree)=>Tree.Set(in Input);
     public void Update(Entity Entity,in UiPanel Panel,UiTree Tree,ref State State){
@@ -352,6 +360,7 @@ internal struct UiTreeCollect:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(UiTreeCollect))]
 [RunsBefore(typeof(ScreenTextCollect))]
+[Obsolete("UiTree と一緒に無くなる。")]
 internal struct UiTreeSolve:IWorldSystem {
     public void Update(UiTree Tree,EngineHost Host,ref State State){
         if(Host.Renderer is not{ } Renderer||Renderer.SurfaceWidth<=0||Renderer.SurfaceHeight<=0){ return; }
@@ -367,6 +376,7 @@ internal struct UiTreeSolve:IWorldSystem {
 /// <summary>結果を部品へ書き戻す。次のフレームのゲームの System が読む。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(UiTreeSolve))]
+[Obsolete("UiTree と一緒に無くなる。")]
 internal struct UiTreeWriteback:ISystem {
     public void Update(Entity Entity,ref UiElement Element,ref UiElementState Result,UiTree Tree){
         if(!Tree.TryRead(Entity,out var Solved,out var State)){

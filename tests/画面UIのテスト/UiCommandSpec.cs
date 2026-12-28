@@ -100,10 +100,18 @@ public partial class UiCommandSpec{
 
     [Fact,Trait("Category","Unit")]
     public void 前の形式も調べられるが画面とは組にできない(){
-        var Old=Path.Combine(Samples.Repository,"Games","灯守の旅","Assets","灯守.cgeuitheme");
-        Assert.Equal(0,Check(Old).Exit);
-        var(Exit,_,Problems)=Check(Old,Samples.PathOf("会話画面.cgeui"));
-        Assert.Equal((1,"WrongSchema",2),(Exit,Assert.Single(Problems).Kind,Problems[0].Line));
+        var Folder=Directory.CreateTempSubdirectory("cge-ui-");
+        try{
+            var Old=Path.Combine(Folder.FullName,"古い.cgeuitheme");
+            File.WriteAllText(Old,"{\n\"schema\":\"cge-ui-theme/1\"}");
+            var(Alone,_,Warned)=Check(Old);
+            Assert.Equal((0,"Warning"),(Alone,Assert.Single(Warned).Severity));
+            Assert.Contains("前の部品から移す",Warned[0].Fix);
+            var(Exit,_,Problems)=Check(Old,Samples.PathOf("会話画面.cgeui"));
+            Assert.Equal((1,"WrongSchema",2),(Exit,Assert.Single(Problems).Kind,Problems[0].Line));
+        }finally{
+            Folder.Delete(true);
+        }
     }
 
     [Fact,Trait("Category","Unit")]

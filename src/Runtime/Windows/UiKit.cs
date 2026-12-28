@@ -1,11 +1,13 @@
 using CSharpGameEngine.Ui;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>一覧の 1 行。</summary>
+[Obsolete("UiListItem は次の版で無くなる。画面ファイル（.cgeui）と UiScreen に置き換える。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 public readonly record struct UiListItem(string Label,string Right="",bool Enabled=true);
 /// <summary>
 /// <see cref="UiTheme"/> の見た目で、窓、文字、選ぶ一覧、会話、目盛りを <see cref="ScreenUi"/> に描く。状態を持たないので、
 /// ゲームは自分の状態から毎フレーム呼ぶ。場所と大きさは画面の左上からの値で、<see cref="PixelScreen"/> があれば 1 が 1 ドット。
 /// </summary>
+[Obsolete("UiKit は次の版で無くなる。画面ファイル（.cgeui）と UiScreen に置き換える。移し方は Document/ゲーム画面のUI/前の部品から移す/lv2.md。")]
 public sealed class UiKit(ScreenUi Ui,UiTheme Theme) {
     private readonly ScreenUi Ui=Ui;
     public UiTheme Theme { get; set; }=Theme;

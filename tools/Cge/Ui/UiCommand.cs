@@ -62,8 +62,9 @@ internal static class UiCommand {
                 Looks.Add(Look);
             }
         }
-        if(Screens.Count>0){
-            foreach(var Location in Old){ Problems.Error(UiProblemKind.WrongSchema,Location,$"前の形式 {UiTheme.Schema} は、画面ファイルに当てられない。",$"{UiLook.Schema} で書き直す。{UiTheme.Schema} は UiKit だけが読む。"); }
+        foreach(var Location in Old){
+            if(Screens.Count>0){ Problems.Error(UiProblemKind.WrongSchema,Location,UiOldLook.Message,UiOldLook.Fix); }
+            else { Problems.Warning(UiProblemKind.WrongSchema,Location,UiOldLook.Warning,UiOldLook.Fix); }
         }
         var NotChecked=new List<string> { "型、項目、イベントの名前が C# にあるか（ゲームのビルドが調べる）","言葉の表（@ で始まる字）と、ゲーム中に決まる字" };
         IUiAssets?Assets=null;

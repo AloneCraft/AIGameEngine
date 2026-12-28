@@ -15,6 +15,7 @@
 | [動きと乱数](動きと乱数/lv2.md) | 状態の差、時間割、途中で割り込まれた時の決まり、乱数 |
 | [操作と状態](操作と状態/lv2.md) | 選択の移動、下位メニュー、押せる場所、ECS に持つ物 |
 | [実装と段階](実装と段階/lv2.md) | 今のソースに足りない物、検査、作る順番 |
+| [前の部品から移す](前の部品から移す/lv2.md) | `UiKit`、`UiPanel`、`UiElement`、`cge-ui-theme/1` からの移し方 |
 
 ## 決まっていること（決定）
 
@@ -26,7 +27,7 @@
 
 | 項目 | 今の状態 |
 | --- | --- |
-| UI の作り方 | 3 通りある。画面ファイルを出す [`UiScreen`](../../src/Runtime/Ui/UiScreen.cs)、部品を Entity で置く [`UiPanel` と `UiElement`](../../src/Runtime/Windows/UiLayout.cs)、毎フレーム C# から描く [`UiKit`](../../src/Runtime/Windows/UiKit.cs)。後の 2 つは段階 7 で消す |
+| UI の作り方 | 3 通りある。画面ファイルを出す [`UiScreen`](../../src/Runtime/Ui/UiScreen.cs)、部品を Entity で置く [`UiPanel` と `UiElement`](../../src/Runtime/Windows/UiLayout.cs)、毎フレーム C# から描く [`UiKit`](../../src/Runtime/Windows/UiKit.cs)。後の 2 つは次の版で消す。今は、使うと警告が出る |
 | 見た目の分離 | `UiElement` は字体、大きさ、色を部品自身に持つ。[`.cgeuitheme`](../../src/Engine/Core/Ui/UiTheme.cs)（`cge-ui-theme/1`）は `UiKit` だけが読む。持つのは、色、寸法、字体、カーソルの字、文字送りの速さ |
 | 書き間違い | 新しい形式は、[ゲームのビルド](実装と段階/lv2.md#書き間違いを見つける)が見つけて止まる。前の形式 `cge-ui-theme/1` の知らない項目は、今も知らせずに無視する |
 | 選択の移動 | `UiScreen` は、[操作の表](操作と状態/lv2.md#意味の操作)のとおりに動く。`UiElement` は上下だけで、左右はつまみの値に使い、「戻る」は無い |
@@ -37,7 +38,7 @@
 | 押した知らせ | 画面の知らせの受け手は、[同じフレームに動く](画面ファイル/lv2.md#受け取る時期)。ゲームを止めている間も届く |
 | 保存 | 普通のシーンに置いた画面も[保存に入り](操作と状態/lv2.md#保存と読み直し事実)、コンポーネントの中の Entity は、読み直した後も同じ相手を指す |
 
-`UiKit` は `Games/灯守の旅`、`UiPanel` と `UiElement` は `Games/機能別サンプル` が使っている。
+`UiKit` を使っていた `Games/灯守の旅` と、`UiPanel` と `UiElement` を使っていた `Games/機能別サンプル` は、画面ファイルへ移した。`Games/機能別サンプル` は別の Git で管理していて、エンジンの Git には入っていない。
 
 ## 境目（採用案）
 
