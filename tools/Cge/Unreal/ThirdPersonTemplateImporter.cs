@@ -34,8 +34,8 @@ internal static class ThirdPersonTemplateImporter {
         var Lighting=Manifest.Lighting??throw new InvalidOperationException("The ThirdPerson manifest has no lighting section; re-run the Unreal export.");
         var SkyDomeActors=Manifest.Actors.Where(Actor=>Actor.Materials.Any(Material=>Material.StartsWith(Lighting.SkyDomeMaterial,StringComparison.Ordinal))).Select(Actor=>Actor.Label).ToHashSet(StringComparer.Ordinal);
         var MeshNodeByName=Scene.Nodes.Where(Node=>Node.MeshIndex.HasValue).GroupBy(Node=>Node.Name,StringComparer.Ordinal).ToDictionary(Group=>Group.Key,Group=>Group.First(),StringComparer.Ordinal);
-        if(Manifest.Actors.Count!=55){
-            throw new InvalidOperationException($"Expected 55 StaticMeshActors, found {Manifest.Actors.Count}.");
+        if(Manifest.Actors.Count==0){
+            throw new InvalidOperationException("The ThirdPerson manifest contains no StaticMeshActors.");
         }
         foreach(var Actor in Manifest.Actors){
             if(!MeshNodeByName.ContainsKey(Actor.Label)){

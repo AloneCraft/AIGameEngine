@@ -95,25 +95,20 @@
       Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeModelImport" />
     </MSBuild>
-    <!-- ADR-0079/M0106: the Navigation plugin's Cook module, built here and carried next to the plugin's sources (Navigation.plugin.items runs it from Cook\lib). -->
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Navigation\Cook\Navigation.Cook.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Navigation\Cook\Navigation.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeNavigationCookModule" />
-    </MSBuild>
-    <!-- ADR-0078/M0113: the Destruction plugin's Cook module (the fracture cooker), the same way. -->
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Destruction\Cook\Destruction.Cook.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Destruction\Cook\Destruction.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeDestructionCookModule" />
-    </MSBuild>
-    <!-- ADR-0079: the Recipes plugin's Cook module, with the C# compiler that it needs, the same way. -->
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Recipes\Cook\Recipes.Cook.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Recipes\Cook\Recipes.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeRecipesCookModule" />
+    <!-- ADR-0079: プラグイン Cook モジュール（Navigation / Destruction / Recipes）を一括で Restore/Build してパッケージへ同梱する。 -->
+    <ItemGroup>
+      <_CgePluginCookProject Include="$(CgeRepositoryRoot)plugins\Navigation\Cook\Navigation.Cook.csproj" PluginName="Navigation" />
+      <_CgePluginCookProject Include="$(CgeRepositoryRoot)plugins\Destruction\Cook\Destruction.Cook.csproj" PluginName="Destruction" />
+      <_CgePluginCookProject Include="$(CgeRepositoryRoot)plugins\Recipes\Cook\Recipes.Cook.csproj" PluginName="Recipes" />
+    </ItemGroup>
+    <MSBuild Projects="@(_CgePluginCookProject)" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
+    <MSBuild Projects="@(_CgePluginCookProject)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgePluginCookModule" />
     </MSBuild>
     <PropertyGroup>
-      <_CgeNavigationCookDirectory>@(_CgeNavigationCookModule->'%(RootDir)%(Directory)')</_CgeNavigationCookDirectory>
-      <_CgeDestructionCookDirectory>@(_CgeDestructionCookModule->'%(RootDir)%(Directory)')</_CgeDestructionCookDirectory>
-      <_CgeRecipesCookDirectory>@(_CgeRecipesCookModule->'%(RootDir)%(Directory)')</_CgeRecipesCookDirectory>
+      <_CgeNavigationCookDirectory>$(CgeRepositoryRoot)plugins\Navigation\Cook\bin\$(Configuration)\net10.0\</_CgeNavigationCookDirectory>
+      <_CgeDestructionCookDirectory>$(CgeRepositoryRoot)plugins\Destruction\Cook\bin\$(Configuration)\net10.0\</_CgeDestructionCookDirectory>
+      <_CgeRecipesCookDirectory>$(CgeRepositoryRoot)plugins\Recipes\Cook\bin\$(Configuration)\net10.0\</_CgeRecipesCookDirectory>
       <_CgeCookCliDirectory>@(_CgeCookCli->'%(RootDir)%(Directory)')</_CgeCookCliDirectory>
       <_CgeToolDirectory>@(_CgeTool->'%(RootDir)%(Directory)')</_CgeToolDirectory>
       <_CgeModelImportDirectory>@(_CgeModelImport->'%(RootDir)%(Directory)')</_CgeModelImportDirectory>

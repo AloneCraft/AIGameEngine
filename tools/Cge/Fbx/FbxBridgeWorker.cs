@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AIGameEngine.Import.Cli;
 using AIGameEngine.Import.Fbx;
 
 namespace AIGameEngine.Import.Fbx.Cli;
@@ -17,13 +18,18 @@ internal static class FbxBridgeWorker {
             Lines.Add(Diagnostic.ToString()??string.Empty);
         }
 
-        var Document=Result.Success
-                         ?FbxBridgeDocument.ForMesh(Result.Mesh!)
-                         :FbxBridgeDocument.ForFailure();
+        MeshBridgeDocument Document;
+        if(Result.Success){
+            Document=MeshBridgeDocument.ForMesh(Result.Mesh!);
+        }else{
+            Document=MeshBridgeDocument.ForFailure();
+        }
 
         var Json=JsonSerializer.Serialize(Document);
         File.WriteAllText(OutputPath,Json);
 
-        return(Result.Success?0:1,string.Join(Environment.NewLine,Lines));
+        int ExitCode=1;
+        if(Result.Success){ ExitCode=0; }
+        return(ExitCode,string.Join(Environment.NewLine,Lines));
     }
 }

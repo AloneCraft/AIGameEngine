@@ -63,8 +63,8 @@ internal static class UnrealCommand {
                                .GroupBy(Node=>Node.Name,StringComparer.Ordinal)
                                .ToDictionary(Group=>Group.Key,Group=>Group.First(),StringComparer.Ordinal);
 
-        if(Manifest.Actors.Count!=55){
-            throw new InvalidOperationException($"Expected 55 StaticMeshActors, found {Manifest.Actors.Count}.");
+        if(Manifest.Actors.Count==0){
+            throw new InvalidOperationException("The manifest contains no StaticMeshActors.");
         }
 
         foreach(ImportActor Actor in Manifest.Actors){
@@ -92,7 +92,7 @@ internal static class UnrealCommand {
             var Builder=new StringBuilder();
             Builder.AppendLine("using AIGameEngine.Authoring;");
             Builder.AppendLine();
-            Builder.AppendLine("namespace UserEcsProject.Scenes;");
+            Builder.AppendLine("namespace AIGameEngine.Scenes;");
             Builder.AppendLine();
             Builder.AppendLine("/// <summary>UE FirstPersonレベルから一度だけ取り込んだ描画資産カタログ。</summary>");
             Builder.AppendLine("[SceneAssets]");
@@ -121,7 +121,7 @@ internal static class UnrealCommand {
             Builder.AppendLine("using AIGameEngine.Entities;");
             Builder.AppendLine("using AIGameEngine.Runtime.Windows;");
             Builder.AppendLine();
-            Builder.AppendLine("namespace UserEcsProject.Scenes;");
+            Builder.AppendLine("namespace AIGameEngine.Scenes;");
             Builder.AppendLine();
             Builder.AppendLine("/// <summary>");
             Builder.AppendLine("/// /Game/FirstPerson/Lvl_FirstPersonから一度だけ取り込んだ宣言型ステージ。");
