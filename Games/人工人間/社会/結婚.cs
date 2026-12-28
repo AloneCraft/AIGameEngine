@@ -63,16 +63,52 @@ internal static class 結婚の決まり {
     /// <summary>年齢差 1 年あたりの見込みの減り（1,000 を 1）［仮定］。</summary>
     internal const int 年齢差の重さ=250;
     /// <summary>
-    /// 夫婦が、1 か月のうちに関係を考え直す割合（10 億分の 1）。考え直した夫婦のうち、どちらかが別れることを選ぶ割合は決まっているので、
-    /// 始めの日の、一緒に住む夫婦の 1 年の離婚が、始めの年に一宮市で届け出のあった件数に合うように決める［推奨］。
+    /// 夫婦が、1 か月のうちに関係を考え直す割合（10 億分の 1）。［夫婦の若い方の年齢 ÷ 5］［20 歳未満の子がいれば 1］。
+    /// 考え直した夫婦のうち、どちらかが別れることを選ぶ割合は決まっているので、始めの日の、一緒に住む夫婦の 1 年の離婚が、
+    /// 合計は、始めの年に一宮市で届け出のあった件数に、年齢の形と、子のいない夫婦の割合は、始めの日より前の年の全国の件数に合うように決める［推奨］。
+    /// 起きやすさは「年齢の値 × 子の有無の値」とする［仮定］。最後の組（80 歳から）の割合は、それより上の年齢にも使う。
     /// </summary>
-    internal static int 考え直す割合(人口 人口,double 件数){
-        var 夫婦=0;
-        foreach(ref readonly var 人 in 人口.人.AsSpan()){ 夫婦+=Convert.ToInt32(人.性==1&&人.相手>=0); }
-        if(夫婦==0){ return 0; }
+    internal static int[][]考え直す割合(人口 人口,double 件数,double[]年齢の件数,double[]子の件数){
+        var 夫婦=始めの夫婦(人口,年齢の件数.Length);
         var 選ぶ=決め方.選ぶ割合([暮らしの決まり.変えたがらなさ,0],[true,true],1);
-        return (int)Math.Round(1_000_000_000*件数/12/夫婦/(1-(1-選ぶ)*(1-選ぶ)));
+        // 夫婦が 1 組もいない年齢の件数は、残りの年齢で受け持つ。
+        var 全部=Enumerable.Range(0,夫婦.Length).Where(組=>夫婦[組].Sum()>0).Sum(組=>年齢の件数[組]);
+        double[]離婚=[..夫婦.Select((数,組)=>Convert.ToInt32(数.Sum()>0)*件数*年齢の件数[組]/Math.Max(1,全部))];
+        var 目標=件数*子の件数[1]/子の件数.Sum();
+        // 子の有無の値（子のいない夫婦を 1 とする）を大きくするほど、子のいる夫婦の離婚が増えるので、はさんで求める。
+        var (低,高)=(0.01,100.0);
+        for(var 回=0;回<60;回++){
+            var 中=Math.Sqrt(低*高);
+            if(離婚.Zip(夫婦,(一つ,数)=>一つ*数[1]*中/Math.Max(1e-9,数[0]+数[1]*中)).Sum()<目標){
+                低=中;
+            }else{
+                高=中;
+            }
+        }
+        return [..離婚.Zip(夫婦,(一つ,数)=>{
+            var 値=一つ/Math.Max(1e-9,数[0]+数[1]*低)/12/(1-(1-選ぶ)*(1-選ぶ));
+            return (int[])[目盛へ(値),目盛へ(値*低)];
+        })];
+        static int 目盛へ(double 値)=>(int)Math.Round(1_000_000_000*Math.Min(1,値));
     }
+
+    /// <summary>始めの日の、一緒に住む夫婦の数。［若い方の年齢の組］［20 歳未満の子がいれば 1］。</summary>
+    internal static int[][]始めの夫婦(人口 人口,int 組の数){
+        int[][]夫婦=[..Enumerable.Range(0,組の数).Select(static _=>new int[2])];
+        foreach(ref readonly var 人 in 人口.人.AsSpan()){
+            if(人.性!=1||人.相手<0){ continue; }
+            var 子=0;
+            foreach(ref readonly var 一人 in 人口.家族(人.世帯)){ 子|=Convert.ToInt32(未成年の子(人.役,一人.役,一人.年齢)); }
+            夫婦[年齢の組(人.年齢,人口.人[人.相手].年齢,組の数)][子]++;
+        }
+        return 夫婦;
+    }
+
+    /// <summary>夫婦の若い方の年齢の、5 歳ごとの組。</summary>
+    internal static int 年齢の組(int 甲,int 乙,int 組の数)=>Math.Min(Math.Min(甲,乙)/5,組の数-1);
+
+    /// <summary>同じ家の人が、この夫婦の 20 歳未満の子か。孫と暮らす親の夫婦には、子がいると数えない。</summary>
+    internal static bool 未成年の子(役 夫婦の役,役 一人の役,int 一人の年齢)=>夫婦の役 is 役.夫 or 役.妻&&一人の役==役.子&&一人の年齢<20;
 
     /// <summary>結婚の目標を持つ、年齢の数（0〜59 歳を 1 歳ごと）。</summary>
     internal const int 年齢の数=最高+1;
@@ -207,7 +243,7 @@ internal struct 出会いと交際:ISystem {
     private HashSet<Entity>? 今月;
 
     private bool 選ぶ;
-    private int 考え直す;
+    private int[][]? 考え直す;
     /// <summary>［種類］［年齢］今月の、結婚へ進むかの定数。節の定数から作る。</summary>
     private int[][]? 定数;
     /// <summary>下見の世界で使う。［種類］［年齢］先月の、相手のいない人の数と、結婚の見込みの和。</summary>
@@ -417,7 +453,17 @@ internal struct 出会いと交際:ISystem {
         if(身元.番号>相手.番号){ return; }
         var 月=(int)State.FixedTick;
         var 乱数=決まり.くじ(this.種,用途.離婚,身元.番号,月);
-        if(乱数.整数(1_000_000_000)>=this.考え直す){ return; }
+        var 割合=this.考え直す![結婚の決まり.年齢の組(身元.年齢(月),相手.年齢(月),this.考え直す.Length)];
+        var 目=乱数.整数(1_000_000_000);
+        if(目>=Math.Max(割合[0],割合[1])){ return; }
+        // 子がいるかは、家の人をたどらないと分からないので、くじに当たりそうな夫婦だけを調べる。
+        var 子=0;
+        for(var 印=State.World.家を読む(暮らし.家).先頭の人;印!=default;){
+            var 一人=State.World.暮らしを読む(印);
+            子|=Convert.ToInt32(結婚の決まり.未成年の子((役)暮らし.役,(役)一人.役,State.World.身元を読む(印).年齢(月)));
+            印=一人.次の人;
+        }
+        if(目>=割合[子]){ return; }
         Span<int>見込み=[暮らしの決まり.変えたがらなさ,0];
         Span<bool>できる=[true,true];
         if(決め方.選ぶ(見込み,できる,ref 乱数,out _)==1){

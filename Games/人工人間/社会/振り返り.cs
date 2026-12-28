@@ -36,6 +36,8 @@ internal static class 振り返り {
         internal readonly double[]親の家=new double[15];
         /// <summary>［性］［年齢の区切り］。有配偶の人。</summary>
         internal readonly double[][]有配偶=[new double[区切り.Length],new double[区切り.Length]];
+        internal readonly double[][]死別=[new double[区切り.Length],new double[区切り.Length]];
+        internal readonly double[][]離別=[new double[区切り.Length],new double[区切り.Length]];
     }
 
     private static readonly string[]版の名=["率の版","選ぶ版"];
@@ -329,6 +331,8 @@ internal static class 振り返り {
                 var 仕事=世界.仕事(一人.印);
                 姿.人[一人.身元.性][区]++;
                 if(一人.暮らし.配偶==(byte)配偶.有配偶){ 姿.有配偶[一人.身元.性][区]++; }
+                if(一人.暮らし.配偶==(byte)配偶.死別){ 姿.死別[一人.身元.性][区]++; }
+                if(一人.暮らし.配偶==(byte)配偶.離別){ 姿.離別[一人.身元.性][区]++; }
                 // 学校に通いながら働く人は、国勢調査では就業者に入る。産業は持たないので、産業の割合には入れない。
                 if(仕事.月の収入>0){ 姿.働く[一人.身元.性][区]++; }
                 if(仕事.状態==(byte)仕事の状態.働く){ 姿.産業[仕事.産業]++; }
@@ -386,7 +390,7 @@ internal static class 振り返り {
                 var 列=表の区切り[区];
                 if(区==区切り.Length-1){ 列="R4_（再掲）85歳以上"; }
                 var 四つ=((string[])["1_未婚","2_有配偶","3_死別","4_離別"]).Sum(種=>配.値($"{性の鍵[性]}|{種}",列));
-                姿.有配偶[性][区]=配.値($"{性の鍵[性]}|2_有配偶",列)/Math.Max(1,四つ)*姿.人[性][区];
+                foreach(var (種,先) in ((string,double[][])[])[("2_有配偶",姿.有配偶),("3_死別",姿.死別),("4_離別",姿.離別)]){ 先[性][区]=配.値($"{性の鍵[性]}|{種}",列)/Math.Max(1,四つ)*姿.人[性][区]; }
             }
         }
         var 産=new 統計の表(所("年齢と産業"),"男女","産業3部門","産業");
@@ -481,6 +485,8 @@ internal static class 振り返り {
         Console.WriteLine();
         性と年齢("働く人の割合",static 姿=>姿.働く,結果,前,後);
         性と年齢("有配偶の割合",static 姿=>姿.有配偶,結果,前,後);
+        性と年齢("死別の割合",static 姿=>姿.死別,結果,前,後);
+        性と年齢("離別の割合",static 姿=>姿.離別,結果,前,後);
         夫婦の子の表(結果,前,後);
         ひとりの表(結果,前,後);
         割合の表("産業",産業の名,static 姿=>姿.産業,結果,前,後,"F2");

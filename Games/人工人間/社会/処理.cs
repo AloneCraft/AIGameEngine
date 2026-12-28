@@ -173,22 +173,38 @@ internal struct 産む人を決める:ISystem {
     }
 }
 
-/// <summary>その月に亡くなる人を、年齢と性別の率で決める。</summary>
+/// <summary>その月に亡くなる人を、年齢、性別、配偶関係の率で決める。</summary>
 [SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(産む人を決める))]
 internal struct 亡くなる人を決める:ISystem {
     private ulong 種;
+    private 動態の率? 率;
     /// <summary>［性］［年齢］。今月の見込み。毎月、始めの日からたった月数で計算し直す。</summary>
     private int[][]? 見込み;
+    /// <summary>［性］［年齢 ÷ 5］［配偶関係］。今月の人数。毎月 0 から数え直す。</summary>
+    private int[][][]? 人数;
+    private double[][][]? 倍率;
 
     public void Update(in 市 市,in State State){
         this.種=市.種;
         var 版=決まり.版(市.版);
+        this.率=版.率;
         this.見込み=版.率.死亡見込み(市.始めの年,(int)State.FixedTick,版.筋書き.寿命);
+        this.人数??=[..this.率.配偶の死亡比.Select(static 性=>(int[][])[..性.Select(static _=>new int[4])])];
+        foreach(var 組 in this.人数.SelectMany(static 性=>性)){ Array.Clear(組); }
     }
 
-    public void Update(Entity 人,in 身元 身元,in EventWriter<亡くなる> 知らせ,in State State){
+    public void Update(in 身元 身元,in 暮らし 暮らし,in State State){
+        this.人数![身元.性][Math.Min(身元.年齢((int)State.FixedTick),動態の率.死亡の最高)/5][暮らし.配偶]++;
+    }
+
+    public void Update(in 市 市){
+        this.倍率=[..this.率!.配偶の死亡比.Zip(this.人数!,static (比,数)=>(double[][])[..比.Zip(数,動態の率.配偶の倍率)])];
+    }
+
+    public void Update(Entity 人,in 身元 身元,in 暮らし 暮らし,in EventWriter<亡くなる> 知らせ,in State State){
         var 月=(int)State.FixedTick;
-        var 見込み=this.見込み![身元.性][Math.Min(身元.年齢(月),動態の率.死亡の最高)];
+        var 齢=Math.Min(身元.年齢(月),動態の率.死亡の最高);
+        var 見込み=(int)Math.Min(動態の率.目盛,this.見込み![身元.性][齢]*this.倍率![身元.性][齢/5][暮らし.配偶]);
         if(決まり.くじ(this.種,用途.死亡,身元.番号,月).整数(動態の率.目盛)<見込み){ 知らせ.Send(new(人)); }
     }
 }
