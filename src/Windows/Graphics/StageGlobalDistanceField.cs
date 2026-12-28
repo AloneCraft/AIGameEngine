@@ -534,16 +534,7 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
         }
         var Bytecode=Package.GetBytecode("CSMain");
         this.RootSignature=this.CreateRootSignature();
-        fixed(byte*Code=Bytecode){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
-                pRootSignature=this.RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
-            };
-            ID3D12PipelineState*Pipeline;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
-                "ID3D12Device::CreateComputePipelineState","creating the global distance field pipeline");
-            this.PipelineState=Pipeline;
-        }
+        this.PipelineState=D3D12ComputePipelineHelper.Create(this.Device.Device,this.RootSignature,Bytecode,"global distance field pipeline");
         D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){ Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=MaximumLevels*2,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE };
         ID3D12DescriptorHeap*DescriptorHeap;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateDescriptorHeap(&HeapDesc,__uuidof<ID3D12DescriptorHeap>(),(void**)&DescriptorHeap),
@@ -588,19 +579,7 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
             ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
         D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=10,pParameters=Parameters,NumStaticSamplers=1,pStaticSamplers=&Sampler };
-        ID3DBlob*Signature=null;
-        ID3DBlob*Error=null;
-        try {
-            D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
-                "D3D12SerializeRootSignature","serializing the global distance field root signature");
-            ID3D12RootSignature*Result;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
-                "ID3D12Device::CreateRootSignature","creating the global distance field root signature");
-            return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
-        }
+        return D3D12RootSignatureHelper.Create(this.Device.Device,Desc,"global distance field root signature");
     }
     private D3D12_CPU_DESCRIPTOR_HANDLE CpuHandle(int Slot)=>new(this.DescriptorHeap->GetCPUDescriptorHandleForHeapStart(),Slot,this.DescriptorSize);
     /// <summary>テスト専用のレベルコピー。テクセル順（xが最速）で格納したResolution^3個の値と、レベルのグローバル格子上にあるクリップ最下端のボクセル。</summary>

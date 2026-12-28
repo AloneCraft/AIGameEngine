@@ -209,16 +209,7 @@ internal sealed unsafe class StageSkinning:IDisposable {
         }
         var Bytecode=Package.GetBytecode("CSMain");
         this.RootSignature=this.CreateRootSignature();
-        fixed(byte*Code=Bytecode){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
-                pRootSignature=this.RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
-            };
-            ID3D12PipelineState*Pipeline;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
-                "ID3D12Device::CreateComputePipelineState","creating the skinning pipeline");
-            this.PipelineState=Pipeline;
-        }
+        this.PipelineState=D3D12ComputePipelineHelper.Create(this.Device.Device,this.RootSignature,Bytecode,"skinning pipeline");
     }
     private ID3D12RootSignature*CreateRootSignature(){
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[5];
@@ -231,19 +222,7 @@ internal sealed unsafe class StageSkinning:IDisposable {
         Parameters[4]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
         Parameters[4].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0 };
         D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=5,pParameters=Parameters };
-        ID3DBlob*Signature=null;
-        ID3DBlob*Error=null;
-        try {
-            D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
-                "D3D12SerializeRootSignature","serializing the skinning root signature");
-            ID3D12RootSignature*Result;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
-                "ID3D12Device::CreateRootSignature","creating the skinning root signature");
-            return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
-        }
+        return D3D12RootSignatureHelper.Create(this.Device.Device,Desc,"skinning root signature");
     }
     public void Dispose(){
         if(this.Disposed){

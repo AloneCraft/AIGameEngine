@@ -313,16 +313,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         }
         var Bytecode=Package.GetBytecode("CSMain");
         this.RootSignature=this.CreateRootSignature();
-        fixed(byte*Code=Bytecode){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
-                pRootSignature=this.RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
-            };
-            ID3D12PipelineState*Pipeline;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
-                "ID3D12Device::CreateComputePipelineState","creating the sky atmosphere pipeline");
-            this.PipelineState=Pipeline;
-        }
+        this.PipelineState=D3D12ComputePipelineHelper.Create(this.Device.Device,this.RootSignature,Bytecode,"sky atmosphere pipeline");
         this.CreateUploadConstants();
     }
     private ID3D12RootSignature*CreateRootSignature(){
@@ -362,19 +353,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         Samplers[1].AddressW=D3D12_TEXTURE_ADDRESS_MODE.D3D12_TEXTURE_ADDRESS_MODE_WRAP;
         Samplers[1].ShaderRegister=1;
         D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=6,pParameters=Parameters,NumStaticSamplers=2,pStaticSamplers=Samplers };
-        ID3DBlob*Signature=null;
-        ID3DBlob*Error=null;
-        try {
-            D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
-                "D3D12SerializeRootSignature","serializing the sky atmosphere root signature");
-            ID3D12RootSignature*Result;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
-                "ID3D12Device::CreateRootSignature","creating the sky atmosphere root signature");
-            return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
-        }
+        return D3D12RootSignatureHelper.Create(this.Device.Device,Desc,"sky atmosphere root signature");
     }
     private void CreateUploadConstants(){
         var Size=(ulong)(this.FrameCount*ConstantsPerFrame*ConstantsStride);

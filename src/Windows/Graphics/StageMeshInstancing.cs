@@ -207,16 +207,7 @@ internal sealed unsafe class StageMeshInstancing(GraphicsDevice Device,StageStat
             throw new InvalidDataException($"Instanced meshes require '{this.ArtifactPath}': {Error}");
         }
         this.RootSignature=this.CreateRootSignature();
-        fixed(byte*Code=Package.GetBytecode("CSMain")){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
-                pRootSignature=this.RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Package.GetBytecode("CSMain").Length },
-            };
-            ID3D12PipelineState*Pipeline;
-            D3D12Diagnostics.EnsureSuccess(Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
-                "ID3D12Device::CreateComputePipelineState","creating the mesh instancing pipeline");
-            this.PipelineState=Pipeline;
-        }
+        this.PipelineState=D3D12ComputePipelineHelper.Create(Device.Device,this.RootSignature,Package.GetBytecode("CSMain"),"mesh instancing pipeline");
     }
     private ID3D12RootSignature*CreateRootSignature(){
         const uint SourceCount=4;
@@ -230,19 +221,7 @@ internal sealed unsafe class StageMeshInstancing(GraphicsDevice Device,StageStat
         Parameters[1+SourceCount]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
         Parameters[1+SourceCount].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0 };
         D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=SourceCount+2,pParameters=Parameters };
-        ID3DBlob*Signature=null;
-        ID3DBlob*Error=null;
-        try {
-            D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
-                "D3D12SerializeRootSignature","serializing the mesh instancing root signature");
-            ID3D12RootSignature*Result;
-            D3D12Diagnostics.EnsureSuccess(Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
-                "ID3D12Device::CreateRootSignature","creating the mesh instancing root signature");
-            return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
-        }
+        return D3D12RootSignatureHelper.Create(Device.Device,Desc,"mesh instancing root signature");
     }
     public void Dispose(){
         foreach(var Mesh in this.Meshes.Values){
