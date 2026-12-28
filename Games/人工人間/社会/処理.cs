@@ -350,10 +350,14 @@ internal struct 亡くなった人を家から外す:ISystem {
         var 甲=State.World.暮らしを読む(知らせ.甲);
         var 乙=State.World.暮らしを読む(知らせ.乙);
         if(甲.相手!=default||乙.相手!=default||甲.配偶==(byte)配偶.有配偶||乙.配偶==(byte)配偶.有配偶){ return; }
-        var 甲の家=State.World.家を読む(甲.家);
-        var 乙の家=State.World.家を読む(乙.家);
-        if(甲の家.施設||乙の家.施設){ return; }
         var 記録=State.World.月の記録を読む(this.市.最後の記録);
+        // 今月、親の再婚で新しい家へ移った子の家は、まだ読めない。その時は結婚しない。
+        if(!State.World.TryGetComponent(甲.家,out 家 甲の家)||!State.World.TryGetComponent(乙.家,out 家 乙の家)){
+            記録.住めなかった結婚++;
+            State.World.書く(this.市.最後の記録,記録);
+            return;
+        }
+        if(甲の家.施設||乙の家.施設){ return; }
         var (残る,動く)=(default(Entity),default(Entity));
         if(甲.世帯主&&!夫婦がいる(甲.家,ref State)){
             (残る,動く)=(知らせ.甲,知らせ.乙);
