@@ -7,6 +7,10 @@ internal sealed partial class StudioGpuProbe {
     private async Task CheckBrowserRun(){
         this.Press("LightViewButton");
         typeof(StudioPage).GetField("TargetTag",Hidden)!.SetValue(this.Page,"Browser");
+        // メニューを通すと、測り始める前に裏の準備が動く。見る人が迷わないように、表示だけを合わせる。
+        Ui.SetIcon(this.Find<Button>("TargetButton"),"globe");
+        Ui.SetLabel(this.Find<Button>("TargetButton"),"ブラウザー 通常");
+        System.Diagnostics.Trace.Listeners.Add(new TimedLog());
         await using var Edge=await HeadlessEdge.Start();
         var Opened=new List<string>();
         typeof(StudioPage).GetField("OpenPage",Hidden)!.SetValue(this.Page,new Action<string>(Url=>{

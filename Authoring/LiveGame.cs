@@ -188,8 +188,11 @@ public sealed class LiveGame:IDisposable {
             if(this.Built() is { } Path&&await Task.Run(()=>this.Freshness().Check(Path),Token)!=BuildNeed.Full){
                 this.Compilations++;
                 var Clock=System.Diagnostics.Stopwatch.StartNew();
-                await this.Start().Compile(Unsaved,Token,Ahead:true);
+                var Made=await this.Start().Compile(Unsaved,Token,Ahead:true);
                 System.Diagnostics.Trace.WriteLine($"先回りで作った {Clock.ElapsedMilliseconds} ms");
+                if(Made.Built==null){System.Diagnostics.Trace.WriteLine("先回りでは作れなかった "+Made.Output);}
+            }else{
+                System.Diagnostics.Trace.WriteLine($"普通のビルドが要るので、先回りでは作らない（{this.Platform}）");
             }
         }finally{
             this.Turn.Release();
