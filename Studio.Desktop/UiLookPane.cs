@@ -39,6 +39,26 @@ internal sealed partial class UiLookPane:UserControl{
     /// <summary>絵を撮っている間は false。</summary>
     internal bool IsIdle=>!this.Shooting;
     internal bool HasUnsaved=>this.Editors.Values.Any(static Item=>Item.Document.IsChanged);
+    internal string UnsavedNames=>string.Join("、",this.Editors.Where(static Item=>Item.Value.Document.IsChanged).Select(Item=>Path.GetRelativePath(this.GameRoot??"",Item.Key).Replace('\\','/')));
+    /// <summary>保存していない見た目を全部保存する。できなければ理由を返す。</summary>
+    internal string? SaveAll(){
+        foreach(var (File_,Item) in this.Editors){
+            if(!Item.Document.IsChanged){continue;}
+            try{
+                if(!Item.Document.Save()){return File_+" は外で変わっています。上書きしていません。";}
+            }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
+                return Error.Message;
+            }
+        }
+        this.ShowState();
+        return null;
+    }
+    /// <summary>保存していない見た目を捨てる。次に開く時は、ファイルを読み直す。</summary>
+    internal void DiscardUnsaved(){
+        this.Editors.Clear();
+        this.GameRoot=null;
+        this.ShowState();
+    }
     internal UiLookEditor? Editing{
         get{
             if(this.GameRoot is null||this.Looks.SelectedItem is not string Look){return null;}
@@ -189,19 +209,28 @@ internal sealed partial class UiLookPane:UserControl{
         this.Filling=false;
         this.ShowRows(Target);
     }
-    private static object[] PathOf(string Target,string Member)=>Target==Named?["values",Member]:["rules",Target,Member];
+    private static object[] PathOf(string Target,string Member){
+        if(Target==Named){return ["values",Member];}
+        return ["rules",Target,Member];
+    }
     private void ShowRows(string Target){
         this.Rows.Children.Clear();
         this.ShowState();
         if(this.Editing is not { } Editing){return;}
-        var Owner=Target==Named?Editing.Document.Find("values"):Editing.Document.Find("rules",Target);
+        UiJsonNode? Owner;
+        if(Target==Named){
+            Owner=Editing.Document.Find("values");
+        }else{
+            Owner=Editing.Document.Find("rules",Target);
+        }
         if(Owner is null){
             this.Rows.Children.Add(new TextBlock{Text="まだ値がありません。下から足せます。",Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap});
             return;
         }
         foreach(var Member in Owner.Members){
             var Raw=Encoding.UTF8.GetString(Editing.Document.Current,Member.Value.Start,Member.Value.End-Member.Value.Start);
-            var Shown=Member.Value.Kind==JsonValueKind.String?Member.Value.Text:Raw;
+            var Shown=Raw;
+            if(Member.Value.Kind==JsonValueKind.String){Shown=Member.Value.Text;}
             var Row=new Grid{ColumnSpacing=UiScale.Gap};
             foreach(var Width in new[]{new GridLength(UiScale.Size(90)),GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto}){Row.ColumnDefinitions.Add(new(){Width=Width});}
             Put(new TextBlock{Text=Member.Name,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis},0);
@@ -235,7 +264,10 @@ internal sealed partial class UiLookPane:UserControl{
         }
     }
     private static Windows.UI.Color? ColorOf(UiLookEditor Editing,string Text){
-        if(Text.StartsWith('$')){Text=Editing.Document.Find("values",Text[1..]) is {Kind:JsonValueKind.String} Named_?Named_.Text:"";}
+        if(Text.StartsWith('$')){
+            if(Editing.Document.Find("values",Text[1..]) is not {Kind:JsonValueKind.String} Named_){return null;}
+            Text=Named_.Text;
+        }
         if(Text.Length is not (7 or 9)||Text[0]!='#'||!uint.TryParse(Text.AsSpan(1),System.Globalization.NumberStyles.HexNumber,null,out var Bits)){return null;}
         if(Text.Length==7){Bits=(Bits<<8)|0xFF;}
         return Windows.UI.Color.FromArgb((byte)Bits,(byte)(Bits>>24),(byte)(Bits>>16),(byte)(Bits>>8));
@@ -300,7 +332,9 @@ internal sealed partial class UiLookPane:UserControl{
     }
     private void Say(string Text,bool Wrong=false){
         this.Message.Text=Text;
-        this.Message.Foreground=Ui.Brush(Wrong?"UiError":"UiSub");
+        var Color="UiSub";
+        if(Wrong){Color="UiError";}
+        this.Message.Foreground=Ui.Brush(Color);
     }
 
     // ---- 絵 ----
@@ -362,7 +396,7 @@ internal sealed partial class UiLookPane:UserControl{
     private void Select(UiPreviewPart Part){
         this.Chosen=Part.Name;
         var Target=Part.Kind+"#"+Part.Name;
-        if(this.Editing?.Document.Find("rules",Target) is null&&this.Editing?.Document.Find("rules",Part.Kind+"#"+Part.Name) is null){this.Say(Target+" の値は、まだ見た目ファイルにありません。");}
+        if(this.Editing?.Document.Find("rules",Target) is null){this.Say(Target+" の値は、まだ見た目ファイルにありません。");}
         this.ShowValues(Target);
         this.MarkSelection();
     }

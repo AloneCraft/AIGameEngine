@@ -66,6 +66,35 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
         await this.Settle();
         await this.Save("after");
         Console.WriteLine("知らせ: "+this.Named<TextBlock>("画面の知らせ").Text);
+        await this.CheckEditing();
+    }
+    /// <summary>部品を選ぶ、閉じる前に尋ねる、保存する、元に戻す。</summary>
+    private async Task CheckEditing(){
+        var Pane=Descendants(this.Page).First(static Item=>Item.GetType().Name=="UiLookPane");
+        var LookFile=Path.Combine(Options.Games,Game,"Assets/UI/灯守.cgeuitheme");
+        var Before=File.ReadAllText(LookFile);
+        Call(Pane,"Select",[typeof(string)],"名前");
+        await this.Settle();
+        Check((string)this.Named<ComboBox>("直す所").SelectedItem=="text#名前","部品を選ぶと直す所が変わる");
+        var Layer=this.Page.FindName("MapAskLayer").As<Grid>();
+        Check(!(bool)Call(this.Page,"ConfirmClose",[])!&&Layer.Visibility==Visibility.Visible,"保存していない時は閉じずに尋ねる");
+        await this.Save("ask");
+        Call(this.Page,"CancelMapAsk",[]);
+        Check(Layer.Visibility==Visibility.Collapsed&&File.ReadAllText(LookFile)==Before,"やめると書き込まない");
+        Call(Pane,"Save",[]);
+        var Saved=File.ReadAllText(LookFile);
+        var Changed=Before.Split('\n').Zip(Saved.Split('\n')).Count(static Pair=>Pair.First!=Pair.Second);
+        Check(Saved.Contains("#7FD4FF",StringComparison.Ordinal)&&Changed==1&&Before.Split('\n').Length==Saved.Split('\n').Length,"保存で変わるのは直した行だけ（"+Changed+" 行）");
+        Call(Pane,"Step",[typeof(Action<CSharpGameEngine.Ui.UiTextDocument>)],(Action<CSharpGameEngine.Ui.UiTextDocument>)(static Document=>Document.Undo()));
+        Call(Pane,"Save",[]);
+        Check(File.ReadAllText(LookFile)==Before,"元に戻して保存すると元の字になる");
+        await this.Idle();
+    }
+    private static object? Call(object Target,string Name,Type[] Types,params object[] Arguments)
+        =>Target.GetType().GetMethod(Name,BindingFlags.Instance|BindingFlags.NonPublic,Types)!.Invoke(Target,Arguments);
+    private static void Check(bool Passed,string What){
+        if(!Passed){throw new InvalidOperationException("不合格: "+What);}
+        Console.WriteLine("合格: "+What);
     }
     /// <summary>撮っている絵がなくなるまで待つ。</summary>
     private async Task Idle(){

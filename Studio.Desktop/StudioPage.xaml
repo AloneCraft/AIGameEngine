@@ -516,7 +516,7 @@
         <StackPanel MaxWidth="660" Margin="16" VerticalAlignment="Center" Spacing="2" Background="{StaticResource UiVoid}" Padding="4">
             <Grid Background="{StaticResource UiPanel}" Padding="8,6" ColumnSpacing="6">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <ui:UiIcon Kind="cube"/><TextBlock Grid.Column="1" Text="保存していない地図" Style="{StaticResource UiTitleText}" VerticalAlignment="Center"/>
+                <ui:UiIcon Kind="cube"/><TextBlock x:Name="MapAskTitle" Grid.Column="1" Text="保存していない地図" Style="{StaticResource UiTitleText}" VerticalAlignment="Center"/>
             </Grid>
             <TextBlock x:Name="MapAskText" Margin="8" TextWrapping="Wrap"/>
             <Grid ColumnSpacing="2" MaxWidth="{ThemeResource UiDialogThree}">

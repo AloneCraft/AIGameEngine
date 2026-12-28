@@ -48,13 +48,15 @@ internal struct PreviewDraw:IWorldSystem {
     private static UiMenu?Menu;
     private static UiScreenMeasure?Measure;
     private static bool Loaded,Reported;
+    /// <summary>Studio が読む出力。部品の名前は日本語なので、UTF-8 で書く。</summary>
+    private static readonly TextWriter Out=new StreamWriter(Console.OpenStandardOutput(),new System.Text.UTF8Encoding(false)){AutoFlush=true};
     private static string Word(UiKind Kind)=>char.ToLowerInvariant(Kind.ToString()[0])+Kind.ToString()[1..];
     /// <summary>絵の上で部品を選べるように、部品の場所を画素で出す。</summary>
     private static void Report(UiBox Box,float Scale,Vector2 Origin){
         if(Box.Part is { }Part&&Box.Inner.Length==0){
             var At=Origin+Box.Place*Scale;
             var Size=Box.Size*Scale;
-            Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,$"UIPREVIEW-PART\t{Word(Box.Kind)}\t{Part.Name}\t{At.X}\t{At.Y}\t{Size.X}\t{Size.Y}"));
+            Out.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,$"UIPREVIEW-PART\t{Word(Box.Kind)}\t{Part.Name}\t{At.X}\t{At.Y}\t{Size.X}\t{Size.Y}"));
         }
         foreach(var Child in Box.Children){ Report(Child,Scale,Origin); }
     }
@@ -97,9 +99,9 @@ internal struct PreviewDraw:IWorldSystem {
             Json=UiJsonNode.Parse(ScreenBytes,Screen,new UiProblems());
         }
         if(GameFiles.Read(Look) is { }LookBytes){ Style=UiLook.Read(LookBytes,Look,static Path=>GameFiles.Read(Path) is { }Found?Found:(ReadOnlyMemory<byte>?)null,Problems); }
-        foreach(var Problem in Problems.Items){ Console.WriteLine("UIPREVIEW "+Problem); }
+        foreach(var Problem in Problems.Items){ Out.WriteLine("UIPREVIEW "+Problem); }
         if(Document is null||Style is null){
-            Console.WriteLine("UIPREVIEW 画面か見た目のファイルを読めない。");
+            Out.WriteLine("UIPREVIEW 画面か見た目のファイルを読めない。");
             return null;
         }
         var Result=new UiMenu(Document,Style);
