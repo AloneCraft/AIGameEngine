@@ -8,8 +8,8 @@ public readonly record struct 独立する(Entity 人):IEvent;
 
 /// <summary>
 /// 親の家を出る決まり。18〜39 歳を 5 つの年齢の組に分ける。40 歳からは、親が亡くなって 1 人になる動きのほうが大きいので、扱わない［仮定］。
-/// 目標は、始めの日の、年齢の組ごとの「1 人で暮らす人 ÷（1 人で暮らす人＋親の家に住む相手のいない子）」が続くこと［推奨］。
-/// 続けるのに要る出る速さは、下見の世界で測る。始めの日より後の値は使わない。
+/// 目標は、始めの日の、年齢の組ごとの「1 人で暮らす人 ÷（1 人で暮らす人＋親の家に住む相手のいない子）」がが、始めの日の前の 5 年と同じ速さで動くこと［推奨］。
+/// そのように動かすのに要る出る速さは、下見の世界で測る。始めの日より後の値は使わない。
 /// </summary>
 internal static class 独立の決まり {
     internal const int 組の数=5;
@@ -41,6 +41,18 @@ internal static class 独立の決まり {
     internal static double 足りない割合(double 目標,int ひとり,int 親の家){
         if(親の家==0){ return 0; }
         return Math.Clamp((目標*(ひとり+親の家)-ひとり)/親の家,0,1);
+    }
+
+    /// <summary>始めの日の割合が、1 年に流れ（対数オッズ）の分だけ動いた時の、月の割合。だれもいない組は 0 のまま。</summary>
+    internal static double 動いた目標(double 始め,double 流れ,int 月){
+        if(始め is <=0 or >=1){ return 始め; }
+        return 1/(1+(1-始め)/始め*Math.Exp(-流れ*月/12));
+    }
+
+    /// <summary>1 回目の下見で、だれが出るかの重み。本番で選ぶ時の、出る見込みの違いと同じ比にする。収入のない人は出られないので 0。</summary>
+    internal static double 重み(int 月の収入,int 家族){
+        if(月の収入<=0){ return 0; }
+        return Math.Pow(2,見込み(0,月の収入,家族)/(double)決め方.倍になる差);
     }
 
     /// <summary>
@@ -79,6 +91,8 @@ internal struct 親の家を出るか決める:ISystem {
     private int[]? 親の家;
     /// <summary>下見の世界で使う。先月の、くじを引く前の見込みの和。</summary>
     private double[]? 期待;
+    /// <summary>1 回目の下見で使う。親の家に住む人の重みの和と、重み 1 あたりの出る割合。</summary>
+    private double[]? 重みの和;
     private double[]? 足りない;
 
     public void Update(in 市 市){
@@ -86,6 +100,7 @@ internal struct 親の家を出るか決める:ISystem {
         this.版=決まり.版(市.版);
         this.期待??=new double[独立の決まり.組の数];
         this.足りない??=new double[独立の決まり.組の数];
+        this.重みの和??=new double[独立の決まり.組の数];
         this.ひとり??=new int[独立の決まり.組の数];
         this.親の家??=new int[独立の決まり.組の数];
         // 2 回目の下見では、測った速さに合うように、先月の和を比べて定数を動かす。
@@ -95,21 +110,26 @@ internal struct 親の家を出るか決める:ISystem {
             }
         }
         Array.Clear(this.期待);
+        Array.Clear(this.重みの和);
         Array.Clear(this.ひとり);
         Array.Clear(this.親の家);
     }
 
-    public void Update(in 身元 身元,in 暮らし 暮らし,in State State){
+    public void Update(in 身元 身元,in 暮らし 暮らし,in 仕事 仕事,in 価値観 価値観,in State State){
         var 組=独立の決まり.組(身元.年齢((int)State.FixedTick));
         if(組<0){ return; }
         if(暮らし.役==(byte)役.ひとり){ this.ひとり![組]++; }
-        if(独立の決まり.出られる((役)暮らし.役,(配偶)暮らし.配偶,暮らし.世帯主)){ this.親の家![組]++; }
+        if(独立の決まり.出られる((役)暮らし.役,(配偶)暮らし.配偶,暮らし.世帯主)){
+            this.親の家![組]++;
+            if(this.版!.独立を数える is not null){ this.重みの和![組]+=独立の決まり.重み(仕事.月の収入,価値観.家族); }
+        }
     }
 
     public void Update(in 市 市,in State State){
         if(this.版!.独立を数える is not { } 数え){ return; }
         for(var 組=0;組<this.足りない!.Length;組++){
-            this.足りない[組]=独立の決まり.足りない割合(this.版.独立の目標[組],this.ひとり![組],this.親の家![組]);
+            var 目標=独立の決まり.動いた目標(this.版.独立の目標[組],this.版.率.独立の流れ[組],(int)State.FixedTick);
+            this.足りない[組]=独立の決まり.足りない割合(目標,this.ひとり![組],this.親の家![組])*this.親の家[組]/Math.Max(1e-9,this.重みの和![組]);
             数え.いた[組]+=this.親の家[組];
         }
     }
@@ -120,8 +140,8 @@ internal struct 親の家を出るか決める:ISystem {
         if(!this.版!.選ぶ||組<0||!独立の決まり.出られる((役)暮らし.役,(配偶)暮らし.配偶,暮らし.世帯主)){ return; }
         var 乱数=決まり.くじ(this.種,用途.独立,身元.番号,月);
         if(this.版.独立を数える is { } 数え){
-            // 1 回目の下見では、割合を保つのに足りない分だけ、くじで出す。
-            if(乱数.整数(動態の率.目盛)<(int)(this.足りない![組]*動態の率.目盛)){
+            // 1 回目の下見では、目標に足りない分だけ、くじで出す。出やすさの違いは、本番の選び方と同じにする。
+            if(乱数.整数(動態の率.目盛)<(int)(Math.Min(1,this.足りない![組]*独立の決まり.重み(仕事.月の収入,価値観.家族))*動態の率.目盛)){
                 数え.出た[組]++;
                 知らせ.Send(new(人));
             }

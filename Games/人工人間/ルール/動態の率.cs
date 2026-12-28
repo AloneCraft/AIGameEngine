@@ -72,6 +72,9 @@ internal sealed class 動態の率 {
     /// <summary>［性］［年齢］。1 か月の純移動の率の、結婚したことのある人から独身の人を引いた差。20 歳より若い組と、60 歳からの組は 0。</summary>
     internal readonly double[][]移動の差=[new double[死亡の最高+1],new double[死亡の最高+1]];
 
+    /// <summary>［18〜19 歳、20〜24 歳、…、35〜39 歳］。夫か妻のいない人のうち 1 人で暮らす割合の、1 年の動き（対数オッズ）。始めの日と、その 5 年前の国勢調査を比べる。</summary>
+    internal readonly double[]独立の流れ;
+
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間。どちらも、始めの日より前に分かっていた表を使う。</summary>
     internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017"){
         this.総人口=統計.総人口;
@@ -83,6 +86,7 @@ internal sealed class 動態の率 {
         this.結婚を読む(根,死亡の年);
         this.結婚の流れを読む(根,死亡の年);
         this.移動の差を読む(根,統計,死亡の年);
+        this.独立の流れ=独立の流れを読む(根,死亡の年);
         this.第一子=[..File.ReadLines(Directory.GetFiles(Path.Combine(根,"全国"),"結婚からの年数と第一子_*.csv").Single()).Skip(1).SelectMany(static 行=>行.Split(',')[1..]).Select(static 値=>-Math.Log(1-数(値))/12)];
         if(this.第一子.Length!=結婚の年齢の数*結婚の年数の数){ throw new InvalidDataException("第一子の表の大きさが合わない"); }
         this.配偶の死亡比=配偶の死亡比を読む(根);
@@ -309,6 +313,28 @@ internal sealed class 動態の率 {
         static double 率(double[][]表,int 齢,int 回){
             var 近い=表.Where(行=>Math.Abs(行[0]-齢)<=2).ToArray();
             return 近い.Sum(行=>結婚した(行,回))/近い.Sum(行=>相手のない(行,回));
+        }
+    }
+
+    private static double[]独立の流れを読む(string 根,string 前の年){
+        string[][]表(string 名)=>[..File.ReadLines(Path.Combine(根,"一宮市",名)).Select(static 行=>行.Split(','))];
+        var 前=表($"世帯主の年齢と1人の世帯_{前の年}.csv").Skip(1).Select(static 行=>数(行[2])).ToArray();
+        var 今の表=表("世帯主と家族の種類.csv");
+        var 列=Array.IndexOf(今の表[0],"3_単独世帯");
+        double[]今=[..今の表.Where(static 行=>行[0]=="0_総数"&&!行[1].StartsWith('R')).Select(行=>数(行[列]))];
+        double[]相手なし(string 名)=>[..Enumerable.Range(0,18).Select(組=>表(名).Where(static 行=>(行[0] is "1_男" or "2_女")&&(行[1][0] is '1' or '3' or '4')).Sum(行=>数(行[2+組])))];
+        return 独立の流れを求める(前,相手なし($"年齢と配偶関係_{前の年}.csv"),今,相手なし("年齢と配偶関係.csv"),5);
+    }
+
+    /// <summary>
+    /// 1 人の世帯の表は、総数、15 歳未満、15〜19 歳、…、85 歳以上、年齢不詳の順。相手のいない人の表は、総数、15〜19 歳、…の順。
+    /// 年齢の分からない世帯は、分かる世帯と同じ年齢の割合で分ける［仮定］。15〜19 歳の動きを、18〜19 歳に使う［仮定］。
+    /// </summary>
+    internal static double[]独立の流れを求める(double[]前のひとり,double[]前の人,double[]今のひとり,double[]今の人,double たった年){
+        return [..Enumerable.Range(0,5).Select(組=>(対数オッズ(今のひとり,今の人,組)-対数オッズ(前のひとり,前の人,組))/たった年)];
+        static double 対数オッズ(double[]ひとり,double[]人,int 組){
+            var 割合=ひとり[組+2]*ひとり[0]/(ひとり[0]-ひとり[^1])/人[組+1];
+            return Math.Log(割合/(1-割合));
         }
     }
 
