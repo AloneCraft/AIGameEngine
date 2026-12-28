@@ -261,7 +261,7 @@ internal struct TerrainCellBodySync:ISystem {
         if(Ground.Find(Body.Owner) is not{ Settings:{ } Settings } Found||!State.World.TryGetComponent(Body.Owner,out TerrainCollider Collider)
             ||!Contacts.Wanted.TryGetValue(Body.Owner,out var Wanted)||!Wanted.Contains(Body.Key)||!Contacts.Live.Add((Body.Owner,Body.Key))){
             if(Body.Asset is{ } Last){ Contacts.Retired.Enqueue((Last,State.FixedTick+2)); }
-            State.World.DestroyDeferred(Entity,ref State);
+            State.World.DestroyDeferred(Entity);
             return;
         }
         var Domain=Host.Physics.Active;

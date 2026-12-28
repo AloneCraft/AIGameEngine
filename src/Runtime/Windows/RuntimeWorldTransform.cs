@@ -6,8 +6,20 @@ using EcsWorld=CSharpGameEngine.Entities.World;
 
 namespace CSharpGameEngine.Runtime.Windows;
 
-/// <summary>固定小数点ワールド変換のうち、カメラと座標枠を必要とするカメラ相対部分。ワールド変換自体の解決処理は移植可能であり、リゾルバーとともに置く（Entities の FixedTransform.cs、M0096 G）。</summary>
-internal static partial class RuntimeWorldTransform {
+/// <summary>固定小数点ワールド変換のうち、カメラと座標枠を必要とするカメラ相対部分。ワールド変換自体の解決処理は <see cref="WorldTransform"/>（Entities）へ委譲する。</summary>
+public static class RuntimeWorldTransform {
+    public static FixedTransformResolveStatus TryResolveWorld(
+        Entity Entity,EcsWorld EcsWorld,out FixedAffineTransform World)=>
+        WorldTransform.TryResolveWorld(Entity,EcsWorld,out World);
+
+    public static FixedTransformResolveStatus TryResolveWorld(
+        Entity Entity,EcsWorld EcsWorld,out FixedAffineTransform World,out ReferenceFrameId Frame)=>
+        WorldTransform.TryResolveWorld(Entity,EcsWorld,out World,out Frame);
+
+    public static bool TryGetLocalTransform(
+        Entity Entity,EcsWorld EcsWorld,out Transform Transform,out bool HasTransform)=>
+        WorldTransform.TryGetLocalTransform(Entity,EcsWorld,out Transform,out HasTransform);
+
     public static FixedTransformStatus TryToCameraRelativeMatrix(
         in FixedAffineTransform ObjectWorld,ReferenceFrameId ObjectFrame,
         in FixedAffineTransform CameraWorld,ReferenceFrameId CameraFrame,
@@ -21,7 +33,7 @@ internal static partial class RuntimeWorldTransform {
     }
     /// <summary>Entity の固定小数点による完全なワールド変換を解決し、完全な固定小数点カメラワールド原点を差し引いた後、相対アフィン行列を一度だけ float に変換する。</summary>
     public static FixedTransformStatus TryGetCameraRelativeMatrix(
-        Entity Entity,in EcsWorld EcsWorld,EngineHost Host,
+        Entity Entity,EcsWorld EcsWorld,EngineHost Host,
         out Matrix4x4 Matrix,
         out FixedTransformResolveStatus ResolveStatus){
         ArgumentNullException.ThrowIfNull(Host);

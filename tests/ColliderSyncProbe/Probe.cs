@@ -268,7 +268,7 @@ internal static class Probe {
         }
         internal PhysicsLayerMask Layers=PhysicsLayerMask.All;
         internal DeterministicPhysicsWorld Physics=>(DeterministicPhysicsWorld)this.Host.Physics.World(ReferenceFrameId.Root);
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal ulong Tick=>this.State.FixedTick;
         internal Entity Box(Transform Transform)=>this.World.Create(Transform,new PrimitiveMesh { Type=PrimitiveType.Box },new StaticMeshCollider());
         internal void Set(Entity Entity,Transform Transform)=>Assert(this.World.TrySetComponent(Entity,Transform),this.Name+"：動かせない");

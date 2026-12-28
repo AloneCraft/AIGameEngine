@@ -168,7 +168,7 @@ public sealed class ChangeTrackingSpec {
                         break;
                     case 1:
                     case 2:
-                        Assert.True(Loop.World.DestroyDeferred(Entity,ref Loop.State));
+                        Assert.True(Loop.World.DestroyDeferred(Entity));
                         Alive[Slot]=Alive[^1];
                         Alive.RemoveAt(Alive.Count-1);
                         Loop.World.PlaybackStructuralChanges(ref Loop.State);
@@ -297,13 +297,12 @@ public sealed class ChangeTrackingSpec {
 
 /// <summary>1 つの World と、このプロジェクトのために生成されたループ。</summary>
 internal sealed class TrackedLoop:IDisposable {
-    private readonly WorldOwner Owner=new();
     private GeneratedSystemSet Systems;
     internal State State;
-    internal ref World World=>ref this.State.World;
+    internal World World=>this.State.World;
 
     internal TrackedLoop(){
-        this.State=this.Owner.CreateState();
+        this.State=new State(new World());
         this.State.Enabled=true;
     }
 
@@ -311,7 +310,7 @@ internal sealed class TrackedLoop:IDisposable {
 
     internal void Shutdown()=>GeneratedGameLoop.Shutdown(ref this.State,ref this.Systems);
 
-    public void Dispose()=>this.Owner.Dispose();
+    public void Dispose(){}
 }
 
 public enum TrackedAction {

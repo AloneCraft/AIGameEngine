@@ -5,8 +5,8 @@ namespace CSharpGameEngine.Entities;
 /// 裏で待ち続ける処理は <see cref="Ending"/> で終わらせる。終わらせないと、古いアセンブリが残り、古いデータも答え続ける。
 /// ゲームを直接起動したときは、プロセスの終わりまで続く。
 /// </summary>
-internal static class GameLifetime {
-    internal static CancellationToken Ending{get;}=Watch();
+public static class GameLifetime {
+    public static CancellationToken Ending{get;}=Watch();
     private static CancellationToken Watch(){
         if(AssemblyLoadContext.GetLoadContext(typeof(GameLifetime).Assembly) is not { IsCollectible:true }Context){ return CancellationToken.None; }
         var Source=new CancellationTokenSource();

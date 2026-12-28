@@ -86,7 +86,7 @@ internal sealed class RagdollBones {
         }
     }
     /// <summary>剛体が 1 つでも残っているか。</summary>
-    internal bool AnyAlive(in Entities.World World){
+    internal bool AnyAlive(Entities.World World){
         foreach(var Body in this.Bodies){
             if(World.IsAlive(Body)){ return true; }
         }

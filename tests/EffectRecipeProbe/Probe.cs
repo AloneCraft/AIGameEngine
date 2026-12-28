@@ -22,7 +22,7 @@ internal struct ProbeChoice:ISystem {
     public void Update(Entity Entity,in ProbePart Part,ref ProbeRuntime Runtime,ref State State){
         if(Runtime.Done){ return; }
         Runtime.Done=true;
-        if(!ProbeMode.Has(Part.Name)){ State.World.DestroyDeferred(Entity,ref State); }
+        if(!ProbeMode.Has(Part.Name)){ State.World.DestroyDeferred(Entity); }
     }
 }
 internal struct ProbeFlag:ISystem {

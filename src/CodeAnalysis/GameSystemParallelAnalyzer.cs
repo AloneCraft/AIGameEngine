@@ -30,7 +30,7 @@ internal static class GameSystemParallelAnalyzer {
 
     /// <summary>World 全体へ触れられる型。ほかの行を読めば、分け方で結果が変わる。</summary>
     private static readonly HashSet<string>WorldTypes=new(StringComparer.Ordinal){
-        "World","State","WorldOwner","WorldRuntimeState","EntityCommandBuffer","ChunkList","ChunkBuffer","ChangeVersionColumn","IArchetype",
+        "World","State","EntityCommandBuffer","ChunkList","ChunkBuffer","ChangeVersionColumn","IArchetype",
     };
 
     /// <summary>値だけを計算する標準の型。文字列との変換は、スレッドごとの言語設定で結果が変わるので除く。</summary>
@@ -219,8 +219,8 @@ internal static class GameSystemParallelAnalyzer {
                     this.CheckReceiver(Call.Instance);
                     this.CheckArguments(Call.Arguments);
                     break;
-                // State の値を取り出すだけなら、どの行からも同じ値が見える。
-                case IPropertyReferenceOperation { Instance:{ }Source } when IsEntitiesType(Source.Type,"State"):
+                // State や Entity の値を取り出すだけなら、どの行からも安全に読める。
+                case IPropertyReferenceOperation { Instance:{ }Source } when IsEntitiesType(Source.Type,"State")||IsEntitiesType(Source.Type,"Entity"):
                     this.CheckReader(Source);
                     break;
                 case IPropertyReferenceOperation Property:

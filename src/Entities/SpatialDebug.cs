@@ -19,19 +19,19 @@ public sealed class SpatialDebugSnapshot {
     public long Sequence { get; }
     public bool Truncated { get; }
     public IReadOnlyList<SpatialDebugWireNode> Nodes { get; }
-    internal SpatialDebugSnapshot(Guid WorldId,long Sequence,bool Truncated,SpatialDebugWireNode[] Nodes){
+    public SpatialDebugSnapshot(Guid WorldId,long Sequence,bool Truncated,SpatialDebugWireNode[] Nodes){
         this.WorldId=WorldId;
         this.Sequence=Sequence;
         this.Truncated=Truncated;
         this.Nodes=Nodes;
     }
 }
-internal static partial class SpatialDebugHub {
+public static partial class SpatialDebugHub {
     [JsonSerializable(typeof(SpatialDebugRequest))]
     [JsonSerializable(typeof(SpatialDebugResponse))]
     private sealed partial class SpatialDebugJsonContext:JsonSerializerContext;
-    internal const int ProtocolVersion=1;
-    internal const int MaxWireNodes=8192;
+    public const int ProtocolVersion=1;
+    public const int MaxWireNodes=8192;
     private static readonly ConcurrentDictionary<Guid,SpatialDebugSnapshot>Snapshots=[];
     private static readonly ConcurrentDictionary<Guid,EntityLooseOctree>Indexes=[];
     private static readonly object StartGate=new();
@@ -43,9 +43,9 @@ internal static partial class SpatialDebugHub {
     /// Render ServerにはビューのWorldとエディターのWorldがあり、オーバーレイにはエディターのWorldが表示される）。
     /// </summary>
     private static Guid PreferredWorldId;
-    internal static string PipeName=>$"CSharpGameEngine.SpatialDebug.{Environment.ProcessId}";
-    internal static void Prefer(Guid WorldId)=>PreferredWorldId=WorldId;
-    internal static void Publish(Guid WorldId,EntityLooseOctree Index){
+    public static string PipeName=>$"CSharpGameEngine.SpatialDebug.{Environment.ProcessId}";
+    public static void Prefer(Guid WorldId)=>PreferredWorldId=WorldId;
+    public static void Publish(Guid WorldId,EntityLooseOctree Index){
         EnsureStarted();
         Indexes[WorldId]=Index;
         if(IsRequested()){
@@ -85,7 +85,7 @@ internal static partial class SpatialDebugHub {
         }
     }
     private static bool IsRequested()=>DateTime.UtcNow.Ticks-Interlocked.Read(ref LastRequestTicks)<TimeSpan.FromSeconds(2).Ticks;
-    internal static void EnsureStarted(){
+    public static void EnsureStarted(){
         if(OperatingSystem.IsBrowser()){return;}
         if(Interlocked.CompareExchange(ref Started,1,0)!=0){
             return;

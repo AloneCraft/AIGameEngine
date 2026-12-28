@@ -33,10 +33,13 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
     public bool Equals(SnapshotSchemaMap Other)=>this.Key==Other.Key;
     public override bool Equals(object?Other)=>Other is SnapshotSchemaMap Map&&this.Equals(Map);
     public override int GetHashCode()=>StringComparer.Ordinal.GetHashCode(this.Key);
-    internal static SnapshotSchemaMap Build(Compilation Compilation,ImmutableArray<GameSystemResult>Systems,ImmutableArray<SceneEmitModel>Scenes,ImmutableArray<SceneRuntimeComponentPair>Pairs,bool?SnapshotRequiredOverride=null){
+    internal static SnapshotSchemaMap Build(Compilation Compilation,ImmutableArray<GameSystemResult>Systems,ImmutableArray<SceneEmitModel>Scenes,ImmutableArray<SceneRuntimeComponentPair>Pairs,bool?SnapshotRequiredOverride=null,ImmutableArray<string>RegisteredComponents=default){
         var Names=new HashSet<string>(StringComparer.Ordinal);
         foreach(var System in Systems){ foreach(var Method in System.Methods){ foreach(var Component in Method.Components){ Names.Add(Component.TypeFullyQualifiedName); }foreach(var Relation in Method.Relations){ Names.Add(Relation.ComponentTypeFullyQualifiedName); } } }
         Names.Add(GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName);
+        if(!RegisteredComponents.IsDefaultOrEmpty){
+            foreach(var Component in RegisteredComponents){ Names.Add(Component); }
+        }
         var RuntimeComponents=SceneRuntimeComponentMap.Build(Pairs,out _);
         foreach(var Scene in Scenes){
             foreach(var Set in SceneComponentSetCollector.Collect(Scene,RuntimeComponents)){ foreach(var Name in Set){ Names.Add(Name); } }

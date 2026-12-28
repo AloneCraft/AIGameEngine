@@ -132,6 +132,46 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("        PreviewState.Enabled = false;");
         Lines.Add("        Initialized = false;");
         Lines.Add("    }");
+        Lines.Add("    internal static global::CSharpGameEngine.Contracts.IRuntimePreviewBridge CreateBridge() => new RuntimePreviewBridgeAdapter();");
+        Lines.Add("    private sealed class RuntimePreviewBridgeAdapter : global::CSharpGameEngine.Contracts.IRuntimePreviewBridge {");
+        Lines.Add("        public string SelectedLogicalSpatialProfile => GeneratedEditorPreviewBridge.SelectedLogicalSpatialProfile;");
+        Lines.Add($"        public bool HasRuntimeView => {(HasEngineHost?"true":"false")};");
+        if(HasEngineHost){
+            Lines.Add("        public object ParseRuntimeLogicalScalar(string Text) => GeneratedEditorPreviewBridge.ParseRuntimeLogicalScalar(Text);");
+            Lines.Add("        public bool InitializeRuntimeView(string? SceneName, string ContentDirectory, nint Surface, int Width, int Height, bool UseWarp) => GeneratedEditorPreviewBridge.InitializeRuntimeView(SceneName, ContentDirectory, Surface, Width, Height, UseWarp);");
+            Lines.Add("        public bool RenderRuntimeView(float PositionR, float PositionU, float PositionF, float RotationR, float RotationU, float RotationF, float RotationW, float FovYRadians, float NearZ, float FarZ) => GeneratedEditorPreviewBridge.RenderRuntimeView(PositionR, PositionU, PositionF, RotationR, RotationU, RotationF, RotationW, FovYRadians, NearZ, FarZ);");
+            Lines.Add("        public void ResizeRuntimeView(int Width, int Height) => GeneratedEditorPreviewBridge.ResizeRuntimeView(Width, Height);");
+            Lines.Add("        public void SetRuntimeViewEffects(int Effects) => GeneratedEditorPreviewBridge.SetRuntimeViewEffects(Effects);");
+            Lines.Add("        public void SetRuntimeViewImage(nint Destination, long Capacity) => GeneratedEditorPreviewBridge.SetRuntimeViewImage(Destination, Capacity);");
+            Lines.Add("        public int TakeRuntimeViewImageAge() => GeneratedEditorPreviewBridge.TakeRuntimeViewImageAge();");
+            Lines.Add("        public void SetRuntimeViewSelection(int[] NodeIndices) => GeneratedEditorPreviewBridge.SetRuntimeViewSelection(NodeIndices);");
+            Lines.Add("        public void SetRuntimeViewOverlay(float[] Triangles, float[] Lines) => GeneratedEditorPreviewBridge.SetRuntimeViewOverlay(Triangles, Lines);");
+            Lines.Add("        public int RuntimeViewNodeCount() => GeneratedEditorPreviewBridge.RuntimeViewNodeCount();");
+            Lines.Add("        public bool TrySetRuntimeViewComponent(int NodeIndex, object Value) => GeneratedEditorPreviewBridge.TrySetRuntimeViewComponent(NodeIndex, Value);");
+            Lines.Add("        public byte[]? CaptureRuntimeViewPixels() => GeneratedEditorPreviewBridge.CaptureRuntimeView()?.Pixels;");
+            Lines.Add("        public void ShutdownRuntimeView() => GeneratedEditorPreviewBridge.ShutdownRuntimeView();");
+        }else{
+            Lines.Add("        public object ParseRuntimeLogicalScalar(string Text) => global::CSharpGameEngine.Numerics.LogicalNumeric.ParseInvariant(Text);");
+            Lines.Add("        public bool InitializeRuntimeView(string? SceneName, string ContentDirectory, nint Surface, int Width, int Height, bool UseWarp) => throw new global::System.NotSupportedException(\"This game build does not use EngineHost runtime view.\");");
+            Lines.Add("        public bool RenderRuntimeView(float PositionR, float PositionU, float PositionF, float RotationR, float RotationU, float RotationF, float RotationW, float FovYRadians, float NearZ, float FarZ) => false;");
+            Lines.Add("        public void ResizeRuntimeView(int Width, int Height) { }");
+            Lines.Add("        public void SetRuntimeViewEffects(int Effects) { }");
+            Lines.Add("        public void SetRuntimeViewImage(nint Destination, long Capacity) { }");
+            Lines.Add("        public int TakeRuntimeViewImageAge() => -1;");
+            Lines.Add("        public void SetRuntimeViewSelection(int[] NodeIndices) { }");
+            Lines.Add("        public void SetRuntimeViewOverlay(float[] Triangles, float[] Lines) { }");
+            Lines.Add("        public int RuntimeViewNodeCount() => 0;");
+            Lines.Add("        public bool TrySetRuntimeViewComponent(int NodeIndex, object Value) => false;");
+            Lines.Add("        public byte[]? CaptureRuntimeViewPixels() => null;");
+            Lines.Add("        public void ShutdownRuntimeView() { }");
+        }
+        Lines.Add("        public bool InitializeEditorWorld(string? SceneName) => GeneratedEditorPreviewBridge.Initialize(SceneName);");
+        Lines.Add("        public global::System.Guid EditorSpatialWorldId() => GeneratedEditorPreviewBridge.EditorSpatialWorldId();");
+        Lines.Add("        public void TickEditorWorldOnChange() => GeneratedEditorPreviewBridge.TickOnChange();");
+        Lines.Add("        public void TickEditorWorldRealtime() => GeneratedEditorPreviewBridge.TickRealtime();");
+        Lines.Add("        public void ShutdownEditorWorld() => GeneratedEditorPreviewBridge.Shutdown();");
+        Lines.Add("        public void Dispose() { this.ShutdownEditorWorld(); this.ShutdownRuntimeView(); }");
+        Lines.Add("    }");
         Lines.Add("}");
         Lines.Add("#endif");
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));

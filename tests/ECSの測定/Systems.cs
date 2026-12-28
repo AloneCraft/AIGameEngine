@@ -69,7 +69,7 @@ internal struct LifeSystem:ISystem {
 [SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(LifeSystem))]
 internal struct ExpireSystem:ISystem {
     public void Update(in Expired Expired,ref State State){
-        State.World.DestroyDeferred(Expired.Entity,ref State);
+        State.World.DestroyDeferred(Expired.Entity);
         var Seed=Expired.Entity.Index*31+Expired.Births;
         var Next=State.World.CreateDeferred(new Position{ R=LogicalScalar.FromInt64(Seed%1000) },
             new Velocity{ R=LogicalScalar.FromRatio(Seed%13,8),U=LogicalScalar.FromInt64(Seed%29) },
@@ -82,7 +82,7 @@ internal struct ExpireSystem:ISystem {
 [SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(LifeSystem))]
 internal struct ChildLifeSystem:ISystem {
     public void Update(Entity Entity,ref Life Life,in Offset Offset,ref State State){
-        if(--Life.Remaining<=0){ State.World.DestroyDeferred(Entity,ref State); }
+        if(--Life.Remaining<=0){ State.World.DestroyDeferred(Entity); }
     }
 }
 

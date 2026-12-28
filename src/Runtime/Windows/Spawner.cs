@@ -15,12 +15,14 @@ namespace CSharpGameEngine.Runtime.Windows;
 /// </summary>
 [EngineService]
 public sealed class Spawner {
-    private delegate SceneInstance Place(ref EcsWorld World,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation);
+    private delegate SceneInstance Place(EcsWorld World,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation);
     private readonly record struct Request(Place Place,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation);
     private static class Placer<TScene>where TScene:ISpawnableScene {
         internal static readonly Place Run=Instantiate;
-        private static SceneInstance Instantiate(ref EcsWorld World,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation)=>
-            HasRotation?TScene.InstantiateDeferredAt(ref World,Position,Rotation):TScene.InstantiateDeferredAt(ref World,Position);
+        private static SceneInstance Instantiate(EcsWorld World,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation){
+            if(HasRotation){ return TScene.InstantiateDeferredAt(World,Position,Rotation); }
+            return TScene.InstantiateDeferredAt(World,Position);
+        }
     }
     private readonly List<Request>Pending=[];
     /// <summary>フレーム末尾の処理を待つ Scene の数。</summary>
@@ -35,11 +37,11 @@ public sealed class Spawner {
     /// 要求されたすべての Scene を <paramref name="World"/> のコマンドバッファに追加し、要求を消去する。処理件数を返す。<paramref name="Created"/>
     /// を指定した場合は、各 Scene のハンドルを格納する（フレームの構造変更が再生された後に使用できる）。
     /// </summary>
-    public int Flush(ref EcsWorld World,ICollection<SceneInstance>?Created=null){
+    public int Flush(EcsWorld World,ICollection<SceneInstance>?Created=null){
         var Count=this.Pending.Count;
         try {
             foreach(var Request in this.Pending){
-                var Instance=Request.Place(ref World,Request.Position,Request.Rotation,Request.HasRotation);
+                var Instance=Request.Place(World,Request.Position,Request.Rotation,Request.HasRotation);
                 Created?.Add(Instance);
             }
         } finally {
@@ -53,6 +55,6 @@ public sealed class Spawner {
 [RunsAfter(typeof(Present))]
 internal struct SpawnerFlush:ISystem {
     public void Update(ref LevelRuntime Runtime,Spawner Spawner,ref State State){
-        Spawner.Flush(ref State.World);
+        Spawner.Flush(State.World);
     }
 }

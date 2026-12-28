@@ -19,7 +19,7 @@ public sealed class SceneSnapshotSpec {
     /// <summary>場面 1 つ（根、子、随伴する部品を持つ子）と、場面の外の物。</summary>
     private readonly record struct Stage(SceneInstance Scene,Entity Loose,Entity Root,Entity Child,Entity Lamp);
 
-    private static Stage Build(ref World World){
+    private static Stage Build(World World){
         var Loose=World.Create(new Position { X=1f });
         World.TakeSceneOrdinal(77);
         var Scene=World.BeginSceneInstance("global::Example.Stage");
@@ -33,7 +33,7 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void AnEmptyWorldReceivesEveryEntity(){
         World Source=new();
-        var Stage=Build(ref Source);
+        var Stage=Build(Source);
         //途中で消えた物がある番号の並び。消えた番号は、次に作る Entity が使う
         var Gap=Source.Create(new Position { X=50f });
         var Tail=Source.Create(new Position { X=60f },new Velocity { Y=6f });
@@ -86,7 +86,7 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void AWorldThatAlreadyLoadedTheSceneIsBroughtToTheSavedState(){
         World Source=new();
-        var Stage=Build(ref Source);
+        var Stage=Build(Source);
         Assert.True(Source.TrySetComponent(Stage.Child,new Position { X=20f }));
         Source.Destroy(Stage.Loose);
         var Spawned=Source.Create(new Emblem { Value=30 },new EmblemRuntime());
@@ -95,7 +95,7 @@ public sealed class SceneSnapshotSpec {
         var Snapshot=Source.CaptureSnapshot(42,EventHash);
 
         World Target=new();
-        var Same=Build(ref Target);
+        var Same=Build(Target);
         Assert.Equal(Stage,Same);
         var Extra=Target.Create(new Position { X=99f });
         Assert.True(Target.TrySetComponent(Same.Lamp,new EmblemRuntime { Serial=1234 }));
@@ -118,7 +118,7 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void InnerEntitiesPointToTheSamePartner(){
         World Source=new();
-        var Stage=Build(ref Source);
+        var Stage=Build(Source);
         var Dead=Source.Create(new Position());
         Source.Destroy(Dead);
         var Reused=Source.Create(new Position { X=7f });
@@ -233,7 +233,7 @@ public sealed class SceneSnapshotSpec {
     public void TheSameWorldGoesBack(){
         World World=new();
         State State=new(World){ Enabled=true };
-        var Stage=Build(ref World);
+        var Stage=Build(World);
         var Watcher=World.Create(new Link { Target=Stage.Loose });
         var Rows=Enumerable.Range(0,6).Select(Index=>World.Create(new Position { X=100+Index })).ToArray();
         World.Destroy(Rows[1]);
@@ -453,12 +453,11 @@ public sealed class SceneSnapshotSpec {
 
     /// <summary>10 ティック目で保存し、その後 20 ティックの要約値を返す。<paramref name="From"/> があれば、何も無い World へ読み直して 10 ティック目から始める。</summary>
     private static List<string>Play(RowScheduler Scheduler,byte[]?From,out byte[]Saved){
-        using WorldOwner Owner=new();
+        var World=new World();
         GeneratedSystemSet Systems=default;
         Systems.ParallelRows=Scheduler;
-        var State=Owner.CreateState();
+        var State=new State(World);
         State.Enabled=true;
-        ref var World=ref Owner.World;
         Saved=[];
         if(From is null){
             List<Entity>Made=[];

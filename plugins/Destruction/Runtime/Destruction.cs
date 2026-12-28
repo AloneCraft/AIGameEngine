@@ -330,7 +330,7 @@ public sealed class Destruction {
         this.PendingStrain.Clear();
         // このティックに触れなかった接触は終了している。
         foreach(var (Record,Character,Body) in this.Touches){
-            if(!this.Touched.Contains((Character,Body))&&State.World.IsAlive(Record)){ State.World.DestroyDeferred(Record,ref State); }
+            if(!this.Touched.Contains((Character,Body))&&State.World.IsAlive(Record)){ State.World.DestroyDeferred(Record); }
         }
         foreach(var Instance in this.Instances.Values){
             FractureStep Result;
@@ -483,7 +483,7 @@ public sealed class Destruction {
                 this.Owners.Remove(Body);
                 Instance.Bodies.Remove(Piece.Id);
                 Instance.Loose.RemoveAll(Entry=>Entry.Piece==Piece.Id);
-                if(State.World.IsAlive(Body)){ State.World.DestroyDeferred(Body,ref State); }
+                if(State.World.IsAlive(Body)){ State.World.DestroyDeferred(Body); }
             }
         }
         State.World.TryGetComponent(Instance.Root,out Transform RootTransform);
@@ -562,12 +562,12 @@ public sealed class Destruction {
         if(!Instance.State.TryGetPiece(PieceId,out var Piece)){ return; }
         foreach(var Fragment in Piece.Fragments){
             var Visual=Instance.Visuals[Fragment];
-            if(State.World.IsAlive(Visual)){ State.World.DestroyDeferred(Visual,ref State); }
+            if(State.World.IsAlive(Visual)){ State.World.DestroyDeferred(Visual); }
             Instance.Visuals[Fragment]=default;
         }
         if(Instance.Bodies.Remove(PieceId,out var Body)){
             this.Owners.Remove(Body);
-            if(State.World.IsAlive(Body)){ State.World.DestroyDeferred(Body,ref State); }
+            if(State.World.IsAlive(Body)){ State.World.DestroyDeferred(Body); }
         }
         Instance.State.Remove(PieceId);
     }
@@ -595,7 +595,7 @@ public sealed class Destruction {
         return false;
     }
     /// <summary>親をたどった、世界での置き方。</summary>
-    internal static bool TryPlace(Entity Entity,in CSharpGameEngine.Entities.World World,out Transform Place){
+    internal static bool TryPlace(Entity Entity,CSharpGameEngine.Entities.World World,out Transform Place){
         if(!World.TryGetComponent(Entity,out Place)||PhysicsBodySync.TryPlace(Entity,World,ref Place) is not null){ return false; }
         Place.Rotation=CurrentRotation(Entity,World,Place.Rotation);
         return true;
@@ -610,7 +610,7 @@ public sealed class Destruction {
         return Result;
     }
     /// <summary>ボディの描画とシミュレーションに使う回転。<c>PhysicsRotation</c> があればその値、なければ Transform の回転。</summary>
-    internal static LogicalQuaternion CurrentRotation(Entity Entity,in CSharpGameEngine.Entities.World World,LogicalQuaternion Fallback)=>
+    internal static LogicalQuaternion CurrentRotation(Entity Entity,CSharpGameEngine.Entities.World World,LogicalQuaternion Fallback)=>
         World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:Fallback;
     internal static Logical.Vector3 Rotate(LogicalQuaternion Rotation,Logical.Vector3 Value)=>
         Rotation.TryRotate(Value,out var Result)?Result:throw new OverflowException("A destructible's pose does not fit the logical range.");

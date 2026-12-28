@@ -7,7 +7,7 @@ public sealed class WorldStatisticsTests {
         var First=World.Create(new Position());
         var Second=World.Create(new Position());
         World.Destroy(First);
-        World.DestroyDeferred(Second,ref State);
+        World.DestroyDeferred(Second);
         var Statistics=World.GetStatistics();
         Assert.Equal(1,Statistics.AliveEntityCount);
         Assert.Equal(2,Statistics.EntitySlotCount);

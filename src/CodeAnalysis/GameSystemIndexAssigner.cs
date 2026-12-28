@@ -34,7 +34,8 @@ internal static class GameSystemIndexAssigner {
 
     internal static GameSystemRegistry Assign(
         ImmutableArray<GameSystemResult>AllSystems,
-        IReadOnlyList<IReadOnlyList<string>>AdditionalComponentSets,string? GameTransformFamily,ImmutableHashSet<string>BehaviorActions){
+        IReadOnlyList<IReadOnlyList<string>>AdditionalComponentSets,string? GameTransformFamily,ImmutableHashSet<string>BehaviorActions,
+        IReadOnlyList<string>?RegisteredComponents=null){
         List<GameSystemResult>ValidSystems=GameSystemExecutionOrder.Order(AllSystems.Where(static S=>S.Diagnostics.Length==0));
 
         Dictionary<string,int>ComponentIndexByType=new(StringComparer.Ordinal);
@@ -43,6 +44,13 @@ internal static class GameSystemIndexAssigner {
         List<List<int>>CombosInDiscoveryOrder=[];
         // ほかの System、Spawn、シーンも使う構成。残りは、Behavior Graph の引数だけから生まれた構成。
         HashSet<string>NamedComboKeys=new(StringComparer.Ordinal);
+
+        void RegisterComponentOnly(string TypeFqn){
+            if(!ComponentIndexByType.ContainsKey(TypeFqn)){
+                ComponentIndexByType.Add(TypeFqn,ComponentTypesByIndex.Count);
+                ComponentTypesByIndex.Add(TypeFqn);
+            }
+        }
 
         void RegisterSet(IReadOnlyList<string>ComponentTypeFqns,bool IsFromGraph=false){
             List<int>Indices=new(ComponentTypeFqns.Count);
@@ -78,16 +86,19 @@ internal static class GameSystemIndexAssigner {
                 // ADR-0077：Parent<T>の関係ではWorld.TryGetComponentを使い、別のエンティティからTを読み取る。そのためTには
                 // コンポーネントインデックスとTryGetComponentオーバーロードが必要。子のアーキタイプがTを所有していない場合も同様。
                 foreach(var Relation in Method.Relations){
-                    if(!ComponentIndexByType.ContainsKey(Relation.ComponentTypeFullyQualifiedName)){
-                        ComponentIndexByType.Add(Relation.ComponentTypeFullyQualifiedName,ComponentTypesByIndex.Count);
-                        ComponentTypesByIndex.Add(Relation.ComponentTypeFullyQualifiedName);
-                    }
+                    RegisterComponentOnly(Relation.ComponentTypeFullyQualifiedName);
                 }
             }
         }
 
         foreach(var ComponentSet in AdditionalComponentSets){
             RegisterSet(ComponentSet);
+        }
+
+        if(RegisteredComponents is not null){
+            foreach(var ComponentTypeFqn in RegisteredComponents){
+                RegisterComponentOnly(ComponentTypeFqn);
+            }
         }
 
         var Diagnostics=ImmutableArray.CreateBuilder<Diagnostic>();

@@ -33,7 +33,7 @@ public sealed class RuntimeSystemsSpec {
         List<SyntaxTree>Trees=[CSharpSyntaxTree.ParseText(Usings,Options)];
         foreach(var Resource in Assembly.GetManifestResourceNames()){
             var File=Resource.Replace('\\','/');
-            if(!File.StartsWith("Entities/",StringComparison.Ordinal)&&!IsRuntime(File,Folders)){ continue; }
+            if(!IsRuntime(File,Folders)){ continue; }
             using StreamReader Reader=new(Assembly.GetManifestResourceStream(Resource)!);
             Trees.Add(CSharpSyntaxTree.ParseText(Reader.ReadToEnd(),Options,File));
         }

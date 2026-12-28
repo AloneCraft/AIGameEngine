@@ -1,22 +1,22 @@
 namespace CSharpGameEngine.Entities;
 
 /// <summary>1つのSceneインスタンスが所有する情報。スロットは<see cref="SceneInstanceTable"/>が再利用する。</summary>
-internal sealed class SceneInstanceSlot {
+public sealed class SceneInstanceSlot {
     /// <summary>スロット再利用時に加算する。古い<see cref="SceneInstance"/>ハンドルはこれで弾かれる。</summary>
-    internal int Version;
+    public int Version;
 
-    internal bool Alive;
+    public bool Alive;
 
-    internal bool Reserved;
+    public bool Reserved;
 
-    internal Entity Root;
-    internal string? Definition;
+    public Entity Root;
+    public string? Definition;
 
     /// <summary>
     /// このSceneが生成したEntity。<c>UnloadScene</c>はこれを辿って破棄する。
     /// ゲームプレイ側が個別に破棄したEntityは死んだハンドルとして残るが、破棄は冪等なので問題ない。
     /// </summary>
-    internal readonly ChunkBuffer<Entity>Entities=new();
+    public readonly ChunkBuffer<Entity>Entities=new();
 }
 
 /// <summary>
@@ -28,12 +28,12 @@ internal sealed class SceneInstanceSlot {
 /// 動的ディスパッチであって、通常のコレクションではない。ここは毎フレーム走る経路でもない。
 /// </para>
 /// </summary>
-internal sealed class SceneInstanceTable {
+public sealed class SceneInstanceTable {
     private readonly List<SceneInstanceSlot>Slots=[];
 
     private readonly Stack<int>FreeSlots=new();
 
-    internal SceneInstance Allocate(bool Active=true,string? Definition=null){
+    public SceneInstance Allocate(bool Active=true,string? Definition=null){
         if(this.FreeSlots.Count>0){
             var ReusedIndex=this.FreeSlots.Pop();
             SceneInstanceSlot Reused=this.Slots[ReusedIndex];
@@ -52,7 +52,7 @@ internal sealed class SceneInstanceTable {
     }
 
     /// <summary>世代が一致しない(= 既にUnloadされた)ハンドルは<c>null</c>を返す。</summary>
-    internal SceneInstanceSlot?Resolve(SceneInstance Instance){
+    public SceneInstanceSlot?Resolve(SceneInstance Instance){
         if((uint)Instance.Slot>=(uint)this.Slots.Count){
             return null;
         }
@@ -61,13 +61,13 @@ internal sealed class SceneInstanceTable {
         return Slot.Alive&&Slot.Version==Instance.Version?Slot:null;
     }
 
-    internal SceneInstanceSlot?ResolvePending(SceneInstance Instance){
+    public SceneInstanceSlot?ResolvePending(SceneInstance Instance){
         if((uint)Instance.Slot>=(uint)this.Slots.Count){ return null; }
         SceneInstanceSlot Slot=this.Slots[Instance.Slot];
         return (Slot.Alive||Slot.Reserved)&&Slot.Version==Instance.Version?Slot:null;
     }
 
-    internal void Activate(SceneInstance Instance){
+    public void Activate(SceneInstance Instance){
         if(this.ResolvePending(Instance)is not { }Slot||!Slot.Reserved){
             throw new InvalidOperationException("The scene reservation is stale or already active.");
         }
@@ -75,7 +75,7 @@ internal sealed class SceneInstanceTable {
         Slot.Alive=true;
     }
 
-    internal void Free(SceneInstance Instance){
+    public void Free(SceneInstance Instance){
         if(this.ResolvePending(Instance) is not { } Slot){
             return;
         }
@@ -90,7 +90,7 @@ internal sealed class SceneInstanceTable {
     }
 
     /// <summary>保存のために、生きている場面を番号順に書き出す。</summary>
-    internal EcsSnapshotSceneInstance[]Capture(Func<Entity,EcsSnapshotReference>ReferenceOf){
+    public EcsSnapshotSceneInstance[]Capture(Func<Entity,EcsSnapshotReference>ReferenceOf){
         List<EcsSnapshotSceneInstance>Result=[];
         for(var Index=0;Index<this.Slots.Count;Index++){
             var Slot=this.Slots[Index];
@@ -103,14 +103,14 @@ internal sealed class SceneInstanceTable {
     }
 
     /// <summary>空いた番号の並び。最後の物を、次の場面が使う。</summary>
-    internal SceneInstance[]CaptureFree()=>[..this.FreeSlots.Reverse().Select(Index=>new SceneInstance(Index,this.Slots[Index].Version))];
+    public SceneInstance[]CaptureFree()=>[..this.FreeSlots.Reverse().Select(Index=>new SceneInstance(Index,this.Slots[Index].Version))];
 
     /// <summary>保存した場面のうち、今も同じ物が生きている番号。</summary>
-    internal HashSet<int>Matching(IReadOnlyList<EcsSnapshotSceneInstance>Saved)=>
+    public HashSet<int>Matching(IReadOnlyList<EcsSnapshotSceneInstance>Saved)=>
         [..Saved.Where(Entry=>this.Resolve(Entry.Handle)is { }Slot&&Slot.Definition==Entry.Definition).Select(static Entry=>Entry.Handle.Slot)];
 
     /// <summary>保存した場面と同じ番号の組にする。生き続けている場面はそのまま残す。Entity と同じく、世代は戻さない。中の一覧は、呼び出し側が続けて決める。</summary>
-    internal void Restore(EcsSnapshotSceneState Saved,HashSet<int>Kept,Dictionary<int,SceneInstance>Handles){
+    public void Restore(EcsSnapshotSceneState Saved,HashSet<int>Kept,Dictionary<int,SceneInstance>Handles){
         for(var Index=0;Index<this.Slots.Count;Index++){
             if(this.Slots[Index].Alive&&!Kept.Contains(Index)){ this.Free(new SceneInstance(Index,this.Slots[Index].Version)); }
         }
@@ -137,7 +137,7 @@ internal sealed class SceneInstanceTable {
     }
 
     /// <summary>位置表が持つスロット番号から、世代付きのハンドルへ復元する。</summary>
-    internal SceneInstance ToInstance(int SlotIndex){
+    public SceneInstance ToInstance(int SlotIndex){
         if((uint)SlotIndex>=(uint)this.Slots.Count){
             return SceneInstance.None;
         }

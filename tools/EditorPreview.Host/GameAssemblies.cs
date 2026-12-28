@@ -112,6 +112,10 @@ internal sealed class GameAssemblies {
             return $"{File} {Reader.GetGuid(Reader.GetModuleDefinition().Mvid)}";
         }
         internal Assembly?Find(AssemblyName Name){
+            var ContractsAssembly=typeof(IRuntimePreviewBridge).Assembly;
+            if(string.Equals(Name.Name,ContractsAssembly.GetName().Name,StringComparison.OrdinalIgnoreCase)){
+                return ContractsAssembly;
+            }
             // 同じ dll を 2 度読むと、同じ名前の別の型になる。
             lock(this){ return this.Assemblies.FirstOrDefault(Loaded=>Loaded.GetName().Name==Name.Name)??this.Read(Name); }
         }

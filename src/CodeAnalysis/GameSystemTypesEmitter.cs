@@ -212,8 +212,8 @@ internal static class GameSystemTypesEmitter {
         foreach((var _,var FieldName)in Components){ Lines.Add($"        EcsComponentType.{FieldName} => this.{ToVersionColumnName(FieldName)},"); }
         Lines.Add("        _ => throw new global::System.ArgumentOutOfRangeException(nameof(Component)),");
         Lines.Add("    };");
-        Lines.Add($"    public static Entity Create(ref World World, {Parameters}) {{");
-        Lines.Add($"        var Entity = World.AllocateEntity(Archetype.{Archetype.Name}, World.{Archetype.Name}.Count);");
+        Lines.Add($"    public static Entity Create(World World, {Parameters}) {{");
+        Lines.Add($"        var Entity = World.AllocateEntity((int)Archetype.{Archetype.Name}, World.{Archetype.Name}.Count);");
         Lines.Add("        var Version = World.AdvanceChangeVersion();");
         // SceneSlotは-1(World直属)で作る。Sceneに帰属させるのは生成されたInstantiateが呼ぶ
         // World.AttachToSceneの役目であり、Create自体はSceneを知らない(既存の全呼び出し側が壊れない)。
@@ -221,12 +221,12 @@ internal static class GameSystemTypesEmitter {
         Lines.Add("        return Entity;");
         Lines.Add("    }");
         // 場面の node を 1 つ作る。作り方（すぐ・後で・区画に）の違いをここに集め、場面の側には node の値だけを書く。
-        Lines.Add($"    internal static Entity Place(ref World World, in SceneBuild Build, string Path, {Parameters}) {{");
+        Lines.Add($"    internal static Entity Place(World World, in SceneBuild Build, string Path, {Parameters}) {{");
         Lines.Add($"        if (Build.Deferred) return World.AttachToSceneDeferred(Build.Instance, World.CreateDeferred({Arguments}));");
-        Lines.Add($"        if (!Build.InCell) return World.AttachToScene(Build.Instance, Create(ref World, {Arguments}));");
+        Lines.Add($"        if (!Build.InCell) return World.AttachToScene(Build.Instance, Create(World, {Arguments}));");
         Lines.Add("        var Persistent = Build.Persistent(Path);");
         Lines.Add("        SceneBuild.AssertAttachable(World.CanAttachToCell(Build.Cell, Persistent));");
-        Lines.Add($"        return World.AttachToCell(Build.Cell, Persistent, Create(ref World, {Arguments}));");
+        Lines.Add($"        return World.AttachToCell(Build.Cell, Persistent, Create(World, {Arguments}));");
         Lines.Add("    }");
         Lines.Add("    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
         Lines.Add($"    internal void Add(Entity Entity, ChangeVersion Version, {Parameters}) {{");

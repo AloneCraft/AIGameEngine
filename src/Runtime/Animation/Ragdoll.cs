@@ -170,7 +170,7 @@ internal struct RagdollDrive:ISystem {
     public void Update(Entity Entity,in Transform Transform,in PhysicsRotation Rotation,in PhysicsVelocity Velocity,in RigidBody Body,in RagdollBody Tag,IPhysicsHost Host,ref State State){
         if(!State.World.TryGetComponent(Tag.Owner,out RagdollRuntime Runtime)||!State.World.TryGetComponent(Tag.Owner,out Ragdoll Settings)||Runtime.Bones is not { } Bones
             ||(uint)Tag.Bone>=(uint)Bones.Bodies.Length||Bones.Bodies[Tag.Bone]!=Entity){
-            if(!Waits(Tag.Owner,in State.World)){ State.World.DestroyDeferred(Entity,ref State); }
+            if(!Waits(Tag.Owner,State.World)){ State.World.DestroyDeferred(Entity); }
             return;
         }
         var Kinematic=Body.MotionType==PhysicsMotionType.Kinematic;
@@ -195,7 +195,7 @@ internal struct RagdollDrive:ISystem {
         Domain.Commands.SetVelocity(State.FixedTick,CommandSource,(uint)Entity.Index,Entity,Linear,Angular);
     }
     /// <summary>読み直した直後で、持ち主の骨格がまだ届いていない。届けば <see cref="RagdollAdopt"/> が引き取る。</summary>
-    private static bool Waits(Entity Owner,in Entities.World World)=>
+    private static bool Waits(Entity Owner,Entities.World World)=>
         World.TryGetComponent(Owner,out Ragdoll Settings)&&Settings.Active&&World.TryGetComponent(Owner,out RagdollRuntime Runtime)&&Runtime.Bones is null
         &&World.TryGetComponent(Owner,out SkeletalMeshRuntime Mesh)&&Mesh.Skeleton is null&&Mesh.Error is null;
 }

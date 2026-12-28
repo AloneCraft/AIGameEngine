@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CSharpGameEngine.Contracts;
 
 namespace CSharpGameEngine.Entities;
@@ -6,21 +7,25 @@ namespace CSharpGameEngine.Entities;
 /// 区画に属さない Entity 1 つ。<see cref="Handle"/> は保存した時の番号と世代、<see cref="Row"/> は同じ部品の組の中での順番。
 /// 順番はシステムが処理する順なので、結果を変えないように戻す。
 /// </summary>
-internal sealed record EcsSnapshotSceneEntity(Entity Handle,int SceneSlot,int Row,EcsSnapshotEntityData Data);
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed record EcsSnapshotSceneEntity(Entity Handle,int SceneSlot,int Row,EcsSnapshotEntityData Data);
 
 /// <summary>場面 1 つ。<see cref="Entities"/> は作った順で、消えた物の場所も残す（N 番目の node を番号で引けるように）。</summary>
-internal sealed record EcsSnapshotSceneInstance(SceneInstance Handle,string?Definition,EcsSnapshotReference Root,IReadOnlyList<EcsSnapshotReference>Entities);
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed record EcsSnapshotSceneInstance(SceneInstance Handle,string?Definition,EcsSnapshotReference Root,IReadOnlyList<EcsSnapshotReference>Entities);
 
 /// <summary>
 /// 区画に属さない部分の状態。空き番号の並びは、次に作る Entity の番号を決めるので持つ。
 /// ただし区画に属さない Entity が 1 つも無ければ空にする。区画だけの世界の保存が、区画を出し入れした履歴で変わらないようにするため。
 /// </summary>
-internal sealed record EcsSnapshotSceneState(
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed record EcsSnapshotSceneState(
     IReadOnlyList<EcsSnapshotSceneEntity>Entities,IReadOnlyList<EcsSnapshotSceneInstance>Scenes,
     IReadOnlyList<Entity>FreeEntities,IReadOnlyList<SceneInstance>FreeScenes,IReadOnlyList<KeyValuePair<ulong,int>>Ordinals);
 
-public partial struct World {
-    internal EcsSnapshotSceneState CaptureSceneState(IReadOnlyList<EcsSnapshotSceneEntity>Entities,Func<Entity,EcsSnapshotReference>ReferenceOf){
+public sealed partial class World {
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public EcsSnapshotSceneState CaptureSceneState(IReadOnlyList<EcsSnapshotSceneEntity>Entities,Func<Entity,EcsSnapshotReference>ReferenceOf){
         List<Entity>Free=[];
         if(Entities.Count>0){
             for(var Index=0;Index<this.FreeEntityIndices.Count;Index++){
@@ -30,26 +35,39 @@ public partial struct World {
         return new(Entities,this.SceneInstances.Capture(ReferenceOf),Free,this.SceneInstances.CaptureFree(),[..this.SceneOrdinals.OrderBy(static Pair=>Pair.Key)]);
     }
 
-    internal readonly Entity ResolveSnapshotReference(EcsSnapshotReference Reference,EcsSnapshotHandles Handles){
-        var Found=Reference.Persistent.IsValid
-            ?this.PersistentEntities.TryGetValue(Reference.Persistent,out var Entity)
-            :Handles.Entities.TryGetValue(Reference.Slot,out Entity);
-        return Found&&this.IsAlive(Entity)?Entity:default;
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public Entity ResolveSnapshotReference(EcsSnapshotReference Reference,EcsSnapshotHandles Handles){
+        bool Found;
+        Entity Entity;
+        if(Reference.Persistent.IsValid){
+            Found=this.PersistentEntities.TryGetValue(Reference.Persistent,out Entity);
+        }else{
+            Found=Handles.Entities.TryGetValue(Reference.Slot,out Entity);
+        }
+        if(Found&&this.IsAlive(Entity)){ return Entity; }
+        return default;
     }
 
     /// <summary>保存した時の物が、今の World のどれかを返す。番号を変えて読み直した物は、読み直した先の物になる。</summary>
-    internal readonly Entity CurrentOf(Entity Saved)=>
-        this.RuntimeState.RestoredEntities is { } Entities&&Entities.TryGetValue(Saved,out var Entity)?Entity:Saved;
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public Entity CurrentOf(Entity Saved){
+        if(this.RestoredEntities is { } Entities&&Entities.TryGetValue(Saved,out var Entity)){ return Entity; }
+        return Saved;
+    }
 
-    internal readonly SceneInstance CurrentOf(SceneInstance Saved)=>
-        this.RuntimeState.RestoredScenes is { } Scenes&&Scenes.TryGetValue(Saved,out var Scene)?Scene:Saved;
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public SceneInstance CurrentOf(SceneInstance Saved){
+        if(this.RestoredScenes is { } Scenes&&Scenes.TryGetValue(Saved,out var Scene)){ return Scene; }
+        return Saved;
+    }
 
     /// <summary>保存に出てくる番号まで、位置表を空きの行で広げる。</summary>
-    internal void ExtendEntityTable(EcsSnapshotSceneState Scene){
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void ExtendEntityTable(EcsSnapshotSceneState Scene){
         if(Scene.Entities.Count==0){ return; }
         var Count=Math.Max(Scene.Entities.Max(static Entry=>Entry.Handle.Index),Scene.FreeEntities.Select(static Entry=>Entry.Index).DefaultIfEmpty(-1).Max())+1;
         while(this.EntityArchetypeIndices.Count<Count){
-            this.EntityArchetypeIndices.Add(new EntityLocation(new Entity(this.EntityArchetypeIndices.Count,1),Archetype.None,-1));
+            this.EntityArchetypeIndices.Add(new EntityLocation(new Entity(this.EntityArchetypeIndices.Count,1),NoneArchetypeId,-1));
         }
     }
 
@@ -57,26 +75,28 @@ public partial struct World {
     /// 保存した時と同じ番号の行を取る。別の物が使っていれば、新しい行を足す。行の中身は、呼び出し側が続けて決める。
     /// 世代は戻さない。戻すと、この World で一度消えた Entity を指す古い値が、別の物を指すことがあるため。
     /// </summary>
-    internal Entity RestoreEntity(Entity Saved){
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public Entity RestoreEntity(Entity Saved){
         Entity Entity;
         if(this.IsFreeSlot(Saved.Index)){
             Entity=new(Saved.Index,Math.Max(Saved.Generation,this.EntityArchetypeIndices.GetRefUnchecked(Saved.Index).Entity.Generation));
-            this.EntityArchetypeIndices.GetRefUnchecked(Saved.Index)=new EntityLocation(Entity,Archetype.None,-1);
-        } else {
+            this.EntityArchetypeIndices.GetRefUnchecked(Saved.Index)=new EntityLocation(Entity,NoneArchetypeId,-1);
+        }else{
             Entity=new(this.EntityArchetypeIndices.Count,1);
-            this.EntityArchetypeIndices.Add(new EntityLocation(Entity,Archetype.None,-1));
+            this.EntityArchetypeIndices.Add(new EntityLocation(Entity,NoneArchetypeId,-1));
         }
-        this.RuntimeState.AliveEntityCount=checked(this.RuntimeState.AliveEntityCount+1);
+        this.AliveEntityCount=checked(this.AliveEntityCount+1);
         return Entity;
     }
 
     private bool IsFreeSlot(int Index){
         ref var Row=ref this.EntityArchetypeIndices.GetRefUnchecked(Index);
-        return Row.Archetype==Archetype.None&&!Row.Reserved&&Row.Entity.Generation!=0;
+        return Row.ArchetypeId==NoneArchetypeId&&!Row.Reserved&&Row.Entity.Generation!=0;
     }
 
     /// <summary>部品の行を置き終えた Entity に、場面と変わらない ID を付け、場面の一覧と空き番号を戻す。</summary>
-    internal void RestoreSceneOwnership(EcsSnapshotSceneState Scene,EcsSnapshotHandles Handles){
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void RestoreSceneOwnership(EcsSnapshotSceneState Scene,EcsSnapshotHandles Handles){
         foreach(var Entry in Scene.Entities){
             ref var Location=ref this.EntityArchetypeIndices.GetRefUnchecked(Handles.Entities[Entry.Handle.Index].Index);
             if(Location.Persistent.IsValid){ this.PersistentEntities.Remove(Location.Persistent); }
@@ -96,9 +116,9 @@ public partial struct World {
         this.SceneOrdinals.Clear();
         foreach(var Pair in Scene.Ordinals){ this.SceneOrdinals.Add(Pair.Key,Pair.Value); }
         this.RestoreFreeEntities(Scene);
-        this.RuntimeState.RestoredEntities=Scene.Entities.Where(Entry=>Handles.Entities[Entry.Handle.Index]!=Entry.Handle)
+        this.RestoredEntities=Scene.Entities.Where(Entry=>Handles.Entities[Entry.Handle.Index]!=Entry.Handle)
             .ToDictionary(static Entry=>Entry.Handle,Entry=>Handles.Entities[Entry.Handle.Index]);
-        this.RuntimeState.RestoredScenes=Scene.Scenes.Where(Entry=>Handles.Scenes[Entry.Handle.Slot]!=Entry.Handle)
+        this.RestoredScenes=Scene.Scenes.Where(Entry=>Handles.Scenes[Entry.Handle.Slot]!=Entry.Handle)
             .ToDictionary(static Entry=>Entry.Handle,Entry=>Handles.Scenes[Entry.Handle.Slot]);
     }
 

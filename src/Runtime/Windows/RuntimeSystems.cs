@@ -1,3 +1,4 @@
+using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Rendering.View;
 using CSharpGameEngine.Rendering.Server;
 using CSharpGameEngine.Rendering.Pipeline;
@@ -9,6 +10,13 @@ using CSharpGameEngine.Entities;
 using RenderCamera=CSharpGameEngine.Rendering.View.RenderCamera;
 using Camera=CSharpGameEngine.Runtime.Windows.Camera;
 using EcsWorld=CSharpGameEngine.Entities.World;
+
+[assembly: EcsRegisteredComponent(typeof(Parent))]
+[assembly: EcsRegisteredComponent(typeof(CSharpGameEngine.Runtime.Windows.MeshVisibility))]
+[assembly: EcsRegisteredComponent(typeof(CSharpGameEngine.Runtime.Windows.FirstPersonView))]
+[assembly: EcsRegisteredComponent(typeof(CSharpGameEngine.Runtime.Windows.MeshEmissive))]
+[assembly: EcsRegisteredComponent(typeof(CSharpGameEngine.Runtime.Windows.PrimitiveMaterial))]
+[assembly: EcsRegisteredComponent(typeof(LightVisibility))]
 
 namespace CSharpGameEngine.Runtime.Windows;
 
@@ -76,20 +84,20 @@ internal struct Window:ISystem {
 }
 
 internal static class LightValidation {
-    internal static int Count(Entity Entity,in EcsWorld World)=>
+    internal static int Count(Entity Entity,EcsWorld World)=>
         (World.TryGetComponent(Entity,out DirectionalLight _)?1:0)
         +(World.TryGetComponent(Entity,out PointLight _)?1:0)
         +(World.TryGetComponent(Entity,out SpotLight _)?1:0)
         +(World.TryGetComponent(Entity,out RectAreaLight _)?1:0);
-    internal static string? SceneFailure(Entity Entity,in EcsWorld World){
+    internal static string? SceneFailure(Entity Entity,EcsWorld World){
         if(Count(Entity,World)!=1){return "LightMultiplicity";}
         if(!World.TryGetComponent(Entity,out Transform _)){return "Transform";}
         if(World.TryGetComponent(Entity,out LightShadow Shadow)&&!Shadow.Bias.IsValid){return "LightShadow.Bias";}
         return null;
     }
     /// <summary>ノードの<see cref="LightVisibility"/>によってライトが非表示になっている。通常どおり検査するが、描画には送信しない。</summary>
-    internal static bool Hidden(Entity Entity,in EcsWorld World)=>World.TryGetComponent(Entity,out LightVisibility Visibility)&&!Visibility.Visible;
-    internal static LightShadowSettings? Shadow(Entity Entity,in EcsWorld World)=>
+    internal static bool Hidden(Entity Entity,EcsWorld World)=>World.TryGetComponent(Entity,out LightVisibility Visibility)&&!Visibility.Visible;
+    internal static LightShadowSettings? Shadow(Entity Entity,EcsWorld World)=>
         World.TryGetComponent(Entity,out LightShadow Value)?new LightShadowSettings(Value.Priority,Value.Bias):null;
 }
 // ADR-0073：[SystemOrder]の下でPresentationシステムが持っていた順序を、1つのチェーンとして維持する。
@@ -394,7 +402,7 @@ internal struct LevelLoad:ISystem {
     /// <see cref="RuntimeAutomation.CameraVariable"/>：カメラが属する Entity のワールド姿勢を、そこからのオフセット位置に置き換える（車両を横から撮影する
     /// デバッグビューなど）。同じ置き換えを <see cref="CameraOriginSync"/> にも適用し、レンダラーの原点とカメラの位置を一致させる。
     /// </summary>
-    internal static void ApplyAutomationCamera(EngineHost Host,Entity Camera,in EcsWorld World,ref FixedAffineTransform CameraWorld){
+    internal static void ApplyAutomationCamera(EngineHost Host,Entity Camera,EcsWorld World,ref FixedAffineTransform CameraWorld){
         if(Host.Automation?.CameraOverride is not{ }Values||!World.TryGetComponent(Camera,out Parent Hanger)
             ||RuntimeWorldTransform.TryResolveWorld(Hanger.Value,World,out FixedAffineTransform HangerWorld,out _)!=FixedTransformResolveStatus.Success){
             return;
@@ -412,7 +420,7 @@ internal struct LevelLoad:ISystem {
         }
     }
     private static FixedTransformResolveStatus ResolveCamera(
-        EngineHost Host,Entity SceneCamera,in EcsWorld World,out FixedAffineTransform CameraWorld,out CSharpGameEngine.Contracts.ReferenceFrameId Frame){
+        EngineHost Host,Entity SceneCamera,EcsWorld World,out FixedAffineTransform CameraWorld,out CSharpGameEngine.Contracts.ReferenceFrameId Frame){
         if(Host.EditorCamera is not { }Editor){
             return RuntimeWorldTransform.TryResolveWorld(SceneCamera,World,out CameraWorld,out Frame);
         }
@@ -771,7 +779,7 @@ internal struct TransformSync:ISystem {
             // M0105：Entity が破棄されたかメッシュを失った。対応するオブジェクトの描画を止め、ラッパーも削除する。
             Host.ReleaseRenderObject(Renderable.SourceEntity,Renderable.ObjectIndex);
             Renderable.ObjectIndex=-1;
-            State.World.DestroyDeferred(Entity,ref State);
+            State.World.DestroyDeferred(Entity);
             return;
         }
         if(Host.Renderer is{ }Renderer){
@@ -834,7 +842,7 @@ internal struct EmissiveMeshLightSync:ISystem {
         EngineHost Host,
         ref State State){
         if(Lighting.HasSourceEntity&&!RenderRoster.IsDrawnSource(Lighting.SourceEntity,State.World)&&Host.Roster?.IsDrawnByPlugin(Lighting.SourceEntity,State.World)!=true){
-            State.World.DestroyDeferred(Entity,ref State);
+            State.World.DestroyDeferred(Entity);
             return;
         }
         if(Host.Renderer is { }Renderer){
@@ -934,22 +942,6 @@ internal struct SkeletalMeshBind:ISystem {
         Host.PortableScene.AddModel(Entity,Mesh.AssetPath,Host);
 #endif
     }
-}
-
-/// <summary>シーンに現在ルートだけが含まれる場合でも、生成された World の検索対象として Parent を登録する。RuntimeWorldTransform は、この API を通じて将来の任意の親変更も解決する。</summary>
-internal struct HierarchyQueryRegistration:ISystem { public void Spawn(ref Parent Parent){} }
-
-/// <summary>
-/// ADR-0078/M0107、M0109：<see cref="TransformSync"/> はメッシュ Entity から <see cref="MeshVisibility"/>、
-/// <see cref="FirstPersonView"/>、<see cref="MeshEmissive"/> を読み取る。ライト同期処理もライト Entity から
-/// <see cref="LightVisibility"/> を、<see cref="RenderRoster"/> は基本形状の Entity から <see cref="PrimitiveMaterial"/> を読み取る。そのためシーンで使用されていない場合でも、生成 World にこれらがコンポーネントとして登録されている必要がある。
-/// </summary>
-internal struct MeshPresentationRegistration:ISystem {
-    public void Spawn(ref MeshVisibility Visibility){}
-    public void Spawn(ref FirstPersonView View){}
-    public void Spawn(ref MeshEmissive Emissive){}
-    public void Spawn(ref PrimitiveMaterial Material){}
-    public void Spawn(ref LightVisibility Visibility){}
 }
 
 [SystemPhase(SystemPhase.Presentation)]

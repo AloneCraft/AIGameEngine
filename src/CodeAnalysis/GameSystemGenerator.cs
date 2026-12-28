@@ -155,7 +155,8 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
             .Select(static(Pair,_)=>(Pair.Path!,Pair.Json!)).Collect();
         // Compilationそのものをキャッシュキーに含めると、キーストロークのたびに重い生成段が丸ごと
         // 再実行されてしまう。生成可否の判定に必要な事実だけを小さな比較可能値へ縮約する(ADR-0040)。
-        var Gate=Context.CompilationProvider.Select(static(Compilation,Ct)=>GenerationGate.FromCompilation(Compilation,Ct));
+        var Gate=Context.CompilationProvider.Combine(Context.AnalyzerConfigOptionsProvider)
+            .Select(static(Pair,Ct)=>GenerationGate.FromCompilation(Pair.Left,Pair.Right.GlobalOptions,Ct));
         Context.RegisterSourceOutput(AssetPaths.Combine(DataAssets).Combine(ImageMetadata).Combine(Gate),static(Spc,Data)=>{
             if(Data.Right.HasRuntimeMarker){ AssetCatalogEmitter.Emit(Spc,Data.Left.Left.Left,Data.Left.Left.Right,Data.Left.Right); }
         });
@@ -210,20 +211,52 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
             UiBindingEmitter.Emit(Spc,Model);
         });
 
-        IncrementalValueProvider<((ImmutableArray<GameSystemResult>Systems,ImmutableArray<SceneEmitModel>SceneDeclarations,ImmutableArray<SceneRuntimeComponentPair>RuntimeComponentPairs)Sources,GenerationGate Gate)>Combined=
-            Systems.Collect()
-                .Combine(Effects.Collect())
-                .Select(static(Data,_)=>Data.Left.AddRange(Data.Right.SelectMany(static Output=>Output.Systems)))
-                .Combine(Graphs.Select(static(Graph,_)=>Graph.System).Collect()).Select(static(Pair,_)=>Pair.Left.AddRange(Pair.Right))
-                .Combine(UiBindings)
-                .Select(static(Data,_)=>Data.Left.AddRange(UiBindingEmitter.Systems(Data.Right)))
-                .Combine(AllSceneDeclarations)
-                .Combine(RuntimeComponentPairs.Collect().Combine(Graphs.Select(static(Graph,_)=>Graph.Runtime).Collect()).Select(static(Pair,_)=>Pair.Left.AddRange(Pair.Right)))
-                .Select(static(Data,_)=>(Data.Left.Left,Data.Left.Right,Data.Right))
-                .Combine(Gate);
+        // [EcsRegisteredComponent] 付き構造体の増分検出。
+        var LocalRegisteredComponents=Context.SyntaxProvider.ForAttributeWithMetadataName(
+                ExternalSystemCollector.RegisteredComponentAttributeMetadataName,
+                static(Node,_)=>Node is StructDeclarationSyntax,
+                static(Ctx,_)=>ExternalSystemCollector.TryExtractRegisteredStruct(Ctx))
+            .Where(static Name=>Name is not null)
+            .Select(static(Name,_)=>Name!)
+            .Collect();
+
+        // [assembly: EcsSystemAssembly] が付いた外部アセンブリの ISystem / IRuntimeComponent / EcsRegisteredComponent および自アセンブリの属性登録を収集。
+        var ExternalEcs=Context.CompilationProvider.Select(static(Compilation,Ct)=>ExternalSystemCollector.Collect(Compilation,Ct));
+
+        var AllSystems=Systems.Collect()
+            .Combine(Effects.Collect())
+            .Select(static(Data,_)=>Data.Left.AddRange(Data.Right.SelectMany(static Output=>Output.Systems)))
+            .Combine(Graphs.Select(static(Graph,_)=>Graph.System).Collect())
+            .Select(static(Pair,_)=>Pair.Left.AddRange(Pair.Right))
+            .Combine(UiBindings)
+            .Select(static(Data,_)=>Data.Left.AddRange(UiBindingEmitter.Systems(Data.Right)))
+            .Combine(ExternalEcs)
+            .Select(static(Data,_)=>Data.Left.AddRange(Data.Right.Systems));
+
+        var AllRuntimePairs=RuntimeComponentPairs.Collect()
+            .Combine(Graphs.Select(static(Graph,_)=>Graph.Runtime).Collect())
+            .Select(static(Pair,_)=>Pair.Left.AddRange(Pair.Right))
+            .Combine(ExternalEcs)
+            .Select(static(Data,_)=>Data.Left.AddRange(Data.Right.RuntimeComponentPairs));
+
+        var AllRegisteredComponents=LocalRegisteredComponents
+            .Combine(ExternalEcs)
+            .Select(static(Pair,_)=>{
+                var Merged=new SortedSet<string>(StringComparer.Ordinal);
+                foreach(var Name in Pair.Left){ Merged.Add(Name); }
+                foreach(var Name in Pair.Right.RegisteredComponents){ Merged.Add(Name); }
+                return ImmutableArray.CreateRange(Merged);
+            });
+
+        var Combined=AllSystems
+            .Combine(AllSceneDeclarations)
+            .Combine(AllRuntimePairs)
+            .Combine(AllRegisteredComponents)
+            .Select(static(Data,_)=>(Systems:Data.Left.Left.Left,SceneDeclarations:Data.Left.Left.Right,RuntimeComponentPairs:Data.Left.Right,RegisteredComponents:Data.Right))
+            .Combine(Gate);
 
         var WithSnapshotSchemas=Combined.Combine(SnapshotRequired).Combine(Context.CompilationProvider).Select(static(Pair,_)=>
-            (Pair.Left.Left.Sources,Pair.Left.Left.Gate,Schemas:SnapshotSchemaMap.Build(Pair.Right,Pair.Left.Left.Sources.Systems,Pair.Left.Left.Sources.SceneDeclarations,Pair.Left.Left.Sources.RuntimeComponentPairs,Pair.Left.Right),
+            (Sources:Pair.Left.Left.Left,Gate:Pair.Left.Left.Right,Schemas:SnapshotSchemaMap.Build(Pair.Right,Pair.Left.Left.Left.Systems,Pair.Left.Left.Left.SceneDeclarations,Pair.Left.Left.Left.RuntimeComponentPairs,Pair.Left.Right,Pair.Left.Left.Left.RegisteredComponents),
              GameTransformFamily:GetGameTransformFamily(Pair.Right))).Combine(BehaviorActions)
             .Select(static(Pair,_)=>(Pair.Left.Sources,Pair.Left.Gate,Pair.Left.Schemas,Pair.Left.GameTransformFamily,BehaviorActions:Pair.Right));
         Context.RegisterSourceOutput(WithSnapshotSchemas.Combine(UiBindings),static(Spc,Pair)=>{
@@ -302,7 +335,7 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 AdditionalComponentSets.Add([GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName]);
             }
 
-            var Registry=GameSystemIndexAssigner.Assign(AllSystemResults,AdditionalComponentSets,Source.GameTransformFamily,ImmutableHashSet.CreateRange(StringComparer.Ordinal,Source.BehaviorActions));
+            var Registry=GameSystemIndexAssigner.Assign(AllSystemResults,AdditionalComponentSets,Source.GameTransformFamily,ImmutableHashSet.CreateRange(StringComparer.Ordinal,Source.BehaviorActions),Source.Sources.RegisteredComponents);
 
             foreach(var Diagnostic in Registry.Diagnostics){
                 Spc.ReportDiagnostic(Diagnostic);

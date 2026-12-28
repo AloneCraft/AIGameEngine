@@ -351,7 +351,7 @@ public sealed class UiBindingSpec {
         List<SyntaxTree>Trees=[CSharpSyntaxTree.ParseText(Usings,Options),CSharpSyntaxTree.ParseText(Game,Options),CSharpSyntaxTree.ParseText(Code,Options)];
         foreach(var Resource in Assembly.GetManifestResourceNames()){
             var File=Resource.Replace('\\','/');
-            if(!File.StartsWith("Entities/",StringComparison.Ordinal)&&!IsWanted(File,Folders)){ continue; }
+            if(!IsWanted(File,Folders)){ continue; }
             using StreamReader Reader=new(Assembly.GetManifestResourceStream(Resource)!);
             Trees.Add(CSharpSyntaxTree.ParseText(Reader.ReadToEnd(),Options,File));
         }

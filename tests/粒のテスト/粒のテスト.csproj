@@ -27,7 +27,6 @@
     <Using Include="CSharpGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\..\src\Entities\*.cs" Exclude="..\..\src\Entities\SpatialPartitioning.cs;..\..\src\Entities\SpatialWorld.cs;..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Runtime\Effects\*.cs" Link="Effects\%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Runtime\Physics\GravityQuery.cs" Link="Effects\%(Filename)%(Extension)" />
     <Compile Include="..\..\plugins\Smoke\Runtime\*.cs" Link="Smoke\%(Filename)%(Extension)" />
@@ -40,6 +39,7 @@
     <Compile Include="..\..\src\Runtime\Portable\PortableEffects.cs;..\..\src\Runtime\Browser\BrowserEffects.cs;..\..\src\Runtime\Android\AndroidEffects.cs" Link="Effects\%(Filename)%(Extension)" />
     <EmbeddedResource Include="道具\effects.html;..\..\src\Runtime\Browser\wwwroot\effects.js;..\..\src\Runtime\Browser\wwwroot\effects.wgsl" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Entities\Entities.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />

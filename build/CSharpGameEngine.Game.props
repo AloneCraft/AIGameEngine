@@ -95,11 +95,6 @@
   <Import Project="$(CgeEngineSourceRoot)Runtime\Runtime.projitems" Label="Shared" />
 
   <ItemGroup>
-    <!-- World/Stateはpartial structで、GameSystemGeneratorが同じコンパイル内で完成させる(ADR-0033)。 -->
-    <Compile Include="$(CgeEngineSourceRoot)Entities\*.cs" Link="Entities\%(Filename)%(Extension)" />
-    <!-- Windows.dll carries these two attributes; on Android (ADR-0101), which does not reference it, the game compiles them. -->
-    <Compile Remove="$(CgeEngineSourceRoot)Entities\SceneComponentIconAttribute.cs" Condition="'$(CgePlatform)' == 'Windows'" />
-    <Compile Remove="$(CgeEngineSourceRoot)Entities\SceneComponentOrderAttribute.cs" Condition="'$(CgePlatform)' == 'Windows'" />
     <Compile Remove="Generated\**\*.cs" />
     <!-- ADR-0070: scene documents are the *.json files under Scenes (SceneFiles), compiled to C# by
          GameSystemGenerator in the same build. The generator finds them with ProjectDir. -->
@@ -125,6 +120,7 @@
 
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Source'">
     <ProjectReference Include="$(CgeEngineSourceRoot)Contracts\Contracts.csproj" />
+    <ProjectReference Include="$(CgeEngineSourceRoot)Entities\Entities.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Windows\Windows.csproj" Condition="'$(CgePlatform)' == 'Windows'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Engine\Engine.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Execution\Execution.csproj" />

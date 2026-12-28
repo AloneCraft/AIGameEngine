@@ -82,13 +82,12 @@ public sealed class ParallelSystemSpec {
     }
 
     private sealed class ParallelLoop:IDisposable {
-        private readonly WorldOwner Owner=new();
         private GeneratedSystemSet Systems;
         private State State;
-        internal ref World World=>ref this.State.World;
+        internal World World=>this.State.World;
 
         internal ParallelLoop(RowScheduler Scheduler){
-            this.State=this.Owner.CreateState();
+            this.State=new State(new World());
             this.State.Enabled=true;
             this.Systems.ParallelRows=Scheduler;
         }
@@ -98,7 +97,6 @@ public sealed class ParallelSystemSpec {
 
         public void Dispose(){
             this.Systems.ParallelRows?.Dispose();
-            this.Owner.Dispose();
         }
     }
 }

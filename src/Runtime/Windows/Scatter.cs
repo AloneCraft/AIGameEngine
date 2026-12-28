@@ -89,7 +89,7 @@ public sealed class ScatterField {
         if(this.Owners.TryGetValue(Entity,out var Held)){
             if(Held.Look==Look){ return Held.Handle; }
             this.Return(Held.Look,Held.Handle,Meshes);
-            State.World.DestroyDeferred(Held.Drawn,ref State);
+            State.World.DestroyDeferred(Held.Drawn);
         }
         if(!this.Free.TryGetValue(Look,out var Pool)||!Pool.TryPop(out var Handle)){ Handle=Meshes.Add(ScatterShapes.Mesh(Look.Kind,Look.Capacity),ScatterShapes.Material(Look.Kind,Look.Color,Look.Trunk)); }
         var Drawn=State.World.CreateDeferred(new Transform { Frame=Frame },new Parent { Value=Entity },new InstancedMesh { Handle=Handle });
@@ -110,7 +110,7 @@ public sealed class ScatterField {
         foreach(var Entity in Gone){
             this.Owners.Remove(Entity,out var Held);
             this.Return(Held.Look,Held.Handle,Meshes);
-            State.World.DestroyDeferred(Held.Drawn,ref State);
+            State.World.DestroyDeferred(Held.Drawn);
         }
     }
     private void Return(Look Look,int Handle,InstancedMeshes Meshes){

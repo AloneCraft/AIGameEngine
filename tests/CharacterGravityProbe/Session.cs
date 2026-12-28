@@ -46,7 +46,7 @@ internal sealed class Session:IDisposable {
         Heard.Steps=0;
         Heard.Impact=0;
     }
-    internal ref World World=>ref this.Host.World;
+    internal World World=>this.Host.World;
     internal DeterministicPhysicsWorld Physics=>this.Host.Physics.Active.MutableWorld;
     /// <summary>1 ティック進めてから、カメラを置く。</summary>
     internal void Step(){

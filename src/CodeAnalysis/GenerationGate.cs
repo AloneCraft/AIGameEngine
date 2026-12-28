@@ -44,10 +44,28 @@ internal readonly struct GenerationGate(
     internal readonly bool HasBrowserHost=HasBrowserHost;
     internal const string BrowserHostMetadataName="CSharpGameEngine.Runtime.Browser.BrowserGame";
     internal const string AndroidHostMetadataName="CSharpGameEngine.Runtime.Android.AndroidGameHost";
-    internal static GenerationGate FromCompilation(Compilation Compilation,CancellationToken CancellationToken){
+    internal static GenerationGate FromCompilation(Compilation Compilation,Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions?GlobalOptions,CancellationToken CancellationToken){
         var RuntimeMarker=Compilation.GetTypeByMetadataName(GameSystemAnalyzer.SystemInterfaceMetadataName);
+        var SystemAssemblyAttribute=Compilation.GetTypeByMetadataName(ExternalSystemCollector.SystemAssemblyAttributeMetadataName);
+        var IsMarkedLibrary=SystemAssemblyAttribute is not null&&Compilation.Assembly.GetAttributes().Any(Attribute=>
+            SymbolEqualityComparer.Default.Equals(Attribute.AttributeClass,SystemAssemblyAttribute));
+        var IsEntitiesLibrary=RuntimeMarker is not null
+            &&SymbolEqualityComparer.Default.Equals(RuntimeMarker.ContainingAssembly,Compilation.Assembly)
+            &&string.Equals(Compilation.AssemblyName,"Entities",StringComparison.Ordinal);
+        string?GenerateOption=null;
+        GlobalOptions?.TryGetValue("build_property.CgeGenerateEcs",out GenerateOption);
+        string?EngineAssemblyOption=null;
+        GlobalOptions?.TryGetValue("build_property.CgeEngineAssembly",out EngineAssemblyOption);
+        string?GameProjectOption=null;
+        GlobalOptions?.TryGetValue("build_property.CgeGameProject",out GameProjectOption);
+        var ExplicitlyDisabled=string.Equals(GenerateOption,"false",StringComparison.OrdinalIgnoreCase);
+        var ExplicitlyEnabled=string.Equals(GenerateOption,"true",StringComparison.OrdinalIgnoreCase);
+        var IsNonGameEngineAssembly=string.Equals(EngineAssemblyOption,"true",StringComparison.OrdinalIgnoreCase)
+            &&!string.Equals(GameProjectOption,"true",StringComparison.OrdinalIgnoreCase)
+            &&!ExplicitlyEnabled;
+        var HasRuntimeMarker=RuntimeMarker is not null&&!IsMarkedLibrary&&!IsEntitiesLibrary&&!ExplicitlyDisabled&&!IsNonGameEngineAssembly;
         return new GenerationGate(
-            RuntimeMarker is not null&&SymbolEqualityComparer.Default.Equals(RuntimeMarker.ContainingAssembly,Compilation.Assembly),
+            HasRuntimeMarker,
             Compilation.Options.OutputKind,
             Compilation.GetEntryPoint(CancellationToken) is not null,
             Compilation.GetTypeByMetadataName("CSharpGameEngine.World.IWorldCellActivationSink") is not null,
@@ -56,8 +74,7 @@ internal readonly struct GenerationGate(
                 &&Compilation.GetTypeByMetadataName("CSharpGameEngine.Runtime.Simulation.SimulationCacheIdentity") is not null,
             Compilation.GetTypeByMetadataName("CSharpGameEngine.Entities.ISpawnableScene") is not null,
             Compilation.GetTypeByMetadataName(AndroidHostMetadataName) is not null,
-            Compilation.GetTypeByMetadataName(BrowserHostMetadataName) is { } Browser
-                &&SymbolEqualityComparer.Default.Equals(Browser.ContainingAssembly,Compilation.Assembly));
+            Compilation.GetTypeByMetadataName(BrowserHostMetadataName) is not null);
     }
 
     public bool Equals(GenerationGate Other){

@@ -6,43 +6,32 @@ using CSharpGameEngine.SceneAnalysis.Json;
 namespace CSharpGameEngine.EditorPreview.Host;
 
 /// <summary>
-/// ADR-0070 B1：プレビューセッションは、ゲーム自身のランタイムを通してビルド済みゲームのワールドを表示する。ゲームアセンブリは独自のアンロード可能コンテキスト（<see cref="GameAssemblies"/>）に読み込むため、その静的データ（コンテンツルート、ランタイムビュー）はこのセッションに属し、次回のビルド時には新しく読み込まれる。ゲームが生成した <c>GeneratedEditorPreviewBridge</c> がワールドをインスタンス化し、Designer のカメラから Scene ビューのサーフェスへ Presentation システムを実行する。
+/// ADR-0070 B1：プレビューセッションは、ゲーム自身のランタイムを通してビルド済みゲームのワールドを表示する。ゲームアセンブリは独自のアンロード可能コンテキスト（<see cref="GameAssemblies"/>）に読み込むため、その静的データ（コンテンツルート、ランタイムビュー）はこのセッションに属し、次回のビルド時には新しく読み込まれる。ゲームが生成した <c>GeneratedEditorPreviewBridge</c> から <see cref="IRuntimePreviewBridge"/> を 1 回だけ取得し、型安全に操作する。
 /// <para>
 /// M0096 (ADR-0047)：同じブリッジは、編集済みシーンの第 2 のワールドであるエディターワールドも実行する。<c>[ExecuteInEditor(Realtime=true)]</c> システムは Spatial と Physics のデバッグオーバーレイ用に 15 Hz で tick する。tick と各要求は 1 つのロック内で実行されるため、ブリッジで 2 つの呼び出しが同時に実行されることはない。
 /// </para>
 /// </summary>
 public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     private const string BridgeTypeName="CSharpGameEngine.Generated.GeneratedEditorPreviewBridge";
+    private const string TransformTypeName="CSharpGameEngine.Entities.Transform";
     private readonly GameAssemblies Context;
-    private readonly MethodInfo RenderMethod;
-    private readonly MethodInfo ResizeMethod;
-    private readonly MethodInfo CaptureMethod;
-    private readonly MethodInfo ShutdownMethod;
-    private readonly MethodInfo NodeCountMethod;
-    private readonly MethodInfo SetComponentMethod;
-    private readonly Func<string,object>ParseLogicalScalar;
-    private readonly MethodInfo OverlayMethod;
-    private readonly MethodInfo SelectionMethod;
+    private readonly IRuntimePreviewBridge Bridge;
     private readonly RenderPreviewImage?Image;
-    private readonly MethodInfo?EffectsMethod;
-    private readonly MethodInfo?TakeImageAgeMethod;
+    private readonly bool UseImageOutput;
     private RenderPreviewEffects Effects=RenderPreviewEffects.All;
     private (int Width,int Height)Size;
-    private const string TransformTypeName="CSharpGameEngine.Entities.Transform";
     private Dictionary<string,int>NodeIndexByPath=new(StringComparer.Ordinal){ ["(root)"]=0 };
     /// <summary>最後に適用したドキュメントとそのノードの先行順リスト。ドラッグ時の Transform 上書きの基準となる。</summary>
     private string DocumentText=string.Empty;
     private SceneJsonValue[]DocumentNodes=[];
-    /// <summary>ドキュメントの角度が回転数であるかどうか（スキーマ バージョン 2、ADR-0074）。上書き後も他メンバーのテキストを維持する。</summary>
     private float[]OverlayTriangles=[];
     private float[]OverlayLines=[];
     private int[]Selection=[];
     private RenderPreviewCamera Camera;
     private bool Disposed;
     private readonly object Gate=new();
-    private MethodInfo?EditorShutdownMethod;
-    private MethodInfo?EditorTickMethod;
-    private MethodInfo?EditorSpatialWorldIdMethod;
+    private bool EditorWorldStarted;
+    private bool EditorWorldActive;
     private Timer?EditorTimer;
     private long EditorTicks;
     /// <summary>ADR-0047：エディターワールドのリアルタイムシステムは 15 Hz で tick する。</summary>
@@ -54,43 +43,39 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     /// <summary>エディターワールドが実行した 15 Hz の tick 数。</summary>
     public long EditorWorldTicks=>Interlocked.Read(ref this.EditorTicks);
 
-    public Guid EditorSpatialWorldId{
+    public Guid EditorSpatialWorldId {
         get {
             lock(this.Gate){
-                return !this.Disposed&&this.EditorSpatialWorldIdMethod is { }Method&&Invoke(Method,[]) is Guid Id?Id:Guid.Empty;
+                if(!this.Disposed&&this.EditorWorldStarted){
+                    return this.Bridge.EditorSpatialWorldId();
+                }
+                return Guid.Empty;
             }
         }
     }
 
     private RenderPreviewRuntimeSession(
-        GameAssemblies Context,MethodInfo RenderMethod,MethodInfo ResizeMethod,MethodInfo CaptureMethod,
-        MethodInfo ShutdownMethod,MethodInfo NodeCountMethod,MethodInfo SetComponentMethod,MethodInfo OverlayMethod,
-        MethodInfo SelectionMethod,RenderPreviewCamera Camera,Func<string,object>ParseLogicalScalar,
-        RenderPreviewImage?Image,MethodInfo?EffectsMethod,MethodInfo?TakeImageAgeMethod,(int Width,int Height)Size){
-        this.Image=Image;
-        this.EffectsMethod=EffectsMethod;
-        this.TakeImageAgeMethod=TakeImageAgeMethod;
-        this.Size=Size;
+        GameAssemblies Context,
+        IRuntimePreviewBridge Bridge,
+        RenderPreviewCamera Camera,
+        RenderPreviewImage?Image,
+        bool UseImageOutput,
+        (int Width,int Height)Size){
         this.Context=Context;
-        this.RenderMethod=RenderMethod;
-        this.ResizeMethod=ResizeMethod;
-        this.CaptureMethod=CaptureMethod;
-        this.ShutdownMethod=ShutdownMethod;
-        this.NodeCountMethod=NodeCountMethod;
-        this.SetComponentMethod=SetComponentMethod;
-        this.ParseLogicalScalar=ParseLogicalScalar;
-        this.OverlayMethod=OverlayMethod;
-        this.SelectionMethod=SelectionMethod;
+        this.Bridge=Bridge;
         this.Camera=Camera;
+        this.Image=Image;
+        this.UseImageOutput=UseImageOutput;
+        this.Size=Size;
     }
 
     public uint DeviceGeneration=>1u;
-    public ulong CompletedFence{get;private set;}
-    public string LastFrameHash{get;private set;}=string.Empty;
+    public ulong CompletedFence { get;private set; }
+    public string LastFrameHash { get;private set; }=string.Empty;
     public RenderPreviewCameraDiagnostics[]CameraPreviewDiagnostics=>[];
-    public bool BuildRequired{get;private set;}
-    public (int Width,int Height)ImageSize{get;private set;}
-    public int ImageAge{get;private set;}
+    public bool BuildRequired { get;private set; }
+    public (int Width,int Height)ImageSize { get;private set; }
+    public int ImageAge { get;private set; }
 
     /// <summary><paramref name="Request"/> のランタイムビューを開く。要求にはそのビューを含める必要がある（<see cref="RenderPreviewHostRequest.RuntimeView"/> を参照）。</summary>
     public static RenderPreviewRuntimeSession Open(RenderPreviewHostRequest Request){
@@ -99,39 +84,41 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         if(Error is not null){ throw new ArgumentException(Error,nameof(Request)); }
         return OpenUnchecked(Request);
     }
+
     /// <summary>シーンの名前が空なら、ゲームが最初に始めるシーンだけを開く。</summary>
     internal static RenderPreviewRuntimeSession OpenUnchecked(RenderPreviewHostRequest Request){
         RenderPreviewRuntimeView View=Request.RuntimeView
             ??throw new ArgumentException("The request does not ask for a runtime view.",nameof(Request));
         string AssemblyPath=Path.GetFullPath(View.AssemblyPath);
-        string ContentDirectory=Path.GetFullPath(string.IsNullOrWhiteSpace(View.ContentDirectory)
-            ?Path.GetDirectoryName(AssemblyPath)!
-            :View.ContentDirectory);
+        string ContentDirectory;
+        if(string.IsNullOrWhiteSpace(View.ContentDirectory)){
+            ContentDirectory=Path.GetFullPath(Path.GetDirectoryName(AssemblyPath)!);
+        }else{
+            ContentDirectory=Path.GetFullPath(View.ContentDirectory);
+        }
         GameAssemblies Context=GameAssemblies.Load(View,AssemblyPath);
         RenderPreviewImage?Image=null;
         try {
-            Type Bridge=Context.Game.GetType(BridgeTypeName,throwOnError:false)
-                ??throw new InvalidOperationException("The game build has no Scene Designer runtime view; build it with this engine version.");
-            MethodInfo Find(string Name)=>Bridge.GetMethod(Name,BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public)
-                ??throw new InvalidOperationException($"The game build's runtime view has no {Name}; build it with this engine version.");
-            MethodInfo Initialize=Find("InitializeRuntimeView");
+            IRuntimePreviewBridge Bridge=CreateBridge(Context);
+            if(!Bridge.HasRuntimeView){
+                throw new InvalidOperationException("The game build has no EngineHost runtime view; build it with this engine version.");
+            }
             GraphicsKeeper.Keep(View.UseWarp);
             var ToImage=View.ImageName.Length>0;
             if(ToImage){ Image=new RenderPreviewImage(View.ImageName,Request.Width,Request.Height); }
-            RenderPreviewRuntimeSession Session=new(
-                Context,Find("RenderRuntimeView"),Find("ResizeRuntimeView"),Find("CaptureRuntimeView"),Find("ShutdownRuntimeView"),
-                Find("RuntimeViewNodeCount"),Find("TrySetRuntimeViewComponent"),Find("SetRuntimeViewOverlay"),
-                Find("SetRuntimeViewSelection"),Request.Scene!.Camera!,Find("ParseRuntimeLogicalScalar").CreateDelegate<Func<string,object>>(),
-                Image,ToImage?Find("SetRuntimeViewEffects"):null,ToImage?Find("TakeRuntimeViewImageAge"):null,(Request.Width,Request.Height));
-            var SetImage=ToImage?Find("SetRuntimeViewImage"):null;
-            // false の結果はゲームのホストをすでに解放済みであり、アンロードする対象はコンテキストだけである。
-            var SceneName=View.SceneName.Length>0?View.SceneName:null;
-            if(Invoke(Initialize,[SceneName,ContentDirectory,Image?.Handle??(nint)Request.SurfaceHandle,Request.Width,Request.Height,View.UseWarp]) is not true){
+            RenderPreviewRuntimeSession Session=new(Context,Bridge,Request.Scene!.Camera!,Image,ToImage,(Request.Width,Request.Height));
+            string?SceneName=null;
+            if(View.SceneName.Length>0){ SceneName=View.SceneName; }
+            nint Surface;
+            if(Image is not null){ Surface=Image.Handle; }else{ Surface=(nint)Request.SurfaceHandle; }
+            if(!Bridge.InitializeRuntimeView(SceneName,ContentDirectory,Surface,Request.Width,Request.Height,View.UseWarp)){
                 throw new InvalidOperationException($"The game build does not contain the scene '{View.SceneName}'; build the project to show it.");
             }
-            if(SetImage is not null){ Invoke(SetImage,[Image!.Pixels,RenderPreviewImage.Capacity]); }
+            if(ToImage&&Image is not null){
+                Bridge.SetRuntimeViewImage(Image.Pixels,RenderPreviewImage.Capacity);
+            }
             if(Request.SceneJson.Length>0){ Session.ApplySceneDocument(Request.SceneJson); }
-            if(SceneName is not null){ Session.StartEditorWorld(Bridge,SceneName); }
+            if(SceneName is not null){ Session.StartEditorWorld(SceneName); }
             return Session;
         } catch {
             Image?.Dispose();
@@ -140,25 +127,34 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         }
     }
 
+    private static IRuntimePreviewBridge CreateBridge(GameAssemblies Context){
+        Type BridgeType=Context.Game.GetType(BridgeTypeName,throwOnError:false)
+            ??throw new InvalidOperationException("The game build has no Scene Designer runtime view; build it with this engine version.");
+        MethodInfo Factory=BridgeType.GetMethod("CreateBridge",BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public)
+            ??throw new InvalidOperationException("The game build's runtime view has no CreateBridge; build it with this engine version.");
+        try {
+            if(Factory.Invoke(null,null) is IRuntimePreviewBridge Bridge){
+                return Bridge;
+            }
+            throw new InvalidOperationException("The game build's runtime view returned an incompatible bridge contract.");
+        } catch(TargetInvocationException Error)when(Error.InnerException is not null){
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(Error.InnerException).Throw();
+            throw;
+        }
+    }
+
     /// <summary>
     /// <paramref name="SceneName"/> のエディターワールドを開始する。失敗した場合はワールドなしでビューを動かし続ける。オーバーレイはデータ元を失うが、画像表示には影響しない。
     /// </summary>
-    private void StartEditorWorld(Type Bridge,string?SceneName){
-        const BindingFlags Static=BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public;
-        if(Bridge.GetMethod("Initialize",Static) is not { }Initialize
-            ||Bridge.GetMethod("TickRealtime",Static) is not { }Tick
-            ||Bridge.GetMethod("Shutdown",Static) is not { }Shutdown){
-            return;
-        }
+    private void StartEditorWorld(string?SceneName){
         try {
-            if(Invoke(Initialize,[SceneName]) is not true){ return; }
+            if(!this.Bridge.InitializeEditorWorld(SceneName)){ return; }
         } catch(Exception Error){
             Console.Error.WriteLine($"The editor world did not start: {Error.Message}");
             return;
         }
-        this.EditorTickMethod=Tick;
-        this.EditorShutdownMethod=Shutdown;
-        this.EditorSpatialWorldIdMethod=Bridge.GetMethod("EditorSpatialWorldId",Static);
+        this.EditorWorldStarted=true;
+        this.EditorWorldActive=true;
         this.EditorTimer=new Timer(this.TickEditorWorld,null,EditorTickPeriod,EditorTickPeriod);
     }
 
@@ -166,16 +162,16 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         // Periodic callbacks must not occupy the pool while rendering awaits asynchronous content I/O.
         if(!Monitor.TryEnter(this.Gate)){ return; }
         try {
-            if(this.Disposed||this.EditorTickMethod is not { }Tick){ return; }
+            if(this.Disposed||!this.EditorWorldActive){ return; }
             try {
-                Invoke(Tick,[]);
+                this.Bridge.TickEditorWorldRealtime();
                 Interlocked.Increment(ref this.EditorTicks);
             } catch(Exception Error){
                 // 障害状態になったエディターワールドは tick を停止するが、ビューは動作を続ける。
                 Console.Error.WriteLine($"The editor world stopped: {Error.Message}");
-                this.EditorTickMethod=null;
+                this.EditorWorldActive=false;
             }
-        }finally{ Monitor.Exit(this.Gate); }
+        } finally { Monitor.Exit(this.Gate); }
     }
 
     /// <summary>
@@ -197,10 +193,12 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         } catch(SceneJsonException){
             return;
         }
-        this.NodeIndexByPath=NodePaths(Nodes.Length>0?Nodes[0]:null);
+        SceneJsonValue?RootNode=null;
+        if(Nodes.Length>0){ RootNode=Nodes[0]; }
+        this.NodeIndexByPath=NodePaths(RootNode);
         this.DocumentText=SceneJson;
         this.DocumentNodes=Nodes;
-        var Stale=Nodes.Length!=(int)Invoke(this.NodeCountMethod,[])!;
+        var Stale=Nodes.Length!=this.Bridge.RuntimeViewNodeCount();
         for(var Index=0;Index<Nodes.Length&&!Stale;Index++){
             foreach(var Component in Nodes[Index].Get("components")?.Items??[]){
                 var TypeName=Component.Get("type")?.Text??string.Empty;
@@ -210,12 +208,12 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
                 }
                 object Value;
                 try {
-                    Value=SceneJsonRuntimeValues.Component(Type,Component.Get("members")??SceneJsonReader.Parse("{}"),Type.Name,this.ParseLogicalScalar);
+                    Value=SceneJsonRuntimeValues.Component(Type,Component.Get("members")??SceneJsonReader.Parse("{}"),Type.Name,this.Bridge.ParseRuntimeLogicalScalar);
                 } catch(InvalidOperationException){
                     // ジェネレーターはドキュメントのエラーを報告する。ビューは最後に正常だった値を維持する。
                     continue;
                 }
-                if(Invoke(this.SetComponentMethod,[Index,Value]) is not true){
+                if(!this.Bridge.TrySetRuntimeViewComponent(Index,Value)){
                     Stale=true;
                     break;
                 }
@@ -231,10 +229,15 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     private static Dictionary<string,int>NodePaths(SceneJsonValue?Root){
         Dictionary<string,int>Paths=new(StringComparer.Ordinal);
         void Visit(SceneJsonValue Node,string Path){
-            Paths[Path.Length==0?"(root)":Path]=Paths.Count;
+            string Key;
+            if(Path.Length==0){ Key="(root)"; }else{ Key=Path; }
+            Paths[Key]=Paths.Count;
             var Children=Node.Get("children")?.Items??[];
             for(var Index=0;Index<Children.Count;Index++){
-                Visit(Children[Index],Path.Length==0?Index.ToString(System.Globalization.CultureInfo.InvariantCulture):Path+"/"+Index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                string ChildPath;
+                if(Path.Length==0){ ChildPath=Index.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+                else{ ChildPath=Path+"/"+Index.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+                Visit(Children[Index],ChildPath);
             }
         }
         if(Root is not null){ Visit(Root,string.Empty); }
@@ -261,12 +264,13 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         this.Effects=Frame.Effects;
         this.OverlayTriangles=CameraRelative(Frame.OverlayTriangles,this.Camera.Position);
         this.OverlayLines=CameraRelative(Frame.OverlayLines,this.Camera.Position);
-        this.Selection=[.. Frame.Objects
-            .Where(static Object=>Object.SelectionWeight>0f)
-            .Select(Object=>this.NodeIndexByPath.TryGetValue(Object.ObjectId,out var Index)?Index:-1)
-            .Where(static Index=>Index>=0)
-            .Distinct()
-            .Order()];
+        List<int>SelectedIndices=[];
+        foreach(var Object in Frame.Objects){
+            if(Object.SelectionWeight>0f&&this.NodeIndexByPath.TryGetValue(Object.ObjectId,out var Index)&&Index>=0){
+                SelectedIndices.Add(Index);
+            }
+        }
+        this.Selection=[.. SelectedIndices.Distinct().Order()];
         this.ApplyTransformOverrides(Frame.TransformOverrides??[]);
         this.LastFrameHash=string.Empty;
     }
@@ -283,11 +287,11 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
             if(Component is null){ continue; }
             object Value;
             try {
-                Value=SceneJsonRuntimeValues.Component(Type,this.OverriddenMembers(Component.Get("members"),Override),Type.Name,this.ParseLogicalScalar);
+                Value=SceneJsonRuntimeValues.Component(Type,this.OverriddenMembers(Component.Get("members"),Override),Type.Name,this.Bridge.ParseRuntimeLogicalScalar);
             } catch(Exception Error)when(Error is InvalidOperationException or SceneJsonException){
                 continue;
             }
-            Invoke(this.SetComponentMethod,[Index,Value]);
+            this.Bridge.TrySetRuntimeViewComponent(Index,Value);
         }
     }
 
@@ -322,7 +326,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
             if(this.Image is not null&&(long)Width*Height>RenderPreviewHostProtocol.MaximumImagePixels){
                 throw new ArgumentOutOfRangeException(nameof(Width),"The preview image is too large.");
             }
-            Invoke(this.ResizeMethod,[Width,Height]);
+            this.Bridge.ResizeRuntimeView(Width,Height);
             this.Size=(Width,Height);
             this.ImageSize=default;
             this.LastFrameHash=string.Empty;
@@ -337,24 +341,29 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         RenderPreviewCamera Camera=this.Camera;
         // レベルの読み込み前（最初のフレーム）にはレンダラーがまだない。次のフレームで表示される。
-        Invoke(this.OverlayMethod,[this.OverlayTriangles,this.OverlayLines]);
-        Invoke(this.SelectionMethod,[this.Selection]);
-        if(this.EffectsMethod is { }SetEffects){ Invoke(SetEffects,[(int)this.Effects]); }
-        if(Invoke(this.RenderMethod,[
+        this.Bridge.SetRuntimeViewOverlay(this.OverlayTriangles,this.OverlayLines);
+        this.Bridge.SetRuntimeViewSelection(this.Selection);
+        if(this.UseImageOutput){ this.Bridge.SetRuntimeViewEffects((int)this.Effects); }
+        if(!this.Bridge.RenderRuntimeView(
             Camera.Position[0],Camera.Position[1],Camera.Position[2],
             Camera.Rotation[0],Camera.Rotation[1],Camera.Rotation[2],Camera.Rotation[3],
-            Camera.FovYRadians,Camera.NearZ,Camera.FarZ]) is not true){
+            Camera.FovYRadians,Camera.NearZ,Camera.FarZ)){
             throw new InvalidOperationException("The game's runtime view stopped.");
         }
         this.CompletedFence++;
-        if(this.TakeImageAgeMethod is { }TakeImageAge){
-            var Age=(int)Invoke(TakeImageAge,[])!;
-            (this.ImageSize,this.ImageAge)=Age>=0?(this.Size,Age):(default,0);
+        if(this.UseImageOutput){
+            var Age=this.Bridge.TakeRuntimeViewImageAge();
+            if(Age>=0){
+                this.ImageSize=this.Size;
+                this.ImageAge=Age;
+            }else{
+                this.ImageSize=default;
+                this.ImageAge=0;
+            }
         }
         if(CaptureForVerification){
-            object Frame=Invoke(this.CaptureMethod,[])
+            byte[]Pixels=this.Bridge.CaptureRuntimeViewPixels()
                 ??throw new InvalidOperationException("The game's runtime view has no level to capture.");
-            byte[]Pixels=(byte[])Frame.GetType().GetProperty("Pixels")!.GetValue(Frame)!;
             this.LastFrameHash=Convert.ToHexString(SHA256.HashData(Pixels));
         }
     }
@@ -363,6 +372,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         lock(this.Gate){
             if(this.Disposed){ return; }
             this.Disposed=true;
+            this.EditorWorldActive=false;
         }
         // 実行中の tick が終わるのを待つ。Disposed フラグが次の tick を停止する。
         using(var Stopped=new ManualResetEvent(false)){
@@ -370,25 +380,14 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         }
         lock(this.Gate){
             try {
-                if(this.EditorShutdownMethod is { }EditorShutdown){
-                    try { Invoke(EditorShutdown,[]); } catch(Exception Error){ Console.Error.WriteLine($"The editor world did not shut down: {Error.Message}"); }
+                if(this.EditorWorldStarted){
+                    try { this.Bridge.ShutdownEditorWorld(); } catch(Exception Error){ Console.Error.WriteLine($"The editor world did not shut down: {Error.Message}"); }
                 }
-                Invoke(this.ShutdownMethod,[]);
-            }
-            finally {
+                this.Bridge.ShutdownRuntimeView();
+            } finally {
                 this.Image?.Dispose();
                 this.Context.Unload();
             }
-        }
-    }
-
-    /// <summary>Designer にメッセージを表示できるよう、ゲームコード自身の例外をラップ解除する。</summary>
-    private static object?Invoke(MethodInfo Method,object?[]Arguments){
-        try {
-            return Method.Invoke(null,Arguments);
-        } catch(TargetInvocationException Error)when(Error.InnerException is not null){
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(Error.InnerException).Throw();
-            throw;
         }
     }
 }

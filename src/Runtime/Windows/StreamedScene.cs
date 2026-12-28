@@ -45,7 +45,7 @@ public struct StreamedSceneLoad {
 /// <summary>場面の名前と、読み込んだ物の対応。System の引数に <c>SceneStreaming Streaming</c> と書く。</summary>
 [EngineService]
 public sealed class SceneStreaming {
-    private delegate SceneInstance Place(ref CSharpGameEngine.Entities.World World,Logical.Vector3 Position);
+    private delegate SceneInstance Place(CSharpGameEngine.Entities.World World,Logical.Vector3 Position);
     private readonly Dictionary<string,Place>Scenes=new(StringComparer.Ordinal);
     /// <summary>このフレームの <see cref="StreamedSceneLoad"/> を、印の Entity から引く表。正本は ECS にあり、毎フレーム作り直す。</summary>
     private readonly Dictionary<Entity,(SceneInstance Instance,Entity Record,bool Seen)>Loaded=[];
@@ -57,7 +57,7 @@ public sealed class SceneStreaming {
     /// <summary>今、読み込まれている場面の数。</summary>
     public int LoadedCount=>this.Loaded.Count;
     /// <summary>場面 <typeparamref name="TScene"/> を <paramref name="Name"/> で読み込めるようにする。</summary>
-    public void Register<TScene>(string Name)where TScene:ISpawnableScene=>this.Scenes[Name]=static(ref CSharpGameEngine.Entities.World World,Logical.Vector3 Position)=>TScene.InstantiateDeferredAt(ref World,Position);
+    public void Register<TScene>(string Name)where TScene:ISpawnableScene=>this.Scenes[Name]=static(CSharpGameEngine.Entities.World World,Logical.Vector3 Position)=>TScene.InstantiateDeferredAt(World,Position);
     internal bool Knows(string Name)=>Name is not null&&this.Scenes.ContainsKey(Name);
     internal void Begin(){
         this.Loaded.Clear();
@@ -75,7 +75,7 @@ public sealed class SceneStreaming {
     }
     internal void Load(Entity Entity,string Name,Logical.Vector3 Position,ref State State){
         this.Started++;
-        var Instance=this.Scenes[Name](ref State.World,Position);
+        var Instance=this.Scenes[Name](State.World,Position);
         this.Loaded[Entity]=(Instance,State.World.CreateDeferred(new StreamedSceneLoad { Owner=Entity,Instance=Instance }),true);
     }
     internal void Unload(Entity Entity,ref State State){
@@ -88,14 +88,14 @@ public sealed class SceneStreaming {
         }
     }
     private static void Release(SceneInstance Instance,Entity Record,ref State State){
-        State.World.UnloadSceneDeferred(Instance,ref State);
-        State.World.DestroyDeferred(Record,ref State);
+        State.World.UnloadSceneDeferred(Instance);
+        State.World.DestroyDeferred(Record);
     }
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(Present))]
 internal struct SceneStreamingBegin:IWorldSystem {
-    public void Update(SceneStreaming Streaming,ref State State)=>Streaming.Begin();
+    public void Update(SceneStreaming Streaming)=>Streaming.Begin();
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SceneStreamingBegin))]

@@ -257,7 +257,7 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal ulong Tick=>this.State.FixedTick;
         private Entity Keep(Entity Entity){
             this.All.Add(Entity);

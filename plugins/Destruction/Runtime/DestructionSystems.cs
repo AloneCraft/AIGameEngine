@@ -200,18 +200,18 @@ internal struct DestructionReplayUpdate:ISystem {
 [SystemPhase(SystemPhase.FixedSimulation)]
 internal struct DestructionOrphans:ISystem {
     public void Update(Entity Entity,ref DestructiblePiece Piece,ref State State){
-        if(!State.World.IsAlive(Piece.Root)){ State.World.DestroyDeferred(Entity,ref State); }
+        if(!State.World.IsAlive(Piece.Root)){ State.World.DestroyDeferred(Entity); }
     }
     public void Update(Entity Entity,ref DestructibleFragment Fragment,ref State State){
-        if(!State.World.IsAlive(Fragment.Root)){ State.World.DestroyDeferred(Entity,ref State); }
+        if(!State.World.IsAlive(Fragment.Root)){ State.World.DestroyDeferred(Entity); }
     }
     public void Update(Entity Entity,in DestructibleFracture Fracture,ref State State){
-        if(!State.World.IsAlive(Fracture.Root)){ State.World.DestroyDeferred(Entity,ref State); }
+        if(!State.World.IsAlive(Fracture.Root)){ State.World.DestroyDeferred(Entity); }
     }
     public void Update(Entity Entity,in DestructionTouch Touch,ref State State){
-        if(!State.World.IsAlive(Touch.Character)||!State.World.IsAlive(Touch.Body)){ State.World.DestroyDeferred(Entity,ref State); }
+        if(!State.World.IsAlive(Touch.Character)||!State.World.IsAlive(Touch.Body)){ State.World.DestroyDeferred(Entity); }
     }
     public void Update(Entity Entity,in ForceFieldPush Push,ref State State){
-        if(!State.World.IsAlive(Push.Field)||!State.World.IsAlive(Push.Body)){ State.World.DestroyDeferred(Entity,ref State); }
+        if(!State.World.IsAlive(Push.Field)||!State.World.IsAlive(Push.Body)){ State.World.DestroyDeferred(Entity); }
     }
 }

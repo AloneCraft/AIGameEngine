@@ -59,7 +59,7 @@ public sealed class EffectServer {
     }
     public bool TryPose(Entity Entity,EcsWorld World,out EffectPose Pose){
         Pose=default;
-        if(RuntimeWorldTransform.TryResolveWorld(Entity,World,out FixedAffineTransform Found,out _)!=FixedTransformResolveStatus.Success){ return false; }
+        if(WorldTransform.TryResolveWorld(Entity,World,out FixedAffineTransform Found,out _)!=FixedTransformResolveStatus.Success){ return false; }
         static Vector3 Axis(LogicalScalar R,LogicalScalar U,LogicalScalar F){
             if(new Logical.Vector3(R,U,F).TryToSingle(out var Value)&&Value.LengthSquared()>1e-12f){ return Vector3.Normalize(Value); }
             return Vector3.Zero;

@@ -10,9 +10,9 @@ public interface ISpawnableScene:ISceneDefinition {
     /// System の中から安全な、構造変更キュー経由の生成。根ノードの位置を <paramref name="Position"/> に置き換える
     /// (回転と拡縮は Scene に書いた値のまま)。子ノードは根からの相対の位置になる。
     /// </summary>
-    static abstract SceneInstance InstantiateDeferredAt(ref World World,Logical.Vector3 Position);
+    static abstract SceneInstance InstantiateDeferredAt(World World,Logical.Vector3 Position);
     /// <summary>同じで、根ノードの回転も <paramref name="Rotation"/> に置き換える。</summary>
-    static abstract SceneInstance InstantiateDeferredAt(ref World World,Logical.Vector3 Position,LogicalQuaternion Rotation);
+    static abstract SceneInstance InstantiateDeferredAt(World World,Logical.Vector3 Position,LogicalQuaternion Rotation);
 }
 /// <summary>生成コードが根ノードの Transform を置き換えるための関数。Scene に書いた Transform を、実行時に渡された位置(と回転)で上書きする。</summary>
 public static class SceneSpawn {

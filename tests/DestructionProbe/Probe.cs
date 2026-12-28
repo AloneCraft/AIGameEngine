@@ -533,7 +533,7 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal DeterministicPhysicsWorld Physics=>(DeterministicPhysicsWorld)this.Host.Physics.World(ReferenceFrameId.Root);
         internal Breaker Service=>this.Held??throw new InvalidOperationException("まだ 1 フレームも進んでいない");
         internal int PieceCount { get;private set; }

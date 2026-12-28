@@ -14,9 +14,9 @@ internal static class GeneratedWorldCellActivationSinkEmitter {
             "#nullable enable",
             "namespace CSharpGameEngine.Generated;",
             "public sealed class GeneratedWorldCellActivationSink : global::CSharpGameEngine.World.IWorldCellActivationSink {",
-            "    private readonly global::CSharpGameEngine.Entities.WorldOwner Owner;",
-            "    public GeneratedWorldCellActivationSink(global::CSharpGameEngine.Entities.WorldOwner Owner) {",
-            "        this.Owner = Owner ?? throw new global::System.ArgumentNullException(nameof(Owner));",
+            "    private readonly global::CSharpGameEngine.Entities.World World;",
+            "    public GeneratedWorldCellActivationSink(global::CSharpGameEngine.Entities.World World) {",
+            "        this.World = World ?? throw new global::System.ArgumentNullException(nameof(World));",
             "    }",
             "    public static bool TryGetPayloadKey(string SceneTypeName, out global::CSharpGameEngine.Contracts.AssetKey Key) {",
             "        switch (SceneTypeName) {",
@@ -33,7 +33,7 @@ internal static class GeneratedWorldCellActivationSinkEmitter {
             "        if (LoadedCells is null) { Error = \"Loaded-cell set is required.\"; return false; }",
             "        var Payloads = new global::System.Collections.Generic.Dictionary<global::CSharpGameEngine.Contracts.WorldCellId, global::CSharpGameEngine.Contracts.AssetKey>();",
             "        var Attempted = new global::System.Collections.Generic.List<global::CSharpGameEngine.Contracts.WorldCellId>();",
-            "        ref global::CSharpGameEngine.Entities.World World = ref this.Owner.World;",
+            "        var World = this.World;",
             "        try {",
             "            foreach (global::CSharpGameEngine.Contracts.WorldCellId Cell in Transition.ToActivate) {",
             "                if (!LoadedCells.TryGetValue(Cell, out global::CSharpGameEngine.World.LoadedWorldCell? Loaded)) throw new global::System.IO.InvalidDataException(\"Activation cell has no loaded artifact set: \" + Cell);",
@@ -49,7 +49,7 @@ internal static class GeneratedWorldCellActivationSinkEmitter {
             "            }",
             "            foreach (global::CSharpGameEngine.Contracts.WorldCellId Cell in Transition.ToActivate) {",
             "                Attempted.Add(Cell);",
-            "                Instantiate(Payloads[Cell], ref World, Cell);",
+            "                Instantiate(Payloads[Cell], World, Cell);",
             "            }",
             "            foreach (global::CSharpGameEngine.Contracts.WorldCellId Cell in Transition.ToDeactivate) {",
             "                _ = World.UnloadCell(Cell);",
@@ -70,10 +70,10 @@ internal static class GeneratedWorldCellActivationSinkEmitter {
         Lines.AddRange([
             "        return false;",
             "    }",
-            "    private static void Instantiate(global::CSharpGameEngine.Contracts.AssetKey Payload, ref global::CSharpGameEngine.Entities.World World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {",
+            "    private static void Instantiate(global::CSharpGameEngine.Contracts.AssetKey Payload, global::CSharpGameEngine.Entities.World World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {",
         ]);
         foreach(var Scene in Scenes.OrderBy(static Scene=>Scene.ClassFullyQualifiedName,StringComparer.Ordinal)){
-            Lines.Add($"        if (Payload == global::{Scene.ClassFullyQualifiedName}.EntityPayload) {{ global::{Scene.ClassFullyQualifiedName}.InstantiateCell(ref World, Cell); return; }}");
+            Lines.Add($"        if (Payload == global::{Scene.ClassFullyQualifiedName}.EntityPayload) {{ global::{Scene.ClassFullyQualifiedName}.InstantiateCell(World, Cell); return; }}");
         }
         Lines.AddRange([
             "        throw new global::System.IO.InvalidDataException(\"Generated entity payload dispatch is missing.\");",

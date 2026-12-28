@@ -20,9 +20,9 @@ internal struct LifetimeExpire:ISystem {
         }
         var Scene=State.World.GetOwningScene(Entity);
         if(!Scene.IsNone&&State.World.GetSceneRoot(Scene)==Entity){
-            State.World.UnloadSceneDeferred(Scene,ref State);
+            State.World.UnloadSceneDeferred(Scene);
         } else {
-            State.World.DestroyDeferred(Entity,ref State);
+            State.World.DestroyDeferred(Entity);
         }
     }
 }

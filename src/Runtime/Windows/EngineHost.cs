@@ -54,7 +54,7 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
 #endif
 #endif
     private ReferenceFrameGraph FrameGraphStorage=new(ReferenceFrameId.Root);
-    private readonly WorldOwner WorldStorage=new();
+    private readonly EcsWorld WorldStorage=new();
     private readonly List<AudioSourceSnapshot>AudioSourcesStorage=[];
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
     /// <summary>ADR-0101 段階1：Android にはまだ音の出口が無い。ミキサーはどこにもつながず、鳴らす要求は捨てる。</summary>
@@ -71,7 +71,7 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     private readonly Dictionary<Entity,List<int>>RenderObjectsBySource=[];
     private (int MaterialIndex,LogicalScalar CellMeters)[]WorldGridMaterials=[];
     /// <summary>ADR-0078/M0105：レベル読み込み後、レンダラーのオブジェクトをEntitiesに同期させる。<see cref="LevelLoad"/>がレンダラーを構築するまではnull。</summary>
-    internal RenderRoster?Roster { get;set;}
+    internal RenderRoster?Roster { get;set; }
     private readonly RenderCameraPreview[]RadialObserverPreviews=new RenderCameraPreview[RenderCameraPreview.MaximumCount];
     private int RadialObserverPreviewCount;
     private bool RadialObserverPreviewsSubmitted;
@@ -91,7 +91,12 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     internal ReferenceFrameId PhysicsFrame=>this.Physics.Frame;
     internal bool HasCameraPose { get;private set; }
     public ReferenceFrameGraph ReferenceFrames=>this.FrameGraphStorage;
-    public ref EcsWorld World=>ref this.WorldStorage.World;
+    public EcsWorld World {
+        get {
+            ObjectDisposedException.ThrowIf(this.Disposed,this);
+            return this.WorldStorage;
+        }
+    }
 #if CGE_CONFIGURED_SIMULATION_RATE
     public FixedTickScheduler FixedTicks { get; }=new(SimulationBuildProfile.TickRate);
     private const int PhysicsSubsteps=SimulationBuildProfile.PhysicsSubsteps;
@@ -100,14 +105,15 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
     private const int PhysicsSubsteps=1;
 #endif
     public State CreateState(){
-        var State=this.WorldStorage.CreateState();
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        var State=new State(this.WorldStorage);
         State.SetSimulationTiming(0,this.FixedTicks.TickRate,SystemPhase.FixedSimulation);
         return State;
     }
 
     private void RequireOwnedState(ref State State){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(!System.Runtime.CompilerServices.Unsafe.AreSame(ref State.World,ref this.World)){
+        if(!ReferenceEquals(State.World,this.WorldStorage)){
             throw new ArgumentException("The state belongs to a different engine host.",nameof(State));
         }
     }
@@ -957,7 +963,6 @@ public sealed partial class EngineHost:IDisposable,IPhysicsHost {
                         this.HasAudioListener=false;
                         this.AudioSourcesStorage.Clear();
                         this.FixedTicks.Reset();
-                        this.WorldStorage.Dispose();
                     }
                 }
             }

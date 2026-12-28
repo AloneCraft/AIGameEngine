@@ -29,9 +29,9 @@ internal struct KillZUpdate:ISystem {
         Destroyed.Send(new PawnDestroyed { Source=Entity,Position=Transform.Position });
         var Scene=State.World.GetOwningScene(Entity);
         if(!Scene.IsNone&&State.World.GetSceneRoot(Scene)==Entity){
-            State.World.UnloadSceneDeferred(Scene,ref State);
+            State.World.UnloadSceneDeferred(Scene);
         } else {
-            State.World.DestroyDeferred(Entity,ref State);
+            State.World.DestroyDeferred(Entity);
         }
     }
 }

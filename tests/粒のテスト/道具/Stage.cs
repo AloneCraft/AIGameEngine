@@ -9,17 +9,16 @@ namespace CSharpGameEngine.Effects.Tests;
 internal sealed partial class Stage {
     /// <summary>30、60、120 のどれでも割り切れる、1 秒の数。</summary>
     private const int Second=240;
-    private readonly WorldOwner Owner=new();
     private State State;
     private GeneratedSystemSet Systems;
     private FixedTickScheduler Scheduler=new();
-    internal ref Entities.World World=>ref this.Owner.World;
+    internal Entities.World World=>this.State.World;
     /// <summary>このフレームに描画の側へ渡された仕事。</summary>
     internal List<EffectWork>Works { get; }=[];
     internal Logical.Vector3 Camera { get; set; }=Logical.Vector3.Zero;
 
     internal Stage(){
-        this.State=this.Owner.CreateState();
+        this.State=new State(new Entities.World());
         this.State.Enabled=true;
     }
     /// <summary>この速さの 1 フレームを進める。</summary>

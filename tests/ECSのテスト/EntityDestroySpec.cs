@@ -72,7 +72,7 @@ public sealed class EntityDestroySpec {
         var Current=World.Create(new Position { X=2f });
         Assert.False(World.TryGetComponent(Stale,out Position _));
         Assert.False(World.MoveArchetype(Stale,new Position { X=9f },new Velocity(),ref State));
-        Assert.False(World.DestroyDeferred(Stale,ref State));
+        Assert.False(World.DestroyDeferred(Stale));
         World.Destroy(Stale);
         Assert.True(World.IsAlive(Current));
         Assert.True(World.TryGetComponent(Current,out Position Position));
@@ -123,7 +123,7 @@ public sealed class EntityDestroySpec {
         State State=new(World){ Enabled=true };
         var Entity=World.Create(new Position());
 
-        World.DestroyDeferred(Entity,ref State);
+        World.DestroyDeferred(Entity);
 
         Assert.True(World.IsAlive(Entity));
 
@@ -138,7 +138,7 @@ public sealed class EntityDestroySpec {
         State State=new(World){ Enabled=true };
         var Entity=World.Create(new Position());
 
-        World.DestroyDeferred(Entity,ref State);
+        World.DestroyDeferred(Entity);
         World.PlaybackStructuralChanges(ref State);
         World.PlaybackStructuralChanges(ref State);
 
@@ -154,7 +154,7 @@ public sealed class EntityDestroySpec {
         var Entity=World.Create(new Position { X=1f });
 
         World.MoveArchetype(Entity,new Position { X=9f },new Velocity { X=1f },ref State);
-        World.DestroyDeferred(Entity,ref State);
+        World.DestroyDeferred(Entity);
         World.PlaybackStructuralChanges(ref State);
 
         Assert.False(World.IsAlive(Entity));
