@@ -73,10 +73,15 @@ public sealed class GpuComputes {
     internal void Submit(SurfaceTextures Textures){
         foreach(var Problem in this.Problems){ Textures.Report(Problem); }
         this.Problems.Clear();
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+        // 計算する先が無いので、ためずに捨てる。
+        this.Queue.Clear();
+#else
         if(this.Queue.Count==0||this.Host.Renderer is not{ }Renderer){ return; }
         foreach(var Asked in this.Queue){ this.Tasks.Add(Asked.Task??new GpuPicture(Asked.Storage!,Asked.From,Textures.CanvasTarget(Asked.Name,Asked.Width,Asked.Height))); }
         this.Queue.Clear();
         Renderer.RunCompute(CollectionsMarshal.AsSpan(this.Tasks));
         this.Tasks.Clear();
+#endif
     }
 }

@@ -43,6 +43,10 @@ public sealed class SurfaceCanvases {
     }
     /// <summary>頼まれた分を、レンダラーへ渡す。</summary>
     internal void Submit(SurfaceTextures Textures){
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+        // 描く先が無いので、ためずに捨てる。
+        this.Queue.Clear();
+#else
         if(this.Queue.Count==0||this.Host.Renderer is not{ }Renderer){ return; }
         foreach(var Asked in this.Queue){
             var Target=Textures.CanvasTarget(Asked.Name,Asked.Width,Asked.Height);
@@ -61,6 +65,7 @@ public sealed class SurfaceCanvases {
         this.Queue.Clear();
         Renderer.DrawCanvases(CollectionsMarshal.AsSpan(this.Draws));
         this.Draws.Clear();
+#endif
     }
     private StageMaterialProgramInputs?Inputs(string Material,string Name,RenderTextureResource Target,SurfaceTextures Textures){
         if(Textures.Slot(Material) is not{ }Surface){ return null; }

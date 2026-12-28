@@ -191,7 +191,7 @@
 | 自動の露出が測る画素の範囲 | 指定を使わず、暗い方から 10～90% に固定 |
 | 離れた床をつなぐ近道、鳴っている音の高さごとの強さ | ブラウザー向けの組み立てに入る。動かしては確かめていない |
 
-**注意（直していない不具合）**：`EngineHost.Canvases` の `Clear`、`Draw`、`Write` と、`EngineHost.Compute` の `Copy`、`Picture`、`Surfaces`、`Read` は、ブラウザー版と Android では頼んだ内容が捨てられずにたまり続けます。毎フレーム呼ぶゲームは、メモリを使い切ります。`Read` の結果も返りません。
+**注意**：ブラウザー版と Android では、`EngineHost.Canvases` と `EngineHost.Compute` に頼んだ内容は、何もせずに捨てます。`Read` の結果は返らないので、結果を待って先へ進むゲームは止まります。`Compute.Program` は `null` を返すので、`Run` に渡す前に確かめてください。
 
 ## 明かりの選び方
 
