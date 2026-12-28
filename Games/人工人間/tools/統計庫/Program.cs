@@ -243,6 +243,9 @@ string 確かめた原本(string 名){
 
 int 世界を取り込む(){
     foreach(var 名 in 帳.資料.Values.Where(static 一つ=>一つ.読み方=="世界").Select(static 一つ=>一つ.名)){ Console.WriteLine($"{名}: {世界.入れる(普段の所,名,世界.読む(名,確かめた原本(名)))} 個"); }
+    var 国たち=帳.開く("国の番号").行.Select(static 行=>行[0]).ToHashSet();
+    var (州の数,数えた,落ちた)=世界の州.入れる(普段の所,Path.Combine(保管().根,"格子の途中"),確かめた原本,国たち);
+    Console.WriteLine($"世界の州と県: {州の数} か所、数えた人 {数えた/1e6:F0} 百万人、どこにも入らなかった人 {落ちた/1e6:F2} 百万人");
     return 0;
 }
 

@@ -134,13 +134,13 @@ where k.年=問う年 and k.国<>'JPN';
 
 -- 1 つの地域の答え。番号でも名前でも聞ける。必ず 1 行以上を返し、答えられない時は、そのわけを段と方法に書く。
 create macro 必ず.答える(問う地域,問う年) as table
-with 全部 as(from 必ず.その年の日本(問う年) union all from 必ず.その年の世界(問う年)),
-合う as(select 地域コード from 必ず.地域の名 where 地域コード=問う地域 or 地域名=問う地域 or 地域コード='00000' and 問う地域 in('JPN','Japan','全国') union select 国 from 国の番号 where 国<>'JPN' and (国=問う地域 or 国名=問う地域) union select 'WLD' where 問う地域 in('WLD','World','世界','世界全体')),
+with 全部 as(from 必ず.その年の日本(問う年) union all from 必ず.その年の世界(問う年) union all from 必ず.その年の州(問う年)),
+合う as(select 地域コード from 必ず.地域の名 where 地域コード=問う地域 or 地域名=問う地域 or 地域コード='00000' and 問う地域 in('JPN','Japan','全国') union select 国 from 国の番号 where 国<>'JPN' and (国=問う地域 or 国名=問う地域) union select 記号 from 必ず.州 where 記号=問う地域 or 名=問う地域 or 英語名=問う地域 or 規格の記号=問う地域 union select 'WLD' where 問う地域 in('WLD','World','世界','世界全体')),
 出た as(select a.* from 全部 a join 合う using(地域コード))
 from 出た union all
 select 問う地域,問う地域,問う年::integer,'総数','総数',null,null,null,
     case when exists(from 封印した名 where 名=問う地域) then '封印している' when not exists(from 合う) then '地域が見つからない' else '材料がない' end,
-    case when exists(from 封印した名 where 名=問う地域) then '最後の採点まで中を見ない市なので、値を返さない' when not exists(from 合う) then '2020 年 10 月の市町村の番号か名前、県の名前、国の 3 文字の記号で聞く' else '答えられるのは、西暦 1 年から 2100 年まで' end
+    case when exists(from 封印した名 where 名=問う地域) then '最後の採点まで中を見ない市なので、値を返さない' when not exists(from 合う) then '2020 年 10 月の市町村の番号か名前、県の名前、国の 3 文字の記号、世界の州の名前か番号で聞く' else '答えられるのは、西暦 1 年から 2100 年まで' end
 where not exists(from 出た);
 
 -- 検算。元の値と推定が混ざっていないこと、どの市もどの節にも値があること、足し算が合うこと。
