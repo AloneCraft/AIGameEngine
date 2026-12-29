@@ -11,7 +11,6 @@ using static TerraFX.Interop.DirectX.D3D12_ROOT_PARAMETER_TYPE;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.Windows;
 namespace AIGameEngine.Graphics.D3D12;
-internal unsafe delegate void RetireResource(ID3D12Resource*Resource);
 /// <summary>
 /// GPU だけで進める粒子（GpuParticles.hlsl）と、煙と炎の箱（GasVolume.hlsl）。主な景色を描いた後、混ぜる表面を描く前に進める。
 /// 描く値は、混ぜる表面と同じ束縛の t29 から読む。どちらも見た目だけで、CPU へは戻さない。
@@ -33,9 +32,7 @@ internal sealed unsafe class StageGpuEffects(GraphicsDevice Device,string StageA
     private ID3D12RootSignature*RootSignature;
     private ID3D12PipelineState*ParticlePipeline;
     private ID3D12PipelineState*GasPipeline;
-    /// <summary>描く 1 組。<paramref name="Args"/> があれば、頂点の数を GPU の置き場の <paramref name="ArgsAt"/> バイト目から読む。</summary>
-    internal readonly record struct Drawn(bool Gas,uint VertexCount,Vector3 Center,ulong Values,ulong Data,nint Args=0,ulong ArgsAt=0,bool Liquid=false);
-    internal List<Drawn>Visible { get; }=[];
+    internal List<StageEffectDrawItem>Visible { get; }=[];
     private sealed class Effect {
         public required ulong Shape;
         public required bool Gas;
@@ -280,12 +277,7 @@ internal sealed unsafe class StageGpuEffects(GraphicsDevice Device,string StageA
             throw new InvalidDataException($"GPU effects require '{ArtifactPath}': {Error}");
         }
         var Bytecode=Package.GetBytecode("CSMain");
-        fixed(byte*Code=Bytecode){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){ pRootSignature=this.RootSignature,CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length } };
-            ID3D12PipelineState*Pipeline;
-            D3D12Diagnostics.EnsureSuccess(Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),"ID3D12Device::CreateComputePipelineState",$"creating the {FileName} pipeline");
-            return Pipeline;
-        }
+        return D3D12ComputePipelineHelper.Create(Device.Device,this.RootSignature,Bytecode,$"{FileName} pipeline");
     }
     private ID3D12RootSignature*CreateRootSignature(){
         var Parameters=stackalloc D3D12_ROOT_PARAMETER[(int)DistanceParameter+1];
@@ -300,17 +292,7 @@ internal sealed unsafe class StageGpuEffects(GraphicsDevice Device,string StageA
         Parameters[DistanceParameter]=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE };
         Parameters[DistanceParameter].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&Range };
         D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=DistanceParameter+1,pParameters=Parameters };
-        ID3DBlob*Signature=null;
-        ID3DBlob*Error=null;
-        try {
-            D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),"D3D12SerializeRootSignature","serializing the GPU effect root signature");
-            ID3D12RootSignature*Result;
-            D3D12Diagnostics.EnsureSuccess(Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),"ID3D12Device::CreateRootSignature","creating the GPU effect root signature");
-            return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
-        }
+        return D3D12RootSignatureHelper.Create(Device.Device,Desc,"GPU effect root signature");
     }
     /// <summary>GPU が止まっているときに呼ぶ。</summary>
     public void Dispose(){

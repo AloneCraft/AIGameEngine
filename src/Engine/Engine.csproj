@@ -16,6 +16,7 @@
     Core and Content do not name each other or Rendering; Rendering may name both.
   -->
   <ItemGroup>
+    <AdditionalFiles Include="../../assets/Shaders/Common/LogEncoding.hlsli" />
     <ProjectReference Include="..\Contracts\Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>

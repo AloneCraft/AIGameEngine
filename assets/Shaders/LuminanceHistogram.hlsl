@@ -7,6 +7,8 @@
 // 3 = 計測して適応（thread 1つ）。
 // Root signature（host が所有する StageAutoExposure）：b0 20 root constants、t0 table（HDR scene colour）、
 // u0 root UAV（RWStructuredBuffer<uint> bins）、u1 root UAV（RWStructuredBuffer<float4> state）。
+#include "Common/LogEncoding.hlsli"
+
 cbuffer HistogramCB : register(b0)
 {
     uint4 Control;       // xy = HDR size、z = pass
@@ -42,7 +44,7 @@ void Accumulate(uint3 dispatchThreadId, uint groupIndex)
     if (all(dispatchThreadId.xy < Control.xy))
     {
         float3 encoded = SceneColor.Load(int3(dispatchThreadId.xy, 0)).rgb;
-        float3 color = (exp2(encoded) - 1.0) / 256.0;
+        float3 color = DecodeSceneColor(encoded);
         float exposed = dot(color, Weighing.z > 0.5 ? (float3)(1.0 / 3.0) : float3(0.2126, 0.7152, 0.0722));
         float luminance = exposed / State[0].y;
         float metered = Weighing.y > 0.0 ? min(luminance, Weighing.y) : luminance;

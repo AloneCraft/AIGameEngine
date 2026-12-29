@@ -1,4 +1,5 @@
 using System.Numerics;
+using AIGameEngine.Rendering;
 
 namespace AIGameEngine.Runtime.Android;
 
@@ -16,7 +17,7 @@ internal static class AndroidFilmicCurve {
         var Table=new byte[Side*Side*Side*4];
         Span<float> Linear=stackalloc float[Side];
         for(var I=0;I<Side;I++){
-            Linear[I]=(MathF.Pow(2,16f*I/(Side-1))-1)/256;
+            Linear[I]=LogEncoding.DecodeNormalizedSceneChannel((float)I/(Side-1));
         }
         var Offset=0;
         for(var B=0;B<Side;B++){

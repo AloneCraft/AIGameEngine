@@ -3,6 +3,8 @@
 // 色の画像はどれも対数で符号化したまま持ち、足し算と平均は必ず線形に戻してから行う。
 // 波の計算（Wave で始まる Pass）の途中の画像だけは、線形の値を 32 ビット小数で持つ。
 // t0 = 入力の色、t1 = シーンの距離（半径方向、0 は空）、t2・t3 = Pass ごとの補助、u0 = 出力。
+#include "Common/LogEncoding.hlsli"
+
 cbuffer EffectsCB : register(b0)
 {
     row_major float4x4 InverseViewProjection;
@@ -52,11 +54,11 @@ static const float FarAway = 1e6;
 
 float4 Encode(float3 color)
 {
-    return float4(log2(1.0 + 256.0 * max(color, 0.0)), 1.0);
+    return float4(EncodeSceneColor3(color), 1.0);
 }
 float3 Decode(float3 encoded)
 {
-    return (exp2(encoded) - 1.0) / 256.0;
+    return DecodeSceneColor(encoded);
 }
 float Luminance(float3 color)
 {

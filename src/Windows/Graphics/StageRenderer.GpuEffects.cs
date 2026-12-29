@@ -11,7 +11,7 @@ namespace AIGameEngine.Graphics.D3D12;
 public sealed unsafe partial class StageRenderer {
     private StageGpuEffects?GpuEffects;
     private StageEffects?Effects;
-    private readonly List<StageGpuEffects.Drawn>VisibleEffects=[];
+    private readonly List<StageEffectDrawItem>VisibleEffects=[];
     /// <summary>描く粒子の組と煙の箱。次に渡すまで、同じ物を描き続ける。計算は番号（Serial）が変わったときだけ進む。</summary>
     internal void SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes){
         this.ThrowIfDisposed();
@@ -66,12 +66,12 @@ public sealed unsafe partial class StageRenderer {
         }
         this.BindSceneTables();
     }
-    private static StagePipelineDesc PipelineOf(in StageGpuEffects.Drawn Effect){
+    private static StagePipelineDesc PipelineOf(in StageEffectDrawItem Effect){
         if(Effect.Liquid){ return StagePipelines.Liquid; }
         if(Effect.Gas){ return StagePipelines.Gas; }
         return StagePipelines.Particles;
     }
-    private void DrawEffect(in StageGpuEffects.Drawn Effect){
+    private void DrawEffect(in StageEffectDrawItem Effect){
         this.CommandList->SetGraphicsRootShaderResourceView(InstanceTableRootParameter,Effect.Values);
         this.CommandList->SetGraphicsRootShaderResourceView(MotionTableRootParameter,Effect.Data);
         if(Effect.Args!=0){

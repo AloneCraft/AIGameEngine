@@ -8,7 +8,7 @@ using AIGameEngine.Runtime.Lighting;
 namespace AIGameEngine.Runtime.Windows;
 
 public sealed record PortableDraw(int Mesh,Matrix4x4 Pose,Vector4 Color,Matrix4x4 GridPose,StageWorldGrid Grid,bool CastsShadow);
-public sealed record PortableFrame(PortableScene Scene,PortableDraw[] Draws,Camera Camera,Vector3 TowardLight,Vector3 Sun,Vector3 Ambient,Vector3 LowerAmbient,
+public sealed record PortableFrame(PortableScene Scene,ReadOnlyMemory<PortableDraw> Draws,Camera Camera,Vector3 TowardLight,Vector3 Sun,Vector3 Ambient,Vector3 LowerAmbient,
     Vector3 WorldUp,Vector3 WorldRight,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,bool UnrealFilmic,
     ExposureSettings? AutoExposure){
     public PortableShadowView? ShadowView { get;init; }
@@ -35,6 +35,8 @@ public sealed class PortableScene {
     private readonly List<PortableMeshData> Geometry=[];
     private readonly List<PortableReceiverMesh> Receivers=[];
     private readonly List<PortableDraw> Draws=[];
+    private readonly PortableDraw[][] DrawBuffers=[[],[]];
+    private int DrawBufferIndex;
     private readonly HashSet<string> ReportedUnsupported=new(StringComparer.Ordinal);
     private readonly List<string> DiagnosticList=[];
     private Matrix4x4 View=Matrix4x4.Identity;
@@ -197,7 +199,19 @@ public sealed class PortableScene {
             var Authored=new AmbientOcclusionSettings(OcclusionVolume.AmbientOcclusionIntensity,OcclusionVolume.AmbientOcclusionRadiusMeters);
             if(Authored.IsValid){Occlusion=Authored;}
         }
-        var Frame=new PortableFrame(this,this.Draws.ToArray(),this.Camera,Vector3.TransformNormal(Toward,this.View),Sun*Exposure,UpperAmbient,LowerAmbient,
+        var DrawCount=this.Draws.Count;
+        ReadOnlyMemory<PortableDraw> Snapshot=ReadOnlyMemory<PortableDraw>.Empty;
+        if(DrawCount>0){
+            var Buffer=this.DrawBuffers[this.DrawBufferIndex];
+            if(Buffer.Length<DrawCount){
+                Buffer=new PortableDraw[Math.Max(DrawCount,Math.Max(16,Buffer.Length*2))];
+                this.DrawBuffers[this.DrawBufferIndex]=Buffer;
+            }
+            this.Draws.CopyTo(Buffer,0);
+            Snapshot=new ReadOnlyMemory<PortableDraw>(Buffer,0,DrawCount);
+            this.DrawBufferIndex^=1;
+        }
+        var Frame=new PortableFrame(this,Snapshot,this.Camera,Vector3.TransformNormal(Toward,this.View),Sun*Exposure,UpperAmbient,LowerAmbient,
             Vector3.TransformNormal(Vector3.UnitY,this.View),Vector3.TransformNormal(Vector3.UnitX,this.View),
             this.DirectionalLight?.Shadow?.Bias.Meters,AtmosphereRadiance,Filmic,Metering)
             { ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,

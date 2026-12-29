@@ -64,7 +64,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     internal void Set(EffectBatch?Batch)=>this.Batch=Batch;
 
     /// <summary>渡された効果を進め、描く一覧を <paramref name="Visible"/> に足す。命令を積んだら true。</summary>
-    internal bool Record(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,List<StageGpuEffects.Drawn>Visible){
+    internal bool Record(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,List<StageEffectDrawItem>Visible){
         this.VisibleMeshes.Clear();
         foreach(var Storage in this.Storages.Values){ Storage.Used=false; }
         if(this.Batch is { } Batch){
@@ -80,7 +80,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         this.ReleaseUnused();
         return this.Batch is not null;
     }
-    private void Record(EffectWork Work,bool Advances,List<StageGpuEffects.Drawn>Visible){
+    private void Record(EffectWork Work,bool Advances,List<StageEffectDrawItem>Visible){
         var Program=Work.Program;
         if(!this.Storages.TryGetValue(Work.Key,out var Storage)){
             Storage=new(Program){ Data=this.CreateStorage(new EffectSizes(Program,0).DataWords,D3D12_RESOURCE_STATE_UNORDERED_ACCESS) };
@@ -102,7 +102,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         if(Storage.Schedule.HasStarted){ this.List(Work,Storage,Visible); }
     }
     /// <summary>描く一覧。光を足す粒は 1 度にまとめて描き、奥を隠す粒は、ほかの物との前後を決められるように、置いた物ごとに分ける。</summary>
-    private void List(EffectWork Work,Storage Storage,List<StageGpuEffects.Drawn>Visible){
+    private void List(EffectWork Work,Storage Storage,List<StageEffectDrawItem>Visible){
         var Program=Work.Program;
         var Middle=Vector3.Zero;
         var Count=0;
@@ -178,7 +178,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         return Address;
     }
     /// <summary><see cref="Record"/> の一覧の 1 つを描く。</summary>
-    internal void Draw(ID3D12GraphicsCommandList*CommandList,in StageGpuEffects.Drawn Drawn)=>
+    internal void Draw(ID3D12GraphicsCommandList*CommandList,in StageEffectDrawItem Drawn)=>
         CommandList->ExecuteIndirect(this.DrawSignature,1,(ID3D12Resource*)Drawn.Args,Drawn.ArgsAt,null,0);
 
     /// <summary><see cref="VisibleMeshes"/> の 1 つを描く。</summary>
@@ -291,13 +291,9 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
             throw new InvalidDataException($"The effect step '{Kernel.Name}' requires '{ArtifactPath}'. Rebuild the game. {Error}");
         }
         var Bytecode=Package.GetBytecode("CSMain");
-        fixed(byte*Code=Bytecode){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){ pRootSignature=this.RootSignature,CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length } };
-            ID3D12PipelineState*Pipeline;
-            D3D12Diagnostics.EnsureSuccess(Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),"ID3D12Device::CreateComputePipelineState",$"creating the pipeline of the effect step {Kernel.Name}");
-            this.Pipelines.Add(Kernel.Key,(nint)Pipeline);
-            return Pipeline;
-        }
+        var Pipeline=D3D12ComputePipelineHelper.Create(Device.Device,this.RootSignature,Bytecode,$"pipeline of the effect step {Kernel.Name}");
+        this.Pipelines.Add(Kernel.Key,(nint)Pipeline);
+        return Pipeline;
     }
     private void EnsureSignatures(){
         if(this.RootSignature!=null){ return; }
@@ -308,17 +304,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
             Parameters[Index].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=Index };
         }
         D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=ParameterCount,pParameters=Parameters };
-        ID3DBlob*Signature=null;
-        ID3DBlob*Error=null;
-        try {
-            D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),"D3D12SerializeRootSignature","serializing the root signature of the effects");
-            ID3D12RootSignature*Result;
-            D3D12Diagnostics.EnsureSuccess(Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),"ID3D12Device::CreateRootSignature","creating the root signature of the effects");
-            this.RootSignature=Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
-        }
+        this.RootSignature=D3D12RootSignatureHelper.Create(Device.Device,Desc,"root signature of the effects");
         this.DispatchSignature=this.CreateCommandSignature(D3D12_INDIRECT_ARGUMENT_TYPE.D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH,(uint)sizeof(D3D12_DISPATCH_ARGUMENTS));
         this.DrawSignature=this.CreateCommandSignature(D3D12_INDIRECT_ARGUMENT_TYPE.D3D12_INDIRECT_ARGUMENT_TYPE_DRAW,(uint)sizeof(D3D12_DRAW_ARGUMENTS));
     }

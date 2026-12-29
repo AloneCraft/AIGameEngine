@@ -425,16 +425,7 @@ public sealed unsafe partial class StageRenderer {
         }
         var Bytecode=Package.GetBytecode("CSMain");
         this.VirtualGeometrySelectionRootSignature=this.CreateVirtualGeometrySelectionRootSignature();
-        fixed(byte*Code=Bytecode){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
-                pRootSignature=this.VirtualGeometrySelectionRootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
-            };
-            ID3D12PipelineState*Pipeline;
-            D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
-                "ID3D12Device::CreateComputePipelineState","creating the virtual geometry selection pipeline");
-            this.VirtualGeometrySelectionPipeline=Pipeline;
-        }
+        this.VirtualGeometrySelectionPipeline=D3D12ComputePipelineHelper.Create(this.Device!.Device,this.VirtualGeometrySelectionRootSignature,Bytecode,"virtual geometry selection pipeline");
         D3D12_INDIRECT_ARGUMENT_DESC Argument=new(){ Type=D3D12_INDIRECT_ARGUMENT_TYPE.D3D12_INDIRECT_ARGUMENT_TYPE_DRAW };
         D3D12_COMMAND_SIGNATURE_DESC SignatureDesc=new(){ ByteStride=(uint)sizeof(D3D12_DRAW_ARGUMENTS),NumArgumentDescs=1,pArgumentDescs=&Argument };
         ID3D12CommandSignature*CommandSignature;
@@ -466,19 +457,7 @@ public sealed unsafe partial class StageRenderer {
         Parameters[11]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
         Parameters[11].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=4 };
         D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=12,pParameters=Parameters };
-        ID3DBlob*Signature=null;
-        ID3DBlob*Error=null;
-        try {
-            D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
-                "D3D12SerializeRootSignature","serializing the virtual geometry selection root signature");
-            ID3D12RootSignature*Result;
-            D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
-                "ID3D12Device::CreateRootSignature","creating the virtual geometry selection root signature");
-            return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
-        }
+        return D3D12RootSignatureHelper.Create(this.Device!.Device,Desc,"virtual geometry selection root signature");
     }
     /// <summary>試験用: 物体ごとに、最後のフレームで選んだ塊の数（仮想ジオメトリで描いていない物体は -1）。GPU の完了を待って読む。</summary>
     internal int[]ReadVirtualGeometryClusterCountsForTesting(){

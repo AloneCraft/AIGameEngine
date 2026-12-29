@@ -32,14 +32,25 @@ public static class HlslCompiler {
 
         IDxcUtils*Utils=null;
         IDxcCompiler3*Compiler=null;
+        IDxcIncludeHandler*IncludeHandler=null;
         IDxcResult*Result=null;
         nint[]NativeArgs=[];
 
         try {
             Utils=CreateDxcInstance<IDxcUtils>(CLSID.CLSID_DxcUtils,SourceName,"DxcCreateInstance(CLSID_DxcUtils)");
             Compiler=CreateDxcInstance<IDxcCompiler3>(CLSID.CLSID_DxcCompiler,SourceName,"DxcCreateInstance(CLSID_DxcCompiler)");
+            HRESULT IncludeHr=Utils->CreateDefaultIncludeHandler(&IncludeHandler);
+            if(IncludeHr.FAILED||IncludeHandler==null){
+                return HlslCompileResult.Failed([new HlslDiagnostic(SourceName,0,0,HlslDiagnosticSeverity.Error,
+                    $"IDxcUtils::CreateDefaultIncludeHandler failed. HRESULT=0x{IncludeHr.Value:X8}")]);
+            }
 
             List<string>ArgStrings=BuildArguments(Request,SourceName);
+            var SourceDirectory=Path.GetDirectoryName(FullPath);
+            if(!string.IsNullOrEmpty(SourceDirectory)){
+                ArgStrings.Add("-I");
+                ArgStrings.Add(SourceDirectory);
+            }
             NativeArgs=new nint[ArgStrings.Count];
             for(var I=0;I<ArgStrings.Count;I++){
                 NativeArgs[I]=Marshal.StringToHGlobalUni(ArgStrings[I]);
@@ -58,7 +69,7 @@ public static class HlslCompiler {
                     &SourceBuffer,
                     (char**)PNativeArgs,
                     (uint)NativeArgs.Length,
-                    pIncludeHandler:null,
+                    IncludeHandler,
                     __uuidof<IDxcResult>(),
                     (void**)&LocalResult);
                 Result=LocalResult;
@@ -104,6 +115,10 @@ public static class HlslCompiler {
 
             if(Result!=null){
                 _=Result->Release();
+            }
+
+            if(IncludeHandler!=null){
+                _=IncludeHandler->Release();
             }
 
             if(Compiler!=null){

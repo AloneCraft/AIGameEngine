@@ -5,8 +5,8 @@ namespace AIGameEngine.ShaderArtifacts;
 /// 実体ソースは <c>assets/Shaders/Stage/</c> 配下の .hlsl/.hlsli ファイルとして管理し、埋め込みリソースから読み込む。
 /// </summary>
 public static class StagePresentationShaderSource {
-    public static readonly string ColorEncoding=EmbeddedShaderSourceLoader.Load("Stage.StagePresentationColorEncoding.hlsli");
-    public static readonly string SceneEncoding=EmbeddedShaderSourceLoader.Load("Stage.StagePresentationSceneEncoding.hlsli")+ColorEncoding;
+    public static readonly string ColorEncoding=EmbeddedShaderSourceLoader.Load("Common.LogEncoding.hlsli");
+    public static readonly string SceneEncoding=ColorEncoding+EmbeddedShaderSourceLoader.Load("Stage.StagePresentationSceneEncoding.hlsli");
     private static readonly string Presentation=EmbeddedShaderSourceLoader.Load("Stage.StagePresentation.hlsl");
     public static readonly string Source=Presentation+StageSurfaceShaderSource.Source;
 }
