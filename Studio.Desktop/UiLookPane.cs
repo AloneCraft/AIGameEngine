@@ -189,7 +189,8 @@ internal sealed partial class UiLookPane:UserControl{
         try{
             this.Editors[File_]=new(new(File.ReadAllBytes(File_),File_),Path_=>{
                 var Full=Path.Combine(Root,Path_);
-                return File.Exists(Full)?File.ReadAllBytes(Full):(ReadOnlyMemory<byte>?)null;
+                if(File.Exists(Full)){ return File.ReadAllBytes(Full); }
+                return null;
             });
         }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or ArgumentException){
             this.Editors.Remove(File_);

@@ -61,7 +61,10 @@ internal struct PreviewDraw:IWorldSystem {
     /// <summary>撮り始めるまでの、描画器が落ち着くのを待つフレーム数。<c>UiPreviewRunner</c> と合わせる。</summary>
     private const int Warmup=20;
     private const float Step=1f/60f;
-    private static float?Seconds(string Name)=>float.TryParse(Of(Name),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var Value)?Value:null;
+    private static float?Seconds(string Name){
+        if(float.TryParse(Of(Name),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var Value)){ return Value; }
+        return null;
+    }
     /// <summary>Studio が読む出力。部品の名前は日本語なので、UTF-8 で書く。</summary>
     private static readonly TextWriter Out=new StreamWriter(Console.OpenStandardOutput(),new System.Text.UTF8Encoding(false)){AutoFlush=true};
     private static string Word(UiKind Kind)=>char.ToLowerInvariant(Kind.ToString()[0])+Kind.ToString()[1..];
@@ -139,7 +142,10 @@ internal struct PreviewDraw:IWorldSystem {
             Document=UiScreenDocument.Read(ScreenBytes,Screen,Problems);
             Json=UiJsonNode.Parse(ScreenBytes,Screen,new UiProblems());
         }
-        if(GameFiles.Read(Look) is { }LookBytes){ Style=UiLook.Read(LookBytes,Look,static Path=>GameFiles.Read(Path) is { }Found?Found:(ReadOnlyMemory<byte>?)null,Problems); }
+        if(GameFiles.Read(Look) is { }LookBytes){ Style=UiLook.Read(LookBytes,Look,static Path=>{
+                if(GameFiles.Read(Path) is { }Found){ return Found; }
+                return null;
+            },Problems); }
         foreach(var Problem in Problems.Items){ Out.WriteLine("UIPREVIEW "+Problem); }
         if(Document is null||Style is null){
             Out.WriteLine("UIPREVIEW 画面か見た目のファイルを読めない。");

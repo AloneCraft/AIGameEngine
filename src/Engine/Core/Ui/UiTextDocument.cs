@@ -45,7 +45,11 @@ public sealed class UiTextDocument {
             return;
         }
         for(var Index=Path.Length-1;Index>Depth;Index--){
-            Json=Path[Index] is string Name?"{ "+Quoted(Name)+": "+Json+" }":"["+Json+"]";
+            if(Path[Index] is string Name){
+                Json="{ "+Quoted(Name)+": "+Json+" }";
+            }else{
+                Json="["+Json+"]";
+            }
         }
         this.Append(Node,Path[Depth],Json);
     }
@@ -106,10 +110,13 @@ public sealed class UiTextDocument {
         if(!IsObject&&!(Owner.Kind==JsonValueKind.Array&&Step is int Number&&Number==Owner.Items.Count)){
             throw new ArgumentException($"{Step} は足せない。",nameof(Step));
         }
-        var Entry=IsObject?Quoted((string)Step)+": "+Json:Json;
+        var Entry=Json;
+        if(IsObject){ Entry=Quoted((string)Step)+": "+Json; }
         var Entries=Spans(Owner);
         if(Entries.Count==0){
-            this.Apply(Owner.Start,Owner.End,IsObject?"{ "+Entry+" }":"["+Entry+"]");
+            var Filled="["+Entry+"]";
+            if(IsObject){ Filled="{ "+Entry+" }"; }
+            this.Apply(Owner.Start,Owner.End,Filled);
             return;
         }
         // 最後の値の前の空白を、そのまま区切りに使う。1 行の書き方なら空白 1 つになる。
@@ -128,13 +135,17 @@ public sealed class UiTextDocument {
     private static UiJsonNode?Child(UiJsonNode Node,object Step){
         if(Step is string Name){ return Node.Find(Name); }
         var Index=(int)Step;
-        return Index>=0&&Index<Node.Items.Count?Node.Items[Index]:null;
+        if(Index>=0&&Index<Node.Items.Count){ return Node.Items[Index]; }
+        return null;
     }
     private static List<(int Start,int End)>Spans(UiJsonNode Owner)=>Owner.Kind==JsonValueKind.Object
         ?[.. Owner.Members.Select(static Member=>(Member.Start,Member.Value.End))]
         :[.. Owner.Items.Select(static Item=>(Item.Start,Item.End))];
     private static int IndexOf(UiJsonNode Owner,object Step){
-        if(Step is int Number){ return Number>=0&&Number<Owner.Items.Count?Number:-1; }
+        if(Step is int Number){
+            if(Number>=0&&Number<Owner.Items.Count){ return Number; }
+            return -1;
+        }
         for(var Index=0;Index<Owner.Members.Count;Index++){
             if(Owner.Members[Index].Name==(string)Step){ return Index; }
         }
