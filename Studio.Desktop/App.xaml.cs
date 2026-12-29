@@ -8,7 +8,11 @@ public sealed partial class App:Application{
     private Window? StudioWindow;
 
     private readonly bool Controlled;
-    internal App(WorkspaceOptions? Options=null,bool Controlled=false){
+    private readonly string? InitialGame;
+    private readonly string? InitialScene;
+    internal App(WorkspaceOptions? Options=null,bool Controlled=false,string? InitialGame=null,string? InitialScene=null){
+        this.InitialGame=InitialGame;
+        this.InitialScene=InitialScene;
         this.Controlled=Controlled;
         this.Options=Options;
         this.InitializeComponent();
@@ -24,7 +28,7 @@ public sealed partial class App:Application{
             this.StudioWindow.Title="AIGameEngine Studio · WebGPU";
             return;
         }
-        var Studio=new StudioPage(this.Options);
+        var Studio=new StudioPage(this.Options,this.InitialGame,this.InitialScene);
         this.StudioWindow=new Window{Content=Studio};
         Studio.AttachWindow(this.StudioWindow);
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Studio.ClearViewportInput();}};

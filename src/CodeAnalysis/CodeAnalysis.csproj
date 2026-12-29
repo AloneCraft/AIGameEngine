@@ -3,7 +3,6 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>14</LangVersion>
-    <DefineConstants>$(DefineConstants);IMAGE_CODEGEN</DefineConstants>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
@@ -22,26 +21,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
   </ItemGroup>
 
-  <!--
-    Scene解析の共有ソース(ADR-0040)。ProjectReferenceではなくソースリンクなのは、アナライザーは
-    自己完結アセンブリとして読み込まれ、OutputItemType="Analyzer"が推移的依存DLLを確実には流さないため。
-    まったく同じソースが tools/VSExtension(net472)へもリンクされ、SGとVSIXが
-    定義上同じSceneを見ることを保証する。
-    SceneDslDiagnosticsのリリース追跡(RS2008)は、実際にアナライザーとして出荷されるこのプロジェクトが
-    AnalyzerReleases.*.md で一元的に負う。
-  -->
   <ItemGroup>
-    <Compile Include="..\Contracts\ImageImportSettings.cs" Link="Contracts\ImageImportSettings.cs" />
-    <!-- 画面ファイルの {型.項目} の読み方と、近い言葉の探し方。cge ui check と同じ物を使う。 -->
-    <Compile Include="..\Engine\Core\Ui\UiTemplate.cs;..\Engine\Core\Ui\UiWords.cs" Link="Ui\%(Filename)%(Extension)" />
-    <Compile Include="..\SceneModel\**\*.cs"
-             Exclude="..\SceneModel\obj\**\*.cs;..\SceneModel\bin\**\*.cs"
-             Link="SceneModel\%(RecursiveDir)%(Filename)%(Extension)" />
-    <!-- 視覚効果の C# を GPU の計算に直す変換器。 -->
-    <Compile Include="..\Kernels\**\*.cs"
-             Exclude="..\Kernels\obj\**\*.cs;..\Kernels\bin\**\*.cs;..\Kernels\Shared\*.cs"
-             Link="Kernels\%(RecursiveDir)%(Filename)%(Extension)" />
-    <EmbeddedResource Include="..\Kernels\Shared\*.cs" LogicalName="%(Filename)%(Extension)" Link="Kernels\Shared\%(Filename)%(Extension)" />
+    <ProjectReference Include="../SceneModel.Analysis/SceneModel.Analysis.csproj" />
+    <ProjectReference Include="../Kernels/Kernels.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -61,7 +43,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="$(OutputPath)\SceneModel.Analysis.dll;$(OutputPath)\SceneModel.Json.dll;$(OutputPath)\Kernels.dll;$(OutputPath)\Contracts.Shared.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../Contracts.Shared/Contracts.Shared.csproj" />
+  </ItemGroup>
 </Project>

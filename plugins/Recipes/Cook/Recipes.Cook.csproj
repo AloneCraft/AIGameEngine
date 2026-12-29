@@ -44,4 +44,7 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>作り方のテスト</_Parameter1></AssemblyAttribute>
   </ItemGroup>
   <Import Project="..\..\..\src\Runtime\Runtime.projitems" Label="Shared" />
+  <ItemGroup>
+    <ProjectReference Include="../../../src/World/World.csproj" />
+  </ItemGroup>
 </Project>

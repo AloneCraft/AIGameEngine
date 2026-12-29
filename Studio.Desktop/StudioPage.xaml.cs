@@ -23,7 +23,7 @@ public sealed partial class StudioPage:Page{
     private bool Switching;
     private bool Reviewing;
 
-    public StudioPage(WorkspaceOptions Options){
+    public StudioPage(WorkspaceOptions Options,string? InitialGame=null,string? InitialScene=null){
         this.Options=Options;
         this.Workspace=Options.Open();
         this.InitializeComponent();
@@ -38,7 +38,18 @@ public sealed partial class StudioPage:Page{
         this.ShowDemos();
         this.GamesBox.ItemsSource=this.Workspace.Games();
         //開けないゲームを自動で選ぶと、何も操作していないのにエラーが出るので、開ける最初のゲームを選ぶ。
-        this.GamesBox.SelectedItem=this.Workspace.Games().FirstOrDefault(this.CanOpenGame);
+        if(InitialGame is null){
+            this.GamesBox.SelectedItem=this.Workspace.Games().FirstOrDefault(this.CanOpenGame);
+        }else if(this.SwitchGame(InitialGame)&&InitialScene is not null){
+            if(this.LibraryFiles.Contains(InitialScene)&&IsScenePath(InitialScene)){
+                this.Files.SelectedItem=InitialScene;
+                this.WantsGameView=true;
+                this.ShowViewChoice();
+                this.Loaded+=(_,_)=>this.UpdateGameView();
+            }else{
+                this.ShowError(new FileNotFoundException("指定したシーンを開けません。",InitialScene));
+            }
+        }
         this.BuildButton.IsEnabled=OperatingSystem.IsWindows();
         this.RunGameButton.IsEnabled=OperatingSystem.IsWindows();
         this.PreviewButton.IsEnabled=OperatingSystem.IsWindows();
@@ -398,11 +409,11 @@ public sealed partial class StudioPage:Page{
     private void OpenPreview(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         this.SavePending();
         if(this.Game==null){throw new InvalidOperationException("ゲームを開いてください。");}
-        var Config=typeof(StudioPage).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute),false)
-            .Cast<System.Reflection.AssemblyConfigurationAttribute>().Single().Configuration;
-        var Exe=Path.Combine(this.Options.Engine,"Editor","bin",Config,"net10.0-windows10.0.19041.0","Editor.exe");
-        if(!File.Exists(Exe)){throw new FileNotFoundException("3D 編集用ホストをビルドしてください。dotnet build Editor/Editor.csproj",Exe);}
+        var Exe=Environment.ProcessPath??throw new InvalidOperationException("Studio の起動元が分かりません。");
         var Info=new ProcessStartInfo(Exe){UseShellExecute=false};
+        if(string.Equals(Path.GetFileNameWithoutExtension(Exe),"dotnet",StringComparison.OrdinalIgnoreCase)){
+            Info.ArgumentList.Add(typeof(StudioPage).Assembly.Location);
+        }
         foreach(var Arg in new[]{"--engine",this.Options.Engine,"--games",this.Options.Games,"--game",this.Game}){Info.ArgumentList.Add(Arg);}
         var Scene=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
         if(Scene==null){throw new InvalidOperationException("開けるシーンがありません。");}

@@ -30,4 +30,7 @@
     <Compile Remove="見本\**\*.cs" />
     <EmbeddedResource Include="見本\*.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ShaderTools/ShaderTools.csproj" />
+  </ItemGroup>
 </Project>

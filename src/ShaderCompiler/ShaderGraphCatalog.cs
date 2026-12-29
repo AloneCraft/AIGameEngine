@@ -150,8 +150,13 @@ public static class BuiltInNodeCatalog {
     private static void Register(BuiltInNodeDefinition Definition) {
         Definitions[Definition.Type] = Definition;
     }
-    public static bool TryGetDefinition(string Type, out BuiltInNodeDefinition Definition) {
-        return Definitions.TryGetValue(Type, out Definition);
+    public static bool TryGetDefinition(string Type,out BuiltInNodeDefinition Definition) {
+        if(Definitions.TryGetValue(Type,out var Found)) {
+            Definition=Found;
+            return true;
+        }
+        Definition=null!;
+        return false;
     }
     public static IReadOnlyList<BuiltInNodeDefinition>GetDefinitions() {
         return Definitions.Values.OrderBy(Definition=>Definition.Type,StringComparer.Ordinal).ToArray();

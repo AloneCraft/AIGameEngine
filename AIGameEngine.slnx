@@ -9,9 +9,7 @@
     <File Path="plugins/Destruction/Runtime/Destruction.Runtime.projitems" />
   </Folder>
   <Project Path="Authoring/Authoring.csproj" />
-  <Project Path="Editor/Editor.csproj" />
   <Project Path="Studio.Desktop/Studio.Desktop.csproj" />
-  <Project Path="tests/StudioProbe/StudioProbe.csproj" />
   <Project Path="tests/StudioDesktopProbe/StudioDesktopProbe.csproj" />
   <Project Path="Mcp/Mcp.csproj" />
   <Project Path="tools/EngineHarness/EngineHarness.csproj" />
@@ -121,4 +119,14 @@
   <Folder Name="/Trials/">
     <Project Path="trials/shared/採点.csproj"><Build Project="false" /></Project>
   </Folder>
+  <Project Path="src/World/World.csproj" />
+  <Project Path="src/ShaderCompiler/ShaderCompiler.csproj" />
+  <Project Path="tools/Tools.Shared/Tools.Shared.csproj" />
+  <Project Path="tools/Compiler.Core/Compiler.Core.csproj" />
+  <Project Path="src/SceneModel.Json/SceneModel.Json.csproj" />
+  <Project Path="Studio.Core/Studio.Core.csproj" />
+  <Project Path="src/SceneModel.Analysis/SceneModel.Analysis.csproj" />
+  <Project Path="src/Contracts.Shared/Contracts.Shared.csproj" />
+  <Project Path="tests/Probe.Shared/Probe.Shared.csproj" />
+  <Project Path="tests/ShaderTools/ShaderTools.csproj" />
 </Solution>

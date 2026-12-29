@@ -14,8 +14,6 @@
   <ItemGroup><InternalsVisibleTo Include="UnrealImportのテスト" /></ItemGroup>
   <ItemGroup>
     <!-- 毛筋と布のファイルの形は、読む側のエンジンと同じソースで決める。 -->
-    <Compile Include="..\..\src\Engine\Rendering\Cloth\ClothGarment.cs" Link="ClothGarment.cs" />
-    <Compile Include="..\..\src\Engine\Rendering\Hair\HairStrands.cs" Link="HairStrands.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- 材質の計算が読む共通の関数。取り込むときにゲームへ書く。 -->
@@ -28,5 +26,8 @@
     <!-- 粒の素材の移し先。取り込むときにゲームへ写すので、ここではコンパイルしない。 -->
     <Compile Remove="Effects\UnrealGlow.cs" />
     <EmbeddedResource Include="Effects\UnrealGlow.cs" LogicalName="UnrealGlow.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Engine/Engine.csproj" />
   </ItemGroup>
 </Project>

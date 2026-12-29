@@ -37,4 +37,7 @@
   <Import Project="..\..\src\Runtime\Runtime.projitems" Label="Shared" />
 
   <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/World/World.csproj" />
+  </ItemGroup>
 </Project>

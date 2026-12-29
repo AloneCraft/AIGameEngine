@@ -14,8 +14,11 @@
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>焼き込みのテスト</_Parameter1></AssemblyAttribute>
   </ItemGroup>
-  <ItemGroup><Compile Include="../Shared/ThumbnailPng.cs" Link="ThumbnailPng.cs" /></ItemGroup>
+  <ItemGroup></ItemGroup>
   <ItemGroup><PackageReference Include="TerraFX.Interop.Windows" /></ItemGroup>
   <!-- Game builds start this tool while other builds may rebuild it. -->
   <Import Project="..\..\build\CSharpGameEngine.BuildTool.targets" />
+  <ItemGroup>
+    <ProjectReference Include="../Tools.Shared/Tools.Shared.csproj" />
+  </ItemGroup>
 </Project>

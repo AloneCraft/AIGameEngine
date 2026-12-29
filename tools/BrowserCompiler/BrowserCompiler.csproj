@@ -19,6 +19,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-    <Compile Include="../GameCompiler/IncrementalGameCompiler.cs;../GameCompiler/GameBase.cs;../GameCompiler/MethodEdits.cs;../GameCompiler/KitFormat.cs;../GameCompiler/KitCompiler.cs" LinkBase="GameCompiler" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Compiler.Core/Compiler.Core.csproj" />
   </ItemGroup>
 </Project>

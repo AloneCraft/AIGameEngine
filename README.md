@@ -79,10 +79,10 @@ dotnet run --project Studio.Desktop/Studio.Desktop.csproj -- --serve-studio <www
 
 ```powershell
 dotnet pack packaging/Sdk/Sdk.csproj -c Release
-dotnet build Editor/Editor.csproj -c Debug
+dotnet build Studio.Desktop/Studio.Desktop.csproj -c Debug
 ```
 
-ThirdPerson、FirstPerson、TopDown、Vehicle からテンプレートを選び、ゲーム名を入力して「作成」を押します。この画面は、上段のゲーム名を押すと開きます。ゲームは既定で `Games` 以下に生成されます。エディターの起動引数 `--games <フォルダー>` で変更できます。シーンの下端の「…」にある「別ウィンドウで開く」は選択したゲームを Windows の D3D12 ホストで開きます。
+ThirdPerson、FirstPerson、TopDown、Vehicle からテンプレートを選び、ゲーム名を入力して「作成」を押します。この画面は、上段のゲーム名を押すと開きます。ゲームは既定で `Games` 以下に生成されます。エディターの起動引数 `--games <フォルダー>` で変更できます。シーンの下端の「…」にある「別ウィンドウで開く」は選択したシーンを別の Studio で開き、Windows の描画ホストを使う「ゲームと同じ表示」で編集できます。
 
 作成したゲーム自体をデバッグするときは、Visual Studio でゲーム名の `.slnx` を開くか、VS Code でゲームのフォルダーを開きます。VS Code のゲーム用構成は C# Dev Kit を使います。ゲーム名を選んで `F5` を押すと、そのゲームが起動対象になります。
 

@@ -34,10 +34,12 @@
   </ItemGroup>
   <ItemGroup>
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Contracts\Contracts.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Contracts.Shared\Contracts.Shared.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Windows\Windows.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Engine\Engine.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Execution\Execution.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Numerics\Numerics.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\World\World.csproj" />
     <!-- ADR-0079: build the Cook contract for the tool host; it is excluded from runtime lib below. -->
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Cooking\Cooking.csproj" />
     <None Include="build\AIGameEngine.Sdk.props;build\AIGameEngine.Sdk.targets" Pack="true" PackagePath="build\" />
@@ -57,7 +59,7 @@
     <None Include="$(CgeRepositoryRoot)src\Entities\*.cs" Pack="true" PackagePath="src\Entities\" />
     <None Include="$(CgeRepositoryRoot)src\Runtime\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime\**\bin\**;$(CgeRepositoryRoot)src\Runtime\**\obj\**" Pack="true" PackagePath="src\Runtime\" />
     <None Include="$(CgeRepositoryRoot)assets\Fonts\*" Pack="true" PackagePath="assets\Fonts\" />
-    <None Include="$(CgeRepositoryRoot)assets\Shaders\*.cgeshadergraph;$(CgeRepositoryRoot)assets\Shaders\*.cgesubgraph;$(CgeRepositoryRoot)assets\Shaders\*.hlsl;$(CgeRepositoryRoot)assets\Shaders\*.hlsli" Pack="true" PackagePath="assets\Shaders\" />
+    <None Include="$(CgeRepositoryRoot)assets\Shaders\*.cgeshadergraph;$(CgeRepositoryRoot)assets\Shaders\*.cgesubgraph;$(CgeRepositoryRoot)assets\Shaders\**\*.hlsl;$(CgeRepositoryRoot)assets\Shaders\**\*.hlsli" Pack="true" PackagePath="assets\Shaders\" />
   </ItemGroup>
   <!-- Builds the engine libraries, the analyzer and the shader compiler, then adds their outputs to the package. -->
   <!-- These builds use the solution's own properties, so they join the solution's builds instead of making second builds into the
@@ -114,6 +116,7 @@
     <ItemGroup>
       <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking'" Pack="true" PackagePath="lib\$(TargetFramework)\" />
       <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking' and '%(_CgeEngineAssembly.Filename)' != 'Windows'" Pack="true" PackagePath="lib\net10.0\" />
+      <None Include="@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)SceneModel.Analysis.dll');@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)SceneModel.Json.dll');@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)Kernels.dll');@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)Contracts.Shared.dll')" Pack="true" PackagePath="analyzers/dotnet/cs/" />
       <None Include="@(_CgeAnalyzerAssembly)" Pack="true" PackagePath="analyzers\dotnet\cs\" />
       <!-- With its runtimes\ folder (AssimpNet's native asset is listed in Cge.deps.json). Not Cook\ (packed as tools\Cook below) and not a
            win-x64\ copy an x64 test run of the solution can leave below the output folder. -->

@@ -26,4 +26,11 @@
   <!-- The game projects' plugins (ADR-0079); the package imports it from CSharpGameEngine.Sdk.targets. -->
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Game.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.NumericProfile.targets" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(MSBuildProjectName)' != 'Numerics'" />
+  <!-- Roslyn は生成器の依存 DLL も Analyzer 一覧から解決する。編集用コンパイラーも同じ一覧を受け取る。 -->
+  <Target Name="CollectGeneratorDependencies" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_GeneratorPath Include="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'CodeAnalysis'" />
+      <Analyzer Include="@(_GeneratorPath->'%(RootDir)%(Directory)SceneModel.Analysis.dll');@(_GeneratorPath->'%(RootDir)%(Directory)SceneModel.Json.dll');@(_GeneratorPath->'%(RootDir)%(Directory)Kernels.dll');@(_GeneratorPath->'%(RootDir)%(Directory)Contracts.Shared.dll')" />
+    </ItemGroup>
+  </Target>
 </Project>

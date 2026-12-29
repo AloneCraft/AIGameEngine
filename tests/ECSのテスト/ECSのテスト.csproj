@@ -63,4 +63,7 @@
     <AdditionalFiles Include="画面/*.cgeui" />
     <None Include="画面/*.cgeui;画面/店.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/World/World.csproj" />
+  </ItemGroup>
 </Project>

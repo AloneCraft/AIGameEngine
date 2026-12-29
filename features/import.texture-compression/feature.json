@@ -23,7 +23,7 @@
     "src/Engine/Content/TextureBlocks.cs",
     "src/Engine/Content/ImageArtifactCodec.cs",
     "src/Import/Images",
-    "src/Contracts/ImageImportSettings.cs",
+    "src/Contracts.Shared/ImageImportSettings.cs",
     "src/Engine/Rendering/MaterialArtifacts.cs"
   ],
   "frozen": [

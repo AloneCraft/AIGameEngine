@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.CodeAnalysis.ImageContract;
+using CSharpGameEngine.Contracts;
 using CSharpGameEngine.SceneAnalysis;
 using CSharpGameEngine.SceneAnalysis.Json;
 using Microsoft.CodeAnalysis;

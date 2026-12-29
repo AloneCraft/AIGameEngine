@@ -183,7 +183,7 @@ internal static partial class AssetCatalogEmitter {
         return File;
     }
 
-    private static void Write(Folder Node,int Depth,List<string>Lines,Dictionary<string,DataAssetModel>DataByPath,Dictionary<string,CSharpGameEngine.CodeAnalysis.ImageContract.ImageImportSettings>Images){
+    private static void Write(Folder Node,int Depth,List<string>Lines,Dictionary<string,DataAssetModel>DataByPath,Dictionary<string,CSharpGameEngine.Contracts.ImageImportSettings>Images){
         var Indent=new string(' ',Depth*4);
         Lines.Add($"{Indent}internal static class {Node.Name} {{");
         foreach(var Entry in Node.Entries){

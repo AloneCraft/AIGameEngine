@@ -24,9 +24,6 @@
   </ItemGroup>
   <ItemGroup>
     <!-- 部品の型の一覧（scene.schema.json）を、普通のビルドと同じコードで作る。 -->
-    <Compile Include="../Cge/SceneSchema/*.cs" Link="SceneSchema/%(Filename)%(Extension)" />
-    <Compile Include="../../src/SceneModel/Json/SceneJson.cs;../../src/SceneModel/Json/SceneJsonReader.cs;../../src/SceneModel/Json/SceneJsonAngles.cs;../../src/SceneModel/Json/SceneJsonDecimal.cs" Link="SceneJson/%(Filename)%(Extension)" />
-    <Compile Include="../../src/Contracts/ExternalNumericAdapterAttribute.cs" Link="SceneJson/ExternalNumericAdapterAttribute.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="CaptureCompilation.targets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
@@ -37,5 +34,14 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="GameCompilerのテスト" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tools.Shared/Tools.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Compiler.Core/Compiler.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SceneModel.Json/SceneModel.Json.csproj" />
   </ItemGroup>
 </Project>

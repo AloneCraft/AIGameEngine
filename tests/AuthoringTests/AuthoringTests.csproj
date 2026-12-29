@@ -24,8 +24,6 @@
     <Compile Include="..\..\src\Runtime\Physics\GravityQuery.cs" Link="Shared\GravityQuery.cs" />
     <!-- Studio の「軽い表示」が、シーンの JSON から作る頂点と色を確かめる。 -->
     <ProjectReference Include="..\..\src\Import\Import.csproj" />
-    <Compile Include="..\..\Studio.Desktop\ScenePreviewGeometry.cs" Link="Shared\ScenePreviewGeometry.cs" />
-    <Compile Include="..\..\Studio.Desktop\ScenePreviewGeometryReader.cs" Link="Shared\ScenePreviewGeometryReader.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- 編集したグラフの C# を、本物の生成器に通す。World と State は、ゲームのコンパイルの中で完成する（ADR-0033）。 -->
@@ -36,4 +34,7 @@
     <EmbeddedResource Include="..\..\src\Runtime\Behaviour\BehaviorGraph*.cs" LogicalName="Behaviour/%(Filename)%(Extension)" />
   </ItemGroup>
   <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../Studio.Core/Studio.Core.csproj" />
+  </ItemGroup>
 </Project>

@@ -163,7 +163,7 @@ public sealed class GameSystemParallelAnalyzerSpec {
 
     internal static readonly Lazy<MetadataReference[]>References=new(static ()=>[
         ..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is { }Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Engine" or "Numerics" or "Execution"))
+            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is { }Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "World" or "Engine" or "Numerics" or "Execution"))
             .Select(static Path=>MetadataReference.CreateFromFile(Path)),
     ]);
 }

@@ -6,6 +6,7 @@ public readonly struct StableId:IEquatable<StableId>,IComparable<StableId> {
     private readonly Guid Guid;
     private StableId(Guid Guid){ this.Guid=Guid; }
     public bool IsValid=>this.Guid!=Guid.Empty;
+    public bool IsEmpty=>!this.IsValid;
     public static StableId New()=>new(Guid.NewGuid());
     public static StableId FromName(StableId NamespaceId,string Value){
         if(!NamespaceId.IsValid){ throw new ArgumentException("A valid namespace ID is required.",nameof(NamespaceId)); }

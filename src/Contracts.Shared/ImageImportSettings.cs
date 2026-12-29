@@ -1,9 +1,5 @@
 using System.Globalization;
-#if IMAGE_CODEGEN
-namespace CSharpGameEngine.CodeAnalysis.ImageContract;
-#else
 namespace CSharpGameEngine.Contracts;
-#endif
 [AttributeUsage(AttributeTargets.Field|AttributeTargets.Property)]
 public sealed class TextureUsageAttribute(TextureUsage Usage):Attribute { public TextureUsage Usage{get;}=Usage; }
 public enum ImageOutputKind { Texture,Image }

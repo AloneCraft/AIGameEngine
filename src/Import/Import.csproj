@@ -52,4 +52,5 @@
     </AssemblyAttribute>
   </ItemGroup>
 
+  <ItemGroup><InternalsVisibleTo Include="EngineProbe" /></ItemGroup>
 </Project>

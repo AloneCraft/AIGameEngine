@@ -62,7 +62,7 @@
   {
     "id": "join-all",
     "breaks": "ほかの物の帯とも、つないでしまう",
-    "file": "src/Kernels/Shared/EffectKernels.cs",
+    "file": "src/Engine/Rendering/Effects/Shared/EffectKernels.cs",
     "find": "if(Data[Plan.KeysAt+Index+1u]==Line){ After=Index+1u; }",
     "replace": "After=Index+1u;",
     "caughtBy": [

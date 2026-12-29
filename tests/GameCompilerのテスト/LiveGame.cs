@@ -39,7 +39,7 @@ public sealed class LiveGame:IDisposable {
         this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>1;}");
         var Asset=this.Put($"Games/{Game}/Assets/絵.txt","新しい");
         this.Put("共有/深い/値.csv","1");
-        using var Live=new Target(typeof(GameCompileResult).Assembly.Location,new GameWorkspace(this.Root,Path.Combine(this.Root,"Games"),null),Game);
+        using var Live=new Target(typeof(global::AIGameEngine.Compiler.KitWriter).Assembly.Location,new GameWorkspace(this.Root,Path.Combine(this.Root,"Games"),null),Game);
         var Builds=0;
         Live.Building+=()=>Builds++;
         var Version=await Live.Latest(new Dictionary<string,string>(),default);

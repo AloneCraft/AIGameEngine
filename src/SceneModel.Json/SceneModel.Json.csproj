@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <LangVersion>14</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <DefineConstants Condition="'$(TargetFramework)' == 'net10.0'">$(DefineConstants);CGE_NUMERIC_ADAPTER</DefineConstants>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Condition="'$(TargetFramework)' == 'net10.0'" Include="..\Contracts.Shared\Contracts.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cooking" />
+    <InternalsVisibleTo Include="Authoring" />
+    <InternalsVisibleTo Include="AuthoringTests" />
+    <InternalsVisibleTo Include="Studio.Desktop" />
+    <InternalsVisibleTo Include="Studio.Core" />
+    <InternalsVisibleTo Include="StudioDesktopProbe" />
+    <InternalsVisibleTo Include="Cge;Tools.Shared" />
+    <InternalsVisibleTo Include="AIGameEngine.GameCompiler" />
+    <InternalsVisibleTo Include="GameCompilerのテスト" />
+    <InternalsVisibleTo Include="EditorPreview.Host" />
+    <InternalsVisibleTo Include="CodeAnalysis;SceneModel.Analysis" />
+    <InternalsVisibleTo Include="生成器のテスト" />
+    <InternalsVisibleTo Include="取り込みのテスト" />
+  </ItemGroup>
+</Project>

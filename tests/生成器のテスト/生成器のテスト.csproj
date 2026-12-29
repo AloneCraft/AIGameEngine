@@ -34,4 +34,7 @@
     <!-- エンジンの標準のシステム。対象の環境ごとに、実行順を確かめる。 -->
     <EmbeddedResource Include="..\..\src\Runtime\**\*.cs" Exclude="..\..\src\Runtime\Behaviour\BehaviorGraph.cs" LogicalName="Runtime/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/World/World.csproj" />
+  </ItemGroup>
 </Project>

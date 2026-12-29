@@ -6,5 +6,9 @@
   <ItemGroup>
     <!-- The shader graph document (ShaderGraph/, formerly its own library) reads and writes JSON. -->
     <PackageReference Include="System.Text.Json" />
+    <EmbeddedResource Include="..\..\assets\Shaders\Stage\*.hlsl;..\..\assets\Shaders\Stage\*.hlsli" LogicalName="Stage.%(Filename)%(Extension)" Link="Shaders\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Contracts.Shared/Contracts.Shared.csproj" />
   </ItemGroup>
 </Project>

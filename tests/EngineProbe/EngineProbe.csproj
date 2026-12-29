@@ -21,9 +21,7 @@
     <Compile Include="..\..\src\Runtime\Character\CharacterMotor.cs;..\..\src\Runtime\Character\CharacterTilt.cs;..\..\src\Runtime\Character\CharacterComponents.cs" Link="Character\%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Runtime\Windows\ParticleSimulation.cs" Link="Windows\%(Filename)%(Extension)" />
     <Compile Include="..\..\plugins\Vehicles\Runtime\VehicleChaos.cs;..\..\plugins\Vehicles\Runtime\VehicleComponents.cs;..\..\plugins\Vehicles\Runtime\VehicleMotor.cs;..\..\plugins\Vehicles\Runtime\VehicleSetup.cs" Link="Vehicles\%(Filename)%(Extension)" />
-    <Compile Include="..\StudioDesktopProbe\ChildProcessJob.cs" Link="ChildProcessJob.cs" />
     <!-- 画像を区画に詰める変換の測定。 -->
-    <Compile Include="..\..\src\Import\Images\TextureBlockEncoder.cs" Link="Import\TextureBlockEncoder.cs" />
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
@@ -32,4 +30,13 @@
   </ItemGroup>
   <Import Project="..\..\src\Runtime\Runtime.projitems" Label="Shared" />
   <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/World/World.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Probe.Shared/Probe.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Import/Import.csproj" />
+  </ItemGroup>
 </Project>

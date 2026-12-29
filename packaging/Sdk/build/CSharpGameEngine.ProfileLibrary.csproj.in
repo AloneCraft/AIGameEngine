@@ -23,7 +23,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Contracts" HintPath="$(_CgeSdkLib)Contracts.dll" />
-    <Analyzer Include="$(CgeEngineRoot)analyzers\dotnet\cs\CodeAnalysis.dll" />
+    <Analyzer Include="$(CgeEngineRoot)analyzers\dotnet\cs\*.dll" />
     <CompilerVisibleProperty Include="CgeEngineAssembly" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Numerics'">

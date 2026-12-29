@@ -20,7 +20,9 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- 編集画面が読むのと同じコードで読む。 -->
-    <Compile Include="..\..\Authoring\BehaviorGraphs\BehaviorGraphWatchFile.cs" Link="BehaviorGraphWatchFile.cs" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <ItemGroup>
+    <ProjectReference Include="../../Authoring/Authoring.csproj" />
+  </ItemGroup>
 </Project>

@@ -14,10 +14,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- scene-schema writes C# default values with the generator's own number and angle text. -->
-    <Compile Include="../../src/SceneModel/Json/SceneJson.cs" Link="SceneJson/SceneJson.cs" />
-    <Compile Include="../../src/SceneModel/Json/SceneJsonReader.cs" Link="SceneJson/SceneJsonReader.cs" />
-    <Compile Include="../../src/SceneModel/Json/SceneJsonAngles.cs" Link="SceneJson/SceneJsonAngles.cs" />
-    <Compile Include="../../src/SceneModel/Json/SceneJsonDecimal.cs" Link="SceneJson/SceneJsonDecimal.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
@@ -69,4 +65,13 @@
   </Target>
   <!-- Game builds start this tool while other builds may rebuild it. -->
   <Import Project="..\..\build\CSharpGameEngine.BuildTool.targets" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/ShaderCompiler/ShaderCompiler.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SceneModel.Json/SceneModel.Json.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tools.Shared/Tools.Shared.csproj" />
+  </ItemGroup>
 </Project>
