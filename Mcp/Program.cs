@@ -90,4 +90,32 @@ internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="set_component_member"),Description("Change one ECS component member by stable scene node ID. Supply the latest scene revision and a typed JSON value.")]
     public string SetMember(string name,string path,string revision,string id,string component,string member,JsonElement value)
         =>SceneEditing.SetMember(Workspace,name,path,revision,id,component,member,value).Revision;
+
+    [McpServerTool(Name="dcc_generate_geometry"),Description("Generate a watertight SDF 3D model (sphere, box, pillar, arch, hollow_box, smooth_union), run auto-UV/VirtualGeometry/fixed-point collider optimization, save as Assets/Models/<assetName>.glb, and optionally place it into a scene.")]
+    public AIGameEngine.Authoring.Dcc.DccAiGeometryResult DccGenerateGeometry(string name,string assetName,string shapeKind="smooth_union",float scale=1.0f,float blend=0.22f,bool placeInScene=true,string? scenePath=null)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateGeometry(Workspace,name,assetName,shapeKind,scale,blend,placeInScene,scenePath);
+
+    [McpServerTool(Name="dcc_generate_material"),Description("Generate a layered material recipe and compile WGSL/HLSL/GLSL shaders into Assets/Materials/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiMaterialResult DccGenerateMaterial(string name,string assetName,float red=0.45f,float green=0.40f,float blue=0.68f,float roughness=0.55f,float metallic=0.10f,string physicsTag="Stone",string audioTag="Stone",int toonSteps=0,bool addWeatheringLayer=true)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateMaterial(Workspace,name,assetName,red,green,blue,roughness,metallic,physicsTag,audioTag,toonSteps,addWeatheringLayer);
+
+    [McpServerTool(Name="dcc_generate_sprite"),Description("Generate a symmetric pixel-art sprite (gem, heart, sword, shield, potion) and save it as Assets/Sprites/<assetName>.png.")]
+    public AIGameEngine.Authoring.Dcc.DccAiSpriteResult DccGenerateSprite(string name,string assetName,string motif="gem",string colorHex="#9A6CFF",int size=16)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateSprite(Workspace,name,assetName,motif,colorHex,size);
+
+    [McpServerTool(Name="dcc_generate_music"),Description("Compose a music map and synth WAV (bright, calm, tense, battle) with AI-ear quality inspection into Assets/Audio/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiMusicResult DccGenerateMusic(string name,string title,int bpm=120,string mood="bright",float seconds=2.0f)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateMusic(Workspace,name,title,bpm,mood,seconds);
+
+    [McpServerTool(Name="dcc_export_timeline"),Description("Save a cutscene sequence to Assets/Sequences/ and export rendered PNG frames, stereo multi-track WAV (with voice ducking & AI-ear check), manifest JSON, and MP4 if ffmpeg is available.")]
+    public AIGameEngine.Authoring.Dcc.DccAiTimelineExportResult DccExportTimeline(string name,string sequenceId="ai_cutscene",int lengthTicks=90,int fps=15,string renderMode="PathTracingHighQuality")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.ExportTimelineSequence(Workspace,name,sequenceId,lengthTicks,fps,renderMode);
+
+    [McpServerTool(Name="dcc_audit_style"),Description("Audit asset metrics against a style guide and return violations plus harmonized values.")]
+    public AIGameEngine.Authoring.Dcc.DccAiStyleAuditResult DccAuditStyle(string assetId="scene_asset",string guideName="ToonFantasy",double saturation=0.58,double luminance=0.52,double outlineWidthMm=2.4,double loudnessLufs=-16.0)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.AuditStyle(assetId,guideName,saturation,luminance,outlineWidthMm,loudnessLufs);
+
+    [McpServerTool(Name="dcc_optimize_geometry"),Description("Run the automatic geometry optimization pipeline (auto-UV, VirtualGeometry clusters, SDF field, fixed-point colliders) and return a report.")]
+    public AIGameEngine.Authoring.Dcc.DccAiOptimizeResult DccOptimizeGeometry(string shapeKind="smooth_union",float scale=1.0f)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.OptimizeGeometryReport(shapeKind,scale);
 }

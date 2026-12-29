@@ -342,7 +342,7 @@
                         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBox x:Name="History" Style="{StaticResource UiArea}" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="AI との会話"
                                  PlaceholderText="選択中の物と開いているファイルを、AI に自動で伝えます。変更は確認してから適用します。"/>
-                        <TextBox x:Name="Prompt" Grid.Row="1" Style="{StaticResource UiArea}" Background="{StaticResource UiCell}" PlaceholderText="このゲームへの指示" AutomationProperties.Name="AI への指示" TextWrapping="Wrap" MaxHeight="160"/>
+                        <TextBox x:Name="Prompt" Grid.Row="1" Style="{StaticResource UiArea}" Background="{StaticResource UiCell}" PlaceholderText="このゲームへの指示（例：石柱を作って / /dcc sprite gem）" AutomationProperties.Name="AI への指示" ToolTipService.ToolTip="通常のゲーム編集に加え、「石柱を作って」「ドット絵を作って」「BGMを作って」「動画を書き出して」「世界観チェック」や /dcc model|material|sprite|music|timeline|style|optimize がそのまま実行できます。" TextWrapping="Wrap" MaxHeight="160"/>
                         <Button x:Name="SendPromptButton" Grid.Row="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="send" ui:Ui.Label="送信" Click="SendPrompt"/>
                     </Grid>
                 </Grid>

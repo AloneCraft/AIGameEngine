@@ -1,0 +1,605 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text.RegularExpressions;
+
+namespace AIGameEngine.Authoring.Dcc;
+
+public sealed record DccAiGeometryResult(
+    string RelativePath,
+    string AssetName,
+    string ShapeKind,
+    int VertexCount,
+    int TriangleCount,
+    int ClusterCount,
+    int ColliderCount,
+    string? ScenePath,
+    string? PlacedNodeId,
+    string? SceneRevision,
+    string Summary);
+
+public sealed record DccAiMaterialResult(
+    string RelativePath,
+    IReadOnlyList<string> ShaderRelativePaths,
+    string MaterialName,
+    string StructureHash,
+    string PhysicsMaterialTag,
+    string AudioMaterialTag,
+    string Summary);
+
+public sealed record DccAiSpriteResult(
+    string RelativePath,
+    string AssetName,
+    string Motif,
+    int Width,
+    int Height,
+    string Summary);
+
+public sealed record DccAiMusicResult(
+    string RelativePath,
+    string WavRelativePath,
+    string Title,
+    int Bpm,
+    int NoteCount,
+    bool AiEarPassed,
+    double LoudnessLufs,
+    string Summary);
+
+public sealed record DccAiTimelineExportResult(
+    string SequenceRelativePath,
+    string OutputDirectory,
+    string ManifestPath,
+    string AudioWavPath,
+    int FrameCount,
+    int AudioTrackCount,
+    bool DuckingApplied,
+    bool AiEarPassed,
+    string RenderSource,
+    string RenderMode,
+    string? Mp4Path,
+    string DeterministicHash,
+    string Summary);
+
+public sealed record DccAiStyleAuditResult(
+    string AssetId,
+    string GuideName,
+    bool Passed,
+    IReadOnlyList<string> Violations,
+    DccAssetStyleMetrics Harmonized,
+    string Summary);
+
+public sealed record DccAiOptimizeResult(
+    string ShapeKind,
+    int VertexCount,
+    int TriangleCount,
+    int ClusterCount,
+    int ColliderCount,
+    int DistanceFieldResolution,
+    string Summary);
+
+public enum DccAiCommandKind{
+    Geometry,
+    Material,
+    Sprite,
+    Music,
+    TimelineExport,
+    StyleAudit,
+    OptimizeReport
+}
+
+public sealed record DccAiParsedCommand(
+    DccAiCommandKind Kind,
+    string AssetName,
+    string Variant,
+    bool PlaceInScene=true,
+    string? ColorHex=null,
+    int NumberValue=0);
+
+/// <summary>
+/// MCP サーバーと Studio 右パネル AI チャットの双方から共通に呼び出す、AI ファースト DCC コマンドサービス。
+/// すべての生成結果は決定論的に構築し、ゲームの <c>Assets/</c> または <c>Exports/</c> へ標準形式で保存する。
+/// </summary>
+public static partial class DccAiCommandService{
+    public static DccAiGeometryResult GenerateGeometry(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName,
+        string ShapeKind="smooth_union",
+        float Scale=1.0f,
+        float Blend=0.22f,
+        bool PlaceInScene=true,
+        string? ScenePath=null){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_model");
+        var NormalizedShape=NormalizeShapeKind(ShapeKind);
+        var Sdf=BuildSdf(NormalizedShape,Math.Clamp(Scale,0.25f,4.0f),Math.Clamp(Blend,0.02f,0.6f));
+        var Half=Math.Clamp(Scale,0.25f,4.0f)*1.3f;
+        var Min=new Vector3(-Half,-Half,-Half);
+        var Max=new Vector3(Half,Half,Half);
+
+        var Optimized=DccAutoOptimizePipeline.Run(Sdf,Min,Max,MeshResolution:14,FieldResolution:10);
+        var Saved=DccAssetBridge.SaveGeometryAsGlb(GameDir,SafeName,Optimized.MeshWithAutoUv);
+
+        string? TargetScene=null;
+        string? PlacedNodeId=null;
+        string? SceneRevision=null;
+        if(PlaceInScene){
+            var Files=Workspace.Inspect(GameName).Files;
+            TargetScene=!string.IsNullOrWhiteSpace(ScenePath)&&Files.Contains(ScenePath)
+                ?ScenePath
+                :Files.FirstOrDefault(static F=>F.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&F.EndsWith(".json",StringComparison.OrdinalIgnoreCase));
+            if(TargetScene!=null){
+                var Doc=Workspace.Read(GameName,TargetScene);
+                var (Text,Id)=SceneEditing.AddImportedMesh(Doc,SafeName,Saved.RelativePath,HasSkin:false,0,0,0);
+                var SavedDoc=Workspace.Save(GameName,TargetScene,Text,Doc.Revision);
+                PlacedNodeId=Id;
+                SceneRevision=SavedDoc.Revision;
+            }
+        }
+
+        var PlaceNote=PlacedNodeId!=null?$" · シーン配置済 ({TargetScene} / ID {PlacedNodeId})":"";
+        var Summary=$"3D モデル生成完了: {Saved.RelativePath}（{NormalizedShape}, {Optimized.MeshWithAutoUv.Positions.Length} 頂点 / {Optimized.MeshWithAutoUv.TriangleCount} 三角形 / クラスタ {Optimized.VirtualGeometry.Clusters.Count} / 固定コライダー {Optimized.Colliders.Count}）{PlaceNote}";
+        return new DccAiGeometryResult(
+            Saved.RelativePath,
+            SafeName,
+            NormalizedShape,
+            Optimized.MeshWithAutoUv.Positions.Length,
+            Optimized.MeshWithAutoUv.TriangleCount,
+            Optimized.VirtualGeometry.Clusters.Count,
+            Optimized.Colliders.Count,
+            TargetScene,
+            PlacedNodeId,
+            SceneRevision,
+            Summary);
+    }
+
+    public static DccAiMaterialResult GenerateMaterial(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName,
+        float Red=0.45f,
+        float Green=0.40f,
+        float Blue=0.68f,
+        float Roughness=0.55f,
+        float Metallic=0.10f,
+        string PhysicsTag="Stone",
+        string AudioTag="Stone",
+        int ToonSteps=0,
+        bool AddWeatheringLayer=true){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_material");
+        var BaseColor=new Vector3(Math.Clamp(Red,0f,1f),Math.Clamp(Green,0f,1f),Math.Clamp(Blue,0f,1f));
+        var Layers=new List<DccMaterialLayer>{
+            new("Base",BaseColor,Math.Clamp(Roughness,0f,1f),Math.Clamp(Metallic,0f,1f),Vector3.Zero,DccMaskSource.Uniform,1.0f)
+        };
+        if(AddWeatheringLayer){
+            var TopTint=Vector3.Lerp(BaseColor,new Vector3(0.22f,0.42f,0.20f),0.55f);
+            Layers.Add(new("TopWear",TopTint,0.82f,0.0f,Vector3.Zero,DccMaskSource.UpNormal,0.45f));
+        }
+        var Recipe=new DccMaterialRecipe{
+            Name=SafeName,
+            PhysicsMaterialTag=string.IsNullOrWhiteSpace(PhysicsTag)?"Default":PhysicsTag.Trim(),
+            AudioMaterialTag=string.IsNullOrWhiteSpace(AudioTag)?"Default":AudioTag.Trim(),
+            ToonSteps=Math.Clamp(ToonSteps,0,8),
+            Layers=Layers
+        };
+        var Compiled=DccMaterialCompiler.Compile(Recipe);
+        var Saved=DccAssetBridge.SaveMaterialRecipe(GameDir,Recipe);
+        var Summary=$"材質生成完了: {Saved.RelativePath}（WGSL/HLSL/GLSL 出力済 · 物理 {Recipe.PhysicsMaterialTag} / 音 {Recipe.AudioMaterialTag} / Hash {Compiled.StructureHash[..12]}）";
+        return new DccAiMaterialResult(
+            Saved.RelativePath,
+            Saved.SidecarRelativePaths,
+            SafeName,
+            Compiled.StructureHash,
+            Recipe.PhysicsMaterialTag,
+            Recipe.AudioMaterialTag,
+            Summary);
+    }
+
+    public static DccAiSpriteResult GenerateSprite(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName,
+        string Motif="gem",
+        string ColorHex="#9A6CFF",
+        int Size=16){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_sprite");
+        var Dim=Math.Clamp(Size,8,64);
+        var NormalizedMotif=string.IsNullOrWhiteSpace(Motif)?"gem":Motif.Trim().ToLowerInvariant();
+        var (R,G,B)=ParseHexColor(ColorHex);
+        var Highlight=new DccRgba8((byte)Math.Min(255,R+55),(byte)Math.Min(255,G+55),(byte)Math.Min(255,B+55),255);
+        var Shadow=new DccRgba8((byte)Math.Max(0,R-55),(byte)Math.Max(0,G-55),(byte)Math.Max(0,B-55),255);
+        var Outline=new DccRgba8(24,20,34,255);
+
+        var Layer=new DccPixelLayer{
+            Name="Base",
+            Width=Dim,
+            Height=Dim,
+            Indices=new byte[Dim*Dim]
+        };
+        PaintMotif(Layer,NormalizedMotif);
+        var Canvas=new DccPixelCanvas{
+            Width=Dim,
+            Height=Dim,
+            Palette=new DccPixelPalette{
+                Colors=[
+                    new DccRgba8(0,0,0,0),
+                    Outline,
+                    new DccRgba8(R,G,B,255),
+                    Highlight,
+                    Shadow
+                ]
+            },
+            Layers=[Layer]
+        };
+        var Saved=DccAssetBridge.SaveSpriteAsPng(GameDir,SafeName,Canvas);
+        var Summary=$"ドット絵生成完了: {Saved.RelativePath}（{NormalizedMotif}, {Dim}x{Dim}, 色 {ColorHex}）";
+        return new DccAiSpriteResult(Saved.RelativePath,SafeName,NormalizedMotif,Dim,Dim,Summary);
+    }
+
+    public static DccAiMusicResult GenerateMusic(
+        GameWorkspace Workspace,
+        string GameName,
+        string Title,
+        int Bpm=120,
+        string Mood="bright",
+        float Seconds=2.0f){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeTitle=DccAssetBridge.SanitizeFileStem(Title,"dcc_music");
+        var SafeBpm=Math.Clamp(Bpm,50,220);
+        var NormalizedMood=string.IsNullOrWhiteSpace(Mood)?"bright":Mood.Trim().ToLowerInvariant();
+        var Duration=Math.Clamp(Seconds,0.5f,12.0f);
+
+        (int[] Scale,DccWaveKind Wave,float BaseFreq,float Cutoff)=NormalizedMood switch{
+            "calm"=>(new[]{60,62,64,67,69,72},DccWaveKind.Sine,261.63f,2400f),
+            "tense"=>(new[]{57,60,62,63,64,69},DccWaveKind.Saw,220.00f,1800f),
+            "battle"=>(new[]{55,58,62,65,67,70},DccWaveKind.Square,196.00f,3600f),
+            _=>(new[]{60,64,67,71,72,76},DccWaveKind.Triangle,261.63f,4200f),
+        };
+        var Notes=new List<DccMusicNote>();
+        for(var Step=0;Step<16;Step+=2){
+            var Midi=Scale[(Step/2)%Scale.Length];
+            Notes.Add(new DccMusicNote(Midi,Step,2,0.75f+(Step%4==0?0.15f:0f)));
+        }
+        var Map=new DccMusicMap{
+            Title=SafeTitle,
+            Bpm=SafeBpm,
+            BeatsPerBar=4,
+            Sections=[new DccMusicSection(NormalizedMood,0,4,["Lead","Pad"])],
+            Notes=Notes
+        };
+        var Patch=new DccAudioPatch(Wave,BaseFreq,0.01f,0.08f,0.55f,0.12f,Cutoff,Loop:true,Seed:(uint)Math.Abs(SafeTitle.GetHashCode(StringComparison.Ordinal)));
+        var Pcm=DccAudioSynthEngine.Render(Patch,Duration,DccAudioSynthEngine.DefaultSampleRate);
+        var Report=DccAiEarInspector.Inspect(Pcm,DccAudioSynthEngine.DefaultSampleRate,ExpectLoop:true);
+        var Saved=DccAssetBridge.SaveMusicAsset(GameDir,Map,Pcm,DccAudioSynthEngine.DefaultSampleRate);
+        var WavRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Audio/{SafeTitle}.wav";
+        var Summary=$"音楽生成完了: {Saved.RelativePath} + {WavRel}（{NormalizedMood}, {SafeBpm} BPM, {Notes.Count} ノート, AI耳:{(Report.Passed?"合格":"要調整")}, {Report.EstimatedLoudnessLufs:0.0} LUFS）";
+        return new DccAiMusicResult(Saved.RelativePath,WavRel,SafeTitle,SafeBpm,Notes.Count,Report.Passed,Report.EstimatedLoudnessLufs,Summary);
+    }
+
+    public static DccAiTimelineExportResult ExportTimelineSequence(
+        GameWorkspace Workspace,
+        string GameName,
+        string SequenceId="ai_cutscene",
+        int LengthTicks=90,
+        int Fps=15,
+        string RenderMode="PathTracingHighQuality"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeId=DccAssetBridge.SanitizeFileStem(SequenceId,"ai_cutscene");
+        var Ticks=Math.Clamp(LengthTicks,15,360);
+        var SafeFps=Math.Clamp(Fps,5,60);
+        var Mode=string.Equals(RenderMode,"RealtimeGame",StringComparison.OrdinalIgnoreCase)
+            ?DccVideoRenderMode.RealtimeGame
+            :DccVideoRenderMode.PathTracingHighQuality;
+
+        var Sequence=new DccSequenceAsset{
+            SequenceId=SafeId,
+            LengthTicks=Ticks,
+            ScalarTracks=[
+                new DccScalarTrack{
+                    TargetPath="Camera.Fov",
+                    Keys=[new(0,55.0),new(Ticks/2,40.0),new(Ticks,52.0)]
+                },
+                new DccScalarTrack{
+                    TargetPath="Sun.Intensity",
+                    Keys=[new(0,1.0),new(Ticks,1.35)]
+                }
+            ],
+            Notifies=[
+                new(0,"CutsceneStart",""),
+                new(Ticks/2,"PeakBeat","")
+            ]
+        };
+        var Cuts=new List<DccCameraCut>{
+            new(0,Math.Max(1,Ticks/2),"WideCam",55f),
+            new(Math.Max(1,Ticks/2),Ticks,"HeroCloseCam",40f)
+        };
+        var SavedSeq=DccAssetBridge.SaveSequenceAsset(GameDir,Sequence,Cuts);
+
+        var TotalSeconds=Math.Max(0.5,Ticks/60.0);
+        const int Rate=DccAudioSynthEngine.DefaultSampleRate;
+        var Bgm=DccAudioSynthEngine.Render(new DccAudioPatch(DccWaveKind.Sine,220f,0.01f,0.05f,0.6f,0.05f,4000f,Loop:true,Seed:1u),(float)TotalSeconds,Rate);
+        var Sfx=DccAudioSynthEngine.RenderImpact("Metal",7.0f,Seed:5u,SampleRate:Rate);
+        var Voice=DccAudioSynthEngine.Render(new DccAudioPatch(DccWaveKind.Triangle,330f,0.005f,0.04f,0.75f,0.05f,3200f,Loop:false,Seed:9u),0.3f,Rate);
+        var Project=new DccLiveVideoProject{
+            ProjectId=GameName,
+            Sequence=Sequence,
+            CameraCuts=Cuts,
+            AudioTracks=[
+                new("BGM",DccAudioTrackKind.Bgm,0,Bgm,Rate,Gain:0.75f,Pan:0f),
+                new("SFX_Peak",DccAudioTrackKind.Sfx,Ticks/2,Sfx,Rate,Gain:0.65f,Pan:-0.25f),
+                new("Voice_Cue",DccAudioTrackKind.Voice,Math.Max(0,Ticks/6),Voice,Rate,Gain:0.85f,Pan:0.1f)
+            ]
+        };
+
+        var Rendered=DccVideoExporter.ExportWithRenderer(Project,SafeFps,Width:64,Height:36,Language:"ja",Mode:Mode);
+        var OutDir=Path.Combine(GameDir,"Exports",SafeId);
+        var Written=DccVideoFileWriter.WriteRenderedPackageToDirectory(Rendered,OutDir,TryMuxMp4:true);
+        var Summary=$"タイムライン書き出し完了: {SavedSeq.RelativePath} → {OutDir}（{Rendered.RendererName} / {Mode}, {Written.FramePngPaths.Count} PNG, ステレオ {Rendered.AudioTrackCount} トラック, ダッキング:{(Rendered.DuckingApplied?"ON":"OFF")}, AI耳:{(Rendered.AiEarReport.Passed?"合格":"注意")}）";
+        return new DccAiTimelineExportResult(
+            SavedSeq.RelativePath,
+            OutDir,
+            Written.ManifestPath,
+            Written.AudioWavPath,
+            Written.FramePngPaths.Count,
+            Rendered.AudioTrackCount,
+            Rendered.DuckingApplied,
+            Rendered.AiEarReport.Passed,
+            Rendered.RendererName,
+            Mode.ToString(),
+            Written.Mp4Path,
+            Written.DeterministicHash,
+            Summary);
+    }
+
+    public static DccAiStyleAuditResult AuditStyle(
+        string AssetId="scene_asset",
+        string GuideName="ToonFantasy",
+        double Saturation=0.58,
+        double Luminance=0.52,
+        double OutlineWidthMm=2.4,
+        double LoudnessLufs=-16.0){
+        var Guide=new DccStyleGuide(
+            GuideName,
+            MinSaturation:0.15,MaxSaturation:0.78,
+            MinLuminance:0.15,MaxLuminance:0.85,
+            MinOutlineWidthMm:1.0,MaxOutlineWidthMm:4.0,
+            MaxDetailDensityPerMeter:250.0,
+            MinLoudnessLufs:-24.0,MaxLoudnessLufs:-12.0,
+            MinReverbWet:0.0,MaxReverbWet:0.45);
+        var Metrics=new DccAssetStyleMetrics(
+            string.IsNullOrWhiteSpace(AssetId)?"scene_asset":AssetId.Trim(),
+            DccDomain.Geometry3D,
+            Saturation:Saturation,
+            Luminance:Luminance,
+            OutlineWidthMm:OutlineWidthMm,
+            LoudnessLufs:LoudnessLufs);
+        var Report=DccStyleDirector.Audit(Guide,Metrics);
+        var Harmonized=DccStyleDirector.Harmonize(Guide,Metrics);
+        var Messages=Report.Violations.Select(static V=>V.Message).ToArray();
+        var Summary=Report.Passed
+            ?$"世界観チェック合格 ({GuideName}): {Metrics.AssetId} はすべての許容範囲内です。"
+            :$"世界観チェックで {Report.Violations.Count} 件の逸脱を検出 ({GuideName}): 補正候補 彩度={Harmonized.Saturation:0.##}, 輝度={Harmonized.Luminance:0.##}, 輪郭={Harmonized.OutlineWidthMm:0.##}mm, 音量={Harmonized.LoudnessLufs:0.#}LUFS";
+        return new DccAiStyleAuditResult(Metrics.AssetId,GuideName,Report.Passed,Messages,Harmonized,Summary);
+    }
+
+    public static DccAiOptimizeResult OptimizeGeometryReport(string ShapeKind="smooth_union",float Scale=1.0f){
+        var Normalized=NormalizeShapeKind(ShapeKind);
+        var Half=Math.Clamp(Scale,0.25f,4.0f)*1.3f;
+        var Min=new Vector3(-Half,-Half,-Half);
+        var Max=new Vector3(Half,Half,Half);
+        var Output=DccAutoOptimizePipeline.Run(BuildSdf(Normalized,Scale,0.22f),Min,Max,MeshResolution:14,FieldResolution:10);
+        var Summary=$"自動最適化レポート ({Normalized}): {Output.MeshWithAutoUv.Positions.Length} 頂点 / {Output.MeshWithAutoUv.TriangleCount} 三角形 / VirtualGeo {Output.VirtualGeometry.Clusters.Count} クラスタ / 固定コライダー {Output.Colliders.Count} 個 / SDF 解像度 {Output.DistanceField.Resolution}";
+        return new DccAiOptimizeResult(
+            Normalized,
+            Output.MeshWithAutoUv.Positions.Length,
+            Output.MeshWithAutoUv.TriangleCount,
+            Output.VirtualGeometry.Clusters.Count,
+            Output.Colliders.Count,
+            Output.DistanceField.Resolution,
+            Summary);
+    }
+
+    /// <summary>
+    /// 右パネル AI チャット入力から DCC ローカル実行コマンドを判定する。
+    /// 通常の C# / ゲームルール依頼には誤爆せず null を返す。
+    /// </summary>
+    public static DccAiParsedCommand? TryParseNaturalCommand(string Prompt){
+        if(string.IsNullOrWhiteSpace(Prompt)){return null;}
+        var Text=Prompt.Trim();
+
+        // 明示的な /dcc サブコマンド（例: /dcc model pillar_01 pillar）
+        if(Text.StartsWith("/dcc ",StringComparison.OrdinalIgnoreCase)){
+            var Parts=Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+            if(Parts.Length>=2){
+                var Action=Parts[1].ToLowerInvariant();
+                var Name=Parts.Length>=3?Parts[2]:"ai_asset";
+                var Variant=Parts.Length>=4?Parts[3]:"";
+                return Action switch{
+                    "model" or "geo" or "mesh" or "geometry"=>new(DccAiCommandKind.Geometry,Name,Variant.Length>0?Variant:"smooth_union",PlaceInScene:true),
+                    "mat" or "material" or "shader"=>new(DccAiCommandKind.Material,Name,Variant.Length>0?Variant:"stone",ColorHex:ExtractHex(Text)),
+                    "sprite" or "pixel"=>new(DccAiCommandKind.Sprite,Name,Variant.Length>0?Variant:"gem",ColorHex:ExtractHex(Text)??"#9A6CFF"),
+                    "music" or "audio" or "bgm"=>new(DccAiCommandKind.Music,Name,Variant.Length>0?Variant:"bright",NumberValue:ExtractBpm(Text,120)),
+                    "timeline" or "export" or "video"=>new(DccAiCommandKind.TimelineExport,Name,Variant.Length>0?Variant:"PathTracingHighQuality"),
+                    "style" or "audit"=>new(DccAiCommandKind.StyleAudit,Name,Variant.Length>0?Variant:"ToonFantasy"),
+                    "optimize" or "opt"=>new(DccAiCommandKind.OptimizeReport,Name,Variant.Length>0?Variant:"smooth_union"),
+                    _=>null
+                };
+            }
+        }
+
+        var Lower=Text.ToLowerInvariant();
+        var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して")
+            ||ContainsAny(Lower,"generate","create","export","render");
+        if(IsCreateVerb){
+            if(ContainsAny(Text,"3dモデル","3d モデル","立体モデル","柱","アーチ","彫像","石柱")||ContainsAny(Lower,"glb","3d model","pillar","arch")){
+                var Shape=ContainsAny(Text,"柱","石柱")||Lower.Contains("pillar")?"pillar"
+                    :ContainsAny(Text,"アーチ")||Lower.Contains("arch")?"arch"
+                    :ContainsAny(Text,"箱","ブロック")||Lower.Contains("box")?"box"
+                    :ContainsAny(Text,"球","ボール")||Lower.Contains("sphere")?"sphere"
+                    :"smooth_union";
+                return new(DccAiCommandKind.Geometry,ExtractQuotedOrDefault(Text,$"ai_{Shape}"),Shape,PlaceInScene:true);
+            }
+            if(ContainsAny(Text,"ドット絵","スプライト","アイコン画像")||ContainsAny(Lower,"sprite","pixel art")){
+                var Motif=ContainsAny(Text,"ハート")||Lower.Contains("heart")?"heart"
+                    :ContainsAny(Text,"剣")||Lower.Contains("sword")?"sword"
+                    :ContainsAny(Text,"盾")||Lower.Contains("shield")?"shield"
+                    :ContainsAny(Text,"薬","ポーション")||Lower.Contains("potion")?"potion"
+                    :"gem";
+                return new(DccAiCommandKind.Sprite,ExtractQuotedOrDefault(Text,$"ai_{Motif}"),Motif,ColorHex:ExtractHex(Text)??"#9A6CFF");
+            }
+            if(ContainsAny(Text,"材質","マテリアル","シェーダー")||ContainsAny(Lower,"material","wgsl","shader")){
+                var Tag=ContainsAny(Text,"金属","メタル","鉄")||Lower.Contains("metal")?"Metal":"Stone";
+                return new(DccAiCommandKind.Material,ExtractQuotedOrDefault(Text,$"ai_{Tag.ToLowerInvariant()}"),Tag,ColorHex:ExtractHex(Text));
+            }
+            if(ContainsAny(Text,"bgm","音楽","作曲","メロディ")||ContainsAny(Lower,"music","bgm")){
+                var Mood=ContainsAny(Text,"戦闘","バトル")||Lower.Contains("battle")?"battle"
+                    :ContainsAny(Text,"静か","穏やか","夜")||Lower.Contains("calm")?"calm"
+                    :ContainsAny(Text,"緊張","不穏","ボス")||Lower.Contains("tense")?"tense"
+                    :"bright";
+                return new(DccAiCommandKind.Music,ExtractQuotedOrDefault(Text,$"ai_{Mood}_bgm"),Mood,NumberValue:ExtractBpm(Text,120));
+            }
+            if(ContainsAny(Text,"カットシーン","動画","タイムライン")&&ContainsAny(Text,"書き出","出力")||ContainsAny(Lower,"export video","export timeline")){
+                var Mode=ContainsAny(Text,"リアルタイム","高速")||Lower.Contains("realtime")?"RealtimeGame":"PathTracingHighQuality";
+                return new(DccAiCommandKind.TimelineExport,ExtractQuotedOrDefault(Text,"ai_cutscene"),Mode);
+            }
+        }
+        if(ContainsAny(Text,"世界観チェック","スタイルチェック","世界観監査")||Lower.Contains("style audit")){
+            return new(DccAiCommandKind.StyleAudit,"active_scene","ToonFantasy");
+        }
+        if(ContainsAny(Text,"自動最適化レポート","最適化レポート")||Lower.Contains("optimize report")){
+            return new(DccAiCommandKind.OptimizeReport,"active_mesh","smooth_union");
+        }
+        return null;
+    }
+
+    public static string NormalizeShapeKind(string? ShapeKind)=>ShapeKind?.Trim().ToLowerInvariant() switch{
+        "sphere"=>"sphere",
+        "box" or "cube"=>"box",
+        "pillar" or "column"=>"pillar",
+        "arch"=>"arch",
+        "hollow_box" or "hollow"=>"hollow_box",
+        _=>"smooth_union"
+    };
+
+    private static DccSdfNode BuildSdf(string ShapeKind,float Scale,float Blend)=>ShapeKind switch{
+        "sphere"=>DccSdfNode.Sphere(Vector3.Zero,0.65f*Scale),
+        "box"=>DccSdfNode.Box(Vector3.Zero,new Vector3(0.55f,0.55f,0.55f)*Scale),
+        "pillar"=>DccSdfNode.SmoothUnion(
+            DccSdfNode.Box(Vector3.Zero,new Vector3(0.28f,0.92f,0.28f)*Scale),
+            DccSdfNode.Union(
+                DccSdfNode.Box(new Vector3(0f,-0.88f,0f)*Scale,new Vector3(0.46f,0.14f,0.46f)*Scale),
+                DccSdfNode.Box(new Vector3(0f,0.88f,0f)*Scale,new Vector3(0.46f,0.14f,0.46f)*Scale)),
+            0.08f),
+        "arch"=>DccSdfNode.Subtract(
+            DccSdfNode.Box(Vector3.Zero,new Vector3(0.85f,0.85f,0.32f)*Scale),
+            DccSdfNode.Sphere(new Vector3(0f,-0.25f,0f)*Scale,0.52f*Scale)),
+        "hollow_box"=>DccSdfNode.Subtract(
+            DccSdfNode.Box(Vector3.Zero,new Vector3(0.65f,0.65f,0.65f)*Scale),
+            DccSdfNode.Sphere(Vector3.Zero,0.52f*Scale)),
+        _=>DccSdfNode.SmoothUnion(
+            DccSdfNode.Box(new Vector3(-0.20f,0f,0f)*Scale,new Vector3(0.46f,0.46f,0.46f)*Scale),
+            DccSdfNode.Sphere(new Vector3(0.32f,0.08f,0f)*Scale,0.44f*Scale),
+            Blend)
+    };
+
+    private static void PaintMotif(DccPixelLayer Layer,string Motif){
+        var W=Layer.Width;
+        var H=Layer.Height;
+        var HalfW=W/2;
+        for(var Y=1;Y<H-1;Y++){
+            var Ny=(float)Y/(H-1)*2f-1f;
+            for(var X=1;X<HalfW;X++){
+                var Nx=(float)X/(W-1)*2f-1f;
+                var Dist=MathF.Sqrt(Nx*Nx+Ny*Ny);
+                byte PaletteIdx=0;
+                if(Motif=="heart"){
+                    var Eq=MathF.Pow(Nx*Nx+Ny*Ny-0.42f,3f)-Nx*Nx*MathF.Pow(-Ny,3f)*2.8f;
+                    if(Eq<=0.02f){PaletteIdx=(byte)(Eq>-0.04f?1:(Ny<0f?3:2));}
+                }else if(Motif=="sword"){
+                    if(MathF.Abs(Nx)<0.14f&&Ny>-0.75f&&Ny<0.4f){PaletteIdx=(byte)(Nx<-0.04f?3:2);}
+                    else if(MathF.Abs(Ny-0.38f)<0.10f&&MathF.Abs(Nx)<0.48f){PaletteIdx=4;}
+                    else if(MathF.Abs(Nx)<0.10f&&Ny>=0.4f&&Ny<0.82f){PaletteIdx=1;}
+                }else if(Motif=="shield"){
+                    if(MathF.Abs(Nx)<0.68f*(1f-MathF.Max(0f,Ny)*0.7f)&&Ny>-0.72f&&Ny<0.78f){
+                        PaletteIdx=(byte)(MathF.Abs(Nx)>0.52f*(1f-MathF.Max(0f,Ny)*0.7f)?1:(Ny<0f?3:2));
+                    }
+                }else if(Motif=="potion"){
+                    if(MathF.Abs(Nx)<0.18f&&Ny>-0.75f&&Ny<-0.32f){PaletteIdx=4;}
+                    else if(MathF.Sqrt(Nx*Nx+(Ny-0.18f)*(Ny-0.18f))<0.55f){
+                        PaletteIdx=(byte)(MathF.Sqrt(Nx*Nx+(Ny-0.18f)*(Ny-0.18f))>0.44f?1:(Ny<0.1f?3:2));
+                    }
+                }else{
+                    var Manhattan=MathF.Abs(Nx)+MathF.Abs(Ny);
+                    if(Manhattan<0.82f){PaletteIdx=(byte)(Manhattan>0.68f?1:(Ny<0f?3:2));}
+                }
+                if(PaletteIdx!=0){
+                    Layer.SetPixel(X,Y,PaletteIdx,MirrorX:true);
+                }
+            }
+        }
+    }
+
+    public static (byte R,byte G,byte B) ParseHexColor(string? Hex){
+        if(string.IsNullOrWhiteSpace(Hex)){return (154,108,255);}
+        var Clean=Hex.Trim().TrimStart('#');
+        if(Clean.Length==6&&byte.TryParse(Clean[..2],NumberStyles.HexNumber,CultureInfo.InvariantCulture,out var R)
+            &&byte.TryParse(Clean[2..4],NumberStyles.HexNumber,CultureInfo.InvariantCulture,out var G)
+            &&byte.TryParse(Clean[4..6],NumberStyles.HexNumber,CultureInfo.InvariantCulture,out var B)){
+            return (R,G,B);
+        }
+        return (154,108,255);
+    }
+
+    private static bool ContainsAny(string Text,params string[] Terms){
+        foreach(var Term in Terms){
+            if(Text.Contains(Term,StringComparison.OrdinalIgnoreCase)){return true;}
+        }
+        return false;
+    }
+
+    private static string? ExtractHex(string Text){
+        var Match=HexColorRegex().Match(Text);
+        return Match.Success?Match.Value:null;
+    }
+
+    private static int ExtractBpm(string Text,int Fallback){
+        var Match=BpmRegex().Match(Text);
+        if(Match.Success&&int.TryParse(Match.Groups[1].Value,out var Parsed)){
+            return Math.Clamp(Parsed,50,220);
+        }
+        return Fallback;
+    }
+
+    private static string ExtractQuotedOrDefault(string Text,string Fallback){
+        var Match=QuotedNameRegex().Match(Text);
+        if(Match.Success){
+            return DccAssetBridge.SanitizeFileStem(Match.Groups[1].Value,Fallback);
+        }
+        return Fallback;
+    }
+
+    [GeneratedRegex("#[0-9a-fA-F]{6}")]
+    private static partial Regex HexColorRegex();
+
+    [GeneratedRegex(@"(\d{2,3})\s*bpm",RegexOptions.IgnoreCase)]
+    private static partial Regex BpmRegex();
+
+    [GeneratedRegex("[\"'「『]([A-Za-z0-9_\\-]{2,40})[\"'」』]")]
+    private static partial Regex QuotedNameRegex();
+}

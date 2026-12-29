@@ -421,6 +421,17 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Settle(80);
         Require(DirectBar.Visibility==Visibility.Collapsed,"3D 直接編集を終了してもバーが閉じません。");
 
+        // 5e. 右パネル AI チャットからの DCC 自然言語操作（石柱 GLB 生成＋シーン配置）を確認
+        await this.Click(this.Find<ToggleButton>("ChatTab"));
+        await this.Settle(100);
+        var PromptBox=this.Find<TextBox>("Prompt");
+        PromptBox.Text="「ai_stone_pillar」の石柱を作って";
+        await this.Click(this.Find<Button>("SendPromptButton"));
+        await this.Settle(200);
+        Require(this.Find<TextBox>("History").Text.Contains("3D モデル生成完了",StringComparison.Ordinal),"AI チャットで DCC モデル生成が実行されません。");
+        Require(this.Find<ListView>("Nodes").Items.Cast<Grid>().Any(R=>((SceneEntry)R.Tag).Name=="ai_stone_pillar"),"AI チャット生成モデルがシーン階層へ追加されません。");
+        await this.Picture(this.Page,"28-ai-dcc-chat");
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;

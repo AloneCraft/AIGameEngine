@@ -377,6 +377,7 @@ public sealed partial class StudioPage:Page{
     private async void SendPrompt(object Sender,RoutedEventArgs Args){
         var Request=this.Prompt.Text.Trim();
         if(Request.Length==0||this.Reviewing){return;}
+        if(this.TryHandleDccAiPrompt(Request)){return;}
         await this.Run(Sender,async Name=>{
             this.Status.Text="AI が作業中…";
             using var Review=new GameChangeReview(this.Options,this.Workspace,Name);
