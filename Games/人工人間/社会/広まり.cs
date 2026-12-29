@@ -82,14 +82,25 @@ internal static class 広まり {
             if(書き出す){ 書く(使い方,段ごと); }
         }
         if(始めの年==2020){
-            for(var 組=0;組<世界の組.Length;組++){ 採点する(世界の組[組].名,[..記録.Skip(組*くじの数).Take(くじの数).SelectMany(static 一つ=>一つ)]); }
+            for(var 組=0;組<世界の組.Length;組++){
+                var この世界=記録.Skip(組*くじの数).Take(くじの数).ToArray();
+                採点する(世界の組[組].名,[..この世界.SelectMany(static 一つ=>一つ)]);
+                if(くじの数>1){ 散らばりを書く([..この世界.Select(static 一つ=>測る([..一つ]))]); }
+            }
         }
         Console.WriteLine($"{時.Elapsed.TotalSeconds:F0} 秒");
         return Convert.ToInt32(悪い.Sum()>0);
     }
 
-    /// <summary>始めに決めた線と比べる（Validation_Lv2 の「段2」）。</summary>
-    private static void 採点する(string 名,月の記録[]記録){
+    /// <summary>始めに決めた線（Validation_Lv2 の「段2」）と比べる 4 つの値。</summary>
+    private readonly record struct 測った値(double[]アプリ,double アプリの外れ,double 続く外れ,double 件数の外れ,double 続く件数の外れ,double 増え方,double 実際の増え方,double 動き,double 実際の動き){
+        internal bool アプリの合格=>this.アプリの外れ<=0.05&&this.アプリの外れ<this.続く外れ;
+        internal bool 件数の合格=>this.件数の外れ<=0.1&&this.件数の外れ<this.続く件数の外れ;
+        internal bool 増え方の合格=>Math.Abs(this.増え方-this.実際の増え方)<=0.03;
+        internal bool 動きの合格=>Math.Sign(this.動き)==Math.Sign(this.実際の動き)&&Math.Abs(this.動き-this.実際の動き)<=0.1;
+    }
+
+    private static 測った値 測る(月の記録[]記録){
         var アプリ=後の値.Select(組=>{
             var 中=記録.Where(月=>月.月>12*(組.年-2021)&&月.月<=12*(組.年-2020)).ToArray();
             return 中.Sum(static 月=>(double)月.アプリで結婚)/中.Sum(static 月=>月.結婚);
@@ -109,11 +120,30 @@ internal static class 広まり {
         double 実際の未婚(int 年)=>実際の始め+(実際の終わり-実際の始め)*(年-2020.25)/5;
         double 起きやすさ(int 年)=>結婚(年)/(記録.Where(月=>暦の年(2020,月.月)==年).Sum(static 月=>(double)月.未婚の人)/世界の数/12);
         var (動き,実際の動き)=(起きやすさ(2025)/起きやすさ(2021)-1,件数[2025]/実際の未婚(2025)/(件数[2021]/実際の未婚(2021))-1);
+        return new(アプリ,アプリの外れ,続く外れ,件数の外れ,続く件数の外れ,増え方,実際の増え方,動き,実際の動き);
+    }
+
+    private static void 採点する(string 名,月の記録[]記録){
+        var 値=測る(記録);
         Console.WriteLine($"【{名}】");
-        Console.WriteLine($"  アプリの割合 {string.Join("、",アプリ.Zip(後の値,static (値,組)=>$"{組.年}年 {値:P1}（調査 {組.割合:P1}）"))}。外れの平均 {アプリの外れ:P1}、2020年が続く {続く外れ:P1} → {判定(アプリの外れ<=0.05&&アプリの外れ<続く外れ)}");
-        Console.WriteLine($"  結婚の件数の外れの平均 {件数の外れ:P1}、2020年が続く {続く件数の外れ:P1} → {判定(件数の外れ<=0.1&&件数の外れ<続く件数の外れ)}");
-        Console.WriteLine($"  未婚者の5年の増え方 {増え方:P1}（実際 {実際の増え方:P1}） → {判定(Math.Abs(増え方-実際の増え方)<=0.03)}");
-        Console.WriteLine($"  未婚者が結婚する割合の、2021年から2025年の動き {動き:P1}（実際 {実際の動き:P1}） → {判定(Math.Sign(動き)==Math.Sign(実際の動き)&&Math.Abs(動き-実際の動き)<=0.1)}");
+        Console.WriteLine($"  アプリの割合 {string.Join("、",値.アプリ.Zip(後の値,static (値,組)=>$"{組.年}年 {値:P1}（調査 {組.割合:P1}）"))}。外れの平均 {値.アプリの外れ:P1}、2020年が続く {値.続く外れ:P1} → {判定(値.アプリの合格)}");
+        Console.WriteLine($"  結婚の件数の外れの平均 {値.件数の外れ:P1}、2020年が続く {値.続く件数の外れ:P1} → {判定(値.件数の合格)}");
+        Console.WriteLine($"  未婚者の5年の増え方 {値.増え方:P1}（実際 {値.実際の増え方:P1}） → {判定(値.増え方の合格)}");
+        Console.WriteLine($"  未婚者が結婚する割合の、2021年から2025年の動き {値.動き:P1}（実際 {値.実際の動き:P1}） → {判定(値.動きの合格)}");
+    }
+
+    /// <summary>くじ 1 通りごとの値の、平均と、平均の標準誤差と、幅と、1 通りで線を通った数。合否は、全部のくじを合わせた値で決め、この数は使わない。</summary>
+    private static void 散らばりを書く(測った値[]並び){
+        foreach(var (名,値,合格) in ((string,Func<測った値,double>,Func<測った値,bool>)[])[
+            ("アプリの外れ",static 一つ=>一つ.アプリの外れ,static 一つ=>一つ.アプリの合格),
+            ("結婚の件数の外れ",static 一つ=>一つ.件数の外れ,static 一つ=>一つ.件数の合格),
+            ("未婚者の増え方",static 一つ=>一つ.増え方,static 一つ=>一つ.増え方の合格),
+            ("結婚する割合の動き",static 一つ=>一つ.動き,static 一つ=>一つ.動きの合格)]){
+            var 数=並び.Select(値).ToArray();
+            var 平均=数.Average();
+            var 誤差=Math.Sqrt(数.Sum(一つ=>(一つ-平均)*(一つ-平均))/(数.Length-1)/数.Length);
+            Console.WriteLine($"  散らばり {名}: 平均 {平均:P2}、標準誤差 {誤差:P2}、{数.Min():P1}〜{数.Max():P1}、1 通りで通る {並び.Count(合格)}/{並び.Length}");
+        }
     }
 
     private static string 判定(bool 合格){
