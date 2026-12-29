@@ -43,6 +43,8 @@ CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 進める 4 5
 CGE_WORKER_THREADS=1 dotnet run --project 社会 -c Release -- 進める 4 2 0 1
 ```
 
+住民と出来事を DuckDB のファイルに残すには、`社会 記録する <出力先> [月数] [くじ]` を使う（[人ごとのデータ](../../Document/人工人間/StatisticsDatabase.md#人ごとのデータ)）。
+
 ほかに、`長く 100`（100年動かしてつじつまを調べる）、`世代`（遺伝だけを30世代回す）、`速さ`（選ぶ版を 1、2、4 本で測る）がある。
 
 2020 年の一宮市を、選ぶ版で 5 年動かす（最後の 1 は選ぶ版、0 は率の版）。

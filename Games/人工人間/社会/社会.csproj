@@ -16,6 +16,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 住民と出来事を DuckDB に書く（人の記録.cs）。版は統計庫にそろえる。 -->
+    <PackageReference Include="DuckDB.NET.Data.Full" Version="2.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="CSharpGameEngine.Numerics" />
     <Compile Include="..\ルール\*.cs" Link="ルール\%(Filename).cs" />
   </ItemGroup>
