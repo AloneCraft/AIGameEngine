@@ -14,12 +14,12 @@
 
 | 分野 | 今の状態 |
 | --- | --- |
-| 形 | 箱、球、カプセル、凸形状、動かない三角形メッシュ、複合形状（[`ColliderShape`](../../src/Runtime/Physics/PhysicsComponents.cs)） |
-| 動き | 力、力積、回す力、速度の設定、瞬間移動、位置を指定した移動（[`PhysicsCommandType`](../../src/Runtime/Physics/PhysicsContracts.cs)） |
-| 関節 | 蝶番、球、固定、直動、距離の 5 種類。動ける範囲、モーター、ばね、力で外れる設定を持つ（[`Joint`](../../src/Runtime/Physics/PhysicsJoints.cs)）。試験は [`JointSpec.cs`](../../tests/ECSのテスト/JointSpec.cs) |
+| 形 | 箱、球、カプセル、凸形状、動かない三角形メッシュ、複合形状（[`ColliderShape`](../../src/Physics/PhysicsComponents.cs)） |
+| 動き | 力、力積、回す力、速度の設定、瞬間移動、位置を指定した移動（[`PhysicsCommandType`](../../src/Physics/PhysicsContracts.cs)） |
+| 関節 | 蝶番、球、固定、直動、距離の 5 種類。動ける範囲、モーター、ばね、力で外れる設定を持つ（[`Joint`](../../src/Physics/PhysicsJoints.cs)）。試験は [`JointSpec.cs`](../../tests/ECSのテスト/JointSpec.cs) |
 | 接触 | 摩擦、跳ね返り、通り抜けの防止、止まった物の休止、接触の開始と終了の通知 |
 | 調べる機能 | 光線、形を動かした判定、範囲内の検索 |
-| 再現 | 状態のハッシュ、録画と再生用の[物理キャッシュ](../../src/Runtime/Physics/PhysicsCache.cs) |
+| 再現 | 状態のハッシュ、録画と再生用の[物理キャッシュ](../../src/Physics/PhysicsCache.cs) |
 | 広い世界 | 参照座標枠ごとの物理領域、軌道と天体の重力 |
 | 重力 | [重力の源](重力の源/lv2.md)を世界に置き、向き、強さ、中心、効く範囲を決める。座標枠の全体と物ごとに切り替えられる。今は剛体、乗り物、キャラクターとカメラが合わせる |
 | 上に載る機能 | キャラクターの移動、乗り物、破壊 |
@@ -27,7 +27,7 @@
 
 ## 形を動かす問い合わせと、速い物の連続判定（事実）
 
-計算は [`PhysicsShapeCast.cs`](../../src/Runtime/Physics/PhysicsShapeCast.cs) にある。試験は [`PhysicsShapeCastSpec.cs`](../../tests/ECSのテスト/PhysicsShapeCastSpec.cs)、機能票は [`physics.shape-cast`](../../features/physics.shape-cast/feature.json)。
+計算は [`PhysicsShapeCast.cs`](../../src/Physics/PhysicsShapeCast.cs) にある。試験は [`PhysicsShapeCastSpec.cs`](../../tests/ECSのテスト/PhysicsShapeCastSpec.cs)、機能票は [`physics.shape-cast`](../../features/physics.shape-cast/feature.json)。
 
 - `Sweep` は、動かす形そのもので判定する。形の端だけが当たる物も返す。距離は触れる位置まで、点は相手の表面、法線は相手から動かした形への向きである。始めから重なる物は距離 0 で返す。触れているだけで離れる向きなら返さない。
 - 球とカプセルは芯（点と線分）と半径、ほかは頂点の集まりとして扱い、芯どうしの最短距離の分ずつ進める。進む量は 2 つを隔てる平面から決めるので、触れる所を通り越さない。向きがそろった箱や球は、繰り返し計算をせず式で求める。
@@ -54,17 +54,17 @@
 
 ## 足りないもの（事実と案）
 
-`src/Runtime/Physics` には、[流れる水](流体/lv2.md)の計算がある。布と柔らかい物の計算は見つからなかった。水面の波と簡単な浮力（`WaterSurface`）、煙と炎（`GasVolume`）、布（`Cloth`）は、`src/Runtime/Windows` にある。関節は加わったが、下の「検査（案）」をすべて満たすかは確かめておらず、関節の機能票もまだ無い。
+`src/Physics` には、[流れる水](流体/lv2.md)の計算がある。布と柔らかい物の計算は見つからなかった。水面の波と簡単な浮力（`WaterSurface`）、煙と炎（`GasVolume`）、布（`Cloth`）は、`src/Runtime.Core/Windows` にある。関節は加わったが、下の「検査（案）」をすべて満たすかは確かめておらず、関節の機能票もまだ無い。
 
 | 順番 | 加える機能 | できるようになること | 置き場所の案 |
 | --- | --- | --- | --- |
 | 1 | 関節の検査と機能票 | 扉、引き出し、鎖、壊れる橋を、安心して使える | `features`、`tests` |
-| 2 | [重力の源](重力の源/lv2.md#段階と合格条件案)の残り。浮力、布、髪、粒子を源に合わせる | 横向きの重力の部屋で、全部が同じ向きへ落ちる | `src/Runtime/Physics`、`src/Runtime/Windows` |
-| 3 | 人形の物理（ラグドール）の確認と仕上げ。[`Ragdoll.cs`](../../src/Runtime/Animation/Ragdoll.cs) がもうあるが、骨の太さと質量の配分が `float` のまま残る | 倒れる人。起き上がりは[アニメーション](../アニメーション/lv1.md)と組み合わせる | `src/Runtime/Animation` |
-| 4 | 材質の表と、組ごとの摩擦 | 氷の上で滑る。足音の種類を選ぶ | `src/Runtime/Physics` |
+| 2 | [重力の源](重力の源/lv2.md#段階と合格条件案)の残り。浮力、布、髪、粒子を源に合わせる | 横向きの重力の部屋で、全部が同じ向きへ落ちる | `src/Physics`、`src/Runtime.Core/Windows` |
+| 3 | 人形の物理（ラグドール）の確認と仕上げ。[`Ragdoll.cs`](../../src/Runtime.Core/Animation/Ragdoll.cs) がもうあるが、骨の太さと質量の配分が `float` のまま残る | 倒れる人。起き上がりは[アニメーション](../アニメーション/lv1.md)と組み合わせる | `src/Runtime.Core/Animation` |
+| 4 | 材質の表と、組ごとの摩擦 | 氷の上で滑る。足音の種類を選ぶ | `src/Physics` |
 | 5 | 風、浮力などの力の場。何に効くかは[相互作用のレイヤー](../相互作用のレイヤー/lv1.md#風)で選ぶ | 船が浮く、風で物が流れる | プラグイン |
 | 6 | 縄と布 | 旗、マント、つり下げた縄 | プラグイン |
-| 7 | 流れる水（[流体](流体/lv2.md)）の続き。流れる所までは済み | 流される箱、門、洪水。ゲームの結果に影響する | `src/Runtime/Physics` |
+| 7 | 流れる水（[流体](流体/lv2.md)）の続き。流れる所までは済み | 流される箱、門、洪水。ゲームの結果に影響する | `src/Physics` |
 | 8 | 柔らかい物、砂、水しぶき | 見た目の表現が中心 | プラグイン |
 
 1 と 2 を先に行う案である。人形、乗り物、機械の多くが関節を土台にし、重力の源は天体と太陽の位置を[照明](../照明/光源と論理座標/lv2.md#物理との関係)と共用するためである。

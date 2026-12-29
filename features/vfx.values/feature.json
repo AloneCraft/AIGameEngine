@@ -30,7 +30,7 @@
     "src/Kernels",
     "src/Engine/Core/Effects",
     "src/Engine/Rendering/Effects",
-    "src/Runtime/Effects",
+    "src/Effects",
     "src/CodeAnalysis/EffectSystemEmitter.cs",
     "tools/Cge/ShaderGraph/EffectBuild.cs",
     "build/CSharpGameEngine.Effects.targets",

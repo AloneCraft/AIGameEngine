@@ -97,6 +97,7 @@ internal sealed class IntrinsicFragment {
         Items[Table+"Word(uint)"]=new(First);
         Items[Table+"Number(uint)"]=new($"asfloat({First})",$"bitcast<f32>({First})",$"uintBitsToFloat({First})");
         Items[Table+"Vector(uint)"]=new($"asfloat(uint3({First},{Second},{Third}))",$"bitcast<vec3<f32>>(vec3<u32>({First},{Second},{Third}))",$"uintBitsToFloat(uvec3({First},{Second},{Third}))");
+        Items["CSharpGameEngine.Runtime.Physics.GravityQuery.VisualToward(float)"]=new("float3(0.0,-({0}),0.0)","vec3<f32>(0.0,-({0}),0.0)","vec3(0.0,-({0}),0.0)");
         return Items;
     }
 }

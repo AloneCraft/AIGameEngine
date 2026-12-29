@@ -37,8 +37,8 @@
   "sources": [
     "src/Engine/Core/UiMenu",
     "src/Engine/Core/Ui",
-    "src/Runtime/Ui",
-    "src/Runtime/Windows/UiScreenView.cs",
+    "src/Runtime.Ui",
+    "src/Runtime.Core/Windows/UiScreenView.cs",
     "src/CodeAnalysis/Ui",
     "tools/Cge/Ui",
     "build/CSharpGameEngine.UiContent.targets"

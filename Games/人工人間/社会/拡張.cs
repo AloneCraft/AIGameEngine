@@ -62,7 +62,7 @@ internal struct 属性を動かす:ISystem {
         var 票=this.全部!.FirstOrDefault(票=>票.番号==番号);
         var 引退=票 is null||月>=票.引退の月;
         if(引退||!State.World.TryGetComponent(値.人,out 身元 _)){
-            State.World.DestroyDeferred(印,ref State);
+            State.World.DestroyDeferred(印);
             return;
         }
         this.数.値++;

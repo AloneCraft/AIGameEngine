@@ -481,7 +481,7 @@ internal static partial class Probe {
         Assert(Walks()&&!Chases(),"消えた相手を追い続けた");
     }
     private static void GameScene(Session Session){
-        Scenes.Post.Instantiate(ref Session.World);
+        Scenes.Post.Instantiate(Session.World);
         List<Entity>Guards=[];
         for(var Index=0;Index<64;Index++){
             for(var Generation=0U;Generation<4;Generation++){
@@ -528,7 +528,7 @@ internal static partial class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal ref State Now=>ref this.State;
         internal void Frames(int Count){
             for(var Index=0;Index<Count;Index++){ this.Frame(); }

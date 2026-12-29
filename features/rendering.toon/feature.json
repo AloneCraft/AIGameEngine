@@ -38,7 +38,7 @@
     "src/Windows/Graphics",
     "src/Contracts/ShaderArtifacts",
     "assets/Shaders/Stage.cgeshadergraph",
-    "src/Runtime/Windows/SurfaceMaterial.cs"
+    "src/Runtime.Core/Windows/SurfaceMaterial.cs"
   ],
   "frozen": [
     "tests/描画のテスト/ToonSurfaceSpec.cs",

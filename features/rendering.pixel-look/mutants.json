@@ -2,7 +2,7 @@
   {
     "id": "no-snap",
     "breaks": "カメラの位置を点の幅にそろえない",
-    "file": "src/Runtime/Windows/RuntimeSystems.cs",
+    "file": "src/Runtime.Core/Windows/RuntimeSystems.cs",
     "find": "CameraWorld=LevelLoad.SnapToPixels(CameraWorld,Camera);",
     "replace": "",
     "caughtBy": [
@@ -63,7 +63,7 @@
   {
     "id": "web-stretch",
     "breaks": "Web で整数倍に写さない",
-    "file": "src/Runtime/Browser/wwwroot/scene.wgsl",
+    "file": "src/Runtime.Browser/wwwroot/scene.wgsl",
     "find": "if(environment.pixel.z>0.){",
     "replace": "if(environment.pixel.z>1000.){",
     "caughtBy": [
@@ -73,7 +73,7 @@
   {
     "id": "web-no-levels",
     "breaks": "Web で色を段階にしない",
-    "file": "src/Runtime/Browser/wwwroot/scene.wgsl",
+    "file": "src/Runtime.Browser/wwwroot/scene.wgsl",
     "find": "if(levels>1.5){",
     "replace": "if(levels>1000.){",
     "caughtBy": [

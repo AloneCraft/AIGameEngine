@@ -105,20 +105,19 @@ static string[]子を動かす(int 本,string 何を,int 人数,int 月数){
 
 /// <summary>単純な作り方の住民を入れた World と、生成されたループ。</summary>
 internal sealed class 世界:IDisposable {
-    private readonly WorldOwner 持ち主=new();
     private State 状態;
     private GeneratedSystemSet 処理;
-    internal ref World World=>ref this.状態.World;
+    internal World World=>this.状態.World;
 
     internal 世界(int 人数){
-        this.状態=this.持ち主.CreateState();
+        this.状態=new State(new World());
         this.状態.Enabled=true;
-        入れる(ref this.状態.World,new 単純な作り方(new(統計の置き場())).作る(1,人数));
+        入れる(this.状態.World,new 単純な作り方(new(統計の置き場())).作る(1,人数));
     }
 
     internal void 進める()=>GeneratedGameLoop.RunBakeTick(ref this.状態,ref this.処理);
 
-    private static void 入れる(ref World World,人口 人口){
+    private static void 入れる(World World,人口 人口){
         var 家=new Entity[人口.世帯.Length];
         for(var 番=0;番<家.Length;番++){ 家[番]=World.Create(new 家{ 町=人口.世帯[番].町,家賃=20_000+番%7*5_000 }); }
         var 人=new Entity[人口.人.Length];
@@ -147,6 +146,5 @@ internal sealed class 世界:IDisposable {
 
     public void Dispose(){
         GeneratedGameLoop.Shutdown(ref this.状態,ref this.処理);
-        this.持ち主.Dispose();
     }
 }

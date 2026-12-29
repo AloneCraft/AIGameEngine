@@ -41,8 +41,8 @@
                       UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <ProjectReference Include="../src/Numerics/Numerics.csproj" />
-    <Compile Include="../src/Runtime/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
-    <Compile Include="../src/Runtime/Physics/GravityQuery.cs" Link="Shared/GravityQuery.cs" />
+    <ProjectReference Include="../src/Physics/Physics.csproj" />
+    <ProjectReference Include="../src/Runtime.Core/Runtime.Core.csproj" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
@@ -51,7 +51,6 @@
     <Compile Remove="Ui/EditCell.cs;Ui/NumberCell.cs;Ui/ValueRow.cs" />
     <!-- 置いた場面を、ビルドと同じ規則で展開する。 -->
     <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js;wwwroot/studio-play.js;wwwroot/studio-play-worker.js" UnoDeploy="Root" />
-    <ProjectReference Include="../src/Import/Import.csproj" />
   </ItemGroup>
   <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" Condition="$(TargetFramework.EndsWith('-desktop'))" />
   <!-- 描画のプロセスとコンパイラーは、アプリの隣の game-view と game-compiler フォルダーへ置く。出力の場所は、ビルドの設定で変わるので、毎回尋ねる。 -->

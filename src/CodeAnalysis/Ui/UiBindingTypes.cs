@@ -29,7 +29,7 @@ internal sealed class UiBindingTypes(Compilation Compilation) {
             Reason=$"{Name} は {What}に使えない。{WhyNot(Wrong,IsEvent)}";
             return null;
         }
-        this.AllStructs??=[.. StructsIn(Compilation.Assembly.GlobalNamespace)];
+        this.AllStructs??=[.. AllStructsIn(Compilation)];
         // 自分のゲームの型があるなら、直し方にエンジンの型を混ぜない。
         var Known=this.AllStructs.Where(Type=>IsUsable(Type,IsEvent)&&GameSystemAnalyzer.IsEventStruct(Type)==IsEvent).ToArray();
         var Mine=Known.Where(static Type=>!IsEngine(Type)).ToArray();
@@ -47,10 +47,31 @@ internal sealed class UiBindingTypes(Compilation Compilation) {
     }
     private ImmutableArray<INamedTypeSymbol>Named(string Name){
         if(!this.Found.TryGetValue(Name,out var Types)){
-            Types=[.. Compilation.GetSymbolsWithName(Name,SymbolFilter.Type).OfType<INamedTypeSymbol>().OrderBy(static Type=>Type.ToDisplayString(),StringComparer.Ordinal)];
+            List<INamedTypeSymbol>Matches=[.. Compilation.GetSymbolsWithName(Name,SymbolFilter.Type).OfType<INamedTypeSymbol>()];
+            foreach(var Reference in Compilation.SourceModule.ReferencedAssemblySymbols){
+                if(!IsRelevantAssembly(Reference)){ continue; }
+                CollectNamedTypes(Reference.GlobalNamespace,Name,Matches);
+            }
+            Types=[.. Matches.Distinct(SymbolEqualityComparer.Default).OfType<INamedTypeSymbol>().OrderBy(static Type=>Type.ToDisplayString(),StringComparer.Ordinal)];
             this.Found.Add(Name,Types);
         }
         return Types;
+    }
+    private static bool IsRelevantAssembly(IAssemblySymbol Assembly){
+        if(Assembly.Name is "Entities" or "Contracts" or "Numerics" or "World" or "Engine" or "Physics" or "Runtime.Core"){ return true; }
+        if(Assembly.Name.StartsWith("AIGameEngine",StringComparison.Ordinal)||Assembly.Name.StartsWith("CSharpGameEngine",StringComparison.Ordinal)){ return true; }
+        return Assembly.GetAttributes().Any(static Attr=>Attr.AttributeClass?.Name is "EcsSystemAssemblyAttribute" or "EcsRegisteredComponentAttribute");
+    }
+    private static void CollectNamedTypes(INamespaceSymbol Space,string Name,List<INamedTypeSymbol>Results){
+        foreach(var Type in Space.GetTypeMembers(Name)){ Results.Add(Type); }
+        foreach(var Nested in Space.GetNamespaceMembers()){ CollectNamedTypes(Nested,Name,Results); }
+    }
+    private static IEnumerable<INamedTypeSymbol>AllStructsIn(Compilation Compilation){
+        foreach(var Type in StructsIn(Compilation.Assembly.GlobalNamespace)){ yield return Type; }
+        foreach(var Reference in Compilation.SourceModule.ReferencedAssemblySymbols){
+            if(!IsRelevantAssembly(Reference)){ continue; }
+            foreach(var Type in StructsIn(Reference.GlobalNamespace)){ yield return Type; }
+        }
     }
     private static bool IsUsable(INamedTypeSymbol Type,bool IsEvent)=>Type.TypeKind==TypeKind.Struct&&!Type.IsGenericType&&!Type.IsRefLikeType&&IsVisible(Type)&&(IsEvent||IsPublic(Type))
         &&!Type.AllInterfaces.Any(static Interface=>Interface.ToDisplayString()==GameSystemAnalyzer.SystemInterfaceMetadataName)

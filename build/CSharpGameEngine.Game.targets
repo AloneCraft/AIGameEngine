@@ -86,7 +86,7 @@
       <_CgePhysicsSubsteps Condition="'$(CgePhysicsSubsteps)' == ''">1</_CgePhysicsSubsteps>
       <_CgePhysicsSubsteps Condition="'$(CgePhysicsSubsteps)' != ''">$(CgePhysicsSubsteps)</_CgePhysicsSubsteps>
       <_CgeSimulationProfileFile>$(IntermediateOutputPath)SimulationBuildProfile.g.cs</_CgeSimulationProfileFile>
-      <_CgeSimulationProfileSource>namespace CSharpGameEngine.Runtime.Simulation%3B internal static class SimulationBuildProfile { internal const int TickRate = $(_CgeSimulationTickRate)%3B internal const int PhysicsSubsteps = $(_CgePhysicsSubsteps)%3B }</_CgeSimulationProfileSource>
+      <_CgeSimulationProfileSource>namespace CSharpGameEngine.Runtime.Simulation%3B internal static class SimulationBuildProfile { internal const int TickRate = $(_CgeSimulationTickRate)%3B internal const int PhysicsSubsteps = $(_CgePhysicsSubsteps)%3B [global::System.Runtime.CompilerServices.ModuleInitializer] internal static void Apply() =&gt; global::CSharpGameEngine.Runtime.Windows.EngineHost.ConfigureSimulationDefaults(TickRate, PhysicsSubsteps)%3B }</_CgeSimulationProfileSource>
     </PropertyGroup>
     <!-- Encoding を指定しない（既定も UTF-8）。指定すると、SDK 10 の MSBuild は BOM の分だけ違うと見て毎回書き直し、変更がなくても作り直しになる。 -->
     <WriteLinesToFile File="$(_CgeSimulationProfileFile)" Lines="$(_CgeSimulationProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" />

@@ -311,7 +311,7 @@ internal static partial class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal byte[]Save()=>this.World.CaptureSnapshot(1,EventHash);
         internal void Restore(byte[]Saved){
             var Result=this.World.RestoreSnapshot(Saved);

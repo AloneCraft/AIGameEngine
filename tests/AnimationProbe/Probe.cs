@@ -37,7 +37,7 @@ internal sealed class Session:IDisposable {
         Heard.All.Clear();
         Heard.Tick=0;
     }
-    internal ref World World=>ref this.Host.World;
+    internal World World=>this.Host.World;
     internal float TickSeconds=>1f/this.State.FixedTickRate;
     /// <summary>1 ティック進め、画面を <paramref name="Frames"/> 回更新する。</summary>
     internal void Step(int Frames=1){

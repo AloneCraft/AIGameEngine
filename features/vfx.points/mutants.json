@@ -12,7 +12,7 @@
   {
     "id": "world-float",
     "breaks": "世界の場所を float に直してから差を取る",
-    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "file": "src/Effects/EffectGroup.cs",
     "find": "if(!(Placed.Pose.Place-Used.Place).TryToSingle(out var Origin)){ Origin=Vector3.Zero; }",
     "replace": "Placed.Pose.Place.TryToSingle(out var Origin);\n        Used.Place.TryToSingle(out var Fixed);\n        Origin-=Fixed;",
     "caughtBy": [
@@ -73,7 +73,7 @@
   {
     "id": "lose-fraction",
     "breaks": "1 個に満たない分を捨てる",
-    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "file": "src/Effects/EffectGroup.cs",
     "find": "MathF.Max(Owed-Whole*this.TickRate,0f)",
     "replace": "0f",
     "caughtBy": [

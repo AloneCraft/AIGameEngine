@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="試験" />
+    <InternalsVisibleTo Include="採点" />
+    <InternalsVisibleTo Include="社会" />
+    <InternalsVisibleTo Include="測定" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Engine/Engine.csproj" />
+  </ItemGroup>
+</Project>

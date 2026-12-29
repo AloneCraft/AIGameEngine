@@ -19,19 +19,19 @@
     <ProjectReference Include="..\..\Authoring\Authoring.csproj" />
     <!-- 実行側と Studio が共有するパーティクルの計算を、書き換え前の計算と照合する。 -->
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\src\Physics\Physics.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Core\Runtime.Core.csproj" />
     <Using Include="CSharpGameEngine.Numerics" />
-    <Compile Include="..\..\src\Runtime\Windows\ParticleSimulation.cs" Link="Shared\ParticleSimulation.cs" />
-    <Compile Include="..\..\src\Runtime\Physics\GravityQuery.cs" Link="Shared\GravityQuery.cs" />
     <!-- Studio の「軽い表示」が、シーンの JSON から作る頂点と色を確かめる。 -->
     <ProjectReference Include="..\..\src\Import\Import.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- 編集したグラフの C# を、本物の生成器に通す。World と State は、ゲームのコンパイルの中で完成する（ADR-0033）。 -->
+    <!-- 編集したグラフの C# を、本物の生成器に通す。 -->
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" />
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Entities\Entities.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
-    <EmbeddedResource Include="..\..\src\Entities\*.cs" LogicalName="Entities/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="..\..\src\Runtime\Behaviour\BehaviorGraph*.cs" LogicalName="Behaviour/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\src\Runtime.Core\Behaviour\BehaviorGraph*.cs" LogicalName="Behaviour/%(Filename)%(Extension)" />
   </ItemGroup>
   <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
   <ItemGroup>

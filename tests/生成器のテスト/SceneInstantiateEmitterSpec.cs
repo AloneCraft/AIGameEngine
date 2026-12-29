@@ -25,8 +25,8 @@ public sealed class SceneInstantiateEmitterSpec {
             /// <summary>作った物のうち、親が「(番号-1)/3 の物」になっている子の数。</summary>
             public static int CountChildrenWithTheRightParent(){
                 var World=new CSharpGameEngine.Entities.World();
-                Scenes.Level.Instantiate(ref World);
-                Scenes.Level.InstantiateDeferred(ref World);
+                Scenes.Level.Instantiate(World);
+                Scenes.Level.InstantiateDeferred(World);
                 var State=new CSharpGameEngine.Entities.State();
                 World.PlaybackStructuralChanges(ref State);
                 var Right=0;
@@ -42,9 +42,9 @@ public sealed class SceneInstantiateEmitterSpec {
             }
             public static int Run(){
                 var World=new CSharpGameEngine.Entities.World();
-                Scenes.Level.Instantiate(ref World);
+                Scenes.Level.Instantiate(World);
                 var Immediate=World.GetStatistics().AliveEntityCount;
-                Scenes.Level.InstantiateDeferred(ref World);
+                Scenes.Level.InstantiateDeferred(World);
                 var State=new CSharpGameEngine.Entities.State();
                 World.PlaybackStructuralChanges(ref State);
                 return World.GetStatistics().AliveEntityCount*100000+Immediate;
@@ -83,17 +83,18 @@ public sealed class SceneInstantiateEmitterSpec {
     }
 
     /// <summary>
-    /// 部品、構成、物が増えても、生成したメソッドのローカル変数と World の大きさが増え続けないか。
-    /// どちらかが増え続けると、AOT のスタックが大きくなり、ゲームが育った所でビルドが止まる。
+    /// 部品、構成、物が増えても、生成したメソッドのローカル変数が増え続けず、World が参照型（スタックを膨張させない）であるか。
+    /// 値型やローカル変数が増え続けると、AOT のスタックが大きくなり、ゲームが育った所でビルドが止まる。
     /// </summary>
     [Fact,Trait("Category","Unit")]
     public void LocalsDoNotGrow(){
-        var (SmallLocals,SmallFields)=Measure(12);
-        var (LargeLocals,LargeFields)=Measure(60);
+        var (SmallLocals,SmallIsReference)=Measure(12);
+        var (LargeLocals,LargeIsReference)=Measure(60);
         Assert.InRange(LargeLocals.Count,1,SmallLocals.Count);
-        Assert.InRange(LargeFields,1,SmallFields);
+        Assert.True(SmallIsReference);
+        Assert.True(LargeIsReference);
 
-        static ((string Method,int Count) Locals,int Fields) Measure(int Parts){
+        static ((string Method,int Count) Locals,bool IsReferenceType) Measure(int Parts){
             var Code="using CSharpGameEngine.Entities;\nnamespace Sample;\n"+string.Concat(Enumerable.Range(0,Parts).Select(static Index=>string.Create(CultureInfo.InvariantCulture,$"public struct P{Index} {{ public int Value; }}\n")));
             // 部品が 3 つの構成を部品の数だけ作り、それぞれを 6 個ずつ置く。
             var Children=string.Join(",",Enumerable.Range(0,Parts*6).Select(Index=>string.Create(CultureInfo.InvariantCulture,$$$"""
@@ -105,10 +106,12 @@ public sealed class SceneInstantiateEmitterSpec {
                 "root":{"id":"00000000-0000-0000-0000-000000000001","name":"Level","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{} }],"children":[{{{Children}}}]}}
                 """,0);
             const BindingFlags Declared=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
-            var World=Built.GetType("CSharpGameEngine.Entities.World",throwOnError:true)!;
-            MethodBase[]Methods=[..World.GetMethods(Declared),..World.GetConstructors(Declared),..Built.GetType("Sample.Scenes.Level",throwOnError:true)!.GetMethods(Declared)];
+            var World=typeof(CSharpGameEngine.Entities.World);
+            var Backend=Built.GetType("CSharpGameEngine.Entities.GeneratedWorldBackend",throwOnError:true)!;
+            var Extensions=Built.GetType("CSharpGameEngine.Entities.GeneratedWorldExtensions",throwOnError:true)!;
+            MethodBase[]Methods=[..Backend.GetMethods(Declared),..Backend.GetConstructors(Declared),..Extensions.GetMethods(Declared),..Built.GetType("Sample.Scenes.Level",throwOnError:true)!.GetMethods(Declared)];
             return (Methods.Select(static Method=>(Method.Name,Method.GetMethodBody()?.LocalVariables.Count??0)).MaxBy(static Item=>Item.Item2),
-                World.GetFields(Declared).Count(static Field=>!Field.IsStatic));
+                !World.IsValueType);
         }
     }
 
@@ -185,9 +188,6 @@ public sealed class SceneInstantiateEmitterSpec {
         var Needed=Result.GeneratedTrees.Where(static Tree=>Path.GetFileName(Tree.FilePath) is { }Name
             &&(Name.EndsWith(".Scene.g.cs",StringComparison.Ordinal)||Name is "GameSystem.Types.g.cs" or "GameSystem.World.g.cs" or "GameSystem.Snapshot.g.cs"));
         var Complete=Compilation.AddSyntaxTrees(Needed);
-        // 部品以外の機能で使う JSON の型は、別の生成器が作る。ここでは、それを持つファイルを外す。
-        Complete=Complete.RemoveSyntaxTrees(Complete.SyntaxTrees.Where(static Tree=>Tree.ToString().Contains("JsonSerializerContext",StringComparison.Ordinal)));
-        Complete=Complete.AddSyntaxTrees(CSharpSyntaxTree.ParseText("namespace CSharpGameEngine.Entities; internal static class SpatialDebugHub { public static void EnsureStarted(){} public static void Prefer(object World){} public static void Publish(object World,object Index){} }",GameSystemParallelAnalyzerSpec.Options));
         using var Stream=new MemoryStream();
         var Emitted=Complete.Emit(Stream);
         Assert.True(Emitted.Success,string.Join("\n",Emitted.Diagnostics.Where(static Diagnostic=>Diagnostic.Severity==DiagnosticSeverity.Error).Take(10)));

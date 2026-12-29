@@ -24,7 +24,7 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "src/CodeAnalysis/Behaviour",
     "src/CodeAnalysis/GameSystemGenerator.cs",
     "src/CodeAnalysis/GameSystemLoopEmitter.cs",

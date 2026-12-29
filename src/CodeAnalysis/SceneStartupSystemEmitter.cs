@@ -20,7 +20,7 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// </para>
 ///
 /// <para>
-/// 本体は<c>{Scene}.Instantiate(ref State.World)</c>の1行だけになった。Entityの構成を知っているのは
+/// 本体は<c>{Scene}.Instantiate(State.World)</c>の1行だけになった。Entityの構成を知っているのは
 /// <see cref="SceneInstantiateEmitter"/>であり、ここは「起動時に1回だけ呼ぶ」という実行タイミングの
 /// 責務しか持たない。
 /// </para>

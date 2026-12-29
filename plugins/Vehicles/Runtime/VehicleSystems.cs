@@ -8,7 +8,7 @@ namespace CSharpGameEngine.Vehicles;
 /// 剛体が作られるように)。設定があれば剛体の質量を設定の質量にする(UE の UpdateMassProperties)。
 /// </summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct VehicleBodySetup:ISystem {
+public struct VehicleBodySetup:ISystem {
     public void Update(ref Transform Transform,ref Vehicle Vehicle,ref VehicleState Car,ref RigidBody Body,ref PhysicsRotation Rotation){
         if(!Car.Initialized){
             Rotation.Value=Transform.Rotation;
@@ -26,13 +26,13 @@ internal struct VehicleBodySetup:ISystem {
 [RunsAfter(typeof(StaticMeshColliderSync))]
 [RunsAfter(typeof(GravityFieldUpdate))]
 [RunsBefore(typeof(PhysicsStep))]
-internal struct VehicleMotionUpdate:ISystem {
+public struct VehicleMotionUpdate:ISystem {
     private static readonly ConditionalWeakTable<DeterministicPhysicsWorld,VehicleMotor>Motors=[];
     public void Update(Entity Entity,ref Transform Transform,ref Vehicle Vehicle,ref VehicleState Car,ref VehicleIntent Intent,IPhysicsHost Host,ref State State){
-        if(Transform.Frame!=Host.Physics.Frame||State.FixedTickRate<=0){
+        if(!Host.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)||State.FixedTickRate<=0){
             return;
         }
-        var Motor=Motors.GetValue(Host.Physics.Active.MutableWorld,static Key=>new VehicleMotor(Key));
+        var Motor=Motors.GetValue(Domain.MutableWorld,static Key=>new VehicleMotor(Key));
         try {
             Motor.Step(Vehicle,ref Car,ref Intent,Entity,State.FixedTick,LogicalScalar.One/LogicalScalar.FromInt64(State.FixedTickRate));
         }
@@ -46,7 +46,7 @@ internal struct VehicleMotionUpdate:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(PhysicsTransformWriteback))]
-internal struct VehicleBodyWriteback:ISystem {
+public struct VehicleBodyWriteback:ISystem {
     public void Update(ref Transform Transform,ref Vehicle Vehicle,ref PhysicsRotation Rotation){
         Transform.Rotation=Rotation.Value;
     }
@@ -56,7 +56,7 @@ internal struct VehicleBodyWriteback:ISystem {
 /// 回転の角で右の軸のまわりに回す(前進で前の端が下がる向き)。
 /// </summary>
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct VehicleWheelPose:ISystem {
+public struct VehicleWheelPose:ISystem {
     public void Update(ref Transform Transform,ref VehicleWheelVisual Visual,in Parent<VehicleState> Car){
         if(!Visual.Captured){
             Visual.RestPosition=Transform.Position;
@@ -76,7 +76,7 @@ internal struct VehicleWheelPose:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsBefore(typeof(OrbitCameraUpdate))]
-internal struct VehicleChaseView:ISystem {
+public struct VehicleChaseView:ISystem {
     public void Update(in Transform Transform,ref ViewAngles View,ref VehicleCameraLook Look,in State State){
         Look.YawDegrees=InterpTo(Look.YawDegrees,0f,State.FrameDeltaSeconds,Look.ReturnSpeed);
         VehicleMotor.Basis(Transform.Rotation,out var Forward,out _,out _);

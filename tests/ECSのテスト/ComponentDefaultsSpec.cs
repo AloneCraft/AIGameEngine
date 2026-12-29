@@ -7,14 +7,15 @@ namespace CSharpGameEngine.Entities.Tests;
 
 public sealed class ComponentDefaultsSpec {
     /// <summary>小数で書き切れない既定値。1/60 秒は比から作る。</summary>
-    private static readonly HashSet<string>NotDecimal=["PlayerCameraArm.LagMaxTimeStep"];
+    private static readonly HashSet<string>NotDecimal=["OrbitCamera.LagMaxTimeStep"];
 
     /// <summary>部品の既定値は、同じ小数を場面に書いたときの値と同じになる。省くか書くかで、ゲームの結果を変えない。</summary>
     [Fact]
     public void ADefaultEqualsTheSameDecimalWrittenInAScene(){
         List<string>Different=[];
         var Checked=0;
-        foreach(var Type in typeof(CharacterMotion).Assembly.GetExportedTypes()){
+        Assembly[] Assemblies=[..new[]{ typeof(CharacterMotion).Assembly,typeof(Transform).Assembly,typeof(CSharpGameEngine.Runtime.Physics.RigidBody).Assembly }.Distinct()];
+        foreach(var Type in Assemblies.SelectMany(static Assembly=>Assembly.GetExportedTypes())){
             if(!Type.IsValueType||Type.IsGenericTypeDefinition||Type.GetConstructor(Type.EmptyTypes) is null){ continue; }
             var Default=Activator.CreateInstance(Type);
             foreach(var Field in Type.GetFields(BindingFlags.Public|BindingFlags.Instance)){

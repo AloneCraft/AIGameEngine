@@ -475,7 +475,7 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal ulong Tick=>this.State.FixedTick;
         internal void Step()=>GeneratedGameLoop.RunBakeTick(ref this.State,ref this.Systems,this.Host);
         internal Entity Ball(Transform Transform,GravityResponse Response=GravityResponse.Local)=>

@@ -14,7 +14,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <!-- 曲線の値は、ゲームと同じ部品で読む。 -->
-    <Compile Include="..\..\src\Runtime\Effects\EffectCurves.cs;..\..\src\Runtime\Effects\EffectTables.cs" Link="Effects\%(Filename)%(Extension)" />
+    <ProjectReference Include="..\..\src\Effects\Effects.csproj" />
     <ProjectReference Include="..\..\tools\UnrealImport\UnrealImport.csproj" />
   </ItemGroup>
 </Project>

@@ -451,7 +451,14 @@ public sealed partial class LiveCompiler:IDisposable {
         // プロジェクトが、ほかの場所から取り込むファイル。
         foreach(var File in new BuildFreshness(this.Workspace,this.Name,this.Platform).Taken()){Text.AppendLine(File);}
         if(Directory.Exists(Path.Combine(this.EngineRoot,"build"))){Contents(Directory.EnumerateFiles(Path.Combine(this.EngineRoot,"build")).Where(IsSetting));}
-        if(File.Exists(Path.Combine(this.EngineRoot,"src","Runtime","Runtime.projitems"))){Contents([Path.Combine(this.EngineRoot,"src","Runtime","Runtime.projitems")]);}
+        foreach(var ProjectFile in new[]{
+            Path.Combine(this.EngineRoot,"src","Runtime.Core","Runtime.Core.csproj"),
+            Path.Combine(this.EngineRoot,"src","Runtime.Ui","Runtime.Ui.csproj"),
+            Path.Combine(this.EngineRoot,"src","Physics","Physics.csproj"),
+            Path.Combine(this.EngineRoot,"src","Effects","Effects.csproj"),
+        }){
+            if(File.Exists(ProjectFile)){Contents([ProjectFile]);}
+        }
         Names(Path.Combine(this.EngineRoot,"src","Entities"),File=>File.EndsWith(".cs",StringComparison.OrdinalIgnoreCase));
         var Rest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Text.ToString())));
         Text.Clear();

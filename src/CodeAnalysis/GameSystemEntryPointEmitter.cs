@@ -150,7 +150,7 @@ internal static class GameSystemEntryPointEmitter {
         }else if(HasEngineHost){
             int WorldIndex=Lines.IndexOf("        var World = new global::CSharpGameEngine.Entities.World();");
             Lines[WorldIndex]=$"        using var EngineHost = new {EngineHostFullyQualifiedName}();";
-            Lines.Insert(WorldIndex+1,"        ref var World = ref EngineHost.World;");
+            Lines.Insert(WorldIndex+1,"        var World = EngineHost.World;");
             int StateIndex=Lines.IndexOf("        var State = new global::CSharpGameEngine.Entities.State(World) { Enabled = true };");
             Lines[StateIndex]="        var State = EngineHost.CreateState();";
             Lines.Insert(StateIndex+1,"        State.Enabled = true;");

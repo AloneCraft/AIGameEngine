@@ -23,7 +23,7 @@
   "sources": [
     "src/Engine/Rendering/RenderCanvasDraw.cs",
     "src/Windows/Graphics/StageRenderer.Canvases.cs",
-    "src/Runtime/Windows/SurfaceCanvases.cs",
+    "src/Runtime.Core/Windows/SurfaceCanvases.cs",
     "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
     "src/Contracts/ShaderArtifacts/MaterialProgramShaderSource.cs"
   ],

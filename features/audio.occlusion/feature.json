@@ -21,9 +21,9 @@
   ],
   "sources": [
     "src/Engine/Core/Audio/SoundMuffle.cs",
-    "src/Runtime/Windows/AudioOcclusion.cs",
-    "src/Runtime/Windows/EngineHost.Occlusion.cs",
-    "src/Runtime/Windows/Audio.cs",
+    "src/Runtime.Core/Windows/AudioOcclusion.cs",
+    "src/Runtime.Core/Windows/EngineHost.Occlusion.cs",
+    "src/Runtime.Core/Windows/Audio.cs",
     "src/Windows/Audio/AudioDeviceServer.cs"
   ],
   "frozen": [

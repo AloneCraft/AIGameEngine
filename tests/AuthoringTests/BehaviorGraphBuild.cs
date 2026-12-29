@@ -99,12 +99,12 @@ public sealed class BehaviorGraphBuild{
     }
 
     private static readonly CSharpParseOptions Options=new(LanguageVersion.Preview);
-    private static readonly Lazy<SyntaxTree[]> Engine=new(static()=>[..typeof(BehaviorGraphBuild).Assembly.GetManifestResourceNames().Where(static Name=>Name.StartsWith("Entities/",StringComparison.Ordinal)||Name.StartsWith("Behaviour/",StringComparison.Ordinal)).Select(static Name=>{
+    private static readonly Lazy<SyntaxTree[]> Engine=new(static()=>[..typeof(BehaviorGraphBuild).Assembly.GetManifestResourceNames().Where(static Name=>Name.StartsWith("Behaviour/",StringComparison.Ordinal)).Select(static Name=>{
         using StreamReader Reader=new(typeof(BehaviorGraphBuild).Assembly.GetManifestResourceStream(Name)!);
         return CSharpSyntaxTree.ParseText(Reader.ReadToEnd(),Options);
     }),CSharpSyntaxTree.ParseText("global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Threading; global using System.Threading.Tasks; global using CSharpGameEngine.Numerics;",Options)]);
     private static readonly Lazy<MetadataReference[]> References=new(static()=>[..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-        .Where(static Item=>Path.GetFileNameWithoutExtension(Item) is { } Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "Numerics" or "Execution"))
+        .Where(static Item=>Path.GetFileNameWithoutExtension(Item) is { } Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "Numerics" or "Execution" or "Entities"))
         .Select(static Item=>MetadataReference.CreateFromFile(Item))]);
     /// <summary>生成器の知らせと、渡した C# の間違い。</summary>
     private static CompilerDiagnostic[] Diagnostics(string Text){

@@ -28,11 +28,11 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     public const string SpatialIndex="(空間索引)";
 
     private sealed class Section(SystemPhase Phase,string Name) {
-        internal readonly SystemPhase Phase=Phase;
-        internal readonly string Name=Name;
-        internal int Calls;
-        internal long Total;
-        internal long Maximum;
+        public readonly SystemPhase Phase=Phase;
+        public readonly string Name=Name;
+        public int Calls;
+        public long Total;
+        public long Maximum;
     }
 
     private static readonly string[]PhaseNames=Enum.GetNames<SystemPhase>();
@@ -53,7 +53,7 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     }
 
     /// <summary>環境変数で書き出し先が指定されていれば作る。</summary>
-    internal static SimulationMeasurement?FromEnvironment(){
+    public static SimulationMeasurement?FromEnvironment(){
         var Timings=Environment.GetEnvironmentVariable(TimingsVariable) is { Length:>0 }First?First:null;
         var Hashes=Environment.GetEnvironmentVariable(HashesVariable) is { Length:>0 }Second?Second:null;
         var Profile=Environment.GetEnvironmentVariable(ProfileVariable) is { Length:>0 }Third?Third:null;
@@ -67,7 +67,7 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     public IReadOnlyList<SimulationTickHash>Hashes=>this.TickHashes;
 
     /// <summary>区間を始める。前の区間が続いていれば、同じ時刻で終える。</summary>
-    internal void Begin(SystemPhase Phase,string Name){
+    public void Begin(SystemPhase Phase,string Name){
         this.Recorder?.Begin(PhaseNames[(int)Phase],Name);
         if(!this.MeasuresTimes){ return; }
         this.EndTime();
@@ -80,16 +80,16 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
         this.Started=Stopwatch.GetTimestamp();
     }
 
-    internal void End(){
+    public void End(){
         this.Recorder?.End();
         this.EndTime();
     }
 
     /// <summary>今の区間が扱う行や命令の数を、記録に足す。</summary>
-    internal void AddRows(int Rows)=>this.Recorder?.AddRows(Rows);
-    internal void BeginFrame()=>this.Recorder?.BeginFrame();
-    internal void EndFrame()=>this.Recorder?.EndFrame();
-    internal void BeginTick()=>this.Recorder?.BeginTick();
+    public void AddRows(int Rows)=>this.Recorder?.AddRows(Rows);
+    public void BeginFrame()=>this.Recorder?.BeginFrame();
+    public void EndFrame()=>this.Recorder?.EndFrame();
+    public void BeginTick()=>this.Recorder?.BeginTick();
 
     private void EndTime(){
         if(this.Current is not { }Section){ return; }
@@ -100,7 +100,7 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
         this.Current=null;
     }
 
-    internal void EndTick(ulong Tick,string?Hash){
+    public void EndTick(ulong Tick,string?Hash){
         this.Ticks++;
         this.Recorder?.EndTick(Tick);
         if(Hash is not null){ this.TickHashes.Add(new(Tick,Hash)); }
@@ -130,7 +130,7 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     }
 
     /// <summary>環境変数で指定された書き出し先へ、タブ区切りで書く。要約値に入らない部品は、一致の意味が変わるので名前を最後に書く。</summary>
-    internal void Write(IReadOnlyList<string>ExcludedComponents,IReadOnlyDictionary<string,string>?SerialReasons=null){
+    public void Write(IReadOnlyList<string>ExcludedComponents,IReadOnlyDictionary<string,string>?SerialReasons=null){
         if(this.ProfilePath is not null){ this.Recorder!.Write(this.ProfilePath,WorkerThreads.Count,SerialReasons); }
         if(this.TimingsPath is not null){
             StringBuilder Text=new("phase\tname\tcalls\ttotalNanoseconds\tmaximumNanoseconds\n");

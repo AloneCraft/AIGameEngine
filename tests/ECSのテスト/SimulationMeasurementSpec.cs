@@ -149,9 +149,9 @@ public sealed class SimulationMeasurementSpec {
         World World=new();
         State State=new(World);
         Entity[]Entities=[World.Create(new Position()),World.Create(new Position()),World.Create(new Position())];
-        World.DestroyDeferred(Entities[First],ref State);
+        World.DestroyDeferred(Entities[First]);
         World.PlaybackStructuralChanges(ref State);
-        World.DestroyDeferred(Entities[Second],ref State);
+        World.DestroyDeferred(Entities[Second]);
         World.PlaybackStructuralChanges(ref State);
         return World;
     }

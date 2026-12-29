@@ -30,7 +30,7 @@
   "sources": [
     "src/Engine/Rendering",
     "src/Windows/Graphics",
-    "src/Runtime/Windows",
+    "src/Runtime.Core/Windows",
     "assets/Shaders"
   ],
   "frozen": [

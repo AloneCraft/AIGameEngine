@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using CSharpGameEngine.Authoring;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
+using CSharpGameEngine.Runtime.Windows;
 namespace CSharpGameEngine.Navigation;
 /// <summary>
 /// 読み込んだナビメッシュを持つサービス(ADR-0079/M0106)。System の引数に<c>Navigator</c>と書くと、同じゲームの全 System が同じ 1 つを受ける。
@@ -41,16 +42,16 @@ public sealed class Navigator {
         byte[]Bytes;
         var Path=ContentRoot.Resolve(NavigationDefaults.Folder+"/"+Id+NavigationDefaults.Extension);
         try {
-#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-            Path="Cge.Navigation."+Id+NavigationDefaults.Extension;
-            using var Embedded=typeof(Navigator).Assembly.GetManifestResourceStream(Path);
-            if(Embedded==null){throw new FileNotFoundException("Missing navigation mesh resource: "+Path);}
-            using var Stream=new MemoryStream();
-            Embedded.CopyTo(Stream);
-            Bytes=Stream.ToArray();
-#else
-            Bytes=File.ReadAllBytes(Path);
-#endif
+            if(RuntimePlatformRegistry.Current.IsPortable){
+                Path="Cge.Navigation."+Id+NavigationDefaults.Extension;
+                using var Embedded=RuntimeResourceLoader.OpenEmbedded(Path,typeof(Navigator).Assembly);
+                if(Embedded is null){ throw new FileNotFoundException("Missing navigation mesh resource: "+Path); }
+                using var Stream=new MemoryStream();
+                Embedded.CopyTo(Stream);
+                Bytes=Stream.ToArray();
+            }else{
+                Bytes=File.ReadAllBytes(Path);
+            }
         }
         catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
             Problem=$"The navigation mesh file could not be read: {Error.Message}";

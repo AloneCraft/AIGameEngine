@@ -19,7 +19,8 @@
   <ItemGroup>
     <!-- ブラウザーと Android だけが使う、環境の部品を呼ばない所を、そのまま試す。 -->
     <PackageReference Include="StbImageSharp" />
-    <Compile Include="..\..\src\Runtime\Portable\PortableInput.cs" Link="製品\PortableInput.cs" />
-    <Compile Include="..\..\src\Runtime\Portable\PortableImage.cs" Link="製品\PortableImage.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Runtime.Core/Runtime.Core.csproj" />
   </ItemGroup>
 </Project>

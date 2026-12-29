@@ -38,8 +38,8 @@
     "Document/物理演算/流体/lv2.md"
   ],
   "sources": [
-    "src/Runtime/Physics/WaterFlowSolver.cs",
-    "src/Runtime/Windows/WaterFlow.cs",
+    "src/Physics/WaterFlowSolver.cs",
+    "src/Runtime.Core/Windows/WaterFlow.cs",
     "src/Entities",
     "src/CodeAnalysis"
   ],

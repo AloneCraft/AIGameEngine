@@ -131,7 +131,7 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal void Frame()=>GeneratedGameLoop.RunFrame(ref this.State,ref this.Systems,ref this.Ticks,1000L,1000L*this.State.FixedTickRate,this.Host);
         private static string[]NamesOf<TGraph>()where TGraph:struct,IBehaviorGraph=>TGraph.NodeNames.ToArray();
         /// <summary>部品から直接読んだ様子。</summary>

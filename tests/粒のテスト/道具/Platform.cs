@@ -17,6 +17,14 @@ namespace CSharpGameEngine.Effects.Tests {
         public void Spawn(ref Transform Transform,ref Puff Puff,ref Breeze Breeze){ }
         public void Spawn(ref Transform Transform,ref Parent Parent){ }
     }
+    [SystemPhase(SystemPhase.Presentation)]
+    [RunsBefore(typeof(EffectShowBegin))]
+    internal struct TestEffectShowSetup:IWorldSystem {
+        public void Update(EffectServer Effects){
+            Effects.LookFrom(CSharpGameEngine.Effects.EffectInbox.Camera);
+            Effects.OnShowCommit=static(_,Works)=>CSharpGameEngine.Effects.EffectInbox.Works!.AddRange(Works);
+        }
+    }
 }
 
 namespace CSharpGameEngine.Effects {
@@ -24,16 +32,5 @@ namespace CSharpGameEngine.Effects {
     internal static class EffectInbox {
         [ThreadStatic]internal static List<EffectWork>?Works;
         [ThreadStatic]internal static Logical.Vector3 Camera;
-    }
-    [SystemPhase(SystemPhase.Presentation)]
-    internal struct EffectShowBegin:IWorldSystem {
-        public void Update(EffectServer Effects)=>Effects.LookFrom(EffectInbox.Camera);
-    }
-    [SystemPhase(SystemPhase.Presentation)]
-    [RunsAfter(typeof(EffectShowBegin))]
-    internal struct EffectShowCommit:IWorldSystem {
-        public void Update(EffectServer Effects,in State State){
-            if(Effects.Submit(State.InterpolationAlpha) is { } Works){ EffectInbox.Works!.AddRange(Works); }
-        }
     }
 }

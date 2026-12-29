@@ -16,11 +16,11 @@ public sealed class WorldPartSpec {
             return $"{{\"id\":\"00000000-0000-0000-0002-{Index:d12}\",\"name\":\"D{Index}\",\"components\":[{{\"type\":\"CSharpGameEngine.Entities.Transform\",\"members\":{{}}}},{Parts}],\"children\":[]}}";
         }));
         var Json="{\"schemaVersion\":3,\"namespace\":\"Sample.Scenes\",\"className\":\"Level\",\"root\":{\"id\":\"00000000-0000-0000-0000-000000000001\",\"name\":\"Level\",\"components\":[],\"children\":["+Nodes+"]}}";
-        var World=SceneInstantiateEmitterSpec.CompileWith(Code,Json,0).GetTypes().Single(static Type=>Type.Name=="World");
+        var Backend=SceneInstantiateEmitterSpec.CompileWith(Code,Json,0).GetTypes().Single(static Type=>Type.Name=="GeneratedWorldBackend");
         const BindingFlags All=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
         static int Size(Type Type)=>Type.GetMethods(All).Sum(static Method=>Method.GetMethodBody()?.GetILAsByteArray()?.Length??0);
         static IEnumerable<Type>Inside(Type Type)=>Type.GetNestedTypes(BindingFlags.Public|BindingFlags.NonPublic).SelectMany(static Child=>Inside(Child).Prepend(Child));
-        var (Own,Whole)=(Size(World),Size(World)+Inside(World).Sum(Size));
-        Assert.True(Own*2<Whole,$"World に直接ある IL {Own} バイト、入れ子を含む全部 {Whole} バイト");
+        var (Own,Whole)=(Size(Backend),Size(Backend)+Inside(Backend).Sum(Size));
+        Assert.True(Own*2<Whole,$"GeneratedWorldBackend に直接ある IL {Own} バイト、入れ子を含む全部 {Whole} バイト");
     }
 }

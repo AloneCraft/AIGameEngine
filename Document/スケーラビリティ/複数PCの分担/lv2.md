@@ -28,7 +28,7 @@
 
 ## やり取りの決まり（案）
 
-既存の [`DomainBridgeMessage`](../../../src/Runtime/Simulation/SimulationMessages.cs#L58) を使う。この型は、送ったティックの次のティックに届くと決めている。
+既存の [`DomainBridgeMessage`](../../../src/Engine/Core/SimulationMessages.cs#L58) を使う。この型は、送ったティックの次のティックに届くと決めている。
 
 1. ティック T の計算が終わったら、隣の PC へ T の結果と「T は完了」の印を送る。
 2. 隣の全員から T の印が届いたら、T+1 を始める。

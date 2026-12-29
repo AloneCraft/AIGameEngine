@@ -195,7 +195,7 @@ public sealed class Crowd {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(NavigationSteering))]
 [RunsBefore(typeof(CharacterMotionUpdate))]
-internal struct CrowdCollect:ISystem {
+public struct CrowdCollect:ISystem {
     public void Update(Entity Entity,in Transform Transform,in CharacterMotionState Motion,in CrowdAvoidance Settings,Crowd Crowd,in State State)=>
         Crowd.Add(State.FixedTick,Entity,in Transform,Motion.Velocity,in Settings);
 }
@@ -203,7 +203,7 @@ internal struct CrowdCollect:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(CrowdCollect))]
 [RunsBefore(typeof(CharacterMotionUpdate))]
-internal struct CrowdSteering:ISystem {
+public struct CrowdSteering:ISystem {
     public void Update(Entity Entity,in Transform Transform,in CharacterMotion Motion,in CrowdAvoidance Settings,ref CrowdAvoidanceRuntime Runtime,ref MoveIntent Intent,Crowd Crowd){
         // 道探しの無い者では、前のティックに自分で置いた経由点が残っている。
         if(Runtime.Steering&&Intent.HasWaypoint&&Intent.Waypoint==Runtime.Placed){ Intent.HasWaypoint=false; }

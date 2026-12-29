@@ -336,7 +336,7 @@ internal struct 出会いと交際:ISystem {
     private readonly void 終わる(Entity 印,in 関係 関係,ref State State){
         if(State.World.TryGetComponent(関係.甲,out 交際 _)){ State.World.書く(関係.甲,new 交際()); }
         if(State.World.TryGetComponent(関係.乙,out 交際 _)){ State.World.書く(関係.乙,new 交際()); }
-        State.World.DestroyDeferred(印,ref State);
+        State.World.DestroyDeferred(印);
     }
 
     /// <summary>結婚している人が、ときどき関係を考え直し、2 人のどちらかが別れることを選べば離婚する。</summary>

@@ -27,8 +27,8 @@
     "Document/物理演算/重力の源/lv2.md"
   ],
   "sources": [
-    "src/Runtime/Physics",
-    "src/Runtime/Windows/EngineHost.cs",
+    "src/Physics",
+    "src/Runtime.Core/Windows/EngineHost.cs",
     "plugins/Vehicles/Runtime",
     "plugins/Destruction/Runtime",
     "src/Numerics"

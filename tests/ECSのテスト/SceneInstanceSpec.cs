@@ -26,7 +26,7 @@ public sealed class SceneInstanceSpec {
         Assert.Null(World.GetOwningSceneDefinition(Root));
     }
     /// <summary>生成された<c>Instantiate</c>が行うことを手で書いたもの。Phase 4以降はSGがこれを出す。</summary>
-    private static (SceneInstance Instance,Entity Root,Entity Child)Instantiate(ref World World,float Seed){
+    private static (SceneInstance Instance,Entity Root,Entity Child)Instantiate(World World,float Seed){
         var Instance=World.BeginSceneInstance();
         var Root=World.AttachToScene(Instance,World.Create(new Position { X=Seed }));
         var Child=World.AttachToScene(Instance,World.Create(new Position { X=Seed+1f },new Parent { Value=Root }));
@@ -38,8 +38,8 @@ public sealed class SceneInstanceSpec {
     public void InstantiatingTheSameSceneTwiceProducesIndependentInstances(){
         World World=new();
 
-        (var A,var RootA,_)=Instantiate(ref World,10f);
-        (var B,var RootB,_)=Instantiate(ref World,20f);
+        (var A,var RootA,_)=Instantiate(World,10f);
+        (var B,var RootB,_)=Instantiate(World,20f);
 
         Assert.NotEqual(A,B);
         Assert.NotEqual(RootA,RootB);
@@ -52,8 +52,8 @@ public sealed class SceneInstanceSpec {
     [Fact]
     public void UnloadingOneSceneLeavesTheOtherUntouched(){
         World World=new();
-        (var A,var RootA,var ChildA)=Instantiate(ref World,10f);
-        (var B,var RootB,var ChildB)=Instantiate(ref World,20f);
+        (var A,var RootA,var ChildA)=Instantiate(World,10f);
+        (var B,var RootB,var ChildB)=Instantiate(World,20f);
 
         World.UnloadScene(A);
 
@@ -68,7 +68,7 @@ public sealed class SceneInstanceSpec {
     [Fact]
     public void EntitiesReportTheSceneThatCreatedThem(){
         World World=new();
-        (var A,var RootA,var ChildA)=Instantiate(ref World,10f);
+        (var A,var RootA,var ChildA)=Instantiate(World,10f);
 
         Assert.Equal(A,World.GetOwningScene(RootA));
         Assert.Equal(A,World.GetOwningScene(ChildA));
@@ -88,7 +88,7 @@ public sealed class SceneInstanceSpec {
     [Fact]
     public void GameplayCanAttachARuntimeEntityToAScene(){
         World World=new();
-        (var A,_,_)=Instantiate(ref World,10f);
+        (var A,_,_)=Instantiate(World,10f);
 
         var Spawned=World.AttachToScene(A,World.Create(new Position { X=99f }));
 
@@ -102,7 +102,7 @@ public sealed class SceneInstanceSpec {
     [Fact]
     public void HandlesToAnUnloadedSceneAreRejected(){
         World World=new();
-        (var A,_,_)=Instantiate(ref World,10f);
+        (var A,_,_)=Instantiate(World,10f);
 
         World.UnloadScene(A);
 
@@ -117,10 +117,10 @@ public sealed class SceneInstanceSpec {
     public void ReusedSlotDoesNotResurrectAnOldHandle(){
         // SceneスロットはEntity Idと違って再利用する。だからこそ世代が要る(ABA問題)。
         World World=new();
-        (var A,_,_)=Instantiate(ref World,10f);
+        (var A,_,_)=Instantiate(World,10f);
         World.UnloadScene(A);
 
-        (var B,var RootB,_)=Instantiate(ref World,20f);
+        (var B,var RootB,_)=Instantiate(World,20f);
 
         Assert.Equal(A.Slot,B.Slot);
         Assert.NotEqual(A.Version,B.Version);
@@ -132,7 +132,7 @@ public sealed class SceneInstanceSpec {
     [Fact]
     public void DefaultAndNoneHandlesAreNeverAlive(){
         World World=new();
-        Instantiate(ref World,10f);
+        Instantiate(World,10f);
 
         Assert.False(World.IsSceneAlive(default));
         Assert.False(World.IsSceneAlive(SceneInstance.None));
@@ -142,7 +142,7 @@ public sealed class SceneInstanceSpec {
     [Fact]
     public void EntityDestroyedByGameplayIsSkippedDuringUnload(){
         World World=new();
-        (var A,var RootA,var ChildA)=Instantiate(ref World,10f);
+        (var A,var RootA,var ChildA)=Instantiate(World,10f);
 
         World.Destroy(ChildA);
         World.UnloadScene(A);
@@ -156,9 +156,9 @@ public sealed class SceneInstanceSpec {
     public void DeferredUnloadIsAppliedAtThePlaybackBarrier(){
         World World=new();
         State State=new(World){ Enabled=true };
-        (var A,var RootA,_)=Instantiate(ref World,10f);
+        (var A,var RootA,_)=Instantiate(World,10f);
 
-        World.UnloadSceneDeferred(A,ref State);
+        World.UnloadSceneDeferred(A);
 
         Assert.True(World.IsAlive(RootA));
 
@@ -172,9 +172,9 @@ public sealed class SceneInstanceSpec {
     public void ThreeScenesCoexistInOneWorld(){
         World World=new();
 
-        (var A,var RootA,_)=Instantiate(ref World,10f);
-        (var B,var RootB,_)=Instantiate(ref World,20f);
-        (var C,var RootC,_)=Instantiate(ref World,30f);
+        (var A,var RootA,_)=Instantiate(World,10f);
+        (var B,var RootB,_)=Instantiate(World,20f);
+        (var C,var RootC,_)=Instantiate(World,30f);
 
         Assert.True(World.IsSceneAlive(A));
         Assert.True(World.IsSceneAlive(B));
@@ -192,7 +192,7 @@ public sealed class SceneInstanceSpec {
         // 位置表をタプルごと代入するとSceneSlotが消え、Archetype移動しただけでSceneから外れてしまう。
         World World=new();
         State State=new(World){ Enabled=true };
-        (var A,var RootA,_)=Instantiate(ref World,10f);
+        (var A,var RootA,_)=Instantiate(World,10f);
 
         World.MoveArchetype(RootA,new Position { X=5f },new Velocity { X=1f },ref State);
         World.PlaybackStructuralChanges(ref State);
@@ -209,8 +209,8 @@ public sealed class SceneInstanceSpec {
         // 所有権は位置表のSceneSlotが正で、SceneInstanceSlot.Entitiesは追記のみの記録である。
         // 付け替え元のUnloadが新しいSceneのEntityを巻き添えに壊してはならない。
         World World=new();
-        (var A,_,_)=Instantiate(ref World,10f);
-        (var B,_,_)=Instantiate(ref World,20f);
+        (var A,_,_)=Instantiate(World,10f);
+        (var B,_,_)=Instantiate(World,20f);
         var Moved=World.AttachToScene(A,World.Create(new Position { X=99f }));
 
         World.AttachToScene(B,Moved);
@@ -232,7 +232,7 @@ public sealed class SceneInstanceSpec {
         // アンロードすると、他Scene/World直属の子が持つParent.Valueは死んだEntityを指す。
         // 親子を辿るSystemは必ずIsAliveでガードすること(ADR-0040 既知の制約)。
         World World=new();
-        (var A,var RootA,_)=Instantiate(ref World,10f);
+        (var A,var RootA,_)=Instantiate(World,10f);
         var Outsider=World.Create(new Position { X=1f },new Parent { Value=RootA });
 
         World.UnloadScene(A);

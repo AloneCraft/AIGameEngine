@@ -60,7 +60,7 @@ public sealed class GameSystemParallelAnalyzerSpec {
     [InlineData("State を値で受ける","public void Update(ref A A,State State)=>A.Other+=State.FrameDeltaSeconds;")]
     [InlineData("ほかの Entity を読む","public void Update(ref A A,in Link Link,in State State){ if(State.World.TryGetComponent(Link.Value,out B Other)){ A.Value=Other.Value; } }")]
     [InlineData("生きているかを調べる","public void Update(ref A A,in Link Link,in State State)=>A.Value=State.World.IsAlive(Link.Value)?1:0;")]
-    [InlineData("補助へ World を渡す","public void Update(Entity Entity,ref A A,in State State)=>A.Value=Read(Entity,State.World);\nprivate static int Read(Entity Entity,in World World)=>World.TryGetComponent(Entity,out B Other)?Other.Value:0;")]
+    [InlineData("補助へ World を渡す","public void Update(Entity Entity,ref A A,in State State)=>A.Value=Read(Entity,State.World);\nprivate static int Read(Entity Entity,World World)=>World.TryGetComponent(Entity,out B Other)?Other.Value:0;")]
     [InlineData("補助へ State を渡す","public void Update(Entity Entity,ref A A,in State State)=>A.Value=Read(Entity,State);\nprivate static int Read(Entity Entity,in State State)=>State.World.TryGetComponent(Entity,out B Other)?Other.Value:0;")]
     [InlineData("ローカルの乱数","public void Update(Entity Entity,ref A A){ var Random=new DeterministicRandom((ulong)Entity.Index); A.Value=Random.Next(10)+Random.Next(10); }")]
     [InlineData("自分の行の乱数","public void Update(ref A A)=>A.Value=A.Random.Next(10);")]
@@ -77,7 +77,7 @@ public sealed class GameSystemParallelAnalyzerSpec {
     [Theory,Trait("Category","Unit")]
     [InlineData("ref State","'ref State'","public void Update(ref A A,ref State State)=>A.Value=(int)State.FixedTick;")]
     [InlineData("書く部品をほかの行から読む","also reads it","public void Update(ref A A,in Link Link,in State State){ if(State.World.TryGetComponent(Link.Value,out A Other)){ A.Value=Other.Value; } }")]
-    [InlineData("書く部品を補助がほかの行から読む","also reads it","public void Update(Entity Entity,ref A A,in State State)=>A.Value=Read(Entity,State.World);\nprivate static int Read(Entity Entity,in World World)=>World.TryGetComponent(Entity,out A Other)?Other.Value:0;")]
+    [InlineData("書く部品を補助がほかの行から読む","also reads it","public void Update(Entity Entity,ref A A,in State State)=>A.Value=Read(Entity,State.World);\nprivate static int Read(Entity Entity,World World)=>World.TryGetComponent(Entity,out A Other)?Other.Value:0;")]
     [InlineData("in State から作る","CreateDeferred","public void Update(ref A A,in State State){ if(A.Value<0){ State.World.CreateDeferred(new A(),new Link()); } }")]
     [InlineData("値の State から有効を変える","SetEntityEnabled","public void Update(Entity Entity,ref A A,State State)=>State.World.SetEntityEnabled(Entity,A.Value>0);")]
     [InlineData("値の State を書き換える","State","public void Update(ref A A,State State){ State.Enabled=false; A.Value=1; }")]
@@ -153,17 +153,13 @@ public sealed class GameSystemParallelAnalyzerSpec {
 
     internal static readonly CSharpParseOptions Options=new(LanguageVersion.Preview);
 
-    internal static readonly Lazy<SyntaxTree[]>Engine=new(static ()=>{
-        var Assembly=typeof(GameSystemParallelAnalyzerSpec).Assembly;
-        return [..Assembly.GetManifestResourceNames().Where(static Name=>Name.StartsWith("Entities/",StringComparison.Ordinal)).Select(Name=>{
-            using StreamReader Reader=new(Assembly.GetManifestResourceStream(Name)!);
-            return CSharpSyntaxTree.ParseText(Reader.ReadToEnd(),Options);
-        }),CSharpSyntaxTree.ParseText("global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Threading; global using System.Threading.Tasks; global using CSharpGameEngine.Numerics;",Options)];
-    });
+    internal static readonly Lazy<SyntaxTree[]>Engine=new(static ()=>[
+        CSharpSyntaxTree.ParseText("global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Threading; global using System.Threading.Tasks; global using CSharpGameEngine.Numerics;",Options),
+    ]);
 
     internal static readonly Lazy<MetadataReference[]>References=new(static ()=>[
         ..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is { }Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "World" or "Engine" or "Numerics" or "Execution"))
+            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is { }Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "World" or "Engine" or "Numerics" or "Execution" or "Entities"))
             .Select(static Path=>MetadataReference.CreateFromFile(Path)),
     ]);
 }

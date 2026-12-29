@@ -397,7 +397,7 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal void Write(string Name,string Text)=>File.WriteAllText(ContentRoot.Resolve(Name),Text);
         internal byte[]Save()=>this.World.CaptureSnapshot(1,EventHash);
         internal void Restore(byte[]Saved){

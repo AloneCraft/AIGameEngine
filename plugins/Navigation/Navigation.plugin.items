@@ -10,8 +10,11 @@
     CgeCookNavigation is also the target the Visual Studio extension runs for its "Cook navigation meshes" button.
     A target's Condition is evaluated before its DependsOnTargets run, so the conditions on the scenes found by a target sit on the tasks.
   -->
-  <Import Project="$(MSBuildThisFileDirectory)Runtime\Navigation.Runtime.projitems" Label="Shared" />
   <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Core\Navigation.Core.csproj" Condition="'$(CgeEngineMode)' != 'Package'" />
+    <Reference Include="Navigation.Core" HintPath="$(CgeEngineRoot)modules\Navigation.Core.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Runtime\Navigation.Runtime.csproj" Condition="'$(CgeEngineMode)' != 'Package'" />
+    <Reference Include="Navigation.Runtime" HintPath="$(CgeEngineRoot)modules\Navigation.Runtime.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Navigation.cgeplugin" />
   </ItemGroup>
   <PropertyGroup>

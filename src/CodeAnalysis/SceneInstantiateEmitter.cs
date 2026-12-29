@@ -84,31 +84,31 @@ internal static class SceneInstantiateEmitter {
             Lines.Add($"    public static {SceneInstanceFullyQualifiedName} {Signature} {{");
             Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.{Begin};");
             if(Ordinal is not null){ Lines.Add(Ordinal); }
-            Lines.Add($"        World.{End}(Instance, CgeBuild(ref World, {SceneBuildFullyQualifiedName}.{Build}));");
+            Lines.Add($"        World.{End}(Instance, CgeBuild(World, {SceneBuildFullyQualifiedName}.{Build}));");
             Lines.Add("        return Instance;");
             Lines.Add("    }");
         }
-        EmitEntry($"Instantiate(ref {WorldFullyQualifiedName} World)",$"BeginSceneInstance({Definition})",$"Now(Instance, {OrdinalArgument})","EndSceneInstance");
-        Lines.Add($"    static {SceneInstanceFullyQualifiedName} {SceneDefinitionInterfaceFullyQualifiedName}.Instantiate(ref {WorldFullyQualifiedName} World) {{");
-        Lines.Add("        return Instantiate(ref World);");
+        EmitEntry($"Instantiate({WorldFullyQualifiedName} World)",$"BeginSceneInstance({Definition})",$"Now(Instance, {OrdinalArgument})","EndSceneInstance");
+        Lines.Add($"    static {SceneInstanceFullyQualifiedName} {SceneDefinitionInterfaceFullyQualifiedName}.Instantiate({WorldFullyQualifiedName} World) {{");
+        Lines.Add("        return Instantiate(World);");
         Lines.Add("    }");
-        EmitEntry($"InstantiateDeferred(ref {WorldFullyQualifiedName} World)",$"BeginSceneInstanceDeferred({Definition})",$"Later(Instance, {OrdinalArgument})","EndSceneInstanceDeferred");
-        Lines.Add($"    static {SceneInstanceFullyQualifiedName} {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateDeferred(ref {WorldFullyQualifiedName} World) {{");
-        Lines.Add("        return InstantiateDeferred(ref World);");
+        EmitEntry($"InstantiateDeferred({WorldFullyQualifiedName} World)",$"BeginSceneInstanceDeferred({Definition})",$"Later(Instance, {OrdinalArgument})","EndSceneInstanceDeferred");
+        Lines.Add($"    static {SceneInstanceFullyQualifiedName} {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateDeferred({WorldFullyQualifiedName} World) {{");
+        Lines.Add("        return InstantiateDeferred(World);");
         Lines.Add("    }");
         if(Spawnable){
             // ADR-0078/M0105：同じ deferred construction を行い、root の Transform をゲームが渡す position（と rotation）に置き換えます。
-            EmitEntry($"InstantiateDeferredAt(ref {WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position)",
+            EmitEntry($"InstantiateDeferredAt({WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position)",
                 "BeginSceneInstanceDeferred()",$"At(Instance, {OrdinalArgument}, Position)","EndSceneInstanceDeferred");
-            EmitEntry($"InstantiateDeferredAt(ref {WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position, {LogicalQuaternionFullyQualifiedName} Rotation)",
+            EmitEntry($"InstantiateDeferredAt({WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position, {LogicalQuaternionFullyQualifiedName} Rotation)",
                 "BeginSceneInstanceDeferred()",$"At(Instance, {OrdinalArgument}, Position, Rotation)","EndSceneInstanceDeferred");
         }
-        Lines.Add($"    public static void InstantiateCell(ref {WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
+        Lines.Add($"    public static void InstantiateCell({WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
         Lines.Add("        if (!Cell.IsValid) throw new global::System.ArgumentException(\"A valid world-cell ID is required.\", nameof(Cell));");
-        Lines.Add($"        CgeBuild(ref World, {SceneBuildFullyQualifiedName}.ForCell(Cell, {Definition}));");
+        Lines.Add($"        CgeBuild(World, {SceneBuildFullyQualifiedName}.ForCell(Cell, {Definition}));");
         Lines.Add("    }");
-        Lines.Add($"    static void {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateCell(ref {WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
-        Lines.Add("        InstantiateCell(ref World, Cell);");
+        Lines.Add($"    static void {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateCell({WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
+        Lines.Add("        InstantiateCell(World, Cell);");
         Lines.Add("    }");
         EmitBuild(Lines,Nodes,Scene.ClassFullyQualifiedName,Registry,ComponentIndexByType,RuntimeComponents);
         Lines.Add("}");
@@ -166,7 +166,7 @@ internal static class SceneInstantiateEmitter {
     /// </summary>
     private static void EmitBuild(List<string>Lines,List<(SceneEmitNode Node,int Parent)>Nodes,string SceneFullyQualifiedName,GameSystemRegistry Registry,
         Dictionary<string,int>ComponentIndexByType,SceneRuntimeComponentMap RuntimeComponents){
-        const string Signature="(ref "+WorldFullyQualifiedName+" World, in "+SceneBuildFullyQualifiedName+" Build";
+        const string Signature="("+WorldFullyQualifiedName+" World, in "+SceneBuildFullyQualifiedName+" Build";
         List<string>Shared=[];
         var Values=ShareValues(Nodes,Shared);
         Lines.Add($"    private static {EntityFullyQualifiedName} CgeBuild{Signature}) {{");
@@ -179,7 +179,7 @@ internal static class SceneInstantiateEmitter {
             Lines.Add("    }");
         } else {
             Lines.Add($"        {EntityFullyQualifiedName}[] SceneNodes = new {EntityFullyQualifiedName}[{Nodes.Count}];");
-            for(int Part=0;Part<Starts.Count;Part++){ Lines.Add($"        CgeBuild{Part}(ref World, in Build, SceneNodes);"); }
+            for(int Part=0;Part<Starts.Count;Part++){ Lines.Add($"        CgeBuild{Part}(World, in Build, SceneNodes);"); }
             Lines.Add("        return SceneNodes[0];");
             Lines.Add("    }");
             for(int Part=0;Part<Starts.Count;Part++){
@@ -272,7 +272,7 @@ internal static class SceneInstantiateEmitter {
             return;
         }
         var Arguments=string.Join(", ",ArchetypeInfo.ComponentIndices.Select(I=>ExpressionByIndex[I]??"default"));
-        Lines.Add($"        {Target} = global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Place(ref World, in Build, \"{Node.PathDisplay}\", {Arguments});");
+        Lines.Add($"        {Target} = global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Place(World, in Build, \"{Node.PathDisplay}\", {Arguments});");
     }
 
     private static void Flatten(List<(SceneEmitNode Node,int Parent)>Nodes,SceneEmitNode Node,int Parent){

@@ -21,7 +21,7 @@
     "Document/物理演算/lv1.md"
   ],
   "sources": [
-    "src/Runtime/Physics"
+    "src/Physics"
   ],
   "frozen": [
     "tests/ECSのテスト/PhysicsShapeCastSpec.cs"

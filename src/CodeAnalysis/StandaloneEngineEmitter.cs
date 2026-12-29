@@ -9,7 +9,7 @@ internal static class StandaloneEngineEmitter {
     internal const string SpacePrefix="global::CSharpGameEngine.Numerics.Space<";
     internal const string GameTransformMetadataName="CSharpGameEngine.Entities.Transform";
 
-    internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry,bool Hosted){
+    internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry,bool Hosted,bool RegisterWithBrowser=false){
         var CoordinateComponents=Registry.ComponentsByIndex.Where(static Component=>
             Component.TypeFullyQualifiedName.StartsWith(SpacePrefix,StringComparison.Ordinal)&&
             (Component.TypeFullyQualifiedName.EndsWith(">.Position",StringComparison.Ordinal)||
@@ -32,12 +32,12 @@ internal static class StandaloneEngineEmitter {
             "    private GeneratedSystemSet Systems;",
             "    private bool Disposed;",
         ];
-        Lines.Add(Hosted
-            ?"    private readonly global::CSharpGameEngine.Runtime.Windows.EngineHost Host;"
-            :"    private readonly WorldOwner Owner;");
-        Lines.Add(Hosted
-            ?"    internal Engine(global::CSharpGameEngine.Runtime.Windows.EngineHost Host) {"
-            :"    public Engine(int TickRate = 60, int MaximumStepsPerFrame = 8) {");
+        if(Hosted){
+            Lines.Add("    private readonly global::CSharpGameEngine.Runtime.Windows.EngineHost Host;");
+            Lines.Add("    internal Engine(global::CSharpGameEngine.Runtime.Windows.EngineHost Host) {");
+        }else{
+            Lines.Add("    public Engine(int TickRate = 60, int MaximumStepsPerFrame = 8) {");
+        }
         var Unsupported=CoordinateComponents.Select(static Component=>$"typeof(T) != typeof({CoordinateScalar(Component.TypeFullyQualifiedName)})").Distinct().ToList();
         if(Hosted||HasTransform){ Unsupported.Add("typeof(T) != typeof(LogicalScalar)"); }
         Lines.Add($"        if ({string.Join(" && ",Unsupported)}) throw new global::System.NotSupportedException($\"No ECS position is registered for {{typeof(T)}}.\");");
@@ -47,18 +47,17 @@ internal static class StandaloneEngineEmitter {
             "        this.State = Host.CreateState();",
         ]:[
             "        this.Scheduler = new FixedTickScheduler(TickRate, MaximumStepsPerFrame);",
-            "        this.Owner = new WorldOwner();",
-            "        this.State = this.Owner.CreateState();",
+            "        this.State = new State(new World());",
             "        this.State.SetSimulationTiming(0, TickRate, SystemPhase.FixedSimulation);",
         ]);
         Lines.AddRange([
             "        this.State.Enabled = true;",
             "    }",
-            "    public ref World World { get { global::System.ObjectDisposedException.ThrowIf(this.Disposed, this); return ref this.State.World; } }",
+            "    public World World { get { global::System.ObjectDisposedException.ThrowIf(this.Disposed, this); return this.State.World; } }",
             "    public ulong FixedTick => this.State.FixedTick;",
             "    internal bool IsEnabled => this.State.Enabled;",
             "    public bool TryGetPosition(Entity Entity, out Space<T>.Position Position) {",
-            "        ref var World = ref this.World;",
+            "        var World = this.World;",
         ]);
         foreach(var Component in CoordinateComponents){
             var Type=Component.TypeFullyQualifiedName;
@@ -126,12 +125,28 @@ internal static class StandaloneEngineEmitter {
             ]);
         }else{
             Lines.AddRange([
-                "        try { GeneratedGameLoop.Shutdown(ref this.State, ref this.Systems); }",
-                "        finally { this.Owner.Dispose(); }",
+                "        GeneratedGameLoop.Shutdown(ref this.State, ref this.Systems);",
                 "    }",
             ]);
         }
         Lines.Add("}");
+        if(Hosted&&RegisterWithBrowser){
+            Lines.AddRange([
+                "[global::System.Runtime.Versioning.SupportedOSPlatform(\"browser\")]",
+                "internal sealed class GeneratedBrowserEngineLoop:global::CSharpGameEngine.Runtime.Browser.IBrowserEngineLoop {",
+                "    private readonly Engine<global::CSharpGameEngine.Numerics.LogicalScalar> Inner;",
+                "    internal GeneratedBrowserEngineLoop(global::CSharpGameEngine.Runtime.Windows.EngineHost Host) {",
+                "        this.Inner = new(Host);",
+                $"        this.Inner.World.Create(new {GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName}());",
+                "    }",
+                "    public bool IsEnabled => this.Inner.IsEnabled;",
+                "    public void Update(long ElapsedCounter, long CounterFrequency) => this.Inner.Update(ElapsedCounter, CounterFrequency);",
+                "    public void Dispose() => this.Inner.Dispose();",
+                "    [global::System.Runtime.CompilerServices.ModuleInitializer]",
+                "    internal static void RegisterWithBrowser() => global::CSharpGameEngine.Runtime.Browser.BrowserGame.RegisterSessionFactory(static Host => new GeneratedBrowserEngineLoop(Host), typeof(GeneratedBrowserEngineLoop).Assembly);",
+                "}",
+            ]);
+        }
         Context.AddSource("GameSystem.Engine.g.cs",SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
     }
 

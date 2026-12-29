@@ -32,7 +32,7 @@ internal sealed class Session:IDisposable {
         this.State.Enabled=true;
         this.State.ExecutionMode=EngineExecutionMode.Runtime;
     }
-    internal ref World World=>ref this.Host.World;
+    internal World World=>this.Host.World;
     /// <summary>1 ティックと 1 回の画面の更新を、<paramref name="Times"/> 回進める。</summary>
     private CSharpGameEngine.Runtime.Simulation.FixedTickScheduler Scheduler=new(60);
     internal void Step(int Times=1){

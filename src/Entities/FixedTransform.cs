@@ -245,7 +245,7 @@ public sealed class FixedTransformWorldResolver {
         }
 
         try {
-            if(!RuntimeWorldTransform.TryGetLocalTransform(Entity,EcsWorld,out Transform Local,out _)){
+            if(!WorldTransform.TryGetLocalTransform(Entity,EcsWorld,out Transform Local,out _)){
                 World=default;
                 return this.StatusByEntity[Entity]=FixedTransformResolveStatus.MissingTransform;
             }
@@ -295,7 +295,7 @@ public sealed class FixedTransformWorldResolver {
 /// スレッド固有のリゾルバーを解決開始ごとにクリアして再利用し、ヒープ確保なしで祖先キャッシュと固定小数点アフィン合成を行う。
 /// ECSのみに依存するため、物理システムはWindowsホストなしで使用できる（M0096 G）。
 /// </summary>
-internal static partial class RuntimeWorldTransform {
+public static class WorldTransform {
     [ThreadStatic]
     private static FixedTransformWorldResolver?ScratchResolver;
 
@@ -316,7 +316,7 @@ internal static partial class RuntimeWorldTransform {
         return FixedTransformResolveStatus.Success;
     }
 
-    internal static bool TryGetLocalTransform(Entity Entity,EcsWorld EcsWorld,out Transform Transform,out bool HasTransform){
+    public static bool TryGetLocalTransform(Entity Entity,EcsWorld EcsWorld,out Transform Transform,out bool HasTransform){
         HasTransform=EcsWorld.TryGetComponent(Entity,out Transform);
         if(HasTransform){ return true; }
         // Transform を省略できるのは、そのシーンのルートだけ。

@@ -177,7 +177,7 @@ public sealed class BuildFreshness {
         return Now.Count==Known.Files.Count&&Now.All(Item=>Known.Files.TryGetValue(Item.Key,out var Old)&&Same(Item.Key,Item.Value,Old));
     }
     /// <summary>割れた形を作る道具は、エンジンの物理のソースから作る。</summary>
-    private const string Physics=Engine+"src/Runtime/Physics/";
+    private const string Physics=Engine+"src/Physics/";
     /// <summary>
     /// シーンから作るデータのうち、ゲームを動かす前に作り直すもの（<see cref="Bakes"/> の番号）。普通のビルドが要らないと分かった後に調べる。
     /// 3D 画面はそのデータを使わないので、編集のたびには作らない。作るときはほかのシーンの形も読むので、どのシーンが変わっても作り直す。
@@ -197,7 +197,7 @@ public sealed class BuildFreshness {
                 if(Text.Contains(Bakes[Index].Part,StringComparison.Ordinal)){Found.Add(Index);}
             }
         }
-        var Sources=new DirectoryInfo(Path.Combine(this.EngineRoot,"src","Runtime","Physics"));
+        var Sources=new DirectoryInfo(Path.Combine(this.EngineRoot,"src","Physics"));
         if(this.FromSource&&Sources.Exists){
             foreach(var File in Files(Sources)){
                 var Key=Engine+Path.GetRelativePath(this.EngineRoot,File.FullName).Replace('\\','/');
@@ -268,7 +268,7 @@ public sealed class BuildFreshness {
         if(Key.StartsWith(Shared,StringComparison.Ordinal)||Key.StartsWith(Outside,StringComparison.Ordinal)||Key.StartsWith(Parents,StringComparison.Ordinal)){return BuildNeed.Full;}
         if(Key.StartsWith(Engine,StringComparison.Ordinal)){
             // この 2 つのフォルダーの C# は、ゲームの dll の中へ直接コンパイルされる。
-            return Key.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)&&(Key.StartsWith(Engine+"src/Runtime/",StringComparison.OrdinalIgnoreCase)||Key.StartsWith(Engine+"src/Entities/",StringComparison.OrdinalIgnoreCase))
+            return Key.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)&&(Under(Key,Physics)||Key.StartsWith(Engine+"src/Effects/",StringComparison.OrdinalIgnoreCase)||Key.StartsWith(Engine+"src/Runtime.",StringComparison.OrdinalIgnoreCase)||Key.StartsWith(Engine+"src/Entities/",StringComparison.OrdinalIgnoreCase))
                 ?BuildNeed.Code:BuildNeed.Full;
         }
         if(Under(Key,"Assets/")||Under(Key,"Plugins/")||Under(Key,"Properties/")){return BuildNeed.Full;}

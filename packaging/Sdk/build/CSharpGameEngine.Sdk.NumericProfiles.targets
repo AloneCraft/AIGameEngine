@@ -11,6 +11,12 @@
       <_CgeSdkProfileName Include="Destruction.Cook" Condition="'$(CgeDestructionCookModule)' != ''" />
       <_CgeSdkProfileProject Include="@(_CgeSdkProfileName->'$(CgeSdkProfileDirectory)%(Identity)\%(Identity).csproj')" />
     </ItemGroup>
+    <ItemGroup>
+      <_ProfileSource Include="$(CgeEngineRoot)src\Numerics\**\*.cs" Destination="Numerics" />
+      <_ProfileSource Include="$(CgeEngineRoot)plugins\Navigation\Cook\*.cs" Destination="Navigation.Cook" Condition="'$(CgeNavigationCookModule)' != ''" />
+      <_ProfileSource Include="$(CgeEngineRoot)plugins\Destruction\Cook\*.cs" Destination="Destruction.Cook" Condition="'$(CgeDestructionCookModule)' != ''" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ProfileSource)" DestinationFiles="@(_ProfileSource->'$(CgeSdkProfileDirectory)%(Destination)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     <MakeDir Directories="@(_CgeSdkProfileProject->'%(RootDir)%(Directory)')" />
     <Copy SourceFiles="@(_CgeSdkProfileProject->'$(MSBuildThisFileDirectory)CSharpGameEngine.ProfileLibrary.csproj.in')" DestinationFiles="@(_CgeSdkProfileProject)" SkipUnchangedFiles="true" />
     <MSBuild Projects="@(_CgeSdkProfileProject)" Targets="Restore" Properties="$(_CgeSdkProfileProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(_CgeSdkProfileRemoveProperties)" BuildInParallel="false" />

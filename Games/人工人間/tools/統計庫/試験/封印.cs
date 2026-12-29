@@ -58,8 +58,26 @@ public class 保管場所の試験 {
             Directory.CreateDirectory(Path.Combine(所.根,"リポジトリ",".git"));
             Assert.Throws<InvalidOperationException>(()=>new 保管場所(中));
             var リンク=Path.Combine(所.根,"リンク");
-            Directory.CreateSymbolicLink(リンク,中);
-            Assert.Throws<InvalidOperationException>(()=>new 保管場所(リンク));
+            try {
+                Directory.CreateSymbolicLink(リンク,中);
+            }catch(IOException 例外)when(OperatingSystem.IsWindows()&&例外.HResult==unchecked((int)0x80070522)){
+                // シンボリックリンク作成権限のない Windows でも、同じリンク先の検査を通す。
+                var 設定=new System.Diagnostics.ProcessStartInfo("powershell.exe"){
+                    UseShellExecute=false,CreateNoWindow=true,
+                    ArgumentList={ "-NoProfile","-NonInteractive","-Command","New-Item -ItemType Junction -Path $env:TEST_LINK -Target $env:TEST_TARGET -ErrorAction Stop | Out-Null" }
+                };
+                設定.Environment["TEST_LINK"]=リンク;
+                設定.Environment["TEST_TARGET"]=中;
+                using var 作成=System.Diagnostics.Process.Start(設定)!;
+                作成.WaitForExit();
+                Assert.Equal(0,作成.ExitCode);
+            }
+            try {
+                Assert.Equal(中,new DirectoryInfo(リンク).ResolveLinkTarget(true)!.FullName);
+                Assert.Throws<InvalidOperationException>(()=>new 保管場所(リンク));
+            }finally{
+                Directory.Delete(リンク,false);
+            }
         }
         {
             Assert.Equal(所.根,new 保管場所(所.根).根);

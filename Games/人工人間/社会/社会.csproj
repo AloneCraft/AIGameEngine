@@ -17,12 +17,10 @@
 
   <ItemGroup>
     <Using Include="CSharpGameEngine.Numerics" />
-    <Compile Include="..\ルール\*.cs" Link="ルール\%(Filename).cs" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- 生成されたループを、ゲームと同じようにこのプロジェクトの中で作る（ECSのテスト と同じ取り込み方）。 -->
-    <Compile Include="..\..\..\src\Entities\*.cs" Exclude="..\..\..\src\Entities\FixedTransform.cs;..\..\..\src\Entities\SpatialPartitioning.cs;..\..\..\src\Entities\SpatialWorld.cs;..\..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\..\src\Execution\Execution.csproj" />
@@ -33,7 +31,16 @@
     <!-- 実行時の部品のうち Simulation だけを使う。 -->
     <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
   </PropertyGroup>
-  <Import Project="..\..\..\src\Runtime\Runtime.projitems" Label="Shared" />
 
   <Import Project="../../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+  <ItemGroup>
+    <ProjectReference Include="../ルール/人工人間.ルール.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Entities/Entities.csproj" />
+    <ProjectReference Include="../../../src/Runtime.Core/Runtime.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="試験" />
+  </ItemGroup>
 </Project>

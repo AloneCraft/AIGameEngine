@@ -56,10 +56,12 @@ internal static class UiBindingEmitter {
     }
     private static string Quoted(string Text)=>SymbolDisplay.FormatLiteral(Text,true);
     private static void Register(List<string>Lines,UiBindingModel Model){
-        Lines.Add("public sealed partial class UiScreens {");
-        Lines.Add("    static partial void Register(global::System.Collections.Generic.Dictionary<string, UiComponentRows> Tables, ref bool IsSending) {");
+        Lines.Add("internal static class GeneratedUiBindings {");
+        Lines.Add("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
+        Lines.Add("    internal static void Initialize() => global::CSharpGameEngine.Runtime.Windows.UiScreens.RegisterBindings(Register);");
+        Lines.Add("    private static void Register(global::System.Collections.Generic.Dictionary<string, global::CSharpGameEngine.Runtime.Windows.UiComponentRows> Tables, ref bool IsSending) {");
         foreach(var Component in Model.Components){
-            Lines.Add($"        Tables.Add({Quoted(Component.Name)}, new UiComponentRows<{Component.Type}>(static (in {Component.Type} Component, string Member) => Member switch {{");
+            Lines.Add($"        Tables.Add({Quoted(Component.Name)}, new global::CSharpGameEngine.Runtime.Windows.UiComponentRows<{Component.Type}>(static (in {Component.Type} Component, string Member) => Member switch {{");
             foreach(var Member in Component.Members){ Lines.Add($"            {Quoted(Member.Name)} => {UiValueShapes.Read(Member.Shape,"Component.@"+Member.Name)},"); }
             Lines.Add("            _ => global::CSharpGameEngine.Ui.UiValue.Unbuilt,");
             Lines.Add("        }));");

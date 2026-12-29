@@ -9,11 +9,11 @@
 | 物 | 置き場所 |
 | --- | --- |
 | 2 つのファイルの読み込みと検査、並べ方、動き、乱数、三角形作り | `src/Engine`。環境と ECS を知らない、普通の C# にする。並べ方、操作、動き、場面は [`UiMenu`](../../../src/Engine/Core/UiMenu/UiMenu.cs) のフォルダーに、三角形作りは [`Rendering/Ui`](../../../src/Engine/Rendering/Ui/UiMesh.cs) にある |
-| `UiScreen`、入力、時期ごとの System | [`src/Runtime/Ui`](../../../src/Runtime/Ui/UiScreen.cs)。全部の環境で組み立てる |
+| `UiScreen`、入力、時期ごとの System | [`src/Runtime.Ui`](../../../src/Runtime.Ui/UiScreen.cs)。全部の環境で組み立てる |
 | 値の結び付け、イベントを出すコード、受け取る時期と順番の決定 | [`src/CodeAnalysis/Ui`](../../../src/CodeAnalysis/Ui/UiBindingAnalyzer.cs) |
 | 描く側へ渡す物の記録、絵の書き足し、3D を止める決まり | [`Rendering/Screen`](../../../src/Engine/Rendering/Screen/ScreenLayerRecorder.cs) と [`SceneHold`](../../../src/Engine/Rendering/Pipeline/SceneHold.cs)。全部の環境で同じ |
-| 三角形を描く処理 | 環境ごとの描画。Windows は `src/Windows/Graphics`、Android は [`AndroidScreenUi`](../../../src/Runtime/Android/AndroidScreenUi.cs)、ブラウザーは [`screen.js`](../../../src/Runtime/Browser/wwwroot/screen.js) と [`screen.wgsl`](../../../src/Runtime/Browser/wwwroot/screen.wgsl) |
-| 画面用のファイルの読み込み | [`GameFiles`](../../../src/Runtime/Windows/GameFiles.cs)。Android とブラウザーでは、[ビルドの設定](../../../build/CSharpGameEngine.PortableContent.targets)が、画面、見た目、字体、png、jpg、wav をゲームの DLL に埋め込む。png と jpg は [`PortableImage`](../../../src/Runtime/Portable/PortableImage.cs) がほどく |
+| 三角形を描く処理 | 環境ごとの描画。Windows は `src/Windows/Graphics`、Android は [`AndroidScreenUi`](../../../src/Runtime.Android/AndroidScreenUi.cs)、ブラウザーは [`screen.js`](../../../src/Runtime.Browser/wwwroot/screen.js) と [`screen.wgsl`](../../../src/Runtime.Browser/wwwroot/screen.wgsl) |
+| 画面用のファイルの読み込み | [`GameFiles`](../../../src/Runtime.Ui/GameFiles.cs)。Android とブラウザーでは、[ビルドの設定](../../../build/CSharpGameEngine.PortableContent.targets)が、画面、見た目、字体、png、jpg、wav をゲームの DLL に埋め込む。png と jpg は [`PortableImage`](../../../src/Runtime.Core/Portable/PortableImage.cs) がほどく |
 | 検査と撮影のコマンド | `tools/Cge` |
 
 三角形を作る所までを共通にする。環境ごとに作るのは、最後の描く所だけになる。
@@ -109,7 +109,7 @@ dotnet tools/Cge/bin/Debug/net10.0/Cge.dll ui check Assets/UI/メニュー.cgeui
 
 ### 今動く物（事実）
 
-ゲームは、場面に [`UiScreen`](../../../src/Runtime/Ui/UiScreen.cs) を 1 つ置き、画面と見た目のファイルを書いて、`Open` を切り替える。入力は、ゲームの割り当てから [`UiInput`](../../../src/Runtime/Ui/UiInput.cs) へ毎フレーム書く。画面ファイルに `{型.項目}` を書けば値が出て、`action` に書いたイベントが C# に届く。小さな手本は [`tests/UiMenuProbe`](../../../tests/UiMenuProbe/Bindings.cs) にある。
+ゲームは、場面に [`UiScreen`](../../../src/Runtime.Ui/UiScreen.cs) を 1 つ置き、画面と見た目のファイルを書いて、`Open` を切り替える。入力は、ゲームの割り当てから [`UiInput`](../../../src/Runtime.Ui/UiInput.cs) へ毎フレーム書く。画面ファイルに `{型.項目}` を書けば値が出て、`action` に書いたイベントが C# に届く。小さな手本は [`tests/UiMenuProbe`](../../../tests/UiMenuProbe/Bindings.cs) にある。
 
 まだできない事は、次のとおりである。
 

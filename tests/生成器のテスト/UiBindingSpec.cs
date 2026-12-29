@@ -338,25 +338,24 @@ public sealed class UiBindingSpec {
         return (string.Join("\n",Problems.Select(static Item=>Item.GetMessage())),Problems);
     }
     /// <summary>画面の部分だけのエンジン。短い時間で確かめるため。</summary>
-    private static bool IsUi(string File,string[]Folders)=>File.StartsWith("Runtime/Ui/",StringComparison.Ordinal)||File=="Runtime/Windows/UiScreenView.cs";
-    private static bool IsRuntime(string File,string[]Folders){
-        const string Root="Runtime/";
-        if(!File.StartsWith(Root,StringComparison.Ordinal)){ return false; }
-        var Relative=File[Root.Length..];
-        return !((string[])["Android/","Browser/","Portable/"]).Any(Folder=>Relative.StartsWith(Folder,StringComparison.Ordinal))||Folders.Any(Folder=>Relative.StartsWith(Folder,StringComparison.Ordinal));
-    }
+    private static bool IsUi(string File,string[]Folders)=>false;
+    private static bool IsRuntime(string File,string[]Folders)=>true;
     private static (GeneratorDriverRunResult Result,CSharpCompilation Complete)Run(string?Screen,string Code,string Platform,Func<string,string[],bool>IsWanted,params string[]Folders){
         var Options=GameSystemParallelAnalyzerSpec.Options.WithPreprocessorSymbols("CGE_PLATFORM_"+Platform.ToUpperInvariant());
-        var Assembly=typeof(UiBindingSpec).Assembly;
         List<SyntaxTree>Trees=[CSharpSyntaxTree.ParseText(Usings,Options),CSharpSyntaxTree.ParseText(Game,Options),CSharpSyntaxTree.ParseText(Code,Options)];
-        foreach(var Resource in Assembly.GetManifestResourceNames()){
-            var File=Resource.Replace('\\','/');
-            if(!File.StartsWith("Entities/",StringComparison.Ordinal)&&!IsWanted(File,Folders)){ continue; }
-            using StreamReader Reader=new(Assembly.GetManifestResourceStream(Resource)!);
-            Trees.Add(CSharpSyntaxTree.ParseText(Reader.ReadToEnd(),Options,File));
+        List<MetadataReference>References=[
+            ..GameSystemParallelAnalyzerSpec.References.Value,
+            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Engine.dll")),
+            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"World.dll")),
+            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Physics.dll")),
+            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Effects.dll")),
+            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Runtime.Ui.dll")),
+            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Runtime.Core.dll")),
+        ];
+        if(Platform=="Browser"){
+            References.Add(MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Runtime.Browser.dll")));
         }
-        var Compilation=CSharpCompilation.Create("Sample",Trees,
-            [..GameSystemParallelAnalyzerSpec.References.Value,MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Engine.dll"))],
+        var Compilation=CSharpCompilation.Create("Sample",Trees,References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true));
         ImmutableArray<AdditionalText>Files=[];
         if(Screen is not null){ Files=[new Text(Path,Screen)]; }

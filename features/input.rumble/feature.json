@@ -20,8 +20,8 @@
   ],
   "sources": [
     "src/Engine/Core/RumbleMixer.cs",
-    "src/Runtime/Windows/Rumble.cs",
-    "src/Runtime/Windows/EngineHost.Rumble.cs",
+    "src/Runtime.Core/Windows/Rumble.cs",
+    "src/Runtime.Core/Windows/EngineHost.Rumble.cs",
     "src/Windows/Platform/XInputGamepad.cs"
   ],
   "frozen": [

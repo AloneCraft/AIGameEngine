@@ -72,7 +72,7 @@
   {
     "id": "drop-plugin-shape",
     "breaks": "プラグインの部品から作った形を、次のフレームで片付ける",
-    "file": "src/Runtime/Windows/RenderRoster.cs",
+    "file": "src/Runtime.Core/Windows/RenderRoster.cs",
     "find": "World.IsAlive(Source)&&this.PluginOwners.TryGetValue(Source,out var HasPart)&&HasPart(Source,World)",
     "replace": "World.IsAlive(Source)&&this.PluginOwners.Count<0",
     "caughtBy": [

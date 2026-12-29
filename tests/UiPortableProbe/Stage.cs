@@ -69,7 +69,7 @@ internal struct ProbeStageStep:ISystem {
         if(OperatingSystem.IsWindows()){ IsOver=Stage.Frame>=Now.StopAt+ProbeScene.WindowsHold; }
         if(IsOver&&!IsLast){
             foreach(var Old in new[]{ Stage.Screen,Stage.Back,Stage.Photo }){
-                if(Old is { }Entity){ State.World.DestroyDeferred(Entity,ref State); }
+                if(Old is { }Entity){ State.World.DestroyDeferred(Entity); }
             }
             Stage.Scene++;
             Stage.Frame=0;

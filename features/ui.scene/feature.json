@@ -37,9 +37,9 @@
     "src/Engine/Rendering/RenderScreenLayer.cs",
     "src/Engine/Rendering/Server/RenderServer.cs",
     "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
-    "src/Runtime/Ui",
-    "src/Runtime/Windows/ScreenUi.cs",
-    "src/Runtime/Windows/UiScreenView.cs",
+    "src/Runtime.Ui",
+    "src/Runtime.Core/Windows/ScreenUi.cs",
+    "src/Runtime.Core/Windows/UiScreenView.cs",
     "src/Windows/Graphics/StageRenderer.SceneHold.cs",
     "src/Windows/Graphics/StageRenderer.ScreenLayer.cs"
   ],

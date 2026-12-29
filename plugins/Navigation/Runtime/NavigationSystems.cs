@@ -9,7 +9,7 @@ namespace CSharpGameEngine.Navigation;
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(NavigationSteering))]
-internal struct NavigationLoad:ISystem {
+public struct NavigationLoad:ISystem {
     public void Update(in NavMeshBounds Bounds,ref NavMeshBoundsRuntime Runtime,Navigator Navigator){
         if(Runtime.Attempted){ return; }
         Runtime.Attempted=true;
@@ -24,7 +24,7 @@ internal struct NavigationLoad:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(NavigationLoad))]
 [RunsBefore(typeof(NavigationLinks))]
-internal struct NavigationLinkGather:ISystem {
+public struct NavigationLinkGather:ISystem {
     public void Update(Entity Entity,in NavLink Link,Navigator Navigator,in State State){
         if(!Link.Enabled||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World)!=FixedTransformResolveStatus.Success
             ||!World.Logical.TryTransformPoint(Link.From,out var From)||!World.Logical.TryTransformPoint(Link.To,out var To)){ return; }
@@ -34,7 +34,7 @@ internal struct NavigationLinkGather:ISystem {
 /// <summary>集めた近道が前と違うときだけ、ナビメッシュへ渡す。</summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(NavigationSteering))]
-internal struct NavigationLinks:IWorldSystem {
+public struct NavigationLinks:IWorldSystem {
     public void Update(Navigator Navigator)=>Navigator.CommitLinks();
 }
 /// <summary>
@@ -44,7 +44,7 @@ internal struct NavigationLinks:IWorldSystem {
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(CharacterMotionUpdate))]
-internal struct NavigationSteering:ISystem {
+public struct NavigationSteering:ISystem {
     public void Update(in Transform Transform,in CharacterMotion Motion,ref MoveIntent Intent,in NavAgent Agent,ref NavAgentState Walk,Navigator Navigator){
         if(!Intent.HasDestination){
             Walk.Route=null;

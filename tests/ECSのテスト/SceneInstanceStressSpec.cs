@@ -11,7 +11,7 @@ namespace CSharpGameEngine.Entities.Tests;
 public sealed class SceneInstanceStressSpec {
     private const int EntitiesPerScene=5;
 
-    private static SceneInstance Instantiate(ref World World){
+    private static SceneInstance Instantiate(World World){
         var Instance=World.BeginSceneInstance();
         var Root=World.AttachToScene(Instance,World.Create(new Position()));
 
@@ -29,7 +29,7 @@ public sealed class SceneInstanceStressSpec {
         World World=new();
 
         for(var Index=0;Index<Iterations;Index++){
-            var Instance=Instantiate(ref World);
+            var Instance=Instantiate(World);
             World.UnloadScene(Instance);
         }
 
@@ -45,11 +45,11 @@ public sealed class SceneInstanceStressSpec {
     public void RepeatedLoadUnload_ReusesSceneSlotsSoTheSceneTableStaysConstant(){
         // Sceneスロットは再利用するので、こちらは増えない。
         World World=new();
-        var First=Instantiate(ref World);
+        var First=Instantiate(World);
         World.UnloadScene(First);
 
         for(var Index=0;Index<1000;Index++){
-            var Instance=Instantiate(ref World);
+            var Instance=Instantiate(World);
 
             Assert.Equal(First.Slot,Instance.Slot);
 
@@ -63,7 +63,7 @@ public sealed class SceneInstanceStressSpec {
         HashSet<int>Slots=[];
 
         for(var Index=0;Index<100;Index++){
-            Slots.Add(Instantiate(ref World).Slot);
+            Slots.Add(Instantiate(World).Slot);
         }
 
         Assert.Equal(100,Slots.Count);

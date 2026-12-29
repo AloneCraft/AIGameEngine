@@ -44,7 +44,7 @@ public sealed class UiScreenSnapshotSpec {
     public void 起動時の場面ができた後に読み直しても同じになる(){
         static (UiScreenRig Rig,SceneInstance Scene,Entity Screen)Start(){
             var Rig=new UiScreenRig();
-            ref var World=ref Rig.State.World;
+            var World=Rig.State.World;
             var Scene=World.BeginSceneInstance("global::Example.Stage");
             var Root=World.AttachToScene(Scene,World.Create(default(SceneNodeTag)));
             var Screen=World.AttachToScene(Scene,World.Create(new UiScreen{ Screen=UiScreenRig.Menu,Look=UiScreenRig.Standard,Open=true },new Parent{ Value=Root }));

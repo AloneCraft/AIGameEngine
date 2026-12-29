@@ -56,7 +56,7 @@
 | --- | --- | --- |
 | 仮想ジオメトリ | [`VirtualGeometryData.cs`](../../../src/Engine/Content/VirtualGeometry/VirtualGeometryData.cs)（自動 LOD・代理メッシュ・`NormalMap` 自動焼き込み） | レシピ／SDF の出力から直接構築する差分キャッシュ経路。スキンメッシュ（動く骨付き）対応の拡張 |
 | 距離場 | [`MeshDistanceField.cs`](../../../src/Engine/Rendering/MeshDistanceField.cs) | SDF で作られた形状はメッシュを経由せず直接・高精度に距離場へ落とせる近道を用意する |
-| 当たり判定 | [`PhysicsComponents.cs`](../../../src/Runtime/Physics/PhysicsComponents.cs)（箱・球・カプセル・凸形状・三角形メッシュ・複合形状） | 形状の自動凸分解（複数凸包）と、レシピで宣言した「単純な当たり判定優先」「通り抜けトリガー」「関節の軸」の `Logical` 変換 |
+| 当たり判定 | [`PhysicsComponents.cs`](../../../src/Physics/PhysicsComponents.cs)（箱・球・カプセル・凸形状・三角形メッシュ・複合形状） | 形状の自動凸分解（複数凸包）と、レシピで宣言した「単純な当たり判定優先」「通り抜けトリガー」「関節の軸」の `Logical` 変換 |
 | 手続き型ベイク | [`plugins/Recipes`](../../../plugins/Recipes/Runtime/IShapeRecipe.cs) | 現在の `IShapeRecipe` を統合ジオメトリ＋自動パイプラインの正式入口へ拡張 |
 
 ### 自動化の「暴走」を防ぐルール

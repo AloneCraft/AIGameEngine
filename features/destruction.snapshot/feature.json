@@ -23,7 +23,7 @@
   ],
   "sources": [
     "plugins/Destruction/Runtime",
-    "src/Runtime/Physics/FractureSolver.cs"
+    "plugins/Destruction/Core/FractureSolver.cs"
   ],
   "frozen": [
     "tests/DestructionProbe/Probe.cs"

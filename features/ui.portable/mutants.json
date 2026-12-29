@@ -42,7 +42,7 @@
   {
     "id": "quick-tap-is-lost",
     "breaks": "遅いフレームの間の、押した事と離した事を、一緒に渡す",
-    "file": "src/Runtime/Portable/PortableInput.cs",
+    "file": "src/Runtime.Core/Portable/PortableInput.cs",
     "find": "if(HasPressed&&Update.Down==false){ break; }",
     "replace": "",
     "caughtBy": [
@@ -82,7 +82,7 @@
   {
     "id": "image-keeps-its-channels",
     "breaks": "灰色や濃さの無い png を、4 つの値の並びに直さない",
-    "file": "src/Runtime/Portable/PortableImage.cs",
+    "file": "src/Runtime.Core/Portable/PortableImage.cs",
     "find": "ColorComponents.RedGreenBlueAlpha",
     "replace": "ColorComponents.Default",
     "caughtBy": [
@@ -92,7 +92,7 @@
   {
     "id": "web-ignores-back-color",
     "breaks": "ブラウザーで、後ろの画面を白黒に寄せない",
-    "file": "src/Runtime/Browser/wwwroot/screen.wgsl",
+    "file": "src/Runtime.Browser/wwwroot/screen.wgsl",
     "find": "mix(vec3f(grey),shown,batch.scale)",
     "replace": "shown",
     "caughtBy": [
@@ -102,7 +102,7 @@
   {
     "id": "web-never-holds",
     "breaks": "ブラウザーで、ゲームを止める画面の後ろの 3D を描き続ける",
-    "file": "src/Runtime/Browser/BrowserScreen.cs",
+    "file": "src/Runtime.Browser/BrowserScreen.cs",
     "find": "this.Scene.Next(Frame.HoldsScene)",
     "replace": "this.Scene.Next(false)",
     "caughtBy": [
@@ -122,7 +122,7 @@
   {
     "id": "android-thin-outline",
     "breaks": "Android で、字の縁の太さの読み方が違う",
-    "file": "src/Runtime/Android/AndroidScreenUi.cs",
+    "file": "src/Runtime.Android/AndroidScreenUi.cs",
     "find": "float edge=float(code>>2)/256.;",
     "replace": "float edge=float(code>>2)/200.;",
     "caughtBy": [
@@ -132,7 +132,7 @@
   {
     "id": "android-forgets-letters",
     "breaks": "Android で、描く側の置き場が消えた後に、字と絵を送り直さない",
-    "file": "src/Runtime/Android/AndroidScreenUi.cs",
+    "file": "src/Runtime.Android/AndroidScreenUi.cs",
     "find": "        this.Recorder=null;\n",
     "replace": "",
     "caughtBy": [

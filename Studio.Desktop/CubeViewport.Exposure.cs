@@ -9,7 +9,7 @@ namespace AIGameEngine.Studio;
 /// ゲームは時間をかけて目を慣らすが、編集画面では同じ場面がいつも同じ明るさに見えるように、慣れた後の値をすぐに使う。
 /// </summary>
 internal sealed unsafe partial class CubeViewport {
-    // 式と定数は src/Runtime/Browser/wwwroot/scene.wgsl の meterExposure と adaptExposure に合わせる。
+    // 式と定数は src/Runtime.Browser/wwwroot/scene.wgsl の meterExposure と adaptExposure に合わせる。
     // exposure は、最小と最大の EV100、露出補正、自動かどうか。補正のうち ±8 段までは、光の値に先に掛けてある。
     private const string ExposureShader="""
         @group(0) @binding(6) var<storage,read_write> bins:array<atomic<u32>,64>;

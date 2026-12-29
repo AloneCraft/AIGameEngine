@@ -35,7 +35,7 @@ public sealed class GameSystemSnapshotEmitterSpec {
             private static Entity Find(World World,int Value)=>All(World).First(Entity=>World.TryGetComponent(Entity,out C1 Found)&&Found.Value==Value);
             public static byte[] Save(out List<string> Expected){
                 var World=new World();
-                var Scene=Scenes.Level.Instantiate(ref World);
+                var Scene=Scenes.Level.Instantiate(World);
                 World.TrySetComponent(Find(World,2),new C2 { Friend=Find(World,5),Maybe=Find(World,3),Home=Scene });
                 World.TrySetComponent(Find(World,4),new C2 { Friend=Find(World,6),Maybe=null,Home=default });
                 World.TrySetComponent(Find(World,5),new Transform { Position=new(7,8,9) });
@@ -48,7 +48,7 @@ public sealed class GameSystemSnapshotEmitterSpec {
             public static List<string> Load(byte[] Snapshot,int Kind,out byte[] Again){
                 var World=new World();
                 if(Kind==2){ for(var Index=0;Index<9;Index++){ World.Create(new C1 { Value=100+Index }); } }
-                if(Kind>0){ Scenes.Level.Instantiate(ref World); }
+                if(Kind>0){ Scenes.Level.Instantiate(World); }
                 var Result=World.RestoreSnapshot(Snapshot);
                 if(!Result.Succeeded){ throw new System.InvalidOperationException(Result.Error.Message); }
                 Again=World.CaptureSnapshot(1,EventHash);

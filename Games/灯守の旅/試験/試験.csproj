@@ -14,6 +14,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
-    <Compile Include="..\ルール\*.cs" Link="ルール\%(Filename).cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ルール/灯守の旅.ルール.csproj" />
   </ItemGroup>
 </Project>

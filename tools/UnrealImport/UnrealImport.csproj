@@ -24,7 +24,7 @@
     <EmbeddedResource Include="Particles\粒子.hlsl" LogicalName="粒子.hlsl" />
     <EmbeddedResource Include="Particles\粒子の下ごしらえ.cgecompute" LogicalName="粒子の下ごしらえ.cgecompute" />
     <!-- 粒の素材の移し先。取り込むときにゲームへ写すので、ここではコンパイルしない。 -->
-    <Compile Remove="Effects\UnrealGlow.cs" />
+    <Compile Remove="Effects/**/*.cs" />
     <EmbeddedResource Include="Effects\UnrealGlow.cs" LogicalName="UnrealGlow.cs" />
   </ItemGroup>
   <ItemGroup>

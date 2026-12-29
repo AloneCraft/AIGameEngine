@@ -2,7 +2,7 @@
   {
     "id": "never-cleared-queue",
     "breaks": "頼まれた描画を、毎フレーム描き直す",
-    "file": "src/Runtime/Windows/SurfaceCanvases.cs",
+    "file": "src/Runtime.Core/Windows/SurfaceCanvases.cs",
     "find": "        this.Queue.Clear();\n",
     "replace": "",
     "caughtBy": [
@@ -42,7 +42,7 @@
   {
     "id": "ignored-clear",
     "breaks": "塗りつぶしを頼んでも、前の中身が残る",
-    "file": "src/Runtime/Windows/SurfaceCanvases.cs",
+    "file": "src/Runtime.Core/Windows/SurfaceCanvases.cs",
     "find": "new(Target,Inputs,Asked.Clear)",
     "replace": "new(Target,Inputs,null)",
     "caughtBy": [
@@ -52,7 +52,7 @@
   {
     "id": "silent-self-read",
     "breaks": "自分が描く画像を読む材質を、知らせずに捨てる",
-    "file": "src/Runtime/Windows/SurfaceCanvases.cs",
+    "file": "src/Runtime.Core/Windows/SurfaceCanvases.cs",
     "find": "            Textures.Report($\"The material '{Surface.Program}' reads the canvas '{Name}' that it draws to; use a second canvas.\");\n",
     "replace": "",
     "caughtBy": [

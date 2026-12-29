@@ -52,7 +52,7 @@
   {
     "id": "screen-does-not-hold",
     "breaks": "画面を開いてもゲームが止まらない",
-    "file": "src/Entities/Runtime.cs",
+    "file": "src/Entities/State.cs",
     "find": "this.PlaybackState==SimulationPlaybackState.Running&&!this.IsHeldByScreen",
     "replace": "this.PlaybackState==SimulationPlaybackState.Running",
     "caughtBy": [
@@ -62,7 +62,7 @@
   {
     "id": "game-pause-ignored",
     "breaks": "ゲームや Studio が止めても、画面が無ければ動き続ける",
-    "file": "src/Entities/Runtime.cs",
+    "file": "src/Entities/State.cs",
     "find": "this.PlaybackState==SimulationPlaybackState.Running&&!this.IsHeldByScreen",
     "replace": "!this.IsHeldByScreen",
     "caughtBy": [
@@ -73,7 +73,7 @@
   {
     "id": "last-screen-decides",
     "breaks": "止める画面が開いていても、手前の画面が止めないなら動く",
-    "file": "src/Runtime/Ui/UiScreen.cs",
+    "file": "src/Runtime.Ui/UiScreen.cs",
     "find": "IsHolding|=Menu.IsPausing;",
     "replace": "IsHolding=Menu.IsPausing;",
     "caughtBy": [
@@ -83,7 +83,7 @@
   {
     "id": "back-screen-takes-input",
     "breaks": "一番奥の画面が操作を受ける",
-    "file": "src/Runtime/Ui/UiScreen.cs",
+    "file": "src/Runtime.Ui/UiScreen.cs",
     "find": "this.Open.OrderBy(static Item=>Item.Screen.Layer)",
     "replace": "this.Open.OrderByDescending(static Item=>Item.Screen.Layer)",
     "caughtBy": [
@@ -93,7 +93,7 @@
   {
     "id": "typo-clears-screen",
     "breaks": "書き間違えて保存すると、出ていた画面が消える",
-    "file": "src/Runtime/Ui/UiScreen.cs",
+    "file": "src/Runtime.Ui/UiScreen.cs",
     "find": "if(this.Read(Messages) is { }Read){ this.Menu=Read; }",
     "replace": "this.Menu=this.Read(Messages);",
     "caughtBy": [
@@ -103,7 +103,7 @@
   {
     "id": "selection-not-saved",
     "breaks": "選んでいる項目が保存に入らない",
-    "file": "src/Runtime/Ui/UiScreen.cs",
+    "file": "src/Runtime.Ui/UiScreen.cs",
     "find": "Screen.Selected=At.Selected;",
     "replace": "Screen.Selected=\"\";",
     "caughtBy": [

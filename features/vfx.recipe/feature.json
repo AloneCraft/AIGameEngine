@@ -31,9 +31,9 @@
   "sources": [
     "plugins/Recipes",
     "plugins/Smoke/Runtime",
-    "src/Runtime/Effects",
-    "src/Runtime/Windows/ProceduralShape.cs",
-    "src/Runtime/Windows/RenderRoster.cs",
+    "src/Effects",
+    "src/Runtime.Core/Windows/ProceduralShape.cs",
+    "src/Runtime.Core/Windows/RenderRoster.cs",
     "src/Cooking",
     "tools/Cook.Cli"
   ],

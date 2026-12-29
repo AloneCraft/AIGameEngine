@@ -80,7 +80,7 @@ public readonly struct SmokeSources(EffectTable Table):IEffectSource {
 [SystemPhase(SystemPhase.PostPhysics)]
 [RunsAfter(typeof(EffectSceneBegin))]
 [RunsBefore(typeof(EffectSceneReady))]
-internal struct SmokeSourceGather:ISystem {
+public struct SmokeSourceGather:ISystem {
     public void Update(Entity Entity,in SmokeSource Source,EffectServer Effects,in State State){
         if(!Effects.TryPose(Entity,State.World,out var Pose)){ return; }
         var Outlet=new SmokeOutlet(Pose.Place,Source.Radius,Source.Smoke,Source.Heat,Pose.Up*Source.Speed);

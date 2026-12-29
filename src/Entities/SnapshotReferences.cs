@@ -4,31 +4,31 @@ using CSharpGameEngine.Contracts;
 namespace CSharpGameEngine.Entities;
 
 /// <summary>保存の中で Entity を指す番号。区画の物は <see cref="PersistentEntityId"/>、ほかの物は保存した時の位置表の番号で指す。</summary>
-internal readonly record struct EcsSnapshotReference(int Slot,PersistentEntityId Persistent) {
+public readonly record struct EcsSnapshotReference(int Slot,PersistentEntityId Persistent) {
     /// <summary>相手がいない。消えた Entity、作っていない Entity、保存しない Entity はどれもこれになる。</summary>
-    internal static EcsSnapshotReference None=>new(-1,default);
-    internal static EcsSnapshotReference At(int Slot)=>new(Slot,default);
-    internal static EcsSnapshotReference Of(PersistentEntityId Persistent)=>new(-1,Persistent);
+    public static EcsSnapshotReference None=>new(-1,default);
+    public static EcsSnapshotReference At(int Slot)=>new(Slot,default);
+    public static EcsSnapshotReference Of(PersistentEntityId Persistent)=>new(-1,Persistent);
 }
 
 /// <summary>保存の中の番号から、読み直した World の実物への対応。</summary>
-internal sealed class EcsSnapshotHandles {
-    internal readonly Dictionary<int,Entity>Entities=[];
-    internal readonly Dictionary<int,SceneInstance>Scenes=[];
+public sealed class EcsSnapshotHandles {
+    public readonly Dictionary<int,Entity>Entities=[];
+    public readonly Dictionary<int,SceneInstance>Scenes=[];
 }
 
 /// <summary>
 /// コンポーネントの中の <see cref="Entity"/> と <see cref="SceneInstance"/> を、保存の中の番号と結び付ける。
 /// 番号と世代は World ごとに違うので、そのまま書くと、読み直した World で別の物を指す。
 /// </summary>
-internal abstract class EcsSnapshotReferences {
+public abstract class EcsSnapshotReferences {
     protected abstract EcsSnapshotReference Of(Entity Value);
     protected abstract Entity Resolve(EcsSnapshotReference Reference);
     protected abstract int Of(SceneInstance Value);
     protected abstract SceneInstance ResolveScene(int Slot);
 
     /// <summary>番号は数、変わらない ID は文字列、相手なしは -1。<paramref name="References"/> が無ければ、要約値のために今の番号と世代をそのまま書く。</summary>
-    internal static void Write(Utf8JsonWriter Writer,Entity Value,EcsSnapshotReferences?References){
+    public static void Write(Utf8JsonWriter Writer,Entity Value,EcsSnapshotReferences?References){
         if(References is null){
             Writer.WriteStartObject();
             Writer.WriteNumber("Generation",Value.Generation);
@@ -41,7 +41,7 @@ internal abstract class EcsSnapshotReferences {
         if(Reference.Persistent.IsValid){ Writer.WriteStringValue(Reference.Persistent.ToString()); } else { Writer.WriteNumberValue(Reference.Slot); }
     }
 
-    internal static void Write(Utf8JsonWriter Writer,SceneInstance Value,EcsSnapshotReferences?References){
+    public static void Write(Utf8JsonWriter Writer,SceneInstance Value,EcsSnapshotReferences?References){
         if(References is null){
             Writer.WriteStartObject();
             Writer.WriteBoolean("IsNone",Value.IsNone);
@@ -53,7 +53,7 @@ internal abstract class EcsSnapshotReferences {
         Writer.WriteNumberValue(References.Of(Value));
     }
 
-    internal static Entity ReadEntity(JsonElement Element,Utf8JsonWriter Writer,EcsSnapshotReferences References){
+    public static Entity ReadEntity(JsonElement Element,Utf8JsonWriter Writer,EcsSnapshotReferences References){
         EcsSnapshotReference Reference;
         if(Element.ValueKind==JsonValueKind.String){
             var Persistent=PersistentEntityId.Parse(Element.GetString()!);
@@ -68,7 +68,7 @@ internal abstract class EcsSnapshotReferences {
         return Value;
     }
 
-    internal static SceneInstance ReadScene(JsonElement Element,Utf8JsonWriter Writer,EcsSnapshotReferences References){
+    public static SceneInstance ReadScene(JsonElement Element,Utf8JsonWriter Writer,EcsSnapshotReferences References){
         var Value=References.ResolveScene(ReadSlot(Element));
         Write(Writer,Value,References);
         return Value;
@@ -82,7 +82,7 @@ internal abstract class EcsSnapshotReferences {
 }
 
 /// <summary>動いている World の物と結び付ける。保存と、読み直した値の書き込みに使う。</summary>
-internal sealed class EcsSnapshotWorldReferences(World World,Func<Entity,EcsSnapshotReference>ReferenceOf,EcsSnapshotHandles Handles):EcsSnapshotReferences {
+public sealed class EcsSnapshotWorldReferences(World World,Func<Entity,EcsSnapshotReference>ReferenceOf,EcsSnapshotHandles Handles):EcsSnapshotReferences {
     protected override EcsSnapshotReference Of(Entity Value)=>ReferenceOf(Value);
     protected override Entity Resolve(EcsSnapshotReference Reference)=>World.ResolveSnapshotReference(Reference,Handles);
     protected override int Of(SceneInstance Value)=>World.IsSceneAlive(Value)?Value.Slot:-1;
@@ -94,7 +94,7 @@ internal sealed class EcsSnapshotWorldReferences(World World,Func<Entity,EcsSnap
 /// 保存の中だけで閉じた対応。World に触れる前に、値と番号が正しいかを調べるのに使う。
 /// <paramref name="ReferenceOf"/> と <paramref name="SceneOf"/> を渡すと、保存した時の物が今も World にいるときだけ、今の番号に直して書く。
 /// </summary>
-internal sealed class EcsSnapshotDocumentReferences(EcsSnapshotSceneState?Scene,Func<Entity,EcsSnapshotReference>?ReferenceOf,Func<SceneInstance,int>?SceneOf):EcsSnapshotReferences {
+public sealed class EcsSnapshotDocumentReferences(EcsSnapshotSceneState?Scene,Func<Entity,EcsSnapshotReference>?ReferenceOf,Func<SceneInstance,int>?SceneOf):EcsSnapshotReferences {
     private readonly Dictionary<int,Entity>Entities=Scene?.Entities.ToDictionary(static Entry=>Entry.Handle.Index,static Entry=>Entry.Handle)??[];
     private readonly Dictionary<int,SceneInstance>Scenes=Scene?.Scenes.ToDictionary(static Entry=>Entry.Handle.Slot,static Entry=>Entry.Handle)??[];
     /// <summary>変わらない ID は、負の番号の Entity として値の中を通す。</summary>

@@ -57,83 +57,83 @@ internal sealed record 版(int 始めの年,動態の率 率,暮らしの決ま�
 
 /// <summary>必ずあるはずの部品を読み書きする。なければ、つながりが壊れている。</summary>
 internal static class 読み書き {
-    internal static 身元 身元を読む(this in World World,Entity 印){
+    internal static 身元 身元を読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 身元 値),"身元");
         return 値;
     }
 
-    internal static 暮らし 暮らしを読む(this in World World,Entity 印){
+    internal static 暮らし 暮らしを読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 暮らし 値),"暮らし");
         return 値;
     }
 
-    internal static 遺伝 遺伝を読む(this in World World,Entity 印){
+    internal static 遺伝 遺伝を読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 遺伝 値),"遺伝");
         return 値;
     }
 
-    internal static 家 家を読む(this in World World,Entity 印){
+    internal static 家 家を読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 家 値),"家");
         return 値;
     }
 
-    internal static 市 市を読む(this in World World,Entity 印){
+    internal static 市 市を読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 市 値),"市");
         return 値;
     }
 
-    internal static 故人 故人を読む(this in World World,Entity 印){
+    internal static 故人 故人を読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 故人 値),"故人");
         return 値;
     }
 
-    internal static 月の記録 月の記録を読む(this in World World,Entity 印){
+    internal static 月の記録 月の記録を読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 月の記録 値),"月の記録");
         return 値;
     }
 
-    internal static 仕事 仕事を読む(this in World World,Entity 印){
+    internal static 仕事 仕事を読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 仕事 値),"仕事");
         return 値;
     }
 
-    internal static 学び 学びを読む(this in World World,Entity 印){
+    internal static 学び 学びを読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 学び 値),"学び");
         return 値;
     }
 
-    internal static 財布 財布を読む(this in World World,Entity 印){
+    internal static 財布 財布を読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 財布 値),"財布");
         return 値;
     }
 
-    internal static 価値観 価値観を読む(this in World World,Entity 印){
+    internal static 価値観 価値観を読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 価値観 値),"価値観");
         return 値;
     }
 
-    internal static 好み 好みを読む(this in World World,Entity 印){
+    internal static 好み 好みを読む(this World World,Entity 印){
         確かめる(World.TryGetComponent(印,out 好み 値),"好み");
         return 値;
     }
 
-    internal static void 書く(this ref World World,Entity 印,in 交際 値)=>確かめる(World.TrySetComponent(印,値),"交際");
+    internal static void 書く(this World World,Entity 印,in 交際 値)=>確かめる(World.TrySetComponent(印,値),"交際");
 
-    internal static void 書く(this ref World World,Entity 印,in 財布 値)=>確かめる(World.TrySetComponent(印,値),"財布");
+    internal static void 書く(this World World,Entity 印,in 財布 値)=>確かめる(World.TrySetComponent(印,値),"財布");
 
-    internal static void 書く(this ref World World,Entity 印,in 仕事 値)=>確かめる(World.TrySetComponent(印,値),"仕事");
+    internal static void 書く(this World World,Entity 印,in 仕事 値)=>確かめる(World.TrySetComponent(印,値),"仕事");
 
-    internal static void 書く(this ref World World,Entity 印,in 学び 値)=>確かめる(World.TrySetComponent(印,値),"学び");
+    internal static void 書く(this World World,Entity 印,in 学び 値)=>確かめる(World.TrySetComponent(印,値),"学び");
 
-    internal static void 書く(this ref World World,Entity 印,in 理由 値)=>確かめる(World.TrySetComponent(印,値),"理由");
+    internal static void 書く(this World World,Entity 印,in 理由 値)=>確かめる(World.TrySetComponent(印,値),"理由");
 
-    internal static void 書く(this ref World World,Entity 印,in 暮らし 値)=>確かめる(World.TrySetComponent(印,値),"暮らし");
+    internal static void 書く(this World World,Entity 印,in 暮らし 値)=>確かめる(World.TrySetComponent(印,値),"暮らし");
 
-    internal static void 書く(this ref World World,Entity 印,in 家 値)=>確かめる(World.TrySetComponent(印,値),"家");
+    internal static void 書く(this World World,Entity 印,in 家 値)=>確かめる(World.TrySetComponent(印,値),"家");
 
-    internal static void 書く(this ref World World,Entity 印,in 市 値)=>確かめる(World.TrySetComponent(印,値),"市");
+    internal static void 書く(this World World,Entity 印,in 市 値)=>確かめる(World.TrySetComponent(印,値),"市");
 
-    internal static void 書く(this ref World World,Entity 印,in 月の記録 値)=>確かめる(World.TrySetComponent(印,値),"月の記録");
+    internal static void 書く(this World World,Entity 印,in 月の記録 値)=>確かめる(World.TrySetComponent(印,値),"月の記録");
 
     private static void 確かめる(bool あった,string 名){
         if(!あった){ throw new InvalidOperationException($"{名} がない"); }
@@ -142,12 +142,11 @@ internal static class 読み書き {
 
 /// <summary>作った住民を入れた World と、生成されたループ。</summary>
 internal sealed class 世界:IDisposable {
-    private readonly WorldOwner 持ち主=new();
     private State 状態;
     private GeneratedSystemSet 処理;
     private readonly Entity[]家;
     private readonly Entity 市の印;
-    internal ref World World=>ref this.状態.World;
+    internal World World=>this.状態.World;
     /// <summary>次に動かす月。</summary>
     internal int 月=>(int)this.状態.FixedTick;
     internal int 始めの人数{ get; }
@@ -174,9 +173,9 @@ internal sealed class 世界:IDisposable {
 
     private 世界(人口 人口,ulong 種,int 始めの年,動態の率 率,bool 選ぶ,筋書き 筋書き,int[]? 子を持つ,bool 合わせる){
         this.始めの人数=人口.人.Length;
-        this.状態=this.持ち主.CreateState();
+        this.状態=new State(new World());
         this.状態.Enabled=true;
-        ref var World=ref this.状態.World;
+        var World=this.状態.World;
         this.家=new Entity[人口.世帯.Length];
         for(var 番=0;番<this.家.Length;番++){
             var 元=人口.世帯[番];
@@ -475,6 +474,5 @@ internal sealed class 世界:IDisposable {
 
     public void Dispose(){
         GeneratedGameLoop.Shutdown(ref this.状態,ref this.処理);
-        this.持ち主.Dispose();
     }
 }

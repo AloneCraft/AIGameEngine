@@ -273,7 +273,7 @@ internal sealed partial class Conversion{
             var Parent=Source.Package(Item.ParentPath);
             if(Item.Parent is null){ Parent=Item.ParentPath; }
             var Place="null";
-            if(Scenes.TryGetValue(Package,out var Scene)){ Place="static 世=>global::"+Scene+".Instantiate(ref 世.World)"; }
+            if(Scenes.TryGetValue(Package,out var Scene)){ Place="static 世=>global::"+Scene+".Instantiate(世.World)"; }
             Text.Append("        [").Append(Names.Quote(Package)).Append("]=new(").Append(Names.Quote(Parent)).Append(",static (世,物)=>new ").Append(Item.Name).Append("の動き(世,物),").Append(Place).Append("),\n");
         }
         return Text.Append("    };\n}\n").ToString();

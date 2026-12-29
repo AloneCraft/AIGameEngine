@@ -57,7 +57,7 @@ internal sealed partial class MethodLowering(KernelContext Context,IMethodSymbol
         }
     }
 
-    private IOperation?OperationOf(SyntaxNode Syntax)=>this.Context.Compilation.GetSemanticModel(Syntax.SyntaxTree).GetOperation(Syntax,this.Context.Token);
+    private IOperation?OperationOf(SyntaxNode Syntax)=>this.Context.SemanticModelOf(Syntax.SyntaxTree).GetOperation(Syntax,this.Context.Token);
     private bool IsReadOnly(IMethodSymbol Called)=>Called.IsReadOnly||Called.ContainingType.IsReadOnly;
 
     private void AddParameter(IParameterSymbol Parameter){

@@ -48,7 +48,7 @@ internal struct 亡くなる:ISystem {
 [SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(亡くなる))]
 internal struct 入れ替わる:ISystem {
     public void Update(in 亡くなった 亡くなった,ref State State){
-        State.World.DestroyDeferred(亡くなった.人,ref State);
+        State.World.DestroyDeferred(亡くなった.人);
         State.World.CreateDeferred(new 素性{ 番号=亡くなった.番号^0x40000000,生まれた月=(int)State.FixedTick },new 続柄{ 家=亡くなった.家 },new 仕事(),new 財布(),new 望み());
     }
 }

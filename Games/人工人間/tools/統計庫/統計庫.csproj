@@ -6,10 +6,9 @@
     <RootNamespace>統計庫</RootNamespace>
     <IsPackable>false</IsPackable>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="*.cs" />
+    <Compile Remove="試験/**/*.cs;帳簿/**/*.cs;読み取り/**/*.cs" />
     <EmbeddedResource Include="作る.sql" LogicalName="作る.sql" />
     <EmbeddedResource Include="埋める.sql" LogicalName="埋める.sql" />
     <EmbeddedResource Include="出入り.sql" LogicalName="出入り.sql" />

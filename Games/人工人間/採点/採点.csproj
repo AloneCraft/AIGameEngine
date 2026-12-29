@@ -12,6 +12,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
-    <Compile Include="..\ルール\*.cs" Link="ルール\%(Filename).cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ルール/人工人間.ルール.csproj" />
   </ItemGroup>
 </Project>

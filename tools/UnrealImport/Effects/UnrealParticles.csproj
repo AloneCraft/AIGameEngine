@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="粒のテスト" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Effects/Effects.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <CgeKernelSource Include="UnrealGlow.cs" />
+  </ItemGroup>
+  <Import Project="../../../build/CSharpGameEngine.KernelSource.targets" />
+</Project>

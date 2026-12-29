@@ -8,10 +8,10 @@
 
 | 分野 | 今の状態 |
 | --- | --- |
-| 骨の動き | glTF の骨とクリップを読み、補間して再生する（[`AnimationClip`](../../src/Runtime/Animation/AnimationClip.cs)） |
+| 骨の動き | glTF の骨とクリップを読み、補間して再生する（[`AnimationClip`](../../src/Runtime.Core/Animation/AnimationClip.cs)） |
 | 歩きと走り | 8 方向の動きを混ぜる `Locomotion`。ジャンプ、落下、着地も扱う |
-| 足の接地 | 地面に足を合わせる計算（[`FootIk`](../../src/Runtime/Animation/FootIk.cs)） |
-| 一人称の腕 | 専用の骨組み（[`FirstPersonRig`](../../src/Runtime/Animation/FirstPersonRig.cs)） |
+| 足の接地 | 地面に足を合わせる計算（[`FootIk`](../../src/Runtime.Core/Animation/FootIk.cs)） |
+| 一人称の腕 | 専用の骨組み（[`FirstPersonRig`](../../src/Runtime.Core/Animation/FirstPersonRig.cs)） |
 | 体の移動量 | 根の関節の移動で Entity を動かす（`AnimationPlayer.RootMotion`） |
 | 動きの合図 | 動きの途中の時刻で知らせる（下の「動きの合図と重ね合わせ」） |
 | 重ね合わせ | 今の動きの上に、部位を決めて上書きし、差を足し込む（`AnimationLayers`） |

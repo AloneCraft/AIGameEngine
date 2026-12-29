@@ -419,7 +419,7 @@ internal struct 亡くなった人を家から外す:ISystem {
         記録.人口=this.市.人口;
         State.World.書く(this.市.最後の記録,記録);
         State.World.書く(this.市の印,this.市);
-        State.World.DestroyDeferred(人,ref State);
+        State.World.DestroyDeferred(人);
     }
 
     /// <summary>
@@ -462,7 +462,7 @@ internal struct 亡くなった人を家から外す:ISystem {
         }
         var 財布=State.World.財布を読む(暮らし.家);
         if(家.番号>=0){
-            State.World.DestroyDeferred(暮らし.家,ref State);
+            State.World.DestroyDeferred(暮らし.家);
         }else{
             // 後からできた家は、つながりを切らないように、空のまま残す。
             家.先頭の人=default;
