@@ -96,6 +96,7 @@
   <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.Version.props" />
 
   <ItemGroup>
+    <Using Include="AIGameEngine.Numerics" />
     <Using Include="AIGameEngine.Runtime.Animation" />
     <Using Include="AIGameEngine.Runtime.Character" />
     <Using Include="AIGameEngine.Runtime.Lighting" />

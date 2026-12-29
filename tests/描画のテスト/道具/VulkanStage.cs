@@ -11,8 +11,12 @@ namespace AIGameEngine.Drawing.Tests;
 /// 影、不透明な表面、輪郭線を、製品の描画の設定（<see cref="StagePipelines"/>）が指す入口で、製品と同じ順に描く。
 /// 影は 1 段だけを使い、製品と同じ 4096 の画像の隅の 512 に描く。
 /// </summary>
-internal sealed unsafe class VulkanStage {
-    private static readonly Lazy<VulkanStage>Made=new(static ()=>new());
+internal sealed unsafe class VulkanStage:IDisposable {
+    private static readonly Lazy<VulkanStage>Made=new(static ()=>{
+        var Stage=new VulkanStage();
+        AppDomain.CurrentDomain.ProcessExit+=(_,_)=>Stage.Dispose();
+        return Stage;
+    });
     internal static VulkanStage Shared=>Made.Value;
     private const int AtlasSize=4096,TileSize=512;
     private const float ShadowRadius=15f,ShadowDepth=60f;
@@ -21,6 +25,7 @@ internal sealed unsafe class VulkanStage {
     private static readonly uint[]Images=[112,113,114,116,117,118,127,128];
     private readonly Lock Gate=new();
     private readonly Vk Api=Vk.GetApi();
+    private readonly Instance Instance;
     private readonly Device Device;
     private readonly Queue Queue;
     private readonly PhysicalDeviceMemoryProperties Kinds;
@@ -37,8 +42,9 @@ internal sealed unsafe class VulkanStage {
     private readonly Picture Atlas;
     private readonly Picture[]Textures;
     private readonly Dictionary<(string,string),Pipeline>Pipelines=[];
+    private bool Disposed;
 
-    private readonly record struct Picture(Image Image,ImageView View);
+    private readonly record struct Picture(Image Image,ImageView View,DeviceMemory Memory);
     private readonly record struct Block(VkBuffer Buffer,DeviceMemory Memory);
 
     private static void Check(Result Result)=>Assert.True(Result==Result.Success,"Vulkan: "+Result);
@@ -46,10 +52,10 @@ internal sealed unsafe class VulkanStage {
     private VulkanStage(){
         var Application=new ApplicationInfo{ SType=StructureType.ApplicationInfo,ApiVersion=Vk.Version13 };
         var InstanceInfo=new InstanceCreateInfo{ SType=StructureType.InstanceCreateInfo,PApplicationInfo=&Application };
-        Check(this.Api.CreateInstance(in InstanceInfo,null,out var Instance));
+        Check(this.Api.CreateInstance(in InstanceInfo,null,out this.Instance));
         uint Count=1;
         PhysicalDevice Physical;
-        var Found=this.Api.EnumeratePhysicalDevices(Instance,&Count,&Physical);
+        var Found=this.Api.EnumeratePhysicalDevices(this.Instance,&Count,&Physical);
         Assert.True(Found is Result.Success or Result.Incomplete&&Count==1,"Vulkan の動く GPU がありません: "+Found);
         uint Families=0;
         this.Api.GetPhysicalDeviceQueueFamilyProperties(Physical,&Families,null);
@@ -114,12 +120,13 @@ internal sealed unsafe class VulkanStage {
             Tiling=ImageTiling.Optimal,Usage=Usage|ImageUsageFlags.SampledBit|ImageUsageFlags.TransferSrcBit|ImageUsageFlags.TransferDstBit };
         Check(this.Api.CreateImage(this.Device,in Info,null,out var Image));
         this.Api.GetImageMemoryRequirements(this.Device,Image,out var Needs);
-        Check(this.Api.BindImageMemory(this.Device,Image,this.Allocate(Needs,MemoryPropertyFlags.DeviceLocalBit),0));
+        var Memory=this.Allocate(Needs,MemoryPropertyFlags.DeviceLocalBit);
+        Check(this.Api.BindImageMemory(this.Device,Image,Memory,0));
         var ViewInfo=new ImageViewCreateInfo{ SType=StructureType.ImageViewCreateInfo,Image=Image,ViewType=ImageViewType.Type2D,Format=Format,SubresourceRange=new(AspectOf(Format),0,1,0,1) };
         Check(this.Api.CreateImageView(this.Device,in ViewInfo,null,out var View));
         // 以後はずっと General のまま使い、並びの切り替えを省く。
         this.Submit(()=>this.Barrier(Image,Format,ImageLayout.Undefined));
-        return new(Image,View);
+        return new(Image,View,Memory);
     }
 
     private static ImageAspectFlags AspectOf(Format Format){
@@ -193,8 +200,10 @@ internal sealed unsafe class VulkanStage {
         if(this.Pipelines.TryGetValue((VertexEntry,PixelEntry),out var Known)){ return Known; }
         var Names=stackalloc nint[2]{ SilkMarshal.StringToPtr(VertexEntry),SilkMarshal.StringToPtr(PixelEntry) };
         var Stages=stackalloc PipelineShaderStageCreateInfo[2];
-        Stages[0]=new(){ SType=StructureType.PipelineShaderStageCreateInfo,Stage=ShaderStageFlags.VertexBit,Module=this.Module(VertexEntry,"vs_6_0"),PName=(byte*)Names[0] };
-        Stages[1]=new(){ SType=StructureType.PipelineShaderStageCreateInfo,Stage=ShaderStageFlags.FragmentBit,Module=this.Module(PixelEntry,"ps_6_0"),PName=(byte*)Names[1] };
+        var VertexModule=this.Module(VertexEntry,"vs_6_0");
+        var PixelModule=this.Module(PixelEntry,"ps_6_0");
+        Stages[0]=new(){ SType=StructureType.PipelineShaderStageCreateInfo,Stage=ShaderStageFlags.VertexBit,Module=VertexModule,PName=(byte*)Names[0] };
+        Stages[1]=new(){ SType=StructureType.PipelineShaderStageCreateInfo,Stage=ShaderStageFlags.FragmentBit,Module=PixelModule,PName=(byte*)Names[1] };
         var Binding=new VertexInputBindingDescription(0,(uint)sizeof(StageVirtualGeometryVertex),VertexInputRate.Vertex);
         var Attributes=stackalloc VertexInputAttributeDescription[4]{ new(0,0,Format.R32G32B32Sfloat,0),new(1,0,Format.R32G32B32Sfloat,12),new(2,0,Format.R32G32B32A32Sfloat,24),new(3,0,Format.R32G32Sfloat,40) };
         var Input=new PipelineVertexInputStateCreateInfo{ SType=StructureType.PipelineVertexInputStateCreateInfo,VertexBindingDescriptionCount=1,PVertexBindingDescriptions=&Binding,VertexAttributeDescriptionCount=4,PVertexAttributeDescriptions=Attributes };
@@ -214,11 +223,16 @@ internal sealed unsafe class VulkanStage {
         var Into=new PipelineRenderingCreateInfo{ SType=StructureType.PipelineRenderingCreateInfo,ColorAttachmentCount=Targets,PColorAttachmentFormats=Formats,DepthAttachmentFormat=DepthFormat };
         var Info=new GraphicsPipelineCreateInfo{ SType=StructureType.GraphicsPipelineCreateInfo,PNext=&Into,StageCount=2,PStages=Stages,PVertexInputState=&Input,PInputAssemblyState=&Assembly,PViewportState=&View,PRasterizationState=&Raster,
             PMultisampleState=&Samples,PDepthStencilState=&Test,PColorBlendState=&Blend,PDynamicState=&Dynamic,Layout=this.Layout };
-        Check(this.Api.CreateGraphicsPipelines(this.Device,default,1,in Info,null,out var Made));
-        SilkMarshal.Free(Names[0]);
-        SilkMarshal.Free(Names[1]);
-        this.Pipelines.Add((VertexEntry,PixelEntry),Made);
-        return Made;
+        try{
+            Check(this.Api.CreateGraphicsPipelines(this.Device,default,1,in Info,null,out var Made));
+            this.Pipelines.Add((VertexEntry,PixelEntry),Made);
+            return Made;
+        }finally{
+            this.Api.DestroyShaderModule(this.Device,VertexModule,null);
+            this.Api.DestroyShaderModule(this.Device,PixelModule,null);
+            SilkMarshal.Free(Names[0]);
+            SilkMarshal.Free(Names[1]);
+        }
     }
 
     private static Matrix4x4 ShadowCamera(Stage Stage){
@@ -378,5 +392,35 @@ internal sealed unsafe class VulkanStage {
         var Info=new DescriptorImageInfo(Sampler,View,ImageLayout.General);
         var Write=new WriteDescriptorSet{ SType=StructureType.WriteDescriptorSet,DstSet=Set,DstBinding=Binding,DstArrayElement=Element,DescriptorCount=1,DescriptorType=Kind,PImageInfo=&Info };
         this.Api.UpdateDescriptorSets(this.Device,1,in Write,0,null);
+    }
+
+    private void DestroyPicture(Picture Picture){
+        this.Api.DestroyImageView(this.Device,Picture.View,null);
+        this.Api.DestroyImage(this.Device,Picture.Image,null);
+        this.Api.FreeMemory(this.Device,Picture.Memory,null);
+    }
+
+    public void Dispose(){
+        lock(this.Gate){
+            if(this.Disposed){ return; }
+            this.Disposed=true;
+            this.Api.DeviceWaitIdle(this.Device);
+            foreach(var Pipeline in this.Pipelines.Values){ this.Api.DestroyPipeline(this.Device,Pipeline,null); }
+            this.Pipelines.Clear();
+            foreach(var Texture in this.Textures){ this.DestroyPicture(Texture); }
+            this.DestroyPicture(this.Atlas);
+            this.DestroyPicture(this.Depth);
+            this.DestroyPicture(this.Distance);
+            this.DestroyPicture(this.Color);
+            this.Api.DestroySampler(this.Device,this.Compare,null);
+            this.Api.DestroySampler(this.Device,this.Linear,null);
+            this.Api.DestroyPipelineLayout(this.Device,this.Layout,null);
+            this.Api.DestroyDescriptorSetLayout(this.Device,this.TextureLayout,null);
+            this.Api.DestroyDescriptorSetLayout(this.Device,this.MainLayout,null);
+            this.Api.DestroyCommandPool(this.Device,this.Pool,null);
+            this.Api.DestroyDevice(this.Device,null);
+            this.Api.DestroyInstance(this.Instance,null);
+            this.Api.Dispose();
+        }
     }
 }

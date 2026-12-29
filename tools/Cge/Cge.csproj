@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The engine's command-line tools in one executable: "Cge <command> <arguments>" (Docs/refactoring-designs/20261117-command-tools-consolidation.md).
-    Each folder is one command and keeps its namespace. SceneJson.Cli, Physics.Cli and Cook.Cli stay separate (see the design).
+    Each folder is one command and keeps its namespace. Cook.Cli stays separate (see the design).
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
