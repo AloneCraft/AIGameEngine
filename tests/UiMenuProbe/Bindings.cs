@@ -86,9 +86,8 @@ internal struct ProbeBindingChange:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(UiScreenDraw))]
-[RunsBefore(typeof(ScreenTextCollect))]
 internal struct ProbeVertices:ISystem {
-    private const int DumpAt=60;
+    private const int DumpAt=58;
     public void Update(in ProbeMenu Probe,in UiScreen Screen,ScreenUi Ui){
         var File_=Environment.GetEnvironmentVariable("UI_VERTICES");
         if(File_ is null||Probe.Frame!=DumpAt){ return; }
