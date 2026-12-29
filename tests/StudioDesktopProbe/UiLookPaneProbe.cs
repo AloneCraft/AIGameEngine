@@ -156,6 +156,7 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
         }
         Check(Seen.Count>3,"再生で絵が切り替わる（"+Seen.Count+" 枚を見た）");
         await this.CheckMotion(Pane);
+        await this.CheckControl(Pane);
     }
     /// <summary>状態の差の motion と、時間割の鍵を直す。</summary>
     private async Task CheckMotion(DependencyObject Pane){
@@ -193,6 +194,21 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
         await this.Settle();
         Check(this.Text(Pane).Contains("[0.1, null]",StringComparison.Ordinal)&&this.Named<TextBlock>("画面の知らせ").Text.Length>0,"長さより後の時刻は断り、理由を出す: "+this.Named<TextBlock>("画面の知らせ").Text);
         Call(Pane,"DiscardUnsaved",[]);
+        await this.Idle();
+    }
+    /// <summary><c>StudioCli</c> が送るのと同じ命令で、部品を選び、値を直し、保存する。</summary>
+    private async Task CheckControl(DependencyObject Pane){
+        async Task<string> Send(params string[] Args)=>await (Task<string>)Call(this.Page,"RunControl",[typeof(string[])],(object)Args)!;
+        var LookFile=Path.Combine(Options.Games,Game,"Assets/UI/試し.cgeuitheme");
+        var Listed=(string)this.Named<ComboBox>("直す部品").Items.Cast<object>().First(static Item=>((string)Item).StartsWith("item#",StringComparison.Ordinal));
+        await Send("set","直す部品",Listed);
+        await Send("set","直す所","item:closed");
+        await this.Settle();
+        await Send("set","item:closed の opacity","0.5");
+        await this.Settle();
+        await Send("click","見た目を保存");
+        await this.Settle();
+        Check(File.ReadAllText(LookFile).Contains("\"opacity\": 0.5",StringComparison.Ordinal),"命令で部品を選び、値を直して保存できる");
         await this.Idle();
     }
     private bool Has(string Name)=>Descendants(this.Page).OfType<Border>().Any(Item=>AutomationProperties.GetName(Item)==Name);

@@ -285,6 +285,7 @@ internal sealed partial class UiLookPane:UserControl{
             if(Box.Text!=Shown&&Box.IsLoaded){this.SetAt(Target,Box.Text,Path);}
         }
         Box.LostFocus+=(_,_)=>Commit();
+        Box.Tag=(Action)Commit;
         Box.KeyDown+=(_,Args)=>{
             if(Args.Key==VirtualKey.Enter){
                 Args.Handled=true;
@@ -395,6 +396,7 @@ internal sealed partial class UiLookPane:UserControl{
                 if(Result.Frames.Count>0){
                     await this.ShowPlayed(Result.Frames);
                     this.Parts=Result.Parts;
+                    this.ListParts();
                     this.MarkSelection();
                 }else if(Result.Picture.Length>0){
                     var Bitmap=new BitmapImage();
@@ -402,6 +404,7 @@ internal sealed partial class UiLookPane:UserControl{
                     this.Picture.Source=Bitmap;
                     File.Delete(Result.Picture);
                     this.Parts=Result.Parts;
+                    this.ListParts();
                     this.MarkSelection();
                 }
                 if(Result.Messages.Count>0){this.Say(string.Join("\n",Result.Messages),Wrong:true);}
@@ -433,6 +436,7 @@ internal sealed partial class UiLookPane:UserControl{
     }
     private void Select(UiPreviewPart Part){
         this.Chosen=Part.Name;
+        this.ShowChosen();
         var Target=Part.Kind+"#"+Part.Name;
         if(this.Editing?.Document.Find("rules",Target) is null){this.Say(Target+" の値は、まだ見た目ファイルにありません。");}
         this.ShowValues(Target);

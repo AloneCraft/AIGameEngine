@@ -15,13 +15,33 @@ internal sealed partial class UiLookPane{
     private int PlayedIndex;
     private bool WantsPlay;
 
+    private readonly ComboBox PartList=new(){MinWidth=160,PlaceholderText="部品を選ぶ"};
+    private bool Listing;
+    /// <summary>絵を押す代わりに、名前の一覧からも部品を選べる。</summary>
+    private void ListParts(){
+        this.Listing=true;
+        this.PartList.Items.Clear();
+        foreach(var Name in this.Parts.Select(static Part=>Part.Kind+"#"+Part.Name).Distinct()){this.PartList.Items.Add(Name);}
+        this.Listing=false;
+        this.ShowChosen();
+    }
+    private void ShowChosen(){
+        this.Listing=true;
+        this.PartList.SelectedItem=this.Parts.Where(Item=>Item.Name==this.Chosen).Select(static Item=>Item.Kind+"#"+Item.Name).FirstOrDefault();
+        this.Listing=false;
+    }
     private StackPanel InitializeView(){
+        AutomationProperties.SetName(this.PartList,"直す部品");
+        this.PartList.SelectionChanged+=(_,_)=>{
+            if(!this.Listing&&this.PartList.SelectedItem is string Item){this.Select(Item[(Item.IndexOf('#')+1)..]);}
+        };
         AutomationProperties.SetName(this.State_,"選んでいる部品の状態");
         AutomationProperties.SetName(this.Seconds,"画面を開いてからの秒数");
         foreach(var (Label,_) in States){this.State_.Items.Add(Label);}
         this.State_.SelectedIndex=0;
         this.State_.SelectionChanged+=(_,_)=>this.Reshoot();
         this.Seconds.LostFocus+=(_,_)=>this.Reshoot();
+        this.Seconds.Tag=(Action)this.Reshoot;
         this.Seconds.KeyDown+=(_,Args)=>{
             if(Args.Key==Windows.System.VirtualKey.Enter){
                 Args.Handled=true;
@@ -36,7 +56,7 @@ internal sealed partial class UiLookPane{
             this.Picture.Source=this.Played[this.PlayedIndex++];
         };
         var Row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap,Padding=new Thickness(4,0)};
-        foreach(var Item in new FrameworkElement[]{this.State_,this.Seconds,Ui.Button("play","再生",this.Play),Ui.Button("close","停止",this.Stop)}){Row.Children.Add(Item);}
+        foreach(var Item in new FrameworkElement[]{this.PartList,this.State_,this.Seconds,Ui.Button("play","再生",this.Play),Ui.Button("close","停止",this.Stop)}){Row.Children.Add(Item);}
         return Row;
     }
     private string LastView="";

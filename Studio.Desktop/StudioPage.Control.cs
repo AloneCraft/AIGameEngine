@@ -219,7 +219,11 @@ public sealed partial class StudioPage{
 
     private static void Assign(FrameworkElement Element,string Value){
         switch(Element){
-            case TextBox Box:Box.Text=Value;return;
+            case TextBox Box:
+                Box.Text=Value;
+                //フォーカスを外すまで書かない欄は、ここで書く。
+                (Box.Tag as Action)?.Invoke();
+                return;
             case NumberBox Box:Box.Value=double.Parse(Value,System.Globalization.CultureInfo.InvariantCulture);return;
             case ComboBox Box:
                 var Item=Box.Items.FirstOrDefault(One=>One as string==Value)??throw new ArgumentException($"選べるのは: {string.Join("、",Box.Items.OfType<string>())}");
