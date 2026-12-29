@@ -51,6 +51,12 @@ internal sealed class WaterFlowSolver {
     /// <summary>物を渡し直す前の <see cref="Raised"/>。</summary>
     private readonly SortedDictionary<int,long>RaisedBefore=[];
     internal WaterFlowSolver(in WaterFlowGrid Grid){
+        if(Grid.Columns<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"Columns must be positive."); }
+        if(Grid.Rows<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"Rows must be positive."); }
+        if(Grid.CellSize.Raw.Value<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"CellSize must be positive."); }
+        if(Grid.MaximumDepth.Raw.Value<0){ throw new ArgumentOutOfRangeException(nameof(Grid),"MaximumDepth must be non-negative."); }
+        if(Grid.Friction.Raw.Value<0){ throw new ArgumentOutOfRangeException(nameof(Grid),"Friction must be non-negative."); }
+        if(Grid.TickRate<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"TickRate must be positive."); }
         this.Grid=Grid;
         this.Stride=Grid.Columns+2;
         var Count=this.Stride*(Grid.Rows+2);
@@ -74,7 +80,7 @@ internal sealed class WaterFlowSolver {
         this.Limit=Wave*2;
         // 流れと波を合わせても、1 回に 1 マスより先へ進まない回数に分ける。
         var Reach=(Int128)Wave*3*One/((Int128)Grid.CellSize.Raw.Value*Grid.TickRate);
-        this.Steps=(int)((Reach+One-1)/One);
+        this.Steps=Math.Max(1,(int)((Reach+One-1)/One));
         var Rate=(long)Grid.TickRate*this.Steps;
         this.Ratio=(long)((Int128)One*One/((Int128)Grid.CellSize.Raw.Value*Rate));
         this.Pull=Multiply(Strength,this.Ratio);

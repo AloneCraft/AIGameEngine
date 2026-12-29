@@ -9,7 +9,7 @@
     <IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
+    <PackageReference Include="TerraFX.Interop.Windows" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Engine/Engine.csproj" />
@@ -17,10 +17,5 @@
     <ProjectReference Include="../Contracts/Contracts.csproj" />
     <Compile Include="../Entities/SceneComponentIconAttribute.cs" Link="Entities/SceneComponentIconAttribute.cs" />
     <Compile Include="../Entities/SceneComponentOrderAttribute.cs" Link="Entities/SceneComponentOrderAttribute.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>Windowsのテスト</_Parameter1>
-    </AssemblyAttribute>
   </ItemGroup>
 </Project>

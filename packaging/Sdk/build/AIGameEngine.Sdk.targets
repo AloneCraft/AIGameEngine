@@ -2,6 +2,7 @@
   <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.NumericProfile.props" Condition="'$(CgeNumericProfileApplied)' != 'true'" />
   <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.RenderProfile.props" Condition="'$(CgeRenderProfileApplied)' != 'true'" />
   <!-- Offline shader compilation with the compiler shipped in the package (ADR-0065). -->
+  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.CgeTool.targets" />
   <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.ShaderGraph.targets" />
   <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.Effects.targets" />
   <!-- The scene JSON Schema for editor warnings (ADR-0070). -->

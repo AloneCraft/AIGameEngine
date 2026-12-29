@@ -118,5 +118,7 @@
     <Project Path="Games/人工人間/tools/統計庫/統計庫.csproj"><Build Project="false" /></Project>
     <Project Path="Games/人工人間/tools/統計庫/試験/試験.csproj"><Build Project="false" /></Project>
   </Folder>
+  <Folder Name="/Trials/">
+    <Project Path="trials/shared/採点.csproj"><Build Project="false" /></Project>
+  </Folder>
 </Solution>
-

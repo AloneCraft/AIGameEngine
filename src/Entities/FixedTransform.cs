@@ -227,33 +227,87 @@ public sealed class FixedTransformWorldResolver {
             this.Resolving.Remove(Entity);
         }
     }
+
+    internal FixedTransformResolveStatus Resolve(
+        Entity Entity,
+        EcsWorld EcsWorld,
+        out FixedAffineTransform World){
+        if(this.WorldByEntity.TryGetValue(Entity,out World)){
+            return FixedTransformResolveStatus.Success;
+        }
+        if(this.StatusByEntity.TryGetValue(Entity,out FixedTransformResolveStatus PreviousStatus)){
+            World=default;
+            return PreviousStatus;
+        }
+        if(!this.Resolving.Add(Entity)){
+            World=default;
+            return this.StatusByEntity[Entity]=FixedTransformResolveStatus.Cycle;
+        }
+
+        try {
+            if(!RuntimeWorldTransform.TryGetLocalTransform(Entity,EcsWorld,out Transform Local,out _)){
+                World=default;
+                return this.StatusByEntity[Entity]=FixedTransformResolveStatus.MissingTransform;
+            }
+            FixedTransformStatus LocalStatus=FixedAffineTransform.TryFromTransform(Local,out FixedAffineTransform LocalWorld);
+            if(LocalStatus!=FixedTransformStatus.Success){
+                World=default;
+                FixedTransformResolveStatus Failure;
+                if(LocalStatus==FixedTransformStatus.NonInvertible){
+                    Failure=FixedTransformResolveStatus.NonInvertible;
+                }else{
+                    Failure=FixedTransformResolveStatus.NumericOverflow;
+                }
+                return this.StatusByEntity[Entity]=Failure;
+            }
+            if(!EcsWorld.TryGetComponent(Entity,out Parent Parent)){
+                this.WorldByEntity.Add(Entity,World=LocalWorld);
+                return FixedTransformResolveStatus.Success;
+            }
+
+            FixedTransformResolveStatus ParentStatus=this.Resolve(Parent.Value,EcsWorld,out FixedAffineTransform ParentWorld);
+            if(ParentStatus!=FixedTransformResolveStatus.Success){
+                World=default;
+                FixedTransformResolveStatus Failure;
+                if(ParentStatus==FixedTransformResolveStatus.MissingTransform){
+                    Failure=FixedTransformResolveStatus.DeadParent;
+                }else{
+                    Failure=ParentStatus;
+                }
+                return this.StatusByEntity[Entity]=Failure;
+            }
+
+            FixedTransformStatus ComposeStatus=FixedAffineTransform.TryMultiply(LocalWorld,ParentWorld,out World);
+            if(ComposeStatus!=FixedTransformStatus.Success){
+                World=default;
+                return this.StatusByEntity[Entity]=FixedTransformResolveStatus.NumericOverflow;
+            }
+            this.WorldByEntity.Add(Entity,World);
+            return FixedTransformResolveStatus.Success;
+        } finally {
+            this.Resolving.Remove(Entity);
+        }
+    }
 }
 
 /// <summary>
 /// 生成されたECS階層と、シーンで選択した固定小数点Transform実装を橋渡しする。
-/// トップレベルの解決ごとに新しいリゾルバーを用意し、前のECSフレームで行われた構造変更や親変更によって古い親チェーンが再利用されないようにする。
-/// 1回の解決中はすべての祖先をキャッシュし、アフィン合成を完全に固定小数点で行う。
+/// スレッド固有のリゾルバーを解決開始ごとにクリアして再利用し、ヒープ確保なしで祖先キャッシュと固定小数点アフィン合成を行う。
 /// ECSのみに依存するため、物理システムはWindowsホストなしで使用できる（M0096 G）。
 /// </summary>
 internal static partial class RuntimeWorldTransform {
+    [ThreadStatic]
+    private static FixedTransformWorldResolver?ScratchResolver;
+
     public static FixedTransformResolveStatus TryResolveWorld(
         Entity Entity,EcsWorld EcsWorld,out FixedAffineTransform World)=>
         TryResolveWorld(Entity,EcsWorld,out World,out _);
 
     public static FixedTransformResolveStatus TryResolveWorld(
         Entity Entity,EcsWorld EcsWorld,out FixedAffineTransform World,out ReferenceFrameId Frame){
-        FixedTransformWorldResolver Resolver=new();
-        FixedTransformResolveStatus Status=Resolver.Resolve(
-            Entity,
-            (Entity Candidate,out Transform Transform)=>TryGetLocalTransform(Candidate,EcsWorld,out Transform,out _),
-            (Entity Candidate,out Entity ParentEntity)=>{
-                if(EcsWorld.TryGetComponent(Candidate,out Parent Parent)){
-                    ParentEntity=Parent.Value;
-                    return true;
-                }
-                ParentEntity=default;
-                return false;
-            },out World);
+        FixedTransformWorldResolver Resolver=ScratchResolver??=new FixedTransformWorldResolver();
+        Resolver.BeginFrame();
+        FixedTransformResolveStatus Status=Resolver.Resolve(Entity,EcsWorld,out World);
         if(Status!=FixedTransformResolveStatus.Success){ Frame=default;return Status; }
         if(!TryResolveFrame(Entity,EcsWorld,out Frame)){
             World=default;

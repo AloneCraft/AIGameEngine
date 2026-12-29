@@ -81,8 +81,8 @@ public sealed partial class NavMesh {
     private static LogicalScalar FromRatio(int SubUnitCount,LogicalScalar CellSize)=>LogicalNumeric.ScaleByRatio(CellSize,SubUnitCount,SubUnits);
     private bool Nearest(long X,long Z,long Step,int RadiusSubUnits,out int Best){
         Best=-1;
-        var BestDistance=long.MaxValue;
-        var RadiusSquared=(long)RadiusSubUnits*RadiusSubUnits;
+        var BestDistance=Int128.MaxValue;
+        var RadiusSquared=(Int128)RadiusSubUnits*RadiusSubUnits;
         var Cells=(RadiusSubUnits/SubUnits)+1;
         var CellX=X>>4;
         var CellZ=Z>>4;
@@ -99,7 +99,7 @@ public sealed partial class NavMesh {
                     if(Rise>this.VerticalRangeSteps){ continue; }
                     var Horizontal=HorizontalDistanceSquared(Polygon,X,Z);
                     if(Horizontal>RadiusSquared){ continue; }
-                    var Vertical=Rise*this.HeightSubUnitsPerStep;
+                    var Vertical=(Int128)Rise*this.HeightSubUnitsPerStep;
                     var Distance=Horizontal+Vertical*Vertical;
                     if(Distance<BestDistance||(Distance==BestDistance&&Candidate<Best)){
                         BestDistance=Distance;
@@ -110,13 +110,13 @@ public sealed partial class NavMesh {
         }
         return Best>=0;
     }
-    private static long HorizontalDistanceSquared(NavPolygon Polygon,long X,long Z){
+    private static Int128 HorizontalDistanceSquared(NavPolygon Polygon,long X,long Z){
         var Dx=Math.Max(Math.Max((long)Polygon.MinX*SubUnits-X,X-(long)Polygon.MaxX*SubUnits),0);
         var Dz=Math.Max(Math.Max((long)Polygon.MinZ*SubUnits-Z,Z-(long)Polygon.MaxZ*SubUnits),0);
-        return Dx*Dx+Dz*Dz;
+        return (Int128)Dx*Dx+(Int128)Dz*Dz;
     }
-    private long DistanceToPointSquared(NavPolygon Polygon,long X,long Z,long Step){
-        var Vertical=Math.Abs(Polygon.Y-Step)*this.HeightSubUnitsPerStep;
+    private Int128 DistanceToPointSquared(NavPolygon Polygon,long X,long Z,long Step){
+        var Vertical=(Int128)Math.Abs(Polygon.Y-Step)*this.HeightSubUnitsPerStep;
         return HorizontalDistanceSquared(Polygon,X,Z)+Vertical*Vertical;
     }
     private static long IntegerSquareRoot(long Value){
@@ -173,7 +173,7 @@ public sealed partial class NavMesh {
         var GoalAim=GoalPolygon>=0?this.Clamp(GoalPolygon,GoalX,GoalZ):(X:GoalX,Z:GoalZ);
         Open.Push(Distance(Begin.X,Begin.Z,GoalAim.X,GoalAim.Z),StartPolygon);
         var Closest=StartPolygon;
-        var ClosestDistance=long.MaxValue;
+        var ClosestDistance=Int128.MaxValue;
         var Reached=false;
         while(Open.TryPop(out var Current)){
             if(Closed[Current]){ continue; }

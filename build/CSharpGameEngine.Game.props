@@ -127,7 +127,8 @@
 
   <!-- 画面用の png と jpg をほどく部品。Windows では OS の部品を使う。 -->
   <ItemGroup Condition="'$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser'">
-    <PackageReference Include="StbImageSharp" Version="2.30.16" />
+    <PackageReference Include="StbImageSharp" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
+    <PackageReference Include="StbImageSharp" Version="2.30.16" Condition="'$(ManagePackageVersionsCentrally)' != 'true'" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Source'">

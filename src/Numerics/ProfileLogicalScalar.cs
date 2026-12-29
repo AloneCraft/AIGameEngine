@@ -15,10 +15,10 @@ public readonly struct LogicalScalar(RawStorage Raw):IComparable<LogicalScalar>,
     public const int SerializedSize=TotalBits/8;
     private const int Digits=TotalBits/64;
     public RawStorage Raw{get;}=Raw;
-    public static LogicalScalar Zero=>default;
-    public static LogicalScalar One=>FromInt64(1);
-    public static LogicalScalar MinValue=>Limit(true);
-    public static LogicalScalar MaxValue=>Limit(false);
+    public static readonly LogicalScalar Zero=default;
+    public static readonly LogicalScalar One=FromInt64(1);
+    public static readonly LogicalScalar MinValue=Limit(true);
+    public static readonly LogicalScalar MaxValue=Limit(false);
     public bool IsZero=>this.Equals(default);
     static int IFixedMathScalar<LogicalScalar>.FractionalPrecision=>FractionalBits;
     static bool IFixedMathScalar<LogicalScalar>.TryDivideInteger(LogicalScalar Value,long Divisor,out LogicalScalar Result){

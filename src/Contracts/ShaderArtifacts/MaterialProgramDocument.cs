@@ -227,27 +227,38 @@ public sealed class MaterialProgramDocument {
         return Source.Append("#line 1 \"entries\"\n").Append(Entries).ToString();
     }
     /// <summary>この計算に要る入口。重ね方で決まる。</summary>
+    private static readonly ShaderArtifactEntryContract ProgramVSMain=new("ProgramVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex);
+    private static readonly ShaderArtifactEntryContract ProgramCanvasVSMain=new("ProgramCanvasVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex);
+    private static readonly ShaderArtifactEntryContract ProgramCanvasPSMain=new("ProgramCanvasPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
+    private static readonly ShaderArtifactEntryContract ProgramBlendPSMain=new("ProgramBlendPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
+    private static readonly ShaderArtifactEntryContract ProgramPSMain=new("ProgramPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
+    private static readonly ShaderArtifactEntryContract ProgramNormalPSMain=new("ProgramNormalPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
+    private static readonly ShaderArtifactEntryContract ProgramCardPSMain=new("ProgramCardPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
+    private static readonly ShaderArtifactEntryContract ProgramValuesPSMain=new("ProgramValuesPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
+    private static readonly ShaderArtifactEntryContract ProgramShadowVSMain=new("ProgramShadowVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex);
+    private static readonly ShaderArtifactEntryContract ProgramShadowPSMain=new("ProgramShadowPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
+    internal static readonly IReadOnlyList<ShaderArtifactEntryContract>AllEntries=[ProgramVSMain,ProgramCanvasVSMain,ProgramCanvasPSMain,ProgramBlendPSMain,ProgramPSMain,ProgramNormalPSMain,ProgramCardPSMain,ProgramValuesPSMain,ProgramShadowVSMain,ProgramShadowPSMain];
     public IReadOnlyList<ShaderArtifactEntryContract>Entries(){
-        List<ShaderArtifactEntryContract>Needed=[new("ProgramVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex)];
+        List<ShaderArtifactEntryContract>Needed=[ProgramVSMain];
         if(this.DrawsToCanvas){
-            Needed.Add(new("ProgramCanvasVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex));
-            Needed.Add(new("ProgramCanvasPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel));
+            Needed.Add(ProgramCanvasVSMain);
+            Needed.Add(ProgramCanvasPSMain);
         }
         if(this.Blend>MaterialProgramBlend.Masked){
-            Needed.Add(new("ProgramBlendPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel));
+            Needed.Add(ProgramBlendPSMain);
             if(this.HasOwnShadow){ AddShadow(Needed); }
             return Needed;
         }
-        Needed.Add(new("ProgramPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel));
-        Needed.Add(new("ProgramNormalPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel));
-        Needed.Add(new("ProgramCardPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel));
-        Needed.Add(new("ProgramValuesPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel));
+        Needed.Add(ProgramPSMain);
+        Needed.Add(ProgramNormalPSMain);
+        Needed.Add(ProgramCardPSMain);
+        Needed.Add(ProgramValuesPSMain);
         if(this.HasOwnShadow){ AddShadow(Needed); }
         return Needed;
     }
     private static void AddShadow(List<ShaderArtifactEntryContract>Needed){
-        Needed.Add(new("ProgramShadowVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex));
-        Needed.Add(new("ProgramShadowPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel));
+        Needed.Add(ProgramShadowVSMain);
+        Needed.Add(ProgramShadowPSMain);
     }
     /// <summary>影も、この計算で描くか。抜く材質、体積、頂点を動かす不透明な材質。ほかの重ねる材質は影を落とさない。</summary>
     public bool HasOwnShadow=>this.Blend is MaterialProgramBlend.Masked or MaterialProgramBlend.Volume||this.Blend==MaterialProgramBlend.Opaque&&this.HasOffset;

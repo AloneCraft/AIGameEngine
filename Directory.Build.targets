@@ -9,7 +9,7 @@
   <!-- Logical numeric formats are runtime-owned. Game projects receive the reference from
        build/CSharpGameEngine.Game.props; the listed engine/test compilations get it here, and the
        library itself is excluded to avoid a cycle. -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Entities' or '$(MSBuildProjectName)' == 'Windowsのテスト' or '$(MSBuildProjectName)' == 'エンジンのテスト'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Entities'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src\Numerics\Numerics.csproj" />
   </ItemGroup>
 
@@ -18,14 +18,12 @@
   </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.NumericProfile.props" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(CgeNumericProfileApplied)' != 'true'" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.RenderProfile.props" Condition="'$(CgeGameProject)' == 'true' and '$(CgeRenderProfileApplied)' != 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.CgeTool.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.ShaderGraph.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Effects.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.SceneSchema.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Showcase.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.StartupProjects.targets" />
   <!-- The game projects' plugins (ADR-0079); the package imports it from CSharpGameEngine.Sdk.targets. -->
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Game.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.NumericProfile.targets" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(MSBuildProjectName)' != 'Numerics'" />
 </Project>
-
-

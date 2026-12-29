@@ -16,6 +16,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
     private readonly GraphicsDeviceOptions DeviceOptions;
     private readonly string ShaderArtifactPath;
     private RenderServer?Server;
+    private RenderPreviewScene CurrentScene;
     private Dictionary<string,int>ObjectIndices;
     /// <summary>ホストが読み込んだスケルタルアセット（ADR-0090）。なければ null。</summary>
     private RenderPreviewSkeletalAsset?Skeletal;
@@ -34,12 +35,13 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
 
     private RenderPreviewRenderSession(
         nint SurfaceHandle,int Width,int Height,GraphicsDeviceOptions DeviceOptions,
-        string ShaderArtifactPath,RenderServer Server,Dictionary<string,int>ObjectIndices,RenderPreviewSkeletalAsset?Skeletal,RenderPreviewStaticAsset?StaticAsset){
+        string ShaderArtifactPath,RenderPreviewScene Scene,RenderServer Server,Dictionary<string,int>ObjectIndices,RenderPreviewSkeletalAsset?Skeletal,RenderPreviewStaticAsset?StaticAsset){
         this.SurfaceHandle=SurfaceHandle;
         this.Width=Width;
         this.Height=Height;
         this.DeviceOptions=DeviceOptions;
         this.ShaderArtifactPath=ShaderArtifactPath;
+        this.CurrentScene=Scene;
         this.Server=Server;
         this.ObjectIndices=ObjectIndices;
         this.Skeletal=Skeletal;
@@ -75,7 +77,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             Request.ShaderArtifactPath,Request.Scene!,out RenderPreviewSkeletalAsset?Skeletal,out RenderPreviewStaticAsset?StaticAsset);
         return new RenderPreviewRenderSession(
             (nint)Request.SurfaceHandle,Request.Width,Request.Height,OwnedOptions,
-            Path.GetFullPath(Request.ShaderArtifactPath),Server,
+            Path.GetFullPath(Request.ShaderArtifactPath),Request.Scene!,Server,
             BuildObjectIndices(Request.Scene!),Skeletal,StaticAsset);
     }
 
@@ -97,27 +99,40 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
 
         Dictionary<string,int>ReplacementIndices=BuildObjectIndices(Scene);
         RenderServer Prior=this.Active;
-        this.Server=null;
-        Prior.Dispose();
-        this.LastFrameHash=string.Empty;
-        this.CameraPreviewDiagnosticsValue=[];
+        try{
+            this.InstallScene(Scene,Prior);
+        }catch(Exception Failure)when(this.Server is null){
+            try{
+                this.InstallScene(this.CurrentScene,null);
+            }catch(Exception Recovery){
+                throw new AggregateException("プレビューの切り替えと元のシーンの復元に失敗しました。",Failure,Recovery);
+            }
+            throw;
+        }
+        this.CurrentScene=Scene;
+        this.ObjectIndices=ReplacementIndices;
+    }
+
+    private void InstallScene(RenderPreviewScene Scene,RenderServer?Prior){
         RenderServer Replacement=CreateServer(
             this.SurfaceHandle,this.Width,this.Height,this.DeviceOptions,
-            this.ShaderArtifactPath,Scene,out RenderPreviewSkeletalAsset?ReplacementSkeletal,out RenderPreviewStaticAsset?ReplacementStatic,this.Skeletal,this.StaticAsset);
-        try {
-            // StageRenderer の構築でスワップチェーンがクリアされる場合がある。置き換え後のフレーム全体を Present し、
-            // セッションに公開してから、HWND が後の WPF 描画 tick を待つ状態にならないようにする。
-            // 初期化時のクリア画面を表示している間に待ち状態が発生するのを防ぐ。
+            this.ShaderArtifactPath,Scene,out var Skeletal,out var StaticAsset,this.Skeletal,this.StaticAsset,()=>{
+                // 同じ HWND に二つのスワップチェーンは作れない。素材の準備が済むまで旧描画を維持する。
+                this.Server=null;
+                Prior?.Dispose();
+            });
+        try{
             if(this.LastLighting is{ }Lighting){ RenderPreviewLightingApplier.Apply(Replacement,Lighting,ApplyEnvironment:true); }
             Replacement.RenderFrame(CaptureForVerification:false);
-            this.Server=Replacement;
-        } catch {
+        }catch{
             Replacement.Dispose();
             throw;
         }
-        this.ObjectIndices=ReplacementIndices;
-        this.Skeletal=ReplacementSkeletal;
-        this.StaticAsset=ReplacementStatic;
+        this.Server=Replacement;
+        this.Skeletal=Skeletal;
+        this.StaticAsset=StaticAsset;
+        this.LastFrameHash=string.Empty;
+        this.CameraPreviewDiagnosticsValue=[];
         this.AppliedEnvironmentRevision=this.LastLighting?.EnvironmentRevision??int.MinValue;
     }
 
@@ -231,7 +246,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
 
     private static RenderServer CreateServer(
         nint SurfaceHandle,int Width,int Height,GraphicsDeviceOptions DeviceOptions,
-        string ShaderArtifactPath,RenderPreviewScene Scene,out RenderPreviewSkeletalAsset?Skeletal,out RenderPreviewStaticAsset?StaticAsset,RenderPreviewSkeletalAsset?Reusable=null,RenderPreviewStaticAsset?ReusableStatic=null){
+        string ShaderArtifactPath,RenderPreviewScene Scene,out RenderPreviewSkeletalAsset?Skeletal,out RenderPreviewStaticAsset?StaticAsset,RenderPreviewSkeletalAsset?Reusable=null,RenderPreviewStaticAsset?ReusableStatic=null,Action?BeforeCreate=null){
         Skeletal=null;
         StaticAsset=null;
         bool EmptyScene=Scene.Objects.Length==0&&Scene.Asset is null&&string.IsNullOrEmpty(Scene.StaticAssetPath);
@@ -304,6 +319,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             Meshes=[.. MeshList];Materials=[.. MaterialList];Objects=[.. ObjectList];
         }
 
+        BeforeCreate?.Invoke();
         RenderServer Server=D3D12RenderServer.Create(
             SurfaceHandle,Width,Height,DeviceOptions,ShaderArtifactPath,
             Meshes,Materials,Objects);

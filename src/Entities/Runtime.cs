@@ -129,11 +129,24 @@ public sealed class WorldOwner:IDisposable {
     }
 }
 
-public partial struct State(World World){
-    private readonly WorldOwner Owner=new(World);
+public partial struct State {
+    private readonly WorldOwner Owner;
+
+    public State(World World){
+        this.Owner=new(World);
+        this.Timing=SimulationTiming.Default;
+        this.PlaybackState=SimulationPlaybackState.Running;
+    }
+
+    internal State(WorldOwner Owner){
+        this.Owner=Owner??throw new ArgumentNullException(nameof(Owner));
+        this.Timing=SimulationTiming.Default;
+        this.PlaybackState=SimulationPlaybackState.Running;
+    }
+
     public bool Enabled { get; set;}
-    public SimulationTiming Timing { get;internal set; }=SimulationTiming.Default;
-    public SimulationPlaybackState PlaybackState { get;private set; }=SimulationPlaybackState.Running;
+    public SimulationTiming Timing { get;internal set; }
+    public SimulationPlaybackState PlaybackState { get;private set; }
     /// <summary>開いている画面が、ゲームを止めているか。<c>UiScreen</c> から毎フレーム求め直すので、保存しない。</summary>
     /// <remarks><see cref="PlaybackState"/> とは混ぜない。画面を閉じた時に、ゲームや Studio が止めた分まで動き出すのを防ぐため。</remarks>
     internal bool IsHeldByScreen { get;set; }
@@ -150,13 +163,21 @@ public partial struct State(World World){
     public readonly float FixedDeltaSeconds=>1f/this.FixedTickRate;
     /// <summary>呼び出し側（ゲームループ。固定ティックスケジューラーと同じカウンターを使う）が計測したフレーム。</summary>
     internal void SetFrameDelta(long ElapsedCounter,long CounterFrequency){
-        this.FrameDeltaSeconds=CounterFrequency>0&&ElapsedCounter>0?(float)ElapsedCounter/CounterFrequency:0f;
+        if(CounterFrequency>0&&ElapsedCounter>0){
+            this.FrameDeltaSeconds=(float)ElapsedCounter/CounterFrequency;
+        }else{
+            this.FrameDeltaSeconds=0f;
+        }
         this.LastFrameTimestamp=System.Diagnostics.Stopwatch.GetTimestamp();
     }
     /// <summary>前フレームからの経過時間で計測するフレーム（エディターが独自のクロックで駆動するエディターフレーム）。最初の値は0。</summary>
     internal void MeasureFrameDelta(){
         var Now=System.Diagnostics.Stopwatch.GetTimestamp();
-        this.FrameDeltaSeconds=this.LastFrameTimestamp==0?0f:(float)(Now-this.LastFrameTimestamp)/System.Diagnostics.Stopwatch.Frequency;
+        if(this.LastFrameTimestamp==0){
+            this.FrameDeltaSeconds=0f;
+        }else{
+            this.FrameDeltaSeconds=(float)(Now-this.LastFrameTimestamp)/System.Diagnostics.Stopwatch.Frequency;
+        }
         this.LastFrameTimestamp=Now;
     }
     public readonly SystemPhase Phase=>this.Timing.Phase;
@@ -188,11 +209,6 @@ public partial struct State(World World){
     public EngineExecutionMode ExecutionMode { get; set; }
 
     public readonly bool IsEditorPreview => this.ExecutionMode==EngineExecutionMode.EditorPreview;
-
-    internal State(WorldOwner Owner):this(default(World)){
-        this.Owner=Owner??throw new ArgumentNullException(nameof(Owner));
-        this.Timing=SimulationTiming.Default;
-    }
 
     public readonly ref World World=>ref this.Owner.World;
     /// <summary>並列の仕事が World を読むときの入口。<c>ref</c> はスレッドをまたいで持てない。</summary>
@@ -358,7 +374,11 @@ public partial struct World {
         }
         var NextGeneration=Entity.Generation+1;
         // 読み直した保存の中で別の物を表す番号を、新しい物に渡さない。渡すと、その保存へ続けて書くときに相手を取り違える。
-        if(this.RuntimeState.RestoredEntities is { }Restored&&Restored.ContainsKey(new Entity(Entity.Index,NextGeneration))){ NextGeneration++; }
+        if(this.RuntimeState.RestoredEntities is { }Restored){
+            while(NextGeneration!=0&&Restored.ContainsKey(new Entity(Entity.Index,NextGeneration))){
+                NextGeneration++;
+            }
+        }
         Row=new EntityLocation(new Entity(Entity.Index,NextGeneration),Archetype.None,-1);
         this.RuntimeState.AliveEntityCount--;
         if(NextGeneration!=0){ this.FreeEntityIndices.Add(Entity.Index); }

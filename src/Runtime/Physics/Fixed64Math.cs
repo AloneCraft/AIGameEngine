@@ -20,12 +20,14 @@ internal static class Fixed64Math {
         return Result;
     }
     internal static LogicalScalar Widen(Fixed64 Value){
-        LogicalScalar.TryFromScaledInt64(Value.Raw.Value,32,out var Result);
+        if(!LogicalScalar.TryFromScaledInt64(Value.Raw.Value,32,out var Result)){
+            throw new OverflowException();
+        }
         return Result;
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]internal static Fixed64 Min(Fixed64 Left,Fixed64 Right)=>Of(Math.Min(Left.Raw.Value,Right.Raw.Value));
     [MethodImpl(MethodImplOptions.AggressiveInlining)]internal static Fixed64 Max(Fixed64 Left,Fixed64 Right)=>Of(Math.Max(Left.Raw.Value,Right.Raw.Value));
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]internal static Fixed64 Abs(Fixed64 Value)=>Of(Math.Abs(Value.Raw.Value));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]internal static Fixed64 Abs(Fixed64 Value)=>Of(checked(Math.Abs(Value.Raw.Value)));
 }
 /// <summary>物の重心から見た場所か向き。</summary>
 internal readonly record struct Fixed64Vector(Fixed64 R,Fixed64 U,Fixed64 F) {
