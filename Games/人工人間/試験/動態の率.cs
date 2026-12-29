@@ -156,6 +156,21 @@ public class 動態の率 {
         }
     }
 
+    [Fact]public void 直前の出生の件数(){
+        {
+            //2020 年が始めなら、2015〜2019 年の 5 年の平均
+            var 値=File.ReadLines(Path.Combine(共有.根,"一宮市","年ごとの出生と死亡.csv")).Skip(1).Select(static 行=>行.Split(',')).Where(static 行=>int.Parse(行[0]) is >=2015 and <=2019).Average(static 行=>int.Parse(行[1]));
+            Assert.Equal(値,率.直前の出生の件数);
+        }
+    }
+
+    [Fact]public void 直前の離婚の件数(){
+        {
+            //2020 年が始めなら、2015〜2019 年の 5 年の平均
+            Assert.Equal((723+672+637+642+599)/5.0,率.直前の離婚の件数);
+        }
+    }
+
     [Fact]public void 始めの結婚(){
         // 2015 年の表から 2020 年の始めの日までに、若い女性の初婚は形の上で減り、30 代後半は増える
         Assert.True(率.始めの結婚(1,22,2020)<率.結婚[1][22]);

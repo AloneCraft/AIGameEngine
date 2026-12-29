@@ -81,6 +81,12 @@ internal sealed class 動態の率 {
     /// <summary>始めの年より前の 5 年の、市の 1 年の結婚の件数の平均。始めの日には始めの年の 1 年分の件数がまだそろわないので、結婚の水準はこれに合わせる。表がなければ null。</summary>
     internal double? 直前の結婚の件数{ get; private set; }
 
+    /// <summary>直前の結婚の件数と同じ 5 年の、市の 1 年の出生の件数の平均。出生の水準はこれに合わせる。</summary>
+    internal double? 直前の出生の件数{ get; private set; }
+
+    /// <summary>直前の結婚の件数と同じ 5 年の、市の 1 年の離婚の件数の平均。離婚の水準はこれに合わせる。</summary>
+    internal double? 直前の離婚の件数{ get; private set; }
+
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間、在学の年は就業構造基本調査の年。どれも、始めの日より前に分かっていた表を使う。</summary>
     internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017",string 在学の年="2017"){
         this.在学=new(根,在学の年);
@@ -376,6 +382,16 @@ internal sealed class 動態の率 {
         if(!File.Exists(結婚の所)){ return; }
         var 件数=File.ReadLines(結婚の所).Skip(1).Average(static 行=>数(行.Split(',')[1]));
         this.直前の結婚の件数=件数;
+        var 年たち=File.ReadLines(結婚の所).Skip(1).Select(static 行=>行.Split(',')[0]).ToHashSet();
+        double? 平均の件数(string 名,int 列){
+            var 所=統計の置き場.市の表(根,名);
+            if(!File.Exists(所)){ return null; }
+            double[]値=[..File.ReadLines(所).Skip(1).Select(static 行=>行.Split(',')).Where(行=>年たち.Contains(行[0])).Select(行=>数(行[列]))];
+            if(値.Length!=年たち.Count){ throw new InvalidDataException($"{所} に {string.Join("、",年たち)} 年の値がそろっていない"); }
+            return 値.Average();
+        }
+        this.直前の出生の件数=平均の件数("年ごとの出生と死亡.csv",1);
+        this.直前の離婚の件数=平均の件数("年ごとの結婚と離婚.csv",2);
         var 行たち=File.ReadLines(前の所).Skip(1).Select(static 行=>行.Split(',')).ToArray();
         for(var 性=0;性<2;性++){
             // ［年齢の組、15〜19 歳から］［独身、結婚したことのある人］
