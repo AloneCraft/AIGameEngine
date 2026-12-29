@@ -149,21 +149,29 @@
                     </Border>
                 </Grid>
 
-                <!-- 2. タイムライン（統合シーケンサー・DCC 共通時間軸） -->
+                <!-- 2. タイムライン（統合シーケンサー・視覚トラック編集） -->
                 <Grid x:Name="TimelineDock" Visibility="Collapsed" RowSpacing="2" Background="{StaticResource UiVoid}">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <Grid Background="{StaticResource UiPanel}" Padding="6,4" ColumnSpacing="2">
+                    <Grid Background="{StaticResource UiPanel}" Padding="6,4" ColumnSpacing="4">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <ToggleButton x:Name="TimelinePlayToggle" ui:Ui.Icon="run" ui:Ui.Label="再生" Click="ToggleTimelinePlayback"/>
-                        <Button x:Name="TimelineRewindButton" Grid.Column="1" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="back" AutomationProperties.Name="先頭へ戻す" ToolTipService.ToolTip="先頭へ戻す" Click="RewindTimeline"/>
-                        <Button x:Name="TimelineAddKeyButton" Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="key" ui:Ui.Label="キー登録" ToolTipService.ToolTip="現在時刻にキーを登録" Click="AddTimelineKey"/>
-                        <TextBlock x:Name="TimelineBeatText" Grid.Column="3" Margin="10,0" VerticalAlignment="Center" Foreground="{StaticResource UiSub}" TextTrimming="CharacterEllipsis" Text="0 tick · 1小節 1拍 · 120 BPM"/>
-                        <Button x:Name="TimelineExportButton" Grid.Column="4" ui:Ui.Icon="video" ui:Ui.Label="書き出し確認" ToolTipService.ToolTip="決定論的フレーム・音声同期を確認" Click="PreviewTimelineExport"/>
+                        <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <ToggleButton x:Name="TimelinePlayToggle" ui:Ui.Icon="run" ui:Ui.Label="再生" Click="ToggleTimelinePlayback"/>
+                                <Button x:Name="TimelineRewindButton" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="back" AutomationProperties.Name="先頭へ戻す" ToolTipService.ToolTip="先頭へ戻す" Click="RewindTimeline"/>
+                                <Button x:Name="TimelineAddKeyButton" Style="{StaticResource UiPrimary}" ui:Ui.Icon="key" ui:Ui.Label="キー登録" ToolTipService.ToolTip="現在時刻にキーを登録" Click="AddTimelineKey"/>
+                                <Button x:Name="TimelineAddNotifyButton" ui:Ui.Icon="flag" ui:Ui.Label="合図" ToolTipService.ToolTip="現在時刻に合図イベントを追加" Click="AddTimelineNotify"/>
+                                <Button x:Name="TimelineAddCutButton" ui:Ui.Icon="video" ui:Ui.Label="カット" ToolTipService.ToolTip="現在時刻からカメラカットを追加" Click="AddTimelineCameraCut"/>
+                                <TextBlock x:Name="TimelineBeatText" Margin="8,0" VerticalAlignment="Center" Foreground="{StaticResource UiSub}" TextTrimming="CharacterEllipsis" Text="0 tick · 1小節 1拍 · 120 BPM"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                            <Button x:Name="TimelineExportButton" ui:Ui.Icon="ok" ui:Ui.Label="確認" ToolTipService.ToolTip="決定論的フレーム・音声同期を確認" Click="PreviewTimelineExport"/>
+                            <Button x:Name="TimelineWriteFilesButton" ui:Ui.Icon="export" ui:Ui.Label="出力" ToolTipService.ToolTip="WAV・連番 PNG・マニフェスト（ffmpeg があれば MP4）を実ファイルへ書き出す" Click="WriteTimelineVideoFiles"/>
+                        </StackPanel>
                     </Grid>
                     <Grid Grid.Row="1" Background="{StaticResource UiPanel}" Padding="8,4" ColumnSpacing="8">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -172,10 +180,25 @@
                         <TextBlock x:Name="TimelineTickLabel" Grid.Column="2" MinWidth="72" TextAlignment="Right" VerticalAlignment="Center" Text="0 / 180"/>
                     </Grid>
                     <ScrollViewer Grid.Row="2" Background="{StaticResource UiPanel}" Padding="6" VerticalScrollBarVisibility="Auto">
-                        <StackPanel x:Name="TimelineTracks" Spacing="4"/>
+                        <StackPanel Spacing="4">
+                            <!-- ルーラー・カメラカット帯・キーフレーム視覚タイムライン -->
+                            <Border x:Name="TimelineVisualHost" Background="{StaticResource UiVoid}" BorderBrush="{StaticResource UiHover}" BorderThickness="1" MinHeight="180"/>
+                            <StackPanel x:Name="TimelineTracks" Spacing="2"/>
+                        </StackPanel>
                     </ScrollViewer>
-                    <Border Grid.Row="3" Background="{StaticResource UiPanel}" Padding="8,6">
-                        <TextBlock x:Name="TimelineSummary" Foreground="{StaticResource UiSub}" TextWrapping="Wrap" Text="シーンの物を選択し、「キー登録」で動き・音・カメラの基準キーを追加できます。"/>
+                    <!-- 選択中キーフレームの編集バー（選択時のみ表示） -->
+                    <Grid x:Name="TimelineKeyEditor" Grid.Row="3" Visibility="Collapsed" Background="{StaticResource UiCell}" Padding="8,4" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="TimelineSelectedKeyLabel" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource UiVioletSoft}"/>
+                        <NumberBox x:Name="TimelineSelectedKeyValue" Grid.Column="1" MinWidth="92" SmallChange="0.1" AutomationProperties.Name="選択キーの値" ValueChanged="TimelineKeyValueChanged"/>
+                        <Button x:Name="TimelineMoveKeyHereButton" Grid.Column="2" ui:Ui.Icon="move" ui:Ui.Label="現在時刻へ" ToolTipService.ToolTip="選択キーを現在の再生位置へ移動" Click="MoveSelectedKeyToCurrentTick"/>
+                        <Button x:Name="TimelineDeleteKeyButton" Grid.Column="3" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="trash" AutomationProperties.Name="選択キーを削除" ToolTipService.ToolTip="選択キーを削除" Click="DeleteSelectedTimelineKey"/>
+                        <Button x:Name="TimelineClearKeyButton" Grid.Column="4" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="close" AutomationProperties.Name="キー選択を解除" ToolTipService.ToolTip="選択を解除" Click="ClearSelectedTimelineKey"/>
+                    </Grid>
+                    <Border Grid.Row="4" Background="{StaticResource UiPanel}" Padding="8,6">
+                        <TextBlock x:Name="TimelineSummary" Foreground="{StaticResource UiSub}" TextWrapping="Wrap" Text="ルーラーをクリック／ドラッグでシーク、トラック上のひし形キーをクリックして移動・値変更・削除できます。"/>
                     </Border>
                 </Grid>
 
@@ -353,6 +376,13 @@
             <Border Style="{StaticResource UiMenuDivider}"/>
             <Button x:Name="MapButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="cube" ui:Ui.Label="地図を編集" Click="OpenMapEditor"/>
             <Button x:Name="ProfileButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="log" ui:Ui.Label="速さを調べる" Click="OpenProfile"/>
+            <Border Style="{StaticResource UiMenuDivider}"/>
+            <Button x:Name="CaptureMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="video" ui:Ui.Label="実写演技を取り込む" Click="OpenCaptureWorkspace"/>
+            <Button x:Name="ExternalGenMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="ai" ui:Ui.Label="外部生成・履歴" Click="OpenExternalGenWorkspace"/>
+            <Border Style="{StaticResource UiMenuDivider}"/>
+            <Button x:Name="HistoryMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="flow" ui:Ui.Label="マルチバース分岐履歴" Click="OpenHistoryWorkspace"/>
+            <Button x:Name="StyleMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="palette" ui:Ui.Label="世界観チェッカー" Click="OpenStyleWorkspace"/>
+            <Button x:Name="OptimizeMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="cube" ui:Ui.Label="自動最適化レポート" Click="OpenOptimizeWorkspace"/>
         </StackPanel>
         <StackPanel x:Name="HelpMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
             <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="keyboard" ui:Ui.Label="キー操作の一覧" Click="OpenHelp"/>
@@ -491,6 +521,18 @@
                 <Button Grid.Column="2" ui:Ui.Icon="close" ui:Ui.Label="閉じる" Click="CloseSheets"/>
             </Grid>
             <ContentControl x:Name="MapContent" Grid.Row="1" IsTabStop="False" Margin="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        </Grid>
+    </Grid>
+    <Grid x:Name="DccSheet" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="SheetKeyDown">
+        <Grid Margin="16,40,16,16" RowSpacing="2" Background="{StaticResource UiVoid}" Padding="4">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid Background="{StaticResource UiPanel}" Padding="8,6" ColumnSpacing="6">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ui:UiIcon x:Name="DccSheetIcon" Kind="sliders"/>
+                <TextBlock x:Name="DccSheetTitle" Grid.Column="1" Text="DCC ワークスペース" Style="{StaticResource UiTitleText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <Button x:Name="DccSheetCloseButton" Grid.Column="2" ui:Ui.Icon="close" ui:Ui.Label="閉じる" Click="CloseSheets"/>
+            </Grid>
+            <ContentControl x:Name="DccContent" Grid.Row="1" IsTabStop="False" Margin="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
         </Grid>
     </Grid>
     <Grid x:Name="ReviewLayer" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="ReviewKeyDown">

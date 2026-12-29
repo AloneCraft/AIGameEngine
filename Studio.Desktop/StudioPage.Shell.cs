@@ -150,7 +150,7 @@ public sealed partial class StudioPage{
 
     // ---- 重ねて出す画面 ----
 
-    private bool SheetOpen=>new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.ReviewLayer,this.MapAskLayer}.Any(Sheet=>Sheet.Visibility==Visibility.Visible);
+    private bool SheetOpen=>new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.DccSheet,this.ReviewLayer,this.MapAskLayer}.Any(Sheet=>Sheet.Visibility==Visibility.Visible);
     private void ShowSheet(Grid Sheet){
         this.CloseMenus();
         this.CloseSheets();
@@ -163,7 +163,7 @@ public sealed partial class StudioPage{
         });
     }
     private void CloseSheets(){
-        foreach(var Sheet in new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}){Sheet.Visibility=Visibility.Collapsed;}
+        foreach(var Sheet in new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.DccSheet}){Sheet.Visibility=Visibility.Collapsed;}
     }
     private void CloseSheets(object Sender,RoutedEventArgs Args)=>this.CloseSheets();
     private void SheetKeyDown(object Sender,KeyRoutedEventArgs Args){
@@ -229,6 +229,16 @@ public sealed partial class StudioPage{
             if(Tool.Id.StartsWith("scene.",StringComparison.Ordinal)){continue;}
             yield return new(DccToolIcon(Tool.Id),Tool.Label,"DCC",()=>this.RunDccCommand(Tool));
         }
+        yield return new("brush","3D 造形（スカルプト・カーブ・合体）","DCC",()=>this.OpenDccWorkspace("geo.sculpt"));
+        yield return new("palette","2D ドット絵エディタ","DCC",()=>this.OpenDccWorkspace("pixel.brush"));
+        yield return new("layers","材質レイヤー＆シェーダー","DCC",()=>this.OpenDccWorkspace("mat.layer-add"));
+        yield return new("rig","自動リグ＆物理プレビュー","DCC",()=>this.OpenDccWorkspace("rig.autorig"));
+        yield return new("sound","音楽・ピアノロール・鼻歌作曲","DCC",()=>this.OpenDccWorkspace("audio.piano-roll"));
+        yield return new("video","実写演技を取り込む","DCC",()=>this.OpenDccWorkspace("capture.performance"));
+        yield return new("ai","外部生成・履歴（Provenance）","DCC",()=>this.OpenDccWorkspace("external.generate"));
+        yield return new("flow","マルチバース分岐履歴","DCC",()=>this.OpenDccWorkspace("history.multiverse"));
+        yield return new("palette","世界観チェッカー","DCC",()=>this.OpenDccWorkspace("style.director"));
+        yield return new("cube","自動最適化レポート","DCC",()=>this.OpenDccWorkspace("optimize.report"));
         foreach(var Menu in this.Menus){
             if(Menu==this.CodeMenu&&!this.CanAnalyze){continue;}
             foreach(var Item in Menu.Children.OfType<Button>()){
