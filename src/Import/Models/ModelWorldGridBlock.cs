@@ -11,7 +11,7 @@ namespace CSharpGameEngine.Import.Models;
 internal static class ModelWorldGridBlock {
     private const string Schema="cge.world-grid/1";
     internal static InterchangeBlock?FromGltf(Material Material,IImportContext Context,string Source){
-        if(Material.Extras is not JsonObject Extras||!Extras.TryGetPropertyValue("CGE_world_grid",out var Node)){ return null; }
+        if(Material.Extras is not JsonObject Extras||!Gltf.ImportedWorldGrid.TryGetNode(Extras,out _,out var Node)){ return null; }
         try {
             if(Node is not JsonObject Grid){ throw new FormatException("grid must be an object"); }
             var Size=Grid["gridSizeMeters"]?.GetValue<float>()??throw new FormatException("gridSizeMeters is missing");

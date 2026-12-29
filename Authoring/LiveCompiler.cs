@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using AIGameEngine.Compiler;
 
 namespace AIGameEngine.Authoring;
@@ -24,7 +25,7 @@ internal sealed class CompilerSettingsException(string Message):IOException(Mess
 /// 1 つのゲームのための、常駐するコンパイラー。別のプロセスに前の状態を持たせ、変わった分だけを作り直す。
 /// 結果はメモリで受け取り、ファイルへは書かない。素材やシェーダーは扱わないので、普通のビルドが一度は要る（<see cref="BuildNeed"/>）。
 /// </summary>
-public sealed class LiveCompiler:IDisposable {
+public sealed partial class LiveCompiler:IDisposable {
     private readonly string Tool;
     private readonly LivePlatform Platform;
     private readonly GameWorkspace Workspace;
@@ -34,7 +35,7 @@ public sealed class LiveCompiler:IDisposable {
     private readonly SemaphoreSlim Turn=new(1,1);
     private readonly CancellationTokenSource Lifetime=new();
     /// <summary>1 つの頼み。返事は、番号と送った先の両方が合うときだけ渡す。</summary>
-    private sealed record Ask(int Id,Process To,TaskCompletionSource<(CompileReply,LiveAssembly?)> Answer);
+    private sealed record Ask(int Id,Process To,bool Ahead,TaskCompletionSource<(CompileReply,LiveAssembly?)> Answer);
     /// <summary>コンパイラーが返事の前に終わった。起動し直せば続けられる。</summary>
     private sealed class CompilerEndedException():IOException("コンパイラーが途中で終わりました。もう一度実行してください。");
     /// <summary><see cref="Child"/>、<see cref="Waiting"/>、<see cref="Ended"/> を守る。</summary>
@@ -45,6 +46,10 @@ public sealed class LiveCompiler:IDisposable {
     /// <summary>急がない頼みのうち、最後の番号。検査の結果は、これに合うものだけを知らせる。</summary>
     private int LastWhole;
     private bool Ended;
+    /// <summary>先回りの仕事が終わるのを、人が待っている。</summary>
+    private bool Hurried;
+    /// <summary>コンパイラーが、作った後の検査をしている。</summary>
+    private bool Checking;
     /// <summary>今のプロセスが、全体を一度は作り終えた。</summary>
     private bool Whole;
     private int Id;
@@ -129,7 +134,10 @@ public sealed class LiveCompiler:IDisposable {
             var (Reply,Built)=await Now.Answer.Task.WaitAsync(Token);
             return Describe(Reply,Built);
         }finally{
-            lock(this.Gate){this.Waiting.Remove(Now.Id);}
+            lock(this.Gate){
+                this.Waiting.Remove(Now.Id);
+                this.Rank();
+            }
         }
     }
     /// <summary>保存したときと同じ改行にする。違うと、先に作った版が、保存した後に別の中身と見なされる。</summary>
@@ -167,10 +175,14 @@ public sealed class LiveCompiler:IDisposable {
                 this.Child=Made;
                 _=Task.Run(()=>this.Read(Made));
             }
-            var Now=new Ask(++this.Id,this.Child!,new(TaskCreationOptions.RunContinuationsAsynchronously));
+            var Now=new Ask(++this.Id,this.Child!,Request.Ahead,new(TaskCreationOptions.RunContinuationsAsynchronously));
             if(Stamp!=null){this.Stamps[Now.Id]=Stamp;}
             if(!Request.Quick){this.LastWhole=Now.Id;}
             this.Waiting[Now.Id]=Now;
+            this.Checking=false;
+            // 待っていた人の頼みが来た。この後は、頼みそのものが急ぐかを表す。
+            if(!Request.Ahead){this.Hurried=false;}
+            this.Rank();
             // 相手が読むのを待つことがあるので、呼び出し側の画面のスレッドでは書かない。前の頼みを送り終えてから送る。
             this.Sending=this.Sending.ContinueWith(_=>this.Send(Now,Request with {Id=Now.Id}),CancellationToken.None,TaskContinuationOptions.None,TaskScheduler.Default);
             return Now;
@@ -212,6 +224,11 @@ public sealed class LiveCompiler:IDisposable {
                         foreach(var Old in this.Stamps.Keys.Where(Key=>Key<Reply.Id).ToArray()){this.Stamps.Remove(Old);}
                     }
                     if(this.Child==From&&Reply.Stage==CompileStage.Built&&Reply.Succeeded){this.Whole=true;}
+                    // 次の頼みを送った後に届いた、前の版の知らせでは変えない。
+                    if(Newest&&Reply.Stage==CompileStage.Checking){
+                        this.Checking=true;
+                        this.Rank();
+                    }
                 }
                 switch(Reply.Stage){
                     case CompileStage.Built:Now?.Answer.TrySetResult((Reply,Reply.Succeeded?Assemble(Blobs):null));break;
@@ -237,18 +254,28 @@ public sealed class LiveCompiler:IDisposable {
     }
     private static LiveAssembly Assemble(byte[][] Blobs)=>new(Blobs[0],Blobs[1],Blobs.Length>2?new(Blobs[2],Blobs[3],Blobs[4]):null);
     internal const string TypesFailure="部品の既定値を読めませんでした。部品のコンストラクターか初期値に、終わらない処理があります。詳細の欄は、前の一覧のままです。";
-    /// <summary>先回りの仕事を、人が待ち始めた。低くした優先度を戻す。</summary>
-    internal void Hurry(){
+    /// <summary>先回りの仕事を、人が待ち始めた。その人の頼みが来るまで、優先度を下げない。</summary>
+    public void Hurry(){
         lock(this.Gate){
-            try{if(this.Child is {HasExited:false} Now){Now.PriorityClass=ProcessPriorityClass.Normal;}}
-            catch(Exception Error)when(Error is InvalidOperationException or System.ComponentModel.Win32Exception){Trace.WriteLine(Error.Message);}
+            this.Hurried=true;
+            this.Rank();
         }
+    }
+    /// <summary>
+    /// 人が待つ間は普通の優先度にし、先回りと裏の検査では編集とゲームの表示を優先する。<see cref="Gate"/> の中で呼ぶ。
+    /// コンパイラー自身には決めさせない。低いままコアが混むと、次の頼みを読むことも遅れ、自分では戻せない。
+    /// </summary>
+    private void Rank(){
+        var Level=ProcessPriorityClass.Normal;
+        if(!this.Hurried&&this.Waiting.Values.All(static Item=>Item.Ahead)&&(this.Checking||this.Waiting.Count>0)){Level=ProcessPriorityClass.BelowNormal;}
+        try{if(this.Child is {HasExited:false} Now){Now.PriorityClass=Level;}}
+        catch(Exception Error)when(Error is InvalidOperationException or System.ComponentModel.Win32Exception){Trace.WriteLine(Error.Message);}
     }
     /// <summary><see cref="Gate"/> の中で呼ぶ。</summary>
     private void Stop(){
         if(this.Child is not { } Old){return;}
         this.Child=null;
-        this.Whole=false;
+        (this.Whole,this.Checking)=(false,false);
         try{if(!Old.HasExited){Old.Kill();}}
         catch(Exception Error)when(Error is InvalidOperationException or System.ComponentModel.Win32Exception){Trace.WriteLine(Error.Message);}
         Old.Dispose();
@@ -269,6 +296,12 @@ public sealed class LiveCompiler:IDisposable {
         var Folder="live";
         if(Platform==LivePlatform.Browser){Folder="live-browser";}
         return Path.Combine(Directory.CreateDirectory(Path.Combine(Game,".cge",Folder)).FullName,"compiler.key");
+    }
+    /// <summary>普通のビルドがコンパイラーへ渡す引数のファイル。1 行に 1 つ。</summary>
+    internal async Task<string> Arguments(CancellationToken Token){
+        var (Lines,Mark,Key)=await this.Kept(Token);
+        if(Key!=null){await this.Capture(Lines,Mark,Key,Token);}
+        return Lines;
     }
     /// <summary>取り出してある引数のファイルと、その印。取り直すなら、<c>Key</c> に新しい印の中身が入る。</summary>
     private async Task<(string Lines,string Mark,string? Key)> Kept(CancellationToken Token){
@@ -345,6 +378,19 @@ public sealed class LiveCompiler:IDisposable {
     private bool ChoosesSources()=>Directory.EnumerateFiles(this.Game).Where(IsSetting).Concat(BuildFreshness.ParentSettings(this.Game))
         .Concat(new BuildFreshness(this.Workspace,this.Name,this.Platform).Taken().Where(IsSetting)).Select(File.ReadAllText)
         .Any(Text=>Text.Contains("<Compile ",StringComparison.OrdinalIgnoreCase)||Text.Contains("DefaultItem",StringComparison.OrdinalIgnoreCase)||Text.Contains("DefaultCompileItems",StringComparison.OrdinalIgnoreCase));
+    /// <summary>作者の設定が、シーンのフォルダーから自分でファイルを選んでいるかもしれない。</summary>
+    private bool TakesFromScenes()=>Directory.EnumerateFiles(this.Game).Where(IsSetting).Concat(BuildFreshness.ParentSettings(this.Game))
+        .Concat(new BuildFreshness(this.Workspace,this.Name,this.Platform).Taken().Where(IsSetting)).Where(File=>!this.OfEngine(File))
+        .Any(static File=>ScenePattern().IsMatch(System.IO.File.ReadAllText(File)));
+    /// <summary>シーンのフォルダーか、深さを問わない選び方を書いた設定。SceneSchema のような別の名前とは区別する。</summary>
+    [GeneratedRegex(@"\bScenes\b|\*\*",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant)]
+    private static partial Regex ScenePattern();
+    /// <summary>エンジン自身の設定。シーンのフォルダーから使うのは json だけと分かっている。</summary>
+    private bool OfEngine(string File){
+        var Inside=Path.GetRelativePath(this.EngineRoot,File).Replace('\\','/');
+        return !Inside.Contains('/')||Inside.StartsWith("build/",StringComparison.OrdinalIgnoreCase)
+            ||Inside.StartsWith("plugins/",StringComparison.OrdinalIgnoreCase)||Inside.StartsWith("src/",StringComparison.OrdinalIgnoreCase);
+    }
     /// <summary>印を読み書きする短い間だけ守る。急ぐ頼みは、ほかの頼みが印を書き直す間にも読む。</summary>
     private readonly Lock Marking=new();
     private string? Marked(string Mark){
@@ -395,7 +441,10 @@ public sealed class LiveCompiler:IDisposable {
         Text.AppendLine(this.Tool);
         if(this.Platform==LivePlatform.Browser){Text.AppendLine(string.Join(' ',GameWorkspace.BrowserLiveSettings));}
         foreach(var Version in SdkVersions()){Text.AppendLine(Version);}
-        foreach(var Folder in new[]{"Scenes","Assets","Plugins"}){Names(Path.Combine(this.Game,Folder),_=>true);}
+        foreach(var Folder in new[]{"Assets","Plugins"}){Names(Path.Combine(this.Game,Folder),_=>true);}
+        // エンジンの設定が使うのは json だけ。ほかの道具が隣に置く控えや一時ファイルでは、取り直さない。
+        var AllScenes=this.TakesFromScenes();
+        Names(Path.Combine(this.Game,"Scenes"),File=>AllScenes||File.EndsWith(".json",StringComparison.OrdinalIgnoreCase));
         if(TemplateAssets.SourceDirectory(this.Game) is { } Shared){Names(Path.Combine(Shared,"Assets"),_=>true);}
         Contents(Directory.EnumerateFiles(this.Game).Where(IsSetting));
         Contents(BuildFreshness.ParentSettings(this.Game));

@@ -14,7 +14,10 @@ public readonly record struct RenderMaterialArtifactDefinition(
     AssetArtifactReference EmissiveTexture,StageWorldGrid?WorldGrid=null);
 
 public sealed class RenderTextureResource {
-    private readonly byte[]PixelsStorage;
+    /// <summary>元の絵。描画器へ送って手放した後（<see cref="ReleasePixels"/>）は null。</summary>
+    private byte[]?PixelsStorage;
+    /// <summary>元の絵を、置いてあるファイルなどから作り直す方法。無ければ、元の絵を手放さない。</summary>
+    private Func<RenderTextureResource?>?Reload;
 
     internal RenderTextureResource(Hash256 ContentHash,int Width,int Height,byte[]Pixels,TextureOutputData?Prepared=null){
         this.ImportedMipChain=Prepared is null?null:RenderTextureMipChain.FromImported(Prepared);
@@ -74,11 +77,38 @@ public sealed class RenderTextureResource {
     }
     /// <summary>描画器が描き込む画像か（<see cref="CreateRenderTarget"/>）。</summary>
     public bool IsRenderTarget { get;private init; }
-    private readonly RenderTextureMipChain?ImportedMipChain;
+    private RenderTextureMipChain?ImportedMipChain;
+    /// <summary>元の絵を作り直す方法を持たせる。描画器が送り終えた後に元の絵を手放し、次に要るときだけ作り直すようになる。</summary>
+    public void SetReload(Func<RenderTextureResource?>Reload){
+        ArgumentNullException.ThrowIfNull(Reload);
+        if(this.IsDynamic){ throw new InvalidOperationException("A dynamic texture has no file to be read again."); }
+        this.Reload=Reload;
+    }
+    /// <summary>元の絵を手放す。作り直す方法（<see cref="SetReload"/>）が無ければ何もしない。</summary>
+    public void ReleasePixels(){
+        if(this.Reload is null){ return; }
+        this.PixelsStorage=null;
+        this.ImportedMipChain=null;
+    }
+    private byte[]RequirePixels(){
+        if(this.PixelsStorage is{ }Known){ return Known; }
+        var Again=this.Reload!();
+        if(Again?.PixelsStorage is not{ }Pixels||Again.Width!=this.Width||Again.Height!=this.Height||Again.IsHalf!=this.IsHalf){
+            throw new InvalidDataException($"The {this.Width}x{this.Height} texture could not be read again: its file is missing or was replaced by a different image.");
+        }
+        this.ImportedMipChain=Again.ImportedMipChain;
+        return this.PixelsStorage=Pixels;
+    }
     /// <summary>書き換えられる画像か（<see cref="CreateDynamic"/>）。</summary>
     public bool IsDynamic { get; }
     /// <summary>描画器が使うミップの鎖。取り込みで作った鎖か、書き換えられる画像なら今の中身の段 0 だけ。どちらでもなければ null（描画器が作る）。</summary>
-    public RenderTextureMipChain?PreparedMipChain=>this.IsDynamic?RenderTextureMipChain.TopLevelOnly(this):this.ImportedMipChain;
+    public RenderTextureMipChain?PreparedMipChain {
+        get {
+            if(this.IsDynamic){ return RenderTextureMipChain.TopLevelOnly(this); }
+            _=this.RequirePixels();
+            return this.ImportedMipChain;
+        }
+    }
     public RenderTextureColorSpace?PreparedColorSpace { get; }
     /// <summary>書き換えられる画像の、(X, Y) から幅 × 高さの RGBA8 を書く。</summary>
     internal void WriteRegion(int X,int Y,int RegionWidth,int RegionHeight,ReadOnlySpan<byte>Rgba8){
@@ -86,31 +116,32 @@ public sealed class RenderTextureResource {
         if(X<0||Y<0||RegionWidth<1||RegionHeight<1||X+RegionWidth>this.Width||Y+RegionHeight>this.Height){ throw new ArgumentOutOfRangeException(nameof(X),"The region must lie inside the texture."); }
         if(Rgba8.Length!=checked(RegionWidth*RegionHeight*4)){ throw new ArgumentException("The RGBA8 byte length does not match the region.",nameof(Rgba8)); }
         for(var Row=0;Row<RegionHeight;Row++){
-            Rgba8.Slice(Row*RegionWidth*4,RegionWidth*4).CopyTo(this.PixelsStorage.AsSpan(((Y+Row)*this.Width+X)*4));
+            Rgba8.Slice(Row*RegionWidth*4,RegionWidth*4).CopyTo(this.RequirePixels().AsSpan(((Y+Row)*this.Width+X)*4));
         }
     }
     public Hash256 ContentHash { get; }
     public int Width { get; }
     public int Height { get; }
-    public ReadOnlySpan<byte>Pixels=>this.PixelsStorage;
+    public ReadOnlySpan<byte>Pixels=>this.RequirePixels();
 
     internal Vector4 Sample(float U,float V){
         float ClampedU=Math.Clamp(U,0f,1f);
         float ClampedV=Math.Clamp(V,0f,1f);
         int X=Math.Min(this.Width-1,(int)(ClampedU*this.Width));
         int Y=Math.Min(this.Height-1,(int)(ClampedV*this.Height));
+        var Stored=this.RequirePixels();
         if(this.IsHalf){
-            var Pixel=this.PixelsStorage.AsSpan((Y*this.Width+X)*8);
+            var Pixel=Stored.AsSpan((Y*this.Width+X)*8);
             return new Vector4((float)BinaryPrimitives.ReadHalfLittleEndian(Pixel),(float)BinaryPrimitives.ReadHalfLittleEndian(Pixel[2..]),
                 (float)BinaryPrimitives.ReadHalfLittleEndian(Pixel[4..]),(float)BinaryPrimitives.ReadHalfLittleEndian(Pixel[6..]));
         }
         int Offset=(Y*this.Width+X)*4;
         const float Scale=1f/255f;
         return new Vector4(
-            this.PixelsStorage[Offset]*Scale,
-            this.PixelsStorage[Offset+1]*Scale,
-            this.PixelsStorage[Offset+2]*Scale,
-            this.PixelsStorage[Offset+3]*Scale);
+            Stored[Offset]*Scale,
+            Stored[Offset+1]*Scale,
+            Stored[Offset+2]*Scale,
+            Stored[Offset+3]*Scale);
     }
 }
 
@@ -170,22 +201,31 @@ public static class RenderArtifactCodec {
 
     public static RenderTextureResource CreateProceduralTexture(
         int Width,int Height,ReadOnlySpan<byte>Rgba8Pixels){
-        byte[]Payload=CreateTexturePayload(Width,Height,Rgba8Pixels);
+        // 大きな画像では、頭とつないだ写しを作るだけで数百 MB になる。頭と画素を順に数えて、同じ値を求める。
+        ValidateTexture(Width,Height,Rgba8Pixels);
+        Span<byte>Header=stackalloc byte[TextureHeaderSize];
+        WriteTextureHeader(Header,Width,Height);
+        using var Hash=System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        Hash.AppendData(Header);
+        Hash.AppendData(Rgba8Pixels);
         return new RenderTextureResource(
-            Hash256.Compute(Payload),Width,Height,Rgba8Pixels.ToArray());
+            Hash256.FromBytes(Hash.GetHashAndReset()),Width,Height,Rgba8Pixels.ToArray());
     }
 
     private static byte[]CreateTexturePayload(
         int Width,int Height,ReadOnlySpan<byte>Rgba8Pixels){
         ValidateTexture(Width,Height,Rgba8Pixels);
         byte[]Payload=new byte[checked(TextureHeaderSize+Rgba8Pixels.Length)];
-        BinaryPrimitives.WriteUInt32LittleEndian(Payload.AsSpan(0,4),TextureMagic);
-        BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(4,2),SchemaVersion);
-        BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(6,2),Rgba8UnormFormat);
-        BinaryPrimitives.WriteUInt32LittleEndian(Payload.AsSpan(8,4),(uint)Width);
-        BinaryPrimitives.WriteUInt32LittleEndian(Payload.AsSpan(12,4),(uint)Height);
+        WriteTextureHeader(Payload,Width,Height);
         Rgba8Pixels.CopyTo(Payload.AsSpan(TextureHeaderSize));
         return Payload;
+    }
+    private static void WriteTextureHeader(Span<byte>Target,int Width,int Height){
+        BinaryPrimitives.WriteUInt32LittleEndian(Target[..4],TextureMagic);
+        BinaryPrimitives.WriteUInt16LittleEndian(Target[4..],SchemaVersion);
+        BinaryPrimitives.WriteUInt16LittleEndian(Target[6..],Rgba8UnormFormat);
+        BinaryPrimitives.WriteUInt32LittleEndian(Target[8..],(uint)Width);
+        BinaryPrimitives.WriteUInt32LittleEndian(Target[12..],(uint)Height);
     }
 
     public static byte[]CreateMaterialEnvelope(

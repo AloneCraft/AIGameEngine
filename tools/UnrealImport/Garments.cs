@@ -11,6 +11,8 @@ namespace AIGameEngine.UnrealImport;
 /// </summary>
 internal static class Garments{
     internal const string Extension=".cloth.json";
+    /// <summary>描かない印の付いた部分の形を書いたファイル。</summary>
+    internal const string HiddenExtension=".hidden.json";
     /// <summary>布になる区分 1 つ。</summary>
     /// <param name="Slot">UE の材質の番号。</param>
     internal readonly record struct Sheet(string Asset,int Slot);
@@ -142,14 +144,14 @@ internal static class Garments{
     private static GarmentSettings Settings(Values Values){
         var Result=new GarmentSettings{
             Edge=Values.Range("EdgeStiffnessWeighted",1).Low,Bend=Values.Range("BendingStiffnessWeighted",1).Low,Area=Values.Range("AreaStiffnessWeighted",1).Low,TetherScale=Values.Range("TetherScale",1).Low,
-            Damping=Values.Number("DampingCoefficient",0.01f),LocalDamping=Math.Clamp(Values.Number("LocalDampingCoefficient",0f),0f,1f),Drag=Values.Range("Drag",0.035f).Low,Lift=Values.Range("Lift",0.035f).Low,Gravity=Values.Number("GravityScale",1),
+            Damping=Values.Number("DampingCoefficient",0.01f),LocalDamping=Math.Clamp(Values.Number("LocalDampingCoefficient",0f),0f,1f),Drag=Values.Range("Drag",0.035f).Low,Lift=Values.Range("Lift",0.035f).Low,PullScale=Values.Number("GravityScale",1),
             Thickness=Values.Number("CollisionThickness",1)*0.01f,Friction=Math.Clamp(Values.Number("FrictionCoefficient",0.8f),0f,1f),
             LinearLag=Math.Clamp(Values.Vector("LinearVelocityScale",0.75f),0f,1f),AngularLag=Math.Clamp(Values.Number("AngularVelocityScale",0.75f),0f,1f),
             Iterations=Math.Clamp((int)Values.Number("IterationCount",1),1,16)*Math.Clamp((int)Values.Number("SubdivisionCount",1),1,8),
         };
         if(Values.Range("TetherStiffness",1).Low<=0f){ Result.TetherScale=0f; }
         if(Values.Flag("bUseSelfCollisions")){ Result.SelfThickness=Values.Number("SelfCollisionThickness",2)*0.01f; }
-        if(Values.Flag("bUseGravityOverride")){ Result.Gravity=Values.Number("Gravity.Z",-980.665f)/-980.665f; }
+        if(Values.Flag("bUseGravityOverride")){ Result.PullScale=Values.Number("Gravity.Z",-980.665f)/-980.665f; }
         return Result;
     }
     private static GarmentCollider Collider(JsonElement Shape,int Joint){
@@ -199,8 +201,8 @@ internal static class Garments{
         }
         return new[]{ OnEdge(Point,A,B),OnEdge(Point,B,C),OnEdge(Point,C,A) }.MinBy(Near=>Vector3.DistanceSquared(Near,Point));
     }
-    /// <summary>体の形（glb）から、布になる三角形を抜く。何も残らない部分には、見えないほど小さな三角形を 1 枚残し、材質の順番を変えない。</summary>
-    /// <param name="Cloth"><c>.cloth.json</c> の中身。</param>
+    /// <summary>体の形（glb）から、布になる三角形や、描かない三角形を抜く。何も残らない部分には、見えないほど小さな三角形を 1 枚残し、材質の順番を変えない。</summary>
+    /// <param name="Cloth"><c>.cloth.json</c> か <c>.hidden.json</c> の中身。</param>
     internal static byte[] Strip(byte[] Bytes,byte[] Cloth){
         using var Document=JsonDocument.Parse(Cloth);
         var Gone=new HashSet<(Key,Key,Key)>();
@@ -257,7 +259,7 @@ internal static class Garments{
             Root["accessors"]![(int)Primitive["indices"]!]!["count"]=Kept;
         }
         // 見つからない三角形があると、布と体の形が二重に描かれる。
-        if(Removed<Gone.Count){ throw new InvalidDataException($"体の形から抜けなかった布の三角形が {Gone.Count-Removed} 枚あります"); }
+        if(Removed<Gone.Count){ throw new InvalidDataException($"体の形から抜けなかった三角形が {Gone.Count-Removed} 枚あります"); }
         return Pack(Bytes,Root,Data);
     }
     private static byte[] Pack(byte[] Bytes,JsonObject Root,byte[] Data){

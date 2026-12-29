@@ -32,6 +32,10 @@
     <Content Include="CaptureCompilation.targets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <!-- ブラウザー版 Studio へ渡す束に入れる。コンパイラー自身は使わない。 -->
+    <ProjectReference Include="../BrowserLiveUpdate/BrowserLiveUpdate.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="GameCompilerのテスト" />
   </ItemGroup>
 </Project>

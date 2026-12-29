@@ -24,6 +24,8 @@ public readonly record struct VirtualShadowMapPage(VirtualShadowPageKey Key,int 
 /// <item>物を包む箱（世界に固定した位置）が <see cref="MovementToleranceMeters"/> を超えて動いたら、前と今の箱に重なるページを古くする。形が変わる物（骨のあるメッシュ）は毎フレーム。</item>
 /// <item>要求されたページは、選んだ段の 3 段上（粗いページ）も一緒に要求したことにする。作る順は粗い段から。1 フレームに作るのは <c>RenderBudget</c> まで。
 /// 要求のうち作れていない（無いか古い）ページが半分を超えるときは、上限を外して 1 フレームで作る。</item>
+/// <item>影をぼかすときは、画素の周り <c>FilterRadius</c> の深度も読む。画面の端や物の縁では、その場所を見ている画素が無く、要求も来ない。
+/// そこで、1 ページがその幅以上になる段（<see cref="BorderLevel"/>）で、隣のページも要求したことにする。</item>
 /// <item>置き場の割り当ては <see cref="PageSlotAllocator"/>（1 ページ 1 枠、使っていないのが最も古いページから追い出す）。</item>
 /// </list>
 /// </summary>
@@ -56,6 +58,7 @@ public sealed class VirtualShadowMapPlanner {
     private readonly List<ulong>Sorted=[];
     private readonly List<ulong>Wanted=[];
     private readonly HashSet<ulong>Rendered=[];
+    private readonly HashSet<ulong>Bordered=[];
     private readonly List<int>WrittenEntries=[];
     private readonly List<VirtualShadowMapPage>Pages=[];
     private readonly List<PageAllocation>Allocations=[];
@@ -112,6 +115,12 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     public static float LevelWidthMeters(int Level)=>8f*MathF.ScaleB(1f,Level);
     /// <summary>段 L の 1 ページの幅（メートル）。</summary>
     public static float PageWidthMeters(int Level)=>LevelWidthMeters(Level)/PagesPerAxis;
+    /// <summary>段 <paramref name="Level"/> の画素が、周り <paramref name="FilterRadius"/> メートルを読むときに頼る段。粗いページの段以上で、1 ページがその幅以上になる、最も細かい段。</summary>
+    public static int BorderLevel(int Level,float FilterRadius){
+        var Result=Math.Min(Level+CoarseRequestLevels,LevelCount-1);
+        while(Result<LevelCount-1&&PageWidthMeters(Result)<FilterRadius){ Result++; }
+        return Result;
+    }
     /// <summary>段 L の深度の範囲（メートル）。段の幅の 2 倍、4,096 m 以上。</summary>
     public static float DepthRangeMeters(int Level)=>MathF.Max(4096f,2f*LevelWidthMeters(Level));
     /// <summary>当フレームで使えるページ表。未割当と更新待ちは 0。段ごとに 128×128、窓の左上から行優先。</summary>
@@ -163,10 +172,12 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     /// <param name="Requests">画面から要求されたページ。</param>
     /// <param name="PhysicalPages">置き場の数（1〜<see cref="MaximumPhysicalPages"/>）。変わったら全部を捨てる。</param>
     /// <param name="RenderBudget">1 フレームに作るページの上限。</param>
-    public void Plan(VirtualShadowAnchor Anchor,Vector3 CameraPosition,Vector3 TowardLight,ReadOnlySpan<VirtualShadowBounds>Objects,ReadOnlySpan<VirtualShadowPageKey>Requests,int PhysicalPages,int RenderBudget=DefaultRenderBudget){
+    /// <param name="FilterRadius">影をぼかすために、画素の周りの深度を読む幅（メートル）。0 ならぼかさない。</param>
+    public void Plan(VirtualShadowAnchor Anchor,Vector3 CameraPosition,Vector3 TowardLight,ReadOnlySpan<VirtualShadowBounds>Objects,ReadOnlySpan<VirtualShadowPageKey>Requests,int PhysicalPages,int RenderBudget=DefaultRenderBudget,float FilterRadius=0f){
         ArgumentOutOfRangeException.ThrowIfLessThan(PhysicalPages,1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(PhysicalPages,MaximumPhysicalPages);
         ArgumentOutOfRangeException.ThrowIfNegative(RenderBudget);
+        if(!(FilterRadius>=0f&&float.IsFinite(FilterRadius))){ throw new ArgumentOutOfRangeException(nameof(FilterRadius)); }
         if(!Finite(CameraPosition)||!Finite(TowardLight)||!Finite(Anchor.DrawingOriginOffset)||TowardLight.LengthSquared()<1e-12f){
             throw new ArgumentException("A finite camera, anchor and nonzero light direction are required.");
         }
@@ -204,6 +215,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         Invalidated+=this.InvalidateMoved(Anchor,Objects);
         // 要求を、粗いページも足して重複を除き、粗い段から並べる。
         this.Sorted.Clear();
+        this.Bordered.Clear();
         foreach(var Key in Requests){
             if((uint)Key.Level>=LevelCount){ continue; }
             if(this.TableIndex(Key)>=0){ this.Sorted.Add(SortKey(Key)); }
@@ -213,6 +225,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
                 var Parent=new VirtualShadowPageKey(Coarse,Key.X>>Shift,Key.Y>>Shift);
                 if(this.TableIndex(Parent)>=0){ this.Sorted.Add(SortKey(Parent)); }
             }
+            if(FilterRadius>0f){ this.RequestBorder(Key,FilterRadius); }
         }
         this.Sorted.Sort();
         this.Wanted.Clear();
@@ -257,6 +270,19 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
             if(!this.Rendered.Contains(Packed)){ Reused++; }
         }
         this.Statistics=new(Keys.Length,Resident,this.Pages.Count,Reused,Keys.Length-Resident,Invalidated);
+    }
+    /// <summary>ページ <paramref name="Key"/> の中のどこからでも <paramref name="FilterRadius"/> メートル先まで読めるように、<see cref="BorderLevel"/> の段のページと周りの 8 ページを足す。</summary>
+    private void RequestBorder(VirtualShadowPageKey Key,float FilterRadius){
+        var Level=BorderLevel(Key.Level,FilterRadius);
+        var Shift=Level-Key.Level;
+        var Center=new VirtualShadowPageKey(Level,Key.X>>Shift,Key.Y>>Shift);
+        if(!this.Bordered.Add(Pack(Center))){ return; }
+        for(var Y=-1;Y<=1;Y++){
+            for(var X=-1;X<=1;X++){
+                var Page=Center with { X=Center.X+X,Y=Center.Y+Y };
+                if(this.TableIndex(Page)>=0){ this.Sorted.Add(SortKey(Page)); }
+            }
+        }
     }
     /// <summary>描画空間の位置を、区画の角からの光の座標へ写す。</summary>
     private Vector3 ToLight(Vector3 Position,VirtualShadowAnchor Anchor)=>Vector3.TransformNormal(Position+Anchor.DrawingOriginOffset,this.Rotation);

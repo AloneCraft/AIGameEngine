@@ -69,6 +69,21 @@ internal sealed partial class Part{
         if(!Row.TryGetProperty("instances",out var Items)){ return null; }
         return [.. Items.EnumerateArray().Select(Place.Read)];
     }
+    /// <summary>並べた形の、部品から見た置き方。大きさが 0 の軸を持つ物は、書き出しの向きが失われているので、元の行列から作り直す。</summary>
+    internal Place[] Spots(){
+        if(this.Instances is not { } Known){ return []; }
+        var Written=new Dictionary<int,string>();
+        foreach(var (Index,Text) in this.Taken.SelectMany(static Item=>Item.Rows("PerInstanceSMData"))){ Written[Index]=Text; }
+        return [.. Known.Select((Item,Index)=>{
+            if(Item.Sx*Item.Sy*Item.Sz!=0||!Written.TryGetValue(Index,out var Text)){ return Item.RelativeTo(this.World); }
+            var Rows=UnrealText.Struct(UnrealText.Struct(Text).GetValueOrDefault("Transform"));
+            double[] Row(string Name){
+                var Values=UnrealText.Struct(Rows.GetValueOrDefault(Name));
+                return [UnrealText.Number(Values.GetValueOrDefault("X"),0),UnrealText.Number(Values.GetValueOrDefault("Y"),0),UnrealText.Number(Values.GetValueOrDefault("Z"),0)];
+            }
+            return Place.FromRows(Row("XPlane"),Row("YPlane"),Row("ZPlane"),Row("WPlane"));
+        })];
+    }
     private static JsonElement? Element(JsonElement Row,string Name){
         if(Row.TryGetProperty(Name,out var Found)){ return Found.Clone(); }
         return null;
@@ -83,6 +98,15 @@ internal sealed partial class Part{
         foreach(var Object in this.Taken){ this.Apply(Object); }
         this.MayMove|=Parent.MayMove;
         this.MayLimp|=Parent.MayLimp;
+    }
+    /// <summary>
+    /// 物の根の部品。ほかの物にくっ付けた物では、根の親はくっ付けた先の部品で、名前が自分の部品と同じことがある。
+    /// どれが根かは、UE の書き出しに書いてある。書いていない物だけ、親の名前で見分ける。
+    /// </summary>
+    internal static Part? RootOf(List<Part> Parts,UnrealObject? Values){
+        if(Values?.Get("RootComponent") is { } Known&&Parts.Find(Item=>Item.Name==Known.Trim('"')) is { } Written){ return Written; }
+        var Names=Parts.Select(static Item=>Item.Name).ToHashSet(StringComparer.Ordinal);
+        return Parts.Find(Item=>Item.Parent is null||!Names.Contains(Item.Parent));
     }
     /// <summary>歩く体なら、根と見た目の部品に印を付ける。UE の Character は、カプセルの寸法と当たりの既定が、ただのカプセルと違う。</summary>
     internal static void MarkWalker(Part? Movement,Part Root,IEnumerable<Part> Parts){

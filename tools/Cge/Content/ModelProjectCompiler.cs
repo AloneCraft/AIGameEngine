@@ -121,6 +121,7 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
             },new FileInfo(FullSource) is{ Exists:true }Info?Info.Length:0));
         }
         var Result=await new ModelContentCompiler(Store,Path.Combine(Cache,"model-state-"+OutputIdentity+".json"),IndexPath).CompileAsync(Inputs,CancellationToken);
+        if(Result.Succeeded){ ModelCacheCleanup.Remove(Cache,this.ContentDirectory,Previous,DateTime.UtcNow); }
         return Result with {Diagnostics=[..Diagnostics.SelectMany(static Notes=>Notes),..Result.Diagnostics]};
     }
 }

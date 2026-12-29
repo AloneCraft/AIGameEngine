@@ -1,11 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.InteropServices;
 using Java.Nio;
 
 namespace Android.Opengl {
     internal static unsafe partial class Es {
-        [DllImport(Library)]internal static extern void glTexImage3D(int Target,int Level,int Inner,int Width,int Height,int Depth,int Border,int Format,int Type,void*Data);
-        [DllImport(Library)]internal static extern void glTexSubImage3D(int Target,int Level,int X,int Y,int Z,int Width,int Height,int Depth,int Format,int Type,nint Offset);
+        internal static void glTexImage3D(int Target,int Level,int Inner,int Width,int Height,int Depth,int Border,int Format,int Type,void*Data)=>((delegate* unmanaged<int,int,int,int,int,int,int,int,int,void*,void>)At())(Target,Level,Inner,Width,Height,Depth,Border,Format,Type,Data);
+        internal static void glTexSubImage3D(int Target,int Level,int X,int Y,int Z,int Width,int Height,int Depth,int Format,int Type,nint Offset)=>((delegate* unmanaged<int,int,int,int,int,int,int,int,int,int,nint,void>)At())(Target,Level,X,Y,Z,Width,Height,Depth,Format,Type,Offset);
     }
     /// <summary>立体の画像の呼び口。</summary>
     [SuppressMessage("Style","IDE1006",Justification="Android の名前に合わせる。")]

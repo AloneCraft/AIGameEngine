@@ -297,6 +297,8 @@ public sealed partial class GameWorkspace {
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Dir,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
         // コンパイラーだけは常駐させる。2 回目からのコンパイルが 4 分の 1 ほどの時間になる。解析器の dll は写しを読むので、つかまない。
+        // 実測に合わせた最適化のやり直しは、数回しかコンパイルしないうちは、かえって CPU を使う。編集中のコンパイラーと同じく切る。
+        Info.Environment.TryAdd("DOTNET_TieredPGO","0");
         // MSBuild は常駐させない。タスクの dll をつかみ、出力の終わりも待てなくなる。
         foreach(var Arg in new[]{Target=="Browser"?"publish":"build",Name+".csproj","-nodeReuse:false","--nologo","--tl:off"}){Info.ArgumentList.Add(Arg);}
         if(Live){

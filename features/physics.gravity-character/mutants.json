@@ -325,5 +325,25 @@
     "caughtBy": [
       "course"
     ]
+  },
+  {
+    "id": "system-sine",
+    "breaks": "歩く向きと体の向きを、OS の数学ライブラリーの正弦と余弦で求める",
+    "file": "src/Runtime/Character/PlayerCamera.cs",
+    "find": "return LogicalMath.TrySinCos(Half,out var Sin,out var Cos)?(Sin,Cos):throw new OverflowException();",
+    "replace": "return Half.TryToSingle(out var Angle)?(LogicalScalar.FromSingle(MathF.Sin(Angle)),LogicalScalar.FromSingle(MathF.Cos(Angle))):throw new OverflowException();",
+    "caughtBy": [
+      "flat"
+    ]
+  },
+  {
+    "id": "system-arccosine",
+    "breaks": "アニメーションの向きを、OS の数学ライブラリーの逆余弦で求める",
+    "file": "src/Runtime/Character/LocomotionObserver.cs",
+    "find": "return LogicalMath.TryAtan2(LogicalScalar.FromSingle(Right),LogicalScalar.FromSingle(Forward),out var Angle)&&(Angle*180/LogicalMath.Pi).TryToSingle(out var Degrees)?Degrees:0f;",
+    "replace": "return (Right<0f?-1f:1f)*MathF.Acos(Math.Clamp(Forward,-1f,1f))*180f/MathF.PI;",
+    "caughtBy": [
+      "flat"
+    ]
   }
 ]

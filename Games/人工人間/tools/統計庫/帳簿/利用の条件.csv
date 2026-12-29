@@ -1,0 +1,13 @@
+調査,条件,出典の書き方,確かめ方,注意
+国連の世界人口推計2024年版,CC BY 3.0 IGO,"United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition.",国連の報告書「結果のまとめ」と「方法」の文。データのファイルそのものの条件は公式のページを人が開いて確かめる,出典を書けば使える
+マディソン・プロジェクト2023年版,CC BY 4.0,"Bolt, Jutta and Jan Luiten van Zanden (2024). Maddison style estimates of the evolution of the world economy: A new 2023 update.",置き場（DataverseNL）の応答,12か国より少ない国を使う時と、図にする時は、元の論文も書く
+クリオインフラ,CC BY-SA 4.0,"Fink-Jensen, Jonathan (2026). Total Population. DataverseNL. https://doi.org/10.34894/HW27BU",置き場（DataverseNL）の応答,ここから作った物を公開する時は、同じ条件で公開しなければならない。公開する物には入れない
+日本統計年鑑,公共データ利用規約（第1.0版）,出典：「日本統計年鑑」（総務省統計局）,統計局のサイトの利用規約（2025年3月7日の版）を開いて確かめた,加工した時は加工したと書く
+国勢調査,公共データ利用規約（第1.0版）,出典：「国勢調査結果」（総務省統計局）,統計局のサイトの利用規約（2025年3月7日の版）を開いて確かめた,加工した時は加工したと書く
+自然地球（Natural Earth）5.1.1版,公有（パブリックドメイン）,"Made with Natural Earth.",公開元の利用条件として広く知られた内容。このファイルに付いた説明では確かめていない,なし
+コントゥールの人口の格子,CC BY（表示）,"Kontur Population: Global Population Density for 400m H3 Hexagons (2023-10-31).",検索の結果に出た配布ページ（HDX）の文。配布ページそのものは、この環境から開けない,公開する物に入れる前に、配布ページで条件を確かめる
+公開データ（COVID-19 Open Data）,出典ごとに違う,"O. Wahltinez and others (2020). COVID-19 Open-Data.",確かめていない,値の比べにだけ使い、答えには入れない
+中国の省の人と資本（ファン・レーウェンほか）,CC0 1.0,"Van Leeuwen, Bas and others (2011). Provincial Human and Physical Capital Formation in China (1920-2009). https://doi.org/10.34894/UFI6JG",置き場（DataverseNL）の応答,なし
+アメリカの州の人口（合衆国国勢調査局の年ごとの推計のまとめ）,書かれていない,"U.S. Census Bureau, annual estimates of the population, as published by the Federal Reserve Bank of St. Louis.",置き場の説明の文,元は合衆国の政府の統計。置き場そのものに利用の条件はない
+統計でみる市区町村のすがた,国勢調査と同じ公開元（e-Stat）,「統計でみる市区町村のすがた」（総務省統計局）を加工して作成,e-Stat の利用規約。この版では読み直していない,国勢調査の行と同じ扱いとする
+ウィキペディア日本語版の 4 つの記事（江戸時代の日本の人口統計、近代以前の日本の人口統計、国勢調査以前の日本の人口統計、過去の都道府県の人口一覧）,CC BY-SA 4.0（表示、同じ条件での公開）,ウィキペディア日本語版の執筆者。記事の版は「昔の県と旧国.csv」と「明治の町.csv」に書いた,ウィキペディアの記事に広く付く条件として知られた内容。記事のページの文では確かめていない,公開する物に入れる前に、同じ条件での公開が求められる範囲を確かめる

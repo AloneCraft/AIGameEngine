@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 統計庫の試験。作り物の表だけを使い、原本も保管場所も使わない。 -->
+  <PropertyGroup>
+    <AssemblyName>統計庫の試験</AssemblyName>
+    <RootNamespace>統計庫</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\統計庫.csproj" />
+    <None Include="見本\*.csv" CopyToOutputDirectory="PreserveNewest" LinkBase="見本" />
+    <None Include="..\帳簿\*.csv" CopyToOutputDirectory="PreserveNewest" LinkBase="帳簿" />
+  </ItemGroup>
+</Project>

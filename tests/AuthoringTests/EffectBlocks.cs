@@ -6,7 +6,7 @@ public sealed class EffectBlocksTest {
         while(!File.Exists(Path.Combine(Folder,"AIGameEngine.slnx"))){ Folder=Path.GetDirectoryName(Folder)!; }
         return File.ReadAllText(Path.Combine([Folder,..Parts]));
     }
-    private const string Source="""
+    private static readonly string Source="""
         using CSharpGameEngine.Effects;
         /// <summary>火花。</summary>
         [Effect(Capacity=4096)]
@@ -33,7 +33,7 @@ public sealed class EffectBlocksTest {
             public static EffectSprite Draw(in Spark Spark,in Sparks Sparks)=>new(Spark.Position,Sparks.Size.At(Spark.Age/Spark.Life),Vector3.One){ Angle=Spark.Age };
         }
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     [Fact]public void Read(){
         {

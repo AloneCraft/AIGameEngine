@@ -21,6 +21,8 @@ internal enum CompileStage {
     ReadingTypes,
     /// <summary>部品の型の一覧（<c>.cge/scene.schema.json</c>）が、この版のものになった。中身が変わったなら Succeeded が真。書かなかったときは Failure に理由がある。</summary>
     Types,
+    /// <summary>作った版を、普通のビルドと同じ検査にかけ始める。急がないので、相手がこのプロセスの優先度を下げる。</summary>
+    Checking,
     /// <summary>作った版を、普通のビルドと同じ検査にかけた結果。</summary>
     Checked,
 }

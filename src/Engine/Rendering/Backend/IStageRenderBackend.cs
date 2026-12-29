@@ -65,7 +65,7 @@ public interface IStageRenderBackend:IDisposable {
     void SetObjectTransform(int ObjectIndex,Matrix4x4 World);
     void SetSkinPalette(int MeshIndex,ReadOnlySpan<Matrix4x4>Palette);
     /// <summary>メッシュの頂点と、その追加の値。追加の値は、空なら変えない。変更するまで値を保持する。</summary>
-    void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras=default);
+    void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras=default,ReadOnlySpan<Vector3>Earlier=default,bool KeepsOrder=false);
     /// <summary>まとめて描くメッシュの置き方。変更するまで値を保持する。</summary>
     void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances,ReadOnlySpan<StageMeshPiece>Pieces);
     void SetPresentationMode(RenderPresentationMode Mode);

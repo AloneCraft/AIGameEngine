@@ -92,7 +92,7 @@ public sealed unsafe partial class StageRenderer {
         var Frame=this.FrameSlot(this.FrameIndex);
         var Light=*(Vector4*)(Frame+FrameDirectionalLightsOffset+(uint)this.DirectionalShadowIndex*DirectionalLightStride);
         this.ShadowMapPlanner.Plan(this.ShadowAnchor,this.CurrentCameraPosition,new Vector3(Light.X,Light.Y,Light.Z),CollectionsMarshal.AsSpan(this.ShadowMapObjects),
-            CollectionsMarshal.AsSpan(this.ShadowMapRequests),PhysicalPages);
+            CollectionsMarshal.AsSpan(this.ShadowMapRequests),PhysicalPages,FilterRadius:Settings.SoftShadows?Settings.MaximumSoftShadowRadiusMeters:0f);
         this.ShadowMapPlannedThisFrame=true;
         this.ShadowPageLastFrameIndex=this.FrameIndex;
         this.UploadShadowPageTable();

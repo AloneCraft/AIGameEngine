@@ -52,8 +52,8 @@ public sealed class CompilerCommandLine:IDisposable {
             Assert.Equal(Text,Target.ReadText(PathName).ToString());
         }
         {
-            //UTF-8 でなければ、OS の既定の文字コードで読む。既定がない OS では Latin-1 で読む
-            var Default=CodePagesEncodingProvider.Instance.GetEncoding(0)??Encoding.Latin1;
+            //UTF-8 でなければ、OS の既定の文字コードで読む
+            var Default=CodePagesEncodingProvider.Instance.GetEncoding(0)!;
             File.WriteAllBytes(PathName,Default.GetBytes("//é表"));
             Assert.Equal(Default.GetString(Default.GetBytes("//é表")),Target.ReadText(PathName).ToString());
         }

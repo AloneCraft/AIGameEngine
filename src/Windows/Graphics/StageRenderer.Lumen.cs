@@ -41,6 +41,9 @@ public sealed unsafe partial class StageRenderer {
         &&this.EnvironmentSettings.DistanceField is not null
         &&this.Scalability.AllowsLumenGlobalIllumination
         &&this.Lumen!.IsSupported;
+    /// <summary>近くの遮りを Lumen が調べるか。調べる間は、別の遮り（StageAmbientOcclusion）を使わない。</summary>
+    private bool LumenOcclusionActive=>this.LumenActiveThisFrame&&this.EnvironmentSettings.Lumen is{ AmbientOcclusionIntensity:>0f };
+    private bool OcclusionViewFromLumen;
     /// <summary>
     /// 今フレームのLumen処理を計画し、サーフェスプリパスとカード撮影を描画して、Computeパスを記録する。
     /// シャドウマップとグローバル距離場の後、メインパスの前に実行する。

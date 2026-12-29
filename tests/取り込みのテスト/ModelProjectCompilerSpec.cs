@@ -70,5 +70,36 @@ public sealed class ModelProjectCompilerSpec:IDisposable {
             Other.Leave();
             Assert.True((await this.Compile().WaitAsync(Limit)).Succeeded);
         }
+        {
+            //使わなくなった中間ファイルを消す。記録にある物、書いたばかりの物、道具が作っていない物は残す
+            var Documents=Path.Combine(this.Folder,"obj","cge-content","ir-cache");
+            var Old=DateTime.UtcNow.AddDays(-2);
+            string Put(string PathValue,DateTime Time,string Text="x"){
+                Directory.CreateDirectory(Path.GetDirectoryName(PathValue)!);
+                File.WriteAllText(PathValue,Text);
+                File.SetLastWriteTimeUtc(PathValue,Time);
+                return PathValue;
+            }
+            string Object(char Name,DateTime Time)=>Put(Path.Combine(this.Output,"objects",new string(Name,2),new string(Name,64)+".cgea"),Time);
+            string Document(char Name)=>Put(Path.Combine(Documents,new string(Name,64)+".cgex"),Old);
+            string Work(DateTime Time){
+                var Place=Path.Combine(Documents,"workers",Guid.NewGuid().ToString("N"));
+                Put(Path.Combine(Place,"output.cgex"),Time);
+                Directory.SetLastWriteTimeUtc(Place,Time);
+                return Place;
+            }
+            var Unused=new[]{Object('a',Old),Document('a')};
+            var Abandoned=Work(Old);
+            var Working=Work(DateTime.UtcNow);
+            var Kept=new[]{Object('b',Old),Object('c',Old),Object('d',DateTime.UtcNow),Document('b'),Put(Path.Combine(this.Output,"objects","メモ.cgea"),Old)};
+            Put(Path.Combine(this.Output,"fbx.json"),Old,"{\"Address\":\""+new string('b',64)+"\"}");
+            Put(Path.Combine(this.Folder,"obj","cge-content","prepared-1","x.json"),Old,"{\"Address\":\""+new string('c',64)+"\"}");
+            Put(Path.Combine(Documents,"x.import.json"),Old,"{\"IrHash\":\""+new string('b',64)+"\"}");
+            Assert.True((await this.Compile().WaitAsync(Limit)).Succeeded);
+            Assert.DoesNotContain(Unused,File.Exists);
+            Assert.False(Directory.Exists(Abandoned));
+            Assert.All(Kept,static Item=>Assert.True(File.Exists(Item),Item));
+            Assert.True(Directory.Exists(Working));
+        }
     }
 }

@@ -17,6 +17,13 @@ public sealed class MovingShape(bool HasPieces,bool HasMoreValues=false) {
     internal StageVertexExtra[]AllExtras { get;private set; }=[];
     /// <summary>頂点ごとの、1 個ごとの値の 2～4 組目。<see cref="StageVertexExtra.More"/> で作って入れる。渡さない形では空。</summary>
     public Span<StageVertexExtra>MoreValues=>this.AllExtras.AsSpan(this.Extras.Length);
+    /// <summary>
+    /// 前のフレームの頂点の場所。頂点と同じ数を <see cref="Vertices"/> と一緒に書くと、頂点の動きもぶれになる。空なら、Entity の動きだけがぶれになる。
+    /// 粒のように頂点の順が変わる形でも使えるよう、前に渡した場所からは求めない。
+    /// </summary>
+    public Vector3[]Earlier { get;private set; }=[];
+    /// <summary><see cref="Earlier"/> を使うか。変えたら <see cref="Resize"/> の後から効く。</summary>
+    public bool HasEarlier { get;set; }
     private uint[]Indices=[];
     internal int Layout { get;private set; }
     internal int Version { get;private set; }
@@ -25,6 +32,8 @@ public sealed class MovingShape(bool HasPieces,bool HasMoreValues=false) {
         ArgumentOutOfRangeException.ThrowIfLessThan(VertexCount,1);
         if(Indices.Length==0||Indices.Length%3!=0||Array.Exists(Indices,Index=>Index>=(uint)VertexCount)){ throw new ArgumentException("A moving shape needs triangles whose corners are its vertices.",nameof(Indices)); }
         this.Vertices=new StageDynamicVertex[VertexCount];
+        this.Earlier=[];
+        if(this.HasEarlier){ this.Earlier=new Vector3[VertexCount]; }
         var ExtraCount=VertexCount;
         if(HasPieces&&HasMoreValues){ ExtraCount*=2; }
         this.AllExtras=new StageVertexExtra[ExtraCount];
@@ -37,6 +46,7 @@ public sealed class MovingShape(bool HasPieces,bool HasMoreValues=false) {
     public void Fold(int First,int Count,Vector3 Place){
         this.Vertices.AsSpan(First,Count).Fill(new(Place,Vector3.UnitZ,new Vector4(1f,0f,0f,1f),Vector2.Zero));
         this.Extras.Slice(First,Count).Fill(new(){ Color=Vector4.One });
+        if(this.Earlier.Length>0){ this.Earlier.AsSpan(First,Count).Fill(Place); }
     }
     public void Changed()=>this.Version++;
     internal StageMeshCreateInfo ToStage()=>new(){
@@ -67,7 +77,7 @@ internal struct MovingMeshBuild:ISystem {
             Mesh.Shown=Shape;
             Mesh.ShownLayout=Shape.Layout;
         }else if(Mesh.ShownVersion==Shape.Version){ return; }
-        if(Roster.SetGeneratedVertices(Entity,Shape.Vertices,Renderer,Shape.AllExtras)){ Mesh.ShownVersion=Shape.Version; }
+        if(Roster.SetGeneratedVertices(Entity,Shape.Vertices,Renderer,Shape.AllExtras,Shape.Earlier)){ Mesh.ShownVersion=Shape.Version; }
     }
 }
 /// <summary>

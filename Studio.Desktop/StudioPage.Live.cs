@@ -115,9 +115,9 @@ public sealed partial class StudioPage {
             if(Edit!=this.CodeEdits||this.Game is not { } Name||!HasRoom){return;}
             var Edited=new Dictionary<string,string>();
             if(this.HasChanges&&this.Current is { } Doc&&IsBuilt(Doc)){Edited[Doc.Path]=this.Code.Text;}
-            // 3D 画面もデスクトップ用の版を使うので、ブラウザーで動かすときも両方を作る。
-            await this.LiveFor(Name).Prepare(Edited,this.Lifetime.Token);
-            if(Edit==this.CodeEdits&&this.SelectedTarget==("Browser",false)&&this.BrowserLive is { } Browser){await Browser.Prepare(Edited,this.Lifetime.Token);}
+            // 次に動かす版を先に作る。3D 画面もデスクトップ用の版を使うので、ブラウザーで動かすときも両方を作る。
+            if(this.SelectedTarget==("Browser",false)&&this.BrowserLive is { } Browser){await Browser.Prepare(Edited,this.Lifetime.Token);}
+            if(Edit==this.CodeEdits){await this.LiveFor(Name).Prepare(Edited,this.Lifetime.Token);}
         });
     }
     /// <summary>先回りの準備は、できなくても困らない。理由は、本番のときに出る。</summary>
@@ -253,6 +253,7 @@ public sealed partial class StudioPage {
                 // 同じ番号を、ゲームが自分で返すこともある。始め直しは、その理由がありうるときだけにする。
                 var NeedsWhole=Child.ExitCode==PreparedGame.NeedsWhole&&Version.Code?.Delta!=null;
                 if(NeedsWhole||(Child.ExitCode==PreparedGame.NeverReady&&Warm)){
+                    Trace.WriteLine($"渡したゲームを始められなかったので、始め直す（番号 {Child.ExitCode}）");
                     // 別のゲームを開いた後なら、もう始めない。
                     if(this.Live?.Live!=Game.Live){return;}
                     // 作ってある版に、終わらない処理がある。準備をせずに、渡した版だけを始める。

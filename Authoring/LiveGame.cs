@@ -38,6 +38,8 @@ public sealed class LiveGame:IDisposable {
     private readonly Lock Gate=new();
     private LiveCompiler? Compiler;
     private bool Ended;
+    /// <summary>始めた普通のビルドの数。</summary>
+    private int Builds;
     /// <summary>最後の普通のビルドが失敗したときの出力と、終わった時刻。成功したら null。</summary>
     private (string Output,DateTime At)? Failure;
     /// <summary>コンパイラーを動かした回数。試験で、要らないときに動かしていないことを確かめる。</summary>
@@ -111,17 +113,19 @@ public sealed class LiveGame:IDisposable {
         if(await Task.Run(()=>this.Unchanged(Unsaved,ToRun:true),Token) is { } Same){return Same;}
         // ブラウザーのページは、dll を丸ごと受け取る。
         if(this.Platform==LivePlatform.Browser){return null;}
+        var Before=Volatile.Read(ref this.Builds);
         LiveCompiler? Active;
         lock(this.Gate){Active=this.Compiler;}
         if(Active==null||this.Built() is not { } Path){return null;}
         if(await Task.Run(()=>this.Freshness().Check(Path)==BuildNeed.Full||this.Freshness().CheckBakes().Bakes.Length>0,Token)){return null;}
         Active.Hurry();
         LiveCompilation? Made;
-        // 普通のビルドが始まると、コンパイラーは閉じられる。
+        // 使わない時間が続くと、コンパイラーは閉じられる。
         try{Made=await Active.CompileQuick(this.Edits(Unsaved),Token);}
         catch(Exception Error)when(!Token.IsCancellationRequested&&Error is ObjectDisposedException or OperationCanceledException){return null;}
         finally{this.Wait();}
-        if(Made==null){return null;}
+        // 途中で普通のビルドが始まったら、隣に置く dll や素材が替わるので、終わってから作る。
+        if(Made==null||Before!=Volatile.Read(ref this.Builds)){return null;}
         this.Compilations++;
         System.Diagnostics.Trace.WriteLine($"すぐ動かす版を作った {Made.Took.TotalMilliseconds:0} ms、違いだけ {Made.Built?.Delta!=null}");
         return new(Path,Made.Built??throw new GameBuildException(Made.Output));
@@ -129,8 +133,8 @@ public sealed class LiveGame:IDisposable {
     /// <summary>普通のビルドを行う。失敗したら <see cref="GameBuildException"/>。</summary>
     private async Task BuildFully(CancellationToken Token){
         this.Building?.Invoke();
-        // エンジンや SDK が替わることがあるので、今のコンパイラーは使い続けない。
-        this.Rest();
+        // コンパイラーは閉じない。引数はビルドの後に取り直し、エンジンや SDK が替わっていれば、コンパイラーが自分で状態を作り直す。
+        Interlocked.Increment(ref this.Builds);
         var Result=this.Platform==LivePlatform.Browser?await this.Workspace.PublishBrowserLive(this.Name,Token):await this.Workspace.Build(this.Name,Token);
         if(Result.ExitCode!=0){
             this.Failure=(Result.Output,DateTime.UtcNow);
@@ -184,8 +188,11 @@ public sealed class LiveGame:IDisposable {
             if(this.Built() is { } Path&&await Task.Run(()=>this.Freshness().Check(Path),Token)!=BuildNeed.Full){
                 this.Compilations++;
                 var Clock=System.Diagnostics.Stopwatch.StartNew();
-                await this.Start().Compile(Unsaved,Token,Ahead:true);
-                System.Diagnostics.Trace.WriteLine($"先回りで作った {Clock.ElapsedMilliseconds} ms");
+                var Made=await this.Start().Compile(Unsaved,Token,Ahead:true);
+                System.Diagnostics.Trace.WriteLine($"先回りで作った {Clock.ElapsedMilliseconds} ms（うちコンパイラー {Made.Took.TotalMilliseconds:0}）");
+                if(Made.Built==null){System.Diagnostics.Trace.WriteLine("先回りでは作れなかった "+Made.Output);}
+            }else{
+                System.Diagnostics.Trace.WriteLine($"普通のビルドが要るので、先回りでは作らない（{this.Platform}）");
             }
         }finally{
             this.Turn.Release();

@@ -11,8 +11,46 @@ namespace CSharpGameEngine.Graphics.D3D12;
 /// </summary>
 public sealed unsafe partial class StageRenderer {
     /// <summary>次のフレームで送るテクスチャ 1 枚。送り終えるまで、テクスチャは写し先の状態のまま。</summary>
-    private readonly record struct PendingTextureUpload(nint Texture,nint Staging,D3D12_PLACED_SUBRESOURCE_FOOTPRINT[]Footprints);
+    private readonly record struct PendingTextureUpload(nint Texture,nint Staging,D3D12_PLACED_SUBRESOURCE_FOOTPRINT[]Footprints,ulong Bytes);
     private readonly List<PendingTextureUpload>PendingTextureUploads=[];
+    /// <summary>一時の置き場の合計がこの大きさを超えたら、次のフレームを待たずに送る。</summary>
+    private const ulong MaximumPendingTextureBytes=256UL<<20;
+    /// <summary>試験用: フレームを待たずに送った回数。</summary>
+    internal int EarlyTextureSendCountForTesting { get;private set; }
+    /// <summary>
+    /// 材質をまとめて足すと、最初のフレームまで一時の置き場がたまり続け、画像の合計と同じ大きさのメモリを使う。決めた量を超えたら、その場で送って
+    /// 置き場を放す。GPU を待つのはこのときだけで、画像を少しずつ足す普段のゲームでは起きない。材質 1 つを作り終えた所で呼ぶ（途中で失敗したときに、
+    /// 送りを取り消せるようにするため）。
+    /// </summary>
+    private void SendTexturesWhenFull(){
+        var Total=0UL;
+        foreach(var Upload in this.PendingTextureUploads){ Total+=Upload.Bytes; }
+        if(Total<=MaximumPendingTextureBytes){ return; }
+        this.EarlyTextureSendCountForTesting++;
+        var Device=this.Device!;
+        ID3D12CommandAllocator*Allocator=null;
+        ID3D12GraphicsCommandList*List=null;
+        ID3D12Fence*Done=null;
+        try {
+            D3D12Diagnostics.EnsureSuccess(Device.Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,TerraFX.Interop.Windows.Windows.__uuidof<ID3D12CommandAllocator>(),(void**)&Allocator),"ID3D12Device::CreateCommandAllocator","sending material textures early");
+            D3D12Diagnostics.EnsureSuccess(Device.Device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,Allocator,null,TerraFX.Interop.Windows.Windows.__uuidof<ID3D12GraphicsCommandList>(),(void**)&List),"ID3D12Device::CreateCommandList","sending material textures early");
+            var Barriers=this.CopyPendingTextures(List);
+            fixed(D3D12_RESOURCE_BARRIER*PBarriers=Barriers){ List->ResourceBarrier((uint)Barriers.Length,PBarriers); }
+            D3D12Diagnostics.EnsureSuccess(List->Close(),"ID3D12GraphicsCommandList::Close","sending material textures early");
+            D3D12Diagnostics.EnsureSuccess(Device.Device->CreateFence(0,D3D12_FENCE_FLAGS.D3D12_FENCE_FLAG_NONE,TerraFX.Interop.Windows.Windows.__uuidof<ID3D12Fence>(),(void**)&Done),"ID3D12Device::CreateFence","sending material textures early");
+            var Base=(ID3D12CommandList*)List;
+            Device.CommandQueue->ExecuteCommandLists(1,&Base);
+            D3D12Diagnostics.EnsureSuccess(Device.CommandQueue->Signal(Done,1),"ID3D12CommandQueue::Signal","sending material textures early");
+            // イベントを渡さないと、この呼び出しの中で GPU が済むまで待つ。
+            D3D12Diagnostics.EnsureSuccess(Done->SetEventOnCompletion(1,HANDLE.NULL),"ID3D12Fence::SetEventOnCompletion","sending material textures early");
+            foreach(var Upload in this.PendingTextureUploads){ _=((ID3D12Resource*)Upload.Staging)->Release(); }
+            this.PendingTextureUploads.Clear();
+        } finally {
+            if(Done!=null){ _=Done->Release(); }
+            if(List!=null){ _=List->Release(); }
+            if(Allocator!=null){ _=Allocator->Release(); }
+        }
+    }
     /// <summary>次のフレームで送る、画像の一部（書き換えられる画像のページ）。</summary>
     private readonly record struct PendingRegionUpload(nint Texture,nint Staging,D3D12_PLACED_SUBRESOURCE_FOOTPRINT Footprint,uint X,uint Y);
     private readonly List<PendingRegionUpload>PendingRegionUploads=[];
@@ -83,6 +121,17 @@ public sealed unsafe partial class StageRenderer {
             this.RecordPendingRegionUploads([]);
             return;
         }
+        var Barriers=this.CopyPendingTextures(this.CommandList);
+        foreach(var Upload in this.PendingTextureUploads){ this.Retire((void*)Upload.Staging); }
+        // 丸ごと送った画像はまだ写し先の状態なので、作った後に書いたページをその上に重ねてから読み取りの状態にする。
+        this.RecordPendingRegionUploads(new HashSet<nint>(this.PendingTextureUploads.Select(static Upload=>Upload.Texture)));
+        fixed(D3D12_RESOURCE_BARRIER*PBarriers=Barriers){
+            this.CommandList->ResourceBarrier((uint)Barriers.Length,PBarriers);
+        }
+        this.PendingTextureUploads.Clear();
+    }
+    /// <summary>まだ送っていないテクスチャの写しを記録し、読み取りの状態へ変えるための境目を返す（境目はまだ記録しない）。</summary>
+    private D3D12_RESOURCE_BARRIER[]CopyPendingTextures(ID3D12GraphicsCommandList*List){
         var Barriers=new D3D12_RESOURCE_BARRIER[this.PendingTextureUploads.Count];
         for(var Index=0;Index<this.PendingTextureUploads.Count;Index++){
             var Upload=this.PendingTextureUploads[Index];
@@ -91,17 +140,11 @@ public sealed unsafe partial class StageRenderer {
                 Destination.SubresourceIndex=(uint)Level;
                 D3D12_TEXTURE_COPY_LOCATION Source=new(){ pResource=(ID3D12Resource*)Upload.Staging,Type=D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT };
                 Source.PlacedFootprint=Upload.Footprints[Level];
-                this.CommandList->CopyTextureRegion(&Destination,0,0,0,&Source,null);
+                List->CopyTextureRegion(&Destination,0,0,0,&Source,null);
             }
             Barriers[Index]=D3D12_RESOURCE_BARRIER.InitTransition((ID3D12Resource*)Upload.Texture,D3D12_RESOURCE_STATE_COPY_DEST,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-            this.Retire((void*)Upload.Staging);
         }
-        // 丸ごと送った画像はまだ写し先の状態なので、作った後に書いたページをその上に重ねてから読み取りの状態にする。
-        this.RecordPendingRegionUploads(new HashSet<nint>(this.PendingTextureUploads.Select(static Upload=>Upload.Texture)));
-        fixed(D3D12_RESOURCE_BARRIER*PBarriers=Barriers){
-            this.CommandList->ResourceBarrier((uint)Barriers.Length,PBarriers);
-        }
-        this.PendingTextureUploads.Clear();
+        return Barriers;
     }
     /// <summary>
     /// 画像の一部の送りを記録する。<paramref name="Whole"/>（このフレームに丸ごと送った、まだ写し先の状態の画像）はそのまま写す。

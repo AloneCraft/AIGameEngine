@@ -6,7 +6,7 @@ using CSharpGameEngine.Interchange;
 
 namespace CSharpGameEngine.ContentCompiler.Tests;
 
-/// <summary>glTF の動きに書いた合図（<c>extras.events</c>）が、取り込みで残ることを確かめる。</summary>
+/// <summary>glTF の <c>extras</c> に書いた動きの合図と床の格子が、取り込みで残ることを確かめる。</summary>
 public sealed class BuiltInGltfImporterSpec:IDisposable {
     private readonly string Folder=Directory.CreateTempSubdirectory("cge-gltf-").FullName;
     public void Dispose()=>Directory.Delete(this.Folder,true);
@@ -47,7 +47,24 @@ public sealed class BuiltInGltfImporterSpec:IDisposable {
         return (Result.Document!.Clips.Single(),Context);
     }
 
+    /// <summary>素材を 1 つ持つ glTF。<paramref name="Key"/> は床の格子を書く extras の名前。</summary>
+    private async Task<InterchangeMaterial>ImportGrid(string Key){
+        File.WriteAllText(Path.Combine(this.Folder,"m.gltf"),"""
+        {"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"name":"点"}],"materials":[{"name":"床","extras":{"@KEY@":{"gridSizeMeters":1,"subGridDivisions":5,"wireHalfWidth":0.01,"gridColor":[1,1,1],"subGridColor":[0.5,0.5,0.5]}}}]}
+        """.Replace("@KEY@",Key),new UTF8Encoding(false));
+        var Context=new Context{Folder=this.Folder};
+        var Result=await new BuiltInGltfImporter().ImportAsync(new(default,"m.gltf",Path.Combine(this.Folder,"m.gltf"),this.Folder,Context.Options,this.Folder),Context,CancellationToken.None);
+        return Result.Document!.Materials.Single();
+    }
+
     [Fact]public async Task ImportAsync(){
+        {
+            //床の格子は、エンジンの名前でも、前の名前でも読む
+            foreach(var Key in new[]{"CGE_world_grid","AIGE_world_grid"}){
+                Assert.Contains((await this.ImportGrid(Key)).Blocks,static Block=>Block.Schema=="cge.world-grid/1");
+            }
+            Assert.DoesNotContain((await this.ImportGrid("world_grid")).Blocks,static Block=>Block.Schema=="cge.world-grid/1");
+        }
         {
             //合図を時刻の順に読む。付け足しの文字は省ける
             var (Clip,_)=await this.Import(""","extras":{"events":[{"time":0.75,"name":"当たり","payload":"右"},{"time":0.25,"name":"足音"}]}""");

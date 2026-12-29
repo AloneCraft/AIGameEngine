@@ -38,11 +38,11 @@ internal static class Flat {
             var Same=Before.Zip(After).TakeWhile(static Pair=>Pair.First==Pair.Second).Count();
             if(Same<Before.Length||After.Count!=Before.Length){Different.Add(Name+" のティック "+(Same+1));}
         }
-        return new(){["flatTicks"]=Count,["flatDifferences"]=Different,["flatCoverage"]=new JsonArray(Coverage.Order().Select(static Item=>(JsonNode)Item).ToArray())};
+        return new(){["flatTicks"]=Count,["flatDifferences"]=Different,["flatCoverage"]=new JsonArray(Coverage.Select(static Item=>(JsonNode)Item).ToArray())};
     }
 
-    /// <summary>場面が本当に通った動き。何も起きない場面で合格しないように残す。</summary>
-    private static readonly SortedSet<string> Coverage=[];
+    /// <summary>場面が本当に通った動き。何も起きない場面で合格しないように残す。並び順は、PC の言語の設定で変えない。</summary>
+    private static readonly SortedSet<string> Coverage=new(StringComparer.Ordinal);
 
     private static string Root(){
         for(var Folder=new DirectoryInfo(AppContext.BaseDirectory);Folder is not null;Folder=Folder.Parent){

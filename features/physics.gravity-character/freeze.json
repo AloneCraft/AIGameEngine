@@ -1,11 +1,11 @@
 {
   "mode": "existing",
   "files": {
-    "features/physics.gravity-character/feature.json": "5e23a195248e244cdbc8b44ec261fa630e325d87845bb9b0d3f84c3cda1e58be",
-    "features/physics.gravity-character/平らな場面の記録.json": "75b09428652849afa065e50f19793f4f01b48d312c9f2b2f61322c2e14f4a0d8",
+    "features/physics.gravity-character/feature.json": "8af81791f6232f3e45d6abb3e8ce031a88faeeda9be9c0cab627654d7405d3e3",
+    "features/physics.gravity-character/平らな場面の記録.json": "c28692c695d33deb2fcb81e7b6e6871889813bfa62665162624bcbdda93409be",
     "tests/CharacterGravityProbe/Change.cs": "a9d1a003d9fb16a48dbfadfc6c58dbb695a0c7fd78d19329e7de8507e467d0f0",
     "tests/CharacterGravityProbe/Course.cs": "e7888a67c0ac0782961434125c752e10af3e69e66204a1000ffb9514970fad4c",
-    "tests/CharacterGravityProbe/Flat.cs": "1a1d3bc5fd3817590e4b4338005b9d45bff4d4fdddc7a7b57d509987f41e3b44",
+    "tests/CharacterGravityProbe/Flat.cs": "c8650829ebddf11005ec3e104ee2c3767b0cc870cfb9b90a3c5ba208f5b82a0f",
     "tests/CharacterGravityProbe/Landing.cs": "664a661c29ddd93e31efb3f7911d58a1a8f2b91b693f2fd3cb708659c8734103",
     "tests/CharacterGravityProbe/Planet.cs": "bfe1a7a5cb12c70a529c5e05ab6ee9acccf1a73fb846473e4103e75ca50f874e",
     "tests/CharacterGravityProbe/Probe.cs": "1399aa6a972cde0eb1f5442d2821dd3b625cc745542ef52a1b407f9995fd0673",
@@ -64,6 +64,16 @@
         "tests/CharacterGravityProbe/Course.cs",
         "tests/CharacterGravityProbe/Probe.cs",
         "tests/CharacterGravityProbe/Steps.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T01:44:08Z",
+      "mode": "existing",
+      "reason": "歩く向き、体の向き、アニメーションの向きを固定小数点で求めるようにした。前は OS の数学ライブラリーの値を使い、Linux で作った記録と Windows の結果が 4 刻み目から違った。Linux と同じ手順の値を使うと 1,800 刻みがすべて一致したので、違いはこの計算だけである。平らな場面の記録を作り直し、言葉の並び順を文字の番号順に固定した。",
+      "changedFiles": [
+        "features/physics.gravity-character/feature.json",
+        "features/physics.gravity-character/平らな場面の記録.json",
+        "tests/CharacterGravityProbe/Flat.cs"
       ]
     }
   ]

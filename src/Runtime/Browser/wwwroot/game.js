@@ -65,7 +65,11 @@ async function start() {
     const surface = canvas.getContext("webgpu");
     const format = navigator.gpu.getPreferredCanvasFormat();
     surface.configure({device, format, alphaMode: "opaque"});
+    // ブラウザー版 Studio の「実行」では、ゲームを始める前に、変わったメソッドだけを当てる。
+    const live=globalThis.aigeLive;
+    if(live) dotnet.withEnvironmentVariable("DOTNET_MODIFIABLE_ASSEMBLIES","debug");
     const runtime = await dotnet.create();
+    if(live) await live.prepare(runtime);
     const api = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).CSharpGameEngine.Runtime.Browser.BrowserGame;
     const module = device.createShaderModule({code: await (await fetch("./scene.wgsl")).text()});
     const objectLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{}}]});
@@ -172,7 +176,7 @@ async function start() {
     const screen=await createScreen(device,api,format);
     const meshes = new Map(), objects = [];
     // 画面に出す画像と、明るさを測る画像の組。粒があるときは、粒を合わせた後の画像を使う。
-    let hdr, depth, plain, mixed, previous, active = true, metering=false;
+    let hdr, depth, plain, mixed, previous, active = true, frames=0, metering=false;
     // 粗く描くときの大きさ（使わないときは null）と、実際に描く大きさ。
     let pixel=null, renderWidth=0, renderHeight=0;
     // C# に知らせた画面の大きさと細かさ。画面の絵を読み返せる設定にしたか。
@@ -443,7 +447,9 @@ async function start() {
         if(!active) return;
         try {
             resize();
-            const elapsed=previous===undefined?0:Math.min(1000,Math.max(0,time-previous));
+            // 起動直後は、システムや GPU の初回の準備で間が空く。その分を早回しで取り戻さないように、上限を下げる。
+            const elapsed=previous===undefined?0:Math.min(frames<30?100:1000,Math.max(0,time-previous));
+            frames++;
             const bytes=api.Frame(Math.round(elapsed*1000));
             const frame=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);
             pixel=frame[29]>0&&frame[30]>0?{width:frame[29],height:frame[30],levels:frame[31]}:null;

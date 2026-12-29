@@ -134,6 +134,7 @@ internal static class RigTypes{
         ["回り"]=[("Pitch","float"),("Yaw","float"),("Roll","float")],
         ["置き"]=[("Translation","Vector3"),("Rotation","Quaternion"),("Scale3D","Vector3")],
         ["鍵"]=[("Type","string"),("Name","string")],
+        ["LinearColor"]=[("R","float"),("G","float"),("B","float"),("A","float")],
     };
     internal static string Empty(string Type){
         if(Type.StartsWith("List<",StringComparison.Ordinal)){ return "new "+Type+"()"; }
@@ -702,8 +703,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
             var Settings=UnrealText.Struct(Word("settings"));
             string Setting(string Name)=>Names.Enum(UnrealText.Unquote(Settings.GetValueOrDefault(Name,"")));
             var ControlType=Setting("ControlType");
-            var Value_="";
-            if(ControlType is "Float" or "ScaleFloat" or "Integer" or "Bool" or "Vector2D"){ Value_=Small(Word("value"),ControlType); }
+            var Value_=StartOf(ControlType,Setting("PrimaryAxis"),Word("value"),Ten(Row,"local"));
             Text.Append("        ").Append(string.Join('\t',Kind(Word("type")),Word("name"),string.Join('|',Parents),Numbers(Ten(Row,"local")),Numbers(Offset),ControlType,Setting("PrimaryAxis"),Value_,UnrealText.Unquote(Settings.GetValueOrDefault("DisplayName","")))).Append('\n');
         }
         // 空の行だけでも、生の文字の書き方には 1 行が要る。
@@ -726,7 +726,18 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
         return [Over(Place.X,7),Over(Place.Y,8),Over(Place.Z,9),Turn.X,Turn.Y,Turn.Z,Turn.W,Over(Whole[7],7),Over(Whole[8],8),Over(Whole[9],9)];
     }
     private static string Kind(string Type)=>Type.ToUpperInvariant() switch{ "BONE"=>"Bone","CONTROL"=>"Control","NULL" or "SPACE"=>"Null","CURVE"=>"Curve",_=>Type };
-    /// <summary>数のつまみの始めの値。UE は 4×4 の枠に詰めて書くので、始めの 2 つを取る。</summary>
+    /// <summary>数のつまみの始めの値。数でないつまみと、0 のつまみは空。</summary>
+    /// <param name="Local">親から見た置き方。数のつまみでは、値の分だけ軸の方へ動いている。</param>
+    internal static string StartOf(string ControlType,string Axis,string Value,float[]? Local){
+        if(ControlType is "Float" or "ScaleFloat" or "Vector2D"){ return Small(Value,ControlType); }
+        if(ControlType is not("Bool" or "Integer")||Local is null){ return ""; }
+        // 入り切りと整数は、小数の枠に別の形で詰めてあり、枠の数からは読めない。置き方の方に、同じ値がある。
+        var Index=0;
+        if(ControlType=="Integer"){ Index=Math.Max("XYZ".IndexOf(Axis,StringComparison.Ordinal),0); }
+        if(Local[Index]==0){ return ""; }
+        return string.Create(CultureInfo.InvariantCulture,$"{Local[Index]:0},0,0");
+    }
+    /// <summary>UE は小数を 4×4 の枠に詰めて書くので、始めの 2 つを取る。</summary>
     private static string Small(string Text,string Type){
         var Found=System.Text.RegularExpressions.Regex.Matches(Text,@"Float\d\d=(-?[\d.]+(?:e[-+]?\d+)?)");
         double At(int Index){

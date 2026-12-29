@@ -52,7 +52,11 @@ internal sealed class HeadlessEdge:IAsyncDisposable {
         }
     }
     internal Task Open(string Url)=>this.Send("Page.navigate",new(){["url"]=Url});
-    internal async Task<JsonNode?> Ask(string Script)=>(await this.Send("Runtime.evaluate",new(){["expression"]=Script,["returnByValue"]=true}))?["result"]?["value"];
+    /// <summary>ページの中の値。ページが読み直している途中なら null。</summary>
+    internal async Task<JsonNode?> Ask(string Script){
+        try{return (await this.Send("Runtime.evaluate",new(){["expression"]=Script,["returnByValue"]=true}))?["result"]?["value"];}
+        catch(InvalidDataException Error)when(Error.Message.Contains("Inspected target navigated or closed",StringComparison.Ordinal)){return null;}
+    }
     private async Task<JsonNode?> Send(string Method,JsonObject? Values=null){
         var Answer=new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var Number=Interlocked.Increment(ref this.Id);

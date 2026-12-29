@@ -1,0 +1,24 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/lighting.nook-shade/feature.json": "04994440113844d990defc7b705f05983023cef4d9e37c263b2f96a8cc1436a4",
+    "tests/EmissiveLightProbe/NookProbe.cs": "2d030b5ac6941bee3602734df63b81f611f7e0dcac361c0f1a5f179930627629",
+    "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json": "6cee1c0122cba80e817073c51552183d6514f3ee778a01aa24d49da9fad1f176",
+    "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json": "be83059de157b8e799343525e3aab48ac845052527bf42d9862b03ac792a9586",
+    "tests/EngineProbe/NookLightProbe.cs": "17981f18dea11697413f427023d0ae08decc28e046a38a5568cb7c518a93647a"
+  },
+  "history": [
+    {
+      "utc": "2026-12-28T06:19:56Z",
+      "mode": "existing",
+      "reason": "作り終えた機能の検査を初めて固定する。",
+      "changedFiles": [
+        "features/lighting.nook-shade/feature.json",
+        "tests/EmissiveLightProbe/NookProbe.cs",
+        "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json",
+        "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/NookLightProbe.cs"
+      ]
+    }
+  ]
+}

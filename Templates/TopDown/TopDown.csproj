@@ -1,4 +1,9 @@
 <Project>
+  <!-- パッケージの一覧は動かし先で違うので、置き場所を分ける。同じ場所だと、後から作ったほうで上書きされる。 -->
+  <PropertyGroup Condition="'$(Platform)' == 'Browser' or '$(Platform)' == 'Android'">
+    <BaseIntermediateOutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'obj'))</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(MSBuildProjectDirectory)/obj/$(Platform)/</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
 
