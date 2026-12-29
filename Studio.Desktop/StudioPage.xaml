@@ -273,14 +273,15 @@
 
         <!-- 下段 -->
         <Grid x:Name="StatusArea" Grid.Row="3" Background="{StaticResource UiPanel}" ColumnSpacing="2">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid x:Name="StatusPanel" ColumnSpacing="2" Padding="1">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <ui:UiIcon x:Name="StatusIcon" Kind="info" Foreground="{StaticResource UiSub}"/>
                 <TextBlock x:Name="Status" Grid.Column="1" VerticalAlignment="Center" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
                            AutomationProperties.LiveSetting="Polite" Text="ゲームを開くか、テンプレートから作成してください。"/>
             </Grid>
-            <ToggleButton x:Name="LogTab" Grid.Column="1" ui:Ui.Icon="log" ui:Ui.Label="ログ" Checked="ToggleLog" Unchecked="ToggleLog"/>
+            <Button x:Name="ZoomStatus" Grid.Column="1" ui:Ui.Icon="size" ui:Ui.Label="100%" AutomationProperties.Name="拡大率" ToolTipService.ToolTip="拡大率。押すと 100% に戻す（Ctrl+0）" Click="ResetText"/>
+            <ToggleButton x:Name="LogTab" Grid.Column="2" ui:Ui.Icon="log" ui:Ui.Label="ログ" Checked="ToggleLog" Unchecked="ToggleLog"/>
         </Grid>
     </Grid>
 

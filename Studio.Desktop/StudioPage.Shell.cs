@@ -273,6 +273,7 @@ public sealed partial class StudioPage {
         this.RequestedTheme=ElementTheme.Light;
         this.RequestedTheme=ElementTheme.Dark;
         Ui.SetLabel(this.ScaleButton,UiScale.Percent+"%");
+        Ui.SetLabel(this.ZoomStatus,UiScale.Percent+"%");
         this.ScaleButton.MinWidth=UiScale.Size(44);
         foreach(var Tab in new[]{this.ViewportTab,this.SourceTab,this.GraphTab}){Tab.MinWidth=UiScale.Size(76);}
         this.RunGameButton.MinWidth=UiScale.Size(76);
