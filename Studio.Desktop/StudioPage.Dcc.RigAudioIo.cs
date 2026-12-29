@@ -318,21 +318,36 @@ internal sealed class DccAudioPane:UserControl {
 }
 
 /// <summary>
-/// 実写演技・音声演出取り込みワークスペース（<see cref="DccPerformanceCapture"/> / <see cref="DccPerformanceFileLoader"/>）。
-/// 実写ポーズ JSON / 音声 WAV の読み込み、またはサンプル生成の結果を視覚確認し、タイムラインへ直接反映する。
+/// 実写演技・音声演出取り込みワークスペース（<see cref="DccPerformanceCapture"/> / <see cref="DccPerformanceFileLoader"/> / <see cref="DccVideoFrameExtractor"/>）。
+/// 実写動画（.mp4 等）・カメラ／マイク実デバイス・ポーズ JSON / 音声 WAV の読み込みと姿勢推定推論を実行し、タイムラインへ直接反映する。
 /// </summary>
 internal sealed class DccCapturePane:UserControl {
     private readonly Action<DccCapturedPerformance> ApplyToTimeline;
     private readonly Action<string> Notify;
-    private readonly TextBox FilePathBox=new(){PlaceholderText="実写ポーズ JSON または音声 WAV のフルパス（空ならサンプルを使用）"};
+    private readonly TextBox FilePathBox=new(){PlaceholderText="動画 (.mp4/.mov) / ポーズ JSON / 音声 WAV のフルパス（空ならテストフレーム推論）"};
+    private readonly ComboBox InferenceBox=new(){MinWidth=240};
+    private readonly TextBox PoseEndpointBox=new(){Text="http://127.0.0.1:8765/v1/pose/estimate",PlaceholderText="MediaPipe / ONNX 姿勢推定 API URL"};
+    private readonly TextBlock DeviceStatusText=new(){Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap};
     private readonly Image GraphImage=new(){Stretch=Stretch.Fill};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
     private DccCapturedPerformance? LastCaptured;
+    private DccMediaEnvironmentReport? LastDeviceReport;
+    private Border? GraphHost;
 
     internal DccCapturePane(Action<DccCapturedPerformance> ApplyToTimeline,Action<string> Notify){
         this.ApplyToTimeline=ApplyToTimeline;
         this.Notify=Notify;
         AutomationProperties.SetName(this.FilePathBox,"実写または音声ファイルのパス");
+        AutomationProperties.SetName(this.InferenceBox,"姿勢推定プロバイダー");
+        AutomationProperties.SetName(this.PoseEndpointBox,"姿勢推定 API URL");
+
+        this.InferenceBox.Items.Add("内蔵モーション推定（オフライン）");
+        this.InferenceBox.Items.Add("HTTP 姿勢推定 API（MediaPipe/ONNX 互換）");
+        this.InferenceBox.SelectedIndex=0;
+        this.PoseEndpointBox.Visibility=Visibility.Collapsed;
+        this.InferenceBox.SelectionChanged+=(_,_)=>{
+            this.PoseEndpointBox.Visibility=this.InferenceBox.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;
+        };
 
         var TopGrid=new Grid{ColumnSpacing=UiScale.Gap};
         TopGrid.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
@@ -342,22 +357,33 @@ internal sealed class DccCapturePane:UserControl {
         TopGrid.Children.Add(this.FilePathBox);
         var LoadBtn=Ui.Button("folder","ファイル読込",this.LoadFromPath);
         Grid.SetColumn(LoadBtn,1);
-        var SampleBtn=Ui.Button("video","サンプル演技を生成",this.GenerateSamplePerformance);
-        Grid.SetColumn(SampleBtn,2);
+        var InferBtn=Ui.Button("video","フレーム推論",this.RunInferenceCapture);
+        Grid.SetColumn(InferBtn,2);
         var ApplyBtn=Ui.PrimaryButton("timeline","タイムラインへ反映",()=>{
             if(this.LastCaptured==null){this.GenerateSamplePerformance();}
             if(this.LastCaptured!=null){this.ApplyToTimeline(this.LastCaptured);}
         });
         Grid.SetColumn(ApplyBtn,3);
         TopGrid.Children.Add(LoadBtn);
-        TopGrid.Children.Add(SampleBtn);
+        TopGrid.Children.Add(InferBtn);
         TopGrid.Children.Add(ApplyBtn);
+
+        var DeviceRow=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        DeviceRow.Children.Add(this.InferenceBox);
+        DeviceRow.Children.Add(Ui.Button("mic","デバイス検出",this.ProbeMediaDevices));
+        DeviceRow.Children.Add(Ui.Button("run","カメラ／マイク取込",this.CaptureFromRealDevice));
+
+        var TopPanel=new StackPanel{Spacing=4};
+        TopPanel.Children.Add(TopGrid);
+        TopPanel.Children.Add(new ScrollViewer{Content=DeviceRow,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled});
+        TopPanel.Children.Add(this.PoseEndpointBox);
+        TopPanel.Children.Add(this.DeviceStatusText);
 
         var Layout=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
-        Layout.Children.Add(new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),Child=TopGrid});
+        Layout.Children.Add(new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),Child=TopPanel});
         var GraphBorder=new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.GraphImage};
         GraphBorder.SizeChanged+=(_,_)=>this.RenderGraph();
         this.GraphHost=GraphBorder;
@@ -368,22 +394,39 @@ internal sealed class DccCapturePane:UserControl {
         Layout.Children.Add(Footer);
 
         this.Content=Layout;
+        this.ProbeMediaDevices();
         this.GenerateSamplePerformance();
     }
 
-    private Border? GraphHost;
+    private IDccPoseInferenceProvider CreateSelectedProvider()=>this.InferenceBox.SelectedIndex==1
+        ?new DccHttpPoseInferenceProvider(new DccHttpPoseInferenceConfig(this.PoseEndpointBox.Text.Trim()))
+        :new DccBuiltinMotionPoseEstimator();
+
+    private void ProbeMediaDevices(){
+        this.LastDeviceReport=DccMediaDeviceDiscovery.Probe();
+        var DeviceList=this.LastDeviceReport.Devices.Count==0
+            ?"検出デバイスなし（テストフレーム／ファイル入力で動作）"
+            :string.Join(" / ",this.LastDeviceReport.Devices.Take(3).Select(static D=>$"{D.Kind}:{D.DisplayName}"));
+        this.DeviceStatusText.Text=$"環境検出 · {this.LastDeviceReport.Summary} · {DeviceList}";
+    }
 
     private void LoadFromPath(){
         var PathText=this.FilePathBox.Text.Trim();
         if(string.IsNullOrEmpty(PathText)||!File.Exists(PathText)){
-            this.SummaryText.Text="ファイルが見つからないため、サンプル演技を生成しました。";
-            this.GenerateSamplePerformance();
+            this.SummaryText.Text="ファイルが見つからないため、フレーム推論サンプルを生成しました。";
+            this.RunInferenceCapture();
             return;
         }
         try{
-            this.LastCaptured=PathText.EndsWith(".wav",StringComparison.OrdinalIgnoreCase)
-                ?DccPerformanceFileLoader.LoadVoiceWav(PathText)
-                :DccPerformanceFileLoader.LoadPoseJson(PathText);
+            var Ext=Path.GetExtension(PathText).ToLowerInvariant();
+            if(Ext==".wav"){
+                this.LastCaptured=DccPerformanceFileLoader.LoadVoiceWav(PathText);
+            }else if(Ext is ".mp4" or ".mov" or ".webm" or ".mkv" or ".avi"){
+                var Provider=this.CreateSelectedProvider();
+                this.LastCaptured=DccVideoFrameExtractor.RunVideoPosePipeline(PathText,Provider);
+            }else{
+                this.LastCaptured=DccPerformanceFileLoader.LoadPoseJson(PathText);
+            }
             this.RenderGraph();
             this.Notify("ファイルから演技データを取り込みました");
         }catch(Exception Error){
@@ -391,21 +434,49 @@ internal sealed class DccCapturePane:UserControl {
         }
     }
 
-    private void GenerateSamplePerformance(){
-        var Samples=new List<DccVideoPoseSample>();
-        for(var F=0;F<30;F++){
-            var T=F/29f;
-            Samples.Add(new DccVideoPoseSample(
-                F,
-                new Vector3(0f,0.92f+MathF.Sin(T*MathF.PI*2f)*0.05f,T*0.4f),
-                new Vector3(-0.14f,F<15?0f:0.08f,T*0.3f),
-                new Vector3(0.14f,F>=15?0f:0.08f,T*0.3f),
-                LeftPlanted:F<15,RightPlanted:F>=15,
-                MouthOpen:MathF.Abs(MathF.Sin(T*MathF.PI*3f))*0.8f,
-                Smile:0.35f+0.3f*MathF.Sin(T*MathF.PI),
-                BrowRaise:0.25f));
+    private void RunInferenceCapture(){
+        try{
+            var Provider=this.CreateSelectedProvider();
+            var Frames=DccVideoFrameExtractor.CreateSyntheticTestFrames(FrameCount:24,Width:48,Height:48);
+            this.LastCaptured=DccVideoFrameExtractor.RunFramesPosePipeline(Frames,Provider,GroundHeight:0f,Fps:24);
+            this.RenderGraph();
+            this.SummaryText.Text=$"姿勢推定完了 ({Provider.ProviderName}) · {this.LastCaptured.PoseFrames.Count} ポーズ / 足接地補正済（元フレーム非保存）";
+            this.Notify($"姿勢推定を完了しました ({Provider.ProviderName})");
+        }catch(Exception Error){
+            this.SummaryText.Text="推論エラー: "+Error.Message;
         }
-        this.LastCaptured=DccPerformanceCapture.ExtractFromVideo("sample_acting.mp4",Samples,GroundHeight:0f,Fps:30);
+    }
+
+    private void CaptureFromRealDevice(){
+        this.LastDeviceReport??=DccMediaDeviceDiscovery.Probe();
+        try{
+            var Camera=this.LastDeviceReport.Devices.FirstOrDefault(static D=>D.Kind=="Camera");
+            var Mic=this.LastDeviceReport.Devices.FirstOrDefault(static D=>D.Kind=="Microphone");
+            if(this.LastDeviceReport.HasFfmpeg&&Camera!=null){
+                var Provider=this.CreateSelectedProvider();
+                var Frames=DccVideoFrameExtractor.CaptureFromCameraDevice(Camera,DurationSeconds:1.5,Fps:15);
+                this.LastCaptured=DccVideoFrameExtractor.RunFramesPosePipeline(Frames,Provider,GroundHeight:0f,Fps:15);
+                this.RenderGraph();
+                this.Notify($"カメラ ({Camera.DisplayName}) から姿勢を取り込みました");
+                return;
+            }
+            if(this.LastDeviceReport.HasFfmpeg&&Mic!=null){
+                var (Pcm,Rate)=DccVideoFrameExtractor.CaptureFromMicrophoneDevice(Mic,DurationSeconds:1.5);
+                this.LastCaptured=DccPerformanceCapture.DirectFromVoice(Pcm,Rate);
+                this.RenderGraph();
+                this.Notify($"マイク ({Mic.DisplayName}) から音声演出を取り込みました");
+                return;
+            }
+            this.RunInferenceCapture();
+            this.SummaryText.Text=$"実カメラ／マイクまたは ffmpeg が未検出のため、合成テストフレームで姿勢推定を実行しました（{this.LastDeviceReport.Summary}）";
+        }catch(Exception Error){
+            this.SummaryText.Text="デバイス取込エラー: "+Error.Message;
+        }
+    }
+
+    private void GenerateSamplePerformance(){
+        var Frames=DccVideoFrameExtractor.CreateSyntheticTestFrames(FrameCount:24,Width:48,Height:48);
+        this.LastCaptured=DccVideoFrameExtractor.RunFramesPosePipeline(Frames,new DccBuiltinMotionPoseEstimator(),GroundHeight:0f,Fps:24);
         this.RenderGraph();
     }
 

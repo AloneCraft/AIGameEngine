@@ -21,7 +21,9 @@ public sealed partial class StudioPage{
         AutomationProperties.SetName(this.NavigationPreview.InputHost,"シーンビューポート");
         this.NavigationPreview.InputHost.PointerPressed+=(_,Args)=>{
             var Point=Args.GetCurrentPoint(this.NavigationPreview);
-            if(!Point.Properties.IsLeftButtonPressed||this.SceneGeometry==null){return;}
+            if(!Point.Properties.IsLeftButtonPressed){return;}
+            if(this.TryBeginViewportDirectEdit(Args,Point.Position)){return;}
+            if(this.SceneGeometry==null){return;}
             if(this.BeginSunDrag(Args,Point.Position)||this.BeginGizmoDrag(Args,Point.Position)){return;}
             var (Origin,Direction)=this.NavigationPreview.PointerRay(Point.Position);
             var Id=this.SceneGeometry.Pick(Origin,Direction);
@@ -33,6 +35,7 @@ public sealed partial class StudioPage{
             if(this.DragGizmo==null&&this.ViewGizmo?.PointAt(null)==true){this.NavigationPreview.Invalidate();}
         };
         this.NavigationPreview.InputHost.PointerCaptureLost+=(_,_)=>{
+            this.CancelViewportDirectEditDrag();
             this.CancelGizmoDrag();
             if(this.SunDragging){this.CancelSun();}
         };

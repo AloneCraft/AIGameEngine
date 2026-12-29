@@ -385,9 +385,13 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Click(ApplyPerfBtn);
         await this.Settle(160);
         Require(this.Find<Grid>("TimelineDock").Visibility==Visibility.Visible,"実写演技反映後にタイムラインへ遷移しません。");
+        var QualityToggle=this.Find<ToggleButton>("TimelineQualityToggle");
+        QualityToggle.IsChecked=true;
+        await this.Settle(60);
         await this.Click(this.Find<Button>("TimelineWriteFilesButton"));
-        await this.Settle(120);
-        Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("書き出し完了",StringComparison.Ordinal),"タイムラインのファイル出力結果が表示されません。");
+        await this.Settle(160);
+        var ExportText=this.Find<TextBlock>("TimelineSummary").Text;
+        Require(ExportText.Contains("書き出し完了",StringComparison.Ordinal)&&ExportText.Contains("PathTracingHighQuality",StringComparison.Ordinal)&&ExportText.Contains("ステレオ audio.wav",StringComparison.Ordinal),"タイムラインの高品質PT・ステレオ出力結果が表示されません: "+ExportText);
         await this.Picture(this.Page,"22-timeline-exported");
 
         // 5c. タイムラインの Assets 保存 & 3D 同期トグル & 3D 造形「Assets保存＋配置」→ シーン階層反映を確認
@@ -400,6 +404,22 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Click(SaveMeshBtn);
         await this.Settle(160);
         Require(this.Find<ListView>("Nodes").Items.Cast<Grid>().Any(R=>((SceneEntry)R.Tag).Name=="DccSculpt"),"GLB 保存＋配置後にシーン階層へ DccSculpt が追加されません。");
+
+        // 5d. 3D ビューポート直接編集（粘土・3Dカーブ・ボーン）の表示・オーバーレイ・終了を確認
+        await this.Click(this.Find<Button>("ViewportDirectEditMenuButton"));
+        await this.Settle(120);
+        var DirectBar=this.Find<Border>("DccViewportEditBar");
+        var DirectOverlay=this.Find<Canvas>("DccViewportOverlay");
+        Require(DirectBar.Visibility==Visibility.Visible,"3D ビューポート直接編集バーが表示されません。");
+        Require(DirectOverlay.Visibility==Visibility.Visible&&DirectOverlay.Children.Count>0,"3D 直接編集オーバーレイが描画されません。");
+        await this.Click(this.Find<ToggleButton>("ViewportEditBoneTab"));
+        await this.Settle(120);
+        Require(DirectOverlay.Children.Count>=17,"3D ボーン直接編集オーバーレイの骨格が不足しています。");
+        this.AuditErgonomics(this.Page,"viewport-direct-edit");
+        await this.Picture(this.Page,"27-viewport-direct-edit");
+        await this.Click(this.Find<Button>("ViewportEditExitButton"));
+        await this.Settle(80);
+        Require(DirectBar.Visibility==Visibility.Collapsed,"3D 直接編集を終了してもバーが閉じません。");
 
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();

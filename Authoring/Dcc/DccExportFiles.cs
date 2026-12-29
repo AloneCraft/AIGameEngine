@@ -75,6 +75,96 @@ public static class DccVideoFileWriter {
         return new DccWrittenVideoResult(OutputDirectory,ManifestPath,WavPath,FramePaths,Mp4Path,Package.DeterministicHash);
     }
 
+    public static DccWrittenVideoResult WriteRenderedPackageToDirectory(DccRenderedVideoPackage Rendered,string OutputDirectory,bool TryMuxMp4=true){
+        ArgumentNullException.ThrowIfNull(Rendered);
+        var Package=Rendered.Package;
+        if(string.IsNullOrWhiteSpace(OutputDirectory)){
+            throw new ArgumentException("Output directory is required.",nameof(OutputDirectory));
+        }
+        Directory.CreateDirectory(OutputDirectory);
+        var FramesDir=Path.Combine(OutputDirectory,"frames");
+        Directory.CreateDirectory(FramesDir);
+
+        var FramePaths=new List<string>(Package.Frames.Count);
+        foreach(var Frame in Package.Frames){
+            var FramePath=Path.Combine(FramesDir,$"frame_{Frame.FrameIndex:0000}.png");
+            WritePngRgba8(FramePath,Package.Width,Package.Height,Frame.Rgba8Pixels);
+            FramePaths.Add(FramePath);
+        }
+
+        var WavPath=Path.Combine(OutputDirectory,"audio.wav");
+        if(Rendered.StereoAudioInterleaved.Length>=2){
+            WriteWavStereo16(WavPath,Rendered.StereoAudioInterleaved,Package.AudioSampleRate);
+        }else{
+            WriteWavMono16(WavPath,Package.MixedAudioPcm,Package.AudioSampleRate);
+        }
+
+        string? Mp4Path=null;
+        if(TryMuxMp4){
+            Mp4Path=TryEncodeMp4WithFfmpeg(FramesDir,WavPath,Path.Combine(OutputDirectory,"output.mp4"),Package.Fps);
+        }
+
+        var ManifestPath=Path.Combine(OutputDirectory,"export-manifest.json");
+        var Manifest=new{
+            fps=Package.Fps,
+            width=Package.Width,
+            height=Package.Height,
+            renderMode=Package.RenderMode.ToString(),
+            renderSource=Rendered.RendererName,
+            frameCount=Package.Frames.Count,
+            sampleRate=Package.AudioSampleRate,
+            audioChannels=Rendered.StereoAudioInterleaved.Length>=2?2:1,
+            audioTrackCount=Rendered.AudioTrackCount,
+            duckingApplied=Rendered.DuckingApplied,
+            aiEarPassed=Rendered.AiEarReport.Passed,
+            loudnessLufs=Math.Round(Rendered.AiEarReport.EstimatedLoudnessLufs,2),
+            audioSamples=Package.MixedAudioPcm.Length,
+            audioVideoSyncDriftFrames=Package.AudioVideoSyncDriftFrames,
+            deterministicHash=Package.DeterministicHash,
+            audioWav="audio.wav",
+            mp4=Mp4Path is null?null:Path.GetFileName(Mp4Path),
+            frames=Package.Frames.Select(static F=>new{
+                index=F.FrameIndex,
+                tick=F.Tick,
+                camera=F.ActiveCamera,
+                subtitle=F.ActiveSubtitle,
+                replay=F.ReplayStateSummary,
+                file=$"frames/frame_{F.FrameIndex:0000}.png"
+            }).ToArray()
+        };
+        File.WriteAllText(ManifestPath,JsonSerializer.Serialize(Manifest,JsonOptions),Encoding.UTF8);
+        return new DccWrittenVideoResult(OutputDirectory,ManifestPath,WavPath,FramePaths,Mp4Path,Package.DeterministicHash);
+    }
+
+    public static void WriteWavStereo16(string FilePath,ReadOnlySpan<float> StereoInterleaved,int SampleRate){
+        if(SampleRate<=0){
+            throw new ArgumentOutOfRangeException(nameof(SampleRate));
+        }
+        var Dir=Path.GetDirectoryName(FilePath);
+        if(!string.IsNullOrEmpty(Dir)){Directory.CreateDirectory(Dir);}
+        var SampleCount=StereoInterleaved.Length&~1;
+        var DataBytes=SampleCount*2;
+        using var Stream=File.Create(FilePath);
+        using var Writer=new BinaryWriter(Stream,Encoding.ASCII,leaveOpen:false);
+        Writer.Write("RIFF"u8);
+        Writer.Write(36+DataBytes);
+        Writer.Write("WAVE"u8);
+        Writer.Write("fmt "u8);
+        Writer.Write(16);
+        Writer.Write((short)1); // PCM
+        Writer.Write((short)2); // Stereo
+        Writer.Write(SampleRate);
+        Writer.Write(SampleRate*4); // ByteRate
+        Writer.Write((short)4); // BlockAlign
+        Writer.Write((short)16); // BitsPerSample
+        Writer.Write("data"u8);
+        Writer.Write(DataBytes);
+        for(var I=0;I<SampleCount;I++){
+            var Clamped=Math.Clamp(StereoInterleaved[I],-1f,1f);
+            Writer.Write((short)Math.Round(Clamped*32767f));
+        }
+    }
+
     public static void WriteWavMono16(string FilePath,ReadOnlySpan<float> MonoPcm,int SampleRate){
         if(SampleRate<=0){
             throw new ArgumentOutOfRangeException(nameof(SampleRate));

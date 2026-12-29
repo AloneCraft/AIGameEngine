@@ -121,6 +121,7 @@
                     <Grid x:Name="MainViewport" Background="#15131B"/>
                     <Canvas x:Name="PhysicsViewportMarkers" IsHitTestVisible="False" Visibility="Collapsed"/>
                     <Canvas x:Name="GizmoCanvas" IsHitTestVisible="False"/>
+                    <Canvas x:Name="DccViewportOverlay" IsHitTestVisible="False" Visibility="Collapsed"/>
                     <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="6" Spacing="2" IsHitTestVisible="False">
                         <!-- 明るい空の上でも読めるように、文字の後ろだけ暗くする。 -->
                         <Border Background="#CC17151D" Padding="6,3" HorizontalAlignment="Left">
@@ -133,6 +134,23 @@
                             <TextBlock x:Name="GameViewNotice" TextWrapping="Wrap" MaxWidth="520" Foreground="#D8D2E8"/>
                         </Border>
                     </StackPanel>
+                    <!-- 3D ビューポート直接編集バー（直接編集モード中のみ表示） -->
+                    <Border x:Name="DccViewportEditBar" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="6,36,6,0" Padding="4" Background="#EE15131B" BorderBrush="{StaticResource UiViolet}" BorderThickness="1" Visibility="Collapsed">
+                        <StackPanel Spacing="4">
+                            <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <ToggleButton x:Name="ViewportEditSculptTab" ui:Ui.Icon="brush" ui:Ui.Label="粘土" Click="SelectViewportEditSculpt"/>
+                                    <ToggleButton x:Name="ViewportEditCurveTab" ui:Ui.Icon="curve" ui:Ui.Label="3Dカーブ" Click="SelectViewportEditCurve"/>
+                                    <ToggleButton x:Name="ViewportEditBoneTab" ui:Ui.Icon="rig" ui:Ui.Label="ボーン" Click="SelectViewportEditBone"/>
+                                    <ToggleButton x:Name="ViewportSculptSubToggle" ui:Ui.Icon="minus" ui:Ui.Label="盛る" Click="ToggleViewportSculptSubtract"/>
+                                    <Button x:Name="ViewportEditSaveButton" Style="{StaticResource UiPrimary}" ui:Ui.Icon="save" ui:Ui.Label="Assets保存＋配置" Click="SaveViewportDirectEditToScene"/>
+                                    <Button x:Name="ViewportEditResetButton" ui:Ui.Icon="back" ui:Ui.Label="リセット" Click="ResetViewportDirectEdit"/>
+                                    <Button x:Name="ViewportEditExitButton" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="close" AutomationProperties.Name="直接編集を終了" ToolTipService.ToolTip="直接編集を終了" Click="ExitViewportDirectEdit"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <TextBlock x:Name="ViewportEditInfoText" Foreground="{StaticResource UiSub}" FontSize="{StaticResource UiSmall}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
                     <TextBlock x:Name="ViewportNotice" HorizontalAlignment="Center" VerticalAlignment="Center" Text="WebGPU を初期化しています…" TextWrapping="Wrap" Margin="16"/>
                     <!-- 選択連動コンテキストバー -->
                     <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="6" Padding="2" Background="#E60B0A0F">
@@ -165,6 +183,7 @@
                                 <Button x:Name="TimelineAddKeyButton" Style="{StaticResource UiPrimary}" ui:Ui.Icon="key" ui:Ui.Label="キー登録" ToolTipService.ToolTip="現在時刻にキーを登録" Click="AddTimelineKey"/>
                                 <Button x:Name="TimelineAddNotifyButton" ui:Ui.Icon="flag" ui:Ui.Label="合図" ToolTipService.ToolTip="現在時刻に合図イベントを追加" Click="AddTimelineNotify"/>
                                 <Button x:Name="TimelineAddCutButton" ui:Ui.Icon="video" ui:Ui.Label="カット" ToolTipService.ToolTip="現在時刻からカメラカットを追加" Click="AddTimelineCameraCut"/>
+                                <ToggleButton x:Name="TimelineQualityToggle" ui:Ui.Icon="eye" ui:Ui.Label="高品質PT" ToolTipService.ToolTip="オンにするとパストレーシング高品質モード（間接光＋ソフトシャドウ）で書き出す"/>
                                 <TextBlock x:Name="TimelineBeatText" Margin="8,0" VerticalAlignment="Center" Foreground="{StaticResource UiSub}" TextTrimming="CharacterEllipsis" Text="0 tick · 1小節 1拍 · 120 BPM"/>
                             </StackPanel>
                         </ScrollViewer>
@@ -379,6 +398,7 @@
             <Button x:Name="MapButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="cube" ui:Ui.Label="地図を編集" Click="OpenMapEditor"/>
             <Button x:Name="ProfileButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="log" ui:Ui.Label="速さを調べる" Click="OpenProfile"/>
             <Border Style="{StaticResource UiMenuDivider}"/>
+            <Button x:Name="ViewportDirectEditMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="brush" ui:Ui.Label="3D ビューポート直接編集" Click="SelectViewportEditSculpt"/>
             <Button x:Name="CaptureMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="video" ui:Ui.Label="実写演技を取り込む" Click="OpenCaptureWorkspace"/>
             <Button x:Name="ExternalGenMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="ai" ui:Ui.Label="外部生成・履歴" Click="OpenExternalGenWorkspace"/>
             <Border Style="{StaticResource UiMenuDivider}"/>

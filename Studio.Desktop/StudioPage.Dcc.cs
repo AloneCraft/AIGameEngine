@@ -679,26 +679,90 @@ public sealed partial class StudioPage{
         this.Status.Text=$"カメラカットを追加しました · {CamName} ({Start}..{End}t)";
     });
 
-    private DccLiveVideoProject BuildTimelineVideoProject()=>new(){
-        ProjectId=this.Game??"StudioPreview",
-        Sequence=this.TimelineSequence,
-        CameraCuts=[..this.TimelineCameraCuts],
-        BackgroundAudioPatch=new DccAudioPatch(DccWaveKind.Sine,220f,0.01f,0.05f,0.5f,0.05f,4000f,Loop:true,Seed:1u),
-    };
+    private DccVideoRenderMode SelectedTimelineRenderMode=>this.TimelineQualityToggle?.IsChecked==true
+        ?DccVideoRenderMode.PathTracingHighQuality
+        :DccVideoRenderMode.RealtimeGame;
+
+    private DccLiveVideoProject BuildTimelineVideoProject(){
+        var TotalSeconds=Math.Max(0.5,this.TimelineSequence.LengthTicks/60.0);
+        const int Rate=DccAudioSynthEngine.DefaultSampleRate;
+        var BgmPatch=new DccAudioPatch(DccWaveKind.Sine,220f,0.01f,0.05f,0.5f,0.05f,4000f,Loop:true,Seed:1u);
+        var BgmPcm=DccAudioSynthEngine.Render(BgmPatch,(float)TotalSeconds,Rate);
+        var Tracks=new List<DccAudioTrackClip>{
+            new("BGM_Main",DccAudioTrackKind.Bgm,0,BgmPcm,Rate,Gain:0.75f,Pan:0f)
+        };
+        var SfxIndex=0;
+        foreach(var Notify in this.TimelineSequence.Notifies){
+            var Tag=(SfxIndex%2)==0?"Metal":"Stone";
+            var SfxPcm=DccAudioSynthEngine.RenderImpact(Tag,6.5f,Seed:(uint)(10+SfxIndex),SampleRate:Rate);
+            var Pan=(SfxIndex%2)==0?-0.25f:0.25f;
+            Tracks.Add(new DccAudioTrackClip($"SFX_{Notify.Name}",DccAudioTrackKind.Sfx,Notify.Tick,SfxPcm,Rate,Gain:0.65f,Pan:Pan));
+            SfxIndex++;
+        }
+        return new DccLiveVideoProject{
+            ProjectId=this.Game??"StudioPreview",
+            Sequence=this.TimelineSequence,
+            CameraCuts=[..this.TimelineCameraCuts],
+            BackgroundAudioPatch=BgmPatch,
+            AudioTracks=Tracks,
+        };
+    }
+
+    private IDccVideoFrameRenderer CreateTimelineFrameRenderer()=>new StudioViewportFrameRenderer(this);
+
+    private sealed class StudioViewportFrameRenderer(StudioPage Page):IDccVideoFrameRenderer{
+        private readonly DccSoftwareSceneFrameRenderer SoftwareFallback=new();
+        private bool UsedGameView;
+
+        public string RendererName=>this.UsedGameView?"GameViewWebGpu":this.SoftwareFallback.RendererName;
+
+        public byte[] RenderFrame(DccVideoFrameRequest Request){
+            Page.NavigationPreview.ApplyTimelinePreview(Request.FovDegrees,Request.SunIntensity);
+            if(Page.RunningView is { } ActiveView){
+                var Pic=ActiveView.Take();
+                if(Pic is {Width:>0,Height:>0,Pixels.Length:>0}&&Pic.Pixels.Length>=Pic.Width*Pic.Height*4){
+                    this.UsedGameView=true;
+                    return ResizeRgba8Nearest(Pic.Pixels,Pic.Width,Pic.Height,Request.Width,Request.Height);
+                }
+            }
+            return this.SoftwareFallback.RenderFrame(Request);
+        }
+
+        private static byte[] ResizeRgba8Nearest(byte[] Src,int SrcW,int SrcH,int DstW,int DstH){
+            if(SrcW==DstW&&SrcH==DstH){return [..Src];}
+            var Dst=new byte[DstW*DstH*4];
+            for(var Y=0;Y<DstH;Y++){
+                var Sy=Math.Clamp(Y*SrcH/Math.Max(1,DstH),0,SrcH-1);
+                for(var X=0;X<DstW;X++){
+                    var Sx=Math.Clamp(X*SrcW/Math.Max(1,DstW),0,SrcW-1);
+                    var Si=(Sy*SrcW+Sx)*4;
+                    var Di=(Y*DstW+X)*4;
+                    Dst[Di]=Src[Si];
+                    Dst[Di+1]=Src[Si+1];
+                    Dst[Di+2]=Src[Si+2];
+                    Dst[Di+3]=255;
+                }
+            }
+            return Dst;
+        }
+    }
 
     private void PreviewTimelineExport(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        var Exported=DccVideoExporter.ExportDeterministic(this.BuildTimelineVideoProject(),Fps:30,Width:16,Height:9,Language:"ja",Mode:DccVideoRenderMode.RealtimeGame);
-        this.TimelineSummary.Text=$"決定論的書き出し確認 OK · {Exported.Frames.Count} フレーム / 音声 {Exported.MixedAudioPcm.Length:N0} サンプル / 同期ズレ {Exported.AudioVideoSyncDriftFrames:0.000} フレーム / ハッシュ {Exported.DeterministicHash[..12]}";
-        this.Status.Text="タイムラインの決定論的書き出しを確認しました";
+        var Mode=this.SelectedTimelineRenderMode;
+        var Rendered=DccVideoExporter.ExportWithRenderer(this.BuildTimelineVideoProject(),Fps:30,Width:32,Height:18,Language:"ja",Mode:Mode,Renderer:this.CreateTimelineFrameRenderer());
+        var Exported=Rendered.Package;
+        this.TimelineSummary.Text=$"実レンダリング確認 OK ({Rendered.RendererName} / {Mode}) · {Exported.Frames.Count} フレーム / {Rendered.AudioTrackCount} 音声トラック (AI耳:{(Rendered.AiEarReport.Passed?"合格":"注意")}) / 同期ズレ {Exported.AudioVideoSyncDriftFrames:0.000}f / ハッシュ {Exported.DeterministicHash[..12]}";
+        this.Status.Text="タイムラインの実レンダリング＆マルチトラック音声を確認しました";
     });
 
     private void WriteTimelineVideoFiles(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        var Exported=DccVideoExporter.ExportDeterministic(this.BuildTimelineVideoProject(),Fps:30,Width:64,Height:36,Language:"ja",Mode:DccVideoRenderMode.RealtimeGame);
+        var Mode=this.SelectedTimelineRenderMode;
+        var Rendered=DccVideoExporter.ExportWithRenderer(this.BuildTimelineVideoProject(),Fps:30,Width:96,Height:54,Language:"ja",Mode:Mode,Renderer:this.CreateTimelineFrameRenderer());
         var OutDir=Path.Combine(this.CurrentDccExportDirectory(),$"Timeline_{DateTime.Now:yyyyMMdd_HHmmss}");
-        var Written=DccVideoFileWriter.WritePackageToDirectory(Exported,OutDir,TryMuxMp4:true);
-        var Mp4Note=Written.Mp4Path is null?"（ffmpeg 未導入のため PNG 連番＋WAV 出力）":$" / MP4: {Path.GetFileName(Written.Mp4Path)}";
-        this.TimelineSummary.Text=$"書き出し完了 · {Written.FramePngPaths.Count} PNG + audio.wav + export-manifest.json{Mp4Note} · 出力先: {Written.OutputDirectory}";
-        this.Status.Text="動画フレームと音声 WAV を書き出しました";
+        var Written=DccVideoFileWriter.WriteRenderedPackageToDirectory(Rendered,OutDir,TryMuxMp4:true);
+        var Mp4Note=Written.Mp4Path is null?"（ffmpeg 未導入のため PNG 連番＋ステレオ WAV 出力）":$" / MP4: {Path.GetFileName(Written.Mp4Path)}";
+        this.TimelineSummary.Text=$"書き出し完了 ({Rendered.RendererName} / {Mode}) · {Written.FramePngPaths.Count} PNG + ステレオ audio.wav ({Rendered.AudioTrackCount}トラック) + export-manifest.json{Mp4Note} · 出力先: {Written.OutputDirectory}";
+        this.Status.Text="実レンダリング動画フレームとステレオ音声 WAV を書き出しました";
     });
 
     private void ToggleTimelineSync(object Sender,RoutedEventArgs Args){
