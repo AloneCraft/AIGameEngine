@@ -169,6 +169,16 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
         this.Named<ComboBox>("直す所").Focus(FocusState.Programmatic);
         await this.Settle();
         Check(this.Text(Pane).Contains("\"delay\": 0.5 }",StringComparison.Ordinal),"motion の中の値を 1 つだけ直せる");
+        var Parts=(System.Collections.IEnumerable)Pane.GetType().GetField("Parts",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(Pane)!;
+        var Item=Parts.Cast<object>().First(static Item=>Item.ToString()!.Contains("Kind = item",StringComparison.Ordinal));
+        Call(Pane,"Select",[typeof(string)],(string)Item.GetType().GetProperty("Name")!.GetValue(Item)!);
+        this.Named<ComboBox>("直す所").SelectedItem="item:closed";
+        await this.Settle();
+        Call(Pane,"ShowSource",[typeof(string),typeof(string)],"item:closed","opacity");
+        await this.Settle();
+        var Sources=this.Named<TextBlock>("値の出どころ").Text;
+        Check(Sources.Contains("試し.cgeuitheme",StringComparison.Ordinal)&&Sources.Contains("← 使う値",StringComparison.Ordinal),"出どころにファイルと行と勝った値が出る: "+Sources.ReplaceLineEndings(" / "));
+        await this.Save("source");
         this.Named<ComboBox>("直す所").SelectedItem="時間割 選んだ瞬間";
         await this.Settle();
         Check((bool)Call(Pane,"AddKey",[typeof(string),typeof(string),typeof(int),typeof(int)],"時間割 選んだ瞬間","選んだ瞬間",0,0)!&&this.Text(Pane).Contains("[0, \"#E60012\"], [0.05, \"#E60012\"], [0.1, null]",StringComparison.Ordinal),"時間割の鍵を足せる");

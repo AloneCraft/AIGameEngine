@@ -97,7 +97,7 @@ internal sealed partial class UiLookPane:UserControl{
         AddRow.Children.Add(this.Adding);
         AddRow.Children.Add(this.AddValue);
         AddRow.Children.Add(Ui.Button("plus","足す",this.Add));
-        var Side=new StackPanel{Spacing=UiScale.Gap,Padding=new Thickness(8),Children={this.Targets,this.Rows,AddRow,this.Shapes}};
+        var Side=new StackPanel{Spacing=UiScale.Gap,Padding=new Thickness(8),Children={this.Targets,this.Rows,AddRow,this.Shapes,this.Sources}};
         var Middle=new Grid{ColumnSpacing=UiScale.Gap};
         Middle.ColumnDefinitions.Add(new(){Width=new(3,GridUnitType.Star)});
         Middle.ColumnDefinitions.Add(new(){Width=new(2,GridUnitType.Star),MinWidth=UiScale.Size(260)});
@@ -222,6 +222,7 @@ internal sealed partial class UiLookPane:UserControl{
     }
     private void ShowRows(string Target){
         this.Rows.Children.Clear();
+        this.Sources.Text="";
         this.ShowState();
         this.ListShapes(Target);
         if(this.Editing is not { } Editing){return;}
@@ -254,7 +255,7 @@ internal sealed partial class UiLookPane:UserControl{
         if(this.Editing is not { } Editing){return;}
         var Shown=this.TextOf(Value);
         var Row=new Grid{ColumnSpacing=UiScale.Gap};
-        foreach(var Width in new[]{new GridLength(UiScale.Size(90)),GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto}){Row.ColumnDefinitions.Add(new(){Width=Width});}
+        foreach(var Width in new[]{new GridLength(UiScale.Size(90)),GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto,GridLength.Auto}){Row.ColumnDefinitions.Add(new(){Width=Width});}
         Put(new TextBlock{Text=Label,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis},0);
         if(ColorOf(Editing,Shown) is { } Color){
             Put(new Border{Width=UiScale.Size(18),Height=UiScale.Size(18),VerticalAlignment=VerticalAlignment.Center,Background=new SolidColorBrush(Color),BorderBrush=Ui.Brush("UiSub"),BorderThickness=new Thickness(1)},1);
@@ -265,6 +266,7 @@ internal sealed partial class UiLookPane:UserControl{
             Put(Jump,3);
         }
         Put(Ui.IconButton("close",Label+" を消す",()=>this.Apply(Target,Editing.TryRemove(Path))),4);
+        if(Path is ["rules",..]){Put(Ui.IconButton("info",Label+" の出どころ",()=>this.ShowSource(Target,Label)),5);}
         Into.Children.Add(Row);
         void Put(FrameworkElement Item,int Column){
             Grid.SetColumn(Item,Column);

@@ -15,6 +15,8 @@ internal sealed class UiLookSheet {
     /// <summary>乱数の種。書いていなければ 0。</summary>
     internal int Seed { get;private set; }
     internal readonly Dictionary<(UiSelector?Container,UiSelector Selector),Rule>Rules=[];
+    /// <summary>自分のファイルが上書きした、土台の値。出どころを見せる時にだけ使う。鍵が <see langword="null"/> なら <c>scene</c> の値。</summary>
+    internal readonly List<((UiSelector?Container,UiSelector Selector)?Key,string Path,UiLookValue Value)>Beaten=[];
     internal readonly UiLookValues Scene=new();
     internal readonly UiLookValues Backdrop=new();
     /// <summary>メニューの名前と、書いてある場所。</summary>
@@ -159,6 +161,9 @@ internal sealed class UiLookSheet {
         this.CheckSliderParts(Key,Body);
         if(!Right){ return; }
         if(this.Rules.TryGetValue((Container,Key),out var Before)){
+            foreach(var Path in Body.Values.Keys){
+                if(Before.Body.Values.TryGetValue(Path,out var Old)){ this.Beaten.Add(((Container,Key),Path,Old)); }
+            }
             Before.Body.Merge(Body);
             this.Rules[(Container,Key)]=new(Member.Location,Before.Body);
         }else{
@@ -181,6 +186,9 @@ internal sealed class UiLookSheet {
             }else if(First.Path!=Path){
                 this.Problems.Error(UiProblemKind.DuplicateName,Place.Location,$"scene の中に、同じ名前「{UiLookValues.NameOf(Path)}」が 2 つある。",$"{First.Location.Line} 行目の物と違う名前にする。views が名前だけで指すため。");
             }
+        }
+        foreach(var Path in Own.Values.Keys){
+            if(this.Scene.Values.TryGetValue(Path,out var Old)){ this.Beaten.Add((null,Path,Old)); }
         }
         this.Scene.Merge(Own);
     }
