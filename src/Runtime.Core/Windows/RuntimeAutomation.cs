@@ -16,7 +16,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 描画結果を観測するために使う。<see cref="InputVariable"/>はフレーム番号で指定したキーを押下し、
 /// <see cref="ReportVariable"/>は各フレームのカメラ位置をJSONで書き出す(操作結果の観測用)。
 /// </summary>
-public sealed class RuntimeAutomation {
+public sealed class RuntimeAutomation{
     public const string FramesVariable="CGE_AUTOMATION_FRAMES";
     public const string CaptureVariable="CGE_AUTOMATION_CAPTURE";
     /// <summary>
@@ -47,10 +47,10 @@ public sealed class RuntimeAutomation {
                 if(Close>0){
                     Inputs.Add(ParseEditKey(Text[(At+2)..Close]));
                     At=Close;
-                } else if(Escape is 'r' or 'b'){
+                }else if(Escape is 'r' or 'b'){
                     Inputs.Add(new TextInputEvent(Escape=='r'?'\r':'\b'));
                     At++;
-                } else {
+                }else{
                     Inputs.Add(new TextInputEvent(Text[At]));
                 }
             }
@@ -64,9 +64,9 @@ public sealed class RuntimeAutomation {
         var Control=Parts[..^1].Contains("Ctrl");
         var Code=Parts[^1];
         if(Parts[..^1].All(static Part=>Part is "Shift" or "Ctrl")){
-            if(Code=="Backspace"){ return new TextInputEvent(Control?'\u007f':'\b',TextEditKey.None,Shift,Control); }
-            if(Control&&Code.Length==1&&Code[0] is >='A' and <='Z'){ return new TextInputEvent((char)(Code[0]-'A'+1),TextEditKey.None,Shift,Control); }
-            if(Code is "Left" or "Right" or "Home" or "End" or "Insert" or "Delete"){ return new TextInputEvent('\0',Enum.Parse<TextEditKey>(Code),Shift,Control); }
+            if(Code=="Backspace"){return new TextInputEvent(Control?'\u007f':'\b',TextEditKey.None,Shift,Control);}
+            if(Control&&Code.Length==1&&Code[0] is >='A' and <='Z'){return new TextInputEvent((char)(Code[0]-'A'+1),TextEditKey.None,Shift,Control);}
+            if(Code is "Left" or "Right" or "Home" or "End" or "Insert" or "Delete"){return new TextInputEvent('\0',Enum.Parse<TextEditKey>(Code),Shift,Control);}
         }
         throw new InvalidOperationException($"{TextVariable} is invalid: '{Name}' is not an editing key.");
     }
@@ -107,11 +107,11 @@ public sealed class RuntimeAutomation {
         this.ReportPath=ReportPath;
     }
     /// <summary>描画開始後に表示するフレーム数。最後のフレームがCapture対象になる。</summary>
-    public int ExitAfterFrames { get; }
-    public string?CapturePath { get; }
-    public IReadOnlyList<RuntimeAutomationKeyHold>Input { get; }
-    public string?ReportPath { get; }
-    public int PresentedFrames { get;private set; }
+    public int ExitAfterFrames{get;}
+    public string?CapturePath{get;}
+    public IReadOnlyList<RuntimeAutomationKeyHold>Input{get;}
+    public string?ReportPath{get;}
+    public int PresentedFrames{get;private set;}
     public bool Completed=>this.PresentedFrames>=this.ExitAfterFrames;
     public static RuntimeAutomation?FromEnvironment(){
         var FramesText=Environment.GetEnvironmentVariable(FramesVariable);
@@ -133,14 +133,14 @@ public sealed class RuntimeAutomation {
     /// 整数アキュムレーターを端数なしの整数ステップで進める（<see cref="EngineHost.FrameTime"/>）。
     /// </summary>
     internal static (long ElapsedCounter,long CounterFrequency)FixedFrameTime(FixedTickScheduler Scheduler)=>
-        (TicksPerFrame is { } Ticks?Math.Min(Ticks,Scheduler.MaximumStepsPerFrame):Scheduler.MaximumStepsPerFrame,Scheduler.TickRate);
+        (TicksPerFrame is {} Ticks?Math.Min(Ticks,Scheduler.MaximumStepsPerFrame):Scheduler.MaximumStepsPerFrame,Scheduler.TickRate);
 
     /// <summary>1 フレームに進める固定ティックの数。省くと上限まで進める。速さを測るときに、普段の動き（60 Hz の画面なら 1）へ合わせる。</summary>
     public const string TicksVariable="CGE_AUTOMATION_TICKS";
     private static readonly int?TicksPerFrame=ParseTicks(Environment.GetEnvironmentVariable(TicksVariable));
     internal static int?ParseTicks(string?Value){
-        if(string.IsNullOrEmpty(Value)){ return null; }
-        if(int.TryParse(Value,NumberStyles.None,CultureInfo.InvariantCulture,out var Ticks)&&Ticks>0){ return Ticks; }
+        if(string.IsNullOrEmpty(Value)){return null;}
+        if(int.TryParse(Value,NumberStyles.None,CultureInfo.InvariantCulture,out var Ticks)&&Ticks>0){return Ticks;}
         throw new InvalidOperationException($"{TicksVariable} is invalid: '{Value}' is not a positive number.");
     }
 
@@ -199,28 +199,28 @@ public sealed class RuntimeAutomation {
         foreach(var Code in this.Input.Select(static Hold=>Hold.Code).Distinct(StringComparer.Ordinal)){
             var Active=this.Input.FirstOrDefault(Hold=>Hold.Code==Code&&Hold.Contains(Frame));
             var Held=Active.Code is not null;
-            if(Code=="MouseDeltaX"){ if(Held){ DeltaX+=Active.Value; } }
-            else if(Code=="MouseDeltaY"){ if(Held){ DeltaY+=Active.Value; } }
-            else if(Code.StartsWith("Mouse",StringComparison.Ordinal)){ Window.InjectMouseButton(Code["Mouse".Length..],Held); }
-            else if(Code.StartsWith("Gamepad",StringComparison.Ordinal)){ Window.InjectGamepad(Code,Held?Active.Value:0f); }
-            else { Window.InjectKey(Code,Held); }
+            if(Code=="MouseDeltaX"){if(Held){DeltaX+=Active.Value;}}
+            else if(Code=="MouseDeltaY"){if(Held){DeltaY+=Active.Value;}}
+            else if(Code.StartsWith("Mouse",StringComparison.Ordinal)){Window.InjectMouseButton(Code["Mouse".Length..],Held);}
+            else if(Code.StartsWith("Gamepad",StringComparison.Ordinal)){Window.InjectGamepad(Code,Held?Active.Value:0f);}
+            else{Window.InjectKey(Code,Held);}
         }
-        if(DeltaX!=0f||DeltaY!=0f){ Window.InjectMouseDelta(DeltaX,DeltaY); }
+        if(DeltaX!=0f||DeltaY!=0f){Window.InjectMouseDelta(DeltaX,DeltaY);}
         foreach(var (At,Inputs) in this.TextEntries){
-            if(At!=Frame){ continue; }
-            foreach(var Input in Inputs){ Window.InjectTextInput(Input); }
+            if(At!=Frame){continue;}
+            foreach(var Input in Inputs){Window.InjectTextInput(Input);}
         }
     }
     /// <summary>ゲームがこれまでに要求したサウンド（ADR-0077）と、デバイスが実際に開始した数。検証時にレポートから読み取る。</summary>
     private int AudioRequests;
     private int AudioStarted;
-    internal float[]?CameraOverride { get;}=ParseCameraOverride(Environment.GetEnvironmentVariable(CameraVariable));
+    internal float[]?CameraOverride{get;}=ParseCameraOverride(Environment.GetEnvironmentVariable(CameraVariable));
     private static float[]?ParseCameraOverride(string?Text){
         var Parts=(Text??string.Empty).Split(',',StringSplitOptions.TrimEntries);
         var Values=new float[5];
-        if(Parts.Length!=5){ return null; }
+        if(Parts.Length!=5){return null;}
         for(var Index=0;Index<5;Index++){
-            if(!float.TryParse(Parts[Index],NumberStyles.Float,CultureInfo.InvariantCulture,out Values[Index])||!float.IsFinite(Values[Index])){ return null; }
+            if(!float.TryParse(Parts[Index],NumberStyles.Float,CultureInfo.InvariantCulture,out Values[Index])||!float.IsFinite(Values[Index])){return null;}
         }
         return Values;
     }
@@ -249,10 +249,10 @@ public sealed class RuntimeAutomation {
     /// </summary>
     public const string CaptureEveryVariable="CGE_AUTOMATION_CAPTURE_EVERY";
     /// <summary>何フレームごとに撮るか（1 以上）。</summary>
-    public int CaptureEvery { get; }=ParseCaptureEvery(Environment.GetEnvironmentVariable(CaptureEveryVariable));
+    public int CaptureEvery{get;}=ParseCaptureEvery(Environment.GetEnvironmentVariable(CaptureEveryVariable));
     internal static int ParseCaptureEvery(string?Value){
-        if(string.IsNullOrWhiteSpace(Value)){ return 1; }
-        if(int.TryParse(Value,NumberStyles.None,CultureInfo.InvariantCulture,out var Every)&&Every>0){ return Every; }
+        if(string.IsNullOrWhiteSpace(Value)){return 1;}
+        if(int.TryParse(Value,NumberStyles.None,CultureInfo.InvariantCulture,out var Every)&&Every>0){return Every;}
         throw new InvalidOperationException($"{CaptureEveryVariable} must be a positive integer, but was '{Value}'.");
     }
     /// <summary>撮る絵の名前にこの文字があると、最後だけでなく途中のフレームも撮り、番号に置き換えて保存する。</summary>
@@ -303,7 +303,7 @@ public sealed class RuntimeAutomation {
             System.IO.Directory.CreateDirectory(Directory);
         }
         using var Output=File.Create(this.ReportPath!);
-        using var Writer=new Utf8JsonWriter(Output,new JsonWriterOptions { Indented=true });
+        using var Writer=new Utf8JsonWriter(Output,new JsonWriterOptions{Indented=true});
         Writer.WriteStartObject();
         Writer.WriteString("schema",ReportSchema);
         Writer.WriteString("graphicsAdapter",this.GraphicsAdapter);
@@ -374,7 +374,7 @@ public sealed class RuntimeAutomation {
     private static void WritePositions(Utf8JsonWriter Writer,string Name,List<Vector3?>Positions){
         Writer.WriteStartArray(Name);
         foreach(var Position in Positions){
-            if(Position is not{ }Value){
+            if(Position is not{}Value){
                 Writer.WriteNullValue();
                 continue;
             }
@@ -444,6 +444,6 @@ public sealed class RuntimeAutomation {
 /// スケジュールされた入力1件。<see cref="StartFrame"/>から<see cref="EndFrame"/>の直前まで押下状態にする。
 /// <see cref="Value"/>はキー／ボタンでは1、アナログ入力（ゲームパッドの軸／トリガー、またはフレームごとのマウス移動カウント）ではその値を表す。
 /// </summary>
-public readonly record struct RuntimeAutomationKeyHold(string Code,int StartFrame,int EndFrame,float Value=1f) {
+public readonly record struct RuntimeAutomationKeyHold(string Code,int StartFrame,int EndFrame,float Value=1f){
     public bool Contains(int Frame)=>Frame>=this.StartFrame&&Frame<this.EndFrame;
 }

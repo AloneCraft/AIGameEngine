@@ -6,7 +6,7 @@ using AIGameEngine.Runtime.Windows;
 namespace Samples;
 
 /// <summary>でこぼこの石。球の面を細かく分け、場所ごとの乱れで押し引きする。</summary>
-public sealed class Rock:IShapeRecipe {
+public sealed class Rock:IShapeRecipe{
     public float Radius=0.5f;
     /// <summary>1 つの面を縦横に分ける数。</summary>
     public int Detail=24;
@@ -29,7 +29,7 @@ public sealed class Rock:IShapeRecipe {
                     Vector3 Around(float MoreU,float MoreV)=>At(Side+Across*(U+MoreU)+Up*(V+MoreV));
                     var AlongU=Around(Small,0f)-Around(-Small,0f);
                     var Normal=Vector3.Normalize(Vector3.Cross(AlongU,Around(0f,Small)-Around(0f,-Small)));
-                    if(Vector3.Dot(Normal,Side+Across*U+Up*V)<0f){ Normal=-Normal; }
+                    if(Vector3.Dot(Normal,Side+Across*U+Up*V)<0f){Normal=-Normal;}
                     Points[Row*(this.Detail+1)+Column]=Shape.Point(Around(0f,0f),Normal,Vector3.Normalize(AlongU),new((U+1f)*this.Radius,(V+1f)*this.Radius));
                 }
             }

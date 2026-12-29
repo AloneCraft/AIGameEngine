@@ -8,17 +8,17 @@ public readonly record struct FrameAcceleration(Logical.Vector3 Linear,Logical.V
 /// <summary>ルートを慣性系としたときの運動。全成分を対象の座標枠の軸で表す。</summary>
 public readonly record struct FrameDynamics(Logical.Vector3 AngularVelocity,FrameAcceleration Acceleration);
 
-public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaternion Rotation,Logical.Vector3 Scale) {
+public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaternion Rotation,Logical.Vector3 Scale){
     public static FramePose Identity=>new(Logical.Vector3.Zero,LogicalQuaternion.Identity,Logical.Vector3.One);
     internal bool TryCanonicalize(out FramePose Result){
         Result=default;
-        if(this.Scale.R.IsZero||this.Scale.U.IsZero||this.Scale.F.IsZero||!this.Rotation.TryNormalize(out var Rotation)){ return false; }
+        if(this.Scale.R.IsZero||this.Scale.U.IsZero||this.Scale.F.IsZero||!this.Rotation.TryNormalize(out var Rotation)){return false;}
         Result=new FramePose(this.Position,Rotation,this.Scale);
         return true;
     }
     public bool TryTransformPoint(Logical.Vector3 Point,out Logical.Vector3 Result){
         Result=default;
-        if(!TryScale(Point,this.Scale,out var Scaled)||!this.Rotation.TryRotate(Scaled,out var Rotated)){ return false; }
+        if(!TryScale(Point,this.Scale,out var Scaled)||!this.Rotation.TryRotate(Scaled,out var Rotated)){return false;}
         return Logical.Vector3.TryAdd(Rotated,this.Position,out Result);
     }
     public bool TryTransformVector(Logical.Vector3 Vector,out Logical.Vector3 Result){
@@ -27,8 +27,8 @@ public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaterni
     }
     public bool TryInverseTransformPoint(Logical.Vector3 Point,out Logical.Vector3 Result){
         Result=default;
-        if(!Logical.Vector3.TrySubtract(Point,this.Position,out var Relative)){ return false; }
-        if(!this.Rotation.Conjugate().TryRotate(Relative,out var Unrotated)){ return false; }
+        if(!Logical.Vector3.TrySubtract(Point,this.Position,out var Relative)){return false;}
+        if(!this.Rotation.Conjugate().TryRotate(Relative,out var Unrotated)){return false;}
         return TryDivide(Unrotated,this.Scale,out Result);
     }
     public bool TryInverseTransformVector(Logical.Vector3 Vector,out Logical.Vector3 Result){
@@ -37,24 +37,24 @@ public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaterni
     }
     private static bool TryScale(Logical.Vector3 Left,Logical.Vector3 Right,out Logical.Vector3 Result){
         Result=default;
-        if(!LogicalScalar.TryMultiply(Left.R,Right.R,out var R)||!LogicalScalar.TryMultiply(Left.U,Right.U,out var U)||!LogicalScalar.TryMultiply(Left.F,Right.F,out var F)){ return false; }
+        if(!LogicalScalar.TryMultiply(Left.R,Right.R,out var R)||!LogicalScalar.TryMultiply(Left.U,Right.U,out var U)||!LogicalScalar.TryMultiply(Left.F,Right.F,out var F)){return false;}
         Result=new Logical.Vector3(R,U,F);
         return true;
     }
     private static bool TryDivide(Logical.Vector3 Left,Logical.Vector3 Right,out Logical.Vector3 Result){
         Result=default;
-        if(!LogicalScalar.TryDivide(Left.R,Right.R,out var R)||!LogicalScalar.TryDivide(Left.U,Right.U,out var U)||!LogicalScalar.TryDivide(Left.F,Right.F,out var F)){ return false; }
+        if(!LogicalScalar.TryDivide(Left.R,Right.R,out var R)||!LogicalScalar.TryDivide(Left.U,Right.U,out var U)||!LogicalScalar.TryDivide(Left.F,Right.F,out var F)){return false;}
         Result=new Logical.Vector3(R,U,F);
         return true;
     }
 }
-public enum ReferenceFrameErrorCode { None,InvalidId,DuplicateFrame,MissingFrame,MissingParent,MultipleParentAssignment,ConflictingCommands,Cycle,DepthExceeded,HasChildren,InvalidPose,RootMutation,StaleTick }
-public readonly record struct ReferenceFrameError(ReferenceFrameErrorCode Code,ReferenceFrameId Frame,string Message) {
+public enum ReferenceFrameErrorCode{None,InvalidId,DuplicateFrame,MissingFrame,MissingParent,MultipleParentAssignment,ConflictingCommands,Cycle,DepthExceeded,HasChildren,InvalidPose,RootMutation,StaleTick}
+public readonly record struct ReferenceFrameError(ReferenceFrameErrorCode Code,ReferenceFrameId Frame,string Message){
     public static ReferenceFrameError None=>new(ReferenceFrameErrorCode.None,default,string.Empty);
 }
-public sealed class ReferenceFrameSnapshot {
+public sealed class ReferenceFrameSnapshot{
     private readonly IReadOnlyDictionary<ReferenceFrameId,FrameNode>Nodes;
-    internal ReferenceFrameSnapshot(ReferenceFrameId Root,ulong Tick,ulong Version,IReadOnlyDictionary<ReferenceFrameId,FrameNode>Nodes){ this.Root=Root;this.Tick=Tick;this.Version=Version;this.Nodes=Nodes; }
+    internal ReferenceFrameSnapshot(ReferenceFrameId Root,ulong Tick,ulong Version,IReadOnlyDictionary<ReferenceFrameId,FrameNode>Nodes){this.Root=Root;this.Tick=Tick;this.Version=Version;this.Nodes=Nodes;}
     public ReferenceFrameId Root{get;}
     public ulong Tick{get;}
     public ulong Version{get;}
@@ -70,7 +70,7 @@ public sealed class ReferenceFrameSnapshot {
     }
     public bool TryGetParent(ReferenceFrameId Frame,out ReferenceFrameId Parent){
         Parent=default;
-        if(!this.Nodes.TryGetValue(Frame,out var Node)||Node.Parent is not { } Value){ return false; }
+        if(!this.Nodes.TryGetValue(Frame,out var Node)||Node.Parent is not {} Value){return false;}
         Parent=Value;
         return true;
     }
@@ -78,13 +78,13 @@ public sealed class ReferenceFrameSnapshot {
         Result=default;
         Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){ return false; }
+        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){return false;}
         var RelativePoint=Point;
         for(var Index=0;Index<SourceCommonIndex;Index++){
-            if(!this.Nodes[SourcePath[Index]].Pose.TryTransformPoint(RelativePoint,out RelativePoint)){ return false; }
+            if(!this.Nodes[SourcePath[Index]].Pose.TryTransformPoint(RelativePoint,out RelativePoint)){return false;}
         }
         for(var Index=TargetCommonIndex-1;Index>=0;Index--){
-            if(!this.Nodes[TargetPath[Index]].Pose.TryInverseTransformPoint(RelativePoint,out RelativePoint)){ return false; }
+            if(!this.Nodes[TargetPath[Index]].Pose.TryInverseTransformPoint(RelativePoint,out RelativePoint)){return false;}
         }
         Result=RelativePoint;
         return true;
@@ -93,13 +93,13 @@ public sealed class ReferenceFrameSnapshot {
         Result=default;
         Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){ return false; }
+        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){return false;}
         var Relative=Affine;
         for(var Index=0;Index<SourceCommonIndex;Index++){
-            if(!TryApply(this.Nodes[SourcePath[Index]].Pose,Relative,false,out Relative)){ return false; }
+            if(!TryApply(this.Nodes[SourcePath[Index]].Pose,Relative,false,out Relative)){return false;}
         }
         for(var Index=TargetCommonIndex-1;Index>=0;Index--){
-            if(!TryApply(this.Nodes[TargetPath[Index]].Pose,Relative,true,out Relative)){ return false; }
+            if(!TryApply(this.Nodes[TargetPath[Index]].Pose,Relative,true,out Relative)){return false;}
         }
         Result=Relative;
         return true;
@@ -112,22 +112,22 @@ public sealed class ReferenceFrameSnapshot {
         Rotation=default;
         Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){ return false; }
+        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){return false;}
         var RelativePosition=Point;
         var RelativeRotation=LogicalQuaternion.Identity;
         for(int Index=0;Index<SourceCommonIndex;Index++){
             var Pose=this.Nodes[SourcePath[Index]].Pose;
             if(Pose.Scale!=Logical.Vector3.One
                 ||!Pose.TryTransformPoint(RelativePosition,out RelativePosition)
-                ||!LogicalQuaternion.TryMultiply(Pose.Rotation,RelativeRotation,out RelativeRotation)){ return false; }
+                ||!LogicalQuaternion.TryMultiply(Pose.Rotation,RelativeRotation,out RelativeRotation)){return false;}
         }
         for(int Index=TargetCommonIndex-1;Index>=0;Index--){
             var Pose=this.Nodes[TargetPath[Index]].Pose;
             if(Pose.Scale!=Logical.Vector3.One
                 ||!Pose.TryInverseTransformPoint(RelativePosition,out RelativePosition)
-                ||!LogicalQuaternion.TryMultiply(Pose.Rotation.Conjugate(),RelativeRotation,out RelativeRotation)){ return false; }
+                ||!LogicalQuaternion.TryMultiply(Pose.Rotation.Conjugate(),RelativeRotation,out RelativeRotation)){return false;}
         }
-        if(!RelativeRotation.TryNormalize(out Rotation)){ return false; }
+        if(!RelativeRotation.TryNormalize(out Rotation)){return false;}
         Position=RelativePosition;
         return true;
     }
@@ -150,7 +150,7 @@ public sealed class ReferenceFrameSnapshot {
                 ||!Logical.Vector3.TryCross(Node.Motion.Angular,Offset,out var SpinOffset)
                 ||!Logical.Vector3.TryAdd(Linear,Node.Motion.Linear,out var LinearSum)
                 ||!Logical.Vector3.TryAdd(LinearSum,SpinOffset,out var NextLinear)
-                ||!Logical.Vector3.TryAdd(Angular,Node.Motion.Angular,out var NextAngular)){ return false; }
+                ||!Logical.Vector3.TryAdd(Angular,Node.Motion.Angular,out var NextAngular)){return false;}
             Motion=new(NextLinear,NextAngular);
         }
         for(var I=TargetCommon-1;I>=0;I--){
@@ -166,10 +166,10 @@ public sealed class ReferenceFrameSnapshot {
                 ||!Inverse.TryRotate(RelativeLinear,out var Linear)
                 ||!Logical.Vector3.TrySubtract(Motion.Angular,Node.Motion.Angular,out var RelativeAngular)
                 ||!Inverse.TryRotate(RelativeAngular,out var Angular)
-                ||!LogicalQuaternion.TryMultiply(Inverse,RelativeRotation,out RelativeRotation)){ return false; }
+                ||!LogicalQuaternion.TryMultiply(Inverse,RelativeRotation,out RelativeRotation)){return false;}
             Motion=new(Linear,Angular);
         }
-        if(!RelativeRotation.TryNormalize(out Rotation)){ return false; }
+        if(!RelativeRotation.TryNormalize(out Rotation)){return false;}
         Position=Point;Velocity=Motion;
         return true;
     }
@@ -178,7 +178,7 @@ public sealed class ReferenceFrameSnapshot {
     public bool TryGetFrameDynamics(ReferenceFrameId Frame,out FrameDynamics Dynamics){
         Dynamics=default;
         Span<ReferenceFrameId> Path=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        if(!this.TryBuildPath(Frame,Path,out var Count)){ return false; }
+        if(!this.TryBuildPath(Frame,Path,out var Count)){return false;}
         var Orientation=LogicalQuaternion.Identity;
         Logical.Vector3 Position=default,Velocity=default,AngularVelocity=default;
         FrameAcceleration Acceleration=default;
@@ -191,7 +191,7 @@ public sealed class ReferenceFrameSnapshot {
                 ||!Pose.Rotation.TryRotate(AngularVelocity,out var Angular)
                 ||!Pose.Rotation.TryRotate(Acceleration.Linear,out var LinearAcceleration)
                 ||!Pose.Rotation.TryRotate(Acceleration.Angular,out var AngularAcceleration)
-                ||!LogicalQuaternion.TryMultiply(Pose.Rotation,Orientation,out Orientation)){ return false; }
+                ||!LogicalQuaternion.TryMultiply(Pose.Rotation,Orientation,out Orientation)){return false;}
             var Spin=Node.Motion.Angular;
             if(!Logical.Vector3.TryCross(Spin,Offset,out var AngularOffset)
                 ||!Logical.Vector3.TryCross(Node.Acceleration.Angular,Offset,out var Tangential)
@@ -208,7 +208,7 @@ public sealed class ReferenceFrameSnapshot {
                 ||!Logical.Vector3.TryAdd(Node.Motion.Linear,LinearVelocity,out var Vel0)
                 ||!Logical.Vector3.TryAdd(Vel0,AngularOffset,out Velocity)
                 ||!Logical.Vector3.TryAdd(Spin,Angular,out AngularVelocity)
-                ||!Logical.Vector3.TryAdd(Pose.Position,Offset,out Position)){ return false; }
+                ||!Logical.Vector3.TryAdd(Pose.Position,Offset,out Position)){return false;}
             Acceleration=new(NextLinearAcc,NextAngularAcc);
         }
         if(!Orientation.TryNormalize(out var Rotation)){return false;}
@@ -224,7 +224,7 @@ public sealed class ReferenceFrameSnapshot {
         Span<ReferenceFrameId>TargetPath,out int SourceCommonIndex,out int TargetCommonIndex){
         SourceCommonIndex=0;
         TargetCommonIndex=0;
-        if(!this.TryBuildPath(Source,SourcePath,out int SourceCount)||!this.TryBuildPath(Target,TargetPath,out int TargetCount)){ return false; }
+        if(!this.TryBuildPath(Source,SourcePath,out int SourceCount)||!this.TryBuildPath(Target,TargetPath,out int TargetCount)){return false;}
         SourceCommonIndex=SourceCount-1;
         TargetCommonIndex=TargetCount-1;
         while(SourceCommonIndex>0&&TargetCommonIndex>0&&SourcePath[SourceCommonIndex-1]==TargetPath[TargetCommonIndex-1]){
@@ -237,10 +237,10 @@ public sealed class ReferenceFrameSnapshot {
     private bool TryBuildPath(ReferenceFrameId Frame,Span<ReferenceFrameId>Path,out int Count){
         Count=0;
         while(true){
-            if(Count>=Path.Length||!this.Nodes.TryGetValue(Frame,out var Node)){ return false; }
+            if(Count>=Path.Length||!this.Nodes.TryGetValue(Frame,out var Node)){return false;}
             Path[Count++]=Frame;
-            if(Frame==this.Root){ return true; }
-            if(Node.Parent is not { } Parent){ return false; }
+            if(Frame==this.Root){return true;}
+            if(Node.Parent is not {} Parent){return false;}
             Frame=Parent;
         }
     }
@@ -250,20 +250,20 @@ public sealed class ReferenceFrameSnapshot {
             if(!Pose.TryInverseTransformVector(Affine.RAxis,out var RAxis)
                 ||!Pose.TryInverseTransformVector(Affine.UAxis,out var UAxis)
                 ||!Pose.TryInverseTransformVector(Affine.FAxis,out var FAxis)
-                ||!Pose.TryInverseTransformPoint(Affine.Translation,out var Translation)){ return false; }
+                ||!Pose.TryInverseTransformPoint(Affine.Translation,out var Translation)){return false;}
             Result=new LogicalAffineTransform(RAxis,UAxis,FAxis,Translation);
             return true;
         }
         if(!Pose.TryTransformVector(Affine.RAxis,out var ForwardRAxis)
             ||!Pose.TryTransformVector(Affine.UAxis,out var ForwardUAxis)
             ||!Pose.TryTransformVector(Affine.FAxis,out var ForwardFAxis)
-            ||!Pose.TryTransformPoint(Affine.Translation,out var ForwardTranslation)){ return false; }
+            ||!Pose.TryTransformPoint(Affine.Translation,out var ForwardTranslation)){return false;}
         Result=new LogicalAffineTransform(ForwardRAxis,ForwardUAxis,ForwardFAxis,ForwardTranslation);
         return true;
     }
     internal readonly record struct FrameNode(ReferenceFrameId?Parent,FramePose Pose,FrameMotion Motion=default,FrameAcceleration Acceleration=default);
 }
-public sealed partial class ReferenceFrameGraph {
+public sealed partial class ReferenceFrameGraph{
     public const int MaximumDepth=32;
     private readonly ReferenceFrameId Root;
     private readonly Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode>Nodes=[];
@@ -273,7 +273,7 @@ public sealed partial class ReferenceFrameGraph {
     private readonly List<ReferenceFrameId>RemoveCommands=[];
     private ulong Version;
     public ReferenceFrameGraph(ReferenceFrameId Root){
-        if(!Root.IsValid){ throw new ArgumentException("A valid root frame ID is required.",nameof(Root)); }
+        if(!Root.IsValid){throw new ArgumentException("A valid root frame ID is required.",nameof(Root));}
         this.Root=Root;
         this.Nodes.Add(Root,new ReferenceFrameSnapshot.FrameNode(null,FramePose.Identity));
         this.Current=this.CreateSnapshot(0);
@@ -295,22 +295,22 @@ public sealed partial class ReferenceFrameGraph {
         this.TryCommitCore(Tick,Initialize:false,out Snapshot,out Error);
     private bool TryCommitCore(ulong Tick,bool Initialize,out ReferenceFrameSnapshot Snapshot,out ReferenceFrameError Error){
         var Candidate=new Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode>(this.Nodes);
-        try {
+        try{
             if(Initialize?this.Version!=0:Tick<=this.Current.Tick){
                 Snapshot=this.Current;
                 Error=CreateError(ReferenceFrameErrorCode.StaleTick,this.Root,Initialize?
                     "The initial frame snapshot may only be set before the first commit.":"Snapshot ticks must increase monotonically.");
                 return false;
             }
-            if(!this.TryApply(Candidate,out Error)){ Snapshot=this.Current;return false; }
+            if(!this.TryApply(Candidate,out Error)){Snapshot=this.Current;return false;}
             this.Nodes.Clear();
-            foreach(var Pair in Candidate){ this.Nodes.Add(Pair.Key,Pair.Value); }
+            foreach(var Pair in Candidate){this.Nodes.Add(Pair.Key,Pair.Value);}
             this.Version++;
             this.Current=this.CreateSnapshot(Tick);
             Snapshot=this.Current;
             Error=ReferenceFrameError.None;
             return true;
-        } finally {
+        }finally{
             this.AddCommands.Clear();
             this.PoseCommands.Clear();
             this.ParentCommands.Clear();
@@ -319,57 +319,57 @@ public sealed partial class ReferenceFrameGraph {
     }
     private bool TryApply(Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode>Candidate,out ReferenceFrameError Error){
         var DuplicateAdd=this.AddCommands.GroupBy(static Command=>Command.Frame).FirstOrDefault(static Group=>Group.Count()>1);
-        if(DuplicateAdd is not null){ Error=CreateError(ReferenceFrameErrorCode.DuplicateFrame,DuplicateAdd.Key,"Frame is added more than once in one tick.");return false; }
+        if(DuplicateAdd is not null){Error=CreateError(ReferenceFrameErrorCode.DuplicateFrame,DuplicateAdd.Key,"Frame is added more than once in one tick.");return false;}
         var RemoveSet=this.RemoveCommands.ToHashSet();
-        if(RemoveSet.Count!=this.RemoveCommands.Count){ Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,this.RemoveCommands[0],"Frame is removed more than once in one tick.");return false; }
+        if(RemoveSet.Count!=this.RemoveCommands.Count){Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,this.RemoveCommands[0],"Frame is removed more than once in one tick.");return false;}
         foreach(var Command in this.AddCommands){
-            if(!Command.Frame.IsValid||!Command.Parent.IsValid){ Error=CreateError(ReferenceFrameErrorCode.InvalidId,Command.Frame,"Frame and parent IDs must be valid.");return false; }
-            if(Command.Frame==this.Root){ Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame cannot be added.");return false; }
-            if(Candidate.ContainsKey(Command.Frame)){ Error=CreateError(ReferenceFrameErrorCode.DuplicateFrame,Command.Frame,"Frame already exists.");return false; }
-            if(RemoveSet.Contains(Command.Frame)||this.ParentCommands.Any(Parent=>Parent.Frame==Command.Frame)){ Error=CreateError(ReferenceFrameErrorCode.MultipleParentAssignment,Command.Frame,"A newly added frame cannot receive another parent command in the same tick.");return false; }
-            if(!Command.Pose.TryCanonicalize(out var Pose)){ Error=CreateError(ReferenceFrameErrorCode.InvalidPose,Command.Frame,"Frame pose has a zero scale or invalid rotation.");return false; }
+            if(!Command.Frame.IsValid||!Command.Parent.IsValid){Error=CreateError(ReferenceFrameErrorCode.InvalidId,Command.Frame,"Frame and parent IDs must be valid.");return false;}
+            if(Command.Frame==this.Root){Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame cannot be added.");return false;}
+            if(Candidate.ContainsKey(Command.Frame)){Error=CreateError(ReferenceFrameErrorCode.DuplicateFrame,Command.Frame,"Frame already exists.");return false;}
+            if(RemoveSet.Contains(Command.Frame)||this.ParentCommands.Any(Parent=>Parent.Frame==Command.Frame)){Error=CreateError(ReferenceFrameErrorCode.MultipleParentAssignment,Command.Frame,"A newly added frame cannot receive another parent command in the same tick.");return false;}
+            if(!Command.Pose.TryCanonicalize(out var Pose)){Error=CreateError(ReferenceFrameErrorCode.InvalidPose,Command.Frame,"Frame pose has a zero scale or invalid rotation.");return false;}
             Candidate.Add(Command.Frame,new ReferenceFrameSnapshot.FrameNode(Command.Parent,Pose));
         }
-        foreach(var Duplicate in this.PoseCommands.GroupBy(static Command=>Command.Frame).Where(static Group=>Group.Count()>1)){ Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Duplicate.Key,"Frame pose is assigned more than once in one tick.");return false; }
+        foreach(var Duplicate in this.PoseCommands.GroupBy(static Command=>Command.Frame).Where(static Group=>Group.Count()>1)){Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Duplicate.Key,"Frame pose is assigned more than once in one tick.");return false;}
         foreach(var Command in this.PoseCommands){
-            if(Command.Frame==this.Root){ Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame pose is immutable.");return false; }
-            if(RemoveSet.Contains(Command.Frame)){ Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Command.Frame,"A removed frame cannot receive a pose in the same tick.");return false; }
-            if(!Candidate.TryGetValue(Command.Frame,out var Node)){ Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Command.Frame,"Pose target does not exist.");return false; }
-            if(!Command.Pose.TryCanonicalize(out var Pose)){ Error=CreateError(ReferenceFrameErrorCode.InvalidPose,Command.Frame,"Frame pose has a zero scale or invalid rotation.");return false; }
-            Candidate[Command.Frame]=Node with {Pose=Pose,Motion=Command.Motion,Acceleration=Command.Acceleration};
+            if(Command.Frame==this.Root){Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame pose is immutable.");return false;}
+            if(RemoveSet.Contains(Command.Frame)){Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Command.Frame,"A removed frame cannot receive a pose in the same tick.");return false;}
+            if(!Candidate.TryGetValue(Command.Frame,out var Node)){Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Command.Frame,"Pose target does not exist.");return false;}
+            if(!Command.Pose.TryCanonicalize(out var Pose)){Error=CreateError(ReferenceFrameErrorCode.InvalidPose,Command.Frame,"Frame pose has a zero scale or invalid rotation.");return false;}
+            Candidate[Command.Frame]=Node with{Pose=Pose,Motion=Command.Motion,Acceleration=Command.Acceleration};
         }
-        foreach(var Duplicate in this.ParentCommands.GroupBy(static Command=>Command.Frame).Where(static Group=>Group.Count()>1)){ Error=CreateError(ReferenceFrameErrorCode.MultipleParentAssignment,Duplicate.Key,"Frame parent is assigned more than once in one tick.");return false; }
+        foreach(var Duplicate in this.ParentCommands.GroupBy(static Command=>Command.Frame).Where(static Group=>Group.Count()>1)){Error=CreateError(ReferenceFrameErrorCode.MultipleParentAssignment,Duplicate.Key,"Frame parent is assigned more than once in one tick.");return false;}
         foreach(var Command in this.ParentCommands){
-            if(Command.Frame==this.Root){ Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame cannot be reparented.");return false; }
-            if(RemoveSet.Contains(Command.Frame)){ Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Command.Frame,"A removed frame cannot be reparented in the same tick.");return false; }
-            if(!Candidate.TryGetValue(Command.Frame,out var Node)){ Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Command.Frame,"Reparent target does not exist.");return false; }
+            if(Command.Frame==this.Root){Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame cannot be reparented.");return false;}
+            if(RemoveSet.Contains(Command.Frame)){Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Command.Frame,"A removed frame cannot be reparented in the same tick.");return false;}
+            if(!Candidate.TryGetValue(Command.Frame,out var Node)){Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Command.Frame,"Reparent target does not exist.");return false;}
             var PoseAssigned=this.PoseCommands.Any(Pose=>Pose.Frame==Command.Frame)||Node.Parent==Command.Parent;
-            Candidate[Command.Frame]=Node with {Parent=Command.Parent,
+            Candidate[Command.Frame]=Node with{Parent=Command.Parent,
                 Motion=PoseAssigned?Node.Motion:default,Acceleration=PoseAssigned?Node.Acceleration:default};
         }
         foreach(var Frame in RemoveSet){
-            if(Frame==this.Root){ Error=CreateError(ReferenceFrameErrorCode.RootMutation,Frame,"The root frame cannot be removed.");return false; }
-            if(!Candidate.ContainsKey(Frame)){ Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Frame,"Remove target does not exist.");return false; }
+            if(Frame==this.Root){Error=CreateError(ReferenceFrameErrorCode.RootMutation,Frame,"The root frame cannot be removed.");return false;}
+            if(!Candidate.ContainsKey(Frame)){Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Frame,"Remove target does not exist.");return false;}
         }
         foreach(var Pair in Candidate){
-            if(RemoveSet.Contains(Pair.Key)){ continue; }
-            if(Pair.Value.Parent is { } Parent&&RemoveSet.Contains(Parent)){ Error=CreateError(ReferenceFrameErrorCode.HasChildren,Parent,"A frame with surviving children cannot be removed.");return false; }
+            if(RemoveSet.Contains(Pair.Key)){continue;}
+            if(Pair.Value.Parent is {} Parent&&RemoveSet.Contains(Parent)){Error=CreateError(ReferenceFrameErrorCode.HasChildren,Parent,"A frame with surviving children cannot be removed.");return false;}
         }
-        foreach(var Frame in RemoveSet){ Candidate.Remove(Frame); }
+        foreach(var Frame in RemoveSet){Candidate.Remove(Frame);}
         return this.TryValidateTopology(Candidate,out Error);
     }
 
     private bool TryValidateTopology(Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode> Candidate,out ReferenceFrameError Error){
         foreach(var Pair in Candidate){
-            if(Pair.Key==this.Root){ continue; }
-            if(Pair.Value.Parent is not { } Parent||!Candidate.ContainsKey(Parent)){ Error=CreateError(ReferenceFrameErrorCode.MissingParent,Pair.Key,"Frame parent does not exist.");return false; }
+            if(Pair.Key==this.Root){continue;}
+            if(Pair.Value.Parent is not {} Parent||!Candidate.ContainsKey(Parent)){Error=CreateError(ReferenceFrameErrorCode.MissingParent,Pair.Key,"Frame parent does not exist.");return false;}
             var Seen=new HashSet<ReferenceFrameId>{Pair.Key};
             var Current=Pair.Key;
             var Depth=0;
             while(Current!=this.Root){
-                if(!Candidate.TryGetValue(Current,out var Node)||Node.Parent is not { } Next){ Error=CreateError(ReferenceFrameErrorCode.MissingParent,Current,"Frame chain does not reach the root.");return false; }
-                if(!Seen.Add(Next)){ Error=CreateError(ReferenceFrameErrorCode.Cycle,Pair.Key,"Frame chain contains a cycle.");return false; }
-                if(++Depth>MaximumDepth){ Error=CreateError(ReferenceFrameErrorCode.DepthExceeded,Pair.Key,$"Frame depth exceeds {MaximumDepth}.");return false; }
+                if(!Candidate.TryGetValue(Current,out var Node)||Node.Parent is not {} Next){Error=CreateError(ReferenceFrameErrorCode.MissingParent,Current,"Frame chain does not reach the root.");return false;}
+                if(!Seen.Add(Next)){Error=CreateError(ReferenceFrameErrorCode.Cycle,Pair.Key,"Frame chain contains a cycle.");return false;}
+                if(++Depth>MaximumDepth){Error=CreateError(ReferenceFrameErrorCode.DepthExceeded,Pair.Key,$"Frame depth exceeds {MaximumDepth}.");return false;}
                 Current=Next;
             }
         }

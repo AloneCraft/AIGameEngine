@@ -4,22 +4,22 @@ namespace AIGameEngine.Authoring.Dcc;
 
 public sealed record DccScalarKey(long Tick,double Value);
 
-public sealed class DccScalarTrack {
-    public required string TargetPath { get; init; }
-    public List<DccScalarKey> Keys { get; set; }=[];
+public sealed class DccScalarTrack{
+    public required string TargetPath{get;init;}
+    public List<DccScalarKey> Keys{get;set;}=[];
 }
 
-public sealed class DccSequenceAsset {
+public sealed class DccSequenceAsset{
     private static readonly JsonSerializerOptions JsonOptions=new(){
         PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
         WriteIndented=true
     };
 
-    public required string SequenceId { get; init; }
-    public long LengthTicks { get; set; }=120;
-    public List<DccScalarTrack> ScalarTracks { get; set; }=[];
-    public List<DccMotionNotify> Notifies { get; set; }=[];
-    public DccSpriteAnimation? SpriteAnimation { get; set; }
+    public required string SequenceId{get;init;}
+    public long LengthTicks{get;set;}=120;
+    public List<DccScalarTrack> ScalarTracks{get;set;}=[];
+    public List<DccMotionNotify> Notifies{get;set;}=[];
+    public DccSpriteAnimation? SpriteAnimation{get;set;}
 
     public string ToJson()=>JsonSerializer.Serialize(this,JsonOptions);
 
@@ -38,7 +38,7 @@ public sealed record DccSequenceSample(
     int? SpriteFrameIndex,
     IReadOnlyList<DccMotionNotify> TriggeredNotifies);
 
-public static class DccUnifiedSequencer {
+public static class DccUnifiedSequencer{
     public static DccSequenceSample EvaluateAtTick(DccSequenceAsset Asset,long Tick){
         ArgumentNullException.ThrowIfNull(Asset);
         var ClampedTick=Math.Clamp(Tick,0L,Math.Max(0L,Asset.LengthTicks));

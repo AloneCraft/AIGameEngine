@@ -9,13 +9,13 @@ namespace AIGameEngine.CodeAnalysis;
 /// ゲーム側でどちらも指定する必要はない。受信側が送信側より前のフェーズにあるとイベントを取り逃す（イベントは1フレームのみ有効）ため、
 /// エラーとなる（SYSGEN041）。送信側がない受信側は実行されず、警告となる（SYSGEN042）。
 /// </summary>
-internal static class GameSystemEventWiring {
+internal static class GameSystemEventWiring{
     private static readonly string[]PhaseNames=["FrameInput","FixedSimulation","PhysicsSimulation","PostPhysics","Presentation"];
 
     internal static ImmutableArray<GameSystemResult>Apply(ImmutableArray<GameSystemResult>Systems,List<Diagnostic>Diagnostics){
         Dictionary<string,List<GameSystemResult>>Senders=new(StringComparer.Ordinal);
         foreach(var System in Systems){
-            if(System.Diagnostics.Length>0){ continue; }
+            if(System.Diagnostics.Length>0){continue;}
             foreach(var Method in System.Methods){
                 foreach(var Written in Method.EventWrites){
                     if(!Senders.TryGetValue(Written.EventTypeFullyQualifiedName,out var List)){
@@ -23,7 +23,7 @@ internal static class GameSystemEventWiring {
                         Senders.Add(Written.EventTypeFullyQualifiedName,List);
                     }
 
-                    if(!List.Any(Existing=>Existing.GlobalQualifiedName==System.GlobalQualifiedName)){ List.Add(System); }
+                    if(!List.Any(Existing=>Existing.GlobalQualifiedName==System.GlobalQualifiedName)){List.Add(System);}
                 }
             }
         }
@@ -45,26 +45,26 @@ internal static class GameSystemEventWiring {
             foreach(var Event in Received){
                 var Name=ExtractSimpleTypeName(Event);
                 // グラフに間違いがあると送り手が消える。直す所はグラフなので、受け手には言わない。
-                if(!Senders.ContainsKey(Event)&&Event.StartsWith(BehaviorGraphSymbols.StoppedPrefix,StringComparison.Ordinal)&&BrokenGraph){ continue; }
+                if(!Senders.ContainsKey(Event)&&Event.StartsWith(BehaviorGraphSymbols.StoppedPrefix,StringComparison.Ordinal)&&BrokenGraph){continue;}
                 if(!Senders.TryGetValue(Event,out var SenderList)||SenderList.All(Sender=>Sender.GlobalQualifiedName==System.GlobalQualifiedName)){
                     Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.EventNeverSent,System.DeclarationLocation,System.ClassName,Name));
                     continue;
                 }
 
                 foreach(var Sender in SenderList){
-                    if(Sender.GlobalQualifiedName==System.GlobalQualifiedName){ continue; }
-                    if(!System.PhaseIsExplicit&&Sender.Phase>Phase){ Phase=Sender.Phase; }
+                    if(Sender.GlobalQualifiedName==System.GlobalQualifiedName){continue;}
+                    if(!System.PhaseIsExplicit&&Sender.Phase>Phase){Phase=Sender.Phase;}
                 }
             }
 
             foreach(var Event in Received){
-                if(!Senders.TryGetValue(Event,out var SenderList)){ continue; }
+                if(!Senders.TryGetValue(Event,out var SenderList)){continue;}
                 foreach(var Sender in SenderList){
-                    if(Sender.GlobalQualifiedName==System.GlobalQualifiedName){ continue; }
+                    if(Sender.GlobalQualifiedName==System.GlobalQualifiedName){continue;}
                     if(Sender.Phase>Phase){
                         Mine.Add(Diagnostic.Create(GameSystemDiagnostics.EventReceivedBeforeItIsSent,System.DeclarationLocation,
                             System.ClassName,ExtractSimpleTypeName(Event),PhaseName(Phase),Sender.ClassName,PhaseName(Sender.Phase)));
-                    } else if(Sender.Phase==Phase&&!After.Contains(Sender.GlobalQualifiedName)){
+                    }else if(Sender.Phase==Phase&&!After.Contains(Sender.GlobalQualifiedName)){
                         After.Add(Sender.GlobalQualifiedName);
                     }
                 }

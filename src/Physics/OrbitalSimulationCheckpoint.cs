@@ -9,11 +9,11 @@ using EcsWorld=AIGameEngine.Entities.World;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public enum OrbitalSimulationRestoreStatus : byte {
+public enum OrbitalSimulationRestoreStatus:byte{
     Success,InvalidData,NumericProfileMismatch,IncompatibleTiming,TargetAlreadyStarted,MissingCells,MissingReceiver,EcsRejected
 }
 
-public sealed partial class PhysicsDomainRegistry {
+public sealed partial class PhysicsDomainRegistry{
     private static ReadOnlySpan<byte> GravityCheckpointMagic=>"CGEOPS07"u8;
     private static ReadOnlySpan<byte> AdaptiveCheckpointMagic=>"CGEOPS06"u8;
     private static ReadOnlySpan<byte> SimulationCheckpointMagic=>"CGEOPS05"u8;
@@ -197,7 +197,7 @@ public sealed partial class PhysicsDomainRegistry {
                 AddCheckpointCommand(Commands,ref State,Frames,Frame,Command.Payload);
             }
         }
-        if(this.PendingCheckpointCommands is { } Pending){
+        if(this.PendingCheckpointCommands is {} Pending){
             foreach(var (Frame,Items) in Pending){
                 foreach(var Command in Items){AddCheckpointCommand(Commands,ref State,Frames,Frame,Command);}
             }
@@ -241,12 +241,12 @@ public sealed partial class PhysicsDomainRegistry {
     }
 
     private Dictionary<ReferenceFrameId,FrameDynamics> CaptureCheckpointDynamics(ReferenceFrameSnapshot Frames){
-        Dictionary<ReferenceFrameId,FrameDynamics> Dynamics=this.PendingCheckpointDynamics is { } Pending
+        Dictionary<ReferenceFrameId,FrameDynamics> Dynamics=this.PendingCheckpointDynamics is {} Pending
             ?Pending.Where(Entry=>Frames.Contains(Entry.Key)).ToDictionary(static Entry=>Entry.Key,static Entry=>Entry.Value)
             :[];
         foreach(var (Frame,Domain) in this.Domains){
             if(this.IsCheckpointDomain(Domain,Frames)
-                &&Domain.MutableWorld.ConfiguredFrameDynamics is { } Value){Dynamics.Add(Frame,Value);}
+                &&Domain.MutableWorld.ConfiguredFrameDynamics is {} Value){Dynamics.Add(Frame,Value);}
         }
         return Dynamics;
     }

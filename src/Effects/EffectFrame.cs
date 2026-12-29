@@ -7,7 +7,7 @@ namespace AIGameEngine.Effects;
 /// 効果の段が <c>in</c> で受ける、この刻みと置いた物の値。場所は、どれも置いた物の固定点からの差（m、世界の向き）である。
 /// 粒の場所も同じ測り方なので、原点から遠くに置いても粗くならない。
 /// </summary>
-public struct EffectFrame {
+public struct EffectFrame{
     /// <summary>1 刻みの秒。</summary>
     public float Step;
     /// <summary>この効果を置いてからの秒。</summary>
@@ -27,7 +27,7 @@ public struct EffectFrame {
     public readonly Vector3 At(Vector3 Local)=>this.Origin+this.Turn(Local);
     /// <summary>世界の場所を、粒の場所と同じ測り方に直す。出来事の場所に使う。GPU へは、送る前に差を取る。</summary>
     public readonly Vector3 Local(Logical.Vector3 Place){
-        if((Place-this.Anchor).TryToSingle(out var Result)){ return Result; }
+        if((Place-this.Anchor).TryToSingle(out var Result)){return Result;}
         return default;
     }
 }

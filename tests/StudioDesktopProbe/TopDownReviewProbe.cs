@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 
-internal sealed class TopDownReviewProbe(WorkspaceOptions Options,bool Live,string? Captured):Application {
+internal sealed class TopDownReviewProbe(WorkspaceOptions Options,bool Live,string? Captured):Application{
     private const string Game="TopDown AI";
     private const string Level="Scenes/Lvl_TopDown.json";
     private const string Character="Scenes/TopDownCharacter.json";
@@ -28,7 +28,7 @@ internal sealed class TopDownReviewProbe(WorkspaceOptions Options,bool Live,stri
     private async Task Check(StudioPage Page){
         Console.WriteLine("TopDown レビューの試験を開始しました。");
         T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
-        StackPanel ReviewBody()=> (StackPanel)Find<Border>("ReviewContent").Child;
+        StackPanel ReviewBody()=>(StackPanel)Find<Border>("ReviewContent").Child;
         Task WaitForReview(TimeSpan Timeout)=>WaitUntil(()=>Find<Grid>("ReviewLayer").Visibility==Visibility.Visible,Timeout);
         Find<CheckBox>("Audio").IsChecked=false;
         var Workspace=Options.Open();
@@ -68,7 +68,7 @@ internal sealed class TopDownReviewProbe(WorkspaceOptions Options,bool Live,stri
             Stage.Save(Game,Code,Source.Text+"\n// review probe\n",Source.Revision);
             var Changes=Review.Changes();
             var Method=typeof(StudioPage).GetMethod("ReviewChanges",BindingFlags.NonPublic|BindingFlags.Instance)!;
-            Task<(Document Before,string After)[]> Open()=> (Task<(Document Before,string After)[]>)Method.Invoke(Page,[Changes])!;
+            Task<(Document Before,string After)[]> Open()=>(Task<(Document Before,string After)[]>)Method.Invoke(Page,[Changes])!;
             var Rejected=Open();
             Console.WriteLine("却下用のレビュー画面を開きました。");
             await WaitForReview(TimeSpan.FromSeconds(10));

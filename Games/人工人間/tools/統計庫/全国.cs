@@ -7,12 +7,12 @@ namespace 統計庫;
 internal readonly record struct 地域の行(string コード,string 名,string 鍵,string[]値);
 
 /// <summary>全国の表の行を、ふつうの側と、保管場所の側に分ける。</summary>
-internal sealed partial class 行を分ける(Action<地域の行>ふつう,Action<地域の行>保管場所) {
+internal sealed partial class 行を分ける(Action<地域の行>ふつう,Action<地域の行>保管場所){
     internal const string 分からない="不明";
-    internal int ふつうの行{ get; private set; }
-    internal int 封印した行{ get; private set; }
-    internal int 分からない行{ get; private set; }
-    internal int 使わない行{ get; private set; }
+    internal int ふつうの行{get;private set;}
+    internal int 封印した行{get;private set;}
+    internal int 分からない行{get;private set;}
+    internal int 使わない行{get;private set;}
 
     [GeneratedRegex(@"^\d{5}(?=_|$)")]private static partial Regex コードの形();
 
@@ -52,7 +52,7 @@ internal sealed partial class 行を分ける(Action<地域の行>ふつう,Acti
 }
 
 /// <summary>2020 年の国勢調査の、全国の市区町村の表。見出しの意味は、一宮市で確かめた物をそのまま使う。</summary>
-internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
+internal sealed class 全国の庫(string ふつうの根,string 保管の根){
     private const string 列の宣言="(地域コード varchar,地域名 varchar,鍵 varchar,列 integer,文字 varchar)";
     private string ふつう=>Path.Combine(ふつうの根,"元_全国");
     private string 保管=>Path.Combine(保管の根,"元_全国");
@@ -78,19 +78,19 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
                 分け.入れる(行,左,始め,列,封印);
             });
         }
-        if(結果.指紋!=形.指紋){ throw new InvalidDataException($"{資料}: 見出しが登録と違う"); }
+        if(結果.指紋!=形.指紋){throw new InvalidDataException($"{資料}: 見出しが登録と違う");}
         書く(線,"保管",Path.Combine(this.保管,資料+".parquet"),"地域コード,鍵,列");
-        if(分け.分からない行>0){ throw new InvalidDataException($"{資料}: どの地域か分からない行が {分け.分からない行} ある。保管場所へ入れて止める"); }
+        if(分け.分からない行>0){throw new InvalidDataException($"{資料}: どの地域か分からない行が {分け.分からない行} ある。保管場所へ入れて止める");}
         書く(線,"ふつう",Path.Combine(this.ふつう,資料+".parquet"),"地域コード,鍵,列");
         return 分け;
         static void 足す(DuckDBAppender 先,int[]列,地域の行 一つ){
-            for(var 番=0;番<列.Length;番++){ 先.CreateRow().AppendValue(一つ.コード).AppendValue(一つ.名).AppendValue(一つ.鍵).AppendValue(列[番]).AppendValue(一つ.値[番]).EndRow(); }
+            for(var 番=0;番<列.Length;番++){先.CreateRow().AppendValue(一つ.コード).AppendValue(一つ.名).AppendValue(一つ.鍵).AppendValue(列[番]).AppendValue(一つ.値[番]).EndRow();}
         }
     }
 
     internal static void 書く(DuckDBConnection 線,string 表,string 先,string 並び){
         if(File.Exists(先)){
-            if(庫.数(線,$"select count(*) from ((from {表} except all from read_parquet({庫.文字(先)})) union all (from read_parquet({庫.文字(先)}) except all from {表}))")!=0){ throw new InvalidDataException($"{Path.GetFileName(先)}: 前に入れた物と違う。上書きしないで止める"); }
+            if(庫.数(線,$"select count(*) from ((from {表} except all from read_parquet({庫.文字(先)})) union all (from read_parquet({庫.文字(先)}) except all from {表}))")!=0){throw new InvalidDataException($"{Path.GetFileName(先)}: 前に入れた物と違う。上書きしないで止める");}
             return;
         }
         庫.実行(線,$"copy (from {表} order by {並び}) to {庫.文字(先+".途中")} (format parquet)");
@@ -109,7 +109,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
             var 前=this.場所+".訂正前";
             try{
                 Task.WaitAll(Task.Run(()=>this.組み立てる(前,一宮市の庫,帳簿の所,封印した名,[],false)),Task.Run(()=>this.組み立てる(途中,一宮市の庫,帳簿の所,封印した名,直し.効く物,true)));
-                if(封印した名 is not null){ 印を付ける(途中,前); }
+                if(封印した名 is not null){印を付ける(途中,前);}
             }catch(AggregateException 失敗)when(失敗.InnerExceptions[0] is InvalidDataException or DuckDBException){
                 throw new InvalidDataException(失敗.InnerExceptions[0].Message,失敗);
             }finally{
@@ -147,12 +147,12 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
             var 昔=庫.行(線,"select distinct 年,地域コード,年 区域の年 from 元の長い年 where 資料 like '%年齢3区分%' and 地域コード not like '%000' union select distinct 年,地域コード,区域の年 from 長い年.紙の表 where 使う");
             using(var 足す=線.CreateAppender("地域","今へ")){
                 foreach(var 行 in 昔){
-                    foreach(var (コード,分かれた) in 合併.たどる(行[1],$"{行[2]}-10-01",移り)){ 足す.CreateRow().AppendValue(int.Parse(行[0],System.Globalization.CultureInfo.InvariantCulture)).AppendValue(行[1]).AppendValue(コード).AppendValue(分かれた).EndRow(); }
+                    foreach(var (コード,分かれた) in 合併.たどる(行[1],$"{行[2]}-10-01",移り)){足す.CreateRow().AppendValue(int.Parse(行[0],System.Globalization.CultureInfo.InvariantCulture)).AppendValue(行[1]).AppendValue(コード).AppendValue(分かれた).EndRow();}
                 }
             }
             庫.実行(線,読む("長い年.sql"));
             var 悪い=庫.文の列(線,"select 内容 from (from 止まる理由 union all from 長い年.止まる理由) order by 内容 limit 40");
-            if(止めるか&&悪い.Count>0){ throw new InvalidDataException("検算に外れた。\n"+string.Join('\n',悪い)); }
+            if(止めるか&&悪い.Count>0){throw new InvalidDataException("検算に外れた。\n"+string.Join('\n',悪い));}
             if(封印した名 is not null){
                 this.窓口を作る(線,帳簿の所,封印した名,直し,止めるか);
                 new 内訳(ふつうの根,保管の根).作る(線,移り,直し,止めるか);
@@ -162,7 +162,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
                 庫.実行(線,"create table 出典.何の問い as select 何,case when 何 in('出生','死亡','結婚','離婚') then 何 when 何 like '寿命%' then '寿命' when 何='世帯_1人' or 何 like '人数%' then '1人の世帯' when 何='世帯_核家族' then '核家族の世帯' when 何 like '世帯%' then '世帯' else '所得' end 問い from (select distinct 何 from 出来事.元)");
                 庫.実行(線,読む("出典と訂正.sql"));
                 悪い=庫.文の列(線,"select 内容 from 出典.止まる理由 limit 20");
-                if(止めるか&&悪い.Count>0){ throw new InvalidDataException("出典の検算に外れた。\n"+string.Join('\n',悪い)); }
+                if(止めるか&&悪い.Count>0){throw new InvalidDataException("出典の検算に外れた。\n"+string.Join('\n',悪い));}
             }
             庫.実行(線,"detach 一宮;checkpoint");
         }
@@ -172,7 +172,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
         庫.実行(線,"create schema 訂正;create table 訂正.一覧(番号 integer,資料 varchar,地域コード varchar,年 integer,欄 varchar,元の文字 varchar,直した文字 varchar,理由 varchar,根拠 varchar,だれ varchar,日 date)");
         foreach(var 一つ in 直し){
             // 2020 年の全国の表は、鍵に年を持たない。
-            var 値=new[]{ 一つ.資料,一つ.欄.GetValueOrDefault("地域コード")??一つ.欄["国"],一つ.欄.GetValueOrDefault("年","2020"),一つ.欄の文,一つ.元の文字,一つ.直した文字,一つ.理由,一つ.根拠,一つ.だれ,一つ.日 };
+            var 値=new[]{一つ.資料,一つ.欄.GetValueOrDefault("地域コード")??一つ.欄["国"],一つ.欄.GetValueOrDefault("年","2020"),一つ.欄の文,一つ.元の文字,一つ.直した文字,一つ.理由,一つ.根拠,一つ.だれ,一つ.日};
             庫.実行(線,$"insert into 訂正.一覧 values({一つ.番号},{string.Join(',',値.Select(庫.文字))})");
         }
     }
@@ -184,12 +184,12 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
         using var 足す=線.CreateAppender("出典","資料");
         foreach(var 一つ in 帳.資料.Values){
             string?場所=null;
-            if(一つ.番号.Length>0){ 場所=一つ.場所; }
+            if(一つ.番号.Length>0){場所=一つ.場所;}
             var 写し=帳.控え.GetValueOrDefault(一つ.名);
             足す.CreateRow().AppendValue(一つ.名).AppendValue(一つ.調査).AppendValue(一つ.題).AppendValue(場所).AppendValue(一つ.公表).AppendValue(写し?.取った日).AppendValue(写し?.指紋).EndRow();
         }
         var 写した=帳.開く("写した資料");
-        foreach(var 行 in 写した.行){ 足す.CreateRow().AppendValue(写した.値(行,"資料")).AppendValue(写した.値(行,"調査")).AppendValue(写した.値(行,"題")).AppendValue(写した.値(行,"場所")).AppendNullValue().AppendNullValue().AppendNullValue().EndRow(); }
+        foreach(var 行 in 写した.行){足す.CreateRow().AppendValue(写した.値(行,"資料")).AppendValue(写した.値(行,"調査")).AppendValue(写した.値(行,"題")).AppendValue(写した.値(行,"場所")).AppendNullValue().AppendNullValue().AppendNullValue().EndRow();}
     }
 
     /// <summary>世界の表を入れ、どの市、どの年でも答える窓口を作る。</summary>
@@ -197,7 +197,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
         庫.実行(線,$"create temp view 元の世界 as {訂正の帳簿.重ねる(訂正の帳簿.世界の表,ふつうの根,直し)}");
         庫.実行(線,$"create table 国の番号 as from read_csv({庫.文字(Path.Combine(帳簿の所,"国の番号.csv"))},all_varchar=true,header=true)");
         庫.実行(線,"create table 封印した名(名 varchar)");
-        foreach(var 名 in 封印した名){ 庫.実行(線,$"insert into 封印した名 values({庫.文字(名)})"); }
+        foreach(var 名 in 封印した名){庫.実行(線,$"insert into 封印した名 values({庫.文字(名)})");}
         必ず答える.作る(線,Path.Combine(帳簿の所,"..","読み取り","昔の大きな市.csv"),Path.Combine(帳簿の所,"..","読み取り","明治の町.csv"));
         庫.実行(線,$"create table 必ず.昔の調査 as select 記事の版,種類,名,年::integer 年,人::double 人 from read_csv({庫.文字(Path.Combine(帳簿の所,"..","読み取り","昔の県と旧国.csv"))},all_varchar=true,header=true)");
         庫.実行(線,$"create table 必ず.県と旧国 as select * replace(\"1873年の人\"::double as \"1873年の人\") from read_csv({庫.文字(Path.Combine(帳簿の所,"県と旧国.csv"))},all_varchar=true,header=true)");
@@ -205,13 +205,13 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
         庫.実行(線,読む("昔の年齢.sql"));
         庫.実行(線,$"create table 必ず.明治の町 as select t.地域コード,t.年::integer 年,t.人::double 人 from read_csv({庫.文字(Path.Combine(帳簿の所,"..","読み取り","明治の町.csv"))},all_varchar=true,header=true) t semi join 必ず.市の名簿 using(地域コード)");
         庫.実行(線,読む("昔の市.sql"));
-        foreach(var (表名,名) in new[]{ ("州の格子","州"),("州の昔","昔"),("公","公") }){ 庫.実行(線,$"create table {表名} as from read_parquet({庫.文字(Path.Combine(ふつうの根,"元_州",名+".parquet"))})"); }
+        foreach(var (表名,名) in new[]{("州の格子","州"),("州の昔","昔"),("公","公")}){庫.実行(線,$"create table {表名} as from read_parquet({庫.文字(Path.Combine(ふつうの根,"元_州",名+".parquet"))})");}
         庫.実行(線,$"create table 州の昔のつながり as from read_csv({庫.文字(Path.Combine(帳簿の所,"州の昔のつながり.csv"))},all_varchar=true,header=true)");
         庫.実行(線,読む("世界の州.sql"));
         庫.実行(線,読む("必ず答える_窓口.sql"));
         庫.実行(線,"drop table 州の格子;drop table 公");
         var 悪い=庫.文の列(線,"select 内容 from (from 必ず.止まる理由 union all from 必ず.昔の止まる理由 union all from 必ず.州の止まる理由 union all from 必ず.昔の年齢の止まる理由 union all from 必ず.昔の市の止まる理由 union all from 必ず.窓口の止まる理由) limit 20");
-        if(止めるか&&悪い.Count>0){ throw new InvalidDataException("必ず答える値の検算に外れた。\n"+string.Join('\n',悪い)); }
+        if(止めるか&&悪い.Count>0){throw new InvalidDataException("必ず答える値の検算に外れた。\n"+string.Join('\n',悪い));}
     }
 
     /// <summary>
@@ -225,7 +225,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
         長い年 長い=new(ふつうの根,保管の根);
         庫.実行(線,$"create view 元の長い年 as select parse_filename(filename,true) 資料,* exclude(filename) from read_parquet([{庫.文字(Path.Combine(長い.ふつう,"*.parquet"))},{庫.文字(Path.Combine(長い.保管,"*.parquet"))}],filename=true)");
         庫.実行(線,$"create view 紙の表 as {紙の表を読む([紙の表(帳簿の所),..new[]{ Path.Combine(保管の根,"..","読み取り","紙の表.csv") }.Where(File.Exists)])}");
-        return [..new[]{ "全国の和.sql","長い年の和.sql" }.SelectMany(名=>庫.行(線,読む(名))).Select(static 行=>(行[0],行[1],long.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture),long.Parse(行[3],System.Globalization.CultureInfo.InvariantCulture)))];
+        return [..new[]{"全国の和.sql","長い年の和.sql"}.SelectMany(名=>庫.行(線,読む(名))).Select(static 行=>(行[0],行[1],long.Parse(行[2],System.Globalization.CultureInfo.InvariantCulture),long.Parse(行[3],System.Globalization.CultureInfo.InvariantCulture)))];
     }
 
     private static string 紙の表(string 帳簿の所)=>Path.Combine(帳簿の所,"..","読み取り","紙の表.csv");
@@ -234,7 +234,7 @@ internal sealed class 全国の庫(string ふつうの根,string 保管の根) {
     private static string 紙の表を読む(string[]所)=>$"select 本の年,年,greatest(本の年,1970) 区域の年,コード 地域コード,人口 値,読み方,substr(コード,3,1)='1' and right(コード,2)<>'00' and コード not in('14130','40130') 区か,not(本の年=1975 and 年=1970) 使う from read_csv([{string.Join(',',所.Select(庫.文字))}],header=true,columns={{'本の年':'integer','年':'integer','コード':'varchar','人口':'bigint','読み方':'varchar'}})";
 
     internal DuckDBConnection 開く(){
-        if(!File.Exists(this.場所)){ throw new FileNotFoundException("全国のデータベースがまだない。先に「全国を作る」を動かす"); }
+        if(!File.Exists(this.場所)){throw new FileNotFoundException("全国のデータベースがまだない。先に「全国を作る」を動かす");}
         var 線=new DuckDBConnection($"Data Source={this.場所};ACCESS_MODE=READ_ONLY");
         線.Open();
         庫.実行(線,"set enable_external_access=false;set lock_configuration=true");

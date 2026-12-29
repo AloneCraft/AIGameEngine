@@ -9,7 +9,7 @@ public static class PixelSnap{
     }
     private static LogicalScalar Excess(LogicalScalar Value,LogicalScalar Step){
         var Result=Value%Step;
-        if(Result.CompareTo(LogicalScalar.Zero)<0){ Result+=Step; }
+        if(Result.CompareTo(LogicalScalar.Zero)<0){Result+=Step;}
         return Result;
     }
 }

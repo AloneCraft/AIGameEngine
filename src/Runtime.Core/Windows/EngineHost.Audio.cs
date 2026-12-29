@@ -15,7 +15,7 @@ using EcsWorld=AIGameEngine.Entities.World;
 
 namespace AIGameEngine.Runtime.Windows;
 
-public sealed partial class EngineHost {
+public sealed partial class EngineHost{
     internal void BeginAudioFrame(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.AudioOutputStorage?.ReapOneShots();
@@ -48,9 +48,9 @@ public sealed partial class EngineHost {
     internal bool TrySpatialize(Entity Source,out AudioSpatialMix Mix){
         Mix=default;
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(!this.HasAudioListener){ return false; }
-        if(RuntimeWorldTransform.TryResolveWorld(Source,this.World,out FixedAffineTransform Pose,out var Frame)!=FixedTransformResolveStatus.Success){ return false; }
-        if(RuntimeWorldTransform.TryToCameraRelativeMatrix(Pose,Frame,this.AudioListenerFrameLocalPose,this.AudioListenerFrame,this.FrameSnapshot,out Matrix4x4 Relative)!=FixedTransformStatus.Success){ return false; }
+        if(!this.HasAudioListener){return false;}
+        if(RuntimeWorldTransform.TryResolveWorld(Source,this.World,out FixedAffineTransform Pose,out var Frame)!=FixedTransformResolveStatus.Success){return false;}
+        if(RuntimeWorldTransform.TryToCameraRelativeMatrix(Pose,Frame,this.AudioListenerFrameLocalPose,this.AudioListenerFrame,this.FrameSnapshot,out Matrix4x4 Relative)!=FixedTransformStatus.Success){return false;}
         return AudioSpatializer.TryCalculate(Relative.Translation,AudioSpatialParameters.Default,out Mix);
     }
 
@@ -58,7 +58,7 @@ public sealed partial class EngineHost {
     internal bool TryListenerFrom(in FixedAffineTransform Place,ReferenceFrameId Frame,out Vector3 Ear){
         Ear=default;
         if(!this.HasAudioListener||RuntimeWorldTransform.TryToCameraRelativeMatrix(Place,Frame,this.AudioListenerFrameLocalPose,this.AudioListenerFrame,this.FrameSnapshot,out Matrix4x4 Relative)!=FixedTransformStatus.Success
-            ||!Matrix4x4.Invert(Relative,out var Inverse)){ return false; }
+            ||!Matrix4x4.Invert(Relative,out var Inverse)){return false;}
         Ear=Inverse.Translation;
         return true;
     }
@@ -67,14 +67,14 @@ public sealed partial class EngineHost {
         ReferenceFrameId Frame,float Volume,float MinimumDistance,float MaximumDistance,bool Loop,out AudioSpatialMix Mix){
         Mix=default;
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(!this.HasAudioListener||!float.IsFinite(Volume)||Volume is <0f or >4f){ return false; }
+        if(!this.HasAudioListener||!float.IsFinite(Volume)||Volume is <0f or >4f){return false;}
         AudioSpatialParameters SpatialParameters;
-        try { SpatialParameters=new AudioSpatialParameters(MinimumDistance,MaximumDistance); }
-        catch(ArgumentOutOfRangeException){ return false; }
+        try{SpatialParameters=new AudioSpatialParameters(MinimumDistance,MaximumDistance);}
+        catch(ArgumentOutOfRangeException){return false;}
         FixedTransformStatus Status=RuntimeWorldTransform.TryToCameraRelativeMatrix(
             FrameLocalPose,Frame,this.AudioListenerFrameLocalPose,this.AudioListenerFrame,
             this.FrameSnapshot,out Matrix4x4 Relative);
-        if(Status!=FixedTransformStatus.Success){ return false; }
+        if(Status!=FixedTransformStatus.Success){return false;}
         if(!AudioSpatializer.TryCalculate(Relative.Translation,SpatialParameters,out Mix)){
             return false;
         }

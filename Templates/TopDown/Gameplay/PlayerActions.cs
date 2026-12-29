@@ -5,7 +5,7 @@ namespace CgeTopDown;
 /// 値は毎フレーム、この構造体を<c>in</c>で受けたSystemへ渡される。
 /// </summary>
 [InputActions]
-public partial struct PlayerActions {
+public partial struct PlayerActions{
     /// <summary>目的地の指定。マウスの左ボタン。押している間は<c>Held</c>がtrueで、カーソルを追って歩き続ける。</summary>
     [Mouse(MouseButton.Left)]
     public Button SetDestination;

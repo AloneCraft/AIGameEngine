@@ -8,24 +8,24 @@ namespace EmissiveLightProbe;
 /// 強さは <see cref="PostProcessVolume.LumenAmbientOcclusionIntensity"/>。幅 0 なら箱を置かず、開けた床になる。
 /// <c>nook</c> を <c>shine</c> に替えると、溝の底に鏡の板を敷く。
 /// </summary>
-internal struct NookProbeSystem:ISystem {
+internal struct NookProbeSystem:ISystem{
     private static bool Placed;
     public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref PrimitiveMaterial Material){}
     public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref PrimitiveMaterial Material,ref MeshEmissive Emissive){}
     public void Update(ref ProbeStage Stage,ref State State){
-        if(Placed||ProbeMode.Name.Split('-') is not ["nook" or "shine",var Wide,var Deep,_]){ return; }
+        if(Placed||ProbeMode.Name.Split('-') is not ["nook" or "shine",var Wide,var Deep,_]){return;}
         Placed=true;
-        var Black=new PrimitiveMaterial { ColorR=0f,ColorG=0f,ColorB=0f,Roughness=1f };
+        var Black=new PrimitiveMaterial{ColorR=0f,ColorG=0f,ColorB=0f,Roughness=1f};
         var (Width,Height)=(Number(Wide),Number(Deep));
         if(Width>0){
-            foreach(var Side in new[]{ -1,1 }){
-                State.World.CreateDeferred(Placement(Side*(Width/2+150),Height/2,300,Height,1200),new PrimitiveMesh { Type=PrimitiveType.Box },Black);
+            foreach(var Side in new[]{-1,1}){
+                State.World.CreateDeferred(Placement(Side*(Width/2+150),Height/2,300,Height,1200),new PrimitiveMesh{Type=PrimitiveType.Box},Black);
             }
         }
         if(ProbeMode.Name.StartsWith("shine",StringComparison.Ordinal)){
-            State.World.CreateDeferred(Placement(0,1,Width,2,1200),new PrimitiveMesh { Type=PrimitiveType.Box },new PrimitiveMaterial { ColorR=0.9f,ColorG=0.9f,ColorB=0.9f,Roughness=0f,Metallic=1f });
+            State.World.CreateDeferred(Placement(0,1,Width,2,1200),new PrimitiveMesh{Type=PrimitiveType.Box},new PrimitiveMaterial{ColorR=0.9f,ColorG=0.9f,ColorB=0.9f,Roughness=0f,Metallic=1f});
         }
-        State.World.CreateDeferred(Placement(0,2000,20_000,200,20_000),new PrimitiveMesh { Type=PrimitiveType.Box },new PrimitiveMaterial { ColorR=0f,ColorG=0f,ColorB=0f,Roughness=1f,EmissiveR=100f,EmissiveG=100f,EmissiveB=100f },new MeshEmissive());
+        State.World.CreateDeferred(Placement(0,2000,20_000,200,20_000),new PrimitiveMesh{Type=PrimitiveType.Box},new PrimitiveMaterial{ColorR=0f,ColorG=0f,ColorB=0f,Roughness=1f,EmissiveR=100f,EmissiveG=100f,EmissiveB=100f},new MeshEmissive());
     }
     private static Transform Placement(long R,long U,long Width,long Height,long Depth)=>new(){
         Position=new(Meters(R),Meters(U),LogicalScalar.Zero),
@@ -35,9 +35,9 @@ internal struct NookProbeSystem:ISystem {
     private static long Number(string Text)=>long.Parse(Text,CultureInfo.InvariantCulture);
     private static LogicalScalar Meters(long Value)=>LogicalScalar.FromInt64(Value)/LogicalScalar.FromInt64(1000);
 }
-internal struct NookProbeVolumeSystem:ISystem {
+internal struct NookProbeVolumeSystem:ISystem{
     public void Update(ref PostProcessVolume Volume){
-        if(ProbeMode.Name.Split('-') is not ["nook" or "shine",_,_,var Strength]){ return; }
+        if(ProbeMode.Name.Split('-') is not ["nook" or "shine",_,_,var Strength]){return;}
         // 画面全体の昔の遮りは切り、近くの遮りだけを測る。
         Volume.AmbientOcclusionIntensity=0f;
         Volume.LumenAmbientOcclusionIntensity=int.Parse(Strength,CultureInfo.InvariantCulture)/100f;

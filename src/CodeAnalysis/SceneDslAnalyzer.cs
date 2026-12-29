@@ -13,7 +13,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// およびシーンの<c>Node</c>ツリーを構築または読み取るコード（SCENE114、下記参照）。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class SceneDslAnalyzer:DiagnosticAnalyzer {
+public sealed class SceneDslAnalyzer:DiagnosticAnalyzer{
     public override ImmutableArray<DiagnosticDescriptor>SupportedDiagnostics=>
         ImmutableArray.Create(SceneDslDiagnostics.SceneDslTypeUsedOutsideDeclaration,SceneJsonDiagnostics.CSharpSceneNotBuilt);
 
@@ -42,7 +42,6 @@ public sealed class SceneDslAnalyzer:DiagnosticAnalyzer {
             CompilationStart.RegisterOperationAction(
                 AnalyzePropertyReference,
                 OperationKind.PropertyReference);
-
         });
     }
 
@@ -77,7 +76,7 @@ public sealed class SceneDslAnalyzer:DiagnosticAnalyzer {
     private static void AnalyzeObjectCreation(OperationAnalysisContext Context){
         var Operation=(IObjectCreationOperation)Context.Operation;
 
-        if(Operation.Type is not { } Type
+        if(Operation.Type is not {} Type
             ||SceneTypePredicates.ToFullyQualifiedName(Type)!=SceneDslWellKnownNames.NodeFullyQualifiedName){
             return;
         }
@@ -97,10 +96,10 @@ public sealed class SceneDslAnalyzer:DiagnosticAnalyzer {
         var Operation=(IPropertyReferenceOperation)Context.Operation;
         var Property=Operation.Property;
 
-        if(Property.Type is not { } PropertyType
+        if(Property.Type is not {} PropertyType
             ||SceneTypePredicates.ToFullyQualifiedName(PropertyType)!=SceneDslWellKnownNames.NodeFullyQualifiedName
             ||!IsRootPropertyName(Property.Name)
-            ||Property.ContainingType is not { } Owner
+            ||Property.ContainingType is not {} Owner
             ||!SceneTypePredicates.ImplementsSceneInterface(Owner)){
             return;
         }
@@ -116,9 +115,9 @@ public sealed class SceneDslAnalyzer:DiagnosticAnalyzer {
     /// <see cref="IMethodSymbol"/>の<see cref="IMethodSymbol.AssociatedSymbol"/>がプロパティ本体を指す。
     /// </summary>
     private static bool IsInsideSceneRootProperty(ISymbol?ContainingSymbol){
-        return ContainingSymbol is IMethodSymbol { AssociatedSymbol:IPropertySymbol Property }
+        return ContainingSymbol is IMethodSymbol{AssociatedSymbol:IPropertySymbol Property}
             &&IsRootPropertyName(Property.Name)
-            &&Property.ContainingType is { } Owner
+            &&Property.ContainingType is {} Owner
             &&SceneTypePredicates.ImplementsSceneInterface(Owner);
     }
 

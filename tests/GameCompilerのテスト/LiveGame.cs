@@ -6,7 +6,7 @@ using Target=AIGameEngine.Authoring.LiveGame;
 namespace AIGameEngine.Compiler.Tests;
 
 /// <summary>小さなプロジェクトで、普通のビルドが要るときと要らないときを、本物のビルドで通す。</summary>
-public sealed class LiveGame:IDisposable {
+public sealed class LiveGame:IDisposable{
     private const string Game="Small";
     private readonly string Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-live-game-"+Guid.NewGuid().ToString("N"))).FullName;
     public void Dispose()=>Directory.Delete(this.Root,true);

@@ -8,7 +8,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// 画像の形で広げるにじみ（<see cref="BloomKernel"/>）。絵と形をどちらも波の重ね合わせに分け（FFT）、掛け算して絵に戻す。
 /// 絵は画面の半分の大きさで扱う。1 辺を 2 回に分けて変えるので、形は 5 回、絵は 11 回の計算になる。形の分は、形か大きさが変わったときだけ計算する。
 /// </summary>
-internal sealed unsafe partial class StageScreenEffects {
+internal sealed unsafe partial class StageScreenEffects{
     private const DXGI_FORMAT WaveFormat=DXGI_FORMAT_R32G32B32A32_FLOAT;
     /// <summary>計算の途中の絵。2 枚を交互に使う。</summary>
     private readonly ID3D12Resource*[]Waves=new ID3D12Resource*[2];
@@ -21,15 +21,15 @@ internal sealed unsafe partial class StageScreenEffects {
     /// <summary>波の計算に使う絵を用意する。フレームを記録する前に呼ぶ。</summary>
     internal void EnsureWaves(in BloomKernel Kernel,Action WaitForGpuIdle){
         var Plan=Kernel.Plan(this.FogWidth,this.FogHeight);
-        if(this.KernelWaves!=null&&this.WavePlan==Plan){ return; }
-        if(this.KernelWaves!=null){ WaitForGpuIdle(); }
+        if(this.KernelWaves!=null&&this.WavePlan==Plan){return;}
+        if(this.KernelWaves!=null){WaitForGpuIdle();}
         this.ReleaseWaves();
         this.WavePlan=Plan;
-        for(var Index=0;Index<this.Waves.Length;Index++){ this.Waves[Index]=this.CreateTexture(Plan.Columns,Plan.Rows,false,WaveFormat); }
+        for(var Index=0;Index<this.Waves.Length;Index++){this.Waves[Index]=this.CreateTexture(Plan.Columns,Plan.Rows,false,WaveFormat);}
         this.KernelWaves=this.CreateTexture(Plan.Columns,Plan.Rows,false,WaveFormat);
     }
     private void ReleaseWaves(){
-        for(var Index=0;Index<this.Waves.Length;Index++){ Release(ref this.Waves[Index]); }
+        for(var Index=0;Index<this.Waves.Length;Index++){Release(ref this.Waves[Index]);}
         Release(ref this.KernelWaves);
         this.WavesOf=null;
     }
@@ -66,15 +66,15 @@ internal sealed unsafe partial class StageScreenEffects {
         var Source=From;
         for(var Step=0;Step<4;Step++){
             var Length=this.WavePlan.Columns;
-            if(Step>=2){ Length=this.WavePlan.Rows; }
+            if(Step>=2){Length=this.WavePlan.Rows;}
             // 一辺を、近い大きさの 2 つの数の積に分ける。
             var First=1<<(BitOperations.Log2((uint)Length)/2);
             var Values=Shared;
             Values.A=new(Step/2,1f,First,Direction);
-            if(Step%2==1){ (Values.A.Y,Values.A.Z)=(First,Length/First); }
+            if(Step%2==1){(Values.A.Y,Values.A.Z)=(First,Length/First);}
             var Target=Between;
-            if(Step%2==1){ Target=From; }
-            if(Step==3){ Target=To; }
+            if(Step%2==1){Target=From;}
+            if(Step==3){Target=To;}
             this.RunPass(List,this.Slot++,Kind.Wave,Source,WaveFormat,null,null,null,Target,Values);
             Source=Target;
         }

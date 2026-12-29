@@ -9,7 +9,7 @@ internal readonly record struct NodeSpan(int First,int Own,int WithChildren,int 
 
 internal sealed partial record ScenePreviewGeometry(float[] Vertices,string[] Nodes,Vector3 Center,float Radius,int MissingAssets,
     Vector3 TowardLight,Vector3 SunRadiance,Vector3 SkyRadiance,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,
-    bool UseUnrealFilmic,NodeSpan[] Spans,string? SunNode,Vector3 SkyDepth,string[] Lights,Vector3? Metering) {
+    bool UseUnrealFilmic,NodeSpan[] Spans,string? SunNode,Vector3 SkyDepth,string[] Lights,Vector3? Metering){
     internal const int VertexStride=19;
 
     // Metering は自動の露出の範囲で、最小と最大の EV100、露出補正。手動の露出では null。
@@ -38,7 +38,7 @@ internal sealed partial record ScenePreviewGeometry(float[] Vertices,string[] No
 
     internal string? Pick(Vector3 Origin,Vector3 Direction)=>this.PickHit(Origin,Direction)?.Id;
     internal Vector3? PickPosition(Vector3 Origin,Vector3 Direction)=>
-        this.PickHit(Origin,Direction) is { } Hit?Origin+Direction*Hit.Distance:null;
+        this.PickHit(Origin,Direction) is {} Hit?Origin+Direction*Hit.Distance:null;
 
     private (string Id,float Distance)? PickHit(Vector3 Origin,Vector3 Direction){
         var Nearest=float.PositiveInfinity;

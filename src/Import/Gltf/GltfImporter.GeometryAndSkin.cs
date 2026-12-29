@@ -6,11 +6,11 @@ using SharpGLTF.Schema2;
 
 namespace AIGameEngine.Import.Gltf;
 
-public static partial class GltfImporter {
+public static partial class GltfImporter{
     private static ImportedMeshData?ImportPrimitiveGeometry(MeshPrimitive Primitive,List<GltfImportDiagnostic>Diagnostics,string Context){
         Accessor?PositionAccessor=Primitive.GetVertexAccessor("POSITION");
         if(PositionAccessor is null){
-            Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning, $"'{Context}': primitive has no POSITION attribute; skipped."));
+            Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,$"'{Context}': primitive has no POSITION attribute; skipped."));
             return null;
         }
 
@@ -26,7 +26,7 @@ public static partial class GltfImporter {
 
         List<(int A,int B,int C)>Triangles=[.. Primitive.GetTriangleIndices()];
         if(Triangles.Count==0){
-            Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning, $"'{Context}': primitive has no triangles; skipped."));
+            Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,$"'{Context}': primitive has no triangles; skipped."));
             return null;
         }
         var RawInfluences=ReadInfluences(Primitive,RawPositions.Length,Diagnostics,Context);
@@ -38,7 +38,7 @@ public static partial class GltfImporter {
         int[]SourceVertices;
 
         if(!UvsUsable){
-            Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning, $"'{Context}': TEXCOORD_0 attribute missing or inconsistent; synthesized (0,0) UV for every vertex."));
+            Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,$"'{Context}': TEXCOORD_0 attribute missing or inconsistent; synthesized (0,0) UV for every vertex."));
         }
         GltfUvTransform?UvTransform=ResolveUvTransform(Primitive.Material,Diagnostics,Context);
         ApplyUvTransform(RawUvs,UvsUsable,UvTransform);
@@ -55,8 +55,8 @@ public static partial class GltfImporter {
                 Indices[(I*3)+1]=(uint)Triangles[I].B;
                 Indices[(I*3)+2]=(uint)Triangles[I].C;
             }
-        } else {
-            Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning, $"'{Context}': NORMAL attribute missing or inconsistent; synthesized {Triangles.Count} flat per-face normal(s)."));
+        }else{
+            Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,$"'{Context}': NORMAL attribute missing or inconsistent; synthesized {Triangles.Count} flat per-face normal(s)."));
 
             Positions=new Vector3[Triangles.Count*3];
             Normals=new Vector3[Triangles.Count*3];
@@ -117,14 +117,14 @@ public static partial class GltfImporter {
             for(var I=0;I<RawTangents.Length;I++){
                 Tangents[I]=GltfAxisConversion.ConvertTangent(RawTangents[I]);
             }
-        } else {
+        }else{
             // 上記で既に変換済みのエンジン空間の位置／法線／UV／インデックスから
             // 直接生成するため、ComputeTangentsがエンジン空間で自然に正しい接線基底の
             // 向きの符号を導出でき、別途反転する必要はない。
             Tangents=ComputeTangents(Positions,Normals,Uvs,Indices);
         }
 
-        return new ImportedMeshData {
+        return new ImportedMeshData{
             Positions=Positions,
             Normals=Normals,
             Tangents=Tangents,
@@ -143,8 +143,8 @@ public static partial class GltfImporter {
         var Joints=new ushort[VertexCount*Slots];
         var Weights=new float[VertexCount*Slots];
         var Sets=0;
-        for(var Set=0;Primitive.GetVertexAccessor($"JOINTS_{Set}") is{ }JointAccessor;Set++){
-            if(Primitive.GetVertexAccessor($"WEIGHTS_{Set}") is not{ }WeightAccessor||JointAccessor.Count!=VertexCount||WeightAccessor.Count!=VertexCount){
+        for(var Set=0;Primitive.GetVertexAccessor($"JOINTS_{Set}") is{}JointAccessor;Set++){
+            if(Primitive.GetVertexAccessor($"WEIGHTS_{Set}") is not{}WeightAccessor||JointAccessor.Count!=VertexCount||WeightAccessor.Count!=VertexCount){
                 Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,$"'{Context}': JOINTS_{Set} has no matching WEIGHTS_{Set}; the set is ignored."));
                 break;
             }
@@ -185,7 +185,7 @@ public static partial class GltfImporter {
                 Weights[(Vertex*Slots)+Slot]/=Sum;
             }
         }
-        return new ImportedSkinInfluences { JointIndices=Joints,Weights=Weights };
+        return new ImportedSkinInfluences{JointIndices=Joints,Weights=Weights};
     }
 
     private static ImportedSkinInfluences RemapInfluences(ImportedSkinInfluences Source,int[]SourceVertices){
@@ -198,7 +198,7 @@ public static partial class GltfImporter {
                 Weights[(Vertex*Slots)+Slot]=Source.Weights[(SourceVertices[Vertex]*Slots)+Slot];
             }
         }
-        return new ImportedSkinInfluences { JointIndices=Joints,Weights=Weights };
+        return new ImportedSkinInfluences{JointIndices=Joints,Weights=Weights};
     }
 
     private static ImportedSkin ImportSkin(Skin Skin,List<GltfImportDiagnostic>Diagnostics){
@@ -220,7 +220,7 @@ public static partial class GltfImporter {
         for(var Index=0;Index<Count;Index++){
             var Joint=Joints[Index];
             Names[Index]=Joint.Name??$"joint{Index}";
-            Parents[Index]=Joint.VisualParent is{ }Parent&&IndexByNode.TryGetValue(Parent,out var ParentIndex)?ParentIndex:-1;
+            Parents[Index]=Joint.VisualParent is{}Parent&&IndexByNode.TryGetValue(Parent,out var ParentIndex)?ParentIndex:-1;
             if(Parents[Index]<0){
                 if(RootParentSet&&!ReferenceEquals(RootParent,Joint.VisualParent)){
                     Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,$"Skin '{Skin.Name}': root joints have different parents; the first root's parent places the skeleton."));
@@ -239,7 +239,7 @@ public static partial class GltfImporter {
             Scales[Index]=Scale;
             Matrices[Index]=GltfAxisConversion.ConvertMatrix(Index<InverseBind.Count?InverseBind[Index]:Matrix4x4.Identity);
         }
-        return new ImportedSkin {
+        return new ImportedSkin{
             JointNames=Names,
             ParentIndices=Parents,
             RestTranslations=Translations,
@@ -262,9 +262,9 @@ public static partial class GltfImporter {
             return GltfAnimationImportResult.Failed([new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Error,$"glTF file not found: {FullPath}")]);
         }
         ModelRoot Model;
-        try {
+        try{
             Model=ModelRoot.Load(FullPath);
-        } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
+        }catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             return GltfAnimationImportResult.Failed([new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Error,$"Failed to parse glTF file '{FullPath}': {Ex.Message}")]);
         }
         List<ImportedAnimationClip>Clips=[];
@@ -279,14 +279,14 @@ public static partial class GltfImporter {
                     continue;
                 }
                 Duration=MathF.Max(Duration,MathF.Max(LastTime(Translation),MathF.Max(LastTime(Rotation),LastTime(Scale))));
-                Tracks.Add(new ImportedJointTrack { JointName=Node.Name??string.Empty,Translation=Translation,Rotation=Rotation,Scale=Scale });
+                Tracks.Add(new ImportedJointTrack{JointName=Node.Name??string.Empty,Translation=Translation,Rotation=Rotation,Scale=Scale});
             }
-            Clips.Add(new ImportedAnimationClip { Name=Animation.Name??$"animation{Clips.Count}",DurationSeconds=Duration,Tracks=Tracks });
+            Clips.Add(new ImportedAnimationClip{Name=Animation.Name??$"animation{Clips.Count}",DurationSeconds=Duration,Tracks=Tracks});
         }
         return GltfAnimationImportResult.Succeeded(Clips,Diagnostics);
     }
 
-    private static float LastTime<T>(ImportedKeys<T>?Keys) where T:struct=>Keys is{ Times.Count:>0 }?Keys.Times[^1]:0f;
+    private static float LastTime<T>(ImportedKeys<T>?Keys) where T:struct=>Keys is{Times.Count:>0}?Keys.Times[^1]:0f;
 
     private static ImportedKeys<T>?ToKeys<T>(IAnimationSampler<T>?Sampler,Func<T,T>Convert,List<GltfImportDiagnostic>Diagnostics,string?Clip) where T:struct{
         if(Sampler is null){
@@ -296,10 +296,10 @@ public static partial class GltfImporter {
         if(Sampler.InterpolationMode==AnimationInterpolationMode.CUBICSPLINE){
             Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,$"Animation '{Clip}': cubic-spline keys are imported as linear key values."));
             Keys=[.. Sampler.GetCubicKeys().Select(static Key=>(Key.Key,Key.Value.Value))];
-        } else {
+        }else{
             Keys=[.. Sampler.GetLinearKeys()];
         }
-        return new ImportedKeys<T> {
+        return new ImportedKeys<T>{
             Times=[.. Keys.Select(static Key=>Key.Time)],
             Values=[.. Keys.Select(Key=>Convert(Key.Value))],
             Step=Sampler.InterpolationMode==AnimationInterpolationMode.STEP,

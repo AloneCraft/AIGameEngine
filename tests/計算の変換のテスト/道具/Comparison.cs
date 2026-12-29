@@ -3,10 +3,10 @@ using System.Reflection;
 namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>同じ入力を CPU と GPU で動かし、値の名前ごとに語を並べる。</summary>
-internal sealed class Comparison {
-    internal required KernelProgram Program { get; init; }
-    internal required CpuEffect Cpu { get; init; }
-    internal required GpuMemory Gpu { get; init; }
+internal sealed class Comparison{
+    internal required KernelProgram Program{get;init;}
+    internal required CpuEffect Cpu{get;init;}
+    internal required GpuMemory Gpu{get;init;}
     internal int Rows=>this.Cpu.Rows.Length;
 
     internal static Comparison Run(EffectSource Source,Func<Type,int,object>MakeRow,int Rows,KernelLanguage Language,KernelOptions?Options=null,int Steps=1,Func<Type,object[]>?MakeInputs=null){
@@ -28,12 +28,12 @@ internal sealed class Comparison {
             foreach(var Field in Program.Fields){
                 var Words=WordsOf(Items[Index],Field.Name);
                 Assert.Equal(Field.Words,Words.Count);
-                for(var Word=0;Word<Words.Count;Word++){ Data[(Field.Offset+Word)*Rows+Index]=Words[Word]; }
+                for(var Word=0;Word<Words.Count;Word++){Data[(Field.Offset+Word)*Rows+Index]=Words[Word];}
             }
         }
         var Cpu=new CpuEffect(Effect,Items,Inputs);
-        for(var Step=0;Step<Steps;Step++){ Cpu.Step(); }
-        return new(){ Program=Program,Cpu=Cpu,Gpu=AIGameEngine.Kernels.Tests.Gpu.Run(Program,Language,Parameters,Data,Rows,Steps) };
+        for(var Step=0;Step<Steps;Step++){Cpu.Step();}
+        return new(){Program=Program,Cpu=Cpu,Gpu=AIGameEngine.Kernels.Tests.Gpu.Run(Program,Language,Parameters,Data,Rows,Steps)};
     }
 
     private static List<uint>WordsOf(object Row,string Field){
@@ -56,7 +56,7 @@ internal sealed class Comparison {
         foreach(var Field in this.Program.Fields.Where(Field=>!Except.Contains(Field.Name))){
             for(var Row=0;Row<this.Rows;Row++){
                 var (Expected,Actual)=(this.CpuWords(Row,Field.Name),this.GpuWords(Row,Field.Name));
-                if(!Expected.AsSpan().SequenceEqual(Actual)){ Assert.Fail($"{Field.Name} の {Row} 番: CPU {Show(Expected)}, GPU {Show(Actual)}"); }
+                if(!Expected.AsSpan().SequenceEqual(Actual)){Assert.Fail($"{Field.Name} の {Row} 番: CPU {Show(Expected)}, GPU {Show(Actual)}");}
             }
         }
     }

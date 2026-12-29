@@ -1,7 +1,7 @@
 namespace AIGameEngine.Entities;
 
 /// <summary>1つのSceneインスタンスが所有する情報。スロットは<see cref="SceneInstanceTable"/>が再利用する。</summary>
-public sealed class SceneInstanceSlot {
+public sealed class SceneInstanceSlot{
     /// <summary>スロット再利用時に加算する。古い<see cref="SceneInstance"/>ハンドルはこれで弾かれる。</summary>
     public int Version;
 
@@ -28,7 +28,7 @@ public sealed class SceneInstanceSlot {
 /// 動的ディスパッチであって、通常のコレクションではない。ここは毎フレーム走る経路でもない。
 /// </para>
 /// </summary>
-public sealed class SceneInstanceTable {
+public sealed class SceneInstanceTable{
     private readonly List<SceneInstanceSlot>Slots=[];
 
     private readonly Stack<int>FreeSlots=new();
@@ -46,7 +46,7 @@ public sealed class SceneInstanceTable {
 
         // 世代を1から始めることで、default(SceneInstance)(= Slot 0 / Version 0)が
         // 実在するスロット0と一致しなくなる。
-        SceneInstanceSlot Created=new(){ Version=1,Alive=Active,Reserved=!Active,Definition=Definition };
+        SceneInstanceSlot Created=new(){Version=1,Alive=Active,Reserved=!Active,Definition=Definition};
         this.Slots.Add(Created);
         return new SceneInstance(this.Slots.Count-1,Created.Version);
     }
@@ -62,13 +62,13 @@ public sealed class SceneInstanceTable {
     }
 
     public SceneInstanceSlot?ResolvePending(SceneInstance Instance){
-        if((uint)Instance.Slot>=(uint)this.Slots.Count){ return null; }
+        if((uint)Instance.Slot>=(uint)this.Slots.Count){return null;}
         SceneInstanceSlot Slot=this.Slots[Instance.Slot];
         return (Slot.Alive||Slot.Reserved)&&Slot.Version==Instance.Version?Slot:null;
     }
 
     public void Activate(SceneInstance Instance){
-        if(this.ResolvePending(Instance)is not { }Slot||!Slot.Reserved){
+        if(this.ResolvePending(Instance)is not {}Slot||!Slot.Reserved){
             throw new InvalidOperationException("The scene reservation is stale or already active.");
         }
         Slot.Reserved=false;
@@ -76,7 +76,7 @@ public sealed class SceneInstanceTable {
     }
 
     public void Free(SceneInstance Instance){
-        if(this.ResolvePending(Instance) is not { } Slot){
+        if(this.ResolvePending(Instance) is not {} Slot){
             return;
         }
 
@@ -94,9 +94,9 @@ public sealed class SceneInstanceTable {
         List<EcsSnapshotSceneInstance>Result=[];
         for(var Index=0;Index<this.Slots.Count;Index++){
             var Slot=this.Slots[Index];
-            if(!Slot.Alive){ continue; }
+            if(!Slot.Alive){continue;}
             var Members=new EcsSnapshotReference[Slot.Entities.Count];
-            for(var Member=0;Member<Members.Length;Member++){ Members[Member]=ReferenceOf(Slot.Entities.GetRefUnchecked(Member)); }
+            for(var Member=0;Member<Members.Length;Member++){Members[Member]=ReferenceOf(Slot.Entities.GetRefUnchecked(Member));}
             Result.Add(new(new SceneInstance(Index,Slot.Version),Slot.Definition,ReferenceOf(Slot.Root),Members));
         }
         return [..Result];
@@ -107,12 +107,12 @@ public sealed class SceneInstanceTable {
 
     /// <summary>保存した場面のうち、今も同じ物が生きている番号。</summary>
     public HashSet<int>Matching(IReadOnlyList<EcsSnapshotSceneInstance>Saved)=>
-        [..Saved.Where(Entry=>this.Resolve(Entry.Handle)is { }Slot&&Slot.Definition==Entry.Definition).Select(static Entry=>Entry.Handle.Slot)];
+        [..Saved.Where(Entry=>this.Resolve(Entry.Handle)is {}Slot&&Slot.Definition==Entry.Definition).Select(static Entry=>Entry.Handle.Slot)];
 
     /// <summary>保存した場面と同じ番号の組にする。生き続けている場面はそのまま残す。Entity と同じく、世代は戻さない。中の一覧は、呼び出し側が続けて決める。</summary>
     public void Restore(EcsSnapshotSceneState Saved,HashSet<int>Kept,Dictionary<int,SceneInstance>Handles){
         for(var Index=0;Index<this.Slots.Count;Index++){
-            if(this.Slots[Index].Alive&&!Kept.Contains(Index)){ this.Free(new SceneInstance(Index,this.Slots[Index].Version)); }
+            if(this.Slots[Index].Alive&&!Kept.Contains(Index)){this.Free(new SceneInstance(Index,this.Slots[Index].Version));}
         }
         foreach(var Entry in Saved.Scenes){
             var Slot=this.Extend(Entry.Handle);
@@ -120,17 +120,17 @@ public sealed class SceneInstanceTable {
             Slot.Definition=Entry.Definition;
             Handles.Add(Entry.Handle.Slot,new SceneInstance(Entry.Handle.Slot,Slot.Version));
         }
-        foreach(var Entry in Saved.FreeScenes){ this.Extend(Entry); }
+        foreach(var Entry in Saved.FreeScenes){this.Extend(Entry);}
         var Listed=Saved.FreeScenes.Select(static Entry=>Entry.Slot).ToHashSet();
         this.FreeSlots.Clear();
         for(var Index=this.Slots.Count-1;Index>=0;Index--){
-            if(!this.Slots[Index].Alive&&!Listed.Contains(Index)){ this.FreeSlots.Push(Index); }
+            if(!this.Slots[Index].Alive&&!Listed.Contains(Index)){this.FreeSlots.Push(Index);}
         }
-        foreach(var Entry in Saved.FreeScenes){ this.FreeSlots.Push(Entry.Slot); }
+        foreach(var Entry in Saved.FreeScenes){this.FreeSlots.Push(Entry.Slot);}
     }
 
     private SceneInstanceSlot Extend(SceneInstance Saved){
-        while(this.Slots.Count<=Saved.Slot){ this.Slots.Add(new(){ Version=1 }); }
+        while(this.Slots.Count<=Saved.Slot){this.Slots.Add(new(){Version=1});}
         var Slot=this.Slots[Saved.Slot];
         Slot.Version=Math.Max(Slot.Version,Saved.Version);
         return Slot;

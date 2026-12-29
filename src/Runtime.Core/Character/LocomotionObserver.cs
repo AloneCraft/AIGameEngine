@@ -8,7 +8,7 @@ namespace AIGameEngine.Runtime.Character;
 /// ShouldMoveは「接地速度が0.01 cm/sを超え、加速度がある」こと（押されている状態。<see cref="MoveIntent.Direction"/>がゼロでない）。
 /// IsFallingは移動モードを表す。
 /// </summary>
-public static class LocomotionObserver {
+public static class LocomotionObserver{
     /// <summary>キャラクターが移動中と見なされる接地速度のしきい値（m/s）：0.01 cm/s。</summary>
     public const float MovingSpeed=0.0001f;
     /// <summary>キャラクターが移動方向を向いている間の、方向角度の上限。</summary>

@@ -8,7 +8,7 @@ namespace AIGameEngine.Effects;
 /// <see cref="SceneSurface"/> が読む語を集める。近くを 1 辺 <see cref="Side"/> 個のますに分け、ますごとに、近い形の一覧を作る。
 /// 粒は自分のますの一覧だけを調べるので、形が多い場面でも計算が増えにくい。
 /// </summary>
-internal static class SceneShapes {
+internal static class SceneShapes{
     internal const uint Triangle=0u;
     internal const uint Box=1u;
     internal const uint Capsule=2u;
@@ -38,7 +38,7 @@ internal static class SceneShapes {
     private const float MostReach=200f;
 
     internal static float SignOf(float Value){
-        if(Value<0f){ return -1f; }
+        if(Value<0f){return -1f;}
         return 1f;
     }
     /// <summary>四元数で回す。</summary>
@@ -51,8 +51,8 @@ internal static class SceneShapes {
         var Best=ClosestOnEdge(Point,A,B);
         var Second=ClosestOnEdge(Point,B,C);
         var Third=ClosestOnEdge(Point,C,A);
-        if(Vector3.DistanceSquared(Point,Second)<Vector3.DistanceSquared(Point,Best)){ Best=Second; }
-        if(Vector3.DistanceSquared(Point,Third)<Vector3.DistanceSquared(Point,Best)){ Best=Third; }
+        if(Vector3.DistanceSquared(Point,Second)<Vector3.DistanceSquared(Point,Best)){Best=Second;}
+        if(Vector3.DistanceSquared(Point,Third)<Vector3.DistanceSquared(Point,Best)){Best=Third;}
         return Best;
     }
     private static Vector3 ClosestOnEdge(Vector3 Point,Vector3 A,Vector3 B){
@@ -62,7 +62,7 @@ internal static class SceneShapes {
 
     internal static uint[]Gather(EffectScene Scene,in EffectNear Near,uint[]Last){
         var Reach=LeastReach;
-        if(Near.Reach>Reach){ Reach=MathF.Min(Near.Reach,MostReach); }
+        if(Near.Reach>Reach){Reach=MathF.Min(Near.Reach,MostReach);}
         var Cell=2f*Reach/Side;
         // 範囲を、ますの大きさごとに動かす。置いた物が少し動いただけなら、同じ語のままで済む。
         var Corner=new Vector3(MathF.Round(Near.Frame.Origin.X/Cell),MathF.Round(Near.Frame.Origin.Y/Cell),MathF.Round(Near.Frame.Origin.Z/Cell))*Cell-new Vector3(Reach);
@@ -70,11 +70,11 @@ internal static class SceneShapes {
         // ますの半分より速く動く粒は、薄い形を通り抜けることがある。
         var Margin=Cell*0.5f;
         List<EffectPiece>Pieces=[];
-        if(Scene.Surroundings is not { } Around){ return []; }
-        if(TryPlace(Corner-new Vector3(Margin),in Near,out var From)&&TryPlace(Middle*2f-Corner+new Vector3(Margin),in Near,out var To)){ Around.Collect(Near.Entity,Near.Frame.Anchor,From,To,Pieces); }
+        if(Scene.Surroundings is not {} Around){return [];}
+        if(TryPlace(Corner-new Vector3(Margin),in Near,out var From)&&TryPlace(Middle*2f-Corner+new Vector3(Margin),in Near,out var To)){Around.Collect(Near.Entity,Near.Frame.Anchor,From,To,Pieces);}
         var Heights=Array.Empty<float>();
-        if(Around.GroundVersion!=0){ Heights=Sample(Around,in Near,Corner,2f*Reach/GroundSteps,Last); }
-        if(Pieces.Count==0&&Heights.Length==0){ return []; }
+        if(Around.GroundVersion!=0){Heights=Sample(Around,in Near,Corner,2f*Reach/GroundSteps,Last);}
+        if(Pieces.Count==0&&Heights.Length==0){return [];}
         if(Pieces.Count>MaximumPieces){
             var Origin=Near.Frame.Origin;
             Pieces=[..Pieces.OrderBy(Item=>Item.DistanceTo(Origin)).Take((int)MaximumPieces)];
@@ -87,7 +87,7 @@ internal static class SceneShapes {
             var End=Vector3.Clamp((High-Corner+new Vector3(Margin))/Cell,Vector3.Zero,new(Side-1f));
             for(var Z=(int)First.Z;Z<=(int)End.Z;Z++){
                 for(var Y=(int)First.Y;Y<=(int)End.Y;Y++){
-                    for(var X=(int)First.X;X<=(int)End.X;X++){ (Lists[X+(int)Side*(Y+(int)Side*Z)]??=[]).Add(PiecesWord+(uint)(Index*PieceWords)); }
+                    for(var X=(int)First.X;X<=(int)End.X;X++){(Lists[X+(int)Side*(Y+(int)Side*Z)]??=[]).Add(PiecesWord+(uint)(Index*PieceWords));}
                 }
             }
         }
@@ -102,20 +102,20 @@ internal static class SceneShapes {
         Header.Write(Around.GroundVersion);
         for(var Index=0;Index<Lists.Length;Index++){
             Words[ListsWord+(uint)Index]=At;
-            if(Lists[Index] is not { } List){ continue; }
+            if(Lists[Index] is not {} List){continue;}
             List.CopyTo(Words,(int)At);
             At+=(uint)List.Count;
         }
         Words[ListsWord+(uint)Lists.Length]=At;
-        for(var Index=0;Index<Heights.Length;Index++){ Words[GroundWord+(uint)Index]=BitConverter.SingleToUInt32Bits(Heights[Index]); }
-        for(var Index=0;Index<Pieces.Count;Index++){ Pieces[Index].Write(Words.AsSpan((int)PiecesWord+Index*PieceWords,PieceWords)); }
-        if(Words.AsSpan().SequenceEqual(Last)){ return Last; }
+        for(var Index=0;Index<Heights.Length;Index++){Words[GroundWord+(uint)Index]=BitConverter.SingleToUInt32Bits(Heights[Index]);}
+        for(var Index=0;Index<Pieces.Count;Index++){Pieces[Index].Write(Words.AsSpan((int)PiecesWord+Index*PieceWords,PieceWords));}
+        if(Words.AsSpan().SequenceEqual(Last)){return Last;}
         return Words;
     }
 
     private static bool TryPlace(Vector3 Offset,in EffectNear Near,out Logical.Vector3 Place){
         Place=default;
-        if(!LogicalScalar.TryFromSingle(Offset.X,out var R)||!LogicalScalar.TryFromSingle(Offset.Y,out var U)||!LogicalScalar.TryFromSingle(Offset.Z,out var F)){ return false; }
+        if(!LogicalScalar.TryFromSingle(Offset.X,out var R)||!LogicalScalar.TryFromSingle(Offset.Y,out var U)||!LogicalScalar.TryFromSingle(Offset.Z,out var F)){return false;}
         Place=Near.Frame.Anchor+new Logical.Vector3(R,U,F);
         return true;
     }
@@ -130,11 +130,11 @@ internal static class SceneShapes {
         for(var Index=0;Index<Heights.Length;Index++){
             Heights[Index]=NoGround;
             if(!TryPlace(Corner+new Vector3(Index%Across*Step,0f,Index/Across*Step),in Near,out var Place)||!Around.TryGround(Place,out var Height)
-                ||!(Height-Near.Frame.Anchor.U).TryToSingle(out var Level)){ continue; }
+                ||!(Height-Near.Frame.Anchor.U).TryToSingle(out var Level)){continue;}
             Heights[Index]=Level;
             Found=true;
         }
-        if(Found){ return Heights; }
+        if(Found){return Heights;}
         return [];
     }
 }

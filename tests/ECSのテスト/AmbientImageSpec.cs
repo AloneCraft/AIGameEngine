@@ -10,7 +10,7 @@ public sealed class AmbientImage{
         {
             //上の半分だけが明るければ、上を向いた面は全部、横を向いた面は半分、下を向いた面は受けない
             var Coefficients=AIGameEngine.Rendering.AmbientImage.IrradianceOf(Picture(static (_,Row)=>{
-                if(Row<16){ return 1f; }
+                if(Row<16){return 1f;}
                 return 0f;
             }));
             Near(MathF.PI,Irradiance(Coefficients,Vector3.UnitY));

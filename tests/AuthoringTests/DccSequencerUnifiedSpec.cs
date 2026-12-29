@@ -2,7 +2,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccSequencerUnifiedSpec {
+public sealed class DccSequencerUnifiedSpec{
     private static DccSequenceAsset CreateDoorCutscene(){
         return new DccSequenceAsset{
             SequenceId="seq-door-open",

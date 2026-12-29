@@ -6,9 +6,9 @@ namespace AIGameEngine.Effects;
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsAfter(typeof(JointAttachmentUpdate))]
 [RunsBefore(typeof(EffectShowBegin))]
-public struct EffectShowRuntimeSetup:IWorldSystem {
+public struct EffectShowRuntimeSetup:IWorldSystem{
     public void Update(EffectServer Effects,EngineHost Host,ref State State){
-        if(Host.TryGetCameraPose(out var Origin,out _)){ Effects.LookFrom(new(Origin.M41,Origin.M42,Origin.M43)); }
+        if(Host.TryGetCameraPose(out var Origin,out _)){Effects.LookFrom(new(Origin.M41,Origin.M42,Origin.M43));}
         Effects.OnShowCommit=(Server,Works)=>{
             var Batch=Server.Pack(Works);
             if(Host.IsPortable){
@@ -23,6 +23,6 @@ public struct EffectShowRuntimeSetup:IWorldSystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(EffectShowCommit))]
 [RunsBefore(typeof(Present))]
-public struct EffectShowPresentFence:IWorldSystem {
-    public void Update(EffectServer Effects){ }
+public struct EffectShowPresentFence:IWorldSystem{
+    public void Update(EffectServer Effects){}
 }

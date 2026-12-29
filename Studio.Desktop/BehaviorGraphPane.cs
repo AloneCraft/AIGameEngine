@@ -126,7 +126,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         var All=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
         foreach(var Height in new[]{GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){All.RowDefinitions.Add(new(){Height=Height});}
         var MessageBar=new Border{Background=Ui.Brush("UiPanel"),Child=this.Message};
-        foreach(var (Part,Row) in new (FrameworkElement,int)[]{(Top,0),(Middle,1),(MessageBar,2)}){
+        foreach(var (Part,Row) in new(FrameworkElement,int)[]{(Top,0),(Middle,1),(MessageBar,2)}){
             Grid.SetRow(Part,Row);
             All.Children.Add(Part);
         }
@@ -174,7 +174,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     }
     /// <summary>グラフの操作を 1 つ行う。できなければ、何も変えずに理由を出す。</summary>
     private bool Run(Action<BehaviorGraphEditing> Work){
-        if(this.Editing is not { } Editing){return false;}
+        if(this.Editing is not {} Editing){return false;}
         try{
             Work(Editing);
         }catch(Exception Error)when(Error is ArgumentException or InvalidOperationException){
@@ -268,7 +268,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     private void Restore(string? Key){
         if(Key is null){return;}
         if(Key=="card"){
-            if(this.Cards.GetValueOrDefault(this.Selected??BehaviorGraphView.RootName) is { } Found){Found.Focus(FocusState.Programmatic);}
+            if(this.Cards.GetValueOrDefault(this.Selected??BehaviorGraphView.RootName) is {} Found){Found.Focus(FocusState.Programmatic);}
             return;
         }
         this.Side.Children.OfType<FrameworkElement>().SelectMany(static Item=>Item is Panel Row?Row.Children.OfType<FrameworkElement>().Prepend(Item):[Item])
@@ -288,7 +288,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         (this.Board.Width,this.Board.Height)=(Right+Margin_,Bottom+Margin_);
     }
     private static string Summary(BehaviorNodeView Node){
-        if(Node.Shape is not { } Shape){return "読めない書き方";}
+        if(Node.Shape is not {} Shape){return "読めない書き方";}
         string Value(string Key)=>Node.Values.GetValueOrDefault(Key,"");
         return Shape.Label+Shape.Word switch{
             "Set"=>$" {Value(BehaviorNodeShape.TargetKey)}={Value("Value")}",
@@ -357,7 +357,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
                 Figure.Segments.Add(new BezierSegment{Point1=new(From.X,From.Y+Bend),Point2=new(To.X,To.Y-Bend),Point3=To});
                 var Shape=new PathGeometry();
                 Shape.Figures.Add(Figure);
-                var Chosen=this.Selected is { } Name&&(Name==Node.Name||Name==Node.Children[Order]);
+                var Chosen=this.Selected is {} Name&&(Name==Node.Name||Name==Node.Children[Order]);
                 this.Board.Children.Insert(Index++,new Microsoft.UI.Xaml.Shapes.Path{Data=Shape,Stroke=Ui.Brush(Chosen?"UiVioletSoft":"UiSub"),StrokeThickness=Chosen?2:1.5,IsHitTestVisible=false,Tag=(Node.Name,Node.Children[Order])});
                 if(Node.Children.Count<2){continue;}
                 // 行う順番。
@@ -390,19 +390,19 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     private void ShowSide(){
         this.Side.Children.Clear();
         this.Fields.Clear();
-        if(this.Now is not { } Graph){return;}
-        if(this.Asking is { } Shape){
+        if(this.Now is not {} Graph){return;}
+        if(this.Asking is {} Shape){
             this.ShowAsking(Shape);
             return;
         }
-        if(Graph.Find(this.Selected??"") is not { } Node){
+        if(Graph.Find(this.Selected??"") is not {} Node){
             this.Head("flow",Graph.Name);
             this.ShowProblems(Graph.Problems);
             foreach(var Part in Graph.Parts){this.Side.Children.Add(Ui.Line("cs",$"{Part.Name}：{Part.Type}",Part.Writes?"読み書き":"読む"));}
             this.Side.Children.Add(Ui.Text("ノードを選ぶと、値を変えられます。下の丸から別のノードへ引くと、つながります。",Quiet:true));
             return;
         }
-        this.Head(Icons.GetValueOrDefault(Node.Word,"error"),Node.Shape is { } Known?$"{Known.Label}（{Known.Word}）":"読めない書き方");
+        this.Head(Icons.GetValueOrDefault(Node.Word,"error"),Node.Shape is {} Known?$"{Known.Label}（{Known.Word}）":"読めない書き方");
         this.ShowProblems(Node.Problems);
         var IsRoot=Node.Name==BehaviorGraphView.RootName;
         if(!IsRoot){
@@ -411,7 +411,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
             });
             this.ShowParent(Graph,Node);
         }
-        if(Node.Shape is { } Found){
+        if(Node.Shape is {} Found){
             foreach(var Value in Found.Values.Concat(BehaviorNodeShape.When)){
                 // 変わった時の決まりは、条件がある時だけ意味がある。
                 if(Value.Key==BehaviorNodeShape.AbortKey&&Node.Values.GetValueOrDefault(BehaviorNodeShape.WhenKey,"").Length==0){continue;}
@@ -475,11 +475,11 @@ internal sealed partial class BehaviorGraphPane:UserControl{
             this.Choose(Shape.Label,Shape.Key,Now.Length==0||Shape.Choices.Contains(Now)?Shape.Choices:[Now,..Shape.Choices],Now.Length==0?Shape.Default!:Now,Write);
             return;
         }
-        if(this.Candidates(Shape.Key) is { Count:>0 } Types){
+        if(this.Candidates(Shape.Key) is {Count:>0} Types){
             this.Choose(Shape.Label,Shape.Key,Types.Contains(Now)||Now.Length==0?[..Types]:[Now,..Types],Now,Write);
             return;
         }
-        this.Text(Shape.Label,Shape.Key,Now,Shape.Default switch{ null=>"必ず書く",""=>"なし",{ } Default=>"既定 "+Default },Write);
+        this.Text(Shape.Label,Shape.Key,Now,Shape.Default switch{null=>"必ず書く",""=>"なし",{} Default=>"既定 "+Default},Write);
     }
     private void Text(string Label,string Key,string Now,string Hint,Action<string> Write){
         var Box=Named(new TextBox{Text=Now,PlaceholderText=Hint,AcceptsReturn=false,IsSpellCheckEnabled=false},Key);
@@ -530,5 +530,4 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         }),"Cancel"));
         this.Fields.FirstOrDefault()?.Box.Focus(FocusState.Programmatic);
     }
-
 }

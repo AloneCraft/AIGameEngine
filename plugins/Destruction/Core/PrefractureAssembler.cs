@@ -6,7 +6,7 @@ namespace AIGameEngine.Runtime.Physics;
 /// すでに割ってある形から、壊れる物の素材を作る（UE で割った Geometry Collection や、道具で割った形）。
 /// 破片ごとの点の集まりを凸の形で包み、近くにある破片どうしをつなぐ。離れた塊が残れば、いちばん近い組をつないで 1 つにまとめる。
 /// </summary>
-public static class PrefractureAssembler {
+public static class PrefractureAssembler{
     public const int MaximumPieces=PrefractureArtifact.MaximumFragments;
     /// <summary>この距離（m）より近い破片は、触れているとみなす。</summary>
     private static readonly LogicalScalar Touching=LogicalScalar.FromRatio(1,200);
@@ -47,7 +47,7 @@ public static class PrefractureAssembler {
             var Id=$"{Prefix}.precut.{Index}";
             Fragments[Index]=new(Index,Id,Item.Center,Item.Volume*Settings.Density);
             Meshes[Index]=new(Item.Vertices,Item.Indices,new byte[Item.Indices.Length/3]);
-            try { Shapes[Index]=PhysicsShapeAsset.CreateConvexPolyhedron(Id,Item.Vertices,Item.Indices); }
+            try{Shapes[Index]=PhysicsShapeAsset.CreateConvexPolyhedron(Id,Item.Vertices,Item.Indices);}
             catch(ArgumentException Failure){
                 Error=$"FRACTURE012: The piece {Index} of the pre-cut source gave no usable collision shape: {Failure.Message}";
                 return false;
@@ -69,7 +69,7 @@ public static class PrefractureAssembler {
     }
     private static bool TryMake(Vector3[]Points,out Piece Made){
         Made=null!;
-        if(Points.Length==0){ return false; }
+        if(Points.Length==0){return false;}
         if(!ConvexHull.TryBuild(Points,out var Cells,out var Indices)){
             // 平らな破片は、少し厚みのある箱で代える。
             var Low=Points.Aggregate(Vector3.Min);
@@ -77,10 +77,10 @@ public static class PrefractureAssembler {
             var Middle=(Low+High)*0.5f;
             var Half=Vector3.Max((High-Low)*0.5f,new(ThinHalf));
             Vector3[]Corners=[.. Enumerable.Range(0,8).Select(Corner=>Middle+Half*new Vector3((Corner&1)*2-1,(Corner>>1&1)*2-1,(Corner>>2&1)*2-1))];
-            if(!ConvexHull.TryBuild(Corners,out Cells,out Indices)){ return false; }
+            if(!ConvexHull.TryBuild(Corners,out Cells,out Indices)){return false;}
         }
         var (Center,Volume)=Measure(Cells,Indices);
-        if(Volume<=LogicalScalar.Zero){ return false; }
+        if(Volume<=LogicalScalar.Zero){return false;}
         Logical.Vector3[]Vertices=[.. Cells.Select(Cell=>(Cell-Center).ToPoint())];
         var Place=Center.ToPoint();
         Made=new(Vertices,Indices,Place,Volume,SidesOf(Vertices,Indices,Place),Bound(Vertices,Place,true),Bound(Vertices,Place,false));
@@ -89,7 +89,7 @@ public static class PrefractureAssembler {
     private static Logical.Vector3 Bound(Logical.Vector3[]Vertices,Logical.Vector3 Place,bool Low){
         LogicalScalar Pick(Func<Logical.Vector3,LogicalScalar>Axis){
             var Values=Vertices.Select(Axis);
-            if(Low){ return Values.Min(); }
+            if(Low){return Values.Min();}
             return Values.Max();
         }
         return Place+new Logical.Vector3(Pick(static Vertex=>Vertex.R),Pick(static Vertex=>Vertex.U),Pick(static Vertex=>Vertex.F));
@@ -106,7 +106,7 @@ public static class PrefractureAssembler {
             Six+=Part;
             Weighted+=(A+B+C)*Part;
         }
-        if(Six<=LogicalScalar.Zero){ return (default,LogicalScalar.Zero); }
+        if(Six<=LogicalScalar.Zero){return (default,LogicalScalar.Zero);}
         var Offset=Weighted/(Six*LogicalScalar.FromInt64(4));
         long ToGrid(LogicalScalar Value)=>LogicalNumeric.FloorToInt64(Value*LogicalScalar.FromInt64(ConvexHull.Grid)+LogicalScalar.FromRatio(1,2));
         return (new(Cells[0].R+ToGrid(Offset.R),Cells[0].U+ToGrid(Offset.U),Cells[0].F+ToGrid(Offset.F)),Six/LogicalScalar.FromInt64(6));
@@ -118,10 +118,10 @@ public static class PrefractureAssembler {
         for(var Index=0;Index<Indices.Length;Index+=3){
             var A=Vertices[Indices[Index]];
             var Cross=Logical.Vector3.Cross(Vertices[Indices[Index+1]]-A,Vertices[Indices[Index+2]]-A);
-            if(!Cross.TryNormalize(out var Normal)){ continue; }
+            if(!Cross.TryNormalize(out var Normal)){continue;}
             var Area=Logical.Vector3.Dot(Cross,Normal)/LogicalScalar.FromInt64(2);
             var Known=Sides.FindIndex(Item=>Logical.Vector3.Dot(Item.Normal,Normal)>Same);
-            if(Known>=0){ Sides[Known]=Sides[Known] with { Area=Sides[Known].Area+Area }; } else { Sides.Add(new(Normal,Logical.Vector3.Dot(Normal,A+Place),Area)); }
+            if(Known>=0){Sides[Known]=Sides[Known] with{Area=Sides[Known].Area+Area};}else{Sides.Add(new(Normal,Logical.Vector3.Dot(Normal,A+Place),Area));}
         }
         return [.. Sides];
     }
@@ -129,19 +129,19 @@ public static class PrefractureAssembler {
         List<FractureBond>Bonds=[];
         int[]Groups=[.. Enumerable.Range(0,Pieces.Length)];
         int Find(int Value){
-            while(Groups[Value]!=Value){ Value=Groups[Value]=Groups[Groups[Value]]; }
+            while(Groups[Value]!=Value){Value=Groups[Value]=Groups[Groups[Value]];}
             return Value;
         }
         void Add(int First,int Second,LogicalScalar Area){
-            if(Area<MinimumArea){ Area=MinimumArea; }
+            if(Area<MinimumArea){Area=MinimumArea;}
             Bonds.Add(new(First,Second,Area*Strength,Area));
             Groups[Find(Second)]=Find(First);
         }
         for(var First=0;First<Pieces.Length;First++){
             for(var Second=First+1;Second<Pieces.Length;Second++){
-                if(!Near(Pieces[First],Pieces[Second])){ continue; }
+                if(!Near(Pieces[First],Pieces[Second])){continue;}
                 var (Gap,Area)=Separation(Pieces[First],Pieces[Second]);
-                if(Gap<=Touching){ Add(First,Second,Area); }
+                if(Gap<=Touching){Add(First,Second,Area);}
             }
         }
         // 離れた塊を、中心のいちばん近い組でつなぐ。割れるまでは 1 つの物として動くため。
@@ -149,12 +149,12 @@ public static class PrefractureAssembler {
             (int First,int Second,LogicalScalar Distance)Best=(-1,-1,default);
             for(var First=0;First<Pieces.Length;First++){
                 for(var Second=First+1;Second<Pieces.Length;Second++){
-                    if(Find(First)==Find(Second)){ continue; }
+                    if(Find(First)==Find(Second)){continue;}
                     var Distance=(Pieces[First].Center-Pieces[Second].Center).LengthSquared;
-                    if(Best.First<0||Distance<Best.Distance){ Best=(First,Second,Distance); }
+                    if(Best.First<0||Distance<Best.Distance){Best=(First,Second,Distance);}
                 }
             }
-            if(Best.First<0){ break; }
+            if(Best.First<0){break;}
             Add(Best.First,Best.Second,MinimumArea);
         }
         return [.. Bonds.OrderBy(static Bond=>Bond.FirstFragment).ThenBy(static Bond=>Bond.SecondFragment)];
@@ -170,11 +170,11 @@ public static class PrefractureAssembler {
         foreach(var (From,To) in (ReadOnlySpan<(Piece,Piece)>)[(First,Second),(Second,First)]){
             foreach(var Item in From.Sides){
                 var Closest=To.Vertices.Min(Vertex=>Logical.Vector3.Dot(Item.Normal,Vertex+To.Center))-Item.Distance;
-                if(Closest<=Gap){ continue; }
+                if(Closest<=Gap){continue;}
                 Gap=Closest;
                 var Facing=To.Sides.MinBy(Other=>Logical.Vector3.Dot(Other.Normal,Item.Normal)).Area;
                 Area=Item.Area;
-                if(Facing<Area){ Area=Facing; }
+                if(Facing<Area){Area=Facing;}
             }
         }
         return (Gap,Area);
@@ -182,15 +182,15 @@ public static class PrefractureAssembler {
     /// <summary>元の素材を <paramref name="Scale"/> 倍した素材。重さは体積、つなぎの強さは面積に合わせて変わる。</summary>
     public static PrefractureAsset Scale(PrefractureAsset Asset,in Logical.Vector3 Scale){
         ArgumentNullException.ThrowIfNull(Asset);
-        if(Scale==Logical.Vector3.One){ return Asset; }
+        if(Scale==Logical.Vector3.One){return Asset;}
         var Size=Scale;
         Logical.Vector3 Apply(Logical.Vector3 Value)=>new(Value.R*Size.R,Value.U*Size.U,Value.F*Size.F);
         static LogicalScalar Positive(LogicalScalar Value){
-            if(Value<LogicalScalar.Zero){ return -Value; }
+            if(Value<LogicalScalar.Zero){return -Value;}
             return Value;
         }
         var (R,U,F)=(Positive(Size.R),Positive(Size.U),Positive(Size.F));
-        if(R.IsZero||U.IsZero||F.IsZero){ throw new ArgumentOutOfRangeException(nameof(Scale),"A fracture cannot have a scale of zero."); }
+        if(R.IsZero||U.IsZero||F.IsZero){throw new ArgumentOutOfRangeException(nameof(Scale),"A fracture cannot have a scale of zero.");}
         var Volume=R*U*F;
         var Surface=(R*U+U*F+F*R)/LogicalScalar.FromInt64(3);
         // 裏返す大きさでは、三角形の回り方も裏返す。
@@ -206,7 +206,7 @@ public static class PrefractureAssembler {
             Logical.Vector3[]Vertices=[.. Mesh.Vertices.Select(Apply)];
             int[]Indices=[.. Mesh.Indices];
             if(Mirrored){
-                for(var Corner=0;Corner<Indices.Length;Corner+=3){ (Indices[Corner+1],Indices[Corner+2])=(Indices[Corner+2],Indices[Corner+1]); }
+                for(var Corner=0;Corner<Indices.Length;Corner+=3){(Indices[Corner+1],Indices[Corner+2])=(Indices[Corner+2],Indices[Corner+1]);}
             }
             Fragments[Index]=new(Index,Id,Apply(Item.LocalCenter),Item.Mass*Volume);
             Meshes[Index]=new(Vertices,Indices,[.. Mesh.Slots]);
@@ -214,7 +214,7 @@ public static class PrefractureAssembler {
         }
         return new(){
             SourceHash=Hash,Seed=Asset.Seed,Fragments=Fragments,Meshes=Meshes,CollisionShapes=Shapes,
-            Bonds=[.. Asset.Bonds.Select(Bond=>Bond with { Strength=Bond.Strength*Surface,Area=Bond.Area*Surface })],
+            Bonds=[.. Asset.Bonds.Select(Bond=>Bond with{Strength=Bond.Strength*Surface,Area=Bond.Area*Surface})],
             Sites=[.. Asset.Sites.Select(Apply)],Clusters=Asset.Clusters,SubClusters=Asset.SubClusters,
             Density=Asset.Density,BondStrengthPerArea=Asset.BondStrengthPerArea,
         };

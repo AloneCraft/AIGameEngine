@@ -197,7 +197,7 @@ public sealed class GravityFieldSpec{
         //標準の重力のままにした物は、どの方法でも源に従わない
         var Room=new GravitySource{Shape=GravityShape.Direction,Acceleration=3};
         foreach(var Method in Enum.GetValues<GravityMethod>()){
-            foreach(var Sources in new (GravitySource,Logical.Vector3)[][]{[],[(Room,default)],[(Room with{Mode=GravityMode.Add},default)]}){
+            foreach(var Sources in new(GravitySource,Logical.Vector3)[][]{[],[(Room,default)],[(Room with{Mode=GravityMode.Add},default)]}){
                 var Field=Make(Method,Sources);
                 Assert.Equal(Down,GravityQuery.At(Field,new(1,2,3),GravityResponse.Uniform));
                 Assert.Equal(Field.At(new(1,2,3)),GravityQuery.At(Field,new(1,2,3),GravityResponse.Local));

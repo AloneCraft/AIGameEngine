@@ -11,24 +11,24 @@ public sealed record PortableDraw(int Mesh,Matrix4x4 Pose,Vector4 Color,Matrix4x
 public sealed record PortableFrame(PortableScene Scene,ReadOnlyMemory<PortableDraw> Draws,Camera Camera,Vector3 TowardLight,Vector3 Sun,Vector3 Ambient,Vector3 LowerAmbient,
     Vector3 WorldUp,Vector3 WorldRight,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,bool UnrealFilmic,
     ExposureSettings? AutoExposure){
-    public PortableShadowView? ShadowView { get;init; }
-    public AmbientOcclusionSettings? AmbientOcclusion { get;init; }
+    public PortableShadowView? ShadowView{get;init;}
+    public AmbientOcclusionSettings? AmbientOcclusion{get;init;}
     /// <summary>上に重ねる画面の UI。</summary>
-    public required ScreenLayerFrame Screen { get;init; }
+    public required ScreenLayerFrame Screen{get;init;}
     /// <summary><see cref="Screen"/> の絵の書き足しを持つ物。ゲームを始め直すと別の物になる。</summary>
-    public required ScreenLayerRecorder ScreenLayers { get;init; }
+    public required ScreenLayerRecorder ScreenLayers{get;init;}
     /// <summary>粒の効果。1 つもなければ null。</summary>
-    public EffectBatch? Effects { get;init; }
+    public EffectBatch? Effects{get;init;}
     /// <summary>世界の向きからカメラの向きへ直す行列。</summary>
-    public Matrix4x4 View { get;init; }=Matrix4x4.Identity;
+    public Matrix4x4 View{get;init;}=Matrix4x4.Identity;
     /// <summary>光の粒に掛ける明るさ。</summary>
-    public float Exposure { get;init; }=1;
+    public float Exposure{get;init;}=1;
     /// <summary>粒を描くときの、画面と光。</summary>
     public EffectView EffectView(float LensX,float LensY)=>
         new(this.View,new(LensX,LensY,this.Camera.NearZ,this.Camera.FarZ),this.Camera.PortableOrthographicSize>0,this.TowardLight,this.Sun,this.Ambient,this.Exposure);
 }
 
-public sealed class PortableScene {
+public sealed class PortableScene{
     private sealed record Part(int Mesh,Matrix4x4 Local,Vector4 Color,StageWorldGrid Grid=default);
     private readonly Dictionary<PrimitiveType,Part[]> Primitives=[];
     private readonly Dictionary<string,Part[]> Models=new(StringComparer.Ordinal);
@@ -49,7 +49,7 @@ public sealed class PortableScene {
     internal float OrthographicSize=>this.Camera.PortableOrthographicSize;
     internal PixelLookSettings PixelLook=>new(this.Camera.PixelWidth,this.Camera.PixelHeight,this.Camera.PixelColorLevels);
     private bool ReportedCamera;
-    public PortableFrame? Latest { get;private set; }
+    public PortableFrame? Latest{get;private set;}
 
     public void ReportUnsupportedOnce(string Feature){
         if(this.ReportedUnsupported.Add(Feature)){
@@ -69,8 +69,8 @@ public sealed class PortableScene {
         ContentRoot.Use(Root);
     }
 
-    public PortableMeshData Mesh(int Index){ lock(this.Geometry){ return this.Geometry[Index]; } }
-    public PortableReceiverMesh ReceiverMesh(int Index){ lock(this.Geometry){ return this.Receivers[Index]; } }
+    public PortableMeshData Mesh(int Index){lock(this.Geometry){return this.Geometry[Index];}}
+    public PortableReceiverMesh ReceiverMesh(int Index){lock(this.Geometry){return this.Receivers[Index];}}
     public DirectionalShadowProjection.MeshBounds MeshBounds(int Index)=>this.Mesh(Index).Bounds;
 
     private int Store(IReadOnlyList<Vector3> Positions,IReadOnlyList<Vector3> Normals,IReadOnlyList<uint> Indices){
@@ -89,7 +89,7 @@ public sealed class PortableScene {
         this.View=new(Right.X,Up.X,Forward.X,0,Right.Y,Up.Y,Forward.Y,0,Right.Z,Up.Z,Forward.Z,0,0,0,0,1);
         if(Camera.Projection==CameraProjection.Orthographic&&!AIGameEngine.Runtime.Windows.Camera.IsUsableOrthographicSize(Camera.OrthographicSize)){
             // Windows と同じく、最後に使えた投影を保ち、項目名を知らせる。
-            if(!this.ReportedCamera){ Console.Error.WriteLine("Camera.OrthographicSize の値は使えません: "+Camera.OrthographicSize.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+            if(!this.ReportedCamera){Console.Error.WriteLine("Camera.OrthographicSize の値は使えません: "+Camera.OrthographicSize.ToString(System.Globalization.CultureInfo.InvariantCulture));}
             this.ReportedCamera=true;
             return;
         }
@@ -103,7 +103,7 @@ public sealed class PortableScene {
             this.Primitives.Add(Type,Parts);
         }
         Vector4?Color=null;
-        if(Host.World.TryGetComponent(Entity,out PrimitiveMaterial Material)){ Color=Material.ToStage().BaseColorFactor; }
+        if(Host.World.TryGetComponent(Entity,out PrimitiveMaterial Material)){Color=Material.ToStage().BaseColorFactor;}
         this.Add(Entity,Host,Parts,Color);
     }
     internal void AddModel(Entity Entity,string PathName,EngineHost Host){
@@ -130,7 +130,7 @@ public sealed class PortableScene {
         if(RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,Host.World,Host,out var Relative,out _)!=FixedTransformStatus.Success){return;}
         var CastsShadow=true;
         if(Host.World.TryGetComponent(Entity,out MeshVisibility Visibility)){
-            if(!Visibility.VisibleToCamera){ return; }
+            if(!Visibility.VisibleToCamera){return;}
             CastsShadow=Visibility.CastsShadow;
         }
         foreach(var P in Parts){
@@ -153,28 +153,28 @@ public sealed class PortableScene {
     internal PortableFrame Submit(EnvironmentCollection Environment,EngineHost Host){
         var Toward=Vector3.Normalize(new Vector3(.3f,.8f,-.5f));
         var Sun=new Vector3(.64f);
-        if(this.DirectionalLight is { } Light){
+        if(this.DirectionalLight is {} Light){
             Toward=-Vector3.Normalize(Light.Forward);
             Sun=new Vector3(Light.Color.R,Light.Color.G,Light.Color.B)*(.64f*Math.Clamp(Light.Illuminance.Lux/6,0,4));
         }
         var Ambient=.36f*(Environment.SkyLight?.Intensity is float Sky&&float.IsFinite(Sky)?Math.Clamp(Sky,0,4):1);
         var Post=Environment.PostProcess;
         var Exposure=ExposureSettings.PreviewScale(Post?.ExposureCompensation??0,
-            Post is { ExposureMethod:ExposureMethod.Manual } Manual?Manual.MinEv100:null);
+            Post is {ExposureMethod:ExposureMethod.Manual} Manual?Manual.MinEv100:null);
         var Filmic=Post?.ToneMapper==ToneMapperKind.UnrealFilmic;
-        if(Filmic&&this.DirectionalLight is { } AuthoredSun){
+        if(Filmic&&this.DirectionalLight is {} AuthoredSun){
             Sun=new Vector3(AuthoredSun.Color.R,AuthoredSun.Color.G,AuthoredSun.Color.B)*(AuthoredSun.Illuminance.Lux/MathF.PI);
         }
         // 粒の光の値は、照度と同じ物差しで書いてある。太陽を画面に合わせて縮めた割合だけ、粒の光も縮める。
         var EffectScale=.64f*MathF.PI/6;
-        if(this.DirectionalLight is { Illuminance.Lux:>0 and var Lux }){
+        if(this.DirectionalLight is {Illuminance.Lux:>0 and var Lux}){
             if(Filmic){EffectScale=1;}
-            else {EffectScale=.64f*Math.Clamp(Lux/6,0,4)*MathF.PI/Lux;}
+            else{EffectScale=.64f*Math.Clamp(Lux/6,0,4)*MathF.PI/Lux;}
         }
         var AmbientTint=Vector3.One;
         var GroundAlbedo=Vector3.Zero;
         Vector3? AtmosphereRadiance=null;
-        if(Environment.Atmosphere is { } Atmosphere){
+        if(Environment.Atmosphere is {} Atmosphere){
             var Rayleigh=new Vector3(Atmosphere.RayleighScatteringR,Atmosphere.RayleighScatteringG,Atmosphere.RayleighScatteringB);
             AmbientTint=PreviewAtmosphere.SkyTint(Rayleigh);
             AtmosphereRadiance=PreviewAtmosphere.Radiance(Rayleigh,Atmosphere.RayleighScatteringScale,
@@ -186,16 +186,16 @@ public sealed class PortableScene {
         }
         var UpperAmbient=AmbientTint*(Ambient*Exposure);
         var LowerAmbient=UpperAmbient;
-        if(Environment.SkyLight is { } SkyLight){
+        if(Environment.SkyLight is {} SkyLight){
             var LowerRadiance=new Vector3(SkyLight.LowerHemisphereR,SkyLight.LowerHemisphereG,SkyLight.LowerHemisphereB);
             if(new SkyLightSettings(SkyLight.Intensity,LowerRadiance).IsValid){
                 // 地面は空の光を拡散反射し、下半球に設定された放射は別の光源として加える。
                 LowerAmbient=UpperAmbient*GroundAlbedo+LowerRadiance*(Ambient*Exposure);
             }
         }
-        ExposureSettings? Metering=Environment.Exposure() is { Mode:ExposureMode.AutoHistogram,IsValid:true } Settings?Settings:null;
+        ExposureSettings? Metering=Environment.Exposure() is {Mode:ExposureMode.AutoHistogram,IsValid:true} Settings?Settings:null;
         AmbientOcclusionSettings? Occlusion=null;
-        if(Post is { AmbientOcclusionIntensity:>0 } OcclusionVolume){
+        if(Post is {AmbientOcclusionIntensity:>0} OcclusionVolume){
             var Authored=new AmbientOcclusionSettings(OcclusionVolume.AmbientOcclusionIntensity,OcclusionVolume.AmbientOcclusionRadiusMeters);
             if(Authored.IsValid){Occlusion=Authored;}
         }
@@ -214,8 +214,8 @@ public sealed class PortableScene {
         var Frame=new PortableFrame(this,Snapshot,this.Camera,Vector3.TransformNormal(Toward,this.View),Sun*Exposure,UpperAmbient,LowerAmbient,
             Vector3.TransformNormal(Vector3.UnitY,this.View),Vector3.TransformNormal(Vector3.UnitX,this.View),
             this.DirectionalLight?.Shadow?.Bias.Meters,AtmosphereRadiance,Filmic,Metering)
-            { ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,
-              Effects=this.Effects,View=this.View,Exposure=Exposure*EffectScale,Screen=Host.ScreenLayers.Take(),ScreenLayers=Host.ScreenLayers };
+            {ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,
+              Effects=this.Effects,View=this.View,Exposure=Exposure*EffectScale,Screen=Host.ScreenLayers.Take(),ScreenLayers=Host.ScreenLayers};
         this.Latest=Frame;
         this.Draws.Clear();
         this.DirectionalLight=null;

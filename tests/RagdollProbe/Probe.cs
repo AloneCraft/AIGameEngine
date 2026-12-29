@@ -11,14 +11,14 @@ using AIGameEngine.Runtime.Windows;
 namespace RagdollProbe;
 /// <summary>確認で作る物の部品の組を教える。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
-internal struct Kinds:ISystem {
+internal struct Kinds:ISystem{
     public void Spawn(ref Transform Transform,ref SkeletalMesh Mesh,ref SkeletalMeshRuntime Runtime,ref Ragdoll Ragdoll,ref RagdollRuntime Bones){}
 }
 /// <summary>
 /// ラグドールが動きを追いかける強さを確かめる。動きは止まった姿勢なので、正しい答えは「持ち主から見て、作った時と同じ置き方」になる。
 /// 引数が無ければ全部を行い、合わない数を終了コードにする。組の名前とファイルを渡すと、数だけをそのファイルに書く。
 /// </summary>
-internal static class Probe {
+internal static class Probe{
     private static readonly (string Group,string Name,Action Body)[]Cases=[
         ("follow","強さ 0 は力が抜けて落ちる",Limp),
         ("follow","強さ 1 は姿勢を保つ",Holds),
@@ -33,7 +33,7 @@ internal static class Probe {
         var Passed=0;
         var Failed=0;
         foreach(var (Group,Name,Body) in Cases){
-            if(Arguments.Length>0&&Arguments[0]!=Group){ continue; }
+            if(Arguments.Length>0&&Arguments[0]!=Group){continue;}
             try{
                 Body();
                 Passed++;
@@ -43,7 +43,7 @@ internal static class Probe {
                 Console.WriteLine($"FAIL {Group}：{Name}：{Failure.Message}");
             }
         }
-        if(Arguments.Length<2){ return Failed; }
+        if(Arguments.Length<2){return Failed;}
         File.WriteAllText(Arguments[1],"{\"measures\":{\"passed\":"+Passed+",\"failed\":"+Failed+"}}");
         return 0;
     }
@@ -74,14 +74,14 @@ internal static class Probe {
     /// <summary>+U の軸まわりに 90 度回して、横へ 3m 動かす。</summary>
     private static Transform Moved(){
         Assert(LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitU,LogicalScalar.FromSingle(MathF.PI/2f),out var Turn),"回せない");
-        return new Transform { Position=new(3,1,0),Rotation=Turn };
+        return new Transform{Position=new(3,1,0),Rotation=Turn};
     }
     private static Transform[]MovedStart(Session Session){
         var Place=Moved();
         return[..Session.Start.Select(Bone=>{
             Assert(Place.Rotation.TryRotate(Bone.Position,out var Turned)&&LogicalQuaternion.TryMultiply(Place.Rotation,Bone.Rotation,out _),"回せない");
             Assert(LogicalQuaternion.TryMultiply(Place.Rotation,Bone.Rotation,out var Rotation),"回せない");
-            return new Transform { Position=Place.Position+Turned,Rotation=Rotation };
+            return new Transform{Position=Place.Position+Turned,Rotation=Rotation};
         })];
     }
     private static void Moves(){
@@ -129,8 +129,8 @@ internal static class Probe {
         }
         Assert(Session.Error(Session.Start)>LogicalScalar.FromRatio(1,10),"残りの骨が押されていない");
     }
-    private static void Assert(bool Condition,string Message){ if(!Condition){ throw new InvalidOperationException(Message); } }
-    private sealed class Session:IDisposable {
+    private static void Assert(bool Condition,string Message){if(!Condition){throw new InvalidOperationException(Message);}}
+    private sealed class Session:IDisposable{
         private static readonly Skeleton Skeleton=Skeleton.FromModel(
             new("Body",["root","spine","chest","head"],[-1,0,1,2],[Joint(0f,0f),Joint(1f,0f),Joint(0.4f,0.1f),Joint(0.4f,-0.05f)],[0,0,0,0],Matrix4x4.Identity),
             new("Body",0,[0,1,2,3],[Matrix4x4.Identity,Matrix4x4.Identity,Matrix4x4.Identity,Matrix4x4.Identity],Matrix4x4.Identity));
@@ -147,18 +147,18 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
             // モデルのファイルの代わりに、骨格を直接入れる。
-            var Mesh=new SkeletalMeshRuntime { Skeleton=Skeleton,Palette=new Matrix4x4[4],Model=new Matrix4x4[4],RestPose=[..Skeleton.Rest],Goals=[] };
+            var Mesh=new SkeletalMeshRuntime{Skeleton=Skeleton,Palette=new Matrix4x4[4],Model=new Matrix4x4[4],RestPose=[..Skeleton.Rest],Goals=[]};
             Mesh.Pose=Mesh.RestPose;
             Skeleton.ComputePalette(Mesh.Pose,Mesh.Model,Mesh.Palette);
-            this.Owner=this.Host.World.Create(new Transform(),new SkeletalMesh { AssetPath="none" },Mesh,new Ragdoll { Active=false,Root=Root,Strength=Strength },new RagdollRuntime());
+            this.Owner=this.Host.World.Create(new Transform(),new SkeletalMesh{AssetPath="none"},Mesh,new Ragdoll{Active=false,Root=Root,Strength=Strength},new RagdollRuntime());
             this.Frames(2);
-            Assert(this.Host.World.TrySetComponent(this.Owner,new Ragdoll { Active=true,Root=Root,Strength=Strength }),"動かせない");
+            Assert(this.Host.World.TrySetComponent(this.Owner,new Ragdoll{Active=true,Root=Root,Strength=Strength}),"動かせない");
             Assert(this.Host.World.TryGetComponent(this.Owner,out RagdollRuntime Runtime)&&Runtime.Bones is null,"もう骨がある");
             var Bones=new RagdollBones(Skeleton,Root,new Ragdoll().Thickness);
             this.Start=[..Enumerable.Range(0,Bones.Items.Count).Select(Index=>{
                 var Place=Bones.BodyPlace(Index,Mesh.Model);
                 Assert(Matrix4x4.Decompose(Place,out _,out var Turn,out var Position),"置き方を分けられない");
-                return new Transform { Position=AnimationMath.ToLogical(Position),Rotation=AnimationMath.ToLogical(Turn) };
+                return new Transform{Position=AnimationMath.ToLogical(Position),Rotation=AnimationMath.ToLogical(Turn)};
             })];
             this.Frames(1);
             Assert(this.Start.Length>1&&this.Host.Physics.World(ReferenceFrameId.Root).BodyCount==this.Start.Length,"骨の数が違う");
@@ -166,11 +166,11 @@ internal static class Probe {
         internal void Place(Transform Transform)=>Assert(this.Host.World.TrySetComponent(this.Owner,Transform),"動かせない");
         /// <summary>1 ティックの長さのフレームを進める。</summary>
         internal void Frames(int Count){
-            for(var Index=0;Index<Count;Index++){ GeneratedGameLoop.RunFrame(ref this.State,ref this.Systems,ref this.Ticks,1000L,1000L*this.State.FixedTickRate,this.Host); }
+            for(var Index=0;Index<Count;Index++){GeneratedGameLoop.RunFrame(ref this.State,ref this.Systems,ref this.Ticks,1000L,1000L*this.State.FixedTickRate,this.Host);}
         }
         internal Transform[]Bones(){
             Assert(this.Host.World.TryGetComponent(this.Owner,out RagdollRuntime Runtime)&&Runtime.Bones is not null,"骨がない");
-            return[..Runtime.Bones!.Bodies.Select(Body=>{ Assert(this.Host.World.TryGetComponent(Body,out Transform Place),"骨の剛体がない");return Place; })];
+            return[..Runtime.Bones!.Bodies.Select(Body=>{Assert(this.Host.World.TryGetComponent(Body,out Transform Place),"骨の剛体がない");return Place;})];
         }
         /// <summary>先の骨を、次のティックで押す。</summary>
         internal void Push(Logical.Vector3 Impulse){
@@ -185,7 +185,7 @@ internal static class Probe {
             return Length(new(Turn.R,Turn.U,Turn.F))*LogicalScalar.FromInt64(2);
         });
         /// <summary>根元の骨から先の骨までの距離（m）。</summary>
-        internal LogicalScalar Distance(){ var Bones=this.Bones();return Length(Bones[^1].Position-Bones[0].Position); }
+        internal LogicalScalar Distance(){var Bones=this.Bones();return Length(Bones[^1].Position-Bones[0].Position);}
         private static LogicalScalar Length(Logical.Vector3 Value){
             Assert(Space<LogicalScalar>.TryLength<ProfileScalarMath>(new(Value.R,Value.U,Value.F),out var Result),"長さを測れない");
             return Result;

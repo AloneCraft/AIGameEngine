@@ -11,7 +11,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// D3D12 ルートシグネチャのシリアライズと生成を一本化する共通ヘルパー。
 /// 失敗時に必ず <c>ErrorBlob</c> の診断文を展開して <see cref="D3D12Exception"/> へ引き渡す。
 /// </summary>
-internal static unsafe class D3D12RootSignatureHelper {
+internal static unsafe class D3D12RootSignatureHelper{
     public static ID3D12RootSignature*Create(ID3D12Device*Device,in D3D12_ROOT_SIGNATURE_DESC Desc,string Context){
         ID3DBlob*SignatureBlob=null;
         ID3DBlob*ErrorBlob=null;

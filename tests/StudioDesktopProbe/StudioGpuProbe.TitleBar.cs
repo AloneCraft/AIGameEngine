@@ -7,7 +7,7 @@ using Windows.Foundation;
 using Windows.System;
 
 /// <summary>窓の上段の試験。つかむ場所と窓のボタンを OS に正しく伝えること、最大化、戻す、閉じるが動くこと。</summary>
-internal sealed partial class StudioGpuProbe {
+internal sealed partial class StudioGpuProbe{
     private const int Client=1,Caption=2,MinimizeButton=8,MaximizeButton=9,TopEdge=12,CloseButton=20;
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern nint SendMessage(nint Window,uint Message,nint W,nint L);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetWindowText(nint Window,StringBuilder Text,int Size);

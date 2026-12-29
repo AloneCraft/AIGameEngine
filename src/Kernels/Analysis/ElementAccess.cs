@@ -1,7 +1,7 @@
 namespace AIGameEngine.Kernels;
 
 /// <summary>関数が、引数 1 つのどの値を読み、どの値を書くか。</summary>
-internal sealed class ElementAccess {
+internal sealed class ElementAccess{
     private readonly HashSet<KernelMember>ReadMembers=[];
     private readonly HashSet<KernelMember>WrittenMembers=[];
     internal IReadOnlyCollection<KernelMember>Reads=>this.ReadMembers;
@@ -11,7 +11,7 @@ internal sealed class ElementAccess {
     private bool WritesAny;
 
     /// <summary>同じ関数を何度も調べないように、結果を覚えておく。</summary>
-    internal sealed class Analyzer {
+    internal sealed class Analyzer{
         private readonly Dictionary<KernelVariable,ElementAccess>Known=[];
 
         internal ElementAccess Of(KernelFunction Function,int Parameter){
@@ -26,10 +26,10 @@ internal sealed class ElementAccess {
 
         private void Visit(IReadOnlyList<KernelStatement>Statements,KernelVariable Variable,ElementAccess Access){
             foreach(var Statement in Statements){
-                foreach(var Value in Statement.Reads){ this.Read(Value,Variable,Access); }
-                if(Statement is AssignStatement Assign&&TryRoot(Assign.Place,Variable,out var Member)){ Access.Write(Member,Variable.Type); }
-                if(Statement is CallStatement Call){ this.Pass(Call.Function,Call.Arguments,Variable,Access); }
-                foreach(var Body in Statement.Bodies){ this.Visit(Body,Variable,Access); }
+                foreach(var Value in Statement.Reads){this.Read(Value,Variable,Access);}
+                if(Statement is AssignStatement Assign&&TryRoot(Assign.Place,Variable,out var Member)){Access.Write(Member,Variable.Type);}
+                if(Statement is CallStatement Call){this.Pass(Call.Function,Call.Arguments,Variable,Access);}
+                foreach(var Body in Statement.Bodies){this.Visit(Body,Variable,Access);}
             }
         }
 
@@ -39,7 +39,7 @@ internal sealed class ElementAccess {
             }else if(Value is CallExpression Call){
                 this.Pass(Call.Function,Call.Arguments,Variable,Access);
             }else{
-                foreach(var Child in Value.Children){ this.Read(Child,Variable,Access); }
+                foreach(var Child in Value.Children){this.Read(Child,Variable,Access);}
             }
         }
 
@@ -57,7 +57,7 @@ internal sealed class ElementAccess {
                 }else if(Inner.ReadsAny){
                     Access.Read(Member,Variable.Type);
                 }
-                if(!Function.Parameters[Index].IsReference){ continue; }
+                if(!Function.Parameters[Index].IsReference){continue;}
                 if(Member==null){
                     Access.WrittenMembers.UnionWith(Inner.WrittenMembers);
                     Access.WritesAny|=Inner.WritesAny;

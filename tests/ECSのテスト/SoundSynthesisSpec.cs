@@ -27,7 +27,7 @@ public sealed class SoundSynthesis{
         {
             //長さは音符の数だけ。繰り返さない音には消える分が付く
             Assert.Equal((int)(Rate*.3f)+(int)(Rate*.05f),First.FrameCount,2f);
-            var Looped=AIGameEngine.Audio.SoundSynthesis.Render(Settings with { Loop=true });
+            var Looped=AIGameEngine.Audio.SoundSynthesis.Render(Settings with{Loop=true});
             Assert.Equal((int)(Rate*.3f),Looped.FrameCount,2f);
         }
         {

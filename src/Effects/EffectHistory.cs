@@ -4,7 +4,7 @@ namespace AIGameEngine.Effects;
 /// 時刻を外から決める効果の、進めた刻みの記録。GPU の置き場は、間を空けて写しを取っておく。
 /// 時刻を戻すときは、手前の写しから、GPU へ渡した値をそのままもう一度進める。同じ GPU なら、続けて進めたときと同じ粒になる。
 /// </summary>
-internal sealed class EffectHistory {
+internal sealed class EffectHistory{
     /// <summary>写しを取る間隔（刻み）。写しの置き場が足りなくなるたびに 2 倍にする。</summary>
     private const ulong FirstSpacing=16ul;
     /// <summary>写しの合計の上限。1 つでこれを超える効果でも、写しを 1 つは取る。</summary>
@@ -22,7 +22,7 @@ internal sealed class EffectHistory {
 
     internal EffectHistory(EffectProgram Program){
         var Bytes=new EffectSizes(Program,0).DataWords*(long)sizeof(uint);
-        for(var Slot=(int)Math.Clamp(KeptBytes/Bytes,1L,MostKept)-1;Slot>=0;Slot--){ this.FreeSlots.Push(Slot); }
+        for(var Slot=(int)Math.Clamp(KeptBytes/Bytes,1L,MostKept)-1;Slot>=0;Slot--){this.FreeSlots.Push(Slot);}
     }
 
     /// <summary>記録のある、最後の刻み。なければ 0。</summary>
@@ -33,7 +33,7 @@ internal sealed class EffectHistory {
         // 番号が続いていなければ、記録を捨てた後である。
         if(this.Last+1ul==Tick.Number){
             if(Tick.Number%this.Spacing==0ul){
-                if(this.FreeSlots.Count==0){ this.Thin(); }
+                if(this.FreeSlots.Count==0){this.Thin();}
                 if(Tick.Number%this.Spacing==0ul&&this.FreeSlots.TryPop(out var Slot)){
                     KeepAs=Slot;
                     this.Kept.Add((Tick.Number,Slot));
@@ -41,7 +41,7 @@ internal sealed class EffectHistory {
             }
             this.Records.Add((Tick,After));
             this.Words+=Tick.Given.Length;
-            if(this.Words>LongestWords){ this.Clear(); }
+            if(this.Words>LongestWords){this.Clear();}
         }
         var Result=Tick.With(this.ReturnTo,KeepAs);
         this.ReturnTo=null;
@@ -56,7 +56,7 @@ internal sealed class EffectHistory {
     }
     private void Drop(Predicate<(ulong Tick,int Slot)>IsUseless){
         foreach(var Item in this.Kept){
-            if(IsUseless(Item)){ this.FreeSlots.Push(Item.Slot); }
+            if(IsUseless(Item)){this.FreeSlots.Push(Item.Slot);}
         }
         this.Kept.RemoveAll(IsUseless);
     }
@@ -81,7 +81,7 @@ internal sealed class EffectHistory {
         var Slot=EffectTick.Start;
         foreach(var Item in this.Kept){
             // 描くには最後の 2 刻みが要るので、少なくとも 1 刻みは進める。
-            if(Item.Tick<Reached&&Item.Tick>=From){ (From,Slot)=Item; }
+            if(Item.Tick<Reached&&Item.Tick>=From){(From,Slot)=Item;}
         }
         int?Return=Slot;
         if(this.ReturnTo is null&&Now<Reached&&Now>=From){

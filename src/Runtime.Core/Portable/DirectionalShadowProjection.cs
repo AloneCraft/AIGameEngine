@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace AIGameEngine.Runtime.Windows;
 
-public struct DirectionalShadowProjection {
+public struct DirectionalShadowProjection{
     public readonly record struct MeshBounds(Vector3 Center,Vector3 Extent);
 
     private readonly Vector3 Right,Up,Forward;

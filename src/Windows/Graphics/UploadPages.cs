@@ -6,7 +6,7 @@ using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
 namespace AIGameEngine.Graphics.D3D12;
 /// <summary>1 フレームの間だけ使う、CPU から GPU へ渡す値。足りなくなったらページを足し、次に同じ枠が回ってきたら先頭から使い直す。</summary>
-internal sealed unsafe class UploadPages(GraphicsDevice Device) {
+internal sealed unsafe class UploadPages(GraphicsDevice Device){
     private const ulong PageSize=1<<18;
     private const ulong ConstantAlignment=256;
     private readonly List<(nint Resource,nint Mapped,ulong Size)>Pages=[];

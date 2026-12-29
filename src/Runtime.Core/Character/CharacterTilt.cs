@@ -4,7 +4,7 @@ namespace AIGameEngine.Runtime.Character;
 /// ワールドの+Uをキャラクターの「上」へ移す回転。部品がまだ値を持たないとき(すべての成分がゼロ)は、まっすぐ立っているとみなす。
 /// まっすぐな間は、どの変換も値を最後の桁まで変えない。
 /// </summary>
-internal static class CharacterTilt {
+internal static class CharacterTilt{
     private static readonly LogicalScalar Half=LogicalScalar.FromRatio(1,2);
     /// <summary>これより反対に近い向きへは、外積ではなく、角度の半分から回転を作る。</summary>
     private static readonly LogicalScalar NearlyOpposite=LogicalScalar.FromRatio(-9,10);

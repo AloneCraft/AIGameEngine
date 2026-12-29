@@ -3,20 +3,20 @@ using AIGameEngine.Numerics;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public sealed partial class PhysicsNarrowPhase {
+public sealed partial class PhysicsNarrowPhase{
     private bool TryMeshContacts(
         in PhysicsCollisionShape Convex,in PhysicsCollisionShape Mesh,bool MeshIsFirst,
         List<PhysicsContactCandidate>Patches){
-        if(!IsConvex(Convex.Collider.Shape)||Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){ return false; }
+        if(!IsConvex(Convex.Collider.Shape)||Mesh.Asset is not {Kind:PhysicsShapeAssetKind.StaticTriangleMesh} Asset){return false;}
         PhysicsAabb WorldBounds=this.CalculateBounds(Convex);
-        if(!TryTransformBoundsToLocal(WorldBounds,Mesh.Position,Mesh.Rotation,out PhysicsAabb LocalBounds)){ return false; }
+        if(!TryTransformBoundsToLocal(WorldBounds,Mesh.Position,Mesh.Rotation,out PhysicsAabb LocalBounds)){return false;}
         this.TriangleCandidates.Clear();
         Asset.QueryTriangles(LocalBounds,this.TriangleCandidates);
         // ADR-0078/M0109：メッシュ面に載る、または押し付けられたボックスは面で接触するため、接触面より下にある角ごとに接触点を作る。
         // （最大4点）。最深点1つだけでは、メッシュ床の上のボックス（車体）が揺れ、回転し、沈み込んだ。ADR-0078/M0113：凸多面体
         // （破片）も同様に、独自の角を使って接触させる。M0124：面の向きごとにパッチを作り、形状の面に食い込むメッシュの稜線も扱う。
         // 辺同士の接触は GJK に任せる。
-        if(HasPolytope(Convex)&&this.TryPolytopeMeshContacts(Convex,Mesh,Asset,MeshIsFirst,Patches)){ return true; }
+        if(HasPolytope(Convex)&&this.TryPolytopeMeshContacts(Convex,Mesh,Asset,MeshIsFirst,Patches)){return true;}
         bool Found=false;
         PhysicsContactCandidate Best=default;
         ShapeProxy ConvexProxy=new(Convex);
@@ -25,12 +25,12 @@ public sealed partial class PhysicsNarrowPhase {
             Asset.GetTriangle(Triangle,out Logical.Vector3 A,out Logical.Vector3 B,out Logical.Vector3 C);
             if(Convex.Collider.Shape==ColliderShape.Sphere){
                 if(TrySphereTriangleContact(Convex,Mesh,A,B,C,MeshIsFirst,checked((uint)Triangle),out PhysicsContactCandidate SphereContact)
-                    &&(!Found||SphereContact.Penetration>Best.Penetration)){ Best=SphereContact;Found=true; }
+                    &&(!Found||SphereContact.Penetration>Best.Penetration)){Best=SphereContact;Found=true;}
                 continue;
             }
             if(Convex.Collider.Shape==ColliderShape.Capsule){
-                if(TryCapsuleTriangleContact(Convex,Mesh,A,B,C,MeshIsFirst,checked((uint)Triangle),ref CapsuleQuery,out PhysicsContactCandidate CapsuleContact)
-                    &&(!Found||CapsuleContact.Penetration>Best.Penetration)){ Best=CapsuleContact;Found=true; }
+                if(this.TryCapsuleTriangleContact(Convex,Mesh,A,B,C,MeshIsFirst,checked((uint)Triangle),ref CapsuleQuery,out PhysicsContactCandidate CapsuleContact)
+                    &&(!Found||CapsuleContact.Penetration>Best.Penetration)){Best=CapsuleContact;Found=true;}
                 continue;
             }
             ShapeProxy TriangleProxy=new(Mesh.Position,Mesh.Rotation,A,B,C);
@@ -42,7 +42,7 @@ public sealed partial class PhysicsNarrowPhase {
                 Found=true;
             }
         }
-        if(!Found){ return false; }
+        if(!Found){return false;}
         Patches.Add(Best);
         return true;
     }
@@ -63,21 +63,21 @@ public sealed partial class PhysicsNarrowPhase {
     /// ある点は除外する。入り込んだ点がない場合は false（辺同士の接触は GJK に渡す）。
     /// </summary>
     private bool TryPolytopeMeshContacts(in PhysicsCollisionShape Convex,in PhysicsCollisionShape Mesh,PhysicsShapeAsset Asset,bool MeshIsFirst,List<PhysicsContactCandidate>Patches){
-        if(!TryColliderCenter(Convex,out var Center)){ return false; }
+        if(!TryColliderCenter(Convex,out var Center)){return false;}
         var IsBox=Convex.Collider.Shape==ColliderShape.Box;
         Span<Logical.Vector3>Corners=stackalloc Logical.Vector3[MaximumPolytopeVertices];
         var CornerCount=PolytopeCorners(Convex,Corners);
-        if(CornerCount<4){ return false; }
+        if(CornerCount<4){return false;}
         Corners=Corners[..CornerCount];
         Span<Logical.Vector3>PlaneNormals=stackalloc Logical.Vector3[MaximumPolytopePlanes];
         Span<LogicalScalar>PlaneDistances=stackalloc LogicalScalar[MaximumPolytopePlanes];
         var PlaneCount=PolytopePlanes(Convex,PlaneNormals,PlaneDistances);
-        if(PlaneCount<4){ return false; }
+        if(PlaneCount<4){return false;}
         PlaneNormals=PlaneNormals[..PlaneCount];
         PlaneDistances=PlaneDistances[..PlaneCount];
         var Half=Convex.Collider.HalfExtents;
         Logical.Vector3 AxisR=default,AxisU=default,AxisF=default;
-        if(IsBox&&(!Convex.Rotation.TryRotate(Logical.Vector3.UnitR,out AxisR)||!Convex.Rotation.TryRotate(Logical.Vector3.UnitU,out AxisU)||!Convex.Rotation.TryRotate(Logical.Vector3.UnitF,out AxisF))){ return false; }
+        if(IsBox&&(!Convex.Rotation.TryRotate(Logical.Vector3.UnitR,out AxisR)||!Convex.Rotation.TryRotate(Logical.Vector3.UnitU,out AxisU)||!Convex.Rotation.TryRotate(Logical.Vector3.UnitF,out AxisF))){return false;}
         Span<LogicalScalar>CornerDepth=stackalloc LogicalScalar[CornerCount];
         Span<int>CornerTriangle=stackalloc int[CornerCount];
         Span<Logical.Vector3>CornerNormal=stackalloc Logical.Vector3[CornerCount];
@@ -93,17 +93,17 @@ public sealed partial class PhysicsNarrowPhase {
         Span<Logical.Vector3>Clipped=stackalloc Logical.Vector3[3+MaximumPolytopePlanes];
         foreach(int Triangle in this.TriangleCandidates){
             Asset.GetTriangle(Triangle,out var A,out var B,out var C);
-            if(!Mesh.Rotation.TryRotate(A,out A)||!Mesh.Rotation.TryRotate(B,out B)||!Mesh.Rotation.TryRotate(C,out C)){ continue; }
+            if(!Mesh.Rotation.TryRotate(A,out A)||!Mesh.Rotation.TryRotate(B,out B)||!Mesh.Rotation.TryRotate(C,out C)){continue;}
             A+=Mesh.Position;B+=Mesh.Position;C+=Mesh.Position;
             var Face=FaceToward(A,B,C,Center);
-            if(Face.LengthSquared.IsZero){ continue; }
+            if(Face.LengthSquared.IsZero){continue;}
             var Highest=LogicalScalar.MinValue;
             var Lowest=LogicalScalar.MaxValue;
             for(var Index=0;Index<CornerCount;Index++){
                 var Height=Logical.Vector3.Dot(Corners[Index]-A,Face);
                 Heights[Index]=Height;
-                if(Height>Highest){ Highest=Height; }
-                if(Height<Lowest){ Lowest=Height; }
+                if(Height>Highest){Highest=Height;}
+                if(Height<Lowest){Lowest=Height;}
             }
             // 面に沿った形状の深さ：形状全体より深い角は、面の向こう側にある。
             LogicalScalar Spread;
@@ -111,28 +111,28 @@ public sealed partial class PhysicsNarrowPhase {
                 var Thickness=Abs(Logical.Vector3.Dot(AxisR,Face))*Half.R+Abs(Logical.Vector3.Dot(AxisU,Face))*Half.U+Abs(Logical.Vector3.Dot(AxisF,Face))*Half.F;
                 Spread=Thickness+Thickness;
             }
-            else {
+            else{
                 Spread=Highest-Lowest;
             }
             var Deepest=-Spread;
             var Parallel=false;
             for(var Plane=0;Plane<PlaneCount&&!Parallel;Plane++){
-                if(Abs(Logical.Vector3.Dot(PlaneNormals[Plane],Face))>=SameOrientation){ Parallel=true; }
+                if(Abs(Logical.Vector3.Dot(PlaneNormals[Plane],Face))>=SameOrientation){Parallel=true;}
             }
             var CornerOverlap=LogicalScalar.MinValue;
             for(var Index=0;Index<CornerCount;Index++){
                 TriangleDepths[Index]=LogicalScalar.MinValue;
                 var Height=Heights[Index];
-                if(Height>=TriangleHalfThickness+BoxMeshSpeculativeMargin||Height<=Deepest){ continue; }
+                if(Height>=TriangleHalfThickness+BoxMeshSpeculativeMargin||Height<=Deepest){continue;}
                 var Projected=Corners[Index]-Face*Height;
-                if(!ContainsFaceProjection(A,B,C,Projected)){ continue; }
+                if(!ContainsFaceProjection(A,B,C,Projected)){continue;}
                 var Depth=TriangleHalfThickness-Height;
                 // M0124：傾いた面の下に実際に入り込んだ角では、その角を囲む形状の側面が面の側にあるため、その真上の三角形上の点は内部に含まれる。
                 // （角から面の法線方向に進んでも、その角で交わる各面の範囲内にとどまる）。一方、
                 // 誤った側にある面（その平面が形状中心より上を通る）では、その点はすぐに形状の外へ出る。距離は角の「深さ」と同程度。
-                if(!Parallel&&Depth>LogicalScalar.Zero&&Outside(PlaneNormals,PlaneDistances,Projected)>TriangleHalfThickness+Depth/LogicalScalar.FromInt64(2)){ continue; }
+                if(!Parallel&&Depth>LogicalScalar.Zero&&Outside(PlaneNormals,PlaneDistances,Projected)>TriangleHalfThickness+Depth/LogicalScalar.FromInt64(2)){continue;}
                 TriangleDepths[Index]=Depth;
-                if(Depth>CornerOverlap){ CornerOverlap=Depth; }
+                if(Depth>CornerOverlap){CornerOverlap=Depth;}
             }
             // 形状の各面を通じた、三角形の形状内部への入り込み（面とほぼ平行な三角形では発生しない）。
             var RidgePlane=-1;
@@ -148,14 +148,14 @@ public sealed partial class PhysicsNarrowPhase {
                 for(var Plane=0;Plane<PlaneCount;Plane++){
                     var Normal=PlaneNormals[Plane];
                     var Reach=PlaneDistances[Plane]-Min3(Logical.Vector3.Dot(Normal,A),Logical.Vector3.Dot(Normal,B),Logical.Vector3.Dot(Normal,C));
-                    if(Reach<-TriangleHalfThickness){ NoEnteredCorners=true;break; }
-                    if(Reach<=LogicalScalar.Zero){ Separated=true; }
-                    if(Reach<RidgeOverlap){ RidgeOverlap=Reach;RidgePlane=Plane; }
+                    if(Reach<-TriangleHalfThickness){NoEnteredCorners=true;break;}
+                    if(Reach<=LogicalScalar.Zero){Separated=true;}
+                    if(Reach<RidgeOverlap){RidgeOverlap=Reach;RidgePlane=Plane;}
                 }
                 // 面に接するだけの傾斜三角形にも、入り込んだ角はない。傾いた面の下に実際に入り込んだ角では、
                 // 三角形が近くにある形状のすべての面を越えて内部に達する。平行な三角形では角を残す（床の三角形の継ぎ目にある角など）。
-                if(Separated&&!Parallel){ NoEnteredCorners=true; }
-                if(Parallel||Separated||NoEnteredCorners){ RidgePlane=-1; }
+                if(Separated&&!Parallel){NoEnteredCorners=true;}
+                if(Parallel||Separated||NoEnteredCorners){RidgePlane=-1;}
             }
             // どちらの重なりも、点の深さと同様に三角形の半分の厚みを含める。小さい方が、2形状を最も分離しにくい軸を表す。
             if(RidgePlane>=0&&RidgeOverlap+TriangleHalfThickness<CornerOverlap||RidgePlane>=0&&CornerOverlap<=LogicalScalar.Zero){
@@ -163,7 +163,7 @@ public sealed partial class PhysicsNarrowPhase {
                 Polygon[0]=A;Polygon[1]=B;Polygon[2]=C;
                 var Count=3;
                 for(var Plane=0;Plane<PlaneCount&&Count>0;Plane++){
-                    if(Plane==RidgePlane){ continue; }
+                    if(Plane==RidgePlane){continue;}
                     Count=ClipPolygonToPlane(Polygon[..Count],Clipped,PlaneNormals[Plane],PlaneDistances[Plane]);
                     Clipped[..Count].CopyTo(Polygon);
                 }
@@ -172,19 +172,19 @@ public sealed partial class PhysicsNarrowPhase {
                 var RidgeStart=RidgeCount;
                 for(var Index=0;Index<Count&&RidgeCount<MaximumRidgePoints;Index++){
                     var Depth=TriangleHalfThickness+PlaneDistances[RidgePlane]-Logical.Vector3.Dot(RidgeNormal,Polygon[Index]);
-                    if(Depth<=LogicalScalar.Zero){ continue; }
+                    if(Depth<=LogicalScalar.Zero){continue;}
                     RidgePoints[RidgeCount]=Polygon[Index];
                     RidgeDepths[RidgeCount]=Depth;
                     RidgeNormals[RidgeCount]=-RidgeNormal;
                     RidgeTriangles[RidgeCount++]=Triangle;
                 }
-                if(RidgeCount>RidgeStart){ continue; }
+                if(RidgeCount>RidgeStart){continue;}
                 // 稜線側の重なりが小さくても、接触許容幅を超える深さがない場合、角の重なりも実際の接触ではない。
                 NoEnteredCorners=true;
             }
             for(var Index=0;Index<CornerCount;Index++){
                 var Depth=TriangleDepths[Index];
-                if(Depth==LogicalScalar.MinValue||NoEnteredCorners&&Depth>LogicalScalar.Zero||CornerTriangle[Index]>=0&&Depth<=CornerDepth[Index]){ continue; }
+                if(Depth==LogicalScalar.MinValue||NoEnteredCorners&&Depth>LogicalScalar.Zero||CornerTriangle[Index]>=0&&Depth<=CornerDepth[Index]){continue;}
                 CornerDepth[Index]=Depth;
                 CornerTriangle[Index]=Triangle;
                 CornerNormal[Index]=Face;
@@ -197,7 +197,7 @@ public sealed partial class PhysicsNarrowPhase {
         Span<Logical.Vector3>Normals=stackalloc Logical.Vector3[MaximumPolytopeVertices+MaximumRidgePoints];
         Span<uint>Features=stackalloc uint[MaximumPolytopeVertices+MaximumRidgePoints];
         for(var Index=0;Index<CornerCount;Index++){
-            if(CornerTriangle[Index]<0){ continue; }
+            if(CornerTriangle[Index]<0){continue;}
             Points[Total]=Corners[Index];
             Depths[Total]=CornerDepth[Index];
             Normals[Total]=CornerNormal[Index];
@@ -219,24 +219,24 @@ public sealed partial class PhysicsNarrowPhase {
             // どの点も面に入り込んでいない場合は接触なし。許容幅内の点は予測接触点なので、実際に入り込んだパッチと同じ向きにのみ加える。
             var Seed=-1;
             for(var Index=0;Index<Total;Index++){
-                if(!Used[Index]&&Depths[Index]>LogicalScalar.Zero&&(Seed<0||Depths[Index]>Depths[Seed])){ Seed=Index; }
+                if(!Used[Index]&&Depths[Index]>LogicalScalar.Zero&&(Seed<0||Depths[Index]>Depths[Seed])){Seed=Index;}
             }
-            if(Seed<0){ break; }
+            if(Seed<0){break;}
             var Normal=Normals[Seed];
             var MemberCount=0;
             for(var Index=0;Index<Total;Index++){
-                if(Used[Index]||Logical.Vector3.Dot(Normals[Index],Normal)<SameOrientation){ continue; }
+                if(Used[Index]||Logical.Vector3.Dot(Normals[Index],Normal)<SameOrientation){continue;}
                 Used[Index]=true;
-                if(NearAnEarlierPatch(Patches,Before,Points[Index])){ continue; }
+                if(NearAnEarlierPatch(Patches,Before,Points[Index])){continue;}
                 Members[MemberCount]=Points[Index];
                 MemberDepths[MemberCount++]=Depths[Index];
             }
-            if(MemberCount==0){ continue; }
+            if(MemberCount==0){continue;}
             var Kept=IsBox
                 ?DeepestFour(Members[..MemberCount],MemberDepths[..MemberCount],Patch,PatchDepths)
                 :SpreadPoints(Members[..MemberCount],MemberDepths[..MemberCount],Patch,PatchDepths);
             // 接触法線は第1形状から第2形状へ向く。面法線はメッシュから形状へ向く。
-            Patches.Add(PhysicsContactCandidate.CreatePatch(MeshIsFirst?Normal:-Normal,Features[Seed],Patch,PatchDepths,Kept) with { SurfaceNormal=Normal });
+            Patches.Add(PhysicsContactCandidate.CreatePatch(MeshIsFirst?Normal:-Normal,Features[Seed],Patch,PatchDepths,Kept) with{SurfaceNormal=Normal});
         }
         return Patches.Count>Before;
     }
@@ -246,7 +246,7 @@ public sealed partial class PhysicsNarrowPhase {
         var Result=LogicalScalar.MinValue;
         for(var Plane=0;Plane<Normals.Length;Plane++){
             var Excess=Logical.Vector3.Dot(Normals[Plane],Point)-Distances[Plane];
-            if(Excess>Result){ Result=Excess; }
+            if(Excess>Result){Result=Excess;}
         }
         return Result;
     }
@@ -257,14 +257,14 @@ public sealed partial class PhysicsNarrowPhase {
         for(var Pick=0;Pick<4;Pick++){
             var Next=-1;
             for(var Index=0;Index<Points.Length;Index++){
-                if(!Taken[Index]&&(Next<0||Depths[Index]>Depths[Next])){ Next=Index; }
+                if(!Taken[Index]&&(Next<0||Depths[Index]>Depths[Next])){Next=Index;}
             }
-            if(Next<0){ break; }
+            if(Next<0){break;}
             Taken[Next]=true;
         }
         var Count=0;
         for(var Index=0;Index<Points.Length;Index++){
-            if(!Taken[Index]){ continue; }
+            if(!Taken[Index]){continue;}
             Patch[Count]=Points[Index];
             PatchDepths[Count++]=Depths[Index];
         }
@@ -279,7 +279,7 @@ public sealed partial class PhysicsNarrowPhase {
             var Next=Polygon[(Index+1)%Polygon.Length];
             var CurrentSide=Logical.Vector3.Dot(Normal,Current)-Distance;
             var NextSide=Logical.Vector3.Dot(Normal,Next)-Distance;
-            if(CurrentSide<=LogicalScalar.Zero){ Output[Count++]=Current; }
+            if(CurrentSide<=LogicalScalar.Zero){Output[Count++]=Current;}
             if(CurrentSide<LogicalScalar.Zero&&NextSide>LogicalScalar.Zero||CurrentSide>LogicalScalar.Zero&&NextSide<LogicalScalar.Zero){
                 var Fraction=CurrentSide/(CurrentSide-NextSide);
                 Output[Count++]=Current+(Next-Current)*Fraction;
@@ -301,16 +301,16 @@ public sealed partial class PhysicsNarrowPhase {
     public int CollectMeshContacts(in PhysicsCollisionShape Query,in PhysicsCollisionShape Mesh,List<PhysicsContactCandidate> Results,bool CullTriangles,
         LogicalScalar? WalkableCos=null){
         if(Query.Collider.Shape is not (ColliderShape.Sphere or ColliderShape.Capsule)
-            ||Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){ return 0; }
+            ||Mesh.Asset is not {Kind:PhysicsShapeAssetKind.StaticTriangleMesh} Asset){return 0;}
         if(IsFar(Query.Position)||IsFar(Mesh.Position)){
             var Origin=Query.Position;
             var First=Results.Count;
-            var Count=this.CollectMeshContacts(Query with { Position=default },Mesh with { Position=Mesh.Position-Origin },Results,CullTriangles,WalkableCos);
+            var Count=this.CollectMeshContacts(Query with{Position=default},Mesh with{Position=Mesh.Position-Origin},Results,CullTriangles,WalkableCos);
             Translate(Results,First,Origin);
             return Count;
         }
         PhysicsAabb WorldBounds=this.CalculateBounds(Query);
-        if(!TryTransformBoundsToLocal(WorldBounds,Mesh.Position,Mesh.Rotation,out PhysicsAabb LocalBounds)){ return 0; }
+        if(!TryTransformBoundsToLocal(WorldBounds,Mesh.Position,Mesh.Rotation,out PhysicsAabb LocalBounds)){return 0;}
         this.TriangleCandidates.Clear();
         Asset.QueryTriangles(LocalBounds,this.TriangleCandidates);
         Logical.Vector3 Slack=new(TriangleCullSlack,TriangleCullSlack,TriangleCullSlack);
@@ -323,15 +323,15 @@ public sealed partial class PhysicsNarrowPhase {
         CapsuleTriangleQuery CapsuleQuery=default;
         foreach(int Triangle in this.TriangleCandidates){
             Asset.GetTriangle(Triangle,out Logical.Vector3 A,out Logical.Vector3 B,out Logical.Vector3 C);
-            if(CullTriangles&&!TriangleTouches(CullBounds,A,B,C)){ continue; }
+            if(CullTriangles&&!TriangleTouches(CullBounds,A,B,C)){continue;}
             if(FilterSupport&&(A.U!=B.U||A.U!=C.U)
                 &&this.IsTooSteep(Asset,Triangle,A,B,C,MinimumSupport)){
                 continue;
             }
             bool Hit=Query.Collider.Shape==ColliderShape.Sphere
                 ?TrySphereTriangleContact(Query,Mesh,A,B,C,false,checked((uint)Triangle),out PhysicsContactCandidate Contact)
-                :TryCapsuleTriangleContact(Query,Mesh,A,B,C,false,checked((uint)Triangle),ref CapsuleQuery,out Contact);
-            if(Hit){ Results.Add(Contact); }
+                :this.TryCapsuleTriangleContact(Query,Mesh,A,B,C,false,checked((uint)Triangle),ref CapsuleQuery,out Contact);
+            if(Hit){Results.Add(Contact);}
         }
         return Results.Count-Start;
     }
@@ -339,7 +339,7 @@ public sealed partial class PhysicsNarrowPhase {
     /// <summary>床探索の区間で、歩行を支える接触が下方の水平面だけで決まるかを検査する。</summary>
     public bool HasOnlyHorizontalSupport(in PhysicsCollisionShape Mesh,in PhysicsAabb SweptBounds,
         LogicalScalar HighestPlane,LogicalScalar WalkableCos){
-        if(Mesh.Rotation!=LogicalQuaternion.Identity||Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){ return false; }
+        if(Mesh.Rotation!=LogicalQuaternion.Identity||Mesh.Asset is not {Kind:PhysicsShapeAssetKind.StaticTriangleMesh} Asset){return false;}
         PhysicsAabb Local=new(SweptBounds.Min-Mesh.Position,SweptBounds.Max-Mesh.Position);
         this.TriangleCandidates.Clear();
         Asset.QueryTriangles(Local,this.TriangleCandidates);
@@ -347,10 +347,10 @@ public sealed partial class PhysicsNarrowPhase {
         PhysicsAabb Cull=new(Local.Min-Slack,Local.Max+Slack);
         foreach(int Index in this.TriangleCandidates){
             Asset.GetTriangle(Index,out var A,out var B,out var C);
-            if(!TriangleTouches(Cull,A,B,C)){ continue; }
-            if(A.U==B.U&&A.U==C.U&&A.U+Mesh.Position.U<HighestPlane){ continue; }
+            if(!TriangleTouches(Cull,A,B,C)){continue;}
+            if(A.U==B.U&&A.U==C.U&&A.U+Mesh.Position.U<HighestPlane){continue;}
             // どちらを向けても歩行不可の面は、床の高さを変えない。
-            if(!this.IsTooSteep(Asset,Index,A,B,C,WalkableCos)){ return false; }
+            if(!this.IsTooSteep(Asset,Index,A,B,C,WalkableCos)){return false;}
         }
         return true;
     }
@@ -365,7 +365,7 @@ public sealed partial class PhysicsNarrowPhase {
     private ref MeshFace GetLocalMeshFace(PhysicsShapeAsset Asset,int Triangle,in Logical.Vector3 A,in Logical.Vector3 B,in Logical.Vector3 C){
         var Faces=this.LocalMeshFaces??=new MeshFace[128];
         ref var Entry=ref Faces[HashCode.Combine(Asset,Triangle)&(Faces.Length-1)];
-        if(Entry.Asset!=Asset||Entry.Triangle!=Triangle){ Entry=MeshFace.Create(Asset,Triangle,A,B,C); }
+        if(Entry.Asset!=Asset||Entry.Triangle!=Triangle){Entry=MeshFace.Create(Asset,Triangle,A,B,C);}
         return ref Entry;
     }
 
@@ -378,9 +378,9 @@ public sealed partial class PhysicsNarrowPhase {
     public bool TryRaycastMesh(in PhysicsRay Ray,in PhysicsCollisionShape Mesh,out LogicalScalar Distance,out Logical.Vector3 Normal){
         Distance=default;
         Normal=default;
-        if(Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){ return false; }
+        if(Mesh.Asset is not {Kind:PhysicsShapeAssetKind.StaticTriangleMesh} Asset){return false;}
         LogicalQuaternion Inverse=Mesh.Rotation.Conjugate();
-        if(!Inverse.TryRotate(Ray.Origin-Mesh.Position,out Logical.Vector3 Origin)||!Inverse.TryRotate(Ray.Direction,out Logical.Vector3 Direction)){ return false; }
+        if(!Inverse.TryRotate(Ray.Origin-Mesh.Position,out Logical.Vector3 Origin)||!Inverse.TryRotate(Ray.Direction,out Logical.Vector3 Direction)){return false;}
         Logical.Vector3 End=Origin+Direction*Ray.MaxDistance;
         PhysicsAabb Bounds=new(
             new Logical.Vector3(Min3(Origin.R,End.R,End.R),Min3(Origin.U,End.U,End.U),Min3(Origin.F,End.F,End.F)),
@@ -398,22 +398,22 @@ public sealed partial class PhysicsNarrowPhase {
             Logical.Vector3 Edge2=C-A;
             Logical.Vector3 P=Logical.Vector3.Cross(Direction,Edge2);
             LogicalScalar Determinant=Logical.Vector3.Dot(Edge1,P);
-            if(Determinant.IsZero){ continue; }
+            if(Determinant.IsZero){continue;}
             Logical.Vector3 ToOrigin=Origin-A;
             LogicalScalar U=Logical.Vector3.Dot(ToOrigin,P)/Determinant;
-            if(U<LogicalScalar.Zero||U>LogicalScalar.One){ continue; }
+            if(U<LogicalScalar.Zero||U>LogicalScalar.One){continue;}
             Logical.Vector3 Q=Logical.Vector3.Cross(ToOrigin,Edge1);
             LogicalScalar V=Logical.Vector3.Dot(Direction,Q)/Determinant;
-            if(V<LogicalScalar.Zero||U+V>LogicalScalar.One){ continue; }
+            if(V<LogicalScalar.Zero||U+V>LogicalScalar.One){continue;}
             LogicalScalar T=Logical.Vector3.Dot(Edge2,Q)/Determinant;
-            if(T<LogicalScalar.Zero||T>Best||(Found&&T==Best)){ continue; }
+            if(T<LogicalScalar.Zero||T>Best||(Found&&T==Best)){continue;}
             Logical.Vector3 Face=Logical.Vector3.Cross(Edge1,Edge2);
-            if(!Face.TryNormalize(out Face)){ continue; }
+            if(!Face.TryNormalize(out Face)){continue;}
             Found=true;
             Best=T;
             BestNormal=Logical.Vector3.Dot(Face,Direction)>LogicalScalar.Zero?-Face:Face;
         }
-        if(!Found||!Mesh.Rotation.TryRotate(BestNormal,out Normal)){ return false; }
+        if(!Found||!Mesh.Rotation.TryRotate(BestNormal,out Normal)){return false;}
         Distance=Best;
         return true;
     }
@@ -433,7 +433,7 @@ public sealed partial class PhysicsNarrowPhase {
         return Result<C?Result:C;
     }
 
-    private struct CapsuleTriangleQuery {
+    private struct CapsuleTriangleQuery{
         public LogicalScalar Radius;
         public Logical.Vector3 Center;
         public Logical.Vector3 Axis;
@@ -453,10 +453,10 @@ public sealed partial class PhysicsNarrowPhase {
         if(!Query.HasShape){
             if(!LogicalScalar.TryAdd(Capsule.Collider.Radius,TriangleHalfThickness,out Query.Radius)
                 ||!TryColliderCenter(Capsule,out Query.Center)
-                ||!Capsule.Rotation.TryRotate(new Logical.Vector3(LogicalScalar.Zero,Capsule.Collider.HalfHeight,LogicalScalar.Zero),out Query.Axis)){ return false; }
+                ||!Capsule.Rotation.TryRotate(new Logical.Vector3(LogicalScalar.Zero,Capsule.Collider.HalfHeight,LogicalScalar.Zero),out Query.Axis)){return false;}
             Query.HasShape=true;
         }
-        if(!Mesh.Rotation.TryRotate(A,out A)||!Mesh.Rotation.TryRotate(B,out B)||!Mesh.Rotation.TryRotate(C,out C)){ return false; }
+        if(!Mesh.Rotation.TryRotate(A,out A)||!Mesh.Rotation.TryRotate(B,out B)||!Mesh.Rotation.TryRotate(C,out C)){return false;}
         A+=Mesh.Position;B+=Mesh.Position;C+=Mesh.Position;
         if(!Query.HasEndpoints){
             Query.Bottom=Query.Center-Query.Axis;
@@ -472,7 +472,7 @@ public sealed partial class PhysicsNarrowPhase {
             ref var Geometry=ref Transformed;
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
             // 恒等変換ではアセットの頂点と全ビットが一致する。
-            if(Mesh.Position==default&&Mesh.Rotation==LogicalQuaternion.Identity&&Mesh.Asset is { } Asset){
+            if(Mesh.Position==default&&Mesh.Rotation==LogicalQuaternion.Identity&&Mesh.Asset is {} Asset){
                 Geometry=ref this.GetLocalMeshFace(Asset,checked((int)Feature),A,B,C);
             }
             else
@@ -510,8 +510,8 @@ public sealed partial class PhysicsNarrowPhase {
             Normal=-SurfaceNormal;
             if(!LogicalScalar.TrySubtract(Radius,Min(BottomHeight,TopHeight),out Penetration)){return false;}
         }
-        if(MeshIsFirst){ Normal=-Normal; }
-        Contact=new PhysicsContactCandidate(OnTriangle,Normal,Penetration,Feature) { SurfaceNormal=SurfaceNormal };
+        if(MeshIsFirst){Normal=-Normal;}
+        Contact=new PhysicsContactCandidate(OnTriangle,Normal,Penetration,Feature){SurfaceNormal=SurfaceNormal};
         return true;
     }
 
@@ -595,13 +595,13 @@ public sealed partial class PhysicsNarrowPhase {
             S=LogicalScalar.Zero;
             T=ClampSegmentRatio(F,E);
         }
-        else {
+        else{
             LogicalScalar Cd=Logical.Vector3.Dot(D1,R);
             if(E.IsZero){
                 T=LogicalScalar.Zero;
                 S=ClampSegmentRatio(-Cd,A);
             }
-            else {
+            else{
                 LogicalScalar Bd=Edge.DirectionDot;
                 LogicalScalar Denominator=Edge.Denominator;
                 S=Denominator.IsZero?LogicalScalar.Zero:ClampSegmentRatio(Bd*F-Cd*E,Denominator);
@@ -624,12 +624,11 @@ public sealed partial class PhysicsNarrowPhase {
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
         // 正の分母が1以上なら商は表現範囲に収まり、区間外の結果は丸めにかかわらず同じ端点になる。
         if(Denominator>=LogicalScalar.One){
-            if(Numerator<=LogicalScalar.Zero){ return LogicalScalar.Zero; }
-            if(Numerator>=Denominator){ return LogicalScalar.One; }
+            if(Numerator<=LogicalScalar.Zero){return LogicalScalar.Zero;}
+            if(Numerator>=Denominator){return LogicalScalar.One;}
         }
 #endif
         var Value=Numerator/Denominator;
         return Value<LogicalScalar.Zero?LogicalScalar.Zero:Value>LogicalScalar.One?LogicalScalar.One:Value;
     }
-
 }

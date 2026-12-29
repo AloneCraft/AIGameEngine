@@ -5,7 +5,7 @@ namespace AIGameEngine.Effects.Tests;
 
 /// <summary>寿命の間に、大きさ、色、広がる速さが曲線で変わる炎。曲線の点は、置いた物ごとに違ってよい。</summary>
 [Effect(Capacity=2048)]
-public struct Flare() {
+public struct Flare(){
     public float Rate=300f;
     public uint Seed;
     public OverLife Size=0.05f;
@@ -13,12 +13,12 @@ public struct Flare() {
     /// <summary>曲線と、ほかの値が混ざった struct。</summary>
     public Burn Heat;
 
-    public struct Burn {
+    public struct Burn{
         public bool IsHot;
         public OverLife Push;
         public float Scale;
     }
-    public struct Spark {
+    public struct Spark{
         public Vector3 Position;
         public float Age;
         public float Life;
@@ -37,7 +37,7 @@ public struct Flare() {
     public static void Move(ref Spark Spark,in Flare Flare,in EffectFrame Frame){
         var Life=Spark.Age/Spark.Life;
         Spark.Push=Flare.Heat.Push.At(Life,Spark.Spread)*Flare.Heat.Scale;
-        if(Flare.Heat.IsHot){ Spark.Push+=1f; }
+        if(Flare.Heat.IsHot){Spark.Push+=1f;}
         Spark.Tint=Flare.Color.At(Life);
         Spark.Position.Y+=Spark.Push*Frame.Step;
     }

@@ -8,7 +8,7 @@ using Orbit=AIGameEngine.Runtime.Physics.Physics<AIGameEngine.Numerics.LogicalSc
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class OrbitalTimelineSpec {
+public sealed class OrbitalTimelineSpec{
     [Fact]
     public void RestoredFrameGraphAndOrbitPublishIdenticalNextTicks(){
         var Root=ReferenceFrameId.Root;
@@ -102,7 +102,7 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(OrbitalStepStatus.OutsideRetainedInterval,Restored.ApplyPhysicalImpulses(119,[SmallImpulse]));
         AssertSameSamples(Original,Restored,116,120,1);
 
-        var NextImpulse=SmallImpulse with {Impulse=new(Quantum*14,0,0)};
+        var NextImpulse=SmallImpulse with{Impulse=new(Quantum*14,0,0)};
         Assert.Equal(OrbitalStepStatus.Success,Original.ApplyPhysicalImpulses(121,[NextImpulse]));
         Assert.Equal(OrbitalStepStatus.Success,Restored.ApplyPhysicalImpulses(121,[NextImpulse]));
         Assert.Equal(Original.GetDeferredPhysicalImpulse(0),Restored.GetDeferredPhysicalImpulse(0));
@@ -304,8 +304,8 @@ public sealed class OrbitalTimelineSpec {
             Assert.Equal(Samples[0].Acceleration,Dynamics.Acceleration.Linear);
             if(Tick==2){
                 Anchor=Samples[0].Position.R;
-                var Setup=PhysicsBodyDescription.CreateDynamicBox(Body,default,Logical.Vector3.One,1) with {
-                    RigidBody=new RigidBody{GravityFactor=0,AllowSleep=false},Velocity=new() {Linear=-Samples[0].Velocity},
+                var Setup=PhysicsBodyDescription.CreateDynamicBox(Body,default,Logical.Vector3.One,1) with{
+                    RigidBody=new RigidBody{GravityFactor=0,AllowSleep=false},Velocity=new(){Linear=-Samples[0].Velocity},
                 };
                 Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Setup));
             }

@@ -8,7 +8,7 @@ using Target=AIGameEngine.Compiler.KitWriter;
 
 namespace AIGameEngine.Compiler.Tests;
 
-public sealed class KitWriter:IDisposable {
+public sealed class KitWriter:IDisposable{
     private readonly string Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-kit-"+Guid.NewGuid().ToString("N"))).FullName;
     public void Dispose()=>Directory.Delete(this.Root,true);
 

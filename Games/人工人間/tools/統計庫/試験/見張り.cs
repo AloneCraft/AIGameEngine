@@ -5,17 +5,17 @@ using System.Text;
 namespace 統計庫;
 
 /// <summary>一覧と表のファイルを返す、作り物の公式の場所。開かれた住所を全部覚える。</summary>
-internal sealed class 作り物の場所(Func<string,byte[]>答え):HttpMessageHandler {
+internal sealed class 作り物の場所(Func<string,byte[]>答え):HttpMessageHandler{
     internal readonly System.Collections.Concurrent.ConcurrentQueue<string>開かれた=new();
 
     protected override Task<HttpResponseMessage>SendAsync(HttpRequestMessage 頼み,CancellationToken 止め){
         var 所=頼み.RequestUri!.ToString();
         this.開かれた.Enqueue(所);
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){ Content=new ByteArrayContent(答え(所)) });
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(答え(所))});
     }
 }
 
-internal static class 作り物の一覧 {
+internal static class 作り物の一覧{
     internal const string ない="<html>該当する統計データはありませんでした。</html>";
     internal static readonly 帳簿 帳=new(作り物.帳簿の所);
     internal static readonly List<見張り>見張りたち=見張り.読む(帳.開く("見張り"));
@@ -23,7 +23,7 @@ internal static class 作り物の一覧 {
     internal static string 表(string 表の番号,string 題,string 小,int 年,string 日,string 番号,int 種別=1){
         var 前=$"<span>{題}</span>";
         var 名=小;
-        if(小.Length==0){ (前,名)=("",題); }
+        if(小.Length==0){(前,名)=("",題);}
         return $"<article class=\"stat-dataset_list-item\"><span class=\"stat-sp\">表番号&nbsp;<span>{表の番号}</span></span>{前}<a tabindex=\"22\" href=\"x\" class=\"stat-link_text js-data\" data-key=\"uid\">\n{名}\n</a><span>調査年月&nbsp;</span> {年}年<span>公開（更新）日&nbsp;&nbsp;</span>{日}<a href=\"/stat-search/file-download?statInfId={番号}&fileKind={種別}\"></a></article>";
     }
 
@@ -40,21 +40,21 @@ internal static class 作り物の一覧 {
                     foreach(var 相手 in 見張りたち.Where(一つ=>一つ.一覧==元.一覧)){
                         if(年==足す年){
                             string[]小たち=[""];
-                            if(相手.数==47){ 小たち=県の名; }
-                            foreach(var 小 in 小たち){ 紙.Append(表(相手.表の番号,相手.題,小.Replace("県","　県"),年,"2027-09-16",$"9{小たち.IndexOf(小)+1:000}{見張りたち.IndexOf(相手):0000}{年}")); }
+                            if(相手.数==47){小たち=県の名;}
+                            foreach(var 小 in 小たち){紙.Append(表(相手.表の番号,相手.題,小.Replace("県","　県"),年,"2027-09-16",$"9{小たち.IndexOf(小)+1:000}{見張りたち.IndexOf(相手):0000}{年}"));}
                         }
-                        foreach(var 一つ in 帳.資料.Values.Where(一つ=>一つ.終わり.Year==年&&相手.ある物(帳).Any(物=>物.一つ==一つ)||相手.数==47&&一つ.名==$"人口動態統計{年}_総覧")){ 紙.Append(表(相手.表の番号,相手.題,一つ.名.Split('_')[^1],年,"2020-01-01",一つ.番号)); }
+                        foreach(var 一つ in 帳.資料.Values.Where(一つ=>一つ.終わり.Year==年&&相手.ある物(帳).Any(物=>物.一つ==一つ)||相手.数==47&&一つ.名==$"人口動態統計{年}_総覧")){紙.Append(表(相手.表の番号,相手.題,一つ.名.Split('_')[^1],年,"2020-01-01",一つ.番号));}
                     }
-                    if(紙.Length==0){ return ない; }
+                    if(紙.Length==0){return ない;}
                     return 紙.ToString();
                 }
             }
-            if(所.Contains("toukei=00200502",StringComparison.Ordinal)){ return 本("統計でみる市区町村のすがた2025","2025-06-20","1")+本("統計でみる市区町村のすがた2026","2026-06-19","2"); }
-            if(所.Contains("tclass2=000001078997",StringComparison.Ordinal)){ return 表("1","確定数（出生）","",2024,"2026-06-12","000000000001",2); }
+            if(所.Contains("toukei=00200502",StringComparison.Ordinal)){return 本("統計でみる市区町村のすがた2025","2025-06-20","1")+本("統計でみる市区町村のすがた2026","2026-06-19","2");}
+            if(所.Contains("tclass2=000001078997",StringComparison.Ordinal)){return 表("1","確定数（出生）","",2024,"2026-06-12","000000000001",2);}
             return 本("令和７年国勢調査","2026-12-25","3")+本("令和4年就業構造基本調査","2023-12-19","4")+"<span class=\"stat-title-has-child\"><span>■市区町村別生命表<span class=\"stat-pc\">[3件]</span></span></span>";
         }
         return new(所=>{
-            if(所.Contains("file-download",StringComparison.Ordinal)){ return ファイル!(所); }
+            if(所.Contains("file-download",StringComparison.Ordinal)){return ファイル!(所);}
             var 紙=答え(所);
             return Encoding.UTF8.GetBytes(替える?.Invoke(紙)??紙);
         });
@@ -66,7 +66,7 @@ internal static class 作り物の一覧 {
     }
 }
 
-public class 一覧の試験 {
+public class 一覧の試験{
     [Fact,Trait("Category","Unit")]public void 表たち(){
         {
             //題の下に県が並ぶ表と、題だけの表。区切りだけの行は飛ばす
@@ -90,12 +90,12 @@ public class 一覧の試験 {
     }
 }
 
-public class 見張りの試験 {
+public class 見張りの試験{
     [Fact,Trait("Category","Unit")]public void 新しい版だけ(){
         var 元=作り物の一覧.帳.資料["人口動態統計1947から2025_出生_県"];
-        var 次=元 with{ 名="人口動態統計1947から2026_出生_県",終わり=new(2026,12,31) };
-        var 直し=元 with{ 名="人口動態統計1947から2026_出生_県_版2",終わり=new(2026,12,31) };
-        var 死亡=元 with{ 名="人口動態統計1947から2025_死亡_県" };
+        var 次=元 with{名="人口動態統計1947から2026_出生_県",終わり=new(2026,12,31)};
+        var 直し=元 with{名="人口動態統計1947から2026_出生_県_版2",終わり=new(2026,12,31)};
+        var 死亡=元 with{名="人口動態統計1947から2025_死亡_県"};
         Assert.Equal([直し,死亡],見張り.新しい版だけ([元,直し,次,死亡]));
         //愛知県だけは、番号のない前の名前と、番号のある名前が、同じ表を指す
         Assert.Equal(見張り.幹("人口動態統計2025_総覧"),見張り.幹("人口動態統計2025_総覧_23愛知県_版2"));
@@ -149,11 +149,11 @@ public class 見張りの試験 {
         Assert.All(値,一つ=>Assert.True(new 見た物(所.根).新しいか(一つ)));
         new 見た物(所.根).見た(値);
         Assert.All(値,一つ=>Assert.False(new 見た物(所.根).新しいか(一つ)));
-        Assert.True(new 見た物(所.根).新しいか(値[0] with{ 公開=new(2099,1,1) }));
+        Assert.True(new 見た物(所.根).新しいか(値[0] with{公開=new(2099,1,1)}));
     }
 }
 
-public class 読み方の案の試験 {
+public class 読み方の案の試験{
     [Fact,Trait("Category","Unit")]public void 当てる物(){
         using 仮の所 所=new();
         var 帳=作り物の一覧.帳;
@@ -190,12 +190,12 @@ public class 読み方の案の試験 {
     }
 }
 
-public class 更新の試験 {
+public class 更新の試験{
     [Fact,Trait("Category","Unit")]public async Task する(){
         using 仮の所 所=new();
         var 帳簿の所=Path.Combine(所.根,"道具","帳簿");
         Directory.CreateDirectory(帳簿の所);
-        foreach(var 元 in Directory.EnumerateFiles(作り物.帳簿の所)){ File.Copy(元,Path.Combine(帳簿の所,Path.GetFileName(元))); }
+        foreach(var 元 in Directory.EnumerateFiles(作り物.帳簿の所)){File.Copy(元,Path.Combine(帳簿の所,Path.GetFileName(元)));}
         var 前=File.ReadAllText(Path.Combine(帳簿の所,"資料.csv"));
         var 普段=Directory.CreateDirectory(Path.Combine(所.根,"庫")).FullName;
         Directory.CreateDirectory(Path.Combine(所.根,"保管","庫"));

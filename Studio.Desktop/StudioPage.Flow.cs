@@ -102,7 +102,7 @@ public sealed partial class StudioPage{
         };
         AutomationProperties.SetName(Button,Target.Label);
         Button.Click+=(_,_)=>{
-            if(this.Code.Text!=Source||Target.Span is not { } Span){return;}
+            if(this.Code.Text!=Source||Target.Span is not {} Span){return;}
             this.SelectingFlowTarget=true;
             try{
                 this.Code.Focus(FocusState.Programmatic);
@@ -128,13 +128,13 @@ public sealed partial class StudioPage{
         return Node switch{
             IfStatementSyntax If=>new(Condition("if",If.Condition),
                 [Body("true · if の本体",If.Statement),
-                    If.Else is { } Else?Body("false · else の本体",Else.Statement):Next("false · if の次へ")],Fork:true),
+                    If.Else is {} Else?Body("false · else の本体",Else.Statement):Next("false · if の次へ")],Fork:true),
             ConditionalExpressionSyntax Conditional=>new(Condition("?:",Conditional.Condition),
                 [Condition("true ·",Conditional.WhenTrue),Condition("false ·",Conditional.WhenFalse)],Fork:true),
             WhileStatementSyntax While=>Loop(Condition("while",While.Condition),While.Statement,"true · ループ本体","false · ループの次へ"),
             DoStatementSyntax Do=>new(new("do · 最初に本体",Do.DoKeyword.Span),
                 [Body("本体",Do.Statement),Condition("while",Do.Condition),Body("true ↺ 本体へ",Do.Statement),Next("false · ループの次へ")]),
-            ForStatementSyntax For when For.Condition is { } Test=>Loop(Condition("for",Test),For.Statement,"true · ループ本体","false · ループの次へ"),
+            ForStatementSyntax For when For.Condition is {} Test=>Loop(Condition("for",Test),For.Statement,"true · ループ本体","false · ループの次へ"),
             ForStatementSyntax For=>new(new("for · 条件式なし",For.ForKeyword.Span),
                 [Body("ループ本体",For.Statement),new("反復 ↺ 本体へ",For.Statement.GetFirstToken().Span)]),
             CommonForEachStatementSyntax Each=>new(Condition("foreach",Each.Expression),
@@ -145,7 +145,7 @@ public sealed partial class StudioPage{
                     .Concat(Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))?[]:[Next("一致なし · switch の次へ")]),
                 Fork:Switch.Sections.Sum(S=>S.Labels.Count)==2&&Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))),
             SwitchExpressionSyntax Switch=>new(Condition("switch",Switch.GoverningExpression),
-                Switch.Arms.Select(Arm=>new FlowTarget(Arm.Pattern+(Arm.WhenClause is { } When?" "+When:"")+" → "+Arm.Expression,Arm.Expression.Span)),
+                Switch.Arms.Select(Arm=>new FlowTarget(Arm.Pattern+(Arm.WhenClause is {} When?" "+When:"")+" → "+Arm.Expression,Arm.Expression.Span)),
                 Fork:Switch.Arms.Count==2),
             _=>null,
         };

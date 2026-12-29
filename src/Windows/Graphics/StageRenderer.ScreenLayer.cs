@@ -24,14 +24,14 @@ namespace AIGameEngine.Graphics.D3D12;
 /// テクスチャはコンテンツハッシュで常駐管理し、デバイス喪失後は記録済みレイヤーから再作成する。テクスチャはフレームを記録中でないときに作成し、
 /// GPUのアイドルを待つ。フレーム用コマンドリストを共有しているためである。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>同時に常駐可能な画面テクスチャの最大種類数（フォントごとにアトラス1つ、画像ごとに1つ）。</summary>
     public const int MaxResidentScreenTextures=512;
     private const int ScreenVertexStride=32;
     private const int ScreenRootConstantCount=4;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct ScreenVertexGpu {
+    private struct ScreenVertexGpu{
         public float X;
         public float Y;
         public float U;
@@ -55,7 +55,7 @@ public sealed unsafe partial class StageRenderer {
     private int ScreenBatchCount;
     private int ScreenVertexCount;
     /// <summary>材質で塗るバッチの、計算の番号と、材質の行の始まり（<see cref="CanvasRows"/>）。</summary>
-    private readonly (int Program,int First)[]ScreenMaterials=new (int,int)[RenderScreenLayer.MaximumBatches];
+    private readonly (int Program,int First)[]ScreenMaterials=new(int,int)[RenderScreenLayer.MaximumBatches];
 
     /// <summary>現在常駐している画面テクスチャ数（診断とテスト用）。</summary>
     public int ResidentScreenTextureCount=>this.ScreenTextures.Count;
@@ -87,7 +87,7 @@ public sealed unsafe partial class StageRenderer {
         byte*Destination=this.ScreenVertexMapped+((nuint)this.FrameIndex*(nuint)RenderScreenLayer.MaximumVertices*ScreenVertexStride);
         PackScreenVertices(Vertices,(ScreenVertexGpu*)Destination,ScaleX,ScaleY);
         foreach(ref readonly var Batch in Batches){
-            if(Batch.Shading is not(RenderScreenShading.Material or RenderScreenShading.Backdrop)){ continue; }
+            if(Batch.Shading is not(RenderScreenShading.Material or RenderScreenShading.Backdrop)){continue;}
             // どちらも、画面と同じ大きさの画像に描いた物を、同じ場所へ写す。
             for(var Index=Batch.FirstVertex;Index<Batch.FirstVertex+Batch.VertexCount;Index++){
                 var Packed=(ScreenVertexGpu*)Destination+Index;
@@ -101,10 +101,10 @@ public sealed unsafe partial class StageRenderer {
 
     /// <summary>バッチが読む画像を用意する。画像は、フレームを記録する前に作る。</summary>
     private ID3D12Resource*PrepareScreenBatch(int Index,in RenderScreenBatch Batch,ReadOnlySpan<RenderScreenVertex>Vertices){
-        if(Batch.Shading is not(RenderScreenShading.Material or RenderScreenShading.Backdrop or RenderScreenShading.Snapshot)){ return this.GetOrCreateScreenTexture(Batch.Texture); }
+        if(Batch.Shading is not(RenderScreenShading.Material or RenderScreenShading.Backdrop or RenderScreenShading.Snapshot)){return this.GetOrCreateScreenTexture(Batch.Texture);}
         (this.ScreenEffects??=new StageScreenEffects(this.Device!,this.ShaderArtifactPath,FrameCount)).EnsureDisplay(this.OutputWidth,this.OutputHeight,this.WaitForGpuIdle);
-        if(Batch.Shading==RenderScreenShading.Snapshot){ return this.GetOrCreateMaterialTexture(Batch.Texture,RenderTextureColorSpace.Linear); }
-        if(Batch.Material is{ }Material&&Batch.Shading==RenderScreenShading.Material){
+        if(Batch.Shading==RenderScreenShading.Snapshot){return this.GetOrCreateMaterialTexture(Batch.Texture,RenderTextureColorSpace.Linear);}
+        if(Batch.Material is{}Material&&Batch.Shading==RenderScreenShading.Material){
             var (From,To)=(Vertices[Batch.FirstVertex],Vertices[Batch.FirstVertex+4]);
             var Output=new System.Numerics.Vector2(this.OutputWidth,this.OutputHeight);
             var (Origin,Size,Uv)=(From.Position/Output,(To.Position-From.Position)/Output,To.Uv-From.Uv);
@@ -135,7 +135,7 @@ public sealed unsafe partial class StageRenderer {
 
     /// <summary>初回使用時に頂点バッファとディスクリプタヒープを作成する。スクリーンレイヤーを使わないゲームにはコストを発生させない。</summary>
     private void EnsureScreenResources(){
-        if(this.ScreenVertexBuffer!=null){ return; }
+        if(this.ScreenVertexBuffer!=null){return;}
         uint BufferSize=checked((uint)(RenderScreenLayer.MaximumVertices*ScreenVertexStride*FrameCount));
         this.CreateUploadBuffer(BufferSize,out this.ScreenVertexBuffer,out this.ScreenVertexMapped,"creating the screen layer vertex buffer");
         D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){
@@ -164,7 +164,7 @@ public sealed unsafe partial class StageRenderer {
 
     /// <summary>今フレームに設定されたレイヤーを、完成フレームとオーバーレイの上へ描画してから破棄する。</summary>
     private void DrawScreenLayer(){
-        if(this.ScreenBatchCount==0){ return; }
+        if(this.ScreenBatchCount==0){return;}
         int BatchCount=this.ScreenBatchCount;
         this.ScreenBatchCount=0;
         this.ScreenEffects?.BeginDisplay(this.FrameIndex);
@@ -182,16 +182,16 @@ public sealed unsafe partial class StageRenderer {
         float*Constants=stackalloc float[ScreenRootConstantCount];
         for(int Index=0;Index<BatchCount;Index++){
             RenderScreenBatch Batch=this.ScreenBatches[Index];
-            if(Batch.VertexCount==0&&Batch.Shading!=RenderScreenShading.Snapshot){ continue; }
+            if(Batch.VertexCount==0&&Batch.Shading!=RenderScreenShading.Snapshot){continue;}
             var Source=this.ScreenBatchResources[Index];
             var Shading=Batch.Shading;
             SrvDesc.Format=MaterialTextureFormat;
             if(Shading==RenderScreenShading.Behind){
                 Source=this.CopyOutput();
-            } else if(Shading is RenderScreenShading.Material or RenderScreenShading.Backdrop or RenderScreenShading.Snapshot){
+            }else if(Shading is RenderScreenShading.Material or RenderScreenShading.Backdrop or RenderScreenShading.Snapshot){
                 Source=this.MakeScreenSource(Index,Batch);
                 this.BindScreenLayer();
-                if(Source==null){ continue; }
+                if(Source==null){continue;}
                 SrvDesc.Format=StageScreenEffects.TargetFormat;
                 Shading=RenderScreenShading.Image;
             }
@@ -214,8 +214,8 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->SetPipelineState(this.ScreenPipelineState);
         ID3D12DescriptorHeap*Heap=this.ScreenSrvHeap;
         this.CommandList->SetDescriptorHeaps(1,&Heap);
-        var Area=new D3D12_VIEWPORT { Width=this.OutputWidth,Height=this.OutputHeight,MaxDepth=1f };
-        var Clip=new RECT { left=0,top=0,right=this.OutputWidth,bottom=this.OutputHeight };
+        var Area=new D3D12_VIEWPORT{Width=this.OutputWidth,Height=this.OutputHeight,MaxDepth=1f};
+        var Clip=new RECT{left=0,top=0,right=this.OutputWidth,bottom=this.OutputHeight};
         this.CommandList->RSSetViewports(1,&Area);
         this.CommandList->RSSetScissorRects(1,&Clip);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -230,7 +230,7 @@ public sealed unsafe partial class StageRenderer {
     private ID3D12Resource*MakeScreenSource(int Index,in RenderScreenBatch Batch){
         var Effects=this.ScreenEffects!;
         if(Batch.Shading==RenderScreenShading.Material){
-            if(this.CanvasRowsAddress==0){ return null; }
+            if(this.CanvasRowsAddress==0){return null;}
             var (Program,First)=this.ScreenMaterials[Index];
             var Target=Effects.DisplayTarget;
             Effects.OpenDisplay(this.CommandList);
@@ -244,17 +244,17 @@ public sealed unsafe partial class StageRenderer {
             return Effects.EncodeDisplay(this.CommandList);
         }
         var Copied=Effects.BlurDisplay(this.CommandList,this.OpenOutput(out _),Batch.Blur);
-        if(Batch.Shading!=RenderScreenShading.Snapshot||Copied==null){ return Copied; }
+        if(Batch.Shading!=RenderScreenShading.Snapshot||Copied==null){return Copied;}
         var Kept=this.ScreenBatchResources[Index];
         var Size=Kept->GetDesc();
-        if(Size.Width==(ulong)this.OutputWidth&&Size.Height==(uint)this.OutputHeight){ StageScreenEffects.Keep(this.CommandList,Copied,Kept); }
+        if(Size.Width==(ulong)this.OutputWidth&&Size.Height==(uint)this.OutputHeight){StageScreenEffects.Keep(this.CommandList,Copied,Kept);}
         return null;
     }
 
     private void ReleaseScreenResources(){
         this.ReleaseScreenPanelResources();
         this.ReleaseSceneHold();
-        foreach(nint Pointer in this.ScreenTextures.Values){ _=((ID3D12Resource*)Pointer)->Release(); }
+        foreach(nint Pointer in this.ScreenTextures.Values){_=((ID3D12Resource*)Pointer)->Release();}
         this.ScreenTextures.Clear();
         Array.Clear(this.ScreenBatchResources);
         this.ScreenBatchCount=0;

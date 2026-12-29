@@ -3,7 +3,7 @@ using Target=AIGameEngine.Authoring.NumberInput;
 
 namespace AIGameEngine.Authoring.Tests;
 
-public sealed class NumberInput {
+public sealed class NumberInput{
     [Fact,Trait("Category","Unit")]public void TryRead(){
         string? Read(string Text,string? From="2",bool Whole=false)=>Target.TryRead(Text,From,Whole,out var Number)?Number:null;
         {

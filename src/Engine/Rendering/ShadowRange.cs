@@ -4,7 +4,7 @@ namespace AIGameEngine.Rendering;
 /// 影の正射影の範囲に、物を包む箱が入るかを調べる。箱の 8 隅を写す代わりに、中心と半分の幅を写して比べる。
 /// 丸めの分だけ範囲を広く取るので、触れる箱を落とさない（余分に残った箱は、描いても画素を作らない）。
 /// </summary>
-public readonly struct ShadowRange {
+public readonly struct ShadowRange{
     /// <summary>計算の途中に出る値の大きさに対する、丸めの余裕（float の丸めの約 16 倍）。</summary>
     private const float Rounding=1e-6f;
     private readonly Matrix4x4 Projection;

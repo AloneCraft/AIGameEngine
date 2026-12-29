@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace AIGameEngine.Authoring;
 
-public sealed partial class GameWorkspace {
+public sealed partial class GameWorkspace{
     public Document Read(string Name,string Relative){
         var PathName=this.DocumentPath(Name,Relative);
         var Bytes=File.ReadAllBytes(PathName);

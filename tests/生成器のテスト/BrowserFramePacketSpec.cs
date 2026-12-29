@@ -4,7 +4,7 @@ using Xunit;
 
 namespace AIGameEngine.CodeAnalysis.Tests;
 
-public sealed class BrowserFramePacketSpec {
+public sealed class BrowserFramePacketSpec{
     [Fact]
     public void WebGpuFrameLayout(){
         Assert.Equal(32*sizeof(float),Marshal.SizeOf<BrowserFrameHeader>());

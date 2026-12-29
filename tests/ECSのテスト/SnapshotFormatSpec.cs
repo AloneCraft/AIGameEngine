@@ -4,7 +4,7 @@ using Fixed128=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q64_64>;
 using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
 namespace AIGameEngine.Entities.Tests;
 /// <summary>既にある部品の保存の形が変わらないか。正解は、固定小数点の並びに対応する前のコード（ee45f57）が書いた値。</summary>
-public sealed class SnapshotFormatSpec {
+public sealed class SnapshotFormatSpec{
     private static readonly WorldCellId Cell=WorldCellId.Parse("30000000-0000-5000-8000-000000000001");
     private static readonly PersistentEntityId Persistent=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000001");
     [Fact,Trait("Category","Unit")]public void ExistingComponentsKeepTheirArchetypeKeysAndPayloads(){

@@ -11,7 +11,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// PSO のキャッシュ（ADR-0087 §1-4）。L4 の <see cref="StagePipelineDesc"/> を値で比べるキーにし、D3D12 の PSO を作るだけを受け持つ。
 /// どの PSO を作るかは <see cref="StagePipelines.All"/> が決め、描画のコードは解決済みの PSO のフィールドを使う。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     private Dictionary<StagePipelineDesc,nint>PipelineStates=new();
     /// <summary><see cref="StagePipelines.All"/> をすべて作る。途中で失敗したら作ったものを解放して例外を投げ、今のキャッシュは変えない。</summary>
     private Dictionary<StagePipelineDesc,nint>BuildPipelineStates(){
@@ -59,7 +59,7 @@ public sealed unsafe partial class StageRenderer {
         ReleasePipelineStates(this.UsePipelineStates(new Dictionary<StagePipelineDesc,nint>()));
     }
     private byte[]BytecodeFor(string Entry,int Program){
-        if(Program>0){ return this.Programs[Program-1].Bytecode(Entry); }
+        if(Program>0){return this.Programs[Program-1].Bytecode(Entry);}
         return this.BytecodeFor(Entry);
     }
     private byte[]BytecodeFor(string Entry)=>Entry switch{
@@ -106,32 +106,32 @@ public sealed unsafe partial class StageRenderer {
             var InputElementCount=0u;
             switch(Desc.InputLayout){
                 case StageInputLayout.Mesh:
-                    InputElements[0]=new(){ SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
-                    InputElements[1]=new(){ SemanticName=(sbyte*)PNormal,Format=DXGI_FORMAT_R32G32B32_FLOAT,AlignedByteOffset=12,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
-                    InputElements[2]=new(){ SemanticName=(sbyte*)PTangent,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=24,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
-                    InputElements[3]=new(){ SemanticName=(sbyte*)PTexCoord,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=40,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
+                    InputElements[0]=new(){SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                    InputElements[1]=new(){SemanticName=(sbyte*)PNormal,Format=DXGI_FORMAT_R32G32B32_FLOAT,AlignedByteOffset=12,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                    InputElements[2]=new(){SemanticName=(sbyte*)PTangent,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=24,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                    InputElements[3]=new(){SemanticName=(sbyte*)PTexCoord,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=40,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
                     InputElementCount=4;
                     break;
                 case StageInputLayout.OverlayColor:
-                    InputElements[0]=new(){ SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
-                    InputElements[1]=new(){ SemanticName=(sbyte*)PColor,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=12,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
+                    InputElements[0]=new(){SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                    InputElements[1]=new(){SemanticName=(sbyte*)PColor,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=12,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
                     InputElementCount=2;
                     break;
                 case StageInputLayout.Screen:
-                    InputElements[0]=new(){ SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=0,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
-                    InputElements[1]=new(){ SemanticName=(sbyte*)PTexCoord,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=8,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
-                    InputElements[2]=new(){ SemanticName=(sbyte*)PColor,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=16,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
+                    InputElements[0]=new(){SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=0,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                    InputElements[1]=new(){SemanticName=(sbyte*)PTexCoord,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=8,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                    InputElements[2]=new(){SemanticName=(sbyte*)PColor,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=16,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
                     InputElementCount=3;
                     break;
                 case StageInputLayout.MeshMotion:
-                    InputElements[0]=new(){ SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
-                    InputElements[1]=new(){ SemanticName=(sbyte*)PEarlier,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlot=1,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA };
+                    InputElements[0]=new(){SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                    InputElements[1]=new(){SemanticName=(sbyte*)PEarlier,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlot=1,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
                     InputElementCount=2;
                     break;
             }
             D3D12_GRAPHICS_PIPELINE_STATE_DESC PsoDesc=new(){
                 pRootSignature=this.RootSignatureFor(Desc.RootSignature),
-                VS=new D3D12_SHADER_BYTECODE{ pShaderBytecode=PVertexShader,BytecodeLength=(nuint)VertexShader.Length },
+                VS=new D3D12_SHADER_BYTECODE{pShaderBytecode=PVertexShader,BytecodeLength=(nuint)VertexShader.Length},
                 RasterizerState=D3D12_RASTERIZER_DESC.DEFAULT,
                 BlendState=D3D12_BLEND_DESC.DEFAULT,
                 DepthStencilState=D3D12_DEPTH_STENCIL_DESC.DEFAULT,
@@ -140,10 +140,10 @@ public sealed unsafe partial class StageRenderer {
                 SampleDesc=new DXGI_SAMPLE_DESC(1,0),
             };
             if(InputElementCount>0){
-                PsoDesc.InputLayout=new D3D12_INPUT_LAYOUT_DESC{ pInputElementDescs=InputElements,NumElements=InputElementCount };
+                PsoDesc.InputLayout=new D3D12_INPUT_LAYOUT_DESC{pInputElementDescs=InputElements,NumElements=InputElementCount};
             }
             if(Desc.PixelEntry is not null){
-                PsoDesc.PS=new D3D12_SHADER_BYTECODE{ pShaderBytecode=PPixelShader,BytecodeLength=(nuint)PixelShader.Length };
+                PsoDesc.PS=new D3D12_SHADER_BYTECODE{pShaderBytecode=PPixelShader,BytecodeLength=(nuint)PixelShader.Length};
             }
             PsoDesc.RasterizerState.CullMode=D3D12_CULL_MODE_NONE;
             PsoDesc.RasterizerState.FillMode=Desc.Fill==StageFillMode.Wireframe?D3D12_FILL_MODE.D3D12_FILL_MODE_WIREFRAME:D3D12_FILL_MODE.D3D12_FILL_MODE_SOLID;
@@ -171,7 +171,7 @@ public sealed unsafe partial class StageRenderer {
                     break;
                 case StageRenderTargets.SurfaceValues:
                     PsoDesc.NumRenderTargets=StageSurfaceValues.Planes;
-                    for(var Plane=0;Plane<StageSurfaceValues.Planes;Plane++){ PsoDesc.RTVFormats[Plane]=StageSurfaceValues.FormatOf(Plane); }
+                    for(var Plane=0;Plane<StageSurfaceValues.Planes;Plane++){PsoDesc.RTVFormats[Plane]=StageSurfaceValues.FormatOf(Plane);}
                     break;
                 case StageRenderTargets.ScreenEffect:
                     PsoDesc.NumRenderTargets=1;

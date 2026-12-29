@@ -8,7 +8,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 同じ Entity に <see cref="SurfaceMaterial"/> があれば、そちらを全部の部分に使う。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,3)]
-public struct MeshMaterials {
+public struct MeshMaterials{
     /// <summary>
     /// 素材のパスを、形の部分（glTF の primitives）の順に <c>|</c> で区切って並べる。空にした部分と、並びより後ろの部分は、形が持つ材質のまま。
     /// 値はいつ変えてもよい。
@@ -30,10 +30,10 @@ internal sealed partial class SurfaceMaterialJson:JsonSerializerContext;
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
 [RunsBefore(typeof(Present))]
-public struct MeshMaterialsSync:ISystem {
+public struct MeshMaterialsSync:ISystem{
     public void Update(Entity Entity,in MeshMaterials Materials,SurfaceTextures Textures,EngineHost Host,ref State State){
-        if(string.IsNullOrEmpty(Materials.Paths)||Host.Roster is not{ }Roster||Host.Renderer is not{ }Renderer||!Host.HasRenderObjects(Entity)
-            ||State.World.TryGetComponent(Entity,out SurfaceMaterial _)){ return; }
+        if(string.IsNullOrEmpty(Materials.Paths)||Host.Roster is not{}Roster||Host.Renderer is not{}Renderer||!Host.HasRenderObjects(Entity)
+            ||State.World.TryGetComponent(Entity,out SurfaceMaterial _)){return;}
         Roster.ApplySurfaces(Entity,Materials.Paths,Textures,Renderer,Host);
     }
 }

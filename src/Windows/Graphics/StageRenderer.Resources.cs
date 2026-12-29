@@ -42,7 +42,7 @@ using static TerraFX.Interop.Windows.Windows;
 
 namespace AIGameEngine.Graphics.D3D12;
 
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>
     /// 作成後にメッシュを1つ追加する（M0105）。ゲームでまだ使われていないアセットのEntityを新たに生成する場合に使う。
     /// バッファは個別のリソースなので、GPUが描画中のものには触れない。新しいメッシュインデックスを返す。
@@ -58,7 +58,7 @@ public sealed unsafe partial class StageRenderer {
         }
         if(Mesh.Instancing is not null){
             StageMeshInstancing.Validate(Mesh);
-        } else if(Mesh.Skin is not null){
+        }else if(Mesh.Skin is not null){
             this.WaitForGpuIdle();
         }
         var Index=this.MeshCount;
@@ -71,7 +71,7 @@ public sealed unsafe partial class StageRenderer {
         this.SetVirtualGeometryMesh(Index,Mesh.VirtualGeometry);
         if(Mesh.Instancing is not null){
             this.AddInstancing(Index,Mesh);
-        } else if(Mesh.Skin is{ }Skin){
+        }else if(Mesh.Skin is{}Skin){
             // すべてのパスでスキニング済みコピーを描画する。頂点バッファには、スキニング元のレスト姿勢を保持する。
             this.VertexBufferViews[Index]=this.Skinning!.AddMesh(Index,this.VertexBuffers[Index],(uint)Mesh.Positions.Count,(uint)sizeof(Vertex),Skin.JointCount,Skin.JointIndices,Skin.Weights);
         }
@@ -132,7 +132,7 @@ public sealed unsafe partial class StageRenderer {
     }
 
     private void GrowMeshArrays(int Required){
-        if(this.VertexBuffers.Length>=Required){ return; }
+        if(this.VertexBuffers.Length>=Required){return;}
         var Length=Math.Max(Required,Math.Max(16,this.VertexBuffers.Length*2));
         var VertexBuffers=new ID3D12Resource*[Length];
         var IndexBuffers=new ID3D12Resource*[Length];
@@ -173,7 +173,7 @@ public sealed unsafe partial class StageRenderer {
         this.MeshBoundsCentres=new Vector3[this.MeshCount];
         this.MeshBoundsMinimums=new Vector3[this.MeshCount];
         this.MeshBoundsMaximums=new Vector3[this.MeshCount];
-        for(var I=0;I< this.MeshCount;I++){
+        for(var I=0;I<this.MeshCount;I++){
             StageMeshCreateInfo Mesh=Meshes[I];
             this.MeshBoundsCentres[I]=BoundsCentre(Mesh.Positions);
             (this.MeshBoundsMinimums[I],this.MeshBoundsMaximums[I])=Bounds(Mesh.Positions);
@@ -183,7 +183,7 @@ public sealed unsafe partial class StageRenderer {
             this.SetVirtualGeometryMesh(I,Mesh.VirtualGeometry);
             if(Mesh.Instancing is not null){
                 this.AddInstancing(I,Mesh);
-            } else if(Mesh.Skin is{ }Skin){
+            }else if(Mesh.Skin is{}Skin){
                 // すべてのパスでスキニング済みコピーを描画する。頂点バッファには、スキニング元のレスト姿勢を保持する。
                 this.VertexBufferViews[I]=this.Skinning!.AddMesh(I,this.VertexBuffers[I],(uint)Mesh.Positions.Count,(uint)sizeof(Vertex),Skin.JointCount,Skin.JointIndices,Skin.Weights);
             }
@@ -193,7 +193,7 @@ public sealed unsafe partial class StageRenderer {
 
     /// <summary>メッシュの軸平行境界（M0111では、サーフェスキャッシュカードを囲むボックス）。</summary>
     private static (Vector3 Minimum,Vector3 Maximum)Bounds(IReadOnlyList<Vector3>Positions){
-        if(Positions.Count==0){ return (Vector3.Zero,Vector3.Zero); }
+        if(Positions.Count==0){return (Vector3.Zero,Vector3.Zero);}
         var Minimum=Positions[0];
         var Maximum=Positions[0];
         for(var I=1;I<Positions.Count;I++){
@@ -205,7 +205,7 @@ public sealed unsafe partial class StageRenderer {
 
     /// <summary>メッシュの軸平行境界の中心（スキニングメッシュの場合はレスト姿勢での中心）。</summary>
     private static Vector3 BoundsCentre(IReadOnlyList<Vector3>Positions){
-        if(Positions.Count==0){ return Vector3.Zero; }
+        if(Positions.Count==0){return Vector3.Zero;}
         var Minimum=Positions[0];
         var Maximum=Positions[0];
         for(var I=1;I<Positions.Count;I++){
@@ -219,14 +219,14 @@ public sealed unsafe partial class StageRenderer {
         var VertexCount=Positions.Count;
         Vertex[]Vertices=new Vertex[VertexCount];
         for(var I=0;I<VertexCount;I++){
-            Vertices[I]=new Vertex { Position=Positions[I],Normal=Normals[I],Tangent=Tangents[I],Uv=Uvs[I]};
+            Vertices[I]=new Vertex{Position=Positions[I],Normal=Normals[I],Tangent=Tangents[I],Uv=Uvs[I]};
         }
 
         var BufferSize=(uint)(sizeof(Vertex)*VertexCount);
         var VertexBuffer=this.StaticBuffers!.Create<Vertex>(Vertices,"creating a stage vertex buffer");
 
         this.VertexBuffers[MeshIndex]=VertexBuffer;
-        this.VertexBufferViews[MeshIndex]=new D3D12_VERTEX_BUFFER_VIEW {
+        this.VertexBufferViews[MeshIndex]=new D3D12_VERTEX_BUFFER_VIEW{
                                                                            BufferLocation=VertexBuffer->GetGPUVirtualAddress(),
                                                                            StrideInBytes=(uint)sizeof(Vertex),
                                                                            SizeInBytes=BufferSize,
@@ -241,7 +241,7 @@ public sealed unsafe partial class StageRenderer {
 
         this.IndexBuffers[MeshIndex]=IndexBuffer;
         this.IndexCounts[MeshIndex]=(uint)IndexCount;
-        this.IndexBufferViews[MeshIndex]=new D3D12_INDEX_BUFFER_VIEW {
+        this.IndexBufferViews[MeshIndex]=new D3D12_INDEX_BUFFER_VIEW{
                                                                          BufferLocation=IndexBuffer->GetGPUVirtualAddress(),
                                                                          SizeInBytes=BufferSize,
                                                                          Format=DXGI_FORMAT_R32_UINT,
@@ -251,12 +251,12 @@ public sealed unsafe partial class StageRenderer {
     private void CreateMaterialResources(IReadOnlyList<StageMaterialCreateInfo>Materials){
         this.MaterialCount=Materials.Count;
         this.CreateMaterialStorage(this.MaterialCount+DynamicMaterialHeadroom);
-        try {
-            for(var I=0;I< this.MaterialCount;I++){
+        try{
+            for(var I=0;I<this.MaterialCount;I++){
                 this.SetUpMaterial(I,Materials[I]);
                 this.SendTexturesWhenFull();
             }
-        } catch {
+        }catch{
             this.ReleaseOwnedMaterialTextures();
             throw;
         }
@@ -275,9 +275,9 @@ public sealed unsafe partial class StageRenderer {
         var OwnedBefore=this.OwnedMaterialTextures.Count;
         var ViewsBefore=this.MaterialTextureViews.Count;
         var UploadsBefore=this.PendingTextureUploads.Count;
-        try {
+        try{
             this.SetUpMaterial(Index,Material);
-        } catch {
+        }catch{
             this.CancelPendingTextureUploads(UploadsBefore);
             for(var I=this.OwnedMaterialTextures.Count-1;I>=OwnedBefore;I--){
                 var Pointer=this.OwnedMaterialTextures[I];
@@ -311,7 +311,7 @@ public sealed unsafe partial class StageRenderer {
         // スロット0（ベースカラー）と3（発光）はsRGB色。1（法線）と2（metallic-roughness）はリニアデータ。
         // ミップの平均方法も色空間で決まる（M0110）。
         // 見え方は材質のどの欄で使うかで決まる。基本色と発光は sRGB、法線と metallic・粗さはそのままの値。
-        this.MaterialTextureIndices[I]=new StageUInt4 {
+        this.MaterialTextureIndices[I]=new StageUInt4{
             X=this.GetOrAddMaterialTextureView((nint)GetOrCreateTexture(Material.BaseColorTexture??RenderMaterialDefaults.White,RenderTextureColorSpace.Srgb),Srgb:true),
             Y=this.GetOrAddMaterialTextureView((nint)GetOrCreateTexture(Material.NormalTexture??RenderMaterialDefaults.FlatNormal,RenderTextureColorSpace.Linear),Srgb:false),
             Z=this.GetOrAddMaterialTextureView((nint)GetOrCreateTexture(Material.MetallicRoughnessTexture??RenderMaterialDefaults.White,RenderTextureColorSpace.Linear),Srgb:false),
@@ -341,7 +341,7 @@ public sealed unsafe partial class StageRenderer {
     /// マテリアルテクスチャのテスト用ミップレベル上限（M0110）。同じテクスチャをミップなし（1）とあり（0 = 全レベル）で描画し、
     /// 差を測定する。製品コードでは設定しない。GPUテストは一度に1つずつ実行する。
     /// </summary>
-    internal static int MaterialMipLevelLimitForTesting { get;set; }
+    internal static int MaterialMipLevelLimitForTesting{get;set;}
     private void ReleaseOwnedMaterialTextures(){
         foreach(var Pointer in this.OwnedMaterialTextures){
             _=((ID3D12Resource*)Pointer)->Release();
@@ -365,7 +365,7 @@ public sealed unsafe partial class StageRenderer {
         var Base=Levels[0];
         D3D12_RESOURCE_DESC TextureDesc=D3D12_RESOURCE_DESC.Tex2D(
             Base.IsHalf?DXGI_FORMAT_R16G16B16A16_FLOAT:MaterialTextureResourceFormat,(uint)Base.Width,(uint)Base.Height,mipLevels:(ushort)LevelCount);
-        if(RenderTarget){ TextureDesc.Flags|=D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET; }
+        if(RenderTarget){TextureDesc.Flags|=D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;}
 
         D3D12_HEAP_PROPERTIES DefaultHeapProps=new(D3D12_HEAP_TYPE_DEFAULT);
         ID3D12Resource*GpuTexture;
@@ -382,7 +382,7 @@ public sealed unsafe partial class StageRenderer {
         D3D12_RESOURCE_DESC StagingDesc=D3D12_RESOURCE_DESC.Buffer(TotalBytes);
 
         ID3D12Resource*Staging=null;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommittedResource(&UploadHeapProps,D3D12_HEAP_FLAG_NONE,&StagingDesc,D3D12_RESOURCE_STATE_GENERIC_READ,pOptimizedClearValue:null,__uuidof<ID3D12Resource>(),(void**)&Staging),
                 "ID3D12Device::CreateCommittedResource","creating a material texture upload staging buffer");
             // GetCopyableFootprintsのRowPitchは256バイト境界。デコード済み画像は隙間なく
@@ -404,8 +404,8 @@ public sealed unsafe partial class StageRenderer {
             }
             Staging->Unmap(0,null);
             this.PendingTextureUploads.Add(new PendingTextureUpload((nint)GpuTexture,(nint)Staging,Footprints,TotalBytes));
-        } catch {
-            if(Staging!=null){ _=Staging->Release(); }
+        }catch{
+            if(Staging!=null){_=Staging->Release();}
             _=GpuTexture->Release();
             throw;
         }
@@ -427,19 +427,19 @@ public sealed unsafe partial class StageRenderer {
         this.ObjectEmissiveScales=new float[this.ObjectCapacity];
         Array.Fill(this.ObjectEmissiveScales,1f);
 
-        for(var I=0;I< this.ObjectCount;I++){
+        for(var I=0;I<this.ObjectCount;I++){
             this.ObjectMeshIndices[I]=Objects[I].MeshIndex;
             this.ObjectMaterialIndices[I]=Objects[I].MaterialIndex;
             this.ObjectTransforms[I]=Matrix4x4.Identity;
             this.ObjectActive[I]=!Objects[I].Removed;
             this.ObjectInScene[I]=!Objects[I].Removed&&!this.BlendsWithScene(I);
-            if(Objects[I].Removed){ this.FreeObjectSlots.Add(I); }
+            if(Objects[I].Removed){this.FreeObjectSlots.Add(I);}
         }
     }
 
     /// <summary>物体をもう 1 つ置けるようにする。足りなければ倍に広げ、物体の表も作り直す。古い表は、それを読んだかもしれないフレームが済んでから放す。</summary>
     private void EnsureObjectCapacity(int Count){
-        if(Count<=this.ObjectCapacity){ return; }
+        if(Count<=this.ObjectCapacity){return;}
         var Before=this.ObjectCapacity;
         var Capacity=Math.Max(Count,Before*2);
         Array.Resize(ref this.ObjectMeshIndices,Capacity);
@@ -473,7 +473,7 @@ public sealed unsafe partial class StageRenderer {
         if(this.FreeObjectSlots.Count>0){
             Index=this.FreeObjectSlots[^1];
             this.FreeObjectSlots.RemoveAt(this.FreeObjectSlots.Count-1);
-        } else {
+        }else{
             this.EnsureObjectCapacity(this.ObjectCount+1);
             Index=this.ObjectCount++;
         }
@@ -522,7 +522,7 @@ public sealed unsafe partial class StageRenderer {
         if(!float.IsFinite(Scale)||Scale<0f){
             throw new ArgumentOutOfRangeException(nameof(Scale),"Emissive scale must be finite and not negative.");
         }
-        if(this.ObjectEmissiveScales[ObjectIndex]==Scale){ return; }
+        if(this.ObjectEmissiveScales[ObjectIndex]==Scale){return;}
         this.ObjectEmissiveScales[ObjectIndex]=Scale;
     }
 
@@ -532,15 +532,14 @@ public sealed unsafe partial class StageRenderer {
         if((uint)ObjectIndex>=(uint)this.ObjectCount){
             throw new ArgumentOutOfRangeException(nameof(ObjectIndex));
         }
-        if(!this.ObjectActive[ObjectIndex]){ return; }
-        if(this.ObjectSelectionWeights[ObjectIndex]>0f){ this.SelectedObjectCount--; }
+        if(!this.ObjectActive[ObjectIndex]){return;}
+        if(this.ObjectSelectionWeights[ObjectIndex]>0f){this.SelectedObjectCount--;}
         this.ObjectSelectionWeights[ObjectIndex]=0f;
         this.ObjectActive[ObjectIndex]=false;
         this.ObjectInScene[ObjectIndex]=false;
         this.FreeObjectSlots.Add(ObjectIndex);
         this.CameraPreviewDiagnosticsDirty=true;
     }
-
 
     /// <summary>次フレーム以降、スキニングメッシュのスキンパレット（ジョイントごとに逆バインド×ジョイントモデル、行ベクトル規約）を設定する。</summary>
     /// <summary>次のフレームからの頂点。数は、作ったときの頂点の数と同じにする。<paramref name="Extras"/> は、空なら前のまま。距離場は元の形のままなので外す。</summary>
@@ -554,13 +553,13 @@ public sealed unsafe partial class StageRenderer {
             throw new ArgumentException($"Mesh {MeshIndex} has {this.VertexBufferViews[MeshIndex].SizeInBytes/(uint)sizeof(Vertex)} vertices, but {Vertices.Length} were given.",nameof(Vertices));
         }
         var WantedExtras=Vertices.Length;
-        if(this.MorePieceMeshes.Contains(MeshIndex)){ WantedExtras*=2; }
-        if(!Extras.IsEmpty&&Extras.Length!=WantedExtras){ throw new ArgumentException($"{Vertices.Length} vertices of this mesh need {WantedExtras} extras, not {Extras.Length}.",nameof(Extras)); }
-        if(!Earlier.IsEmpty&&Earlier.Length!=Vertices.Length){ throw new ArgumentException($"{Vertices.Length} vertices need as many earlier positions, not {Earlier.Length}.",nameof(Earlier)); }
+        if(this.MorePieceMeshes.Contains(MeshIndex)){WantedExtras*=2;}
+        if(!Extras.IsEmpty&&Extras.Length!=WantedExtras){throw new ArgumentException($"{Vertices.Length} vertices of this mesh need {WantedExtras} extras, not {Extras.Length}.",nameof(Extras));}
+        if(!Earlier.IsEmpty&&Earlier.Length!=Vertices.Length){throw new ArgumentException($"{Vertices.Length} vertices need as many earlier positions, not {Earlier.Length}.",nameof(Earlier));}
         if(this.MeshHasVirtualGeometry(MeshIndex)||this.Instancing!.IsInstanced(MeshIndex)){
             throw new InvalidOperationException("The vertices of virtual geometry and instanced meshes cannot be set.");
         }
-        if(!this.DynamicMeshes!.IsDynamic(MeshIndex)){ this.GlobalDistanceField!.SetMesh(MeshIndex,null); }
+        if(!this.DynamicMeshes!.IsDynamic(MeshIndex)){this.GlobalDistanceField!.SetMesh(MeshIndex,null);}
         var (Minimum,Maximum)=this.DynamicMeshes.Set(MeshIndex,Vertices,Extras,Earlier,KeepsOrder);
         this.MeshBoundsMinimums[MeshIndex]=Minimum;
         this.MeshBoundsMaximums[MeshIndex]=Maximum;
@@ -571,5 +570,4 @@ public sealed unsafe partial class StageRenderer {
         this.ThrowIfDisposed();
         this.Skinning!.SetPalette(MeshIndex,Palette);
     }
-
 }

@@ -9,17 +9,17 @@ namespace AIGameEngine.Runtime.Windows;
 /// <see cref="HalfHeight"/> が 0 なら球、正なら +U に沿ったカプセル。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,12)]
-public struct SoftCollider() {
+public struct SoftCollider(){
     public float Radius=0.5f;
     public float HalfHeight=0f;
 }
-public struct SoftColliderRuntime:IRuntimeComponent<SoftCollider> {
+public struct SoftColliderRuntime:IRuntimeComponent<SoftCollider>{
     internal FixedAffineTransform Previous;
     internal bool HasPrevious;
 }
 /// <summary>このフレームの <see cref="SoftCollider"/> の一覧。場所はカメラを原点とする描画の座標。</summary>
 [EngineService]
-public sealed class SoftBodies {
+public sealed class SoftBodies{
     /// <param name="Velocity">世界の向きでの速さ（m/s）。</param>
     internal readonly record struct Body(Vector3 Start,Vector3 End,float Radius,Vector3 Velocity);
     internal readonly List<Body>Bodies=[];
@@ -37,22 +37,22 @@ public sealed class SoftBodies {
     }
 }
 [SystemPhase(SystemPhase.Presentation)]
-public struct SoftBodiesBegin:IWorldSystem {
+public struct SoftBodiesBegin:IWorldSystem{
     public void Update(SoftBodies Bodies,ref State State)=>Bodies.Bodies.Clear();
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SoftBodiesBegin))]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsAfter(typeof(JointAttachmentUpdate))]
-public struct SoftBodiesCollect:ISystem {
+public struct SoftBodiesCollect:ISystem{
     public void Update(Entity Entity,in SoftCollider Collider,ref SoftColliderRuntime Runtime,SoftBodies Bodies,EngineHost Host,ref State State){
         if(!(Collider.Radius>0f)||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
-            ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success){ return; }
+            ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success){return;}
         var Velocity=Vector3.Zero;
         if(Runtime.HasPrevious&&State.FrameDeltaSeconds>1e-5f&&(World.M41-Runtime.Previous.M41).TryToSingle(out var R)&&(World.M42-Runtime.Previous.M42).TryToSingle(out var U)&&(World.M43-Runtime.Previous.M43).TryToSingle(out var F)){
             Velocity=new Vector3(R,U,F)/State.FrameDeltaSeconds;
             // 瞬間移動した物には、速さが無いとみなす。
-            if(Velocity.LengthSquared()>1e4f){ Velocity=Vector3.Zero; }
+            if(Velocity.LengthSquared()>1e4f){Velocity=Vector3.Zero;}
         }
         Runtime.Previous=World;
         Runtime.HasPrevious=true;

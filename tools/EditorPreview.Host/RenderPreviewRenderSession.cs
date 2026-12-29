@@ -11,7 +11,7 @@ namespace AIGameEngine.EditorPreview.Host;
 /// <summary>
 /// 分離されたホストで使う具体的なプレビューセッション。共有 Render Server を 1 つだけ所有し、検証済みの wire DTO のみをプロバイダー境界への入力に変換する。
 /// </summary>
-public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
+public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
     private readonly nint SurfaceHandle;
     private readonly GraphicsDeviceOptions DeviceOptions;
     private readonly string ShaderArtifactPath;
@@ -66,7 +66,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         RenderPreviewHostRequest Request,GraphicsDeviceOptions?DeviceOptions=null){
         ArgumentNullException.ThrowIfNull(Request);
         string?Error=RenderPreviewHostProtocol.Validate(Request);
-        if(Error is not null){ throw new ArgumentException(Error,nameof(Request)); }
+        if(Error is not null){throw new ArgumentException(Error,nameof(Request));}
         if(Request.Command!=RenderPreviewHostCommand.Open){
             throw new ArgumentException("A render preview session can only be opened by an Open request.",nameof(Request));
         }
@@ -95,7 +95,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             Scene=Scene,
         };
         string?Error=RenderPreviewHostProtocol.Validate(ValidationRequest);
-        if(Error is not null){ throw new ArgumentException(Error,nameof(Scene)); }
+        if(Error is not null){throw new ArgumentException(Error,nameof(Scene));}
 
         Dictionary<string,int>ReplacementIndices=BuildObjectIndices(Scene);
         RenderServer Prior=this.Active;
@@ -122,7 +122,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
                 Prior?.Dispose();
             });
         try{
-            if(this.LastLighting is{ }Lighting){ RenderPreviewLightingApplier.Apply(Replacement,Lighting,ApplyEnvironment:true); }
+            if(this.LastLighting is{}Lighting){RenderPreviewLightingApplier.Apply(Replacement,Lighting,ApplyEnvironment:true);}
             Replacement.RenderFrame(CaptureForVerification:false);
         }catch{
             Replacement.Dispose();
@@ -146,19 +146,19 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             Frame=Frame,
         };
         string?Error=RenderPreviewHostProtocol.Validate(ValidationRequest);
-        if(Error is not null){ throw new ArgumentException(Error,nameof(Frame)); }
+        if(Error is not null){throw new ArgumentException(Error,nameof(Frame));}
         if(Frame.Objects.Length!=this.ObjectIndices.Count){
             throw new InvalidOperationException(
                 $"Frame contains {Frame.Objects.Length} objects; session roster contains {this.ObjectIndices.Count}.");
         }
         RenderServer Active=this.Active;
         SetView(Active,Frame.Camera!);
-        if(Frame.Lighting is{ }Lighting){
+        if(Frame.Lighting is{}Lighting){
             RenderPreviewLightingApplier.Apply(Active,Lighting,Lighting.EnvironmentRevision!=this.AppliedEnvironmentRevision);
             this.AppliedEnvironmentRevision=Lighting.EnvironmentRevision;
             this.LastLighting=Lighting;
         }
-        Active.SetPresentationMode(Frame.PresentationMode switch {
+        Active.SetPresentationMode(Frame.PresentationMode switch{
             RenderPreviewPresentationMode.Lit=>RenderPresentationMode.Lit,
             RenderPreviewPresentationMode.BaseColor=>RenderPresentationMode.BaseColor,
             RenderPreviewPresentationMode.Normal=>RenderPresentationMode.Normal,
@@ -175,7 +175,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         ConvertOverlay(Frame.OverlayTriangles,ref this.OverlayTriangleBuffer);
         ConvertOverlay(Frame.OverlayLines,ref this.OverlayLineBuffer);
         int LineCount=Frame.OverlayLines.Length;
-        if(this.Skeletal is{ }Asset){
+        if(this.Skeletal is{}Asset){
             this.BoneLines.Clear();
             Asset.Apply(Active,Frame,this.BoneLines);
             int Room=Math.Max(0,StageRenderer.MaxOverlayVertices-LineCount)&~1;
@@ -213,7 +213,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         for(int Index=0;Index<Diagnostics.Length;Index++){
             RenderCameraPreviewDiagnostics Source=Diagnostics[Index];
             this.CameraPreviewDiagnosticsValue[Index]=
-                new RenderPreviewCameraDiagnostics {
+                new RenderPreviewCameraDiagnostics{
                     SceneObjectCount=Source.SceneObjectCount,
                     FrustumCandidateCount=Source.FrustumCandidateCount,
                     DrawCallCount=Source.DrawCallCount,
@@ -232,7 +232,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
 
     public void Render(bool CaptureForVerification){
         this.Active.RenderFrame(CaptureForVerification);
-        if(CaptureForVerification&&this.Active.LastCapturedFrame is { }Frame){
+        if(CaptureForVerification&&this.Active.LastCapturedFrame is {}Frame){
             this.LastFrameHash=Convert.ToHexString(SHA256.HashData(Frame.Pixels));
         }
     }
@@ -254,14 +254,14 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             ?[CreateEmptySentinelMesh()]
             :new StageMeshCreateInfo[Scene.Meshes.Length];
         StageMaterialCreateInfo[]Materials=EmptyScene
-            ?[new StageMaterialCreateInfo {
+            ?[new StageMaterialCreateInfo{
                 BaseColorFactor=Vector4.Zero,
                 RoughnessFactor=1f,
                 MetallicFactor=0f,
             }]
             :new StageMaterialCreateInfo[Scene.Materials.Length];
         StageObjectCreateInfo[]Objects=EmptyScene
-            ?[new StageObjectCreateInfo { MeshIndex=0,MaterialIndex=0 }]
+            ?[new StageObjectCreateInfo{MeshIndex=0,MaterialIndex=0}]
             :new StageObjectCreateInfo[Scene.Objects.Length];
         if(!EmptyScene){
             for(int Index=0;Index<Meshes.Length;Index++){
@@ -270,12 +270,12 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             for(int Index=0;Index<Materials.Length;Index++){
                 RenderPreviewMaterial Source=Scene.Materials[Index];
                 float[]Color=Source.BaseColor;
-                Materials[Index]=new StageMaterialCreateInfo {
+                Materials[Index]=new StageMaterialCreateInfo{
                     BaseColorFactor=new Vector4(
                         Color[0],Color[1],Color[2],Color[3]),
                     RoughnessFactor=Source.Roughness,
                     MetallicFactor=Source.Metallic,
-                    WorldGrid=Source.WorldGrid is{ }Grid
+                    WorldGrid=Source.WorldGrid is{}Grid
                         ?new StageWorldGrid(Grid.GridSizeMeters,Grid.SubGridDivisions,Grid.WireHalfWidth,
                             new Vector3(Grid.GridColor[0],Grid.GridColor[1],Grid.GridColor[2]),
                             new Vector3(Grid.SubGridColor[0],Grid.SubGridColor[1],Grid.SubGridColor[2]),Grid.AnchorToObject)
@@ -284,14 +284,14 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             }
             for(int Index=0;Index<Objects.Length;Index++){
                 RenderPreviewObject Source=Scene.Objects[Index];
-                Objects[Index]=new StageObjectCreateInfo {
+                Objects[Index]=new StageObjectCreateInfo{
                     MeshIndex=Source.MeshIndex,
                     MaterialIndex=Source.MaterialIndex,
                 };
             }
         }
 
-        if(Scene.Asset is{ }Asset){
+        if(Scene.Asset is{}Asset){
             // 明示分の後ろへ、ホストが読み込んだスケルタルアセットのメッシュ・マテリアル・オブジェクトを足す（ADR-0090）。
             List<StageMeshCreateInfo>MeshList=[.. Meshes];
             List<StageMaterialCreateInfo>MaterialList=[.. Materials];
@@ -300,7 +300,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
                 :RenderPreviewSkeletalAsset.Load(Asset,MeshList,MaterialList);
             List<StageObjectCreateInfo>ObjectList=[.. Objects];
             foreach(var Placement in Skeletal.ObjectPlacements){
-                ObjectList.Add(new StageObjectCreateInfo { MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex });
+                ObjectList.Add(new StageObjectCreateInfo{MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex});
             }
             Meshes=[.. MeshList];
             Materials=[.. MaterialList];
@@ -314,7 +314,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
                 :RenderPreviewStaticAsset.Load(Scene.StaticModel,MeshList,MaterialList);
             List<StageObjectCreateInfo>ObjectList=[.. Objects];
             foreach(var Placement in StaticAsset.ObjectPlacements){
-                ObjectList.Add(new StageObjectCreateInfo { MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex });
+                ObjectList.Add(new StageObjectCreateInfo{MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex});
             }
             Meshes=[.. MeshList];Materials=[.. MaterialList];Objects=[.. ObjectList];
         }
@@ -323,7 +323,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         RenderServer Server=D3D12RenderServer.Create(
             SurfaceHandle,Width,Height,DeviceOptions,ShaderArtifactPath,
             Meshes,Materials,Objects);
-        try {
+        try{
             SetView(Server,Scene.Camera!);
             Server.SetAmbientLight(new Vector3(0.4f));
             Server.SetDirectionalLight(new AIGameEngine.Rendering.DirectionalLightSubmission(Vector3.Normalize(new Vector3(-0.4f,-0.8f,-0.5f)),new AIGameEngine.Lighting.LinearLightColor(1f,1f,1f),new AIGameEngine.Lighting.Illuminance(2.5f),new AIGameEngine.Lighting.LightShadowSettings(0,new AIGameEngine.Lighting.ShadowBias(0.0015f))));
@@ -340,10 +340,10 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             }
             if(StaticAsset is not null){
                 var Index=Scene.Objects.Length;
-                foreach(var Placement in StaticAsset.ObjectPlacements){ Server.SetObjectTransform(Index++,Placement.LocalTransform); }
+                foreach(var Placement in StaticAsset.ObjectPlacements){Server.SetObjectTransform(Index++,Placement.LocalTransform);}
             }
             return Server;
-        } catch {
+        }catch{
             Server.Dispose();
             throw;
         }
@@ -356,7 +356,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         if(RadialDepthProjection.IsPerspective(ViewProjection)){
             Server.SetViewProjection(ViewProjection,Position,
                 new RadialViewParameters(Camera.FovYRadians,Camera.NearZ,Camera.FarZ,Camera.RadialTransitionMeters));
-        } else {
+        }else{
             Server.SetViewProjection(ViewProjection,Position);
         }
     }
@@ -405,7 +405,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             Vector3 Tangent=Vector3.Normalize(Vector3.Cross(Axis,Normal));
             Tangents[Index]=new Vector4(Tangent,1f);
         }
-        return new StageMeshCreateInfo {
+        return new StageMeshCreateInfo{
             Positions=Positions,
             Normals=Normals,
             Tangents=Tangents,

@@ -3,7 +3,7 @@ using 人工人間.試験の道具;
 
 namespace 試験;
 
-public class 動態の率 {
+public class 動態の率{
     private static readonly 人工人間.動態の率 率=new(共有.根,共有.統計);
 
     [Fact]public void 死力(){

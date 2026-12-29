@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 namespace AIGameEngine.Content.Models;
 /// <summary>L6ランタイムペイロード。エンベロープは引き続きContentArtifactCodecが扱い、Cooking/Importアセンブリは参照しない。</summary>
-public static class ModelArtifactCodec {
+public static class ModelArtifactCodec{
     private const uint Magic=0x4d454743;
     private const ushort Schema=1;
     private const int HeaderSize=12;
@@ -24,8 +24,8 @@ public static class ModelArtifactCodec {
         ModelDataValidation.Validate(Value);
         var Element=JsonSerializer.SerializeToElement(Value,TypeInfo);
         using var Buffer=new MemoryStream();
-        using(var Writer=new BinaryWriter(Buffer,System.Text.Encoding.UTF8,true)){ ModelBinaryPayload.Write(Writer,typeof(T),Element,MaximumPayloadBytes-HeaderSize); }
-        if(Buffer.Length>MaximumPayloadBytes-HeaderSize){ throw new InvalidDataException("Model payload exceeds its bound."); }
+        using(var Writer=new BinaryWriter(Buffer,System.Text.Encoding.UTF8,true)){ModelBinaryPayload.Write(Writer,typeof(T),Element,MaximumPayloadBytes-HeaderSize);}
+        if(Buffer.Length>MaximumPayloadBytes-HeaderSize){throw new InvalidDataException("Model payload exceeds its bound.");}
         var Bytes=new byte[checked(HeaderSize+(int)Buffer.Length)];
         BinaryPrimitives.WriteUInt32LittleEndian(Bytes,Magic);
         BinaryPrimitives.WriteUInt16LittleEndian(Bytes.AsSpan(4),Schema);
@@ -36,16 +36,16 @@ public static class ModelArtifactCodec {
     }
     private delegate T? PayloadReader<T>(ref ModelBinaryReader Reader) where T:class;
     private static T Read<T>(ReadOnlySpan<byte>Bytes,ContentArtifactKind Kind,PayloadReader<T>Decode) where T:class{
-        if(Bytes.Length<HeaderSize||Bytes.Length>MaximumPayloadBytes||BinaryPrimitives.ReadUInt32LittleEndian(Bytes)!=Magic||BinaryPrimitives.ReadUInt16LittleEndian(Bytes[4..])!=Schema||BinaryPrimitives.ReadUInt16LittleEndian(Bytes[6..])!=(ushort)Kind||BinaryPrimitives.ReadInt32LittleEndian(Bytes[8..])!=Bytes.Length-HeaderSize){ throw new InvalidDataException("Invalid model payload header, kind or length."); }
-        try {
+        if(Bytes.Length<HeaderSize||Bytes.Length>MaximumPayloadBytes||BinaryPrimitives.ReadUInt32LittleEndian(Bytes)!=Magic||BinaryPrimitives.ReadUInt16LittleEndian(Bytes[4..])!=Schema||BinaryPrimitives.ReadUInt16LittleEndian(Bytes[6..])!=(ushort)Kind||BinaryPrimitives.ReadInt32LittleEndian(Bytes[8..])!=Bytes.Length-HeaderSize){throw new InvalidDataException("Invalid model payload header, kind or length.");}
+        try{
             var Reader=new ModelBinaryReader(Bytes[HeaderSize..]);
             var Value=Decode(ref Reader);
-            if(!Reader.AtEnd){ throw new InvalidDataException("Trailing model payload data."); }
-            if(Value is null){ throw new InvalidDataException("Missing model payload."); }
+            if(!Reader.AtEnd){throw new InvalidDataException("Trailing model payload data.");}
+            if(Value is null){throw new InvalidDataException("Missing model payload.");}
             ModelDataValidation.Validate(Value);
             // 項目順はスキーマで固定し、各スカラー・長さ・UTF-8 の正規形式は読み取り時に検査する。
             return Value;
-        } catch(Exception Error) when(Error is ArgumentException or OverflowException or NullReferenceException or InvalidOperationException or IndexOutOfRangeException){ throw new InvalidDataException("Invalid model payload.",Error); }
+        }catch(Exception Error) when(Error is ArgumentException or OverflowException or NullReferenceException or InvalidOperationException or IndexOutOfRangeException){throw new InvalidDataException("Invalid model payload.",Error);}
     }
 }
 [JsonSourceGenerationOptions(IncludeFields=true,IgnoreReadOnlyProperties=true,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow,MaxDepth=64)]
@@ -54,5 +54,5 @@ public static class ModelArtifactCodec {
 [JsonSerializable(typeof(ModelSkeletonData))]
 [JsonSerializable(typeof(ModelAnimationClipData))]
 [JsonSerializable(typeof(ModelLicenseData))]
-internal partial class ModelArtifactJsonContext:JsonSerializerContext {
+internal partial class ModelArtifactJsonContext:JsonSerializerContext{
 }

@@ -1,13 +1,13 @@
 using System.Numerics;
 namespace AIGameEngine.Runtime.Animation;
 /// <summary>根の関節の水平の移動と、縦の軸まわりの向き。</summary>
-public readonly record struct RootPlace(Vector3 Position,float Yaw) {
+public readonly record struct RootPlace(Vector3 Position,float Yaw){
     /// <summary><paramref name="From"/> から見た <paramref name="To"/>。</summary>
     public static RootPlace Between(in RootPlace From,in RootPlace To)=>new(Vector3.Transform(To.Position-From.Position,Quaternion.CreateFromAxisAngle(Vector3.UnitY,-From.Yaw)),MathF.IEEERemainder(To.Yaw-From.Yaw,MathF.Tau));
     /// <summary>この場所から、さらに <paramref name="Step"/> だけ動いた場所。</summary>
     public RootPlace Then(in RootPlace Step)=>new(this.Position+Vector3.Transform(Step.Position,Quaternion.CreateFromAxisAngle(Vector3.UnitY,this.Yaw)),this.Yaw+Step.Yaw);
 }
-public static class RootMotion {
+public static class RootMotion{
     private static int RootOf(Skeleton Skeleton)=>Skeleton.ParentsFirstOrder[0];
     public static RootPlace Of(Skeleton Skeleton,ReadOnlySpan<JointPose>Pose){
         var Joint=RootOf(Skeleton);
@@ -19,10 +19,10 @@ public static class RootMotion {
     }
     /// <summary>動きの <paramref name="From"/> 秒から <paramref name="Seconds"/> 秒進む間に、根が動いた分。繰り返す動きの継ぎ目も数える。</summary>
     public static RootPlace Advance(AnimationClip Clip,Skeleton Skeleton,float From,float Seconds,bool Loop,Span<JointPose>Scratch){
-        RootPlace At(float Time,Span<JointPose>Pose){ Clip.Sample(Skeleton,Time,false,Pose);return Of(Skeleton,Pose); }
+        RootPlace At(float Time,Span<JointPose>Pose){Clip.Sample(Skeleton,Time,false,Pose);return Of(Skeleton,Pose);}
         var Start=At(From,Scratch);
         var End=From+Seconds;
-        if(!Loop||Clip.DurationSeconds<=0f){ return RootPlace.Between(Start,At(Math.Clamp(End,0f,Clip.DurationSeconds),Scratch)); }
+        if(!Loop||Clip.DurationSeconds<=0f){return RootPlace.Between(Start,At(Math.Clamp(End,0f,Clip.DurationSeconds),Scratch));}
         var Total=default(RootPlace);
         while(End>Clip.DurationSeconds){
             Total=Total.Then(RootPlace.Between(Start,At(Clip.DurationSeconds,Scratch)));
@@ -45,7 +45,7 @@ public static class RootMotion {
         Model.Translation-=Place.Position+new Vector3(Rest.X,0f,Rest.Z);
         Model*=Matrix4x4.CreateRotationY(-Place.Yaw);
         Model.Translation+=new Vector3(Rest.X,0f,Rest.Z);
-        if(!Matrix4x4.Invert(Skeleton.RootTransform,out var Inverse)){ return; }
+        if(!Matrix4x4.Invert(Skeleton.RootTransform,out var Inverse)){return;}
         var Local=Model*Inverse;
         Pose[Joint].Translation=Local.Translation;
         Pose[Joint].Rotation=TwoBoneIk.ToQuaternion(TwoBoneIk.RotationOf(Local));

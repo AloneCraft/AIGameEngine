@@ -5,5 +5,5 @@ namespace AIGameEngine.Entities;
 /// ふつうの実行時の部品と違い、World の保存と復元に含める。
 /// </summary>
 [AttributeUsage(AttributeTargets.Struct)]
-public sealed class EcsSnapshotSavedAttribute:Attribute {
+public sealed class EcsSnapshotSavedAttribute:Attribute{
 }

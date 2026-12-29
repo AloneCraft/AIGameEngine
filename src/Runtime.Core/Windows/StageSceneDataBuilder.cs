@@ -11,7 +11,7 @@ using AIGameEngine.Runtime.Animation;
 namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>宣言された個別StaticMeshを、固定ロースター型StageRendererの生成入力へ変換する。</summary>
-internal sealed class StageSceneDataBuilder {
+internal sealed class StageSceneDataBuilder{
     private StageSceneDataBuilder(
         StageMeshCreateInfo[]Meshes,
         StageMaterialCreateInfo[]Materials,
@@ -39,24 +39,24 @@ internal sealed class StageSceneDataBuilder {
         this.SourceEntities=SourceEntities;
     }
 
-    public StageMeshCreateInfo[]Meshes { get;}
-    public StageMaterialCreateInfo[]Materials { get;}
-    public StageObjectCreateInfo[]Objects { get;}
-    public Transform[]ObjectTransforms { get;}
-    public Matrix4x4[]ObjectLocalTransforms { get;}
+    public StageMeshCreateInfo[]Meshes{get;}
+    public StageMaterialCreateInfo[]Materials{get;}
+    public StageObjectCreateInfo[]Objects{get;}
+    public Transform[]ObjectTransforms{get;}
+    public Matrix4x4[]ObjectLocalTransforms{get;}
     /// <summary>各レンダラーオブジェクトを所有する、作成元の固定階層 Entity。</summary>
-    public Entity[]SourceEntities { get;}
+    public Entity[]SourceEntities{get;}
     /// <summary>各 SkeletalMesh Entity がパレットでスキニングするレンダラーメッシュ。</summary>
-    public (Entity Entity,int[]MeshIndices)[]SkinnedMeshes { get;}
+    public (Entity Entity,int[]MeshIndices)[]SkinnedMeshes{get;}
     /// <summary>各 SkeletalMesh Entity が読み込み時に取得したメッシュ、マテリアル、オブジェクト。後から同じアセットの別 Entity を作成した場合、この Entity がなくなった後に再利用する（M0107）。</summary>
-    internal SkeletalInstance[]SkeletalInstances { get;}
+    internal SkeletalInstance[]SkeletalInstances{get;}
     /// <summary>解決済みパスごとに記録した StaticMesh アセットのメッシュとマテリアル。後から生成した Entity が再利用する（M0105）。</summary>
-    internal Dictionary<string,AssetTemplate>StaticAssets { get;}
+    internal Dictionary<string,AssetTemplate>StaticAssets{get;}
     /// <summary>各 PrimitiveMesh で使ったプリミティブ種別ごとのレンダラーメッシュと、PrimitiveMaterial の無いものが共有する1つのマテリアル（M0105）。</summary>
-    internal Dictionary<PrimitiveType,int>PrimitiveMeshIndices { get;}
-    internal int PrimitiveMaterialIndex { get;}
+    internal Dictionary<PrimitiveType,int>PrimitiveMeshIndices{get;}
+    internal int PrimitiveMaterialIndex{get;}
     /// <summary><see cref="PrimitiveMaterial"/> の値ごとのマテリアル。後から生成した Entity が再利用する。</summary>
-    internal Dictionary<(Vector4 Color,float Roughness,float Metallic,Vector3 Emissive),int>PrimitiveMaterials { get;}
+    internal Dictionary<(Vector4 Color,float Roughness,float Metallic,Vector3 Emissive),int>PrimitiveMaterials{get;}
 
     public static StageSceneDataBuilder Build(
         IReadOnlyList<(Entity Entity,Transform Transform,StaticMesh Mesh)>StaticMeshes,
@@ -84,7 +84,7 @@ internal sealed class StageSceneDataBuilder {
             }
 
             foreach(AssetObject Object in Template.Objects){
-                Objects.Add(new StageObjectCreateInfo { MeshIndex=Object.MeshIndex,MaterialIndex=Object.MaterialIndex });
+                Objects.Add(new StageObjectCreateInfo{MeshIndex=Object.MeshIndex,MaterialIndex=Object.MaterialIndex});
                 ObjectTransforms.Add(Placement.Transform);
                 ObjectLocalTransforms.Add(Object.LocalTransform);
                 SourceEntities.Add(Placement.Entity);
@@ -95,7 +95,7 @@ internal sealed class StageSceneDataBuilder {
             // 各配置にメッシュの独立コピーを割り当ててスキニングするため、キャラクターごとに異なる姿勢を保持できる。
             var (Template,Skinned)=LoadSkeletalAsset(Placement.Mesh.AssetPath??string.Empty,Meshes,Materials);
             foreach(AssetObject Object in Template.Objects){
-                Objects.Add(new StageObjectCreateInfo { MeshIndex=Object.MeshIndex,MaterialIndex=Object.MaterialIndex });
+                Objects.Add(new StageObjectCreateInfo{MeshIndex=Object.MeshIndex,MaterialIndex=Object.MaterialIndex});
                 ObjectTransforms.Add(Placement.Transform);
                 ObjectLocalTransforms.Add(Object.LocalTransform);
                 SourceEntities.Add(Placement.Entity);
@@ -115,7 +115,7 @@ internal sealed class StageSceneDataBuilder {
             Meshes.AddRange(PrimitiveMeshes);
             Materials.AddRange(PrimitiveMaterials);
             for(var Index=0;Index<Primitives.Count;Index++){
-                if(MaterialOf?.Invoke(Primitives[Index].Entity) is not{ }Custom){
+                if(MaterialOf?.Invoke(Primitives[Index].Entity) is not{}Custom){
                     Objects.Add(PrimitiveObjects[Index]);
                     continue;
                 }
@@ -126,7 +126,7 @@ internal sealed class StageSceneDataBuilder {
                     Materials.Add(Material);
                     PrimitiveMaterialIndices.Add(Key,MaterialIndex);
                 }
-                Objects.Add(new StageObjectCreateInfo { MeshIndex=PrimitiveObjects[Index].MeshIndex,MaterialIndex=MaterialIndex });
+                Objects.Add(new StageObjectCreateInfo{MeshIndex=PrimitiveObjects[Index].MeshIndex,MaterialIndex=MaterialIndex});
             }
             foreach(var Primitive in Primitives){
                 ObjectTransforms.Add(Primitive.Transform);
@@ -146,7 +146,7 @@ internal sealed class StageSceneDataBuilder {
 
     internal static AssetTemplate LoadAsset(string FullPath,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
         bool Portable=false){
-        if(Portable&&SkeletalAssetCache.UseLoadedAsset(FullPath,CreateTemplate) is { } Cached){return Cached;}
+        if(Portable&&SkeletalAssetCache.UseLoadedAsset(FullPath,CreateTemplate) is {} Cached){return Cached;}
         var Root=ContentRoot.Directory;
         var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
         using var Scene=(Portable
@@ -179,7 +179,7 @@ internal sealed class StageSceneDataBuilder {
             return Fields;
         }
         for(var Index=0;Index<Fields.Length;Index++){
-            if(Entries[Index].Field is{ }Field&&Field.MeshHash==MeshDistanceField.ComputeMeshHash(Scene.Meshes[Index].Positions,Scene.Meshes[Index].Indices)){
+            if(Entries[Index].Field is{}Field&&Field.MeshHash==MeshDistanceField.ComputeMeshHash(Scene.Meshes[Index].Positions,Scene.Meshes[Index].Indices)){
                 Fields[Index]=Field;
             }
         }

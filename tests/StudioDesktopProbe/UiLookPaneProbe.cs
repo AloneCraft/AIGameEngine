@@ -162,7 +162,7 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output,str
         await this.Idle();
         var Seen=new HashSet<object>(ReferenceEqualityComparer.Instance);
         for(var Index=0;Index<30;Index++){
-            if(Picture.Source is { } Source){Seen.Add(Source);}
+            if(Picture.Source is {} Source){Seen.Add(Source);}
             await Task.Delay(100);
         }
         Check(Seen.Count>3,"再生で絵が切り替わる（"+Seen.Count+" 枚を見た）");

@@ -20,7 +20,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// (ユーザーが自分でコンストラクターを書いていた場合はSCENE102で弾かれる)。
 /// </para>
 /// </summary>
-internal static class SceneInstantiateEmitter {
+internal static class SceneInstantiateEmitter{
     /// <summary>生成する1つのメソッドに並べる部品の数の上限。node は途中で分けないので、部品がこれより多い node は 1 つで 1 メソッドにする。</summary>
     private const int ComponentsPerMethod=32;
     /// <summary>これより短い式は、同じ値でもまとめない（関数にしても短くならないため）。</summary>
@@ -41,10 +41,10 @@ internal static class SceneInstantiateEmitter {
 
     /// <summary>根ノードが Transform を持つ Scene だけが、位置を指定して実行時に生成できる(M0105)。持たない Scene は <c>ISpawnableScene</c> を実装せず、<c>Spawner.Spawn</c> に渡せない。</summary>
     internal static bool CanSpawnAt(SceneEmitModel Scene)=>
-        Scene.Root is { } Root&&Root.Components.Any(static C=>C.TypeFullyQualifiedName==TransformFullyQualifiedName);
+        Scene.Root is {} Root&&Root.Components.Any(static C=>C.TypeFullyQualifiedName==TransformFullyQualifiedName);
 
     internal static void Emit(SourceProductionContext Context,SceneEmitModel Scene,GameSystemRegistry Registry,SceneRuntimeComponentMap RuntimeComponents,bool SpawnSupport=false){
-        if(!Scene.CanEmit||Scene.Root is not { } Root){
+        if(!Scene.CanEmit||Scene.Root is not {} Root){
             return;
         }
 
@@ -83,7 +83,7 @@ internal static class SceneInstantiateEmitter {
         void EmitEntry(string Signature,string Begin,string Build,string End){
             Lines.Add($"    public static {SceneInstanceFullyQualifiedName} {Signature} {{");
             Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.{Begin};");
-            if(Ordinal is not null){ Lines.Add(Ordinal); }
+            if(Ordinal is not null){Lines.Add(Ordinal);}
             Lines.Add($"        World.{End}(Instance, CgeBuild(World, {SceneBuildFullyQualifiedName}.{Build}));");
             Lines.Add("        return Instance;");
             Lines.Add("    }");
@@ -115,8 +115,8 @@ internal static class SceneInstantiateEmitter {
         Lines.Add("");
 
         var HintName=Scene.Namespace is null
-            ? $"{Scene.ClassName}.Scene.g.cs"
-            : $"{Scene.Namespace}.{Scene.ClassName}.Scene.g.cs";
+            ?$"{Scene.ClassName}.Scene.g.cs"
+            :$"{Scene.Namespace}.{Scene.ClassName}.Scene.g.cs";
 
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
     }
@@ -137,23 +137,23 @@ internal static class SceneInstantiateEmitter {
         if(Node.Components.Length==0){
             // Archetypeは最低1つのComponentを要求する。
             Components.Add((SceneNodeTagFullyQualifiedName,null));
-        } else {
+        }else{
             // 随伴する実行時Componentは作者Componentの直後に置く。重複排除するのは、複数の作者
             // Componentが同じ実行時Componentを主張する構成(将来あり得る)でArchetypeが壊れないため。
             HashSet<string>SeenRuntimeComponents=new(StringComparer.Ordinal);
             foreach(SceneEmitComponent Component in Node.Components){
                 Components.Add((Component.TypeFullyQualifiedName,Component.EmitExpressionText));
-                if(RuntimeComponents.TryGetRuntimeComponent(Component.TypeFullyQualifiedName)is { }RuntimeComponent
+                if(RuntimeComponents.TryGetRuntimeComponent(Component.TypeFullyQualifiedName)is {}RuntimeComponent
                     &&SeenRuntimeComponents.Add(RuntimeComponent)){
                     // SceneNodeTagはフィールドを持たない前提でnullを渡しているが、実行時Componentは
                     // 将来コンストラクタで既定値を持ちうるので明示的に構築する。
-                    Components.Add((RuntimeComponent, $"new {RuntimeComponent}()"));
+                    Components.Add((RuntimeComponent,$"new {RuntimeComponent}()"));
                 }
             }
         }
 
         if(ParentLocalName is not null){
-            Components.Add((ParentFullyQualifiedName, $"new {ParentFullyQualifiedName} {{ Value = {ParentLocalName} }}"));
+            Components.Add((ParentFullyQualifiedName,$"new {ParentFullyQualifiedName} {{ Value = {ParentLocalName} }}"));
         }
 
         return Components;
@@ -177,15 +177,15 @@ internal static class SceneInstantiateEmitter {
             }
             Lines.Add($"        return {Nodes[0].Node.LocalName};");
             Lines.Add("    }");
-        } else {
+        }else{
             Lines.Add($"        {EntityFullyQualifiedName}[] SceneNodes = new {EntityFullyQualifiedName}[{Nodes.Count}];");
-            for(int Part=0;Part<Starts.Count;Part++){ Lines.Add($"        CgeBuild{Part}(World, in Build, SceneNodes);"); }
+            for(int Part=0;Part<Starts.Count;Part++){Lines.Add($"        CgeBuild{Part}(World, in Build, SceneNodes);");}
             Lines.Add("        return SceneNodes[0];");
             Lines.Add("    }");
             for(int Part=0;Part<Starts.Count;Part++){
                 Lines.Add($"    private static void CgeBuild{Part}{Signature}, {EntityFullyQualifiedName}[] SceneNodes) {{");
                 var End=Nodes.Count;
-                if(Part+1<Starts.Count){ End=Starts[Part+1]; }
+                if(Part+1<Starts.Count){End=Starts[Part+1];}
                 for(int Index=Starts[Part];Index<End;Index++){
                     var (Node,Parent)=Nodes[Index];
                     EmitNode(Lines,Node,$"SceneNodes[{Index}]",SceneFullyQualifiedName,Parent<0?null:$"SceneNodes[{Parent}]",Registry,ComponentIndexByType,RuntimeComponents,Values);
@@ -221,8 +221,8 @@ internal static class SceneInstantiateEmitter {
         List<string>Order=[];
         foreach(var (Node,_) in Nodes){
             foreach(var Component in Node.Components){
-                if(Component.EmitExpressionText is not { } Text||Text.Length<SharedValueLength){ continue; }
-                if(Seen.TryGetValue(Text,out var Found)){ Seen[Text]=(Found.Type,Found.Count+1); } else {
+                if(Component.EmitExpressionText is not {} Text||Text.Length<SharedValueLength){continue;}
+                if(Seen.TryGetValue(Text,out var Found)){Seen[Text]=(Found.Type,Found.Count+1);}else{
                     Seen.Add(Text,(Component.TypeFullyQualifiedName,1));
                     Order.Add(Text);
                 }
@@ -230,7 +230,7 @@ internal static class SceneInstantiateEmitter {
         }
         Dictionary<string,string>Values=new(StringComparer.Ordinal);
         foreach(var Text in Order){
-            if(Seen[Text].Count<2){ continue; }
+            if(Seen[Text].Count<2){continue;}
             var Name="CgeValue"+Values.Count;
             Lines.Add($"    private static {Seen[Text].Type} {Name}() => {Text};");
             Values.Add(Text,Name+"()");
@@ -254,10 +254,10 @@ internal static class SceneInstantiateEmitter {
             var Expression=Authored;
             if(Type==PhysicsStableIdFullyQualifiedName){
                 Expression=$"new {PhysicsStableIdFullyQualifiedName} {{ Value = Build.StableId({BuildStableId(SceneFullyQualifiedName+"/"+Node.PathDisplay)}UL) }}";
-            } else if(Expression is not null){
-                if(SharedValues.TryGetValue(Expression,out var Shared)){ Expression=Shared; }
+            }else if(Expression is not null){
+                if(SharedValues.TryGetValue(Expression,out var Shared)){Expression=Shared;}
                 // root の Transform は、ゲームが渡す position（と rotation）で置き換えられるように包む。
-                if(ParentLocalName is null&&Type==TransformFullyQualifiedName){ Expression=$"Build.Root({Expression})"; }
+                if(ParentLocalName is null&&Type==TransformFullyQualifiedName){Expression=$"Build.Root({Expression})";}
             }
             ExpressionByIndex[ComponentIndexByType[Type]]=Expression;
         }
@@ -266,7 +266,7 @@ internal static class SceneInstantiateEmitter {
         var NameComment=Node.Name is null?"(unnamed)":Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Node.Name,quote:true);
         Lines.Add($"        // [{Node.PathDisplay}] {NameComment}");
 
-        if(Registry.FindArchetype([.. ExpressionByIndex.Keys]) is not { } ArchetypeInfo){
+        if(Registry.FindArchetype([.. ExpressionByIndex.Keys]) is not {} ArchetypeInfo){
             // SceneComponentSetCollectorがScene形状も登録しているため、通常ここには到達しない。
             Lines.Add($"        // ERROR: no archetype registered for node '{Node.PathDisplay}'");
             return;

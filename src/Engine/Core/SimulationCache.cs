@@ -6,7 +6,7 @@ namespace AIGameEngine.Runtime.Simulation;
 public readonly record struct SimulationCacheIdentity(
     string Domain,string LogicalProfile,int TickRate,string DependencyHash,int SchemaVersion);
 
-public static class SimulationCacheHeader {
+public static class SimulationCacheHeader{
     private static ReadOnlySpan<byte> Magic=>"CGESIMC1"u8;
     private static readonly UTF8Encoding StrictUtf8=new(false,true);
     private const int MaximumStringBytes=4096;
@@ -25,7 +25,7 @@ public static class SimulationCacheHeader {
     public static bool TryRead(Stream Input,out SimulationCacheIdentity Identity){
         ArgumentNullException.ThrowIfNull(Input);
         Identity=default;
-        try {
+        try{
             Span<byte> MagicBytes=stackalloc byte[Magic.Length];
             if(Input.Read(MagicBytes)!=MagicBytes.Length||!MagicBytes.SequenceEqual(Magic)){
                 return false;
@@ -58,9 +58,9 @@ public static class SimulationCacheHeader {
 
     private static string ReadString(BinaryReader Reader){
         int Length=Reader.Read7BitEncodedInt();
-        if(Length is <0 or >MaximumStringBytes){ throw new InvalidDataException(); }
+        if(Length is <0 or >MaximumStringBytes){throw new InvalidDataException();}
         byte[]Bytes=Reader.ReadBytes(Length);
-        if(Bytes.Length!=Length){ throw new EndOfStreamException(); }
+        if(Bytes.Length!=Length){throw new EndOfStreamException();}
         return StrictUtf8.GetString(Bytes);
     }
 }

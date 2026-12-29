@@ -15,7 +15,7 @@ namespace AIGameEngine.Compiler;
 /// 束の中身から <see cref="IncrementalGameCompiler"/> を作る。束を作る Windows と、束を使うブラウザーの両方が、これを使う。
 /// ファイルには触れない。生成器の並びなどが少しでも違うと、作った dll との違いを書き出せない。
 /// </summary>
-public static class KitCompiler {
+public static class KitCompiler{
     /// <param name="Read">束の中のファイルの、縮めていない中身。</param>
     /// <param name="Load">生成器の dll を読み込む。</param>
     /// <param name="Resources">ゲームの dll に埋め込むもの。</param>
@@ -25,7 +25,7 @@ public static class KitCompiler {
         // 元の C# と dll の名前は引数にないので、その誤りだけは起きる。
         var Bad=Arguments.Errors.FirstOrDefault(Error=>Error.Severity==DiagnosticSeverity.Error&&Error.Id is not ("CS2008" or "CS1562"));
         if(Bad!=null){throw new InvalidDataException("束の中の、コンパイルの設定を読めません。"+Bad.GetMessage());}
-        var References=Kit.References.Select(MetadataReference (Item)=>MetadataReference.CreateFromImage(Read(Item),filePath:Item.Name)).ToImmutableArray();
+        var References=Kit.References.Select(MetadataReference(Item)=>MetadataReference.CreateFromImage(Read(Item),filePath:Item.Name)).ToImmutableArray();
         var Loaded=Load(Kit.Generators.Select(Read)).ToDictionary(Item=>Item.GetName().Name!);
         var Generators=Kit.Steps.Select(Item=>Start(Loaded[Item.Assembly].GetType(Item.Type,throwOnError:true)!)).ToImmutableArray();
         var Configuration=AnalyzerConfigSet.Create(Kit.Settings.Select(Item=>AnalyzerConfig.Parse(SourceText.From(new MemoryStream(Read(Item))),Item.Name)).ToList());

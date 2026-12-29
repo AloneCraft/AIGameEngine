@@ -10,8 +10,8 @@ public readonly record struct OrbitalFrameBinding(ReferenceFrameId Frame,int Bod
 public readonly record struct OrbitalPhysicalImpulse(int BodyIndex,LogicalScalar MassKg,Logical.Vector3 Impulse);
 
 /// <summary>局所物理の整数ティックから軌道を読み取る。軌道の積分は指定した間隔で行う。</summary>
-public sealed partial class OrbitalTimeline {
-    private sealed class Endpoint(int Count) {
+public sealed partial class OrbitalTimeline{
+    private sealed class Endpoint(int Count){
         public readonly Orbit.OrbitalBody[] Bodies=new Orbit.OrbitalBody[Count];
         public readonly OrbitalFrameSample[] Samples=new OrbitalFrameSample[Count];
     }
@@ -50,9 +50,9 @@ public sealed partial class OrbitalTimeline {
     private readonly Logical.Vector3[] Kicks;
     private ulong LastImpulseTick;
 
-    public ulong StartTick {get;private set;}
-    public ulong EndTick {get;private set;}
-    public int LocalTicksPerSecond {get;}
+    public ulong StartTick{get;private set;}
+    public ulong EndTick{get;private set;}
+    public int LocalTicksPerSecond{get;}
     public int BodyCount=>this.Start.Bodies.Length;
 
     private OrbitalTimeline(int Count,ulong Tick,int LocalTicksPerSecond,int StepTicks,LogicalScalar Seconds,LogicalScalar MetresPerUnit){
@@ -157,7 +157,7 @@ public sealed partial class OrbitalTimeline {
             if(Tick!=this.StartTick&&Tick!=this.EndTick){
                 // 絶対座標や運動量を単位変換し直さず、既知の端点に補間差分を加える。
                 var Position=(Sample.Position-Origin.Samples[Index].Position)/this.MetresPerUnit;
-                Body=Body with {Position=new(Body.Position.R+Position.R,Body.Position.U+Position.U,Body.Position.F+Position.F)};
+                Body=Body with{Position=new(Body.Position.R+Position.R,Body.Position.U+Position.U,Body.Position.F+Position.F)};
                 Kick+=(Sample.Velocity-Origin.Samples[Index].Velocity)/this.MetresPerUnit*Body.GravityParameter;
             }
             if(!Orbit.TryApplyOrbitalMomentum<ProfileScalarMath>(Body,new(Kick.R,Kick.U,Kick.F),out this.Restart.Bodies[Index])){
@@ -223,8 +223,8 @@ public sealed partial class OrbitalTimeline {
             var Frame=Bindings[Index].Frame;
             var Sample=Samples[Index];
             Graph.Current.TryGetLocalKinematics(Frame,out var Motion,out var Acceleration);
-            Graph.SetPose(Frame,Graph.Current.GetPose(Frame) with {Position=Sample.Position},
-                Motion with {Linear=Sample.Velocity},Acceleration with {Linear=Sample.Acceleration});
+            Graph.SetPose(Frame,Graph.Current.GetPose(Frame) with{Position=Sample.Position},
+                Motion with{Linear=Sample.Velocity},Acceleration with{Linear=Sample.Acceleration});
         }
         return OrbitalStepStatus.Success;
     }

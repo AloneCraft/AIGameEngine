@@ -16,7 +16,7 @@ namespace AIGameEngine.Compiler;
 /// 発行したブラウザー用の土台と、普通のビルドがコンパイラーへ渡す引数から、<see cref="KitIndex"/> の束を作る。
 /// 束の中のゲームの dll は、違いを当てられるように、ここで最適化せずに作り直す。
 /// </summary>
-public static class KitWriter {
+public static class KitWriter{
     /// <summary>縮めても大きさがほとんど変わらない物は、読むのが速いようにそのまま置く。</summary>
     private const double WorthPacking=.9;
 
@@ -113,7 +113,7 @@ public static class KitWriter {
             Entries.Add(Add(Relative,Bytes));
         }
         Bin.Flush();
-        File.WriteAllText(Path.Combine(To,"kit.json"),(Kit with {Pages=[..Entries]}).Write());
+        File.WriteAllText(Path.Combine(To,"kit.json"),(Kit with{Pages=[..Entries]}).Write());
         return Made.Diagnostics;
     }
     /// <summary>名前がファイルを指す引数。束では、別に持つか、使わない。</summary>
@@ -129,7 +129,7 @@ public static class KitWriter {
             void Want(Assembly Item){
                 if(!Wanted.Add(Item.GetName().Name!)){return;}
                 foreach(var Used in Item.GetReferencedAssemblies()){
-                    if(Loaded.FirstOrDefault(Other=>Other.GetName().Name==Used.Name) is { } Next){Want(Next);}
+                    if(Loaded.FirstOrDefault(Other=>Other.GetName().Name==Used.Name) is {} Next){Want(Next);}
                 }
             }
             KitGenerator[] Steps=[..Loaded.SelectMany(Item=>KitCompiler.Found(Item).Select(Type=>new KitGenerator(Item.GetName().Name!,Type)))];
@@ -178,7 +178,7 @@ public static class KitWriter {
     }
 }
 /// <summary>この PC の場所を、束の中の名前に置き換える。</summary>
-internal sealed class KitPlaces {
+internal sealed class KitPlaces{
     private readonly List<(string From,string To)> Roots=[];
     private readonly Dictionary<string,string> Others=new(StringComparer.OrdinalIgnoreCase);
     internal KitPlaces(string Game,string Engine){

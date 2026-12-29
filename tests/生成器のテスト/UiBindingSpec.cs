@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 namespace AIGameEngine.CodeAnalysis.Tests;
 /// <summary>画面ファイル（<c>.cgeui</c>）に書いた値と知らせを C# と比べる。正しい答えは、設計書「画面ファイル」と「操作と状態」の表。</summary>
-public sealed class UiBindingSpec {
+public sealed class UiBindingSpec{
     private const string Path="Assets/UI/店.cgeui";
     private const string Usings="""
         global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Net.Http; global using System.Threading; global using System.Threading.Tasks;
@@ -123,7 +123,7 @@ public sealed class UiBindingSpec {
     [InlineData("toggle","押す","値 を足す"),InlineData("toggle","変える","bool にする"),InlineData("slider","押す","値 を足す"),InlineData("slider","数える","LogicalScalar にする"),InlineData("slider","変える","")]
     public void 切り替えとつまみは新しい値を受ける項目が要る(string Kind,string Event,string Fix){
         var Value="\"value\":true";
-        if(Kind=="slider"){ Value="\"value\":3,\"max\":10"; }
+        if(Kind=="slider"){Value="\"value\":3,\"max\":10";}
         var (Text,Problems)=Told(Screen($$"""{"kind":"{{Kind}}","name":"行","text":"行",{{Value}},"action":"{{Event}}"}"""),Receivers+"\nnamespace Sample { public readonly record struct 数える(int 値):AIGameEngine.Entities.IEvent; internal struct 数え手:AIGameEngine.Entities.ISystem { public void Update(in 数える 知らせ){} } }");
         if(Fix.Length==0){
             Assert.Empty(Problems);
@@ -156,13 +156,13 @@ public sealed class UiBindingSpec {
     public void 画面ファイルに無い型とイベントのコードは作らない(){
         var (Result,_)=Run(Screen(Item("\"text\":\"{財布.お金}\","+Press)),Receivers,"Windows",IsUi);
         var Made=Result.GeneratedTrees.Single(static Tree=>Tree.FilePath.Contains("UiBinding",StringComparison.Ordinal)).ToString();
-        foreach(var Name in new[]{"Sample.財布","Sample.押す"}){ Assert.Contains(Name,Made); }
-        foreach(var Name in new[]{"道具","買う","変える","決める","書ける","並べる","内緒"}){ Assert.DoesNotContain(Name,Made); }
+        foreach(var Name in new[]{"Sample.財布","Sample.押す"}){Assert.Contains(Name,Made);}
+        foreach(var Name in new[]{"道具","買う","変える","決める","書ける","並べる","内緒"}){Assert.DoesNotContain(Name,Made);}
     }
 
     [Fact,Trait("Category","Unit")]
     public void 壊れた画面ファイルでは生成器が止まらない(){
-        foreach(var Text in new[]{"","{","[]","{\"children\":3}","{\"children\":[1,null,{\"action\":[],\"text\":{},\"repeat\":4}]}"}){ Assert.Equal((Text,""),(Text,Told(Text,Receivers).Text)); }
+        foreach(var Text in new[]{"","{","[]","{\"children\":3}","{\"children\":[1,null,{\"action\":[],\"text\":{},\"repeat\":4}]}"}){Assert.Equal((Text,""),(Text,Told(Text,Receivers).Text));}
     }
 
     // ---- 時期 ----
@@ -332,7 +332,7 @@ public sealed class UiBindingSpec {
         var (Result,Complete)=Run(Screen,Code,"Windows",IsUi);
         Diagnostic[]Problems=[.. Result.Diagnostics.Where(static Item=>Own.Contains(Item.Id))];
         // 作ったコードが、渡した型と合っているか。
-        if(Result.GeneratedTrees.SingleOrDefault(static Tree=>Tree.FilePath.Contains("UiBinding",StringComparison.Ordinal)) is { }Made&&Problems.All(static Item=>Item.Severity!=DiagnosticSeverity.Error)){
+        if(Result.GeneratedTrees.SingleOrDefault(static Tree=>Tree.FilePath.Contains("UiBinding",StringComparison.Ordinal)) is {}Made&&Problems.All(static Item=>Item.Severity!=DiagnosticSeverity.Error)){
             Assert.Empty(Complete.GetSemanticModel(Made).GetDiagnostics().Where(static Item=>Item.Severity==DiagnosticSeverity.Error));
         }
         return (string.Join("\n",Problems.Select(static Item=>Item.GetMessage())),Problems);
@@ -358,12 +358,12 @@ public sealed class UiBindingSpec {
         var Compilation=CSharpCompilation.Create("Sample",Trees,References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true));
         ImmutableArray<AdditionalText>Files=[];
-        if(Screen is not null){ Files=[new Text(Path,Screen)]; }
+        if(Screen is not null){Files=[new Text(Path,Screen)];}
         var Result=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],Files,Options).RunGenerators(Compilation).GetRunResult();
         Assert.All(Result.Results,static Generator=>Assert.Null(Generator.Exception));
         return (Result,Compilation.AddSyntaxTrees(Result.GeneratedTrees));
     }
-    private sealed class Text(string FilePath,string Content):AdditionalText {
+    private sealed class Text(string FilePath,string Content):AdditionalText{
         public override string Path=>FilePath;
         public override SourceText GetText(CancellationToken CancellationToken=default)=>SourceText.From(Content,Encoding.UTF8);
     }

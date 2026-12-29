@@ -18,12 +18,12 @@ var StartsIn=TimeSpan.FromSeconds(4);
 var FewCores=Environment.ProcessorCount<=4;
 var Lent=0L;
 var (Check,Stop)=(Task.CompletedTask,new CancellationTokenSource());
-void Reply(CompileReply Value,params byte[][] Blobs){lock(Gate){CompilerWire.Write(To,Value with {Lengths=[..Blobs.Select(static Blob=>Blob.Length)]},Blobs);}}
+void Reply(CompileReply Value,params byte[][] Blobs){lock(Gate){CompilerWire.Write(To,Value with{Lengths=[..Blobs.Select(static Blob=>Blob.Length)]},Blobs);}}
 static WireDiagnostic[] Wire(IEnumerable<GameDiagnostic> Found)=>[..Found.Select(Item=>new WireDiagnostic(Item.Id,Item.IsError,Item.Message,Item.Path,Item.Line,Item.Column))];
 
 List<CompileRequest> Asked=[];
 var Reading=CompilerWire.Read<CompileRequest>(From);
-while(await Next() is { } Request){
+while(await Next() is {} Request){
     // 新しい頼みが来たら、前の版の検査は要らない。
     Stop.Cancel();
     await Check;
@@ -39,13 +39,13 @@ while(await Next() is { } Request){
     }
     var Clock=Stopwatch.StartNew();
     try{
-        if(await Compile(Request) is not { } Result){
+        if(await Compile(Request) is not {} Result){
             // 急ぐ頼みに譲った。その後で、最初から行う。
             Asked.Insert(0,Request);
             continue;
         }
         var Built=new CompileReply(Request.Id,CompileStage.Built,Result.Succeeded,Wire(Result.Diagnostics),"",(int)Clock.ElapsedMilliseconds);
-        if(Result.Delta is { } Delta){Reply(Built,Result.Assembly,Result.Symbols,Delta.Metadata,Delta.Code,Delta.Symbols);}
+        if(Result.Delta is {} Delta){Reply(Built,Result.Assembly,Result.Symbols,Delta.Metadata,Delta.Code,Delta.Symbols);}
         else{Reply(Built,Result.Assembly,Result.Symbols);}
         if(FewCores&&Request.Quick&&Result.Succeeded){Lent=Stopwatch.GetTimestamp();}
         // 急ぐ版は、動かすためだけのもの。検査と型の一覧は、相手が続けて頼む、急がない版で行う。
@@ -66,7 +66,7 @@ return 0;
 async Task<CompileRequest?> Next(){
     if(Asked.Count==0||Reading.IsCompleted){
         do{
-            if(await Reading is not { } Got){return null;}
+            if(await Reading is not {} Got){return null;}
             Asked.Add(Got);
             Reading=CompilerWire.Read<CompileRequest>(From);
         }while(Reading.IsCompleted);
@@ -87,7 +87,7 @@ async Task<GameCompileResult?> Compile(CompileRequest Request){
     var Work=Task.Run(()=>Server.Compile(Request,Yield.Token));
     while(!Request.Quick&&await Task.WhenAny(Work,Reading)==Reading&&!Work.IsCompleted){
         // 相手が閉じたら、作っても渡せない。
-        if(await Reading is not { } Got){
+        if(await Reading is not {} Got){
             Yield.Cancel();
             break;
         }

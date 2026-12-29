@@ -5,7 +5,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// <c>ParticleBurst</c>の放出と移動の計算（ADR-0078/M0105）。ECSに依存しないため、実行時のシステムとStudioのプレビューが同じ計算を使う。
 /// 固定小数点の論理座標で計算するので、同じ入力からは同じ結果になる。
 /// </summary>
-public static class ParticleSimulation {
+public static class ParticleSimulation{
     /// <summary>1回のバーストで放出する粒子数の上限。</summary>
     public const int MaxCount=256;
 
@@ -119,7 +119,7 @@ public readonly record struct ParticleFrame(int Tick,ParticleState[] Particles);
 public readonly record struct ParticleState(int Index,Logical.Vector3 Position,LogicalScalar Scale);
 
 /// <summary>小さな決定的ジェネレーター（xorshift32）。すべてのマシンで同じバーストを再現するため、システムの乱数生成器は使わない。</summary>
-public struct ParticleRandom(uint Seed) {
+public struct ParticleRandom(uint Seed){
     /// <summary>乱数の続き。保存に入るよう公開する。</summary>
     public uint State=InitialState(Seed);
     /// <summary>xorshift は状態0から抜け出せないため、シード0には固定の値を使う。</summary>
@@ -142,10 +142,10 @@ public struct ParticleRandom(uint Seed) {
     public Logical.Vector3 Direction(LogicalScalar Spread){
         LogicalScalar R;
         LogicalScalar F;
-        do {
+        do{
             R=this.Signed();
             F=this.Signed();
-        } while(R*R+F*F>LogicalScalar.One);
+        }while(R*R+F*F>LogicalScalar.One);
         var Lean=new Logical.Vector3(R*Spread,LogicalScalar.One,F*Spread);
         if(Lean.TryNormalize(out var Unit)){
             return Unit;

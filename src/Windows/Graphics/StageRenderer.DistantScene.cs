@@ -7,7 +7,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// 遠くの物（絵を貼った空の球など）の色を、空の光に入れる（<see cref="SkyLightSettings.CaptureDistanceMeters"/>）。カメラの位置から 5 方向を、
 /// 決めた距離より手前を切って描く。始めは全部の面を、そのあとは 1 フレームに 1 面ずつ撮り直す。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     private const int FirstDistantScenePass=FirstCapturePass+RenderSceneCapture.MaximumPerFrame;
     /// <summary>これより遠い物は、空の光に入れない（メートル）。</summary>
     private const float DistantSceneFarMeters=1e7f;
@@ -19,9 +19,9 @@ public sealed unsafe partial class StageRenderer {
     private void RecordDistantScene(){
         var Near=this.EnvironmentSettings.SkyLight?.CaptureDistanceMeters??0f;
         const int Size=StageAtmosphere.DistantSceneSize;
-        if(Near<=0f||Near>=DistantSceneFarMeters||this.PresentationMode!=RenderPresentationMode.Lit||this.Width<Size||this.Height<Size){ return; }
+        if(Near<=0f||Near>=DistantSceneFarMeters||this.PresentationMode!=RenderPresentationMode.Lit||this.Width<Size||this.Height<Size){return;}
         var Count=1;
-        if(!this.Atmosphere!.HasDistantScene){ (this.NextDistantFace,Count)=(0,StageAtmosphere.DistantSceneFaces); }
+        if(!this.Atmosphere!.HasDistantScene){(this.NextDistantFace,Count)=(0,StageAtmosphere.DistantSceneFaces);}
         for(var Index=0;Index<Count;Index++){
             this.RecordDistantFace(this.NextDistantFace,Near);
             this.NextDistantFace=(this.NextDistantFace+1)%StageAtmosphere.DistantSceneFaces;
@@ -31,7 +31,7 @@ public sealed unsafe partial class StageRenderer {
         var Eye=this.CurrentCameraPosition;
         var (Forward,Up)=DistantSceneDirections[Face];
         var Camera=RenderCamera.CreateFirstPerson(Eye);
-        if(!Camera.TrySetWorldOrientation(Forward,Up)){ return; }
+        if(!Camera.TrySetWorldOrientation(Forward,Up)){return;}
         var View=RenderViewSource.Perspective(Camera.GetView(),Eye,new RadialViewParameters(MathF.PI*0.5f,Near,DistantSceneFarMeters)).Resolve(1f);
         this.BeginCapture(View,FirstDistantScenePass+Face,StageAtmosphere.DistantSceneSize,StageAtmosphere.DistantSceneSize,out _,out _,out _);
         this.DrawObjects(-1,StagePipelines.Lit,Proxy:true,FartherThan:Near);

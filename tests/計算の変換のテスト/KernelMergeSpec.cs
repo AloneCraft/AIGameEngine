@@ -1,7 +1,7 @@
 namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>段をまとめることと、使わない値を外すことが、答えを変えないか。火花を実際に動かして比べる。</summary>
-public sealed class KernelMergeSpec {
+public sealed class KernelMergeSpec{
     private const int Rows=4096;
     private const int Steps=60;
     private static Comparison Sparks(KernelLanguage Language,KernelOptions?Options=null,int Count=Steps)=>
@@ -24,7 +24,7 @@ public sealed class KernelMergeSpec {
     [InlineData(KernelLanguage.Wgsl)]
     [InlineData(KernelLanguage.Glsl)]
     public void Merge(KernelLanguage Language){
-        var (Merged,Split)=(Sparks(Language),Sparks(Language,new(){ MergeStages=false }));
+        var (Merged,Split)=(Sparks(Language),Sparks(Language,new(){MergeStages=false}));
         Assert.Equal(["Renew+Forces+Move+Deposit","Crowd","Draw"],Merged.Program.Passes.Select(static Pass=>string.Join("+",Pass.Stages)));
         Assert.Equal(6,Split.Program.Passes.Length);
         Assert.Equal(Split.Gpu.Data,Merged.Gpu.Data);
@@ -38,7 +38,7 @@ public sealed class KernelMergeSpec {
     [InlineData(KernelLanguage.Wgsl)]
     [InlineData(KernelLanguage.Glsl)]
     public void RemoveUnused(KernelLanguage Language){
-        var (Small,Whole)=(Sparks(Language),Sparks(Language,new(){ RemoveUnused=false }));
+        var (Small,Whole)=(Sparks(Language),Sparks(Language,new(){RemoveUnused=false}));
         Assert.Equal<string>(["Trail"],Small.Program.DroppedFields);
         Assert.Equal((10,14),(Small.Program.Stride,Whole.Program.Stride));
         Assert.Equal(Whole.Gpu.Drawn,Small.Gpu.Drawn);

@@ -8,7 +8,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 値を変えると、すぐ作り直す。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Audio,10)]
-public struct SynthSource() {
+public struct SynthSource(){
     public SynthWave Wave=SynthWave.Sine;
     /// <summary>
     /// 鳴らす音の並び。空白で区切り、<c>C4</c>・<c>F#3</c>・<c>Bb5</c> のように書く。<c>-</c> は休み、<c>_</c> は前の音を伸ばす、<c>C4+E4+G4</c> は和音。
@@ -29,7 +29,7 @@ public struct SynthSource() {
     /// <summary>少しずらした音を重ねて厚くする（0～1）。</summary>
     public float Detune=0f;
 }
-public struct SynthSourceRuntime:IRuntimeComponent<SynthSource> {
+public struct SynthSourceRuntime:IRuntimeComponent<SynthSource>{
     internal SynthSource Built;
     internal string?Name;
 }
@@ -37,7 +37,7 @@ public struct SynthSourceRuntime:IRuntimeComponent<SynthSource> {
 /// 響きのある場所。耳がこの箱（Entity から見た大きさ）の中にあると、鳴る音に残響が付く。入れ子なら、いちばん強い所が効く。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Audio,11)]
-public struct ReverbZone() {
+public struct ReverbZone(){
     public float Width=10f;
     public float Height=5f;
     public float Length=10f;
@@ -55,7 +55,7 @@ internal readonly record struct ReverbSetting(float Seconds,float Damping,float 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioListenerSync))]
 [RunsBefore(typeof(AudioSourceSync))]
-public struct SynthBuild:ISystem {
+public struct SynthBuild:ISystem{
     public void Update(Entity Entity,in SynthSource Synth,ref SynthSourceRuntime Runtime,ref AudioSource Source,EngineHost Host){
         if(Runtime.Name is null||!Runtime.Built.Equals(Synth)){
             var Settings=new SynthSettings(Synth.Wave,Synth.Notes??"",Synth.NoteSeconds,Synth.Modulation,Synth.ModulationRatio,Synth.Attack,Synth.Decay,Synth.Sustain,Synth.Release,Synth.Cutoff,Synth.Detune,Source.Loop);
@@ -68,13 +68,13 @@ public struct SynthBuild:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioListenerSync))]
 [RunsBefore(typeof(AudioSourceSync))]
-public struct ReverbZoneCollect:ISystem {
+public struct ReverbZoneCollect:ISystem{
     public void Update(Entity Entity,in Transform Transform,in ReverbZone Zone,EngineHost Host,ref State State){
-        if(RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out var Frame)!=FixedTransformResolveStatus.Success||!Host.TryListenerFrom(in World,Frame,out var Ear)){ return; }
+        if(RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out var Frame)!=FixedTransformResolveStatus.Success||!Host.TryListenerFrom(in World,Frame,out var Ear)){return;}
         var Inside=MathF.Min(Zone.Width*0.5f-MathF.Abs(Ear.X),MathF.Min(Zone.Height*0.5f-MathF.Abs(Ear.Y),Zone.Length*0.5f-MathF.Abs(Ear.Z)));
-        if(!(Inside>0f)){ return; }
+        if(!(Inside>0f)){return;}
         var Amount=Math.Clamp(Zone.Amount,0f,1f);
-        if(Zone.Fade>0f){ Amount*=Math.Clamp(Inside/Zone.Fade,0f,1f); }
+        if(Zone.Fade>0f){Amount*=Math.Clamp(Inside/Zone.Fade,0f,1f);}
         Host.Sound.Offer(new(Math.Clamp(Zone.Seconds,0.1f,8f),Math.Clamp(Zone.Damping,0f,1f),Amount));
     }
 }

@@ -3,7 +3,7 @@ using System.Numerics;
 namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>GPU に送る頂点とインデックスを共有し、受影面の最近接交点をメッシュのローカル座標で求める。</summary>
-public sealed class PortableReceiverMesh {
+public sealed class PortableReceiverMesh{
     private const int LeafSize=16;
     private readonly float[] Vertices;
     private readonly short[]? Indices16;
@@ -93,7 +93,7 @@ public sealed class PortableReceiverMesh {
                 var E=Max*.5f-Min*.5f;
                 var Extent=Vector3.Abs(new Vector3(Pose.M11,Pose.M12,Pose.M13))*E.X
                     +Vector3.Abs(new Vector3(Pose.M21,Pose.M22,Pose.M23))*E.Y+Vector3.Abs(new Vector3(Pose.M31,Pose.M32,Pose.M33))*E.Z;
-                Min=Center-Extent; Max=Center+Extent;
+                Min=Center-Extent;Max=Center+Extent;
             }
             float Start=Near,End=Distance;
             if(!InSlab(Origin.X,Direction.X,Min.X,Max.X,ref Start,ref End)||

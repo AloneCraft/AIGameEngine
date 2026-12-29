@@ -1,8 +1,8 @@
 using AIGameEngine.Numerics;
 namespace AIGameEngine.Navigation.Cook;
 
-internal static partial class NavMeshBuilder {
-    private sealed partial class Build {
+internal static partial class NavMeshBuilder{
+    private sealed partial class Build{
         public void BuildCompactHeightfield(){
             this.CellStart=new int[this.Width*this.Depth];
             this.CellCount=new int[this.Width*this.Depth];
@@ -12,10 +12,10 @@ internal static partial class NavMeshBuilder {
             for(var Cell=0;Cell<this.Columns.Length;Cell++){
                 this.CellStart[Cell]=Floors.Count;
                 var Column=this.Columns[Cell];
-                if(Column is null){ continue; }
+                if(Column is null){continue;}
                 for(var Index=0;Index<Column.Count;Index++){
                     var Span=Column[Index];
-                    if(Span.Area==NoArea){ continue; }
+                    if(Span.Area==NoArea){continue;}
                     var Top=Index+1<Column.Count?Column[Index+1].Min:TopLimit;
                     Floors.Add(Span.Max);
                     Clearances.Add(Top-Span.Max);
@@ -35,7 +35,7 @@ internal static partial class NavMeshBuilder {
                         for(var Direction=0;Direction<4;Direction++){
                             var NeighbourX=X+DirectionX[Direction];
                             var NeighbourZ=Z+DirectionZ[Direction];
-                            if(NeighbourX<0||NeighbourZ<0||NeighbourX>=this.Width||NeighbourZ>=this.Depth){ continue; }
+                            if(NeighbourX<0||NeighbourZ<0||NeighbourX>=this.Width||NeighbourZ>=this.Depth){continue;}
                             var NeighbourCell=NeighbourX+NeighbourZ*this.Width;
                             for(var Other=this.CellStart[NeighbourCell];Other<this.CellStart[NeighbourCell]+this.CellCount[NeighbourCell];Other++){
                                 var Bottom=Math.Max(this.SpanY[Index],this.SpanY[Other]);
@@ -56,7 +56,7 @@ internal static partial class NavMeshBuilder {
         /// 縁の span 自身も外れる。
         /// </summary>
         public void Erode(){
-            if(this.WalkableRadius<=0){ return; }
+            if(this.WalkableRadius<=0){return;}
             var Count=this.SpanY.Length;
             var Distance=new int[Count];
             Array.Fill(Distance,255);
@@ -68,9 +68,9 @@ internal static partial class NavMeshBuilder {
                 var Neighbours=0;
                 for(var Direction=0;Direction<4;Direction++){
                     var Other=this.SpanConnection[Index*4+Direction];
-                    if(Other>=0&&this.SpanArea[Other]!=NoArea){ Neighbours++; }
+                    if(Other>=0&&this.SpanArea[Other]!=NoArea){Neighbours++;}
                 }
-                if(Neighbours!=4){ Distance[Index]=0; }
+                if(Neighbours!=4){Distance[Index]=0;}
             }
             for(var Z=0;Z<this.Depth;Z++){
                 for(var X=0;X<this.Width;X++){
@@ -92,16 +92,16 @@ internal static partial class NavMeshBuilder {
             }
             var Threshold=this.WalkableRadius*2;
             for(var Index=0;Index<Count;Index++){
-                if(Distance[Index]<Threshold){ this.SpanArea[Index]=NoArea; }
+                if(Distance[Index]<Threshold){this.SpanArea[Index]=NoArea;}
             }
         }
         /// <summary>方向<paramref name="Direction"/>の隣(+2)と、その隣の<paramref name="DiagonalDirection"/>の隣(+3)から、距離を縮める。</summary>
         private void Relax(int[]Distance,int Index,int Direction,int DiagonalDirection){
             var Other=this.SpanConnection[Index*4+Direction];
-            if(Other<0){ return; }
+            if(Other<0){return;}
             Distance[Index]=Math.Min(Distance[Index],Math.Min(Distance[Other]+2,255));
             var Diagonal=this.SpanConnection[Other*4+DiagonalDirection];
-            if(Diagonal>=0){ Distance[Index]=Math.Min(Distance[Index],Math.Min(Distance[Diagonal]+3,255)); }
+            if(Diagonal>=0){Distance[Index]=Math.Min(Distance[Index],Math.Min(Distance[Diagonal]+3,255));}
         }
         // ---- 5. 多角形 ----
         public List<NavPolygon>BuildPolygons(){
@@ -112,21 +112,21 @@ internal static partial class NavMeshBuilder {
                 for(var X=0;X<this.Width;X++){
                     var Cell=X+Z*this.Width;
                     for(var Index=this.CellStart[Cell];Index<this.CellStart[Cell]+this.CellCount[Cell];Index++){
-                        if(this.SpanArea[Index]==NoArea||this.PolygonOfSpan[Index]>=0){ continue; }
+                        if(this.SpanArea[Index]==NoArea||this.PolygonOfSpan[Index]>=0){continue;}
                         var Floor=this.SpanY[Index];
                         // まず +R へ、同じ高さの未割り当ての span が続く限り伸ばし、次に +F へ、その幅ぜんぶで続く限り伸ばす。
                         var EndX=X;
-                        while(EndX+1<this.Width&&this.FindFree(EndX+1,Z,Floor)>=0){ EndX++; }
+                        while(EndX+1<this.Width&&this.FindFree(EndX+1,Z,Floor)>=0){EndX++;}
                         var EndZ=Z;
                         while(EndZ+1<this.Depth){
                             var All=true;
-                            for(var Column=X;Column<=EndX&&All;Column++){ All=this.FindFree(Column,EndZ+1,Floor)>=0; }
-                            if(!All){ break; }
+                            for(var Column=X;Column<=EndX&&All;Column++){All=this.FindFree(Column,EndZ+1,Floor)>=0;}
+                            if(!All){break;}
                             EndZ++;
                         }
                         var Polygon=Polygons.Count;
                         for(var Row=Z;Row<=EndZ;Row++){
-                            for(var Column=X;Column<=EndX;Column++){ this.PolygonOfSpan[this.FindFree(Column,Row,Floor)]=Polygon; }
+                            for(var Column=X;Column<=EndX;Column++){this.PolygonOfSpan[this.FindFree(Column,Row,Floor)]=Polygon;}
                         }
                         Polygons.Add(new NavPolygon(X,Z,EndX+1,EndZ+1,Floor));
                     }
@@ -139,14 +139,14 @@ internal static partial class NavMeshBuilder {
         private int FindFree(int X,int Z,int Floor){
             var Cell=X+Z*this.Width;
             for(var Index=this.CellStart[Cell];Index<this.CellStart[Cell]+this.CellCount[Cell];Index++){
-                if(this.SpanY[Index]==Floor&&this.SpanArea[Index]!=NoArea&&this.PolygonOfSpan[Index]<0){ return Index; }
+                if(this.SpanY[Index]==Floor&&this.SpanArea[Index]!=NoArea&&this.PolygonOfSpan[Index]<0){return Index;}
             }
             return -1;
         }
         private int SpanOf(int X,int Z,int Polygon){
             var Cell=X+Z*this.Width;
             for(var Index=this.CellStart[Cell];Index<this.CellStart[Cell]+this.CellCount[Cell];Index++){
-                if(this.PolygonOfSpan[Index]==Polygon){ return Index; }
+                if(this.PolygonOfSpan[Index]==Polygon){return Index;}
             }
             return -1;
         }
@@ -162,8 +162,8 @@ internal static partial class NavMeshBuilder {
                 var RunStart=0;
                 for(var Z=Polygon.MinZ;Z<=Polygon.MaxZ;Z++){
                     var Next=Z<Polygon.MaxZ?this.NeighbourPolygon(Polygon.MaxX-1,Z,Index,2,Polygons,Polygon.MaxX,true):-1;
-                    if(Next==Run&&Next>=0){ continue; }
-                    if(Run>=0){ Portals.Add(new NavPortal(Index,Run,Polygon.MaxX,RunStart,Polygon.MaxX,Z)); }
+                    if(Next==Run&&Next>=0){continue;}
+                    if(Run>=0){Portals.Add(new NavPortal(Index,Run,Polygon.MaxX,RunStart,Polygon.MaxX,Z));}
                     Run=Next;
                     RunStart=Z;
                 }
@@ -171,8 +171,8 @@ internal static partial class NavMeshBuilder {
                 RunStart=0;
                 for(var X=Polygon.MinX;X<=Polygon.MaxX;X++){
                     var Next=X<Polygon.MaxX?this.NeighbourPolygon(X,Polygon.MaxZ-1,Index,1,Polygons,Polygon.MaxZ,false):-1;
-                    if(Next==Run&&Next>=0){ continue; }
-                    if(Run>=0){ Portals.Add(new NavPortal(Index,Run,RunStart,Polygon.MaxZ,X,Polygon.MaxZ)); }
+                    if(Next==Run&&Next>=0){continue;}
+                    if(Run>=0){Portals.Add(new NavPortal(Index,Run,RunStart,Polygon.MaxZ,X,Polygon.MaxZ));}
                     Run=Next;
                     RunStart=X;
                 }
@@ -185,11 +185,11 @@ internal static partial class NavMeshBuilder {
         /// </summary>
         private int NeighbourPolygon(int X,int Z,int Polygon,int Direction,List<NavPolygon>Polygons,int BorderLine,bool Right){
             var Span=this.SpanOf(X,Z,Polygon);
-            if(Span<0){ return -1; }
+            if(Span<0){return -1;}
             var Other=this.SpanConnection[Span*4+Direction];
-            if(Other<0){ return -1; }
+            if(Other<0){return -1;}
             var Found=this.PolygonOfSpan[Other];
-            if(Found<0||Found==Polygon){ return -1; }
+            if(Found<0||Found==Polygon){return -1;}
             var Rectangle=Polygons[Found];
             return (Right?Rectangle.MinX:Rectangle.MinZ)==BorderLine?Found:-1;
         }

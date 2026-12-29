@@ -17,7 +17,7 @@ internal sealed record IconPart(int From,Func<double,IconPose> Move,double Cente
 /// アイコンの種類ごとの動き。形が表す物に合わせて動かす。どれも 0 秒で元の形から滑らかに始まる。
 /// 番号は <see cref="UiIcons.Paths"/> の線を M で区切った順番。
 /// </summary>
-internal static class UiIconMotion {
+internal static class UiIconMotion{
     private static readonly IconPart[] Pulse=[new(0,Now=>IconPose.Grow(1+.18*UiMotion.Wave(Now,1.6)))];
     // 立体は、縦の軸で向きを変えて見せる。
     private static readonly IconPart[] Solid=[new(0,Now=>new(1-.4*UiMotion.Wave(Now,1.8),1))];

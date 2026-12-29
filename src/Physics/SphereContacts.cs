@@ -2,7 +2,7 @@ using AIGameEngine.Numerics;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public enum SphereContactStatus : byte {
+public enum SphereContactStatus:byte{
     Separated,
     Touching,
     Overlapping,
@@ -11,9 +11,9 @@ public enum SphereContactStatus : byte {
     InsufficientPrecision,
 }
 
-public enum SphereContactArithmetic : byte { Storage,WideFixed }
+public enum SphereContactArithmetic:byte{Storage,WideFixed}
 
-public static partial class Physics<T> where T:unmanaged {
+public static partial class Physics<T> where T:unmanaged{
     public readonly record struct SphereCollider(T Radius);
 
     /// <summary>接触面の中点と、第1球から第2球を向く法線。</summary>
@@ -30,7 +30,7 @@ public static partial class Physics<T> where T:unmanaged {
     public static SphereContactStatus EvaluateSpheres<TMath>(
         in Space<T>.Position FirstCenter,in SphereCollider First,
         in Space<T>.Position SecondCenter,in SphereCollider Second,out Contact Result,out SphereContactArithmetic Arithmetic)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         Arithmetic=SphereContactArithmetic.Storage;
         var Zero=TMath.Zero;
@@ -67,11 +67,11 @@ public static partial class Physics<T> where T:unmanaged {
         return Ordering==0?SphereContactStatus.Touching:SphereContactStatus.Overlapping;
     }
 
-    private static class FixedComparison<TMath> where TMath:struct,IScalarMath<T> {
+    private static class FixedComparison<TMath> where TMath:struct,IScalarMath<T>{
         internal static readonly T Quantum=TMath.TryCreateFixedInteger(WideFixedInteger.One,out var Unit)?Unit:default;
     }
 
-    private static bool NeedsWideComparison<TMath>(T Distance,T Gap,T Small) where TMath:struct,IScalarMath<T> {
+    private static bool NeedsWideComparison<TMath>(T Distance,T Gap,T Small) where TMath:struct,IScalarMath<T>{
         if(TMath.FixedFractionBits<0){return false;}
         var Quantum=FixedComparison<TMath>.Quantum;
         var Magnitude=Max<TMath>(Distance,TMath.One);
@@ -84,7 +84,7 @@ public static partial class Physics<T> where T:unmanaged {
 
     private static SphereContactStatus EvaluateWideSpheres<TMath>(in Space<T>.Position First,in SphereCollider FirstShape,
         in Space<T>.Position Second,in SphereCollider SecondShape,out Contact Result,out SphereContactArithmetic Arithmetic)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         Arithmetic=SphereContactArithmetic.Storage;
         var Fraction=TMath.FixedFractionBits;
@@ -129,7 +129,7 @@ public static partial class Physics<T> where T:unmanaged {
     }
 
     private static bool TryWideContactAxis<TMath>(WideFixedInteger Center,WideFixedInteger Delta,WideFixedInteger RadiusDifference,
-        WideFixedInteger Root,int Fraction,int GuardBits,out T Position,out T Direction) where TMath:struct,IScalarMath<T> {
+        WideFixedInteger Root,int Fraction,int GuardBits,out T Position,out T Direction) where TMath:struct,IScalarMath<T>{
         Direction=default;
         var WideDirection=WideFixedInteger.Divide(Delta,Root,2*GuardBits);
         // 点は中心間の中点 + (半径差 / 2) × 法線。
@@ -140,7 +140,7 @@ public static partial class Physics<T> where T:unmanaged {
     }
 
     private static bool IsContactIndeterminate<TMath>(in Space<T>.Position First,in Space<T>.Position Second,
-        in Space<T>.Vector3 Normal,T Distance,T Large,T Small,T Gap) where TMath:struct,IScalarMath<T> {
+        in Space<T>.Vector3 Normal,T Distance,T Large,T Small,T Gap) where TMath:struct,IScalarMath<T>{
         var DistanceSpacing=TMath.SpacingAt(Distance);
         if(TMath.Compare(DistanceSpacing,TMath.Zero)==0){return false;}
 
@@ -154,7 +154,7 @@ public static partial class Physics<T> where T:unmanaged {
             &&TMath.Compare(FromBoundary,Lower)>=0&&TMath.Compare(FromBoundary,Spacing)<=0;
     }
 
-    private static T ProjectedSpacing<TMath>(T First,T Second,T Direction) where TMath:struct,IScalarMath<T> {
+    private static T ProjectedSpacing<TMath>(T First,T Second,T Direction) where TMath:struct,IScalarMath<T>{
         var Spacing=Max<TMath>(TMath.SpacingAt(First),TMath.SpacingAt(Second));
         if(TMath.Compare(Direction,TMath.Zero)<0&&!TMath.TrySubtract(TMath.Zero,Direction,out Direction)){return Spacing;}
         return TMath.TryMultiply(Spacing,Direction,out var Projected)?Projected:Spacing;
@@ -167,7 +167,7 @@ public static partial class Physics<T> where T:unmanaged {
 
     private static bool TryContact<TMath>(
         in Space<T>.Position Center,T Radius,Space<T>.Vector3 Normal,T Distance,T Penetration,out Contact Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         var Zero=TMath.Zero;
         var One=TMath.One;
@@ -181,7 +181,7 @@ public static partial class Physics<T> where T:unmanaged {
         return true;
     }
 
-    private static bool TryOffset<TMath>(T Center,T Normal,T Offset,out T Point) where TMath:struct,IScalarMath<T> {
+    private static bool TryOffset<TMath>(T Center,T Normal,T Offset,out T Point) where TMath:struct,IScalarMath<T>{
         Point=default;
         return TMath.TryMultiply(Normal,Offset,out var Shift)&&TMath.TryAdd(Center,Shift,out Point);
     }

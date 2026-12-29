@@ -8,7 +8,7 @@ using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Runtime.Browser;
 
 /// <summary>Browser 実行環境向けのプラットフォーム実装を自動登録する初期化子。</summary>
-public static class BrowserRuntimeBootstrap {
+public static class BrowserRuntimeBootstrap{
     // プラットフォーム層モジュールロード時に Browser バックエンドを RuntimePlatformRegistry へ自動登録する。
 #pragma warning disable CA2255
     [ModuleInitializer]
@@ -19,8 +19,8 @@ public static class BrowserRuntimeBootstrap {
 }
 
 /// <summary>WebGPU / WebAudio 向けの Browser ポータブルプラットフォーム実装。</summary>
-public sealed class BrowserRuntimePlatform:IRuntimePlatform {
-    public static BrowserRuntimePlatform Instance { get; }=new();
+public sealed class BrowserRuntimePlatform:IRuntimePlatform{
+    public static BrowserRuntimePlatform Instance{get;}=new();
     private BrowserRuntimePlatform(){}
 
     public string PlatformName=>"Browser";
@@ -39,7 +39,7 @@ public sealed class BrowserRuntimePlatform:IRuntimePlatform {
     private static IAudioOutput CreateBrowserAudio()=>new BrowserGameAudio();
 
     public IAudioOutput CreateAudioOutput(){
-        if(OperatingSystem.IsBrowser()){ return CreateBrowserAudio(); }
+        if(OperatingSystem.IsBrowser()){return CreateBrowserAudio();}
         return new SilentAudioOutput();
     }
 

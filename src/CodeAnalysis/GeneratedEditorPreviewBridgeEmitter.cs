@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace AIGameEngine.CodeAnalysis;
 
-internal static class GeneratedEditorPreviewBridgeEmitter {
+internal static class GeneratedEditorPreviewBridgeEmitter{
     private const string HintName="GameSystem.EditorPreviewBridge.g.cs";
     internal static void Emit(SourceProductionContext Context,IReadOnlyList<SceneEmitModel> Scenes,GameSystemRegistry Registry){
         if(Scenes.Count==0){
@@ -62,7 +62,7 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         }
         Lines.Add("            default:");
         Lines.Add("                if (SceneName is null) {");
-        if(OrderedScenes.FirstOrDefault() is { } DefaultScene){
+        if(OrderedScenes.FirstOrDefault() is {} DefaultScene){
             Lines.Add($"                    {PreviewWorldExpression}.InstantiateScene<global::{DefaultScene.ClassFullyQualifiedName}>(); Matched = true; break;");
         }
         Lines.Add("                }");
@@ -70,20 +70,20 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("        }");
         if(HasEngineHost){
             Lines.Add("        if (!Matched) { PreviewEngineHost.Dispose(); PreviewEngineHost = null; return false; }");
-        } else {
+        }else{
             Lines.Add("        if (!Matched) return false;");
         }
         if(HasEngineHost){
             Lines.Add("        PreviewState.Enabled = true;");
             Lines.Add("        PreviewState.ExecutionMode = global::AIGameEngine.Entities.EngineExecutionMode.EditorPreview;");
-        } else {
+        }else{
             Lines.Add("        PreviewState = new global::AIGameEngine.Entities.State(PreviewWorld) { Enabled = true, ExecutionMode = global::AIGameEngine.Entities.EngineExecutionMode.EditorPreview };");
         }
         if(HasEditorSystems){
             Lines.Add($"        GeneratedGameLoop.RunEditorFrame(ref PreviewState, ref PreviewSystems{HostArgument});");
-        } else {
+        }else{
             Lines.Add("        PreviewState.World.PlaybackStructuralChanges(ref PreviewState);");
-            if(HasSpatialIndex){ Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();"); }
+            if(HasSpatialIndex){Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();");}
         }
         if(HasSpatialIndex){
             // M0096：render server は view world も保持し、debug overlay はこの world を表示します。
@@ -107,8 +107,8 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("        if (!Initialized || !PreviewState.Enabled) return;");
         if(HasEditorSystems){
             Lines.Add($"        GeneratedGameLoop.RunEditorFrame(ref PreviewState, ref PreviewSystems{HostArgument});");
-        } else {
-            if(HasSpatialIndex){ Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();"); }
+        }else{
+            if(HasSpatialIndex){Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();");}
         }
         Lines.Add("    }");
         if(HasRealtimeSystems){
@@ -116,7 +116,7 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
             Lines.Add("        if (!Initialized || !PreviewState.Enabled) return;");
             Lines.Add($"        GeneratedGameLoop.RunEditorRealtimeFrame(ref PreviewState, ref PreviewSystems{HostArgument});");
             Lines.Add("    }");
-        } else {
+        }else{
             Lines.Add("    internal static void TickRealtime() { }");
         }
         if(HasEngineHost){

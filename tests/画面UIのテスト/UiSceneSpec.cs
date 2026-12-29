@@ -67,7 +67,7 @@ public sealed class UiSceneSpec{
         Assert.Equal(Without.Settle(default),At);
         var Layouts=new[]{With,Without}.Select(Menu=>UiMenuLayout.Create(Menu,At,UiShapeSamples.Wide,UiMenuSamples.Measure)).ToArray();
         for(var X=5f;X<400f;X+=10f){
-            for(var Y=5f;Y<400f;Y+=10f){ Assert.Equal(Layouts[1].HitAt(new(X,Y)).Box?.Node?.Key,Layouts[0].HitAt(new(X,Y)).Box?.Node?.Key); }
+            for(var Y=5f;Y<400f;Y+=10f){Assert.Equal(Layouts[1].HitAt(new(X,Y)).Box?.Node?.Key,Layouts[0].HitAt(new(X,Y)).Box?.Node?.Key);}
         }
         Assert.Equal(Still(Without).Count+1,Still(With).Count);
     }
@@ -124,7 +124,7 @@ public sealed class UiSceneSpec{
         for(var Index=0;Index<16;Index++){
             Rig.Frame();
             var Draw=Rig.Draws.Where(static Draw=>Draw.Part=="柄").ToArray();
-            if(Draw.Length==0){ Opening.Add((float.NaN,float.NaN));continue; }
+            if(Draw.Length==0){Opening.Add((float.NaN,float.NaN));continue;}
             Opening.Add((Draw[0].Clips![0][0].X,PlaceOf(Draw[0]).X));
         }
         // 最初の 1 枚は、まだ出ていない姿なので描かない。
@@ -144,7 +144,7 @@ public sealed class UiSceneSpec{
             Assert.True(Closing.Count<30);
         }
         Assert.InRange(Closing.Count,11,12);
-        for(var Index=1;Index<Closing.Count;Index++){ Near(75f,Closing[Index]-Closing[Index-1],0.5f); }
+        for(var Index=1;Index<Closing.Count;Index++){Near(75f,Closing[Index]-Closing[Index-1],0.5f);}
         Assert.Empty(Rig.Draws);
     }
     [Fact,Trait("Category","Unit")]
@@ -155,16 +155,16 @@ public sealed class UiSceneSpec{
             void Step(){
                 Rig.Frame();
                 var Now=700f;
-                foreach(var Draw in Rig.Draws.Where(static Draw=>Draw.Part=="形")){ Now=PlaceOf(Draw).X; }
+                foreach(var Draw in Rig.Draws.Where(static Draw=>Draw.Part=="形")){Now=PlaceOf(Draw).X;}
                 // 一番速い所は、平均の 2 倍。
-                if(Before is { }Last){ Assert.InRange(MathF.Abs(Now-Last),0f,600f/18f*2f+0.5f); }
+                if(Before is {}Last){Assert.InRange(MathF.Abs(Now-Last),0f,600f/18f*2f+0.5f);}
                 Before=Now;
             }
-            for(var Index=0;Index<Turn;Index++){ Step(); }
+            for(var Index=0;Index<Turn;Index++){Step();}
             Rig.Motion.Close();
-            for(var Index=0;Index<Turn/2;Index++){ Step(); }
+            for(var Index=0;Index<Turn/2;Index++){Step();}
             Rig.Motion.Open();
-            for(var Index=0;Index<30;Index++){ Step(); }
+            for(var Index=0;Index<30;Index++){Step();}
             Near(100f,Before);
         }
     }
@@ -208,7 +208,7 @@ public sealed class UiSceneSpec{
             foreach(var Now in new[]{UiMotionRig.Submit,UiMotionRig.Cancel,UiMotionRig.Submit}){
                 for(var Index=0;Index<=Turn;Index++){
                     var Used=default(UiMenuInput);
-                    if(Index==0){ Used=Now; }
+                    if(Index==0){Used=Now;}
                     Rig.Frame(Used);
                     Assert.InRange(MathF.Abs(Of(Rig).X-Before),0f,300f/12f+0.1f);
                     Before=Of(Rig).X;

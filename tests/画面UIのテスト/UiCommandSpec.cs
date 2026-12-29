@@ -42,7 +42,7 @@ public partial class UiCommandSpec{
             Assert.True(Blocks.Length>=9);
             foreach(var(Block,Index)in Blocks.Select((Block,Index)=>(Block,Index))){
                 var Extension=".cgeuitheme";
-                if(Block.Contains("\"cge-ui/1\"")){ Extension=".cgeui"; }
+                if(Block.Contains("\"cge-ui/1\"")){Extension=".cgeui";}
                 var File=Path.Combine(Folder.FullName,Index+Extension);
                 System.IO.File.WriteAllText(File,Block);
                 Assert.Empty(Check(File).Problems);
@@ -54,7 +54,7 @@ public partial class UiCommandSpec{
 
     public static TheoryData<string>Mistakes(){
         var Result=new TheoryData<string>();
-        foreach(var Case in Answers()){ Result.Add((string)Case!["files"]![0]!); }
+        foreach(var Case in Answers()){Result.Add((string)Case!["files"]![0]!);}
         return Result;
     }
     private static JsonArray Answers()=>JsonNode.Parse(Samples.Text(Path.Combine("間違い","答え.json")))!.AsArray();
@@ -74,7 +74,7 @@ public partial class UiCommandSpec{
         }
         Assert.All(Problems,Problem=>Assert.NotEqual("",Problem.Fix));
         var ExpectedExit=0;
-        if(Problems.Any(Problem=>Problem.Severity=="Error")){ ExpectedExit=1; }
+        if(Problems.Any(Problem=>Problem.Severity=="Error")){ExpectedExit=1;}
         Assert.Equal(ExpectedExit,Exit);
     }
 

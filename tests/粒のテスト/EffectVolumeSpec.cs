@@ -6,16 +6,16 @@ using AIGameEngine.Kernels;
 namespace AIGameEngine.Effects.Tests;
 
 /// <summary>効果が持つ立体の格子。</summary>
-public sealed class EffectVolumeSpec {
+public sealed class EffectVolumeSpec{
     public static TheoryData<KernelLanguage>Languages=>[KernelLanguage.Hlsl,KernelLanguage.Wgsl,KernelLanguage.Glsl];
-    private static Transform At(float X,float Y,float Z)=>new(){ Position=new(X,Y,Z) };
+    private static Transform At(float X,float Y,float Z)=>new(){Position=new(X,Y,Z)};
     private static EffectWork Only(List<EffectWork>Works)=>Assert.Single(Works);
 
     /// <summary>目の値の、語の数と、1 刻みに入れ替わる回数。</summary>
     private static readonly (int Words,int Swaps)[]CupValues=[(2,1),(1,5),(1,5)];
-    private sealed class CpuSteam:CpuParticles<Steam.Drop> {
-        internal required Steam Effect { get; init; }
-        internal CpuVolume<Steam.Cup>?Volume { get; set; }
+    private sealed class CpuSteam:CpuParticles<Steam.Drop>{
+        internal required Steam Effect{get;init;}
+        internal CpuVolume<Steam.Cup>?Volume{get;set;}
         /// <summary>箱がまだなければ、どの値も 0 の格子を読む。</summary>
         private EffectVolume<Steam.Cup>Around=>(this.Volume??new(EffectBox.Of(this.Origin,this.Effect.Size,this.Effect.Resolution,512)!.Value)).Around;
         protected override ref float AgeOf(ref Steam.Drop Value)=>ref Value.Age;
@@ -23,10 +23,10 @@ public sealed class EffectVolumeSpec {
         protected override void Update(ref Steam.Drop Value,ref EffectRandom Random)=>Steam.Feel(ref Value,this.Around,this.Effect,this.Frame);
         protected override void Finish(List<(uint Serial,Steam.Drop Value)>Particles){
             var Volume=this.Volume??=new(EffectBox.Of(this.Origin,this.Effect.Size,this.Effect.Resolution,512)!.Value);
-            Volume.Box=Volume.Box with{ Moved=this.Origin-Volume.Box.Center,Center=this.Origin };
+            Volume.Box=Volume.Box with{Moved=this.Origin-Volume.Box.Center,Center=this.Origin};
             var Around=Volume.Around;
-            foreach(ref var Cell in Volume.Cells.AsSpan()){ (Cell.Crowd,Cell.Sum)=(0,0u); }
-            foreach(var (Serial,Value) in Particles){ Steam.Pour(Value,ref Around,Serial); }
+            foreach(ref var Cell in Volume.Cells.AsSpan()){(Cell.Crowd,Cell.Sum)=(0,0u);}
+            foreach(var (Serial,Value) in Particles){Steam.Pour(Value,ref Around,Serial);}
             var Frame=this.Frame;
             Volume.Run((ref Steam.Cup Cell,in EffectVolume<Steam.Cup>Before,in EffectCell Here)=>Steam.Gather(ref Cell,Before,Here,Frame));
             Volume.Run(Steam.Blur,4);
@@ -38,7 +38,7 @@ public sealed class EffectVolumeSpec {
             }
         }
         protected override void Bear(){
-            if(this.Tick==1u){ this.Add(this.Effect.Drops,(ref Steam.Drop Value,ref EffectRandom Random,uint _)=>Steam.Fall(ref Value,this.Frame,ref Random)); }
+            if(this.Tick==1u){this.Add(this.Effect.Drops,(ref Steam.Drop Value,ref EffectRandom Random,uint _)=>Steam.Fall(ref Value,this.Frame,ref Random));}
         }
     }
     private static void AssertNear(IEnumerable<float>Wanted,IEnumerable<float>Found,float Tolerance,string Name){
@@ -61,7 +61,7 @@ public sealed class EffectVolumeSpec {
         }
         {
             //上限を超える箱は粗くし、細長い箱も上限に収める。大きさのない箱は作らない
-            foreach(var Size in new Vector3[]{ new(3f,5f,3f),new(100f,0.1f,0.1f),new(1f,1f,1f),new(50f,50f,0.01f) }){
+            foreach(var Size in new Vector3[]{new(3f,5f,3f),new(100f,0.1f,0.1f),new(1f,1f,1f),new(50f,50f,0.01f)}){
                 var Box=EffectBox.Of(Vector3.Zero,Size,1000,20_000)!.Value;
                 Assert.InRange(Box.Count,64,20_000);
                 Assert.True(Vector3.Distance(Box.Size,Size)<Size.Length()*1e-5f);
@@ -74,7 +74,7 @@ public sealed class EffectVolumeSpec {
     [Fact]public void Read(){
         //CPU の側の読み方。番号と場所のどちらでも、箱の外は端の値になる
         var Box=EffectBox.Of(new(1f,2f,3f),new(4f,4f,4f),4,64)!.Value;
-        var Around=new EffectVolume<Steam.Cup>(Box,[..Enumerable.Range(0,64).Select(Index=>new Steam.Cup{ Crowd=Index,Level=Index%4 })]);
+        var Around=new EffectVolume<Steam.Cup>(Box,[..Enumerable.Range(0,64).Select(Index=>new Steam.Cup{Crowd=Index,Level=Index%4})]);
         Assert.Equal((21,3,60),(Around[1,1,1].Crowd,Around[9,-1,0].Crowd,Around[-5,9,9].Crowd));
         Assert.Equal((1.25f,0),(Around.At(new(0.75f,2f,3f)).Level,Around.At(new(0.75f,2f,3f)).Crowd));
         Assert.Equal((0f,3f),(Around.At(new(-50f,0f,0f)).Level,Around.At(new(50f,0f,0f)).Level));
@@ -86,10 +86,10 @@ public sealed class EffectVolumeSpec {
 
     [Theory,MemberData(nameof(Languages))]public void Advance(KernelLanguage Language){
         //粒が足し、格子の段が隣を読んで書き、くり返し、粒が読む。どの段でも、GPU の目と粒が CPU と同じ
-        var Steam=new Steam{ Seed=31u };
+        var Steam=new Steam{Seed=31u};
         var Stage=new Stage();
         var Entity=Stage.Add(At(0f,0f,0f),Steam);
-        var Cpu=new CpuSteam{ Seed=31u,Effect=Steam };
+        var Cpu=new CpuSteam{Seed=31u,Effect=Steam};
         using var Gpu=EffectGpu.Start(SteamEffect.Program,Language);
         for(var Tick=1;Tick<=13;Tick++){
             //途中で物が動いても、CPU と同じ場所を読む
@@ -100,11 +100,11 @@ public sealed class EffectVolumeSpec {
             var Work=Only(Stage.Frame());
             Gpu.Advance(Work);
             Cpu.Advance();
-            if(Tick is not(1 or 2 or 5 or 6 or 12 or 13)){ continue; }
+            if(Tick is not(1 or 2 or 5 or 6 or 12 or 13)){continue;}
             var Cells=Cpu.Volume!.Cells;
             Assert.Equal(Cells.Select(static Cell=>Cell.Crowd),VolumeGpu.Sums(Gpu,Work,0,0));
             Assert.Equal(Cells.Select(static Cell=>(int)Cell.Sum),VolumeGpu.Sums(Gpu,Work,0,1));
-            AssertNear(Cells.SelectMany(static Cell=>new[]{ Cell.Pair.X,Cell.Pair.Y }),VolumeGpu.Real(Gpu,Work,0,CupValues,0,Tick),1e-5f,"Pair");
+            AssertNear(Cells.SelectMany(static Cell=>new[]{Cell.Pair.X,Cell.Pair.Y}),VolumeGpu.Real(Gpu,Work,0,CupValues,0,Tick),1e-5f,"Pair");
             AssertNear(Cells.Select(static Cell=>Cell.Level),VolumeGpu.Real(Gpu,Work,0,CupValues,1,Tick),2e-4f,"Level");
             AssertNear(Cells.Select(static Cell=>Cell.Turns),VolumeGpu.Real(Gpu,Work,0,CupValues,2,Tick),0f,"Turns");
             // 粒が生まれるのは最初の刻みの終わりなので、足し始めるのは 2 つめの刻みからになる。
@@ -117,7 +117,7 @@ public sealed class EffectVolumeSpec {
             Assert.Equal(Wanted.Length,Drops.Length);
             Assert.Equal(Wanted.Select(static Item=>(Item.Crowd,Item.Inside)),Drops.Select(static Item=>(Item.Crowd,Item.Inside)));
             AssertNear(Wanted.Select(static Item=>Item.Felt),Drops.Select(static Item=>Item.Felt),2e-4f,"Felt");
-            if(Tick>1){ Assert.Contains(Wanted,static Item=>Item.Inside==0); }
+            if(Tick>1){Assert.Contains(Wanted,static Item=>Item.Inside==0);}
             //描く煙
             var Fog=VolumeGpu.Fog(Gpu,Work);
             var Shown=Cpu.Volume.Show(static (in Steam.Cup Cell,in EffectVolume<Steam.Cup>_,in EffectCell Here)=>Steam.Shown(Cell,Here));
@@ -131,19 +131,19 @@ public sealed class EffectVolumeSpec {
         //箱は、決まった数まで割り当てる。どの箱も、1 つだけ置いたときと同じになる
         var Stage=new Stage();
         var Placed=Enumerable.Range(0,5).Select(Index=>{
-            var Steam=new Steam{ Seed=50u+(uint)Index,Resolution=8-Index,Drops=20+Index };
+            var Steam=new Steam{Seed=50u+(uint)Index,Resolution=8-Index,Drops=20+Index};
             return (Steam,Entity:Stage.Add(At(Index*10f,Index,0f),Steam));
         }).ToArray();
         using var Gpu=EffectGpu.Start(SteamEffect.Program,Language);
         EffectWork Work=null!;
         void Run(int Ticks){
-            for(var Tick=0;Tick<Ticks;Tick++){ Gpu.Advance(Work=Only(Stage.Frame())); }
+            for(var Tick=0;Tick<Ticks;Tick++){Gpu.Advance(Work=Only(Stage.Frame()));}
         }
         // 目の数は置いた物ごとに違うので、箱の持ち主が分かる。
         int SlotOf(int Which)=>Work.Ticks[^1].Boxes.Single(Item=>Item.CountR==8-Which).Slot;
         void AssertAlone(int Which,int Ticks){
-            var Cpu=new CpuSteam{ Seed=Placed[Which].Steam.Seed,Effect=Placed[Which].Steam };
-            for(var Tick=0;Tick<Ticks;Tick++){ Cpu.Advance(); }
+            var Cpu=new CpuSteam{Seed=Placed[Which].Steam.Seed,Effect=Placed[Which].Steam};
+            for(var Tick=0;Tick<Ticks;Tick++){Cpu.Advance();}
             AssertNear(Cpu.Volume!.Cells.Select(static Cell=>Cell.Level),VolumeGpu.Real(Gpu,Work,SlotOf(Which),CupValues,1,Ticks),2e-4f,$"置いた物 {Which} の Level");
         }
         int[]Owners()=>[..Work.Ticks[^1].Boxes.Select(static Box=>8-Box.CountR).Order()];
@@ -151,7 +151,7 @@ public sealed class EffectVolumeSpec {
         Assert.Equal([0,1,2],Work.Ticks[^1].Boxes.Select(static Box=>Box.Slot).Order());
         var First=Owners();
         Assert.Equal(3,First.Distinct().Count());
-        foreach(var Which in First){ AssertAlone(Which,5); }
+        foreach(var Which in First){AssertAlone(Which,5);}
         //箱のない物の粒は、0 を読み、どこにも足さない
         var Rows=Work.Ticks[^1].Boxes.Select(static Box=>Box.Row).ToArray();
         var Outside=Gpu.Particles().Where(Item=>!Rows.Contains(Item.Owner)).Select(static Item=>MemoryMarshal.Cast<uint,Steam.Drop>(Item.Words)[0]).ToArray();
@@ -168,9 +168,9 @@ public sealed class EffectVolumeSpec {
         var Late=Assert.Single(Next.Except(First));
         Assert.All(VolumeGpu.Real(Gpu,Work,SlotOf(Late),CupValues,2,8),static Turns=>Assert.Equal(10f,Turns));
         // 置き場が空くのは、消えた次の刻みなので、新しい箱は 2 刻み分しか進んでいない。前の持ち主の値が残っていれば、同じ粒の数でも合計が違う。
-        var Fresh=new CpuSteam{ Seed=Placed[Late].Steam.Seed,Effect=Placed[Late].Steam };
+        var Fresh=new CpuSteam{Seed=Placed[Late].Steam.Seed,Effect=Placed[Late].Steam};
         for(var Tick=0;Tick<8;Tick++){
-            if(Tick==6){ Fresh.Volume=null; }
+            if(Tick==6){Fresh.Volume=null;}
             Fresh.Advance();
         }
         AssertNear(Fresh.Volume!.Cells.Select(static Cell=>Cell.Level),VolumeGpu.Real(Gpu,Work,SlotOf(Late),CupValues,1,8),2e-4f,"後から使う箱の Level");
@@ -179,18 +179,18 @@ public sealed class EffectVolumeSpec {
         //30、60、120 fps で、同じ時刻の格子と粒が 1 ビットも違わない
         static (float[]Level,uint[][]Drops)Run(int FramesPerSecond){
             var Stage=new Stage();
-            Stage.Add(At(0f,0f,0f),new Steam{ Seed=3u });
+            Stage.Add(At(0f,0f,0f),new Steam{Seed=3u});
             using var Gpu=EffectGpu.Start(SteamEffect.Program,KernelLanguage.Hlsl);
             EffectWork?Last=null;
             for(var Frame=0;Frame<24*FramesPerSecond/60;Frame++){
                 foreach(var Work in Stage.Frame(FramesPerSecond)){
                     Gpu.Advance(Work);
-                    if(Work.Ticks.Length>0){ Last=Work; }
+                    if(Work.Ticks.Length>0){Last=Work;}
                 }
             }
             return (VolumeGpu.Real(Gpu,Last!,0,CupValues,1,24),[..Gpu.Particles().Select(static Item=>Item.Words)]);
         }
-        var Runs=new[]{ 30,60,120 }.AsParallel().AsOrdered().Select(Run).ToArray();
+        var Runs=new[]{30,60,120}.AsParallel().AsOrdered().Select(Run).ToArray();
         Assert.All(Runs,Item=>{
             Assert.Equal(Runs[1].Level,Item.Level);
             Assert.Equal(Runs[1].Drops,Item.Drops);
@@ -200,8 +200,8 @@ public sealed class EffectVolumeSpec {
     [Fact]public void FarFromOrigin(){
         //原点から 4000 億 km 離れても、格子は 1 ビットも違わない
         static float[]Run(Logical.Vector3 Center){
-            var Stage=new Stage{ Camera=Center };
-            var Entity=Stage.Add(new Transform{ Position=Center },new Steam{ Seed=3u });
+            var Stage=new Stage{Camera=Center};
+            var Entity=Stage.Add(new Transform{Position=Center},new Steam{Seed=3u});
             using var Gpu=EffectGpu.Start(SteamEffect.Program,KernelLanguage.Hlsl);
             EffectWork Work=null!;
             for(var Tick=0;Tick<10;Tick++){
@@ -255,7 +255,7 @@ public sealed class EffectVolumeSpec {
     private const int Side=64;
     /// <summary>線形の色が、対数で書いた色の粗さの中で同じ。</summary>
     private static void AssertColor(Vector3 Wanted,Vector4 Found,string Name){
-        for(var Channel=0;Channel<3;Channel++){ Assert.True(Found[Channel]>=Wanted[Channel]*0.93f-0.003f&&Found[Channel]<=Wanted[Channel]*1.07f+0.003f,$"{Name}: {Wanted} のはずが {Found}"); }
+        for(var Channel=0;Channel<3;Channel++){Assert.True(Found[Channel]>=Wanted[Channel]*0.93f-0.003f&&Found[Channel]<=Wanted[Channel]*1.07f+0.003f,$"{Name}: {Wanted} のはずが {Found}");}
     }
     public static TheoryData<PortableDevice>Devices=>[PortableDevice.Browser,PortableDevice.Android];
     [Theory,MemberData(nameof(Devices))]public void Draw(PortableDevice Device){
@@ -286,7 +286,7 @@ public sealed class EffectVolumeSpec {
         {
             //煙が後ろを隠し、まわりの光を返す
             var Passes=MathF.Exp(-0.7f*Depth(3f,5f,3f));
-            var Slab=new Slab{ Thickness=0.7f,Color=new(0.9f,0.5f,0.1f) };
+            var Slab=new Slab{Thickness=0.7f,Color=new(0.9f,0.5f,0.1f)};
             AssertColor(Back*Passes+Slab.Color*Ambient*(0.35f*(1f-Passes)),Middle(Slab,new(0f,0f,4f),new(Side,Back)),"煙");
             //箱から外れた画素は変わらない
             AssertColor(Back,Middle(Slab,new(0f,0f,4f),new(Side,Back),X:2),"箱の外");
@@ -300,7 +300,7 @@ public sealed class EffectVolumeSpec {
         }
         {
             //炎は、煙がなくても光る
-            var Lit=Middle(new(){ Thickness=0f,Heat=1f,Fire=1.5f },new(0f,0f,4f),new(Side,Vector3.Zero));
+            var Lit=Middle(new(){Thickness=0f,Heat=1f,Fire=1.5f},new(0f,0f,4f),new(Side,Vector3.Zero));
             var Sum=Vector3.Zero;
             const int Steps=4000;
             for(var Index=0;Index<Steps;Index++){

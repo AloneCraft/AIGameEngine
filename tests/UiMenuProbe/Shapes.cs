@@ -14,25 +14,25 @@ namespace UiMenuProbe;
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(ProbeMenuInput))]
 [RunsBefore(typeof(UiScreenBegin))]
-internal struct ProbeShapes:ISystem {
+internal struct ProbeShapes:ISystem{
     internal static readonly string Mode=Environment.GetEnvironmentVariable("UI_SHAPES")??string.Empty;
     private static readonly string[]Chosen=(Environment.GetEnvironmentVariable("UI_SHAPES_AT")??string.Empty).Split('|');
     public void Update(in ProbeMenu Probe,ref UiScreen Screen,UiScreens Screens){
-        if(Mode.Length==0){ return; }
+        if(Mode.Length==0){return;}
         Screen.Look=$"Assets/形/{Mode}.cgeuitheme";
         Screens.FixedClock=default(UiClock);
-        if(Probe.Frame==10&&Chosen.Length==2){ (Screen.Path,Screen.Selected)=(Chosen[0],Chosen[1]); }
+        if(Probe.Frame==10&&Chosen.Length==2){(Screen.Path,Screen.Selected)=(Chosen[0],Chosen[1]);}
     }
 }
 /// <summary>三角形の数と、描く物と三角形を毎フレーム作り直す時間を書き出す。</summary>
 [SystemPhase(SystemPhase.Presentation)]
-internal struct ProbeShapesReport:ISystem {
+internal struct ProbeShapesReport:ISystem{
     public void Update(in ProbeMenu Probe,in UiScreen Screen,ScreenUi Ui){
-        if(Probe.Frame!=20||ProbeShapes.Mode.Length==0){ return; }
+        if(Probe.Frame!=20||ProbeShapes.Mode.Length==0){return;}
         using var Output=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false));
         Output.WriteLine($"SHAPES {Screen.Path}|{Screen.Selected} vertices {Ui.Mesh.Vertices.Count} batches {Ui.Mesh.Batches.Count} problems {Ui.Diagnostics.Count}");
-        foreach(var Line in Ui.Diagnostics){ Output.WriteLine(Line); }
-        if(Environment.GetEnvironmentVariable("UI_SHAPES_COST") is null){ return; }
+        foreach(var Line in Ui.Diagnostics){Output.WriteLine(Line);}
+        if(Environment.GetEnvironmentVariable("UI_SHAPES_COST") is null){return;}
         var Menu=new UiMenu(Read(Screen.Screen,UiScreenDocument.Read),Read(Screen.Look,static (Bytes,Name,Problems)=>UiLook.Read(Bytes,Name,static _=>null,Problems)));
         var (Path,Selected)=(Screen.Path,Screen.Selected);
         // 絵になる画面と、100 行の一覧。

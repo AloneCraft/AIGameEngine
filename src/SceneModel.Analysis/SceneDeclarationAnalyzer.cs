@@ -15,7 +15,7 @@ namespace AIGameEngine.SceneAnalysis;
 /// 欠落したトークンはすべて「診断なしで解析を打ち切る」形で扱う(ADR-0040 F-6)。
 /// </para>
 /// </summary>
-internal static class SceneDeclarationAnalyzer {
+internal static class SceneDeclarationAnalyzer{
     /// <summary>
     /// Scene宣言かもしれない構文ノードの安価な事前判定。<c>IScene</c>には属性が無いため
     /// <c>ForAttributeWithMetadataName</c>が使えず、<c>ISystem</c>と同じくbase listを持つクラス宣言を
@@ -27,7 +27,7 @@ internal static class SceneDeclarationAnalyzer {
     /// </para>
     /// </summary>
     internal static bool IsSceneCandidate(SyntaxNode Node){
-        return Node is ClassDeclarationSyntax { BaseList.Types.Count:>0 };
+        return Node is ClassDeclarationSyntax{BaseList.Types.Count:>0};
     }
 
     internal static SceneModel Analyze(INamedTypeSymbol ClassSymbol,Compilation Compilation,CancellationToken CancellationToken){
@@ -113,8 +113,8 @@ internal static class SceneDeclarationAnalyzer {
     /// <summary><c>[StartupScene]</c>の有無とOrderを読む。<c>IScene</c>実装かどうかの検査(SCENE117)は呼び出し側の責務。</summary>
     internal static (bool IsStartupScene,int Order)ReadStartupScene(INamedTypeSymbol ClassSymbol){
         foreach(var Attribute in ClassSymbol.GetAttributes()){
-            if(Attribute.AttributeClass is not { } AttributeClass
-                ||AttributeClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)!= $"global::{SceneDslWellKnownNames.StartupSceneAttributeMetadataName}"){
+            if(Attribute.AttributeClass is not {} AttributeClass
+                ||AttributeClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)!=$"global::{SceneDslWellKnownNames.StartupSceneAttributeMetadataName}"){
                 continue;
             }
 
@@ -132,8 +132,8 @@ internal static class SceneDeclarationAnalyzer {
 
     internal static string ComputeClassFullyQualifiedName(INamedTypeSymbol ClassSymbol){
         return ClassSymbol.ContainingNamespace.IsGlobalNamespace
-            ? ClassSymbol.Name
-            : $"{ClassSymbol.ContainingNamespace.ToDisplayString()}.{ClassSymbol.Name}";
+            ?ClassSymbol.Name
+            :$"{ClassSymbol.ContainingNamespace.ToDisplayString()}.{ClassSymbol.Name}";
     }
 
     private static TypeDeclarationSyntax?GetFirstDeclaration(INamedTypeSymbol ClassSymbol,CancellationToken CancellationToken){
@@ -180,7 +180,7 @@ internal static class SceneDeclarationAnalyzer {
         }
 
         foreach(var Member in ClassSymbol.GetMembers(SceneDslWellKnownNames.RootPropertyName)){
-            if(Member is IPropertySymbol { IsStatic:false,GetMethod:not null } Property
+            if(Member is IPropertySymbol{IsStatic:false,GetMethod:not null} Property
                 &&SceneTypePredicates.ToFullyQualifiedName(Property.Type)==SceneDslWellKnownNames.NodeFullyQualifiedName){
                 return Property;
             }
@@ -199,11 +199,11 @@ internal static class SceneDeclarationAnalyzer {
                 continue;
             }
 
-            if(Declaration.ExpressionBody is { Expression:{ } ArrowExpression }){
+            if(Declaration.ExpressionBody is {Expression:{} ArrowExpression}){
                 return ArrowExpression;
             }
 
-            if(Declaration.AccessorList is not { } AccessorList){
+            if(Declaration.AccessorList is not {} AccessorList){
                 continue;
             }
 
@@ -212,14 +212,14 @@ internal static class SceneDeclarationAnalyzer {
                     continue;
                 }
 
-                if(Accessor.ExpressionBody is { Expression:{ } AccessorExpression }){
+                if(Accessor.ExpressionBody is {Expression:{} AccessorExpression}){
                     return AccessorExpression;
                 }
 
                 // リストパターン([… ])はSystem.Indexを要求するがnetstandard2.0には無いため使わない。
-                if(Accessor.Body is { } Body
+                if(Accessor.Body is {} Body
                     &&Body.Statements.Count==1
-                    &&Body.Statements[0] is ReturnStatementSyntax { Expression:{ } ReturnExpression }){
+                    &&Body.Statements[0] is ReturnStatementSyntax{Expression:{} ReturnExpression}){
                     return ReturnExpression;
                 }
             }
@@ -268,7 +268,7 @@ internal static class SceneDeclarationAnalyzer {
         var Children=ImmutableArray<SceneNode>.Empty;
 
         foreach(var Element in Creation.Initializer?.Expressions??default){
-            if(Element is not AssignmentExpressionSyntax { Left:IdentifierNameSyntax MemberName } Assignment){
+            if(Element is not AssignmentExpressionSyntax{Left:IdentifierNameSyntax MemberName} Assignment){
                 Diagnostics.Add(Diagnostic.Create(SceneDslDiagnostics.UnknownNodeMember,Element.GetLocation(),Element.ToString()));
                 continue;
             }
@@ -308,7 +308,7 @@ internal static class SceneDeclarationAnalyzer {
             Components,
             Children,
             SceneSourceLocation.FromNode(Expression),
-            Creation.Initializer is { } Initializer?SceneSourceLocation.FromNode(Initializer):null,
+            Creation.Initializer is {} Initializer?SceneSourceLocation.FromNode(Initializer):null,
             NameValueLocation,
             ComponentsListLocation,
             ChildrenListLocation);
@@ -316,8 +316,8 @@ internal static class SceneDeclarationAnalyzer {
 
     private static void ReportNodeShape(ExpressionSyntax Expression,NodePath Path,ImmutableArray<Diagnostic>.Builder Diagnostics,string SceneClassName){
         Diagnostics.Add(Path.IsRoot
-            ? Diagnostic.Create(SceneDslDiagnostics.RootMustBeNodeCreation,Expression.GetLocation(),SceneClassName)
-            : Diagnostic.Create(SceneDslDiagnostics.ChildMustBeNodeCreation,Expression.GetLocation(),Expression.ToString()));
+            ?Diagnostic.Create(SceneDslDiagnostics.RootMustBeNodeCreation,Expression.GetLocation(),SceneClassName)
+            :Diagnostic.Create(SceneDslDiagnostics.ChildMustBeNodeCreation,Expression.GetLocation(),Expression.ToString()));
     }
 
     private static string?ReadName(

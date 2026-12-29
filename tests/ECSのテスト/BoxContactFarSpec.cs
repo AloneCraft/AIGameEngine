@@ -1,7 +1,7 @@
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Entities.Tests;
 /// <summary>原点から遠い所でも、接触点の中点が桁あふれしないこと。</summary>
-public sealed class BoxContactFarSpec {
+public sealed class BoxContactFarSpec{
     [Fact,Trait("Category","Unit")]
     public void EdgesTouchAtTheSameRelativePointFarFromTheOrigin(){
         //辺と辺が触れる向きの 2 つの箱。上の箱は R 軸まわり、下の箱は F 軸まわりに傾ける
@@ -19,7 +19,7 @@ public sealed class BoxContactFarSpec {
         }
 
         PhysicsContactCandidate Contact(Logical.Vector3 At){
-            var Box=new Collider { Shape=ColliderShape.Box,HalfExtents=new(LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2)) };
+            var Box=new Collider{Shape=ColliderShape.Box,HalfExtents=new(LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2))};
             var First=new PhysicsCollisionShape(Box,At,new(0,0,Sin,Cos),null);
             var Second=new PhysicsCollisionShape(Box,At+new Logical.Vector3(0,LogicalScalar.FromRatio(14,10),0),new(Sin,0,0,Cos),null);
             List<PhysicsContactCandidate>Contacts=[];
@@ -38,14 +38,14 @@ public sealed class BoxContactFarSpec {
         var Mesh=PhysicsShapeAsset.CreateStaticTriangleMesh("mesh",[new(-9,0,-9),new(9,0,-9),new(0,0,9)],[0,2,1]);
         var Half=LogicalScalar.FromRatio(1,2);
         (Collider Collider,PhysicsShapeAsset?Asset)[]Shapes=[
-            (new Collider { Shape=ColliderShape.Box,HalfExtents=new(Half,Half,Half) },null),
-            (new Collider { Shape=ColliderShape.Sphere,Radius=Half },null),
-            (new Collider { Shape=ColliderShape.Capsule,Radius=Half,HalfHeight=Half },null),
-            (new Collider { Shape=ColliderShape.ConvexAsset },Hull),
-            (new Collider { Shape=ColliderShape.ConvexAsset },Poly),
-            (new Collider { Shape=ColliderShape.Compound },Compound),
+            (new Collider{Shape=ColliderShape.Box,HalfExtents=new(Half,Half,Half)},null),
+            (new Collider{Shape=ColliderShape.Sphere,Radius=Half},null),
+            (new Collider{Shape=ColliderShape.Capsule,Radius=Half,HalfHeight=Half},null),
+            (new Collider{Shape=ColliderShape.ConvexAsset},Hull),
+            (new Collider{Shape=ColliderShape.ConvexAsset},Poly),
+            (new Collider{Shape=ColliderShape.Compound},Compound),
         ];
-        (Collider Collider,PhysicsShapeAsset?Asset)Ground=(new Collider { Shape=ColliderShape.StaticTriangleMesh },Mesh);
+        (Collider Collider,PhysicsShapeAsset?Asset)Ground=(new Collider{Shape=ColliderShape.StaticTriangleMesh},Mesh);
         var Big=LogicalScalar.MaxValue-1000;
         Logical.Vector3[]Offsets=[new(Big,Big,Big),new(-Big,-Big,-Big),new(Big,0,0),new(0,Big,0),new(0,0,-Big)];
         foreach(var First in Shapes){

@@ -15,7 +15,7 @@ public sealed record GameCompileSettings(
     AnalyzerConfigSet Configuration,ImmutableArray<ResourceDescription> Resources);
 
 /// <summary>1 件の知らせ。行と桁は 1 から数える。場所がなければ <paramref name="Path"/> は空。</summary>
-public sealed record GameDiagnostic(string Id,bool IsError,string Message,string Path,int Line,int Column) {
+public sealed record GameDiagnostic(string Id,bool IsError,string Message,string Path,int Line,int Column){
     /// <summary>普通のビルドのログと同じ形。</summary>
     public override string ToString(){
         var Kind=this.IsError?"error":"warning";
@@ -31,7 +31,7 @@ public sealed record GameDiagnostic(string Id,bool IsError,string Message,string
 }
 
 /// <summary>作ったアセンブリ。失敗したときは <see cref="Assembly"/> が空で、理由は <see cref="Diagnostics"/> にある。</summary>
-public sealed record GameCompileResult(byte[] Assembly,byte[] Symbols,ImmutableArray<GameDiagnostic> Diagnostics,TimeSpan Generated,TimeSpan Emitted) {
+public sealed record GameCompileResult(byte[] Assembly,byte[] Symbols,ImmutableArray<GameDiagnostic> Diagnostics,TimeSpan Generated,TimeSpan Emitted){
     public bool Succeeded=>this.Assembly.Length>0;
     /// <summary><see cref="Assembly"/> に当てる違い。null なら、<see cref="Assembly"/> がそのまま今の版。</summary>
     public GameDelta? Delta{get;init;}
@@ -42,7 +42,7 @@ public sealed record GameCompileResult(byte[] Assembly,byte[] Symbols,ImmutableA
 /// 入力は文字とバイト列だけで、ファイルにもプロセスにも触れない。ブラウザーの中でも同じものを使うためである。
 /// 呼び出しは 1 つのスレッドから順に行う。<see cref="Analyze"/> だけは、続きのコンパイルと並んで動いてよい。
 /// </summary>
-public sealed class IncrementalGameCompiler {
+public sealed class IncrementalGameCompiler{
     private readonly GameCompileSettings Settings;
     /// <summary>
     /// null の検査は警告を出すだけで、作るものを変えない。書き出しの時間の 4 割を占めるので、<see cref="Analyze"/> に回す。
@@ -167,7 +167,7 @@ public sealed class IncrementalGameCompiler {
     /// 終わると、その版のための記憶を手放す。途中でやめたら、もう一度頼める。
     /// </summary>
     public async Task<ImmutableArray<GameDiagnostic>> Analyze(CancellationToken Token=default){
-        if(Interlocked.Exchange(ref this.Complete,null) is not { } Quick){return [];}
+        if(Interlocked.Exchange(ref this.Complete,null) is not {} Quick){return [];}
         try{return await this.Analyze(Quick,Token).ConfigureAwait(false);}
         catch(OperationCanceledException){
             Interlocked.CompareExchange(ref this.Complete,Quick,null);
@@ -191,7 +191,7 @@ public sealed class IncrementalGameCompiler {
     private static ImmutableArray<GameDiagnostic> Report(IEnumerable<Diagnostic> Found)=>
         [..Found.Where(Item=>Item.Severity>=DiagnosticSeverity.Warning).Select(GameDiagnostic.From).Distinct().OrderByDescending(Item=>Item.IsError)];
 
-    private sealed class MemoryText(string Path,Func<SourceText> Text):AdditionalText {
+    private sealed class MemoryText(string Path,Func<SourceText> Text):AdditionalText{
         private volatile Lazy<SourceText> Content=new(Text);
         internal bool WasRead=>this.Content.IsValueCreated;
         internal void Forget(Func<SourceText> Text){if(!this.WasRead){this.Content=new(Text);}}
@@ -199,17 +199,17 @@ public sealed class IncrementalGameCompiler {
         public override SourceText GetText(CancellationToken Token=default)=>this.Content.Value;
     }
     /// <summary>.editorconfig と、ビルドが生成器へ渡す値。</summary>
-    private sealed class ConfigOptions(AnalyzerConfigSet Set):AnalyzerConfigOptionsProvider {
+    private sealed class ConfigOptions(AnalyzerConfigSet Set):AnalyzerConfigOptionsProvider{
         public override AnalyzerConfigOptions GlobalOptions{get;}=new Values(Set.GlobalConfigOptions.AnalyzerOptions);
         public override AnalyzerConfigOptions GetOptions(SyntaxTree Tree)=>new Values(Set.GetOptionsForSourcePath(Tree.FilePath).AnalyzerOptions);
         public override AnalyzerConfigOptions GetOptions(AdditionalText Text)=>new Values(Set.GetOptionsForSourcePath(Text.Path).AnalyzerOptions);
-        private sealed class Values(ImmutableDictionary<string,string> Items):AnalyzerConfigOptions {
+        private sealed class Values(ImmutableDictionary<string,string> Items):AnalyzerConfigOptions{
             public override IEnumerable<string> Keys=>Items.Keys;
             public override bool TryGetValue(string Key,[System.Diagnostics.CodeAnalysis.NotNullWhen(true)]out string? Value)=>Items.TryGetValue(Key,out Value);
         }
     }
     /// <summary>.editorconfig が決める、診断の重さ。</summary>
-    private sealed class SyntaxOptions(AnalyzerConfigSet Set):SyntaxTreeOptionsProvider {
+    private sealed class SyntaxOptions(AnalyzerConfigSet Set):SyntaxTreeOptionsProvider{
         public override GeneratedKind IsGenerated(SyntaxTree Tree,CancellationToken Token){
             if(!Set.GetOptionsForSourcePath(Tree.FilePath).AnalyzerOptions.TryGetValue("generated_code",out var Value)){return GeneratedKind.Unknown;}
             return Value.Equals("true",StringComparison.OrdinalIgnoreCase)?GeneratedKind.MarkedGenerated:GeneratedKind.NotGenerated;

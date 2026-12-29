@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 namespace AIGameEngine.Entities;
 // Only Studio-launched processes own this control channel. ECS state is touched on the game thread.
-public sealed partial class StudioPlayback {
+public sealed partial class StudioPlayback{
     private sealed record PlaybackReport(
         [property:JsonPropertyName("tick")] ulong Tick,
         [property:JsonPropertyName("playback")] string Playback,

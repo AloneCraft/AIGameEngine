@@ -8,9 +8,9 @@ using AIGameEngine.Rendering;
 using AIGameEngine.Runtime.Windows;
 using EcsWorld=AIGameEngine.Entities.World;
 namespace AIGameEngine.Runtime.Physics;
-internal sealed class StaticMeshDomainState {
-    internal StaticMeshCollisionCooker Cooker { get; }=new();
-    internal StaticMeshColliderPlacements Placements { get; }=new();
+internal sealed class StaticMeshDomainState{
+    internal StaticMeshCollisionCooker Cooker{get;}=new();
+    internal StaticMeshColliderPlacements Placements{get;}=new();
 
     internal static StaticMeshDomainState For(PhysicsDomainRuntime Domain)=>Domain.GetOrCreateExtension(()=>{
         var State=new StaticMeshDomainState();
@@ -25,7 +25,7 @@ internal sealed class StaticMeshDomainState {
 [RunsAfter(typeof(PhysicsBodySync))]
 [RunsBefore(typeof(JointSocketSync))]
 [RunsBefore(typeof(PhysicsStep))]
-public struct StaticMeshColliderSync:ISystem {
+public struct StaticMeshColliderSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref StaticMesh Mesh,ref StaticMeshCollider MeshCollider,IPhysicsHost Host,ref State State)=>
         Sync(Entity,Transform,Mesh.AssetPath,MeshCollider,Host,ref State);
     public void Update(Entity Entity,ref Transform Transform,ref PrimitiveMesh Mesh,ref StaticMeshCollider MeshCollider,IPhysicsHost Host,ref State State)=>
@@ -43,25 +43,25 @@ public struct StaticMeshColliderSync:ISystem {
         }
         var StaticMeshState=StaticMeshDomainState.For(Domain);
         var CollisionPath=string.IsNullOrEmpty(MeshCollider.CollisionMeshPath)?MeshPath:MeshCollider.CollisionMeshPath;
-        if(PlacementsPath is not null){ CollisionPath=StaticMeshState.Cooker.PlacedPath(CollisionPath,PlacementsPath); }
+        if(PlacementsPath is not null){CollisionPath=StaticMeshState.Cooker.PlacedPath(CollisionPath,PlacementsPath);}
         PhysicsFaultType? Failure=StaticMeshState.Placements.Resolve(Entity,State.World,Domain.Frame,CollisionPath,
             StaticMeshState.Cooker,Domain.MutableWorld.Shapes,out string Id);
-        if(Failure is { } Fault){
+        if(Failure is {} Fault){
             Domain.ReportSyncFailure(Entity,Fault);
             return;
         }
         ulong StableId=PhysicsDomainRuntime.ResolveStableId(Entity,State.World);
-        if(Domain.TryKeepStaticMesh(Entity,StableId,Id,MeshCollider.Layer,MeshCollider.Material)){ return; }
+        if(Domain.TryKeepStaticMesh(Entity,StableId,Id,MeshCollider.Layer,MeshCollider.Material)){return;}
         Domain.ApplyBody(new PhysicsBodyDescription(
             Entity,StableId,
-            new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset=Id,Layer=MeshCollider.Layer,Material=MeshCollider.Material },null,
+            new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset=Id,Layer=MeshCollider.Layer,Material=MeshCollider.Material},null,
             Logical.Vector3.Zero,LogicalQuaternion.Identity,PhysicsVelocity.Zero));
     }
 }
 
 /// <summary>前回成功したメッシュの配置を、同じ Entity と祖先の値が続く間だけ再利用する。</summary>
-internal sealed class StaticMeshColliderPlacements {
-    private readonly record struct Node(Entity Entity,Entity? Parent,Transform Transform,bool HasTransform) {
+internal sealed class StaticMeshColliderPlacements{
+    private readonly record struct Node(Entity Entity,Entity? Parent,Transform Transform,bool HasTransform){
         internal bool Matches(EcsWorld World){
             return RuntimeWorldTransform.TryGetLocalTransform(this.Entity,World,out Transform Current,out bool HasTransform)
                 &&this.HasTransform==HasTransform&&this.Transform.Frame==Current.Frame
@@ -78,9 +78,9 @@ internal sealed class StaticMeshColliderPlacements {
         if(this.ByEntity.TryGetValue(Entity,out var Previous)&&Previous.AssetPath==AssetPath){
             bool Unchanged=true;
             foreach(var Node in Previous.Nodes){
-                if(!Node.Matches(EcsWorld)){ Unchanged=false;break; }
+                if(!Node.Matches(EcsWorld)){Unchanged=false;break;}
             }
-            if(Unchanged&&Shapes.TryGet(Previous.Id,out _)){ Id=Previous.Id;return null; }
+            if(Unchanged&&Shapes.TryGet(Previous.Id,out _)){Id=Previous.Id;return null;}
         }
         if(RuntimeWorldTransform.TryResolveWorld(Entity,EcsWorld,out FixedAffineTransform World,out var ResolvedFrame)!=FixedTransformResolveStatus.Success){
             Id=string.Empty;
@@ -90,11 +90,11 @@ internal sealed class StaticMeshColliderPlacements {
             Id=string.Empty;
             return PhysicsFaultType.ReferenceFrameMismatch;
         }
-        if(!Cooker.TryEnsure(Shapes,AssetPath,World.Logical,out Id,out _)){ return PhysicsFaultType.InvalidShape; }
+        if(!Cooker.TryEnsure(Shapes,AssetPath,World.Logical,out Id,out _)){return PhysicsFaultType.InvalidShape;}
 
         // 成功した親チェーンを記録する。入力はこの同期処理中には変更されない。
         List<Node> Nodes=[];
-        for(Entity? Current=Entity;Current is { } NodeEntity;){
+        for(Entity? Current=Entity;Current is {} NodeEntity;){
             RuntimeWorldTransform.TryGetLocalTransform(NodeEntity,EcsWorld,out var Local,out bool HasTransform);
             Current=ReadParent(NodeEntity,EcsWorld);
             Nodes.Add(new(NodeEntity,Current,Local,HasTransform));
@@ -110,7 +110,7 @@ internal sealed class StaticMeshColliderPlacements {
         EcsWorld.TryGetComponent(Entity,out Parent Parent)?Parent.Value:null;
 }
 /// <summary>StaticMesh と PrimitiveMesh の三角形を取り込み、ワールド配置済み三角形メッシュの形状アセットに調理する。</summary>
-internal sealed class StaticMeshCollisionCooker {
+internal sealed class StaticMeshCollisionCooker{
     private const string PrimitivePrefix="primitive:";
     private static readonly Dictionary<PrimitiveType,string>PrimitivePaths=Enum.GetValues<PrimitiveType>().ToDictionary(Type=>Type,Type=>PrimitivePrefix+Type);
     /// <summary>ファイルを持たない基本形状を、アセットのパスと同じ引数で表す名前。</summary>
@@ -147,7 +147,7 @@ internal sealed class StaticMeshCollisionCooker {
     }
     private bool TryEnsureByPlacement(PhysicsShapeCatalog Shapes,string AssetPath,in LogicalAffineTransform World,out string Id,out string Error){
         var FullPath=string.Join(PlacedSeparator,AssetPath.Split(PlacedSeparator).Select(static Path=>{
-            if(Path.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){ return Path; }
+            if(Path.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){return Path;}
             return AIGameEngine.Entities.ContentRoot.Resolve(Path);
         }));
         var Placement=FullPath+"|"+World;
@@ -189,7 +189,7 @@ internal sealed class StaticMeshCollisionCooker {
     }
     /// <summary>物から見た三角形。読めなければ false。</summary>
     internal bool TryGetTriangles(string AssetPath,out Vector3[]Positions,out int[]Indices){
-        if(!AssetPath.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){ AssetPath=AIGameEngine.Entities.ContentRoot.Resolve(AssetPath); }
+        if(!AssetPath.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){AssetPath=AIGameEngine.Entities.ContentRoot.Resolve(AssetPath);}
         return this.TryImport(AssetPath,out Positions,out Indices,out _);
     }
     private bool TryImport(string FullPath,out Vector3[]Positions,out int[]Indices,out string Error){
@@ -201,7 +201,7 @@ internal sealed class StaticMeshCollisionCooker {
         Positions=[];
         Indices=[];
         if(FullPath.IndexOf(PlacedSeparator) is >=0 and var Split){
-            if(!this.TryImport(FullPath[..Split],out var One,out var Faces,out Error)||!TryPlace(FullPath[(Split+1)..],One,Faces,out Positions,out Indices,out Error)){ return false; }
+            if(!this.TryImport(FullPath[..Split],out var One,out var Faces,out Error)||!TryPlace(FullPath[(Split+1)..],One,Faces,out Positions,out Indices,out Error)){return false;}
             this.Imported[FullPath]=(Positions,Indices);
             return true;
         }
@@ -216,7 +216,7 @@ internal sealed class StaticMeshCollisionCooker {
             this.Imported[FullPath]=(Positions,Indices);
             return true;
         }
-        try {
+        try{
             if(FullPath.EndsWith(".json",StringComparison.OrdinalIgnoreCase)){
                 (Positions,Indices)=ConvexCollisionCooker.ReadSurface(FullPath);
                 this.Imported[FullPath]=(Positions,Indices);
@@ -239,7 +239,7 @@ internal sealed class StaticMeshCollisionCooker {
         Indices=[];
         Error=string.Empty;
         StageMeshInstance[]Places;
-        try {
+        try{
             Places=PlacedMeshes.Read(File.ReadAllBytes(PlacementsPath));
         }catch(Exception Failure)when(Failure is IOException or InvalidDataException or UnauthorizedAccessException){
             Error=$"The placement file '{PlacementsPath}' could not be read: {Failure.Message}";
@@ -253,8 +253,8 @@ internal sealed class StaticMeshCollisionCooker {
         Indices=new int[Places.Length*Faces.Length];
         for(var Place=0;Place<Places.Length;Place++){
             var At=Places[Place];
-            for(var Index=0;Index<One.Length;Index++){ Positions[Place*One.Length+Index]=At.Position+Vector3.Transform(One[Index]*At.Scale,At.Rotation); }
-            for(var Index=0;Index<Faces.Length;Index++){ Indices[Place*Faces.Length+Index]=Place*One.Length+Faces[Index]; }
+            for(var Index=0;Index<One.Length;Index++){Positions[Place*One.Length+Index]=At.Position+Vector3.Transform(One[Index]*At.Scale,At.Rotation);}
+            for(var Index=0;Index<Faces.Length;Index++){Indices[Place*Faces.Length+Index]=Place*One.Length+Faces[Index];}
         }
         return true;
     }

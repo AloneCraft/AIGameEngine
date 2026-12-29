@@ -19,7 +19,7 @@ namespace AIGameEngine.SceneAnalysis;
 /// <see cref="SceneValue.EmitExpressionText"/>が確定してから親を組み立てるため、ここでは再帰しない。
 /// </para>
 /// </summary>
-internal static class SceneEmitExpressionWriter {
+internal static class SceneEmitExpressionWriter{
     /// <summary>解析に失敗した値の代替。生成コードがコンパイルできる形は保つ。</summary>
     internal const string DefaultExpression="default";
 
@@ -41,10 +41,10 @@ internal static class SceneEmitExpressionWriter {
 
     /// <summary><c>new global::Ns.T(a, b) { X = 1, Y = 2 }</c>。引数・メンバーが空なら省略する。</summary>
     internal static string WriteObjectCreation(string TypeFullyQualifiedName,IReadOnlyList<string>Arguments,IReadOnlyList<string>MemberAssignments){
-        var Text= $"new {TypeFullyQualifiedName}({string.Join(", ",Arguments)})";
+        var Text=$"new {TypeFullyQualifiedName}({string.Join(", ",Arguments)})";
 
         if(MemberAssignments.Count>0){
-            Text+= $" {{ {string.Join(", ",MemberAssignments)} }}";
+            Text+=$" {{ {string.Join(", ",MemberAssignments)} }}";
         }
 
         return Text;
@@ -60,8 +60,8 @@ internal static class SceneEmitExpressionWriter {
     /// </summary>
     internal static string WriteArrayCreation(string ElementTypeFullyQualifiedName,IReadOnlyList<string>Elements){
         return Elements.Count==0
-            ? $"new {ElementTypeFullyQualifiedName}[0]"
-            : $"new {ElementTypeFullyQualifiedName}[] {{ {string.Join(", ",Elements)} }}";
+            ?$"new {ElementTypeFullyQualifiedName}[0]"
+            :$"new {ElementTypeFullyQualifiedName}[] {{ {string.Join(", ",Elements)} }}";
     }
 
     internal static string WriteInvocation(string MethodFullyQualifiedName,IReadOnlyList<string>Arguments){
@@ -70,7 +70,7 @@ internal static class SceneEmitExpressionWriter {
 
     /// <summary>名前付き引数を保存する(<c>new Vector3(y: 1)</c>のように順序が位置と一致しない場合があるため)。</summary>
     internal static string WriteArgument(string?ArgumentName,string ValueExpression){
-        return ArgumentName is null? ValueExpression: $"{ArgumentName}: {ValueExpression}";
+        return ArgumentName is null?ValueExpression:$"{ArgumentName}: {ValueExpression}";
     }
 
     /// <summary>
@@ -127,5 +127,4 @@ internal static class SceneEmitExpressionWriter {
 
         return Value.ToString("G9",CultureInfo.InvariantCulture)+"f";
     }
-
 }

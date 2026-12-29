@@ -11,7 +11,7 @@ namespace AIGameEngine.Spatial.Fbx;
 /// 将来Assimpが同じように正規化しない形式を扱う場合も、型名「Gltf」を変更せずに済む。
 /// Docs/Decisions/ADR-0027-Gltf-Fbx-Import-Axis-Conversion.mdを参照。
 /// </summary>
-public readonly struct FbxCoordinateConvention:ICoordinateConvention {
+public readonly struct FbxCoordinateConvention:ICoordinateConvention{
     public static CoordinateHandedness Handedness=>CoordinateHandedness.RightHanded;
 
     public static XyzVector ToXyz(in RufVector Value)=>new(Value.R,Value.U,-Value.F);

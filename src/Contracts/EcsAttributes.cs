@@ -5,7 +5,7 @@ namespace AIGameEngine.Contracts;
 /// <see cref="EcsRegisteredComponentAttribute"/> を Source Generator による自動検出対象として公開するマーカー属性。
 /// </summary>
 [AttributeUsage(AttributeTargets.Assembly,AllowMultiple=false)]
-public sealed class EcsSystemAssemblyAttribute:Attribute {
+public sealed class EcsSystemAssemblyAttribute:Attribute{
 }
 
 /// <summary>
@@ -13,10 +13,10 @@ public sealed class EcsSystemAssemblyAttribute:Attribute {
 /// <c>TryGetComponent</c>/<c>TrySetComponent</c> および <c>EcsComponentType</c> に登録するコンポーネント型を宣言する。
 /// </summary>
 [AttributeUsage(AttributeTargets.Struct|AttributeTargets.Assembly,AllowMultiple=true,Inherited=false)]
-public sealed class EcsRegisteredComponentAttribute:Attribute {
+public sealed class EcsRegisteredComponentAttribute:Attribute{
     public EcsRegisteredComponentAttribute(){}
     public EcsRegisteredComponentAttribute(Type ComponentType){
         this.ComponentType=ComponentType??throw new ArgumentNullException(nameof(ComponentType));
     }
-    public Type?ComponentType { get; }
+    public Type?ComponentType{get;}
 }

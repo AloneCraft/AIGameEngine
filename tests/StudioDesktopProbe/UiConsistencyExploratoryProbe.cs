@@ -13,7 +13,7 @@ using SkiaSharp;
 /// UI のサイズ基準（ボタン高 30px・アイコン 18px・文字 14px）、アイコン統一、選択連動、
 /// 最小 3 タブ・メニュー統合・地図・ブラウザー版までを実際に描画して探索的に検証し、全画面の PNG を出力する。
 /// </summary>
-internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,string Output,bool Narrow=false):Application {
+internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,string Output,bool Narrow=false):Application{
     private const string GameName="UI Exploratory Probe";
     private const string ScenePath="Scenes/Lvl_Explore.json";
     private const string GraphFile="Source/GuardGraph.cs";

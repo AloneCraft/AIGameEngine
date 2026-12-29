@@ -9,7 +9,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// 光る面を、直接光（面の光）と間接光のどちらか一方だけで数えるための部分。どちらで数えるかは
 /// <see cref="StageLightSubmissions.PlanLocal"/> が決める。Lumen は光線ごとに除き、プローブ式はここで撮影から除く。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>プローブの撮影だけが使う物体の表。直接光で数えた物の発光を弱めてある。要るときだけ作る。</summary>
     private ID3D12Resource*ProbeInstanceBuffer;
     private byte*ProbeInstanceMapped;
@@ -19,9 +19,9 @@ public sealed unsafe partial class StageRenderer {
     private bool UsesProbes=>this.EnvironmentSettings.GlobalIllumination is not null&&this.GlobalIllumination!.IsSupported&&!this.LumenWanted;
     /// <summary>描画物の発光が、間接光でも数えられるか。間接光が動いていなければ null。</summary>
     private Func<int,Vector3,bool>?EmissionInIndirectLight{
-        get {
-            if(this.LumenWanted){ return this.LumenShowsEmission??=this.IsInLumenScene; }
-            if(this.UsesProbes){ return this.ProbesShowEmission??=this.IsInProbeVolume; }
+        get{
+            if(this.LumenWanted){return this.LumenShowsEmission??=this.IsInLumenScene;}
+            if(this.UsesProbes){return this.ProbesShowEmission??=this.IsInProbeVolume;}
             return null;
         }
     }
@@ -37,7 +37,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>このフレームのプローブの撮影が使う物体の表。発光を除く物が無ければ null（主な描画の表をそのまま使う）。</summary>
     private StageInstanceData*ProbeInstancesForThisFrame(){
         this.ProbeInstancesWritten=this.UsesProbes&&this.Lights.DirectEmission.Count>0;
-        if(!this.ProbeInstancesWritten){ return null; }
+        if(!this.ProbeInstancesWritten){return null;}
         if(this.ProbeInstanceBuffer==null){
             this.CreateUploadBuffer(checked(InstanceDataSize*(uint)this.ObjectCapacity*FrameCount),out this.ProbeInstanceBuffer,out this.ProbeInstanceMapped,"creating the probe instance table");
         }
@@ -45,7 +45,7 @@ public sealed unsafe partial class StageRenderer {
     }
     /// <summary>プローブの撮影に残す発光の割合。距離は、プローブの範囲の一番近い点から測る。</summary>
     private float ProbeEmissionShare(int ObjectIndex){
-        if(!this.Lights.DirectEmission.TryGetValue(ObjectIndex,out var Direct)){ return 1f; }
+        if(!this.Lights.DirectEmission.TryGetValue(ObjectIndex,out var Direct)){return 1f;}
         var Settings=this.EnvironmentSettings.GlobalIllumination!.Value;
         var Centre=Vector3.Transform(this.MeshBoundsCentres[this.ObjectMeshIndices[ObjectIndex]],this.ObjectTransforms[ObjectIndex]);
         var Nearest=Vector3.Clamp(Centre,Settings.Center-Settings.HalfExtent,Settings.Center+Settings.HalfExtent);
@@ -53,13 +53,13 @@ public sealed unsafe partial class StageRenderer {
     }
     /// <summary>プローブの撮影へ、発光を弱めた物体の表と、代わりに照らす光る面の一覧を束縛する。除く物が無ければ何もせず false。</summary>
     private bool BindProbeEmission(){
-        if(!this.ProbeInstancesWritten){ return false; }
+        if(!this.ProbeInstancesWritten){return false;}
         var Offset=this.ForwardPlusTileFrameSize-2u*ForwardPlusTileRecordStride;
         var Record=(uint*)(this.ForwardPlusTileFrameSlot(this.FrameIndex)+Offset);
         var Count=0u;
         for(var Light=0;Light<this.Lights.SelectedLocals.Count&&Count<MaxLightsPerForwardPlusTile;Light++){
             var Selected=this.Lights.SelectedLocals[Light];
-            if(Selected.ShadowKind==PhysicalLightKind.Emissive&&this.Lights.DirectEmission.ContainsKey(Selected.ObjectIndex)){ Record[++Count]=(uint)Light; }
+            if(Selected.ShadowKind==PhysicalLightKind.Emissive&&this.Lights.DirectEmission.ContainsKey(Selected.ObjectIndex)){Record[++Count]=(uint)Light;}
         }
         Record[0]=Count;
         this.CommandList->SetGraphicsRootShaderResourceView(4,this.GetForwardPlusTileListAddress(this.FrameIndex)+Offset);
@@ -67,14 +67,14 @@ public sealed unsafe partial class StageRenderer {
         return true;
     }
     private void RetireProbeInstances(){
-        if(this.ProbeInstanceBuffer==null){ return; }
+        if(this.ProbeInstanceBuffer==null){return;}
         this.ProbeInstanceBuffer->Unmap(0,null);
         this.ProbeInstanceMapped=null;
         this.Retire(this.ProbeInstanceBuffer);
         this.ProbeInstanceBuffer=null;
     }
     private void ReleaseProbeInstances(){
-        if(this.ProbeInstanceBuffer==null){ return; }
+        if(this.ProbeInstanceBuffer==null){return;}
         this.ProbeInstanceBuffer->Unmap(0,null);
         this.ProbeInstanceMapped=null;
         _=this.ProbeInstanceBuffer->Release();

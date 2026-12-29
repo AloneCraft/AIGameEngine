@@ -8,7 +8,7 @@ using Windows.UI.Core;
 
 namespace AIGameEngine.Studio;
 
-internal sealed partial class BehaviorGraphPane {
+internal sealed partial class BehaviorGraphPane{
     // ---- キー ----
 
     private static bool Held(VirtualKey Key)=>(InputKeyboardSource.GetKeyStateForCurrentThread(Key)&CoreVirtualKeyStates.Down)!=0;
@@ -35,7 +35,7 @@ internal sealed partial class BehaviorGraphPane {
     }
     /// <summary>上は親、下は最初の子、左右は隣の兄弟へ移る。つないでいないノードと始まりは、横に並ぶ。</summary>
     private bool Walk(VirtualKey Key){
-        if(this.Now is not { } Graph||this.Selected is not { } Name){return false;}
+        if(this.Now is not {} Graph||this.Selected is not {} Name){return false;}
         var Parent=Graph.ParentOf(Name);
         if(Key is VirtualKey.Up or VirtualKey.Down){
             string? Next;
@@ -55,7 +55,7 @@ internal sealed partial class BehaviorGraphPane {
         return true;
     }
     private void DeleteSelected(){
-        if(this.Now is not { } Graph||this.Selected is not { } Name){return;}
+        if(this.Now is not {} Graph||this.Selected is not {} Name){return;}
         var Next=Graph.ParentOf(Name)?.Name;
         this.Fields.Clear();
         if(this.Run(Editing=>Editing.Delete(Graph.FullName,Name))){this.Select(Next,Focus:true);}
@@ -89,7 +89,7 @@ internal sealed partial class BehaviorGraphPane {
         });
     }
     private void MoveDrag(PointerRoutedEventArgs Args){
-        if(this.Drag is not { } Drag){return;}
+        if(this.Drag is not {} Drag){return;}
         var At=Args.GetCurrentPoint(this.Board).Position;
         if(!this.Dragged&&Math.Abs(At.X-Drag.From.X)+Math.Abs(At.Y-Drag.From.Y)<DragStart){return;}
         this.Dragged=true;
@@ -108,7 +108,7 @@ internal sealed partial class BehaviorGraphPane {
         this.Place(Next);
     }
     private void EndDrag(PointerRoutedEventArgs Args){
-        if(this.Drag is not { } Drag){return;}
+        if(this.Drag is not {} Drag){return;}
         var At=Args.GetCurrentPoint(this.Board).Position;
         Dictionary<string,BehaviorPlace>? Moves=null;
         if(this.Dragged&&!Drag.Linking){Moves=this.Dropped(At);}

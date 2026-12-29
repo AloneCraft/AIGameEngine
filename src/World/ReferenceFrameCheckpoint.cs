@@ -5,7 +5,7 @@ using static AIGameEngine.Numerics.LogicalCheckpointCodec;
 
 namespace AIGameEngine.World;
 
-public sealed partial class ReferenceFrameGraph {
+public sealed partial class ReferenceFrameGraph{
     private static ReadOnlySpan<byte> CheckpointMagic=>"CGEFRM01"u8;
     private const int CheckpointHeaderSize=IdSize+2*sizeof(ulong)+sizeof(int);
     private static int CheckpointFrameSize=>2*IdSize+22*LogicalScalar.SerializedSize;
@@ -82,5 +82,4 @@ public sealed partial class ReferenceFrameGraph {
         Graph=Candidate;
         return LogicalCheckpointStatus.Success;
     }
-
 }

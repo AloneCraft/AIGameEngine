@@ -6,7 +6,7 @@ using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
 namespace CharacterGravityProbe;
 /// <summary>場面の全部を、重力ごと同じ向きへ回す。回す前の場面と同じ動きになるはずである。</summary>
-internal static class Course {
+internal static class Course{
     /// <summary>回す前の向きへ戻した、毎ティックの場所と、地面にいるか。</summary>
     private sealed record Trip(bool Climbed,List<(Logical.Vector3 Place,bool Ground)> Path);
     private static readonly (string Name,Logical.Vector3 Axis,int Degrees)[] Turns=[

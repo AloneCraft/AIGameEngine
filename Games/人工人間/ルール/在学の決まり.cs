@@ -6,7 +6,7 @@ namespace 人工人間;
 /// 始めの日に、22 歳から上で学校にいる人を、大学生と大学院生に分ける割合。国勢調査は学校の種類を分けていないので、愛知県の就業構造基本調査から借りる。
 /// 専門学校と短大にいる人は、大学生に入れる［仮定］。
 /// </summary>
-internal sealed class 在学の決まり {
+internal sealed class 在学の決まり{
     /// <summary>これより若い人は、大学院生にしない。</summary>
     internal const int 大学院の最低=22;
     /// <summary>区切りは、20〜24 歳と、25 歳から上の 2 つ。25 歳から上は見本の人数が少ないので、まとめる。</summary>
@@ -22,7 +22,7 @@ internal sealed class 在学の決まり {
             var 組=行.Where(欄=>欄.性==性&&欄.年齢>=区の最低&&区を決める((int)欄.年齢)==区).ToArray();
             return 組.Sum(static 欄=>欄.大学院)/組.Sum(static 欄=>欄.在学);
         }).ToArray())];
-        if(this.割合.Any(static 組=>組.Any(static 値=>!(値 is >=0 and <=1)))){ throw new InvalidDataException("大学院生の割合が 0 から 1 にない"); }
+        if(this.割合.Any(static 組=>組.Any(static 値=>!(値 is >=0 and <=1)))){throw new InvalidDataException("大学院生の割合が 0 から 1 にない");}
     }
 
     internal static bool 学校にいる(in 人 人)=>人.学歴==学歴.在学||人.働き is 働き.通学 or 働き.通学のかたわら仕事;
@@ -35,16 +35,16 @@ internal sealed class 在学の決まり {
         var 全部=new int[2,区の数];
         var なれる=new int[2,区の数];
         foreach(ref readonly var 人 in 人口.人.AsSpan()){
-            if(人.年齢<区の最低||!学校にいる(人)){ continue; }
+            if(人.年齢<区の最低||!学校にいる(人)){continue;}
             var 区=区を決める(人.年齢);
             全部[人.性,区]++;
-            if(人.年齢>=大学院の最低){ なれる[人.性,区]++; }
+            if(人.年齢>=大学院の最低){なれる[人.性,区]++;}
         }
         return [..this.割合.Select((組,性)=>組.Select((値,区)=>(int)Math.Round(動態の率.目盛*Math.Min(1,値*全部[性,区]/Math.Max(なれる[性,区],1)))).ToArray())];
     }
 
     internal static int 区を決める(int 年齢){
-        if(年齢<区の境){ return 0; }
+        if(年齢<区の境){return 0;}
         return 1;
     }
 

@@ -17,13 +17,13 @@ namespace AIGameEngine.CodeAnalysis;
 /// </para>
 /// </summary>
 internal readonly struct SceneRuntimeComponentPair(
-    string AuthoredFullyQualifiedName,string RuntimeFullyQualifiedName,Location?Location) {
-    internal string AuthoredFullyQualifiedName { get; }=AuthoredFullyQualifiedName;
+    string AuthoredFullyQualifiedName,string RuntimeFullyQualifiedName,Location?Location){
+    internal string AuthoredFullyQualifiedName{get;}=AuthoredFullyQualifiedName;
 
-    internal string RuntimeFullyQualifiedName { get; }=RuntimeFullyQualifiedName;
+    internal string RuntimeFullyQualifiedName{get;}=RuntimeFullyQualifiedName;
 
     /// <summary>SYSGEN027(同一作者型を2つの実行時Componentが主張)の報告位置。</summary>
-    internal Location?Location { get; }=Location;
+    internal Location?Location{get;}=Location;
 }
 
 /// <summary>
@@ -31,7 +31,7 @@ internal readonly struct SceneRuntimeComponentPair(
 /// <c>SceneInstantiateEmitter.BuildEffectiveComponents</c>と<c>SceneComponentSetCollector.Collect</c>の
 /// <b>両方が同じインスタンスを受け取る</b>ことで、Archetypeの登録と生成が同じ集合を導出する不変条件を保つ。
 /// </summary>
-internal sealed class SceneRuntimeComponentMap {
+internal sealed class SceneRuntimeComponentMap{
     internal static readonly SceneRuntimeComponentMap Empty=new(new Dictionary<string,string>());
 
     private readonly Dictionary<string,string>RuntimeByAuthored;
@@ -90,9 +90,9 @@ internal sealed class SceneRuntimeComponentMap {
 /// <see cref="SceneRuntimeComponentPair"/>へ縮約する。<c>ISystem</c>と同じく属性が無いため
 /// <c>ForAttributeWithMetadataName</c>は使えず、base listを持つ型宣言を安価に絞ってから意味解析で確認する。
 /// </summary>
-internal static class SceneRuntimeComponentCollector {
+internal static class SceneRuntimeComponentCollector{
     internal static bool IsCandidate(SyntaxNode Node)=>
-        Node is StructDeclarationSyntax { BaseList.Types.Count:>0 };
+        Node is StructDeclarationSyntax{BaseList.Types.Count:>0};
 
     internal static SceneRuntimeComponentPair?TryAnalyze(GeneratorSyntaxContext Context){
         if(Context.Node is not StructDeclarationSyntax Declaration

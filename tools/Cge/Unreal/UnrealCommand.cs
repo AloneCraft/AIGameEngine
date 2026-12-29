@@ -6,7 +6,7 @@ using static AIGameEngine.Unreal.SceneImporter.SceneSourceFormatting;
 namespace AIGameEngine.Unreal.SceneImporter;
 
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
-internal static class UnrealCommand {
+internal static class UnrealCommand{
     internal static int Run(string[] Arguments){
         if(Arguments.Length>0&&Arguments[0]=="thirdperson"){
             return ThirdPersonTemplateImporter.Run(Arguments[1..]);
@@ -54,7 +54,7 @@ internal static class UnrealCommand {
         }
 
         var Result=GltfImporter.ImportScene(Manifest.StagingGlb);
-        if(!Result.Success||Result.Scene is not{ }Scene){
+        if(!Result.Success||Result.Scene is not{}Scene){
             throw new InvalidOperationException(string.Join(Environment.NewLine,Result.Diagnostics));
         }
 
@@ -86,7 +86,7 @@ internal static class UnrealCommand {
         Console.WriteLine($"Generated {Manifest.Actors.Count} StaticMesh nodes from {Manifest.RenderVariants.Count} render variants.");
         return 0;
 
-        static JsonSerializerOptions JsonOptions()=>new(){ PropertyNameCaseInsensitive=true };
+        static JsonSerializerOptions JsonOptions()=>new(){PropertyNameCaseInsensitive=true};
 
         static string BuildAssetsSource(ImportManifest Manifest){
             var Builder=new StringBuilder();
@@ -179,47 +179,47 @@ internal static class UnrealCommand {
     }
 }
 
-internal sealed class ImportManifest {
-    public int Version { get; set;}
-    public string StagingGlb { get; set;}=string.Empty;
-    public List<ImportActor>Actors { get; set;}=[];
-    public List<ImportVariant>RenderVariants { get; set;}=[];
-    public ImportEnvironment Environment { get; set;}=new();
+internal sealed class ImportManifest{
+    public int Version{get;set;}
+    public string StagingGlb{get;set;}=string.Empty;
+    public List<ImportActor>Actors{get;set;}=[];
+    public List<ImportVariant>RenderVariants{get;set;}=[];
+    public ImportEnvironment Environment{get;set;}=new();
 }
 
-internal sealed class ImportActor {
-    public string Label { get; set;}=string.Empty;
-    public List<string>Materials { get; set;}=[];
-    public string AssetPath { get; set;}=string.Empty;
-    public string Mobility { get; set;}=string.Empty;
+internal sealed class ImportActor{
+    public string Label{get;set;}=string.Empty;
+    public List<string>Materials{get;set;}=[];
+    public string AssetPath{get;set;}=string.Empty;
+    public string Mobility{get;set;}=string.Empty;
 }
 
-internal sealed class ImportVariant {
-    public string AssetPath { get; set;}=string.Empty;
+internal sealed class ImportVariant{
+    public string AssetPath{get;set;}=string.Empty;
 }
 
-internal sealed class ImportEnvironment {
-    public ImportAmbient Ambient { get; set;}=new();
-    public ImportFog Fog { get; set;}=new();
-    public ImportPlayerStart PlayerStart { get; set;}=new();
+internal sealed class ImportEnvironment{
+    public ImportAmbient Ambient{get;set;}=new();
+    public ImportFog Fog{get;set;}=new();
+    public ImportPlayerStart PlayerStart{get;set;}=new();
 }
 
-internal sealed class ImportAmbient {
-    public string Name { get; set;}=string.Empty;
-    public float[]ColorRgb { get; set;}=[];
-    public float Intensity { get; set;}
+internal sealed class ImportAmbient{
+    public string Name{get;set;}=string.Empty;
+    public float[]ColorRgb{get;set;}=[];
+    public float Intensity{get;set;}
 }
 
-internal sealed class ImportFog {
-    public string Name { get; set;}=string.Empty;
-    public float Density { get; set;}
-    public float HeightFalloff { get; set;}
-    public float[]ColorRgb { get; set;}=[];
+internal sealed class ImportFog{
+    public string Name{get;set;}=string.Empty;
+    public float Density{get;set;}
+    public float HeightFalloff{get;set;}
+    public float[]ColorRgb{get;set;}=[];
 }
 
-internal sealed class ImportPlayerStart {
-    public string Name { get; set;}=string.Empty;
-    public float[]Translation { get; set;}=[];
-    public float YawRadians { get; set;}
-    public float PitchRadians { get; set;}
+internal sealed class ImportPlayerStart{
+    public string Name{get;set;}=string.Empty;
+    public float[]Translation{get;set;}=[];
+    public float YawRadians{get;set;}
+    public float PitchRadians{get;set;}
 }

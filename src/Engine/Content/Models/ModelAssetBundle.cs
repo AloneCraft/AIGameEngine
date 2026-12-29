@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using AIGameEngine.Contracts;
 namespace AIGameEngine.Content.Models;
-public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable {
+public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable{
     private readonly ModelArtifactReader Reader;
     private readonly RuntimeAssetStore? Store;
     private readonly Lazy<ShippingContentManifest> FullManifest;
@@ -27,63 +27,63 @@ public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable {
 
     private static async Task<ModelAssetBundle>OpenCoreAsync(string ContentDirectory,string SourceUri,bool Portable,CancellationToken CancellationToken){
         var Root=Path.GetFullPath(ContentDirectory);var IndexPath=Path.Combine(Root,"content-index.json");
-        if(new FileInfo(IndexPath).Length>16*1024*1024){ throw new InvalidDataException("Model content index exceeds its bound."); }
+        if(new FileInfo(IndexPath).Length>16*1024*1024){throw new InvalidDataException("Model content index exceeds its bound.");}
         CancellationToken.ThrowIfCancellationRequested();
         var IndexBytes=OperatingSystem.IsBrowser()?File.ReadAllBytes(IndexPath):await File.ReadAllBytesAsync(IndexPath,CancellationToken).ConfigureAwait(false);
         var Index=ModelContentIndex.Read(IndexBytes);
         AssetArtifactReference ModelReference;
-        try { ModelReference=Index.Resolve(SourceUri,ContentArtifactKind.Model); }
-        catch(KeyNotFoundException Error){ throw new FileNotFoundException("Published model was not found: "+SourceUri,SourceUri,Error); }
+        try{ModelReference=Index.Resolve(SourceUri,ContentArtifactKind.Model);}
+        catch(KeyNotFoundException Error){throw new FileNotFoundException("Published model was not found: "+SourceUri,SourceUri,Error);}
         var Reader=new ModelArtifactReader(new ContentAddressedStore(Root),Index);
         ModelAssetBundle Bundle;
         if(Portable){
-            if(!Index.TryResolve(ModelReference,out var Address)){ throw new InvalidDataException("Published model address is absent."); }
+            if(!Index.TryResolve(ModelReference,out var Address)){throw new InvalidDataException("Published model address is absent.");}
             var (_,Artifact)=await Reader.ReadVerifiedAsync(Address,CancellationToken).ConfigureAwait(false);
             if(Artifact.Kind!=ContentArtifactKind.Model||Artifact.ContentHash!=ModelReference.ContentHash){
                 throw new InvalidDataException("Indexed model differs from the requested model.");
             }
             foreach(var Dependency in Artifact.Dependencies){
-                if(!Index.TryResolve(Dependency,out _)){ throw new InvalidDataException("Model dependency is absent from the published index."); }
+                if(!Index.TryResolve(Dependency,out _)){throw new InvalidDataException("Model dependency is absent from the published index.");}
             }
             var LazyManifest=new Lazy<ShippingContentManifest>(()=>ShippingContentManifestBuilder.BuildAsync(Reader,Index,[ModelReference]).AsTask().GetAwaiter().GetResult());
             Bundle=new ModelAssetBundle(Reader,Index,LazyManifest,null,Artifact.Dependencies);
             Bundle.Model=ModelArtifactCodec.ReadModel(Artifact.Payload.AsSpan());
         }
-        else {
+        else{
             var Manifest=await ShippingContentManifestBuilder.BuildAsync(Reader,Index,[ModelReference],CancellationToken).ConfigureAwait(false);
             var Store=new RuntimeAssetStore(Reader,Manifest,ModelRuntimeCodecs.Create());
             Bundle=new ModelAssetBundle(Reader,Index,new Lazy<ShippingContentManifest>(()=>Manifest),Store,default);
         }
-        try {
-            if(!Portable){ Bundle.Model=await Bundle.RetainAsync<ModelData>(ModelReference,ContentArtifactKind.Model,ModelArtifactCodec.ReadModel,CancellationToken).ConfigureAwait(false); }
+        try{
+            if(!Portable){Bundle.Model=await Bundle.RetainAsync<ModelData>(ModelReference,ContentArtifactKind.Model,ModelArtifactCodec.ReadModel,CancellationToken).ConfigureAwait(false);}
             var Meshes=ImmutableArray.CreateBuilder<ModelMeshData>();var Skeletons=ImmutableArray.CreateBuilder<ModelSkeletonData>();var Clips=ImmutableArray.CreateBuilder<ModelAnimationClipData>();
-            foreach(var Mesh in Bundle.Model.Meshes){ Meshes.Add(await Bundle.RetainAsync<ModelMeshData>(Mesh.ToReference(),ContentArtifactKind.Mesh,ModelArtifactCodec.ReadMesh,CancellationToken).ConfigureAwait(false)); }
-            foreach(var Skeleton in Bundle.Model.Skeletons){ Skeletons.Add(await Bundle.RetainAsync<ModelSkeletonData>(Skeleton.ToReference(),ContentArtifactKind.Skeleton,ModelArtifactCodec.ReadSkeleton,CancellationToken).ConfigureAwait(false)); }
+            foreach(var Mesh in Bundle.Model.Meshes){Meshes.Add(await Bundle.RetainAsync<ModelMeshData>(Mesh.ToReference(),ContentArtifactKind.Mesh,ModelArtifactCodec.ReadMesh,CancellationToken).ConfigureAwait(false));}
+            foreach(var Skeleton in Bundle.Model.Skeletons){Skeletons.Add(await Bundle.RetainAsync<ModelSkeletonData>(Skeleton.ToReference(),ContentArtifactKind.Skeleton,ModelArtifactCodec.ReadSkeleton,CancellationToken).ConfigureAwait(false));}
             foreach(var Clip in Index.Entries.Where(Entry=>Entry.SourceUri==SourceUri&&Entry.Kind==ContentArtifactKind.AnimationClip)){
                 Clips.Add(await Bundle.RetainAsync<ModelAnimationClipData>(Reference(Clip),ContentArtifactKind.AnimationClip,ModelArtifactCodec.ReadClip,CancellationToken).ConfigureAwait(false));
             }
-            foreach(var Material in Bundle.Model.Materials){ Bundle.ResolveAddress(Material.ToReference()); }
+            foreach(var Material in Bundle.Model.Materials){Bundle.ResolveAddress(Material.ToReference());}
             Bundle.Meshes=Meshes.ToImmutable();Bundle.Skeletons=Skeletons.ToImmutable();Bundle.Clips=ModelClipOrder.Apply(Bundle.Model,Clips.ToImmutable());
             return Bundle;
-        }catch{ await Bundle.DisposeAsync().ConfigureAwait(false);throw; }
+        }catch{await Bundle.DisposeAsync().ConfigureAwait(false);throw;}
     }
     public async ValueTask<ReadOnlyMemory<byte>>ReadEnvelopeAsync(ModelReference Reference,CancellationToken CancellationToken=default){
         ObjectDisposedException.ThrowIf(Volatile.Read(ref this.Disposed)!=0,this);
         if(this.Store is null){
             var Exact=Reference.ToReference();
             var (PortableBytes,Artifact)=await this.Reader.ReadVerifiedAsync(this.ResolveAddress(Exact),CancellationToken).ConfigureAwait(false);
-            if(Artifact.ContentHash!=Exact.ContentHash){ throw new InvalidDataException("Model resource differs from its requested hash."); }
+            if(Artifact.ContentHash!=Exact.ContentHash){throw new InvalidDataException("Model resource differs from its requested hash.");}
             ObjectDisposedException.ThrowIf(Volatile.Read(ref this.Disposed)!=0,this);
             return PortableBytes;
         }
         var Entry=this.RequireReference(Reference.ToReference());
         var Bytes=await this.Reader.ReadAsync(Entry.Address,CancellationToken).ConfigureAwait(false);
-        if(!ManifestArtifactValidator.TryValidate(Bytes,Entry,out _,out var Error)){ throw new InvalidDataException("Model resource differs from its shipping manifest: "+Error); }
+        if(!ManifestArtifactValidator.TryValidate(Bytes,Entry,out _,out var Error)){throw new InvalidDataException("Model resource differs from its shipping manifest: "+Error);}
         ObjectDisposedException.ThrowIf(Volatile.Read(ref this.Disposed)!=0,this);
         return Bytes;
     }
     private ShippingContentManifestEntry RequireReference(AssetArtifactReference Reference){
-        if(!this.Manifest.TryResolve(Reference.Key,out var Entry)||Entry is null||Entry.Reference!=Reference){ throw new InvalidDataException("Model payload reference differs from its declared dependency closure."); }
+        if(!this.Manifest.TryResolve(Reference.Key,out var Entry)||Entry is null||Entry.Reference!=Reference){throw new InvalidDataException("Model payload reference differs from its declared dependency closure.");}
         return Entry;
     }
     private Hash256 ResolveAddress(AssetArtifactReference Reference)=>
@@ -94,7 +94,7 @@ public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable {
     private async Task<T>RetainAsync<T>(AssetArtifactReference Reference,ContentArtifactKind Kind,PayloadReader<T> Decode,CancellationToken CancellationToken)where T:notnull{
         if(this.Store is null){
             var (_,Artifact)=await this.Reader.ReadVerifiedAsync(this.ResolveAddress(Reference),CancellationToken).ConfigureAwait(false);
-            if(Artifact.Kind!=Kind||Artifact.ContentHash!=Reference.ContentHash){ throw new InvalidDataException("Model dependency differs from its requested kind or hash."); }
+            if(Artifact.Kind!=Kind||Artifact.ContentHash!=Reference.ContentHash){throw new InvalidDataException("Model dependency differs from its requested kind or hash.");}
             return Decode(Artifact.Payload.AsSpan());
         }
         this.RequireReference(Reference);
@@ -105,9 +105,9 @@ public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable {
     }
     public void Dispose()=>this.DisposeAsync().AsTask().GetAwaiter().GetResult();
     public async ValueTask DisposeAsync(){
-        if(Interlocked.Exchange(ref this.Disposed,1)!=0){ return; }
-        foreach(var Lease in this.Leases.AsEnumerable().Reverse()){ Lease.Dispose(); }
+        if(Interlocked.Exchange(ref this.Disposed,1)!=0){return;}
+        foreach(var Lease in this.Leases.AsEnumerable().Reverse()){Lease.Dispose();}
         this.Leases.Clear();
-        if(this.Store is not null){ await this.Store.DisposeAsync().ConfigureAwait(false); }
+        if(this.Store is not null){await this.Store.DisposeAsync().ConfigureAwait(false);}
     }
 }

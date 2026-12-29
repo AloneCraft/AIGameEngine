@@ -6,7 +6,7 @@ namespace AIGameEngine.Kernels;
 /// <summary>
 /// 計算 1 回を文字列にする。3 つの言語で同じ所はここに置き、違う所だけを派生クラスが決める。
 /// </summary>
-internal abstract partial class KernelWriter {
+internal abstract partial class KernelWriter{
     private readonly StringBuilder Text=new();
     /// <summary>使った順。先に使う物を呼ぶ関数は、必ず後ろに並ぶ。</summary>
     private readonly List<string>Helpers=[];
@@ -21,13 +21,13 @@ internal abstract partial class KernelWriter {
         _=>new GlslWriter()
     };
 
-    protected abstract KernelLanguage Language { get; }
+    protected abstract KernelLanguage Language{get;}
     protected abstract string NameOf(KernelType Type);
     protected abstract string Parameter(KernelVariable Variable);
     protected abstract string Signature(string Name,string Parameters,KernelType Type);
     protected abstract string Declaration(string Name,KernelType Type,string Value);
     protected abstract string Member(KernelMember Member);
-    protected abstract string StructEnd { get; }
+    protected abstract string StructEnd{get;}
     protected abstract string Zero(KernelType Type);
     protected abstract string Number(KernelType Type,string Digits);
     /// <summary>置き場の宣言。</summary>
@@ -51,7 +51,7 @@ internal abstract partial class KernelWriter {
     protected virtual string Shifted(BinaryExpression Value,string Left)=>Left;
     protected virtual string Remainder(BinaryExpression Value,string Left,string Right)=>$"({Left}%{Right})";
     /// <summary>関数の先頭で行う準備。</summary>
-    protected virtual void BeginFunction(KernelFunction Function){ }
+    protected virtual void BeginFunction(KernelFunction Function){}
 
     internal string Write(KernelProgram Program,KernelPassBody Pass){
         var AddsCells=!Pass.AddedGrids.IsEmpty;
@@ -61,18 +61,18 @@ internal abstract partial class KernelWriter {
         AddsCells|=Pass.Stages.Any(static Stage=>Stage.AddsVolume);
         this.AddsCells=AddsCells;
         this.UsesCellBase=Pass.Kind!=KernelPassKind.Plain&&!(Pass.AddedGrids.IsEmpty&&Pass.ReadGrids.IsEmpty);
-        foreach(var Grid in Pass.ReadGrids){ this.WriteReadCell(Grid,AddsCells); }
-        foreach(var Grid in Pass.AddedGrids){ this.WriteAddCell(Grid); }
+        foreach(var Grid in Pass.ReadGrids){this.WriteReadCell(Grid,AddsCells);}
+        foreach(var Grid in Pass.AddedGrids){this.WriteAddCell(Grid);}
         var Done=new HashSet<KernelFunction>();
-        foreach(var Stage in Pass.Stages){ this.WriteFunction(Stage.Function,Done); }
-        var Buffers=new HashSet<string>{ "Data" };
-        if(AddsCells||!Pass.ReadGrids.IsEmpty||Program.Volume!=null){ Buffers.Add("Cells"); }
+        foreach(var Stage in Pass.Stages){this.WriteFunction(Stage.Function,Done);}
+        var Buffers=new HashSet<string>{"Data"};
+        if(AddsCells||!Pass.ReadGrids.IsEmpty||Program.Volume!=null){Buffers.Add("Cells");}
         if(Pass.Kind==KernelPassKind.Plain){
-            if(Pass.Stages[0].Drawn!=null){ Buffers.Add("Drawn"); }
+            if(Pass.Stages[0].Drawn!=null){Buffers.Add("Drawn");}
             this.WriteMain(Program,Pass);
         }else{
             Buffers.Add("Given");
-            if(Pass.Kind is KernelPassKind.Draw or KernelPassKind.Fog){ Buffers.Add("Drawn"); }
+            if(Pass.Kind is KernelPassKind.Draw or KernelPassKind.Fog){Buffers.Add("Drawn");}
             this.WriteParticleMain(Program,Program.Particles!,Pass);
         }
         return this.Finish(Program.StructTypes,Program.ParameterWords/4,Buffers,AddsCells);
@@ -86,16 +86,16 @@ internal abstract partial class KernelWriter {
         foreach(var Type in StructTypes){
             this.Line($"struct {Type.Name}{{");
             this.Depth++;
-            foreach(var Member in Type.Members){ this.Line(this.Member(Member)); }
+            foreach(var Member in Type.Members){this.Line(this.Member(Member));}
             this.Depth--;
             this.Line(this.StructEnd);
         }
         this.WriteBuffers(ParameterRows,Buffers,AddsCells);
-        if(this.UsesCellBase){ this.Line(this.ThreadValue("CellBase")); }
+        if(this.UsesCellBase){this.Line(this.ThreadValue("CellBase"));}
         if(this.UsesBox){
-            foreach(var Name in new[]{ "BoxAt","BoxData","BoxSums" }){ this.Line(this.ThreadValue(Name)); }
+            foreach(var Name in new[]{"BoxAt","BoxData","BoxSums"}){this.Line(this.ThreadValue(Name));}
         }
-        foreach(var Helper in this.Helpers){ this.Text.Append(Helper); }
+        foreach(var Helper in this.Helpers){this.Text.Append(Helper);}
         return this.Complete(this.Text.Append(Body).ToString());
     }
 
@@ -115,7 +115,7 @@ internal abstract partial class KernelWriter {
     protected void Raw(string Content)=>this.Text.Append(Content);
     /// <summary>使ったときだけ、前に 1 度だけ書き出す関数。</summary>
     protected void Require(string Helper){
-        if(!this.Helpers.Contains(Helper)){ this.Helpers.Add(Helper); }
+        if(!this.Helpers.Contains(Helper)){this.Helpers.Add(Helper);}
     }
     private void Block(string Head,Action Body){
         this.Line(Head+"{");
@@ -126,8 +126,8 @@ internal abstract partial class KernelWriter {
     }
 
     private void WriteFunction(KernelFunction Function,HashSet<KernelFunction>Done){
-        if(!Done.Add(Function)){ return; }
-        foreach(var Called in Function.Calls){ this.WriteFunction(Called,Done); }
+        if(!Done.Add(Function)){return;}
+        foreach(var Called in Function.Calls){this.WriteFunction(Called,Done);}
         this.Block(this.Signature(Function.Name,string.Join(",",Function.Parameters.Select(this.Parameter)),Function.Type),()=>{
             this.BeginFunction(Function);
             this.Statements(Function.Body);
@@ -143,11 +143,11 @@ internal abstract partial class KernelWriter {
         var Element=new KernelVariable("Element",Program.Element);
         this.Line(this.Declaration(Element.Name,Element.Type,this.Zero(Element.Type)));
         string DataWord(int Word)=>$"Data[{Word}u*Capacity+Index]";
-        foreach(var (Place,Word) in this.Places(Program,Element,Pass.Loads)){ this.Line(this.Value(Place)+"="+this.FromWord(Place.Type,DataWord(Word))+";"); }
+        foreach(var (Place,Word) in this.Places(Program,Element,Pass.Loads)){this.Line(this.Value(Place)+"="+this.FromWord(Place.Type,DataWord(Word))+";");}
         var Inputs=new Dictionary<KernelType,KernelVariable>();
         for(var Number=0;Number<Program.InputTypes.Length;Number++){
             var Type=Program.InputTypes[Number];
-            if(!Pass.Stages.Any(Stage=>Stage.Roles.Any(Item=>Item.Role==StageRole.Input&&Item.Type==Type))){ continue; }
+            if(!Pass.Stages.Any(Stage=>Stage.Roles.Any(Item=>Item.Role==StageRole.Input&&Item.Type==Type))){continue;}
             var Input=new KernelVariable("Input"+Number,Type);
             Inputs.Add(Type,Input);
             this.Line(this.Declaration(Input.Name,Type,this.Zero(Type)));
@@ -158,27 +158,27 @@ internal abstract partial class KernelWriter {
             }
         }
         foreach(var Stage in Pass.Stages){
-            var Arguments=Stage.Roles.Select(Item=>(KernelExpression)new VariableExpression(Item.Role switch{ StageRole.Element=>Element,StageRole.Index=>Index,_=>Inputs[Item.Type] })).ToArray();
+            var Arguments=Stage.Roles.Select(Item=>(KernelExpression)new VariableExpression(Item.Role switch{StageRole.Element=>Element,StageRole.Index=>Index,_=>Inputs[Item.Type]})).ToArray();
             KernelVariable?Result=null;
-            if(Stage.Drawn!=null){ Result=new("Result",Stage.Drawn); }
+            if(Stage.Drawn!=null){Result=new("Result",Stage.Drawn);}
             this.Call(new(Stage.Function,Arguments,Result));
-            if(Result==null){ continue; }
+            if(Result==null){continue;}
             var Word=0;
-            foreach(var Leaf in Leaves(new VariableExpression(Result))){ this.Line($"Drawn[Index*{Result.Type.Words}u+{Word++}u]={this.ToWord(Leaf)};"); }
+            foreach(var Leaf in Leaves(new VariableExpression(Result))){this.Line($"Drawn[Index*{Result.Type.Words}u+{Word++}u]={this.ToWord(Leaf)};");}
         }
-        foreach(var (Place,Word) in this.Places(Program,Element,Pass.Stores)){ this.Line(DataWord(Word)+"="+this.ToWord(Place)+";"); }
+        foreach(var (Place,Word) in this.Places(Program,Element,Pass.Stores)){this.Line(DataWord(Word)+"="+this.ToWord(Place)+";");}
         this.Depth--;
         this.Line("}");
     }
     private IEnumerable<(KernelExpression Place,int Word)>Places(KernelProgram Program,KernelVariable Element,IEnumerable<KernelMember>Members){
         foreach(var Member in Members){
             var Word=Program.Fields.First(Field=>Field.Name==Member.SourceName).Offset;
-            foreach(var Leaf in Leaves(new MemberExpression(new VariableExpression(Element),Member))){ yield return (Leaf,Word++); }
+            foreach(var Leaf in Leaves(new MemberExpression(new VariableExpression(Element),Member))){yield return (Leaf,Word++);}
         }
     }
     /// <summary>1 語ずつの値に分ける。順番は、CPU 側で語を並べる順と同じ。</summary>
     private static IEnumerable<KernelExpression>Leaves(KernelExpression Value){
-        if(Value.Type.Members.IsEmpty){ return [Value]; }
+        if(Value.Type.Members.IsEmpty){return [Value];}
         return Value.Type.Members.SelectMany(Member=>Leaves(new MemberExpression(Value,Member)));
     }
     private string FromWord(KernelType Type,string Word)=>Type.Kind switch{
@@ -200,7 +200,7 @@ internal abstract partial class KernelWriter {
             this.Line(this.Declaration(Result.Name,Result.Type,this.Zero(Result.Type)));
             this.Block($"if(At>={this.Whole(0)}&&At<{this.Whole(Grid.Count)})",()=>{
                 var Word=0;
-                foreach(var Leaf in Leaves(new VariableExpression(Result))){ this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,this.ReadCell(this.CellWord(Grid,Word++),AddsCells))+";"); }
+                foreach(var Leaf in Leaves(new VariableExpression(Result))){this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,this.ReadCell(this.CellWord(Grid,Word++),AddsCells))+";");}
             });
             this.Line("return Result;");
         });
@@ -211,20 +211,20 @@ internal abstract partial class KernelWriter {
         this.Block(this.Signature("AddCell"+Grid.Number,this.Parameter(At)+","+this.Parameter(Value),KernelType.Void),()=>
             this.Block($"if(At>={this.Whole(0)}&&At<{this.Whole(Grid.Count)})",()=>{
                 var Word=0;
-                foreach(var Leaf in Leaves(new VariableExpression(Value))){ this.Line(this.AddWord(this.CellWord(Grid,Word++),this.ToWord(Leaf))+";"); }
+                foreach(var Leaf in Leaves(new VariableExpression(Value))){this.Line(this.AddWord(this.CellWord(Grid,Word++),this.ToWord(Leaf))+";");}
             }));
     }
     private string CellWord(KernelGrid Grid,int Word)=>$"Cells[{this.CellStart}{Grid.Offset+Word}u+{this.NameOf(KernelType.UInt)}(At)*{Grid.Cell.Words}u]";
-    private string CellStart {
-        get {
-            if(this.UsesCellBase){ return "CellBase+"; }
+    private string CellStart{
+        get{
+            if(this.UsesCellBase){return "CellBase+";}
             return string.Empty;
         }
     }
     private string Whole(int Value)=>this.Number(KernelType.Int,Value.ToString(CultureInfo.InvariantCulture));
 
     private void Statements(IReadOnlyList<KernelStatement>Items){
-        foreach(var Item in Items){ this.Statement(Item); }
+        foreach(var Item in Items){this.Statement(Item);}
     }
     private void Statement(KernelStatement Item){
         switch(Item){
@@ -245,7 +245,7 @@ internal abstract partial class KernelWriter {
                 break;
             case IfStatement If:
                 this.Block("if"+this.Enclosed(If.Condition),()=>this.Statements(If.Then));
-                if(If.Else.Count>0){ this.Block("else",()=>this.Statements(If.Else)); }
+                if(If.Else.Count>0){this.Block("else",()=>this.Statements(If.Else));}
                 break;
             case ForStatement For:
                 this.Block($"for({this.Declaration(For.Counter.Name,For.Counter.Type,this.Value(For.Start))}{this.Value(For.Condition)};{For.Counter.Name}={this.Value(For.Next)})",()=>this.Statements(For.Body));
@@ -256,7 +256,7 @@ internal abstract partial class KernelWriter {
             case ContinueStatement:
                 this.Line("continue;");
                 break;
-            case ReturnStatement { Value:null }:
+            case ReturnStatement{Value:null}:
                 this.Line("return;");
                 break;
             case ReturnStatement Return:
@@ -279,7 +279,7 @@ internal abstract partial class KernelWriter {
     /// <summary>条件を囲むかっこ。演算のかっこがあれば重ねない。DXC は、二重のかっこを書き間違いとみなす。</summary>
     private string Enclosed(KernelExpression Item){
         var Text=this.Value(Item);
-        if(Item is UnaryExpression or BinaryExpression { Left.Type.Kind:not KernelKind.Vector,Operator:not KernelOperator.Remainder }){ return Text; }
+        if(Item is UnaryExpression or BinaryExpression{Left.Type.Kind:not KernelKind.Vector,Operator:not KernelOperator.Remainder}){return Text;}
         return $"({Text})";
     }
 
@@ -289,11 +289,11 @@ internal abstract partial class KernelWriter {
             case ConstantExpression Constant:return this.Constant(Constant);
             case ZeroExpression Zero:return this.Zero(Zero.Type);
             case VariableExpression Variable:return this.Variable(Variable.Variable);
-            case MemberExpression { Target:VolumeExpression { Read:VolumeRead.Cell or VolumeRead.Place } Volume } Part:return this.VolumeText(Volume,Part.Member);
+            case MemberExpression{Target:VolumeExpression{Read:VolumeRead.Cell or VolumeRead.Place} Volume} Part:return this.VolumeText(Volume,Part.Member);
             case VolumeExpression Volume:return this.VolumeText(Volume,null);
             case MemberExpression Member:return this.Value(Member.Target)+"."+Member.Member.Name;
             case UnaryExpression Unary:
-                var Sign=Unary.Operator switch{ KernelOperator.Negate=>"-",KernelOperator.Not=>"!",_=>"~" };
+                var Sign=Unary.Operator switch{KernelOperator.Negate=>"-",KernelOperator.Not=>"!",_=>"~"};
                 return $"({Sign}{this.Value(Unary.Operand)})";
             case BinaryExpression Binary:return this.Binary(Binary);
             case ConvertExpression Convert:return this.Convert(Convert);
@@ -311,20 +311,20 @@ internal abstract partial class KernelWriter {
     private string Constant(ConstantExpression Constant){
         switch(Constant.Value){
             case bool Flag:
-                if(Flag){ return "true"; }
+                if(Flag){return "true";}
                 return "false";
             case uint Whole:return this.Number(KernelType.UInt,Whole.ToString(CultureInfo.InvariantCulture));
             // 2147483648 は int の外なので、そのままでは書けない。
             case int.MinValue:return $"({this.Whole(-int.MaxValue)}-{this.Whole(1)})";
             case int Whole:
                 var Digits=this.Whole(Whole);
-                if(Whole<0){ return $"({Digits})"; }
+                if(Whole<0){return $"({Digits})";}
                 return Digits;
             case float Real:
                 var Written=Real.ToString("R",CultureInfo.InvariantCulture);
-                if(Written.IndexOfAny(['.','E'])<0){ Written+=".0"; }
+                if(Written.IndexOfAny(['.','E'])<0){Written+=".0";}
                 Written=this.Number(KernelType.Float,Written);
-                if(Written[0]=='-'){ return $"({Written})"; }
+                if(Written[0]=='-'){return $"({Written})";}
                 return Written;
             default:throw new InvalidOperationException("No text for the constant "+Constant.Value);
         }
@@ -333,10 +333,10 @@ internal abstract partial class KernelWriter {
     private string Binary(BinaryExpression Item){
         var (Left,Right)=(this.Value(Item.Left),this.Value(Item.Right));
         if(Item.Left.Type.Kind==KernelKind.Vector){
-            if(Item.Operator==KernelOperator.Equal){ return this.VectorEqual(Left,Right); }
-            if(Item.Operator==KernelOperator.NotEqual){ return "(!"+this.VectorEqual(Left,Right)+")"; }
+            if(Item.Operator==KernelOperator.Equal){return this.VectorEqual(Left,Right);}
+            if(Item.Operator==KernelOperator.NotEqual){return "(!"+this.VectorEqual(Left,Right)+")";}
         }
-        if(Item.Operator==KernelOperator.Remainder){ return this.Remainder(Item,Left,Right); }
+        if(Item.Operator==KernelOperator.Remainder){return this.Remainder(Item,Left,Right);}
         var Sign=Item.Operator switch{
             KernelOperator.Add=>"+",KernelOperator.Subtract=>"-",KernelOperator.Multiply=>"*",KernelOperator.Divide=>"/",
             KernelOperator.And=>"&",KernelOperator.Or=>"|",KernelOperator.Xor=>"^",KernelOperator.ShiftLeft=>"<<",KernelOperator.ShiftRight=>">>",
@@ -353,9 +353,9 @@ internal abstract partial class KernelWriter {
     /// </summary>
     private string Convert(ConvertExpression Item){
         var Operand=this.Value(Item.Operand);
-        if(Item.Operand.Type.Kind!=KernelKind.Float){ return $"{this.NameOf(Item.Type)}({Operand})"; }
+        if(Item.Operand.Type.Kind!=KernelKind.Float){return $"{this.NameOf(Item.Type)}({Operand})";}
         var (Name,Low,Over,Top)=("ToInt","-2147483648.0","2147483648.0","2147483647");
-        if(Item.Type.Kind==KernelKind.UInt){ (Name,Low,Over,Top)=("ToUInt","0.0","4294967296.0","4294967295"); }
+        if(Item.Type.Kind==KernelKind.UInt){(Name,Low,Over,Top)=("ToUInt","0.0","4294967296.0","4294967295");}
         string Real(string Digits)=>this.Number(KernelType.Float,Digits);
         this.Require($"{this.Signature(Name,this.Parameter(new("Value",KernelType.Float)),Item.Type)}{{\n    if(Value>={Real(Over)}){{ return {this.Number(Item.Type,Top)}; }}\n    return {this.NameOf(Item.Type)}(max(Value,{Real(Low)}));\n}}\n");
         return $"{Name}({Operand})";

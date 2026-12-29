@@ -1,23 +1,23 @@
 using System.Numerics;
 namespace AIGameEngine.Rendering;
 /// <summary>多角形の計算。座標は画素で、下が正。</summary>
-internal static class UiPolygon {
+internal static class UiPolygon{
     private const float Tolerance=1e-3f;
     /// <summary>重なった角を除き、時計回りにそろえる。面にならなければ空。</summary>
     internal static Vector2[]Clean(ReadOnlySpan<Vector2>Points){
         var Result=new List<Vector2>(Points.Length);
         foreach(var Point in Points){
-            if(Result.Count==0||Vector2.DistanceSquared(Result[^1],Point)>Tolerance*Tolerance){ Result.Add(Point); }
+            if(Result.Count==0||Vector2.DistanceSquared(Result[^1],Point)>Tolerance*Tolerance){Result.Add(Point);}
         }
-        while(Result.Count>1&&Vector2.DistanceSquared(Result[^1],Result[0])<=Tolerance*Tolerance){ Result.RemoveAt(Result.Count-1); }
-        if(Result.Count<3){ return []; }
-        if(AreaOf(Result)<0f){ Result.Reverse(); }
+        while(Result.Count>1&&Vector2.DistanceSquared(Result[^1],Result[0])<=Tolerance*Tolerance){Result.RemoveAt(Result.Count-1);}
+        if(Result.Count<3){return [];}
+        if(AreaOf(Result)<0f){Result.Reverse();}
         return [.. Result];
     }
     /// <summary>下が正の座標で、時計回りなら正になる、面積の 2 倍。</summary>
     private static float AreaOf(IReadOnlyList<Vector2>Points){
         var Result=0f;
-        for(var Index=0;Index<Points.Count;Index++){ Result+=Cross(Points[Index],Points[(Index+1)%Points.Count]); }
+        for(var Index=0;Index<Points.Count;Index++){Result+=Cross(Points[Index],Points[(Index+1)%Points.Count]);}
         return Result;
     }
     internal static float Cross(Vector2 Left,Vector2 Right)=>Left.X*Right.Y-Left.Y*Right.X;
@@ -30,7 +30,7 @@ internal static class UiPolygon {
             var After=Outward(Points[(Index+1)%Points.Length]-Points[Index]);
             var Both=(Before+After)/Math.Max(1f+Vector2.Dot(Before,After),Tolerance);
             var Length=Both.Length();
-            if(Length>Longest){ Both*=Longest/Length; }
+            if(Length>Longest){Both*=Longest/Length;}
             Result[Index]=Both;
         }
         return Result;
@@ -39,7 +39,7 @@ internal static class UiPolygon {
     /// <summary>角を <paramref name="Length"/> だけ外へ動かす。負なら内へ動かす。</summary>
     internal static Vector2[]Grow(Vector2[]Points,Vector2[]Outwards,float Length){
         var Result=new Vector2[Points.Length];
-        for(var Index=0;Index<Points.Length;Index++){ Result[Index]=Points[Index]+Outwards[Index]*Length; }
+        for(var Index=0;Index<Points.Length;Index++){Result[Index]=Points[Index]+Outwards[Index]*Length;}
         return Result;
     }
     /// <summary>三角形に分ける。返すのは角の番号で、3 つで 1 つの三角形になる。辺が交わっていて分けられない時は、最初の角から扇の形に分ける。</summary>
@@ -49,7 +49,7 @@ internal static class UiPolygon {
         while(Left.Count>3){
             var Ear=Left.FindIndex(Item=>IsEar(Points,Left,Left.IndexOf(Item)));
             if(Ear<0){
-                for(var Index=1;Index+1<Left.Count;Index++){ Result.AddRange([Left[0],Left[Index],Left[Index+1]]); }
+                for(var Index=1;Index+1<Left.Count;Index++){Result.AddRange([Left[0],Left[Index],Left[Index+1]]);}
                 return Result;
             }
             Result.AddRange([Left[(Ear+Left.Count-1)%Left.Count],Left[Ear],Left[(Ear+1)%Left.Count]]);
@@ -62,11 +62,11 @@ internal static class UiPolygon {
         var A=Points[Left[(At+Left.Count-1)%Left.Count]];
         var B=Points[Left[At]];
         var C=Points[Left[(At+1)%Left.Count]];
-        if(Cross(B-A,C-B)<=0f){ return false; }
+        if(Cross(B-A,C-B)<=0f){return false;}
         foreach(var Index in Left){
             var Point=Points[Index];
-            if(Point==A||Point==B||Point==C){ continue; }
-            if(Cross(B-A,Point-A)>=0f&&Cross(C-B,Point-B)>=0f&&Cross(A-C,Point-C)>=0f){ return false; }
+            if(Point==A||Point==B||Point==C){continue;}
+            if(Cross(B-A,Point-A)>=0f&&Cross(C-B,Point-B)>=0f&&Cross(A-C,Point-C)>=0f){return false;}
         }
         return true;
     }

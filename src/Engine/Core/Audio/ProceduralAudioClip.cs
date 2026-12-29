@@ -5,7 +5,7 @@ namespace AIGameEngine.Audio.Abstractions;
 /// リポジトリにはまだインポート済みの音声アセットがないため、あらゆる<see cref="IAudioBackend{TEngine, TVoice}"/>実装から
 /// 音を出すための最小限の手段となる。<c>short[]</c>サンプルを生成するだけでバックエンドには触れず、構造上プラットフォームに依存しない。
 /// </summary>
-public static class ProceduralAudioClip {
+public static class ProceduralAudioClip{
     /// <summary>
     /// モノラルの16ビットPCM正弦波を生成する。<paramref name="AmplitudeScale"/>の既定値では
     /// <see cref="short.MaxValue"/>より小さいヘッドルームを確保し、信号がクリッピングしない。

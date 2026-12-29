@@ -7,7 +7,7 @@ using AIGameEngine.Rendering.Pipeline;
 namespace AIGameEngine.Runtime.Browser;
 
 /// <summary>画面の UI の 1 フレーム分を、1 つの列に書く。<c>screen.js</c> が読む。</summary>
-internal sealed class BrowserScreen {
+internal sealed class BrowserScreen{
     private const int HeaderWords=8,BatchWords=8,UploadWords=8;
     internal const int HeaderBytes=HeaderWords*sizeof(int);
     private readonly ArrayBufferWriter<byte>Bytes=new();

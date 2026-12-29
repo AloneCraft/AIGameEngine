@@ -17,10 +17,10 @@ namespace AIGameEngine.Runtime.Windows;
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsBefore(typeof(TransformSync))]
-public struct StaticMeshBind:ISystem {
+public struct StaticMeshBind:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref StaticMesh Mesh,EngineHost Host,ref State State){
         Host.Roster?.BindStaticMesh(Entity,in Transform,in Mesh,Host,ref State);
-        if(Host.IsPortable){ Host.PortableScene.AddModel(Entity,Mesh.AssetPath,Host); }
+        if(Host.IsPortable){Host.PortableScene.AddModel(Entity,Mesh.AssetPath,Host);}
     }
 }
 
@@ -28,7 +28,7 @@ public struct StaticMeshBind:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsBefore(typeof(TransformSync))]
-public struct PlacedMeshesBind:ISystem {
+public struct PlacedMeshesBind:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref PlacedMeshes Mesh,EngineHost Host,ref State State){
         Host.Roster?.BindPlacedMeshes(Entity,in Transform,in Mesh,Host,ref State);
     }
@@ -38,10 +38,10 @@ public struct PlacedMeshesBind:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsBefore(typeof(TransformSync))]
-public struct PrimitiveMeshBind:ISystem {
+public struct PrimitiveMeshBind:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref PrimitiveMesh Mesh,EngineHost Host,ref State State){
         Host.Roster?.BindPrimitiveMesh(Entity,in Transform,in Mesh,Host,ref State);
-        if(Host.IsPortable){ Host.PortableScene.AddPrimitive(Entity,Mesh.Type,Host); }
+        if(Host.IsPortable){Host.PortableScene.AddPrimitive(Entity,Mesh.Type,Host);}
     }
 }
 
@@ -50,16 +50,16 @@ public struct PrimitiveMeshBind:ISystem {
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsAfter(typeof(AIGameEngine.Runtime.Animation.SkeletalMeshSetup))]
 [RunsBefore(typeof(TransformSync))]
-public struct SkeletalMeshBind:ISystem {
+public struct SkeletalMeshBind:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref SkeletalMesh Mesh,EngineHost Host,ref State State){
         Host.Roster?.BindSkeletalMesh(Entity,in Transform,in Mesh,Host,ref State);
-        if(Host.IsPortable){ Host.PortableScene.AddModel(Entity,Mesh.AssetPath,Host); }
+        if(Host.IsPortable){Host.PortableScene.AddModel(Entity,Mesh.AssetPath,Host);}
     }
 }
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SkinnedMeshSync))]
-public struct AudioFrameBegin:ISystem {
+public struct AudioFrameBegin:ISystem{
     public void Update(ref AppHostRuntime Runtime,EngineHost Host,ref State State){
         Host.BeginAudioFrame();
     }
@@ -67,17 +67,17 @@ public struct AudioFrameBegin:ISystem {
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioFrameBegin))]
-public struct AudioListenerSync:ISystem {
+public struct AudioListenerSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref AudioListener Listener,EngineHost Host,ref State State){
         FixedTransformResolveStatus Status=RuntimeWorldTransform.TryResolveWorld(
             Entity,State.World,out FixedAffineTransform Pose,out var Frame);
-        if(Status==FixedTransformResolveStatus.Success){ Host.SetAudioListener(Entity,Pose,Frame); }
+        if(Status==FixedTransformResolveStatus.Success){Host.SetAudioListener(Entity,Pose,Frame);}
     }
 }
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioListenerSync))]
-public struct AudioSourceSync:ISystem {
+public struct AudioSourceSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref AudioSource Source,EngineHost Host,ref State State){
         FixedTransformResolveStatus Status=RuntimeWorldTransform.TryResolveWorld(
             Entity,State.World,out FixedAffineTransform Pose,out var Frame);
@@ -90,11 +90,10 @@ public struct AudioSourceSync:ISystem {
     }
 }
 
-
 /// <summary>表示されているすべての <see cref="ScreenText"/> をスクリーン UI サービスに渡す（ADR-0078/M0104）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioSourceSync))]
-public struct ScreenTextCollect:ISystem {
+public struct ScreenTextCollect:ISystem{
     public void Update(in ScreenText Text,ScreenUi Ui){
         Ui.Add(in Text);
     }
@@ -103,7 +102,7 @@ public struct ScreenTextCollect:ISystem {
 /// <summary>表示されているすべての <see cref="ScreenImage"/> をスクリーン UI サービスに渡す（ADR-0078/M0104）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(ScreenTextCollect))]
-public struct ScreenImageCollect:ISystem {
+public struct ScreenImageCollect:ISystem{
     public void Update(in ScreenImage Image,ScreenUi Ui){
         Ui.Add(in Image);
     }
@@ -112,7 +111,7 @@ public struct ScreenImageCollect:ISystem {
 /// <summary>画面の絵を写す <see cref="ScreenSnapshot"/> を、スクリーン UI サービスに渡す。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(ScreenImageCollect))]
-public struct ScreenSnapshotCollect:ISystem {
+public struct ScreenSnapshotCollect:ISystem{
     public void Update(in ScreenSnapshot Snapshot,ScreenUi Ui){
         Ui.Add(in Snapshot);
     }
@@ -121,7 +120,7 @@ public struct ScreenSnapshotCollect:ISystem {
 /// <summary>フレームの表示直前に、そのフレームのスクリーンレイヤーを設定する（ADR-0078/M0104）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(ScreenSnapshotCollect))]
-public struct ScreenUiSubmit:ISystem {
+public struct ScreenUiSubmit:ISystem{
     public void Update(ref LevelRuntime Runtime,EngineHost Host,SurfaceTextures Textures,ref State State){
         Host.SubmitScreenUi(Textures);
     }
@@ -130,9 +129,9 @@ public struct ScreenUiSubmit:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(ScreenUiSubmit))]
 [RunsAfter(typeof(TransformSync))]
-public struct Present:ISystem {
+public struct Present:ISystem{
     public void Update(ref LevelRuntime Runtime,EngineHost Host,ref State State){
         Host.Sound.Flush(Math.Clamp(State.FrameDeltaSeconds,0f,0.25f));
-        if(State.Enabled&&!Host.Present()){ State.Enabled=false; }
+        if(State.Enabled&&!Host.Present()){State.Enabled=false;}
     }
 }

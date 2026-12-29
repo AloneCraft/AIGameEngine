@@ -6,5 +6,5 @@ namespace AIGameEngine.Entities;
 /// 成立させるために必要(ユーザーが直接Setする必要はない)。
 /// </summary>
 [EcsSnapshotTransient]
-public readonly struct SceneNodeTag {
+public readonly struct SceneNodeTag{
 }

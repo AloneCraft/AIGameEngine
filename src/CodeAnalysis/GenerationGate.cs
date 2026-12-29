@@ -19,7 +19,7 @@ namespace AIGameEngine.CodeAnalysis;
 internal readonly struct GenerationGate(
     bool HasRuntimeMarker,OutputKind OutputKind,bool HasUserEntryPoint,
     bool HasWorldCellActivationContract=false,bool HasSceneBakeContract=false,bool HasSceneSpawnContract=false,
-    bool HasAndroidHost=false,bool HasBrowserHost=false) : IEquatable<GenerationGate> {
+    bool HasAndroidHost=false,bool HasBrowserHost=false):IEquatable<GenerationGate>{
     /// <summary>
     /// <c>AIGameEngine.Entities.ISystem</c>がコンパイル内に実在するか。ADR-0014により1つの
     /// アナライザーパッケージへ複数のGeneratorが同居するため、このECSを使う意図が無いプロジェクトでも

@@ -1,7 +1,7 @@
 using AIGameEngine.Content.Models;
 namespace AIGameEngine.Runtime.Animation;
 /// <summary>描画と姿勢評価で同じ保存済みモデル・スキン対応表を共有する。</summary>
-public static class SkeletalAssetCache {
+public static class SkeletalAssetCache{
     private static readonly Lock Gate=new();
     private static readonly Dictionary<string,ModelAssetBundle>Assets=new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string,Skeleton>Skeletons=new(StringComparer.OrdinalIgnoreCase);
@@ -9,21 +9,21 @@ public static class SkeletalAssetCache {
     private static string CacheKey(string FullPath)=>Path.GetFullPath(AIGameEngine.Entities.ContentRoot.ModelDirectory)+"|"+FullPath;
     public static string ResolvePath(string AssetPath)=>AIGameEngine.Entities.ContentRoot.Resolve(AssetPath);
     public static void Clear(){
-        lock(Gate){ foreach(var Bundle in Assets.Values){ Bundle.Dispose(); }Assets.Clear();Skeletons.Clear();Clips.Clear(); }
+        lock(Gate){foreach(var Bundle in Assets.Values){Bundle.Dispose();}Assets.Clear();Skeletons.Clear();Clips.Clear();}
     }
     internal static TResult? UseLoadedAsset<TResult>(string FullPath,Func<ModelAssetBundle,TResult>Use) where TResult:class {
         var Key=CacheKey(FullPath);
-        lock(Gate){ return Assets.TryGetValue(Key,out var Cached)?Use(Cached):null; }
+        lock(Gate){return Assets.TryGetValue(Key,out var Cached)?Use(Cached):null;}
     }
     public static ModelAssetBundle Asset(string AssetPath){
         var FullPath=ResolvePath(AssetPath);
         var Key=CacheKey(FullPath);
         lock(Gate){
-            if(Assets.TryGetValue(Key,out var Cached)){ return Cached; }
+            if(Assets.TryGetValue(Key,out var Cached)){return Cached;}
             var Root=AIGameEngine.Entities.ContentRoot.Directory;
             var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
             var Bundle=OpenBundle(SourceUri);
-            if(Bundle.Model.Skins.Length!=1){ Bundle.Dispose();throw new InvalidDataException("A skeletal model must contain exactly one normalized skin."); }
+            if(Bundle.Model.Skins.Length!=1){Bundle.Dispose();throw new InvalidDataException("A skeletal model must contain exactly one normalized skin.");}
             Assets.Add(Key,Bundle);return Bundle;
         }
     }
@@ -43,14 +43,14 @@ public static class SkeletalAssetCache {
         var FullPath=ResolvePath(Source);
         var Key=CacheKey(FullPath);
         lock(Gate){
-            if(Clips.TryGetValue((Key,Selector,Skeleton),out var Cached)){ return Cached; }
+            if(Clips.TryGetValue((Key,Selector,Skeleton),out var Cached)){return Cached;}
             var Root=AIGameEngine.Entities.ContentRoot.Directory;
             var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
             using var Bundle=OpenBundle(SourceUri);
             var Data=Selector is null?Bundle.Clips.FirstOrDefault():Bundle.Clips.SingleOrDefault(Value=>Value.Name==Selector);
-            if(Data is null){ throw new InvalidDataException("The saved animation model has no selected clip."); }
+            if(Data is null){throw new InvalidDataException("The saved animation model has no selected clip.");}
             var Bound=AnimationClip.Bind(Data,Skeleton);
-            if(Bound.BoundTrackCount==0){ throw new InvalidDataException("The saved animation clip animates none of the skeleton joints."); }
+            if(Bound.BoundTrackCount==0){throw new InvalidDataException("The saved animation clip animates none of the skeleton joints.");}
             Clips.Add((Key,Selector,Skeleton),Bound);return Bound;
         }
     }

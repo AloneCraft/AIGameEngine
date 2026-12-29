@@ -5,7 +5,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 同じメッシュを大勢まとめて描く Entity。<see cref="Transform"/> と一緒に付けると、<see cref="InstancedMeshes.Add"/> で作ったメッシュを描く。
 /// 1 つずつの位置は、この Entity から見た値にする。Entity を破棄すると描かれなくなる。
 /// </summary>
-public struct InstancedMesh:IRuntimeComponent {
+public struct InstancedMesh:IRuntimeComponent{
     /// <summary><see cref="InstancedMeshes.Add"/> が返した番号。</summary>
     public int Handle;
 }
@@ -14,7 +14,7 @@ public struct InstancedMesh:IRuntimeComponent {
 /// レベルを読み込んだ後（<see cref="IsReady"/>）に <see cref="Add"/> でメッシュを作り、<see cref="InstancedMesh"/> を付けた Entity を作り、
 /// 置き方が変わったときだけ <see cref="Set"/> を呼ぶ。人の群れ、草、同じ形の建物などに使う。
 /// </summary>
-public sealed class InstancedMeshes {
+public sealed class InstancedMeshes{
     private readonly EngineHost Host;
     private readonly List<(int Mesh,int Material)>Entries=[];
     internal InstancedMeshes(EngineHost Host){
@@ -24,7 +24,7 @@ public sealed class InstancedMeshes {
     public bool IsReady=>this.Host.Renderer is not null&&this.Host.Roster is not null;
     /// <summary>メッシュと材質を足し、番号を返す。<paramref name="Mesh"/> には <see cref="StageMeshCreateInfo.Instancing"/> が要る。最初は 0 個。</summary>
     public int Add(StageMeshCreateInfo Mesh,StageMaterialCreateInfo Material){
-        if(this.Host.Renderer is not{ }Renderer||this.Host.Roster is not{ }Roster){
+        if(this.Host.Renderer is not{}Renderer||this.Host.Roster is not{}Roster){
             throw new InvalidOperationException("The level has no renderer yet.");
         }
         if(Mesh.Instancing is null){
@@ -38,7 +38,7 @@ public sealed class InstancedMeshes {
     public void Set(int Handle,ReadOnlySpan<StageMeshInstance>Instances,ReadOnlySpan<StageMeshPiece>Pieces=default)=>
         (this.Host.Renderer??throw new InvalidOperationException("The level has no renderer yet.")).SetMeshInstances(this.Entries[Handle].Mesh,Instances,Pieces);
     internal (int Mesh,int Material)?Find(int Handle){
-        if(Handle<0||Handle>=this.Entries.Count){ return null; }
+        if(Handle<0||Handle>=this.Entries.Count){return null;}
         return this.Entries[Handle];
     }
 }
@@ -46,9 +46,9 @@ public sealed class InstancedMeshes {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsBefore(typeof(TransformSync))]
-public struct InstancedMeshBind:ISystem {
+public struct InstancedMeshBind:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref InstancedMesh Mesh,EngineHost Host,ref State State){
-        if(Host.InstancedMeshes.Find(Mesh.Handle) is{ }Entry){
+        if(Host.InstancedMeshes.Find(Mesh.Handle) is{}Entry){
             Host.Roster?.BindInstancedMesh(Entity,in Transform,Entry.Mesh,Entry.Material,Host,ref State);
         }
     }

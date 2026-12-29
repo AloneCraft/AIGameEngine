@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>システムと構成が増えても、1 つのメソッドに処理が集まらないか。集まると、AOT のスタックが大きくなってビルドが止まる。</summary>
-public sealed class GameSystemLoopEmitterSpec {
+public sealed class GameSystemLoopEmitterSpec{
     [Fact,Trait("Category","Unit")]
     public void Emit(){
         const int Count=40;

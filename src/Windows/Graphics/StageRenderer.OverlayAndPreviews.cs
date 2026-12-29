@@ -42,7 +42,7 @@ using static TerraFX.Interop.Windows.Windows;
 
 namespace AIGameEngine.Graphics.D3D12;
 
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     public void SetOverlay(
         ReadOnlySpan<RenderOverlayVertex>Triangles,
         ReadOnlySpan<RenderOverlayVertex>Lines){
@@ -145,13 +145,13 @@ public sealed unsafe partial class StageRenderer {
         int Count=0;
         for(int Index=0;Index<this.RequestedCameraPreviewCount;Index++){
             RenderCameraPreview Preview=this.RequestedCameraPreviews[Index];
-            if(Preview.Width<=0||Preview.Height<=0){ continue; }
+            if(Preview.Width<=0||Preview.Height<=0){continue;}
             int Left=ClampToSurface(Preview.X,this.Width);
             int Top=ClampToSurface(Preview.Y,this.Height);
             int Right=ClampToSurface((long)Preview.X+Preview.Width,this.Width);
             int Bottom=ClampToSurface((long)Preview.Y+Preview.Height,this.Height);
-            if(Right<=Left||Bottom<=Top){ continue; }
-            this.EffectiveCameraPreviews[Count++]=Preview with {
+            if(Right<=Left||Bottom<=Top){continue;}
+            this.EffectiveCameraPreviews[Count++]=Preview with{
                 X=Left,Y=Top,Width=Right-Left,Height=Bottom-Top,
             };
         }
@@ -166,12 +166,12 @@ public sealed unsafe partial class StageRenderer {
         (int)Math.Min(Math.Max(Value,0L),Maximum);
 
     private void RefreshCameraPreviewDiagnostics(){
-        if(!this.CameraPreviewDiagnosticsDirty){ return; }
+        if(!this.CameraPreviewDiagnosticsDirty){return;}
         for(int PreviewIndex=0;PreviewIndex<this.CameraPreviewCount;PreviewIndex++){
             RenderCameraPreview Preview=this.EffectiveCameraPreviews[PreviewIndex];
             int Candidates=0;
             for(int ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
-                if(!this.ObjectActive[ObjectIndex]){ continue; }
+                if(!this.ObjectActive[ObjectIndex]){continue;}
                 Vector3 Position=Vector3.Transform(
                     Vector3.Zero,this.ObjectTransforms[ObjectIndex]);
                 Vector4 Clip=Vector4.Transform(
@@ -236,12 +236,11 @@ public sealed unsafe partial class StageRenderer {
             Destination+(Index*Stride),&Packed,(uint)Stride);
     }
 
-
     private void RenderOverlay(){
         int TotalCount=
             this.OverlayTriangleVertexCount+this.OverlayLineVertexCount;
         int MarkerCount=this.PrepareObserverMarkers();
-        if(TotalCount==0&&MarkerCount==0){ return; }
+        if(TotalCount==0&&MarkerCount==0){return;}
         int Stride=Unsafe.SizeOf<OverlayVertexGpu>();
         ulong FrameOffset=checked(
             (ulong)this.FrameIndex*(ulong)OverlayFrameVertexCapacity*(ulong)Stride);
@@ -286,14 +285,14 @@ public sealed unsafe partial class StageRenderer {
             this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_LINELIST);
             for(int PreviewIndex=0;PreviewIndex<this.CameraPreviewCount;PreviewIndex++){
                 RenderCameraPreview Preview=this.EffectiveCameraPreviews[PreviewIndex];
-                if(!IsMarkedObserver(Preview)){ continue; }
+                if(!this.IsMarkedObserver(Preview)){continue;}
                 D3D12_VERTEX_BUFFER_VIEW View=new(){
                     BufferLocation=BaseAddress+(ulong)((MaxOverlayVertices+PreviewIndex*ObserverMarkerVertexCount)*Stride),
                     SizeInBytes=(uint)(ObserverMarkerVertexCount*Stride),
                     StrideInBytes=(uint)Stride,
                 };
-                RECT Rect=new(){ left=Preview.X,top=Preview.Y,right=Preview.X+Preview.Width,bottom=Preview.Y+Preview.Height };
-                D3D12_VIEWPORT Viewport=new(){ TopLeftX=Preview.X,TopLeftY=Preview.Y,Width=Preview.Width,Height=Preview.Height,MinDepth=0f,MaxDepth=1f };
+                RECT Rect=new(){left=Preview.X,top=Preview.Y,right=Preview.X+Preview.Width,bottom=Preview.Y+Preview.Height};
+                D3D12_VIEWPORT Viewport=new(){TopLeftX=Preview.X,TopLeftY=Preview.Y,Width=Preview.Width,Height=Preview.Height,MinDepth=0f,MaxDepth=1f};
                 this.CommandList->SetGraphicsRootConstantBufferView(0,this.GetFrameConstantsAddress(this.FrameIndex,PreviewIndex+1));
                 this.CommandList->RSSetViewports(1,&Viewport);
                 this.CommandList->RSSetScissorRects(1,&Rect);
@@ -318,7 +317,7 @@ public sealed unsafe partial class StageRenderer {
         Span<Vector3>Corners=stackalloc Vector3[4];
         for(int PreviewIndex=0;PreviewIndex<this.CameraPreviewCount;PreviewIndex++){
             RenderCameraPreview Preview=this.EffectiveCameraPreviews[PreviewIndex];
-            if(!IsMarkedObserver(Preview)){ continue; }
+            if(!this.IsMarkedObserver(Preview)){continue;}
             float Length=0.05f*Preview.Depth.Projection.ObservedWorldRadius;
             Vector3 Apex=new Vector3(Preview.Depth.Packet1.X,Preview.Depth.Packet1.Y,Preview.Depth.Packet1.Z)-Preview.CameraPosition;
             Vector3 HalfUp=this.CurrentCameraUp*(Length*this.CurrentCameraTanHalfFovY);
@@ -381,16 +380,16 @@ public sealed unsafe partial class StageRenderer {
         var VariantAvailable=this.VirtualGeometryPipelineFor(Desc)!=null;
         var SurfacePipeline=this.SurfacePipelineFor(Desc);
         for(int ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
-            if(ObjectIndex==ExcludedObjectIndex||!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]){ continue; }
-            if(FartherThan>0f&&!this.ReachesBeyond(ObjectIndex,FartherThan)){ continue; }
-            if(this.SurfaceOf(ObjectIndex) is{ }Surface){
+            if(ObjectIndex==ExcludedObjectIndex||!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]){continue;}
+            if(FartherThan>0f&&!this.ReachesBeyond(ObjectIndex,FartherThan)){continue;}
+            if(this.SurfaceOf(ObjectIndex) is{}Surface){
                 // 特別な表面は後でまとめて描く。混ぜる表面は、主な描画の後の別のパスで描く。
-                if(!Surface.BlendsWithScene){ this.SpecialSurfaceObjects.Add(ObjectIndex); }
+                if(!Surface.BlendsWithScene){this.SpecialSurfaceObjects.Add(ObjectIndex);}
                 continue;
             }
             if(Proxy){
-                if(this.DrawVirtualGeometryProxy(ObjectIndex,Desc,VirtualGeometryVerticesRootParameter,StageDrawFlags.None)){ continue; }
-            } else if(this.SkipsNormalDraw(ObjectIndex,VariantAvailable)){ continue; }
+                if(this.DrawVirtualGeometryProxy(ObjectIndex,Desc,VirtualGeometryVerticesRootParameter,StageDrawFlags.None)){continue;}
+            }else if(this.SkipsNormalDraw(ObjectIndex,VariantAvailable)){continue;}
             int MeshIndex=this.ObjectMeshIndices[ObjectIndex];
             this.SetDrawConstants(ObjectIndex);
             fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=
@@ -404,15 +403,15 @@ public sealed unsafe partial class StageRenderer {
             }
         }
         this.DrawSpecialSurfaces(SurfacePipeline,Desc);
-        if(Proxy){ return; }
+        if(Proxy){return;}
         var Drawn=this.DrawSelectedVirtualGeometry(Desc,VirtualGeometryVerticesRootParameter,ExcludedObjectIndex<0?null:Index=>Index!=ExcludedObjectIndex,List:List);
-        if(CountForTesting){ this.VirtualGeometryObjectsDrawnLastFrameForTesting=Drawn; }
+        if(CountForTesting){this.VirtualGeometryObjectsDrawnLastFrameForTesting=Drawn;}
     }
 
     private void RenderCameraPreviews(
         D3D12_CPU_DESCRIPTOR_HANDLE HdrRtvHandle,
         D3D12_CPU_DESCRIPTOR_HANDLE DsvHandle){
-        if(this.CameraPreviewCount==0){ return; }
+        if(this.CameraPreviewCount==0){return;}
         var Wireframe=this.PresentationMode==RenderPresentationMode.Wireframe;
         Vector4 ClearColor=this.BackgroundClearVector;
         for(int PreviewIndex=0;PreviewIndex<this.CameraPreviewCount;PreviewIndex++){
@@ -444,5 +443,4 @@ public sealed unsafe partial class StageRenderer {
             this.DrawObjects(Preview.ExcludedObjectIndex,PipelineDesc);
         }
     }
-
 }

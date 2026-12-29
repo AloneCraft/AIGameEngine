@@ -33,7 +33,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// </list>
 /// Stageプログラムはt16から拡散照度を、t17から反射放射輝度を読む。ComputeパスはLumen.hlslにあり、ルートシグネチャはそのヘッダーを参照。
 /// </summary>
-internal sealed unsafe partial class StageLumen:IDisposable {
+internal sealed unsafe partial class StageLumen:IDisposable{
     internal const string ArtifactFileName="Lumen.cgeshaderartifact";
     internal const int OctahedronTexels=8;
     internal const int CacheTile=OctahedronTexels+2;
@@ -194,7 +194,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
     private ID3D12Resource*OcclusionTrace;
     private ID3D12Resource*Occlusion;
     private ID3D12Resource*OcclusionHistory;
-    internal StagePassTimings?Timings { get;init; }
+    internal StagePassTimings?Timings{get;init;}
     private (int Width,int Height,int ProbeTexels,int ReflectionDownsample)?ScreenKey;
     private int ProbeCountX;
     private int ProbeCountY;
@@ -239,12 +239,12 @@ internal sealed unsafe partial class StageLumen:IDisposable {
             &&Options.TypedUAVLoadAdditionalFormats!=0;
     }
     /// <summary>放射輝度キャッシュは、型付きRGBA16F UAV読み込みで各更新結果をプローブの前回放射輝度とブレンドする。</summary>
-    internal bool IsSupported { get; }
+    internal bool IsSupported{get;}
     /// <summary>拡散または反射の出力を作成／再作成するたびに加算する。Stageのt16／t17ビューを更新するために使う。</summary>
-    internal int Generation { get;private set; }
+    internal int Generation{get;private set;}
     internal bool HasOutputs=>this.Diffuse!=null;
     internal int CaptureCount=>this.Captures.Count;
-    internal LumenStatistics Statistics { get;private set; }
+    internal LumenStatistics Statistics{get;private set;}
     /// <summary>ティアごとの予算とサイズ（ADR-0078/M0111）。UnrealのHigh／Epicスケーラビリティに、PostProcessVolumeの品質設定を適用する。</summary>
     internal static LumenTier ResolveTier(in LumenSettings Settings,RenderScalability Scalability)=>LumenTier.Resolve(Settings,Scalability);
     // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -302,7 +302,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
                 continue;
             }
             if(!State.Tracked){
-                State=new ObjectState { Tracked=true,Mesh=MeshIndices[Index],Material=MaterialIndices[Index],MaterialVersion=MaterialVersions[MaterialIndices[Index]],Faces=new CardAllocation[LumenCards.FaceCount],EmissiveScale=EmissiveScales[Index] };
+                State=new ObjectState{Tracked=true,Mesh=MeshIndices[Index],Material=MaterialIndices[Index],MaterialVersion=MaterialVersions[MaterialIndices[Index]],Faces=new CardAllocation[LumenCards.FaceCount],EmissiveScale=EmissiveScales[Index]};
             }
             if(State.MaterialVersion!=MaterialVersions[State.Material]){
                 // 材質の中身が変わったので、カードの場所はそのままで撮り直す。
@@ -407,7 +407,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
         var GridOrigin=new Vector2(MathF.Floor(Input.CameraPosition.X/GridCellMeters)*GridCellMeters-GridSide*GridCellMeters*0.5f,
             MathF.Floor(Input.CameraPosition.Z/GridCellMeters)*GridCellMeters-GridSide*GridCellMeters*0.5f);
         Array.Clear(this.CellCounts);
-        Span<(int X0,int Z0,int X1,int Z1)>Ranges=this.Records.Count<=1024?stackalloc (int,int,int,int)[this.Records.Count]:new (int,int,int,int)[this.Records.Count];
+        Span<(int X0,int Z0,int X1,int Z1)>Ranges=this.Records.Count<=1024?stackalloc (int,int,int,int)[this.Records.Count]:new(int,int,int,int)[this.Records.Count];
         for(var RecordIndex=0;RecordIndex<this.Records.Count;RecordIndex++){
             var ObjectIndex=this.Records[RecordIndex];
             ref var State=ref this.Objects[ObjectIndex];
@@ -473,7 +473,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
             ref var State=ref this.Objects[Light.Object];
             // 場所を取ってから初めて照らすカードは、前にその場所を使っていたカードの照り返しを引き継がない。
             var Kind=(uint)Light.Face;
-            if((State.Gathered&(1<<Light.Face))==0){ Kind|=FreshCard; }
+            if((State.Gathered&(1<<Light.Face))==0){Kind|=FreshCard;}
             State.Gathered|=(byte)(1<<Light.Face);
             for(var TileY=0;TileY<(Light.Height+7)/8;TileY++){
                 for(var TileX=0;TileX<(Light.Width+7)/8;TileX++){
@@ -506,7 +506,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
     }
     /// <summary>カードをこのフレームの照明対象に加え、そのテクセル数を返す。もう入っていれば何もせず 0 を返す。</summary>
     private int LightCard(int ObjectIndex,ref ObjectState State,int Face){
-        if((State.LitThisFrame&(1<<Face))!=0){ return 0; }
+        if((State.LitThisFrame&(1<<Face))!=0){return 0;}
         State.LitThisFrame|=(byte)(1<<Face);
         var Card=State.Faces[Face];
         this.LightCards.Add((State.RecordIndex*LumenCards.FaceCount+Face,ObjectIndex,Face,Card.Width,Card.Height));
@@ -551,7 +551,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
                 }
                 if(!Card.Allocated){
                     this.CardRequests.Add((State.Distance,Index,Face,Width,Height));
-                } else if((State.Captured&(1<<Face))==0){
+                }else if((State.Captured&(1<<Face))==0){
                     Pending.Add((State.Distance,Index,Face));
                 }
             }
@@ -559,9 +559,9 @@ internal sealed unsafe partial class StageLumen:IDisposable {
         this.CardRequests.Sort(static (A,B)=>A.Distance.CompareTo(B.Distance));
         foreach(var (Distance,Index,Face,Width,Height) in this.CardRequests){
             if(this.Atlas!.TryAllocate(Width,Height,out var X,out var Y)){
-                this.Objects[Index].Faces[Face]=new CardAllocation { Allocated=true,X=X,Y=Y,Width=Width,Height=Height };
+                this.Objects[Index].Faces[Face]=new CardAllocation{Allocated=true,X=X,Y=Y,Width=Width,Height=Height};
                 Pending.Add((Distance,Index,Face));
-            } else {
+            }else{
                 this.AllocationFailed=true;
             }
         }
@@ -644,7 +644,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
             Back[2]=D3D12_RESOURCE_BARRIER.InitTransition(this.PreviousSurfaceNormal,D3D12_RESOURCE_STATE_COPY_DEST,ShaderResourceState);
             Back[3]=D3D12_RESOURCE_BARRIER.InitTransition(this.PreviousSurfaceDistance,D3D12_RESOURCE_STATE_COPY_DEST,ShaderResourceState);
             CommandList->ResourceBarrier(4,Back);
-        } else {
+        }else{
             D3D12_RESOURCE_BARRIER*ToTarget=stackalloc D3D12_RESOURCE_BARRIER[2];
             ToTarget[0]=D3D12_RESOURCE_BARRIER.InitTransition(this.SurfaceNormal,ShaderResourceState,D3D12_RESOURCE_STATE_RENDER_TARGET);
             ToTarget[1]=D3D12_RESOURCE_BARRIER.InitTransition(this.SurfaceDistance,ShaderResourceState,D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -672,7 +672,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
     }
     /// <summary>カードをメッシュへ描画する前に、すべてのターゲットにあるカードタイル1つ分をクリアする。</summary>
     internal void ClearCard(ID3D12GraphicsCommandList*CommandList,in Capture Card){
-        RECT Rect=new(){ left=Card.X,top=Card.Y,right=Card.X+Card.Width,bottom=Card.Y+Card.Height };
+        RECT Rect=new(){left=Card.X,top=Card.Y,right=Card.X+Card.Width,bottom=Card.Y+Card.Height};
         var Zero=Vector4.Zero;
         for(var Target=0;Target<3;Target++){
             CommandList->ClearRenderTargetView(this.CardRtv(Target),(float*)&Zero,1,&Rect);
@@ -743,15 +743,15 @@ internal sealed unsafe partial class StageLumen:IDisposable {
         CommandList->SetComputeRootDescriptorTable(15,Start);
         CommandList->SetComputeRootDescriptorTable(16,new D3D12_GPU_DESCRIPTOR_HANDLE(Start,UavCardRadiance,this.DescriptorSize));
         var Flags=0u;
-        if(Plan.HistoryValid){ Flags|=FlagHistory; }
-        if(Plan.SceneColorValid){ Flags|=FlagSceneColorHistory; }
-        if(Bindings.SkyMap!=null){ Flags|=FlagSkyMap; }
-        if(Input.Settings.FinalGatherScreenTraces){ Flags|=FlagGatherScreenTraces; }
-        if(Input.Settings.ReflectionScreenTraces){ Flags|=FlagReflectionScreenTraces; }
-        if(Input.AutoExposure){ Flags|=FlagAutoExposure; }
-        if(this.HasDirectEmission){ Flags|=FlagDirectEmission; }
-        if(Input.AmbientImage.AfterExposure){ Flags|=FlagAmbientAfterExposure; }
-        if(Input.Settings.AmbientOcclusionIntensity>0f){ Flags|=FlagOcclusion; }
+        if(Plan.HistoryValid){Flags|=FlagHistory;}
+        if(Plan.SceneColorValid){Flags|=FlagSceneColorHistory;}
+        if(Bindings.SkyMap!=null){Flags|=FlagSkyMap;}
+        if(Input.Settings.FinalGatherScreenTraces){Flags|=FlagGatherScreenTraces;}
+        if(Input.Settings.ReflectionScreenTraces){Flags|=FlagReflectionScreenTraces;}
+        if(Input.AutoExposure){Flags|=FlagAutoExposure;}
+        if(this.HasDirectEmission){Flags|=FlagDirectEmission;}
+        if(Input.AmbientImage.AfterExposure){Flags|=FlagAmbientAfterExposure;}
+        if(Input.Settings.AmbientOcclusionIntensity>0f){Flags|=FlagOcclusion;}
         return Flags;
     }
     private void RecordPasses(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,in LumenComputeBindings Bindings,uint Flags,ulong WorkAddress){
@@ -959,7 +959,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
         Store(Target,196,Ambient.Color,Ambient.Levels);
         for(var Index=0;Index<AmbientImage.CoefficientCount;Index++){
             var Coefficient=Vector3.Zero;
-            if(Ambient.Irradiance is{ }Known){ Coefficient=Known[Index]; }
+            if(Ambient.Irradiance is{}Known){Coefficient=Known[Index];}
             Store(Target,200+Index*4,Coefficient,0f);
         }
         static void Store(float*Target,int Index,Vector3 Value,float W){
@@ -992,7 +992,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
                 continue;
             }
             this.DescribedLevels[Level]=(nint)Resource;
-            D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){ Format=DXGI_FORMAT_R16_FLOAT,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE3D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
+            D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){Format=DXGI_FORMAT_R16_FLOAT,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE3D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
             Srv.Texture3D.MipLevels=1;
             this.Device.Device->CreateShaderResourceView(Resource,&Srv,this.CpuHandle(SrvClipmap+Level));
         }
@@ -1011,7 +1011,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
     }
     /// <summary>Stageのt16（拡散照度）とt17（反射放射輝度）ビューを書き込む。出力が作成されるまではnullビュー。</summary>
     internal void WriteShadingDescriptors(D3D12_CPU_DESCRIPTOR_HANDLE DiffuseHandle,D3D12_CPU_DESCRIPTOR_HANDLE ReflectionHandle){
-        D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){ Format=IrradianceFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
+        D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){Format=IrradianceFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
         Srv.Texture2D.MipLevels=1;
         this.Device.Device->CreateShaderResourceView(this.Diffuse,&Srv,DiffuseHandle);
         Srv.Format=RadianceFormat;
@@ -1019,7 +1019,7 @@ internal sealed unsafe partial class StageLumen:IDisposable {
     }
     /// <summary>近くの遮り（r = 開いている割合）を、Stage の t14 へ見せる。画面と同じ大きさ。</summary>
     internal void WriteOcclusionDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE Handle){
-        D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){ Format=OcclusionFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
+        D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){Format=OcclusionFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
         Srv.Texture2D.MipLevels=1;
         this.Device.Device->CreateShaderResourceView(this.Occlusion,&Srv,Handle);
     }
@@ -1043,21 +1043,21 @@ internal readonly record struct LumenFrameInput(
 /// <summary>一様に足す、周りの景色の光（<see cref="AmbientImage"/>）。<paramref name="Levels"/> は画像の縮めた段の数で、0 なら光は無し。</summary>
 internal readonly record struct LumenAmbientImage(Vector3 Color,int Levels,Vector3[]?Irradiance,bool AfterExposure);
 /// <summary>Computeパスが読み込むレンダラーのバッファとテクスチャ。</summary>
-internal readonly unsafe struct LumenComputeBindings {
-    internal ulong FrameConstants { get;init; }
-    internal ulong LocalLights { get;init; }
-    internal ulong SpotShadowProjections { get;init; }
-    internal ulong PointShadowProjections { get;init; }
-    internal ulong SkyIrradianceSh { get;init; }
-    internal ulong ExposureState { get;init; }
-    internal ID3D12Resource*ExposureStateResource { get;init; }
-    internal ID3D12Resource*ShadowAtlas { get;init; }
-    internal ID3D12Resource*SkyMap { get;init; }
-    internal ID3D12Resource*AmbientImage { get;init; }
-    internal StageGlobalDistanceField Field { get;init; }
+internal readonly unsafe struct LumenComputeBindings{
+    internal ulong FrameConstants{get;init;}
+    internal ulong LocalLights{get;init;}
+    internal ulong SpotShadowProjections{get;init;}
+    internal ulong PointShadowProjections{get;init;}
+    internal ulong SkyIrradianceSh{get;init;}
+    internal ulong ExposureState{get;init;}
+    internal ID3D12Resource*ExposureStateResource{get;init;}
+    internal ID3D12Resource*ShadowAtlas{get;init;}
+    internal ID3D12Resource*SkyMap{get;init;}
+    internal ID3D12Resource*AmbientImage{get;init;}
+    internal StageGlobalDistanceField Field{get;init;}
 }
 /// <summary>Lumen風照明が直近フレームに行った処理（診断とテスト用）。</summary>
-internal record struct LumenStatistics {
+internal record struct LumenStatistics{
     public int Objects;
     public int Cards;
     public int Captures;

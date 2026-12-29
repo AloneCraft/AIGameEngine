@@ -14,7 +14,7 @@ using EcsWorld=AIGameEngine.Entities.World;
 namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>Transformの位置とローカル+Zを、ライト用のScale非依存なワールド入力へ写像する。</summary>
-internal static class LightTransform {
+internal static class LightTransform{
     internal static FixedTransformStatus TryGetRectanglePose(Entity Entity,EcsWorld World,EngineHost Host,
         out Vector3 Position,out Vector3 Forward,out Vector3 Up,out FixedTransformResolveStatus ResolveStatus){
         var Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,World,Host,out var Matrix,out ResolveStatus);
@@ -32,7 +32,7 @@ internal static class LightTransform {
     }
     /// <summary>光源が伸びる向き（物体の上）。伸びない光源と、向きが決まらない物体では 0。</summary>
     internal static Vector3 SourceAxis(Entity Entity,EcsWorld World,EngineHost Host,LightSourceSize Size){
-        if(Size.LengthMeters>0f&&TryGetRectanglePose(Entity,World,Host,out _,out _,out var Up,out _)==FixedTransformStatus.Success){ return Up; }
+        if(Size.LengthMeters>0f&&TryGetRectanglePose(Entity,World,Host,out _,out _,out var Up,out _)==FixedTransformStatus.Success){return Up;}
         return Vector3.Zero;
     }
     public static FixedTransformStatus TryGetCameraRelativePose(
@@ -44,7 +44,7 @@ internal static class LightTransform {
             Entity,EcsWorld,Host,out Position,out Forward,out ResolveStatus);
 }
 
-internal static class LightValidation {
+internal static class LightValidation{
     internal static int Count(Entity Entity,EcsWorld World)=>
         (World.TryGetComponent(Entity,out DirectionalLight _)?1:0)
         +(World.TryGetComponent(Entity,out PointLight _)?1:0)
@@ -66,7 +66,7 @@ internal static class LightValidation {
 // audio、Presentの順にする。データ依存のないシステム間の辺は、解析後に緩和できる可能性がある。
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AIGameEngine.Runtime.Character.OrbitCameraUpdate))]
-public struct LightShadowValidation:ISystem {
+public struct LightShadowValidation:ISystem{
     public void Update(Entity Entity,in LightShadow Shadow,ref LightShadowRuntime Runtime,in State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
     }
@@ -74,7 +74,7 @@ public struct LightShadowValidation:ISystem {
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
-public struct DirectionalLightSync:ISystem {
+public struct DirectionalLightSync:ISystem{
     public void Update(Entity Entity,ref DirectionalLight Light,ref DirectionalLightRuntime Runtime,EngineHost Host,ref State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
         if(Runtime.InvalidProperty is not null){return;}
@@ -98,15 +98,15 @@ public struct DirectionalLightSync:ISystem {
         if(Host.IsPortable){
             Host.PortableScene.AddDirectionalLight(Submission);
         }else{
-            try{ Host.Renderer!.AddDirectionalLight(Submission); }
-            catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+            try{Host.Renderer!.AddDirectionalLight(Submission);}
+            catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
         }
     }
 }
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(DirectionalLightSync))]
-public struct AmbientLightSync:ISystem {
+public struct AmbientLightSync:ISystem{
     public void Update(ref AmbientLight Light,EngineHost Host,ref State State){
         var Ambient=new Vector3(Light.ColorR,Light.ColorG,Light.ColorB)*Light.Intensity;
         // 型付きライトの場合と同様に、レンダラーが使用できない値なら最後に使用可能だった値を維持する。負の放射輝度はトーン
@@ -114,7 +114,7 @@ public struct AmbientLightSync:ISystem {
         if(Light.ColorR>=0f&&Light.ColorG>=0f&&Light.ColorB>=0f&&Light.Intensity>=0f
             &&float.IsFinite(Ambient.X)&&float.IsFinite(Ambient.Y)&&float.IsFinite(Ambient.Z)){
             Host.Renderer?.SetAmbientLight(Ambient);
-        } else {
+        }else{
             Host.Environment.InvalidReason=nameof(AmbientLight);
         }
         Host.Environment.AmbientSubmitted=true;
@@ -124,7 +124,7 @@ public struct AmbientLightSync:ISystem {
 /// <summary>環境コンポーネントを収集する（ADR-0069）。EngineHost は描画前に一度だけ送信する。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AmbientLightSync))]
-public struct EnvironmentCollect:ISystem {
+public struct EnvironmentCollect:ISystem{
     public void Update(ref DirectionalShadowRendering Value,EngineHost Host,ref State State){
         Host.Environment.DirectionalShadows=Value;
     }
@@ -151,9 +151,9 @@ public struct EnvironmentCollect:ISystem {
         var Sum=0f;
         foreach(var (Axis,Extent) in (ReadOnlySpan<(Vector3,float)>)[(new(Matrix.M11,Matrix.M12,Matrix.M13),Half.X),(new(Matrix.M21,Matrix.M22,Matrix.M23),Half.Y),(new(Matrix.M31,Matrix.M32,Matrix.M33),Half.Z)]){
             var Scale=Axis.Length();
-            if(!(Scale>0f)){ return float.PositiveInfinity; }
+            if(!(Scale>0f)){return float.PositiveInfinity;}
             var Over=MathF.Abs(Vector3.Dot(Matrix.Translation,Axis)/Scale)-MathF.Abs(Extent)*Scale;
-            if(Over>0f){ Sum+=Over*Over; }
+            if(Over>0f){Sum+=Over*Over;}
         }
         return MathF.Sqrt(Sum);
     }
@@ -189,7 +189,7 @@ public struct EnvironmentCollect:ISystem {
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(EnvironmentCollect))]
-public struct HeightFogSync:ISystem {
+public struct HeightFogSync:ISystem{
     public void Update(ref HeightFog Fog,EngineHost Host,ref State State){
         Host.Renderer?.SetFog(
             new FogParams(Fog.Density,Fog.HeightFalloff,new Vector3(Fog.ColorR,Fog.ColorG,Fog.ColorB)));
@@ -198,7 +198,7 @@ public struct HeightFogSync:ISystem {
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(HeightFogSync))]
-public struct PointLightSync:ISystem {
+public struct PointLightSync:ISystem{
     public void Update(Entity Entity,ref PointLight Light,ref PointLightRuntime Runtime,EngineHost Host,ref State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
         if(Runtime.InvalidProperty is not null){return;}
@@ -209,7 +209,7 @@ public struct PointLightSync:ISystem {
         if(!Light.Range.IsValid){Runtime.InvalidProperty="Range";return;}
         if(LightValidation.Hidden(Entity,State.World)){return;}
         var Shadow=LightValidation.Shadow(Entity,State.World);
-        if(Host.Renderer is { }Renderer){
+        if(Host.Renderer is {}Renderer){
             FixedTransformStatus Status=LightTransform.TryGetCameraRelativePose(
                 Entity,State.World,Host,out Vector3 Position,out _,out FixedTransformResolveStatus ResolveStatus);
             Runtime.LastTransformStatus=Status;
@@ -217,20 +217,20 @@ public struct PointLightSync:ISystem {
             if(Status==FixedTransformStatus.Success){
                 Runtime.LastCameraRelativePosition=Position;
                 Runtime.HasLastCameraRelativePosition=true;
-            } else if(!Runtime.HasLastCameraRelativePosition){
+            }else if(!Runtime.HasLastCameraRelativePosition){
                 return;
             }
             var Submission=new PointLightSubmission(Runtime.LastCameraRelativePosition,Light.Color,Light.Flux,Light.Range,Shadow,Light.SourceSize,LightTransform.SourceAxis(Entity,State.World,Host,Light.SourceSize),Light.Falloff);
             if(!Submission.IsValid){Runtime.InvalidProperty="Submission";return;}
-            try{ Renderer.AddPointLight(Submission); }
-            catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+            try{Renderer.AddPointLight(Submission);}
+            catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
         }
     }
 }
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(PointLightSync))]
-public struct SpotLightSync:ISystem {
+public struct SpotLightSync:ISystem{
     public void Update(Entity Entity,ref SpotLight Light,ref SpotLightRuntime Runtime,EngineHost Host,ref State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
         if(Runtime.InvalidProperty is not null){return;}
@@ -242,7 +242,7 @@ public struct SpotLightSync:ISystem {
         if(!Light.Falloff.IsValid){Runtime.InvalidProperty="Falloff";return;}
         if(LightValidation.Hidden(Entity,State.World)){return;}
         var Shadow=LightValidation.Shadow(Entity,State.World);
-        if(Host.Renderer is { }Renderer){
+        if(Host.Renderer is {}Renderer){
             FixedTransformStatus Status=LightTransform.TryGetCameraRelativePose(
                 Entity,State.World,Host,out Vector3 Position,out Vector3 Forward,out FixedTransformResolveStatus ResolveStatus);
             Runtime.LastTransformStatus=Status;
@@ -252,20 +252,20 @@ public struct SpotLightSync:ISystem {
                 Runtime.LastWorldForward=Forward;
                 Runtime.HasLastCameraRelativePosition=true;
                 Runtime.HasLastWorldForward=true;
-            } else if(!Runtime.HasLastCameraRelativePosition||!Runtime.HasLastWorldForward){
+            }else if(!Runtime.HasLastCameraRelativePosition||!Runtime.HasLastWorldForward){
                 return;
             }
             var Submission=new SpotLightSubmission(Runtime.LastCameraRelativePosition,Runtime.LastWorldForward,Light.Color,Light.Flux,Light.Range,Light.Cone,Shadow,Light.SourceSize,LightTransform.SourceAxis(Entity,State.World,Host,Light.SourceSize),Light.Falloff);
             if(!Submission.IsValid){Runtime.InvalidProperty="Submission";return;}
-            try{ Renderer.AddSpotLight(Submission); }
-            catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+            try{Renderer.AddSpotLight(Submission);}
+            catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
         }
     }
 }
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SpotLightSync))]
-public struct RectAreaLightSync:ISystem {
+public struct RectAreaLightSync:ISystem{
     public void Update(Entity Entity,ref RectAreaLight Light,ref RectAreaLightRuntime Runtime,EngineHost Host,ref State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
         if(Runtime.InvalidProperty is not null){return;}
@@ -275,7 +275,7 @@ public struct RectAreaLightSync:ISystem {
         if(!Light.Range.IsValid){Runtime.InvalidProperty="Range";return;}
         if(LightValidation.Hidden(Entity,State.World)){return;}
         var Shadow=LightValidation.Shadow(Entity,State.World);
-        if(Host.Renderer is { }Renderer){
+        if(Host.Renderer is {}Renderer){
             FixedTransformStatus Status=LightTransform.TryGetRectanglePose(
                 Entity,State.World,Host,out Vector3 Position,out Vector3 Forward,out Vector3 Up,out FixedTransformResolveStatus ResolveStatus);
             Runtime.LastTransformStatus=Status;
@@ -286,20 +286,20 @@ public struct RectAreaLightSync:ISystem {
                 Runtime.LastWorldUp=Up;
                 Runtime.HasLastCameraRelativePosition=true;
                 Runtime.HasLastWorldForward=true;
-            } else if(!Runtime.HasLastCameraRelativePosition||!Runtime.HasLastWorldForward){
+            }else if(!Runtime.HasLastCameraRelativePosition||!Runtime.HasLastWorldForward){
                 return;
             }
             var Submission=new RectAreaLightSubmission(Runtime.LastCameraRelativePosition,Runtime.LastWorldForward,Runtime.LastWorldUp,Light.Color,Light.Luminance,Light.Size,Light.Range,Shadow);
             if(!Submission.IsValid){Runtime.InvalidProperty="Submission";return;}
-            try{ Renderer.AddRectAreaLight(Submission); }
-            catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+            try{Renderer.AddRectAreaLight(Submission);}
+            catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
         }
     }
 }
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
-public struct EmissiveMeshLightSync:ISystem {
+public struct EmissiveMeshLightSync:ISystem{
     public void Update(
         Entity Entity,
         ref Transform Transform,
@@ -311,14 +311,14 @@ public struct EmissiveMeshLightSync:ISystem {
             State.World.DestroyDeferred(Entity);
             return;
         }
-        if(Host.Renderer is { }Renderer){
+        if(Host.Renderer is {}Renderer){
             Entity SourceEntity=Lighting.HasSourceEntity?Lighting.SourceEntity:Entity;
             // 完全に隠した物（MeshVisibility の両方が無効、選ばれていない段）と、間接光に関わらない物は照らさない。発光の倍率は、材質と同じく照明にも掛ける。
-            if(State.World.TryGetComponent(SourceEntity,out MeshVisibility Visibility)&&(!Visibility.AffectsIndirectLight||!Visibility.VisibleToCamera&&!Visibility.CastsShadow)){ return; }
-            if(VirtualObjects.HasLevels&&VirtualObjectVisibility.IsHidden(SourceEntity,State.World)){ return; }
+            if(State.World.TryGetComponent(SourceEntity,out MeshVisibility Visibility)&&(!Visibility.AffectsIndirectLight||!Visibility.VisibleToCamera&&!Visibility.CastsShadow)){return;}
+            if(VirtualObjects.HasLevels&&VirtualObjectVisibility.IsHidden(SourceEntity,State.World)){return;}
             var EmissiveScale=1f;
-            if(State.World.TryGetComponent(SourceEntity,out MeshEmissive Emissive)&&float.IsFinite(Emissive.Scale)){ EmissiveScale=MathF.Max(0f,Emissive.Scale); }
-            if(EmissiveScale==0f){ return; }
+            if(State.World.TryGetComponent(SourceEntity,out MeshEmissive Emissive)&&float.IsFinite(Emissive.Scale)){EmissiveScale=MathF.Max(0f,Emissive.Scale);}
+            if(EmissiveScale==0f){return;}
             FixedTransformStatus Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(
                 SourceEntity,State.World,Host,out Matrix4x4 CameraRelativeWorld,
                 out FixedTransformResolveStatus ResolveStatus);
@@ -327,7 +327,7 @@ public struct EmissiveMeshLightSync:ISystem {
             if(Status==FixedTransformStatus.Success){
                 Lighting.LastCameraRelativeWorld=CameraRelativeWorld;
                 Lighting.HasLastCameraRelativeWorld=true;
-            } else if(!Lighting.HasLastCameraRelativeWorld){
+            }else if(!Lighting.HasLastCameraRelativeWorld){
                 return;
             }
 
@@ -337,9 +337,9 @@ public struct EmissiveMeshLightSync:ISystem {
             var Kept=ObjectWorld;
             Kept.Translation=Lighting.PatchWorld.Translation;
             // 三角形を分けて並べ直すのは重い。向き・大きさ・明るさが同じ間は、場所だけずらす。
-            if(Lighting.Patches is not{ } Patches||Kept!=Lighting.PatchWorld||Nits!=Lighting.PatchNits){
+            if(Lighting.Patches is not{} Patches||Kept!=Lighting.PatchWorld||Nits!=Lighting.PatchNits){
                 Lighting.Patches=Patches=EmissivePatchBuilder.Build(
-                    new EmissivePatchBuildInput {
+                    new EmissivePatchBuildInput{
                         Positions=Lighting.Mesh.Positions,
                         Indices=Lighting.Mesh.Indices,
                         ObjectWorld=ObjectWorld,
@@ -351,7 +351,7 @@ public struct EmissiveMeshLightSync:ISystem {
                 Moved=Vector3.Zero;
             }
             foreach(var Patch in Patches){
-                Renderer.SubmitEmissivePatch(Patch with { Center=Patch.Center+Moved },Lighting.RangeMeters,Lighting.CastsShadows,Lighting.ShadowPriority,Lighting.ShadowBiasMeters,Lighting.ObjectIndex);
+                Renderer.SubmitEmissivePatch(Patch with{Center=Patch.Center+Moved},Lighting.RangeMeters,Lighting.CastsShadows,Lighting.ShadowPriority,Lighting.ShadowBiasMeters,Lighting.ObjectIndex);
             }
         }
     }

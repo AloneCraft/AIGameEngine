@@ -4,7 +4,7 @@ namespace AIGameEngine.Execution;
 /// 行ごとの処理を回すループ 1 つ。生成器が、並列にしてよいと確かめたシステムと構成の組ごとに 1 つ作る。
 /// 1 本で動かすときも同じ <see cref="Execute"/> を使うので、1 スレッド専用のループはない。
 /// </summary>
-public abstract class RowLoop {
+public abstract class RowLoop{
     /// <summary>仕事を分ける最小の行数。区切りは必ずこの倍数なので、隣の仕事と同じキャッシュ行をほとんど書かない。</summary>
     public const int UnitRows=64;
     /// <summary>1 つの仕事の最大の行数。</summary>

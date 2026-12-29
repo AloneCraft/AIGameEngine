@@ -22,7 +22,7 @@ public class UiMathSpec{
             var (From,To,Share)=(new Vector4(Any(),Any(),Any(),Any()),new Vector4(Any(),Any(),Any(),Any()),(float)Dice.NextDouble());
             var Four=UiMath.Lerp(From,To,Share);
             var Two=UiMath.Lerp(new Vector2(From.X,From.Y),new Vector2(To.X,To.Y),Share);
-            for(var Index=0;Index<4;Index++){ Assert.Equal(Bits(Sum(From[Index],1f-Share,To[Index],Share)),Bits(Four[Index])); }
+            for(var Index=0;Index<4;Index++){Assert.Equal(Bits(Sum(From[Index],1f-Share,To[Index],Share)),Bits(Four[Index]));}
             Assert.Equal((Bits(Four.X),Bits(Four.Y)),(Bits(Two.X),Bits(Two.Y)));
         }
         Assert.Equal(new Vector2(3f,5f),UiMath.Lerp(new Vector2(3f,5f),new Vector2(9f,9f),0f));
@@ -67,16 +67,16 @@ public class UiMathSpec{
         var Count=0;
         foreach(var Folder in new[]{"src/Engine/Core/Ui","src/Engine/Core/UiMenu","src/Engine/Rendering/Ui","src/Runtime.Ui"}){
             foreach(var File in Directory.EnumerateFiles(Path.Combine(Root(),Folder),"*.cs")){
-                if(Path.GetFileName(File)=="UiMath.cs"){ continue; }
+                if(Path.GetFileName(File)=="UiMath.cs"){continue;}
                 Count++;
-                foreach(var Line in System.IO.File.ReadLines(File)){ Assert.False(Forbidden.IsMatch(Line),$"{File}: {Line}"); }
+                foreach(var Line in System.IO.File.ReadLines(File)){Assert.False(Forbidden.IsMatch(Line),$"{File}: {Line}");}
             }
         }
         Assert.InRange(Count,25,1000);
     }
     private static string Root(){
         for(var Folder=new DirectoryInfo(AppContext.BaseDirectory);Folder is not null;Folder=Folder.Parent){
-            if(File.Exists(Path.Combine(Folder.FullName,"AIGameEngine.slnx"))){ return Folder.FullName; }
+            if(File.Exists(Path.Combine(Folder.FullName,"AIGameEngine.slnx"))){return Folder.FullName;}
         }
         throw new DirectoryNotFoundException("AIGameEngine.slnx が見つかりません。");
     }

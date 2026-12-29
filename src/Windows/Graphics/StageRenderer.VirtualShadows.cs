@@ -12,7 +12,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 太陽の影の準備（カスケード影と仮想シャドウの共通部分）。仮想シャドウの計画と置き場は <c>StageRenderer.VirtualShadowMaps.cs</c>（M0132）。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary><see cref="SetViewSource"/> で受け取ったビューの元。<see cref="SetView"/> で固定のビューを受け取ると消える。</summary>
     private RenderViewSource RetainedViewSource;
     private ID3D12QueryHeap*ShadowTimestampHeap;
@@ -26,7 +26,7 @@ public sealed unsafe partial class StageRenderer {
     private DirectionalShadowSettings ShadowSettings=>this.EnvironmentSettings.DirectionalShadows??new(DirectionalShadowMode.Cascaded);
     private void CreateVirtualShadows(){
         this.CreateVirtualShadowMaps();
-        var QueryDesc=new D3D12_QUERY_HEAP_DESC { Type=D3D12_QUERY_HEAP_TYPE.D3D12_QUERY_HEAP_TYPE_TIMESTAMP,Count=FrameCount*4 };
+        var QueryDesc=new D3D12_QUERY_HEAP_DESC{Type=D3D12_QUERY_HEAP_TYPE.D3D12_QUERY_HEAP_TYPE_TIMESTAMP,Count=FrameCount*4};
         ID3D12QueryHeap*Query;
         D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateQueryHeap(&QueryDesc,__uuidof<ID3D12QueryHeap>(),(void**)&Query),nameof(this.CreateVirtualShadows),"shadow timestamps");
         this.ShadowTimestampHeap=Query;
@@ -52,7 +52,7 @@ public sealed unsafe partial class StageRenderer {
         var Range=new ShadowRange(Projection);
         var BoundMesh=-1;
         foreach(ref readonly var Object in CollectionsMarshal.AsSpan(Objects)){
-            if(!Object.CastsShadow||!Range.Intersects(Object.Minimum,Object.Maximum)){ continue; }
+            if(!Object.CastsShadow||!Range.Intersects(Object.Minimum,Object.Maximum)){continue;}
             if(this.SkipsNormalDraw(Object.Id,VariantAvailable)){
                 this.VirtualGeometryShadowCasters.Add(Object.Id);
                 continue;
@@ -82,7 +82,7 @@ public sealed unsafe partial class StageRenderer {
     }
     private void DisposeVirtualShadows(){
         this.DisposeVirtualShadowMaps();
-        if(this.ShadowTimestampHeap!=null){ _=this.ShadowTimestampHeap->Release();this.ShadowTimestampHeap=null; }
+        if(this.ShadowTimestampHeap!=null){_=this.ShadowTimestampHeap->Release();this.ShadowTimestampHeap=null;}
         this.ShadowTimestampReadback?.Dispose();
         this.ShadowTimestampReadback=null;
     }
@@ -98,8 +98,8 @@ public sealed unsafe partial class StageRenderer {
         var Half=this.Width/2;
         for(var Side=0;Side<2;Side++){
             var X=Side*Half;
-            var Viewport=new D3D12_VIEWPORT { TopLeftX=X,Width=Half,Height=this.Height,MaxDepth=1f };
-            var Rect=new RECT { left=X,top=0,right=X+Half,bottom=this.Height };
+            var Viewport=new D3D12_VIEWPORT{TopLeftX=X,Width=Half,Height=this.Height,MaxDepth=1f};
+            var Rect=new RECT{left=X,top=0,right=X+Half,bottom=this.Height};
             this.CommandList->RSSetViewports(1,&Viewport);this.CommandList->RSSetScissorRects(1,&Rect);
             this.CommandList->SetGraphicsRootConstantBufferView(0,this.GetFrameConstantsAddress(this.FrameIndex,Side+1));
             this.DrawObjects(-1,MainPipeline);
@@ -110,7 +110,7 @@ public sealed unsafe partial class StageRenderer {
         var Slot=CompletedSlot??this.FrameIndex;
         // MoveToNextFrameは、このスロットが再度書き込み可能になる前に対応するフェンスの完了を待機する。
         Span<ulong>Data=stackalloc ulong[4];
-        if(this.ShadowTimestampReadback is null||!this.ShadowTimestampReadback.TryRead(Slot,Data)){ return; }
+        if(this.ShadowTimestampReadback is null||!this.ShadowTimestampReadback.TryRead(Slot,Data)){return;}
         this.CascadedShadowGpuMilliseconds=(Data[1]-Data[0])*1000f/this.ShadowTimestampFrequency;
         this.VirtualShadowGpuMilliseconds=(Data[3]-Data[2])*1000f/this.ShadowTimestampFrequency;
     }

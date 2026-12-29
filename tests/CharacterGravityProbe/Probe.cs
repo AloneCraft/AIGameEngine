@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 namespace CharacterGravityProbe;
 /// <summary>測定を一つ行い、<c>{"measures":{名前:値}}</c> をファイルに書く。合否は進行役（tools/EngineHarness）が決める。</summary>
-internal static class Probe {
+internal static class Probe{
     private static readonly Dictionary<string,Func<JsonObject>> Probes=new(){
         ["flat-record"]=Flat.Record,
         ["flat"]=Flat.Compare,

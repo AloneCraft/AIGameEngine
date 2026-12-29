@@ -12,7 +12,7 @@ namespace CharacterGravityProbe;
 /// 重力の源が無い平らな場面を動かし、キャラクターを「上」に合わせる前の版の記録と比べる。
 /// 前からある部品と関数だけを使うので、前の版でも同じコードで記録を作れる。
 /// </summary>
-internal static class Flat {
+internal static class Flat{
     private const string RecordPath="features/physics.gravity-character/平らな場面の記録.json";
     private const int Ticks=900;
     private static readonly (string Name,Func<List<string>> Run)[] Scenes=[

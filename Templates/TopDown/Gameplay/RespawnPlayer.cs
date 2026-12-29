@@ -4,7 +4,7 @@ using AIGameEngine.Runtime.Character;
 using AIGameEngine.Runtime.Windows;
 namespace CgeTopDown;
 /// <summary>PlayerStartのActorがどこにあるかを<see cref="PlayerStarts"/>へ伝える(UEのGetAllActorsOfClass(PlayerStart)に当たる)。</summary>
-internal struct NotePlayerStart:ISystem {
+internal struct NotePlayerStart:ISystem{
     public void Update(Entity Entity,ref PlayerStart Start,ref Transform Transform,PlayerStarts Starts)=>Starts.Note(Entity,Transform.Position,Transform.Rotation);
 }
 /// <summary>
@@ -13,7 +13,7 @@ internal struct NotePlayerStart:ISystem {
 /// フレームなら同じ地点になる(リプレイのため)。
 /// </summary>
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct RespawnPlayer:ISystem {
+internal struct RespawnPlayer:ISystem{
     public void Update(in PawnDestroyed Event,PlayerStarts Starts,Spawner Spawner,ref State State){
         if(Starts.TryPick(State.World,PlayerStartChoice.Random,(ulong)State.FixedTick,out var Position,out var Rotation)){
             Spawner.Spawn<TopDownCharacter>(Position,Rotation);

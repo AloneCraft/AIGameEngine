@@ -25,7 +25,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// 責務しか持たない。
 /// </para>
 /// </summary>
-internal static class SceneStartupSystemEmitter {
+internal static class SceneStartupSystemEmitter{
     /// <summary>合成Systemが対象とするQuery(生成されたエントリポイントが撒く唯一のシードComponent)。</summary>
     private const string BootstrapComponentFullyQualifiedName=GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName;
 
@@ -115,11 +115,11 @@ internal static class SceneStartupSystemEmitter {
         Lines.Add("}");
 
         var HintName=Scene.Namespace is null
-            ? $"{Scene.ClassName}.StartupSystem.g.cs"
-            : $"{Scene.Namespace}.{Scene.ClassName}.StartupSystem.g.cs";
+            ?$"{Scene.ClassName}.StartupSystem.g.cs"
+            :$"{Scene.Namespace}.{Scene.ClassName}.StartupSystem.g.cs";
 
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
     }
 
-    private static string HiddenSystemSimpleName(SceneEmitModel Scene)=> $"{Scene.ClassName}__StartupSystem";
+    private static string HiddenSystemSimpleName(SceneEmitModel Scene)=>$"{Scene.ClassName}__StartupSystem";
 }

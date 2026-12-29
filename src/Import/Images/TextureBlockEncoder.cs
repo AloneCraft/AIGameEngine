@@ -6,11 +6,11 @@ namespace AIGameEngine.Import.Images;
 /// RGBA8 の画像を、4×4 の区画に詰める。区画ごとに色の並びの向きを求めて両端の 2 色を選び、各点に近い段を当ててから、両端を当てはめ直す。
 /// 区画ごとに別々なので、並べて実行する。結果はスレッドの数で変わらない。
 /// </summary>
-public static class TextureBlockEncoder {
+public static class TextureBlockEncoder{
     /// <summary>両端を当てはめ直す回数。</summary>
     private const int Refinements=3;
     public static byte[]Encode(TextureBlockFormat Format,ReadOnlySpan<byte>Pixels,int Width,int Height){
-        if(!Enum.IsDefined(Format)||Width<1||Height<1||Pixels.Length!=checked(Width*Height*4)){ throw new ArgumentException("IMAGE_TEXTURE: invalid block source."); }
+        if(!Enum.IsDefined(Format)||Width<1||Height<1||Pixels.Length!=checked(Width*Height*4)){throw new ArgumentException("IMAGE_TEXTURE: invalid block source.");}
         var Source=Pixels.ToArray();
         var Result=new byte[TextureBlocks.ByteLength(Format,Width,Height)];
         var Size=TextureBlocks.BlockBytes(Format);
@@ -72,10 +72,10 @@ public static class TextureBlockEncoder {
                 var Offset=Texel(Texels,Index)*Mask-Mean;
                 Next+=Offset*Vector4.Dot(Offset,Axis);
             }
-            if(Next.LengthSquared()<1e-6f){ break; }
+            if(Next.LengthSquared()<1e-6f){break;}
             Axis=Vector4.Normalize(Next);
         }
-        if(Axis.LengthSquared()<1e-6f){ return (Mean,Mean); }
+        if(Axis.LengthSquared()<1e-6f){return (Mean,Mean);}
         Axis=Vector4.Normalize(Axis);
         var Low=float.MaxValue;
         var High=float.MinValue;
@@ -121,7 +121,7 @@ public static class TextureBlockEncoder {
             BX+=Color*B;
         }
         var Determinant=AA*BB-AB*AB;
-        if(Math.Abs(Determinant)<1e-4f){ return false; }
+        if(Math.Abs(Determinant)<1e-4f){return false;}
         First=Clamp((AX*BB-BX*AB)/Determinant);
         Second=Clamp((BX*AA-AX*AB)/Determinant);
         return true;
@@ -138,7 +138,7 @@ public static class TextureBlockEncoder {
             var First=Pack565(High);
             var Second=Pack565(Low);
             // 4 色の読み方にするため、1 つ目を大きくする。同じなら、どの点も 1 つ目を使う。
-            if(First<Second){ (First,Second)=(Second,First); }
+            if(First<Second){(First,Second)=(Second,First);}
             TextureBlocks.ColorPalette(First,Second,First!=Second,Palette);
             var Error=Choose(Texels,First==Second?Palette[..4]:Palette,Mask,Indices);
             if(Error<Best){
@@ -146,10 +146,10 @@ public static class TextureBlockEncoder {
                 BinaryPrimitives.WriteUInt16LittleEndian(Block,(ushort)First);
                 BinaryPrimitives.WriteUInt16LittleEndian(Block[2..],(ushort)Second);
                 uint Bits=0;
-                for(var Index=0;Index<16;Index++){ Bits|=(uint)(First==Second?0:Indices[Index])<<Index*2; }
+                for(var Index=0;Index<16;Index++){Bits|=(uint)(First==Second?0:Indices[Index])<<Index*2;}
                 BinaryPrimitives.WriteUInt32LittleEndian(Block[4..],Bits);
             }
-            if(First==Second||!Solve(Texels,Indices,Ratios,ref High,ref Low)){ break; }
+            if(First==Second||!Solve(Texels,Indices,Ratios,ref High,ref Low)){break;}
         }
     }
     private static void EncodeChannel(ReadOnlySpan<byte>Texels,int Channel,Span<byte>Block){
@@ -195,15 +195,15 @@ public static class TextureBlockEncoder {
         BinaryPrimitives.WriteUInt64LittleEndian(Block,Written);
     }
     private static void Write(Span<byte>Block,ref int Position,int Value,int Count){
-        for(var Bit=0;Bit<Count;Bit++,Position++){ Block[Position>>3]|=(byte)((Value>>Bit&1)<<(Position&7)); }
+        for(var Bit=0;Bit<Count;Bit++,Position++){Block[Position>>3]|=(byte)((Value>>Bit&1)<<(Position&7));}
     }
     private static void EncodeBc7(ReadOnlySpan<byte>Texels,Span<byte>Block){
         var Mask=Vector4.One;
         var (Low,High)=Fit(Texels,Mask);
         var Opaque=true;
-        for(var Index=0;Index<16;Index++){ Opaque&=Texels[Index*4+3]==255; }
+        for(var Index=0;Index<16;Index++){Opaque&=Texels[Index*4+3]==255;}
         Span<float>Ratios=stackalloc float[16];
-        for(var Index=0;Index<16;Index++){ Ratios[Index]=TextureBlocks.Bc7Weights[Index]/64f; }
+        for(var Index=0;Index<16;Index++){Ratios[Index]=TextureBlocks.Bc7Weights[Index]/64f;}
         Span<byte>Palette=stackalloc byte[64];
         Span<byte>Indices=stackalloc byte[16];
         Span<byte>BestIndices=stackalloc byte[16];
@@ -222,7 +222,7 @@ public static class TextureBlockEncoder {
                 }
                 for(var Entry=0;Entry<16;Entry++){
                     var Weight=TextureBlocks.Bc7Weights[Entry];
-                    for(var Channel=0;Channel<4;Channel++){ Palette[Entry*4+Channel]=(byte)((64-Weight)*Ends[Channel]+Weight*Ends[4+Channel]+32>>6); }
+                    for(var Channel=0;Channel<4;Channel++){Palette[Entry*4+Channel]=(byte)((64-Weight)*Ends[Channel]+Weight*Ends[4+Channel]+32>>6);}
                 }
                 var Error=Choose(Texels,Palette,Mask,Indices);
                 if(Error<Best){
@@ -233,13 +233,13 @@ public static class TextureBlockEncoder {
                     BestEnds[9]=P1;
                 }
             }
-            if(!(Best<Previous)||!Solve(Texels,BestIndices,Ratios,ref Low,ref High)){ break; }
+            if(!(Best<Previous)||!Solve(Texels,BestIndices,Ratios,ref Low,ref High)){break;}
         }
         // 1 点目の番号の一番上のビットは書かないので、0 になるように両端を入れ替える。
         if(BestIndices[0]>=8){
-            for(var Channel=0;Channel<4;Channel++){ (BestEnds[Channel],BestEnds[4+Channel])=(BestEnds[4+Channel],BestEnds[Channel]); }
+            for(var Channel=0;Channel<4;Channel++){(BestEnds[Channel],BestEnds[4+Channel])=(BestEnds[4+Channel],BestEnds[Channel]);}
             (BestEnds[8],BestEnds[9])=(BestEnds[9],BestEnds[8]);
-            for(var Index=0;Index<16;Index++){ BestIndices[Index]=(byte)(15-BestIndices[Index]); }
+            for(var Index=0;Index<16;Index++){BestIndices[Index]=(byte)(15-BestIndices[Index]);}
         }
         Block.Clear();
         var Position=0;
@@ -250,17 +250,17 @@ public static class TextureBlockEncoder {
         }
         Write(Block,ref Position,BestEnds[8],1);
         Write(Block,ref Position,BestEnds[9],1);
-        for(var Index=0;Index<16;Index++){ Write(Block,ref Position,BestIndices[Index],Index==0?3:4); }
+        for(var Index=0;Index<16;Index++){Write(Block,ref Position,BestIndices[Index],Index==0?3:4);}
     }
     private static void EncodeAstc(ReadOnlySpan<byte>Texels,Span<byte>Block){
         var Alpha=false;
-        for(var Index=0;Index<16;Index++){ Alpha|=Texels[Index*4+3]!=255; }
+        for(var Index=0;Index<16;Index++){Alpha|=Texels[Index*4+3]!=255;}
         var Mask=new Vector4(1,1,1,Alpha?1:0);
         var (Low,High)=Fit(Texels,Mask);
         var Weights=Alpha?TextureBlocks.AstcRgbaWeights:TextureBlocks.AstcRgbWeights;
         var Levels=Weights.Length;
         Span<float>Ratios=stackalloc float[8];
-        for(var Index=0;Index<Levels;Index++){ Ratios[Index]=Weights[Index]/64f; }
+        for(var Index=0;Index<Levels;Index++){Ratios[Index]=Weights[Index]/64f;}
         Span<byte>Palette=stackalloc byte[32];
         Span<byte>Indices=stackalloc byte[16];
         Span<byte>BestIndices=stackalloc byte[16];
@@ -273,19 +273,19 @@ public static class TextureBlockEncoder {
                 Ends[4+Channel]=Channel==3&&!Alpha?255:(int)MathF.Round(High[Channel]);
             }
             for(var Entry=0;Entry<Levels;Entry++){
-                for(var Channel=0;Channel<4;Channel++){ Palette[Entry*4+Channel]=TextureBlocks.AstcMix(Ends[Channel],Ends[4+Channel],Weights[Entry]); }
+                for(var Channel=0;Channel<4;Channel++){Palette[Entry*4+Channel]=TextureBlocks.AstcMix(Ends[Channel],Ends[4+Channel],Weights[Entry]);}
             }
             var Error=Choose(Texels,Palette[..(Levels*4)],Mask,Indices);
-            if(!(Error<Best)){ break; }
+            if(!(Error<Best)){break;}
             Best=Error;
             Indices.CopyTo(BestIndices);
             Ends.CopyTo(BestEnds);
-            if(!Solve(Texels,BestIndices,Ratios,ref Low,ref High)){ break; }
+            if(!Solve(Texels,BestIndices,Ratios,ref Low,ref High)){break;}
         }
         // 2 つ目の色の合計が小さいと、別の読み方になる。両端と重みを入れ替える。
         if(BestEnds[4]+BestEnds[5]+BestEnds[6]<BestEnds[0]+BestEnds[1]+BestEnds[2]){
-            for(var Channel=0;Channel<4;Channel++){ (BestEnds[Channel],BestEnds[4+Channel])=(BestEnds[4+Channel],BestEnds[Channel]); }
-            for(var Index=0;Index<16;Index++){ BestIndices[Index]=(byte)(Levels-1-BestIndices[Index]); }
+            for(var Channel=0;Channel<4;Channel++){(BestEnds[Channel],BestEnds[4+Channel])=(BestEnds[4+Channel],BestEnds[Channel]);}
+            for(var Index=0;Index<16;Index++){BestIndices[Index]=(byte)(Levels-1-BestIndices[Index]);}
         }
         Block.Clear();
         var Position=0;

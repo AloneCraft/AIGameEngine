@@ -22,25 +22,24 @@ internal sealed class SceneComponent(
         string EmitExpressionText,
         SceneSourceLocation Location,
         SceneComponentOrderKey?OrderKey=null){
-
     /// <summary>型が未解決(入力途中)なら<c>null</c>。</summary>
-    internal INamedTypeSymbol?TypeSymbol { get; }=TypeSymbol;
+    internal INamedTypeSymbol?TypeSymbol{get;}=TypeSymbol;
 
     /// <summary><c>global::</c>接頭辞付き。Archetype登録のキーになる。</summary>
-    internal string TypeFullyQualifiedName { get; }=TypeFullyQualifiedName;
+    internal string TypeFullyQualifiedName{get;}=TypeFullyQualifiedName;
 
-    internal ImmutableArray<SceneValue>ConstructorArguments { get; }=ConstructorArguments;
+    internal ImmutableArray<SceneValue>ConstructorArguments{get;}=ConstructorArguments;
 
-    internal ImmutableArray<SceneComponentMember>Members { get; }=Members;
+    internal ImmutableArray<SceneComponentMember>Members{get;}=Members;
 
     /// <summary>生成コードへそのまま出せる完全修飾済みの<c>new T { … }</c>式。</summary>
-    internal string EmitExpressionText { get; }=EmitExpressionText;
+    internal string EmitExpressionText{get;}=EmitExpressionText;
 
     /// <summary><c>new T { … }</c>全体。</summary>
-    internal SceneSourceLocation Location { get; }=Location;
+    internal SceneSourceLocation Location{get;}=Location;
 
     /// <summary>正規化に使うカテゴリ、明示順、完全修飾型名の比較キー。</summary>
-    internal SceneComponentOrderKey OrderKey { get; }=OrderKey??SceneComponentOrdering.GetSortKey(TypeSymbol,TypeFullyQualifiedName);
+    internal SceneComponentOrderKey OrderKey{get;}=OrderKey??SceneComponentOrdering.GetSortKey(TypeSymbol,TypeFullyQualifiedName);
 
     internal SceneComponentMember?FindMember(string MemberName){
         foreach(var Member in this.Members){

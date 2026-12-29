@@ -3,7 +3,7 @@ using AIGameEngine.Numerics;
 using AIGameEngine.Rendering.Streaming;
 namespace AIGameEngine.World.Terrain;
 /// <summary>地形の形。</summary>
-public enum TerrainShape {
+public enum TerrainShape{
     /// <summary>平らな正方形（面 1 つ）。</summary>
     Planar,
     /// <summary>球（立方体の 6 面を球へ写す）。</summary>
@@ -17,15 +17,15 @@ public enum TerrainShape {
 /// <param name="MaximumDepth">四分木の深さの上限（0〜20）。</param>
 /// <param name="HeightRangeMeters">高さの最大の振れ（包む球の余裕）。</param>
 /// <param name="PixelThreshold">頂点の間隔がこの画素より大きいマスは分ける。</param>
-public sealed record TerrainSettings(TerrainShape Shape,Logical.Vector3 Origin,LogicalScalar SizeMeters,int GridQuads=16,int MaximumDepth=12,float HeightRangeMeters=1000f,float PixelThreshold=8f) {
+public sealed record TerrainSettings(TerrainShape Shape,Logical.Vector3 Origin,LogicalScalar SizeMeters,int GridQuads=16,int MaximumDepth=12,float HeightRangeMeters=1000f,float PixelThreshold=8f){
     public int FaceCount=>this.Shape==TerrainShape.Sphere?6:1;
     /// <summary>格子の一辺の頂点の間隔の数（いちばん深い段で）。</summary>
     public long LatticeSize=>(long)this.GridQuads<<this.MaximumDepth;
     public string?Validate(){
-        if(this.GridQuads<2||this.GridQuads>256||this.GridQuads%2!=0){ return "The grid quads must be an even number between 2 and 256."; }
-        if(this.MaximumDepth<0||this.MaximumDepth>20){ return "The maximum depth must lie between 0 and 20."; }
-        if(this.SizeMeters<=LogicalScalar.Zero){ return "The size must be positive."; }
-        if(!(this.HeightRangeMeters>=0f)||!float.IsFinite(this.HeightRangeMeters)){ return "The height range must be finite and not negative."; }
+        if(this.GridQuads<2||this.GridQuads>256||this.GridQuads%2!=0){return "The grid quads must be an even number between 2 and 256.";}
+        if(this.MaximumDepth<0||this.MaximumDepth>20){return "The maximum depth must lie between 0 and 20.";}
+        if(this.SizeMeters<=LogicalScalar.Zero){return "The size must be positive.";}
+        if(!(this.HeightRangeMeters>=0f)||!float.IsFinite(this.HeightRangeMeters)){return "The height range must be finite and not negative.";}
         return this.PixelThreshold>0f&&float.IsFinite(this.PixelThreshold)?null:"The pixel threshold must be finite and positive.";
     }
 }
@@ -37,12 +37,12 @@ public readonly record struct TerrainCell(TerrainCellKey Key,int CoarserEdges);
 /// 地形の高さ（メートル）。<paramref name="Point"/> は球なら中心からの向き（長さ 1）、平面なら中心からの (x, 0, z)（メートル）。
 /// 高さは点だけで決まり、マスの深さに依らないこと（隣のマスと共有する頂点が、深さの違うマスからも同じ位置になるため）。同じ入力に同じ値を返すこと。
 /// </summary>
-public interface ITerrainHeightField {
+public interface ITerrainHeightField{
     float Height(Vector3 Point);
 }
 /// <summary>どこも高さ 0 の地形。</summary>
-public sealed class FlatTerrainHeightField:ITerrainHeightField {
-    public static FlatTerrainHeightField Instance { get; }=new();
+public sealed class FlatTerrainHeightField:ITerrainHeightField{
+    public static FlatTerrainHeightField Instance{get;}=new();
     public float Height(Vector3 Point)=>0f;
 }
 /// <summary>
@@ -55,7 +55,7 @@ public sealed class FlatTerrainHeightField:ITerrainHeightField {
 /// <item>同じ入力から同じマスと同じ形。</item>
 /// </list>
 /// </summary>
-public static class TerrainCells {
+public static class TerrainCells{
     /// <summary>立方体の面ごとの (法線, u, v)。u × v = 法線。</summary>
     private static readonly (int Nx,int Ny,int Nz,int Ux,int Uy,int Uz,int Vx,int Vy,int Vz)[]Faces=[
         (1,0,0,0,0,-1,0,1,0),
@@ -67,15 +67,15 @@ public static class TerrainCells {
     ];
     /// <summary>マスを選ぶ。<paramref name="Camera"/> は世界の位置。結果はキーの順（面、深さ、y、x）。</summary>
     public static List<TerrainCell>Select(TerrainSettings Settings,Logical.Vector3 Camera,ScreenSizeMetric Metric){
-        if(Settings.Validate() is{ }Problem){ throw new ArgumentException(Problem,nameof(Settings)); }
+        if(Settings.Validate() is{}Problem){throw new ArgumentException(Problem,nameof(Settings));}
         var Leaves=new HashSet<TerrainCellKey>();
         var Stack=new Stack<TerrainCellKey>();
-        for(var Face=0;Face<Settings.FaceCount;Face++){ Stack.Push(new(Face,0,0,0)); }
+        for(var Face=0;Face<Settings.FaceCount;Face++){Stack.Push(new(Face,0,0,0));}
         while(Stack.Count>0){
             var Key=Stack.Pop();
             if(Key.Depth<Settings.MaximumDepth&&NeedsSplit(Settings,Key,Camera,Metric)){
-                foreach(var Child in Children(Key)){ Stack.Push(Child); }
-            } else {
+                foreach(var Child in Children(Key)){Stack.Push(Child);}
+            }else{
                 Leaves.Add(Key);
             }
         }
@@ -84,7 +84,7 @@ public static class TerrainCells {
         foreach(var Key in Leaves){
             var Coarser=0;
             for(var Edge=0;Edge<4;Edge++){
-                if(NeighbourDepth(Settings,Leaves,Key,Edge) is{ }Depth&&Depth<Key.Depth){ Coarser|=1<<Edge; }
+                if(NeighbourDepth(Settings,Leaves,Key,Edge) is{}Depth&&Depth<Key.Depth){Coarser|=1<<Edge;}
             }
             Result.Add(new(Key,Coarser));
         }
@@ -92,7 +92,7 @@ public static class TerrainCells {
         return Result;
     }
     private static IEnumerable<TerrainCellKey>Children(TerrainCellKey Key){
-        for(var Index=0;Index<4;Index++){ yield return new(Key.Face,Key.Depth+1,Key.X*2+(Index&1),Key.Y*2+(Index>>1)); }
+        for(var Index=0;Index<4;Index++){yield return new(Key.Face,Key.Depth+1,Key.X*2+(Index&1),Key.Y*2+(Index>>1));}
     }
     /// <summary>マスの一辺の格子の間隔の数（いちばん深い段で）。</summary>
     private static long Span(TerrainSettings Settings,int Depth)=>(long)Settings.GridQuads<<(Settings.MaximumDepth-Depth);
@@ -102,11 +102,11 @@ public static class TerrainCells {
         var J0=Key.Y*Span;
         var Centre=SurfacePoint(Settings,Key.Face,I0+Span/2,J0+Span/2,0f);
         var Radius=0f;
-        foreach(var (I,J) in new[]{ (I0,J0),(I0+Span,J0),(I0,J0+Span),(I0+Span,J0+Span) }){
-            if((SurfacePoint(Settings,Key.Face,I,J,0f)-Centre).TryToSingle(out var Corner)){ Radius=MathF.Max(Radius,Corner.Length()); }
+        foreach(var (I,J) in new[]{(I0,J0),(I0+Span,J0),(I0,J0+Span),(I0+Span,J0+Span)}){
+            if((SurfacePoint(Settings,Key.Face,I,J,0f)-Centre).TryToSingle(out var Corner)){Radius=MathF.Max(Radius,Corner.Length());}
         }
         Radius+=Settings.HeightRangeMeters;
-        if(!(Centre-Camera).TryToSingle(out var Relative)){ return false; }
+        if(!(Centre-Camera).TryToSingle(out var Relative)){return false;}
         var Spacing=EdgeLengthMeters(Settings,Key.Depth)/Settings.GridQuads;
         var Pixels=Metric.ProjectedPixels(Spacing,MathF.Max(Relative.Length()-Radius,0f));
         return Pixels>Settings.PixelThreshold;
@@ -123,12 +123,12 @@ public static class TerrainCells {
         while(Changed){
             Changed=false;
             foreach(var Key in Leaves.OrderByDescending(static Key=>Key.Depth).ToArray()){
-                if(!Leaves.Contains(Key)){ continue; }
+                if(!Leaves.Contains(Key)){continue;}
                 for(var Edge=0;Edge<4;Edge++){
                     var Neighbour=NeighbourLeaf(Settings,Leaves,Key,Edge);
-                    if(Neighbour is{ }Coarse&&Coarse.Depth<Key.Depth-1){
+                    if(Neighbour is{}Coarse&&Coarse.Depth<Key.Depth-1){
                         Leaves.Remove(Coarse);
-                        foreach(var Child in Children(Coarse)){ Leaves.Add(Child); }
+                        foreach(var Child in Children(Coarse)){Leaves.Add(Child);}
                         Changed=true;
                     }
                 }
@@ -150,13 +150,13 @@ public static class TerrainCells {
         var Face=Key.Face;
         var Size=Settings.LatticeSize;
         if(I<0||J<0||I>Size||J>Size){
-            if(Settings.Shape!=TerrainShape.Sphere){ return null; }
+            if(Settings.Shape!=TerrainShape.Sphere){return null;}
             (Face,I,J)=OntoFace(Settings,Face,I,J);
         }
         for(var Depth=Settings.MaximumDepth;Depth>=0;Depth--){
             var CellSpan=TerrainCells.Span(Settings,Depth);
             var Candidate=new TerrainCellKey(Face,Depth,(int)Math.Min(I/CellSpan,(1L<<Depth)-1),(int)Math.Min(J/CellSpan,(1L<<Depth)-1));
-            if(Leaves.Contains(Candidate)){ return Candidate; }
+            if(Leaves.Contains(Candidate)){return Candidate;}
         }
         return null;
     }
@@ -209,7 +209,7 @@ public static class TerrainCells {
     }
     /// <summary>球の格子の点の向き（長さ 1、Q64.64）。平面なら上。</summary>
     public static Logical.Vector3 Direction(TerrainSettings Settings,int Face,long I,long J){
-        if(Settings.Shape==TerrainShape.Planar){ return Logical.Vector3.UnitU; }
+        if(Settings.Shape==TerrainShape.Planar){return Logical.Vector3.UnitU;}
         var (X,Y,Z)=CubePoint(Face,I,J,Settings.LatticeSize);
         // 深い格子では整数座標自体が収まっても、その二乗が保存型の範囲を超える。
         var Point=new Space<LogicalScalar>.Vector3(LogicalScalar.FromInt64(X),LogicalScalar.FromInt64(Y),LogicalScalar.FromInt64(Z));

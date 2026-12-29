@@ -11,7 +11,7 @@ namespace AIGameEngine.Studio;
 /// パーティクルの動きのプレビュー。実行側と同じ <see cref="ParticleSimulation.Simulate"/> を固定小数点で進め、
 /// 各ティック後の粒子を横または上から描く。ゲームの固定ティック数の既定値（毎秒 60 回）で計算する。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private const int PreviewTickRate=60;
     private const int PreviewMaxTicks=PreviewTickRate*30;
     private const double PreviewWidth=260;

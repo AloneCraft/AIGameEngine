@@ -6,7 +6,7 @@ namespace AIGameEngine.Effects;
 /// 粒ごとの乱数。置いた物の種、粒の通し番号、何回目に使ったかだけから決まる。
 /// 時刻や、ほかの粒を計算する順番は混ざらないので、描画の間隔が変わっても同じ粒が出る。
 /// </summary>
-public struct EffectRandom(uint Seed,uint Serial,uint Turn=0u) {
+public struct EffectRandom(uint Seed,uint Serial,uint Turn=0u){
     public uint Seed=Seed;
     public uint Serial=Serial;
     /// <summary>使った回数。刻みごとに、違う番号から始まる。</summary>

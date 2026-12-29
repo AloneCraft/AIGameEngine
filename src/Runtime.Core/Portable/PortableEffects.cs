@@ -12,14 +12,14 @@ public readonly record struct EffectView(Matrix4x4 View,Vector4 Lens,bool IsPara
 /// ブラウザーと Android で共通の、効果の進め方。計算の順番は <see cref="EffectSchedule"/> が決め、命令の出し方は派生クラスが決める。
 /// ほかに透ける物を描かない環境なので、奥を隠す粒は、置いた物で分けずに全部まとめて奥から並べる。
 /// </summary>
-public abstract class PortableEffects:IEffectCommands {
+public abstract class PortableEffects:IEffectCommands{
     /// <summary>効果 1 種類の、GPU の置き場。</summary>
-    public sealed class Storage(object Key,EffectProgram Program,int Id) {
+    public sealed class Storage(object Key,EffectProgram Program,int Id){
         /// <summary><see cref="EffectWork.Key"/>。</summary>
-        internal object Key { get; }=Key;
-        internal EffectProgram Program { get; }=Program;
-        internal int Id { get; }=Id;
-        internal EffectSchedule Schedule { get; }=new(Program,IsMerged:true);
+        internal object Key{get;}=Key;
+        internal EffectProgram Program{get;}=Program;
+        internal int Id{get;}=Id;
+        internal EffectSchedule Schedule{get;}=new(Program,IsMerged:true);
         /// <summary>置いた物をいくつまで入れられるか。0 なら、まだ置き場がない。</summary>
         internal int Rows;
         internal bool IsUsed;
@@ -34,7 +34,7 @@ public abstract class PortableEffects:IEffectCommands {
     private readonly List<Shown>Drawings=[];
     private int NextId=1;
     /// <summary>命令を出している間の、効果。</summary>
-    protected Storage Current { get; private set; }=null!;
+    protected Storage Current{get;private set;}=null!;
 
     /// <summary>この環境で動かせる効果か。</summary>
     protected virtual bool CanRun(EffectProgram Program)=>true;
@@ -55,12 +55,12 @@ public abstract class PortableEffects:IEffectCommands {
     /// <summary>刻みを進め、描く物を書く。戻り値は、奥から順の、描く物の一覧。次に呼ぶまで使える。</summary>
     /// <param name="Batch">効果が 1 つもなければ null。</param>
     internal IReadOnlyList<Shown>Record(EffectBatch?Batch){
-        foreach(var Storage in this.Storages.Values){ Storage.IsUsed=false; }
+        foreach(var Storage in this.Storages.Values){Storage.IsUsed=false;}
         this.Drawings.Clear();
         if(Batch is not null){
             var Advances=Batch.Take();
             foreach(var Work in Batch.Works){
-                if(this.CanRun(Work.Program)){ this.Record(Work,Advances); }
+                if(this.CanRun(Work.Program)){this.Record(Work,Advances);}
             }
         }
         foreach(var Storage in this.Storages.Values.Where(static Item=>!Item.IsUsed).ToArray()){
@@ -80,24 +80,24 @@ public abstract class PortableEffects:IEffectCommands {
         Storage.IsUsed=true;
         var Rows=Math.Max(Work.RowCount,1);
         if(Advances){
-            foreach(var Tick in Work.Ticks){ Rows=Math.Max(Rows,Tick.Rows); }
+            foreach(var Tick in Work.Ticks){Rows=Math.Max(Rows,Tick.Rows);}
         }
         var IsNew=Storage.Rows==0;
         var IsGrown=Rows>Storage.Rows;
-        if(IsGrown){ Storage.Rows=(int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(Rows,4)); }
+        if(IsGrown){Storage.Rows=(int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(Rows,4));}
         this.Open(new EffectSizes(Program,Storage.Rows),IsNew,IsGrown);
         if(Advances){
-            foreach(var Tick in Work.Ticks){ Storage.Schedule.Advance(this,Tick); }
+            foreach(var Tick in Work.Ticks){Storage.Schedule.Advance(this,Tick);}
         }
-        if(!Storage.Schedule.HasStarted){ return; }
+        if(!Storage.Schedule.HasStarted){return;}
         var Middle=Vector3.Zero;
         var Count=0;
         for(var Row=0;Row<Work.RowCount;Row++){
-            if(Work.Rows[Row*Program.RowWords]==0u){ continue; }
+            if(Work.Rows[Row*Program.RowWords]==0u){continue;}
             Middle+=Work.Centers[Row];
             Count++;
         }
-        if(Count==0){ return; }
+        if(Count==0){return;}
         this.Prepare(Work);
         for(var Index=0;Index<Program.Drawings.Length;Index++){
             var Look=Program.Drawings[Index].Look;
@@ -105,12 +105,12 @@ public abstract class PortableEffects:IEffectCommands {
             EffectShape?Shape=null;
             if(Program.Drawings[Index].IsVolume){
                 foreach(var Fog in Work.Fogs){
-                    if(Fog.Drawing==Index&&Storage.Schedule.Holds(Fog.Box)){ this.Drawings.Add(new(Storage,Index,Look,Fog.Center.Length(),0u,null,Fog)); }
+                    if(Fog.Drawing==Index&&Storage.Schedule.Holds(Fog.Box)){this.Drawings.Add(new(Storage,Index,Look,Fog.Center.Length(),0u,null,Fog));}
                 }
                 continue;
             }
             if(Look==EffectLook.Mesh){
-                if(Index>=Work.Shapes.Length||Work.Shapes[Index] is not { } Found){ continue; }
+                if(Index>=Work.Shapes.Length||Work.Shapes[Index] is not {} Found){continue;}
                 Shape=Found;
                 ArgsWord=EffectSizes.MeshArgs(Program,Index);
             }

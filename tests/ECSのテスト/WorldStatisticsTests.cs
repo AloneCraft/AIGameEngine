@@ -1,9 +1,9 @@
 namespace AIGameEngine.Entities.Tests;
-public sealed class WorldStatisticsTests {
+public sealed class WorldStatisticsTests{
     [Fact]
     public void GetStatistics_ReportsAliveSlotsAndDeferredCommands(){
         World World=new();
-        State State=new(World){ Enabled=true };
+        State State=new(World){Enabled=true};
         var First=World.Create(new Position());
         var Second=World.Create(new Position());
         World.Destroy(First);

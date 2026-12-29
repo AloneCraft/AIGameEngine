@@ -104,7 +104,7 @@ public sealed class BehaviorGraphBuild{
         return CSharpSyntaxTree.ParseText(Reader.ReadToEnd(),Options);
     }),CSharpSyntaxTree.ParseText("global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Threading; global using System.Threading.Tasks; global using AIGameEngine.Numerics;",Options)]);
     private static readonly Lazy<MetadataReference[]> References=new(static()=>[..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-        .Where(static Item=>Path.GetFileNameWithoutExtension(Item) is { } Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "Numerics" or "Execution" or "Entities"))
+        .Where(static Item=>Path.GetFileNameWithoutExtension(Item) is {} Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "Numerics" or "Execution" or "Entities"))
         .Select(static Item=>MetadataReference.CreateFromFile(Item))]);
     /// <summary>生成器の知らせと、渡した C# の間違い。</summary>
     private static CompilerDiagnostic[] Diagnostics(string Text){

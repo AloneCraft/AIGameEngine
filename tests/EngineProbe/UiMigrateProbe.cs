@@ -41,9 +41,9 @@ internal static class UiMigrateProbe{
             var Output=Run.StandardOutput.ReadToEnd();
             Run.WaitForExit();
             var (Stops,Explains)=(0,0);
-            if(Run.ExitCode!=0){ Stops=1; }
-            if(Output.Split('\n').Any(static Line=>Line.Contains("古い.cgeuitheme(2,",StringComparison.Ordinal)&&Line.Contains(": error CGEUI001: ",StringComparison.Ordinal)&&Line.Contains("前の部品から移す",StringComparison.Ordinal))){ Explains=1; }
-            if(Explains==0){ Console.Error.WriteLine(Output); }
+            if(Run.ExitCode!=0){Stops=1;}
+            if(Output.Split('\n').Any(static Line=>Line.Contains("古い.cgeuitheme(2,",StringComparison.Ordinal)&&Line.Contains(": error CGEUI001: ",StringComparison.Ordinal)&&Line.Contains("前の部品から移す",StringComparison.Ordinal))){Explains=1;}
+            if(Explains==0){Console.Error.WriteLine(Output);}
             return new(){["stopsOnOldLook"]=Stops,["explainsHowToMove"]=Explains};
         }finally{
             Directory.Delete(Game,true);
@@ -186,7 +186,7 @@ internal static class UiMigrateProbe{
         if(Scale<2){throw new InvalidOperationException($"絵が小さすぎます。{Image.Width}×{Image.Height}");}
         var Left=(Image.Width-Width*Scale)/2;
         var Top=(Image.Height-Height*Scale)/2;
-        var Result=new (int R,int G,int B)[Width*Height];
+        var Result=new(int R,int G,int B)[Width*Height];
         var Torn=0;
         for(var Y=0;Y<Height;Y++){
             for(var X=0;X<Width;X++){

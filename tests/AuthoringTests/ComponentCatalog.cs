@@ -4,7 +4,7 @@ using Target=AIGameEngine.Authoring.ComponentCatalog;
 
 namespace AIGameEngine.Authoring.Tests;
 
-public sealed class ComponentCatalog {
+public sealed class ComponentCatalog{
     private const string Schema="""
         {"definitions":{
           "component":{"properties":{"type":{"enum":["Game.Light"]}}},

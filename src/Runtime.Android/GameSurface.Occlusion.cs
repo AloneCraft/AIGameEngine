@@ -11,7 +11,7 @@ using GL3=Android.Opengl.GLES30;
 
 namespace AIGameEngine.Runtime.Android;
 
-internal sealed partial class GameSurface {
+internal sealed partial class GameSurface{
     private void RenderOcclusion(PortableFrame Frame,float X,float Y,int Parallel,float Intensity,float Radius){
         int Width=(this.RenderWidth+1)/2,Height=(this.RenderHeight+1)/2;
         if(this.ReceiverWidth!=Width||this.ReceiverHeight!=Height){

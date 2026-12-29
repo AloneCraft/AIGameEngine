@@ -4,9 +4,9 @@ using System.Runtime.CompilerServices;
 namespace AIGameEngine.Numerics;
 
 /// <summary>固定小数点の保存整数を展開して計算する、1024ビットの一時値。128 バイトあるので、読むだけの引数は in で受け取り、呼ぶ側に写しを作らない。</summary>
-public struct WideFixedInteger:IComparable<WideFixedInteger> {
+public struct WideFixedInteger:IComparable<WideFixedInteger>{
     [InlineArray(16)]
-    private struct Words1024 {private ulong First;}
+    private struct Words1024{private ulong First;}
     private Words1024 Words;
 
     public static WideFixedInteger One=>PowerOfTwo(0);
@@ -43,8 +43,8 @@ public struct WideFixedInteger:IComparable<WideFixedInteger> {
         return true;
     }
 
-    public readonly bool IsZero {
-        get {
+    public readonly bool IsZero{
+        get{
             foreach(var Word in this.Words){if(Word!=0){return false;}}
             return true;
         }

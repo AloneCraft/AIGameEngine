@@ -9,11 +9,11 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace AIGameEngine.Studio;
 
-public sealed partial class BrowserFilesPane {
+public sealed partial class BrowserFilesPane{
     private static readonly HttpClient AiClient=new(){Timeout=TimeSpan.FromMinutes(2)};
 
     private async void AskAboutFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
-        if(this.Current is not { } Saved){return;}
+        if(this.Current is not {} Saved){return;}
         var Before=this.SceneDraft();
         var Prompt=new TextBox{Header="選択中のファイルを AI に送る",PlaceholderText="変更したい内容",AcceptsReturn=true,Height=110,MaxLength=4000,TextWrapping=TextWrapping.Wrap};
         var Request=new ContentDialog{XamlRoot=this.XamlRoot,RequestedTheme=ElementTheme.Dark,Title="AI チャット · "+Before.Path,
@@ -64,7 +64,7 @@ public sealed partial class BrowserFilesPane {
         using var Page=System.Runtime.InteropServices.JavaScript.JSHost.GlobalThis.GetPropertyAsJSObject("document");
         var BaseUri=new Uri(Page!.GetPropertyAsString("baseURI")!);
         var Payload=new JsonObject{["path"]=Before.Path,["text"]=Before.Text,["prompt"]=Prompt};
-        using var Request=new HttpRequestMessage(HttpMethod.Post,new Uri(BaseUri,".aige/studio/proposal")) {
+        using var Request=new HttpRequestMessage(HttpMethod.Post,new Uri(BaseUri,".aige/studio/proposal")){
             Content=new StringContent(Payload.ToJsonString(),Encoding.UTF8,"application/json")
         };
         Request.Headers.Add("X-Aige-Studio","proposal");

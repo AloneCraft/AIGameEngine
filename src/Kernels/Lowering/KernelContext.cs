@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace AIGameEngine.Kernels;
 
 /// <summary>翻訳 1 回の間に共有する表。型、格子、関数を、C# の記号から 1 度だけ作る。</summary>
-internal sealed class KernelContext(Compilation Compilation,CancellationToken Token) {
+internal sealed class KernelContext(Compilation Compilation,CancellationToken Token){
     internal const string KernelSourceMetadataPrefix="CgeKernelSource:";
     private const string EffectsNamespace="AIGameEngine.Effects";
     private readonly Dictionary<string,KernelType?>Structs=new(StringComparer.Ordinal);
@@ -23,14 +23,14 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     private int Names;
     private int CellWords;
 
-    internal Compilation Compilation { get; }=Compilation;
-    internal CancellationToken Token { get; }=Token;
-    internal KernelProblems Problems { get; }=new();
+    internal Compilation Compilation{get;}=Compilation;
+    internal CancellationToken Token{get;}=Token;
+    internal KernelProblems Problems{get;}=new();
     /// <summary>使う struct。中に入る物から並ぶ。</summary>
-    internal List<KernelType>StructTypes { get; }=[];
-    internal List<KernelGrid>Grids { get; }=[];
+    internal List<KernelType>StructTypes{get;}=[];
+    internal List<KernelGrid>Grids{get;}=[];
     /// <summary>効果が持つ立体の格子。なければ null。</summary>
-    internal KernelVolume?Volume { get; private set; }
+    internal KernelVolume?Volume{get;private set;}
 
     /// <summary>
     /// 書き出す名前。どの言語の予約語とも、ほかの名前とも重ならないように、最後に番号を付ける。
@@ -39,12 +39,12 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     internal string NameOf(string Source){
         var Letters=string.Concat(Source.Where(static Letter=>Letter is >='a' and <='z' or >='A' and <='Z' or >='0' and <='9'));
         // GLSL は、gl_ で始まる名前も自分用に取ってある。
-        if(Letters.Length==0||char.IsDigit(Letters[0])||Letters=="gl"){ Letters="v"+Letters; }
+        if(Letters.Length==0||char.IsDigit(Letters[0])||Letters=="gl"){Letters="v"+Letters;}
         return Letters+"_"+this.Names++;
     }
 
     internal SemanticModel SemanticModelOf(SyntaxTree Tree){
-        if(this.Compilation.ContainsSyntaxTree(Tree)){ return this.Compilation.GetSemanticModel(Tree); }
+        if(this.Compilation.ContainsSyntaxTree(Tree)){return this.Compilation.GetSemanticModel(Tree);}
         if(this.ExternalCompilation is not null){
             if(!this.ExternalModels.TryGetValue(Tree,out var Model)){
                 Model=this.ExternalCompilation.GetSemanticModel(Tree);
@@ -56,21 +56,21 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     }
 
     internal IMethodSymbol ResolveSourceMethod(IMethodSymbol Method){
-        if(!Method.DeclaringSyntaxReferences.IsEmpty){ return Method; }
+        if(!Method.DeclaringSyntaxReferences.IsEmpty){return Method;}
         this.EnsureExternalSourcesLoaded();
-        if(this.ExternalMethods.TryGetValue(MethodKey(Method),out var Found)){ return Found; }
+        if(this.ExternalMethods.TryGetValue(MethodKey(Method),out var Found)){return Found;}
         return Method;
     }
 
     internal IPropertySymbol ResolveSourceProperty(IPropertySymbol Property){
-        if(!Property.DeclaringSyntaxReferences.IsEmpty){ return Property; }
+        if(!Property.DeclaringSyntaxReferences.IsEmpty){return Property;}
         this.EnsureExternalSourcesLoaded();
-        if(this.ExternalProperties.TryGetValue(PropertyKey(Property),out var Found)){ return Found; }
+        if(this.ExternalProperties.TryGetValue(PropertyKey(Property),out var Found)){return Found;}
         return Property;
     }
 
     private void EnsureExternalSourcesLoaded(){
-        if(this.ExternalLoaded){ return; }
+        if(this.ExternalLoaded){return;}
         this.ExternalLoaded=true;
         var SourceAssemblies=new HashSet<string>(StringComparer.Ordinal);
         var Trees=new List<SyntaxTree>();
@@ -87,23 +87,23 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
                     continue;
                 }
                 string Text;
-                try{ Text=Encoding.UTF8.GetString(Convert.FromBase64String(Encoded)); }
-                catch(FormatException){ continue; }
+                try{Text=Encoding.UTF8.GetString(Convert.FromBase64String(Encoded));}
+                catch(FormatException){continue;}
                 var Path=Key.Substring(KernelSourceMetadataPrefix.Length);
                 Trees.Add(CSharpSyntaxTree.ParseText(Text,ParseOptions,Path,Encoding.UTF8,this.Token));
                 AddedAny=true;
             }
-            if(AddedAny){ SourceAssemblies.Add(Assembly.Identity.Name); }
+            if(AddedAny){SourceAssemblies.Add(Assembly.Identity.Name);}
         }
         foreach(var Assembly in this.Compilation.SourceModule.ReferencedAssemblySymbols){
             this.Token.ThrowIfCancellationRequested();
             CollectFrom(Assembly);
         }
-        if(Trees.Count==0){ return; }
+        if(Trees.Count==0){return;}
         // 数値プロファイル等の global using 宣言を元コンパイルから引き継ぐ。
         var GlobalUsings=new StringBuilder();
         foreach(var Tree in this.Compilation.SyntaxTrees){
-            if(Tree.GetRoot(this.Token) is not CompilationUnitSyntax Unit){ continue; }
+            if(Tree.GetRoot(this.Token) is not CompilationUnitSyntax Unit){continue;}
             foreach(var Using in Unit.Usings){
                 if(!Using.GlobalKeyword.IsKind(SyntaxKind.None)){
                     GlobalUsings.AppendLine(Using.ToFullString().Trim());
@@ -130,8 +130,8 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     }
 
     private void IndexNamespace(INamespaceSymbol Namespace){
-        foreach(var Type in Namespace.GetTypeMembers()){ this.IndexType(Type); }
-        foreach(var Child in Namespace.GetNamespaceMembers()){ this.IndexNamespace(Child); }
+        foreach(var Type in Namespace.GetTypeMembers()){this.IndexType(Type);}
+        foreach(var Child in Namespace.GetNamespaceMembers()){this.IndexNamespace(Child);}
     }
 
     private void IndexType(INamedTypeSymbol Type){
@@ -154,7 +154,7 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
 
     private static bool IsFrameworkAssembly(IAssemblySymbol?Assembly){
         var Name=Assembly?.Identity.Name;
-        if(Name is null||Name.Length==0){ return false; }
+        if(Name is null||Name.Length==0){return false;}
         return Name is "mscorlib" or "netstandard" or "System"
             ||Name.StartsWith("System.",StringComparison.Ordinal)
             ||Name.StartsWith("Microsoft.",StringComparison.Ordinal);
@@ -170,8 +170,8 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
             case SpecialType.System_UInt32:return KernelType.UInt;
             case SpecialType.System_Single:return KernelType.Float;
         }
-        if(Symbol is not INamedTypeSymbol { IsValueType:true } Named){ return null; }
-        if(Named.TypeKind==TypeKind.Enum){ return this.TypeOf(Named.EnumUnderlyingType); }
+        if(Symbol is not INamedTypeSymbol{IsValueType:true} Named){return null;}
+        if(Named.TypeKind==TypeKind.Enum){return this.TypeOf(Named.EnumUnderlyingType);}
         switch(Named.ToDisplayString()){
             case "System.Numerics.Vector2":return KernelType.Vector2;
             case "System.Numerics.Vector3":return KernelType.Vector3;
@@ -191,31 +191,31 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     /// <summary>使えない型なら、エラーを出して null を返す。</summary>
     internal KernelType?RequireType(ITypeSymbol?Symbol,Location Location){
         var Type=this.TypeOf(Symbol);
-        if(Type==null){ this.Problems.Report(KernelDiagnostics.UnsupportedType,Location,Symbol?.ToDisplayString()??"?"); }
+        if(Type==null){this.Problems.Report(KernelDiagnostics.UnsupportedType,Location,Symbol?.ToDisplayString()??"?");}
         return Type;
     }
 
     private KernelType?CreateStruct(INamedTypeSymbol Symbol){
         // 効果、出来事、EffectFrame は CPU のための値も持つ。GPU に送れない値は、使ったときだけエラーにする。
         var IsPartial=IsEvent(Symbol)||IsEffectType(Symbol,"EffectFrame")||Symbol.GetAttributes().Any(static Item=>IsEffectType(Item.AttributeClass,"EffectAttribute"));
-        if(Symbol.TypeKind!=TypeKind.Struct||Symbol.IsGenericType||Symbol.IsRefLikeType||IsFrameworkAssembly(Symbol.ContainingAssembly)){ return null; }
+        if(Symbol.TypeKind!=TypeKind.Struct||Symbol.IsGenericType||Symbol.IsRefLikeType||IsFrameworkAssembly(Symbol.ContainingAssembly)){return null;}
         // 重なった置き方では、書いた値を別の型で読める。GPU の値は重ねられない。
-        if(Symbol.GetAttributes().Any(static Item=>Item.AttributeClass?.ToDisplayString()=="System.Runtime.InteropServices.StructLayoutAttribute"&&Item.ConstructorArguments.FirstOrDefault().Value is (int)LayoutKind.Explicit)){ return null; }
+        if(Symbol.GetAttributes().Any(static Item=>Item.AttributeClass?.ToDisplayString()=="System.Runtime.InteropServices.StructLayoutAttribute"&&Item.ConstructorArguments.FirstOrDefault().Value is (int)LayoutKind.Explicit)){return null;}
         var Members=ImmutableArray.CreateBuilder<KernelMember>();
         foreach(var Field in Symbol.GetMembers().OfType<IFieldSymbol>().Where(static Field=>!Field.IsStatic)){
             var Type=this.TypeOf(Field.Type);
             if(Type==null&&IsPartial){
                 // 世界の場所は、固定点からの差にして送る。固定点そのものは送らない。
-                if(!IsPlace(Field.Type)||IsEffectType(Symbol,"EffectFrame")){ continue; }
+                if(!IsPlace(Field.Type)||IsEffectType(Symbol,"EffectFrame")){continue;}
                 Type=KernelType.Vector3;
             }
-            if(Type==null||Field.RefKind!=RefKind.None||Field.IsFixedSizeBuffer){ return null; }
+            if(Type==null||Field.RefKind!=RefKind.None||Field.IsFixedSizeBuffer){return null;}
             var Name=Field.Name;
-            if(Field.AssociatedSymbol is { } Owner){ Name=Owner.Name; }
+            if(Field.AssociatedSymbol is {} Owner){Name=Owner.Name;}
             Members.Add(new(this.NameOf(Name),Name,Type));
         }
         // 値のない struct は WGSL で書けない。
-        if(Members.Count==0){ return null; }
+        if(Members.Count==0){return null;}
         var Result=new KernelType(KernelKind.Struct,this.NameOf(Symbol.Name),Symbol.ToDisplayString(),Members.ToImmutable());
         this.StructTypes.Add(Result);
         return Result;
@@ -229,7 +229,7 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     internal static bool IsWords(ITypeSymbol?Symbol)=>IsEffectType(Symbol,"EffectWords");
     internal static bool IsEvent(ITypeSymbol Symbol)=>Symbol.AllInterfaces.Any(static Item=>Item.ToDisplayString()=="AIGameEngine.Entities.IEvent");
     /// <summary>世界の場所（<c>Logical.Vector3</c>）か。名前空間は、ゲームが選んだ精度ごとに違う。</summary>
-    internal static bool IsPlace(ITypeSymbol?Symbol)=>Symbol is INamedTypeSymbol { Name:"Vector3",ContainingNamespace.Name:"Logical64" or "Logical128" or "Logical192" or "LogicalFloat" or "LogicalDouble" };
+    internal static bool IsPlace(ITypeSymbol?Symbol)=>Symbol is INamedTypeSymbol{Name:"Vector3",ContainingNamespace.Name:"Logical64" or "Logical128" or "Logical192" or "LogicalFloat" or "LogicalDouble"};
     internal static bool IsGrid(ITypeSymbol?Symbol)=>IsEffectType(Symbol,"EffectGrid");
 
     /// <summary>使えない目なら、エラーを出して null を返す。</summary>
@@ -240,12 +240,12 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
             Grid=this.CreateGrid(Cell);
             this.GridsByCell[Key]=Grid;
         }
-        if(Grid==null){ this.Problems.Report(KernelDiagnostics.GridUse,Location,Symbol.ToDisplayString(),"the cell must be a struct of int and uint values with [EffectCells(count)]"); }
+        if(Grid==null){this.Problems.Report(KernelDiagnostics.GridUse,Location,Symbol.ToDisplayString(),"the cell must be a struct of int and uint values with [EffectCells(count)]");}
         return Grid;
     }
     private KernelGrid?CreateGrid(ITypeSymbol Cell){
         var Attribute=Cell.GetAttributes().FirstOrDefault(static Item=>IsEffectType(Item.AttributeClass,"EffectCellsAttribute"));
-        if(Attribute?.ConstructorArguments.FirstOrDefault().Value is not int Count||Count<=0||this.TypeOf(Cell) is not { } Type||!IsWhole(Type)){ return null; }
+        if(Attribute?.ConstructorArguments.FirstOrDefault().Value is not int Count||Count<=0||this.TypeOf(Cell) is not {} Type||!IsWhole(Type)){return null;}
         var Grid=new KernelGrid(this.Grids.Count,Type,Count,this.CellWords);
         this.CellWords+=Count*Type.Words;
         this.Grids.Add(Grid);
@@ -262,19 +262,19 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
             this.Problems.Report(KernelDiagnostics.GridUse,Location,Cell.Name,Reason);
             return null;
         }
-        if(Attribute==null){ return Fail("a cell of an EffectVolume needs [EffectVolume(Size=…,Resolution=…)]"); }
-        if(this.TypeOf(Cell) is not { Kind:KernelKind.Struct } Type||!Type.Members.All(static Member=>Member.Type.Kind is KernelKind.Float or KernelKind.Vector||KernelVolume.IsSum(Member))||Type.HasCurve||Type.HasTable){
+        if(Attribute==null){return Fail("a cell of an EffectVolume needs [EffectVolume(Size=…,Resolution=…)]");}
+        if(this.TypeOf(Cell) is not {Kind:KernelKind.Struct} Type||!Type.Members.All(static Member=>Member.Type.Kind is KernelKind.Float or KernelKind.Vector||KernelVolume.IsSum(Member))||Type.HasCurve||Type.HasTable){
             return Fail("a cell can hold only float, Vector2, Vector3, Vector4, int and uint values");
         }
-        if(this.Volume is { } Known){
-            if(Known.Cell==Type){ return Known; }
+        if(this.Volume is {} Known){
+            if(Known.Cell==Type){return Known;}
             return Fail("an effect can have one EffectVolume");
         }
         var Cells=Named("Cells") as int? ??500_000;
         var Boxes=Named("Boxes") as int? ??1;
         // 値の置き場を入れ替えるときは 2 倍になる。
-        if(Cells is <64 or >MostCells||Boxes<1||(long)Cells*Boxes*Type.Words*2>MostVolumeWords){ return Fail($"Cells must be 64 to {MostCells}, Boxes 1 or more, and all boxes together can hold up to {MostVolumeWords/2} values"); }
-        if(Named("Size") is not string Size||Named("Resolution") is not string Resolution){ return Fail("set Size and Resolution in [EffectVolume] to the names of a Vector3 and an int of the effect"); }
+        if(Cells is <64 or >MostCells||Boxes<1||(long)Cells*Boxes*Type.Words*2>MostVolumeWords){return Fail($"Cells must be 64 to {MostCells}, Boxes 1 or more, and all boxes together can hold up to {MostVolumeWords/2} values");}
+        if(Named("Size") is not string Size||Named("Resolution") is not string Resolution){return Fail("set Size and Resolution in [EffectVolume] to the names of a Vector3 and an int of the effect");}
         return this.Volume=new(Type,Cells,Boxes,Size,Resolution);
     }
     /// <summary>1 度の呼び出しで動かせる、組の数の上限（65,535）に合わせた、目の数の上限。</summary>
@@ -294,7 +294,7 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
                 this.Problems.Report(KernelDiagnostics.Recursion,Location,Method.Name);
                 return null;
             }
-            if(Known.IsBroken){ return null; }
+            if(Known.IsBroken){return null;}
             return Known;
         }
         this.Token.ThrowIfCancellationRequested();
@@ -318,7 +318,7 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
         new MethodLowering(this,Resolved,Function).Lower();
         this.Unfinished.Remove(Key);
         Function.IsBroken=this.Problems.Items.Count>Before;
-        if(Function.IsBroken){ return null; }
+        if(Function.IsBroken){return null;}
         return Function;
     }
 }

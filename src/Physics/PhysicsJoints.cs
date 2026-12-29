@@ -3,7 +3,7 @@ using AIGameEngine.Entities;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public enum JointType:byte {
+public enum JointType:byte{
     /// <summary>軸のまわりにだけ回る（扉、車輪）。</summary>
     Hinge,
     /// <summary>1 点でつながり、どの向きにも回る（鎖、肩）。</summary>
@@ -21,7 +21,7 @@ public enum JointType:byte {
 /// ティックに決まる。距離の関節では、2 つ目の点は相手の剛体の <see cref="JointSocket"/> の場所になる（<see cref="SharedPoint"/> なら関節の場所）。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,26)]
-public struct Joint() {
+public struct Joint(){
     public JointType Type=JointType.Hinge;
     /// <summary>1 つ目の剛体の <see cref="JointSocket"/> の名前。空なら、この Entity 自身か、いちばん近い親の剛体。</summary>
     public string First="";
@@ -59,13 +59,13 @@ public struct Joint() {
 
 /// <summary>関節のつなぎ先。剛体か、その子の Entity に付ける。距離の関節は、この Entity の場所につながる。</summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,27)]
-public struct JointSocket() {
+public struct JointSocket(){
     public string Name="";
 }
 
 /// <summary>関節の実行中の状態。つなぐ位置とためた力を持つので、保存した場面は同じ動きで続く。</summary>
 [EcsSnapshotOutsideCells]
-public struct JointState:IRuntimeComponent<Joint> {
+public struct JointState:IRuntimeComponent<Joint>{
     public bool Bound;
     /// <summary>力で外れたか、つないだ剛体が消えたか。</summary>
     public bool Broken;
@@ -83,7 +83,7 @@ public struct JointState:IRuntimeComponent<Joint> {
 }
 
 /// <summary>それぞれの剛体から見た、つなぐ点と軸の向き。</summary>
-public struct JointPlacement {
+public struct JointPlacement{
     public Logical.Vector3 FirstPoint;
     public LogicalQuaternion FirstFrame;
     public Logical.Vector3 SecondPoint;

@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.Effects.Tests;
 
 /// <summary>試験の中に書いた効果を翻訳し、出たエラーを調べる。</summary>
-internal static class KernelProblems {
+internal static class KernelProblems{
     private static readonly CSharpParseOptions Options=new(LanguageVersion.Preview);
     private static readonly Lazy<CSharpCompilation>Library=new(static ()=>{
         var Assembly=typeof(KernelProblems).Assembly;
@@ -22,9 +22,9 @@ internal static class KernelProblems {
     internal static string Of(string Text,string Name){
         var Compilation=Library.Value.AddSyntaxTrees(CSharpSyntaxTree.ParseText(Text,Options));
         var Result=KernelTranslator.Translate(Compilation,Compilation.Assembly.GetTypeByMetadataName(Name)!);
-        if(Result.Program is { } Program){
+        if(Result.Program is {} Program){
             foreach(var Pass in Program.Passes){
-                foreach(var Language in new[]{ KernelLanguage.Hlsl,KernelLanguage.Wgsl,KernelLanguage.Glsl }){ Assert.NotEmpty(Program.Write(Pass,Language)); }
+                foreach(var Language in new[]{KernelLanguage.Hlsl,KernelLanguage.Wgsl,KernelLanguage.Glsl}){Assert.NotEmpty(Program.Write(Pass,Language));}
             }
         }
         return string.Join("\n",Result.Diagnostics);

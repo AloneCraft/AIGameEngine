@@ -13,7 +13,7 @@ using AIGameEngine.Rendering.Server;
 namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>Windows 実行環境向けのプラットフォーム実装を自動登録する初期化子。</summary>
-public static class WindowsRuntimeBootstrap {
+public static class WindowsRuntimeBootstrap{
     // プラグイン／プラットフォーム層モジュールロード時に Windows バックエンドを RuntimePlatformRegistry へ自動登録する。
 #pragma warning disable CA2255
     [ModuleInitializer]
@@ -24,8 +24,8 @@ public static class WindowsRuntimeBootstrap {
 }
 
 /// <summary>Win32 / D3D12 / XAudio2 / XInput / WIC による Windows プラットフォーム実装。</summary>
-public sealed class WindowsRuntimePlatform:IRuntimePlatform {
-    public static WindowsRuntimePlatform Instance { get; }=new();
+public sealed class WindowsRuntimePlatform:IRuntimePlatform{
+    public static WindowsRuntimePlatform Instance{get;}=new();
     private WindowsRuntimePlatform(){}
 
     public string PlatformName=>"Windows";
@@ -34,7 +34,7 @@ public sealed class WindowsRuntimePlatform:IRuntimePlatform {
     public bool SupportsImageDecoding=>true;
 
     public IRuntimeWindow CreateWindow(string Title,int Width,int Height,bool Visible,bool IgnoreDeviceInput)=>
-        new Win32WindowAdapter(new Win32Window(new Win32WindowOptions {
+        new Win32WindowAdapter(new Win32Window(new Win32WindowOptions{
             Title=Title,Width=Width,Height=Height,Visible=Visible,IgnoreDeviceInput=IgnoreDeviceInput,
         }));
 
@@ -43,8 +43,8 @@ public sealed class WindowsRuntimePlatform:IRuntimePlatform {
         GraphicsDeviceOptions Options;
         if(CustomDeviceOptions is GraphicsDeviceOptions Custom){
             Options=Custom;
-        }else if(UseWarp is { } Warp){
-            Options=new GraphicsDeviceOptions { UseWarp=Warp };
+        }else if(UseWarp is {} Warp){
+            Options=new GraphicsDeviceOptions{UseWarp=Warp};
         }else{
             Options=GraphicsDeviceOptionsResolver.FromEnvironment();
         }
@@ -64,7 +64,7 @@ public sealed class WindowsRuntimePlatform:IRuntimePlatform {
     public void ExtractModelArchive(Stream Archive,string ModelsDirectory)=>ZipFile.ExtractToDirectory(Archive,ModelsDirectory,true);
 }
 
-internal sealed class Win32WindowAdapter:IRuntimeWindow {
+internal sealed class Win32WindowAdapter:IRuntimeWindow{
     private readonly Win32Window Inner;
 
     internal Win32WindowAdapter(Win32Window Inner){
@@ -97,7 +97,7 @@ internal sealed class Win32WindowAdapter:IRuntimeWindow {
     public void Dispose()=>this.Inner.Dispose();
 }
 
-internal sealed class WindowsAudioOutput:IAudioOutput {
+internal sealed class WindowsAudioOutput:IAudioOutput{
     private readonly AudioDeviceServer Device=new(AllowSilentFallback:true);
     private AudioSourceTracks<Entity>?Tracks;
     private AudioSourceTracks<Entity>?EchoTracks;

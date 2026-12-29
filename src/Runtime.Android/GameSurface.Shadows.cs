@@ -11,7 +11,7 @@ using GL3=Android.Opengl.GLES30;
 
 namespace AIGameEngine.Runtime.Android;
 
-internal sealed partial class GameSurface {
+internal sealed partial class GameSurface{
     private void InitializeShadowTarget(){
         (this.ShadowTexture,this.ShadowFramebuffer)=CreateDepthTarget(ShadowSize,ShadowSize,Compare:true);
         var AtlasSize=VirtualShadowPageWindow.AtlasSize;
@@ -55,7 +55,7 @@ internal sealed partial class GameSurface {
             HasCaster|=Draw.CastsShadow;
         }
         this.NormalizedShadowBias=-1;
-        if(HasCaster&&Frame.ShadowBiasMeters is { } Bias){
+        if(HasCaster&&Frame.ShadowBiasMeters is {} Bias){
             var (Matrix,NormalizedBias)=Projection.Finish(Bias);
             this.NormalizedShadowBias=NormalizedBias;
             if(Matrix!=this.ShadowMatrix||!SameCasters(this.CoarseShadowFrame,Frame)){
@@ -100,7 +100,7 @@ internal sealed partial class GameSurface {
         GL.GlVertexAttribPointer(1,3,GL.GlFloat,false,24,12);
 
         GL.GlBindBuffer(GL.GlElementArrayBuffer,Ids[1]);
-        if(Mesh.Indices16 is { } Indices16){
+        if(Mesh.Indices16 is {} Indices16){
             int Size=checked(Indices16.Length*sizeof(short));
             using var IndexBytes=ByteBuffer.AllocateDirect(Size)!;
             IndexBytes.Order(ByteOrder.NativeOrder()!);

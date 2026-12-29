@@ -8,7 +8,7 @@ namespace AIGameEngine.Entities;
 /// 完了したティックスナップショットから導出した、ドメイン相対のfloat投影値だけ。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,0)]
-public struct Transform() {
+public struct Transform(){
     public ReferenceFrameId Frame=ReferenceFrameId.Root;
     public Logical.Vector3 Position=Logical.Vector3.Zero;
     public LogicalQuaternion Rotation=LogicalQuaternion.Identity;

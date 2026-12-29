@@ -9,7 +9,7 @@ namespace CgeThirdPerson.Gameplay;
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsBefore(typeof(LocomotionAnimation))]
-internal struct ThirdPersonAnimation:ISystem {
+internal struct ThirdPersonAnimation:ISystem{
     public void Update(ref Locomotion Animator,in Parent<CharacterMotionState> Body,in Parent<MoveIntent> Intent,in Parent<CharacterMotion> Settings,in Parent<Transform> Placement){
         LocomotionObserver.Observe(ref Animator,Body.Value,Intent.Value,Settings.Value,Placement.Value);
     }

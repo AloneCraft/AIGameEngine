@@ -7,7 +7,7 @@ using SimulationCommand=AIGameEngine.Runtime.Simulation.SimulationCommand<AIGame
 
 namespace AIGameEngine.Runtime.Physics;
 
-public sealed partial class DeterministicPhysicsWorld {
+public sealed partial class DeterministicPhysicsWorld{
     /// <summary>線に当たる物を、近い順に返す。箱・球・カプセル・凸の形・三角形メッシュは、形そのもので判定する。トリガーも含む。</summary>
     public PhysicsQueryResult Raycast(in PhysicsRay Ray,PhysicsLayerMask Layers,List<PhysicsRayHit> Results)=>this.Raycast(Ray,Layers,Results,true);
 
@@ -18,7 +18,7 @@ public sealed partial class DeterministicPhysicsWorld {
             return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0);
         }
         int Start=Results.Count;
-        try {
+        try{
             Logical.Vector3 End=Ray.Origin+Ray.Direction*Ray.MaxDistance;
             PhysicsAabb RayBounds=new(
                 new Logical.Vector3(Min(Ray.Origin.R,End.R),Min(Ray.Origin.U,End.U),Min(Ray.Origin.F,End.F)),
@@ -27,7 +27,7 @@ public sealed partial class DeterministicPhysicsWorld {
             this.Broadphase.Query(RayBounds,this.QueryCandidates);
             foreach(ulong StableId in this.QueryCandidates){
                 Body Body=this.Bodies[StableId];
-                if(!Layers.Contains(Body.Collider.Layer)){ continue; }
+                if(!Layers.Contains(Body.Collider.Layer)){continue;}
                 if(Body.Collider.Shape==ColliderShape.StaticTriangleMesh){
                     // 三角形メッシュは外接ボックスではなく、三角形そのものに当てる(坂や穴のある形でも正確)。
                     if(!Body.Faulted&&this.NarrowPhase.TryRaycastMesh(Ray,this.CreateShape(Body),out LogicalScalar MeshDistance,out Logical.Vector3 MeshNormal)){
@@ -35,9 +35,9 @@ public sealed partial class DeterministicPhysicsWorld {
                     }
                     continue;
                 }
-                if(TryRayAabb(Ray,CalculateBounds(Body),out LogicalScalar Distance,out Logical.Vector3 Normal)){
+                if(TryRayAabb(Ray,this.CalculateBounds(Body),out LogicalScalar Distance,out Logical.Vector3 Normal)){
                     if(Exact&&PhysicsRayShapes.TryCast(Ray,this.CreateShape(Body),out bool Hit,out LogicalScalar ShapeDistance,out Logical.Vector3 ShapeNormal)){
-                        if(!Hit){ continue; }
+                        if(!Hit){continue;}
                         (Distance,Normal)=(ShapeDistance,ShapeNormal);
                     }
                     Results.Add(new PhysicsRayHit(Body.Entity,StableId,Distance,Ray.Origin+Ray.Direction*Distance,Normal));
@@ -65,12 +65,12 @@ public sealed partial class DeterministicPhysicsWorld {
         PhysicsShapeAsset? Asset=null;
         if(Shape.Shape is ColliderShape.ConvexAsset or ColliderShape.Compound){
             var Kind=Shape.Shape==ColliderShape.Compound?PhysicsShapeAssetKind.Compound:PhysicsShapeAssetKind.Convex;
-            if(Shape.Asset is null||!this.Shapes.TryGet(Shape.Asset,out Asset)||Asset.Kind!=Kind){ return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0); }
+            if(Shape.Asset is null||!this.Shapes.TryGet(Shape.Asset,out Asset)||Asset.Kind!=Kind){return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0);}
         }else if(Shape.Radius<LogicalScalar.Zero||Shape.HalfHeight<LogicalScalar.Zero){
             return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0);
         }
         int Start=Results.Count;
-        try {
+        try{
             PhysicsCollisionShape Query=new(Shape,Origin,LogicalQuaternion.Identity,Asset);
             var AtStart=this.NarrowPhase.CalculateBounds(Query);
             var Travel=Direction*Distance;
@@ -80,11 +80,11 @@ public sealed partial class DeterministicPhysicsWorld {
             this.Broadphase.Query(Swept,this.QueryCandidates);
             foreach(ulong StableId in this.QueryCandidates){
                 Body Body=this.Bodies[StableId];
-                if(Body.Faulted||!Layers.Contains(Body.Collider.Layer)){ continue; }
+                if(Body.Faulted||!Layers.Contains(Body.Collider.Layer)){continue;}
                 // 相手の範囲を動かす形の分だけ広げ、基準の点の線が通らなければ調べない。
                 var Bounds=this.CalculateBounds(Body);
                 PhysicsAabb Reach=new(Bounds.Min-(AtStart.Max-Origin),Bounds.Max+(Origin-AtStart.Min));
-                if(!TryRayAabb(Ray,Reach.ExpandClamped(ContactSlop),out _,out _)){ continue; }
+                if(!TryRayAabb(Ray,Reach.ExpandClamped(ContactSlop),out _,out _)){continue;}
                 if(PhysicsShapeCast.TryCast(Query,Direction,Distance,this.CreateShape(Body),false,this.CastTriangles,out var Hit)){
                     Results.Add(new PhysicsSweepHit(Body.Entity,StableId,Hit.Time,Hit.Point,Hit.Normal));
                 }
@@ -116,7 +116,7 @@ public sealed partial class DeterministicPhysicsWorld {
             return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0);
         }
         int Start=Results.Count;
-        try {
+        try{
             PhysicsCollisionShape Query=new(Shape,Position,Rotation,null);
             PhysicsAabb Bounds=this.NarrowPhase.CalculateBounds(Query);
             this.QueryCandidates.Clear();
@@ -124,7 +124,7 @@ public sealed partial class DeterministicPhysicsWorld {
             this.QueryCandidates.Sort();
             foreach(ulong StableId in this.QueryCandidates){
                 Body Body=this.Bodies[StableId];
-                if(Body.Faulted||!Layers.Contains(Body.Collider.Layer)||Body.Collider.IsTrigger){ continue; }
+                if(Body.Faulted||!Layers.Contains(Body.Collider.Layer)||Body.Collider.IsTrigger){continue;}
                 PhysicsCollisionShape Target=this.CreateShape(Body);
                 if(Body.Collider.Shape==ColliderShape.StaticTriangleMesh){
                     foreach(PhysicsContactCandidate Contact in this.GetMeshQueryContacts(Query,Target,WalkableCos)){
@@ -147,7 +147,7 @@ public sealed partial class DeterministicPhysicsWorld {
 
     private List<PhysicsContactCandidate> GetMeshQueryContacts(in PhysicsCollisionShape Query,in PhysicsCollisionShape Mesh,LogicalScalar? WalkableCos){
         this.ContactScratch.Clear();
-        if(Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){ return this.ContactScratch; }
+        if(Mesh.Asset is not {Kind:PhysicsShapeAssetKind.StaticTriangleMesh} Asset){return this.ContactScratch;}
 
         var Collider=Query.Collider;
         var Key=new MeshContactKey(Query.Position,Query.Rotation,Collider.Shape,Collider.Center,Collider.Radius,Collider.HalfHeight,
@@ -156,10 +156,10 @@ public sealed partial class DeterministicPhysicsWorld {
         var Index=HashCode.Combine(Query.Position,Asset,Mesh.Position,WalkableCos)&(MeshContactCacheSlots-1);
         var Cache=this.MeshContactCache??=new MeshContactCacheEntry?[MeshContactCacheSlots];
         var Entry=Cache[Index];
-        if(Entry is not null&&Entry.Key==Key){ return Entry.Contacts; }
+        if(Entry is not null&&Entry.Key==Key){return Entry.Contacts;}
 
         this.NarrowPhase.CollectMeshContacts(Query,Mesh,this.ContactScratch,true,WalkableCos);
-        if(this.ContactScratch.Count>MaximumCachedMeshContacts){ return this.ContactScratch; }
+        if(this.ContactScratch.Count>MaximumCachedMeshContacts){return this.ContactScratch;}
         Entry??=Cache[Index]=new MeshContactCacheEntry();
         Entry.Contacts.Clear();
         Entry.Contacts.AddRange(this.ContactScratch);
@@ -169,22 +169,22 @@ public sealed partial class DeterministicPhysicsWorld {
 
     public bool HasOnlyHorizontalFloor(in Collider Capsule,in Logical.Vector3 Position,LogicalScalar Free,LogicalScalar Touching,
         LogicalScalar HighestPlane,LogicalScalar WalkableCos,PhysicsLayerMask Layers){
-        try {
-            var High=this.NarrowPhase.CalculateBounds(new(Capsule,Position with { U=Free },LogicalQuaternion.Identity,null));
-            var Low=this.NarrowPhase.CalculateBounds(new(Capsule,Position with { U=Touching },LogicalQuaternion.Identity,null));
+        try{
+            var High=this.NarrowPhase.CalculateBounds(new(Capsule,Position with{U=Free},LogicalQuaternion.Identity,null));
+            var Low=this.NarrowPhase.CalculateBounds(new(Capsule,Position with{U=Touching},LogicalQuaternion.Identity,null));
             var Swept=new PhysicsAabb(Low.Min,High.Max);
             this.QueryCandidates.Clear();
             this.Broadphase.Query(Swept,this.QueryCandidates);
             bool Found=false;
             foreach(var StableId in this.QueryCandidates){
                 var Body=this.Bodies[StableId];
-                if(Body.Faulted||Body.Collider.IsTrigger||!Layers.Contains(Body.Collider.Layer)){ continue; }
-                if(!this.NarrowPhase.HasOnlyHorizontalSupport(this.CreateShape(Body),Swept,HighestPlane,WalkableCos)){ return false; }
+                if(Body.Faulted||Body.Collider.IsTrigger||!Layers.Contains(Body.Collider.Layer)){continue;}
+                if(!this.NarrowPhase.HasOnlyHorizontalSupport(this.CreateShape(Body),Swept,HighestPlane,WalkableCos)){return false;}
                 Found=true;
             }
             return Found;
         }
-        catch(OverflowException){ return false; }
+        catch(OverflowException){return false;}
     }
 
     public PhysicsQueryResult Overlap(in PhysicsAabb Bounds,PhysicsLayerMask Layers,List<PhysicsOverlapHit> Results){
@@ -194,7 +194,7 @@ public sealed partial class DeterministicPhysicsWorld {
         this.Broadphase.Query(Bounds,this.QueryCandidates);
         foreach(ulong StableId in this.QueryCandidates){
             Body Body=this.Bodies[StableId];
-            if(Layers.Contains(Body.Collider.Layer)&&CalculateBounds(Body).Intersects(Bounds)){
+            if(Layers.Contains(Body.Collider.Layer)&&this.CalculateBounds(Body).Intersects(Bounds)){
                 Results.Add(new PhysicsOverlapHit(Body.Entity,StableId));
             }
         }
@@ -276,24 +276,24 @@ public sealed partial class DeterministicPhysicsWorld {
 
     public int CollectDebugBodies(List<PhysicsDebugBody> Results,int MaximumCount=8192){
         ArgumentNullException.ThrowIfNull(Results);
-        if(MaximumCount<0){ throw new ArgumentOutOfRangeException(nameof(MaximumCount)); }
+        if(MaximumCount<0){throw new ArgumentOutOfRangeException(nameof(MaximumCount));}
         int Start=Results.Count;
         foreach(KeyValuePair<ulong,Body> Pair in this.Bodies){
-            if(Results.Count-Start>=MaximumCount){ break; }
+            if(Results.Count-Start>=MaximumCount){break;}
             Body Body=Pair.Value;
-            Results.Add(new PhysicsDebugBody(Body.Entity.Id,Body.StableId,CalculateBounds(Body),Body.Position,Body.Velocity.Linear,Body.IsSleeping,Body.RigidBody?.MotionType));
+            Results.Add(new PhysicsDebugBody(Body.Entity.Id,Body.StableId,this.CalculateBounds(Body),Body.Position,Body.Velocity.Linear,Body.IsSleeping,Body.RigidBody?.MotionType));
         }
         return Results.Count-Start;
     }
 
     public int CollectContactManifolds(List<PhysicsContactManifold> Results,int MaximumCount=int.MaxValue){
         ArgumentNullException.ThrowIfNull(Results);
-        if(MaximumCount<0){ throw new ArgumentOutOfRangeException(nameof(MaximumCount)); }
+        if(MaximumCount<0){throw new ArgumentOutOfRangeException(nameof(MaximumCount));}
         int Start=Results.Count;
         foreach(KeyValuePair<(ulong First,ulong Second),CachedContact> Pair in this.ContactCache){
-            if(Results.Count-Start>=MaximumCount){ break; }
+            if(Results.Count-Start>=MaximumCount){break;}
             CachedContact Contact=Pair.Value;
-            if(!Contact.Active||Contact.IsTrigger){ continue; }
+            if(!Contact.Active||Contact.IsTrigger){continue;}
             List<PhysicsContactPoint> Points=new(Contact.PointCount);
             for(int Index=0;Index<Contact.PointCount;Index++){
                 CachedPoint Point=Contact.Points[Index];
@@ -320,7 +320,7 @@ public sealed partial class DeterministicPhysicsWorld {
     }
 
     private static PhysicsBodyState CaptureBodyState(Body Body)=>new(
-        Body.Entity,Body.StableId,Body.RigidBody?.MotionType,Body.Position,Body.Rotation,Body.Velocity,Body.IsSleeping,Body.SleepTicks) {
+        Body.Entity,Body.StableId,Body.RigidBody?.MotionType,Body.Position,Body.Rotation,Body.Velocity,Body.IsSleeping,Body.SleepTicks){
         DeferredLinearImpulse=Body.DeferredLinearImpulse,
         DeferredAngularImpulse=Body.DeferredAngularImpulse,
     };
@@ -347,5 +347,4 @@ public sealed partial class DeterministicPhysicsWorld {
         Body.WakeRequested=State.WakeRequested;
         Body.RestingGravity=State.RestingGravity??GravityQuery.Everywhere;
     }
-
 }

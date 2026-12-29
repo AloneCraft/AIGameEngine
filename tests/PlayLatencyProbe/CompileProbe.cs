@@ -2,7 +2,7 @@ using System.Diagnostics;
 using AIGameEngine.Authoring;
 
 /// <summary>編集してから、新しいアセンブリが手元に届くまで。ゲームのファイルは変えず、保存していない編集として渡す。</summary>
-internal static class CompileProbe {
+internal static class CompileProbe{
     internal static async Task Run(GameWorkspace Workspace,string Game,string Tool,string Code,string Scene,int Times){
         var Clock=Stopwatch.StartNew();
         string? Built=null;

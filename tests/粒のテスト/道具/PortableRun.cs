@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.Effects.Tests;
 
 /// <summary>持ち運び版の環境。</summary>
-public enum PortableDevice {
+public enum PortableDevice{
     Browser,
     /// <summary>計算機能のある Android（ES 3.1）。</summary>
     Android,
@@ -19,12 +19,12 @@ public enum PortableDevice {
 /// <summary>粒を重ねる前の場面。どの画素も同じ色で、奥行きは左の半分と右の半分で決める。</summary>
 /// <param name="Color">線形の色。</param>
 /// <param name="Left">左の半分の面までの距離。</param>
-internal sealed record PortableScene(int Side,Vector3 Color,float Left=float.PositiveInfinity,float Right=float.PositiveInfinity) {
+internal sealed record PortableScene(int Side,Vector3 Color,float Left=float.PositiveInfinity,float Right=float.PositiveInfinity){
     internal const float Far=1000f;
     /// <summary>環境が書くのと同じ、対数の深度。</summary>
     internal float DepthAt(int X){
         var Distance=this.Right;
-        if(X<this.Side/2){ Distance=this.Left; }
+        if(X<this.Side/2){Distance=this.Left;}
         return MathF.Min(MathF.Log2(1f+Distance)/MathF.Log2(1f+Far),1f);
     }
     /// <summary>+Z を向いた、横と縦が 90 度のカメラ。</summary>
@@ -32,23 +32,23 @@ internal sealed record PortableScene(int Side,Vector3 Color,float Left=float.Pos
 }
 
 /// <summary>最後のフレームの、描いた物 1 つの置き場。</summary>
-internal sealed record PortableShown(uint[]Data,uint[]Args,uint[]Drawn) {
+internal sealed record PortableShown(uint[]Data,uint[]Args,uint[]Drawn){
     /// <summary>描いた板。まとめて描くときの、間接の引数の数だけある。</summary>
     internal EffectSprite[]Sprites(int?Count=null)=>[..MemoryMarshal.Cast<uint,EffectSprite>(this.Drawn)[..(Count??(int)this.Args[EffectSizes.QuadArgs+1])]];
 }
 /// <param name="Image">粒を合わせた後の、線形の色。左上から。</param>
 internal sealed record PortableAnswer(PortableShown[]Shown,Vector4[]Image);
 
-internal static class PortableRun {
+internal static class PortableRun{
     /// <summary>製品の実行役を、フレームの順に動かす。最後のフレームの答えを返す。</summary>
     internal static PortableAnswer Run(PortableDevice Device,PortableScene Scene,params (EffectBatch?Batch,EffectView View)[]Frames){
-        if(Device==PortableDevice.Browser){ return BrowserScreen.Run(Scene,Frames); }
+        if(Device==PortableDevice.Browser){return BrowserScreen.Run(Scene,Frames);}
         return AndroidScreen.Run(Scene,Frames,Device==PortableDevice.OldAndroid);
     }
     /// <summary>試験のアセンブリーの効果には、GPU へ渡す文字列がない。環境に合う文字列を入れた、同じ効果にする。</summary>
     internal static EffectWork For(PortableDevice Device,EffectWork Work){
         var Language=KernelLanguage.Glsl;
-        if(Device==PortableDevice.Browser){ Language=KernelLanguage.Wgsl; }
+        if(Device==PortableDevice.Browser){Language=KernelLanguage.Wgsl;}
         return new(){
             Program=Programs.GetOrAdd((Work.Program,Language),static Key=>Fill(Key.Program,Key.Language)),
             Ticks=Work.Ticks,Rows=Work.Rows,RowCount=Work.RowCount,Alpha=Work.Alpha,Centers=Work.Centers,BirthsAt=Work.BirthsAt,Births=Work.Births,Born=Work.Born,Shapes=Work.Shapes,Fogs=Work.Fogs
@@ -62,10 +62,10 @@ internal static class PortableRun {
         EffectKernel Of(EffectKernel Kernel)=>new(Kernel.Name,Kernel.Key,TextOf(Kernel.Key,Language));
         EffectDrawing Drawing(EffectDrawing Item){
             var Vertex="";
-            if(Program.IsStill&&Language==KernelLanguage.Glsl){ Vertex=TextOf(Item.Draw.Key,KernelLanguage.GlslVertex); }
+            if(Program.IsStill&&Language==KernelLanguage.Glsl){Vertex=TextOf(Item.Draw.Key,KernelLanguage.GlslVertex);}
             var Sort=Item.SortKey;
-            if(Sort is not null){ Sort=Of(Sort); }
-            return new(Item.Look,Of(Item.Draw),Sort,Vertex){ Mesh=Item.Mesh };
+            if(Sort is not null){Sort=Of(Sort);}
+            return new(Item.Look,Of(Item.Draw),Sort,Vertex){Mesh=Item.Mesh};
         }
         var S=Program.Shared;
         return new(){
@@ -92,7 +92,7 @@ internal static class PortableRun {
                 var Key=KernelKey.Of(Program.Write(Pass,KernelLanguage.Hlsl));
                 Result[(Key,KernelLanguage.Wgsl)]=Program.Write(Pass,KernelLanguage.Wgsl);
                 Result[(Key,KernelLanguage.Glsl)]=Program.Write(Pass,KernelLanguage.Glsl);
-                if(Program.Particles is { Loop:not null }&&Pass.Kind==KernelPassKind.Draw){ Result[(Key,KernelLanguage.GlslVertex)]=Program.Write(Pass,KernelLanguage.GlslVertex); }
+                if(Program.Particles is {Loop:not null}&&Pass.Kind==KernelPassKind.Draw){Result[(Key,KernelLanguage.GlslVertex)]=Program.Write(Pass,KernelLanguage.GlslVertex);}
             }
         }
         foreach(var Kernel in SharedKernels.Translate(References)){
@@ -106,7 +106,7 @@ internal static class PortableRun {
     /// <summary>粒の置き場から、生きている粒を読む。置き場の並びは、同じ刻みを何も呼ばずに進めた予定表から知る。</summary>
     internal static Particle[]Particles(EffectProgram Program,IEnumerable<EffectWork>Works,uint[]Data){
         var Schedule=new EffectSchedule(Program,IsMerged:true);
-        foreach(var Tick in Works.SelectMany(static Work=>Work.Ticks)){ Schedule.Advance(new NoCommands(),Tick); }
+        foreach(var Tick in Works.SelectMany(static Work=>Work.Ticks)){Schedule.Advance(new NoCommands(),Tick);}
         var Plan=Schedule.Latest;
         var Capacity=new EffectSizes(Program,0).Capacity;
         return [..Enumerable.Range(0,(int)Data[Plan.ToAliveAt]).Select(Index=>{
@@ -115,10 +115,10 @@ internal static class PortableRun {
             return new Particle((int)Values[Program.OwnerWord],Values[Program.OwnerWord+1],Values);
         }).OrderBy(static Item=>(Item.Owner,Item.Serial))];
     }
-    private sealed class NoCommands:IEffectCommands {
-        public void UseGiven(ReadOnlySpan<uint>Words){ }
-        public void UseDrawn(int Drawing){ }
-        public void Run(EffectKernel Kernel,in EffectPlan Plan,uint Groups){ }
-        public void RunIndirect(EffectKernel Kernel,in EffectPlan Plan,uint ArgsWord){ }
+    private sealed class NoCommands:IEffectCommands{
+        public void UseGiven(ReadOnlySpan<uint>Words){}
+        public void UseDrawn(int Drawing){}
+        public void Run(EffectKernel Kernel,in EffectPlan Plan,uint Groups){}
+        public void RunIndirect(EffectKernel Kernel,in EffectPlan Plan,uint ArgsWord){}
     }
 }

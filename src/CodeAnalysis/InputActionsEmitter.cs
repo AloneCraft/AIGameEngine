@@ -13,7 +13,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// 値(<c>Stick</c>/<c>Look</c>/<c>Button</c>/<c>Axis</c>)の意味は<c>AIGameEngine.Input</c>の宣言型にあり、ここは割り当てを
 /// <c>InputBinding</c>へ写すだけ。生成されたコードはランタイム型を完全修飾名で参照する(CodeAnalysisは参照しない: ADR-0001)。
 /// </summary>
-internal static class InputActionsEmitter {
+internal static class InputActionsEmitter{
     internal const string AttributeMetadataName="AIGameEngine.Input.InputActionsAttribute";
     private const string InputNamespace="AIGameEngine.Input";
     private const string IdNamespace="9d6c1a52-4e0b-5b8a-8f43-5a1f0c7d2e19";
@@ -21,7 +21,7 @@ internal static class InputActionsEmitter {
     private const float StickDeadZone=0.2f;
     private const float TriggerDeadZone=0.1f;
 
-    internal sealed class Output(string Fqn,string HintName,string Source,ImmutableArray<Diagnostic>Diagnostics):IEquatable<Output> {
+    internal sealed class Output(string Fqn,string HintName,string Source,ImmutableArray<Diagnostic>Diagnostics):IEquatable<Output>{
         internal readonly string Fqn=Fqn;
         internal readonly string HintName=HintName;
         internal readonly string Source=Source;
@@ -32,10 +32,10 @@ internal static class InputActionsEmitter {
         public override int GetHashCode()=>(this.Fqn.GetHashCode()*397)^this.Source.GetHashCode();
     }
 
-    private enum FieldKind { Stick,Look,Button,Pointer,Axis }
+    private enum FieldKind{Stick,Look,Button,Pointer,Axis}
 
     /// <summary>メンバーに付ける <c>[Gamepad]</c> 1つ。control、1つだけ使う場合の stick axis、および既定値適用後の dead zone、scale、inversion（M0108）。</summary>
-    private sealed class PadBinding(string Pad,string?Component,float DeadZone,float Scale,bool Invert) {
+    private sealed class PadBinding(string Pad,string?Component,float DeadZone,float Scale,bool Invert){
         internal readonly string Pad=Pad;
         internal readonly string?Component=Component;
         internal readonly float DeadZone=DeadZone;
@@ -58,7 +58,7 @@ internal static class InputActionsEmitter {
 
         List<FieldModel>Fields=[];
         foreach(var Member in Type.GetMembers()){
-            if(Member is not IFieldSymbol { IsStatic:false,IsImplicitlyDeclared:false } Field){ continue; }
+            if(Member is not IFieldSymbol{IsStatic:false,IsImplicitlyDeclared:false} Field){continue;}
             var Location=Field.Locations.FirstOrDefault()??TypeLocation;
             var Kind=KindOf(Field.Type);
             if(Kind is null||Field.DeclaredAccessibility!=Accessibility.Public){
@@ -75,54 +75,54 @@ internal static class InputActionsEmitter {
                     if(Kind==FieldKind.Look||Kind==FieldKind.Pointer||Kind==FieldKind.Stick&&Keys.Count!=4||(Kind==FieldKind.Button||Kind==FieldKind.Axis)&&Keys.Count==0){
                         Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.BindingDoesNotFit,Location,Field.Name,"Keys"));
                         Valid=false;
-                    } else {
+                    }else{
                         Model.Keys.Add(Keys);
                     }
-                } else if(Name==InputNamespace+".NegativeKeysAttribute"){
+                }else if(Name==InputNamespace+".NegativeKeysAttribute"){
                     var Keys=ReadKeys(Attribute);
                     if(Kind!=FieldKind.Axis||Keys.Count==0){
                         Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.BindingDoesNotFit,Location,Field.Name,"NegativeKeys"));
                         Valid=false;
-                    } else {
+                    }else{
                         Model.NegativeKeys.Add(Keys);
                     }
-                } else if(Name==InputNamespace+".GamepadAttribute"&&Attribute.ConstructorArguments.Length>=1){
+                }else if(Name==InputNamespace+".GamepadAttribute"&&Attribute.ConstructorArguments.Length>=1){
                     var Pad=EnumName(Attribute.ConstructorArguments[0]);
                     var Component=Attribute.ConstructorArguments.Length>=2?EnumName(Attribute.ConstructorArguments[1]):null;
                     var IsStick=Pad is "LeftStick" or "RightStick";
                     var IsTrigger=Pad is "LeftTrigger" or "RightTrigger";
                     var IsButton=Pad is "South" or "East" or "West" or "North" or "LeftShoulder" or "RightShoulder" or "Back" or "Start";
-                    var Fits=Pad is not null&&(Attribute.ConstructorArguments.Length<2||Component is not null)&&Kind switch {
+                    var Fits=Pad is not null&&(Attribute.ConstructorArguments.Length<2||Component is not null)&&Kind switch{
                         FieldKind.Stick=>IsStick&&Component is null,
                         FieldKind.Look=>IsStick,
                         FieldKind.Button=>IsButton,
                         FieldKind.Axis=>IsTrigger||IsStick&&Component is not null||IsButton,
                         _=>false,
                     };
-                    if(Fits&&(IsTrigger||IsButton)&&Component is not null){ Fits=false; }
+                    if(Fits&&(IsTrigger||IsButton)&&Component is not null){Fits=false;}
                     if(!Fits){
                         Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.BindingDoesNotFit,Location,Field.Name,"Gamepad("+Pad+(Component is null?string.Empty:","+Component)+")"));
                         Valid=false;
-                    } else if(ReadPad(Attribute,Pad!,Component,IsButton,Location,Field.Name,Diagnostics) is { } Binding){
+                    }else if(ReadPad(Attribute,Pad!,Component,IsButton,Location,Field.Name,Diagnostics) is {} Binding){
                         Model.Pads.Add(Binding);
-                    } else {
+                    }else{
                         Valid=false;
                     }
-                } else if(Name==InputNamespace+".MouseAttribute"){
+                }else if(Name==InputNamespace+".MouseAttribute"){
                     var IsMouseButton=Attribute.ConstructorArguments.Length==1&&Attribute.ConstructorArguments[0].Type?.Name=="MouseButton";
-                    if(IsMouseButton&&Kind==FieldKind.Button&&EnumName(Attribute.ConstructorArguments[0]) is { } MouseButtonName){
+                    if(IsMouseButton&&Kind==FieldKind.Button&&EnumName(Attribute.ConstructorArguments[0]) is {} MouseButtonName){
                         Model.MouseButtons.Add(MouseButtonName);
-                    } else if(!IsMouseButton&&Kind==FieldKind.Look&&Attribute.ConstructorArguments.Length==1&&EnumName(Attribute.ConstructorArguments[0]) is { } MouseAxisName){
+                    }else if(!IsMouseButton&&Kind==FieldKind.Look&&Attribute.ConstructorArguments.Length==1&&EnumName(Attribute.ConstructorArguments[0]) is {} MouseAxisName){
                         Model.MouseAxes.Add(MouseAxisName);
-                    } else {
+                    }else{
                         Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.BindingDoesNotFit,Location,Field.Name,"Mouse"));
                         Valid=false;
                     }
-                } else if(Name==InputNamespace+".PointerAttribute"){
+                }else if(Name==InputNamespace+".PointerAttribute"){
                     if(Kind!=FieldKind.Pointer){
                         Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.BindingDoesNotFit,Location,Field.Name,"Pointer"));
                         Valid=false;
-                    } else {
+                    }else{
                         Model.HasPointer=true;
                     }
                 }
@@ -133,7 +133,7 @@ internal static class InputActionsEmitter {
                 Valid=false;
             }
 
-            if(Valid){ Fields.Add(Model); }
+            if(Valid){Fields.Add(Model);}
         }
 
         if(Diagnostics.Count>0){
@@ -156,26 +156,26 @@ internal static class InputActionsEmitter {
             if(IsButton){
                 Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.InvalidBindingParameter,Location,FieldName,Text,"a button has no dead zone, scale or inversion"));
                 Failed=true;
-            } else if(Text=="DeadZone"&&Argument.Value.Value is float Dead){
+            }else if(Text=="DeadZone"&&Argument.Value.Value is float Dead){
                 if(!(Dead>=0f&&Dead<1f)){
                     Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.InvalidBindingParameter,Location,FieldName,"DeadZone="+Dead.ToString("R",CultureInfo.InvariantCulture),"it must be at least 0 and below 1"));
                     Failed=true;
-                } else {
+                }else{
                     DeadZone=Dead;
                 }
-            } else if(Text=="Scale"&&Argument.Value.Value is float Factor){
+            }else if(Text=="Scale"&&Argument.Value.Value is float Factor){
                 if(!(Factor>0f&&!float.IsInfinity(Factor))){
                     Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.InvalidBindingParameter,Location,FieldName,"Scale="+Factor.ToString("R",CultureInfo.InvariantCulture),"it must be a finite number above 0 (use Invert to flip the sign)"));
                     Failed=true;
-                } else {
+                }else{
                     Scale=Factor;
                 }
-            } else if(Text=="Invert"&&Argument.Value.Value is bool Flip){
+            }else if(Text=="Invert"&&Argument.Value.Value is bool Flip){
                 Invert=Flip;
             }
         }
 
-        if(Failed){ return null; }
+        if(Failed){return null;}
         var IsTrigger=Pad is "LeftTrigger" or "RightTrigger";
         return new PadBinding(Pad,Component,IsButton?0f:DeadZone??(IsTrigger?TriggerDeadZone:StickDeadZone),Scale,Invert);
     }
@@ -183,14 +183,14 @@ internal static class InputActionsEmitter {
     internal static void Emit(SourceProductionContext Context,ImmutableArray<Output>Outputs){
         List<Output>Valid=[];
         foreach(var Output in Outputs.OrderBy(static O=>O.Fqn,StringComparer.Ordinal)){
-            foreach(var Diagnostic in Output.Diagnostics){ Context.ReportDiagnostic(Diagnostic); }
+            foreach(var Diagnostic in Output.Diagnostics){Context.ReportDiagnostic(Diagnostic);}
             if(Output.Source.Length>0){
                 Context.AddSource(Output.HintName,SourceText.From(Output.Source,Encoding.UTF8));
                 Valid.Add(Output);
             }
         }
 
-        if(Valid.Count==0){ return; }
+        if(Valid.Count==0){return;}
         List<string>Lines=[
             "// <auto-generated/>",
             "#nullable enable",
@@ -200,7 +200,7 @@ internal static class InputActionsEmitter {
             "    internal static global::AIGameEngine.Input.InputServer CreateServer() {",
             "        var Contexts = new global::AIGameEngine.Input.InputContext[] {",
         ];
-        foreach(var Output in Valid){ Lines.Add($"            {Output.Fqn}.CreateContext(),"); }
+        foreach(var Output in Valid){Lines.Add($"            {Output.Fqn}.CreateContext(),");}
         Lines.Add("        };");
         Lines.Add("        var Server = new global::AIGameEngine.Input.InputServer(new global::AIGameEngine.Input.InputActionMap(Contexts));");
         Lines.Add("        foreach (var Context in Contexts) { Server.SetContextActive(Context.Id, true, default); }");
@@ -215,7 +215,7 @@ internal static class InputActionsEmitter {
         const string Input="global::AIGameEngine.Input";
         List<string>Lines=["// <auto-generated/>","#nullable enable"];
         var Namespace=Type.ContainingNamespace.IsGlobalNamespace?null:Type.ContainingNamespace.ToDisplayString();
-        if(Namespace is not null){ Lines.Add($"namespace {Namespace};"); }
+        if(Namespace is not null){Lines.Add($"namespace {Namespace};");}
         Lines.Add($"{AccessibilityText(Type.DeclaredAccessibility)}partial struct {Type.Name} {{");
         var TypeKey=Type.ToDisplayString();
         Lines.Add($"    private static readonly {Core}.StableId IdNamespace = {Core}.StableId.Parse(\"{IdNamespace}\");");
@@ -229,7 +229,7 @@ internal static class InputActionsEmitter {
         Lines.Add($"    internal static {Input}.InputContext CreateContext() {{");
         Lines.Add($"        return new {Input}.InputContext(ContextId, \"{TypeKey}\", 0, new {Input}.InputBinding[] {{");
         foreach(var Field in Fields){
-            foreach(var Binding in Field.Bindings()){ Lines.Add("            "+Binding+","); }
+            foreach(var Binding in Field.Bindings()){Lines.Add("            "+Binding+",");}
         }
         Lines.Add("        });");
         Lines.Add("    }");
@@ -237,14 +237,14 @@ internal static class InputActionsEmitter {
         Lines.Add($"    internal static {Fqn} Read({Input}.InputServer Server, float DeltaSeconds, {Input}.Pointer CursorPointer) {{");
         Lines.Add("        var Frame = Server.CurrentFrame;");
         Lines.Add($"        var Result = new {Fqn}();");
-        foreach(var Field in Fields){ Lines.AddRange(Field.ReadLines(Core,Input)); }
+        foreach(var Field in Fields){Lines.AddRange(Field.ReadLines(Core,Input));}
         Lines.Add("        return Result;");
         Lines.Add("    }");
         Lines.Add("}");
         return string.Join("\n",Lines);
     }
 
-    private sealed class FieldModel(string Name,FieldKind Kind) {
+    private sealed class FieldModel(string Name,FieldKind Kind){
         internal readonly string Name=Name;
         internal readonly FieldKind Kind=Kind;
         internal readonly List<List<int>>Keys=[];
@@ -259,9 +259,9 @@ internal static class InputActionsEmitter {
                 yield break;
             }
             if(this.Kind==FieldKind.Look){
-                if(this.MouseAxes.Count>0){ yield return "_Mouse"; }
-                if(this.Pads.Count>0){ yield return "_Stick"; }
-            } else {
+                if(this.MouseAxes.Count>0){yield return "_Mouse";}
+                if(this.Pads.Count>0){yield return "_Stick";}
+            }else{
                 yield return string.Empty;
             }
         }
@@ -276,13 +276,13 @@ internal static class InputActionsEmitter {
             const string Core="global::AIGameEngine.Core";
             const string Input="global::AIGameEngine.Input";
             const string Adapter="global::AIGameEngine.Input.InputControls";
-            string Key(int Code)=> $"new {Core}.InputControl({Core}.InputDeviceKind.Keyboard, {Adapter}.KeyCode(0x{Code:X2}))";
+            string Key(int Code)=>$"new {Core}.InputControl({Core}.InputDeviceKind.Keyboard, {Adapter}.KeyCode(0x{Code:X2}))";
             string Negate="new "+Input+".InputNegateModifier()";
             string Swizzle="new "+Input+".InputSwizzleModifier()";
-            string[] InvertItems(PadBinding Pad)=>Pad.Invert?new[] { Negate }:Array.Empty<string>();
+            string[] InvertItems(PadBinding Pad)=>Pad.Invert?new[]{Negate}:Array.Empty<string>();
             string Modifiers(params string[] Items)=>Items.Length==0?string.Empty:$", Modifiers: new {Input}.InputModifier[] {{ {string.Join(", ",Items)} }}";
-            string PadButtonCode(string Pad)=>Pad switch { "South"=>"Gamepad_FaceButton_Bottom","East"=>"Gamepad_FaceButton_Right","West"=>"Gamepad_FaceButton_Left","LeftShoulder"=>"Gamepad_LeftShoulder","RightShoulder"=>"Gamepad_RightShoulder","Back"=>"Gamepad_Special_Left","Start"=>"Gamepad_Special_Right",_=>"Gamepad_FaceButton_Top" };
-            string PadButton(PadBinding Pad)=> $"new {Core}.InputControl({Core}.InputDeviceKind.Gamepad, \"{PadButtonCode(Pad.Pad)}\")";
+            string PadButtonCode(string Pad)=>Pad switch{"South"=>"Gamepad_FaceButton_Bottom","East"=>"Gamepad_FaceButton_Right","West"=>"Gamepad_FaceButton_Left","LeftShoulder"=>"Gamepad_LeftShoulder","RightShoulder"=>"Gamepad_RightShoulder","Back"=>"Gamepad_Special_Left","Start"=>"Gamepad_Special_Right",_=>"Gamepad_FaceButton_Top"};
+            string PadButton(PadBinding Pad)=>$"new {Core}.InputControl({Core}.InputDeviceKind.Gamepad, \"{PadButtonCode(Pad.Pad)}\")";
             if(this.Kind==FieldKind.Stick){
                 foreach(var Set in this.Keys){
                     yield return $"new {Input}.InputBinding(Id_{this.Name}, {Key(Set[0])}, Modifiers: new {Input}.InputModifier[] {{ {Swizzle} }})";
@@ -293,28 +293,28 @@ internal static class InputActionsEmitter {
                 foreach(var Pad in this.Pads){
                     yield return $"new {Input}.InputBinding(Id_{this.Name}, {Adapter}.Gamepad{Pad.Pad}{Shaping(Pad)}{Modifiers(InvertItems(Pad))})";
                 }
-            } else if(this.Kind==FieldKind.Look){
+            }else if(this.Kind==FieldKind.Look){
                 foreach(var Mouse in this.MouseAxes){
                     // マウスの delta は、上へ動かすと上を見るよう Y を反転します。DeltaX と DeltaY はそれぞれ1軸分を保持します。
-                    string[] Items=Mouse switch {
-                        "DeltaX"=>new[] { $"new {Input}.InputMaskModifier(X: false, Y: true)" },
-                        "DeltaY"=>new[] { $"new {Input}.InputMaskModifier(X: true, Y: false)",$"new {Input}.InputNegateModifier(X: false, Y: true)" },
-                        _=>new[] { $"new {Input}.InputNegateModifier(X: false, Y: true)" },
+                    string[] Items=Mouse switch{
+                        "DeltaX"=>new[]{$"new {Input}.InputMaskModifier(X: false, Y: true)"},
+                        "DeltaY"=>new[]{$"new {Input}.InputMaskModifier(X: true, Y: false)",$"new {Input}.InputNegateModifier(X: false, Y: true)"},
+                        _=>new[]{$"new {Input}.InputNegateModifier(X: false, Y: true)"},
                     };
                     yield return $"new {Input}.InputBinding(Id_{this.Name}_Mouse, new {Core}.InputControl({Core}.InputDeviceKind.Mouse, \"Delta\", {Core}.InputControlKind.RelativeAxis2D){Modifiers(Items)})";
                 }
                 foreach(var Pad in this.Pads){
                     if(Pad.Component is null){
                         yield return $"new {Input}.InputBinding(Id_{this.Name}_Stick, {Adapter}.Gamepad{Pad.Pad}{Shaping(Pad)}{Modifiers(InvertItems(Pad))})";
-                    } else {
+                    }else{
                         // stick の1軸。対応する control を使い、Y の場合は値が look の Y 軸へ移動します。
                         var AxisItems=new List<string>();
-                        if(Pad.Component=="Y"){ AxisItems.Add(Swizzle); }
-                        if(Pad.Invert){ AxisItems.Add(Negate); }
+                        if(Pad.Component=="Y"){AxisItems.Add(Swizzle);}
+                        if(Pad.Invert){AxisItems.Add(Negate);}
                         yield return $"new {Input}.InputBinding(Id_{this.Name}_Stick, {Adapter}.Gamepad{Pad.Pad.Replace("Stick",string.Empty)}{Pad.Component}{Shaping(Pad)}{Modifiers(AxisItems.ToArray())})";
                     }
                 }
-            } else if(this.Kind==FieldKind.Axis){
+            }else if(this.Kind==FieldKind.Axis){
                 foreach(var Set in this.Keys){
                     foreach(var Code in Set){
                         yield return $"new {Input}.InputBinding(Id_{this.Name}, {Key(Code)})";
@@ -329,13 +329,13 @@ internal static class InputActionsEmitter {
                     var Invert=Pad.Invert?Modifiers(Negate):string.Empty;
                     if(Pad.Pad is "LeftTrigger" or "RightTrigger"){
                         yield return $"new {Input}.InputBinding(Id_{this.Name}, {Adapter}.Gamepad{Pad.Pad}{Shaping(Pad)}{Invert})";
-                    } else if(Pad.Component is not null){
+                    }else if(Pad.Component is not null){
                         yield return $"new {Input}.InputBinding(Id_{this.Name}, {Adapter}.Gamepad{Pad.Pad.Replace("Stick",string.Empty)}{Pad.Component}{Shaping(Pad)}{Invert})";
-                    } else {
+                    }else{
                         yield return $"new {Input}.InputBinding(Id_{this.Name}, {PadButton(Pad)})";
                     }
                 }
-            } else {
+            }else{
                 foreach(var Set in this.Keys){
                     foreach(var Code in Set){
                         yield return $"new {Input}.InputBinding(Id_{this.Name}, {Key(Code)})";
@@ -357,9 +357,9 @@ internal static class InputActionsEmitter {
             }
             if(this.Kind==FieldKind.Stick){
                 yield return $"        {{ var V = Server.ReadValue(Id_{this.Name}); Result.{this.Name} = new {Input}.Stick(V.X, V.Y); }}";
-            } else if(this.Kind==FieldKind.Axis){
+            }else if(this.Kind==FieldKind.Axis){
                 yield return $"        {{ var V = Server.ReadValue(Id_{this.Name}); Result.{this.Name} = {Input}.Axis.FromSum(V.X); }}";
-            } else if(this.Kind==FieldKind.Look){
+            }else if(this.Kind==FieldKind.Look){
                 var Mouse=this.MouseAxes.Count>0?$"Server.ReadValue(Id_{this.Name}_Mouse)":$"{Core}.InputValue.Zero";
                 var Stick=this.Pads.Count>0?$"Server.ReadValue(Id_{this.Name}_Stick)":$"{Core}.InputValue.Zero";
                 yield return "        {";
@@ -367,7 +367,7 @@ internal static class InputActionsEmitter {
                 yield return $"            var S = {Stick};";
                 yield return $"            Result.{this.Name} = new {Input}.Look(M.X * {Input}.Look.MouseTurnsPerCount + S.X * {Input}.Look.StickTurnsPerSecond * DeltaSeconds, M.Y * {Input}.Look.MouseTurnsPerCount + S.Y * {Input}.Look.StickTurnsPerSecond * DeltaSeconds);";
                 yield return "        }";
-            } else {
+            }else{
                 yield return "        {";
                 yield return "            var Pressed = false; var Released = false;";
                 yield return $"            foreach (var Action in Frame) {{ if (Action.ActionId != Id_{this.Name}) continue; if (Action.Phase == {Core}.InputActionPhase.Started) Pressed = true; else if (Action.Phase == {Core}.InputActionPhase.Canceled) Released = true; }}";
@@ -378,7 +378,7 @@ internal static class InputActionsEmitter {
         }
     }
 
-    private static FieldKind?KindOf(ITypeSymbol Type)=>Type.ToDisplayString() switch {
+    private static FieldKind?KindOf(ITypeSymbol Type)=>Type.ToDisplayString() switch{
         InputNamespace+".Stick"=>FieldKind.Stick,
         InputNamespace+".Look"=>FieldKind.Look,
         InputNamespace+".Button"=>FieldKind.Button,
@@ -391,11 +391,11 @@ internal static class InputActionsEmitter {
         List<int>Codes=[];
         if(Attribute.ConstructorArguments.Length==1&&Attribute.ConstructorArguments[0].Kind==TypedConstantKind.Array){
             foreach(var Value in Attribute.ConstructorArguments[0].Values){
-                if(Value.Value is int Code){ Codes.Add(Code); }
+                if(Value.Value is int Code){Codes.Add(Code);}
             }
-        } else {
+        }else{
             foreach(var Argument in Attribute.ConstructorArguments){
-                if(Argument.Value is int Code){ Codes.Add(Code); }
+                if(Argument.Value is int Code){Codes.Add(Code);}
             }
         }
 
@@ -403,15 +403,15 @@ internal static class InputActionsEmitter {
     }
 
     private static string?EnumName(TypedConstant Constant){
-        if(Constant.Type is not INamedTypeSymbol Enum||Constant.Value is null){ return null; }
+        if(Constant.Type is not INamedTypeSymbol Enum||Constant.Value is null){return null;}
         foreach(var Member in Enum.GetMembers().OfType<IFieldSymbol>()){
-            if(Member.HasConstantValue&&Equals(Member.ConstantValue,Constant.Value)){ return Member.Name; }
+            if(Member.HasConstantValue&&Equals(Member.ConstantValue,Constant.Value)){return Member.Name;}
         }
 
         return null;
     }
 
-    private static string AccessibilityText(Accessibility Accessibility)=>Accessibility switch {
+    private static string AccessibilityText(Accessibility Accessibility)=>Accessibility switch{
         Accessibility.Public=>"public ",
         Accessibility.Internal=>"internal ",
         _=>string.Empty,
@@ -419,12 +419,12 @@ internal static class InputActionsEmitter {
 
     private static string Sanitize(string Name){
         var Builder=new StringBuilder();
-        foreach(var Character in Name){ Builder.Append(char.IsLetterOrDigit(Character)?Character:'_'); }
+        foreach(var Character in Name){Builder.Append(char.IsLetterOrDigit(Character)?Character:'_');}
         return Builder.ToString();
     }
 }
 
-internal static class InputActionsDiagnostics {
+internal static class InputActionsDiagnostics{
     private const string Category="AIGameEngine.Input.CodeGen";
 
     internal static readonly DiagnosticDescriptor MustBePartialStruct=new(

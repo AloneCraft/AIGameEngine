@@ -4,7 +4,7 @@ namespace AIGameEngine.Authoring;
 public sealed record SceneEntry(string Id,string? Parent,string Name);
 /// <param name="Remove">真なら値を取り除き、C# の既定値に戻す。</param>
 public sealed record SceneMemberEdit(string Component,string Member,JsonNode? Before,JsonNode? After,bool Remove=false);
-public static partial class SceneEditing {
+public static partial class SceneEditing{
     public static (string Text,string Id) AddGeneratedBox(Document Doc,string Name,GeometryBoxRule Size,decimal R,decimal U,decimal F){
         if(Size.R<=0||Size.U<=0||Size.F<=0){throw new ArgumentOutOfRangeException(nameof(Size),"寸法は正の値が必要です。");}
         var Scene=Parse(Doc);

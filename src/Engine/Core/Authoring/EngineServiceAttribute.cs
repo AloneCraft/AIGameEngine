@@ -5,5 +5,5 @@ namespace AIGameEngine.Authoring;
 /// コンストラクターは引数なし、または <c>EngineHost</c> を1つ取るもの。
 /// </summary>
 [AttributeUsage(AttributeTargets.Class,AllowMultiple=false,Inherited=false)]
-public sealed class EngineServiceAttribute:Attribute {
+public sealed class EngineServiceAttribute:Attribute{
 }

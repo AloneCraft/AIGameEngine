@@ -7,7 +7,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 名前は、始めに <see cref="SceneStreaming.Register{TScene}"/> で場面と結び付ける。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,40)]
-public struct StreamedScene() {
+public struct StreamedScene(){
     /// <summary>読み込む場面の名前。</summary>
     public string Scene="";
     /// <summary>見る物がこの距離（m）より近づくと読み込む。</summary>
@@ -19,7 +19,7 @@ public struct StreamedScene() {
 }
 /// <summary>場面の組み合わせを切り替える札。同じ名前の札が 1 つでも入っていれば、その層は入っている。</summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,41)]
-public struct DataLayer() {
+public struct DataLayer(){
     public string Name="";
     public bool On=true;
 }
@@ -27,7 +27,7 @@ public struct DataLayer() {
 [SceneComponentOrder(SceneComponentCategory.Spatial,42)]
 public struct StreamingSource;
 /// <summary><see cref="StreamedScene"/> の今の様子。</summary>
-public struct StreamedSceneRuntime:IRuntimeComponent<StreamedScene> {
+public struct StreamedSceneRuntime:IRuntimeComponent<StreamedScene>{
     public bool Loaded;
     /// <summary>見る物までの距離（m）。</summary>
     public float Distance;
@@ -37,14 +37,14 @@ public struct StreamedSceneRuntime:IRuntimeComponent<StreamedScene> {
     public int Loads;
 }
 /// <summary><see cref="StreamedScene"/> が読み込んだ場面 1 つ。エンジンが作り、片付けると消す。保存に入るので、読み直した後も、どの場面がどの印の物かが分かる。</summary>
-public struct StreamedSceneLoad {
+public struct StreamedSceneLoad{
     /// <summary><see cref="StreamedScene"/> を持つ Entity。</summary>
     public Entity Owner;
     public SceneInstance Instance;
 }
 /// <summary>場面の名前と、読み込んだ物の対応。System の引数に <c>SceneStreaming Streaming</c> と書く。</summary>
 [EngineService]
-public sealed class SceneStreaming {
+public sealed class SceneStreaming{
     private delegate SceneInstance Place(AIGameEngine.Entities.World World,Logical.Vector3 Position);
     private readonly Dictionary<string,Place>Scenes=new(StringComparer.Ordinal);
     /// <summary>このフレームの <see cref="StreamedSceneLoad"/> を、印の Entity から引く表。正本は ECS にあり、毎フレーム作り直す。</summary>
@@ -52,7 +52,7 @@ public sealed class SceneStreaming {
     internal readonly List<Logical.Vector3>Sources=[];
     internal readonly HashSet<string>Layers=new(StringComparer.Ordinal);
     /// <summary>1 フレームに読み込む場面の数。多いほど早くそろい、1 フレームの重さは増える。</summary>
-    public int LoadsPerFrame { get;set; }=1;
+    public int LoadsPerFrame{get;set;}=1;
     internal int Started;
     /// <summary>今、読み込まれている場面の数。</summary>
     public int LoadedCount=>this.Loaded.Count;
@@ -67,24 +67,24 @@ public sealed class SceneStreaming {
     }
     /// <summary>読み込んである場面を表に入れる。同じ印の 2 つ目は片付ける。</summary>
     internal void Hold(Entity Record,in StreamedSceneLoad Load,ref State State){
-        if(!this.Loaded.TryAdd(Load.Owner,(Load.Instance,Record,false))){ Release(Load.Instance,Record,ref State); }
+        if(!this.Loaded.TryAdd(Load.Owner,(Load.Instance,Record,false))){Release(Load.Instance,Record,ref State);}
     }
     internal bool IsLoaded(Entity Entity)=>this.Loaded.ContainsKey(Entity);
     internal void Touch(Entity Entity){
-        if(this.Loaded.TryGetValue(Entity,out var Held)){ this.Loaded[Entity]=Held with { Seen=true }; }
+        if(this.Loaded.TryGetValue(Entity,out var Held)){this.Loaded[Entity]=Held with{Seen=true};}
     }
     internal void Load(Entity Entity,string Name,Logical.Vector3 Position,ref State State){
         this.Started++;
         var Instance=this.Scenes[Name](State.World,Position);
-        this.Loaded[Entity]=(Instance,State.World.CreateDeferred(new StreamedSceneLoad { Owner=Entity,Instance=Instance }),true);
+        this.Loaded[Entity]=(Instance,State.World.CreateDeferred(new StreamedSceneLoad{Owner=Entity,Instance=Instance}),true);
     }
     internal void Unload(Entity Entity,ref State State){
-        if(this.Loaded.Remove(Entity,out var Held)){ Release(Held.Instance,Held.Record,ref State); }
+        if(this.Loaded.Remove(Entity,out var Held)){Release(Held.Instance,Held.Record,ref State);}
     }
     /// <summary>印の Entity が無くなった場面を片付ける。</summary>
     internal void ReleaseUnseen(ref State State){
         foreach(var Entity in this.Loaded.Keys.ToArray()){
-            if(!this.Loaded[Entity].Seen){ this.Unload(Entity,ref State); }
+            if(!this.Loaded[Entity].Seen){this.Unload(Entity,ref State);}
         }
     }
     private static void Release(SceneInstance Instance,Entity Record,ref State State){
@@ -94,34 +94,34 @@ public sealed class SceneStreaming {
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(Present))]
-public struct SceneStreamingBegin:IWorldSystem {
+public struct SceneStreamingBegin:IWorldSystem{
     public void Update(SceneStreaming Streaming)=>Streaming.Begin();
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SceneStreamingBegin))]
-public struct SceneStreamingCollect:ISystem {
+public struct SceneStreamingCollect:ISystem{
     public void Spawn(ref StreamedSceneLoad Load){}
     public void Update(Entity Entity,in StreamedSceneLoad Load,SceneStreaming Streaming,ref State State)=>Streaming.Hold(Entity,in Load,ref State);
     public void Update(in DataLayer Layer,SceneStreaming Streaming){
-        if(Layer.On&&!string.IsNullOrEmpty(Layer.Name)){ Streaming.Layers.Add(Layer.Name); }
+        if(Layer.On&&!string.IsNullOrEmpty(Layer.Name)){Streaming.Layers.Add(Layer.Name);}
     }
     public void Update(Entity Entity,in Transform Transform,in StreamingSource Source,SceneStreaming Streaming,ref State State){
-        if(RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)==FixedTransformResolveStatus.Success){ Streaming.Sources.Add(new(World.M41,World.M42,World.M43)); }
+        if(RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)==FixedTransformResolveStatus.Success){Streaming.Sources.Add(new(World.M41,World.M42,World.M43));}
     }
 }
 /// <summary>読み込みと片付け。フレームの最後に行うので、同じフレームの System は途中の様子を見ない。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SceneStreamingCollect))]
-public struct StreamedSceneUpdate:ISystem {
+public struct StreamedSceneUpdate:ISystem{
     public void Update(Entity Entity,in Transform Transform,in StreamedScene Scene,ref StreamedSceneRuntime Runtime,SceneStreaming Streaming,EngineHost Host,ref State State){
-        if(State.ExecutionMode!=EngineExecutionMode.Runtime||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success){ return; }
+        if(State.ExecutionMode!=EngineExecutionMode.Runtime||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success){return;}
         Streaming.Touch(Entity);
         var Place=new Logical.Vector3(World.M41,World.M42,World.M43);
         var Nearest=float.PositiveInfinity;
         foreach(var Source in Streaming.Sources){
-            if((Source-Place).TryToSingle(out System.Numerics.Vector3 Offset)){ Nearest=MathF.Min(Nearest,Offset.Length()); }
+            if((Source-Place).TryToSingle(out System.Numerics.Vector3 Offset)){Nearest=MathF.Min(Nearest,Offset.Length());}
         }
-        if(Streaming.Sources.Count==0&&Host.TryGetCameraPose(out var Pose,out _)&&(new Logical.Vector3(Pose.M41,Pose.M42,Pose.M43)-Place).TryToSingle(out System.Numerics.Vector3 FromCamera)){ Nearest=FromCamera.Length(); }
+        if(Streaming.Sources.Count==0&&Host.TryGetCameraPose(out var Pose,out _)&&(new Logical.Vector3(Pose.M41,Pose.M42,Pose.M43)-Place).TryToSingle(out System.Numerics.Vector3 FromCamera)){Nearest=FromCamera.Length();}
         Runtime.Distance=Nearest;
         var Allowed=string.IsNullOrEmpty(Scene.Layer)||Streaming.Layers.Contains(Scene.Layer);
         var Loaded=Streaming.IsLoaded(Entity);
@@ -129,7 +129,7 @@ public struct StreamedSceneUpdate:ISystem {
         if(Loaded&&(!Allowed||Nearest>MathF.Max(Scene.LoadDistance,Scene.UnloadDistance))){
             Streaming.Unload(Entity,ref State);
             Loaded=false;
-        } else if(!Loaded&&Allowed&&Nearest<=Scene.LoadDistance){
+        }else if(!Loaded&&Allowed&&Nearest<=Scene.LoadDistance){
             Runtime.Missing=!Streaming.Knows(Scene.Scene);
             if(!Runtime.Missing&&Streaming.Started<Math.Max(Streaming.LoadsPerFrame,1)){
                 Streaming.Load(Entity,Scene.Scene,Place,ref State);
@@ -142,6 +142,6 @@ public struct StreamedSceneUpdate:ISystem {
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(StreamedSceneUpdate))]
-public struct SceneStreamingRelease:IWorldSystem {
+public struct SceneStreamingRelease:IWorldSystem{
     public void Update(SceneStreaming Streaming,ref State State)=>Streaming.ReleaseUnseen(ref State);
 }

@@ -11,10 +11,10 @@ public readonly record struct FixedScalar<TFormat>(TFormat Raw):
     ISubtractionOperators<FixedScalar<TFormat>,FixedScalar<TFormat>,FixedScalar<TFormat>>,
     IMultiplyOperators<FixedScalar<TFormat>,FixedScalar<TFormat>,FixedScalar<TFormat>>,
     IDivisionOperators<FixedScalar<TFormat>,FixedScalar<TFormat>,FixedScalar<TFormat>>
-    where TFormat:unmanaged,IFixedCoordinateFormat<TFormat> {
-    private enum Operation { Add,Subtract,Multiply,Divide }
+    where TFormat:unmanaged,IFixedCoordinateFormat<TFormat>{
+    private enum Operation{Add,Subtract,Multiply,Divide}
     private static readonly int Words=CheckFormat();
-    public TFormat Raw { get; }=Raw;
+    public TFormat Raw{get;}=Raw;
     public static int FractionalBits=>TFormat.FractionalBits;
     public static int TotalBits=>Words*64;
     public static FixedScalar<TFormat> Zero=>default;
@@ -208,5 +208,4 @@ public readonly record struct FixedScalar<TFormat>(TFormat Raw):
         }
         return WordCount;
     }
-
 }

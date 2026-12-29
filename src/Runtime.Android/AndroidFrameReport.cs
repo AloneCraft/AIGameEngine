@@ -4,7 +4,7 @@ using AIGameEngine.Entities;
 
 namespace AIGameEngine.Runtime.Android;
 
-internal static class AndroidFrameReport {
+internal static class AndroidFrameReport{
     internal static bool Enabled;
     internal static bool PhaseTimingEnabled;
     internal static bool PhysicsSystemTimingEnabled;
@@ -12,7 +12,7 @@ internal static class AndroidFrameReport {
     internal static bool GpuSynchronizationEnabled;
     private static long FixedSteps,FixedCounter;
     private static readonly long[] PhaseCounters=new long[(int)SystemPhase.Presentation+1];
-    private sealed class SystemTiming { internal long Elapsed; }
+    private sealed class SystemTiming{internal long Elapsed;}
     private static readonly ConcurrentDictionary<string,SystemTiming> PhysicsSystems=new(StringComparer.Ordinal);
     private static int Backlog;
     private static long LastReport;
@@ -34,7 +34,7 @@ internal static class AndroidFrameReport {
     internal static long StartPhysicsDetail()=>PhysicsSystemTimingEnabled?Stopwatch.GetTimestamp():0;
 
     internal static void RecordPhysicsDetail(string Name,long Started){
-        if(Started!=0){ RecordPhysicsSystem(Name,Started); }
+        if(Started!=0){RecordPhysicsSystem(Name,Started);}
     }
 
     internal static void RecordPhysicsSystem(string Name,long Started){

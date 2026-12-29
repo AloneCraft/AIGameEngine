@@ -1,7 +1,7 @@
 namespace AIGameEngine.Studio;
 
 /// <summary>1 つの値の欄を横に並べる。数字が入りきらない幅では、縦に並べ替える。</summary>
-internal sealed partial class ValueRow:Grid {
+internal sealed partial class ValueRow:Grid{
     private readonly List<(FrameworkElement Cell,bool Fixed)> Cells=[];
     private bool Tall;
     private double Width0;

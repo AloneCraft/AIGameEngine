@@ -5,7 +5,7 @@ using AIGameEngine.Effects;
 namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>書き出した計算を GPU で動かし、同じ C# を CPU で動かした答えと比べる。</summary>
-public sealed class KernelAnswerSpec {
+public sealed class KernelAnswerSpec{
     private const int Rows=512;
     private const string Inputs="public int A,B; public uint U,W; public float F,G,H; public bool C,D; public Vector2 L; public Vector3 P,Q; public Vector4 M;";
     /// <summary>四則の誤差。GPU は割り算と、掛け算と足し算の組を、CPU と違う丸めで計算してよい。</summary>
@@ -69,7 +69,7 @@ public sealed class KernelAnswerSpec {
     [InlineData(KernelLanguage.Wgsl)]
     [InlineData(KernelLanguage.Glsl)]
     public void Statement(KernelLanguage Language){
-        var Actual=Comparison.Run(EffectSource.Sample("Statements"),static (Type,Index)=>Comparison.Set(Activator.CreateInstance(Type)!,"Input",Index-20),64,Language,new(){ RemoveUnused=false },3,static Effect=>{
+        var Actual=Comparison.Run(EffectSource.Sample("Statements"),static (Type,Index)=>Comparison.Set(Activator.CreateInstance(Type)!,"Input",Index-20),64,Language,new(){RemoveUnused=false},3,static Effect=>{
             var Setting=Activator.CreateInstance(Effect.Assembly.GetType("Sample.Setting")!)!;
             var Start=Comparison.Set(Activator.CreateInstance(Effect.Assembly.GetType("Sample.Counter")!)!,"Value",3);
             Comparison.Set(Setting,"Start",Start);
@@ -91,7 +91,7 @@ public sealed class KernelAnswerSpec {
     [InlineData(KernelLanguage.Glsl)]
     public void Name(KernelLanguage Language){
         // 番号 -2、-1、8、9 は格子の外。足しても捨て、読んでも 0 になる
-        Comparison.Run(EffectSource.Sample("Names"),static (Type,Index)=>Comparison.Set(Activator.CreateInstance(Type)!,"input",Index%12-2),96,Language,new(){ RemoveUnused=false },1,static Effect=>{
+        Comparison.Run(EffectSource.Sample("Names"),static (Type,Index)=>Comparison.Set(Activator.CreateInstance(Type)!,"input",Index%12-2),96,Language,new(){RemoveUnused=false},1,static Effect=>{
             var Input=Activator.CreateInstance(Effect.Assembly.GetType("Sample.texture2D")!)!;
             Comparison.Set(Input,"sampler",1.5f);
             return [Comparison.Set(Input,"vec3f",40)];
@@ -100,15 +100,15 @@ public sealed class KernelAnswerSpec {
 
     private static void AssertCases((string Type,string Code,float Share,float Gap)[]Cases,KernelLanguage Language){
         var Text=new StringBuilder("[Effect] public struct Fx {\npublic struct Row { "+Inputs+"\n");
-        for(var Index=0;Index<Cases.Length;Index++){ Text.Append($"public {Cases[Index].Type} R{Index};\n"); }
+        for(var Index=0;Index<Cases.Length;Index++){Text.Append($"public {Cases[Index].Type} R{Index};\n");}
         Text.Append("}\n");
         for(var Index=0;Index<Cases.Length;Index++){
             // 式の中の短い名前は、粒の値を先に写した変数を指す。
-            if(Index%16==0){ Text.Append($"public static void Run{Index}(ref Row Row){{ int A=Row.A,B=Row.B; uint U=Row.U,W=Row.W; float F=Row.F,G=Row.G,H=Row.H; bool C=Row.C,D=Row.D; var L=Row.L; Vector3 P=Row.P,Q=Row.Q; var M=Row.M;\n"); }
+            if(Index%16==0){Text.Append($"public static void Run{Index}(ref Row Row){{ int A=Row.A,B=Row.B; uint U=Row.U,W=Row.W; float F=Row.F,G=Row.G,H=Row.H; bool C=Row.C,D=Row.D; var L=Row.L; Vector3 P=Row.P,Q=Row.Q; var M=Row.M;\n");}
             Text.Append($"Row.R{Index}={Cases[Index].Code};\n");
-            if(Index%16==15||Index==Cases.Length-1){ Text.Append("}\n"); }
+            if(Index%16==15||Index==Cases.Length-1){Text.Append("}\n");}
         }
-        var Actual=Comparison.Run(new(Text.Append('}').ToString()),MakeRow,Rows,Language,new(){ RemoveUnused=false });
+        var Actual=Comparison.Run(new(Text.Append('}').ToString()),MakeRow,Rows,Language,new(){RemoveUnused=false});
         var Wrong=new List<string>();
         for(var Index=0;Index<Cases.Length;Index++){
             var (Type,Code,Share,Gap)=Cases[Index];
@@ -117,14 +117,14 @@ public sealed class KernelAnswerSpec {
                 var (Expected,Found)=(Actual.CpuWords(Row,"R"+Index),Actual.GpuWords(Row,"R"+Index));
                 var Bad=-1;
                 for(var Word=0;Word<Expected.Length&&Bad<0;Word++){
-                    if(Expected[Word]==Found[Word]){ continue; }
+                    if(Expected[Word]==Found[Word]){continue;}
                     var (Left,Right)=(BitConverter.UInt32BitsToSingle(Expected[Word]),BitConverter.UInt32BitsToSingle(Found[Word]));
                     // 0 と -0 は同じとみなす。
-                    if(!Real||!(MathF.Abs(Left-Right)<=MathF.Max(MathF.Abs(Left)*Share,Gap))){ Bad=Word; }
+                    if(!Real||!(MathF.Abs(Left-Right)<=MathF.Max(MathF.Abs(Left)*Share,Gap))){Bad=Word;}
                 }
-                if(Bad<0){ continue; }
+                if(Bad<0){continue;}
                 var (Cpu,Gpu)=($"{(int)Expected[Bad]}",$"{(int)Found[Bad]}");
-                if(Real){ (Cpu,Gpu)=($"{BitConverter.UInt32BitsToSingle(Expected[Bad]):R}",$"{BitConverter.UInt32BitsToSingle(Found[Bad]):R}"); }
+                if(Real){(Cpu,Gpu)=($"{BitConverter.UInt32BitsToSingle(Expected[Bad]):R}",$"{BitConverter.UInt32BitsToSingle(Found[Bad]):R}");}
                 Wrong.Add($"{Type} {Code} の {Row} 番: CPU {Cpu}, GPU {Gpu}  入力 {string.Join(" ",CpuEffect.FieldsOf(Actual.Cpu.Element).Take(14).Select(Field=>Field.Name+"="+Field.GetValue(Actual.Cpu.Rows[Row])))}");
                 break;
             }
@@ -137,18 +137,18 @@ public sealed class KernelAnswerSpec {
         var Dice=new Random(Index);
         int[]Edges=[0,1,-1,2,-2,7,31,32,33,255,65536,int.MaxValue,int.MinValue,int.MaxValue-1,int.MinValue+1];
         int Whole(){
-            if(Dice.Next(3)==0){ return Edges[Dice.Next(Edges.Length)]; }
-            if(Dice.Next(2)==0){ return Dice.Next(-50,50); }
+            if(Dice.Next(3)==0){return Edges[Dice.Next(Edges.Length)];}
+            if(Dice.Next(2)==0){return Dice.Next(-50,50);}
             return Dice.Next(int.MinValue,int.MaxValue);
         }
         float Real(float Size)=>(Dice.NextSingle()*2f-1f)*Size;
         Vector3 Solid()=>new(Real(20f),Real(20f),Real(20f));
         var Row=Activator.CreateInstance(Type)!;
-        foreach(var (Name,Value) in new (string,object)[]{
+        foreach(var (Name,Value) in new(string,object)[]{
             ("A",Whole()),("B",Whole()),("U",(uint)Whole()),("W",(uint)Whole()),("F",Real(30f)),("G",Real(30f)),("H",Real(4f)),("C",Dice.Next(2)==0),("D",Dice.Next(2)==0),
             ("L",new Vector2(Real(9f),Real(9f))),("P",Solid()),("Q",Solid()),("M",new Vector4(Solid(),Real(9f)))
-        }){ Comparison.Set(Row,Name,Value); }
-        if(Index%8==0){ Comparison.Set(Row,"Q",Type.GetField("P")!.GetValue(Row)!); }
+        }){Comparison.Set(Row,Name,Value);}
+        if(Index%8==0){Comparison.Set(Row,"Q",Type.GetField("P")!.GetValue(Row)!);}
         return Row;
     }
 }

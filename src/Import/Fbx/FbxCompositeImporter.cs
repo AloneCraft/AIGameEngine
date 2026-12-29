@@ -10,30 +10,30 @@ public sealed record FbxCompositeData(ImmutableArray<ModelNodeData>Nodes,Immutab
     ImmutableArray<CompositeMaterial>Materials,ModelSkeletonData?Skeleton,ImmutableArray<ModelSkinData>Skins,
     ImmutableArray<ModelAnimationClipData>Clips,ImmutableArray<CompositeImage>EmbeddedImages);
 /// <summary>複合FBXアダプター。アニメーション専用ファイルを含め、返す値はすべてエンジンに属する。</summary>
-public static class FbxCompositeImporter {
+public static class FbxCompositeImporter{
     public static FbxCompositeData Import(string Path,ModelImportSettings Settings){
-        if(!System.IO.Path.GetExtension(Path).Equals(".fbx",StringComparison.OrdinalIgnoreCase)){ throw new ArgumentException("Expected FBX."); }
+        if(!System.IO.Path.GetExtension(Path).Equals(".fbx",StringComparison.OrdinalIgnoreCase)){throw new ArgumentException("Expected FBX.");}
         return ConvertScene(FbxImporter.ReadCompositeScene(Path),Settings);
     }
     [ExternalNumericAdapter]
     internal static FbxCompositeData ConvertScene(A.Scene Scene,ModelImportSettings Settings){
-        if(Scene.RootNode is null){ throw new InvalidDataException("MODEL_ROOT: FBX has no root node."); }
+        if(Scene.RootNode is null){throw new InvalidDataException("MODEL_ROOT: FBX has no root node.");}
         _=ModelImportSettings.FromOptions(Settings.ToOptions());
         var SourceNodes=new List<A.Node>();var Parents=new List<int>();var Names=new List<string>();var Used=new HashSet<string>(StringComparer.Ordinal);
         void Visit(A.Node Node,int Parent){
-            if(SourceNodes.Count>=65535){ throw new InvalidDataException("MODEL_LIMIT: maximum 65535 nodes."); }
+            if(SourceNodes.Count>=65535){throw new InvalidDataException("MODEL_LIMIT: maximum 65535 nodes.");}
             var Index=SourceNodes.Count;SourceNodes.Add(Node);Parents.Add(Parent);
-            var Base=string.IsNullOrWhiteSpace(Node.Name)?"@node:"+Index:Node.Name.Normalize();var Name=Base;var N=2;while(!Used.Add(Name)){ Name=Base+"~"+N++; }Names.Add(Name);
-            foreach(var Child in Node.Children){ Visit(Child,Index); }
+            var Base=string.IsNullOrWhiteSpace(Node.Name)?"@node:"+Index:Node.Name.Normalize();var Name=Base;var N=2;while(!Used.Add(Name)){Name=Base+"~"+N++;}Names.Add(Name);
+            foreach(var Child in Node.Children){Visit(Child,Index);}
         }
         Visit(Scene.RootNode,-1);
         int NodeIndex(string Name){
             var Found=SourceNodes.Select((Node,Index)=>(Node,Index)).Where(P=>P.Node.Name==Name).ToArray();
-            if(Found.Length!=1){ throw new InvalidDataException("MODEL_TARGET: missing or ambiguous bone/animation node "+Name); }return Found[0].Index;
+            if(Found.Length!=1){throw new InvalidDataException("MODEL_TARGET: missing or ambiguous bone/animation node "+Name);}return Found[0].Index;
         }
         var Unit=1f;
-        if(Scene.RootNode.Metadata is not null&&Scene.RootNode.Metadata.TryGetValue("UnitScaleFactor",out var Entry)){ Unit=System.Convert.ToSingle(Entry.Data,System.Globalization.CultureInfo.InvariantCulture)*0.01f; }
-        if(!float.IsFinite(Unit)||Unit<=0f){ throw new InvalidDataException("MODEL_UNIT: invalid FBX unit scale."); }
+        if(Scene.RootNode.Metadata is not null&&Scene.RootNode.Metadata.TryGetValue("UnitScaleFactor",out var Entry)){Unit=System.Convert.ToSingle(Entry.Data,System.Globalization.CultureInfo.InvariantCulture)*0.01f;}
+        if(!float.IsFinite(Unit)||Unit<=0f){throw new InvalidDataException("MODEL_UNIT: invalid FBX unit scale.");}
         Vector3 Position(A.Vector3D Value)=>FbxAxisConversion.ConvertVector(new(Value.X,Value.Y,Value.Z))*Unit;
         Vector3 Direction(A.Vector3D Value)=>FbxAxisConversion.ConvertVector(new(Value.X,Value.Y,Value.Z));
         Quaternion Rotation(A.Quaternion Value)=>Quaternion.Normalize(new(-Value.X,-Value.Y,Value.Z,Value.W));
@@ -42,7 +42,7 @@ public static class FbxCompositeImporter {
             var Mirror=Matrix4x4.CreateScale(1f,1f,-1f);M=Mirror*M*Mirror;M.Translation*=Unit;return M;
         }
         ModelLocalTransform Local(A.Node Node){
-            if(!Matrix4x4.Decompose(Matrix(Node.Transform),out var Scale,out var Q,out var T)){ throw new InvalidDataException("MODEL_TRANSFORM: FBX contains shear that requires baking."); }
+            if(!Matrix4x4.Decompose(Matrix(Node.Transform),out var Scale,out var Q,out var T)){throw new InvalidDataException("MODEL_TRANSFORM: FBX contains shear that requires baking.");}
             return new(T,Quaternion.Normalize(Q),Scale);
         }
         var HasRig=Settings.Skeleton&&(Scene.Meshes.Any(M=>M.HasBones)||Scene.HasAnimations);
@@ -52,8 +52,8 @@ public static class FbxCompositeImporter {
         var SkinByMesh=new Dictionary<int,int>();
         if(Settings.Meshes){
             foreach(var Mesh in Scene.Meshes){
-                var Base=string.IsNullOrWhiteSpace(Mesh.Name)?"mesh["+Meshes.Count+"]":Mesh.Name.Normalize();var Name=Base;var Suffix=2;while(!MeshNames.Add(Name)){ Name=Base+"~"+Suffix++; }
-                if(Mesh.VertexCount==0||Mesh.VertexCount>4194240){ throw new InvalidDataException("MODEL_MESH: invalid vertex count."); }
+                var Base=string.IsNullOrWhiteSpace(Mesh.Name)?"mesh["+Meshes.Count+"]":Mesh.Name.Normalize();var Name=Base;var Suffix=2;while(!MeshNames.Add(Name)){Name=Base+"~"+Suffix++;}
+                if(Mesh.VertexCount==0||Mesh.VertexCount>4194240){throw new InvalidDataException("MODEL_MESH: invalid vertex count.");}
                 var Positions=Mesh.Vertices.Select(Position).ToImmutableArray();var Normals=Mesh.HasNormals?Mesh.Normals.Select(Direction).ToImmutableArray():Enumerable.Repeat(Vector3.UnitY,Mesh.VertexCount).ToImmutableArray();
                 var Tangents=Enumerable.Range(0,Mesh.VertexCount).Select(I=>{
                     var N=Normals[I];var T=Mesh.HasTangentBasis?Direction(Mesh.Tangents[I]):Vector3.Normalize(Vector3.Cross(MathF.Abs(N.Y)<.99f?Vector3.UnitY:Vector3.UnitX,N));
@@ -64,15 +64,15 @@ public static class FbxCompositeImporter {
                 ModelSkinInfluences?Influences=null;
                 if(HasRig&&Mesh.HasBones){
                     var VertexWeights=Enumerable.Range(0,Mesh.VertexCount).Select(_=>new List<(ushort Joint,float Weight)>()).ToArray();
-                    foreach(var Bone in Mesh.Bones){ var Joint=checked((ushort)NodeIndex(Bone.Name));foreach(var Weight in Bone.VertexWeights){ VertexWeights[Weight.VertexID].Add((Joint,Weight.Weight)); } }
+                    foreach(var Bone in Mesh.Bones){var Joint=checked((ushort)NodeIndex(Bone.Name));foreach(var Weight in Bone.VertexWeights){VertexWeights[Weight.VertexID].Add((Joint,Weight.Weight));}}
                     var Joints=new ushort[Mesh.VertexCount*8];var Weights=new float[Joints.Length];
                     for(var V=0;V<Mesh.VertexCount;V++){
                         var Strong=VertexWeights[V].OrderByDescending(W=>W.Weight).ThenBy(W=>W.Joint).Take(8).ToArray();var Sum=Strong.Sum(W=>W.Weight);
-                        if(Sum<=0f){ Weights[V*8]=1f;continue; }
-                        for(var I=0;I<Strong.Length;I++){ Joints[V*8+I]=Strong[I].Joint;Weights[V*8+I]=Strong[I].Weight/Sum; }
+                        if(Sum<=0f){Weights[V*8]=1f;continue;}
+                        for(var I=0;I<Strong.Length;I++){Joints[V*8+I]=Strong[I].Joint;Weights[V*8+I]=Strong[I].Weight/Sum;}
                     }
                     Influences=new([..Joints],[..Weights]);
-                    var Bind=Enumerable.Repeat(Matrix4x4.Identity,SourceNodes.Count).ToArray();foreach(var Bone in Mesh.Bones){ Bind[NodeIndex(Bone.Name)]=Matrix(Bone.OffsetMatrix); }
+                    var Bind=Enumerable.Repeat(Matrix4x4.Identity,SourceNodes.Count).ToArray();foreach(var Bone in Mesh.Bones){Bind[NodeIndex(Bone.Name)]=Matrix(Bone.OffsetMatrix);}
                     SkinByMesh[Meshes.Count]=Skins.Count;Skins.Add(new(Name,0,[..Enumerable.Range(0,SourceNodes.Count)],[..Bind],Matrix4x4.Identity));
                 }
                 var Material=Settings.Materials&&Mesh.MaterialIndex>=0&&Mesh.MaterialIndex<Scene.MaterialCount?Mesh.MaterialIndex:-1;
@@ -86,13 +86,13 @@ public static class FbxCompositeImporter {
             var Mesh=Settings.Meshes&&Node.MeshCount>0?Node.MeshIndices[0]:-1;
             ImmutableArray<int>Slots(int M)=>M<0||!Settings.Materials||Scene.Meshes[M].MaterialIndex<0||Scene.Meshes[M].MaterialIndex>=Scene.MaterialCount?[]:[Scene.Meshes[M].MaterialIndex];
             Nodes.Add(new(Names[I],Parents[I]<0?-1:NewIndex[Parents[I]],Local(Node),Mesh,Slots(Mesh),SkinByMesh.TryGetValue(Mesh,out var Skin)?Skin:-1,0));
-            if(Settings.Meshes){ foreach(var Extra in Node.MeshIndices.Skip(1)){ Nodes.Add(new(Names[I]+"/@mesh:"+Extra,NewIndex[I],new(Vector3.Zero,Quaternion.Identity,Vector3.One),Extra,Slots(Extra),SkinByMesh.TryGetValue(Extra,out var ExtraSkin)?ExtraSkin:-1,0)); } }
+            if(Settings.Meshes){foreach(var Extra in Node.MeshIndices.Skip(1)){Nodes.Add(new(Names[I]+"/@mesh:"+Extra,NewIndex[I],new(Vector3.Zero,Quaternion.Identity,Vector3.One),Extra,Slots(Extra),SkinByMesh.TryGetValue(Extra,out var ExtraSkin)?ExtraSkin:-1,0));}}
         }
         var Clips=new List<ModelAnimationClipData>();var ClipNames=new HashSet<string>(StringComparer.Ordinal);
         if(Settings.Animations){
             foreach(var Animation in Scene.Animations){
                 var Rate=Animation.TicksPerSecond>0?Animation.TicksPerSecond:25d;
-                var Base=string.IsNullOrWhiteSpace(Animation.Name)?"take["+Clips.Count+"]":Animation.Name.Normalize();var Name=Base;var Suffix=2;while(!ClipNames.Add(Name)){ Name=Base+"~"+Suffix++; }
+                var Base=string.IsNullOrWhiteSpace(Animation.Name)?"take["+Clips.Count+"]":Animation.Name.Normalize();var Name=Base;var Suffix=2;while(!ClipNames.Add(Name)){Name=Base+"~"+Suffix++;}
                 var Tracks=Animation.NodeAnimationChannels.Select(Channel=>{
                     var Target=NodeIndex(Channel.NodeName);
                     ModelKeys<Vector3>?VectorKeys(IEnumerable<A.VectorKey>Values,bool Translate){
@@ -110,7 +110,7 @@ public static class FbxCompositeImporter {
             var Takes=Clips.ToArray();
             foreach(var Range in Settings.Clips){
                 var Take=Takes.SingleOrDefault(T=>T.Name==Range.Take)??throw new InvalidDataException("MODEL_CLIP_RANGE: unknown take "+Range.Take);
-                if(Clips.Any(C=>C.Name==Range.Name.Normalize())){ throw new InvalidDataException("MODEL_CLIP_RANGE: duplicate clip name."); }
+                if(Clips.Any(C=>C.Name==Range.Name.Normalize())){throw new InvalidDataException("MODEL_CLIP_RANGE: duplicate clip name.");}
                 Clips.Add(ModelClipSplitter.Split(Take,Range));
             }
         }

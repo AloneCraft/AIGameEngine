@@ -1,7 +1,7 @@
 using System.Numerics;
 using AIGameEngine.Rendering;
 namespace ECSのテスト;
-public sealed class AtmosphereTransmittanceSpec {
+public sealed class AtmosphereTransmittanceSpec{
     private static Vector3 Toward(float ElevationDegrees){
         var Angle=ElevationDegrees*MathF.PI/180f;
         return new Vector3(MathF.Cos(Angle),MathF.Sin(Angle),0f);

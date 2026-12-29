@@ -3,7 +3,7 @@ using AIGameEngine.Entities;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class SceneComponentIconAttributeTests {
+public sealed class SceneComponentIconAttributeTests{
     [Fact]
     public void Constructor_StoresTheProjectRelativePath(){
         SceneComponentIconAttribute IconAttribute=new("Assets/Icons/component.svg");

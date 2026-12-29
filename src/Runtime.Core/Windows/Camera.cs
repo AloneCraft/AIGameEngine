@@ -2,7 +2,7 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Entities;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>Runtime Scene Cameraの投影方式。Editor Camera(編集ビュー)とは独立した概念。</summary>
-public enum CameraProjection {
+public enum CameraProjection{
     Perspective,
     Orthographic,
 }
@@ -12,7 +12,7 @@ public enum CameraProjection {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Camera,0)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/Camera.svg")]
-public struct Camera() {
+public struct Camera(){
     public bool Active=true;
     public CameraProjection Projection=CameraProjection.Perspective;
     [Angle(AngleUnit.Radians)]
@@ -33,7 +33,7 @@ public struct Camera() {
     /// <summary>Web と Android の描画へ渡す長さ。0 は透視を表す。</summary>
     internal readonly float PortableOrthographicSize{
         get{
-            if(this.Projection==CameraProjection.Orthographic){ return this.OrthographicSize; }
+            if(this.Projection==CameraProjection.Orthographic){return this.OrthographicSize;}
             return 0f;
         }
     }

@@ -204,7 +204,7 @@ public sealed class BehaviorGraphEditing{
         }
         {
             //種類ごとの書き方
-            var Cases=new (string Word,(string,string)[] Values,string Code)[]{
+            var Cases=new(string Word,(string,string)[] Values,string Code)[]{
                 ("Sequence",[],"Sequence()"),("Selector",[],"Selector()"),("Parallel",[],"Parallel()"),("Parallel",[("Failure","BehaviorCount.All")],"Parallel(BehaviorCount.All,BehaviorCount.All)"),
                 ("Repeat",[],"Repeat()"),("Repeat",[("Times","3")],"Repeat(Times:3)"),("Invert",[],"Invert()"),("Cooldown",[("Seconds","2")],"Cooldown(Seconds:2)"),("Timeout",[("Seconds","2")],"Timeout(Seconds:2)"),
                 ("Condition",[("Condition","B.距離<5")],"Condition(B.距離<5)"),("Set",[("Target","M.回数"),("Value","0")],"Set(ref M.回数,0)"),

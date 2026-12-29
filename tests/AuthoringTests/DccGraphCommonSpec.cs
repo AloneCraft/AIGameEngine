@@ -2,7 +2,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccGraphCommonSpec {
+public sealed class DccGraphCommonSpec{
     private const string SampleCSharp="""
 // keep header comment untouched
 public sealed class DoorRecipe {

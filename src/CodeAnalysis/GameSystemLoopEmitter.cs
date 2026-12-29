@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>永続的な、システム優先の固定フェーズ ECS ループを出力する。</summary>
-internal static class GameSystemLoopEmitter {
+internal static class GameSystemLoopEmitter{
     private const string HintName="GameSystem.Loop.g.cs";
     /// <summary>構成ごとの行のループを 1 つのメソッドに並べる数。</summary>
     private const int RowLoopsPerMethod=16;
@@ -25,7 +25,7 @@ internal static class GameSystemLoopEmitter {
     internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry,bool RegisterWithBrowser=false){
         List<GameSystemResult> DispatchSystems=[.. Registry.ValidSystems.Where(static System=>System.Methods.Any(static Method=>Method.Role==GameSystemMethodRole.Dispatch))];
         List<GameSystemResult> AllSystems=[.. Registry.ValidSystems.Where(static System=>System.Methods.Any(static Method=>Method.Role is GameSystemMethodRole.Dispatch or GameSystemMethodRole.Shutdown))];
-        if(Registry.Archetypes.Length==0||DispatchSystems.Count==0){ return; }
+        if(Registry.Archetypes.Length==0||DispatchSystems.Count==0){return;}
 
         Dictionary<string,int> ComponentIndexByType=new(StringComparer.Ordinal);
         Dictionary<string,string> FieldNameByComponentFqn=new(StringComparer.Ordinal);
@@ -58,7 +58,7 @@ internal static class GameSystemLoopEmitter {
         foreach(KeyValuePair<string,string> Resource in Plan.Resources){
             Lines.Add($"    internal {Resource.Key} {Resource.Value};");
         }
-        if(Plan.Resources.Count>0){ Lines.Add("    internal bool InputInstalled;"); }
+        if(Plan.Resources.Count>0){Lines.Add("    internal bool InputInstalled;");}
         foreach(KeyValuePair<string,string> Event in Plan.Events){
             Lines.Add($"    internal global::System.Collections.Generic.List<{Event.Key}>? {Event.Value};");
         }
@@ -71,7 +71,7 @@ internal static class GameSystemLoopEmitter {
         var RowLoops=BuildRowLoops(Systems,Registry,ComponentIndexByType);
         if(RowLoops.Count>0){
             Lines.Add("    internal global::AIGameEngine.Execution.RowScheduler? ParallelRows;");
-            foreach(RowLoopBinding Loop in RowLoops.Values){ Lines.Add($"    internal {Loop.Name}? {Loop.Name};"); }
+            foreach(RowLoopBinding Loop in RowLoops.Values){Lines.Add($"    internal {Loop.Name}? {Loop.Name};");}
         }
         List<(int Phase,SystemBinding[] Systems,List<GameSystemBlock> Blocks)> Phases=[];
         foreach(var Group in Systems.GroupBy(static Binding=>Binding.System.Phase)){
@@ -79,7 +79,7 @@ internal static class GameSystemLoopEmitter {
             Phases.Add((Group.Key,InPhase,GameSystemBatchPlanner.Plan([.. InPhase.Select(static Binding=>Binding.System)],Registry)));
         }
         var BatchCount=Phases.Sum(static Phase=>Phase.Blocks.Count(static Block=>Block.Steps.Length>0));
-        for(var Batch=0;Batch<BatchCount;Batch++){ Lines.Add($"    internal global::AIGameEngine.Execution.RowBatch? RowBatch{Batch};"); }
+        for(var Batch=0;Batch<BatchCount;Batch++){Lines.Add($"    internal global::AIGameEngine.Execution.RowBatch? RowBatch{Batch};");}
         Lines.Add("}");
         foreach(RowLoopBinding Loop in RowLoops.Values){
             Lines.AddRange(BuildRowLoop(Loop,Registry,ComponentIndexByType,FieldNameByComponentFqn,Plan));
@@ -87,8 +87,8 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("internal static class GeneratedGameLoop {");
         // ADR-0077 ステージ 6：イベントは 1 フレームだけ有効。フレームまたは tick の開始時に、それぞれの入口がイベントを破棄する。
         Lines.Add("    internal static void ClearEvents(ref GeneratedSystemSet Systems) {");
-        foreach(string EventField in Plan.Events.Values){ Lines.Add($"        Systems.{EventField}?.Clear();"); }
-        foreach(string ReadField in Plan.EventReads.Values){ Lines.Add($"        Systems.{ReadField} = 0;"); }
+        foreach(string EventField in Plan.Events.Values){Lines.Add($"        Systems.{EventField}?.Clear();");}
+        foreach(string ReadField in Plan.EventReads.Values){Lines.Add($"        Systems.{ReadField} = 0;");}
         Lines.Add("    }");
         // ADR-0079：[EngineService] オブジェクトはシャットダウン時に破棄する。フィールドを型名順に並べているため、逆順で破棄される。
         if(Plan.Services.Count>0){
@@ -116,7 +116,7 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("        ClearEvents(ref Systems);");
         Lines.Add("        State.World.Measurement?.BeginFrame();");
         Lines.Add($"        RunSimulationTick(ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, false, false);");
-        if(SpatialWorldEmitter.ShouldEmit(Registry)){ Lines.Add("        if (State.Enabled) State.World.RefreshGlobalSpatialIndex();"); }
+        if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        if (State.Enabled) State.World.RefreshGlobalSpatialIndex();");}
         Lines.Add("        State.World.Measurement?.EndFrame();");
         Lines.Add("    }");
         Lines.Add($"    internal static void RunFrame({BuildSystemSetFrameParameterList(Contexts)}) {{");
@@ -160,7 +160,7 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("#if CGE_PLATFORM_ANDROID");
         Lines.Add("        if (AndroidReport) global::AIGameEngine.Runtime.Android.AndroidFrameReport.RecordSimulation(AndroidFixedStart, Steps, PendingAndroidTicks);");
         Lines.Add("#endif");
-        if(SpatialWorldEmitter.ShouldEmit(Registry)){ Lines.Add("        State.World.RefreshGlobalSpatialIndex();"); }
+        if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        State.World.RefreshGlobalSpatialIndex();");}
         Lines.Add("        if (!State.Enabled) return;");
         Lines.Add($"        RunPhase(global::AIGameEngine.Entities.SystemPhase.Presentation, ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, false, false);");
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
@@ -187,7 +187,7 @@ internal static class GameSystemLoopEmitter {
                 // 同じシステムが 1 本で動かすメソッドは、続けて出す。時間も 1 つの区間として測る。
                 List<GameSystemBlock> Together=[Blocks[Index++]];
                 if(Together[0].Steps.Length==0){
-                    while(Index<Blocks.Count&&Blocks[Index].Steps.Length==0&&Blocks[Index].System==Together[0].System){ Together.Add(Blocks[Index++]); }
+                    while(Index<Blocks.Count&&Blocks[Index].Steps.Length==0&&Blocks[Index].System==Together[0].System){Together.Add(Blocks[Index++]);}
                 }
                 SystemBinding[] Members=Together[0].Steps.Length==0
                     ?[InPhase[Together[0].System]]
@@ -198,9 +198,9 @@ internal static class GameSystemLoopEmitter {
                 Lines.Add($"        if (({(Conditions.Length==1?Conditions[0]:"true")}) && !{RunName}(Phase, ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, EditorOnly, RealtimeOnly)) return;");
                 List<string> Body=[$"    private static bool {RunName}(global::AIGameEngine.Entities.SystemPhase Phase, {BuildPhaseParameterList(Contexts)}) {{","        var Measurement = State.World.Measurement;"];
                 // 同じシステムが続くときは、1 つの区間のまま測る。
-                if(Name!=Measured){ Body.Add($"            Measurement?.Begin(Phase, {SymbolDisplay.FormatLiteral(Name,quote:true)});"); }
+                if(Name!=Measured){Body.Add($"            Measurement?.Begin(Phase, {SymbolDisplay.FormatLiteral(Name,quote:true)});");}
                 Measured=Name;
-                if(Together[0].Steps.Length==0&&BuildRowCount(Together.Select(static Block=>Block.Method),Registry,ComponentIndexByType) is { }RowCount){
+                if(Together[0].Steps.Length==0&&BuildRowCount(Together.Select(static Block=>Block.Method),Registry,ComponentIndexByType) is {}RowCount){
                     Body.Add($"            Measurement?.AddRows({RowCount});");
                 }
                 if(Together.SelectMany(static Block=>Block.Steps.IsEmpty?[Block.Method]:Block.Steps.Select(static Step=>Step.Method))
@@ -216,7 +216,7 @@ internal static class GameSystemLoopEmitter {
                 }
                 if(Together[0].Steps.Length==0){
                     Body.AddRange(BuildSystemDispatch(Members[0],Together.Select(static Block=>Block.Method),Registry,ComponentIndexByType,FieldNameByComponentFqn,ContextNameByFqn,Plan,RunName,Contexts,SystemMethods));
-                } else {
+                }else{
                     Body.AddRange(BuildBatch(NextBatch++,Together[0].Steps,InPhase,Conditions.Length>1,RowLoops,ContextNameByFqn,Plan));
                 }
                 if(ProfilePhysics){
@@ -249,7 +249,7 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("        State.MeasureFrameDelta();");
         Lines.Add("        ClearEvents(ref Systems);");
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
-        if(SpatialWorldEmitter.ShouldEmit(Registry)){ Lines.Add("        State.World.RefreshGlobalSpatialIndex();"); }
+        if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        State.World.RefreshGlobalSpatialIndex();");}
         Lines.Add($"        RunPhase(global::AIGameEngine.Entities.SystemPhase.Presentation, ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, false, false);");
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
         Lines.Add("    }");
@@ -261,14 +261,14 @@ internal static class GameSystemLoopEmitter {
             Lines.Add("        State.MeasureFrameDelta();");
         Lines.Add("        ClearEvents(ref Systems);");
             Lines.Add($"        RunSimulationTick(ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, true, false);");
-            if(SpatialWorldEmitter.ShouldEmit(Registry)){ Lines.Add("        State.World.RefreshGlobalSpatialIndex();"); }
+            if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        State.World.RefreshGlobalSpatialIndex();");}
             Lines.Add("    }");
             if(HasRealtimeEditorSystems){
                 Lines.Add($"    internal static void RunEditorRealtimeFrame(ref global::AIGameEngine.Entities.State State, ref GeneratedSystemSet Systems{BuildContextParameterSuffix(Contexts)}) {{");
                 Lines.Add("        State.MeasureFrameDelta();");
         Lines.Add("        ClearEvents(ref Systems);");
                 Lines.Add($"        RunSimulationTick(ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, true, true);");
-                if(SpatialWorldEmitter.ShouldEmit(Registry)){ Lines.Add("        State.World.RefreshGlobalSpatialIndex();"); }
+                if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        State.World.RefreshGlobalSpatialIndex();");}
                 Lines.Add("    }");
             }
             Lines.Add($"    internal static void ShutdownEditor(ref global::AIGameEngine.Entities.State State, ref GeneratedSystemSet Systems{BuildContextParameterSuffix(Contexts)}) {{");
@@ -277,8 +277,8 @@ internal static class GameSystemLoopEmitter {
             Lines.AddRange(BuildShutdown(Systems.Where(static Binding=>Binding.System.ExecuteInEditor).Reverse(),Registry,Contexts,ComponentIndexByType,FieldNameByComponentFqn,ContextNameByFqn,Plan));
             Lines.Add("        } finally {");
             Lines.Add("            State.World.EndSystemExecution();");
-            if(Plan.Services.Count>0){ Lines.Add("            DisposeServices(ref Systems);"); }
-            if(RowLoops.Count>0){ Lines.Add("            Systems.ParallelRows?.Dispose();"); Lines.Add("            Systems.ParallelRows = null;"); }
+            if(Plan.Services.Count>0){Lines.Add("            DisposeServices(ref Systems);");}
+            if(RowLoops.Count>0){Lines.Add("            Systems.ParallelRows?.Dispose();");Lines.Add("            Systems.ParallelRows = null;");}
             Lines.Add("        }");
             Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
             Lines.Add("    }");
@@ -290,8 +290,8 @@ internal static class GameSystemLoopEmitter {
         Lines.AddRange(BuildShutdown(Systems.AsEnumerable().Reverse(),Registry,Contexts,ComponentIndexByType,FieldNameByComponentFqn,ContextNameByFqn,Plan));
         Lines.Add("        } finally {");
         Lines.Add("            State.World.EndSystemExecution();");
-        if(Plan.Services.Count>0){ Lines.Add("            DisposeServices(ref Systems);"); }
-            if(RowLoops.Count>0){ Lines.Add("            Systems.ParallelRows?.Dispose();"); Lines.Add("            Systems.ParallelRows = null;"); }
+        if(Plan.Services.Count>0){Lines.Add("            DisposeServices(ref Systems);");}
+            if(RowLoops.Count>0){Lines.Add("            Systems.ParallelRows?.Dispose();");Lines.Add("            Systems.ParallelRows = null;");}
         Lines.Add("        }");
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
         Lines.Add("    }");
@@ -322,7 +322,7 @@ internal static class GameSystemLoopEmitter {
             Lines.Add($"                var (FrameCounter, FrameFrequency) = {ContextNameByFqn[EngineHostTypeName]}.FrameTime(ElapsedCounter, global::System.Diagnostics.Stopwatch.Frequency);");
             Lines.Add($"                RunFrame(ref State, ref Systems, ref Scheduler, FrameCounter, FrameFrequency{BuildContextArgumentSuffix(Contexts)});");
             Lines.Add("                StudioPlayback?.AfterFrame(ref State);");
-        } else {
+        }else{
             Lines.Add($"                RunFrame(ref State, ref Systems, ref Scheduler, ElapsedCounter, global::System.Diagnostics.Stopwatch.Frequency{BuildContextArgumentSuffix(Contexts)});");
         }
         Lines.Add("            }");
@@ -351,7 +351,7 @@ internal static class GameSystemLoopEmitter {
     /// <summary>記録に出す名前。<c>Update</c> が複数あるシステムだけ、受け取る部品の名前で区別する。</summary>
     private static string MethodName(SystemBinding Binding,GameSystemMethodModel Method){
         var Name=Binding.TypeReference.Replace("global::",string.Empty);
-        if(Binding.System.Methods.Count(static Other=>Other.Role==GameSystemMethodRole.Dispatch)<2){ return Name; }
+        if(Binding.System.Methods.Count(static Other=>Other.Role==GameSystemMethodRole.Dispatch)<2){return Name;}
         return Name+"("+string.Join(", ",Method.Components.Select(static Component=>Component.TypeFullyQualifiedName.Split('.').Last().Replace("global::",string.Empty)))+")";
     }
 
@@ -459,7 +459,7 @@ internal static class GameSystemLoopEmitter {
         HashSet<string> Prepared=new(StringComparer.Ordinal);
         foreach(GameSystemStep Step in Steps){
             SystemBinding Binding=Systems[Step.System];
-            if(Prepared.Add(ReadKey(Binding.System,Step.Method))){ Lines.AddRange(BuildMethodInputs(Step.Method,ContextNameByFqn,Plan)); }
+            if(Prepared.Add(ReadKey(Binding.System,Step.Method))){Lines.AddRange(BuildMethodInputs(Step.Method,ContextNameByFqn,Plan));}
             Lines.AddRange(BuildRowLoopSetup(RowLoops[RowLoopKey(Binding.System,Step.Method,Step.Archetype)],ChecksEditor?EditorCondition(Binding)+" && ":string.Empty,ContextNameByFqn,Plan));
         }
         Lines.Add("            (Systems.ParallelRows ??= new()).Run(Batch, Measurement?.Recorder);");
@@ -503,26 +503,26 @@ internal static class GameSystemLoopEmitter {
             $"    internal {Loop.System.TypeReference} System;",
             $"    public override string Name => {SymbolDisplay.FormatLiteral(MethodName(Loop.System,Method),quote:true)};",
         ];
-        if(Loop.Writes){ Lines.Add("    internal global::AIGameEngine.Entities.ChangeVersion Version;"); }
-        if(Method.Relations.Length>0){ Lines.Add("    internal global::AIGameEngine.Entities.World World = null!;"); }
-        if(TakesState(Method)){ Lines.Add("    internal global::AIGameEngine.Entities.State State;"); }
-        foreach(GameSystemResourceParameterModel Resource in Method.Resources){ Lines.Add($"    internal {Resource.TypeFullyQualifiedName} {Plan.Resources[Resource.TypeFullyQualifiedName]};"); }
-        foreach(GameSystemContextParameterModel Context in Method.Contexts){ Lines.Add($"    internal {Context.TypeFullyQualifiedName} Context{Method.Contexts.IndexOf(Context)};"); }
+        if(Loop.Writes){Lines.Add("    internal global::AIGameEngine.Entities.ChangeVersion Version;");}
+        if(Method.Relations.Length>0){Lines.Add("    internal global::AIGameEngine.Entities.World World = null!;");}
+        if(TakesState(Method)){Lines.Add("    internal global::AIGameEngine.Entities.State State;");}
+        foreach(GameSystemResourceParameterModel Resource in Method.Resources){Lines.Add($"    internal {Resource.TypeFullyQualifiedName} {Plan.Resources[Resource.TypeFullyQualifiedName]};");}
+        foreach(GameSystemContextParameterModel Context in Method.Contexts){Lines.Add($"    internal {Context.TypeFullyQualifiedName} Context{Method.Contexts.IndexOf(Context)};");}
         foreach(GameSystemEventParameterModel Event in Method.EventWrites){
             Lines.Add($"    internal global::AIGameEngine.Execution.EventLanes<{Event.EventTypeFullyQualifiedName}>? {Plan.Events[Event.EventTypeFullyQualifiedName]};");
         }
         if(Method.EventWrites.Length>0){
             Lines.Add("    public override void Prepare(int Workers, int Jobs) {");
-            foreach(GameSystemEventParameterModel Event in Method.EventWrites){ Lines.Add($"        this.{Plan.Events[Event.EventTypeFullyQualifiedName]}!.Prepare(Workers, Jobs);"); }
+            foreach(GameSystemEventParameterModel Event in Method.EventWrites){Lines.Add($"        this.{Plan.Events[Event.EventTypeFullyQualifiedName]}!.Prepare(Workers, Jobs);");}
             Lines.Add("    }");
             Lines.Add("    public override void Complete(int Jobs) {");
-            foreach(GameSystemEventParameterModel Event in Method.EventWrites){ Lines.Add($"        this.{Plan.Events[Event.EventTypeFullyQualifiedName]}!.Complete(Jobs);"); }
+            foreach(GameSystemEventParameterModel Event in Method.EventWrites){Lines.Add($"        this.{Plan.Events[Event.EventTypeFullyQualifiedName]}!.Complete(Jobs);");}
             Lines.Add("    }");
         }
         Lines.Add("    public override void Execute(int Worker, int Job, int Start, int End) {");
         Lines.Add("        var Rows = this.Rows;");
-        if(Loop.Writes){ Lines.Add("        var Version = this.Version;"); }
-        if(Method.Relations.Length>0){ Lines.Add("        var World = this.World;"); }
+        if(Loop.Writes){Lines.Add("        var Version = this.Version;");}
+        if(Method.Relations.Length>0){Lines.Add("        var World = this.World;");}
         foreach(GameSystemEventParameterModel Event in Method.EventWrites){
             var Field=Plan.Events[Event.EventTypeFullyQualifiedName];
             Lines.Add($"        var {Field} = new global::AIGameEngine.Entities.EventWriter<{Event.EventTypeFullyQualifiedName}>(this.{Field}!.Open(Worker));");
@@ -543,7 +543,7 @@ internal static class GameSystemLoopEmitter {
             Lines.Add($"            {(Method.ReturnsBool?"_ = ":string.Empty)}this.System.Update({BuildRowLoopArguments(Method,FieldNameByComponentFqn,Plan)});");
         }
         Lines.Add("        }");
-        foreach(GameSystemEventParameterModel Event in Method.EventWrites){ Lines.Add($"        this.{Plan.Events[Event.EventTypeFullyQualifiedName]}!.Close(Worker, Job);"); }
+        foreach(GameSystemEventParameterModel Event in Method.EventWrites){Lines.Add($"        this.{Plan.Events[Event.EventTypeFullyQualifiedName]}!.Close(Worker, Job);");}
         Lines.Add("    }");
         Lines.Add("}");
         return Lines;
@@ -569,14 +569,14 @@ internal static class GameSystemLoopEmitter {
             $"                Loop.Rows = State.World.{Loop.Archetype.Name};",
             $"                Loop.System = Systems.{Loop.System.VariableName};",
         ];
-        if(Loop.Writes){ Lines.Add("                Loop.Version = Version;"); }
-        if(Method.Relations.Length>0){ Lines.Add("                Loop.World = State.World;"); }
-        if(TakesState(Method)){ Lines.Add("                Loop.State = State;"); }
+        if(Loop.Writes){Lines.Add("                Loop.Version = Version;");}
+        if(Method.Relations.Length>0){Lines.Add("                Loop.World = State.World;");}
+        if(TakesState(Method)){Lines.Add("                Loop.State = State;");}
         foreach(GameSystemResourceParameterModel Resource in Method.Resources){
             var Field=Plan.Resources[Resource.TypeFullyQualifiedName];
             Lines.Add($"                Loop.{Field} = Systems.{Field};");
         }
-        foreach(GameSystemContextParameterModel Context in Method.Contexts){ Lines.Add($"                Loop.Context{Method.Contexts.IndexOf(Context)} = {ContextNameByFqn[Context.TypeFullyQualifiedName]};"); }
+        foreach(GameSystemContextParameterModel Context in Method.Contexts){Lines.Add($"                Loop.Context{Method.Contexts.IndexOf(Context)} = {ContextNameByFqn[Context.TypeFullyQualifiedName]};");}
         foreach(GameSystemEventParameterModel Event in Method.EventWrites){
             var Field=Plan.Events[Event.EventTypeFullyQualifiedName];
             Lines.Add($"                Loop.{Field} ??= new(Systems.{Field}!);");
@@ -598,9 +598,9 @@ internal static class GameSystemLoopEmitter {
         List<string> Lines=[];
         foreach(SystemBinding Binding in Systems){
             var Writes=WritesComponents(Binding,GameSystemMethodRole.Shutdown);
-            if(Writes){ Lines.AddRange(["        {","        var Version = State.World.AdvanceChangeVersion();"]); }
+            if(Writes){Lines.AddRange(["        {","        var Version = State.World.AdvanceChangeVersion();"]);}
             foreach(GameSystemMethodModel Method in Binding.System.Methods.Reverse()){
-                if(Method.Role!=GameSystemMethodRole.Shutdown){ continue; }
+                if(Method.Role!=GameSystemMethodRole.Shutdown){continue;}
                 if(Binding.System.IsWorldSystem&&Method.Components.Length==0){
                     Lines.Add($"        Systems.{Binding.VariableName}.Shutdown({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)});");
                     continue;
@@ -608,7 +608,7 @@ internal static class GameSystemLoopEmitter {
                 var MethodMask=ComponentMask.Build(Method.Components.Select(Component=>ComponentIndexByType[Component.TypeFullyQualifiedName]),Registry.MaskWordCount);
                 for(int ArchetypeIndex=Registry.Archetypes.Length-1;ArchetypeIndex>=0;ArchetypeIndex--){
                     GameSystemArchetypeInfo Archetype=Registry.Archetypes[ArchetypeIndex];
-                    if(!ComponentMask.Contains(Archetype.Mask,MethodMask)){ continue; }
+                    if(!ComponentMask.Contains(Archetype.Mask,MethodMask)){continue;}
                     Lines.Add($"        for (var Index = State.World.{Archetype.Name}.Count - 1; Index >= 0; Index--) {{");
                     Lines.Add($"            if (!State.World.{Archetype.Name}.IsEntityEnabledUnchecked(Index) || !State.World.{Archetype.Name}.AreComponentsEnabledUnchecked(Index, {ComponentMask.Literals(MethodMask)})) continue;");
                     Lines.AddRange(BuildRelationResolution(Method,"State.World."+Archetype.Name,"State.World","            ",FieldNameByComponentFqn));
@@ -619,7 +619,7 @@ internal static class GameSystemLoopEmitter {
                     Lines.Add("        }");
                 }
             }
-            if(Writes){ Lines.Add("        }"); }
+            if(Writes){Lines.Add("        }");}
         }
         return Lines;
     }
@@ -680,7 +680,7 @@ internal static class GameSystemLoopEmitter {
     /// </summary>
     private static IEnumerable<string> BuildRelationResolution(GameSystemMethodModel Method,string Rows,string World,string Indent,Dictionary<string,string> FieldNameByComponentFqn){
         List<string> Lines=[];
-        if(Method.Relations.Length==0){ return Lines; }
+        if(Method.Relations.Length==0){return Lines;}
         var ParentField=FieldNameByComponentFqn[GameSystemAnalyzer.ParentComponentFullyQualifiedName];
         for(var Index=0;Index<Method.Relations.Length;Index++){
             Lines.Add($"{Indent}var ParentEntity{Index} = {Rows}.Get{ParentField}RefUnchecked(Index).Value;");
@@ -704,14 +704,14 @@ internal static class GameSystemLoopEmitter {
     private static List<SystemBinding> BuildSystemBindings(List<GameSystemResult> SourceSystems){
         List<SystemBinding> Systems=[];
         HashSet<string> UsedNames=new(StringComparer.Ordinal);
-        foreach(GameSystemResult System in SourceSystems){ Systems.Add(new SystemBinding(System.GlobalQualifiedName,BuildLocalName(System.ClassName,UsedNames),System)); }
+        foreach(GameSystemResult System in SourceSystems){Systems.Add(new SystemBinding(System.GlobalQualifiedName,BuildLocalName(System.ClassName,UsedNames),System));}
         return Systems;
     }
 
     /// <summary>
     /// ループに必要な <c>GeneratedSystemSet</c> の追加フィールド：入力リソース、イベントキューと読み取り位置 (ADR-0077)、および [EngineService] オブジェクト (ADR-0079)。
     /// </summary>
-    private sealed class LoopPlan {
+    private sealed class LoopPlan{
         internal readonly Dictionary<string,string> Resources=new(StringComparer.Ordinal);
         internal readonly Dictionary<string,string> Events=new(StringComparer.Ordinal);
         internal readonly Dictionary<string,string> EventReads=new(StringComparer.Ordinal);
@@ -728,19 +728,19 @@ internal static class GameSystemLoopEmitter {
         foreach(GameSystemResult System in SourceSystems){
             foreach(GameSystemMethodModel Method in System.Methods){
                 foreach(GameSystemServiceParameterModel Service in Method.Services){
-                    if(Service.Source!=GameSystemServiceSource.HostProperty){ ServiceTypes.Add(Service.TypeFullyQualifiedName); }
+                    if(Service.Source!=GameSystemServiceSource.HostProperty){ServiceTypes.Add(Service.TypeFullyQualifiedName);}
                 }
-                foreach(GameSystemResourceParameterModel Resource in Method.Resources){ ResourceTypes.Add(Resource.TypeFullyQualifiedName); }
-                foreach(GameSystemEventParameterModel Event in Method.EventReads){ EventTypes.Add(Event.EventTypeFullyQualifiedName); }
-                foreach(GameSystemEventParameterModel Event in Method.EventWrites){ EventTypes.Add(Event.EventTypeFullyQualifiedName); }
+                foreach(GameSystemResourceParameterModel Resource in Method.Resources){ResourceTypes.Add(Resource.TypeFullyQualifiedName);}
+                foreach(GameSystemEventParameterModel Event in Method.EventReads){EventTypes.Add(Event.EventTypeFullyQualifiedName);}
+                foreach(GameSystemEventParameterModel Event in Method.EventWrites){EventTypes.Add(Event.EventTypeFullyQualifiedName);}
             }
         }
-        foreach(string Type in ResourceTypes){ Plan.Resources[Type]="Input"+Plan.Resources.Count; }
-        foreach(string Type in EventTypes){ Plan.Events[Type]="Events"+Plan.Events.Count; }
-        foreach(string Type in ServiceTypes){ Plan.Services[Type]="Service"+Plan.Services.Count; }
+        foreach(string Type in ResourceTypes){Plan.Resources[Type]="Input"+Plan.Resources.Count;}
+        foreach(string Type in EventTypes){Plan.Events[Type]="Events"+Plan.Events.Count;}
+        foreach(string Type in ServiceTypes){Plan.Services[Type]="Service"+Plan.Services.Count;}
         foreach(GameSystemResult System in SourceSystems){
             foreach(GameSystemMethodModel Method in System.Methods){
-                if(Method.EventReads.Length>0){ Plan.EventReads[ReadKey(System,Method)]="EventRead"+Plan.EventReads.Count; }
+                if(Method.EventReads.Length>0){Plan.EventReads[ReadKey(System,Method)]="EventRead"+Plan.EventReads.Count;}
             }
         }
         return Plan;
@@ -751,9 +751,9 @@ internal static class GameSystemLoopEmitter {
         // ADR-0077：[InputActions] の読み取りには入力サーバーが必要。
         foreach(GameSystemResult System in SourceSystems){
             foreach(GameSystemMethodModel Method in System.Methods){
-                if(Method.Role is not (GameSystemMethodRole.Dispatch or GameSystemMethodRole.Shutdown)){ continue; }
-                if(Method.NeedsHost){ ReferenceKinds[EngineHostTypeName]=true; }
-                foreach(GameSystemContextParameterModel Parameter in Method.Contexts){ ReferenceKinds[Parameter.TypeFullyQualifiedName]=Parameter.IsReferenceType; }
+                if(Method.Role is not (GameSystemMethodRole.Dispatch or GameSystemMethodRole.Shutdown)){continue;}
+                if(Method.NeedsHost){ReferenceKinds[EngineHostTypeName]=true;}
+                foreach(GameSystemContextParameterModel Parameter in Method.Contexts){ReferenceKinds[Parameter.TypeFullyQualifiedName]=Parameter.IsReferenceType;}
             }
         }
         HashSet<string> UsedNames=new(StringComparer.Ordinal);
@@ -766,10 +766,10 @@ internal static class GameSystemLoopEmitter {
 
     internal static string BuildLocalName(string SimpleTypeName,HashSet<string> UsedNames){
         string Candidate=char.ToUpperInvariant(SimpleTypeName[0])+SimpleTypeName.Substring(1);
-        if(SyntaxFacts.GetKeywordKind(Candidate)!=SyntaxKind.None||SyntaxFacts.GetContextualKeywordKind(Candidate)!=SyntaxKind.None){ Candidate="@"+Candidate; }
-        if(UsedNames.Add(Candidate)){ return Candidate; }
+        if(SyntaxFacts.GetKeywordKind(Candidate)!=SyntaxKind.None||SyntaxFacts.GetContextualKeywordKind(Candidate)!=SyntaxKind.None){Candidate="@"+Candidate;}
+        if(UsedNames.Add(Candidate)){return Candidate;}
         int Suffix=2;
-        while(!UsedNames.Add(Candidate+Suffix)){ Suffix++; }
+        while(!UsedNames.Add(Candidate+Suffix)){Suffix++;}
         return Candidate+Suffix;
     }
 

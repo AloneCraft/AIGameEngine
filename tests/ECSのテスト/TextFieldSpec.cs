@@ -1,7 +1,7 @@
 using AIGameEngine.Input;
 namespace AIGameEngine.Tests;
-public sealed class TextFieldSpec {
-    private sealed class Clipboard:ITextClipboard {
+public sealed class TextFieldSpec{
+    private sealed class Clipboard:ITextClipboard{
         public string Text=string.Empty;
         public string ReadText()=>this.Text;
         public void WriteText(string Text)=>this.Text=Text;
@@ -9,7 +9,7 @@ public sealed class TextFieldSpec {
     private readonly Clipboard Board=new();
     private TextFieldResult Type(TextField Field,string Text){
         var Result=TextFieldResult.None;
-        foreach(var Character in Text){ Result|=Field.Apply(new TextInputEvent(Character),this.Board); }
+        foreach(var Character in Text){Result|=Field.Apply(new TextInputEvent(Character),this.Board);}
         return Result;
     }
     private TextFieldResult Press(TextField Field,TextEditKey Key,bool Shift=false,bool Control=false)=>Field.Apply(new TextInputEvent('\0',Key,Shift,Control),this.Board);
@@ -171,7 +171,7 @@ public sealed class TextFieldSpec {
         var Field=new TextField(100);
         Assert.Equal(TextFieldResult.Submitted,Field.Apply(new TextInputEvent('\r'),this.Board));
         Assert.Equal(TextFieldResult.Cancelled,Field.Apply(new TextInputEvent('\u001b'),this.Board));
-        foreach(var Letter in "BDEFGHIJKLMNOPQRSTUW"){ Assert.Equal(TextFieldResult.None,this.Ctrl(Field,Letter)); }
+        foreach(var Letter in "BDEFGHIJKLMNOPQRSTUW"){Assert.Equal(TextFieldResult.None,this.Ctrl(Field,Letter));}
         Assert.Equal(TextFieldResult.None,Field.Apply(new TextInputEvent('\u001b',TextEditKey.None,false,true),this.Board));
         Assert.Equal(string.Empty,Field.Text);
     }

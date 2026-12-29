@@ -2,7 +2,7 @@ namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>シーン JSON から作った物が、保存と読み直しで一致するか。</summary>
 [Collection("GeneratedWorldBackend")]
-public sealed class GameSystemSnapshotEmitterSpec {
+public sealed class GameSystemSnapshotEmitterSpec{
     private const string Source="""
         using System.Collections.Generic;
         using System.Linq;
@@ -85,7 +85,7 @@ public sealed class GameSystemSnapshotEmitterSpec {
             object?[]Loaded=[Snapshot,Kind,null];
             Assert.Equal(Expected,(List<string>)Runner.GetMethod("Load")!.Invoke(null,Loaded)!);
             //余分な物がいなかった World では、もう一度保存しても 1 バイトも変わらない
-            if(Kind<2){ Assert.Equal(Snapshot,(byte[])Loaded[2]!); }
+            if(Kind<2){Assert.Equal(Snapshot,(byte[])Loaded[2]!);}
         }
     }
 }

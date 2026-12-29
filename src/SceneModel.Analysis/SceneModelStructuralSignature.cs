@@ -33,7 +33,7 @@ namespace AIGameEngine.SceneAnalysis;
 /// どちらでも同じ署名が得られる。
 /// </para>
 /// </summary>
-internal static class SceneModelStructuralSignature {
+internal static class SceneModelStructuralSignature{
     internal static string Compute(SceneModel Model){
         StringBuilder Builder=new();
         Builder.Append(Model.Namespace??"(global)").Append('\u001d');
@@ -41,9 +41,9 @@ internal static class SceneModelStructuralSignature {
         Builder.Append(Model.IsStartupScene?"startup":"-").Append('\u001d');
         Builder.Append(Model.StartupOrder).Append('\u001e');
 
-        if(Model.Root is { } Root){
+        if(Model.Root is {} Root){
             AppendNode(Builder,Root);
-        } else {
+        }else{
             Builder.Append("(no-root)");
         }
 

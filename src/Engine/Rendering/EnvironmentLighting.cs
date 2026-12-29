@@ -45,7 +45,7 @@ public readonly record struct SkyLightSettings(float Intensity,Vector3 LowerHemi
     public bool IsValid=>float.IsFinite(this.Intensity)&&this.Intensity>=0f&&SkyAtmosphereSettings.IsFiniteNonNegative(this.LowerHemisphereRadiance)
         &&float.IsFinite(this.CaptureDistanceMeters)&&this.CaptureDistanceMeters>=0f;
 }
-public enum ExposureMode {
+public enum ExposureMode{
     /// <summary>Scale = 2^-EV100（レンダラーの従来の動作）。</summary>
     Legacy,
     /// <summary>Scale = 2^Compensation / (1.2 * 2^EV100)。Unreal Engine が使う物理カメラモデル。</summary>
@@ -56,7 +56,7 @@ public enum ExposureMode {
     /// </summary>
     AutoHistogram,
 }
-public enum ToneMapper {
+public enum ToneMapper{
     /// <summary>リニア UNORM ターゲット向けの Narkowicz ACES 近似（レンダラーの従来の動作）。</summary>
     LegacyAces,
     /// <summary>AP1 で適用する Unreal Engine のフィルム調カーブと、その後の sRGB 変換関数。</summary>
@@ -107,7 +107,7 @@ public readonly record struct PhysicalHeightFogSettings(
         &&float.IsFinite(this.FogHeightMeters)&&SkyAtmosphereSettings.IsFiniteNonNegative(this.InscatteringLuminance)
         &&float.IsFinite(this.SkyAtmosphereContributionScale)&&this.SkyAtmosphereContributionScale>=0f
         &&float.IsFinite(this.MaxOpacity)&&this.MaxOpacity>=0f&&this.MaxOpacity<=1f
-        &&SkyAtmosphereSettings.IsFiniteNonNegative(this.VolumetricAlbedo)&&this.VolumetricAlbedo is{ X:<=1f,Y:<=1f,Z:<=1f }
+        &&SkyAtmosphereSettings.IsFiniteNonNegative(this.VolumetricAlbedo)&&this.VolumetricAlbedo is{X:<=1f,Y:<=1f,Z:<=1f}
         &&float.IsFinite(this.VolumetricDistanceMeters)&&this.VolumetricDistanceMeters>=0f;
     /// <summary>カメラ位置での密度。解析式による線積分の定数項。</summary>
     public float RayOriginTerms(float CameraAltitudeMeters)=>
@@ -139,7 +139,7 @@ public readonly record struct EnvironmentLightingSettings(
     /// <summary>空の光の計算に使う大気。遠くの物だけを取り込むときは、太陽の無い（光らない）大気を代わりに使う。</summary>
     public SkyAtmosphereSettings?SkyLightSource{
         get{
-            if(this.Atmosphere is null&&this.SkyLight is { CaptureDistanceMeters:>0f }){ return SkyAtmosphereSettings.Earth; }
+            if(this.Atmosphere is null&&this.SkyLight is {CaptureDistanceMeters:>0f}){return SkyAtmosphereSettings.Earth;}
             return this.Atmosphere;
         }
     }
@@ -270,7 +270,7 @@ public readonly record struct LumenSettings(
     private static bool InRange(float Value,float Minimum,float Maximum)=>float.IsFinite(Value)&&Value>=Minimum&&Value<=Maximum;
 }
 /// <summary>Unreal のスケーラビリティレベル（sg.GlobalIlluminationQuality / sg.ReflectionQuality、0～3）。</summary>
-public enum ScalabilityLevel {
+public enum ScalabilityLevel{
     Low,
     Medium,
     High,
@@ -294,7 +294,7 @@ public readonly record struct RenderScalability(ScalabilityLevel GlobalIlluminat
     public bool AllowsLumenReflections=>this.AllowsLumenGlobalIllumination&&this.Reflections>=ScalabilityLevel.High;
 }
 /// <summary>デバッグ用の Unreal の r.Lumen.Visualize（ADR-0078/M0111）。Lumen 実行中に、ライティング済みシーンの代わりに表示する内容。</summary>
-public enum LumenVisualization {
+public enum LumenVisualization{
     None,
     /// <summary>白い面に対する Final Gather の拡散照度。</summary>
     Diffuse,
@@ -310,11 +310,11 @@ public enum LumenVisualization {
 /// <see cref="RenderScalability"/> の上書きを読み込む。また、CGE_LUMEN_VISUALIZE（none、diffuse、reflections、
 /// surfacecache、occlusion）からデバッグ表示を読み込む。
 /// </summary>
-public static class RenderScalabilityResolver {
+public static class RenderScalabilityResolver{
     public const string GlobalIlluminationVariable="CGE_SCALABILITY_GI";
     public const string ReflectionsVariable="CGE_SCALABILITY_REFLECTIONS";
     public const string VisualizeVariable="CGE_LUMEN_VISUALIZE";
-    public static LumenVisualization VisualizationFromEnvironment()=>(Environment.GetEnvironmentVariable(VisualizeVariable)??string.Empty).Trim().ToLowerInvariant() switch {
+    public static LumenVisualization VisualizationFromEnvironment()=>(Environment.GetEnvironmentVariable(VisualizeVariable)??string.Empty).Trim().ToLowerInvariant() switch{
         ""or"none"=>LumenVisualization.None,
         "diffuse"=>LumenVisualization.Diffuse,
         "reflections"=>LumenVisualization.Reflections,
@@ -334,7 +334,7 @@ public static class RenderScalabilityResolver {
         if(string.IsNullOrWhiteSpace(Text)){
             return null;
         }
-        return Text.Trim().ToLowerInvariant() switch {
+        return Text.Trim().ToLowerInvariant() switch{
             "low" or "0"=>ScalabilityLevel.Low,
             "medium" or "1"=>ScalabilityLevel.Medium,
             "high" or "2"=>ScalabilityLevel.High,
@@ -372,17 +372,17 @@ public readonly record struct ScreenEffectSettings(
     float MotionBlurTargetFrameRate=30f,BloomKernel?Kernel=null){
     /// <summary>1 コマで動いた量に掛ける、ぶれの長さの割合。<paramref name="FrameSeconds"/> は実際の 1 コマの時間（止まっていれば 0）。</summary>
     public float MotionBlurScale(float FrameSeconds){
-        if(this.MotionBlurTargetFrameRate<=0f||!(FrameSeconds>0f)){ return this.MotionBlurAmount; }
+        if(this.MotionBlurTargetFrameRate<=0f||!(FrameSeconds>0f)){return this.MotionBlurAmount;}
         return this.MotionBlurAmount/(this.MotionBlurTargetFrameRate*FrameSeconds);
     }
     public bool HasDepthOfField=>this.FocusDistanceMeters>0f;
     /// <summary>体積の霧だけ。</summary>
-    public ScreenEffectSettings OnlyFog=>(this with{ FocusDistanceMeters=0f }).WithoutLate;
+    public ScreenEffectSettings OnlyFog=>(this with{FocusDistanceMeters=0f}).WithoutLate;
     /// <summary>焦点のぼけだけ。</summary>
-    public ScreenEffectSettings OnlyFocus=>(this with{ FogDistanceMeters=0f }).WithoutLate;
+    public ScreenEffectSettings OnlyFocus=>(this with{FogDistanceMeters=0f}).WithoutLate;
     /// <summary>体積の霧と焦点のぼけを除いた残り。</summary>
-    public ScreenEffectSettings Late=>this with{ FogDistanceMeters=0f,FocusDistanceMeters=0f };
-    private ScreenEffectSettings WithoutLate=>this with{ MotionBlurAmount=0f,BloomSpread=0f,BloomGlow=null,Kernel=null,Flares=null,Dirt=null,Vignette=0f,ChromaticAberration=0f,Grain=0f,Saturation=1f,Contrast=1f,Tint=Vector3.One,Grading=null };
+    public ScreenEffectSettings Late=>this with{FogDistanceMeters=0f,FocusDistanceMeters=0f};
+    private ScreenEffectSettings WithoutLate=>this with{MotionBlurAmount=0f,BloomSpread=0f,BloomGlow=null,Kernel=null,Flares=null,Dirt=null,Vignette=0f,ChromaticAberration=0f,Grain=0f,Saturation=1f,Contrast=1f,Tint=Vector3.One,Grading=null};
     public bool HasMotionBlur=>this.MotionBlurAmount>0f;
     public bool HasWideBloom=>this.BloomSpread>0f||this.BloomGlow is not null||this.Kernel is not null||this.Flares is not null||this.Dirt is not null;
     public bool HasVolumetricFog=>this.FogDistanceMeters>0f&&this.FogExtinctionScale>0f;
@@ -394,7 +394,7 @@ public readonly record struct ScreenEffectSettings(
         &&Within(this.Vignette,0f,4f)&&Within(this.ChromaticAberration,0f,10f)&&Within(this.Grain,0f,4f)&&Within(this.Saturation,0f,4f)&&Within(this.Contrast,0.1f,4f)
         &&Within(this.Tint.X,0f,16f)&&Within(this.Tint.Y,0f,16f)&&Within(this.Tint.Z,0f,16f)
         &&Within(this.FogDistanceMeters,0f,1e5f)&&Within(this.FogAnisotropy,-0.9f,0.9f)&&Within(this.FogExtinctionScale,0f,100f)
-        &&this.BloomGlow is null or{ IsValid:true }&&this.Kernel is null or{ IsValid:true }&&this.Flares is null or{ IsValid:true }&&this.Dirt is null or{ IsValid:true }&&this.Tables is null or{ IsValid:true }&&this.Grading is null or{ IsValid:true };
+        &&this.BloomGlow is null or{IsValid:true}&&this.Kernel is null or{IsValid:true}&&this.Flares is null or{IsValid:true}&&this.Dirt is null or{IsValid:true}&&this.Tables is null or{IsValid:true}&&this.Grading is null or{IsValid:true};
     private static bool Within(float Value,float Minimum,float Maximum)=>Value>=Minimum&&Value<=Maximum;
 }
 /// <summary>
@@ -433,7 +433,7 @@ public readonly record struct GlobalIlluminationSettings(
     public int ProbeCount=>(int)Math.Min(ProbeCountFor(this.HalfExtent,this.ProbeSpacingMeters),int.MaxValue);
     /// <summary>各軸で隣接するプローブ間の実際の距離。グリッドがボックス全体に正確に広がるようにする。</summary>
     public Vector3 GridSpacing{
-        get {
+        get{
             var Counts=this.ProbeCounts;
             return this.HalfExtent*2f/new Vector3(Counts.X-1,Counts.Y-1,Counts.Z-1);
         }
@@ -454,7 +454,7 @@ public readonly record struct GlobalIlluminationSettings(
         (long)AxisCount(HalfExtent.X,Spacing)*AxisCount(HalfExtent.Y,Spacing)*AxisCount(HalfExtent.Z,Spacing);
 }
 /// <summary>大気の透過率を計算する CPU 参照実装。レンダラーはこれを使って指向性ライトを減衰させ、テストでは GPU の透過率 LUT の正解値として使う。</summary>
-public static class AtmosphereTransmittance {
+public static class AtmosphereTransmittance{
     private const int SampleCount=64;
     /// <summary>地表から <paramref name="AltitudeMeters"/> の高度にある点から、<paramref name="DirectionTowardLight"/> 方向への透過率（+Y が上向き）。</summary>
     public static Vector3 Evaluate(in SkyAtmosphereSettings Atmosphere,float AltitudeMeters,Vector3 DirectionTowardLight){

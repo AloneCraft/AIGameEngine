@@ -6,7 +6,7 @@ using AIGameEngine.Runtime.Windows;
 namespace EffectRecipeProbe.Recipes;
 
 /// <summary>左の端をさおに留めた旗。点と点を糸でつなぎ、風で動かす。</summary>
-public sealed class Flag:IMotionRecipe {
+public sealed class Flag:IMotionRecipe{
     public float Width=1.5f;
     public float Height=1f;
     public int Columns=30;
@@ -52,8 +52,8 @@ public sealed class Flag:IMotionRecipe {
             for(var Row=0;Row<=this.Rows;Row++){
                 for(var Column=0;Column<=this.Columns;Column++){
                     var Point=this.Of(Row,Column);
-                    if(Column<this.Columns){ this.Tie(Points,Point,Point+1); }
-                    if(Row<this.Rows){ this.Tie(Points,Point,Point+this.Columns+1); }
+                    if(Column<this.Columns){this.Tie(Points,Point,Point+1);}
+                    if(Row<this.Rows){this.Tie(Points,Point,Point+this.Columns+1);}
                 }
                 Points[this.Of(Row,0)]=this.Rest[this.Of(Row,0)];
             }
@@ -62,7 +62,7 @@ public sealed class Flag:IMotionRecipe {
     private void Tie(Span<Vector3>Points,int First,int Second){
         var Between=Points[Second]-Points[First];
         var Length=Between.Length();
-        if(Length<1e-6f){ return; }
+        if(Length<1e-6f){return;}
         var Move=Between*(0.5f*(1f-Vector3.Distance(this.Rest[First],this.Rest[Second])/Length));
         Points[First]+=Move;
         Points[Second]-=Move;

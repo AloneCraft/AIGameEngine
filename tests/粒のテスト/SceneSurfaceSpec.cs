@@ -5,10 +5,10 @@ using AIGameEngine.Kernels;
 namespace AIGameEngine.Effects.Tests;
 
 /// <summary>粒がぶつかる場面の形。CPU の答えを、形ごとの別の求め方と比べ、GPU の粒を CPU の粒と比べる。</summary>
-public sealed class SceneSurfaceSpec {
+public sealed class SceneSurfaceSpec{
     public static TheoryData<KernelLanguage>Languages=>[KernelLanguage.Hlsl,KernelLanguage.Wgsl,KernelLanguage.Glsl];
 
-    private static EffectNear Near(float Reach,Vector3 Origin=default,Logical.Vector3 Anchor=default)=>new(default,new(){ Origin=Origin,Anchor=Anchor },Reach);
+    private static EffectNear Near(float Reach,Vector3 Origin=default,Logical.Vector3 Anchor=default)=>new(default,new(){Origin=Origin,Anchor=Anchor},Reach);
     private static EffectScene SceneOf(Around Around){
         var Scene=new EffectScene();
         Scene.Begin(Around,1ul,60);
@@ -21,7 +21,7 @@ public sealed class SceneSurfaceSpec {
     private static IEnumerable<EffectPiece>BoxOf(Vector3 Center,Vector3 Half,Quaternion Turn){
         var Points=EffectShapes.Of("Cube",null)!.Points;
         Vector3 At(int Index)=>Center+Vector3.Transform(new Vector3(Points[Index*6],Points[Index*6+1],Points[Index*6+2])*2f*Half,Turn);
-        for(var Index=0;Index<36;Index+=3){ yield return EffectPiece.Triangle(At(Index),At(Index+1),At(Index+2)); }
+        for(var Index=0;Index<36;Index+=3){yield return EffectPiece.Triangle(At(Index),At(Index+1),At(Index+2));}
     }
 
     [Fact]public void At(){
@@ -31,9 +31,9 @@ public sealed class SceneSurfaceSpec {
         {
             //箱、球、カプセル。箱は、6 つの面までの長さから別に求めた答えと同じ
             var Speed=new Vector3(1f,2f,3f);
-            var Box=Read(new(){ Pieces={ EffectPiece.Box(Center,Half,Turn,Speed) } },Near(4f));
-            var Ball=Read(new(){ Pieces={ EffectPiece.Capsule(Center,0.7f,0f,Turn,default) } },Near(4f));
-            var Pill=Read(new(){ Pieces={ EffectPiece.Capsule(Center,0.5f,0.8f,Turn,default) } },Near(4f));
+            var Box=Read(new(){Pieces={EffectPiece.Box(Center,Half,Turn,Speed)}},Near(4f));
+            var Ball=Read(new(){Pieces={EffectPiece.Capsule(Center,0.7f,0f,Turn,default)}},Near(4f));
+            var Pill=Read(new(){Pieces={EffectPiece.Capsule(Center,0.5f,0.8f,Turn,default)}},Near(4f));
             var Top=Center+Vector3.Transform(new Vector3(0f,0.8f,0f),Turn);
             var Bottom=Center-Vector3.Transform(new Vector3(0f,0.8f,0f),Turn);
             var Random=new Random(1);
@@ -70,19 +70,19 @@ public sealed class SceneSurfaceSpec {
                 var Point=RandomPlace(Random,2.2f);
                 var Wanted=Box.At(Point);
                 //中へ半ますより深く入った所と、離れた所は、三角形の一覧に入らない
-                if(MathF.Abs(Wanted.Distance)>0.45f){ continue; }
+                if(MathF.Abs(Wanted.Distance)>0.45f){continue;}
                 Compared++;
                 var Found=Shell.At(Point);
                 Assert.True(MathF.Abs(Wanted.Distance-Found.Distance)<2e-4f,$"{Point}: 箱は {Wanted.Distance}、三角形は {Found.Distance}");
-                if(Wanted.Distance>0.01f){ Assert.True(Vector3.Distance(Wanted.Normal,Found.Normal)<0.02f,$"{Point}: 箱は {Wanted.Normal}、三角形は {Found.Normal}"); }
+                if(Wanted.Distance>0.01f){Assert.True(Vector3.Distance(Wanted.Normal,Found.Normal)<0.02f,$"{Point}: 箱は {Wanted.Normal}、三角形は {Found.Normal}");}
             }
             Assert.InRange(Compared,500,4000);
         }
         {
             //坂になった地面。上にも下にも、面までの長さになる
-            var Ground=Read(new(){ Ground=static Place=>{ Assert.True(Place.TryToSingle(out var Point));return Point.X*0.5f-1f; } },Near(4f));
+            var Ground=Read(new(){Ground=static Place=>{Assert.True(Place.TryToSingle(out var Point));return Point.X*0.5f-1f;}},Near(4f));
             var Normal=Vector3.Normalize(new Vector3(-0.5f,1f,0f));
-            foreach(var Away in new[]{ -0.3f,0f,0.3f }){
+            foreach(var Away in new[]{-0.3f,0f,0.3f}){
                 var Found=Ground.At(new Vector3(0.7f,-0.65f,-0.4f)+Normal*Away);
                 Assert.InRange(Found.Distance,Away-0.001f,Away+0.001f);
                 Assert.True(Vector3.Distance(Normal,Found.Normal)<0.001f);
@@ -92,7 +92,7 @@ public sealed class SceneSurfaceSpec {
             //形がない場面、範囲の外、離れた所では、近くに何もない
             Assert.True(Read(new(),Near(4f)).At(Vector3.Zero).Distance>1e6f);
             Assert.True(default(SceneSurface).At(Vector3.Zero).Distance>1e6f);
-            var Box=Read(new(){ Pieces={ EffectPiece.Box(Vector3.Zero,Vector3.One,Quaternion.Identity,default) } },Near(4f));
+            var Box=Read(new(){Pieces={EffectPiece.Box(Vector3.Zero,Vector3.One,Quaternion.Identity,default)}},Near(4f));
             Assert.InRange(Box.At(new(0f,3f,0f)).Distance,0.4f,2f);
             Assert.InRange(Box.At(new(0f,300f,0f)).Distance,0.4f,300f);
         }
@@ -112,44 +112,44 @@ public sealed class SceneSurfaceSpec {
         var Box=EffectPiece.Box(Vector3.Zero,Vector3.One,Quaternion.Identity,default);
         {
             //変わらない場面では、前の語をそのまま使う。置いた物が少し動いても同じ
-            var Around=new Around{ Pieces={ Box },Ground=static _=>-1f };
+            var Around=new Around{Pieces={Box},Ground=static _=>-1f};
             var Scene=SceneOf(Around);
             var Here=Near(4f);
             var First=SceneSurface.Gather(Scene,in Here,[]);
             Assert.Same(First,SceneSurface.Gather(Scene,in Here,First));
             var Moved=Near(4f,new(0.1f,0.1f,0.1f));
             Assert.Same(First,SceneSurface.Gather(Scene,in Moved,First));
-            Around.Pieces[0]=Box with{ A=Vector3.UnitX };
+            Around.Pieces[0]=Box with{A=Vector3.UnitX};
             Assert.NotSame(First,SceneSurface.Gather(Scene,in Here,First));
         }
         {
             //形が多すぎるときは、近い物を残す
             var Around=new Around();
-            for(var Index=0;Index<3000;Index++){ Around.Pieces.Add(EffectPiece.Capsule(new(Index%50*0.1f-2.5f,-1f-Index/50*0.05f,0f),0.02f,0f,Quaternion.Identity,default)); }
+            for(var Index=0;Index<3000;Index++){Around.Pieces.Add(EffectPiece.Capsule(new(Index%50*0.1f-2.5f,-1f-Index/50*0.05f,0f),0.02f,0f,Quaternion.Identity,default));}
             var Scene=Read(Around,Near(4f));
             Assert.InRange(Scene.At(new(0f,-0.95f,0f)).Distance,0f,0.06f);
         }
         {
             //遠い固定点から測っても、同じ答えになる
-            var Around=new Around{ Pieces={ Box } };
+            var Around=new Around{Pieces={Box}};
             var Anchor=new Logical.Vector3(1.5f,0.25f,-2f);
             Assert.InRange(Read(Around,Near(4f,default,Anchor)).At(new(-1.5f,1f,2f)).Distance,0.2499f,0.2501f);
         }
     }
 
-    private sealed class CpuRubble:CpuParticles<Rubble.Chip> {
-        internal required Rubble Effect { get; init; }
-        internal required SceneSurface Scene { get; init; }
+    private sealed class CpuRubble:CpuParticles<Rubble.Chip>{
+        internal required Rubble Effect{get;init;}
+        internal required SceneSurface Scene{get;init;}
         protected override ref float AgeOf(ref Rubble.Chip Value)=>ref Value.Age;
         protected override float LifeOf(in Rubble.Chip Value)=>Value.Life;
         protected override void Update(ref Rubble.Chip Value,ref EffectRandom Random)=>Rubble.Move(ref Value,this.Effect,this.Scene,this.Frame);
         protected override void Bear(){
-            if(this.Tick==1u){ this.Add(this.Effect.First,(ref Rubble.Chip Value,ref EffectRandom Random,uint _)=>Rubble.Break(ref Value,this.Frame,ref Random)); }
+            if(this.Tick==1u){this.Add(this.Effect.First,(ref Rubble.Chip Value,ref EffectRandom Random,uint _)=>Rubble.Break(ref Value,this.Frame,ref Random));}
         }
     }
     /// <summary>坂の地面に、箱、球、三角形でできた台を置いた場面。</summary>
     private static Around Yard(){
-        var Result=new Around{ Ground=static Place=>{ Assert.True(Place.TryToSingle(out var Point));return -2f+Point.Z*0.1f; } };
+        var Result=new Around{Ground=static Place=>{Assert.True(Place.TryToSingle(out var Point));return -2f+Point.Z*0.1f;}};
         Result.Pieces.Add(EffectPiece.Box(new(1f,-1f,0f),new(0.7f,0.5f,0.7f),Quaternion.CreateFromYawPitchRoll(0.4f,0f,0.3f),default));
         Result.Pieces.Add(EffectPiece.Capsule(new(-1f,-1.2f,0.5f),0.6f,0.3f,Quaternion.Identity,default));
         Result.Pieces.AddRange(BoxOf(new(0f,-1.5f,-1f),new(0.6f,0.4f,0.5f),Quaternion.Identity));
@@ -160,11 +160,11 @@ public sealed class SceneSurfaceSpec {
         var Around=Yard();
         Tests.Stage.Surround(Around);
         try{
-            var Rubble=new Rubble{ Seed=11u,Reach=10f };
-            var Stage=new Stage{ Camera=new(0f,500f,0f) };
-            Stage.Add(new(){ Position=Logical.Vector3.Zero },Rubble);
+            var Rubble=new Rubble{Seed=11u,Reach=10f};
+            var Stage=new Stage{Camera=new(0f,500f,0f)};
+            Stage.Add(new(){Position=Logical.Vector3.Zero},Rubble);
             var Scene=Read(Around,Near(Rubble.Reach));
-            var Cpu=new CpuRubble{ Seed=11u,Effect=Rubble,Scene=Scene };
+            var Cpu=new CpuRubble{Seed=11u,Effect=Rubble,Scene=Scene};
             using var Gpu=EffectGpu.Start(RubbleEffect.Program,Language);
             for(var Tick=1;Tick<=120;Tick++){
                 Gpu.Advance(Assert.Single(Stage.Frame()));
@@ -173,21 +173,21 @@ public sealed class SceneSurfaceSpec {
                     //はね返りは誤差を広げるので、初めのうちだけを細かく比べる
                     var Early=Gpu.Particles();
                     Assert.Equal(200,Early.Length);
-                    for(var Index=0;Index<Early.Length;Index++){ Assert.True(Vector3.Distance(Cpu.Alive[Index].Value.Position,As(Early[Index]).Position)<0.01f,$"粒 {Index}"); }
+                    for(var Index=0;Index<Early.Length;Index++){Assert.True(Vector3.Distance(Cpu.Alive[Index].Value.Position,As(Early[Index]).Position)<0.01f,$"粒 {Index}");}
                 }
             }
             var Chips=Gpu.Particles().Select(As).ToArray();
             Assert.Equal(200,Chips.Length);
             //2 つの面に挟まれた隅では、1 刻みに片方だけを直すので、わずかに残る
-            foreach(var Chip in Chips){ Assert.True(Scene.At(Chip.Position).Distance>=0.04f,$"{Chip.Position} がめり込んでいる"); }
+            foreach(var Chip in Chips){Assert.True(Scene.At(Chip.Position).Distance>=0.04f,$"{Chip.Position} がめり込んでいる");}
             Assert.InRange(Chips.Count(Chip=>Scene.At(Chip.Position).Distance<0.049f),0,6);
             Assert.True(Chips.Count(static Chip=>Chip.Hits>1)>190);
             Assert.InRange(Chips.Average(static Chip=>Chip.Hits),Cpu.Alive.Average(static Item=>Item.Value.Hits)*0.95,Cpu.Alive.Average(static Item=>Item.Value.Hits)*1.05);
-        }finally{ Tests.Stage.Surround(null); }
+        }finally{Tests.Stage.Surround(null);}
     }
     [Fact]public void CollideMoving(){
         //横へ 3 m/s、上へ 1 m/s で動く床に、止まった粒が触れる
-        var Around=new Around{ Pieces={ EffectPiece.Box(new(0f,-0.5f,0f),new(5f,0.5f,5f),Quaternion.Identity,new(3f,1f,0f)) } };
+        var Around=new Around{Pieces={EffectPiece.Box(new(0f,-0.5f,0f),new(5f,0.5f,5f),Quaternion.Identity,new(3f,1f,0f))}};
         var Scene=Read(Around,Near(4f));
         {
             //こすれる床なら、床と一緒に動く

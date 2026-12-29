@@ -14,7 +14,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 色と質感は <see cref="MeshMaterials"/>・<see cref="PrimitiveMaterial"/>・<see cref="SurfaceMaterial"/> で決める。見た目だけで、ゲームの状態には影響しない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,14)]
-public struct SkinnedCloth() {
+public struct SkinnedCloth(){
     /// <summary>布の素材（.cgecloth）の道。</summary>
     public string Asset="";
     /// <summary>揺らすか。false の間は、今の形のまま体と一緒に動く。</summary>
@@ -23,7 +23,7 @@ public struct SkinnedCloth() {
     public float Gravity=1f;
     public float Wind=1f;
 }
-public struct SkinnedClothRuntime:IRuntimeComponent<SkinnedCloth> {
+public struct SkinnedClothRuntime:IRuntimeComponent<SkinnedCloth>{
     internal GarmentSimulation?Simulation;
     internal ClothGarment?Garment;
     internal string?Built;
@@ -36,20 +36,20 @@ public struct SkinnedClothRuntime:IRuntimeComponent<SkinnedCloth> {
 }
 /// <summary>布の素材の控え。</summary>
 [EngineService]
-public sealed class ClothAssets {
+public sealed class ClothAssets{
     private readonly Dictionary<string,ClothGarment?>Loaded=new(StringComparer.Ordinal);
     private readonly List<string>DiagnosticList=[];
     /// <summary>素材を読めなかった理由。1 つの素材につき一度だけ記録する。</summary>
     public IReadOnlyList<string>Diagnostics=>this.DiagnosticList;
     internal void Report(string Message){
-        if(!this.DiagnosticList.Contains(Message)){ this.DiagnosticList.Add(Message); }
+        if(!this.DiagnosticList.Contains(Message)){this.DiagnosticList.Add(Message);}
     }
     internal ClothGarment?Load(string Name){
-        if(this.Loaded.TryGetValue(Name,out var Known)){ return Known; }
+        if(this.Loaded.TryGetValue(Name,out var Known)){return Known;}
         ClothGarment?Garment=null;
-        try {
-            if(ScreenUi.ReadBesideTheGame(Name) is { }Bytes){ Garment=ClothGarment.Parse(Bytes); } else { this.Report($"The cloth '{Name}' was not found."); }
-        } catch(Exception Error) when(Error is FormatException or IOException or UnauthorizedAccessException){
+        try{
+            if(ScreenUi.ReadBesideTheGame(Name) is {}Bytes){Garment=ClothGarment.Parse(Bytes);}else{this.Report($"The cloth '{Name}' was not found.");}
+        }catch(Exception Error) when(Error is FormatException or IOException or UnauthorizedAccessException){
             this.Report($"The cloth '{Name}' could not be read: {Error.Message}");
         }
         this.Loaded.Add(Name,Garment);
@@ -59,16 +59,16 @@ public sealed class ClothAssets {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SoftBodiesCollect))]
 [RunsBefore(typeof(TransformSync))]
-public struct SkinnedClothUpdate:ISystem {
+public struct SkinnedClothUpdate:ISystem{
     public void Update(Entity Entity,in Transform Transform,in SkinnedCloth Cloth,ref SkinnedClothRuntime Runtime,in Parent<SkeletalMeshRuntime>Owner,ClothAssets Assets,SoftBodies Bodies,EffectServer Effects,EngineHost Host,ref State State){
-        if(Host.Roster is not { }Roster||Host.Renderer is not { }Renderer||string.IsNullOrEmpty(Cloth.Asset)||Owner.Value.Skeleton is not { }Skeleton||Owner.Value.Palette is not { }Pose
+        if(Host.Roster is not {}Roster||Host.Renderer is not {}Renderer||string.IsNullOrEmpty(Cloth.Asset)||Owner.Value.Skeleton is not {}Skeleton||Owner.Value.Palette is not {}Pose
             ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
             ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success
-            ||!Matrix4x4.Invert(View,out var ToLocal)){ return; }
+            ||!Matrix4x4.Invert(View,out var ToLocal)){return;}
         if(Runtime.Simulation is null||!string.Equals(Runtime.Built,Cloth.Asset,StringComparison.Ordinal)){
-            if(Assets.Load(Cloth.Asset) is not { }Loaded){ return; }
+            if(Assets.Load(Cloth.Asset) is not {}Loaded){return;}
             var Made=new GarmentSimulation(Loaded);
-            if(!Roster.SetGeneratedMesh(Entity,in Transform,Made.Mesh,Host,ref State)){ return; }
+            if(!Roster.SetGeneratedMesh(Entity,in Transform,Made.Mesh,Host,ref State)){return;}
             (Runtime.Simulation,Runtime.Garment,Runtime.Built,Runtime.Skeleton,Runtime.HasPrevious)=(Made,Loaded,Cloth.Asset,null,false);
         }
         var (Simulation,Garment)=(Runtime.Simulation,Runtime.Garment!);
@@ -78,22 +78,22 @@ public struct SkinnedClothUpdate:ISystem {
             Runtime.Palette=new Matrix4x4[Garment.Joints.Length];
             Simulation.Reset();
             var Missing=Array.IndexOf(Runtime.Joints,-1);
-            if(Missing>=0){ Assets.Report($"The cloth '{Cloth.Asset}' needs the joint '{Garment.Joints[Missing]}', which the body does not have."); }
+            if(Missing>=0){Assets.Report($"The cloth '{Cloth.Asset}' needs the joint '{Garment.Joints[Missing]}', which the body does not have.");}
         }
         for(var Index=0;Index<Runtime.Joints.Length;Index++){
             Runtime.Palette[Index]=Matrix4x4.Identity;
-            if(Runtime.Joints[Index]>=0&&Pose[Runtime.Joints[Index]].M44!=0f){ Runtime.Palette[Index]=Pose[Runtime.Joints[Index]]; }
+            if(Runtime.Joints[Index]>=0&&Pose[Runtime.Joints[Index]].M44!=0f){Runtime.Palette[Index]=Pose[Runtime.Joints[Index]];}
         }
         var Moved=Matrix4x4.Identity;
-        if(Runtime.HasPrevious&&!Runtime.Previous.Equals(World)&&!AnimationMath.TryRelative(in Runtime.Previous,in World,out Moved)||Moved.Translation.LengthSquared()>16f){ Moved=Matrix4x4.Identity; }
+        if(Runtime.HasPrevious&&!Runtime.Previous.Equals(World)&&!AnimationMath.TryRelative(in Runtime.Previous,in World,out Moved)||Moved.Translation.LengthSquared()>16f){Moved=Matrix4x4.Identity;}
         Runtime.Previous=World;
         Runtime.HasPrevious=true;
         // 止めている布は、体から見た形を変えない。
-        if(!Cloth.Simulated){ return; }
+        if(!Cloth.Simulated){return;}
         List<SoftBodies.Body>Around=[];
         Bodies.In(in ToLocal,Around);
         var Air=Vector3.Zero;
-        if(Cloth.Wind!=0f){ Air=Vector3.TransformNormal(WindField.At(Effects.Scene,new(World.M41,World.M42,World.M43)),ToLocal)*Cloth.Wind; }
+        if(Cloth.Wind!=0f){Air=Vector3.TransformNormal(WindField.At(Effects.Scene,new(World.M41,World.M42,World.M43)),ToLocal)*Cloth.Wind;}
         Simulation.Advance(Runtime.Palette,in Moved,Math.Clamp(State.FrameDeltaSeconds,0f,0.1f),Vector3.TransformNormal(new Vector3(0f,GravityQuery.Visual.Y*Cloth.Gravity,0f),ToLocal),Air,
             [..Around.Select(static Body=>new GarmentBody(Body.Start,Body.End,Body.Radius,Body.Velocity))]);
         Roster.SetGeneratedVertices(Entity,Simulation.Vertices,Renderer,KeepsOrder:true);

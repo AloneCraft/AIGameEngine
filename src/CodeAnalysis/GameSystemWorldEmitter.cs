@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace AIGameEngine.CodeAnalysis;
 
-internal static class GameSystemWorldEmitter {
+internal static class GameSystemWorldEmitter{
     private const string HintName="GameSystem.World.g.cs";
     /// <summary>構成ごとの呼び出しを 1 つのメソッドに並べる数。</summary>
     internal const int ArchetypesPerMethod=64;
@@ -296,7 +296,7 @@ internal static class GameSystemWorldEmitter {
         var Groups=Registry.Archetypes.Select(static (Archetype,Index)=>(Archetype,Index)).Where(Pair=>Pair.Archetype.ComponentIndices.Contains(ComponentIndex))
             .GroupBy(static Pair=>Pair.Index/ArchetypesPerMethod).ToArray();
         List<string>Lines=[$"    internal {Entry} {{"];
-        if(First.Length>0){ Lines.Add("        "+First); }
+        if(First.Length>0){Lines.Add("        "+First);}
         Lines.AddRange([
             "        if (!World.IsAlive(Entity)) {",
             "            return false;",
@@ -320,13 +320,13 @@ internal static class GameSystemWorldEmitter {
             return Lines;
         }
         Lines.Add($"        return (Location.ArchetypeId / {ArchetypesPerMethod}) switch {{");
-        foreach(var Group in Groups){ Lines.Add($"            {Group.Key} => {Call.Replace("@","Block"+Group.Key)},"); }
+        foreach(var Group in Groups){Lines.Add($"            {Group.Key} => {Call.Replace("@","Block"+Group.Key)},");}
         Lines.Add("            _ => false,");
         Lines.Add("        };");
         Lines.Add("    }");
         foreach(var Group in Groups){
             Lines.Add($"    private {Part.Replace("@","Block"+Group.Key)} {{");
-            if(First.Length>0){ Lines.Add("        "+First); }
+            if(First.Length>0){Lines.Add("        "+First);}
             AddCases(Group.Select(static Pair=>Pair.Archetype));
         }
         return Lines;
@@ -437,7 +437,7 @@ internal static class GameSystemWorldEmitter {
     private static List<string>BuildMoveArchetypeOverload(GameSystemArchetypeInfo Archetype,GameSystemRegistry Registry){
         List<(string TypeFullyQualifiedName,string FieldName)>Components=GameSystemTypesEmitter.BuildComponentFields(Archetype,Registry);
         var Parameters=string.Join(", ",Components.Select(C=>$"{C.TypeFullyQualifiedName} {C.FieldName}"));
-        var Arguments=string.Join(", ",new[]{ "Entity" }.Concat(Components.Select(C=>C.FieldName)));
+        var Arguments=string.Join(", ",new[]{"Entity"}.Concat(Components.Select(C=>C.FieldName)));
         return[$"    internal bool MoveArchetype(World World, Entity Entity, {Parameters}, ref State State) {{","        if (!World.IsAlive(Entity)) { return false; }",$"        int PayloadIndex = this.{Archetype.MoveCommandsFieldName}.Count;",$"        this.{Archetype.MoveCommandsFieldName}.Add(new({Arguments}));","        int MoveIndex = this.MoveCommands.Count;",$"        this.MoveCommands.Add(new(Entity, Archetype.{Archetype.Name}, PayloadIndex));","        World.Commands.Move(MoveIndex);","        return true;","    }"];
     }
 

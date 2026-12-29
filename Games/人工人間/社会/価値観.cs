@@ -8,7 +8,7 @@ namespace 人工人間.社会;
 /// 価値観は行動を直接決めない。決め方の候補の見込みに、重みとして足すだけにする。
 /// 今、行動に効かせているのは、伝統（子の世話をする人が働くか）と家族（結婚へ進むか、子を持つか）だけ。ほかは持つだけで、効かせる先ができた時に使う。
 /// </summary>
-public struct 価値観 {
+public struct 価値観{
     public short 個人;
     public short 家族;
     public short 地域;
@@ -27,11 +27,11 @@ public struct 価値観 {
 /// <summary>外から渡す筋書き。制度の変化は、人が変えるのではなく、外から渡す形から始める［Society］。</summary>
 /// <param name="保育の重さ">子の世話をする人が、働くのをやめる側へ寄る強さ（1,000 を 1）。保育が使いにくい筋書きでは大きくする。</param>
 /// <param name="影響">偽なら、価値観は動かない（影響を全部切ると平均が動かない、を確かめる）。</param>
-internal sealed record 筋書き(int 保育の重さ=1000,bool 影響=true) {
+internal sealed record 筋書き(int 保育の重さ=1000,bool 影響=true){
     internal static readonly 筋書き ふつう=new();
 }
 
-internal static class 価値観の決まり {
+internal static class 価値観の決まり{
     internal const int 最高=1000;
     /// <summary>家の中の行い、住む町、市全体の重み（千分の）［仮定］。</summary>
     internal const int 家の重み=500,町の重み=350,市の重み=150;
@@ -42,9 +42,9 @@ internal static class 価値観の決まり {
 
     /// <summary>1 年に、目標との差のうち動く割合（千分の）。若いほど動きやすく、大人も少し動く［Values の推奨］。0〜2 歳はまだ形がない。</summary>
     internal static int 動きやすさ(int 年齢){
-        if(年齢<3){ return 0; }
-        if(年齢<20){ return 300; }
-        if(年齢<30){ return 100; }
+        if(年齢<3){return 0;}
+        if(年齢<20){return 300;}
+        if(年齢<30){return 100;}
         return 30;
     }
 
@@ -52,7 +52,7 @@ internal static class 価値観の決まり {
     internal static 価値観 始めの値(int 年齢,ref 乱数 乱数){
         short 引く(ref 乱数 乱数,int 中心){
             var 和=0;
-            for(var 回=0;回<4;回++){ 和+=乱数.整数(1001); }
+            for(var 回=0;回<4;回++){和+=乱数.整数(1001);}
             return (short)Math.Clamp(中心+(和-2000)*300/577,-最高,最高);
         }
         return new(){
@@ -65,7 +65,7 @@ internal static class 価値観の決まり {
     /// <summary>生まれた子の値。気質（自由、合わせやすさ）だけを持ち、ほかはまだ形がない。親の値は写さない［Culture の制約］。</summary>
     internal static 価値観 生まれた子(ref 乱数 乱数){
         var 値=始めの値(45,ref 乱数);
-        return new(){ 自由=値.自由,合わせやすさ=値.合わせやすさ };
+        return new(){自由=値.自由,合わせやすさ=値.合わせやすさ};
     }
 
     /// <summary>
@@ -73,7 +73,7 @@ internal static class 価値観の決まり {
     /// </summary>
     internal static short 動かす(int 今,int 目標,int 年齢,in 価値観 人,ref 乱数 乱数){
         var 動き=動きやすさ(年齢);
-        if(動き==0){ return (short)今; }
+        if(動き==0){return (short)今;}
         var 差=目標-今;
         double 次;
         if(Math.Abs(差)>離れる差&&人.自由>離れる自由){
@@ -92,7 +92,7 @@ internal static class 価値観の決まり {
 /// 規範は、家ごと、町ごと、市全体で数える。同じ月の中で、個人と社会が互いに読まないように、規範を数え終えてから人を動かす。
 /// </summary>
 [SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(出会いと交際))]
-internal struct 価値観を動かす:ISystem {
+internal struct 価値観を動かす:ISystem{
     private readonly record struct 行い(int 伝統の和,int 伝統の数,int 家族の和,int 家族の数);
 
     private ulong 種;
@@ -117,7 +117,7 @@ internal struct 価値観を動かす:ISystem {
 
     /// <summary>家ごとの行いを数え、町と市全体へ足す。</summary>
     public void Update(Entity 印,in 家 家,ref State State){
-        if(!this.動く||家.人数==0||家.施設){ return; }
+        if(!this.動く||家.人数==0||家.施設){return;}
         var 月=(int)State.FixedTick;
         var (伝統,伝統の数,家族,家族の数)=(0,0,0,0);
         var 小さい子=false;
@@ -161,7 +161,7 @@ internal struct 価値観を動かす:ISystem {
 
     /// <summary>1 人ずつ、家と町と市の規範を混ぜた目標へ動かす。</summary>
     public void Update(in 身元 身元,in 暮らし 暮らし,ref 価値観 値,in State State){
-        if(!this.動く){ return; }
+        if(!this.動く){return;}
         var 月=(int)State.FixedTick;
         var 年齢=身元.年齢(月);
         if(決まり.版(State.World.市を読む(this.市の印).版).筋書き.影響){
@@ -173,8 +173,8 @@ internal struct 価値観を動かす:ISystem {
             var 乱数=決まり.くじ(this.種,用途.価値観,身元.番号,月);
             var 伝統=目標(家の行い.伝統の和,家の行い.伝統の数,町の行い.伝統の和,町の行い.伝統の数,this.市全体.伝統の和,this.市全体.伝統の数);
             var 家族=目標(家の行い.家族の和,家の行い.家族の数,町の行い.家族の和,町の行い.家族の数,this.市全体.家族の和,this.市全体.家族の数);
-            if(伝統 is int 伝統の目標){ 値.伝統=価値観の決まり.動かす(値.伝統,伝統の目標,年齢,値,ref 乱数); }
-            if(家族 is int 家族の目標){ 値.家族=価値観の決まり.動かす(値.家族,家族の目標,年齢,値,ref 乱数); }
+            if(伝統 is int 伝統の目標){値.伝統=価値観の決まり.動かす(値.伝統,伝統の目標,年齢,値,ref 乱数);}
+            if(家族 is int 家族の目標){値.家族=価値観の決まり.動かす(値.家族,家族の目標,年齢,値,ref 乱数);}
         }
         if(年齢>=15){
             this.集計.伝統+=値.伝統;
@@ -200,13 +200,13 @@ internal struct 価値観を動かす:ISystem {
             和+=価値観の決まり.市の重み*(double)市の和/市の数;
             重み+=価値観の決まり.市の重み;
         }
-        if(重み==0){ return null; }
+        if(重み==0){return null;}
         return (int)Math.Round(和/重み);
     }
 
     /// <summary>15 歳以上の平均と散らばり（標準偏差）を、今月の記録に書く。</summary>
     public void Update(in 市 市,ref State State){
-        if(!this.動く||this.集計.数==0){ return; }
+        if(!this.動く||this.集計.数==0){return;}
         var 記録=State.World.月の記録を読む(市.最後の記録);
         var 数=(double)this.集計.数;
         記録.伝統の平均=(int)Math.Round(this.集計.伝統/数);

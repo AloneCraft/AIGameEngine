@@ -11,7 +11,7 @@ namespace AIGameEngine.Runtime.Browser;
 /// フィールド順は <c>wwwroot</c> 側シェーダー／ローダーと 1 対 1 に対応する。
 /// </summary>
 [StructLayout(LayoutKind.Sequential,Pack=4)]
-internal struct BrowserFrameHeader {
+internal struct BrowserFrameHeader{
     public float FovYRadians;
     public float NearZ;
     public float FarZ;
@@ -36,7 +36,7 @@ internal struct BrowserFrameHeader {
 /// Browser レンダラーへ渡す 1 描画項目あたりの厳密なバイナリ ABI（49 float = 196 byte）。
 /// </summary>
 [StructLayout(LayoutKind.Sequential,Pack=4)]
-internal struct BrowserDrawRecord {
+internal struct BrowserDrawRecord{
     public float MeshIndex;
     public Matrix4x4 Pose;
     public Vector4 Color;
@@ -51,7 +51,7 @@ internal struct BrowserDrawRecord {
     public float CastsShadow;
 }
 
-internal static class BrowserFramePacket {
+internal static class BrowserFramePacket{
     internal static byte[]Encode(PortableFrame Frame){
         var Draws=Frame.Draws.Span;
         var HeaderBytes=Unsafe.SizeOf<BrowserFrameHeader>();
@@ -60,17 +60,17 @@ internal static class BrowserFramePacket {
         var Span=Result.AsSpan();
 
         var AutoExposureFlag=0f;
-        if(Frame.AutoExposure.HasValue){ AutoExposureFlag=1f; }
+        if(Frame.AutoExposure.HasValue){AutoExposureFlag=1f;}
         var ShadowBias=-1f;
-        if(Frame.ShadowBiasMeters is { } Bias){ ShadowBias=Bias; }
+        if(Frame.ShadowBiasMeters is {} Bias){ShadowBias=Bias;}
         var Atmosphere=Vector3.Zero;
         var HasAtmosphere=0f;
-        if(Frame.AtmosphereRadiance is { } Radiance){
+        if(Frame.AtmosphereRadiance is {} Radiance){
             Atmosphere=Radiance;
             HasAtmosphere=1f;
         }
         var FilmicFlag=0f;
-        if(Frame.UnrealFilmic){ FilmicFlag=1f; }
+        if(Frame.UnrealFilmic){FilmicFlag=1f;}
         var Pixel=new PixelLookSettings(Frame.Camera.PixelWidth,Frame.Camera.PixelHeight,Frame.Camera.PixelColorLevels);
         var PixelWidth=0f;
         var PixelHeight=0f;
@@ -81,7 +81,7 @@ internal static class BrowserFramePacket {
             PixelLevels=Pixel.ColorLevels;
         }
 
-        var Header=new BrowserFrameHeader {
+        var Header=new BrowserFrameHeader{
             FovYRadians=Frame.Camera.FovYRadians,
             NearZ=Frame.Camera.NearZ,
             FarZ=Frame.Camera.FarZ,
@@ -108,8 +108,8 @@ internal static class BrowserFramePacket {
             var Draw=Draws[I];
             var Grid=Draw.Grid;
             var CastsShadow=0f;
-            if(Draw.CastsShadow){ CastsShadow=1f; }
-            Records[I]=new BrowserDrawRecord {
+            if(Draw.CastsShadow){CastsShadow=1f;}
+            Records[I]=new BrowserDrawRecord{
                 MeshIndex=Draw.Mesh,
                 Pose=Draw.Pose,
                 Color=Draw.Color,

@@ -17,7 +17,7 @@ public readonly record struct SimulationTickHash(ulong Tick,string Hash);
 /// 要約値の計算はキャッシュの中身を変えるので、時間を測る実行とは分ける。
 /// フレームごとの細かい記録は <see cref="FrameRecorder"/> に渡す。
 /// </summary>
-public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,FrameRecorder?Recorder=null) {
+public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,FrameRecorder?Recorder=null){
     /// <summary>区間ごとの時間を書き出すファイル。</summary>
     public const string TimingsVariable="CGE_SYSTEM_TIMINGS";
     /// <summary>ティックごとの要約値を書き出すファイル。</summary>
@@ -27,7 +27,7 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     public const string StructuralChanges="(構造変更)";
     public const string SpatialIndex="(空間索引)";
 
-    private sealed class Section(SystemPhase Phase,string Name) {
+    private sealed class Section(SystemPhase Phase,string Name){
         public readonly SystemPhase Phase=Phase;
         public readonly string Name=Name;
         public int Calls;
@@ -54,9 +54,9 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
 
     /// <summary>環境変数で書き出し先が指定されていれば作る。</summary>
     public static SimulationMeasurement?FromEnvironment(){
-        var Timings=Environment.GetEnvironmentVariable(TimingsVariable) is { Length:>0 }First?First:null;
-        var Hashes=Environment.GetEnvironmentVariable(HashesVariable) is { Length:>0 }Second?Second:null;
-        var Profile=Environment.GetEnvironmentVariable(ProfileVariable) is { Length:>0 }Third?Third:null;
+        var Timings=Environment.GetEnvironmentVariable(TimingsVariable) is {Length:>0}First?First:null;
+        var Hashes=Environment.GetEnvironmentVariable(HashesVariable) is {Length:>0}Second?Second:null;
+        var Profile=Environment.GetEnvironmentVariable(ProfileVariable) is {Length:>0}Third?Third:null;
         return Timings is null&&Hashes is null&&Profile is null?null:new SimulationMeasurement(Timings,Hashes,Profile);
     }
 
@@ -69,7 +69,7 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     /// <summary>区間を始める。前の区間が続いていれば、同じ時刻で終える。</summary>
     public void Begin(SystemPhase Phase,string Name){
         this.Recorder?.Begin(PhaseNames[(int)Phase],Name);
-        if(!this.MeasuresTimes){ return; }
+        if(!this.MeasuresTimes){return;}
         this.EndTime();
         if(!this.Sections.TryGetValue((Phase,Name),out var Next)){
             Next=new Section(Phase,Name);
@@ -92,7 +92,7 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     public void BeginTick()=>this.Recorder?.BeginTick();
 
     private void EndTime(){
-        if(this.Current is not { }Section){ return; }
+        if(this.Current is not {}Section){return;}
         var Elapsed=Stopwatch.GetTimestamp()-this.Started;
         Section.Calls++;
         Section.Total+=Elapsed;
@@ -103,7 +103,7 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     public void EndTick(ulong Tick,string?Hash){
         this.Ticks++;
         this.Recorder?.EndTick(Tick);
-        if(Hash is not null){ this.TickHashes.Add(new(Tick,Hash)); }
+        if(Hash is not null){this.TickHashes.Add(new(Tick,Hash));}
     }
 
     /// <summary>それまでの記録を捨てる。準備の回を結果から除くときに使う。</summary>
@@ -123,15 +123,15 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     public static ulong?FirstDifference(IReadOnlyList<SimulationTickHash>First,IReadOnlyList<SimulationTickHash>Second){
         var Shared=Math.Min(First.Count,Second.Count);
         for(var Index=0;Index<Shared;Index++){
-            if(First[Index]!=Second[Index]){ return First[Index].Tick; }
+            if(First[Index]!=Second[Index]){return First[Index].Tick;}
         }
-        if(First.Count==Second.Count){ return null; }
+        if(First.Count==Second.Count){return null;}
         return First.Count>Shared?First[Shared].Tick:Second[Shared].Tick;
     }
 
     /// <summary>環境変数で指定された書き出し先へ、タブ区切りで書く。要約値に入らない部品は、一致の意味が変わるので名前を最後に書く。</summary>
     public void Write(IReadOnlyList<string>ExcludedComponents,IReadOnlyDictionary<string,string>?SerialReasons=null){
-        if(this.ProfilePath is not null){ this.Recorder!.Write(this.ProfilePath,WorkerThreads.Count,SerialReasons); }
+        if(this.ProfilePath is not null){this.Recorder!.Write(this.ProfilePath,WorkerThreads.Count,SerialReasons);}
         if(this.TimingsPath is not null){
             StringBuilder Text=new("phase\tname\tcalls\ttotalNanoseconds\tmaximumNanoseconds\n");
             foreach(var Time in this.GetTimes()){
@@ -141,8 +141,8 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
         }
         if(this.HashesPath is not null){
             StringBuilder Text=new("tick\thash\n");
-            foreach(var Entry in this.TickHashes){ Text.Append(CultureInfo.InvariantCulture,$"{Entry.Tick}\t{Entry.Hash}\n"); }
-            foreach(var Name in ExcludedComponents){ Text.Append(CultureInfo.InvariantCulture,$"excluded\t{Name}\n"); }
+            foreach(var Entry in this.TickHashes){Text.Append(CultureInfo.InvariantCulture,$"{Entry.Tick}\t{Entry.Hash}\n");}
+            foreach(var Name in ExcludedComponents){Text.Append(CultureInfo.InvariantCulture,$"excluded\t{Name}\n");}
             File.WriteAllText(this.HashesPath,Text.ToString());
         }
     }

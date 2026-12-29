@@ -8,7 +8,7 @@ namespace AIGameEngine.Import.Gltf;
 /// クロスプラットフォームのImportアセンブリに画像デコーダー依存を追加しないため、画像がない、または非対応形式の場合は、
 /// スケールを恒等値のままにしてマテリアルの係数／強度による結果を維持する。
 /// </summary>
-internal static class EmissiveTextureLuminance {
+internal static class EmissiveTextureLuminance{
     private const int PngSignatureLength=8;
     private const int MaximumPixels=16*1024*1024;
     private const int MaximumCompressedBytes=64*1024*1024;
@@ -30,9 +30,9 @@ internal static class EmissiveTextureLuminance {
             return false;
         }
 
-        try {
+        try{
             return TryCalculatePngCore(EncodedBytes,out Luminance);
-        } catch(Exception Exception) when(Exception is ArgumentException
+        }catch(Exception Exception) when(Exception is ArgumentException
             ||Exception is InvalidDataException
             ||Exception is IOException
             ||Exception is OverflowException){
@@ -96,17 +96,17 @@ internal static class EmissiveTextureLuminance {
                     return false;
                 }
                 HasHeader=true;
-            } else if(Type==Plte){
+            }else if(Type==Plte){
                 if(!HasHeader||Length==0||Length%3!=0||Length>256*3){
                     return false;
                 }
                 Palette=EncodedBytes.AsSpan(DataOffset,Length).ToArray();
-            } else if(Type==Idat){
+            }else if(Type==Idat){
                 if(!HasHeader||Length>MaximumCompressedBytes-Compressed.Count){
                     return false;
                 }
                 Compressed.AddRange(EncodedBytes.AsSpan(DataOffset,Length).ToArray());
-            } else if(Type==Iend){
+            }else if(Type==Iend){
                 if(Length!=0){
                     return false;
                 }
@@ -119,7 +119,7 @@ internal static class EmissiveTextureLuminance {
             return false;
         }
 
-        int BytesPerPixel=ColorType switch {
+        int BytesPerPixel=ColorType switch{
             0=>1, // グレースケール
             2=>3, // RGB
             3=>1, // インデックス付きRGB

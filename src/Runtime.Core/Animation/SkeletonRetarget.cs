@@ -5,7 +5,7 @@ namespace AIGameEngine.Runtime.Animation;
 /// 骨の長さや太さが違っても、元の体の形は変わらない。腰の移動は、2 つの体の腰の高さの比で伸び縮みさせる。
 /// 2 つの骨格の静止した姿勢（腕を開いた角度など）は、そろえておく。
 /// </summary>
-public sealed class SkeletonRetarget {
+public sealed class SkeletonRetarget{
     private readonly Skeleton Source;
     private readonly Skeleton Target;
     /// <summary>この骨格の関節ごとの、元の骨格の関節。無ければ -1。</summary>
@@ -36,21 +36,21 @@ public sealed class SkeletonRetarget {
             var From=Source.IndexOf(Named.GetValueOrDefault(Name,Name));
             this.Map[Joint]=From;
             this.TargetRest[Joint]=Rotation(this.TargetModel[Joint]);
-            if(From<0){ continue; }
+            if(From<0){continue;}
             this.SourceRestInverse[Joint]=Quaternion.Inverse(Rotation(this.SourceModel[From]));
             this.SourceRestPosition[Joint]=this.SourceModel[From].Translation;
             var Height=this.SourceModel[From].Translation.Y-Source.RootTransform.Translation.Y;
             this.Ratio[Joint]=MathF.Abs(Height)<1e-3f?1f:(this.TargetModel[Joint].Translation.Y-Target.RootTransform.Translation.Y)/Height;
             this.MappedCount++;
         }
-        if(this.MappedCount==0){ throw new InvalidDataException("The two skeletons have no joint in common."); }
+        if(this.MappedCount==0){throw new InvalidDataException("The two skeletons have no joint in common.");}
     }
-    public int MappedCount { get; }
+    public int MappedCount{get;}
     internal static Dictionary<string,string>ParsePairs(string?Text){
         var Result=new Dictionary<string,string>(StringComparer.Ordinal);
         foreach(var Pair in (Text??string.Empty).Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)){
             var Separator=Pair.IndexOf('=');
-            if(Separator<=0||Separator==Pair.Length-1){ throw new InvalidDataException($"A joint pair must be 'name=source name', but was '{Pair}'."); }
+            if(Separator<=0||Separator==Pair.Length-1){throw new InvalidDataException($"A joint pair must be 'name=source name', but was '{Pair}'.");}
             Result[Pair[..Separator].Trim()]=Pair[(Separator+1)..].Trim();
         }
         return Result;
@@ -70,8 +70,8 @@ public sealed class SkeletonRetarget {
                 if(ParentIndex<0||this.Target.ParentOf(ParentIndex)<0){
                     var Moved=(this.SourceModel[Mapped].Translation-this.SourceRestPosition[Joint])*this.Ratio[Joint];
                     var RestPlace=Vector3.Transform(this.Target.Rest[Joint].Translation,Parent);
-                    if(ParentIndex>=0){ Moved-=this.ParentMoved(ParentIndex)*this.Ratio[Joint]; }
-                    if(Matrix4x4.Invert(Parent,out var Inverse)){ To[Joint].Translation=Vector3.Transform(RestPlace+Moved,Inverse); }
+                    if(ParentIndex>=0){Moved-=this.ParentMoved(ParentIndex)*this.Ratio[Joint];}
+                    if(Matrix4x4.Invert(Parent,out var Inverse)){To[Joint].Translation=Vector3.Transform(RestPlace+Moved,Inverse);}
                 }
             }
             this.TargetModel[Joint]=To[Joint].ToMatrix()*Parent;

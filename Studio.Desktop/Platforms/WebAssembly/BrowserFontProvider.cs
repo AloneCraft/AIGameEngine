@@ -28,7 +28,7 @@ internal sealed class BrowserFontProvider(IFontProvider Inner):IFontProvider{
         if(Codepoint is >=0x3000 and <=0x30ff or >=0x31f0 and <=0x31ff
             or >=0x3400 and <=0x9fff or >=0xf900 and <=0xfaff or >=0xff00 and <=0xffef
             or >=0x1b000 and <=0x1b16f or >=0x20000 and <=0x323af){
-            if(await this.JapaneseFile.Value is { } File){
+            if(await this.JapaneseFile.Value is {} File){
                 var Key=(Weight,Stretch,Style,Size);
                 IFont? Font;
                 lock(this.JapaneseFonts){

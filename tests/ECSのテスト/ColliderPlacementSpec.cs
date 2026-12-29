@@ -1,26 +1,26 @@
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Entities.Tests;
 /// <summary>動かない当たりが、置き方（位置・回転・拡大）と親の置き方に従うこと。</summary>
-public sealed class ColliderPlacementSpec {
+public sealed class ColliderPlacementSpec{
     private static readonly LogicalScalar Half=LogicalScalar.FromRatio(1,2);
     [Fact]public void TryScale(){
         {
             // 箱：半分の寸法と中心に拡大が掛かる。裏返しでは中心だけ符号が変わる。
-            var Box=new Collider { Shape=ColliderShape.Box,HalfExtents=new(Half,Half,Half),Center=new(1,0,0) };
+            var Box=new Collider{Shape=ColliderShape.Box,HalfExtents=new(Half,Half,Half),Center=new(1,0,0)};
             Assert.True(ColliderPlacement.TryScale(ref Box,new(-4,Half,8)));
             Assert.Equal(new Logical.Vector3(2,LogicalScalar.FromRatio(1,4),4),Box.HalfExtents);
             Assert.Equal(new Logical.Vector3(-4,0,0),Box.Center);
         }
         {
             // 球：縦横が同じ拡大だけを受け付ける。
-            var Sphere=new Collider { Shape=ColliderShape.Sphere,Radius=Half };
+            var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=Half};
             Assert.False(ColliderPlacement.TryScale(ref Sphere,new(1,2,1)));
             Assert.True(ColliderPlacement.TryScale(ref Sphere,new(4,4,4)));
             Assert.Equal((LogicalScalar)2,Sphere.Radius);
         }
         {
             // カプセル：高さ全体（半球を含む）が、縦の拡大に従う。
-            var Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=Half,HalfHeight=Half };
+            var Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=Half,HalfHeight=Half};
             Assert.True(ColliderPlacement.TryScale(ref Capsule,new(1,3,1)));
             Assert.Equal(Half,Capsule.Radius);
             Assert.Equal(LogicalScalar.FromRatio(5,2),Capsule.HalfHeight);
@@ -28,9 +28,9 @@ public sealed class ColliderPlacementSpec {
         }
         {
             // 大きさ 0 の当たりは作れない。素材で決まる形は、拡大できない。
-            var Box=new Collider { Shape=ColliderShape.Box };
+            var Box=new Collider{Shape=ColliderShape.Box};
             Assert.False(ColliderPlacement.TryScale(ref Box,new(1,0,1)));
-            var Mesh=new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset="tile" };
+            var Mesh=new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset="tile"};
             Assert.True(ColliderPlacement.TryScale(ref Mesh,Logical.Vector3.One));
             Assert.False(ColliderPlacement.TryScale(ref Mesh,new(2,2,2)));
         }
@@ -40,26 +40,26 @@ public sealed class ColliderPlacementSpec {
         var HalfTurn=new LogicalQuaternion(0,1,0,0);
         {
             // 親の拡大、回転、移動の順に効く。
-            var Child=new Transform { Position=new(1,2,3),Scale=new(1,5,1) };
-            Assert.True(ColliderPlacement.TryNest(ref Child,new Transform { Position=new(10,0,0),Rotation=HalfTurn,Scale=new(2,2,2) }));
+            var Child=new Transform{Position=new(1,2,3),Scale=new(1,5,1)};
+            Assert.True(ColliderPlacement.TryNest(ref Child,new Transform{Position=new(10,0,0),Rotation=HalfTurn,Scale=new(2,2,2)}));
             Assert.Equal(new Logical.Vector3(8,4,-6),Child.Position);
             Assert.Equal(new Logical.Vector3(2,10,2),Child.Scale);
             Assert.Equal(HalfTurn,Child.Rotation);
         }
         {
             // 縦横の違う拡大の親の中で回っている物は、斜めにゆがむので受け付けない。
-            var Turned=new Transform { Rotation=new LogicalQuaternion(0,LogicalScalar.FromRatio(3,5),0,LogicalScalar.FromRatio(4,5)) };
-            Assert.False(ColliderPlacement.TryNest(ref Turned,new Transform { Scale=new(1,1,2) }));
-            var Straight=new Transform { Scale=new(3,1,1) };
-            Assert.True(ColliderPlacement.TryNest(ref Straight,new Transform { Scale=new(1,1,2) }));
+            var Turned=new Transform{Rotation=new LogicalQuaternion(0,LogicalScalar.FromRatio(3,5),0,LogicalScalar.FromRatio(4,5))};
+            Assert.False(ColliderPlacement.TryNest(ref Turned,new Transform{Scale=new(1,1,2)}));
+            var Straight=new Transform{Scale=new(3,1,1)};
+            Assert.True(ColliderPlacement.TryNest(ref Straight,new Transform{Scale=new(1,1,2)}));
             Assert.Equal(new Logical.Vector3(3,1,2),Straight.Scale);
         }
     }
     [Fact]public void TryLocalize(){
         // 親の中の置き方 → 世界 → 親の中、と往復して元に戻る。
         var HalfTurn=new LogicalQuaternion(0,1,0,0);
-        foreach(var Outer in new[]{new Transform(),new Transform { Position=new(5,6,7) },new Transform { Position=new(5,6,7),Rotation=HalfTurn },new Transform { Position=new(5,6,7),Rotation=HalfTurn,Scale=new(2,2,2) }}){
-            var World=new Transform { Position=new(1,2,3),Rotation=HalfTurn };
+        foreach(var Outer in new[]{new Transform(),new Transform{Position=new(5,6,7)},new Transform{Position=new(5,6,7),Rotation=HalfTurn},new Transform{Position=new(5,6,7),Rotation=HalfTurn,Scale=new(2,2,2)}}){
+            var World=new Transform{Position=new(1,2,3),Rotation=HalfTurn};
             Assert.True(ColliderPlacement.TryNest(ref World,in Outer));
             Assert.True(ColliderPlacement.TryLocalize(World.Position,World.Rotation,in Outer,out var Position,out var Rotation));
             Assert.Equal(new Logical.Vector3(1,2,3),Position);
@@ -79,9 +79,9 @@ public sealed class ColliderPlacementSpec {
                 Assert.True(LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitF,S(Angle),out var Turn));
                 // 芯の長さ 0.6、半径 0.1。いちばん低い所を 1 cm だけ沈める。
                 var Height=0.3*Math.Cos(Angle)+0.09;
-                var Floor=new PhysicsBodyDescription(new(FloorFirst?1:2,1),FloorFirst?1UL:2UL,new Collider { HalfExtents=new(S(Half),S(Half),S(Half)) },null,new(0,S(-Half),0),LogicalQuaternion.Identity,default);
-                var Capsule=new PhysicsBodyDescription(new(FloorFirst?2:1,1),FloorFirst?2UL:1UL,new Collider { Shape=ColliderShape.Capsule,Radius=S(0.1),HalfHeight=S(0.3) },
-                    new RigidBody { Mass=1,GravityFactor=0 },new(S(0.25),S(Height),S(-0.4)),Turn,default);
+                var Floor=new PhysicsBodyDescription(new(FloorFirst?1:2,1),FloorFirst?1UL:2UL,new Collider{HalfExtents=new(S(Half),S(Half),S(Half))},null,new(0,S(-Half),0),LogicalQuaternion.Identity,default);
+                var Capsule=new PhysicsBodyDescription(new(FloorFirst?2:1,1),FloorFirst?2UL:1UL,new Collider{Shape=ColliderShape.Capsule,Radius=S(0.1),HalfHeight=S(0.3)},
+                    new RigidBody{Mass=1,GravityFactor=0},new(S(0.25),S(Height),S(-0.4)),Turn,default);
                 Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Floor));
                 Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Capsule));
                 World.Step(1);

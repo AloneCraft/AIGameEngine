@@ -4,13 +4,13 @@ using System.Security.Cryptography;
 namespace AIGameEngine.Entities;
 
 /// <summary><c>World</c> の状態の要約値を作る。値は決まった順に、長さの決まった形で足す。</summary>
-public sealed class StateHasher:IDisposable {
+public sealed class StateHasher:IDisposable{
     private readonly IncrementalHash Hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
     private readonly byte[]Buffer=new byte[4096];
     private int Used;
 
     public void Add(ulong Value){
-        if(this.Used+sizeof(ulong)>this.Buffer.Length){ this.Flush(); }
+        if(this.Used+sizeof(ulong)>this.Buffer.Length){this.Flush();}
         BinaryPrimitives.WriteUInt64LittleEndian(this.Buffer.AsSpan(this.Used),Value);
         this.Used+=sizeof(ulong);
     }

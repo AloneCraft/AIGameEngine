@@ -182,7 +182,7 @@ public sealed class ParticleSimulation{
             Seconds=LogicalScalar.Zero;
             return false;
         }
-        internal struct Random(uint Seed) {
+        internal struct Random(uint Seed){
             private uint State=Seed==0u?0x9E3779B9u:Seed;
             private uint Next(){
                 var Value=this.State;
@@ -195,10 +195,10 @@ public sealed class ParticleSimulation{
             internal Logical.Vector3 Direction(LogicalScalar Spread){
                 LogicalScalar R;
                 LogicalScalar F;
-                do {
+                do{
                     R=this.Signed();
                     F=this.Signed();
-                } while(R*R+F*F>LogicalScalar.One);
+                }while(R*R+F*F>LogicalScalar.One);
                 var Lean=new Logical.Vector3(R*Spread,LogicalScalar.One,F*Spread);
                 return Lean.TryNormalize(out var Unit)?Unit:Logical.Vector3.UnitU;
             }

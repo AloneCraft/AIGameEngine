@@ -37,32 +37,32 @@ public readonly record struct AudioSourceSnapshot(
 /// 1つのゲームループが使う、プロセス内ランタイムリソースを所有する。ECS状態はこのコンテキストを借用する。
 /// ネイティブウィンドウ、レンダラー、オーディオボイス、ホストリースはコンポーネントに保存しない。
 /// </summary>
-public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost {
+public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost{
     private static int DefaultTickRate;
     private static int DefaultPhysicsSubsteps=1;
 
     /// <summary>ゲームのビルド構成（<c>CgeSimulationTickRate</c>/<c>CgePhysicsSubsteps</c>）から既定レートを設定する。</summary>
     public static void ConfigureSimulationDefaults(int TickRate,int PhysicsSubsteps){
-        if(TickRate<=0){ throw new ArgumentOutOfRangeException(nameof(TickRate),"TickRate must be positive."); }
-        if(PhysicsSubsteps<=0){ throw new ArgumentOutOfRangeException(nameof(PhysicsSubsteps),"PhysicsSubsteps must be positive."); }
+        if(TickRate<=0){throw new ArgumentOutOfRangeException(nameof(TickRate),"TickRate must be positive.");}
+        if(PhysicsSubsteps<=0){throw new ArgumentOutOfRangeException(nameof(PhysicsSubsteps),"PhysicsSubsteps must be positive.");}
         DefaultTickRate=TickRate;
         DefaultPhysicsSubsteps=PhysicsSubsteps;
     }
 
     public bool IsPortable=>RuntimePlatformRegistry.Current.IsPortable;
-    public PortableScene PortableScene { get; }=new();
-    internal PortableInput LocalPortableControls { get; }=new();
+    public PortableScene PortableScene{get;}=new();
+    internal PortableInput LocalPortableControls{get;}=new();
     public PortableInput PortableControls=>RuntimePlatformRegistry.Current.GetPortableControls(this);
     /// <summary>画面の UI を、ゲームとは別の所で描く側へ渡す物。</summary>
-    internal ScreenLayerRecorder ScreenLayers { get; }=new();
+    internal ScreenLayerRecorder ScreenLayers{get;}=new();
     /// <summary>画面の UI の出し先。無ければ null。</summary>
-    internal IScreenSurface?Screen { get { if(this.IsPortable){ return this.ScreenLayers; }return this.Renderer; } }
+    internal IScreenSurface?Screen{get{if(this.IsPortable){return this.ScreenLayers;}return this.Renderer;}}
     /// <summary>指で操作していて、今は触れていない。</summary>
     internal bool IsFingerLifted=>this.IsPortable&&this.PortableControls.IsLifted;
     /// <summary>指で押す場所の長さの下限。画面の画素の数。カーソルなら 0。</summary>
-    internal float FingerReach { get { if(this.IsPortable){ return this.PortableControls.FingerReach; }return 0f; } }
+    internal float FingerReach{get{if(this.IsPortable){return this.PortableControls.FingerReach;}return 0f;}}
     /// <summary>ゲームを止める画面が開いている。</summary>
-    internal bool IsHeldByScreen{ set=>this.PortableControls.IsHeldByScreen=value; }
+    internal bool IsHeldByScreen{set=>this.PortableControls.IsHeldByScreen=value;}
     private ReferenceFrameGraph FrameGraphStorage=new(ReferenceFrameId.Root);
     private readonly EcsWorld WorldStorage=new();
     private readonly List<AudioSourceSnapshot>AudioSourcesStorage=[];
@@ -76,31 +76,31 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     private readonly Dictionary<Entity,List<int>>RenderObjectsBySource=[];
     private (int MaterialIndex,LogicalScalar CellMeters)[]WorldGridMaterials=[];
     /// <summary>ADR-0078/M0105：レベル読み込み後、レンダラーのオブジェクトをEntitiesに同期させる。<see cref="LevelLoad"/>がレンダラーを構築するまではnull。</summary>
-    internal RenderRoster?Roster { get;set; }
+    internal RenderRoster?Roster{get;set;}
     private readonly RenderCameraPreview[]RadialObserverPreviews=new RenderCameraPreview[RenderCameraPreview.MaximumCount];
     private int RadialObserverPreviewCount;
     private bool RadialObserverPreviewsSubmitted;
 
-    internal IRuntimeWindow?Window { get;private set; }
-    internal ExternalRenderSurface?ExternalSurface { get;private set; }
-    internal EditorCameraPose?EditorCamera { get;private set; }
+    internal IRuntimeWindow?Window{get;private set;}
+    internal ExternalRenderSurface?ExternalSurface{get;private set;}
+    internal EditorCameraPose?EditorCamera{get;private set;}
     private AIGameEngine.Contracts.RenderPreviewEffects EditorEffects=AIGameEngine.Contracts.RenderPreviewEffects.All;
     private FramePixelReader?EditorFrameReader;
-    public RenderServer?Renderer { get;private set; }
-    public InputServer Input { get;private set; }=new(new InputActionMap([]));
-    internal RenderCamera RenderCamera { get;set; }
-    internal FixedAffineTransform CameraFrameLocalOrigin { get;private set; }
-    internal ReferenceFrameId CameraFrame { get;private set; }=ReferenceFrameId.Root;
+    public RenderServer?Renderer{get;private set;}
+    public InputServer Input{get;private set;}=new(new InputActionMap([]));
+    internal RenderCamera RenderCamera{get;set;}
+    internal FixedAffineTransform CameraFrameLocalOrigin{get;private set;}
+    internal ReferenceFrameId CameraFrame{get;private set;}=ReferenceFrameId.Root;
     internal ReferenceFrameId PhysicsFrame=>this.Physics.Frame;
-    internal bool HasCameraPose { get;private set; }
+    internal bool HasCameraPose{get;private set;}
     public ReferenceFrameGraph ReferenceFrames=>this.FrameGraphStorage;
-    public EcsWorld World {
-        get {
+    public EcsWorld World{
+        get{
             ObjectDisposedException.ThrowIf(this.Disposed,this);
             return this.WorldStorage;
         }
     }
-    public FixedTickScheduler FixedTicks { get; }
+    public FixedTickScheduler FixedTicks{get;}
     private readonly int PhysicsSubsteps;
     public State CreateState(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -149,7 +149,7 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
         }
         return Status;
     }
-    public WorldCellStreamingService?WorldStreaming { get;private set; }
+    public WorldCellStreamingService?WorldStreaming{get;private set;}
     public ReferenceFrameSnapshot FrameSnapshot=>this.FrameGraphStorage.Current;
     public IReadOnlyList<AudioSourceSnapshot>AudioSources=>this.AudioSourcesStorage;
     public AudioMixer Audio=>this.EnsureAudioOutput().Mixer;
@@ -194,15 +194,15 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     internal void SubmitScreenUi(SurfaceTextures Textures){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.ScreenLayerFingerprint=0;
-        if(this.UiStorage is not { }Ui||this.Screen is not { }Surface){ return; }
+        if(this.UiStorage is not {}Ui||this.Screen is not {}Surface){return;}
         Ui.Surfaces=Textures;
         if(Ui.Build(Surface.SurfaceWidth,Surface.SurfaceHeight,out var Vertices,out var Batches)){
             Surface.SetScreenLayer(Vertices,Batches);
-            if(this.Automation is not null){ this.ScreenLayerFingerprint=ScreenUi.Fingerprint(Vertices); }
+            if(this.Automation is not null){this.ScreenLayerFingerprint=ScreenUi.Fingerprint(Vertices);}
         }
     }
     /// <summary>自動検証が読む、このフレームの画面レイヤーの頂点の指紋(UI が無いフレームは 0)。</summary>
-    internal ulong ScreenLayerFingerprint { get;private set; }
+    internal ulong ScreenLayerFingerprint{get;private set;}
     private Picking?PickingStorage;
     /// <summary>ポインターの下の物を求める入口(ADR-0077)。System の引数に <c>Picking</c> と書くと、これが渡される。</summary>
     public Picking Picking=>this.PickingStorage??=new Picking(this);
@@ -212,9 +212,9 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     /// </summary>
     public AIGameEngine.Input.Pointer Cursor{
         get{
-            if(this.Automation?.ScriptedCursor is { }Scripted){ return new AIGameEngine.Input.Pointer(Scripted.X,Scripted.Y,true); }
-            if(this.IsPortable){ return this.PortableControls.Cursor; }
-            if(this.Window is not { }Surface||Surface.ClientWidth<=0||Surface.ClientHeight<=0||!Surface.TryGetCursorClient(out var X,out var Y)){ return default; }
+            if(this.Automation?.ScriptedCursor is {}Scripted){return new AIGameEngine.Input.Pointer(Scripted.X,Scripted.Y,true);}
+            if(this.IsPortable){return this.PortableControls.Cursor;}
+            if(this.Window is not {}Surface||Surface.ClientWidth<=0||Surface.ClientHeight<=0||!Surface.TryGetCursorClient(out var X,out var Y)){return default;}
             var Inside=X>=0&&Y>=0&&X<Surface.ClientWidth&&Y<Surface.ClientHeight;
             return new AIGameEngine.Input.Pointer(X/(float)Surface.ClientWidth,Y/(float)Surface.ClientHeight,Inside);
         }
@@ -225,7 +225,7 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     /// </summary>
     internal bool TryPointerRay(float X,float Y,out PhysicsRay Ray){
         Ray=default;
-        if(!this.HasCameraPose||this.CameraFrame!=this.Physics.Frame){ return false; }
+        if(!this.HasCameraPose||this.CameraFrame!=this.Physics.Frame){return false;}
         float Aspect;
         float Fov;
         float OrthographicSize;
@@ -237,9 +237,9 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
             if(Pixel.IsEnabled){
                 // 粗く描くときは、拡大した四角の中だけが画面。Web では描く大きさがそのまま渡るので、変わらない。
                 var(SurfaceWidth,SurfaceHeight)=this.PortableControls.Surface;
-                if(SurfaceWidth<=0||SurfaceHeight<=0){ return false; }
+                if(SurfaceWidth<=0||SurfaceHeight<=0){return false;}
                 var Layout=PixelLook.Layout(SurfaceWidth,SurfaceHeight,Pixel.Width,Pixel.Height);
-                if(!PixelLook.TryToPixel(Layout,X*SurfaceWidth,Y*SurfaceHeight,out var PixelX,out var PixelY)){ return false; }
+                if(!PixelLook.TryToPixel(Layout,X*SurfaceWidth,Y*SurfaceHeight,out var PixelX,out var PixelY)){return false;}
                 X=PixelX/Pixel.Width;
                 Y=PixelY/Pixel.Height;
                 Aspect=Pixel.Width/(float)Pixel.Height;
@@ -247,29 +247,29 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
         }else{
             var Width=this.Window?.ClientWidth??0;
             var Height=this.Window?.ClientHeight??0;
-            if(this.Window is null&&this.Renderer is { }Surface){
+            if(this.Window is null&&this.Renderer is {}Surface){
                 Width=Surface.SurfaceWidth;
                 Height=Surface.SurfaceHeight;
             }
-            if(Width<=0||Height<=0){ return false; }
+            if(Width<=0||Height<=0){return false;}
             Aspect=Width/(float)Height;
             var Pixel=new PixelLookSettings(this.RenderCamera.PixelWidth,this.RenderCamera.PixelHeight,this.RenderCamera.PixelColorLevels);
             if(Pixel.IsEnabled){
                 // 粗く描くときは、拡大した四角の中だけが画面。余白を指したときは、光線を作らない。
                 var Layout=PixelLook.Layout(Width,Height,Pixel.Width,Pixel.Height);
-                if(!PixelLook.TryToPixel(Layout,X*Width,Y*Height,out var PixelX,out var PixelY)){ return false; }
+                if(!PixelLook.TryToPixel(Layout,X*Width,Y*Height,out var PixelX,out var PixelY)){return false;}
                 X=PixelX/Pixel.Width;
                 Y=PixelY/Pixel.Height;
                 Aspect=Pixel.Width/(float)Pixel.Height;
             }
             Fov=this.RenderCamera.FovYRadians;
             OrthographicSize=0f;
-            if(this.RenderCamera.Orthographic){ OrthographicSize=this.RenderCamera.OrthographicSize; }
+            if(this.RenderCamera.Orthographic){OrthographicSize=this.RenderCamera.OrthographicSize;}
         }
-        return Picking.TryCreateRay(this.CameraFrameLocalOrigin.Logical,Fov,Aspect,OrthographicSize,X,Y,out Ray);
+        return global::AIGameEngine.Runtime.Windows.Picking.TryCreateRay(this.CameraFrameLocalOrigin.Logical,Fov,Aspect,OrthographicSize,X,Y,out Ray);
     }
     /// <summary>M0096 G：物理とキャラクターのシステムが<see cref="IPhysicsHost"/>経由でアクセスする物理ドメイン。</summary>
-    public PhysicsDomainRegistry Physics { get; }
+    public PhysicsDomainRegistry Physics{get;}
     public IReadOnlyPhysicsWorld PhysicsWorld=>this.Physics.Active.World;
     public PhysicsCommands PhysicsCommands=>this.Physics.Active.Commands;
     public PhysicsCachePlaybackState PhysicsCacheState=>this.Physics.Active.CacheState;
@@ -277,13 +277,13 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     public EngineHost(){
         this.FixedTicks=DefaultTickRate>0?new FixedTickScheduler(DefaultTickRate):new FixedTickScheduler();
         this.PhysicsSubsteps=DefaultPhysicsSubsteps;
-        this.Physics=new PhysicsDomainRegistry(Frame=>this.FrameSnapshot.Contains(Frame)) {Substeps=this.PhysicsSubsteps,FrameSnapshots=()=>this.FrameSnapshot};
+        this.Physics=new PhysicsDomainRegistry(Frame=>this.FrameSnapshot.Contains(Frame)){Substeps=this.PhysicsSubsteps,FrameSnapshots=()=>this.FrameSnapshot};
     }
 
     private const string SubstepCacheDomainPrefix="physics-substeps-";
     private const string FrameCacheDomainPrefix="physics-frame-";
     private string PhysicsCacheDomain{
-        get {
+        get{
             var Frame=this.Physics.Frame;
             var Substeps=this.Physics.GetSubstepRange(Frame);
             if(Substeps.IsAdaptive){
@@ -394,7 +394,7 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
             return false;
         }
         if(!Source.MutableWorld.TryTransferRigidBody(Entity,Target.MutableWorld,Frames,Transform.Frame,Destination,
-            out var Transferred,out Error)){ return false; }
+            out var Transferred,out Error)){return false;}
         Transform.Frame=Destination;
         Transform.Position=Transferred.Position;
         Transform.Rotation=AuthoredRotation;
@@ -430,38 +430,37 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
         this.Input=Input??throw new ArgumentNullException(nameof(Input));
     }
 
-
     /// <summary>ホストのウィンドウを閉じ、外部の描画先を忘れる。</summary>
     private void DisposeWindow(){
-        try { this.Window?.Dispose(); }
-        finally {
+        try{this.Window?.Dispose();}
+        finally{
             this.Window=null;
             this.ExternalSurface=null;
         }
     }
 
     public void Dispose(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.StopRumble();
         this.Disposed=true;
-        try {
+        try{
             this.WorldStreaming?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             this.AudioOutputStorage?.Dispose();
-        } finally {
+        }finally{
             this.DisposeOwnedResources();
         }
     }
 
     public async ValueTask DisposeAsync(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.StopRumble();
         this.Disposed=true;
-        try {
+        try{
             if(this.WorldStreaming is not null){
                 await this.WorldStreaming.DisposeAsync().ConfigureAwait(false);
             }
             this.AudioOutputStorage?.Dispose();
-        } finally {
+        }finally{
             this.DisposeOwnedResources();
         }
     }
@@ -469,14 +468,14 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     private void DisposeOwnedResources(){
         this.WorldStreaming=null;
         this.AudioOutputStorage=null;
-        try {
+        try{
             this.Physics.Dispose();
-        } finally {
-            try { this.Renderer?.Dispose(); }
-            finally {
+        }finally{
+            try{this.Renderer?.Dispose();}
+            finally{
                 this.Renderer=null;
-                try { this.DisposeWindow(); }
-                finally {
+                try{this.DisposeWindow();}
+                finally{
                     this.EditorCamera=null;
                     this.HasCameraPose=false;
                     this.HasAudioListener=false;

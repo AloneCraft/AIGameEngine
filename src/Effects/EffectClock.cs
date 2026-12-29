@@ -9,7 +9,7 @@ namespace AIGameEngine.Effects;
 /// 戻せるように計算の写しを取るので、付けた物 1 つごとに、最大 256 MB の GPU のメモリーを余分に使う。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,35)]
-public struct EffectClock() {
+public struct EffectClock(){
     /// <summary>効果が始まってからの秒。0 以下では、何も出ない。</summary>
     public LogicalScalar Time=LogicalScalar.Zero;
     /// <summary>撮り直しの番号。変えると、通った時刻の記録を捨て、始めから今の値で進め直す。</summary>
@@ -20,6 +20,6 @@ public struct EffectClock() {
 [SystemPhase(SystemPhase.PostPhysics)]
 [RunsAfter(typeof(EffectSceneBegin))]
 [RunsBefore(typeof(EffectSceneReady))]
-public struct EffectClockGather:ISystem {
+public struct EffectClockGather:ISystem{
     public void Update(Entity Entity,in EffectClock Clock,EffectServer Effects,in State State)=>Effects.SetClock(Entity,in Clock,State.FixedTickRate);
 }

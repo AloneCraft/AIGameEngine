@@ -4,7 +4,7 @@ using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Recipes.Cook;
 
 /// <summary>点の動きを計算し、決めた幅に収まる、少ないコマに縮める。</summary>
-internal static class MotionBaker {
+internal static class MotionBaker{
     /// <summary>まとめて飛ばすコマの数の上限。長くすると、確かめる時間が増える。</summary>
     private const int LongestGap=32;
     /// <param name="Worst">再生した点と、元の点の、いちばん大きい差（m）。</param>
@@ -12,7 +12,7 @@ internal static class MotionBaker {
         var Shape=new ProceduralShape();
         var Random=File.Random();
         Recipe.Start(Shape,ref Random);
-        if(Shape.ToStage(false) is not { } Mesh){ throw new RecipeException("error RCP006: The recipe made no triangle."); }
+        if(Shape.ToStage(false) is not {} Mesh){throw new RecipeException("error RCP006: The recipe made no triangle.");}
         var Frames=Join(Record(Recipe,File,[..Mesh.Positions],ref Random),File);
         var Clip=Pack(Frames,File,[..Mesh.Uvs],[..Mesh.Indices]);
         Worst=0f;
@@ -21,13 +21,13 @@ internal static class MotionBaker {
             Clip.Sample(Frame/Clip.FramesPerSecond,Shown);
             Worst=MathF.Max(Worst,Difference(Frames[Frame],Shown));
         }
-        if(Worst>File.Tolerance){ throw new InvalidOperationException($"The packed motion is {Worst} m away from the calculation."); }
+        if(Worst>File.Tolerance){throw new InvalidOperationException($"The packed motion is {Worst} m away from the calculation.");}
         return Clip;
     }
     /// <summary>始めからの、記録するコマの点。</summary>
     internal static Vector3[][]Record(IMotionRecipe Recipe,RecipeFile File,Vector3[]Points,ref Effects.EffectRandom Random){
         var Count=CountOf(File.Seconds+File.Blend,File);
-        if((long)Count*Points.Length*3>MotionClip.MostValues){ throw new RecipeException($"error RCP007: {Count} frames of {Points.Length} points are too many. Lower 'seconds', 'framesPerSecond' or the points."); }
+        if((long)Count*Points.Length*3>MotionClip.MostValues){throw new RecipeException($"error RCP007: {Count} frames of {Points.Length} points are too many. Lower 'seconds', 'framesPerSecond' or the points.");}
         var Result=new Vector3[Count][];
         Result[0]=[..Points];
         var Ticks=0;
@@ -37,7 +37,7 @@ internal static class MotionBaker {
                 Recipe.Step(Points,Ticks*RecipeFile.Step,RecipeFile.Step,ref Random);
                 Ticks++;
             }
-            if(Array.FindIndex(Points,static Point=>!float.IsFinite(Point.X+Point.Y+Point.Z)) is >=0 and var Lost){ throw new RecipeException($"error RCP008: Point {Lost} is not a finite place at {Ticks*RecipeFile.Step:0.###} s."); }
+            if(Array.FindIndex(Points,static Point=>!float.IsFinite(Point.X+Point.Y+Point.Z)) is >=0 and var Lost){throw new RecipeException($"error RCP008: Point {Lost} is not a finite place at {Ticks*RecipeFile.Step:0.###} s.");}
             Result[Frame]=[..Points];
         }
         return Result;
@@ -47,10 +47,10 @@ internal static class MotionBaker {
     private static Vector3[][]Join(Vector3[][]Frames,RecipeFile File){
         var Last=CountOf(File.Seconds,File)-1;
         var Mixed=Frames.Length-1-Last;
-        if(Mixed<=0){ return Frames; }
+        if(Mixed<=0){return Frames;}
         for(var Frame=0;Frame<Mixed;Frame++){
             var Part=Frame/(float)Mixed;
-            for(var Point=0;Point<Frames[Frame].Length;Point++){ Frames[Frame][Point]=Vector3.Lerp(Frames[Last+Frame][Point],Frames[Frame][Point],Part); }
+            for(var Point=0;Point<Frames[Frame].Length;Point++){Frames[Frame][Point]=Vector3.Lerp(Frames[Last+Frame][Point],Frames[Frame][Point],Part);}
         }
         var Result=Frames[..(Last+1)];
         Result[Last]=[..Result[0]];
@@ -82,7 +82,7 @@ internal static class MotionBaker {
                 for(var Point=0;Point<Frames[Frame].Length;Point++){
                     var Shown=Low+Vector3.Lerp(Rounded[From][Point],Rounded[To][Point],Part)*Grid;
                     // 読むときの計算の順が違う分の、わずかな余裕を残す。
-                    if(Vector3.Distance(Shown,Frames[Frame][Point])>File.Tolerance*0.98f){ return false; }
+                    if(Vector3.Distance(Shown,Frames[Frame][Point])>File.Tolerance*0.98f){return false;}
                 }
             }
             return true;
@@ -91,7 +91,7 @@ internal static class MotionBaker {
         while(Keys[^1]<Frames.Length-1){
             var From=Keys[^1];
             var To=From+1;
-            while(To<Frames.Length-1&&To-From<LongestGap&&IsClose(From,To+1)){ To++; }
+            while(To<Frames.Length-1&&To-From<LongestGap&&IsClose(From,To+1)){To++;}
             Keys.Add(To);
         }
         var Places=new ushort[Keys.Count*Uvs.Length*3];
@@ -107,7 +107,7 @@ internal static class MotionBaker {
     }
     internal static float Difference(Vector3[]Left,Vector3[]Right){
         var Worst=0f;
-        for(var Point=0;Point<Left.Length;Point++){ Worst=MathF.Max(Worst,Vector3.Distance(Left[Point],Right[Point])); }
+        for(var Point=0;Point<Left.Length;Point++){Worst=MathF.Max(Worst,Vector3.Distance(Left[Point],Right[Point]));}
         return Worst;
     }
 }

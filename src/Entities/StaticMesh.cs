@@ -8,7 +8,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,10)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/StaticMesh.svg")]
-public struct StaticMesh {
+public struct StaticMesh{
     /// <summary>アプリケーションのベースディレクトリからの相対パス。</summary>
     public string AssetPath;
 

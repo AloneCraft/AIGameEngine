@@ -11,7 +11,7 @@ namespace AIGameEngine.Spatial.Gltf;
 /// <see cref="AIGameEngine.Spatial.Unity.UnityCoordinateConvention"/>（ADR-0026）へ変換するためだけに使う、ファイル形式本来の軸を表す。
 /// 選択可能な<c>SpatialPreset</c>としては公開しない。
 /// </summary>
-public readonly struct GltfCoordinateConvention:ICoordinateConvention {
+public readonly struct GltfCoordinateConvention:ICoordinateConvention{
     public static CoordinateHandedness Handedness=>CoordinateHandedness.RightHanded;
 
     public static XyzVector ToXyz(in RufVector Value)=>new(Value.R,Value.U,-Value.F);

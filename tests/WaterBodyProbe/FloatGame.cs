@@ -9,18 +9,18 @@ using AIGameEngine.Runtime.Windows;
 namespace WaterBodyProbe;
 /// <summary>水を調べる入口を、試験から使えるようにする。</summary>
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct ProbeWaters:IWorldSystem {
+internal struct ProbeWaters:IWorldSystem{
     internal static Waters?Current;
     public void Update(Waters Waters,ref State State)=>Current=Waters;
 }
 /// <summary>部品を置いただけのゲームで、水が物を浮かせ、流すかを測る。</summary>
-internal static class FloatGame {
+internal static class FloatGame{
     private static readonly string EventHash=new('0',64);
     private static readonly LogicalScalar Half=LogicalScalar.FromRatio(1,2);
     private static readonly LogicalScalar Tenth=LogicalScalar.FromRatio(1,10);
     /// <summary>0.6f×0.4f×1.0f m、120 kg の箱。水に 0.2f m 沈んで釣り合う。</summary>
     private static readonly Collider Crate=Session.Box(Tenth*3,Tenth*2,Half);
-    private static Transform At(Logical.Vector3 Place)=>new(){ Position=Place };
+    private static Transform At(Logical.Vector3 Place)=>new(){Position=Place};
     internal static void Run(SortedDictionary<string,object>Measures){
         Sample(Measures);
         Turned(Measures);
@@ -34,18 +34,18 @@ internal static class FloatGame {
     /// <summary>場所を渡すと、その真下にある床の水を答える。</summary>
     private static void Sample(SortedDictionary<string,object>Measures){
         using Session Session=new();
-        var Low=Session.Water(At(new(0,1,0)),new(){ StartsWithWater=true,StartLevel=Half,Density=LogicalScalar.FromRatio(3,2),Drag=3 });
-        var High=Session.Water(At(new(0,10,0)),new(){ StartsWithWater=true,StartLevel=1 });
+        var Low=Session.Water(At(new(0,1,0)),new(){StartsWithWater=true,StartLevel=Half,Density=LogicalScalar.FromRatio(3,2),Drag=3});
+        var High=Session.Water(At(new(0,10,0)),new(){StartsWithWater=true,StartLevel=1});
         Session.Water(At(new(40,0,0)),new());
-        var Pond=Session.Surface(At(new(80,2,0)),new(){ Depth=1 });
+        var Pond=Session.Surface(At(new(80,2,0)),new(){Depth=1});
         // 流れる水と同じ高さに重ねた、平らな水面。
-        Session.Surface(At(new(0,LogicalScalar.FromRatio(3,2),0)),new(){ Width=30,Length=4 });
+        Session.Surface(At(new(0,LogicalScalar.FromRatio(3,2),0)),new(){Width=30,Length=4});
         Session.Step(2);
         List<string>Wrong=[];
         void Same(string Name,Logical.Vector3 Place,WaterSample?Expected){
             WaterSample?Actual=null;
-            if(ProbeWaters.Current!.TrySample(Place,out var Found)){ Actual=Found; }
-            if(Actual!=Expected){ Wrong.Add(Name); }
+            if(ProbeWaters.Current!.TrySample(Place,out var Found)){Actual=Found;}
+            if(Actual!=Expected){Wrong.Add(Name);}
         }
         var Pool=new WaterSample(Low,LogicalScalar.FromRatio(3,2),Half,default,LogicalScalar.FromRatio(3,2),3);
         Same("under",new(1,LogicalScalar.FromRatio(6,5),1),Pool);
@@ -66,9 +66,9 @@ internal static class FloatGame {
         using Session Session=new();
         var Turn=WaterBodyProbe.Session.Turn(Logical.Vector3.UnitU,MathF.PI/2);
         var Place=new Logical.Vector3(3,0,-2);
-        Session.Water(new Transform { Position=Place,Rotation=Turn },new(){ Width=16,Length=4,RightEdge=WaterFlowEdge.Open });
+        Session.Water(new Transform{Position=Place,Rotation=Turn},new(){Width=16,Length=4,RightEdge=WaterFlowEdge.Open});
         Turn.TryRotate(new(-7,1,1),out var Tap);
-        Session.Source(Place+Tap,new(){ Rate=1,Radius=1 });
+        Session.Source(Place+Tap,new(){Rate=1,Radius=1});
         Session.Step(600);
         Turn.TryRotate(Logical.Vector3.UnitR,out var Along);
         Turn.TryRotate(new(4,1,0),out var Down);
@@ -82,13 +82,13 @@ internal static class FloatGame {
         var Overlap=0.0f;
         float Sink(bool Flow,bool Surface,int Scale,Collider Shape,LogicalScalar Bottom,LogicalScalar Mass,LogicalScalar Density,float Expected){
             using Session Session=new();
-            if(Flow){ Session.Water(At(new(0,-3,0)),new(){ Width=8,Length=8,MaximumDepth=3,StartsWithWater=true,StartLevel=3,Density=Density }); }
-            if(Surface){ Session.Surface(At(default),new(){ Width=8,Length=8,Density=Density }); }
-            var Body=Session.Body(new Transform { Position=new(LogicalScalar.FromRatio(3,10),Half,LogicalScalar.FromRatio(-7,10)),Scale=new(Scale,Scale,Scale) },Shape,Mass);
+            if(Flow){Session.Water(At(new(0,-3,0)),new(){Width=8,Length=8,MaximumDepth=3,StartsWithWater=true,StartLevel=3,Density=Density});}
+            if(Surface){Session.Surface(At(default),new(){Width=8,Length=8,Density=Density});}
+            var Body=Session.Body(new Transform{Position=new(LogicalScalar.FromRatio(3,10),Half,LogicalScalar.FromRatio(-7,10)),Scale=new(Scale,Scale,Scale)},Shape,Mass);
             // 落ちた箱が立てた波が、静まるまで待つ。
             Session.Step(60*60);
             // 箱が押しのけた分だけ水面が上がるので、離れた所の、そのときの水面から測る。
-            if(!ProbeWaters.Current!.TrySample(new(3,1,3),out var Here)){ return Worst=float.PositiveInfinity; }
+            if(!ProbeWaters.Current!.TrySample(new(3,1,3),out var Here)){return Worst=float.PositiveInfinity;}
             var Error=MathF.Abs(WaterBodyProbe.Session.Number(Here.Level-Session.Read(Body).Position.U-Bottom*Scale)/Expected-1)*100;
             Worst=MathF.Max(Worst,Error);
             return Error;
@@ -113,7 +113,7 @@ internal static class FloatGame {
         Session.Step(60*15,()=>{
             var State=Session.Read(Body);
             Distance=WaterBodyProbe.Session.Number(State.Position.R)-Start;
-            if(Distance>18||!ProbeWaters.Current!.TrySample(State.Position,out var Here)){ return; }
+            if(Distance>18||!ProbeWaters.Current!.TrySample(State.Position,out var Here)){return;}
             var Flow=WaterBodyProbe.Session.Number(Here.Flow.R);
             var Speed=WaterBodyProbe.Session.Number(State.Velocity.Linear.R);
             // これまでに箱が通った水の、一番速い流れと比べる。
@@ -128,10 +128,10 @@ internal static class FloatGame {
     }
     /// <summary>長さ 32 m の水路。左から水が出て、右の開いた辺から出ていく。10 秒流してから、上流に箱を置く。</summary>
     private static Entity Stream(Session Session,Logical.Vector3 Origin,out Entity Water){
-        Water=Session.Water(At(Origin),new(){ Width=32,Length=4,RightEdge=WaterFlowEdge.Open,StartsWithWater=true,StartLevel=Half });
-        Session.Source(Origin+new Logical.Vector3(-15,1,0),new(){ Rate=3,Radius=1 });
+        Water=Session.Water(At(Origin),new(){Width=32,Length=4,RightEdge=WaterFlowEdge.Open,StartsWithWater=true,StartLevel=Half});
+        Session.Source(Origin+new Logical.Vector3(-15,1,0),new(){Rate=3,Radius=1});
         Session.Step(600);
-        var Body=Session.Body(new Transform { Position=Origin+new Logical.Vector3(-12,Half,Tenth),Rotation=WaterBodyProbe.Session.Turn(Logical.Vector3.UnitU,0.3f) },Crate,120);
+        var Body=Session.Body(new Transform{Position=Origin+new Logical.Vector3(-12,Half,Tenth),Rotation=WaterBodyProbe.Session.Turn(Logical.Vector3.UnitU,0.3f)},Crate,120);
         // 物理への登録は、次のティックで済む。
         Session.Step(1);
         return Body;
@@ -139,8 +139,8 @@ internal static class FloatGame {
     /// <summary>浮いて眠った箱は、水が引くか増えると起きる。変わらなければ眠ったままになる。</summary>
     private static void Wake(SortedDictionary<string,object>Measures){
         using Session Session=new();
-        Session.Water(At(default),new(){ StartsWithWater=true,StartLevel=1,Width=8,Length=8 });
-        var Tap=Session.Source(new(3,1,3),new(){ Rate=0 });
+        Session.Water(At(default),new(){StartsWithWater=true,StartLevel=1,Width=8,Length=8});
+        var Tap=Session.Source(new(3,1,3),new(){Rate=0});
         var Body=Session.Body(At(new(0,1,0)),Crate,120);
         // 物理への登録は、次のティックで済む。
         Session.Step(1);
@@ -153,20 +153,20 @@ internal static class FloatGame {
         var Before=Session.Read(Body).Position.U;
         var Slept=0;
         Session.Step(300,()=>{
-            if(Session.Read(Body).IsSleeping){ Slept++; }
+            if(Session.Read(Body).IsSleeping){Slept++;}
         });
         Measures["staysAsleepTicks"]=Slept;
-        Session.World.TrySetComponent(Tap,new WaterSource { Rate=4,Radius=1 });
+        Session.World.TrySetComponent(Tap,new WaterSource{Rate=4,Radius=1});
         Session.Step(60*4);
         // 64 m² に 16 m³ 足すと、水面は 0.25 m 上がる。
-        Session.World.TrySetComponent(Tap,new WaterSource { Rate=0 });
+        Session.World.TrySetComponent(Tap,new WaterSource{Rate=0});
         // 足した水は、器の中を長く行き来する。行き来 1 回は 2L/√(gH) で約 4.6 秒なので、10 回分の平均を取る。
         const int Waves=2742;
         var Height=0.0f;
         Session.Step(60*10);
         Session.Step(Waves,()=>Height+=WaterBodyProbe.Session.Number(Session.Read(Body).Position.U-Before)/Waves);
         Measures["raisedErrorMetres"]=MathF.Abs(Height-0.25f);
-        Session.World.TrySetComponent(Tap,new WaterSource { Rate=-8,Radius=12 });
+        Session.World.TrySetComponent(Tap,new WaterSource{Rate=-8,Radius=12});
         Session.Step(60*12);
         // 底には当たりが無いので、水が引くと落ちていく。
         Measures["fallsWhenDrained"]=Session.Read(Body).Position.U<LogicalScalar.FromInt64(-1);
@@ -176,7 +176,7 @@ internal static class FloatGame {
         var Floating=Pond.Body(At(default),Crate,120);
         Pond.Step(60*30);
         Measures["pondSleeps"]=Pond.Read(Floating).IsSleeping;
-        Pond.World.TrySetComponent(Surface,new Transform { Position=new(100,0,0) });
+        Pond.World.TrySetComponent(Surface,new Transform{Position=new(100,0,0)});
         Pond.Step(120);
         Measures["pondFallsWhenMoved"]=Pond.Read(Floating).Position.U<LogicalScalar.FromInt64(-1);
     }
@@ -185,7 +185,7 @@ internal static class FloatGame {
         using Session Session=new();
         var Body=Stream(Session,default,out var Water);
         WorldCellId Cell=new(StableId.New());
-        foreach(var Entity in Session.All){ Session.World.AttachToCell(Cell,new PersistentEntityId(StableId.New()),Entity); }
+        foreach(var Entity in Session.All){Session.World.AttachToCell(Cell,new PersistentEntityId(StableId.New()),Entity);}
         Session.Step(90);
         var Saved=Session.World.CaptureSnapshot(1,EventHash);
         List<string>Expected=[];
@@ -194,7 +194,7 @@ internal static class FloatGame {
         Measures["restored"]=Result.Succeeded;
         var (Different,Index)=(0,0);
         Session.Step(120,()=>{
-            if(Session.WaterDigest(Water)+Session.BodyText(Body)!=Expected[Index++]){ Different++; }
+            if(Session.WaterDigest(Water)+Session.BodyText(Body)!=Expected[Index++]){Different++;}
         });
         Measures["resumeDifferentTicks"]=Different;
         Measures["resumeDistinctTicks"]=Expected.Distinct().Count();
@@ -213,7 +213,7 @@ internal static class FloatGame {
             var Text=new StringBuilder();
             Session.Step(180,()=>{
                 Text.Append(Session.BodyText(Body,Origin));
-                foreach(var Other in Others){ Text.Append(Session.BodyText(Other,Origin)); }
+                foreach(var Other in Others){Text.Append(Session.BodyText(Other,Origin));}
             });
             Text.Append(Session.WaterDigest(Water));
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Text.ToString())));
@@ -244,7 +244,7 @@ internal static class FloatGame {
         Measures["cacheLoaded"]=Again.Host.Physics.Active.TryLoadCache(Stored,Identity,false,out _);
         var (Different,Index)=(0,0);
         Again.Step(Ticks,()=>{
-            if(Again.WaterDigest(Same)+Again.BodyText(Copy)!=Expected[Index++]){ Different++; }
+            if(Again.WaterDigest(Same)+Again.BodyText(Copy)!=Expected[Index++]){Different++;}
         });
         Measures["cacheDifferentTicks"]=Different;
         Measures["cachePlaying"]=Again.Host.Physics.Active.CacheState==PhysicsCachePlaybackState.Playing;

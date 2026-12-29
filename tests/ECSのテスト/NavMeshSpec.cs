@@ -2,7 +2,7 @@ using AIGameEngine.Navigation;
 using AIGameEngine.Numerics;
 using Xunit;
 namespace NavMeshTests;
-public sealed class NavMesh {
+public sealed class NavMesh{
     private static Logical.Vector3 At(int R,int U,int F)=>new(LogicalScalar.FromInt64(R),LogicalScalar.FromInt64(U),LogicalScalar.FromInt64(F));
     private static AIGameEngine.Navigation.NavMesh Make(NavPolygon[]Polygons,NavPortal[]Portals){
         var One=LogicalScalar.FromInt64(1);

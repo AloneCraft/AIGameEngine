@@ -6,8 +6,8 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace AIGameEngine.CodeAnalysis;
 
-internal static partial class GameSystemParallelAnalyzer {
-    private sealed class Walker(Facts Facts,Visit Visit,CancellationToken Cancellation) {
+internal static partial class GameSystemParallelAnalyzer{
+    private sealed class Walker(Facts Facts,Visit Visit,CancellationToken Cancellation){
         private readonly List<Visit>Calls=[];
         private readonly List<string>Lookups=[];
         private SerialReason?Reason;
@@ -15,7 +15,7 @@ internal static partial class GameSystemParallelAnalyzer {
 
         internal Result Run(){
             this.CheckMethod(Visit.Method);
-            if(this.Reason is not null){ return new(this.Reason,[],[]); }
+            if(this.Reason is not null){return new(this.Reason,[],[]);}
             return new(null,[..this.Calls],[..this.Lookups]);
         }
 
@@ -37,16 +37,16 @@ internal static partial class GameSystemParallelAnalyzer {
             }
             // 暗黙のメンバーと自動プロパティには本体がない。書くのは this だけである。
             if(Method.MethodKind is MethodKind.PropertyGet or MethodKind.PropertySet&&IsAutoAccessor(Method)){
-                if(Method.MethodKind==MethodKind.PropertySet&&!Visit.OwnsThis){ this.Fail($"it writes to '{Method.AssociatedSymbol!.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)}', which other rows can reach",WriteFix); }
+                if(Method.MethodKind==MethodKind.PropertySet&&!Visit.OwnsThis){this.Fail($"it writes to '{Method.AssociatedSymbol!.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)}', which other rows can reach",WriteFix);}
                 return;
             }
             if(Method.IsImplicitlyDeclared&&Method.MethodKind!=MethodKind.Constructor){
-                if(!IsPlainValue(Method.ContainingType)){ this.FailCall(Method); }
+                if(!IsPlainValue(Method.ContainingType)){this.FailCall(Method);}
                 return;
             }
             if(Method.MethodKind==MethodKind.Constructor){
                 this.CheckInitializers(Method.ContainingType);
-                if(Method.IsImplicitlyDeclared||Method.DeclaringSyntaxReferences.Any(static Reference=>Reference.GetSyntax() is TypeDeclarationSyntax)){ return; }
+                if(Method.IsImplicitlyDeclared||Method.DeclaringSyntaxReferences.Any(static Reference=>Reference.GetSyntax() is TypeDeclarationSyntax)){return;}
             }
             var Body=Method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(Cancellation);
             var Operation=Body is null?null:Facts.Model(Body.SyntaxTree).GetOperation(Body,Cancellation);
@@ -59,25 +59,25 @@ internal static partial class GameSystemParallelAnalyzer {
 
         private void CheckInitializers(INamedTypeSymbol Type){
             foreach(var Member in Type.GetMembers()){
-                if(Member.IsStatic||Member is not (IFieldSymbol or IPropertySymbol)){ continue; }
+                if(Member.IsStatic||Member is not (IFieldSymbol or IPropertySymbol)){continue;}
                 foreach(var Reference in Member.DeclaringSyntaxReferences){
                     var Initializer=Reference.GetSyntax(Cancellation) switch{
                         VariableDeclaratorSyntax Field=>Field.Initializer,
                         PropertyDeclarationSyntax Property=>Property.Initializer,
                         _=>null,
                     };
-                    if(Initializer is not null){ this.Check(Facts.Model(Initializer.SyntaxTree).GetOperation(Initializer,Cancellation)); }
+                    if(Initializer is not null){this.Check(Facts.Model(Initializer.SyntaxTree).GetOperation(Initializer,Cancellation));}
                 }
             }
         }
 
         private void CheckAll(IOperation Operation){
-            foreach(var Child in Operation.ChildOperations){ this.Check(Child); }
+            foreach(var Child in Operation.ChildOperations){this.Check(Child);}
         }
 
         /// <summary>読み取りとして調べる。書き込む場所は <see cref="CheckTarget"/> で調べる。</summary>
         private void Check(IOperation?Operation){
-            if(Operation is null||this.Reason is not null){ return; }
+            if(Operation is null||this.Reason is not null){return;}
             Cancellation.ThrowIfCancellationRequested();
             if(ReachesWorld(Operation.Type)){
                 this.Fail($"it uses '{Snippet(Operation)}', which reaches the whole World",WorldFix);
@@ -88,7 +88,7 @@ internal static partial class GameSystemParallelAnalyzer {
                 return;
             }
             switch(Operation){
-                case IInvocationOperation { Instance:{ }World }Call when IsEntitiesType(World.Type,"World"):
+                case IInvocationOperation{Instance:{}World}Call when IsEntitiesType(World.Type,"World"):
                     this.CheckWorldCall(Call,World);
                     break;
                 case IInvocationOperation Call:
@@ -97,23 +97,23 @@ internal static partial class GameSystemParallelAnalyzer {
                     this.CheckArguments(Call.Arguments);
                     break;
                 // State と Entity の値を取り出すだけなら、どの行からも同じ値が見える。
-                case IPropertyReferenceOperation { Instance:{ }Source } when IsEntitiesType(Source.Type,"State")||IsEntitiesType(Source.Type,"Entity"):
+                case IPropertyReferenceOperation{Instance:{}Source} when IsEntitiesType(Source.Type,"State")||IsEntitiesType(Source.Type,"Entity"):
                     this.CheckReader(Source);
                     break;
                 case IPropertyReferenceOperation Property:
-                    if(Property.Property.GetMethod is { }Getter){ this.CheckCall(Getter,Property.Instance,Property); }
-                    else{ this.FailUnknown(Property); }
+                    if(Property.Property.GetMethod is {}Getter){this.CheckCall(Getter,Property.Instance,Property);}
+                    else{this.FailUnknown(Property);}
                     this.CheckReceiver(Property.Instance);
                     this.CheckArguments(Property.Arguments);
                     break;
                 case IObjectCreationOperation Creation:
-                    if(!this.InThrow){ this.CheckCreation(Creation); }
+                    if(!this.InThrow){this.CheckCreation(Creation);}
                     this.CheckArguments(Creation.Arguments);
                     this.Check(Creation.Initializer);
                     break;
                 case ISimpleAssignmentOperation Assignment:
                     if(Assignment.IsRef){
-                        if(!this.Owns(Assignment.Value)){ this.FailWrite(Assignment.Value); }
+                        if(!this.Owns(Assignment.Value)){this.FailWrite(Assignment.Value);}
                         this.CheckAll(Assignment);
                         break;
                     }
@@ -138,25 +138,25 @@ internal static partial class GameSystemParallelAnalyzer {
                     break;
                 case IDeconstructionAssignmentOperation Deconstruction:
                     // 組以外の分解は、見えない Deconstruct を呼ぶ。
-                    if(Deconstruction.Value.Type is not INamedTypeSymbol { IsTupleType:true }&&Unwrap(Deconstruction.Value) is not ITupleOperation){ this.FailUnknown(Deconstruction); }
+                    if(Deconstruction.Value.Type is not INamedTypeSymbol{IsTupleType:true}&&Unwrap(Deconstruction.Value) is not ITupleOperation){this.FailUnknown(Deconstruction);}
                     this.CheckTarget(Deconstruction.Target,Reads:false);
                     this.Check(Deconstruction.Value);
                     break;
                 case IVariableDeclaratorOperation Declarator:
                     if(Declarator.Symbol.RefKind==RefKind.Ref){
                         var Source=Declarator.Initializer?.Value??(Declarator.Parent as IVariableDeclarationOperation)?.Initializer?.Value;
-                        if(Source is null||!this.Owns(Source)){ this.FailWrite(Source??Declarator); }
+                        if(Source is null||!this.Owns(Source)){this.FailWrite(Source??Declarator);}
                     }
                     this.CheckAll(Declarator);
                     break;
                 case IForEachLoopOperation Loop:
-                    if(!IsPlainCollection(Unwrap(Loop.Collection).Type)||Loop.Locals.Any(static Local=>Local.RefKind==RefKind.Ref)||this.HidesCalls(Loop)){ this.FailUnknown(Loop.Collection); }
+                    if(!IsPlainCollection(Unwrap(Loop.Collection).Type)||Loop.Locals.Any(static Local=>Local.RefKind==RefKind.Ref)||this.HidesCalls(Loop)){this.FailUnknown(Loop.Collection);}
                     this.Check(Loop.Collection);
                     this.Check(Loop.LoopControlVariable);
                     this.Check(Loop.Body);
                     break;
                 case IFieldReferenceOperation Field:
-                    if(Field.Field.IsStatic&&Field.Field.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ToDisplayString()=="System.ThreadStaticAttribute")){ this.FailUnknown(Field); }
+                    if(Field.Field.IsStatic&&Field.Field.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ToDisplayString()=="System.ThreadStaticAttribute")){this.FailUnknown(Field);}
                     this.CheckReceiver(Field.Instance);
                     break;
                 case IBinaryOperation Binary:
@@ -173,15 +173,15 @@ internal static partial class GameSystemParallelAnalyzer {
                     this.CheckAll(Conversion);
                     break;
                 case ITupleBinaryOperation Tuple:
-                    if(!IsPlainValue(Tuple.LeftOperand.Type)||!IsPlainValue(Tuple.RightOperand.Type)){ this.FailUnknown(Tuple); }
+                    if(!IsPlainValue(Tuple.LeftOperand.Type)||!IsPlainValue(Tuple.RightOperand.Type)){this.FailUnknown(Tuple);}
                     this.CheckAll(Tuple);
                     break;
                 case IWithOperation With:
-                    if(With.Type?.IsValueType!=true){ this.FailUnknown(With); }
+                    if(With.Type?.IsValueType!=true){this.FailUnknown(With);}
                     this.CheckAll(With);
                     break;
                 case IRecursivePatternOperation Pattern:
-                    if(Pattern.DeconstructSymbol is IMethodSymbol){ this.FailUnknown(Pattern); }
+                    if(Pattern.DeconstructSymbol is IMethodSymbol){this.FailUnknown(Pattern);}
                     this.CheckAll(Pattern);
                     break;
                 case IThrowOperation Throw:
@@ -192,11 +192,11 @@ internal static partial class GameSystemParallelAnalyzer {
                     this.InThrow=Outer;
                     break;
                 case IInterpolatedStringOperation or IInterpolatedStringTextOperation or IInterpolationOperation or IInterpolatedStringHandlerCreationOperation:
-                    if(!this.InThrow){ this.Fail($"it formats text in '{Snippet(Operation)}', which depends on the thread's culture","Format text in a separate system"); }
+                    if(!this.InThrow){this.Fail($"it formats text in '{Snippet(Operation)}', which depends on the thread's culture","Format text in a separate system");}
                     this.CheckAll(Operation);
                     break;
                 case IReturnOperation Return:
-                    if(Return.Kind is OperationKind.YieldReturn or OperationKind.YieldBreak){ this.FailUnknown(Return); }
+                    if(Return.Kind is OperationKind.YieldReturn or OperationKind.YieldBreak){this.FailUnknown(Return);}
                     this.CheckAll(Return);
                     break;
                 case IArgumentOperation Argument:
@@ -225,7 +225,7 @@ internal static partial class GameSystemParallelAnalyzer {
             switch(Call.TargetMethod.Name){
                 case "IsAlive":
                     break;
-                case "TryGetComponent" when Call.TargetMethod.Parameters.Length==2&&Call.TargetMethod.Parameters[1].Type is INamedTypeSymbol { TypeKind:TypeKind.Struct }Component:
+                case "TryGetComponent" when Call.TargetMethod.Parameters.Length==2&&Call.TargetMethod.Parameters[1].Type is INamedTypeSymbol{TypeKind:TypeKind.Struct}Component:
                     this.Lookups.Add(Component.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
                     break;
                 default:
@@ -239,9 +239,9 @@ internal static partial class GameSystemParallelAnalyzer {
         private void CheckReader(IOperation Operation){
             Operation=Unwrap(Operation);
             switch(Operation){
-                case IParameterReferenceOperation { Parameter.RefKind:RefKind.None or RefKind.In }Parameter when !this.IsCaptured(Parameter.Parameter):
+                case IParameterReferenceOperation{Parameter.RefKind:RefKind.None or RefKind.In}Parameter when!this.IsCaptured(Parameter.Parameter):
                     return;
-                case IPropertyReferenceOperation { Property.Name:"World",Instance:{ }Source } when IsEntitiesType(Source.Type,"State")||IsEntitiesType(Source.Type,"Entity"):
+                case IPropertyReferenceOperation{Property.Name:"World",Instance:{}Source} when IsEntitiesType(Source.Type,"State")||IsEntitiesType(Source.Type,"Entity"):
                     this.CheckReader(Source);
                     return;
                 default:
@@ -258,7 +258,7 @@ internal static partial class GameSystemParallelAnalyzer {
         private void CheckReceiver(IOperation?Instance)=>this.Check(Instance);
 
         private void CheckArguments(ImmutableArray<IArgumentOperation>Arguments){
-            foreach(var Argument in Arguments){ this.CheckArgument(Argument); }
+            foreach(var Argument in Arguments){this.CheckArgument(Argument);}
         }
 
         private void CheckArgument(IArgumentOperation Argument){
@@ -281,19 +281,19 @@ internal static partial class GameSystemParallelAnalyzer {
 
         /// <summary>書き込む場所として調べる。</summary>
         private void CheckTarget(IOperation Target,bool Reads){
-            if(this.Reason is not null){ return; }
+            if(this.Reason is not null){return;}
             Target=Unwrap(Target);
             switch(Target){
                 case IPropertyReferenceOperation Property when Property.Property.RefKind==RefKind.None:
-                    if(Property.Property.SetMethod is { }Setter){ this.CheckCall(Setter,Property.Instance,Property); }
+                    if(Property.Property.SetMethod is {}Setter){this.CheckCall(Setter,Property.Instance,Property);}
                     // 取得だけの自動プロパティへ書けるのはコンストラクターだけで、書く先は this である。
-                    else if(!Visit.OwnsThis){ this.FailWrite(Property); }
-                    if(Reads&&Property.Property.GetMethod is { }Getter){ this.CheckCall(Getter,Property.Instance,Property); }
+                    else if(!Visit.OwnsThis){this.FailWrite(Property);}
+                    if(Reads&&Property.Property.GetMethod is {}Getter){this.CheckCall(Getter,Property.Instance,Property);}
                     this.CheckReceiver(Property.Instance);
                     this.CheckArguments(Property.Arguments);
                     return;
                 case ITupleOperation Tuple:
-                    foreach(var Element in Tuple.Elements){ this.CheckTarget(Element,Reads); }
+                    foreach(var Element in Tuple.Elements){this.CheckTarget(Element,Reads);}
                     return;
                 case IDeclarationExpressionOperation Declaration:
                     this.CheckTarget(Declaration.Expression,Reads);
@@ -316,15 +316,15 @@ internal static partial class GameSystemParallelAnalyzer {
                     return !Local.Local.IsStatic&&Local.Local.RefKind is RefKind.None or RefKind.Ref;
                 case IParameterReferenceOperation Parameter:
                     // 主コンストラクターの引数を本体から使うと、フィールドと同じになる。
-                    if(IsCaptured(Parameter.Parameter)){ return Visit.OwnsThis; }
+                    if(this.IsCaptured(Parameter.Parameter)){return Visit.OwnsThis;}
                     return Parameter.Parameter.RefKind is RefKind.None or RefKind.Ref or RefKind.Out;
                 case IInstanceReferenceOperation Instance:
                     return Instance.Type?.IsValueType==true&&(Instance.ReferenceKind==InstanceReferenceKind.ImplicitReceiver||Visit.OwnsThis);
                 case IFieldReferenceOperation Field:
-                    return !Field.Field.IsStatic&&Field.Field.RefKind==RefKind.None&&Field.Instance is { Type.IsValueType:true }&&this.Owns(Field.Instance);
+                    return !Field.Field.IsStatic&&Field.Field.RefKind==RefKind.None&&Field.Instance is {Type.IsValueType:true}&&this.Owns(Field.Instance);
                 case IInlineArrayAccessOperation Element:
                     return this.Owns(Element.Instance);
-                case IConditionalOperation { IsRef:true,WhenFalse:{ }Otherwise }Conditional:
+                case IConditionalOperation{IsRef:true,WhenFalse:{}Otherwise}Conditional:
                     return this.Owns(Conditional.WhenTrue)&&this.Owns(Otherwise);
                 case IDeclarationExpressionOperation Declaration:
                     return this.Owns(Declaration.Expression);
@@ -334,7 +334,7 @@ internal static partial class GameSystemParallelAnalyzer {
         }
 
         private bool IsCaptured(IParameterSymbol Parameter)=>
-            Parameter.ContainingSymbol is IMethodSymbol { MethodKind:MethodKind.Constructor }Owner&&!SymbolEqualityComparer.Default.Equals(Owner,Visit.Method)
+            Parameter.ContainingSymbol is IMethodSymbol{MethodKind:MethodKind.Constructor}Owner&&!SymbolEqualityComparer.Default.Equals(Owner,Visit.Method)
             &&Visit.Method.MethodKind!=MethodKind.Constructor;
 
         /// <summary>呼び出しの前に写しが作られる値か。写しなら、呼び出し先が this に書いても、ほかへは届かない。</summary>
@@ -343,7 +343,7 @@ internal static partial class GameSystemParallelAnalyzer {
             return Operation switch{
                 IParameterReferenceOperation Parameter=>Parameter.Parameter.RefKind is RefKind.In or RefKind.RefReadOnlyParameter,
                 ILocalReferenceOperation Local=>Local.Local.RefKind==RefKind.RefReadOnly,
-                IFieldReferenceOperation Field=>Field.Field.IsReadOnly||Field.Instance is { Type.IsValueType:true }&&IsCopy(Field.Instance),
+                IFieldReferenceOperation Field=>Field.Field.IsReadOnly||Field.Instance is {Type.IsValueType:true}&&IsCopy(Field.Instance),
                 IInvocationOperation Call=>Call.TargetMethod.RefKind==RefKind.None,
                 IPropertyReferenceOperation Property=>Property.Property.RefKind==RefKind.None,
                 IConditionalOperation Conditional=>!Conditional.IsRef,
@@ -354,12 +354,12 @@ internal static partial class GameSystemParallelAnalyzer {
         }
 
         private void CheckOperator(IMethodSymbol?Method,IOperation Operation){
-            if(Method is not null){ this.CheckCall(Method,null,Operation); }
+            if(Method is not null){this.CheckCall(Method,null,Operation);}
         }
 
         /// <summary>文字列へのつなぎ込みは、数値などを今の言語設定で文字にする。</summary>
         private void CheckText(IOperation Operation){
-            if(this.InThrow||Operation.Type?.SpecialType!=SpecialType.System_String){ return; }
+            if(this.InThrow||Operation.Type?.SpecialType!=SpecialType.System_String){return;}
             foreach(var Operand in Operation.ChildOperations){
                 if(Unwrap(Operand).Type?.SpecialType is not (SpecialType.System_String or SpecialType.System_Char)&&!Operand.ConstantValue.HasValue){
                     this.Fail($"it formats text in '{Snippet(Operation)}', which depends on the thread's culture","Format text in a separate system");
@@ -369,34 +369,34 @@ internal static partial class GameSystemParallelAnalyzer {
         }
 
         private void CheckCreation(IObjectCreationOperation Creation){
-            if(Creation.Type is not { }Type||Creation.Constructor is not { }Constructor){
+            if(Creation.Type is not {}Type||Creation.Constructor is not {}Constructor){
                 this.FailUnknown(Creation);
                 return;
             }
             // 引数のない値型の作成は、すべてを 0 にするだけである。
-            if(Type.IsValueType&&Constructor.IsImplicitlyDeclared&&Constructor.Parameters.Length==0&&Constructor.DeclaringSyntaxReferences.Length==0){ return; }
+            if(Type.IsValueType&&Constructor.IsImplicitlyDeclared&&Constructor.Parameters.Length==0&&Constructor.DeclaringSyntaxReferences.Length==0){return;}
             if(Type.IsValueType&&!IsEventWriter(Type)&&(IsPure(Constructor)||IsSource(Constructor))){
-                if(!IsPure(Constructor)){ this.Calls.Add(new(Constructor.OriginalDefinition,OwnsThis:true)); }
+                if(!IsPure(Constructor)){this.Calls.Add(new(Constructor.OriginalDefinition,OwnsThis:true));}
                 return;
             }
             this.FailUnknown(Creation);
         }
 
         private void CheckCall(IMethodSymbol Method,IOperation?Instance,IOperation Operation){
-            if(this.Reason is not null){ return; }
+            if(this.Reason is not null){return;}
             Method=Method.ReducedFrom??Method;
             var Type=Method.ContainingType;
             // 本体は、宣言した場所を通るときに一緒に調べる。
-            if(Method.MethodKind==MethodKind.LocalFunction){ return; }
+            if(Method.MethodKind==MethodKind.LocalFunction){return;}
             if(IsEventWriter(Type)){
                 // 生成されたループが渡した口だけは、行の順に並べ直せる。
-                if(Method.Name!="Send"||Instance is null||Unwrap(Instance) is not IParameterReferenceOperation){ this.FailUnknown(Operation); }
+                if(Method.Name!="Send"||Instance is null||Unwrap(Instance) is not IParameterReferenceOperation){this.FailUnknown(Operation);}
                 return;
             }
-            if(IsPure(Method)||IsExceptionHelper(Method)){ return; }
+            if(IsPure(Method)||IsExceptionHelper(Method)){return;}
             // Next は自分の State を書き換える。ローカル変数か自分の行の値、または呼び出しの前に作る写しだけを許す。
             if(Method.Name=="Next"&&IsEngineRandom(Type)){
-                if(!this.Owns(Instance!)&&!IsCopy(Instance!)){ this.FailWrite(Instance!); }
+                if(!this.Owns(Instance!)&&!IsCopy(Instance!)){this.FailWrite(Instance!);}
                 return;
             }
             if(Type.TypeKind is TypeKind.Interface or TypeKind.Delegate or TypeKind.TypeParameter
@@ -417,15 +417,15 @@ internal static partial class GameSystemParallelAnalyzer {
             while(true){
                 switch(Operation){
                     case IParenthesizedOperation Parenthesized:Operation=Parenthesized.Operand;break;
-                    case IConversionOperation { OperatorMethod:null,Conversion.IsIdentity:true }Conversion:Operation=Conversion.Operand;break;
+                    case IConversionOperation{OperatorMethod:null,Conversion.IsIdentity:true}Conversion:Operation=Conversion.Operand;break;
                     default:return Operation;
                 }
             }
         }
 
         private static bool IsAutoAccessor(IMethodSymbol Method){
-            if(Method.DeclaringSyntaxReferences.Length==0){ return true; }
-            return Method.DeclaringSyntaxReferences[0].GetSyntax() is AccessorDeclarationSyntax { Body:null,ExpressionBody:null };
+            if(Method.DeclaringSyntaxReferences.Length==0){return true;}
+            return Method.DeclaringSyntaxReferences[0].GetSyntax() is AccessorDeclarationSyntax{Body:null,ExpressionBody:null};
         }
     }
 }

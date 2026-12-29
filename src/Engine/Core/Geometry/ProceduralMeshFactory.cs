@@ -20,7 +20,7 @@ namespace AIGameEngine.Geometry;
 /// <see cref="UnityCoordinateConvention"/>は固定の恒等写像（R=X、U=Y、F=Z）なので、この変換は従来の直接的な
 /// <see cref="Vector3"/>実装とビット単位で一致し、出力値を変更しない。
 /// </summary>
-public static class ProceduralMeshFactory {
+public static class ProceduralMeshFactory{
     private const int DefaultSegments=24;
     private const int DefaultHemisphereRings=8;
     private const int DefaultMinorSegments=12;
@@ -45,7 +45,7 @@ public static class ProceduralMeshFactory {
 
         uint[]Indices=[0,1,2,0,2,3];
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[new(0f,1f),new(1f,1f),new(1f,0f),new(0f,0f)],Indices=Indices };
+        return new ProceduralMeshData{Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[new(0f,1f),new(1f,1f),new(1f,0f),new(0f,0f)],Indices=Indices};
     }
 
     /// <summary>原点を中心とする軸平行ボックス（24頂点、各面に1つの法線）。各軸の寸法は<paramref name="Size"/>。</summary>
@@ -100,7 +100,7 @@ public static class ProceduralMeshFactory {
             Indices[IndexBase+5]=(uint)(VertexBase+3);
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=Uvs,Indices=Indices };
+        return new ProceduralMeshData{Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=Uvs,Indices=Indices};
     }
 
     /// <summary>
@@ -158,7 +158,7 @@ public static class ProceduralMeshFactory {
             Indices.Add((uint)(LastRingStart+Lon+1));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
+        return new ProceduralMeshData{Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>原点を中心とする、Y軸に沿った軸平行の上下端付きシリンダー。</summary>
@@ -205,7 +205,7 @@ public static class ProceduralMeshFactory {
             Indices.Add((uint)(BottomRingStart+I));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
+        return new ProceduralMeshData{Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>原点を中心とする、Y軸に沿った軸平行の円錐。頂点は+height/2、蓋付きの円形底面は-height/2。</summary>
@@ -259,7 +259,7 @@ public static class ProceduralMeshFactory {
             Indices.Add((uint)(BaseRingStart+I));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
+        return new ProceduralMeshData{Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>XZ平面上で原点を中心とするトーラス。自己交差を防ぐため、<paramref name="MinorRadius"/>（管の半径）は<paramref name="MajorRadius"/>（リングの半径）より小さくする。</summary>
@@ -306,7 +306,7 @@ public static class ProceduralMeshFactory {
             AddQuadBand(Indices,I*RingStride,(I+1)*RingStride,MinorSegments);
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
+        return new ProceduralMeshData{Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>原点を中心とする平らな円盤。Y=0にあり、+Y方向を向く。</summary>
@@ -329,7 +329,7 @@ public static class ProceduralMeshFactory {
             Indices.Add((uint)(RingStart+I+1));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
+        return new ProceduralMeshData{Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>
@@ -393,7 +393,7 @@ public static class ProceduralMeshFactory {
             Indices.Add((uint)(LastBottomRing+Lon+1));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
+        return new ProceduralMeshData{Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>

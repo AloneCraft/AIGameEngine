@@ -9,7 +9,7 @@ namespace AIGameEngine.Entities;
 /// 古いハンドルが新しいSceneを指すABA問題を防ぐ。
 /// </para>
 /// </summary>
-public readonly record struct SceneInstance(int Slot,int Version) {
+public readonly record struct SceneInstance(int Slot,int Version){
     /// <summary>どのSceneにも属さないことを表す。<c>default(SceneInstance)</c>も同様に無効(世代は1から始まる)。</summary>
     public static SceneInstance None=>new(-1,0);
 

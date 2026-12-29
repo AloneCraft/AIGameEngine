@@ -10,13 +10,13 @@ using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Runtime.Browser;
 
 /// <summary>Browser セッション内で 1 ゲーム分のループを進める契約。ゲーム側の生成コードが実装して登録する。</summary>
-public interface IBrowserEngineLoop:IDisposable {
-    bool IsEnabled { get; }
+public interface IBrowserEngineLoop:IDisposable{
+    bool IsEnabled{get;}
     void Update(long ElapsedCounter,long CounterFrequency);
 }
 
 [SupportedOSPlatform("browser")]
-public static partial class BrowserGame {
+public static partial class BrowserGame{
     private static Func<EngineHost,IBrowserEngineLoop>?SessionLoopFactory;
     private static Assembly?ResourceAssembly;
     private static BrowserGameSession?Primary;
@@ -38,7 +38,7 @@ public static partial class BrowserGame {
     [JSExport]
     public static byte[] Frame(int Microseconds){
         var Frame=Primary?.Advance(Microseconds);
-        if(Frame==null){ return []; }
+        if(Frame==null){return [];}
         return BrowserFramePacket.Encode(Frame);
     }
     /// <summary>このフレームの、粒の計算の命令。<c>effects.js</c> が読む。</summary>
@@ -52,10 +52,10 @@ public static partial class BrowserGame {
     public static string EffectText(int Number)=>Primary?.EffectText(Number)??string.Empty;
     [JSExport]
     public static byte[] ExposureMetering(){
-        if(Primary?.Metering is not { } Metering){return [];}
+        if(Primary?.Metering is not {} Metering){return [];}
         var EqualChannels=0f;
-        if(Metering.MeterEqualChannels){ EqualChannels=1f; }
-        Span<float> Values=stackalloc float[9] {
+        if(Metering.MeterEqualChannels){EqualChannels=1f;}
+        Span<float> Values=stackalloc float[9]{
             Metering.Ev100,Metering.MaxEv100,Metering.SpeedUp,Metering.SpeedDown,Metering.Compensation,Metering.MeterStops,
             Metering.MeterFloor,Metering.MeterCeiling,EqualChannels
         };
@@ -63,8 +63,8 @@ public static partial class BrowserGame {
     }
     [JSExport]
     public static byte[] AmbientOcclusion(){
-        if(Primary?.Occlusion is not { } Occlusion){return [];}
-        Span<float> Values=stackalloc float[2] { Occlusion.Intensity,Occlusion.RadiusMeters };
+        if(Primary?.Occlusion is not {} Occlusion){return [];}
+        Span<float> Values=stackalloc float[2]{Occlusion.Intensity,Occlusion.RadiusMeters};
         return MemoryMarshal.AsBytes(Values).ToArray();
     }
     [JSExport]
@@ -102,7 +102,7 @@ public static partial class BrowserGame {
 }
 
 [SupportedOSPlatform("browser")]
-internal sealed class BrowserGameSession:IDisposable {
+internal sealed class BrowserGameSession:IDisposable{
     private readonly EngineHost Host=new();
     private readonly PortableVirtualShadowPages VirtualShadows=new();
     private readonly ArrayBufferWriter<float> ShadowPacket=new();
@@ -134,18 +134,18 @@ internal sealed class BrowserGameSession:IDisposable {
     internal byte[] Mesh(int Index)=>MemoryMarshal.AsBytes(this.Host.PortableScene.Mesh(Index).ToFlatVertices().AsSpan()).ToArray();
 
     internal byte[] Effects(float LensX,float LensY){
-        if(this.Host.PortableScene.Latest is not { } Frame){return [];}
+        if(this.Host.PortableScene.Latest is not {} Frame){return [];}
         return MemoryMarshal.AsBytes(this.EffectWriter.Write(Frame.Effects,Frame.EffectView(LensX,LensY)).Span).ToArray();
     }
     internal string EffectText(int Number)=>this.EffectWriter.TextOf(Number);
     internal byte[]?Screen(){
-        if(this.Host.PortableScene.Latest is not { } Frame){return null;}
+        if(this.Host.PortableScene.Latest is not {} Frame){return null;}
         return this.ScreenWriter.Write(Frame.ScreenLayers,Frame.Screen,new(Frame.Camera.PixelWidth,Frame.Camera.PixelHeight));
     }
 
     internal byte[] ShadowPages(int Width,int Height,float Aspect,float CoarseTexelMeters){
         var Frame=this.Host.PortableScene.Latest;
-        if(Frame?.ShadowBiasMeters is not { } Bias||Bias<0||!HasShadowCaster(Frame.Draws.Span)){
+        if(Frame?.ShadowBiasMeters is not {} Bias||Bias<0||!HasShadowCaster(Frame.Draws.Span)){
             this.VirtualShadows.Reset();
             return [];
         }
@@ -193,7 +193,7 @@ internal sealed class BrowserGameSession:IDisposable {
 
     private static bool HasShadowCaster(ReadOnlySpan<PortableDraw> Draws){
         for(var I=0;I<Draws.Length;I++){
-            if(Draws[I].CastsShadow){ return true; }
+            if(Draws[I].CastsShadow){return true;}
         }
         return false;
     }

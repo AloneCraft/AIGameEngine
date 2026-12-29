@@ -17,7 +17,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// ランタイム型へは完全修飾名の文字列としてのみ参照し、AIGameEngine.CodeAnalysisから
 /// AIGameEngine.Entitiesへのアセンブリ参照は発生させない(ADR-0001)。
 /// </summary>
-internal static class GameSystemAnalyzer {
+internal static class GameSystemAnalyzer{
     internal const string SystemInterfaceFullyQualifiedName="global::AIGameEngine.Entities.ISystem";
 
     /// <summary><c>Compilation.GetTypeByMetadataName</c>用(<c>global::</c>接頭辞を付けない)。</summary>
@@ -60,7 +60,7 @@ internal static class GameSystemAnalyzer {
         List<IMethodSymbol>Methods=[];
 
         foreach(var Member in SystemSymbol.GetMembers()){
-            if(Member is IMethodSymbol { MethodKind:MethodKind.Ordinary } Method
+            if(Member is IMethodSymbol{MethodKind:MethodKind.Ordinary} Method
                 &&(Method.Name==UpdateMethodName||Method.Name==SpawnMethodName||Method.Name==ShutdownMethodName)){
                 Methods.Add(Method);
             }
@@ -79,7 +79,7 @@ internal static class GameSystemAnalyzer {
         foreach(var Method in Methods){
             var Model=AnalyzeMethod(Method,Diagnostics,IsWorldSystem,Compilation,Cancellation);
 
-            if(Model is { } Value){
+            if(Model is {} Value){
                 MethodModels.Add(Value);
             }
         }
@@ -101,13 +101,13 @@ internal static class GameSystemAnalyzer {
             if(Attribute.AttributeClass?.ToDisplayString()=="AIGameEngine.Entities.ExecuteInEditorAttribute"){
                 ExecuteInEditor=true;
                 RealtimeInEditor=Attribute.NamedArguments.Any(static A=>A.Key=="Realtime"&&A.Value.Value is true);
-            } else if(Attribute.AttributeClass?.ToDisplayString()==ScheduledSystemAttributeMetadataName){
+            }else if(Attribute.AttributeClass?.ToDisplayString()==ScheduledSystemAttributeMetadataName){
                 IsScheduled=true;
-            } else if(Attribute.AttributeClass?.ToDisplayString()==RunsAfterAttributeMetadataName
+            }else if(Attribute.AttributeClass?.ToDisplayString()==RunsAfterAttributeMetadataName
                 &&Attribute.ConstructorArguments.Length==1
                 &&Attribute.ConstructorArguments[0].Value is INamedTypeSymbol Earlier){
                 RunsAfter.Add(Earlier.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
-            } else if(Attribute.AttributeClass?.ToDisplayString()==RunsBeforeAttributeMetadataName
+            }else if(Attribute.AttributeClass?.ToDisplayString()==RunsBeforeAttributeMetadataName
                 &&Attribute.ConstructorArguments.Length==1
                 &&Attribute.ConstructorArguments[0].Value is INamedTypeSymbol Later){
                 RunsBefore.Add(Later.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
@@ -122,7 +122,7 @@ internal static class GameSystemAnalyzer {
             :SystemSymbol.ContainingAssembly.GetTypeByMetadataName(WindowSystemMetadataName);
         if(ReadsInput&&WindowSystem is not null){
             var WindowFqn=WindowSystem.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            if(!RunsAfter.Contains(WindowFqn)){ RunsAfter.Add(WindowFqn); }
+            if(!RunsAfter.Contains(WindowFqn)){RunsAfter.Add(WindowFqn);}
         }
 
         var PhaseIsExplicit=false;
@@ -132,7 +132,7 @@ internal static class GameSystemAnalyzer {
                 &&Attribute.ConstructorArguments.Length==1){
                 PhaseIsExplicit=true;
                 object? Value=Attribute.ConstructorArguments[0].Value;
-                Phase=Value switch {
+                Phase=Value switch{
                     byte ByteValue=>ByteValue,
                     sbyte SignedByteValue=>SignedByteValue,
                     short ShortValue=>ShortValue,
@@ -178,13 +178,13 @@ internal static class GameSystemAnalyzer {
     /// どちらも使えない場合（抽象型、ジェネリック型、該当コンストラクターがない、またはゲームから見えない）はnull。
     /// </summary>
     private static GameSystemServiceSource?ServiceSourceOf(INamedTypeSymbol Type,IAssemblySymbol GameAssembly){
-        if(Type.IsAbstract||Type.IsGenericType){ return null; }
+        if(Type.IsAbstract||Type.IsGenericType){return null;}
         var SameAssembly=SymbolEqualityComparer.Default.Equals(Type.ContainingAssembly,GameAssembly);
         GameSystemServiceSource?Source=null;
         foreach(IMethodSymbol Constructor in Type.InstanceConstructors){
-            if(!(Constructor.DeclaredAccessibility==Accessibility.Public||SameAssembly&&Constructor.DeclaredAccessibility==Accessibility.Internal)){ continue; }
-            if(Constructor.Parameters.Length==0){ return GameSystemServiceSource.Parameterless; }
-            if(Constructor.Parameters.Length==1&&Constructor.Parameters[0].Type.ToDisplayString()==EngineHostMetadataName){ Source=GameSystemServiceSource.TakesHost; }
+            if(!(Constructor.DeclaredAccessibility==Accessibility.Public||SameAssembly&&Constructor.DeclaredAccessibility==Accessibility.Internal)){continue;}
+            if(Constructor.Parameters.Length==0){return GameSystemServiceSource.Parameterless;}
+            if(Constructor.Parameters.Length==1&&Constructor.Parameters[0].Type.ToDisplayString()==EngineHostMetadataName){Source=GameSystemServiceSource.TakesHost;}
         }
         return Source;
     }
@@ -221,12 +221,12 @@ internal static class GameSystemAnalyzer {
                 Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.SpawnMethodMustReturnVoid,MethodLocation,Method.Name,Method.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
                 IsValid=false;
             }
-        } else if(IsShutdown){
+        }else if(IsShutdown){
             if(!Method.ReturnsVoid){
                 Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.ShutdownMethodMustReturnVoid,MethodLocation,Method.Name,Method.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
                 IsValid=false;
             }
-        } else if(!Method.ReturnsVoid&&Method.ReturnType.SpecialType!=SpecialType.System_Boolean){
+        }else if(!Method.ReturnsVoid&&Method.ReturnType.SpecialType!=SpecialType.System_Boolean){
             Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.UpdateMethodMustReturnBool,MethodLocation,Method.Name,Method.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
             IsValid=false;
         }
@@ -243,7 +243,7 @@ internal static class GameSystemAnalyzer {
                 if(IsSpawn){
                     Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.SpawnMethodMustNotDeclareEntityOrState,MethodLocation,Method.Name));
                     IsValid=false;
-                } else {
+                }else{
                     if(First.RefKind!=RefKind.None){
                         Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.LeadingEntityParameterMustBeByValueFirst,MethodLocation,Method.Name));
                         IsValid=false;
@@ -266,7 +266,7 @@ internal static class GameSystemAnalyzer {
                 IsValid=false;
                 ScanEndExclusive=Parameters.Length-1;
             }
-        } else if(HasTrailingState){
+        }else if(HasTrailingState){
             // ADR-0077：末尾の`State`は省略できる。ワールドやフレーム時間が不要なシステムは引数から省き、
             // ループからも何も渡さない。
             ScanEndExclusive=Parameters.Length-1;
@@ -298,7 +298,7 @@ internal static class GameSystemAnalyzer {
             }
 
             // ADR-0077 stage 6：イベント。`in EventWriter<T>`で送信し、`in T`（T : IEvent）で1件ずつ受信する。
-            if(Parameter.Type is INamedTypeSymbol { IsGenericType:true } WriterType
+            if(Parameter.Type is INamedTypeSymbol{IsGenericType:true} WriterType
                 &&WriterType.ConstructedFrom.ToDisplayString()==EventWriterMetadataName){
                 if(IsSpawn||Parameter.RefKind!=RefKind.In||WriterType.TypeArguments.Length!=1||!IsEventStruct(WriterType.TypeArguments[0])){
                     Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.EventParameterInvalid,Parameter.Locations.FirstOrDefault(),Parameter.Name,Method.Name));
@@ -353,7 +353,7 @@ internal static class GameSystemAnalyzer {
 
             // ADR-0077：`in Parent<T>`は親エンティティのコンポーネントTを読み取る。ジェネリックな
             // `in Parent<T>`がnull非許容構造体であるため、`in`構造体の規則より先に判定する。
-            if(Parameter.Type is INamedTypeSymbol { IsGenericType:true } RelationType
+            if(Parameter.Type is INamedTypeSymbol{IsGenericType:true} RelationType
                 &&RelationType.ConstructedFrom.ToDisplayString()==ParentRelationMetadataName){
                 if(IsSpawn||Parameter.RefKind!=RefKind.In||RelationType.TypeArguments.Length!=1||!IsNonNullableStruct(RelationType.TypeArguments[0])){
                     Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.ParentRelationParameterInvalid,Parameter.Locations.FirstOrDefault(),Parameter.Name,Method.Name));
@@ -418,8 +418,8 @@ internal static class GameSystemAnalyzer {
             // ADR-0077 stage 5：型がEngineHostのプロパティ（Audioなど）である参照型パラメーターはサービスとして扱う。
             // ループはHost.<Property>を渡す。これは下記のIPhysicsHost規則を一般化したもので、システム側に[Context]の記述は不要。
             if(Parameter.Type.TypeKind==TypeKind.Class
-                &&Compilation.GetTypeByMetadataName(EngineHostMetadataName) is { }ServiceHost
-                &&ServiceHost.GetMembers().OfType<IPropertySymbol>().FirstOrDefault(Property=>!Property.IsStatic&&Property.GetMethod is not null&&SymbolEqualityComparer.Default.Equals(Property.Type,Parameter.Type)) is { }ServiceProperty){
+                &&Compilation.GetTypeByMetadataName(EngineHostMetadataName) is {}ServiceHost
+                &&ServiceHost.GetMembers().OfType<IPropertySymbol>().FirstOrDefault(Property=>!Property.IsStatic&&Property.GetMethod is not null&&SymbolEqualityComparer.Default.Equals(Property.Type,Parameter.Type)) is {}ServiceProperty){
                 if(Services.Any(Existing=>Existing.TypeFullyQualifiedName==ParameterTypeFqn)){
                     Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.DuplicateContextParameter,Parameter.Locations.FirstOrDefault(),Method.Name,ParameterTypeFqn));
                     IsValid=false;
@@ -439,7 +439,7 @@ internal static class GameSystemAnalyzer {
                     IsValid=false;
                     continue;
                 }
-                if(ServiceSourceOf(ServiceType,Compilation.Assembly) is not { }Source){
+                if(ServiceSourceOf(ServiceType,Compilation.Assembly) is not {}Source){
                     Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.EngineServiceCannotBeMade,Parameter.Locations.FirstOrDefault(),ParameterTypeFqn));
                     IsValid=false;
                     continue;
@@ -452,7 +452,7 @@ internal static class GameSystemAnalyzer {
             // M0096 G：エンジンホストが実装するインターフェース（IPhysicsHost）はホストそのものを表すため、移植可能な
             // システムで受け取り、ループから既存のホストインスタンスを渡せる。
             var ContextTypeFqn=Parameter.Type.TypeKind==TypeKind.Interface
-                &&Compilation.GetTypeByMetadataName(EngineHostMetadataName) is { }EngineHost
+                &&Compilation.GetTypeByMetadataName(EngineHostMetadataName) is {}EngineHost
                 &&EngineHost.AllInterfaces.Contains(Parameter.Type,SymbolEqualityComparer.Default)
                     ?EngineHost.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
                     :ParameterTypeFqn;
@@ -473,7 +473,7 @@ internal static class GameSystemAnalyzer {
         if(EventReads.Count>0&&(Components.Count>0||Relations.Count>0||HasLeadingEntity)){
             Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.EventConsumerCannotTakeEntities,MethodLocation,Method.Name));
             IsValid=false;
-        } else if(Components.Count==0&&!IsWorldSystem&&EventReads.Count==0){
+        }else if(Components.Count==0&&!IsWorldSystem&&EventReads.Count==0){
             Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.MethodMustHaveAtLeastOneComponentParameter,MethodLocation,Method.Name));
             IsValid=false;
         }
@@ -492,7 +492,6 @@ internal static class GameSystemAnalyzer {
             }
         }
 
-
         if(!IsValid){
             return null;
         }
@@ -501,9 +500,9 @@ internal static class GameSystemAnalyzer {
             ReturnsBool:Role==GameSystemMethodRole.Dispatch&&!Method.ReturnsVoid,[.. Relations],[.. Resources],[.. Services],[.. EventReads],[.. EventWrites],IsParallel,Notice,Lookups);
         var Model=Build(IsParallel:false,Notice:null);
         // 行を回さないメソッドは分けられないので、理由も出さない。
-        if(Role!=GameSystemMethodRole.Dispatch||Components.Count==0){ return Model; }
+        if(Role!=GameSystemMethodRole.Dispatch||Components.Count==0){return Model;}
         // 結果のDiagnosticsへは足さない。そこに1件でもあると、Systemが出力から外れる。
-        return GameSystemParallelAnalyzer.FindSerialReason(Method,Model,Compilation,out var Lookups,Cancellation) is { }Reason
+        return GameSystemParallelAnalyzer.FindSerialReason(Method,Model,Compilation,out var Lookups,Cancellation) is {}Reason
             ?Build(IsParallel:false,Diagnostic.Create(GameSystemDiagnostics.SystemRunsOnOneThread,MethodLocation,Method.ContainingType.Name,Reason.Reason,Reason.Fix))
             :Build(IsParallel:true,Notice:null,Lookups);
     }

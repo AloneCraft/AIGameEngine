@@ -2,7 +2,7 @@ using AIGameEngine.Contracts;
 
 namespace AIGameEngine.EditorPreview.Host;
 
-public interface IRenderPreviewSession:IDisposable {
+public interface IRenderPreviewSession:IDisposable{
     uint DeviceGeneration{get;}
     ulong CompletedFence{get;}
     string LastFrameHash{get;}
@@ -28,7 +28,7 @@ public interface IRenderPreviewSession:IDisposable {
 /// <summary>
 /// 分離されたプレビューセッションの所有権とコマンド順序を管理する唯一の情報源。コマンドが失敗した場合、部分適用された状態を保持せず、該当するネイティブセッションを破棄する。
 /// </summary>
-public sealed class RenderPreviewHostSessionTable:IDisposable {
+public sealed class RenderPreviewHostSessionTable:IDisposable{
     private readonly Func<RenderPreviewHostRequest,IRenderPreviewSession>Factory;
     private readonly Dictionary<Guid,Entry>Sessions=[];
     private bool Disposed;
@@ -73,7 +73,7 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             return this.Swap(Request,Current);
         }
 
-        try {
+        try{
             switch(Request.Command){
                 case RenderPreviewHostCommand.ReplaceScene:
                     Current.Session.ReplaceScene(Request.Scene!,Request.SceneJson);
@@ -85,7 +85,7 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
                     Current.Session.Resize(Request.Width,Request.Height);
                     break;
                 case RenderPreviewHostCommand.Render:
-                    if(Request.Frame is not null){ Current.Session.UpdateFrame(Request.Frame); }
+                    if(Request.Frame is not null){Current.Session.UpdateFrame(Request.Frame);}
                     Current.Session.Render(Request.CaptureForVerification);
                     break;
                 case RenderPreviewHostCommand.Close:
@@ -99,19 +99,19 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             }
             Current.LastSequence=Request.Sequence;
             return Success(Request,Current.Session);
-        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Sessions.Remove(Request.SessionId);
-            try { Current.Session.Dispose(); } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) { }
+            try{Current.Session.Dispose();}catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)){}
             return Failure(Request,RenderPreviewHostResultState.Failed,
                 "PREVIEW_COMMAND_FAILED",Error.Message);
         }
     }
 
     public void Dispose(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.Disposed=true;
         foreach(Entry Entry in this.Sessions.Values){
-            try { Entry.Session.Dispose(); } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) { }
+            try{Entry.Session.Dispose();}catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)){}
         }
         this.Sessions.Clear();
     }
@@ -119,20 +119,20 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
     /// <summary>新しい方が始められたときだけ替える。始められなければ、前のセッションをそのまま続ける。</summary>
     private RenderPreviewHostResponse Swap(RenderPreviewHostRequest Request,Entry Current){
         IRenderPreviewSession?Next=null;
-        try {
+        try{
             Next=this.Factory(Request)
                 ??throw new InvalidOperationException("Preview session factory returned null.");
             // レベルの読み込みと最初のシステムは、描くときに初めて動く。ここまで済むまで、前のセッションを捨てない。
             Next.Render(CaptureForVerification:false);
-        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
-            try { Next?.Dispose(); }
-            catch(global::System.Exception Later)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Later)){ Console.Error.WriteLine($"The new game did not shut down: {Later.Message}"); }
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
+            try{Next?.Dispose();}
+            catch(global::System.Exception Later)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Later)){Console.Error.WriteLine($"The new game did not shut down: {Later.Message}");}
             return Failure(Request,RenderPreviewHostResultState.Failed,"PREVIEW_SWAP_FAILED",Error.Message,Current.Session);
         }
         var Old=Current.Session;
         Current.Session=Next;
-        try { Old.Dispose(); }
-        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){ Console.Error.WriteLine($"The previous game did not shut down: {Error.Message}"); }
+        try{Old.Dispose();}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){Console.Error.WriteLine($"The previous game did not shut down: {Error.Message}");}
         return Success(Request,Next);
     }
 
@@ -147,13 +147,13 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
         }
 
         IRenderPreviewSession?Session=null;
-        try {
+        try{
             Session=this.Factory(Request)
                 ??throw new InvalidOperationException("Preview session factory returned null.");
             this.Sessions.Add(Request.SessionId,new Entry(Session,Request.Sequence));
             return Success(Request,Session);
-        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
-            try { Session?.Dispose(); } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) { }
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
+            try{Session?.Dispose();}catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)){}
             return Failure(Request,RenderPreviewHostResultState.Failed,
                 "PREVIEW_OPEN_FAILED",Error.Message);
         }
@@ -205,7 +205,7 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             Message=Message??string.Empty,
         };
 
-    private sealed class Entry(IRenderPreviewSession Session,ulong LastSequence) {
+    private sealed class Entry(IRenderPreviewSession Session,ulong LastSequence){
         public IRenderPreviewSession Session{get;set;}=Session;
         public ulong LastSequence{get;set;}=LastSequence;
     }

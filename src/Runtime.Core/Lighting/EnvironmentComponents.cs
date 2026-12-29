@@ -4,7 +4,7 @@ using AIGameEngine.Entities;
 namespace AIGameEngine.Runtime.Lighting;
 /// <summary>ディレクショナルシャドウのバックエンド方針。各ライトが要求する影は引き続きLightShadowが所有する。</summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,70)]
-public struct DirectionalShadowRendering() {
+public struct DirectionalShadowRendering(){
     public AIGameEngine.Rendering.DirectionalShadowMode Mode=AIGameEngine.Rendering.DirectionalShadowMode.Cascaded;
     public int PageBudget=1024;
     public bool Compare=false;
@@ -19,7 +19,7 @@ public struct DirectionalShadowRendering() {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,60)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/SkyAtmosphere.svg")]
-public struct SkyAtmosphere() {
+public struct SkyAtmosphere(){
     public float BottomRadiusKm=6360f;
     public float AtmosphereHeightKm=60f;
     public float GroundAlbedoR=0.401978f;
@@ -58,7 +58,7 @@ public struct SkyAtmosphere() {
 /// <summary><see cref="SkyAtmosphere"/>から取り込んだスカイライト。<see cref="Intensity"/>を取り込んだ空の放射輝度に掛ける。</summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,61)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/SkyLight.svg")]
-public struct SkyLight() {
+public struct SkyLight(){
     public float Intensity=1f;
     public float LowerHemisphereR=0f;
     public float LowerHemisphereG=0f;
@@ -67,7 +67,7 @@ public struct SkyLight() {
     public float CaptureDistanceMeters=0f;
 }
 /// <summary>露出モデル。Legacyではレンダラー本来の2^-EV100スケールを維持する。</summary>
-public enum ExposureMethod {
+public enum ExposureMethod{
     Legacy,
     /// <summary><see cref="PostProcessVolume.MinEv100"/>で固定する、物理カメラの露出。</summary>
     Manual,
@@ -75,33 +75,33 @@ public enum ExposureMethod {
     AutoHistogram,
 }
 /// <summary>出力変換。Legacyでは従来の線形ACES近似を維持する。</summary>
-public enum ToneMapperKind {
+public enum ToneMapperKind{
     Legacy,
     /// <summary>Unreal Engineのフィルム調カーブと、それに続くsRGB伝達関数。</summary>
     UnrealFilmic,
 }
 /// <summary>Unrealのグローバルイルミネーション方式（ADR-0078/M0111）。</summary>
-public enum GlobalIlluminationMethod {
+public enum GlobalIlluminationMethod{
     /// <summary>Lumenを使わない方式。M0111以前と同様、プローブボリューム（<see cref="GlobalIlluminationVolume"/>）とスカイライトでシーンを照らす。</summary>
     None,
     /// <summary>Lumen風の動的GI（サーフェスキャッシュ、放射輝度キャッシュ、スクリーンプローブ）。アダプターのスケーラビリティが許す環境で使用する。</summary>
     Lumen,
 }
 /// <summary>Unrealの反射方式（ADR-0078/M0111）。</summary>
-public enum ReflectionMethod {
+public enum ReflectionMethod{
     /// <summary>Lumen反射を使わない。M0111以前と同様、スカイライトの鏡面反射を使う。</summary>
     None,
     /// <summary>Lumen風の反射（スクリーントレース後、距離場とサーフェスキャッシュを使用）。スケーラビリティが許す環境で有効にする。</summary>
     Lumen,
 }
 /// <summary>輪郭のぎざぎざを減らす方法。</summary>
-public enum AntiAliasingMethod {
+public enum AntiAliasingMethod{
     None,
     /// <summary>完成した絵の輪郭を探して、画素の間をならす（FXAA）。画面 UI の前に掛ける。Windows だけで動く。</summary>
     Fxaa,
 }
 /// <summary>光のにじみの作り方。</summary>
-public enum BloomMethod {
+public enum BloomMethod{
     /// <summary>明るさ 1 を超えた分だけを、<see cref="PostProcessVolume.BloomSpread"/> の広さににじませる。</summary>
     Spread,
     /// <summary>幅の違う 6 枚のぼけを重ねる（Unreal の Standard と同じ計算）。Windows だけで動く。</summary>
@@ -117,7 +117,7 @@ public enum BloomMethod {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,62)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/PostProcessVolume.svg")]
-public struct PostProcessVolume() {
+public struct PostProcessVolume(){
     public ExposureMethod ExposureMethod=ExposureMethod.Manual;
     public float MinEv100=0f;
     public float MaxEv100=0f;
@@ -293,16 +293,16 @@ public struct PostProcessVolume() {
     /// <summary>箱の外側の面からカメラまでの距離（m、中なら 0）から求めた効き方。</summary>
     internal readonly float WeightAt(float Outside){
         var Weight=Math.Clamp(float.IsFinite(this.BlendWeight)?this.BlendWeight:0f,0f,1f);
-        if(this.Unbound||Outside<=0f){ return Weight; }
-        if(!(this.BlendDistanceMeters>Outside)){ return 0f; }
+        if(this.Unbound||Outside<=0f){return Weight;}
+        if(!(this.BlendDistanceMeters>Outside)){return 0f;}
         return Weight*(1f-Outside/this.BlendDistanceMeters);
     }
     /// <summary><paramref name="From"/> から <paramref name="To"/> へ、割合 <paramref name="Weight"/> だけ近づけた値。選ぶ値（方式と有無）は、半分を超えたら切り替わる。</summary>
     internal static PostProcessVolume Mix(in PostProcessVolume From,in PostProcessVolume To,float Weight){
-        if(Weight>=1f){ return To; }
-        if(Weight<=0f){ return From; }
+        if(Weight>=1f){return To;}
+        if(Weight<=0f){return From;}
         var Result=From;
-        if(Weight>=0.5f){ Result=To; }
+        if(Weight>=0.5f){Result=To;}
         Result.MinEv100=float.Lerp(From.MinEv100,To.MinEv100,Weight);
         Result.MaxEv100=float.Lerp(From.MaxEv100,To.MaxEv100,Weight);
         Result.AutoExposureSpeedUp=float.Lerp(From.AutoExposureSpeedUp,To.AutoExposureSpeedUp,Weight);
@@ -365,7 +365,7 @@ public struct PostProcessVolume() {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,63)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/ExponentialHeightFog.svg")]
-public struct ExponentialHeightFog() {
+public struct ExponentialHeightFog(){
     public float FogDensity=0.02f;
     public float FogHeightFalloff=0.2f;
     /// <summary>フォグの基準面のワールド高さ（m）。</summary>
@@ -397,7 +397,7 @@ public struct ExponentialHeightFog() {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,64)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/GlobalIlluminationVolume.svg")]
-public struct GlobalIlluminationVolume() {
+public struct GlobalIlluminationVolume(){
     public float HalfExtentX=16f;
     public float HalfExtentY=4f;
     public float HalfExtentZ=16f;
@@ -417,7 +417,7 @@ public struct GlobalIlluminationVolume() {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,65)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/VolumetricCloud.svg")]
-public struct VolumetricCloud() {
+public struct VolumetricCloud(){
     /// <summary>地面から雲層下端までの高度（UnrealのLayer Bottom Altitude）。</summary>
     public float LayerBottomAltitudeKm=5f;
     /// <summary>雲層の厚み（UnrealのLayer Height）。</summary>
@@ -463,7 +463,7 @@ public struct VolumetricCloud() {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,66)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/SkySphere.svg")]
-public struct SkySphere() {
+public struct SkySphere(){
     /// <summary>スフィアの半径。UnrealのSM_SkySphereは40.96 mで、テンプレートでは400倍に拡大し、16.384 km。</summary>
     public float RadiusMeters=16384f;
 }
@@ -477,7 +477,7 @@ public struct SkySphere() {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,67)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/GlobalDistanceField.svg")]
-public struct GlobalDistanceField() {
+public struct GlobalDistanceField(){
     /// <summary>最小クリップマップのボクセルサイズ。次のレベルでは2倍ずつ大きくなる。</summary>
     public float VoxelSizeMeters=0.5f;
     /// <summary>クリップマップの数（1～4）。</summary>

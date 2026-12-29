@@ -6,13 +6,13 @@ using AIGameEngine.Numerics;
 using AIGameEngine.Rendering;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary><see cref="Scatter"/> が並べる形。</summary>
-public enum ScatterKind:byte { Grass,Bush,Tree,Rock }
+public enum ScatterKind:byte{Grass,Bush,Tree,Rock}
 /// <summary>
 /// 決めた規則で、草木や石を範囲いっぱいに置く。Entity の場所が範囲の中心で、範囲は Entity から見た R と F の四角。
 /// 同じ値からは、いつも同じ並びになる。<see cref="ScatterBlocker"/> と <see cref="ScatterPath"/> の近くは空ける。数万本でも、まとめて 1 度に描く。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,17)]
-public struct Scatter() {
+public struct Scatter(){
     public ScatterKind Kind=ScatterKind.Grass;
     public float Width=20f;
     public float Length=20f;
@@ -44,17 +44,17 @@ public struct Scatter() {
 }
 /// <summary>ばらまきを避けさせる丸。どこに置いてもよい。</summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,18)]
-public struct ScatterBlocker() {
+public struct ScatterBlocker(){
     public float Radius=1.5f;
 }
 /// <summary>道に沿って、ばらまきを避けさせる。<see cref="Spline"/> と同じ Entity に付ける。</summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,19)]
-public struct ScatterPath() {
+public struct ScatterPath(){
     /// <summary>空ける幅（m）。</summary>
     public float Width=2f;
 }
 /// <summary><see cref="Scatter"/> の実行時の状態。</summary>
-public struct ScatterRuntime:IRuntimeComponent<Scatter> {
+public struct ScatterRuntime:IRuntimeComponent<Scatter>{
     /// <summary>置いた数。</summary>
     public int Count;
     internal Scatter Built;
@@ -65,18 +65,18 @@ public struct ScatterRuntime:IRuntimeComponent<Scatter> {
 }
 /// <summary>避ける場所の集まりと、まとめて描くメッシュの置き場。</summary>
 [EngineService]
-public sealed class ScatterField {
+public sealed class ScatterField{
     internal readonly record struct Spot(Logical.Vector3 Place,float Radius);
     private List<Spot>Now=[];
     private List<Spot>Next=[];
     internal IReadOnlyList<Spot>Spots=>this.Now;
-    internal int Version { get;private set; }
+    internal int Version{get;private set;}
     internal void Begin()=>this.Next.Clear();
     internal void Add(Logical.Vector3 Place,float Radius){
-        if(Radius>0f&&float.IsFinite(Radius)){ this.Next.Add(new(Place,Radius)); }
+        if(Radius>0f&&float.IsFinite(Radius)){this.Next.Add(new(Place,Radius));}
     }
     internal void End(){
-        if(this.Now.SequenceEqual(this.Next)){ return; }
+        if(this.Now.SequenceEqual(this.Next)){return;}
         (this.Now,this.Next)=(this.Next,this.Now);
         this.Version++;
     }
@@ -87,26 +87,26 @@ public sealed class ScatterField {
     internal int Take(Entity Entity,ReferenceFrameId Frame,in Scatter Scatter,InstancedMeshes Meshes,ref State State){
         var Look=new Look(Scatter.Kind,new(Scatter.ColorR,Scatter.ColorG,Scatter.ColorB),new(Scatter.TrunkR,Scatter.TrunkG,Scatter.TrunkB),ScatterRules.Capacity(in Scatter));
         if(this.Owners.TryGetValue(Entity,out var Held)){
-            if(Held.Look==Look){ return Held.Handle; }
+            if(Held.Look==Look){return Held.Handle;}
             this.Return(Held.Look,Held.Handle,Meshes);
             State.World.DestroyDeferred(Held.Drawn);
         }
-        if(!this.Free.TryGetValue(Look,out var Pool)||!Pool.TryPop(out var Handle)){ Handle=Meshes.Add(ScatterShapes.Mesh(Look.Kind,Look.Capacity),ScatterShapes.Material(Look.Kind,Look.Color,Look.Trunk)); }
-        var Drawn=State.World.CreateDeferred(new Transform { Frame=Frame },new Parent { Value=Entity },new InstancedMesh { Handle=Handle });
+        if(!this.Free.TryGetValue(Look,out var Pool)||!Pool.TryPop(out var Handle)){Handle=Meshes.Add(ScatterShapes.Mesh(Look.Kind,Look.Capacity),ScatterShapes.Material(Look.Kind,Look.Color,Look.Trunk));}
+        var Drawn=State.World.CreateDeferred(new Transform{Frame=Frame},new Parent{Value=Entity},new InstancedMesh{Handle=Handle});
         this.Owners[Entity]=(Look,Handle,Drawn,true);
         return Handle;
     }
     internal void Touch(Entity Entity){
-        if(this.Owners.TryGetValue(Entity,out var Held)){ this.Owners[Entity]=Held with { Seen=true }; }
+        if(this.Owners.TryGetValue(Entity,out var Held)){this.Owners[Entity]=Held with{Seen=true};}
     }
     /// <summary>このフレームに現れなかった物のメッシュを空にして、次に回す。</summary>
     internal void ReleaseUnseen(InstancedMeshes Meshes,ref State State){
         List<Entity>?Gone=null;
         foreach(var (Entity,Held) in this.Owners){
-            if(!Held.Seen){ (Gone??=[]).Add(Entity); }
+            if(!Held.Seen){(Gone??=[]).Add(Entity);}
         }
-        foreach(var Entity in this.Owners.Keys.ToArray()){ this.Owners[Entity]=this.Owners[Entity] with { Seen=false }; }
-        if(Gone is null){ return; }
+        foreach(var Entity in this.Owners.Keys.ToArray()){this.Owners[Entity]=this.Owners[Entity] with{Seen=false};}
+        if(Gone is null){return;}
         foreach(var Entity in Gone){
             this.Owners.Remove(Entity,out var Held);
             this.Return(Held.Look,Held.Handle,Meshes);
@@ -115,16 +115,16 @@ public sealed class ScatterField {
     }
     private void Return(Look Look,int Handle,InstancedMeshes Meshes){
         Meshes.Set(Handle,[]);
-        if(!this.Free.TryGetValue(Look,out var Pool)){ this.Free.Add(Look,Pool=new()); }
+        if(!this.Free.TryGetValue(Look,out var Pool)){this.Free.Add(Look,Pool=new());}
         Pool.Push(Handle);
     }
 }
 /// <summary>置く場所の決め方。乱数の順番に頼らず、マスの番号だけから決める。</summary>
-internal static class ScatterRules {
+internal static class ScatterRules{
     internal const int MaximumCount=65535;
     /// <summary>数の上限を超えるなら、間隔を広げて範囲全体に行き渡らせる。</summary>
     private static (int Columns,int Rows,float Spacing)Grid(in Scatter Scatter){
-        if(!(Scatter.Width>0f)||!(Scatter.Length>0f)||!(Scatter.Spacing>0f)||!(Scatter.Size>0f)||!float.IsFinite(Scatter.Width*Scatter.Length)){ return (0,0,1f); }
+        if(!(Scatter.Width>0f)||!(Scatter.Length>0f)||!(Scatter.Spacing>0f)||!(Scatter.Size>0f)||!float.IsFinite(Scatter.Width*Scatter.Length)){return (0,0,1f);}
         var Spacing=MathF.Max(Scatter.Spacing,MathF.Sqrt(Scatter.Width*Scatter.Length/MaximumCount)*1.01f);
         return (Math.Clamp((int)(Scatter.Width/Spacing),1,MaximumCount),Math.Clamp((int)(Scatter.Length/Spacing),1,MaximumCount),Spacing);
     }
@@ -160,38 +160,38 @@ internal static class ScatterRules {
         var Result=new List<StageMeshInstance>(Capacity(in Scatter));
         for(var Row=0;Row<Rows;Row++){
             for(var Column=0;Column<Columns;Column++){
-                if(Chance(Scatter.Seed,Column,Row,1)>=Scatter.Density){ continue; }
+                if(Chance(Scatter.Seed,Column,Row,1)>=Scatter.Density){continue;}
                 var X=(Column+0.5f+(Chance(Scatter.Seed,Column,Row,2)-0.5f)*0.8f)*Spacing-Columns*Spacing*0.5f;
                 var Z=(Row+0.5f+(Chance(Scatter.Seed,Column,Row,3)-0.5f)*0.8f)*Spacing-Rows*Spacing*0.5f;
                 if(Scatter.Patchiness>0f){
                     var Thick=Noise(Scatter.Seed,X/MathF.Max(Scatter.PatchSize,0.01f),Z/MathF.Max(Scatter.PatchSize,0.01f));
-                    if(Chance(Scatter.Seed,Column,Row,4)<Scatter.Patchiness*Math.Clamp((0.62f-Thick)*4f,0f,1f)){ continue; }
+                    if(Chance(Scatter.Seed,Column,Row,4)<Scatter.Patchiness*Math.Clamp((0.62f-Thick)*4f,0f,1f)){continue;}
                 }
                 var Blocked=false;
                 foreach(var Spot in Avoid){
-                    if((Spot.X-X)*(Spot.X-X)+(Spot.Z-Z)*(Spot.Z-Z)<Spot.Y*Spot.Y){ Blocked=true;break; }
+                    if((Spot.X-X)*(Spot.X-X)+(Spot.Z-Z)*(Spot.Z-Z)<Spot.Y*Spot.Y){Blocked=true;break;}
                 }
-                if(Blocked){ continue; }
+                if(Blocked){continue;}
                 var Height=0f;
-                if(Ground is not null&&Ground(new(X,0f,Z)) is{ } Found){
-                    if(1f-Found.Normal.Y>Scatter.MaximumSlope){ continue; }
+                if(Ground is not null&&Ground(new(X,0f,Z)) is{} Found){
+                    if(1f-Found.Normal.Y>Scatter.MaximumSlope){continue;}
                     Height=Found.Height;
                 }
                 var Size=Scatter.Size*(1f+(Chance(Scatter.Seed,Column,Row,5)*2f-1f)*Math.Clamp(Scatter.SizeVariation,0f,0.95f));
                 var Lean=(Chance(Scatter.Seed,Column,Row,6)*2f-1f)*Scatter.Tilt*MathF.Tau;
                 var Rotation=Quaternion.CreateFromAxisAngle(Vector3.UnitY,Chance(Scatter.Seed,Column,Row,7)*MathF.Tau)*Quaternion.CreateFromAxisAngle(Vector3.UnitX,Lean);
-                Result.Add(new(){ Position=new(X,Height,Z),Rotation=Rotation,Scale=new(Size),UvOffset=new(0f,(int)(Chance(Scatter.Seed,Column,Row,8)*4f)*0.25f) });
-                if(Result.Count==MaximumCount){ return [.. Result]; }
+                Result.Add(new(){Position=new(X,Height,Z),Rotation=Rotation,Scale=new(Size),UvOffset=new(0f,(int)(Chance(Scatter.Seed,Column,Row,8)*4f)*0.25f)});
+                if(Result.Count==MaximumCount){return [.. Result];}
             }
         }
         return [.. Result];
     }
 }
 /// <summary>高さ 1 の、草・茂み・木・石の形。UV の横で色（左が葉か石、右が幹）、縦で明るさの違いを選ぶ。</summary>
-internal static class ScatterShapes {
+internal static class ScatterShapes{
     private const float Main=0.25f;
     private const float Second=0.75f;
-    private sealed class Builder {
+    private sealed class Builder{
         internal readonly List<Vector3>Positions=[];
         internal readonly List<Vector3>Normals=[];
         internal readonly List<Vector2>Uvs=[];
@@ -205,7 +205,7 @@ internal static class ScatterShapes {
         /// <summary>法線と向きが合うように、回り方を選んで三角形を足す。</summary>
         internal void Triangle(uint A,uint B,uint C){
             var Face=Vector3.Cross(this.Positions[(int)B]-this.Positions[(int)A],this.Positions[(int)C]-this.Positions[(int)A]);
-            if(Vector3.Dot(Face,this.Normals[(int)A]+this.Normals[(int)B]+this.Normals[(int)C])>0f){ (B,C)=(C,B); }
+            if(Vector3.Dot(Face,this.Normals[(int)A]+this.Normals[(int)B]+this.Normals[(int)C])>0f){(B,C)=(C,B);}
             this.Indices.AddRange([A,B,C]);
         }
         /// <summary>下の輪から上の輪（半径 0 ならとがる）までの筒。</summary>
@@ -243,14 +243,14 @@ internal static class ScatterShapes {
                     var Q=Point(Ring,Side+1);
                     var R=Point(Ring+1,Side);
                     var S=Point(Ring+1,Side+1);
-                    if(Ring>0){ this.Flat(P,Q,R,Center,U); }
-                    if(Ring<Rings-1){ this.Flat(Q,S,R,Center,U); }
+                    if(Ring>0){this.Flat(P,Q,R,Center,U);}
+                    if(Ring<Rings-1){this.Flat(Q,S,R,Center,U);}
                 }
             }
         }
         private void Flat(Vector3 P,Vector3 Q,Vector3 R,Vector3 Center,float U){
             var Normal=Vector3.Cross(Q-P,R-P);
-            if(Vector3.Dot(Normal,(P+Q+R)/3f-Center)<0f){ Normal=-Normal; }
+            if(Vector3.Dot(Normal,(P+Q+R)/3f-Center)<0f){Normal=-Normal;}
             this.Triangle(this.Add(P,Normal,U),this.Add(Q,Normal,U),this.Add(R,Normal,U));
         }
     }
@@ -296,7 +296,7 @@ internal static class ScatterShapes {
         return new(){
             Positions=[.. Build.Positions],Normals=[.. Build.Normals],Uvs=[.. Build.Uvs],Indices=[.. Build.Indices],
             Tangents=[.. Build.Normals.Select(static Normal=>new Vector4(Vector3.Normalize(Vector3.Cross(MathF.Abs(Normal.Y)<0.9f?Vector3.UnitY:Vector3.UnitX,Normal)),1f))],
-            Instancing=new(){ MaximumInstances=Capacity },
+            Instancing=new(){MaximumInstances=Capacity},
         };
     }
     /// <summary>左半分が葉か石、右半分が幹。縦に 4 段の明るさを並べる。</summary>
@@ -308,32 +308,32 @@ internal static class ScatterShapes {
             for(var X=0;X<Side;X++){
                 var Value=(X<Side/2?Color:Trunk)*Shade;
                 var At=(Y*Side+X)*4;
-                for(var Channel=0;Channel<3;Channel++){ Pixels[At+Channel]=(byte)MathF.Round(AIGameEngine.World.Terrain.TerrainColor.LinearToSrgb(Value[Channel])*255f); }
+                for(var Channel=0;Channel<3;Channel++){Pixels[At+Channel]=(byte)MathF.Round(AIGameEngine.World.Terrain.TerrainColor.LinearToSrgb(Value[Channel])*255f);}
                 Pixels[At+3]=255;
             }
         }
         var Texture=RenderArtifactCodec.CreateProceduralTexture(Side,Side,Pixels);
-        return new(){ BaseColorFactor=Vector4.One,RoughnessFactor=0.9f,MetallicFactor=0f,BaseColorTexture=Texture,Surface=new(){ TwoSided=Kind==ScatterKind.Grass } };
+        return new(){BaseColorFactor=Vector4.One,RoughnessFactor=0.9f,MetallicFactor=0f,BaseColorTexture=Texture,Surface=new(){TwoSided=Kind==ScatterKind.Grass}};
     }
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsAfter(typeof(SplineEnd))]
-public struct ScatterFieldBegin:IWorldSystem {
+public struct ScatterFieldBegin:IWorldSystem{
     public void Update(ScatterField Field,ref State State)=>Field.Begin();
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsAfter(typeof(ScatterFieldBegin))]
-public struct ScatterBlockerCollect:ISystem {
+public struct ScatterBlockerCollect:ISystem{
     public void Update(Entity Entity,in Transform Transform,in ScatterBlocker Blocker,ScatterField Field,ref State State){
-        if(RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)==FixedTransformResolveStatus.Success){ Field.Add(new(World.M41,World.M42,World.M43),Blocker.Radius); }
+        if(RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)==FixedTransformResolveStatus.Success){Field.Add(new(World.M41,World.M42,World.M43),Blocker.Radius);}
     }
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsAfter(typeof(ScatterBlockerCollect))]
-public struct ScatterPathCollect:ISystem {
+public struct ScatterPathCollect:ISystem{
     public void Update(Entity Entity,in SplineRuntime Spline,in ScatterPath Path,ScatterField Field,ref State State){
-        if(Spline.Curve is not{ IsReady:true } Curve||!(Path.Width>0f)||!Curve.Length.TryToSingle(out var Length)
-            ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success){ return; }
+        if(Spline.Curve is not{IsReady:true} Curve||!(Path.Width>0f)||!Curve.Length.TryToSingle(out var Length)
+            ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success){return;}
         var Steps=Math.Clamp((int)(Length/(Path.Width*0.25f))+1,2,2048);
         for(var Index=0;Index<=Steps;Index++){
             Curve.TryEvaluate(Curve.Length*LogicalScalar.FromRatio(Index,Steps),out var Point,out _);
@@ -346,34 +346,34 @@ public struct ScatterPathCollect:ISystem {
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsAfter(typeof(ScatterPathCollect))]
-public struct ScatterFieldEnd:IWorldSystem {
+public struct ScatterFieldEnd:IWorldSystem{
     public void Update(ScatterField Field,ref State State)=>Field.End();
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsBefore(typeof(TransformSync))]
-public struct ScatterUpdate:ISystem {
+public struct ScatterUpdate:ISystem{
     public void Spawn(ref Transform Transform,ref Parent Parent,ref InstancedMesh Mesh){}
     public void Update(Entity Entity,in Transform Transform,in Scatter Scatter,ref ScatterRuntime Runtime,ScatterField Field,TerrainGround Ground,EngineHost Host,ref State State){
-        if(!Host.InstancedMeshes.IsReady||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success){ return; }
+        if(!Host.InstancedMeshes.IsReady||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success){return;}
         Field.Touch(Entity);
         var Handle=Field.Take(Entity,Transform.Frame,in Scatter,Host.InstancedMeshes,ref State);
-        if(Runtime.Ready&&Runtime.Built.Equals(Scatter)&&Runtime.Field==Field.Version&&(!Scatter.OnTerrain||Runtime.Ground==Ground.Version)&&Runtime.Place.Equals(World)){ return; }
-        if(World.TryToCameraRelativeMatrix(World,out var Turn)!=FixedTransformStatus.Success||!Matrix4x4.Invert(Turn,out var Back)){ return; }
+        if(Runtime.Ready&&Runtime.Built.Equals(Scatter)&&Runtime.Field==Field.Version&&(!Scatter.OnTerrain||Runtime.Ground==Ground.Version)&&Runtime.Place.Equals(World)){return;}
+        if(World.TryToCameraRelativeMatrix(World,out var Turn)!=FixedTransformStatus.Success||!Matrix4x4.Invert(Turn,out var Back)){return;}
         var Origin=new Logical.Vector3(World.M41,World.M42,World.M43);
         var Reach=MathF.Sqrt(Scatter.Width*Scatter.Width+Scatter.Length*Scatter.Length)*0.5f;
         List<Vector3>Avoid=[];
         foreach(var Spot in Field.Spots){
-            if(!(Spot.Place-Origin).TryToSingle(out Vector3 Offset)){ continue; }
+            if(!(Spot.Place-Origin).TryToSingle(out Vector3 Offset)){continue;}
             var Local=Vector3.Transform(Offset,Back);
-            if(MathF.Abs(Local.X)<Reach+Spot.Radius&&MathF.Abs(Local.Z)<Reach+Spot.Radius){ Avoid.Add(new(Local.X,Spot.Radius,Local.Z)); }
+            if(MathF.Abs(Local.X)<Reach+Spot.Radius&&MathF.Abs(Local.Z)<Reach+Spot.Radius){Avoid.Add(new(Local.X,Spot.Radius,Local.Z));}
         }
         Func<Vector3,(float,Vector3)?>?Level=null;
         if(Scatter.OnTerrain){
             Level=Point=>{
                 var Offset=Vector3.Transform(Point,Turn);
                 var Moved=new Logical.Vector3(LogicalScalar.FromSingle(Offset.X),LogicalScalar.FromSingle(Offset.Y),LogicalScalar.FromSingle(Offset.Z));
-                if(!Ground.TryFind(Origin+Moved,out var Height,out var Normal)||!(Height-Origin.U).TryToSingle(out var Rise)){ return null; }
+                if(!Ground.TryFind(Origin+Moved,out var Height,out var Normal)||!(Height-Origin.U).TryToSingle(out var Rise)){return null;}
                 return (Rise,Normal);
             };
         }
@@ -390,8 +390,8 @@ public struct ScatterUpdate:ISystem {
 /// <summary>無くなったばらまきのメッシュを片付ける。1 つも無いフレームでも動く。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(ScatterUpdate))]
-public struct ScatterRelease:ISystem {
+public struct ScatterRelease:ISystem{
     public void Update(ref AppHostRuntime Runtime,ScatterField Field,EngineHost Host,ref State State){
-        if(Host.InstancedMeshes.IsReady){ Field.ReleaseUnseen(Host.InstancedMeshes,ref State); }
+        if(Host.InstancedMeshes.IsReady){Field.ReleaseUnseen(Host.InstancedMeshes,ref State);}
     }
 }

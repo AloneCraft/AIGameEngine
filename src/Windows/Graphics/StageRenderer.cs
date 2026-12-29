@@ -46,7 +46,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// テクスチャ付きメッシュを変換してネイティブの対数Stageパイプラインで描画する。物理ライティング、影、環境効果、プレゼンテーションに対応する。
 /// 単一の所有者が、インポート済み／プロシージャルジオメトリのスワップチェーン、フレームリソース、ホットリロード、リサイズを管理する。
 /// </summary>
-public sealed unsafe partial class StageRenderer:IDisposable {
+public sealed unsafe partial class StageRenderer:IDisposable{
     public const int FrameCount=2;
     private const int CameraPassCount=1+RenderCameraPreview.MaximumCount+RenderSceneCapture.MaximumPerFrame+StageAtmosphere.DistantSceneFaces+1;
     public const DXGI_FORMAT BackBufferFormat=DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -140,7 +140,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     /// <summary>メインパスとカメラプレビューのクリア色。環境設定に背景色があればそれを、なければ従来の <see cref="ClearColorVector"/> を使う（インスタンスごとに独立する）。</summary>
     private Vector4 BackgroundClearVector{
         get{
-            var Linear=this.EnvironmentSettings.Background is{ }Color?StageRenderDefaults.HdrFromDisplay(Color):ClearColorVector;
+            var Linear=this.EnvironmentSettings.Background is{}Color?StageRenderDefaults.HdrFromDisplay(Color):ClearColorVector;
             static float Encode(float Channel)=>MathF.Log2(1f+256f*MathF.Max(0f,Channel));
             return new(Encode(Linear.X),Encode(Linear.Y),Encode(Linear.Z),Linear.W);
         }
@@ -152,20 +152,20 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private static readonly Vector3 DefaultLightColor=new(1.0f,1.0f,1.0f);
     private static readonly Vector3 DefaultAmbientColor=new(0.12f,0.12f,0.15f);
 
-    private struct Vertex {
+    private struct Vertex{
         public Vector3 Position;
         public Vector3 Normal;
         public Vector4 Tangent;
         public Vector2 Uv;
     }
 
-    private struct OverlayVertexGpu {
+    private struct OverlayVertexGpu{
         public Vector3 Position;
         public Vector4 Color;
     }
 
     /// <summary>StageシェーダーABIの6要素float4 LocalLightDataと完全に一致する。</summary>
-    private struct LocalLightGpuData {
+    private struct LocalLightGpuData{
         public Vector4 PositionAndRange;
         public Vector4 DirectionAndInnerCos;
         public Vector4 ColorAndOuterCos;
@@ -175,32 +175,32 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     }
 
     /// <summary>Pointライトの各面に使う、行列とPhysicalShadowAtlasPlanのUV矩形レコード。StageシェーダーABIと一致する。</summary>
-    private struct PointShadowProjectionGpuData {
+    private struct PointShadowProjectionGpuData{
         public Matrix4x4 ViewProjection;
         public Vector4 UvScaleOffset;
     }
 
     /// <summary>行列とPhysicalShadowAtlasPlanのUV矩形レコード。StageシェーダーABIと一致する。</summary>
-    private struct SpotShadowProjectionGpuData {
+    private struct SpotShadowProjectionGpuData{
         public Matrix4x4 ViewProjection;
         public Vector4 UvScaleOffset;
     }
 
     /// <summary>t9にあるArea／Emissive用PCSSの光源半径とクリップ距離レコード。StageシェーダーABIと一致する。</summary>
-    private struct AreaShadowMetadataGpuData {
+    private struct AreaShadowMetadataGpuData{
         public Vector4 SourceRadiusAndPadding;
     }
 
     /// <summary>t10にあるArea／Emissive用の独立した中心投影レコード。StageシェーダーABIと一致する。</summary>
-    private struct AreaShadowProjectionGpuData {
+    private struct AreaShadowProjectionGpuData{
         public Matrix4x4 ViewProjection;
         public Vector4 UvScaleOffset;
     }
 
     /// <summary>アトラス投影1面分のレンダーターゲットと、シャドウ専用定数バッファのスロット。</summary>
-    private readonly struct ShadowAtlasProjection(ShadowAtlasTile Tile,int ShadowConstantsSlot) {
-        public ShadowAtlasTile Tile { get; }=Tile;
-        public int ShadowConstantsSlot { get; }=ShadowConstantsSlot;
+    private readonly struct ShadowAtlasProjection(ShadowAtlasTile Tile,int ShadowConstantsSlot){
+        public ShadowAtlasTile Tile{get;}=Tile;
+        public int ShadowConstantsSlot{get;}=ShadowConstantsSlot;
     }
 
     private GraphicsDevice?Device;
@@ -412,7 +412,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     public int DroppedTileLightReferencesThisFrame=>this.DroppedTileLightReferencesThisFrameValue;
 
     /// <summary>前フレームの送信時に記録したタイルリストの超過数。</summary>
-    public int DroppedTileLightReferencesLastFrame { get;private set; }
+    public int DroppedTileLightReferencesLastFrame{get;private set;}
 
     /// <summary><see cref="FrameReader"/> へ毎コマの画素を渡す。</summary>
     private StageFrameReadback?FrameReadback;
@@ -432,29 +432,29 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private D3D12_VIEWPORT Viewport;
     private RECT ScissorRect;
 
-    public string AdapterDescription=> this.Device?.AdapterDescription??string.Empty;
+    public string AdapterDescription=>this.Device?.AdapterDescription??string.Empty;
 
     public bool IsDisposed=>this.Disposed;
 
-    public bool IsWarp=> this.Device?.IsWarp??false;
+    public bool IsWarp=>this.Device?.IsWarp??false;
 
-    public bool DebugLayerEnabled=> this.Device?.DebugLayerEnabled??false;
+    public bool DebugLayerEnabled=>this.Device?.DebugLayerEnabled??false;
 
-    public bool GpuBasedValidationEnabled=> this.Device?.GpuBasedValidationEnabled??false;
+    public bool GpuBasedValidationEnabled=>this.Device?.GpuBasedValidationEnabled??false;
 
-    public IReadOnlyList<RenderDeviceMessage>DebugMessages=> this.Device?.RenderMessages??[];
+    public IReadOnlyList<RenderDeviceMessage>DebugMessages=>this.Device?.RenderMessages??[];
 
-    public int ErrorOrWorseMessageCount=> this.Device?.ErrorOrWorseMessageCount??0;
+    public int ErrorOrWorseMessageCount=>this.Device?.ErrorOrWorseMessageCount??0;
 
     public static bool ShaderHotReloadEnabled=>ShaderArtifactMonitor.IsEnabled;
 
-    public bool ShaderArtifactLoaded { get;private set;}
+    public bool ShaderArtifactLoaded{get;private set;}
 
-    public string ShaderSemanticHash { get;private set;}=string.Empty;
+    public string ShaderSemanticHash{get;private set;}=string.Empty;
 
-    public IReadOnlyList<string>ShaderArtifactDiagnostics { get;private set;}=[];
+    public IReadOnlyList<string>ShaderArtifactDiagnostics{get;private set;}=[];
 
-    public uint FramesRendered { get;private set;}
+    public uint FramesRendered{get;private set;}
     public int ResidentMaterialTextureCount=>this.OwnedMaterialTextures.Count;
     /// <summary>レンダラー作成時の数を超えて<see cref="AddObject"/>で追加できるオブジェクト数（M0105）。</summary>
     public const int DynamicObjectHeadroom=StageRenderLimits.DynamicObjectHeadroom;
@@ -471,8 +471,8 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     public int DistanceFieldObjectCount=>this.GlobalDistanceField?.LastFieldObjects??0;
     internal ulong CompletedFence=>this.Fence==null?0:this.Fence->GetCompletedValue();
 
-    public PixelReadbackResult?LastCapturedFrame { get;private set;}
-    public FramePixelReader?FrameReader { get;set; }
+    public PixelReadbackResult?LastCapturedFrame{get;private set;}
+    public FramePixelReader?FrameReader{get;set;}
     /// <summary>書き換えない置き場（頂点、索引など）を GPU のメモリに作る。</summary>
     private StageStaticBuffers?StaticBuffers;
     /// <summary>段ごとの時間の計測。環境変数で頼んだときだけある。</summary>
@@ -502,7 +502,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     }
 
     /// <summary>決定的テスト用の固定適応ステップ。nullならフレーム間の壁時計時間を計測する。</summary>
-    internal float?AutoExposureDeltaSecondsForTesting { get;set; }
+    internal float?AutoExposureDeltaSecondsForTesting{get;set;}
 
     internal (float[]Values,int Width,int Height) ReadAmbientOcclusionForTesting(){
         this.ThrowIfDisposed();
@@ -552,10 +552,10 @@ public sealed unsafe partial class StageRenderer:IDisposable {
 
         foreach(StageObjectCreateInfo Obj in Objects){
             if(Obj.MeshIndex<0||Obj.MeshIndex>=Meshes.Count){
-                throw new ArgumentOutOfRangeException(nameof(Objects), $"Object references out-of-range MeshIndex {Obj.MeshIndex}.");
+                throw new ArgumentOutOfRangeException(nameof(Objects),$"Object references out-of-range MeshIndex {Obj.MeshIndex}.");
             }
             if(Obj.MaterialIndex<0||Obj.MaterialIndex>=Materials.Count){
-                throw new ArgumentOutOfRangeException(nameof(Objects), $"Object references out-of-range MaterialIndex {Obj.MaterialIndex}.");
+                throw new ArgumentOutOfRangeException(nameof(Objects),$"Object references out-of-range MaterialIndex {Obj.MaterialIndex}.");
             }
         }
 
@@ -565,11 +565,11 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         };
 
         var Completed=false;
-        try {
+        try{
             Renderer.Initialize((HWND)Hwnd,Width,Height,DeviceOptions,ShaderArtifactPath,Meshes,Materials,Objects);
             Completed=true;
             return Renderer;
-        } finally {
+        }finally{
             if(!Completed){
                 Renderer.Dispose();
             }
@@ -597,16 +597,16 @@ public sealed unsafe partial class StageRenderer:IDisposable {
                 "Recovery width/height must both be positive.");
         }
 
-        StageRenderer Renderer=new(){ Width=Width,Height=Height };
+        StageRenderer Renderer=new(){Width=Width,Height=Height};
         var Completed=false;
-        try {
+        try{
             Renderer.Initialize(
                 (HWND)Hwnd,Width,Height,DeviceOptions,ShaderArtifactPath,
                 Meshes,Materials,Objects,ShaderPackage);
             Completed=true;
             return Renderer;
-        } finally {
-            if(!Completed){ Renderer.Dispose(); }
+        }finally{
+            if(!Completed){Renderer.Dispose();}
         }
     }
 
@@ -640,7 +640,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         }
 
         ID3D12GraphicsCommandList*CommandList;
-        D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE_DIRECT, this.CommandAllocators[0],null,__uuidof<ID3D12GraphicsCommandList>(),(void**)&CommandList),
+        D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE_DIRECT,this.CommandAllocators[0],null,__uuidof<ID3D12GraphicsCommandList>(),(void**)&CommandList),
             "ID3D12Device::CreateCommandList","creating the graphics command list");
         this.CommandList=CommandList;
         D3D12Diagnostics.EnsureSuccess(CommandList->Close(),"ID3D12GraphicsCommandList::Close","closing the initial command list state");
@@ -655,7 +655,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
             throw new InvalidOperationException("CreateEventW failed while creating the frame fence event.");
         }
 
-        this.FrameIndex= this.SwapChain->GetCurrentBackBufferIndex();
+        this.FrameIndex=this.SwapChain->GetCurrentBackBufferIndex();
         this.FenceValues[this.FrameIndex]=1;
 
         this.ShaderArtifactPath=Path.GetFullPath(ShaderArtifactPath);
@@ -673,11 +673,11 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         this.GlobalDistanceField=new StageGlobalDistanceField(this.Device,this.ShaderArtifactPath,FrameCount);
         this.PassTimings=StagePassTimings.FromEnvironment(this.Device,FrameCount);
         this.FrameReadback=new StageFrameReadback(this.Device,FrameCount);
-        this.Lumen=new StageLumen(this.Device,this.ShaderArtifactPath,FrameCount,FrameConstantsStride){ Timings=this.PassTimings };
+        this.Lumen=new StageLumen(this.Device,this.ShaderArtifactPath,FrameCount,FrameConstantsStride){Timings=this.PassTimings};
         this.Scalability=RenderScalability.DefaultFor(this.Device.IsWarp);
         if(ValidatedShaderPackage is null){
             this.LoadShaderArtifact(this.ShaderArtifactPath);
-        } else {
+        }else{
             this.ApplyShaderArtifact(ValidatedShaderPackage);
             this.CommitShaderArtifact(ValidatedShaderPackage);
         }
@@ -698,7 +698,6 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         this.InitializeConstantsToDefaults();
     }
 
-
     private void ThrowIfDisposed(){
         if(this.Disposed){
             throw new ObjectDisposedException(nameof(StageRenderer));
@@ -712,5 +711,4 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         uint LinearSlot=checked((FrameIndex*(uint)CameraPassCount)+(uint)PassIndex);
         return this.FrameConstantsMapped+(LinearSlot*FrameConstantsStride);
     }
-
 }

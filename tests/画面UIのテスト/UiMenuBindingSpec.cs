@@ -9,21 +9,21 @@ public class UiMenuBindingSpec{
         private readonly Dictionary<string,SortedDictionary<int,(UiRow Row,Dictionary<string,UiValue>Values)>>Types=[];
         internal UiRow Add(string Type,int Number,params (string Member,UiValue Value)[]Values){
             var Row=new UiRow(Number,1);
-            if(!this.Types.TryGetValue(Type,out var Rows)){ this.Types.Add(Type,Rows=[]); }
+            if(!this.Types.TryGetValue(Type,out var Rows)){this.Types.Add(Type,Rows=[]);}
             Rows[Number]=(Row,Values.ToDictionary(Item=>Item.Member,Item=>Item.Value));
             return Row;
         }
         internal void Remove(string Type,int Number)=>this.Types[Type].Remove(Number);
         internal void Set(string Type,int Number,string Member,UiValue Value)=>this.Types[Type][Number].Values[Member]=Value;
         public IReadOnlyList<UiRow>?RowsOf(string Type){
-            if(!this.Types.TryGetValue(Type,out var Rows)){ return null; }
+            if(!this.Types.TryGetValue(Type,out var Rows)){return null;}
             return [.. Rows.Values.Select(Item=>Item.Row)];
         }
         public UiValue Read(string Type,string Member,UiRow?Row){
-            if(!this.Types.TryGetValue(Type,out var Rows)){ return UiValue.None; }
-            if(Row is { }Wanted){ return Rows[Wanted.Number].Values.GetValueOrDefault(Member,UiValue.Unbuilt); }
-            if(Rows.Count==0){ return UiValue.None; }
-            if(Rows.Count>1){ return UiValue.Many; }
+            if(!this.Types.TryGetValue(Type,out var Rows)){return UiValue.None;}
+            if(Row is {}Wanted){return Rows[Wanted.Number].Values.GetValueOrDefault(Member,UiValue.Unbuilt);}
+            if(Rows.Count==0){return UiValue.None;}
+            if(Rows.Count>1){return UiValue.Many;}
             return Rows.Values.Single().Values.GetValueOrDefault(Member,UiValue.Unbuilt);
         }
     }
@@ -49,7 +49,7 @@ public class UiMenuBindingSpec{
     }
     private static World Bag(params (int Number,string Name,int Order)[]Items){
         var Result=new World();
-        foreach(var (Number,Name,Order) in Items){ Result.Add("道具",Number,("名前",UiValue.Words(Name)),("個数",UiValue.Whole(Number*10)),("並び",UiValue.Whole(Order))); }
+        foreach(var (Number,Name,Order) in Items){Result.Add("道具",Number,("名前",UiValue.Words(Name)),("個数",UiValue.Whole(Number*10)),("並び",UiValue.Whole(Order)));}
         return Result;
     }
     private static string[]Letters(UiMenu Menu,UiMenuState At){
@@ -97,7 +97,7 @@ public class UiMenuBindingSpec{
         //0 個の時の visible は、よくある事なので、知らせない
         Assert.Equal([("字",UiValueKind.None),("使える",UiValueKind.None)],None.Unread.Select(Item=>(Item.Part.Name,Item.Kind)).OrderByDescending(Item=>Item.Name,StringComparer.Ordinal));
         Assert.All(None.Unread,Item=>Assert.Matches(@"^画面\.cgeui\(\d+,\d+\): 「.*財布 を持つ Entity が 1 つも無い。",Item.ToString()));
-        foreach(var Number in new[]{1,2}){ Values.Add("財布",Number,("お金",UiValue.Whole(5)),("ある",UiValue.Flag(true))); }
+        foreach(var Number in new[]{1,2}){Values.Add("財布",Number,("お金",UiValue.Whole(5)),("ある",UiValue.Flag(true)));}
         var Many=Create(Parts,Values);
         Assert.Equal(["残り —","使える"],Letters(Many));
         Assert.Equal([("使える",UiValueKind.Many),("字",UiValueKind.Many),("見える",UiValueKind.Many)],Many.Unread.Select(Item=>(Item.Part.Name,Item.Kind)).OrderBy(Item=>Item.Name,StringComparer.Ordinal));
@@ -156,8 +156,8 @@ public class UiMenuBindingSpec{
         Change(()=>Values.Add("道具",8,("名前",UiValue.Words("新")),("個数",UiValue.Whole(1)),("並び",UiValue.Whole(1))));
         Assert.Equal(new UiRow(8,1),At.Row);
         //番号が同じでも、世代が違えば別の物
-        Assert.Equal(new UiRow(8,1),Menu.Settle(At with { Row=new UiRow(8,2) }).Row);
-        Assert.Equal(0,Menu.PositionOf(At with { Row=new UiRow(8,2) }));
+        Assert.Equal(new UiRow(8,1),Menu.Settle(At with{Row=new UiRow(8,2)}).Row);
+        Assert.Equal(0,Menu.PositionOf(At with{Row=new UiRow(8,2)}));
     }
 
     [Fact,Trait("Category","Unit")]
@@ -199,7 +199,7 @@ public class UiMenuBindingSpec{
             var Now=UiMenuSamples.Menu($$"""{"schema":"cge-ui/1","kind":"screen","name":"画面"{{Head}},"pause":true,"children":[{{Rest}},{{Children}}]}""",Rules);
             Now.Refresh(Values);
             string[]Wanted=["見出し"];
-            if(Name=="画面"){ Wanted=[]; }
+            if(Name=="画面"){Wanted=[];}
             Assert.Equal((Name,string.Join(",",Wanted)),(Name,string.Join(",",Letters(Now))));
             Assert.Equal((Name,false,Name!="画面"),(Name,Now.TakesInput,Now.IsPausing));
             var At=Now.Settle(new("","買う"));
@@ -222,7 +222,7 @@ public class UiMenuBindingSpec{
         var Closing=new List<UiMenuSignal>();
         var Layout=UiMenuLayout.Create(Notice,Notice.Settle(default),new Vector2(1920f,1080f),Measure);
         var Control=new UiMenuControl();
-        foreach(var Input in new UiMenuInput[]{new(),new(Submit:true),new(MoveY:1f),new(Scroll:3f),new(Cancel:true)}){ Control.Step(Notice,Notice.Settle(default),in Input,0.1f,Layout,Closing); }
+        foreach(var Input in new UiMenuInput[]{new(),new(Submit:true),new(MoveY:1f),new(Scroll:3f),new(Cancel:true)}){Control.Step(Notice,Notice.Settle(default),in Input,0.1f,Layout,Closing);}
         Assert.Equal("閉じる",Assert.Single(Closing).Event!.Name);
         Assert.True(Outside(Tools,Bag((1,"縄",1))).TakesInput);
     }
@@ -240,7 +240,7 @@ public class UiMenuBindingSpec{
         var Signals=new List<UiMenuSignal>();
         UiMenuState Press(UiMenuState Now){
             var Control=new UiMenuControl();
-            foreach(var Held in new[]{false,true,false}){ Now=Control.Step(Menu,Now,new UiMenuInput(Point,Held,0f,0f,false,false,0f,""),0.01f,Shown,Signals); }
+            foreach(var Held in new[]{false,true,false}){Now=Control.Step(Menu,Now,new UiMenuInput(Point,Held,0f,0f,false,false,0f,""),0.01f,Shown,Signals);}
             return Now;
         }
         var Next=Press(At);
@@ -263,7 +263,7 @@ public class UiMenuBindingSpec{
         Assert.True(Used.TryRow("道具",out var Row));
         Assert.Equal(new UiRow(6,1),Row);
         Values.Add("店",9,("割引",UiValue.Fixed(((Int128)1<<63)+1)),("名",UiValue.Words("灯")),("数",UiValue.Whole(300)));
-        var Buy=Decide(Create("""{"kind":"item","name":"買う","text":"買う","action":{"event":"買う","割引":"{店.割引}","名":"{店.名}","数":"{店.数}","定価":0.35,"字":"そのまま","急ぐ":true,"番号":-7}}""",Values),default(UiMenuState) with { Selected="買う" });
+        var Buy=Decide(Create("""{"kind":"item","name":"買う","text":"買う","action":{"event":"買う","割引":"{店.割引}","名":"{店.名}","数":"{店.数}","定価":0.35,"字":"そのまま","急ぐ":true,"番号":-7}}""",Values),default(UiMenuState) with{Selected="買う"});
         Assert.True(Buy.TryScaled("割引",out var Exact));
         Assert.Equal(((Int128)1<<63)+1,Exact);
         Assert.True(Buy.TryWords("名",out var Name)&&Name=="灯");
@@ -322,7 +322,7 @@ public class UiMenuBindingSpec{
         Assert.Equal(["","か\u3099","か\u3099あ","か\u3099あ👨‍👩‍👧","か\u3099あ👨‍👩‍👧\nz","か\u3099あ👨‍👩‍👧\nz"],new[]{0.05f,0.1f,0.2f,0.35f,0.4f,9f}.Select(Shown));
         //細かく進めても、まとめて進めても、同じ所まで出る
         var Fine=At;
-        for(var Index=0;Index<30;Index++){ Fine=Menu.Advance(Fine,0.01f); }
+        for(var Index=0;Index<30;Index++){Fine=Menu.Advance(Fine,0.01f);}
         Assert.Equal(Letters(Menu,Menu.Advance(At,0.3f)),Letters(Menu,Fine));
         //出そろったら、秒数は増えない
         Assert.Equal(Menu.Advance(At,9f),Menu.Advance(Menu.Advance(At,9f),9f));
@@ -335,7 +335,7 @@ public class UiMenuBindingSpec{
             var At=Menu.Advance(Menu.Settle(default),0.1f);
             var Signals=new List<UiMenuSignal>();
             bool Press(){
-                if(Way=="字"){ return Menu.Access(ref At,'y',Signals); }
+                if(Way=="字"){return Menu.Access(ref At,'y',Signals);}
                 return Menu.Decide(ref At,Signals);
             }
             Assert.Contains("こ",Letters(Menu,At));

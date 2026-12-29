@@ -12,14 +12,14 @@ namespace AIGameEngine.Graphics.D3D12;
 /// 画面全体を置き換える材質の計算（<see cref="MaterialProgramBlend.Screen"/>）。渡された順に、焦点のぼけの前か後で掛ける。
 /// 1 つ掛けるたびに絵を写すので、次の材質は前の材質の結果を読む。値は、画像へ描く材質と同じ並びに置く。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     private readonly List<StageMaterialProgramInputs>ScreenPrograms=[];
     /// <summary>このフレームの、材質の行の始まり。<see cref="ScreenPrograms"/> と同じ並び。</summary>
     private readonly List<int>ScreenProgramRows=[];
     internal void SetScreenMaterials(ReadOnlySpan<StageMaterialProgramInputs>Materials){
         this.ThrowIfDisposed();
         foreach(var Material in Materials){
-            if(Material.Program.Document.Blend!=MaterialProgramBlend.Screen){ throw new ArgumentException("A screen material needs the blend 'Screen'.",nameof(Materials)); }
+            if(Material.Program.Document.Blend!=MaterialProgramBlend.Screen){throw new ArgumentException("A screen material needs the blend 'Screen'.",nameof(Materials));}
             // 画像は、フレームを記録する前に作る。
             this.WriteInputs(Material,new Vector4[Material.Program.Document.RowCount]);
         }
@@ -29,12 +29,12 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>このフレームに掛ける材質の値を、画像へ描く材質の並びに足す。</summary>
     private void AddScreenMaterialRows(){
         this.ScreenProgramRows.Clear();
-        foreach(var Material in this.ScreenPrograms){ this.ScreenProgramRows.Add(this.AddCanvasRows(Material,default,default,default)); }
+        foreach(var Material in this.ScreenPrograms){this.ScreenProgramRows.Add(this.AddCanvasRows(Material,default,default,default));}
     }
     private bool HasScreenMaterials(MaterialProgramScreenPlace Place){
-        if(!this.BlendingSupported||this.CanvasRowsAddress==0){ return false; }
+        if(!this.BlendingSupported||this.CanvasRowsAddress==0){return false;}
         foreach(var Material in this.ScreenPrograms){
-            if(Material.Program.Document.ScreenPlace==Place){ return true; }
+            if(Material.Program.Document.ScreenPlace==Place){return true;}
         }
         return false;
     }
@@ -53,7 +53,7 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         for(var Index=0;Index<this.ScreenPrograms.Count;Index++){
             var Program=this.ScreenPrograms[Index].Program;
-            if(Program.Document.ScreenPlace!=Place){ continue; }
+            if(Program.Document.ScreenPlace!=Place){continue;}
             Barriers[0]=D3D12_RESOURCE_BARRIER.InitTransition(this.HdrColorBuffer,HdrState,D3D12_RESOURCE_STATE_COPY_SOURCE);
             Barriers[1]=D3D12_RESOURCE_BARRIER.InitTransition(this.SceneColorCopy,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_COPY_DEST);
             this.CommandList->ResourceBarrier(2,Barriers);

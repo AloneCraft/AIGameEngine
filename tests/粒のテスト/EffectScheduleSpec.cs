@@ -6,16 +6,16 @@ using AIGameEngine.Kernels;
 namespace AIGameEngine.Effects.Tests;
 
 /// <summary>ゲームと同じ生成器、ECS、計算の順番で効果を動かし、GPU の置き場にできた粒を調べる。</summary>
-public sealed class EffectScheduleSpec {
+public sealed class EffectScheduleSpec{
     public static TheoryData<KernelLanguage>Languages=>[KernelLanguage.Hlsl,KernelLanguage.Wgsl,KernelLanguage.Glsl];
 
-    private static Transform At(Logical.Vector3 Place)=>new(){ Position=Place };
+    private static Transform At(Logical.Vector3 Place)=>new(){Position=Place};
     private static EffectWork Only(List<EffectWork>Works,string Name)=>Assert.Single(Works,Work=>Work.Program.Name.EndsWith("."+Name,StringComparison.Ordinal));
 
     private static T As<T>(Particle Particle) where T:unmanaged=>MemoryMarshal.Cast<uint,T>(Particle.Words)[0];
 
     /// <summary>GPU の粒が CPU の答えと、数も番号も同じで、値も近いことを確かめる。</summary>
-    private static void AssertSame<T>(CpuParticles<T>Expected,Particle[]Actual,int Owner,float Tolerance) where T:unmanaged {
+    private static void AssertSame<T>(CpuParticles<T>Expected,Particle[]Actual,int Owner,float Tolerance) where T:unmanaged{
         var Wanted=Expected.Alive.OrderBy(static Item=>Item.Serial).ToArray();
         var Mine=Actual.Where(Item=>Item.Owner==Owner).ToArray();
         Assert.Equal(Wanted.Select(static Item=>Item.Serial),Mine.Select(static Item=>Item.Serial));
@@ -32,14 +32,14 @@ public sealed class EffectScheduleSpec {
         {
             //続けて生まれ、置いたときにまとめて生まれ、寿命で消える
             var Stage=new Stage();
-            var Fountain=new Fountain{ Seed=77u };
+            var Fountain=new Fountain{Seed=77u};
             Stage.Add(At(Logical.Vector3.Zero),Fountain);
-            var Cpu=new CpuFountain{ Seed=77u,Effect=Fountain };
+            var Cpu=new CpuFountain{Seed=77u,Effect=Fountain};
             using var Gpu=EffectGpu.Start(FountainEffect.Program,Language);
             for(var Tick=1;Tick<=90;Tick++){
                 Gpu.Advance(Only(Stage.Frame(),"Fountain"));
                 Cpu.Advance();
-                if(Tick is 1 or 2 or 30 or 90){ AssertSame(Cpu,Gpu.Particles(),0,0.002f); }
+                if(Tick is 1 or 2 or 30 or 90){AssertSame(Cpu,Gpu.Particles(),0,0.002f);}
             }
             Assert.InRange(Cpu.Alive.Count,300,900);
             Assert.Equal(0u,Gpu.Dropped());
@@ -48,14 +48,14 @@ public sealed class EffectScheduleSpec {
             //出来事から生まれ、格子で混み具合を数え、ほかの部品の風に流れる
             var Stage=new Stage();
             var Puff=new Puff();
-            var Breeze=new Breeze{ Speed=new(1f,0f,0.5f) };
-            var Striker=new Striker{ Every=7ul,Place=new(1f,0f,0f),Normal=Vector3.UnitY,Power=2f };
+            var Breeze=new Breeze{Speed=new(1f,0f,0.5f)};
+            var Striker=new Striker{Every=7ul,Place=new(1f,0f,0f),Normal=Vector3.UnitY,Power=2f};
             var Entity=Stage.Add(At(new(1f,1f,1f)),Puff,Breeze);
             Stage.Add(Striker);
-            var Cpu=new CpuPuff{ Seed=SeedOf(Entity),Effect=Puff,Breeze=Breeze };
+            var Cpu=new CpuPuff{Seed=SeedOf(Entity),Effect=Puff,Breeze=Breeze};
             using var Gpu=EffectGpu.Start(PuffEffect.Program,Language);
             for(var Tick=0;Tick<40;Tick++){
-                if(Tick%7==0){ Cpu.Hits.Add(new(){ Place=new(0f,-1f,-1f),Normal=Striker.Normal,Power=Striker.Power }); }
+                if(Tick%7==0){Cpu.Hits.Add(new(){Place=new(0f,-1f,-1f),Normal=Striker.Normal,Power=Striker.Power});}
                 Gpu.Advance(Only(Stage.Frame(),"Puff"));
                 Cpu.Advance();
             }
@@ -68,16 +68,16 @@ public sealed class EffectScheduleSpec {
     /// <summary>同じ場面を、描画の速さだけを変えて、同じ時刻まで動かす。</summary>
     private static (Particle[]Fountain,Particle[]Puff)RunAt(int FramesPerSecond,int Ticks){
         var Stage=new Stage();
-        Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=5u,Rate=333f });
-        Stage.Add(At(Logical.Vector3.Zero),new Puff(),new Breeze{ Speed=Vector3.UnitX });
-        Stage.Add(new Striker{ Every=5ul,Normal=Vector3.UnitY,Power=1f });
+        Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=5u,Rate=333f});
+        Stage.Add(At(Logical.Vector3.Zero),new Puff(),new Breeze{Speed=Vector3.UnitX});
+        Stage.Add(new Striker{Every=5ul,Normal=Vector3.UnitY,Power=1f});
         using var Fountain=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
         using var Puff=EffectGpu.Start(PuffEffect.Program,KernelLanguage.Hlsl);
         for(var Frame=0;Frame<Ticks*FramesPerSecond/60;Frame++){
             var Works=Stage.Frame(FramesPerSecond);
             // 120 fps の最初のフレームでは、まだ 1 刻みも進んでいない。
-            if(Frame==0&&Works.Count==0){ continue; }
-            foreach(var Work in Works){ Assert.InRange(Work.Ticks.Length,60/FramesPerSecond,(60+FramesPerSecond-1)/FramesPerSecond); }
+            if(Frame==0&&Works.Count==0){continue;}
+            foreach(var Work in Works){Assert.InRange(Work.Ticks.Length,60/FramesPerSecond,(60+FramesPerSecond-1)/FramesPerSecond);}
             Fountain.Advance(Only(Works,"Fountain"));
             Puff.Advance(Only(Works,"Puff"));
         }
@@ -85,7 +85,7 @@ public sealed class EffectScheduleSpec {
     }
     [Fact]public void FrameRates(){
         //30、60、120 fps で、同じ時刻の粒が 1 ビットも違わない
-        var Runs=new[]{ 30,60,120 }.AsParallel().AsOrdered().Select(static Rate=>RunAt(Rate,48)).ToArray();
+        var Runs=new[]{30,60,120}.AsParallel().AsOrdered().Select(static Rate=>RunAt(Rate,48)).ToArray();
         Assert.InRange(Runs[1].Fountain.Length,100,1000);
         Assert.InRange(Runs[1].Puff.Length,100,1000);
         foreach(var Run in Runs){
@@ -97,10 +97,10 @@ public sealed class EffectScheduleSpec {
     [Fact]public void FarFromOrigin(){
         //原点から 4000 億 km 離れても、粒も描く板も、原点に置いたときと 1 ビットも違わない
         static (Particle[]Particles,Sprite[]Sprites,Particle[]Dust)Run(Logical.Vector3 Center){
-            var Stage=new Stage{ Camera=Center+new Logical.Vector3(3f,1f,-5f) };
-            var Moving=Stage.Add(At(Center+new Logical.Vector3(0.25f,0.5f,0.125f)),new Fountain{ Seed=9u });
+            var Stage=new Stage{Camera=Center+new Logical.Vector3(3f,1f,-5f)};
+            var Moving=Stage.Add(At(Center+new Logical.Vector3(0.25f,0.5f,0.125f)),new Fountain{Seed=9u});
             Stage.Add(At(Center),new Puff(),new Breeze());
-            Stage.Add(new Striker{ Every=9ul,Place=Center+new Logical.Vector3(0.375f,0f,0.0625f),Normal=Vector3.UnitY,Power=1f });
+            Stage.Add(new Striker{Every=9ul,Place=Center+new Logical.Vector3(0.375f,0f,0.0625f),Normal=Vector3.UnitY,Power=1f});
             using var Fountain=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
             using var Puff=EffectGpu.Start(PuffEffect.Program,KernelLanguage.Hlsl);
             Sprite[]Sprites=[];
@@ -110,7 +110,7 @@ public sealed class EffectScheduleSpec {
                 var Works=Stage.Frame();
                 Fountain.Advance(Only(Works,"Fountain"));
                 Puff.Advance(Only(Works,"Puff"));
-                if(Frame==19){ Sprites=Fountain.Draw(Only(Works,"Fountain")); }
+                if(Frame==19){Sprites=Fountain.Draw(Only(Works,"Fountain"));}
             }
             return (Fountain.Particles(),Sprites,Puff.Particles());
         }
@@ -133,16 +133,16 @@ public sealed class EffectScheduleSpec {
         var Stage=new Stage();
         var Alone=new CpuFountain[Count];
         for(var Index=0;Index<Count;Index++){
-            var Fountain=new Fountain{ Seed=1u+(uint)Index*7u,Rate=30f+Index,First=5,Gravity=Index*0.2f,Size=0.01f*Index };
+            var Fountain=new Fountain{Seed=1u+(uint)Index*7u,Rate=30f+Index,First=5,Gravity=Index*0.2f,Size=0.01f*Index};
             Stage.Add(At(new(Index,Index*2,-Index)),Fountain);
-            Alone[Index]=new(){ Seed=Fountain.Seed,Effect=Fountain };
+            Alone[Index]=new(){Seed=Fountain.Seed,Effect=Fountain};
         }
         using var Gpu=EffectGpu.Start(FountainEffect.Program,Language);
         List<EffectWork>Works=[];
         for(var Tick=0;Tick<24;Tick++){
             Works=Stage.Frame();
             Gpu.Advance(Only(Works,"Fountain"));
-            foreach(var One in Alone){ One.Advance(); }
+            foreach(var One in Alone){One.Advance();}
         }
         var Particles=Gpu.Particles();
         Assert.Equal(Alone.Sum(static One=>One.Alive.Count),Particles.Length);
@@ -158,10 +158,10 @@ public sealed class EffectScheduleSpec {
     [Theory,MemberData(nameof(Languages))]public void Draw(KernelLanguage Language){
         {
             //光る粒は、最後の 2 刻みの間を補って描く。生まれたばかりの粒は補わない
-            var Stage=new Stage{ Camera=new(1f,2f,3f) };
-            var Fountain=new Fountain{ Seed=3u,Rate=1200f };
+            var Stage=new Stage{Camera=new(1f,2f,3f)};
+            var Fountain=new Fountain{Seed=3u,Rate=1200f};
             Stage.Add(At(new(5f,0f,0f)),Fountain);
-            var Cpu=new CpuFountain{ Seed=3u,Effect=Fountain };
+            var Cpu=new CpuFountain{Seed=3u,Effect=Fountain};
             using var Gpu=EffectGpu.Start(FountainEffect.Program,Language);
             Dictionary<uint,Fountain.Spark>Before=[];
             for(var Tick=0;Tick<12;Tick++){
@@ -198,8 +198,8 @@ public sealed class EffectScheduleSpec {
         {
             //煙は、置いた物ごとに、カメラから遠い順に並ぶ。どの粒も 1 回だけ出る
             var Stage=new Stage();
-            for(var Index=0;Index<3;Index++){ Stage.Add(At(new(Index*3f,0f,0f)),new Puff{ PerHit=150 },new Breeze()); }
-            Stage.Add(new Striker{ Every=6ul,Normal=new(0f,1f,0f),Power=3f });
+            for(var Index=0;Index<3;Index++){Stage.Add(At(new(Index*3f,0f,0f)),new Puff{PerHit=150},new Breeze());}
+            Stage.Add(new Striker{Every=6ul,Normal=new(0f,1f,0f),Power=3f});
             using var Gpu=EffectGpu.Start(PuffEffect.Program,Language);
             List<EffectWork>Works=[];
             for(var Tick=0;Tick<20;Tick++){
@@ -217,7 +217,7 @@ public sealed class EffectScheduleSpec {
                 var Mine=Sprites.AsSpan(Start,Group.Count()).ToArray().Select(Item=>(Item.Value.Position-Camera).Length()).ToArray();
                 Start+=Mine.Length;
                 // 鍵は対数の距離の 16 ビットなので、隣どうしは 0.1% まで前後してよい。
-                for(var Index=1;Index<Mine.Length;Index++){ Assert.True(Mine[Index]<=Mine[Index-1]*1.001f+0.001f,$"{Index} 番目が、前の物より遠い: {Mine[Index-1]} → {Mine[Index]}"); }
+                for(var Index=1;Index<Mine.Length;Index++){Assert.True(Mine[Index]<=Mine[Index-1]*1.001f+0.001f,$"{Index} 番目が、前の物より遠い: {Mine[Index-1]} → {Mine[Index]}");}
                 Assert.True(Mine[0]>Mine[^1]*1.5f);
                 Assert.Equal(Mine.Length,Sprites.Skip(Start-Mine.Length).Take(Mine.Length).Select(static Item=>Item.Value.Position).Distinct().Count());
             }
@@ -229,8 +229,8 @@ public sealed class EffectScheduleSpec {
         {
             //いっぱいになったら、大切な物の粒から生まれ、生まれなかった数が分かる
             var Stage=new Stage();
-            Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=1u,First=3000,Rate=0f,Importance=0f });
-            Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=2u,First=3000,Rate=0f,Importance=5f });
+            Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=1u,First=3000,Rate=0f,Importance=0f});
+            Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=2u,First=3000,Rate=0f,Importance=5f});
             using var Gpu=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
             var Work=Only(Stage.Frame(),"Fountain");
             Gpu.Advance(Work);
@@ -244,9 +244,9 @@ public sealed class EffectScheduleSpec {
         {
             //空きがない間に生まれるはずだった数を数える
             var Stage=new Stage();
-            Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=1u,First=4000,Rate=6000f });
+            Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=1u,First=4000,Rate=6000f});
             using var Gpu=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
-            for(var Tick=0;Tick<3;Tick++){ Gpu.Advance(Only(Stage.Frame(),"Fountain")); }
+            for(var Tick=0;Tick<3;Tick++){Gpu.Advance(Only(Stage.Frame(),"Fountain"));}
             Assert.Equal(4096,Gpu.Particles().Length);
             Assert.InRange(Gpu.Dropped(),200u,204u);
         }
@@ -255,7 +255,7 @@ public sealed class EffectScheduleSpec {
     [Fact]public void Groups(){
         //置き場の大きさによらず、生きている粒の数だけ計算を呼ぶ
         var Stage=new Stage();
-        Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=77u });
+        Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=77u});
         using var Gpu=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
         var Before=0;
         for(var Tick=1;Tick<=40;Tick++){
@@ -269,13 +269,13 @@ public sealed class EffectScheduleSpec {
     [Fact]public void Remove(){
         //消した物の粒だけが消え、同じ種類の後から置いた物に引き継がれない
         var Stage=new Stage();
-        var First=Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=1u });
-        Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=2u });
+        var First=Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=1u});
+        Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=2u});
         using var Gpu=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
-        for(var Tick=0;Tick<10;Tick++){ Gpu.Advance(Only(Stage.Frame(),"Fountain")); }
+        for(var Tick=0;Tick<10;Tick++){Gpu.Advance(Only(Stage.Frame(),"Fountain"));}
         Assert.Equal(400,Gpu.Particles().Length);
         Stage.Remove(First);
-        Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=3u,First=0,Rate=60f });
+        Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=3u,First=0,Rate=60f});
         EffectWork Work=null!;
         for(var Tick=0;Tick<3;Tick++){
             Work=Only(Stage.Frame(),"Fountain");
@@ -290,15 +290,15 @@ public sealed class EffectScheduleSpec {
     [Fact]public void LongestGap(){
         static Particle[]After(int Missed,bool Restart){
             var Stage=new Stage();
-            Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=1u,First=0,Rate=600f });
+            Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=1u,First=0,Rate=600f});
             using var Gpu=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
-            for(var Tick=0;Tick<20;Tick++){ Gpu.Advance(Only(Stage.Frame(),"Fountain")); }
+            for(var Tick=0;Tick<20;Tick++){Gpu.Advance(Only(Stage.Frame(),"Fountain"));}
             Assert.Equal(200,Gpu.Particles().Length);
             if(Restart){
                 Stage=new();
-                Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=1u,First=0,Rate=600f });
+                Stage.Add(At(Logical.Vector3.Zero),new Fountain{Seed=1u,First=0,Rate=600f});
             }
-            for(var Tick=0;Tick<Missed;Tick++){ Stage.Frame(); }
+            for(var Tick=0;Tick<Missed;Tick++){Stage.Frame();}
             Gpu.Advance(Only(Stage.Frame(),"Fountain"));
             return Gpu.Particles();
         }

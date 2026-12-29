@@ -42,7 +42,7 @@ using static TerraFX.Interop.Windows.Windows;
 
 namespace AIGameEngine.Graphics.D3D12;
 
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     private void CreateConstantBuffers(){
         var FrameBufferSize=checked(
             FrameConstantsStride*(uint)FrameCount*(uint)CameraPassCount);
@@ -163,7 +163,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>現在のフレームスロットに、検証済みのメインビューをアップロードする。</summary>
     public void SetView(in RenderView View){
         this.ThrowIfDisposed();
-        if(!View.IsValid){ throw new ArgumentException("A main view must be validated.",nameof(View)); }
+        if(!View.IsValid){throw new ArgumentException("A main view must be validated.",nameof(View));}
         this.RetainedViewSource=default;
         this.WriteViewProjection(this.FrameIndex,View.ViewProjection);
         this.WriteCameraPosition(this.FrameIndex,View.CameraPosition);
@@ -172,7 +172,7 @@ public sealed unsafe partial class StageRenderer {
         this.CurrentAuxiliaryViewProjection=View.AuxiliaryViewProjection;
         this.WriteViewDepth(this.FrameIndex);
         this.HasCameraBasis=View.Basis.HasValue;
-        if(View.Basis is { }Basis){
+        if(View.Basis is {}Basis){
             this.CurrentCameraRight=Basis.Right;
             this.CurrentCameraUp=Basis.Up;
             this.CurrentCameraForward=Basis.Forward;
@@ -201,12 +201,6 @@ public sealed unsafe partial class StageRenderer {
         Unsafe.CopyBlock(Slot+FrameViewportSizeOffset,&ViewportSize,(uint)sizeof(Vector4));
     }
 
-
-
-
-
-
-
     /// <summary>
     /// フレームのカメラ確定後に、加算式Directional送信を確定する。直接照明の順位付けでは意図的に影の優先度を無視し、
     /// 寄与度、その後に安定した送信順で選ぶ。影の優先度は選択済みの直接ライトにだけ適用する。
@@ -225,7 +219,7 @@ public sealed unsafe partial class StageRenderer {
                 this.AttenuateForAtmosphere(Submission.DirectionTowardLight,Submission.ColorTimesIntensity),
                 Submission.ShadowBiasMeters);
         }
-        if(this.Lights.Cascades is{ }Cascades){
+        if(this.Lights.Cascades is{}Cascades){
             this.WriteDirectionalCascades(FrameIndex,Cascades);
         }
         this.WriteLightCounts(FrameIndex);
@@ -240,14 +234,14 @@ public sealed unsafe partial class StageRenderer {
         if(!Settings.IsValid){
             throw new ArgumentException("Environment lighting settings must be finite and physically valid.",nameof(Settings));
         }
-        if(Settings.DirectionalShadows is { Compare:true }&&(Settings.Atmosphere is not null||Settings.GlobalIllumination is not null||Settings.AmbientOcclusion is not null||Settings.Lumen is not null||Settings.Exposure.Mode==ExposureMode.AutoHistogram)){
+        if(Settings.DirectionalShadows is {Compare:true}&&(Settings.Atmosphere is not null||Settings.GlobalIllumination is not null||Settings.AmbientOcclusion is not null||Settings.Lumen is not null||Settings.Exposure.Mode==ExposureMode.AutoHistogram)){
             throw new ArgumentException("Shadow comparison requires directional/ambient lighting with fixed exposure; screen-space and sky environment passes need independent view execution.",nameof(Settings));
         }
         var ComparisonChanged=this.ShadowSettings.Compare!=(Settings.DirectionalShadows?.Compare??false);
-        if(Settings.DirectionalShadows is { }ShadowPolicy&&(ShadowPolicy.Compare||ShadowPolicy.Mode==DirectionalShadowMode.Virtual)){ this.EnsureShadowPageResources(ShadowPolicy.PageBudget); }
+        if(Settings.DirectionalShadows is {}ShadowPolicy&&(ShadowPolicy.Compare||ShadowPolicy.Mode==DirectionalShadowMode.Virtual)){this.EnsureShadowPageResources(ShadowPolicy.PageBudget);}
         this.EnvironmentSettings=Settings;
         this.PrepareEffectPictures();
-        if(ComparisonChanged&&this.RetainedViewSource.HasValue){ this.SetViewSource(this.RetainedViewSource); }
+        if(ComparisonChanged&&this.RetainedViewSource.HasValue){this.SetViewSource(this.RetainedViewSource);}
         this.WriteExposure(this.FrameIndex,this.CurrentCameraEv100);
     }
 
@@ -283,7 +277,7 @@ public sealed unsafe partial class StageRenderer {
         this.ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(MaterialIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(MaterialIndex,this.MaterialCount);
-        if(this.MaterialWorldGrids[MaterialIndex] is not{ }Grid){
+        if(this.MaterialWorldGrids[MaterialIndex] is not{}Grid){
             throw new ArgumentException($"Material {MaterialIndex} has no world grid.",nameof(MaterialIndex));
         }
         if(!(Anchor.X>=0f&&Anchor.X<=Grid.GridSizeMeters&&Anchor.Y>=0f&&Anchor.Y<=Grid.GridSizeMeters&&Anchor.Z>=0f&&Anchor.Z<=Grid.GridSizeMeters)){
@@ -316,7 +310,7 @@ public sealed unsafe partial class StageRenderer {
                 :Vector3.Zero;
             var SunIlluminance=this.AtmosphereSunIlluminance;
             var Clouds=Settings.Clouds;
-            if(!Real){ (SunIlluminance,Clouds)=(Vector3.Zero,null); }
+            if(!Real){(SunIlluminance,Clouds)=(Vector3.Zero,null);}
             this.CurrentAtmosphereFrame=new AtmosphereFrame(
                 Atmosphere,Settings.SkyLight??new SkyLightSettings(0f,Vector3.Zero),Settings.Fog,
                 this.AtmosphereSunDirection,SunIlluminance,Settings.SunAngularRadiusRadians,
@@ -341,7 +335,7 @@ public sealed unsafe partial class StageRenderer {
             ?new Vector4(1f,Occlusion.Intensity,1f/this.Width,1f/this.Height)
             :Vector4.Zero;
         // x：1 は半解像度の遮りをすべての間接光に掛ける。2 は Lumen の近くの遮りで、拡散だけに掛ける（粗い反射には Lumen が掛けてある）。
-        if(this.LumenOcclusionActive){ AmbientOcclusion=new(2f,Settings.Lumen!.Value.AmbientOcclusionIntensity,1f/this.Width,1f/this.Height); }
+        if(this.LumenOcclusionActive){AmbientOcclusion=new(2f,Settings.Lumen!.Value.AmbientOcclusionIntensity,1f/this.Width,1f/this.Height);}
         Unsafe.CopyBlock(Slot+FrameAmbientOcclusionOffset,&AmbientOcclusion,(uint)sizeof(Vector4));
     }
 
@@ -359,8 +353,8 @@ public sealed unsafe partial class StageRenderer {
         // 既存のHDR割り当て領域を、ここでは作業用法線ストレージとして使う。色パスでクリアする。
         this.BindMainPassState(this.LumenSurfacePipelineState);
         // 利用側の有効領域は、再利用する全サイズターゲットの左上部分に配置する。
-        D3D12_VIEWPORT Viewport=new(){ Width=Width,Height=Height,MinDepth=0f,MaxDepth=1f };
-        RECT Scissor=new(){ right=Width,bottom=Height };
+        D3D12_VIEWPORT Viewport=new(){Width=Width,Height=Height,MinDepth=0f,MaxDepth=1f};
+        RECT Scissor=new(){right=Width,bottom=Height};
         this.CommandList->RSSetViewports(1,&Viewport);
         this.CommandList->RSSetScissorRects(1,&Scissor);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -374,7 +368,7 @@ public sealed unsafe partial class StageRenderer {
             this.WaitForGpuIdle();
             this.WriteEnvironmentDescriptors();
         }
-        if(this.LumenOcclusionActive){ return; }
+        if(this.LumenOcclusionActive){return;}
         if(this.EnvironmentSettings.AmbientOcclusion is not AmbientOcclusionSettings Settings){
             return;
         }
@@ -430,7 +424,7 @@ public sealed unsafe partial class StageRenderer {
         var Now=this.AutoExposureClock.Elapsed;
         var DeltaSeconds=this.AutoExposureDeltaSecondsForTesting??Math.Clamp((Now-this.LastAutoExposureTime).Ticks/(float)TimeSpan.TicksPerSecond,0f,0.25f);
         // 編集画面に渡す絵は、変化がないと描くのを休む。慣れる途中の明るさで止まらないように、慣れた後の値をすぐに使う。
-        if(this.FrameReader is not null&&this.AutoExposureDeltaSecondsForTesting is null){ DeltaSeconds=60f; }
+        if(this.FrameReader is not null&&this.AutoExposureDeltaSecondsForTesting is null){DeltaSeconds=60f;}
         this.LastAutoExposureTime=Now;
         return DeltaSeconds;
     }
@@ -441,7 +435,7 @@ public sealed unsafe partial class StageRenderer {
     private void WriteGlobalIlluminationConstants(byte*Slot){
         var Origin=Vector4.Zero;
         var Spacing=Vector4.Zero;
-        uint*Counts=stackalloc uint[4]{ 0,0,0,0 };
+        uint*Counts=stackalloc uint[4]{0,0,0,0};
         if(this.GlobalIlluminationActive&&this.EnvironmentSettings.GlobalIllumination is GlobalIlluminationSettings Settings){
             var ProbeCounts=Settings.ProbeCounts;
             Origin=new Vector4(Settings.GridOrigin,0f);
@@ -460,7 +454,7 @@ public sealed unsafe partial class StageRenderer {
         Unsafe.CopyBlock(Slot+FrameGiAtlasSizeOffset,&AtlasSize,(uint)sizeof(Vector4));
         // M0111：StageプログラムはLumen実行中だけLumen拡散出力（x）と反射出力（y）を読む。0なら従来の各フレーム経路を維持する。
         var Lumen=this.LumenActiveThisFrame
-            ?new Vector4(1f,this.EnvironmentSettings.Lumen is { Reflections:true }&&this.Scalability.AllowsLumenReflections?1f:0f,0f,0f)
+            ?new Vector4(1f,this.EnvironmentSettings.Lumen is {Reflections:true}&&this.Scalability.AllowsLumenReflections?1f:0f,0f,0f)
             :Vector4.Zero;
         Unsafe.CopyBlock(Slot+FrameLumenParamsOffset,&Lumen,(uint)sizeof(Vector4));
     }
@@ -486,8 +480,8 @@ public sealed unsafe partial class StageRenderer {
         this.BindMainPassState(this.PipelineState);
         var CountsEmissionOnce=this.BindProbeEmission();
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-        D3D12_VIEWPORT Viewport=new(){ Width=StageGlobalIllumination.CaptureResolution,Height=StageGlobalIllumination.CaptureResolution,MaxDepth=1f };
-        RECT Scissor=new(){ right=StageGlobalIllumination.CaptureResolution,bottom=StageGlobalIllumination.CaptureResolution };
+        D3D12_VIEWPORT Viewport=new(){Width=StageGlobalIllumination.CaptureResolution,Height=StageGlobalIllumination.CaptureResolution,MaxDepth=1f};
+        RECT Scissor=new(){right=StageGlobalIllumination.CaptureResolution,bottom=StageGlobalIllumination.CaptureResolution};
         this.CommandList->RSSetViewports(1,&Viewport);
         this.CommandList->RSSetScissorRects(1,&Scissor);
         Vector4 ClearColor=Vector4.Zero;
@@ -542,7 +536,7 @@ public sealed unsafe partial class StageRenderer {
             new D3D12_CPU_DESCRIPTOR_HANDLE(Start,1,this.SrvDescriptorSize));
         D3D12_CPU_DESCRIPTOR_HANDLE OcclusionView=new(Start,2,this.SrvDescriptorSize);
         this.OcclusionViewFromLumen=this.LumenOcclusionActive;
-        if(this.OcclusionViewFromLumen){ this.Lumen!.WriteOcclusionDescriptor(OcclusionView); } else { this.AmbientOcclusion!.WriteShadingDescriptor(OcclusionView); }
+        if(this.OcclusionViewFromLumen){this.Lumen!.WriteOcclusionDescriptor(OcclusionView);}else{this.AmbientOcclusion!.WriteShadingDescriptor(OcclusionView);}
         this.AutoExposureStage!.WriteShadingDescriptor(new D3D12_CPU_DESCRIPTOR_HANDLE(Start,3,this.SrvDescriptorSize));
         this.Lumen!.WriteShadingDescriptors(
             new D3D12_CPU_DESCRIPTOR_HANDLE(Start,4,this.SrvDescriptorSize),
@@ -594,17 +588,10 @@ public sealed unsafe partial class StageRenderer {
         this.WriteFog(this.FrameIndex,Fog);
     }
 
-
-
-
-
-
-
-
     /// <summary>構築中のフレーム用にオブジェクト1つのワールド変換を設定する（フレームスロットの契約は<see cref="SetCamera"/>を参照）。</summary>
     public void SetObjectTransform(int ObjectIndex,Matrix4x4 World){
         this.ThrowIfDisposed();
-        if(ObjectIndex<0||ObjectIndex>= this.ObjectCount){
+        if(ObjectIndex<0||ObjectIndex>=this.ObjectCount){
             throw new ArgumentOutOfRangeException(nameof(ObjectIndex));
         }
 
@@ -614,7 +601,7 @@ public sealed unsafe partial class StageRenderer {
 
     public void SetPresentationMode(RenderPresentationMode Mode){
         this.ThrowIfDisposed();
-        if(!Enum.IsDefined(Mode)){ throw new ArgumentOutOfRangeException(nameof(Mode)); }
+        if(!Enum.IsDefined(Mode)){throw new ArgumentOutOfRangeException(nameof(Mode));}
         this.PresentationMode=Mode;
     }
 
@@ -627,13 +614,12 @@ public sealed unsafe partial class StageRenderer {
             throw new ArgumentOutOfRangeException(
                 nameof(Weight),"Selection weight must be finite and between zero and one.");
         }
-        if(!this.ObjectActive[ObjectIndex]){ return; }
+        if(!this.ObjectActive[ObjectIndex]){return;}
         float Previous=this.ObjectSelectionWeights[ObjectIndex];
-        if(Previous<=0f&&Weight>0f){ this.SelectedObjectCount++; }
-        if(Previous>0f&&Weight<=0f){ this.SelectedObjectCount--; }
+        if(Previous<=0f&&Weight>0f){this.SelectedObjectCount++;}
+        if(Previous>0f&&Weight<=0f){this.SelectedObjectCount--;}
         this.ObjectSelectionWeights[ObjectIndex]=Weight;
     }
-
 
     private void WriteViewProjection(uint FrameIndex,Matrix4x4 ViewProjection){
         this.CurrentViewProjection=ViewProjection;
@@ -698,7 +684,6 @@ public sealed unsafe partial class StageRenderer {
             DepthRanges[Cascade]=Cascades[Cascade].DepthRangeMeters;
         }
         Unsafe.CopyBlock(Slot+FrameCascadeDepthRangesOffset,&DepthRanges,(uint)sizeof(Vector4));
-
     }
 
     private static int CascadeConstantSlot(int Cascade)=>Cascade==0?0:CascadeShadowConstantSlotOffset+Cascade-1;
@@ -740,7 +725,7 @@ public sealed unsafe partial class StageRenderer {
     }
 
     private void PrepareForwardPlusLocalLights(uint FrameIndex){
-        for(int Record=0;Record<this.ForwardPlusTileRecords.Length;Record+=(int)ForwardPlusTileRecordUIntCount){ this.ForwardPlusTileRecords[Record]=0; }
+        for(int Record=0;Record<this.ForwardPlusTileRecords.Length;Record+=(int)ForwardPlusTileRecordUIntCount){this.ForwardPlusTileRecords[Record]=0;}
         this.DroppedTileLightReferencesThisFrameValue=0;
         for(int LocalIndex=0;LocalIndex<this.Lights.SelectedLocals.Count;LocalIndex++){
             this.WriteLocalLight(FrameIndex,LocalIndex,this.Lights.SelectedLocals[LocalIndex]);
@@ -890,7 +875,7 @@ public sealed unsafe partial class StageRenderer {
 
     /// <summary>Areaライトが送信される前に、独立してバインドされるt9／t10レコードを初期化する。</summary>
     private void WriteAreaShadowDefaults(uint FrameIndex){
-        AreaShadowMetadataGpuData Metadata=new(){ SourceRadiusAndPadding=Vector4.Zero };
+        AreaShadowMetadataGpuData Metadata=new(){SourceRadiusAndPadding=Vector4.Zero};
         AreaShadowProjectionGpuData Projection=new(){
             ViewProjection=Matrix4x4.Identity,
             UvScaleOffset=Vector4.Zero,
@@ -942,8 +927,6 @@ public sealed unsafe partial class StageRenderer {
             &ViewProjection,(uint)sizeof(Matrix4x4));
     }
 
-
-
     private void AddForwardPlusTileCandidate(int TileX,int TileY,int LocalLightIndex){
         int TileIndex=(TileY*this.ForwardPlusTileCountX)+TileX;
         var Record=this.ForwardPlusTileRecords.AsSpan(TileIndex*(int)ForwardPlusTileRecordUIntCount,(int)ForwardPlusTileRecordUIntCount);
@@ -968,7 +951,7 @@ public sealed unsafe partial class StageRenderer {
 
     /// <summary>FrameCBの個数を書き込む。ローカルStructuredBuffer数、Directionalシャドウインデックス、Directional数。</summary>
     private void WriteLightCounts(uint FrameIndex){
-        var Counts=stackalloc int[4]{ this.LocalLightCount,this.DirectionalShadowIndex,this.DirectionalLightCount,this.SpotShadowProjectionCount };
+        var Counts=stackalloc int[4]{this.LocalLightCount,this.DirectionalShadowIndex,this.DirectionalLightCount,this.SpotShadowProjectionCount};
         Unsafe.CopyBlock(this.FrameSlot(FrameIndex)+FrameLightCountsOffset,Counts,16);
     }
 
@@ -1006,8 +989,6 @@ public sealed unsafe partial class StageRenderer {
         return this.ShadowConstantsBuffer->GetGPUVirtualAddress()+(LinearSlot*ConstantAlignment);
     }
 
-
-
     /// <summary>選択されたDirectionalとSpotの投影タイルを、1組のアトラス遷移内で描画する。</summary>
     private void RenderShadowAtlasProjections(){
         if(this.DirectionalShadowIndex<0&&this.PointShadowAtlasProjections.Count==0
@@ -1017,7 +998,7 @@ public sealed unsafe partial class StageRenderer {
         }
         D3D12_RESOURCE_BARRIER ToDepth=D3D12_RESOURCE_BARRIER.InitTransition(this.ShadowAtlas,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_DEPTH_WRITE);
         this.CommandList->ResourceBarrier(1,&ToDepth);
-        D3D12_CPU_DESCRIPTOR_HANDLE ShadowDsv=new(this.DsvHeap->GetCPUDescriptorHandleForHeapStart(),1, this.DsvDescriptorSize);
+        D3D12_CPU_DESCRIPTOR_HANDLE ShadowDsv=new(this.DsvHeap->GetCPUDescriptorHandleForHeapStart(),1,this.DsvDescriptorSize);
         this.CommandList->OMSetRenderTargets(0,null,FALSE,&ShadowDsv);
         this.CommandList->SetGraphicsRootSignature(this.ShadowRootSignature);
         this.BindShadowInstanceTable();
@@ -1044,7 +1025,7 @@ public sealed unsafe partial class StageRenderer {
     private void RenderShadowAtlasProjection(
         in ShadowAtlasProjection Projection,D3D12_CPU_DESCRIPTOR_HANDLE ShadowDsv){
         ShadowAtlasTile Tile=Projection.Tile;
-        RECT ShadowScissor=new(){ left=Tile.X,top=Tile.Y,right=Tile.X+Tile.Width,bottom=Tile.Y+Tile.Height };
+        RECT ShadowScissor=new(){left=Tile.X,top=Tile.Y,right=Tile.X+Tile.Width,bottom=Tile.Y+Tile.Height};
         this.CommandList->ClearDepthStencilView(ShadowDsv,D3D12_CLEAR_FLAGS.D3D12_CLEAR_FLAG_DEPTH,1.0f,0,1,&ShadowScissor);
         this.CommandList->SetGraphicsRootConstantBufferView(0,
             this.GetShadowConstantsAddress(this.FrameIndex,Projection.ShadowConstantsSlot));
@@ -1055,14 +1036,14 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->RSSetViewports(1,&ShadowViewport);
         this.CommandList->RSSetScissorRects(1,&ShadowScissor);
         var VariantAvailable=this.VirtualGeometryPipelineFor(StagePipelines.Shadow)!=null;
-        for(var I=0;I< this.ObjectCount;I++){
-            if(!this.ObjectActive[I]||!this.CastsShadow(I)||this.SkipsNormalDraw(I,VariantAvailable)){ continue; }
+        for(var I=0;I<this.ObjectCount;I++){
+            if(!this.ObjectActive[I]||!this.CastsShadow(I)||this.SkipsNormalDraw(I,VariantAvailable)){continue;}
             this.UseShadowPipelineFor(I);
             if(this.FillsVolume(I)){
                 this.DrawVolume(I,ShadowVertexExtrasRootParameter);
                 continue;
             }
-            var MeshIndex= this.ObjectMeshIndices[I];
+            var MeshIndex=this.ObjectMeshIndices[I];
             this.SetDrawConstants(I,this.BindVertexExtras(I,ShadowVertexExtrasRootParameter));
             fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=&this.VertexBufferViews[MeshIndex])
             fixed(D3D12_INDEX_BUFFER_VIEW*PIndexBufferView=&this.IndexBufferViews[MeshIndex]){
@@ -1075,5 +1056,4 @@ public sealed unsafe partial class StageRenderer {
         // 仮想ジオメトリの物体は、主ビューで選んだ塊で影を落とす（M0130 単位 5）。
         _=this.DrawSelectedVirtualGeometry(StagePipelines.Shadow,ShadowVirtualGeometryVerticesRootParameter,Index=>!this.ObjectNoShadow[Index]);
     }
-
 }

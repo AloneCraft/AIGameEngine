@@ -6,7 +6,7 @@ namespace AIGameEngine.Runtime.Animation;
 /// 関節名で <see cref="Skeleton"/> に結び付けたインポート済みアニメーションクリップ（ADR-0066）。サンプリングするとローカル姿勢全体を書き込む。クリップが動かさない関節は
 /// スケルトンの静止時変換を保ち、スケルトンにない関節のトラックは無視する。
 /// </summary>
-public sealed class AnimationClip {
+public sealed class AnimationClip{
     private readonly record struct Track(ModelKeys<Vector3>?Translation,ModelKeys<Quaternion>?Rotation,ModelKeys<Vector3>?Scale);
     private readonly (int Joint,Track Track)[]Tracks;
     private readonly float StartSeconds;
@@ -16,14 +16,14 @@ public sealed class AnimationClip {
         this.StartSeconds=Start;
         this.Tracks=Tracks;
     }
-    public string Name { get; }
-    public float DurationSeconds { get; }
+    public string Name{get;}
+    public float DurationSeconds{get;}
     public int BoundTrackCount=>this.Tracks.Length;
     /// <summary>ファイルに入っている合図。時刻の順に並ぶ。</summary>
-    public ImmutableArray<AnimationNotify>Notifies { get; private init; }=[];
+    public ImmutableArray<AnimationNotify>Notifies{get;private init;}=[];
     public static AnimationClip Bind(ModelAnimationClipData Clip,Skeleton Skeleton){
         ArgumentNullException.ThrowIfNull(Clip);ArgumentNullException.ThrowIfNull(Skeleton);
-        if(!float.IsFinite(Clip.StartSeconds)||!float.IsFinite(Clip.EndSeconds)||Clip.EndSeconds<Clip.StartSeconds){ throw new InvalidDataException("Animation clip time range is invalid."); }
+        if(!float.IsFinite(Clip.StartSeconds)||!float.IsFinite(Clip.EndSeconds)||Clip.EndSeconds<Clip.StartSeconds){throw new InvalidDataException("Animation clip time range is invalid.");}
         var Duration=Clip.EndSeconds-Clip.StartSeconds;
         var Events=Clip.Events.IsDefault?[]:Clip.Events.Where(static Event=>Event is not null).Select(Event=>new AnimationNotify(Event.TimeSeconds-Clip.StartSeconds,Event.Name,Event.Payload));
         return new(Clip.Name,Clip.StartSeconds,Duration,[..Clip.Tracks.Select(Value=>(Skeleton.IndexOf(Value.JointName),new Track(Value.Translation,Value.Rotation,Value.Scale))).Where(static Pair=>Pair.Item1>=0)]){
@@ -45,13 +45,13 @@ public sealed class AnimationClip {
         Skeleton.Rest.CopyTo(Pose);
         var Local=this.StartSeconds+this.ClipTime(Time,Loop);
         foreach(var (Joint,Track) in this.Tracks){
-            if(Track.Translation is{ }Translation){
+            if(Track.Translation is{}Translation){
                 Pose[Joint].Translation=SampleVector(Translation,Local);
             }
-            if(Track.Rotation is{ }Rotation){
+            if(Track.Rotation is{}Rotation){
                 Pose[Joint].Rotation=SampleRotation(Rotation,Local);
             }
-            if(Track.Scale is{ }Scale){
+            if(Track.Scale is{}Scale){
                 Pose[Joint].Scale=SampleVector(Scale,Local);
             }
         }
@@ -72,7 +72,7 @@ public sealed class AnimationClip {
             if(Times[Middle]<=Time){
                 Low=Middle;
             }
-            else {
+            else{
                 High=Middle;
             }
         }

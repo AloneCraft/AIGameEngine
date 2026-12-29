@@ -2,8 +2,8 @@ using AIGameEngine.Audio;
 namespace AIGameEngine.Entities.Tests;
 
 /// <summary>置いて鳴らす音が、続き・繰り返し・停止・装置の作り直しで正しく鳴ること。</summary>
-public sealed class AudioSourceTracksSpec {
-    private sealed class Device:IAudioTrackOutput {
+public sealed class AudioSourceTracksSpec{
+    private sealed class Device:IAudioTrackOutput{
         public readonly Dictionary<int,(bool Loop,int From,AudioTrackLevels Levels)>Playing=[];
         private int Next;
         public bool TryStart(PcmClip Clip,bool Loop,int FromFrame,in AudioTrackLevels Levels,out int Track){
@@ -12,8 +12,8 @@ public sealed class AudioSourceTracksSpec {
             return true;
         }
         public bool TryUpdate(int Track,in AudioTrackLevels Levels){
-            if(!this.Playing.TryGetValue(Track,out var Now)){ return false; }
-            this.Playing[Track]=Now with { Levels=Levels };
+            if(!this.Playing.TryGetValue(Track,out var Now)){return false;}
+            this.Playing[Track]=Now with{Levels=Levels};
             return true;
         }
         public void Stop(int Track)=>this.Playing.Remove(Track);
@@ -86,7 +86,7 @@ public sealed class AudioSourceTracksSpec {
             var Device=new Device();
             var Tracks=new AudioSourceTracks<int>(Device);
             Tracks.Begin();
-            for(var Source=0;Source<=AudioSourceTracks<int>.MaximumTracks;Source++){ Tracks.Submit(Source,Clip,true,0f,.1f,Near,out _); }
+            for(var Source=0;Source<=AudioSourceTracks<int>.MaximumTracks;Source++){Tracks.Submit(Source,Clip,true,0f,.1f,Near,out _);}
             Tracks.End();
             Assert.Equal(AudioSourceTracks<int>.MaximumTracks,Tracks.Count);
         }

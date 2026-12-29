@@ -3,7 +3,7 @@ using System.Text;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public enum PhysicsShapeAssetKind:byte {
+public enum PhysicsShapeAssetKind:byte{
     Convex,
     StaticTriangleMesh,
     /// <summary>
@@ -14,7 +14,7 @@ public enum PhysicsShapeAssetKind:byte {
 }
 
 /// <summary>不変の調理済み形状データ。実行時のボディはアセットの識別情報だけを保持する。</summary>
-public sealed class PhysicsShapeAsset {
+public sealed class PhysicsShapeAsset{
     private readonly Logical.Vector3[] VertexStorage;
     private readonly int[] IndexStorage;
     private readonly MeshNode[] MeshNodes;
@@ -23,11 +23,11 @@ public sealed class PhysicsShapeAsset {
     private readonly LogicalScalar[] PlaneDistanceStorage;
     private readonly PhysicsShapeAsset[] ChildStorage;
 
-    private readonly record struct MeshNode(PhysicsAabb Bounds,int Left,int Right,int Start,int Count) {
+    private readonly record struct MeshNode(PhysicsAabb Bounds,int Left,int Right,int Start,int Count){
         public bool IsLeaf=>this.Count>0;
     }
 
-    public readonly struct MeshRayFilter {
+    public readonly struct MeshRayFilter{
         // 固定小数点の丸めで境界上の候補を落とさないよう、各面を外側に広げる。
         private static readonly LogicalScalar Padding=LogicalScalar.FromRatio(1,1024);
         private static readonly LogicalScalar MinimumDirection=LogicalScalar.FromRatio(1,1024);
@@ -64,10 +64,10 @@ public sealed class PhysicsShapeAsset {
                 ||!LogicalScalar.TrySubtract(First,Padding,out First)
                 ||!LogicalScalar.TryAdd(Last,Padding,out Last)
                 ||!LogicalScalar.TryMultiply(First,Reciprocal,out First)
-                ||!LogicalScalar.TryMultiply(Last,Reciprocal,out Last)){ return true; }
-            if(First>Last){ (First,Last)=(Last,First); }
-            if(First>Near){ Near=First; }
-            if(Last<Far){ Far=Last; }
+                ||!LogicalScalar.TryMultiply(Last,Reciprocal,out Last)){return true;}
+            if(First>Last){(First,Last)=(Last,First);}
+            if(First>Near){Near=First;}
+            if(Last<Far){Far=Last;}
             return Near<=Far;
         }
     }
@@ -88,18 +88,18 @@ public sealed class PhysicsShapeAsset {
             this.MeshTriangles=BuildMeshBvh(Vertices,Indices,Nodes);
             this.MeshNodes=Nodes.ToArray();
         }
-        else {
+        else{
             this.MeshNodes=[];
             this.MeshTriangles=[];
         }
     }
 
-    public string Id { get; }
-    public PhysicsShapeAssetKind Kind { get; }
+    public string Id{get;}
+    public PhysicsShapeAssetKind Kind{get;}
     public IReadOnlyList<Logical.Vector3> Vertices=>this.VertexStorage;
     public IReadOnlyList<int> Indices=>this.IndexStorage;
-    public PhysicsAabb Bounds { get; }
-    public string Fingerprint { get; }
+    public PhysicsAabb Bounds{get;}
+    public string Fingerprint{get;}
     public int TriangleBvhNodeCount=>this.MeshNodes.Length;
     /// <summary>凸多面体の外向き面平面（<see cref="CreateConvexPolyhedron"/>）。点群から作った凸形状アセットでは空。</summary>
     public int PlaneCount=>this.PlaneNormalStorage.Length;
@@ -109,7 +109,7 @@ public sealed class PhysicsShapeAsset {
     public static PhysicsShapeAsset CreateConvex(string Id,IReadOnlyList<Logical.Vector3> Vertices){
         ValidateId(Id);
         ArgumentNullException.ThrowIfNull(Vertices);
-        if(Vertices.Count<4){ throw new ArgumentException("A convex asset requires at least four vertices.",nameof(Vertices)); }
+        if(Vertices.Count<4){throw new ArgumentException("A convex asset requires at least four vertices.",nameof(Vertices));}
         Logical.Vector3[] Copy=Vertices.ToArray();
         EnsureDistinctVertices(Copy,4);
         return new PhysicsShapeAsset(Id,PhysicsShapeAssetKind.Convex,Copy,[]);
@@ -124,13 +124,13 @@ public sealed class PhysicsShapeAsset {
         ValidateId(Id);
         ArgumentNullException.ThrowIfNull(Vertices);
         ArgumentNullException.ThrowIfNull(Indices);
-        if(Vertices.Count<4){ throw new ArgumentException("A convex polyhedron requires at least four vertices.",nameof(Vertices)); }
-        if(Indices.Count<12||Indices.Count%3!=0){ throw new ArgumentException("A convex polyhedron requires a closed triangle mesh.",nameof(Indices)); }
+        if(Vertices.Count<4){throw new ArgumentException("A convex polyhedron requires at least four vertices.",nameof(Vertices));}
+        if(Indices.Count<12||Indices.Count%3!=0){throw new ArgumentException("A convex polyhedron requires a closed triangle mesh.",nameof(Indices));}
         var VertexCopy=Vertices.ToArray();
         var IndexCopy=Indices.ToArray();
         EnsureDistinctVertices(VertexCopy,4);
         var Center=Logical.Vector3.Zero;
-        foreach(var Vertex in VertexCopy){ Center+=Vertex; }
+        foreach(var Vertex in VertexCopy){Center+=Vertex;}
         Center/=LogicalScalar.FromInt64(VertexCopy.Length);
         var Tolerance=LogicalScalar.FromSingle(0.0001f);
         List<Logical.Vector3>Normals=[];
@@ -152,9 +152,9 @@ public sealed class PhysicsShapeAsset {
             }
             var Duplicate=false;
             for(var Plane=0;Plane<Normals.Count;Plane++){
-                if(Logical.Vector3.Dot(Normals[Plane],Normal)>=LogicalScalar.One-Tolerance&&Abs(Distances[Plane]-Distance)<=Tolerance){ Duplicate=true;break; }
+                if(Logical.Vector3.Dot(Normals[Plane],Normal)>=LogicalScalar.One-Tolerance&&Abs(Distances[Plane]-Distance)<=Tolerance){Duplicate=true;break;}
             }
-            if(Duplicate){ continue; }
+            if(Duplicate){continue;}
             Normals.Add(Normal);
             Distances.Add(Distance);
         }
@@ -175,10 +175,10 @@ public sealed class PhysicsShapeAsset {
     public static PhysicsShapeAsset CreateCompound(string Id,IReadOnlyList<PhysicsShapeAsset> Children){
         ValidateId(Id);
         ArgumentNullException.ThrowIfNull(Children);
-        if(Children.Count==0){ throw new ArgumentException("A compound shape requires at least one child.",nameof(Children)); }
+        if(Children.Count==0){throw new ArgumentException("A compound shape requires at least one child.",nameof(Children));}
         List<Logical.Vector3>Vertices=[];
         foreach(var Child in Children){
-            if(Child is not { Kind:PhysicsShapeAssetKind.Convex }){ throw new ArgumentException("Compound children must be convex assets.",nameof(Children)); }
+            if(Child is not {Kind:PhysicsShapeAssetKind.Convex}){throw new ArgumentException("Compound children must be convex assets.",nameof(Children));}
             Vertices.AddRange(Child.VertexStorage);
         }
         return new PhysicsShapeAsset(Id,PhysicsShapeAssetKind.Compound,[.. Vertices],[],null,null,[.. Children]);
@@ -189,9 +189,9 @@ public sealed class PhysicsShapeAsset {
 
     /// <summary>形状のローカル座標枠内の点が、<paramref name="Tolerance"/> の許容範囲で全ての面平面の内側にあるか。面平面がなければ false。</summary>
     public bool ContainsLocal(Logical.Vector3 Point,LogicalScalar Tolerance){
-        if(this.PlaneNormalStorage.Length==0){ return false; }
+        if(this.PlaneNormalStorage.Length==0){return false;}
         for(var Plane=0;Plane<this.PlaneNormalStorage.Length;Plane++){
-            if(Logical.Vector3.Dot(this.PlaneNormalStorage[Plane],Point)>this.PlaneDistanceStorage[Plane]+Tolerance){ return false; }
+            if(Logical.Vector3.Dot(this.PlaneNormalStorage[Plane],Point)>this.PlaneDistanceStorage[Plane]+Tolerance){return false;}
         }
         return true;
     }
@@ -202,12 +202,12 @@ public sealed class PhysicsShapeAsset {
         ValidateId(Id);
         ArgumentNullException.ThrowIfNull(Vertices);
         ArgumentNullException.ThrowIfNull(Indices);
-        if(Vertices.Count<3){ throw new ArgumentException("A mesh requires at least three vertices.",nameof(Vertices)); }
-        if(Indices.Count==0||Indices.Count%3!=0){ throw new ArgumentException("Mesh indices must contain complete triangles.",nameof(Indices)); }
+        if(Vertices.Count<3){throw new ArgumentException("A mesh requires at least three vertices.",nameof(Vertices));}
+        if(Indices.Count==0||Indices.Count%3!=0){throw new ArgumentException("Mesh indices must contain complete triangles.",nameof(Indices));}
         Logical.Vector3[] VertexCopy=Vertices.ToArray();
         int[] IndexCopy=Indices.ToArray();
         for(int Index=0;Index<IndexCopy.Length;Index++){
-            if((uint)IndexCopy[Index]>=(uint)VertexCopy.Length){ throw new ArgumentOutOfRangeException(nameof(Indices)); }
+            if((uint)IndexCopy[Index]>=(uint)VertexCopy.Length){throw new ArgumentOutOfRangeException(nameof(Indices));}
         }
         for(int Index=0;Index<IndexCopy.Length;Index+=3){
             Logical.Vector3 A=VertexCopy[IndexCopy[Index]];
@@ -236,17 +236,17 @@ public sealed class PhysicsShapeAsset {
     public int QueryTriangles(in PhysicsAabb Bounds,List<int> Results,in MeshRayFilter Filter=default){
         int Start=Results.Count;
         bool FilterRay=Filter.IsActive;
-        if(this.MeshNodes.Length==0){ return 0; }
+        if(this.MeshNodes.Length==0){return 0;}
         Span<int> Initial=stackalloc int[64];
         var Stack=new ValueListBuilder<int>(Initial);
-        try {
+        try{
             Stack.Append(0);
             while(Stack.Length>0){
                 int NodeIndex=Stack.Pop();
                 MeshNode Node=this.MeshNodes[NodeIndex];
-                if(!Node.Bounds.Intersects(Bounds)||(FilterRay&&!Filter.Intersects(Node.Bounds))){ continue; }
+                if(!Node.Bounds.Intersects(Bounds)||(FilterRay&&!Filter.Intersects(Node.Bounds))){continue;}
                 if(Node.IsLeaf){
-                    for(int Index=0;Index<Node.Count;Index++){ Results.Add(this.MeshTriangles[Node.Start+Index]); }
+                    for(int Index=0;Index<Node.Count;Index++){Results.Add(this.MeshTriangles[Node.Start+Index]);}
                     continue;
                 }
                 int First=Math.Min(Node.Left,Node.Right);
@@ -255,7 +255,7 @@ public sealed class PhysicsShapeAsset {
                 Stack.Append(First);
             }
         }
-        finally {
+        finally{
             Stack.Dispose();
         }
         Results.Sort(Start,Results.Count-Start,Comparer<int>.Default);
@@ -273,7 +273,7 @@ public sealed class PhysicsShapeAsset {
         int[] Triangles=Enumerable.Range(0,Indices.Length/3).ToArray();
         // 各ソート比較では中心を2つとも再計算していた（Q64.64 の除算）。一度だけ計算する。
         Logical.Vector3[] Centers=new Logical.Vector3[Triangles.Length];
-        for(int Triangle=0;Triangle<Centers.Length;Triangle++){ Centers[Triangle]=TriangleCenter(Vertices,Indices,Triangle); }
+        for(int Triangle=0;Triangle<Centers.Length;Triangle++){Centers[Triangle]=TriangleCenter(Vertices,Indices,Triangle);}
         BuildNode(Vertices,Indices,Centers,Triangles,0,Triangles.Length,Nodes);
         return Triangles;
     }
@@ -339,11 +339,11 @@ public sealed class PhysicsShapeAsset {
             Writer.Write(Id);
             Writer.Write((byte)Kind);
             Writer.Write(Vertices.Length);
-            foreach(Logical.Vector3 Vertex in Vertices){ WriteVector(Writer,Vertex); }
+            foreach(Logical.Vector3 Vertex in Vertices){WriteVector(Writer,Vertex);}
             Writer.Write(Indices.Length);
-            foreach(int Index in Indices){ Writer.Write(Index); }
+            foreach(int Index in Indices){Writer.Write(Index);}
             // 複合形状の子要素（M0113）。他の種類には何も書き込まないため、フィンガープリントは従来どおり。
-            foreach(var Child in Children){ Writer.Write(Child.Fingerprint); }
+            foreach(var Child in Children){Writer.Write(Child.Fingerprint);}
         }
         return Convert.ToHexString(SHA256.HashData(Stream.GetBuffer().AsSpan(0,checked((int)Stream.Length)))).ToLowerInvariant();
     }
@@ -362,23 +362,23 @@ public sealed class PhysicsShapeAsset {
 
     private static void ValidateId(string Id){
         ArgumentException.ThrowIfNullOrWhiteSpace(Id);
-        if(Id.Length>1024){ throw new ArgumentOutOfRangeException(nameof(Id)); }
+        if(Id.Length>1024){throw new ArgumentOutOfRangeException(nameof(Id));}
     }
 
     private static void EnsureDistinctVertices(Logical.Vector3[] Vertices,int Minimum){
         HashSet<Logical.Vector3> Unique=[];
-        foreach(Logical.Vector3 Vertex in Vertices){ Unique.Add(Vertex); }
-        if(Unique.Count<Minimum){ throw new ArgumentException("The asset does not contain enough distinct vertices.",nameof(Vertices)); }
+        foreach(Logical.Vector3 Vertex in Vertices){Unique.Add(Vertex);}
+        if(Unique.Count<Minimum){throw new ArgumentException("The asset does not contain enough distinct vertices.",nameof(Vertices));}
     }
 
     private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right)=>Left<Right?Left:Right;
     private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
 
-    private sealed class TriangleCenterComparer(Logical.Vector3[] Centers,int Axis):IComparer<int> {
+    private sealed class TriangleCenterComparer(Logical.Vector3[] Centers,int Axis):IComparer<int>{
         public int Compare(int Left,int Right){
             Logical.Vector3 LeftCenter=Centers[Left];
             Logical.Vector3 RightCenter=Centers[Right];
-            int Result=Axis switch {
+            int Result=Axis switch{
                 0=>LeftCenter.R.CompareTo(RightCenter.R),
                 1=>LeftCenter.U.CompareTo(RightCenter.U),
                 _=>LeftCenter.F.CompareTo(RightCenter.F),
@@ -387,17 +387,17 @@ public sealed class PhysicsShapeAsset {
         }
     }
 
-    private ref struct ValueListBuilder<T>(Span<T> InitialBuffer) {
+    private ref struct ValueListBuilder<T>(Span<T> InitialBuffer){
         private Span<T> Buffer=InitialBuffer;
         private T[]? Array;
-        public int Length { get;private set; }
+        public int Length{get;private set;}
         public void Append(T Value){
-            if(this.Length==this.Buffer.Length){ this.Grow(); }
+            if(this.Length==this.Buffer.Length){this.Grow();}
             this.Buffer[this.Length++]=Value;
         }
         public T Pop()=>this.Buffer[--this.Length];
         public void Dispose(){
-            if(this.Array is not null){ System.Buffers.ArrayPool<T>.Shared.Return(this.Array); }
+            if(this.Array is not null){System.Buffers.ArrayPool<T>.Shared.Return(this.Array);}
         }
         private void Grow(){
             T[] NewArray=System.Buffers.ArrayPool<T>.Shared.Rent(Math.Max(4,this.Buffer.Length*2));
@@ -405,19 +405,19 @@ public sealed class PhysicsShapeAsset {
             T[]? Old=this.Array;
             this.Array=NewArray;
             this.Buffer=NewArray;
-            if(Old is not null){ System.Buffers.ArrayPool<T>.Shared.Return(Old); }
+            if(Old is not null){System.Buffers.ArrayPool<T>.Shared.Return(Old);}
         }
     }
 }
 
-public sealed class PhysicsShapeCatalog {
+public sealed class PhysicsShapeCatalog{
     private readonly Dictionary<string,PhysicsShapeAsset> Assets=new(StringComparer.Ordinal);
     public int Count=>this.Assets.Count;
 
     public void Add(PhysicsShapeAsset Asset){
         ArgumentNullException.ThrowIfNull(Asset);
         if(this.Assets.TryGetValue(Asset.Id,out PhysicsShapeAsset? Existing)){
-            if(Existing.Fingerprint==Asset.Fingerprint){ return; }
+            if(Existing.Fingerprint==Asset.Fingerprint){return;}
             throw new InvalidOperationException($"Physics shape asset '{Asset.Id}' already has different cooked content.");
         }
         this.Assets.Add(Asset.Id,Asset);
@@ -429,7 +429,7 @@ public sealed class PhysicsShapeCatalog {
     public void Clear()=>this.Assets.Clear();
 }
 
-public static class PhysicsShapeArtifact {
+public static class PhysicsShapeArtifact{
     private static ReadOnlySpan<byte> Magic=>"CGEPHYS3"u8;
     private static readonly UTF8Encoding StrictUtf8=new(false,true);
     private const int MaximumElementCount=3_000_000;
@@ -438,16 +438,16 @@ public static class PhysicsShapeArtifact {
     public static void Write(Stream Output,PhysicsShapeAsset Asset){
         ArgumentNullException.ThrowIfNull(Output);
         ArgumentNullException.ThrowIfNull(Asset);
-        if(Asset.Kind==PhysicsShapeAssetKind.Compound){ throw new ArgumentException("A compound shape is built at run time and has no artifact.",nameof(Asset)); }
+        if(Asset.Kind==PhysicsShapeAssetKind.Compound){throw new ArgumentException("A compound shape is built at run time and has no artifact.",nameof(Asset));}
         using BinaryWriter Writer=new(Output,Encoding.UTF8,true);
         Writer.Write(Magic);
         Writer.Write(1);
         WriteString(Writer,Asset.Id);
         Writer.Write((byte)Asset.Kind);
         Writer.Write(Asset.Vertices.Count);
-        foreach(Logical.Vector3 Vertex in Asset.Vertices){ WriteVector(Writer,Vertex); }
+        foreach(Logical.Vector3 Vertex in Asset.Vertices){WriteVector(Writer,Vertex);}
         Writer.Write(Asset.Indices.Count);
-        foreach(int Index in Asset.Indices){ Writer.Write(Index); }
+        foreach(int Index in Asset.Indices){Writer.Write(Index);}
         WriteString(Writer,Asset.Fingerprint);
     }
 
@@ -455,27 +455,27 @@ public static class PhysicsShapeArtifact {
         ArgumentNullException.ThrowIfNull(Input);
         Asset=null;
         Error=string.Empty;
-        try {
+        try{
             using BinaryReader Reader=new(Input,Encoding.UTF8,true);
             byte[] Header=Reader.ReadBytes(Magic.Length);
-            if(!Header.AsSpan().SequenceEqual(Magic)||Reader.ReadInt32()!=1){ throw new InvalidDataException(); }
+            if(!Header.AsSpan().SequenceEqual(Magic)||Reader.ReadInt32()!=1){throw new InvalidDataException();}
             string Id=ReadString(Reader);
             PhysicsShapeAssetKind Kind=(PhysicsShapeAssetKind)Reader.ReadByte();
             int VertexCount=ReadCount(Reader);
             Logical.Vector3[] Vertices=new Logical.Vector3[VertexCount];
-            for(int Index=0;Index<VertexCount;Index++){ Vertices[Index]=ReadVector(Reader); }
+            for(int Index=0;Index<VertexCount;Index++){Vertices[Index]=ReadVector(Reader);}
             int IndexCount=ReadCount(Reader);
             int[] Indices=new int[IndexCount];
-            for(int Index=0;Index<IndexCount;Index++){ Indices[Index]=Reader.ReadInt32(); }
+            for(int Index=0;Index<IndexCount;Index++){Indices[Index]=Reader.ReadInt32();}
             string Fingerprint=ReadString(Reader);
-            if(Input.CanSeek&&Input.Position!=Input.Length){ throw new InvalidDataException(); }
-            Asset=Kind switch {
+            if(Input.CanSeek&&Input.Position!=Input.Length){throw new InvalidDataException();}
+            Asset=Kind switch{
                 PhysicsShapeAssetKind.Convex when Indices.Length>0=>PhysicsShapeAsset.CreateConvexPolyhedron(Id,Vertices,Indices),
                 PhysicsShapeAssetKind.Convex=>PhysicsShapeAsset.CreateConvex(Id,Vertices),
                 PhysicsShapeAssetKind.StaticTriangleMesh=>PhysicsShapeAsset.CreateStaticTriangleMesh(Id,Vertices,Indices),
                 _=>throw new InvalidDataException(),
             };
-            if(!StringComparer.Ordinal.Equals(Asset.Fingerprint,Fingerprint)){ throw new InvalidDataException(); }
+            if(!StringComparer.Ordinal.Equals(Asset.Fingerprint,Fingerprint)){throw new InvalidDataException();}
             return true;
         }
         catch(Exception Exception)when(Exception is EndOfStreamException or IOException or InvalidDataException
@@ -492,19 +492,19 @@ public static class PhysicsShapeArtifact {
     }
     private static void WriteString(BinaryWriter Writer,string Value){
         byte[] Bytes=Encoding.UTF8.GetBytes(Value);
-        if(Bytes.Length>MaximumStringBytes){ throw new ArgumentOutOfRangeException(nameof(Value)); }
+        if(Bytes.Length>MaximumStringBytes){throw new ArgumentOutOfRangeException(nameof(Value));}
         Writer.Write7BitEncodedInt(Bytes.Length);
         Writer.Write(Bytes);
     }
     private static string ReadString(BinaryReader Reader){
         int Length=Reader.Read7BitEncodedInt();
-        if(Length is <0 or >MaximumStringBytes){ throw new InvalidDataException(); }
+        if(Length is <0 or >MaximumStringBytes){throw new InvalidDataException();}
         byte[] Bytes=Reader.ReadBytes(Length);
-        if(Bytes.Length!=Length){ throw new EndOfStreamException(); }
+        if(Bytes.Length!=Length){throw new EndOfStreamException();}
         return StrictUtf8.GetString(Bytes);
     }
-    private static void WriteVector(BinaryWriter Writer,in Logical.Vector3 Value){ WriteScalar(Writer,Value.R);WriteScalar(Writer,Value.U);WriteScalar(Writer,Value.F); }
+    private static void WriteVector(BinaryWriter Writer,in Logical.Vector3 Value){WriteScalar(Writer,Value.R);WriteScalar(Writer,Value.U);WriteScalar(Writer,Value.F);}
     private static Logical.Vector3 ReadVector(BinaryReader Reader)=>new(ReadScalar(Reader),ReadScalar(Reader),ReadScalar(Reader));
-    private static void WriteScalar(BinaryWriter Writer,LogicalScalar Value){ Span<byte> Bytes=stackalloc byte[LogicalScalar.SerializedSize];Value.WriteLittleEndian(Bytes);Writer.Write(Bytes); }
-    private static LogicalScalar ReadScalar(BinaryReader Reader){ Span<byte> Bytes=stackalloc byte[LogicalScalar.SerializedSize];Reader.ReadExactly(Bytes);return LogicalScalar.TryReadLittleEndian(Bytes,out var Value)?Value:throw new InvalidDataException(); }
+    private static void WriteScalar(BinaryWriter Writer,LogicalScalar Value){Span<byte> Bytes=stackalloc byte[LogicalScalar.SerializedSize];Value.WriteLittleEndian(Bytes);Writer.Write(Bytes);}
+    private static LogicalScalar ReadScalar(BinaryReader Reader){Span<byte> Bytes=stackalloc byte[LogicalScalar.SerializedSize];Reader.ReadExactly(Bytes);return LogicalScalar.TryReadLittleEndian(Bytes,out var Value)?Value:throw new InvalidDataException();}
 }

@@ -14,7 +14,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 見た目だけで、ゲームの状態には影響しない。形のある粒子や、数を記録したい粒子には <see cref="ParticleEmitter"/> を使う。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,32)]
-public struct GpuParticles() {
+public struct GpuParticles(){
     /// <summary>ほかの粒子が <see cref="Source"/> から指す名前。空でもよい。</summary>
     public string?Name="";
     public string?Source="";
@@ -80,7 +80,7 @@ public struct GpuParticles() {
     public float Brightness=4000f;
     public uint Seed=1u;
 }
-public struct GpuParticlesRuntime:IRuntimeComponent<GpuParticles> {
+public struct GpuParticlesRuntime:IRuntimeComponent<GpuParticles>{
     internal bool Started;
     internal Logical.Vector3 Anchor;
     internal float Clock;
@@ -91,7 +91,7 @@ public struct GpuParticlesRuntime:IRuntimeComponent<GpuParticles> {
 }
 /// <summary>このフレームの粒子と煙の箱を集め、元になる粒子が先に来る順で描画器へ渡す。</summary>
 [EngineService]
-public sealed class GpuEffectCollector {
+public sealed class GpuEffectCollector{
     private readonly record struct Asked(string Name,string Source,StageParticleField Field);
     private readonly List<Asked>Fields=[];
     private readonly List<StageGasVolume>Volumes=[];
@@ -107,7 +107,7 @@ public sealed class GpuEffectCollector {
     internal void Add(string?Name,string?Source,in StageParticleField Field)=>this.Fields.Add(new(Name??string.Empty,Source??string.Empty,Field));
     internal void Add(in StageGasVolume Volume)=>this.Volumes.Add(Volume);
     internal void Submit(RenderServer Renderer){
-        if(this.Fields.Count==0&&this.Volumes.Count==0&&!this.Submitted){ return; }
+        if(this.Fields.Count==0&&this.Volumes.Count==0&&!this.Submitted){return;}
         this.Submitted=this.Fields.Count+this.Volumes.Count>0;
         this.Ordered.Clear();
         this.Placed.Clear();
@@ -115,20 +115,20 @@ public sealed class GpuEffectCollector {
         for(var Added=true;Added;){
             Added=false;
             for(var Index=0;Index<this.Fields.Count;Index++){
-                if(this.Placed.Contains(Index)){ continue; }
+                if(this.Placed.Contains(Index)){continue;}
                 var Asked=this.Fields[Index];
                 var Field=Asked.Field;
                 if(Field.Handoff!=StageParticleHandoff.None){
                     var From=this.FindPlaced(Asked.Source);
-                    if(From is not{ }Source){ continue; }
+                    if(From is not{}Source){continue;}
                     var Each=Math.Clamp((int)Field.Settings.Clock.W,1,StageParticleField.MaximumCapacity/Source.Capacity);
-                    Field=Field with{ Source=Source.Key,Capacity=Source.Capacity*Each,Settings=Field.Settings with{ Clock=Field.Settings.Clock with{ W=Each } },
-                        FirstBorn=Field.FirstBorn%(uint)Each,BornCount=Math.Min(Field.BornCount,(uint)Each) };
+                    Field=Field with{Source=Source.Key,Capacity=Source.Capacity*Each,Settings=Field.Settings with{Clock=Field.Settings.Clock with{W=Each}},
+                        FirstBorn=Field.FirstBorn%(uint)Each,BornCount=Math.Min(Field.BornCount,(uint)Each)};
                     // 元の粒子と同じ固定点から測る。
                     var Shared=Field.Settings;
                     Shared.AnchorAndCollide=new(Source.Settings.AnchorAndCollide.AsVector3(),Shared.AnchorAndCollide.W);
                     Shared.Shift=Source.Settings.Shift;
-                    Field=Field with{ Settings=Shared };
+                    Field=Field with{Settings=Shared};
                 }
                 this.Placed.Add(Index);
                 this.Ordered.Add(Field);
@@ -141,9 +141,9 @@ public sealed class GpuEffectCollector {
     }
     private readonly Dictionary<ulong,string>Names=[];
     private StageParticleField?FindPlaced(string Name){
-        if(Name.Length==0){ return null; }
+        if(Name.Length==0){return null;}
         foreach(var Field in this.Ordered){
-            if(this.Names[Field.Key]==Name){ return Field; }
+            if(this.Names[Field.Key]==Name){return Field;}
         }
         return null;
     }
@@ -151,17 +151,17 @@ public sealed class GpuEffectCollector {
     internal static ulong KeyOf(Entity Entity,uint Kind)=>(ulong)Entity.Generation<<33^(ulong)(uint)Entity.Index<<1^Kind^1ul<<63;
 }
 [SystemPhase(SystemPhase.Presentation)]
-public struct GpuEffectsBegin:IWorldSystem {
+public struct GpuEffectsBegin:IWorldSystem{
     public void Update(GpuEffectCollector Collector,ref State State)=>Collector.Clear();
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(GpuEffectsBegin))]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsAfter(typeof(JointAttachmentUpdate))]
-public struct GpuParticlesUpdate:ISystem {
+public struct GpuParticlesUpdate:ISystem{
     public void Update(Entity Entity,in GpuParticles Particles,ref GpuParticlesRuntime Runtime,GpuEffectCollector Collector,EngineHost Host,ref State State){
         if(Host.Renderer is null||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
-            ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success){ return; }
+            ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success){return;}
         Emit(GpuEffectCollector.KeyOf(Entity,0u),in Particles,ref Runtime,new(World.M41,World.M42,World.M43),View.Translation,in View,Collector,State.FrameDeltaSeconds);
     }
     /// <summary>1 組の粒子を 1 フレーム進める。</summary>
@@ -177,7 +177,7 @@ public struct GpuParticlesUpdate:ISystem {
         }
         // 放出元が固定点から遠くへ動いたら、固定点を移す。離れすぎると小数の刻みが粗くなる。
         if(!(Place-Runtime.Anchor).TryToSingle(out var Origin)||Origin.LengthSquared()>1e6f){
-            if(!(Runtime.Anchor-Place).TryToSingle(out Shift)){ Shift=Vector3.Zero; }
+            if(!(Runtime.Anchor-Place).TryToSingle(out Shift)){Shift=Vector3.Zero;}
             Runtime.Anchor=Place;
             Origin=Vector3.Zero;
         }
@@ -195,7 +195,7 @@ public struct GpuParticlesUpdate:ISystem {
         // 元のある粒子では、元の 1 つの中での番号として使う。
         Runtime.Next=Particles.Handoff==StageParticleHandoff.None?(uint)(((ulong)First+Born)%(ulong)Capacity):unchecked(First+Born);
         static Vector4 With(Vector3 Value,float W)=>new(Value,W);
-        static Vector3 Axis(float R,float U,float F){ var Value=new Vector3(R,U,F);return Value.LengthSquared()>1e-12f?Vector3.Normalize(Value):Vector3.Zero; }
+        static Vector3 Axis(float R,float U,float F){var Value=new Vector3(R,U,F);return Value.LengthSquared()>1e-12f?Vector3.Normalize(Value):Vector3.Zero;}
         var Light=Particles.Look==StageParticleLook.Glow?MathF.Max(Particles.Brightness,0f):1f;
         var AnchorPlace=Seen-Origin;
         StageParticleSettings Settings=new(){
@@ -221,8 +221,8 @@ public struct GpuParticlesUpdate:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(GpuParticlesUpdate))]
 [RunsAfter(typeof(GasVolumeUpdate))]
-public struct GpuEffectsSubmit:IWorldSystem {
+public struct GpuEffectsSubmit:IWorldSystem{
     public void Update(GpuEffectCollector Collector,EngineHost Host,ref State State){
-        if(Host.Renderer is { } Renderer){ Collector.Submit(Renderer); }
+        if(Host.Renderer is {} Renderer){Collector.Submit(Renderer);}
     }
 }

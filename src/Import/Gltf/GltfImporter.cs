@@ -10,7 +10,7 @@ namespace AIGameEngine.Import.Gltf;
 /// .gltfまたは.glbファイルから最初のメッシュ／プリミティブをインポートする。ベースカラーのテクスチャ（エンコード済みバイト列のまま。デコードしない）と
 /// baseColorFactorも含む。シーングラフ、複数メッシュ、完全なPBRマテリアルには対応しない。汎用glTFインポーターではなく、最小限の垂直スライスである。
 /// </summary>
-public static partial class GltfImporter {
+public static partial class GltfImporter{
     public static GltfImportResult Import(string FilePath){
         ArgumentException.ThrowIfNullOrWhiteSpace(FilePath);
 
@@ -20,9 +20,9 @@ public static partial class GltfImporter {
         }
 
         ModelRoot Model;
-        try {
+        try{
             Model=ModelRoot.Load(FullPath);
-        } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
+        }catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             // SharpGLTFには、不正入力に対する網羅的な例外一覧が文書化されていない。
             // 不正ファイルによる未処理例外が、このインポーターから漏れてはならない。
             return Failed($"Failed to parse glTF file '{FullPath}': {Ex.Message}");
@@ -87,7 +87,7 @@ public static partial class GltfImporter {
                 Indices[(I*3)+1]=(uint)Triangles[I].B;
                 Indices[(I*3)+2]=(uint)Triangles[I].C;
             }
-        } else {
+        }else{
             // 1つの頂点を複数の面で共有すると、保持できる法線（NORMAL）は1つだけ。そのため、NORMAL属性がない、または
             // 一貫しない場合に、その場で修正することはできない。各三角形を共有しない3頂点へ展開し、
             // 面ごとに計算したフラット法線を持たせる。UVも同じ展開に合わせて引き継ぎ、
@@ -161,9 +161,9 @@ public static partial class GltfImporter {
         }
 
         ModelRoot Model;
-        try {
+        try{
             Model=ModelRoot.Load(FullPath);
-        } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
+        }catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             // Import(string)と同様、SharpGLTFには不正入力に対する網羅的な例外一覧が文書化されていない。
             // そのため、不正ファイルによる未処理例外が漏れてはならない。
             return SceneFailed($"Failed to parse glTF file '{FullPath}': {Ex.Message}");
@@ -178,9 +178,9 @@ public static partial class GltfImporter {
         Options??=new GltfImportOptions();
         Options.Validate();
         ModelRoot Model;
-        try {
+        try{
             Model=ModelRoot.ReadGLB(Source);
-        } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
+        }catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             return SceneFailed($"Failed to parse GLB: {Ex.Message}");
         }
         return ImportScene(Model,Options);
@@ -222,7 +222,7 @@ public static partial class GltfImporter {
             }
 
             if(Mesh is null){
-                Nodes.Add(new ImportedSceneNode {
+                Nodes.Add(new ImportedSceneNode{
                     Name=Node.Name??string.Empty,
                     WorldTransform=GltfAxisConversion.ConvertWorldTransform(Node.WorldMatrix),
                     LightIndex=LightIndex,
@@ -246,7 +246,7 @@ public static partial class GltfImporter {
             }
 
             int?SkinIndex=null;
-            if(Node.Skin is{ }GltfSkin){
+            if(Node.Skin is{}GltfSkin){
                 if(!SkinIndexByGltfSkin.TryGetValue(GltfSkin,out var ExistingSkinIndex)){
                     ExistingSkinIndex=Skins.Count;
                     Skins.Add(ImportSkin(GltfSkin,Diagnostics));
@@ -262,13 +262,13 @@ public static partial class GltfImporter {
                 int MaterialIndex;
                 if(Material is null){
                     MaterialIndex=GetOrAddDefaultMaterial(Materials,MaterialIndexByGltfMaterial);
-                } else if(!MaterialIndexByGltfMaterial.TryGetValue(Material,out MaterialIndex)){
+                }else if(!MaterialIndexByGltfMaterial.TryGetValue(Material,out MaterialIndex)){
                     MaterialIndex=Materials.Count;
                     Materials.Add(ImportMaterial(Material,Options,Diagnostics));
                     MaterialIndexByGltfMaterial[Material]=MaterialIndex;
                 }
 
-                Nodes.Add(new ImportedSceneNode {
+                Nodes.Add(new ImportedSceneNode{
                     Name=Node.Name??string.Empty,
                     WorldTransform=GltfAxisConversion.ConvertWorldTransform(Node.WorldMatrix),
                     MeshIndex=MeshIndex,
@@ -299,5 +299,4 @@ public static partial class GltfImporter {
             }
         }
     }
-
 }

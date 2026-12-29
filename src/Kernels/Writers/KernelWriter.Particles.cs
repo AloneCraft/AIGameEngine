@@ -1,7 +1,7 @@
 namespace AIGameEngine.Kernels;
 
 /// <summary>粒が生まれる効果の、入口の部分。寿命、置き場の移し替え、生まれる粒、前後の刻みの間の補いを受け持つ。</summary>
-internal abstract partial class KernelWriter {
+internal abstract partial class KernelWriter{
     private static string Plan(string Name){
         var Word=EffectPlanLayout.WordOf(Name);
         return $"Params[{Word/4}].{"xyzw"[Word%4]}";
@@ -20,12 +20,12 @@ internal abstract partial class KernelWriter {
         string Whole(int Value)=>this.Number(KernelType.UInt,Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         string Word(int Offset){
             var Parts=Enumerable.Range(0,Size).Select(Item=>this.BitsToFloat($"Given[At+{Whole(Offset+Item)}]")).ToArray();
-            if(Size==1){ return Parts[0]; }
+            if(Size==1){return Parts[0];}
             return $"{this.NameOf(Type)}({string.Join(",",Parts)})";
         }
         string Between(int Offset)=>$"{Word(Offset)}*({Real("1.0")}-Part)+{Word(Offset+Size)}*Part";
         this.Require(string.Join("\n",
-            this.Signature("ReadCurve"+Size,string.Join(",",new[]{ Table,Life,Spread }.Select(this.Parameter)),Type)+"{",
+            this.Signature("ReadCurve"+Size,string.Join(",",new[]{Table,Life,Spread}.Select(this.Parameter)),Type)+"{",
             $"    if(Table=={Whole(0)}){{ return {this.Zero(Type)}; }}",
             "    "+this.Declaration("Place",KernelType.Float,Real("0.0")),
             $"    if(Life>{Real("0.0")}){{ Place=min(Life,{Real("1.0")})*{Real(Steps+".0")}; }}",
@@ -95,11 +95,11 @@ internal abstract partial class KernelWriter {
                 var Mark=Number;
                 this.Block($"if(Kind=={Number}u)",()=>{
                     KernelVariable?Event=null;
-                    if(Birth.Birth!.Event is { } Type){
+                    if(Birth.Birth!.Event is {} Type){
                         Event=new("Event"+Mark,Type);
                         this.Line(this.Declaration(Event.Name,Type,this.Zero(Type)));
                         var Word=0;
-                        foreach(var Leaf in Leaves(new VariableExpression(Event))){ this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,$"Given[EventAt+{Word++}u]")+";"); }
+                        foreach(var Leaf in Leaves(new VariableExpression(Event))){this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,$"Given[EventAt+{Word++}u]")+";");}
                     }
                     this.RunStages(Program,[Birth],Element,"Born"+Mark,"0u",Event);
                 });
@@ -133,7 +133,7 @@ internal abstract partial class KernelWriter {
         }
         this.RunStages(Program,[Stage],Element,"Draw",$"{Plan("Tick")}*256u+192u");
         var Result=new KernelVariable("Result",Stage.Drawn!);
-        if(Result.Type.Find("Position") is { } Position){
+        if(Result.Type.Find("Position") is {} Position){
             var Place=this.Value(new MemberExpression(new VariableExpression(Result),Position));
             this.Line($"{Place}={Place}+{this.NameOf(KernelType.Vector3)}({string.Join(",",Enumerable.Range(2,3).Select(Word=>this.BitsToFloat($"Given[Owner*{Plan("RowWords")}+{Word}u]")))});");
             if(Pass.Kind==KernelPassKind.Key&&Stage.Look==KernelLook.Ribbon){
@@ -154,15 +154,15 @@ internal abstract partial class KernelWriter {
             }
         }
         this.Line($"if(Given[Owner*{Plan("RowWords")}]==0u){{ {Result.Name}={this.Zero(Result.Type)}; }}");
-        if(Pass.Stages[0].Loop!=null){ this.Line($"if(Gone<=Wait){{ {Result.Name}={this.Zero(Result.Type)}; }}"); }
+        if(Pass.Stages[0].Loop!=null){this.Line($"if(Gone<=Wait){{ {Result.Name}={this.Zero(Result.Type)}; }}");}
         var At=0;
-        foreach(var Leaf in Leaves(new VariableExpression(Result))){ this.Line(this.WriteDrawn(KernelParticles.DrawnWords,At++,this.ToWord(Leaf))); }
+        foreach(var Leaf in Leaves(new VariableExpression(Result))){this.Line(this.WriteDrawn(KernelParticles.DrawnWords,At++,this.ToWord(Leaf)));}
     }
     /// <summary>状態を持たない粒を、番号と経過時間から作る。順番は整数で数えるので、長く動かしてもずれない。</summary>
     private void MakeStill(KernelProgram Program,KernelPassBody Pass,KernelVariable Element){
         this.Line($"if(Index>={Plan("Born")}){{ return; }}");
         this.Line(this.Uint("Item","Index"));
-        if(Pass.Stages[Pass.Stages.Count-1].IsSorted&&Pass.Kind==KernelPassKind.Draw&&this.Language!=KernelLanguage.GlslVertex){ this.Line($"Item=Data[{Plan("KeysAt")}+Capacity+Index];"); }
+        if(Pass.Stages[Pass.Stages.Count-1].IsSorted&&Pass.Kind==KernelPassKind.Draw&&this.Language!=KernelLanguage.GlslVertex){this.Line($"Item=Data[{Plan("KeysAt")}+Capacity+Index];");}
         this.FindRecord("Item");
         this.Line(this.Uint("Owner","Given[RecordAt+1u]"));
         this.Line(this.Uint("Count","Given[RecordAt+2u]"));
@@ -196,7 +196,7 @@ internal abstract partial class KernelWriter {
     private void LoadShown(KernelProgram Program,KernelPassBody Pass,KernelVariable Element){
         this.Line($"if(Index>=Data[{Plan("ToAliveAt")}]){{ return; }}");
         this.Line(this.Uint("Item","Index"));
-        if(Pass.Stages[Pass.Stages.Count-1].IsSorted&&Pass.Kind==KernelPassKind.Draw){ this.Line($"Item=Data[{Plan("KeysAt")}+Capacity+Index];"); }
+        if(Pass.Stages[Pass.Stages.Count-1].IsSorted&&Pass.Kind==KernelPassKind.Draw){this.Line($"Item=Data[{Plan("KeysAt")}+Capacity+Index];");}
         this.Line(this.Uint("Row",$"Data[{Plan("ToListAt")}+Item]"));
         this.Line(this.Uint("Owner","0u"));
         this.Line(this.Uint("Serial","0u"));
@@ -209,7 +209,7 @@ internal abstract partial class KernelWriter {
             this.Block($"if(Row<Data[{Plan("FromAliveAt")}])",()=>{
                 this.Line(this.Uint("From",$"Data[{Plan("FromListAt")}+Row]"));
                 foreach(var (Place,Word) in this.Places(Program,Element,Moving)){
-                    if(Place.Type.Kind!=KernelKind.Float){ continue; }
+                    if(Place.Type.Kind!=KernelKind.Float){continue;}
                     var (Now,Rate)=(this.Value(Place),this.BitsToFloat(Plan("Alpha")));
                     this.Line($"{Now}={this.BitsToFloat($"Data[{Plan("FromAt")}+{Word}u*Capacity+From]")}*({this.Number(KernelType.Float,"1.0")}-{Rate})+{Now}*{Rate};");
                 }
@@ -220,14 +220,14 @@ internal abstract partial class KernelWriter {
 
     private static MemberExpression Part(KernelVariable Element,string Name)=>new(new VariableExpression(Element),Element.Type.Find(Name)!);
     private void Load(KernelProgram Program,KernelVariable Element,IEnumerable<KernelMember>Members,string Bank,string Row){
-        foreach(var (Place,Word) in this.Places(Program,Element,Members)){ this.Line(this.Value(Place)+"="+this.FromWord(Place.Type,$"Data[{Plan(Bank)}+{Word}u*Capacity+{Row}]")+";"); }
+        foreach(var (Place,Word) in this.Places(Program,Element,Members)){this.Line(this.Value(Place)+"="+this.FromWord(Place.Type,$"Data[{Plan(Bank)}+{Word}u*Capacity+{Row}]")+";");}
     }
     private void LoadOwner(KernelProgram Program,string Bank,string Row){
         this.Line($"Owner=Data[{Plan(Bank)}+{Program.WordOf(KernelParticles.Owner)}u*Capacity+{Row}];");
         this.Line($"Serial=Data[{Plan(Bank)}+{Program.WordOf(KernelParticles.Serial)}u*Capacity+{Row}];");
     }
     private void Store(KernelProgram Program,KernelVariable Element,IEnumerable<KernelMember>Members){
-        foreach(var (Place,Word) in this.Places(Program,Element,Members)){ this.Line($"Data[{Plan("ToAt")}+{Word}u*Capacity+Index]="+this.ToWord(Place)+";"); }
+        foreach(var (Place,Word) in this.Places(Program,Element,Members)){this.Line($"Data[{Plan("ToAt")}+{Word}u*Capacity+Index]="+this.ToWord(Place)+";");}
     }
 
     /// <summary>段を順に呼ぶ。置いた物の値は、使う段があるときだけ読む。</summary>
@@ -237,23 +237,23 @@ internal abstract partial class KernelWriter {
         if(this.UsesCellBase){
             // 立体の格子の合計が、先に並ぶ。
             var Sums=0L;
-            if(Program.Volume is { } Volume){ Sums=(long)Volume.Cells*Volume.Boxes*Volume.SumWords; }
+            if(Program.Volume is {} Volume){Sums=(long)Volume.Cells*Volume.Boxes*Volume.SumWords;}
             var First=string.Empty;
-            if(Sums>0){ First=$"{Sums}u+"; }
+            if(Sums>0){First=$"{Sums}u+";}
             this.Line($"CellBase={First}Owner*{Program.CellWords}u;");
         }
-        if(Stages.Any(static Stage=>!Stage.IsOnCells&&(Stage.ReadsVolume||Stage.AddsVolume))){ this.OpenBox(Program); }
+        if(Stages.Any(static Stage=>!Stage.IsOnCells&&(Stage.ReadsVolume||Stage.AddsVolume))){this.OpenBox(Program);}
         var Inputs=new Dictionary<KernelType,KernelVariable>();
         for(var Number=0;Number<Program.InputTypes.Length;Number++){
             var Type=Program.InputTypes[Number];
-            if(!Stages.Any(Stage=>Stage.Roles.Any(Item=>Item.Role==StageRole.Input&&Item.Type==Type))){ continue; }
+            if(!Stages.Any(Stage=>Stage.Roles.Any(Item=>Item.Role==StageRole.Input&&Item.Type==Type))){continue;}
             var Input=new KernelVariable(Scope+"Input"+Number,Type);
             Inputs.Add(Type,Input);
             this.Line(this.Declaration(Input.Name,Type,this.Zero(Type)));
             var Word=Program.Inputs[Number].Offset;
             foreach(var Leaf in Leaves(new VariableExpression(Input))){
                 this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,$"Given[Owner*{Plan("RowWords")}+{Word++}u]")+";");
-                if(Leaf.Type==KernelType.Table){ this.Line($"if({this.Value(Leaf)}!=0u){{ {this.Value(Leaf)}={this.Value(Leaf)}+{Plan("TablesAt")}-1u; }}"); }
+                if(Leaf.Type==KernelType.Table){this.Line($"if({this.Value(Leaf)}!=0u){{ {this.Value(Leaf)}={this.Value(Leaf)}+{Plan("TablesAt")}-1u; }}");}
             }
         }
         KernelVariable?Random=null;
@@ -261,7 +261,7 @@ internal abstract partial class KernelWriter {
             var Type=Stages.SelectMany(static Stage=>Stage.Roles).First(static Item=>Item.Role==StageRole.Random).Type;
             Random=new(Scope+"Random",Type);
             this.Line(this.Declaration(Random.Name,Type,this.Zero(Type)));
-            foreach(var (Name,Value) in new[]{ ("Seed",$"Given[Owner*{Plan("RowWords")}+1u]"),("Serial","Serial"),("Turn",Turn) }){
+            foreach(var (Name,Value) in new[]{("Seed",$"Given[Owner*{Plan("RowWords")}+1u]"),("Serial","Serial"),("Turn",Turn)}){
                 this.Line(this.Value(new MemberExpression(new VariableExpression(Random),Type.Find(Name)!))+"="+Value+";");
             }
         }
@@ -270,10 +270,10 @@ internal abstract partial class KernelWriter {
                 StageRole.Element=>Element,StageRole.Index=>new("Serial",KernelType.UInt),StageRole.Age=>new("Age",KernelType.Float),StageRole.Event=>Event!,StageRole.Cell=>new("Here",Item.Type),StageRole.Random=>Random!,_=>Inputs[Item.Type]
             })).ToArray();
             KernelVariable?Result=null;
-            if(Stage.Drawn!=null){ Result=new("Result",Stage.Drawn); }
-            if(Stage.Loop!=null){ Result=new("Made",Element.Type); }
+            if(Stage.Drawn!=null){Result=new("Result",Stage.Drawn);}
+            if(Stage.Loop!=null){Result=new("Made",Element.Type);}
             this.Call(new(Stage.Function,Arguments,Result));
-            if(Stage.Loop!=null){ this.Line(this.Value(new VariableExpression(Element))+"=Made;"); }
+            if(Stage.Loop!=null){this.Line(this.Value(new VariableExpression(Element))+"=Made;");}
         }
     }
 

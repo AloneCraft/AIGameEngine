@@ -13,7 +13,7 @@ public sealed class ContractUtilitySpec{
     [Fact]
     public void FnvKnownVector(){
         var Value=Fnv1aHash64.OffsetBasis;
-        foreach(var B in "hello"u8){ Value=Fnv1aHash64.AddByte(Value,B); }
+        foreach(var B in "hello"u8){Value=Fnv1aHash64.AddByte(Value,B);}
         Assert.Equal(0xa430d84680aabd0bUL,Value);
     }
 }

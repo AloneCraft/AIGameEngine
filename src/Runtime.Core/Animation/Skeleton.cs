@@ -2,12 +2,12 @@ using System.Numerics;
 using AIGameEngine.Content.Models;
 namespace AIGameEngine.Runtime.Animation;
 /// <summary>ジョイントのローカル変換。ブレンドでは平行移動とスケールをlerpし、回転を短い方の弧に沿ってnlerpする。</summary>
-public struct JointPose {
+public struct JointPose{
     public Vector3 Translation;
     public Quaternion Rotation;
     public Vector3 Scale;
     public readonly Matrix4x4 ToMatrix()=>Matrix4x4.CreateScale(this.Scale)*Matrix4x4.CreateFromQuaternion(this.Rotation)*Matrix4x4.CreateTranslation(this.Translation);
-    public static JointPose Blend(in JointPose From,in JointPose To,float Weight)=>new() {
+    public static JointPose Blend(in JointPose From,in JointPose To,float Weight)=>new(){
         Translation=Vector3.Lerp(From.Translation,To.Translation,Weight),
         Rotation=Quaternion.Lerp(From.Rotation,To.Rotation,Weight),
         Scale=Vector3.Lerp(From.Scale,To.Scale,Weight),
@@ -22,7 +22,7 @@ public struct JointPose {
 /// インポートしたスキンのジョイント階層（ADR-0066）。エンジン空間で表す。<see cref="ComputePalette"/>はローカルのジョイント姿勢をスキニング行列
 ///（行ベクトル規約で<c>InverseBind[j] * Model[j]</c>）へ変換する。
 /// </summary>
-public sealed class Skeleton {
+public sealed class Skeleton{
     private readonly Dictionary<string,int>IndexByName;
     private readonly int[]Parents;
     private readonly int[]EvaluationOrder;
@@ -41,7 +41,7 @@ public sealed class Skeleton {
         }
         this.EvaluationOrder=ParentsFirst(Parents);
     }
-    public IReadOnlyList<string>JointNames { get; }
+    public IReadOnlyList<string>JointNames{get;}
     public int JointCount=>this.JointNames.Count;
     public ReadOnlySpan<JointPose>Rest=>this.RestPose;
     public int ParentOf(int Joint)=>this.Parents[Joint];
@@ -52,14 +52,14 @@ public sealed class Skeleton {
     public int IndexOf(string Name)=>this.IndexByName.TryGetValue(Name,out var Index)?Index:-1;
     public static Skeleton FromModel(ModelSkeletonData Data,ModelSkinData Skin){
         ArgumentNullException.ThrowIfNull(Data);ArgumentNullException.ThrowIfNull(Skin);
-        if(Data.Rest.Length!=Data.JointNames.Length||Data.ParentIndices.Length!=Data.JointNames.Length){ throw new InvalidDataException("Skeleton joint names, parents and rest transforms differ in length."); }
-        if(Skin.JointMap.Length!=Skin.InverseBindMatrices.Length){ throw new InvalidDataException("Skin joint map and inverse bind matrices differ in length."); }
-        var Rest=Data.Rest.Select(static Value=>new JointPose {Translation=Value.Translation,Rotation=Value.Rotation,Scale=Value.Scale}).ToArray();
+        if(Data.Rest.Length!=Data.JointNames.Length||Data.ParentIndices.Length!=Data.JointNames.Length){throw new InvalidDataException("Skeleton joint names, parents and rest transforms differ in length.");}
+        if(Skin.JointMap.Length!=Skin.InverseBindMatrices.Length){throw new InvalidDataException("Skin joint map and inverse bind matrices differ in length.");}
+        var Rest=Data.Rest.Select(static Value=>new JointPose{Translation=Value.Translation,Rotation=Value.Rotation,Scale=Value.Scale}).ToArray();
         var Inverse=Enumerable.Repeat(Matrix4x4.Identity,Data.JointNames.Length).ToArray();
         var Assigned=new HashSet<int>();
         for(var Joint=0;Joint<Skin.JointMap.Length;Joint++){
             var Index=Skin.JointMap[Joint];
-            if(Index<0||Index>=Inverse.Length||!Assigned.Add(Index)){ throw new InvalidDataException("Skin has invalid or duplicate skeleton joint indices."); }
+            if(Index<0||Index>=Inverse.Length||!Assigned.Add(Index)){throw new InvalidDataException("Skin has invalid or duplicate skeleton joint indices.");}
             Inverse[Index]=Skin.InverseBindMatrices[Joint];
         }
         return new([..Data.JointNames],[..Data.ParentIndices],Rest,Inverse,Data.RootTransform);

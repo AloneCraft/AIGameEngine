@@ -6,7 +6,7 @@ namespace AIGameEngine.Rendering.Pipeline;
 /// サーフェスキャッシュのカードアトラス（ADR-0078/M0111）。<see cref="MinimumCardTexels"/> から <see cref="PageTexels"/> まで、辺の
 /// 長さが 2 の累乗であるカードを、<see cref="PageTexels"/>^2 のページにサイズごとに格納する。割り当てと解放は最悪でも O(ページ数) で、断片化解消は不要。最後のカードが解放されたページは空きページへ戻す。
 /// </summary>
-public sealed class LumenCardAtlas {
+public sealed class LumenCardAtlas{
     public const int PageTexels=128;
     public const int MinimumCardTexels=8;
     private readonly int PagesPerSide;
@@ -23,7 +23,7 @@ public sealed class LumenCardAtlas {
         this.AtlasTexels=AtlasTexels;
         this.PagesPerSide=AtlasTexels/PageTexels;
         var Pages=this.PagesPerSide*this.PagesPerSide;
-        this.PageClass=new (int,int)[Pages];
+        this.PageClass=new(int,int)[Pages];
         this.PageSlots=new bool[Pages][];
         this.PageUsed=new int[Pages];
         for(var Page=Pages-1;Page>=0;Page--){
@@ -31,7 +31,7 @@ public sealed class LumenCardAtlas {
         }
     }
 
-    public int AtlasTexels { get; }
+    public int AtlasTexels{get;}
     public int PageCount=>this.PagesPerSide*this.PagesPerSide;
     public int FreePageCount=>this.FreePages.Count;
 
@@ -79,7 +79,7 @@ public sealed class LumenCardAtlas {
     /// <summary><see cref="TryAllocate"/> が割り当てたカードを解放する。</summary>
     public void Free(int X,int Y,int Width,int Height){
         var Page=Y/PageTexels*this.PagesPerSide+X/PageTexels;
-        if(this.PageSlots[Page] is not{ }Slots||this.PageClass[Page]!=(Width,Height)){
+        if(this.PageSlots[Page] is not{}Slots||this.PageClass[Page]!=(Width,Height)){
             throw new InvalidOperationException("The card was not allocated with this size.");
         }
         var Columns=PageTexels/Width;
@@ -95,14 +95,14 @@ public sealed class LumenCardAtlas {
             Open.Remove(Page);
             this.PageSlots[Page]=null!;
             this.FreePages.Push(Page);
-        } else if(WasFull){
+        }else if(WasFull){
             Open.Add(Page);
         }
     }
 }
 
 /// <summary>光線が当たった所の近くの物を探す格子。</summary>
-public static class LumenObjectGrid {
+public static class LumenObjectGrid{
     /// <summary>
     /// 物の箱から、どれだけ離れたマスまで入れるか（m）。Lumen.hlsl の TraceSurface は、グローバル距離場で見つけた点から
     /// 1.5 ボクセル（少なくとも 0.3 m）以内の物を探す。<paramref name="Reach"/> は、カメラから箱のいちばん遠い所までの、軸ごとの長さ。
@@ -126,7 +126,7 @@ public readonly record struct LumenCardPlan(float Fit,float MaximumDistance){
 /// アトラスに入るカードの細かさを決める。光線が当たった面にカードが無いと、そこで跳ね返る光が分からない。そこで、細かさを落としてでも
 /// 全部の物を入れ、それでも足りないときだけ遠い物から外す。
 /// </summary>
-public static class LumenCardBudget {
+public static class LumenCardBudget{
     /// <summary>この距離より遠い物は、距離に反比例して粗くする。</summary>
     public const float FullDensityDistanceMeters=25f;
     private const float MinimumFit=1f/64f;
@@ -199,7 +199,7 @@ public static class LumenCardBudget {
 /// (hn - (q - c)·Axis) / 2hn に写像する。Lumen.hlsl の CardCoordinates と CardPoint も同じ写像を使い、キャプチャーには
 /// <see cref="CaptureProjection"/> を使う。
 /// </summary>
-public static class LumenCards {
+public static class LumenCards{
     public const int FaceCount=6;
     private static readonly Vector3[]Axes=[Vector3.UnitX,-Vector3.UnitX,Vector3.UnitY,-Vector3.UnitY,Vector3.UnitZ,-Vector3.UnitZ];
     private static readonly Vector3[]Us=[-Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitX,Vector3.UnitX,Vector3.UnitX,-Vector3.UnitX];

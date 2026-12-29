@@ -176,7 +176,7 @@ internal static partial class LightingProbe{
                 // 周波数が下がると時間は延びるだけなので、速い方の 2 回が合うまで測る。合わなければ、その差をそのまま結果にする。
                 while(Runs.Count<2||(Runs.Count<MaximumRuns&&Apart(Median(Runs[0][WholeFrame]),Median(Runs[1][WholeFrame]))>AgreePercent)){
                     if(Runs.Count>=2){ExtraRuns++;}
-                    if(Quiet(Quality,Size) is not { } Run){break;}
+                    if(Quiet(Quality,Size) is not {} Run){break;}
                     Runs.Add(Run);
                     Runs.Sort(static (A,B)=>Median(A[WholeFrame]).CompareTo(Median(B[WholeFrame])));
                 }

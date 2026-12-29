@@ -11,14 +11,14 @@ public readonly record struct TerrainReactionReport(ulong Tick,ReferenceFrameId 
 /// <summary>局所地形の反作用を受ける剛体と、軌道上の天体および公開先の枠を対応づける。</summary>
 public readonly record struct OrbitalTerrainBinding(ReferenceFrameId ReceiverFrame,Entity Receiver,OrbitalFrameBinding Orbit);
 /// <summary>M0096 G：物理演算を実行するホスト。物理システムとキャラクターシステムはこれをコンテキストとして受け取るため、Windows エンジンホストに依存しない。生成コードは、このインターフェースを実装するエンジンホストを渡す。</summary>
-public interface IPhysicsHost {
-    PhysicsDomainRegistry Physics { get; }
+public interface IPhysicsHost{
+    PhysicsDomainRegistry Physics{get;}
 }
 /// <summary>
 /// 1つのホストが持つ物理領域。アクティブな参照座標枠ごとに、初回利用時に作成する。システムがステップする座標枠を持つ。<paramref name="IsActiveFrame"/> は、ホストの
 /// フレームグラフが現在保持している座標枠を示す。
 /// </summary>
-public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsActiveFrame):IDisposable {
+public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsActiveFrame):IDisposable{
     private readonly Func<ReferenceFrameId,bool>IsActiveFrame=IsActiveFrame??throw new ArgumentNullException(nameof(IsActiveFrame));
     private readonly Dictionary<ReferenceFrameId,PhysicsDomainRuntime>Domains=[];
     public readonly record struct SubstepRange(int Minimum,int Maximum){
@@ -45,9 +45,9 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         LogicalQuaternion Rotation,Logical.Vector3 ReceiverStart);
     private bool Disposed;
     /// <summary>既定の物理照会と物理キャッシュが対象にする座標枠。この枠は常にシミュレーションする。</summary>
-    public ReferenceFrameId Frame { get;private set; }=ReferenceFrameId.Root;
+    public ReferenceFrameId Frame{get;private set;}=ReferenceFrameId.Root;
     public PhysicsDomainRuntime Active=>this.Get(this.Frame);
-    public int Substeps { get; init; }=1;
+    public int Substeps{get;init;}=1;
     public IReadOnlyPhysicsWorld World(ReferenceFrameId Frame)=>this.Get(Frame).World;
     /// <summary>指定した座標枠の物理コマンド。</summary>
     public PhysicsCommands Commands(ReferenceFrameId Frame)=>this.Get(Frame).Commands;
@@ -63,10 +63,10 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         this.OrbitalUpdate=new(Graph,Timeline,Bindings);
     }
 
-    private sealed class OrbitalFixedUpdate {
-        public ReferenceFrameGraph Graph {get;}
-        public OrbitalTimeline Timeline {get;}
-        public OrbitalTerrainBinding[] Bindings {get;}
+    private sealed class OrbitalFixedUpdate{
+        public ReferenceFrameGraph Graph{get;}
+        public OrbitalTimeline Timeline{get;}
+        public OrbitalTerrainBinding[] Bindings{get;}
         private readonly OrbitalFrameBinding[] Frames;
         private readonly OrbitalFrameSample[] Samples;
         private readonly Logical.Vector3[] BeforeImpulse;
@@ -276,7 +276,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         this.SimulatedDomains.Add(Selected.Frame,Selected);
         this.DomainOrder.Add((Selected,this.GetSubstepRange(Selected.Frame)));
         foreach(var Entry in this.FrameSubsteps){
-            if(Entry.Key==Selected.Frame||!this.IsActiveFrame(Entry.Key)){ continue; }
+            if(Entry.Key==Selected.Frame||!this.IsActiveFrame(Entry.Key)){continue;}
             var Domain=this.Get(Entry.Key);
             this.SimulatedDomains.Add(Entry.Key,Domain);
             this.DomainOrder.Add((Domain,Entry.Value));
@@ -284,7 +284,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         if(this.DomainOrder.Count>1){
             this.DomainOrder.Sort(static(Left,Right)=>Left.Domain.Frame.Value.CompareTo(Right.Domain.Frame.Value));
         }
-        foreach(var Entry in this.DomainOrder){ Entry.Domain.BeginSynchronization(); }
+        foreach(var Entry in this.DomainOrder){Entry.Domain.BeginSynchronization();}
     }
 
     public bool TryGetSimulatedDomain(ReferenceFrameId Frame,out PhysicsDomainRuntime Domain)=>
@@ -293,7 +293,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
     public void Step(ulong Tick,int TickRate,bool Simulate){
         var Orbital=Simulate?this.OrbitalUpdate:null;
         bool RestoringPhysics=Simulate&&(this.PendingBodyContinuations.Length!=0||this.PendingContactContinuations.Length!=0);
-        foreach(var Entry in this.DomainOrder){ Entry.Domain.EndSynchronization(); }
+        foreach(var Entry in this.DomainOrder){Entry.Domain.EndSynchronization();}
         if(RestoringPhysics){this.ValidateCheckpointPhysicsContinuation();}
         Orbital?.Begin(Tick,TickRate);
         this.LastTerrainReactionStorage.Clear();
@@ -378,7 +378,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
             this.TerrainReactionCaptures.Add(new(Source,Cell,Route,Rotation.Conjugate(),Receiver.Position));
         }
-
     }
 
     private static bool IsLive(PhysicsDomainRuntime Domain)=>Domain.CacheState is PhysicsCachePlaybackState.Stopped or PhysicsCachePlaybackState.HandedOffToRealtime;
@@ -427,12 +426,12 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         return Domain;
     }
     public void Dispose(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.Disposed=true;
-        try {
-            foreach(PhysicsDomainRuntime Domain in this.Domains.Values){ Domain.Dispose(); }
+        try{
+            foreach(PhysicsDomainRuntime Domain in this.Domains.Values){Domain.Dispose();}
         }
-        finally {
+        finally{
             this.Domains.Clear();
             this.FrameSubsteps.Clear();
             this.SimulatedDomains.Clear();

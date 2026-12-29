@@ -4,7 +4,7 @@ namespace AIGameEngine.SceneAnalysis.Json;
 /// オーサリング・プレビュー・エディタ層で共有する既知の標準コンポーネント完全修飾型名。
 /// 文字列リテラルの重複ハードコードを防ぎ、名前空間移行時の変更点を 1 箇所へ集約する。
 /// </summary>
-public static class SceneWellKnownComponents {
+public static class SceneWellKnownComponents{
     public const string Transform="AIGameEngine.Entities.Transform";
     public const string StaticMesh="AIGameEngine.Runtime.Windows.StaticMesh";
     public const string SkeletalMesh="AIGameEngine.Runtime.Animation.SkeletalMesh";

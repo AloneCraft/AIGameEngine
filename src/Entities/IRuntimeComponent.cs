@@ -17,7 +17,7 @@ namespace AIGameEngine.Entities;
 /// 実装する。Scene DSLからの自動付与を受けるものは<see cref="IRuntimeComponent{TAuthored}"/>を使う。
 /// </para>
 /// </summary>
-public interface IRuntimeComponent {
+public interface IRuntimeComponent{
 }
 
 /// <summary>

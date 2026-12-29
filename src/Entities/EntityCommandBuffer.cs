@@ -4,7 +4,7 @@ using AIGameEngine.Contracts;
 namespace AIGameEngine.Entities;
 
 [EditorBrowsable(EditorBrowsableState.Never)]
-public enum EntityCommandKind:byte {
+public enum EntityCommandKind:byte{
     Create,
     Move,
     Destroy,
@@ -19,7 +19,7 @@ public enum EntityCommandKind:byte {
 public readonly record struct EntityCommand(EntityCommandKind Kind,int MoveIndex,Entity Entity,SceneInstance Scene,WorldCellId Cell);
 
 /// <summary>World内の構造変更コマンドを一元的に順序付けるストリーム。</summary>
-public sealed class EntityCommandBuffer {
+public sealed class EntityCommandBuffer{
     private readonly ChunkBuffer<EntityCommand>Items=new();
     private int PendingDestroyCount;
     private int PendingSceneUnloadCount;
@@ -41,7 +41,7 @@ public sealed class EntityCommandBuffer {
         this.PendingSceneUnloadCount=checked(this.PendingSceneUnloadCount+1);
     }
     public void UnloadCell(WorldCellId Cell){
-        if(!Cell.IsValid){ throw new ArgumentException("A valid world-cell ID is required.",nameof(Cell)); }
+        if(!Cell.IsValid){throw new ArgumentException("A valid world-cell ID is required.",nameof(Cell));}
         this.Items.Add(new(EntityCommandKind.CellUnload,-1,default,default,Cell));
         this.PendingCellUnloadCount=checked(this.PendingCellUnloadCount+1);
     }
@@ -56,7 +56,7 @@ public sealed class EntityCommandBuffer {
     public ref EntityCommand GetRefUnchecked(int Index)=>ref this.Items.GetRefUnchecked(Index);
     internal void BeginSystemExecution()=>this.SystemExecutionDepth=checked(this.SystemExecutionDepth+1);
     internal void EndSystemExecution(){
-        if(this.SystemExecutionDepth<=0){ throw new InvalidOperationException("System execution is not active."); }
+        if(this.SystemExecutionDepth<=0){throw new InvalidOperationException("System execution is not active.");}
         this.SystemExecutionDepth--;
     }
     [EditorBrowsable(EditorBrowsableState.Never)]

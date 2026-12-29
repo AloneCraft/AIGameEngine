@@ -3,7 +3,7 @@ namespace AIGameEngine.Navigation;
 /// <summary>離れた床どうしをつなぐ近道 1 つ。座標は世界で、足の位置。</summary>
 /// <param name="BothWays">false なら、<paramref name="From"/> から <paramref name="To"/> へだけ通れる（高い所から飛び降りる、など）。</param>
 public readonly record struct NavPassage(Logical.Vector3 From,Logical.Vector3 To,bool BothWays);
-public sealed partial class NavMesh {
+public sealed partial class NavMesh{
     /// <summary>多角形の番号と、サブ単位の座標に直した近道。1 つの向きだけを表す。</summary>
     private readonly record struct Passage(int To,long FromX,long FromZ,long ToX,long ToZ);
     private readonly List<Passage>PassageArray=[];
@@ -17,10 +17,10 @@ public sealed partial class NavMesh {
         this.PassagesFrom.Clear();
         var Usable=0;
         foreach(ref readonly var Item in Items){
-            if(!this.Foot(Item.From,out var From)||!this.Foot(Item.To,out var To)||From.Polygon==To.Polygon){ continue; }
+            if(!this.Foot(Item.From,out var From)||!this.Foot(Item.To,out var To)||From.Polygon==To.Polygon){continue;}
             Usable++;
             this.Add(From,To);
-            if(Item.BothWays){ this.Add(To,From); }
+            if(Item.BothWays){this.Add(To,From);}
         }
         return Usable;
     }
@@ -28,7 +28,7 @@ public sealed partial class NavMesh {
         Result=default;
         var X=this.ToSubUnits(Point.R,this.Origin.R);
         var Z=this.ToSubUnits(Point.F,this.Origin.F);
-        if(!this.Nearest(X,Z,this.ToSteps(Point.U),this.ProjectionRadiusSubUnits,out var Polygon)){ return false; }
+        if(!this.Nearest(X,Z,this.ToSteps(Point.U),this.ProjectionRadiusSubUnits,out var Polygon)){return false;}
         var Place=this.Clamp(Polygon,X,Z);
         Result=(Polygon,Place.X,Place.Z);
         return true;

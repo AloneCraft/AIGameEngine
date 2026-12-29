@@ -1,6 +1,6 @@
 using AIGameEngine.Authoring;
 
-public sealed class EffectNodesTest {
+public sealed class EffectNodesTest{
     [Theory]
     [InlineData("1f")]
     [InlineData("-1f")]

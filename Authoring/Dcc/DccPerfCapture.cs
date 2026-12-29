@@ -16,21 +16,21 @@ public sealed record DccVideoPoseSample(
 
 public sealed record DccFacialFrame(long Tick,float MouthOpen,float Smile,float BrowRaise,float GestureEnergy,float CameraFovDegrees);
 
-public sealed class DccCapturedPerformance {
+public sealed class DccCapturedPerformance{
     private static readonly JsonSerializerOptions JsonOptions=new(){
         PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
         WriteIndented=true
     };
 
-    public required string PerformanceId { get; init; }
-    public required int Fps { get; init; }
-    public required List<DccPoseFrame> PoseFrames { get; init; }
-    public required List<DccFacialFrame> FacialFrames { get; init; }
+    public required string PerformanceId{get;init;}
+    public required int Fps{get;init;}
+    public required List<DccPoseFrame> PoseFrames{get;init;}
+    public required List<DccFacialFrame> FacialFrames{get;init;}
 
     public string ToJson()=>JsonSerializer.Serialize(this,JsonOptions);
 }
 
-public static class DccPerformanceCapture {
+public static class DccPerformanceCapture{
     private const float SilenceRmsThreshold=0.02f;
 
     public static DccCapturedPerformance ExtractFromVideo(string RawVideoPath,IReadOnlyList<DccVideoPoseSample> Samples,float GroundHeight,int Fps=30){

@@ -12,7 +12,7 @@ namespace AIGameEngine.Runtime.Character;
 /// 計算はすべて、キャラクターの「上」を+Uとする座標で行う。「上」がワールドの+Uなら、その座標はワールドと同じで、変換は値を変えない。
 /// 傾いているときは、ティックの始めのカプセルの中心を原点にする。
 /// </summary>
-public sealed class CharacterMotor {
+public sealed class CharacterMotor{
     public const int ResolveIterations=4;
     private const int MaximumSubSteps=16;
     private const int FloorBisections=10;
@@ -154,10 +154,10 @@ public sealed class CharacterMotor {
         return new Logical.Vector3(Forward.R,LogicalScalar.Zero,Forward.F).TryNormalize(out var Facing)?Facing:Logical.Vector3.UnitF;
     }
     private void Configure(in CharacterMotion Settings){
-        this.Settings=Settings with { PlaneNormal=this.ToLocal(Settings.PlaneNormal),PlaneOrigin=this.ToLocal(Settings.PlaneOrigin-this.Origin) };
+        this.Settings=Settings with{PlaneNormal=this.ToLocal(Settings.PlaneNormal),PlaneOrigin=this.ToLocal(Settings.PlaneOrigin-this.Origin)};
         var Radius=Settings.CapsuleRadius;
         var SegmentHalf=Settings.CapsuleHalfHeight-Radius;
-        this.Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf };
+        this.Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf};
         LogicalMath.TrySinCos(Settings.MaxSlopeDegrees*DegreesToRadians,out _,out this.WalkableCos);
     }
     private void UpdateVelocity(ref CharacterMotionState State,Logical.Vector3 Direction,LogicalScalar InputAmount,LogicalScalar DeltaSeconds){
@@ -169,7 +169,7 @@ public sealed class CharacterMotor {
             Horizontal=CalculateVelocity(Horizontal,Direction,Settings.Acceleration*InputAmount,Settings.GroundFriction,Settings.BrakingFriction,Settings.Braking,MaxSpeed,DeltaSeconds);
             Vertical=LogicalScalar.Zero;
         }
-        else {
+        else{
             var AirControl=Settings.AirControl;
             if(Horizontal.LengthSquared<Settings.AirControlBoostVelocityThreshold*Settings.AirControlBoostVelocityThreshold){
                 AirControl*=Settings.AirControlBoostMultiplier;
@@ -216,7 +216,7 @@ public sealed class CharacterMotor {
             if(this.TryFindFloor(Position,State.Velocity,this.Settings.StepHeight+FloorProbeDistance,out var FloorHeight,out _)){
                 Position=new Logical.Vector3(Position.R,FloorHeight,Position.F);
             }
-            else {
+            else{
                 State.Mode=CharacterMotionMode.Falling;
             }
         }
@@ -253,7 +253,7 @@ public sealed class CharacterMotor {
             return;
         }
         var Stepped=Raised+new Logical.Vector3(Displacement.R,LogicalScalar.Zero,Displacement.F);
-        var SteppedState=State with { Velocity=StartVelocity };
+        var SteppedState=State with{Velocity=StartVelocity};
         if(this.Resolve(ref Stepped,ref SteppedState)&&!IsFarther(Stepped,Position,Start)){
             return;
         }
@@ -320,11 +320,11 @@ public sealed class CharacterMotor {
     /// </summary>
     private bool TryFindFloor(Logical.Vector3 Position,Logical.Vector3 Heading,LogicalScalar Distance,out LogicalScalar Height,out LogicalScalar FloorPoint){
         var FloorStarted=AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.StartPhysicsDetail();
-        try {
+        try{
             return this.FindFloor(Position,Heading,Distance,out Height,out FloorPoint);
         }
-        finally {
-            if(FloorStarted!=0){ AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.RecordPhysicsDetail("CharacterMotor.Floor",FloorStarted); }
+        finally{
+            if(FloorStarted!=0){AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.RecordPhysicsDetail("CharacterMotor.Floor",FloorStarted);}
         }
     }
 
@@ -388,7 +388,7 @@ public sealed class CharacterMotor {
                 FloorPoint=MiddlePoint;
                 Touching=Middle;
             }
-            else {
+            else{
                 Free=Middle;
             }
         }
@@ -415,11 +415,11 @@ public sealed class CharacterMotor {
     private bool TryFindEdge(Logical.Vector3 Position,LogicalScalar Free,LogicalScalar Beside,out LogicalScalar Height,out LogicalScalar FloorPoint){
         for(var Iteration=0;Iteration<FloorBisections;Iteration++){
             var Middle=Midpoint(Free,Beside);
-            if(this.CollectFloor(Position with { U=Middle })>0){Beside=Middle;}
+            if(this.CollectFloor(Position with{U=Middle})>0){Beside=Middle;}
             else{Free=Middle;}
         }
         Height=Free;
-        return this.HasSupport(Position with { U=Beside },out FloorPoint);
+        return this.HasSupport(Position with{U=Beside},out FloorPoint);
     }
 
     private bool TryFindHorizontalFloor(Logical.Vector3 Position,LogicalScalar Free,LogicalScalar Touching,LogicalScalar Floor,
@@ -434,7 +434,7 @@ public sealed class CharacterMotor {
                 break;
             }
         }
-        if(!HasHorizontalContact){ return false; }
+        if(!HasHorizontalContact){return false;}
         // 区間全体で下端が床より十分高いとき、接触法線の上向き成分がしきい値付近にならない。
         // 下方の水平面だけなら、上下の接触判定が切り替わる区間を通常の照会2回で確定できる。
         if(!LogicalScalar.TrySubtract(Touching,this.Capsule.HalfHeight,out var LowestAxis)
@@ -445,7 +445,7 @@ public sealed class CharacterMotor {
             ||!this.World.HasOnlyHorizontalFloor(this.Capsule,Position,Free,Touching,HighestPlane,this.WalkableCos,this.Settings.CollidesWith)){
             return false;
         }
-        if(this.CheckHorizontalFloor(Position,Free,Touching,NominalSurface,out Height,out VerifiedFloor)){ return true; }
+        if(this.CheckHorizontalFloor(Position,Free,Touching,NominalSurface,out Height,out VerifiedFloor)){return true;}
         return LogicalScalar.TryAdd(NominalSurface,PhysicsNarrowPhase.TriangleHalfThickness,out var ContactSurface)
             &&this.CheckHorizontalFloor(Position,Free,Touching,ContactSurface,out Height,out VerifiedFloor);
     }
@@ -455,16 +455,16 @@ public sealed class CharacterMotor {
         LogicalScalar Threshold,out LogicalScalar Height,out LogicalScalar VerifiedFloor){
         Height=Free;
         VerifiedFloor=default;
-        if(Threshold<Touching||Threshold>Free){ return false; }
+        if(Threshold<Touching||Threshold>Free){return false;}
         // 元の二分探索と同じ高さの格子上で候補を選ぶ。境界は通常の接触判定で検証する。
         for(int Index=0;Index<FloorBisections;Index++){
             var Middle=Midpoint(Free,Touching);
-            if(Middle<=Threshold){ Touching=Middle; }
-            else { Free=Middle; }
+            if(Middle<=Threshold){Touching=Middle;}
+            else{Free=Middle;}
         }
         Height=Free;
-        return !this.HasSupport(Position with { U=Free },out _)
-            &&this.HasSupport(Position with { U=Touching },out VerifiedFloor);
+        return !this.HasSupport(Position with{U=Free},out _)
+            &&this.HasSupport(Position with{U=Touching},out VerifiedFloor);
     }
     /// <summary>支持接触がある場合true。<paramref name="PointHeight"/>は最も高い支持接触点の高さ。</summary>
     private bool HasSupport(Logical.Vector3 Position,out LogicalScalar PointHeight){
@@ -496,7 +496,7 @@ public sealed class CharacterMotor {
         }
         this.Contacts.Clear();
         var ContactStarted=AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.StartPhysicsDetail();
-        try {
+        try{
             // 登れない面を先に除く処理は、ワールドの+Uと面の角度を見るので、傾いているときは使わない。
             var Up=Logical.Vector3.Zero;
             if(ForFloor){Up=this.ToWorld(Logical.Vector3.UnitU);}
@@ -504,11 +504,11 @@ public sealed class CharacterMotor {
                 SupportOnly&&this.Upright?this.WalkableCos:null,Up);
             if(!this.Upright){
                 foreach(ref var Contact in CollectionsMarshal.AsSpan(this.Contacts)){
-                    Contact=Contact with { Point=this.ToLocal(Contact.Point-this.Origin),Normal=this.ToLocal(Contact.Normal),SurfaceNormal=this.ToLocal(Contact.SurfaceNormal) };
+                    Contact=Contact with{Point=this.ToLocal(Contact.Point-this.Origin),Normal=this.ToLocal(Contact.Normal),SurfaceNormal=this.ToLocal(Contact.SurfaceNormal)};
                 }
             }
         }
-        finally {
+        finally{
             if(ContactStarted!=0){
                 AIGameEngine.Runtime.Windows.RuntimePlatformRegistry.Current.RecordPhysicsDetail(SupportOnly?"CharacterMotor.SupportContacts":"CharacterMotor.FullContacts",ContactStarted);
             }

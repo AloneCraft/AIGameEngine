@@ -4,11 +4,11 @@ using AIGameEngine.Maps;
 using AIGameEngine.Runtime.Windows;
 namespace 灯守の旅;
 /// <summary>冒険を進める Entity。地図と主人公の部品と同じ Entity に付ける。</summary>
-public struct 冒険() {
+public struct 冒険(){
     /// <summary>記録を書く枠の番号。</summary>
     public int 記録の枠=0;
 }
-public struct 冒険状態:IRuntimeComponent<冒険> {
+public struct 冒険状態:IRuntimeComponent<冒険>{
     internal 進行?進み;
     internal SaveSlots?記録;
     internal 場所 描いた地図;
@@ -35,12 +35,12 @@ public struct 効果の音;
 /// <summary><see cref="GridMover"/> の歩きと、冒険の場所を合わせる。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsAfter(typeof(GridMoverStep))]
-internal struct 冒険の歩き:ISystem {
+internal struct 冒険の歩き:ISystem{
     public void Update(ref 冒険状態 状態,ref TileMapView 眺め,ref TileMapViewRuntime 描く地図,ref GridMover 歩き手,ref GridMoverState 足,ref ScreenFade 幕,ref ScreenFadeState 幕の濃さ,in 操作 入力){
-        if(状態.進み is not{ }進み){ return; }
+        if(状態.進み is not{}進み){return;}
         if(足.Steps!=状態.見た歩数){
             状態.見た歩数=足.Steps;
-            if(状態.見た移動番号==進み.移動番号){ 進み.着いた(歩き手.X,歩き手.Y); }
+            if(状態.見た移動番号==進み.移動番号){進み.着いた(歩き手.X,歩き手.Y);}
         }
         if(状態.見た移動番号!=進み.移動番号){
             状態.見た移動番号=進み.移動番号;
@@ -72,18 +72,18 @@ internal struct 冒険の歩き:ISystem {
     }
 }
 [SystemPhase(SystemPhase.Presentation)]
-internal struct 冒険の音:ISystem {
+internal struct 冒険の音:ISystem{
     private 曲 今の曲;
     private 効果音?鳴らす音;
     public void Update(ref 冒険状態 状態){
-        if(状態.進み is not{ }進み){ return; }
+        if(状態.進み is not{}進み){return;}
         this.今の曲=進み.今の曲;
         // たまった効果音のうち、最後の 1 つを鳴らす。
         this.鳴らす音=null;
-        while(進み.鳴らす.TryDequeue(out var 音)){ this.鳴らす音=音; }
+        while(進み.鳴らす.TryDequeue(out var 音)){this.鳴らす音=音;}
     }
     public void Update(in 曲の音 目印,ref SynthSource 楽譜,ref AudioSource 音){
-        if(this.今の曲==曲.なし){ return; }
+        if(this.今の曲==曲.なし){return;}
         var (並び,長さ)=譜面.曲の譜(this.今の曲);
         if(楽譜.Notes!=並び){
             楽譜.Notes=並び;
@@ -93,7 +93,7 @@ internal struct 冒険の音:ISystem {
         音.Playing=true;
     }
     public void Update(in 効果の音 目印,ref SynthSource 楽譜,ref AudioSource 音){
-        if(this.鳴らす音 is not{ }何){ return; }
+        if(this.鳴らす音 is not{}何){return;}
         var (並び,長さ,波)=譜面.効果の譜(何);
         楽譜.Notes=並び;
         楽譜.NoteSeconds=長さ;

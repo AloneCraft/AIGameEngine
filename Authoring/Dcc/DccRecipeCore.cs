@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <summary>内蔵 DCC が扱う制作分野。</summary>
-public enum DccDomain {
+public enum DccDomain{
     Geometry3D,
     Material,
     Pixel2D,
@@ -18,7 +18,7 @@ public enum DccDomain {
 
 /// <summary>名前を変えても参照を保てる要素の永続識別子。</summary>
 [JsonConverter(typeof(DccElementIdJsonConverter))]
-public readonly record struct DccElementId(string Value) {
+public readonly record struct DccElementId(string Value){
     public bool IsValid=>!string.IsNullOrWhiteSpace(this.Value);
 
     public static DccElementId FromName(string Scope,string Key){
@@ -44,7 +44,7 @@ public readonly record struct DccElementId(string Value) {
     }
 }
 
-file sealed class DccElementIdJsonConverter:JsonConverter<DccElementId> {
+file sealed class DccElementIdJsonConverter:JsonConverter<DccElementId>{
     public override DccElementId Read(ref Utf8JsonReader Reader,Type TypeToConvert,JsonSerializerOptions Options){
         var Text=Reader.GetString();
         if(Text is null){
@@ -59,27 +59,27 @@ file sealed class DccElementIdJsonConverter:JsonConverter<DccElementId> {
 }
 
 /// <summary>レシピ層の上へ非破壊に重ねる人間の手動差分（デルタ）1 件。</summary>
-public sealed class DccDeltaEntry {
-    public required string DeltaId { get; init; }
-    public required DccElementId TargetId { get; init; }
-    public required string Operation { get; init; }
-    public required string Key { get; init; }
-    public double? NumberValue { get; init; }
-    public string? TextValue { get; init; }
+public sealed class DccDeltaEntry{
+    public required string DeltaId{get;init;}
+    public required DccElementId TargetId{get;init;}
+    public required string Operation{get;init;}
+    public required string Key{get;init;}
+    public double? NumberValue{get;init;}
+    public string? TextValue{get;init;}
 }
 
 /// <summary>全 DCC で共通に使うハイブリッド非破壊正本（設定・永続 ID・デルタ一覧の JSON 層）。</summary>
-public sealed class DccRecipeDocument {
+public sealed class DccRecipeDocument{
     private static readonly JsonSerializerOptions JsonOptions=CreateJsonOptions();
 
-    public int FormatVersion { get; set; }=1;
-    public required string AssetId { get; set; }
-    public DccDomain Domain { get; set; }
-    public required string RecipeType { get; set; }
-    public uint Seed { get; set; }=1u;
-    public string? ScriptPath { get; set; }
-    public Dictionary<string,string> Settings { get; set; }=new(StringComparer.Ordinal);
-    public List<DccDeltaEntry> Deltas { get; set; }=[];
+    public int FormatVersion{get;set;}=1;
+    public required string AssetId{get;set;}
+    public DccDomain Domain{get;set;}
+    public required string RecipeType{get;set;}
+    public uint Seed{get;set;}=1u;
+    public string? ScriptPath{get;set;}
+    public Dictionary<string,string> Settings{get;set;}=new(StringComparer.Ordinal);
+    public List<DccDeltaEntry> Deltas{get;set;}=[];
 
     public static DccRecipeDocument ReadJson(string Json){
         if(string.IsNullOrWhiteSpace(Json)){
@@ -135,26 +135,26 @@ public sealed class DccRecipeDocument {
 }
 
 /// <summary>レシピ評価が生み出す永続 ID 付き要素。</summary>
-public sealed class DccElement {
-    public required DccElementId Id { get; init; }
-    public string Name { get; set; }="";
-    public Dictionary<string,double> Values { get; }=new(StringComparer.Ordinal);
-    public Dictionary<string,string> Tags { get; }=new(StringComparer.Ordinal);
+public sealed class DccElement{
+    public required DccElementId Id{get;init;}
+    public string Name{get;set;}="";
+    public Dictionary<string,double> Values{get;}=new(StringComparer.Ordinal);
+    public Dictionary<string,string> Tags{get;}=new(StringComparer.Ordinal);
 }
 
 /// <summary>レシピ変更で貼り先が消えたため隔離された未適用デルタ。</summary>
 public sealed record DccOrphanedDelta(DccDeltaEntry Delta,string Reason);
 
 /// <summary>レシピとデルタを評価した結果。</summary>
-public sealed class DccEvaluationResult {
-    public required IReadOnlyList<DccElement> Elements { get; init; }
-    public required IReadOnlyList<DccOrphanedDelta> OrphanedDeltas { get; init; }
-    public required byte[] CanonicalBytes { get; init; }
-    public required string ContentHash { get; init; }
+public sealed class DccEvaluationResult{
+    public required IReadOnlyList<DccElement> Elements{get;init;}
+    public required IReadOnlyList<DccOrphanedDelta> OrphanedDeltas{get;init;}
+    public required byte[] CanonicalBytes{get;init;}
+    public required string ContentHash{get;init;}
 }
 
 /// <summary>同じ種とストリームから常に同じ列を返す決定論的乱数。</summary>
-public struct DccRandom {
+public struct DccRandom{
     private ulong State;
 
     public DccRandom(uint Seed,uint Stream=0u){
@@ -174,13 +174,13 @@ public struct DccRandom {
 }
 
 /// <summary>C# で記述されたレシピ計算本体の共通契約。</summary>
-public interface IDccRecipeEvaluator {
-    string RecipeType { get; }
+public interface IDccRecipeEvaluator{
+    string RecipeType{get;}
     IReadOnlyList<DccElement> Generate(DccRecipeDocument Document,ref DccRandom Random);
 }
 
 /// <summary>ハイブリッド非破壊正本の決定論的評価とデルタ結合を行う入口。</summary>
-public static class DccRecipePipeline {
+public static class DccRecipePipeline{
     public static DccEvaluationResult Evaluate(DccRecipeDocument Document,IDccRecipeEvaluator Evaluator,bool VerifyDeterminism=true){
         ArgumentNullException.ThrowIfNull(Document);
         ArgumentNullException.ThrowIfNull(Evaluator);

@@ -3,7 +3,7 @@ namespace 人工人間.社会;
 /// <summary>
 /// 学ぶ、働く、お金の決定に使う数字。始めの日の住民から校正する。気づく割合と重みのうち、根拠の資料がない物には［仮定］を付ける。
 /// </summary>
-internal sealed class 暮らしの決まり {
+internal sealed class 暮らしの決まり{
     internal const int 年齢の段=お金の決まり.年齢の区切り;
     /// <summary>働く人が、1 か月のうちに仕事の終わりに気づく割合（10 億分の 1）。年齢の段ごと［仮定］。</summary>
     internal static readonly int[]仕事が終わる=[25_000_000,20_000_000,15_000_000,12_000_000,10_000_000,9_000_000,8_000_000,8_000_000,8_000_000,15_000_000,20_000_000,25_000_000];
@@ -47,10 +47,10 @@ internal sealed class 暮らしの決まり {
         var 収入=this.お金.対数(42,段,true,0)-this.お金.対数(42,お金の決まり.学歴の段(学びの行き先[決定][^1]),true,0);
         var 費用=0.0;
         var 学校=学校の番(行き先);
-        if(候補<学びの行き先[決定].Length-1){ 費用=学費[学校]*(double)学ぶ年[学校]/Math.Max(一人あたりの手取り*12,200_000); }
+        if(候補<学びの行き先[決定].Length-1){費用=学費[学校]*(double)学ぶ年[学校]/Math.Max(一人あたりの手取り*12,200_000);}
         var 見込み=(int)Math.Round((収入-0.5*費用)*決め方.一);
         // 家族と同じかそれより上の学校は、周りの話から思いつきやすく、選びやすい［仮定］。
-        if(家族の最高の学歴>=段){ 見込み+=700; }
+        if(家族の最高の学歴>=段){見込み+=700;}
         return 見込み+this.定数[決定][候補];
     }
 
@@ -73,9 +73,9 @@ internal sealed class 暮らしの決まり {
         var 必要=お金の決まり.最低の暮らし*Math.Sqrt(人数)*1.5;
         var 足りなさ=Math.Clamp(1-世帯の手取り/必要,0,1);
         var 見込み=(int)Math.Round(足りなさ*2*決め方.一);
-        if(年金がある){ 見込み-=決め方.一; }
-        if(年齢>=年金の年齢){ 見込み-=(年齢-年金の年齢+1)*決め方.一/10; }
-        if(世話をする){ 見込み-=決め方.一; }
+        if(年金がある){見込み-=決め方.一;}
+        if(年齢>=年金の年齢){見込み-=(年齢-年金の年齢+1)*決め方.一/10;}
+        if(世話をする){見込み-=決め方.一;}
         return 見込み;
     }
 
@@ -83,12 +83,12 @@ internal sealed class 暮らしの決まり {
 
     /// <summary>小さい子の世話をする人。ひとり親か、夫婦のうち収入の少ない方（同じなら両方）とする［仮定］。</summary>
     internal static bool 世話をする人(役 役,long 収入,long 相手の収入){
-        if(役==役.ひとり親){ return true; }
+        if(役==役.ひとり親){return true;}
         return 役 is 役.夫 or 役.妻&&収入<=相手の収入;
     }
 
     private static int 相手の年収(人口 人口,in 人 人){
-        if(人.相手<0){ return int.MaxValue; }
+        if(人.相手<0){return int.MaxValue;}
         return 人口.人[人.相手].年収;
     }
 
@@ -96,7 +96,7 @@ internal sealed class 暮らしの決まり {
         // 目標は、始めの日の 25〜34 歳の、最後に出た学校の割合。中学まで、高校、短大と高専、大学、大学院。
         var 数=new double[5];
         foreach(ref readonly var 人 in 人口.人.AsSpan()){
-            if(人.年齢 is <25 or >34||人.学歴 is 学歴.在学 or 学歴.なし or 学歴.未就学){ continue; }
+            if(人.年齢 is <25 or >34||人.学歴 is 学歴.在学 or 学歴.なし or 学歴.未就学){continue;}
             数[お金の決まり.学歴の段(人.学歴)]++;
         }
         var 合計=数.Sum();
@@ -110,27 +110,27 @@ internal sealed class 暮らしの決まり {
         List<(long 手取り,int 家族)>例=[];
         for(var 番=0;番<人口.世帯.Length;番++){
             var 家族=人口.家族(番);
-            if(!家族.ToArray().Any(static 人=>人.年齢 is >=15 and <=18)){ continue; }
+            if(!家族.ToArray().Any(static 人=>人.年齢 is >=15 and <=18)){continue;}
             long 年収=0;
             var 最高=0;
             foreach(ref readonly var 人 in 家族){
                 年収+=(人.年収+人.年金)*10_000L;
-                if(人.役 is 役.夫 or 役.妻 or 役.ひとり親){ 最高=Math.Max(最高,お金の決まり.学歴の段(人.学歴)); }
+                if(人.役 is 役.夫 or 役.妻 or 役.ひとり親){最高=Math.Max(最高,お金の決まり.学歴の段(人.学歴));}
             }
             例.Add((年収*(お金の決まり.千-お金の決まり.仕事の負担)/お金の決まり.千/12/家族.Length,最高));
-            if(例.Count>=4000){ break; }
+            if(例.Count>=4000){break;}
         }
         for(var 決定=0;決定<目標.Length;決定++){
             var 見込み=new int[目標[決定].Length];
             for(var 回=0;回<60;回++){
                 var 平均=new double[目標[決定].Length];
                 foreach(var (手取り,家族) in 例){
-                    for(var 候補=0;候補<見込み.Length;候補++){ 見込み[候補]=this.学ぶ見込み(決定,候補,手取り,家族); }
+                    for(var 候補=0;候補<見込み.Length;候補++){見込み[候補]=this.学ぶ見込み(決定,候補,手取り,家族);}
                     var 最高=int.MinValue;
-                    foreach(var 値 in 見込み){ 最高=Math.Max(最高,値); }
+                    foreach(var 値 in 見込み){最高=Math.Max(最高,値);}
                     var 和=0.0;
-                    for(var 候補=0;候補<見込み.Length;候補++){ 和+=決め方.重さ(最高-見込み[候補]); }
-                    for(var 候補=0;候補<見込み.Length;候補++){ 平均[候補]+=決め方.重さ(最高-見込み[候補])/和/例.Count; }
+                    for(var 候補=0;候補<見込み.Length;候補++){和+=決め方.重さ(最高-見込み[候補]);}
+                    for(var 候補=0;候補<見込み.Length;候補++){平均[候補]+=決め方.重さ(最高-見込み[候補])/和/例.Count;}
                 }
                 for(var 候補=0;候補<見込み.Length-1;候補++){
                     this.定数[決定][候補]+=(int)Math.Round(Math.Log2(目標[決定][候補]/Math.Max(平均[候補],1e-9))*決め方.倍になる差/2);
@@ -159,7 +159,7 @@ internal sealed class 暮らしの決まり {
             }
             var 手取り=年収*(お金の決まり.千-お金の決まり.仕事の負担)/お金の決まり.千/12;
             foreach(ref readonly var 人 in 家族){
-                if(人.年齢<15||人.年齢>働く最高||人.学歴==学歴.在学||人.働き is 働き.通学 or 働き.通学のかたわら仕事){ continue; }
+                if(人.年齢<15||人.年齢>働く最高||人.学歴==学歴.在学||人.働き is 働き.通学 or 働き.通学のかたわら仕事){continue;}
                 var 段=人.性*年齢の段+お金の決まり.年齢の段(人.年齢);
                 var 世話=小さい子&&世話をする人(人.役,人.年収,相手の年収(人口,人));
                 var 差=働く見込み(人.年齢,手取り,家族.Length,人.年金>0,世話);
@@ -175,7 +175,7 @@ internal sealed class 暮らしの決まり {
         }
         var 結果=new int[2*年齢の段];
         for(var 段=0;段<結果.Length;段++){
-            if(家[段]==0||入る[段]==0){ continue; }
+            if(家[段]==0||入る[段]==0){continue;}
             結果[段]=(int)Math.Clamp(Math.Round(出る[段]/入る[段]*目盛),0,目盛/4);
         }
         return 結果;

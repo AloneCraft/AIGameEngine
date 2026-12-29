@@ -6,17 +6,17 @@ public sealed record DccMusicNote(int MidiNote,int StartSixteenth,int DurationSi
 
 public sealed record DccMusicSection(string Name,int StartBar,int BarCount,IReadOnlyList<string> ActiveLayers);
 
-public sealed class DccMusicMap {
+public sealed class DccMusicMap{
     private static readonly JsonSerializerOptions JsonOptions=new(){
         PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
         WriteIndented=true
     };
 
-    public required string Title { get; init; }
-    public int Bpm { get; set; }=120;
-    public int BeatsPerBar { get; set; }=4;
-    public List<DccMusicSection> Sections { get; set; }=[];
-    public List<DccMusicNote> Notes { get; set; }=[];
+    public required string Title{get;init;}
+    public int Bpm{get;set;}=120;
+    public int BeatsPerBar{get;set;}=4;
+    public List<DccMusicSection> Sections{get;set;}=[];
+    public List<DccMusicNote> Notes{get;set;}=[];
 
     public string ToJson()=>JsonSerializer.Serialize(this,JsonOptions);
 
@@ -31,7 +31,7 @@ public sealed class DccMusicMap {
 
 public readonly record struct DccMusicBeatPosition(int Bar,int Beat,long TicksPerBeat,long TicksPerBar);
 
-public static class DccMusicClock {
+public static class DccMusicClock{
     public const int FixedTicksPerSecond=60;
 
     public static DccMusicBeatPosition EvaluateAtTick(DccMusicMap Map,long Tick){
@@ -58,7 +58,7 @@ public static class DccMusicClock {
     }
 }
 
-public static class DccHummingTranscriber {
+public static class DccHummingTranscriber{
     public static DccMusicMap TranscribeHummingToMusicMap(string RawRecordingPath,ReadOnlySpan<float> MonoPcm,int SampleRate,int Bpm=120){
         if(SampleRate<=0||Bpm<=0){
             throw new ArgumentOutOfRangeException(nameof(SampleRate));

@@ -19,8 +19,8 @@ Console.CancelKeyPress+=(sender,eventArgs)=>{
 };
 
 if(args.Length==3&&args[0]=="--thumbnail"){
-    try { AssetThumbnailWorker.Run(args[1],args[2]); }
-    catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){ Console.Error.WriteLine(Error.Message);Environment.ExitCode=1; }
+    try{AssetThumbnailWorker.Run(args[1],args[2]);}
+    catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){Console.Error.WriteLine(Error.Message);Environment.ExitCode=1;}
     return;
 }
 AppContext.SetData(AIGameEngine.Platform.Windows.Win32Window.ClassSuffixName,".Host");

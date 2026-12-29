@@ -2,12 +2,12 @@ using System.Text.Json;
 using AIGameEngine.Core;
 namespace AIGameEngine.Ui;
 /// <summary><c>.cgeui</c> の JSON を部品の木に直し、書き間違いを全部集める。</summary>
-internal sealed class UiScreenReader(UiProblems Problems) {
+internal sealed class UiScreenReader(UiProblems Problems){
     private const string Children="children";
     private static readonly UiKind[]Every=[.. Enum.GetValues<UiKind>().Where(static Kind=>Kind is >UiKind.Unknown and <UiKind.Title)];
     private static readonly UiKind[]Pressable=[UiKind.Item,UiKind.Toggle,UiKind.Slider,UiKind.Menu,UiKind.Text];
     /// <summary>項目と、それを書ける種類。</summary>
-    private static readonly Dictionary<string,UiKind[]>Entries=new() {
+    private static readonly Dictionary<string,UiKind[]>Entries=new(){
         ["schema"]=[UiKind.Screen],["kind"]=Every,["name"]=Every,[Children]=[UiKind.Screen,UiKind.Menu,UiKind.Group],
         ["text"]=[UiKind.Menu,UiKind.Item,UiKind.Toggle,UiKind.Slider,UiKind.Text,UiKind.Value,UiKind.Gauge],
         ["help"]=Pressable,["icon"]=[UiKind.Item,UiKind.Toggle,UiKind.Slider,UiKind.Menu],["access"]=Pressable,["enabled"]=Pressable,
@@ -17,7 +17,7 @@ internal sealed class UiScreenReader(UiProblems Problems) {
         ["repeat"]=[UiKind.Item,UiKind.Group,UiKind.Value,UiKind.Gauge,UiKind.Image],["sort"]=[UiKind.Item,UiKind.Group,UiKind.Value,UiKind.Gauge,UiKind.Image],
         ["action"]=[UiKind.Item,UiKind.Toggle,UiKind.Slider,UiKind.Text],["reveal"]=[UiKind.Text],["pause"]=[UiKind.Screen],["cancel"]=[UiKind.Screen],
     };
-    private static readonly Dictionary<UiKind,string[]>Required=new() {
+    private static readonly Dictionary<UiKind,string[]>Required=new(){
         [UiKind.Item]=["text","action"],[UiKind.Toggle]=["text","value","action"],[UiKind.Slider]=["text","value","min","max","step","action"],
         [UiKind.Text]=["text"],[UiKind.Value]=["value"],[UiKind.Gauge]=["value","max"],[UiKind.Image]=["source"],
     };
@@ -34,7 +34,7 @@ internal sealed class UiScreenReader(UiProblems Problems) {
     private UiPart ReadPart(UiJsonNode Json,UiPart?Parent,UiKind Expected,bool InRow){
         var Kind=this.ReadKind(Json,Parent,Expected);
         var Location=Json.Location;
-        if(Json.Find("kind") is { }Written){ Location=Written.Location; }
+        if(Json.Find("kind") is {}Written){Location=Written.Location;}
         var Name=this.ReadName(Json);
         InRow|=Json.Find("repeat") is not null;
         var Values=new Dictionary<string,UiJsonNode>(StringComparer.Ordinal);
@@ -48,12 +48,12 @@ internal sealed class UiScreenReader(UiProblems Problems) {
         this.CheckRequired(Json,Kind,Parent,Location);
         this.CheckRange(Values);
         var Result=new UiPart(Kind,Name,Location,Parent,Values);
-        if(Json.Find(Children) is { }Inside&&(Kind==UiKind.Unknown||Entries[Children].Contains(Kind))){
+        if(Json.Find(Children) is {}Inside&&(Kind==UiKind.Unknown||Entries[Children].Contains(Kind))){
             if(Inside.Kind==JsonValueKind.Array){
                 var Parts=new List<UiPart>();
                 foreach(var Item in Inside.Items){
-                    if(Item.Kind==JsonValueKind.Object){ Parts.Add(this.ReadPart(Item,Result,UiKind.Unknown,InRow)); }
-                    else { UiShape.Wrong(Item,"部品ではない","{ \"kind\": \"item\", \"name\": \"名前\" } のように書く。",Problems); }
+                    if(Item.Kind==JsonValueKind.Object){Parts.Add(this.ReadPart(Item,Result,UiKind.Unknown,InRow));}
+                    else{UiShape.Wrong(Item,"部品ではない","{ \"kind\": \"item\", \"name\": \"名前\" } のように書く。",Problems);}
                 }
                 Result.Children=Parts;
             }else{
@@ -64,9 +64,9 @@ internal sealed class UiScreenReader(UiProblems Problems) {
     }
 
     private UiKind ReadKind(UiJsonNode Json,UiPart?Parent,UiKind Expected){
-        if(Json.Find("kind") is not { }Written){
+        if(Json.Find("kind") is not {}Written){
             var Example="item";
-            if(Parent is null){ Example="screen"; }
+            if(Parent is null){Example="screen";}
             Problems.Error(UiProblemKind.MissingEntry,Json.Location,"部品の種類が無い。",$"\"kind\": \"{Example}\" のように書く。使えるのは {string.Join("、",UiNames.ScreenKinds)}。");
             return Expected;
         }
@@ -82,7 +82,7 @@ internal sealed class UiScreenReader(UiProblems Problems) {
     }
 
     private string ReadName(UiJsonNode Json){
-        if(Json.Find("name") is not { }Written){
+        if(Json.Find("name") is not {}Written){
             Problems.Error(UiProblemKind.MissingEntry,Json.Location,"部品の名前が無い。","\"name\": \"画面の中で 1 つだけの名前\" と書く。見た目ファイルと試験が、この名前で指す。");
             return "";
         }
@@ -108,7 +108,7 @@ internal sealed class UiScreenReader(UiProblems Problems) {
             }
             return false;
         }
-        if(Kind==UiKind.Unknown){ return true; }
+        if(Kind==UiKind.Unknown){return true;}
         if(!Kinds.Contains(Kind)){
             Problems.Error(UiProblemKind.Misplaced,Member.Location,$"\"{Member.Name}\" は {UiNames.Of(Kind)} には書けない。",$"書けるのは {string.Join("、",Kinds.Select(UiNames.Of))}。");
             return false;
@@ -133,9 +133,9 @@ internal sealed class UiScreenReader(UiProblems Problems) {
 
     private void CheckRequired(UiJsonNode Json,UiKind Kind,UiPart?Parent,SourceLocation Location){
         var Names=Required.GetValueOrDefault(Kind,[]);
-        if(Kind==UiKind.Menu&&IsInMenu(Parent)){ Names=["text"]; }
+        if(Kind==UiKind.Menu&&IsInMenu(Parent)){Names=["text"];}
         foreach(var Name in Names){
-            if(Json.Find(Name) is null){ Problems.Error(UiProblemKind.MissingEntry,Location,$"{UiNames.Of(Kind)} に要る \"{Name}\" が無い。",$"\"{Name}\" を書く。"); }
+            if(Json.Find(Name) is null){Problems.Error(UiProblemKind.MissingEntry,Location,$"{UiNames.Of(Kind)} に要る \"{Name}\" が無い。",$"\"{Name}\" を書く。");}
         }
     }
 
@@ -151,7 +151,7 @@ internal sealed class UiScreenReader(UiProblems Problems) {
             case "text" or "help":return this.IsText(Json,InRow);
             case "icon":return this.IsIcon(Json);
             case "access":
-                if(Json.Kind==JsonValueKind.String&&Json.Text.Length==1&&char.IsAsciiLetterOrDigit(Json.Text[0])){ return true; }
+                if(Json.Kind==JsonValueKind.String&&Json.Text.Length==1&&char.IsAsciiLetterOrDigit(Json.Text[0])){return true;}
                 UiShape.Wrong(Json,"選ぶための字ではない","A から Z か、0 から 9 の 1 文字を書く。",Problems);
                 return false;
             case "unit":return this.IsWord(Json,"単位の名前","\"money\" のように、見た目ファイルの units にある名前を書く。");
@@ -161,22 +161,22 @@ internal sealed class UiScreenReader(UiProblems Problems) {
             case "value" or "max" or "min":return this.IsNumberOrValue(Json,InRow,false);
             case "step":return this.IsNumberOrValue(Json,InRow,true);
             case "pause":
-                if(UiShape.IsFlag(Json)){ return true; }
+                if(UiShape.IsFlag(Json)){return true;}
                 UiShape.Wrong(Json,"入り切りではない","true か false を書く。",Problems);
                 return false;
             case "reveal":
-                if(Json.Number>0f&&UiShape.IsNumber(Json)){ return true; }
+                if(Json.Number>0f&&UiShape.IsNumber(Json)){return true;}
                 UiShape.Wrong(Json,"1 字の秒数ではない","0 より大きい秒数を書く。すぐに全部出すなら、この項目を消す。",Problems);
                 return false;
             case "source":
-                if(Json.Kind==JsonValueKind.String&&Json.Text.StartsWith('{')){ return this.IsOneValue(Json,InRow); }
+                if(Json.Kind==JsonValueKind.String&&Json.Text.StartsWith('{')){return this.IsOneValue(Json,InRow);}
                 return UiShape.IsPath(Json,UiShape.Images,false,Problems);
             case "repeat":
-                if(Json.Kind==JsonValueKind.String&&UiTemplate.IsIdentifier(Json.Text)){ return true; }
+                if(Json.Kind==JsonValueKind.String&&UiTemplate.IsIdentifier(Json.Text)){return true;}
                 UiShape.Wrong(Json,"繰り返す型ではない","{ } を付けずに、型の名前だけを書く。例：\"道具\"。",Problems);
                 return false;
             case "sort":
-                if(Json.Kind==JsonValueKind.String&&UiTemplate.Parse(Json.Text,out _) is [{ Type:UiTemplatePart.Row,Member.Length:>0 }]){ return true; }
+                if(Json.Kind==JsonValueKind.String&&UiTemplate.Parse(Json.Text,out _) is [{Type:UiTemplatePart.Row,Member.Length:>0}]){return true;}
                 UiShape.Wrong(Json,"並べる値ではない","\"{行.項目}\" と書く。",Problems);
                 return false;
             case "action" or "cancel":return this.IsAction(Json,Kind,InRow);
@@ -191,49 +191,49 @@ internal sealed class UiScreenReader(UiProblems Problems) {
         return this.ParseValues(Json,InRow) is not null;
     }
     private bool IsWord(UiJsonNode Json,string What,string Fix){
-        if(Json.Kind==JsonValueKind.String&&UiNames.IsUsableName(Json.Text)){ return true; }
+        if(Json.Kind==JsonValueKind.String&&UiNames.IsUsableName(Json.Text)){return true;}
         UiShape.Wrong(Json,What+"ではない",Fix,Problems);
         return false;
     }
     private bool IsIcon(UiJsonNode Json){
-        if(!this.IsWord(Json,"印の名前","\"save\" のように、見た目ファイルの icons にある名前を書く。")){ return false; }
-        if(!UiLookTable.MadeIcons.Contains(Json.Text)){ return true; }
+        if(!this.IsWord(Json,"印の名前","\"save\" のように、見た目ファイルの icons にある名前を書く。")){return false;}
+        if(!UiLookTable.MadeIcons.Contains(Json.Text)){return true;}
         UiShape.Wrong(Json,"エンジンが使う印の名前","別の名前にする。",Problems);
         return false;
     }
     private bool IsFlagOrValue(UiJsonNode Json,bool InRow){
-        if(UiShape.IsFlag(Json)){ return true; }
-        if(Json.Kind==JsonValueKind.String&&Json.Text.StartsWith('{')){ return this.IsOneValue(Json,InRow); }
+        if(UiShape.IsFlag(Json)){return true;}
+        if(Json.Kind==JsonValueKind.String&&Json.Text.StartsWith('{')){return this.IsOneValue(Json,InRow);}
         UiShape.Wrong(Json,"入り切りではない","true か false、または \"{型.項目}\" を書く。",Problems);
         return false;
     }
     private bool IsNumberOrValue(UiJsonNode Json,bool InRow,bool Positive){
         if(UiShape.IsNumber(Json)){
-            if(!Positive||Json.Number>0f){ return true; }
+            if(!Positive||Json.Number>0f){return true;}
             UiShape.Wrong(Json,"動く量にならない","0 より大きい数を書く。",Problems);
             return false;
         }
-        if(Json.Kind==JsonValueKind.String&&Json.Text.StartsWith('{')){ return this.IsOneValue(Json,InRow); }
+        if(Json.Kind==JsonValueKind.String&&Json.Text.StartsWith('{')){return this.IsOneValue(Json,InRow);}
         UiShape.Wrong(Json,"数ではない","\"\" で囲まない数か、\"{型.項目}\" を書く。",Problems);
         return false;
     }
     /// <summary>字として見せる値。<c>{勇者.体力}/{勇者.最大体力}</c> のようなつなぎも書ける。</summary>
     private bool IsShownValue(UiJsonNode Json,bool InRow){
-        if(Json.Kind!=JsonValueKind.String||!Json.Text.Contains('{')){ return this.IsNumberOrValue(Json,InRow,false); }
+        if(Json.Kind!=JsonValueKind.String||!Json.Text.Contains('{')){return this.IsNumberOrValue(Json,InRow,false);}
         return this.ParseValues(Json,InRow) is not null;
     }
     private bool IsOneValue(UiJsonNode Json,bool InRow){
-        if(this.ParseValues(Json,InRow) is not { }Parts){ return false; }
-        if(Parts.Count==1){ return true; }
+        if(this.ParseValues(Json,InRow) is not {}Parts){return false;}
+        if(Parts.Count==1){return true;}
         UiShape.Wrong(Json,"ここには値を 1 つだけ書ける","\"{型.項目}\" と書く。計算や条件は、C# で済ませた値を読む。",Problems);
         return false;
     }
     private IReadOnlyList<UiTemplatePart>?ParseValues(UiJsonNode Json,bool InRow){
-        if(UiTemplate.Parse(Json.Text,out var Reason) is not { }Parts){
+        if(UiTemplate.Parse(Json.Text,out var Reason) is not {}Parts){
             UiShape.Wrong(Json,Reason.TrimEnd('。'),"値は \"{型.項目}\" と書き、} で閉じて終える。式は書けない。",Problems);
             return null;
         }
-        if(Parts.Any(static Part=>Part is { Type:UiTemplatePart.Row,Member:"" })){
+        if(Parts.Any(static Part=>Part is {Type:UiTemplatePart.Row,Member:""})){
             UiShape.Wrong(Json,"{行} は Entity なので、字や数にできない","\"{行.項目}\" と書く。{行} は action で渡す時にだけ使う。",Problems);
             return null;
         }
@@ -247,13 +247,13 @@ internal sealed class UiScreenReader(UiProblems Problems) {
 
     private bool IsAction(UiJsonNode Json,UiKind Kind,bool InRow){
         const string Fix="C# で宣言したイベントの名前を \"保存する\" と書くか、{ \"event\": \"使う\", \"道具\": \"{行}\" } と書く。";
-        if(Json.Kind==JsonValueKind.String&&UiTemplate.IsIdentifier(Json.Text)){ return true; }
+        if(Json.Kind==JsonValueKind.String&&UiTemplate.IsIdentifier(Json.Text)){return true;}
         if(Json.Kind!=JsonValueKind.Object){
             UiShape.Wrong(Json,"知らせの書き方が違う",Fix,Problems);
             return false;
         }
         var Right=true;
-        if(Json.Find("event") is not { }Event){
+        if(Json.Find("event") is not {}Event){
             Problems.Error(UiProblemKind.MissingEntry,Json.Location,"出すイベントが無い。","\"event\": \"イベントの名前\" を書く。");
             Right=false;
         }else if(Event.Kind!=JsonValueKind.String||!UiTemplate.IsIdentifier(Event.Text)){
@@ -275,11 +275,11 @@ internal sealed class UiScreenReader(UiProblems Problems) {
     }
     /// <summary>イベントへ渡す値。<c>{行}</c> は、ここにだけ書ける。</summary>
     private bool IsPassed(UiJsonNode Json,bool InRow){
-        if(UiShape.IsNumber(Json)||UiShape.IsFlag(Json)){ return true; }
+        if(UiShape.IsNumber(Json)||UiShape.IsFlag(Json)){return true;}
         if(Json.Kind==JsonValueKind.String){
-            if(!Json.Text.Contains('{')&&!Json.Text.Contains('}')){ return true; }
-            if(Json.Text!="{"+UiTemplatePart.Row+"}"){ return this.IsOneValue(Json,InRow); }
-            if(InRow){ return true; }
+            if(!Json.Text.Contains('{')&&!Json.Text.Contains('}')){return true;}
+            if(Json.Text!="{"+UiTemplatePart.Row+"}"){return this.IsOneValue(Json,InRow);}
+            if(InRow){return true;}
             this.RowOutside(Json);
             return false;
         }
@@ -306,7 +306,7 @@ internal sealed class UiScreenReader(UiProblems Problems) {
             if(Repeated is not null){
                 this.CheckRepeated(Part);
             }
-            if(!Part.Values.TryGetValue("access",out var Key)){ continue; }
+            if(!Part.Values.TryGetValue("access",out var Key)){continue;}
             if(Repeated is not null||Part.Values.ContainsKey("repeat")){
                 Problems.Error(UiProblemKind.DuplicateAccess,Key.Location,"繰り返しの行は、全部が同じ access になる。","repeat の中の access を消す。");
             }else if(!Access.TryAdd((Menu,char.ToUpperInvariant(Key.Text[0])),Part)){

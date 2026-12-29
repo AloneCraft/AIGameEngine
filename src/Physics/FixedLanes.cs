@@ -7,8 +7,8 @@ namespace AIGameEngine.Runtime.Physics;
 /// 同じ計算を 1 度だけ書き、<see cref="OneLane"/> と <see cref="FourLanes"/> のどちらで動かしても、最後の 1 ビットまで同じ答えになる。
 /// あふれは調べないので、呼ぶ側が値の範囲を守る。
 /// </summary>
-internal interface IFixedLanes<TSelf> where TSelf:struct,IFixedLanes<TSelf> {
-    static abstract int Count { get; }
+internal interface IFixedLanes<TSelf> where TSelf:struct,IFixedLanes<TSelf>{
+    static abstract int Count{get;}
     static abstract TSelf All(long Value);
     static abstract TSelf Read(ref long First,int Index);
     /// <summary><paramref name="Choice"/> が正の所は <paramref name="Positive"/>、ほかは <paramref name="Other"/>。</summary>
@@ -25,16 +25,16 @@ internal interface IFixedLanes<TSelf> where TSelf:struct,IFixedLanes<TSelf> {
     static abstract TSelf Inverse(TSelf Value);
     static abstract TSelf ShiftRight(TSelf Value,int Bits);
     /// <summary>どれかのビットが立っているか。</summary>
-    bool Any { get; }
+    bool Any{get;}
     void Write(ref long First,int Index);
 }
-internal readonly struct OneLane(long Value):IFixedLanes<OneLane> {
+internal readonly struct OneLane(long Value):IFixedLanes<OneLane>{
     private readonly long Value=Value;
     public static int Count=>1;
     public static OneLane All(long Value)=>new(Value);
     [MethodImpl(MethodImplOptions.AggressiveInlining)]public static OneLane Read(ref long First,int Index)=>new(Unsafe.Add(ref First,Index));
     public static OneLane Choose(OneLane Choice,OneLane Positive,OneLane Other){
-        if(Choice.Value>0){ return Positive; }
+        if(Choice.Value>0){return Positive;}
         return Other;
     }
     public static OneLane operator +(OneLane Left,OneLane Right)=>new(Left.Value+Right.Value);
@@ -54,7 +54,7 @@ internal readonly struct OneLane(long Value):IFixedLanes<OneLane> {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]public void Write(ref long First,int Index)=>Unsafe.Add(ref First,Index)=this.Value;
 }
 /// <summary><see cref="Avx2"/> が使える機械だけで使う。</summary>
-internal readonly struct FourLanes(Vector256<long>Value):IFixedLanes<FourLanes> {
+internal readonly struct FourLanes(Vector256<long>Value):IFixedLanes<FourLanes>{
     private readonly Vector256<long>Value=Value;
     public static int Count=>4;
     public static FourLanes All(long Value)=>new(Vector256.Create(Value));

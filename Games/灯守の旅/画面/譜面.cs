@@ -2,7 +2,7 @@ using AIGameEngine.Audio;
 using AIGameEngine.Runtime.Windows;
 namespace 灯守の旅;
 /// <summary>曲と効果音は、このゲームのために書いた音の並び。<see cref="SynthSource"/> が鳴らす。</summary>
-internal static class 譜面 {
+internal static class 譜面{
     public static (string 並び,float 長さ)曲の譜(曲 何)=>何 switch{
         曲.村=>("C4 E4 G4 E4 A4 _ G4 _ F4 A4 G4 E4 D4 _ _ - C4 E4 G4 C5 B4 _ G4 _ A4 F4 D4 E4 C4 _ _ -",0.24f),
         曲.野=>("G3 C4 D4 E4 _ G4 E4 _ D4 C4 D4 E4 C4 _ A3 _ G3 C4 E4 G4 _ A4 G4 _ E4 D4 E4 F4 D4 _ G3 _",0.2f),

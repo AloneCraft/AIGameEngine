@@ -4,7 +4,7 @@ using Target=AIGameEngine.Authoring.MemberValue;
 
 namespace AIGameEngine.Authoring.Tests;
 
-public sealed class MemberValue {
+public sealed class MemberValue{
     private static readonly FieldType Number=new(FieldKind.Number,"数値",[],[]);
     private static readonly FieldType Vector=new(FieldKind.Group,"Vector3",[],
         new[]{"R","U","F"}.Select(Axis=>new FieldMember(Axis,Number,null,null)).ToArray());

@@ -3,7 +3,7 @@ using AIGameEngine.Rendering.Pipeline;
 
 namespace AIGameEngine.ECSのテスト;
 
-public sealed class StagePipelinePlanSpec {
+public sealed class StagePipelinePlanSpec{
     [Fact]
     public void BuildPopulatesRealResourceDimensionsInRenderGraph(){
         var Inputs=new StageFrameInputs(

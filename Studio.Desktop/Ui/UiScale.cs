@@ -4,7 +4,7 @@ namespace AIGameEngine.Studio;
 /// 文字の大きさの設定。文字、アイコン、行の高さ、パネルの幅を同じ比率で変える。
 /// 項目の間隔（2px）と、枠と中身のすき間（1px）はどの大きさでも変えない。
 /// </summary>
-internal static class UiScale {
+internal static class UiScale{
     internal static readonly int[] Steps=[100,110,125,150,175,200];
     internal const double Gap=2;
     /// <summary>ボタンや行の中で、アイコンと文字の間に置くすき間。</summary>

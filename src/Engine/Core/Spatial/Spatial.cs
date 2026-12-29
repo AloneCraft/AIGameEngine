@@ -4,7 +4,7 @@ namespace AIGameEngine.Spatial.Abstractions;
 /// 選択した 1 つの <typeparamref name="TConvention"/> を型で指定するエントリポイント。各メンバーは実行時にプリセットを選択せず、<typeparamref name="TConvention"/> の静的メンバーとしてコンパイル時に解決される。プリセットを 1 つだけ選択済みのゲームプロジェクト (Docs/Specifications/Spatial-RUF.md の「コンパイル時プリセット選択」を参照) は、<c>Spatial&lt;ThatPreset&gt;</c> に処理を転送する独自の非ジェネリックファサード（例：<c>ProjectSpatial</c>）を公開する。そうすれば、アプリケーションコードで <typeparamref name="TConvention"/> 自体を書く必要がない。
 /// </summary>
 public static class Spatial<TConvention>
-    where TConvention:struct,ICoordinateConvention {
+    where TConvention:struct,ICoordinateConvention{
     public static XyzVector ToXyz(in RufVector Value)=>TConvention.ToXyz(Value);
 
     public static RufVector FromXyz(in XyzVector Value)=>TConvention.FromXyz(Value);

@@ -2,7 +2,7 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Entities;
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Runtime.Character;
-public enum CharacterMotionMode:byte {
+public enum CharacterMotionMode:byte{
     Walking,
     Falling,
 }
@@ -12,7 +12,7 @@ public enum CharacterMotionMode:byte {
 /// <see cref="CapsuleHalfHeight"/>はUnrealと同じく半球部分を含む。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,10)]
-public struct CharacterMotion() {
+public struct CharacterMotion(){
     public LogicalScalar CapsuleRadius=LogicalScalar.ParseInvariant("0.35");
     public LogicalScalar CapsuleHalfHeight=LogicalScalar.ParseInvariant("0.9");
     public LogicalScalar WalkSpeed=LogicalScalar.FromSingle(6f);
@@ -57,7 +57,7 @@ public struct CharacterMotion() {
 }
 /// <summary>権威ある移動状態。スナップショットの一部なので、リプレイも決定的に継続する。</summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,11)]
-public struct CharacterMotionState {
+public struct CharacterMotionState{
     /// <summary>ワールドの軸で表した速度(m/s)。</summary>
     public Logical.Vector3 Velocity;
     public CharacterMotionMode Mode;
@@ -82,7 +82,7 @@ public struct CharacterMotionState {
 /// 次のティックで消費するジャンプ要求も含む。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,12)]
-public struct MoveIntent {
+public struct MoveIntent{
     public Logical.Vector3 Direction;
     public bool JumpRequested;
     /// <summary>歩いて向かう地点(ADR-0077)。<see cref="HasDestination"/>のあいだ、毎tick<see cref="Direction"/>をこの地点へ向けて書き換える。</summary>

@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Media;
 namespace AIGameEngine.Studio;
 
 /// <summary>ギズモの見た目。線と面は 3D 画面のシェーダーで描き、文字だけを UI で重ねる。</summary>
-internal static class SceneGizmoOverlay {
+internal static class SceneGizmoOverlay{
     internal static readonly string[] Names=["R","U","F"];
     internal static readonly uint[] AxisColors=[0xFF7A90,0x8BE08B,0x7DB2FF];
     internal const uint Held=0xFFE45C;
@@ -74,7 +74,7 @@ internal static class SceneGizmoOverlay {
 
     /// <summary>面を通る光と同じ進みで、軸の上にも光を通す。</summary>
     private static void DrawCue(SceneMarks Marks,SceneGizmo Gizmo){
-        if(Marks.Cue is not { } Cue){return;}
+        if(Marks.Cue is not {} Cue){return;}
         var White=new MarkColor(0xFFFFFF,.9f);
         if(Gizmo.Mode=="Rotation"){
             var Ring=Cue.Axis;
@@ -112,8 +112,8 @@ internal static class SceneGizmoOverlay {
             }else{
                 At=Gizmo.Tip(Index)+Gizmo.Direction(Index)*Gizmo.Length*.14f;
             }
-            if(Project(At) is not { } Place){Hide(Index);continue;}
-            if(Gizmo.Turning&&Project(Gizmo.Origin) is { } Center&&Project(Gizmo.OnRing(Index,Gizmo.TurnFrom+Gizmo.Turned,1.2f)) is { } Mark){
+            if(Project(At) is not {} Place){Hide(Index);continue;}
+            if(Gizmo.Turning&&Project(Gizmo.Origin) is {} Center&&Project(Gizmo.OnRing(Index,Gizmo.TurnFrom+Gizmo.Turned,1.2f)) is {} Mark){
                 // 輪が真横に近いと外側へ離れないので、画面の上で印から離す。
                 var Away=new Vector2((float)(Mark.X-Center.X),(float)(Mark.Y-Center.Y));
                 Away=Away.LengthSquared()<1?-Vector2.UnitY:Vector2.Normalize(Away);

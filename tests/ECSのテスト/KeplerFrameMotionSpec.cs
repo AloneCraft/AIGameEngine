@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output) {
+public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output){
     [Fact]
     public void EnqueuedOrbitalMotionUsesMetresPerSecondAndDoesNotLeakIntoOrbitLocalSpace(){
         var Root=ReferenceFrameId.Root;

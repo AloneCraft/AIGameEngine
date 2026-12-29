@@ -3,7 +3,7 @@ using System.Numerics;
 namespace AIGameEngine.Effects;
 
 /// <summary>描く段が返す、粒 1 つに置く形。光を受け、奥を隠す。形は <c>[EffectDraw(Mesh="Cube")]</c> のように段に書く。</summary>
-public struct EffectMesh(Vector3 Position,float Size,Vector3 Color) {
+public struct EffectMesh(Vector3 Position,float Size,Vector3 Color){
     public Vector3 Position=Position;
     /// <summary>形を囲む箱の、一番長い辺（m）。</summary>
     public float Size=Size;

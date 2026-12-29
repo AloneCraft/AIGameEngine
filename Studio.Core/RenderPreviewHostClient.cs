@@ -7,14 +7,14 @@ using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Editor;
 
-internal enum RenderPreviewHostClientState:byte {
+internal enum RenderPreviewHostClientState:byte{
     Created,
     Ready,
     Faulted,
     Disposed,
 }
 
-internal sealed class RenderPreviewHostException:Exception {
+internal sealed class RenderPreviewHostException:Exception{
     internal RenderPreviewHostException(
         string Message,bool RequiresFreshSurfaceGeneration,Exception?InnerException=null,
         bool SessionTerminated=true)
@@ -30,7 +30,7 @@ internal sealed class RenderPreviewHostException:Exception {
 /// <summary>
 /// 分離された Render Server session 1つ分の エディター側 state source。transport の失敗は終端エラーです。異常終了した DXGI 所有プロセスが古い HWND を使用不能にし、新しい swap chain を作れなくなる可能性があるためです。復旧時には新しい client と surface generation の両方を作成します。
 /// </summary>
-internal sealed class RenderPreviewHostClient:IDisposable {
+internal sealed class RenderPreviewHostClient:IDisposable{
     private readonly Guid SessionId;
     private readonly Func<RenderPreviewHostRequest,RenderPreviewHostResponse>SendRequest;
     private readonly Action DisposeTransport;
@@ -43,7 +43,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
         Func<RenderPreviewHostRequest,RenderPreviewHostResponse>SendRequest,
         Action DisposeTransport,
         int?ProcessId=null,Action?AbortTransport=null){
-        if(SessionId==Guid.Empty){ throw new ArgumentException("Session ID is required.",nameof(SessionId)); }
+        if(SessionId==Guid.Empty){throw new ArgumentException("Session ID is required.",nameof(SessionId));}
         this.ProcessId=ProcessId;
         this.SessionId=SessionId;
         this.SendRequest=SendRequest??throw new ArgumentNullException(nameof(SendRequest));
@@ -54,17 +54,17 @@ internal sealed class RenderPreviewHostClient:IDisposable {
     internal RenderPreviewHostClientState State{get;private set;}=RenderPreviewHostClientState.Created;
 
     /// <summary>host プロセス。runtime view の render server も editor world を実行し、その debug pipe を提供します（M0096）。</summary>
-    internal int?ProcessId { get; }
+    internal int?ProcessId{get;}
 
     /// <param name="ResponseTimeout">
     /// 1回のリクエストに許される処理時間。runtime view（ADR-0070 B1）はゲームのレベルをロードするため、ゲーム自身の起動と同程度の時間がかかります。省略時は15秒です。
     /// </param>
     internal static RenderPreviewHostClient Start(string HostPath,TimeSpan?ResponseTimeout=null){
         RenderPreviewHostProcessTransport Transport=new(HostPath,ResponseTimeout??TimeSpan.FromSeconds(15));
-        try {
+        try{
             return new RenderPreviewHostClient(
                 Guid.NewGuid(),Transport.Send,Transport.Dispose,Transport.ProcessId,Transport.Abort);
-        } catch {
+        }catch{
             Transport.Dispose();
             throw;
         }
@@ -78,7 +78,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
         if(this.State!=RenderPreviewHostClientState.Created){
             throw new InvalidOperationException("Preview client can only be opened once.");
         }
-        RenderPreviewHostResponse Response=this.Send(new RenderPreviewHostRequest {
+        RenderPreviewHostResponse Response=this.Send(new RenderPreviewHostRequest{
             RequestId=Guid.NewGuid(),
             SessionId=this.SessionId,
             Sequence=++this.Sequence,
@@ -98,7 +98,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
     /// <summary>プロセスを残したまま、新しいゲームに替える。失敗しても前のゲームは動き続け、続けて使える。</summary>
     internal RenderPreviewHostResponse Swap(int Width,int Height,string ShaderArtifactPath,RenderPreviewScene Scene,RenderPreviewRuntimeView RuntimeView,string SceneJson){
         this.EnsureReady();
-        return this.Send(new RenderPreviewHostRequest {
+        return this.Send(new RenderPreviewHostRequest{
             RequestId=Guid.NewGuid(),
             SessionId=this.SessionId,
             Sequence=++this.Sequence,
@@ -114,7 +114,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
 
     internal RenderPreviewHostResponse ReplaceScene(RenderPreviewScene Scene,string SceneJson=""){
         this.EnsureReady();
-        return this.Send(new RenderPreviewHostRequest {
+        return this.Send(new RenderPreviewHostRequest{
             RequestId=Guid.NewGuid(),
             SessionId=this.SessionId,
             Sequence=++this.Sequence,
@@ -126,7 +126,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
 
     internal RenderPreviewHostResponse Resize(int Width,int Height){
         this.EnsureReady();
-        return this.Send(new RenderPreviewHostRequest {
+        return this.Send(new RenderPreviewHostRequest{
             RequestId=Guid.NewGuid(),
             SessionId=this.SessionId,
             Sequence=++this.Sequence,
@@ -138,7 +138,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
 
     internal RenderPreviewHostResponse UpdateFrame(RenderPreviewFrame Frame){
         this.EnsureReady();
-        return this.Send(new RenderPreviewHostRequest {
+        return this.Send(new RenderPreviewHostRequest{
             RequestId=Guid.NewGuid(),
             SessionId=this.SessionId,
             Sequence=++this.Sequence,
@@ -150,7 +150,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
     /// <summary>1 コマ描く。<paramref name="frame"/> を渡すと、同じ往復でカメラなどを更新してから描く。</summary>
     internal RenderPreviewHostResponse Render(bool captureForVerification,RenderPreviewFrame?frame=null){
         this.EnsureReady();
-        return this.Send(new RenderPreviewHostRequest {
+        return this.Send(new RenderPreviewHostRequest{
             RequestId=Guid.NewGuid(),
             SessionId=this.SessionId,
             Sequence=++this.Sequence,
@@ -161,16 +161,16 @@ internal sealed class RenderPreviewHostClient:IDisposable {
     }
 
     internal void Close(){
-        if(this.State==RenderPreviewHostClientState.Disposed){ return; }
+        if(this.State==RenderPreviewHostClientState.Disposed){return;}
         if(this.State==RenderPreviewHostClientState.Ready){
-            try {
-                this.Send(new RenderPreviewHostRequest {
+            try{
+                this.Send(new RenderPreviewHostRequest{
                     RequestId=Guid.NewGuid(),
                     SessionId=this.SessionId,
                     Sequence=++this.Sequence,
                     Command=RenderPreviewHostCommand.Close,
                 });
-            } catch(RenderPreviewHostException){
+            }catch(RenderPreviewHostException){
                 // 終端状態はすでに記録されています。破棄時には子プロセスを解放する必要があります。
             }
         }
@@ -187,7 +187,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
 
     private RenderPreviewHostResponse Send(
         RenderPreviewHostRequest Request,bool responseFailureIsTerminal=true){
-        try {
+        try{
             RenderPreviewHostResponse Response=this.SendRequest(Request)
                 ??throw new InvalidOperationException("Preview host returned no response.");
             if(Response.ProtocolVersion!=RenderPreviewHostProtocol.CurrentVersion
@@ -207,10 +207,10 @@ internal sealed class RenderPreviewHostClient:IDisposable {
                     InnerException:null,SessionTerminated:Terminal);
             }
             return Response;
-        } catch(RenderPreviewHostException Error){
-            if(Error.SessionTerminated){ this.Fault(); }
+        }catch(RenderPreviewHostException Error){
+            if(Error.SessionTerminated){this.Fault();}
             throw;
-        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Fault();
             throw new RenderPreviewHostException(
                 $"Preview host transport failed: {Error.Message}",
@@ -235,11 +235,11 @@ internal sealed class RenderPreviewHostClient:IDisposable {
             this.AbortTransport();
             return;
         }
-        if(Interlocked.Exchange(ref this.TransportDisposed,1)==0){ this.DisposeTransport(); }
+        if(Interlocked.Exchange(ref this.TransportDisposed,1)==0){this.DisposeTransport();}
     }
 }
 
-internal static class PreviewHostProcessStartInfo {
+internal static class PreviewHostProcessStartInfo{
     internal static ProcessStartInfo Create(
         string HostPath,string HostArguments,string?WorkingDirectory=null,
         int?ParentProcessId=null){
@@ -247,7 +247,7 @@ internal static class PreviewHostProcessStartInfo {
             throw new FileNotFoundException("Render Preview Host was not found.",HostPath);
         }
         int OwnerProcessId;
-        if(ParentProcessId is { }ExplicitOwner){
+        if(ParentProcessId is {}ExplicitOwner){
             OwnerProcessId=ExplicitOwner;
         }else{
             using Process CurrentProcess=Process.GetCurrentProcess();
@@ -275,7 +275,7 @@ internal static class PreviewHostProcessStartInfo {
         string.Concat((char)34,Value,(char)34);
 }
 
-internal sealed class RenderPreviewHostProcessTransport:IDisposable {
+internal sealed class RenderPreviewHostProcessTransport:IDisposable{
     private readonly string PipeName=$"AIGameEngine.Preview.{Guid.NewGuid():N}";
     private readonly Process Process;
     private int Disposed;
@@ -296,7 +296,7 @@ internal sealed class RenderPreviewHostProcessTransport:IDisposable {
     internal int ProcessId=>this.Process.Id;
 
     internal RenderPreviewHostResponse Send(RenderPreviewHostRequest Request){
-        if(Volatile.Read(ref this.Disposed)!=0){ throw new ObjectDisposedException(nameof(RenderPreviewHostProcessTransport)); }
+        if(Volatile.Read(ref this.Disposed)!=0){throw new ObjectDisposedException(nameof(RenderPreviewHostProcessTransport));}
         using NamedPipeClientStream Pipe=new(
             ".",this.PipeName,PipeDirection.InOut,PipeOptions.Asynchronous);
         Connect(Pipe,this.Process,this.ConnectedOnce?TimeSpan.FromSeconds(2):TimeSpan.FromSeconds(10));
@@ -314,10 +314,10 @@ internal sealed class RenderPreviewHostProcessTransport:IDisposable {
             if(!this.StopCompleted.Wait(TimeSpan.FromSeconds(12))){
                 throw new TimeoutException("Preview host termination did not complete.");
             }
-            if(this.StopFailure is not null){ throw new IOException("Preview host termination failed.",this.StopFailure); }
+            if(this.StopFailure is not null){throw new IOException("Preview host termination failed.",this.StopFailure);}
             return;
         }
-        try {
+        try{
             if(!this.Process.HasExited&&(Abort||!this.Process.WaitForExit(1_000))){
                 this.Process.Kill();
                 // GPU の記憶を OS が片付け終わるまで、プロセスは残る。混んでいると 1 秒を超える。
@@ -325,18 +325,18 @@ internal sealed class RenderPreviewHostProcessTransport:IDisposable {
                     throw new TimeoutException("Preview host did not exit after termination.");
                 }
             }
-        } catch(InvalidOperationException Error){
+        }catch(InvalidOperationException Error){
             bool Exited;
-            try { Exited=this.Process.HasExited; }
-            catch(InvalidOperationException){ Exited=false; }
+            try{Exited=this.Process.HasExited;}
+            catch(InvalidOperationException){Exited=false;}
             if(!Exited){
                 this.StopFailure=Error;
                 throw new IOException("Preview host termination could not be verified.",Error);
             }
-        } catch(Exception Error){
+        }catch(Exception Error){
             this.StopFailure=Error;
             throw;
-        } finally {
+        }finally{
             this.Process.Dispose();
             this.StopCompleted.Set();
         }
@@ -348,10 +348,10 @@ internal sealed class RenderPreviewHostProcessTransport:IDisposable {
             if(Process.HasExited){
                 throw new IOException($"Render Preview Host exited with code {Process.ExitCode}.");
             }
-            try {
+            try{
                 Pipe.Connect(100);
                 return;
-            } catch(TimeoutException)when(DateTime.UtcNow<Deadline){
+            }catch(TimeoutException)when(DateTime.UtcNow<Deadline){
                 Thread.Sleep(25);
             }
         }

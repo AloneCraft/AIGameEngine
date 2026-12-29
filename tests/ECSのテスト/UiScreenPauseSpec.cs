@@ -2,14 +2,14 @@ using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Entities.Tests;
 /// <summary>画面がゲームを止める分と、ゲームや Studio が止める分を、混ぜない。</summary>
 [Collection(nameof(RowSchedulerSpec))]
-public sealed class UiScreenPauseSpec {
+public sealed class UiScreenPauseSpec{
     /// <summary>1/60 秒のフレームを流し、進んだティックの数を返す。</summary>
     private static ulong Run(UiScreenRig Rig,int Frames){
         var Before=Rig.State.FixedTick;
-        for(var Index=0;Index<Frames;Index++){ Rig.Frame(); }
+        for(var Index=0;Index<Frames;Index++){Rig.Frame();}
         return Rig.State.FixedTick-Before;
     }
-    private static void Open(UiScreenRig Rig,Entity Screen,bool Open)=>Rig.Set(Screen,Value=>Value with { Open=Open });
+    private static void Open(UiScreenRig Rig,Entity Screen,bool Open)=>Rig.Set(Screen,Value=>Value with{Open=Open});
 
     [Fact,Trait("Category","Unit")]
     public void 開いている間だけ止まり閉じても遅れを取り戻さない(){

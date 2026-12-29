@@ -3,20 +3,20 @@ using System.Net;
 using System.Net.Sockets;
 namespace AIGameEngine.Net;
 /// <summary>小さな荷物をやり取りする口。届かないこと、順番が入れ替わること、重なることがある。</summary>
-public interface INetworkPort:IDisposable {
+public interface INetworkPort:IDisposable{
     /// <summary>届いた荷物を 1 つ取り出す。無ければ false。</summary>
     bool TryReceive(Span<byte>Buffer,out int Length,out IPEndPoint From);
     void Send(ReadOnlySpan<byte>Data,IPEndPoint To);
 }
 /// <summary>UDP の口。既定では、この PC の中（127.0.0.1）だけで受け取る。</summary>
-public sealed class UdpPort:INetworkPort {
+public sealed class UdpPort:INetworkPort{
     private readonly Socket Socket;
     /// <summary>受け取っている番号。0 で開くと、空いている番号になる。</summary>
     public int Port=>((IPEndPoint)this.Socket.LocalEndPoint!).Port;
     public UdpPort(int Port,bool AcceptRemote){
-        this.Socket=new(AddressFamily.InterNetwork,SocketType.Dgram,ProtocolType.Udp){ Blocking=false,ReceiveBufferSize=1<<20,SendBufferSize=1<<20 };
-        try { this.Socket.Bind(new IPEndPoint(AcceptRemote?IPAddress.Any:IPAddress.Loopback,Port)); }
-        catch {
+        this.Socket=new(AddressFamily.InterNetwork,SocketType.Dgram,ProtocolType.Udp){Blocking=false,ReceiveBufferSize=1<<20,SendBufferSize=1<<20};
+        try{this.Socket.Bind(new IPEndPoint(AcceptRemote?IPAddress.Any:IPAddress.Loopback,Port));}
+        catch{
             this.Socket.Dispose();
             throw;
         }
@@ -25,35 +25,35 @@ public sealed class UdpPort:INetworkPort {
         // 相手がいないときの知らせ（ConnectionReset）は、次の荷物まで読み飛ばす。
         for(var Try=0;Try<64;Try++){
             EndPoint Source=new IPEndPoint(IPAddress.Any,0);
-            try {
-                if(this.Socket.Available==0){ break; }
+            try{
+                if(this.Socket.Available==0){break;}
                 Length=this.Socket.ReceiveFrom(Buffer,ref Source);
                 From=(IPEndPoint)Source;
                 return true;
             }
-            catch(SocketException Error)when(Error.SocketErrorCode is SocketError.ConnectionReset or SocketError.MessageSize){ }
-            catch(SocketException Error)when(Error.SocketErrorCode==SocketError.WouldBlock){ break; }
+            catch(SocketException Error)when(Error.SocketErrorCode is SocketError.ConnectionReset or SocketError.MessageSize){}
+            catch(SocketException Error)when(Error.SocketErrorCode==SocketError.WouldBlock){break;}
         }
         Length=0;
         From=new(IPAddress.None,0);
         return false;
     }
     public void Send(ReadOnlySpan<byte>Data,IPEndPoint To){
-        try { this.Socket.SendTo(Data,To); }
-        catch(SocketException Error)when(Error.SocketErrorCode is SocketError.WouldBlock or SocketError.ConnectionReset or SocketError.HostUnreachable or SocketError.NetworkUnreachable or SocketError.NoBufferSpaceAvailable){ }
+        try{this.Socket.SendTo(Data,To);}
+        catch(SocketException Error)when(Error.SocketErrorCode is SocketError.WouldBlock or SocketError.ConnectionReset or SocketError.HostUnreachable or SocketError.NetworkUnreachable or SocketError.NoBufferSpaceAvailable){}
     }
     public void Dispose()=>this.Socket.Dispose();
 }
 /// <summary>試すための、遅れと欠け。送る前の荷物を、決めた時間だけ手元に置く。</summary>
-public sealed class DelayedPort(INetworkPort Inner):INetworkPort {
+public sealed class DelayedPort(INetworkPort Inner):INetworkPort{
     private readonly PriorityQueue<(byte[]Data,IPEndPoint To),float>Waiting=new();
     private uint Random=0x9E3779B9;
     private float Now;
-    public float DelaySeconds { get;set; }
+    public float DelaySeconds{get;set;}
     /// <summary>遅れのばらつき（秒）。</summary>
-    public float JitterSeconds { get;set; }
+    public float JitterSeconds{get;set;}
     /// <summary>届かない割合（0～1）。</summary>
-    public float Loss { get;set; }
+    public float Loss{get;set;}
     public void Advance(float Seconds){
         this.Now+=Seconds;
         while(this.Waiting.TryPeek(out var Item,out var When)&&When<=this.Now){
@@ -63,7 +63,7 @@ public sealed class DelayedPort(INetworkPort Inner):INetworkPort {
     }
     public bool TryReceive(Span<byte>Buffer,out int Length,out IPEndPoint From)=>Inner.TryReceive(Buffer,out Length,out From);
     public void Send(ReadOnlySpan<byte>Data,IPEndPoint To){
-        if(this.Loss>0f&&this.Chance()<this.Loss){ return; }
+        if(this.Loss>0f&&this.Chance()<this.Loss){return;}
         if(this.DelaySeconds<=0f&&this.JitterSeconds<=0f){
             Inner.Send(Data,To);
             return;
@@ -86,7 +86,7 @@ public readonly record struct ReplicaState(long R,long U,long F,float Qr,float Q
 /// 1 台の親機と、そこにつなぐ子機の間のやり取り。姿は最新だけを送り（欠けてもよい）、知らせは届くまで送り直して順番どおりに 1 度だけ渡す。
 /// 時計は外から進めるので、試験では時間を好きに進められる。
 /// </summary>
-public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
+public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable{
     private const uint Magic=0x43474E31;
     private const int Header=4+1+4+4;
     public const int MaximumPacket=1200;
@@ -97,8 +97,8 @@ public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
     /// <summary>つなげる子機の数の上限と、返事が無くなってから切るまでの秒数。</summary>
     public const int MaximumPeers=32;
     public const float Timeout=5f;
-    private enum Kind:byte { Hello,Welcome,States,Messages,Ack,Goodbye }
-    private sealed class Peer {
+    private enum Kind:byte{Hello,Welcome,States,Messages,Ack,Goodbye}
+    private sealed class Peer{
         internal int Id;
         internal required IPEndPoint Address;
         internal uint Token;
@@ -123,15 +123,15 @@ public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
     /// <summary>つながっている相手の数。</summary>
     public int Connected=>this.Peers.Count;
     /// <summary>送った量と受け取った量（バイト）。</summary>
-    public long BytesSent { get;private set; }
-    public long BytesReceived { get;private set; }
+    public long BytesSent{get;private set;}
+    public long BytesReceived{get;private set;}
     /// <summary>届かずに送り直した知らせの数。</summary>
-    public int Resent { get;private set; }
+    public int Resent{get;private set;}
     /// <summary>新しい姿が届いたときに呼ぶ。(番号, 送り手の時刻(秒), 姿)</summary>
-    public Action<int,float,ReplicaState>?StateArrived { get;set; }
+    public Action<int,float,ReplicaState>?StateArrived{get;set;}
     /// <summary>子機が、親機の場所を決める。返事が来るまで、つなぎに行き続ける。</summary>
     public void Connect(IPEndPoint Server){
-        if(Host){ throw new InvalidOperationException("The host does not connect to a server."); }
+        if(Host){throw new InvalidOperationException("The host does not connect to a server.");}
         this.Server=Server;
         this.HelloAt=0f;
     }
@@ -171,14 +171,14 @@ public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
         if(this.HelloAt<=0f){
             this.HelloAt=0.5f;
             // つながった後も、生きている合図として送る。
-            if(!Host&&this.Server is{ } Server){ this.Send(Server,Kind.Hello,this.Peers.Count>0?this.Peers[0].Token:0u,[]); }
+            if(!Host&&this.Server is{} Server){this.Send(Server,Kind.Hello,this.Peers.Count>0?this.Peers[0].Token:0u,[]);}
         }
     }
     /// <summary>親機が、写す物の今の姿を全員へ送る。</summary>
     public void SendStates(float Time,ReadOnlySpan<(int Id,ReplicaState State)>States){
-        if(!Host||this.Peers.Count==0){ return; }
+        if(!Host||this.Peers.Count==0){return;}
         Span<byte>Body=stackalloc byte[8+2+StatesPerPacket*StateSize];
-        foreach(var Peer in this.Peers){ Peer.StatesSent++; }
+        foreach(var Peer in this.Peers){Peer.StatesSent++;}
         for(var Start=0;Start<States.Length;Start+=StatesPerPacket){
             var Part=States[Start..Math.Min(Start+StatesPerPacket,States.Length)];
             BinaryPrimitives.WriteSingleLittleEndian(Body[4..],Time);
@@ -209,7 +209,7 @@ public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
         for(var Index=0;Index<Count;Index++){
             var (Number,Kind,Value)=Peer.Unacked[Index];
             var At=1+Index*MessageSize;
-            if(Number<Peer.Tried){ this.Resent++; } else { Peer.Tried=Number+1; }
+            if(Number<Peer.Tried){this.Resent++;}else{Peer.Tried=Number+1;}
             BinaryPrimitives.WriteUInt32LittleEndian(Body[At..],Number);
             BinaryPrimitives.WriteInt32LittleEndian(Body[(At+4)..],Kind);
             BinaryPrimitives.WriteInt64LittleEndian(Body[(At+8)..],Value);
@@ -227,7 +227,7 @@ public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
         Port.Send(Packet[..(Header+Body.Length)],To);
     }
     private void Read(ReadOnlySpan<byte>Data,IPEndPoint From){
-        if(Data.Length<Header||BinaryPrimitives.ReadUInt32LittleEndian(Data)!=Magic){ return; }
+        if(Data.Length<Header||BinaryPrimitives.ReadUInt32LittleEndian(Data)!=Magic){return;}
         var Kind=(Kind)Data[4];
         var Theirs=BinaryPrimitives.ReadUInt32LittleEndian(Data[5..]);
         var Mine=BinaryPrimitives.ReadUInt32LittleEndian(Data[9..]);
@@ -235,27 +235,27 @@ public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
         var Peer=this.Peers.Find(Found=>Found.Token==Theirs&&Found.Address.Equals(From));
         if(Kind==NetworkLink.Kind.Hello&&Host){
             if(Peer is null){
-                if(this.Peers.Count>=MaximumPeers){ return; }
-                this.Peers.Add(Peer=new(){ Id=this.NextPeer++,Address=From,Token=Theirs });
+                if(this.Peers.Count>=MaximumPeers){return;}
+                this.Peers.Add(Peer=new(){Id=this.NextPeer++,Address=From,Token=Theirs});
             }
             Peer.Heard=this.Now;
             this.Send(From,NetworkLink.Kind.Welcome,Theirs,[]);
             return;
         }
         // 合言葉が合わない荷物は読まない。よそから紛れた物や、前の回の残りを受け取らない。
-        if(Mine!=this.Token){ return; }
+        if(Mine!=this.Token){return;}
         if(Kind==NetworkLink.Kind.Welcome&&!Host&&From.Equals(this.Server)){
             if(Peer is null){
                 this.Peers.Clear();
-                this.Peers.Add(Peer=new(){ Id=0,Address=From,Token=Theirs });
+                this.Peers.Add(Peer=new(){Id=0,Address=From,Token=Theirs});
             }
             Peer.Heard=this.Now;
             return;
         }
-        if(Peer is null){ return; }
+        if(Peer is null){return;}
         Peer.Heard=this.Now;
         switch(Kind){
-            case NetworkLink.Kind.States when !Host:this.ReadStates(Peer,Body);break;
+            case NetworkLink.Kind.States when!Host:this.ReadStates(Peer,Body);break;
             case NetworkLink.Kind.Messages:this.ReadMessages(Peer,Body);break;
             case NetworkLink.Kind.Ack when Body.Length>=4:{
                 var Done=BinaryPrimitives.ReadUInt32LittleEndian(Body);
@@ -266,12 +266,12 @@ public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
         }
     }
     private void ReadStates(Peer Peer,ReadOnlySpan<byte>Body){
-        if(Body.Length<10){ return; }
+        if(Body.Length<10){return;}
         var Number=BinaryPrimitives.ReadUInt32LittleEndian(Body);
         var Time=BinaryPrimitives.ReadSingleLittleEndian(Body[4..]);
         var Count=BinaryPrimitives.ReadUInt16LittleEndian(Body[8..]);
         // 追い越された古い姿は使わない。同じ回の分割された続きは使う。
-        if(Number<Peer.StatesSeen||Body.Length<10+Count*StateSize||!float.IsFinite(Time)){ return; }
+        if(Number<Peer.StatesSeen||Body.Length<10+Count*StateSize||!float.IsFinite(Time)){return;}
         Peer.StatesSeen=Number;
         for(var Index=0;Index<Count;Index++){
             var Item=Body.Slice(10+Index*StateSize,StateSize);
@@ -280,14 +280,14 @@ public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
                 BinaryPrimitives.ReadSingleLittleEndian(Item[28..]),BinaryPrimitives.ReadSingleLittleEndian(Item[32..]),BinaryPrimitives.ReadSingleLittleEndian(Item[36..]),BinaryPrimitives.ReadSingleLittleEndian(Item[40..]),
                 BinaryPrimitives.ReadInt64LittleEndian(Item[44..]));
             var Length=State.Qr*State.Qr+State.Qu*State.Qu+State.Qf*State.Qf+State.Qw*State.Qw;
-            if(Length>0.5f&&Length<2f){ this.StateArrived?.Invoke(BinaryPrimitives.ReadInt32LittleEndian(Item),Time,State); }
+            if(Length>0.5f&&Length<2f){this.StateArrived?.Invoke(BinaryPrimitives.ReadInt32LittleEndian(Item),Time,State);}
         }
     }
     private void ReadMessages(Peer Peer,ReadOnlySpan<byte>Body){
-        if(Body.Length<1||Body.Length<1+Body[0]*MessageSize){ return; }
+        if(Body.Length<1||Body.Length<1+Body[0]*MessageSize){return;}
         for(var Index=0;Index<Body[0];Index++){
             var Item=Body.Slice(1+Index*MessageSize,MessageSize);
-            if(BinaryPrimitives.ReadUInt32LittleEndian(Item)!=Peer.NextIn){ continue; }
+            if(BinaryPrimitives.ReadUInt32LittleEndian(Item)!=Peer.NextIn){continue;}
             Peer.NextIn++;
             this.Inbox.Add(new(Peer.Id,BinaryPrimitives.ReadInt32LittleEndian(Item[4..]),BinaryPrimitives.ReadInt64LittleEndian(Item[8..])));
         }
@@ -296,7 +296,7 @@ public sealed class NetworkLink(INetworkPort Port,bool Host):IDisposable {
         this.Send(Peer.Address,Kind.Ack,Peer.Token,Reply);
     }
     public void Dispose(){
-        foreach(var Peer in this.Peers){ this.Send(Peer.Address,Kind.Goodbye,Peer.Token,[]); }
+        foreach(var Peer in this.Peers){this.Send(Peer.Address,Kind.Goodbye,Peer.Token,[]);}
         this.Peers.Clear();
         Port.Dispose();
     }

@@ -42,15 +42,15 @@ using static TerraFX.Interop.Windows.Windows;
 
 namespace AIGameEngine.Graphics.D3D12;
 
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>
     /// テスト専用：次フレーム以降、メインパスの描画をGPUタイムスタンプで囲む。プレゼンテーションの待ち時間ではなく、
     /// GPU時間を性能の証拠として計測する（M0099）。
     /// </summary>
     internal void EnableMainPassTimingForTesting(){
         this.ThrowIfDisposed();
-        if(this.MainPassTimestampHeap!=null){ return; }
-        D3D12_QUERY_HEAP_DESC Desc=new(){ Type=D3D12_QUERY_HEAP_TYPE.D3D12_QUERY_HEAP_TYPE_TIMESTAMP,Count=FrameCount*2 };
+        if(this.MainPassTimestampHeap!=null){return;}
+        D3D12_QUERY_HEAP_DESC Desc=new(){Type=D3D12_QUERY_HEAP_TYPE.D3D12_QUERY_HEAP_TYPE_TIMESTAMP,Count=FrameCount*2};
         ID3D12QueryHeap*Heap;
         D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateQueryHeap(&Desc,__uuidof<ID3D12QueryHeap>(),(void**)&Heap),
             "ID3D12Device::CreateQueryHeap","creating the main-pass timestamp heap");
@@ -70,7 +70,7 @@ public sealed unsafe partial class StageRenderer {
         }
         this.WaitForGpuIdle();
         Span<ulong>Stamps=stackalloc ulong[2];
-        if(!this.MainPassTimestampReadback.TryRead(this.LastTimedFrameIndex,Stamps)){ return 0f; }
+        if(!this.MainPassTimestampReadback.TryRead(this.LastTimedFrameIndex,Stamps)){return 0f;}
         return Stamps[1]>=Stamps[0]?(Stamps[1]-Stamps[0])*1000f/this.MainPassTimestampFrequency:0f;
     }
 
@@ -127,7 +127,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>プロファイラに出す、パスごとの区間の名前。</summary>
     private static readonly string[]PassNames=[..Enum.GetNames<StagePass>().Select(static Name=>"("+Name+")")];
     /// <summary>1 フレームの記録の途中で、パスの間で受け渡す値。</summary>
-    private struct FrameRecording {
+    private struct FrameRecording{
         public ID3D12PipelineState*MainPipeline;
         public StagePipelineDesc MainPipelineDesc;
         public float AutoExposureDeltaSeconds;
@@ -151,8 +151,8 @@ public sealed unsafe partial class StageRenderer {
         this.Lights=Lights;
         var CaptureForVerification=Plan.Key.Capture;
         var Measured=Execution.FrameRecorder.Enter("(描画の命令を作る)");
-        FrameRecording Recording=new(){ MainPipeline=this.ResolvePipelineState(Plan.MainPipeline),MainPipelineDesc=Plan.MainPipeline };
-        ID3D12CommandAllocator*Allocator= this.CommandAllocators[this.FrameIndex];
+        FrameRecording Recording=new(){MainPipeline=this.ResolvePipelineState(Plan.MainPipeline),MainPipelineDesc=Plan.MainPipeline};
+        ID3D12CommandAllocator*Allocator=this.CommandAllocators[this.FrameIndex];
         D3D12Diagnostics.EnsureSuccess(Allocator->Reset(),"ID3D12CommandAllocator::Reset","resetting the frame command allocator");
         D3D12Diagnostics.EnsureSuccess(this.CommandList->Reset(Allocator,Recording.MainPipeline),"ID3D12GraphicsCommandList::Reset","resetting the graphics command list");
         this.PassTimings?.Begin(this.CommandList,this.FrameIndex,this.Width,this.Height);
@@ -210,7 +210,7 @@ public sealed unsafe partial class StageRenderer {
         if(this.FrameReader is null){
             // 段ごとの時間を測る間は、画面の更新を待たない。待つと GPU のクロックが下がり、時間が延びる。
             var Interval=1u;
-            if(this.PassTimings is not null){ Interval=0; }
+            if(this.PassTimings is not null){Interval=0;}
             D3D12Diagnostics.EnsureSuccess(this.SwapChain->Present(Interval,0),"IDXGISwapChain3::Present","presenting the frame");
         }
 
@@ -231,12 +231,12 @@ public sealed unsafe partial class StageRenderer {
         this.DroppedTileLightReferencesLastFrame=this.DroppedTileLightReferencesThisFrameValue;
         this.DroppedTileLightReferencesThisFrameValue=0;
 
-        if(this.FrameReader is { }Reader){
+        if(this.FrameReader is {}Reader){
             // 次に使う枠のコマは、MoveToNextFrame が完了を待ってある。今送ったコマは待たない。
             this.ReadShadowTimings(this.FrameIndex);
             this.FrameReadback.Deliver(this.FrameIndex,(long)this.FramesRendered-1L,Reader);
             this.PassTimings?.MarkCpu("(画素の写し)");
-        } else if(CaptureForVerification){
+        }else if(CaptureForVerification){
             Measured=Execution.FrameRecorder.Enter("(画面と GPU を待つ)",Waits:true);
             this.WaitForGpuIdle();
             Execution.FrameRecorder.Leave(Measured);
@@ -248,13 +248,13 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>HDR の色と距離の 2 つの描画先の先頭（主パスとカメラプレビューが使う）。</summary>
     private D3D12_CPU_DESCRIPTOR_HANDLE HdrRenderTargetHandle=>new(this.RtvHeap->GetCPUDescriptorHandleForHeapStart(),FrameCount,this.RtvDescriptorSize);
     private void UseDynamicVertices(int MeshIndex,ulong Address){
-        if(this.Skinning!.IsSkinned(MeshIndex)){ this.Skinning.SetRest(MeshIndex,Address); } else { this.VertexBufferViews[MeshIndex].BufferLocation=Address; }
+        if(this.Skinning!.IsSkinned(MeshIndex)){this.Skinning.SetRest(MeshIndex,Address);}else{this.VertexBufferViews[MeshIndex].BufferLocation=Address;}
     }
     private void UseSkinnedVertices(int MeshIndex,ulong Address)=>this.VertexBufferViews[MeshIndex].BufferLocation=Address;
     private void RecordSkinning(ref FrameRecording Recording){
         this.DynamicMeshes!.Record(this.FrameIndex,this.UseDynamicVertices);
-        if(this.Skinning is{ HasMeshes:true }){
-            this.Skinning.Record(this.CommandList,this.FrameIndex,this.EnvironmentSettings.Effects is{ HasMotionBlur:true },this.UseSkinnedVertices);
+        if(this.Skinning is{HasMeshes:true}){
+            this.Skinning.Record(this.CommandList,this.FrameIndex,this.EnvironmentSettings.Effects is{HasMotionBlur:true},this.UseSkinnedVertices);
             this.CommandList->SetPipelineState(Recording.MainPipeline);
         }
         if(this.Instancing!.Record(this.CommandList,this.FrameIndex)){
@@ -299,7 +299,7 @@ public sealed unsafe partial class StageRenderer {
     private void RecordAutoExposureInitialize(){
         if(!this.AutoExposureActive){
             this.AutoExposureInitialized=false;
-        } else if(!this.AutoExposureInitialized){
+        }else if(!this.AutoExposureInitialized){
             this.AutoExposureStage!.RecordInitialize(this.CommandList,this.EnvironmentSettings.Exposure);
             this.AutoExposureInitialized=true;
         }
@@ -309,7 +309,7 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->ResourceBarrier(1,&ToHdrRenderTarget);
 
         D3D12_CPU_DESCRIPTOR_HANDLE HdrRtvHandle=this.HdrRenderTargetHandle;
-        D3D12_CPU_DESCRIPTOR_HANDLE DsvHandle= this.DsvHeap->GetCPUDescriptorHandleForHeapStart();
+        D3D12_CPU_DESCRIPTOR_HANDLE DsvHandle=this.DsvHeap->GetCPUDescriptorHandleForHeapStart();
         this.CommandList->OMSetRenderTargets(2,&HdrRtvHandle,TRUE,&DsvHandle);
         D3D12_CPU_DESCRIPTOR_HANDLE DistanceRtv=new(this.RtvHeap->GetCPUDescriptorHandleForHeapStart(),FrameCount+1,this.RtvDescriptorSize);
         var ClearDistance=Vector4.Zero;
@@ -332,8 +332,8 @@ public sealed unsafe partial class StageRenderer {
         if(this.MainPassTimestampHeap!=null){
             this.CommandList->EndQuery(this.MainPassTimestampHeap,D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP,this.FrameIndex*2);
         }
-        if(ShadowComparison){ this.DrawShadowComparison(Recording.MainPipelineDesc); }
-        else { this.DrawMainPassObjects(ref Recording); }
+        if(ShadowComparison){this.DrawShadowComparison(Recording.MainPipelineDesc);}
+        else{this.DrawMainPassObjects(ref Recording);}
         if(this.MainPassTimestampHeap!=null){
             this.CommandList->EndQuery(this.MainPassTimestampHeap,D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP,this.FrameIndex*2+1);
             this.CommandList->ResolveQueryData(this.MainPassTimestampHeap,D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP,
@@ -356,7 +356,7 @@ public sealed unsafe partial class StageRenderer {
     private bool MetersAfterScreenMaterials=>this.PresentationMode==RenderPresentationMode.Lit
         &&(this.HasScreenMaterials(MaterialProgramScreenPlace.BeforeFocus)||this.HasScreenMaterials(MaterialProgramScreenPlace.AfterFocus));
     private void RecordExposureMetering(ref FrameRecording Recording){
-        if(!this.MetersAfterScreenMaterials){ this.MeterExposure(ref Recording); }
+        if(!this.MetersAfterScreenMaterials){this.MeterExposure(ref Recording);}
     }
     private void MeterExposure(ref FrameRecording Recording){
         if(this.AutoExposureActive){
@@ -369,7 +369,7 @@ public sealed unsafe partial class StageRenderer {
         if(this.LumenActiveThisFrame){
             // M0111：照明済みフレーム（空を含み、プレビュー前の状態）を、次フレームのスクリーントレース色として使う。
             this.Lumen!.CopySceneColor(this.CommandList,this.HdrColorBuffer);
-            if(this.LumenVisualization!=LumenVisualization.None){
+            if(this.LumenVisualization!=global::AIGameEngine.Rendering.LumenVisualization.None){
                 this.Lumen.RecordVisualize(this.CommandList,this.FrameIndex,this.LumenVisualization,this.HdrColorBuffer);
                 Recording.RanComputeAfterMainPass=true;
             }
@@ -406,19 +406,19 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->OMSetRenderTargets(1,&RtvHandle,FALSE,null);
         this.CommandList->SetGraphicsRootSignature(this.PostProcessRootSignature);
         this.CommandList->SetPipelineState(this.PostProcessPipelineState);
-        ID3D12DescriptorHeap*PostSrvHeap= this.HdrSrvHeap;
+        ID3D12DescriptorHeap*PostSrvHeap=this.HdrSrvHeap;
         this.CommandList->SetDescriptorHeaps(1,&PostSrvHeap);
-        this.CommandList->SetGraphicsRootDescriptorTable(0, this.HdrSrvHeap->GetGPUDescriptorHandleForHeapStart());
+        this.CommandList->SetGraphicsRootDescriptorTable(0,this.HdrSrvHeap->GetGPUDescriptorHandleForHeapStart());
         var Pixel=this.PixelLookSettings;
         if(Pixel.IsEnabled){
             // 整数倍で割り切れない余りは黒にする。
-            float*Black=stackalloc float[4]{ 0f,0f,0f,1f };
+            float*Black=stackalloc float[4]{0f,0f,0f,1f};
             this.CommandList->ClearRenderTargetView(RtvHandle,Black,0,null);
         }
         float*PostProcessConstants=stackalloc float[4]{
             this.EnvironmentSettings.ToneMapper==ToneMapper.UnrealFilmicSrgb?1f:0f,
             // 広いにじみは、画面の効果がもう足している。
-            this.PresentationMode==RenderPresentationMode.Lit&&this.EnvironmentSettings.Effects is{ HasWideBloom:true }?0f:this.EnvironmentSettings.BloomIntensity,
+            this.PresentationMode==RenderPresentationMode.Lit&&this.EnvironmentSettings.Effects is{HasWideBloom:true}?0f:this.EnvironmentSettings.BloomIntensity,
             // 拡大する前の色の段階数と、粗い画面の画素の中心を読む指定。
             Pixel.IsEnabled?Pixel.ColorLevels:0f,Pixel.IsEnabled?1f:0f,
         };
@@ -428,7 +428,7 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         this.CommandList->DrawInstanced(3,1,0,0);
         // 粗い画面の絵は、画素の角が絵の一部なので、ならさない。
-        if(!Pixel.IsEnabled){ this.AntialiasOutput(BackBuffer); }
+        if(!Pixel.IsEnabled){this.AntialiasOutput(BackBuffer);}
         this.GradeOutput(BackBuffer);
     }
     private void RecordCapture(){
@@ -442,9 +442,9 @@ public sealed unsafe partial class StageRenderer {
         D3D12_RESOURCE_BARRIER ToCopySource=D3D12_RESOURCE_BARRIER.InitTransition(BackBuffer,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_COPY_SOURCE);
         this.CommandList->ResourceBarrier(1,&ToCopySource);
 
-        D3D12_TEXTURE_COPY_LOCATION Dst=new(){ pResource= this.ReadbackBuffer,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT };
-        Dst.PlacedFootprint= this.ReadbackFootprint;
-        D3D12_TEXTURE_COPY_LOCATION Src=new(){ pResource=BackBuffer,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX };
+        D3D12_TEXTURE_COPY_LOCATION Dst=new(){pResource=this.ReadbackBuffer,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT};
+        Dst.PlacedFootprint=this.ReadbackFootprint;
+        D3D12_TEXTURE_COPY_LOCATION Src=new(){pResource=BackBuffer,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX};
         Src.SubresourceIndex=0;
         this.CommandList->CopyTextureRegion(&Dst,0,0,0,&Src,null);
 
@@ -482,14 +482,14 @@ public sealed unsafe partial class StageRenderer {
 
     private void ReleaseReadbackBuffer(){
         if(this.ReadbackBuffer!=null){
-            _= this.ReadbackBuffer->Release();
+            _=this.ReadbackBuffer->Release();
             this.ReadbackBuffer=null;
             this.ReadbackBufferSize=0;
         }
     }
 
     private PixelReadbackResult ReadBackCapturedFrame(){
-        D3D12_RANGE ReadRange=new(){ Begin=0,End=(nuint)this.ReadbackBufferSize };
+        D3D12_RANGE ReadRange=new(){Begin=0,End=(nuint)this.ReadbackBufferSize};
         void*Mapped;
         D3D12Diagnostics.EnsureSuccess(this.ReadbackBuffer->Map(0,&ReadRange,&Mapped),"ID3D12Resource::Map","mapping the readback buffer");
 
@@ -501,24 +501,24 @@ public sealed unsafe partial class StageRenderer {
         D3D12_RANGE WrittenRange=new();
         this.ReadbackBuffer->Unmap(0,&WrittenRange);
 
-        return new PixelReadbackResult {
-            Width= this.OutputWidth,
-            Height= this.OutputHeight,
-            RowPitch= this.ReadbackFootprint.Footprint.RowPitch,
+        return new PixelReadbackResult{
+            Width=this.OutputWidth,
+            Height=this.OutputHeight,
+            RowPitch=this.ReadbackFootprint.Footprint.RowPitch,
             Format=RenderPixelFormat.Rgba8Unorm,
             Pixels=Data,
         };
     }
 
     private void MoveToNextFrame(){
-        var CurrentFenceValue= this.FenceValues[this.FrameIndex];
+        var CurrentFenceValue=this.FenceValues[this.FrameIndex];
         D3D12Diagnostics.EnsureSuccess(this.Device!.CommandQueue->Signal(this.Fence,CurrentFenceValue),"ID3D12CommandQueue::Signal","signaling the frame fence");
         this.SealRetirements(CurrentFenceValue);
 
         this.FrameIndex=(this.FrameIndex+1)%FrameCount;
 
-        if(this.Fence->GetCompletedValue()< this.FenceValues[this.FrameIndex]){
-            D3D12Diagnostics.EnsureSuccess(this.Fence->SetEventOnCompletion(this.FenceValues[this.FrameIndex], this.FenceEvent),"ID3D12Fence::SetEventOnCompletion","waiting for the next frame slot");
+        if(this.Fence->GetCompletedValue()<this.FenceValues[this.FrameIndex]){
+            D3D12Diagnostics.EnsureSuccess(this.Fence->SetEventOnCompletion(this.FenceValues[this.FrameIndex],this.FenceEvent),"ID3D12Fence::SetEventOnCompletion","waiting for the next frame slot");
             _=WaitForSingleObjectEx(this.FenceEvent,INFINITE,FALSE);
         }
 
@@ -526,13 +526,13 @@ public sealed unsafe partial class StageRenderer {
     }
 
     private void WaitForGpuIdle(){
-        if(this.Device==null|| this.Fence==null){
+        if(this.Device==null||this.Fence==null){
             return;
         }
         this.GpuIdleWaitCountForTesting++;
 
-        D3D12Diagnostics.EnsureSuccess(this.Device.CommandQueue->Signal(this.Fence, this.FenceValues[this.FrameIndex]),"ID3D12CommandQueue::Signal","signaling the GPU-idle fence");
-        D3D12Diagnostics.EnsureSuccess(this.Fence->SetEventOnCompletion(this.FenceValues[this.FrameIndex], this.FenceEvent),"ID3D12Fence::SetEventOnCompletion","waiting for the GPU to go idle");
+        D3D12Diagnostics.EnsureSuccess(this.Device.CommandQueue->Signal(this.Fence,this.FenceValues[this.FrameIndex]),"ID3D12CommandQueue::Signal","signaling the GPU-idle fence");
+        D3D12Diagnostics.EnsureSuccess(this.Fence->SetEventOnCompletion(this.FenceValues[this.FrameIndex],this.FenceEvent),"ID3D12Fence::SetEventOnCompletion","waiting for the GPU to go idle");
         _=WaitForSingleObjectEx(this.FenceEvent,INFINITE,FALSE);
         this.FenceValues[this.FrameIndex]++;
     }
@@ -546,9 +546,9 @@ public sealed unsafe partial class StageRenderer {
         this.ShaderArtifactMonitor?.Dispose();
         this.ShaderArtifactMonitor=null;
 
-        try {
+        try{
             this.WaitForGpuIdle();
-        } catch(D3D12Exception Exception){
+        }catch(D3D12Exception Exception){
             // 削除／リセットされたデバイスはフェンスを通知できない。次世代のデバイスを再構築できるよう
             // ネイティブオブジェクトの解放は継続しつつ、診断ログへ失敗内容を記録する。
             System.Diagnostics.Trace.TraceWarning($"StageRenderer.Dispose: WaitForGpuIdle failed ({Exception.Api}, HRESULT=0x{Exception.NativeCode:X8}): {Exception.Message}");
@@ -593,7 +593,7 @@ public sealed unsafe partial class StageRenderer {
         if(this.FrameConstantsBuffer!=null){
             this.FrameConstantsBuffer->Unmap(0,null);
             this.FrameConstantsMapped=null;
-            _= this.FrameConstantsBuffer->Release();
+            _=this.FrameConstantsBuffer->Release();
             this.FrameConstantsBuffer=null;
         }
 
@@ -645,7 +645,7 @@ public sealed unsafe partial class StageRenderer {
         if(this.ShadowConstantsBuffer!=null){
             this.ShadowConstantsBuffer->Unmap(0,null);
             this.ShadowConstantsMapped=null;
-            _= this.ShadowConstantsBuffer->Release();
+            _=this.ShadowConstantsBuffer->Release();
             this.ShadowConstantsBuffer=null;
         }
 
@@ -654,32 +654,32 @@ public sealed unsafe partial class StageRenderer {
             this.SceneDistanceBuffer=null;
         }
         if(this.HdrColorBuffer!=null){
-            _= this.HdrColorBuffer->Release();
+            _=this.HdrColorBuffer->Release();
             this.HdrColorBuffer=null;
         }
 
         if(this.HdrSrvHeap!=null){
-            _= this.HdrSrvHeap->Release();
+            _=this.HdrSrvHeap->Release();
             this.HdrSrvHeap=null;
         }
 
         if(this.SrvHeap!=null){
-            _= this.SrvHeap->Release();
+            _=this.SrvHeap->Release();
             this.SrvHeap=null;
         }
 
         this.ReleaseOwnedMaterialTextures();
 
-        for(var I=0;I< this.IndexBuffers.Length;I++){
+        for(var I=0;I<this.IndexBuffers.Length;I++){
             if(this.IndexBuffers[I]!=null){
-                _= this.IndexBuffers[I]->Release();
+                _=this.IndexBuffers[I]->Release();
                 this.IndexBuffers[I]=null;
             }
         }
 
-        for(var I=0;I< this.VertexBuffers.Length;I++){
+        for(var I=0;I<this.VertexBuffers.Length;I++){
             if(this.VertexBuffers[I]!=null){
-                _= this.VertexBuffers[I]->Release();
+                _=this.VertexBuffers[I]->Release();
                 this.VertexBuffers[I]=null;
             }
         }
@@ -695,17 +695,17 @@ public sealed unsafe partial class StageRenderer {
         }
 
         if(this.RootSignature!=null){
-            _= this.RootSignature->Release();
+            _=this.RootSignature->Release();
             this.RootSignature=null;
         }
 
         if(this.ShadowRootSignature!=null){
-            _= this.ShadowRootSignature->Release();
+            _=this.ShadowRootSignature->Release();
             this.ShadowRootSignature=null;
         }
 
         if(this.PostProcessRootSignature!=null){
-            _= this.PostProcessRootSignature->Release();
+            _=this.PostProcessRootSignature->Release();
             this.PostProcessRootSignature=null;
         }
 
@@ -715,51 +715,51 @@ public sealed unsafe partial class StageRenderer {
         }
 
         if(this.Fence!=null){
-            _= this.Fence->Release();
+            _=this.Fence->Release();
             this.Fence=null;
         }
 
         if(this.CommandList!=null){
-            _= this.CommandList->Release();
+            _=this.CommandList->Release();
             this.CommandList=null;
         }
 
         for(var I=0;I<FrameCount;I++){
             if(this.CommandAllocators[I]!=null){
-                _= this.CommandAllocators[I]->Release();
+                _=this.CommandAllocators[I]->Release();
                 this.CommandAllocators[I]=null;
             }
         }
 
         if(this.DepthBuffer!=null){
-            _= this.DepthBuffer->Release();
+            _=this.DepthBuffer->Release();
             this.DepthBuffer=null;
         }
 
         if(this.ShadowAtlas!=null){
-            _= this.ShadowAtlas->Release();
+            _=this.ShadowAtlas->Release();
             this.ShadowAtlas=null;
         }
 
         if(this.DsvHeap!=null){
-            _= this.DsvHeap->Release();
+            _=this.DsvHeap->Release();
             this.DsvHeap=null;
         }
 
         for(var I=0;I<FrameCount;I++){
             if(this.BackBuffers[I]!=null){
-                _= this.BackBuffers[I]->Release();
+                _=this.BackBuffers[I]->Release();
                 this.BackBuffers[I]=null;
             }
         }
 
         if(this.RtvHeap!=null){
-            _= this.RtvHeap->Release();
+            _=this.RtvHeap->Release();
             this.RtvHeap=null;
         }
 
         if(this.SwapChain!=null){
-            _= this.SwapChain->Release();
+            _=this.SwapChain->Release();
             this.SwapChain=null;
         }
 

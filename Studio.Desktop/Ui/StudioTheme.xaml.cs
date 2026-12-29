@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Media;
 namespace AIGameEngine.Studio;
 
 /// <summary>Studio の色、間隔、部品の形。大きさの値は <see cref="UiScale"/> から入れる。</summary>
-public sealed partial class StudioTheme:ResourceDictionary {
+public sealed partial class StudioTheme:ResourceDictionary{
     private static StudioTheme? Instance;
     /// <summary>コードから色を取り出すための共有の 1 つ。</summary>
     internal static StudioTheme Shared=>Instance??=new StudioTheme();

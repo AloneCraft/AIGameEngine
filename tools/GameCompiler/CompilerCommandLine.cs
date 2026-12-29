@@ -12,7 +12,7 @@ namespace AIGameEngine.Compiler;
 /// 普通のビルドが使うコンパイラーの引数（1 行に 1 つ）から、同じ設定の <see cref="IncrementalGameCompiler"/> を作る。
 /// 生成器と解析器の dll はメモリへ写してから読む。動いている間も、ビルドで置き換えられるようにするためである。
 /// </summary>
-public sealed class CompilerCommandLine:IDisposable {
+public sealed class CompilerCommandLine:IDisposable{
     private readonly CSharpCommandLineArguments Arguments;
     private readonly string Directory;
     private readonly string ResourcesFrom;
@@ -43,7 +43,7 @@ public sealed class CompilerCommandLine:IDisposable {
     /// <summary>設定だけを読む。ファイルの一覧は <see cref="IncrementalGameCompiler.SetFiles"/> で渡す。</summary>
     public IncrementalGameCompiler Create(){
         var References=this.Arguments.MetadataReferences.AsParallel().AsOrdered()
-            .Select(MetadataReference (Item)=>MetadataReference.CreateFromImage(File.ReadAllBytes(this.Full(Item.Reference)),Item.Properties,filePath:this.Full(Item.Reference))).ToImmutableArray();
+            .Select(MetadataReference(Item)=>MetadataReference.CreateFromImage(File.ReadAllBytes(this.Full(Item.Reference)),Item.Properties,filePath:this.Full(Item.Reference))).ToImmutableArray();
         this.Analyzers=new(this.Arguments.AnalyzerReferences.Select(Item=>this.Full(Item.FilePath)));
         var (Generators,Found)=this.Analyzers.Read();
         var Configuration=AnalyzerConfigSet.Create(this.Arguments.AnalyzerConfigPaths.Select(Path=>AnalyzerConfig.Parse(File.ReadAllText(Path),Path)).ToList());
@@ -76,7 +76,7 @@ public sealed class CompilerCommandLine:IDisposable {
     internal void KeepAnalyzersOf(CompilerCommandLine Old)=>(this.Analyzers,Old.Analyzers)=(Old.Analyzers,null);
     public void Dispose()=>this.Analyzers?.Unload();
 
-    private sealed class AnalyzerContext:AssemblyLoadContext,IAnalyzerAssemblyLoader {
+    private sealed class AnalyzerContext:AssemblyLoadContext,IAnalyzerAssemblyLoader{
         private readonly string[] Paths;
         private readonly Dictionary<string,string> ByName=new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string,Assembly> Loaded=new(StringComparer.OrdinalIgnoreCase);

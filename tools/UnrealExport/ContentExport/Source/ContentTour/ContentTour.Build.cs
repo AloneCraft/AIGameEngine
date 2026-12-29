@@ -3,6 +3,6 @@ using UnrealBuildTool;
 public class ContentTour:ModuleRules{
     public ContentTour(ReadOnlyTargetRules Target):base(Target){
         PCHUsage=PCHUsageMode.UseExplicitOrSharedPCHs;
-        PrivateDependencyModuleNames.AddRange(new[]{ "Core","CoreUObject","Engine" });
+        PrivateDependencyModuleNames.AddRange(new[]{"Core","CoreUObject","Engine"});
     }
 }

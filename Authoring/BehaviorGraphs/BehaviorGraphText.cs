@@ -9,7 +9,7 @@ namespace AIGameEngine.Authoring;
 /// グラフの操作を、C# の文字の書き換えにする。書き直すのは、触ったノードの、変わる所の文字だけにする。
 /// ほかの行、コメント、空白には触らない。足す文字の空白は、周りの書き方に合わせる。
 /// </summary>
-internal static class BehaviorGraphText {
+internal static class BehaviorGraphText{
     private const string NodeType="BehaviorNode",FormerName="FormerName";
 
     private static string Apply(BehaviorGraphSyntax Source,IEnumerable<TextChange> Changes){
@@ -49,7 +49,7 @@ internal static class BehaviorGraphText {
     private static string NewNode(BehaviorGraphPart Graph,string Modifiers,string Name,string Code){
         var Like=Graph.Nodes.LastOrDefault(static Node=>Node.Property.ExpressionBody is not null)?.Property;
         var Arrow="=>";
-        if(Like?.ExpressionBody is { } Body){
+        if(Like?.ExpressionBody is {} Body){
             var Before=Like.Identifier.TrailingTrivia.Any(SyntaxKind.WhitespaceTrivia)&&!Like.Identifier.TrailingTrivia.Any(IsLineEnd)?" ":"";
             var After=Body.ArrowToken.TrailingTrivia.Any(SyntaxKind.WhitespaceTrivia)&&!Body.ArrowToken.TrailingTrivia.Any(IsLineEnd)?" ":"";
             Arrow=Before+"=>"+After;
@@ -81,7 +81,7 @@ internal static class BehaviorGraphText {
             else{Changes.Add(Insert(After.Span.End,End+Missing));}
         }
         if(Space is NamespaceDeclarationSyntax Block){
-            Changes.Add(IndentAt(Source.Text,Block.CloseBraceToken.SpanStart) is { } Outer
+            Changes.Add(IndentAt(Source.Text,Block.CloseBraceToken.SpanStart) is {} Outer
                 ?Insert(Block.CloseBraceToken.SpanStart-Outer.Length,Code):Insert(Block.CloseBraceToken.SpanStart,End+Code));
         }else{
             var Last=Source.Text.Length;
@@ -94,7 +94,7 @@ internal static class BehaviorGraphText {
     internal static string AddNode(BehaviorGraphSyntax Source,BehaviorGraphPart Graph,string Name,string Code){
         var End=LineEnd(Source.Text);
         var Modifiers=Name==BehaviorGraphView.RootName?"public static":"static";
-        if(Graph.Nodes.LastOrDefault()?.Property is { } Last){
+        if(Graph.Nodes.LastOrDefault()?.Property is {} Last){
             var Indent=IndentAt(Source.Text,Last.SpanStart)??"    ";
             var Line=Indent+NewNode(Graph,Modifiers,Name,Code);
             return Apply(Source,[Last.GetTrailingTrivia().Any(IsLineEnd)?Insert(Last.FullSpan.End,Line+End)
@@ -105,7 +105,7 @@ internal static class BehaviorGraphText {
         var Outer=IndentAt(Source.Text,Type.SpanStart)??"";
         var First=Outer+"    "+NewNode(Graph,Modifiers,Name,Code)+End;
         var Close=Type.CloseBraceToken.SpanStart;
-        return Apply(Source,[IndentAt(Source.Text,Close) is { } Before?Insert(Close-Before.Length,First):Insert(Close,End+First+Outer)]);
+        return Apply(Source,[IndentAt(Source.Text,Close) is {} Before?Insert(Close-Before.Length,First):Insert(Close,End+First+Outer)]);
     }
 
     // ---- 線 ----
@@ -125,7 +125,7 @@ internal static class BehaviorGraphText {
         if(Index<Children.Count){return [Insert(Children[Index].SpanStart,Name+(BreakBefore(List,Children[Index])??Comma(Graph,Parent)))];}
         if(List.Arguments.Count==0){return [Insert(List.OpenParenToken.Span.End,Name)];}
         var Last=List.Arguments[^1];
-        if(BreakBefore(List,Last) is { } Break){
+        if(BreakBefore(List,Last) is {} Break){
             // 1 行に 1 つ書いてある。行の終わりのコメントは、前の子の物なので、その後に足す。
             var Comment=Last.GetTrailingTrivia().LastOrDefault(IsComment);
             return Comment==default?[Insert(Last.Span.End,Break+Name)]:[Insert(Last.Span.End,","),Insert(Comment.Span.End,Break[1..]+Name)];
@@ -135,7 +135,7 @@ internal static class BehaviorGraphText {
     /// <summary>引数の前で行を替えていれば、カンマから次の行の空白まで。替えていなければ null。</summary>
     private static string? BreakBefore(ArgumentListSyntax List,ArgumentSyntax Argument){
         var Text=List.SyntaxTree.GetText().ToString();
-        if(IndentAt(Text,Argument.SpanStart) is not { } Indent||List.SyntaxTree.GetLineSpan(List.OpenParenToken.Span).StartLinePosition.Line==List.SyntaxTree.GetLineSpan(Argument.Span).StartLinePosition.Line){return null;}
+        if(IndentAt(Text,Argument.SpanStart) is not {} Indent||List.SyntaxTree.GetLineSpan(List.OpenParenToken.Span).StartLinePosition.Line==List.SyntaxTree.GetLineSpan(Argument.Span).StartLinePosition.Line){return null;}
         return ","+LineEnd(Text)+Indent;
     }
 
@@ -148,7 +148,7 @@ internal static class BehaviorGraphText {
         var Index=Arguments.IndexOf(Argument);
         if(Node is not null&&Argument.NameColon is null){
             foreach(var Next in Arguments.Skip(Index+1).Where(static Item=>Item.NameColon is null)){
-                if(Node.ParameterOf(Next) is { Length:>0 } Parameter and not "Children"){yield return Insert(Next.SpanStart,Parameter+":");}
+                if(Node.ParameterOf(Next) is {Length:>0} Parameter and not "Children"){yield return Insert(Next.SpanStart,Parameter+":");}
             }
         }
         if(Index<Arguments.Count-1){
@@ -247,13 +247,13 @@ internal static class BehaviorGraphText {
     });
     private static IEnumerable<TextChange> Setting(string Text,BehaviorGraphPart Graph,BehaviorNodePart Node,string Key,string Value){
         var List=Node.Call!.ArgumentList;
-        if(Node.Argument(Key) is { } Argument){return Value.Length==0?Removing(Text,Node,List,Argument):[Replace(Argument.Expression.Span,Value)];}
+        if(Node.Argument(Key) is {} Argument){return Value.Length==0?Removing(Text,Node,List,Argument):[Replace(Argument.Expression.Span,Value)];}
         if(Value.Length==0){return [];}
         if(Key==BehaviorNodeShape.TargetKey){Value="ref "+Value;}
         if(Node.Shape!.Word=="Parallel"){
             // 終わる数は、子の前に 2 つそろえて書く。
             var Comma_=Comma(Graph,Node);
-            var Both=string.Join(Comma_,Node.Shape.Values.Select(Item=>Item.Key==Key?Value:Node.ValueOf(Item.Key) is { Length:>0 } Now?Now:Item.Default));
+            var Both=string.Join(Comma_,Node.Shape.Values.Select(Item=>Item.Key==Key?Value:Node.ValueOf(Item.Key) is {Length:>0} Now?Now:Item.Default));
             var Rest=Node.HasCounts?throw new InvalidOperationException("成功の数と失敗の数を、2 つとも書いてください。"):List.Arguments.Count>0?Comma_:"";
             return [Insert(List.OpenParenToken.Span.End,Both+Rest)];
         }
@@ -262,8 +262,8 @@ internal static class BehaviorGraphText {
         return [Insert(List.Arguments.Count==0?List.OpenParenToken.Span.End:List.Arguments[^1].Span.End,(List.Arguments.Count==0?"":Comma(Graph,Node))+(Next?"":Key+":")+Value)];
     }
     private static IEnumerable<TextChange> Actions(BehaviorNodePart Node,string Type){
-        if(Node.TypeArgument is { } Argument){yield return Replace(Argument.Span,Type);}
-        if(Node.StartType is { } Start){yield return Replace(Start.Span,Type);}
+        if(Node.TypeArgument is {} Argument){yield return Replace(Argument.Span,Type);}
+        if(Node.StartType is {} Start){yield return Replace(Start.Span,Type);}
         if(Node.TypeArgument is null&&Node.StartType is null){yield return Insert(Node.Call!.Expression.Span.End,$"<{Type}>");}
     }
     private static IEnumerable<TextChange> Starts(string Text,BehaviorNodePart Node,string Value){
@@ -279,19 +279,19 @@ internal static class BehaviorGraphText {
         }
         // 書く値から型が分かる時は、型を 2 回書かない。
         if(Now is not null){yield return Replace(Now.Expression.Span,Value);}else{yield return Insert(Call.ArgumentList.OpenParenToken.Span.End,Value);}
-        if(Now is null&&Made==Action&&Node.TypeArgument?.Parent is { } Types){yield return Replace(Types.Span,"");}
+        if(Now is null&&Made==Action&&Node.TypeArgument?.Parent is {} Types){yield return Replace(Types.Span,"");}
         if(Node.TypeArgument is null&&Made is null&&Action.Length>0){yield return Insert(Call.Expression.Span.End,$"<{Action}>");}
     }
     private static IEnumerable<TextChange> Conditions(string Text,BehaviorGraphPart Graph,BehaviorNodePart Node,string Key,string Value){
         var IsCondition=Key==BehaviorNodeShape.WhenKey;
-        if(Node.When is not { } When){
+        if(Node.When is not {} When){
             if(Value.Length==0){return [];}
             return IsCondition?[Insert(Node.Call!.Span.End,$".When({Value})")]:throw new InvalidOperationException("先に、行う条件を入れてください。");
         }
         // 条件が無ければ、変わった時の決まりも要らない。
         if(IsCondition&&Value.Length==0){return [Replace(TextSpan.FromBounds(Node.Call!.Span.End,When.Span.End),"")];}
         var List=When.ArgumentList;
-        if(Node.WhenArgument(IsCondition?"Condition":"Abort") is { } Argument){
+        if(Node.WhenArgument(IsCondition?"Condition":"Abort") is {} Argument){
             return Value.Length==0?Removing(Text,null,List,Argument):[Replace(Argument.Expression.Span,Value)];
         }
         if(Value.Length==0){return [];}

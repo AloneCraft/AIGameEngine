@@ -8,7 +8,7 @@ using Path=Microsoft.UI.Xaml.Shapes.Path;
 namespace AIGameEngine.Studio;
 
 /// <summary>窓の左上に置く「AI」の印。輪の中に文字を線で描く。同じ形の <c>Assets/AppIcon.png</c> をタスクバーに使う。</summary>
-public sealed partial class StudioMark:UserControl {
+public sealed partial class StudioMark:UserControl{
     public StudioMark(){
         this.IsTabStop=false;
         AutomationProperties.SetName(this,"AIGameEngine Studio");

@@ -8,9 +8,9 @@ namespace AIGameEngine.Spatial.Abstractions;
 /// Blittableなアンマネージ型で、ヒープ割り当ては発生しない。
 /// </summary>
 public readonly struct RufVector(float R,float U,float F):IEquatable<RufVector>{
-    public float R { get;}=R;
-    public float U { get;}=U;
-    public float F { get;}=F;
+    public float R{get;}=R;
+    public float U{get;}=U;
+    public float F{get;}=F;
 
     public static readonly RufVector Zero=new(0f,0f,0f);
     public static readonly RufVector Right=new(1f,0f,0f);
@@ -20,7 +20,7 @@ public readonly struct RufVector(float R,float U,float F):IEquatable<RufVector>{
     public static readonly RufVector Forward=new(0f,0f,1f);
     public static readonly RufVector Backward=new(0f,0f,-1f);
 
-    public float LengthSquared=>(this.R* this.R)+(this.U* this.U)+(this.F* this.F);
+    public float LengthSquared=>(this.R*this.R)+(this.U*this.U)+(this.F*this.F);
 
     public float Length=>MathF.Sqrt(this.LengthSquared);
 
@@ -39,8 +39,8 @@ public readonly struct RufVector(float R,float U,float F):IEquatable<RufVector>{
     public static float Dot(RufVector Left,RufVector Right)=>(Left.R*Right.R)+(Left.U*Right.U)+(Left.F*Right.F);
 
     public RufVector Normalize(){
-        var Length= this.Length;
-        if(Length <= 0f||!float.IsFinite(Length)){
+        var Length=this.Length;
+        if(Length<=0f||!float.IsFinite(Length)){
             throw new SpatialConfigurationException($"Cannot normalize a zero-length or non-finite {nameof(RufVector)}: {this}.");
         }
 
@@ -55,11 +55,11 @@ public readonly struct RufVector(float R,float U,float F):IEquatable<RufVector>{
         (Left.F*Right.R)-(Left.R*Right.F),
         (Left.R*Right.U)-(Left.U*Right.R));
 
-    public bool Equals(RufVector Other)=> this.R.Equals(Other.R)&& this.U.Equals(Other.U)&& this.F.Equals(Other.F);
+    public bool Equals(RufVector Other)=>this.R.Equals(Other.R)&&this.U.Equals(Other.U)&&this.F.Equals(Other.F);
 
-    public override bool Equals(object?Obj)=>Obj is RufVector Other&& this.Equals(Other);
+    public override bool Equals(object?Obj)=>Obj is RufVector Other&&this.Equals(Other);
 
-    public override int GetHashCode()=>HashCode.Combine(this.R, this.U, this.F);
+    public override int GetHashCode()=>HashCode.Combine(this.R,this.U,this.F);
 
     public static bool operator==(RufVector Left,RufVector Right)=>Left.Equals(Right);
 

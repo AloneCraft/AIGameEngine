@@ -7,15 +7,15 @@ namespace ToonProbe;
 /// <c>off</c> は、どの表面もトゥーンと輪郭線を使わない。<c>far</c> は、カメラを 2 倍の距離に離す。
 /// <c>dark</c> は、太陽を消す。
 /// </summary>
-internal static class ProbeMode {
+internal static class ProbeMode{
     internal static readonly string Name=Environment.GetEnvironmentVariable("TOON_PROBE")??string.Empty;
 }
-public struct ProbeCamera {
+public struct ProbeCamera{
     public bool Placed;
 }
-public struct ProbeSun {
+public struct ProbeSun{
 }
-internal struct ProbeSurfaceSystem:ISystem {
+internal struct ProbeSurfaceSystem:ISystem{
     public void Update(ref SurfaceMaterial Material){
         if(ProbeMode.Name=="off"){
             Material.Toon=false;
@@ -23,14 +23,14 @@ internal struct ProbeSurfaceSystem:ISystem {
         }
     }
 }
-internal struct ProbeCameraSystem:ISystem {
+internal struct ProbeCameraSystem:ISystem{
     public void Update(ref Transform Transform,ref ProbeCamera Probe){
-        if(ProbeMode.Name=="far"&&!Probe.Placed){ Transform.Position-=Logical.Vector3.UnitF*LogicalScalar.FromInt64(7); }
+        if(ProbeMode.Name=="far"&&!Probe.Placed){Transform.Position-=Logical.Vector3.UnitF*LogicalScalar.FromInt64(7);}
         Probe.Placed=true;
     }
 }
-internal struct ProbeSunSystem:ISystem {
+internal struct ProbeSunSystem:ISystem{
     public void Update(ref DirectionalLight Light,in ProbeSun Probe){
-        if(ProbeMode.Name=="dark"){ Light.Illuminance=new(0f); }
+        if(ProbeMode.Name=="dark"){Light.Illuminance=new(0f);}
     }
 }

@@ -1,7 +1,7 @@
 using AIGameEngine.Numerics;
 using Xunit;
 
-public sealed class CoordinateConversionSpec {
+public sealed class CoordinateConversionSpec{
     [Fact]
     public void SinglePositionsWidenExactlyIncludingSubnormals(){
         var Source=new Space<float>.Position(1.25f,-3.5f,float.Epsilon);

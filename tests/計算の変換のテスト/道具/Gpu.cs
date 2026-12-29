@@ -4,7 +4,7 @@ namespace AIGameEngine.Kernels.Tests;
 internal sealed record GpuMemory(uint[]Data,uint[]Cells,uint[]Drawn);
 
 /// <summary>書き出した計算を実際に動かす物。</summary>
-internal abstract class Gpu {
+internal abstract class Gpu{
     private static readonly Lazy<VulkanGpu>Vulkan=new(static ()=>new());
     private static readonly Lazy<DawnGpu>Dawn=new(static ()=>new());
     private static readonly Lock Gate=new();
@@ -17,10 +17,10 @@ internal abstract class Gpu {
         var DrawnWords=Program.Passes.Max(static Pass=>Pass.DrawnWords)*Rows;
         // 空の置き場は作れないので、使わないときも 4 語だけ用意する。
         var Memory=new GpuMemory([..Data],new uint[Math.Max(Program.CellWords,4)],new uint[Math.Max(DrawnWords,4)]);
-        if(Memory.Data.Length==0){ Memory=Memory with{ Data=new uint[4] }; }
+        if(Memory.Data.Length==0){Memory=Memory with{Data=new uint[4]};}
         lock(Gate){
             Gpu Device=Vulkan.Value;
-            if(Language==KernelLanguage.Wgsl){ Device=Dawn.Value; }
+            if(Language==KernelLanguage.Wgsl){Device=Dawn.Value;}
             return Device.Run(Sources,Language,Parameters,Memory,(Rows+KernelProgram.GroupSize-1)/KernelProgram.GroupSize,Steps);
         }
     }

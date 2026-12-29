@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>外部参照アセンブリの [assembly: EcsSystemAssembly] / [assembly: EcsRegisteredComponent] 検出を検証する。</summary>
-public sealed class ExternalSystemDiscoverySpec {
+public sealed class ExternalSystemDiscoverySpec{
     [Fact,Trait("Category","Unit")]
     public void DiscoversExternalSystemsAndSpawnArchetypesFromAnnotatedAssembly(){
         const string LibrarySource="""

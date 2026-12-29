@@ -23,7 +23,7 @@ public static class PixelLook{
     }
     /// <summary>0～1 の色を <paramref name="Levels"/> 段階にする。2 未満は変えない。シェーダーと同じ式。</summary>
     public static float Quantize(float Value,int Levels){
-        if(Levels<2){ return Value; }
+        if(Levels<2){return Value;}
         return MathF.Floor(Value*(Levels-1)+0.5f)/(Levels-1);
     }
 }

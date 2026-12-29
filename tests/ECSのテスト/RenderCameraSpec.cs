@@ -3,7 +3,7 @@ using AIGameEngine.Rendering.View;
 
 namespace AIGameEngine.Entities.Tests;
 
-public class RenderCameraSpec {
+public class RenderCameraSpec{
     [Fact]public void TrySetWorldOrientation(){
         var Fresh=RenderCamera.CreateFirstPerson(new Vector3(1,2,3));
         {

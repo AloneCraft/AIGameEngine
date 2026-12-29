@@ -7,7 +7,7 @@ namespace AIGameEngine.Runtime.Android;
 /// Android の SDK はアプリをライブラリとしてコンパイルするので、Main を呼ぶ人がいない。生成された入口が、アセンブリを
 /// 読み込んだときに<see cref="SetEntryPoint"/>で Main を渡す。
 /// </summary>
-public static class AndroidGameHost {
+public static class AndroidGameHost{
     private const long FrameMilliseconds=16;
     private static readonly object Gate=new();
     private static readonly Stopwatch Clock=new();
@@ -19,7 +19,7 @@ public static class AndroidGameHost {
     private static volatile bool CloseRequestedStorage;
     private static volatile string?FailureStorage;
     private static volatile bool CompletedStorage;
-    internal static PortableInput Input { get; }=new();
+    internal static PortableInput Input{get;}=new();
     private static PortableFrame? PublishedFrame;
     internal static PortableFrame? LatestFrame=>Volatile.Read(ref PublishedFrame);
     /// <summary>アプリの画面が閉じられ、ゲームのループに終わってほしいとき true。</summary>
@@ -37,7 +37,7 @@ public static class AndroidGameHost {
     /// <summary>生成された入口が、ゲームの Main を渡す。[GameSystem] が無いゲームでは呼ばれない。</summary>
     public static void SetEntryPoint(Action Main){
         ArgumentNullException.ThrowIfNull(Main);
-        lock(Gate){ EntryPoint=Main; }
+        lock(Gate){EntryPoint=Main;}
     }
     /// <summary>
     /// 渡された Main を別のスレッドで動かす。まだ動いていれば、終わる頼みを取り消すだけにする。前のゲームが終わっていれば
@@ -47,8 +47,8 @@ public static class AndroidGameHost {
     public static void Start(){
         lock(Gate){
             CloseRequestedStorage=false;
-            if(GameThread is{IsAlive:true}){ return; }
-            if(EntryPoint is not{ }Main){
+            if(GameThread is{IsAlive:true}){return;}
+            if(EntryPoint is not{}Main){
                 FailureStorage="The game has no entry point. Add a [GameSystem] with an [Update] method so the build generates Main.";
                 return;
             }
@@ -59,7 +59,7 @@ public static class AndroidGameHost {
             FailureStorage=null;
             CompletedStorage=false;
             Clock.Restart();
-            GameThread=new Thread(()=>Run(Main)){ IsBackground=true,Name="CgeGameLoop" };
+            GameThread=new Thread(()=>Run(Main)){IsBackground=true,Name="CgeGameLoop"};
             GameThread.Start();
         }
     }
@@ -74,7 +74,7 @@ public static class AndroidGameHost {
         if(Interlocked.Increment(ref FrameCountStorage)==1){StartupFramePresentedAt=Stopwatch.GetTimestamp();}
         var Now=Clock.ElapsedMilliseconds;
         var Wait=LastFrameMilliseconds+FrameMilliseconds-Now;
-        if(Wait>0){ Thread.Sleep((int)Wait); }
+        if(Wait>0){Thread.Sleep((int)Wait);}
         LastFrameMilliseconds=Math.Max(Now,LastFrameMilliseconds+FrameMilliseconds);
     }
     internal static (long Elapsed,long Frequency) FrameTime(long Elapsed,long Frequency){
@@ -89,20 +89,20 @@ public static class AndroidGameHost {
     /// 待つ間にアプリが閉じられたら false。
     /// </summary>
     private static bool WaitForSurface(){
-        while(Input.Surface is not { Width:>0,Height:>0 }){
-            if(CloseRequestedStorage){ return false; }
+        while(Input.Surface is not {Width:>0,Height:>0}){
+            if(CloseRequestedStorage){return false;}
             Thread.Sleep(4);
         }
         return true;
     }
     private static void Run(Action Main){
-        try {
-            if(!WaitForSurface()){ return; }
+        try{
+            if(!WaitForSurface()){return;}
             Main();
-        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             FailureStorage=Error.ToString();
             global::Android.Util.Log.Error("AIGameEngine",Error.ToString());
-        } finally {
+        }finally{
             Clock.Stop();
             CompletedStorage=true;
         }

@@ -8,7 +8,7 @@ namespace AIGameEngine.Runtime.Physics;
 /// <see cref="Collider"/> を併用しないこと。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,22)]
-public struct StaticMeshCollider() {
+public struct StaticMeshCollider(){
     /// <summary>
     /// 衝突とレイ照会に使うモデルのアセットパス。空なら同じノードの描画モデルを使う。凸の形を書いた JSON（<see cref="ConvexCollisionCooker"/> が読む形）も使える。
     /// </summary>

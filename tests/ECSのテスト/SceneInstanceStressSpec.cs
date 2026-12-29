@@ -8,7 +8,7 @@ namespace AIGameEngine.Entities.Tests;
 /// 新しいEntityへ化けないことを固定する。
 /// </para>
 /// </summary>
-public sealed class SceneInstanceStressSpec {
+public sealed class SceneInstanceStressSpec{
     private const int EntitiesPerScene=5;
 
     private static SceneInstance Instantiate(World World){
@@ -16,7 +16,7 @@ public sealed class SceneInstanceStressSpec {
         var Root=World.AttachToScene(Instance,World.Create(new Position()));
 
         for(var Index=1;Index<EntitiesPerScene;Index++){
-            World.AttachToScene(Instance,World.Create(new Position { X=Index },new Parent { Value=Root }));
+            World.AttachToScene(Instance,World.Create(new Position{X=Index},new Parent{Value=Root}));
         }
 
         World.EndSceneInstance(Instance,Root);

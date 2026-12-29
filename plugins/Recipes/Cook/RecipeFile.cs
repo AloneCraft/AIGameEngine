@@ -13,40 +13,40 @@ namespace AIGameEngine.Recipes.Cook;
 /// {"recipe":"SmokePictures","seed":1,"seconds":2,"frames":32,"columns":8,"size":128,"blend":0.5}
 /// </code>
 /// </summary>
-internal sealed class RecipeFile {
+internal sealed class RecipeFile{
     /// <summary>計算を進める間隔。ゲームの固定ティックと同じ。</summary>
     internal const float Step=1f/60f;
-    internal string Name { get; private init; }="";
-    private string Recipe { get; init; }="";
-    private uint Seed { get; init; }=1u;
+    internal string Name{get;private init;}="";
+    private string Recipe{get;init;}="";
+    private uint Seed{get;init;}=1u;
     /// <summary>動きと絵の長さ（秒）。</summary>
-    internal float Seconds { get; private init; }=2f;
+    internal float Seconds{get;private init;}=2f;
     /// <summary>動きを記録する、1 秒のコマ数。</summary>
-    internal int FramesPerSecond { get; private init; }=30;
+    internal int FramesPerSecond{get;private init;}=30;
     /// <summary>終わりと始めを混ぜてつなぐ長さ（秒）。0 なら、つながない。</summary>
-    internal float Blend { get; private init; }
+    internal float Blend{get;private init;}
     /// <summary>再生した点が、元の場所からずれてよい幅（m）。</summary>
-    internal float Tolerance { get; private init; }=0.002f;
+    internal float Tolerance{get;private init;}=0.002f;
     /// <summary>絵のコマの数、横に並べる数、1 コマの 1 辺の点の数。</summary>
-    internal int Frames { get; private init; }=32;
-    internal int Columns { get; private init; }=8;
-    internal int Size { get; private init; }=128;
-    private IReadOnlyDictionary<string,JsonElement>Settings { get; init; }=new Dictionary<string,JsonElement>();
+    internal int Frames{get;private init;}=32;
+    internal int Columns{get;private init;}=8;
+    internal int Size{get;private init;}=128;
+    private IReadOnlyDictionary<string,JsonElement>Settings{get;init;}=new Dictionary<string,JsonElement>();
 
     internal EffectRandom Random()=>new(this.Seed,0u);
 
     internal static RecipeFile Read(string FilePath){
         try{
-            using var Document=JsonDocument.Parse(File.ReadAllText(FilePath),new(){ AllowTrailingCommas=true,CommentHandling=JsonCommentHandling.Skip });
+            using var Document=JsonDocument.Parse(File.ReadAllText(FilePath),new(){AllowTrailingCommas=true,CommentHandling=JsonCommentHandling.Skip});
             var Root=Document.RootElement;
-            if(Root.ValueKind!=JsonValueKind.Object){ throw new RecipeException("error RCP001: The file is not a JSON object."); }
+            if(Root.ValueKind!=JsonValueKind.Object){throw new RecipeException("error RCP001: The file is not a JSON object.");}
             Dictionary<string,JsonElement>Members=[];
-            foreach(var Member in Root.EnumerateObject()){ Members[Member.Name]=Member.Value.Clone(); }
+            foreach(var Member in Root.EnumerateObject()){Members[Member.Name]=Member.Value.Clone();}
             T Take<T>(string Name,T Otherwise,Func<JsonElement,T>Get,Func<T,bool>IsRight,string Rule){
-                if(!Members.Remove(Name,out var Value)){ return Otherwise; }
+                if(!Members.Remove(Name,out var Value)){return Otherwise;}
                 T Result;
-                try{ Result=Get(Value); }catch(Exception Error) when(Error is InvalidOperationException or FormatException){ throw new RecipeException($"error RCP001: '{Name}' must be {Rule}."); }
-                if(!IsRight(Result)){ throw new RecipeException($"error RCP001: '{Name}' must be {Rule}."); }
+                try{Result=Get(Value);}catch(Exception Error) when(Error is InvalidOperationException or FormatException){throw new RecipeException($"error RCP001: '{Name}' must be {Rule}.");}
+                if(!IsRight(Result)){throw new RecipeException($"error RCP001: '{Name}' must be {Rule}.");}
                 return Result;
             }
             float Number(string Name,float Otherwise,Func<float,bool>IsRight,string Rule)=>Take(Name,Otherwise,static Value=>Value.GetSingle(),Value=>float.IsFinite(Value)&&IsRight(Value),Rule);
@@ -62,9 +62,9 @@ internal sealed class RecipeFile {
                 Frames=Whole("frames",32,1,1024),Columns=Whole("columns",8,1,1024),Size=Whole("size",128,1,4096),
                 Settings=Take<IReadOnlyDictionary<string,JsonElement>>("settings",new Dictionary<string,JsonElement>(),static Value=>Value.EnumerateObject().ToDictionary(static Item=>Item.Name,static Item=>Item.Value),static _=>true,"an object")
             };
-            if(Result.Recipe.Length==0){ throw new RecipeException("error RCP001: 'recipe' must be the name of a recipe type."); }
-            if(Result.Blend>Result.Seconds){ throw new RecipeException("error RCP001: 'blend' must not be longer than 'seconds'."); }
-            if(Members.Keys.Where(static Name=>Name!="$schema").Order(StringComparer.Ordinal).FirstOrDefault() is { } Unknown){ throw new RecipeException($"error RCP001: '{Unknown}' is not a member of a recipe file."); }
+            if(Result.Recipe.Length==0){throw new RecipeException("error RCP001: 'recipe' must be the name of a recipe type.");}
+            if(Result.Blend>Result.Seconds){throw new RecipeException("error RCP001: 'blend' must not be longer than 'seconds'.");}
+            if(Members.Keys.Where(static Name=>Name!="$schema").Order(StringComparer.Ordinal).FirstOrDefault() is {} Unknown){throw new RecipeException($"error RCP001: '{Unknown}' is not a member of a recipe file.");}
             return Result;
         }catch(JsonException Error){
             throw new RecipeException($"error RCP001: The file is not readable JSON: {Error.Message}");
@@ -88,17 +88,17 @@ internal sealed class RecipeFile {
     private static object ValueOf(JsonElement Value,Type Type){
         float[]Numbers(int Count){
             var Result=Value.EnumerateArray().Select(static Item=>Item.GetSingle()).ToArray();
-            if(Result.Length!=Count){ throw new FormatException(); }
+            if(Result.Length!=Count){throw new FormatException();}
             return Result;
         }
-        if(Type==typeof(float)){ return Value.GetSingle(); }
-        if(Type==typeof(int)){ return Value.GetInt32(); }
-        if(Type==typeof(uint)){ return Value.GetUInt32(); }
-        if(Type==typeof(bool)){ return Value.GetBoolean(); }
-        if(Type==typeof(string)){ return Value.GetString()??""; }
-        if(Type==typeof(Vector2)){ return new Vector2(Numbers(2)); }
-        if(Type==typeof(Vector3)){ return new Vector3(Numbers(3)); }
-        if(Type.IsEnum){ return Enum.Parse(Type,Value.GetString()??""); }
+        if(Type==typeof(float)){return Value.GetSingle();}
+        if(Type==typeof(int)){return Value.GetInt32();}
+        if(Type==typeof(uint)){return Value.GetUInt32();}
+        if(Type==typeof(bool)){return Value.GetBoolean();}
+        if(Type==typeof(string)){return Value.GetString()??"";}
+        if(Type==typeof(Vector2)){return new Vector2(Numbers(2));}
+        if(Type==typeof(Vector3)){return new Vector3(Numbers(3));}
+        if(Type.IsEnum){return Enum.Parse(Type,Value.GetString()??"");}
         throw new FormatException();
     }
 }

@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace AIGameEngine.SceneAnalysis;
 /// <summary>物理値の作成時設定、検証、表示ラベル、コンストラクター引数の順序で共有する唯一の許可リスト。</summary>
-internal sealed class LightValueContract {
+internal sealed class LightValueContract{
     private LightValueContract(string Name,string Unit,string[]Parameters,bool Positive){
         this.Name=Name;this.Unit=Unit;this.Parameters=Parameters;this.Positive=Positive;
     }
@@ -61,7 +61,7 @@ internal sealed class LightValueContract {
     internal bool TryRead(SceneValue Value,out float[]Values,out bool Editable){
         Values=new float[this.Parameters.Length];Editable=false;
         if(Value.Kind==SceneValueKind.Default){return true;}
-        if(Value.Kind==SceneValueKind.ObjectCreation&&Value.ReferencedSymbol is IMethodSymbol { IsImplicitlyDeclared:true,Parameters.Length:0 } DefaultConstructor&&DefaultConstructor.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)==this.TypeName){return true;}
+        if(Value.Kind==SceneValueKind.ObjectCreation&&Value.ReferencedSymbol is IMethodSymbol{IsImplicitlyDeclared:true,Parameters.Length:0} DefaultConstructor&&DefaultConstructor.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)==this.TypeName){return true;}
         if(Value.Kind!=SceneValueKind.ObjectCreation||Value.Arguments.Length!=this.Parameters.Length){return false;}
         if(SyntaxFactory.ParseExpression(Value.SourceExpressionText) is not BaseObjectCreationExpressionSyntax Creation||Creation.ArgumentList is null){return false;}
         // スキーマ選択の基準は意味上のコンストラクター。引数数が同じオーバーロードからスキーマを選ばない。

@@ -3,7 +3,7 @@ using AIGameEngine.Runtime.Physics;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class SphereContactSpec {
+public sealed class SphereContactSpec{
     [Fact]
     public void StoredTransverseDifferenceCanSeparateSpheresWhoseRoundedDistanceLooksTangent(){
         var Earth=LogicalScalar.FromInt64(6_371_000);
@@ -148,7 +148,7 @@ public sealed class SphereContactSpec {
         AssertSphereContact<Q96_96>();
     }
 
-    private static void AssertSphereContact<TFormat>() where TFormat:unmanaged,IFixedCoordinateFormat<TFormat> {
+    private static void AssertSphereContact<TFormat>() where TFormat:unmanaged,IFixedCoordinateFormat<TFormat>{
         var Origin=FixedScalar<TFormat>.FromInt64(1L<<56);
         Assert.True(FixedScalar<TFormat>.TryAdd(Origin,FixedScalar<TFormat>.FromInt64(7),out var OtherCenter));
         var Status=Physics<FixedScalar<TFormat>>.EvaluateSpheres<FixedScalar<TFormat>>(

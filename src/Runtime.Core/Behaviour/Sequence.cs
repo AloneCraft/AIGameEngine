@@ -18,7 +18,7 @@ namespace AIGameEngine.Runtime.Behaviour;
 /// <c>ease</c> は、その点へ向かう間の進み方：linear（既定）、smooth（なめらかに発進して止まる）、in、out、step（着くまで変わらない）。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,41)]
-public struct Sequence() {
+public struct Sequence(){
     public string Asset="";
     public bool Playing=true;
     public bool Loop=false;
@@ -29,10 +29,10 @@ public struct Sequence() {
 }
 /// <summary><see cref="Sequence"/> の時間割から選べるようにする名前。同じ名前の物は、いっしょに動く。</summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,42)]
-public struct SequenceTarget() {
+public struct SequenceTarget(){
     public string Name="";
 }
-public struct SequenceRuntime:IRuntimeComponent<Sequence> {
+public struct SequenceRuntime:IRuntimeComponent<Sequence>{
     internal SequenceAsset?Asset;
     internal string?Loaded;
     internal LogicalScalar Shown;
@@ -45,11 +45,11 @@ public struct SequenceRuntime:IRuntimeComponent<Sequence> {
 }
 /// <summary>このティックに、時間割が決めた値。</summary>
 [Authoring.EngineService]
-public sealed class SequenceStage {
+public sealed class SequenceStage{
     private readonly Dictionary<(string,SequenceProperty),SequenceValue>Values=[];
     private ulong Tick=ulong.MaxValue;
     internal void Begin(ulong Now){
-        if(this.Tick==Now){ return; }
+        if(this.Tick==Now){return;}
         this.Tick=Now;
         this.Values.Clear();
     }
@@ -60,7 +60,7 @@ public sealed class SequenceStage {
     }
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
-public struct SequenceStep:ISystem {
+public struct SequenceStep:ISystem{
     public void Update(ref Sequence Sequence,ref SequenceRuntime Runtime,SequenceStage Stage,in State State){
         Runtime.Events=null;
         Runtime.Finished=false;
@@ -69,15 +69,15 @@ public struct SequenceStep:ISystem {
             Runtime.Asset=null;
             Runtime.Error=null;
             Runtime.Started=false;
-            try{ Runtime.Asset=SequenceAsset.Parse(File.ReadAllText(ContentRoot.Resolve(Sequence.Asset))); }
+            try{Runtime.Asset=SequenceAsset.Parse(File.ReadAllText(ContentRoot.Resolve(Sequence.Asset)));}
             catch(Exception Failure) when(Failure is InvalidDataException or IOException or ArgumentException or UnauthorizedAccessException){
                 Runtime.Error=Failure.Message;
                 Console.Error.WriteLine($"CGE-SEQUENCE {Sequence.Asset}: {Failure.Message}");
             }
         }
-        if(Runtime.Asset is not { } Asset){ return; }
+        if(Runtime.Asset is not {} Asset){return;}
         // 止まっている間は、物をほかの System に任せる。時刻を書き換えられたときだけ、その時刻の形を出す。
-        if(!Sequence.Playing&&Runtime.Started&&Runtime.Shown==Sequence.Time){ return; }
+        if(!Sequence.Playing&&Runtime.Started&&Runtime.Shown==Sequence.Time){return;}
         List<string>?Events=null;
         if(Sequence.Playing){
             var From=Sequence.Time;
@@ -90,7 +90,7 @@ public struct SequenceStep:ISystem {
                 if(Sequence.Loop){
                     To=Forward?To-Asset.Length:To+Asset.Length;
                     // 1 ティックで 1 周より多く進むほど速いときは、端に合わせる。
-                    if(To<LogicalScalar.Zero||To>Asset.Length){ To=LogicalScalar.Zero; }
+                    if(To<LogicalScalar.Zero||To>Asset.Length){To=LogicalScalar.Zero;}
                     Asset.Collect(Forward?LogicalScalar.Zero:Asset.Length,To,Forward,Events);
                 }else{
                     To=Forward?Asset.Length:LogicalScalar.Zero;
@@ -104,7 +104,7 @@ public struct SequenceStep:ISystem {
         }
         Runtime.Started=true;
         Runtime.Shown=Sequence.Time;
-        if(Events is { Count:>0 }){ Runtime.Events=[.. Events]; }
+        if(Events is {Count:>0}){Runtime.Events=[.. Events];}
         Stage.Begin(State.FixedTick);
         Asset.Evaluate(Sequence.Time,Stage.Set);
     }
@@ -113,40 +113,40 @@ public struct SequenceStep:ISystem {
 [RunsAfter(typeof(SequenceStep))]
 [RunsAfter(typeof(RootMotionStep))]
 [RunsAfter(typeof(MotionMatchingStep))]
-public struct SequenceApply:ISystem {
+public struct SequenceApply:ISystem{
     private static readonly LogicalScalar Turn=LogicalScalar.FromSingle(MathF.Tau);
     public void Update(ref Transform Transform,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Position,out var Position)){ Transform.Position=Position.Number; }
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Scale,out var Scale)){ Transform.Scale=Scale.Number; }
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Rotation,out var Rotation)&&LogicalQuaternion.TryFromEulerRuf(Rotation.Number*Turn,out var Turned)){ Transform.Rotation=Turned; }
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Position,out var Position)){Transform.Position=Position.Number;}
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Scale,out var Scale)){Transform.Scale=Scale.Number;}
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Rotation,out var Rotation)&&LogicalQuaternion.TryFromEulerRuf(Rotation.Number*Turn,out var Turned)){Transform.Rotation=Turned;}
     }
     public void Update(ref MeshVisibility Visibility,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Visible,out var Value)){ Visibility.VisibleToCamera=Visibility.CastsShadow=!Value.Number.R.IsZero; }
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Visible,out var Value)){Visibility.VisibleToCamera=Visibility.CastsShadow=!Value.Number.R.IsZero;}
     }
     public void Update(ref PrimitiveMaterial Material,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){ (Material.ColorR,Material.ColorG,Material.ColorB)=(Base.X,Base.Y,Base.Z); }
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Emissive,out var Glow)&&Glow.Number.TryToSingle(out System.Numerics.Vector3 Light)){ (Material.EmissiveR,Material.EmissiveG,Material.EmissiveB)=(Light.X,Light.Y,Light.Z); }
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){(Material.ColorR,Material.ColorG,Material.ColorB)=(Base.X,Base.Y,Base.Z);}
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Emissive,out var Glow)&&Glow.Number.TryToSingle(out System.Numerics.Vector3 Light)){(Material.EmissiveR,Material.EmissiveG,Material.EmissiveB)=(Light.X,Light.Y,Light.Z);}
     }
     public void Update(ref PointLight Light,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(TryNumber(Stage,in State,in Target,SequenceProperty.Light,out var Value)){ Light.Flux=new(MathF.Max(0f,Value)); }
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){ Light.Color=new(Base.X,Base.Y,Base.Z); }
+        if(TryNumber(Stage,in State,in Target,SequenceProperty.Light,out var Value)){Light.Flux=new(MathF.Max(0f,Value));}
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){Light.Color=new(Base.X,Base.Y,Base.Z);}
     }
     public void Update(ref SpotLight Light,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(TryNumber(Stage,in State,in Target,SequenceProperty.Light,out var Value)){ Light.Flux=new(MathF.Max(0f,Value)); }
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){ Light.Color=new(Base.X,Base.Y,Base.Z); }
+        if(TryNumber(Stage,in State,in Target,SequenceProperty.Light,out var Value)){Light.Flux=new(MathF.Max(0f,Value));}
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){Light.Color=new(Base.X,Base.Y,Base.Z);}
     }
     public void Update(ref Camera Camera,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(TryNumber(Stage,in State,in Target,SequenceProperty.Fov,out var Value)&&Value is >0f and <0.5f){ Camera.FovYRadians=Value*MathF.Tau; }
-        if(Stage.TryGet(State.FixedTick,string.Empty,SequenceProperty.Camera,out var Chosen)){ Camera.Active=string.Equals(Chosen.Text,Target.Name,StringComparison.Ordinal); }
+        if(TryNumber(Stage,in State,in Target,SequenceProperty.Fov,out var Value)&&Value is >0f and <0.5f){Camera.FovYRadians=Value*MathF.Tau;}
+        if(Stage.TryGet(State.FixedTick,string.Empty,SequenceProperty.Camera,out var Chosen)){Camera.Active=string.Equals(Chosen.Text,Target.Name,StringComparison.Ordinal);}
     }
     public void Update(ref AnimationPlayer Player,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Clip,out var Clip)&&!string.Equals(Player.Clip,Clip.Text,StringComparison.Ordinal)){ Player.Clip=Clip.Text!;Player.Time=0f; }
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Clip,out var Clip)&&!string.Equals(Player.Clip,Clip.Text,StringComparison.Ordinal)){Player.Clip=Clip.Text!;Player.Time=0f;}
     }
     public void Update(ref MorphWeight Morph,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(TryNumber(Stage,in State,in Target,SequenceProperty.Morph,out var Value)){ Morph.Weight=Value; }
+        if(TryNumber(Stage,in State,in Target,SequenceProperty.Morph,out var Value)){Morph.Weight=Value;}
     }
     public void Update(ref Effects.EffectClock Clock,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Effect,out var Value)){ Clock.Time=Value.Number.R; }
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Effect,out var Value)){Clock.Time=Value.Number.R;}
     }
     private static bool TryNumber(SequenceStage Stage,in State State,in SequenceTarget Target,SequenceProperty Property,out float Value){
         Value=0f;

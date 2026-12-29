@@ -5,14 +5,14 @@ namespace AIGameEngine.Effects.Tests;
 
 /// <summary>立体の格子の、読み方と書き方を全部使う見本。</summary>
 [Effect(Capacity=256)]
-public struct Steam() {
+public struct Steam(){
     public int Drops=40;
     public Vector3 Size=new(4f,2f,3f);
     public int Resolution=8;
     public float Drift=0.5f;
     public uint Seed;
 
-    public struct Drop {
+    public struct Drop{
         public Vector3 Position;
         public float Age;
         public float Life;
@@ -22,7 +22,7 @@ public struct Steam() {
         public int Inside;
     }
     [EffectVolume(Size=nameof(Size),Resolution=nameof(Resolution),Cells=512,Boxes=3)]
-    public struct Cup {
+    public struct Cup{
         public int Crowd;
         public Vector2 Pair;
         public uint Sum;
@@ -39,14 +39,14 @@ public struct Steam() {
         var Here=Around.CellAt(Drop.Position);
         Drop.Felt=Around.At(Drop.Position).Level+Around[Here.R,Here.U,Here.F].Pair.Y;
         Drop.Inside=0;
-        if(Around.Contains(Drop.Position)){ Drop.Inside=1; }
+        if(Around.Contains(Drop.Position)){Drop.Inside=1;}
         Drop.Position.X+=Steam.Drift*Frame.Step;
     }
     public static void Pour(in Drop Drop,ref EffectVolume<Cup>Around,uint Serial){
         var Here=Around.CellAt(Drop.Position);
-        Around.Add(Here.R,Here.U,Here.F,new(){ Crowd=-3,Sum=Serial });
+        Around.Add(Here.R,Here.U,Here.F,new(){Crowd=-3,Sum=Serial});
         // 箱の外へ足した値は、捨てられる。
-        Around.Add(Here.R+1,Here.U,Here.F,new(){ Crowd=1 });
+        Around.Add(Here.R+1,Here.U,Here.F,new(){Crowd=1});
     }
     /// <summary>粒が足した合計を、隣の目の分も合わせて読む。</summary>
     public static void Gather(ref Cup Cell,in EffectVolume<Cup>Before,in EffectCell Here,in EffectFrame Frame){
@@ -76,7 +76,7 @@ public struct Steam() {
 
 /// <summary>粒のない、止まった煙の箱。絵を、式から計算した値と比べるために使う。</summary>
 [Effect]
-public struct Slab() {
+public struct Slab(){
     public Vector3 Size=new(2f,2f,2f);
     public int Resolution=8;
     public float Thickness=1f;
@@ -85,7 +85,7 @@ public struct Slab() {
     public float Fire;
 
     [EffectVolume(Size=nameof(Size),Resolution=nameof(Resolution),Cells=4096,Boxes=4)]
-    public struct Cell { public float Density; }
+    public struct Cell{public float Density;}
     public static void Fill(ref Cell Cell,in Slab Slab)=>Cell.Density=Slab.Thickness;
     [EffectDraw(Color=nameof(Color),Fire=nameof(Fire))]
     public static EffectFog Shown(in Cell Cell,in Slab Slab)=>new(Cell.Density,Slab.Heat,0f);

@@ -7,7 +7,7 @@ using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Runtime.Android;
 
 /// <summary>Android 実行環境向けのプラットフォーム実装を自動登録する初期化子。</summary>
-public static class AndroidRuntimeBootstrap {
+public static class AndroidRuntimeBootstrap{
     // プラットフォーム層モジュールロード時に Android バックエンドを RuntimePlatformRegistry へ自動登録する。
 #pragma warning disable CA2255
     [ModuleInitializer]
@@ -18,8 +18,8 @@ public static class AndroidRuntimeBootstrap {
 }
 
 /// <summary>OpenGL ES / AudioTrack 向けの Android ポータブルプラットフォーム実装。</summary>
-public sealed class AndroidRuntimePlatform:IRuntimePlatform {
-    public static AndroidRuntimePlatform Instance { get; }=new();
+public sealed class AndroidRuntimePlatform:IRuntimePlatform{
+    public static AndroidRuntimePlatform Instance{get;}=new();
     private AndroidRuntimePlatform(){}
 
     public string PlatformName=>"Android";

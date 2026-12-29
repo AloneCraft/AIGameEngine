@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>関係のないシステムだけが、同じ組にまとまるか。</summary>
-public sealed class GameSystemBatchPlannerSpec {
+public sealed class GameSystemBatchPlannerSpec{
     private const string Shapes="public struct Shapes:ISystem { public void Spawn(ref A A,ref B B){} public void Spawn(ref A A,ref B B,ref Inner Inner){} public void Spawn(ref A A,ref Parent Parent){} public void Spawn(ref Inner Inner,ref Parent Parent){} }";
 
     [Theory,Trait("Category","Unit")]

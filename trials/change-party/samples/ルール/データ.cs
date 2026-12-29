@@ -1,13 +1,13 @@
 namespace 灯守の旅;
 /// <summary>職業、呪文、道具、装備、敵の表。数値の調整はこのファイルだけで行う。</summary>
-public enum 職業 { 剣士,拳士,癒し手,術師 }
-public enum 効き先 { 敵一体,敵全体,味方一人,味方全体,倒れた味方 }
-public enum 種類 { 攻撃,回復,蘇生,魔力回復 }
+public enum 職業{剣士,拳士,癒し手,術師}
+public enum 効き先{敵一体,敵全体,味方一人,味方全体,倒れた味方}
+public enum 種類{攻撃,回復,蘇生,魔力回復}
 public sealed record 技(string 名前,int 消費,int 威力,効き先 対象,種類 効果,int 習得レベル=1);
 public sealed record 道具(string 名前,int 値段,int 威力,効き先 対象,種類 効果);
 public sealed record 装備(string 名前,int 値段,int 攻撃,int 守り,bool 武器,職業[]使える);
 public sealed record 敵の型(string 名前,int HP,int 攻撃,int 守り,int 速さ,int 経験,int お金,int 絵,bool 主=false);
-public static class 表 {
+public static class 表{
     public static readonly string[]名前=["ソラ","ゴウ","ユイ"];
     public static readonly 職業[]並び=[職業.剣士,職業.拳士,職業.癒し手];
     public const int 最大レベル=20;

@@ -2,7 +2,7 @@ using System.Numerics;
 using AIGameEngine.Entities;
 namespace AIGameEngine.Runtime.Animation;
 /// <summary>どの関節にどんな剛体を付けるか。骨格の形から決める。</summary>
-internal sealed class RagdollBones {
+internal sealed class RagdollBones{
     internal readonly record struct Bone(int Joint,int Parent,Vector3 Centre,Quaternion Turn,float Radius,float HalfHeight);
     internal readonly List<Bone>Items=[];
     internal readonly Entity[]Bodies;
@@ -25,14 +25,14 @@ internal sealed class RagdollBones {
         var Model=new Matrix4x4[Skeleton.JointCount];
         Skeleton.ComputeModel(Skeleton.Rest,Model);
         this.Root=string.IsNullOrEmpty(RootName)?-1:Skeleton.IndexOf(RootName);
-        if(this.Root<0&&!string.IsNullOrEmpty(RootName)){ throw new InvalidDataException($"The skeleton has no joint '{RootName}'."); }
+        if(this.Root<0&&!string.IsNullOrEmpty(RootName)){throw new InvalidDataException($"The skeleton has no joint '{RootName}'.");}
         (this.RootName,this.RootMoves,this.Joints)=(RootName??"",RootMoves,Joints??"");
         var Chosen=this.Joints.Split('|',StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
         this.Anchor=this.Root;
         if(RootMoves&&this.Root>=0){
             this.Anchor=Skeleton.ParentOf(this.Root);
             // 骨格のいちばん上は体ではないので、留め具にしない。
-            if(this.Anchor>=0&&Skeleton.ParentOf(this.Anchor)<0){ this.Anchor=-1; }
+            if(this.Anchor>=0&&Skeleton.ParentOf(this.Anchor)<0){this.Anchor=-1;}
         }
         var BoneOf=new int[Skeleton.JointCount];
         Array.Fill(BoneOf,-1);
@@ -40,21 +40,21 @@ internal sealed class RagdollBones {
             var Parent=Skeleton.ParentOf(Joint);
             // 骨格のいちばん上（足元の基準点）は、名指しされない限り体ではない。
             if(Parent<0){
-                if(!Chosen.Contains(Skeleton.JointNames[Joint])){ continue; }
+                if(!Chosen.Contains(Skeleton.JointNames[Joint])){continue;}
                 Parent=Joint;
             }
             var ParentBone=BoneOf[Parent];
-            if(this.Root>=0&&Joint!=this.Root&&Joint!=this.Anchor&&(ParentBone<0||Parent==this.Anchor&&this.Anchor!=this.Root)){ continue; }
+            if(this.Root>=0&&Joint!=this.Root&&Joint!=this.Anchor&&(ParentBone<0||Parent==this.Anchor&&this.Anchor!=this.Root)){continue;}
             // 子が 1 つなら子まで、枝分かれするならいちばん遠い子へ、先端なら親の骨の続きへ伸びる骨とみなす。
             var From=Model[Joint].Translation;
             var To=Vector3.Zero;
             var Children=0;
             var Longest=0f;
             for(var Child=0;Child<Skeleton.JointCount;Child++){
-                if(Skeleton.ParentOf(Child)!=Joint){ continue; }
+                if(Skeleton.ParentOf(Child)!=Joint){continue;}
                 Children++;
                 var Length2=Vector3.Distance(From,Model[Child].Translation);
-                if(Length2>Longest){ Longest=Length2;To=Model[Child].Translation; }
+                if(Length2>Longest){Longest=Length2;To=Model[Child].Translation;}
             }
             if(Children==0){
                 var Before=From-Model[Parent].Translation;
@@ -64,8 +64,8 @@ internal sealed class RagdollBones {
             var Length=Along.Length();
             // 短い骨（つま先や指など）は、親の骨にまとめる。
             var Skipped=Length<ShortBone&&ParentBone>=0;
-            if(Chosen.Count>0){ Skipped=Length<1e-4f||!Chosen.Contains(Skeleton.JointNames[Joint]); }
-            if(Skipped){ BoneOf[Joint]=ParentBone;continue; }
+            if(Chosen.Count>0){Skipped=Length<1e-4f||!Chosen.Contains(Skeleton.JointNames[Joint]);}
+            if(Skipped){BoneOf[Joint]=ParentBone;continue;}
             var Radius=Math.Min(Math.Max(Length*Thickness*(Children>1?1.6f:1f),0.02f),Math.Max(Length*0.5f,0.01f));
             var Turn=TwoBoneIk.ToQuaternion(TwoBoneIk.FromTo(Vector3.UnitY,Along/Length));
             BoneOf[Joint]=this.Items.Count;
@@ -74,10 +74,10 @@ internal sealed class RagdollBones {
         this.Bodies=new Entity[this.Items.Count];
         this.Shares=new float[this.Items.Count];
         var Volume=0f;
-        foreach(var Item in this.Items){ Volume+=VolumeOf(Item); }
+        foreach(var Item in this.Items){Volume+=VolumeOf(Item);}
         var Total=0f;
-        for(var Index=0;Index<this.Items.Count;Index++){ Total+=this.Shares[Index]=Math.Clamp(VolumeOf(this.Items[Index])/Volume*this.Items.Count,1f/MassSpread,MassSpread); }
-        for(var Index=0;Index<this.Items.Count;Index++){ this.Shares[Index]/=Total; }
+        for(var Index=0;Index<this.Items.Count;Index++){Total+=this.Shares[Index]=Math.Clamp(VolumeOf(this.Items[Index])/Volume*this.Items.Count,1f/MassSpread,MassSpread);}
+        for(var Index=0;Index<this.Items.Count;Index++){this.Shares[Index]/=Total;}
         this.JointInBody=new Matrix4x4[this.Items.Count];
         for(var Index=0;Index<this.Items.Count;Index++){
             var Item=this.Items[Index];
@@ -88,7 +88,7 @@ internal sealed class RagdollBones {
     /// <summary>剛体が 1 つでも残っているか。</summary>
     internal bool AnyAlive(Entities.World World){
         foreach(var Body in this.Bodies){
-            if(World.IsAlive(Body)){ return true; }
+            if(World.IsAlive(Body)){return true;}
         }
         return false;
     }

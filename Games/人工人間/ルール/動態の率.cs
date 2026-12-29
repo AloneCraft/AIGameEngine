@@ -5,7 +5,7 @@ namespace 人工人間;
 /// <summary>
 /// 年齢ごとに、亡くなる率と産む率。比べる基準の版に使う。どれも 2020 年より前の統計から作る。
 /// </summary>
-internal sealed class 動態の率 {
+internal sealed class 動態の率{
     internal const int 死亡の最高=125,産む最低=15,産む最高=49,産む幅=産む最高-産む最低+1;
     /// <summary>出産の後、次に産めるまでの月。</summary>
     internal const int 産む間=12;
@@ -35,19 +35,19 @@ internal sealed class 動態の率 {
         this.死力=[死力を作る(根,0,死亡の年),死力を作る(根,1,死亡の年)];
         if(始めの年の件数 is var (_,亡くなった数)){
             var 見込んだ数=Enumerable.Range(0,2).Sum(性=>統計.年齢[性].Select((人,齢)=>人*(1-Math.Exp(-this.死力[性][齢]))).Sum());
-            foreach(var 力 in this.死力){ 掛ける(力,亡くなった数/見込んだ数); }
+            foreach(var 力 in this.死力){掛ける(力,亡くなった数/見込んだ数);}
         }
         this.純移動を読む(根);
         for(var 性=0;性<2;性++){
-            for(var 齢=0;齢<=死亡の最高;齢++){ this.死亡[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]/12))); }
+            for(var 齢=0;齢<=死亡の最高;齢++){this.死亡[性][齢]=(int)Math.Round(目盛*(1-Math.Exp(-this.死力[性][齢]/12)));}
         }
         double[]元=[..File.ReadLines(統計の置き場.市の表(根,$"母の年齢と出生率_{出生の年}.csv")).Skip(1).Select(static 行=>数(行.Split(',')[1])/1000)];
-        if(元.Length!=7){ throw new InvalidDataException("出生率の区切りが 7 つでない"); }
+        if(元.Length!=7){throw new InvalidDataException("出生率の区切りが 7 つでない");}
         this.出生=なめらかにする(元);
         for(var 区=0;区<元.Length;区++){
             var 組=this.出生.AsSpan(区*5,5);
             var 倍=元[区]*5/合計(組);
-            foreach(ref var 値 in 組){ 値*=倍; }
+            foreach(ref var 値 in 組){値*=倍;}
         }
         if(始めの年の件数 is var (生まれた数,_)){
             var 見込んだ数=this.出生.Select((率,番)=>率*統計.年齢[1][産む最低+番]).Sum();
@@ -68,12 +68,12 @@ internal sealed class 動態の率 {
     internal (int 有配偶でない,int 有配偶)産む見込み(int 番,int 女,int 有配偶,(int 有配偶でない,int 有配偶)産める){
         var 要る=this.出生[番]/12*女;
         var 夫婦の分=Math.Min(要る,this.有配偶の出生[番]/12*有配偶);
-        if(産める.有配偶==0){ 夫婦の分=0; }
+        if(産める.有配偶==0){夫婦の分=0;}
         return (見込み(要る-夫婦の分,産める.有配偶でない),見込み(夫婦の分,産める.有配偶));
     }
 
     private static int 見込み(double 数,int 人){
-        if(人==0){ return 0; }
+        if(人==0){return 0;}
         return (int)Math.Round(目盛*Math.Min(1,数/人));
     }
 
@@ -81,7 +81,7 @@ internal sealed class 動態の率 {
 
     private static double 合計(ReadOnlySpan<double>値){
         var 和=0.0;
-        foreach(var 一つ in 値){ 和+=一つ; }
+        foreach(var 一つ in 値){和+=一つ;}
         return 和;
     }
 
@@ -97,7 +97,7 @@ internal sealed class 動態の率 {
         }
         return 結果;
         double 値(int 区){
-            if(区<0||区>=元.Length){ return 0; }
+            if(区<0||区>=元.Length){return 0;}
             return 元[区];
         }
     }
@@ -105,19 +105,19 @@ internal sealed class 動態の率 {
     /// <summary>純移動率は、前の国勢調査からの 5 年の変化から、生き残りの分を引いて求めた値。5 歳ごとの表を 1 か月の見込みに直す。</summary>
     private void 純移動を読む(string 根){
         var 所=統計の置き場.市の表(根,"純移動率.csv");
-        if(!File.Exists(所)){ return; }
+        if(!File.Exists(所)){return;}
         foreach(var 行 in File.ReadLines(所).Skip(1).Select(static 行=>行.Split(','))){
             var 性=Array.IndexOf<string>(["男","女"],行[0]);
             var 下=int.Parse(行[1],System.Globalization.CultureInfo.InvariantCulture);
             // 85 歳以上は、生き残りの見積もりの誤差が大きく、施設への出入りも混じるので、0 と置く［仮定］。
-            if(下>=85){ continue; }
+            if(下>=85){continue;}
             var 五年=数(行[2]);
             // 5 年の率を、月ごとの率に直す。負の時は出ていく確率、正の時は 1 人あたり入ってくる数。
             var 月=-(1-Math.Pow(1+Math.Min(0,五年),1.0/60));
-            if(五年>0){ 月=Math.Pow(1+五年,1.0/60)-1; }
-            for(var 齢=下;齢<Math.Min(下+5,死亡の最高+1);齢++){ this.純移動[性][齢]=(int)Math.Round(月*目盛); }
+            if(五年>0){月=Math.Pow(1+五年,1.0/60)-1;}
+            for(var 齢=下;齢<Math.Min(下+5,死亡の最高+1);齢++){this.純移動[性][齢]=(int)Math.Round(月*目盛);}
             if(下>=90){
-                for(var 齢=下;齢<=死亡の最高;齢++){ this.純移動[性][齢]=(int)Math.Round(月*目盛); }
+                for(var 齢=下;齢<=死亡の最高;齢++){this.純移動[性][齢]=(int)Math.Round(月*目盛);}
             }
         }
     }
@@ -127,7 +127,7 @@ internal sealed class 動態の率 {
         var 名="男女"[性..(性+1)];
         double[]全国=[..File.ReadLines(Path.Combine(根,"全国",$"1歳ごとの死亡率_{名}_{年}.csv")).Skip(1).Select(static 行=>-Math.Log(1-数(行.Split(',')[1])))];
         var 力=new double[死亡の最高+1];
-        for(var 齢=0;齢<力.Length;齢++){ 力[齢]=全国[Math.Min(齢,全国.Length-1)]; }
+        for(var 齢=0;齢<力.Length;齢++){力[齢]=全国[Math.Min(齢,全国.Length-1)];}
         var 市=File.ReadLines(統計の置き場.市の表(根,$"死亡率_{年}.csv")).Select(static 行=>行.Split(',')).Where(行=>行[0]==名).ToArray();
         for(var 番=0;番<市.Length;番++){
             var 始め=下限(市[番]);
@@ -153,7 +153,7 @@ internal sealed class 動態の率 {
     }
 
     private static void 掛ける(Span<double>値,double 倍){
-        foreach(ref var 一つ in 値){ 一つ*=倍; }
+        foreach(ref var 一つ in 値){一つ*=倍;}
     }
 
     internal static double 平均余命(ReadOnlySpan<double>死力,int 年齢,double 倍=1){

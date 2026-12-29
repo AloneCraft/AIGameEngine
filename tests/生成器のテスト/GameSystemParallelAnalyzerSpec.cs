@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>並列にしてよいシステムだけが並列のループになり、ほかは理由が出るか。</summary>
-public sealed class GameSystemParallelAnalyzerSpec {
+public sealed class GameSystemParallelAnalyzerSpec{
     private const string Shared="""
         using System;
         using System.Collections.Generic;
@@ -159,7 +159,7 @@ public sealed class GameSystemParallelAnalyzerSpec {
 
     internal static readonly Lazy<MetadataReference[]>References=new(static ()=>[
         ..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is { }Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "World" or "Engine" or "Numerics" or "Execution" or "Entities"))
+            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is {}Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "World" or "Engine" or "Numerics" or "Execution" or "Entities"))
             .Select(static Path=>MetadataReference.CreateFromFile(Path)),
     ]);
 }

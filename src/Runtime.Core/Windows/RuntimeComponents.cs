@@ -12,13 +12,12 @@ namespace AIGameEngine.Runtime.Windows;
 /// プロセスのウィンドウに関するアセット作成設定。ランタイムウィンドウはEngineHostが所有する。
 /// </summary>
 [SceneComponentIcon("Assets/Editor/ComponentIcons/AppHost.svg")]
-public struct AppHost {
+public struct AppHost{
     public string Title;
     public int Width;
     public int Height;
     /// <summary>trueなら、ウィンドウがマウスを捕捉して視点入力に使う(ADR-0077)。自動実行(automation)では捕捉しない。</summary>
     public bool CaptureMouse;
-
 
     /// <summary>パレットから追加した直後でも開けるウィンドウになるための既定値。</summary>
     public AppHost(){
@@ -39,7 +38,7 @@ public struct AppHost {
 /// </para>
 /// </summary>
 [SceneComponentIcon("Assets/Editor/ComponentIcons/Level.svg")]
-public struct Level {
+public struct Level{
     /// <summary>シェーダーのパス。ゲームのディレクトリ(<see cref="ContentRoot"/>)からの相対。</summary>
     public string ShaderArtifactPath;
 }
@@ -47,7 +46,7 @@ public struct Level {
 /// <summary>SkyLightをStageRendererの単純な環境光へ写像した宣言Component。</summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,0)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/AmbientLight.svg")]
-public struct AmbientLight {
+public struct AmbientLight{
     public float ColorR;
     public float ColorG;
     public float ColorB;
@@ -68,7 +67,7 @@ public struct AmbientLight {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Camera,1)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/Camera.svg")]
-public struct RadialObserver {
+public struct RadialObserver{
     public bool Enabled;
     /// <summary>サーフェス幅に対する割合で表すインセットの左端。</summary>
     public float ViewportX;
@@ -98,7 +97,7 @@ public struct RadialObserver {
 /// <summary>UEのExponentialHeightFogから取り込む単純な指数高さFog。</summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,1)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/HeightFog.svg")]
-public struct HeightFog {
+public struct HeightFog{
     public float Density;
     public float HeightFalloff;
     public float ColorR;
@@ -122,7 +121,7 @@ public struct HeightFog {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Audio,0)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/AudioListener.svg")]
-public struct AudioListener {
+public struct AudioListener{
 }
 
 /// <summary>
@@ -132,7 +131,7 @@ public struct AudioListener {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Audio,10)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/AudioSource.svg")]
-public struct AudioSource {
+public struct AudioSource{
     /// <summary>鳴らす音の道（<c>Assets/Sounds/Wind.wav</c>）。</summary>
     public string Sound="";
     public float Volume;
@@ -163,7 +162,7 @@ public struct AudioSource {
 /// ワールド行列へ変換して書き込む。
 /// </summary>
 
-public struct Renderable:IRuntimeComponent {
+public struct Renderable:IRuntimeComponent{
     /// <summary>このEntityの変換を書き込む先のStageRendererオブジェクト。</summary>
     public int ObjectIndex;
     public Matrix4x4 MeshLocalTransform;
@@ -181,7 +180,7 @@ public struct Renderable:IRuntimeComponent {
     public bool EmissiveApplied;
 }
 
-public struct LightShadowRuntime:IRuntimeComponent<LightShadow> {
+public struct LightShadowRuntime:IRuntimeComponent<LightShadow>{
     public string?InvalidProperty;
 }
 
@@ -189,7 +188,7 @@ public struct LightShadowRuntime:IRuntimeComponent<LightShadow> {
 /// ランタイム専用の発光メッシュバインディング。見た目を決める発光は引き続きソースマテリアルが担う。
 /// この状態はTransformが変わるたびに、カメラ相対の直接光パッチを再構築する。
 /// </summary>
-public struct EmissiveMeshLighting:IRuntimeComponent {
+public struct EmissiveMeshLighting:IRuntimeComponent{
     public StageMeshCreateInfo Mesh;
     public Vector3 EmissiveNits;
     /// <summary>発光テクスチャの線形輝度の平均。対応テクスチャが完全な黒なら0。</summary>
@@ -215,11 +214,11 @@ public struct EmissiveMeshLighting:IRuntimeComponent {
 }
 
 /// <summary>AppHostに対応するランタイムマーカー。ウィンドウや入力サーバーは所有しない。</summary>
-public struct AppHostRuntime:IRuntimeComponent<AppHost> {
+public struct AppHostRuntime:IRuntimeComponent<AppHost>{
 }
 
 /// <summary>観測可能なレベル診断情報。レンダラーとカメラの状態はEngineHostが所有する。</summary>
-public struct LevelRuntime:IRuntimeComponent<Level> {
+public struct LevelRuntime:IRuntimeComponent<Level>{
     /// <summary>最後に解決したアクティブカメラ階層の状態。</summary>
     public FixedTransformResolveStatus LastCameraWorldResolveStatus;
     /// <summary>最後に解決したアクティブカメラの固定小数点からfloatへの基底変換状態。</summary>
@@ -235,7 +234,7 @@ public struct LevelRuntime:IRuntimeComponent<Level> {
 }
 
 /// <summary>DirectionalLightSyncが毎フレーム書き込む先。LevelLoadがレンダラー生成時に埋める。</summary>
-public struct DirectionalLightRuntime:IRuntimeComponent<DirectionalLight> {
+public struct DirectionalLightRuntime:IRuntimeComponent<DirectionalLight>{
     public string?InvalidProperty;
     public Vector3 LastWorldForward;
     public bool HasLastWorldForward;
@@ -244,7 +243,7 @@ public struct DirectionalLightRuntime:IRuntimeComponent<DirectionalLight> {
 }
 
 /// <summary>PointLightSyncが毎フレーム書き込む先。</summary>
-public struct PointLightRuntime:IRuntimeComponent<PointLight> {
+public struct PointLightRuntime:IRuntimeComponent<PointLight>{
     public string?InvalidProperty;
     public Vector3 LastCameraRelativePosition;
     public bool HasLastCameraRelativePosition;
@@ -253,7 +252,7 @@ public struct PointLightRuntime:IRuntimeComponent<PointLight> {
 }
 
 /// <summary>SpotLightSyncが毎フレーム書き込む先。</summary>
-public struct SpotLightRuntime:IRuntimeComponent<SpotLight> {
+public struct SpotLightRuntime:IRuntimeComponent<SpotLight>{
     public string?InvalidProperty;
     public Vector3 LastCameraRelativePosition;
     public Vector3 LastWorldForward;
@@ -264,7 +263,7 @@ public struct SpotLightRuntime:IRuntimeComponent<SpotLight> {
 }
 
 /// <summary>AreaLightSyncが毎フレーム書き込む先。</summary>
-public struct RectAreaLightRuntime:IRuntimeComponent<RectAreaLight> {
+public struct RectAreaLightRuntime:IRuntimeComponent<RectAreaLight>{
     public string?InvalidProperty;
     public Vector3 LastCameraRelativePosition;
     public Vector3 LastWorldForward;

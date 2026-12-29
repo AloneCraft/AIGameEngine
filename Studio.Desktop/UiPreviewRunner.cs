@@ -9,7 +9,7 @@ internal sealed record UiPreviewPart(string Kind,string Name,Rect Bounds);
 /// <param name="Picture">撮れなければ空。</param>
 /// <param name="Frames">再生用の連続した絵。時刻の順。再生でなければ空。</param>
 internal sealed record UiPreviewShot(string Picture,IReadOnlyList<UiPreviewPart>Parts,IReadOnlyList<string>Messages){
-    internal IReadOnlyList<string>Frames { get;init; }=[];
+    internal IReadOnlyList<string>Frames{get;init;}=[];
 }
 /// <summary>映し方。</summary>
 /// <param name="State">選んでいる部品の状態。空ならふだん。</param>
@@ -54,7 +54,7 @@ internal static class UiPreviewRunner{
             Capture=Path.Combine(Folder,Name+"-{frame}.png");
             Values["CGE_AUTOMATION_CAPTURE_EVERY"]=Every.ToString(CultureInfo.InvariantCulture);
             Values["UI_PREVIEW_PLAY"]=View.Play.ToString(CultureInfo.InvariantCulture);
-        }else if(View.Time is { } Time){
+        }else if(View.Time is {} Time){
             Values["UI_PREVIEW_TIME"]=Time.ToString(CultureInfo.InvariantCulture);
         }
         Values["CGE_AUTOMATION_FRAMES"]=Frames.ToString(CultureInfo.InvariantCulture);

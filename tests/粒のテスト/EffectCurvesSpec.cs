@@ -6,7 +6,7 @@ using AIGameEngine.Kernels;
 namespace AIGameEngine.Effects.Tests;
 
 /// <summary>寿命の間に変わる値。CPU の答え、GPU の答え、点を変えたときの動きを調べる。</summary>
-public sealed class EffectCurvesSpec {
+public sealed class EffectCurvesSpec{
     public static TheoryData<KernelLanguage>Languages=>EffectScheduleSpec.Languages;
     private static EffectWork Only(List<EffectWork>Works)=>Assert.Single(Works,static Work=>Work.Program.Name.EndsWith(".Flare",StringComparison.Ordinal));
 
@@ -19,7 +19,7 @@ public sealed class EffectCurvesSpec {
         }
         {
             //点の間は直線で結び、外では端の値になる
-            var Value=new OverLife{ Keys="0.25 1, 0.75 3" };
+            var Value=new OverLife{Keys="0.25 1, 0.75 3"};
             Assert.Equal(1f,Value.At(-1f));
             Assert.Equal(1f,Value.At(0.1f));
             Assert.Equal(2f,Value.At(0.5f),5);
@@ -28,7 +28,7 @@ public sealed class EffectCurvesSpec {
         }
         {
             //粒ごとの乱数で、2 つの曲線の間のどこかになる
-            var Value=new OverLife{ Keys="0 0, 1 2",High="0 10, 1 4" };
+            var Value=new OverLife{Keys="0 0, 1 2",High="0 10, 1 4"};
             Assert.Equal(1f,Value.At(0.5f,0f),5);
             Assert.Equal(7f,Value.At(0.5f,1f),5);
             Assert.Equal(2.5f,Value.At(0.5f,0.25f),5);
@@ -36,13 +36,13 @@ public sealed class EffectCurvesSpec {
         }
         {
             //同じ時刻に点を 2 つ書くと、段になる
-            var Value=new OverLife{ Keys="0 1, 0.5 1, 0.5 5, 1 5" };
+            var Value=new OverLife{Keys="0 1, 0.5 1, 0.5 5, 1 5"};
             Assert.Equal(1f,Value.At(0.484f));
             Assert.Equal(5f,Value.At(0.5f));
         }
         {
             //色は、数 3 つを一緒に変える
-            var Value=new OverLife3{ Keys="0 1 0 8, 1 0 4 8" };
+            var Value=new OverLife3{Keys="0 1 0 8, 1 0 4 8"};
             Assert.Equal(new Vector3(0.75f,1f,8f),Value.At(0.25f));
             OverLife3 Constant=new Vector3(1f,2f,3f);
             Assert.Equal(new Vector3(1f,2f,3f),Constant.At(0.3f));
@@ -64,7 +64,7 @@ public sealed class EffectCurvesSpec {
     [InlineData("0 1, 1 NaN","'NaN' is not a number")]
     public void At_ReportsMistakes(string Keys,string Reason){
         //読めない曲線は、どこが悪いかを伝える
-        var Error=Assert.Throws<FormatException>(()=>new OverLife{ Keys=Keys }.At(0f));
+        var Error=Assert.Throws<FormatException>(()=>new OverLife{Keys=Keys}.At(0f));
         Assert.Contains(Reason,Error.Message);
         Assert.Contains(Keys,Error.Message);
     }
@@ -83,10 +83,10 @@ public sealed class EffectCurvesSpec {
         Assert.Equal([Wanted],Result.Problems.Distinct());
     }
 
-    private static readonly OverLife Wave=new(){ Keys="0 0, 0.1 4, 0.35 1, 0.6 3, 1 0",High="0 8, 1 2" };
+    private static readonly OverLife Wave=new(){Keys="0 0, 0.1 4, 0.35 1, 0.6 3, 1 0",High="0 8, 1 2"};
     private static Flare Create()=>new(){
-        Seed=21u,Size=new(){ Keys="0 0.01, 0.3 0.2, 1 0" },Color=new(){ Keys="0 1 0.5 0.1, 0.5 0.2 0.9 0.3, 1 0 0 0" },
-        Heat=new(){ IsHot=true,Push=Wave,Scale=0.5f }
+        Seed=21u,Size=new(){Keys="0 0.01, 0.3 0.2, 1 0"},Color=new(){Keys="0 1 0.5 0.1, 0.5 0.2 0.9 0.3, 1 0 0 0"},
+        Heat=new(){IsHot=true,Push=Wave,Scale=0.5f}
     };
     private static void AssertSame(CpuFlare Cpu,Particle[]Found,int Owner){
         var Wanted=Cpu.Alive.OrderBy(static Item=>Item.Serial).ToArray();
@@ -94,7 +94,7 @@ public sealed class EffectCurvesSpec {
         Assert.Equal(Wanted.Select(static Item=>Item.Serial),Mine.Select(static Item=>Item.Serial));
         for(var Index=0;Index<Wanted.Length;Index++){
             var Values=MemoryMarshal.Cast<Flare.Spark,float>(MemoryMarshal.CreateReadOnlySpan(ref Wanted[Index].Value,1));
-            for(var Word=0;Word<Values.Length;Word++){ Assert.True(MathF.Abs(Values[Word]-Mine[Index].Float(Word))<=0.001f*MathF.Max(1f,MathF.Abs(Values[Word])),$"粒 {Wanted[Index].Serial} の語 {Word}: CPU は {Values[Word]}、GPU は {Mine[Index].Float(Word)}"); }
+            for(var Word=0;Word<Values.Length;Word++){Assert.True(MathF.Abs(Values[Word]-Mine[Index].Float(Word))<=0.001f*MathF.Max(1f,MathF.Abs(Values[Word])),$"粒 {Wanted[Index].Serial} の語 {Word}: CPU は {Values[Word]}、GPU は {Mine[Index].Float(Word)}");}
         }
     }
 
@@ -104,18 +104,18 @@ public sealed class EffectCurvesSpec {
             var Stage=new Stage();
             var Flare=Create();
             var Entity=Stage.Add(new Transform(),Flare);
-            var Cpu=new CpuFlare{ Seed=21u,Effect=Flare };
+            var Cpu=new CpuFlare{Seed=21u,Effect=Flare};
             using var Gpu=EffectGpu.Start(FlareEffect.Program,Language);
             for(var Tick=0;Tick<60;Tick++){
                 if(Tick==30){
-                    Flare.Heat=new(){ IsHot=false,Push=new(){ Keys="0 7, 0.05 1, 0.1 6, 0.15 2, 0.2 5, 0.3 5, 0.4 0, 0.9 9, 1 3" },Scale=1f };
+                    Flare.Heat=new(){IsHot=false,Push=new(){Keys="0 7, 0.05 1, 0.1 6, 0.15 2, 0.2 5, 0.3 5, 0.4 0, 0.9 9, 1 3"},Scale=1f};
                     Flare.Color=new Vector3(0.25f,0.5f,0.75f);
                     Assert.True(Stage.World.TrySetComponent(Entity,Flare));
                     Cpu.Effect=Flare;
                 }
                 Gpu.Advance(Only(Stage.Frame()));
                 Cpu.Advance();
-                if(Tick is 29 or 31 or 59){ AssertSame(Cpu,Gpu.Particles(),0); }
+                if(Tick is 29 or 31 or 59){AssertSame(Cpu,Gpu.Particles(),0);}
             }
             Assert.InRange(Cpu.Alive.Count,80,250);
             Assert.True(Cpu.Alive.Select(static Item=>Item.Value.Push).Distinct().Count()>50);
@@ -126,7 +126,7 @@ public sealed class EffectCurvesSpec {
             var Flare=Create();
             var Entity=Stage.Add(new Transform(),Flare);
             using var Gpu=EffectGpu.Start(FlareEffect.Program,Language);
-            for(var Tick=0;Tick<20;Tick++){ Gpu.Advance(Only(Stage.Frame())); }
+            for(var Tick=0;Tick<20;Tick++){Gpu.Advance(Only(Stage.Frame()));}
             void Check(OverLife Size){
                 var Work=Only(Stage.Frame(120));
                 Assert.Empty(Work.Ticks);
@@ -134,17 +134,17 @@ public sealed class EffectCurvesSpec {
                 // 描く値は、最後の 2 刻みの真ん中の歳で決まる。
                 var Wanted=Gpu.Particles().Select(static Item=>MemoryMarshal.Cast<uint,Flare.Spark>(Item.Words)[0]).Select(Item=>{
                     var Age=Item.Age;
-                    if(Age>0f){ Age-=0.5f/60f; }
+                    if(Age>0f){Age-=0.5f/60f;}
                     return Size.At(Age/Item.Life,Item.Spread);
                 }).Order().ToArray();
                 var Found=Gpu.Draw(Work).Select(static Item=>Item.Value.Size).Order().ToArray();
                 Assert.InRange(Wanted.Length,50,150);
                 Assert.Equal(Wanted.Length,Found.Length);
-                for(var Index=0;Index<Wanted.Length;Index++){ Assert.InRange(Found[Index],Wanted[Index]-0.0005f,Wanted[Index]+0.0005f); }
+                for(var Index=0;Index<Wanted.Length;Index++){Assert.InRange(Found[Index],Wanted[Index]-0.0005f,Wanted[Index]+0.0005f);}
             }
             Check(Flare.Size);
             Gpu.Advance(Only(Stage.Frame(120)));
-            Flare.Size=new(){ Keys="0 3, 0.5 1, 1 2",High="0 9, 1 4" };
+            Flare.Size=new(){Keys="0 3, 0.5 1, 1 2",High="0 9, 1 4"};
             Assert.True(Stage.World.TrySetComponent(Entity,Flare));
             Check(Flare.Size);
         }
@@ -155,19 +155,19 @@ public sealed class EffectCurvesSpec {
             for(var Index=0;Index<Alone.Length;Index++){
                 var Flare=Create();
                 Flare.Seed=1u+(uint)Index;
-                Flare.Heat.Push=new(){ Keys=$"0 {Index}, 1 {Index*3}" };
+                Flare.Heat.Push=new(){Keys=$"0 {Index}, 1 {Index*3}"};
                 Stage.Add(new Transform(),Flare);
-                Alone[Index]=new(){ Seed=Flare.Seed,Effect=Flare };
+                Alone[Index]=new(){Seed=Flare.Seed,Effect=Flare};
             }
             using var Gpu=EffectGpu.Start(FlareEffect.Program,Language);
             EffectWork Work=null!;
             for(var Tick=0;Tick<15;Tick++){
                 Work=Only(Stage.Frame());
                 Gpu.Advance(Work);
-                foreach(var One in Alone){ One.Advance(); }
+                foreach(var One in Alone){One.Advance();}
             }
             var Found=Gpu.Particles();
-            for(var Row=0;Row<Alone.Length;Row++){ AssertSame(Alone.Single(One=>One.Seed==Work.Rows[Row*Work.Program.RowWords+1]),Found,Row); }
+            for(var Row=0;Row<Alone.Length;Row++){AssertSame(Alone.Single(One=>One.Seed==Work.Rows[Row*Work.Program.RowWords+1]),Found,Row);}
         }
     }
 
@@ -175,7 +175,7 @@ public sealed class EffectCurvesSpec {
         //同じ曲線は、置いた物がいくつあっても、GPU へ 1 度だけ送る
         static int Words(int Count){
             var Stage=new Stage();
-            for(var Index=0;Index<Count;Index++){ Stage.Add(new Transform(),Create()); }
+            for(var Index=0;Index<Count;Index++){Stage.Add(new Transform(),Create());}
             var Work=Only(Stage.Frame());
             var Tick=Assert.Single(Work.Ticks);
             Assert.Equal(Work.Rows.Length-Work.RowCount*Work.Program.RowWords,Tick.Given.Length-Tick.TablesAt);
@@ -186,8 +186,8 @@ public sealed class EffectCurvesSpec {
     }
 }
 
-internal sealed class CpuFlare:CpuParticles<Flare.Spark> {
-    internal required Flare Effect { get; set; }
+internal sealed class CpuFlare:CpuParticles<Flare.Spark>{
+    internal required Flare Effect{get;set;}
     private float Owed;
     protected override ref float AgeOf(ref Flare.Spark Value)=>ref Value.Age;
     protected override float LifeOf(in Flare.Spark Value)=>Value.Life;
@@ -199,12 +199,12 @@ internal sealed class CpuFlare:CpuParticles<Flare.Spark> {
         this.Add(Whole,(ref Flare.Spark Value,ref EffectRandom Random,uint _)=>Flare.Born(ref Value,this.Frame,ref Random));
     }
 }
-internal sealed partial class Stage {
+internal sealed partial class Stage{
     internal Entity Add(in Transform Transform,in Flare Flare)=>this.World.Create(Transform,Flare);
 }
 /// <summary>置ける組を、生成器に知らせる。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct FlareSpawner:ISystem {
-    public void Update(in Flare Flare){ }
-    public void Spawn(ref Transform Transform,ref Flare Flare){ }
+internal struct FlareSpawner:ISystem{
+    public void Update(in Flare Flare){}
+    public void Spawn(ref Transform Transform,ref Flare Flare){}
 }

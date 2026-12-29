@@ -14,7 +14,7 @@ internal readonly struct ExternalEcsDiscovery(
     ImmutableArray<SceneRuntimeComponentPair>RuntimeComponentPairs,
     ImmutableArray<string>RegisteredComponents,
     ImmutableArray<string>BehaviorActions,
-    ImmutableArray<EffectSystemEmitter.Output>Effects):IEquatable<ExternalEcsDiscovery> {
+    ImmutableArray<EffectSystemEmitter.Output>Effects):IEquatable<ExternalEcsDiscovery>{
     internal readonly ImmutableArray<GameSystemResult>Systems=Systems;
     internal readonly ImmutableArray<SceneRuntimeComponentPair>RuntimeComponentPairs=RuntimeComponentPairs;
     internal readonly ImmutableArray<string>RegisteredComponents=RegisteredComponents;
@@ -82,7 +82,7 @@ internal readonly struct ExternalEcsDiscovery(
     }
 }
 
-internal static class ExternalSystemCollector {
+internal static class ExternalSystemCollector{
     internal const string SystemAssemblyAttributeMetadataName="AIGameEngine.Contracts.EcsSystemAssemblyAttribute";
     internal const string RegisteredComponentAttributeMetadataName="AIGameEngine.Contracts.EcsRegisteredComponentAttribute";
 
@@ -192,7 +192,7 @@ internal static class ExternalSystemCollector {
                     BehaviorActions.Add(BehaviorGraphSymbols.Name(Type));
                 }
                 if(EffectAttribute is not null&&HasAttribute(Type,EffectAttribute)){
-                    if(EffectSystemEmitter.TransformSymbol(Compilation,Type,null,Cancellation) is { } Output){
+                    if(EffectSystemEmitter.TransformSymbol(Compilation,Type,null,Cancellation) is {} Output){
                         Effects.Add(Output);
                     }
                 }

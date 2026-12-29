@@ -373,7 +373,7 @@ internal static class GravitySourceProbe{
     private static void Sources(DeterministicPhysicsWorld World,GravityMethod Method,params (GravitySource Source,Logical.Vector3 Position,LogicalQuaternion Rotation)[] Placed){
         World.Gravity.Begin(Method);
         for(var Index=0;Index<Placed.Length;Index++){
-            if(World.Gravity.Add((ulong)Index+1,Placed[Index].Source,Placed[Index].Position,Placed[Index].Rotation) is { } Fault){throw new InvalidOperationException("源を置けません: "+Fault);}
+            if(World.Gravity.Add((ulong)Index+1,Placed[Index].Source,Placed[Index].Position,Placed[Index].Rotation) is {} Fault){throw new InvalidOperationException("源を置けません: "+Fault);}
         }
     }
 

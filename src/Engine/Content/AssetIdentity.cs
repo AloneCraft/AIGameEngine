@@ -5,7 +5,7 @@ using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Content;
 
-public readonly record struct AssetUri(AssetKey Key) {
+public readonly record struct AssetUri(AssetKey Key){
     public const string Scheme="asset://";
     public bool IsValid=>this.Key.IsValid;
 
@@ -39,13 +39,13 @@ public readonly record struct AssetUri(AssetKey Key) {
     }
 
     public static AssetUri Parse(string Value){
-        if(!TryParse(Value,out var Uri,out var Error)){ throw new FormatException(Error); }
+        if(!TryParse(Value,out var Uri,out var Error)){throw new FormatException(Error);}
         return Uri;
     }
     public override string ToString()=>Scheme+this.Key;
 }
 
-public enum AssetMetadataErrorCode {
+public enum AssetMetadataErrorCode{
     None,
     InvalidJson,
     DuplicateField,
@@ -56,12 +56,12 @@ public enum AssetMetadataErrorCode {
     InvalidValue,
 }
 
-public readonly record struct AssetMetadataError(AssetMetadataErrorCode Code,string Field,string Message) {
+public readonly record struct AssetMetadataError(AssetMetadataErrorCode Code,string Field,string Message){
     public static AssetMetadataError None=>new(AssetMetadataErrorCode.None,string.Empty,string.Empty);
 }
 
 /// <summary>正本アセットの隣に保存する、正規形式のUTF-8メタデータ。</summary>
-public sealed class AssetMetadata {
+public sealed class AssetMetadata{
     public const int CurrentSchemaVersion=1;
     /// <summary>glTF モデルの廃止したインポーター名（M0114 以前）。明示の「Convert legacy metadata」だけが現行の <c>cge.gltf</c> へ書き換える。</summary>
     public const string RetiredGltfImporter="SharpGLTF";
@@ -86,14 +86,14 @@ public sealed class AssetMetadata {
     public static AssetMetadata Create(
         AssetId AssetId,string SourceUri,string Importer,
         IEnumerable<KeyValuePair<string,string>>?Options=null){
-        if(!AssetId.IsValid){ throw new ArgumentException("A valid AssetId is required.",nameof(AssetId)); }
+        if(!AssetId.IsValid){throw new ArgumentException("A valid AssetId is required.",nameof(AssetId));}
         string CanonicalSource=NormalizeSourceUri(SourceUri);
         string CanonicalImporter=NormalizeRequiredText(Importer,nameof(Importer));
         var Builder=ImmutableSortedDictionary.CreateBuilder<string,string>(StringComparer.Ordinal);
         if(Options is not null){
             foreach(var Pair in Options){
                 string Key=NormalizeRequiredText(Pair.Key,nameof(Options));
-                if(Builder.ContainsKey(Key)){ throw new ArgumentException($"Duplicate metadata option '{Key}'.",nameof(Options)); }
+                if(Builder.ContainsKey(Key)){throw new ArgumentException($"Duplicate metadata option '{Key}'.",nameof(Options));}
                 Builder.Add(Key,Pair.Value??string.Empty);
             }
         }
@@ -102,7 +102,7 @@ public sealed class AssetMetadata {
 
     public byte[] ToCanonicalUtf8(){
         using var Stream=new MemoryStream();
-        using(var Writer=new Utf8JsonWriter(Stream,new JsonWriterOptions {Indented=false})){
+        using(var Writer=new Utf8JsonWriter(Stream,new JsonWriterOptions{Indented=false})){
             Writer.WriteStartObject();
             Writer.WriteNumber("schemaVersion",CurrentSchemaVersion);
             Writer.WriteString("assetId",this.AssetId.ToString());
@@ -110,7 +110,7 @@ public sealed class AssetMetadata {
             Writer.WriteString("importer",this.Importer);
             Writer.WritePropertyName("options");
             Writer.WriteStartObject();
-            foreach(var Pair in this.OptionsValue){ Writer.WriteString(Pair.Key,Pair.Value); }
+            foreach(var Pair in this.OptionsValue){Writer.WriteString(Pair.Key,Pair.Value);}
             Writer.WriteEndObject();
             Writer.WriteEndObject();
         }
@@ -121,9 +121,9 @@ public sealed class AssetMetadata {
         byte[]Utf8,out AssetMetadata?Metadata,out AssetMetadataError Error){
         Metadata=null;
         Error=AssetMetadataError.None;
-        if(Utf8 is null){ Error=CreateError(AssetMetadataErrorCode.InvalidJson,string.Empty,"Metadata bytes are required.");return false; }
-        try {
-            using JsonDocument Document=JsonDocument.Parse(Utf8,new JsonDocumentOptions {
+        if(Utf8 is null){Error=CreateError(AssetMetadataErrorCode.InvalidJson,string.Empty,"Metadata bytes are required.");return false;}
+        try{
+            using JsonDocument Document=JsonDocument.Parse(Utf8,new JsonDocumentOptions{
                 AllowTrailingCommas=false,
                 CommentHandling=JsonCommentHandling.Disallow,
                 MaxDepth=16,
@@ -159,15 +159,15 @@ public sealed class AssetMetadata {
                         }
                         break;
                     case "sourceUri":
-                        if(Property.Value.ValueKind!=JsonValueKind.String){ Error=CreateError(AssetMetadataErrorCode.InvalidValue,Property.Name,"sourceUri must be a string.");return false; }
+                        if(Property.Value.ValueKind!=JsonValueKind.String){Error=CreateError(AssetMetadataErrorCode.InvalidValue,Property.Name,"sourceUri must be a string.");return false;}
                         Source=Property.Value.GetString();
                         break;
                     case "importer":
-                        if(Property.Value.ValueKind!=JsonValueKind.String){ Error=CreateError(AssetMetadataErrorCode.InvalidValue,Property.Name,"importer must be a string.");return false; }
+                        if(Property.Value.ValueKind!=JsonValueKind.String){Error=CreateError(AssetMetadataErrorCode.InvalidValue,Property.Name,"importer must be a string.");return false;}
                         Importer=Property.Value.GetString();
                         break;
                     case "options":
-                        if(!TryReadOptions(Property.Value,Options,out Error)){ return false; }
+                        if(!TryReadOptions(Property.Value,Options,out Error)){return false;}
                         break;
                     default:
                         Error=CreateError(AssetMetadataErrorCode.UnknownField,Property.Name,"Metadata contains an unknown field.");
@@ -182,7 +182,7 @@ public sealed class AssetMetadata {
                 Error=CreateError(AssetMetadataErrorCode.UnsupportedSchema,"schemaVersion",$"Unsupported metadata schema {Schema}.");
                 return false;
             }
-            try {
+            try{
                 Metadata=Create(Asset,Source,Importer,Options);
                 if(!Utf8.AsSpan().SequenceEqual(Metadata.ToCanonicalUtf8())){
                     Metadata=null;
@@ -229,11 +229,11 @@ public sealed class AssetMetadata {
 
     private static string NormalizeSourceUri(string Value){
         string Result=NormalizeRequiredText(Value,nameof(Value)).Replace('\\','/');
-        if(Result.Contains('\r')||Result.Contains('\n')){ throw new ArgumentException("Source URI cannot contain a line break.",nameof(Value)); }
+        if(Result.Contains('\r')||Result.Contains('\n')){throw new ArgumentException("Source URI cannot contain a line break.",nameof(Value));}
         return Result;
     }
     private static string NormalizeRequiredText(string Value,string ParameterName){
-        if(string.IsNullOrWhiteSpace(Value)){ throw new ArgumentException("A non-empty value is required.",ParameterName); }
+        if(string.IsNullOrWhiteSpace(Value)){throw new ArgumentException("A non-empty value is required.",ParameterName);}
         return Value.Trim();
     }
     private static AssetMetadataError CreateError(AssetMetadataErrorCode Code,string Field,string Message)=>new(Code,Field,Message);

@@ -3,7 +3,7 @@ using AIGameEngine.Runtime.Physics;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class LargeTriangleSpec {
+public sealed class LargeTriangleSpec{
     [Fact]
     public void ShapesRestOnTheSurfaceOfHugeTriangles(){
         var Tolerance=LogicalScalar.FromRatio(1,100);
@@ -14,9 +14,9 @@ public sealed class LargeTriangleSpec {
                 var World=new DeterministicPhysicsWorld(1);
                 var Edge=LogicalScalar.FromInt64(Size/2);
                 World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh("g",[new(-Edge,0,-Edge),new(-Edge,0,Edge),new(Edge,0,-Edge),new(Edge,0,Edge)],[0,1,2,2,1,3]));
-                World.Upsert(new(new Entity(1,1),1,new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset="g" },null,default,LogicalQuaternion.Identity,default));
-                World.Upsert(new(new Entity(2,1),2,new Collider { Shape=Shape },new RigidBody { Mass=1,GravityFactor=1 },new(3,2,1),LogicalQuaternion.Identity,default));
-                for(var Tick=1UL;Tick<=120;Tick++){ World.Step(Tick); }
+                World.Upsert(new(new Entity(1,1),1,new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset="g"},null,default,LogicalQuaternion.Identity,default));
+                World.Upsert(new(new Entity(2,1),2,new Collider{Shape=Shape},new RigidBody{Mass=1,GravityFactor=1},new(3,2,1),LogicalQuaternion.Identity,default));
+                for(var Tick=1UL;Tick<=120;Tick++){World.Step(Tick);}
                 Assert.True(World.TryGetBodyState(new Entity(2,1),out var State));
                 var Error=State.Position.U-Rest;
                 Assert.True(Error<Tolerance&&Error>-Tolerance,$"{Shape} {Size}: {State.Position.U}");
@@ -35,7 +35,7 @@ public sealed class LargeTriangleSpec {
                 List<Logical.Vector3>Vertices=[];
                 List<int>Indices=[];
                 for(var R=0;R<=4;R++){
-                    for(var F=0;F<=4;F++){ Vertices.Add(new((R-2)*Edge,R==2&&F==2?0:Random.Next(0,2)/LogicalScalar.FromInt64(4),(F-2)*Edge)); }
+                    for(var F=0;F<=4;F++){Vertices.Add(new((R-2)*Edge,R==2&&F==2?0:Random.Next(0,2)/LogicalScalar.FromInt64(4),(F-2)*Edge));}
                 }
                 for(var R=0;R<4;R++){
                     for(var F=0;F<4;F++){
@@ -44,13 +44,13 @@ public sealed class LargeTriangleSpec {
                     }
                 }
                 World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh("g",Vertices,Indices));
-                World.Upsert(new(new Entity(1,1),1,new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset="g" },null,default,LogicalQuaternion.Identity,default));
+                World.Upsert(new(new Entity(1,1),1,new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset="g"},null,default,LogicalQuaternion.Identity,default));
                 for(var Id=2;Id<8;Id++){
-                    var Shape=(Id%3) switch { 0=>ColliderShape.Sphere,1=>ColliderShape.Capsule,_=>ColliderShape.Box };
-                    World.Upsert(new(new Entity(Id,1),(ulong)Id,new Collider { Shape=Shape },new RigidBody { Mass=1,GravityFactor=1,Ccd=(PhysicsCcdMode)Random.Next(3) },
-                        new(Random.Next(-5,6),Random.Next(1,4),Random.Next(-5,6)),LogicalQuaternion.Identity,new PhysicsVelocity { Linear=new(Random.Next(-3,4),-Random.Next(0,30),Random.Next(-3,4)) }));
+                    var Shape=(Id%3) switch{0=>ColliderShape.Sphere,1=>ColliderShape.Capsule,_=>ColliderShape.Box};
+                    World.Upsert(new(new Entity(Id,1),(ulong)Id,new Collider{Shape=Shape},new RigidBody{Mass=1,GravityFactor=1,Ccd=(PhysicsCcdMode)Random.Next(3)},
+                        new(Random.Next(-5,6),Random.Next(1,4),Random.Next(-5,6)),LogicalQuaternion.Identity,new PhysicsVelocity{Linear=new(Random.Next(-3,4),-Random.Next(0,30),Random.Next(-3,4))}));
                 }
-                for(var Tick=1UL;Tick<=40;Tick++){ World.Step(Tick); }
+                for(var Tick=1UL;Tick<=40;Tick++){World.Step(Tick);}
                 World.ReleaseWorkers();
             }
         }

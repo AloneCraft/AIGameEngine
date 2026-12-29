@@ -1,13 +1,13 @@
 namespace AIGameEngine.Runtime.Simulation;
 
-public readonly record struct SimulationDomainId(uint Value):IComparable<SimulationDomainId> {
+public readonly record struct SimulationDomainId(uint Value):IComparable<SimulationDomainId>{
     public int CompareTo(SimulationDomainId Other)=>this.Value.CompareTo(Other.Value);
 }
 
 public readonly record struct SimulationCommand<T>(
     ulong TargetTick,ulong SourceStableId,uint Sequence,T Payload);
 
-public sealed class SimulationCommandBuffer<T> {
+public sealed class SimulationCommandBuffer<T>{
     private readonly List<SimulationCommand<T>> Items=[];
     public IReadOnlyList<SimulationCommand<T>> Pending=>this.Items;
 
@@ -19,7 +19,7 @@ public sealed class SimulationCommandBuffer<T> {
         if(this.Items.Count>1){
             this.Items.Sort(static(Left,Right)=>{
                 int Result=Left.TargetTick.CompareTo(Right.TargetTick);
-                if(Result!=0){ return Result; }
+                if(Result!=0){return Result;}
                 Result=Left.SourceStableId.CompareTo(Right.SourceStableId);
                 return Result!=0?Result:Left.Sequence.CompareTo(Right.Sequence);
             });
@@ -41,14 +41,14 @@ public sealed class SimulationCommandBuffer<T> {
 public readonly record struct SimulationEvent<T>(
     ulong Tick,SimulationDomainId DomainId,ulong PairId,ushort Type,T Payload);
 
-public static class SimulationEventOrder {
+public static class SimulationEventOrder{
     public static void Sort<T>(List<SimulationEvent<T>> Events){
         ArgumentNullException.ThrowIfNull(Events);
         Events.Sort(static(Left,Right)=>{
             int Result=Left.Tick.CompareTo(Right.Tick);
-            if(Result!=0){ return Result; }
+            if(Result!=0){return Result;}
             Result=Left.DomainId.CompareTo(Right.DomainId);
-            if(Result!=0){ return Result; }
+            if(Result!=0){return Result;}
             Result=Left.PairId.CompareTo(Right.PairId);
             return Result!=0?Result:Left.Type.CompareTo(Right.Type);
         });

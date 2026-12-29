@@ -3,7 +3,7 @@ using AIGameEngine.Runtime.Physics;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class PhysicsBroadphaseSpec {
+public sealed class PhysicsBroadphaseSpec{
     [Fact]
     public void TreeStaysBalancedAndReturnsTheBruteForceMatchesInStableOrder(){
         var Tree=new DeterministicAabbTree();
@@ -28,18 +28,18 @@ public sealed class PhysicsBroadphaseSpec {
             if(Iteration%3==0){
                 Assert.Equal(BoundsById.Remove(Id),Tree.Remove(Id));
             }
-            else {
+            else{
                 var Box=At(Random.Next(-40,1064),Random.Next(-4,5),Random.Next(-4,5));
                 bool Changed=!BoundsById.TryGetValue(Id,out var Existing)||Existing!=Box;
                 Assert.Equal(Changed,Tree.Upsert(Id,Box));
                 BoundsById[Id]=Box;
             }
             VerifyQuery(Tree,BoundsById,At(Random.Next(-41,1065),Random.Next(-5,6),Random.Next(-5,6)));
-            if(Iteration%16==0){ VerifyTree(Tree,BoundsById); }
+            if(Iteration%16==0){VerifyTree(Tree,BoundsById);}
         }
         VerifyTree(Tree,BoundsById);
         VerifyQuery(Tree,BoundsById,World);
-        foreach(ulong Id in BoundsById.Keys){ Assert.True(Tree.Remove(Id)); }
+        foreach(ulong Id in BoundsById.Keys){Assert.True(Tree.Remove(Id));}
         BoundsById.Clear();
         VerifyTree(Tree,BoundsById);
         VerifyQuery(Tree,BoundsById,World);
@@ -76,7 +76,7 @@ public sealed class PhysicsBroadphaseSpec {
         Tree.CollectDebugNodes(After,int.MaxValue);
         Assert.Equal(Before.Where(static Node=>!Node.IsLeaf),After.Where(static Node=>!Node.IsLeaf));
         VerifyTree(Tree,BoundsById);
-        for(var R=0;R<=270;R+=3){ VerifyQuery(Tree,BoundsById,At(R,0,0)); }
+        for(var R=0;R<=270;R+=3){VerifyQuery(Tree,BoundsById,At(R,0,0));}
     }
 
     [Fact]
@@ -101,27 +101,27 @@ public sealed class PhysicsBroadphaseSpec {
                     var (MinF,MaxF)=Range(Random);
                     Box=new(new(MinR,MinU,MinF),new(MaxR,MaxU,MaxF));
                 }
-                if(Tree.TryMove(Id,Box)){ Assert.True(BoundsById.ContainsKey(Id)); }else{ Tree.Upsert(Id,Box); }
+                if(Tree.TryMove(Id,Box)){Assert.True(BoundsById.ContainsKey(Id));}else{Tree.Upsert(Id,Box);}
                 BoundsById[Id]=Box;
                 var (QueryMin,QueryMax)=Range(Random);
                 VerifyQuery(Tree,BoundsById,new(new(QueryMin,QueryMin,QueryMin),new(QueryMax,QueryMax,QueryMax)));
                 VerifyQuery(Tree,BoundsById,Box);
-                if(Step%20==0){ VerifyTree(Tree,BoundsById); }
+                if(Step%20==0){VerifyTree(Tree,BoundsById);}
             }
         }
 
         static LogicalScalar Nudge(LogicalScalar Min,LogicalScalar Max,Random Random,out LogicalScalar Moved){
             LogicalScalar Delta=Random.Next(-3,4);
-            if(LogicalScalar.TryAdd(Min,Delta,out var Low)&&LogicalScalar.TryAdd(Max,Delta,out Moved)){ return Low; }
+            if(LogicalScalar.TryAdd(Min,Delta,out var Low)&&LogicalScalar.TryAdd(Max,Delta,out Moved)){return Low;}
             Moved=Max;
             return Min;
         }
 
         static (LogicalScalar Min,LogicalScalar Max) Range(Random Random){
             switch(Random.Next(8)){
-                case 0: return (LogicalScalar.MinValue,LogicalScalar.MinValue+Random.Next(1,9));
-                case 1: return (LogicalScalar.MaxValue-Random.Next(1,9),LogicalScalar.MaxValue);
-                case 2: return (LogicalScalar.MinValue,LogicalScalar.MaxValue);
+                case 0:return (LogicalScalar.MinValue,LogicalScalar.MinValue+Random.Next(1,9));
+                case 1:return (LogicalScalar.MaxValue-Random.Next(1,9),LogicalScalar.MaxValue);
+                case 2:return (LogicalScalar.MinValue,LogicalScalar.MaxValue);
                 default:
                     LogicalScalar Center=Random.Next(-60,61);
                     return (Center-Random.Next(0,4),Center+Random.Next(0,4));
@@ -133,8 +133,8 @@ public sealed class PhysicsBroadphaseSpec {
     public void TeleportedLeavesDoNotKeepHugeBoxes(){
         var Tree=new DeterministicAabbTree();
         //遠くに置いてある物を呼び出す（使い回し、復活など）
-        for(ulong Id=1;Id<=256;Id++){ Tree.Upsert(Id,At((int)Id*4,-100000,0)); }
-        for(ulong Id=1;Id<=256;Id++){ Tree.Upsert(Id,At((int)Id*4,0,0)); }
+        for(ulong Id=1;Id<=256;Id++){Tree.Upsert(Id,At((int)Id*4,-100000,0));}
+        for(ulong Id=1;Id<=256;Id++){Tree.Upsert(Id,At((int)Id*4,0,0));}
         List<PhysicsDebugTreeNode>Nodes=[];
         Tree.CollectDebugNodes(Nodes,int.MaxValue);
         var Root=Nodes[0].Bounds;

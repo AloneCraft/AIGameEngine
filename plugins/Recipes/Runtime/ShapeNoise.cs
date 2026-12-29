@@ -3,7 +3,7 @@ using System.Numerics;
 namespace AIGameEngine.Recipes;
 
 /// <summary>場所から決まる、なめらかな乱れ。石の表面や、地面のうねりに使う。同じ種と場所からは、いつも同じ値になる。</summary>
-public static class ShapeNoise {
+public static class ShapeNoise{
     /// <summary>おおよそ -1 から 1 の値。1 m ごとに山と谷が入れ替わる。</summary>
     public static float At(Vector3 Place,uint Seed=0u){
         var Low=new Vector3(MathF.Floor(Place.X),MathF.Floor(Place.Y),MathF.Floor(Place.Z));

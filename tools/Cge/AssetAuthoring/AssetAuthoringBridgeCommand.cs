@@ -2,9 +2,9 @@ using AIGameEngine.Bridge.Hosting;
 namespace AIGameEngine.Import.AssetAuthoring.Cli;
 
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
-internal static class AssetAuthoringBridgeCommand {
+internal static class AssetAuthoringBridgeCommand{
     internal static async Task<int> RunAsync(string[] Arguments){
-        if(ImageModelCommands.Run(Arguments) is { }AuthoringExit){ return AuthoringExit; }
+        if(ImageModelCommands.Run(Arguments) is {}AuthoringExit){return AuthoringExit;}
 
         if(BridgeServeCommand.TryParse(Arguments,out var PipeName,out var OwnerProcessId)){
             await BridgeServerHost.RunArgumentsAsync(
@@ -22,8 +22,8 @@ internal static class AssetAuthoringBridgeCommand {
 
         (var ExitCode,var Output)=AssetAuthoringBridgeWorker.Run(Arguments[0],Arguments[1]);
         if(Output.Length>0){
-            if(ExitCode==0){ Console.WriteLine(Output); }
-            else { Console.Error.WriteLine(Output); }
+            if(ExitCode==0){Console.WriteLine(Output);}
+            else{Console.Error.WriteLine(Output);}
         }
         return ExitCode;
     }

@@ -14,7 +14,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 高さは <see cref="HeightTiles"/> のタイルの階層（<c>*.cgetiles</c>、球は正距円筒、平面は範囲がメートル）から読む。空なら平ら。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,15)]
-public struct Terrain() {
+public struct Terrain(){
     public TerrainShape Shape=TerrainShape.Planar;
     /// <summary>平面なら一辺、球なら基準の半径（メートル）。</summary>
     public float SizeMeters=1000f;
@@ -42,9 +42,9 @@ public struct Terrain() {
     public int PageTexels=64;
 }
 /// <summary>地形がうまく描けない理由。</summary>
-public enum TerrainFailure { None,InvalidSettings,NoCamera,NoTransform,HeightTilesMissing,ColorTilesMissing,NoRenderer }
+public enum TerrainFailure{None,InvalidSettings,NoCamera,NoTransform,HeightTilesMissing,ColorTilesMissing,NoRenderer}
 /// <summary><see cref="Terrain"/> の実行時の状態。</summary>
-public struct TerrainRuntime:IRuntimeComponent<Terrain> {
+public struct TerrainRuntime:IRuntimeComponent<Terrain>{
     /// <summary>このフレームに描いたマスの数。</summary>
     public int Cells;
     /// <summary>このフレームに作ったマスの数。</summary>
@@ -58,8 +58,8 @@ public struct TerrainRuntime:IRuntimeComponent<Terrain> {
 /// 地形のマスの置き場（Entity ごと）。描画サーバーのメッシュと物の組（枠）を使い回し、マスが変わったらメッシュの中身を差し替える（GPU を待たない）。
 /// </summary>
 [EngineService]
-public sealed class TerrainStreaming:IDisposable {
-    private sealed class State {
+public sealed class TerrainStreaming:IDisposable{
+    private sealed class State{
         internal TerrainSettings?Settings;
         internal string HeightTiles="";
         internal int HeightLevel;
@@ -138,7 +138,7 @@ public sealed class TerrainStreaming:IDisposable {
             }
         }
         // 形の設定が変わったら（中心だけの移動は除く）、作ったマスを全部捨てる。
-        if(State.Settings is{ }Previous&&Previous with { Origin=Centre }!=Wanted){ this.Release(State); }
+        if(State.Settings is{}Previous&&Previous with{Origin=Centre}!=Wanted){this.Release(State);}
         State.Settings=Wanted;
         this.Paint(State,Wanted,Brushes??[]);
         if(State.VirtualTexture!=Settings.VirtualTexture||State.ColorTiles!=Settings.ColorTiles||State.ColorLevel!=Settings.ColorLevel||State.PageTexels!=Settings.PageTexels){
@@ -161,20 +161,20 @@ public sealed class TerrainStreaming:IDisposable {
                 State.ColorPyramid=TilePyramid.Open(ColorPath);
             }
         }
-        if(State.Settings is{ }Current&&State.VirtualTexture){
+        if(State.Settings is{}Current&&State.VirtualTexture){
             List<ITerrainColorLayer>Layers=[];
-            if(State.ColorPyramid is{ }Colors){ Layers.Add(new TileColorLayer(Colors,State.ColorLevel)); }
+            if(State.ColorPyramid is{}Colors){Layers.Add(new TileColorLayer(Colors,State.ColorLevel));}
             Layers.Add(new SlopeColorLayer(new Vector3(0.18f,0.17f,0.16f)));
-            if(State.Brushes.Length>0){ Layers.Add(new BrushColorLayer(State.Brushes,PointScale(Current))); }
+            if(State.Brushes.Length>0){Layers.Add(new BrushColorLayer(State.Brushes,PointScale(Current)));}
             State.Pages=new TerrainVirtualTexture(Current,Shaped(State,Current),Layers,Math.Clamp(State.PageTexels,4,1024));
             State.PagesPerRow=AtlasSize/State.Pages.PageStride;
         }
         if(State.Material<0){
             if(State.VirtualTexture){
                 State.Atlas=RenderTextureResource.CreateDynamic(AtlasSize,AtlasSize,RenderTextureColorSpace.Srgb);
-                State.Material=Renderer.AddMaterial(new StageMaterialCreateInfo { BaseColorFactor=Vector4.One,RoughnessFactor=0.95f,MetallicFactor=0f,BaseColorTexture=State.Atlas });
-            } else {
-                State.Material=Renderer.AddMaterial(new StageMaterialCreateInfo { BaseColorFactor=new Vector4(0.62f,0.6f,0.57f,1f),RoughnessFactor=0.95f,MetallicFactor=0f });
+                State.Material=Renderer.AddMaterial(new StageMaterialCreateInfo{BaseColorFactor=Vector4.One,RoughnessFactor=0.95f,MetallicFactor=0f,BaseColorTexture=State.Atlas});
+            }else{
+                State.Material=Renderer.AddMaterial(new StageMaterialCreateInfo{BaseColorFactor=new Vector4(0.62f,0.6f,0.57f,1f),RoughnessFactor=0.95f,MetallicFactor=0f});
             }
             // 材質が替わったので、枠を作り直す（物の材質は後から変えられない）。
             this.ReturnSlots(State);
@@ -188,12 +188,12 @@ public sealed class TerrainStreaming:IDisposable {
         State.Stale.IntersectWith(State.Resident.Keys);
         foreach(var Cell in Cells){
             var Old=State.Resident.TryGetValue(Cell,out var Standing);
-            if(Old&&(!State.Stale.Contains(Cell)||Built>=Settings.CellsPerFrame)){ Keep.Add(Cell);continue; }
+            if(Old&&(!State.Stale.Contains(Cell)||Built>=Settings.CellsPerFrame)){Keep.Add(Cell);continue;}
             if(Built>=Settings.CellsPerFrame){
                 Pending++;
                 // 代わりに、このマスを覆う作ってあるマス（親か子）を残す。
                 foreach(var Other in State.Resident.Keys){
-                    if(Other.Key.Face==Cell.Key.Face&&(Covers(Other.Key,Cell.Key)||Covers(Cell.Key,Other.Key))){ Keep.Add(Other); }
+                    if(Other.Key.Face==Cell.Key.Face&&(Covers(Other.Key,Cell.Key)||Covers(Cell.Key,Other.Key))){Keep.Add(Other);}
                 }
                 continue;
             }
@@ -203,14 +203,14 @@ public sealed class TerrainStreaming:IDisposable {
             if(Old){
                 Slot=Standing.Slot;
                 State.Stale.Remove(Cell);
-            } else if(Reused){
+            }else if(Reused){
                 Slot=State.FreeSlots.Pop();
-            } else {
+            }else{
                 Slot=State.Slots.Count;
-                if(State.VirtualTexture&&Slot>=State.PagesPerRow*State.PagesPerRow){ Pending++;continue; }
+                if(State.VirtualTexture&&Slot>=State.PagesPerRow*State.PagesPerRow){Pending++;continue;}
             }
             var Uvs=Mesh.Uvs;
-            if(State.VirtualTexture&&State.Pages is{ }Pages&&State.Atlas is{ }Atlas){
+            if(State.VirtualTexture&&State.Pages is{}Pages&&State.Atlas is{}Atlas){
                 // ページは枠の番号の場所に置く。UV は縁の内側を指す。
                 var PageX=Slot%State.PagesPerRow*Pages.PageStride;
                 var PageY=Slot/State.PagesPerRow*Pages.PageStride;
@@ -220,13 +220,13 @@ public sealed class TerrainStreaming:IDisposable {
                     Uvs[Index]=new Vector2(PageX+TerrainVirtualTexture.Border+Mesh.Uvs[Index].X*Pages.PageTexels,PageY+TerrainVirtualTexture.Border+Mesh.Uvs[Index].Y*Pages.PageTexels)/AtlasSize;
                 }
             }
-            var Info=new StageMeshCreateInfo { Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents(Mesh.Normals),Uvs=Uvs,Indices=Mesh.Indices };
+            var Info=new StageMeshCreateInfo{Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents(Mesh.Normals),Uvs=Uvs,Indices=Mesh.Indices};
             if(Reused){
                 Renderer.ReplaceMesh(State.Slots[Slot].Mesh,Info);
-            } else {
-                if(this.SpareMeshes.TryPop(out var MeshIndex)){ Renderer.ReplaceMesh(MeshIndex,Info); } else { MeshIndex=Renderer.AddMesh(Info); }
+            }else{
+                if(this.SpareMeshes.TryPop(out var MeshIndex)){Renderer.ReplaceMesh(MeshIndex,Info);}else{MeshIndex=Renderer.AddMesh(Info);}
                 var ObjectIndex=Renderer.AddObject(MeshIndex,State.Material);
-                if(ObjectIndex<0){ this.SpareMeshes.Push(MeshIndex);Runtime.Failure=TerrainFailure.NoRenderer;break; }
+                if(ObjectIndex<0){this.SpareMeshes.Push(MeshIndex);Runtime.Failure=TerrainFailure.NoRenderer;break;}
                 State.Slots.Add((MeshIndex,ObjectIndex));
             }
             State.Resident[Cell]=(Slot,Mesh.Anchor);
@@ -247,36 +247,36 @@ public sealed class TerrainStreaming:IDisposable {
             Renderer.SetObjectVisibility(State.Slots[Slot].Object,true,true);
         }
         for(var Slot=0;Slot<Used.Length;Slot++){
-            if(!Used[Slot]){ Renderer.SetObjectVisibility(State.Slots[Slot].Object,false,false); }
+            if(!Used[Slot]){Renderer.SetObjectVisibility(State.Slots[Slot].Object,false,false);}
         }
         Runtime.Cells=State.Resident.Count;
         Runtime.Built=Built;
         Runtime.Pending=Pending;
         Runtime.DeepestLevel=Cells.Count>0?Cells.Max(static Cell=>Cell.Key.Depth):0;
-        if(Runtime.Failure!=TerrainFailure.NoRenderer){ Runtime.Failure=TerrainFailure.None; }
+        if(Runtime.Failure!=TerrainFailure.NoRenderer){Runtime.Failure=TerrainFailure.None;}
     }
     private static float PointScale(TerrainSettings Settings)=>Settings.Shape==TerrainShape.Sphere&&Settings.SizeMeters.TryToSingle(out var Radius)?Radius:1f;
     private static ITerrainHeightField Shaped(State State,TerrainSettings Settings)=>State.Brushes.Length==0?State.Heights:new BrushedHeightField(State.Heights,State.Brushes,PointScale(Settings));
     /// <summary>筆が変わったら、前と今の筆のどちらかがかかるマスだけに、作り直しの印を付ける。</summary>
     private void Paint(State State,TerrainSettings Settings,GroundBrush[]Brushes){
-        if(ReferenceEquals(State.Brushes,Brushes)||State.Brushes.AsSpan().SequenceEqual(Brushes)){ return; }
+        if(ReferenceEquals(State.Brushes,Brushes)||State.Brushes.AsSpan().SequenceEqual(Brushes)){return;}
         var Changed=State.Brushes.Except(Brushes).Concat(Brushes.Except(State.Brushes)).ToArray();
         State.Brushes=Brushes;
         var Scale=PointScale(Settings);
         foreach(var (Cell,(_,Anchor)) in State.Resident){
-            if(!(Anchor-Settings.Origin).TryToSingle(out Vector3 Middle)){ continue; }
-            if(Settings.Shape==TerrainShape.Sphere){ Middle=Vector3.Normalize(Middle); }
+            if(!(Anchor-Settings.Origin).TryToSingle(out Vector3 Middle)){continue;}
+            if(Settings.Shape==TerrainShape.Sphere){Middle=Vector3.Normalize(Middle);}
             // 法線は 1 つ外の点も読むので、マスを包む丸に余裕を持たせる。
             var Reach=TerrainCells.EdgeLengthMeters(Settings,Cell.Key.Depth)*0.95f;
             foreach(var Brush in Changed){
-                if((Middle-Brush.Place).Length()*Scale<Reach+Brush.Radius){ State.Stale.Add(Cell);break; }
+                if((Middle-Brush.Place).Length()*Scale<Reach+Brush.Radius){State.Stale.Add(Cell);break;}
             }
         }
     }
     private State TakeSpare(in Terrain Settings){
         for(var Index=0;Index<this.Spare.Count;Index++){
             var Found=this.Spare[Index];
-            if(Found.VirtualTexture!=Settings.VirtualTexture||Found.ColorTiles!=Settings.ColorTiles||Found.ColorLevel!=Settings.ColorLevel||Found.PageTexels!=Settings.PageTexels){ continue; }
+            if(Found.VirtualTexture!=Settings.VirtualTexture||Found.ColorTiles!=Settings.ColorTiles||Found.ColorLevel!=Settings.ColorLevel||Found.PageTexels!=Settings.PageTexels){continue;}
             this.Spare.RemoveAt(Index);
             return Found;
         }
@@ -286,7 +286,7 @@ public sealed class TerrainStreaming:IDisposable {
     private void ReturnSlots(State State){
         foreach(var (Mesh,Object) in State.Slots){
             State.Renderer?.RemoveObject(Object);
-            if(ReferenceEquals(State.Renderer,this.SpareRenderer)){ this.SpareMeshes.Push(Mesh); }
+            if(ReferenceEquals(State.Renderer,this.SpareRenderer)){this.SpareMeshes.Push(Mesh);}
         }
         State.Slots.Clear();
         State.FreeSlots.Clear();
@@ -296,10 +296,10 @@ public sealed class TerrainStreaming:IDisposable {
     internal void ReleaseUnseen(){
         List<Entity>?Gone=null;
         foreach(var (Entity,State) in this.States){
-            if(!State.Seen){ (Gone??=[]).Add(Entity); }
+            if(!State.Seen){(Gone??=[]).Add(Entity);}
             State.Seen=false;
         }
-        if(Gone is null){ return; }
+        if(Gone is null){return;}
         foreach(var Entity in Gone){
             var State=this.States[Entity];
             this.States.Remove(Entity);
@@ -310,7 +310,7 @@ public sealed class TerrainStreaming:IDisposable {
     }
     /// <summary><paramref name="Coarse"/> が <paramref name="Fine"/> を覆うか（同じ面で、深さが浅いか同じ）。</summary>
     private static bool Covers(TerrainCellKey Coarse,TerrainCellKey Fine){
-        if(Coarse.Depth>Fine.Depth){ return false; }
+        if(Coarse.Depth>Fine.Depth){return false;}
         var Shift=Fine.Depth-Coarse.Depth;
         return Fine.X>>Shift==Coarse.X&&Fine.Y>>Shift==Coarse.Y;
     }
@@ -323,7 +323,7 @@ public sealed class TerrainStreaming:IDisposable {
         return Result;
     }
     private void Release(State State){
-        foreach(var (Slot,_) in State.Resident.Values){ State.FreeSlots.Push(Slot); }
+        foreach(var (Slot,_) in State.Resident.Values){State.FreeSlots.Push(Slot);}
         State.Resident.Clear();
     }
     public void Dispose(){
@@ -341,9 +341,9 @@ public sealed class TerrainStreaming:IDisposable {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
-public struct TerrainUpdate:ISystem {
+public struct TerrainUpdate:ISystem{
     public void Update(Entity Entity,ref Terrain Settings,ref TerrainRuntime Runtime,TerrainStreaming Streaming,TerrainGround Ground,EngineHost Host,ref State State){
-        if(Host.Renderer is not{ }Renderer){
+        if(Host.Renderer is not{}Renderer){
             Runtime.Failure=TerrainFailure.NoRenderer;
             return;
         }
@@ -365,6 +365,6 @@ public struct TerrainUpdate:ISystem {
 /// <summary>無くなった地形を片付ける。地形が 1 つも無いフレームでも動く。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TerrainUpdate))]
-public struct TerrainRelease:ISystem {
+public struct TerrainRelease:ISystem{
     public void Update(ref AppHostRuntime Runtime,TerrainStreaming Streaming)=>Streaming.ReleaseUnseen();
 }

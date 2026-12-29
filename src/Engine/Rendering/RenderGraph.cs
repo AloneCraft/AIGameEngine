@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace AIGameEngine.Rendering;
 
-public enum RenderResourceKind:byte {
+public enum RenderResourceKind:byte{
     Buffer,
     Texture,
 }
@@ -26,13 +26,13 @@ public readonly record struct RenderResourceDescriptor(
     }
 }
 
-public readonly struct RenderResourceHandle<T>:IEquatable<RenderResourceHandle<T>> {
+public readonly struct RenderResourceHandle<T>:IEquatable<RenderResourceHandle<T>>{
     internal RenderResourceHandle(int Index,uint Scope){
         this.Index=Index;
         this.Scope=Scope;
     }
-    public int Index { get; }
-    internal uint Scope { get; }
+    public int Index{get;}
+    internal uint Scope{get;}
     public bool Equals(RenderResourceHandle<T> Other)=>this.Index==Other.Index&&this.Scope==Other.Scope;
     public override bool Equals(object?Object)=>Object is RenderResourceHandle<T> Other&&this.Equals(Other);
     public override int GetHashCode()=>HashCode.Combine(this.Index,this.Scope);
@@ -40,13 +40,13 @@ public readonly struct RenderResourceHandle<T>:IEquatable<RenderResourceHandle<T
     public static bool operator!=(RenderResourceHandle<T> Left,RenderResourceHandle<T> Right)=>!Left.Equals(Right);
 }
 
-public readonly struct RenderPassHandle:IEquatable<RenderPassHandle> {
+public readonly struct RenderPassHandle:IEquatable<RenderPassHandle>{
     internal RenderPassHandle(int Index,uint Scope){
         this.Index=Index;
         this.Scope=Scope;
     }
-    public int Index { get; }
-    internal uint Scope { get; }
+    public int Index{get;}
+    internal uint Scope{get;}
     public bool Equals(RenderPassHandle Other)=>this.Index==Other.Index&&this.Scope==Other.Scope;
     public override bool Equals(object?Object)=>Object is RenderPassHandle Other&&this.Equals(Other);
     public override int GetHashCode()=>HashCode.Combine(this.Index,this.Scope);
@@ -54,19 +54,19 @@ public readonly struct RenderPassHandle:IEquatable<RenderPassHandle> {
     public static bool operator!=(RenderPassHandle Left,RenderPassHandle Right)=>!Left.Equals(Right);
 }
 
-public enum RenderResourceAccess:byte {
+public enum RenderResourceAccess:byte{
     Read,
     Write,
     ReadWrite,
 }
 
-public enum RenderQueue:byte {
+public enum RenderQueue:byte{
     Graphics,
     Compute,
     Copy,
 }
 
-public enum RenderResourceState:byte {
+public enum RenderResourceState:byte{
     Undefined,
     External,
     Read,
@@ -82,7 +82,7 @@ public readonly record struct RenderTransitionPlan(
     RenderQueue SourceQueue,RenderQueue DestinationQueue,
     bool QueueOwnershipTransfer);
 
-public sealed class RenderResourcePlan {
+public sealed class RenderResourcePlan{
     internal RenderResourcePlan(
         int Index,string Name,RenderResourceDescriptor Descriptor,bool Imported,
         int FirstUse,int LastUse,int AliasSlot){
@@ -94,16 +94,16 @@ public sealed class RenderResourcePlan {
         this.LastUse=LastUse;
         this.AliasSlot=AliasSlot;
     }
-    public int Index { get; }
-    public string Name { get; }
-    public RenderResourceDescriptor Descriptor { get; }
-    public bool Imported { get; }
-    public int FirstUse { get; }
-    public int LastUse { get; }
-    public int AliasSlot { get; }
+    public int Index{get;}
+    public string Name{get;}
+    public RenderResourceDescriptor Descriptor{get;}
+    public bool Imported{get;}
+    public int FirstUse{get;}
+    public int LastUse{get;}
+    public int AliasSlot{get;}
 }
 
-public sealed class RenderPassPlan {
+public sealed class RenderPassPlan{
     private readonly ReadOnlyCollection<int>DependenciesStorage;
     internal RenderPassPlan(
         int Index,string Name,RenderQueue Queue,int ExecutionIndex,int[]Dependencies){
@@ -113,14 +113,14 @@ public sealed class RenderPassPlan {
         this.ExecutionIndex=ExecutionIndex;
         this.DependenciesStorage=Array.AsReadOnly(Dependencies);
     }
-    public int Index { get; }
-    public string Name { get; }
-    public RenderQueue Queue { get; }
-    public int ExecutionIndex { get; }
+    public int Index{get;}
+    public string Name{get;}
+    public RenderQueue Queue{get;}
+    public int ExecutionIndex{get;}
     public IReadOnlyList<int>Dependencies=>this.DependenciesStorage;
 }
 
-public sealed class RenderGraph {
+public sealed class RenderGraph{
     private readonly ReadOnlyCollection<RenderResourcePlan>ResourcesStorage;
     private readonly ReadOnlyCollection<RenderPassPlan>PassesStorage;
     private readonly ReadOnlyCollection<RenderTransitionPlan>TransitionsStorage;
@@ -136,7 +136,7 @@ public sealed class RenderGraph {
     public IReadOnlyList<RenderTransitionPlan>Transitions=>this.TransitionsStorage;
 }
 
-public sealed class RenderPassBuilder {
+public sealed class RenderPassBuilder{
     private readonly RenderGraphBuilder Owner;
     private readonly int PassIndex;
     private bool Active=true;
@@ -160,22 +160,22 @@ public sealed class RenderPassBuilder {
         this.Owner.AddUse(this.PassIndex,Resource,Access);
     }
     private void EnsureActive(){
-        if(!this.Active){ throw new InvalidOperationException("A pass declaration cannot be changed after AddPass returns."); }
+        if(!this.Active){throw new InvalidOperationException("A pass declaration cannot be changed after AddPass returns.");}
     }
 }
 
-public sealed class RenderGraphBuilder {
+public sealed class RenderGraphBuilder{
     private sealed record ResourceDefinition(
         string Name,RenderResourceDescriptor Descriptor,bool Imported,Type ValueType);
-    private sealed class PassDefinition(string Name,RenderQueue Queue) {
-        internal string Name { get; }=Name;
-        internal RenderQueue Queue { get; }=Queue;
-        internal List<ResourceUse>Uses { get; }=[];
-        internal HashSet<int>ExplicitDependencies { get; }=[];
+    private sealed class PassDefinition(string Name,RenderQueue Queue){
+        internal string Name{get;}=Name;
+        internal RenderQueue Queue{get;}=Queue;
+        internal List<ResourceUse>Uses{get;}=[];
+        internal HashSet<int>ExplicitDependencies{get;}=[];
     }
     private readonly record struct ResourceUse(int Resource,RenderResourceAccess Access);
-    private sealed class AliasSlot(RenderResourceDescriptor Descriptor,int LastUse) {
-        internal RenderResourceDescriptor Descriptor { get; }=Descriptor;
+    private sealed class AliasSlot(RenderResourceDescriptor Descriptor,int LastUse){
+        internal RenderResourceDescriptor Descriptor{get;}=Descriptor;
         internal int LastUse=LastUse;
     }
 
@@ -199,7 +199,7 @@ public sealed class RenderGraphBuilder {
     public RenderPassHandle AddPass(
         string Name,RenderQueue Queue,Action<RenderPassBuilder>Setup){
         this.ThrowIfFrozen();
-        if(string.IsNullOrWhiteSpace(Name)){ throw new ArgumentException("A render pass requires a name.",nameof(Name)); }
+        if(string.IsNullOrWhiteSpace(Name)){throw new ArgumentException("A render pass requires a name.",nameof(Name));}
         if(Queue is not (RenderQueue.Graphics or RenderQueue.Compute or RenderQueue.Copy)){
             throw new ArgumentOutOfRangeException(nameof(Queue));
         }
@@ -207,14 +207,14 @@ public sealed class RenderGraphBuilder {
         int Index=this.Passes.Count;
         this.Passes.Add(new PassDefinition(Name,Queue));
         RenderPassBuilder Builder=new(this,Index);
-        try {
+        try{
             Setup(Builder);
         }
-        catch {
+        catch{
             this.Passes.RemoveAt(Index);
             throw;
         }
-        finally {
+        finally{
             Builder.Complete();
         }
         return new RenderPassHandle(Index,this.Scope);
@@ -224,18 +224,18 @@ public sealed class RenderGraphBuilder {
         this.ThrowIfFrozen();
         int BeforeIndex=this.ValidatePass(Before);
         int AfterIndex=this.ValidatePass(After);
-        if(BeforeIndex==AfterIndex){ throw new RenderGraphValidationException("A render pass cannot depend on itself."); }
+        if(BeforeIndex==AfterIndex){throw new RenderGraphValidationException("A render pass cannot depend on itself.");}
         this.Passes[AfterIndex].ExplicitDependencies.Add(BeforeIndex);
     }
 
     public RenderGraph Compile(){
         this.ThrowIfFrozen();
         this.Frozen=true;
-        if(this.Passes.Count==0){ throw new RenderGraphValidationException("A render graph requires at least one pass."); }
+        if(this.Passes.Count==0){throw new RenderGraphValidationException("A render graph requires at least one pass.");}
         HashSet<int>[]Dependencies=this.BuildDependencies();
         int[]ExecutionOrder=TopologicalSort(Dependencies);
         int[]ExecutionIndex=new int[this.Passes.Count];
-        for(int Index=0;Index<ExecutionOrder.Length;Index++){ ExecutionIndex[ExecutionOrder[Index]]=Index; }
+        for(int Index=0;Index<ExecutionOrder.Length;Index++){ExecutionIndex[ExecutionOrder[Index]]=Index;}
         RenderResourcePlan[]Resources=this.BuildResourcePlans(ExecutionIndex);
         RenderPassPlan[]Passes=new RenderPassPlan[this.Passes.Count];
         for(int Index=0;Index<this.Passes.Count;Index++){
@@ -252,7 +252,7 @@ public sealed class RenderGraphBuilder {
     internal void AddDependencyToPass(int PassIndex,RenderPassHandle Before){
         this.ThrowIfFrozen();
         int BeforeIndex=this.ValidatePass(Before);
-        if(BeforeIndex==PassIndex){ throw new RenderGraphValidationException("A render pass cannot depend on itself."); }
+        if(BeforeIndex==PassIndex){throw new RenderGraphValidationException("A render pass cannot depend on itself.");}
         this.Passes[PassIndex].ExplicitDependencies.Add(BeforeIndex);
     }
 
@@ -271,7 +271,7 @@ public sealed class RenderGraphBuilder {
     private RenderResourceHandle<T>CreateResource<T>(
         string Name,RenderResourceDescriptor Descriptor,bool Imported){
         this.ThrowIfFrozen();
-        if(string.IsNullOrWhiteSpace(Name)){ throw new ArgumentException("A render resource requires a name.",nameof(Name)); }
+        if(string.IsNullOrWhiteSpace(Name)){throw new ArgumentException("A render resource requires a name.",nameof(Name));}
         Descriptor.Validate();
         int Index=this.Resources.Count;
         this.Resources.Add(new ResourceDefinition(Name,Descriptor,Imported,typeof(T)));
@@ -295,8 +295,8 @@ public sealed class RenderGraphBuilder {
                 int Resource=Use.Resource;
                 switch(Use.Access){
                     case RenderResourceAccess.Read:
-                        if(!Initialized[Resource]){ throw this.ReadBeforeWrite(PassIndex,Resource); }
-                        if(LastWriters[Resource] is int Writer){ Dependencies[PassIndex].Add(Writer); }
+                        if(!Initialized[Resource]){throw this.ReadBeforeWrite(PassIndex,Resource);}
+                        if(LastWriters[Resource] is int Writer){Dependencies[PassIndex].Add(Writer);}
                         Readers[Resource].Add(PassIndex);
                         break;
                     case RenderResourceAccess.Write:
@@ -306,7 +306,7 @@ public sealed class RenderGraphBuilder {
                         Readers[Resource].Clear();
                         break;
                     case RenderResourceAccess.ReadWrite:
-                        if(!Initialized[Resource]){ throw this.ReadBeforeWrite(PassIndex,Resource); }
+                        if(!Initialized[Resource]){throw this.ReadBeforeWrite(PassIndex,Resource);}
                         AddWriteDependencies(Dependencies[PassIndex],LastWriters[Resource],Readers[Resource]);
                         LastWriters[Resource]=PassIndex;
                         Readers[Resource].Clear();
@@ -345,7 +345,7 @@ public sealed class RenderGraphBuilder {
                 Slot=Slots.Count;
                 Slots.Add(new AliasSlot(Definition.Descriptor,LastUse[Resource]));
             }
-            else {
+            else{
                 Slots[Slot].LastUse=LastUse[Resource];
             }
             Aliases[Resource]=Slot;
@@ -373,7 +373,7 @@ public sealed class RenderGraphBuilder {
         foreach(int PassIndex in ExecutionOrder){
             PassDefinition Pass=this.Passes[PassIndex];
             foreach(ResourceUse Use in Pass.Uses.OrderBy(static Use=>Use.Resource)){
-                RenderResourceState After=Use.Access switch {
+                RenderResourceState After=Use.Access switch{
                     RenderResourceAccess.Read=>RenderResourceState.Read,
                     RenderResourceAccess.Write=>RenderResourceState.Write,
                     RenderResourceAccess.ReadWrite=>RenderResourceState.ReadWrite,
@@ -415,35 +415,35 @@ public sealed class RenderGraphBuilder {
 
     private static void AddWriteDependencies(
         HashSet<int>Dependencies,int?Writer,HashSet<int>Readers){
-        if(Writer is int PreviousWriter){ Dependencies.Add(PreviousWriter); }
+        if(Writer is int PreviousWriter){Dependencies.Add(PreviousWriter);}
         Dependencies.UnionWith(Readers);
     }
 
     private static int[]TopologicalSort(HashSet<int>[]Dependencies){
         List<int>[]Dependents=new List<int>[Dependencies.Length];
         int[]InDegree=new int[Dependencies.Length];
-        for(int Index=0;Index<Dependencies.Length;Index++){ Dependents[Index]=[]; }
+        for(int Index=0;Index<Dependencies.Length;Index++){Dependents[Index]=[];}
         for(int Pass=0;Pass<Dependencies.Length;Pass++){
             InDegree[Pass]=Dependencies[Pass].Count;
-            foreach(int Dependency in Dependencies[Pass]){ Dependents[Dependency].Add(Pass); }
+            foreach(int Dependency in Dependencies[Pass]){Dependents[Dependency].Add(Pass);}
         }
         PriorityQueue<int,int>Ready=new();
         for(int Pass=0;Pass<InDegree.Length;Pass++){
-            if(InDegree[Pass]==0){ Ready.Enqueue(Pass,Pass); }
+            if(InDegree[Pass]==0){Ready.Enqueue(Pass,Pass);}
         }
         int[]Result=new int[Dependencies.Length];
         int Count=0;
         while(Ready.TryDequeue(out int Pass,out _)){
             Result[Count++]=Pass;
             foreach(int Dependent in Dependents[Pass]){
-                if(--InDegree[Dependent]==0){ Ready.Enqueue(Dependent,Dependent); }
+                if(--InDegree[Dependent]==0){Ready.Enqueue(Dependent,Dependent);}
             }
         }
-        if(Count!=Result.Length){ throw new RenderGraphValidationException("The render graph contains a dependency cycle."); }
+        if(Count!=Result.Length){throw new RenderGraphValidationException("The render graph contains a dependency cycle.");}
         return Result;
     }
 
     private void ThrowIfFrozen(){
-        if(this.Frozen){ throw new InvalidOperationException("The render graph builder is already compiled."); }
+        if(this.Frozen){throw new InvalidOperationException("The render graph builder is already compiled.");}
     }
 }

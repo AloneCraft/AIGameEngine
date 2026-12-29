@@ -3,7 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccGeoCoreSpec {
+public sealed class DccGeoCoreSpec{
     [Fact,Trait("Category","Unit")]public void SdfPrimitivesAndSmoothUnion_ProduceClosedOutwardManifold(){
         var Left=DccSdfNode.Sphere(new Vector3(-0.35f,0f,0f),0.55f);
         var Right=DccSdfNode.Box(new Vector3(0.35f,0f,0f),new Vector3(0.4f,0.4f,0.4f));

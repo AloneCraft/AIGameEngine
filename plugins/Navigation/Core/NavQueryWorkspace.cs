@@ -4,7 +4,7 @@ namespace AIGameEngine.Navigation;
 /// <see cref="NavMesh.TryFindRoute(Logical.Vector3,Logical.Vector3,NavQueryWorkspace,out NavRoute)"/> で再利用する A* 探索ワークスペース。
 /// 世代スタンプ方式により、毎探索時の配列再確保および全ノード <c>Array.Fill</c> を不要にする。
 /// </summary>
-public sealed class NavQueryWorkspace {
+public sealed class NavQueryWorkspace{
     internal long[]Cost=[];
     internal int[]Parent=[];
     internal int[]ParentPortal=[];
@@ -42,7 +42,7 @@ public sealed class NavQueryWorkspace {
     }
 
     /// <summary>(費用, 多角形の番号)の小さい順に取り出す二分ヒープ。費用が同じなら番号の小さい方が先で、順序は決定的。</summary>
-    internal sealed class NavMinHeap {
+    internal sealed class NavMinHeap{
         private long[]Keys=new long[64];
         private int[]Values=new int[64];
         private int Count;
@@ -57,7 +57,7 @@ public sealed class NavQueryWorkspace {
             var Index=this.Count++;
             while(Index>0){
                 var Parent=(Index-1)/2;
-                if(!Less(Key,Value,this.Keys[Parent],this.Values[Parent])){ break; }
+                if(!Less(Key,Value,this.Keys[Parent],this.Values[Parent])){break;}
                 this.Keys[Index]=this.Keys[Parent];
                 this.Values[Index]=this.Values[Parent];
                 Index=Parent;
@@ -68,16 +68,16 @@ public sealed class NavQueryWorkspace {
 
         public bool TryPop(out int Value){
             Value=-1;
-            if(this.Count==0){ return false; }
+            if(this.Count==0){return false;}
             Value=this.Values[0];
             var Key=this.Keys[--this.Count];
             var Last=this.Values[this.Count];
             var Index=0;
             while(true){
                 var Child=Index*2+1;
-                if(Child>=this.Count){ break; }
-                if(Child+1<this.Count&&Less(this.Keys[Child+1],this.Values[Child+1],this.Keys[Child],this.Values[Child])){ Child++; }
-                if(!Less(this.Keys[Child],this.Values[Child],Key,Last)){ break; }
+                if(Child>=this.Count){break;}
+                if(Child+1<this.Count&&Less(this.Keys[Child+1],this.Values[Child+1],this.Keys[Child],this.Values[Child])){Child++;}
+                if(!Less(this.Keys[Child],this.Values[Child],Key,Last)){break;}
                 this.Keys[Index]=this.Keys[Child];
                 this.Values[Index]=this.Values[Child];
                 Index=Child;

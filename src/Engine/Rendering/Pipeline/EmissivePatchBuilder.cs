@@ -4,7 +4,7 @@ namespace AIGameEngine.Rendering.Pipeline;
 /// 発光する三角形を、物ごとに最大 16 個の長方形の明かりに変える。同じ平面でつながる三角形は 1 つの面にまとめ、明かりの面積の合計を元の面積に合わせる。
 /// 並べ替えや乱数を使わず、元の番号の順にたどるので、同じメッシュからは常に同じ結果になる。
 /// </summary>
-public static class EmissivePatchBuilder {
+public static class EmissivePatchBuilder{
     private const float MinimumAreaSquareMeters=1e-8f;
     /// <summary>同じ面とみなす、向きの差の余弦（約 2.6 度）。</summary>
     private const float SameFaceCosine=0.999f;
@@ -41,11 +41,11 @@ public static class EmissivePatchBuilder {
             var Worst=-1;
             for(var Index=0;Index<Clusters.Count;Index++){
                 var Candidate=Clusters[Index];
-                if(Candidate.Error<=0f){ continue; }
+                if(Candidate.Error<=0f){continue;}
                 if(Worst<0||Candidate.IsMixed&&!Clusters[Worst].IsMixed
-                    ||Candidate.IsMixed==Clusters[Worst].IsMixed&&Candidate.Error>Clusters[Worst].Error){ Worst=Index; }
+                    ||Candidate.IsMixed==Clusters[Worst].IsMixed&&Candidate.Error>Clusters[Worst].Error){Worst=Index;}
             }
-            if(Worst<0){ break; }
+            if(Worst<0){break;}
             if(Clusters[Worst].TrySplit(out var First,out var Second)){
                 Clusters[Worst]=First;
                 Clusters.Insert(Worst+1,Second);
@@ -66,7 +66,7 @@ public static class EmissivePatchBuilder {
         Dictionary<Vector3,int>Places=new(Input.Positions.Count);
         for(var Index=0;Index<Corners.Length;Index++){
             var Position=Input.Positions[(int)Input.Indices[Triangles[Index/3].FirstIndex+Index%3]];
-            if(!Places.TryGetValue(Position,out Corners[Index])){ Places.Add(Position,Corners[Index]=Places.Count); }
+            if(!Places.TryGetValue(Position,out Corners[Index])){Places.Add(Position,Corners[Index]=Places.Count);}
         }
         // 辺ごとの、三角形の辺の並び。Next が次の辺を指す。
         Dictionary<ulong,int>Edges=new(Corners.Length);
@@ -81,13 +81,13 @@ public static class EmissivePatchBuilder {
         Stack<int>Waiting=[];
         var Count=0;
         for(var Seed=0;Seed<Faces.Length;Seed++){
-            if(Faces[Seed]>=0){ continue; }
+            if(Faces[Seed]>=0){continue;}
             Faces[Seed]=Count;
             Waiting.Push(Seed);
             while(Waiting.TryPop(out var Triangle)){
                 for(var Side=0;Side<3;Side++){
                     for(var Edge=Edges[EdgeOf(Triangle*3+Side)];Edge>=0;Edge=Next[Edge]){
-                        if(Faces[Edge/3]>=0||Vector3.Dot(Triangles[Edge/3].Forward,Triangles[Seed].Forward)<SameFaceCosine){ continue; }
+                        if(Faces[Edge/3]>=0||Vector3.Dot(Triangles[Edge/3].Forward,Triangles[Seed].Forward)<SameFaceCosine){continue;}
                         Faces[Edge/3]=Count;
                         Waiting.Push(Edge/3);
                     }
@@ -132,17 +132,17 @@ public static class EmissivePatchBuilder {
         Vector3 B,
         Vector3 C,
         Vector3 Forward,
-        float Area) {
+        float Area){
         public Vector3 Centroid=>(this.A+this.B+this.C)/3f;
     }
     /// <summary>三角形と、属する面の番号。面ごとの向きと場所の平均は、面を割らずに分けるために使う。</summary>
-    private sealed class Shape {
+    private sealed class Shape{
         internal readonly EmissiveTriangle[]Triangles;
         internal readonly int[]Faces;
         internal readonly (Vector3 Forward,Vector3 Center)[]FaceMeans;
         internal Shape(EmissiveTriangle[]Triangles,int[]Faces){
             (this.Triangles,this.Faces)=(Triangles,Faces);
-            this.FaceMeans=new (Vector3,Vector3)[Faces.Max()+1];
+            this.FaceMeans=new(Vector3,Vector3)[Faces.Max()+1];
             var Areas=new float[this.FaceMeans.Length];
             for(var Index=0;Index<Triangles.Length;Index++){
                 ref readonly var Triangle=ref Triangles[Index];
@@ -151,11 +151,11 @@ public static class EmissivePatchBuilder {
                 Mean.Center+=Triangle.Centroid*Triangle.Area;
                 Areas[Faces[Index]]+=Triangle.Area;
             }
-            for(var Index=0;Index<Areas.Length;Index++){ this.FaceMeans[Index]=(this.FaceMeans[Index].Forward/Areas[Index],this.FaceMeans[Index].Center/Areas[Index]); }
+            for(var Index=0;Index<Areas.Length;Index++){this.FaceMeans[Index]=(this.FaceMeans[Index].Forward/Areas[Index],this.FaceMeans[Index].Center/Areas[Index]);}
         }
     }
     /// <summary>1 つの明かりになる三角形の集まり。</summary>
-    private sealed class Cluster {
+    private sealed class Cluster{
         private readonly Shape Shape;
         private readonly int[]Members;
         private readonly Vector3 Center,Forward,Right,Up;
@@ -171,20 +171,20 @@ public static class EmissivePatchBuilder {
                 NormalSum+=Triangle.Forward*Triangle.Area;
                 CenterSum+=Triangle.Centroid*Triangle.Area;
                 this.IsMixed|=Faces[Member]!=Faces[Members[0]];
-                if(Triangle.Area>Largest.Area){ Largest=Triangle; }
+                if(Triangle.Area>Largest.Area){Largest=Triangle;}
             }
             this.Center=CenterSum/this.Area;
-            if(NormalSum.Length()>this.Area*MinimumMeanForward){ this.Forward=Vector3.Normalize(NormalSum); }else{ this.Forward=Largest.Forward; }
+            if(NormalSum.Length()>this.Area*MinimumMeanForward){this.Forward=Vector3.Normalize(NormalSum);}else{this.Forward=Largest.Forward;}
             // 四角い面なら、一番大きい三角形の辺のどれかが面の辺と平行になる。囲む長方形が最も小さくなる辺に合わせる。
             var Smallest=float.PositiveInfinity;
-            foreach(var Edge in new[]{ Largest.B-Largest.A,Largest.C-Largest.B,Largest.A-Largest.C }){
+            foreach(var Edge in new[]{Largest.B-Largest.A,Largest.C-Largest.B,Largest.A-Largest.C}){
                 var Along=Edge-this.Forward*Vector3.Dot(Edge,this.Forward);
-                if(Along.LengthSquared()<=Edge.LengthSquared()*1e-6f){ continue; }
+                if(Along.LengthSquared()<=Edge.LengthSquared()*1e-6f){continue;}
                 Along=Vector3.Normalize(Along);
                 var Across=Vector3.Normalize(Vector3.Cross(this.Forward,Along));
                 var (Width,Height)=(this.Extent(Along),this.Extent(Across));
                 // 同じ大きさなら先の辺を使う。丸めの違いで向きが変わらないようにする。
-                if(Width*Height>=Smallest*0.9999f){ continue; }
+                if(Width*Height>=Smallest*0.9999f){continue;}
                 Smallest=Width*Height;
                 (this.Right,this.Up,this.Width,this.Height)=(Along,Across,Width,Height);
             }
@@ -198,9 +198,9 @@ public static class EmissivePatchBuilder {
             }
         }
         /// <summary>違う面が混ざっているか。</summary>
-        internal bool IsMixed { get; }
+        internal bool IsMixed{get;}
         /// <summary>1 つの長方形で表したときのずれ。0 なら分けない。</summary>
-        internal float Error { get;set; }
+        internal float Error{get;set;}
         private float Extent(Vector3 Axis){
             var (Minimum,Maximum)=(float.PositiveInfinity,float.NegativeInfinity);
             foreach(var Member in this.Members){
@@ -229,20 +229,20 @@ public static class EmissivePatchBuilder {
             PlaceSquares-=PlaceSum*PlaceSum;
             var (Axis,Largest,Middle)=(-1,1e-8f,0f);
             for(var Candidate=0;Candidate<3;Candidate++){
-                if(ForwardSquares[Candidate]>Largest){ (Axis,Largest,Middle)=(Candidate,ForwardSquares[Candidate],ForwardSum[Candidate]); }
+                if(ForwardSquares[Candidate]>Largest){(Axis,Largest,Middle)=(Candidate,ForwardSquares[Candidate],ForwardSum[Candidate]);}
             }
             for(var Candidate=0;Candidate<3;Candidate++){
-                if(PlaceSquares[Candidate]>Largest){ (Axis,Largest,Middle)=(Candidate+3,PlaceSquares[Candidate],PlaceSum[Candidate]); }
+                if(PlaceSquares[Candidate]>Largest){(Axis,Largest,Middle)=(Candidate+3,PlaceSquares[Candidate],PlaceSum[Candidate]);}
             }
-            if(Axis<0){ return false; }
+            if(Axis<0){return false;}
             List<int>Low=[],High=[];
             foreach(var Member in this.Members){
                 var (Forward,Place)=this.MeansOf(Member,Scale);
                 float Value;
-                if(Axis<3){ Value=Forward[Axis]; }else{ Value=Place[Axis-3]; }
-                if(Value<Middle){ Low.Add(Member); }else{ High.Add(Member); }
+                if(Axis<3){Value=Forward[Axis];}else{Value=Place[Axis-3];}
+                if(Value<Middle){Low.Add(Member);}else{High.Add(Member);}
             }
-            if(Low.Count==0||High.Count==0){ return false; }
+            if(Low.Count==0||High.Count==0){return false;}
             (First,Second)=(new(this.Shape,[..Low]),new(this.Shape,[..High]));
             return true;
         }

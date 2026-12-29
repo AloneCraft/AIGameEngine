@@ -3,17 +3,17 @@ namespace AIGameEngine.Rendering;
 /// <summary>1 フレーム分の画面の UI。渡した後は変わらない。</summary>
 /// <param name="Vertices">画面の点の座標の三角形。</param>
 /// <param name="HoldsScene">3D の絵を止めて敷くか。</param>
-public sealed record ScreenLayerFrame(int Width,int Height,RenderScreenVertex[]Vertices,RenderScreenBatch[]Batches,bool HoldsScene) {
+public sealed record ScreenLayerFrame(int Width,int Height,RenderScreenVertex[]Vertices,RenderScreenBatch[]Batches,bool HoldsScene){
     /// <summary>このフレームの三角形が当てにしている、最後の書き足しの番号。</summary>
-    internal long LastUpdate { get;init; }
+    internal long LastUpdate{get;init;}
     /// <summary>描く側を作り直した回数。違っていれば、このフレームの絵は描く側に無い。</summary>
-    internal int Restarts { get;init; }
+    internal int Restarts{get;init;}
 }
 /// <summary>
 /// 画面の UI を、ゲームの処理とは別の所で描く環境（ブラウザー、Android）へ渡す。
 /// 三角形は、描く側が読み飛ばしてもよい。字と絵の書き足しは、飛ばすと戻らないので、番号を付けて順に取っておく。
 /// </summary>
-public sealed class ScreenLayerRecorder:IScreenSurface {
+public sealed class ScreenLayerRecorder:IScreenSurface{
     private readonly record struct Update(long Number,RenderTextureResource Texture,int X,int Y,int Width,int Height,byte[]Rgba8);
     private readonly Lock Gate=new();
     /// <summary>まだ描く側へ渡していない書き足し。</summary>
@@ -30,9 +30,9 @@ public sealed class ScreenLayerRecorder:IScreenSurface {
     private RenderScreenVertex[]Vertices=[];
     private RenderScreenBatch[]Batches=[];
     private bool IsHeld;
-    public int SurfaceWidth { get;private set; }
-    public int SurfaceHeight { get;private set; }
-    public bool HoldsScene{ set=>this.IsHeld=value; }
+    public int SurfaceWidth{get;private set;}
+    public int SurfaceHeight{get;private set;}
+    public bool HoldsScene{set=>this.IsHeld=value;}
     public void Resize(int Width,int Height)=>(this.SurfaceWidth,this.SurfaceHeight)=(Width,Height);
     public void UpdateTextureRegion(RenderTextureResource Texture,int X,int Y,int Width,int Height,ReadOnlySpan<byte>Rgba8){
         ArgumentNullException.ThrowIfNull(Texture);
@@ -54,7 +54,7 @@ public sealed class ScreenLayerRecorder:IScreenSurface {
     private void SendWhole(){
         this.Waiting.Clear();
         this.WaitingBytes=0;
-        foreach(var Texture in this.Written){ this.Add(Texture,0,0,Texture.Width,Texture.Height,Texture.Pixels.ToArray()); }
+        foreach(var Texture in this.Written){this.Add(Texture,0,0,Texture.Width,Texture.Height,Texture.Pixels.ToArray());}
     }
     public void SetScreenLayer(ReadOnlySpan<RenderScreenVertex>Vertices,ReadOnlySpan<RenderScreenBatch>Batches){
         RenderScreenLayer.Validate(Vertices,Batches);
@@ -68,7 +68,7 @@ public sealed class ScreenLayerRecorder:IScreenSurface {
                 this.Resent=this.Restarts;
                 this.SendWhole();
             }
-            var Result=new ScreenLayerFrame(this.SurfaceWidth,this.SurfaceHeight,this.Vertices,this.Batches,this.IsHeld){ LastUpdate=this.LastNumber,Restarts=this.Resent };
+            var Result=new ScreenLayerFrame(this.SurfaceWidth,this.SurfaceHeight,this.Vertices,this.Batches,this.IsHeld){LastUpdate=this.LastNumber,Restarts=this.Resent};
             this.Vertices=[];
             this.Batches=[];
             return Result;
@@ -77,7 +77,7 @@ public sealed class ScreenLayerRecorder:IScreenSurface {
     /// <summary>描く側が、これから使い始めるか、持っていた絵を全部失った。描く側が呼ぶ。まだ何も渡していなければ、何も変わらない。</summary>
     public void Restart(){
         lock(this.Gate){
-            if(!this.IsUsed){ return; }
+            if(!this.IsUsed){return;}
             this.IsUsed=false;
             this.Restarts++;
             this.Shown.Clear();
@@ -92,7 +92,7 @@ public sealed class ScreenLayerRecorder:IScreenSurface {
         ArgumentNullException.ThrowIfNull(Frame);
         ArgumentNullException.ThrowIfNull(Send);
         lock(this.Gate){
-            if(Frame.Restarts!=this.Restarts){ return false; }
+            if(Frame.Restarts!=this.Restarts){return false;}
             this.IsUsed=true;
             while(this.Waiting.TryPeek(out var Next)&&Next.Number<=Frame.LastUpdate){
                 this.Waiting.Dequeue();
@@ -101,7 +101,7 @@ public sealed class ScreenLayerRecorder:IScreenSurface {
             }
             foreach(var Batch in Frame.Batches){
                 var Texture=Batch.Texture;
-                if(Texture.IsDynamic||Texture.IsHalf||Texture.IsRenderTarget||!this.Shown.Add(Texture)){ continue; }
+                if(Texture.IsDynamic||Texture.IsHalf||Texture.IsRenderTarget||!this.Shown.Add(Texture)){continue;}
                 Send(Texture,0,0,Texture.Width,Texture.Height,Texture.Pixels);
             }
             return true;

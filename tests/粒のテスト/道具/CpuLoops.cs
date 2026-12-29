@@ -7,32 +7,32 @@ namespace AIGameEngine.Effects.Tests;
 /// 状態を持たない粒を、同じ C# の段で、CPU の上で作る。GPU の側は番号と時刻から歳を割り算で求める。
 /// こちらは、1 刻みずつ粒を生んで歳を取らせる、違う道で同じ答えを出す。
 /// </summary>
-internal static class CpuLoops {
+internal static class CpuLoops{
     internal delegate EffectSprite Made(float Age,uint Serial,uint Seed);
 
     /// <param name="Life">寿命の刻み。</param>
     /// <param name="Ticks">置いてから進んだ刻み。</param>
     /// <param name="Place">描画空間での、置いた物の場所。</param>
     internal static EffectSprite[]Sprites(int Count,int Life,int Ticks,float Alpha,uint Seed,Vector3 Place,Made Make){
-        var Alive=new (uint Serial,int Age)?[Count];
+        var Alive=new(uint Serial,int Age)?[Count];
         for(var Tick=0;Tick<Ticks;Tick++){
             for(var Part=0;Part<Count;Part++){
-                if(Alive[Part] is { } Old){
+                if(Alive[Part] is {} Old){
                     Alive[Part]=(Old.Serial,Old.Age+1);
-                    if(Old.Age+1==Life){ Alive[Part]=(Old.Serial+(uint)Count,0); }
+                    if(Old.Age+1==Life){Alive[Part]=(Old.Serial+(uint)Count,0);}
                 }else if(Tick>=(int)Math.Floor((decimal)Part*Life/Count)){
                     Alive[Part]=((uint)Part,0);
                 }
             }
         }
         return [..Alive.Select(Item=>{
-            if(Item is not { } Found){ return default; }
+            if(Item is not {} Found){return default;}
             var Sprite=Make((Found.Age+Alpha)/60f,Found.Serial,Seed);
             Sprite.Position+=Place;
             return Sprite;
         })];
     }
-    private static EffectFrame Frame=>new(){ Step=1f/60f,Right=Vector3.UnitX,Up=Vector3.UnitY,Forward=Vector3.UnitZ };
+    private static EffectFrame Frame=>new(){Step=1f/60f,Right=Vector3.UnitX,Up=Vector3.UnitY,Forward=Vector3.UnitZ};
     /// <param name="Anchor">置いた物の世界の場所。</param>
     internal static Made Of(Fireflies Effect,Vector3 Anchor)=>(Age,Serial,Seed)=>{
         var Placed=Frame;
@@ -68,7 +68,7 @@ internal static class CpuLoops {
     }
 }
 
-internal sealed partial class Stage {
+internal sealed partial class Stage{
     internal Entity Add(in Transform Transform,in Fireflies Fireflies)=>this.World.Create(Transform,Fireflies);
     internal Entity Add(in Transform Transform,in Mist Mist)=>this.World.Create(Transform,Mist);
     internal Entity Add(in Transform Transform,in Lamp Lamp)=>this.World.Create(Transform,Lamp);
@@ -77,10 +77,10 @@ internal sealed partial class Stage {
 }
 /// <summary>置ける組を、生成器に知らせる。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct LoopSpawner:ISystem {
-    public void Update(in Fireflies Fireflies){ }
-    public void Spawn(ref Transform Transform,ref Fireflies Fireflies){ }
-    public void Spawn(ref Transform Transform,ref Mist Mist){ }
-    public void Spawn(ref Transform Transform,ref Lamp Lamp){ }
-    public void Spawn(ref Transform Transform,ref Cloud Cloud){ }
+internal struct LoopSpawner:ISystem{
+    public void Update(in Fireflies Fireflies){}
+    public void Spawn(ref Transform Transform,ref Fireflies Fireflies){}
+    public void Spawn(ref Transform Transform,ref Mist Mist){}
+    public void Spawn(ref Transform Transform,ref Lamp Lamp){}
+    public void Spawn(ref Transform Transform,ref Cloud Cloud){}
 }

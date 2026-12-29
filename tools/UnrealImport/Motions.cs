@@ -5,12 +5,12 @@ namespace AIGameEngine.UnrealImport;
 /// <remarks>足し合わせ用の動きの元の姿勢、途中の知らせ、いくつもの動きを混ぜる表（BlendSpace）、山場（AnimMontage）、骨格の移し方（IKRetargeter）。</remarks>
 internal sealed class Motions(Source Source){
     /// <summary>表の素材が使う、ほかの動き。</summary>
-    internal HashSet<string> Used { get; }=new(StringComparer.Ordinal);
+    internal HashSet<string> Used{get;}=new(StringComparer.Ordinal);
     private static UnrealObject? Top(string File_)=>UnrealText.Parse(UnrealText.ReadFile(File_)).Children.FirstOrDefault();
     private static double Number(IReadOnlyDictionary<string,string> Row,string Name,double Fallback)=>UnrealText.Number(Row.GetValueOrDefault(Name),Fallback);
     private static JsonNode Round(double Value)=>Place.Round(Value);
     private string? Clip(string? Text){
-        if(UnrealText.Reference(Text) is not{ }Path){ return null; }
+        if(UnrealText.Reference(Text) is not{}Path){return null;}
         var Package=UnrealImport.Source.Package(Path);
         this.Used.Add(Package);
         return Package;
@@ -18,23 +18,23 @@ internal sealed class Motions(Source Source){
     internal void Write(IEnumerable<string> Infos,IEnumerable<string> Texts){
         var (Clips,Spaces,Montages,Moves)=(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject());
         foreach(var Package in Infos){
-            if(this.Facts(Package) is{ }Row){ Clips[Package]=Row; }
+            if(this.Facts(Package) is{}Row){Clips[Package]=Row;}
         }
         foreach(var Package in Texts){
             var File_=Source.File(Package,".t3d");
             switch(Kind(File_)){
                 case "BlendSpace" or "BlendSpace1D" or "AimOffsetBlendSpace" or "AimOffsetBlendSpace1D":
-                    if(Top(File_) is{ }Space){ Spaces[Package]=this.Space(Space); }
+                    if(Top(File_) is{}Space){Spaces[Package]=this.Space(Space);}
                     break;
                 case "AnimMontage":
-                    if(Top(File_) is{ }Montage){ Montages[Package]=this.Montage(Montage); }
+                    if(Top(File_) is{}Montage){Montages[Package]=this.Montage(Montage);}
                     break;
                 case "IKRetargeter":
-                    if(Top(File_) is{ }Retarget){ Moves[Package]=Retargets.Write(Source,Retarget); }
+                    if(Top(File_) is{}Retarget){Moves[Package]=Retargets.Write(Source,Retarget);}
                     break;
             }
         }
-        UnrealImport.Source.Write(Source.AssetFile("Assets/動きの表.json"),new JsonObject{ ["動き"]=Clips,["混ぜ"]=Spaces,["山場"]=Montages,["移し"]=Moves });
+        UnrealImport.Source.Write(Source.AssetFile("Assets/動きの表.json"),new JsonObject{["動き"]=Clips,["混ぜ"]=Spaces,["山場"]=Montages,["移し"]=Moves});
     }
     private static string Kind(string File_){
         var Class=Code.Conversion.ClassOf(File_);
@@ -51,28 +51,28 @@ internal sealed class Motions(Source Source){
             Row["足す"]=Kind.Contains("MESH_SPACE",StringComparison.Ordinal)?"全体":"局所";
             var From=Text("ref_pose_type");
             var Frame=Root.GetProperty("ref_frame_index").GetInt32()/30.0;
-            if(From.Contains("LOCAL_ANIM_FRAME",StringComparison.Ordinal)){ (Row["元"],Row["元の秒"])=(Package,Round(Frame)); } else if(!From.Contains("REF_POSE",StringComparison.Ordinal)&&this.Clip(Text("ref_pose_seq")) is{ }Base){
+            if(From.Contains("LOCAL_ANIM_FRAME",StringComparison.Ordinal)){(Row["元"],Row["元の秒"])=(Package,Round(Frame));}else if(!From.Contains("REF_POSE",StringComparison.Ordinal)&&this.Clip(Text("ref_pose_seq")) is{}Base){
                 Row["元"]=Base;
                 // 動きの全体を元にするときは、同じ時刻の姿勢を引く。
                 Row["元の秒"]=From.Contains("ANIM_SCALED",StringComparison.Ordinal)?-1:Round(Frame);
             }
         }
         var Rate=Root.TryGetProperty("rate_scale",out var Scale)?Scale.GetDouble():1;
-        if(Rate!=1){ Row["速さ"]=Round(Rate); }
-        if(Root.TryGetProperty("loop",out var Loop)&&Loop.ValueKind==JsonValueKind.False){ Row["一度"]=true; }
+        if(Rate!=1){Row["速さ"]=Round(Rate);}
+        if(Root.TryGetProperty("loop",out var Loop)&&Loop.ValueKind==JsonValueKind.False){Row["一度"]=true;}
         var Notes=new JsonArray();
-        foreach(var Note in Root.GetProperty("notifies").EnumerateArray()){ Notes.Add(new JsonArray(Round(Note.GetProperty("time").GetDouble()),Note.GetProperty("name").GetString())); }
-        if(Notes.Count>0){ Row["知らせ"]=Notes; }
+        foreach(var Note in Root.GetProperty("notifies").EnumerateArray()){Notes.Add(new JsonArray(Round(Note.GetProperty("time").GetDouble()),Note.GetProperty("name").GetString()));}
+        if(Notes.Count>0){Row["知らせ"]=Notes;}
         if(Root.TryGetProperty("curves",out var Curves)&&Curves.ValueKind==JsonValueKind.Object){
             var Lines=new JsonObject();
-            foreach(var Line in Curves.EnumerateObject()){ Lines[Line.Name]=new JsonArray([.. Line.Value.EnumerateArray().Select(static Key=>(JsonNode)new JsonArray(Round(Key[0].GetDouble()),Round(Key[1].GetDouble())))]); }
-            if(Lines.Count>0){ Row["曲線"]=Lines; }
+            foreach(var Line in Curves.EnumerateObject()){Lines[Line.Name]=new JsonArray([.. Line.Value.EnumerateArray().Select(static Key=>(JsonNode)new JsonArray(Round(Key[0].GetDouble()),Round(Key[1].GetDouble())))]);}
+            if(Lines.Count>0){Row["曲線"]=Lines;}
         }
-        if(Row.Count==0){ return null; }
+        if(Row.Count==0){return null;}
         return Row;
     }
     private static IEnumerable<IReadOnlyDictionary<string,string>> Rows(UnrealObject Object,string Name){
-        for(var Index=0;Object.Get($"{Name}({Index})") is{ }Text;Index++){ yield return UnrealText.Struct(Text); }
+        for(var Index=0;Object.Get($"{Name}({Index})") is{}Text;Index++){yield return UnrealText.Struct(Text);}
     }
     private JsonObject Space(UnrealObject Main){
         var Single=Main.Class.EndsWith("1D",StringComparison.Ordinal);
@@ -82,8 +82,8 @@ internal sealed class Motions(Source Source){
             var At=UnrealText.Struct(Row.GetValueOrDefault("SampleValue"));
             Points.Add(new JsonArray(Round(Number(At,"X",0)),Round(Number(At,"Y",0)),this.Clip(Row.GetValueOrDefault("Animation"))??"",Round(Number(Row,"RateScale",1))));
         }
-        var Result=new JsonObject{ ["点"]=Points,["寄る速さ"]=Round(UnrealText.Number(Main.Get("TargetWeightInterpolationSpeedPerSec"),0)) };
-        if(Single){ return Result; }
+        var Result=new JsonObject{["点"]=Points,["寄る速さ"]=Round(UnrealText.Number(Main.Get("TargetWeightInterpolationSpeedPerSec"),0))};
+        if(Single){return Result;}
         Result["軸"]=new JsonArray([.. Axes.Select(static Axis=>new JsonArray(Round(Number(Axis,"Min",0)),Round(Number(Axis,"Max",100)),(int)Number(Axis,"GridNum",4)))]);
         // 升目の角ごとの、動きの番号と重さ。UE が計算済みの値。
         var Count=Axes.Aggregate(1,static (Sum,Axis)=>Sum*((int)Number(Axis,"GridNum",4)+1));
@@ -93,7 +93,7 @@ internal sealed class Motions(Source Source){
             var Corner=new JsonArray();
             for(var Side=0;Side<3;Side++){
                 var Weight=Number(Row,$"Weights[{Side}]",0);
-                if(Weight>0){ Corner.Add(new JsonArray((int)Number(Row,$"Indices[{Side}]",0),Round(Weight))); }
+                if(Weight>0){Corner.Add(new JsonArray((int)Number(Row,$"Indices[{Side}]",0),Round(Weight)));}
             }
             Grid.Add(Corner);
         }
@@ -107,15 +107,15 @@ internal sealed class Motions(Source Source){
             var Segments=new JsonArray();
             foreach(var Item in UnrealText.Struct(UnrealText.Struct(Track.GetValueOrDefault("AnimTrack")).GetValueOrDefault("AnimSegments")).Values){
                 var Row=UnrealText.Struct(Item);
-                if(this.Clip(Row.GetValueOrDefault("AnimReference")) is not{ }Clip){ continue; }
+                if(this.Clip(Row.GetValueOrDefault("AnimReference")) is not{}Clip){continue;}
                 Segments.Add(new JsonArray(Round(Number(Row,"StartPos",0)),Clip,Round(Number(Row,"AnimStartTime",0)),Round(Number(Row,"AnimEndTime",0)),Round(Number(Row,"AnimPlayRate",1)),(int)Number(Row,"LoopingCount",1)));
             }
             Slots[UnrealText.Unquote(Track.GetValueOrDefault("SlotName","DefaultSlot"))]=Segments;
         }
         var Notes=new JsonArray();
-        foreach(var Row in Rows(Main,"Notifies")){ Notes.Add(new JsonArray(Round(Number(Row,"LinkValue",0)),UnrealText.Unquote(Row.GetValueOrDefault("NotifyName","")))); }
+        foreach(var Row in Rows(Main,"Notifies")){Notes.Add(new JsonArray(Round(Number(Row,"LinkValue",0)),UnrealText.Unquote(Row.GetValueOrDefault("NotifyName",""))));}
         var Sections=new JsonObject();
-        foreach(var Row in Rows(Main,"CompositeSections")){ Sections[UnrealText.Unquote(Row.GetValueOrDefault("SectionName",""))]=Round(Number(Row,"LinkValue",0)); }
-        return new(){ ["長さ"]=Round(UnrealText.Number(Main.Get("SequenceLength"),0)),["入り"]=Round(Blend("BlendIn")),["出"]=Round(Blend("BlendOut")),["口"]=Slots,["知らせ"]=Notes,["区切り"]=Sections };
+        foreach(var Row in Rows(Main,"CompositeSections")){Sections[UnrealText.Unquote(Row.GetValueOrDefault("SectionName",""))]=Round(Number(Row,"LinkValue",0));}
+        return new(){["長さ"]=Round(UnrealText.Number(Main.Get("SequenceLength"),0)),["入り"]=Round(Blend("BlendIn")),["出"]=Round(Blend("BlendOut")),["口"]=Slots,["知らせ"]=Notes,["区切り"]=Sections};
     }
 }

@@ -7,7 +7,7 @@ namespace AIGameEngine.Import.Fbx;
 /// AssimpNet経由で.fbxファイルの最初のメッシュをインポートする（ADR-0009）。シーングラフ、複数メッシュ、完全なPBRマテリアルには対応しない。
 /// glTFに対する<c>AIGameEngine.Import.Gltf.GltfImporter</c>と同範囲の最小限の垂直スライスである。
 /// </summary>
-public static class FbxImporter {
+public static class FbxImporter{
     /// <summary>
     /// Assimpのログはプロセス全体で共有される。別のインポート中にログストリームを接続／切断するとプロセスがクラッシュし
     ///（アクセス違反。ログなしの並行インポートでは発生しなかった）、接続中の各ストリームに別インポートのメッセージも届く。
@@ -16,7 +16,7 @@ public static class FbxImporter {
     private static readonly Lock NativeImportGate=new();
 
     internal static Assimp.Scene ReadCompositeScene(string Source){
-        var Info=new FileInfo(Source);if(Info.Length is <1 or >128*1024*1024){ throw new InvalidDataException("MODEL_SIZE: FBX source exceeds 128 MiB."); }
+        var Info=new FileInfo(Source);if(Info.Length is <1 or >128*1024*1024){throw new InvalidDataException("MODEL_SIZE: FBX source exceeds 128 MiB.");}
         lock(NativeImportGate){
             using var Context=new AssimpContext();using var Stream=File.OpenRead(Source);
             return Context.ImportFileFromStream(Stream,PostProcessSteps.Triangulate|PostProcessSteps.GenerateSmoothNormals|PostProcessSteps.CalculateTangentSpace,"fbx")
@@ -44,13 +44,13 @@ public static class FbxImporter {
                 var Trimmed=Msg.Trim();
                 if(Trimmed.StartsWith("Error",StringComparison.OrdinalIgnoreCase)||
                     Trimmed.StartsWith("Warn",StringComparison.OrdinalIgnoreCase)){
-                    Diagnostics.Add(new FbxImportDiagnostic(FbxImportDiagnosticSeverity.Warning, $"Assimp: {Trimmed}"));
+                    Diagnostics.Add(new FbxImportDiagnostic(FbxImportDiagnosticSeverity.Warning,$"Assimp: {Trimmed}"));
                 }
             });
             LogStream.Attach();
 
             using AssimpContext Context=new();
-            try {
+            try{
                 // AssimpNetはファイル名をANSI文字列としてネイティブインポーターへ渡すため、システムのコード
                 // ページにないパス（英語版Windows上の日本語フォルダーなど）は「?」になり、開けなかった。
                 // インポーターはFBXファイルだけを読み、外部テクスチャは扱わないため、ファイル名ではなくバイト列を渡す。
@@ -59,11 +59,11 @@ public static class FbxImporter {
                     Stream,
                     PostProcessSteps.Triangulate|PostProcessSteps.GenerateSmoothNormals|PostProcessSteps.JoinIdenticalVertices,
                     Path.GetExtension(FullPath).TrimStart('.'));
-            } catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
+            }catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
                 // Assimpには不正入力に対する網羅的な例外一覧が文書化されていない。
                 // 不正ファイルによる未処理例外が、このインポーターから漏れてはならない。
                 return Failed($"Failed to parse FBX file '{FullPath}': {Ex.Message}");
-            } finally {
+            }finally{
                 LogStream.Detach();
             }
         }
@@ -95,7 +95,7 @@ public static class FbxImporter {
                 var N=Mesh.Normals[I];
                 Normals[I]=FbxAxisConversion.ConvertVector(new Vector3(N.X,N.Y,N.Z));
             }
-        } else {
+        }else{
             Diagnostics.Add(new FbxImportDiagnostic(FbxImportDiagnosticSeverity.Warning,
                 "Mesh has no normals even after GenerateSmoothNormals; defaulting to +Y for every vertex."));
             Normals=new Vector3[Mesh.VertexCount];
@@ -110,7 +110,7 @@ public static class FbxImporter {
                 var Uv=Channel[I];
                 Uvs[I]=new Vector2(Uv.X,Uv.Y);
             }
-        } else {
+        }else{
             Diagnostics.Add(new FbxImportDiagnostic(FbxImportDiagnosticSeverity.Warning,
                 "Mesh has no TEXCOORD channel 0; synthesized (0,0) UV for every vertex."));
             Uvs=new Vector2[Mesh.VertexCount];

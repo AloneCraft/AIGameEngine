@@ -4,7 +4,7 @@ using AIGameEngine.Runtime.Physics;
 
 namespace AIGameEngine.Destruction;
 
-internal sealed class PrefractureConvexAssetLoader:IConvexAssetLoader {
+internal sealed class PrefractureConvexAssetLoader:IConvexAssetLoader{
     internal static readonly PrefractureConvexAssetLoader Instance=new();
 
     [ModuleInitializer]
@@ -19,7 +19,7 @@ internal sealed class PrefractureConvexAssetLoader:IConvexAssetLoader {
         if(!PrefractureAssetCache.TryGet(FullPath,out var Fracture,out var Error)){
             throw new InvalidDataException(Error);
         }
-        var Result=new (Logical.Vector3[]Vertices,int[]Indices)[Fracture.Fragments.Count];
+        var Result=new(Logical.Vector3[]Vertices,int[]Indices)[Fracture.Fragments.Count];
         for(var Index=0;Index<Fracture.Fragments.Count;Index++){
             var Fragment=Fracture.Fragments[Index];
             var Mesh=Fracture.Meshes[Fragment.Index];

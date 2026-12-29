@@ -28,7 +28,7 @@ public sealed record DccStyleViolation(string Metric,double Actual,double MinAll
 
 public sealed record DccStyleAuditReport(string AssetId,bool Passed,IReadOnlyList<DccStyleViolation> Violations);
 
-public static class DccStyleDirector {
+public static class DccStyleDirector{
     public static DccStyleAuditReport Audit(DccStyleGuide Guide,DccAssetStyleMetrics Metrics){
         ArgumentNullException.ThrowIfNull(Guide);
         ArgumentNullException.ThrowIfNull(Metrics);

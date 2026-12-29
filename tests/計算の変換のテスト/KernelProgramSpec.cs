@@ -1,7 +1,7 @@
 namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>値の置き場と、計算のまとめ方。GPU を使わずに確かめる。</summary>
-public sealed class KernelProgramSpec {
+public sealed class KernelProgramSpec{
     private const string Chain="""
         [EffectCells(16)] public struct Heat { public int Value; public uint Count; }
         [EffectCells(4)] public struct Cold { public int Value; }
@@ -24,7 +24,7 @@ public sealed class KernelProgramSpec {
     public void Passes(string Name,string Expected,string Stages){
         var Merged=Program(Stages);
         Assert.True(Expected==Shape(Merged),Name+": "+Shape(Merged));
-        var Split=Program(Stages,new(){ MergeStages=false });
+        var Split=Program(Stages,new(){MergeStages=false});
         Assert.Equal(Expected.Replace("+"," | "),Shape(Split));
     }
 
@@ -43,7 +43,7 @@ public sealed class KernelProgramSpec {
         }
         {
             //外さない指定
-            var Actual=Program(Stages,new(){ RemoveUnused=false });
+            var Actual=Program(Stages,new(){RemoveUnused=false});
             Assert.Equal(["Position","A","B","C","Unread"],Actual.Fields.Select(static Field=>Field.Name));
             Assert.Empty(Actual.DroppedFields);
             Assert.Equal(8,Actual.Stride);

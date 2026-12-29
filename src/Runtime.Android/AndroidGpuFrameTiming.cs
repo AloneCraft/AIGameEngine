@@ -4,7 +4,7 @@ using GL=Android.Opengl.GLES20;
 
 namespace AIGameEngine.Runtime.Android;
 
-internal sealed unsafe class AndroidGpuFrameTiming {
+internal sealed unsafe class AndroidGpuFrameTiming{
     private const int TimeElapsed=0x88BF,GpuDisjoint=0x8FBB,CounterBits=0x8864,Result=0x8866,ResultAvailable=0x8867;
     private const int Passes=3,Slots=4,SampleEvery=8;
     private readonly delegate* unmanaged<uint,uint,void> Begin;
@@ -20,9 +20,9 @@ internal sealed unsafe class AndroidGpuFrameTiming {
     private int Head,Pending,Frames,Writing=-1;
     private int Active,Completed,Rejected;
     private long StartedCpu;
-    internal enum Pass { Shadows,Geometry,Display }
+    internal enum Pass{Shadows,Geometry,Display}
 
-    private struct Sample {
+    private struct Sample{
         internal bool Invalid;
         internal int Frame,Resolution,VirtualPages;
     }

@@ -6,7 +6,7 @@ namespace AIGameEngine.Tests;
 /// <summary>描く物の並びから作った三角形。答えは、多角形の面積と、今ある字の並べ方から作る。</summary>
 public class UiMeshSpec{
     private static readonly Vector4 Red=new(1f,0f,0f,1f);
-    private static UiDraw Shape(params Vector2[]Points)=>new(UiDrawKind.Fill,Vector2.Zero,Vector2.One,Red){ Points=Points };
+    private static UiDraw Shape(params Vector2[]Points)=>new(UiDrawKind.Fill,Vector2.Zero,Vector2.One,Red){Points=Points};
     private static UiDraw Text(string Text,Vector2 Place,float Size,string Font=Body)=>new(UiDrawKind.Text,Place,Vector2.One,Vector4.One,Font,Text,Size);
     private static (int Way,float Red)Decoded(RenderScreenVertex Vertex)=>((int)MathF.Floor(Vertex.Color.X),(Vertex.Color.X-MathF.Floor(Vertex.Color.X)-0.25f)*2f);
 
@@ -32,7 +32,7 @@ public class UiMeshSpec{
             ScreenTextLayout.Append(Expected,Font(Body)!,Line,Size,TextAlignment.Left,new(MathF.Round(Place.X),MathF.Round(Place.Y)),Vector4.One);
             var Actual=UiShapeSamples.Mesh(Text(Line,Place,Size)).Vertices;
             Assert.Equal(Expected.Count,Actual.Count);
-            for(var Index=0;Index<Actual.Count;Index++){ Assert.True(Vector2.Distance(Expected[Index].Position,Actual[Index].Position)<0.01f); }
+            for(var Index=0;Index<Actual.Count;Index++){Assert.True(Vector2.Distance(Expected[Index].Position,Actual[Index].Position)<0.01f);}
         }
     }
     /// <summary>1 枚の絵へ写した字を、元の字体の絵と 1 点ずつ比べる。</summary>
@@ -43,7 +43,7 @@ public class UiMeshSpec{
         var Index=0;
         foreach(var Rune in Line.EnumerateRunes()){
             Assert.True(Font.TryGetGlyph(Rune.Value,out var Glyph));
-            if(!Glyph.HasQuad){ continue; }
+            if(!Glyph.HasQuad){continue;}
             var Quad=Quads[Index++];
             var Channel=(Decoded(Quad[0]).Way-1)&3;
             var (From,Own)=(Quad[0].Uv*Side,new Vector2(Glyph.U0*Font.AtlasWidth,Glyph.V0*Font.AtlasHeight));
@@ -52,7 +52,7 @@ public class UiMeshSpec{
                 for(var X=0;X<(int)MathF.Round(Size.X);X++){
                     var Expected=Font.Distance[((int)MathF.Round(Own.Y)+Y)*Font.AtlasWidth+(int)MathF.Round(Own.X)+X];
                     var Actual=Mesh.Batches[0].Texture.Pixels[(((int)MathF.Round(From.Y)+Y)*Side+(int)MathF.Round(From.X)+X)*4+Channel];
-                    if(Expected!=Actual){ Assert.Fail($"「{Rune}」の {X},{Y} が {Expected} ではなく {Actual}"); }
+                    if(Expected!=Actual){Assert.Fail($"「{Rune}」の {X},{Y} が {Expected} ではなく {Actual}");}
                 }
             }
         }
@@ -137,35 +137,35 @@ public class UiMeshSpec{
         var Outward=Vector2.Normalize(new(50f,-100f));
         Assert.Equal(0.5f,Clear.Max(Point=>Vector2.Dot(Point,Outward)),2);
         //傾いた四角にも付く。濃さは変わらない
-        var Turned=UiShapeSamples.Mesh(new UiDraw(UiDrawKind.Fill,new(100f,100f),new(80f,40f),Red){ Turn=Matrix3x2.CreateRotation(0.3f) });
+        var Turned=UiShapeSamples.Mesh(new UiDraw(UiDrawKind.Fill,new(100f,100f),new(80f,40f),Red){Turn=Matrix3x2.CreateRotation(0.3f)});
         Assert.Contains(Turned.Vertices,static Vertex=>Vertex.Color.W==0f);
         Assert.InRange(Coverage(Turned),3200f*0.99f,3200f*1.01f);
     }
     [Fact,Trait("Category","Unit")]
     public void 縁は内側に付く(){
         Vector2[]Points=[new(0f,0f),new(200f,0f),new(200f,100f),new(0f,100f)];
-        var Mesh=UiShapeSamples.Mesh(Shape(Points) with { LineWidth=10f });
+        var Mesh=UiShapeSamples.Mesh(Shape(Points) with{LineWidth=10f});
         //外 200×100 から、内 180×80 を引く
         Assert.InRange(Coverage(Mesh),5600f*0.99f,5600f*1.01f);
         Assert.All(Mesh.Vertices,static Vertex=>Assert.InRange(Vertex.Position.X,-0.51f,200.51f));
         //1 画素より細い縁は、薄くして 1 画素で描く
-        Assert.InRange(Coverage(UiShapeSamples.Mesh(Shape(Points) with { LineWidth=0.5f })),300f*0.97f,300f*1.03f);
+        Assert.InRange(Coverage(UiShapeSamples.Mesh(Shape(Points) with{LineWidth=0.5f})),300f*0.97f,300f*1.03f);
     }
     [Fact,Trait("Category","Unit")]
     public void 切り抜きの外は出ない(){
         Vector2[]Clip=[new(0f,0f),new(100f,0f),new(0f,100f)];
-        var Fill=new UiDraw(UiDrawKind.Fill,Vector2.Zero,new(200f,200f),Red){ Clips=[Clip] };
+        var Fill=new UiDraw(UiDrawKind.Fill,Vector2.Zero,new(200f,200f),Red){Clips=[Clip]};
         Assert.InRange(Coverage(UiShapeSamples.Mesh(Fill)),5000f*0.98f,5000f*1.02f);
         var Slope=Vector2.Normalize(new(1f,1f));
         Assert.All(UiShapeSamples.Mesh(Fill).Vertices.Where(static Vertex=>Vertex.Color.W>0f),Vertex=>Assert.True(Vector2.Dot(Vertex.Position-new Vector2(100f,0f),Slope)<0.51f));
         //角の順が逆でも同じ。2 つあれば、重なった所だけ
-        Assert.InRange(Coverage(UiShapeSamples.Mesh(Fill with { Clips=[[.. Clip.Reverse()]] })),4900f,5100f);
+        Assert.InRange(Coverage(UiShapeSamples.Mesh(Fill with{Clips=[[.. Clip.Reverse()]]})),4900f,5100f);
         Vector2[]Half=[new(0f,0f),new(50f,0f),new(50f,200f),new(0f,200f)];
-        Assert.InRange(Coverage(UiShapeSamples.Mesh(Fill with { Clips=[Clip,Half] })),3750f*0.97f,3750f*1.03f);
-        Assert.Empty(UiShapeSamples.Mesh(Fill with { Clips=[[new(300f,300f),new(400f,300f),new(300f,400f)]] }).Vertices);
+        Assert.InRange(Coverage(UiShapeSamples.Mesh(Fill with{Clips=[Clip,Half]})),3750f*0.97f,3750f*1.03f);
+        Assert.Empty(UiShapeSamples.Mesh(Fill with{Clips=[[new(300f,300f),new(400f,300f),new(300f,400f)]]}).Vertices);
         //字も切れる
         var Line=Text("設定設定",Vector2.Zero,50f);
-        Assert.All(UiShapeSamples.Mesh(Line with { Clips=[Half] }).Vertices.Where(static Vertex=>Vertex.Color.W>0f),static Vertex=>Assert.True(Vertex.Position.X<50.51f));
+        Assert.All(UiShapeSamples.Mesh(Line with{Clips=[Half]}).Vertices.Where(static Vertex=>Vertex.Color.W>0f),static Vertex=>Assert.True(Vertex.Position.X<50.51f));
     }
     [Fact,Trait("Category","Unit")]
     public void 字ごとの指定(){
@@ -173,7 +173,7 @@ public class UiMeshSpec{
         Vector2 Center(RenderScreenVertex[]Quad)=>(Quad[0].Position+Quad[4].Position)*0.5f;
         {
             //大きさを変えても、升目の中央に残り、隣の字は動かない
-            var Mesh=UiShapeSamples.Mesh(Text("設定開",new(100f,100f),40f) with { Letters=[new(""),new("",Scale:0.5f),new("")] }).Vertices.Chunk(6).ToArray();
+            var Mesh=UiShapeSamples.Mesh(Text("設定開",new(100f,100f),40f) with{Letters=[new(""),new("",Scale:0.5f),new("")]}).Vertices.Chunk(6).ToArray();
             Assert.Equal(Plain[0].Select(static Item=>Item.Position),Mesh[0].Select(static Item=>Item.Position));
             Assert.Equal(Plain[2].Select(static Item=>Item.Position),Mesh[2].Select(static Item=>Item.Position));
             Assert.True(Vector2.Distance(Center(Plain[1]),Center(Mesh[1]))<2f);
@@ -181,19 +181,19 @@ public class UiMeshSpec{
         }
         {
             //縦のずれと傾き
-            var Mesh=UiShapeSamples.Mesh(Text("設定開",new(100f,100f),40f) with { Letters=[new("",Y:-7f),new("",Tilt:90f),new("")] }).Vertices.Chunk(6).ToArray();
+            var Mesh=UiShapeSamples.Mesh(Text("設定開",new(100f,100f),40f) with{Letters=[new("",Y:-7f),new("",Tilt:90f),new("")]}).Vertices.Chunk(6).ToArray();
             Assert.True(Vector2.Distance(Plain[0][0].Position-new Vector2(0f,7f),Mesh[0][0].Position)<0.01f);
             //時計回りに 90 度なら、上の辺は右の縦になる
             Assert.True(MathF.Abs(Mesh[1][0].Position.X-Mesh[1][1].Position.X)<0.01f&&Mesh[1][1].Position.Y>Mesh[1][0].Position.Y);
         }
         {
             //字の間
-            var Mesh=UiShapeSamples.Mesh(Text("設定開",new(100f,100f),40f) with { Spacing=5f }).Vertices.Chunk(6).ToArray();
+            var Mesh=UiShapeSamples.Mesh(Text("設定開",new(100f,100f),40f) with{Spacing=5f}).Vertices.Chunk(6).ToArray();
             Assert.Equal(Plain[2][0].Position.X+10f,Mesh[2][0].Position.X,2);
         }
         {
             //箱は字より先に全部描く。箱の色と字の色
-            var Draw=Text("設定",new(100f,100f),40f) with { Color=Red,LineColor=new(0f,1f,0f,1f),Letters=[new("",Look:UiLetterLook.Inverted),new("",Look:UiLetterLook.Box)] };
+            var Draw=Text("設定",new(100f,100f),40f) with{Color=Red,LineColor=new(0f,1f,0f,1f),Letters=[new("",Look:UiLetterLook.Inverted),new("",Look:UiLetterLook.Box)]};
             var Vertices=UiShapeSamples.Mesh(Draw).Vertices;
             var Boxes=Vertices.TakeWhile(static Vertex=>Decoded(Vertex).Way==0).ToArray();
             var Letters=Vertices.Skip(Boxes.Length).ToArray();
@@ -207,13 +207,13 @@ public class UiMeshSpec{
         {
             //飾りの字体に無い字は、文の字体で出す
             Assert.False(Font(Bold)!.TryGetGlyph('魔',out _));
-            var Mesh=UiShapeSamples.Mesh(Text("魔",Vector2.Zero,40f) with { Letters=[new(Bold)] });
+            var Mesh=UiShapeSamples.Mesh(Text("魔",Vector2.Zero,40f) with{Letters=[new(Bold)]});
             SheetHolds(Mesh,"魔",Body);
         }
     }
     [Fact,Trait("Category","Unit")]
     public void 字の縁は字より先に太く描く(){
-        var Draw=Text("設定",Vector2.Zero,64f) with { LineWidth=4f,LineColor=new(0f,0f,0f,1f) };
+        var Draw=Text("設定",Vector2.Zero,64f) with{LineWidth=4f,LineColor=new(0f,0f,0f,1f)};
         var Quads=UiShapeSamples.Mesh(Draw).Vertices.Chunk(6).Select(static Quad=>(Decoded(Quad[0]).Way-1)>>2).ToArray();
         Assert.Equal(4,Quads.Length);
         //輪郭とみなす値は 256 分の 128。縁の分は、太さ ÷（大きさ × 広がり × 2）だけ下がる。広がりは 1/8 em
@@ -221,7 +221,7 @@ public class UiMeshSpec{
     }
     [Fact,Trait("Category","Unit")]
     public void 上限を超えたら飾りから省く(){
-        UiDraw Fill(float X,UiRank Rank,string Part)=>new(UiDrawKind.Fill,new(X,0f),new(5f,5f),Red){ Rank=Rank,Part=Part };
+        UiDraw Fill(float X,UiRank Rank,string Part)=>new(UiDrawKind.Fill,new(X,0f),new(5f,5f),Red){Rank=Rank,Part=Part};
         var Draws=new[]{Fill(0f,UiRank.Surface,"面の行"),Fill(10f,UiRank.Decor,"飾りの行"),Fill(20f,UiRank.Letter,"字の行"),Fill(30f,UiRank.Decor,"手前の行")};
         float[]Places(int Most,out List<string>Reports){
             Reports=[];
@@ -233,7 +233,7 @@ public class UiMeshSpec{
         Assert.Empty(Reports);
         Assert.Equal([0f,20f],Places(23,out Reports));
         var Line=Assert.Single(Reports);
-        foreach(var Name in new[]{"試しの画面","飾りの行","手前の行"}){ Assert.Contains(Name,Line); }
+        foreach(var Name in new[]{"試しの画面","飾りの行","手前の行"}){Assert.Contains(Name,Line);}
         Assert.Equal([20f],Places(6,out Reports));
         Assert.Equal(2,Reports.Count);
     }

@@ -8,7 +8,7 @@ namespace AIGameEngine.Authoring;
 /// <summary>
 /// 数値の欄の文字を読む。計算式と全角を受け付け、普通の数は入力した桁のまま JSON の数にする。
 /// </summary>
-public static class NumberInput {
+public static class NumberInput{
     /// <summary>全角の数字と記号を半角にし、日本語入力で入りやすい記号をそろえる。</summary>
     public static string Normalize(string Text){
         var Result=new StringBuilder();

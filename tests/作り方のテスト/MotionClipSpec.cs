@@ -3,7 +3,7 @@ using System.Numerics;
 namespace AIGameEngine.Recipes.Tests;
 
 /// <summary>計算済みの動きのファイル。</summary>
-public sealed class MotionClipSpec {
+public sealed class MotionClipSpec{
     /// <summary>1 点が、0 → 100 → 40 の目へ動く。真ん中のコマは 3 番。</summary>
     private static MotionClip Sample()=>new(10f,6,[new(0.25f,0.5f)],[0u,0u,0u],[0,3,5],new(1f,2f,3f),0.01f,[0,0,0,100,0,65535,40,7,0]);
     [Fact]public void Read(){

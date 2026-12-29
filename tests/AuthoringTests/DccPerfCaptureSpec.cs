@@ -3,7 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccPerfCaptureSpec {
+public sealed class DccPerfCaptureSpec{
     [Fact,Trait("Category","Unit")]public void ExtractFromVideo_GroundsFeetAndExcludesRawVideoPath(){
         var Samples=new DccVideoPoseSample[]{
             new(0,new Vector3(0f,0.92f,0f),new Vector3(-0.1f,-0.06f,0f),new Vector3(0.1f,0.08f,0f),true,false,0.2f,0.5f,0.1f),

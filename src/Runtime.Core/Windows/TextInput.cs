@@ -6,12 +6,12 @@ namespace AIGameEngine.Runtime.Windows;
 /// 文字の欄を作るなら、届いた物を <see cref="TextField.Apply"/> に渡す。貼り付けとコピーの相手には、この物をそのまま渡せる。
 /// 有効な間も、キーを押したことは操作の入力に届く。文字の入力中に動かしたくない操作は、ゲームの側で止める。
 /// </summary>
-public sealed class TextInput:ITextClipboard {
+public sealed class TextInput:ITextClipboard{
     private readonly EngineHost Host;
     internal TextInput(EngineHost Host){
         this.Host=Host;
     }
-    public bool Enabled { get;private set; }
+    public bool Enabled{get;private set;}
     /// <summary>入力を始めるか、位置を変える。変換中の文字の窓を、クライアント領域の左上からのピクセル位置に出す。</summary>
     public void Begin(int X,int Y){
         this.Enabled=true;
@@ -28,13 +28,13 @@ public sealed class TextInput:ITextClipboard {
     public string Take()=>string.Concat(this.TakeEvents().Where(static Input=>Input.Key==TextEditKey.None).Select(static Input=>Input.Character));
     /// <summary>クリップボードの文字。自動実行では、利用者のクリップボードの代わりに、このゲームの中だけの物を使う。</summary>
     public string ReadText(){
-        if(this.Host.Window is { } Window){ return Window.ReadClipboardText(); }
+        if(this.Host.Window is {} Window){return Window.ReadClipboardText();}
         return this.LocalClipboard;
     }
     public void WriteText(string Text){
         ArgumentNullException.ThrowIfNull(Text);
-        if(this.Host.Window is { } Window){ Window.WriteClipboardText(Text); }
-        else { this.LocalClipboard=Text; }
+        if(this.Host.Window is {} Window){Window.WriteClipboardText(Text);}
+        else{this.LocalClipboard=Text;}
     }
     private string LocalClipboard=string.Empty;
 }

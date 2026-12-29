@@ -2,7 +2,7 @@ using System.Text;
 
 namespace 統計庫;
 
-public class 市の一式の試験 {
+public class 市の一式の試験{
     private const string 出生率="人口動態統計2013から2017_母の年齢と出生率";
     private const string 町="国勢調査2020_町と年齢";
     private static readonly 対象の市 村=new("31301","ある村");
@@ -66,7 +66,7 @@ public class 市の一式の試験 {
     }
 }
 
-public class 対象の市の試験 {
+public class 対象の市の試験{
     [Fact,Trait("Category","Unit")]public void 区の行か(){
         対象の市 特別区=new("13100","特別区部");
         Assert.True(特別区.区の行か(["13101"]));

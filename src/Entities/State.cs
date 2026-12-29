@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 namespace AIGameEngine.Entities;
 
-public partial struct State {
+public partial struct State{
     private readonly World WorldInstance;
 
     public State(World World){
@@ -11,23 +11,23 @@ public partial struct State {
         this.PlaybackState=SimulationPlaybackState.Running;
     }
 
-    public bool Enabled { get;set; }
-    public SimulationTiming Timing { get;set; }
-    public SimulationPlaybackState PlaybackState { get;private set; }
+    public bool Enabled{get;set;}
+    public SimulationTiming Timing{get;set;}
+    public SimulationPlaybackState PlaybackState{get;private set;}
     /// <summary>開いている画面が、ゲームを止めているか。<c>UiScreen</c> から毎フレーム求め直すので、保存しない。</summary>
     /// <remarks><see cref="PlaybackState"/> とは混ぜない。画面を閉じた時に、ゲームや Studio が止めた分まで動き出すのを防ぐため。</remarks>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public bool IsHeldByScreen { get;set; }
+    public bool IsHeldByScreen{get;set;}
     /// <summary>時計に合わせてティックを進めるか。</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public readonly bool IsSimulationAdvancing=>this.PlaybackState==SimulationPlaybackState.Running&&!this.IsHeldByScreen;
-    public float InterpolationAlpha { get;set; }
+    public float InterpolationAlpha{get;set;}
     private int PendingSimulationSteps;
     private long LastFrameTimestamp;
     public readonly ulong FixedTick=>this.Timing.Tick;
     public readonly int FixedTickRate=>this.Timing.TickRate;
     /// <summary>ADR-0072：前フレームからの実時間（秒）。フレーム内のシステム実行前に、生成されたループが設定する。</summary>
-    public float FrameDeltaSeconds { get;set; }
+    public float FrameDeltaSeconds{get;set;}
     /// <summary>ADR-0072：固定シミュレーションティック1回分の時間（秒）。</summary>
     public readonly float FixedDeltaSeconds=>1f/this.FixedTickRate;
     /// <summary>呼び出し側（ゲームループ。固定ティックスケジューラーと同じカウンターを使う）が計測したフレーム。</summary>
@@ -54,7 +54,7 @@ public partial struct State {
     public readonly SystemPhase Phase=>this.Timing.Phase;
 
     public void SetSimulationTiming(ulong Tick,int TickRate,SystemPhase Phase){
-        if(TickRate<=0){ throw new ArgumentOutOfRangeException(nameof(TickRate)); }
+        if(TickRate<=0){throw new ArgumentOutOfRangeException(nameof(TickRate));}
         this.Timing=new SimulationTiming(Tick,TickRate,Phase);
     }
     public void PauseSimulation(){
@@ -78,7 +78,7 @@ public partial struct State {
         return true;
     }
     /// <summary>ホストモードを取得または設定する。ユーザー作成のStateではRuntimeが安全な既定値。</summary>
-    public EngineExecutionMode ExecutionMode { get;set; }
+    public EngineExecutionMode ExecutionMode{get;set;}
 
     public readonly bool IsEditorPreview=>this.ExecutionMode==EngineExecutionMode.EditorPreview;
 

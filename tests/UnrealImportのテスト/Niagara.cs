@@ -6,19 +6,19 @@ using AIGameEngine.Effects;
 namespace AIGameEngine.UnrealImport.Tests;
 
 /// <summary>粒の素材の取り込み。途中の値を捨てずに、寿命の間の曲線として移す。</summary>
-public sealed class NiagaraSpec {
+public sealed class NiagaraSpec{
     /// <summary>曲線の点。結び方は L（直線）、K（一定）、C（3 次）。</summary>
     private readonly record struct Key(double Time,double Value,char Mode='L',double Arrive=0,double Leave=0);
     /// <summary>UE の答え。3 次は、端の値と傾きから作るエルミートの式で、取り込みの側とは別に書く。</summary>
     private static double Unreal(Key[]Keys,double T){
-        if(T<=Keys[0].Time){ return Keys[0].Value; }
+        if(T<=Keys[0].Time){return Keys[0].Value;}
         for(var Index=1;Index<Keys.Length;Index++){
             var (A,B)=(Keys[Index-1],Keys[Index]);
-            if(T>=B.Time){ continue; }
+            if(T>=B.Time){continue;}
             var Wide=B.Time-A.Time;
             var U=(T-A.Time)/Wide;
-            if(A.Mode=='K'){ return A.Value; }
-            if(A.Mode=='L'){ return A.Value+(B.Value-A.Value)*U; }
+            if(A.Mode=='K'){return A.Value;}
+            if(A.Mode=='L'){return A.Value+(B.Value-A.Value)*U;}
             var (U2,U3)=(U*U,U*U*U);
             return (2*U3-3*U2+1)*A.Value+(U3-2*U2+U)*Wide*A.Leave+(3*U2-2*U3)*B.Value+(U3-U2)*Wide*B.Arrive;
         }
@@ -46,7 +46,7 @@ public sealed class NiagaraSpec {
                 """);
             var Source=new Source(Path.Combine(Folder,"from"),Path.Combine(Folder,"game"),"試し");
             string?Mode=null;
-            if(AsEffect){ Mode="effect"; }
+            if(AsEffect){Mode="effect";}
             Environment.SetEnvironmentVariable("UE_PARTICLES",Mode);
             var Niagara=new Niagara(Source,new(Source,new(Source)));
             Niagara.Write("/Game/NS_Spark");
@@ -60,7 +60,7 @@ public sealed class NiagaraSpec {
         }
     }
     private static string Module(string Name,string Lines)=>$"Begin Object Class=/Script/Niagara.NiagaraStatelessModule_{Name} Name=\"{Name}\"\n{Lines}\nEnd Object\n";
-    private static readonly JsonSerializerOptions Fields=new(){ IncludeFields=true };
+    private static readonly JsonSerializerOptions Fields=new(){IncludeFields=true};
 
     [Fact]public void Write(){
         // ふくらんで縮む大きさ、急に変わる色、なめらかな濃さ。始めと終わりの 2 点だけでは、どれも表せない。
@@ -77,13 +77,13 @@ public sealed class NiagaraSpec {
             var Opacity=Members["Opacity"].Deserialize<OverLife>(Fields);
             for(var Step=0;Step<=200;Step++){
                 var T=Step/200.0;
-                foreach(var Share in new[]{ 0.0,0.3,1.0 }){ Near((0.2+0.2*Share)*Unreal(Size,T),Grow.At((float)T,(float)Share),0.4*1.6,"大きさ",T); }
+                foreach(var Share in new[]{0.0,0.3,1.0}){Near((0.2+0.2*Share)*Unreal(Size,T),Grow.At((float)T,(float)Share),0.4*1.6,"大きさ",T);}
                 var Found=Color.At((float)T,0.5f);
                 Near(Unreal(Red,T),Found.X,8,"赤",T);
                 Near(Unreal(Blue,T),Found.Z,8,"青",T);
                 Near(Math.Clamp(Unreal(Alpha,T),0,1),Opacity.At((float)T,0.5f),1,"濃さ",T);
                 // 段の所は、表の 1 刻みの間だけ斜めになる。
-                if(Math.Abs(T-0.5)>1.0/64){ Near(Unreal(Green,T),Found.Y,8,"緑",T); }
+                if(Math.Abs(T-0.5)>1.0/64){Near(Unreal(Green,T),Found.Y,8,"緑",T);}
             }
             Assert.Equal(120,(double)Members["Rate"]!);
             Assert.Equal(2,(double)Members["Life"]!);

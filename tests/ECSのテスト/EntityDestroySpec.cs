@@ -10,12 +10,12 @@ namespace AIGameEngine.Entities.Tests;
 /// 古いハンドルが<b>別のEntityに化けることは構造的に起こらない</b>。
 /// </para>
 /// </summary>
-public sealed class EntityDestroySpec {
+public sealed class EntityDestroySpec{
     [Fact]
     public void CreatedEntityIsAlive(){
         World World=new();
 
-        var Entity=World.Create(new Position { X=1f });
+        var Entity=World.Create(new Position{X=1f});
 
         Assert.True(World.IsAlive(Entity));
     }
@@ -23,7 +23,7 @@ public sealed class EntityDestroySpec {
     [Fact]
     public void DestroyedEntityIsNoLongerAlive(){
         World World=new();
-        var Entity=World.Create(new Position { X=1f });
+        var Entity=World.Create(new Position{X=1f});
 
         World.Destroy(Entity);
 
@@ -53,10 +53,10 @@ public sealed class EntityDestroySpec {
     [Fact]
     public void DestroyedSlotIsReusedWithANewGeneration(){
         World World=new();
-        var First=World.Create(new Position { X=1f });
+        var First=World.Create(new Position{X=1f});
         World.Destroy(First);
 
-        var Second=World.Create(new Position { X=2f });
+        var Second=World.Create(new Position{X=2f});
 
         Assert.Equal(First.Index,Second.Index);
         Assert.NotEqual(First.Generation,Second.Generation);
@@ -66,12 +66,12 @@ public sealed class EntityDestroySpec {
     [Fact]
     public void StaleGenerationCannotReadMoveOrDestroyTheReplacement(){
         World World=new();
-        State State=new(World){ Enabled=true };
-        var Stale=World.Create(new Position { X=1f });
+        State State=new(World){Enabled=true};
+        var Stale=World.Create(new Position{X=1f});
         World.Destroy(Stale);
-        var Current=World.Create(new Position { X=2f });
+        var Current=World.Create(new Position{X=2f});
         Assert.False(World.TryGetComponent(Stale,out Position _));
-        Assert.False(World.MoveArchetype(Stale,new Position { X=9f },new Velocity(),ref State));
+        Assert.False(World.MoveArchetype(Stale,new Position{X=9f},new Velocity(),ref State));
         Assert.False(World.DestroyDeferred(Stale));
         World.Destroy(Stale);
         Assert.True(World.IsAlive(Current));
@@ -91,9 +91,9 @@ public sealed class EntityDestroySpec {
     public void SurvivingEntityKeepsItsIdentityAfterASwapBack(){
         // 末尾のEntityが消えた行へ座り直すが、Entity.Idは動かない。動くのはArchetype内の座席番号だけ。
         World World=new();
-        var A=World.Create(new Position { X=1f });
-        var B=World.Create(new Position { X=2f });
-        var C=World.Create(new Position { X=3f });
+        var A=World.Create(new Position{X=1f});
+        var B=World.Create(new Position{X=2f});
+        var C=World.Create(new Position{X=3f});
 
         World.Destroy(B);
 
@@ -107,8 +107,8 @@ public sealed class EntityDestroySpec {
     [Fact]
     public void DestroyingTheLastEntityDoesNotDisturbTheOthers(){
         World World=new();
-        var A=World.Create(new Position { X=1f });
-        var B=World.Create(new Position { X=2f });
+        var A=World.Create(new Position{X=1f});
+        var B=World.Create(new Position{X=2f});
 
         World.Destroy(B);
 
@@ -120,7 +120,7 @@ public sealed class EntityDestroySpec {
     [Fact]
     public void DeferredDestroyIsAppliedAtThePlaybackBarrier(){
         World World=new();
-        State State=new(World){ Enabled=true };
+        State State=new(World){Enabled=true};
         var Entity=World.Create(new Position());
 
         World.DestroyDeferred(Entity);
@@ -135,7 +135,7 @@ public sealed class EntityDestroySpec {
     [Fact]
     public void DeferredDestroyQueueIsDrained(){
         World World=new();
-        State State=new(World){ Enabled=true };
+        State State=new(World){Enabled=true};
         var Entity=World.Create(new Position());
 
         World.DestroyDeferred(Entity);
@@ -150,10 +150,10 @@ public sealed class EntityDestroySpec {
         // プレイバックはMoveを先に、Destroyを後に適用する。逆順だと、破棄後の墓石行へ移動を
         // 適用して生き返らせてしまう。
         World World=new();
-        State State=new(World){ Enabled=true };
-        var Entity=World.Create(new Position { X=1f });
+        State State=new(World){Enabled=true};
+        var Entity=World.Create(new Position{X=1f});
 
-        World.MoveArchetype(Entity,new Position { X=9f },new Velocity { X=1f },ref State);
+        World.MoveArchetype(Entity,new Position{X=9f},new Velocity{X=1f},ref State);
         World.DestroyDeferred(Entity);
         World.PlaybackStructuralChanges(ref State);
 
@@ -164,10 +164,10 @@ public sealed class EntityDestroySpec {
     [Fact]
     public void MoveAppliedToAnAlreadyDestroyedEntityIsIgnored(){
         World World=new();
-        State State=new(World){ Enabled=true };
-        var Entity=World.Create(new Position { X=1f });
+        State State=new(World){Enabled=true};
+        var Entity=World.Create(new Position{X=1f});
 
-        World.MoveArchetype(Entity,new Position { X=9f },new Velocity { X=1f },ref State);
+        World.MoveArchetype(Entity,new Position{X=9f},new Velocity{X=1f},ref State);
         World.Destroy(Entity);
         World.PlaybackStructuralChanges(ref State);
 

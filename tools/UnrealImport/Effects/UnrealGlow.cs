@@ -6,7 +6,7 @@ namespace UnrealParticles;
 
 /// <summary>UE の放出元の動きをする、光を足す粒。長さは m、+Y が上。大きさ、色、濃さは、寿命の間の曲線をそのまま持つ。</summary>
 [Effect(Capacity=1<<16)]
-public struct UnrealGlow() {
+public struct UnrealGlow(){
     /// <summary>1 秒に出す数。</summary>
     public float Rate;
     /// <summary>置いたときにまとめて出す数。</summary>
@@ -36,7 +36,7 @@ public struct UnrealGlow() {
     public OverLife3 Color=Vector3.One;
     public OverLife Opacity=1f;
 
-    public struct Grain {
+    public struct Grain{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;
@@ -56,7 +56,7 @@ public struct UnrealGlow() {
         var Straight=Vector3.Normalize(new Vector3(MathF.Cos(Angle)*Out,1f,MathF.Sin(Angle)*Out));
         var Direction=Vector3.Lerp(Straight,Random.OnSphere(),Emitter.Scatter);
         var Place=Random.InBox();
-        if(Emitter.RoundArea){ Place=Random.InSphere(); }
+        if(Emitter.RoundArea){Place=Random.InSphere();}
         Grain.Velocity=Frame.Turn(Direction)*(Emitter.Speed*(1f+Emitter.SpeedJitter*Random.Signed()));
         Grain.Position=Frame.At(Place*Emitter.Area)+Grain.Velocity*Late;
         Grain.Age=Late;

@@ -3,18 +3,18 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 namespace AIGameEngine.ShaderArtifacts;
-public sealed class ShaderArtifactEntryContract {
-    public ShaderArtifactEntryContract(string LogicalName,string Profile,ShaderArtifactEntryStage Stage) {
+public sealed class ShaderArtifactEntryContract{
+    public ShaderArtifactEntryContract(string LogicalName,string Profile,ShaderArtifactEntryStage Stage){
         this.LogicalName=LogicalName;
         this.Profile=Profile;
         this.Stage=Stage;
     }
-    public string LogicalName { get; }
-    public string Profile { get; }
-    public ShaderArtifactEntryStage Stage { get; }
+    public string LogicalName{get;}
+    public string Profile{get;}
+    public ShaderArtifactEntryStage Stage{get;}
 }
-public static class ShaderArtifactAbi {
-    private static readonly IReadOnlyList<ShaderArtifactEntryContract>StageEntries=new[] {
+public static class ShaderArtifactAbi{
+    private static readonly IReadOnlyList<ShaderArtifactEntryContract>StageEntries=new[]{
         new ShaderArtifactEntryContract("VSMain","vs_6_0",ShaderArtifactEntryStage.Vertex),
         new ShaderArtifactEntryContract("PSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
         new ShaderArtifactEntryContract("VSShadowMain","vs_6_0",ShaderArtifactEntryStage.Vertex),
@@ -53,14 +53,14 @@ public static class ShaderArtifactAbi {
         new ShaderArtifactEntryContract("ValuesPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
         new ShaderArtifactEntryContract("SurfaceValuesPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel),
     };
-    private static readonly IReadOnlyList<ShaderArtifactEntryContract>ComputeEntries=new[] {
+    private static readonly IReadOnlyList<ShaderArtifactEntryContract>ComputeEntries=new[]{
         new ShaderArtifactEntryContract("CSMain","cs_6_0",ShaderArtifactEntryStage.Compute),
     };
     private static readonly string StageEntryList=JoinEntryNames(StageEntries);
     private static readonly string ComputeEntryList=JoinEntryNames(ComputeEntries);
     private static readonly string MaterialProgramEntryList=JoinEntryNames(MaterialProgramDocument.AllEntries);
-    public static string GetHash(ShaderArtifactTargetKind Target) {
-        var Contract=Target switch {
+    public static string GetHash(ShaderArtifactTargetKind Target){
+        var Contract=Target switch{
             ShaderArtifactTargetKind.Stage=>
                 "stage-v31:mrt1-physical-scene-distance,b0-frame2016-depth-encoding-inverse-viewport-virtual-shadow-maps16-soft-shadows,b1-draw-instance-presentation-flags-object-normal-map,space1-t0-unbounded-material-textures,t4-shadow-environment-table,t5-lights,t6-tiles,t7-spot,t8-point,t9-area-meta,t10-area-projection,t11-sky-irradiance-sh,t12-gi-irradiance,t13-gi-distance,t14-ambient-occlusion,t15-exposure-state,t16-lumen-diffuse,t17-lumen-reflection,t18-virtual-shadow,t19-virtual-pages,t20-instances84,t21-materials128-texture-indices,t22-vg-vertices48,t23-vg-indices,t24-vg-clusters16,t25-vg-visible,t26-surface-extras192,t27-blend-distance,t28-blend-scene-copy,t29-moved-objects64-particle-sprites-gas-cells,t30-program-rows,t31-vertex-extras48,u0-blend-target-rov,shadow-t22-t25-vg,shadow-t21-t26-space1-surfaces,s0-anisotropic-wrap,s1-shadow,post-b0-params,screen-t0-texture,screen-b0-params:"
                 +StageEntryList+":"
@@ -72,28 +72,28 @@ public static class ShaderArtifactAbi {
             ShaderArtifactTargetKind.ComputeProgram=>ComputeProgramDocument.Abi,
             _=>throw new ArgumentOutOfRangeException(nameof(Target)),
         };
-        using(var Hash=SHA256.Create()) {
+        using(var Hash=SHA256.Create()){
             return BitConverter.ToString(Hash.ComputeHash(Encoding.UTF8.GetBytes(Contract))).Replace("-","");
         }
     }
-    public static IReadOnlyList<ShaderArtifactEntryContract>GetEntries(ShaderArtifactTargetKind Target) {
-        return Target switch {
+    public static IReadOnlyList<ShaderArtifactEntryContract>GetEntries(ShaderArtifactTargetKind Target){
+        return Target switch{
             ShaderArtifactTargetKind.Stage=>StageEntries,
             ShaderArtifactTargetKind.Compute=>ComputeEntries,
             ShaderArtifactTargetKind.MaterialProgram=>MaterialProgramDocument.AllEntries,
             _=>throw new ArgumentOutOfRangeException(nameof(Target)),
         };
     }
-    private static string JoinEntryNames(IReadOnlyList<ShaderArtifactEntryContract>Entries) {
+    private static string JoinEntryNames(IReadOnlyList<ShaderArtifactEntryContract>Entries){
         var Builder=new StringBuilder();
-        for(int Index=0;Index<Entries.Count;Index++) {
-            if(Index>0) { Builder.Append(','); }
+        for(int Index=0;Index<Entries.Count;Index++){
+            if(Index>0){Builder.Append(',');}
             Builder.Append(Entries[Index].LogicalName).Append(':').Append(Entries[Index].Profile).Append(':').Append(Entries[Index].Stage);
         }
         return Builder.ToString();
     }
-    private static string ComputeHash(string Value) {
-        using(var Hash=SHA256.Create()) {
+    private static string ComputeHash(string Value){
+        using(var Hash=SHA256.Create()){
             return BitConverter.ToString(Hash.ComputeHash(Encoding.UTF8.GetBytes(Value))).Replace("-","");
         }
     }

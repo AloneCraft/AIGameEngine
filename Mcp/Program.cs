@@ -16,7 +16,7 @@ Builder.Services.AddMcpServer().WithStdioServerTransport().WithTools<GameTools>(
 await Builder.Build().RunAsync();
 
 [McpServerToolType]
-internal sealed class GameTools(GameWorkspace Workspace) {
+internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="list_templates"),Description("List playable ECS game templates.")]
     public string[] ListTemplates()=>Workspace.Templates.ToArray();
     [McpServerTool(Name="list_games"),Description("List the games in this workspace.")]
@@ -33,10 +33,10 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     public object ApplyGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan,true);
     [McpServerTool(Name="trace_game"),Description("Find planning documents (企画/**/*.md) that no longer match the upper documents or implementation they were written against. Read-only. Front matter lists 上位: and 実装: as '- path @ version', and 本文: version for the body the implementation was matched to. Mismatches come upper documents first; fix or confirm each one, record its current version, then run again for the next level. Use the 12-digit versions returned here, not game_context revisions.")]
     public TraceResult TraceGame(string name)=>GameDevelopment.Trace(Workspace,name);
-    [McpServerTool(Name="lint_game"),Description("Check the game's C# against the standard rules: space, trailing-space, blank-line, final-newline, tab, this, ternary, syntax. Read-only. violations lists the first 200 and omitted counts the rest. With fix=true, plan holds the mechanical fixes with full file texts; pass it unchanged to review_game_changes and apply_game_changes. Violations with fixable=false need a hand-written change. Generated code and Plugins are skipped.")]
+    [McpServerTool(Name="lint_game"),Description("Check the game's C# against the standard rules: space, trailing-space, blank-line, final-newline, tab, this, syntax. Read-only. violations lists the first 200 and omitted counts the rest. With fix=true, plan holds the mechanical fixes with full file texts; pass it unchanged to review_game_changes and apply_game_changes. Violations with fixable=false need a hand-written change. Generated code and Plugins are skipped.")]
     public AIGameEngine.Mcp.LintToolResponse LintGame(string name,bool fix=false){
         var (Result,Plan)=GameDevelopment.Lint(Workspace,name);
-        if(!fix){ return new AIGameEngine.Mcp.LintToolResponse(Result); }
+        if(!fix){return new AIGameEngine.Mcp.LintToolResponse(Result);}
         return new AIGameEngine.Mcp.LintToolResponse(Result,Plan);
     }
     [McpServerTool(Name="start_refactor"),Description("Record the game's current behavior before a refactoring that must not change it: compiler warnings, the results of the game's own dotnet test projects, and playtest reports and screenshots. Call it before editing. request = {} or {build:'auto',scenarios:[...]}; build is auto (Windows on a Windows host, otherwise none), none, Windows, Android or Browser, and each scenario has the play_game_scenario form and is played twice to find values that change on every run. ready=false lists problems, such as tests that already fail, and records nothing. unverified lists what will not be compared.")]

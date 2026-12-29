@@ -3,7 +3,7 @@ using 人工人間.試験の道具;
 
 namespace 試験;
 
-public class 単純な作り方 {
+public class 単純な作り方{
     [Fact]public void 作る(){
         var 人口=共有.作り方.作る(1);
         {

@@ -5,40 +5,40 @@ using AIGameEngine.Rendering.Pipeline;
 namespace AIGameEngine.Drawing.Tests;
 
 /// <summary>描く物 1 つ。<paramref name="Surface"/> が null なら、普通の不透明な表面。</summary>
-internal sealed record Prop(Shape Shape,Matrix4x4 World,StageSurface?Surface) {
-    internal Vector3 Color { get;init; }=new(0.5f);
-    internal Vector3 Glow { get;init; }
-    internal float Roughness { get;init; }=1f;
+internal sealed record Prop(Shape Shape,Matrix4x4 World,StageSurface?Surface){
+    internal Vector3 Color{get;init;}=new(0.5f);
+    internal Vector3 Glow{get;init;}
+    internal float Roughness{get;init;}=1f;
     /// <summary>基本色の画像の番号。0 は白、2 は左半分だけ透明な白。</summary>
-    internal uint ColorTexture { get;init; }
+    internal uint ColorTexture{get;init;}
     /// <summary>影だけを落とし、絵には出さない。</summary>
-    internal bool ShadowOnly { get;init; }
+    internal bool ShadowOnly{get;init;}
     /// <summary>絵に使う入口を、表面の設定によらず選ぶ。</summary>
-    internal string?PixelEntry { get;init; }
+    internal string?PixelEntry{get;init;}
 }
 
 /// <summary>場面の光とカメラ。</summary>
-internal sealed record Stage {
+internal sealed record Stage{
     internal const int Size=256;
     internal static readonly float Fov=MathF.PI/6f;
-    internal Vector3 Eye { get;init; }=new(0f,0f,6f);
+    internal Vector3 Eye{get;init;}=new(0f,0f,6f);
     /// <summary>太陽へ向かう向きと、明るさ。</summary>
-    internal Vector3 Sun { get;init; }=Vector3.UnitX;
-    internal Vector3 SunLight { get;init; }=new(MathF.PI);
-    internal bool SunShadow { get;init; }
-    internal Vector3 Ambient { get;init; }
+    internal Vector3 Sun{get;init;}=Vector3.UnitX;
+    internal Vector3 SunLight{get;init;}=new(MathF.PI);
+    internal bool SunShadow{get;init;}
+    internal Vector3 Ambient{get;init;}
     /// <summary>影のない点の光。x、y、z は位置、w は届く距離。</summary>
-    internal Vector4?Lamp { get;init; }
-    internal Vector3 LampLight { get;init; }
-    internal float FogDensity { get;init; }
-    internal Vector3 FogColor { get;init; }
-    internal float Exposure { get;init; }=1f;
-    internal bool Orthographic { get;init; }
+    internal Vector4?Lamp{get;init;}
+    internal Vector3 LampLight{get;init;}
+    internal float FogDensity{get;init;}
+    internal Vector3 FogColor{get;init;}
+    internal float Exposure{get;init;}=1f;
+    internal bool Orthographic{get;init;}
 
     internal float OrthographicSize=>4f;
     /// <summary>カメラから <paramref name="Depth"/> だけ前での、1 画素の大きさ[m]。</summary>
     internal float PixelMeters(float Depth){
-        if(this.Orthographic){ return this.OrthographicSize/Size; }
+        if(this.Orthographic){return this.OrthographicSize/Size;}
         return 2f*Depth*MathF.Tan(Fov*0.5f)/Size;
     }
 
@@ -64,7 +64,7 @@ internal sealed record Stage {
 }
 
 /// <summary>描き終えた絵。色は符号化したまま持つ。</summary>
-internal sealed class StagePicture(Vector4[]Encoded,float[]Distances,float[]Depths) {
+internal sealed class StagePicture(Vector4[]Encoded,float[]Distances,float[]Depths){
     internal Vector3 EncodedAt(int X,int Y)=>new(Encoded[Y*Stage.Size+X].X,Encoded[Y*Stage.Size+X].Y,Encoded[Y*Stage.Size+X].Z);
     /// <summary>対数を戻した、線形の色。式は製品の決まり（0 から 256 倍まで log2）を手で書いたもの。</summary>
     internal Vector3 At(int X,int Y){
@@ -78,7 +78,7 @@ internal sealed class StagePicture(Vector4[]Encoded,float[]Distances,float[]Dept
     internal static bool Near(Vector3 A,Vector3 B,float Tolerance=0.004f)=>Vector3.Abs(A-B) is var Gap&&Gap.X<Tolerance&&Gap.Y<Tolerance&&Gap.Z<Tolerance;
     internal static IEnumerable<(int X,int Y)>Pixels(){
         for(var Y=0;Y<Stage.Size;Y++){
-            for(var X=0;X<Stage.Size;X++){ yield return (X,Y); }
+            for(var X=0;X<Stage.Size;X++){yield return (X,Y);}
         }
     }
     internal int Count(Vector3 Color)=>Pixels().Count(At=>!this.IsEmpty(At.X,At.Y)&&Near(this.At(At.X,At.Y),Color));

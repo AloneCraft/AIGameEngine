@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 namespace AIGameEngine.Entities;
 
-public sealed partial class World {
+public sealed partial class World{
     [EditorBrowsable(EditorBrowsableState.Never)]
     public readonly SceneInstanceTable SceneInstances=new();
     private readonly Dictionary<ulong,int>SceneOrdinals=new();
@@ -41,7 +41,7 @@ public sealed partial class World {
     /// </summary>
     public Entity AttachToScene(SceneInstance Instance,Entity Entity){
         this.AssertDirectStructuralMutationAllowed();
-        if(this.SceneInstances.Resolve(Instance) is not { } Slot||!this.IsAlive(Entity)){
+        if(this.SceneInstances.Resolve(Instance) is not {} Slot||!this.IsAlive(Entity)){
             return Entity;
         }
         ref var Location=ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);
@@ -61,7 +61,7 @@ public sealed partial class World {
 
     public void EndSceneInstance(SceneInstance Instance,Entity Root){
         this.AssertDirectStructuralMutationAllowed();
-        if(this.SceneInstances.Resolve(Instance) is { } Slot){
+        if(this.SceneInstances.Resolve(Instance) is {} Slot){
             Slot.Root=Root;
         }
     }
@@ -78,7 +78,7 @@ public sealed partial class World {
     }
 
     public Entity GetSceneRoot(SceneInstance Instance){
-        if(this.SceneInstances.Resolve(Instance) is { } Slot){
+        if(this.SceneInstances.Resolve(Instance) is {} Slot){
             return Slot.Root;
         }
         return default;
@@ -89,7 +89,7 @@ public sealed partial class World {
     /// 生成されたシーンではノード順（先行順：ノード、続いてその子ノード）となるため、インデックスNはシーンのN番目のノードを指す。
     /// </summary>
     public Entity[]GetSceneEntities(SceneInstance Instance){
-        if(this.SceneInstances.Resolve(Instance) is not { } Slot){
+        if(this.SceneInstances.Resolve(Instance) is not {} Slot){
             return [];
         }
         var Entities=new Entity[Slot.Entities.Count];
@@ -117,7 +117,7 @@ public sealed partial class World {
     /// </summary>
     public void UnloadScene(SceneInstance Instance){
         this.AssertDirectStructuralMutationAllowed();
-        if(this.SceneInstances.Resolve(Instance) is not { } Slot){
+        if(this.SceneInstances.Resolve(Instance) is not {} Slot){
             return;
         }
         for(var Index=Slot.Entities.Count-1;Index>=0;Index--){

@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Text;
 namespace AIGameEngine.SceneAnalysis.Json;
 /// <summary>書き込む JSON 値。オブジェクトと配列は複数行またはインライン形式を選ぶ。</summary>
-internal sealed class SceneJsonOut {
+internal sealed class SceneJsonOut{
     private SceneJsonOut(SceneJsonKind Kind,string?Text,List<KeyValuePair<string,SceneJsonOut>>?Properties,List<SceneJsonOut>?Items,bool Multiline){
         this.Kind=Kind;
         this.Text=Text;
@@ -12,11 +12,11 @@ internal sealed class SceneJsonOut {
         this.Items=Items;
         this.Multiline=Multiline;
     }
-    internal SceneJsonKind Kind { get; }
-    internal string?Text { get; }
-    internal List<KeyValuePair<string,SceneJsonOut>>?Properties { get; }
-    internal List<SceneJsonOut>?Items { get; }
-    internal bool Multiline { get; }
+    internal SceneJsonKind Kind{get;}
+    internal string?Text{get;}
+    internal List<KeyValuePair<string,SceneJsonOut>>?Properties{get;}
+    internal List<SceneJsonOut>?Items{get;}
+    internal bool Multiline{get;}
     internal static SceneJsonOut Object(bool Multiline=false)=>new(SceneJsonKind.Object,null,[],null,Multiline);
     internal static SceneJsonOut Array(bool Multiline=false)=>new(SceneJsonKind.Array,null,null,[],Multiline);
     internal static SceneJsonOut String(string Value)=>new(SceneJsonKind.String,Value??throw new ArgumentNullException(nameof(Value)),null,null,false);
@@ -25,18 +25,18 @@ internal sealed class SceneJsonOut {
     internal static SceneJsonOut Boolean(bool Value)=>new(Value?SceneJsonKind.True:SceneJsonKind.False,null,null,null,false);
     internal static SceneJsonOut Null()=>new(SceneJsonKind.Null,null,null,null,false);
     internal SceneJsonOut Add(string Name,SceneJsonOut Value){
-        if(this.Properties is null){ throw new InvalidOperationException("Only objects have properties."); }
+        if(this.Properties is null){throw new InvalidOperationException("Only objects have properties.");}
         this.Properties.Add(new KeyValuePair<string,SceneJsonOut>(Name,Value));
         return this;
     }
     internal SceneJsonOut Add(SceneJsonOut Value){
-        if(this.Items is null){ throw new InvalidOperationException("Only arrays have items."); }
+        if(this.Items is null){throw new InvalidOperationException("Only arrays have items.");}
         this.Items.Add(Value);
         return this;
     }
 }
 /// <summary>決定論的な Scene JSON テキスト（ADR-0070）。インデントはスペース2個、改行は "\n"、名前の後は ": "、波括弧の中のインライン値は ", " で区切る。数値はテキストを変更せずに書き込む。</summary>
-internal static class SceneJsonWriter {
+internal static class SceneJsonWriter{
     internal static string Write(SceneJsonOut Value){
         var Builder=new StringBuilder();
         WriteValue(Builder,Value,0);
@@ -71,7 +71,7 @@ internal static class SceneJsonWriter {
                 }
                 Builder.Append("{ ");
                 for(var Index=0;Index<Properties.Count;Index++){
-                    if(Index>0){ Builder.Append(", "); }
+                    if(Index>0){Builder.Append(", ");}
                     WriteString(Builder,Properties[Index].Key);
                     Builder.Append(": ");
                     WriteValue(Builder,Properties[Index].Value,Indent,ForceInline:true);
@@ -97,7 +97,7 @@ internal static class SceneJsonWriter {
                 }
                 Builder.Append("[ ");
                 for(var Index=0;Index<Items.Count;Index++){
-                    if(Index>0){ Builder.Append(", "); }
+                    if(Index>0){Builder.Append(", ");}
                     WriteValue(Builder,Items[Index],Indent,ForceInline:true);
                 }
                 Builder.Append(" ]");
@@ -122,7 +122,7 @@ internal static class SceneJsonWriter {
                 default:
                     if(Character<0x20){
                         Builder.Append("\\u").Append(((int)Character).ToString("x4",CultureInfo.InvariantCulture));
-                    } else {
+                    }else{
                         Builder.Append(Character);
                     }
                     break;

@@ -3,7 +3,7 @@ using System.Globalization;
 namespace 人工人間;
 
 /// <summary>取り込みの道具が書き出した 1 つの表。</summary>
-internal sealed class 統計の表 {
+internal sealed class 統計の表{
     private readonly Dictionary<string,double[]>行=new(StringComparer.Ordinal);
     private readonly string[]列;
     private readonly int 左;
@@ -13,36 +13,36 @@ internal sealed class 統計の表 {
         using var 読=new StreamReader(所);
         this.列=読.ReadLine()!.Split(',');
         var 位置=見出し.Select(名=>Array.IndexOf(this.列,名)).ToArray();
-        if(位置.Contains(-1)){ throw new InvalidDataException($"{所}: 見出し {string.Join("、",見出し)} がそろっていない"); }
+        if(位置.Contains(-1)){throw new InvalidDataException($"{所}: 見出し {string.Join("、",見出し)} がそろっていない");}
         this.左=0;
-        while(読.ReadLine() is { } 文){
+        while(読.ReadLine() is {} 文){
             var 値=文.Split(',');
-            if(this.左==0){ this.左=値の始め(this.列,位置); }
+            if(this.左==0){this.左=値の始め(this.列,位置);}
             var 鍵=string.Join('|',位置.Select(位=>値[位]));
             var 数=new double[値.Length-this.左];
             for(var 番=0;番<数.Length;番++){
-                if(!double.TryParse(値[番+this.左],NumberStyles.Float,CultureInfo.InvariantCulture,out 数[番])){ throw new InvalidDataException($"{所}: {鍵} の {this.列[番+this.左]} が数でない（{値[番+this.左]}）"); }
+                if(!double.TryParse(値[番+this.左],NumberStyles.Float,CultureInfo.InvariantCulture,out 数[番])){throw new InvalidDataException($"{所}: {鍵} の {this.列[番+this.左]} が数でない（{値[番+this.左]}）");}
             }
-            if(!this.行.TryAdd(鍵,数)){ throw new InvalidDataException($"{所}: {鍵} が 2 行ある"); }
+            if(!this.行.TryAdd(鍵,数)){throw new InvalidDataException($"{所}: {鍵} が 2 行ある");}
             this.鍵の列.Add(鍵);
         }
     }
 
-    internal List<string>鍵の列{ get; }=[];
+    internal List<string>鍵の列{get;}=[];
 
     internal string[]値の列=>this.列[this.左..];
 
     /// <summary>左の見出しの後で、「総数」が初めて出る列から値が始まる。</summary>
     private static int 値の始め(string[]列,int[]位置){
         for(var 番=位置.Max()+1;番<列.Length;番++){
-            if(列[番].EndsWith("総数",StringComparison.Ordinal)){ return 番; }
+            if(列[番].EndsWith("総数",StringComparison.Ordinal)){return 番;}
         }
         throw new InvalidDataException("総数の列がない");
     }
 
     internal double 値(string 鍵,string 列名){
         var 番=Array.IndexOf(this.列,列名)-this.左;
-        if(番<0){ throw new KeyNotFoundException($"列 {列名} がない"); }
+        if(番<0){throw new KeyNotFoundException($"列 {列名} がない");}
         return this.行[鍵][番];
     }
 
@@ -50,7 +50,7 @@ internal sealed class 統計の表 {
 }
 
 /// <summary>表ごとに違う年齢の区切り。</summary>
-internal sealed class 年齢の区切り {
+internal sealed class 年齢の区切り{
     internal readonly int[]下限;
     internal readonly string[]名;
     private readonly int[]位=new int[人口の統計.最高年齢+1];
@@ -58,7 +58,7 @@ internal sealed class 年齢の区切り {
     internal 年齢の区切り(IEnumerable<string>見出し){
         this.名=[..見出し.Where(static 名=>名.Contains('歳')&&!名.Contains("再掲")&&!名.Contains("不詳"))];
         this.下限=[..this.名.Select(下限を読む)];
-        for(var 齢=0;齢<this.位.Length;齢++){ this.位[齢]=Array.FindLastIndex(this.下限,低=>低<=齢); }
+        for(var 齢=0;齢<this.位.Length;齢++){this.位[齢]=Array.FindLastIndex(this.下限,低=>低<=齢);}
     }
 
     /// <summary>区切りの外なら -1。</summary>
@@ -68,13 +68,13 @@ internal sealed class 年齢の区切り {
 
     private static int 下限を読む(string 名){
         var 文=名[(名.IndexOf('_')+1)..];
-        if(文.Contains("未満")){ return 0; }
+        if(文.Contains("未満")){return 0;}
         return int.Parse(string.Concat(文.TakeWhile(char.IsAsciiDigit)));
     }
 }
 
 /// <summary>作り方が使ってよい表だけを読む。取っておいた表は、ここからは見えない。</summary>
-internal sealed class 人口の統計 {
+internal sealed class 人口の統計{
     internal const int 最高年齢=100;
     internal const int 産業の数=19;
     internal const int 所得の数=16;
@@ -142,7 +142,7 @@ internal sealed class 人口の統計 {
         var 種類=new 統計の表(所("世帯の種類と人数"),"世帯人員の人数");
         this.施設の人=(int)種類.値("0_総数","2_施設等の世帯");
         var 残り=種類.値("0_総数","1_一般世帯");
-        for(var 人数=1;人数<7;人数++){ 残り-=人数*世帯.値(世帯.鍵の列[人数],"0_総数"); }
+        for(var 人数=1;人数<7;人数++){残り-=人数*世帯.値(世帯.鍵の列[人数],"0_総数");}
         this.七人以上の平均=残り/世帯.値(世帯.鍵の列[7],"0_総数");
 
         var 働=new 統計の表(所("年齢と働いているか"),"男女","年齢");
@@ -151,7 +151,7 @@ internal sealed class 人口の統計 {
         var 産=new 統計の表(所("年齢と産業"),"男女","産業");
         this.産業の区切り=new(産.値の列);
         this.産業の名=[..産.鍵の列.Where(static 鍵=>鍵.StartsWith("1_男|",StringComparison.Ordinal)).Select(static 鍵=>鍵[4..]).Where(static 名=>char.IsAsciiLetterUpper(名[0])&&名[1]=='_'&&名[0]!='T')];
-        if(this.産業の名.Length!=産業の数){ throw new InvalidDataException($"産業が {this.産業の名.Length} 種類ある"); }
+        if(this.産業の名.Length!=産業の数){throw new InvalidDataException($"産業が {this.産業の名.Length} 種類ある");}
         this.産業=this.人に合わせる(this.産業の区切り,産業の数,(性,区,種)=>産.値($"{性の名[性]}|{this.産業の名[種]}",this.産業の区切り.名[区]),this.働く人の数);
         var 学=new 統計の表(所("年齢と学歴"),"男女","年齢");
         this.学歴の区切り=new(学.鍵の列.Where(static 鍵=>鍵.StartsWith("1_男",StringComparison.Ordinal)).Select(static 鍵=>鍵[4..]));
@@ -161,13 +161,13 @@ internal sealed class 人口の統計 {
             // 卒業した学校の分からない人は、卒業した人の中の割合で分ける。
             var 卒=学.値(鍵,"1_卒業者");
             var 分からない=学.値(鍵,"17_（卒業者）不詳");
-            if(種>=2&&卒>分からない){ 値*=卒/(卒-分からない); }
+            if(種>=2&&卒>分からない){値*=卒/(卒-分からない);}
             return 値;
         },this.人の数);
         var 得=new 統計の表(所($"年齢と所得_{所得の年}"),"男女","配偶関係","所得（主な仕事からの年間収入・収益）");
         this.所得の区切り=new(得.値の列);
         this.所得の名=[..得.鍵の列.Where(static 鍵=>鍵.StartsWith("1_男|0_総数|",StringComparison.Ordinal)).Select(static 鍵=>鍵["1_男|0_総数|".Length..]).Where(static 名=>!名.EndsWith("総数",StringComparison.Ordinal))];
-        if(this.所得の名.Length!=所得の数){ throw new InvalidDataException($"所得の区切りが {this.所得の名.Length} 個ある"); }
+        if(this.所得の名.Length!=所得の数){throw new InvalidDataException($"所得の区切りが {this.所得の名.Length} 個ある");}
         this.所得=this.人に合わせる(this.所得の区切り,所得の数,(性,区,種)=>得.値($"{性の名[性]}|0_総数|{this.所得の名[種]}",this.所得の区切り.名[区]),this.働く人の数);
         this.未婚の所得=[..性の名.Select(性=>行列(this.所得の区切り.数,所得の数,(区,種)=>得.値($"{性}|1_うち未婚|{this.所得の名[種]}",this.所得の区切り.名[区])))];
         this.未婚で働く割合=[..性の名.Select(性=>this.所得の区切り.名.Select(列=>得.値($"{性}|1_うち未婚|00_総数",列)/得.値($"{性}|0_総数|00_総数",列)).ToArray())];
@@ -182,7 +182,7 @@ internal sealed class 人口の統計 {
         this.町の名=[..this.町の鍵.Select(static 鍵=>鍵[(鍵.IndexOf('|')+1)..])];
         this.町の人=[..this.町の鍵.Select(鍵=>this.町と年齢の表.値("総数|"+鍵,"総数"))];
         this.町の世帯=[..this.町の鍵.Select(鍵=>this.町と家族の表.値("総数|"+鍵,"総数"))];
-        if(this.町の人.Sum()!=this.総人口||this.町の世帯.Sum()!=this.世帯の数){ throw new InvalidDataException("町の合計が市の合計と合わない"); }
+        if(this.町の人.Sum()!=this.総人口||this.町の世帯.Sum()!=this.世帯の数){throw new InvalidDataException("町の合計が市の合計と合わない");}
     }
 
     internal static double[][]行列(int 行,int 列,Func<int,int,double>値)=>[..Enumerable.Range(0,行).Select(行番=>Enumerable.Range(0,列).Select(列番=>値(行番,列番)).ToArray())];
@@ -190,13 +190,13 @@ internal sealed class 人口の統計 {
     /// <summary>年齢の分からない人を分ける。15 歳以上は、国が補った 5 歳ごとの数に合わせる。15 歳未満は、性別の合計との差を分ける。</summary>
     private double[]年齢をならす(double[]元,int 性){
         var 結果=new double[最高年齢+1];
-        for(var 齢=0;齢<=最高年齢;齢++){ 結果[齢]=元[齢+1]; }
+        for(var 齢=0;齢<=最高年齢;齢++){結果[齢]=元[齢+1];}
         var 残り=元[0];
         for(var 区=0;区<this.配偶の区切り.数;区++){
             var 補った=this.配偶関係[性][区].Sum();
             残り-=補った;
             var 終わり=最高年齢+1;
-            if(区+1<this.配偶の区切り.数){ 終わり=this.配偶の区切り.下限[区+1]; }
+            if(区+1<this.配偶の区切り.数){終わり=this.配偶の区切り.下限[区+1];}
             合わせる(結果.AsSpan(this.配偶の区切り.下限[区]..終わり),補った);
         }
         合わせる(結果.AsSpan(0,15),残り);
@@ -205,9 +205,9 @@ internal sealed class 人口の統計 {
 
     private static void 合わせる(Span<double>値,double 合計){
         var 今=0.0;
-        foreach(var 数 in 値){ 今+=数; }
-        if(今<=0){ return; }
-        foreach(ref var 数 in 値){ 数*=合計/今; }
+        foreach(var 数 in 値){今+=数;}
+        if(今<=0){return;}
+        foreach(ref var 数 in 値){数*=合計/今;}
     }
 
     internal double 人の数(int 性,int 年齢)=>this.年齢[性][年齢];
@@ -215,7 +215,7 @@ internal sealed class 人口の統計 {
     /// <summary>1 歳ごとの働く人。区切りの中では、働く割合が同じと置く。</summary>
     internal double 働く人の数(int 性,int 年齢){
         var 区=this.働きの区切り.位置(年齢);
-        if(区<0){ return 0; }
+        if(区<0){return 0;}
         var 行=this.働き[性][区];
         return this.年齢[性][年齢]*行.AsSpan(0,4).ToArray().Sum()/行.Sum();
     }
@@ -224,9 +224,9 @@ internal sealed class 人口の統計 {
     private double[][][]人に合わせる(年齢の区切り 区切り,int 種類,Func<int,int,int,double>値,Func<int,int,double>人数){
         return [..Enumerable.Range(0,2).Select(性=>{
             var 合計=new double[区切り.数];
-            for(var 齢=15;齢<=最高年齢;齢++){ 合計[区切り.位置(齢)]+=人数(性,齢); }
+            for(var 齢=15;齢<=最高年齢;齢++){合計[区切り.位置(齢)]+=人数(性,齢);}
             var 表=行列(区切り.数,種類,(区,種)=>値(性,区,種));
-            for(var 区=0;区<区切り.数;区++){ 合わせる(表[区],合計[区]); }
+            for(var 区=0;区<区切り.数;区++){合わせる(表[区],合計[区]);}
             return 表;
         })];
     }

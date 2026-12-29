@@ -14,7 +14,7 @@ using EcsWorld=AIGameEngine.Entities.World;
 namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>固定小数点階層のローカル+Z／+Yカメラ基底を、最終レンダラー境界で適用する。</summary>
-internal static class CameraTransform {
+internal static class CameraTransform{
     public static FixedTransformStatus TryApplyWorldOrientation(
         in FixedAffineTransform CameraWorld,
         ref RenderCamera Camera){
@@ -31,12 +31,11 @@ internal static class CameraTransform {
 
         return FixedTransformStatus.NonInvertible;
     }
-
 }
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(LevelLoad))]
-public struct CameraOriginSync:ISystem {
+public struct CameraOriginSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref Camera Camera,EngineHost Host,ref State State){
         // ADR-0070 B1：Scene Designer のカメラがシーンカメラに優先する。LevelLoad が今フレームの姿勢をすでに設定した。
         // ここでシーンカメラの姿勢を取得すると、すべてのオブジェクトを
@@ -55,7 +54,7 @@ public struct CameraOriginSync:ISystem {
             var Grid=LevelLoad.TryGetPixelGrid(CameraWorld,Camera);
             CameraWorld=LevelLoad.SnapToPixels(CameraWorld,Camera);
             Host.SetCameraPose(CameraWorld,CameraFrame,Grid);
-            if(Host.IsPortable){ Host.PortableScene.SetCamera(CameraWorld,Camera); }
+            if(Host.IsPortable){Host.PortableScene.SetCamera(CameraWorld,Camera);}
             // M0107：カメラが属するキャラクターを自動化レポートに含める（追従が遅れるカメラでは現在位置が分からない）。
             Host.AutomationFocusPosition=null;
             if(State.World.TryGetComponent(Entity,out Parent Hanger)
@@ -73,9 +72,9 @@ public struct CameraOriginSync:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
-public struct RadialObserverSync:ISystem {
+public struct RadialObserverSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref RadialObserver Observer,EngineHost Host,ref State State){
-        if(!Observer.Enabled||Host.EditorCamera is not null||Host.Renderer is not{ }Renderer){
+        if(!Observer.Enabled||Host.EditorCamera is not null||Host.Renderer is not{}Renderer){
             return;
         }
         if(LightTransform.TryGetRectanglePose(Entity,State.World,Host,out var Eye,out var Forward,out var Up,out _)!=FixedTransformStatus.Success){
@@ -88,7 +87,7 @@ public struct RadialObserverSync:ISystem {
 }
 
 /// <summary>放射カメラの観測者プレビュー（M0099、Omni 仕様の「Observer view」）。</summary>
-internal static class RadialObserverView {
+internal static class RadialObserverView{
     /// <summary>
     /// 放射カメラの周囲を圧縮したワールドをインセットに描画する。<paramref name="Center"/> はレンダリング原点であり、<paramref name="EyeFromCenter"/>
     ///  から <paramref name="Forward"/> / <paramref name="Up"/> 方向を見る。遠平面は圧縮後のワールド全体を囲む。カメラが放射カメラでない場合、または値を

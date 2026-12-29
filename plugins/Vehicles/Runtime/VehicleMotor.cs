@@ -9,17 +9,17 @@ namespace AIGameEngine.Vehicles;
 /// <see cref="PhysicsCommands.ForceAtPoint"/> で加え、空気の力は重心に <see cref="PhysicsCommands.Force"/> で加える。物理世界がこの tick を進めるときに効く。
 /// UE の BP_VehicleAdvPawnBase の転倒の判定とリセットもここで行う。右は上 × 前(向きが 0 のとき +R。描画でも画面の右に写る)。
 /// </summary>
-public sealed class VehicleMotor {
+public sealed class VehicleMotor{
     internal static LogicalScalar DrivenRpm(ReadOnlySpan<VehicleWheelState>Wheels,ReadOnlySpan<bool>Driven){
-        if(Driven.Length!=Wheels.Length){ throw new ArgumentException(nameof(Driven)); }
+        if(Driven.Length!=Wheels.Length){throw new ArgumentException(nameof(Driven));}
         var Total=LogicalScalar.Zero;
         var Count=0;
         for(var Index=0;Index<Wheels.Length;Index++){
-            if(!Driven[Index]){ continue; }
+            if(!Driven[Index]){continue;}
             Total+=VehicleChaos.Abs(Wheels[Index].Omega*VehicleChaos.RpmPerRadianPerSecond);
             Count++;
         }
-        if(Count==0){ return LogicalScalar.Zero; }
+        if(Count==0){return LogicalScalar.Zero;}
         return Total/LogicalScalar.FromInt64(Count);
     }
 
@@ -43,8 +43,8 @@ public sealed class VehicleMotor {
     }
     /// <summary>車の設定と車輪の取り付けから求めた値。設定が無ければ null。</summary>
     public VehicleTuning?TuningOf(in Vehicle Car){
-        if(Car.Setup is not { }Setup||Car.Wheels is null){ return null; }
-        if(this.Tunings.TryGetValue(Car.Wheels,out var Existing)&&ReferenceEquals(Existing.Setup,Setup)){ return Existing; }
+        if(Car.Setup is not {}Setup||Car.Wheels is null){return null;}
+        if(this.Tunings.TryGetValue(Car.Wheels,out var Existing)&&ReferenceEquals(Existing.Setup,Setup)){return Existing;}
         var Created=new VehicleTuning(Setup,Car.Wheels);
         this.Tunings.AddOrUpdate(Car.Wheels,Created);
         return Created;
@@ -62,7 +62,7 @@ public sealed class VehicleMotor {
     /// (眠っているかは状態に書く)。積んだら真。
     /// </summary>
     public bool Step(in Vehicle Car,ref VehicleState State,ref VehicleIntent Intent,AIGameEngine.Entities.Entity Body,ulong Tick,LogicalScalar DeltaSeconds){
-        if(this.TuningOf(Car) is not { }Tuning||!this.World.TryGetBodyState(Body,out var BodyState)||BodyState.MotionType!=PhysicsMotionType.Dynamic){
+        if(this.TuningOf(Car) is not {}Tuning||!this.World.TryGetBodyState(Body,out var BodyState)||BodyState.MotionType!=PhysicsMotionType.Dynamic){
             return false;
         }
         var Setup=Tuning.Setup;
@@ -82,10 +82,10 @@ public sealed class VehicleMotor {
             if(State.FlipCheckTicks>=Interval){
                 State.FlipCheckTicks=0;
                 if(Up.U<Car.FlippedUpDot){
-                    if(State.PreviousFlipCheck){ Reset=true; }
-                    else { State.PreviousFlipCheck=true; }
+                    if(State.PreviousFlipCheck){Reset=true;}
+                    else{State.PreviousFlipCheck=true;}
                 }
-                else {
+                else{
                     State.PreviousFlipCheck=false;
                 }
             }
@@ -103,8 +103,8 @@ public sealed class VehicleMotor {
         var RawSteering=Signed(Intent.Steering);
         var RawHandbrake=Intent.Handbrake?LogicalScalar.One:LogicalScalar.Zero;
         if(Setup.ReverseAsBrake){
-            if(RawBrake>VehicleChaos.KindaSmallNumber&&State.Gear>=0&&State.TargetGear>=0){ SetGear(ref State,Tuning,-1,true); }
-            else if(RawThrottle>VehicleChaos.KindaSmallNumber&&State.Gear<=0&&State.TargetGear<=0){ SetGear(ref State,Tuning,1,true); }
+            if(RawBrake>VehicleChaos.KindaSmallNumber&&State.Gear>=0&&State.TargetGear>=0){SetGear(ref State,Tuning,-1,true);}
+            else if(RawThrottle>VehicleChaos.KindaSmallNumber&&State.Gear<=0&&State.TargetGear<=0){SetGear(ref State,Tuning,1,true);}
         }
         else if(Setup.Transmission.Automatic&&RawThrottle>VehicleChaos.KindaSmallNumber&&State.Gear==0&&State.TargetGear==0){
             SetGear(ref State,Tuning,1,true);
@@ -119,7 +119,7 @@ public sealed class VehicleMotor {
         var Steering=VehicleChaos.ControlFunction(Setup.SteeringInputRate,State.Steering);
         var Handbrake=VehicleChaos.ControlFunction(Setup.HandbrakeInputRate,State.Handbrake);
         // UE の ProcessSleeping: 操作が無く、全輪が接地し、傾きが小さく、遅い状態が 15 回続いたら眠らせる。眠っている間は力を加えない。
-        if(State.Sleeping&&!BodyState.IsSleeping){ State.SleepCounter=0; }
+        if(State.Sleeping&&!BodyState.IsSleeping){State.SleepCounter=0;}
         State.Sleeping=BodyState.IsSleeping;
         var Pressed=Throttle>=WakeTolerance||Brake>=WakeTolerance||VehicleChaos.Abs(Steering-State.PreviousSteering)>=WakeTolerance;
         State.PreviousSteering=Steering;
@@ -132,12 +132,12 @@ public sealed class VehicleMotor {
             if(State.SleepCounter<SleepCounterThreshold){
                 State.SleepCounter++;
             }
-            else {
+            else{
                 State.Sleeping=true;
                 Commands.Sleep(Tick,Source,Sequence++,Body);
             }
         }
-        if(State.Sleeping){ return true; }
+        if(State.Sleeping){return true;}
         this.Simulate(Tuning,ref State,BodyState,Forward,Right,Up,Throttle,Brake,Steering,Handbrake,Body,Car.CollidesWith,Tick,Source,ref Sequence,DeltaSeconds);
         return true;
     }
@@ -146,12 +146,12 @@ public sealed class VehicleMotor {
         Brake=RawBrake;
         Throttle=RawThrottle;
         if(!Setup.ReverseAsBrake){
-            if(RawBrake<VehicleChaos.SmallNumber&&RawThrottle<VehicleChaos.SmallNumber&&VehicleChaos.Abs(State.ForwardSpeed)<Setup.StopThreshold){ Brake=LogicalScalar.One; }
+            if(RawBrake<VehicleChaos.SmallNumber&&RawThrottle<VehicleChaos.SmallNumber&&VehicleChaos.Abs(State.ForwardSpeed)<Setup.StopThreshold){Brake=LogicalScalar.One;}
             return;
         }
         if(RawThrottle>LogicalScalar.Zero){
             // 後ろへ動いているのに前へ進みたい: bThrottleAsBrake ならブレーキ。
-            if(Setup.ThrottleAsBrake&&State.ForwardSpeed< -Setup.WrongDirectionThreshold){
+            if(Setup.ThrottleAsBrake&&State.ForwardSpeed<-Setup.WrongDirectionThreshold){
                 Brake=LogicalScalar.One;
                 Throttle=LogicalScalar.Zero;
             }
@@ -167,7 +167,7 @@ public sealed class VehicleMotor {
                 Brake=LogicalScalar.Zero;
             }
         }
-        else if(!(State.ForwardSpeed<Setup.StopThreshold&&State.ForwardSpeed> -Setup.StopThreshold)){
+        else if(!(State.ForwardSpeed<Setup.StopThreshold&&State.ForwardSpeed>-Setup.StopThreshold)){
             Brake=Setup.IdleBrakeInput;
         }
         Throttle=VehicleChaos.Clamp(Throttle,LogicalScalar.Zero,LogicalScalar.One);
@@ -178,11 +178,11 @@ public sealed class VehicleMotor {
         var Transmission=Tuning.Setup.Transmission;
         Gear=Math.Clamp(Gear,-Transmission.ReverseGearRatios.Length,Transmission.ForwardGearRatios.Length);
         State.TargetGear=Gear;
-        if(State.TargetGear==State.Gear){ return; }
+        if(State.TargetGear==State.Gear){return;}
         if(Immediate||Transmission.GearChangeTime.IsZero){
             State.Gear=State.TargetGear;
         }
-        else {
+        else{
             State.Gear=0;
             State.GearChangeTime=Transmission.GearChangeTime;
         }
@@ -193,7 +193,7 @@ public sealed class VehicleMotor {
     /// </summary>
     private void ResetPose(in Vehicle Car,in PhysicsBodyState BodyState,Logical.Vector3 Forward,ulong Tick,ulong Source,ref uint Sequence){
         var Yaw=VehicleChaos.Atan2(Forward.R,Forward.F);
-        if(!LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitU,Yaw,out var Upright)){ Upright=LogicalQuaternion.Identity; }
+        if(!LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitU,Yaw,out var Upright)){Upright=LogicalQuaternion.Identity;}
         if(!BodyState.Rotation.TryRotate(Car.ResetPivot,out var PivotNow)||!Upright.TryRotate(Car.ResetPivot,out var PivotAfter)){
             PivotNow=PivotAfter=Logical.Vector3.Zero;
         }
@@ -211,7 +211,7 @@ public sealed class VehicleMotor {
         var Linear=BodyState.Velocity.Linear;
         var Angular=BodyState.Velocity.Angular;
         Span<VehicleWheelState>Wheels=stackalloc VehicleWheelState[Count];
-        for(var Index=0;Index<Count;Index++){ Wheels[Index]=State.WheelAt(Index); }
+        for(var Index=0;Index<Count;Index++){Wheels[Index]=State.WheelAt(Index);}
         Span<Logical.Vector3>WheelWorld=stackalloc Logical.Vector3[Count];
         Span<Logical.Vector3>WheelForce=stackalloc Logical.Vector3[Count];
         Span<LogicalScalar>LocalForward=stackalloc LogicalScalar[Count];
@@ -226,7 +226,7 @@ public sealed class VehicleMotor {
         var OnGround=0;
         for(var Index=0;Index<Count;Index++){
             var Wheel=Tuning.Wheels[Index];
-            if(!BodyState.Rotation.TryRotate(Tuning.Mounts[Index].Position,out var Offset)){ throw new OverflowException(); }
+            if(!BodyState.Rotation.TryRotate(Tuning.Mounts[Index].Position,out var Offset)){throw new OverflowException();}
             WheelWorld[Index]=Position+Offset;
             var PointVelocity=Linear+Logical.Vector3.Cross(Angular,Offset);
             LocalForward[Index]=Logical.Vector3.Dot(PointVelocity,Forward);
@@ -261,7 +261,7 @@ public sealed class VehicleMotor {
                 Wheels[Index].BrakeTorque=BrakeTorque+EngineBrakingForce;
                 EngineBraking[Index]=VehicleChaos.Abs(EngineBrakingForce)>VehicleChaos.Abs(BrakeTorque);
             }
-            else {
+            else{
                 // UE のとおり、ブレーキの効かない車輪にはアクセルに関わらずエンジンブレーキをかける。
                 Wheels[Index].BrakeTorque=EngineBrakingTorque;
                 EngineBraking[Index]=true;
@@ -273,10 +273,10 @@ public sealed class VehicleMotor {
         }
         // UE の ApplyAerodynamics: 重心に、前後の空気抵抗と上下のダウンフォース(進む向きと逆の符号)。
         var AirSign=-LogicalScalar.One;
-        if(State.ForwardSpeed<LogicalScalar.Zero){ AirSign=LogicalScalar.One; }
+        if(State.ForwardSpeed<LogicalScalar.Zero){AirSign=LogicalScalar.One;}
         var Common=VehicleChaos.AirDensity*State.ForwardSpeed*State.ForwardSpeed*AirSign;
         var Aerodynamic=Forward*(Tuning.DragConstant*Common)+Up*(Tuning.DownforceConstant*Common);
-        if(!Aerodynamic.LengthSquared.IsZero){ this.World.Commands.Force(Tick,Source,Sequence++,Body,Aerodynamic); }
+        if(!Aerodynamic.LengthSquared.IsZero){this.World.Commands.Force(Tick,Source,Sequence++,Body,Aerodynamic);}
         // UE の ProcessMechanicalSimulation: エンジンの回転、自動変速、駆動トルク。
         if(Tuning.HasEngine){
             var WheelRpm=DrivenRpm(Wheels,Tuning.EngineEnabled);
@@ -286,21 +286,21 @@ public sealed class VehicleMotor {
             this.SimulateEngine(Tuning,ref State,OutOfGear,EngineRpmFromWheels,EngineThrottle,DeltaSeconds);
             var Spinning=false;
             for(var Index=0;Index<Count;Index++){
-                if(VehicleChaos.Abs(Wheels[Index].SlipMagnitude)>Tuning.Wheels[Index].SlipThreshold){ Spinning=true; }
+                if(VehicleChaos.Abs(Wheels[Index].SlipMagnitude)>Tuning.Wheels[Index].SlipThreshold){Spinning=true;}
             }
             SimulateTransmission(Tuning,ref State,State.OnGround&&!Spinning,DeltaSeconds);
             var TransmissionTorque=EngineThrottle*Tuning.EngineTorqueAt(State.EngineRpm)*Tuning.GearRatio(State.Gear)*Setup.Transmission.Efficiency;
-            if(WheelSpeedRpm>Setup.Engine.MaxRpm){ TransmissionTorque=LogicalScalar.Zero; }
+            if(WheelSpeedRpm>Setup.Engine.MaxRpm){TransmissionTorque=LogicalScalar.Zero;}
             for(var Index=0;Index<Count;Index++){
                 if(Tuning.EngineEnabled[Index]){
                     Wheels[Index].DriveTorque=TransmissionTorque*Tuning.TorqueRatio[Index];
-                } else {
+                }else{
                     Wheels[Index].DriveTorque=LogicalScalar.Zero;
                 }
             }
         }
-        else {
-            for(var Index=0;Index<Count;Index++){ Wheels[Index].DriveTorque=LogicalScalar.Zero; }
+        else{
+            for(var Index=0;Index<Count;Index++){Wheels[Index].DriveTorque=LogicalScalar.Zero;}
         }
         // 静止の荷重は、車のある場所の重力に合わせる。車が「どこでも同じ重力」を選んでいれば、そちらの強さになる。
         var Strength=this.World.GravityStrength(Body);
@@ -321,7 +321,7 @@ public sealed class VehicleMotor {
                 Loads[Index]=Load;
                 Wheels[Index].SuspensionOffset=VehicleChaos.Clamp(Logical.Vector3.Dot(HitPoint[Index]-WheelWorld[Index],Up)+Wheel.Radius,-Wheel.SuspensionMaxDrop,Wheel.SuspensionMaxRaise);
             }
-            else {
+            else{
                 Wheels[Index].SpringDisplacement=LogicalScalar.Zero;
                 Wheels[Index].SpringForce=LogicalScalar.Zero;
                 Wheels[Index].Load=LogicalScalar.Zero;
@@ -341,7 +341,7 @@ public sealed class VehicleMotor {
         }
         // UE の ApplyWheelFrictionForces: 舵の向きのタイヤの力を、地面の法線と車の右から作る向きで、車輪の位置に加える。
         var MassPerWheel=LogicalScalar.Zero;
-        if(Count>0){ MassPerWheel=Setup.Mass/LogicalScalar.FromInt64(Count); }
+        if(Count>0){MassPerWheel=Setup.Mass/LogicalScalar.FromInt64(Count);}
         for(var Index=0;Index<Count;Index++){
             var Wheel=Tuning.Wheels[Index];
             var Contact=Loads[Index]>VehicleChaos.SmallNumber;
@@ -353,9 +353,9 @@ public sealed class VehicleMotor {
                 WheelSide=LogicalScalar.Zero;
             }
             var ContactLoad=LogicalScalar.Zero;
-            if(Contact){ ContactLoad=Loads[Index]; }
+            if(Contact){ContactLoad=Loads[Index];}
             SimulateWheel(Wheel,Tuning.Inertia[Index],ref Wheels[Index],Contact,ContactLoad,WheelForward,WheelSide,EngineBraking[Index],MassPerWheel,DeltaSeconds,out var Longitudinal,out var Lateral);
-            if(!Contact||!Traced[Index]){ continue; }
+            if(!Contact||!Traced[Index]){continue;}
             var LocalLongitudinal=Longitudinal*Cos-Lateral*Sin;
             var LocalLateral=Longitudinal*Sin+Lateral*Cos;
             var Normal=HitNormal[Index];
@@ -364,12 +364,12 @@ public sealed class VehicleMotor {
             WheelForce[Index]+=GroundForward*LocalLongitudinal+GroundRight*LocalLateral;
         }
         for(var Index=0;Index<Count;Index++){
-            if(!WheelForce[Index].LengthSquared.IsZero){ this.World.Commands.ForceAtPoint(Tick,Source,Sequence++,Body,WheelForce[Index],WheelWorld[Index]); }
+            if(!WheelForce[Index].LengthSquared.IsZero){this.World.Commands.ForceAtPoint(Tick,Source,Sequence++,Body,WheelForce[Index],WheelWorld[Index]);}
         }
         for(var Index=0;Index<VehicleState.MaximumWheels;Index++){
             if(Index<Count){
                 State.SetWheelAt(Index,in Wheels[Index]);
-            } else {
+            }else{
                 State.SetWheelAt(Index,default);
             }
         }
@@ -386,11 +386,11 @@ public sealed class VehicleMotor {
             var Fraction=MaximumOmega.IsZero?LogicalScalar.Zero:(Omega-VehicleChaos.Half*IdleOmega)/MaximumOmega;
             Omega-=Engine.RevDownRate*Fraction*Fraction*DeltaSeconds;
         }
-        else {
+        else{
             var Target=VehicleChaos.Clamp(VehicleChaos.Abs(EngineRpmFromWheels),Engine.IdleRpm,Engine.MaxRpm)/VehicleChaos.RpmPerRadianPerSecond;
             Omega+=(Target-Omega)*EngineFollowRate*DeltaSeconds;
         }
-        if(Omega<IdleOmega){ Omega=IdleOmega; }
+        if(Omega<IdleOmega){Omega=IdleOmega;}
         State.EngineOmega=Omega;
         State.EngineRpm=Omega*VehicleChaos.RpmPerRadianPerSecond;
     }
@@ -436,20 +436,20 @@ public sealed class VehicleMotor {
             if(Braking){
                 var StopForce=VehicleChaos.Abs(MassPerWheel*StopForceFactor*Forward/DeltaSeconds);
                 Longitudinal=VehicleChaos.Clamp(BrakeForce,-StopForce,StopForce);
-                if(Forward>LogicalScalar.Zero){ Longitudinal=-Longitudinal; }
+                if(Forward>LogicalScalar.Zero){Longitudinal=-Longitudinal;}
             }
-            else {
+            else{
                 Longitudinal=DriveForce;
             }
             var SideStopForce=VehicleChaos.Abs(MassPerWheel*StopForceFactor*Side/DeltaSeconds);
             Lateral=VehicleChaos.Min(SlipAngle*Wheel.CorneringStiffness,SideStopForce);
-            if(Side>LogicalScalar.Zero){ Lateral=-Lateral; }
+            if(Side>LogicalScalar.Zero){Lateral=-Lateral;}
             var LengthSquared=Longitudinal*Longitudinal+Lateral*Lateral;
             if(LengthSquared>FrictionCircleThreshold){
                 var Length=VehicleChaos.Sqrt(LengthSquared);
                 var Clip=Grip/Length;
                 if(Clip<LogicalScalar.One){
-                    if(Braking&&!EngineBraking){ Locked=true; }
+                    if(Braking&&!EngineBraking){Locked=true;}
                     Longitudinal*=Clip*Wheel.SideSlipModifier;
                     Lateral*=Clip*Wheel.SideSlipModifier;
                 }
@@ -465,7 +465,7 @@ public sealed class VehicleMotor {
         else if(Contact){
             State.Omega=Forward/Radius+SlipOmega;
         }
-        else {
+        else{
             State.Omega+=SlipOmega;
         }
         // UE は回転の角を FMath::Modf で 1 回転の内に戻す(符号は残る)。
@@ -490,11 +490,11 @@ public sealed class VehicleMotor {
         this.Hits.Clear();
         this.World.Raycast(new PhysicsRay(Start,Direction,Length),Layers,this.Hits);
         foreach(var Hit in this.Hits){
-            if(Hit.Entity==Body){ continue; }
+            if(Hit.Entity==Body){continue;}
             Distance=Hit.Distance;
             Point=Hit.Point;
             Normal=Hit.Normal;
-            if(this.World.TryGetMaterial(Hit.Entity,out var Material)){ Friction=Material.Friction; }
+            if(this.World.TryGetMaterial(Hit.Entity,out var Material)){Friction=Material.Friction;}
             return true;
         }
         return false;

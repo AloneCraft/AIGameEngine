@@ -37,7 +37,7 @@ var 編集=new TileMapEditing(図);
 人("武具屋",18,5,'S',"武具屋の店番","武具屋");
 人("宿の主",4,14,'I',"宿の主","宿");
 foreach(var x in new[]{11,12}){
-    Place(new(){ Id=$"野へ{x}",Name="ひがたの野",Kind=TileMapEventKind.Exit,X=x,Y=20,ToMap="野",ToX=10,ToY=18,ToFacing=GridDirection.Down });
+    Place(new(){Id=$"野へ{x}",Name="ひがたの野",Kind=TileMapEventKind.Exit,X=x,Y=20,ToMap="野",ToX=10,ToY=18,ToFacing=GridDirection.Down});
 }
 
 File.WriteAllBytes(道,図.ToBytes());
@@ -46,19 +46,19 @@ Console.WriteLine($"村: {図.Width}×{図.Height}、イベント {図.Events.Co
 void 塗る(int 左,int 上,int 幅,int 高さ,char 字){
     編集.Begin();
     for(var y=上;y<上+高さ;y++){
-        for(var x=左;x<左+幅;x++){ 編集.Paint(x,y,字); }
+        for(var x=左;x<左+幅;x++){編集.Paint(x,y,字);}
     }
     編集.End();
 }
 void 家(int 左,int 上,params string[]段){
     編集.Begin();
     for(var y=0;y<段.Length;y++){
-        for(var x=0;x<段[y].Length;x++){ 編集.Paint(左+x,上+y,段[y][x]); }
+        for(var x=0;x<段[y].Length;x++){編集.Paint(左+x,上+y,段[y][x]);}
     }
     編集.End();
 }
 void 人(string id,int x,int y,char 絵,string 名,string 印,params string[]言葉)
-    =>Place(new(){ Id=id,Name=名,Kind=TileMapEventKind.Talk,X=x,Y=y,Tile=絵,Solid=true,Tag=印,Text=[.. 言葉] });
+    =>Place(new(){Id=id,Name=名,Kind=TileMapEventKind.Talk,X=x,Y=y,Tile=絵,Solid=true,Tag=印,Text=[.. 言葉]});
 void Place(TileMapEvent 出来事){
-    if(!編集.Place(出来事)){ throw new InvalidOperationException($"{出来事.Id} を置けません。"); }
+    if(!編集.Place(出来事)){throw new InvalidOperationException($"{出来事.Id} を置けません。");}
 }

@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public static class PrefractureCooker {
+public static class PrefractureCooker{
     private static readonly LogicalScalar GeometryTolerance=LogicalScalar.FromSingle(0.00001f);
     private static readonly LogicalScalar GeometryToleranceSquared=GeometryTolerance*GeometryTolerance;
     private static readonly LogicalScalar Two=LogicalScalar.FromInt64(2);
@@ -15,7 +15,7 @@ public static class PrefractureCooker {
     private static readonly LogicalScalar MinimumBondArea=LogicalScalar.FromSingle(0.000001f);
 
     private readonly record struct ClipPlane(Logical.Vector3 Normal,LogicalScalar Distance,int Neighbor);
-    private sealed class PolygonFace(List<Logical.Vector3>Vertices,int Neighbor) {
+    private sealed class PolygonFace(List<Logical.Vector3>Vertices,int Neighbor){
         internal List<Logical.Vector3>Vertices{get;}=Vertices;
         internal int Neighbor{get;}=Neighbor;
         internal PolygonFace Clone()=>new([..this.Vertices],this.Neighbor);
@@ -40,7 +40,7 @@ public static class PrefractureCooker {
             Error="FRACTURE002: Prefracture settings require 2-256 fragments, positive density and bond strength, a cluster count of 0 or more and 1 to 4 cluster levels.";
             return false;
         }
-        try {
+        try{
             if(!TryBuildSourcePolyhedron(Source,out List<PolygonFace>?SourceFaces,out List<ClipPlane>?SourcePlanes,out Error)){
                 return false;
             }
@@ -52,7 +52,7 @@ public static class PrefractureCooker {
             for(int FragmentIndex=0;FragmentIndex<Settings.FragmentCount;FragmentIndex++){
                 List<PolygonFace>Faces=SourceFaces.Select(static Face=>Face.Clone()).ToList();
                 for(int OtherIndex=0;OtherIndex<Seeds.Length;OtherIndex++){
-                    if(OtherIndex==FragmentIndex){ continue; }
+                    if(OtherIndex==FragmentIndex){continue;}
                     Logical.Vector3 Delta=Seeds[OtherIndex]-Seeds[FragmentIndex];
                     if(!Delta.TryNormalize(out Logical.Vector3 Normal)){
                         Error="FRACTURE005: Prefracture seeds are not distinct.";
@@ -94,12 +94,12 @@ public static class PrefractureCooker {
                         return false;
                     }
                     var Area=FirstArea<SecondArea?FirstArea:SecondArea;
-                    if(Area<=MinimumBondArea){ continue; }
+                    if(Area<=MinimumBondArea){continue;}
                     Bonds.Add(new FractureBond(First,Second,Area*Settings.BondStrengthPerArea,Area));
                 }
             }
             var Levels=BuildClusterLevels(Cells.Count,Bonds,Settings.ClusterCount,Settings.ClusterLevels);
-            Asset=new PrefractureAsset {
+            Asset=new PrefractureAsset{
                 SourceHash=Source.Fingerprint,
                 Seed=Settings.Seed,
                 Fragments=Cells.Select(static CellValue=>CellValue.Fragment).ToArray(),
@@ -136,7 +136,7 @@ public static class PrefractureCooker {
             return false;
         }
         Logical.Vector3 Center=Logical.Vector3.Zero;
-        foreach(Logical.Vector3 Vertex in Source.Vertices){ Center+=Vertex; }
+        foreach(Logical.Vector3 Vertex in Source.Vertices){Center+=Vertex;}
         Center/=LogicalScalar.FromInt64(Source.Vertices.Count);
         for(int Index=0;Index<Source.Indices.Count;Index+=3){
             Logical.Vector3 A=Source.Vertices[Source.Indices[Index]];
@@ -154,7 +154,7 @@ public static class PrefractureCooker {
             bool Duplicate=Planes.Any(Plane=>
                 Logical.Vector3.Dot(Plane.Normal,Normal)>=LogicalScalar.One-GeometryTolerance
                 &&Abs(Plane.Distance-Distance)<=GeometryTolerance);
-            if(!Duplicate){ Planes.Add(new ClipPlane(Normal,Distance,-1)); }
+            if(!Duplicate){Planes.Add(new ClipPlane(Normal,Distance,-1));}
         }
         foreach(ClipPlane Plane in Planes){
             foreach(Logical.Vector3 Vertex in Source.Vertices){
@@ -233,14 +233,14 @@ public static class PrefractureCooker {
                 }
                 if(CurrentInside){
                     Output.Add(Current);
-                    if(CurrentDistance.IsZero){ AddUnique(Intersections,Current); }
+                    if(CurrentDistance.IsZero){AddUnique(Intersections,Current);}
                 }
                 Previous=Current;
                 PreviousDistance=CurrentDistance;
                 PreviousInside=CurrentInside;
             }
             CleanPolygon(Output);
-            if(Output.Count>=3){ Clipped.Add(new PolygonFace(Output,Face.Neighbor)); }
+            if(Output.Count>=3){Clipped.Add(new PolygonFace(Output,Face.Neighbor));}
         }
         CapArea=LogicalScalar.Zero;
         if(Clipped.Count==0){
@@ -264,9 +264,9 @@ public static class PrefractureCooker {
     private static Logical.Vector3 SnapToPlane(
         Logical.Vector3 Value,in ClipPlane Plane,out LogicalScalar SignedDistance){
         SignedDistance=Logical.Vector3.Dot(Plane.Normal,Value)-Plane.Distance;
-        if(Abs(SignedDistance)>GeometryTolerance){ return Value; }
+        if(Abs(SignedDistance)>GeometryTolerance){return Value;}
         LogicalScalar NormalLengthSquared=Plane.Normal.LengthSquared;
-        if(NormalLengthSquared.IsZero){ return Value; }
+        if(NormalLengthSquared.IsZero){return Value;}
         Value-=Plane.Normal*(SignedDistance/NormalLengthSquared);
         SignedDistance=LogicalScalar.Zero;
         return Value;
@@ -274,7 +274,7 @@ public static class PrefractureCooker {
 
     private static void AddUnique(List<Logical.Vector3>Values,Logical.Vector3 Candidate){
         foreach(Logical.Vector3 Existing in Values){
-            if((Existing-Candidate).LengthSquared<=GeometryToleranceSquared){ return; }
+            if((Existing-Candidate).LengthSquared<=GeometryToleranceSquared){return;}
         }
         Values.Add(Candidate);
     }
@@ -287,7 +287,7 @@ public static class PrefractureCooker {
             }
         }
         bool Removed;
-        do {
+        do{
             Removed=false;
             for(int Index=0;Index<Vertices.Count&&Vertices.Count>=3;Index++){
                 Logical.Vector3 Previous=Vertices[(Index+Vertices.Count-1)%Vertices.Count];
@@ -304,9 +304,9 @@ public static class PrefractureCooker {
 
     private static void SortCap(List<Logical.Vector3>Vertices,Logical.Vector3 Normal){
         Logical.Vector3 Center=Logical.Vector3.Zero;
-        foreach(Logical.Vector3 Vertex in Vertices){ Center+=Vertex; }
+        foreach(Logical.Vector3 Vertex in Vertices){Center+=Vertex;}
         Center/=LogicalScalar.FromInt64(Vertices.Count);
-        if(!(Vertices[0]-Center).TryNormalize(out Logical.Vector3 AxisR)){ return; }
+        if(!(Vertices[0]-Center).TryNormalize(out Logical.Vector3 AxisR)){return;}
         Logical.Vector3 AxisU=Logical.Vector3.Cross(Normal,AxisR);
         for(int Index=1;Index<Vertices.Count;Index++){
             Logical.Vector3 Value=Vertices[Index];
@@ -330,9 +330,9 @@ public static class PrefractureCooker {
         LogicalScalar RightU=Logical.Vector3.Dot(RightDelta,AxisU);
         bool LeftUpper=LeftU>LogicalScalar.Zero||LeftU.IsZero&&LeftR>=LogicalScalar.Zero;
         bool RightUpper=RightU>LogicalScalar.Zero||RightU.IsZero&&RightR>=LogicalScalar.Zero;
-        if(LeftUpper!=RightUpper){ return LeftUpper?-1:1; }
+        if(LeftUpper!=RightUpper){return LeftUpper?-1:1;}
         LogicalScalar Cross=LeftR*RightU-LeftU*RightR;
-        if(!Cross.IsZero){ return Cross>LogicalScalar.Zero?-1:1; }
+        if(!Cross.IsZero){return Cross>LogicalScalar.Zero?-1:1;}
         return LeftDelta.LengthSquared.CompareTo(RightDelta.LengthSquared);
     }
 
@@ -358,7 +358,7 @@ public static class PrefractureCooker {
         List<byte>Slots=[];
         Dictionary<int,LogicalScalar>NeighborAreas=[];
         foreach(PolygonFace Face in Faces){
-            if(Face.Vertices.Count<3){ continue; }
+            if(Face.Vertices.Count<3){continue;}
             if(Face.Neighbor>=0){
                 var FaceArea=PolygonArea(Face.Vertices);
                 NeighborAreas.TryGetValue(Face.Neighbor,out var Existing);
@@ -369,7 +369,7 @@ public static class PrefractureCooker {
             for(int Index=1;Index<Face.Vertices.Count-1;Index++){
                 int Second=GetVertexIndex(WorldVertices,Face.Vertices[Index]);
                 int Third=GetVertexIndex(WorldVertices,Face.Vertices[Index+1]);
-                if(First==Second||Second==Third||Third==First){ continue; }
+                if(First==Second||Second==Third||Third==First){continue;}
                 Indices.Add(First);
                 Indices.Add(Second);
                 Indices.Add(Third);
@@ -396,7 +396,7 @@ public static class PrefractureCooker {
         }
         if(SignedSixVolume<LogicalScalar.Zero){
             // 外向きの巻き順を正規形式とする。レンダラーと物理処理の両方が、この順序から法線を読み取る。
-            for(int Index=0;Index<Indices.Count;Index+=3){ (Indices[Index+1],Indices[Index+2])=(Indices[Index+2],Indices[Index+1]); }
+            for(int Index=0;Index<Indices.Count;Index+=3){(Indices[Index+1],Indices[Index+2])=(Indices[Index+2],Indices[Index+1]);}
         }
         Logical.Vector3 Center=WeightedCenter/(Four*SignedSixVolume);
         LogicalScalar Mass=Abs(SignedSixVolume)/Six*Density;
@@ -439,7 +439,7 @@ public static class PrefractureCooker {
             for(var Cluster=0;Cluster<AboveCount;Cluster++){
                 var Members=Enumerable.Range(0,FragmentCount).Where(Fragment=>Above[Fragment]==Cluster).ToArray();
                 var Local=BuildClusters(Members,Bonds,0);
-                for(var Index=0;Index<Members.Length;Index++){ Numbers[Members[Index]]=Offset+Local[Index]; }
+                for(var Index=0;Index<Members.Length;Index++){Numbers[Members[Index]]=Offset+Local[Index];}
                 Offset+=Local.Max()+1;
             }
             Levels[Level]=Canonical(Numbers);
@@ -469,31 +469,31 @@ public static class PrefractureCooker {
     private static int[]BuildClusters(int[]Members,IReadOnlyList<FractureBond>Bonds,int RequestedClusters){
         var FragmentCount=Members.Length;
         var LocalOf=new Dictionary<int,int>();
-        for(var Index=0;Index<Members.Length;Index++){ LocalOf.Add(Members[Index],Index); }
+        for(var Index=0;Index<Members.Length;Index++){LocalOf.Add(Members[Index],Index);}
         List<(int First,int Second)>Links=[];
         foreach(var Bond in Bonds){
-            if(LocalOf.TryGetValue(Bond.FirstFragment,out var First)&&LocalOf.TryGetValue(Bond.SecondFragment,out var Second)){ Links.Add((First,Second)); }
+            if(LocalOf.TryGetValue(Bond.FirstFragment,out var First)&&LocalOf.TryGetValue(Bond.SecondFragment,out var Second)){Links.Add((First,Second));}
         }
         // √members に最も近い整数を整数演算で求める（k² ≤ n < (k+1)²。n が2つの平方数の中間になることはない）。
         var Root=1;
-        while((Root+1)*(Root+1)<=FragmentCount){ Root++; }
-        if(FragmentCount-Root*Root>(Root+1)*(Root+1)-FragmentCount){ Root++; }
+        while((Root+1)*(Root+1)<=FragmentCount){Root++;}
+        if(FragmentCount-Root*Root>(Root+1)*(Root+1)-FragmentCount){Root++;}
         var Wanted=RequestedClusters>0?RequestedClusters:Root;
         Wanted=Math.Clamp(Wanted,1,FragmentCount);
         var TargetSize=(FragmentCount+Wanted-1)/Wanted;
         var Neighbors=new List<int>[FragmentCount];
-        for(var Index=0;Index<FragmentCount;Index++){ Neighbors[Index]=[]; }
+        for(var Index=0;Index<FragmentCount;Index++){Neighbors[Index]=[];}
         foreach(var (First,Second) in Links){
             Neighbors[First].Add(Second);
             Neighbors[Second].Add(First);
         }
-        foreach(var List in Neighbors){ List.Sort(); }
+        foreach(var List in Neighbors){List.Sort();}
         var Clusters=new int[FragmentCount];
         Array.Fill(Clusters,-1);
         var Next=0;
         Queue<int>Frontier=new();
         for(var Start=0;Start<FragmentCount;Start++){
-            if(Clusters[Start]>=0){ continue; }
+            if(Clusters[Start]>=0){continue;}
             var Size=0;
             Frontier.Clear();
             Frontier.Enqueue(Start);
@@ -502,8 +502,8 @@ public static class PrefractureCooker {
             while(Frontier.Count>0&&Size<TargetSize){
                 var Current=Frontier.Dequeue();
                 foreach(var Neighbor in Neighbors[Current]){
-                    if(Size>=TargetSize){ break; }
-                    if(Clusters[Neighbor]>=0){ continue; }
+                    if(Size>=TargetSize){break;}
+                    if(Clusters[Neighbor]>=0){continue;}
                     Clusters[Neighbor]=Next;
                     Size++;
                     Frontier.Enqueue(Neighbor);
@@ -515,26 +515,26 @@ public static class PrefractureCooker {
         // 要求数よりクラスター数が多い場合も、各統合後に両方の連結性を保つ。その後、番号を再び正規化する。
         while(Next>Wanted){
             var Sizes=new int[Next];
-            foreach(var Cluster in Clusters){ Sizes[Cluster]++; }
+            foreach(var Cluster in Clusters){Sizes[Cluster]++;}
             var Smallest=-1;
             for(var Cluster=0;Cluster<Next;Cluster++){
-                if(Sizes[Cluster]*2<TargetSize&&(Smallest<0||Sizes[Cluster]<Sizes[Smallest])){ Smallest=Cluster; }
+                if(Sizes[Cluster]*2<TargetSize&&(Smallest<0||Sizes[Cluster]<Sizes[Smallest])){Smallest=Cluster;}
             }
-            if(Smallest<0){ break; }
+            if(Smallest<0){break;}
             var Shared=new int[Next];
             foreach(var (FirstLocal,SecondLocal) in Links){
                 var First=Clusters[FirstLocal];
                 var Second=Clusters[SecondLocal];
-                if(First==Smallest&&Second!=Smallest){ Shared[Second]++; }
-                if(Second==Smallest&&First!=Smallest){ Shared[First]++; }
+                if(First==Smallest&&Second!=Smallest){Shared[Second]++;}
+                if(Second==Smallest&&First!=Smallest){Shared[First]++;}
             }
             var Into=-1;
             for(var Cluster=0;Cluster<Next;Cluster++){
-                if(Shared[Cluster]>0&&(Into<0||Shared[Cluster]>Shared[Into])){ Into=Cluster; }
+                if(Shared[Cluster]>0&&(Into<0||Shared[Cluster]>Shared[Into])){Into=Cluster;}
             }
-            if(Into<0){ break; }
+            if(Into<0){break;}
             for(var Index=0;Index<FragmentCount;Index++){
-                if(Clusters[Index]==Smallest){ Clusters[Index]=Into; }
+                if(Clusters[Index]==Smallest){Clusters[Index]=Into;}
             }
             Clusters=Canonical(Clusters);
             Next=Clusters.Max()+1;
@@ -543,7 +543,7 @@ public static class PrefractureCooker {
     }
     private static int GetVertexIndex(List<Logical.Vector3>Vertices,Logical.Vector3 Candidate){
         for(int Index=0;Index<Vertices.Count;Index++){
-            if((Vertices[Index]-Candidate).LengthSquared<=GeometryToleranceSquared){ return Index; }
+            if((Vertices[Index]-Candidate).LengthSquared<=GeometryToleranceSquared){return Index;}
         }
         Vertices.Add(Candidate);
         return Vertices.Count-1;
@@ -562,12 +562,12 @@ public static class PrefractureCooker {
             Logical.Vector3 Size=Bounds.Max-Bounds.Min;
             Logical.Vector3 Candidate=Bounds.Min+new Logical.Vector3(
                 Size.R*Fraction.R,Size.U*Fraction.U,Size.F*Fraction.F);
-            if(SourcePlanes.Any(Plane=>Logical.Vector3.Dot(Plane.Normal,Candidate)>Plane.Distance-GeometryTolerance)){ continue; }
+            if(SourcePlanes.Any(Plane=>Logical.Vector3.Dot(Plane.Normal,Candidate)>Plane.Distance-GeometryTolerance)){continue;}
             bool Duplicate=false;
             for(int Index=0;Index<Created;Index++){
-                if((Seeds[Index]-Candidate).LengthSquared<=GeometryToleranceSquared){ Duplicate=true;break; }
+                if((Seeds[Index]-Candidate).LengthSquared<=GeometryToleranceSquared){Duplicate=true;break;}
             }
-            if(Duplicate){ continue; }
+            if(Duplicate){continue;}
             Seeds[Created++]=Candidate;
         }
         return Created==Count;
@@ -594,7 +594,7 @@ public static class PrefractureCooker {
 
     private static int Compare(Logical.Vector3 Left,Logical.Vector3 Right){
         int Result=Left.R.CompareTo(Right.R);
-        if(Result!=0){ return Result; }
+        if(Result!=0){return Result;}
         Result=Left.U.CompareTo(Right.U);
         return Result!=0?Result:Left.F.CompareTo(Right.F);
     }

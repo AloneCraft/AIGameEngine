@@ -4,9 +4,9 @@ using static AIGameEngine.Numerics.LogicalCheckpointCodec;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public enum OrbitalCheckpointStatus : byte { Success,InvalidData,NumericProfileMismatch,InvalidOrbit }
+public enum OrbitalCheckpointStatus:byte{Success,InvalidData,NumericProfileMismatch,InvalidOrbit}
 
-public sealed partial class OrbitalTimeline {
+public sealed partial class OrbitalTimeline{
     private static ReadOnlySpan<byte> CheckpointMagic=>"CGEORB01"u8;
     // ローカルHz、積分ティック幅、区間始点、直近の力積ティック、天体数。
     private const int ClockHeaderSize=28;
@@ -79,5 +79,4 @@ public sealed partial class OrbitalTimeline {
         }catch(InvalidDataException){return OrbitalCheckpointStatus.InvalidData;}
         catch(OverflowException){return OrbitalCheckpointStatus.InvalidOrbit;}
     }
-
 }

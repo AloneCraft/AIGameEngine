@@ -3,7 +3,7 @@ using System.Numerics;
 namespace AIGameEngine.Effects;
 
 /// <summary>立体の格子の、目 1 つの場所。R・U・F は世界の軸の向きに数える番号である。</summary>
-public struct EffectCell {
+public struct EffectCell{
     public int R;
     public int U;
     public int F;
@@ -22,7 +22,7 @@ public struct EffectCell {
 }
 
 /// <summary>格子の段が返す、描く煙の目 1 つ。</summary>
-public struct EffectFog(float Density,float Heat=0f,float Light=1f) {
+public struct EffectFog(float Density,float Heat=0f,float Light=1f){
     /// <summary>1 m 進む間に、光をさえぎる濃さ。</summary>
     public float Density=Density;
     /// <summary>炎の熱さ（0～1）。暗い赤から明るい黄へ光る。</summary>
@@ -32,7 +32,7 @@ public struct EffectFog(float Density,float Heat=0f,float Light=1f) {
 }
 
 /// <summary>格子の段が返す、描く水の目 1 つ。<see cref="Fill"/> が半分になる所に、水面を描く。</summary>
-public struct EffectLiquid(float Fill) {
+public struct EffectLiquid(float Fill){
     /// <summary>水の量。すき間なく入っていれば 1。</summary>
     public float Fill=Fill;
 }

@@ -5,11 +5,11 @@ namespace EffectSourcesProbe;
 
 /// <summary>場面の形に当たって、はね返り、止まる破片。</summary>
 [Effect(Capacity=1024)]
-public struct Chips() {
+public struct Chips(){
     public int Count=150;
     public float Reach=4f;
     public uint Seed=1u;
-    public struct Chip {
+    public struct Chip{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;
@@ -27,13 +27,13 @@ public struct Chips() {
         Motion.Collide(ref Chip.Position,ref Chip.Velocity,Scene,0.05f,0.4f,0.5f);
     }
     [EffectDraw(Mesh="Cube")]
-    public static EffectMesh Draw(in Chip Chip)=>new(Chip.Position,0.1f,new(0.9f,0.25f,0.05f)){ Glow=600f };
+    public static EffectMesh Draw(in Chip Chip)=>new(Chip.Position,0.1f,new(0.9f,0.25f,0.05f)){Glow=600f};
 }
 /// <summary>まっすぐな帯。</summary>
 [Effect(Capacity=64)]
-public struct Rail() {
+public struct Rail(){
     public int Count=31;
-    public struct Dot {
+    public struct Dot{
         public Vector3 Position;
         public float Age;
         public float Life;
@@ -48,10 +48,10 @@ public struct Rail() {
 }
 /// <summary>止まった立方体。同じ場所に置いた普通の物と、絵を比べる。</summary>
 [Effect(Capacity=16)]
-public struct Block() {
+public struct Block(){
     public int Count=1;
     public float Life=1f;
-    public struct Piece { public Vector3 Position; }
+    public struct Piece{public Vector3 Position;}
     [EffectLoop(Count=nameof(Count),Life=nameof(Life))]
     public static Piece Put(float Age,in EffectFrame Frame){
         Piece Piece;
@@ -63,11 +63,11 @@ public struct Block() {
 }
 /// <summary>形の表面から出て、風に流れる光。</summary>
 [Effect(Capacity=8192)]
-public struct Pollen() {
+public struct Pollen(){
     public float Rate=2000f;
     public float Reach=20f;
     public uint Seed=2u;
-    public struct Grain {
+    public struct Grain{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;
@@ -89,11 +89,11 @@ public struct Pollen() {
 }
 /// <summary>滝の下から上がるしぶき。</summary>
 [Effect(Capacity=8192)]
-public struct Spray() {
+public struct Spray(){
     public float Rate=3000f;
     public float Reach=8f;
     public uint Seed=3u;
-    public struct Drop {
+    public struct Drop{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;
@@ -104,13 +104,13 @@ public struct Spray() {
         var Fall=Water.Fall(ref Random);
         Drop.Position=Fall.Position+new Vector3(Random.Signed(),0f,Random.Signed())*0.1f;
         Drop.Velocity=new Vector3(0f,-Fall.Velocity.Y*0.3f,0f)+Random.OnSphere()*0.4f;
-        if(Fall.Drop>0f){ Drop.Life=2f; }
+        if(Fall.Drop>0f){Drop.Life=2f;}
     }
     public static void Move(ref Drop Drop,in WaterField Water,in EffectFrame Frame){
         Motion.Fall(ref Drop.Velocity,9.8f,Frame.Step);
         Motion.Move(ref Drop.Position,Drop.Velocity,Frame.Step);
         var Below=Water.At(Drop.Position);
-        if(Below.Depth>0f&&Drop.Position.Y<Below.Height){ Drop.Life=0f; }
+        if(Below.Depth>0f&&Drop.Position.Y<Below.Height){Drop.Life=0f;}
     }
     [EffectDraw]
     public static EffectSprite Draw(in Drop Drop)=>new(Drop.Position,0.05f,new(1500f,2200f,3000f));

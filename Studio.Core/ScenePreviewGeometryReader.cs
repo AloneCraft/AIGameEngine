@@ -7,7 +7,7 @@ using AIGameEngine.Rendering;
 
 namespace AIGameEngine.Studio;
 
-internal sealed partial record ScenePreviewGeometry {
+internal sealed partial record ScenePreviewGeometry{
     internal static ScenePreviewGeometry Read(string Text,string GameDirectory,string? TemplateDirectory,CancellationToken Token)=>
         Read(Text,AssetPath=>{
             var PathName=FindAsset(GameDirectory,AssetPath)??FindAsset(TemplateDirectory,AssetPath);
@@ -141,18 +141,18 @@ internal sealed partial record ScenePreviewGeometry {
                 switch((string?)Component["type"]){
                     case "AIGameEngine.Runtime.Windows.StaticMesh":
                     case "AIGameEngine.Runtime.Animation.SkeletalMesh":
-                        if((string?)Members?["AssetPath"] is { Length:>0 } AssetPath&&ReadModel(AssetPath) is { } Model){
+                        if((string?)Members?["AssetPath"] is {Length:>0} AssetPath&&ReadModel(AssetPath) is {} Model){
                             foreach(var Object in Model.Nodes){
-                                if(Object.MeshIndex is not { } MeshIndex){continue;}
+                                if(Object.MeshIndex is not {} MeshIndex){continue;}
                                 var Mesh=Model.Meshes[MeshIndex];
-                                var Material=Object.MaterialIndex is { } Slot?Model.Materials[Slot]:null;
+                                var Material=Object.MaterialIndex is {} Slot?Model.Materials[Slot]:null;
                                 var Color=Material?.BaseColorFactor??Vector4.One;
                                 Add(Mesh.Positions,Mesh.Normals,Mesh.Indices,Object.WorldTransform*World,new(Color.X,Color.Y,Color.Z),Index,Material?.WorldGrid);
                             }
                         }
                         break;
                     case "AIGameEngine.Runtime.Windows.PrimitiveMesh":
-                        if(PrimitiveMesh((string?)Members?["Type"]) is { } Primitive){
+                        if(PrimitiveMesh((string?)Members?["Type"]) is {} Primitive){
                             Add(Primitive.Positions,Primitive.Normals,Primitive.Indices,World,PrimitiveColor(Components),Index);
                         }
                         break;
@@ -220,7 +220,7 @@ internal sealed partial record ScenePreviewGeometry {
         ?new((float?)Object["R"]??Default.X,(float?)Object["U"]??Default.Y,(float?)Object["F"]??Default.Z):Default;
     private static Quaternion Rotation(JsonNode? Value){
         if(Value is not JsonObject Object){return Quaternion.Identity;}
-        if(Object["EulerRuf"] is { } Euler){
+        if(Object["EulerRuf"] is {} Euler){
             var Angles=Vector(Euler,Vector3.Zero)*MathF.Tau;
             return Quaternion.CreateFromYawPitchRoll(Angles.Y,Angles.X,Angles.Z);
         }
@@ -232,7 +232,7 @@ internal sealed partial record ScenePreviewGeometry {
         return new(Channel("ColorR"),Channel("ColorG"),Channel("ColorB"));
         float Channel(string Name)=>Math.Clamp((float?)Members?[Name]??.6f,0,1);
     }
-    private static ProceduralMeshData? PrimitiveMesh(string? Shape)=>Shape switch {
+    private static ProceduralMeshData? PrimitiveMesh(string? Shape)=>Shape switch{
         null or "Plane"=>ProceduralMeshFactory.CreatePlane(1,1),
         "Box"=>ProceduralMeshFactory.CreateBox(Vector3.One),
         "Sphere"=>ProceduralMeshFactory.CreateSphere(.5f),

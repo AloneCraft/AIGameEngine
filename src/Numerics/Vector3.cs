@@ -12,7 +12,7 @@ namespace LogicalDouble;
 namespace Logical128;
 #endif
 
-public readonly record struct Vector3(LogicalScalar R,LogicalScalar U,LogicalScalar F) {
+public readonly record struct Vector3(LogicalScalar R,LogicalScalar U,LogicalScalar F){
     public static Vector3 Zero=>default;
     public static Vector3 One=>new(LogicalScalar.One,LogicalScalar.One,LogicalScalar.One);
     public static Vector3 UnitR=>new(LogicalScalar.One,LogicalScalar.Zero,LogicalScalar.Zero);
@@ -34,12 +34,12 @@ public readonly record struct Vector3(LogicalScalar R,LogicalScalar U,LogicalSca
         return false;
     }
     public Vector3 Normalize(){
-        if(this.TryNormalize(out var Result)){ return Result; }
+        if(this.TryNormalize(out var Result)){return Result;}
         throw new InvalidOperationException("The vector cannot be normalized.");
     }
     public bool TryToSingle(out System.Numerics.Vector3 Result){
         Result=default;
-        if(!this.R.TryToSingle(out var R)||!this.U.TryToSingle(out var U)||!this.F.TryToSingle(out var F)){ return false; }
+        if(!this.R.TryToSingle(out var R)||!this.U.TryToSingle(out var U)||!this.F.TryToSingle(out var F)){return false;}
         Result=new System.Numerics.Vector3(R,U,F);
         return true;
     }

@@ -29,7 +29,7 @@ public class UiDottedMeshSpec{
             var Below=Array.FindIndex(Places,Place=>Vector2.Distance(Place,new(From.X,To.Y))<Close);
             var Across=(Quad[Right].Uv-Quad[Start].Uv)/(To.X-From.X);
             var Down=(Quad[Below].Uv-Quad[Start].Uv)/(To.Y-From.Y);
-            if(Color is { }Wanted){ Assert.All(Quad,Vertex=>Assert.Equal(Wanted.W,Vertex.Color.W)); }
+            if(Color is {}Wanted){Assert.All(Quad,Vertex=>Assert.Equal(Wanted.W,Vertex.Color.W));}
             for(var Y=(int)MathF.Round(From.Y);Y<(int)MathF.Round(To.Y);Y++){
                 for(var X=(int)MathF.Round(From.X);X<(int)MathF.Round(To.X);X++){
                     Assert.True(Result.TryAdd((X,Y),Quad[Start].Uv+Across*(X+0.5f-From.X)+Down*(Y+0.5f-From.Y)),$"{X},{Y} を 2 回塗る");
@@ -43,8 +43,8 @@ public class UiDottedMeshSpec{
         var Inside=false;
         for(var Index=0;Index<Points.Length;Index++){
             var (From,To)=(Points[Index],Points[(Index+1)%Points.Length]);
-            if(DistanceTo(From,To,At)<Close){ return null; }
-            if(From.Y>At.Y!=To.Y>At.Y&&At.X<From.X+(At.Y-From.Y)/(To.Y-From.Y)*(To.X-From.X)){ Inside=!Inside; }
+            if(DistanceTo(From,To,At)<Close){return null;}
+            if(From.Y>At.Y!=To.Y>At.Y&&At.X<From.X+(At.Y-From.Y)/(To.Y-From.Y)*(To.X-From.X)){Inside=!Inside;}
         }
         return Inside;
     }
@@ -56,8 +56,8 @@ public class UiDottedMeshSpec{
         var Count=0;
         for(var Y=-20;Y<120;Y++){
             for(var X=-20;X<160;X++){
-                if(Expected(new(X+0.5f,Y+0.5f)) is not { }Wanted){ continue; }
-                if(Wanted){ Count++; }
+                if(Expected(new(X+0.5f,Y+0.5f)) is not {}Wanted){continue;}
+                if(Wanted){Count++;}
                 Assert.True(Wanted==Actual.ContainsKey((X,Y)),$"{Name}: {X},{Y} は {Wanted} のはず");
             }
         }
@@ -81,16 +81,16 @@ public class UiDottedMeshSpec{
     }
     [Fact,Trait("Category","Unit")]
     public void 動いている途中も点の目にそろう(){
-        UiDraw Moved(float X)=>new(UiDrawKind.Fill,new(10.4f,20f),new(5f,5f),Red){ Turn=Matrix3x2.CreateTranslation(X,0f) };
+        UiDraw Moved(float X)=>new(UiDrawKind.Fill,new(10.4f,20f),new(5f,5f),Red){Turn=Matrix3x2.CreateTranslation(X,0f)};
         Assert.Equal(10,DotsOf(Dotted(Moved(0.4f))).Keys.Min(static Item=>Item.X));
         Assert.Equal(11,DotsOf(Dotted(Moved(0.6f))).Keys.Min(static Item=>Item.X));
         //字も同じ量だけ動く
-        UiDraw Text(float X)=>new(UiDrawKind.Text,new(10.4f,20.6f),Vector2.One,Vector4.One,Body,"灯守",11f){ Turn=Matrix3x2.CreateTranslation(X,0f) };
+        UiDraw Text(float X)=>new(UiDrawKind.Text,new(10.4f,20.6f),Vector2.One,Vector4.One,Body,"灯守",11f){Turn=Matrix3x2.CreateTranslation(X,0f)};
         var Still=Dotted(Text(0f)).Vertices;
         foreach(var (Shift,Expected) in new[]{(0.4f,0f),(0.6f,Dot)}){
             var Actual=Dotted(Text(Shift)).Vertices;
             Assert.Equal(Still.Count,Actual.Count);
-            for(var Index=0;Index<Still.Count;Index++){ Assert.True(Vector2.Distance(Still[Index].Position+new Vector2(Expected,0f),Actual[Index].Position)<0.01f); }
+            for(var Index=0;Index<Still.Count;Index++){Assert.True(Vector2.Distance(Still[Index].Position+new Vector2(Expected,0f),Actual[Index].Position)<0.01f);}
         }
     }
     [Fact,Trait("Category","Unit")]
@@ -98,7 +98,7 @@ public class UiDottedMeshSpec{
         var Turn=Matrix3x2.CreateRotation(0.31f,new(40.3f,40.2f));
         Vector2[]Box=[new(20.3f,30.2f),new(60.3f,30.2f),new(60.3f,50.2f),new(20.3f,50.2f)];
         var Tilted=Array.ConvertAll(Box,Point=>Vector2.Transform(Point,Turn));
-        Same(At=>Holds(Tilted,At),DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Box[0],new(40f,20f),Red){ Turn=Turn }),Red),"傾いた四角");
+        Same(At=>Holds(Tilted,At),DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Box[0],new(40f,20f),Red){Turn=Turn}),Red),"傾いた四角");
         (string Name,Vector2[]Points)[]Cases=[
             ("三角",[new(10.2f,10.3f),new(70.1f,22.4f),new(25.3f,60.6f)]),
             ("逆回り",[new(25.3f,60.6f),new(70.1f,22.4f),new(10.2f,10.3f)]),
@@ -106,7 +106,7 @@ public class UiDottedMeshSpec{
             ("星",Star(new(50.3f,40.2f))),
         ];
         foreach(var (Name,Points) in Cases){
-            Same(At=>Holds(Points,At),DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Vector2.Zero,Vector2.One,Red){ Points=Points }),Red),Name);
+            Same(At=>Holds(Points,At),DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Vector2.Zero,Vector2.One,Red){Points=Points}),Red),Name);
         }
     }
     [Fact,Trait("Category","Unit")]
@@ -114,13 +114,13 @@ public class UiDottedMeshSpec{
         Vector2[]Points=[new(10.2f,10.3f),new(90.1f,22.4f),new(70.3f,60.6f),new(20.3f,55.2f)];
         foreach(var (Written,Width) in new[]{(4f,4f),(0.3f,1f)}){
             bool?Expected(Vector2 At){
-                if(Holds(Points,At) is not { }Inside){ return null; }
-                if(!Inside){ return false; }
+                if(Holds(Points,At) is not {}Inside){return null;}
+                if(!Inside){return false;}
                 var Near=Enumerable.Range(0,Points.Length).Min(Index=>MathF.Abs(Cross(Vector2.Normalize(Points[(Index+1)%Points.Length]-Points[Index]),At-Points[Index])));
-                if(MathF.Abs(Near-Width)<Close){ return null; }
+                if(MathF.Abs(Near-Width)<Close){return null;}
                 return Near<Width;
             }
-            Same(Expected,DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Vector2.Zero,Vector2.One,Red){ Points=Points,LineWidth=Written })),$"縁 {Written}");
+            Same(Expected,DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Vector2.Zero,Vector2.One,Red){Points=Points,LineWidth=Written})),$"縁 {Written}");
         }
     }
     [Fact,Trait("Category","Unit")]
@@ -129,13 +129,13 @@ public class UiDottedMeshSpec{
         var Clips=new[]{Window,Other};
         bool?Seen(Vector2 At,Vector2[]Shape){
             bool?[]All=[Holds(Shape,At),Holds(Window,At),Holds(Other,At)];
-            if(All.Contains(null)){ return null; }
+            if(All.Contains(null)){return null;}
             return All.All(static Item=>Item==true);
         }
         Vector2[]Box=[new(20f,10f),new(70f,10f),new(70f,50f),new(20f,50f)];
-        Same(At=>Seen(At,Box),DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Box[0],new(50f,40f),Red){ Clips=Clips }),Red),"四角");
+        Same(At=>Seen(At,Box),DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Box[0],new(50f,40f),Red){Clips=Clips}),Red),"四角");
         var Shape=Star(new(45.3f,35.2f));
-        Same(At=>Seen(At,Shape),DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Vector2.Zero,Vector2.One,Red){ Points=Shape,Clips=Clips })),"星");
+        Same(At=>Seen(At,Shape),DotsOf(Dotted(new UiDraw(UiDrawKind.Fill,Vector2.Zero,Vector2.One,Red){Points=Shape,Clips=Clips})),"星");
     }
     [Fact,Trait("Category","Unit")]
     public void 絵は傾けても元の絵の点を読む(){
@@ -144,7 +144,7 @@ public class UiDottedMeshSpec{
         Assert.Equal(256,Straight.Count);
         var Turn=Matrix3x2.CreateRotation(0.4f,new(28f,28f));
         Assert.True(Matrix3x2.Invert(Turn,out var Back));
-        var Tilted=DotsOf(Dotted(new UiDraw(UiDrawKind.Image,new(20f,20f),new(16f,16f),Vector4.One,"絵"){ Turn=Turn }));
+        var Tilted=DotsOf(Dotted(new UiDraw(UiDrawKind.Image,new(20f,20f),new(16f,16f),Vector4.One,"絵"){Turn=Turn}));
         Assert.InRange(Tilted.Count,230,280);
         var Texel=Vector2.Distance(Straight[(20,20)],Straight[(21,20)]);
         foreach(var ((X,Y),Uv) in Tilted){

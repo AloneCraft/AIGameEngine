@@ -2,80 +2,80 @@ using AIGameEngine.Rendering;
 using AIGameEngine.Rendering.Backend;
 using AIGameEngine.ShaderArtifacts;
 namespace AIGameEngine.Graphics.D3D12;
-internal sealed class ShaderArtifactPackage:IStageShaderArtifact {
+internal sealed class ShaderArtifactPackage:IStageShaderArtifact{
     private readonly IReadOnlyDictionary<string,ShaderArtifactEntry>Entries;
-    public ShaderArtifactPackage(ShaderArtifactDocument Document,ReadOnlyMemory<byte>SerializedBytes) {
+    public ShaderArtifactPackage(ShaderArtifactDocument Document,ReadOnlyMemory<byte>SerializedBytes){
         this.Document=Document;
         this.Entries=Document.Entries.ToDictionary(Entry=>Entry.LogicalName,StringComparer.Ordinal);
         this.Serialized=SerializedBytes;
     }
-    public ShaderArtifactPackage(ShaderArtifactDocument Document) {
+    public ShaderArtifactPackage(ShaderArtifactDocument Document){
         this.Document=Document;
         this.Entries=Document.Entries.ToDictionary(Entry=>Entry.LogicalName,StringComparer.Ordinal);
         using var Stream=new MemoryStream();
         ShaderArtifactSerializer.Write(Stream,Document,out var Error);
-        if(!string.IsNullOrEmpty(Error)){ throw new InvalidDataException(Error); }
+        if(!string.IsNullOrEmpty(Error)){throw new InvalidDataException(Error);}
         this.Serialized=Stream.ToArray();
     }
-    public ShaderArtifactDocument Document { get; }
-    public ReadOnlyMemory<byte>Serialized { get; }
-    public byte[]GetBytecode(string LogicalName) {
-        if(!this.Entries.TryGetValue(LogicalName,out var Entry)) {
+    public ShaderArtifactDocument Document{get;}
+    public ReadOnlyMemory<byte>Serialized{get;}
+    public byte[]GetBytecode(string LogicalName){
+        if(!this.Entries.TryGetValue(LogicalName,out var Entry)){
             throw new InvalidDataException($"Shader artifact entry '{LogicalName}' is missing.");
         }
         return Entry.Dxil;
     }
 }
-internal static class ShaderArtifactRuntime {
-    public static bool TryLoad(string ShaderArtifactPath,ShaderArtifactTargetKind ExpectedTarget,out ShaderArtifactPackage? Package,out string Error) {
+internal static class ShaderArtifactRuntime{
+    public static bool TryLoad(string ShaderArtifactPath,ShaderArtifactTargetKind ExpectedTarget,out ShaderArtifactPackage? Package,out string Error){
         Package=null;
         Error=string.Empty;
-        try {
+        try{
             byte[]RawBytes;
-            using(var FileStream=new FileStream(ShaderArtifactPath,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
+            using(var FileStream=new FileStream(ShaderArtifactPath,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
                 RawBytes=new byte[checked((int)FileStream.Length)];
                 FileStream.ReadExactly(RawBytes);
             }
             using var Memory=new MemoryStream(RawBytes,writable:false);
-            if(!ShaderArtifactSerializer.TryRead(Memory,ExpectedTarget,ShaderArtifactAbi.GetHash(ExpectedTarget),out var Document,out Error)||Document is null) {
+            if(!ShaderArtifactSerializer.TryRead(Memory,ExpectedTarget,ShaderArtifactAbi.GetHash(ExpectedTarget),out var Document,out Error)||Document is null){
                 return false;
             }
             var Contracts=ShaderArtifactAbi.GetEntries(ExpectedTarget);
-            if(Document.Entries.Count!=Contracts.Count) {
+            if(Document.Entries.Count!=Contracts.Count){
                 Error=$"Shader artifact has {Document.Entries.Count} entries; ABI requires {Contracts.Count}.";
                 return false;
             }
-            foreach(var Contract in Contracts) {
+            foreach(var Contract in Contracts){
                 var Matches=Document.Entries.Where(Entry=>string.Equals(Entry.LogicalName,Contract.LogicalName,StringComparison.Ordinal)&&string.Equals(Entry.Profile,Contract.Profile,StringComparison.Ordinal)&&Entry.Stage==Contract.Stage).ToArray();
-                if(Matches.Length!=1||Matches[0].Dxil.Length==0||Matches[0].Reflection.Length==0) {
+                if(Matches.Length!=1||Matches[0].Dxil.Length==0||Matches[0].Reflection.Length==0){
                     Error=$"Shader artifact entry '{Contract.LogicalName}' does not match its fixed ABI contract.";
                     return false;
                 }
             }
             Package=new ShaderArtifactPackage(Document,RawBytes);
             return true;
-        } catch(Exception Exception) when(Exception is IOException or UnauthorizedAccessException or InvalidDataException or EndOfStreamException) {
+        }catch(Exception Exception) when(Exception is IOException or UnauthorizedAccessException or InvalidDataException or EndOfStreamException){
             Error=Exception.Message;
             return false;
         }
     }
 
-    public static bool TryLoadWithRetry(string ShaderArtifactPath,ShaderArtifactTargetKind ExpectedTarget,int MaxAttempts,int DelayMilliseconds,out ShaderArtifactPackage? Package,out string Error) {
+    public static bool TryLoadWithRetry(string ShaderArtifactPath,ShaderArtifactTargetKind ExpectedTarget,int MaxAttempts,int DelayMilliseconds,out ShaderArtifactPackage? Package,out string Error){
         Package=null;
         Error=string.Empty;
         var Attempts=Math.Max(1,MaxAttempts);
-        for(var Attempt=0;Attempt<Attempts;Attempt++) {
-            if(TryLoad(ShaderArtifactPath,ExpectedTarget,out Package,out Error)) {
+        for(var Attempt=0;Attempt<Attempts;Attempt++){
+            if(TryLoad(ShaderArtifactPath,ExpectedTarget,out Package,out Error)){
                 return true;
             }
-            if(Attempt+1<Attempts&&DelayMilliseconds>0) {
+            if(Attempt+1<Attempts&&DelayMilliseconds>0){
                 Thread.Sleep(DelayMilliseconds);
             }
         }
         return false;
     }
 }
-internal sealed class ShaderArtifactMonitor:IDisposable {
+internal sealed class ShaderArtifactMonitor:IDisposable{
 #if DEBUG
     private readonly List<FileSystemWatcher>Watchers=[];
     private readonly Lock ChangedGate=new();
@@ -83,9 +83,9 @@ internal sealed class ShaderArtifactMonitor:IDisposable {
     private int ReloadPending;
 #endif
     internal static bool IsEnabled=>StageRuntimeCapabilities.ShaderHotReloadEnabled;
-    public ShaderArtifactMonitor(string ShaderArtifactPath):this([ShaderArtifactPath]) {
+    public ShaderArtifactMonitor(string ShaderArtifactPath):this([ShaderArtifactPath]){
     }
-    public ShaderArtifactMonitor(IEnumerable<string>ArtifactPaths) {
+    public ShaderArtifactMonitor(IEnumerable<string>ArtifactPaths){
 #if DEBUG
         var Groups=ArtifactPaths
             .Where(static PathValue=>!string.IsNullOrWhiteSpace(PathValue))
@@ -108,14 +108,14 @@ internal sealed class ShaderArtifactMonitor:IDisposable {
         }
 #endif
     }
-    public bool ConsumeReloadRequest() {
+    public bool ConsumeReloadRequest(){
 #if DEBUG
         return Interlocked.Exchange(ref this.ReloadPending,0)!=0;
 #else
         return false;
 #endif
     }
-    public IReadOnlyList<string>ConsumeChangedPaths() {
+    public IReadOnlyList<string>ConsumeChangedPaths(){
 #if DEBUG
         _=Interlocked.Exchange(ref this.ReloadPending,0);
         lock(this.ChangedGate) {
@@ -138,7 +138,7 @@ internal sealed class ShaderArtifactMonitor:IDisposable {
     private void OnChanged(object Sender,FileSystemEventArgs Arguments)=>this.RecordChange(Arguments.FullPath);
     private void OnRenamed(object Sender,RenamedEventArgs Arguments)=>this.RecordChange(Arguments.FullPath);
 #endif
-    public void Dispose() {
+    public void Dispose(){
 #if DEBUG
         foreach(var Watcher in this.Watchers) {
             Watcher.EnableRaisingEvents=false;

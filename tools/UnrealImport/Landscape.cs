@@ -23,10 +23,10 @@ internal sealed class Landscape(Source Source,Materials Materials){
     private readonly Dictionary<UnrealObject,Image?> Images=[];
     private readonly Dictionary<string,string> LayerNames=new(StringComparer.Ordinal);
     private Image? Read(UnrealObject Owner,string? Reference){
-        if(UnrealText.Reference(Reference) is not{ }Path){ return null; }
+        if(UnrealText.Reference(Reference) is not{}Path){return null;}
         var Name=Path[(Path.LastIndexOfAny([':','.'])+1)..];
-        if(Owner.Children.Find(Item=>Item.Name==Name) is not{ }Texture){ return null; }
-        if(this.Images.TryGetValue(Texture,out var Known)){ return Known; }
+        if(Owner.Children.Find(Item=>Item.Name==Name) is not{}Texture){return null;}
+        if(this.Images.TryGetValue(Texture,out var Known)){return Known;}
         Image? Result=null;
         var Info=UnrealText.Struct(Texture.Get("Source"));
         var (Width,Height)=((int)UnrealText.Number(Info.GetValueOrDefault("SizeX"),0),(int)UnrealText.Number(Info.GetValueOrDefault("SizeY"),0));
@@ -37,14 +37,14 @@ internal sealed class Landscape(Source Source,Materials Materials){
             var Start=Line.IndexOf("PayloadSize=",StringComparison.Ordinal);
             foreach(var Range in Line.AsSpan(Start).Split(' ')){
                 var Word=Line.AsSpan(Start)[Range];
-                if(Word.Length is 0 or >2){ continue; }
-                if(Count==Bytes.Length){ break; }
+                if(Word.Length is 0 or >2){continue;}
+                if(Count==Bytes.Length){break;}
                 Bytes[Count++]=byte.Parse(Word,NumberStyles.HexNumber,CultureInfo.InvariantCulture);
             }
             if(Count==Bytes.Length){
                 // UE は、1 つ上の行との差だけを書くことがある。
                 if(Info.GetValueOrDefault("CompressionFormat")=="TSCF_UEDELTA"){
-                    for(var At=Width*4;At<Bytes.Length;At++){ Bytes[At]=unchecked((byte)(Bytes[At]+Bytes[At-Width*4])); }
+                    for(var At=Width*4;At<Bytes.Length;At++){Bytes[At]=unchecked((byte)(Bytes[At]+Bytes[At-Width*4]));}
                 }
                 Result=new(Width,Height,Bytes);
             }
@@ -54,7 +54,7 @@ internal sealed class Landscape(Source Source,Materials Materials){
     }
     private string LayerName(string? Reference){
         var Package=UnrealImport.Source.Package(UnrealText.Reference(Reference)??"");
-        if(this.LayerNames.TryGetValue(Package,out var Known)){ return Known; }
+        if(this.LayerNames.TryGetValue(Package,out var Known)){return Known;}
         var Name=Package[(Package.LastIndexOf('/')+1)..];
         var File_=Source.File(Package,".t3d");
         if(Package.Length>0&&File.Exists(File_)){
@@ -65,7 +65,7 @@ internal sealed class Landscape(Source Source,Materials Materials){
     }
     /// <summary>区画の形を書く。高さが書き出しに無ければ null。</summary>
     internal (string Mesh,string Material)? Write(Part Part,string Key){
-        if(Part.Owner is not{ }Owner||this.Read(Owner,Part.Value("HeightmapTexture")) is not{ }Heights){
+        if(Part.Owner is not{}Owner||this.Read(Owner,Part.Value("HeightmapTexture")) is not{}Heights){
             Source.Miss("地形の高さが書き出しに無い区画");
             return null;
         }
@@ -83,14 +83,14 @@ internal sealed class Landscape(Source Source,Materials Materials){
         foreach(var (Name,Text) in Part.Values.Where(static Item=>Item.Key.StartsWith("WeightmapLayerAllocations(",StringComparison.Ordinal))){
             var Row=UnrealText.Struct(Text);
             var Index=(int)UnrealText.Number(Row.GetValueOrDefault("WeightmapTextureIndex"),0);
-            if(this.Read(Owner,Part.Value($"WeightmapTextures({Index})")) is not{ }Weights){ continue; }
+            if(this.Read(Owner,Part.Value($"WeightmapTextures({Index})")) is not{}Weights){continue;}
             var Channel=(int)UnrealText.Number(Row.GetValueOrDefault("WeightmapTextureChannel"),0);
             if((Row.GetValueOrDefault("LayerInfo")??"").Contains("LandscapeVisibilityLayerInfo",StringComparison.Ordinal)){
                 Hidden=(Weights,Channel);
                 continue;
             }
             var Slot=Order.IndexOf(this.LayerName(Row.GetValueOrDefault("LayerInfo")));
-            if(Slot is >=0 and <4){ Layers.Add((Weights,Channel,Slot)); }
+            if(Slot is >=0 and <4){Layers.Add((Weights,Channel,Slot));}
         }
         var (BaseX,BaseY)=(Part.Number("SectionBaseX",0),Part.Number("SectionBaseY",0));
         var Count=Side*Side;
@@ -110,21 +110,21 @@ internal sealed class Landscape(Source Source,Materials Materials){
                 Uvs[At]=new((float)(BaseX+X),(float)(BaseY+Y));
                 foreach(var (Weights,Channel,Slot) in Layers){
                     var (WeightX,WeightY)=(Texel(X),Texel(Y));
-                    if(WeightX<Weights.Width&&WeightY<Weights.Height){ Colors[At*4+Slot]=(byte)Weights.At(WeightX,WeightY,Channel); }
+                    if(WeightX<Weights.Width&&WeightY<Weights.Height){Colors[At*4+Slot]=(byte)Weights.At(WeightX,WeightY,Channel);}
                 }
                 // どの層も塗っていない所は、最初の層で埋める。
-                if(BinaryPrimitives.ReadInt32LittleEndian(Colors.AsSpan(At*4))==0){ Colors[At*4]=255; }
+                if(BinaryPrimitives.ReadInt32LittleEndian(Colors.AsSpan(At*4))==0){Colors[At*4]=255;}
             }
         }
         var Indices=new List<ushort>((Side-1)*(Side-1)*6);
         for(var Y=0;Y<Side-1;Y++){
             for(var X=0;X<Side-1;X++){
-                if(Hidden is{ }Mask&&Mask.Image.At(Texel(X),Texel(Y),Mask.Channel)>=Hole){ continue; }
+                if(Hidden is{}Mask&&Mask.Image.At(Texel(X),Texel(Y),Mask.Channel)>=Hole){continue;}
                 var At=Y*Side+X;
-                foreach(var Corner in (int[])[At,At+Side,At+Side+1,At,At+Side+1,At+1]){ Indices.Add((ushort)Corner); }
+                foreach(var Corner in (int[])[At,At+Side,At+Side+1,At,At+Side+1,At+1]){Indices.Add((ushort)Corner);}
             }
         }
-        if(Indices.Count==0){ return null; }
+        if(Indices.Count==0){return null;}
         var Asset="Assets/地形/"+UnrealImport.Source.Id(Key)+".glb";
         UnrealImport.Source.WriteBytes(Source.AssetFile(Asset),Glb.Write(Part.Name,Positions,Normals,Tangents,Uvs,Colors,CollectionsMarshal.AsSpan(Indices)));
         return (Asset,Materials.Import(Surface));

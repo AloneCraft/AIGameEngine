@@ -2,7 +2,7 @@ using DuckDB.NET.Data;
 
 namespace 統計庫;
 
-public class 昔の市の試験 {
+public class 昔の市の試験{
     [Fact,Trait("Category","Unit")]public void 昔の市の割合(){
         using DuckDBConnection 線=new("Data Source=:memory:");
         線.Open();
@@ -14,7 +14,7 @@ public class 昔の市の試験 {
             "create table 必ず.昔の節 as select '01000' 地域コード,年,1.0 割合 from (values(1873),(1920)) t(年)",
             "create table 必ず.明治の町 as select '01001' 地域コード,年,人 from (values(1873,100.0),(1920,300.0)) t(年,人)",
             全国の庫.読む("昔の市.sql"),
-        }){ 庫.実行(線,文); }
+        }){庫.実行(線,文);}
         string[]出す(int 年)=>[..庫.文の列(線,$"select round(倍*今,4)||' '||round(町の分,4) from 必ず.昔の市の割合({年}) join (values('01001',0.6),('01002',0.4)) t(地域コード,今) using(地域コード) order by 地域コード")];
         {
             //町は 500 人のうち 100 人。残りの 400 人を、町でない 300 人と 400 人の比で分ける

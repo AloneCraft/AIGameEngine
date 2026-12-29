@@ -9,7 +9,7 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
     internal void AddProxies(string Package,string File_)=>this.Proxies[Package]=UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0];
     /// <summary>選び表に渡す物（物か構造体）の、クラスの名前の並び。</summary>
     internal List<string> Contexts(string Package){
-        if(!this.Tables.TryGetValue(Package,out var Table)){ return []; }
+        if(!this.Tables.TryGetValue(Package,out var Table)){return [];}
         return [.. Rows(Table,"ContextData").Select(static Item=>{
             var Values=Inside(Item);
             return Last(Values.GetValueOrDefault("Class")??Values.GetValueOrDefault("Struct")??"");
@@ -21,20 +21,20 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
             var Off=Rows(Table,"DisabledRows").Select(static Item=>UnrealText.Bool(Item,false)).ToArray();
             Text.Append("        [").Append(Names.Quote(Package)).Append("]=new([\n");
             foreach(var Column in Rows(Table,"ColumnsStructs")){
-                if(this.Column(Column) is { } Written){ Text.Append("            ").Append(Written).Append(",\n"); }
+                if(this.Column(Column) is {} Written){Text.Append("            ").Append(Written).Append(",\n");}
             }
             Text.Append("        ],[").Append(string.Join(",",Rows(Table,"ResultsStructs").Select((Item,Index)=>{
-                if(Index<Off.Length&&Off[Index]){ return "null"; }
+                if(Index<Off.Length&&Off[Index]){return "null";}
                 return this.Result(Item);
             }))).Append(']');
-            if(Table.Get("FallbackResult") is { Length:>0 } Fallback){ Text.Append(',').Append(this.Result(Fallback)); }
+            if(Table.Get("FallbackResult") is {Length:>0} Fallback){Text.Append(',').Append(this.Result(Fallback));}
             Text.Append("),\n");
         }
         Text.Append("    };\n    internal static readonly Dictionary<string,Dictionary<string,代わり>> 代わり=new(StringComparer.Ordinal){\n");
         foreach(var (Package,Table) in this.Proxies){
             Text.Append("        [").Append(Names.Quote(Package)).Append("]=new(StringComparer.Ordinal){\n");
             foreach(var Row in Rows(Table,"RuntimeValues").Select(static Item=>UnrealText.Struct(Item))){
-                if(UnrealText.Reference(Row.GetValueOrDefault("ProxyAsset")) is not { } Asset){ continue; }
+                if(UnrealText.Reference(Row.GetValueOrDefault("ProxyAsset")) is not {} Asset){continue;}
                 var Outputs=UnrealText.Struct(Row.GetValueOrDefault("OutputStructData")).Values.SelectMany(this.Outputs);
                 Text.Append("            [").Append(Names.Quote(Source.Package(Asset))).Append("]=new(").Append(this.Result(Row.GetValueOrDefault("Value",""))).Append(",[").Append(string.Join(",",Outputs)).Append("]),\n");
             }
@@ -47,12 +47,12 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
     /// <summary><c>/Script/Chooser.BoolColumn(…)</c> の <c>BoolColumn</c>。</summary>
     private static string Kind(string Text){
         var Open=Text.IndexOf('(',StringComparison.Ordinal);
-        if(Open<0){ return Last(Text); }
+        if(Open<0){return Last(Text);}
         return Last(Text[..Open]);
     }
     private static Dictionary<string,string> Inside(string Text){
         var Open=Text.IndexOf('(',StringComparison.Ordinal);
-        if(Open<0){ return []; }
+        if(Open<0){return [];}
         return UnrealText.Struct(Text[Open..]);
     }
     private static string Last(string Reference){
@@ -67,14 +67,14 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
     private static string Whole(Dictionary<string,string> Values,string Name,int Fallback=0)=>((int)UnrealText.Number(Values.GetValueOrDefault(Name),Fallback)).ToString(CultureInfo.InvariantCulture);
     private static string Real(Dictionary<string,string> Values,string Name,double Fallback=0)=>Names.Number(UnrealText.Number(Values.GetValueOrDefault(Name),Fallback));
     private static string Bool(Dictionary<string,string> Values,string Name){
-        if(UnrealText.Bool(Values.GetValueOrDefault(Name),false)){ return "true"; }
+        if(UnrealText.Bool(Values.GetValueOrDefault(Name),false)){return "true";}
         return "false";
     }
     private static string Compare(Dictionary<string,string> Values,string Fallback)=>Names.Quote(Values.GetValueOrDefault("Comparison",Fallback));
     /// <summary>素材の場所。無ければ空。</summary>
     private string Asset(string? Text){
         var Path=UnrealText.Reference(Text)??UnrealText.Unquote(Text??"");
-        if(Path is "None" or ""){ return "\"\""; }
+        if(Path is "None" or ""){return "\"\"";}
         Names.Assets.Add(Source.Package(Path));
         return Names.Quote(Path);
     }
@@ -86,12 +86,12 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
             case "EvaluateChooser":return "new(\"表\","+this.Asset(Values.GetValueOrDefault("Chooser"))+")";
             case "LookupProxy":return "new(\"代わり\","+this.Asset(Values.GetValueOrDefault("Proxy"))+","+Bound(UnrealText.Struct(Inside(Values.GetValueOrDefault("ProxyTable","")).GetValueOrDefault("Binding")))+")";
         }
-        if(Text.Length>0){ Miss("選び表の結果："+Kind(Text)); }
+        if(Text.Length>0){Miss("選び表の結果："+Kind(Text));}
         return "null";
     }
     private string? Column(string Text){
         var Values=Inside(Text);
-        if(UnrealText.Bool(Values.GetValueOrDefault("bDisabled"),false)){ return null; }
+        if(UnrealText.Bool(Values.GetValueOrDefault("bDisabled"),false)){return null;}
         var Binding=UnrealText.Struct(Inside(Values.GetValueOrDefault("InputValue","")).GetValueOrDefault("Binding"));
         var Where=Bound(Binding);
         var Cells=UnrealText.Struct(Values.GetValueOrDefault("RowValues")).Values.ToArray();
@@ -121,14 +121,14 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
             case "OutputStructColumn":{
                 var Type=new GraphType("struct",UnrealText.Reference(Binding.GetValueOrDefault("StructType"))??"");
                 string? Fallback=null;
-                if(Values.GetValueOrDefault("FallbackValue") is { } Written&&Written.Contains('(',StringComparison.Ordinal)){ Fallback=Written[Written.IndexOf('(',StringComparison.Ordinal)..]; }
+                if(Values.GetValueOrDefault("FallbackValue") is {} Written&&Written.Contains('(',StringComparison.Ordinal)){Fallback=Written[Written.IndexOf('(',StringComparison.Ordinal)..];}
                 return this.Output(Where,Type,[.. Cells.Select(static Item=>Item[Math.Max(Item.IndexOf('(',StringComparison.Ordinal),0)..])],Fallback);
             }
             case "OutputObjectColumn":{
                 string Picked(string Item){
                     var Chosen=UnrealText.Struct(Item).GetValueOrDefault("Value","");
-                    if(Kind(Chosen) is "AssetChooser" or "ClassChooser"){ return "物.素材("+this.Asset(Inside(Chosen).Values.FirstOrDefault())+")"; }
-                    if(Chosen is not("" or "None")){ Miss("選び表が出す物："+Kind(Chosen)); }
+                    if(Kind(Chosen) is "AssetChooser" or "ClassChooser"){return "物.素材("+this.Asset(Inside(Chosen).Values.FirstOrDefault())+")";}
+                    if(Chosen is not("" or "None")){Miss("選び表が出す物："+Kind(Chosen));}
                     return "default(物)";
                 }
                 return "new 出す列("+Where+",["+string.Join(",",Cells.Select(Picked))+"],"+Picked(Values.GetValueOrDefault("FallbackValue",""))+")";
@@ -139,7 +139,7 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
     }
     private string Output(string Where,GraphType Type,string[] Cells,string? Fallback){
         var Last="null";
-        if(Fallback is not null){ Last=Names.Literal(Type,Fallback); }
+        if(Fallback is not null){Last=Names.Literal(Type,Fallback);}
         return "new 出す列("+Where+",["+string.Join(",",Cells.Select(Item=>Names.Literal(Type,Item)))+"],"+Last+")";
     }
     private static string EnumOf(Dictionary<string,string> Binding)=>Names.Quote(Source.Package(UnrealText.Reference(Binding.GetValueOrDefault("Enum"))??""));
@@ -151,7 +151,7 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
         var Members=Names.Members(Type);
         foreach(var (Name,Value) in Inside(Row.GetValueOrDefault("Value",""))){
             var Member=Members.Find(Item=>Names.Identifier(Item.Name)==Names.Identifier(Name));
-            if(Member.Name is null){ continue; }
+            if(Member.Name is null){continue;}
             yield return "("+Whole(Binding,"ContextIndex")+","+Names.Quote(Names.Identifier(Name).TrimStart('@'))+","+Names.Literal(Member.Type,Value)+")";
         }
     }

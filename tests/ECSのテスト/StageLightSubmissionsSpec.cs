@@ -26,7 +26,7 @@ public sealed class StageLightSubmissions{
         {
             //間接光が動いていなければ、光る面はすべて直接光で数え、間接光から除く物は無い
             var Lights=new AIGameEngine.Rendering.Pipeline.StageLightSubmissions();
-            for(var Index=0;Index<100;Index++){ Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,Index); }
+            for(var Index=0;Index<100;Index++){Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,Index);}
             Lights.PlanLocal(View(),640,640,40,40,16);
             Assert.Equal(100,Lights.LocalLightCount);
             Assert.Empty(Lights.DirectEmission);
@@ -34,7 +34,7 @@ public sealed class StageLightSubmissions{
         {
             //間接光が動いていれば、タイルに入った面だけを直接光で数え、溢れた面は間接光に任せる。どちらからも消えない
             var Lights=new AIGameEngine.Rendering.Pipeline.StageLightSubmissions();
-            for(var Index=0;Index<100;Index++){ Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,Index); }
+            for(var Index=0;Index<100;Index++){Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,Index);}
             Lights.PlanLocal(View(),640,640,40,40,16,static (_,_)=>true);
             Assert.Equal(64,Lights.LocalLightCount);
             Assert.Equal(0,Lights.DroppedLocalLightsThisFrame);
@@ -45,7 +45,7 @@ public sealed class StageLightSubmissions{
             //置いた光がタイルを埋めているときも、光る面は間接光に任せる
             var Lights=new AIGameEngine.Rendering.Pipeline.StageLightSubmissions();
             Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,7);
-            for(var Index=0;Index<64;Index++){ Lights.AddPointLight(new(0,0,5),Vector3.One,1f,20f); }
+            for(var Index=0;Index<64;Index++){Lights.AddPointLight(new(0,0,5),Vector3.One,1f,20f);}
             Lights.PlanLocal(View(),640,640,40,40,16,static (_,_)=>true);
             Assert.All(Lights.SelectedLocals,static Light=>Assert.Equal(StageLocalLightType.Point,Light.Type));
             Assert.Empty(Lights.DirectEmission);
@@ -53,15 +53,15 @@ public sealed class StageLightSubmissions{
         {
             //間接光に映らない物は、溢れても直接光に残す
             var Lights=new AIGameEngine.Rendering.Pipeline.StageLightSubmissions();
-            for(var Index=0;Index<100;Index++){ Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,Index); }
+            for(var Index=0;Index<100;Index++){Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,Index);}
             Lights.PlanLocal(View(),640,640,40,40,16,static (_,_)=>false);
             Assert.Equal(100,Lights.LocalLightCount);
         }
         {
             //1 つの物の面が一部だけ溢れたら、入った面の強さの割合だけを間接光から除く
             var Lights=new AIGameEngine.Rendering.Pipeline.StageLightSubmissions();
-            for(var Index=0;Index<64;Index++){ Lights.SubmitEmissivePatch(Panel(3000f),20f,false,0,0f,7); }
-            for(var Index=0;Index<64;Index++){ Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,7); }
+            for(var Index=0;Index<64;Index++){Lights.SubmitEmissivePatch(Panel(3000f),20f,false,0,0f,7);}
+            for(var Index=0;Index<64;Index++){Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,7);}
             Lights.PlanLocal(View(),640,640,40,40,16,static (_,_)=>true);
             Assert.Equal(.75f,Lights.DirectEmission[7].Share,3);
         }
@@ -69,7 +69,7 @@ public sealed class StageLightSubmissions{
             //1024 灯に入らなかった面も、間接光から除かない
             var Lights=new AIGameEngine.Rendering.Pipeline.StageLightSubmissions();
             Lights.SubmitEmissivePatch(Panel(),20f,false,0,0f,7);
-            for(var Index=0;Index<AIGameEngine.Rendering.Pipeline.StageLightSubmissions.MaxLocalLights;Index++){ Lights.AddPointLight(new(0,0,-50),Vector3.One,1f,3f); }
+            for(var Index=0;Index<AIGameEngine.Rendering.Pipeline.StageLightSubmissions.MaxLocalLights;Index++){Lights.AddPointLight(new(0,0,-50),Vector3.One,1f,3f);}
             Lights.PlanLocal(View(),640,640,40,40,16,static (_,_)=>true);
             Assert.Equal(1,Lights.DroppedLocalLightsThisFrame);
             Assert.Empty(Lights.DirectEmission);

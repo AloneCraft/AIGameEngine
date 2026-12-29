@@ -7,7 +7,7 @@ using Microsoft.Win32.SafeHandles;
 /// 入れた子プロセスを、この試験と一緒に終わらせる Windows のジョブ。
 /// 試験が強制終了されると後始末のコードは動かないが、ジョブを閉じるのは Windows なので、子プロセスは残らない。
 /// </summary>
-internal sealed class ChildProcessJob:IDisposable {
+internal sealed class ChildProcessJob:IDisposable{
     private const int ExtendedLimitInformation=9;
     private const uint KillOnJobClose=0x2000;
     private readonly SafeFileHandle Handle;

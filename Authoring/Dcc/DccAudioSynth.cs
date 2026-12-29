@@ -1,6 +1,6 @@
 namespace AIGameEngine.Authoring.Dcc;
 
-public enum DccWaveKind {
+public enum DccWaveKind{
     Sine,
     Triangle,
     Square,
@@ -27,7 +27,7 @@ public sealed record DccAiEarReport(
     double LeadingSilenceMs,
     bool Passed);
 
-public static class DccAudioSynthEngine {
+public static class DccAudioSynthEngine{
     public const int DefaultSampleRate=48000;
 
     public static float[] Render(DccAudioPatch Patch,float Seconds,int SampleRate=DefaultSampleRate){
@@ -164,7 +164,7 @@ public static class DccAudioSynthEngine {
     }
 }
 
-public static class DccAiEarInspector {
+public static class DccAiEarInspector{
     public static DccAiEarReport Inspect(ReadOnlySpan<float> Pcm,int SampleRate,bool ExpectLoop){
         if(SampleRate<=0){
             throw new ArgumentOutOfRangeException(nameof(SampleRate));

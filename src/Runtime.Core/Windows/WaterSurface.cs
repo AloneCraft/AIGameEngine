@@ -9,7 +9,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 物理の剛体は、水面より下の体積だけ浮く力と抵抗を受ける（<see cref="Waters"/>）。浮く力は、波ではなく静かな水面から決めるので、同じ入力からは同じ動きになる。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,14)]
-public struct WaterSurface() {
+public struct WaterSurface(){
     public LogicalScalar Width=LogicalScalar.FromInt64(4);
     public LogicalScalar Length=LogicalScalar.FromInt64(4);
     /// <summary>この深さまで、浮く力が働く（m）。</summary>
@@ -26,11 +26,11 @@ public struct WaterSurface() {
     /// <summary>いつも立っている、さざ波の高さ（m）。</summary>
     public float Ripple=0.008f;
 }
-public struct WaterSurfaceRuntime:IRuntimeComponent<WaterSurface> {
+public struct WaterSurfaceRuntime:IRuntimeComponent<WaterSurface>{
     internal WaterSimulation?Simulation;
 }
 /// <summary>水面の高さの動き。波の式を、点の並びの上で進める。</summary>
-internal sealed class WaterSimulation {
+internal sealed class WaterSimulation{
     private const float Step=1f/120f;
     internal readonly WaterSurface Built;
     internal readonly DynamicSheet Sheet;
@@ -74,13 +74,13 @@ internal sealed class WaterSimulation {
         foreach(var Body in Bodies){
             var Low=Vector3.Min(Body.Start,Body.End)-new Vector3(Body.Radius);
             var High=Vector3.Max(Body.Start,Body.End)+new Vector3(Body.Radius);
-            if(Low.Y>0f||High.X<-this.Width*0.5f||Low.X>this.Width*0.5f||High.Z<-this.Length*0.5f||Low.Z>this.Length*0.5f){ continue; }
+            if(Low.Y>0f||High.X<-this.Width*0.5f||Low.X>this.Width*0.5f||High.Z<-this.Length*0.5f||Low.Z>this.Length*0.5f){continue;}
             for(var Index=0;Index<this.Points.Length;Index++){
                 var Point=this.Points[Index];
-                if(Point.X<Low.X||Point.X>High.X||Point.Z<Low.Z||Point.Z>High.Z){ continue; }
-                var Center=SoftBodies.Nearest(in Body,Point with{ Y=Body.Start.Y });
+                if(Point.X<Low.X||Point.X>High.X||Point.Z<Low.Z||Point.Z>High.Z){continue;}
+                var Center=SoftBodies.Nearest(in Body,Point with{Y=Body.Start.Y});
                 var Squared=Body.Radius*Body.Radius-(Point.X-Center.X)*(Point.X-Center.X)-(Point.Z-Center.Z)*(Point.Z-Center.Z);
-                if(Squared<=0f){ continue; }
+                if(Squared<=0f){continue;}
                 var Half=MathF.Sqrt(Squared);
                 var Top=MathF.Min(MathF.Max(Body.Start.Y,Body.End.Y)+Half,0f);
                 var Bottom=MathF.Min(Body.Start.Y,Body.End.Y)-Half;
@@ -89,7 +89,7 @@ internal sealed class WaterSimulation {
                 this.Taken[Index]=MathF.Max(this.Taken[Index],Below);
             }
         }
-        for(var Index=0;Index<this.Height.Length;Index++){ this.Height[Index]+=(this.Taken[Index]-this.TakenBefore[Index])*0.3f; }
+        for(var Index=0;Index<this.Height.Length;Index++){this.Height[Index]+=(this.Taken[Index]-this.TakenBefore[Index])*0.3f;}
         this.Owed=MathF.Min(this.Owed+Seconds,Step*12f);
         // 1 度に 1 マスより先へは伝えられない。
         var Speed=MathF.Min(MathF.Max(Settings.WaveSpeed,0f),this.Cell/Step*0.6f);
@@ -114,12 +114,12 @@ internal sealed class WaterSimulation {
             }
             // 水の量は変わらない。平均を 0 に保つ。
             var Mean=Sum/this.Height.Length;
-            for(var Index=0;Index<this.Height.Length;Index++){ this.Height[Index]-=Mean; }
+            for(var Index=0;Index<this.Height.Length;Index++){this.Height[Index]-=Mean;}
         }
         for(var Index=0;Index<this.Points.Length;Index++){
             var Point=this.Points[Index];
             var Ripple=MathF.Sin(Point.X*3.1f+this.Clock*1.9f)*0.5f+MathF.Sin(Point.Z*4.3f-this.Clock*2.3f+Point.X*1.3f)*0.3f+MathF.Sin((Point.X+Point.Z)*7.7f+this.Clock*3.7f)*0.2f;
-            this.Points[Index]=Point with{ Y=Math.Clamp(this.Height[Index],-1f,1f)+Ripple*Settings.Ripple };
+            this.Points[Index]=Point with{Y=Math.Clamp(this.Height[Index],-1f,1f)+Ripple*Settings.Ripple};
         }
         this.Sheet.Write(this.Points);
     }
@@ -127,14 +127,14 @@ internal sealed class WaterSimulation {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SoftBodiesCollect))]
 [RunsBefore(typeof(TransformSync))]
-public struct WaterSurfaceUpdate:ISystem {
+public struct WaterSurfaceUpdate:ISystem{
     public void Update(Entity Entity,in Transform Transform,in WaterSurface Water,ref WaterSurfaceRuntime Runtime,SoftBodies Bodies,EngineHost Host,ref State State){
-        if(Host.Roster is not { } Roster||Host.Renderer is not { } Renderer||!Water.Width.TryToSingle(out var Width)||!Water.Length.TryToSingle(out var Length)||!(Width>0f)||!(Length>0f)
-            ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success||!Matrix4x4.Invert(View,out var ToLocal)){ return; }
+        if(Host.Roster is not {} Roster||Host.Renderer is not {} Renderer||!Water.Width.TryToSingle(out var Width)||!Water.Length.TryToSingle(out var Length)||!(Width>0f)||!(Length>0f)
+            ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success||!Matrix4x4.Invert(View,out var ToLocal)){return;}
         var Simulation=Runtime.Simulation;
         if(Simulation is null||Simulation.Built.Width!=Water.Width||Simulation.Built.Length!=Water.Length||Simulation.Built.Points!=Water.Points){
             Simulation=new(in Water,Width,Length);
-            if(!Roster.SetGeneratedMesh(Entity,in Transform,Simulation.Sheet.Mesh,Host,ref State)){ return; }
+            if(!Roster.SetGeneratedMesh(Entity,in Transform,Simulation.Sheet.Mesh,Host,ref State)){return;}
             Runtime.Simulation=Simulation;
         }
         List<SoftBodies.Body>Near=[];
@@ -147,9 +147,9 @@ public struct WaterSurfaceUpdate:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(WaterFlowBegin))]
 [RunsBefore(typeof(WaterFloatStep))]
-public struct WaterSurfaceCollect:ISystem {
+public struct WaterSurfaceCollect:ISystem{
     public void Update(Entity Entity,in Transform Transform,in WaterSurface Water,Waters Waters,IPhysicsHost Host,ref State State){
-        if(State.ExecutionMode!=EngineExecutionMode.Runtime||Transform.Frame!=Host.Physics.Frame||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out var Placed)!=FixedTransformResolveStatus.Success){ return; }
+        if(State.ExecutionMode!=EngineExecutionMode.Runtime||Transform.Frame!=Host.Physics.Frame||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out var Placed)!=FixedTransformResolveStatus.Success){return;}
         Waters.Add(Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),in Water,in Placed);
     }
 }

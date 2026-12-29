@@ -5,7 +5,7 @@ namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>共通ヘッダーのスカラー式を CPU でも使う。ベクトルの構築は各言語側に残す。</summary>
 [Generator]
-public sealed class LogEncodingGenerator:IIncrementalGenerator {
+public sealed class LogEncodingGenerator:IIncrementalGenerator{
     public void Initialize(IncrementalGeneratorInitializationContext Context){
         var Headers=Context.AdditionalTextsProvider
             .Where(static File=>Path.GetFileName(File.Path)=="LogEncoding.hlsli")

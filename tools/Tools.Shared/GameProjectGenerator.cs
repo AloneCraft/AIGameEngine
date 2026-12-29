@@ -11,7 +11,7 @@ namespace AIGameEngine.ProjectTemplates;
 /// <summary>
 /// テンプレートのソースプロジェクト (Templates/ThirdPerson) を、AIGameEngine.Sdk パッケージからビルドするゲームプロジェクトに変換する (ADR-0065、ADR-0068)。Visual Studio のプロジェクトテンプレートウィザードとパッケージのエンドツーエンド Stage が共有するため、どちらも同じプロジェクトを作成する。Visual Studio テンプレートだけは ReadMe.md を追加する。このファイルがあることで VSSDK がテンプレートのプロジェクトファイルをアーカイブする (ADR-0068)。テンプレートソースは通常のコンパイル可能なプロジェクトとして維持し、その名前空間 (<see cref="NamespaceOf"/>、ThirdPerson では <c>CgeThirdPerson</c>) はテンプレートトークンではなく、ここで置換する。
 /// </summary>
-internal static class GameProjectGenerator {
+internal static class GameProjectGenerator{
     internal const string DefaultTemplate="ThirdPerson";
     internal const string TemplateNamespace="Cge"+DefaultTemplate;
     internal const string SdkPackageId="AIGameEngine.Sdk";
@@ -22,7 +22,7 @@ internal static class GameProjectGenerator {
     /// <summary>テンプレートソースで宣言され、<see cref="CopySources"/> が置換する名前空間：<c>Cge&lt;name&gt;</c>。</summary>
     internal static string NamespaceOf(string TemplateName)=>"Cge"+TemplateName;
     /// <summary><paramref name="TemplateName"/> からプロジェクトを作成した後、ウィザードが開くレベル。</summary>
-    internal static string StartupSceneOf(string TemplateName)=>TemplateName switch {
+    internal static string StartupSceneOf(string TemplateName)=>TemplateName switch{
         "Vehicle"=>"Scenes/Lvl_VehicleBasic.json",
         _=>"Scenes/Lvl_"+TemplateName+".json",
     };
@@ -87,7 +87,7 @@ internal static class GameProjectGenerator {
                 ||IsSceneFile(Segments)){
                 System.IO.File.WriteAllText(Destination,System.IO.File.ReadAllText(File).Replace(SourceNamespace,RootNamespace),new UTF8Encoding(false));
             }
-            else {
+            else{
                 System.IO.File.Copy(File,Destination,true);
             }
             Created.Add(Destination);
@@ -131,9 +131,9 @@ internal static class GameProjectGenerator {
             var Text=File.ReadAllText(ProjectPath);
             const string Open="<CgePlugins>";
             var Start=Text.IndexOf(Open,StringComparison.Ordinal);
-            if(Start<0){ continue; }
+            if(Start<0){continue;}
             var End=Text.IndexOf("</CgePlugins>",Start,StringComparison.Ordinal);
-            if(End>Start){ return Text.Substring(Start+Open.Length,End-Start-Open.Length).Trim(); }
+            if(End>Start){return Text.Substring(Start+Open.Length,End-Start-Open.Length).Trim();}
         }
         return string.Empty;
     }

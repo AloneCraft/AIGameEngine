@@ -7,7 +7,7 @@ using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
 namespace CharacterGravityProbe;
 /// <summary>試験で作る部品の組み合わせを宣言する。</summary>
-internal struct ProbeEntities:ISystem {
+internal struct ProbeEntities:ISystem{
     public void Spawn(ref Transform Transform){}
     public void Spawn(ref Transform Transform,ref Collider Collider){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity){}
@@ -17,14 +17,14 @@ internal struct ProbeEntities:ISystem {
     public void Spawn(ref Transform Transform,ref OrbitCamera Arm,ref OrbitCameraRuntime Memory,ref Parent Parent){}
 }
 /// <summary>起きた出来事を数える。</summary>
-internal static class Heard {
+internal static class Heard{
     internal static int Jumps;
     internal static int Lands;
     internal static int Steps;
     internal static float Impact;
 }
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct Listen:ISystem {
+internal struct Listen:ISystem{
     public void Update(in Jumped Event)=>Heard.Jumps++;
     public void Update(in Landed Event){
         Heard.Lands++;
@@ -33,7 +33,7 @@ internal struct Listen:ISystem {
     public void Update(in Footstep Event)=>Heard.Steps++;
 }
 /// <summary>窓を作らずに、生成したシステムを 1 ティックずつ動かす。</summary>
-internal sealed class Session:IDisposable {
+internal sealed class Session:IDisposable{
     internal readonly EngineHost Host=new();
     private State State;
     private GeneratedSystemSet Systems;

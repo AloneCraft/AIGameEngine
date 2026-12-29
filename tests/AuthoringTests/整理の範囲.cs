@@ -49,6 +49,26 @@ public sealed class 整理の範囲{
                 Assert.Equal([6],Found[Rules].Missed);
             }
             {
+                var PathName=Path.Combine(Root,"branches.xml");
+                File.WriteAllText(PathName,$"""
+                    <class filename="{Inside}"><lines>
+                    <line number="5" hits="1" branch="true" condition-coverage="50% (1/2)"/>
+                    <line number="6" hits="1" branch="true" condition-coverage="25% (1/4)"/>
+                    <line number="7" hits="1" branch="true" condition-coverage="100% (4/4)"/>
+                    <line number="8" hits="1" branch="true"/>
+                    <line number="9" hits="1" branch="true" condition-coverage="100% (999/1000)"/>
+                    </lines></class>
+                    """);
+                var Partial=Target.読む(Root,[PathName,Report("plain.xml",(Inside,5,1))])!;
+                Assert.Equal([7],Partial[Rules].Hit);
+                Assert.Equal([5,6,8,9],Partial[Rules].Missed);
+                File.WriteAllText(PathName,File.ReadAllText(PathName).Replace("50% (1/2)","100% (2/2)"));
+                var Full=Target.読む(Root,[PathName])!;
+                var Combined=Target.合わせる([Partial,Partial,Full,Target.読む(Root,[Report("other.xml",(Inside,6,1))])!]);
+                Assert.Equal([5,7],Combined[Rules].Hit);
+                Assert.Equal([6,8,9],Combined[Rules].Missed);
+            }
+            {
                 //記録がない、またはゲームのファイルが一つもなければ、記録できなかったとする
                 Assert.Null(Target.読む(Root,[]));
                 Assert.Null(Target.読む(Root,[Report("c.xml",("/engine/a.cs",1,1))]));

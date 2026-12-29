@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>Behavior Graph の型の名前と、その見分け方。</summary>
-internal static class BehaviorGraphSymbols {
+internal static class BehaviorGraphSymbols{
     internal const string Namespace="global::AIGameEngine.Runtime.Behaviour.";
     internal const string Result=Namespace+"BehaviorResult";
     private const string GraphInterface=Namespace+"IBehaviorGraph";
@@ -21,7 +21,7 @@ internal static class BehaviorGraphSymbols {
     internal static bool IsGraph(ITypeSymbol Type)=>Type.AllInterfaces.Any(static Interface=>Name(Interface)==GraphInterface);
     internal static bool IsNode(ITypeSymbol?Type)=>Type is not null&&Name(Type)==Node;
     /// <summary><c>Sequence</c>、<c>Read</c> など、<c>BehaviorNodes</c> の関数か。</summary>
-    internal static bool IsWord(IMethodSymbol Method)=>Method.ContainingType is { }Type&&Name(Type)==Nodes;
+    internal static bool IsWord(IMethodSymbol Method)=>Method.ContainingType is {}Type&&Name(Type)==Nodes;
     internal static bool IsWhen(IMethodSymbol Method)=>Method.Name=="When"&&IsNode(Method.ContainingType);
     /// <summary>コードに書く名前。予約語には <c>@</c> を付ける。</summary>
     internal static string Identifier(string Name)=>SyntaxFacts.GetKeywordKind(Name)==SyntaxKind.None?Name:"@"+Name;

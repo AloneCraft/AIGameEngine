@@ -13,7 +13,7 @@ namespace AIGameEngine.Entities;
 /// </para>
 /// </summary>
 [EcsSnapshotTransient,EcsSnapshotOutsideCells]
-public struct Parent {
+public struct Parent{
     public Entity Value;
 }
 

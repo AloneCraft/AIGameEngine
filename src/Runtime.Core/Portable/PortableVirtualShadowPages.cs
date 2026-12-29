@@ -4,7 +4,7 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Rendering;
 namespace AIGameEngine.Runtime.Windows;
 
-public readonly record struct PortableShadowView(VirtualShadowAnchor Anchor,ReferenceFrameId ReferenceFrame,Matrix4x4 ViewToWorld,Vector3 TowardLight) {
+public readonly record struct PortableShadowView(VirtualShadowAnchor Anchor,ReferenceFrameId ReferenceFrame,Matrix4x4 ViewToWorld,Vector3 TowardLight){
     internal static PortableShadowView? Create(EngineHost Host,Matrix4x4 ViewToWorld,Vector3 TowardLight){
         var Pose=Host.CameraFrameLocalOrigin;
         const float Cell=VirtualShadowAnchor.CellSizeMeters;
@@ -16,7 +16,7 @@ public readonly record struct PortableShadowView(VirtualShadowAnchor Anchor,Refe
     }
 }
 
-public sealed class PortableVirtualShadowPages {
+public sealed class PortableVirtualShadowPages{
     public readonly record struct PageDraw(int X,int Y,Matrix4x4 Projection,int FirstCaster,int CasterCount);
 
     private readonly VirtualShadowPageWindow Window=new();
@@ -60,9 +60,9 @@ public sealed class PortableVirtualShadowPages {
         this.Ready=false;
         const float FinestTexel=8f/VirtualShadowMapPlanner.VirtualTexels;
         var Draws=Frame.Draws.Span;
-        if(Frame.ShadowView is not { } View||Draws.Length==0
+        if(Frame.ShadowView is not {} View||Draws.Length==0
             ||!float.IsFinite(CoarseTexelMeters)||CoarseTexelMeters<=FinestTexel){this.Reset();return;}
-        if(this.ReferenceFrame is not { } Reference||!Reference.Equals(View.ReferenceFrame)){
+        if(this.ReferenceFrame is not {} Reference||!Reference.Equals(View.ReferenceFrame)){
             this.Reset();
             this.ReferenceFrame=View.ReferenceFrame;
         }

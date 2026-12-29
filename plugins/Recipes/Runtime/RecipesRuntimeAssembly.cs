@@ -1,3 +1,3 @@
 using AIGameEngine.Contracts;
 
-[assembly: EcsSystemAssembly]
+[assembly:EcsSystemAssembly]

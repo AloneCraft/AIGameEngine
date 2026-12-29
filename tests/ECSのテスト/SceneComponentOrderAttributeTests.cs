@@ -3,7 +3,7 @@ using AIGameEngine.Entities;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class SceneComponentOrderAttributeTests {
+public sealed class SceneComponentOrderAttributeTests{
     [Fact]
     public void Categories_FollowTheStableFunctionalNormalizationOrder(){
         Assert.Equal(0,(int)SceneComponentCategory.Spatial);

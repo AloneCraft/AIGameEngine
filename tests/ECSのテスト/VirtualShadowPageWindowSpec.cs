@@ -3,7 +3,7 @@ using AIGameEngine.Rendering;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class VirtualShadowPageWindowSpec {
+public sealed class VirtualShadowPageWindowSpec{
     [Fact]
     public void WideViewKeepsDetailPagesFinerThanTheSceneMap(){
         const float CoarseTexelMeters=.04f;

@@ -1,6 +1,6 @@
 namespace 統計庫;
 
-public class 世界の試験 {
+public class 世界の試験{
     private static readonly string[]指標の見出し=["LocTypeName","ISO3_code","Location","Variant","Time","TPopulation1July","TPopulationMale1July","TPopulationFemale1July","Births","Deaths","NetMigrations","TFR","LEx","LExMale","LExFemale","IMR"];
 
     private static string[]指標の行(string 種類,string 記号,string 見通し="Medium")=>[種類,記号,"名",見通し,"1950","10","4","6","1","1","0","2.5","60","58","62",""];

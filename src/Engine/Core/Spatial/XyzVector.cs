@@ -8,13 +8,13 @@ namespace AIGameEngine.Spatial.Abstractions;
 /// Blittableなアンマネージ型で、ヒープ割り当ては発生しない。
 /// </summary>
 public readonly struct XyzVector(float X,float Y,float Z):IEquatable<XyzVector>{
-    public float X { get;}=X;
-    public float Y { get;}=Y;
-    public float Z { get;}=Z;
+    public float X{get;}=X;
+    public float Y{get;}=Y;
+    public float Z{get;}=Z;
 
     public static readonly XyzVector Zero=new(0f,0f,0f);
 
-    public float LengthSquared=>(this.X* this.X)+(this.Y* this.Y)+(this.Z* this.Z);
+    public float LengthSquared=>(this.X*this.X)+(this.Y*this.Y)+(this.Z*this.Z);
 
     public float Length=>MathF.Sqrt(this.LengthSquared);
 
@@ -42,8 +42,8 @@ public readonly struct XyzVector(float X,float Y,float Z):IEquatable<XyzVector>{
         (Left.X*Right.Y)-(Left.Y*Right.X));
 
     public XyzVector Normalize(){
-        var Length= this.Length;
-        if(Length <= 0f||!float.IsFinite(Length)){
+        var Length=this.Length;
+        if(Length<=0f||!float.IsFinite(Length)){
             throw new SpatialConfigurationException($"Cannot normalize a zero-length or non-finite {nameof(XyzVector)}: {this}.");
         }
 
@@ -57,11 +57,11 @@ public readonly struct XyzVector(float X,float Y,float Z):IEquatable<XyzVector>{
 
     public static explicit operator XyzVector(Vector3 Value)=>new(Value.X,Value.Y,Value.Z);
 
-    public bool Equals(XyzVector Other)=> this.X.Equals(Other.X)&& this.Y.Equals(Other.Y)&& this.Z.Equals(Other.Z);
+    public bool Equals(XyzVector Other)=>this.X.Equals(Other.X)&&this.Y.Equals(Other.Y)&&this.Z.Equals(Other.Z);
 
-    public override bool Equals(object?Obj)=>Obj is XyzVector Other&& this.Equals(Other);
+    public override bool Equals(object?Obj)=>Obj is XyzVector Other&&this.Equals(Other);
 
-    public override int GetHashCode()=>HashCode.Combine(this.X, this.Y, this.Z);
+    public override int GetHashCode()=>HashCode.Combine(this.X,this.Y,this.Z);
 
     public static bool operator==(XyzVector Left,XyzVector Right)=>Left.Equals(Right);
 

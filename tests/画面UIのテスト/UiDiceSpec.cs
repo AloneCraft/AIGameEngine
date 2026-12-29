@@ -66,7 +66,7 @@ public class UiDiceSpec{
         var Fonts=Texts(Paint(Menu)).Single().Letters!.Select(static Letter=>Letter.Font).ToArray();
         Assert.Equal(30,Fonts.Length);
         Assert.Equal(["Assets/丙.cgefont","Assets/乙.cgefont","Assets/甲.cgefont"],Fonts.Distinct().Order(StringComparer.Ordinal));
-        for(var Index=1;Index<Fonts.Length;Index++){ Assert.NotEqual(Fonts[Index-1],Fonts[Index]); }
+        for(var Index=1;Index<Fonts.Length;Index++){Assert.NotEqual(Fonts[Index-1],Fonts[Index]);}
     }
     [Fact,Trait("Category","Unit")]
     public void 引き直す時(){

@@ -4,7 +4,7 @@ using System.Text;
 namespace AIGameEngine.Studio;
 
 /// <summary>Studio ビューポート用の埋め込み WGSL シェーダーを読み込んでキャッシュする。</summary>
-internal static class CubeViewportShaders {
+internal static class CubeViewportShaders{
     private const string SceneResourceName="AIGameEngine.Studio.Shaders.CubeViewportScene.wgsl";
     private static readonly Lazy<string> CachedSceneShader=new(LoadSceneShader);
 

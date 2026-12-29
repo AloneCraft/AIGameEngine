@@ -6,7 +6,7 @@ namespace AIGameEngine.Runtime.Physics;
 
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]
-public struct PhysicsSyncBegin:IWorldSystem {
+public struct PhysicsSyncBegin:IWorldSystem{
     public void Update(IPhysicsHost Host,ref State State){
         Host.Physics.BeginSynchronization();
     }
@@ -15,7 +15,7 @@ public struct PhysicsSyncBegin:IWorldSystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(PhysicsSyncBegin))]
-public struct PhysicsBodySync:ISystem {
+public struct PhysicsBodySync:ISystem{
     public void Spawn(ref PhysicsVelocity Velocity){}
     public void Spawn(ref PhysicsRotation Rotation){}
     public void Spawn(ref PhysicsStableId StableId){}
@@ -25,11 +25,11 @@ public struct PhysicsBodySync:ISystem {
             Host.Physics.Active.ReportSyncFailure(Entity,PhysicsFaultType.ReferenceFrameMismatch);
             return;
         }
-        if(State.World.TryGetComponent(Entity,out RigidBody _)){ return; }
+        if(State.World.TryGetComponent(Entity,out RigidBody _)){return;}
         var World=Transform;
         // 物理だけの向きがある物では、それを自分の向きとして使う。
-        if(State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)){ World.Rotation=Rotation.Value; }
-        if(TryPlace(Entity,State.World,ref World) is { } Failure){
+        if(State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)){World.Rotation=Rotation.Value;}
+        if(TryPlace(Entity,State.World,ref World) is {} Failure){
             Domain.ReportSyncFailure(Entity,Failure);
             return;
         }
@@ -53,9 +53,9 @@ public struct PhysicsBodySync:ISystem {
                 return PhysicsFaultType.InvalidHierarchy;
             }
             Current=Parent.Value;
-            if(!WorldTransform.TryGetLocalTransform(Current,World,out var Outer,out var HasTransform)){ return PhysicsFaultType.InvalidHierarchy; }
-            if(HasTransform&&Outer.Frame!=Placement.Frame){ return PhysicsFaultType.ReferenceFrameMismatch; }
-            if(!ColliderPlacement.TryNest(ref Placement,in Outer)){ return PhysicsFaultType.InvalidScale; }
+            if(!WorldTransform.TryGetLocalTransform(Current,World,out var Outer,out var HasTransform)){return PhysicsFaultType.InvalidHierarchy;}
+            if(HasTransform&&Outer.Frame!=Placement.Frame){return PhysicsFaultType.ReferenceFrameMismatch;}
+            if(!ColliderPlacement.TryNest(ref Placement,in Outer)){return PhysicsFaultType.InvalidScale;}
         }
         return null;
     }
@@ -66,7 +66,7 @@ public struct PhysicsBodySync:ISystem {
             return;
         }
         var World=Transform;
-        if(TryPlace(Entity,State.World,ref World) is { } Failure){
+        if(TryPlace(Entity,State.World,ref World) is {} Failure){
             Domain.ReportSyncFailure(Entity,Failure);
             return;
         }
@@ -85,7 +85,6 @@ public struct PhysicsBodySync:ISystem {
 
     private static LogicalQuaternion ResolveRotation(Entity Entity,in Transform Transform,ref State State)=>
         State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:Transform.Rotation;
-
 }
 
 /// <summary>実行中のゲームで物理ワールドをステップする。M0097：エディター側のワールドはシーンのボディを登録するだけで、時間を進めない。そのため物理デバッグ表示は Scene ビューが描画するオブジェクトに一致する。</summary>
@@ -94,7 +93,7 @@ public struct PhysicsBodySync:ISystem {
 [RunsAfter(typeof(PhysicsBodySync))]
 [RunsAfter(typeof(JointSync))]
 [RunsAfter(typeof(GravityFieldUpdate))]
-public struct PhysicsStep:IWorldSystem {
+public struct PhysicsStep:IWorldSystem{
     public void Update(IPhysicsHost Host,ref State State){
         Host.Physics.Step(State.FixedTick,State.FixedTickRate,State.ExecutionMode==EngineExecutionMode.Runtime);
     }
@@ -103,7 +102,7 @@ public struct PhysicsStep:IWorldSystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(PhysicsStep))]
-public struct PhysicsTransformWriteback:ISystem {
+public struct PhysicsTransformWriteback:ISystem{
     // 向きは、描画と子の物が見る Transform にも書く。PhysicsRotation が無い物では、Transform の向きが剛体の向きの正本になる。
     public void Update(Entity Entity,ref Transform Transform,ref RigidBody RigidBody,IPhysicsHost Host,ref State State){
         if(!Host.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)
@@ -112,9 +111,9 @@ public struct PhysicsTransformWriteback:ISystem {
             return;
         }
         // 剛体の状態は世界の座標。親がある物では、親から見た値に直して書く。
-        var Outer=new Transform { Frame=Transform.Frame };
+        var Outer=new Transform{Frame=Transform.Frame};
         if(PhysicsBodySync.TryPlace(Entity,State.World,ref Outer) is not null
-            ||!ColliderPlacement.TryLocalize(Body.Position,Body.Rotation,in Outer,out var Position,out var Rotation)){ return; }
+            ||!ColliderPlacement.TryLocalize(Body.Position,Body.Rotation,in Outer,out var Position,out var Rotation)){return;}
         Transform.Position=Position;
         Transform.Rotation=Rotation;
     }
@@ -132,7 +131,7 @@ public struct PhysicsTransformWriteback:ISystem {
 
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(PhysicsTransformWriteback))]
-public struct PhysicsVelocityWriteback:ISystem {
+public struct PhysicsVelocityWriteback:ISystem{
     public void Update(Entity Entity,in Transform Transform,in RigidBody RigidBody,ref PhysicsVelocity Velocity,
         IPhysicsHost Host,ref State State){
         if(State.ExecutionMode!=EngineExecutionMode.Runtime

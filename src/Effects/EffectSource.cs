@@ -9,7 +9,7 @@ namespace AIGameEngine.Effects;
 /// 段が <c>in</c> で受ける、場面から集めた値。<see cref="Wind"/> や <see cref="SceneSurface"/> と同じ形で、ゲームやプラグインも足せる。
 /// 値は <see cref="EffectTable"/> 1 つだけを持つ struct で書き、その中身を CPU の <see cref="Gather"/> が刻みごとに集める。
 /// </summary>
-public interface IEffectSource {
+public interface IEffectSource{
     /// <summary>置いた物の近くの値を集める。場所は、どれも固定点からの差（m）で書く。</summary>
     /// <param name="Last">同じ固定点で前に集めた物。変わっていなければ、そのまま返す。初めは空。</param>
     /// <returns>段が読む語。空なら「ない」。</returns>
@@ -26,7 +26,7 @@ public readonly record struct EffectNear(Entity Entity,EffectFrame Frame,float R
 /// <param name="A">中心、または 1 番目の角。</param>
 /// <param name="B">大きさ、または 2 番目の角。</param>
 /// <param name="C">3 番目の角。</param>
-public readonly record struct EffectPiece(uint Kind,Vector3 A,Vector3 B,Vector3 C,Quaternion Turn,Vector3 Velocity) {
+public readonly record struct EffectPiece(uint Kind,Vector3 A,Vector3 B,Vector3 C,Quaternion Turn,Vector3 Velocity){
     /// <param name="Half">中心から面までの長さ。</param>
     public static EffectPiece Box(Vector3 Center,Vector3 Half,Quaternion Turn,Vector3 Velocity)=>new(SceneShapes.Box,Center,Half,default,Turn,Velocity);
     /// <param name="HalfHeight">上下（Y）の、まっすぐな部分の半分の長さ。0 なら球になる。</param>
@@ -35,9 +35,9 @@ public readonly record struct EffectPiece(uint Kind,Vector3 A,Vector3 B,Vector3 
     public static EffectPiece Triangle(Vector3 First,Vector3 Second,Vector3 Third)=>new(SceneShapes.Triangle,First,Second,Third,Quaternion.Identity,default);
 
     internal (Vector3 Low,Vector3 High)Bounds(){
-        if(this.Kind==SceneShapes.Triangle){ return (Vector3.Min(this.A,Vector3.Min(this.B,this.C)),Vector3.Max(this.A,Vector3.Max(this.B,this.C))); }
+        if(this.Kind==SceneShapes.Triangle){return (Vector3.Min(this.A,Vector3.Min(this.B,this.C)),Vector3.Max(this.A,Vector3.Max(this.B,this.C)));}
         var Half=this.B;
-        if(this.Kind==SceneShapes.Capsule){ Half.Y+=Half.X; }
+        if(this.Kind==SceneShapes.Capsule){Half.Y+=Half.X;}
         var Reach=Vector3.Abs(Vector3.Transform(new Vector3(Half.X,0f,0f),this.Turn))+Vector3.Abs(Vector3.Transform(new Vector3(0f,Half.Y,0f),this.Turn))+Vector3.Abs(Vector3.Transform(new Vector3(0f,0f,Half.Z),this.Turn));
         return (this.A-Reach,this.A+Reach);
     }
@@ -68,9 +68,9 @@ public readonly record struct EffectPiece(uint Kind,Vector3 A,Vector3 B,Vector3 
 public readonly record struct EffectTriangles(Vector3[]Positions,int[]Indices,Vector3 Place,Vector3 Right,Vector3 Up,Vector3 Forward);
 
 /// <summary>効果が場面の形を調べる入口。エンジンの物理と地形につなぐ側が実装する。</summary>
-public interface IEffectSurroundings {
+public interface IEffectSurroundings{
     /// <summary>地形が変わるたびに変わる番号。地形がなければ 0。</summary>
-    int GroundVersion { get; }
+    int GroundVersion{get;}
     /// <summary>箱の中にかかる、ぶつかる形を、いつも同じ順で集める。</summary>
     /// <param name="Self">効果を付けた物。その形は入れない。</param>
     /// <param name="Anchor">場所を測る固定点。</param>
@@ -84,18 +84,18 @@ public interface IEffectSurroundings {
 }
 
 /// <summary>この刻みの場面。効果は、ここから読むだけで、何も書かない。</summary>
-public sealed class EffectScene {
+public sealed class EffectScene{
     /// <summary>これより長く動かすと、風の乱れが初めに戻る（秒）。長いと、float の刻みが粗くなる。</summary>
     private const ulong LongestTime=4096;
     /// <summary>遊びの時刻（秒）。</summary>
-    public float Time { get; private set; }
+    public float Time{get;private set;}
     /// <summary>形を持たない場面では null。</summary>
-    internal IEffectSurroundings?Surroundings { get; private set; }
-    internal List<EffectWind>Winds { get; }=[];
-    internal List<EffectWater>Waters { get; }=[];
+    internal IEffectSurroundings?Surroundings{get;private set;}
+    internal List<EffectWind>Winds{get;}=[];
+    internal List<EffectWater>Waters{get;}=[];
     /// <summary>種類ごとの <see cref="Kept{T}"/>。</summary>
     private readonly Dictionary<Type,object>Others=[];
-    private sealed class Kept<T>:List<T> {
+    private sealed class Kept<T>:List<T>{
         internal ulong Turn;
     }
     private ulong Turn;
@@ -134,14 +134,14 @@ public sealed class EffectScene {
     }
     /// <summary>この刻みに <see cref="Put"/> で足された値。足した順に並ぶ。</summary>
     public ReadOnlySpan<T>All<T>() where T:struct {
-        if(this.Others.TryGetValue(typeof(T),out var Found)&&Found is Kept<T>Items&&Items.Turn==this.Turn){ return CollectionsMarshal.AsSpan(Items); }
+        if(this.Others.TryGetValue(typeof(T),out var Found)&&Found is Kept<T>Items&&Items.Turn==this.Turn){return CollectionsMarshal.AsSpan(Items);}
         return [];
     }
 }
 
 /// <summary>固定ティックごとに、場面を読む準備をする。</summary>
 [SystemPhase(SystemPhase.PostPhysics)]
-public struct EffectSceneBegin:IWorldSystem {
+public struct EffectSceneBegin:IWorldSystem{
     public void Update(EffectServer Effects,in State State)=>Effects.Scene.Begin(State.FixedTick,State.FixedTickRate);
 }
 
@@ -151,6 +151,6 @@ public struct EffectSceneBegin:IWorldSystem {
 /// </summary>
 [SystemPhase(SystemPhase.PostPhysics)]
 [RunsAfter(typeof(EffectSceneBegin))]
-public struct EffectSceneReady:IWorldSystem {
-    public void Update(EffectServer Effects){ }
+public struct EffectSceneReady:IWorldSystem{
+    public void Update(EffectServer Effects){}
 }

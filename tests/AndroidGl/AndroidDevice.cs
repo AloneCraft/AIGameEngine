@@ -1,14 +1,14 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace AIGameEngine.Effects.Tests {
+namespace AIGameEngine.Effects.Tests{
     /// <summary>
     /// この機材の OpenGL ES 3.1 を、画面を出さずに使えるようにした状態。作ったスレッドで使い、使い終わったら閉じる。
     /// Windows では、GPU のドライバーが標準の窓口（WGL）で出す OpenGL ES を使う。Linux では、入っている EGL を使う。
     /// </summary>
-    internal abstract class AndroidDevice:IDisposable {
+    internal abstract class AndroidDevice:IDisposable{
         internal static AndroidDevice Open(){
-            if(OperatingSystem.IsWindows()){ return new WindowsDevice(); }
+            if(OperatingSystem.IsWindows()){return new WindowsDevice();}
             return new LinuxDevice();
         }
         /// <summary>GL の命令の場所。なければ 0。</summary>
@@ -16,7 +16,7 @@ namespace AIGameEngine.Effects.Tests {
         public abstract void Dispose();
     }
 
-    internal sealed unsafe class LinuxDevice:AndroidDevice {
+    internal sealed unsafe class LinuxDevice:AndroidDevice{
         private const string Library="libEGL.so.1";
         [DllImport(Library)]private static extern nint eglGetProcAddress([MarshalAs(UnmanagedType.LPUTF8Str)]string Name);
         [DllImport(Library)]private static extern int eglInitialize(nint Display,int*Major,int*Minor);
@@ -32,11 +32,11 @@ namespace AIGameEngine.Effects.Tests {
         private readonly nint Context;
 
         internal LinuxDevice(){
-            var Wanted=stackalloc int[]{ 0x3033,0,0x3040,0x40,0x3038 };
+            var Wanted=stackalloc int[]{0x3033,0,0x3040,0x40,0x3038};
             nint Config;
             var Count=0;
             Require(eglChooseConfig(this.Display,Wanted,&Config,1,&Count)!=0&&Count==1,"eglChooseConfig");
-            var Version=stackalloc int[]{ 0x3098,3,0x30FB,1,0x3038 };
+            var Version=stackalloc int[]{0x3098,3,0x30FB,1,0x3038};
             this.Context=eglCreateContext(this.Display,Config,0,Version);
             Require(this.Context!=0&&eglMakeCurrent(this.Display,0,0,this.Context)!=0,"eglCreateContext");
         }
@@ -51,7 +51,7 @@ namespace AIGameEngine.Effects.Tests {
             return Display;
         }
         private static void Require(bool Right,string Step){
-            if(!Right){ throw new InvalidOperationException($"{Step}: EGL の間違い 0x{eglGetError():X}"); }
+            if(!Right){throw new InvalidOperationException($"{Step}: EGL の間違い 0x{eglGetError():X}");}
         }
         internal override nint Find(string Name)=>NativeLibrary.TryGetExport(Gles.Value,Name,out var Place)?Place:0;
         public override void Dispose(){
@@ -60,9 +60,9 @@ namespace AIGameEngine.Effects.Tests {
         }
     }
 
-    internal sealed unsafe class WindowsDevice:AndroidDevice {
+    internal sealed unsafe class WindowsDevice:AndroidDevice{
         [StructLayout(LayoutKind.Sequential)]
-        private struct PixelFormat {
+        private struct PixelFormat{
             internal ushort Size,Version;
             internal uint Flags;
             internal byte Kind,ColorBits;
@@ -89,7 +89,7 @@ namespace AIGameEngine.Effects.Tests {
                 this.Window=CreateWindowExW(0,"STATIC","",0x80000000,0,0,1,1,0,0,0,0);
                 Require(this.Window!=0,"CreateWindowExW");
                 this.Place=GetDC(this.Window);
-                var Format=new PixelFormat{ Size=(ushort)sizeof(PixelFormat),Version=1,Flags=0x4|0x20,ColorBits=32 };
+                var Format=new PixelFormat{Size=(ushort)sizeof(PixelFormat),Version=1,Flags=0x4|0x20,ColorBits=32};
                 var Index=ChoosePixelFormat(this.Place,&Format);
                 Require(Index!=0&&SetPixelFormat(this.Place,Index,&Format)!=0,"SetPixelFormat");
                 // OpenGL ES の状態を作る命令は、普通の状態を一度作ってから探す。
@@ -98,7 +98,7 @@ namespace AIGameEngine.Effects.Tests {
                 var Create=(delegate* unmanaged<nint,nint,int*,nint>)wglGetProcAddress("wglCreateContextAttribsARB");
                 Require(Create!=null,"wglCreateContextAttribsARB");
                 // 版 3.1、WGL_CONTEXT_ES2_PROFILE_BIT_EXT
-                var Wanted=stackalloc int[]{ 0x2091,3,0x2092,1,0x9126,4,0 };
+                var Wanted=stackalloc int[]{0x2091,3,0x2092,1,0x9126,4,0};
                 var Made=Create(this.Place,0,Wanted);
                 Require(Made!=0,"OpenGL ES 3.1 の状態");
                 wglMakeCurrent(0,0);
@@ -111,25 +111,25 @@ namespace AIGameEngine.Effects.Tests {
             }
         }
         private static void Require(bool Right,string Step){
-            if(!Right){ throw new InvalidOperationException($"{Step}: この機材の GPU のドライバーで OpenGL ES 3.1 を使えない（0x{Marshal.GetLastPInvokeError():X}）"); }
+            if(!Right){throw new InvalidOperationException($"{Step}: この機材の GPU のドライバーで OpenGL ES 3.1 を使えない（0x{Marshal.GetLastPInvokeError():X}）");}
         }
         internal override nint Find(string Name){
             var Found=wglGetProcAddress(Name);
             // 1.1 からある命令は、窓口の部品が直接持つ。見つからないとき、ドライバーによって 0 のほかに 1、2、3、-1 を返す。
-            if(Found is (>=-1 and <=3)&&!NativeLibrary.TryGetExport(Old.Value,Name,out Found)){ return 0; }
+            if(Found is (>=-1 and <=3)&&!NativeLibrary.TryGetExport(Old.Value,Name,out Found)){return 0;}
             return Found;
         }
         public override void Dispose(){
             wglMakeCurrent(0,0);
-            if(this.Context!=0){ wglDeleteContext(this.Context); }
-            if(this.Place!=0){ ReleaseDC(this.Window,this.Place); }
-            if(this.Window!=0){ DestroyWindow(this.Window); }
+            if(this.Context!=0){wglDeleteContext(this.Context);}
+            if(this.Place!=0){ReleaseDC(this.Window,this.Place);}
+            if(this.Window!=0){DestroyWindow(this.Window);}
         }
     }
 }
 
-namespace Android.Opengl {
-    internal static unsafe partial class Es {
+namespace Android.Opengl{
+    internal static unsafe partial class Es{
         private static readonly Dictionary<string,nint>Places=[];
         private static AIGameEngine.Effects.Tests.AndroidDevice?Device;
         /// <summary>GL の命令を、この状態から探す。前に見つけた場所は使わない。</summary>
@@ -141,7 +141,7 @@ namespace Android.Opengl {
         private static void*At([CallerMemberName]string Name=""){
             if(!Places.TryGetValue(Name,out var Place)){
                 Place=Device!.Find(Name);
-                if(Place==0){ throw new EntryPointNotFoundException($"{Name}: この機材の OpenGL ES にない"); }
+                if(Place==0){throw new EntryPointNotFoundException($"{Name}: この機材の OpenGL ES にない");}
                 Places.Add(Name,Place);
             }
             return (void*)Place;

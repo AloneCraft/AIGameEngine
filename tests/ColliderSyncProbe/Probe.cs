@@ -6,7 +6,7 @@ using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
 namespace ColliderSyncProbe;
 /// <summary>試験で作る部品の組み合わせを宣言する。</summary>
-internal struct ProbeEntities:ISystem {
+internal struct ProbeEntities:ISystem{
     public void Spawn(ref Transform Transform){}
     public void Spawn(ref Transform Transform,ref Parent Parent){}
     public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref StaticMeshCollider Collider){}
@@ -18,7 +18,7 @@ internal struct ProbeEntities:ISystem {
 /// 動かない当たり判定が、変わったときに必ず更新されることを確かめる。変わっていない物の登録は省かれるので、置き方を変える前に必ず 1 ティック以上そのまま動かす。
 /// 1 辺 1m の箱を使い、真上からの光線が当たる高さで、位置、向き、大きさ、形を見分ける。
 /// </summary>
-internal static class Probe {
+internal static class Probe{
     private static readonly LogicalScalar Half=LogicalScalar.FromRatio(1,2);
     /// <summary>箱の角の近く。丸い形には当たらない。</summary>
     private static readonly LogicalScalar Corner=LogicalScalar.FromRatio(45,100);
@@ -53,10 +53,10 @@ internal static class Probe {
         Session.Miss(0,0);
         // U 軸まわりに 45 度に近い回転（3:4:5 の半角）。角が外へ出て、元の角の場所には何もない。
         Session.Top(5+Corner,Corner,2+Half);
-        Session.Set(Box,At(5,2,0) with { Rotation=new LogicalQuaternion(0,LogicalScalar.FromRatio(5,13),0,LogicalScalar.FromRatio(12,13)) });
+        Session.Set(Box,At(5,2,0) with{Rotation=new LogicalQuaternion(0,LogicalScalar.FromRatio(5,13),0,LogicalScalar.FromRatio(12,13))});
         Session.Miss(5+Corner,Corner);
         Session.Top(5+LogicalScalar.FromRatio(65,100),0,2+Half);
-        Session.Set(Box,At(5,2,0) with { Scale=new(4,6,1) });
+        Session.Set(Box,At(5,2,0) with{Scale=new(4,6,1)});
         Session.Top(5+LogicalScalar.FromRatio(19,10),0,5);
         Session.Set(Box,At(0,0,0));
         Session.Top(0,0,Half);
@@ -68,19 +68,19 @@ internal static class Probe {
         var Box=Session.Box(At(0,0,0));
         Session.Settle();
         Session.Top(Corner,Corner,Half);
-        Assert(Session.World.TrySetComponent(Box,new PrimitiveMesh { Type=PrimitiveType.Sphere }),"形を変えられない");
+        Assert(Session.World.TrySetComponent(Box,new PrimitiveMesh{Type=PrimitiveType.Sphere}),"形を変えられない");
         Session.Miss(Corner,Corner);
         Session.Top(0,0,Half);
-        Assert(Session.World.TrySetComponent(Box,new PrimitiveMesh { Type=PrimitiveType.Box }),"形を戻せない");
+        Assert(Session.World.TrySetComponent(Box,new PrimitiveMesh{Type=PrimitiveType.Box}),"形を戻せない");
         Session.Top(Corner,Corner,Half);
-        Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider { Layer=new PhysicsLayer(3) }),"層を変えられない");
+        Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider{Layer=new PhysicsLayer(3)}),"層を変えられない");
         Session.Settle();
         Session.Layers=PhysicsLayerMask.FromLayer(0);
         Session.Miss(0,0);
         Session.Layers=PhysicsLayerMask.FromLayer(3);
         Session.Top(0,0,Half);
-        var Slippery=new PhysicsMaterial { Friction=LogicalScalar.Zero,Restitution=Half };
-        Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider { Layer=new PhysicsLayer(3),Material=Slippery }),"素材を変えられない");
+        var Slippery=new PhysicsMaterial{Friction=LogicalScalar.Zero,Restitution=Half};
+        Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider{Layer=new PhysicsLayer(3),Material=Slippery}),"素材を変えられない");
         Session.Settle();
         Assert(Session.Physics.TryGetMaterial(Box,out var Material)&&Material.Friction==Slippery.Friction&&Material.Restitution==Slippery.Restitution,"素材が変わらない");
     }
@@ -88,15 +88,15 @@ internal static class Probe {
         // Low.glb は 1 辺 1m の箱、High.glb は高さだけ 3m の箱。
         const string Low="Assets/Low.glb",High="Assets/High.glb";
         var Tall=1+Half;
-        var Box=Session.World.Create(At(0,0,0),new StaticMesh { AssetPath=Low },new StaticMeshCollider());
+        var Box=Session.World.Create(At(0,0,0),new StaticMesh{AssetPath=Low},new StaticMeshCollider());
         Session.Settle();
         Session.Top(0,0,Half);
-        Assert(Session.World.TrySetComponent(Box,new StaticMesh { AssetPath=High }),"モデルを差し替えられない");
+        Assert(Session.World.TrySetComponent(Box,new StaticMesh{AssetPath=High}),"モデルを差し替えられない");
         Session.Top(0,0,Tall);
-        Assert(Session.World.TrySetComponent(Box,new StaticMesh { AssetPath=Low }),"モデルを戻せない");
+        Assert(Session.World.TrySetComponent(Box,new StaticMesh{AssetPath=Low}),"モデルを戻せない");
         Session.Top(0,0,Half);
         // 当たり判定だけに別のモデルを使う指定。
-        Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider { CollisionMeshPath=High }),"当たり判定のモデルを変えられない");
+        Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider{CollisionMeshPath=High}),"当たり判定のモデルを変えられない");
         Session.Top(0,0,Tall);
         Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider()),"当たり判定のモデルを戻せない");
         Session.Top(0,0,Half);
@@ -105,7 +105,7 @@ internal static class Probe {
     private static void Placed(Session Session){
         // Two.cgeplaces は 2 つ。R=-3 はそのまま、R=4 は高さだけ 3 倍。Low.collision.json は、上の面だけ高さ 1m に上げた箱。
         const string Low="Assets/Low.glb",Two="Assets/Two.cgeplaces";
-        var Box=Session.World.Create(At(0,0,0),new PlacedMeshes { AssetPath=Low,PlacementsPath=Two },new StaticMeshCollider());
+        var Box=Session.World.Create(At(0,0,0),new PlacedMeshes{AssetPath=Low,PlacementsPath=Two},new StaticMeshCollider());
         Session.Settle();
         Session.Top(-3,0,Half);
         Session.Top(4,0,1+Half);
@@ -114,7 +114,7 @@ internal static class Probe {
         Session.Top(7,0,2+Half);
         Session.Miss(-3,0);
         // 当たりだけに、凸の形を使う指定。
-        Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider { CollisionMeshPath="Assets/Low.collision.json" }),"当たりの形を変えられない");
+        Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider{CollisionMeshPath="Assets/Low.collision.json"}),"当たりの形を変えられない");
         Session.Top(7,0,3);
         Session.Top(14,0,5);
         Session.Bodies(1);
@@ -158,9 +158,9 @@ internal static class Probe {
     }
     private static void Hierarchy(Session Session){
         var Grand=Session.World.Create(At(0,0,0));
-        var Left=Session.World.Create(At(-10,0,0),new Parent { Value=Grand });
-        var Right=Session.World.Create(At(10,0,0),new Parent { Value=Grand });
-        var Box=Session.World.Create(At(1,0,0),new PrimitiveMesh { Type=PrimitiveType.Box },new StaticMeshCollider(),new Parent { Value=Left });
+        var Left=Session.World.Create(At(-10,0,0),new Parent{Value=Grand});
+        var Right=Session.World.Create(At(10,0,0),new Parent{Value=Grand});
+        var Box=Session.World.Create(At(1,0,0),new PrimitiveMesh{Type=PrimitiveType.Box},new StaticMeshCollider(),new Parent{Value=Left});
         Session.Settle();
         Session.Top(-9,0,Half);
         // 親と、その親を動かす。
@@ -170,12 +170,12 @@ internal static class Probe {
         Session.Set(Grand,At(0,4,0));
         Session.Top(-19,0,4+Half);
         // 別の親へ付け替える。
-        Assert(Session.World.TrySetComponent(Box,new Parent { Value=Right }),"親を変えられない");
+        Assert(Session.World.TrySetComponent(Box,new Parent{Value=Right}),"親を変えられない");
         Session.Top(11,0,4+Half);
         Session.Miss(-19,0);
         // 途中の親を付け替える。
         var Far=Session.World.Create(At(100,0,0));
-        Assert(Session.World.TrySetComponent(Right,new Parent { Value=Far }),"途中の親を変えられない");
+        Assert(Session.World.TrySetComponent(Right,new Parent{Value=Far}),"途中の親を変えられない");
         Session.Top(111,0,Half);
         Session.Miss(11,0);
     }
@@ -209,7 +209,7 @@ internal static class Probe {
     }
     private static void OutsideCells(Session Session){
         var Parent=Session.World.Create(At(5,0,0));
-        var Box=Session.World.Create(At(1,0,0),new PrimitiveMesh { Type=PrimitiveType.Box },new StaticMeshCollider(),new Parent { Value=Parent });
+        var Box=Session.World.Create(At(1,0,0),new PrimitiveMesh{Type=PrimitiveType.Box},new StaticMeshCollider(),new Parent{Value=Parent});
         var Gone=Session.Box(At(20,0,0));
         Session.Settle();
         Session.Top(6,0,Half);
@@ -248,13 +248,13 @@ internal static class Probe {
         Session.Top(0,0,Half);
         Assert(Session.Body(Box).Position==Logical.Vector3.Zero,"ずれたまま残っている");
     }
-    private static Transform At(LogicalScalar Right,LogicalScalar Up,LogicalScalar Forward)=>new(){ Position=new(Right,Up,Forward) };
+    private static Transform At(LogicalScalar Right,LogicalScalar Up,LogicalScalar Forward)=>new(){Position=new(Right,Up,Forward)};
     private static void Assert(bool Condition,string Message){
         Checks++;
-        if(!Condition){ throw new InvalidOperationException(Message); }
+        if(!Condition){throw new InvalidOperationException(Message);}
     }
     /// <summary>1 つの世界。生成したループで 1 ティックずつ進める。</summary>
-    private sealed class Session:IDisposable {
+    private sealed class Session:IDisposable{
         internal readonly EngineHost Host=new();
         private readonly string Name;
         private readonly List<PhysicsRayHit> Hits=[];
@@ -270,11 +270,11 @@ internal static class Probe {
         internal DeterministicPhysicsWorld Physics=>(DeterministicPhysicsWorld)this.Host.Physics.World(ReferenceFrameId.Root);
         internal World World=>this.Host.World;
         internal ulong Tick=>this.State.FixedTick;
-        internal Entity Box(Transform Transform)=>this.World.Create(Transform,new PrimitiveMesh { Type=PrimitiveType.Box },new StaticMeshCollider());
+        internal Entity Box(Transform Transform)=>this.World.Create(Transform,new PrimitiveMesh{Type=PrimitiveType.Box},new StaticMeshCollider());
         internal void Set(Entity Entity,Transform Transform)=>Assert(this.World.TrySetComponent(Entity,Transform),this.Name+"：動かせない");
         /// <summary>変えた直後の 1 ティックと、何も変えない 2 ティックを進める。</summary>
         internal void Settle(){
-            for(var Index=0;Index<3;Index++){ GeneratedGameLoop.RunBakeTick(ref this.State,ref this.Systems,this.Host); }
+            for(var Index=0;Index<3;Index++){GeneratedGameLoop.RunBakeTick(ref this.State,ref this.Systems,this.Host);}
         }
         internal void Restore(byte[] Saved){
             var Result=this.World.RestoreSnapshot(Saved);
@@ -297,10 +297,10 @@ internal static class Probe {
                 _=this.Physics.Raycast(new PhysicsRay(new(Right,50,Forward),new(0,-1,0),100),this.Layers,this.Hits);
                 LogicalScalar? Found=null;
                 foreach(var Hit in this.Hits){
-                    if(Found is null||Hit.Point.U>Found){ Found=Hit.Point.U; }
+                    if(Found is null||Hit.Point.U>Found){Found=Hit.Point.U;}
                 }
                 var Matches=Found is null&&Height is null;
-                if(Found is { } Actual&&Height is { } Expected){ Matches=Actual-Expected<Tolerance&&Expected-Actual<Tolerance; }
+                if(Found is {} Actual&&Height is {} Expected){Matches=Actual-Expected<Tolerance&&Expected-Actual<Tolerance;}
                 Assert(Matches,$"{this.Name}：({Right},{Forward}) の {Index+1} ティック後。高さ {Height?.ToString()??"なし"} のはずが {Found?.ToString()??"なし"}");
             }
         }

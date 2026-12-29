@@ -9,9 +9,9 @@ namespace AIGameEngine.Navigation;
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(NavigationSteering))]
-public struct NavigationLoad:ISystem {
+public struct NavigationLoad:ISystem{
     public void Update(in NavMeshBounds Bounds,ref NavMeshBoundsRuntime Runtime,Navigator Navigator){
-        if(Runtime.Attempted){ return; }
+        if(Runtime.Attempted){return;}
         Runtime.Attempted=true;
         Runtime.Loaded=Navigator.Load(Bounds.Id,out var Problem);
         if(!Runtime.Loaded){
@@ -24,17 +24,17 @@ public struct NavigationLoad:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(NavigationLoad))]
 [RunsBefore(typeof(NavigationLinks))]
-public struct NavigationLinkGather:ISystem {
+public struct NavigationLinkGather:ISystem{
     public void Update(Entity Entity,in NavLink Link,Navigator Navigator,in State State){
         if(!Link.Enabled||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World)!=FixedTransformResolveStatus.Success
-            ||!World.Logical.TryTransformPoint(Link.From,out var From)||!World.Logical.TryTransformPoint(Link.To,out var To)){ return; }
+            ||!World.Logical.TryTransformPoint(Link.From,out var From)||!World.Logical.TryTransformPoint(Link.To,out var To)){return;}
         Navigator.Put(new NavPassage(From,To,Link.BothWays));
     }
 }
 /// <summary>集めた近道が前と違うときだけ、ナビメッシュへ渡す。</summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(NavigationSteering))]
-public struct NavigationLinks:IWorldSystem {
+public struct NavigationLinks:IWorldSystem{
     public void Update(Navigator Navigator)=>Navigator.CommitLinks();
 }
 /// <summary>
@@ -44,7 +44,7 @@ public struct NavigationLinks:IWorldSystem {
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(CharacterMotionUpdate))]
-public struct NavigationSteering:ISystem {
+public struct NavigationSteering:ISystem{
     public void Update(in Transform Transform,in CharacterMotion Motion,ref MoveIntent Intent,in NavAgent Agent,ref NavAgentState Walk,Navigator Navigator){
         if(!Intent.HasDestination){
             Walk.Route=null;
@@ -61,12 +61,12 @@ public struct NavigationSteering:ISystem {
             Walk.Next=0;
             Walk.Route=Navigator.TryFindRoute(Feet,Goal,out var Route)?Route:null;
         }
-        if(Walk.Route is not { }Current||Current.Points.Count==0){
+        if(Walk.Route is not {}Current||Current.Points.Count==0){
             Intent.HasWaypoint=false;
             return;
         }
         var Last=Current.Points.Count-1;
-        while(Walk.Next<Last&&PlanarDistanceSquared(Feet,Current.Points[Walk.Next])<=Agent.WaypointRadius*Agent.WaypointRadius){ Walk.Next++; }
+        while(Walk.Next<Last&&PlanarDistanceSquared(Feet,Current.Points[Walk.Next])<=Agent.WaypointRadius*Agent.WaypointRadius){Walk.Next++;}
         // 最後の点は、減速して止まる目的地として歩く(WaypointIsEnd)。着ける経路では目的地を床へ寄せた点、着けない経路(IsPartial)では行ける中で一番近い点。
         // 目的地そのものへ向けると、壁の中やナビメッシュの外の目的地で、壁を押し続けてしまう。
         Intent.Waypoint=Current.Points[Walk.Next];
@@ -75,7 +75,7 @@ public struct NavigationSteering:ISystem {
     }
     /// <summary>歩いている区間(出発点から次の経由点)から水平に<see cref="NavAgent.ReplanDistance"/>以上離れた。</summary>
     private static bool OffRoute(Logical.Vector3 Feet,in NavAgent Agent,in NavAgentState Walk){
-        if(Walk.Route is not { }Current||Current.Points.Count==0||Walk.Next>=Current.Points.Count){ return false; }
+        if(Walk.Route is not {}Current||Current.Points.Count==0||Walk.Next>=Current.Points.Count){return false;}
         var From=Walk.Next==0?Walk.Origin:Current.Points[Walk.Next-1];
         var To=Current.Points[Walk.Next];
         var Along=new Logical.Vector3(To.R-From.R,LogicalScalar.Zero,To.F-From.F);

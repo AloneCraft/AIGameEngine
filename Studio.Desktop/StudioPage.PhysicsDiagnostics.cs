@@ -13,7 +13,7 @@ using Windows.Storage.Streams;
 
 namespace AIGameEngine.Studio;
 
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private async void RunPhysicsDiagnostics(object Sender,RoutedEventArgs Args){
         if(this.Game==null){this.Status.Text="ゲームを開いてください。";return;}
         try{
@@ -33,12 +33,12 @@ public sealed partial class StudioPage {
             Document? Scene=null;
             await this.Run(Sender,async Name=>{
                 this.ClearPhysicsOverlay();
-                if(this.ViewportDocument is { } Preview&&this.Workspace.Read(Name,Preview.Path)==Preview){Scene=Preview;}
+                if(this.ViewportDocument is {} Preview&&this.Workspace.Read(Name,Preview.Path)==Preview){Scene=Preview;}
                 this.Status.Text="GPU で物理精度を計測しています…";
                 Result=await Playtest.Run(this.Workspace,Name,(int)Frames.Value,Input.Text,this.Lifetime.Token);
             });
             if(Result==null||this.Lifetime.IsCancellationRequested){return;}
-            if(Scene!=null&&this.Game is { } Name&&this.ViewportDocument==Scene&&this.Workspace.Read(Name,Scene.Path)==Scene){
+            if(Scene!=null&&this.Game is {} Name&&this.ViewportDocument==Scene&&this.Workspace.Read(Name,Scene.Path)==Scene){
                 this.LoadPhysicsOverlay(Scene,Result.Report);
             }
             var Content=await this.BuildPhysicsDiagnostics(Result);
@@ -148,7 +148,7 @@ public sealed partial class StudioPage {
         return Marker;
     }
 
-    private static (string Label,Windows.UI.Color Color) PhysicsArithmeticStyle(string Value)=>Value switch {
+    private static (string Label,Windows.UI.Color Color) PhysicsArithmeticStyle(string Value)=>Value switch{
         "Storage"=>("保存型で計算",Colors.LightSkyBlue),
         "WideFixed"=>("拡張整数で計算",Colors.SandyBrown),
         _=>("演算経路未記録",Colors.LightGray),

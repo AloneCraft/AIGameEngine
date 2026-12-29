@@ -4,12 +4,12 @@ namespace AIGameEngine.Runtime.Physics;
 /// 点の集まりを包む凸の形を作る。点は 1/16384 m の升目に丸め、面の表裏は整数で厳密に判定するので、薄い形や同じ平面に並ぶ点でも、閉じた形になる。
 /// 点が多いときは、多くの向きで一番外にある点だけを使う（当たりの計算を軽くするため）。
 /// </summary>
-public static class ConvexHull {
+public static class ConvexHull{
     /// <summary>1 m あたりの升目の数。</summary>
     public const long Grid=16384;
     private const int Directions=64;
     private const float Reach=1_000_000f;
-    public readonly record struct Cell(long R,long U,long F) {
+    public readonly record struct Cell(long R,long U,long F){
         public Logical.Vector3 ToPoint()=>new(LogicalScalar.FromRatio(this.R,Grid),LogicalScalar.FromRatio(this.U,Grid),LogicalScalar.FromRatio(this.F,Grid));
         public static Cell operator-(Cell Left,Cell Right)=>new(Left.R-Right.R,Left.U-Right.U,Left.F-Right.F);
     }
@@ -19,25 +19,25 @@ public static class ConvexHull {
     public static bool TryBuild(IReadOnlyList<Vector3>Points,out Cell[]Vertices,out int[]Indices){
         Vertices=[];
         Indices=[];
-        if(Points.Any(static Point=>!(MathF.Abs(Point.X)<Reach&&MathF.Abs(Point.Y)<Reach&&MathF.Abs(Point.Z)<Reach))){ return false; }
+        if(Points.Any(static Point=>!(MathF.Abs(Point.X)<Reach&&MathF.Abs(Point.Y)<Reach&&MathF.Abs(Point.Z)<Reach))){return false;}
         var Cells=Choose(Points);
-        if(!TryStart(Cells,out var Start)){ return false; }
+        if(!TryStart(Cells,out var Start)){return false;}
         List<Face>Faces=[];
         var (A,B,C,D)=Start;
         // 4 点目が表側に来ないように、最初の面の向きをそろえる。
-        if(Side(Cells,new(A,B,C),D)>0){ (B,C)=(C,B); }
+        if(Side(Cells,new(A,B,C),D)>0){(B,C)=(C,B);}
         Faces.AddRange([new(A,B,C),new(A,D,B),new(B,D,C),new(C,D,A)]);
         HashSet<(int,int)>Edges=[];
         for(var Point=0;Point<Cells.Length;Point++){
-            if(Point==A||Point==B||Point==C||Point==D||!Faces.Any(Face=>Side(Cells,Face,Point)>0)){ continue; }
+            if(Point==A||Point==B||Point==C||Point==D||!Faces.Any(Face=>Side(Cells,Face,Point)>0)){continue;}
             // 同じ平面にある面も取り除いて張り直す。こうすると、つぶれた三角形ができない。
             Edges.Clear();
             foreach(var Face in Faces){
-                if(Side(Cells,Face,Point)<0){ continue; }
-                foreach(var Edge in (ReadOnlySpan<(int,int)>)[(Face.A,Face.B),(Face.B,Face.C),(Face.C,Face.A)]){ Edges.Add(Edge); }
+                if(Side(Cells,Face,Point)<0){continue;}
+                foreach(var Edge in (ReadOnlySpan<(int,int)>)[(Face.A,Face.B),(Face.B,Face.C),(Face.C,Face.A)]){Edges.Add(Edge);}
             }
             Faces.RemoveAll(Face=>Side(Cells,Face,Point)>=0);
-            foreach(var (First,Second) in Edges.Where(Edge=>!Edges.Contains((Edge.Item2,Edge.Item1))).Order()){ Faces.Add(new(First,Second,Point)); }
+            foreach(var (First,Second) in Edges.Where(Edge=>!Edges.Contains((Edge.Item2,Edge.Item1))).Order()){Faces.Add(new(First,Second,Point));}
         }
         var Numbers=new Dictionary<int,int>();
         List<Cell>Used=[];
@@ -57,7 +57,7 @@ public static class ConvexHull {
     }
     private static Cell[]Choose(IReadOnlyList<Vector3>Points){
         var All=Points.Select(ToCell).Distinct().ToArray();
-        if(All.Length<=Directions){ return All; }
+        if(All.Length<=Directions){return All;}
         SortedSet<int>Chosen=[];
         for(var Index=0;Index<Directions;Index++){
             // 球の上にほぼ均等に並ぶ向き。
@@ -69,7 +69,7 @@ public static class ConvexHull {
         // 箱の形の角と、軸に沿った端は、必ず入れる。
         for(var Index=0;Index<27;Index++){
             Vector3 Axis=new(Index%3-1,Index/3%3-1,Index/9-1);
-            if(Axis!=Vector3.Zero){ Chosen.Add(Furthest(All,Axis)); }
+            if(Axis!=Vector3.Zero){Chosen.Add(Furthest(All,Axis));}
         }
         return [.. Chosen.Select(Index=>All[Index])];
     }
@@ -87,10 +87,10 @@ public static class ConvexHull {
     }
     private static bool TryStart(Cell[]Cells,out (int A,int B,int C,int D)Start){
         Start=default;
-        if(Cells.Length<4){ return false; }
+        if(Cells.Length<4){return false;}
         var B=MaximumOf(Cells,Point=>Square(Point-Cells[0]));
         var C=MaximumOf(Cells,Point=>Square(Cross(Cells[B]-Cells[0],Point-Cells[0])));
-        if(Square(Cross(Cells[B]-Cells[0],Cells[C]-Cells[0]))==0){ return false; }
+        if(Square(Cross(Cells[B]-Cells[0],Cells[C]-Cells[0]))==0){return false;}
         var D=MaximumOf(Cells,Point=>Int128.Abs(Dot(Cross(Cells[B]-Cells[0],Cells[C]-Cells[0]),Point-Cells[0])));
         Start=(0,B,C,D);
         return Side(Cells,new(0,B,C),D)!=0;

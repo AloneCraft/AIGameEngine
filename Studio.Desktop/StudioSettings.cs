@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace AIGameEngine.Studio;
 
 /// <summary>この PC だけの画面の設定。ゲームのフォルダーには書かない。</summary>
-internal static class StudioSettings {
+internal static class StudioSettings{
     private const string TextPercentKey="textPercent",MotionKey="motion",GameViewKey="gameView",EffectsKey="viewEffects";
     /// <summary>試験では <c>AIGE_STUDIO_SETTINGS</c> で保存先を分ける。</summary>
     private static string FileName=>Environment.GetEnvironmentVariable("AIGE_STUDIO_SETTINGS") is {Length:>0} Named?Named:

@@ -3,7 +3,7 @@ using AIGameEngine.Numerics;
 using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
 namespace AIGameEngine.Runtime.Physics;
 /// <summary>物の近くの狭い範囲を、小数 32 ビットの固定小数点で計算する道具。論理座標との受け渡しも、ここで行う。</summary>
-public static class Fixed64Math {
+public static class Fixed64Math{
     public static readonly Fixed64 Unit=Of(1L<<32);
     public static readonly Fixed64 OneHalf=Of(1L<<31);
     /// <summary>生の値から作る。</summary>
@@ -16,7 +16,7 @@ public static class Fixed64Math {
     }
     /// <exception cref="OverflowException">64 ビットに収まらない。</exception>
     public static Fixed64 Narrow(LogicalScalar Value){
-        if(!TryNarrow(Value,out var Result)){ throw new OverflowException(); }
+        if(!TryNarrow(Value,out var Result)){throw new OverflowException();}
         return Result;
     }
     public static LogicalScalar Widen(Fixed64 Value){
@@ -30,7 +30,7 @@ public static class Fixed64Math {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]public static Fixed64 Abs(Fixed64 Value)=>Of(checked(Math.Abs(Value.Raw.Value)));
 }
 /// <summary>物の重心から見た場所か向き。</summary>
-public readonly record struct Fixed64Vector(Fixed64 R,Fixed64 U,Fixed64 F) {
+public readonly record struct Fixed64Vector(Fixed64 R,Fixed64 U,Fixed64 F){
     public static Fixed64Vector Narrow(Logical.Vector3 Value)=>new(Fixed64Math.Narrow(Value.R),Fixed64Math.Narrow(Value.U),Fixed64Math.Narrow(Value.F));
     public Logical.Vector3 Widen()=>new(Fixed64Math.Widen(this.R),Fixed64Math.Widen(this.U),Fixed64Math.Widen(this.F));
     public static Fixed64Vector operator+(Fixed64Vector Left,Fixed64Vector Right)=>new(Left.R+Right.R,Left.U+Right.U,Left.F+Right.F);
@@ -41,7 +41,7 @@ public readonly record struct Fixed64Vector(Fixed64 R,Fixed64 U,Fixed64 F) {
     public Fixed64Vector Size=>new(Fixed64Math.Abs(this.R),Fixed64Math.Abs(this.U),Fixed64Math.Abs(this.F));
 }
 /// <summary>剛体の向き。それぞれ、物の +R、+U、+F が世界で向く先。</summary>
-public readonly record struct Fixed64Axes(Fixed64Vector R,Fixed64Vector U,Fixed64Vector F) {
+public readonly record struct Fixed64Axes(Fixed64Vector R,Fixed64Vector U,Fixed64Vector F){
     /// <param name="Rotation">長さが 1 の四元数。</param>
     public static Fixed64Axes Narrow(LogicalQuaternion Rotation){
         var (R,U,F,W)=(Fixed64Math.Narrow(Rotation.R),Fixed64Math.Narrow(Rotation.U),Fixed64Math.Narrow(Rotation.F),Fixed64Math.Narrow(Rotation.W));

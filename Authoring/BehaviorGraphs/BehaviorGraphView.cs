@@ -1,7 +1,7 @@
 namespace AIGameEngine.Authoring;
 
 /// <summary>ノードにつなげる子の数。</summary>
-public enum BehaviorChildren {
+public enum BehaviorChildren{
     None,
     One,
     Many,
@@ -15,7 +15,7 @@ public sealed record BehaviorValueShape(string Key,string Label,string? Default,
 /// <summary>ノードの種類の決まり。</summary>
 /// <param name="Word">C# に書く言葉。</param>
 /// <param name="Label">画面に出す名前。</param>
-public sealed record BehaviorNodeShape(string Word,string Label,BehaviorChildren Children,params BehaviorValueShape[] Values) {
+public sealed record BehaviorNodeShape(string Word,string Label,BehaviorChildren Children,params BehaviorValueShape[] Values){
     public const string ActionKey="Action",StartKey="Start",GraphKey="Graph",TargetKey="Target",ConditionKey="Condition",WhenKey="When",AbortKey="Abort";
     private static readonly string[] Counts=["BehaviorCount.All","BehaviorCount.Any"];
     /// <summary>エンジンにある種類の全部。</summary>
@@ -56,7 +56,7 @@ public sealed record BehaviorProblem(string Text,bool IsWarning=false);
 /// <param name="Start">宣言の始まり。文字の番号。</param>
 /// <param name="Length">宣言の長さ。</param>
 public sealed record BehaviorNodeView(string Name,string Word,IReadOnlyList<string> Children,IReadOnlyDictionary<string,string> Values,
-    IReadOnlyList<string> FormerNames,IReadOnlyList<BehaviorProblem> Problems,int Line,int Start,int Length) {
+    IReadOnlyList<string> FormerNames,IReadOnlyList<BehaviorProblem> Problems,int Line,int Start,int Length){
     public BehaviorNodeShape? Shape=>BehaviorNodeShape.Of(this.Word);
     public bool HasError=>this.Problems.Any(static Problem=>!Problem.IsWarning);
 }
@@ -66,7 +66,7 @@ public sealed record BehaviorNodeView(string Name,string Word,IReadOnlyList<stri
 /// <param name="FullName">名前空間の付いた名前。</param>
 /// <param name="Nodes">書いた順。</param>
 /// <param name="Parts"><c>Read</c> と <c>Write</c> で宣言した部品。</param>
-public sealed record BehaviorGraphView(string Name,string FullName,IReadOnlyList<BehaviorNodeView> Nodes,IReadOnlyList<BehaviorPartView> Parts,IReadOnlyList<BehaviorProblem> Problems) {
+public sealed record BehaviorGraphView(string Name,string FullName,IReadOnlyList<BehaviorNodeView> Nodes,IReadOnlyList<BehaviorPartView> Parts,IReadOnlyList<BehaviorProblem> Problems){
     public const string RootName="Root";
     public BehaviorNodeView? Find(string Name)=>this.Nodes.FirstOrDefault(Node=>Node.Name==Name);
     public BehaviorNodeView? ParentOf(string Name)=>this.Nodes.FirstOrDefault(Node=>Node.Children.Contains(Name));

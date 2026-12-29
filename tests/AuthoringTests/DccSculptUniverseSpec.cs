@@ -3,7 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccSculptUniverseSpec {
+public sealed class DccSculptUniverseSpec{
     [Fact,Trait("Category","Unit")]public void UniverseWorkFrame_PreservesMillimeterPrecisionAtOneMillionKm(){
         var NearOrigin=new DccFixedMicroMeters3(0,0,0);
         var FarPlanet=DccFixedMicroMeters3.FromKilometers(1_000_000.0,-250_000.0,500_000.0);

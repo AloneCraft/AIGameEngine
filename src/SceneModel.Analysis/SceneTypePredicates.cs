@@ -7,7 +7,7 @@ namespace AIGameEngine.SceneAnalysis;
 /// <c>GameSystemAnalyzer</c>(System側の<c>ref</c>パラメータ判定)もここへ委譲する — 2箇所に同じ規則を
 /// 書くと「Systemでは通るがSceneでは通らない」というズレが生まれるため。
 /// </summary>
-internal static class SceneTypePredicates {
+internal static class SceneTypePredicates{
     /// <summary>
     /// Componentになれる型かどうか: 非nullableのstructであること。ADR-0033の構造的推論と同一規則で、
     /// 参照型フィールドを持つstructは許可される(制約はComponent<b>型</b>に対するものであってフィールドではない)。
@@ -17,7 +17,7 @@ internal static class SceneTypePredicates {
             return false;
         }
 
-        return Type is not INamedTypeSymbol { ConstructedFrom.SpecialType:SpecialType.System_Nullable_T };
+        return Type is not INamedTypeSymbol{ConstructedFrom.SpecialType:SpecialType.System_Nullable_T};
     }
 
     /// <summary>
@@ -39,8 +39,8 @@ internal static class SceneTypePredicates {
     /// <summary>指定のメタデータ名の属性が付いているか(継承は辿らない)。</summary>
     internal static bool HasAttribute(ISymbol Symbol,string AttributeMetadataName){
         foreach(var Attribute in Symbol.GetAttributes()){
-            if(Attribute.AttributeClass is { } AttributeClass
-                &&AttributeClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)== $"global::{AttributeMetadataName}"){
+            if(Attribute.AttributeClass is {} AttributeClass
+                &&AttributeClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)==$"global::{AttributeMetadataName}"){
                 return true;
             }
         }
@@ -76,7 +76,7 @@ internal static class SceneTypePredicates {
         // 引数なしのdefault構築で追加できる型だけを許可する。C# required memberはobject initializerでの
         // 明示指定を強制するため、requiredを持つ型はAddComponent operationの対象から除外する。
         foreach(var Member in Type.GetMembers()){
-            if(Member is IPropertySymbol { IsRequired:true }||Member is IFieldSymbol { IsRequired:true }){
+            if(Member is IPropertySymbol{IsRequired:true}||Member is IFieldSymbol{IsRequired:true}){
                 return false;
             }
         }

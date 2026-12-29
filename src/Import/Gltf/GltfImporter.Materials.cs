@@ -6,20 +6,20 @@ using SharpGLTF.Schema2;
 
 namespace AIGameEngine.Import.Gltf;
 
-public static partial class GltfImporter {
+public static partial class GltfImporter{
     private static int GetOrAddDefaultMaterial(List<ImportedPbrMaterial>Materials,Dictionary<Material,int>MaterialIndexByGltfMaterial){
         // ここでは特別な番兵値を使わずにnullをキーとして扱う。実際に読み込むコンテンツでMaterialのない
         // プリミティブはまれなので、Dictionary<Material?,int>を使う価値はない。
         // Materialは参照型だが、SharpGLTFがボックス化された「nullキー」インスタンスを渡すこともない。
         for(var I=0;I<Materials.Count;I++){
             ImportedPbrMaterial Candidate=Materials[I];
-            if(Candidate is { BaseColorTextureBytes:null,NormalTextureBytes:null,MetallicRoughnessTextureBytes:null }
+            if(Candidate is {BaseColorTextureBytes:null,NormalTextureBytes:null,MetallicRoughnessTextureBytes:null}
                 &&Candidate.BaseColorFactor==new Vector4(1f,1f,1f,1f)){
                 return I;
             }
         }
 
-        Materials.Add(new ImportedPbrMaterial {
+        Materials.Add(new ImportedPbrMaterial{
             BaseColorFactor=new Vector4(1f,1f,1f,1f),
             MetallicFactor=1f,
             RoughnessFactor=1f,
@@ -34,14 +34,14 @@ public static partial class GltfImporter {
         MaterialChannel?EmissiveChannel=Material.FindChannel("Emissive");
         var Context=$"material '{Material.Name??"(unnamed)"}'";
 
-        Vector3 EmissiveFactor=EmissiveChannel is { Color: var EmissiveColor }
+        Vector3 EmissiveFactor=EmissiveChannel is {Color:var EmissiveColor}
             ?new Vector3(EmissiveColor.X,EmissiveColor.Y,EmissiveColor.Z)
             :Vector3.Zero;
         var EmissiveStrength=EmissiveChannel?.GetFactor("EmissiveStrength")??1f;
         byte[]?EmissiveTextureBytes=ExtractTextureBytes(EmissiveChannel,Diagnostics,Context);
         float EmissiveTextureLuminanceScale=EmissiveTextureLuminance.CalculateOrIdentity(EmissiveTextureBytes);
 
-        return new ImportedPbrMaterial {
+        return new ImportedPbrMaterial{
             BaseColorFactor=BaseColorChannel?.Color??new Vector4(1f,1f,1f,1f),
             MetallicFactor=MetallicRoughnessChannel?.GetFactor("MetallicFactor")??1f,
             RoughnessFactor=MetallicRoughnessChannel?.GetFactor("RoughnessFactor")??1f,
@@ -65,7 +65,7 @@ public static partial class GltfImporter {
         if(Material.Extras is not JsonObject Extras||!ImportedWorldGrid.TryGetNode(Extras,out var Key,out var Node)){
             return null;
         }
-        try {
+        try{
             if(Node is not JsonObject Grid){
                 throw new FormatException("it must be an object");
             }
@@ -84,7 +84,7 @@ public static partial class GltfImporter {
                 throw new FormatException("wireHalfWidth must be greater than 0 and less than 0.5");
             }
             return new ImportedWorldGrid(GridSizeMeters,SubGridDivisions,WireHalfWidth,GridColor,SubGridColor);
-        } catch(Exception Ex) when(Ex is FormatException or InvalidOperationException or JsonException){
+        }catch(Exception Ex) when(Ex is FormatException or InvalidOperationException or JsonException){
             Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,
                 $"'{Context}': {Key} is invalid ({Ex.Message}); the material is imported without a world grid."));
             return null;
@@ -160,7 +160,7 @@ public static partial class GltfImporter {
     private static ImportedLight ImportLight(PunctualLight Light){
         var Color=new LinearLightColor(Light.Color.X,Light.Color.Y,Light.Color.Z);
         LightRange? Range=Light.Range is float Distance&&float.IsFinite(Distance)?new LightRange(Distance):null;
-        return Light.LightType switch {
+        return Light.LightType switch{
             PunctualLightType.Directional=>new ImportedDirectionalLight(Color,new Illuminance(Light.Intensity)),
             PunctualLightType.Point=>new ImportedPointLight(Color,new LuminousIntensity(Light.Intensity),Range),
             PunctualLightType.Spot=>new ImportedSpotLight(Color,new LuminousIntensity(Light.Intensity),Range,new ImportedSpotCone(Light.InnerConeAngle,Light.OuterConeAngle)),

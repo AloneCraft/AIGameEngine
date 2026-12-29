@@ -15,8 +15,8 @@ namespace AIGameEngine.Entities;
 /// <c>MainScene.Instantiate(World)</c>を直接呼べる(モノモーフィック)。
 /// </para>
 /// </summary>
-public interface ISceneDefinition {
-    static abstract AIGameEngine.Contracts.AssetKey EntityPayload { get; }
+public interface ISceneDefinition{
+    static abstract AIGameEngine.Contracts.AssetKey EntityPayload{get;}
     /// <summary>このScene定義から新しい<see cref="SceneInstance"/>を構築する。</summary>
     static abstract SceneInstance Instantiate(World World);
     static abstract SceneInstance InstantiateDeferred(World World);

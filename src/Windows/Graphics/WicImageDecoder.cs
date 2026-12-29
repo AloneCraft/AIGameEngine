@@ -11,18 +11,18 @@ namespace AIGameEngine.Graphics.D3D12;
 /// <summary>隙間なく配置されたRGBA8ピクセルデータ（stride = Width * 4）。</summary>
 public sealed record DecodedImage(int Width,int Height,byte[]Pixels);
 
-public sealed class WicDecodeResult {
+public sealed class WicDecodeResult{
     private WicDecodeResult(bool Success,DecodedImage?Image,string?Error){
         this.Success=Success;
         this.Image=Image;
         this.Error=Error;
     }
 
-    public bool Success { get;}
+    public bool Success{get;}
 
-    public DecodedImage?Image { get;}
+    public DecodedImage?Image{get;}
 
-    public string?Error { get;}
+    public string?Error{get;}
 
     public static WicDecodeResult Succeeded(DecodedImage Image)=>new(true,Image,null);
 
@@ -33,7 +33,7 @@ public sealed class WicDecodeResult {
 /// Windows Imaging Componentを介し、WindowsにインストールされたWICコーデックが解釈できるPNG／JPEGなどのバイト列を、生のRGBA8ピクセルへデコードする。
 /// プロジェクト全体で既に使用しているTerraFX.Interop.Windowsバインディングを使い、新しいパッケージ依存を追加しない。Windows専用。
 /// </summary>
-public static unsafe class WicImageDecoder {
+public static unsafe class WicImageDecoder{
     // RPC_E_CHANGEDMODE：このスレッドでは別の並行モデルでCOMが初期化済み。
     // 致命的ではない。CoInitializeEx呼び出しの所有者にはならず（CoUninitializeを省略）、処理を続ける。
     private const int RPC_E_CHANGEDMODE=unchecked((int)0x80010106);
@@ -58,7 +58,7 @@ public static unsafe class WicImageDecoder {
         IWICBitmapFrameDecode*Frame=null;
         IWICFormatConverter*Converter=null;
 
-        try {
+        try{
             var FactoryClsid=CLSID.CLSID_WICImagingFactory;
             var Hr=CoCreateInstance(&FactoryClsid,null,(uint)CLSCTX_INPROC_SERVER,__uuidof<IWICImagingFactory>(),(void**)&Factory);
             if(Hr.FAILED){
@@ -119,7 +119,7 @@ public static unsafe class WicImageDecoder {
             }
 
             return WicDecodeResult.Succeeded(new DecodedImage((int)Width,(int)Height,Pixels));
-        } finally {
+        }finally{
             if(Converter!=null){
                 _=Converter->Release();
             }

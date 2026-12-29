@@ -10,7 +10,7 @@ namespace AIGameEngine.Spatial.Abstractions;
 /// 同じ行ベクトル規約に従う。有効な<see cref="ICoordinateConvention"/>プリセットからは独立している。
 /// Transform ConventionとCoordinate Conventionは互いに直交する軸である（<see cref="ITransformConvention"/>を参照）。
 /// </summary>
-public readonly struct StandardTransformConvention:ITransformConvention {
+public readonly struct StandardTransformConvention:ITransformConvention{
     public static Matrix4x4 Compose(in RufVector Position,in RufQuaternion Rotation,in RufVector Scale){
         var ScaleMatrix=Matrix4x4.CreateScale(Scale.R,Scale.U,Scale.F);
         var RotationMatrix=Matrix4x4.CreateFromQuaternion(new Quaternion(Rotation.R,Rotation.U,Rotation.F,Rotation.W));

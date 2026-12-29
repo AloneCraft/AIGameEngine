@@ -1,5 +1,5 @@
-public enum Mood:uint { Calm,Angry=5 }
-public struct Counter {
+public enum Mood:uint{Calm,Angry=5}
+public struct Counter{
     public int Value;
     public int Take(){
         this.Value++;
@@ -8,24 +8,24 @@ public struct Counter {
     public readonly int Doubled=>this.Value*2;
     public readonly int Plus(int Other)=>this.Value+Other;
 }
-public struct Pair {
+public struct Pair{
     public Counter Left;
     public Counter Right;
     public bool Flag;
 }
-public struct Box(int Size) {
+public struct Box(int Size){
     public int Size=Size;
     public int Extra=7;
-    public Box(int Size,int Extra):this(Size){ this.Extra+=Extra; }
+    public Box(int Size,int Extra):this(Size){this.Extra+=Extra;}
     public static Box operator+(Box Left,Box Right)=>new(Left.Size+Right.Size,Left.Extra);
-    public int Area { get; private set; }
+    public int Area{get;private set;}
     public void Fill()=>this.Area=this.Size*this.Size;
     public int Grow(){
         this.Area+=3;
         return this.Area;
     }
 }
-public struct Setting {
+public struct Setting{
     public Counter Start;
     public Vector2 Scale;
     public bool On;
@@ -34,8 +34,8 @@ public struct Setting {
 
 /// <summary>文の順番、写し、参照の決まりを 1 つずつ試す。答えは全部整数なので、完全に一致する。</summary>
 [Effect]
-public struct Statements {
-    public struct Row {
+public struct Statements{
+    public struct Row{
         public int Input;
         public int Order,Compound,Chosen,Skipped,Joined;
         public int Copied,ByValue,OutVariable,PartReference,Nested,Built,Chained,Operator;
@@ -77,7 +77,7 @@ public struct Statements {
     public static void Copies(ref Row Row,in Setting Setting){
         // in の値のメソッドは、写しに書く
         Row.Copied=Setting.Start.Take()*100+Setting.Start.Take()*10+Setting.Start.Value;
-        var Box=new Counter{ Value=Row.Input };
+        var Box=new Counter{Value=Row.Input};
         Row.ByValue=Spend(Box)*3+Box.Value;
         Row.OutVariable=Split(Row.Input,out var Low)*1000+Low;
         Split(Row.Input,out _);
@@ -92,31 +92,31 @@ public struct Statements {
     public static void Making(ref Row Row){
         var Box=new Box(Row.Input,2);
         Row.Built=Box.Size*100+Box.Extra;
-        Row.Chained=new Pair{ Left={ Value=3 },Right=new(){ Value=Row.Input } }.Right.Value;
+        Row.Chained=new Pair{Left={Value=3},Right=new(){Value=Row.Input}}.Right.Value;
         Row.Operator=(Box+new Box(5)).Size;
         Box.Fill();
-        Row.Property=Box.Area+new Counter{ Value=4 }.Doubled+Box.Size.CompareWith(3);
+        Row.Property=Box.Area+new Counter{Value=4}.Doubled+Box.Size.CompareWith(3);
         // プロパティは値を写して渡すので、後の引数が書き換えても変わらない
         Row.Held=Joined(Box.Area,Box.Grow());
     }
     public static void Loops(ref Row Row){
         for(var Index=0;Index<10;Index++){
-            if(Index==Row.Input){ continue; }
+            if(Index==Row.Input){continue;}
             Row.Loop+=Index*Index;
         }
-        for(var Index=9u;Index>=2u;Index-=3u){ Row.Down=Row.Down*10+(int)Index; }
+        for(var Index=9u;Index>=2u;Index-=3u){Row.Down=Row.Down*10+(int)Index;}
         for(var Index=0;Index<100;Index+=7){
             Row.Broken=Index;
-            if(Index>Row.Input*3){ break; }
+            if(Index>Row.Input*3){break;}
         }
         for(var I=0;I<4;I++){
             for(var J=I;J<4;J++){
-                if(J==2){ continue; }
+                if(J==2){continue;}
                 Row.Inner+=I*10+J;
             }
         }
         var Limit=Row.Input;
-        for(var Index=0;Index<Math.Min(Limit,20);Index+=3){ Row.Uneven+=Index+1; }
+        for(var Index=0;Index<Math.Min(Limit,20);Index+=3){Row.Uneven+=Index+1;}
     }
     public static void Returns(ref Row Row){
         Row.Early=Sign(Row.Input)*10+Find(Row.Input);
@@ -125,7 +125,7 @@ public struct Statements {
         Row.Assigned=First*Second;
         var Step=Row.Input;
         Row.PostPre=Step++*100+ ++Step*10-Step--;
-        Row.PostPre^= --Step;
+        Row.PostPre^=--Step;
         Row.Named=Three(High:Row.Input,Low:1,Middle:2);
         Row.Optional=Scaled(Row.Input)+Scaled(Row.Input,5);
         {
@@ -172,12 +172,12 @@ public struct Statements {
     }
     private static int Find(int Value){
         for(var Index=0;Index<8;Index++){
-            if(Index*Index>=Value){ return Index; }
+            if(Index*Index>=Value){return Index;}
         }
         return 99;
     }
     private static int Scaled(int Value,int Times=3)=>Value*Times;
 }
-internal static class Extensions {
+internal static class Extensions{
     public static int CompareWith(this int Value,int Other)=>Value-Other;
 }

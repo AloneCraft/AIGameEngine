@@ -23,20 +23,20 @@ internal static class ParticleSystems{
                 var Text=System_.Write(Package,Source.Root+".変換.粒子");
                 Letters+=Text.Length;
                 var Path_=Path.Combine(To,Class+".g.cs");
-                if(!File.Exists(Path_)||File.ReadAllText(Path_)!=Text){ File.WriteAllText(Path_,Text); }
+                if(!File.Exists(Path_)||File.ReadAllText(Path_)!=Text){File.WriteAllText(Path_,Text);}
                 Table.Append("        [\"").Append(Package).Append("\"]=static ()=>new 粒子.").Append(Class).Append("(),\n");
-                foreach(var (Asset,Compute) in System_.Computes){ UnrealImport.Source.Write(Source.AssetFile(Asset),Compute); }
+                foreach(var (Asset,Compute) in System_.Computes){UnrealImport.Source.Write(Source.AssetFile(Asset),Compute);}
                 Machines+=System_.Computes.Count;
-                foreach(var Item in System_.Missing){ Missing[Item]=Missing.GetValueOrDefault(Item)+1; }
-            } catch(Exception Error) when(Error is FormatException or InvalidOperationException or KeyNotFoundException){
+                foreach(var Item in System_.Missing){Missing[Item]=Missing.GetValueOrDefault(Item)+1;}
+            }catch(Exception Error) when(Error is FormatException or InvalidOperationException or KeyNotFoundException){
                 Failed++;
                 Console.WriteLine($"{Package}：{Error.GetType().Name} {Error.Message} {Error.StackTrace?.Split('\n').FirstOrDefault(static Line=>Line.Contains("Particles",StringComparison.Ordinal))?.Trim()}");
             }
         }
         UnrealImport.Source.Write(Path.Combine(Source.Game,"画面","変換",TableFile),Table.Append("    };\n}\n").ToString());
-        if(Machines>0){ foreach(var Name in (string[])["粒子.hlsl","粒子の下ごしらえ.cgecompute"]){ UnrealImport.Source.Write(Source.AssetFile("Assets/"+Name),GpuFile.Shared(Name)); } }
+        if(Machines>0){foreach(var Name in (string[])["粒子.hlsl","粒子の下ごしらえ.cgecompute"]){UnrealImport.Source.Write(Source.AssetFile("Assets/"+Name),GpuFile.Shared(Name));}}
         Console.WriteLine($"粒子 {Packages.Count} 個、失敗 {Failed} 個、{Letters/1024} KB、GPU で動かす放出元 {Machines} 個");
-        foreach(var (Item,Count) in Missing.OrderByDescending(static Pair=>Pair.Value).Take(400)){ Console.WriteLine($"  {Count,4} {Item}"); }
+        foreach(var (Item,Count) in Missing.OrderByDescending(static Pair=>Pair.Value).Take(400)){Console.WriteLine($"  {Count,4} {Item}");}
         Console.WriteLine($"粒の計算が読む素材 {Looks.Supplies.Count} 個、書き出しが無い物：{string.Join(' ',Looks.Supplies.Lacking)}");
         return Looks.Used;
     }

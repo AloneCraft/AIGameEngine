@@ -3,7 +3,7 @@ namespace AIGameEngine.FontBaker;
 
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
-internal static class FontBakerCommand {
+internal static class FontBakerCommand{
     internal static int Run(string[] Arguments){
         // ADR-0078/M0104：Cge font <font.ttf> <output.cgefont> [--size 64] [--spread 8] [--supersample 4] [--width 1024] [--chars <text> | --chars-file <utf8.txt>]
         if(Arguments.Length<2||Arguments[0].StartsWith("--",StringComparison.Ordinal)){
@@ -36,14 +36,14 @@ internal static class FontBakerCommand {
             }
             Index++;
         }
-        try {
+        try{
             var Font=FontBaking.Bake(Arguments[0],CodePoints,Size,Spread,Supersample,Width);
             byte[]Bytes=Font.ToBytes();
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Arguments[1]))!);
             File.WriteAllBytes(Arguments[1],Bytes);
             Console.WriteLine($"{Arguments[1]}: {Font.Glyphs.Count} glyphs, atlas {Font.AtlasWidth}x{Font.AtlasHeight}, {Bytes.Length} bytes");
             return 0;
-        } catch(Exception Error) when(Error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or OutOfMemoryException){
+        }catch(Exception Error) when(Error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or OutOfMemoryException){
             Console.Error.WriteLine(Error.Message);
             return 1;
         }

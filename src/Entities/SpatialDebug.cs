@@ -14,11 +14,11 @@ public readonly record struct SpatialDebugWireNode(
     float MinX,float MinY,float MinZ,float MaxX,float MaxY,float MaxZ,
     int Depth,int EntryCount,bool IsRoot);
 /// <summary>オプトインしたScene View診断クライアントが公開する、不変のグローバル空間スナップショット。</summary>
-public sealed class SpatialDebugSnapshot {
-    public Guid WorldId { get; }
-    public long Sequence { get; }
-    public bool Truncated { get; }
-    public IReadOnlyList<SpatialDebugWireNode> Nodes { get; }
+public sealed class SpatialDebugSnapshot{
+    public Guid WorldId{get;}
+    public long Sequence{get;}
+    public bool Truncated{get;}
+    public IReadOnlyList<SpatialDebugWireNode> Nodes{get;}
     public SpatialDebugSnapshot(Guid WorldId,long Sequence,bool Truncated,SpatialDebugWireNode[] Nodes){
         this.WorldId=WorldId;
         this.Sequence=Sequence;
@@ -26,7 +26,7 @@ public sealed class SpatialDebugSnapshot {
         this.Nodes=Nodes;
     }
 }
-public static partial class SpatialDebugHub {
+public static partial class SpatialDebugHub{
     [JsonSerializable(typeof(SpatialDebugRequest))]
     [JsonSerializable(typeof(SpatialDebugResponse))]
     private sealed partial class SpatialDebugJsonContext:JsonSerializerContext;
@@ -102,19 +102,19 @@ public static partial class SpatialDebugHub {
         var Ending=GameLifetime.Ending;
         while(!Ending.IsCancellationRequested){
             NamedPipeServerStream Pipe=new(PipeName,PipeDirection.InOut,NamedPipeServerStream.MaxAllowedServerInstances,PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
-            try {
+            try{
                 await Pipe.WaitForConnectionAsync(Ending).ConfigureAwait(false);
                 _=HandleAsync(Pipe);
-            } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) {
+            }catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)){
                 Pipe.Dispose();
-                if(Ending.IsCancellationRequested){ return; }
+                if(Ending.IsCancellationRequested){return;}
                 await Task.Delay(250).ConfigureAwait(false);
             }
         }
     }
     private static async Task HandleAsync(NamedPipeServerStream Pipe){
         await using(Pipe){
-            try {
+            try{
                 byte[]LengthBytes=await ReadExactlyAsync(Pipe,4).ConfigureAwait(false);
                 int Length=BitConverter.ToInt32(LengthBytes,0);
                 if(Length<=0||Length>1024*1024){
@@ -129,13 +129,13 @@ public static partial class SpatialDebugHub {
                 CaptureRequestedSnapshots(Request.WorldId);
                 SpatialDebugSnapshot?Snapshot=ResolveSnapshot(Request.WorldId);
                 SpatialDebugResponse Response=Snapshot is null
-                    ?new SpatialDebugResponse { Protocol=ProtocolVersion,Status="unavailable",WorldId=Guid.Empty,Sequence=0,Truncated=false,Nodes=[] }
-                    :new SpatialDebugResponse { Protocol=ProtocolVersion,Status="ok",WorldId=Snapshot.WorldId,Sequence=Snapshot.Sequence,Truncated=Snapshot.Truncated,Nodes=[.. Snapshot.Nodes] };
+                    ?new SpatialDebugResponse{Protocol=ProtocolVersion,Status="unavailable",WorldId=Guid.Empty,Sequence=0,Truncated=false,Nodes=[]}
+                    :new SpatialDebugResponse{Protocol=ProtocolVersion,Status="ok",WorldId=Snapshot.WorldId,Sequence=Snapshot.Sequence,Truncated=Snapshot.Truncated,Nodes=[.. Snapshot.Nodes]};
                 byte[]ResponsePayload=JsonSerializer.SerializeToUtf8Bytes(Response,SpatialDebugJsonContext.Default.SpatialDebugResponse);
                 await Pipe.WriteAsync(BitConverter.GetBytes(ResponsePayload.Length),0,4).ConfigureAwait(false);
                 await Pipe.WriteAsync(ResponsePayload,0,ResponsePayload.Length).ConfigureAwait(false);
                 await Pipe.FlushAsync().ConfigureAwait(false);
-            } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) {
+            }catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)){
             }
         }
     }
@@ -166,16 +166,16 @@ public static partial class SpatialDebugHub {
         }
         return Buffer;
     }
-    private sealed class SpatialDebugRequest {
-        public string Command { get; set; }="";
-        public string? WorldId { get; set; }
+    private sealed class SpatialDebugRequest{
+        public string Command{get;set;}="";
+        public string? WorldId{get;set;}
     }
-    private sealed class SpatialDebugResponse {
-        public int Protocol { get; set; }
-        public string Status { get; set; }="";
-        public Guid WorldId { get; set; }
-        public long Sequence { get; set; }
-        public bool Truncated { get; set; }
-        public SpatialDebugWireNode[] Nodes { get; set; }=[];
+    private sealed class SpatialDebugResponse{
+        public int Protocol{get;set;}
+        public string Status{get;set;}="";
+        public Guid WorldId{get;set;}
+        public long Sequence{get;set;}
+        public bool Truncated{get;set;}
+        public SpatialDebugWireNode[] Nodes{get;set;}=[];
     }
 }

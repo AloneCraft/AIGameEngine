@@ -6,7 +6,7 @@ namespace CgeFirstPerson;
 /// CharacterMotionが行う。ThirdPersonと同じ翻訳に加えて、UEのbUseControllerRotationYawに当たる、体の向きを視点のYawに合わせる処理がある
 /// (体の向きは、体のメッシュの影と、アニメーションの向きの角度を決める。カメラの向きは視点そのもので、体の向きとは別)。
 /// </summary>
-internal struct PlayerControls:ISystem {
+internal struct PlayerControls:ISystem{
     public void Update(in PlayerActions Input,ref ViewAngles View,ref MoveIntent Intent,ref Transform Body){
         View.Turn(Input.Look);
         Intent.Direction=View.Planar(Input.Move);

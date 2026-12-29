@@ -8,7 +8,7 @@ internal static class SideScrollerProbe{
     private static bool IsLetter(int X,int Y)=>X is >=30 and <282&&Y is >=24 and <84;
     internal static JsonObject Web(){
         var Root=new DirectoryInfo(AppContext.BaseDirectory);
-        while(!File.Exists(Path.Combine(Root.FullName,"AIGameEngine.slnx"))){ Root=Root.Parent??throw new DirectoryNotFoundException("AIGameEngine.slnx が見つかりません。"); }
+        while(!File.Exists(Path.Combine(Root.FullName,"AIGameEngine.slnx"))){Root=Root.Parent??throw new DirectoryNotFoundException("AIGameEngine.slnx が見つかりません。");}
         var Image=BrowserCapture.Take(Path.Combine(Root.FullName,"Games","横スクロール見本","bin","web","wwwroot"),1920,1080);
         var Colors=new HashSet<(int,int,int)>();
         var (Uneven,Letters)=(0,0);
@@ -16,10 +16,10 @@ internal static class SideScrollerProbe{
             for(var X=0;X+6<=Image.Width;X+=6){
                 var First=Image.At(X,Y);
                 Colors.Add(First);
-                if(Enumerable.Range(0,36).All(Index=>Image.At(X+Index%6,Y+Index/6)==First)){ continue; }
-                if(IsLetter(X,Y)){ Letters++; }else{ Uneven++; }
+                if(Enumerable.Range(0,36).All(Index=>Image.At(X+Index%6,Y+Index/6)==First)){continue;}
+                if(IsLetter(X,Y)){Letters++;}else{Uneven++;}
             }
         }
-        return new(){ ["unevenBlocks"]=Uneven,["letterBlocks"]=Letters,["distinctColors"]=Colors.Count };
+        return new(){["unevenBlocks"]=Uneven,["letterBlocks"]=Letters,["distinctColors"]=Colors.Count};
     }
 }

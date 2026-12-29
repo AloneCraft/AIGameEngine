@@ -6,34 +6,34 @@ using AIGameEngine.Kernels;
 namespace AIGameEngine.Effects.Tests;
 
 /// <summary>箱の中を流れる煙と炎。</summary>
-public sealed class SmokeSpec {
+public sealed class SmokeSpec{
     public static TheoryData<KernelLanguage>Languages=>[KernelLanguage.Hlsl,KernelLanguage.Wgsl,KernelLanguage.Glsl];
     private const float Step=1f/60f;
     /// <summary>速さ、壁、濃さ、熱さ、圧力、湧き出し。</summary>
     private static readonly (int Words,int Swaps)[]Values=[(3,2),(1,0),(1,1),(1,1),(1,0),(1,0)];
     private static readonly Vector3 Size=new(1.5f,2.5f,1.5f);
-    private static readonly SmokeSource Fire=new(){ Radius=0.3f,Smoke=4f,Heat=6f,Speed=1.5f };
+    private static readonly SmokeSource Fire=new(){Radius=0.3f,Smoke=4f,Heat=6f,Speed=1.5f};
     private static readonly Vector3 Below=new(0f,-0.8f,0f);
     private static readonly Vector3 Sun=Vector3.Normalize(new(0.4f,0.8f,-0.3f));
 
     /// <summary>煙の箱と出口を置いて動かす。</summary>
-    private sealed class Room:IDisposable {
-        internal Stage Stage { get; }=new();
-        internal EffectGpu Gpu { get; }
-        internal EffectWork Work { get; private set; }=null!;
-        internal Entity Box { get; }
-        internal int Ticks { get; private set; }
+    private sealed class Room:IDisposable{
+        internal Stage Stage{get;}=new();
+        internal EffectGpu Gpu{get;}
+        internal EffectWork Work{get;private set;}=null!;
+        internal Entity Box{get;}
+        internal int Ticks{get;private set;}
         internal Room(in Smoke Smoke,KernelLanguage Language=KernelLanguage.Hlsl,bool HasFire=true){
             Sky.Sun=new(Sun,50000f);
-            this.Box=this.Stage.Add(new(){ Position=Logical.Vector3.Zero },Smoke);
-            if(HasFire){ this.Stage.Add(new(){ Position=new(Below.X,Below.Y,Below.Z) },Fire); }
+            this.Box=this.Stage.Add(new(){Position=Logical.Vector3.Zero},Smoke);
+            if(HasFire){this.Stage.Add(new(){Position=new(Below.X,Below.Y,Below.Z)},Fire);}
             this.Gpu=EffectGpu.Start(SmokeEffect.Program,Language);
         }
         internal void Run(int Frames,int FramesPerSecond=60){
             for(var Frame=0;Frame<Frames;Frame++){
                 foreach(var Work in this.Stage.Frame(FramesPerSecond)){
                     this.Gpu.Advance(Work);
-                    if(Work.Ticks.Length==0){ continue; }
+                    if(Work.Ticks.Length==0){continue;}
                     this.Work=Work;
                     this.Ticks+=Work.Ticks.Length;
                 }
@@ -51,14 +51,14 @@ public sealed class SmokeSpec {
         }
     }
 
-    private sealed class CpuSmoke:CpuParticles<Smoke.Ember> {
-        internal required Smoke Effect { get; init; }
-        internal required CpuVolume<Smoke.Air>Air { get; init; }
-        internal required Around Around { get; init; }
+    private sealed class CpuSmoke:CpuParticles<Smoke.Ember>{
+        internal required Smoke Effect{get;init;}
+        internal required CpuVolume<Smoke.Air>Air{get;init;}
+        internal required Around Around{get;init;}
         private T Collect<T>(Func<EffectScene,EffectNear,uint[]>Gather,Func<EffectTable,T>Make){
             var Scene=new EffectScene();
             Scene.Begin(this.Around,this.Tick-1u,60);
-            foreach(var Item in this.Around.Winds){ Scene.Add(in Item); }
+            foreach(var Item in this.Around.Winds){Scene.Add(in Item);}
             var Outlet=new SmokeOutlet(new(Below.X,Below.Y,Below.Z),Fire.Radius,Fire.Smoke,Fire.Heat,Vector3.UnitY*Fire.Speed);
             Scene.Put(in Outlet);
             var Light=new EffectSun(Sun,50000f);
@@ -70,8 +70,8 @@ public sealed class SmokeSpec {
         protected override void Update(ref Smoke.Ember Value,ref EffectRandom Random)=>Smoke.Ride(ref Value,this.Air.Around,this.Frame);
         protected override void Finish(List<(uint Serial,Smoke.Ember Value)>Particles){
             var (Effect,Frame,Around)=(this.Effect,this.Frame,this.Air.Around);
-            foreach(ref var Cell in this.Air.Cells.AsSpan()){ Cell.Added=0; }
-            foreach(var (_,Value) in Particles){ Smoke.Trail(Value,ref Around,Effect,Frame); }
+            foreach(ref var Cell in this.Air.Cells.AsSpan()){Cell.Added=0;}
+            foreach(var (_,Value) in Particles){Smoke.Trail(Value,ref Around,Effect,Frame);}
             var Sources=this.Collect(static (Scene,Near)=>SmokeSources.Gather(Scene,in Near,[]),static Table=>new SmokeSources(Table));
             var Scene=this.Collect(static (Scene,Near)=>SceneSurface.Gather(Scene,in Near,[]),static Table=>new SceneSurface(Table));
             var Wind=this.Collect(static (Scene,Near)=>Effects.Wind.Gather(Scene,in Near,[]),static Table=>new Wind(Table));
@@ -99,7 +99,7 @@ public sealed class SmokeSpec {
         var Worst=0;
         for(var Index=0;Index<Wanted.Length;Index++){
             Assert.True(float.IsFinite(Found[Index]),$"{Name} の {Index} が {Found[Index]}");
-            if(MathF.Abs(Wanted[Index]-Found[Index])>MathF.Abs(Wanted[Worst]-Found[Worst])){ Worst=Index; }
+            if(MathF.Abs(Wanted[Index]-Found[Index])>MathF.Abs(Wanted[Worst]-Found[Worst])){Worst=Index;}
         }
         Assert.True(Most>0f&&MathF.Abs(Wanted[Worst]-Found[Worst])<=Most*Share,$"{Name} の {Worst}: {Wanted[Worst]} のはずが {Found[Worst]}（いちばん大きい値は {Most}）");
     }
@@ -111,15 +111,15 @@ public sealed class SmokeSpec {
         Around.Winds.Add(new(WindShape.Everywhere,Logical.Vector3.Zero,Vector3.UnitX,1f,0f,0.3f,2f));
         Tests.Stage.Surround(Around);
         try{
-            var Smoke=new Smoke{ Size=Size,Resolution=16,Embers=240f,Seed=8u };
+            var Smoke=new Smoke{Size=Size,Resolution=16,Embers=240f,Seed=8u};
             using var Room=new Room(in Smoke,Language);
-            var Cpu=new CpuSmoke{ Seed=8u,Effect=Smoke,Around=Around,Air=new(EffectBox.Of(Vector3.Zero,Size,16,520_000)!.Value) };
+            var Cpu=new CpuSmoke{Seed=8u,Effect=Smoke,Around=Around,Air=new(EffectBox.Of(Vector3.Zero,Size,16,520_000)!.Value)};
             for(var Tick=1;Tick<=24;Tick++){
                 Room.Run(1);
                 Cpu.Advance();
-                if(Tick is not(1 or 2 or 24)){ continue; }
+                if(Tick is not(1 or 2 or 24)){continue;}
                 var Cells=Cpu.Air.Cells;
-                AssertNear([..Cells.SelectMany(static Cell=>new[]{ Cell.Flow.X,Cell.Flow.Y,Cell.Flow.Z })],Room.Read(0),0.004f,"速さ");
+                AssertNear([..Cells.SelectMany(static Cell=>new[]{Cell.Flow.X,Cell.Flow.Y,Cell.Flow.Z})],Room.Read(0),0.004f,"速さ");
                 AssertNear([..Cells.Select(static Cell=>Cell.Wall)],Room.Read(1),0.002f,"壁");
                 AssertNear([..Cells.Select(static Cell=>Cell.Density)],Room.Read(2),0.004f,"濃さ");
                 AssertNear([..Cells.Select(static Cell=>Cell.Heat)],Room.Read(3),0.004f,"熱さ");
@@ -129,7 +129,7 @@ public sealed class SmokeSpec {
             var Wanted=Cpu.Alive.OrderBy(static Item=>Item.Serial).ToArray();
             Assert.Equal(Wanted.Select(static Item=>Item.Serial),Embers.Select(static Item=>Item.Serial));
             Assert.InRange(Embers.Length,40,100);
-            foreach(var (Cpu2,Gpu) in Wanted.Zip(Embers)){ Assert.True(Vector3.Distance(Cpu2.Value.Position,MemoryMarshal.Cast<uint,Smoke.Ember>(Gpu.Words)[0].Position)<0.004f); }
+            foreach(var (Cpu2,Gpu) in Wanted.Zip(Embers)){Assert.True(Vector3.Distance(Cpu2.Value.Position,MemoryMarshal.Cast<uint,Smoke.Ember>(Gpu.Words)[0].Position)<0.004f);}
             Assert.Contains(Cpu.Air.Cells,static Cell=>Cell.Added>0);
             Assert.Contains(Cpu.Air.Cells,static Cell=>Cell.Wall==1f);
             //描く煙
@@ -138,14 +138,14 @@ public sealed class SmokeSpec {
             AssertNear([..Shown.Select(static Item=>Item.Density)],[..Fog.Select(static Item=>Item.X)],0.005f,"描く濃さ");
             AssertNear([..Shown.Select(static Item=>Item.Light)],[..Fog.Select(static Item=>Item.Z)],0.02f,"光");
             Assert.InRange(Shown.Min(static Item=>Item.Light),0f,0.8f);
-        }finally{ Tests.Stage.Surround(null); }
+        }finally{Tests.Stage.Surround(null);}
     }
 
     private static unsafe GasReference Reference(EffectBox Box,in Smoke Smoke){
         var Values=new GasReference.Settings{
             SizeAndStep=new(Box.Size,Step),Motion=new(Smoke.Buoyancy,Smoke.SmokeWeight,Smoke.Swirl,Smoke.Fading),Look=new(Smoke.Color,Smoke.Thickness),
             Fire=new(Smoke.FireBrightness,Smoke.Cooling,0f,0f),Sun=new(Sun,0f),
-            First=new(){ PositionAndRadius=new(Below/Box.Size+new Vector3(0.5f),Fire.Radius/Box.Size.Y),Amounts=new(Fire.Smoke,Fire.Heat,0f,0f),Velocity=new(0f,Fire.Speed,0f,0f) }
+            First=new(){PositionAndRadius=new(Below/Box.Size+new Vector3(0.5f),Fire.Radius/Box.Size.Y),Amounts=new(Fire.Smoke,Fire.Heat,0f,0f),Velocity=new(0f,Fire.Speed,0f,0f)}
         };
         (Values.Cells[0],Values.Cells[1],Values.Cells[2],Values.Cells[3])=((uint)Box.CountR,(uint)Box.CountU,(uint)Box.CountF,1u);
         return new(Values);
@@ -167,7 +167,7 @@ public sealed class SmokeSpec {
 
     [Fact]public void SameAsGasVolume(){
         //前からある GasVolume のシェーダーと、同じ設定で 1 秒動かす。目ごとの速さ、煙、熱、光が合い、残った湧き出しも増えない
-        var Smoke=new Smoke{ Size=Size,Resolution=40,Embers=0f };
+        var Smoke=new Smoke{Size=Size,Resolution=40,Embers=0f};
         using var Room=new Room(in Smoke);
         Room.Run(1);
         var Box=Room.Shape();
@@ -196,9 +196,9 @@ public sealed class SmokeSpec {
     }
     [Fact]public void Settle(){
         //GPU が圧力を解いた後の湧き出しが、CPU で解いた答えと合い、解く前より減っている
-        var Smoke=new Smoke{ Size=Size,Resolution=16,Embers=0f };
+        var Smoke=new Smoke{Size=Size,Resolution=16,Embers=0f};
         using var Room=new Room(in Smoke);
-        var Cpu=new CpuSmoke{ Seed=1u,Effect=Smoke,Around=new(),Air=new(EffectBox.Of(Vector3.Zero,Size,16,520_000)!.Value) };
+        var Cpu=new CpuSmoke{Seed=1u,Effect=Smoke,Around=new(),Air=new(EffectBox.Of(Vector3.Zero,Size,16,520_000)!.Value)};
         for(var Tick=0;Tick<40;Tick++){
             Room.Run(1);
             Cpu.Advance();
@@ -214,13 +214,13 @@ public sealed class SmokeSpec {
     [Fact]public void FrameRates(){
         //30、60、120 fps で、同じ時刻の空気、煙の合計、火の粉が 1 ビットも違わない
         static (float[]Flow,float[]Density,uint[][]Embers)Run(int FramesPerSecond){
-            var Smoke=new Smoke{ Size=Size,Resolution=20,Seed=4u };
+            var Smoke=new Smoke{Size=Size,Resolution=20,Seed=4u};
             using var Room=new Room(in Smoke);
             Room.Run(60*FramesPerSecond/60,FramesPerSecond);
             Assert.Equal(60,Room.Ticks);
             return (Room.Read(0),Room.Read(2),[..Room.Gpu.Particles().Select(static Item=>Item.Words)]);
         }
-        var Runs=new[]{ 30,60,120 }.AsParallel().AsOrdered().Select(Run).ToArray();
+        var Runs=new[]{30,60,120}.AsParallel().AsOrdered().Select(Run).ToArray();
         Assert.True(Runs[1].Density.Sum()>10f&&Runs[1].Embers.Length>10);
         Assert.All(Runs,Item=>{
             Assert.Equal(Runs[1].Flow,Item.Flow);
@@ -232,19 +232,19 @@ public sealed class SmokeSpec {
         //箱を動かしても、出た煙は世界の同じ場所に残る。1 刻みにちょうど 1 目ずつ動かし、目の間を補う誤差を入れない
         const float Stride=0.0625f;
         static Vector3 Middle(bool Moves){
-            var Smoke=new Smoke{ Size=new(4f,2.5f,1.5f),Resolution=64,Embers=0f,Fading=0f };
+            var Smoke=new Smoke{Size=new(4f,2.5f,1.5f),Resolution=64,Embers=0f,Fading=0f};
             using var Room=new Room(in Smoke);
             Room.Run(20);
             for(var Tick=1;Tick<=20;Tick++){
-                if(Moves){ Room.Stage.Move(Room.Box,new Logical.Vector3(Tick*Stride,0f,0f)); }
+                if(Moves){Room.Stage.Move(Room.Box,new Logical.Vector3(Tick*Stride,0f,0f));}
                 Room.Run(1);
             }
             var Box=Room.Shape();
             var Density=Room.Read(2);
             var Sum=Vector3.Zero;
             var Center=Vector3.Zero;
-            if(Moves){ Center.X=20*Stride; }
-            for(var Index=0;Index<Density.Length;Index++){ Sum+=(Center+Box.Cell(Index%Box.CountR,Index/Box.CountR%Box.CountU,Index/(Box.CountR*Box.CountU)).Place)*Density[Index]; }
+            if(Moves){Center.X=20*Stride;}
+            for(var Index=0;Index<Density.Length;Index++){Sum+=(Center+Box.Cell(Index%Box.CountR,Index/Box.CountR%Box.CountU,Index/(Box.CountR*Box.CountU)).Place)*Density[Index];}
             return Sum/Density.Sum();
         }
         var (Still,Moved)=(Middle(false),Middle(true));
@@ -254,8 +254,8 @@ public sealed class SmokeSpec {
         {
             //火の粉は、上がる空気に乗る。空気がなければ、出た所に残る
             float Height(bool HasBuoyancy){
-                var Smoke=new Smoke{ Size=Size,Resolution=20,Embers=120f,Seed=6u,Buoyancy=0f };
-                if(HasBuoyancy){ Smoke.Buoyancy=9f; }
+                var Smoke=new Smoke{Size=Size,Resolution=20,Embers=120f,Seed=6u,Buoyancy=0f};
+                if(HasBuoyancy){Smoke.Buoyancy=9f;}
                 using var Room=new Room(in Smoke);
                 Room.Run(60);
                 return Room.Gpu.Particles().Average(static Item=>MemoryMarshal.Cast<uint,Smoke.Ember>(Item.Words)[0].Position.Y);
@@ -264,9 +264,9 @@ public sealed class SmokeSpec {
         }
         {
             //火の粉が残した煙は、足した量の合計になる
-            var Smoke=new Smoke{ Size=Size,Resolution=20,Embers=600f,Seed=6u,Fading=0f };
+            var Smoke=new Smoke{Size=Size,Resolution=20,Embers=600f,Seed=6u,Fading=0f};
             float Total(float Left){
-                using var Room=new Room(Smoke with{ EmberSmoke=Left });
+                using var Room=new Room(Smoke with{EmberSmoke=Left});
                 Room.Run(10);
                 return Room.Read(2).Sum();
             }

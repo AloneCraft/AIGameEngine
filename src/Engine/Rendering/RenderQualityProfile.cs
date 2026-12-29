@@ -1,16 +1,16 @@
 namespace AIGameEngine.Rendering;
 
-public enum RenderAntiAliasingMode:byte {
+public enum RenderAntiAliasingMode:byte{
     None,
     Fxaa,
 }
 
-public enum RenderExposureMode:byte {
+public enum RenderExposureMode:byte{
     CameraEv100,
     FixedEv100,
 }
 
-public readonly struct RenderExposurePolicy {
+public readonly struct RenderExposurePolicy{
     private RenderExposurePolicy(RenderExposureMode Mode,float FixedEv100){
         this.Mode=Mode;
         this.FixedEv100=FixedEv100;
@@ -25,7 +25,7 @@ public readonly struct RenderExposurePolicy {
         return new(RenderExposureMode.FixedEv100,Ev100);
     }
     public float Resolve(float CameraEv100){
-        float Ev=this.Mode switch {
+        float Ev=this.Mode switch{
             RenderExposureMode.CameraEv100 when float.IsFinite(CameraEv100)
                 &&CameraEv100 is >=-32f and <=32f=>CameraEv100,
             RenderExposureMode.CameraEv100=>throw new ArgumentOutOfRangeException(nameof(CameraEv100)),
@@ -39,7 +39,7 @@ public readonly struct RenderExposurePolicy {
             &&float.IsFinite(this.FixedEv100)&&this.FixedEv100 is >=-32f and <=32f);
 }
 
-public readonly struct RenderShadowQuality {
+public readonly struct RenderShadowQuality{
     private RenderShadowQuality(int CascadeCount,uint Resolution){
         this.CascadeCount=CascadeCount;
         this.Resolution=Resolution;
@@ -61,7 +61,7 @@ public readonly struct RenderShadowQuality {
 }
 
 /// <summary>不変の描画ポリシー。シャドウ情報がない場合はシャドウ無効を表す。</summary>
-public sealed class RenderQualityProfile {
+public sealed class RenderQualityProfile{
     private RenderQualityProfile(
         string Name,RenderShadowQuality?Shadows,bool ImageBasedLighting,
         bool Bloom,bool AcesToneMapping,RenderAntiAliasingMode AntiAliasing,
@@ -100,17 +100,17 @@ public sealed class RenderQualityProfile {
         string Name,RenderShadowQuality?Shadows,
         bool ImageBasedLighting,bool Bloom,bool AcesToneMapping,
         RenderAntiAliasingMode AntiAliasing,RenderExposurePolicy Exposure){
-        if(string.IsNullOrWhiteSpace(Name)){ throw new ArgumentException("A quality profile requires a name.",nameof(Name)); }
-        if(Shadows is { }Shadow&&!Shadow.IsValid){ throw new ArgumentException("Shadow quality is invalid.",nameof(Shadows)); }
+        if(string.IsNullOrWhiteSpace(Name)){throw new ArgumentException("A quality profile requires a name.",nameof(Name));}
+        if(Shadows is {}Shadow&&!Shadow.IsValid){throw new ArgumentException("Shadow quality is invalid.",nameof(Shadows));}
         if(AntiAliasing is not (RenderAntiAliasingMode.None or RenderAntiAliasingMode.Fxaa)){
             throw new ArgumentOutOfRangeException(nameof(AntiAliasing));
         }
-        if(!Exposure.IsValid){ throw new ArgumentException("Exposure policy is invalid.",nameof(Exposure)); }
+        if(!Exposure.IsValid){throw new ArgumentException("Exposure policy is invalid.",nameof(Exposure));}
         return new(Name,Shadows,ImageBasedLighting,Bloom,AcesToneMapping,AntiAliasing,Exposure);
     }
 }
 
-public sealed class RenderQualityPlan {
+public sealed class RenderQualityPlan{
     private RenderQualityPlan(RenderQualityProfile Profile,RenderGraph Graph){
         this.Profile=Profile;
         this.Graph=Graph;
@@ -120,8 +120,8 @@ public sealed class RenderQualityPlan {
 
     public static RenderQualityPlan Build(
         uint Width,uint Height,RenderQualityProfile Profile){
-        if(Width==0){ throw new ArgumentOutOfRangeException(nameof(Width)); }
-        if(Height==0){ throw new ArgumentOutOfRangeException(nameof(Height)); }
+        if(Width==0){throw new ArgumentOutOfRangeException(nameof(Width));}
+        if(Height==0){throw new ArgumentOutOfRangeException(nameof(Height));}
         ArgumentNullException.ThrowIfNull(Profile);
         RenderGraphBuilder Builder=new();
         var BackBuffer=Builder.Import<BackBufferResource>(
@@ -133,7 +133,7 @@ public sealed class RenderQualityPlan {
         Builder.AddPass("DepthPrepass",Pass=>Pass.Write(Depth));
 
         RenderResourceHandle<ShadowResource>?ShadowMap=null;
-        if(Profile.Shadows is { }Shadows){
+        if(Profile.Shadows is {}Shadows){
             uint AtlasWidth=checked(Shadows.Resolution*(uint)Shadows.CascadeCount);
             ShadowMap=Builder.CreateTransient<ShadowResource>(
                 "ShadowCascades",
@@ -149,8 +149,8 @@ public sealed class RenderQualityPlan {
         }
         Builder.AddPass("Opaque",Pass=>{
             Pass.Read(Depth);
-            if(ShadowMap is { }Shadow){ Pass.Read(Shadow); }
-            if(EnvironmentMap is { }Environment){ Pass.Read(Environment); }
+            if(ShadowMap is {}Shadow){Pass.Read(Shadow);}
+            if(EnvironmentMap is {}Environment){Pass.Read(Environment);}
             Pass.Write(Hdr);
         });
 
@@ -170,7 +170,7 @@ public sealed class RenderQualityPlan {
             "LdrColor",RenderResourceDescriptor.Texture(Width,Height,"rgba8"));
         Builder.AddPass(Profile.AcesToneMapping?"AcesToneMap":"LinearComposite",Pass=>{
             Pass.Read(Hdr);
-            if(Bloom is { }BloomTexture){ Pass.Read(BloomTexture); }
+            if(Bloom is {}BloomTexture){Pass.Read(BloomTexture);}
             Pass.Write(Ldr);
         });
 
@@ -185,7 +185,7 @@ public sealed class RenderQualityPlan {
                 Pass.Read(Antialiased);
                 Pass.Write(BackBuffer);
             });
-        } else {
+        }else{
             Builder.AddPass("Present",Pass=>{
                 Pass.Read(Ldr);
                 Pass.Write(BackBuffer);

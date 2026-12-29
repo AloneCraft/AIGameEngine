@@ -1,6 +1,6 @@
 namespace AIGameEngine.Contracts;
-public enum AssetFileOperation { Inspect,Rename,Move,Duplicate,Delete,Create,Copy,UpdateMetadata }
-public sealed class AssetFileMutationRequest {
+public enum AssetFileOperation{Inspect,Rename,Move,Duplicate,Delete,Create,Copy,UpdateMetadata}
+public sealed class AssetFileMutationRequest{
     public int FileMutationCommand{get;set;}=1;
     public int ProtocolVersion{get;set;}=1;
     public Guid RequestId{get;set;}
@@ -17,7 +17,7 @@ public sealed class AssetFileMutationRequest {
     public Guid OperationId{get;set;}
     public bool Reverse{get;set;}
 }
-public sealed class AssetFileMutationResult {
+public sealed class AssetFileMutationResult{
     public int ProtocolVersion{get;set;}=1;
     public Guid RequestId{get;set;}
     public bool Success{get;set;}
@@ -27,7 +27,7 @@ public sealed class AssetFileMutationResult {
     public Guid OperationId{get;set;}
     public AssetFileRecoveryInfo[]RecoveryOperations{get;set;}=[];
 }
-public sealed class AssetFileRecoveryInfo {
+public sealed class AssetFileRecoveryInfo{
     public Guid OperationId{get;set;}
     public string Description{get;set;}=string.Empty;
 }

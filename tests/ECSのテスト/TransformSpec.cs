@@ -3,7 +3,7 @@ using AIGameEngine.Numerics;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class TransformSpec {
+public sealed class TransformSpec{
     [Fact]
     public void NewTransform_IsAFrameLocalLogicalIdentity(){
         Transform Transform=new();

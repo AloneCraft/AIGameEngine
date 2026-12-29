@@ -19,18 +19,18 @@ namespace AIGameEngine.ShaderArtifacts;
 /// </list>
 /// 翻訳する入口の名前は <c>KERNEL_名前</c> として決まっている（<c>#if</c> で分けられる）。ほかのファイルは <c>#include "Assets/…"</c> で読み込める。
 /// </summary>
-public sealed class ComputeProgramDocument {
+public sealed class ComputeProgramDocument{
     /// <summary>1 回の計算へ渡せる値の数（32 ビットが 1 つ）。D3D12 の定数の上限。</summary>
     public const int ConstantLimit=16384;
     private const string Prologue="cbuffer ComputeConstants:register(b0){ uint4 Constants[4096]; };\nRWStructuredBuffer<int>Storage:register(u0);\nStructuredBuffer<int>Given:register(t0);\n";
     private static readonly Regex Kernel=new("^\\s*//@kernel[ \\t]+(\\w+)\\s*$",RegexOptions.Compiled|RegexOptions.Multiline);
     private ComputeProgramDocument(string[]Kernels)=>this.Kernels=Kernels;
     /// <summary>入口の名前。書いた順。</summary>
-    public IReadOnlyList<string>Kernels { get; }
+    public IReadOnlyList<string>Kernels{get;}
     public static ComputeProgramDocument Parse(string Text){
         string[]Names=[..Kernel.Matches(Text).Cast<Match>().Select(static Match=>Match.Groups[1].Value)];
-        if(Names.Length==0){ throw new InvalidDataException("A compute program needs at least one '//@kernel Name' line."); }
-        if(Names.Distinct(StringComparer.Ordinal).Count()!=Names.Length){ throw new InvalidDataException("A compute program names the same kernel twice."); }
+        if(Names.Length==0){throw new InvalidDataException("A compute program needs at least one '//@kernel Name' line.");}
+        if(Names.Distinct(StringComparer.Ordinal).Count()!=Names.Length){throw new InvalidDataException("A compute program names the same kernel twice.");}
         return new(Names);
     }
     /// <summary>共通の宣言の後ろに、読み込むファイルを展開した計算をつないだ HLSL。</summary>

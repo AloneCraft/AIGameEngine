@@ -2,7 +2,7 @@ using DuckDB.NET.Data;
 
 namespace 統計庫;
 
-public class 出来事の表の試験 {
+public class 出来事の表の試験{
     private static readonly string[]件数の見出し=["","出生数","死亡数","婚姻件数","離婚件数"];
 
     [Fact,Trait("Category","Unit")]public void 総覧(){
@@ -99,7 +99,7 @@ public class 出来事の表の試験 {
     }
 }
 
-public class 出来事の試験 {
+public class 出来事の試験{
     private static List<出来事の値>県(string 隠した市の値,string 県の値)=>[new("出生",2010,"23000","愛知県",県の値),new("出生",2010,"23203","一宮市","3"),new("出生",2010,"23206","春日井市",隠した市の値)];
 
     [Fact,Trait("Category","Unit")]public void 入れる(){
@@ -124,11 +124,11 @@ public class 出来事の試験 {
                 Assert.Equal(前,File.ReadAllBytes(所));
                 Assert.Throws<InvalidDataException>(()=>先.入れる([("人口動態統計2010_総覧",()=>県("4","7"))],帳.封印));
                 Assert.Equal(前,File.ReadAllBytes(所));
-                先.入れる([("人口動態統計2011_総覧",()=>県("4","7"))],帳.封印,new HashSet<string>{ "人口動態統計2010_総覧" });
+                先.入れる([("人口動態統計2011_総覧",()=>県("4","7"))],帳.封印,new HashSet<string>{"人口動態統計2010_総覧"});
                 using var 線=new DuckDBConnection("Data Source=:memory:");
                 線.Open();
                 Assert.Equal(4,庫.数(線,$"select count(*) from read_parquet({庫.文字(所)})"));
-                Assert.Throws<InvalidDataException>(()=>先.入れる([("人口動態統計2011_総覧",()=>県("4","7"))],帳.封印,new HashSet<string>{ "人口動態統計2009_総覧" }));
+                Assert.Throws<InvalidDataException>(()=>先.入れる([("人口動態統計2011_総覧",()=>県("4","7"))],帳.封印,new HashSet<string>{"人口動態統計2009_総覧"}));
             }
             {
                 //市区町村の和が県と違えば止まり、何も書かない

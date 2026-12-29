@@ -6,7 +6,7 @@ namespace AIGameEngine.Spatial.Abstractions;
 /// 角度APIがラジアン、時間が秒、スケールが無次元。以下のヘルパーはアセット作成／インポート境界にのみ存在し、
 /// ソースツールのセンチメートルや度数をRUF空間のランタイムデータに変換するために使う。
 /// </summary>
-public static class UnitConversion {
+public static class UnitConversion{
     private const float MetersPerCentimeter=0.01f;
 
     public static float MetersFromCentimeters(float Centimeters)=>Centimeters*MetersPerCentimeter;

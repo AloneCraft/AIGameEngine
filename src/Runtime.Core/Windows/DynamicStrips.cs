@@ -2,7 +2,7 @@ using System.Numerics;
 using AIGameEngine.Rendering;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>同じ長さの細い帯をたくさん描くための、頂点の並び。髪・リボン・軌跡が使う。帯は点の列で渡し、見る人の方へ面を向ける。</summary>
-internal sealed class DynamicStrips {
+internal sealed class DynamicStrips{
     private readonly int Points;
     internal readonly StageDynamicVertex[]Vertices;
     internal DynamicStrips(int Strips,int Points){
@@ -13,7 +13,7 @@ internal sealed class DynamicStrips {
         for(var Strip=0;Strip<Strips;Strip++){
             for(var Point=0;Point<Points-1;Point++){
                 var A=(uint)((Strip*Points+Point)*2);
-                foreach(var Offset in (ReadOnlySpan<uint>)[0,1,2,1,3,2]){ Indices[Next++]=A+Offset; }
+                foreach(var Offset in (ReadOnlySpan<uint>)[0,1,2,1,3,2]){Indices[Next++]=A+Offset;}
             }
         }
         this.Mesh=new(){
@@ -22,7 +22,7 @@ internal sealed class DynamicStrips {
         };
     }
     /// <summary>最初に渡す形。頂点は 1 点に縮んでいる。</summary>
-    internal StageMeshCreateInfo Mesh { get; }
+    internal StageMeshCreateInfo Mesh{get;}
     /// <param name="Eye">見る人の場所（この形の座標）。</param>
     /// <param name="Round">true なら、帯ではなく細い筒のように光を受ける法線にする。</param>
     internal void Write(int Strip,ReadOnlySpan<Vector3>Line,float StartWidth,float EndWidth,Vector3 Eye,bool Round){

@@ -3,7 +3,7 @@ using System.Numerics;
 namespace AIGameEngine.Rendering;
 
 /// <summary>シーン編集と軽量描画向けの、レイリー散乱による背景と環境光色の近似。</summary>
-public static class PreviewAtmosphere {
+public static class PreviewAtmosphere{
     public static Vector3 SkyTint(Vector3 Rayleigh){
         Rayleigh=new(NonNegative(Rayleigh.X,float.MaxValue),NonNegative(Rayleigh.Y,float.MaxValue),NonNegative(Rayleigh.Z,float.MaxValue));
         var Peak=MathF.Max(Rayleigh.X,MathF.Max(Rayleigh.Y,Rayleigh.Z));

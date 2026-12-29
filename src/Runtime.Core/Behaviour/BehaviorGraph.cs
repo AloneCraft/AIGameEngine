@@ -20,7 +20,7 @@ namespace AIGameEngine.Runtime.Behaviour;
 /// </code>
 /// グラフの struct はそれ自体が部品で、シーンの物に付けると動く。無効にすると止まり、有効に戻すと途中から動く。
 /// </summary>
-public interface IBehaviorGraph {
+public interface IBehaviorGraph{
     /// <summary>始まりのノード。終わったら、次のティックに始めから行う。</summary>
     static abstract BehaviorNode Root{get;}
     /// <summary>ノードの名前。番号の順に並ぶ。ソース生成が書く。</summary>
@@ -30,24 +30,24 @@ public interface IBehaviorGraph {
 }
 /// <summary>ノードの前の名前。名前を替えた後も、前の名前で保存した続きから動く。何度も替えたら、その数だけ付ける。</summary>
 [AttributeUsage(AttributeTargets.Property,AllowMultiple=true)]
-public sealed class FormerNameAttribute(string Name):Attribute {
+public sealed class FormerNameAttribute(string Name):Attribute{
     public string Name{get;}=Name;
 }
 /// <summary>
 /// グラフの行動。部品と、それを受け取るゲームの System で作る。行っている間だけ部品が有効になるので、System は行っている物だけで動く。
 /// 終わったら <see cref="Result"/> に <see cref="BehaviorResult.Success"/> か <see cref="BehaviorResult.Failure"/> を入れる。次のティックにグラフが先へ進む。
 /// </summary>
-public interface IBehaviorAction {
+public interface IBehaviorAction{
     BehaviorResult Result{get;set;}
 }
 /// <summary>ノードの様子。</summary>
-public enum BehaviorResult:byte {
+public enum BehaviorResult:byte{
     Running,
     Success,
     Failure,
 }
 /// <summary>条件が変わった時に、何をやめるか。</summary>
-public enum BehaviorAbort:byte {
+public enum BehaviorAbort:byte{
     /// <summary>やめない。条件は、始める時だけ調べる。</summary>
     None,
     /// <summary>条件が合わなくなったら、このノードをやめる。</summary>
@@ -58,7 +58,7 @@ public enum BehaviorAbort:byte {
     Both,
 }
 /// <summary><c>Parallel</c> の子が、いくつそろえば終わるか。</summary>
-public enum BehaviorCount:byte {
+public enum BehaviorCount:byte{
     All,
     Any,
 }
@@ -66,7 +66,7 @@ public enum BehaviorCount:byte {
 /// <param name="Entity">行動をしていた物。</param>
 public readonly record struct BehaviorStopped<TAction>(Entity Entity):IEvent where TAction:struct,IBehaviorAction;
 /// <summary>保存に入れる、グラフの続き。ノードを変えても、この形は変わらない。同じ続きからは同じ文字列になる。</summary>
-public struct BehaviorGraphMemory {
+public struct BehaviorGraphMemory{
     /// <summary>グラフが動いたティックの数。</summary>
     public long Tick;
     /// <summary>最後に動いたティックの、始まりのノードの様子。</summary>
@@ -76,7 +76,7 @@ public struct BehaviorGraphMemory {
 }
 /// <summary>グラフの進み具合。グラフを付けた物へ自動で付く。</summary>
 [EcsSnapshotOutsideCells]
-public struct BehaviorGraphRuntime<TGraph>:IRuntimeComponent<TGraph> where TGraph:struct,IBehaviorGraph {
+public struct BehaviorGraphRuntime<TGraph>:IRuntimeComponent<TGraph> where TGraph:struct,IBehaviorGraph{
     private BehaviorNodeState[]?Nodes;
     private Entity Owner;
     /// <summary>グラフが動いたティックの数。止めている間は進まない。</summary>
@@ -89,10 +89,10 @@ public struct BehaviorGraphRuntime<TGraph>:IRuntimeComponent<TGraph> where TGrap
     /// <summary>最後に動いたティックの、始まりのノードの様子。</summary>
     [JsonIgnore]public readonly BehaviorResult Result=>this.Last;
     /// <summary><see cref="IBehaviorGraph.NodeNames"/> の番号のノードが、動いている最中か。</summary>
-    public readonly bool IsRunning(int Node)=>this.Nodes is { }Now&&(uint)Node<(uint)Now.Length&&Now[Node].Running;
+    public readonly bool IsRunning(int Node)=>this.Nodes is {}Now&&(uint)Node<(uint)Now.Length&&Now[Node].Running;
     /// <summary>保存と読み直しに使う続き。ゲームからは使わない。</summary>
-    public BehaviorGraphMemory Memory {
-        readonly get=>this.Unread??new(){ Tick=this.Tick,Result=this.Last,Nodes=BehaviorGraphText.Write(TGraph.NodeNames,TGraph.NodeLinks,this.Nodes) };
+    public BehaviorGraphMemory Memory{
+        readonly get=>this.Unread??new(){Tick=this.Tick,Result=this.Last,Nodes=BehaviorGraphText.Write(TGraph.NodeNames,TGraph.NodeLinks,this.Nodes)};
         set{
             this.Owner=default;
             this.Nodes=BehaviorGraphText.Read(TGraph.NodeNames,TGraph.NodeLinks,value.Nodes,out this.Lost);
@@ -109,7 +109,7 @@ public struct BehaviorGraphRuntime<TGraph>:IRuntimeComponent<TGraph> where TGrap
     }
     /// <summary>1 ティックを始める。生成したコードが呼ぶ。</summary>
     public Span<BehaviorNodeState>Begin(Entity Entity,int Count,out long Tick){
-        if(this.Nodes is not { }Now||Now.Length!=Count){
+        if(this.Nodes is not {}Now||Now.Length!=Count){
             this.Nodes=new BehaviorNodeState[Count];
             this.Tick=0;
         }else if(this.Owner!=Entity){
@@ -123,13 +123,13 @@ public struct BehaviorGraphRuntime<TGraph>:IRuntimeComponent<TGraph> where TGrap
     }
     public void End(BehaviorResult Result){
         this.Last=Result;
-        if(BehaviorGraphWatch.IsOn){ BehaviorGraphWatch.Report(typeof(TGraph),this.Owner,TGraph.NodeNames,this.Nodes,Result,this.Tick); }
+        if(BehaviorGraphWatch.IsOn){BehaviorGraphWatch.Report(typeof(TGraph),this.Owner,TGraph.NodeNames,this.Nodes,Result,this.Tick);}
     }
 }
 // 書くのは生成したコードだけなので、グラフの無いゲームでは、だれも書かない。
 #pragma warning disable CS0649
 /// <summary>ノード 1 つの進み具合。生成したコードが使う。</summary>
-public struct BehaviorNodeState {
+public struct BehaviorNodeState{
     public bool Running;
     /// <summary>最後に調べた時に、条件が合っていたか。</summary>
     public bool Seen;
@@ -140,7 +140,7 @@ public struct BehaviorNodeState {
     public long Until;
 }
 /// <summary>グラフが部品に何をしたか。生成したコードが使う。</summary>
-public struct BehaviorSlot {
+public struct BehaviorSlot{
     /// <summary>このティックの前に、有効だったか。</summary>
     public bool Was;
     public bool Enabled;
@@ -152,7 +152,7 @@ public struct BehaviorSlot {
 /// <param name="Parent">親の番号。始まりは -1。</param>
 /// <param name="Position">親の何番目の子か。</param>
 /// <param name="FormerNames">前の名前。</param>
-public readonly struct BehaviorNodeLink(string Kind,int Parent,int Position,params string[]FormerNames) {
+public readonly struct BehaviorNodeLink(string Kind,int Parent,int Position,params string[]FormerNames){
     internal readonly string Kind=Kind;
     internal readonly int Parent=Parent;
     internal readonly int Position=Position;
@@ -162,20 +162,20 @@ public readonly struct BehaviorNodeLink(string Kind,int Parent,int Position,para
 /// 保存に書く、ノードごとの続き。<c>名前,様子,結果,数,種類</c> を <c>;</c> で区切る。名前と種類に、この 2 つの記号は入らない。
 /// 何番目の子かは書かない。読む時に、動いている子から決める。
 /// </summary>
-file static class BehaviorGraphText {
+file static class BehaviorGraphText{
     private const char Runs='R';
     private const char Seen='S';
     internal static string?Write(ReadOnlySpan<string>Names,ReadOnlySpan<BehaviorNodeLink>Links,BehaviorNodeState[]?Nodes){
-        if(Nodes is null){ return null; }
+        if(Nodes is null){return null;}
         var Text=new StringBuilder();
         for(var Index=0;Index<Nodes.Length;Index++){
             ref readonly var Node=ref Nodes[Index];
             var Number=NumberOf(Links[Index].Kind,in Node);
-            if(!Node.Running&&!Node.Seen&&Node.Result==BehaviorResult.Running&&Number==0){ continue; }
-            if(Text.Length>0){ Text.Append(';'); }
+            if(!Node.Running&&!Node.Seen&&Node.Result==BehaviorResult.Running&&Number==0){continue;}
+            if(Text.Length>0){Text.Append(';');}
             Text.Append(Names[Index]).Append(',');
-            if(Node.Running){ Text.Append(Runs); }
-            if(Node.Seen){ Text.Append(Seen); }
+            if(Node.Running){Text.Append(Runs);}
+            if(Node.Seen){Text.Append(Seen);}
             Text.Append(',').Append((int)Node.Result).Append(',').Append(Number.ToString(CultureInfo.InvariantCulture)).Append(',').Append(Links[Index].Kind);
         }
         return Text.ToString();
@@ -184,13 +184,13 @@ file static class BehaviorGraphText {
     private static long NumberOf(string Kind,in BehaviorNodeState Node)=>Kind switch{
         "Repeat" when Node.Running=>Node.Step,
         "Wait" or "Timeout" when Node.Running=>Node.Until,
-        "Cooldown" when !Node.Running=>Node.Until,
+        "Cooldown" when!Node.Running=>Node.Until,
         _=>0,
     };
     /// <summary>今のノードに合わせる。続けられなければ <see langword="null"/> を返し、<paramref name="Lost"/> に、続けられないノードの名前を入れる。</summary>
     internal static BehaviorNodeState[]?Read(ReadOnlySpan<string>Names,ReadOnlySpan<BehaviorNodeLink>Links,string?Text,out string?Lost){
         Lost=null;
-        if(Text is null){ return null; }
+        if(Text is null){return null;}
         var Nodes=new BehaviorNodeState[Names.Length];
         foreach(var Part in Text.Split(';',StringSplitOptions.RemoveEmptyEntries)){
             var Fields=Part.Split(',',5);
@@ -202,27 +202,27 @@ file static class BehaviorGraphText {
             }
             var Running=Fields[1].Contains(Runs,StringComparison.Ordinal);
             if(Index<0||!string.Equals(Links[Index].Kind,Fields[4],StringComparison.Ordinal)){
-                if(!Running){ continue; }
+                if(!Running){continue;}
                 Lost=Fields[0];
                 return null;
             }
             // 行動を始めたティックは、必ず過ぎている。
             var IsAction=Fields[4].StartsWith("Do ",StringComparison.Ordinal);
-            Nodes[Index]=new(){ Running=Running,Seen=Fields[1].Contains(Seen,StringComparison.Ordinal),Result=(BehaviorResult)Result,Step=Fields[4]=="Repeat"?(int)Number:0,Until=IsAction?-1:Number };
+            Nodes[Index]=new(){Running=Running,Seen=Fields[1].Contains(Seen,StringComparison.Ordinal),Result=(BehaviorResult)Result,Step=Fields[4]=="Repeat"?(int)Number:0,Until=IsAction?-1:Number};
         }
         var Children=new int[Nodes.Length];
         for(var Index=0;Index<Nodes.Length;Index++){
-            if(!Nodes[Index].Running||Links[Index].Parent<0){ continue; }
+            if(!Nodes[Index].Running||Links[Index].Parent<0){continue;}
             var Parent=Links[Index].Parent;
             if(!Nodes[Parent].Running){
                 Lost=Names[Index];
                 return null;
             }
             Children[Parent]++;
-            if(Links[Parent].Kind is "Sequence" or "Selector"){ Nodes[Parent].Step=Links[Index].Position; }
+            if(Links[Parent].Kind is "Sequence" or "Selector"){Nodes[Parent].Step=Links[Index].Position;}
         }
         for(var Index=0;Index<Nodes.Length;Index++){
-            if(!Nodes[Index].Running){ continue; }
+            if(!Nodes[Index].Running){continue;}
             var Fits=Links[Index].Kind switch{
                 "Sequence" or "Selector" or "Invert" or "Cooldown" or "Timeout" or "Graph"=>Children[Index]==1,
                 "Parallel"=>Children[Index]>0,
@@ -240,13 +240,13 @@ file static class BehaviorGraphText {
     private static int Find(ReadOnlySpan<string>Names,ReadOnlySpan<BehaviorNodeLink>Links,string Name){
         var Index=Names.IndexOf(Name);
         for(var Other=0;Index<0&&Other<Links.Length;Other++){
-            if(Links[Other].FormerNames.Contains(Name,StringComparer.Ordinal)){ Index=Other; }
+            if(Links[Other].FormerNames.Contains(Name,StringComparer.Ordinal)){Index=Other;}
         }
         return Index;
     }
 }
 /// <summary>行動の部品の <c>Result</c> を読み書きする。生成したコードが使う。</summary>
-public static class BehaviorActions {
+public static class BehaviorActions{
     public static void Start<TAction>(ref TAction Action,ref BehaviorSlot Slot)where TAction:struct,IBehaviorAction{
         Action.Result=BehaviorResult.Running;
         Slot.Enabled=true;
@@ -254,26 +254,26 @@ public static class BehaviorActions {
     }
     public static BehaviorResult ResultOf<TAction>(ref TAction Action)where TAction:struct,IBehaviorAction=>Action.Result;
 }
-public static class BehaviorTime {
+public static class BehaviorTime{
     private const int Bits=20;
     /// <summary>
     /// 秒をティックの数に直す。0.1 秒のように 2 進数でちょうど書けない秒が 1 ティック延びないように、1/1024 ティックまでの端数は切る。
     /// 負の秒は 0、長すぎる秒は、いつまでも来ないティックになる。
     /// </summary>
     public static long ToTicks(LogicalScalar Seconds,int Rate){
-        if(Seconds<=LogicalScalar.Zero){ return 0; }
-        if(!Seconds.TryToScaledInt64(Bits,out var Scaled)){ return long.MaxValue/4; }
+        if(Seconds<=LogicalScalar.Zero){return 0;}
+        if(!Seconds.TryToScaledInt64(Bits,out var Scaled)){return long.MaxValue/4;}
         var Ticks=((Int128)Scaled*Rate-(1<<Bits-10)+(1<<Bits)-1)>>Bits;
         return (long)Int128.Clamp(Ticks,0,long.MaxValue/4);
     }
 }
 /// <summary>グラフのノード。宣言を書くためだけの型で、実行しない。</summary>
-public readonly struct BehaviorNode {
+public readonly struct BehaviorNode{
     /// <summary>条件が合う時だけ行う。</summary>
     public BehaviorNode When(bool Condition,BehaviorAbort Abort=BehaviorAbort.Both)=>throw BehaviorNodes.NotRun();
 }
 /// <summary>ノードの書き方。<c>using static</c> で使う。宣言を書くためだけの関数で、実行すると例外になる。</summary>
-public static class BehaviorNodes {
+public static class BehaviorNodes{
     internal static NotSupportedException NotRun()=>new("A behavior graph is read by the source generator. Its declarations cannot be run.");
     /// <summary>条件や値の式で読む部品。<c>static ref readonly Sight S=>ref Read&lt;Sight>();</c> と書く。</summary>
     public static ref readonly T Read<T>()where T:struct=>throw NotRun();

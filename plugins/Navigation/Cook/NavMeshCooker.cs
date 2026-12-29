@@ -8,22 +8,22 @@ namespace AIGameEngine.Navigation.Cook;
 /// 場面の中に置いた場面は、ビルドと同じ規則で展開してから読む。部品として置かれる場面の領域は、置いた側が作る(<see cref="CookScenes.WriterInstead"/>)。
 /// 失敗と警告は<c>ファイル: error NAVnnn: 内容</c>の形で返す(MSBuild の Exec がそのままビルドの診断にする)。
 /// </summary>
-public sealed class NavMeshCooker:IAssetCooker {
+public sealed class NavMeshCooker:IAssetCooker{
     public string Name=>"NavMesh";
     public IReadOnlyList<string> InputExtensions=>[".json"];
     public CookResult Cook(CookRequest Request){
         var SceneName=Path.GetFileName(Request.InputPath);
         var Scenes=Request.Scenes;
-        if(!SceneGeometry.TryLoad(Request.InputPath,Request.ProjectDirectory,out var Geometry,out var LoadError,Request.ContentDirectory,Scenes)){ return CookResult.Failure(LoadError); }
+        if(!SceneGeometry.TryLoad(Request.InputPath,Request.ProjectDirectory,out var Geometry,out var LoadError,Request.ContentDirectory,Scenes)){return CookResult.Failure(LoadError);}
         List<string>Messages=[.. Geometry.Messages];
         if(Geometry.Volumes.Count==0){
             // 場面を置く場面は、中に領域があるかを展開するまで分からない。無ければ、作る物が無いだけである。
-            if(CookScenes.UsesScenes(File.ReadAllText(Request.InputPath))){ return new CookResult(true,[],Messages); }
+            if(CookScenes.UsesScenes(File.ReadAllText(Request.InputPath))){return new CookResult(true,[],Messages);}
             return CookResult.Failure($"{SceneName}: error NAV009: The scene has no {SceneGeometry.BoundsType}, so there is no navigation volume to bake.");
         }
         List<string>Outputs=[];
         foreach(var Group in Geometry.Volumes.GroupBy(static Volume=>Volume.Id,StringComparer.Ordinal).OrderBy(static Group=>Group.Key,StringComparer.Ordinal)){
-            if(Scenes.WriterInstead(Request.InputPath,SceneGeometry.BoundsType,"Id",NavigationDefaults.Id,Group.Key) is { }Writer){
+            if(Scenes.WriterInstead(Request.InputPath,SceneGeometry.BoundsType,"Id",NavigationDefaults.Id,Group.Key) is {}Writer){
                 Messages.Add($"{SceneName}: NavMesh '{Group.Key}': baked by {Path.GetFileName(Writer)}, which places this scene.");
                 continue;
             }

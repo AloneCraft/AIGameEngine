@@ -3,7 +3,7 @@ using System.Reflection;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 [Collection("GeneratedWorldBackend")]
-public sealed class WorldPartSpec {
+public sealed class WorldPartSpec{
     /// <summary>
     /// 部品の種類と組み合わせの数だけ増えるコードが、World に直接集まらないこと。
     /// コンパイラーは 1 つの型の中を順番に処理するので、集まると、ゲームを 1 行直すたびに待つ時間が延びる。

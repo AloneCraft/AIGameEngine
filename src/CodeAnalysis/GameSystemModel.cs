@@ -8,7 +8,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// <c>record</c>/<c>record struct</c>が要求する<c>System.Runtime.CompilerServices.IsExternalInit</c>を
 /// BCLが提供しないため、recordではなく通常のstructとして定義する(既存Model群と同じ理由)。
 /// </remarks>
-internal enum GameSystemMethodRole {
+internal enum GameSystemMethodRole{
     /// <summary><c>Update</c>: Archetypeを登録し、毎フレームのディスパッチ対象になる。</summary>
     Dispatch,
 
@@ -19,7 +19,7 @@ internal enum GameSystemMethodRole {
     Shutdown,
 }
 
-internal enum GameSystemParameterRole {
+internal enum GameSystemParameterRole{
     Entity,
     Component,
     Context,
@@ -41,7 +41,7 @@ internal enum GameSystemParameterRole {
 /// 並び順の情報を失うため、Emitterがユーザーメソッドを位置引数で正しく呼び出すにはこの順序情報が
 /// 別途必要になる。
 /// </summary>
-internal readonly struct GameSystemParameterSlot(GameSystemParameterRole Role,int Index) {
+internal readonly struct GameSystemParameterSlot(GameSystemParameterRole Role,int Index){
     /// <summary><c>State</c>を<c>in</c>か値渡しで受けるときの<see cref="Index"/>。<c>ref State</c>は0。</summary>
     internal const int ReadOnlyState=1;
     internal readonly GameSystemParameterRole Role=Role;
@@ -52,7 +52,7 @@ internal readonly struct GameSystemParameterSlot(GameSystemParameterRole Role,in
 /// <param name="TypeFullyQualifiedName">部品の型。</param>
 /// <param name="IsReadOnly">読むだけか。</param>
 /// <param name="IsAction">Behavior Graph の行動か。グラフが有効と無効を決めるので、無効の行でも受け取る。</param>
-internal readonly struct GameSystemComponentParameterModel(string ParameterName,string TypeFullyQualifiedName,bool IsReadOnly,bool IsAction=false) {
+internal readonly struct GameSystemComponentParameterModel(string ParameterName,string TypeFullyQualifiedName,bool IsReadOnly,bool IsAction=false){
     internal readonly bool IsAction=IsAction;
     internal readonly string ParameterName=ParameterName;
     internal readonly string TypeFullyQualifiedName=TypeFullyQualifiedName;
@@ -60,26 +60,26 @@ internal readonly struct GameSystemComponentParameterModel(string ParameterName,
 }
 
 /// <summary>Context引数(Query無関係、ゲームループの引数としてそのまま転送される)。値型は<c>in</c>、参照型は値渡し。</summary>
-internal readonly struct GameSystemContextParameterModel(string ParameterName,string TypeFullyQualifiedName,bool IsReferenceType) {
+internal readonly struct GameSystemContextParameterModel(string ParameterName,string TypeFullyQualifiedName,bool IsReferenceType){
     internal readonly string ParameterName=ParameterName;
     internal readonly string TypeFullyQualifiedName=TypeFullyQualifiedName;
     internal readonly bool IsReferenceType=IsReferenceType;
 }
 
 /// <summary><c>in Parent&lt;T&gt;</c>引数(ADR-0077)。<c>T</c>を親Entityから読む。</summary>
-internal readonly struct GameSystemRelationParameterModel(string ParameterName,string ComponentTypeFullyQualifiedName) {
+internal readonly struct GameSystemRelationParameterModel(string ParameterName,string ComponentTypeFullyQualifiedName){
     internal readonly string ParameterName=ParameterName;
     internal readonly string ComponentTypeFullyQualifiedName=ComponentTypeFullyQualifiedName;
 }
 
 /// <summary><c>in T</c>(<c>T</c>は<c>[InputActions]</c>)引数(ADR-0077)。</summary>
-internal readonly struct GameSystemResourceParameterModel(string ParameterName,string TypeFullyQualifiedName) {
+internal readonly struct GameSystemResourceParameterModel(string ParameterName,string TypeFullyQualifiedName){
     internal readonly string ParameterName=ParameterName;
     internal readonly string TypeFullyQualifiedName=TypeFullyQualifiedName;
 }
 
 /// <summary>サービスの作り方。</summary>
-internal enum GameSystemServiceSource {
+internal enum GameSystemServiceSource{
     /// <summary>EngineHostのプロパティ(ADR-0077)。<c>Audio</c>など。</summary>
     HostProperty,
     /// <summary><c>[EngineService]</c>のクラスで、引数なしのコンストラクターで作る(ADR-0079)。</summary>
@@ -89,7 +89,7 @@ internal enum GameSystemServiceSource {
 }
 
 /// <summary>Systemの引数のサービス。<see cref="PropertyName"/>は<see cref="GameSystemServiceSource.HostProperty"/>のときだけ。</summary>
-internal readonly struct GameSystemServiceParameterModel(string ParameterName,string TypeFullyQualifiedName,string PropertyName,GameSystemServiceSource Source=GameSystemServiceSource.HostProperty) {
+internal readonly struct GameSystemServiceParameterModel(string ParameterName,string TypeFullyQualifiedName,string PropertyName,GameSystemServiceSource Source=GameSystemServiceSource.HostProperty){
     internal readonly string ParameterName=ParameterName;
     internal readonly string TypeFullyQualifiedName=TypeFullyQualifiedName;
     internal readonly string PropertyName=PropertyName;
@@ -98,7 +98,7 @@ internal readonly struct GameSystemServiceParameterModel(string ParameterName,st
 }
 
 /// <summary>イベントの引数(受け手の<c>in T</c>、送り手の<c>in EventWriter&lt;T&gt;</c>)。</summary>
-internal readonly struct GameSystemEventParameterModel(string ParameterName,string EventTypeFullyQualifiedName) {
+internal readonly struct GameSystemEventParameterModel(string ParameterName,string EventTypeFullyQualifiedName){
     internal readonly string ParameterName=ParameterName;
     internal readonly string EventTypeFullyQualifiedName=EventTypeFullyQualifiedName;
 }
@@ -120,7 +120,7 @@ internal readonly struct GameSystemMethodModel(
         bool IsParallel=false,
         Diagnostic?SerialNotice=null,
         ImmutableArray<string>Lookups=default,
-        bool IsBehaviorGraph=false) {
+        bool IsBehaviorGraph=false){
     /// <summary>Behavior Graph から作ったメソッドか。行の回し方だけが、ほかの System と違う。</summary>
     internal readonly bool IsBehaviorGraph=IsBehaviorGraph;
     internal readonly GameSystemMethodRole Role=Role;
@@ -174,7 +174,7 @@ internal readonly struct GameSystemResult(
         string FilePath,
         int DeclarationPosition,
         int?StartupOrder=null,
-        bool PhaseIsExplicit=false) {
+        bool PhaseIsExplicit=false){
     internal readonly string?Namespace=Namespace;
     internal readonly string ClassName=ClassName;
     internal readonly ImmutableArray<GameSystemMethodModel>Methods=Methods;
@@ -215,13 +215,13 @@ internal readonly struct GameSystemResult(
     internal readonly string FilePath=FilePath;
     internal readonly int DeclarationPosition=DeclarationPosition;
 
-    internal string ClassFullyQualifiedName=>this.Namespace is null?this.ClassName: $"{this.Namespace}.{this.ClassName}";
+    internal string ClassFullyQualifiedName=>this.Namespace is null?this.ClassName:$"{this.Namespace}.{this.ClassName}";
 
-    internal string GlobalQualifiedName=>this.Namespace is null? $"global::{this.ClassName}" : $"global::{this.Namespace}.{this.ClassName}";
+    internal string GlobalQualifiedName=>this.Namespace is null?$"global::{this.ClassName}":$"global::{this.Namespace}.{this.ClassName}";
 }
 
 /// <summary>コンパイル全体で発見された1つのComponent型に、初出順で割り当てられたグローバルインデックス。</summary>
-internal readonly struct GameSystemComponentInfo(int Index,string TypeFullyQualifiedName,string FieldName) {
+internal readonly struct GameSystemComponentInfo(int Index,string TypeFullyQualifiedName,string FieldName){
     internal readonly int Index=Index;
     internal readonly string TypeFullyQualifiedName=TypeFullyQualifiedName;
     internal readonly string FieldName=FieldName;
@@ -233,7 +233,7 @@ internal readonly struct GameSystemComponentInfo(int Index,string TypeFullyQuali
 /// <c>World.Create</c>/<c>MoveArchetype</c>のパラメータ順もこれに従うため、呼び出し側は自分が
 /// 宣言したとおりの順序で引数を渡せる(内部インデックスの並びを知る必要がない)。
 /// </summary>
-internal readonly struct GameSystemArchetypeInfo(string Name,ImmutableArray<int>ComponentIndices,ImmutableArray<ulong>Mask,bool IsFromGraph=false) {
+internal readonly struct GameSystemArchetypeInfo(string Name,ImmutableArray<int>ComponentIndices,ImmutableArray<ulong>Mask,bool IsFromGraph=false){
     /// <summary>Behavior Graph の引数だけから生まれた構成か。ノードを変えると変わるので、保存の形には数えない。</summary>
     internal readonly bool IsFromGraph=IsFromGraph;
     internal readonly string Name=Name;
@@ -241,11 +241,11 @@ internal readonly struct GameSystemArchetypeInfo(string Name,ImmutableArray<int>
     /// <summary>このArchetypeが持つComponentのビット。語数はレジストリの全Archetypeで同じ(<see cref="ComponentMask"/>)。</summary>
     internal readonly ImmutableArray<ulong>Mask=Mask;
 
-    internal string ListFieldName=> $"List{this.Name}";
+    internal string ListFieldName=>$"List{this.Name}";
 
-    internal string MoveCommandTypeName=> $"MoveTo{this.Name}Command";
+    internal string MoveCommandTypeName=>$"MoveTo{this.Name}Command";
 
-    internal string MoveCommandsFieldName=> $"MoveTo{this.Name}Commands";
+    internal string MoveCommandsFieldName=>$"MoveTo{this.Name}Commands";
 }
 
 /// <summary>
@@ -259,7 +259,7 @@ internal readonly struct GameSystemRegistry(
         ImmutableArray<GameSystemArchetypeInfo>Archetypes,
         ImmutableArray<GameSystemResult>ValidSystems,
         ImmutableArray<Diagnostic>Diagnostics,
-        ImmutableHashSet<string>BehaviorActions) {
+        ImmutableHashSet<string>BehaviorActions){
     /// <summary><c>IBehaviorAction</c> の部品の型。</summary>
     internal readonly ImmutableHashSet<string>BehaviorActions=BehaviorActions;
     internal readonly ImmutableArray<GameSystemComponentInfo>ComponentsByIndex=ComponentsByIndex;

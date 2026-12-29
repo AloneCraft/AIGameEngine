@@ -3,13 +3,13 @@ using AIGameEngine.Runtime.Physics;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class MeshFaceContactSpec {
+public sealed class MeshFaceContactSpec{
     [Fact]
     public void MovingAcrossASlopeRefreshesEndpointProjectionsForItsVertices(){
         var Slope=PhysicsShapeAsset.CreateStaticTriangleMesh("slope",[new(-8,0,-8),new(8,4,-8),new(0,2,8)],[0,1,2]);
-        var Mesh=new PhysicsCollisionShape(new Collider { Shape=ColliderShape.StaticTriangleMesh },default,LogicalQuaternion.Identity,Slope);
+        var Mesh=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.StaticTriangleMesh},default,LogicalQuaternion.Identity,Slope);
         var Half=LogicalScalar.FromRatio(1,2);
-        var Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=Half,HalfHeight=Half };
+        var Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=Half,HalfHeight=Half};
         var Reused=new PhysicsNarrowPhase();
         List<PhysicsContactCandidate> Expected=[],Actual=[];
         (int Right,int Forward,int ClearanceEighths)[] Samples=[(0,0,2),(0,0,1),(2,0,2),(2,-2,2),(-2,-2,2),(0,0,2)];
@@ -30,14 +30,14 @@ public sealed class MeshFaceContactSpec {
     [Fact]
     public void CapsuleQueriesOnOneFaceTrackSegmentLengthAndOrientation(){
         var Floor=PhysicsShapeAsset.CreateStaticTriangleMesh("floor",[new(-2,0,-2),new(2,0,-2),new(0,0,2)],[0,1,2]);
-        var Mesh=new PhysicsCollisionShape(new Collider { Shape=ColliderShape.StaticTriangleMesh },default,LogicalQuaternion.Identity,Floor);
+        var Mesh=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.StaticTriangleMesh},default,LogicalQuaternion.Identity,Floor);
         var Half=LogicalScalar.FromRatio(1,2);
         var Tilt=LogicalQuaternion.FromEulerRuf(new(0,0,LogicalMath.Pi*Half));
         var Reused=new PhysicsNarrowPhase();
         List<PhysicsContactCandidate> Expected=[],Actual=[];
         foreach(var Rotation in new[]{LogicalQuaternion.Identity,Tilt,LogicalQuaternion.Identity}){
             foreach(var Length in new[]{Half,LogicalScalar.Zero,Half*Half}){
-                var Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=Half,HalfHeight=Length };
+                var Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=Half,HalfHeight=Length};
                 var Query=new PhysicsCollisionShape(Capsule,new(1,Half*Half,0),Rotation,null);
                 Expected.Clear();
                 Actual.Clear();

@@ -2,8 +2,8 @@ using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Entities.Tests;
 /// <summary>画面を開く、閉じる、重ねる、書き直す時の決まり。</summary>
 [Collection(nameof(RowSchedulerSpec))]
-public sealed class UiScreenSpec {
-    private static readonly UiInput Down=new(){ MoveY=1f },Submit=new(){ Submit=true },Cancel=new(){ Cancel=true };
+public sealed class UiScreenSpec{
+    private static readonly UiInput Down=new(){MoveY=1f},Submit=new(){Submit=true},Cancel=new(){Cancel=true};
 
     [Fact,Trait("Category","Unit")]
     public void 閉じて開き直すと最初の項目から始まる(){
@@ -13,10 +13,10 @@ public sealed class UiScreenSpec {
         Rig.Press(Submit);
         Rig.Press(Down);
         Assert.Equal(("ファイル","別の窓で開く"),Rig.At(Screen));
-        Rig.Set(Screen,Value=>Value with { Open=false });
+        Rig.Set(Screen,Value=>Value with{Open=false});
         Rig.Press(Submit);
         Assert.Equal(("",""),Rig.At(Screen));
-        Rig.Set(Screen,Value=>Value with { Open=true });
+        Rig.Set(Screen,Value=>Value with{Open=true});
         Rig.Frame();
         Assert.Equal(("","ファイル"),Rig.At(Screen));
         Assert.Equal("",Rig.Signals);
@@ -37,15 +37,15 @@ public sealed class UiScreenSpec {
         Assert.Equal("奥1",Rig[Back].Selected);
         {
             //Layer が同じなら、番号の大きい方
-            Rig.Set(Back,Value=>Value with { Layer=2 });
+            Rig.Set(Back,Value=>Value with{Layer=2});
             Rig.Press(Cancel);
             Assert.Equal($"{Front.Id}:手前=0;",Rig.Signals);
         }
         {
             //手前を閉じるのに使った押下は、離すまで奥の画面へ渡さない
             Rig.Frame(Submit);
-            Rig.Set(Front,Value=>Value with { Open=false });
-            for(var Index=0;Index<60;Index++){ Rig.Frame(Submit); }
+            Rig.Set(Front,Value=>Value with{Open=false});
+            for(var Index=0;Index<60;Index++){Rig.Frame(Submit);}
             Assert.Equal($"{Front.Id}:手前=0;{Front.Id}:前2=0;",Rig.Signals);
             Rig.Frame();
             Rig.Press(Submit);
@@ -58,8 +58,8 @@ public sealed class UiScreenSpec {
         using var Rig=new UiScreenRig();
         var Screen=Rig.Show(Open:false);
         Rig.Frame(Submit);
-        Rig.Set(Screen,Value=>Value with { Open=true });
-        for(var Index=0;Index<60;Index++){ Rig.Frame(Submit); }
+        Rig.Set(Screen,Value=>Value with{Open=true});
+        for(var Index=0;Index<60;Index++){Rig.Frame(Submit);}
         Assert.Equal(("","ファイル"),Rig.At(Screen));
         Rig.Frame();
         Rig.Frame(Submit);
@@ -75,7 +75,7 @@ public sealed class UiScreenSpec {
         var Screen=Rig.Show(Path,Look);
         void Later(int Seconds){
             File.SetLastWriteTimeUtc(Path,new DateTime(2030,1,1,0,0,Seconds,DateTimeKind.Utc));
-            for(var Index=0;Index<90;Index++){ Rig.Frame(); }
+            for(var Index=0;Index<90;Index++){Rig.Frame();}
         }
         Rig.Frame();
         Rig.Press(Down);

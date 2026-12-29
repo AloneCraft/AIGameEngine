@@ -1,7 +1,7 @@
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Runtime.Character;
 /// <summary>ゲームプレイ入力コード用の制御回転ヘルパー（UnrealのAddControllerYaw/PitchInputおよびDoMove）。</summary>
-public static class PlayerControl {
+public static class PlayerControl{
     /// <summary>
     /// UnrealのAddControllerYaw/PitchInputと同様、度数で視点入力を加える。正のYawは画面右へ回転する。
     /// <see cref="ViewAngles.YawDegrees"/>は+Fを+Rへ向け、描画は+Rを画面右へ写すため、入力と同じ符号で足す。Yawは[-180, 180)の範囲へ折り返す。Pitchはコントローラーの上下限がどちらの順でも、その間に収める。
@@ -69,7 +69,7 @@ public static class PlayerControl {
 /// 決定的な物理ワールドを使ったスプリングアーム配置。アームは、ピボットから後方へスイープするプローブ球付きカプセルを表す。
 /// 何にも接触しない最長距離を二分探索で求める。カプセルは半径を大きくすると単調に重なるため、薄い壁を見落とさない。
 /// </summary>
-public sealed class OrbitCameraSolver {
+public sealed class OrbitCameraSolver{
     public const int Bisections=16;
     private static readonly LogicalScalar Half=LogicalScalar.One/LogicalScalar.FromInt64(2);
     private static readonly LogicalScalar HalfSqrtTwo=LogicalScalar.FromSingle(0.70710678f);
@@ -108,7 +108,7 @@ public sealed class OrbitCameraSolver {
                     if(this.Blocked(Arm,Pivot,Forward,AxisRotation,Middle)){
                         Hit=Middle;
                     }
-                    else {
+                    else{
                         Clear=Middle;
                     }
                 }
@@ -127,7 +127,7 @@ public sealed class OrbitCameraSolver {
     }
     private bool Blocked(in OrbitCamera Arm,Logical.Vector3 Pivot,Logical.Vector3 Forward,LogicalQuaternion AxisRotation,LogicalScalar Length){
         var HalfLength=Length*Half;
-        var Probe=new Collider { Shape=ColliderShape.Capsule,Radius=Arm.Radius,HalfHeight=HalfLength };
+        var Probe=new Collider{Shape=ColliderShape.Capsule,Radius=Arm.Radius,HalfHeight=HalfLength};
         this.Contacts.Clear();
         var Result=this.World.CollectContacts(Probe,Pivot-Forward*HalfLength,AxisRotation,Arm.CollidesWith,this.Contacts);
         // クエリを評価できない場合はブロック中と見なし、カメラをピボット側に留める。
@@ -139,7 +139,7 @@ public sealed class OrbitCameraSolver {
 /// ピボットとビュー回転は指数的に目標へ近づく。最大時間ステップより長いフレームはその長さごとに分割するため、結果はフレームレートに依存しない。
 /// プレゼンテーション専用であり、カメラをシミュレーションへ反映しない。
 /// </summary>
-public static class CameraLag {
+public static class CameraLag{
     /// <summary>UEのKINDA_SMALL_NUMBER（1e-4 cm）をメートル単位で二乗した値。距離がこれより近ければ目標値を採用する。</summary>
     private static readonly LogicalScalar SmallDistanceSquared=LogicalScalar.FromSingle(1e-12f);
     /// <summary>
@@ -179,7 +179,7 @@ public static class CameraLag {
                 Result=InterpolateTo(Result,Chase,Amount,Speed);
             }
         }
-        else {
+        else{
             Result=InterpolateTo(Previous,Target,DeltaSeconds,Speed);
         }
         if(MaxDistance>0f&&LogicalScalar.TryFromSingle(MaxDistance,out var Limit)){
@@ -200,11 +200,11 @@ public static class CameraLag {
         }
         var Remaining=DeltaSeconds;
         var Result=Current;
-        do {
+        do{
             var Amount=MaxTimeStep>0f?MathF.Min(MaxTimeStep,Remaining):Remaining;
             Result=System.Numerics.Quaternion.Normalize(System.Numerics.Quaternion.Slerp(Result,Target,Math.Clamp(Amount*Speed,0f,1f)));
             Remaining-=Amount;
-        } while(Remaining>1e-4f);
+        }while(Remaining>1e-4f);
         return Result;
     }
 }

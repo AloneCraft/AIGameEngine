@@ -12,7 +12,7 @@ namespace AIGameEngine.Editor;
 /// 選んだ物の移動・回転・拡縮。つかむ場所の判定と、ドラッグの結果の計算だけを行い、描画は呼び出し側に任せる。
 /// 移動は親の向き、回転と拡縮は物自身の向きの軸で行う。保存する値がその向きで決まるため、見た目と値が一致する。
 /// </summary>
-internal sealed class SceneGizmo {
+internal sealed class SceneGizmo{
     private sealed record Handle(string Id,string Path,string Name,JsonObject Members,Matrix4x4 Parent,Matrix4x4 World);
     private static readonly string[] Keys=["R","U","F"];
     private static readonly Vector3[] Units=[Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ];
@@ -56,7 +56,7 @@ internal sealed class SceneGizmo {
         Value is JsonObject Obj?new((float?)Obj["R"]??Default.X,(float?)Obj["U"]??Default.Y,(float?)Obj["F"]??Default.Z):Default;
     private static Quaternion Rotation(JsonNode? Value){
         if(Value is not JsonObject Obj){return Quaternion.Identity;}
-        if(Obj["EulerRuf"] is { } Euler){
+        if(Obj["EulerRuf"] is {} Euler){
             var Turns=Vector(Euler,Vector3.Zero)*MathF.Tau;
             return Quaternion.CreateFromYawPitchRoll(Turns.Y,Turns.X,Turns.Z);
         }
@@ -105,7 +105,7 @@ internal sealed class SceneGizmo {
     private float LengthOf(Vector3 At)=>MathF.Max(this.InView(At).Z,this.Camera.NearZ)*this.ViewHeight*ScreenLength;
     /// <summary>今の道具で使う軸の、世界での向き。</summary>
     internal Vector3 Direction(int Index){
-        if(this.Selected is not { } H){return Units[Index];}
+        if(this.Selected is not {} H){return Units[Index];}
         var Frame=H.Parent;
         if(this.Mode!="Position"){Frame=Matrix4x4.CreateFromQuaternion(Rotation(H.Members["Rotation"]))*H.Parent;}
         var Found=Vector3.TransformNormal(Units[Index],Frame);
@@ -128,10 +128,10 @@ internal sealed class SceneGizmo {
         return B?(Right,2*Right):(2*Right,3*Right);
     }
     internal (Vector2 A,Vector2 B)? ScreenAxis(int Index)=>
-        this.Selected!=null&&this.Project(this.Origin) is { } From&&this.Project(this.Tip(Index)) is { } End?(From,End):null;
+        this.Selected!=null&&this.Project(this.Origin) is {} From&&this.Project(this.Tip(Index)) is {} End?(From,End):null;
     /// <summary>つかめる場所の真ん中。移動と拡縮は軸、回転は弧の中央。</summary>
     internal Vector2? GrabPoint(int Index){
-        if(this.Mode!="Rotation"){return this.ScreenAxis(Index) is { } Line?(Line.A+Line.B)*.5f:null;}
+        if(this.Mode!="Rotation"){return this.ScreenAxis(Index) is {} Line?(Line.A+Line.B)*.5f:null;}
         var (From,To)=this.Quarter(Index);
         return this.Selected==null?null:this.Project(this.OnRing(Index,(From+To)*.5f));
     }
@@ -150,12 +150,12 @@ internal sealed class SceneGizmo {
 
     private (int Axis,float Angle) Find(Point At){
         var Found=(Axis:-1,Angle:0f);
-        if(this.Selected==null||this.Project(this.Origin) is not { } Center){return Found;}
+        if(this.Selected==null||this.Project(this.Origin) is not {} Center){return Found;}
         var Cursor=new Vector2(At.X,At.Y);
         var Best=10f;
         for(var Index=0;Index<3;Index++){
             if(this.Mode!="Rotation"){
-                if(this.Project(this.Tip(Index)) is not { } End||Vector2.DistanceSquared(Center,End)<4){continue;}
+                if(this.Project(this.Tip(Index)) is not {} End||Vector2.DistanceSquared(Center,End)<4){continue;}
                 Check(Center,End,Index,0,0);
                 continue;
             }
@@ -165,7 +165,7 @@ internal sealed class SceneGizmo {
             for(var Step=0;Step<Steps;Step++){
                 var A=From+(To-From)*Step/Steps;
                 var B=From+(To-From)*(Step+1)/Steps;
-                if(this.Project(this.OnRing(Index,A)) is { } P&&this.Project(this.OnRing(Index,B)) is { } Q){Check(P,Q,Index,A,B);}
+                if(this.Project(this.OnRing(Index,A)) is {} P&&this.Project(this.OnRing(Index,B)) is {} Q){Check(P,Q,Index,A,B);}
             }
         }
         return Found;
@@ -179,7 +179,7 @@ internal sealed class SceneGizmo {
     }
     /// <summary>ポインターの下の軸を調べる。変わったら真を返す。</summary>
     internal bool PointAt(Point? At){
-        var Next=At is { } Place?this.Find(Place).Axis:-1;
+        var Next=At is {} Place?this.Find(Place).Axis:-1;
         var Changed=Next!=this.Hover;
         this.Hover=Next;
         return Changed;
@@ -221,7 +221,7 @@ internal sealed class SceneGizmo {
 
     /// <summary>ドラッグを進める。物の見た目に掛ける変換は <see cref="Moved"/>、保存する値は <see cref="Edit"/> で得る。</summary>
     internal void PointerMove(Point At){
-        if(this.Axis<0||this.Selected is not { } H){return;}
+        if(this.Axis<0||this.Selected is not {} H){return;}
         var Drag=new Vector2(At.X-this.Start.X,At.Y-this.Start.Y);
         // 押しただけのわずかなずれでは動かさない。
         if(!this.Dragged&&Drag.LengthSquared()<4){return;}
@@ -229,18 +229,18 @@ internal sealed class SceneGizmo {
         if(this.Mode=="Rotation"){
             if(this.LastAngle==null){
                 // 輪が真横を向いている。つかんだ場所の弧に沿った移動量で回す。
-                if(this.Project(this.OnRing(this.Axis,this.TurnFrom)) is { } P&&this.Project(this.OnRing(this.Axis,this.TurnFrom+.01f)) is { } Q&&P!=Q){
+                if(this.Project(this.OnRing(this.Axis,this.TurnFrom)) is {} P&&this.Project(this.OnRing(this.Axis,this.TurnFrom+.01f)) is {} Q&&P!=Q){
                     var Along=(Q-P)*100;
                     // 正面を向いた端では弧が点に見える。1 画素が 0.05 ラジアンより大きくならないようにする。
                     this.Amount=Vector2.Dot(Drag,Along)/MathF.Max(Along.LengthSquared(),400);
                 }
-            }else if(this.AngleAt(At) is { } Angle){
+            }else if(this.AngleAt(At) is {} Angle){
                 this.Amount+=Math.IEEERemainder(Angle-this.LastAngle.Value,Math.Tau);
                 this.LastAngle=Angle;
             }
             return;
         }
-        if(this.ScreenAxis(this.Axis) is not { } Line){return;}
+        if(this.ScreenAxis(this.Axis) is not {} Line){return;}
         var OnScreen=Line.B-Line.A;
         var Pixels=Vector2.Dot(Drag,OnScreen)/MathF.Max(OnScreen.Length(),4);
         if(this.Mode=="Scale"){
@@ -254,7 +254,7 @@ internal sealed class SceneGizmo {
 
     /// <summary>今のドラッグの結果。動かしていなければ null。</summary>
     internal (string Id,string Member,JsonElement Value)? Edit(){
-        if(this.Axis<0||!this.Dragged||this.Selected is not { } H){return null;}
+        if(this.Axis<0||!this.Dragged||this.Selected is not {} H){return null;}
         return (H.Id,this.Mode,JsonValueElement(this.Result(H)));
     }
     private JsonObject Result(Handle H){
@@ -288,7 +288,7 @@ internal sealed class SceneGizmo {
     }
     /// <summary>元の形に掛けると、ドラッグの結果の形になる変換。子も同じ変換で動く。</summary>
     internal Matrix4x4? Moved(){
-        if(this.Axis<0||!this.Dragged||this.Selected is not { } H||!Matrix4x4.Invert(H.World,out var Back)){return null;}
+        if(this.Axis<0||!this.Dragged||this.Selected is not {} H||!Matrix4x4.Invert(H.World,out var Back)){return null;}
         var Members=H.Members.DeepClone().AsObject();
         // 計算したばかりの値は decimal のままで、float として読めない。保存した値と同じ形に直してから読む。
         Members[this.Mode]=JsonNode.Parse(this.Result(H).ToJsonString());
@@ -296,7 +296,7 @@ internal sealed class SceneGizmo {
     }
     /// <summary>保存する前の値 1 つを、実行側のプレビューへ渡す形にする。</summary>
     internal RenderPreviewTransformOverride? Override(string Id,string Member,JsonElement Value){
-        if(this.Handles.FirstOrDefault(Item=>Item.Id==Id) is not { } H){return null;}
+        if(this.Handles.FirstOrDefault(Item=>Item.Id==Id) is not {} H){return null;}
         var Members=H.Members.DeepClone().AsObject();
         Members[Member]=JsonNode.Parse(Value.GetRawText());
         var (At,Turn,Size)=(Vector(Members["Position"],Vector3.Zero),Rotation(Members["Rotation"]),Vector(Members["Scale"],Vector3.One));
@@ -314,7 +314,7 @@ internal sealed class SceneGizmo {
     }
 
     /// <summary>選んだ物の F の向き。光源では、光の進む向き。</summary>
-    internal Vector3 Facing=>this.Selected is { } H?FacingOf(H):Vector3.UnitZ;
+    internal Vector3 Facing=>this.Selected is {} H?FacingOf(H):Vector3.UnitZ;
     private static Vector3 FacingOf(Handle H){
         var Found=Vector3.TransformNormal(Vector3.UnitZ,H.World);
         return Found.LengthSquared()<1e-12f?Vector3.UnitZ:Vector3.Normalize(Found);
@@ -324,7 +324,7 @@ internal sealed class SceneGizmo {
     /// 真上と真下を越えると左右が入れ替わるので、その手前で止め、止めた後の <paramref name="Pitch"/> も返す。
     /// </summary>
     internal (JsonElement Value,Vector3 Forward,float Pitch)? TurnLight(string Id,float Yaw,float Pitch){
-        if(this.Handles.FirstOrDefault(Item=>Item.Id==Id) is not { } H){return null;}
+        if(this.Handles.FirstOrDefault(Item=>Item.Id==Id) is not {} H){return null;}
         var Forward=FacingOf(H);
         const float Limit=89.5f*MathF.PI/180;
         var Rise=MathF.Asin(Math.Clamp(Forward.Y,-1,1));
@@ -347,7 +347,7 @@ internal sealed class SceneGizmo {
     /// <summary>実行側のプレビューに渡す、選択と軸の線。</summary>
     internal RenderPreviewFrame Frame(){
         var Frame=new RenderPreviewFrame{Camera=this.Camera};
-        if(this.Selected is not { } H){return Frame;}
+        if(this.Selected is not {} H){return Frame;}
         Frame.Objects=[new RenderPreviewObjectTransform{ObjectId=H.Path,SelectionWeight=1}];
         var Vertices=new List<RenderPreviewOverlayVertex>();
         for(var Index=0;Index<3;Index++){

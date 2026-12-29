@@ -8,7 +8,7 @@ namespace AIGameEngine.Runtime.Android;
 
 [Activity(MainLauncher=true,Exported=true,Theme="@android:style/Theme.DeviceDefault.NoActionBar",
     ConfigurationChanges=ConfigChanges.Orientation|ConfigChanges.ScreenSize|ConfigChanges.KeyboardHidden)]
-public sealed class GameActivity:Activity {
+public sealed class GameActivity:Activity{
     private GLSurfaceView? Surface;
     private float TouchX,TouchY;
     private bool Moving;
@@ -49,15 +49,15 @@ public sealed class GameActivity:Activity {
     /// <summary>ほかの窓から戻った時に、棒を隠し直す。</summary>
     public override void OnWindowFocusChanged(bool HasFocus){
         base.OnWindowFocusChanged(HasFocus);
-        if(HasFocus){ this.CoverScreen(); }
+        if(HasFocus){this.CoverScreen();}
     }
     /// <summary>ゲームの画面を、時計や電池の棒の下まで広げる。棒は、端からなぞると少しの間だけ出る。</summary>
     private void CoverScreen(){
-        if(this.Window is not { }Window){ return; }
+        if(this.Window is not {}Window){return;}
         if(OperatingSystem.IsAndroidVersionAtLeast(30)){
             // 35 からは、初めから画面いっぱいに出る。
-            if(!OperatingSystem.IsAndroidVersionAtLeast(35)){ Window.SetDecorFitsSystemWindows(false); }
-            if(Window.InsetsController is { }Bars){
+            if(!OperatingSystem.IsAndroidVersionAtLeast(35)){Window.SetDecorFitsSystemWindows(false);}
+            if(Window.InsetsController is {}Bars){
                 Bars.SystemBarsBehavior=(int)WindowInsetsControllerBehavior.ShowTransientBarsBySwipe;
                 Bars.Hide(WindowInsets.Type.SystemBars());
             }

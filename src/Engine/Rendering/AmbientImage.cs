@@ -27,14 +27,14 @@ public readonly record struct AmbientImage(RenderTextureResource Image,Vector3 C
                 WriteBasis(Direction,Basis);
                 var Light=Average(Image,Column,Row,Columns,Rows)*Area;
                 Total+=Area;
-                for(var Index=0;Index<CoefficientCount;Index++){ Result[Index]+=Light*Basis[Index]; }
+                for(var Index=0;Index<CoefficientCount;Index++){Result[Index]+=Light*Basis[Index];}
             }
         }
         for(var Index=0;Index<CoefficientCount;Index++){
             // 余弦の重みで集めた後に残る、次数ごとの割合。
             var Band=MathF.PI;
-            if(Index>0){ Band=2f*MathF.PI/3f; }
-            if(Index>3){ Band=MathF.PI/4f; }
+            if(Index>0){Band=2f*MathF.PI/3f;}
+            if(Index>3){Band=MathF.PI/4f;}
             Result[Index]*=4f*MathF.PI/Total*Band;
         }
         return Result;
@@ -63,7 +63,7 @@ public readonly record struct AmbientImage(RenderTextureResource Image,Vector3 C
         for(var Y=0;Y<Side;Y++){
             for(var X=0;X<Side;X++){
                 var Texel=Image.Sample((Column+(X+0.5f)/Side)/Columns,(Row+(Y+0.5f)/Side)/Rows);
-                if(Image.IsHalf){ Sum+=new Vector3(Texel.X,Texel.Y,Texel.Z); } else { Sum+=new Vector3(Linear(Texel.X),Linear(Texel.Y),Linear(Texel.Z)); }
+                if(Image.IsHalf){Sum+=new Vector3(Texel.X,Texel.Y,Texel.Z);}else{Sum+=new Vector3(Linear(Texel.X),Linear(Texel.Y),Linear(Texel.Z));}
             }
         }
         return Sum/(Side*Side);

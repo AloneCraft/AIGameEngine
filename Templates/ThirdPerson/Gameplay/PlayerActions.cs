@@ -5,7 +5,7 @@ namespace CgeThirdPerson;
 /// 値は毎フレームこの構造体を<c>in</c>で受けたSystemへ渡される。
 /// </summary>
 [InputActions]
-public partial struct PlayerActions {
+public partial struct PlayerActions{
     /// <summary>移動。WASDと矢印キー、左スティック。</summary>
     [Keys(Up:Key.W,Down:Key.S,Left:Key.A,Right:Key.D)]
     [Keys(Up:Key.Up,Down:Key.Down,Left:Key.Left,Right:Key.Right)]

@@ -8,7 +8,7 @@ namespace AIGameEngine.Runtime.Character;
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(PhysicsTransformWriteback))]
-public struct CharacterMotionUpdate:ISystem {
+public struct CharacterMotionUpdate:ISystem{
     private static readonly ConditionalWeakTable<DeterministicPhysicsWorld,CharacterMotor>Motors=[];
     public void Update(Entity Entity,ref Transform Transform,ref CharacterMotion Movement,ref CharacterMotionState MovementState,ref MoveIntent Input,in EventWriter<Jumped> Jumps,in EventWriter<Landed> Lands,in EventWriter<Footstep> Steps,IPhysicsHost Host,ref State State){
         if(Transform.Frame!=Host.Physics.Frame){
@@ -17,7 +17,7 @@ public struct CharacterMotionUpdate:ISystem {
         var World=Host.Physics.Active.MutableWorld;
         var Motor=Motors.GetValue(World,static Key=>new CharacterMotor(Key));
         var Position=Transform.Position;
-        try {
+        try{
             Motor.Begin(Movement,Position,ref Transform.Rotation,ref MovementState);
         }
         catch(OverflowException){
@@ -29,7 +29,7 @@ public struct CharacterMotionUpdate:ISystem {
         var WasTilt=MovementState.Tilt;
         var JumpWanted=Input.JumpRequested;
         var DeltaSeconds=LogicalScalar.One/LogicalScalar.FromInt64(State.FixedTickRate);
-        try {
+        try{
             Motor.Step(Movement,ref Position,ref MovementState,ref Input,DeltaSeconds);
         }
         catch(OverflowException){
@@ -45,14 +45,14 @@ public struct CharacterMotionUpdate:ISystem {
         }
         // ADR-0077：このティックに起きたことを、サウンドやアニメーションの処理へ通知する。
         if(WasWalking&&JumpWanted&&MovementState.Mode==CharacterMotionMode.Falling){
-            Jumps.Send(new Jumped { Source=Entity });
+            Jumps.Send(new Jumped{Source=Entity});
         }
         if(!WasWalking&&MovementState.Mode==CharacterMotionMode.Walking){
             var Impact=0f;
             if(WasVerticalSpeed.TryToSingle(out var Fall)){
                 Impact=Math.Clamp(-Fall/8f,0f,1f);
             }
-            Lands.Send(new Landed { Source=Entity,Impact=Impact });
+            Lands.Send(new Landed{Source=Entity,Impact=Impact});
             MovementState.StrideDistance=LogicalScalar.Zero;
         }
         if(MovementState.Mode==CharacterMotionMode.Walking&&Movement.StepLength>LogicalScalar.Zero){
@@ -63,10 +63,10 @@ public struct CharacterMotionUpdate:ISystem {
                 MovementState.StrideDistance+=Speed*DeltaSeconds;
                 while(MovementState.StrideDistance>=Movement.StepLength){
                     MovementState.StrideDistance-=Movement.StepLength;
-                    Steps.Send(new Footstep { Source=Entity });
+                    Steps.Send(new Footstep{Source=Entity});
                 }
             }
-        } else {
+        }else{
             MovementState.StrideDistance=LogicalScalar.Zero;
         }
     }
@@ -74,7 +74,7 @@ public struct CharacterMotionUpdate:ISystem {
 /// <summary>キャラクターの今の「上」を、そのキャラクターの視点へ伝える。視点を読む入力とカメラは、ワールドの+Uではなく、この「上」を使う。</summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(CharacterMotionUpdate))]
-public struct ViewTiltUpdate:ISystem {
+public struct ViewTiltUpdate:ISystem{
     public void Update(ref ViewAngles View,in CharacterMotionState MovementState)=>View.Tilt=CharacterTilt.Of(MovementState.Tilt);
 }
 /// <summary>
@@ -83,7 +83,7 @@ public struct ViewTiltUpdate:ISystem {
 /// ワールド姿勢がアーム先端での制御回転となるよう、アームのローカルTransformを書き換える。
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
-public struct OrbitCameraUpdate:ISystem {
+public struct OrbitCameraUpdate:ISystem{
     private static readonly ConditionalWeakTable<DeterministicPhysicsWorld,OrbitCameraSolver>Solvers=[];
     public void Update(ref Transform Transform,ref OrbitCamera Arm,ref OrbitCameraRuntime Memory,in Parent<ViewAngles> Pawn,IPhysicsHost Host,ref State State){
         var Controller=Pawn.Value;
@@ -93,7 +93,7 @@ public struct OrbitCameraUpdate:ISystem {
         var Solver=Solvers.GetValue(Host.Physics.Active.MutableWorld,static Key=>new OrbitCameraSolver(Key));
         var Control=PlayerControl.ControlRotation(Controller);
         var Inverse=Owner.Rotation.Conjugate();
-        try {
+        try{
             if(!Owner.Rotation.TryRotate(Arm.Pivot,out var PivotOffset)){
                 return;
             }

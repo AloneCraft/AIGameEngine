@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.CodeAnalysis.Tests;
 /// <summary>保存できる並びだけを受け付け、ほかの並びはビルドの誤りにするか。</summary>
-public sealed class SnapshotSeriesSpec {
+public sealed class SnapshotSeriesSpec{
     [Theory,Trait("Category","Unit")]
     [InlineData("FixedScalar<Q32_32>[]",true)]
     [InlineData("FixedScalar<Q64_64>[]?",true)]

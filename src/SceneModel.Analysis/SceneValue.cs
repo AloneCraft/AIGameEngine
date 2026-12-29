@@ -8,7 +8,7 @@ namespace AIGameEngine.SceneAnalysis;
 /// <see cref="Unsupported"/>になる(ADR-0040)。禁止構文を列挙する方式では<c>with</c>式・パターン・
 /// 非定数の補間文字列などが漏れるため、許可する形だけを数え上げる。
 /// </summary>
-internal enum SceneValueKind {
+internal enum SceneValueKind{
     /// <summary><c>42</c> / <c>"x"</c> / <c>true</c> / <c>-1.5f</c>。</summary>
     Literal,
 
@@ -60,42 +60,41 @@ internal sealed class SceneValue(
         ImmutableArray<SceneValue>Elements,
         string EmitExpressionText,
         string SourceExpressionText,
-        SceneSourceLocation Location) {
+        SceneSourceLocation Location){
+    internal SceneValueKind Kind{get;}=Kind;
 
-    internal SceneValueKind Kind { get; }=Kind;
-
-    internal ITypeSymbol?Type { get; }=Type;
+    internal ITypeSymbol?Type{get;}=Type;
 
     /// <summary><see cref="SceneValueKind.Literal"/>/<see cref="SceneValueKind.ConstantExpression"/>/<see cref="SceneValueKind.EnumMember"/>のとき設定される。</summary>
-    internal object?ConstantValue { get; }=ConstantValue;
+    internal object?ConstantValue{get;}=ConstantValue;
 
     /// <summary><see cref="SceneValueKind.EnumMember"/>/<see cref="SceneValueKind.StaticMemberRef"/>/<see cref="SceneValueKind.FactoryCall"/>のとき設定される。</summary>
-    internal ISymbol?ReferencedSymbol { get; }=ReferencedSymbol;
+    internal ISymbol?ReferencedSymbol{get;}=ReferencedSymbol;
 
     /// <summary><see cref="SceneValueKind.ObjectCreation"/>のオブジェクト初期化子。</summary>
-    internal ImmutableArray<SceneComponentMember>Members { get; }=Members;
+    internal ImmutableArray<SceneComponentMember>Members{get;}=Members;
 
     /// <summary><see cref="SceneValueKind.ObjectCreation"/>の位置引数、または<see cref="SceneValueKind.FactoryCall"/>の引数。</summary>
-    internal ImmutableArray<SceneValue>Arguments { get; }=Arguments;
+    internal ImmutableArray<SceneValue>Arguments{get;}=Arguments;
 
     /// <summary><see cref="SceneValueKind.Collection"/>の要素。</summary>
-    internal ImmutableArray<SceneValue>Elements { get; }=Elements;
+    internal ImmutableArray<SceneValue>Elements{get;}=Elements;
 
     /// <summary>
     /// 生成コードへそのまま出せる<b>完全修飾済み</b>の式テキスト。usingディレクティブに依存しない
     /// (旧SceneRuntimeEmitterはソースを逐語コピーしてusingも一緒に運んでいたが、using aliasと
     /// 同名型で破綻するため廃止した)。
     /// </summary>
-    internal string EmitExpressionText { get; }=EmitExpressionText;
+    internal string EmitExpressionText{get;}=EmitExpressionText;
 
     /// <summary>
     /// 元のソーステキスト。<b>Inspectorの表示にはこちらを使う</b> — <see cref="SceneValueKind.ConstantExpression"/>は
     /// <see cref="EmitExpressionText"/>で値へ畳み込まれてしまうため、ユーザーが書いた
     /// <c>12f*MathF.PI/180f</c>をそのまま見せるにはこれが要る。
     /// </summary>
-    internal string SourceExpressionText { get; }=SourceExpressionText;
+    internal string SourceExpressionText{get;}=SourceExpressionText;
 
-    internal SceneSourceLocation Location { get; }=Location;
+    internal SceneSourceLocation Location{get;}=Location;
 
     /// <summary>
     /// Inspectorが数値入力やenumピッカーで<b>直接編集できる</b>か。定数式・静的参照・ファクトリ呼び出しは

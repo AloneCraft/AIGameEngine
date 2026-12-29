@@ -2,7 +2,7 @@ using System.Numerics;
 using AIGameEngine.Rendering;
 using Xunit;
 namespace HairStrandsTests;
-public sealed class HairStrands {
+public sealed class HairStrands{
     private static AIGameEngine.Rendering.HairStrands Two()=>new(3,[new(0f,0f,0f),new(0f,1f,0f),new(0f,2f,0f),new(1f,0f,0f),new(1f,1f,0.5f),new(1f,2f,1f)]);
     [Fact,Trait("Category","Unit")]public void Parse(){
         {

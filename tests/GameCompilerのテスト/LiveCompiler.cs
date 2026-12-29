@@ -7,7 +7,7 @@ using Target=AIGameEngine.Authoring.LiveCompiler;
 namespace AIGameEngine.Compiler.Tests;
 
 /// <summary>小さなプロジェクトで、引数の取り出しから、別のプロセスとのやり取りまでを通す。</summary>
-public sealed class LiveCompiler:IDisposable {
+public sealed class LiveCompiler:IDisposable{
     private const string Game="小さな ゲーム";
     private readonly string Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-live-"+Guid.NewGuid().ToString("N"))).FullName;
     private readonly AIGameEngine.Authoring.GameWorkspace Workspace;
@@ -35,7 +35,7 @@ public sealed class LiveCompiler:IDisposable {
     /// <summary>動かすときと同じように、違いを当ててから読む。</summary>
     private static int Run(LiveAssembly Made){
         var Game=new AssemblyLoadContext("動かす版").LoadFromStream(new MemoryStream(Made.Assembly),new MemoryStream(Made.Symbols));
-        if(Made.Delta is { } Delta){System.Reflection.Metadata.MetadataUpdater.ApplyUpdate(Game,Delta.Metadata,Delta.Code,Delta.Symbols);}
+        if(Made.Delta is {} Delta){System.Reflection.Metadata.MetadataUpdater.ApplyUpdate(Game,Delta.Metadata,Delta.Code,Delta.Symbols);}
         return (int)Game.GetType("Holder")!.GetProperty("Value",BindingFlags.Public|BindingFlags.Static)!.GetValue(null)!;
     }
     private readonly Dictionary<string,string> None=[];

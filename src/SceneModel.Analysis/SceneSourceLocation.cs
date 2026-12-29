@@ -9,10 +9,10 @@ namespace AIGameEngine.SceneAnalysis;
 /// でのみ有効</b>であり、解析を跨いで保持してはならない(ADR-0040。書き戻しは直前に必ず
 /// 再解析する)。
 /// </summary>
-internal readonly struct SceneSourceLocation(string FilePath,TextSpan Span,LinePositionSpan LineSpan) : IEquatable<SceneSourceLocation> {
-    internal string FilePath { get; }=FilePath;
-    internal TextSpan Span { get; }=Span;
-    internal LinePositionSpan LineSpan { get; }=LineSpan;
+internal readonly struct SceneSourceLocation(string FilePath,TextSpan Span,LinePositionSpan LineSpan):IEquatable<SceneSourceLocation>{
+    internal string FilePath{get;}=FilePath;
+    internal TextSpan Span{get;}=Span;
+    internal LinePositionSpan LineSpan{get;}=LineSpan;
 
     internal static SceneSourceLocation None=>new(string.Empty,default,default);
 
@@ -44,5 +44,5 @@ internal readonly struct SceneSourceLocation(string FilePath,TextSpan Span,LineP
         }
     }
 
-    public override string ToString()=> $"{this.FilePath}({this.LineSpan.Start.Line+1},{this.LineSpan.Start.Character+1})";
+    public override string ToString()=>$"{this.FilePath}({this.LineSpan.Start.Line+1},{this.LineSpan.Start.Character+1})";
 }

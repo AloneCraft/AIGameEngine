@@ -8,7 +8,7 @@ using Orbit=AIGameEngine.Runtime.Physics.Physics<AIGameEngine.Numerics.LogicalSc
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
+public sealed class OrbitalGravitySpec(ITestOutputHelper Output){
     [Theory]
     [InlineData(1800,20,500)]
     [InlineData(900,6,130)]

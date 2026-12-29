@@ -1,10 +1,10 @@
 using System.Numerics;
 namespace AIGameEngine.Rendering;
-public enum DirectionalShadowMode { Cascaded,Virtual }
+public enum DirectionalShadowMode{Cascaded,Virtual}
 /// <summary>
 /// 太陽の影の設定。<see cref="PageBudget"/> は仮想シャドウの置き場のページの数（1〜4096、M0132）。計画は <see cref="VirtualShadowMapPlanner"/>。
 /// </summary>
-public readonly record struct DirectionalShadowSettings(DirectionalShadowMode Mode,int PageBudget=1024,bool Compare=false,bool SoftShadows=false,float SourceAngularDiameterDegrees=0.5357f,float MaximumSoftShadowRadiusMeters=2f) {
+public readonly record struct DirectionalShadowSettings(DirectionalShadowMode Mode,int PageBudget=1024,bool Compare=false,bool SoftShadows=false,float SourceAngularDiameterDegrees=0.5357f,float MaximumSoftShadowRadiusMeters=2f){
     public bool IsValid=>this.Mode is DirectionalShadowMode.Cascaded or DirectionalShadowMode.Virtual&&this.PageBudget is >=1 and <=VirtualShadowMapPlanner.MaximumPhysicalPages
         &&float.IsFinite(this.SourceAngularDiameterDegrees)&&this.SourceAngularDiameterDegrees is >=0f and <=10f
         &&float.IsFinite(this.MaximumSoftShadowRadiusMeters)&&this.MaximumSoftShadowRadiusMeters is >0f and <=16f;

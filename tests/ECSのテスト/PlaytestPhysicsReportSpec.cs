@@ -8,7 +8,7 @@ using AIGameEngine.Rendering.View;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class PlaytestPhysicsReportSpec {
+public sealed class PlaytestPhysicsReportSpec{
     [Fact]
     public void ContactProjectionUsesImageAxesAndRejectsPointsOutsideTheView(){
         var Camera=RenderCamera.CreateFirstPerson(Vector3.Zero);
@@ -39,7 +39,7 @@ public sealed class PlaytestPhysicsReportSpec {
     [Fact]
     public void TimingSeparatesTheAdaptiveRangeFromTheCompletedLogicalStep(){
         var World=new DeterministicPhysicsWorld();
-        var Body=PhysicsBodyDescription.CreateStaticBox(new(1,1),default,new(1,1,1)) with {
+        var Body=PhysicsBodyDescription.CreateStaticBox(new(1,1),default,new(1,1,1)) with{
             RigidBody=new RigidBody{GravityFactor=LogicalScalar.Zero},
             Velocity=new PhysicsVelocity{Linear=new(100,0,0)},
         };
@@ -100,8 +100,8 @@ public sealed class PlaytestPhysicsReportSpec {
         for(int Pair=0;Pair<9;Pair++){
             var X=Base+LogicalScalar.FromInt64(10*Pair);
             var First=PhysicsBodyDescription.CreateStaticBox(new(1+Pair*2,1),new(X,0,0),Extents);
-            var Second=PhysicsBodyDescription.CreateStaticBox(new(2+Pair*2,1),new(X,Half,0),Extents) with {
-                RigidBody=new RigidBody {GravityFactor=LogicalScalar.Zero}
+            var Second=PhysicsBodyDescription.CreateStaticBox(new(2+Pair*2,1),new(X,Half,0),Extents) with{
+                RigidBody=new RigidBody{GravityFactor=LogicalScalar.Zero}
             };
             Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(First));
             Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Second));

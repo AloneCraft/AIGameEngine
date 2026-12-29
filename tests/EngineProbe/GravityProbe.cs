@@ -213,7 +213,7 @@ internal static partial class GravityProbe{
         var Id=1;
         using(var Level=JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder,"Lvl_森の手紙配達.json")))){
             foreach(var Node in Level.RootElement.GetProperty("root").GetProperty("children").EnumerateArray()){
-                if(Members(Node,".Collider") is null||Members(Node,".Transform") is not { } Place){continue;}
+                if(Members(Node,".Collider") is null||Members(Node,".Transform") is not {} Place){continue;}
                 Require(World.Upsert(PhysicsBodyDescription.CreateStaticBox(new Entity(Id++,1),Vector(Place.GetProperty("Position")),Vector(Place.GetProperty("Scale"))/2)));
             }
         }

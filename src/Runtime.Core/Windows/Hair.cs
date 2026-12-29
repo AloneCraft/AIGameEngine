@@ -15,7 +15,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 全部の毛を計算せず、一部の「芯」の毛を動かして、残りはそれにならう。見た目だけで、ゲームの状態には影響しない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,10)]
-public struct Hair() {
+public struct Hair(){
     public const int MaximumStrands=HairStrands.MaximumStrands;
     /// <summary>毛筋の素材（.cgehair）の道。決めたときは、長さ・節の数・生える範囲・うねりは素材の形で決まり、下の値は使わない。</summary>
     public string Asset="";
@@ -46,7 +46,7 @@ public struct Hair() {
     /// <summary>重力の倍率。</summary>
     public float Gravity=1f;
 }
-public struct HairRuntime:IRuntimeComponent<Hair> {
+public struct HairRuntime:IRuntimeComponent<Hair>{
     internal HairSimulation?Simulation;
     internal FixedAffineTransform Previous;
     internal bool HasPrevious;
@@ -55,18 +55,18 @@ public struct HairRuntime:IRuntimeComponent<Hair> {
 }
 /// <summary>毛筋の素材の控え。</summary>
 [EngineService]
-public sealed class HairAssets {
+public sealed class HairAssets{
     private readonly Dictionary<string,HairStrands?>Loaded=new(StringComparer.Ordinal);
     private readonly List<string>DiagnosticList=[];
     /// <summary>素材を読めなかった理由。1 つの素材につき一度だけ記録する。</summary>
     public IReadOnlyList<string>Diagnostics=>this.DiagnosticList;
     internal HairStrands?Load(string Name){
-        if(this.Loaded.TryGetValue(Name,out var Known)){ return Known; }
+        if(this.Loaded.TryGetValue(Name,out var Known)){return Known;}
         HairStrands?Strands=null;
-        try {
-            if(ScreenUi.ReadBesideTheGame(Name) is { } Bytes){ Strands=HairStrands.Parse(Bytes); }
-            else{ this.DiagnosticList.Add($"The hair '{Name}' was not found."); }
-        } catch(Exception Error) when(Error is FormatException or IOException or UnauthorizedAccessException){
+        try{
+            if(ScreenUi.ReadBesideTheGame(Name) is {} Bytes){Strands=HairStrands.Parse(Bytes);}
+            else{this.DiagnosticList.Add($"The hair '{Name}' was not found.");}
+        }catch(Exception Error) when(Error is FormatException or IOException or UnauthorizedAccessException){
             this.DiagnosticList.Add($"The hair '{Name}' could not be read: {Error.Message}");
         }
         this.Loaded.Add(Name,Strands);
@@ -74,10 +74,10 @@ public sealed class HairAssets {
     }
 }
 /// <summary>毛の動きと形。座標は Entity から見た値。</summary>
-internal sealed class HairSimulation {
+internal sealed class HairSimulation{
     private const float Step=1f/120f;
     private const int Relaxations=4;
-    private readonly struct Follower(int A,int B,int C,float WeightA,float WeightB,Vector3 Offset,float Scale,float Phase) {
+    private readonly struct Follower(int A,int B,int C,float WeightA,float WeightB,Vector3 Offset,float Scale,float Phase){
         internal readonly int A=A,B=B,C=C;
         internal readonly float WeightA=WeightA,WeightB=WeightB,Scale=Scale,Phase=Phase;
         internal readonly Vector3 Offset=Offset;
@@ -117,7 +117,7 @@ internal sealed class HairSimulation {
                 var Line=Asset[Guide%Asset.Count];
                 Line.CopyTo(this.Rest.AsSpan(Guide*this.Points));
                 Roots[Guide]=Line[0];
-                for(var Point=1;Point<this.Points;Point++){ this.Piece[Guide]+=Vector3.Distance(Line[Point-1],Line[Point])/(this.Points-1); }
+                for(var Point=1;Point<this.Points;Point++){this.Piece[Guide]+=Vector3.Distance(Line[Point-1],Line[Point])/(this.Points-1);}
                 continue;
             }
             var Root=Roots[Guide]=Scatter(Guide,this.Guides,Settings.Coverage);
@@ -134,19 +134,19 @@ internal sealed class HairSimulation {
         this.Rest.CopyTo(this.Place,0);
         this.Last=[.. this.Rest];
         this.Followers=new Follower[Strands];
-        if(Asset is not null){ this.Apart=new Vector3[Strands*this.Points]; }
+        if(Asset is not null){this.Apart=new Vector3[Strands*this.Points];}
         Span<int>Near=stackalloc int[3];
         Span<float>Distance=stackalloc float[3];
         for(var Strand=0;Strand<Strands;Strand++){
             Vector3 Root;
-            if(Asset is null){ Root=Scatter(Strand,Strands,Settings.Coverage); } else { Root=Asset[Strand][0]; }
+            if(Asset is null){Root=Scatter(Strand,Strands,Settings.Coverage);}else{Root=Asset[Strand][0];}
             // いちばん近い 3 本の芯の間にいるものとして動かす。
             Distance.Fill(float.MaxValue);
             for(var Guide=0;Guide<this.Guides;Guide++){
                 var Squared=Vector3.DistanceSquared(Roots[Guide],Root);
                 for(var Slot=0;Slot<3;Slot++){
-                    if(Squared>=Distance[Slot]){ continue; }
-                    for(var Move=2;Move>Slot;Move--){ Distance[Move]=Distance[Move-1];Near[Move]=Near[Move-1]; }
+                    if(Squared>=Distance[Slot]){continue;}
+                    for(var Move=2;Move>Slot;Move--){Distance[Move]=Distance[Move-1];Near[Move]=Near[Move-1];}
                     Distance[Slot]=Squared;
                     Near[Slot]=Guide;
                     break;
@@ -156,7 +156,7 @@ internal sealed class HairSimulation {
             var Sum=A+B+C;
             if(Asset is not null){
                 this.Followers[Strand]=new(Near[0],Near[1],Near[2],A/Sum,B/Sum,Vector3.Zero,1f,0f);
-                for(var Point=0;Point<this.Points;Point++){ this.Apart[Strand*this.Points+Point]=Asset[Strand][Point]-this.Mix(this.Rest,in this.Followers[Strand],Point); }
+                for(var Point=0;Point<this.Points;Point++){this.Apart[Strand*this.Points+Point]=Asset[Strand][Point]-this.Mix(this.Rest,in this.Followers[Strand],Point);}
                 continue;
             }
             var Mean=(Roots[Near[0]]*A+Roots[Near[1]]*B+Roots[Near[2]]*C)/Sum;
@@ -216,9 +216,9 @@ internal sealed class HairSimulation {
                         var Length=Along.Length();
                         if(Length>1e-7f){
                             var Correction=Along*((Length-this.Piece[Guide])/Length);
-                            if(Point==1){ B-=Correction; } else { A+=Correction*0.5f;B-=Correction*0.5f; }
+                            if(Point==1){B-=Correction;}else{A+=Correction*0.5f;B-=Correction*0.5f;}
                         }
-                        if(this.Pushed){ B=PushOut(B,Settings.RootRadius); }
+                        if(this.Pushed){B=PushOut(B,Settings.RootRadius);}
                     }
                 }
             }
@@ -234,7 +234,7 @@ internal sealed class HairSimulation {
                     this.Line[Point]=Mixed+this.Apart[Strand*this.Points+Point];
                     continue;
                 }
-                if(Point==0){ Root=Mixed; }
+                if(Point==0){Root=Mixed;}
                 var Fraction=Point/(float)(this.Points-1);
                 var Wave=Settings.Curl*Fraction;
                 var Phase=Follower.Phase+Fraction*9f;
@@ -248,40 +248,40 @@ internal sealed class HairSimulation {
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsAfter(typeof(JointAttachmentUpdate))]
 [RunsBefore(typeof(TransformSync))]
-public struct HairUpdate:ISystem {
+public struct HairUpdate:ISystem{
     public void Update(Entity Entity,in Transform Transform,in Hair Hair,ref HairRuntime Runtime,HairAssets Assets,EffectServer Effects,EngineHost Host,ref State State){
-        if(Host.Roster is not { } Roster||Host.Renderer is not { } Renderer||!(Hair.RootRadius>0f)
+        if(Host.Roster is not {} Roster||Host.Renderer is not {} Renderer||!(Hair.RootRadius>0f)
             ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
             ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success
-            ||!Matrix4x4.Invert(View,out var ToLocal)){ return; }
+            ||!Matrix4x4.Invert(View,out var ToLocal)){return;}
         var Simulation=Runtime.Simulation;
         if(Hair.Strands<=0){
-            if(Simulation is not null&&Roster.SetGeneratedMesh(Entity,in Transform,WorldTextBuild.Nothing,Host,ref State)){ Runtime.Simulation=null; }
+            if(Simulation is not null&&Roster.SetGeneratedMesh(Entity,in Transform,WorldTextBuild.Nothing,Host,ref State)){Runtime.Simulation=null;}
             return;
         }
         if(Simulation is null||!SameShape(Simulation.Built,Hair)){
             HairStrands?Asset=null;
-            if(!string.IsNullOrEmpty(Hair.Asset)&&(Asset=Assets.Load(Hair.Asset)) is null){ return; }
+            if(!string.IsNullOrEmpty(Hair.Asset)&&(Asset=Assets.Load(Hair.Asset)) is null){return;}
             Simulation=new(in Hair,Asset);
-            if(!Roster.SetGeneratedMesh(Entity,in Transform,Simulation.Strips.Mesh,Host,ref State)){ return; }
+            if(!Roster.SetGeneratedMesh(Entity,in Transform,Simulation.Strips.Mesh,Host,ref State)){return;}
             Runtime.Simulation=Simulation;
             Runtime.HasPrevious=false;
             Runtime.Eye=new(float.NaN);
         }
         if(Hair.Stiffness>=1f){
             // 揺れない毛は、見る人が毛から見て動いたときだけ、帯の向きを直す。
-            if(Vector3.DistanceSquared(Runtime.Eye,ToLocal.Translation)<=1e-4f*ToLocal.Translation.LengthSquared()){ return; }
+            if(Vector3.DistanceSquared(Runtime.Eye,ToLocal.Translation)<=1e-4f*ToLocal.Translation.LengthSquared()){return;}
             Runtime.Eye=ToLocal.Translation;
             Simulation.Write(ToLocal.Translation,in Hair);
             Roster.SetGeneratedVertices(Entity,Simulation.Strips.Vertices,Renderer);
             return;
         }
         var Moved=Matrix4x4.Identity;
-        if(Runtime.HasPrevious&&!AnimationMath.TryRelative(in Runtime.Previous,in World,out Moved)||Moved.Translation.LengthSquared()>4f){ Moved=Matrix4x4.Identity; }
+        if(Runtime.HasPrevious&&!AnimationMath.TryRelative(in Runtime.Previous,in World,out Moved)||Moved.Translation.LengthSquared()>4f){Moved=Matrix4x4.Identity;}
         Runtime.Previous=World;
         Runtime.HasPrevious=true;
         var Air=WindField.At(Effects.Scene,new(World.M41,World.M42,World.M43));
-        Simulation.Advance(Moved,ToLocal,Math.Min(State.FrameDeltaSeconds,0.1f),Hair with{ WindR=Hair.WindR+Air.X,WindU=Hair.WindU+Air.Y,WindF=Hair.WindF+Air.Z });
+        Simulation.Advance(Moved,ToLocal,Math.Min(State.FrameDeltaSeconds,0.1f),Hair with{WindR=Hair.WindR+Air.X,WindU=Hair.WindU+Air.Y,WindF=Hair.WindF+Air.Z});
         // View はカメラを原点とするので、カメラの場所は原点を戻した点になる。
         Simulation.Write(ToLocal.Translation,in Hair);
         Roster.SetGeneratedVertices(Entity,Simulation.Strips.Vertices,Renderer,KeepsOrder:true);

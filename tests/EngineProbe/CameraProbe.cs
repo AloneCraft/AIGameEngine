@@ -16,9 +16,9 @@ internal static class CameraProbe{
         var Folder=Directory.CreateTempSubdirectory("camera-probe-").FullName;
         try{
             // 壁に付けた箱の場面は、間接光に Lumen を使う場合と使わない場合の両方で撮る。画面の遮蔽は、Lumen を使わないときだけ働く。
-            var Runs=new (string Mode,bool Lumen)[]{("orthographic",true),("perspective",true),("invalid",true),
+            var Runs=new(string Mode,bool Lumen)[]{("orthographic",true),("perspective",true),("invalid",true),
                 ("contact",false),("telephoto",false),("contact",true),("telephoto",true)};
-            var Shots=new (PngImage Image,string[] Log)[Runs.Length];
+            var Shots=new(PngImage Image,string[] Log)[Runs.Length];
             Parallel.For(0,Runs.Length,new ParallelOptions{MaxDegreeOfParallelism=4},Index=>Shots[Index]=Run(Folder,Runs[Index].Mode,Runs[Index].Lumen));
             var (Orthographic,Log)=Shots[0];
             var (Perspective,_)=Shots[1];

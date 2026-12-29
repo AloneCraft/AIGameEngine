@@ -3,7 +3,7 @@ using AIGameEngine.Entities;
 namespace 人工人間.社会;
 
 /// <summary>変わらない素性。月は 2020 年 10 月を 0 とする。年齢は保存せず、生まれた月から計算する。</summary>
-public struct 身元 {
+public struct 身元{
     /// <summary>1 人に 1 つで、亡くなっても使い回さない。くじは、この番号と月から決まる。</summary>
     public int 番号;
     /// <summary>生みの父。分からなければ -1。</summary>
@@ -18,7 +18,7 @@ public struct 身元 {
 }
 
 /// <summary>だれと暮らしているか。同じ家の人は、鎖のように次の人を指す。</summary>
-public struct 暮らし {
+public struct 暮らし{
     public Entity 家;
     public Entity 次の人;
     /// <summary>同じ家にいる夫か妻。</summary>
@@ -29,7 +29,7 @@ public struct 暮らし {
     public bool 別居;
 }
 
-public struct 出産 {
+public struct 出産{
     internal const int なし=-1000;
     /// <summary>最後に産んだ月。</summary>
     public int 最後の月;
@@ -37,7 +37,7 @@ public struct 出産 {
     public int 子の数;
 }
 
-public struct 家 {
+public struct 家{
     public Entity 先頭の人;
     public int 番号;
     public int 人数;
@@ -48,12 +48,12 @@ public struct 家 {
 }
 
 /// <summary>何をして過ごしているか。</summary>
-internal enum 仕事の状態:byte { 子ども,学校,働く,探す,家にいる }
+internal enum 仕事の状態:byte{子ども,学校,働く,探す,家にいる}
 
-internal enum 学校:byte { なし,高校,短大,大学,大学院 }
+internal enum 学校:byte{なし,高校,短大,大学,大学院}
 
 /// <summary>働き方と収入。金額は円。</summary>
-public struct 仕事 {
+public struct 仕事{
     public int 月の収入;
     public int 月の年金;
     /// <summary>働いていた最後の月の収入。年金の計算に使う。</summary>
@@ -67,7 +67,7 @@ public struct 仕事 {
     public bool 主に仕事;
 }
 
-public struct 学び {
+public struct 学び{
     public int 卒業の月;
     /// <summary>卒業した学校。学歴の型の番号。</summary>
     public byte 学歴;
@@ -78,7 +78,7 @@ public struct 学び {
 /// 入ってくる人の予定。新しい家と同じ実体に付け、次の月の初めに、この予定から人を作る。
 /// 家と人は互いを指すので、同じ区切りの中では両方を作れない。
 /// </summary>
-public struct 転入の予定 {
+public struct 転入の予定{
     public int 年齢;
     public int 月の年金;
     public int 卒業の月;
@@ -90,19 +90,19 @@ public struct 転入の予定 {
 }
 
 /// <summary>世帯のお金。家の部品と同じ実体に付ける。</summary>
-public struct 財布 {
+public struct 財布{
     public long 残高;
     public long 借り入れ;
 }
 
 /// <summary>産業ごとの席。会社のまとまりとして、働く人の数の目標を持つ［推奨、Economy］。</summary>
-public struct 産業の席 {
+public struct 産業の席{
     public int 目標;
     public byte 産業;
 }
 
 /// <summary>街に 1 つ。</summary>
-public struct 市 {
+public struct 市{
     /// <summary>0 の月が、この年の 10 月である。</summary>
     public int 始めの年;
     /// <summary>この世界の、変わらない決まりの番号。</summary>
@@ -122,7 +122,7 @@ public struct 市 {
 }
 
 /// <summary>亡くなった人の、家系の記録。</summary>
-public struct 故人 {
+public struct 故人{
     public 身元 身元;
     /// <summary>亡くなったか、市の外へ出た月。</summary>
     public int 亡くなった月;
@@ -132,7 +132,7 @@ public struct 故人 {
 }
 
 /// <summary>1 か月の出入り。人口は、その月の終わりの数。</summary>
-public struct 月の記録 {
+public struct 月の記録{
     public int 月;
     public int 人口;
     public int 出生;

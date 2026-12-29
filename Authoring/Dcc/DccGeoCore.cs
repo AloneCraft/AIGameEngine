@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 namespace AIGameEngine.Authoring.Dcc;
 
-public abstract class DccSdfNode {
+public abstract class DccSdfNode{
     public abstract float Sample(Vector3 Point);
 
     public static DccSdfNode Sphere(Vector3 Center,float Radius)=>new SphereSdf(Center,Radius);
@@ -25,11 +25,11 @@ public abstract class DccSdfNode {
         return Grad/Len;
     }
 
-    private sealed class SphereSdf(Vector3 Center,float Radius):DccSdfNode {
+    private sealed class SphereSdf(Vector3 Center,float Radius):DccSdfNode{
         public override float Sample(Vector3 Point)=>Vector3.Distance(Point,Center)-Radius;
     }
 
-    private sealed class BoxSdf(Vector3 Center,Vector3 HalfExtents):DccSdfNode {
+    private sealed class BoxSdf(Vector3 Center,Vector3 HalfExtents):DccSdfNode{
         public override float Sample(Vector3 Point){
             var Q=Vector3.Abs(Point-Center)-HalfExtents;
             var Outside=Vector3.Max(Q,Vector3.Zero).Length();
@@ -38,7 +38,7 @@ public abstract class DccSdfNode {
         }
     }
 
-    private sealed class CapsuleSdf(Vector3 Start,Vector3 End,float Radius):DccSdfNode {
+    private sealed class CapsuleSdf(Vector3 Start,Vector3 End,float Radius):DccSdfNode{
         public override float Sample(Vector3 Point){
             var Pa=Point-Start;
             var Ba=End-Start;
@@ -51,15 +51,15 @@ public abstract class DccSdfNode {
         }
     }
 
-    private sealed class UnionSdf(DccSdfNode Left,DccSdfNode Right):DccSdfNode {
+    private sealed class UnionSdf(DccSdfNode Left,DccSdfNode Right):DccSdfNode{
         public override float Sample(Vector3 Point)=>MathF.Min(Left.Sample(Point),Right.Sample(Point));
     }
 
-    private sealed class SubtractSdf(DccSdfNode Base,DccSdfNode Cutter):DccSdfNode {
+    private sealed class SubtractSdf(DccSdfNode Base,DccSdfNode Cutter):DccSdfNode{
         public override float Sample(Vector3 Point)=>MathF.Max(Base.Sample(Point),-Cutter.Sample(Point));
     }
 
-    private sealed class SmoothUnionSdf(DccSdfNode Left,DccSdfNode Right,float BlendRadius):DccSdfNode {
+    private sealed class SmoothUnionSdf(DccSdfNode Left,DccSdfNode Right,float BlendRadius):DccSdfNode{
         public override float Sample(Vector3 Point){
             var A=Left.Sample(Point);
             var B=Right.Sample(Point);
@@ -74,11 +74,11 @@ public abstract class DccSdfNode {
 
 public sealed record DccMeshValidation(bool IsClosedManifold,int OpenEdgeCount,int NonManifoldEdgeCount,double SignedVolume);
 
-public sealed class DccMeshData {
-    public required Vector3[] Positions { get; init; }
-    public required Vector3[] Normals { get; init; }
-    public required Vector2[] Uvs { get; init; }
-    public required int[] Indices { get; init; }
+public sealed class DccMeshData{
+    public required Vector3[] Positions{get;init;}
+    public required Vector3[] Normals{get;init;}
+    public required Vector2[] Uvs{get;init;}
+    public required int[] Indices{get;init;}
 
     public int TriangleCount=>this.Indices.Length/3;
 
@@ -151,7 +151,7 @@ public sealed class DccMeshData {
     }
 }
 
-public static class DccSdfMesher {
+public static class DccSdfMesher{
     private static readonly int[][] CubeEdges=[
         [0,1],[2,3],[4,5],[6,7],
         [0,2],[1,3],[4,6],[5,7],
@@ -305,7 +305,7 @@ public static class DccSdfMesher {
     }
 }
 
-public static class DccCurveTube {
+public static class DccCurveTube{
     public static DccMeshData Sweep(IReadOnlyList<Vector3> ControlPoints,float Radius,int RadialSegments=8){
         ArgumentNullException.ThrowIfNull(ControlPoints);
         if(ControlPoints.Count<2){

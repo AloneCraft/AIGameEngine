@@ -25,7 +25,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// コンパイルを見るので、この判定が自分自身のMainに反応することもない。
 /// </para>
 /// </summary>
-internal static class GameSystemEntryPointEmitter {
+internal static class GameSystemEntryPointEmitter{
     private const string HintName="GameSystem.EntryPoint.g.cs";
     private const string EngineHostFullyQualifiedName="global::AIGameEngine.Runtime.Windows.EngineHost";
 
@@ -36,7 +36,7 @@ internal static class GameSystemEntryPointEmitter {
     /// エントリポイントを生成するかどうかの判定結果。<see cref="Diagnostic"/>は
     /// 「生成すべき状況なのに生成できない」場合の理由(CS5001の代わりに原因を伝えるため)。
     /// </summary>
-    internal readonly struct Plan(bool Emit,Diagnostic?Diagnostic) {
+    internal readonly struct Plan(bool Emit,Diagnostic?Diagnostic){
         internal readonly bool Emit=Emit;
         internal readonly Diagnostic?Diagnostic=Diagnostic;
     }
@@ -65,7 +65,7 @@ internal static class GameSystemEntryPointEmitter {
             return new Plan(false,null);
         }
 
-        if(FindFirstUnsupportedContextParameter(Systems)is { } Offending){
+        if(FindFirstUnsupportedContextParameter(Systems)is {} Offending){
             return new Plan(false,Diagnostic.Create(
                 GameSystemDiagnostics.EntryPointCannotSupplyContext,
                 Location.None,
@@ -158,7 +158,7 @@ internal static class GameSystemEntryPointEmitter {
             Lines[RunIndex]="        GeneratedGameLoop.Run(ref State, EngineHost);";
         }
 
-        if(SpatialWorldEmitter.ShouldEmit(Registry)) {
+        if(SpatialWorldEmitter.ShouldEmit(Registry)){
             Lines.Insert(Lines.Count-3,UsesHostedEngine?"        Engine.World.RefreshGlobalSpatialIndex();":"        State.World.RefreshGlobalSpatialIndex();");
         }
 

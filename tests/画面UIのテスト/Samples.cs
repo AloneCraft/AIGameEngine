@@ -20,7 +20,7 @@ internal static class Samples{
     internal static UiLook Look(string Json,string?Base=null){
         var Problems=new UiProblems();
         var Result=UiLook.Read(Encoding.UTF8.GetBytes(Json),"見た目.cgeuitheme",_=>{
-            if(Base is null){ return null; }
+            if(Base is null){return null;}
             return Encoding.UTF8.GetBytes(Base);
         },Problems);
         Assert.Empty(Problems.Items);
@@ -33,7 +33,7 @@ internal static class Samples{
                 var Names=Owner.Select(Item=>Item.Key).ToArray();
                 Random.Shuffle(Names);
                 var Result=new JsonObject();
-                foreach(var Name in Names){ Result.Add(Name,Shuffle(Owner[Name],Random)); }
+                foreach(var Name in Names){Result.Add(Name,Shuffle(Owner[Name],Random));}
                 return Result;
             }
             case JsonArray List:return new JsonArray([.. List.Select(Item=>Shuffle(Item,Random))]);
@@ -46,16 +46,16 @@ internal static class Samples{
     internal static IEnumerable<(string Json,int Line,string Path)>Broken(string Json){
         var Paths=new List<string>();
         void Collect(JsonNode?Node){
-            if(Node is null){ return; }
+            if(Node is null){return;}
             Paths.Add(Node.GetPath());
-            if(Node is JsonObject Owner){ foreach(var(_,Value)in Owner){ Collect(Value); } }
-            if(Node is JsonArray List){ foreach(var Item in List){ Collect(Item); } }
+            if(Node is JsonObject Owner){foreach(var(_,Value)in Owner){Collect(Value);}}
+            if(Node is JsonArray List){foreach(var Item in List){Collect(Item);}}
         }
         Collect(JsonNode.Parse(Json));
         for(var Index=1;Index<Paths.Count;Index++){
             var Count=0;
             JsonNode?Replace(JsonNode?Node){
-                if(Node is not null&&Count++==Index){ return new JsonObject{["?"]="?"}; }
+                if(Node is not null&&Count++==Index){return new JsonObject{["?"]="?"};}
                 return Node switch{
                     JsonObject Owner=>new JsonObject(Owner.Select(Member=>KeyValuePair.Create(Member.Key,Replace(Member.Value)))),
                     JsonArray List=>new JsonArray([.. List.Select(Replace)]),
@@ -77,7 +77,7 @@ internal static class Samples{
     }
     private static string FindRepository(){
         for(var Folder=new DirectoryInfo(AppContext.BaseDirectory);Folder is not null;Folder=Folder.Parent){
-            if(File.Exists(Path.Combine(Folder.FullName,"AIGameEngine.slnx"))){ return Folder.FullName; }
+            if(File.Exists(Path.Combine(Folder.FullName,"AIGameEngine.slnx"))){return Folder.FullName;}
         }
         throw new DirectoryNotFoundException("AIGameEngine.slnx のあるフォルダーが見つからない。");
     }

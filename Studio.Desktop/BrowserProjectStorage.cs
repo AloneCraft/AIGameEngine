@@ -4,7 +4,7 @@ using AIGameEngine.Authoring;
 
 namespace AIGameEngine.Studio;
 
-internal static partial class BrowserProjectStorage {
+internal static partial class BrowserProjectStorage{
     internal static async Task Initialize(){
         if(!OperatingSystem.IsBrowser()){throw new PlatformNotSupportedException("ブラウザーで作業フォルダーを開いてください。");}
         using var Page=JSHost.GlobalThis.GetPropertyAsJSObject("document");

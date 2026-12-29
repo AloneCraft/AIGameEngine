@@ -22,13 +22,13 @@ public sealed partial class StudioPage{
         this.GraphDock.Children.Add(this.GraphPane);
         this.GraphPane.FindTypes=this.FindBehaviorTypes;
         this.GraphPane.Edited+=()=>{
-            if(this.GraphPane.Editing is not { } Editing){return;}
+            if(this.GraphPane.Editing is not {} Editing){return;}
             if(!SameLines(this.Code.Text,Editing.Text)){this.Code.Text=Editing.Text;}
             this.ShowUnsaved();
             this.CheckGraph();
         };
         this.GraphPane.CodeWanted+=Node=>{
-            if(this.GraphPane.Editing is not { } Editing){return;}
+            if(this.GraphPane.Editing is not {} Editing){return;}
             this.SetCenter(Center.Code);
             this.Code.Focus(FocusState.Programmatic);
             // 入力欄は、改行の文字の数を変えることがある。
@@ -43,7 +43,7 @@ public sealed partial class StudioPage{
 
     /// <summary>文書を開くか、保存した後に呼ぶ。</summary>
     private void OpenGraph(Document? Doc){
-        if(Doc is null||this.Game is not { } Name||!IsGraphSource(Doc.Path,Doc.Text)){
+        if(Doc is null||this.Game is not {} Name||!IsGraphSource(Doc.Path,Doc.Text)){
             this.CloseGraph();
             return;
         }
@@ -70,7 +70,7 @@ public sealed partial class StudioPage{
         if(this.GraphTab.IsChecked==true){this.SetCenter(Center.Code);}
     }
     private void CodeChangedForGraph(){
-        if(this.Current is not { } Doc){return;}
+        if(this.Current is not {} Doc){return;}
         if(this.GraphPane.Editing is null){
             // コードのタブで、グラフを書き始めた。
             if(IsGraphSource(Doc.Path,this.Code.Text)){this.OpenGraph(Doc with{Text=this.CodeWithLineEnds(Doc)});}
@@ -81,18 +81,18 @@ public sealed partial class StudioPage{
     private string CodeWithLineEnds(Document Doc)=>GameWorkspace.WithBreaksOf(Doc.Text,this.Code.Text);
     /// <summary>コードのタブで書いた文字を、グラフへ移す。</summary>
     private void SyncGraph(){
-        if(this.Current is not { } Doc||this.GraphPane.Editing is not { } Editing||SameLines(this.Code.Text,Editing.Text)){return;}
+        if(this.Current is not {} Doc||this.GraphPane.Editing is not {} Editing||SameLines(this.Code.Text,Editing.Text)){return;}
         Editing.Load(this.CodeWithLineEnds(Doc));
         this.GraphPane.Show();
     }
     /// <summary>保存する C# の文字。グラフで触っていない所は、改行の種類も含めて変えない。</summary>
     private string TextToSave(Document Doc){
-        if(this.GraphPane.Editing is { } Editing&&SameLines(this.Code.Text,Editing.Text)){return Editing.Text;}
+        if(this.GraphPane.Editing is {} Editing&&SameLines(this.Code.Text,Editing.Text)){return Editing.Text;}
         return this.HasChanges?this.CodeWithLineEnds(Doc):Doc.Text;
     }
     private bool GraphPlacesChanged=>this.GraphPane.Editing?.PlacesChanged==true;
     private void SaveGraphPlaces(){
-        if(this.GraphPane.Editing is not { } Editing){return;}
+        if(this.GraphPane.Editing is not {} Editing){return;}
         BehaviorGraphFiles.SaveLayout(this.Workspace,this.Game!,this.Current!.Path,Editing.LayoutText);
         Editing.MarkSaved();
         this.ShowUnsaved();
@@ -108,7 +108,7 @@ public sealed partial class StudioPage{
         if(!this.CanAnalyze){throw new InvalidOperationException("グラフを足す C# のファイルを開いてください。");}
         var Name=new TextBox{Header="グラフの名前（部品の名前になります）"};
         var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="行動のグラフを足す",Content=Name,PrimaryButtonText="足す",CloseButtonText="戻る"};
-        if(await Dialog.ShowAsync()!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(Name.Text)||this.Current is not { } Doc){return;}
+        if(await Dialog.ShowAsync()!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(Name.Text)||this.Current is not {} Doc){return;}
         this.SyncGraph();
         var Editing=this.GraphPane.Editing??new BehaviorGraphEditing(this.CodeWithLineEnds(Doc));
         Editing.AddGraph(Name.Text.Trim());
@@ -119,7 +119,7 @@ public sealed partial class StudioPage{
 
     /// <summary>開いているゲームの、行動の部品とグラフ。保存していない分も入れる。</summary>
     private BehaviorTypeNames FindBehaviorTypes(){
-        if(this.Game is not { } Name){return new([],[]);}
+        if(this.Game is not {} Name){return new([],[]);}
         try{
             return BehaviorGraphFiles.FindTypes(this.LibraryFiles.Where(static Item=>Item.EndsWith(".cs",StringComparison.OrdinalIgnoreCase))
                 .Select(Item=>Item==this.Current?.Path?this.Code.Text:this.Workspace.Read(Name,Item).Text));
@@ -157,7 +157,7 @@ public sealed partial class StudioPage{
         }
     }
     private void ShowGraphDiagnostics(IEnumerable<CompilerDiagnostic> Found){
-        if(this.GraphPane.Editing is not { } Editing||this.Current is not { } Doc||!SameLines(this.Code.Text,Editing.Text)){return;}
+        if(this.GraphPane.Editing is not {} Editing||this.Current is not {} Doc||!SameLines(this.Code.Text,Editing.Text)){return;}
         Editing.ShowDiagnostics(Doc.Path,Found);
         this.GraphPane.Commit();
         this.GraphPane.Show();
@@ -174,7 +174,7 @@ public sealed partial class StudioPage{
             this.GraphTimer=this.DispatcherQueue.CreateTimer();
             this.GraphTimer.Interval=TimeSpan.FromMilliseconds(100);
             this.GraphTimer.Tick+=(_,_)=>{
-                if(this.GraphTab.IsChecked==true&&this.GraphWatched is { } Now){this.GraphPane.ShowRunning(BehaviorGraphWatchFile.Read(Now));}
+                if(this.GraphTab.IsChecked==true&&this.GraphWatched is {} Now){this.GraphPane.ShowRunning(BehaviorGraphWatchFile.Read(Now));}
             };
         }
         this.GraphTimer.Start();

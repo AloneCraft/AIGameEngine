@@ -9,7 +9,7 @@ using AIGameEngine.Runtime.Physics;
 
 namespace AIGameEngine.Runtime.Windows;
 
-internal static class PlaytestPhysicsReport {
+internal static class PlaytestPhysicsReport{
     private const int MaximumPairs=8;
 
     internal static void Write(Utf8JsonWriter Writer,ReferenceFrameId Frame,int MinimumSubsteps,int MaximumSubsteps,DeterministicPhysicsWorld? World,
@@ -25,7 +25,7 @@ internal static class PlaytestPhysicsReport {
         Writer.WriteString("mode",MinimumSubsteps==MaximumSubsteps?"fixed":"adaptive");
         Writer.WriteNumber("minimum",MinimumSubsteps);
         Writer.WriteNumber("maximum",MaximumSubsteps);
-        if(LastStep is { } Step){
+        if(LastStep is {} Step){
             Writer.WriteStartObject("lastCompleted");
             Writer.WriteNumber("tick",Step.Tick);
             Writer.WriteNumber("tickRateHz",Step.TickRate);
@@ -60,15 +60,15 @@ internal static class PlaytestPhysicsReport {
                 Writer.WriteString("pairId",Contact.PairId.ToString("x16",CultureInfo.InvariantCulture));
                 Writer.WriteNumber("firstEntityId",Contact.First.Id);
                 Writer.WriteNumber("secondEntityId",Contact.Second.Id);
-                if(ResolveScene?.Invoke(Contact.First) is { } FirstScene){Writer.WriteString("firstSceneDefinition",FirstScene);}
-                if(ResolveScene?.Invoke(Contact.Second) is { } SecondScene){Writer.WriteString("secondSceneDefinition",SecondScene);}
+                if(ResolveScene?.Invoke(Contact.First) is {} FirstScene){Writer.WriteString("firstSceneDefinition",FirstScene);}
+                if(ResolveScene?.Invoke(Contact.Second) is {} SecondScene){Writer.WriteString("secondSceneDefinition",SecondScene);}
                 Writer.WriteString("arithmetic",Contact.SphereArithmetic?.ToString()??"Unrecorded");
                 Writer.WriteStartArray("points");
                 foreach(var Point in Contact.Points){
                     Writer.WriteStartObject();
                     WritePosition(Writer,Point.Position);
                     Writer.WriteString("penetrationMetres",Point.Penetration.ToStringInvariant());
-                    if(Project?.Invoke(Point.Position) is { } Screen){
+                    if(Project?.Invoke(Point.Position) is {} Screen){
                         Writer.WriteStartObject("capturePosition");
                         Writer.WriteNumber("x",Screen.X);
                         Writer.WriteNumber("y",Screen.Y);

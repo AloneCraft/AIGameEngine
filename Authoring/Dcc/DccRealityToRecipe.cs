@@ -22,7 +22,7 @@ public sealed record DccDoorShowcaseResult(
     DccCompiledMaterialShaders Shaders,
     string MergedBranchNodeId);
 
-public static class DccRealityReconstructor {
+public static class DccRealityReconstructor{
     public static DccReconstructedAsset Reconstruct(DccPhotoObservation Observation,uint Seed=1u){
         ArgumentNullException.ThrowIfNull(Observation);
         var Category=Observation.CategoryHint;

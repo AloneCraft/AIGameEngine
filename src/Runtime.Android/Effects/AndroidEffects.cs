@@ -13,7 +13,7 @@ namespace AIGameEngine.Runtime.Android;
 /// 計算機能（ES 3.1）がない機材では、状態を持たない粒だけを、頂点の計算で作って描く。
 /// GL のスレッドだけで使う。
 /// </summary>
-internal sealed class AndroidEffects:PortableEffects {
+internal sealed class AndroidEffects:PortableEffects{
     /// <summary>計算が使う置き場の番号。0 は見出しで、別の種類の置き場になる。</summary>
     private const int DataSlot=1,CellsSlot=2,DrawnSlot=3,GivenSlot=4,ArgsSlot=5;
     /// <summary>計算 1 つが同時に使う置き場の数の上限。</summary>
@@ -25,7 +25,7 @@ internal sealed class AndroidEffects:PortableEffects {
     private const int Barriers=GL31.GlShaderStorageBarrierBit|GL31.GlCommandBarrierBit|GL31.GlVertexAttribArrayBarrierBit;
 
     /// <summary>効果 1 種類の、GPU の置き場。番号は GL の物。</summary>
-    private sealed class Buffers(int Drawings) {
+    private sealed class Buffers(int Drawings){
         internal int Data;
         internal int Cells;
         internal int Args;
@@ -426,12 +426,12 @@ internal sealed class AndroidEffects:PortableEffects {
     internal void UseVertexOnly()=>this.HasCompute=false;
 
     protected override bool CanRun(EffectProgram Program){
-        if(this.HasCompute||Program.IsStill&&!Program.Drawings.Any(static Item=>Item.Look==EffectLook.Ribbon)){ return true; }
+        if(this.HasCompute||Program.IsStill&&!Program.Drawings.Any(static Item=>Item.Look==EffectLook.Ribbon)){return true;}
         this.Report(Program.Name,"needs OpenGL ES 3.1 compute shaders with 6 storage buffer bindings. Write a stage with [EffectLoop], and no ribbons, for devices without them.");
         return false;
     }
     private void Report(string Name,string Reason){
-        if(this.Reported.Add(Name)){ Console.Error.WriteLine($"The effect '{Name}' is not shown on this device: it {Reason}"); }
+        if(this.Reported.Add(Name)){Console.Error.WriteLine($"The effect '{Name}' is not shown on this device: it {Reason}");}
     }
 
     /// <summary>
@@ -441,11 +441,11 @@ internal sealed class AndroidEffects:PortableEffects {
     /// <param name="Depth">場面の深度。対数で書いてある。</param>
     /// <param name="Filter">画面へ拡大するときの補い方。</param>
     internal int Draw(EffectBatch?Batch,in EffectView View,int Color,int Depth,int Width,int Height,int Filter){
-        if(Batch is null&&this.Places.Count==0||!this.CanGather){ return Color; }
+        if(Batch is null&&this.Places.Count==0||!this.CanGather){return Color;}
         var Drawings=this.Record(Batch);
-        if(Drawings.Count==0){ return Color; }
+        if(Drawings.Count==0){return Color;}
         this.DrawMeshes(Drawings,in View,Width,Height);
-        if(Drawings.All(static Item=>Item.Look==EffectLook.Mesh)||!this.EnsureTargets(Width,Height,Filter)){ return Color; }
+        if(Drawings.All(static Item=>Item.Look==EffectLook.Mesh)||!this.EnsureTargets(Width,Height,Filter)){return Color;}
         this.Gather(Drawings,in View,Depth);
         GL.GlBindFramebuffer(GL.GlFramebuffer,this.ResultFramebuffer);
         GL.GlUseProgram(this.Combine);
@@ -457,14 +457,14 @@ internal sealed class AndroidEffects:PortableEffects {
         return this.ResultTexture;
     }
     private void DrawMeshes(IReadOnlyList<Shown>Drawings,in EffectView View,int Width,int Height){
-        if(!Drawings.Any(static Item=>Item.Look==EffectLook.Mesh)){ return; }
-        if(this.Mesh.Program==0){ this.Mesh=LookOf(MeshVertex,MeshFragment); }
+        if(!Drawings.Any(static Item=>Item.Look==EffectLook.Mesh)){return;}
+        if(this.Mesh.Program==0){this.Mesh=LookOf(MeshVertex,MeshFragment);}
         GL.GlViewport(0,0,Width,Height);
         GL.GlEnable(GL.GlDepthTest);
         GL3.GlBindVertexArray(this.VertexArray);
         this.UseLook(in this.Mesh,in View);
         foreach(var Shown in Drawings){
-            if(Shown.Look!=EffectLook.Mesh){ continue; }
+            if(Shown.Look!=EffectLook.Mesh){continue;}
             var Place=this.Places[Shown.Storage];
             BindParticles(Place.Drawn[Shown.Drawing],0,0);
             GL.GlBindBuffer(GL.GlArrayBuffer,this.ShapeOf(Shown.Shape!));
@@ -512,7 +512,7 @@ internal sealed class AndroidEffects:PortableEffects {
     }
     private void Gather(IReadOnlyList<Shown>Drawings,in EffectView View,int Depth){
         foreach(var Shown in Drawings){
-            if(Shown.Fog is { } Fog){ this.CopyFog(this.Places[Shown.Storage],Shown.Storage.Program,in Fog); }
+            if(Shown.Fog is {} Fog){this.CopyFog(this.Places[Shown.Storage],Shown.Storage.Program,in Fog);}
         }
         GL.GlBindFramebuffer(GL.GlFramebuffer,this.GatherFramebuffer);
         GL.GlViewport(0,0,this.Width,this.Height);
@@ -524,17 +524,17 @@ internal sealed class AndroidEffects:PortableEffects {
         Bind(GL.GlTexture0,Depth);
         GL3.GlBindVertexArray(this.VertexArray);
         foreach(var Shown in Drawings){
-            if(Shown.Look==EffectLook.Mesh){ continue; }
-            if(Shown.Fog is { } Fog){
+            if(Shown.Look==EffectLook.Mesh){continue;}
+            if(Shown.Fog is {} Fog){
                 this.DrawFog(this.Places[Shown.Storage],this.BoxLook(Shown.Look),in Fog,in View);
                 continue;
             }
-            var Used=Shown.Look switch{ EffectLook.Smoke=>this.Smoke,EffectLook.Ribbon=>this.Ribbon,_=>this.Glow };
+            var Used=Shown.Look switch{EffectLook.Smoke=>this.Smoke,EffectLook.Ribbon=>this.Ribbon,_=>this.Glow};
             this.UseLook(in Used,in View);
             var Place=this.Places[Shown.Storage];
             BindParticles(Place.Drawn[Shown.Drawing],0,0);
             // 帯は、次の点も読む。
-            if(Shown.Look==EffectLook.Ribbon){ BindParticles(Place.Drawn[Shown.Drawing],3,1); }
+            if(Shown.Look==EffectLook.Ribbon){BindParticles(Place.Drawn[Shown.Drawing],3,1);}
             DrawAll(Place,in Shown,6);
             FreeSlots(6);
         }
@@ -546,7 +546,7 @@ internal sealed class AndroidEffects:PortableEffects {
         var Box=Fog.Box;
         GL.GlActiveTexture(GL.GlTexture1);
         if(!Place.Fogs.TryGetValue(Key,out var Known)||(Known.CountR,Known.CountU,Known.CountF)!=(Box.CountR,Box.CountU,Box.CountF)){
-            if(Known.Texture!=0){ GL.GlDeleteTextures(1,[Known.Texture],0); }
+            if(Known.Texture!=0){GL.GlDeleteTextures(1,[Known.Texture],0);}
             Known=(MakeTexture(GL.GlLinear,GL3.GlTexture3d),Box.CountR,Box.CountU,Box.CountF);
             GL.GlTexParameteri(GL3.GlTexture3d,GL3.GlTextureWrapR,GL.GlClampToEdge);
             GL3.GlTexImage3D(GL3.GlTexture3d,0,GL3.GlRgba16f,Box.CountR,Box.CountU,Box.CountF,0,GL.GlRgba,GL3.GlHalfFloat,null);
@@ -565,10 +565,10 @@ internal sealed class AndroidEffects:PortableEffects {
             return Made;
         }
         if(Kind==EffectLook.Liquid){
-            if(this.Liquid.Program==0){ this.Liquid=Make(LiquidFragment); }
+            if(this.Liquid.Program==0){this.Liquid=Make(LiquidFragment);}
             return this.Liquid;
         }
-        if(this.Fog.Program==0){ this.Fog=Make(FogFragment); }
+        if(this.Fog.Program==0){this.Fog=Make(FogFragment);}
         return this.Fog;
     }
     private void DrawFog(Buffers Place,Look Used,in EffectFogPlace Fog,in EffectView View){
@@ -587,7 +587,7 @@ internal sealed class AndroidEffects:PortableEffects {
         GL.GlUniformMatrix4fv(Used.View,1,false,[M.M11,M.M12,M.M13,M.M14,M.M21,M.M22,M.M23,M.M24,M.M31,M.M32,M.M33,M.M34,M.M41,M.M42,M.M43,M.M44],0);
         GL.GlUniform4f(Used.Lens,View.Lens.X,View.Lens.Y,View.Lens.Z,View.Lens.W);
         var Parallel=0f;
-        if(View.IsParallel){ Parallel=1f; }
+        if(View.IsParallel){Parallel=1f;}
         GL.GlUniform4f(Used.TowardLight,View.TowardLight.X,View.TowardLight.Y,View.TowardLight.Z,Parallel);
         GL.GlUniform4f(Used.Sun,View.Sun.X,View.Sun.Y,View.Sun.Z,View.Exposure);
         GL.GlUniform4f(Used.Ambient,View.Ambient.X,View.Ambient.Y,View.Ambient.Z,0f);
@@ -611,7 +611,7 @@ internal sealed class AndroidEffects:PortableEffects {
         }
         if(IsGrown){
             ReleaseBuffers(this.Place.Drawn);
-            for(var Index=0;Index<this.Place.Drawn.Length;Index++){ this.Place.Drawn[Index]=MakeStorage(Sizes.DrawnWordsOf(Index)); }
+            for(var Index=0;Index<this.Place.Drawn.Length;Index++){this.Place.Drawn[Index]=MakeStorage(Sizes.DrawnWordsOf(Index));}
         }
         if(this.HasCompute){
             GL3.GlBindBufferBase(GL31.GlShaderStorageBuffer,DataSlot,this.Place.Data);
@@ -626,7 +626,7 @@ internal sealed class AndroidEffects:PortableEffects {
         ReleaseBuffers(Old!.Data,Old.Cells,Old.Args);
         ReleaseBuffers(Old.Drawn);
         ReleaseBuffers([..Old.Kept.Values]);
-        foreach(var Fog in Old.Fogs.Values){ GL.GlDeleteTextures(1,[Fog.Texture],0); }
+        foreach(var Fog in Old.Fogs.Values){GL.GlDeleteTextures(1,[Fog.Texture],0);}
     }
     public override void UseGiven(ReadOnlySpan<uint>Words){
         this.Upload(GL31.GlShaderStorageBuffer,this.Given,Words);
@@ -674,7 +674,7 @@ internal sealed class AndroidEffects:PortableEffects {
         }
         // 計算機能がないので、頂点の計算で描く物を作る。煙は、奥から並べずに描く。
         this.Place.Count=Work.Born;
-        if(Work.Born==0){ return; }
+        if(Work.Born==0){return;}
         GL.GlActiveTexture(GL.GlTexture0);
         GL.GlBindTexture(GL.GlTexture2d,this.GivenTexture);
         var Height=(Work.Rows.Length+4*GivenWidth-1)/(4*GivenWidth);
@@ -697,7 +697,7 @@ internal sealed class AndroidEffects:PortableEffects {
         GL.GlDisable(GL3.GlRasterizerDiscard);
     }
     private (int Program,int Parameters)MakerOf(EffectDrawing Drawing){
-        if(this.Makers.TryGetValue(Drawing.Draw.Key,out var Known)){ return Known; }
+        if(this.Makers.TryGetValue(Drawing.Draw.Key,out var Known)){return Known;}
         var Program=Link(Drawing.Draw.Name,true,(GL.GlVertexShader,Drawing.VertexText),(GL.GlFragmentShader,EmptyFragment));
         Known=(Program,GL.GlGetUniformLocation(Program,"Params"));
         GL.GlUseProgram(Program);
@@ -717,7 +717,7 @@ internal sealed class AndroidEffects:PortableEffects {
             GL.GlUniform1i(GL.GlGetUniformLocation(this.Combine,"sceneColor"),0);
             GL.GlUniform1i(GL.GlGetUniformLocation(this.Combine,"gathered"),1);
         }
-        if(this.Width==Width&&this.Height==Height&&this.Filter==Filter){ return true; }
+        if(this.Width==Width&&this.Height==Height&&this.Filter==Filter){return true;}
         if(this.GatherTexture!=0){
             GL.GlDeleteTextures(2,[this.GatherTexture,this.ResultTexture],0);
             GL.GlDeleteFramebuffers(2,[this.GatherFramebuffer,this.ResultFramebuffer],0);
@@ -731,7 +731,7 @@ internal sealed class AndroidEffects:PortableEffects {
         this.ResultTexture=MakeTexture(Filter);
         GL.GlTexImage2D(GL.GlTexture2d,0,GL.GlRgba,Width,Height,0,GL.GlRgba,GL.GlUnsignedByte,null);
         this.ResultFramebuffer=MakeFramebuffer(this.ResultTexture);
-        if(!this.CanGather){ this.Report("*","needs a floating-point render target (EXT_color_buffer_half_float)."); }
+        if(!this.CanGather){this.Report("*","needs a floating-point render target (EXT_color_buffer_half_float).");}
         return this.CanGather;
     }
     private static Look LookOf(string Vertex,string Fragment){
@@ -801,14 +801,14 @@ internal sealed class AndroidEffects:PortableEffects {
             GL.GlShaderSource(Shader,Source);
             GL.GlCompileShader(Shader);
             GL.GlGetShaderiv(Shader,GL.GlCompileStatus,Ok,0);
-            if(Ok[0]==0){ throw new InvalidOperationException($"The effect step '{Name}' does not compile. {GL.GlGetShaderInfoLog(Shader)}"); }
+            if(Ok[0]==0){throw new InvalidOperationException($"The effect step '{Name}' does not compile. {GL.GlGetShaderInfoLog(Shader)}");}
             GL.GlAttachShader(Program,Shader);
             GL.GlDeleteShader(Shader);
         }
-        if(Capture){ GL3.GlTransformFeedbackVaryings(Program,["Made0","Made1","Made2"],GL3.GlInterleavedAttribs); }
+        if(Capture){GL3.GlTransformFeedbackVaryings(Program,["Made0","Made1","Made2"],GL3.GlInterleavedAttribs);}
         GL.GlLinkProgram(Program);
         GL.GlGetProgramiv(Program,GL.GlLinkStatus,Ok,0);
-        if(Ok[0]==0){ throw new InvalidOperationException($"The effect step '{Name}' does not link. {GL.GlGetProgramInfoLog(Program)}"); }
+        if(Ok[0]==0){throw new InvalidOperationException($"The effect step '{Name}' does not link. {GL.GlGetProgramInfoLog(Program)}");}
         return Program;
     }
 }

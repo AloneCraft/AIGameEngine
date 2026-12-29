@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 namespace AIGameEngine.Kernels;
 
 /// <summary>視覚効果の C# に出すエラー。どれも、GPU で動かせない理由と、直し方を 1 文で伝える。</summary>
-internal static class KernelDiagnostics {
+internal static class KernelDiagnostics{
     internal static readonly DiagnosticDescriptor UnsupportedCode=Create("KERNEL001","This code cannot run on the GPU",
         "'{0}' cannot run on the GPU; use assignments, if, counted for loops and static methods");
     internal static readonly DiagnosticDescriptor UnsupportedType=Create("KERNEL002","This type cannot be used on the GPU",
@@ -27,23 +27,23 @@ internal static class KernelDiagnostics {
 }
 
 /// <summary>エラーを集める。同じ所の同じエラーは 1 回だけ残す。</summary>
-internal sealed class KernelProblems {
+internal sealed class KernelProblems{
     private readonly HashSet<(string Id,Location Location)>Known=[];
-    internal List<Diagnostic>Items { get; }=[];
+    internal List<Diagnostic>Items{get;}=[];
 
     internal void Report(DiagnosticDescriptor Kind,Location Location,params object[]Arguments){
-        if(this.Known.Add((Kind.Id,Location))){ this.Items.Add(Diagnostic.Create(Kind,Location,Arguments)); }
+        if(this.Known.Add((Kind.Id,Location))){this.Items.Add(Diagnostic.Create(Kind,Location,Arguments));}
     }
     internal void Report(DiagnosticDescriptor Kind,SyntaxNode Node)=>this.Report(Kind,Node.GetLocation(),Shorten(Node.ToString()));
 
     private static string Shorten(string Text){
         const int Longest=60;
         var Line=Text.Split('\n')[0].Trim();
-        if(Line.Length>Longest){ return Line.Substring(0,Longest)+"..."; }
+        if(Line.Length>Longest){return Line.Substring(0,Longest)+"...";}
         return Line;
     }
 }
 
-internal static class SymbolLocationExtensions {
+internal static class SymbolLocationExtensions{
     internal static Location FirstLocation(this ISymbol? Symbol)=>Symbol?.Locations.FirstOrDefault()??Location.None;
 }

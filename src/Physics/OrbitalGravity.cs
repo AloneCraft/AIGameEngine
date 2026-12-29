@@ -4,15 +4,15 @@ using AIGameEngine.World;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public enum OrbitalStepStatus : byte { Success,InvalidInput,CoincidentBodies,OutOfRange,InsufficientPrecision,OutsideRetainedInterval }
+public enum OrbitalStepStatus:byte{Success,InvalidInput,CoincidentBodies,OutOfRange,InsufficientPrecision,OutsideRetainedInterval}
 
-public static partial class Physics<T> where T:unmanaged {
+public static partial class Physics<T> where T:unmanaged{
     /// <summary>同じ慣性系に属する天体。重力パラメーターは GM、運動量は GM × 速度。</summary>
     public readonly record struct OrbitalBody(ulong Id,T GravityParameter,Space<T>.Position Position,LinearMomentum ScaledMomentum);
 
     /// <summary>相互重力を kick–drift–kick で1回進める。天体 ID は昇順。距離・時間・重力パラメーターは一貫した単位を使う。</summary>
     public static OrbitalStepStatus StepOrbitalGravity<TMath>(Span<OrbitalBody> Bodies,T Seconds,Span<OrbitalBody> Scratch)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         if(!TMath.IsFinite(Seconds)||TMath.Compare(Seconds,TMath.Zero)==0||Scratch.Length<Bodies.Length
             ||Bodies.Overlaps(Scratch)||!ValidOrbitalBodies<TMath>(Bodies)){return OrbitalStepStatus.InvalidInput;}
         if(!TMath.TryAdd(TMath.One,TMath.One,out var Two)||!TMath.TryDivide(Seconds,Two,out var Half)){
@@ -31,7 +31,7 @@ public static partial class Physics<T> where T:unmanaged {
                 ||!TryAdvanceOrbitAxis<TMath>(Body.Position.F,Velocity.F,Seconds,out var F)){
                 return OrbitalStepStatus.OutOfRange;
             }
-            Body=Body with {Position=new(R,U,F)};
+            Body=Body with{Position=new(R,U,F)};
         }
         Status=KickOrbitalBodies<TMath>(Scratch,Half);
         if(Status==OrbitalStepStatus.Success){Scratch.CopyTo(Bodies);}
@@ -39,7 +39,7 @@ public static partial class Physics<T> where T:unmanaged {
     }
 
     public static bool TryGetOrbitalVelocity<TMath>(in OrbitalBody Body,out Space<T>.Vector3 Velocity)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Velocity=default;
         if(!TMath.IsFinite(Body.GravityParameter)||TMath.Compare(Body.GravityParameter,TMath.Zero)<=0){return false;}
         var P=Body.ScaledMomentum.Primary;
@@ -52,15 +52,15 @@ public static partial class Physics<T> where T:unmanaged {
     }
 
     internal static bool TryApplyOrbitalMomentum<TMath>(in OrbitalBody Body,in Space<T>.Vector3 Impulse,out OrbitalBody Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         if(!TryAccumulate<TMath>(Body.ScaledMomentum,Impulse,out var Momentum)){return false;}
-        Result=Body with {ScaledMomentum=Momentum};
+        Result=Body with{ScaledMomentum=Momentum};
         return true;
     }
 
     public static OrbitalStepStatus GetOrbitalAcceleration<TMath>(ReadOnlySpan<OrbitalBody> Bodies,int Index,out Space<T>.Vector3 Acceleration)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Acceleration=default;
         if((uint)Index>=(uint)Bodies.Length||!ValidOrbitalBodies<TMath>(Bodies)){return OrbitalStepStatus.InvalidInput;}
         LinearMomentum Sum=default;
@@ -80,7 +80,7 @@ public static partial class Physics<T> where T:unmanaged {
     }
 
     private static OrbitalStepStatus KickOrbitalBodies<TMath>(Span<OrbitalBody> Bodies,T Half)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         for(int I=0;I<Bodies.Length;I++){
             for(int J=I+1;J<Bodies.Length;J++){
                 ref var First=ref Bodies[I];
@@ -101,15 +101,15 @@ public static partial class Physics<T> where T:unmanaged {
                     return OrbitalStepStatus.OutOfRange;
                 }
                 if(OrbitalVectorIsZero<TMath>(Impulse)){return OrbitalStepStatus.InsufficientPrecision;}
-                First=First with {ScaledMomentum=FirstMomentum};
-                Second=Second with {ScaledMomentum=SecondMomentum};
+                First=First with{ScaledMomentum=FirstMomentum};
+                Second=Second with{ScaledMomentum=SecondMomentum};
             }
         }
         return OrbitalStepStatus.Success;
     }
 
     private static OrbitalStepStatus GetOrbitalSeparation<TMath>(in OrbitalBody First,in OrbitalBody Second,out T Distance,
-        out Space<T>.Vector3 Direction) where TMath:struct,IScalarMath<T> {
+        out Space<T>.Vector3 Direction) where TMath:struct,IScalarMath<T>{
         Distance=default;
         Direction=default;
         if(!Space<T>.TryRelativeTo<TMath>(Second.Position,First.Position,out var Delta)
@@ -117,7 +117,7 @@ public static partial class Physics<T> where T:unmanaged {
         return TMath.Compare(Distance,TMath.Zero)==0?OrbitalStepStatus.CoincidentBodies:OrbitalStepStatus.Success;
     }
 
-    private static bool ValidOrbitalBodies<TMath>(ReadOnlySpan<OrbitalBody> Bodies) where TMath:struct,IScalarMath<T> {
+    private static bool ValidOrbitalBodies<TMath>(ReadOnlySpan<OrbitalBody> Bodies) where TMath:struct,IScalarMath<T>{
         ulong Previous=0;
         foreach(ref readonly var Body in Bodies){
             if(Body.Id<=Previous||!TMath.IsFinite(Body.GravityParameter)||TMath.Compare(Body.GravityParameter,TMath.Zero)<=0
@@ -135,7 +135,7 @@ public static partial class Physics<T> where T:unmanaged {
         TMath.Compare(V.R,TMath.Zero)==0&&TMath.Compare(V.U,TMath.Zero)==0&&TMath.Compare(V.F,TMath.Zero)==0;
 
     private static bool TryScaleOrbitalVector<TMath>(in Space<T>.Vector3 V,T Scale,out Space<T>.Vector3 Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         if(!TMath.TryMultiply(V.R,Scale,out var R)||!TMath.TryMultiply(V.U,Scale,out var U)
             ||!TMath.TryMultiply(V.F,Scale,out var F)){return false;}
@@ -143,12 +143,12 @@ public static partial class Physics<T> where T:unmanaged {
         return true;
     }
 
-    private static bool TryAdvanceOrbitAxis<TMath>(T Position,T Velocity,T Seconds,out T Next) where TMath:struct,IScalarMath<T> {
+    private static bool TryAdvanceOrbitAxis<TMath>(T Position,T Velocity,T Seconds,out T Next) where TMath:struct,IScalarMath<T>{
         Next=default;
         return TMath.TryMultiply(Velocity,Seconds,out var Drift)&&TMath.TryAdd(Position,Drift,out Next);
     }
 
-    private static bool TryOrbitalVelocityAxis<TMath>(T Primary,T Residual,T Parameter,out T Velocity) where TMath:struct,IScalarMath<T> {
+    private static bool TryOrbitalVelocityAxis<TMath>(T Primary,T Residual,T Parameter,out T Velocity) where TMath:struct,IScalarMath<T>{
         Velocity=default;
         if(!TMath.TryDivide(Primary,Parameter,out var Value)){return false;}
         if(TMath.Compare(Residual,TMath.Zero)==0){Velocity=Value;return true;}
@@ -156,7 +156,7 @@ public static partial class Physics<T> where T:unmanaged {
     }
 }
 
-public static class OrbitalReferenceFrames {
+public static class OrbitalReferenceFrames{
     /// <summary>天体の並進状態を、親慣性系を共有する参照枠の次回コミットに入れる。回転はこの枠の子で設定する。</summary>
     public static OrbitalStepStatus Enqueue(ReferenceFrameGraph Graph,ReferenceFrameId Frame,ReferenceFrameId InertialParent,
         ReadOnlySpan<Physics<LogicalScalar>.OrbitalBody> Bodies,int Index,LogicalScalar MetresPerUnit){
@@ -172,7 +172,7 @@ public static class OrbitalReferenceFrames {
             var Position=new Logical.Vector3(Body.Position.R,Body.Position.U,Body.Position.F)*MetresPerUnit;
             var Linear=new Logical.Vector3(Velocity.R,Velocity.U,Velocity.F)*MetresPerUnit;
             var Gravity=new Logical.Vector3(Acceleration.R,Acceleration.U,Acceleration.F)*MetresPerUnit;
-            Graph.SetPose(Frame,Graph.Current.GetPose(Frame) with {Position=Position},new(Linear,default),new(Gravity,default));
+            Graph.SetPose(Frame,Graph.Current.GetPose(Frame) with{Position=Position},new(Linear,default),new(Gravity,default));
         }catch(OverflowException){return OrbitalStepStatus.OutOfRange;}
         return OrbitalStepStatus.Success;
     }

@@ -3,13 +3,13 @@ namespace AIGameEngine.Ui;
 /// 見た目ファイル 1 つの編集。間違いが増える変更は受け付けず、理由と場所を返す。
 /// 書くのは自分のファイルだけで、土台（<c>base</c>）は変えない。土台から来た値を直すと、自分のファイルに同じ鍵が足される。
 /// </summary>
-public sealed class UiLookEditor {
+public sealed class UiLookEditor{
     private readonly Func<string,ReadOnlyMemory<byte>?>ReadBase;
     public UiLookEditor(UiTextDocument Document,Func<string,ReadOnlyMemory<byte>?>ReadBase){
         this.Document=Document;
         this.ReadBase=ReadBase;
     }
-    public UiTextDocument Document { get; }
+    public UiTextDocument Document{get;}
     /// <summary>今の中身の見た目。読めなければ <see langword="null"/>。</summary>
     public UiLook?Look()=>UiLook.Read(this.Document.Current,this.Document.File,this.ReadBase,new UiProblems());
     /// <returns>受け付けたら空。断ったら、その変更で増える間違い。中身は変わらない。</returns>
@@ -23,7 +23,7 @@ public sealed class UiLookEditor {
         Change(Copy);
         var Before=this.Errors(this.Document.Current).Select(Key).ToHashSet();
         var Added=this.Errors(Copy.Current).Where(Item=>!Before.Contains(Key(Item))).ToArray();
-        if(Added.Length==0){ this.Document.Replace(Copy.Current); }
+        if(Added.Length==0){this.Document.Replace(Copy.Current);}
         return Added;
     }
     private IEnumerable<UiProblem>Errors(byte[]Utf8){

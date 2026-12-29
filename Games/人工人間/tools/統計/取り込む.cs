@@ -59,7 +59,7 @@ if(File.Exists(帳)){
     }
 }
 
-using var 網=new HttpClient{ Timeout=TimeSpan.FromMinutes(5) };
+using var 網=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};
 網.DefaultRequestHeaders.UserAgent.ParseAdd("statistics-fetch/1.0");
 using var 枠=new SemaphoreSlim(4);
 var 結果=await Task.WhenAll(一覧.Select(取る));
@@ -68,13 +68,13 @@ if(違い.Length>0){
     Console.Error.WriteLine("控えと中身が違う: "+string.Join("、",違い));
     return 1;
 }
-await Parallel.ForEachAsync(一覧,new ParallelOptions{ MaxDegreeOfParallelism=4 },(表,_)=>{
+await Parallel.ForEachAsync(一覧,new ParallelOptions{MaxDegreeOfParallelism=4},(表,_)=>{
     書き出す(表);
     return ValueTask.CompletedTask;
 });
 
 using(var 出=new MemoryStream()){
-    using(var 書=new Utf8JsonWriter(出,new JsonWriterOptions{ Indented=true,Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping })){
+    using(var 書=new Utf8JsonWriter(出,new JsonWriterOptions{Indented=true,Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping})){
         書.WriteStartObject();
         foreach(var (表,(大きさ,控え)) in 一覧.Zip(結果)){
             書.WriteStartObject(表.名);
@@ -131,7 +131,7 @@ void 書き出す(統計表 表){
         return;
     }
     if(表.形>=2){
-        var 文字=表.形 switch{ 2=>市の生命表(置き場(表)),3=>全国の生命表(置き場(表)),_=>市の出生率(置き場(表)) };
+        var 文字=表.形 switch{2=>市の生命表(置き場(表)),3=>全国の生命表(置き場(表)),_=>市の出生率(置き場(表))};
         var 所=Path.Combine(根,表.名+".csv");
         File.WriteAllText(所,文字);
         Console.WriteLine($"{表.名}: {文字.Count(static 字=>字=='\n')-1} 行");
@@ -140,10 +140,10 @@ void 書き出す(統計表 表){
     List<string[]>見出し=[];
     List<string[]>市=[];
     foreach(var 行 in 表.形==0?表計算の行(置き場(表)):文字の行(置き場(表))){
-        if(市.Count==0&&見出し.Count<16){ 見出し.Add(行); }
-        if(行.Any(一宮市か)){ 市.Add(行); }
+        if(市.Count==0&&見出し.Count<16){見出し.Add(行);}
+        if(行.Any(一宮市か)){市.Add(行);}
     }
-    if(市.Count==0){ throw new InvalidDataException($"{表.名}: 一宮市の行がない"); }
+    if(市.Count==0){throw new InvalidDataException($"{表.名}: 一宮市の行がない");}
     // 左の見出しの名前が並ぶ行。どの表も「地域名」「地域区分」「市区町村名」のどれかを持つ。
     var 名の行=見出し.First(static 行=>行.Any(static 値=>値 is "地域名" or "地域区分" or "市区町村名"));
     var 印=名の行.ToList();
@@ -168,9 +168,9 @@ int 始め;
     文.AppendJoin(',',左.Select(番=>名の行[番])).Append(',').AppendJoin(',',列.Take(幅)).Append('\n');
     var 数=0;
     foreach(var 行 in 市){
-        if(表.絞り.Any(絞=>行[印.IndexOf(絞.見出し)]!=絞.値)){ continue; }
+        if(表.絞り.Any(絞=>行[印.IndexOf(絞.見出し)]!=絞.値)){continue;}
         // 町ごとの表は、大字・町の段（2 と 3）と、市の合計（1）だけを残す。字・丁目（4）は入れない。
-        if(表.形==1&&行[印.IndexOf("地域階層レベル")]=="4"){ continue; }
+        if(表.形==1&&行[印.IndexOf("地域階層レベル")]=="4"){continue;}
         文.AppendJoin(',',左.Select(番=>行[番])).Append(',');
         文.AppendJoin(',',Enumerable.Range(始め,幅).Select(番=>番<行.Length?数にする(行[番]):"")).Append('\n');
         数++;
@@ -188,16 +188,16 @@ static string 市の生命表(string 所){
     var 性="";
     foreach(var 行 in 表計算の行(所,4)){
         var 値=行.Where(static 値=>値.Trim().Length>0).ToArray();
-        if(値.Length==0){ continue; }
-        if(値[0].StartsWith('表')){ 中=値[0]=="表23203"; }
-        if(!中){ continue; }
+        if(値.Length==0){continue;}
+        if(値[0].StartsWith('表')){中=値[0]=="表23203";}
+        if(!中){continue;}
         if(値[0] is "男" or "女"){
             性=値[0];
         }else if(性.Length>0&&値.Length==7){
             文.Append(性).Append(',').Append(string.Concat(値[0].Where(static 字=>!char.IsWhiteSpace(字)))).Append(',').Append(値[1]).Append(',').Append(値[6]).Append('\n');
         }
     }
-    if(文.ToString().Count(static 字=>字=='\n')!=43){ throw new InvalidDataException("一宮市の生命表が 21 行 × 男女でない"); }
+    if(文.ToString().Count(static 字=>字=='\n')!=43){throw new InvalidDataException("一宮市の生命表が 21 行 × 男女でない");}
     return 文.ToString();
 }
 
@@ -209,13 +209,13 @@ static string 全国の生命表(string 所){
     foreach(var 行 in 表計算の行(所)){
         var 値=行.Where(static 値=>値.Trim().Length>0).ToArray();
         始まった|=値.Length>1&&値[1]=="年";
-        if(!始まった){ continue; }
+        if(!始まった){continue;}
         値=[..値.Where(static 値=>値!="年")];
-        if(値.Length<5||!int.TryParse(値[0],out var 齢)||齢!=次){ continue; }
+        if(値.Length<5||!int.TryParse(値[0],out var 齢)||齢!=次){continue;}
         文.Append(齢).Append(',').Append(値[4]).Append('\n');
         次++;
     }
-    if(次<100){ throw new InvalidDataException($"全国の生命表が {次} 歳までしか読めない"); }
+    if(次<100){throw new InvalidDataException($"全国の生命表が {次} 歳までしか読めない");}
     return 文.ToString();
 }
 
@@ -231,7 +231,7 @@ static bool 捨てる見出し(string 名)=>名 is "地域識別コード" or "�
 
 // 「-」は 0 人。それ以外の数でない印は、そのまま残して読む側で止める。
 static string 数にする(string 値){
-    if(値=="-"){ return "0"; }
+    if(値=="-"){return "0";}
     return 値.Replace(",","");
 }
 
@@ -259,12 +259,12 @@ static IEnumerable<string[]>文字の行(string 所){
 static IEnumerable<string[]>表計算の行(string 所,int 何枚目=0){
     using var 箱=ZipFile.OpenRead(所);
     List<string>共有=[];
-    if(箱.GetEntry("xl/sharedStrings.xml") is { } 共有の口){
+    if(箱.GetEntry("xl/sharedStrings.xml") is {} 共有の口){
         using var 読=XmlReader.Create(共有の口.Open());
         StringBuilder 今=new();
         while(読.Read()){
             // 読みがな（rPh）は、値に含めない。
-            while(読.NodeType==XmlNodeType.Element&&読.LocalName=="rPh"){ 読.Skip(); }
+            while(読.NodeType==XmlNodeType.Element&&読.LocalName=="rPh"){読.Skip();}
             if(読.NodeType==XmlNodeType.Element&&読.LocalName=="si"){
                 今.Clear();
             }else if(読.NodeType==XmlNodeType.Text||読.NodeType==XmlNodeType.SignificantWhitespace){
@@ -291,7 +291,7 @@ static IEnumerable<string[]>表計算の行(string 所,int 何枚目=0){
                 値の中=!本.IsEmptyElement;
             }
         }else if(値の中&&本.NodeType is XmlNodeType.Text or XmlNodeType.SignificantWhitespace){
-            while(行.Count<=位){ 行.Add(""); }
+            while(行.Count<=位){行.Add("");}
             if(種=="s"){
                 行[位]=共有[int.Parse(本.Value)];
             }else{
@@ -310,7 +310,7 @@ static IEnumerable<string[]>表計算の行(string 所,int 何枚目=0){
 static int 列の位置(string 番地){
     var 位=0;
     foreach(var 字 in 番地){
-        if(字 is <'A' or >'Z'){ break; }
+        if(字 is <'A' or >'Z'){break;}
         位=位*26+字-'A'+1;
     }
     return 位-1;

@@ -9,7 +9,7 @@ namespace AIGameEngine.Recipes;
 /// ゲームのビルドの前に 1 回だけ計算し、結果を <c>Assets/Baked</c> に <c>.glb</c> で残す。遊ぶ人の PC では計算しない。
 /// <c>public</c> なフィールドが設定になる。乱数は渡された物だけを使う。時刻や、共有した値を混ぜると、同じ種から同じ形にならない。
 /// </summary>
-public interface IShapeRecipe {
+public interface IShapeRecipe{
     void Make(ProceduralShape Shape,ref EffectRandom Random);
 }
 
@@ -17,7 +17,7 @@ public interface IShapeRecipe {
 /// 形の点を動かす計算。布や、崩れる物など、重くて遊びの中で計算したくない動きに使う。
 /// 結果は <c>.cgemotion</c> に残り、<see cref="ShapeMotion"/> が再生する。遊ぶ人の操作では、動きが変わらない。
 /// </summary>
-public interface IMotionRecipe {
+public interface IMotionRecipe{
     /// <summary>始めの形を作る。</summary>
     void Start(ProceduralShape Shape,ref EffectRandom Random);
     /// <summary>点を 1 刻み進める。</summary>
@@ -36,7 +36,7 @@ public readonly record struct RecipePixel(Vector3 Color,float Opacity,Vector3 Gl
 /// 動く絵を描く計算。煙や爆発など、重い計算の見た目だけを残したいときに使う。
 /// 結果は、コマを並べた <c>.png</c> になり、<c>Sprite</c> と <c>SurfaceMaterial</c> で再生する。
 /// </summary>
-public interface IPictureRecipe {
+public interface IPictureRecipe{
     void Start(ref EffectRandom Random);
     /// <summary>1 刻み進める。</summary>
     void Step(float Time,float Step,ref EffectRandom Random);

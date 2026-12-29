@@ -9,7 +9,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// ADR-0033の全面移行に伴い、属性ベースだった旧SYSGEN001〜020は破棄し、構造的推論ベースの
 /// 新しい規則へ全面的に振り直した。
 /// </summary>
-internal static class GameSystemDiagnostics {
+internal static class GameSystemDiagnostics{
     private const string Category="AIGameEngine.Entities.CodeGen";
 
     internal static readonly DiagnosticDescriptor SystemMustBeStruct=new(
@@ -121,7 +121,6 @@ internal static class GameSystemDiagnostics {
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
 
-
     internal static readonly DiagnosticDescriptor ShutdownMethodMustReturnVoid=new(
         id:"SYSGEN028",
         title:"Shutdown method must return void",
@@ -207,8 +206,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
-
 
     internal static readonly DiagnosticDescriptor AmbiguousScheduledAccessConflict=new(
         id:"SYSGEN032",
@@ -348,7 +345,7 @@ internal static class GameSystemDiagnostics {
             Context.ReportDiagnostic(Diagnostic);
         }
         foreach(var Method in Result.Methods){
-            if(Method.SerialNotice is { }Notice){ Context.ReportDiagnostic(Notice); }
+            if(Method.SerialNotice is {}Notice){Context.ReportDiagnostic(Notice);}
         }
     }
 }

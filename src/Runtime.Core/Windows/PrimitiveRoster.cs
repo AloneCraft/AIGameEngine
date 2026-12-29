@@ -3,7 +3,7 @@ using AIGameEngine.Geometry;
 using AIGameEngine.Rendering;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>アセット作成時のL5プリミティブの種類から、L4のメッシュ／マテリアル／オブジェクト送信データを構築する。</summary>
-public static class PrimitiveRoster {
+public static class PrimitiveRoster{
     private static readonly Vector4 DefaultBaseColorFactor=new(0.6f,0.6f,0.6f,1f);
     /// <summary>
     /// 同じPrimitiveTypeは1つの共有StageMeshCreateInfoにまとめる（.glbのインポート経路がMeshとObjectを分離するのと同様）。
@@ -23,14 +23,14 @@ public static class PrimitiveRoster {
         for(var Index=0;Index<DistinctTypes.Count;Index++){
             var Mesh=ToStageMesh(CreateProceduralMesh(DistinctTypes[Index]));
             // M0110：プリミティブはビルドではなくここで生成するため、距離場もここで（プロセスごとに一度）作る。
-            Meshes[Index]=Mesh with { DistanceField=MeshDistanceFieldBuilder.BuildFixed(Mesh.Positions,Mesh.Indices,AIGameEngine.Execution.WorkerThreads.Count) };
+            Meshes[Index]=Mesh with{DistanceField=MeshDistanceFieldBuilder.BuildFixed(Mesh.Positions,Mesh.Indices,AIGameEngine.Execution.WorkerThreads.Count)};
         }
         StageMaterialCreateInfo[]Materials=[
-            new StageMaterialCreateInfo { BaseColorFactor=DefaultBaseColorFactor,RoughnessFactor=1f,MetallicFactor=0f },
+            new StageMaterialCreateInfo{BaseColorFactor=DefaultBaseColorFactor,RoughnessFactor=1f,MetallicFactor=0f},
         ];
         var Objects=new StageObjectCreateInfo[Types.Count];
         for(var Index=0;Index<Types.Count;Index++){
-            Objects[Index]=new StageObjectCreateInfo {
+            Objects[Index]=new StageObjectCreateInfo{
                 MeshIndex=MeshIndexOffset+MeshIndexByType[Types[Index]],
                 MaterialIndex=MaterialIndexOffset,
             };
@@ -41,7 +41,7 @@ public static class PrimitiveRoster {
     /// 形状ごとの単位寸法（Transform.Scale=(1,1,1)でおよそ1単位に収まる）。UnityのGameObject.CreatePrimitive既定値に従う（例：Cylinder／Cone
     /// ／Capsuleの高さは2、半径は0.5f）。
     /// </summary>
-    internal static ProceduralMeshData CreateProceduralMesh(PrimitiveType Type)=>Type switch {
+    internal static ProceduralMeshData CreateProceduralMesh(PrimitiveType Type)=>Type switch{
         PrimitiveType.Plane=>ProceduralMeshFactory.CreatePlane(1f,1f),
         PrimitiveType.Box=>ProceduralMeshFactory.CreateBox(Vector3.One),
         PrimitiveType.Sphere=>ProceduralMeshFactory.CreateSphere(0.5f),
@@ -54,6 +54,6 @@ public static class PrimitiveRoster {
     };
     private static StageMeshCreateInfo ToStageMesh(ProceduralMeshData Mesh){
         var Tangents=StageMeshGeometry.TangentsFor(Mesh.Positions,Mesh.Normals,Mesh.Uvs,Mesh.Indices);
-        return new StageMeshCreateInfo { Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents,Uvs=Mesh.Uvs,Indices=Mesh.Indices };
+        return new StageMeshCreateInfo{Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents,Uvs=Mesh.Uvs,Indices=Mesh.Indices};
     }
 }

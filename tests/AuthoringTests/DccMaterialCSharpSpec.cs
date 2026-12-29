@@ -3,7 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccMaterialCSharpSpec {
+public sealed class DccMaterialCSharpSpec{
     private static DccMaterialRecipe CreateAgedWoodDoorMaterial(Vector3 WoodColor,float MossOpacity=0.5f){
         return new DccMaterialRecipe{
             Name="AgedCedarDoor",

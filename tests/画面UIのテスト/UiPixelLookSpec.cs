@@ -50,7 +50,7 @@ public class UiPixelLookSpec{
             Assert.Equal(39f,Set[2]-Set[1],2);
             Assert.NotEqual(39f,Usual[1]-Usual[0],2);
         }
-        foreach(var Wrong in new[]{"0","-1","\"広い\"","{\"random\":[10,13],\"every\":1}"}){ Assert.True(Read($$$"""{"text":{"lineHeight":{{{Wrong}}}}}""").HasErrors,Wrong); }
+        foreach(var Wrong in new[]{"0","-1","\"広い\"","{\"random\":[10,13],\"every\":1}"}){Assert.True(Read($$$"""{"text":{"lineHeight":{{{Wrong}}}}}""").HasErrors,Wrong);}
     }
 
     [Fact,Trait("Category","Unit")]
@@ -86,7 +86,7 @@ public class UiPixelLookSpec{
             Assert.Equal(new Vector2(26f,25f),Lay(Words("一二","""{"text":{"size":10,"padding":[3,5]}}""")).Row("文")!.Size);
             Assert.Equal(new Vector2(28f,23f),Lay(Words("一二","""{"text":{"size":10,"padding":4}}""")).Row("文")!.Size);
         }
-        foreach(var Wrong in new[]{"[1,2,3]","[1,2,3,4,5]","[]","[1,2,3,-4]"}){ Assert.True(Read($$$"""{"text":{"padding":{{{Wrong}}}}}""").HasErrors,Wrong); }
+        foreach(var Wrong in new[]{"[1,2,3]","[1,2,3,4,5]","[]","[1,2,3,-4]"}){Assert.True(Read($$$"""{"text":{"padding":{{{Wrong}}}}}""").HasErrors,Wrong);}
     }
 
     [Fact,Trait("Category","Unit")]

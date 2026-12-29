@@ -9,7 +9,7 @@ namespace AIGameEngine.Compiler;
 /// 2 つの版の違いが、メソッドの中身だけで表せるかを調べる。型、メソッド、値の置き場の数と並びが 1 つでも変わったら、全体を作り直す。
 /// 変わっていない所の意味や、実行中に調べた型の一覧も変わりうるためである。
 /// </summary>
-internal sealed class MethodEdits {
+internal sealed class MethodEdits{
     private readonly CSharpCompilation Old,New;
     private readonly Func<SyntaxTree,bool> Written;
     private readonly CancellationToken Token;
@@ -77,7 +77,7 @@ internal sealed class MethodEdits {
             case (ExtensionBlockDeclarationSyntax or GlobalStatementSyntax,_):
                 return SyntaxFactory.AreEquivalent(Before,After)&&!this.Shifted(Before,After);
             // 元になる型へ渡す式は、コンパイラーが作るコンストラクターに入る。
-            case (TypeDeclarationSyntax {BaseList:{ } Left},TypeDeclarationSyntax {BaseList:{ } Right})when Right.Types.Any(static Item=>Item is PrimaryConstructorBaseTypeSyntax)&&this.Shifted(Left,Right):
+            case (TypeDeclarationSyntax{BaseList:{} Left},TypeDeclarationSyntax{BaseList:{} Right})when Right.Types.Any(static Item=>Item is PrimaryConstructorBaseTypeSyntax)&&this.Shifted(Left,Right):
                 return false;
             case (TypeDeclarationSyntax Left,TypeDeclarationSyntax Right):
                 return SyntaxFactory.AreEquivalent(Left.WithMembers(default),Right.WithMembers(default))&&this.Members(Left.Members,Right.Members);
@@ -96,11 +96,11 @@ internal sealed class MethodEdits {
         static ArrowExpressionClauseSyntax? Arrow(SyntaxNode Of)=>Of switch{PropertyDeclarationSyntax Item=>Item.ExpressionBody,IndexerDeclarationSyntax Item=>Item.ExpressionBody,_=>null};
         static SyntaxNode Bare(BasePropertyDeclarationSyntax Of){
             BasePropertyDeclarationSyntax Made=Of switch{PropertyDeclarationSyntax Item=>Item.WithExpressionBody(null),IndexerDeclarationSyntax Item=>Item.WithExpressionBody(null),_=>Of};
-            if(Made.AccessorList is not { } List){return Made;}
+            if(Made.AccessorList is not {} List){return Made;}
             return Made.WithAccessorList(List.WithAccessors(SyntaxFactory.List(List.Accessors.Select(Item=>Item.WithBody(null).WithExpressionBody(null).WithSemicolonToken(default)))));
         }
         if(!SyntaxFactory.AreEquivalent(Bare(Before),Bare(After))){return false;}
-        if(After is PropertyDeclarationSyntax {Initializer:not null}&&!this.Initializer(Before,After,Before,After)){return false;}
+        if(After is PropertyDeclarationSyntax{Initializer:not null}&&!this.Initializer(Before,After,Before,After)){return false;}
         var (Left,Right)=(Arrow(Before),Arrow(After));
         if(Left==null!=(Right==null)){return false;}
         if(Left!=null&&!this.Body(Left,Right!)){return false;}
@@ -115,7 +115,7 @@ internal sealed class MethodEdits {
 
     private bool Body(SyntaxNode Before,SyntaxNode After){
         if(Before.IsEquivalentTo(After)&&!this.Moved(Before,After)){return true;}
-        if(this.Symbol(this.Old,Before) is not { } Was||this.Symbol(this.New,After) is not { } Now){return false;}
+        if(this.Symbol(this.Old,Before) is not {} Was||this.Symbol(this.New,After) is not {} Now){return false;}
         // 分けて書いたメソッドは、宣言と中身のどちらを変えたかを区別しない。中身がないものは、比べるだけにする。
         if(Now.IsExtern||Now.IsAbstract){return SyntaxFactory.AreEquivalent(Before,After);}
         if(Now.IsPartialDefinition||Now.PartialDefinitionPart!=null){return SyntaxFactory.AreEquivalent(Before,After)&&!this.Shifted(Before,After);}
@@ -134,7 +134,7 @@ internal sealed class MethodEdits {
     /// <summary>中身が同じ初期値の行がずれたなら、作り直すコンストラクターを覚える。</summary>
     private bool Initializer(SyntaxNode Before,SyntaxNode After,SyntaxNode Old,SyntaxNode New){
         if(!this.Shifted(Before,After)){return true;}
-        if(this.Old.GetSemanticModel(Old.SyntaxTree).GetDeclaredSymbol(Old,this.Token) is not { } Was||this.New.GetSemanticModel(New.SyntaxTree).GetDeclaredSymbol(New,this.Token) is not { } Now){return false;}
+        if(this.Old.GetSemanticModel(Old.SyntaxTree).GetDeclaredSymbol(Old,this.Token) is not {} Was||this.New.GetSemanticModel(New.SyntaxTree).GetDeclaredSymbol(New,this.Token) is not {} Now){return false;}
         this.Initialized.Add((Was.ContainingType,Now.ContainingType,Now.IsStatic));
         return true;
     }

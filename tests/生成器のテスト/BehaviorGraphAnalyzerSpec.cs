@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>C# で書いた Behavior Graph を System のコードにするか。決めた書き方から外れたら、場所と理由を付けて断るか。</summary>
-public sealed class BehaviorGraphAnalyzerSpec {
+public sealed class BehaviorGraphAnalyzerSpec{
     private const string Shared="""
         using System;
         using AIGameEngine.Entities;
@@ -42,7 +42,7 @@ public sealed class BehaviorGraphAnalyzerSpec {
         // 毎ティック動くコードで、辞書を引かず、Func を呼ばず、集まりを作らない。
         var Flow=Made[..Made.IndexOf("struct GeneratedSystemSet",StringComparison.Ordinal)];
         Assert.Contains("struct G",Flow,StringComparison.Ordinal);
-        foreach(var Word in (string[])["Dictionary<","Func<","Action<","Invoke(","System.Collections","System.Linq"]){ Assert.DoesNotContain(Word,Flow,StringComparison.Ordinal); }
+        foreach(var Word in (string[])["Dictionary<","Func<","Action<","Invoke(","System.Collections","System.Linq"]){Assert.DoesNotContain(Word,Flow,StringComparison.Ordinal);}
     }
 
     /// <summary>断る書き方。番号、理由に入る言葉、赤線の場所を確かめる。</summary>
@@ -203,7 +203,7 @@ public sealed class BehaviorGraphAnalyzerSpec {
         var Complete=Compilation.AddSyntaxTrees(Result.GeneratedTrees);
         // 渡したソースと、グラフから生成したコードに、C# の間違いが無い。
         Assert.Empty(Errors(Compilation.SyntaxTrees[0]));
-        foreach(var Tree in Result.GeneratedTrees.Where(static Tree=>Path.GetFileName(Tree.FilePath).StartsWith("BehaviorGraph.",StringComparison.Ordinal))){ Assert.Empty(Errors(Tree)); }
+        foreach(var Tree in Result.GeneratedTrees.Where(static Tree=>Path.GetFileName(Tree.FilePath).StartsWith("BehaviorGraph.",StringComparison.Ordinal))){Assert.Empty(Errors(Tree));}
         Made=string.Join("\n",Result.GeneratedTrees.Where(static Tree=>Path.GetFileName(Tree.FilePath) is var Name&&(Name.StartsWith("BehaviorGraph.",StringComparison.Ordinal)||Name=="GameSystem.Loop.g.cs")).OrderBy(static Tree=>Path.GetFileName(Tree.FilePath),StringComparer.Ordinal));
         return [..Result.Diagnostics.Where(static Diagnostic=>Diagnostic.Severity>=DiagnosticSeverity.Warning).OrderBy(static Diagnostic=>Diagnostic.Location.SourceSpan.Start)];
         IEnumerable<Diagnostic>Errors(SyntaxTree Tree)=>Complete.GetSemanticModel(Tree).GetDiagnostics().Where(static Diagnostic=>Diagnostic.Severity==DiagnosticSeverity.Error);

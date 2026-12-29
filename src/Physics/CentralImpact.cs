@@ -2,7 +2,7 @@ using AIGameEngine.Numerics;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public static partial class Physics<T> where T:unmanaged {
+public static partial class Physics<T> where T:unmanaged{
     /// <summary>運動量の各成分を主値と残差の和で保持する。</summary>
     public readonly record struct LinearMomentum(Space<T>.Vector3 Primary,Space<T>.Vector3 Residual);
 
@@ -15,7 +15,7 @@ public static partial class Physics<T> where T:unmanaged {
     public static bool TrySolveCentralImpact<TMath>(
         T FirstMass,T SecondMass,T ClosingSpeed,T Restitution,in Space<T>.Vector3 Normal,
         in LinearMomentum First,in LinearMomentum Second,out CentralImpact Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         var Zero=TMath.Zero;
         var One=TMath.One;
@@ -48,7 +48,7 @@ public static partial class Physics<T> where T:unmanaged {
     }
 
     private static bool TryAccumulate<TMath>(in LinearMomentum Momentum,in Space<T>.Vector3 Impulse,out LinearMomentum Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         if(!TryAccumulateAxis<TMath>(Momentum.Primary.R,Momentum.Residual.R,Impulse.R,out var R,out var RemainderR)
             ||!TryAccumulateAxis<TMath>(Momentum.Primary.U,Momentum.Residual.U,Impulse.U,out var U,out var RemainderU)
@@ -60,7 +60,7 @@ public static partial class Physics<T> where T:unmanaged {
     }
 
     private static bool TryAccumulateAxis<TMath>(T Primary,T Residual,T Impulse,out T Sum,out T Remainder)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Sum=default;
         Remainder=default;
         return TrySumWithError<TMath>(Primary,Impulse,out var Rounded,out var Error)
@@ -70,7 +70,7 @@ public static partial class Physics<T> where T:unmanaged {
 
     // TwoSum は浮動小数点の加算で失われた項を復元する。範囲内の固定小数点の加算では誤差はゼロ。
     private static bool TrySumWithError<TMath>(T Left,T Right,out T Sum,out T Error)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Error=default;
         return TMath.TryAdd(Left,Right,out Sum)&&TMath.TrySubtract(Sum,Left,out var RightPart)
             &&TMath.TrySubtract(Sum,RightPart,out var LeftPart)

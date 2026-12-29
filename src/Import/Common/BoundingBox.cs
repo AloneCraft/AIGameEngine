@@ -3,7 +3,7 @@ using System.Numerics;
 namespace AIGameEngine.Import;
 
 /// <summary>インポート済みメッシュの軸平行境界ボックス（glTF / FBX 共通）。</summary>
-public readonly record struct BoundingBox(Vector3 Min,Vector3 Max) {
+public readonly record struct BoundingBox(Vector3 Min,Vector3 Max){
     public Vector3 Center=>(this.Min+this.Max)*0.5f;
 
     public Vector3 Size=>this.Max-this.Min;

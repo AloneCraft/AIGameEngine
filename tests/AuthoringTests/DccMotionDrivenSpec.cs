@@ -3,7 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccMotionDrivenSpec {
+public sealed class DccMotionDrivenSpec{
     private static DccPoseClip CreateWalkClip(){
         return new DccPoseClip{
             Name="Walk",

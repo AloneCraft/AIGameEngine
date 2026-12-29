@@ -2,7 +2,7 @@ using AIGameEngine.Rendering;
 using AIGameEngine.Rendering.Backend;
 using AIGameEngine.Rendering.Pipeline;
 namespace AIGameEngine.Graphics.D3D12;
-public sealed unsafe partial class StageRenderer:IStageRenderBackend {
+public sealed unsafe partial class StageRenderer:IStageRenderBackend{
     IStageShaderArtifact IStageDiagnostics.LastKnownGoodShaderArtifact=>this.LastKnownGoodShaderArtifact;
     ulong IStageDiagnostics.CompletedFence=>this.CompletedFence;
     bool IStageDiagnostics.LumenActiveLastFrame=>this.LumenActiveLastFrame;

@@ -2,7 +2,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccMusicMapSpec {
+public sealed class DccMusicMapSpec{
     [Fact,Trait("Category","Unit")]public void MusicClock_ComputesDeterministicBeatsAndNextBarSwitchFromFixedTicks(){
         var Map=new DccMusicMap{
             Title="ForestTheme",

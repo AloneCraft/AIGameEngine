@@ -121,7 +121,7 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
             PlayBegin=(uint)FromFrame,
             LoopCount=(uint)(Loop?XAUDIO2_LOOP_INFINITE:0),
         };
-        try {
+        try{
             AudioDiagnostics.EnsureSuccess(
                 Voice->SubmitSourceBuffer(&XaBuffer,null),
                 "IXAudio2SourceVoice::SubmitSourceBuffer","submitting a track");
@@ -193,7 +193,6 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
             ((IXAudio2SourceVoice*)Voice.VoicePointer)->SetVolume(Volume,(uint)XAUDIO2_COMMIT_NOW),
             "IXAudio2Voice::SetVolume","setting voice volume");
 
-
     /// <summary>送信したすべてのバッファをボイスが再生し終えたか。再生済みならワンショットを破棄できる。</summary>
     public static bool IsFinished(in XAudio2VoiceHandle Voice){
         XAUDIO2_VOICE_STATE State;
@@ -211,7 +210,6 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
             ((IXAudio2SourceVoice*)Voice.VoicePointer)->SetOutputMatrix(null,1,2,Levels,(uint)XAUDIO2_COMMIT_NOW),
             "IXAudio2Voice::SetOutputMatrix","panning a voice");
     }
-
 
     public static void DestroyVoice(in XAudio2VoiceHandle Voice){
         if(Voice.VoicePointer!=0){

@@ -11,7 +11,7 @@ using GL3=Android.Opengl.GLES30;
 
 namespace AIGameEngine.Runtime.Android;
 
-internal sealed partial class GameSurface {
+internal sealed partial class GameSurface{
     private const string TransformNormal="""
         vec3 transformNormal(mat4 pose,vec3 normal){
           vec3 x=pose[0].xyz,y=pose[1].xyz,z=pose[2].xyz;

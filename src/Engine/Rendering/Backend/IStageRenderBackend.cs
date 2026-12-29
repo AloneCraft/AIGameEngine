@@ -5,16 +5,16 @@ using AIGameEngine.Rendering.Pipeline;
 namespace AIGameEngine.Rendering.Backend;
 
 /// <summary>Stage の描画のポート（ADR-0087 §1-3）。L4 が作ったフレーム計画（<see cref="StagePipelinePlan"/>）を実行する。</summary>
-public interface IStageRenderBackend:IStageDiagnostics,IStageResourceStore,IDisposable {
-    RenderScalability Scalability { get; set; }
-    LumenVisualization LumenVisualization { get; set; }
+public interface IStageRenderBackend:IStageDiagnostics,IStageResourceStore,IDisposable{
+    RenderScalability Scalability{get;set;}
+    LumenVisualization LumenVisualization{get;set;}
     /// <summary>true の間は、3D の絵を 1 枚取っておいて敷き、描き直さない。画面の大きさが変われば取り直す。</summary>
-    bool HoldsScene { get; set; }
+    bool HoldsScene{get;set;}
     /// <summary>
     /// 設定すると、毎コマの画素を 1 コマ遅れで渡す。GPU が今のコマを描く間に、CPU は前のコマの画素を渡して次の準備へ進む。
     /// 窓には見せないので、画面の更新を待たない。大きさを変えると、まだ渡していないコマは捨てる。
     /// </summary>
-    FramePixelReader?FrameReader { get; set; }
+    FramePixelReader?FrameReader{get;set;}
     /// <summary>粗く描く指定。<see cref="SetView"/> より前に渡す。</summary>
     void SetPixelLook(PixelLookSettings Settings);
     void SetView(in RenderView View);
@@ -48,9 +48,9 @@ public interface IStageRenderBackend:IStageDiagnostics,IStageResourceStore,IDisp
     void SetEffects(EffectBatch?Batch);
     void Resize(int Width,int Height);
     /// <summary>計画を決める、この描画面の今の状態。</summary>
-    StageFrameInputs FrameInputs { get; }
+    StageFrameInputs FrameInputs{get;}
     /// <summary>光源の計画に要る、描画面の今のビュー。</summary>
-    StageLightPlanInputs LightPlanInputs { get; }
+    StageLightPlanInputs LightPlanInputs{get;}
     /// <summary>
     /// 計画のパスを順に記録して表示する。<paramref name="Lights"/> は計画済みの光源で、実行器は結果を書くだけ。
     /// 検証用の読み戻しは計画のキーで決まる。描画面の大きさが 0 で表示しなかったら false（呼び出し側はフレームを閉じない）。

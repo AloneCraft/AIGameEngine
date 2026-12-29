@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output) {
+public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output){
     private static readonly ReferenceFrameId MovingFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000051");
     private static readonly ReferenceFrameId Child=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000052");
 

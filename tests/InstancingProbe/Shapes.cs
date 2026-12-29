@@ -3,7 +3,7 @@ using AIGameEngine.Rendering;
 using AIGameEngine.Runtime.Windows;
 namespace InstancingProbe;
 /// <summary>試験に使う形。1 辺 1m の箱と、上下 2 つの骨で曲がる柱。</summary>
-internal static class Shapes {
+internal static class Shapes{
     internal static readonly Vector4[]Colors=[new(0.8f,0.15f,0.1f,1f),new(0.1f,0.6f,0.2f,1f),new(0.1f,0.25f,0.8f,1f),new(0.8f,0.7f,0.1f,1f)];
     internal static StageMaterialCreateInfo Material()=>new(){
         BaseColorFactor=Vector4.One,
@@ -18,13 +18,13 @@ internal static class Shapes {
         var Pixels=new byte[Width*Cell*4];
         for(var Index=0;Index<Width*Cell;Index++){
             var Color=Colors[Index%Width/Cell];
-            for(var Channel=0;Channel<4;Channel++){ Pixels[Index*4+Channel]=(byte)MathF.Round(Color[Channel]*255f); }
+            for(var Channel=0;Channel<4;Channel++){Pixels[Index*4+Channel]=(byte)MathF.Round(Color[Channel]*255f);}
         }
         return RenderArtifactCodec.CreateProceduralTexture(Width,Cell,Pixels);
     }
     internal static StageMeshCreateInfo Box(){
         var Mesh=PrimitiveRoster.Build([PrimitiveType.Box],0,0).Meshes[0];
-        return Mesh with { DistanceField=null,Uvs=[.. Mesh.Positions.Select(static _=>new Vector2(0.5f/4f,0.5f))] };
+        return Mesh with{DistanceField=null,Uvs=[.. Mesh.Positions.Select(static _=>new Vector2(0.5f/4f,0.5f))]};
     }
     internal static StageMeshCreateInfo Doll(){
         var Box=Shapes.Box();
@@ -36,7 +36,7 @@ internal static class Shapes {
         List<ushort>Joints=[];
         List<float>Weights=[];
         for(var Part=0;Part<2;Part++){
-            foreach(var Index in Box.Indices){ Indices.Add(Index+(uint)Positions.Count); }
+            foreach(var Index in Box.Indices){Indices.Add(Index+(uint)Positions.Count);}
             for(var Index=0;Index<Box.Positions.Count;Index++){
                 var Position=Box.Positions[Index]*new Vector3(0.8f,1f,0.5f)+new Vector3(0f,Part+0.5f,0f);
                 Positions.Add(Position);
@@ -49,9 +49,9 @@ internal static class Shapes {
             Tangents.AddRange(Box.Tangents);
             Uvs.AddRange(Box.Uvs);
         }
-        return new StageMeshCreateInfo {
+        return new StageMeshCreateInfo{
             Positions=Positions,Normals=Normals,Tangents=Tangents,Uvs=Uvs,Indices=Indices,
-            Skin=new StageSkinCreateInfo { JointCount=2,JointIndices=Joints,Weights=Weights },
+            Skin=new StageSkinCreateInfo{JointCount=2,JointIndices=Joints,Weights=Weights},
         };
     }
     internal static Matrix4x4[]Poses()=>[

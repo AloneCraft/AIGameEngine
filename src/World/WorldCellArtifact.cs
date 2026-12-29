@@ -7,7 +7,7 @@ using AIGameEngine.Numerics;
 
 namespace AIGameEngine.World;
 
-public enum WorldCellArtifactErrorCode {
+public enum WorldCellArtifactErrorCode{
     None,
     InvalidEnvelope,
     InvalidKind,
@@ -19,12 +19,12 @@ public enum WorldCellArtifactErrorCode {
 }
 
 public readonly record struct WorldCellArtifactError(
-    WorldCellArtifactErrorCode Code,string Field,string Message) {
+    WorldCellArtifactErrorCode Code,string Field,string Message){
     public static WorldCellArtifactError None=>new(WorldCellArtifactErrorCode.None,string.Empty,string.Empty);
 }
 
 /// <summary>WorldCellコンテンツアーティファクト内の正規ペイロードをベイクして読み込む。</summary>
-public static class WorldCellArtifactCodec {
+public static class WorldCellArtifactCodec{
     private const uint Magic=0x43574743;
     private const ushort SchemaVersion=2;
     private const int HeaderSize=84;
@@ -32,13 +32,13 @@ public static class WorldCellArtifactCodec {
     public static ContentArtifact Bake(
         WorldCellDefinition Definition,
         ArtifactProvenance Provenance){
-        if(Definition is null){ throw new ArgumentNullException(nameof(Definition)); }
+        if(Definition is null){throw new ArgumentNullException(nameof(Definition));}
         ValidateDefinition(Definition);
         WorldCellId[]Dependencies=Definition.Dependencies
             .OrderBy(static Dependency=>Dependency.ToString(),StringComparer.Ordinal)
             .ToArray();
         for(var Index=1;Index<Dependencies.Length;Index++){
-            if(Dependencies[Index-1]==Dependencies[Index]){ throw new ArgumentException("World cell dependencies must be unique.",nameof(Definition)); }
+            if(Dependencies[Index-1]==Dependencies[Index]){throw new ArgumentException("World cell dependencies must be unique.",nameof(Definition));}
         }
         byte[][]Coordinates=[
             Definition.Bounds.Center.R.ToCanonicalBytes(),Definition.Bounds.Center.U.ToCanonicalBytes(),Definition.Bounds.Center.F.ToCanonicalBytes(),
@@ -128,7 +128,7 @@ public static class WorldCellArtifactCodec {
                 Error=CreateError(WorldCellArtifactErrorCode.InvalidDependency,"payload.dependencies","World cell dependency is invalid.");
                 return false;
             }
-            if(Dependency==Cell||Previous is { }PreviousValue
+            if(Dependency==Cell||Previous is {}PreviousValue
                 &&string.CompareOrdinal(PreviousValue.ToString(),Dependency.ToString())>=0){
                 Error=CreateError(WorldCellArtifactErrorCode.InvalidDependency,"payload.dependencies","World cell dependencies must be unique, canonical, and not self-referential.");
                 return false;
@@ -148,11 +148,11 @@ public static class WorldCellArtifactCodec {
     }
 
     private static void ValidateDefinition(WorldCellDefinition Definition){
-        if(!Definition.Id.IsValid){ throw new ArgumentException("A valid WorldCellId is required.",nameof(Definition)); }
-        if(!Definition.Frame.IsValid){ throw new ArgumentException("A valid ReferenceFrameId is required.",nameof(Definition)); }
-        if(!Definition.Bounds.IsValid){ throw new ArgumentException("World cell half extents must be positive.",nameof(Definition)); }
-        if(!Definition.EntityPayload.IsValid){ throw new ArgumentException("A valid entity payload identity is required.",nameof(Definition)); }
-        if(Definition.LevelOfDetail<0){ throw new ArgumentException("World cell level of detail cannot be negative.",nameof(Definition)); }
+        if(!Definition.Id.IsValid){throw new ArgumentException("A valid WorldCellId is required.",nameof(Definition));}
+        if(!Definition.Frame.IsValid){throw new ArgumentException("A valid ReferenceFrameId is required.",nameof(Definition));}
+        if(!Definition.Bounds.IsValid){throw new ArgumentException("World cell half extents must be positive.",nameof(Definition));}
+        if(!Definition.EntityPayload.IsValid){throw new ArgumentException("A valid entity payload identity is required.",nameof(Definition));}
+        if(Definition.LevelOfDetail<0){throw new ArgumentException("World cell level of detail cannot be negative.",nameof(Definition));}
         if(!Definition.ArtifactClosure.Any(Reference=>Reference.Key==Definition.EntityPayload)){
             throw new ArgumentException("Artifact closure must contain the entity payload.",nameof(Definition));
         }
@@ -166,16 +166,16 @@ public static class WorldCellArtifactCodec {
 
     private static void WriteIdentity(Span<byte>Bytes,string Value){
         byte[]Text=Encoding.ASCII.GetBytes(Value);
-        if(Text.Length!=36){ throw new ArgumentException("Canonical stable identity must contain 36 bytes.",nameof(Value)); }
+        if(Text.Length!=36){throw new ArgumentException("Canonical stable identity must contain 36 bytes.",nameof(Value));}
         Text.CopyTo(Bytes);
     }
     private static bool TryReadCoordinates(ReadOnlySpan<byte>Payload,ref int Offset,out Logical.Vector3 Center,out Logical.Vector3 HalfExtents){
         Center=default;HalfExtents=default;
         Span<LogicalScalar>Values=stackalloc LogicalScalar[6];
         for(var Index=0;Index<Values.Length;Index++){
-            if(Payload.Length-Offset<2){ return false; }
+            if(Payload.Length-Offset<2){return false;}
             var Length=BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(Offset,2));Offset+=2;
-            if(Length>Payload.Length-Offset||!LogicalScalar.TryReadCanonical(Payload.Slice(Offset,Length),out Values[Index])){ return false; }
+            if(Length>Payload.Length-Offset||!LogicalScalar.TryReadCanonical(Payload.Slice(Offset,Length),out Values[Index])){return false;}
             Offset+=Length;
         }
         Center=new(Values[0],Values[1],Values[2]);HalfExtents=new(Values[3],Values[4],Values[5]);return true;

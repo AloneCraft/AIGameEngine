@@ -7,10 +7,10 @@ namespace AIGameEngine.UnrealImport.Particles;
 internal sealed class GpuFile{
     /// <summary>粒子.hlsl が用意している関数の名前。</summary>
     internal static readonly HashSet<string> Library=ReadLibrary();
-    internal GpuValues Values { get; }=new();
-    internal SortedSet<string> Missing { get; }=new(StringComparer.Ordinal);
-    internal StringBuilder Body { get; }=new();
-    internal List<string> Kernels { get; }=[];
+    internal GpuValues Values{get;}=new();
+    internal SortedSet<string> Missing{get;}=new(StringComparer.Ordinal);
+    internal StringBuilder Body{get;}=new();
+    internal List<string> Kernels{get;}=[];
     private readonly Dictionary<string,string> Known=new(StringComparer.Ordinal);
     private readonly StringBuilder Declared=new();
     internal static string Shared(string Name){
@@ -22,18 +22,18 @@ internal sealed class GpuFile{
         var Macro=new Dictionary<string,List<string>>(StringComparer.Ordinal);
         var Open="";
         foreach(var Line in Shared("粒子.hlsl").Split('\n')){
-            if(Regex.Match(Line,"^#define (SOLID_\\w+)\\(Kind\\)( (SOLID_\\w+)\\(Kind\\))?") is{ Success:true } Start){
+            if(Regex.Match(Line,"^#define (SOLID_\\w+)\\(Kind\\)( (SOLID_\\w+)\\(Kind\\))?") is{Success:true} Start){
                 Open=Start.Groups[1].Value;
                 Macro[Open]=[];
-                if(Start.Groups[3].Success){ Macro[Open]=[.. Macro[Start.Groups[3].Value]]; }
+                if(Start.Groups[3].Success){Macro[Open]=[.. Macro[Start.Groups[3].Value]];}
             }
             if(Open.Length>0){
-                foreach(Match Item in Regex.Matches(Line,"void Kind##(_\\w+)\\(")){ Macro[Open].Add(Item.Groups[1].Value); }
-                if(!Line.TrimEnd().EndsWith('\\')){ Open=""; }
+                foreach(Match Item in Regex.Matches(Line,"void Kind##(_\\w+)\\(")){Macro[Open].Add(Item.Groups[1].Value);}
+                if(!Line.TrimEnd().EndsWith('\\')){Open="";}
                 continue;
             }
-            if(Regex.Match(Line,"^(SOLID_\\w+)\\((\\w+)\\)") is{ Success:true } Use){ foreach(var Item in Macro[Use.Groups[1].Value]){ Result.Add(Use.Groups[2].Value+Item); } }
-            if(Regex.Match(Line,"^\\w+ (\\w+)\\(") is{ Success:true } Made){ Result.Add(Made.Groups[1].Value); }
+            if(Regex.Match(Line,"^(SOLID_\\w+)\\((\\w+)\\)") is{Success:true} Use){foreach(var Item in Macro[Use.Groups[1].Value]){Result.Add(Use.Groups[2].Value+Item);}}
+            if(Regex.Match(Line,"^\\w+ (\\w+)\\(") is{Success:true} Made){Result.Add(Made.Groups[1].Value);}
         }
         return Result;
     }
@@ -44,7 +44,7 @@ internal sealed class GpuFile{
             if(!this.Known.TryGetValue(Name,out var Same)){
                 this.Known[Name]=Line;
                 this.Declared.Append(Line).Append('\n');
-            } else if(Same!=Line){ throw new FormatException($"構造体「{Name}」の形が、計算ごとに違います。"); }
+            }else if(Same!=Line){throw new FormatException($"構造体「{Name}」の形が、計算ごとに違います。");}
         }
     }
     internal void Kernel(string Name,string Text,string Head,string Lines){
@@ -55,7 +55,7 @@ internal sealed class GpuFile{
 }
 internal sealed partial class ParticleSystem{
     /// <summary>計算の素材。場所から中身へ。</summary>
-    internal SortedDictionary<string,string> Computes { get; }=new(StringComparer.Ordinal);
+    internal SortedDictionary<string,string> Computes{get;}=new(StringComparer.Ordinal);
     private static readonly (string Head,string Groups)[] Shapes=[("[numthreads(64,1,1)] ","64,1,1"),("[numthreads(8,8,1)] ","8,8,1"),("[numthreads(4,4,4)] ","4,4,4")];
     private const string Arguments="(uint3 Id:SV_DispatchThreadID,uint3 Group:SV_GroupID,uint3 InGroup:SV_GroupThreadID,uint InGroupIndex:SV_GroupIndex)";
     /// <summary>
@@ -67,27 +67,27 @@ internal sealed partial class ParticleSystem{
         var (Cells,Near)=(new HashSet<int>(),new HashSet<int>());
         for(var Index=0;Index<Emitters.Count;Index++){
             var Spawn=Rows(Emitters[Index]["scripts"]).FirstOrDefault(static One=>Text(One["usage"])=="ParticleGPUComputeScript");
-            if(!Able(Emitters[Index])||Spawn is null){ continue; }
-            if(Rows(Spawn["simulationStageMetaData"]).Skip(1).Any(static Item=>Text(Item["iterationSourceType"])!="Particles")){ Cells.Add(Index); }
-            if(Rows(Spawn["interfaces"]).Any(static Item=>Text(Item["class"]) is "NiagaraDataInterfaceNeighborGrid3D" or "NiagaraDataInterfaceGBuffer")||Text(Spawn["hlslGpu"]).Contains("QueryMeshDistanceFieldGPU_",StringComparison.Ordinal)){ Near.Add(Index); }
+            if(!Able(Emitters[Index])||Spawn is null){continue;}
+            if(Rows(Spawn["simulationStageMetaData"]).Skip(1).Any(static Item=>Text(Item["iterationSourceType"])!="Particles")){Cells.Add(Index);}
+            if(Rows(Spawn["interfaces"]).Any(static Item=>Text(Item["class"]) is "NiagaraDataInterfaceNeighborGrid3D" or "NiagaraDataInterfaceGBuffer")||Text(Spawn["hlslGpu"]).Contains("QueryMeshDistanceFieldGPU_",StringComparison.Ordinal)){Near.Add(Index);}
         }
         if(Near.Except(Cells).Any()){
             var Known=this.Missing.ToHashSet(StringComparer.Ordinal);
             var Both=this.OnGpu(Emitters,[.. Cells,.. Near]);
-            if(Both.Count>0){ return Both; }
+            if(Both.Count>0){return Both;}
             // 近くを探すだけの計算は CPU でも動く。直せなかった理由は、足りない物に数えない。
-            foreach(var Item in this.Missing.Where(Item=>!Known.Contains(Item)).ToArray()){ this.Missing.Remove(Item); }
+            foreach(var Item in this.Missing.Where(Item=>!Known.Contains(Item)).ToArray()){this.Missing.Remove(Item);}
         }
         return this.OnGpu(Emitters,Cells);
     }
     private static bool Able(JsonNode Item)=>Item["gpu"]?.GetValue<bool>()==true&&Item["enabled"]?.GetValue<bool>()!=false&&Item["light"] is not JsonObject;
     private HashSet<int> OnGpu(List<JsonNode> Emitters,HashSet<int> Result){
-        if(Result.Count==0){ return Result; }
+        if(Result.Count==0){return Result;}
         for(var More=true;More;){
             More=false;
             var Names=Result.Select(Index=>Text(Emitters[Index]["unique"])).ToHashSet(StringComparer.Ordinal);
             for(var Index=0;Index<Emitters.Count;Index++){
-                if(Result.Contains(Index)||Emitters[Index]["enabled"]?.GetValue<bool>()==false||!this.Readers(Emitters[Index]).Overlaps(Names)){ continue; }
+                if(Result.Contains(Index)||Emitters[Index]["enabled"]?.GetValue<bool>()==false||!this.Readers(Emitters[Index]).Overlaps(Names)){continue;}
                 if(!Able(Emitters[Index])){
                     this.Missing.Add($"GPU の計算を読む CPU の放出元：{Text(Emitters[Index]["name"])}");
                     return [];
@@ -99,8 +99,8 @@ internal sealed partial class ParticleSystem{
         foreach(var Index in Result){
             this.GpuEmitter(new(),Emitters[Index],Index,Lacks);
         }
-        if(Lacks.Count==0){ return Result; }
-        foreach(var Item in Lacks){ this.Missing.Add("GPU の計算："+Item); }
+        if(Lacks.Count==0){return Result;}
+        foreach(var Item in Lacks){this.Missing.Add("GPU の計算："+Item);}
         this.Computes.Clear();
         return [];
     }
@@ -113,35 +113,35 @@ internal sealed partial class ParticleSystem{
             var Count=Math.Max(Type.Columns,1)*Math.Max(Type.Rows,1);
             for(var Part=0;Part<Count;Part++){
                 var One=Path;
-                if(Type.IsMatrix){ One+=$"[{Part/Type.Columns}][{Part%Type.Columns}]"; } else if(Count>1){ One+="."+"xyzw"[Part]; }
+                if(Type.IsMatrix){One+=$"[{Part/Type.Columns}][{Part%Type.Columns}]";}else if(Count>1){One+="."+"xyzw"[Part];}
                 var Slot=$"Storage[Face+{Next}*CAPACITY+At]";
-                Load.Append(Type.Name switch{ "float"=>$"    Made.{One}=asfloat({Slot});\n","bool"=>$"    Made.{One}={Slot}!=0;\n",_=>$"    Made.{One}={Slot};\n" });
-                if(Type.Name=="float"){ Store.Append($"    {Slot}=asint(ParticleNow.{One});\n"); } else { Store.Append($"    {Slot}=(int)ParticleNow.{One};\n"); }
+                Load.Append(Type.Name switch{"float"=>$"    Made.{One}=asfloat({Slot});\n","bool"=>$"    Made.{One}={Slot}!=0;\n",_=>$"    Made.{One}={Slot};\n"});
+                if(Type.Name=="float"){Store.Append($"    {Slot}=asint(ParticleNow.{One});\n");}else{Store.Append($"    {Slot}=(int)ParticleNow.{One};\n");}
                 Next++;
             }
         }
         void Any(string Path,HlslType Type){
-            if(!Type.IsStruct){ Leaf(Path,Type);return; }
+            if(!Type.IsStruct){Leaf(Path,Type);return;}
             IReadOnlyList<Field> Inside=Type.Name switch{
                 "NiagaraID"=>[new(HlslType.Int,"Index",1),new(HlslType.Int,"AcquireTag",1)],"MeshTriCoordinate"=>[new(HlslType.Int,"Tri",1),new(new("float",3),"BaryCoord",1)],
                 _=>File?.Structs.GetValueOrDefault(Type.Name)??throw new FormatException($"構造体「{Type.Name}」の形が分かりません。"),
             };
-            foreach(var Item in Inside){ Any(Path+"."+Item.Id,Item.Type); }
+            foreach(var Item in Inside){Any(Path+"."+Item.Id,Item.Type);}
         }
         foreach(var Item in Particle){
             Fields_.Append($"{GpuWriter.TypeName(Item.Type)} {Item.Field}; ");
             var From=Next;
             Any(Item.Field,Item.Type);
-            Places.Add((From,Next-From,Item.Type.Name switch{ "float"=>"小数","bool"=>"真偽",_=>"整数" }));
+            Places.Add((From,Next-From,Item.Type.Name switch{"float"=>"小数","bool"=>"真偽",_=>"整数"}));
         }
-        if(Next==0){ Fields_.Append("int Empty; "); }
+        if(Next==0){Fields_.Append("int Empty; ");}
         return ($"struct Particle{{ {Fields_}}};\nstatic Particle ParticleNow=(Particle)0;\nParticle LoadParticle(uint Face,uint At){{\n    Particle Made=(Particle)0;\n{Load}    return Made;\n}}\nvoid StoreParticle(uint Face,uint At){{\n{Store}}}\n",Places,Next);
     }
     /// <summary>GPU で動かす放出元。計算は HLSL のまま素材に書き、C# には、渡す値と段の並びだけを書く。</summary>
     private string GpuEmitter(StringBuilder To,JsonNode Item,int Index,SortedSet<string>? Lacks=null){
         JsonNode[] Scripts=[.. Rows(Item["scripts"])];
         var Spawn=Scripts.First(static One=>Text(One["usage"])=="ParticleGPUComputeScript");
-        var Particle=Attributes(Spawn);
+        var Particle=this.Attributes(Spawn);
         var Name="元"+Index.ToString(CultureInfo.InvariantCulture)+"_"+FieldName(Text(Item["unique"]));
         var Hlsl=Text(Spawn["hlslGpu"]);
         var File=new GpuFile();
@@ -151,7 +151,7 @@ internal sealed partial class ParticleSystem{
         var (Kept,Places,Parts)=Layout(Particle,Kinds);
         string Take(string Usage,Dictionary<string,string> Defined,Func<HlslFile,IEnumerable<string>> Entries,out Part? Made){
             Made=this.Translate(Hlsl,Defined,Entries,"",Index,Particle,Scripts,Mouths,File);
-            if(Made is null){ throw new FormatException($"「{Usage}」の計算がありません。"); }
+            if(Made is null){throw new FormatException($"「{Usage}」の計算がありません。");}
             return Made.Text;
         }
         // 生まれる計算と動く計算。
@@ -159,25 +159,25 @@ internal sealed partial class ParticleSystem{
         Threads(Group,64,1,1);
         var Before=Previous(Particle,"    ParticleNow.").Replace("@","",StringComparison.Ordinal);
         var Both=Hlsl.Contains("void SimulateMapSpawn(",StringComparison.Ordinal);
-        if(!Both){ throw new FormatException("生まれる計算と動く計算が、1 つの文に入っていません。"); }
+        if(!Both){throw new FormatException("生まれる計算と動く計算が、1 つの文に入っていません。");}
         var Step=Take("動く",Group,static One=>((string[])["SimulateMapUpdate"]).Where(One.Functions.ContainsKey),out var Moves);
         File.Kernel("Step",Step,Shapes[0].Head+"void Step"+Arguments,$"    if(!BeginParticle(Id.x)){{ return; }}\n    LoadValues(1);\n    ParticleNow=LoadParticle(READ_PARTICLES,Id.x);\n{Before}    {Moves!.Entries[0]}();\n    if(!C_Alive){{ return; }}\n    int At;\n    InterlockedAdd(Storage[COUNTS+1],1,At);\n    StoreParticle(WRITE_PARTICLES,At);\n");
         var Birth=Take("生まれる",Group,static One=>((string[])["SimulateMapSpawn","SimulateMapUpdate"]).Where(One.Functions.ContainsKey),out var Born);
         var Marks=new StringBuilder();
-        if(Particle.Exists(static One=>One is{ Key:"ID",Type.Name:"NiagaraID" })){ Marks.Append("    if(ID_CAPACITY>0){ ParticleNow.ID=TakeID(Id.x); }\n"); }
-        if(Particle.Exists(static One=>One.Key=="UniqueID")){ Marks.Append("    ParticleNow.UniqueID=(int)(SPAWNED+Id.x);\n"); }
+        if(Particle.Exists(static One=>One is{Key:"ID",Type.Name:"NiagaraID"})){Marks.Append("    if(ID_CAPACITY>0){ ParticleNow.ID=TakeID(Id.x); }\n");}
+        if(Particle.Exists(static One=>One.Key=="UniqueID")){Marks.Append("    ParticleNow.UniqueID=(int)(SPAWNED+Id.x);\n");}
         File.Kernel("Spawn",Birth,Shapes[0].Head+"void Spawn"+Arguments,$"    if(!BeginSpawn(Id.x)){{ return; }}\n    LoadValues(SPAWN_MODE==1?C_SpawnInterp:1);\n    ParticleNow=(Particle)0;\n{Marks}    bool Taken=C_Alive;\n    {Born!.Entries[0]}();\n    C_Alive=C_Alive&&Taken;\n    if(SPAWN_MODE!=0){{\n        WorkNow=(Work)0;\n        LoadValues(1);\n        if(SPAWN_MODE==1){{ C_DeltaTime=C_InterpSpawn_UpdateTime; C_InverseDeltaTime=C_InterpSpawn_InvUpdateTime; }}\n    {Before}        {Born.Entries[^1]}();\n    }}\n    if(!C_Alive){{ return; }}\n    int At;\n    InterlockedAdd(Storage[COUNTS+1],1,At);\n    if((uint)At<CAPACITY){{ StoreParticle(WRITE_PARTICLES,At); }}\n");
         var (Table,States,Forms)=(new StringBuilder(),new StringBuilder(),new StringBuilder());
         var List=Rows(Spawn["simulationStageMetaData"]).ToList();
         for(var Number=0;Number<List.Count;Number++){
             var Row=List[Number];
             string Names(string Member)=>string.Join(',',Rows(Row[Member]).Select(One=>$"\"{this.Canonical(Text(One),false)}\""));
-            var Shape=Text(Row["gpuDispatchType"]) switch{ "TwoD"=>2,"ThreeD"=>3,_=>1 };
-            var Over=Text(Row["iterationSourceType"]) switch{ "DataInterface"=>"口","DirectSet"=>"数",_=>"粒" };
-            var When=Text(Row["executeBehavior"]) switch{ "OnSimulationReset"=>"始めだけ","NotOnSimulationReset"=>"始めのほか",_=>"いつも" };
+            var Shape=Text(Row["gpuDispatchType"]) switch{"TwoD"=>2,"ThreeD"=>3,_=>1};
+            var Over=Text(Row["iterationSourceType"]) switch{"DataInterface"=>"口","DirectSet"=>"数",_=>"粒"};
+            var When=Text(Row["executeBehavior"]) switch{"OnSimulationReset"=>"始めだけ","NotOnSimulationReset"=>"始めのほか",_=>"いつも"};
             var Writes=Row["bWritesParticles"]?.GetValue<bool>()==true;
             var Bunch=Text(Row["gpuDirectDispatchElementType"])=="NumGroups"&&Over=="数";
-            var (X,Y,Z)=Shape switch{ 2=>(8,8,1),3=>(4,4,4),_=>(64,1,1) };
+            var (X,Y,Z)=Shape switch{2=>(8,8,1),3=>(4,4,4),_=>(64,1,1)};
             if(Bunch){
                 int Threads_(string Axis)=>Math.Max(Row["gpuDispatchNumThreads"]?[Axis]?.GetValue<int>()??1,1);
                 (X,Y,Z)=(Threads_("x"),Threads_("y"),Threads_("z"));
@@ -191,46 +191,46 @@ internal sealed partial class ParticleSystem{
             var Times=this.Bound(Row["numIterationsBinding"],Scripts,"int")??Text(Row["numIterations"]);
             string Side(string Axis)=>this.Bound(Row[$"elementCount{Axis}Binding"],Scripts,"int")??Math.Max(Row["elementCount"]?[Axis.ToLowerInvariant()]?.GetValue<int>()??0,1).ToString(CultureInfo.InvariantCulture);
             var Size="default";
-            if(Over=="数"){ Size=$"new({Side("X")},{Side("Y")},{Side("Z")})"; }
-            if(Enabled!="true"||Times!="1"||Size!="default"){ States.Append($"        {Number}=>new({Enabled},{Times},{Size}),\n"); }
+            if(Over=="数"){Size=$"new({Side("X")},{Side("Y")},{Side("Z")})";}
+            if(Enabled!="true"||Times!="1"||Size!="default"){States.Append($"        {Number}=>new({Enabled},{Times},{Size}),\n");}
             if(Enabled=="false"){
                 Forms.Append($"        new({X},{Y},{Z},{(Bunch?"true":"false")},false),\n");
                 continue;
             }
             var Start=$"SimulateMapSimStage{Number}_";
             var Turn=(Shape-1).ToString(CultureInfo.InvariantCulture);
-            if(Bunch){ Turn="3"; }
+            if(Bunch){Turn="3";}
             var Defined=Defines(true,Number,Turn);
             Threads(Defined,X,Y,Z);
             var Body=Take(Text(Row["simulationStageName"]),Defined,One=>One.Functions.Keys.Where(Id=>Id.StartsWith(Start,StringComparison.Ordinal)).Take(1).SelectMany(Id=>Around(One,Id)),out var Made);
             var Calls=string.Concat(Made!.Entries.Select(static One=>$"    {One}();\n"));
-            if(Bunch&&Body.Contains("FFTGroupShared",StringComparison.Ordinal)){ Body=$"groupshared float2 FFTGroupShared[{2*X*Y*Z}];\n"+Body; }
+            if(Bunch&&Body.Contains("FFTGroupShared",StringComparison.Ordinal)){Body=$"groupshared float2 FFTGroupShared[{2*X*Y*Z}];\n"+Body;}
             var Kills=Writes&&Made.Kills;
             var Lines=$"    if(!BeginCells(Id,Group,InGroup,false)){{ return; }}\n    GGroupIndex=(int)InGroupIndex;\n    LoadValues(1);\n{Calls}";
             if(Over=="粒"){
                 var Put="";
-                if(Kills){ Put="    if(!C_Alive){ return; }\n    int At;\n    InterlockedAdd(Storage[COUNTS+1],1,At);\n    StoreParticle(WRITE_PARTICLES,At);\n"; } else if(Writes){ Put="    StoreParticle(WRITE_PARTICLES,Id.x);\n"; }
+                if(Kills){Put="    if(!C_Alive){ return; }\n    int At;\n    InterlockedAdd(Storage[COUNTS+1],1,At);\n    StoreParticle(WRITE_PARTICLES,At);\n";}else if(Writes){Put="    StoreParticle(WRITE_PARTICLES,Id.x);\n";}
                 Lines=$"    if(!BeginParticle(Id.x)){{ return; }}\n    LoadValues(1);\n    ParticleNow=LoadParticle(READ_PARTICLES,Id.x);\n{Calls}{Put}";
             }
             File.Kernel("Stage"+Number,Body,$"[numthreads({X},{Y},{Z})] void Stage{Number}{Arguments}",Lines);
             Forms.Append($"        new({X},{Y},{Z},{(Bunch?"true":"false")},{(Kills?"true":"false")}),\n");
         }
         if(File.Missing.Count>0){
-            foreach(var One in File.Missing){ (Lacks??this.Missing).Add(One); }
+            foreach(var One in File.Missing){(Lacks??this.Missing).Add(One);}
             return "";
         }
         var Asset=$"Assets/粒子の計算/{this.Class}_{Index}.cgecompute";
         this.Computes[Asset]=File.Write(Kept);
-        if(Lacks is not null){ return ""; }
+        if(Lacks is not null){return "";}
         var Text_=new StringBuilder();
         Text_.Append($"    internal required {this.Class} 組;\n    protected override string 素材=>\"{Asset}\";\n    protected override int 成分の数=>{Parts};\n    protected override int 値の行=>{File.Values.Rows};\n");
         Text_.Append($"    internal override string[] 名前=>値の名前;\n    private static readonly string[] 値の名前=[{string.Join(',',Particle.Select(static One=>"\""+One.Name+"\""))}];\n");
         Text_.Append($"    protected override 値の場所[] 場所の表=>値の場所たち;\n    private static readonly 値の場所[] 値の場所たち=[{string.Join(',',Places.Select(static One=>$"new({One.From},{One.Count},値の種類.{One.Kind})"))}];\n");
         Text_.Append($"    protected override 粒の段[] 段=>段の表;\n    private static readonly 粒の段[] 段の表=[\n{Table}    ];\n    protected override 段の形[] 形=>段の形たち;\n    private static readonly 段の形[] 段の形たち=[\n{Forms}    ];\n");
-        if(States.Length>0){ Text_.Append($"    protected override 段の様子 段の今(int 番)=>番 switch{{\n{States}        _=>new(true,1,default),\n    }};\n"); }
+        if(States.Length>0){Text_.Append($"    protected override 段の様子 段の今(int 番)=>番 switch{{\n{States}        _=>new(true,1,default),\n    }};\n");}
         Text_.Append($"    protected override 粒の口[] 使う口=>[{string.Join(',',File.Values.Mouths.Select(static One=>"this."+One))}];\n");
         Text_.Append($"    protected override void 渡す(int[] 先,刻 c,粒の環境 前){{\n{File.Values.Send("        ")}{File.Values.SendDoors("        ")}    }}\n");
-        foreach(var Line in Mouths.Where(One=>File.Values.Mouths.Contains(One.Key)||Text_.ToString().Contains("this."+One.Key+".",StringComparison.Ordinal)).Select(static One=>One.Value)){ Text_.Append("    ").Append(Line).Append('\n'); }
+        foreach(var Line in Mouths.Where(One=>File.Values.Mouths.Contains(One.Key)||Text_.ToString().Contains("this."+One.Key+".",StringComparison.Ordinal)).Select(static One=>One.Value)){Text_.Append("    ").Append(Line).Append('\n');}
         To.Append($"    private sealed class {Name}:計算元{{\n").Append(Indent(Text_.ToString())).Append("    }\n");
         return Name;
     }

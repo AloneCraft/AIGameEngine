@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace AIGameEngine.Authoring;
 
-public sealed partial class GameWorkspace {
+public sealed partial class GameWorkspace{
     /// <summary>シーンから作るデータを、ファイルの時刻によらず作り直させる。環境変数で渡すと、参照するエンジンの作り方は変わらない。</summary>
     private const string ForceCook="CgeForceSceneCook";
     public Task<BuildResult> Build(string Name,CancellationToken Token=default,string Target="Windows")=>
@@ -150,7 +150,7 @@ public sealed partial class GameWorkspace {
             if(Live){Platform=LivePlatform.Browser;}
             File.Delete(LiveCompiler.CapturedMark(Dir,Platform));
             // 取り込む場所が分からないときは記録を残さず、次も普通のビルドにする。
-            if(await TakenSources(Freshness,Dir,Name,Live,Token) is { } Taken){Freshness.Finish(Before!,Made,Taken);}
+            if(await TakenSources(Freshness,Dir,Name,Live,Token) is {} Taken){Freshness.Finish(Before!,Made,Taken);}
         }
         return new(Child.ExitCode,await Out+await Error);
     }
@@ -215,7 +215,7 @@ public sealed partial class GameWorkspace {
     /// </summary>
     internal static IEnumerable<FileSystemInfo> Unsure(DirectoryInfo Intermediate)=>
         Intermediate.EnumerateFileSystemInfos().Where(static Item=>Item.Name is not ("Browser" or "Android")).SelectMany(static Item=>{
-            if(Item is not DirectoryInfo {Name:"cge-content"} Content){return [Item];}
+            if(Item is not DirectoryInfo{Name:"cge-content"} Content){return [Item];}
             return Content.EnumerateFileSystemInfos().Where(static Part=>Part.Name is not ("models" or "ir-cache" or "registry")
                 &&!Part.Name.StartsWith("prepared-",StringComparison.Ordinal)&&!Part.Name.StartsWith("model-state-",StringComparison.Ordinal));
         });

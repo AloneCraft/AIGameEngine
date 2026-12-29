@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace AIGameEngine.Effects;
 
 /// <summary>形の表面の 1 か所。</summary>
-public struct SurfaceSpot {
+public struct SurfaceSpot{
     public Vector3 Position;
     /// <summary>表面から外への向き。形が見つからないときは 0。</summary>
     public Vector3 Normal;
@@ -15,7 +15,7 @@ public struct SurfaceSpot {
 /// 粒を出すための、形の表面。効果を付けた物の <c>StaticMesh</c> か <c>PrimitiveMesh</c> を使う。その物になければ、親をたどる。
 /// 広い面ほど多く選ばれるので、面の分け方が違っても、粒は同じ濃さで出る。骨で動く形は、骨で動かす前の形になる。
 /// </summary>
-public readonly struct MeshSurface(EffectTable Table):IEffectSource {
+public readonly struct MeshSurface(EffectTable Table):IEffectSource{
     /// <summary>選ぶ場所の数。どれも、同じ広さの面を受け持つ。</summary>
     private const int Slots=1024;
     private const uint SlotWords=9u;
@@ -25,12 +25,12 @@ public readonly struct MeshSurface(EffectTable Table):IEffectSource {
     private static readonly ConditionalWeakTable<Vector3[],float[]>Kept=[];
 
     public static uint[]Gather(EffectScene Scene,in EffectNear Near,uint[]Last){
-        if(Scene.Surroundings is not { } Around||!Around.TryMesh(Near.Entity,Near.Frame.Anchor,out var Mesh)){ return []; }
+        if(Scene.Surroundings is not {} Around||!Around.TryMesh(Near.Entity,Near.Frame.Anchor,out var Mesh)){return [];}
         var Corners=Kept.GetValue(Mesh.Positions,_=>Spread(Mesh.Positions,Mesh.Indices));
-        if(Corners.Length==0){ return []; }
+        if(Corners.Length==0){return [];}
         if(Last.Length>0){
             var Before=new EffectTable(Last);
-            if(Before.Vector(0u)==Mesh.Place&&Before.Vector(3u)==Mesh.Right&&Before.Vector(6u)==Mesh.Up&&Before.Vector(9u)==Mesh.Forward&&MemoryMarshal.Cast<uint,float>(Last.AsSpan((int)HeaderWords)).SequenceEqual(Corners)){ return Last; }
+            if(Before.Vector(0u)==Mesh.Place&&Before.Vector(3u)==Mesh.Right&&Before.Vector(6u)==Mesh.Up&&Before.Vector(9u)==Mesh.Forward&&MemoryMarshal.Cast<uint,float>(Last.AsSpan((int)HeaderWords)).SequenceEqual(Corners)){return Last;}
         }
         var Words=new uint[HeaderWords+Corners.Length];
         var Writer=new EffectWriter(Words);
@@ -38,14 +38,14 @@ public readonly struct MeshSurface(EffectTable Table):IEffectSource {
         Writer.Write(Mesh.Right);
         Writer.Write(Mesh.Up);
         Writer.Write(Mesh.Forward);
-        foreach(var Value in Corners){ Writer.Write(Value); }
+        foreach(var Value in Corners){Writer.Write(Value);}
         return Words;
     }
     /// <summary>表面を同じ広さに分け、それぞれの真ん中がある三角形の 3 つの角を並べる。</summary>
     internal static float[]Spread(Vector3[]Positions,int[]Indices){
         var Total=0f;
-        for(var Index=0;Index+2<Indices.Length;Index+=3){ Total+=AreaOf(Positions,Indices,Index); }
-        if(!(Total>0f)||!float.IsFinite(Total)){ return []; }
+        for(var Index=0;Index+2<Indices.Length;Index+=3){Total+=AreaOf(Positions,Indices,Index);}
+        if(!(Total>0f)||!float.IsFinite(Total)){return [];}
         var Result=new float[Slots*(int)SlotWords];
         var At=0;
         var Passed=AreaOf(Positions,Indices,0);
@@ -54,7 +54,7 @@ public readonly struct MeshSurface(EffectTable Table):IEffectSource {
                 At+=3;
                 Passed+=AreaOf(Positions,Indices,At);
             }
-            for(var Corner=0;Corner<3;Corner++){ Positions[Indices[At+Corner]].CopyTo(Result,Slot*(int)SlotWords+Corner*3); }
+            for(var Corner=0;Corner<3;Corner++){Positions[Indices[At+Corner]].CopyTo(Result,Slot*(int)SlotWords+Corner*3);}
         }
         return Result;
     }
@@ -67,7 +67,7 @@ public readonly struct MeshSurface(EffectTable Table):IEffectSource {
         var Slot=Math.Min((uint)(Random.Unit()*Slots),Slots-1u);
         var Second=Random.Unit();
         var Third=Random.Unit();
-        if(this.Table.IsEmpty()){ return Result; }
+        if(this.Table.IsEmpty()){return Result;}
         // 四角の半分に折り返して、三角形の中にかたよりなく置く。
         if(Second+Third>1f){
             Second=1f-Second;

@@ -2,12 +2,12 @@ using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class GenericEngineSpec {
+public sealed class GenericEngineSpec{
     [Fact]
     public void StandaloneLogicalEngineReadsTheGamesAuthoritativeTransform(){
         using var Engine=new Engine<LogicalScalar>();
         var R=LogicalScalar.FromInt64(1L<<26)+LogicalScalar.FromRatio(1,65536);
-        var Pose=new Transform {Position=new(R,-LogicalScalar.One,LogicalScalar.One)};
+        var Pose=new Transform{Position=new(R,-LogicalScalar.One,LogicalScalar.One)};
         var Entity=Engine.World.Create(Pose);
         Engine.Update(1,60);
         Assert.True(Engine.TryGetPosition(Entity,out var Position));
@@ -72,7 +72,7 @@ public sealed class GenericEngineSpec {
 
 [RunsAfter(typeof(SnapshotSpaceSpawn))]
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct GenericEnginePositionSystem:ISystem {
+internal struct GenericEnginePositionSystem:ISystem{
     private int DoubleUpdates;
 
     public void Spawn(ref Transform Pose){}

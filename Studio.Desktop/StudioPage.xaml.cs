@@ -187,7 +187,7 @@ public sealed partial class StudioPage:Page{
     }
     private void GameSelected(object Sender,SelectionChangedEventArgs Args){
         var Chosen=((ListView)Sender).SelectedItem;
-        if(this.Switching||(Chosen as string??(Chosen as ListViewItem)?.Tag as string) is not { } Name||Name==this.Game){return;}
+        if(this.Switching||(Chosen as string??(Chosen as ListViewItem)?.Tag as string) is not {} Name||Name==this.Game){return;}
         if(this.AskBeforeSwitch(Name)){
             // マウスで押したときは、この処理の後に一覧が選択を決め直すので、それが済んでから印を戻す。
             this.DispatcherQueue.TryEnqueue(this.MarkOpenGame);
@@ -329,7 +329,7 @@ public sealed partial class StudioPage:Page{
             File.WriteAllText(Path.Combine(Next.Games,".asset-library"),Next.Assets);
             this.Options=Next;
             this.Workspace=NextWorkspace;
-            if(this.ViewportDocument is { } Scene){this.RefreshSceneViewport(Scene,Reload:true);}
+            if(this.ViewportDocument is {} Scene){this.RefreshSceneViewport(Scene,Reload:true);}
             this.RefreshGameView();
             this.Status.Text="素材を接続しました";
             this.Feedback("saved",this.StatusPanel);
@@ -382,9 +382,9 @@ public sealed partial class StudioPage:Page{
             using var Review=new GameChangeReview(this.Options,this.Workspace,Name);
             this.LastReview=Review;
             var Context=new List<string>();
-            if(this.Current is { } Doc){Context.Add("開いているファイル "+Doc.Path);}
-            if(this.OpenScenePath is { } Scene){Context.Add("シーン "+Scene);}
-            if(this.ActiveNodeId is { } Id){Context.Add("選択中のノード "+this.EntityTitle.Text+" · ID "+Id);}
+            if(this.Current is {} Doc){Context.Add("開いているファイル "+Doc.Path);}
+            if(this.OpenScenePath is {} Scene){Context.Add("シーン "+Scene);}
+            if(this.ActiveNodeId is {} Id){Context.Add("選択中のノード "+this.EntityTitle.Text+" · ID "+Id);}
             var Reply=await new CodexChat().Send(Review.Options,Name,string.Join("\n",Context.Append(Request)),this.Lifetime.Token,
                 new Progress<string>(Message=>this.Status.Text=Message),ReviewOnly:true);
             this.History.Text+=$"あなた　{Request}\n\nAI　{Reply}\n\n";

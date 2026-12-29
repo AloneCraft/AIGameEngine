@@ -4,7 +4,7 @@ using AIGameEngine.Entities;
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Runtime.Animation;
-public enum RigGoalKind:byte {
+public enum RigGoalKind:byte{
     /// <summary>手足の先をこの場所へ届かせる。先の関節と、その親、さらに親の 3 つを使う。</summary>
     Limb,
     /// <summary>関節の <see cref="RigGoal.Axis"/> をこの場所へ向ける。頭や目に使う。</summary>
@@ -17,7 +17,7 @@ public enum RigGoalKind:byte {
 /// 小さい <see cref="Order"/> から順に働く。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,6)]
-public struct RigGoal() {
+public struct RigGoal(){
     public RigGoalKind Kind=RigGoalKind.Limb;
     /// <summary>目標に合わせる関節。</summary>
     public string Joint="";
@@ -39,23 +39,23 @@ public struct RigGoal() {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(Character.FootIkUpdate))]
 [RunsAfter(typeof(AnimationPlayerUpdate))]
-public struct RigGoalCollect:ISystem {
+public struct RigGoalCollect:ISystem{
     public void Update(in RigGoal Goal,in Transform Transform,in Parent<SkeletalMeshRuntime> Owner){
-        if(Owner.Value.Goals is not { } Goals||!Transform.Position.TryToSingle(out Vector3 Place)||!Transform.Rotation.TryToSingle(out var Turn)){ return; }
+        if(Owner.Value.Goals is not {} Goals||!Transform.Position.TryToSingle(out Vector3 Place)||!Transform.Rotation.TryToSingle(out var Turn)){return;}
         Goals.Add((Goal,Place,Turn));
     }
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(RigGoalCollect))]
-public struct RigGoalApply:ISystem {
+public struct RigGoalApply:ISystem{
     public void Update(ref SkeletalMeshRuntime Mesh){
-        if(Mesh.Goals is not { Count:>0 } Goals||Mesh.Skeleton is not { } Skeleton||Mesh.Pose is not { } Pose||Mesh.Model is not { } Model||Mesh.Palette is null){ return; }
-        if(ReferenceEquals(Pose,Mesh.RestPose)){ Skeleton.Rest.CopyTo(Pose); }
+        if(Mesh.Goals is not {Count:>0} Goals||Mesh.Skeleton is not {} Skeleton||Mesh.Pose is not {} Pose||Mesh.Model is not {} Model||Mesh.Palette is null){return;}
+        if(ReferenceEquals(Pose,Mesh.RestPose)){Skeleton.Rest.CopyTo(Pose);}
         Goals.Sort(static (A,B)=>A.Goal.Order.CompareTo(B.Goal.Order));
         foreach(var (Goal,Place,Turn) in Goals){
             var Joint=Skeleton.IndexOf(Goal.Joint??string.Empty);
             var Weight=Math.Clamp(Goal.Weight,0f,1f);
-            if(Joint<0||!(Weight>0f)||!Goal.Axis.TryToSingle(out Vector3 Axis)){ continue; }
+            if(Joint<0||!(Weight>0f)||!Goal.Axis.TryToSingle(out Vector3 Axis)){continue;}
             switch(Goal.Kind){
                 case RigGoalKind.Aim:
                     RigSolver.Aim(Skeleton,Pose,Model,Joint,Goal.Parents,Place,Axis,Goal.MaximumAngle,Weight);
@@ -65,7 +65,7 @@ public struct RigGoalApply:ISystem {
                     break;
                 default:
                     var Middle=Skeleton.ParentOf(Joint);
-                    if(Middle<0||Skeleton.ParentOf(Middle) is not (>=0 and var Upper)){ continue; }
+                    if(Middle<0||Skeleton.ParentOf(Middle) is not (>=0 and var Upper)){continue;}
                     Skeleton.ComputeModel(Pose,Model);
                     TwoBoneIk.Solve(Skeleton,Pose,Model,Upper,Middle,Joint,Vector3.Lerp(Model[Joint].Translation,Place,Weight),Axis);
                     if(Goal.MatchRotation){
@@ -85,7 +85,7 @@ public struct RigGoalApply:ISystem {
 /// 持ち物・帽子・髪などは、この Entity の子に置く。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,7)]
-public struct JointAttachment() {
+public struct JointAttachment(){
     public string Joint="";
     /// <summary>
     /// true なら、関節の場所そのものではなく、形を作ったときの姿からの動きだけを写す。体の形と同じ座標で作った髪や飾りが、肌と同じように動く。
@@ -95,13 +95,13 @@ public struct JointAttachment() {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(RigGoalApply))]
 [RunsBefore(typeof(TransformSync))]
-public struct JointAttachmentUpdate:ISystem {
+public struct JointAttachmentUpdate:ISystem{
     public void Update(ref Transform Transform,in JointAttachment Attachment,in Parent<SkeletalMeshRuntime> Owner){
-        if(Owner.Value.Skeleton is not { } Skeleton||Owner.Value.Model is not { } Model){ return; }
+        if(Owner.Value.Skeleton is not {} Skeleton||Owner.Value.Model is not {} Model){return;}
         var Joint=Skeleton.IndexOf(Attachment.Joint??string.Empty);
-        if(Joint<0||Model[Joint].M44==0f){ return; }
+        if(Joint<0||Model[Joint].M44==0f){return;}
         var Moved=Model[Joint];
-        if(Attachment.KeepBindPlace&&Owner.Value.Palette is { } Palette){ Moved=Palette[Joint]; }
+        if(Attachment.KeepBindPlace&&Owner.Value.Palette is {} Palette){Moved=Palette[Joint];}
         var Place=Moved.Translation;
         var Turn=TwoBoneIk.ToQuaternion(TwoBoneIk.RotationOf(Moved));
         if(LogicalScalar.TryFromSingle(Place.X,out var R)&&LogicalScalar.TryFromSingle(Place.Y,out var U)&&LogicalScalar.TryFromSingle(Place.Z,out var F)){
@@ -110,7 +110,7 @@ public struct JointAttachmentUpdate:ISystem {
         }
     }
 }
-internal static class AnimationMath {
+internal static class AnimationMath{
     internal static LogicalQuaternion ToLogical(Quaternion Value){
         var Result=new LogicalQuaternion(LogicalScalar.FromSingle(Value.X),LogicalScalar.FromSingle(Value.Y),LogicalScalar.FromSingle(Value.Z),LogicalScalar.FromSingle(Value.W));
         return Result.TryNormalize(out var Normalized)?Normalized:LogicalQuaternion.Identity;
@@ -120,7 +120,7 @@ internal static class AnimationMath {
     internal static bool TryRelative(in FixedAffineTransform Child,in FixedAffineTransform Base,out Matrix4x4 Result){
         Result=Matrix4x4.Identity;
         if(Child.TryToCameraRelativeMatrix(Base,out var Moved)!=FixedTransformStatus.Success||Base.TryToCameraRelativeMatrix(Base,out var Origin)!=FixedTransformStatus.Success
-            ||!Matrix4x4.Invert(Origin,out var Inverse)){ return false; }
+            ||!Matrix4x4.Invert(Origin,out var Inverse)){return false;}
         Result=Moved*Inverse;
         return true;
     }

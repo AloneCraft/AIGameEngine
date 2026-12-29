@@ -6,7 +6,7 @@ namespace AIGameEngine.Entities;
 
 /// <summary>SoA列を分ける単位。すべての列で同じ。</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public static class ChunkLayout {
+public static class ChunkLayout{
     public const int Shift=12;
     public const int Size=1<<Shift;
 }
@@ -65,7 +65,7 @@ public sealed class ChunkList<T>{
 public sealed class ChunkBuffer<T>{
     private readonly ChunkList<T>Items=new();
 
-    public int Count { get;private set; }
+    public int Count{get;private set;}
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Add(T Item){
@@ -91,7 +91,7 @@ public sealed class ChunkBuffer<T>{
     }
 
     public bool TryRemoveLast(out T Item){
-        if(this.Count==0){ Item=default!;return false; }
+        if(this.Count==0){Item=default!;return false;}
         var Index=--this.Count;
         Item=this.Items.GetRefUnchecked(Index);
         this.Items.ClearAtUnchecked(Index);

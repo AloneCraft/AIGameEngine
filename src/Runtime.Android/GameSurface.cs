@@ -13,9 +13,9 @@ using GL3=Android.Opengl.GLES30;
 namespace AIGameEngine.Runtime.Android;
 
 /// <param name="Density">160 分の 1 インチが何画素になるか。</param>
-internal sealed partial class GameSurface(float Density):Java.Lang.Object,GLSurfaceView.IRenderer {
+internal sealed partial class GameSurface(float Density):Java.Lang.Object,GLSurfaceView.IRenderer{
     private const int ShadowSize=1024;
-    private readonly record struct MeshBuffers(int VertexArray,int VertexBuffer,int IndexBuffer,int IndexCount,int IndexType,DirectionalShadowProjection.MeshBounds Bounds) {
+    private readonly record struct MeshBuffers(int VertexArray,int VertexBuffer,int IndexBuffer,int IndexCount,int IndexType,DirectionalShadowProjection.MeshBounds Bounds){
         internal void Draw(){
             GL3.GlBindVertexArray(this.VertexArray);
             GL.GlDrawElements(GL.GlTriangles,this.IndexCount,this.IndexType,0);
@@ -172,8 +172,8 @@ internal sealed partial class GameSurface(float Density):Java.Lang.Object,GLSurf
         int Width=this.Resolution.Scale(this.Width),Height=this.Resolution.Scale(this.Height);
         // 選んだ粗い画面の大きさは、負荷に合わせた解像度の調整で変えない。
         var Pixel=this.PixelLookSettings.IsEnabled;
-        if(Pixel){ (Width,Height)=(this.PixelLookSettings.Width,this.PixelLookSettings.Height); }
-        if(this.RenderWidth==Width&&this.RenderHeight==Height){ return; }
+        if(Pixel){(Width,Height)=(this.PixelLookSettings.Width,this.PixelLookSettings.Height);}
+        if(this.RenderWidth==Width&&this.RenderHeight==Height){return;}
         if(this.Framebuffer==0){
             int[] Id=[0];
             GL.GlGenTextures(1,Id,0);this.Color=Id[0];
@@ -202,12 +202,12 @@ internal sealed partial class GameSurface(float Density):Java.Lang.Object,GLSurf
         this.HasHdrFrame=false;
     }
     public void OnDrawFrame(IGL10? Gl){
-        if(this.Framebuffer==0||this.Width<=0||this.Height<=0){ return; }
+        if(this.Framebuffer==0||this.Width<=0||this.Height<=0){return;}
         var Frame=AndroidGameHost.LatestFrame;
         if(Frame!=null){
             var Settings=new PixelLookSettings(Frame.Camera.PixelWidth,Frame.Camera.PixelHeight,Frame.Camera.PixelColorLevels);
             this.ColorLevels=Settings.ColorLevels;
-            if(!Settings.IsEnabled){ Settings=default;this.ColorLevels=0; }
+            if(!Settings.IsEnabled){Settings=default;this.ColorLevels=0;}
             if((this.PixelLookSettings.Width,this.PixelLookSettings.Height)!=(Settings.Width,Settings.Height)){
                 this.PixelLookSettings=Settings;
                 this.RenderWidth=this.RenderHeight=0;
@@ -217,28 +217,28 @@ internal sealed partial class GameSurface(float Density):Java.Lang.Object,GLSurf
             }
         }
         var Hold=StageSceneHold.None;
-        if(Frame!=null){ Hold=this.ScreenUi.Next(Frame.Screen); }
+        if(Frame!=null){Hold=this.ScreenUi.Next(Frame.Screen);}
         if(Frame!=null&&Hold==StageSceneHold.Show){
             // 3D を描かないフレームの速さは、解像度の調整に使わない。
             this.LastFrameTimestamp=0;
             this.ScreenUi.Draw(Frame.ScreenLayers,Frame.Screen,Hold,this.Width,this.Height);
             return;
         }
-        var Report=AndroidFrameReport.Enabled&&Frame is { Draws.Length:>0 };
-        if(Frame is { Draws.Length:>0 }){
+        var Report=AndroidFrameReport.Enabled&&Frame is {Draws.Length:>0};
+        if(Frame is {Draws.Length:>0}){
             long Now=Stopwatch.GetTimestamp();
             if(this.LastFrameTimestamp!=0){
                 long Elapsed=Stopwatch.GetElapsedTime(this.LastFrameTimestamp,Now).Ticks/10;
-                if(this.Resolution.Observe(Elapsed)){ this.ResizeRenderTarget(); }
+                if(this.Resolution.Observe(Elapsed)){this.ResizeRenderTarget();}
             }
             this.LastFrameTimestamp=Now;
         }
-        else { this.LastFrameTimestamp=0; }
+        else{this.LastFrameTimestamp=0;}
         var NewScene=!ReferenceEquals(this.PreparedShadow,Frame);
         // 同じ姿勢でも、前回の予算に収まらなかった影があれば先に仕上げる。
         bool RefreshPages=Frame!=null&&this.NormalizedShadowBias>=0&&this.VirtualShadows.HasPendingPages;
         bool Reuse=this.HasHdrFrame&&!RefreshPages&&(!NewScene||SameVisualFrame(this.PreparedShadow,Frame));
-        var Timing=Frame is { Draws.Length:>0 }?this.GpuTiming:null;
+        var Timing=Frame is {Draws.Length:>0}?this.GpuTiming:null;
         Timing?.StartFrame();
         Timing?.BeginPass(AndroidGpuFrameTiming.Pass.Shadows);
         if(!Reuse&&Frame!=null){
@@ -267,7 +267,7 @@ internal sealed partial class GameSurface(float Density):Java.Lang.Object,GLSurf
         Timing?.EndPass();
         Timing?.BeginPass(AndroidGpuFrameTiming.Pass.Display);
         bool ToneMapped=this.Present(Frame,Reuse);
-        if(Frame!=null){ this.ScreenUi.Draw(Frame.ScreenLayers,Frame.Screen,Hold,this.Width,this.Height); }
+        if(Frame!=null){this.ScreenUi.Draw(Frame.ScreenLayers,Frame.Screen,Hold,this.Width,this.Height);}
         Timing?.EndPass();
         if(Report||Timing!=null){
             int Pages=!Reuse&&(NewScene||RefreshPages)&&this.NormalizedShadowBias>=0&&this.VirtualShadows.Ready?this.VirtualShadows.DirtyPages.Length:0;
@@ -276,7 +276,7 @@ internal sealed partial class GameSurface(float Density):Java.Lang.Object,GLSurf
         }
     }
     private bool Present(PortableFrame? Frame,bool Reuse){
-        if(!Reuse||!this.CanCacheDisplay||Frame is not { Draws.Length:>0 }||!this.EnsureDisplayCache()){
+        if(!Reuse||!this.CanCacheDisplay||Frame is not {Draws.Length:>0}||!this.EnsureDisplayCache()){
             this.DrawDisplay(Frame,0);
             return true;
         }
@@ -336,13 +336,13 @@ internal sealed partial class GameSurface(float Density):Java.Lang.Object,GLSurf
         var (X,Y,HalfFov)=Frame is null?(0,0,0):this.LensOf(Frame.Camera);
         int Parallel=Frame?.Camera.PortableOrthographicSize>0?1:0;
         var Occlusion=Frame?.AmbientOcclusion;
-        if(Frame is not null&&Occlusion is { } Settings){this.RenderOcclusion(Frame,X,Y,Parallel,Settings.Intensity,Settings.RadiusMeters);}
-        else {this.DeleteReceiverDepth();}
+        if(Frame is not null&&Occlusion is {} Settings){this.RenderOcclusion(Frame,X,Y,Parallel,Settings.Intensity,Settings.RadiusMeters);}
+        else{this.DeleteReceiverDepth();}
         GL.GlViewport(0,0,this.RenderWidth,this.RenderHeight);GL.GlBindFramebuffer(GL.GlFramebuffer,this.Framebuffer);
         GL.GlClearColor(.24f,.29f,.35f,0);GL.GlClear(GL.GlColorBufferBit|GL.GlDepthBufferBit);
         if(Frame!=null){
             var C=Frame.Camera;
-            if(Frame.AtmosphereRadiance is { } Atmosphere){
+            if(Frame.AtmosphereRadiance is {} Atmosphere){
                 GL3.GlBindVertexArray(0);
                 GL.GlDisable(GL.GlDepthTest);
                 GL.GlUseProgram(this.Sky);

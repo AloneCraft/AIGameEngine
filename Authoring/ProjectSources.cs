@@ -9,7 +9,7 @@ namespace AIGameEngine.Authoring;
 /// ゲームの設定が、決まったフォルダーの外から取り込むファイルの場所を調べる。
 /// 今あるファイルだけを見ると、後から増えたものに気づけないので、設定に書いてある場所を読む。書き方が複雑なものは、MSBuild の答えで補う。
 /// </summary>
-internal sealed class ProjectSources(string Game,Func<string,bool> InEngine) {
+internal sealed class ProjectSources(string Game,Func<string,bool> InEngine){
     /// <summary>取り込むファイルを書ける項目。</summary>
     internal static readonly string[] Items=["None","Content","EmbeddedResource","AdditionalFiles","CgeTileSource","Compile","Reference","ProjectReference"];
     /// <summary>SDK とパッケージの置き場。中身は版で決まるので、調べない。</summary>
@@ -39,7 +39,7 @@ internal sealed class ProjectSources(string Game,Func<string,bool> InEngine) {
             var Names=Used(await File.ReadAllTextAsync(Now)).Concat(Roots).ToHashSet(StringComparer.OrdinalIgnoreCase);
             for(var Asked=0;Asked<Names.Count;){
                 Asked=Names.Count;
-                if(await Ask(Now,[..Names]) is not { } Told){return null;}
+                if(await Ask(Now,[..Names]) is not {} Told){return null;}
                 // 読み込んだ設定が別の値を使っていれば、もう一度尋ねる。
                 this.Read(Now,Told.Answer,Told.Expanded,Names);
             }
@@ -123,7 +123,7 @@ internal sealed class ProjectSources(string Game,Func<string,bool> InEngine) {
         if(!InEngine(Project)&&File.Exists(Project)&&this.Seen.Add(Project)){this.Left.Enqueue(Project);}
     }
     private void AddFile(string PathName,bool Code){
-        if(Path.GetDirectoryName(PathName) is { } Folder){this.Add(Folder,Deep:false,Path.GetExtension(PathName),Code);}
+        if(Path.GetDirectoryName(PathName) is {} Folder){this.Add(Folder,Deep:false,Path.GetExtension(PathName),Code);}
     }
     private void Add(string Folder,bool Deep,string Extension,bool Code){
         Folder=Path.TrimEndingDirectorySeparator(Folder);

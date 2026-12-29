@@ -60,7 +60,7 @@ public sealed partial class StudioPage{
         if(Items.Length==0){this.Status.Text="該当する候補はありません。";}
     }
     private async void DescribeSuggestion(object Sender,SelectionChangedEventArgs? Args){
-        if(this.Suggestions.SelectedItem is not Choice{Explain:{ } Explain} Item){return;}
+        if(this.Suggestions.SelectedItem is not Choice{Explain:{} Explain} Item){return;}
         this.HoverPending?.Cancel();
         var Pending=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         this.HoverPending=Pending;

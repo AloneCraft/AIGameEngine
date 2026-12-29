@@ -4,7 +4,7 @@ using AIGameEngine.Rendering.Pipeline;
 
 namespace AIGameEngine.ECSのテスト;
 
-public sealed class LumenPlannerSpec {
+public sealed class LumenPlannerSpec{
     [Fact]
     public void CardAtlasAllocatesFreesAndReclaimsPages(){
         var Atlas=new LumenCardAtlas(256);
@@ -22,7 +22,7 @@ public sealed class LumenPlannerSpec {
 
     [Fact]
     public void CardBudgetScalesDownFitWhenAtlasIsTight(){
-        var Objects=new (float Distance,Vector3 Size)[64];
+        var Objects=new(float Distance,Vector3 Size)[64];
         for(var I=0;I<Objects.Length;I++){
             Objects[I]=(5f+I*0.5f,new Vector3(16f,16f,16f));
         }

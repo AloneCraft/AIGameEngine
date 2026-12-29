@@ -7,7 +7,7 @@ namespace AIGameEngine.Kernels.Tests;
 /// 種を決めた乱数で C# の計算を作り、CPU と GPU の答えを比べる。整数だけを使うので、完全に一致する。
 /// 落ちたときは、種と作った C# がそのまま出る。
 /// </summary>
-public sealed class KernelRandomSpec {
+public sealed class KernelRandomSpec{
     private const int Programs=60;
 
     [Theory,Trait("Category","Gpu")]
@@ -20,9 +20,9 @@ public sealed class KernelRandomSpec {
             var Actual=Comparison.Run(new(Text),(Type,Index)=>{
                 var Dice=new Random(Index*7919+1);
                 var Row=Activator.CreateInstance(Type)!;
-                foreach(var Name in "ABC"){ Comparison.Set(Row,Name.ToString(),Dice.Next(2)==0?Dice.Next(-9,9):Dice.Next(int.MinValue,int.MaxValue)); }
+                foreach(var Name in "ABC"){Comparison.Set(Row,Name.ToString(),Dice.Next(2)==0?Dice.Next(-9,9):Dice.Next(int.MinValue,int.MaxValue));}
                 return Comparison.Set(Row,"U",(uint)Dice.Next(int.MinValue,int.MaxValue));
-            },128,Language,new(){ RemoveUnused=false },2);
+            },128,Language,new(){RemoveUnused=false},2);
             try{
                 Actual.AssertSame();
             }catch(Exception Error){
@@ -31,7 +31,7 @@ public sealed class KernelRandomSpec {
         }
     }
 
-    private sealed class Writer(int Seed) {
+    private sealed class Writer(int Seed){
         private readonly Random Dice=new(Seed);
         private readonly StringBuilder Text=new();
         private int Loops;
@@ -56,7 +56,7 @@ public sealed class KernelRandomSpec {
 
         private T Pick<T>(params T[]Items)=>Items[this.Dice.Next(Items.Length)];
         private void Block(int Depth,int Count){
-            for(var Index=0;Index<Count;Index++){ this.Statement(Depth); }
+            for(var Index=0;Index<Count;Index++){this.Statement(Depth);}
         }
         private void Statement(int Depth){
             switch(this.Dice.Next(Depth>0?10:7)){
@@ -81,13 +81,13 @@ public sealed class KernelRandomSpec {
                     var Name="i"+this.Loops++;
                     this.Text.Append($"for(var {Name}=0;{Name}<{this.Dice.Next(1,6)};{Name}++){{\n");
                     this.Block(Depth-1,2);
-                    if(this.Dice.Next(2)==0){ this.Text.Append($"if({this.Bool(1)}){{ {this.Pick("break","continue")}; }}\n"); }
+                    if(this.Dice.Next(2)==0){this.Text.Append($"if({this.Bool(1)}){{ {this.Pick("break","continue")}; }}\n");}
                     this.Text.Append($"x+={Name};\n}}\n");
                     break;
             }
         }
         private string Int(int Depth){
-            if(Depth==0){ return this.Pick("x","y","z","k.X",this.Dice.Next(-9,99).ToString(CultureInfo.InvariantCulture),"int.MinValue","0x55aa55aa"); }
+            if(Depth==0){return this.Pick("x","y","z","k.X",this.Dice.Next(-9,99).ToString(CultureInfo.InvariantCulture),"int.MinValue","0x55aa55aa");}
             return this.Dice.Next(15) switch{
                 0=>$"({this.Int(Depth-1)}+{this.Int(Depth-1)})",1=>$"{this.Int(Depth-1)}-({this.Int(Depth-1)})",2=>$"({this.Int(Depth-1)})*({this.Int(Depth-1)})",
                 3=>$"(({this.Int(Depth-1)}&{this.Int(Depth-1)})|({this.Int(Depth-1)}))",4=>$"(({this.Int(Depth-1)}^{this.Int(Depth-1)})&{this.Int(0)})",
@@ -98,7 +98,7 @@ public sealed class KernelRandomSpec {
             };
         }
         private string UInt(int Depth){
-            if(Depth==0){ return this.Pick("u","v","k.Y","7u","0xffffffffu","2654435769u"); }
+            if(Depth==0){return this.Pick("u","v","k.Y","7u","0xffffffffu","2654435769u");}
             return this.Dice.Next(7) switch{
                 0=>$"({this.UInt(Depth-1)}+{this.UInt(Depth-1)})",1=>$"({this.UInt(Depth-1)}*{this.UInt(Depth-1)})",2=>$"({this.UInt(Depth-1)}-{this.UInt(Depth-1)}^{this.UInt(Depth-1)})",
                 3=>$"({this.UInt(Depth-1)}{this.Pick("<<",">>")}({this.Int(Depth-1)}))",4=>$"({this.UInt(Depth-1)}{this.Pick("/","%")}({this.UInt(Depth-1)}|1u))",
@@ -106,7 +106,7 @@ public sealed class KernelRandomSpec {
             };
         }
         private string Bool(int Depth){
-            if(Depth==0){ return this.Pick("p","q","x<y","u>v"); }
+            if(Depth==0){return this.Pick("p","q","x<y","u>v");}
             return this.Dice.Next(8) switch{
                 0=>$"({this.Int(Depth-1)}{this.Pick("<","<=",">",">=","==","!=")}{this.Int(Depth-1)})",1=>$"({this.UInt(Depth-1)}{this.Pick("<",">=")}{this.UInt(Depth-1)})",
                 2=>$"({this.Bool(Depth-1)}&&{this.Bool(Depth-1)})",3=>$"({this.Bool(Depth-1)}||{this.Bool(Depth-1)})",4=>$"!({this.Bool(Depth-1)})",

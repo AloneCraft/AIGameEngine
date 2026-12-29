@@ -9,20 +9,20 @@ namespace AIGameEngine.Effects;
 /// <param name="CellSize">ますの大きさ（m）。</param>
 /// <param name="Surface">水面の高さ（m）。+R の並びが先に進む。</param>
 /// <param name="Depth">水の深さ（m）。0 なら水がない。</param>
-public sealed class EffectWater(Logical.Vector3 Corner,float CellSize,int Columns,int Rows,float[]Surface,float[]Depth,float[]SpeedR,float[]SpeedF) {
-    public Logical.Vector3 Corner { get; }=Corner;
-    public float CellSize { get; }=CellSize;
-    public int Columns { get; }=Columns;
-    public int Rows { get; }=Rows;
-    public float[]Surface { get; }=Surface;
-    public float[]Depth { get; }=Depth;
-    public float[]SpeedR { get; }=SpeedR;
-    public float[]SpeedF { get; }=SpeedF;
-    internal bool IsValid=>this.CellSize>0f&&this.Columns>1&&this.Rows>1&&new[]{ this.Surface,this.Depth,this.SpeedR,this.SpeedF }.All(Item=>Item.Length>=this.Columns*this.Rows);
+public sealed class EffectWater(Logical.Vector3 Corner,float CellSize,int Columns,int Rows,float[]Surface,float[]Depth,float[]SpeedR,float[]SpeedF){
+    public Logical.Vector3 Corner{get;}=Corner;
+    public float CellSize{get;}=CellSize;
+    public int Columns{get;}=Columns;
+    public int Rows{get;}=Rows;
+    public float[]Surface{get;}=Surface;
+    public float[]Depth{get;}=Depth;
+    public float[]SpeedR{get;}=SpeedR;
+    public float[]SpeedF{get;}=SpeedF;
+    internal bool IsValid=>this.CellSize>0f&&this.Columns>1&&this.Rows>1&&new[]{this.Surface,this.Depth,this.SpeedR,this.SpeedF}.All(Item=>Item.Length>=this.Columns*this.Rows);
 }
 
 /// <summary>ある場所の水。</summary>
-public struct WaterPoint {
+public struct WaterPoint{
     /// <summary>粒の場所と同じ測り方での、水面の高さ（m）。</summary>
     public float Height;
     /// <summary>水の深さ（m）。0 なら水がない。</summary>
@@ -32,7 +32,7 @@ public struct WaterPoint {
 }
 
 /// <summary>水が落ちて、下の水や地面を打つ所。</summary>
-public struct WaterFall {
+public struct WaterFall{
     /// <summary>打つ場所。</summary>
     public Vector3 Position;
     /// <summary>打つときの水の速さ（m/s）。</summary>
@@ -45,7 +45,7 @@ public struct WaterFall {
 /// 粒が読む、近くの水。水面にぶつけたり、流れに乗せたり、滝の下からしぶきを出したりするために使う。
 /// しぶきの場所は、となりのますとの段差と流れから、CPU が刻みごとに見つける。
 /// </summary>
-public readonly struct WaterField(EffectTable Table):IEffectSource {
+public readonly struct WaterField(EffectTable Table):IEffectSource{
     /// <summary>写すますの数（1 辺）。広いときは、間を飛ばす。</summary>
     private const int MaximumSide=64;
     /// <summary>滝の下の場所の数。落ちる水の量に比例して選ぶので、同じ場所が何度も入る。</summary>
@@ -62,13 +62,13 @@ public readonly struct WaterField(EffectTable Table):IEffectSource {
         var Corner=Vector3.Zero;
         var Least=MathF.Max(Near.Reach,0f);
         foreach(var Water in Scene.Waters){
-            if(!Water.IsValid||!(Water.Corner-Near.Frame.Anchor).TryToSingle(out var Place)){ continue; }
+            if(!Water.IsValid||!(Water.Corner-Near.Frame.Anchor).TryToSingle(out var Place)){continue;}
             var End=Place+new Vector3((Water.Columns-1)*Water.CellSize,0f,(Water.Rows-1)*Water.CellSize);
-            var Close=Vector3.Clamp(Near.Frame.Origin,Place,End) with{ Y=Near.Frame.Origin.Y };
+            var Close=Vector3.Clamp(Near.Frame.Origin,Place,End) with{Y=Near.Frame.Origin.Y};
             var Away=Vector3.Distance(Close,Near.Frame.Origin);
-            if(Away<=Least&&(Chosen is null||Away<Least)){ (Chosen,Corner,Least)=(Water,Place,Away); }
+            if(Away<=Least&&(Chosen is null||Away<Least)){(Chosen,Corner,Least)=(Water,Place,Away);}
         }
-        if(Chosen is null){ return []; }
+        if(Chosen is null){return [];}
         var Reach=MathF.Max(Near.Reach,Chosen.CellSize);
         var (FirstColumn,Columns)=Range(Near.Frame.Origin.X-Corner.X,Reach,Chosen.CellSize,Chosen.Columns);
         var (FirstRow,Rows)=Range(Near.Frame.Origin.Z-Corner.Z,Reach,Chosen.CellSize,Chosen.Rows);
@@ -98,7 +98,7 @@ public readonly struct WaterField(EffectTable Table):IEffectSource {
                 Cells.Write(Chosen.SpeedF[At]);
             }
         }
-        if(Words.AsSpan().SequenceEqual(Last)){ return Last; }
+        if(Words.AsSpan().SequenceEqual(Last)){return Last;}
         return Words;
     }
     private static (int First,int Count)Range(float Middle,float Reach,float Cell,int Cells){
@@ -112,15 +112,15 @@ public readonly struct WaterField(EffectTable Table):IEffectSource {
         for(var Row=FirstRow;Row<FirstRow+Rows;Row++){
             for(var Column=FirstColumn;Column<FirstColumn+Columns;Column++){
                 var From=Row*Water.Columns+Column;
-                if(!(Water.Depth[From]>LeastDepth)){ continue; }
-                foreach(var (AcrossR,AcrossF) in new[]{ (1,0),(-1,0),(0,1),(0,-1) }){
+                if(!(Water.Depth[From]>LeastDepth)){continue;}
+                foreach(var (AcrossR,AcrossF) in new[]{(1,0),(-1,0),(0,1),(0,-1)}){
                     var (C,R)=(Column+AcrossR,Row+AcrossF);
-                    if(C<0||R<0||C>=Water.Columns||R>=Water.Rows){ continue; }
+                    if(C<0||R<0||C>=Water.Columns||R>=Water.Rows){continue;}
                     var To=R*Water.Columns+C;
                     // 上の水の底より下に、下の水面がある所だけが滝になる。ゆるい坂は入れない。
                     var Drop=Water.Surface[From]-Water.Depth[From]-Water.Surface[To];
                     var Outward=Water.SpeedR[From]*AcrossR+Water.SpeedF[From]*AcrossF;
-                    if(!(Drop>Water.CellSize*0.5f)||!(Outward>0f)){ continue; }
+                    if(!(Drop>Water.CellSize*0.5f)||!(Outward>0f)){continue;}
                     var Amount=Water.Depth[From]*Outward*Drop;
                     Total+=Amount;
                     Found.Add((new(){
@@ -130,11 +130,11 @@ public readonly struct WaterField(EffectTable Table):IEffectSource {
                 }
             }
         }
-        if(!(Total>0f)||!float.IsFinite(Total)){ return []; }
+        if(!(Total>0f)||!float.IsFinite(Total)){return [];}
         var Result=new WaterFall[Falls];
         var (At,Passed)=(0,Found[0].Amount);
         for(var Index=0;Index<Falls;Index++){
-            while(At+1<Found.Count&&Passed<(Index+0.5f)/Falls*Total){ Passed+=Found[++At].Amount; }
+            while(At+1<Found.Count&&Passed<(Index+0.5f)/Falls*Total){Passed+=Found[++At].Amount;}
             Result[Index]=Found[At].Fall;
         }
         return Result;
@@ -143,14 +143,14 @@ public readonly struct WaterField(EffectTable Table):IEffectSource {
     /// <summary>粒の真上か真下の水。範囲の外では、深さが 0 になる。</summary>
     public readonly WaterPoint At(Vector3 Position){
         var Result=default(WaterPoint);
-        if(this.Table.IsEmpty()){ return Result; }
+        if(this.Table.IsEmpty()){return Result;}
         var Columns=this.Table.Word(0u);
         var Rows=this.Table.Word(1u);
         var Corner=this.Table.Vector(2u);
         var PerCell=1f/this.Table.Number(5u);
         var X=(Position.X-Corner.X)*PerCell;
         var Z=(Position.Z-Corner.Z)*PerCell;
-        if(!(X>=0f&&Z>=0f&&X<=Columns-1u&&Z<=Rows-1u)){ return Result; }
+        if(!(X>=0f&&Z>=0f&&X<=Columns-1u&&Z<=Rows-1u)){return Result;}
         var Column=Math.Min((uint)X,Columns-2u);
         var Row=Math.Min((uint)Z,Rows-2u);
         var Right=X-Column;
@@ -171,10 +171,10 @@ public readonly struct WaterField(EffectTable Table):IEffectSource {
     /// <summary>水が落ちている所を、落ちる量に比例して 1 つ選ぶ。</summary>
     public readonly WaterFall Fall(ref EffectRandom Random){
         var Result=default(WaterFall);
-        if(this.Table.IsEmpty()){ return Result; }
+        if(this.Table.IsEmpty()){return Result;}
         var Count=this.Table.Word(6u);
         var Pick=Random.Unit();
-        if(Count==0u){ return Result; }
+        if(Count==0u){return Result;}
         var At=HeaderWords+Math.Min((uint)(Pick*Count),Count-1u)*FallWords;
         Result.Position=this.Table.Vector(At);
         Result.Velocity=this.Table.Vector(At+3u);

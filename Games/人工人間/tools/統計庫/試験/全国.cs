@@ -1,13 +1,13 @@
 namespace 統計庫;
 
-public class 全国の庫の試験 {
+public class 全国の庫の試験{
     private static readonly 帳簿 帳=new(作り物.帳簿の所);
     private static readonly 表の形 形=帳.形[作り物.配偶].Single();
 
     /// <summary>作り物の、小さな全国。愛知県は 1 つの市を隠し、県の値には隠した市の分も入る。</summary>
     private static List<string[]>表(int 愛知県の数=6,string 隠す市="23206_春日井市"){
         List<string[]>行=作り物.配偶の表(6+愛知県の数,"00000_全国");
-        foreach(var (数,名) in new[]{ (6,"01000_北海道"),(6,"01100_札幌市"),(2,"01101_札幌市中央区"),(4,"01102_札幌市北区"),(愛知県の数,"23000_愛知県"),(1,"23203_一宮市"),(5,隠す市) }){ 行.AddRange(作り物.配偶の表(数,名).TakeLast(15)); }
+        foreach(var (数,名) in new[]{(6,"01000_北海道"),(6,"01100_札幌市"),(2,"01101_札幌市中央区"),(4,"01102_札幌市北区"),(愛知県の数,"23000_愛知県"),(1,"23203_一宮市"),(5,隠す市)}){行.AddRange(作り物.配偶の表(数,名).TakeLast(15));}
         return 行;
     }
 
@@ -30,7 +30,7 @@ public class 全国の庫の試験 {
         File.WriteAllText(Path.Combine(帳簿の所,"廃置分合.csv"),"日,元,先,入り方\n1990-04-01,01201,01100,全部\n2005-04-01,23218,23203,全部\n2005-04-01,23381,23203,全部\n");
         File.WriteAllText(Path.Combine(帳簿の所,"廃置分合の補い.csv"),"日,元,先,入り方,根拠\n");
         File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(根,"読み取り")).FullName,"紙の表.csv"),"本の年,年,コード,人口,読み方\n"+紙);
-        if(訂正 is not null){ File.WriteAllText(Path.Combine(帳簿の所,"訂正.csv"),string.Join(',',訂正の帳簿.見出し)+"\n"+訂正); }
+        if(訂正 is not null){File.WriteAllText(Path.Combine(帳簿の所,"訂正.csv"),string.Join(',',訂正の帳簿.見出し)+"\n"+訂正);}
         出.作る(Path.Combine(普段の所,"統計.duckdb"),帳簿の所);
         return 出;
     }
@@ -138,7 +138,7 @@ public class 全国の庫の試験 {
             Assert.Contains("男女の和",Assert.Throws<InvalidDataException>(()=>作り物の全国(片方.根,表(),訂正:直し(1,"総数",元の総数,"9"))).Message);
             //取り消した直しは重ねない
             using 仮の所 取り消し=new();
-            using(var 線=作り物の全国(取り消し.根,表(),訂正:直し(1,"総数",元の総数,"9").Replace(",\n",",2026-12-28\n")).開く()){ Assert.Equal(元の総数,庫.文の列(線,"select 値::bigint from 長い年.値 where 年=1980 and 地域コード='23218' and 性='男' and 年齢の下限 is null").Single()); }
+            using(var 線=作り物の全国(取り消し.根,表(),訂正:直し(1,"総数",元の総数,"9").Replace(",\n",",2026-12-28\n")).開く()){Assert.Equal(元の総数,庫.文の列(線,"select 値::bigint from 長い年.値 where 年=1980 and 地域コード='23218' and 性='男' and 年齢の下限 is null").Single());}
             //全部をそろえて直せば通る
             using 仮の所 全部=new();
             static string 総数の直し(int 番号,string 年齢,string 元,string 新)=>直し(番号,年齢,元,新).Replace("性=男","性=総数");

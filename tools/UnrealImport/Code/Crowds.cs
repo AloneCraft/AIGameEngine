@@ -26,7 +26,7 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
                 .Append(",[").Append(string.Join(",",Points[Range])).Append("],[").Append(string.Join(",",Tangents[Range])).Append("],[").Append(string.Join(",",Lengths[Range]))
                 .Append("],[").Append(string.Join(",",Links[Between(Values,"Links")])).Append("]),\n");
         }
-        if(this.Lanes.ContainsKey(Package)){ Miss("大勢の車線：1 つのマップに 2 つ以上"); }
+        if(this.Lanes.ContainsKey(Package)){Miss("大勢の車線：1 つのマップに 2 つ以上");}
         this.Lanes[Package]=Text.Append("        ]").ToString();
     }
     /// <summary>大勢を出す物（MassSpawner）に付ける値。</summary>
@@ -44,21 +44,21 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
         var Text=new StringBuilder("new(").Append(Names.Quote(Package)).Append(',').Append(((int)UnrealText.Number(Item.Get("Count"),0)).ToString(CultureInfo.InvariantCulture)).Append(',')
             .Append(Flag(UnrealText.Bool(Item.Get("bAutoSpawnOnBeginPlay"),true))).Append(",[").Append(string.Join(",",Agents_)).Append("]){ ");
         var Ways=Item.Rows("SpawnDataGenerators").Select(static Row=>UnrealText.Struct(Row.Text).GetValueOrDefault("GeneratorInstance")).ToArray();
-        if(Ways.Length>1){ Miss("大勢を出す場所の決め方：2 つ以上"); }
-        if(Ways.Length>0&&Ways[0] is { } Way&&Item.Children.LastOrDefault(Child=>Child.Name==UnrealText.Reference(Way)) is { } Found){
+        if(Ways.Length>1){Miss("大勢を出す場所の決め方：2 つ以上");}
+        if(Ways.Length>0&&Ways[0] is {} Way&&Item.Children.LastOrDefault(Child=>Child.Name==UnrealText.Reference(Way)) is {} Found){
             if(Way.Contains("MassEntityZoneGraphSpawnPointsGenerator",StringComparison.Ordinal)){
                 Text.Append("沿って=new(").Append(Filter(Found.Get("TagFilter"))).Append(',').Append(Names.Number(UnrealText.Number(Found.Get("MinGap"),100))).Append(',').Append(Names.Number(UnrealText.Number(Found.Get("MaxGap"),300))).Append("),");
-            } else if(UnrealText.Struct(Found.Get("EQSRequest")).GetValueOrDefault("QueryTemplate") is { } Query){
+            }else if(UnrealText.Struct(Found.Get("EQSRequest")).GetValueOrDefault("QueryTemplate") is {} Query){
                 Text.Append("問い=").Append(Names.Quote(Source.Package(UnrealText.Reference(Query)??""))).Append(',');
-            } else { Miss("大勢を出す場所の決め方："+Way); }
+            }else{Miss("大勢を出す場所の決め方："+Way);}
         }
         this.Spawners[Package+":"+Name]=Text.Append('}').ToString();
-        return new(){ ["鍵"]=Package+":"+Name };
+        return new(){["鍵"]=Package+":"+Name};
     }
     internal void Write(StringBuilder Text){
         void Table(string Type,string Name,IEnumerable<KeyValuePair<string,string>> Items){
             Text.Append("    internal static readonly Dictionary<string,").Append(Type).Append("> ").Append(Name).Append("=new(StringComparer.Ordinal){\n");
-            foreach(var (Key,Value) in Items){ Text.Append("        [").Append(Names.Quote(Key)).Append("]=").Append(Value).Append(",\n"); }
+            foreach(var (Key,Value) in Items){Text.Append("        [").Append(Names.Quote(Key)).Append("]=").Append(Value).Append(",\n");}
             Text.Append("    };\n");
         }
         Text.Append("internal static class 群衆の表{\n");
@@ -75,7 +75,7 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
     private static string Mask(string? Text)=>((long)UnrealText.Number(UnrealText.Struct(Text).GetValueOrDefault("Mask"),0)).ToString(CultureInfo.InvariantCulture);
     private static string Whole(Dictionary<string,string> Values,string Name)=>((int)UnrealText.Number(Values.GetValueOrDefault(Name),0)).ToString(CultureInfo.InvariantCulture);
     private static string Flag(bool Value){
-        if(Value){ return "true"; }
+        if(Value){return "true";}
         return "false";
     }
     private static IEnumerable<string> Rows(Dictionary<string,string> Values,string Name)=>UnrealText.Struct(Values.GetValueOrDefault(Name)).Values;
@@ -83,17 +83,17 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
     private string Vector(string Text)=>Names.Literal(new("struct","/Script/CoreUObject.Vector"),Text);
     /// <summary>親から順に並べた、体の働き（Trait）。子に同じ種類があれば、子の物に替わる。</summary>
     private Dictionary<string,UnrealObject> Traits(string Package,int Depth=0){
-        if(Depth>8||!this.Agents.TryGetValue(Package,out var Root)){ return []; }
+        if(Depth>8||!this.Agents.TryGetValue(Package,out var Root)){return [];}
         var Config=UnrealText.Struct(Root.Get("Config"));
         var Result=new Dictionary<string,UnrealObject>(StringComparer.Ordinal);
-        if(UnrealText.Reference(Config.GetValueOrDefault("Parent")) is { } Parent){ Result=this.Traits(Source.Package(Parent),Depth+1); }
+        if(UnrealText.Reference(Config.GetValueOrDefault("Parent")) is {} Parent){Result=this.Traits(Source.Package(Parent),Depth+1);}
         foreach(var Item in UnrealText.Struct(Config.GetValueOrDefault("Traits")).Values){
             var Class=UnrealText.Unquote(Item);
             var Quote=Class.IndexOf('\'');
-            if(Quote<0){ continue; }
+            if(Quote<0){continue;}
             var Name=Class[(Quote+1)..^1];
             Class=Class[(Class.LastIndexOf('.',Quote)+1)..Quote];
-            Result[Class]=Root.Children.LastOrDefault(Child=>Child.Name==Name)??new(){ Kind="Object",Name=Name };
+            Result[Class]=Root.Children.LastOrDefault(Child=>Child.Name==Name)??new(){Kind="Object",Name=Name};
         }
         return Result;
     }
@@ -106,14 +106,14 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
             return Names.Quote(Path);
         }
         void Member(string Name,string Value)=>Text.Append(Name).Append('=').Append(Value).Append(',');
-        if(Traits.TryGetValue("MassDebugVisualizationTrait",out var Plain)&&UnrealText.Struct(Plain.Get("DebugShape")) is { } Shape&&Shape.ContainsKey("Mesh")){
+        if(Traits.TryGetValue("MassDebugVisualizationTrait",out var Plain)&&UnrealText.Struct(Plain.Get("DebugShape")) is {} Shape&&Shape.ContainsKey("Mesh")){
             Member("形",Asset(Shape["Mesh"]));
-            if(Shape.TryGetValue("MaterialOverride",out var Over)){ Member("材質",Asset(Over)); }
+            if(Shape.TryGetValue("MaterialOverride",out var Over)){Member("材質",Asset(Over));}
             Member("見える遠さ",Names.Number(UnrealText.Number(Shape.GetValueOrDefault("VisualFarCullDistance"),0)));
         }
-        if(Traits.TryGetValue("MassCrowdVisualizationTrait",out var Looks)){ this.Look(Looks,Asset,Member); }
-        if(Traits.TryGetValue("MassStateTreeTrait",out var Mind)){ Member("木",Names.Quote(Source.Package(UnrealText.Reference(Mind.Get("StateTree"))??""))); }
-        if(Traits.ContainsKey("MassSteeringTrait")&&Traits.ContainsKey("MassMovementTrait")){ Member("動く","true"); }
+        if(Traits.TryGetValue("MassCrowdVisualizationTrait",out var Looks)){this.Look(Looks,Asset,Member);}
+        if(Traits.TryGetValue("MassStateTreeTrait",out var Mind)){Member("木",Names.Quote(Source.Package(UnrealText.Reference(Mind.Get("StateTree"))??"")));}
+        if(Traits.ContainsKey("MassSteeringTrait")&&Traits.ContainsKey("MassMovementTrait")){Member("動く","true");}
         if(Traits.TryGetValue("MassZoneGraphNavigationTrait",out var Way)){
             var Values=UnrealText.Struct(Way.Get("NavigationParameters"));
             Member("車線の選び",Filter(Values.GetValueOrDefault("LaneFilter")));
@@ -123,10 +123,10 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
     }
     /// <summary>遠さごとの見せ方。近い方から続く「生んだ物」の段を、クラスの姿で見せる。</summary>
     private void Look(UnrealObject Trait,Func<string?,string> Asset,Action<string,string> Member){
-        if(UnrealText.Struct(UnrealText.Struct(Trait.Get("StaticMeshInstanceDesc")).GetValueOrDefault("Meshes")).Values.FirstOrDefault() is { } First){
+        if(UnrealText.Struct(UnrealText.Struct(Trait.Get("StaticMeshInstanceDesc")).GetValueOrDefault("Meshes")).Values.FirstOrDefault() is {} First){
             var Mesh=UnrealText.Struct(First);
             Member("形",Asset(Mesh.GetValueOrDefault("Mesh")));
-            if(UnrealText.Struct(Mesh.GetValueOrDefault("MaterialOverrides")).Values.FirstOrDefault() is { } Over){ Member("材質",Asset(Over)); }
+            if(UnrealText.Struct(Mesh.GetValueOrDefault("MaterialOverrides")).Values.FirstOrDefault() is {} Over){Member("材質",Asset(Over));}
         }
         var Kinds=UnrealText.Struct(Trait.Get("Params"));
         var Distances=UnrealText.Struct(Trait.Get("LODParams"));
@@ -140,14 +140,14 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
             Sum+=UnrealText.Number(Distances.GetValueOrDefault("LODMaxCount["+Near.ToString(CultureInfo.InvariantCulture)+"]"),Most[Near]);
             Near++;
         }
-        if(Near>0&&Trait.Get("HighResTemplateActor") is { } Body){
-            if(Trait.Get("LowResTemplateActor") is { } Low&&Low!=Body){ Miss("大勢の体：近くと遠くで違うクラス"); }
+        if(Near>0&&Trait.Get("HighResTemplateActor") is {} Body){
+            if(Trait.Get("LowResTemplateActor") is {} Low&&Low!=Body){Miss("大勢の体：近くと遠くで違うクラス");}
             Member("人",Names.Quote(UnrealText.Reference(Body)??""));
             Member("人の遠さ",Names.Number(Start(Near)));
             Member("人の数",((int)Sum).ToString(CultureInfo.InvariantCulture));
         }
         for(var Level=Near;Level<4;Level++){
-            if(Kind(Level)!="None"){ continue; }
+            if(Kind(Level)!="None"){continue;}
             Member("見える遠さ",Names.Number(Start(Level)));
             break;
         }

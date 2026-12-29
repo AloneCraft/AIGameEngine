@@ -4,7 +4,7 @@ using AIGameEngine.Content.Models;
 using AIGameEngine.Runtime.Animation;
 namespace AIGameEngine.Entities.Tests;
 /// <summary>骨格の姿勢を作り替える計算（写し替え、根の移動、向ける・届かせる）。</summary>
-public sealed class SkeletonSpec {
+public sealed class SkeletonSpec{
     /// <summary>根（床）→腰→胸→手 と、上へ伸びる骨格。</summary>
     private static Skeleton Body(float Size,params string[]Names){
         var Offsets=new[]{Vector3.Zero,new(0,1f*Size,0),new(0,0.5f*Size,0),new(0,0.5f*Size,0)};
@@ -28,7 +28,7 @@ public sealed class SkeletonSpec {
         {
             // 静止した姿勢は、静止した姿勢のまま。
             Retarget.Apply(From,To);
-            for(var Joint=0;Joint<4;Joint++){ Near(Place(Target,Target.Rest)[Joint],Place(Target,To)[Joint]); }
+            for(var Joint=0;Joint<4;Joint++){Near(Place(Target,Target.Rest)[Joint],Place(Target,To)[Joint]);}
         }
         {
             // 胸を右へ 90 度倒し、腰を 0.2 沈める。角度は同じ、沈みは体の大きさの比だけ伸びる。

@@ -10,7 +10,7 @@ public sealed class SoundMeterSpec{
         public int SampleRate=>48000;
         public int Channels=>1;
         public bool Render(Span<float> Block){
-            foreach(ref var Value in Block){ Value=0.5f*MathF.Sin(2f*MathF.PI*1000f*this.At++/48000f); }
+            foreach(ref var Value in Block){Value=0.5f*MathF.Sin(2f*MathF.PI*1000f*this.At++/48000f);}
             return true;
         }
     }
@@ -27,7 +27,7 @@ public sealed class SoundMeterSpec{
     [Fact,Trait("Category","Unit")]public void Add(){
         {
             //標本の細かさが違っても、同じ音は同じ強さになる。左右のある音は、両側へそのまま出る分だけ大きい
-            foreach(var (Rate,Channels,Expected) in new[]{ (48000,1,-22.6f),(44100,1,-22.6f),(22050,2,-19.6f) }){
+            foreach(var (Rate,Channels,Expected) in new[]{(48000,1,-22.6f),(44100,1,-22.6f),(22050,2,-19.6f)}){
                 var Meter=new SoundMeter();
                 Meter.Add(Tone(1000f,Rate,Channels),0.5f,false,Levels);
                 Assert.Equal(Expected,Meter.Decibels(0,1000f),0.4f);
@@ -49,7 +49,7 @@ public sealed class SoundMeterSpec{
             var (Meter,Player)=(new SoundMeter(),new SoundStreamPlayer(new Sine()));
             Player.Measure(Meter,in Levels);
             Assert.Equal(SoundMeter.Silence,Meter.Decibels(0,1000f));
-            for(var Frame=0;Frame<6;Frame++){ Player.Drive(null,in Levels,1f/60f); }
+            for(var Frame=0;Frame<6;Frame++){Player.Drive(null,in Levels,1f/60f);}
             Meter.Clear();
             Player.Measure(Meter,in Levels);
             // 片側だけの音は、真ん中で左右に分かれる分だけ小さい。
@@ -69,15 +69,15 @@ public sealed class SoundMeterSpec{
             //音量を半分にすると 6 dB 下がる。高く鳴らすと、強い所もその分だけ上がる
             var (Loud,Small,High)=(new SoundMeter(),new SoundMeter(),new SoundMeter());
             Loud.Add(Tone(1000f),0.5f,false,Levels);
-            Small.Add(Tone(1000f),0.5f,false,Levels with{ Gain=0.5f });
-            High.Add(Tone(1000f),0.5f,false,Levels with{ Pitch=2f });
+            Small.Add(Tone(1000f),0.5f,false,Levels with{Gain=0.5f});
+            High.Add(Tone(1000f),0.5f,false,Levels with{Pitch=2f});
             Assert.Equal(6.02f,Loud.Decibels(0,1000f)-Small.Decibels(0,1000f),0.1f);
             Assert.InRange(High.Decibels(0,2000f),-23f,-22.2f);
         }
         {
             //左へ寄せた音は、右から聞こえない
             var Meter=new SoundMeter();
-            Meter.Add(Tone(1000f),0.5f,false,Levels with{ Pan=-1f });
+            Meter.Add(Tone(1000f),0.5f,false,Levels with{Pan=-1f});
             Assert.True(Meter.Decibels(0,1000f)>-20f);
             Assert.True(Meter.Decibels(1,1000f)<-100f);
         }
@@ -91,7 +91,7 @@ public sealed class SoundMeterSpec{
             //聞こえない高さ、数でない値
             var Meter=new SoundMeter();
             Meter.Add(Tone(1000f),0.5f,false,Levels);
-            foreach(var Hertz in new[]{ -1f,30000f,float.NaN }){ Assert.Equal(SoundMeter.Silence,Meter.Decibels(0,Hertz)); }
+            foreach(var Hertz in new[]{-1f,30000f,float.NaN}){Assert.Equal(SoundMeter.Silence,Meter.Decibels(0,Hertz));}
         }
     }
 }

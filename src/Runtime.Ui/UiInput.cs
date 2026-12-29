@@ -6,7 +6,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// <see cref="UiScreen"/> は <see cref="SystemPhase.FrameInput"/> で読む。書く System にも同じ時期を付け、<c>[RunsBefore(typeof(UiScreenBegin))]</c> と書くと、押した同じフレームに効く。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,30)]
-public struct UiInput() {
+public struct UiInput(){
     /// <summary>カーソルで指す。視点をマウスで動かしている間は false にする。</summary>
     public bool UsePointer=true;
     /// <summary>カーソルのボタンが押されているか。</summary>

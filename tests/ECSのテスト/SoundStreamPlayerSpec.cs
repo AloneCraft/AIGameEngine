@@ -19,14 +19,14 @@ public sealed class SoundStreamPlayerSpec{
         internal bool Refuses,Lost;
         public bool TryOpen(int SampleRate,int Channels,in AudioTrackLevels Levels,out int Track){
             Track=0;
-            if(this.Refuses){ return false; }
+            if(this.Refuses){return false;}
             Track=++this.Opened;
             this.Waiting=0;
             this.Lost=false;
             return true;
         }
         public int Queued(int Track){
-            if(this.Lost){ return -1; }
+            if(this.Lost){return -1;}
             return this.Waiting;
         }
         public bool Write(int Track,ReadOnlySpan<float> Block){
@@ -89,7 +89,7 @@ public sealed class SoundStreamPlayerSpec{
         }
         {
             //装置が無いときは、過ぎた時間の分だけ進めて、同じ所で終わる。
-            foreach(var Output in new Device?[]{ null,new(){ Refuses=true } }){
+            foreach(var Output in new Device?[]{null,new(){Refuses=true}}){
                 var Stream=new Counting(100);
                 var Player=new SoundStreamPlayer(Stream);
                 Assert.True(Player.Drive(Output,in Levels,0.5f));

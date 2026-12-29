@@ -3,7 +3,7 @@ using AIGameEngine.Runtime.Windows;
 
 namespace AIGameEngine.Runtime.Android;
 
-internal static class AndroidViewCull {
+internal static class AndroidViewCull{
     internal static bool Outside(in Matrix4x4 Pose,DirectionalShadowProjection.MeshBounds Bounds,float LensX,float LensY,float Near,bool Parallel=false){
         if(!(LensX>0)||!(LensY>0)||!(Near>0)){return false;}
         var X=Vector3.Abs(new Vector3(Pose.M11,Pose.M12,Pose.M13));
@@ -19,7 +19,7 @@ internal static class AndroidViewCull {
         // 正投影では、画面に入る幅が奥行きによらない。
         var Edge=Forward;
         if(Parallel){Edge=1;}
-        return Forward<Near || (MathF.Abs(Center.X)-Radius.X)*LensX>Edge ||
+        return Forward<Near||(MathF.Abs(Center.X)-Radius.X)*LensX>Edge||
             (MathF.Abs(Center.Y)-Radius.Y)*LensY>Edge;
     }
 }

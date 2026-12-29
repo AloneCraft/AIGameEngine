@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace AIGameEngine.Authoring;
 
-internal static partial class GameArchive {
+internal static partial class GameArchive{
     private const long SizeLimit=4L*1024*1024*1024-1;
     private static readonly HashSet<string> Excluded=new(StringComparer.OrdinalIgnoreCase){".git",".vs",".cge","bin","obj",".aige.local.props",".authoring.lock",".dcc-cache",".dcc-local-media"};
 

@@ -148,10 +148,10 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 Args.Handled=true;return;
             }
             switch(Args.Key){
-                case VirtualKey.Left: this.Orbit(-.12f,0);break;
-                case VirtualKey.Right: this.Orbit(.12f,0);break;
-                case VirtualKey.Up: this.Orbit(0,-.12f);break;
-                case VirtualKey.Down: this.Orbit(0,.12f);break;
+                case VirtualKey.Left:this.Orbit(-.12f,0);break;
+                case VirtualKey.Right:this.Orbit(.12f,0);break;
+                case VirtualKey.Up:this.Orbit(0,-.12f);break;
+                case VirtualKey.Down:this.Orbit(0,.12f);break;
                 default:return;
             }
             Args.Handled=true;
@@ -457,7 +457,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         this.DrawMarks?.Invoke(this.Marks);
         this.UploadMarks(Context);
         var Chosen=this.Outlined();
-        var Dragged=this.Moved is not null&&this.ChosenSpan is { } Branch?new Vector2(this.SelectedNode,Branch.LastNode):new(-2,-1);
+        var Dragged=this.Moved is not null&&this.ChosenSpan is {} Branch?new Vector2(this.SelectedNode,Branch.LastNode):new(-2,-1);
         var Moved=this.Moved??Matrix4x4.Identity;
         var Scale=this.Marks.Scale;
         var Landing=Moving?(float)(1-UiMotion.Ease((Motion-this.ChosenAt)/LandingSeconds)):0;
@@ -465,9 +465,9 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         var Search=MathF.Ceiling(Half+1.5f*Scale+1);
         (Vector2 Low,Vector2 High,Vector2 Center,float Periods) Shape=default;
         var (CueAxis,CueSide,CueCenter,CueReach)=(Vector3.UnitX,Vector3.UnitY,Vector3.Zero,1f);
-        if(Chosen.Count>0&&this.ChosenSpan is { } Span){
+        if(Chosen.Count>0&&this.ChosenSpan is {} Span){
             Shape=this.MeasureOutline(Span);
-            if(this.Marks.Cue is { } Cue){
+            if(this.Marks.Cue is {} Cue){
                 var Size=(Span.Maximum-Span.Minimum)*.5f;
                 CueCenter=(Span.Maximum+Span.Minimum)*.5f-this.Position;
                 CueReach=Size.Length();
@@ -506,7 +506,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             // 動きを止める設定では、白い破線の代わりに 1 本の明るい線にする。
             new(UiMotion.Enabled?0:1,Landing,0,0),
             default,default,default,default,default,default,default,default,default,default,default,default,default,default,default,default,
-            Lighting?.Metering is { } Metering?new(Metering,1):default,
+            Lighting?.Metering is {} Metering?new(Metering,1):default,
         };
         fixed(float* Lengths=this.Arc){System.Buffer.MemoryCopy(Lengths,Camera+21,ArcParts*sizeof(float),ArcParts*sizeof(float));}
         Api.QueueWriteBuffer(Context.Queue,this.Uniforms,0,Camera,UniformSize);

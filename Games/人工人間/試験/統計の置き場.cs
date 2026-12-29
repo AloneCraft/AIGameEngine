@@ -1,6 +1,6 @@
 namespace 人工人間;
 
-public class 統計の置き場の試験 {
+public class 統計の置き場の試験{
     [Fact,Trait("Category","Unit")]public void 市の表(){
         var 根=Directory.CreateTempSubdirectory("置き場").FullName;
         try{

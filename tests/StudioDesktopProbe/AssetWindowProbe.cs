@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 
-internal sealed class AssetWindowProbe(WorkspaceOptions Options,string Game,AssetSource Imported,ImportedAsset Mesh):Application {
+internal sealed class AssetWindowProbe(WorkspaceOptions Options,string Game,AssetSource Imported,ImportedAsset Mesh):Application{
     private Window? Window;
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
@@ -34,7 +34,7 @@ internal sealed class AssetWindowProbe(WorkspaceOptions Options,string Game,Asse
                     if(Rows.Children.OfType<Button>().Count()!=Imported.Children.Count(Asset=>Asset.BlenderObject!=null)){
                         throw new InvalidDataException("元ファイルの全オブジェクトが表示されていません。");
                     }
-                    if(Rows.Children.OfType<Button>().FirstOrDefault(Button=>(string)Button.Content=="Marker · EMPTY") is { } Marker){
+                    if(Rows.Children.OfType<Button>().FirstOrDefault(Button=>(string)Button.Content=="Marker · EMPTY") is {} Marker){
                         Click(Marker);
                         await Task.Yield();
                         if(!Find<Button>("AssetBlenderButton").IsEnabled||Find<Button>("AssetPlaceButton").IsEnabled){
@@ -42,7 +42,7 @@ internal sealed class AssetWindowProbe(WorkspaceOptions Options,string Game,Asse
                         }
                     }
                 }
-                var Label=Mesh.BlenderObject is { } Reference?Mesh.Name+" · "+Reference.Type:"メッシュ · "+Mesh.Name;
+                var Label=Mesh.BlenderObject is {} Reference?Mesh.Name+" · "+Reference.Type:"メッシュ · "+Mesh.Name;
                 Click((Mesh.BlenderObject==null?Items:Rows).Children.OfType<Button>().Single(Button=>(string)Button.Content==Label));
                 await Task.Yield();
                 var Detail=Find<TextBlock>("AssetDetail");

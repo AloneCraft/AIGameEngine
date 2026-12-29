@@ -5,7 +5,7 @@ namespace AIGameEngine.Authoring;
 /// <summary>
 /// 回転を R・U・F の角度（1 = 1 回転）で見せる。四元数で保存された回転は表示用に変換し、変えたときだけ角度で書く。
 /// </summary>
-public static class RotationValue {
+public static class RotationValue{
     public const string TypeName="LogicalQuaternion";
     private const string Euler="EulerRuf";
     private static readonly string[] Axes=["R","U","F"];

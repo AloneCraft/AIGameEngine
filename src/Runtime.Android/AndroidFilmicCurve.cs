@@ -3,7 +3,7 @@ using AIGameEngine.Rendering;
 
 namespace AIGameEngine.Runtime.Android;
 
-internal static class AndroidFilmicCurve {
+internal static class AndroidFilmicCurve{
     internal const int Side=65;
     private const float Slope=.88f,ToeScale=.45f,ShoulderScale=.78f;
     private const float Bt=.18f/ToeScale-1;

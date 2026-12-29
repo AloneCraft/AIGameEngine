@@ -4,7 +4,7 @@ namespace AIGameEngine.Effects;
 /// 粒の計算 1 回に渡す見出し。<c>Params</c> の先頭に、この順で並ぶ。<c>…At</c> は、どれも置き場の中の語の番号。
 /// CPU、エンジンの共通の計算、効果ごとの計算が、この並びを共有する。
 /// </summary>
-public struct EffectPlan {
+public struct EffectPlan{
     /// <summary>直接の呼び出しで計算する数。間接の呼び出しでは使わない。</summary>
     public uint Count;
     public uint Capacity;

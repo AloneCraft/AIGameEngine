@@ -11,7 +11,7 @@ namespace AIGameEngine.Studio;
 /// 線で描くアイコン。色は置いた場所の文字色に合わせ、大きさは「文字の大きさ」に合わせる。
 /// 動かす部分ごとに線を分けて持ち、いつも元の線から描き直すので、拡大しても動かしてもにじまない。
 /// </summary>
-public sealed partial class UiIcon:UserControl {
+public sealed partial class UiIcon:UserControl{
     public static readonly DependencyProperty KindProperty=DependencyProperty.Register(
         nameof(Kind),typeof(string),typeof(UiIcon),new PropertyMetadata("",(Target,_)=>((UiIcon)Target).Draw()));
     private const double GrowMs=220,RestMs=160;

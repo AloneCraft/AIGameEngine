@@ -8,7 +8,7 @@ public readonly record struct WaterLoad(int Column,int Row,Fixed64 Bottom,Fixed6
 /// <summary>
 /// 1 つの範囲の中で動く物が、水を押しのける量と、水を引きずる力を渡す。物の今の場所だけから決まるので、保存する物は無い。
 /// </summary>
-public sealed class WaterLoads {
+public sealed class WaterLoads{
     /// <summary>これより薄い物は、この厚みとして扱う（1 mm）。割り算の答えが大きくなりすぎないようにする。</summary>
     private static readonly Fixed64 Thinnest=Unit/Whole(1000);
     private readonly WaterShapes Shapes=new();
@@ -18,10 +18,10 @@ public sealed class WaterLoads {
     /// <summary>集めた物を、水の計算へ渡す。今回 <see cref="Add"/> されなかった物は無くなったとみなす。</summary>
     /// <param name="Fresh">計算を作り直したので、物が動いていなくても渡し直す。</param>
     public bool Apply(WaterFlowSolver Solver,bool Fresh){
-        if(!this.Shapes.Sweep()&&!Fresh){ return false; }
+        if(!this.Shapes.Sweep()&&!Fresh){return false;}
         this.Loads.Clear();
         foreach(var Pieces in this.Shapes.All){
-            foreach(ref readonly var Piece in Pieces.AsSpan()){ this.Loads.Add(Load(in Piece)); }
+            foreach(ref readonly var Piece in Pieces.AsSpan()){this.Loads.Add(Load(in Piece));}
         }
         Solver.SetLoads(CollectionsMarshal.AsSpan(this.Loads));
         return true;
@@ -31,7 +31,7 @@ public sealed class WaterLoads {
     /// <summary>物の、水の中にある体積（m³）。</summary>
     public Fixed64 Under(ulong StableId,WaterFlowSolver Solver){
         var Sum=default(Fixed64);
-        foreach(ref readonly var Piece in this.Shapes.Of(StableId)){ Sum+=Solver.Under(Load(in Piece)); }
+        foreach(ref readonly var Piece in this.Shapes.Of(StableId)){Sum+=Solver.Under(Load(in Piece));}
         return Sum*Solver.Grid.CellSize*Solver.Grid.CellSize;
     }
     /// <summary>物が水から受けた抵抗と同じ大きさの力で、反対に水を押す。</summary>
@@ -40,7 +40,7 @@ public sealed class WaterLoads {
     public void Drive(ulong StableId,WaterFlowSolver Solver,Fixed64 PushR,Fixed64 PushF,Fixed64 SpeedR,Fixed64 SpeedF){
         foreach(ref readonly var Piece in this.Shapes.Of(StableId)){
             var Deep=Solver.Under(Load(in Piece));
-            if(Deep.Raw.Value>0){ Solver.Drive(Piece.Column,Piece.Row,PushR*Deep,PushF*Deep,SpeedR,SpeedF); }
+            if(Deep.Raw.Value>0){Solver.Drive(Piece.Column,Piece.Row,PushR*Deep,PushF*Deep,SpeedR,SpeedF);}
         }
     }
 }

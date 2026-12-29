@@ -47,10 +47,10 @@ internal static class UiMenuSamples{
         var Result=new Dictionary<string,string>();
         void Walk(UiPart Part,string Path){
             foreach(var Child in Part.Children){
-                if(Child.Values.ContainsKey("repeat")){ continue; }
-                if(Child.IsPressable){ Result.Add(Child.Name,Path); }
-                if(Child is { Kind:UiKind.Menu,IsOuterMenu:false }){ Walk(Child,Join(Path,Child.Name)); }
-                else { Walk(Child,Path); }
+                if(Child.Values.ContainsKey("repeat")){continue;}
+                if(Child.IsPressable){Result.Add(Child.Name,Path);}
+                if(Child is {Kind:UiKind.Menu,IsOuterMenu:false}){Walk(Child,Join(Path,Child.Name));}
+                else{Walk(Child,Path);}
             }
         }
         Walk(Document.Root,"");
@@ -61,7 +61,7 @@ internal static class UiMenuSamples{
     internal static HashSet<UiMenuState>Explore(UiMenu Menu,bool WithButtons=true){
         var Found=new HashSet<UiMenuState>();
         var Waiting=new Queue<UiMenuState>();
-        void Add(UiMenuState At){ if(Found.Add(At)){ Waiting.Enqueue(At); } }
+        void Add(UiMenuState At){if(Found.Add(At)){Waiting.Enqueue(At);}}
         Add(Menu.Settle(default));
         while(Waiting.TryDequeue(out var At)){
             foreach(var Arrow in Enum.GetValues<UiArrow>()){
@@ -69,7 +69,7 @@ internal static class UiMenuSamples{
                 Menu.Arrow(ref Next,Arrow,[]);
                 Add(Next);
             }
-            if(!WithButtons){ continue; }
+            if(!WithButtons){continue;}
             var Decided=At;
             Menu.Decide(ref Decided,[]);
             Add(Decided);

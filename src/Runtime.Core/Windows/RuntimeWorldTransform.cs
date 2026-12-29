@@ -7,7 +7,7 @@ using EcsWorld=AIGameEngine.Entities.World;
 namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>固定小数点ワールド変換のうち、カメラと座標枠を必要とするカメラ相対部分。ワールド変換自体の解決処理は <see cref="WorldTransform"/>（Entities）へ委譲する。</summary>
-public static class RuntimeWorldTransform {
+public static class RuntimeWorldTransform{
     public static FixedTransformResolveStatus TryResolveWorld(
         Entity Entity,EcsWorld EcsWorld,out FixedAffineTransform World)=>
         WorldTransform.TryResolveWorld(Entity,EcsWorld,out World);
@@ -53,7 +53,7 @@ public static class RuntimeWorldTransform {
             ResolveStatus=FixedTransformResolveStatus.FrameMismatch;
             return FixedTransformStatus.NonInvertible;
         }
-        if(Host.CameraPixelGrid is { }Grid&&ObjectFrame==CameraFrame){
+        if(Host.CameraPixelGrid is {}Grid&&ObjectFrame==CameraFrame){
             World=SnapToGrid(Entity,EcsWorld,World,Grid);
         }
         return TryToCameraRelativeMatrix(
@@ -68,12 +68,12 @@ public static class RuntimeWorldTransform {
         var Anchor=Entity;
         var Current=Entity;
         while(true){
-            if(EcsWorld.TryGetComponent(Current,out Transform Local)&&Local.Position!=Logical.Vector3.Zero){ Anchor=Current; }
-            if(!EcsWorld.TryGetComponent(Current,out Parent Parent)){ break; }
+            if(EcsWorld.TryGetComponent(Current,out Transform Local)&&Local.Position!=Logical.Vector3.Zero){Anchor=Current;}
+            if(!EcsWorld.TryGetComponent(Current,out Parent Parent)){break;}
             Current=Parent.Value;
         }
         var Basis=World;
-        if(Anchor!=Entity&&TryResolveWorld(Anchor,EcsWorld,out Basis)!=FixedTransformResolveStatus.Success){ return World; }
+        if(Anchor!=Entity&&TryResolveWorld(Anchor,EcsWorld,out Basis)!=FixedTransformResolveStatus.Success){return World;}
         var Position=new Logical.Vector3(Basis.M41,Basis.M42,Basis.M43);
         var Offset=PixelSnap.Snap(Position,Grid.Right,Grid.Up,Grid.Step)-Position;
         return FixedAffineTransform.FromLogical(new LogicalAffineTransform(
@@ -109,7 +109,7 @@ public static class RuntimeWorldTransform {
         return FixedTransformStatus.Success;
     }
 
-    public static FixedTransformStatus ToTransformStatus(FixedTransformResolveStatus Status)=>Status switch {
+    public static FixedTransformStatus ToTransformStatus(FixedTransformResolveStatus Status)=>Status switch{
         FixedTransformResolveStatus.Success=>FixedTransformStatus.Success,
         FixedTransformResolveStatus.NumericOverflow=>FixedTransformStatus.NumericOverflow,
         FixedTransformResolveStatus.NonInvertible=>FixedTransformStatus.NonInvertible,

@@ -6,7 +6,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// 実行するノード 1 つ。別のグラフを呼ぶノードは中を広げてあるので、番号はグラフ全体で 1 つずつになる。
 /// ノードの種類ごとに 1 つの型を作り、始める時、毎ティック、やめる時のコードを出す。
 /// </summary>
-internal abstract class BehaviorNodeFragment {
+internal abstract class BehaviorNodeFragment{
     protected const string Running=BehaviorGraphSymbols.Result+".Running";
     protected const string Success=BehaviorGraphSymbols.Result+".Success";
     protected const string Failure=BehaviorGraphSymbols.Result+".Failure";
@@ -43,7 +43,7 @@ internal abstract class BehaviorNodeFragment {
     /// <summary>ノード 1 つ分の関数。</summary>
     internal IEnumerable<string>Emit(){
         yield return $"        // {this.Name}";
-        if(this.Condition is not null){ yield return $"        private readonly bool When{this.Index}() => {this.Condition};"; }
+        if(this.Condition is not null){yield return $"        private readonly bool When{this.Index}() => {this.Condition};";}
         if(this.AbortsLower){
             yield return $"        private readonly bool Turned{this.Index}() {{";
             yield return $"            var Now = this.When{this.Index}();";
@@ -55,10 +55,10 @@ internal abstract class BehaviorNodeFragment {
         yield return $"        internal {BehaviorGraphSymbols.Result} Run{this.Index}() {{";
         yield return $"            ref var Node = ref {this.Self};";
         yield return "            if (!Node.Running) {";
-        if(this.Condition is not null){ yield return $"                if (!this.When{this.Index}()) return Node.Result = {Failure};"; }
-        foreach(var Line in this.Guard()){ yield return "                "+Line; }
+        if(this.Condition is not null){yield return $"                if (!this.When{this.Index}()) return Node.Result = {Failure};";}
+        foreach(var Line in this.Guard()){yield return "                "+Line;}
         yield return "                Node.Running = true;";
-        foreach(var Line in this.Start()){ yield return "                "+Line; }
+        foreach(var Line in this.Start()){yield return "                "+Line;}
         if(this.AbortsSelf){
             yield return $"            }} else if (!this.When{this.Index}()) {{";
             yield return $"                this.Stop{this.Index}();";
@@ -66,13 +66,13 @@ internal abstract class BehaviorNodeFragment {
         }
         yield return "            }";
         yield return $"            var Result = {Running};";
-        foreach(var Line in this.Body()){ yield return "            "+Line; }
+        foreach(var Line in this.Body()){yield return "            "+Line;}
         yield return "            Node.Result = Result;";
         yield return $"            Node.Running = Result == {Running};";
         string[]Last=[.. this.End()];
         if(Last.Length>0){
             yield return "            if (!Node.Running) {";
-            foreach(var Line in Last){ yield return "                "+Line; }
+            foreach(var Line in Last){yield return "                "+Line;}
             yield return "            }";
         }
         yield return "            return Result;";
@@ -81,13 +81,13 @@ internal abstract class BehaviorNodeFragment {
         yield return $"            ref var Node = ref {this.Self};";
         yield return "            if (!Node.Running) return;";
         yield return "            Node.Running = false;";
-        foreach(var Line in this.Stop().Concat(Last)){ yield return "            "+Line; }
+        foreach(var Line in this.Stop().Concat(Last)){yield return "            "+Line;}
         yield return "        }";
     }
 }
 
 /// <summary>順番に行う。</summary>
-internal sealed class SequenceFragment:BehaviorNodeFragment {
+internal sealed class SequenceFragment:BehaviorNodeFragment{
     protected override IEnumerable<string>Start()=>["Node.Step = 0;"];
     protected override IEnumerable<string>Body(){
         yield return "switch (Node.Step) {";
@@ -107,18 +107,18 @@ internal sealed class SequenceFragment:BehaviorNodeFragment {
 }
 
 /// <summary>上から試す。前の子の条件が合うようになったら、今の子をやめて移る。</summary>
-internal sealed class SelectorFragment:BehaviorNodeFragment {
+internal sealed class SelectorFragment:BehaviorNodeFragment{
     protected override IEnumerable<string>Start()=>["Node.Step = 0;"];
     protected override IEnumerable<string>Body(){
         var Else=string.Empty;
         for(var Step=0;Step+1<this.Children.Count;Step++){
-            if(!this.Children[Step].AbortsLower){ continue; }
+            if(!this.Children[Step].AbortsLower){continue;}
             yield return $"{Else}if (Node.Step > {Step} && this.Turned{this.Children[Step].Index}()) {{";
-            foreach(var Later in this.Children.Skip(Step+1)){ yield return $"    this.Stop{Later.Index}();"; }
+            foreach(var Later in this.Children.Skip(Step+1)){yield return $"    this.Stop{Later.Index}();";}
             yield return $"    Node.Step = {Step};";
             Else="} else ";
         }
-        if(Else.Length>0){ yield return "}"; }
+        if(Else.Length>0){yield return "}";}
         yield return "switch (Node.Step) {";
         for(var Step=0;Step<this.Children.Count;Step++){
             var Child=this.Children[Step];
@@ -127,7 +127,7 @@ internal sealed class SelectorFragment:BehaviorNodeFragment {
             if(Step+1<this.Children.Count){
                 yield return $"        if (Result != {Failure}) break;";
                 // 失敗した後に条件が合ったままなら、崩れてまた合うまで戻らない。
-                if(Child.AbortsLower){ yield return $"        this.Nodes[{Child.Index}].Seen = this.When{Child.Index}();"; }
+                if(Child.AbortsLower){yield return $"        this.Nodes[{Child.Index}].Seen = this.When{Child.Index}();";}
                 yield return $"        Node.Step = {Step+1};";
                 yield return $"        goto case {Step+1};";
             }else{
@@ -139,7 +139,7 @@ internal sealed class SelectorFragment:BehaviorNodeFragment {
 }
 
 /// <summary>同時に行う。どの子も 1 回ずつ進めてから、終わるかを決める。</summary>
-internal sealed class ParallelFragment(bool AnySuccess,bool AnyFailure):BehaviorNodeFragment {
+internal sealed class ParallelFragment(bool AnySuccess,bool AnyFailure):BehaviorNodeFragment{
     protected override IEnumerable<string>Start()=>this.Children.Select(static Child=>$"this.Nodes[{Child.Index}].Result = {Running};");
     protected override IEnumerable<string>Body(){
         yield return "var Succeeded = 0;";
@@ -155,30 +155,30 @@ internal sealed class ParallelFragment(bool AnySuccess,bool AnyFailure):Behavior
         // 全部終わっても、どちらの数もそろわない。
         yield return $"else if (Succeeded + Failed == {this.Children.Count}) Result = {Failure};";
         yield return $"if (Result != {Running}) {{";
-        foreach(var Child in this.Children){ yield return $"    this.Stop{Child.Index}();"; }
+        foreach(var Child in this.Children){yield return $"    this.Stop{Child.Index}();";}
         yield return "}";
     }
 }
 
 /// <summary>繰り返す。1 ティックに 1 回まで。</summary>
-internal sealed class RepeatFragment(int Times,string?Until):BehaviorNodeFragment {
+internal sealed class RepeatFragment(int Times,string?Until):BehaviorNodeFragment{
     protected override IEnumerable<string>Start()=>["Node.Step = 0;"];
     protected override IEnumerable<string>Body(){
         yield return $"var Once = this.Run{this.Children[0].Index}();";
         yield return $"if (Once != {Running}) {{";
-        if(Times>0){ yield return "    Node.Step++;"; }
+        if(Times>0){yield return "    Node.Step++;";}
         var Else="    ";
         if(Until is not null){
             yield return $"    if (Once == {BehaviorGraphSymbols.Result}.{Until}) Result = {Success};";
             Else="    else ";
         }
-        if(Times>0){ yield return $"{Else}if (Node.Step >= {Times}) Result = {(Until is null?Success:Failure)};"; }
+        if(Times>0){yield return $"{Else}if (Node.Step >= {Times}) Result = {(Until is null?Success:Failure)};";}
         yield return "}";
     }
 }
 
 /// <summary>成功と失敗を逆にする。</summary>
-internal sealed class InvertFragment:BehaviorNodeFragment {
+internal sealed class InvertFragment:BehaviorNodeFragment{
     protected override IEnumerable<string>Body()=>[
         $"Result = this.Run{this.Children[0].Index}();",
         $"if (Result == {Success}) Result = {Failure};",
@@ -187,19 +187,19 @@ internal sealed class InvertFragment:BehaviorNodeFragment {
 }
 
 /// <summary>別のグラフ。中の始まりのノードと同じ結果になる。</summary>
-internal sealed class GraphFragment:BehaviorNodeFragment {
+internal sealed class GraphFragment:BehaviorNodeFragment{
     protected override IEnumerable<string>Body()=>[$"Result = this.Run{this.Children[0].Index}();"];
 }
 
 /// <summary>終わるか、やめてから、しばらく行わない。</summary>
-internal sealed class CooldownFragment(string Seconds):BehaviorNodeFragment {
+internal sealed class CooldownFragment(string Seconds):BehaviorNodeFragment{
     protected override IEnumerable<string>Guard()=>[$"if (this.Tick < Node.Until) return Node.Result = {Failure};"];
     protected override IEnumerable<string>Body()=>[$"Result = this.Run{this.Children[0].Index}();"];
     protected override IEnumerable<string>End()=>[$"Node.Until = {After(Seconds)};"];
 }
 
 /// <summary>時間がたったら、やめて失敗する。同じティックに終わった子は、間に合っている。</summary>
-internal sealed class TimeoutFragment(string Seconds):BehaviorNodeFragment {
+internal sealed class TimeoutFragment(string Seconds):BehaviorNodeFragment{
     protected override IEnumerable<string>Start()=>[$"Node.Until = {After(Seconds)};"];
     protected override IEnumerable<string>Body()=>[
         $"Result = this.Run{this.Children[0].Index}();",
@@ -211,26 +211,26 @@ internal sealed class TimeoutFragment(string Seconds):BehaviorNodeFragment {
 }
 
 /// <summary>待つ。</summary>
-internal sealed class WaitFragment(string Seconds):BehaviorNodeFragment {
+internal sealed class WaitFragment(string Seconds):BehaviorNodeFragment{
     protected override IEnumerable<string>Start()=>[$"Node.Until = {After(Seconds)};"];
     protected override IEnumerable<string>Body()=>[$"if (this.Tick >= Node.Until) Result = {Success};"];
 }
 
 /// <summary>条件を 1 回だけ調べる。</summary>
-internal sealed class ConditionFragment(string Test):BehaviorNodeFragment {
+internal sealed class ConditionFragment(string Test):BehaviorNodeFragment{
     protected override IEnumerable<string>Body()=>[$"if ({Test}) Result = {Success};",$"else Result = {Failure};"];
 }
 
 /// <summary>値を書く。</summary>
-internal sealed class SetFragment(int Part,string Target,string Value):BehaviorNodeFragment {
+internal sealed class SetFragment(int Part,string Target,string Value):BehaviorNodeFragment{
     protected override IEnumerable<string>Body()=>[$"{Target} = {Value};",$"this.Slot{Part}.Written = true;",$"Result = {Success};"];
 }
 
 /// <summary>行動の部品を有効にし、終わるのを待つ。</summary>
-internal sealed class DoFragment(BehaviorPart Action,string?Value):BehaviorNodeFragment {
+internal sealed class DoFragment(BehaviorPart Action,string?Value):BehaviorNodeFragment{
     internal readonly BehaviorPart Action=Action;
     protected override IEnumerable<string>Start(){
-        if(Value is not null){ yield return $"this.Part{this.Action.Index} = {Value};"; }
+        if(Value is not null){yield return $"this.Part{this.Action.Index} = {Value};";}
         yield return $"{BehaviorGraphSymbols.Namespace}BehaviorActions.Start(ref this.Part{this.Action.Index}, ref this.Slot{this.Action.Index});";
         yield return "Node.Until = this.Tick;";
     }

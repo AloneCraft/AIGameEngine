@@ -3,7 +3,7 @@ using AIGameEngine.Rendering;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class MovingShadowPageSpec {
+public sealed class MovingShadowPageSpec{
     private readonly record struct DepthTile(Vector3 Low,Vector3 High);
 
     [Fact]
@@ -23,9 +23,9 @@ public sealed class MovingShadowPageSpec {
         Draw();
         var Original=OuterSlot();
         Assert.True(Original>0);
-        Assert.True(Vector3.Transform(Point,Window.DetailProjection).X < -1);
+        Assert.True(Vector3.Transform(Point,Window.DetailProjection).X<-1);
         var Motion=new Vector3(0,.4f,0);
-        Box=Box with { Minimum=Box.Minimum+Motion,Maximum=Box.Maximum+Motion };
+        Box=Box with{Minimum=Box.Minimum+Motion,Maximum=Box.Maximum+Motion};
         Draw();
         Assert.Equal(12,Window.PagesToRender.Count);
         Assert.True(Window.HasPendingPages);
@@ -71,13 +71,13 @@ public sealed class MovingShadowPageSpec {
 
         // カメラが動いても、同じ論理セルの世界の点とページは一致する。
         CameraOffset=new(.23f,.14f,.125f);
-        Anchor=Anchor with { DrawingOriginOffset=Anchor.DrawingOriginOffset+CameraOffset };
-        Box=Box with { Minimum=Box.Minimum-CameraOffset,Maximum=Box.Maximum-CameraOffset };
+        Anchor=Anchor with{DrawingOriginOffset=Anchor.DrawingOriginOffset+CameraOffset};
+        Box=Box with{Minimum=Box.Minimum-CameraOffset,Maximum=Box.Maximum-CameraOffset};
         Draw();
         Assert.Empty(Window.PagesToRender);
 
         var Motion=new Vector3(.24f,0,0);
-        Box=Box with { Minimum=Box.Minimum+Motion,Maximum=Box.Maximum+Motion };
+        Box=Box with{Minimum=Box.Minimum+Motion,Maximum=Box.Maximum+Motion};
         Draw();
         Assert.Equal(12,Window.PagesToRender.Count);
         Assert.True(Window.HasPendingPages);

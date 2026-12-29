@@ -4,7 +4,7 @@ namespace AIGameEngine.Navigation;
 /// ナビメッシュを作る既定値(ADR-0079/M0106)。UE5.8 の TopDown テンプレートの RecastNavMesh の値(m)で、Cook の道具(<c>NavMeshCooker</c>)と、
 /// シーンの <see cref="NavMeshBounds"/> の既定値が同じ値を使う。出典は <c>Docs/Milestones/M0106-Navmesh-Bake-And-Path-Following.md</c>。
 /// </summary>
-public static class NavigationDefaults {
+public static class NavigationDefaults{
     /// <summary>歩く者の半径。レベルの RecastNavMesh の AgentRadius = 35 cm(DefaultEngine.ini は 34)。</summary>
     public static LogicalScalar AgentRadius=>LogicalScalar.FromRatio(35,100);
     /// <summary>歩く者の背丈。AgentHeight = 144 cm。</summary>

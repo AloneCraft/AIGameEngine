@@ -1,11 +1,11 @@
 using AIGameEngine.Core;
 using AIGameEngine.Maps;
 namespace 灯守の旅;
-public enum 場面 { 題,歩き,戦い,終わり }
-public enum 鍵 { 上,下,左,右,決定,戻る }
-public enum 曲 { なし,村,野,洞,戦い,主,勝ち,終わり }
-public enum 効果音 { 決定,取消,打つ,術,回復,宝,階段,やられた }
-public sealed class 仲間 {
+public enum 場面{題,歩き,戦い,終わり}
+public enum 鍵{上,下,左,右,決定,戻る}
+public enum 曲{なし,村,野,洞,戦い,主,勝ち,終わり}
+public enum 効果音{決定,取消,打つ,術,回復,宝,階段,やられた}
+public sealed class 仲間{
     public string 名前="";
     public 職業 職;
     public int レベル=1;
@@ -40,7 +40,7 @@ public sealed class 仲間 {
     public bool 生きている=>this.HP>0;
 }
 public sealed record 項目(string 名,Action 実行,bool 使える=true,string 右="");
-public sealed class メニュー {
+public sealed class メニュー{
     public string 題="";
     public List<項目>項目=[];
     public int 位置;
@@ -52,7 +52,7 @@ public sealed class メニュー {
 /// ゲーム全体の状態と規則。画面や時間に依存しないので、試験はキーの列だけで最後まで動かせる。
 /// 画面の側は <see cref="表示中"/> と <see cref="メニュー列"/> を読んで描き、歩きは <see cref="着いた"/> で伝える。
 /// </summary>
-public sealed partial class 進行 {
+public sealed partial class 進行{
     public 場面 今=場面.題;
     public 場所 どこ=場所.村;
     public int X=12;
@@ -90,8 +90,8 @@ public sealed partial class 進行 {
     private void 差し替える(){
         this.差し替え.Clear();
         foreach(var 出来事 in this.地.Events){
-            if(出来事.Kind==TileMapEventKind.Chest&&this.開けた箱.Contains(this.箱の名(出来事))){ this.差し替え[出来事.Id]='c'; }
-            if(出来事.Tag=="主"&&this.主を倒した){ this.差し替え[出来事.Id]='\0'; }
+            if(出来事.Kind==TileMapEventKind.Chest&&this.開けた箱.Contains(this.箱の名(出来事))){this.差し替え[出来事.Id]='c';}
+            if(出来事.Tag=="主"&&this.主を倒した){this.差し替え[出来事.Id]='\0';}
         }
     }
     public 曲 今の曲=>this.今 switch{
@@ -99,23 +99,23 @@ public sealed partial class 進行 {
         場面.戦い=>曲.戦い,
         場面.終わり=>曲.終わり,
         場面.題=>曲.村,
-        _=>this.どこ switch{ 場所.村=>曲.村,場所.野=>曲.野,_=>曲.洞 },
+        _=>this.どこ switch{場所.村=>曲.村,場所.野=>曲.野,_=>曲.洞},
     };
     private void 言う(params string[]文){
-        foreach(var 一つ in 文){ this.次(()=>一つ); }
+        foreach(var 一つ in 文){this.次(()=>一つ);}
     }
     private void 次(Func<string?>する){
-        if(this.差し込み<0){ this.手順.Add(する); }
-        else { this.手順.Insert(this.差し込み++,する); }
+        if(this.差し込み<0){this.手順.Add(する);}
+        else{this.手順.Insert(this.差し込み++,する);}
     }
-    private void する(Action する){ this.次(()=>{ する(); return null; }); }
+    private void する(Action する){this.次(()=>{する();return null;});}
     private void 進める(){
         while(this.表示中 is null&&this.手順.Count>0&&this.メニュー列.Count==0){
             var 一つ=this.手順[0];
             this.手順.RemoveAt(0);
             this.差し込み=0;
             this.表示中=一つ();
-            if(this.表示中 is not null){ this.表示番号++; }
+            if(this.表示中 is not null){this.表示番号++;}
             this.差し込み=-1;
         }
     }
@@ -130,8 +130,8 @@ public sealed partial class 進行 {
         if(this.メニュー列.Count>0){
             this.メニューで押す(押した);
         }else if(this.歩ける){
-            if(押した==鍵.決定){ this.調べる(); }
-            else if(押した==鍵.戻る){ this.歩きのメニュー(); }
+            if(押した==鍵.決定){this.調べる();}
+            else if(押した==鍵.戻る){this.歩きのメニュー();}
         }
         this.進める();
     }
@@ -163,12 +163,12 @@ public sealed partial class 進行 {
         }
     }
     private メニュー 開く(string 題,IEnumerable<項目>項目,bool 閉じられる=true,Action?戻る=null){
-        var 次の=new メニュー { 題=題,項目=[.. 項目],閉じられる=閉じられる,戻る=戻る };
-        if(次の.項目.Count==0){ 次の.項目.Add(new("なにもない",static()=>{},false)); }
+        var 次の=new メニュー{題=題,項目=[.. 項目],閉じられる=閉じられる,戻る=戻る};
+        if(次の.項目.Count==0){次の.項目.Add(new("なにもない",static()=>{},false));}
         this.メニュー列.Add(次の);
         return 次の;
     }
-    private void 閉じる(){ this.メニュー列.Clear(); }
+    private void 閉じる(){this.メニュー列.Clear();}
     private void 題を開く(){
         this.今=場面.題;
         this.閉じる();
@@ -181,7 +181,7 @@ public sealed partial class 進行 {
         this.閉じる();
         this.一行.Clear();
         for(var 番=0;番<表.名前.Length;番++){
-            var 人=new 仲間 { 名前=表.名前[番],職=表.並び[番] };
+            var 人=new 仲間{名前=表.名前[番],職=表.並び[番]};
             人.HP=人.最大HP;
             人.MP=人.最大MP;
             this.一行.Add(人);
@@ -209,8 +209,8 @@ public sealed partial class 進行 {
     public void 着いた(int 横,int 縦){
         this.X=横;
         this.Y=縦;
-        if(!this.歩ける){ return; }
-        if(this.地.EventAt(横,縦) is{ Kind:TileMapEventKind.Exit }出口&&Enum.TryParse<場所>(出口.ToMap,out var 先)){
+        if(!this.歩ける){return;}
+        if(this.地.EventAt(横,縦) is{Kind:TileMapEventKind.Exit}出口&&Enum.TryParse<場所>(出口.ToMap,out var 先)){
             this.鳴らす.Enqueue(効果音.階段);
             this.移る(先,出口.ToX,出口.ToY,(int)出口.ToFacing);
         }else if(this.どこ!=場所.村){
@@ -230,11 +230,11 @@ public sealed partial class 進行 {
     }
     /// <summary>1 マス歩く。画面の側は <c>GridMover</c> が歩かせるので、これは試験が使う。</summary>
     public bool 一歩(GridDirection 方){
-        if(!this.歩ける){ return false; }
+        if(!this.歩ける){return false;}
         this.向き=(int)方;
         var (横,縦)=GridWalk.Next(this.X,this.Y,方);
-        var 消えた=this.地.EventAt(横,縦) is{ }出来事&&this.差し替え.TryGetValue(出来事.Id,out var 絵)&&絵=='\0';
-        if(!消えた&&this.地.IsBlocked(横,縦,this.帳.タイル)){ return false; }
+        var 消えた=this.地.EventAt(横,縦) is{}出来事&&this.差し替え.TryGetValue(出来事.Id,out var 絵)&&絵=='\0';
+        if(!消えた&&this.地.IsBlocked(横,縦,this.帳.タイル)){return false;}
         this.着いた(横,縦);
         return true;
     }
@@ -249,8 +249,8 @@ public sealed partial class 進行 {
     private void 調べる(){
         var (横,縦)=this.前();
         // 台の向こうの人には、台越しに話す。
-        if(this.地.EventAt(横,縦) is null&&this.地.At(横,縦)=='n'){ (横,縦)=this.前(2); }
-        if(this.地.EventAt(横,縦) is not{ }出来事){ return; }
+        if(this.地.EventAt(横,縦) is null&&this.地.At(横,縦)=='n'){(横,縦)=this.前(2);}
+        if(this.地.EventAt(横,縦) is not{}出来事){return;}
         switch(出来事.Tag){
             case "道具屋":
                 this.道具屋();
@@ -264,18 +264,18 @@ public sealed partial class 進行 {
             case "長老" when this.主を倒した:
                 this.言う("長老「よくぞ もどった！\n　村に 朝が きたぞ。」");
                 break;
-            case "主" when !this.主を倒した:
+            case "主" when!this.主を倒した:
                 this.言う([.. 出来事.Text]);
                 this.する(this.主と戦う);
                 break;
             default:
-                if(出来事.Kind==TileMapEventKind.Chest){ this.箱を開ける(出来事); }
-                else if(出来事.Tag!="主"){ this.言う([.. 出来事.Text]); }
+                if(出来事.Kind==TileMapEventKind.Chest){this.箱を開ける(出来事);}
+                else if(出来事.Tag!="主"){this.言う([.. 出来事.Text]);}
                 break;
         }
     }
     private void 箱を開ける(TileMapEvent 箱){
-        if(!this.開けた箱.Add(this.箱の名(箱))){ return; }
+        if(!this.開けた箱.Add(this.箱の名(箱))){return;}
         this.鳴らす.Enqueue(効果音.宝);
         this.差し替える();
         var 中身=箱.Tag.Split(':');
@@ -347,7 +347,7 @@ public sealed partial class 進行 {
                     return;
                 }
                 人.MP-=技.消費;
-                foreach(var 一 in 対象){ this.言う(this.癒やす(一,技.効果,技.威力)); }
+                foreach(var 一 in 対象){this.言う(this.癒やす(一,技.効果,技.威力));}
             }),人.MP>=技.消費&&技.効果!=種類.攻撃,$"MP{技.消費}")));
         },人.生きている&&this.覚えた技(人).Any(),$"MP{人.MP}")));
     }
@@ -445,7 +445,7 @@ public sealed partial class 進行 {
                 }
                 return new 項目(人.名前,()=>{
                     this.お金+=引き取り-品.値段;
-                    if(品.武器){ 人.武器=番; }else{ 人.防具=番; }
+                    if(品.武器){人.武器=番;}else{人.防具=番;}
                     this.閉じる();
                     this.言う($"{人.名前}は {品.名前}を\n身につけた。");
                     this.する(this.武具の棚);
@@ -471,9 +471,9 @@ public sealed partial class 進行 {
             書.Write(this.主を倒した);
             書.Write(this.くじ.State);
             書.Write(this.持ち物.Length);
-            foreach(var 数 in this.持ち物){ 書.Write(数); }
+            foreach(var 数 in this.持ち物){書.Write(数);}
             書.Write(this.開けた箱.Count);
-            foreach(var 名 in this.開けた箱.Order(StringComparer.Ordinal)){ 書.Write(名); }
+            foreach(var 名 in this.開けた箱.Order(StringComparer.Ordinal)){書.Write(名);}
             書.Write(this.一行.Count);
             foreach(var 人 in this.一行){
                 書.Write(人.名前);
@@ -490,7 +490,7 @@ public sealed partial class 進行 {
     }
     /// <summary>記録を読む。壊れた記録なら何も変えずに false。</summary>
     public bool 読み込む(byte[]中身){
-        try {
+        try{
             using var 読=new BinaryReader(new MemoryStream(中身));
             var 先=(場所)読.ReadByte();
             var 横=読.ReadInt32();
@@ -499,17 +499,17 @@ public sealed partial class 進行 {
             var 倒=読.ReadBoolean();
             var 種=読.ReadUInt64();
             var 数=読.ReadInt32();
-            if(数!=this.持ち物.Length||!Enum.IsDefined(先)){ return false; }
+            if(数!=this.持ち物.Length||!Enum.IsDefined(先)){return false;}
             var 物=new int[数];
-            for(var 番=0;番<数;番++){ 物[番]=読.ReadInt32(); }
+            for(var 番=0;番<数;番++){物[番]=読.ReadInt32();}
             var 箱=new List<string>();
-            for(var 残=読.ReadInt32();残>0;残--){ 箱.Add(読.ReadString()); }
+            for(var 残=読.ReadInt32();残>0;残--){箱.Add(読.ReadString());}
             var 人数=読.ReadInt32();
-            if(人数 is <1 or >4){ return false; }
+            if(人数 is <1 or >4){return false;}
             var 人たち=new List<仲間>();
             for(var 番=0;番<人数;番++){
-                var 人=new 仲間 { 名前=読.ReadString(),職=(職業)読.ReadByte(),レベル=読.ReadInt32(),経験=読.ReadInt32(),HP=読.ReadInt32(),MP=読.ReadInt32(),武器=読.ReadInt32(),防具=読.ReadInt32() };
-                if(!Enum.IsDefined(人.職)||人.レベル is <1 or >表.最大レベル||人.武器>=表.装備一覧.Length||人.防具>=表.装備一覧.Length){ return false; }
+                var 人=new 仲間{名前=読.ReadString(),職=(職業)読.ReadByte(),レベル=読.ReadInt32(),経験=読.ReadInt32(),HP=読.ReadInt32(),MP=読.ReadInt32(),武器=読.ReadInt32(),防具=読.ReadInt32()};
+                if(!Enum.IsDefined(人.職)||人.レベル is <1 or >表.最大レベル||人.武器>=表.装備一覧.Length||人.防具>=表.装備一覧.Length){return false;}
                 人たち.Add(人);
             }
             this.閉じる();
@@ -526,7 +526,7 @@ public sealed partial class 進行 {
             this.今=場面.歩き;
             this.移る(先,横,縦,0);
             return true;
-        } catch(Exception 誤り) when(誤り is IOException or FormatException or ArgumentException){
+        }catch(Exception 誤り) when(誤り is IOException or FormatException or ArgumentException){
             return false;
         }
     }

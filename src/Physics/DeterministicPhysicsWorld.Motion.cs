@@ -7,11 +7,11 @@ namespace AIGameEngine.Runtime.Physics;
 /// 剛体 1 つの計算は、その剛体と、書き換えないものしか使わない。探索木の葉は、形を変えずに済むときだけ分けたまま書き換える。
 /// 木の入れ直し、出来事の追加、例外の送り直しは、ゲームのスレッドで剛体の順に行うので、結果は本数によらない。
 /// </remarks>
-public sealed partial class DeterministicPhysicsWorld {
+public sealed partial class DeterministicPhysicsWorld{
     private readonly RowBatch MotionBatch=new();
     private BodyMotion?Motion;
 
-    private enum MotionState:byte {
+    private enum MotionState:byte{
         /// <summary>分けて処理する対象ではない。</summary>
         None,
         /// <summary>全部済んだ。</summary>
@@ -23,13 +23,13 @@ public sealed partial class DeterministicPhysicsWorld {
         Failed,
     }
 
-    private struct MotionResult {
+    private struct MotionResult{
         internal MotionState State;
         internal PhysicsAabb Bounds;
         internal ExceptionDispatchInfo?Failure;
     }
 
-    private sealed class BodyMotion(DeterministicPhysicsWorld World):RowLoop {
+    private sealed class BodyMotion(DeterministicPhysicsWorld World):RowLoop{
         private readonly List<PhysicsNarrowPhase>NarrowPhases=[World.NarrowPhase];
         internal MotionResult[]Results=[];
         internal LogicalScalar DeltaSeconds;
@@ -40,7 +40,7 @@ public sealed partial class DeterministicPhysicsWorld {
         public override int Unit=>16;
 
         public override void Prepare(int Workers,int Jobs){
-            while(this.NarrowPhases.Count<Workers){ this.NarrowPhases.Add(new()); }
+            while(this.NarrowPhases.Count<Workers){this.NarrowPhases.Add(new());}
         }
 
         public override void Execute(int Worker,int Job,int Start,int End){
@@ -49,9 +49,9 @@ public sealed partial class DeterministicPhysicsWorld {
                 ref var Result=ref this.Results[Index];
                 Result=default;
                 var Body=World.Bodies.Values[Index];
-                try {
-                    if(this.Settling){ World.Settle(Body,this.Last,NarrowPhase,ref Result); }
-                    else { World.Move(Body,this.DeltaSeconds,NarrowPhase,ref Result); }
+                try{
+                    if(this.Settling){World.Settle(Body,this.Last,NarrowPhase,ref Result);}
+                    else{World.Move(Body,this.DeltaSeconds,NarrowPhase,ref Result);}
                 }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                     Result.State=MotionState.Failed;
                     Result.Failure=ExceptionDispatchInfo.Capture(Error);
@@ -60,18 +60,18 @@ public sealed partial class DeterministicPhysicsWorld {
         }
 
         internal void ClearQueryCaches(){
-            foreach(var NarrowPhase in this.NarrowPhases){ NarrowPhase.ClearQueryCaches(); }
+            foreach(var NarrowPhase in this.NarrowPhases){NarrowPhase.ClearQueryCaches();}
         }
     }
 
     /// <summary>剛体 1 つを進める。連続の当たり判定や、付いている地形を持つ剛体は、ほかの剛体との順番があるので対象にしない。</summary>
     private void Move(Body Body,LogicalScalar DeltaSeconds,PhysicsNarrowPhase NarrowPhase,ref MotionResult Result){
         if(Body.Faulted||Body.IsSleeping||Body.PrescribedTerrain is not null||Body.AttachedTerrain is not null
-            ||Body.RigidBody is not { MotionType:PhysicsMotionType.Dynamic,Ccd:not (PhysicsCcdMode.ContinuousStatic or PhysicsCcdMode.ContinuousDynamic) } RigidBody){ return; }
+            ||Body.RigidBody is not {MotionType:PhysicsMotionType.Dynamic,Ccd:not (PhysicsCcdMode.ContinuousStatic or PhysicsCcdMode.ContinuousDynamic)} RigidBody){return;}
         var PreviousPosition=Body.Position;
         var PreviousRotation=Body.Rotation;
         var PreviousVelocity=Body.Velocity;
-        try {
+        try{
             this.IntegrateVelocity(Body,RigidBody,DeltaSeconds);
             Body.Position+=Body.Velocity.Linear*DeltaSeconds;
             Body.Rotation=IntegrateRotation(Body.Rotation,Body.Velocity.Angular,DeltaSeconds);
@@ -88,8 +88,8 @@ public sealed partial class DeterministicPhysicsWorld {
 
     /// <summary>接触を解いた後の、静止の数え上げと箱の更新。</summary>
     private void Settle(Body Body,bool Last,PhysicsNarrowPhase NarrowPhase,ref MotionResult Result){
-        if(Last&&!Body.Faulted&&Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }){ CountRest(Body); }
-        if(Body.TerrainOwner!=null){ return; }
+        if(Last&&!Body.Faulted&&Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic}){CountRest(Body);}
+        if(Body.TerrainOwner!=null){return;}
         Result.Bounds=NarrowPhase.CalculateBounds(this.CreateShape(Body));
         Result.State=this.Broadphase.TryMove(Body.StableId,Result.Bounds)?MotionState.Done:MotionState.Insert;
     }
@@ -105,10 +105,10 @@ public sealed partial class DeterministicPhysicsWorld {
     private bool TryFinishMove(int Index,Body Body,ulong Tick){
         ref var Result=ref this.Motion!.Results[Index];
         switch(Result.State){
-            case MotionState.None: return false;
-            case MotionState.Insert: this.Broadphase.Upsert(Body.StableId,Result.Bounds); break;
-            case MotionState.Overflow: this.FaultBody(Body,Tick,PhysicsFaultType.NumericOverflow); break;
-            case MotionState.Failed: Result.Failure!.Throw(); break;
+            case MotionState.None:return false;
+            case MotionState.Insert:this.Broadphase.Upsert(Body.StableId,Result.Bounds);break;
+            case MotionState.Overflow:this.FaultBody(Body,Tick,PhysicsFaultType.NumericOverflow);break;
+            case MotionState.Failed:Result.Failure!.Throw();break;
         }
         return true;
     }
@@ -121,15 +121,15 @@ public sealed partial class DeterministicPhysicsWorld {
         var Results=this.Motion.Results;
         for(var Index=0;Index<this.Bodies.Count;Index++){
             ref var Result=ref Results[Index];
-            if(Result.State==MotionState.Insert){ this.Broadphase.Upsert(this.Bodies.Values[Index].StableId,Result.Bounds); }
-            else if(Result.State==MotionState.Failed){ Result.Failure!.Throw(); }
+            if(Result.State==MotionState.Insert){this.Broadphase.Upsert(this.Bodies.Values[Index].StableId,Result.Bounds);}
+            else if(Result.State==MotionState.Failed){Result.Failure!.Throw();}
         }
     }
 
     private void RunMotion(){
         var Count=this.Bodies.Count;
-        if(Count==0){ return; }
-        if(this.Motion!.Results.Length<Count){ this.Motion.Results=new MotionResult[Math.Max(Count,this.Motion.Results.Length*2)]; }
+        if(Count==0){return;}
+        if(this.Motion!.Results.Length<Count){this.Motion.Results=new MotionResult[Math.Max(Count,this.Motion.Results.Length*2)];}
         this.Scheduler??=new(this.MaximumContactWorkers);
         this.MotionBatch.Begin().Add(this.Motion,Count);
         var Measured=FrameRecorder.Enter(this.Motion.Name);

@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Automation.Provider;
 using DrawingPoint=System.Drawing.Point;
 using DrawingSize=System.Drawing.Size;
 
-internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application {
+internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application{
     private Window? Window;
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
@@ -15,7 +15,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application {
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
         Page.Loaded+=async (_,_)=>{
-            try{await Check(Page);}
+            try{await this.Check(Page);}
             catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
             finally{Page.Stop();this.Exit();}
         };
@@ -113,8 +113,8 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application {
     private static void CheckGizmo(){
         const string PreciseAxis="0.000000000123456789123456789";
         var Doc=new Document("Scenes/Gizmo.json",
-            """{"root":{"id":"box","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":""" +
-            PreciseAxis + ""","F":3}}}]}}""","baseline");
+            """{"root":{"id":"box","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":"""+
+            PreciseAxis+""","F":3}}}]}}""","baseline");
         var Camera=new RenderPreviewCamera{Position=[0,2,-6],FovYRadians=2*MathF.Atan(.5f),NearZ=.04f};
         foreach(var Mode in new[]{"Position","Rotation","Scale"}){
             var Gizmo=new SceneGizmo(Doc,new DrawingSize(800,600),Camera){Mode=Mode};

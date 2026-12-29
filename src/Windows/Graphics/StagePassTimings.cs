@@ -8,7 +8,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// 1 フレームの段ごとの時間を、GPU と CPU で測る（診断用）。環境変数 <see cref="FileVariable"/> にファイルを書いたときだけ作る。
 /// GPU の時間は、同じフレームの枠がまた回ってきたときに待たずに読む。<see cref="FramesVariable"/> のフレームごとに、平均をファイルへ足す。
 /// </summary>
-internal sealed unsafe class StagePassTimings:IDisposable {
+internal sealed unsafe class StagePassTimings:IDisposable{
     internal const string FileVariable="CGE_PASS_TIMINGS";
     /// <summary>平均するフレームの数。省くと 60。1 なら、1 フレームごとの値になる。</summary>
     internal const string FramesVariable="CGE_PASS_TIMINGS_FRAMES";
@@ -28,13 +28,13 @@ internal sealed unsafe class StagePassTimings:IDisposable {
     private string Label=string.Empty;
 
     internal static StagePassTimings?FromEnvironment(GraphicsDevice Device,uint FrameCount)=>
-        Environment.GetEnvironmentVariable(FileVariable) is { Length:>0 }File?new StagePassTimings(Device,FrameCount,File):null;
+        Environment.GetEnvironmentVariable(FileVariable) is {Length:>0}File?new StagePassTimings(Device,FrameCount,File):null;
 
     private StagePassTimings(GraphicsDevice Device,uint FrameCount,string Path){
         this.Path=Path;
         this.FramesPerReport=ParseFrames(Environment.GetEnvironmentVariable(FramesVariable));
         this.Names=[.. Enumerable.Range(0,(int)FrameCount).Select(static _=>new List<string>())];
-        D3D12_QUERY_HEAP_DESC Desc=new(){ Type=D3D12_QUERY_HEAP_TYPE.D3D12_QUERY_HEAP_TYPE_TIMESTAMP,Count=FrameCount*MaximumMarks };
+        D3D12_QUERY_HEAP_DESC Desc=new(){Type=D3D12_QUERY_HEAP_TYPE.D3D12_QUERY_HEAP_TYPE_TIMESTAMP,Count=FrameCount*MaximumMarks};
         ID3D12QueryHeap*Query;
         D3D12Diagnostics.EnsureSuccess(Device.Device->CreateQueryHeap(&Desc,__uuidof<ID3D12QueryHeap>(),(void**)&Query),"ID3D12Device::CreateQueryHeap","creating the pass timing queries");
         this.Heap=Query;
@@ -49,8 +49,8 @@ internal sealed unsafe class StagePassTimings:IDisposable {
     }
 
     internal static int ParseFrames(string?Value){
-        if(string.IsNullOrEmpty(Value)){ return 60; }
-        if(int.TryParse(Value,NumberStyles.None,CultureInfo.InvariantCulture,out var Frames)&&Frames>0){ return Frames; }
+        if(string.IsNullOrEmpty(Value)){return 60;}
+        if(int.TryParse(Value,NumberStyles.None,CultureInfo.InvariantCulture,out var Frames)&&Frames>0){return Frames;}
         throw new InvalidOperationException($"{FramesVariable} is invalid: '{Value}' is not a positive number.");
     }
 
@@ -64,14 +64,14 @@ internal sealed unsafe class StagePassTimings:IDisposable {
             this.Totals.Clear();
             this.Order.Clear();
             this.Frames=0;
-            foreach(var Old in this.Names){ Old.Clear(); }
+            foreach(var Old in this.Names){Old.Clear();}
         }
         Span<ulong>Stamps=stackalloc ulong[MaximumMarks];
         if(Names.Count>1&&this.Readback.TryRead(Frame,Stamps)){
-            for(var Index=1;Index<Names.Count;Index++){ this.Add(Names[Index],(Stamps[Index]-Stamps[Index-1])*this.GpuMilliseconds,0); }
+            for(var Index=1;Index<Names.Count;Index++){this.Add(Names[Index],(Stamps[Index]-Stamps[Index-1])*this.GpuMilliseconds,0);}
             this.Add("(GPU 全体)",(Stamps[Names.Count-1]-Stamps[0])*this.GpuMilliseconds,0);
             this.Frames++;
-            if(this.Frames==this.FramesPerReport){ this.Report(); }
+            if(this.Frames==this.FramesPerReport){this.Report();}
         }
         Names.Clear();
         this.Mark(CommandList,"(フレームの外)");
@@ -80,7 +80,7 @@ internal sealed unsafe class StagePassTimings:IDisposable {
     /// <summary>前の印からここまでを、<paramref name="Name"/> の時間とする。</summary>
     internal void Mark(ID3D12GraphicsCommandList*CommandList,string Name){
         var Names=this.Names[this.Frame];
-        if(Names.Count==MaximumMarks){ return; }
+        if(Names.Count==MaximumMarks){return;}
         CommandList->EndQuery(this.Heap,D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP,this.Frame*MaximumMarks+(uint)Names.Count);
         Names.Add(Name);
         this.MarkCpu(Name);
@@ -98,7 +98,7 @@ internal sealed unsafe class StagePassTimings:IDisposable {
     }
 
     private void Add(string Name,float Gpu,float Cpu){
-        if(!this.Totals.TryGetValue(Name,out var Total)){ this.Order.Add(Name); }
+        if(!this.Totals.TryGetValue(Name,out var Total)){this.Order.Add(Name);}
         this.Totals[Name]=(Total.Gpu+Gpu,Total.Cpu+Cpu);
     }
     private void Report(){

@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>エンジンの標準のシステム（Runtime.Core / Runtime.Ui / Effects / Physics）を対象の環境ごとに生成器へ渡し、実行順を確かめる。</summary>
-public sealed class RuntimeSystemsSpec {
+public sealed class RuntimeSystemsSpec{
     private const string Usings="""
         global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Net.Http; global using System.Threading; global using System.Threading.Tasks;
         global using AIGameEngine.Lighting; global using AIGameEngine.Runtime.Animation; global using AIGameEngine.Runtime.Character; global using AIGameEngine.Runtime.Lighting;
@@ -69,7 +69,7 @@ public sealed class RuntimeSystemsSpec {
             References.Add(MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Runtime.Browser.dll")));
         }
         List<SyntaxTree>Trees=[CSharpSyntaxTree.ParseText(Usings,Options)];
-        if(Game is not null){ Trees.Add(CSharpSyntaxTree.ParseText(Game,Options,"Game.cs")); }
+        if(Game is not null){Trees.Add(CSharpSyntaxTree.ParseText(Game,Options,"Game.cs"));}
         var Compilation=CSharpCompilation.Create("Sample",Trees,References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true));
         var Result=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],parseOptions:Options).RunGenerators(Compilation).GetRunResult();

@@ -4,14 +4,14 @@ using AIGameEngine.SceneAnalysis;
 using AIGameEngine.SceneAnalysis.Json;
 using Microsoft.CodeAnalysis;
 namespace AIGameEngine.CodeAnalysis;
-internal static partial class AssetCatalogEmitter {
+internal static partial class AssetCatalogEmitter{
     private static readonly DiagnosticDescriptor InvalidImage=new("ASSET001","Invalid image metadata","{0}: {1}","AIGameEngine.Entities.CodeGen",DiagnosticSeverity.Error,true);
     private static Dictionary<string,ImageImportSettings>ReadImages(SourceProductionContext Context,ImmutableArray<(string Path,string Json)>Metadata){
         var Result=new Dictionary<string,ImageImportSettings>(StringComparer.Ordinal);
-        if(Metadata.IsDefault){ return Result; }
+        if(Metadata.IsDefault){return Result;}
         foreach(var (Path,Json) in Metadata){
-            if(!ImageImportSettings.Supports(Path)){ continue; }
-            try {
+            if(!ImageImportSettings.Supports(Path)){continue;}
+            try{
                 var Root=SceneJsonReader.Parse(Json);
                 if(Root.Get("schemaVersion")?.Text!="1"||Root.Get("importer")?.Text!=ImageImportSettings.Importer
                     ||!Guid.TryParse(Root.Get("assetId")?.Text,out var Id)||Id==Guid.Empty||Root.Get("options") is not {Kind:SceneJsonKind.Object}Options){
@@ -19,7 +19,7 @@ internal static partial class AssetCatalogEmitter {
                 }
                 var Values=Options.Properties.ToDictionary(P=>P.Name,P=>P.Value.Kind==SceneJsonKind.String?P.Value.Text!:throw new ArgumentException("Image option values must be strings."),StringComparer.Ordinal);
                 Result.Add(Path,ImageImportSettings.FromOptions(Values));
-            }catch(Exception Error)when(Error is ArgumentException or SceneJsonException){ Context.ReportDiagnostic(Diagnostic.Create(InvalidImage,Location.None,Path,Error.Message)); }
+            }catch(Exception Error)when(Error is ArgumentException or SceneJsonException){Context.ReportDiagnostic(Diagnostic.Create(InvalidImage,Location.None,Path,Error.Message));}
         }
         return Result;
     }

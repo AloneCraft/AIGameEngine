@@ -8,7 +8,7 @@ namespace AIGameEngine.Entities;
 /// <see cref="World"/> クラスへ接続するためのバックエンド契約。
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public interface IWorldBackend {
+public interface IWorldBackend{
     void Destroy(World World,Entity Entity);
     void PlaybackStructuralChanges(World World,ref State State);
     bool TryGetComponent<T>(World World,Entity Entity,out T Value) where T:struct;
@@ -26,7 +26,7 @@ public interface IWorldBackend {
     Entity CreateDeferred<T1,T2,T3,T4,T5,T6>(World World,in T1 C1,in T2 C2,in T3 C3,in T4 C4,in T5 C5,in T6 C6) where T1:struct where T2:struct where T3:struct where T4:struct where T5:struct where T6:struct;
     Entity CreateDeferred<T1,T2,T3,T4,T5,T6,T7>(World World,in T1 C1,in T2 C2,in T3 C3,in T4 C4,in T5 C5,in T6 C6,in T7 C7) where T1:struct where T2:struct where T3:struct where T4:struct where T5:struct where T6:struct where T7:struct;
     Entity CreateDeferred<T1,T2,T3,T4,T5,T6,T7,T8>(World World,in T1 C1,in T2 C2,in T3 C3,in T4 C4,in T5 C5,in T6 C6,in T7 C7,in T8 C8) where T1:struct where T2:struct where T3:struct where T4:struct where T5:struct where T6:struct where T7:struct where T8:struct;
-    string SnapshotSchemaFingerprint { get; }
+    string SnapshotSchemaFingerprint{get;}
     byte[]CaptureSnapshot(World World,ulong Tick,string EventHash);
     byte[]UpdateSnapshot(World World,ReadOnlySpan<byte>PreviousArtifact,ulong Tick,string EventHash);
     EcsSnapshotRestoreResult RestoreSnapshot(World World,ReadOnlySpan<byte>Artifact);
@@ -35,7 +35,7 @@ public interface IWorldBackend {
     void SynchronizeGlobalSpatialIndex(World World);
 }
 
-internal sealed class EmptyWorldBackend:IWorldBackend {
+internal sealed class EmptyWorldBackend:IWorldBackend{
     internal static readonly EmptyWorldBackend Instance=new();
 
     public string SnapshotSchemaFingerprint=>string.Empty;
@@ -50,7 +50,7 @@ internal sealed class EmptyWorldBackend:IWorldBackend {
         World.Commands.CompletePlayback();
     }
 
-    public bool TryGetComponent<T>(World World,Entity Entity,out T Value) where T:struct { Value=default;return false; }
+    public bool TryGetComponent<T>(World World,Entity Entity,out T Value) where T:struct {Value=default;return false;}
     public bool TrySetComponent<T>(World World,Entity Entity,in T Value) where T:struct=>false;
     public bool IsEntityEnabled(World World,Entity Entity)=>false;
     public bool SetEntityEnabled(World World,Entity Entity,bool Enabled)=>false;
@@ -73,7 +73,7 @@ internal sealed class EmptyWorldBackend:IWorldBackend {
     public EcsSnapshotRestoreResult RestoreSnapshot(World World,ReadOnlySpan<byte>Artifact)=>EcsSnapshotRestoreResult.Reject(EcsSnapshotErrorCode.SchemaMismatch,"No generated ECS snapshot backend is bound to this World.");
     public EcsSnapshotRestoreResult ApplyPendingSnapshot(World World,EcsSnapshotPending Pending)=>EcsSnapshotRestoreResult.Reject(EcsSnapshotErrorCode.SchemaMismatch,"No generated ECS snapshot backend is bound to this World.");
     public string ComputeStateHash(World World){
-        if(World.Commands.Count!=0||World.Commands.IsSystemExecuting){ throw new InvalidOperationException("A state hash requires a completed structural barrier."); }
+        if(World.Commands.Count!=0||World.Commands.IsSystemExecuting){throw new InvalidOperationException("A state hash requires a completed structural barrier.");}
         using var Hasher=new StateHasher();
         World.AddEntityLocations(Hasher);
         return Hasher.Finish();

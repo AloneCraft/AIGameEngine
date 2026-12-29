@@ -7,7 +7,7 @@ using AIGameEngine.Runtime.Animation;
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>布の留め方。</summary>
-public enum ClothPin {
+public enum ClothPin{
     /// <summary>上の辺の全部（カーテン）。</summary>
     TopEdge,
     /// <summary>上の両端だけ（洗濯物）。</summary>
@@ -25,7 +25,7 @@ public enum ClothPin {
 /// 見た目だけで、ゲームの状態には影響しない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,13)]
-public struct Cloth() {
+public struct Cloth(){
     public float Width=2f;
     public float Height=2f;
     /// <summary>横と縦の点の数（3～96）。</summary>
@@ -48,13 +48,13 @@ public struct Cloth() {
     /// <summary>触れた物の上でのすべりにくさ（0～1）。</summary>
     public float Friction=0.4f;
 }
-public struct ClothRuntime:IRuntimeComponent<Cloth> {
+public struct ClothRuntime:IRuntimeComponent<Cloth>{
     internal ClothSimulation?Simulation;
     internal FixedAffineTransform Previous;
     internal bool HasPrevious;
 }
 /// <summary>布の点の動き。座標は Entity から見た値。</summary>
-internal sealed class ClothSimulation {
+internal sealed class ClothSimulation{
     private const float Step=1f/240f;
     private readonly record struct Link(int A,int B,float Length,bool Bend);
     internal readonly Cloth Built;
@@ -84,7 +84,7 @@ internal sealed class ClothSimulation {
             }
         }
         void Join(int Row,int Column,int Down,int Right,bool Bend){
-            if(Row+Down>=Rows||Column+Right>=Columns||Column+Right<0){ return; }
+            if(Row+Down>=Rows||Column+Right>=Columns||Column+Right<0){return;}
             var A=Row*Columns+Column;
             var B=(Row+Down)*Columns+Column+Right;
             Made.Add(new(A,B,Vector3.Distance(this.Rest[A],this.Rest[B]),Bend));
@@ -92,7 +92,7 @@ internal sealed class ClothSimulation {
         // 隣、斜め、1 つ飛ばしの順に、同じ向きのつながりをまとめて並べる。
         foreach(var (Down,Right,Bend) in ((int,int,bool)[])[(0,1,false),(1,0,false),(1,1,false),(1,-1,false),(0,2,true),(2,0,true)]){
             for(var Row=0;Row<Rows;Row++){
-                for(var Column=0;Column<Columns;Column++){ Join(Row,Column,Down,Right,Bend); }
+                for(var Column=0;Column<Columns;Column++){Join(Row,Column,Down,Right,Bend);}
             }
         }
         this.Links=[.. Made];
@@ -144,13 +144,13 @@ internal sealed class ClothSimulation {
                     var Along=B-A;
                     var Length=Along.Length();
                     // 曲げは、近づきすぎたときだけ押し返す。
-                    if(Length<1e-7f||Link.Bend&&Length>=Link.Length){ continue; }
+                    if(Length<1e-7f||Link.Bend&&Length>=Link.Length){continue;}
                     var Correction=Along*((Length-Link.Length)/Length*(Link.Bend?Bend:Stretch));
                     var FixedA=this.Fixed[Link.A];
                     var FixedB=this.Fixed[Link.B];
-                    if(FixedA&&FixedB){ continue; }
-                    if(!FixedA){ this.Place[Link.A]=A+Correction*(FixedB?1f:0.5f); }
-                    if(!FixedB){ this.Place[Link.B]=B-Correction*(FixedA?1f:0.5f); }
+                    if(FixedA&&FixedB){continue;}
+                    if(!FixedA){this.Place[Link.A]=A+Correction*(FixedB?1f:0.5f);}
+                    if(!FixedB){this.Place[Link.B]=B-Correction*(FixedA?1f:0.5f);}
                 }
             }
             this.Touch(Settings,Up,Bodies);
@@ -160,7 +160,7 @@ internal sealed class ClothSimulation {
     private void Touch(in Cloth Settings,Vector3 Up,List<SoftBodies.Body>Bodies){
         var Hold=Math.Clamp(Settings.Friction,0f,1f);
         for(var Index=0;Index<this.Place.Length;Index++){
-            if(this.Fixed[Index]){ continue; }
+            if(this.Fixed[Index]){continue;}
             var Point=this.Place[Index];
             var Height=Vector3.Dot(Point,Up);
             if(Height<Settings.Ground+Settings.Thickness){
@@ -173,7 +173,7 @@ internal sealed class ClothSimulation {
                 var Away=Point-SoftBodies.Nearest(in Body,Point);
                 var Reach=Body.Radius+Settings.Thickness;
                 var Squared=Away.LengthSquared();
-                if(Squared>=Reach*Reach||Squared<1e-12f){ continue; }
+                if(Squared>=Reach*Reach||Squared<1e-12f){continue;}
                 var Normal=Away/MathF.Sqrt(Squared);
                 Point+=Normal*(Reach-MathF.Sqrt(Squared));
                 var Slide=Point-this.Last[Index]-Body.Velocity*Step;
@@ -187,28 +187,28 @@ internal sealed class ClothSimulation {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SoftBodiesCollect))]
 [RunsBefore(typeof(TransformSync))]
-public struct ClothUpdate:ISystem {
+public struct ClothUpdate:ISystem{
     public void Update(Entity Entity,in Transform Transform,in Cloth Cloth,ref ClothRuntime Runtime,SoftBodies Bodies,EffectServer Effects,EngineHost Host,ref State State){
-        if(Host.Roster is not { } Roster||Host.Renderer is not { } Renderer||!(Cloth.Width>0f)||!(Cloth.Height>0f)
+        if(Host.Roster is not {} Roster||Host.Renderer is not {} Renderer||!(Cloth.Width>0f)||!(Cloth.Height>0f)
             ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
             ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success
-            ||!Matrix4x4.Invert(View,out var ToLocal)){ return; }
+            ||!Matrix4x4.Invert(View,out var ToLocal)){return;}
         var Simulation=Runtime.Simulation;
         if(Simulation is null||!SameShape(Simulation.Built,Cloth)){
             Simulation=new(in Cloth);
-            if(!Roster.SetGeneratedMesh(Entity,in Transform,Simulation.Sheet.Mesh,Host,ref State)){ return; }
+            if(!Roster.SetGeneratedMesh(Entity,in Transform,Simulation.Sheet.Mesh,Host,ref State)){return;}
             Runtime.Simulation=Simulation;
             Runtime.HasPrevious=false;
         }
         var Moved=Matrix4x4.Identity;
-        if(Runtime.HasPrevious&&!Runtime.Previous.Equals(World)&&!AnimationMath.TryRelative(in Runtime.Previous,in World,out Moved)||Moved.Translation.LengthSquared()>16f){ Moved=Matrix4x4.Identity; }
+        if(Runtime.HasPrevious&&!Runtime.Previous.Equals(World)&&!AnimationMath.TryRelative(in Runtime.Previous,in World,out Moved)||Moved.Translation.LengthSquared()>16f){Moved=Matrix4x4.Identity;}
         Runtime.Previous=World;
         Runtime.HasPrevious=true;
         List<SoftBodies.Body>Near=[];
         Bodies.In(in ToLocal,Near);
         var Reach=MathF.Max(Cloth.Width,Cloth.Height)*1.5f;
         Near.RemoveAll(Body=>SoftBodies.Nearest(in Body,Vector3.Zero).Length()>Reach+Body.Radius);
-        Simulation.Advance(in Moved,in ToLocal,Math.Clamp(State.FrameDeltaSeconds,0f,0.1f),Cloth with{ Wind=Cloth.Wind+WindField.At(Effects.Scene,new(World.M41,World.M42,World.M43)) },Near);
+        Simulation.Advance(in Moved,in ToLocal,Math.Clamp(State.FrameDeltaSeconds,0f,0.1f),Cloth with{Wind=Cloth.Wind+WindField.At(Effects.Scene,new(World.M41,World.M42,World.M43))},Near);
         Roster.SetGeneratedVertices(Entity,Simulation.Sheet.Vertices,Renderer,KeepsOrder:true);
     }
     private static bool SameShape(in Cloth A,in Cloth B)=>A.Width==B.Width&&A.Height==B.Height&&A.Columns==B.Columns&&A.Rows==B.Rows&&A.Pin==B.Pin;

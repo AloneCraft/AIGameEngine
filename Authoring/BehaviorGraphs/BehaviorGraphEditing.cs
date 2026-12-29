@@ -8,7 +8,7 @@ namespace AIGameEngine.Authoring;
 /// C# のファイル 1 つにあるグラフの編集。C# の文字が正本で、グラフはそこから読む。操作は C# の文字の書き換えになる。
 /// 1 回の操作が、元に戻す 1 回になる。できない操作は、理由を付けて断り、何も変えない。
 /// </summary>
-public sealed class BehaviorGraphEditing {
+public sealed class BehaviorGraphEditing{
     private sealed record Moment(string Text,string Layout);
     /// <summary>戻せる操作の数。</summary>
     internal const int HistoryLimit=200;
@@ -73,7 +73,7 @@ public sealed class BehaviorGraphEditing {
         var Code=CodeOf(Shape,Values??new Dictionary<string,string>());
         var Text=BehaviorGraphText.AddNode(this.Source,Part,Name,Code);
         if(Parent is not null){Text=Connected(BehaviorGraphSyntax.Read(Text),Graph,Parent,Name,int.MaxValue);}
-        if(Place is { } At){Next.Place(Graph,Name,At);}
+        if(Place is {} At){Next.Place(Graph,Name,At);}
         this.Change(Text,Next);
         return Name;
     }
@@ -112,7 +112,7 @@ public sealed class BehaviorGraphEditing {
         var Part=Source.Graph(Graph);
         Part.Node(Child);
         var To=Part.Node(Parent);
-        if(To.Shape is not { } Shape){throw new InvalidOperationException($"「{Parent}」の書き方を直してから、つないでください。");}
+        if(To.Shape is not {} Shape){throw new InvalidOperationException($"「{Parent}」の書き方を直してから、つないでください。");}
         if(Shape.Children==BehaviorChildren.None){throw new InvalidOperationException($"「{Shape.Label}」のノードには、子をつなげません。");}
         if(Child==BehaviorGraphView.RootName){throw new InvalidOperationException($"始まりの「{Child}」は、ほかのノードの子にできません。");}
         if(To.ChildNames.Contains(Child)){throw new InvalidOperationException($"「{Child}」は、もう「{Parent}」につないであります。");}
@@ -127,7 +127,7 @@ public sealed class BehaviorGraphEditing {
     /// <summary>親から外す。ノードは残る。</summary>
     public void Disconnect(string Graph,string Child)=>this.Change(Disconnected(this.Source,Graph,Child).Text);
     private static BehaviorGraphSyntax Disconnected(BehaviorGraphSyntax Source,string Graph,string Child){
-        while(Source.Graph(Graph).Nodes.FirstOrDefault(Node=>Node.ChildNames.Contains(Child)) is { } Parent){
+        while(Source.Graph(Graph).Nodes.FirstOrDefault(Node=>Node.ChildNames.Contains(Child)) is {} Parent){
             Source=BehaviorGraphSyntax.Read(BehaviorGraphText.Disconnect(Source,Parent,Child));
         }
         return Source;
@@ -165,7 +165,7 @@ public sealed class BehaviorGraphEditing {
         var Node=Part.Node(Old);
         if(Old==BehaviorGraphView.RootName||New==BehaviorGraphView.RootName){throw new InvalidOperationException($"「{BehaviorGraphView.RootName}」は始まりの名前なので、変えたり、付けたりできません。");}
         if(Part.HasMember(New)){throw new ArgumentException($"「{New}」は、もう使っています。");}
-        if(Part.Nodes.FirstOrDefault(Item=>Item!=Node&&Item.FormerNames.Contains(New)) is { } Other){throw new ArgumentException($"「{New}」は、「{Other.Name}」の前の名前です。前の保存と取り違えるので、使えません。");}
+        if(Part.Nodes.FirstOrDefault(Item=>Item!=Node&&Item.FormerNames.Contains(New)) is {} Other){throw new ArgumentException($"「{New}」は、「{Other.Name}」の前の名前です。前の保存と取り違えるので、使えません。");}
         var Next=this.CopyLayout();
         Next.Rename(Graph,Old,New);
         Next.Remember(Graph,Old);
@@ -176,7 +176,7 @@ public sealed class BehaviorGraphEditing {
     public void SetValue(string Graph,string Name,string Key,string Value){
         var Part=this.Source.Graph(Graph);
         var Node=Part.Node(Name);
-        if(Node.Shape is not { } Shape){throw new InvalidOperationException($"「{Name}」の書き方を直してから、値を変えてください。");}
+        if(Node.Shape is not {} Shape){throw new InvalidOperationException($"「{Name}」の書き方を直してから、値を変えてください。");}
         var Rule=Shape.Values.Concat(BehaviorNodeShape.When).FirstOrDefault(Item=>Item.Key==Key)??throw new ArgumentException($"「{Shape.Label}」に「{Key}」という設定はありません。");
         Value=Value.Trim();
         if(Value==Node.ValueOf(Key)){return;}

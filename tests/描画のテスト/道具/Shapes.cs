@@ -4,7 +4,7 @@ using AIGameEngine.Rendering.Pipeline;
 namespace AIGameEngine.Drawing.Tests;
 
 /// <summary>試験で描く形。頂点の並びは、製品の 48 バイトの頂点と同じ。</summary>
-internal sealed record Shape(StageVirtualGeometryVertex[]Vertices,uint[]Indices) {
+internal sealed record Shape(StageVirtualGeometryVertex[]Vertices,uint[]Indices){
     /// <summary>原点を中心とする、半径 1 の球。</summary>
     internal static Shape Sphere(int Around=192,int Down=96)=>Grid(Around,Down,static (U,V)=>{
         var (Sin,Cos)=MathF.SinCos(U*MathF.Tau);
@@ -34,9 +34,9 @@ internal sealed record Shape(StageVirtualGeometryVertex[]Vertices,uint[]Indices)
                 var (U,V)=((float)Column/Across,(float)Row/Down);
                 var (Point,Normal)=At(U,V);
                 var Side=Vector3.UnitY;
-                if(MathF.Abs(Normal.Y)>0.9f){ Side=Vector3.UnitX; }
-                Vertices[Row*(Across+1)+Column]=new(){ Position=Point,Normal=Normal,Tangent=new(Vector3.Normalize(Vector3.Cross(Normal,Side)),1f),Uv=new(U,V) };
-                if(Row==Down||Column==Across){ continue; }
+                if(MathF.Abs(Normal.Y)>0.9f){Side=Vector3.UnitX;}
+                Vertices[Row*(Across+1)+Column]=new(){Position=Point,Normal=Normal,Tangent=new(Vector3.Normalize(Vector3.Cross(Normal,Side)),1f),Uv=new(U,V)};
+                if(Row==Down||Column==Across){continue;}
                 var First=(uint)(Row*(Across+1)+Column);
                 var Next=First+(uint)Across+1;
                 Indices.AddRange([First,Next,First+1,First+1,Next,Next+1]);
@@ -51,12 +51,12 @@ internal sealed record Shape(StageVirtualGeometryVertex[]Vertices,uint[]Indices)
     /// </summary>
     internal Shape Bend(float Angle){
         var Turn=Matrix4x4.CreateRotationZ(Angle);
-        return this with{ Vertices=[..this.Vertices.Select(Vertex=>{
+        return this with{Vertices=[..this.Vertices.Select(Vertex=>{
             var Weight=Math.Clamp(Vertex.Position.Y+0.5f,0f,1f);
             var Skin=Matrix4x4.Lerp(Matrix4x4.Identity,Turn,Weight);
             Vertex.Position=Vector3.Transform(Vertex.Position,Skin);
             Vertex.Normal=Vector3.Normalize(Vector3.TransformNormal(Vertex.Normal,Skin));
             return Vertex;
-        })] };
+        })]};
     }
 }

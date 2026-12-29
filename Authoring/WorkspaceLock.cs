@@ -3,7 +3,7 @@ namespace AIGameEngine.Authoring;
 /// <summary>
 /// ゲームワークスペースのビルドおよびドキュメント編集に対するプロセス間ファイルロック管理。
 /// </summary>
-internal static class WorkspaceLock {
+internal static class WorkspaceLock{
     private static FileStream Open(string Path)=>new(Path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
     internal static FileStream? TryAcquireBuildLock(string CacheDirectory){
         try{return Open(Path.Combine(CacheDirectory,"build.lock"));}

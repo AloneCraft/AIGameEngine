@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>場面の中に置いた場面が、同じ中身を手で書いた場面と同じになるか。</summary>
-public sealed class SceneJsonComposerSpec {
+public sealed class SceneJsonComposerSpec{
     private const string Transform="AIGameEngine.Entities.Transform";
     // 扉の場面。枠の下に取っ手がある。
     private static readonly string Door=Scene("Door","""
@@ -52,7 +52,7 @@ public sealed class SceneJsonComposerSpec {
         var Ids=new List<(string Id,string? Value)>();
         void Walk(SceneJsonValue Node){
             Ids.Add((Node.Get("id")!.Text!,Node.Get("components")?.Items.FirstOrDefault(static Item=>Item.Get("type")!.Text=="Sample.C1")?.Get("members")!.Get("Value")!.Text));
-            foreach(var Child in Node.Get("children")?.Items??[]){ Walk(Child); }
+            foreach(var Child in Node.Get("children")?.Items??[]){Walk(Child);}
         }
         Walk(Root);
         Assert.Equal(15,Ids.Count);

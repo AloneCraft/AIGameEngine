@@ -6,14 +6,14 @@ using AIGameEngine.Rendering;
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>落ちる水のしぶき。となり合う落ちる水を 1 つの滝にまとめ、勢いの強い滝の下から、水の粒と細かい霧を出す。見た目だけで、水の量は変わらない。</summary>
-internal sealed class WaterFlowSpray {
+internal sealed class WaterFlowSpray{
     /// <summary>しぶきを出す滝の数の上限。</summary>
     private const int Most=8;
     private const float DropLifetime=0.7f;
     private const float MistLifetime=1.6f;
     /// <summary>1 つの滝。となり合うマスの並び。</summary>
     internal readonly record struct Group(int Side,int Line,int From,int To,float Height,float Flow,Vector3 Landing);
-    private struct Slot {
+    private struct Slot{
         internal bool Used;
         internal Group Fall;
         /// <summary>滝が止まってからの秒。出た粒が消えるまで、置き場を残す。</summary>
@@ -28,37 +28,37 @@ internal sealed class WaterFlowSpray {
         foreach(var Fall in Falls.OrderBy(static Fall=>(Fall.Side,Fall.Line,Fall.Along))){
             if(Groups.Count>0&&Groups[^1] is var Last&&Last.Side==Fall.Side&&Last.Line==Fall.Line&&Last.To+1==Fall.Along&&MathF.Abs(Last.Height-Fall.Height)<0.5f){
                 var Count=Last.To-Last.From+1f;
-                Groups[^1]=Last with{ To=Fall.Along,Height=(Last.Height*Count+Fall.Height)/(Count+1f),Flow=Last.Flow+Fall.Flow,Landing=(Last.Landing*Count+Fall.Landing)/(Count+1f) };
-            }else{ Groups.Add(new(Fall.Side,Fall.Line,Fall.Along,Fall.Along,Fall.Height,Fall.Flow,Fall.Landing)); }
+                Groups[^1]=Last with{To=Fall.Along,Height=(Last.Height*Count+Fall.Height)/(Count+1f),Flow=Last.Flow+Fall.Flow,Landing=(Last.Landing*Count+Fall.Landing)/(Count+1f)};
+            }else{Groups.Add(new(Fall.Side,Fall.Line,Fall.Along,Fall.Along,Fall.Height,Fall.Flow,Fall.Landing));}
         }
         return [..Groups.OrderByDescending(static Group=>Group.Flow*Group.Height).Take(Most)];
     }
     internal void Update(Entity Entity,List<WaterFall>Falls,float CellSize,GpuEffectCollector Effects,EngineHost Host,ref State State){
         var Any=false;
-        foreach(ref var Slot in this.Slots.AsSpan()){ Any|=Slot.Used; }
+        foreach(ref var Slot in this.Slots.AsSpan()){Any|=Slot.Used;}
         if(Falls.Count==0&&!Any||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
-            ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success){ return; }
+            ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success){return;}
         var Groups=Gather(Falls);
         foreach(ref var Slot in this.Slots.AsSpan()){
-            if(!Slot.Used){ continue; }
+            if(!Slot.Used){continue;}
             Slot.Quiet+=State.FrameDeltaSeconds;
             for(var Index=0;Index<Groups.Count;Index++){
                 var Group=Groups[Index];
-                if(Group.Side!=Slot.Fall.Side||Group.Line!=Slot.Fall.Line||Group.From>Slot.Fall.To||Group.To<Slot.Fall.From){ continue; }
+                if(Group.Side!=Slot.Fall.Side||Group.Line!=Slot.Fall.Line||Group.From>Slot.Fall.To||Group.To<Slot.Fall.From){continue;}
                 (Slot.Fall,Slot.Quiet)=(Group,0f);
                 Groups.RemoveAt(Index);
                 break;
             }
-            if(Slot.Quiet>MistLifetime){ Slot=default; }
+            if(Slot.Quiet>MistLifetime){Slot=default;}
         }
         foreach(var Group in Groups){
             var Free=Array.FindIndex(this.Slots,static Slot=>!Slot.Used);
-            if(Free<0){ break; }
-            this.Slots[Free]=new(){ Used=true,Fall=Group };
+            if(Free<0){break;}
+            this.Slots[Free]=new(){Used=true,Fall=Group};
         }
         for(var Index=0;Index<Most;Index++){
             ref var Slot=ref this.Slots[Index];
-            if(!Slot.Used){ continue; }
+            if(!Slot.Used){continue;}
             var (Drops,Mist)=Look(in Slot.Fall,CellSize,Slot.Quiet==0f);
             var Local=Matrix4x4.CreateTranslation(Slot.Fall.Landing)*View;
             // 固定点は範囲の中心に置く。滝は範囲から 1 km も離れない。
@@ -71,7 +71,7 @@ internal sealed class WaterFlowSpray {
     internal static (GpuParticles Drops,GpuParticles Mist)Look(in Group Fall,float CellSize,bool Emitting){
         var Width=(Fall.To-Fall.From+1)*CellSize*0.5f;
         var Area=new Vector3(Width,0.02f,0.08f);
-        if(Fall.Side<2){ Area=new(0.08f,0.02f,Width); }
+        if(Fall.Side<2){Area=new(0.08f,0.02f,Width);}
         // 落ちてきた水の、1 秒あたりの勢い（m⁴/s）。
         var Power=Fall.Flow*Fall.Height;
         // 落ちた速さの一部で、はね上がる。

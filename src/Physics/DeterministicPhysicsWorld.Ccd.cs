@@ -7,11 +7,11 @@ using SimulationCommand=AIGameEngine.Runtime.Simulation.SimulationCommand<AIGame
 
 namespace AIGameEngine.Runtime.Physics;
 
-public sealed partial class DeterministicPhysicsWorld {
+public sealed partial class DeterministicPhysicsWorld{
     private Logical.Vector3 IntegratePositionWithCcd(Body Body,Logical.Vector3 Previous,Logical.Vector3 Predicted,out LogicalScalar Stop,
         bool ContinueSphereSweep=false){
         Stop=LogicalScalar.One;
-        if(Predicted==Previous||!ContinueSphereSweep&&Body.RigidBody is not { Ccd:PhysicsCcdMode.ContinuousStatic or PhysicsCcdMode.ContinuousDynamic }){return Predicted;}
+        if(Predicted==Previous||!ContinueSphereSweep&&Body.RigidBody is not {Ccd:PhysicsCcdMode.ContinuousStatic or PhysicsCcdMode.ContinuousDynamic}){return Predicted;}
         Logical.Vector3 Displacement=Predicted-Previous;
         if(!Space<LogicalScalar>.TryLengthAndDirection<ProfileScalarMath>(
             new(Displacement.R,Displacement.U,Displacement.F),out var Distance,out var Unit)){throw new OverflowException();}
@@ -36,10 +36,10 @@ public sealed partial class DeterministicPhysicsWorld {
         bool HitSpherePair=false;
         Logical.Vector3? HitSurfacePoint=null;
         foreach(ulong StableId in this.QueryCandidates){
-            if(StableId==Body.StableId){ continue; }
+            if(StableId==Body.StableId){continue;}
             Body Other=this.Bodies[StableId];
             if(Other.RigidBody is not null||Other.Faulted||Other.Collider.IsTrigger||Body.Collider.IsTrigger
-                ||!CanCollide(Body,Other)||this.AreJoined(Body,Other)){ continue; }
+                ||!CanCollide(Body,Other)||this.AreJoined(Body,Other)){continue;}
             var SpherePair=IsSphere&&Other.Collider.Shape==ColliderShape.Sphere;
             LogicalScalar HitDistance;
             Logical.Vector3 RayNormal;
@@ -53,7 +53,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 if(!PhysicsShapeCast.TryCast(Mover,Displacement,LogicalScalar.One,Target,true,this.CastTriangles,out var Cast)){continue;}
                 HitDistance=Distance*Cast.Time;
                 RayNormal=Cast.Normal;
-                SurfacePoint=PhysicsShapeCast.ImpactPoint(Mover with { Position=Previous+Displacement*Cast.Time },Target,Cast);
+                SurfacePoint=PhysicsShapeCast.ImpactPoint(Mover with{Position=Previous+Displacement*Cast.Time},Target,Cast);
             }else{
                 PhysicsAabb Bounds=this.CalculateBounds(Other);
                 PhysicsAabb Expanded=new(Bounds.Min-HalfExtents,Bounds.Max+HalfExtents);
@@ -68,7 +68,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 HitSurfacePoint=SurfacePoint;
             }
         }
-        if(!Found||HitBody is null){ return Predicted; }
+        if(!Found||HitBody is null){return Predicted;}
         var Skin=HitSpherePair?Min(ContactSlop,Min(Body.Collider.Radius,HitBody.Collider.Radius)/16):ContactSlop;
         LogicalScalar Travel=Max(LogicalScalar.Zero,Earliest-Skin);
         Stop=Travel/Distance;
@@ -123,7 +123,6 @@ public sealed partial class DeterministicPhysicsWorld {
                 this.SweptPairs.Add(LeftId<RightId?(I,J):(J,I));
             }
         }
-
     }
 
     private void ResolveSweeps(ulong Tick,LogicalScalar DeltaSeconds){
@@ -275,7 +274,7 @@ public sealed partial class DeterministicPhysicsWorld {
         var EndVelocity=Owner.Velocity;
         Owner.Position=Terrain.PositionAt(Time);
         Owner.Rotation=Terrain.RotationAt(Time,DeltaSeconds);
-        if(Terrain.PrescribedVelocity is { } Velocity){Owner.Velocity=Velocity;}
+        if(Terrain.PrescribedVelocity is {} Velocity){Owner.Velocity=Velocity;}
         LogicalScalar Applied;
         try{
             Applied=SolveCcdImpact(this.Bodies[Key.Item1],this.Bodies[Key.Item2],Point,Normal,Tick,this.MutableEvents,DeltaSeconds);
@@ -302,7 +301,7 @@ public sealed partial class DeterministicPhysicsWorld {
 
     private bool TrySweepMotions(in SweptMotion First,in SweptMotion Second,LogicalScalar Start,
         out LogicalScalar Time,out Logical.Vector3 Normal){
-        if(First.IsSphere&&Second.IsSphere){ return TrySweepSphereMotions(First,Second,Start,out Time,out Normal); }
+        if(First.IsSphere&&Second.IsSphere){return TrySweepSphereMotions(First,Second,Start,out Time,out Normal);}
         while(Start<LogicalScalar.One){
             var End=LogicalScalar.One;
             if(First.Stop>Start){End=Min(End,First.Stop);}
@@ -353,18 +352,18 @@ public sealed partial class DeterministicPhysicsWorld {
         if(Time>=Motion.Stop){return;}
         Motion.Body.Position=Motion.Start+Motion.OffsetAt(Time);
         this.Broadphase.Upsert(Motion.Body.StableId,this.CalculateBounds(Motion.Body));
-        this.SweptMotions[Index]=Motion with {Stop=Time};
+        this.SweptMotions[Index]=Motion with{Stop=Time};
         this.CcdContacts.RemoveAll(Contact=>Contact.StaticSweepMover==Motion.Body.StableId);
     }
 
     private static LogicalScalar SolveCcdImpact(Body First,Body Second,Logical.Vector3 Point,Logical.Vector3 Normal,
         ulong Tick,List<PhysicsEvent> Events,LogicalScalar DeltaSeconds){
-        var Contact=new CachedContact(First,Second) {
+        var Contact=new CachedContact(First,Second){
             PointCount=1,KeepLinearRemainder=First.Collider.Shape==ColliderShape.Sphere&&Second.Collider.Shape==ColliderShape.Sphere,
         };
         if(Contact.FirstResponse.IsSleeping){Wake(Contact.FirstResponse,Tick,Events);}
         if(Contact.SecondResponse.IsSleeping){Wake(Contact.SecondResponse,Tick,Events);}
-        Contact.Points[0]=new CachedPoint {Position=Point,Normal=Normal,Penetration=ContactSlop};
+        Contact.Points[0]=new CachedPoint{Position=Point,Normal=Normal,Penetration=ContactSlop};
         PrepareBounce(Contact,0,DeltaSeconds);
         for(int Iteration=0;Iteration<8;Iteration++){SolveVelocity(Contact,0,DeltaSeconds);}
         AccumulateTerrainReactions(Contact);
@@ -387,5 +386,4 @@ public sealed partial class DeterministicPhysicsWorld {
         this.Broadphase.Upsert(Body.StableId,this.CalculateBounds(Body));
         this.SweptMotions[Index]=this.CreateMotion(Body,Start,Center,Body.Rotation,Delta,Time,Time+Remaining*Limit,CanSweep:true);
     }
-
 }

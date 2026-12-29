@@ -7,7 +7,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 値は描き始めるときに読む。同じ値の材質は 1 つを共有するので、Entity を作り直しても材質は増えない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,1)]
-public struct PrimitiveMaterial() {
+public struct PrimitiveMaterial(){
     /// <summary>表面の色（リニア RGB、0〜1）。</summary>
     public float ColorR=0.6f;
     public float ColorG=0.6f;
@@ -30,11 +30,11 @@ public struct PrimitiveMaterial() {
     internal static (Vector4 Color,float Roughness,float Metallic,Vector3 Emissive)KeyOf(in StageMaterialCreateInfo Material)=>
         (Material.BaseColorFactor,Material.RoughnessFactor,Material.MetallicFactor,Material.EmissiveNits);
     private static float Ratio(float Value,float Fallback){
-        if(!float.IsFinite(Value)){ return Fallback; }
+        if(!float.IsFinite(Value)){return Fallback;}
         return Math.Clamp(Value,0f,1f);
     }
     private static float Luminance(float Value){
-        if(!float.IsFinite(Value)){ return 0f; }
+        if(!float.IsFinite(Value)){return 0f;}
         return Math.Max(Value,0f);
     }
 }

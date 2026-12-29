@@ -18,8 +18,8 @@ public readonly record struct PhysicsBodyContinuation(TerrainReactionImpulse Imp
 public readonly record struct CompletedPhysicsStep(ulong Tick,int TickRate,int Substeps,LogicalScalar SubstepSeconds,LogicalScalar LastSubstepSeconds);
 
 /// <summary>ローカルのメートル座標領域に対する決定論的な剛体ワールド。外部からの操作とステップは単一の所有者が行う。</summary>
-public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
-    private sealed class Body(in PhysicsBodyDescription Description,PhysicsShapeAsset? Asset) {
+public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
+    private sealed class Body(in PhysicsBodyDescription Description,PhysicsShapeAsset? Asset){
         public readonly Entity Entity=Description.Entity;
         public readonly ulong StableId=Description.StableId;
         public Collider Collider=Description.Collider;
@@ -56,7 +56,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         public bool InWater;
     }
 
-    public struct CachedPoint {
+    public struct CachedPoint{
         /// <summary>接触パッチの法線（M0124：1つの接触は面の向きごとに1つのパッチを保持する）。第1ボディから第2ボディへ向かう。</summary>
         public Logical.Vector3 Normal;
         public Logical.Vector3 Position;
@@ -109,7 +109,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         this.ContactCache.Add((Saved.First,Saved.Second),Contact);
     }
 
-    private sealed class CachedContact(Body First,Body Second) {
+    private sealed class CachedContact(Body First,Body Second){
         public readonly Body First=First;
         public readonly Body Second=Second;
         public Body FirstResponse=>this.First.TerrainOwner??this.First;
@@ -133,32 +133,32 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         public LogicalScalar ImpactImpulse;
         public TerrainReactionImpulse FirstReaction;
         public TerrainReactionImpulse SecondReaction;
-        public LogicalScalar MaximumPenetration {
-            get {
+        public LogicalScalar MaximumPenetration{
+            get{
                 LogicalScalar Result=LogicalScalar.Zero;
                 for(int Index=0;Index<this.PointCount;Index++){
-                    if(this.Points[Index].Penetration>Result){ Result=this.Points[Index].Penetration; }
+                    if(this.Points[Index].Penetration>Result){Result=this.Points[Index].Penetration;}
                 }
                 return Result;
             }
         }
-        public LogicalScalar TotalNormalImpulse {
-            get {
+        public LogicalScalar TotalNormalImpulse{
+            get{
                 LogicalScalar Result=this.ImpactImpulse;
-                for(int Index=0;Index<this.PointCount;Index++){ Result+=this.Points[Index].NormalImpulse; }
+                for(int Index=0;Index<this.PointCount;Index++){Result+=this.Points[Index].NormalImpulse;}
                 return Result;
             }
         }
     }
 
-    private sealed class ContactIsland {
+    private sealed class ContactIsland{
         public readonly List<CachedContact> Contacts=[];
         public readonly List<JointConstraint> Joints=[];
         public ExceptionDispatchInfo? Failure;
         public readonly ContactRowSolver Rows=new();
     }
 
-    private sealed class PairKeyComparer:IComparer<(ulong First,ulong Second)> {
+    private sealed class PairKeyComparer:IComparer<(ulong First,ulong Second)>{
         public static readonly PairKeyComparer Instance=new();
         public int Compare((ulong First,ulong Second) Left,(ulong First,ulong Second) Right){
             int Result=Left.First.CompareTo(Right.First);
@@ -170,7 +170,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         LogicalScalar? AppliedImpulse=null);
 
     private readonly record struct SweptMotion(Body Body,Logical.Vector3 Start,Logical.Vector3 Center,LogicalQuaternion Rotation,
-        Logical.Vector3 Displacement,LogicalScalar StartTime,LogicalScalar Stop,PhysicsAabb Bounds,bool CanSweep) {
+        Logical.Vector3 Displacement,LogicalScalar StartTime,LogicalScalar Stop,PhysicsAabb Bounds,bool CanSweep){
         public Logical.Vector3 OffsetAt(LogicalScalar Time)=>this.Displacement*(Clamp(Time,this.StartTime,this.Stop)-this.StartTime);
         public Logical.Vector3 CenterAt(LogicalScalar Time)=>this.Center+this.OffsetAt(Time);
         public Logical.Vector3 PositionAt(LogicalScalar Time)=>this.Start+this.OffsetAt(Time);
@@ -214,7 +214,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         Logical.Vector3 Center,LogicalScalar Radius,LogicalScalar HalfHeight,LogicalScalar? WalkableCos,
         PhysicsShapeAsset Asset,Logical.Vector3 MeshPosition,LogicalQuaternion MeshRotation);
 
-    private sealed class MeshContactCacheEntry {
+    private sealed class MeshContactCacheEntry{
         public MeshContactKey Key;
         public readonly List<PhysicsContactCandidate> Contacts=[];
     }
@@ -240,7 +240,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private int TerrainReactionCaptureCount;
     private FrameDynamics? ActiveFrameDynamics;
     /// <summary>この座標枠の重力。ティックの始めに作り直し、進めている間は変えない。</summary>
-    public GravityField Gravity { get; }=new();
+    public GravityField Gravity{get;}=new();
     public FrameDynamics? ConfiguredFrameDynamics=>this.ActiveFrameDynamics;
 
     private readonly List<PhysicsBondBreak> MutableBondBreaks=[];
@@ -264,7 +264,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     public IReadOnlyList<PhysicsBondStrain> BondStrains=>this.MutableBondStrains;
     /// <summary>このティックに衝撃が破壊可能オブジェクトのボンドの内部ひずみを増加させたことを記録する（M0124）。キャッシュに保持する。イベントは発生させない。</summary>
     public void ReportBondStrain(ulong RootStableId,int Bond,LogicalScalar Strain){
-        if(RootStableId==0||Bond<0||Strain<=LogicalScalar.Zero){ throw new ArgumentOutOfRangeException(nameof(Bond),"An internal strain names a destructible's stable ID, a bond and a strain above zero."); }
+        if(RootStableId==0||Bond<0||Strain<=LogicalScalar.Zero){throw new ArgumentOutOfRangeException(nameof(Bond),"An internal strain names a destructible's stable ID, a bond and a strain above zero.");}
         this.MutableBondStrains.Add(new PhysicsBondStrain(RootStableId,Bond,Strain));
     }
 
@@ -274,18 +274,18 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     /// <see cref="PhysicsEvent.First"/> は破壊可能オブジェクト、力積はボンドを切ったひずみ、ペア ID はそのボンド固有の値とする。
     /// </summary>
     public void ReportBondBreak(ulong Tick,Entity Destructible,ulong RootStableId,int Bond,LogicalScalar Strain){
-        if(RootStableId==0||Bond<0||Strain<LogicalScalar.Zero){ throw new ArgumentOutOfRangeException(nameof(Bond),"A bond break names a destructible's stable ID, a bond and a strain of zero or more."); }
+        if(RootStableId==0||Bond<0||Strain<LogicalScalar.Zero){throw new ArgumentOutOfRangeException(nameof(Bond),"A bond break names a destructible's stable ID, a bond and a strain of zero or more.");}
         this.MutableBondBreaks.Add(new PhysicsBondBreak(RootStableId,Bond,Strain));
         // Step がイベントを並べる順（ティック、ペア ID、種類）を保ち、読み取り側に一貫した順序で渡す。
         var Event=new PhysicsEvent(Tick,BondPairId(RootStableId,Bond),PhysicsEventType.BondBroken,Destructible,default,Strain,default);
         var Index=this.MutableEvents.Count;
-        while(Index>0&&CompareEvents(this.MutableEvents[Index-1],Event)>0){ Index--; }
+        while(Index>0&&CompareEvents(this.MutableEvents[Index-1],Event)>0){Index--;}
         this.MutableEvents.Insert(Index,Event);
     }
 
     private static int CompareEvents(in PhysicsEvent Left,in PhysicsEvent Right){
         int Result=Left.Tick.CompareTo(Right.Tick);
-        if(Result!=0){ return Result; }
+        if(Result!=0){return Result;}
         Result=Left.PairId.CompareTo(Right.PairId);
         return Result!=0?Result:Left.Type.CompareTo(Right.Type);
     }
@@ -297,9 +297,9 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         Hash=(Hash^0xb0dUL)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
         return (Hash^(ulong)(uint)Bond)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
     }
-    public PhysicsCommands Commands { get; }=new();
-    public PhysicsShapeCatalog Shapes { get; }=new();
-    public Logical.Vector3 DomainOrigin { get;set; }=Logical.Vector3.Zero;
+    public PhysicsCommands Commands{get;}=new();
+    public PhysicsShapeCatalog Shapes{get;}=new();
+    public Logical.Vector3 DomainOrigin{get;set;}=Logical.Vector3.Zero;
 
     /// <summary>次のステップで使う局所参照系の運動。null は慣性系として扱う従来の設定。</summary>
     public void ConfigureFrameDynamics(FrameDynamics? Dynamics){
@@ -336,16 +336,16 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     public PhysicsUpdateStatus Upsert(in PhysicsBodyDescription Description){
         PhysicsUpdateStatus Status=this.ValidateAndCalculateBounds(Description,out PhysicsAabb Bounds,out PhysicsShapeAsset? Asset);
-        if(Status!=PhysicsUpdateStatus.Success){ return Status; }
+        if(Status!=PhysicsUpdateStatus.Success){return Status;}
         if(this.StableIdByEntity.TryGetValue(Description.Entity,out ulong OldStableId)&&OldStableId!=Description.StableId){
             this.Remove(Description.Entity);
         }
         if(this.Bodies.TryGetValue(Description.StableId,out Body? Body)){
-            if(Body.Entity!=Description.Entity){ return PhysicsUpdateStatus.InvalidInput; }
+            if(Body.Entity!=Description.Entity){return PhysicsUpdateStatus.InvalidInput;}
             this.DetachTerrainCell(Body);
             if(Description.RigidBody is not {MotionType:PhysicsMotionType.Dynamic}||!CanAccumulateAngularImpulse(Description.Collider.Shape)){
                 this.DetachOwnedTerrain(Body);
-            }else if(Body.AttachedTerrain is { } Cells){
+            }else if(Body.AttachedTerrain is {} Cells){
                 foreach(var Cell in Cells){this.RemoveContactsFor(Cell.StableId);}
             }
             Body.Collider=Description.Collider;
@@ -363,7 +363,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Body.InitialVelocity=Description.Velocity;
             Body.Faulted=false;
         }
-        else {
+        else{
             Body=new Body(Description,Asset);
             this.Bodies.Add(Description.StableId,Body);
         }
@@ -403,7 +403,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             return PhysicsUpdateStatus.InvalidInput;
         }
         Body? Owner=null;
-        if(ReactionBody is { } Receiver&&(Receiver==Terrain.Entity
+        if(ReactionBody is {} Receiver&&(Receiver==Terrain.Entity
             ||!this.StableIdByEntity.TryGetValue(Receiver,out var OwnerId)||!this.Bodies.TryGetValue(OwnerId,out Owner)
             ||!IsDynamic(Owner)||!CanAccumulateAngularImpulse(Owner.Collider.Shape))){
             return PhysicsUpdateStatus.InvalidInput;
@@ -453,7 +453,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     /// 呼んでも何も変わらない。物理側の復元などで値がずれたボディは false になり、登録し直しで元へ戻る。
     /// </summary>
     public bool HasStaticMesh(Entity Entity,ulong StableId,string ShapeId,PhysicsLayer Layer,in PhysicsMaterial Material){
-        if(!this.Bodies.TryGetValue(StableId,out var Body)||Body.Entity!=Entity){ return false; }
+        if(!this.Bodies.TryGetValue(StableId,out var Body)||Body.Entity!=Entity){return false;}
         ref readonly var Collider=ref Body.Collider;
         return Body.RigidBody is null&&!Body.Faulted&&!Body.IsSleeping&&Body.SleepTicks==0
             &&!Body.IsSynchronizedTerrain&&Body.TerrainOwner is null&&Body.AttachedTerrain is null&&Body.PrescribedTerrain is null
@@ -473,7 +473,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     private PhysicsUpdateStatus Synchronize(in PhysicsBodyDescription Description,bool UpdateKinematicPose,uint SnapshotRevision=0){
         PhysicsUpdateStatus Status=this.ValidateAndCalculateBounds(Description,out PhysicsAabb Bounds,out PhysicsShapeAsset? Asset);
-        if(Status!=PhysicsUpdateStatus.Success){ return Status; }
+        if(Status!=PhysicsUpdateStatus.Success){return Status;}
         if(this.Bodies.TryGetValue(Description.StableId,out var Body)&&Body.Entity!=Description.Entity){
             // ECS は同じスロットを次の世代に再割り当てする。旧ボディは同期末尾を待たずに破棄する。
             if(Body.IsSynchronizedTerrain||Body.Entity.Index!=Description.Entity.Index
@@ -494,7 +494,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         PhysicsMotionType? CurrentMotionType=Description.RigidBody?.MotionType;
         if(CurrentMotionType!=PhysicsMotionType.Dynamic||!CanAccumulateAngularImpulse(Description.Collider.Shape)){
             this.DetachOwnedTerrain(Body);
-        }else if(Body.AttachedTerrain is { } Cells&&
+        }else if(Body.AttachedTerrain is {} Cells&&
             (Restored||!EqualityComparer<RigidBody?>.Default.Equals(Body.RigidBody,Description.RigidBody)
                 ||!EqualityComparer<Collider>.Default.Equals(Body.Collider,Description.Collider))){
             foreach(var Cell in Cells){this.RemoveContactsFor(Cell.StableId);}
@@ -527,7 +527,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Body.WakeRequested=false;
         }
         Body.Faulted=false;
-        if(ShapeChanged||Restored){ this.RemoveContactsFor(Description.StableId); }
+        if(ShapeChanged||Restored){this.RemoveContactsFor(Description.StableId);}
         this.StableIdByEntity[Description.Entity]=Description.StableId;
         this.Broadphase.Upsert(Description.StableId,Bounds);
         return PhysicsUpdateStatus.Success;
@@ -539,7 +539,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         State=default;
         if(ReferenceEquals(this,Target)||!this.StableIdByEntity.TryGetValue(Entity,out ulong Id)
             ||!this.Bodies.TryGetValue(Id,out var Body)||Body.Faulted
-            ||Body.RigidBody is not { MotionType:PhysicsMotionType.Dynamic or PhysicsMotionType.Kinematic } RigidBody){
+            ||Body.RigidBody is not {MotionType:PhysicsMotionType.Dynamic or PhysicsMotionType.Kinematic} RigidBody){
             Error="A live dynamic or kinematic body is required in the source domain.";
             return false;
         }
@@ -591,7 +591,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Target.Shapes.Add(Asset);
             Target.Shapes.TryGet(Asset.Id,out Asset);
         }
-        var Moved=new Body(Description,Asset) {
+        var Moved=new Body(Description,Asset){
             InitialPosition=Initial.Position,InitialRotation=Initial.Rotation,InitialVelocity=Initial.Velocity,
             DeferredLinearImpulse=Converted.DeferredLinearImpulse,DeferredAngularImpulse=Converted.DeferredAngularImpulse,
             IsSleeping=Converted.IsSleeping,SleepTicks=Converted.SleepTicks,WakeRequested=Body.WakeRequested,
@@ -608,7 +608,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     }
 
     public bool Remove(Entity Entity){
-        if(!this.StableIdByEntity.Remove(Entity,out ulong StableId)){ return false; }
+        if(!this.StableIdByEntity.Remove(Entity,out ulong StableId)){return false;}
         var Body=this.Bodies[StableId];
         if(Body.TerrainReactionOrigin.HasValue){this.TerrainReactionCaptureCount--;}
         this.DetachTerrainCell(Body);
@@ -621,7 +621,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     }
 
     private void DetachTerrainCell(Body Cell){
-        if(Cell.TerrainOwner is not { } Owner){return;}
+        if(Cell.TerrainOwner is not {} Owner){return;}
         Cell.TerrainOwner=null;
         this.BoundTerrain.Remove(Cell.StableId);
         var Cells=Owner.AttachedTerrain!;
@@ -631,7 +631,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     }
 
     private void DetachOwnedTerrain(Body Owner){
-        if(Owner.AttachedTerrain is not { } Cells){return;}
+        if(Owner.AttachedTerrain is not {} Cells){return;}
         Owner.AttachedTerrain=null;
         foreach(var Cell in Cells){
             Cell.TerrainOwner=null;
@@ -691,7 +691,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     }
     public void Step(ulong Tick)=>this.Step(Tick,DefaultTickRate);
 
-    public CompletedPhysicsStep? LastCompletedStep { get;private set; }
+    public CompletedPhysicsStep? LastCompletedStep{get;private set;}
 
     /// <summary>指定した毎秒ティック数で、1ティック分の剛体シミュレーションを進める。</summary>
     public void Step(ulong Tick,int TickRate)=>this.Step(Tick,TickRate,1);
@@ -724,20 +724,20 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             foreach(var Body in this.Bodies.Values){
                 if(Body.Faulted){continue;}
                 var Shape=Body.Collider;
-                Logical.Vector3 HalfExtent=Shape.Shape switch {
+                Logical.Vector3 HalfExtent=Shape.Shape switch{
                     ColliderShape.Box=>Shape.HalfExtents,
                     ColliderShape.Sphere=>new(Shape.Radius,Shape.Radius,Shape.Radius),
                     ColliderShape.Capsule=>new(Shape.Radius,Shape.HalfHeight+Shape.Radius,Shape.Radius),
-                    _=>Body.Asset is { Kind:not PhysicsShapeAssetKind.StaticTriangleMesh } Asset
+                    _=>Body.Asset is {Kind:not PhysicsShapeAssetKind.StaticTriangleMesh} Asset
                         ?(Asset.Bounds.Max-Asset.Bounds.Min)/2:default,
                 };
                 var BodySize=Min(HalfExtent.R,Min(HalfExtent.U,HalfExtent.F));
                 if(BodySize>LogicalScalar.Zero){Size=Min(Size,BodySize);}
                 if(Body.PrescribedTerrain.HasValue){return Maximum;}
-                if(Body.RigidBody is not { } RigidBody){continue;}
+                if(Body.RigidBody is not {} RigidBody){continue;}
                 // A queued wake is consumed before the first integration, so predict that motion now.
                 if(Body.IsSleeping&&(!Body.WakeRequested||RigidBody.MotionType!=PhysicsMotionType.Dynamic)){continue;}
-                if(this.ActiveFrameDynamics is { } Frame&&Frame!=default){return Maximum;}
+                if(this.ActiveFrameDynamics is {} Frame&&Frame!=default){return Maximum;}
                 var Travel=Length(Body.Velocity.Linear*Duration);
                 if(RigidBody.MotionType==PhysicsMotionType.Dynamic){
                     Travel+=Length(this.GravityOn(Body.Position,RigidBody)*Duration)*Duration;
@@ -777,12 +777,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         this.CommittedCommands.Clear();
         this.Commands.Commit(Tick,this.CommittedCommands);
         this.WakeWhereGravityChanged();
-        try {
+        try{
             for(int Index=0;Index<Substeps;Index++){
                 bool Last=Index==Substeps-1;
                 this.AdvanceSubstep(Tick,Last?LastSubstepSeconds:SubstepSeconds,First:Index==0,Last:Last);
             }
-        } finally { this.CommittedCommands.Clear(); }
+        }finally{this.CommittedCommands.Clear();}
         if(this.MutableEvents.Count>1){
             this.MutableEvents.Sort(static(Left,Right)=>PhysicsEvent.Compare(Left,Right));
         }
@@ -825,19 +825,19 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         for(int BodyIndex=0;BodyIndex<this.Bodies.Count;BodyIndex++){
             Body Body=this.Bodies.Values[BodyIndex];
             HasCcd|=!Body.Faulted&&Body.Collider.Shape!=ColliderShape.StaticTriangleMesh
-                &&Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic,Ccd:PhysicsCcdMode.ContinuousDynamic };
-            if(!Body.WakeRequested){ continue; }
+                &&Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic,Ccd:PhysicsCcdMode.ContinuousDynamic};
+            if(!Body.WakeRequested){continue;}
             Body.WakeRequested=false;
-            if(IsDynamic(Body)&&Body.IsSleeping){ Wake(Body,Tick,this.MutableEvents); }
+            if(IsDynamic(Body)&&Body.IsSleeping){Wake(Body,Tick,this.MutableEvents);}
         }
         this.SweptMotions.Clear();
         this.TerrainMotions.Clear();
         // 連続衝突判定の掃引がないティックでは、ほかの剛体に左右されない剛体の移動を先に分けて済ませる。木の入れ直しと出来事は、下で剛体の順に行う。
-        if(!HasCcd){ this.MoveBodies(DeltaSeconds); }
+        if(!HasCcd){this.MoveBodies(DeltaSeconds);}
         for(int BodyIndex=0;BodyIndex<this.Bodies.Count;BodyIndex++){
             Body Body=this.Bodies.Values[BodyIndex];
-            if(!HasCcd&&this.TryFinishMove(BodyIndex,Body,Tick)){ continue; }
-            if(!Body.Faulted&&Body.PrescribedTerrain is { } Motion){
+            if(!HasCcd&&this.TryFinishMove(BodyIndex,Body,Tick)){continue;}
+            if(!Body.Faulted&&Body.PrescribedTerrain is {} Motion){
                 this.AdvancePrescribedTerrain(Body,Motion,Tick,DeltaSeconds,HasCcd,Last);
             }else if(HasCcd&&!Body.Faulted&&Body.IsSynchronizedTerrain&&Body.TerrainOwner==null){
                 try{
@@ -845,11 +845,11 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                         default,default,FramePose.Identity,Body.Velocity);
                 }catch(OverflowException){this.FaultBody(Body,Tick,PhysicsFaultType.NumericOverflow);}
             }
-            if(Body.Faulted||Body.RigidBody is not { MotionType:PhysicsMotionType.Dynamic } RigidBody){ continue; }
+            if(Body.Faulted||Body.RigidBody is not {MotionType:PhysicsMotionType.Dynamic} RigidBody){continue;}
             bool TrackSweep=HasCcd&&Body.Collider.Shape!=ColliderShape.StaticTriangleMesh&&!Body.Collider.IsTrigger;
             if(Body.IsSleeping){
                 if(TrackSweep){this.RecordMotion(Body,Body.Position,Body.Rotation,Logical.Vector3.Zero,LogicalScalar.One);}
-                if(HasCcd&&Body.AttachedTerrain is { } SleepingCells){
+                if(HasCcd&&Body.AttachedTerrain is {} SleepingCells){
                     try{this.RecordTerrainMotions(Body,SleepingCells,Body.Position,Body.Rotation,default,LogicalScalar.One,DeltaSeconds);}
                     catch(OverflowException){this.FaultBody(Body,Tick,PhysicsFaultType.NumericOverflow);}
                 }
@@ -858,14 +858,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Logical.Vector3 PreviousPosition=Body.Position;
             LogicalQuaternion PreviousRotation=Body.Rotation;
             PhysicsVelocity PreviousVelocity=Body.Velocity;
-            try {
+            try{
                 this.IntegrateVelocity(Body,RigidBody,DeltaSeconds);
                 var Displacement=Body.Velocity.Linear*DeltaSeconds;
                 Body.Position=this.IntegratePositionWithCcd(Body,PreviousPosition,Body.Position+Displacement,out var Stop);
                 Body.Rotation=IntegrateRotation(Body.Rotation,Body.Velocity.Angular,DeltaSeconds);
                 this.Broadphase.Upsert(Body.StableId,this.CalculateBounds(Body));
                 if(TrackSweep){this.RecordMotion(Body,PreviousPosition,PreviousRotation,Displacement,Stop);}
-                if(HasCcd&&Body.AttachedTerrain is { } Cells){
+                if(HasCcd&&Body.AttachedTerrain is {} Cells){
                     this.RecordTerrainMotions(Body,Cells,PreviousPosition,PreviousRotation,Displacement,Stop,DeltaSeconds);
                 }
             }
@@ -890,7 +890,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         this.UpdateBoundTerrainPoses(Tick);
         this.PublishContactEvents(Tick);
         this.SettleBodies(Last);
-        if(Last){ this.SleepRestedGroups(Tick); }
+        if(Last){this.SleepRestedGroups(Tick);}
     }
 
     private void UpdateBoundTerrainPoses(ulong Tick){
@@ -941,7 +941,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Cell.Position=Position;
             Cell.Rotation=Rotation;
             Cell.Velocity=Velocity;
-            Cell.PrescribedTerrain=Last?null:Motion with {Frame=Frame};
+            Cell.PrescribedTerrain=Last?null:Motion with{Frame=Frame};
         }catch(OverflowException){
             Cell.PrescribedTerrain=null;
             this.FaultBody(Cell,Tick,PhysicsFaultType.NumericOverflow);
@@ -966,7 +966,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     private void RecordTerrainMotion(Body Cell,Logical.Vector3 Start,LogicalQuaternion Rotation,Logical.Vector3 Delta,
         LogicalScalar Stop,Logical.Vector3 Spin,LogicalScalar Angle,in FramePose Offset,PhysicsVelocity? PrescribedVelocity){
-        if(Cell.Faulted||Cell.Collider.IsTrigger||this.CreateShape(Cell).Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){return;}
+        if(Cell.Faulted||Cell.Collider.IsTrigger||this.CreateShape(Cell).Asset is not {Kind:PhysicsShapeAssetKind.StaticTriangleMesh} Asset){return;}
         var Extents=new Logical.Vector3(Max(Abs(Asset.Bounds.Min.R),Abs(Asset.Bounds.Max.R)),
             Max(Abs(Asset.Bounds.Min.U),Abs(Asset.Bounds.Max.U)),Max(Abs(Asset.Bounds.Min.F),Abs(Asset.Bounds.Max.F)));
         var Turn=Angle.IsZero?LogicalScalar.Zero:Angle*(Length(Offset.Position)+Length(Extents));
@@ -995,7 +995,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 Error="Physics cache body identity or shape does not match the active world.";
                 return false;
             }
-            try { _=this.NarrowPhase.CalculateBounds(this.CreateShape(Body,State.Position,State.Rotation)); }
+            try{_=this.NarrowPhase.CalculateBounds(this.CreateShape(Body,State.Position,State.Rotation));}
             catch(OverflowException){
                 Error="Physics cache body pose exceeds the logical domain.";
                 return false;
@@ -1070,12 +1070,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 Hash=HashScalar(Hash,Body.DeferredAngularImpulse.U,Prime);
                 Hash=HashScalar(Hash,Body.DeferredAngularImpulse.F,Prime);
             }
-            if(Body.TerrainOwner is { } Owner){
+            if(Body.TerrainOwner is {} Owner){
                 Hash=((Hash^0x7eUL)*Prime^Owner.StableId)*Prime;
             }
             Hash=(Hash^(Body.IsSleeping?1UL:0UL))*Prime;
-            if(Body.RigidBody is { GravityResponse:not GravityResponse.Local } RigidBody){Hash=((Hash^0x6aUL)*Prime^(ulong)RigidBody.GravityResponse)*Prime;}
-            if(ChangedRestingGravity(Body) is { } Resting){
+            if(Body.RigidBody is {GravityResponse:not GravityResponse.Local} RigidBody){Hash=((Hash^0x6aUL)*Prime^(ulong)RigidBody.GravityResponse)*Prime;}
+            if(ChangedRestingGravity(Body) is {} Resting){
                 Hash=(Hash^0x6bUL)*Prime;
                 Hash=HashScalar(HashScalar(HashScalar(Hash,Resting.R,Prime),Resting.U,Prime),Resting.F,Prime);
             }
@@ -1105,21 +1105,21 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     /// <summary>この剛体の場所の、重力の強さ（m/s²）。剛体が無ければ、どこでも同じ重力の強さ。</summary>
     public LogicalScalar GravityStrength(Entity Entity){
-        if(!this.StableIdByEntity.TryGetValue(Entity,out var Id)||this.Bodies[Id] is not { RigidBody:{ } RigidBody } Body){return GravityQuery.RestingStrength;}
+        if(!this.StableIdByEntity.TryGetValue(Entity,out var Id)||this.Bodies[Id] is not {RigidBody:{} RigidBody} Body){return GravityQuery.RestingStrength;}
         return GravityField.StrengthOf(GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse));
     }
 
     /// <summary>眠っている物のうち、受ける重力が眠ったときと違う物を起こす。</summary>
     private void WakeWhereGravityChanged(){
         foreach(var Body in this.Bodies.Values){
-            if(!Body.IsSleeping||Body.WakeRequested||!IsDynamic(Body)||Body.RigidBody is not { GravityFactor.IsZero:false } RigidBody){continue;}
+            if(!Body.IsSleeping||Body.WakeRequested||!IsDynamic(Body)||Body.RigidBody is not {GravityFactor.IsZero:false} RigidBody){continue;}
             try{Body.WakeRequested=GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse)!=Body.RestingGravity;}
             catch(OverflowException){Body.WakeRequested=true;}
         }
     }
 
     private void RecordRestingGravity(Body Body){
-        if(!Body.IsSleeping||Body.RigidBody is not { } RigidBody){return;}
+        if(!Body.IsSleeping||Body.RigidBody is not {} RigidBody){return;}
         try{Body.RestingGravity=GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse);}
         catch(OverflowException){Body.WakeRequested=true;}
     }
@@ -1131,7 +1131,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     /// <summary>重力、座標系の見かけの力、減衰で、剛体 1 つの速度を進める。書き換えるのはこの剛体だけ。</summary>
     private void IntegrateVelocity(Body Body,in RigidBody RigidBody,LogicalScalar DeltaSeconds){
         Logical.Vector3 Acceleration=this.GravityOn(Body.Position,RigidBody);
-        if(this.ActiveFrameDynamics is { } Frame){
+        if(this.ActiveFrameDynamics is {} Frame){
             var Spin=Frame.AngularVelocity;
             Acceleration-=Frame.Acceleration.Linear
                 +Logical.Vector3.Cross(Frame.Acceleration.Angular,Body.Position)
@@ -1165,46 +1165,46 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private void ApplyCommands(ulong Tick,LogicalScalar DeltaSeconds,bool First){
         foreach(SimulationCommand Envelope in this.CommittedCommands){
             PhysicsCommand Command=Envelope.Payload;
-            if(!First&&Command.Type is not (PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint or PhysicsCommandType.Torque or PhysicsCommandType.Water)){ continue; }
-            if(!this.StableIdByEntity.TryGetValue(Command.Entity,out ulong StableId)||!this.Bodies.TryGetValue(StableId,out Body? Body)){ continue; }
-            if(!First&&Body.Faulted){ continue; }
+            if(!First&&Command.Type is not (PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint or PhysicsCommandType.Torque or PhysicsCommandType.Water)){continue;}
+            if(!this.StableIdByEntity.TryGetValue(Command.Entity,out ulong StableId)||!this.Bodies.TryGetValue(StableId,out Body? Body)){continue;}
+            if(!First&&Body.Faulted){continue;}
             Logical.Vector3 PreviousPosition=Body.Position;
             LogicalQuaternion PreviousRotation=Body.Rotation;
             PhysicsVelocity PreviousVelocity=Body.Velocity;
-            try {
+            try{
                 switch(Command.Type){
-                    case PhysicsCommandType.Force when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic } RigidBody:
+                    case PhysicsCommandType.Force when Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic} RigidBody:
                         Body.Velocity.Linear+=Command.Vector/RigidBody.Mass*DeltaSeconds;
                         Wake(Body,Tick,this.MutableEvents);
                         break;
-                    case PhysicsCommandType.Impulse when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic } RigidBody:
+                    case PhysicsCommandType.Impulse when Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic} RigidBody:
                         var Deferred=Body.DeferredLinearImpulse;
                         Body.Velocity.Linear+=ResolveLinearImpulse(Command.Vector,Command.Vector/RigidBody.Mass,RigidBody.Mass,ref Deferred);
                         Body.DeferredLinearImpulse=Deferred;
                         Wake(Body,Tick,this.MutableEvents);
                         break;
-                    case PhysicsCommandType.ForceAtPoint when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic } RigidBody:
+                    case PhysicsCommandType.ForceAtPoint when Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic} RigidBody:
                         // ADR-0078/M0109：この力は Force と同様に重心を移動させ、重心まわりのモーメントでボディを回転させる。
                         Body.Velocity.Linear+=Command.Vector/RigidBody.Mass*DeltaSeconds;
                         ApplyTorque(Body,Logical.Vector3.Cross(Command.Point-Body.Position,Command.Vector),DeltaSeconds);
                         Wake(Body,Tick,this.MutableEvents);
                         break;
-                    case PhysicsCommandType.Torque when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }:
+                    case PhysicsCommandType.Torque when Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic}:
                         ApplyTorque(Body,Command.Vector,DeltaSeconds);
                         Wake(Body,Tick,this.MutableEvents);
                         break;
-                    case PhysicsCommandType.Water when Body is { IsSleeping:false,RigidBody:{ MotionType:PhysicsMotionType.Dynamic } RigidBody }:
+                    case PhysicsCommandType.Water when Body is {IsSleeping:false,RigidBody:{MotionType:PhysicsMotionType.Dynamic} RigidBody}:
                         Body.InWater=true;
                         Body.Velocity.Linear+=Command.Vector/RigidBody.Mass*DeltaSeconds;
                         ApplyTorque(Body,Command.Point,DeltaSeconds);
                         break;
-                    case PhysicsCommandType.SetVelocity when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }:
-                        Body.Velocity=new PhysicsVelocity { Linear=Command.Vector,Angular=Command.Point };
+                    case PhysicsCommandType.SetVelocity when Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic}:
+                        Body.Velocity=new PhysicsVelocity{Linear=Command.Vector,Angular=Command.Point};
                         Body.DeferredLinearImpulse=default;
                         Body.DeferredAngularImpulse=default;
                         Wake(Body,Tick,this.MutableEvents);
                         break;
-                    case PhysicsCommandType.Sleep when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }:
+                    case PhysicsCommandType.Sleep when Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic}:
                         if(!Body.IsSleeping){
                             // このティックのスリープ更新では直前のティックも数え、自然に静止したボディと同様に Sleep イベントを報告する。
                             Body.IsSleeping=true;
@@ -1215,9 +1215,9 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                             this.RecordRestingGravity(Body);
                         }
                         break;
-                    case PhysicsCommandType.Teleport when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }:
+                    case PhysicsCommandType.Teleport when Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic}:
                     case PhysicsCommandType.KinematicTarget when Body.TerrainOwner==null&&
-                        Body.RigidBody is { MotionType:PhysicsMotionType.Kinematic }:
+                        Body.RigidBody is {MotionType:PhysicsMotionType.Kinematic}:
                         if(Command.Rotation.TryNormalize(out LogicalQuaternion Rotation)){
                             Body.PrescribedTerrain=null;
                             Body.Position=Command.Vector;
@@ -1225,7 +1225,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                             Wake(Body,Tick,this.MutableEvents);
                             this.Broadphase.Upsert(Body.StableId,this.CalculateBounds(Body));
                         }
-                        else {
+                        else{
                             this.FaultBody(Body,Tick,PhysicsFaultType.InvalidQuaternion);
                         }
                         break;
@@ -1250,28 +1250,28 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     }
 
     private static void Wake(Body Body,ulong Tick,List<PhysicsEvent> Events){
-        if(!Body.IsSleeping){ Body.SleepTicks=0; return; }
+        if(!Body.IsSleeping){Body.SleepTicks=0;return;}
         Body.IsSleeping=false;
         Body.SleepTicks=0;
         Events.Add(new PhysicsEvent(Tick,BuildPairId(Body.StableId,Body.StableId),PhysicsEventType.Wake,Body.Entity,default,default,default));
     }
 
-    private static bool IsDynamic(Body Body)=>Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }&&!Body.Faulted;
+    private static bool IsDynamic(Body Body)=>Body.RigidBody is {MotionType:PhysicsMotionType.Dynamic}&&!Body.Faulted;
     /// <summary>接触した物体を動かすボディ。起きている動的ボディ、または目標値で駆動されるキネマティックボディ。</summary>
-    private static bool IsAwakeDynamic(Body Body)=>IsDynamic(Body)&&!Body.IsSleeping||Body.RigidBody is { MotionType:PhysicsMotionType.Kinematic }&&!Body.Faulted;
+    private static bool IsAwakeDynamic(Body Body)=>IsDynamic(Body)&&!Body.IsSleeping||Body.RigidBody is {MotionType:PhysicsMotionType.Kinematic}&&!Body.Faulted;
     private PhysicsUpdateStatus ValidateAndCalculateBounds(
         in PhysicsBodyDescription Description,out PhysicsAabb Bounds,out PhysicsShapeAsset? Asset){
         Bounds=default;
         Asset=null;
-        if(Description.StableId==0||Description.Collider.Layer.Value>=64){ return PhysicsUpdateStatus.InvalidInput; }
-        if(!Description.Rotation.TryNormalize(out _)){ return PhysicsUpdateStatus.InvalidInput; }
+        if(Description.StableId==0||Description.Collider.Layer.Value>=64){return PhysicsUpdateStatus.InvalidInput;}
+        if(!Description.Rotation.TryNormalize(out _)){return PhysicsUpdateStatus.InvalidInput;}
         if(Description.Collider.Shape==ColliderShape.StaticTriangleMesh
-            &&Description.RigidBody is not (null or {MotionType:PhysicsMotionType.Kinematic})){ return PhysicsUpdateStatus.InvalidShape; }
-        if(Description.RigidBody is { Mass:var Mass }
+            &&Description.RigidBody is not (null or {MotionType:PhysicsMotionType.Kinematic})){return PhysicsUpdateStatus.InvalidShape;}
+        if(Description.RigidBody is {Mass:var Mass}
             &&(Mass<=LogicalScalar.Zero||!LogicalScalar.TryDivide(LogicalScalar.One,Mass,out _))){
             return PhysicsUpdateStatus.InvalidMass;
         }
-        if(!this.TryResolveAsset(Description.Collider,out Asset)){ return PhysicsUpdateStatus.InvalidShape; }
+        if(!this.TryResolveAsset(Description.Collider,out Asset)){return PhysicsUpdateStatus.InvalidShape;}
         if(Description.Collider.Shape==ColliderShape.Box
             &&(Description.Collider.HalfExtents.R<=LogicalScalar.Zero
                 ||Description.Collider.HalfExtents.U<=LogicalScalar.Zero
@@ -1281,21 +1281,21 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 &&(Description.Collider.Radius<=LogicalScalar.Zero||Description.Collider.HalfHeight<LogicalScalar.Zero)){
             return PhysicsUpdateStatus.InvalidShape;
         }
-        try {
+        try{
             Bounds=this.NarrowPhase.CalculateBounds(new PhysicsCollisionShape(
                 Description.Collider,Description.Position,Description.Rotation,Asset));
             return PhysicsUpdateStatus.Success;
         }
-        catch(OverflowException){ return PhysicsUpdateStatus.NumericOverflow; }
+        catch(OverflowException){return PhysicsUpdateStatus.NumericOverflow;}
     }
 
     private bool TryResolveAsset(in Collider Collider,out PhysicsShapeAsset? Asset){
         Asset=null;
-        if(Collider.Shape is not (ColliderShape.ConvexAsset or ColliderShape.StaticTriangleMesh or ColliderShape.Compound)){ return true; }
-        if(string.IsNullOrWhiteSpace(Collider.Asset)||!this.Shapes.TryGet(Collider.Asset,out PhysicsShapeAsset Resolved)){ return false; }
+        if(Collider.Shape is not (ColliderShape.ConvexAsset or ColliderShape.StaticTriangleMesh or ColliderShape.Compound)){return true;}
+        if(string.IsNullOrWhiteSpace(Collider.Asset)||!this.Shapes.TryGet(Collider.Asset,out PhysicsShapeAsset Resolved)){return false;}
         if(Collider.Shape==ColliderShape.ConvexAsset&&Resolved.Kind!=PhysicsShapeAssetKind.Convex
             ||Collider.Shape==ColliderShape.StaticTriangleMesh&&Resolved.Kind!=PhysicsShapeAssetKind.StaticTriangleMesh
-            ||Collider.Shape==ColliderShape.Compound&&Resolved.Kind!=PhysicsShapeAssetKind.Compound){ return false; }
+            ||Collider.Shape==ColliderShape.Compound&&Resolved.Kind!=PhysicsShapeAssetKind.Compound){return false;}
         Asset=Resolved;
         return true;
     }
@@ -1312,7 +1312,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private PhysicsAabb CalculateBounds(Body Body,Logical.Vector3 Position,LogicalQuaternion Rotation)=>
         this.NarrowPhase.CalculateBounds(this.CreateShape(Body,Position,Rotation));
 
-    private static Logical.Vector3 ShapeHalfExtents(in Collider Collider)=>Collider.Shape switch {
+    private static Logical.Vector3 ShapeHalfExtents(in Collider Collider)=>Collider.Shape switch{
         ColliderShape.Sphere=>new Logical.Vector3(Collider.Radius,Collider.Radius,Collider.Radius),
         ColliderShape.Capsule=>new Logical.Vector3(Collider.Radius,Collider.Radius+Collider.HalfHeight,Collider.Radius),
         _=>Collider.HalfExtents,
@@ -1325,12 +1325,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private void RemoveContactsFor(ulong StableId){
         this.ContactRemovalScratch.Clear();
         foreach(KeyValuePair<(ulong First,ulong Second),CachedContact> Pair in this.ContactCache){
-            if(Pair.Key.First!=StableId&&Pair.Key.Second!=StableId){ continue; }
+            if(Pair.Key.First!=StableId&&Pair.Key.Second!=StableId){continue;}
             this.ContactRemovalScratch.Add(Pair.Key);
             Body Other=Pair.Key.First==StableId?Pair.Value.Second:Pair.Value.First;
-            if(Other.StableId!=StableId&&Other.IsSleeping){ Other.WakeRequested=true; }
+            if(Other.StableId!=StableId&&Other.IsSleeping){Other.WakeRequested=true;}
         }
-        foreach((ulong First,ulong Second) Key in this.ContactRemovalScratch){ this.ContactCache.Remove(Key); }
+        foreach((ulong First,ulong Second) Key in this.ContactRemovalScratch){this.ContactCache.Remove(Key);}
         this.ContactRemovalScratch.Clear();
     }
 
@@ -1347,13 +1347,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             int Index=Minimum+(Maximum-Minimum)/2;
             (ulong First,ulong Second) Candidate=this.ContactCache.Keys[Index];
             int Result=Candidate.First.CompareTo(Key.First);
-            if(Result==0){ Result=Candidate.Second.CompareTo(Key.Second); }
+            if(Result==0){Result=Candidate.Second.CompareTo(Key.Second);}
             if(Result==0){
                 Contact=this.ContactCache.Values[Index];
                 return true;
             }
-            if(Result<0){ Minimum=Index+1; }
-            else { Maximum=Index-1; }
+            if(Result<0){Minimum=Index+1;}
+            else{Maximum=Index-1;}
         }
         Contact=null;
         return false;
@@ -1378,18 +1378,18 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     }
 
     private static bool ClipAxis(LogicalScalar Origin,LogicalScalar Direction,LogicalScalar Minimum,LogicalScalar Maximum,Logical.Vector3 Axis,ref LogicalScalar Near,ref LogicalScalar Far,ref Logical.Vector3 Normal){
-        if(Direction.IsZero){ return Origin>=Minimum&&Origin<=Maximum; }
+        if(Direction.IsZero){return Origin>=Minimum&&Origin<=Maximum;}
         LogicalScalar First=(Minimum-Origin)/Direction;
         LogicalScalar Second=(Maximum-Origin)/Direction;
         Logical.Vector3 CandidateNormal=Direction>LogicalScalar.Zero?-Axis:Axis;
-        if(First>Second){ (First,Second)=(Second,First); }
-        if(First>Near){ Near=First; Normal=CandidateNormal; }
-        if(Second<Far){ Far=Second; }
+        if(First>Second){(First,Second)=(Second,First);}
+        if(First>Near){Near=First;Normal=CandidateNormal;}
+        if(Second<Far){Far=Second;}
         return Near<=Far&&Far>=LogicalScalar.Zero;
     }
 
     private static ulong BuildPairId(ulong First,ulong Second){
-        if(First>Second){ (First,Second)=(Second,First); }
+        if(First>Second){(First,Second)=(Second,First);}
         ulong Hash=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
         Hash=(Hash^First)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
         return (Hash^Second)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
@@ -1400,7 +1400,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Minimum,LogicalScalar Maximum)=>
         Value<Minimum?Minimum:Value>Maximum?Maximum:Value;
 
-    private sealed class PhysicsSweepHitComparer:IComparer<PhysicsSweepHit> {
+    private sealed class PhysicsSweepHitComparer:IComparer<PhysicsSweepHit>{
         public static readonly PhysicsSweepHitComparer Instance=new();
         public int Compare(PhysicsSweepHit Left,PhysicsSweepHit Right){
             int Result=Left.Distance.CompareTo(Right.Distance);
@@ -1408,7 +1408,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         }
     }
 
-    private sealed class PhysicsRayHitComparer:IComparer<PhysicsRayHit> {
+    private sealed class PhysicsRayHitComparer:IComparer<PhysicsRayHit>{
         public static readonly PhysicsRayHitComparer Instance=new();
         public int Compare(PhysicsRayHit Left,PhysicsRayHit Right){
             int Result=Left.Distance.CompareTo(Right.Distance);

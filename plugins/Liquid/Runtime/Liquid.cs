@@ -10,7 +10,7 @@ namespace AIGameEngine.Effects;
 /// 箱の中心は物の場所で、いつも世界の軸にそろう。箱の外へ出た水は消える。
 /// </summary>
 [Effect(Capacity=131_072)]
-public struct Liquid() {
+public struct Liquid(){
     /// <summary>箱の大きさ（m）。器のまわりに、目 2 つ分ほどの余りを付ける。</summary>
     public Vector3 Size=new(2f,1.5f,2f);
     /// <summary>いちばん長い辺の目の数。計算の重さは、この 3 乗で増える。</summary>
@@ -42,7 +42,7 @@ public struct Liquid() {
     private const float Hurry=1.8f;
     private const float Water=1f;
     private const float Closed=-1f;
-    public struct Drop {
+    public struct Drop{
         public Vector3 Position;
         public Vector3 Velocity;
         /// <summary>速さの R、U、F それぞれの、場所による変わり方（1/s）。渦を失わずに格子へ渡す。</summary>
@@ -54,7 +54,7 @@ public struct Liquid() {
     }
     /// <summary>箱の目 1 つ。速さの R、U、F は、目の番号の小さい側の面で持つ。</summary>
     [EffectVolume(Size=nameof(Size),Resolution=nameof(Resolution),Cells=262_144)]
-    public struct Pool {
+    public struct Pool{
         public Vector3 Flow;
         /// <summary>いちばん近い物の速さと、そこまでの距離（m）。物の中では負。</summary>
         public Vector3 Drift;
@@ -98,15 +98,15 @@ public struct Liquid() {
     /// <summary>粒の速さを、周りの面に分けて足す。</summary>
     public static void Give(in Drop Drop,ref EffectVolume<Pool>Around){
         var Here=Around.CellAt(Drop.Position);
-        Around.Add(Here.R,Here.U,Here.F,new(){ Drops=1 });
+        Around.Add(Here.R,Here.U,Here.F,new(){Drops=1});
         for(var Axis=0;Axis<3;Axis++){
             var Off=OffsetOf(Here,Drop.Position,Axis);
             var Low=new Vector3(MathF.Floor(Off.X),MathF.Floor(Off.Y),MathF.Floor(Off.Z));
             Off-=Low;
             var Speed=Along(Drop.Velocity,Axis);
             var Slope=Drop.SlopeR;
-            if(Axis==1){ Slope=Drop.SlopeU; }
-            if(Axis==2){ Slope=Drop.SlopeF; }
+            if(Axis==1){Slope=Drop.SlopeU;}
+            if(Axis==2){Slope=Drop.SlopeF;}
             var Left=(int)WeightScale;
             for(var Corner=0;Corner<8;Corner++){
                 var I=Corner&1;
@@ -114,7 +114,7 @@ public struct Liquid() {
                 var K=Corner>>2;
                 var Weight=(int)(Share(Off.X,I)*Share(Off.Y,J)*Share(Off.Z,K)*WeightScale);
                 // 切り捨てた分は最後の面に足す。1 つの粒が足す重さは、いつもちょうど WeightScale になる。
-                if(Corner==7){ Weight=Left; }
+                if(Corner==7){Weight=Left;}
                 Left-=Weight;
                 var Away=(new Vector3(I,J,K)-Off)*Here.Meters;
                 var Push=(int)MathF.Round((Speed+Vector3.Dot(Slope,Away))*Weight);
@@ -139,15 +139,15 @@ public struct Liquid() {
     /// <summary>粒が足した合計から面の速さを出し、物までの距離を調べる。</summary>
     public static void Blend(ref Pool Cell,in EffectCell Here,in Liquid Liquid,in EffectFrame Frame,in SceneSurface Scene){
         var Flow=new Vector3(Average(Cell.PushR,Cell.WeightR),Average(Cell.PushU,Cell.WeightU),Average(Cell.PushF,Cell.WeightF));
-        if(Cell.WeightU>0){ Flow+=GravityQuery.VisualToward(Liquid.Gravity)*Frame.Step; }
+        if(Cell.WeightU>0){Flow+=GravityQuery.VisualToward(Liquid.Gravity)*Frame.Step;}
         Cell.Flow=Flow;
         var Near=Scene.At(Here.Place);
         Cell.Gap=MathF.Min(Near.Distance,1e3f);
         Cell.Drift=Near.Velocity;
         // 半分より多く物に埋まった目は、粒が入っている間だけ水として扱う。空の目として扱うと、水がそこへ吸い込まれる。
         Cell.Kind=0f;
-        if(Cell.Drops>0){ Cell.Kind=Water; }
-        if(Cell.Gap<0f&&(Cell.Drops==0||Cell.Gap<Here.Meters.Y*-0.5f)){ Cell.Kind=Closed; }
+        if(Cell.Drops>0){Cell.Kind=Water;}
+        if(Cell.Gap<0f&&(Cell.Drops==0||Cell.Gap<Here.Meters.Y*-0.5f)){Cell.Kind=Closed;}
     }
     /// <summary>水の量と、水が湧き出す速さを求める。詰まりすぎた所は、広がるようにずらす。</summary>
     public static void Measure(ref Pool Cell,in EffectVolume<Pool>Around,in EffectCell Here,in Liquid Liquid,in EffectFrame Frame){
@@ -168,19 +168,19 @@ public struct Liquid() {
             var High=new Vector3(Around[Here.R+1,Here.U,Here.F].Kind,Around[Here.R,Here.U+1,Here.F].Kind,Around[Here.R,Here.U,Here.F+1].Kind);
             // 物でふさがれた面では、物と同じ速さで出入りする。
             var In=Cell.Flow;
-            if(Low.X==Closed){ In.X=Cell.Drift.X; }
-            if(Low.Y==Closed){ In.Y=Cell.Drift.Y; }
-            if(Low.Z==Closed){ In.Z=Cell.Drift.Z; }
+            if(Low.X==Closed){In.X=Cell.Drift.X;}
+            if(Low.Y==Closed){In.Y=Cell.Drift.Y;}
+            if(Low.Z==Closed){In.Z=Cell.Drift.Z;}
             var Out=Cell.Drift;
-            if(High.X!=Closed){ Out.X=Around[Here.R+1,Here.U,Here.F].Flow.X; }
-            if(High.Y!=Closed){ Out.Y=Around[Here.R,Here.U+1,Here.F].Flow.Y; }
-            if(High.Z!=Closed){ Out.Z=Around[Here.R,Here.U,Here.F+1].Flow.Z; }
+            if(High.X!=Closed){Out.X=Around[Here.R+1,Here.U,Here.F].Flow.X;}
+            if(High.Y!=Closed){Out.Y=Around[Here.R,Here.U+1,Here.F].Flow.Y;}
+            if(High.Z!=Closed){Out.Z=Around[Here.R,Here.U,Here.F+1].Flow.Z;}
             var Growth=(Out-In)/Here.Meters;
             Cell.Spread=Growth.X+Growth.Y+Growth.Z;
             // 水面の目は、水が少なくて当たり前なので、縮めない。
             var IsDeep=Low.X!=0f&&Low.Y!=0f&&Low.Z!=0f&&High.X!=0f&&High.Y!=0f&&High.Z!=0f;
             var Extra=Cell.Fill/MathF.Max(Cell.Room,0.1f)-1f;
-            if(Extra>0f||IsDeep){ Cell.Spread-=Math.Clamp(Extra,-0.5f,1f)*Spring/Frame.Step; }
+            if(Extra>0f||IsDeep){Cell.Spread-=Math.Clamp(Extra,-0.5f,1f)*Spring/Frame.Step;}
         }
     }
     /// <summary>湧き出しを打ち消す圧力に近づける。空の目の圧力は 0 で、物へは押し込めない。前の刻みの圧力から始めると、少ない回数で落ち着く。</summary>
@@ -211,7 +211,7 @@ public struct Liquid() {
                 }
             }
             // 行き過ぎるほど動かすと、早く落ち着く。
-            if(Total>0f){ Cell.Pressure+=((Sum-Cell.Spread)/Total-Cell.Pressure)*Hurry; }
+            if(Total>0f){Cell.Pressure+=((Sum-Cell.Spread)/Total-Cell.Pressure)*Hurry;}
         }
     }
     /// <summary>圧力の高い所から低い所へ押して、水の体積を保つ。物の近くでは、物に向かう速さを、面までのすき間に合わせて落とす。</summary>
@@ -221,9 +221,9 @@ public struct Liquid() {
             var R=0;
             var U=0;
             var F=0;
-            if(Axis==0){ R=1; }
-            if(Axis==1){ U=1; }
-            if(Axis==2){ F=1; }
+            if(Axis==0){R=1;}
+            if(Axis==1){U=1;}
+            if(Axis==2){F=1;}
             var Speed=Pushed(Around,Here,Here.R,Here.U,Here.F,Axis);
             var Own=Around[Here.R,Here.U,Here.F].Gap;
             var Low=Around[Here.R-R,Here.U-U,Here.F-F].Gap;
@@ -251,11 +251,11 @@ public struct Liquid() {
                     var AtU=Here.U;
                     var AtF=Here.F;
                     var IsFirst=Side<2;
-                    if(Axis==0&&IsFirst||Axis==2&&!IsFirst){ AtU+=Way; }
-                    if(Axis==1&&IsFirst||Axis==0&&!IsFirst){ AtF+=Way; }
-                    if(Axis==2&&IsFirst||Axis==1&&!IsFirst){ AtR+=Way; }
-                    if(Around[AtR,AtU,AtF].Kind==Closed||Around[AtR-R,AtU-U,AtF-F].Kind==Closed){ continue; }
-                    if(Around[AtR,AtU,AtF].Kind!=Water&&Around[AtR-R,AtU-U,AtF-F].Kind!=Water){ continue; }
+                    if(Axis==0&&IsFirst||Axis==2&&!IsFirst){AtU+=Way;}
+                    if(Axis==1&&IsFirst||Axis==0&&!IsFirst){AtF+=Way;}
+                    if(Axis==2&&IsFirst||Axis==1&&!IsFirst){AtR+=Way;}
+                    if(Around[AtR,AtU,AtF].Kind==Closed||Around[AtR-R,AtU-U,AtF-F].Kind==Closed){continue;}
+                    if(Around[AtR,AtU,AtF].Kind!=Water&&Around[AtR-R,AtU-U,AtF-F].Kind!=Water){continue;}
                     Sum+=Pushed(Around,Here,AtR,AtU,AtF,Axis);
                     Count++;
                 }
@@ -266,9 +266,9 @@ public struct Liquid() {
                     Speed+=(Held-Speed)*Math.Clamp(Facing*Facing,0f,1f);
                 }
             }
-            if(Axis==0){ Flow.X=Speed; }
-            if(Axis==1){ Flow.Y=Speed; }
-            if(Axis==2){ Flow.Z=Speed; }
+            if(Axis==0){Flow.X=Speed;}
+            if(Axis==1){Flow.Y=Speed;}
+            if(Axis==2){Flow.Z=Speed;}
         }
         Cell.Flow=Flow;
     }
@@ -314,8 +314,8 @@ public struct Liquid() {
         var Free=Drop.Position;
         Motion.Collide(ref Drop.Position,ref Drop.Velocity,Scene,Liquid.DropSize*0.25f,0f,0f);
         // 床と壁の継ぎ目では、壁から押し出した先が床の中になることがある。そのときは動かさない。
-        if(Vector3.DistanceSquared(Free,Drop.Position)>0f&&Scene.At(Drop.Position).Distance<0f){ Drop.Position=Start; }
-        if(!Around.Contains(Drop.Position)){ Drop.Life=0f; }
+        if(Vector3.DistanceSquared(Free,Drop.Position)>0f&&Scene.At(Drop.Position).Distance<0f){Drop.Position=Start;}
+        if(!Around.Contains(Drop.Position)){Drop.Life=0f;}
     }
 
     /// <summary>描く水の量。粒の数の細かいむらをならす。物の中は周りの水で埋めて、器との間にすき間を見せない。</summary>
@@ -325,29 +325,29 @@ public struct Liquid() {
             +Around[Here.R,Here.U-1,Here.F].Fill+Around[Here.R,Here.U+1,Here.F].Fill+Around[Here.R,Here.U,Here.F-1].Fill+Around[Here.R,Here.U,Here.F+1].Fill;
         var Room=Cell.Room*2f+Around[Here.R-1,Here.U,Here.F].Room+Around[Here.R+1,Here.U,Here.F].Room
             +Around[Here.R,Here.U-1,Here.F].Room+Around[Here.R,Here.U+1,Here.F].Room+Around[Here.R,Here.U,Here.F-1].Room+Around[Here.R,Here.U,Here.F+1].Room;
-        if(Room<0.1f){ return new(0f); }
+        if(Room<0.1f){return new(0f);}
         return new(Fill/Room);
     }
 
     private static float Average(int Push,int Weight){
-        if(Weight==0){ return 0f; }
+        if(Weight==0){return 0f;}
         return Push/(float)Weight;
     }
     private static float Along(Vector3 Value,int Axis){
-        if(Axis==0){ return Value.X; }
-        if(Axis==1){ return Value.Y; }
+        if(Axis==0){return Value.X;}
+        if(Axis==1){return Value.Y;}
         return Value.Z;
     }
     private static float Share(float Part,int Far){
-        if(Far==0){ return 1f-Part; }
+        if(Far==0){return 1f-Part;}
         return Part;
     }
     /// <summary>粒の場所を、速さを持つ面の並びの番号で表した、目の番号からの差。</summary>
     private static Vector3 OffsetOf(in EffectCell Here,Vector3 Position,int Axis){
         var Off=(Position-Here.Place)/Here.Meters;
-        if(Axis==0){ Off.X+=0.5f; }
-        if(Axis==1){ Off.Y+=0.5f; }
-        if(Axis==2){ Off.Z+=0.5f; }
+        if(Axis==0){Off.X+=0.5f;}
+        if(Axis==1){Off.Y+=0.5f;}
+        if(Axis==2){Off.Z+=0.5f;}
         return Off;
     }
     /// <summary>面のまわりで、水が入れる割合。粒が面へ重さを分けるときの広がり方と合わせる。</summary>
@@ -355,12 +355,12 @@ public struct Liquid() {
     private static float RoomOf(float Gaps,float Meters){
         var Gap=Gaps*0.5f/Meters;
         var Near=Math.Clamp(1f-MathF.Abs(Gap),0f,1f);
-        if(Gap<0f){ return Near*Near*0.5f; }
+        if(Gap<0f){return Near*Near*0.5f;}
         return 1f-Near*Near*0.5f;
     }
     /// <summary>目の圧力。箱の外は 0。</summary>
     private static float PressureAt(in EffectVolume<Pool>Around,in EffectCell Here,int R,int U,int F){
-        if(R<0||U<0||F<0||R>=Here.CountR||U>=Here.CountU||F>=Here.CountF){ return 0f; }
+        if(R<0||U<0||F<0||R>=Here.CountR||U>=Here.CountU||F>=Here.CountF){return 0f;}
         return Around[R,U,F].Pressure;
     }
     /// <summary>目の、番号の小さい側の面の速さを、圧力で押した後の値。</summary>
@@ -368,11 +368,11 @@ public struct Liquid() {
         var LowR=R;
         var LowU=U;
         var LowF=F;
-        if(Axis==0){ LowR--; }
-        if(Axis==1){ LowU--; }
-        if(Axis==2){ LowF--; }
+        if(Axis==0){LowR--;}
+        if(Axis==1){LowU--;}
+        if(Axis==2){LowF--;}
         var Speed=Along(Around[R,U,F].Flow,Axis);
-        if(Around[R,U,F].Kind!=Closed&&Around[LowR,LowU,LowF].Kind!=Closed){ Speed-=(PressureAt(Around,Here,R,U,F)-PressureAt(Around,Here,LowR,LowU,LowF))/Along(Here.Meters,Axis); }
+        if(Around[R,U,F].Kind!=Closed&&Around[LowR,LowU,LowF].Kind!=Closed){Speed-=(PressureAt(Around,Here,R,U,F)-PressureAt(Around,Here,LowR,LowU,LowF))/Along(Here.Meters,Axis);}
         return Speed;
     }
 }

@@ -9,10 +9,10 @@ namespace AIGameEngine.Runtime.Physics;
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(PhysicsSyncBegin))]
-public struct GravitySourceSync:ISystem {
+public struct GravitySourceSync:ISystem{
     public void Update(Entity Entity,in Transform Transform,in GravitySource Source,IPhysicsHost Host,ref State State){
         var Place=Transform;
-        if(PhysicsBodySync.TryPlace(Entity,State.World,ref Place) is { } Failure){
+        if(PhysicsBodySync.TryPlace(Entity,State.World,ref Place) is {} Failure){
             Host.Physics.ReportGravityFailure(Entity,Failure);
             return;
         }
@@ -24,7 +24,7 @@ public struct GravitySourceSync:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(PhysicsSyncBegin))]
-public struct GravitySettingsSync:ISystem {
+public struct GravitySettingsSync:ISystem{
     public void Update(Entity Entity,in Transform Transform,in GravitySettings Settings,IPhysicsHost Host,ref State State)=>
         Host.Physics.CollectGravity(Transform.Frame,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),Settings.Method);
 }
@@ -34,17 +34,17 @@ public struct GravitySettingsSync:ISystem {
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(GravitySourceSync))]
 [RunsAfter(typeof(GravitySettingsSync))]
-public struct GravityFieldUpdate:IWorldSystem {
+public struct GravityFieldUpdate:IWorldSystem{
     public void Update(IPhysicsHost Host,ref State State)=>Host.Physics.BuildGravity();
 }
 
-public sealed partial class PhysicsDomainRegistry {
+public sealed partial class PhysicsDomainRegistry{
     internal readonly record struct PlacedGravitySource(ulong StableId,Entity Entity,ReferenceFrameId Frame,Logical.Vector3 Position,LogicalQuaternion Rotation,GravitySource Source);
     private readonly List<PlacedGravitySource>GravitySources=[];
     private readonly Dictionary<ReferenceFrameId,(ulong StableId,GravityMethod Method)>GravityMethods=[];
     private readonly Dictionary<Entity,PhysicsFaultType>GravityFailures=[];
     /// <summary>座標枠の今の置き方。別の座標枠の源を移すときに使う。</summary>
-    public Func<ReferenceFrameSnapshot>?FrameSnapshots { private get;init; }
+    public Func<ReferenceFrameSnapshot>?FrameSnapshots{private get;init;}
 
     private void BeginGravity(){
         this.GravitySources.Clear();
@@ -80,14 +80,14 @@ public sealed partial class PhysicsDomainRegistry {
                     this.ReportGravityFailure(Item.Entity,PhysicsFaultType.ReferenceFrameMismatch);
                     continue;
                 }
-                if(Field.Add(Item.StableId,Item.Source,Position,Rotation) is { } Failure){this.ReportGravityFailure(Item.Entity,Failure);}
+                if(Field.Add(Item.StableId,Item.Source,Position,Rotation) is {} Failure){this.ReportGravityFailure(Item.Entity,Failure);}
             }
         }
     }
 
     private bool TryPlaceGravity(in PlacedGravitySource Item,ReferenceFrameId Frame,out Logical.Vector3 Position,out LogicalQuaternion Rotation){
         Rotation=default;
-        if(this.FrameSnapshots?.Invoke() is not { } Frames||!Frames.TryTransformRigidPoint(Item.Position,Item.Frame,Frame,out Position,out var Turn)){
+        if(this.FrameSnapshots?.Invoke() is not {} Frames||!Frames.TryTransformRigidPoint(Item.Position,Item.Frame,Frame,out Position,out var Turn)){
             Position=default;
             return false;
         }

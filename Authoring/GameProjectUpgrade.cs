@@ -3,7 +3,7 @@ using AIGameEngine.ProjectTemplates;
 
 namespace AIGameEngine.Authoring;
 
-internal static class GameProjectUpgrade {
+internal static class GameProjectUpgrade{
     internal static string CreateBuildProps(){
         var Props=new XElement("Project",
             new XElement("PropertyGroup",new XElement("AigeNeedsTemplate",true)),
@@ -35,7 +35,7 @@ internal static class GameProjectUpgrade {
             Save(PropsPath,Props);
         }
         Save(ProjectPath,Project);
-        if(Solution?.Root is { } SolutionRoot){
+        if(Solution?.Root is {} SolutionRoot){
             var Configurations=SolutionRoot.Element("Configurations");
             if(Configurations==null){
                 Configurations=new XElement("Configurations",new XElement("Platform",new XAttribute("Name","Any CPU")));

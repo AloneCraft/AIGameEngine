@@ -35,9 +35,9 @@ internal sealed partial class UiLookPane{
         this.Filling=true;
         this.Shapes.Items.Clear();
         this.ShapePaths.Clear();
-        if(Target!=Named&&this.Editing?.Document.Find("rules",Target) is { } Rule){
+        if(Target!=Named&&this.Editing?.Document.Find("rules",Target) is {} Rule){
             if(Rule.Find("points") is not null){this.ShapePaths["この部品の形"]=["rules",Target,"points"];}
-            if(Rule.Find("decor") is { } Decors){
+            if(Rule.Find("decor") is {} Decors){
                 foreach(var Decor in Decors.Members){
                     if(Decor.Value.Find("points") is not null){this.ShapePaths["飾り "+Decor.Name]=["rules",Target,"decor",Decor.Name,"points"];}
                 }
@@ -57,23 +57,23 @@ internal sealed partial class UiLookPane{
         return this.ShapePaths.GetValueOrDefault(Name);
     }
     private IReadOnlyList<Point> ReadPoints(object[] Path){
-        if(this.Editing?.Document.Find(Path) is not { } Node){return [];}
+        if(this.Editing?.Document.Find(Path) is not {} Node){return [];}
         return Node.Items.Where(static Item=>Item.Items.Count==2).Select(static Item=>new Point(Item.Items[0].Number,Item.Items[1].Number)).ToArray();
     }
     private static string PointText(Point At)=>string.Create(CultureInfo.InvariantCulture,$"[{Math.Round(At.X,3):0.###}, {Math.Round(At.Y,3):0.###}]");
 
     /// <summary>点を移す。1 回の「元に戻す」で戻る。</summary>
     internal bool MovePoint(int Index,double X,double Y){
-        if(this.ShapePath() is not { } Path||this.Editing is not { } Editing||this.Targets.SelectedItem is not string Target){return false;}
+        if(this.ShapePath() is not {} Path||this.Editing is not {} Editing||this.Targets.SelectedItem is not string Target){return false;}
         return this.Apply(Target,Editing.TrySet(PointText(new(X,Y)),[..Path,Index]));
     }
     /// <summary>番号 <paramref name="Index"/> の点の手前に、点を足す。</summary>
     internal bool InsertPoint(int Index,double X,double Y){
-        if(this.ShapePath() is not { } Path||this.Editing is not { } Editing||this.Targets.SelectedItem is not string Target){return false;}
+        if(this.ShapePath() is not {} Path||this.Editing is not {} Editing||this.Targets.SelectedItem is not string Target){return false;}
         return this.Apply(Target,Editing.TryInsert(PointText(new(X,Y)),[..Path,Index]));
     }
     internal bool RemovePoint(int Index){
-        if(this.ShapePath() is not { } Path||this.Editing is not { } Editing||this.Targets.SelectedItem is not string Target){return false;}
+        if(this.ShapePath() is not {} Path||this.Editing is not {} Editing||this.Targets.SelectedItem is not string Target){return false;}
         return this.Apply(Target,Editing.TryRemove([..Path,Index]));
     }
 
@@ -83,7 +83,7 @@ internal sealed partial class UiLookPane{
         this.Handles.Clear();
         this.PointKnobs.Clear();
         this.Outline.Points=[];
-        if(this.ShapePath() is not { } Path||this.ChosenPart() is not { } Part||this.Fit() is not { } Fit){return;}
+        if(this.ShapePath() is not {} Path||this.ChosenPart() is not {} Part||this.Fit() is not {} Fit){return;}
         var Points=this.ReadPoints(Path);
         Point Screen(Point At)=>new(Fit.X+(Part.Bounds.X+At.X*Part.Bounds.Width)*Fit.Scale,Fit.Y+(Part.Bounds.Y+At.Y*Part.Bounds.Height)*Fit.Scale);
         var Line=new PointCollection();
@@ -129,7 +129,7 @@ internal sealed partial class UiLookPane{
     private readonly List<Border>PointKnobs=[];
     /// <summary>引いている間は、つまみと線だけを動かす。戻り値は、部品の幅と高さを 1 とした点の場所。</summary>
     internal Point? DragPoint(int Number,Point At){
-        if(Number>=this.PointKnobs.Count||this.ChosenPart() is not { } Part||this.Fit() is not { } Fit){return null;}
+        if(Number>=this.PointKnobs.Count||this.ChosenPart() is not {} Part||this.Fit() is not {} Fit){return null;}
         Place(this.PointKnobs[Number],At,14);
         this.Outline.Points[Number]=At;
         return new(((At.X-Fit.X)/Fit.Scale-Part.Bounds.X)/Part.Bounds.Width,((At.Y-Fit.Y)/Fit.Scale-Part.Bounds.Y)/Part.Bounds.Height);

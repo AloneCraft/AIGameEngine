@@ -180,7 +180,7 @@ internal sealed partial class TrialHarness(Repository Repository){
             Layer.Apply(new(Trial.Grading,[]));
             foreach(var Check in Trial.Checks){Results.Add(await CheckRunner.RunOne(Check,Root,Evidence,Token));}
         }finally{Layer.Undo();}
-        if(Results.FirstOrDefault(Result=>Result.State==CheckState.Blocked) is { } Blocked){throw new HarnessException(Blocked.Id+" を採点できません。"+Blocked.Reason);}
+        if(Results.FirstOrDefault(Result=>Result.State==CheckState.Blocked) is {} Blocked){throw new HarnessException(Blocked.Id+" を採点できません。"+Blocked.Reason);}
         var (State,Reason)=(CheckState.Passed,"");
         if(Outside.Length>0){(State,Reason)=(CheckState.Failed,"変えてよい範囲の外の "+Outside.Length+" 件が変わりました。");}
         Results.Add(new(FeatureFiles.Scope,2,State,Reason,true,Failures:Outside));

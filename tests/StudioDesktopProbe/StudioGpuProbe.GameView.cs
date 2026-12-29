@@ -11,11 +11,11 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using SkiaSharp;
 
 /// <summary>「ゲームと同じ表示」の試験。絵が出ること、重なり、効果、ドラッグ、構成の変化、ビルドの失敗、速さ。</summary>
-internal sealed partial class StudioGpuProbe {
+internal sealed partial class StudioGpuProbe{
     private const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
     private bool Pictured=>(bool)this.Preview.GetType().GetProperty("ShowsPicture",Hidden)!.GetValue(this.Preview)!;
     private object? Running=>typeof(StudioPage).GetField("RunningView",Hidden)!.GetValue(this.Page);
-    private int Pictures=>this.Running is { } View?(int)View.GetType().GetProperty("Pictures",Hidden)!.GetValue(View)!:0;
+    private int Pictures=>this.Running is {} View?(int)View.GetType().GetProperty("Pictures",Hidden)!.GetValue(View)!:0;
     /// <summary>いま下地にしている絵を頼んだ時点。新しい絵が画面に出るたびに替わる。</summary>
     private object? Shown=>this.Preview.GetType().GetField("PictureMoment",Hidden)!.GetValue(this.Preview);
     private string Notice=>this.Find<TextBlock>("GameViewNotice").Text;
@@ -474,7 +474,7 @@ internal sealed partial class StudioGpuProbe {
     }
 
     /// <summary>何に時間がかかったかを、時刻と一緒に出す。</summary>
-    private sealed class TimedLog:TraceListener {
+    private sealed class TimedLog:TraceListener{
         public override void Write(string? Message)=>Console.Write(Message);
         public override void WriteLine(string? Message)=>Console.WriteLine($"  {DateTime.Now:ss.fff} {Message}");
     }
@@ -484,7 +484,7 @@ internal sealed partial class StudioGpuProbe {
         File.Delete(this.Broken);
         if(File.Exists(this.SceneFile+".probe")){File.Move(this.SceneFile+".probe",this.SceneFile,overwrite:true);}
     }
-    private int? ViewProcess=>typeof(StudioPage).GetField("RunningView",Hidden)!.GetValue(this.Page) is { } View
+    private int? ViewProcess=>typeof(StudioPage).GetField("RunningView",Hidden)!.GetValue(this.Page) is {} View
         ?(int?)View.GetType().GetField("Client",Hidden)!.GetValue(View)?.GetType().GetProperty("ProcessId",Hidden)!.GetValue(View.GetType().GetField("Client",Hidden)!.GetValue(View)):null;
     private bool Is(string Name)=>(bool)typeof(StudioPage).GetField(Name,Hidden)!.GetValue(this.Page)!;
     private bool Stale=>this.Is("ViewStale");

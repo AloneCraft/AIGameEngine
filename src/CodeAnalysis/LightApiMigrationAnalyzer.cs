@@ -12,7 +12,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// 移行用の診断をユーザーに提示できる。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer {
+public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer{
     private const string TransformPrecisionAttributeName=
         "global::AIGameEngine.Entities.TransformPrecisionAttribute";
 
@@ -99,7 +99,7 @@ public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer {
 
     private static ObjectCreationExpressionSyntax? FindContainingObjectCreation(AssignmentExpressionSyntax Assignment){
         foreach(var Ancestor in Assignment.Ancestors()){
-            if(Ancestor is ObjectCreationExpressionSyntax { Initializer:not null } Creation
+            if(Ancestor is ObjectCreationExpressionSyntax{Initializer:not null} Creation
                 &&Creation.Initializer.Span.Contains(Assignment.Span)){
                 return Creation;
             }
@@ -109,7 +109,7 @@ public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer {
     }
 
     private static bool TryGetLightName(INamedTypeSymbol Type,out string LightName){
-        LightName=Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) switch {
+        LightName=Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) switch{
             "global::AIGameEngine.Runtime.Lighting.DirectionalLight"=>"DirectionalLight",
             "global::AIGameEngine.Runtime.Lighting.PointLight"=>"PointLight",
             "global::AIGameEngine.Runtime.Lighting.SpotLight"=>"SpotLight",

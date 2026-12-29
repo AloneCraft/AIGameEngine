@@ -6,7 +6,7 @@ using AIGameEngine.Authoring;
 namespace AIGameEngine.Studio;
 
 /// <summary>ブラウザー版の「実行」と「停止」。ゲームは、編集画面の上に重ねた枠の中で動く。</summary>
-public sealed partial class ViewportCheckPage {
+public sealed partial class ViewportCheckPage{
     private BrowserFilesPane? Workspace;
     /// <summary>用意している間のプロジェクト。</summary>
     private string? Preparing;
@@ -29,7 +29,7 @@ public sealed partial class ViewportCheckPage {
     }
 
     private async Task Play(){
-        if(this.Preparing!=null||this.Workspace is not { } Pane){return;}
+        if(this.Preparing!=null||this.Workspace is not {} Pane){return;}
         this.StopPlay();
         this.ShowPlayLog("");
         this.PlayStatus.Text="";
@@ -125,7 +125,7 @@ public sealed partial class ViewportCheckPage {
     }
 
     private void StopPlay(){
-        if(this.Preparing is { } Project){
+        if(this.Preparing is {} Project){
             this.Cancelled=true;
             this.StartPlayStep("中止しています");
             BrowserPlayer.Cancel(Project);

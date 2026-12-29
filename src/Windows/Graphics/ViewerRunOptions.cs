@@ -1,23 +1,23 @@
 namespace AIGameEngine.Graphics.D3D12;
 
-public sealed class ViewerRunOptions {
-    public required string ModelPath { get; init;}
+public sealed class ViewerRunOptions{
+    public required string ModelPath{get;init;}
 
-    public int?Frames { get; init;}
+    public int?Frames{get;init;}
 
-    public int Width { get; init;}=1280;
+    public int Width{get;init;}=1280;
 
-    public int Height { get; init;}=720;
+    public int Height{get;init;}=720;
 
-    public bool Hidden { get; init;}
+    public bool Hidden{get;init;}
 
-    public bool UseWarp { get; init;}
+    public bool UseWarp{get;init;}
 
-    public bool EnableDebugLayer { get; init;}
+    public bool EnableDebugLayer{get;init;}
 
-    public bool EnableGpuValidation { get; init;}
+    public bool EnableGpuValidation{get;init;}
 
-    public bool Verify { get; init;}
+    public bool Verify{get;init;}
 }
 
 public sealed record ViewerOptionsParseResult(bool Success,ViewerRunOptions?Options,string?Error){
@@ -26,7 +26,7 @@ public sealed record ViewerOptionsParseResult(bool Success,ViewerRunOptions?Opti
     public static ViewerOptionsParseResult Fail(string Error)=>new(false,null,Error);
 }
 
-public static class ViewerOptionsParser {
+public static class ViewerOptionsParser{
     public static ViewerOptionsParseResult Parse(IReadOnlyList<string>Args){
         ArgumentNullException.ThrowIfNull(Args);
 

@@ -11,7 +11,7 @@ namespace AIGameEngine.Compiler;
 public sealed record GameDelta(byte[] Metadata,byte[] Code,byte[] Symbols);
 
 /// <summary>最後に全体を書き出した版。メソッドの中身だけが変わったときは、これとの違いだけを書き出す。</summary>
-internal sealed class GameBase(CSharpCompilation Compilation,byte[] Assembly,byte[] Symbols):IDisposable {
+internal sealed class GameBase(CSharpCompilation Compilation,byte[] Assembly,byte[] Symbols):IDisposable{
     // 調べた型などの記憶は持たず、構文だけを残す。
     private readonly CSharpCompilation Compilation=Compilation.Clone();
     private ModuleMetadata? Module;
@@ -32,7 +32,7 @@ internal sealed class GameBase(CSharpCompilation Compilation,byte[] Assembly,byt
         }
     }
     private (GameDelta? Delta,EmitDifferenceResult Result)? Emit(CSharpCompilation Now,Func<SyntaxTree,bool> Written,CancellationToken Token){
-        if(MethodEdits.Find(this.Compilation,Now,Written,Token) is not { } Edits){return null;}
+        if(MethodEdits.Find(this.Compilation,Now,Written,Token) is not {} Edits){return null;}
         this.Ready();
         using var Metadata=new MemoryStream();
         using var Code=new MemoryStream();
@@ -46,7 +46,7 @@ internal sealed class GameBase(CSharpCompilation Compilation,byte[] Assembly,byt
     /// <summary>書き出せない理由が、どれも利用者の C# の誤りか。違いの書き出しだけの都合なら、全体は作れる。</summary>
     private static bool IsMistake(CSharpCompilation Now,Func<SyntaxTree,bool> Written,EmitDifferenceResult Result,CancellationToken Token){
         var Errors=Result.Diagnostics.Where(static Item=>Item.Severity==DiagnosticSeverity.Error).ToArray();
-        return Errors.Length>0&&Errors.All(Item=>Item.Location.SourceTree is { } Tree&&Written(Tree)&&
+        return Errors.Length>0&&Errors.All(Item=>Item.Location.SourceTree is {} Tree&&Written(Tree)&&
             Now.GetSemanticModel(Tree).GetDiagnostics(Item.Location.SourceSpan,Token).Any(Found=>Found.Id==Item.Id&&Found.Location==Item.Location));
     }
     /// <summary>

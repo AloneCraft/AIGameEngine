@@ -4,14 +4,14 @@ using Java.Nio;
 
 // Android の GL の呼び口と同じ名前と形で、この機材の OpenGL ES を呼ぶ。AndroidEffects を、機材なしでそのまま動かすために使う。
 
-namespace Java.Nio {
-    internal sealed class ByteOrder {
+namespace Java.Nio{
+    internal sealed class ByteOrder{
         internal static ByteOrder?NativeOrder()=>new();
     }
     /// <summary>GC に動かされない置き場。</summary>
-    internal sealed unsafe class ByteBuffer:IDisposable {
-        internal byte*Address { get; private set; }
-        internal int Length { get; }
+    internal sealed unsafe class ByteBuffer:IDisposable{
+        internal byte*Address{get;private set;}
+        internal int Length{get;}
         private ByteBuffer(int Length){
             this.Length=Length;
             this.Address=(byte*)NativeMemory.AllocZeroed((nuint)Length);
@@ -24,17 +24,17 @@ namespace Java.Nio {
             this.Address=null;
         }
     }
-    internal sealed unsafe class IntBuffer(ByteBuffer Owner):IDisposable {
+    internal sealed unsafe class IntBuffer(ByteBuffer Owner):IDisposable{
         internal IntBuffer Put(int[]Source,int Start,int Count){
             Source.AsSpan(Start,Count).CopyTo(new(Owner.Address,Owner.Length/sizeof(int)));
             return this;
         }
-        public void Dispose(){ }
+        public void Dispose(){}
     }
 }
 
-namespace Android.Opengl {
-    internal static unsafe partial class Es {
+namespace Android.Opengl{
+    internal static unsafe partial class Es{
         internal static void glActiveTexture(int Unit)=>((delegate* unmanaged<int,void>)At())(Unit);
         internal static void glAttachShader(int Program,int Shader)=>((delegate* unmanaged<int,int,void>)At())(Program,Shader);
         internal static void glBeginTransformFeedback(int Mode)=>((delegate* unmanaged<int,void>)At())(Mode);
@@ -79,7 +79,7 @@ namespace Android.Opengl {
         internal static void glGetShaderInfoLog(int Shader,int Size,int*Length,byte*Text)=>((delegate* unmanaged<int,int,int*,byte*,void>)At())(Shader,Size,Length,Text);
         internal static void glGetShaderiv(int Shader,int Name,int*Value)=>((delegate* unmanaged<int,int,int*,void>)At())(Shader,Name,Value);
         internal static int glGetUniformLocation(int Program,string Name){
-            fixed(byte*Text=System.Text.Encoding.UTF8.GetBytes(Name+"\0")){ return ((delegate* unmanaged<int,byte*,int>)At())(Program,Text); }
+            fixed(byte*Text=System.Text.Encoding.UTF8.GetBytes(Name+"\0")){return ((delegate* unmanaged<int,byte*,int>)At())(Program,Text);}
         }
         internal static void glLinkProgram(int Program)=>((delegate* unmanaged<int,void>)At())(Program);
         internal static void* glMapBufferRange(int Target,nint Offset,nint Length,int Access)=>((delegate* unmanaged<int,nint,nint,int,void*>)At())(Target,Offset,Length,Access);
@@ -102,14 +102,14 @@ namespace Android.Opengl {
         /// <summary>命令のすぐ後で、GL の間違いを見つける。</summary>
         internal static void Check([System.Runtime.CompilerServices.CallerMemberName]string Name=""){
             var Error=glGetError();
-            if(Error!=0){ throw new InvalidOperationException($"{Name}: GL の間違い 0x{Error:X}"); }
+            if(Error!=0){throw new InvalidOperationException($"{Name}: GL の間違い 0x{Error:X}");}
         }
         /// <summary>描く物として読ませた置き場。描いた順。</summary>
         [ThreadStatic]internal static List<int>?Shown;
     }
 
     [SuppressMessage("Style","IDE1006",Justification="Android の名前に合わせる。")]
-    internal static unsafe class GLES20 {
+    internal static unsafe class GLES20{
         internal const int GlZero=0,GlOne=1,GlPoints=0,GlTriangles=4,GlOneMinusSrcAlpha=0x303,GlBlend=0xBE2,GlDepthTest=0xB71;
         internal const int GlUnsignedByte=0x1401,GlUnsignedShort=0x1403,GlUnsignedInt=0x1405,GlFloat=0x1406,GlRgba=0x1908,GlDepthComponent=0x1902,GlDepthComponent16=0x81A5;
         internal const int GlTexture2d=0xDE1,GlNearest=0x2600,GlLinear=0x2601,GlTextureMagFilter=0x2800,GlTextureMinFilter=0x2801,GlTextureWrapS=0x2802,GlTextureWrapT=0x2803,GlClampToEdge=0x812F,GlTexture0=0x84C0,GlTexture1=0x84C1;
@@ -130,7 +130,7 @@ namespace Android.Opengl {
         internal static void GlBlendFuncSeparate(int Source,int Target,int SourceAlpha,int TargetAlpha)=>Es.glBlendFuncSeparate(Source,Target,SourceAlpha,TargetAlpha);
         internal static void GlBufferData(int Target,int Size,ByteBuffer?Data,int Usage){
             byte*From=null;
-            if(Data is not null){ From=Data.Address;if(Size<0||Size>Data.Length){ throw new ArgumentOutOfRangeException(nameof(Size)); } }
+            if(Data is not null){From=Data.Address;if(Size<0||Size>Data.Length){throw new ArgumentOutOfRangeException(nameof(Size));}}
             Es.glBufferData(Target,Size,From,Usage);
             Es.Check();
         }
@@ -140,10 +140,10 @@ namespace Android.Opengl {
         internal static void GlCompileShader(int Shader)=>Es.glCompileShader(Shader);
         internal static int GlCreateProgram()=>Es.glCreateProgram();
         internal static int GlCreateShader(int Type)=>Es.glCreateShader(Type);
-        internal static void GlDeleteBuffers(int Count,int[]?Ids,int Start){ fixed(int*At=Ids){ Es.glDeleteBuffers(Count,At+Start); } }
-        internal static void GlDeleteFramebuffers(int Count,int[]?Ids,int Start){ fixed(int*At=Ids){ Es.glDeleteFramebuffers(Count,At+Start); } }
+        internal static void GlDeleteBuffers(int Count,int[]?Ids,int Start){fixed(int*At=Ids){Es.glDeleteBuffers(Count,At+Start);}}
+        internal static void GlDeleteFramebuffers(int Count,int[]?Ids,int Start){fixed(int*At=Ids){Es.glDeleteFramebuffers(Count,At+Start);}}
         internal static void GlDeleteShader(int Shader)=>Es.glDeleteShader(Shader);
-        internal static void GlDeleteTextures(int Count,int[]?Ids,int Start){ fixed(int*At=Ids){ Es.glDeleteTextures(Count,At+Start); } }
+        internal static void GlDeleteTextures(int Count,int[]?Ids,int Start){fixed(int*At=Ids){Es.glDeleteTextures(Count,At+Start);}}
         internal static void GlDisable(int Item)=>Es.glDisable(Item);
         internal static void GlDisableVertexAttribArray(int Index)=>Es.glDisableVertexAttribArray(Index);
         internal static void GlDrawArrays(int Mode,int First,int Count){
@@ -153,14 +153,14 @@ namespace Android.Opengl {
         internal static void GlEnable(int Item)=>Es.glEnable(Item);
         internal static void GlEnableVertexAttribArray(int Index)=>Es.glEnableVertexAttribArray(Index);
         internal static void GlFramebufferTexture2D(int Target,int Slot,int Kind,int Texture,int Level)=>Es.glFramebufferTexture2D(Target,Slot,Kind,Texture,Level);
-        internal static void GlGenBuffers(int Count,int[]?Ids,int Start){ fixed(int*At=Ids){ Es.glGenBuffers(Count,At+Start); } }
-        internal static void GlGenFramebuffers(int Count,int[]?Ids,int Start){ fixed(int*At=Ids){ Es.glGenFramebuffers(Count,At+Start); } }
-        internal static void GlGenTextures(int Count,int[]?Ids,int Start){ fixed(int*At=Ids){ Es.glGenTextures(Count,At+Start); } }
-        internal static void GlGetIntegerv(int Name,int[]?Values,int Start){ fixed(int*At=Values){ Es.glGetIntegerv(Name,At+Start); } }
+        internal static void GlGenBuffers(int Count,int[]?Ids,int Start){fixed(int*At=Ids){Es.glGenBuffers(Count,At+Start);}}
+        internal static void GlGenFramebuffers(int Count,int[]?Ids,int Start){fixed(int*At=Ids){Es.glGenFramebuffers(Count,At+Start);}}
+        internal static void GlGenTextures(int Count,int[]?Ids,int Start){fixed(int*At=Ids){Es.glGenTextures(Count,At+Start);}}
+        internal static void GlGetIntegerv(int Name,int[]?Values,int Start){fixed(int*At=Values){Es.glGetIntegerv(Name,At+Start);}}
         internal static string GlGetProgramInfoLog(int Program)=>TextOf(Es.glGetProgramInfoLog,Program);
-        internal static void GlGetProgramiv(int Program,int Name,int[]?Values,int Start){ fixed(int*At=Values){ Es.glGetProgramiv(Program,Name,At+Start); } }
+        internal static void GlGetProgramiv(int Program,int Name,int[]?Values,int Start){fixed(int*At=Values){Es.glGetProgramiv(Program,Name,At+Start);}}
         internal static string GlGetShaderInfoLog(int Shader)=>TextOf(Es.glGetShaderInfoLog,Shader);
-        internal static void GlGetShaderiv(int Shader,int Name,int[]?Values,int Start){ fixed(int*At=Values){ Es.glGetShaderiv(Shader,Name,At+Start); } }
+        internal static void GlGetShaderiv(int Shader,int Name,int[]?Values,int Start){fixed(int*At=Values){Es.glGetShaderiv(Shader,Name,At+Start);}}
         internal static int GlGetUniformLocation(int Program,string Name){
             var Place=Es.glGetUniformLocation(Program,Name);
             return Place;
@@ -169,18 +169,18 @@ namespace Android.Opengl {
         internal static void GlShaderSource(int Shader,string Source){
             var Bytes=System.Text.Encoding.UTF8.GetBytes(Source);
             var Length=Bytes.Length;
-            fixed(byte*Text=Bytes){ Es.glShaderSource(Shader,1,&Text,&Length); }
+            fixed(byte*Text=Bytes){Es.glShaderSource(Shader,1,&Text,&Length);}
         }
         internal static void GlTexImage2D(int Target,int Level,int Inner,int Width,int Height,int Border,int Format,int Type,ByteBuffer?Data){
             byte*From=null;
-            if(Data is not null){ From=Data.Address; }
+            if(Data is not null){From=Data.Address;}
             Es.glTexImage2D(Target,Level,Inner,Width,Height,Border,Format,Type,From);
             Es.Check();
         }
         internal static void GlTexParameteri(int Target,int Name,int Value)=>Es.glTexParameteri(Target,Name,Value);
         internal static void GlUniform1i(int Place,int Value)=>Es.glUniform1i(Place,Value);
         internal static void GlUniform4f(int Place,float X,float Y,float Z,float W)=>Es.glUniform4f(Place,X,Y,Z,W);
-        internal static void GlUniformMatrix4fv(int Place,int Count,bool Transpose,float[]?Values,int Start){ fixed(float*At=Values){ Es.glUniformMatrix4fv(Place,Count,Transpose?(byte)1:(byte)0,At+Start); } }
+        internal static void GlUniformMatrix4fv(int Place,int Count,bool Transpose,float[]?Values,int Start){fixed(float*At=Values){Es.glUniformMatrix4fv(Place,Count,Transpose?(byte)1:(byte)0,At+Start);}}
         internal static void GlUseProgram(int Program){
             Es.glUseProgram(Program);
             Es.Check();
@@ -197,7 +197,7 @@ namespace Android.Opengl {
         internal static void GlViewport(int X,int Y,int Width,int Height)=>Es.glViewport(X,Y,Width,Height);
     }
     [SuppressMessage("Style","IDE1006",Justification="Android の名前に合わせる。")]
-    internal static unsafe class GLES30 {
+    internal static unsafe class GLES30{
         internal const int GlDynamicCopy=0x88EA,GlHalfFloat=0x140B,GlInterleavedAttribs=0x8C8C,GlMajorVersion=0x821B,GlMinorVersion=0x821C;
         internal const int GlRasterizerDiscard=0x8C89,GlRgba16f=0x881A,GlRgba32ui=0x8D70,GlRgbaInteger=0x8D99,GlTransformFeedbackBuffer=0x8C8E,GlUniformBuffer=0x8A11;
         internal static void GlBeginTransformFeedback(int Mode)=>Es.glBeginTransformFeedback(Mode);
@@ -214,19 +214,19 @@ namespace Android.Opengl {
             Es.glEndTransformFeedback();
             Es.Check();
         }
-        internal static void GlGenVertexArrays(int Count,int[]?Ids,int Start){ fixed(int*At=Ids){ Es.glGenVertexArrays(Count,At+Start); } }
+        internal static void GlGenVertexArrays(int Count,int[]?Ids,int Start){fixed(int*At=Ids){Es.glGenVertexArrays(Count,At+Start);}}
         internal static void GlTransformFeedbackVaryings(int Program,string[]Names,int Mode){
             var Texts=stackalloc byte*[Names.Length];
-            for(var Index=0;Index<Names.Length;Index++){ Texts[Index]=(byte*)Marshal.StringToCoTaskMemUTF8(Names[Index]); }
+            for(var Index=0;Index<Names.Length;Index++){Texts[Index]=(byte*)Marshal.StringToCoTaskMemUTF8(Names[Index]);}
             Es.glTransformFeedbackVaryings(Program,Names.Length,Texts,Mode);
-            for(var Index=0;Index<Names.Length;Index++){ Marshal.FreeCoTaskMem((nint)Texts[Index]); }
+            for(var Index=0;Index<Names.Length;Index++){Marshal.FreeCoTaskMem((nint)Texts[Index]);}
             Es.Check();
         }
-        internal static void GlUniform4uiv(int Place,int Count,int[]?Values,int Start){ fixed(int*At=Values){ Es.glUniform4uiv(Place,Count,At+Start); } }
+        internal static void GlUniform4uiv(int Place,int Count,int[]?Values,int Start){fixed(int*At=Values){Es.glUniform4uiv(Place,Count,At+Start);}}
         internal static void GlVertexAttribDivisor(int Index,int Divisor)=>Es.glVertexAttribDivisor(Index,Divisor);
     }
     [SuppressMessage("Style","IDE1006",Justification="Android の名前に合わせる。")]
-    internal static class GLES31 {
+    internal static class GLES31{
         internal const int GlComputeShader=0x91B9,GlDispatchIndirectBuffer=0x90EE,GlDrawIndirectBuffer=0x8F3F,GlMaxComputeShaderStorageBlocks=0x90DB,GlMaxShaderStorageBufferBindings=0x90DD;
         internal const int GlShaderStorageBuffer=0x90D2,GlShaderStorageBarrierBit=0x2000,GlCommandBarrierBit=0x40,GlVertexAttribArrayBarrierBit=1;
         internal static void GlDispatchCompute(int X,int Y,int Z){

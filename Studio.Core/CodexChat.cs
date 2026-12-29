@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using AIGameEngine.Authoring;
 namespace AIGameEngine.Editor;
-internal sealed class CodexChat {
+internal sealed class CodexChat{
     private string? Session;
     public async Task<string> Send(WorkspaceOptions Options,string Game,string Prompt,CancellationToken Token,IProgress<string>? Progress=null,bool ReviewOnly=false){
         var Mcp=Path.Combine(Path.GetDirectoryName(typeof(CodexChat).Assembly.Location)!,"mcp","Mcp.dll");

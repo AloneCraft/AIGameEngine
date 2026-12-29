@@ -3,7 +3,7 @@ namespace AIGameEngine.Studio;
 /// <summary>
 /// 画面で使うアイコンの形。16×16 の枠に線で描く自作の図形で、<see cref="UiIcon"/> が大きさと色を決める。
 /// </summary>
-internal static class UiIcons {
+internal static class UiIcons{
     /// <summary>線ではなく面で描くアイコン。「実行」だけに使う。</summary>
     internal const string Filled="run";
     internal static readonly IReadOnlyDictionary<string,string> Paths=new Dictionary<string,string>(StringComparer.Ordinal){

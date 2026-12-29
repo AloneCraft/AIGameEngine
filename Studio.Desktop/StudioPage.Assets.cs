@@ -6,7 +6,7 @@ using Windows.Foundation;
 
 namespace AIGameEngine.Studio;
 
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private const string DragAssetFormat="application/x-aigameengine-asset";
     private ImportedAsset? SelectedAsset;
     private AssetSource? SelectedAssetSource;
@@ -26,9 +26,9 @@ public sealed partial class StudioPage {
     private void WatchAssetSources(bool CheckStale){
         this.SourceWatcher??=new AssetSourceWatcher(this.ReimportChangedSource,this.ReportSourceFailure,TimeSpan.FromMilliseconds(600));
         AssetSource[] Sources=[];
-        if(this.Game is { } Game){Sources=this.Workspace.ImportedAssets(Game);}
+        if(this.Game is {} Game){Sources=this.Workspace.ImportedAssets(Game);}
         this.UnwatchedSources=this.SourceWatcher.Watch(Sources.Select(Source=>Source.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if(!CheckStale||this.Game is not { } Current){return;}
+        if(!CheckStale||this.Game is not {} Current){return;}
         this.SourceStates.Clear();
         this.PendingReferences.Clear();
         this.KeptReferences.Clear();
@@ -93,7 +93,7 @@ public sealed partial class StudioPage {
         this.AssetBlenderButton.Visibility=Visibility.Collapsed;
         this.AssetDetail.Text="";
         this.AssetActions.Visibility=Visibility.Collapsed;
-        if(this.Game is not { } Game){return;}
+        if(this.Game is not {} Game){return;}
         foreach(var Source in this.Workspace.ImportedAssets(Game)){
             var Items=new StackPanel{Spacing=UiScale.Gap};
             var Reload=Ui.Button("reload","元ファイルから再取り込み");
@@ -103,7 +103,7 @@ public sealed partial class StudioPage {
             Items.Children.Add(Reload);
             var Objects=new StackPanel{Spacing=UiScale.Gap};
             foreach(var Asset in Source.Children){
-                var Label=Asset.BlenderObject is { } Object?Asset.Name+" · "+Object.Type:Asset.Kind+" · "+Asset.Name;
+                var Label=Asset.BlenderObject is {} Object?Asset.Name+" · "+Object.Type:Asset.Kind+" · "+Asset.Name;
                 var Row=Ui.Button(AssetIcon(Asset),Label);
                 Row.CanDrag=CanPlace(Asset);
                 Row.HorizontalAlignment=HorizontalAlignment.Stretch;
@@ -123,7 +123,7 @@ public sealed partial class StudioPage {
                 Items.Children.Insert(1,new Expander{Header=$"オブジェクト ({Objects.Children.Count})",
                     Content=Objects,IsExpanded=true,HeaderTemplate=(DataTemplate)this.Theme["UiObjectHeader"]});
             }
-            if(this.ReferenceReview(Source) is { } Review){Items.Children.Insert(1,Review);}
+            if(this.ReferenceReview(Source) is {} Review){Items.Children.Insert(1,Review);}
             var Header=new Expander{Header=this.SourceHeader(Source.Path),Content=Items,
                 IsExpanded=true,HeaderTemplate=(DataTemplate)this.Theme["UiSourceHeader"]};
             this.SourceHeaders[Source.Path]=Header;
@@ -189,7 +189,7 @@ public sealed partial class StudioPage {
     /// 元の .blend を開いて対象を選択する。Blender の終了は待たず、保存は <see cref="SourceWatcher"/> が反映する。
     /// </summary>
     private void EditBlenderObject(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.Game is not { } Game||this.SelectedAssetSource is not { } Source||
+        if(this.Game is not {} Game||this.SelectedAssetSource is not {} Source||
             this.SelectedAsset is not {BlenderObject:{Editable:true}} Asset){return;}
         var Blender=this.Workspace.OpenBlenderObject(Game,Source,Asset);
         this.Status.Text=Asset.Name+" を Blender で開きました。保存すると Studio に反映します。";
@@ -214,7 +214,7 @@ public sealed partial class StudioPage {
 
     private void InspectEntityBlenderObject(string? PathName){
         this.SelectedEntityBlenderObject=null;
-        if(this.Game is { } Game&&PathName?.StartsWith("Assets/Imported/",StringComparison.Ordinal)==true){
+        if(this.Game is {} Game&&PathName?.StartsWith("Assets/Imported/",StringComparison.Ordinal)==true){
             foreach(var Source in this.Workspace.ImportedAssets(Game)){
                 var Asset=Source.Children.FirstOrDefault(Item=>Item.AssetPath==PathName&&Item.BlenderObject is {Editable:true});
                 if(Asset==null){continue;}
@@ -227,14 +227,14 @@ public sealed partial class StudioPage {
     }
 
     private void EditEntityBlenderObject(object Sender,RoutedEventArgs Args){
-        if(this.SelectedEntityBlenderObject is not { } Object){return;}
+        if(this.SelectedEntityBlenderObject is not {} Object){return;}
         this.SelectImportedAsset(Object.Source,Object.Asset);
         this.EditBlenderObject(Sender,Args);
     }
 
     private async void EditAssetDimensions(object Sender,RoutedEventArgs Args){
         try{
-            if(this.SelectedAsset is not {Box:{ } Box} Asset||this.SelectedAssetSource is not { } Source){return;}
+            if(this.SelectedAsset is not {Box:{} Box} Asset||this.SelectedAssetSource is not {} Source){return;}
             TextBox Field(string Axis,decimal Value)=>new(){Header=Axis,Text=Value.ToString(System.Globalization.CultureInfo.CurrentCulture)};
             var R=Field("R · 幅",Box.R);var U=Field("U · 高さ",Box.U);var F=Field("F · 奥行",Box.F);
             var Fields=new StackPanel{Spacing=UiScale.Gap};
@@ -251,8 +251,8 @@ public sealed partial class StudioPage {
     }
 
     private void ApplySelectedAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.Game is not { } Game||this.SelectedAssetSource is not { } Source||this.SelectedAsset is not { } Asset){return;}
-        if(this.ActiveNodeId is not { } Entity){throw new InvalidOperationException("シーンで適用先の Entity を選んでください。");}
+        if(this.Game is not {} Game||this.SelectedAssetSource is not {} Source||this.SelectedAsset is not {} Asset){return;}
+        if(this.ActiveNodeId is not {} Entity){throw new InvalidOperationException("シーンで適用先の Entity を選んでください。");}
         var Scene=this.SceneForEdit();
         var IsAnimation=Asset.Kind=="アニメーション";
         this.ShowSceneEdit(Scene,SceneEditing.ApplyImportedAsset(Scene,Entity,PathName=>IsAnimation
@@ -284,7 +284,7 @@ public sealed partial class StudioPage {
     /// 失敗した場合は前回の取り込み結果を残し、その元ファイルを「失敗」と表示する。
     /// </summary>
     private async Task ImportAssetPath(string PathName){
-        if(this.Game is not { } Game){return;}
+        if(this.Game is not {} Game){return;}
         var Token=this.Lifetime.Token;
         var Key=Path.GetFullPath(PathName);
         await this.ImportGate.WaitAsync(Token);
@@ -309,12 +309,12 @@ public sealed partial class StudioPage {
             if(Previous!=null){Before[Source.Path]=Previous;}
             this.CheckImportedReferences(Game,[Source],Before);
             this.RefreshAssetLibrary();
-            if(this.SelectedEntityBlenderObject is { } Object){this.InspectEntityBlenderObject(Object.Asset.AssetPath);}
+            if(this.SelectedEntityBlenderObject is {} Object){this.InspectEntityBlenderObject(Object.Asset.AssetPath);}
             this.Status.Text=$"{Path.GetFileName(Source.Path)} · {Source.Children.Length} 件";
             if(this.PendingReferences.TryGetValue(Source.Path,out var Issues)){
                 this.Status.Text+=$" · 確認が必要な参照が {Issues.Length} 件あります（アセット一覧）";
             }
-            if(this.ViewportDocument is { } Doc){this.RefreshSceneViewport(Doc,Reload:true);}
+            if(this.ViewportDocument is {} Doc){this.RefreshSceneViewport(Doc,Reload:true);}
             this.RefreshGameView();
             this.Feedback("saved",this.StatusPanel);
         }finally{this.ImportGate.Release();}
@@ -328,7 +328,7 @@ public sealed partial class StudioPage {
     }
 
     private void AssetDrop(object Sender,DragEventArgs Args){
-        if(this.DraggedAsset==null||!Args.DataView.Contains(DragAssetFormat)||this.SelectedAsset is not { } Asset||!CanPlace(Asset)){return;}
+        if(this.DraggedAsset==null||!Args.DataView.Contains(DragAssetFormat)||this.SelectedAsset is not {} Asset||!CanPlace(Asset)){return;}
         Args.Handled=true;
         this.Command(Sender,()=>{
             Point Point=Args.GetPosition(this.NavigationPreview.InputHost);
@@ -338,13 +338,13 @@ public sealed partial class StudioPage {
                 var Distance=-Origin.Y/Direction.Y;
                 if(Distance>0){Hit=Origin+Distance*Direction;}
             }
-            if(Hit is not { } Position){throw new InvalidOperationException("地表を指す位置へドロップしてください。");}
+            if(Hit is not {} Position){throw new InvalidOperationException("地表を指す位置へドロップしてください。");}
             this.PlaceAsset(Asset,Position);
         });
     }
 
     private void PlaceSelectedAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.SelectedAsset is { } Asset&&CanPlace(Asset)){this.PlaceAsset(Asset,Vector3.Zero);}
+        if(this.SelectedAsset is {} Asset&&CanPlace(Asset)){this.PlaceAsset(Asset,Vector3.Zero);}
     });
 
     private void PlaceAsset(ImportedAsset Asset,Vector3 Position){
@@ -355,14 +355,14 @@ public sealed partial class StudioPage {
     }
 
     private static (string Text,string Id) CreateAssetNode(Document Scene,ImportedAsset Asset,Vector3 Local)=>
-        Asset.Box is { } Size
+        Asset.Box is {} Size
             ?SceneEditing.AddGeneratedBox(Scene,Asset.Name,Size,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z)
             :SceneEditing.AddImportedMesh(Scene,Asset.Name,Asset.AssetPath!,Asset.HasSkin,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
 
     private async void PreviewSelectedAsset(object Sender,RoutedEventArgs Args){
         try{
-            if(this.Game is not { } Game||this.SelectedAsset is not { } Asset){return;}
-            if(Asset.PreviewImage!=null&&this.SelectedAssetSource is { } Source){
+            if(this.Game is not {} Game||this.SelectedAsset is not {} Asset){return;}
+            if(Asset.PreviewImage!=null&&this.SelectedAssetSource is {} Source){
                 using var ImageStream=this.Workspace.OpenImportedImage(Game,Source,Asset);
                 using var RandomAccess=new Windows.Storage.Streams.InMemoryRandomAccessStream();
                 await ImageStream.CopyToAsync(RandomAccess.AsStreamForWrite(),this.Lifetime.Token);

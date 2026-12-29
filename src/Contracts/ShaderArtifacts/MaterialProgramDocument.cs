@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 namespace AIGameEngine.ShaderArtifacts;
 /// <summary>材質の計算を、奥の絵とどう重ねるか。値はシェーダーの <c>PROGRAM_BLEND</c> と同じ。</summary>
-public enum MaterialProgramBlend {
+public enum MaterialProgramBlend{
     Opaque=0,
     Masked=1,
     Translucent=2,
@@ -24,14 +24,14 @@ public enum MaterialProgramBlend {
     Screen=8,
 }
 /// <summary>画面全体を置き換える材質を、いつ掛けるか。</summary>
-public enum MaterialProgramScreenPlace {
+public enum MaterialProgramScreenPlace{
     /// <summary>焦点のぼけの後。動きのぼけと、にじみの前。</summary>
     AfterFocus,
     /// <summary>焦点のぼけの前。</summary>
     BeforeFocus,
 }
 /// <summary>光の当て方。値はシェーダーの <c>PROGRAM_LIGHTING</c> と同じ。</summary>
-public enum MaterialProgramLighting {
+public enum MaterialProgramLighting{
     Lit=0,
     /// <summary>光を当てず、光る色だけを出す。</summary>
     Unlit=1,
@@ -39,17 +39,17 @@ public enum MaterialProgramLighting {
     Subsurface=2,
 }
 /// <summary>材質の計算が受け取る数（成分は 1〜4 個）。</summary>
-public sealed class MaterialProgramValue(string Id,string Name,float[]Default) {
-    public string Id { get; }=Id;
-    public string Name { get; }=Name;
-    public float[]Default { get; }=Default;
+public sealed class MaterialProgramValue(string Id,string Name,float[]Default){
+    public string Id{get;}=Id;
+    public string Name{get;}=Name;
+    public float[]Default{get;}=Default;
 }
 /// <summary>材質の計算が受け取る画像。</summary>
-public sealed class MaterialProgramTexture(string Id,string Name,string Path,bool Srgb) {
-    public string Id { get; }=Id;
-    public string Name { get; }=Name;
-    public string Path { get; }=Path;
-    public bool Srgb { get; }=Srgb;
+public sealed class MaterialProgramTexture(string Id,string Name,string Path,bool Srgb){
+    public string Id{get;}=Id;
+    public string Name{get;}=Name;
+    public string Path{get;}=Path;
+    public bool Srgb{get;}=Srgb;
 }
 /// <summary>
 /// 材質の計算（<c>名前.cgesurface</c>）。中身は HLSL で、性質と受け取る値を <c>//@</c> で始まる行に書く。
@@ -72,7 +72,7 @@ public sealed class MaterialProgramTexture(string Id,string Name,string Path,boo
 /// 近くの面までの距離は、<c>Texture3D&lt;float&gt; 名前[4] : register(t0, space2)</c> と、<see cref="DistanceRow"/> からの行で読める。
 /// ほかのファイルは <c>#include "Assets/…"</c> で読み込める。受け取る値の識別子は、<c>m</c> と <c>o</c> の項目と同じ名前にしない。
 /// </summary>
-public sealed class MaterialProgramDocument {
+public sealed class MaterialProgramDocument{
     /// <summary>
     /// GPU へ渡す行（float4）のうち、全部の材質で共通の物の数。時刻と画面の大きさ、描画の原点、カメラの場所、カメラの前向き、
     /// 続いて距離の場（<see cref="DistanceRow"/>）。
@@ -96,25 +96,25 @@ public sealed class MaterialProgramDocument {
     private readonly List<MaterialProgramValue>ValueList=[];
     private readonly List<MaterialProgramTexture>TextureList=[];
     private MaterialProgramDocument(string Text)=>this.Text=Text;
-    public string Text { get; }
-    public MaterialProgramBlend Blend { get;private set; }
-    public MaterialProgramLighting Lighting { get;private set; }
-    public bool TwoSided { get;private set; }
+    public string Text{get;}
+    public MaterialProgramBlend Blend{get;private set;}
+    public MaterialProgramLighting Lighting{get;private set;}
+    public bool TwoSided{get;private set;}
     /// <summary>奥行きを比べず、手前に物があっても描くか。</summary>
-    public bool IgnoresDepth { get;private set; }
-    public bool HasOffset { get;private set; }
-    public bool HasNormal { get;private set; }
-    public bool ReadsScene { get;private set; }
+    public bool IgnoresDepth{get;private set;}
+    public bool HasOffset{get;private set;}
+    public bool HasNormal{get;private set;}
+    public bool ReadsScene{get;private set;}
     /// <summary>画面全体を置き換える材質を、いつ掛けるか。</summary>
-    public MaterialProgramScreenPlace ScreenPlace { get;private set; }
+    public MaterialProgramScreenPlace ScreenPlace{get;private set;}
     /// <summary>頂点で決めて、面の中をなめらかにつなぐ値（float4）の数。</summary>
-    public int Interpolants { get;private set; }
+    public int Interpolants{get;private set;}
     /// <summary>1 個ごとの値（float4）を読む数。</summary>
-    public int PieceValues { get;private set; }=1;
+    public int PieceValues{get;private set;}=1;
     /// <summary>画像へ描く入口を持つか。</summary>
-    public bool DrawsToCanvas { get;private set; }
+    public bool DrawsToCanvas{get;private set;}
     /// <summary>画像へ描くとき、0 より小さい光る色を残すか。</summary>
-    public bool SignedCanvas { get;private set; }
+    public bool SignedCanvas{get;private set;}
     public IReadOnlyList<MaterialProgramValue>Values=>this.ValueList;
     public IReadOnlyList<MaterialProgramTexture>Textures=>this.TextureList;
     /// <summary>この材質 1 つ分の行の数。数は 1 つが 1 行、画像の番号は 4 つで 1 行。</summary>
@@ -144,7 +144,7 @@ public sealed class MaterialProgramDocument {
                     Document.PieceValues=ReadCount("pieces",Rest,PieceValueLimit);
                     break;
                 case "canvas":
-                    if(Rest is not("" or "signed")){ throw new InvalidDataException($"'//@canvas' takes nothing or 'signed', but got '{Rest}'."); }
+                    if(Rest is not("" or "signed")){throw new InvalidDataException($"'//@canvas' takes nothing or 'signed', but got '{Rest}'.");}
                     (Document.DrawsToCanvas,Document.SignedCanvas)=(true,Rest.Length>0);
                     break;
                 case "value":{
@@ -155,7 +155,7 @@ public sealed class MaterialProgramDocument {
                 case "texture":{
                     var (Id,Name,Value)=ReadParameter(Rest,Ids);
                     var Srgb=Value.EndsWith(" srgb",StringComparison.Ordinal);
-                    if(Srgb){ Value=Value.Substring(0,Value.Length-5).TrimEnd(); }
+                    if(Srgb){Value=Value.Substring(0,Value.Length-5).TrimEnd();}
                     Document.TextureList.Add(new(Id,Name,Value,Srgb));
                     break;
                 }
@@ -165,9 +165,9 @@ public sealed class MaterialProgramDocument {
         if(Document.IgnoresDepth&&Document.Blend is not(MaterialProgramBlend.Translucent or MaterialProgramBlend.Additive or MaterialProgramBlend.Modulate or MaterialProgramBlend.Premultiplied)){
             throw new InvalidDataException($"'//@nodepth' needs a blended surface, but the blend is {Document.Blend}.");
         }
-        if(PlacesScreen&&Document.Blend!=MaterialProgramBlend.Screen){ throw new InvalidDataException($"'//@screen' needs the blend 'Screen', but the blend is {Document.Blend}."); }
+        if(PlacesScreen&&Document.Blend!=MaterialProgramBlend.Screen){throw new InvalidDataException($"'//@screen' needs the blend 'Screen', but the blend is {Document.Blend}.");}
         if(Document.Blend==MaterialProgramBlend.Screen){
-            if(Document.HasOffset||Document.HasNormal){ throw new InvalidDataException("A screen material has no vertices and no surface, so it cannot use '//@offset' or '//@normal'."); }
+            if(Document.HasOffset||Document.HasNormal){throw new InvalidDataException("A screen material has no vertices and no surface, so it cannot use '//@offset' or '//@normal'.");}
             // 前の絵を置き換えるので、いつも読めるようにする。
             Document.ReadsScene=true;
         }
@@ -176,29 +176,29 @@ public sealed class MaterialProgramDocument {
     /// <summary><c>1</c> や <c>1, 0.5, 0, 1</c> を読む。</summary>
     public static float[]ReadNumbers(string Value){
         var Parts=Value.Split(',');
-        if(Parts.Length>4){ throw new InvalidDataException($"A material value has at most 4 numbers: '{Value}'."); }
+        if(Parts.Length>4){throw new InvalidDataException($"A material value has at most 4 numbers: '{Value}'.");}
         return[..Parts.Select(Part=>float.TryParse(Part.Trim(),NumberStyles.Float,CultureInfo.InvariantCulture,out var Number)?Number:throw new InvalidDataException($"'{Part.Trim()}' is not a number."))];
     }
     private static int ReadCount(string Name,string Text,int Limit){
-        if(int.TryParse(Text,NumberStyles.None,CultureInfo.InvariantCulture,out var Count)&&Count>=1&&Count<=Limit){ return Count; }
+        if(int.TryParse(Text,NumberStyles.None,CultureInfo.InvariantCulture,out var Count)&&Count>=1&&Count<=Limit){return Count;}
         throw new InvalidDataException($"'//@{Name}' takes a number from 1 to {Limit}, but got '{Text}'.");
     }
     private static T ReadName<T>(string Text) where T:struct,Enum{
-        if(Enum.TryParse<T>(Text,out var Value)&&Enum.IsDefined(typeof(T),Value)){ return Value; }
+        if(Enum.TryParse<T>(Text,out var Value)&&Enum.IsDefined(typeof(T),Value)){return Value;}
         throw new InvalidDataException($"'{Text}' is not one of {string.Join(", ",Enum.GetNames(typeof(T)))}.");
     }
     private static (string Id,string Name,string Value)ReadParameter(string Text,HashSet<string>Ids){
         var Match=Parameter.Match(Text);
-        if(!Match.Success){ throw new InvalidDataException($"A material parameter needs the form: name \"label\" = value, but it is '{Text}'."); }
+        if(!Match.Success){throw new InvalidDataException($"A material parameter needs the form: name \"label\" = value, but it is '{Text}'.");}
         var Id=Match.Groups[1].Value;
-        if(!Ids.Add(Id)){ throw new InvalidDataException($"The material parameter '{Id}' is written twice."); }
+        if(!Ids.Add(Id)){throw new InvalidDataException($"The material parameter '{Id}' is written twice.");}
         return (Id,Match.Groups[2].Success?Match.Groups[2].Value:Id,Match.Groups[3].Value.Trim());
     }
     /// <summary>読み込むファイルを中へ展開する。同じファイルは最初の 1 回だけ入れる。</summary>
     public static string Expand(string Text,Func<string,string>Read)=>Expand(Text,Read,new HashSet<string>(StringComparer.OrdinalIgnoreCase));
     private static string Expand(string Text,Func<string,string>Read,HashSet<string>Known)=>Include.Replace(Text,Match=>{
         var Path=Match.Groups[1].Value;
-        if(!Known.Add(Path)){ return string.Empty; }
+        if(!Known.Add(Path)){return string.Empty;}
         return Expand(Read(Path),Read,Known);
     });
     /// <summary>基本のシェーダーの後ろに、この材質の計算と入口をつないだ HLSL。</summary>
@@ -207,10 +207,10 @@ public sealed class MaterialProgramDocument {
         Source.Append("\n#define PROGRAM_BLEND ").Append((int)this.Blend).Append("\n#define PROGRAM_LIGHTING ").Append((int)this.Lighting).Append('\n');
         Source.Append("#define PROGRAM_INTERPOLANTS ").Append(this.Interpolants).Append('\n');
         Source.Append("#define PROGRAM_PIECE_MORE ").Append(this.PieceValues-1).Append('\n');
-        if(this.HasOffset){ Source.Append("#define PROGRAM_OFFSET 1\n"); }
-        if(this.HasNormal){ Source.Append("#define PROGRAM_NORMAL 1\n"); }
-        if(this.ReadsScene){ Source.Append("#define PROGRAM_READS_SCENE 1\n"); }
-        if(this.SignedCanvas){ Source.Append("#define PROGRAM_SIGNED_CANVAS 1\n"); }
+        if(this.HasOffset){Source.Append("#define PROGRAM_OFFSET 1\n");}
+        if(this.HasNormal){Source.Append("#define PROGRAM_NORMAL 1\n");}
+        if(this.ReadsScene){Source.Append("#define PROGRAM_READS_SCENE 1\n");}
+        if(this.SignedCanvas){Source.Append("#define PROGRAM_SIGNED_CANVAS 1\n");}
         Source.Append(MaterialProgramShaderSource.Inputs);
         for(var Index=0;Index<this.ValueList.Count;Index++){
             Source.Append("#define ").Append(this.ValueList[Index].Id).Append(" (ProgramRows[ProgramRowBase+").Append(Index).Append("u])\n");
@@ -221,9 +221,9 @@ public sealed class MaterialProgramDocument {
         }
         Source.Append("#line 1 \"material\"\n").Append(ExpandedText).Append('\n');
         // 受け取る値の名前が、後ろの共通の部分を書き換えないようにする。
-        foreach(var Id in this.ValueList.Select(static Value=>Value.Id).Concat(this.TextureList.Select(static Texture=>Texture.Id))){ Source.Append("#undef ").Append(Id).Append('\n'); }
+        foreach(var Id in this.ValueList.Select(static Value=>Value.Id).Concat(this.TextureList.Select(static Texture=>Texture.Id))){Source.Append("#undef ").Append(Id).Append('\n');}
         var Entries=MaterialProgramShaderSource.Entries;
-        if(this.IgnoresDepth){ Entries=Entries.Replace(MaterialProgramShaderSource.HiddenByScene,string.Empty); }
+        if(this.IgnoresDepth){Entries=Entries.Replace(MaterialProgramShaderSource.HiddenByScene,string.Empty);}
         return Source.Append("#line 1 \"entries\"\n").Append(Entries).ToString();
     }
     /// <summary>この計算に要る入口。重ね方で決まる。</summary>
@@ -246,14 +246,14 @@ public sealed class MaterialProgramDocument {
         }
         if(this.Blend>MaterialProgramBlend.Masked){
             Needed.Add(ProgramBlendPSMain);
-            if(this.HasOwnShadow){ AddShadow(Needed); }
+            if(this.HasOwnShadow){AddShadow(Needed);}
             return Needed;
         }
         Needed.Add(ProgramPSMain);
         Needed.Add(ProgramNormalPSMain);
         Needed.Add(ProgramCardPSMain);
         Needed.Add(ProgramValuesPSMain);
-        if(this.HasOwnShadow){ AddShadow(Needed); }
+        if(this.HasOwnShadow){AddShadow(Needed);}
         return Needed;
     }
     private static void AddShadow(List<ShaderArtifactEntryContract>Needed){

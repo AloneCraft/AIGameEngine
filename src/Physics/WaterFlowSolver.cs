@@ -13,7 +13,7 @@ public readonly record struct WaterFlowGrid(int Columns,int Rows,Fixed64 CellSiz
 /// 上から見た格子の上で、水を流す。マスの中心に深さ、境目に速さを置く浅い水の式で、勢いは保存する形で運ぶ（Stelling と Duinmeijer、2003 年）。
 /// 値は小数 32 ビットの固定小数点の生の値で計算する。掛け算は 0 へ向けて丸めるので、向きを反転した流れは、値も反転するだけで変わらない。
 /// </summary>
-public sealed class WaterFlowSolver {
+public sealed class WaterFlowSolver{
     private const int BlockShift=4;
     private const int BlockSize=1<<BlockShift;
     private const long One=1L<<32;
@@ -53,16 +53,16 @@ public sealed class WaterFlowSolver {
     /// <summary>物を渡し直す前の <see cref="Raised"/>。</summary>
     private readonly SortedDictionary<int,long>RaisedBefore=[];
     public WaterFlowSolver(in WaterFlowGrid Grid){
-        if(Grid.Columns<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"Columns must be positive."); }
-        if(Grid.Rows<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"Rows must be positive."); }
-        if(Grid.CellSize.Raw.Value<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"CellSize must be positive."); }
-        if(Grid.MaximumDepth.Raw.Value<0){ throw new ArgumentOutOfRangeException(nameof(Grid),"MaximumDepth must be non-negative."); }
-        if(Grid.Friction.Raw.Value<0){ throw new ArgumentOutOfRangeException(nameof(Grid),"Friction must be non-negative."); }
-        if(Grid.TickRate<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"TickRate must be positive."); }
-        if(Grid.Gravity is { } CustomGravity){
-            if(CustomGravity.Raw.Value<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"Gravity must be positive."); }
+        if(Grid.Columns<=0){throw new ArgumentOutOfRangeException(nameof(Grid),"Columns must be positive.");}
+        if(Grid.Rows<=0){throw new ArgumentOutOfRangeException(nameof(Grid),"Rows must be positive.");}
+        if(Grid.CellSize.Raw.Value<=0){throw new ArgumentOutOfRangeException(nameof(Grid),"CellSize must be positive.");}
+        if(Grid.MaximumDepth.Raw.Value<0){throw new ArgumentOutOfRangeException(nameof(Grid),"MaximumDepth must be non-negative.");}
+        if(Grid.Friction.Raw.Value<0){throw new ArgumentOutOfRangeException(nameof(Grid),"Friction must be non-negative.");}
+        if(Grid.TickRate<=0){throw new ArgumentOutOfRangeException(nameof(Grid),"TickRate must be positive.");}
+        if(Grid.Gravity is {} CustomGravity){
+            if(CustomGravity.Raw.Value<=0){throw new ArgumentOutOfRangeException(nameof(Grid),"Gravity must be positive.");}
             this.Strength=CustomGravity.Raw.Value;
-        } else {
+        }else{
             this.Strength=DefaultStrength;
         }
         this.Grid=Grid;
@@ -95,37 +95,37 @@ public sealed class WaterFlowSolver {
         this.Calm=Calming/Rate;
         this.Drag=Grid.Friction.Raw.Value*2/Rate;
     }
-    public WaterFlowGrid Grid { get; }
-    public int Stride { get; }
+    public WaterFlowGrid Grid{get;}
+    public int Stride{get;}
     /// <summary>1 ティックを何回に分けて計算するか。</summary>
-    public int Steps { get; }
+    public int Steps{get;}
     /// <summary>マスごとの深さ。まわりに 1 マスずつ、いつも 0 の縁がある。</summary>
-    public Fixed64[]Depth { get;private set; }
+    public Fixed64[]Depth{get;private set;}
     /// <summary>マスの -R 側の境目を、+R へ通る速さ。</summary>
-    public Fixed64[]SpeedR { get;private set; }
+    public Fixed64[]SpeedR{get;private set;}
     /// <summary>マスの -F 側の境目を、+F へ通る速さ。</summary>
-    public Fixed64[]SpeedF { get;private set; }
+    public Fixed64[]SpeedF{get;private set;}
     /// <summary>外へ流れ出た水の、深さの合計。</summary>
-    public Int128 Drained { get;private set; }
+    public Int128 Drained{get;private set;}
     /// <summary>直前の計算で動かした区画の数。</summary>
-    public int ActiveBlocks { get;private set; }
+    public int ActiveBlocks{get;private set;}
     /// <summary>深さが上限を超えた。もう進まない。</summary>
-    public bool Overflowed { get;private set; }
+    public bool Overflowed{get;private set;}
     /// <summary>試験用。false なら、休んでいる区画も計算する。</summary>
-    public bool SkipsResting { get;set; }=true;
+    public bool SkipsResting{get;set;}=true;
     /// <summary>試験用。false なら、1 マスずつ計算する。</summary>
-    public bool UsesLanes { get;set; }=true;
+    public bool UsesLanes{get;set;}=true;
     public int Index(int Column,int Row)=>(Row+1)*this.Stride+Column+1;
     public Fixed64 Bed(int Column,int Row)=>new(new(this.Beds[this.Index(Column,Row)]));
     public void SetBed(int Column,int Row,Fixed64 Level){
         ref var Bed=ref this.Beds[this.Index(Column,Row)];
-        if(Bed==Level.Raw.Value){ return; }
+        if(Bed==Level.Raw.Value){return;}
         Bed=Level.Raw.Value;
         // 開いた辺の外は、すぐ内側と同じ高さの、乾いた底とみなす。
-        if(Column==0){ this.Beds[this.Index(-1,Row)]=Bed; }
-        if(Column==this.Grid.Columns-1){ this.Beds[this.Index(Column+1,Row)]=Bed; }
-        if(Row==0){ this.Beds[this.Index(Column,-1)]=Bed; }
-        if(Row==this.Grid.Rows-1){ this.Beds[this.Index(Column,Row+1)]=Bed; }
+        if(Column==0){this.Beds[this.Index(-1,Row)]=Bed;}
+        if(Column==this.Grid.Columns-1){this.Beds[this.Index(Column+1,Row)]=Bed;}
+        if(Row==0){this.Beds[this.Index(Column,-1)]=Bed;}
+        if(Row==this.Grid.Rows-1){this.Beds[this.Index(Column,Row+1)]=Bed;}
         this.Wake(Column,Row);
     }
     /// <summary>
@@ -139,21 +139,21 @@ public sealed class WaterFlowSolver {
             for(var Column=0;Column<Line.Length;Column++){
                 var Cell=this.Index(Column,Row);
                 var Before=this.Beds[Cell];
-                if(Line[Column].Raw.Value==Before){ continue; }
+                if(Line[Column].Raw.Value==Before){continue;}
                 this.SetBed(Column,Row,Line[Column]);
                 var Water=this.Depth[Cell].Raw.Value;
-                if(Line[Column].Raw.Value>Before&&Water>0){ this.Lifted.Add(Cell,Before+Water); }
+                if(Line[Column].Raw.Value>Before&&Water>0){this.Lifted.Add(Cell,Before+Water);}
             }
         }
         foreach(var (Cell,Level) in this.Lifted){
             var Excess=Math.Min(this.Beds[Cell]+this.Depth[Cell].Raw.Value-Math.Max(Level,this.Beds[Cell]),this.Depth[Cell].Raw.Value);
-            if(!this.FindBeside(Cell,Level)){ continue; }
+            if(!this.FindBeside(Cell,Level)){continue;}
             this.Depth[Cell]=new(new(this.Depth[Cell].Raw.Value-Excess));
             // 割り切れない分は、始めのマスへ 1 ビットずつ配る。
             var (Each,Rest)=Math.DivRem(Excess,this.Beside.Count);
             for(var Index=0;Index<this.Beside.Count;Index++){
                 var Amount=Each;
-                if(Index<Rest){ Amount++; }
+                if(Index<Rest){Amount++;}
                 var To=this.Beside[Index];
                 this.Depth[To]=new(new(this.Depth[To].Raw.Value+Amount));
                 this.Overflowed|=!this.Accepts(this.Depth[To]);
@@ -178,9 +178,9 @@ public sealed class WaterFlowSolver {
                 var Here=this.Edge[From];
                 foreach(var Next in (ReadOnlySpan<int>)[Here-this.Stride,Here-1,Here+1,Here+this.Stride]){
                     var (Column,Row)=(Next%this.Stride-1,Next/this.Stride-1);
-                    if((uint)Column>=(uint)this.Grid.Columns||(uint)Row>=(uint)this.Grid.Rows||!this.Reached.Add(Next)){ continue; }
-                    if(this.Lifted.ContainsKey(Next)){ this.Edge.Add(Next); }
-                    else if(this.Beds[Next]<Level){ this.Beside.Add(Next); }
+                    if((uint)Column>=(uint)this.Grid.Columns||(uint)Row>=(uint)this.Grid.Rows||!this.Reached.Add(Next)){continue;}
+                    if(this.Lifted.ContainsKey(Next)){this.Edge.Add(Next);}
+                    else if(this.Beds[Next]<Level){this.Beside.Add(Next);}
                 }
             }
         }
@@ -201,9 +201,9 @@ public sealed class WaterFlowSolver {
         this.Loads.Sort(static(Left,Right)=>(Left.Row,Left.Column).CompareTo((Right.Row,Right.Column)));
         this.Thin();
         this.Raise();
-        foreach(ref readonly var Load in CollectionsMarshal.AsSpan(this.Loads)){ this.RaisedBefore.TryAdd(this.Index(Load.Column,Load.Row),0); }
+        foreach(ref readonly var Load in CollectionsMarshal.AsSpan(this.Loads)){this.RaisedBefore.TryAdd(this.Index(Load.Column,Load.Row),0);}
         foreach(var (Cell,Before) in this.RaisedBefore){
-            if(this.Raised[Cell]!=Before){ this.Wake(Cell%this.Stride-1,Cell/this.Stride-1); }
+            if(this.Raised[Cell]!=Before){this.Wake(Cell%this.Stride-1,Cell/this.Stride-1);}
         }
     }
     /// <summary>触れ合う物が同じマスの同じ高さを占めるとき、割合の合計がマスの面積を超えないように、同じ比で小さくする。</summary>
@@ -211,19 +211,19 @@ public sealed class WaterFlowSolver {
         this.Shares.Clear();
         for(var From=0;From<this.Loads.Count;){
             var To=From+1;
-            while(To<this.Loads.Count&&this.Loads[To].Column==this.Loads[From].Column&&this.Loads[To].Row==this.Loads[From].Row){ To++; }
+            while(To<this.Loads.Count&&this.Loads[To].Column==this.Loads[From].Column&&this.Loads[To].Row==this.Loads[From].Row){To++;}
             for(var Index=From;Index<To;Index++){
                 var (Here,Sum)=(this.Loads[Index],0L);
                 for(var Other=From;Other<To;Other++){
                     var There=this.Loads[Other];
-                    if(There.Bottom<Here.Top&&Here.Bottom<There.Top){ Sum+=There.Share.Raw.Value; }
+                    if(There.Bottom<Here.Top&&Here.Bottom<There.Top){Sum+=There.Share.Raw.Value;}
                 }
                 this.Shares.Add(Sum);
             }
             From=To;
         }
         for(var Index=0;Index<this.Loads.Count;Index++){
-            if(this.Shares[Index]>One){ this.Loads[Index]=this.Loads[Index] with{ Share=new(new((long)((Int128)this.Loads[Index].Share.Raw.Value*One/this.Shares[Index]))) }; }
+            if(this.Shares[Index]>One){this.Loads[Index]=this.Loads[Index] with{Share=new(new((long)((Int128)this.Loads[Index].Share.Raw.Value*One/this.Shares[Index])))};}
         }
     }
     private readonly List<long>Shares=[];
@@ -246,12 +246,12 @@ public sealed class WaterFlowSolver {
             var (Column,Row)=(this.Loads[From].Column,this.Loads[From].Row);
             var Cell=this.Index(Column,Row);
             var To=From+1;
-            while(To<this.Loads.Count&&this.Loads[To].Column==Column&&this.Loads[To].Row==Row){ To++; }
+            while(To<this.Loads.Count&&this.Loads[To].Column==Column&&this.Loads[To].Row==Row){To++;}
             var Deep=this.Depth[Cell].Raw.Value;
             var Higher=0L;
             for(var Again=0;Again<Tries&&Deep>0;Again++){
                 var Sum=0L;
-                for(var Index=From;Index<To;Index++){ Sum+=this.Under(this.Loads[Index],Cell,this.Beds[Cell]+Deep+Higher); }
+                for(var Index=From;Index<To;Index++){Sum+=this.Under(this.Loads[Index],Cell,this.Beds[Cell]+Deep+Higher);}
                 Higher=Math.Min(Sum,(1L<<DepthBits)-Deep);
             }
             this.Raised[Cell]=Higher;
@@ -265,7 +265,7 @@ public sealed class WaterFlowSolver {
         var Last=-1;
         foreach(ref readonly var Load in CollectionsMarshal.AsSpan(this.Loads)){
             var Cell=this.Index(Load.Column,Load.Row);
-            if(Cell==Last){ continue; }
+            if(Cell==Last){continue;}
             Last=Cell;
             this.Depth[Cell]=new(new(this.Depth[Cell].Raw.Value+Sign*this.Raised[Cell]));
         }
@@ -275,16 +275,16 @@ public sealed class WaterFlowSolver {
     /// <param name="BodyR">物の速さ。境目の水は、これに近づくだけで、追い越さない。</param>
     public void Drive(int Column,int Row,Fixed64 PushR,Fixed64 PushF,Fixed64 BodyR,Fixed64 BodyF){
         var Cell=this.Index(Column,Row);
-        if(Column>0||this.Grid.OpenLeft){ this.Drive(this.SpeedR,Cell,1,PushR.Raw.Value,BodyR.Raw.Value); }
-        if(Column<this.Grid.Columns-1||this.Grid.OpenRight){ this.Drive(this.SpeedR,Cell+1,1,PushR.Raw.Value,BodyR.Raw.Value); }
-        if(Row>0||this.Grid.OpenBack){ this.Drive(this.SpeedF,Cell,this.Stride,PushF.Raw.Value,BodyF.Raw.Value); }
-        if(Row<this.Grid.Rows-1||this.Grid.OpenFront){ this.Drive(this.SpeedF,Cell+this.Stride,this.Stride,PushF.Raw.Value,BodyF.Raw.Value); }
+        if(Column>0||this.Grid.OpenLeft){this.Drive(this.SpeedR,Cell,1,PushR.Raw.Value,BodyR.Raw.Value);}
+        if(Column<this.Grid.Columns-1||this.Grid.OpenRight){this.Drive(this.SpeedR,Cell+1,1,PushR.Raw.Value,BodyR.Raw.Value);}
+        if(Row>0||this.Grid.OpenBack){this.Drive(this.SpeedF,Cell,this.Stride,PushF.Raw.Value,BodyF.Raw.Value);}
+        if(Row<this.Grid.Rows-1||this.Grid.OpenFront){this.Drive(this.SpeedF,Cell+this.Stride,this.Stride,PushF.Raw.Value,BodyF.Raw.Value);}
         this.Wake(Column,Row);
     }
     private void Drive(Fixed64[]Speeds,int Face,int Side,long Push,long Body){
         // 境目の水の厚みは、両側の平均。勢いも半分なので、厚みの合計で割る。
         var Thick=this.Depth[Face-Side].Raw.Value+this.Depth[Face].Raw.Value;
-        if(Thick<=Dry*2){ return; }
+        if(Thick<=Dry*2){return;}
         var Speed=Speeds[Face].Raw.Value;
         var Most=(Body-Speed)/2;
         var Change=(long)Int128.Clamp((Int128)Push*One/Thick,Math.Min(Most,0),Math.Max(Most,0));
@@ -311,7 +311,7 @@ public sealed class WaterFlowSolver {
         var Before=Depth.Raw.Value;
         // 上限までの残りは 2 の 44 乗以下なので、足してもあふれない。
         var Added=Math.Clamp(Amount.Raw.Value,-Before,(1L<<DepthBits)-Before);
-        if(Added<Amount.Raw.Value){ this.Overflowed=true; }
+        if(Added<Amount.Raw.Value){this.Overflowed=true;}
         if(Added!=0){
             Depth=new(new(Before+Added));
             this.Wake(Column,Row);
@@ -319,7 +319,7 @@ public sealed class WaterFlowSolver {
         return new(new(Added));
     }
     public void Tick(){
-        for(var Step=0;Step<this.Steps&&!this.Overflowed;Step++){ this.Advance(); }
+        for(var Step=0;Step<this.Steps&&!this.Overflowed;Step++){this.Advance();}
     }
     /// <summary>
     /// 床から浮いた物を渡す。物の下と上にすき間があれば、その厚みの分だけ水が通る。前に渡した物は忘れる。
@@ -330,10 +330,10 @@ public sealed class WaterFlowSolver {
         foreach(ref readonly var Gate in Gates){
             var Here=this.Index(Gate.Column,Gate.Row);
             var (Bottom,Top)=(Gate.Bottom.Raw.Value,Gate.Top.Raw.Value);
-            if(Gate.Column>0||this.Grid.OpenLeft){ this.Block(new(false,Here,Bottom,Top)); }
-            if(Gate.Column<this.Grid.Columns-1||this.Grid.OpenRight){ this.Block(new(false,Here+1,Bottom,Top)); }
-            if(Gate.Row>0||this.Grid.OpenBack){ this.Block(new(true,Here,Bottom,Top)); }
-            if(Gate.Row<this.Grid.Rows-1||this.Grid.OpenFront){ this.Block(new(true,Here+this.Stride,Bottom,Top)); }
+            if(Gate.Column>0||this.Grid.OpenLeft){this.Block(new(false,Here,Bottom,Top));}
+            if(Gate.Column<this.Grid.Columns-1||this.Grid.OpenRight){this.Block(new(false,Here+1,Bottom,Top));}
+            if(Gate.Row>0||this.Grid.OpenBack){this.Block(new(true,Here,Bottom,Top));}
+            if(Gate.Row<this.Grid.Rows-1||this.Grid.OpenFront){this.Block(new(true,Here+this.Stride,Bottom,Top));}
             this.Wake(Gate.Column,Gate.Row);
         }
         // 境目の番号の順に並べ、同じ境目の中では、下から順に並べる。渡された順番では、結果は変わらない。
@@ -349,10 +349,10 @@ public sealed class WaterFlowSolver {
             }
             // 同じ境目で重なる物は、つないで 1 つにする。
             var At=First;
-            while(At<this.Barriers.Count&&this.Barriers[At].Top<Next.Bottom){ At++; }
+            while(At<this.Barriers.Count&&this.Barriers[At].Top<Next.Bottom){At++;}
             var Until=At;
             for(;Until<this.Barriers.Count&&this.Barriers[Until].Bottom<=Next.Top;Until++){
-                Next=Next with{ Bottom=Math.Min(Next.Bottom,this.Barriers[Until].Bottom),Top=Math.Max(Next.Top,this.Barriers[Until].Top) };
+                Next=Next with{Bottom=Math.Min(Next.Bottom,this.Barriers[Until].Bottom),Top=Math.Max(Next.Top,this.Barriers[Until].Top)};
             }
             this.Barriers.RemoveRange(At,Until-At);
             this.Barriers.Insert(At,Next);
@@ -363,7 +363,7 @@ public sealed class WaterFlowSolver {
     private readonly List<long>Order=[];
     private void Block(Barrier Next){
         var Face=(long)Next.Face;
-        if(Next.AlongF){ Face+=this.Beds.Length; }
+        if(Next.AlongF){Face+=this.Beds.Length;}
         this.Order.Add(Face<<32|(uint)this.Found.Count);
         this.Found.Add(Next);
     }
@@ -375,11 +375,11 @@ public sealed class WaterFlowSolver {
     /// </summary>
     private Fixed64 ThroughGap(Fixed64 Speed,Fixed64[]Before,int Face,int Side,long Near,long Far,long Jet){
         var Raw=Speed.Raw.Value;
-        if(Raw==0){ return Speed; }
+        if(Raw==0){return Speed;}
         var (Above,Below,Coming)=(Near,Far,Math.Max(Before[Face-Side].Raw.Value,0));
-        if(Raw<0){ (Above,Below,Coming)=(Far,Near,Math.Max(-Before[Face+Side].Raw.Value,0)); }
+        if(Raw<0){(Above,Below,Coming)=(Far,Near,Math.Max(-Before[Face+Side].Raw.Value,0));}
         var Fall=Math.Max(Above-Math.Max(Below,Jet),0);
-        var Fastest=SquareRoot((UInt128)(ulong)(Multiply(Strength*2,Fall)+Multiply(Coming,Coming))<<32);
+        var Fastest=SquareRoot((UInt128)(ulong)(Multiply(this.Strength*2,Fall)+Multiply(Coming,Coming))<<32);
         return new(new(Math.Clamp(Raw,-Fastest,Fastest)));
     }
     /// <summary>物がある境目の流量を、すき間の厚みから求め直す。<paramref name="Stops"/> なら、流量ではなく次の速さを抑える。</summary>
@@ -387,20 +387,20 @@ public sealed class WaterFlowSolver {
         for(var From=0;From<this.Barriers.Count;){
             var First=this.Barriers[From];
             var (Speed,Flow,Next,Side)=(this.SpeedR,this.FlowR,this.NextR,1);
-            if(First.AlongF){ (Speed,Flow,Next,Side)=(this.SpeedF,this.FlowF,this.NextF,this.Stride); }
+            if(First.AlongF){(Speed,Flow,Next,Side)=(this.SpeedF,this.FlowF,this.NextF,this.Stride);}
             var (Near,Far)=(this.Beds[First.Face-Side]+this.Depth[First.Face-Side].Raw.Value,this.Beds[First.Face]+this.Depth[First.Face].Raw.Value);
             var Here=Speed[First.Face].Raw.Value;
             var Level=Far;
-            if(Stops){ Level=Math.Max(Near,Far); }
-            else if(Here>0){ Level=Near; }
+            if(Stops){Level=Math.Max(Near,Far);}
+            else if(Here>0){Level=Near;}
             var Sill=Math.Max(this.Beds[First.Face-Side],this.Beds[First.Face]);
             var Whole=Math.Max(Level-Sill,0);
             var Open=Whole;
             for(;From<this.Barriers.Count&&this.Barriers[From] is var Barrier&&Barrier.AlongF==First.AlongF&&Barrier.Face==First.Face;From++){
                 Open-=Math.Max(Math.Min(Level,Barrier.Top)-Math.Max(Sill,Barrier.Bottom),0);
             }
-            if(!Stops){ Flow[First.Face]=Multiply(Multiply(Here,this.Ratio),Open); }
-            else if(Open<Whole){ Next[First.Face]=this.ThroughGap(Next[First.Face],Speed,First.Face,Side,Near,Far,Sill+Open); }
+            if(!Stops){Flow[First.Face]=Multiply(Multiply(Here,this.Ratio),Open);}
+            else if(Open<Whole){Next[First.Face]=this.ThroughGap(Next[First.Face],Speed,First.Face,Side,Near,Far,Sill+Open);}
         }
     }
     private void Wake(int Column,int Row)=>this.Moving[(Row>>BlockShift)*this.BlockColumns+(Column>>BlockShift)]=true;
@@ -408,17 +408,17 @@ public sealed class WaterFlowSolver {
     private void Advance(){
         var Blocks=this.SelectBlocks();
         this.ActiveBlocks=Blocks.Length;
-        if(Blocks.Length==0){ return; }
-        foreach(var Block in Blocks){ this.Flow(this.Area(Block)); }
+        if(Blocks.Length==0){return;}
+        foreach(var Block in Blocks){this.Flow(this.Area(Block));}
         this.PassGates(false);
         var Short=false;
-        foreach(var Block in Blocks){ Short|=this.Share(this.Area(Block)); }
+        foreach(var Block in Blocks){Short|=this.Share(this.Area(Block));}
         if(Short){
-            foreach(var Block in Blocks){ this.Shrink(this.Area(Block)); }
+            foreach(var Block in Blocks){this.Shrink(this.Area(Block));}
         }
         Array.Clear(this.Moving);
         var Most=0L;
-        foreach(var Block in Blocks){ Most|=this.Move(this.Area(Block),out this.Moving[Block]); }
+        foreach(var Block in Blocks){Most|=this.Move(this.Area(Block),out this.Moving[Block]);}
         if(Most>>DepthBits!=0){
             this.Overflowed=true;
             return;
@@ -426,7 +426,7 @@ public sealed class WaterFlowSolver {
         // 水面の高さの差だけに、物が押しのけた分を足す。水そのものは増えも減りもしない。
         this.Raise();
         this.Lift(1);
-        foreach(var Block in Blocks){ this.Moving[Block]|=this.Push(this.Area(Block)); }
+        foreach(var Block in Blocks){this.Moving[Block]|=this.Push(this.Area(Block));}
         this.PassGates(true);
         this.Lift(-1);
         (this.SpeedR,this.NextR)=(this.NextR,this.SpeedR);
@@ -439,9 +439,9 @@ public sealed class WaterFlowSolver {
             for(var Column=0;Column<this.BlockColumns;Column++){
                 var Needed=!this.SkipsResting;
                 for(var Near=Math.Max(Row-1,0);Near<=Math.Min(Row+1,this.BlockRows-1);Near++){
-                    for(var Side=Math.Max(Column-1,0);Side<=Math.Min(Column+1,this.BlockColumns-1);Side++){ Needed|=this.Moving[Near*this.BlockColumns+Side]; }
+                    for(var Side=Math.Max(Column-1,0);Side<=Math.Min(Column+1,this.BlockColumns-1);Side++){Needed|=this.Moving[Near*this.BlockColumns+Side];}
                 }
-                if(Needed){ this.Active[Count++]=Row*this.BlockColumns+Column; }
+                if(Needed){this.Active[Count++]=Row*this.BlockColumns+Column;}
             }
         }
         return this.Active.AsSpan(0,Count);
@@ -457,26 +457,26 @@ public sealed class WaterFlowSolver {
         var FaceRight=Right;
         var FaceBack=Back;
         var FaceFront=Front;
-        if(Left==0&&!this.Grid.OpenLeft){ FaceLeft++; }
-        if(Back==0&&!this.Grid.OpenBack){ FaceBack++; }
-        if(Right==this.Grid.Columns&&this.Grid.OpenRight){ FaceRight++; }
-        if(Front==this.Grid.Rows&&this.Grid.OpenFront){ FaceFront++; }
+        if(Left==0&&!this.Grid.OpenLeft){FaceLeft++;}
+        if(Back==0&&!this.Grid.OpenBack){FaceBack++;}
+        if(Right==this.Grid.Columns&&this.Grid.OpenRight){FaceRight++;}
+        if(Front==this.Grid.Rows&&this.Grid.OpenFront){FaceFront++;}
         return new(Left,Right,Back,Front,FaceLeft,FaceRight,FaceBack,FaceFront);
     }
     /// <summary>境目を通る水を、流れてくる側の深さから求める。両側の高いほうの底より上の水だけが通る。</summary>
     private void Flow(in Cells Area){
         for(var Row=Area.Back;Row<Area.FaceFront;Row++){
             var Start=this.Index(0,Row);
-            if(Row<Area.Front){ this.Flow(this.SpeedR,this.FlowR,Start+Area.FaceLeft,Start+Area.FaceRight,1); }
-            if(Row>=Area.FaceBack){ this.Flow(this.SpeedF,this.FlowF,Start+Area.Left,Start+Area.Right,this.Stride); }
+            if(Row<Area.Front){this.Flow(this.SpeedR,this.FlowR,Start+Area.FaceLeft,Start+Area.FaceRight,1);}
+            if(Row>=Area.FaceBack){this.Flow(this.SpeedF,this.FlowF,Start+Area.Left,Start+Area.Right,this.Stride);}
         }
     }
     private void Flow(Fixed64[]Speed,long[]Flow,int From,int To,int Side){
-        if(this.UsesLanes&&Avx2.IsSupported){ From=this.Flow<FourLanes>(Speed,Flow,From,To,Side); }
+        if(this.UsesLanes&&Avx2.IsSupported){From=this.Flow<FourLanes>(Speed,Flow,From,To,Side);}
         this.Flow<OneLane>(Speed,Flow,From,To,Side);
     }
     /// <summary>まとめて計算できる所まで進み、残りの始まりを返す。</summary>
-    private int Flow<TLanes>(Fixed64[]Speed,long[]Flow,int From,int To,int Side)where TLanes:struct,IFixedLanes<TLanes> {
+    private int Flow<TLanes>(Fixed64[]Speed,long[]Flow,int From,int To,int Side)where TLanes:struct,IFixedLanes<TLanes>{
         ref var Depths=ref Raw(this.Depth);
         ref var Beds=ref Raw(this.Beds);
         ref var Speeds=ref Raw(Speed);
@@ -519,16 +519,16 @@ public sealed class WaterFlowSolver {
         for(var Row=Area.Back;Row<Area.FaceFront;Row++){
             var Start=this.Index(0,Row);
             for(var Index=Start+Area.Left;Index<Start+Area.FaceRight;Index++){
-                if(Row<Area.Front){ this.Shrink(ref this.FlowR[Index],Index,1); }
-                if(Index<Start+Area.Right){ this.Shrink(ref this.FlowF[Index],Index,this.Stride); }
+                if(Row<Area.Front){this.Shrink(ref this.FlowR[Index],Index,1);}
+                if(Index<Start+Area.Right){this.Shrink(ref this.FlowF[Index],Index,this.Stride);}
             }
         }
     }
     private void Shrink(ref long Flow,int Index,int Side){
         var Source=Index;
-        if(Flow>0){ Source-=Side; }
+        if(Flow>0){Source-=Side;}
         var Rate=this.Keep[Source];
-        if(Rate!=One){ Flow=Multiply(Flow,Rate); }
+        if(Rate!=One){Flow=Multiply(Flow,Rate);}
     }
     /// <summary>同じ水を、片方のマスから引いて、もう片方へ足す。深さのビットを重ねた値を返す。</summary>
     private long Move(in Cells Area,out bool Moved){
@@ -549,10 +549,10 @@ public sealed class WaterFlowSolver {
         }
         Moved=Changed!=0;
         // 外との境目を通るのは、外へ出る水だけ。
-        if(Area.Left==0){ for(var Row=Area.Back;Row<Area.Front;Row++){ this.Drained-=this.FlowR[this.Index(0,Row)]; } }
-        if(Area.Back==0){ for(var Column=Area.Left;Column<Area.Right;Column++){ this.Drained-=this.FlowF[this.Index(Column,0)]; } }
-        if(Area.Right==this.Grid.Columns){ for(var Row=Area.Back;Row<Area.Front;Row++){ this.Drained+=this.FlowR[this.Index(Area.Right,Row)]; } }
-        if(Area.Front==this.Grid.Rows){ for(var Column=Area.Left;Column<Area.Right;Column++){ this.Drained+=this.FlowF[this.Index(Column,Area.Front)]; } }
+        if(Area.Left==0){for(var Row=Area.Back;Row<Area.Front;Row++){this.Drained-=this.FlowR[this.Index(0,Row)];}}
+        if(Area.Back==0){for(var Column=Area.Left;Column<Area.Right;Column++){this.Drained-=this.FlowF[this.Index(Column,0)];}}
+        if(Area.Right==this.Grid.Columns){for(var Row=Area.Back;Row<Area.Front;Row++){this.Drained+=this.FlowR[this.Index(Area.Right,Row)];}}
+        if(Area.Front==this.Grid.Rows){for(var Column=Area.Left;Column<Area.Right;Column++){this.Drained+=this.FlowF[this.Index(Column,Area.Front)];}}
         return Bits;
     }
     /// <summary>水面の高さの差、運ばれてくる勢い、底のざらつきから、次の速さを求める。</summary>
@@ -560,8 +560,8 @@ public sealed class WaterFlowSolver {
         var Changed=false;
         for(var Row=Area.Back;Row<Area.FaceFront;Row++){
             var Start=this.Index(0,Row);
-            if(Row<Area.Front){ Changed|=this.Push(new(this.SpeedR,this.SpeedF,this.FlowR,this.FlowF,this.NextR,1,this.Stride),Start+Area.FaceLeft,Start+Area.FaceRight); }
-            if(Row>=Area.FaceBack){ Changed|=this.Push(new(this.SpeedF,this.SpeedR,this.FlowF,this.FlowR,this.NextF,this.Stride,1),Start+Area.Left,Start+Area.Right); }
+            if(Row<Area.Front){Changed|=this.Push(new(this.SpeedR,this.SpeedF,this.FlowR,this.FlowF,this.NextR,1,this.Stride),Start+Area.FaceLeft,Start+Area.FaceRight);}
+            if(Row>=Area.FaceBack){Changed|=this.Push(new(this.SpeedF,this.SpeedR,this.FlowF,this.FlowR,this.NextF,this.Stride,1),Start+Area.Left,Start+Area.Right);}
         }
         return Changed;
     }
@@ -571,12 +571,12 @@ public sealed class WaterFlowSolver {
     private readonly record struct Faces(Fixed64[]Speed,Fixed64[]Cross,long[]Flow,long[]CrossFlow,Fixed64[]Next,int Side,int Across);
     private bool Push(in Faces Faces,int From,int To){
         var Changed=false;
-        if(this.UsesLanes&&Avx2.IsSupported){ From=this.Push<FourLanes>(in Faces,From,To,ref Changed); }
+        if(this.UsesLanes&&Avx2.IsSupported){From=this.Push<FourLanes>(in Faces,From,To,ref Changed);}
         this.Push<OneLane>(in Faces,From,To,ref Changed);
         return Changed;
     }
     /// <summary>まとめて計算できる所まで進み、残りの始まりを返す。</summary>
-    private int Push<TLanes>(in Faces Faces,int From,int To,ref bool Changed)where TLanes:struct,IFixedLanes<TLanes> {
+    private int Push<TLanes>(in Faces Faces,int From,int To,ref bool Changed)where TLanes:struct,IFixedLanes<TLanes>{
         ref var Depths=ref Raw(this.Depth);
         ref var Beds=ref Raw(this.Beds);
         ref var Speeds=ref Raw(Faces.Speed);
@@ -615,10 +615,10 @@ public sealed class WaterFlowSolver {
             var Mass=TLanes.Max(TLanes.Max(NearDepth+FarDepth,FromNear+FromFar+FromBack+FromFront),DryDepth);
             // 重力の差は 0 以上の数で掛ける。向きを入れ替えても、値が反転するだけになる。
             var Momentum=TLanes.Multiply(Here-TLanes.Multiply(FarOver-NearOver,Pull),Mass);
-            if(FromNear.Any){ Momentum+=TLanes.Multiply(TLanes.Read(ref Speeds,From-Side)-Here,FromNear); }
-            if(FromFar.Any){ Momentum+=TLanes.Multiply(TLanes.Read(ref Speeds,From+Side)-Here,FromFar); }
-            if(FromBack.Any){ Momentum+=TLanes.Multiply(TLanes.Read(ref Speeds,From-Across)-Here,FromBack); }
-            if(FromFront.Any){ Momentum+=TLanes.Multiply(TLanes.Read(ref Speeds,From+Across)-Here,FromFront); }
+            if(FromNear.Any){Momentum+=TLanes.Multiply(TLanes.Read(ref Speeds,From-Side)-Here,FromNear);}
+            if(FromFar.Any){Momentum+=TLanes.Multiply(TLanes.Read(ref Speeds,From+Side)-Here,FromFar);}
+            if(FromBack.Any){Momentum+=TLanes.Multiply(TLanes.Read(ref Speeds,From-Across)-Here,FromBack);}
+            if(FromFront.Any){Momentum+=TLanes.Multiply(TLanes.Read(ref Speeds,From+Across)-Here,FromFront);}
             var Straight=TLanes.Abs(Here);
             var Sideways=TLanes.ShiftRight(TLanes.Abs(TLanes.Read(ref Crosses,From-Side))+TLanes.Abs(TLanes.Read(ref Crosses,From))
                 +TLanes.Abs(TLanes.Read(ref Crosses,From-Side+Across))+TLanes.Abs(TLanes.Read(ref Crosses,From+Across)),2);
@@ -642,7 +642,7 @@ public sealed class WaterFlowSolver {
         var Root=0UL;
         for(var Bit=1UL<<62;Bit!=0;Bit>>=1){
             var Try=Root|Bit;
-            if((UInt128)Try*Try<=Value){ Root=Try; }
+            if((UInt128)Try*Try<=Value){Root=Try;}
         }
         return (long)Root;
     }

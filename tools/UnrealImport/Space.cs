@@ -22,12 +22,12 @@ internal readonly record struct Place(double X,double Y,double Z,double Qx,doubl
         return (Vx+this.Qw*Tx+this.Qy*Tz-this.Qz*Ty,Vy+this.Qw*Ty+this.Qz*Tx-this.Qx*Tz,Vz+this.Qw*Tz+this.Qx*Ty-this.Qy*Tx);
     }
     private static double Safe(double Scale){
-        if(Math.Abs(Scale)<1e-8){ return 0; }
+        if(Math.Abs(Scale)<1e-8){return 0;}
         return 1/Scale;
     }
     /// <summary>親から見た置き方。UE の FTransform と同じ計算をする。</summary>
     internal Place RelativeTo(Place Parent){
-        var Back=Parent with { Qx=-Parent.Qx,Qy=-Parent.Qy,Qz=-Parent.Qz };
+        var Back=Parent with{Qx=-Parent.Qx,Qy=-Parent.Qy,Qz=-Parent.Qz};
         var (X,Y,Z)=Back.Rotate(this.X-Parent.X,this.Y-Parent.Y,this.Z-Parent.Z);
         var (Ix,Iy,Iz)=(Safe(Parent.Sx),Safe(Parent.Sy),Safe(Parent.Sz));
         return new(X*Ix,Y*Iy,Z*Iz,
@@ -45,7 +45,7 @@ internal readonly record struct Place(double X,double Y,double Z,double Qx,doubl
         static double Length(double[] Row)=>Math.Sqrt(Row[0]*Row[0]+Row[1]*Row[1]+Row[2]*Row[2]);
         static double[] Cross(double[] A,double[] B)=>[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];
         static double[] Side(double[] Row){
-            if(Math.Abs(Row[0])<0.9){ return Cross(Row,[1,0,0]); }
+            if(Math.Abs(Row[0])<0.9){return Cross(Row,[1,0,0]);}
             return Cross(Row,[0,1,0]);
         }
         double[][] Axes=[[.. X],[.. Y],[.. Z]];
@@ -53,13 +53,13 @@ internal readonly record struct Place(double X,double Y,double Z,double Qx,doubl
         var Known=new bool[3];
         for(var Index=0;Index<3;Index++){
             Known[Index]=Scale[Index]>1e-8;
-            if(Known[Index]){ Unit(Axes[Index]); }else{ Scale[Index]=0; }
+            if(Known[Index]){Unit(Axes[Index]);}else{Scale[Index]=0;}
         }
-        if(!Known[0]&&!Known[1]&&!Known[2]){ return new(W[0],W[1],W[2],0,0,0,1,0,0,0); }
+        if(!Known[0]&&!Known[1]&&!Known[2]){return new(W[0],W[1],W[2],0,0,0,1,0,0,0);}
         // 1 つしか分からなければ、まず直角な向きを 1 つ決める。
         for(var Index=0;Index<3&&Known.Count(static Item=>Item)==1;Index++){
             var Other=Array.IndexOf(Known,true);
-            if(Known[Index]){ continue; }
+            if(Known[Index]){continue;}
             Axes[Index]=Side(Axes[Other]);
             Unit(Axes[Index]);
             Known[Index]=true;
@@ -79,7 +79,7 @@ internal readonly record struct Place(double X,double Y,double Z,double Qx,doubl
         return new(W[0],W[1],W[2],Qx,Qy,Qz,Qw,Scale[0],Scale[1],Scale[2]);
         static void Unit(double[] Row){
             var Size=Length(Row);
-            for(var Index=0;Index<3;Index++){ Row[Index]/=Size; }
+            for(var Index=0;Index<3;Index++){Row[Index]/=Size;}
         }
     }
     /// <summary>軸の行き先（長さ 1、互いに直角）から向きを作る。割る数が小さくならない成分から求める。</summary>
@@ -114,20 +114,20 @@ internal readonly record struct Place(double X,double Y,double Z,double Qx,doubl
         Members["Position"]=Vector(Position);
         // 長さを 1 にそろえ、向きの符号も決めておく。同じ向きが、いつも同じ文字になる。
         var Length=Math.Sqrt(Rotation.Sum(static Value=>Value*Value));
-        if(Length<1e-9){ (Rotation,Length)=([0,0,0,1],1); }
-        if(Rotation[3]<0){ Length=-Length; }
-        Members["Rotation"]=new JsonObject{ ["R"]=Round(Rotation[0]/Length),["U"]=Round(Rotation[1]/Length),["F"]=Round(Rotation[2]/Length),["W"]=Round(Rotation[3]/Length) };
+        if(Length<1e-9){(Rotation,Length)=([0,0,0,1],1);}
+        if(Rotation[3]<0){Length=-Length;}
+        Members["Rotation"]=new JsonObject{["R"]=Round(Rotation[0]/Length),["U"]=Round(Rotation[1]/Length),["F"]=Round(Rotation[2]/Length),["W"]=Round(Rotation[3]/Length)};
         Members["Scale"]=Vector([.. Scale.Select(static Value=>{
             // 大きさ 0 の物は、エンジンでは逆行列を作れない。見えないほど小さくする。
-            if(Math.Abs(Value)<1e-4){ return 1e-4; }
+            if(Math.Abs(Value)<1e-4){return 1e-4;}
             return Value;
         })]);
         return Members;
     }
-    internal static JsonObject Vector(double[] Value)=>new(){ ["R"]=Round(Value[0]),["U"]=Round(Value[1]),["F"]=Round(Value[2]) };
+    internal static JsonObject Vector(double[] Value)=>new(){["R"]=Round(Value[0]),["U"]=Round(Value[1]),["F"]=Round(Value[2])};
     internal static JsonNode Round(double Value){
         var Rounded=Math.Round(Value,6,MidpointRounding.AwayFromZero);
-        if(Rounded==0){ Rounded=0; }
+        if(Rounded==0){Rounded=0;}
         return JsonValue.Create(decimal.Parse(Rounded.ToString("0.######",CultureInfo.InvariantCulture),CultureInfo.InvariantCulture));
     }
 }

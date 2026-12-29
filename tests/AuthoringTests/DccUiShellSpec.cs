@@ -2,9 +2,9 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccUiShellSpec {
-    private sealed class StubExternalGenerator:IExternalGenerator {
-        public int CallCount { get; private set; }
+public sealed class DccUiShellSpec{
+    private sealed class StubExternalGenerator:IExternalGenerator{
+        public int CallCount{get;private set;}
         public string ProviderName=>"MockImageAI";
 
         public byte[] Generate(DccExternalGenerationRequest Request){

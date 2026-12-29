@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 namespace AIGameEngine.CodeAnalysis;
-internal static class CanonicalNumericDiagnostics {
+internal static class CanonicalNumericDiagnostics{
     private const string Category="AIGameEngine.Numerics";
     internal static readonly DiagnosticDescriptor ForbiddenNumericType=new(
         id:"NUM001",

@@ -4,7 +4,7 @@ using System.Text;
 
 namespace AIGameEngine.Authoring.Dcc;
 
-public enum DccMaskSource {
+public enum DccMaskSource{
     Uniform,
     Curvature,
     AmbientOcclusion,
@@ -20,12 +20,12 @@ public sealed record DccMaterialLayer(
     DccMaskSource MaskSource,
     float Opacity);
 
-public sealed class DccMaterialRecipe {
-    public required string Name { get; set; }
-    public string PhysicsMaterialTag { get; set; }="Default";
-    public string AudioMaterialTag { get; set; }="Default";
-    public int ToonSteps { get; set; }
-    public List<DccMaterialLayer> Layers { get; set; }=[];
+public sealed class DccMaterialRecipe{
+    public required string Name{get;set;}
+    public string PhysicsMaterialTag{get;set;}="Default";
+    public string AudioMaterialTag{get;set;}="Default";
+    public int ToonSteps{get;set;}
+    public List<DccMaterialLayer> Layers{get;set;}=[];
 }
 
 public readonly record struct DccSurfaceSample(float Curvature,float AmbientOcclusion,Vector3 WorldNormal);
@@ -34,7 +34,7 @@ public readonly record struct DccEvaluatedSurface(Vector3 LinearColor,float Roug
 
 public sealed record DccCompiledMaterialShaders(string StructureHash,string Hlsl,string Wgsl,string Glsl);
 
-public static class DccMaterialCompiler {
+public static class DccMaterialCompiler{
     public static DccEvaluatedSurface EvaluateCpu(DccMaterialRecipe Recipe,DccSurfaceSample Sample){
         ArgumentNullException.ThrowIfNull(Recipe);
         var Color=new Vector3(0.5f,0.5f,0.5f);

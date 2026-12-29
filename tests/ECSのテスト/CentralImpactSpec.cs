@@ -3,7 +3,7 @@ using AIGameEngine.Runtime.Physics;
 
 namespace AIGameEngine.Entities.Tests;
 
-public sealed class CentralImpactSpec {
+public sealed class CentralImpactSpec{
     [Fact]
     public void APlanetKeepsAReactionSmallerThanOneUlpOfItsExistingMomentum(){
         const double Planet=5.97e24;

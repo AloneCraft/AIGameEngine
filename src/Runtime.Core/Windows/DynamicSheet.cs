@@ -2,12 +2,12 @@ using System.Numerics;
 using AIGameEngine.Rendering;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>縦横に点を並べた 1 枚の面。布と水面が使う。点の場所を毎フレーム渡し、法線はとなりの点から求める。</summary>
-internal sealed class DynamicSheet {
+internal sealed class DynamicSheet{
     internal readonly int Columns;
     internal readonly int Rows;
     internal readonly StageDynamicVertex[]Vertices;
     /// <summary>最初に渡す形。</summary>
-    internal StageMeshCreateInfo Mesh { get; }
+    internal StageMeshCreateInfo Mesh{get;}
     /// <param name="Columns">横の点の数。</param>
     /// <param name="Rows">縦の点の数。</param>
     internal DynamicSheet(int Columns,int Rows,ReadOnlySpan<Vector3>Points){
@@ -19,7 +19,7 @@ internal sealed class DynamicSheet {
         for(var Row=0;Row<Rows-1;Row++){
             for(var Column=0;Column<Columns-1;Column++){
                 var A=(uint)(Row*Columns+Column);
-                foreach(var Index in (ReadOnlySpan<uint>)[A,A+1,A+(uint)Columns,A+1,A+(uint)Columns+1,A+(uint)Columns]){ Indices[Next++]=Index; }
+                foreach(var Index in (ReadOnlySpan<uint>)[A,A+1,A+(uint)Columns,A+1,A+(uint)Columns+1,A+(uint)Columns]){Indices[Next++]=Index;}
             }
         }
         this.Write(Points);

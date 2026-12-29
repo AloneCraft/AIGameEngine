@@ -6,7 +6,7 @@ namespace AIGameEngine.Effects;
 
 /// <summary>煙と熱が出る所。場所が中に入っている <see cref="Smoke"/> の箱の、すべてに効く。</summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,34)]
-public struct SmokeSource() {
+public struct SmokeSource(){
     public float Radius=0.25f;
     /// <summary>1 秒に足す煙と熱の量。</summary>
     public float Smoke=4f;
@@ -19,7 +19,7 @@ public struct SmokeSource() {
 public readonly record struct SmokeOutlet(Logical.Vector3 Place,float Radius,float Smoke,float Heat,Vector3 Velocity);
 
 /// <summary>箱の近くの <see cref="SmokeSource"/>。</summary>
-public readonly struct SmokeSources(EffectTable Table):IEffectSource {
+public readonly struct SmokeSources(EffectTable Table):IEffectSource{
     /// <summary>1 つの箱に効く数。多すぎるときは、近い物を残す。</summary>
     private const int Maximum=16;
     private const uint SourceWords=9u;
@@ -28,11 +28,11 @@ public readonly struct SmokeSources(EffectTable Table):IEffectSource {
     public static uint[]Gather(EffectScene Scene,in EffectNear Near,uint[]Last){
         List<(float Away,SmokeOutlet Outlet,Vector3 Place)>Found=[];
         foreach(ref readonly var Outlet in Scene.All<SmokeOutlet>()){
-            if(!(Outlet.Radius>0f)||!(Outlet.Place-Near.Frame.Anchor).TryToSingle(out var Place)){ continue; }
+            if(!(Outlet.Radius>0f)||!(Outlet.Place-Near.Frame.Anchor).TryToSingle(out var Place)){continue;}
             var Away=Vector3.Distance(Place,Near.Frame.Origin)-Outlet.Radius;
-            if(Away<=Near.Reach){ Found.Add((Away,Outlet,Place)); }
+            if(Away<=Near.Reach){Found.Add((Away,Outlet,Place));}
         }
-        if(Found.Count==0){ return []; }
+        if(Found.Count==0){return [];}
         Found=[..Found.OrderBy(static Item=>Item.Away).Take(Maximum)];
         var Words=new uint[1u+(uint)Found.Count*SourceWords];
         var Writer=new EffectWriter(Words);
@@ -50,7 +50,7 @@ public readonly struct SmokeSources(EffectTable Table):IEffectSource {
     /// <summary>場所にかかる出口から、煙と熱を足し、空気を吹き出す速さへ近づける。</summary>
     /// <param name="Flicker">出る量に掛ける、ゆらぎ。</param>
     public readonly void Pour(Vector3 Place,float Flicker,float Step,ref Vector3 Flow,ref float Density,ref float Heat){
-        if(this.Table.IsEmpty()){ return; }
+        if(this.Table.IsEmpty()){return;}
         var Count=this.Table.Word(0u);
         for(var Item=0u;Item<Math.Min(Count,(uint)Maximum);Item++){
             var At=1u+Item*SourceWords;
@@ -67,7 +67,7 @@ public readonly struct SmokeSources(EffectTable Table):IEffectSource {
     /// <summary>出口の 1 つを選んだ、その中の場所。</summary>
     /// <returns>出口がなければ false。</returns>
     public readonly bool Pick(ref EffectRandom Random,ref Vector3 Position,ref Vector3 Velocity){
-        if(this.Table.IsEmpty()){ return false; }
+        if(this.Table.IsEmpty()){return false;}
         var Count=this.Table.Word(0u);
         var At=1u+Math.Min((uint)(Random.Unit()*Count),Count-1u)*SourceWords;
         Position=this.Table.Vector(At)+Random.OnSphere()*(this.Table.Number(At+3u)*0.6f);
@@ -80,9 +80,9 @@ public readonly struct SmokeSources(EffectTable Table):IEffectSource {
 [SystemPhase(SystemPhase.PostPhysics)]
 [RunsAfter(typeof(EffectSceneBegin))]
 [RunsBefore(typeof(EffectSceneReady))]
-public struct SmokeSourceGather:ISystem {
+public struct SmokeSourceGather:ISystem{
     public void Update(Entity Entity,in SmokeSource Source,EffectServer Effects,in State State){
-        if(!Effects.TryPose(Entity,State.World,out var Pose)){ return; }
+        if(!Effects.TryPose(Entity,State.World,out var Pose)){return;}
         var Outlet=new SmokeOutlet(Pose.Place,Source.Radius,Source.Smoke,Source.Heat,Pose.Up*Source.Speed);
         Effects.Scene.Put(in Outlet);
     }

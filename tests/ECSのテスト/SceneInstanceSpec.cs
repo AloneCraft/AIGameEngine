@@ -9,7 +9,7 @@ namespace AIGameEngine.Entities.Tests;
 /// グローバル状態がどこにも無いこと</b>である。生成コード(Phase 4)はここで検証したAPIを呼ぶだけになる。
 /// </para>
 /// </summary>
-public sealed class SceneInstanceSpec {
+public sealed class SceneInstanceSpec{
     [Fact]
     public void SceneDefinitionBelongsToTheLiveOwnerAndDoesNotLeakOnSlotReuse(){
         World World=new();
@@ -28,8 +28,8 @@ public sealed class SceneInstanceSpec {
     /// <summary>生成された<c>Instantiate</c>が行うことを手で書いたもの。Phase 4以降はSGがこれを出す。</summary>
     private static (SceneInstance Instance,Entity Root,Entity Child)Instantiate(World World,float Seed){
         var Instance=World.BeginSceneInstance();
-        var Root=World.AttachToScene(Instance,World.Create(new Position { X=Seed }));
-        var Child=World.AttachToScene(Instance,World.Create(new Position { X=Seed+1f },new Parent { Value=Root }));
+        var Root=World.AttachToScene(Instance,World.Create(new Position{X=Seed}));
+        var Child=World.AttachToScene(Instance,World.Create(new Position{X=Seed+1f},new Parent{Value=Root}));
         World.EndSceneInstance(Instance,Root);
         return (Instance,Root,Child);
     }
@@ -79,7 +79,7 @@ public sealed class SceneInstanceSpec {
         // Sceneに属さないWorld直属Entityも許可する。World.Createはそのまま使える。
         World World=new();
 
-        var Loose=World.Create(new Position { X=1f });
+        var Loose=World.Create(new Position{X=1f});
 
         Assert.True(World.IsAlive(Loose));
         Assert.True(World.GetOwningScene(Loose).IsNone);
@@ -90,7 +90,7 @@ public sealed class SceneInstanceSpec {
         World World=new();
         (var A,_,_)=Instantiate(World,10f);
 
-        var Spawned=World.AttachToScene(A,World.Create(new Position { X=99f }));
+        var Spawned=World.AttachToScene(A,World.Create(new Position{X=99f}));
 
         Assert.Equal(A,World.GetOwningScene(Spawned));
 
@@ -155,7 +155,7 @@ public sealed class SceneInstanceSpec {
     [Fact]
     public void DeferredUnloadIsAppliedAtThePlaybackBarrier(){
         World World=new();
-        State State=new(World){ Enabled=true };
+        State State=new(World){Enabled=true};
         (var A,var RootA,_)=Instantiate(World,10f);
 
         World.UnloadSceneDeferred(A);
@@ -191,10 +191,10 @@ public sealed class SceneInstanceSpec {
     public void ArchetypeMoveKeepsSceneOwnership(){
         // 位置表をタプルごと代入するとSceneSlotが消え、Archetype移動しただけでSceneから外れてしまう。
         World World=new();
-        State State=new(World){ Enabled=true };
+        State State=new(World){Enabled=true};
         (var A,var RootA,_)=Instantiate(World,10f);
 
-        World.MoveArchetype(RootA,new Position { X=5f },new Velocity { X=1f },ref State);
+        World.MoveArchetype(RootA,new Position{X=5f},new Velocity{X=1f},ref State);
         World.PlaybackStructuralChanges(ref State);
 
         Assert.Equal(A,World.GetOwningScene(RootA));
@@ -211,7 +211,7 @@ public sealed class SceneInstanceSpec {
         World World=new();
         (var A,_,_)=Instantiate(World,10f);
         (var B,_,_)=Instantiate(World,20f);
-        var Moved=World.AttachToScene(A,World.Create(new Position { X=99f }));
+        var Moved=World.AttachToScene(A,World.Create(new Position{X=99f}));
 
         World.AttachToScene(B,Moved);
 
@@ -233,7 +233,7 @@ public sealed class SceneInstanceSpec {
         // 親子を辿るSystemは必ずIsAliveでガードすること(ADR-0040 既知の制約)。
         World World=new();
         (var A,var RootA,_)=Instantiate(World,10f);
-        var Outsider=World.Create(new Position { X=1f },new Parent { Value=RootA });
+        var Outsider=World.Create(new Position{X=1f},new Parent{Value=RootA});
 
         World.UnloadScene(A);
 

@@ -1,25 +1,25 @@
 using AIGameEngine.ShaderArtifacts;
 namespace AIGameEngine.Rendering;
 /// <summary>GPU の計算（<see cref="ComputeProgramDocument"/>）が読み書きする、32 ビットの数の長い並び。始めは全部 0。中身は <see cref="Release"/> するまで残る。</summary>
-public sealed class GpuStorage {
+public sealed class GpuStorage{
     /// <summary>1 本に入れられる数の上限（1 GiB）。</summary>
     public const int WordLimit=1<<28;
     public GpuStorage(int Words){
-        if(Words is <1 or >WordLimit){ throw new ArgumentOutOfRangeException(nameof(Words),Words,$"A GPU storage holds 1 to {WordLimit} words."); }
+        if(Words is <1 or >WordLimit){throw new ArgumentOutOfRangeException(nameof(Words),Words,$"A GPU storage holds 1 to {WordLimit} words.");}
         this.Words=Words;
     }
-    public int Words { get; }
+    public int Words{get;}
     /// <summary>もう使わないか。描画器は、次のフレームに GPU の置き場を放す。</summary>
-    public bool IsReleased { get;private set; }
+    public bool IsReleased{get;private set;}
     public void Release()=>this.IsReleased=true;
 }
 /// <summary>翻訳済みの GPU の計算。</summary>
-public sealed class GpuComputeProgram(ComputeProgramDocument Document,ShaderArtifactDocument Artifact) {
+public sealed class GpuComputeProgram(ComputeProgramDocument Document,ShaderArtifactDocument Artifact){
     private readonly Dictionary<string,byte[]>Bytecodes=Artifact.Entries.ToDictionary(static Entry=>Entry.LogicalName,static Entry=>Entry.Dxil,StringComparer.Ordinal);
-    public ComputeProgramDocument Document { get; }=Document;
+    public ComputeProgramDocument Document{get;}=Document;
     public bool Has(string Kernel)=>this.Bytecodes.ContainsKey(Kernel);
     public byte[]Bytecode(string Kernel){
-        if(this.Bytecodes.TryGetValue(Kernel,out var Found)){ return Found; }
+        if(this.Bytecodes.TryGetValue(Kernel,out var Found)){return Found;}
         throw new InvalidDataException($"The compute program has no kernel '{Kernel}'.");
     }
 }

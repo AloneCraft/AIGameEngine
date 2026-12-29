@@ -26,5 +26,5 @@ namespace AIGameEngine.Authoring;
 /// </para>
 /// </summary>
 [AttributeUsage(AttributeTargets.Method,AllowMultiple=false,Inherited=false)]
-public sealed class SceneFactoryAttribute:Attribute {
+public sealed class SceneFactoryAttribute:Attribute{
 }

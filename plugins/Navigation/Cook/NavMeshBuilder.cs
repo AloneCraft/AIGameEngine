@@ -10,7 +10,7 @@ namespace AIGameEngine.Navigation.Cook;
 /// 6. 接続: 長方形の境で、実際に通れる区間(接続のあるセルの並び)を portal にする。
 /// 多角形は平らな長方形なので坂は段になる(段の高さは<see cref="NavMeshSettings.CellHeight"/>)。Recast の輪郭の単純化・斜めの辺は作らない。
 /// </summary>
-internal static partial class NavMeshBuilder {
+internal static partial class NavMeshBuilder{
     /// <summary>格子の幅と奥行きの上限(セル)。ボクセル化の作業領域がセルの数に比例する。</summary>
     internal const int MaximumGridSize=4096;
     private const int MaximumCells=16_000_000;
@@ -21,10 +21,10 @@ internal static partial class NavMeshBuilder {
     private static readonly int[]DirectionZ=[0,1,0,-1];
     internal static bool TryBuild(NavMeshSettings Settings,Logical.Vector3 Min,Logical.Vector3 Max,IReadOnlyList<NavTriangle>Triangles,out NavMesh?Mesh,out string Error){
         Mesh=null;
-        try {
+        try{
             var Builder=new Build(Settings,Min,Max);
-            if(!Builder.TryPrepare(out Error)){ return false; }
-            foreach(var Triangle in Triangles){ Builder.Rasterize(Triangle); }
+            if(!Builder.TryPrepare(out Error)){return false;}
+            foreach(var Triangle in Triangles){Builder.Rasterize(Triangle);}
             Builder.FilterCoincidentCeilings();
             Builder.FilterLowHangingObstacles();
             Builder.FilterLedges();
@@ -44,7 +44,7 @@ internal static partial class NavMeshBuilder {
     /// 柱の中の高さの区間(段の単位)。<see cref="Up"/>と<see cref="Down"/>は、区間に入った歩ける傾きの三角形のうち、上向きの面と下向きの面(巻き順で決まる外向きの法線)の
     /// 一番高い所(段の 1/<see cref="FineUnits"/>の単位)。閉じた形が床に載っているとき、床の上面とその形の底面が同じ高さで重なる、という見分けに使う。
     /// </summary>
-    private struct HeightSpan(int Min,int Max,int Area,int Up,int Down) {
+    private struct HeightSpan(int Min,int Max,int Area,int Up,int Down){
         public int Min=Min;
         public int Max=Max;
         public int Area=Area;
@@ -55,7 +55,7 @@ internal static partial class NavMeshBuilder {
     /// <summary>底面が床の上面と、この細かさ(段の 1/4)以内で重なっていたら、その床は形の内側(下)にある。</summary>
     private const int CoincidentTolerance=FineUnits/4;
     private const int NoFace=int.MinValue;
-    private sealed partial class Build(NavMeshSettings Settings,Logical.Vector3 Min,Logical.Vector3 Max) {
+    private sealed partial class Build(NavMeshSettings Settings,Logical.Vector3 Min,Logical.Vector3 Max){
         private readonly NavMeshSettings Settings=Settings;
         private readonly Logical.Vector3 Min=Min;
         private readonly Logical.Vector3 Max=Max;
@@ -72,8 +72,8 @@ internal static partial class NavMeshBuilder {
         private int[]SpanClearance=[];
         private int[]SpanArea=[];
         private int[]SpanConnection=[];
-        public int Width { get;private set; }
-        public int Depth { get;private set; }
+        public int Width{get;private set;}
+        public int Depth{get;private set;}
         public bool TryPrepare(out string Error){
             Error=string.Empty;
             var Extent=this.Max-this.Min;
@@ -124,7 +124,7 @@ internal static partial class NavMeshBuilder {
             var CellHeight=this.Settings.CellHeight;
             var GridMaxR=this.Min.R+CellSize*LogicalScalar.FromInt64(this.Width);
             var GridMaxF=this.Min.F+CellSize*LogicalScalar.FromInt64(this.Depth);
-            if(MaxR<this.Min.R||MinR>GridMaxR||MaxF<this.Min.F||MinF>GridMaxF||MaxU<this.Min.U||MinU>this.Max.U){ return; }
+            if(MaxR<this.Min.R||MinR>GridMaxR||MaxF<this.Min.F||MinF>GridMaxF||MaxU<this.Min.U||MinU>this.Max.U){return;}
             var FirstRow=(int)Math.Clamp(FloorIndex(MinF-this.Min.F,CellSize),-1,this.Depth-1);
             var LastRow=(int)Math.Clamp(FloorIndex(MaxF-this.Min.F,CellSize),0,this.Depth-1);
             var Remaining=new Logical.Vector3[16];
@@ -140,7 +140,7 @@ internal static partial class NavMeshBuilder {
                 var RowCount=Divide(Remaining,RemainingCount,Row,Buffer,out var OutsideCount,RowEnd,false);
                 (Remaining,Buffer)=(Buffer,Remaining);
                 RemainingCount=OutsideCount;
-                if(RowCount<3||Z<0){ continue; }
+                if(RowCount<3||Z<0){continue;}
                 var RowMin=Row[0].R;
                 var RowMax=Row[0].R;
                 for(var Index=1;Index<RowCount;Index++){
@@ -149,7 +149,7 @@ internal static partial class NavMeshBuilder {
                 }
                 var FirstColumn=FloorIndex(RowMin-this.Min.R,CellSize);
                 var LastColumn=FloorIndex(RowMax-this.Min.R,CellSize);
-                if(LastColumn<0||FirstColumn>=this.Width){ continue; }
+                if(LastColumn<0||FirstColumn>=this.Width){continue;}
                 var FromColumn=(int)Math.Clamp(FirstColumn,-1,this.Width-1);
                 var ToColumn=(int)Math.Clamp(LastColumn,0,this.Width-1);
                 var RowRemaining=Row;
@@ -160,7 +160,7 @@ internal static partial class NavMeshBuilder {
                     var CellCount=Divide(RowRemaining,RowRemainingCount,Cell,Spare,out var BeyondCount,ColumnEnd,true);
                     (RowRemaining,Spare)=(Spare,RowRemaining);
                     RowRemainingCount=BeyondCount;
-                    if(CellCount<3||X<0){ continue; }
+                    if(CellCount<3||X<0){continue;}
                     var SpanMin=Cell[0].U;
                     var SpanMax=Cell[0].U;
                     for(var Index=1;Index<CellCount;Index++){
@@ -169,9 +169,9 @@ internal static partial class NavMeshBuilder {
                     }
                     SpanMin-=this.Min.U;
                     SpanMax-=this.Min.U;
-                    if(SpanMax<LogicalScalar.Zero||SpanMin>this.Max.U-this.Min.U){ continue; }
-                    if(SpanMin<LogicalScalar.Zero){ SpanMin=LogicalScalar.Zero; }
-                    if(SpanMax>this.Max.U-this.Min.U){ SpanMax=this.Max.U-this.Min.U; }
+                    if(SpanMax<LogicalScalar.Zero||SpanMin>this.Max.U-this.Min.U){continue;}
+                    if(SpanMin<LogicalScalar.Zero){SpanMin=LogicalScalar.Zero;}
+                    if(SpanMax>this.Max.U-this.Min.U){SpanMax=this.Max.U-this.Min.U;}
                     var Bottom=(int)Math.Clamp(FloorIndex(SpanMin,CellHeight),0,this.Steps);
                     var Top=(int)Math.Clamp(CeilIndex(SpanMax,CellHeight),Bottom+1,this.Steps+1);
                     var Fine=(int)Math.Clamp(LogicalNumeric.FloorQuotientClamped(SpanMax,CellHeight,FineUnits),0,int.MaxValue/2);
@@ -185,7 +185,7 @@ internal static partial class NavMeshBuilder {
         /// </summary>
         private static int Divide(Logical.Vector3[]Input,int InputCount,Logical.Vector3[]Near,Logical.Vector3[]Far,out int FarCount,LogicalScalar Plane,bool Horizontal){
             Span<LogicalScalar>Distance=stackalloc LogicalScalar[InputCount];
-            for(var Index=0;Index<InputCount;Index++){ Distance[Index]=Plane-(Horizontal?Input[Index].R:Input[Index].F); }
+            for(var Index=0;Index<InputCount;Index++){Distance[Index]=Plane-(Horizontal?Input[Index].R:Input[Index].F);}
             var NearCount=0;
             FarCount=0;
             for(int Index=0,Previous=InputCount-1;Index<InputCount;Previous=Index,Index++){
@@ -196,12 +196,12 @@ internal static partial class NavMeshBuilder {
                     var Crossing=Input[Previous]+(Input[Index]-Input[Previous])*Fraction;
                     Near[NearCount++]=Crossing;
                     Far[FarCount++]=Crossing;
-                    if(Distance[Index]>LogicalScalar.Zero){ Near[NearCount++]=Input[Index]; }
-                    else if(Distance[Index]<LogicalScalar.Zero){ Far[FarCount++]=Input[Index]; }
-                } else {
+                    if(Distance[Index]>LogicalScalar.Zero){Near[NearCount++]=Input[Index];}
+                    else if(Distance[Index]<LogicalScalar.Zero){Far[FarCount++]=Input[Index];}
+                }else{
                     if(Distance[Index]>=LogicalScalar.Zero){
                         Near[NearCount++]=Input[Index];
-                        if(Distance[Index]!=LogicalScalar.Zero){ continue; }
+                        if(Distance[Index]!=LogicalScalar.Zero){continue;}
                     }
                     Far[FarCount++]=Input[Index];
                 }
@@ -223,10 +223,10 @@ internal static partial class NavMeshBuilder {
                     Insert=Position;
                     continue;
                 }
-                if(Existing.Min>Merged.Max){ break; }
-                if(Existing.Min<Merged.Min){ Merged.Min=Existing.Min; }
-                if(Existing.Max>Merged.Max){ Merged.Max=Existing.Max; }
-                if(Math.Abs(Merged.Max-Existing.Max)<=this.WalkableClimb){ Merged.Area=Math.Max(Merged.Area,Existing.Area); }
+                if(Existing.Min>Merged.Max){break;}
+                if(Existing.Min<Merged.Min){Merged.Min=Existing.Min;}
+                if(Existing.Max>Merged.Max){Merged.Max=Existing.Max;}
+                if(Math.Abs(Merged.Max-Existing.Max)<=this.WalkableClimb){Merged.Area=Math.Max(Merged.Area,Existing.Area);}
                 Merged.Up=Math.Max(Merged.Up,Existing.Up);
                 Merged.Down=Math.Max(Merged.Down,Existing.Down);
                 Column.RemoveAt(Position);
@@ -241,10 +241,10 @@ internal static partial class NavMeshBuilder {
         /// </summary>
         public void FilterCoincidentCeilings(){
             foreach(var Column in this.Columns){
-                if(Column is null){ continue; }
+                if(Column is null){continue;}
                 for(var Index=0;Index<Column.Count;Index++){
                     var Span=Column[Index];
-                    if(Span.Area==NoArea||Span.Up==NoFace||Span.Down==NoFace||Span.Down<Span.Up-CoincidentTolerance){ continue; }
+                    if(Span.Area==NoArea||Span.Up==NoFace||Span.Down==NoFace||Span.Down<Span.Up-CoincidentTolerance){continue;}
                     Span.Area=NoArea;
                     Column[Index]=Span;
                 }
@@ -252,7 +252,7 @@ internal static partial class NavMeshBuilder {
         }
         public void FilterLowHangingObstacles(){
             foreach(var Column in this.Columns){
-                if(Column is null){ continue; }
+                if(Column is null){continue;}
                 var PreviousWalkable=false;
                 var PreviousArea=NoArea;
                 var PreviousMax=0;
@@ -276,10 +276,10 @@ internal static partial class NavMeshBuilder {
             for(var Z=0;Z<this.Depth;Z++){
                 for(var X=0;X<this.Width;X++){
                     var Column=this.Columns[X+Z*this.Width];
-                    if(Column is null){ continue; }
+                    if(Column is null){continue;}
                     for(var Index=0;Index<Column.Count;Index++){
                         var Span=Column[Index];
-                        if(Span.Area==NoArea){ continue; }
+                        if(Span.Area==NoArea){continue;}
                         var Bottom=Span.Max;
                         var Top=Index+1<Column.Count?Column[Index+1].Min:TopLimit;
                         var LowestNeighbour=TopLimit;
@@ -295,11 +295,11 @@ internal static partial class NavMeshBuilder {
                             var Neighbour=this.Columns[NeighbourX+NeighbourZ*this.Width];
                             // 無限の下から最初の span まで。
                             var NeighbourBottom=-this.WalkableClimb;
-                            var NeighbourTop=Neighbour is { Count:>0 }?Neighbour[0].Min:TopLimit;
+                            var NeighbourTop=Neighbour is {Count:>0}?Neighbour[0].Min:TopLimit;
                             if(Math.Min(Top,NeighbourTop)-Math.Max(Bottom,NeighbourBottom)>this.WalkableHeight){
                                 LowestNeighbour=Math.Min(LowestNeighbour,NeighbourBottom-Bottom);
                             }
-                            if(Neighbour is null){ continue; }
+                            if(Neighbour is null){continue;}
                             for(var Other=0;Other<Neighbour.Count;Other++){
                                 NeighbourBottom=Neighbour[Other].Max;
                                 NeighbourTop=Other+1<Neighbour.Count?Neighbour[Other+1].Min:TopLimit;
@@ -313,7 +313,7 @@ internal static partial class NavMeshBuilder {
                             }
                         }
                         // 一番低い隣へ登れない高さだけ落ちるなら崖のふち。隣どうしの高さの差が大きすぎるなら険しい坂。
-                        if(LowestNeighbour<-this.WalkableClimb||AccessibleMax-AccessibleMin>this.WalkableClimb){ Ledges.Add((X+Z*this.Width,Index)); }
+                        if(LowestNeighbour<-this.WalkableClimb||AccessibleMax-AccessibleMin>this.WalkableClimb){Ledges.Add((X+Z*this.Width,Index));}
                     }
                 }
             }
@@ -326,7 +326,7 @@ internal static partial class NavMeshBuilder {
         }
         public void FilterLowHeightSpans(){
             foreach(var Column in this.Columns){
-                if(Column is null){ continue; }
+                if(Column is null){continue;}
                 for(var Index=0;Index<Column.Count;Index++){
                     var Span=Column[Index];
                     var Top=Index+1<Column.Count?Column[Index+1].Min:TopLimit;

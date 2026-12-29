@@ -16,12 +16,12 @@ public readonly record struct PrefractureCookSettings(
     public const int MaximumClusterLevels=4;
 }
 
-public sealed class FractureMesh {
+public sealed class FractureMesh{
     /// <summary>元形状の表面にある三角形の材質スロット。</summary>
     public const byte OuterSlot=0;
     /// <summary>ボロノイ分割面（元形状の内側、UE の interior material）にある三角形の材質スロット。</summary>
     public const byte InteriorSlot=1;
-    private struct EdgeUse {
+    private struct EdgeUse{
         internal int Count;
         internal int OrientationBalance;
         internal int FirstTriangle;
@@ -95,12 +95,12 @@ public sealed class FractureMesh {
             AddEdge(Edges,C,A,Triangle);
         }
         for(int Index=0;Index<Referenced.Length;Index++){
-            if(Referenced[Index]){ continue; }
+            if(Referenced[Index]){continue;}
             Error=$"vertex {Index} is not referenced";
             return false;
         }
         int[]Parents=new int[TriangleCount];
-        for(int Index=0;Index<Parents.Length;Index++){ Parents[Index]=Index; }
+        for(int Index=0;Index<Parents.Length;Index++){Parents[Index]=Index;}
         foreach(KeyValuePair<(int First,int Second),EdgeUse>Edge in Edges){
             EdgeUse Use=Edge.Value;
             if(Use.Count!=2){
@@ -115,7 +115,7 @@ public sealed class FractureMesh {
         }
         int Root=Find(Parents,0);
         for(int Triangle=1;Triangle<Parents.Length;Triangle++){
-            if(Find(Parents,Triangle)==Root){ continue; }
+            if(Find(Parents,Triangle)==Root){continue;}
             Error=$"triangle {Triangle} belongs to a disconnected shell";
             return false;
         }
@@ -127,8 +127,8 @@ public sealed class FractureMesh {
         Dictionary<(int First,int Second),EdgeUse>Edges,int First,int Second,int Triangle){
         (int First,int Second)Key=First<Second?(First,Second):(Second,First);
         Edges.TryGetValue(Key,out EdgeUse Use);
-        if(Use.Count==0){ Use.FirstTriangle=Triangle; }
-        else if(Use.Count==1){ Use.SecondTriangle=Triangle; }
+        if(Use.Count==0){Use.FirstTriangle=Triangle;}
+        else if(Use.Count==1){Use.SecondTriangle=Triangle;}
         Use.Count++;
         Use.OrientationBalance+=First<Second?1:-1;
         Edges[Key]=Use;
@@ -145,6 +145,6 @@ public sealed class FractureMesh {
     private static void Union(int[]Parents,int First,int Second){
         int FirstRoot=Find(Parents,First);
         int SecondRoot=Find(Parents,Second);
-        if(FirstRoot!=SecondRoot){ Parents[SecondRoot]=FirstRoot; }
+        if(FirstRoot!=SecondRoot){Parents[SecondRoot]=FirstRoot;}
     }
 }

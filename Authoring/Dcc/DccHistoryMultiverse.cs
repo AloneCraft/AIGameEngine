@@ -2,8 +2,8 @@ using System.Text.Json;
 
 namespace AIGameEngine.Authoring.Dcc;
 
-public sealed class DccProjectState {
-    public Dictionary<string,Dictionary<string,string>> Sections { get; set; }=new(StringComparer.Ordinal);
+public sealed class DccProjectState{
+    public Dictionary<string,Dictionary<string,string>> Sections{get;set;}=new(StringComparer.Ordinal);
 
     public DccProjectState Clone(){
         var Copy=new DccProjectState();
@@ -18,26 +18,26 @@ public sealed class DccProjectState {
     }
 }
 
-public sealed class DccHistoryNode {
-    public required string NodeId { get; init; }
-    public string? ParentId { get; init; }
-    public required string Label { get; init; }
-    public required string Actor { get; init; }
-    public string? AiPromptId { get; init; }
-    public required DccProjectState State { get; init; }
-    public List<string> Children { get; init; }=[];
-    public string? LastVisitedChildId { get; set; }
+public sealed class DccHistoryNode{
+    public required string NodeId{get;init;}
+    public string? ParentId{get;init;}
+    public required string Label{get;init;}
+    public required string Actor{get;init;}
+    public string? AiPromptId{get;init;}
+    public required DccProjectState State{get;init;}
+    public List<string> Children{get;init;}=[];
+    public string? LastVisitedChildId{get;set;}
 }
 
 public sealed record DccBranchDiffEntry(string Section,string Key,IReadOnlyDictionary<string,string?> ValuesByNodeId);
 
-file sealed class DccHistorySnapshotDto {
-    public required string CurrentNodeId { get; init; }
-    public int NextSequence { get; init; }
-    public required List<DccHistoryNode> Nodes { get; init; }
+file sealed class DccHistorySnapshotDto{
+    public required string CurrentNodeId{get;init;}
+    public int NextSequence{get;init;}
+    public required List<DccHistoryNode> Nodes{get;init;}
 }
 
-public sealed class DccHistoryTree {
+public sealed class DccHistoryTree{
     private static readonly JsonSerializerOptions JsonOptions=new(){
         PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
         WriteIndented=true

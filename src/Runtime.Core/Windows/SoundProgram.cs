@@ -6,19 +6,19 @@ namespace AIGameEngine.Runtime.Windows;
 /// 音量・場所・高さ・鳴らす、止めるは、同じ Entity の <see cref="AudioSource"/> が決める。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Audio,12)]
-public struct SoundProgram() {
+public struct SoundProgram(){
     public string Name="";
 }
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioListenerSync))]
 [RunsBefore(typeof(AudioSourceSync))]
-public struct SoundProgramSync:ISystem {
+public struct SoundProgramSync:ISystem{
     public void Update(Entity Entity,in SoundProgram Program,ref AudioSource Source){
-        if(!string.IsNullOrEmpty(Program.Name)){ Source.Sound=Program.Name; }
+        if(!string.IsNullOrEmpty(Program.Name)){Source.Sound=Program.Name;}
     }
 }
-public sealed partial class Audio {
-    private sealed class Running {
+public sealed partial class Audio{
+    private sealed class Running{
         internal required string Name;
         internal required SoundStreamPlayer Player;
         internal bool Driven;
@@ -36,22 +36,22 @@ public sealed partial class Audio {
     public bool HasProgram(string Name)=>this.Programs.ContainsKey(Name);
     /// <summary>この Entity が今鳴らしている、作り続ける音。鳴っていなければ null。</summary>
     public ISoundStream?Playing(Entity Entity){
-        if(this.Streams.TryGetValue(Entity,out var Found)){ return Found.Player.Stream; }
+        if(this.Streams.TryGetValue(Entity,out var Found)){return Found.Player.Stream;}
         return null;
     }
     /// <summary><c>.wav</c> を読む。読めなければ null。同じ音は 1 度だけ読む。</summary>
     public PcmClip?Clip(string Sound)=>this.Load(Sound);
     /// <summary>登録した音なら鳴らして true。</summary>
     private bool DriveProgram(Entity Entity,ref AudioSource Source,in AudioSpatialMix Mix,float DeltaSeconds){
-        if(string.IsNullOrEmpty(Source.Sound)||!this.Programs.TryGetValue(Source.Sound,out var Make)){ return false; }
+        if(string.IsNullOrEmpty(Source.Sound)||!this.Programs.TryGetValue(Source.Sound,out var Make)){return false;}
         if(!this.Streams.TryGetValue(Entity,out var Now)||Now.Name!=Source.Sound||Source.Elapsed==0f){
-            if(Now is not null){ Now.Player.Stop(this.StreamOutput); }
-            this.Streams[Entity]=Now=new(){ Name=Source.Sound,Player=new(Make(Entity)) };
+            if(Now is not null){Now.Player.Stop(this.StreamOutput);}
+            this.Streams[Entity]=Now=new(){Name=Source.Sound,Player=new(Make(Entity))};
             this.SourcesPlayed++;
         }
         Now.Driven=true;
         var Gain=0f;
-        if(float.IsFinite(Source.Volume)){ Gain=Math.Clamp(Source.Volume,0f,4f)*Mix.Attenuation; }
+        if(float.IsFinite(Source.Volume)){Gain=Math.Clamp(Source.Volume,0f,4f)*Mix.Attenuation;}
         var Levels=new AudioTrackLevels(Gain,Mix.Pan,AudioPlayhead.ClampPitch(Source.Pitch));
         Now.Levels=Levels;
         if(Now.Player.Drive(this.StreamOutput,in Levels,DeltaSeconds)){
@@ -65,7 +65,7 @@ public sealed partial class Audio {
     /// <summary>このフレームに鳴らさなかった、作り続ける音を止める。</summary>
     private void EndPrograms(){
         foreach(var (Entity,Now) in this.Streams){
-            if(!Now.Driven){ this.StreamsDone.Add(Entity); }
+            if(!Now.Driven){this.StreamsDone.Add(Entity);}
             Now.Driven=false;
         }
         foreach(var Entity in this.StreamsDone){

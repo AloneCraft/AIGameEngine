@@ -10,13 +10,13 @@ using AIGameEngine.Rendering.Server;
 namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>プラットフォームごとのウィンドウ操作と入力受け渡しを抽象化する契約。</summary>
-public interface IRuntimeWindow:IDisposable {
-    nint Handle { get; }
-    int ClientWidth { get; }
-    int ClientHeight { get; }
-    bool IsMinimized { get; }
-    bool IsClosed { get; }
-    bool IsMouseCaptured { get; }
+public interface IRuntimeWindow:IDisposable{
+    nint Handle{get;}
+    int ClientWidth{get;}
+    int ClientHeight{get;}
+    bool IsMinimized{get;}
+    bool IsClosed{get;}
+    bool IsMouseCaptured{get;}
     event Action<int,int>?Resized;
     void SetTitle(string Title);
     void SetMouseCaptured(bool Captured);
@@ -35,12 +35,12 @@ public interface IRuntimeWindow:IDisposable {
 }
 
 /// <summary>プラットフォームごとの音声出力契約。Windows / Android / Browser で共通の Dispose ライフサイクルを保証する。</summary>
-public interface IAudioOutput:IDisposable {
-    AudioMixer Mixer { get; }
-    IAudioStreamOutput?StreamOutput { get; }
-    int OneShotsStarted { get; }
-    int TracksStarted { get; }
-    bool SupportsTracks { get; }
+public interface IAudioOutput:IDisposable{
+    AudioMixer Mixer{get;}
+    IAudioStreamOutput?StreamOutput{get;}
+    int OneShotsStarted{get;}
+    int TracksStarted{get;}
+    bool SupportsTracks{get;}
     bool PlayOneShot(PcmClip Clip,float Gain,float Pan);
     void ReapOneShots();
     void BeginTracks();
@@ -50,11 +50,11 @@ public interface IAudioOutput:IDisposable {
 }
 
 /// <summary>プラットフォーム固有の描画・入力・音声・デコード・プロファイリングを提供する差し替え口。</summary>
-public interface IRuntimePlatform {
-    string PlatformName { get; }
-    bool IsPortable { get; }
-    bool SupportsMeshDistanceFields { get; }
-    bool SupportsImageDecoding { get; }
+public interface IRuntimePlatform{
+    string PlatformName{get;}
+    bool IsPortable{get;}
+    bool SupportsMeshDistanceFields{get;}
+    bool SupportsImageDecoding{get;}
     IRuntimeWindow CreateWindow(string Title,int Width,int Height,bool Visible,bool IgnoreDeviceInput);
     RenderServer CreateRenderer(nint Handle,int Width,int Height,bool?UseWarp,object?CustomDeviceOptions,
         string ShaderArtifactPath,IReadOnlyList<StageMeshCreateInfo>Meshes,IReadOnlyList<StageMaterialCreateInfo>Materials,IReadOnlyList<StageObjectCreateInfo>Objects);
@@ -72,7 +72,7 @@ public interface IRuntimePlatform {
 }
 
 /// <summary>実行中プラットフォームの登録先。Runtime.Windows / Runtime.Android / Runtime.Browser の ModuleInitializer から登録する。</summary>
-public static class RuntimePlatformRegistry {
+public static class RuntimePlatformRegistry{
     private static IRuntimePlatform CurrentStorage=HeadlessRuntimePlatform.Instance;
 
     public static IRuntimePlatform Current=>Volatile.Read(ref CurrentStorage);
@@ -86,7 +86,7 @@ public static class RuntimePlatformRegistry {
 }
 
 /// <summary>テストおよびヘッドレス環境用のサイレント音声出力。</summary>
-public sealed class SilentAudioOutput:IAudioOutput {
+public sealed class SilentAudioOutput:IAudioOutput{
     private readonly AudioMixer MixerStorage=new(AudioMixFormat.Default);
     public AudioMixer Mixer=>this.MixerStorage;
     public IAudioStreamOutput?StreamOutput=>null;
@@ -105,8 +105,8 @@ public sealed class SilentAudioOutput:IAudioOutput {
 }
 
 /// <summary>プラットフォーム実装が未登録のとき（単体テスト・サーバー計算）に使う既定のヘッドレス実装。</summary>
-public sealed class HeadlessRuntimePlatform:IRuntimePlatform {
-    public static HeadlessRuntimePlatform Instance { get; }=new();
+public sealed class HeadlessRuntimePlatform:IRuntimePlatform{
+    public static HeadlessRuntimePlatform Instance{get;}=new();
     private HeadlessRuntimePlatform(){}
 
     public string PlatformName=>"Headless";

@@ -1,22 +1,22 @@
 namespace AIGameEngine.Audio;
 /// <summary>元になる波の形。</summary>
-public enum SynthWave:byte { Sine,Triangle,Square,Saw,Noise }
+public enum SynthWave:byte{Sine,Triangle,Square,Saw,Noise}
 /// <summary>音の作り方。同じ値からは、同じ音ができる。</summary>
 public readonly record struct SynthSettings(SynthWave Wave,string Notes,float NoteSeconds,float Modulation,float ModulationRatio,float Attack,float Decay,float Sustain,float Release,float Cutoff,float Detune,bool Loop);
 /// <summary>数値と音符の並びから、音の列を作る。</summary>
-public static class SoundSynthesis {
+public static class SoundSynthesis{
     public const int SampleRate=48000;
     /// <summary>作る音の長さの上限（秒）。</summary>
     public const float MaximumSeconds=60f;
     /// <summary>音の名前（<c>A4</c> が 440 Hz）を高さ（Hz）にする。読めなければ false。</summary>
     public static bool TryNote(ReadOnlySpan<char>Name,out float Hertz){
         Hertz=0f;
-        if(Name.Length<2){ return false; }
-        var Step=char.ToUpperInvariant(Name[0]) switch{ 'C'=>0,'D'=>2,'E'=>4,'F'=>5,'G'=>7,'A'=>9,'B'=>11,_=>-1 };
-        if(Step<0){ return false; }
+        if(Name.Length<2){return false;}
+        var Step=char.ToUpperInvariant(Name[0]) switch{'C'=>0,'D'=>2,'E'=>4,'F'=>5,'G'=>7,'A'=>9,'B'=>11,_=>-1};
+        if(Step<0){return false;}
         var Rest=Name[1..];
-        if(Rest[0]=='#'){ Step++;Rest=Rest[1..]; } else if(Rest[0]=='b'){ Step--;Rest=Rest[1..]; }
-        if(!int.TryParse(Rest,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out var Octave)||Octave>9){ return false; }
+        if(Rest[0]=='#'){Step++;Rest=Rest[1..];}else if(Rest[0]=='b'){Step--;Rest=Rest[1..];}
+        if(!int.TryParse(Rest,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out var Octave)||Octave>9){return false;}
         Hertz=440f*MathF.Pow(2f,((Octave-4)*12+Step-9)/12f);
         return true;
     }
@@ -24,7 +24,7 @@ public static class SoundSynthesis {
         var NoteSeconds=float.IsFinite(Settings.NoteSeconds)?Math.Clamp(Settings.NoteSeconds,0.01f,MaximumSeconds):0.5f;
         var Words=(Settings.Notes??"").Split([' ','\n','\t','\r'],StringSplitOptions.RemoveEmptyEntries);
         var Most=Math.Max((int)(MaximumSeconds/NoteSeconds),1);
-        if(Words.Length>Most){ Words=Words[..Most]; }
+        if(Words.Length>Most){Words=Words[..Most];}
         var NoteFrames=(int)(NoteSeconds*SampleRate);
         var Release=Finite(Settings.Release,0f,5f);
         var Body=Math.Max(Words.Length,1)*NoteFrames;
@@ -32,20 +32,20 @@ public static class SoundSynthesis {
         var Total=Settings.Loop?Body:Body+(int)(Release*SampleRate);
         var Mix=new float[Total];
         for(var Index=0;Index<Words.Length;Index++){
-            if(Words[Index] is "-" or "_"){ continue; }
+            if(Words[Index] is "-" or "_"){continue;}
             var Held=1;
-            while(Index+Held<Words.Length&&Words[Index+Held]=="_"){ Held++; }
+            while(Index+Held<Words.Length&&Words[Index+Held]=="_"){Held++;}
             var Chord=Words[Index].Split('+');
             foreach(var Name in Chord){
-                if(TryNote(Name,out var Hertz)){ Add(Mix,Index*NoteFrames,Held*NoteFrames,Hertz,1f/MathF.Sqrt(Chord.Length),in Settings,Release,(uint)Index); }
+                if(TryNote(Name,out var Hertz)){Add(Mix,Index*NoteFrames,Held*NoteFrames,Hertz,1f/MathF.Sqrt(Chord.Length),in Settings,Release,(uint)Index);}
             }
         }
-        if(Settings.Cutoff>0f&&float.IsFinite(Settings.Cutoff)){ LowPass(Mix,Settings.Cutoff,Settings.Loop); }
+        if(Settings.Cutoff>0f&&float.IsFinite(Settings.Cutoff)){LowPass(Mix,Settings.Cutoff,Settings.Loop);}
         var Peak=0f;
-        foreach(var Value in Mix){ Peak=MathF.Max(Peak,MathF.Abs(Value)); }
+        foreach(var Value in Mix){Peak=MathF.Max(Peak,MathF.Abs(Value));}
         var Gain=Peak>0f?0.6f/MathF.Max(Peak,0.6f):0f;
         var Samples=new short[Total];
-        for(var Index=0;Index<Total;Index++){ Samples[Index]=(short)MathF.Round(Math.Clamp(Mix[Index]*Gain,-1f,1f)*short.MaxValue); }
+        for(var Index=0;Index<Total;Index++){Samples[Index]=(short)MathF.Round(Math.Clamp(Mix[Index]*Gain,-1f,1f)*short.MaxValue);}
         return new(Samples,SampleRate,1);
     }
     private static void Add(float[]Mix,int From,int Frames,float Hertz,float Level,in SynthSettings Settings,float Release,uint Seed){
@@ -64,7 +64,7 @@ public static class SoundSynthesis {
         for(var Frame=0;Frame<Frames+Tail;Frame++){
             var At=From+Frame;
             if(At>=Mix.Length){
-                if(!Settings.Loop){ break; }
+                if(!Settings.Loop){break;}
                 At%=Mix.Length;
             }
             var Loud=Frame<Frames?Envelope((float)Frame/SampleRate,Attack,Decay,Sustain):Last*(1f-(float)(Frame-Frames)/Tail);
@@ -105,7 +105,7 @@ public static class SoundSynthesis {
         return 0f;
     }
     private static float Envelope(float Seconds,float Attack,float Decay,float Sustain){
-        if(Seconds<Attack){ return Seconds/Attack; }
+        if(Seconds<Attack){return Seconds/Attack;}
         Seconds-=Attack;
         return Seconds<Decay?1f+(Sustain-1f)*Seconds/Decay:Sustain;
     }
@@ -119,13 +119,13 @@ public static class SoundSynthesis {
             for(var Index=0;Index<Mix.Length;Index++){
                 First=Mix[Index]+(First-Mix[Index])*Keep;
                 Second=First+(Second-First)*Keep;
-                if(Pass==1){ Mix[Index]=Second; }
+                if(Pass==1){Mix[Index]=Second;}
             }
         }
     }
 }
 /// <summary>音から、残響だけの音を作る。元の音は含まないので、元の音と一緒に鳴らして混ぜる。</summary>
-public static class SoundReverb {
+public static class SoundReverb{
     // 互いに割り切れない長さの繰り返しを重ねると、音の粒が目立たない（Schroeder の構成）。
     private static ReadOnlySpan<int>Loops=>[1557,1617,1491,1422,1277,1356,1188,1116];
     private static ReadOnlySpan<int>Spreads=>[556,441,341,225];
@@ -141,7 +141,7 @@ public static class SoundReverb {
         var Input=new float[Frames];
         for(var Frame=0;Frame<Frames;Frame++){
             var Sum=0;
-            for(var Channel=0;Channel<Source.Channels;Channel++){ Sum+=Source.Samples[Frame*Source.Channels+Channel]; }
+            for(var Channel=0;Channel<Source.Channels;Channel++){Sum+=Source.Samples[Frame*Source.Channels+Channel];}
             Input[Frame]=Sum/(32768f*Source.Channels);
         }
         var Result=new short[Length*2];
@@ -173,12 +173,12 @@ public static class SoundReverb {
                     Wet[Frame]=Out-In;
                 }
             }
-            for(var Frame=0;Frame<Length;Frame++){ Result[Frame*2+Ear]=(short)MathF.Round(Math.Clamp(Wet[Warm+Frame]*0.12f,-1f,1f)*short.MaxValue); }
+            for(var Frame=0;Frame<Length;Frame++){Result[Frame*2+Ear]=(short)MathF.Round(Math.Clamp(Wet[Warm+Frame]*0.12f,-1f,1f)*short.MaxValue);}
         }
         return new(Result,Rate,2);
     }
     private static float At(float[]Input,int Frame,bool Loop){
-        if(Loop){ return Input.Length==0?0f:Input[Frame%Input.Length]; }
+        if(Loop){return Input.Length==0?0f:Input[Frame%Input.Length];}
         return Frame<Input.Length?Input[Frame]:0f;
     }
 }

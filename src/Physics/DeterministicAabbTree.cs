@@ -5,8 +5,8 @@ namespace AIGameEngine.Runtime.Physics;
 /// 一度動いた葉は、枝へ知らせる箱（<see cref="Node.Fat"/>）に余裕を持たせて入れ直す。次に動いた先がその中なら、葉の正確な箱を書き換えるだけで、
 /// 木の形は変えない。問い合わせは葉の正確な箱で判定して ID 順に返すので、余裕は結果に影響しない。
 /// </remarks>
-public sealed class DeterministicAabbTree {
-    public sealed class Node {
+public sealed class DeterministicAabbTree{
+    public sealed class Node{
         public Node? Parent;
         public Node? Left;
         public Node? Right;
@@ -21,7 +21,7 @@ public sealed class DeterministicAabbTree {
     }
 
     /// <summary>問い合わせの作業用の置き場。木を変えない間は、別々の置き場を使って複数のスレッドから同時に問い合わせてよい。</summary>
-    public sealed class QueryScratch {
+    public sealed class QueryScratch{
         private readonly Stack<Node> Nodes=[];
         public Stack<Node> Begin(){
             this.Nodes.Clear();
@@ -40,7 +40,7 @@ public sealed class DeterministicAabbTree {
 
     public bool Upsert(ulong StableId,in PhysicsAabb Bounds){
         if(this.Leaves.TryGetValue(StableId,out Node? Existing)){
-            if(Existing.Bounds==Bounds){ return false; }
+            if(Existing.Bounds==Bounds){return false;}
             if(Existing.Fat.Contains(Bounds)){
                 Existing.Bounds=Bounds;
                 return true;
@@ -52,7 +52,7 @@ public sealed class DeterministicAabbTree {
             this.InsertLeaf(Existing);
             return true;
         }
-        Node Leaf=new() { Bounds=Bounds,Fat=Bounds,StableId=StableId,MinimumStableId=StableId };
+        Node Leaf=new(){Bounds=Bounds,Fat=Bounds,StableId=StableId,MinimumStableId=StableId};
         this.Leaves.Add(StableId,Leaf);
         this.InsertLeaf(Leaf);
         return true;
@@ -63,9 +63,9 @@ public sealed class DeterministicAabbTree {
     /// 別々の ID なら、木を変えたり問い合わせたりしていない間は、複数のスレッドから同時に呼んでよい。
     /// </summary>
     public bool TryMove(ulong StableId,in PhysicsAabb Bounds){
-        if(!this.Leaves.TryGetValue(StableId,out Node? Leaf)){ return false; }
-        if(Leaf.Bounds==Bounds){ return true; }
-        if(!Leaf.Fat.Contains(Bounds)){ return false; }
+        if(!this.Leaves.TryGetValue(StableId,out Node? Leaf)){return false;}
+        if(Leaf.Bounds==Bounds){return true;}
+        if(!Leaf.Fat.Contains(Bounds)){return false;}
         Leaf.Bounds=Bounds;
         return true;
     }
@@ -81,13 +81,13 @@ public sealed class DeterministicAabbTree {
 
     private static (LogicalScalar Min,LogicalScalar Max) Loosen(LogicalScalar PreviousMin,LogicalScalar Minimum,LogicalScalar Maximum){
         // 桁あふれする大きさの箱には、余裕を足さない。
-        if(!LogicalScalar.TrySubtract(Maximum,Minimum,out var Extent)){ return (Minimum,Maximum); }
+        if(!LogicalScalar.TrySubtract(Maximum,Minimum,out var Extent)){return (Minimum,Maximum);}
         var Margin=Extent/8;
         var Low=LogicalScalar.TrySubtract(Minimum,Margin,out var Lower)?Lower:LogicalScalar.MinValue;
         var High=LogicalScalar.TryAdd(Maximum,Margin,out var Upper)?Upper:LogicalScalar.MaxValue;
         if(LogicalScalar.TrySubtract(Minimum,PreviousMin,out var Moved)&&LogicalScalar.TryMultiply(Moved,4,out var Ahead)){
             if(LogicalScalar.TryMultiply(Extent,4,out var Limit)){
-                if(Ahead>Limit){ Ahead=Limit; }else if(Ahead<-Limit){ Ahead=-Limit; }
+                if(Ahead>Limit){Ahead=Limit;}else if(Ahead<-Limit){Ahead=-Limit;}
             }
             if(Ahead>LogicalScalar.Zero){
                 High=LogicalScalar.TryAdd(High,Ahead,out var Far)?Far:LogicalScalar.MaxValue;
@@ -99,7 +99,7 @@ public sealed class DeterministicAabbTree {
     }
 
     public bool Remove(ulong StableId){
-        if(!this.Leaves.Remove(StableId,out Node? Leaf)){ return false; }
+        if(!this.Leaves.Remove(StableId,out Node? Leaf)){return false;}
         this.RemoveLeaf(Leaf);
         return true;
     }
@@ -114,22 +114,22 @@ public sealed class DeterministicAabbTree {
 
     public int CollectDebugNodes(List<PhysicsDebugTreeNode>Results,int MaximumCount){
         ArgumentNullException.ThrowIfNull(Results);
-        if(MaximumCount<0){ throw new ArgumentOutOfRangeException(nameof(MaximumCount)); }
+        if(MaximumCount<0){throw new ArgumentOutOfRangeException(nameof(MaximumCount));}
         int Start=Results.Count;
-        if(this.Root is null||MaximumCount==0){ return 0; }
+        if(this.Root is null||MaximumCount==0){return 0;}
         this.DebugStack.Clear();
         this.DebugStack.Push((this.Root,0));
         while(this.DebugStack.Count>0&&Results.Count-Start<MaximumCount){
             (Node Node,int Depth)=this.DebugStack.Pop();
             Results.Add(new PhysicsDebugTreeNode(Node.Bounds,Depth,Node.IsLeaf,Node.StableId));
-            if(Node.IsLeaf){ continue; }
+            if(Node.IsLeaf){continue;}
             Node Left=Node.Left!;
             Node Right=Node.Right!;
             if(Left.MinimumStableId<=Right.MinimumStableId){
                 this.DebugStack.Push((Right,checked(Depth+1)));
                 this.DebugStack.Push((Left,checked(Depth+1)));
             }
-            else {
+            else{
                 this.DebugStack.Push((Left,checked(Depth+1)));
                 this.DebugStack.Push((Right,checked(Depth+1)));
             }
@@ -142,12 +142,12 @@ public sealed class DeterministicAabbTree {
 
     public int Query(in PhysicsAabb Bounds,List<ulong> Results,QueryScratch Scratch){
         int Start=Results.Count;
-        if(this.Root is null){ return 0; }
+        if(this.Root is null){return 0;}
         var Pending=Scratch.Begin();
         Pending.Push(this.Root);
         while(Pending.Count>0){
             Node Node=Pending.Pop();
-            if(!Node.Bounds.Intersects(Bounds)){ continue; }
+            if(!Node.Bounds.Intersects(Bounds)){continue;}
             if(Node.IsLeaf){
                 Results.Add(Node.StableId);
                 continue;
@@ -158,19 +158,19 @@ public sealed class DeterministicAabbTree {
                 Pending.Push(Right);
                 Pending.Push(Left);
             }
-            else {
+            else{
                 Pending.Push(Left);
                 Pending.Push(Right);
             }
         }
         int Count=Results.Count-Start;
-        if(Count>1){ SortResults(Results,Start,Count); }
+        if(Count>1){SortResults(Results,Start,Count);}
         return Count;
     }
 
     private static void SortResults(List<ulong>Results,int Start,int Count){
         Span<ulong>Values=System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Results).Slice(Start,Count);
-        for(int Root=Count/2-1;Root>=0;Root--){ SiftDown(Values,Root,Count); }
+        for(int Root=Count/2-1;Root>=0;Root--){SiftDown(Values,Root,Count);}
         for(int End=Count-1;End>0;End--){
             (Values[0],Values[End])=(Values[End],Values[0]);
             SiftDown(Values,0,End);
@@ -180,9 +180,9 @@ public sealed class DeterministicAabbTree {
     private static void SiftDown(Span<ulong>Values,int Root,int Count){
         while(true){
             int Child=checked(Root*2+1);
-            if(Child>=Count){ return; }
-            if(Child+1<Count&&Values[Child]<Values[Child+1]){ Child++; }
-            if(Values[Root]>=Values[Child]){ return; }
+            if(Child>=Count){return;}
+            if(Child+1<Count&&Values[Child]<Values[Child+1]){Child++;}
+            if(Values[Root]>=Values[Child]){return;}
             (Values[Root],Values[Child])=(Values[Child],Values[Root]);
             Root=Child;
         }
@@ -208,7 +208,7 @@ public sealed class DeterministicAabbTree {
             else if(RightCost<LeftCost){
                 Sibling=Right;
             }
-            else {
+            else{
                 Sibling=Left.MinimumStableId<=Right.MinimumStableId?Left:Right;
             }
         }
@@ -245,9 +245,9 @@ public sealed class DeterministicAabbTree {
     private void ReplaceSubtree(Node Original,Node Replacement){
         Node? Parent=Original.Parent;
         Replacement.Parent=Parent;
-        if(Parent is null){ this.Root=Replacement; }
-        else if(ReferenceEquals(Parent.Left,Original)){ Parent.Left=Replacement; }
-        else { Parent.Right=Replacement; }
+        if(Parent is null){this.Root=Replacement;}
+        else if(ReferenceEquals(Parent.Left,Original)){Parent.Left=Replacement;}
+        else{Parent.Right=Replacement;}
     }
 
     private void RefitAndBalance(Node? Current){
@@ -256,14 +256,14 @@ public sealed class DeterministicAabbTree {
             Node Right=Current.Right!;
             // 内側の枝が高い場合は二重回転する。同じ高さなら一重回転で決定する。
             if(Left.Height>Right.Height+1){
-                if(Left.Right!.Height>Left.Left!.Height){ this.Rotate(Left,PromoteRight:true); }
+                if(Left.Right!.Height>Left.Left!.Height){this.Rotate(Left,PromoteRight:true);}
                 Current=this.Rotate(Current,PromoteRight:false);
             }
             else if(Right.Height>Left.Height+1){
-                if(Right.Left!.Height>Right.Right!.Height){ this.Rotate(Right,PromoteRight:false); }
+                if(Right.Left!.Height>Right.Right!.Height){this.Rotate(Right,PromoteRight:false);}
                 Current=this.Rotate(Current,PromoteRight:true);
             }
-            else { RefitBranch(Current); }
+            else{RefitBranch(Current);}
             Current=Current.Parent;
         }
     }
@@ -276,7 +276,7 @@ public sealed class DeterministicAabbTree {
             Branch.Right=Inner;
             Promoted.Left=Branch;
         }
-        else {
+        else{
             Branch.Left=Inner;
             Promoted.Right=Branch;
         }
@@ -309,7 +309,7 @@ public sealed class DeterministicAabbTree {
             &&LogicalScalar.TryMultiply(U,F,out var UF)
             &&LogicalScalar.TryAdd(RU,RF,out var Sum)
             &&LogicalScalar.TryAdd(Sum,UF,out Sum)
-            &&LogicalScalar.TryMultiply(2,Sum,out var Area)){ return Area; }
+            &&LogicalScalar.TryMultiply(2,Sum,out var Area)){return Area;}
         // 面積は挿入先を選ぶための指標。検索に使う境界は Combine が座標ごとに保持する。
         return LogicalScalar.MaxValue;
     }

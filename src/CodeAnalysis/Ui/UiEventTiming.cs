@@ -6,13 +6,13 @@ namespace AIGameEngine.CodeAnalysis;
 /// 固定ティックは 1 フレームに 0 回のことがあり、ゲームを止めた画面では必ずそうなるので、固定ティックでは受けられない。
 /// 受けた System が続けて送る知らせも、同じ理由で FrameInput の中で受ける。
 /// </summary>
-internal static class UiEventTiming {
+internal static class UiEventTiming{
     private const int FrameInput=0;
     private static readonly string[]TickPhases=["","FixedSimulation","PhysicsSimulation","PostPhysics"];
     private static bool IsTick(int Phase)=>Phase>FrameInput&&Phase<TickPhases.Length;
 
     internal static ImmutableArray<GameSystemResult>Apply(ImmutableArray<GameSystemResult>Systems,UiBindingModel Model,List<Diagnostic>Diagnostics){
-        if(Model.Events.IsEmpty){ return Systems; }
+        if(Model.Events.IsEmpty){return Systems;}
         var Pressed=new HashSet<string>(Model.Events.Select(static Event=>Event.Type),StringComparer.Ordinal);
         var Work=new Timing(Systems,Pressed);
         var Result=ImmutableArray.CreateBuilder<GameSystemResult>(Systems.Length);
@@ -23,7 +23,7 @@ internal static class UiEventTiming {
                 Result.Add(System);
                 continue;
             }
-            if((Work.WrongSender(Index)??Work.WrongReceiver(Index,Mine)) is { }Wrong){
+            if((Work.WrongSender(Index)??Work.WrongReceiver(Index,Mine)) is {}Wrong){
                 Diagnostics.Add(Wrong);
                 Result.Add(System.WithDiagnostics([Wrong]));
                 continue;
@@ -39,7 +39,7 @@ internal static class UiEventTiming {
         }
         var Received=new HashSet<string>(Systems.SelectMany(ReadBy),StringComparer.Ordinal);
         foreach(var Event in Model.Events){
-            if(!Received.Contains(Event.Type)){ Diagnostics.Add(Diagnostic.Create(UiBindingDiagnostics.NeverReceived,Event.Written,Event.Name)); }
+            if(!Received.Contains(Event.Type)){Diagnostics.Add(Diagnostic.Create(UiBindingDiagnostics.NeverReceived,Event.Written,Event.Name));}
         }
         return Result.ToImmutable();
     }
@@ -49,7 +49,7 @@ internal static class UiEventTiming {
     private static string NameOf(string Type)=>Type.Substring(Type.LastIndexOfAny(['.',':'])+1);
 
     /// <summary>動かした後の時期と、画面から始まる知らせの全部。</summary>
-    private sealed class Timing {
+    private sealed class Timing{
         private readonly ImmutableArray<GameSystemResult>Systems;
         private readonly HashSet<string>Pressed;
         private readonly int[]Phases;
@@ -64,9 +64,9 @@ internal static class UiEventTiming {
                 IsChanged=false;
                 for(var Index=0;Index<Systems.Length;Index++){
                     var System=Systems[Index];
-                    if(!IsJudged(System)||this.Fed(System).Length==0){ continue; }
-                    if(!System.PhaseIsExplicit){ this.Phases[Index]=FrameInput; }
-                    if(this.Phases[Index]!=FrameInput){ continue; }
+                    if(!IsJudged(System)||this.Fed(System).Length==0){continue;}
+                    if(!System.PhaseIsExplicit){this.Phases[Index]=FrameInput;}
+                    if(this.Phases[Index]!=FrameInput){continue;}
                     // 前から FrameInput で動く System では、画面の知らせを受けない処理が送る物は、画面と関係が無い。移した System では、どの処理も送る時期が変わる。
                     var IsMoved=System.Phase!=FrameInput;
                     foreach(var Event in System.Methods.Where(Method=>IsMoved||Method.EventReads.Any(Read=>this.All.Contains(Read.EventTypeFullyQualifiedName))).SelectMany(static Method=>Method.EventWrites)){
@@ -78,14 +78,14 @@ internal static class UiEventTiming {
         /// <summary>この System が受ける、画面から始まる知らせ。</summary>
         internal string[]Fed(GameSystemResult System)=>[.. ReadBy(System).Where(this.All.Contains)];
         private string Named(string Event){
-            if(this.Pressed.Contains(Event)){ return "画面の知らせ "+NameOf(Event); }
+            if(this.Pressed.Contains(Event)){return "画面の知らせ "+NameOf(Event);}
             return "画面の知らせに続く "+NameOf(Event);
         }
         internal Diagnostic?WrongSender(int Index){
             var System=this.Systems[Index];
-            if(!IsTick(this.Phases[Index])||WrittenBy(System).FirstOrDefault(Written=>this.All.Contains(Written)&&this.HasFreeReceiver(Written)) is not { }Event){ return null; }
+            if(!IsTick(this.Phases[Index])||WrittenBy(System).FirstOrDefault(Written=>this.All.Contains(Written)&&this.HasFreeReceiver(Written)) is not {}Event){return null;}
             var Other="画面";
-            if(!this.Pressed.Contains(Event)){ Other="画面の知らせを受けた System "; }
+            if(!this.Pressed.Contains(Event)){Other="画面の知らせを受けた System ";}
             return Diagnostic.Create(UiBindingDiagnostics.MissedInTicks,System.DeclarationLocation,
                 $"{System.ClassName} は {TickPhases[this.Phases[Index]]} で {NameOf(Event)} を送るが、同じイベントを{Other}も FrameInput で送る。受ける時期が決まらない。イベントを 2 つに分け、受けた所で同じ処理を呼ぶ。");
         }
@@ -93,15 +93,15 @@ internal static class UiEventTiming {
         private bool HasFreeReceiver(string Event)=>this.Systems.Any(System=>IsJudged(System)&&!System.PhaseIsExplicit&&ReadBy(System).Contains(Event));
         internal Diagnostic?WrongReceiver(int Index,string[]Mine){
             var System=this.Systems[Index];
-            if(Mine.Length==0){ return null; }
+            if(Mine.Length==0){return null;}
             if(System.PhaseIsExplicit){
-                if(!IsTick(System.Phase)){ return null; }
+                if(!IsTick(System.Phase)){return null;}
                 return Diagnostic.Create(UiBindingDiagnostics.MissedInTicks,System.DeclarationLocation,
                     $"{System.ClassName} は{this.Named(Mine[0])} を {TickPhases[System.Phase]} で受ける。ティックが進まないフレームや、ゲームを止めた画面では届かない。[SystemPhase(SystemPhase.FrameInput)] にするか、時期を書かない。");
             }
             foreach(var Other in ReadBy(System).Except(Mine)){
                 for(var Sender=0;Sender<this.Systems.Length;Sender++){
-                    if(!IsTick(this.Phases[Sender])||!WrittenBy(this.Systems[Sender]).Contains(Other)){ continue; }
+                    if(!IsTick(this.Phases[Sender])||!WrittenBy(this.Systems[Sender]).Contains(Other)){continue;}
                     return Diagnostic.Create(UiBindingDiagnostics.MissedInTicks,System.DeclarationLocation,
                         $"{System.ClassName} は、{this.Named(Mine[0])} と、{TickPhases[this.Phases[Sender]]} の {this.Systems[Sender].ClassName} が送る {NameOf(Other)} の両方を受ける。受ける時期が 1 つに決まらない。別の System に分ける。");
                 }

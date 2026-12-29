@@ -4,7 +4,7 @@ using AIGameEngine.Contracts;
 namespace AIGameEngine.Entities;
 
 [EditorBrowsable(EditorBrowsableState.Never)]
-public struct EntityLocation(Entity Entity,int ArchetypeId,int Index) {
+public struct EntityLocation(Entity Entity,int ArchetypeId,int Index){
     public Entity Entity=Entity;
     public int ArchetypeId=ArchetypeId;
     public int Index=Index;
@@ -15,7 +15,7 @@ public struct EntityLocation(Entity Entity,int ArchetypeId,int Index) {
     public bool Reserved;
 }
 
-public sealed partial class World {
+public sealed partial class World{
     public const int NoneArchetypeId=-1;
     private static Func<IWorldBackend>?DefaultBackendFactory;
     private IWorldBackend?BackendStorage;
@@ -37,7 +37,7 @@ public sealed partial class World {
     private Dictionary<Entity,Entity>?RestoredEntities;
     private Dictionary<SceneInstance,SceneInstance>?RestoredScenes;
 
-    public EntityCommandBuffer Commands { get; }=new();
+    public EntityCommandBuffer Commands{get;}=new();
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void RegisterDefaultBackendFactory(Func<IWorldBackend>Factory){
@@ -46,15 +46,15 @@ public sealed partial class World {
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public TBackend GetOrCreateBackend<TBackend>(Func<TBackend>Factory) where TBackend:class,IWorldBackend{
-        if(this.BackendStorage is TBackend Existing){ return Existing; }
+        if(this.BackendStorage is TBackend Existing){return Existing;}
         var Created=Factory();
         this.BackendStorage=Created;
         return Created;
     }
 
     private IWorldBackend RequireBackend(){
-        if(this.BackendStorage is { }Existing){ return Existing; }
-        if(DefaultBackendFactory is { }Factory){
+        if(this.BackendStorage is {}Existing){return Existing;}
+        if(DefaultBackendFactory is {}Factory){
             var Created=Factory();
             this.BackendStorage=Created;
             return Created;
@@ -102,7 +102,7 @@ public sealed partial class World {
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool IsReserved(Entity Entity){
-        if((uint)Entity.Index>=(uint)this.EntityArchetypeIndices.Count||Entity.Generation==0){ return false; }
+        if((uint)Entity.Index>=(uint)this.EntityArchetypeIndices.Count||Entity.Generation==0){return false;}
         ref var Row=ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index);
         return Row.Reserved&&Row.Entity==Entity;
     }
@@ -111,7 +111,7 @@ public sealed partial class World {
     public WorldStatistics GetStatistics()=>new(this.AliveEntityCount,this.EntityArchetypeIndices.Count,this.Commands.Destroys,this.Commands.SceneUnloads,this.Commands.CellUnloads);
 
     /// <summary>シミュレーションの測定。入れると、生成されたループが時間と要約値を記録する。通常は null。</summary>
-    public SimulationMeasurement?Measurement { get;set; }
+    public SimulationMeasurement?Measurement{get;set;}
 
     /// <summary>
     /// 後続の生成済み変更クエリで使うため、完了したコンポーネント書き込み境界を記録する。
@@ -131,7 +131,7 @@ public sealed partial class World {
     [EditorBrowsable(EditorBrowsableState.Never)]
     public ChangeVersion AdvanceChangeVersion(){
         this.CurrentChangeVersion=unchecked(this.CurrentChangeVersion+1);
-        if(this.CurrentChangeVersion==0){ this.CurrentChangeVersion=1; }
+        if(this.CurrentChangeVersion==0){this.CurrentChangeVersion=1;}
         return new ChangeVersion(this.CurrentChangeVersion);
     }
 
@@ -148,12 +148,12 @@ public sealed partial class World {
             Hasher.Add(Row.SceneSlot);
             Hasher.Add(Row.Reserved);
             Hasher.Add(Row.Cell.IsValid);
-            if(Row.Cell.IsValid){ Hasher.Add(Row.Cell.ToString()); }
+            if(Row.Cell.IsValid){Hasher.Add(Row.Cell.ToString());}
             Hasher.Add(Row.Persistent.IsValid);
-            if(Row.Persistent.IsValid){ Hasher.Add(Row.Persistent.ToString()); }
+            if(Row.Persistent.IsValid){Hasher.Add(Row.Persistent.ToString());}
         }
         Hasher.Add(this.FreeEntityIndices.Count);
-        for(var Index=0;Index<this.FreeEntityIndices.Count;Index++){ Hasher.Add(this.FreeEntityIndices.GetRefUnchecked(Index)); }
+        for(var Index=0;Index<this.FreeEntityIndices.Count;Index++){Hasher.Add(this.FreeEntityIndices.GetRefUnchecked(Index));}
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -186,17 +186,17 @@ public sealed partial class World {
         if(this.FreeEntityIndices.TryRemoveLast(out var SlotIndex)){
             ref var Row=ref this.EntityArchetypeIndices.GetRefUnchecked(SlotIndex);
             Entity=Row.Entity;
-            Row=new EntityLocation(Entity,NoneArchetypeId,-1){ Reserved=true };
+            Row=new EntityLocation(Entity,NoneArchetypeId,-1){Reserved=true};
         }else{
             Entity=new Entity(this.EntityArchetypeIndices.Count,1);
-            this.EntityArchetypeIndices.Add(new EntityLocation(Entity,NoneArchetypeId,-1){ Reserved=true });
+            this.EntityArchetypeIndices.Add(new EntityLocation(Entity,NoneArchetypeId,-1){Reserved=true});
         }
         return Entity;
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool ActivateReservedEntity(Entity Entity,int ArchetypeId,int ArchetypeIndex){
-        if(!this.IsReserved(Entity)){ return false; }
+        if(!this.IsReserved(Entity)){return false;}
         ref var Row=ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index);
         Row.ArchetypeId=ArchetypeId;
         Row.Index=ArchetypeIndex;
@@ -213,19 +213,19 @@ public sealed partial class World {
         }
         var NextGeneration=Entity.Generation+1;
         // 読み直した保存の中で別の物を表す番号を、新しい物に渡さない。渡すと、その保存へ続けて書くときに相手を取り違える。
-        if(this.RestoredEntities is { }Restored){
+        if(this.RestoredEntities is {}Restored){
             while(NextGeneration!=0&&Restored.ContainsKey(new Entity(Entity.Index,NextGeneration))){
                 NextGeneration++;
             }
         }
         Row=new EntityLocation(new Entity(Entity.Index,NextGeneration),NoneArchetypeId,-1);
         this.AliveEntityCount--;
-        if(NextGeneration!=0){ this.FreeEntityIndices.Add(Entity.Index); }
+        if(NextGeneration!=0){this.FreeEntityIndices.Add(Entity.Index);}
     }
 
     /// <summary>System実行中でも安全な破棄。実際の破棄はフレーム末尾に適用される。</summary>
     public bool DestroyDeferred(Entity Entity){
-        if(!this.IsAlive(Entity)){ return false; }
+        if(!this.IsAlive(Entity)){return false;}
         this.Commands.Destroy(Entity);
         return true;
     }

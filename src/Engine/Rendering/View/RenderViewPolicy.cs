@@ -1,9 +1,9 @@
 using System.Numerics;
 namespace AIGameEngine.Rendering.View;
 /// <summary>L5 投影方針。ビューの投影に対応する対数深度を選ぶ。</summary>
-public static class RenderViewPolicy {
+public static class RenderViewPolicy{
     public static RenderViewSource FromCameraSource(in RenderCamera Camera,float AspectRatioOverride=0f)=>
-        SourceOf(Camera,AspectRatioOverride) with{ PixelLook=new(Camera.PixelWidth,Camera.PixelHeight,Camera.PixelColorLevels) };
+        SourceOf(Camera,AspectRatioOverride) with{PixelLook=new(Camera.PixelWidth,Camera.PixelHeight,Camera.PixelColorLevels)};
     private static RenderViewSource SourceOf(in RenderCamera Camera,float AspectRatioOverride){
         if(Camera.Orthographic){
             return RenderViewSource.Orthographic(Camera.GetView(),Camera.GetEyePosition(),Camera.OrthographicSize,Camera.NearZ,Camera.FarZ,Camera.ExposureEv100,AspectRatioOverride);

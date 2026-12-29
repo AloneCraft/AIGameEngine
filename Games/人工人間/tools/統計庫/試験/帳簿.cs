@@ -1,13 +1,13 @@
 namespace 統計庫;
 
-public class 帳簿の試験 {
+public class 帳簿の試験{
     [Fact]public void 確かめる(){
         {
             //Git にある帳簿に、直す所はない
             Assert.Empty(new 帳簿(作り物.帳簿の所).確かめる(null));
         }
         using 仮の所 所=new();
-        foreach(var 元 in Directory.GetFiles(作り物.帳簿の所)){ File.Copy(元,Path.Combine(所.根,Path.GetFileName(元))); }
+        foreach(var 元 in Directory.GetFiles(作り物.帳簿の所)){File.Copy(元,Path.Combine(所.根,Path.GetFileName(元)));}
         {
             //取らないと決めた表を書き足すと、見つける
             File.AppendAllText(Path.Combine(所.根,"資料.csv"),"国勢調査2025_作り物,国勢調査,題,1,000000000000,0,2025-10-01,2025-10-01,2026-11-30,確かめた,作り物,2026-11-30,市区町村,横,人口,人,数えた値,不詳を含む\n");

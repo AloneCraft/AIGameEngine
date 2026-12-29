@@ -16,5 +16,5 @@ namespace AIGameEngine.Authoring;
 /// </para>
 /// </summary>
 [AttributeUsage(AttributeTargets.Class,AllowMultiple=false,Inherited=false)]
-public sealed class SceneAssetsAttribute:Attribute {
+public sealed class SceneAssetsAttribute:Attribute{
 }

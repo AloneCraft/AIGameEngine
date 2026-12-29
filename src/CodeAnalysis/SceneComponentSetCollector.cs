@@ -10,11 +10,11 @@ namespace AIGameEngine.CodeAnalysis;
 /// 集合デデュープによって同じArchetypeへ自動的に収まる。
 /// </para>
 /// </summary>
-internal static class SceneComponentSetCollector {
+internal static class SceneComponentSetCollector{
     internal static List<IReadOnlyList<string>>Collect(SceneEmitModel Scene,SceneRuntimeComponentMap RuntimeComponents){
         List<IReadOnlyList<string>>Sets=[];
 
-        if(!Scene.CanEmit||Scene.Root is not { } Root){
+        if(!Scene.CanEmit||Scene.Root is not {} Root){
             return Sets;
         }
 

@@ -13,7 +13,7 @@ namespace AIGameEngine.Import.Fbx;
 ///（<c>AIGameEngine.Import.Gltf.GltfImporter.Import(string)</c>と同範囲）。したがって変換が必要なのはメッシュローカルの位置／法線と三角形の巻き順だけで、
 /// <c>GltfAxisConversion.ConvertWorldTransform</c>のような回転行列の共役変換は不要。
 /// </summary>
-internal static class FbxAxisConversion {
+internal static class FbxAxisConversion{
     /// <summary>AssimpNet空間の点または方向を1つ、エンジン空間へ変換する。固定された2つの規約の間ではZの符号反転だけでよい。</summary>
     public static Vector3 ConvertVector(Vector3 AssimpSpaceValue){
         RufVector Ruf=Spatial<FbxCoordinateConvention>.FromXyz((XyzVector)AssimpSpaceValue);

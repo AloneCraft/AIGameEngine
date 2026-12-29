@@ -1,7 +1,7 @@
 namespace 人工人間;
 
 /// <summary>1 件でもあれば、作り方の間違いである物。</summary>
-internal static class あり得ない物 {
+internal static class あり得ない物{
     internal const int 夫の最低=18,妻の最低=16;
     internal const int 母の差の最低=14,母の差の最高=55,父の差の最低=15,父の差の最高=80;
 
@@ -27,7 +27,7 @@ internal static class あり得ない物 {
     internal static SortedDictionary<string,int>数える(人口 人口,int 町の数){
         SortedDictionary<string,int>結果=new(StringComparer.Ordinal);
         void 記す(bool おかしい,string 名){
-            if(おかしい){ 結果[名]=結果.GetValueOrDefault(名)+1; }
+            if(おかしい){結果[名]=結果.GetValueOrDefault(名)+1;}
         }
         var 次=0;
         for(var 番号=0;番号<人口.世帯.Length;番号++){
@@ -37,7 +37,7 @@ internal static class あり得ない物 {
             次=世帯.始め+世帯.人数;
             var 主=0;
             foreach(ref readonly var 人 in 人口.家族(番号)){
-                if(人.世帯主){ 主++; }
+                if(人.世帯主){主++;}
                 記す(人.世帯!=番号,"人が別の世帯を指している");
             }
             記す(!世帯.施設&&主!=1,"世帯主が 1 人でない");

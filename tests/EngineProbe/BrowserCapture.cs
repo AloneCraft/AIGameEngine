@@ -115,7 +115,7 @@ internal static class BrowserCapture{
         using var Client=new HttpClient();
         while(true){
             var Pages=JsonNode.Parse(await Client.GetStringAsync($"http://127.0.0.1:{Lines[0]}/json/list",Token))!.AsArray();
-            if(Pages.FirstOrDefault(Page=>(string?)Page!["type"]=="page") is { } Found){
+            if(Pages.FirstOrDefault(Page=>(string?)Page!["type"]=="page") is {} Found){
                 return await DevTools.Open((string)Found["webSocketDebuggerUrl"]!,Token);
             }
             await Task.Delay(200,Token);
@@ -150,7 +150,7 @@ internal static class BrowserCapture{
                     this.Errors.Add(Reply["params"]!.ToJsonString());
                 }
                 if((int?)Reply["id"]!=Id){continue;}
-                if(Reply["error"] is { } Error){throw new InvalidOperationException(Method+": "+Error.ToJsonString());}
+                if(Reply["error"] is {} Error){throw new InvalidOperationException(Method+": "+Error.ToJsonString());}
                 return Reply["result"]!;
             }
         }

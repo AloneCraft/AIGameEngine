@@ -3,7 +3,7 @@ using AIGameEngine.Execution;
 
 namespace AIGameEngine.Entities.Tests;
 
-internal static class RowSchedulerExtensions {
+internal static class RowSchedulerExtensions{
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RowLoop,RowBatch>Batches=new();
 
     /// <summary>ループ 1 つだけの組を動かす。</summary>
@@ -19,7 +19,7 @@ internal static class RowSchedulerExtensions {
 public sealed class WorkerThreadCollection:ICollectionFixture<ReturnedThreads>;
 
 /// <summary>ほかの試験が作った物理の世界は、捨てられるまで作業スレッドを借りている。本数を数える前に返させる。</summary>
-public sealed class ReturnedThreads {
+public sealed class ReturnedThreads{
     public ReturnedThreads(){
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -27,18 +27,18 @@ public sealed class ReturnedThreads {
 }
 
 [Collection(nameof(RowSchedulerSpec))]
-public sealed class RowSchedulerSpec {
+public sealed class RowSchedulerSpec{
     [Fact,Trait("Category","Unit")]
     public void Run(){
         {
             //行の数と分け方によらず、すべての行をちょうど 1 回だけ処理する
-            foreach(var Workers in new[] { 1,2,3,8 }){
-                foreach(var JobRows in new[] { 0,64,512 }){
-                    foreach(var Scrambled in new[] { false,true }){
+            foreach(var Workers in new[]{1,2,3,8}){
+                foreach(var JobRows in new[]{0,64,512}){
+                    foreach(var Scrambled in new[]{false,true}){
                         using RowScheduler Scheduler=new(Workers,new RowSchedulerOverride(JobRows,Scrambled));
-                        foreach(var Rows in new[] { 0,1,63,64,65,511,512,513,4096,4097 }){
+                        foreach(var Rows in new[]{0,1,63,64,65,511,512,513,4096,4097}){
                             CountingLoop Loop=new(Rows);
-                            for(var Repeat=0;Repeat<3;Repeat++){ Scheduler.Run(Loop,Rows); }
+                            for(var Repeat=0;Repeat<3;Repeat++){Scheduler.Run(Loop,Rows);}
                             Assert.All(Loop.Counts,static Count=>Assert.Equal(3,Count));
                             Assert.False(Loop.Misaligned);
                         }
@@ -50,13 +50,13 @@ public sealed class RowSchedulerSpec {
             //1 スレッドの設定では、ほかのスレッドを使わず、作りもしない
             using RowScheduler Scheduler=new(1);
             CountingLoop Loop=new(10_000);
-            for(var Repeat=0;Repeat<100;Repeat++){ Scheduler.Run(Loop,10_000); }
+            for(var Repeat=0;Repeat<100;Repeat++){Scheduler.Run(Loop,10_000);}
             Assert.Equal([Environment.CurrentManagedThreadId],Loop.Threads.Keys);
             Assert.Equal(0,WorkerPool.ThreadCount);
         }
         {
             //例外は、1 本なら最初に起きるものを投げる。その後も使える
-            foreach(var Workers in new[] { 1,2,8 }){
+            foreach(var Workers in new[]{1,2,8}){
                 using RowScheduler Scheduler=new(Workers,new RowSchedulerOverride(64));
                 for(var Repeat=0;Repeat<200;Repeat++){
                     FailingLoop Failing=new();
@@ -80,10 +80,10 @@ public sealed class RowSchedulerSpec {
         }
         {
             //2 つの World が同時に使っても、どちらも正しく終わる
-            Parallel.For(0,4,new ParallelOptions{ MaxDegreeOfParallelism=4 },static _=>{
+            Parallel.For(0,4,new ParallelOptions{MaxDegreeOfParallelism=4},static _=>{
                 using RowScheduler Scheduler=new(4,new RowSchedulerOverride(64));
                 CountingLoop Loop=new(5000);
-                for(var Repeat=0;Repeat<200;Repeat++){ Scheduler.Run(Loop,5000); }
+                for(var Repeat=0;Repeat<200;Repeat++){Scheduler.Run(Loop,5000);}
                 Assert.All(Loop.Counts,static Count=>Assert.Equal(200,Count));
             });
         }
@@ -101,13 +101,13 @@ public sealed class RowSchedulerSpec {
             //慣れた後は、どのスレッドもメモリを確保しない
             using RowScheduler Scheduler=new(4,new RowSchedulerOverride(64));
             AllocationLoop Loop=new(4);
-            for(var Repeat=0;Repeat<200;Repeat++){ Scheduler.Run(Loop,4096); }
+            for(var Repeat=0;Repeat<200;Repeat++){Scheduler.Run(Loop,4096);}
             Array.Clear(Loop.First);
             Array.Clear(Loop.Last);
             var Before=GC.GetAllocatedBytesForCurrentThread();
-            for(var Repeat=0;Repeat<200;Repeat++){ Scheduler.Run(Loop,4096); }
+            for(var Repeat=0;Repeat<200;Repeat++){Scheduler.Run(Loop,4096);}
             Assert.Equal(0,GC.GetAllocatedBytesForCurrentThread()-Before);
-            for(var Worker=0;Worker<4;Worker++){ Assert.Equal(Loop.First[Worker],Loop.Last[Worker]); }
+            for(var Worker=0;Worker<4;Worker++){Assert.Equal(Loop.First[Worker],Loop.Last[Worker]);}
         }
     }
 
@@ -146,15 +146,15 @@ public sealed class RowSchedulerSpec {
     public void RunManyLoops(){
         {
             //長さの違うループを混ぜても、それぞれの行をちょうど 1 回だけ処理する
-            foreach(var Workers in new[] { 1,2,8 }){
-                foreach(var JobRows in new[] { 0,64,512 }){
-                    foreach(var Scrambled in new[] { false,true }){
+            foreach(var Workers in new[]{1,2,8}){
+                foreach(var JobRows in new[]{0,64,512}){
+                    foreach(var Scrambled in new[]{false,true}){
                         using RowScheduler Scheduler=new(Workers,new RowSchedulerOverride(JobRows,Scrambled));
-                        CountingLoop[]Loops=[..new[] { 1,64,65,0,4097,300,2,513 }.Select(static Rows=>new CountingLoop(Rows))];
+                        CountingLoop[]Loops=[..new[]{1,64,65,0,4097,300,2,513}.Select(static Rows=>new CountingLoop(Rows))];
                         RowBatch Batch=new();
                         for(var Repeat=0;Repeat<50;Repeat++){
                             Batch.Begin();
-                            foreach(var Loop in Loops){ Batch.Add(Loop,Loop.Counts.Length); }
+                            foreach(var Loop in Loops){Batch.Add(Loop,Loop.Counts.Length);}
                             Scheduler.Run(Batch);
                         }
                         Assert.All(Loops,static Loop=>{
@@ -167,7 +167,7 @@ public sealed class RowSchedulerSpec {
         }
         {
             //例外は、先に加えたループのものを優先する
-            foreach(var Workers in new[] { 1,2,8 }){
+            foreach(var Workers in new[]{1,2,8}){
                 using RowScheduler Scheduler=new(Workers,new RowSchedulerOverride(64));
                 for(var Repeat=0;Repeat<200;Repeat++){
                     RowBatch Batch=new();
@@ -180,53 +180,53 @@ public sealed class RowSchedulerSpec {
         }
     }
 
-    private sealed class CountingLoop(int Rows):RowLoop {
+    private sealed class CountingLoop(int Rows):RowLoop{
         internal readonly int[]Counts=new int[Rows];
         internal readonly System.Collections.Concurrent.ConcurrentDictionary<int,bool>Threads=new();
         internal volatile bool Misaligned;
 
         public override void Execute(int Worker,int Job,int Start,int End){
             this.Threads.TryAdd(Environment.CurrentManagedThreadId,true);
-            if(Start%UnitRows!=0||End%UnitRows!=0&&End!=this.Counts.Length){ this.Misaligned=true; }
-            for(var Index=End-1;Index>=Start;Index--){ Interlocked.Increment(ref this.Counts[Index]); }
+            if(Start%UnitRows!=0||End%UnitRows!=0&&End!=this.Counts.Length){this.Misaligned=true;}
+            for(var Index=End-1;Index>=Start;Index--){Interlocked.Increment(ref this.Counts[Index]);}
         }
     }
 
     /// <summary>1 本なら 4000 行目が最初に失敗する。それより後の行は、時間のかかる 4000 行目より先に失敗しやすい。</summary>
-    private sealed class FailingLoop:RowLoop {
+    private sealed class FailingLoop:RowLoop{
         public override void Execute(int Worker,int Job,int Start,int End){
             for(var Index=End-1;Index>=Start;Index--){
-                if(Index==4000){ Thread.SpinWait(2000); }
-                if(Index<=4000&&Index%4==0){ throw new InvalidOperationException(Index.ToString()); }
+                if(Index==4000){Thread.SpinWait(2000);}
+                if(Index<=4000&&Index%4==0){throw new InvalidOperationException(Index.ToString());}
             }
         }
     }
 
-    private sealed class NestedLoop(RowScheduler Inner,CountingLoop Loop):RowLoop {
+    private sealed class NestedLoop(RowScheduler Inner,CountingLoop Loop):RowLoop{
         private readonly Lock Gate=new();
 
         public override void Execute(int Worker,int Job,int Start,int End){
-            lock(this.Gate){ Inner.Run(Loop,Loop.Counts.Length); }
+            lock(this.Gate){Inner.Run(Loop,Loop.Counts.Length);}
         }
     }
 
-    private sealed class AllocationLoop(int Workers):RowLoop {
+    private sealed class AllocationLoop(int Workers):RowLoop{
         internal readonly long[]First=new long[Workers];
         internal readonly long[]Last=new long[Workers];
 
         public override void Execute(int Worker,int Job,int Start,int End){
             var Allocated=GC.GetAllocatedBytesForCurrentThread();
-            if(this.First[Worker]==0){ this.First[Worker]=Allocated; }
+            if(this.First[Worker]==0){this.First[Worker]=Allocated;}
             this.Last[Worker]=Allocated;
             Thread.SpinWait(50);
         }
     }
 }
 
-public sealed class BatchTimingSpec {
+public sealed class BatchTimingSpec{
     private static long Ticks(long Nanoseconds)=>Nanoseconds*System.Diagnostics.Stopwatch.Frequency/1_000_000_000;
 
-    private sealed class EmptyLoop:RowLoop {
+    private sealed class EmptyLoop:RowLoop{
         public override void Execute(int Worker,int Job,int Start,int End){}
     }
 
@@ -235,7 +235,7 @@ public sealed class BatchTimingSpec {
         RowBatch Batch=new();
         foreach(var (Rows,Row) in Loops){
             EmptyLoop Loop=new();
-            if(Row>0){ Loop.Timing.RecordSerial(1000,Ticks(Row*1000)); }
+            if(Row>0){Loop.Timing.RecordSerial(1000,Ticks(Row*1000));}
             Batch.Add(Loop,Rows);
         }
         return Batch;
@@ -283,13 +283,13 @@ public sealed class BatchTimingSpec {
             var Loops=Batch((1000,10));
             var Splits=0;
             for(var Tick=0;Tick<200;Tick++){
-                if(Timing.Choose(Loops,8)==1){ continue; }
+                if(Timing.Choose(Loops,8)==1){continue;}
                 Splits++;
                 Timing.RecordSplit(Ticks(10_000));
             }
             Assert.Equal(32,Splits);
             for(var Tick=0;Tick<400&&Splits==32;Tick++){
-                if(Timing.Choose(Loops,8)>1){ Splits++; }
+                if(Timing.Choose(Loops,8)>1){Splits++;}
             }
             Assert.Equal(33,Splits);
         }
@@ -298,7 +298,7 @@ public sealed class BatchTimingSpec {
     [Fact,Trait("Category","Unit")]
     public void JobRowsFor(){
         //必ず 64 の倍数で、64 以上 512 以下
-        foreach(var Row in new long[] { 0,1,1000,19_000,30_000,60_000,156_000,157_000,1_000_000,long.MaxValue }){
+        foreach(var Row in new long[]{0,1,1000,19_000,30_000,60_000,156_000,157_000,1_000_000,long.MaxValue}){
             var Rows=BatchTiming.JobRowsFor(Row,BatchTiming.JobNanoseconds);
             Assert.Equal(0,Rows%64);
             Assert.InRange(Rows,64,512);
@@ -309,7 +309,7 @@ public sealed class BatchTimingSpec {
     }
 }
 
-public sealed class WorkerThreadsSpec {
+public sealed class WorkerThreadsSpec{
     [Fact,Trait("Category","Unit")]
     public void Resolve(){
         {
@@ -326,21 +326,21 @@ public sealed class WorkerThreadsSpec {
         }
         {
             //読めない値は、起動時に理由を伝える
-            foreach(var Value in new[] { "0","-1","1.5","many","1025","1,000" }){
+            foreach(var Value in new[]{"0","-1","1.5","many","1025","1,000"}){
                 Assert.Contains(Value,Assert.Throws<InvalidOperationException>(()=>WorkerThreads.Resolve(Value,null,static ()=>6)).Message);
             }
         }
     }
 }
 
-public sealed class ProcessorCoresSpec {
+public sealed class ProcessorCoresSpec{
     [Fact,Trait("Category","Unit")]
     public void Count(){
         {
             //2 つの論理 CPU を持つコアが 8 個、1 つだけのコアが 12 個
             List<byte>Records=[];
-            for(var Core=0;Core<8;Core++){ Records.AddRange(Record((0,3UL<<(Core*2)))); }
-            for(var Core=0;Core<12;Core++){ Records.AddRange(Record((0,1UL<<(16+Core)))); }
+            for(var Core=0;Core<8;Core++){Records.AddRange(Record((0,3UL<<(Core*2))));}
+            for(var Core=0;Core<12;Core++){Records.AddRange(Record((0,1UL<<(16+Core))));}
             Assert.Equal(20,CountIn(Records,static _=>ulong.MaxValue));
             //使ってよい論理 CPU が 1 つでもあるコアだけを数える
             Assert.Equal(3,CountIn(Records,static _=>0b1_0000_0000_0000_0110UL));
@@ -350,7 +350,7 @@ public sealed class ProcessorCoresSpec {
             //64 個を超える PC は、論理 CPU が組に分かれる
             List<byte>Records=[];
             for(ushort Group=0;Group<2;Group++){
-                for(var Core=0;Core<48;Core++){ Records.AddRange(Record((Group,1UL<<Core))); }
+                for(var Core=0;Core<48;Core++){Records.AddRange(Record((Group,1UL<<Core)));}
             }
             Assert.Equal(96,CountIn(Records,static _=>ulong.MaxValue));
             Assert.Equal(48,CountIn(Records,static Group=>Group==1?ulong.MaxValue:0));

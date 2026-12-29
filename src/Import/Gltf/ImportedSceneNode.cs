@@ -8,23 +8,23 @@ namespace AIGameEngine.Import.Gltf;
 /// <see cref="Name"/> と <see cref="WorldTransform"/> を共有し、<see cref="MeshIndex"/> と
 /// <see cref="MaterialIndex"/> が異なる <see cref="ImportedSceneNode"/> を複数作る。各プリミティブは個別に描画するためである。
 /// </summary>
-public sealed class ImportedSceneNode {
-    public required string Name { get; init;}
+public sealed class ImportedSceneNode{
+    public required string Name{get;init;}
 
-    public required Matrix4x4 WorldTransform { get; init;}
+    public required Matrix4x4 WorldTransform{get;init;}
 
     /// <summary><see cref="ImportedScene.Meshes"/> 内のインデックス。ライトのみのノードでは null。</summary>
-    public int?MeshIndex { get; init;}
+    public int?MeshIndex{get;init;}
 
     /// <summary><see cref="ImportedScene.Materials"/> 内のインデックス。<see cref="MeshIndex"/> が null の場合に限り null。</summary>
-    public int?MaterialIndex { get; init;}
+    public int?MaterialIndex{get;init;}
 
     /// <summary><see cref="ImportedScene.Lights"/> 内のインデックス。メッシュノードでは null。</summary>
-    public int?LightIndex { get; init;}
+    public int?LightIndex{get;init;}
 
     /// <summary>
     /// スキニングメッシュノードの <see cref="ImportedScene.Skins"/> 内のインデックス。形状はスキンによって配置されるため、
     /// <see cref="WorldTransform"/> は適用しない（glTF 2.0 skinning）。
     /// </summary>
-    public int?SkinIndex { get; init;}
+    public int?SkinIndex{get;init;}
 }

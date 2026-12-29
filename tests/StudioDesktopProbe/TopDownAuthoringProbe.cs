@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 
-internal static class TopDownAuthoringProbe {
+internal static class TopDownAuthoringProbe{
     internal static void Run(WorkspaceOptions Options){
         const string Name="TopDown Review";
         const string LevelPath="Scenes/Lvl_TopDown.json";
@@ -37,7 +37,7 @@ internal static class TopDownAuthoringProbe {
         Review.Apply(Changes);
         var Updated=Workspace.Read(Name,CharacterPath);
         if(!Updated.Text.Contains("\"WalkSpeed\": 7",StringComparison.Ordinal)){throw new InvalidDataException("承認した速度を反映できませんでした。");}
-        try{ Review.Apply(Changes); }
+        try{Review.Apply(Changes);}
         catch(IOException)when(Workspace.Read(Name,CharacterPath)==Updated){
             Console.WriteLine("TopDown の床・Collider の保存、移動速度の変更レビュー、競合検出に成功しました。 "+Workspace.GameDirectory(Name));
             return;

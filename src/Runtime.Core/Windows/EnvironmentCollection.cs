@@ -7,33 +7,33 @@ namespace AIGameEngine.Runtime.Windows;
 /// シーンの環境コンポーネントをフレームごとに収集する（ADR-0069）。プレゼンテーションシステムは存在する値を記録し、
 /// EngineHostが描画直前に一度だけレンダラー設定へ変換する。コンポーネントがない場合、レンダラーは従来の経路を維持する。
 /// </summary>
-internal sealed class EnvironmentCollection {
+internal sealed class EnvironmentCollection{
     internal SkyAtmosphere?Atmosphere;
     internal DirectionalShadowRendering?DirectionalShadows;
     internal SkyLight?SkyLight;
     private readonly List<(PostProcessVolume Value,float Weight)>PostProcessVolumes=[];
     /// <summary>後処理の範囲を足す。<see cref="PostProcessVolume.Priority"/> の小さい順、同じなら足した順に効かせる。</summary>
     internal void AddPostProcess(in PostProcessVolume Value,float Weight){
-        if(!(Weight>0f)){ return; }
+        if(!(Weight>0f)){return;}
         var Index=this.PostProcessVolumes.Count;
-        while(Index>0&&this.PostProcessVolumes[Index-1].Value.Priority>Value.Priority){ Index--; }
+        while(Index>0&&this.PostProcessVolumes[Index-1].Value.Priority>Value.Priority){Index--;}
         this.PostProcessVolumes.Insert(Index,(Value,Weight));
     }
     /// <summary>画面全体に掛ける材質と、効きの強さ。掛ける順。</summary>
     internal IEnumerable<(string Material,float Weight)>ScreenMaterials{
         get{
             foreach(var (Value,Weight) in this.PostProcessVolumes){
-                if(string.IsNullOrEmpty(Value.Materials)){ continue; }
-                foreach(var Path in Value.Materials.Split('|',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)){ yield return (Path,Math.Min(Weight,1f)); }
+                if(string.IsNullOrEmpty(Value.Materials)){continue;}
+                foreach(var Path in Value.Materials.Split('|',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)){yield return (Path,Math.Min(Weight,1f));}
             }
         }
     }
     /// <summary>カメラの場所で効いている後処理。1 つも無ければ null。いちばん下の範囲は、既定値の上に効かせる。</summary>
     internal PostProcessVolume?PostProcess{
         get{
-            if(this.PostProcessVolumes.Count==0){ return null; }
+            if(this.PostProcessVolumes.Count==0){return null;}
             var Result=new PostProcessVolume();
-            foreach(var (Value,Weight) in this.PostProcessVolumes){ Result=PostProcessVolume.Mix(in Result,in Value,Weight); }
+            foreach(var (Value,Weight) in this.PostProcessVolumes){Result=PostProcessVolume.Mix(in Result,in Value,Weight);}
             return Result;
         }
     }
@@ -60,27 +60,27 @@ internal sealed class EnvironmentCollection {
     private BloomLayers BloomLayers=BloomLayers.Unreal;
     /// <summary>重ねるにじみの設定。文字の読み取りは、書き換わったときだけ行う。</summary>
     private BloomGlow?Glow(in PostProcessVolume Post){
-        if(Post.BloomMethod!=BloomMethod.Layers){ return null; }
+        if(Post.BloomMethod!=BloomMethod.Layers){return null;}
         var Text=Post.BloomLayers??"";
-        if(Text!=this.BloomText){ (this.BloomText,this.BloomLayers)=(Text,BloomLayers.Parse(Text)); }
+        if(Text!=this.BloomText){(this.BloomText,this.BloomLayers)=(Text,global::AIGameEngine.Rendering.BloomLayers.Parse(Text));}
         return new BloomGlow(Post.BloomThreshold,Post.BloomSizeScale,this.BloomLayers);
     }
     private BloomKernel?Kernel(in PostProcessVolume Post){
-        if(Post.BloomMethod!=BloomMethod.Convolution||this.Pictures?.Load(Post.BloomKernel) is not{ }Image){ return null; }
+        if(Post.BloomMethod!=BloomMethod.Convolution||this.Pictures?.Load(Post.BloomKernel) is not{}Image){return null;}
         return new BloomKernel(Image,Post.BloomKernelSize,Post.BloomKernelScatter,Post.BloomKernelBoostFrom,Post.BloomKernelBoostLimit,Post.BloomKernelBoost);
     }
     /// <summary>レンズの光・レンズの汚れ・にじみの形・色の表・周りの景色の画像を読む所。無ければ、どれも働かない。</summary>
     internal SurfaceTextures?Pictures;
     private LensFlares?Flares(in PostProcessVolume Post){
-        if(!(Post.LensFlareIntensity>0f)||this.Pictures is null){ return null; }
+        if(!(Post.LensFlareIntensity>0f)||this.Pictures is null){return null;}
         return new LensFlares(Post.LensFlareIntensity,new(Post.LensFlareTintR,Post.LensFlareTintG,Post.LensFlareTintB),Post.LensFlareSize,Post.LensFlareThreshold,this.Pictures.Load(Post.LensFlareShape));
     }
     private AmbientImage?Ambient(){
-        if(this.PostProcess is not{ AmbientImageIntensity:>0f }Post||this.Pictures?.Load(Post.AmbientImage) is not{ }Image){ return null; }
+        if(this.PostProcess is not{AmbientImageIntensity:>0f}Post||this.Pictures?.Load(Post.AmbientImage) is not{}Image){return null;}
         return new AmbientImage(Image,new Vector3(Post.AmbientImageTintR,Post.AmbientImageTintG,Post.AmbientImageTintB)*Post.AmbientImageIntensity,Post.AmbientImageAfterExposure);
     }
     private LensDirt?Dirt(in PostProcessVolume Post){
-        if(!(Post.BloomDirtIntensity>0f)||this.Pictures?.Load(Post.BloomDirtMask) is not{ }Image){ return null; }
+        if(!(Post.BloomDirtIntensity>0f)||this.Pictures?.Load(Post.BloomDirtMask) is not{}Image){return null;}
         return new LensDirt(Image,new Vector3(Post.BloomDirtTintR,Post.BloomDirtTintG,Post.BloomDirtTintB)*Post.BloomDirtIntensity);
     }
     /// <summary>効いている範囲の色の表。後の範囲は、前の範囲の表をその効きの分だけ弱める。残すのは強い 2 つまで。</summary>
@@ -92,9 +92,9 @@ internal sealed class EnvironmentCollection {
         foreach(var (Value,Weight) in this.PostProcessVolumes){
             var Text=Value.ColorGrading??"";
             if(!this.Gradings.TryGetValue(Text,out var Own)){
-                try {
+                try{
                     Own=ColorGrading.Parse(Text);
-                } catch(FormatException Error){
+                }catch(FormatException Error){
                     Own=ColorGrading.Unchanged;
                     this.Pictures?.Report(Error.Message);
                 }
@@ -103,7 +103,7 @@ internal sealed class EnvironmentCollection {
             Result=ColorGrading.Mix(Result,Own,Math.Min(Weight,1f));
             Any|=Text.Length>0;
         }
-        if(!Any||Result==ColorGrading.Unchanged){ return null; }
+        if(!Any||Result==ColorGrading.Unchanged){return null;}
         return Result;
     }
     private ColorTables?Tables(){
@@ -114,32 +114,32 @@ internal sealed class EnvironmentCollection {
             First.Weight*=1f-Share;
             Second.Weight*=1f-Share;
             var Added=Share*Math.Clamp(Value.ColorTableIntensity,0f,1f);
-            if(string.IsNullOrEmpty(Value.ColorTable)||!(Added>0f)){ continue; }
+            if(string.IsNullOrEmpty(Value.ColorTable)||!(Added>0f)){continue;}
             if(Value.ColorTable==First.Path){
                 First.Weight+=Added;
-            } else if(Value.ColorTable==Second.Path){
+            }else if(Value.ColorTable==Second.Path){
                 Second.Weight+=Added;
-            } else if(First.Weight<=Second.Weight){
+            }else if(First.Weight<=Second.Weight){
                 First=(Value.ColorTable,Added);
-            } else {
+            }else{
                 Second=(Value.ColorTable,Added);
             }
         }
         var (One,Two)=(this.Table(First),this.Table(Second));
-        if(One is not null&&Two is not null){ return new ColorTables(One,First.Weight,Two,Second.Weight); }
-        if(One is not null){ return new ColorTables(One,First.Weight); }
-        if(Two is not null){ return new ColorTables(Two,Second.Weight); }
+        if(One is not null&&Two is not null){return new ColorTables(One,First.Weight,Two,Second.Weight);}
+        if(One is not null){return new ColorTables(One,First.Weight);}
+        if(Two is not null){return new ColorTables(Two,Second.Weight);}
         return null;
     }
     private RenderTextureResource?Table((string Path,float Weight) Entry){
-        if(!(Entry.Weight>0f)||this.Pictures?.Load(Entry.Path) is not{ }Image){ return null; }
-        if(ColorTables.IsTable(Image)){ return Image; }
+        if(!(Entry.Weight>0f)||this.Pictures?.Load(Entry.Path) is not{}Image){return null;}
+        if(ColorTables.IsTable(Image)){return Image;}
         this.Pictures.Report($"The colour table '{Entry.Path}' must be N*N pixels wide and N pixels high.");
         return null;
     }
     private ScreenEffectSettings?ScreenEffects(){
         var Post=this.PostProcess??new PostProcessVolume();
-        var Fog=this.Fog is{ Volumetric:true } Volume?Volume:new ExponentialHeightFog { VolumetricDistanceMeters=0f };
+        var Fog=this.Fog is{Volumetric:true} Volume?Volume:new ExponentialHeightFog{VolumetricDistanceMeters=0f};
         var Settings=new ScreenEffectSettings(Post.FocusDistanceMeters,Post.ApertureFStop,Post.SensorWidthMillimeters*0.001f,Post.MotionBlurAmount,Post.MotionBlurMaximumPercent,Post.BloomSpread,
             Post.VignetteIntensity,Post.ChromaticAberration,Post.FilmGrain,Post.Saturation,Post.Contrast,new Vector3(Post.TintR,Post.TintG,Post.TintB),
             Fog.VolumetricDistanceMeters,Fog.VolumetricScatteringDistribution,Fog.VolumetricExtinctionScale,this.OriginMovedMeters,this.Glow(Post),this.Flares(Post),this.Dirt(Post),this.Tables(),this.Grading(),Post.MotionBlurTargetFrameRate,this.Kernel(Post));
@@ -147,7 +147,7 @@ internal sealed class EnvironmentCollection {
             this.InvalidReason=nameof(ScreenEffectSettings);
             return null;
         }
-        if(!Settings.IsActive){ return null; }
+        if(!Settings.IsActive){return null;}
         return Settings;
     }
     internal string?InvalidReason;
@@ -165,9 +165,9 @@ internal sealed class EnvironmentCollection {
         this.DistanceField=null;
         this.AmbientSubmitted=false;
     }
-    internal ExposureSettings Exposure()=>this.PostProcess switch {
-        PostProcessVolume { ExposureMethod:ExposureMethod.Manual } P=>new(ExposureMode.PhysicalCamera,P.MinEv100,P.ExposureCompensation),
-        PostProcessVolume { ExposureMethod:ExposureMethod.AutoHistogram } P=>new(ExposureMode.AutoHistogram,P.MinEv100,P.ExposureCompensation,P.MaxEv100,P.AutoExposureSpeedUp,P.AutoExposureSpeedDown,P.AutoExposureMiddleGrey,P.AutoExposureIgnoreBelow,P.AutoExposureClampAbove,P.AutoExposureEqualChannels,
+    internal ExposureSettings Exposure()=>this.PostProcess switch{
+        PostProcessVolume{ExposureMethod:ExposureMethod.Manual} P=>new(ExposureMode.PhysicalCamera,P.MinEv100,P.ExposureCompensation),
+        PostProcessVolume{ExposureMethod:ExposureMethod.AutoHistogram} P=>new(ExposureMode.AutoHistogram,P.MinEv100,P.ExposureCompensation,P.MaxEv100,P.AutoExposureSpeedUp,P.AutoExposureSpeedDown,P.AutoExposureMiddleGrey,P.AutoExposureIgnoreBelow,P.AutoExposureClampAbove,P.AutoExposureEqualChannels,
             Math.Clamp(Math.Min(P.AutoExposureLowPercent,P.AutoExposureHighPercent),1f,99f)*0.01f,Math.Clamp(P.AutoExposureHighPercent,1f,99f)*0.01f),
         _=>ExposureSettings.Legacy,
     };
@@ -205,31 +205,31 @@ internal sealed class EnvironmentCollection {
         AmbientOcclusionSettings?AmbientOcclusion=Post is PostProcessVolume Occlusion&&Occlusion.AmbientOcclusionIntensity>0f
             ?new AmbientOcclusionSettings(Occlusion.AmbientOcclusionIntensity,Occlusion.AmbientOcclusionRadiusMeters)
             :null;
-        if(GlobalIllumination is { IsValid:false }){
+        if(GlobalIllumination is {IsValid:false}){
             // プローブボリュームが大きすぎる、または不正な場合はGIだけを無効にする。空と露出は維持する。
             this.InvalidReason="GlobalIlluminationVolume";
             GlobalIllumination=null;
         }
         var Clouds=this.Clouds is VolumetricCloud C?ToCloudSettings(C,this.CameraHorizontalMeters,this.CloudSeconds):(VolumetricCloudSettings?)null;
-        if(Clouds is { IsValid:false }){
+        if(Clouds is {IsValid:false}){
             // プローブボリュームと同様、雲の値が使用不能でも雲だけを無効にする。
             this.InvalidReason=nameof(VolumetricCloud);
             Clouds=null;
         }
         SkySphereSettings?Sphere=this.SkySphere is SkySphere Dome?new SkySphereSettings(this.SkySphereCenter,Dome.RadiusMeters):null;
-        if(Sphere is { IsValid:false }){
+        if(Sphere is {IsValid:false}){
             this.InvalidReason=nameof(SkySphere);
             Sphere=null;
         }
         GlobalDistanceFieldSettings?DistanceField=this.DistanceField is GlobalDistanceField Field
             ?new GlobalDistanceFieldSettings(Field.VoxelSizeMeters,Field.ClipmapCount,Field.Resolution,this.DistanceFieldOriginVoxel,this.DistanceFieldOriginRemainder)
             :null;
-        if(DistanceField is { IsValid:false }){
+        if(DistanceField is {IsValid:false}){
             this.InvalidReason=nameof(GlobalDistanceField);
             DistanceField=null;
         }
         var Lumen=Post is PostProcessVolume Volume?ToLumenSettings(Volume):(LumenSettings?)null;
-        if(Lumen is { IsValid:false }){
+        if(Lumen is {IsValid:false}){
             // Lumenの値が使用不能な場合はLumenだけを無効にする。プローブボリュームとスカイライトは維持する。
             this.InvalidReason=nameof(LumenSettings);
             Lumen=null;
@@ -240,10 +240,10 @@ internal sealed class EnvironmentCollection {
     /// <summary>編集画面で切っている効果を外す。</summary>
     internal static EnvironmentLightingSettings Limit(in EnvironmentLightingSettings Settings,AIGameEngine.Contracts.RenderPreviewEffects Shown){
         var Result=Settings;
-        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.GlobalIllumination)==0){ Result=Result with { GlobalIllumination=null,Lumen=null }; }
-        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Result=Result with { Fog=null };if(Result.Effects is{ }Effects){ Result=Result with { Effects=Effects with { FogDistanceMeters=0f } }; } }
-        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.Clouds)==0){ Result=Result with { Clouds=null }; }
-        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.Bloom)==0){ Result=Result with { BloomIntensity=0f }; }
+        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.GlobalIllumination)==0){Result=Result with{GlobalIllumination=null,Lumen=null};}
+        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.Fog)==0){Result=Result with{Fog=null};if(Result.Effects is{}Effects){Result=Result with{Effects=Effects with{FogDistanceMeters=0f}};}}
+        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.Clouds)==0){Result=Result with{Clouds=null};}
+        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.Bloom)==0){Result=Result with{BloomIntensity=0f};}
         return Result;
     }
     /// <summary>
@@ -277,14 +277,14 @@ internal sealed class EnvironmentCollection {
 /// その角からどれだけ進んでいるかを選択した数値型で計算する。整数インデックスは、除算の丸めで隣のセルへ移らないように求める。
 /// ボクセルサイズが正でない場合、またはボクセルインデックスが64ビットに収まらない場合はfalse。
 /// </summary>
-internal static class WorldVoxelGrid {
+internal static class WorldVoxelGrid{
     internal static bool TryLocate(LogicalScalar Position,float VoxelSizeMeters,out long Voxel,out float Remainder){
         Voxel=0;
         Remainder=0f;
         if(!(VoxelSizeMeters>0f)||!LogicalScalar.TryFromSingle(VoxelSizeMeters,out var Size)||Size<=LogicalScalar.Zero){
             return false;
         }
-        if(!LogicalNumeric.TryDivRemFloor(Position,Size,out Voxel,out var Rest)){ return false; }
+        if(!LogicalNumeric.TryDivRemFloor(Position,Size,out Voxel,out var Rest)){return false;}
         Rest.TryToSingle(out Remainder);
         Remainder=Math.Clamp(Remainder,0f,VoxelSizeMeters);
         return true;
@@ -294,12 +294,12 @@ internal static class WorldVoxelGrid {
 /// 環境の動き（ADR-0078/M0110では雲の風）に使うゲーム時間。各フレームの経過カウンターを合計する。
 /// 整数で秒と余りを保持するため、時間が長くなっても精度を失わない。
 /// </summary>
-internal struct EnvironmentClock {
+internal struct EnvironmentClock{
     private long WholeSeconds;
     private long RemainderCounter;
     private long Frequency;
     internal void Advance(long ElapsedCounter,long CounterFrequency){
-        if(ElapsedCounter<=0||CounterFrequency<=0){ return; }
+        if(ElapsedCounter<=0||CounterFrequency<=0){return;}
         if(CounterFrequency!=this.Frequency){
             this.RemainderCounter=this.Frequency>0?this.RemainderCounter*CounterFrequency/this.Frequency:0;
             this.Frequency=CounterFrequency;

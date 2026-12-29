@@ -4,7 +4,7 @@ using AIGameEngine.ShaderArtifacts;
 
 namespace AIGameEngine.ECSのテスト;
 
-public sealed class LogEncodingSpec {
+public sealed class LogEncodingSpec{
     [Theory]
     [InlineData(0f)]
     [InlineData(0.0001f)]

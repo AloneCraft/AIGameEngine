@@ -1,7 +1,7 @@
 using AIGameEngine.Input;
 namespace 灯守の旅;
 [InputActions]
-public partial struct 操作 {
+public partial struct 操作{
     [Keys(Up:Key.W,Down:Key.S,Left:Key.A,Right:Key.D)]
     [Keys(Up:Key.Up,Down:Key.Down,Left:Key.Left,Right:Key.Right)]
     [Gamepad(Pad.LeftStick)]

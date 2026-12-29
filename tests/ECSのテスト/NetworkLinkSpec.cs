@@ -7,7 +7,7 @@ public sealed class NetworkLink{
         private readonly Queue<(byte[]Data,IPEndPoint From)>Inbox=new();
         public IPEndPoint Address;
         public MemoryPort? Other;
-        public MemoryPort(int Port){ this.Address=new(IPAddress.Loopback,Port); }
+        public MemoryPort(int Port){this.Address=new(IPAddress.Loopback,Port);}
         public bool TryReceive(Span<byte>Buffer,out int Length,out IPEndPoint From){
             if(!this.Inbox.TryDequeue(out var Item)){
                 Length=0;

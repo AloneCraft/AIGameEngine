@@ -38,7 +38,7 @@ public class UiTouchSpec{
                 for(var Y=1f;Y<400f;Y+=7f){
                     var Plain=Layout.HitAt(new(X,Y));
                     Assert.Equal(Plain,Layout.HitAt(new(X,Y),0f));
-                    if(Plain.Box is null){ continue; }
+                    if(Plain.Box is null){continue;}
                     Assert.Equal(Plain,Layout.HitAt(new(X,Y),Finger));
                 }
             }

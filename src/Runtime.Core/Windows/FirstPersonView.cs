@@ -9,7 +9,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 両方を無効にすると完全に隠れ、間接光にも、光る面としても働かない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,10)]
-public struct MeshVisibility() {
+public struct MeshVisibility(){
     public bool VisibleToCamera=true;
     public bool CastsShadow=true;
     /// <summary>
@@ -25,7 +25,7 @@ public struct MeshVisibility() {
 /// このコンポーネントのないEntityは、アセット作成時のマテリアルで描画する。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,12)]
-public struct MeshEmissive() {
+public struct MeshEmissive(){
     /// <summary>マテリアルの発光に掛ける係数（0以上。1ならアセット作成時の値のまま）。</summary>
     public float Scale=1f;
 }
@@ -36,7 +36,7 @@ public struct MeshEmissive() {
 ///（<see cref="FirstPersonViewWarp"/>）ため、レンダラーに別の投影処理は不要。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,11)]
-public struct FirstPersonView() {
+public struct FirstPersonView(){
     /// <summary>UEのFirstPersonFieldOfView（水平角）。FirstPersonテンプレートでは70。</summary>
     public float FieldOfViewDegrees=70f;
     /// <summary>カメラの描画に使う水平視野角（カメラマネージャーのDefaultFOV）。FirstPersonテンプレートでは90。</summary>
@@ -45,7 +45,7 @@ public struct FirstPersonView() {
     public float Scale=0.6f;
 }
 /// <summary>メッシュに一人称視野角とスケールを適用するカメラ空間内の変換。</summary>
-public static class FirstPersonViewWarp {
+public static class FirstPersonViewWarp{
     /// <summary>
     /// メッシュの画面位置を広げる倍率：<c>tan(default / 2) / tan(first person / 2)</c>。
     /// カメラ本来の投影で見たとき、カメラ空間の点(x, y, z)が、狭い一人称投影と同じ深度で置かれる位置に見えるよう、xとyにこの値を掛ける。

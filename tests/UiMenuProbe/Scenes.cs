@@ -16,37 +16,37 @@ namespace UiMenuProbe;
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(ProbeMotions))]
 [RunsBefore(typeof(UiScreenBegin))]
-internal struct ProbeScenes:ISystem {
+internal struct ProbeScenes:ISystem{
     internal static readonly string Mode=Environment.GetEnvironmentVariable("UI_SCENE")??string.Empty;
     private const int OpenAt=3,SubmitAt=40,HoldAt=63,CloseAt=72;
     public void Update(in ProbeMenu Probe,ref UiInput Input,ref UiScreen Screen){
-        if(Mode.Length==0){ return; }
+        if(Mode.Length==0){return;}
         if(Mode=="cut"){
             Screen.Look="Assets/場面/切り抜き場面.cgeuitheme";
             Screen.Open=Probe.Frame>=OpenAt;
         }else{
             Screen.Open=Probe.Frame is >=HoldAt and <CloseAt;
         }
-        Input=new(){ Submit=Mode=="cut"&&Probe.Frame==SubmitAt };
+        Input=new(){Submit=Mode=="cut"&&Probe.Frame==SubmitAt};
     }
 }
 /// <summary>ゲームが止まっていても動き続ける物。髪や粒子の代わり。</summary>
 [SystemPhase(SystemPhase.Presentation)]
-internal struct ProbeSpin:ISystem {
+internal struct ProbeSpin:ISystem{
     public void Update(ref PrimitiveMaterial Material,ref Transform Place){
-        if(ProbeScenes.Mode!="hold"||Material.ColorR<0.8f){ return; }
-        Place.Position=Place.Position with { R=Place.Position.R+LogicalScalar.FromRatio(1,60) };
+        if(ProbeScenes.Mode!="hold"||Material.ColorR<0.8f){return;}
+        Place.Position=Place.Position with{R=Place.Position.R+LogicalScalar.FromRatio(1,60)};
     }
 }
 /// <summary>場面のある画面を作り直す時間と、読めなかった物の数を書き出す。</summary>
 [SystemPhase(SystemPhase.Presentation)]
-internal struct ProbeScenesReport:ISystem {
+internal struct ProbeScenesReport:ISystem{
     public void Update(in ProbeMenu Probe,in UiScreen Screen,ScreenUi Ui){
-        if(Probe.Frame!=38||ProbeScenes.Mode!="cut"){ return; }
+        if(Probe.Frame!=38||ProbeScenes.Mode!="cut"){return;}
         using var Output=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false));
         Output.WriteLine($"SCENE problems {Ui.Diagnostics.Count}");
-        foreach(var Line in Ui.Diagnostics){ Output.WriteLine(Line); }
-        if(Environment.GetEnvironmentVariable("UI_SCENE_COST") is null){ return; }
+        foreach(var Line in Ui.Diagnostics){Output.WriteLine(Line);}
+        if(Environment.GetEnvironmentVariable("UI_SCENE_COST") is null){return;}
         Output.WriteLine("SCENE cost "+Measure(Ui,Screen));
     }
     /// <summary>開閉と、メニューの切り替えを繰り返す。</summary>
@@ -63,8 +63,8 @@ internal struct ProbeScenesReport:ISystem {
         var Motion=new UiMotion();
         var Most=0;
         for(var Index=0;Index<2400;Index++){
-            if(Index%120==90){ Motion.Close(); }
-            if(Index%120==0){ Motion.Open(); }
+            if(Index%120==90){Motion.Close();}
+            if(Index%120==0){Motion.Open();}
             var Now=Index%120/30%2;
             var Start=Stopwatch.GetTimestamp();
             Draws.Clear();

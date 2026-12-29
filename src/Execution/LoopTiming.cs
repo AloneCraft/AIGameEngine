@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace AIGameEngine.Execution;
 
 /// <summary>ループ 1 つの、1 行あたりの時間。軽い処理は 1 行 1 ナノ秒ほどなので、ピコ秒で持つ。0 は、まだ測っていない印。</summary>
-internal struct LoopTiming {
+internal struct LoopTiming{
     private long Serial;
     private long Busy;
 
@@ -25,7 +25,7 @@ internal struct LoopTiming {
 /// ループの組 1 つの前回までの時間から、分けるかどうか、何行ずつ、何本で動かすかを選ぶ。
 /// どう分けても結果は同じなので、測った時間で決めてよい。
 /// </summary>
-internal struct BatchTiming {
+internal struct BatchTiming{
     /// <summary>1 つの仕事の目安。合計が短いときは、本数の 2 倍ほどに分かれるまで小さくする。</summary>
     internal const long JobNanoseconds=10_000;
     /// <summary>分け始める目安。合計がこれより短いと、待ち合わせの手間に負ける。</summary>
@@ -55,16 +55,16 @@ internal struct BatchTiming {
     internal int Choose(RowBatch Batch,int MaximumWorkers){
         this.Expected=0;
         this.IsUnknown=false;
-        if(MaximumWorkers<=1||Batch.Count==0||Batch.Count==1&&Batch.Entries[0].Rows<=Batch.Entries[0].Loop.Unit){ return 1; }
+        if(MaximumWorkers<=1||Batch.Count==0||Batch.Count==1&&Batch.Entries[0].Rows<=Batch.Entries[0].Loop.Unit){return 1;}
         foreach(ref readonly var Entry in Batch.Entries.AsSpan(0,Batch.Count)){
             var Row=Entry.Loop.Timing.SerialRow;
-            if(Row==0){ this.IsUnknown=true; }
+            if(Row==0){this.IsUnknown=true;}
             this.Expected+=Row*Entry.Rows;
         }
-        if(this.IsUnknown){ return 1; }
+        if(this.IsUnknown){return 1;}
         var Total=this.Expected/1000;
         if(this.IsSplit){
-            if(Total<StopNanoseconds){ this.Return(); }
+            if(Total<StopNanoseconds){this.Return();}
         }else if(this.Pause>0){
             this.Pause--;
         }else if(Total>=StartNanoseconds){
@@ -72,10 +72,10 @@ internal struct BatchTiming {
             this.Runs=0;
             this.Ratio=0;
         }
-        if(!this.IsSplit){ return 1; }
+        if(!this.IsSplit){return 1;}
         var Workers=(int)Math.Clamp(Total/WorkerNanoseconds,2,MaximumWorkers);
         var Job=Math.Min(JobNanoseconds,Total/(Workers*2));
-        for(var Index=0;Index<Batch.Count;Index++){ Batch.Number(Index,JobRowsFor(Batch.Entries[Index].Loop.Timing.BusyRow,Job,Batch.Entries[Index].Loop.Unit)); }
+        for(var Index=0;Index<Batch.Count;Index++){Batch.Number(Index,JobRowsFor(Batch.Entries[Index].Loop.Timing.BusyRow,Job,Batch.Entries[Index].Loop.Unit));}
         return Math.Min(Workers,Batch.Jobs);
     }
 
@@ -89,7 +89,7 @@ internal struct BatchTiming {
 
     internal void RecordSplit(long Elapsed){
         this.Ratio=LoopTiming.Blend(this.Ratio,Math.Max(1,(long)((Int128)LoopTiming.Picoseconds(Elapsed)*1000/Math.Max(1,this.Expected))));
-        if(++this.Runs<ReviewInterval){ return; }
+        if(++this.Runs<ReviewInterval){return;}
         this.Runs=0;
         if(this.Ratio<900){
             this.NextPause=0;

@@ -4,7 +4,7 @@ using 人工人間.試験の道具;
 
 namespace 試験;
 
-public class 在学の決まり {
+public class 在学の決まり{
     private static readonly 人工人間.在学の決まり 決まり=new(共有.根,"2017");
 
     [Fact]public void 割合(){
@@ -24,7 +24,7 @@ public class 在学の決まり {
     }
 
     [Fact]public void 見込み(){
-        static 人 人を作る(int 年齢,学歴 学歴)=>new(){ 年齢=(byte)年齢,学歴=学歴,相手=-1,父=-1,母=-1,働き=働き.なし };
+        static 人 人を作る(int 年齢,学歴 学歴)=>new(){年齢=(byte)年齢,学歴=学歴,相手=-1,父=-1,母=-1,働き=働き.なし};
         {
             // 21 歳の 1 人の分も、23 歳の人に割り当てる。学校にいない人と、20 歳より若い人は数えない
             人口 人口=new([人を作る(19,学歴.在学),人を作る(21,学歴.在学),人を作る(23,学歴.在学),人を作る(23,学歴.高校),人を作る(30,学歴.在学)],[]);
@@ -49,7 +49,7 @@ public class 在学の決まり {
             foreach(var 一人 in 家族){
                 ref readonly var 元=ref 人口.人[一人.身元.番号];
                 var 学び=世界.学び(一人.印);
-                if(世界.仕事(一人.印).状態!=(byte)仕事の状態.学校){ continue; }
+                if(世界.仕事(一人.印).状態!=(byte)仕事の状態.学校){continue;}
                 if(元.年齢<人工人間.在学の決まり.大学院の最低){
                     Assert.NotEqual((byte)学校.大学院,学び.学校);
                     continue;

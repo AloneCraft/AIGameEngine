@@ -4,7 +4,7 @@ using AIGameEngine.Runtime.Simulation;
 namespace BehaviorGraphSnapshotProbe;
 /// <summary>確認で作る物の部品の組を教える。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
-internal struct Kinds:ISystem {
+internal struct Kinds:ISystem{
     public void Spawn(ref Transform Transform){}
     public void Spawn(ref 見回り Graph,ref BehaviorGraphRuntime<見回り> Runtime,ref 値 Values,ref 甲 First,ref 乙 Second,ref 丙 Third,ref 記録 Record){}
     public void Spawn(ref 守り Graph,ref BehaviorGraphRuntime<守り> Runtime,ref 値 Values,ref 甲 First,ref 乙 Second,ref 丙 Third,ref 記録 Record){}
@@ -26,7 +26,7 @@ internal struct Kinds:ISystem {
     public void Spawn(ref 種類替え Graph,ref BehaviorGraphRuntime<種類替え> Runtime,ref 値 Values,ref 甲 First,ref 乙 Second,ref 丙 Third,ref 記録 Record){}
     public void Spawn(ref つなぎ替え Graph,ref BehaviorGraphRuntime<つなぎ替え> Runtime,ref 値 Values,ref 甲 First,ref 乙 Second,ref 丙 Third,ref 記録 Record){}
 }
-internal static partial class Probe {
+internal static partial class Probe{
     /// <summary>グラフの名前、作り方、進み具合の読み方。</summary>
     private static readonly (string Graph,Func<Session,Entity>Make,Func<Session,Entity,string>Progress)[]Stands=[
         ("見回り",static Session=>Session.World.Create(new 見回り(),new BehaviorGraphRuntime<見回り>(),new 値(),new 甲(),new 乙(),new 丙(),new 記録()),

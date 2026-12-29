@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public static class PrefractureArtifactCooker {
+public static class PrefractureArtifactCooker{
     public const string ArtifactFileName="fracture.cgefracture";
     public const string ManifestFileName="manifest.json";
 
@@ -30,7 +30,7 @@ public static class PrefractureArtifactCooker {
             ??throw new InvalidOperationException("Prefracture artifact directory has no parent.");
         Directory.CreateDirectory(Parent);
         string Temporary=Path.Combine(Parent,$".{Key}.tmp-{Guid.NewGuid():N}");
-        try {
+        try{
             Directory.CreateDirectory(Temporary);
             string TemporaryArtifact=Path.Combine(Temporary,ArtifactFileName);
             using(FileStream Stream=new(
@@ -45,7 +45,7 @@ public static class PrefractureArtifactCooker {
                 return new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
                     "The staged prefracture artifact failed canonical validation.");
             }
-            try { Directory.Move(Temporary,FinalDirectory); }
+            try{Directory.Move(Temporary,FinalDirectory);}
             catch(IOException)when(Directory.Exists(FinalDirectory)){
                 return ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset)
                     ?new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty)
@@ -57,19 +57,19 @@ public static class PrefractureArtifactCooker {
         catch(Exception Exception)when(Exception is IOException or UnauthorizedAccessException or InvalidDataException){
             return new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,Exception.Message);
         }
-        finally {
-            if(Directory.Exists(Temporary)&&IsDirectChild(Parent,Temporary)){ Directory.Delete(Temporary,true); }
+        finally{
+            if(Directory.Exists(Temporary)&&IsDirectChild(Parent,Temporary)){Directory.Delete(Temporary,true);}
         }
     }
 
     public static bool ValidateExisting(
         string DirectoryPath,string AssetGuid,string Key,PrefractureAsset Expected){
-        try {
+        try{
             string ArtifactPath=Path.Combine(DirectoryPath,ArtifactFileName);
             string ManifestPath=Path.Combine(DirectoryPath,ManifestFileName);
             string[]Entries=Directory.GetFileSystemEntries(DirectoryPath);
             if(Entries.Length!=2||!File.Exists(ArtifactPath)||!File.Exists(ManifestPath)
-                ||new FileInfo(ManifestPath).Length>65_536){ return false; }
+                ||new FileInfo(ManifestPath).Length>65_536){return false;}
             using FileStream ArtifactStream=File.OpenRead(ArtifactPath);
             if(!PrefractureArtifact.TryRead(ArtifactStream,out PrefractureAsset? Actual,out _)
                 ||Actual is null||Actual.SourceHash!=Expected.SourceHash||Actual.Seed!=Expected.Seed
@@ -79,14 +79,14 @@ public static class PrefractureArtifactCooker {
             }
             for(int Index=0;Index<Actual.CollisionShapes.Count;Index++){
                 if(Actual.Fragments[Index]!=Expected.Fragments[Index]
-                    ||Actual.CollisionShapes[Index].Fingerprint!=Expected.CollisionShapes[Index].Fingerprint){ return false; }
+                    ||Actual.CollisionShapes[Index].Fingerprint!=Expected.CollisionShapes[Index].Fingerprint){return false;}
             }
-            if(!Actual.Bonds.SequenceEqual(Expected.Bonds)){ return false; }
+            if(!Actual.Bonds.SequenceEqual(Expected.Bonds)){return false;}
             using JsonDocument Document=JsonDocument.Parse(
                 File.ReadAllBytes(ManifestPath),
-                new JsonDocumentOptions { AllowTrailingCommas=false,CommentHandling=JsonCommentHandling.Disallow,MaxDepth=16 });
+                new JsonDocumentOptions{AllowTrailingCommas=false,CommentHandling=JsonCommentHandling.Disallow,MaxDepth=16});
             JsonElement Root=Document.RootElement;
-            if(Root.ValueKind!=JsonValueKind.Object||Root.EnumerateObject().Count()!=9){ return false; }
+            if(Root.ValueKind!=JsonValueKind.Object||Root.EnumerateObject().Count()!=9){return false;}
             return ReadString(Root,"assetGuid")==AssetGuid
                 &&ReadString(Root,"key")==Key
                 &&ReadString(Root,"sourceHash")==Expected.SourceHash
@@ -107,7 +107,7 @@ public static class PrefractureArtifactCooker {
         string PathValue,string AssetGuid,string Key,string ArtifactHash,PrefractureAsset Asset){
         using FileStream Stream=new(
             PathValue,FileMode.CreateNew,FileAccess.Write,FileShare.None,4096,FileOptions.WriteThrough);
-        using(Utf8JsonWriter Writer=new(Stream,new JsonWriterOptions { Indented=false })){
+        using(Utf8JsonWriter Writer=new(Stream,new JsonWriterOptions{Indented=false})){
             Writer.WriteStartObject();
             Writer.WriteString("assetGuid",AssetGuid);
             Writer.WriteString("key",Key);

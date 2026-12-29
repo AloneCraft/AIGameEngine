@@ -16,12 +16,11 @@ public readonly record struct LumenTier(
     int ProbeTexels,
     bool Reflections,
     int ReflectionDownsample){
-
     /// <summary>スケーラビリティとポストプロセス品質設定から Lumen のフレーム予算と解像度ティアを算出する。</summary>
     public static LumenTier Resolve(in LumenSettings Settings,RenderScalability Scalability){
         var Epic=Scalability.GlobalIllumination>=ScalabilityLevel.Epic;
         var BaseProbeTexels=32f;
-        if(Epic){ BaseProbeTexels=16f; }
+        if(Epic){BaseProbeTexels=16f;}
         var ProbeTexels=(int)Math.Clamp(BitOperations.RoundUpToPowerOf2((uint)MathF.Round(BaseProbeTexels/Settings.FinalGatherQuality)),8u,64u);
         var Reflections=Settings.Reflections&&Scalability.AllowsLumenReflections;
         var ReflectionDownsample=2;
@@ -65,7 +64,7 @@ public readonly record struct LumenCacheProbeWork(uint Level,uint Probe,uint Had
 /// Lumen 放射輝度キャッシュのクリップマップ座標・スロット・プローブ更新予算を決定する純粋 CPU スケジューラ。
 /// 新たにクリップ範囲へ入ったプローブを優先的にトレースし、残余予算を細かいレベル優先（各レベル 2/3 配分）でラウンドロビン更新する。
 /// </summary>
-public sealed class LumenRadianceCacheScheduler {
+public sealed class LumenRadianceCacheScheduler{
     private bool[]SlotKnown=[];
     private LongVector3[]SlotCoordinate=[];
     private uint[]Valid=[];
@@ -76,7 +75,7 @@ public sealed class LumenRadianceCacheScheduler {
     private readonly List<LumenCacheProbeWork>WorkItems=[];
     private readonly List<(uint Level,uint Probe,uint Local,float Order)>FreshBuffer=[];
 
-    public int ProbeCount { get; private set; }
+    public int ProbeCount{get;private set;}
     public IReadOnlyList<LumenCacheProbeWork>Work=>this.WorkItems;
     public ReadOnlySpan<uint>ValidFlags=>this.Valid;
 
@@ -168,7 +167,7 @@ public sealed class LumenRadianceCacheScheduler {
             int Share;
             if(Level==Levels-1){
                 Share=Remaining;
-            } else {
+            }else{
                 Share=Math.Max(1,Remaining*2/3);
             }
             var First=Level*PerLevel;

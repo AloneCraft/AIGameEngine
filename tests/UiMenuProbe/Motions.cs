@@ -14,25 +14,25 @@ namespace UiMenuProbe;
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(ProbeShapes))]
 [RunsBefore(typeof(UiScreenBegin))]
-internal struct ProbeMotions:ISystem {
+internal struct ProbeMotions:ISystem{
     internal static readonly string Mode=Environment.GetEnvironmentVariable("UI_MOTION")??string.Empty;
     private static readonly bool IsLess=Environment.GetEnvironmentVariable("UI_MOTION_LESS")=="1";
     public void Update(in ProbeMenu Probe,ref UiScreen Screen,UiScreens Screens){
-        if(Mode.Length==0){ return; }
+        if(Mode.Length==0){return;}
         Screen.Look=$"Assets/動き/{Mode}.cgeuitheme";
         Screens.ReducesMotion=IsLess;
     }
 }
 /// <summary>鳴らした音の数と、動いている間に描く物を作り直す時間を書き出す。</summary>
 [SystemPhase(SystemPhase.Presentation)]
-internal struct ProbeMotionsReport:ISystem {
+internal struct ProbeMotionsReport:ISystem{
     private const int ReportAt=40;
     public void Update(in ProbeMenu Probe,in UiScreen Screen,ScreenUi Ui,Audio Audio){
-        if(Probe.Frame!=ReportAt||ProbeMotions.Mode.Length==0){ return; }
+        if(Probe.Frame!=ReportAt||ProbeMotions.Mode.Length==0){return;}
         using var Output=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false));
         Output.WriteLine($"MOTION {Screen.Path}|{Screen.Selected} sounds {Audio.FlushedRequests+Audio.DroppedRequests} problems {Ui.Diagnostics.Count}");
-        foreach(var Line in Ui.Diagnostics){ Output.WriteLine(Line); }
-        if(Environment.GetEnvironmentVariable("UI_MOTION_COST") is null){ return; }
+        foreach(var Line in Ui.Diagnostics){Output.WriteLine(Line);}
+        if(Environment.GetEnvironmentVariable("UI_MOTION_COST") is null){return;}
         Output.WriteLine("MOTION cost "+Measure(Ui));
     }
     /// <summary>100 行が全部、いつも動いている一覧。開き終わったら閉じ、閉じ終わったら開く。</summary>
@@ -51,8 +51,8 @@ internal struct ProbeMotionsReport:ISystem {
         var Most=0;
         for(var Index=0;Index<2400;Index++){
             // 全部が出そろうのは 1.2 秒。0.8 秒ごとに向きを変えるので、いつもどこかの行が動いている。
-            if(Index%96==48){ Motion.Close(); }
-            if(Index%96==0){ Motion.Open(); }
+            if(Index%96==48){Motion.Close();}
+            if(Index%96==0){Motion.Open();}
             var Start=Stopwatch.GetTimestamp();
             Draws.Clear();
             UiMenuPainter.Paint(Menu,At,Layout,"","",Ruler,Draws,new(Index*16667L,0),Motion);

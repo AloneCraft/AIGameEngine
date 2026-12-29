@@ -5,7 +5,7 @@ using AIGameEngine.Content;
 using AIGameEngine.Content.Models;
 using AIGameEngine.Contracts;
 
-public sealed class ModelPayloadSpec {
+public sealed class ModelPayloadSpec{
     [Fact]
     public void CanonicalClipRetainsItsExactFloatBitsThroughTheCodec(){
         var Clip=new ModelAnimationClipData("Jump",0,1.0000001f,60,0,[],[],[],[],null);
@@ -111,7 +111,7 @@ public sealed class ModelPayloadSpec {
     [Fact]
     public async Task IndexedModelReaderChecksFileAddressAndExpectedMetadata(){
         var Root=Directory.CreateTempSubdirectory("aige-model-");
-        try {
+        try{
             var Key=new AssetKey(AssetId.Parse("00000000-0000-5000-8000-000000000001"),null);
             var SourceHash=Hash256.Compute([1]);
             const string SourceUri="Assets/Idle.glb";
@@ -126,7 +126,7 @@ public sealed class ModelPayloadSpec {
             var Reader=new ModelArtifactReader(Store,new ModelContentIndex([Entry]));
 
             Assert.Equal(Envelope,(await Reader.ReadAsync(Published.Address)).ToArray());
-            var WrongIndex=new ModelArtifactReader(Store,new ModelContentIndex([Entry with { Hash=SourceHash.ToString() }]));
+            var WrongIndex=new ModelArtifactReader(Store,new ModelContentIndex([Entry with{Hash=SourceHash.ToString()}]));
             await Assert.ThrowsAsync<InvalidDataException>(async()=>{await WrongIndex.ReadAsync(Published.Address);});
 
             var FilePath=Directory.EnumerateFiles(Root.FullName,"*.cgea",SearchOption.AllDirectories).Single();

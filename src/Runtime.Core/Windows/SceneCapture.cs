@@ -10,7 +10,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// <see cref="SurfaceMaterial"/> の画像の欄に <c>capture:名前</c> と書くと、その絵が材質に出る。発光の画像にすると、画面のように光って見える。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Camera,1)]
-public struct SceneCapture() {
+public struct SceneCapture(){
     public bool Enabled=true;
     /// <summary>材質から引く名前。同じ名前は 1 つだけ使う。</summary>
     public string?Name="";
@@ -26,14 +26,14 @@ public struct SceneCapture() {
 [RunsAfter(typeof(TransformSync))]
 [RunsBefore(typeof(SurfaceMaterialSync))]
 [RunsBefore(typeof(Present))]
-public struct SceneCaptureSync:ISystem {
+public struct SceneCaptureSync:ISystem{
     public void Update(Entity Entity,in SceneCapture Capture,SurfaceTextures Textures,EngineHost Host,ref State State){
-        if(!Capture.Enabled||string.IsNullOrEmpty(Capture.Name)||Host.Renderer is null){ return; }
+        if(!Capture.Enabled||string.IsNullOrEmpty(Capture.Name)||Host.Renderer is null){return;}
         var Target=Textures.CaptureTarget(Capture.Name,Math.Clamp(Capture.Width,16,2048),Math.Clamp(Capture.Height,16,2048));
         if(!float.IsFinite(Capture.NearZ)||Capture.NearZ<=0f||!float.IsFinite(Capture.FarZ)||Capture.FarZ<=Capture.NearZ||!(Capture.FovYRadians>0f&&Capture.FovYRadians<MathF.PI)
-            ||LightTransform.TryGetRectanglePose(Entity,State.World,Host,out var Eye,out var Forward,out var Up,out _)!=FixedTransformStatus.Success){ return; }
+            ||LightTransform.TryGetRectanglePose(Entity,State.World,Host,out var Eye,out var Forward,out var Up,out _)!=FixedTransformStatus.Success){return;}
         var Camera=RenderCamera.CreateFirstPerson(Eye);
-        if(!Camera.TrySetWorldOrientation(Forward,Up)){ return; }
+        if(!Camera.TrySetWorldOrientation(Forward,Up)){return;}
         Host.AddSceneCapture(new RenderSceneCapture(Target,RenderViewSource.Perspective(Camera.GetView(),Eye,new RadialViewParameters(Capture.FovYRadians,Capture.NearZ,Capture.FarZ)).Resolve(Target.Width,Target.Height)));
     }
 }

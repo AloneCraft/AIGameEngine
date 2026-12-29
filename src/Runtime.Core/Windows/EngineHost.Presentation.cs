@@ -15,14 +15,14 @@ using EcsWorld=AIGameEngine.Entities.World;
 
 namespace AIGameEngine.Runtime.Windows;
 
-public sealed partial class EngineHost {
+public sealed partial class EngineHost{
     /// <summary>
     /// ホスト自身のウィンドウではなく、<paramref name="Handle"/>へ描画する。
     /// 最初のフレームより前に呼び出すこと。以後、レベルはこのサーフェスへ読み込まれ、入力は読み取られない。
     /// </summary>
     public void UseExternalSurface(nint Handle,int Width,int Height,bool UseWarp=false){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(Handle==0){ throw new ArgumentException("The surface handle is null.",nameof(Handle)); }
+        if(Handle==0){throw new ArgumentException("The surface handle is null.",nameof(Handle));}
         if(this.Window is not null||this.Renderer is not null){
             throw new InvalidOperationException("The external surface must be set before the level loads.");
         }
@@ -33,7 +33,7 @@ public sealed partial class EngineHost {
     public void UseExternalSurface(nint Handle,int Width,int Height,object DeviceOptions){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(DeviceOptions);
-        if(Handle==0){ throw new ArgumentException("The surface handle is null.",nameof(Handle)); }
+        if(Handle==0){throw new ArgumentException("The surface handle is null.",nameof(Handle));}
         if(this.Window is not null||this.Renderer is not null){
             throw new InvalidOperationException("The external surface must be set before the level loads.");
         }
@@ -42,10 +42,10 @@ public sealed partial class EngineHost {
 
     public void ResizeExternalSurface(int Width,int Height){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(this.ExternalSurface is not { }Surface){
+        if(this.ExternalSurface is not {}Surface){
             throw new InvalidOperationException("The host does not render into an external surface.");
         }
-        this.ExternalSurface=Surface with { Width=Width,Height=Height };
+        this.ExternalSurface=Surface with{Width=Width,Height=Height};
         this.Renderer?.Resize(Width,Height);
     }
 
@@ -70,17 +70,17 @@ public sealed partial class EngineHost {
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.EditorFrameReader=(Pixels,Width,Height,RowPitch,FramesAgo)=>{
             var Row=Width*4;
-            if((long)Row*Height>Capacity){ throw new InvalidOperationException("The frame does not fit in the editor image."); }
+            if((long)Row*Height>Capacity){throw new InvalidOperationException("The frame does not fit in the editor image.");}
             if(Row==RowPitch){
                 Pixels[..(Row*Height)].CopyTo(new Span<byte>((byte*)Destination,Row*Height));
-            } else {
+            }else{
                 for(var Y=0;Y<Height;Y++){
                     Pixels.Slice(Y*RowPitch,Row).CopyTo(new Span<byte>((byte*)Destination+(long)Y*Row,Row));
                 }
             }
             this.EditorImageAge=FramesAgo;
         };
-        if(this.Renderer is { }Renderer){ Renderer.FrameReader=this.EditorFrameReader; }
+        if(this.Renderer is {}Renderer){Renderer.FrameReader=this.EditorFrameReader;}
     }
     private int EditorImageAge=-1;
     /// <summary>前に呼んでから書いた画像が、何回前に描いたコマか。書いていなければ -1（レベルを読み込む前、最初のコマ、大きさを変えた直後）。</summary>
@@ -109,7 +109,7 @@ public sealed partial class EngineHost {
             this.ScreenLayers.Resize(this.PortableControls.Surface.Width,this.PortableControls.Surface.Height);
             return !RuntimePlatformRegistry.Current.IsCloseRequested();
         }
-        if(this.ExternalSurface is not null){ return true; }
+        if(this.ExternalSurface is not null){return true;}
         if(this.Window is null){
             this.EnsureWindow(App);
             return true;
@@ -138,7 +138,7 @@ public sealed partial class EngineHost {
             throw new PlatformNotSupportedException("This target presents ECS meshes through PortableScene.");
         }
         var Window=this.Window;
-        var Renderer=this.ExternalSurface is { }Surface
+        var Renderer=this.ExternalSurface is {}Surface
             ?RuntimePlatformRegistry.Current.CreateRenderer(Surface.Handle,Surface.Width,Surface.Height,Surface.UseWarp,Surface.DeviceOptions,
                 ShaderArtifactPath,Meshes,Materials,Objects)
             :Window is not null
@@ -172,12 +172,12 @@ public sealed partial class EngineHost {
         // ADR-0078/M0111：アダプターの既定のスケーラビリティを使う（GPUではLumen、WARPではプローブボリューム）。CGE_SCALABILITY_GI／_REFLECTIONSで個別に指定可能。
         Renderer.Scalability=RenderScalabilityResolver.FromEnvironment(Renderer.IsWarp);
         Renderer.LumenVisualization=RenderScalabilityResolver.VisualizationFromEnvironment();
-        if(this.EditorFrameReader is { }Reader){ Renderer.FrameReader=Reader; }
+        if(this.EditorFrameReader is {}Reader){Renderer.FrameReader=Reader;}
         this.Renderer=Renderer;
     }
 
     /// <summary>描画に使う位置を点の幅にそろえる格子。カメラをそろえないときは null。</summary>
-    internal PixelGrid?CameraPixelGrid{ get; private set; }
+    internal PixelGrid?CameraPixelGrid{get;private set;}
 
     internal void SetCameraPose(in FixedAffineTransform CameraFrameLocalOrigin,ReferenceFrameId CameraFrame,PixelGrid?PixelGrid=null){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -244,9 +244,9 @@ public sealed partial class EngineHost {
 
     /// <summary><paramref name="Source"/>のレンダラーオブジェクト1つの描画を停止する（M0105）。Entityが破棄されたか、メッシュがなくなった場合に呼び出す。</summary>
     internal void ReleaseRenderObject(Entity Source,int ObjectIndex){
-        if(this.Roster is{ }Roster){
+        if(this.Roster is{}Roster){
             Roster.Release(Source,ObjectIndex,this);
-        } else {
+        }else{
             this.Renderer?.RemoveObject(ObjectIndex);
             this.UnregisterRenderObject(Source,ObjectIndex);
         }
@@ -254,19 +254,19 @@ public sealed partial class EngineHost {
 
     /// <summary><paramref name="Source"/>がどのレンダラーオブジェクトを所有していたか忘れる。オブジェクトの描画が停止された場合に使う（M0105）。</summary>
     internal void UnregisterRenderObject(Entity Source,int ObjectIndex){
-        if(!this.RenderObjectsBySource.TryGetValue(Source,out var Objects)){ return; }
+        if(!this.RenderObjectsBySource.TryGetValue(Source,out var Objects)){return;}
         Objects.Remove(ObjectIndex);
-        if(Objects.Count==0){ this.RenderObjectsBySource.Remove(Source); }
+        if(Objects.Count==0){this.RenderObjectsBySource.Remove(Source);}
     }
 
     /// <summary>ADR-0070 B1：Scene Designerで選択したEntityに対応するレンダラーオブジェクトをハイライトする。</summary>
     public void SetEditorSelection(IReadOnlyCollection<Entity>Selected){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(Selected);
-        if(this.Renderer is not { }Renderer){ return; }
+        if(this.Renderer is not {}Renderer){return;}
         foreach(var (Source,Objects) in this.RenderObjectsBySource){
             var Weight=Selected.Contains(Source)?1f:0f;
-            foreach(var Object in Objects){ Renderer.SetObjectSelectionWeight(Object,Weight); }
+            foreach(var Object in Objects){Renderer.SetObjectSelectionWeight(Object,Weight);}
         }
     }
 
@@ -293,10 +293,10 @@ public sealed partial class EngineHost {
     }
 
     /// <summary>このフレームにPresentation Systemが集めた環境ライティングComponent(ADR-0069)。</summary>
-    internal EnvironmentCollection Environment { get; }=new();
+    internal EnvironmentCollection Environment{get;}=new();
 
     /// <summary>環境変数で要求された自動検証。未設定ならnull(<see cref="RuntimeAutomation"/>)。</summary>
-    public RuntimeAutomation?Automation { get; }=RuntimeAutomation.FromEnvironment();
+    public RuntimeAutomation?Automation{get;}=RuntimeAutomation.FromEnvironment();
 
     /// <summary>
     /// 生成されたゲームループが各フレームに渡す経過時間。自動実行では1フレームにつき固定ティックの上限分だけ進める
@@ -320,7 +320,7 @@ public sealed partial class EngineHost {
     internal bool Present(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!this.IsPortable){
-            if((this.ExternalSurface is not null||this.Window is { IsMinimized:false })&&this.Renderer is { } Renderer){
+            if((this.ExternalSurface is not null||this.Window is {IsMinimized:false})&&this.Renderer is {} Renderer){
                 var Measured=AIGameEngine.Execution.FrameRecorder.Enter("(描画の設定)");
                 this.SubmitEnvironment(Renderer);
                 AIGameEngine.Execution.FrameRecorder.Leave(Measured);
@@ -335,14 +335,14 @@ public sealed partial class EngineHost {
             this.AudioOutputStorage?.ReapOneShots();
             RuntimePlatformRegistry.Current.OnPortableFramePresented(Frame);
         }
-        return this.Automation is not { Completed:true };
+        return this.Automation is not {Completed:true};
     }
 
     /// <summary>
     /// アクティブカメラがぶら下がるEntity（ADR-0078/M0107。スプリングアームが追従するキャラクター）の位置を、カメラの基準座標系で表す。
     /// 親がいないカメラではnull。キャラクターより遅れて動くカメラはキャラクターの位置を表さなくなったため、自動実行レポートでは両方を記録する。
     /// </summary>
-    internal Vector3? AutomationFocusPosition { get;set;}
+    internal Vector3? AutomationFocusPosition{get;set;}
     internal void SubmitCamera(in RenderCamera Camera){
         this.Renderer?.SetCamera(Camera);
     }
@@ -356,10 +356,10 @@ public sealed partial class EngineHost {
     private Vector3 MeasureOriginMove(){
         var Before=this.PreviousOrigin;
         this.PreviousOrigin=null;
-        if(!this.HasCameraPose){ return new(float.NaN); }
+        if(!this.HasCameraPose){return new(float.NaN);}
         var Origin=this.CameraFrameLocalOrigin;
         this.PreviousOrigin=(Origin.M41,Origin.M42,Origin.M43);
-        if(Before is{ }Last&&(Origin.M41-Last.R).TryToSingle(out var R)&&(Origin.M42-Last.U).TryToSingle(out var U)&&(Origin.M43-Last.F).TryToSingle(out var F)){ return new(R,U,F); }
+        if(Before is{}Last&&(Origin.M41-Last.R).TryToSingle(out var R)&&(Origin.M42-Last.U).TryToSingle(out var U)&&(Origin.M43-Last.F).TryToSingle(out var F)){return new(R,U,F);}
         return new(float.NaN);
     }
     private void SubmitEnvironment(RenderServer Renderer){
@@ -370,7 +370,7 @@ public sealed partial class EngineHost {
         Collected.CloudSeconds=this.CloudClock.Seconds;
         Collected.OriginMovedMeters=this.MeasureOriginMove();
         // M0110：グローバル距離場のボクセルはワールドグリッドに配置する。カメラを描画空間の原点とする。
-        if(Collected.DistanceField is { }Field&&this.HasCameraPose
+        if(Collected.DistanceField is {}Field&&this.HasCameraPose
             &&WorldVoxelGrid.TryLocate(this.CameraFrameLocalOrigin.M41,Field.VoxelSizeMeters,out var VoxelR,out var RemainderR)
             &&WorldVoxelGrid.TryLocate(this.CameraFrameLocalOrigin.M42,Field.VoxelSizeMeters,out var VoxelU,out var RemainderU)
             &&WorldVoxelGrid.TryLocate(this.CameraFrameLocalOrigin.M43,Field.VoxelSizeMeters,out var VoxelF,out var RemainderF)){
@@ -385,7 +385,7 @@ public sealed partial class EngineHost {
         if(this.EditorEffects!=AIGameEngine.Contracts.RenderPreviewEffects.All){
             Settings=EnvironmentCollection.Limit(Settings,this.EditorEffects);
             // 単純な高さの霧は環境の設定とは別に送られているので、ここで消す。
-            if((this.EditorEffects&AIGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Renderer.SetFog(default); }
+            if((this.EditorEffects&AIGameEngine.Contracts.RenderPreviewEffects.Fog)==0){Renderer.SetFog(default);}
         }
         Renderer.SetEnvironmentLighting(Settings);
         Renderer.SetMaterialTime(this.CloudClock.Seconds,this.LastFrameSeconds);

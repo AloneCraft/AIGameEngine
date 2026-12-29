@@ -4,7 +4,7 @@ using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Effects;
 
 /// <summary>粒を動かす部品。どれもただの静的メソッドで、ゲームやプラグインも同じ形で足せる。</summary>
-public static class Motion {
+public static class Motion{
     /// <summary>速さの分だけ進める。</summary>
     public static void Move(ref Vector3 Position,Vector3 Velocity,float Step)=>Position+=Velocity*Step;
     /// <summary>下へ引く。負なら浮き上がる。</summary>
@@ -33,11 +33,11 @@ public static class Motion {
     public static bool Collide(ref Vector3 Position,ref Vector3 Velocity,in SceneSurface Scene,float Radius,float Bounce,float Friction){
         var Near=Scene.At(Position);
         var Gap=Near.Distance-Radius;
-        if(Gap>=0f){ return false; }
+        if(Gap>=0f){return false;}
         Position-=Near.Normal*Gap;
         var Relative=Velocity-Near.Velocity;
         var Toward=Vector3.Dot(Relative,Near.Normal);
-        if(Toward>=0f){ return false; }
+        if(Toward>=0f){return false;}
         var Along=Relative-Near.Normal*Toward;
         Velocity=Near.Velocity+Along*(1f-Friction)-Near.Normal*(Toward*Bounce);
         return true;
@@ -74,7 +74,7 @@ public static class Motion {
         return Sum;
     }
     private static float Weight(float Part,int Far){
-        if(Far==0){ return 1f-Part; }
+        if(Far==0){return 1f-Part;}
         return Part;
     }
     private static Vector3 Lattice(int X,int Y,int Z){

@@ -12,7 +12,7 @@ namespace AIGameEngine.Runtime.Android;
 /// <summary>
 /// 画面の UI を、できあがった絵の上に OpenGL ES で重ねる。3D を止める画面が開いている間に敷く絵も持つ。GL のスレッドだけで使う。
 /// </summary>
-internal sealed class AndroidScreenUi {
+internal sealed class AndroidScreenUi{
     private const int CornerBytes=32;
     /// <summary>描き方の番号と式は、Windows の ScreenPSMain（StagePresentationShaderSource.cs）とブラウザーの screen.wgsl にそろえる。</summary>
     private const string Vertex="""
@@ -161,7 +161,7 @@ internal sealed class AndroidScreenUi {
         GL.GlViewport(0,0,Width,Height);
         GL.GlDisable(GL.GlDepthTest);
         GL.GlActiveTexture(GL.GlTexture0);
-        if(Hold==StageSceneHold.Keep){ Copy(ref this.Kept,Width,Height); }
+        if(Hold==StageSceneHold.Keep){Copy(ref this.Kept,Width,Height);}
         if(Hold==StageSceneHold.Show){
             GL3.GlBindVertexArray(0);
             GL.GlUseProgram(this.KeptProgram);
@@ -171,13 +171,13 @@ internal sealed class AndroidScreenUi {
         this.Scene.Settle(Hold);
         if(!ReferenceEquals(this.Recorder,Recorder)){
             // ゲームを始め直したか、GL の置き場が消えた。前の絵は、もう使わない。
-            foreach(var Texture in this.Images.Values){ GL.GlDeleteTextures(1,[Texture],0); }
+            foreach(var Texture in this.Images.Values){GL.GlDeleteTextures(1,[Texture],0);}
             this.Images.Clear();
             this.Recorder=Recorder;
             Recorder.Restart();
         }
         // 描く側を作り直した直後は、絵がまだ無い古いフレームが 1 つ残っている。
-        if(Recorder.TryApply(Frame,this.Upload)&&Frame.Batches.Length>0){ this.DrawBatches(Frame,Width,Height); }
+        if(Recorder.TryApply(Frame,this.Upload)&&Frame.Batches.Length>0){this.DrawBatches(Frame,Width,Height);}
         GL.GlActiveTexture(GL.GlTexture0);
     }
     private void DrawBatches(ScreenLayerFrame Frame,int Width,int Height){
@@ -214,7 +214,7 @@ internal sealed class AndroidScreenUi {
             GL.GlCopyTexSubImage2D(GL.GlTexture2d,0,0,0,0,0,Width,Height);
             return;
         }
-        if(Target.Texture!=0){ GL.GlDeleteTextures(1,[Target.Texture],0); }
+        if(Target.Texture!=0){GL.GlDeleteTextures(1,[Target.Texture],0);}
         Target=(Create(GL.GlNearest),Width,Height);
         // 濃さの無い画面からも写せるように、赤緑青だけにする。
         GL.GlCopyTexImage2D(GL.GlTexture2d,0,GL.GlRgb,0,0,Width,Height,0);

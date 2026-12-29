@@ -8,7 +8,7 @@ namespace AIGameEngine.Effects;
 /// 箱の中心は物の場所で、いつも世界の軸にそろう。底は床として空気を通さず、ほかの面からは外へ抜ける。
 /// </summary>
 [Effect(Capacity=2048)]
-public struct Smoke() {
+public struct Smoke(){
     /// <summary>箱の大きさ（m）。</summary>
     public Vector3 Size=new(3f,5f,3f);
     /// <summary>いちばん長い辺の目の数。計算の重さは、この 3 乗で増える。</summary>
@@ -41,7 +41,7 @@ public struct Smoke() {
     /// <summary>湧き出しを求めた後に、圧力をならす回数。</summary>
     private const int Rounds=40;
 
-    public struct Ember {
+    public struct Ember{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;
@@ -49,7 +49,7 @@ public struct Smoke() {
     }
     /// <summary>箱の目 1 つ。</summary>
     [EffectVolume(Size=nameof(Size),Resolution=nameof(Resolution),Cells=520_000,Boxes=2)]
-    public struct Air {
+    public struct Air{
         /// <summary>空気の速さ（m/s）。</summary>
         public Vector3 Flow;
         /// <summary>物に埋まっている割合（0～1）。</summary>
@@ -65,13 +65,13 @@ public struct Smoke() {
 
     [EffectBirth(PerSecond=nameof(Embers))]
     public static void Spark(ref Ember Ember,in Smoke Smoke,in SmokeSources Sources,ref EffectRandom Random){
-        if(Sources.Pick(ref Random,ref Ember.Position,ref Ember.Velocity)){ Ember.Life=Smoke.EmberLife*Random.Range(0.5f,1f); }
+        if(Sources.Pick(ref Random,ref Ember.Position,ref Ember.Velocity)){Ember.Life=Smoke.EmberLife*Random.Range(0.5f,1f);}
     }
     /// <summary>火の粉を、空気の流れに乗せる。</summary>
     public static void Ride(ref Ember Ember,in EffectVolume<Air>Around,in EffectFrame Frame){
         Motion.Drag(ref Ember.Velocity,Around.At(Ember.Position).Flow,6f,Frame.Step);
         Motion.Move(ref Ember.Position,Ember.Velocity,Frame.Step);
-        if(!Around.Contains(Ember.Position)){ Ember.Life=0f; }
+        if(!Around.Contains(Ember.Position)){Ember.Life=0f;}
     }
     /// <summary>火の粉のある目に、煙を足す。</summary>
     public static void Trail(in Ember Ember,ref EffectVolume<Air>Around,in Smoke Smoke,in EffectFrame Frame){
@@ -132,7 +132,7 @@ public struct Smoke() {
     public static void Measure(ref Air Cell,in EffectVolume<Air>Around,in EffectCell Here){
         var Below=Around[Here.R,Here.U-1,Here.F].Flow.Y;
         // 床は空気を通さない。ほかの面は、外と同じ流れが続く。
-        if(Here.U==0){ Below=-Cell.Flow.Y; }
+        if(Here.U==0){Below=-Cell.Flow.Y;}
         Cell.Spread=(Around[Here.R+1,Here.U,Here.F].Flow.X-Around[Here.R-1,Here.U,Here.F].Flow.X)/(Here.Meters.X*2f)
             +(Around[Here.R,Here.U+1,Here.F].Flow.Y-Below)/(Here.Meters.Y*2f)
             +(Around[Here.R,Here.U,Here.F+1].Flow.Z-Around[Here.R,Here.U,Here.F-1].Flow.Z)/(Here.Meters.Z*2f);
@@ -168,13 +168,13 @@ public struct Smoke() {
         for(var Step=1;Step<=16;Step++){
             var Length=1f+Step*0.1f;
             Spot+=Toward*Length;
-            if(Spot.X<0f||Spot.Y<0f||Spot.Z<0f||Spot.X>Here.CountR-1f||Spot.Y>Here.CountU-1f||Spot.Z>Here.CountF-1f){ break; }
+            if(Spot.X<0f||Spot.Y<0f||Spot.Z<0f||Spot.X>Here.CountR-1f||Spot.Y>Here.CountU-1f||Spot.Z>Here.CountF-1f){break;}
             Optical+=Around[(int)(Spot.X+0.5f),(int)(Spot.Y+0.5f),(int)(Spot.Z+0.5f)].Density*Stride*Length;
         }
         return new(Cell.Density*Smoke.Thickness,Cell.Heat,MathF.Exp(-Optical*Smoke.Thickness*0.6f));
     }
     [EffectDraw]
-    public static EffectSprite Glow(in Ember Ember,in Smoke Smoke)=>new(Ember.Position,0.015f,new Vector3(1f,0.35f,0.08f)*(Smoke.EmberBrightness*(1f-Ember.Age/Ember.Life))){ Stretch=Ember.Velocity*0.02f };
+    public static EffectSprite Glow(in Ember Ember,in Smoke Smoke)=>new(Ember.Position,0.015f,new Vector3(1f,0.35f,0.08f)*(Smoke.EmberBrightness*(1f-Ember.Age/Ember.Life))){Stretch=Ember.Velocity*0.02f};
 
     private static Vector3 CurlAt(in EffectVolume<Air>Around,in EffectCell Here,int R,int U,int F){
         var X=Here.R+R;
@@ -190,8 +190,8 @@ public struct Smoke() {
         var X=Here.R+R;
         var Y=Here.U+U;
         var Z=Here.F+F;
-        if(Y<0){ return Own; }
-        if(X<0||Z<0||X>=Here.CountR||Y>=Here.CountU||Z>=Here.CountF){ return 0f; }
+        if(Y<0){return Own;}
+        if(X<0||Z<0||X>=Here.CountR||Y>=Here.CountU||Z>=Here.CountF){return 0f;}
         return Around[X,Y,Z].Pressure;
     }
     /// <summary>2 目ごとに決まる、0 以上 1 未満の乱れ。</summary>

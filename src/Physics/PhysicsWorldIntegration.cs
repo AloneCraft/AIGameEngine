@@ -5,7 +5,7 @@ using AIGameEngine.World;
 namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>ホストが所有するソルバー状態。参照座標枠の領域1つにつき1つ。</summary>
-public sealed class PhysicsDomainRuntime:IDisposable {
+public sealed class PhysicsDomainRuntime:IDisposable{
     private readonly DeterministicPhysicsWorld WorldStorage=new();
     private readonly HashSet<Entity>SeenEntities=[];
     private readonly HashSet<Entity>ManagedTerrain=[];
@@ -17,27 +17,27 @@ public sealed class PhysicsDomainRuntime:IDisposable {
     private bool Disposed;
 
     public PhysicsDomainRuntime(ReferenceFrameId Frame){
-        if(!Frame.IsValid){ throw new ArgumentException("A valid physics frame is required.",nameof(Frame)); }
+        if(!Frame.IsValid){throw new ArgumentException("A valid physics frame is required.",nameof(Frame));}
         this.Frame=Frame;
     }
 
-    public ReferenceFrameId Frame { get; }
-    public Guid DebugId { get; }=Guid.NewGuid();
+    public ReferenceFrameId Frame{get;}
+    public Guid DebugId{get;}=Guid.NewGuid();
     public IReadOnlyPhysicsWorld World=>this.WorldStorage;
     public PhysicsCommands Commands=>this.WorldStorage.Commands;
     public DeterministicPhysicsWorld MutableWorld=>this.WorldStorage;
     public event Action<Entity>?BodyRemoved;
     public event Action?DomainCleared;
     public TExtension GetOrCreateExtension<TExtension>(Func<TExtension>Factory) where TExtension:class{
-        if(this.Extensions.TryGetValue(typeof(TExtension),out var Existing)){ return (TExtension)Existing; }
+        if(this.Extensions.TryGetValue(typeof(TExtension),out var Existing)){return (TExtension)Existing;}
         var Created=Factory();
         this.Extensions.Add(typeof(TExtension),Created);
         return Created;
     }
-    private ConvexCollisionCooker ConvexFiles { get; }=new();
+    private ConvexCollisionCooker ConvexFiles{get;}=new();
     /// <summary>物の大きさを当たりに掛ける。素材のファイルに書いた凸の形は、その大きさの形を用意して指し替える。</summary>
     public bool TryScale(ref Collider Collider,in Logical.Vector3 Scale){
-        if(ConvexCollisionCooker.Handles(Collider)){ return this.ConvexFiles.TryResolve(this.WorldStorage.Shapes,Scale,ref Collider); }
+        if(ConvexCollisionCooker.Handles(Collider)){return this.ConvexFiles.TryResolve(this.WorldStorage.Shapes,Scale,ref Collider);}
         return ColliderPlacement.TryScale(ref Collider,Scale);
     }
     public PhysicsCachePlaybackState CacheState=>this.CachePlayer?.State??PhysicsCachePlaybackState.Stopped;
@@ -47,7 +47,7 @@ public sealed class PhysicsDomainRuntime:IDisposable {
         Stream Input,in AIGameEngine.Runtime.Simulation.SimulationCacheIdentity Identity,
         bool AllowRealtimeHandoff,out string Error){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(!PhysicsCachePlayer.TryLoad(Input,Identity,AllowRealtimeHandoff,out PhysicsCachePlayer? Candidate,out Error)){ return false; }
+        if(!PhysicsCachePlayer.TryLoad(Input,Identity,AllowRealtimeHandoff,out PhysicsCachePlayer? Candidate,out Error)){return false;}
         this.CachePlayer?.Dispose();
         this.CachePlayer=Candidate;
         return true;
@@ -58,7 +58,7 @@ public sealed class PhysicsDomainRuntime:IDisposable {
         if(this.CachePlayer is null||this.CachePlayer.State is PhysicsCachePlaybackState.Stopped or PhysicsCachePlaybackState.HandedOffToRealtime){
             return false;
         }
-        if(this.CachePlayer.State==PhysicsCachePlaybackState.Playing){ this.CachePlayer.TryApply(Tick,this.WorldStorage); }
+        if(this.CachePlayer.State==PhysicsCachePlaybackState.Playing){this.CachePlayer.TryApply(Tick,this.WorldStorage);}
         return true;
     }
 
@@ -72,26 +72,26 @@ public sealed class PhysicsDomainRuntime:IDisposable {
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(Writer);
         this.StateScratch.Clear();
-        try {
+        try{
             this.WorldStorage.CollectBodyStates(this.StateScratch);
             Writer.WriteFrame(new PhysicsCacheFrame(Tick,this.StateScratch,this.WorldStorage.Events,this.WorldStorage.BondBreaks,this.WorldStorage.BondStrains));
         }
-        finally { this.StateScratch.Clear(); }
+        finally{this.StateScratch.Clear();}
     }
 
     public readonly record struct JointSocketPlace(string Name,Entity Body,Logical.Vector3 Position);
     /// <summary>このティックの、関節のつなぎ先。</summary>
-    public List<JointSocketPlace>JointSockets { get; }=[];
+    public List<JointSocketPlace>JointSockets{get;}=[];
 
     /// <summary>名前の合うつなぎ先のうち、いちばん近い物。同じ場面を何度も置いても、それぞれの中でつながる。</summary>
     public JointSocketPlace?FindJointSocket(string Name,Logical.Vector3 Near,Entity Except){
         JointSocketPlace?Best=null;
         LogicalScalar Distance=default;
         foreach(var Socket in this.JointSockets){
-            if(Socket.Body==Except||!string.Equals(Socket.Name,Name,StringComparison.Ordinal)){ continue; }
+            if(Socket.Body==Except||!string.Equals(Socket.Name,Name,StringComparison.Ordinal)){continue;}
             var Offset=Socket.Position-Near;
             var Far=Max(Magnitude(Offset.R),Max(Magnitude(Offset.U),Magnitude(Offset.F)));
-            if(Best is { } Held&&(Far>Distance||Far==Distance&&Socket.Body.Id>=Held.Body.Id)){ continue; }
+            if(Best is {} Held&&(Far>Distance||Far==Distance&&Socket.Body.Id>=Held.Body.Id)){continue;}
             Best=Socket;
             Distance=Far;
         }
@@ -117,7 +117,7 @@ public sealed class PhysicsDomainRuntime:IDisposable {
     }
 
     public static ulong ResolveStableId(Entity Entity,AIGameEngine.Entities.World EcsWorld){
-        if(EcsWorld.TryGetComponent(Entity,out PhysicsStableId StableId)&&StableId.Value!=0){ return StableId.Value; }
+        if(EcsWorld.TryGetComponent(Entity,out PhysicsStableId StableId)&&StableId.Value!=0){return StableId.Value;}
         var Persistent=EcsWorld.GetPersistentEntityId(Entity);
         if(Persistent.IsValid){
             Span<byte> Bytes=stackalloc byte[16];
@@ -136,7 +136,7 @@ public sealed class PhysicsDomainRuntime:IDisposable {
         if(!this.ManagedTerrain.Contains(Terrain.Entity)&&this.WorldStorage.TryGetBodyState(Terrain.Entity,out _)){
             return PhysicsUpdateStatus.InvalidInput;
         }
-        var Result=ReactionBody is { } Owner
+        var Result=ReactionBody is {} Owner
             ?this.WorldStorage.SynchronizeTerrainCell(Terrain,Frames,TerrainFrame,this.Frame,Owner)
             :AdvanceWithFrame?this.WorldStorage.SynchronizeMovingTerrainCell(Terrain,Frames,TerrainFrame,this.Frame)
             :this.WorldStorage.SynchronizeTerrainCell(Terrain,Frames,TerrainFrame,this.Frame);
@@ -157,9 +157,9 @@ public sealed class PhysicsDomainRuntime:IDisposable {
     /// </summary>
     public bool TryKeepStaticMesh(Entity Entity,ulong StableId,string ShapeId,PhysicsLayer Layer,in PhysicsMaterial Material){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(this.ManagedTerrain.Contains(Entity)||!this.WorldStorage.HasStaticMesh(Entity,StableId,ShapeId,Layer,Material)){ return false; }
+        if(this.ManagedTerrain.Contains(Entity)||!this.WorldStorage.HasStaticMesh(Entity,StableId,ShapeId,Layer,Material)){return false;}
         this.SeenEntities.Add(Entity);
-        if(this.SyncFailures.Count>0){ this.SyncFailures.Remove(Entity); }
+        if(this.SyncFailures.Count>0){this.SyncFailures.Remove(Entity);}
         return true;
     }
 
@@ -177,7 +177,7 @@ public sealed class PhysicsDomainRuntime:IDisposable {
         }
         this.WorldStorage.Remove(Description.Entity);
         this.BodyRemoved?.Invoke(Description.Entity);
-        this.SyncFailures[Description.Entity]=Status switch {
+        this.SyncFailures[Description.Entity]=Status switch{
             PhysicsUpdateStatus.InvalidMass=>PhysicsFaultType.InvalidMass,
             PhysicsUpdateStatus.NumericOverflow=>PhysicsFaultType.NumericOverflow,
             PhysicsUpdateStatus.InvalidShape=>PhysicsFaultType.InvalidShape,
@@ -202,7 +202,7 @@ public sealed class PhysicsDomainRuntime:IDisposable {
         this.StateScratch.Clear();
         this.WorldStorage.CollectBodyStates(this.StateScratch);
         foreach(PhysicsBodyState Body in this.StateScratch){
-            if(!this.SeenEntities.Contains(Body.Entity)&&!this.ManagedTerrain.Contains(Body.Entity)){ this.RemovalScratch.Add(Body.Entity); }
+            if(!this.SeenEntities.Contains(Body.Entity)&&!this.ManagedTerrain.Contains(Body.Entity)){this.RemovalScratch.Add(Body.Entity);}
         }
         foreach(Entity Entity in this.RemovalScratch){
             this.WorldStorage.Remove(Entity);
@@ -214,7 +214,7 @@ public sealed class PhysicsDomainRuntime:IDisposable {
     }
 
     public void Dispose(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.Disposed=true;
         PhysicsDebugHub.Remove(this.DebugId);
         this.WorldStorage.Reset(0);

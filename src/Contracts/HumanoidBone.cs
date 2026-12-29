@@ -1,6 +1,6 @@
 namespace AIGameEngine.Contracts;
 /// <summary>VRM 1.0の55種類のヒューマンボーン役割。値は安定したエンジン識別子。</summary>
-public enum HumanoidBone:byte {
+public enum HumanoidBone:byte{
     Hips,Spine,Chest,UpperChest,Neck,Head,LeftEye,RightEye,Jaw,
     LeftUpperLeg,LeftLowerLeg,LeftFoot,LeftToes,RightUpperLeg,RightLowerLeg,RightFoot,RightToes,
     LeftShoulder,LeftUpperArm,LeftLowerArm,LeftHand,RightShoulder,RightUpperArm,RightLowerArm,RightHand,
@@ -15,7 +15,7 @@ public enum HumanoidBone:byte {
     RightRingProximal,RightRingIntermediate,RightRingDistal,
     RightLittleProximal,RightLittleIntermediate,RightLittleDistal
 }
-public static class HumanoidBones {
+public static class HumanoidBones{
     public static IReadOnlyList<HumanoidBone>Required{get;}=Array.AsReadOnly(new[]{
         HumanoidBone.Hips,HumanoidBone.Spine,HumanoidBone.Head,
         HumanoidBone.LeftUpperLeg,HumanoidBone.LeftLowerLeg,HumanoidBone.LeftFoot,

@@ -13,7 +13,7 @@ using static TerraFX.Interop.Windows.Windows;
 namespace AIGameEngine.Graphics.D3D12;
 
 /// <summary>DXGI ファクトリーとアダプター、D3D12 デバイス、直接コマンドキュー、および利用可能な場合は検証メッセージの収集に使うデバッグレイヤー情報キューを所有する。</summary>
-public sealed unsafe class GraphicsDevice:IDisposable {
+public sealed unsafe class GraphicsDevice:IDisposable{
     public const D3D_FEATURE_LEVEL RequiredFeatureLevel=D3D_FEATURE_LEVEL_11_0;
 
     private IDXGIFactory4*FactoryHandle;
@@ -29,29 +29,29 @@ public sealed unsafe class GraphicsDevice:IDisposable {
     private GraphicsDevice(){
     }
 
-    public bool IsWarp { get;private set;}
+    public bool IsWarp{get;private set;}
 
-    public bool DebugLayerEnabled { get;private set;}
+    public bool DebugLayerEnabled{get;private set;}
 
-    public bool GpuBasedValidationEnabled { get;private set;}
+    public bool GpuBasedValidationEnabled{get;private set;}
 
-    public string AdapterDescription { get;private set;}=string.Empty;
+    public string AdapterDescription{get;private set;}=string.Empty;
     /// <summary>D3D12 のリソース束縛の段（1〜3）。材質のテクスチャを 1 本の配列に並べて番号で引くには 2 以上が要る。問い合わせに失敗したら 0。</summary>
-    public int ResourceBindingTier { get;private set;}
+    public int ResourceBindingTier{get;private set;}
 
-    public IReadOnlyList<D3D12DebugMessage>CollectedMessages=> this.CollectedMessagesValue;
+    public IReadOnlyList<D3D12DebugMessage>CollectedMessages=>this.CollectedMessagesValue;
     public IReadOnlyList<RenderDeviceMessage>RenderMessages=>this.RenderMessagesValue;
 
-    public int ErrorOrWorseMessageCount { get;private set;}
+    public int ErrorOrWorseMessageCount{get;private set;}
 
-    public IDXGIFactory4*Factory=> this.FactoryHandle;
+    public IDXGIFactory4*Factory=>this.FactoryHandle;
 
-    public ID3D12Device*Device=> this.DeviceHandle;
+    public ID3D12Device*Device=>this.DeviceHandle;
 
     /// <summary>ドライバーの更新や停止で、装置が使えなくなったか。</summary>
-    public bool IsRemoved=> this.DeviceHandle==null||this.DeviceHandle->GetDeviceRemovedReason().FAILED;
+    public bool IsRemoved=>this.DeviceHandle==null||this.DeviceHandle->GetDeviceRemovedReason().FAILED;
 
-    public ID3D12CommandQueue*CommandQueue=> this.CommandQueueHandle;
+    public ID3D12CommandQueue*CommandQueue=>this.CommandQueueHandle;
 
     /// <summary>実行形式の障害注入テスト専用。実際の D3D12 デバイス削除経路を呼び出す。</summary>
     internal void RemoveDeviceForTesting(){
@@ -66,9 +66,9 @@ public sealed unsafe class GraphicsDevice:IDisposable {
                 __uuidof<ID3D12Device5>(),(void**)&Device5),
             "ID3D12Device::QueryInterface",
             "acquiring ID3D12Device5 for device-removal fault injection");
-        try {
+        try{
             Device5->RemoveDevice();
-        } finally {
+        }finally{
             _=Device5->Release();
         }
     }
@@ -78,7 +78,7 @@ public sealed unsafe class GraphicsDevice:IDisposable {
 
         GraphicsDevice Result=new();
         var Completed=false;
-        try {
+        try{
             if(Options.EnableDebugLayer){
                 Result.EnableDebugLayer(Options.EnableGpuBasedValidation);
             }
@@ -118,7 +118,7 @@ public sealed unsafe class GraphicsDevice:IDisposable {
 
             Completed=true;
             return Result;
-        } finally {
+        }finally{
             if(!Completed){
                 Result.Dispose();
             }
@@ -131,18 +131,18 @@ public sealed unsafe class GraphicsDevice:IDisposable {
             return;
         }
 
-        var Stored= this.InfoQueue->GetNumStoredMessages();
+        var Stored=this.InfoQueue->GetNumStoredMessages();
         for(ulong I=0;I<Stored;I++){
             nuint MessageLength;
-            HRESULT Hr= this.InfoQueue->GetMessage(I,null,&MessageLength);
+            HRESULT Hr=this.InfoQueue->GetMessage(I,null,&MessageLength);
             if(Hr.FAILED||MessageLength==0){
                 continue;
             }
 
             var Buffer=(byte*)NativeMemory.Alloc(MessageLength);
-            try {
+            try{
                 D3D12_MESSAGE*Message=(D3D12_MESSAGE*)Buffer;
-                Hr= this.InfoQueue->GetMessage(I,Message,&MessageLength);
+                Hr=this.InfoQueue->GetMessage(I,Message,&MessageLength);
                 if(Hr.FAILED){
                     continue;
                 }
@@ -157,7 +157,7 @@ public sealed unsafe class GraphicsDevice:IDisposable {
                 if(Record.IsErrorOrWorse){
                     this.ErrorOrWorseMessageCount++;
                 }
-            } finally {
+            }finally{
                 NativeMemory.Free(Buffer);
             }
         }
@@ -190,7 +190,7 @@ public sealed unsafe class GraphicsDevice:IDisposable {
 
     private void TryCreateInfoQueue(){
         ID3D12InfoQueue*InfoQueue;
-        HRESULT Hr= this.Device->QueryInterface(__uuidof<ID3D12InfoQueue>(),(void**)&InfoQueue);
+        HRESULT Hr=this.Device->QueryInterface(__uuidof<ID3D12InfoQueue>(),(void**)&InfoQueue);
         if(Hr.SUCCEEDED){
             this.InfoQueue=InfoQueue;
         }
@@ -235,7 +235,7 @@ public sealed unsafe class GraphicsDevice:IDisposable {
 
         // ゲームは環境変数からのみアダプターを読み取る。--warp はビューアーと三角形サンプルのオプション。
         throw new InvalidOperationException(
-            $"No hardware adapter supporting Direct3D 12 (feature level {RequiredFeatureLevel}) was found. " +
+            $"No hardware adapter supporting Direct3D 12 (feature level {RequiredFeatureLevel}) was found. "+
             $"Set {GraphicsDeviceOptionsResolver.AdapterEnvironmentVariable}=warp (or pass --warp to the viewer) to use the WARP software adapter instead.");
     }
 
@@ -256,27 +256,27 @@ public sealed unsafe class GraphicsDevice:IDisposable {
         this.Disposed=true;
 
         if(this.CommandQueueHandle!=null){
-            _= this.CommandQueueHandle->Release();
+            _=this.CommandQueueHandle->Release();
             this.CommandQueueHandle=null;
         }
 
         if(this.InfoQueue!=null){
-            _= this.InfoQueue->Release();
+            _=this.InfoQueue->Release();
             this.InfoQueue=null;
         }
 
         if(this.DeviceHandle!=null){
-            _= this.DeviceHandle->Release();
+            _=this.DeviceHandle->Release();
             this.DeviceHandle=null;
         }
 
         if(this.Adapter!=null){
-            _= this.Adapter->Release();
+            _=this.Adapter->Release();
             this.Adapter=null;
         }
 
         if(this.FactoryHandle!=null){
-            _= this.FactoryHandle->Release();
+            _=this.FactoryHandle->Release();
             this.FactoryHandle=null;
         }
     }

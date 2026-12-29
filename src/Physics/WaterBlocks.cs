@@ -10,7 +10,7 @@ public readonly record struct WaterGate(int Column,int Row,Fixed64 Bottom,Fixed6
 /// 1 つの範囲の中で、水をせき止める物を、マスごとの底と門に直す。
 /// 少しでも重なるマスは全部ふさぐので、マスより薄い板も、斜めの板も漏れない。床に着いた物は底になり、床から浮いた物は、下のすき間と上だけを水が通る。
 /// </summary>
-public sealed class WaterBlocks {
+public sealed class WaterBlocks{
     /// <summary>床とのすき間がこれ以下なら、床に着いているとみなす（1 cm）。</summary>
     private static readonly Fixed64 Closed=Unit/Whole(100);
     private readonly WaterShapes Shapes=new();
@@ -20,7 +20,7 @@ public sealed class WaterBlocks {
     private Fixed64[]Bare=[];
     private Fixed64[]Beds=[];
     /// <summary>底と門を作り直した回数。</summary>
-    public int Version { get;private set; }
+    public int Version{get;private set;}
     /// <summary>せき止める物の、出っ張った形ごとの角。描くときに使う。</summary>
     public IEnumerable<Fixed64Vector[]>Corners=>this.Shapes.Corners;
     /// <summary>範囲の置き方か地形が変わった。続けて全部のマスに <see cref="SetGround"/> を呼ぶ。物も読み直す。</summary>
@@ -37,7 +37,7 @@ public sealed class WaterBlocks {
     /// <summary>集めた物から、底と門を作り直す。変わったら true。今回 <see cref="Add"/> されなかった物は無くなったとみなす。</summary>
     /// <param name="Fresh">計算を作り直したので、物が動いていなくても渡し直す。</param>
     public bool Apply(WaterFlowSolver Solver,bool Fresh){
-        if(!this.Shapes.Sweep()&&!Fresh){ return false; }
+        if(!this.Shapes.Sweep()&&!Fresh){return false;}
         this.Bare.CopyTo(this.Beds,0);
         // 床に着いた物を積み上げる。積んだ物の上に着いている物も、底になる。底は上がるだけなので、必ず終わる。
         bool Raised;
@@ -46,7 +46,7 @@ public sealed class WaterBlocks {
             foreach(var Pieces in this.Shapes.All){
                 foreach(ref readonly var Piece in Pieces.AsSpan()){
                     ref var Bed=ref this.Beds[Piece.Row*this.Columns+Piece.Column];
-                    if(Piece.Top<=Bed||Piece.Bottom>Bed+Closed){ continue; }
+                    if(Piece.Top<=Bed||Piece.Bottom>Bed+Closed){continue;}
                     Bed=Piece.Top;
                     Raised=true;
                 }
@@ -56,7 +56,7 @@ public sealed class WaterBlocks {
         this.Gates.Clear();
         foreach(var Pieces in this.Shapes.All){
             foreach(ref readonly var Piece in Pieces.AsSpan()){
-                if(Piece.Top>this.Beds[Piece.Row*this.Columns+Piece.Column]){ this.Gates.Add(new(Piece.Column,Piece.Row,Piece.Bottom,Piece.Top)); }
+                if(Piece.Top>this.Beds[Piece.Row*this.Columns+Piece.Column]){this.Gates.Add(new(Piece.Column,Piece.Row,Piece.Bottom,Piece.Top));}
             }
         }
         Solver.SetBeds(this.Beds);

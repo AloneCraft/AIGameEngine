@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 namespace AIGameEngine.Authoring;
 public sealed record PlaytestResult(string Screenshot,JsonElement Report);
-public static class Playtest {
+public static class Playtest{
     /// <summary>本物の GPU で描く。省略時の描画装置。</summary>
     public const string Hardware="hardware";
     /// <summary>GPU を使わないソフト描画。GPU のない環境と、GPU による違いの切り分けに使う。</summary>

@@ -2,7 +2,7 @@ using AIGameEngine.Numerics;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public static class TriangleGeometry {
+public static class TriangleGeometry{
     public static bool HasArea(in Logical.Vector3 A,in Logical.Vector3 B,in Logical.Vector3 C){
         if(Logical.Vector3.TrySubtract(B,A,out var AB)
             &&Logical.Vector3.TrySubtract(C,A,out var AC)
@@ -194,7 +194,7 @@ public static class TriangleGeometry {
     private static RawPoint Blend(in RawPoint First,in RawPoint Second,in WideFixedInteger Weight,in WideFixedInteger Sum)=>
         Sum.IsZero?First:(First*(Sum-Weight)+Second*Weight).RoundedQuotient(Sum);
 
-    private readonly record struct RawPoint(WideFixedInteger R,WideFixedInteger U,WideFixedInteger F) {
+    private readonly record struct RawPoint(WideFixedInteger R,WideFixedInteger U,WideFixedInteger F){
         public RawPoint(in Logical.Vector3 Point):this(ProfileScalarMath.ReadFixedInteger(Point.R),
             ProfileScalarMath.ReadFixedInteger(Point.U),ProfileScalarMath.ReadFixedInteger(Point.F)){}
 

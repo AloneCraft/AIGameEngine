@@ -6,7 +6,7 @@ namespace CgeVehicle;
 /// アクセル・ブレーキ・ハンドルは1軸のアナログ値(<see cref="Axis"/>)で、キーは押している間±1、トリガーとスティックは倒した量になる。
 /// </summary>
 [InputActions]
-public partial struct PlayerActions {
+public partial struct PlayerActions{
     /// <summary>アクセル(0から1)。W、上矢印、ゲームパッドの右トリガーと西ボタン(UEの<c>IA_Throttle</c>)。</summary>
     [Keys(Key.W,Key.Up)]
     [Gamepad(Pad.RightTrigger)]

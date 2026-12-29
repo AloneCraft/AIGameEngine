@@ -6,6 +6,6 @@ namespace AIGameEngine.Entities;
 /// </summary>
 [Obsolete("ADR-0073: [SystemOrder] was removed. Declare the order relative to other systems with [RunsAfter(typeof(...))] or [RunsBefore(typeof(...))]; systems with no declared order run by full name.",error:true)]
 [AttributeUsage(AttributeTargets.Struct|AttributeTargets.Class,AllowMultiple=false,Inherited=false)]
-public sealed class SystemOrderAttribute(int Order):Attribute {
-    public int Order { get; }=Order;
+public sealed class SystemOrderAttribute(int Order):Attribute{
+    public int Order{get;}=Order;
 }

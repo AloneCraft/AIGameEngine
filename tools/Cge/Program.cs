@@ -4,7 +4,7 @@ namespace AIGameEngine.Cge;
 /// エンジンのコマンドの道具の入口:<c>Cge &lt;command&gt; &lt;arguments&gt;</c>。最初の引数で下位コマンドを選び、残りの引数を
 /// そのまま渡す。下位コマンドは、まとめる前のそれぞれの道具と同じ引数を取る(Docs/refactoring-designs/20261117-command-tools-consolidation.md)。
 /// </summary>
-internal static class Program {
+internal static class Program{
     /// <summary>使い方の文に出す下位コマンドの名前と説明。下位コマンドを足したら、下の振り分けにも足す。</summary>
     internal static readonly (string Name,string Summary)[]Commands=[
         ("asset-authoring","Asset import, registration and model preview requests for the Visual Studio extension (bridge)"),

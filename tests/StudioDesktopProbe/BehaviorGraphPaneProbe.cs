@@ -281,7 +281,7 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
     private string Code=>Lines(this.Find<TextBox>("Code").Text);
     private string Selected=>this.FocusedItem is ContentControl Item&&this.Cards.Contains(Item)?NameOf(Item):"なし";
     private DependencyObject? FocusedItem=>FocusManager.GetFocusedElement(this.Page.XamlRoot!) as DependencyObject;
-    private string Focused=>this.FocusedItem is { } Item?AutomationProperties.GetName(Item):"";
+    private string Focused=>this.FocusedItem is {} Item?AutomationProperties.GetName(Item):"";
     private static string Lines(string Text)=>Text.ReplaceLineEndings("\n");
     private void CodeIs(params (string From,string To)[] Changes){
         var Expected=Lines(Original);
@@ -368,7 +368,7 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
         Box.Focus(FocusState.Programmatic);
         Box.Text=Value;
         await this.Settle();
-        if(Then is { } Key){await this.Press(Key);}
+        if(Then is {} Key){await this.Press(Key);}
     }
     private async Task Press(VirtualKey Key,params VirtualKey[] Held){
         InjectedInputKeyboardInfo Info(VirtualKey Item,bool Up)=>new(){VirtualKey=(ushort)Item,KeyOptions=Up?InjectedInputKeyOptions.KeyUp:InjectedInputKeyOptions.None};

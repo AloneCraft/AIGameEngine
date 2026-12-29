@@ -6,5 +6,5 @@ namespace AIGameEngine.Entities;
 /// 宣言コントラクトがシリアライズやランタイム依存関係に依存しないよう、スナップショットコーデックとは分離している。
 /// </summary>
 [AttributeUsage(AttributeTargets.Struct)]
-public sealed class EcsSnapshotTransientAttribute:Attribute {
+public sealed class EcsSnapshotTransientAttribute:Attribute{
 }

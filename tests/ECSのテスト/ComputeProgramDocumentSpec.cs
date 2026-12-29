@@ -2,7 +2,7 @@ using AIGameEngine.ShaderArtifacts;
 using Xunit;
 namespace ECSのテスト;
 /// <summary>GPU の計算の素材（//@kernel の行）の読み取り。</summary>
-public sealed class ComputeProgramDocumentSpec {
+public sealed class ComputeProgramDocumentSpec{
     [Fact,Trait("Category","Unit")]
     public void Parse(){
         {

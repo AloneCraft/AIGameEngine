@@ -1,7 +1,7 @@
 using System.Text.Json;
 namespace WaterBodyProbe;
 /// <summary>測定を 1 つ動かし、測った値をファイルに書く。合否は決めない。</summary>
-internal static class Program {
+internal static class Program{
     private static readonly Dictionary<string,Action<SortedDictionary<string,object>>>Probes=new(StringComparer.Ordinal){
         ["float"]=FloatGame.Run,
         ["gates"]=GateGame.Run,

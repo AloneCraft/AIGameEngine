@@ -18,22 +18,22 @@ namespace AIGameEngine.CodeAnalysis;
 /// 判定にのみ使う（<see cref="SceneEmitModel.HasErrors"/>）。
 /// </para>
 /// </summary>
-internal static class SceneModelBridge {
+internal static class SceneModelBridge{
     /// <summary>ADR-0070：シーンJSON文書。エンジンプロジェクト外、またはテキストがない場合は<c>null</c>。</summary>
     internal static SceneEmitModel?TryAnalyzeJson(AdditionalText File,Compilation Compilation,SceneJsonLibrary Library,CancellationToken CancellationToken){
         if(Compilation.GetTypeByMetadataName(SceneDslWellKnownNames.SceneInterfaceMetadataName) is null
-            ||File.GetText(CancellationToken) is not { }Text){
+            ||File.GetText(CancellationToken) is not {}Text){
             return null;
         }
         var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),Compilation,Library);
         var AddSampleSpatialBounds=string.Equals(Scene.Namespace,"UserEcsProject.Scenes",StringComparison.Ordinal);
-        SceneEmitNode?Root=Scene.Root is { }JsonRoot?ToEmitNode(JsonRoot,AddSampleSpatialBounds):null;
+        SceneEmitNode?Root=Scene.Root is {}JsonRoot?ToEmitNode(JsonRoot,AddSampleSpatialBounds):null;
         return new SceneEmitModel(
             Scene.Namespace,
             Scene.ClassName,
             Scene.Namespace is null?Scene.ClassName:Scene.Namespace+"."+Scene.ClassName,
             Root,
-            Root is { }Emitted?CountNodes(Emitted):0,
+            Root is {}Emitted?CountNodes(Emitted):0,
             Scene.StartupOrder.HasValue,
             Scene.StartupOrder??0,
             Scene.HasErrors,
@@ -43,7 +43,7 @@ internal static class SceneModelBridge {
 
     private static int CountNodes(SceneEmitNode Node){
         var Count=1;
-        foreach(var Child in Node.Children){ Count+=CountNodes(Child); }
+        foreach(var Child in Node.Children){Count+=CountNodes(Child);}
         return Count;
     }
 

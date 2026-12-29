@@ -4,16 +4,16 @@ using System.Text.Json.Serialization;
 
 namespace AIGameEngine.Authoring.Dcc;
 
-public readonly record struct DccFixedMicroMeters3(long X,long Y,long Z) {
+public readonly record struct DccFixedMicroMeters3(long X,long Y,long Z){
     public static DccFixedMicroMeters3 FromKilometers(double XKm,double YKm,double ZKm)=>new((long)Math.Round(XKm*1_000_000_000.0),(long)Math.Round(YKm*1_000_000_000.0),(long)Math.Round(ZKm*1_000_000_000.0));
 }
 
 public sealed record DccScaleGuidance(double CameraSpeedMetersPerSec,double GridStepMeters,double BrushRadiusMeters);
 
-public sealed class DccUniverseWorkFrame {
+public sealed class DccUniverseWorkFrame{
     private const double MicroMetersPerMeter=1_000_000.0;
 
-    public DccFixedMicroMeters3 LocalOrigin { get; }
+    public DccFixedMicroMeters3 LocalOrigin{get;}
 
     public DccUniverseWorkFrame(DccFixedMicroMeters3 LocalOrigin){
         this.LocalOrigin=LocalOrigin;
@@ -45,7 +45,7 @@ public sealed class DccUniverseWorkFrame {
 
 public sealed record DccSculptStroke(DccElementId TargetId,Vector3 NormalizedCenter,float NormalizedRadius,float Strength,bool Subtract);
 
-file sealed class Vector3JsonConverter:JsonConverter<Vector3> {
+file sealed class Vector3JsonConverter:JsonConverter<Vector3>{
     public override Vector3 Read(ref Utf8JsonReader Reader,Type TypeToConvert,JsonSerializerOptions Options){
         if(Reader.TokenType!=JsonTokenType.StartArray){
             throw new JsonException("Expected Vector3 JSON array.");
@@ -72,10 +72,10 @@ file sealed class Vector3JsonConverter:JsonConverter<Vector3> {
     }
 }
 
-public sealed class DccSculptLayer {
+public sealed class DccSculptLayer{
     private static readonly JsonSerializerOptions JsonOptions=CreateJsonOptions();
 
-    public List<DccSculptStroke> Strokes { get; set; }=[];
+    public List<DccSculptStroke> Strokes{get;set;}=[];
 
     public DccSdfNode ApplyToSdf(DccSdfNode BaseSdf,Vector3 BoundsMin,Vector3 BoundsMax){
         ArgumentNullException.ThrowIfNull(BaseSdf);

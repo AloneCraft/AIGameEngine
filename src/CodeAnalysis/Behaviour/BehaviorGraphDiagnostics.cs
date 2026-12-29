@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>Behavior Graph の書き方が決まりから外れた時の知らせ。</summary>
-internal static class BehaviorGraphDiagnostics {
+internal static class BehaviorGraphDiagnostics{
     private const string Category="AIGameEngine.Behaviour";
 
     internal static readonly DiagnosticDescriptor Shape=new("BEHAVIOR001","A behavior graph must be a plain partial struct",

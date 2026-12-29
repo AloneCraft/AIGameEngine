@@ -13,15 +13,15 @@ namespace AIGameEngine.Runtime.Character;
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(LocomotionAnimation))]
-public struct FootIkUpdate:ISystem {
+public struct FootIkUpdate:ISystem{
     private const float MaximumDeltaSeconds=0.1f;
     private List<PhysicsRayHit>?Hits;
     public void Update(Entity Entity,ref SkeletalMeshRuntime Mesh,ref LocomotionRuntime Motion,ref Locomotion Animator,ref FootIk Settings,ref FootIkRuntime Runtime,IPhysicsHost Host,ref State State){
-        if(Runtime.Error is not null||Mesh.Skeleton is not{ }Skeleton||Mesh.Model is null||Mesh.Palette is null||Motion.Pose is not{ }Pose){
+        if(Runtime.Error is not null||Mesh.Skeleton is not{}Skeleton||Mesh.Model is null||Mesh.Palette is null||Motion.Pose is not{}Pose){
             return;
         }
         if(Runtime.Pose is null){
-            try {
+            try{
                 Runtime.Pose=new FootIkPose(Skeleton,Settings);
                 Runtime.Scratch=new Matrix4x4[Skeleton.JointCount];
             }
@@ -74,7 +74,7 @@ public struct FootIkUpdate:ISystem {
         Results.Clear();
         PhysicsQueryResult Result;
         Logical.Vector3 Up;
-        try {
+        try{
             Up=CharacterTilt.ToWorld(Tilt,Logical.Vector3.UnitU);
             Result=Physics.Raycast(new PhysicsRay(Start,-Up,Distance),PhysicsLayerMask.All,Results);
         }
@@ -100,13 +100,13 @@ public struct FootIkUpdate:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(FootIkUpdate))]
-public struct FirstPersonPoseUpdate:ISystem {
+public struct FirstPersonPoseUpdate:ISystem{
     public void Update(ref SkeletalMeshRuntime Mesh,ref FirstPersonPose Settings,ref FirstPersonPoseRuntime Runtime,in Parent<LocomotionRuntime> Body){
-        if(Runtime.Error is not null||Mesh.Skeleton is not{ }Skeleton||Mesh.Model is null||Mesh.Palette is null||Body.Value.Pose is not{ }Source){
+        if(Runtime.Error is not null||Mesh.Skeleton is not{}Skeleton||Mesh.Model is null||Mesh.Palette is null||Body.Value.Pose is not{}Source){
             return;
         }
         if(Runtime.Rig is null){
-            try {
+            try{
                 Runtime.Rig=new FirstPersonRig(Skeleton,Settings);
                 Runtime.Pose=new JointPose[Skeleton.JointCount];
                 Runtime.Scratch=new Matrix4x4[Skeleton.JointCount];

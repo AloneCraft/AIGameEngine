@@ -13,7 +13,7 @@ namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>物が多い場面でも、生成した生成処理が動くか。</summary>
 [Collection("GeneratedWorldBackend")]
-public sealed class SceneInstantiateEmitterSpec {
+public sealed class SceneInstantiateEmitterSpec{
     private const string Source="""
         using AIGameEngine.Entities;
         namespace Sample;
@@ -65,7 +65,7 @@ public sealed class SceneInstantiateEmitterSpec {
         var Result=0;
         Exception?Failure=null;
         var Thread=new Thread(()=>{
-            try { Result=(int)Run.Invoke(null,null)!; }catch(Exception Error){ Failure=Error; }
+            try{Result=(int)Run.Invoke(null,null)!;}catch(Exception Error){Failure=Error;}
         },3<<19);
         Thread.Start();
         Thread.Join();
@@ -132,7 +132,7 @@ public sealed class SceneInstantiateEmitterSpec {
     private static string Scene(int Nodes){
         var Children=new StringBuilder();
         for(var Index=0;Index<Nodes;Index++){
-            if(Index>0){ Children.Append(','); }
+            if(Index>0){Children.Append(',');}
             Children.Append(CultureInfo.InvariantCulture,$$$"""
                 {"id":"00000000-0000-0000-0001-{{{Index:D12}}}","name":"N{{{Index}}}","components":[
                 {"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":{{{Index}}},"U":0,"F":0} } },
@@ -186,7 +186,7 @@ public sealed class SceneInstantiateEmitterSpec {
         var Result=Driver.GetRunResult();
         Assert.Empty(Result.Diagnostics.Where(static Diagnostic=>Diagnostic.Severity==DiagnosticSeverity.Error));
         // 場面の生成に要るファイルだけを組み立てる。ほかの生成コードは実行部（src/Runtime など）を呼ぶ。
-        var Needed=Result.GeneratedTrees.Where(static Tree=>Path.GetFileName(Tree.FilePath) is { }Name
+        var Needed=Result.GeneratedTrees.Where(static Tree=>Path.GetFileName(Tree.FilePath) is {}Name
             &&(Name.EndsWith(".Scene.g.cs",StringComparison.Ordinal)||Name is "GameSystem.Types.g.cs" or "GameSystem.World.g.cs" or "GameSystem.Snapshot.g.cs"));
         var Complete=Compilation.AddSyntaxTrees(Needed);
         using var Stream=new MemoryStream();
@@ -196,19 +196,19 @@ public sealed class SceneInstantiateEmitterSpec {
         return AssemblyLoadContext.Default.LoadFromStream(Stream);
     }
 
-    private sealed class Text(string FilePath,string Content):AdditionalText {
+    private sealed class Text(string FilePath,string Content):AdditionalText{
         public override string Path=>FilePath;
         public override SourceText GetText(CancellationToken CancellationToken=default)=>SourceText.From(Content,Encoding.UTF8);
     }
 
-    private sealed class ProjectOptions(string Directory,string?Cooked=null):AnalyzerConfigOptionsProvider {
+    private sealed class ProjectOptions(string Directory,string?Cooked=null):AnalyzerConfigOptionsProvider{
         private readonly AnalyzerConfigOptions Global=new Values(Directory,Cooked);
         public override AnalyzerConfigOptions GlobalOptions=>this.Global;
         public override AnalyzerConfigOptions GetOptions(SyntaxTree Tree)=>this.Global;
         public override AnalyzerConfigOptions GetOptions(AdditionalText TextFile)=>this.Global;
-        private sealed class Values(string Directory,string?Cooked):AnalyzerConfigOptions {
+        private sealed class Values(string Directory,string?Cooked):AnalyzerConfigOptions{
             public override bool TryGetValue(string Key,[NotNullWhen(true)]out string?Value){
-                Value=Key switch{ "build_property.ProjectDir"=>Directory,"build_property.CgeCookedAssetExtensions"=>Cooked,_=>null };
+                Value=Key switch{"build_property.ProjectDir"=>Directory,"build_property.CgeCookedAssetExtensions"=>Cooked,_=>null};
                 return Value is not null;
             }
         }

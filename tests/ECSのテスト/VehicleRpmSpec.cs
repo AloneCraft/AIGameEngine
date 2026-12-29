@@ -4,12 +4,12 @@ using Xunit;
 
 namespace AIGameEngine.ECSのテスト;
 
-public sealed class VehicleRpmSpec {
+public sealed class VehicleRpmSpec{
     [Fact]
     public void MeanIgnoresFreeWheelsAndDirection(){
-        var Slow=new VehicleWheelState{ Omega=LogicalScalar.FromInt64(2) };
-        var Fast=new VehicleWheelState{ Omega=LogicalScalar.FromInt64(-6) };
-        var Free=new VehicleWheelState{ Omega=LogicalScalar.FromInt64(70) };
+        var Slow=new VehicleWheelState{Omega=LogicalScalar.FromInt64(2)};
+        var Fast=new VehicleWheelState{Omega=LogicalScalar.FromInt64(-6)};
+        var Free=new VehicleWheelState{Omega=LogicalScalar.FromInt64(70)};
         var Mean=LogicalScalar.FromInt64(4)*VehicleChaos.RpmPerRadianPerSecond;
         Assert.Equal(Mean,VehicleMotor.DrivenRpm([Slow,Free,Fast],[true,false,true]));
         Assert.Equal(Mean,VehicleMotor.DrivenRpm([Fast,Slow,Free],[true,true,false]));

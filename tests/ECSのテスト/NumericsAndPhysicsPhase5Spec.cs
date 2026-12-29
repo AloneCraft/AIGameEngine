@@ -5,7 +5,7 @@ using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
 
 namespace AIGameEngine.ECSのテスト;
 
-public sealed class NumericsAndPhysicsPhase5Spec {
+public sealed class NumericsAndPhysicsPhase5Spec{
     [Fact]
     public void Vector3TryOperationsSucceedAndDetectOverflowWithoutThrowing(){
         var A=new Logical.Vector3(LogicalScalar.FromInt64(3),LogicalScalar.FromInt64(4),LogicalScalar.FromInt64(0));
@@ -63,7 +63,7 @@ public sealed class NumericsAndPhysicsPhase5Spec {
         // 高重力の方が水柱の崩壊・水平拡散が速い。
         Assert.True(HighSolver.Depth[HighSolver.Index(0,0)].Raw.Value<MoonSolver.Depth[MoonSolver.Index(0,0)].Raw.Value);
 
-        Assert.Throws<ArgumentOutOfRangeException>(()=>{ _=new WaterFlowSolver(new WaterFlowGrid(4,4,Cell,MaxDepth,Friction,60,Gravity:Fixed64.Zero)); });
+        Assert.Throws<ArgumentOutOfRangeException>(()=>{_=new WaterFlowSolver(new WaterFlowGrid(4,4,Cell,MaxDepth,Friction,60,Gravity:Fixed64.Zero));});
     }
 
     [Fact]

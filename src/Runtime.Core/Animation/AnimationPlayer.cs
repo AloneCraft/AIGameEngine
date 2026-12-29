@@ -7,7 +7,7 @@ namespace AIGameEngine.Runtime.Animation;
 /// 歩く人の動きには <see cref="Locomotion"/> を使う。両方を同じ Entity に付けない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,4)]
-public struct AnimationPlayer() {
+public struct AnimationPlayer(){
     /// <summary>動きのファイル（<c>Assets/…</c>）。1 つのファイルに複数の動きがあるときは <c>道:動きの名前</c>。</summary>
     public string Clip="";
     /// <summary>速さの倍率。負なら逆向き。</summary>
@@ -32,7 +32,7 @@ public struct AnimationPlayer() {
     /// </summary>
     public string Notifies="";
 }
-public struct AnimationPlayerRuntime:IRuntimeComponent<AnimationPlayer> {
+public struct AnimationPlayerRuntime:IRuntimeComponent<AnimationPlayer>{
     /// <summary>今流している動きの名前。</summary>
     public string?Current;
     public AnimationClip?Clip;
@@ -56,20 +56,20 @@ public struct AnimationPlayerRuntime:IRuntimeComponent<AnimationPlayer> {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SkeletalMeshSetup))]
 [RunsAfter(typeof(LocomotionAnimation))]
-public struct AnimationPlayerUpdate:ISystem {
+public struct AnimationPlayerUpdate:ISystem{
     /// <summary>処理落ちしたフレームで進める時間の上限（秒）。</summary>
     private const float MaximumDeltaSeconds=0.1f;
     public void Update(ref SkeletalMeshRuntime Mesh,ref AnimationPlayer Player,ref AnimationPlayerRuntime Runtime,in State State){
-        if(Mesh.Skeleton is not { } Skeleton||Mesh.Palette is null||Mesh.Model is null){ return; }
+        if(Mesh.Skeleton is not {} Skeleton||Mesh.Palette is null||Mesh.Model is null){return;}
         if(!string.Equals(Runtime.Current,Player.Clip,StringComparison.Ordinal)){
             var First=Runtime.Clip is null;
             Runtime.Current=Player.Clip;
             Runtime.Error=null;
             Runtime.Clip=null;
             Runtime.Finished=false;
-            if(!First){ Player.Time=0f; }
+            if(!First){Player.Time=0f;}
             if(!string.IsNullOrEmpty(Player.Clip)){
-                try {
+                try{
                     Runtime.Retarget=null;
                     Runtime.SourceSkeleton=Skeleton;
                     if(!string.IsNullOrEmpty(Player.RetargetFrom)){
@@ -89,20 +89,20 @@ public struct AnimationPlayerUpdate:ISystem {
             Runtime.Pose??=new JointPose[Skeleton.JointCount];
             Runtime.Fade.Start(First?0f:Player.BlendSeconds);
         }
-        if(Runtime.Clip is not { } Clip||Runtime.Fade is not { } Fade||Runtime.Target is not { } Target||Runtime.Pose is not { } Pose){ return; }
+        if(Runtime.Clip is not {} Clip||Runtime.Fade is not {} Fade||Runtime.Target is not {} Target||Runtime.Pose is not {} Pose){return;}
         var Delta=Math.Min(State.FrameDeltaSeconds,MaximumDeltaSeconds);
         // ルートモーションと合図のある動きは、固定ティックで進む。
         var Fixed=Player.RootMotion||!Notifies(ref Runtime,Clip,Player.Notifies).IsEmpty;
-        if(Player.Playing&&!Fixed&&float.IsFinite(Player.Speed)){ Player.Time+=Delta*Player.Speed; }
+        if(Player.Playing&&!Fixed&&float.IsFinite(Player.Speed)){Player.Time+=Delta*Player.Speed;}
         Runtime.Finished=!Player.Loop&&(Player.Speed>=0f&&Player.Time>=Clip.DurationSeconds||Player.Speed<0f&&Player.Time<=0f);
         Player.Time=Clip.ClipTime(Player.Time,Player.Loop);
-        if(Runtime.Retarget is { } Retarget&&Runtime.Source is { } Source&&Runtime.SourceSkeleton is { } SourceSkeleton){
+        if(Runtime.Retarget is {} Retarget&&Runtime.Source is {} Source&&Runtime.SourceSkeleton is {} SourceSkeleton){
             Clip.Sample(SourceSkeleton,Player.Time,Player.Loop,Source);
             Retarget.Apply(Source,Target);
         }else{
             Clip.Sample(Skeleton,Player.Time,Player.Loop,Target);
         }
-        if(Player.RootMotion){ RootMotion.Pin(Skeleton,Target); }
+        if(Player.RootMotion){RootMotion.Pin(Skeleton,Target);}
         Fade.Apply(Delta,Target,Pose);
         Mesh.Pose=Pose;
         Skeleton.ComputePalette(Pose,Mesh.Model,Mesh.Palette);
@@ -113,7 +113,7 @@ public struct AnimationPlayerUpdate:ISystem {
         if(!ReferenceEquals(Runtime.NotifyClip,Clip)||!string.Equals(Runtime.NotifyText,Text,StringComparison.Ordinal)){
             Runtime.NotifyClip=Clip;
             Runtime.NotifyText=Text;
-            try {
+            try{
                 Runtime.Notifies=AnimationNotifies.Sorted([..Clip.Notifies,..AnimationNotifies.Parse(Text)]);
             }
             catch(InvalidDataException Failure){
@@ -126,33 +126,33 @@ public struct AnimationPlayerUpdate:ISystem {
 }
 /// <summary>ルートモーションと合図のある動きを、固定ティックで進める。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
-public struct RootMotionStep:ISystem {
+public struct RootMotionStep:ISystem{
     /// <summary>Entity を、自分の向きから見て <paramref name="Step"/> だけ動かす。</summary>
     internal static void Move(ref Transform Transform,in RootPlace Step){
         var Local=AnimationMath.ToLogical(Step.Position);
         Local=new(Local.R*Transform.Scale.R,Local.U*Transform.Scale.U,Local.F*Transform.Scale.F);
         if(!Transform.Rotation.TryRotate(Local,out var Moved)
             ||!LogicalQuaternion.TryMultiply(Transform.Rotation,AnimationMath.ToLogical(Quaternion.CreateFromAxisAngle(Vector3.UnitY,Step.Yaw)),out var Turned)
-            ||!Turned.TryNormalize(out var Rotation)){ return; }
+            ||!Turned.TryNormalize(out var Rotation)){return;}
         Transform.Position+=Moved;
         Transform.Rotation=Rotation;
     }
     public void Update(Entity Entity,ref Transform Transform,ref AnimationPlayer Player,ref AnimationPlayerRuntime Runtime,in EventWriter<AnimationNotified>Sent,in State State){
-        if(!Player.Playing||!float.IsFinite(Player.Speed)||Runtime.Clip is not { } Clip||Runtime.SourceSkeleton is not { } Skeleton
-            ||!string.Equals(Runtime.Current,Player.Clip,StringComparison.Ordinal)){ return; }
+        if(!Player.Playing||!float.IsFinite(Player.Speed)||Runtime.Clip is not {} Clip||Runtime.SourceSkeleton is not {} Skeleton
+            ||!string.Equals(Runtime.Current,Player.Clip,StringComparison.Ordinal)){return;}
         var Notifies=AnimationPlayerUpdate.Notifies(ref Runtime,Clip,Player.Notifies);
-        if(!Player.RootMotion&&Notifies.IsEmpty){ return; }
+        if(!Player.RootMotion&&Notifies.IsEmpty){return;}
         var Seconds=Player.Speed/State.FixedTickRate;
         if(Player.RootMotion){
             var Scratch=Runtime.Scratch;
-            if(Scratch is null||Scratch.Length!=Skeleton.JointCount){ Runtime.Scratch=Scratch=new JointPose[Skeleton.JointCount]; }
+            if(Scratch is null||Scratch.Length!=Skeleton.JointCount){Runtime.Scratch=Scratch=new JointPose[Skeleton.JointCount];}
             Move(ref Transform,RootMotion.Advance(Clip,Skeleton,Player.Time,Seconds,Player.Loop,Scratch));
         }
         if(!Notifies.IsEmpty){
             var Due=Runtime.Due??=[];
             Due.Clear();
             AnimationNotifies.Collect(Notifies.AsSpan(),Clip.DurationSeconds,Clip.ClipTime(Player.Time,Player.Loop),Seconds,Player.Loop,Due);
-            foreach(var Notify in Due){ Sent.Send(new AnimationNotified{Source=Entity,Name=Notify.Name,Payload=Notify.Payload}); }
+            foreach(var Notify in Due){Sent.Send(new AnimationNotified{Source=Entity,Name=Notify.Name,Payload=Notify.Payload});}
         }
         Player.Time=Clip.ClipTime(Player.Time+Seconds,Player.Loop);
     }

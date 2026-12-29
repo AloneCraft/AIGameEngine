@@ -1,8 +1,8 @@
 using System.Numerics;
 namespace AIGameEngine.Rendering;
 /// <summary>呼び出し側が値を所有するメインビュー入力。解決時に検証し、置き換えた描画面のアスペクト比を適用できる。</summary>
-public readonly record struct RenderViewSource {
-    private enum SourceKind:byte { Empty,Fixed,Perspective,PerspectiveMatrix,Orthographic }
+public readonly record struct RenderViewSource{
+    private enum SourceKind:byte{Empty,Fixed,Perspective,PerspectiveMatrix,Orthographic}
     private readonly SourceKind Kind;
     private readonly RenderView FixedView;
     private readonly Matrix4x4 Transform;
@@ -23,7 +23,7 @@ public readonly record struct RenderViewSource {
         this.OrthographicSize=OrthographicSize;
     }
     /// <summary>粗く描く指定。使うときは、縦横比を出力ではなく粗い画面から決める。</summary>
-    public PixelLookSettings PixelLook { get;init; }
+    public PixelLookSettings PixelLook{get;init;}
     public bool HasValue=>this.Kind!=SourceKind.Empty;
     internal static Matrix4x4 BuildCameraView(Vector3 Eye,Vector3 Target,Vector3 Up){
         var View=Matrix4x4.CreateLookAt(Eye,Target,Up);
@@ -35,7 +35,7 @@ public readonly record struct RenderViewSource {
         return View;
     }
     public static RenderViewSource Fixed(in RenderView View){
-        if(!View.IsValid){ throw new ArgumentException("A fixed view must be validated.",nameof(View)); }
+        if(!View.IsValid){throw new ArgumentException("A fixed view must be validated.",nameof(View));}
         return new(SourceKind.Fixed,View,default,default,default,0f,0f);
     }
     /// <summary>物理的なワールド・ビュー行列を保持する。正の上書き値があればアスペクト比を固定し、なければ描画面のアスペクト比を使う。</summary>
@@ -54,13 +54,13 @@ public readonly record struct RenderViewSource {
     public RenderView Resolve(int Width,int Height){
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Height);
-        if(this.PixelLook.IsEnabled){ return this.Resolve((float)this.PixelLook.Width/this.PixelLook.Height); }
+        if(this.PixelLook.IsEnabled){return this.Resolve((float)this.PixelLook.Width/this.PixelLook.Height);}
         return this.Resolve((float)Width/Height);
     }
     public RenderView Resolve(float SurfaceAspectRatio){
-        if(!this.HasValue){ throw new ArgumentException("A view source must be initialized."); }
-        if(!float.IsFinite(SurfaceAspectRatio)||SurfaceAspectRatio<=0f){ throw new ArgumentException("A view needs a positive finite aspect ratio."); }
-        if(this.Kind==SourceKind.Fixed){ return this.FixedView; }
+        if(!this.HasValue){throw new ArgumentException("A view source must be initialized.");}
+        if(!float.IsFinite(SurfaceAspectRatio)||SurfaceAspectRatio<=0f){throw new ArgumentException("A view needs a positive finite aspect ratio.");}
+        if(this.Kind==SourceKind.Fixed){return this.FixedView;}
         var AspectRatio=this.AspectRatioOverride>0f?this.AspectRatioOverride:SurfaceAspectRatio;
         if(this.Kind==SourceKind.Orthographic){
             if(!(this.OrthographicSize>=MinimumOrthographicSize&&this.OrthographicSize<=MaximumOrthographicSize)

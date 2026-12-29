@@ -10,7 +10,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// D3D12 バッファ生成・マップ・安全な解放を集約する共通ヘルパー。
 /// </summary>
-internal static unsafe class D3D12BufferHelper {
+internal static unsafe class D3D12BufferHelper{
     public static ID3D12Resource*CreateBuffer(
         ID3D12Device*Device,
         D3D12_HEAP_TYPE HeapType,
@@ -37,9 +37,9 @@ internal static unsafe class D3D12BufferHelper {
         var Resource=CreateBuffer(Device,D3D12_HEAP_TYPE_UPLOAD,ByteSize,D3D12_RESOURCE_FLAG_NONE,D3D12_RESOURCE_STATE_GENERIC_READ,Context);
         D3D12_RANGE NoRead=new();
         byte*Pointer;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(Resource->Map(0,&NoRead,(void**)&Pointer),"ID3D12Resource::Map",Context);
-        } catch {
+        }catch{
             _=Resource->Release();
             throw;
         }
@@ -62,7 +62,7 @@ internal static unsafe class D3D12BufferHelper {
             }
             _=Resource->Release();
             Resource=null;
-        } else {
+        }else{
             Mapped=null;
         }
     }

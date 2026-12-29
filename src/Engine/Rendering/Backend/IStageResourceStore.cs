@@ -6,7 +6,7 @@ namespace AIGameEngine.Rendering.Backend;
 /// <summary>
 /// Stage 描画バックエンドのメッシュ・マテリアル・テクスチャ・オブジェクト資源管理インターフェース。
 /// </summary>
-public interface IStageResourceStore {
+public interface IStageResourceStore{
     int AddMesh(StageMeshCreateInfo Mesh);
     /// <summary>メッシュの頂点と索引を差し替える（M0134、地形のマス）。GPU を待たない。</summary>
     void ReplaceMesh(int MeshIndex,StageMeshCreateInfo Mesh);

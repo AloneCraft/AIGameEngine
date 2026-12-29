@@ -3,7 +3,7 @@ using System.Text;
 namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>ソースジェネレーター出力のインデントおよびブロック開閉を管理する軽量ライタ。</summary>
-internal sealed class CodeWriter {
+internal sealed class CodeWriter{
     private readonly StringBuilder Buffer=new(4096);
     private int IndentLevel;
 
@@ -21,7 +21,7 @@ internal sealed class CodeWriter {
     }
 
     internal void CloseBlock(string Suffix=""){
-        if(this.IndentLevel>0){ this.IndentLevel--; }
+        if(this.IndentLevel>0){this.IndentLevel--;}
         this.Line("}"+Suffix);
     }
 

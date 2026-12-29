@@ -26,7 +26,7 @@ public sealed record KitGenerator(string Assembly,string Type);
 /// <param name="Files">束を作ったときの、ゲームのフォルダーのファイル。</param>
 /// <param name="Baked">シーンから別のデータ（経路の地図など）を作った部品。これを含むシーンがあると、データは束を作ったときのまま。</param>
 public sealed record KitIndex(int Version,string Game,KitEntry[] Pages,string[] Options,KitEntry[] References,KitEntry[] Generators,KitGenerator[] Steps,KitEntry[] Settings,
-    KitEntry[] Sources,KitEntry[] Additional,KitFile[] Files,string[] Baked) {
+    KitEntry[] Sources,KitEntry[] Additional,KitFile[] Files,string[] Baked){
     public const int CurrentVersion=1;
     /// <summary>ゲームのフォルダーを表す名前。</summary>
     public const string GameRoot="/game/";

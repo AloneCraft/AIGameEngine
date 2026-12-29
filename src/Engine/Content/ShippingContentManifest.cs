@@ -5,21 +5,21 @@ using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Content;
 
-public sealed class ShippingContentManifestEntry {
+public sealed class ShippingContentManifestEntry{
     public ShippingContentManifestEntry(
         AssetArtifactReference Reference,Hash256 Address,ContentArtifactKind Kind,
         ArtifactProvenance Provenance,IEnumerable<AssetArtifactReference>?Dependencies,
         int EnvelopeByteLength){
-        if(!Reference.IsValid){ throw new ArgumentException("A valid artifact reference is required.",nameof(Reference)); }
-        if(!Address.IsValid){ throw new ArgumentException("A valid CAS address is required.",nameof(Address)); }
-        if(!ContentArtifactCodec.IsKnownKind(Kind)){ throw new ArgumentOutOfRangeException(nameof(Kind)); }
+        if(!Reference.IsValid){throw new ArgumentException("A valid artifact reference is required.",nameof(Reference));}
+        if(!Address.IsValid){throw new ArgumentException("A valid CAS address is required.",nameof(Address));}
+        if(!ContentArtifactCodec.IsKnownKind(Kind)){throw new ArgumentOutOfRangeException(nameof(Kind));}
         ContentArtifactCodec.ValidateProvenance(Provenance);
-        if(EnvelopeByteLength<=0){ throw new ArgumentOutOfRangeException(nameof(EnvelopeByteLength)); }
+        if(EnvelopeByteLength<=0){throw new ArgumentOutOfRangeException(nameof(EnvelopeByteLength));}
         var Builder=ImmutableArray.CreateBuilder<AssetArtifactReference>();
-        if(Dependencies is not null){ Builder.AddRange(Dependencies); }
+        if(Dependencies is not null){Builder.AddRange(Dependencies);}
         Builder.Sort(static(Left,Right)=>Left.Key.CompareTo(Right.Key));
         for(var Index=0;Index<Builder.Count;Index++){
-            if(!Builder[Index].IsValid){ throw new ArgumentException("Manifest dependencies require valid references.",nameof(Dependencies)); }
+            if(!Builder[Index].IsValid){throw new ArgumentException("Manifest dependencies require valid references.",nameof(Dependencies));}
             if(Index>0&&Builder[Index-1].Key==Builder[Index].Key){
                 throw new ArgumentException("Manifest dependencies must have unique AssetKey values.",nameof(Dependencies));
             }
@@ -41,7 +41,7 @@ public sealed class ShippingContentManifestEntry {
 }
 
 /// <summary>選択した1つの出荷対象スコープに対する、厳密なアーティファクト依存関係一式を表す不変オブジェクト。</summary>
-public sealed class ShippingContentManifest:IContentArtifactLocator {
+public sealed class ShippingContentManifest:IContentArtifactLocator{
     private readonly ImmutableDictionary<AssetArtifactReference,ShippingContentManifestEntry>ByReference;
     private readonly ImmutableDictionary<AssetKey,ShippingContentManifestEntry>ByKey;
 
@@ -53,16 +53,16 @@ public sealed class ShippingContentManifest:IContentArtifactLocator {
         var RootBuilder=ImmutableArray.CreateBuilder<AssetArtifactReference>();
         RootBuilder.AddRange(Roots);
         RootBuilder.Sort(static(Left,Right)=>Left.Key.CompareTo(Right.Key));
-        if(RootBuilder.Count==0){ throw new ArgumentException("A shipping manifest requires at least one root.",nameof(Roots)); }
+        if(RootBuilder.Count==0){throw new ArgumentException("A shipping manifest requires at least one root.",nameof(Roots));}
         for(var Index=0;Index<RootBuilder.Count;Index++){
-            if(!RootBuilder[Index].IsValid){ throw new ArgumentException("Manifest roots require valid references.",nameof(Roots)); }
+            if(!RootBuilder[Index].IsValid){throw new ArgumentException("Manifest roots require valid references.",nameof(Roots));}
             if(Index>0&&RootBuilder[Index-1].Key==RootBuilder[Index].Key){
                 throw new ArgumentException("Manifest roots must have unique AssetKey values.",nameof(Roots));
             }
         }
         var EntryBuilder=ImmutableArray.CreateBuilder<ShippingContentManifestEntry>();
         foreach(var Entry in Entries){
-            if(Entry is null){ throw new ArgumentException("Manifest entries cannot contain null.",nameof(Entries)); }
+            if(Entry is null){throw new ArgumentException("Manifest entries cannot contain null.",nameof(Entries));}
             EntryBuilder.Add(Entry);
         }
         EntryBuilder.Sort(static(Left,Right)=>Left.Reference.Key.CompareTo(Right.Reference.Key));
@@ -88,7 +88,7 @@ public sealed class ShippingContentManifest:IContentArtifactLocator {
     public ImmutableArray<ShippingContentManifestEntry>Entries{get;}
     public Hash256 Fingerprint{get;}
     public bool TryResolve(AssetArtifactReference Reference,out Hash256 Address){
-        if(this.ByReference.TryGetValue(Reference,out var Entry)){ Address=Entry.Address;return true; }
+        if(this.ByReference.TryGetValue(Reference,out var Entry)){Address=Entry.Address;return true;}
         Address=default;
         return false;
     }
@@ -96,19 +96,19 @@ public sealed class ShippingContentManifest:IContentArtifactLocator {
     public bool TryGetEntry(AssetArtifactReference Reference,out ShippingContentManifestEntry?Entry)=>this.ByReference.TryGetValue(Reference,out Entry);
 
     public ImmutableArray<ShippingContentManifestEntry>GetDependencyClosure(AssetArtifactReference Root){
-        if(!this.ByReference.ContainsKey(Root)){ throw new ArgumentException("The requested root is absent from the manifest.",nameof(Root)); }
+        if(!this.ByReference.ContainsKey(Root)){throw new ArgumentException("The requested root is absent from the manifest.",nameof(Root));}
         var Result=ImmutableArray.CreateBuilder<ShippingContentManifestEntry>();
         var Visited=new HashSet<AssetArtifactReference>();
         var Pending=new Stack<(AssetArtifactReference Reference,bool Exit)>();
         Pending.Push((Root,false));
         while(Pending.Count!=0){
             var Current=Pending.Pop();
-            if(Current.Exit){ Result.Add(this.ByReference[Current.Reference]);continue; }
-            if(!Visited.Add(Current.Reference)){ continue; }
+            if(Current.Exit){Result.Add(this.ByReference[Current.Reference]);continue;}
+            if(!Visited.Add(Current.Reference)){continue;}
             ShippingContentManifestEntry Entry=this.ByReference[Current.Reference];
             Pending.Push((Current.Reference,true));
             for(var Index=Entry.Dependencies.Length-1;Index>=0;Index--){
-                if(!Visited.Contains(Entry.Dependencies[Index])){ Pending.Push((Entry.Dependencies[Index],false)); }
+                if(!Visited.Contains(Entry.Dependencies[Index])){Pending.Push((Entry.Dependencies[Index],false));}
             }
         }
         return Result.ToImmutable();
@@ -118,21 +118,21 @@ public sealed class ShippingContentManifest:IContentArtifactLocator {
         var State=new Dictionary<AssetArtifactReference,byte>();
         var Reachable=new HashSet<AssetArtifactReference>();
         var Pending=new Stack<(AssetArtifactReference Reference,bool Exit)>();
-        for(var RootIndex=this.Roots.Length-1;RootIndex>=0;RootIndex--){ Pending.Push((this.Roots[RootIndex],false)); }
+        for(var RootIndex=this.Roots.Length-1;RootIndex>=0;RootIndex--){Pending.Push((this.Roots[RootIndex],false));}
         while(Pending.Count!=0){
             var Current=Pending.Pop();
-            if(Current.Exit){ State[Current.Reference]=2;continue; }
+            if(Current.Exit){State[Current.Reference]=2;continue;}
             if(!this.ByReference.TryGetValue(Current.Reference,out var Entry)){
                 throw new ArgumentException($"Manifest dependency is missing: {Current.Reference.Key}.",nameof(this.Entries));
             }
             if(State.TryGetValue(Current.Reference,out byte Existing)){
-                if(Existing==1){ throw new ArgumentException($"Manifest dependency cycle contains {Current.Reference.Key}.",nameof(this.Entries)); }
+                if(Existing==1){throw new ArgumentException($"Manifest dependency cycle contains {Current.Reference.Key}.",nameof(this.Entries));}
                 continue;
             }
             State.Add(Current.Reference,1);
             Reachable.Add(Current.Reference);
             Pending.Push((Current.Reference,true));
-            for(var Index=Entry.Dependencies.Length-1;Index>=0;Index--){ Pending.Push((Entry.Dependencies[Index],false)); }
+            for(var Index=Entry.Dependencies.Length-1;Index>=0;Index--){Pending.Push((Entry.Dependencies[Index],false));}
         }
         if(Reachable.Count!=this.Entries.Length){
             var Extra=this.Entries.First(Entry=>!Reachable.Contains(Entry.Reference));
@@ -141,30 +141,30 @@ public sealed class ShippingContentManifest:IContentArtifactLocator {
     }
 }
 
-public enum ShippingContentManifestErrorCode:byte {
+public enum ShippingContentManifestErrorCode:byte{
     None,InvalidJson,UnsupportedSchema,InvalidIdentity,InvalidEntry,NonCanonical,
 }
 
 public readonly record struct ShippingContentManifestError(
-    ShippingContentManifestErrorCode Code,string Field,string Message) {
+    ShippingContentManifestErrorCode Code,string Field,string Message){
     public static ShippingContentManifestError None=>new(ShippingContentManifestErrorCode.None,string.Empty,string.Empty);
 }
 
-public static class ShippingContentManifestCodec {
+public static class ShippingContentManifestCodec{
     public const int CurrentSchemaVersion=1;
 
     public static byte[]Write(ShippingContentManifest Manifest){
         ArgumentNullException.ThrowIfNull(Manifest);
-        var Document=new ManifestDocument {
+        var Document=new ManifestDocument{
             SchemaVersion=CurrentSchemaVersion,
             Roots=Manifest.Roots.Select(ToReferenceDocument).ToArray(),
-            Artifacts=Manifest.Entries.Select(static Entry=>new EntryDocument {
+            Artifacts=Manifest.Entries.Select(static Entry=>new EntryDocument{
                 Asset=Entry.Reference.Key.ToString(),
                 ContentHash=Entry.Reference.ContentHash.ToString(),
                 Address=Entry.Address.ToString(),
                 Kind=(ushort)Entry.Kind,
                 EnvelopeByteLength=Entry.EnvelopeByteLength,
-                Provenance=new ProvenanceDocument {
+                Provenance=new ProvenanceDocument{
                     ToolVersion=Entry.Provenance.ToolVersion,
                     SourceUri=Entry.Provenance.SourceUri,
                     SourceHash=Entry.Provenance.SourceHash.ToString(),
@@ -182,9 +182,9 @@ public static class ShippingContentManifestCodec {
         out ShippingContentManifestError Error){
         Manifest=null;
         Error=ShippingContentManifestError.None;
-        try {
+        try{
             ManifestDocument?Document=JsonSerializer.Deserialize(Utf8,ShippingContentManifestJsonContext.Default.ManifestDocument);
-            if(Document is null){ return Fail(ShippingContentManifestErrorCode.InvalidJson,string.Empty,"Manifest is empty.",out Error); }
+            if(Document is null){return Fail(ShippingContentManifestErrorCode.InvalidJson,string.Empty,"Manifest is empty.",out Error);}
             if(Document.SchemaVersion!=CurrentSchemaVersion){
                 return Fail(ShippingContentManifestErrorCode.UnsupportedSchema,"schemaVersion",$"Unsupported shipping manifest schema {Document.SchemaVersion}.",out Error);
             }
@@ -227,7 +227,7 @@ public static class ShippingContentManifestCodec {
         Asset=Reference.Key.ToString(),ContentHash=Reference.ContentHash.ToString(),
     };
     private static AssetArtifactReference ParseReference(ReferenceDocument?Document){
-        if(Document is null){ throw new InvalidDataException("Manifest reference cannot be null."); }
+        if(Document is null){throw new InvalidDataException("Manifest reference cannot be null.");}
         return new AssetArtifactReference(ParseKey(Document.Asset),Hash256.Parse(Document.ContentHash??string.Empty));
     }
     private static AssetKey ParseKey(string?Value)=>AssetUri.Parse(AssetUri.Scheme+(Value??string.Empty)).Key;
@@ -238,16 +238,16 @@ public static class ShippingContentManifestCodec {
         return false;
     }
 
-    internal sealed class ManifestDocument {
+    internal sealed class ManifestDocument{
         [JsonPropertyName("schemaVersion")]public int SchemaVersion{get;set;}
         [JsonPropertyName("roots")]public ReferenceDocument[]?Roots{get;set;}
         [JsonPropertyName("artifacts")]public EntryDocument[]?Artifacts{get;set;}
     }
-    internal sealed class ReferenceDocument {
+    internal sealed class ReferenceDocument{
         [JsonPropertyName("asset")]public string?Asset{get;set;}
         [JsonPropertyName("contentHash")]public string?ContentHash{get;set;}
     }
-    internal sealed class EntryDocument {
+    internal sealed class EntryDocument{
         [JsonPropertyName("asset")]public string?Asset{get;set;}
         [JsonPropertyName("contentHash")]public string?ContentHash{get;set;}
         [JsonPropertyName("address")]public string?Address{get;set;}
@@ -256,7 +256,7 @@ public static class ShippingContentManifestCodec {
         [JsonPropertyName("provenance")]public ProvenanceDocument?Provenance{get;set;}
         [JsonPropertyName("dependencies")]public ReferenceDocument[]?Dependencies{get;set;}
     }
-    internal sealed class ProvenanceDocument {
+    internal sealed class ProvenanceDocument{
         [JsonPropertyName("toolVersion")]public string?ToolVersion{get;set;}
         [JsonPropertyName("sourceUri")]public string?SourceUri{get;set;}
         [JsonPropertyName("sourceHash")]public string?SourceHash{get;set;}
@@ -265,10 +265,10 @@ public static class ShippingContentManifestCodec {
     }
 }
 [JsonSerializable(typeof(ShippingContentManifestCodec.ManifestDocument))]
-internal partial class ShippingContentManifestJsonContext:JsonSerializerContext {
+internal partial class ShippingContentManifestJsonContext:JsonSerializerContext{
 }
 
-public static class ShippingContentManifestBuilder {
+public static class ShippingContentManifestBuilder{
     public static async ValueTask<ShippingContentManifest>BuildAsync(
         IContentArtifactReader Reader,IContentArtifactLocator Locator,
         IEnumerable<AssetArtifactReference>Roots,CancellationToken CancellationToken=default){
@@ -282,7 +282,7 @@ public static class ShippingContentManifestBuilder {
         while(Pending.Count!=0){
             CancellationToken.ThrowIfCancellationRequested();
             AssetArtifactReference Reference=Pending.Pop();
-            if(Entries.ContainsKey(Reference)){ continue; }
+            if(Entries.ContainsKey(Reference)){continue;}
             if(KeyVersions.TryGetValue(Reference.Key,out var Existing)&&Existing!=Reference){
                 throw new InvalidDataException($"Reachable closure contains more than one version of AssetKey {Reference.Key}.");
             }
@@ -304,31 +304,31 @@ public static class ShippingContentManifestBuilder {
                 Reference,Address,Artifact.Kind,Artifact.Provenance,Artifact.Dependencies,Bytes.Length);
             Entries.Add(Reference,Entry);
             KeyVersions.Add(Reference.Key,Reference);
-            for(var Index=Artifact.Dependencies.Length-1;Index>=0;Index--){ Pending.Push(Artifact.Dependencies[Index]); }
+            for(var Index=Artifact.Dependencies.Length-1;Index>=0;Index--){Pending.Push(Artifact.Dependencies[Index]);}
         }
-        try { return new ShippingContentManifest(RootArray,Entries.Values); }
-        catch(ArgumentException Exception){ throw new InvalidDataException("Published artifact graph is not a valid exact shipping closure.",Exception); }
+        try{return new ShippingContentManifest(RootArray,Entries.Values);}
+        catch(ArgumentException Exception){throw new InvalidDataException("Published artifact graph is not a valid exact shipping closure.",Exception);}
     }
 }
 
-internal static class ManifestArtifactValidator {
+internal static class ManifestArtifactValidator{
     internal static bool TryValidate(
         ReadOnlyMemory<byte>Bytes,ShippingContentManifestEntry Entry,
         out ContentArtifact?Artifact,out string Error){
         Artifact=null;
         Error=string.Empty;
-        if(Bytes.Length!=Entry.EnvelopeByteLength){ Error="Artifact byte length does not match the manifest.";return false; }
+        if(Bytes.Length!=Entry.EnvelopeByteLength){Error="Artifact byte length does not match the manifest.";return false;}
         var Verified=VerifiedEnvelopes.Find(Bytes);
-        if(VerifiedEnvelopes.AddressOf(Bytes)!=Entry.Address){ Error="Artifact address does not match the manifest.";return false; }
+        if(VerifiedEnvelopes.AddressOf(Bytes)!=Entry.Address){Error="Artifact address does not match the manifest.";return false;}
         Artifact=Verified?.Artifact;
         if(Artifact is null&&(!ContentArtifactCodec.TryRead(Bytes.Span,out Artifact,out var ArtifactError)||Artifact is null)){
             Error=$"{ArtifactError.Field}: {ArtifactError.Message}";
             return false;
         }
-        if(Artifact.ContentHash!=Entry.Reference.ContentHash){ Error="Artifact content hash does not match the manifest.";return false; }
-        if(Artifact.Kind!=Entry.Kind){ Error="Artifact kind does not match the manifest.";return false; }
-        if(Artifact.Provenance!=Entry.Provenance){ Error="Artifact provenance does not match the manifest.";return false; }
-        if(!Artifact.Dependencies.SequenceEqual(Entry.Dependencies)){ Error="Artifact dependencies do not match the manifest.";return false; }
+        if(Artifact.ContentHash!=Entry.Reference.ContentHash){Error="Artifact content hash does not match the manifest.";return false;}
+        if(Artifact.Kind!=Entry.Kind){Error="Artifact kind does not match the manifest.";return false;}
+        if(Artifact.Provenance!=Entry.Provenance){Error="Artifact provenance does not match the manifest.";return false;}
+        if(!Artifact.Dependencies.SequenceEqual(Entry.Dependencies)){Error="Artifact dependencies do not match the manifest.";return false;}
         return true;
     }
 }

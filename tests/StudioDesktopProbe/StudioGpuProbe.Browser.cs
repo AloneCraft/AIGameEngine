@@ -3,7 +3,7 @@ using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 
 /// <summary>ブラウザーでの「実行」。土台を作った後は、C# の変更がすぐページに届き、ページの誤りが Studio に出ること。</summary>
-internal sealed partial class StudioGpuProbe {
+internal sealed partial class StudioGpuProbe{
     private async Task CheckBrowserRun(){
         this.Press("LightViewButton");
         typeof(StudioPage).GetField("TargetTag",Hidden)!.SetValue(this.Page,"Browser");

@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace AIGameEngine.Effects;
 
 /// <summary>GPU に渡す語を、前から順に書く。生成したコードだけが使う。</summary>
-public ref struct EffectWriter(Span<uint>Words,EffectTables?Tables=null) {
+public ref struct EffectWriter(Span<uint>Words,EffectTables?Tables=null){
     private readonly Span<uint>Words=Words;
     private readonly EffectTables?Tables=Tables;
     private int At;
@@ -21,7 +21,7 @@ public ref struct EffectWriter(Span<uint>Words,EffectTables?Tables=null) {
     /// <summary>場面から集めた語も、表を別に置く。</summary>
     public void Write(uint[]Table)=>this.Write(this.Tables!.Place(Table));
     /// <summary>4 バイトの値だけでできた struct を、そのまま写す。</summary>
-    public void Copy<T>(in T Value) where T:unmanaged {
+    public void Copy<T>(in T Value) where T:unmanaged{
         var Source=MemoryMarshal.Cast<T,uint>(MemoryMarshal.CreateReadOnlySpan(in Value,1));
         Source.CopyTo(this.Words[this.At..]);
         this.At+=Unsafe.SizeOf<T>()/sizeof(uint);

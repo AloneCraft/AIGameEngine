@@ -9,7 +9,7 @@ namespace AIGameEngine.Runtime.Physics;
 /// 剛体ごとの判定は、位置と前のティックの接触を読むだけなので、どの剛体から調べても同じ答えになる。判定だけを複数のスレッドに分け、
 /// 接触への書き込みは、1 本で動かすときと同じ剛体の順に、ゲームのスレッドで行う。
 /// </remarks>
-public sealed partial class DeterministicPhysicsWorld {
+public sealed partial class DeterministicPhysicsWorld{
     private readonly RowBatch ContactBatch=new();
     private readonly List<Body> SearchingBodies=[];
     private ContactSearch? Search;
@@ -19,7 +19,7 @@ public sealed partial class DeterministicPhysicsWorld {
     private readonly record struct TouchingPair(Body First,Body Second,CachedContact? Known,int Start,int Count);
 
     /// <summary>スレッド 1 つが使う作業用の置き場。形の判定は中に計算の控えを持つので、スレッドごとに分ける。</summary>
-    private sealed class SearchScratch(PhysicsNarrowPhase NarrowPhase) {
+    private sealed class SearchScratch(PhysicsNarrowPhase NarrowPhase){
         internal readonly PhysicsNarrowPhase NarrowPhase=NarrowPhase;
         internal readonly DeterministicAabbTree.QueryScratch Query=new();
         internal readonly List<ulong> Candidates=[];
@@ -31,9 +31,9 @@ public sealed partial class DeterministicPhysicsWorld {
         }
     }
 
-    private sealed class ContactSearch(DeterministicPhysicsWorld World):RowLoop {
+    private sealed class ContactSearch(DeterministicPhysicsWorld World):RowLoop{
         /// <summary>仕事 1 つの結果が、どのスレッドの置き場のどこにあるか。</summary>
-        private struct Job {
+        private struct Job{
             internal SearchScratch Scratch;
             internal int Start;
             internal int End;
@@ -49,9 +49,9 @@ public sealed partial class DeterministicPhysicsWorld {
         public override int Unit=>1;
 
         public override void Prepare(int Workers,int Jobs){
-            while(this.Scratches.Count<Workers){ this.Scratches.Add(new(new PhysicsNarrowPhase())); }
-            if(this.Jobs.Length<Jobs){ this.Jobs=new Job[Math.Max(Jobs,this.Jobs.Length*2)]; }
-            foreach(var Scratch in this.Scratches){ Scratch.Clear(); }
+            while(this.Scratches.Count<Workers){this.Scratches.Add(new(new PhysicsNarrowPhase()));}
+            if(this.Jobs.Length<Jobs){this.Jobs=new Job[Math.Max(Jobs,this.Jobs.Length*2)];}
+            foreach(var Scratch in this.Scratches){Scratch.Clear();}
             this.IsSplit=true;
         }
 
@@ -61,8 +61,8 @@ public sealed partial class DeterministicPhysicsWorld {
             if(!this.IsSplit){
                 for(var Index=Start;Index<End;Index++){
                     Scratch.Clear();
-                    try { World.FindTouching(Bodies[Index],Scratch); }
-                    finally { World.ApplyTouching(Scratch,0,Scratch.Pairs.Count); }
+                    try{World.FindTouching(Bodies[Index],Scratch);}
+                    finally{World.ApplyTouching(Scratch,0,Scratch.Pairs.Count);}
                 }
                 return;
             }
@@ -70,8 +70,8 @@ public sealed partial class DeterministicPhysicsWorld {
             Target.Scratch=Scratch;
             Target.Start=Scratch.Pairs.Count;
             Target.Failure=null;
-            try {
-                for(var Index=Start;Index<End;Index++){ World.FindTouching(Bodies[Index],Scratch); }
+            try{
+                for(var Index=Start;Index<End;Index++){World.FindTouching(Bodies[Index],Scratch);}
             }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                 // ほかの仕事は続ける。失敗より前の剛体の結果は、1 本で動かしたときと同じように残す。
                 Target.Failure=ExceptionDispatchInfo.Capture(Error);
@@ -81,14 +81,14 @@ public sealed partial class DeterministicPhysicsWorld {
 
         public override void Complete(int Jobs){
             this.IsSplit=false;
-            try {
+            try{
                 // 仕事 0 が最も後ろの剛体を持つ。
                 for(var Index=Jobs-1;Index>=0;Index--){
                     ref readonly var Job=ref this.Jobs[Index];
                     World.ApplyTouching(Job.Scratch,Job.Start,Job.End);
                     Job.Failure?.Throw();
                 }
-            } finally {
+            }finally{
                 this.Release();
                 Array.Clear(this.Jobs);
             }
@@ -96,11 +96,11 @@ public sealed partial class DeterministicPhysicsWorld {
 
         /// <summary>剛体への参照を残さない。</summary>
         internal void Release(){
-            foreach(var Scratch in this.Scratches){ Scratch.Clear(); }
+            foreach(var Scratch in this.Scratches){Scratch.Clear();}
         }
 
         internal void ClearQueryCaches(){
-            foreach(var Scratch in this.Scratches){ Scratch.NarrowPhase.ClearQueryCaches(); }
+            foreach(var Scratch in this.Scratches){Scratch.NarrowPhase.ClearQueryCaches();}
         }
     }
 
@@ -110,7 +110,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 this.PatchScratch.Clear();
                 this.PatchScratch.Add(Contact.Contact);
                 this.AddContact(First,Second,this.PatchScratch);
-                if(Contact.AppliedImpulse is { } Applied&&this.TryGetContact((Contact.First,Contact.Second),out var Hit)){
+                if(Contact.AppliedImpulse is {} Applied&&this.TryGetContact((Contact.First,Contact.Second),out var Hit)){
                     Hit.SolvedAtImpact=true;
                     Hit.ImpactImpulse+=Applied;
                     Hit.Points[0].Impacted=true;
@@ -122,14 +122,14 @@ public sealed partial class DeterministicPhysicsWorld {
         this.SearchingBodies.Clear();
         for(int BodyIndex=0;BodyIndex<this.Bodies.Count;BodyIndex++){
             Body Dynamic=this.Bodies.Values[BodyIndex];
-            if(Dynamic.RigidBody is { MotionType:PhysicsMotionType.Dynamic }&&!Dynamic.Faulted){ this.SearchingBodies.Add(Dynamic); }
+            if(Dynamic.RigidBody is {MotionType:PhysicsMotionType.Dynamic}&&!Dynamic.Faulted){this.SearchingBodies.Add(Dynamic);}
         }
-        if(this.SearchingBodies.Count==0){ return; }
+        if(this.SearchingBodies.Count==0){return;}
         this.Search??=new(this);
         this.Scheduler??=new(this.MaximumContactWorkers);
         this.ContactBatch.Begin().Add(this.Search,this.SearchingBodies.Count);
-        try { this.Scheduler.Run(this.ContactBatch,FrameRecorder.Active); }
-        finally {
+        try{this.Scheduler.Run(this.ContactBatch,FrameRecorder.Active);}
+        finally{
             this.Search.Release();
             this.SearchingBodies.Clear();
         }
@@ -141,16 +141,16 @@ public sealed partial class DeterministicPhysicsWorld {
         Scratch.Candidates.Clear();
         this.Broadphase.Query(DynamicBounds,Scratch.Candidates,Scratch.Query);
         foreach(ulong OtherId in Scratch.Candidates){
-            if(OtherId==Dynamic.StableId){ continue; }
+            if(OtherId==Dynamic.StableId){continue;}
             Body Other=this.Bodies[OtherId];
-            if(Other.Faulted||Other.RigidBody is { MotionType:PhysicsMotionType.Dynamic }&&Other.StableId<Dynamic.StableId
-                ||!CanCollide(Dynamic,Other)||this.AreJoined(Dynamic,Other)){ continue; }
+            if(Other.Faulted||Other.RigidBody is {MotionType:PhysicsMotionType.Dynamic}&&Other.StableId<Dynamic.StableId
+                ||!CanCollide(Dynamic,Other)||this.AreJoined(Dynamic,Other)){continue;}
             Body First=Dynamic.StableId<Other.StableId?Dynamic:Other;
             Body Second=ReferenceEquals(First,Dynamic)?Other:Dynamic;
             // ADR-0078/M0113：静的またはスリープ中のボディに接しているスリープ中のボディは、スリープに入ってから動いていないため、接触状態をそのまま保持する。
             // （狭域判定は行わず、ソルバーも処理しない）。静止した破片の山には、ティックごとの処理コストがかからない。
-            if(Dynamic.IsSleeping&&(Other.RigidBody is null||Other.RigidBody is { MotionType:PhysicsMotionType.Dynamic }&&Other.IsSleeping)){
-                if(this.TryGetContact((First.StableId,Second.StableId),out CachedContact? Held)){ Scratch.Pairs.Add(new(First,Second,Held,0,0)); }
+            if(Dynamic.IsSleeping&&(Other.RigidBody is null||Other.RigidBody is {MotionType:PhysicsMotionType.Dynamic}&&Other.IsSleeping)){
+                if(this.TryGetContact((First.StableId,Second.StableId),out CachedContact? Held)){Scratch.Pairs.Add(new(First,Second,Held,0,0));}
                 continue;
             }
             var Start=Scratch.Patches.Count;
@@ -166,8 +166,8 @@ public sealed partial class DeterministicPhysicsWorld {
         var Patches=CollectionsMarshal.AsSpan(Scratch.Patches);
         for(var Index=Start;Index<End;Index++){
             ref readonly var Pair=ref Pairs[Index];
-            if(Pair.Count==0){ Pair.Known!.Active=true; }
-            else { this.AddContact(Pair.First,Pair.Second,Pair.Known,Patches.Slice(Pair.Start,Pair.Count)); }
+            if(Pair.Count==0){Pair.Known!.Active=true;}
+            else{this.AddContact(Pair.First,Pair.Second,Pair.Known,Patches.Slice(Pair.Start,Pair.Count));}
         }
     }
 

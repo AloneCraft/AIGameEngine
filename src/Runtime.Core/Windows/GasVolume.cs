@@ -10,7 +10,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 箱の中心は Entity の場所。底は床として空気を通さず、ほかの面からは外へ抜ける。見た目だけで、ゲームの状態には影響しない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,33)]
-public struct GasVolume() {
+public struct GasVolume(){
     /// <summary>箱の大きさ（m）。</summary>
     public Vector3 Size=new(3f,5f,3f);
     /// <summary>いちばん長い辺のマスの数。計算の重さは、この 3 乗で増える。</summary>
@@ -32,12 +32,12 @@ public struct GasVolume() {
     public float WindR=0f;
     public float WindF=0f;
 }
-public struct GasVolumeRuntime:IRuntimeComponent<GasVolume> {
+public struct GasVolumeRuntime:IRuntimeComponent<GasVolume>{
     internal ulong Serial;
 }
 /// <summary>煙と熱が出る所。いちばん近い <see cref="GasVolume"/> でなく、場所が中に入っている箱のすべてに効く。</summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,34)]
-public struct GasEmitter() {
+public struct GasEmitter(){
     public bool Emitting=true;
     public float Radius=0.25f;
     /// <summary>1 秒に足す煙と熱の量。</summary>
@@ -50,9 +50,9 @@ public struct GasEmitter() {
 [RunsAfter(typeof(GpuEffectsBegin))]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsAfter(typeof(JointAttachmentUpdate))]
-public struct GasEmitterCollect:ISystem {
+public struct GasEmitterCollect:ISystem{
     public void Update(Entity Entity,in GasEmitter Emitter,GpuEffectCollector Collector,EngineHost Host,ref State State){
-        if(!Emitter.Emitting||!(Emitter.Radius>0f)||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success){ return; }
+        if(!Emitter.Emitting||!(Emitter.Radius>0f)||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success){return;}
         var Up=new Vector3(View.M21,View.M22,View.M23);
         Collector.GasEmitters.Add((View,Emitter,Up.LengthSquared()>1e-12f?Vector3.Normalize(Up)*Emitter.Speed:Vector3.Zero));
     }
@@ -60,22 +60,22 @@ public struct GasEmitterCollect:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(GasEmitterCollect))]
 [RunsAfter(typeof(SoftBodiesCollect))]
-public struct GasVolumeUpdate:ISystem {
+public struct GasVolumeUpdate:ISystem{
     public void Update(Entity Entity,in GasVolume Volume,ref GasVolumeRuntime Runtime,GpuEffectCollector Collector,SoftBodies Bodies,EngineHost Host,ref State State){
         if(Host.Renderer is null||!(Volume.Size.X>0f)||!(Volume.Size.Y>0f)||!(Volume.Size.Z>0f)
             ||RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,State.World,Host,out var View,out _)!=FixedTransformStatus.Success
-            ||!Matrix4x4.Invert(View,out var ToVolume)){ return; }
+            ||!Matrix4x4.Invert(View,out var ToVolume)){return;}
         var Size=Volume.Size;
         var Cell=MathF.Max(Size.X,MathF.Max(Size.Y,Size.Z))/Math.Clamp(Volume.Resolution,8,256);
         // マスの数の上限を超える箱は、全体を粗くする。
         var Wanted=Size.X*Size.Y*Size.Z/(Cell*Cell*Cell);
-        if(Wanted>StageGasVolume.MaximumCells*0.9f){ Cell*=MathF.Cbrt(Wanted/(StageGasVolume.MaximumCells*0.9f)); }
+        if(Wanted>StageGasVolume.MaximumCells*0.9f){Cell*=MathF.Cbrt(Wanted/(StageGasVolume.MaximumCells*0.9f));}
         int Cells(float Length)=>Math.Max((int)(Length/Cell),4);
         List<StageGasSource>Sources=[];
         void Add(Vector3 Local,float Radius,Vector4 Amounts,Vector3 Velocity){
             var Reach=Vector3.Abs(Local)-Size*0.5f;
             if(Sources.Count<StageGasVolume.MaximumSources&&Reach.X<Radius&&Reach.Y<Radius&&Reach.Z<Radius){
-                Sources.Add(new(){ PositionAndRadius=new(Local/Size+new Vector3(0.5f),Radius/Size.Y),Amounts=Amounts,Velocity=new(Velocity,0f) });
+                Sources.Add(new(){PositionAndRadius=new(Local/Size+new Vector3(0.5f),Radius/Size.Y),Amounts=Amounts,Velocity=new(Velocity,0f)});
             }
         }
         foreach(var (Place,Emitter,Velocity) in Collector.GasEmitters){

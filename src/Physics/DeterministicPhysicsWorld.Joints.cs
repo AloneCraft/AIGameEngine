@@ -2,8 +2,8 @@ using AIGameEngine.Entities;
 
 namespace AIGameEngine.Runtime.Physics;
 
-public sealed partial class DeterministicPhysicsWorld {
-    private sealed class JointConstraint(Entity Entity,ulong StableId) {
+public sealed partial class DeterministicPhysicsWorld{
+    private sealed class JointConstraint(Entity Entity,ulong StableId){
         public readonly Entity Entity=Entity;
         public readonly ulong StableId=StableId;
         public PhysicsJointDescription Description;
@@ -36,7 +36,7 @@ public sealed partial class DeterministicPhysicsWorld {
     /// <summary>関節を足すか、設定を変える。2 つの剛体は先に足しておく。<paramref name="Second"/> が既定値なら世界に固定する。</summary>
     public PhysicsUpdateStatus UpsertJoint(in PhysicsJointDescription Description,uint SnapshotRevision=0){
         var Settings=Description.Settings;
-        if(!this.TryFindBody(Description.First,out var First)){ return PhysicsUpdateStatus.InvalidInput; }
+        if(!this.TryFindBody(Description.First,out var First)){return PhysicsUpdateStatus.InvalidInput;}
         var Second=this.Ground;
         if(Description.Second!=default&&!this.TryFindBody(Description.Second,out Second!)||ReferenceEquals(First,Second)
             ||!Enum.IsDefined(Settings.Type)
@@ -44,16 +44,16 @@ public sealed partial class DeterministicPhysicsWorld {
             ||Settings.SwingLimit<0||Settings.MotorForce<0||Settings.Stiffness<0||Settings.Damping<0||Settings.BreakForce<0||Settings.BreakTorque<0){
             return PhysicsUpdateStatus.InvalidInput;
         }
-        if(!ContactRowSolver.CanJoin(First)||!ContactRowSolver.CanJoin(Second)){ return PhysicsUpdateStatus.InvalidMass; }
-        if(this.JointIdByEntity.TryGetValue(Description.Entity,out var OldId)&&OldId!=Description.StableId){ this.RemoveJoint(Description.Entity); }
+        if(!ContactRowSolver.CanJoin(First)||!ContactRowSolver.CanJoin(Second)){return PhysicsUpdateStatus.InvalidMass;}
+        if(this.JointIdByEntity.TryGetValue(Description.Entity,out var OldId)&&OldId!=Description.StableId){this.RemoveJoint(Description.Entity);}
         var Restored=false;
         if(!this.Joints.TryGetValue(Description.StableId,out var Joint)||Joint.Entity!=Description.Entity){
-            if(Joint is not null){ this.RemoveJoint(Joint.Entity); }
+            if(Joint is not null){this.RemoveJoint(Joint.Entity);}
             Joint=new(Description.Entity,Description.StableId);
             this.Joints.Add(Description.StableId,Joint);
             this.JointIdByEntity.Add(Description.Entity,Description.StableId);
             Restored=true;
-        }else if(SnapshotRevision!=0&&SnapshotRevision!=Joint.SnapshotRevision){ Restored=true; }
+        }else if(SnapshotRevision!=0&&SnapshotRevision!=Joint.SnapshotRevision){Restored=true;}
         Joint.Seen=true;
         if(Restored){
             Joint.PointImpulse=Description.PointImpulse;
@@ -63,7 +63,7 @@ public sealed partial class DeterministicPhysicsWorld {
         }
         var Same=!Restored&&ReferenceEquals(Joint.First,First)&&ReferenceEquals(Joint.Second,Second)
             &&EqualityComparer<Joint>.Default.Equals(Joint.Settings,Settings)&&EqualityComparer<JointPlacement>.Default.Equals(Joint.Placement,Description.Placement);
-        if(Same){ return PhysicsUpdateStatus.Success; }
+        if(Same){return PhysicsUpdateStatus.Success;}
         Joint.Description=Description;
         Joint.Settings=Settings;
         Joint.Placement=Description.Placement;
@@ -72,66 +72,66 @@ public sealed partial class DeterministicPhysicsWorld {
         // 設定が変わったら（モーターを回す、範囲を変える）、眠っている物も動き出す。復元した直後は、保存した眠りのままにする。
         if(!Restored||SnapshotRevision==0){
             First.WakeRequested=true;
-            if(!ReferenceEquals(Second,this.Ground)){ Second.WakeRequested=true; }
+            if(!ReferenceEquals(Second,this.Ground)){Second.WakeRequested=true;}
         }
         this.RefreshJoinedPairs();
         return PhysicsUpdateStatus.Success;
     }
 
     public bool RemoveJoint(Entity Entity){
-        if(!this.JointIdByEntity.Remove(Entity,out var Id)){ return false; }
+        if(!this.JointIdByEntity.Remove(Entity,out var Id)){return false;}
         var Joint=this.Joints[Id];
         this.Joints.Remove(Id);
         Joint.First.WakeRequested=true;
-        if(!ReferenceEquals(Joint.Second,this.Ground)){ Joint.Second.WakeRequested=true; }
+        if(!ReferenceEquals(Joint.Second,this.Ground)){Joint.Second.WakeRequested=true;}
         this.RefreshJoinedPairs();
         return true;
     }
 
     public bool TryGetJointState(Entity Entity,out PhysicsJointState State){
         State=default;
-        if(!this.JointIdByEntity.TryGetValue(Entity,out var Id)){ return false; }
+        if(!this.JointIdByEntity.TryGetValue(Entity,out var Id)){return false;}
         var Joint=this.Joints[Id];
         State=new(Joint.Broken,Joint.PointImpulse,Joint.TurnImpulse,Joint.Position,Joint.Force,Joint.Torque);
         return true;
     }
 
     public void BeginJointSynchronization(){
-        foreach(var Joint in this.Joints.Values){ Joint.Seen=false; }
+        foreach(var Joint in this.Joints.Values){Joint.Seen=false;}
     }
 
     /// <summary>このティックに届かなかった関節を外す。</summary>
     public void EndJointSynchronization(){
-        if(this.Joints.Count==0){ return; }
-        foreach(var Joint in this.Joints.Values){ if(!Joint.Seen){ this.JointRemovalScratch.Add(Joint.Entity); } }
-        foreach(var Entity in this.JointRemovalScratch){ this.RemoveJoint(Entity); }
+        if(this.Joints.Count==0){return;}
+        foreach(var Joint in this.Joints.Values){if(!Joint.Seen){this.JointRemovalScratch.Add(Joint.Entity);}}
+        foreach(var Entity in this.JointRemovalScratch){this.RemoveJoint(Entity);}
         this.JointRemovalScratch.Clear();
     }
 
     private bool TryFindBody(Entity Entity,out Body Body){
-        if(this.StableIdByEntity.TryGetValue(Entity,out var Id)){ return this.Bodies.TryGetValue(Id,out Body!); }
+        if(this.StableIdByEntity.TryGetValue(Entity,out var Id)){return this.Bodies.TryGetValue(Id,out Body!);}
         Body=null!;
         return false;
     }
 
     private void RemoveJointsOf(Body Body){
-        if(this.Joints.Count==0){ return; }
+        if(this.Joints.Count==0){return;}
         foreach(var Joint in this.Joints.Values){
-            if(ReferenceEquals(Joint.First,Body)||ReferenceEquals(Joint.Second,Body)){ this.JointRemovalScratch.Add(Joint.Entity); }
+            if(ReferenceEquals(Joint.First,Body)||ReferenceEquals(Joint.Second,Body)){this.JointRemovalScratch.Add(Joint.Entity);}
         }
-        foreach(var Entity in this.JointRemovalScratch){ this.RemoveJoint(Entity); }
+        foreach(var Entity in this.JointRemovalScratch){this.RemoveJoint(Entity);}
         this.JointRemovalScratch.Clear();
     }
 
     private bool IsJoined(Body Body){
-        foreach(var Joint in this.Joints.Values){ if(ReferenceEquals(Joint.First,Body)||ReferenceEquals(Joint.Second,Body)){ return true; } }
+        foreach(var Joint in this.Joints.Values){if(ReferenceEquals(Joint.First,Body)||ReferenceEquals(Joint.Second,Body)){return true;}}
         return false;
     }
 
     private void RefreshJoinedPairs(){
         this.JoinedPairs.Clear();
         foreach(var Joint in this.Joints.Values){
-            if(Joint.Broken||Joint.Settings.CollideConnected||ReferenceEquals(Joint.Second,this.Ground)){ continue; }
+            if(Joint.Broken||Joint.Settings.CollideConnected||ReferenceEquals(Joint.Second,this.Ground)){continue;}
             this.JoinedPairs.Add(PairKey(Joint.First,Joint.Second));
         }
     }
@@ -143,24 +143,24 @@ public sealed partial class DeterministicPhysicsWorld {
     /// <summary>このティックに解く関節を集める。片方が起きていれば、つながった相手も起こす。</summary>
     private void CollectSolvingJoints(ulong Tick){
         this.SolvingJoints.Clear();
-        if(this.Joints.Count==0){ return; }
+        if(this.Joints.Count==0){return;}
         for(var Changed=true;Changed;){
             // 鎖の端が起きたら、同じティックのうちに全部が起きる。
             Changed=false;
             foreach(var Joint in this.Joints.Values){
-                if(Joint.Broken||Joint.First.Faulted||Joint.Second.Faulted){ continue; }
+                if(Joint.Broken||Joint.First.Faulted||Joint.Second.Faulted){continue;}
                 var FirstAwake=IsAwakeDynamic(Joint.First);
                 var SecondAwake=IsAwakeDynamic(Joint.Second);
-                if(FirstAwake==SecondAwake){ continue; }
+                if(FirstAwake==SecondAwake){continue;}
                 var Sleeper=FirstAwake?Joint.Second:Joint.First;
-                if(!IsDynamic(Sleeper)){ continue; }
+                if(!IsDynamic(Sleeper)){continue;}
                 Wake(Sleeper,Tick,this.MutableEvents);
                 Changed=true;
             }
         }
         foreach(var Joint in this.Joints.Values){
             if(!Joint.Broken&&!Joint.First.Faulted&&!Joint.Second.Faulted
-                &&(IsDynamic(Joint.First)&&!Joint.First.IsSleeping||IsDynamic(Joint.Second)&&!Joint.Second.IsSleeping)){ this.SolvingJoints.Add(Joint); }
+                &&(IsDynamic(Joint.First)&&!Joint.First.IsSleeping||IsDynamic(Joint.Second)&&!Joint.Second.IsSleeping)){this.SolvingJoints.Add(Joint);}
         }
     }
 
@@ -170,13 +170,13 @@ public sealed partial class DeterministicPhysicsWorld {
         foreach(var Joint in this.SolvingJoints){
             var Settings=Joint.Settings;
             var Snapped=Settings.BreakForce>0&&Joint.Force>Settings.BreakForce||Settings.BreakTorque>0&&Joint.Torque>Settings.BreakTorque;
-            if(!Snapped){ continue; }
+            if(!Snapped){continue;}
             Joint.Broken=true;
             Joint.PointImpulse=Joint.TurnImpulse=default;
             Changed=true;
             this.MutableEvents.Add(new PhysicsEvent(Tick,BondPairId(Joint.StableId,0),PhysicsEventType.JointBroken,Joint.First.Entity,Joint.Second.Entity,Joint.Force,default));
         }
-        if(Changed){ this.RefreshJoinedPairs(); }
+        if(Changed){this.RefreshJoinedPairs();}
         this.SolvingJoints.Clear();
     }
 
@@ -193,7 +193,7 @@ public sealed partial class DeterministicPhysicsWorld {
     }
 
     /// <summary>関節 1 つの、このティックの姿勢。</summary>
-    private readonly struct JointPose {
+    private readonly struct JointPose{
         public readonly Logical.Vector3 FirstArm;
         public readonly Logical.Vector3 SecondArm;
         public readonly LogicalQuaternion FirstFrame;
@@ -203,32 +203,32 @@ public sealed partial class DeterministicPhysicsWorld {
         public JointPose(JointConstraint Joint){
             if(!Joint.First.Rotation.TryRotate(Joint.Placement.FirstPoint,out this.FirstArm)||!Joint.Second.Rotation.TryRotate(Joint.Placement.SecondPoint,out this.SecondArm)
                 ||!LogicalQuaternion.TryMultiply(Joint.First.Rotation,Joint.Placement.FirstFrame,out var First)||!First.TryNormalize(out this.FirstFrame)
-                ||!LogicalQuaternion.TryMultiply(Joint.Second.Rotation,Joint.Placement.SecondFrame,out var Second)||!Second.TryNormalize(out this.SecondFrame)){ throw new OverflowException(); }
+                ||!LogicalQuaternion.TryMultiply(Joint.Second.Rotation,Joint.Placement.SecondFrame,out var Second)||!Second.TryNormalize(out this.SecondFrame)){throw new OverflowException();}
             this.Gap=Joint.Second.Position+this.SecondArm-Joint.First.Position-this.FirstArm;
         }
         public Logical.Vector3 Axis=>Rotate(this.FirstFrame,Logical.Vector3.UnitU);
         public Logical.Vector3 SecondAxis=>Rotate(this.SecondFrame,Logical.Vector3.UnitU);
         /// <summary>1 つ目の向きを 2 つ目に重ねる回転（回転の向きと大きさ）。小さいときだけ正しい。</summary>
-        public Logical.Vector3 Twist {
-            get {
-                if(!LogicalQuaternion.TryMultiply(this.SecondFrame,this.FirstFrame.Conjugate(),out var Turn)){ throw new OverflowException(); }
+        public Logical.Vector3 Twist{
+            get{
+                if(!LogicalQuaternion.TryMultiply(this.SecondFrame,this.FirstFrame.Conjugate(),out var Turn)){throw new OverflowException();}
                 var Scale=LogicalScalar.FromInt64(Turn.W<0?-2:2);
                 return new Logical.Vector3(Turn.R,Turn.U,Turn.F)*Scale;
             }
         }
         /// <summary>軸のまわりに、2 つ目が 1 つ目からどれだけ回っているか。-π から π。</summary>
-        public LogicalScalar AngleAboutAxis {
-            get {
-                if(!LogicalQuaternion.TryMultiply(this.FirstFrame.Conjugate(),this.SecondFrame,out var Turn)){ throw new OverflowException(); }
-                if(Turn.U.IsZero&&Turn.W.IsZero){ return LogicalScalar.Zero; }
-                if(!LogicalMath.TryAtan2(Turn.U,Turn.W,out var Half)){ throw new OverflowException(); }
+        public LogicalScalar AngleAboutAxis{
+            get{
+                if(!LogicalQuaternion.TryMultiply(this.FirstFrame.Conjugate(),this.SecondFrame,out var Turn)){throw new OverflowException();}
+                if(Turn.U.IsZero&&Turn.W.IsZero){return LogicalScalar.Zero;}
+                if(!LogicalMath.TryAtan2(Turn.U,Turn.W,out var Half)){throw new OverflowException();}
                 return LogicalMath.NormalizeRadians(Half*2);
             }
         }
         public static Logical.Vector3 Rotate(LogicalQuaternion Rotation,Logical.Vector3 Value)=>Rotation.TryRotate(Value,out var Result)?Result:throw new OverflowException();
     }
 
-    private sealed partial class ContactRowSolver {
+    private sealed partial class ContactRowSolver{
         /// <summary>関節のある Island の反復回数。つなぐ拘束はまとめて直接解くので、反復は接触・範囲・モーターとの兼ね合いにだけ使う。</summary>
         private const int JointIterations=16;
         /// <summary>つなぐ拘束だけのときの回数。2 回目は、輪になったつなぎに足した柔らかさの分を直す。</summary>
@@ -236,7 +236,7 @@ public sealed partial class DeterministicPhysicsWorld {
         private const int JointPositionIterations=3;
         private static readonly LogicalScalar LimitRecovery=LogicalScalar.FromSingle(0.2f);
 
-        private struct JointRow {
+        private struct JointRow{
             public Row Row;
             /// <summary>ばねの柔らかさ。0 なら硬い。</summary>
             public LogicalScalar Softness;
@@ -247,15 +247,15 @@ public sealed partial class DeterministicPhysicsWorld {
         }
 
         [System.Runtime.CompilerServices.InlineArray(6)]
-        private struct HoldAxes { private Logical.Vector3 First; }
+        private struct HoldAxes{private Logical.Vector3 First;}
 
         [System.Runtime.CompilerServices.InlineArray(36)]
-        private struct HoldMatrix { private LogicalScalar First; }
+        private struct HoldMatrix{private LogicalScalar First;}
 
         [System.Runtime.CompilerServices.InlineArray(6)]
-        private struct HoldVector { private LogicalScalar First; }
+        private struct HoldVector{private LogicalScalar First;}
 
-        private struct JointWork {
+        private struct JointWork{
             public JointConstraint Joint;
             public int First;
             public int Second;
@@ -283,7 +283,7 @@ public sealed partial class DeterministicPhysicsWorld {
         private JointRow[] JointRows=[];
         private int JointRowCount;
 
-        public static bool CanJoin(Body Body)=>Body.RigidBody is not { MotionType:PhysicsMotionType.Dynamic,Mass:var Mass }
+        public static bool CanJoin(Body Body)=>Body.RigidBody is not {MotionType:PhysicsMotionType.Dynamic,Mass:var Mass}
             ||Mass>=MinimumMass&&Mass<=MaximumMass;
 
         /// <summary>
@@ -292,26 +292,26 @@ public sealed partial class DeterministicPhysicsWorld {
         /// </summary>
         private void SteadyJoints(List<JointConstraint>Joints,LogicalScalar DeltaSeconds){
             foreach(var Joint in Joints){
-                if(Joint.PointImpulse==Logical.Vector3.Zero){ continue; }
+                if(Joint.PointImpulse==Logical.Vector3.Zero){continue;}
                 var Pose=new JointPose(Joint);
                 var FirstArm=Pose.FirstArm;
-                if(Joint.Settings.Type==JointType.Slider){ FirstArm+=Pose.Gap; }
-                if(IsMoving(Joint.First)){ this.Steady(Joint.First.SolverSlot,FirstArm,-Joint.PointImpulse,DeltaSeconds); }
-                if(IsMoving(Joint.Second)){ this.Steady(Joint.Second.SolverSlot,Pose.SecondArm,Joint.PointImpulse,DeltaSeconds); }
+                if(Joint.Settings.Type==JointType.Slider){FirstArm+=Pose.Gap;}
+                if(IsMoving(Joint.First)){this.Steady(Joint.First.SolverSlot,FirstArm,-Joint.PointImpulse,DeltaSeconds);}
+                if(IsMoving(Joint.Second)){this.Steady(Joint.Second.SolverSlot,Pose.SecondArm,Joint.PointImpulse,DeltaSeconds);}
             }
         }
 
         private void Steady(int Slot,Logical.Vector3 Arm,Logical.Vector3 Impulse,LogicalScalar DeltaSeconds){
             // 押されているとき（腕の内向き）は震えない。
             var Added=Logical.Vector3.Dot(Arm,Impulse)*DeltaSeconds;
-            if(Added<=LogicalScalar.Zero||!Arm.TryNormalize(out var Axis)){ return; }
+            if(Added<=LogicalScalar.Zero||!Arm.TryNormalize(out var Axis)){return;}
             ref var Motion=ref this.Motions[Slot];
-            if(!TryInvert(Motion.InverseInertiaR,Motion.InverseInertiaU,Motion.InverseInertiaF,out var R,out var U,out var F)){ return; }
+            if(!TryInvert(Motion.InverseInertiaR,Motion.InverseInertiaU,Motion.InverseInertiaF,out var R,out var U,out var F)){return;}
             // 腕の軸のまわりだけは、引かれても震えない。
             R+=(Logical.Vector3.UnitR-Axis*Axis.R)*Added;
             U+=(Logical.Vector3.UnitU-Axis*Axis.U)*Added;
             F+=(Logical.Vector3.UnitF-Axis*Axis.F)*Added;
-            if(!TryInvert(R,U,F,out R,out U,out F)){ return; }
+            if(!TryInvert(R,U,F,out R,out U,out F)){return;}
             Motion.InverseInertiaR=R;
             Motion.InverseInertiaU=U;
             Motion.InverseInertiaF=F;
@@ -321,12 +321,12 @@ public sealed partial class DeterministicPhysicsWorld {
         private static bool TryInvert(Logical.Vector3 R,Logical.Vector3 U,Logical.Vector3 F,out Logical.Vector3 InverseR,out Logical.Vector3 InverseU,out Logical.Vector3 InverseF){
             InverseR=InverseU=InverseF=default;
             var Size=R.R+U.U+F.F;
-            if(Size<=LogicalScalar.Zero){ return false; }
+            if(Size<=LogicalScalar.Zero){return false;}
             R/=Size;
             U/=Size;
             F/=Size;
             var Volume=Logical.Vector3.Dot(R,Logical.Vector3.Cross(U,F));
-            if(Volume<=SmallestPivot){ return false; }
+            if(Volume<=SmallestPivot){return false;}
             InverseR=Logical.Vector3.Cross(U,F)/Volume/Size;
             InverseU=Logical.Vector3.Cross(F,R)/Volume/Size;
             InverseF=Logical.Vector3.Cross(R,U)/Volume/Size;
@@ -334,9 +334,9 @@ public sealed partial class DeterministicPhysicsWorld {
         }
 
         private void BuildJoints(List<JointConstraint>Joints,LogicalScalar DeltaSeconds){
-            if(this.JointWorks.Length<Joints.Count){ this.JointWorks=new JointWork[Math.Max(Joints.Count,this.JointWorks.Length*2)]; }
+            if(this.JointWorks.Length<Joints.Count){this.JointWorks=new JointWork[Math.Max(Joints.Count,this.JointWorks.Length*2)];}
             this.JointRowCount=0;
-            for(var Index=0;Index<Joints.Count;Index++){ this.BuildJoint(ref this.JointWorks[Index],Joints[Index],DeltaSeconds); }
+            for(var Index=0;Index<Joints.Count;Index++){this.BuildJoint(ref this.JointWorks[Index],Joints[Index],DeltaSeconds);}
             this.FactorHolds(Joints.Count);
         }
 
@@ -362,7 +362,7 @@ public sealed partial class DeterministicPhysicsWorld {
             var Side=JointPose.Rotate(Pose.FirstFrame,Logical.Vector3.UnitR);
             var Across=JointPose.Rotate(Pose.FirstFrame,Logical.Vector3.UnitF);
             // 直動は 2 つ目の点で支えるので、引き出した分だけ 1 つ目の腕が伸びる。
-            if(Settings.Type==JointType.Slider){ Work.FirstArm+=Pose.Gap; }
+            if(Settings.Type==JointType.Slider){Work.FirstArm+=Pose.Gap;}
             switch(Settings.Type){
                 case JointType.Hinge:this.BuildHolds(ref Work,3,Logical.Vector3.UnitR,Logical.Vector3.UnitU,Logical.Vector3.UnitF,Side,Across);break;
                 case JointType.Ball:this.BuildHolds(ref Work,3,Logical.Vector3.UnitR,Logical.Vector3.UnitU,Logical.Vector3.UnitF);break;
@@ -410,7 +410,7 @@ public sealed partial class DeterministicPhysicsWorld {
                     break;
                 }
                 case JointType.Distance:{
-                    if(Work.Holds!=0||!Pose.Gap.TryNormalize(out var Axis)){ break; }
+                    if(Work.Holds!=0||!Pose.Gap.TryNormalize(out var Axis)){break;}
                     var Between=PointVelocity(Second,Second.Position+Pose.SecondArm)-PointVelocity(First,First.Position+Pose.FirstArm);
                     var Length=Logical.Vector3.Dot(Pose.Gap,Axis)-Logical.Vector3.Dot(Between,Axis)*DeltaSeconds;
                     this.AddDrive(ref Work,Axis,default,Length,Settings.Limited,Settings.MinimumDistance,Settings.MaximumDistance,
@@ -422,8 +422,8 @@ public sealed partial class DeterministicPhysicsWorld {
             // 前のティックに支えていた力から始める。支える向きの成分だけを引き継ぐ。
             for(var Index=0;Index<Work.Holds;Index++){
                 var Axis=Work.Axes[Index];
-                if(Index<Work.PointHolds){ Work.PointImpulse+=Axis*Logical.Vector3.Dot(Axis,Joint.PointImpulse); }
-                else{ Work.TurnImpulse+=Axis*Logical.Vector3.Dot(Axis,Joint.TurnImpulse); }
+                if(Index<Work.PointHolds){Work.PointImpulse+=Axis*Logical.Vector3.Dot(Axis,Joint.PointImpulse);}
+                else{Work.TurnImpulse+=Axis*Logical.Vector3.Dot(Axis,Joint.TurnImpulse);}
             }
             this.ApplyHold(in Work,Work.PointImpulse,Work.TurnImpulse);
         }
@@ -446,10 +446,10 @@ public sealed partial class DeterministicPhysicsWorld {
                     Linear=Logical.Vector3.Cross(FirstTurn,Work.FirstArm)+Logical.Vector3.Cross(SecondTurn,Work.SecondArm);
                     Angular=FirstTurn+SecondTurn;
                 }
-                for(var Row=0;Row<Count;Row++){ Matrix[Row*6+Column]=Logical.Vector3.Dot(Axes[Row],Row<PointHolds?Linear:Angular); }
+                for(var Row=0;Row<Count;Row++){Matrix[Row*6+Column]=Logical.Vector3.Dot(Axes[Row],Row<PointHolds?Linear:Angular);}
             }
-            for(var Index=0;Index<36;Index++){ Work.Response[Index]=Matrix[Index]; }
-            if(!TryInvert(Matrix,Count,ref Work.Inverse)){ return; }
+            for(var Index=0;Index<36;Index++){Work.Response[Index]=Matrix[Index];}
+            if(!TryInvert(Matrix,Count,ref Work.Inverse)){return;}
             Work.Holds=Count;
             Work.PointHolds=PointHolds;
         }
@@ -458,7 +458,7 @@ public sealed partial class DeterministicPhysicsWorld {
         private static bool TryInvert(Span<LogicalScalar>Matrix,int Count,ref HoldMatrix Inverse){
             Span<LogicalScalar>Scale=stackalloc LogicalScalar[6];
             for(var Index=0;Index<Count;Index++){
-                if(Matrix[Index*7]<=LogicalScalar.Zero||!LogicalScalar.TrySquareRoot(Matrix[Index*7],out var Root)||Root.IsZero){ return false; }
+                if(Matrix[Index*7]<=LogicalScalar.Zero||!LogicalScalar.TrySquareRoot(Matrix[Index*7],out var Root)||Root.IsZero){return false;}
                 Scale[Index]=LogicalScalar.One/Root;
             }
             for(var Row=0;Row<Count;Row++){
@@ -469,14 +469,14 @@ public sealed partial class DeterministicPhysicsWorld {
             }
             for(var Pivot=0;Pivot<Count;Pivot++){
                 var Value=Matrix[Pivot*7];
-                if(Value<=SmallestPivot){ return false; }
+                if(Value<=SmallestPivot){return false;}
                 for(var Column=0;Column<Count;Column++){
                     Matrix[Pivot*6+Column]/=Value;
                     Inverse[Pivot*6+Column]/=Value;
                 }
                 for(var Row=0;Row<Count;Row++){
                     var Factor=Matrix[Row*6+Pivot];
-                    if(Row==Pivot||Factor.IsZero){ continue; }
+                    if(Row==Pivot||Factor.IsZero){continue;}
                     for(var Column=0;Column<Count;Column++){
                         Matrix[Row*6+Column]-=Factor*Matrix[Pivot*6+Column];
                         Inverse[Row*6+Column]-=Factor*Inverse[Pivot*6+Column];
@@ -484,7 +484,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 }
             }
             for(var Row=0;Row<Count;Row++){
-                for(var Column=0;Column<Count;Column++){ Inverse[Row*6+Column]=Inverse[Row*6+Column]*Scale[Row]*Scale[Column]; }
+                for(var Column=0;Column<Count;Column++){Inverse[Row*6+Column]=Inverse[Row*6+Column]*Scale[Row]*Scale[Column];}
             }
             return true;
         }
@@ -492,7 +492,7 @@ public sealed partial class DeterministicPhysicsWorld {
 
         /// <summary>腕の先に単位の力積を加えたときに、その点の速度がどう変わるか。</summary>
         private Logical.Vector3 Respond(int Slot,Logical.Vector3 Arm,Logical.Vector3 Unit){
-            if(Slot<0){ return default; }
+            if(Slot<0){return default;}
             ref var Motion=ref this.Motions[Slot];
             return Unit*Motion.InverseMass+Logical.Vector3.Cross(Motion.Turn(Logical.Vector3.Cross(Arm,Unit)),Arm);
         }
@@ -514,7 +514,7 @@ public sealed partial class DeterministicPhysicsWorld {
             Logical.Vector3.Dot(Work.Axes[Index],Index<Work.PointHolds?Point:Turn);
 
         private readonly record struct HoldLink(int Other,int Cell);
-        private sealed class HoldNode {
+        private sealed class HoldNode{
             public readonly List<int>Near=[];
             /// <summary>自分より後に消す関節と、その間の行列。</summary>
             public readonly List<HoldLink>Links=[];
@@ -532,9 +532,9 @@ public sealed partial class DeterministicPhysicsWorld {
 
         private int CellOf(int Left,int Right){
             var Pair=Left<Right?(Left,Right):(Right,Left);
-            if(this.HoldCellByPair.TryGetValue(Pair,out var Cell)){ return Cell; }
+            if(this.HoldCellByPair.TryGetValue(Pair,out var Cell)){return Cell;}
             Cell=this.HoldCellByPair.Count;
-            if(Cell==this.HoldCells.Length){ Array.Resize(ref this.HoldCells,Math.Max(16,Cell*2)); }
+            if(Cell==this.HoldCells.Length){Array.Resize(ref this.HoldCells,Math.Max(16,Cell*2));}
             this.HoldCells[Cell]=default;
             this.HoldCellByPair.Add(Pair,Cell);
             this.HoldNodes[Left].Near.Add(Right);
@@ -552,7 +552,7 @@ public sealed partial class DeterministicPhysicsWorld {
             if(this.HoldNodes.Length<Count){
                 var Old=this.HoldNodes.Length;
                 Array.Resize(ref this.HoldNodes,Math.Max(Count,Old*2));
-                for(var Index=Old;Index<this.HoldNodes.Length;Index++){ this.HoldNodes[Index]=new HoldNode(); }
+                for(var Index=Old;Index<this.HoldNodes.Length;Index++){this.HoldNodes[Index]=new HoldNode();}
                 this.HoldOrder=new int[this.HoldNodes.Length];
             }
             for(var Index=0;Index<Count;Index++){
@@ -561,24 +561,24 @@ public sealed partial class DeterministicPhysicsWorld {
                 Node.Links.Clear();
                 Node.Done=this.JointWorks[Index].Holds==0;
                 Node.Pivot=this.JointWorks[Index].Response;
-                for(var Diagonal=0;Diagonal<this.JointWorks[Index].Holds;Diagonal++){ Node.Pivot[Diagonal*7]*=HoldSoftness; }
+                for(var Diagonal=0;Diagonal<this.JointWorks[Index].Holds;Diagonal++){Node.Pivot[Diagonal*7]*=HoldSoftness;}
             }
             var Latest=new Dictionary<int,List<int>>();
             for(var Index=0;Index<Count;Index++){
-                if(this.HoldNodes[Index].Done){ continue; }
+                if(this.HoldNodes[Index].Done){continue;}
                 foreach(var Slot in (ReadOnlySpan<int>)[this.JointWorks[Index].First,this.JointWorks[Index].Second]){
-                    if(Slot<0){ continue; }
-                    if(!Latest.TryGetValue(Slot,out var Same)){ Latest.Add(Slot,Same=[]); }
-                    foreach(var Earlier in Same){ this.AddCoupling(Earlier,Index,Slot); }
+                    if(Slot<0){continue;}
+                    if(!Latest.TryGetValue(Slot,out var Same)){Latest.Add(Slot,Same=[]);}
+                    foreach(var Earlier in Same){this.AddCoupling(Earlier,Index,Slot);}
                     Same.Add(Index);
                 }
             }
             for(;;){
                 var Best=-1;
                 for(var Index=0;Index<Count;Index++){
-                    if(!this.HoldNodes[Index].Done&&(Best<0||this.HoldNodes[Index].Near.Count<this.HoldNodes[Best].Near.Count)){ Best=Index; }
+                    if(!this.HoldNodes[Index].Done&&(Best<0||this.HoldNodes[Index].Near.Count<this.HoldNodes[Best].Near.Count)){Best=Index;}
                 }
-                if(Best<0){ break; }
+                if(Best<0){break;}
                 this.Eliminate(Best);
                 this.HoldOrder[this.HoldCount++]=Best;
             }
@@ -607,8 +607,8 @@ public sealed partial class DeterministicPhysicsWorld {
             var Size=this.JointWorks[Index].Holds;
             Node.Done=true;
             Span<LogicalScalar>Matrix=stackalloc LogicalScalar[36];
-            for(var Cell=0;Cell<36;Cell++){ Matrix[Cell]=Node.Pivot[Cell]; }
-            if(!TryInvert(Matrix,Size,ref Node.Pivot)){ Node.Pivot=default; }
+            for(var Cell=0;Cell<36;Cell++){Matrix[Cell]=Node.Pivot[Cell];}
+            if(!TryInvert(Matrix,Size,ref Node.Pivot)){Node.Pivot=default;}
             foreach(var Other in Node.Near){
                 Node.Links.Add(new(Other,this.CellOf(Index,Other)));
                 this.HoldNodes[Other].Near.Remove(Index);
@@ -621,8 +621,8 @@ public sealed partial class DeterministicPhysicsWorld {
                 for(var Row=0;Row<Rows;Row++){
                     for(var Middle=0;Middle<Size;Middle++){
                         var Value=Cross(ref this.HoldCells[Left.Cell],Left.Other>Index,Row,Middle);
-                        if(Value.IsZero){ continue; }
-                        for(var Column=0;Column<Size;Column++){ Scaled[Row*6+Column]+=Value*Node.Pivot[Middle*6+Column]; }
+                        if(Value.IsZero){continue;}
+                        for(var Column=0;Column<Size;Column++){Scaled[Row*6+Column]+=Value*Node.Pivot[Middle*6+Column];}
                     }
                 }
                 for(var Second=First;Second<Node.Links.Count;Second++){
@@ -632,10 +632,10 @@ public sealed partial class DeterministicPhysicsWorld {
                     for(var Row=0;Row<Rows;Row++){
                         for(var Column=0;Column<Columns;Column++){
                             var Value=LogicalScalar.Zero;
-                            for(var Middle=0;Middle<Size;Middle++){ Value+=Scaled[Row*6+Middle]*Cross(ref this.HoldCells[Right.Cell],Right.Other>Index,Column,Middle); }
-                            if(Fill<0){ this.HoldNodes[Left.Other].Pivot[Row*6+Column]-=Value; }
-                            else if(Left.Other>Right.Other){ this.HoldCells[Fill][Row*6+Column]-=Value; }
-                            else{ this.HoldCells[Fill][Column*6+Row]-=Value; }
+                            for(var Middle=0;Middle<Size;Middle++){Value+=Scaled[Row*6+Middle]*Cross(ref this.HoldCells[Right.Cell],Right.Other>Index,Column,Middle);}
+                            if(Fill<0){this.HoldNodes[Left.Other].Pivot[Row*6+Column]-=Value;}
+                            else if(Left.Other>Right.Other){this.HoldCells[Fill][Row*6+Column]-=Value;}
+                            else{this.HoldCells[Fill][Column*6+Row]-=Value;}
                         }
                     }
                 }
@@ -643,7 +643,7 @@ public sealed partial class DeterministicPhysicsWorld {
         }
 
         private static LogicalScalar Cross(ref HoldMatrix Cell,bool Stored,int Row,int Column){
-            if(Stored){ return Cell[Row*6+Column]; }
+            if(Stored){return Cell[Row*6+Column];}
             return Cell[Column*6+Row];
         }
 
@@ -652,7 +652,7 @@ public sealed partial class DeterministicPhysicsWorld {
             for(var Step=0;Step<this.HoldCount;Step++){
                 var Index=this.HoldOrder[Step];
                 var Node=this.HoldNodes[Index];
-                if(Node.Links.Count==0){ continue; }
+                if(Node.Links.Count==0){continue;}
                 var Value=this.JointWorks[Index].Value;
                 Multiply(ref Node.Pivot,this.JointWorks[Index].Holds,ref Value);
                 foreach(var Link in Node.Links){
@@ -684,7 +684,7 @@ public sealed partial class DeterministicPhysicsWorld {
             var Input=Value;
             for(var Row=0;Row<Size;Row++){
                 var Sum=LogicalScalar.Zero;
-                for(var Column=0;Column<Size;Column++){ Sum+=Matrix[Row*6+Column]*Input[Column]; }
+                for(var Column=0;Column<Size;Column++){Sum+=Matrix[Row*6+Column]*Input[Column];}
                 Value[Row]=Sum;
             }
         }
@@ -693,13 +693,13 @@ public sealed partial class DeterministicPhysicsWorld {
             Point=default;
             Turn=default;
             for(var Index=0;Index<Work.Holds;Index++){
-                if(Index<Work.PointHolds){ Point+=Work.Axes[Index]*Work.Value[Index]; }
-                else{ Turn+=Work.Axes[Index]*Work.Value[Index]; }
+                if(Index<Work.PointHolds){Point+=Work.Axes[Index]*Work.Value[Index];}
+                else{Turn+=Work.Axes[Index]*Work.Value[Index];}
             }
         }
 
         private ref JointRow AddRow(ref JointWork Work,Logical.Vector3 Direction,Logical.Vector3 Spin){
-            if(this.JointRowCount==this.JointRows.Length){ Array.Resize(ref this.JointRows,Math.Max(32,this.JointRows.Length*2)); }
+            if(this.JointRowCount==this.JointRows.Length){Array.Resize(ref this.JointRows,Math.Max(32,this.JointRows.Length*2));}
             ref var Added=ref this.JointRows[this.JointRowCount++];
             Added=default;
             Added.Minimum=-Unlimited;
@@ -719,7 +719,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 Angular+=Motion.Turn(Logical.Vector3.Cross(Work.SecondArm,Direction))+Turned;
                 Linear+=Logical.Vector3.Cross(Turned,Work.SecondArm);
             }
-            for(var Index=0;Index<Work.Holds;Index++){ Work.Value[Index]=-MeasureHold(in Work,Index,Linear,Angular); }
+            for(var Index=0;Index<Work.Holds;Index++){Work.Value[Index]=-MeasureHold(in Work,Index,Linear,Angular);}
             Multiply(ref Work.Inverse,Work.Holds,ref Work.Value);
             ReadHold(in Work,out var HeldPoint,out var HeldTurn);
             Direction+=HeldPoint;
@@ -740,7 +740,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 Row.SecondTurn=Motion.Turn(Row.SecondLever);
                 Effective+=Logical.Vector3.Dot(Row.SecondLever,Row.SecondTurn)+Direction.LengthSquared*Motion.InverseMass;
             }
-            if(Effective>LogicalScalar.Zero){ Row.InverseEffective=LogicalScalar.One/Effective; }
+            if(Effective>LogicalScalar.Zero){Row.InverseEffective=LogicalScalar.One/Effective;}
             Row.Target=-Logical.Vector3.Dot(Work.FixedTurn,Spin)-Logical.Vector3.Dot(Work.FixedPoint,Direction);
             return ref Added;
         }
@@ -753,18 +753,18 @@ public sealed partial class DeterministicPhysicsWorld {
             // まだ届いていなければ、次に端へ着く速さまでは許す。越えていれば、少しずつ戻す。
             var Beyond=Upper?Room<LogicalScalar.Zero:Room>LogicalScalar.Zero;
             Added.Row.Target+=Beyond?Room*LimitRecovery/DeltaSeconds:Room/DeltaSeconds;
-            if(Upper){ Added.Maximum=LogicalScalar.Zero; }
-            else{ Added.Minimum=LogicalScalar.Zero; }
+            if(Upper){Added.Maximum=LogicalScalar.Zero;}
+            else{Added.Minimum=LogicalScalar.Zero;}
         }
 
         private void AddSpring(ref JointWork Work,Logical.Vector3 Direction,Logical.Vector3 Spin,LogicalScalar Offset,in Joint Settings,LogicalScalar DeltaSeconds){
             // 陰的に解くので、硬いばねでも発散しない。
             var Give=DeltaSeconds*(Settings.Damping+DeltaSeconds*Settings.Stiffness);
-            if(Give<=LogicalScalar.Zero){ return; }
+            if(Give<=LogicalScalar.Zero){return;}
             ref var Added=ref this.AddRow(ref Work,Direction,Spin);
             Added.Softness=LogicalScalar.One/Give;
             Added.Row.Target-=Offset*DeltaSeconds*Settings.Stiffness*Added.Softness;
-            if(!Added.Row.InverseEffective.IsZero){ Added.Row.InverseEffective=LogicalScalar.One/(LogicalScalar.One/Added.Row.InverseEffective+Added.Softness); }
+            if(!Added.Row.InverseEffective.IsZero){Added.Row.InverseEffective=LogicalScalar.One/(LogicalScalar.One/Added.Row.InverseEffective+Added.Softness);}
         }
 
         private void AddDrive(ref JointWork Work,Logical.Vector3 Direction,Logical.Vector3 Spin,LogicalScalar Now,
@@ -776,7 +776,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 Motor.Maximum=Settings.MotorForce*DeltaSeconds;
                 Motor.Minimum=-Motor.Maximum;
             }
-            if(!Limited){ return; }
+            if(!Limited){return;}
             this.AddLimit(ref Work,Direction,Spin,Now,Minimum,false,DeltaSeconds);
             this.AddLimit(ref Work,Direction,Spin,Now,Maximum,true,DeltaSeconds);
         }
@@ -799,7 +799,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 ref var Joint=ref this.JointRows[Index];
                 ref var Row=ref Joint.Row;
                 var Change=this.Correction(in Row,Work.First,Work.Second);
-                if(!Joint.Softness.IsZero){ Change-=Joint.Softness*Row.Impulse*Row.InverseEffective; }
+                if(!Joint.Softness.IsZero){Change-=Joint.Softness*Row.Impulse*Row.InverseEffective;}
                 var Next=Clamp(Row.Impulse+Change,Joint.Minimum,Joint.Maximum);
                 this.Apply(in Row,Work.First,Work.Second,Next-Row.Impulse);
                 Row.Impulse=Next;
@@ -807,7 +807,7 @@ public sealed partial class DeterministicPhysicsWorld {
         }
 
         private void SolveHolds(int Count){
-            if(this.HoldCount==0){ return; }
+            if(this.HoldCount==0){return;}
             for(var Index=0;Index<Count;Index++){
                 ref var Work=ref this.JointWorks[Index];
                 var Point=Work.FixedPoint;
@@ -822,7 +822,7 @@ public sealed partial class DeterministicPhysicsWorld {
                     Point-=Motion.Linear+Logical.Vector3.Cross(Motion.Angular,Work.FirstArm);
                     Turn-=Motion.Angular;
                 }
-                for(var Axis=0;Axis<Work.Holds;Axis++){ Work.Value[Axis]=-MeasureHold(in Work,Axis,Point,Turn); }
+                for(var Axis=0;Axis<Work.Holds;Axis++){Work.Value[Axis]=-MeasureHold(in Work,Axis,Point,Turn);}
             }
             this.SolveHoldValues();
             for(var Index=0;Index<Count;Index++){
@@ -861,17 +861,17 @@ public sealed partial class DeterministicPhysicsWorld {
                     this.AlignDistance(ref Work,in Pose);
                     continue;
                 }
-                var Tilt=Work.Joint.Settings.Type switch {
+                var Tilt=Work.Joint.Settings.Type switch{
                     JointType.Hinge=>Logical.Vector3.Cross(Pose.Axis,Pose.SecondAxis),
                     JointType.Ball=>default,
                     _=>Pose.Twist,
                 };
-                for(var Axis=0;Axis<Work.Holds;Axis++){ Work.Value[Axis]=-MeasureHold(in Work,Axis,Pose.Gap,Tilt); }
+                for(var Axis=0;Axis<Work.Holds;Axis++){Work.Value[Axis]=-MeasureHold(in Work,Axis,Pose.Gap,Tilt);}
             }
             this.SolveHoldValues();
             for(var Index=0;Index<Count;Index++){
                 ref var Work=ref this.JointWorks[Index];
-                if(Work.Holds==0){ continue; }
+                if(Work.Holds==0){continue;}
                 ReadHold(in Work,out var Point,out var Turn);
                 this.Shift(in Work,Point,Turn);
             }
@@ -879,7 +879,7 @@ public sealed partial class DeterministicPhysicsWorld {
 
         private void AlignDistance(ref JointWork Work,in JointPose Pose){
             var Settings=Work.Joint.Settings;
-            if(!Settings.Limited&&!Settings.Stiffness.IsZero||!Pose.Gap.TryNormalize(out var Axis)){ return; }
+            if(!Settings.Limited&&!Settings.Stiffness.IsZero||!Pose.Gap.TryNormalize(out var Axis)){return;}
             var Span=Logical.Vector3.Dot(Pose.Gap,Axis);
             if(Work.Holds!=0){
                 Work.Value[0]=(Settings.RestDistance-Span)*Logical.Vector3.Dot(Axis,Work.Axes[0]);
@@ -887,11 +887,11 @@ public sealed partial class DeterministicPhysicsWorld {
             }
             // 端に届いていないひもは、そのままにする。
             var Wanted=Clamp(Span,Settings.MinimumDistance,Settings.MaximumDistance);
-            if(!Settings.Limited){ Wanted=Settings.RestDistance; }
+            if(!Settings.Limited){Wanted=Settings.RestDistance;}
             Work.FirstArm=Pose.FirstArm;
             Work.SecondArm=Pose.SecondArm;
             var Effective=Logical.Vector3.Dot(Axis,this.Respond(Work.First,Pose.FirstArm,Axis)+this.Respond(Work.Second,Pose.SecondArm,Axis));
-            if(Span==Wanted||Effective<=LogicalScalar.Zero){ return; }
+            if(Span==Wanted||Effective<=LogicalScalar.Zero){return;}
             this.Shift(in Work,Axis*((Wanted-Span)/Effective),default);
         }
 
@@ -915,7 +915,7 @@ public sealed partial class DeterministicPhysicsWorld {
 
         private static void Measure(JointConstraint Joint){
             var Pose=new JointPose(Joint);
-            Joint.Position=Joint.Settings.Type switch {
+            Joint.Position=Joint.Settings.Type switch{
                 JointType.Slider=>Logical.Vector3.Dot(Pose.Gap,Pose.Axis),
                 JointType.Distance=>Length(Pose.Gap),
                 _=>Pose.AngleAboutAxis,

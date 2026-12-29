@@ -5,7 +5,7 @@ using System.Text;
 namespace AIGameEngine.Unreal.SceneImporter;
 
 /// <summary>Unreal レベルインポーターが使用する、物理ライトのシーン宣言を生成する。</summary>
-public static class UnrealLightSceneEmitter {
+public static class UnrealLightSceneEmitter{
     /// <summary>
     /// 指向性ライトが進む方向にローカル +Z 軸を向ける回転を構築する。以前のシーンフィールド <c>DirectionTowardLight</c> は反対の、面から光源へ向かう規約を使っていたため、この境界で符号を反転しなければならない。
     /// </summary>

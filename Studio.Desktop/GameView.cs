@@ -7,7 +7,7 @@ using AIGameEngine.Contracts;
 namespace AIGameEngine.Studio;
 
 /// <summary>どの版のゲームの、どのシーンを描くか。</summary>
-internal sealed record GameViewSource(GameVersion Version,string SceneName) {
+internal sealed record GameViewSource(GameVersion Version,string SceneName){
     /// <summary>この版を作ったときの、シーンの物の構成。分からなければ null。画面のスレッドだけが使う。</summary>
     internal string? Shape{get;set;}
 }
@@ -18,7 +18,7 @@ internal sealed record GameViewWant(string Scene,int Width,int Height,RenderPrev
 /// ゲームの描画を別のプロセスに頼み、できた絵を受け取る。やり取りは専用のスレッドで行い、画面のスレッドを待たせない。
 /// 知らせはすべて専用のスレッドから呼ぶ。
 /// </summary>
-internal sealed class GameView:IDisposable {
+internal sealed class GameView:IDisposable{
     /// <summary>最後の変更から描き続ける時間。間接光が落ち着くまで待つ。</summary>
     private static readonly TimeSpan Settle=TimeSpan.FromSeconds(2);
     /// <summary>大きさの変更が、この時間だけ止まってから描き直しの準備をする。</summary>
@@ -93,7 +93,7 @@ internal sealed class GameView:IDisposable {
     public void Dispose(){
         this.Stopping=true;
         this.Wake.Set();
-        if(this.Client is { } Active){
+        if(this.Client is {} Active){
             _=Task.Run(()=>{
                 try{Active.Abort();}
                 catch(Exception Error)when(Error is IOException or TimeoutException or InvalidOperationException){Trace.WriteLine(Error.Message);}
@@ -128,7 +128,7 @@ internal sealed class GameView:IDisposable {
         var Arrived=false;
         while(!this.Stopping){
             this.Progress++;
-            if(Interlocked.Exchange(ref this.Next,null) is { } Newer){
+            if(Interlocked.Exchange(ref this.Next,null) is {} Newer){
                 this.Progress++;
                 var (OldSent,OldSize,Before)=(Sent,Size,Stale);
                 Sent=this.Want;
@@ -181,7 +181,7 @@ internal sealed class GameView:IDisposable {
             var Done=Client.Render(false,new RenderPreviewFrame{
                 Camera=CameraOf(Sent,Size),Effects=Sent.Effects,
                 // 構成が違う間は、番号がずれて、ほかの物を動かしてしまう。
-                TransformOverrides=Sent.Dragged is { } Dragged&&!Stale?[Dragged]:[],
+                TransformOverrides=Sent.Dragged is {} Dragged&&!Stale?[Dragged]:[],
             });
             this.Unreleased=Done.UnreleasedGames;
             // 始めた直後と、大きさを変えた直後は、絵がまだない。
@@ -211,7 +211,7 @@ internal sealed class GameView:IDisposable {
         var Content=Path.GetDirectoryName(Source.Version.AssemblyPath)!;
         var Runtime=new RenderPreviewRuntimeView{AssemblyPath=Source.Version.AssemblyPath,ContentDirectory=Content,SceneName=Source.SceneName,ImageName=Image};
         var Shader=Path.Combine(Content,"Shaders","Stage.cgeshaderartifact");
-        if(Source.Version.Code is not { } Code){
+        if(Source.Version.Code is not {} Code){
             Send(Shader,Runtime);
             return;
         }

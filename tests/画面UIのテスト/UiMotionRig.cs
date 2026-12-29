@@ -15,17 +15,17 @@ internal sealed class UiMotionRig{
     private UiMenuLayout?Shown;
     private long Microseconds;
     /// <summary>最後に描いた時刻。</summary>
-    internal UiClock Clock { get;private set; }
-    internal UiMenu Menu { get; }
-    internal UiMotion Motion { get; }
+    internal UiClock Clock{get;private set;}
+    internal UiMenu Menu{get;}
+    internal UiMotion Motion{get;}
     internal UiMenuState At;
-    internal List<UiDraw>Draws { get;private set; }=[];
+    internal List<UiDraw>Draws{get;private set;}=[];
     /// <summary>まだ受け取っていない音も含めて、鳴らした音の全部。</summary>
-    internal List<string>Sounds { get; }=[];
+    internal List<string>Sounds{get;}=[];
     internal UiMotionRig(UiMenu Menu,bool IsStill=false,bool IsOpened=false,IUiMeasure?Measure=null){
         this.Menu=Menu;
         this.Measure=Measure??UiMenuSamples.Measure;
-        this.Motion=new(IsOpened){ IsStill=IsStill };
+        this.Motion=new(IsOpened){IsStill=IsStill};
         this.Control.Restart(default);
     }
     /// <param name="Rules">項目は高さ 40、幅 200。</param>
@@ -34,8 +34,8 @@ internal sealed class UiMotionRig{
     internal List<UiDraw>Frame(UiMenuInput Now=default,float Seconds=Tick){
         if(!this.Motion.IsClosing){
             this.At=this.Control.Step(this.Menu,this.At,in Now,Seconds,this.Shown,[]);
-            if(this.Control.Chose.Length>0){ this.Motion.Choose(this.Control.Chose); }
-            foreach(var Key in this.Control.Activated){ this.Motion.Activate(Key); }
+            if(this.Control.Chose.Length>0){this.Motion.Choose(this.Control.Chose);}
+            foreach(var Key in this.Control.Activated){this.Motion.Activate(Key);}
             this.Shown=UiMenuLayout.Create(this.Menu,this.At,UiShapeSamples.Wide,this.Measure,this.Control.Scroll);
         }
         this.Draws=[];
@@ -47,12 +47,12 @@ internal sealed class UiMotionRig{
         return this.Draws;
     }
     internal void Frames(int Count){
-        for(var Index=0;Index<Count;Index++){ this.Frame(); }
+        for(var Index=0;Index<Count;Index++){this.Frame();}
     }
     internal UiMenuLayout Layout=>this.Shown!;
     internal static readonly UiMenuInput Down=new(MoveY:1f),Up=new(MoveY:-1f),Submit=new(Submit:true),Cancel=new(Cancel:true);
     /// <summary>部品の面の、左上の場所。描いていなければ <see langword="null"/>。</summary>
-    internal Vector2?PlaceOf(string Part)=>this.FaceOf(Part) is { }Draw?Vector2.Transform(Draw.Place,Draw.Turn??Matrix3x2.Identity):null;
+    internal Vector2?PlaceOf(string Part)=>this.FaceOf(Part) is {}Draw?Vector2.Transform(Draw.Place,Draw.Turn??Matrix3x2.Identity):null;
     internal UiDraw?FaceOf(string Part)=>this.All(Part,UiDrawKind.Fill).Select(static Draw=>(UiDraw?)Draw).FirstOrDefault();
     internal UiDraw?TextOf(string Part)=>this.All(Part,UiDrawKind.Text).Select(static Draw=>(UiDraw?)Draw).FirstOrDefault();
     internal IEnumerable<UiDraw>All(string Part,UiDrawKind Kind)=>this.Draws.Where(Draw=>Draw.Part==Part&&Draw.Kind==Kind);

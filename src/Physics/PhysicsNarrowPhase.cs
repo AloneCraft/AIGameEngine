@@ -6,7 +6,7 @@ namespace AIGameEngine.Runtime.Physics;
 public readonly record struct PhysicsCollisionShape(
     Collider Collider,Logical.Vector3 Position,LogicalQuaternion Rotation,PhysicsShapeAsset? Asset);
 
-public readonly struct PhysicsContactCandidate {
+public readonly struct PhysicsContactCandidate{
     private readonly Logical.Vector3 Point0;
     private readonly Logical.Vector3 Point1;
     private readonly Logical.Vector3 Point2;
@@ -48,18 +48,18 @@ public readonly struct PhysicsContactCandidate {
         this.Penetration3=Penetration3;
     }
 
-    public Logical.Vector3 Normal { get; }
+    public Logical.Vector3 Normal{get;}
     /// <summary>接触した三角形の面法線。もう一方の形状を向く。単一の面がない接触ではゼロ。</summary>
-    public Logical.Vector3 SurfaceNormal { get;init; }
-    public uint FeatureId { get; }
-    public byte Count { get; }
-    public SphereContactArithmetic? SphereArithmetic { get;init; }
+    public Logical.Vector3 SurfaceNormal{get;init;}
+    public uint FeatureId{get;}
+    public byte Count{get;}
+    public SphereContactArithmetic? SphereArithmetic{get;init;}
     public Logical.Vector3 Position=>this.Point0;
     public LogicalScalar Penetration=>Max(this.Penetration0,Max(this.Penetration1,Max(this.Penetration2,this.Penetration3)));
-    public Logical.Vector3 GetPosition(int Index)=>Index switch {
+    public Logical.Vector3 GetPosition(int Index)=>Index switch{
         0=>this.Point0,1=>this.Point1,2=>this.Point2,3=>this.Point3,_=>throw new ArgumentOutOfRangeException(nameof(Index)),
     };
-    public LogicalScalar GetPenetration(int Index)=>Index switch {
+    public LogicalScalar GetPenetration(int Index)=>Index switch{
         0=>this.Penetration0,1=>this.Penetration1,2=>this.Penetration2,3=>this.Penetration3,_=>throw new ArgumentOutOfRangeException(nameof(Index)),
     };
 
@@ -67,11 +67,11 @@ public readonly struct PhysicsContactCandidate {
     public PhysicsContactCandidate Translated(Logical.Vector3 Offset)=>new(
         this.Normal,this.FeatureId,this.Count,
         this.Point0+Offset,this.Count>1?this.Point1+Offset:default,this.Count>2?this.Point2+Offset:default,this.Count>3?this.Point3+Offset:default,
-        this.Penetration0,this.Penetration1,this.Penetration2,this.Penetration3) { SurfaceNormal=this.SurfaceNormal,SphereArithmetic=this.SphereArithmetic };
+        this.Penetration0,this.Penetration1,this.Penetration2,this.Penetration3){SurfaceNormal=this.SurfaceNormal,SphereArithmetic=this.SphereArithmetic};
 
     public static PhysicsContactCandidate CreatePatch(
         Logical.Vector3 Normal,uint FeatureId,Span<Logical.Vector3> Points,Span<LogicalScalar> Penetrations,int Count){
-        if(Count is <1 or >4){ throw new ArgumentOutOfRangeException(nameof(Count)); }
+        if(Count is <1 or >4){throw new ArgumentOutOfRangeException(nameof(Count));}
         return new PhysicsContactCandidate(
             Normal,FeatureId,Count,
             Points[0],Count>1?Points[1]:default,Count>2?Points[2]:default,Count>3?Points[3]:default,
@@ -82,7 +82,7 @@ public readonly struct PhysicsContactCandidate {
 }
 
 /// <summary>サポート写像を使う凸形状の狭域判定。メッシュは調理済み BVH を使って問い合わせる。</summary>
-public sealed partial class PhysicsNarrowPhase {
+public sealed partial class PhysicsNarrowPhase{
     private const int GjkIterations=32;
     private const int EpaIterations=48;
     private const int MaximumEpaVertices=64;
@@ -104,7 +104,7 @@ public sealed partial class PhysicsNarrowPhase {
     // 接触の許容幅に、サポート写像による問い合わせ境界の丸め分を加える。
     private static readonly LogicalScalar TriangleCullSlack=TriangleHalfThickness+LogicalScalar.FromSingle(0.001f);
     private readonly List<int> TriangleCandidates=[];
-    private struct MeshFace(PhysicsShapeAsset? Asset,int Triangle,Logical.Vector3 AB,Logical.Vector3 AC,Logical.Vector3 Normal) {
+    private struct MeshFace(PhysicsShapeAsset? Asset,int Triangle,Logical.Vector3 AB,Logical.Vector3 AC,Logical.Vector3 Normal){
         public readonly PhysicsShapeAsset? Asset=Asset;
         public readonly int Triangle=Triangle;
         public readonly Logical.Vector3 AB=AB;
@@ -137,7 +137,6 @@ public sealed partial class PhysicsNarrowPhase {
             Consider(Segment,Edge,ref Best,ref OnSegment,ref OnTriangle);
         }
 
-
         public bool TryGetUnitNormal(out Logical.Vector3 Unit){
             if(!this.NormalComputed){
                 this.HasUnitNormal=this.Normal.TryNormalize(out this.UnitNormal);
@@ -154,9 +153,9 @@ public sealed partial class PhysicsNarrowPhase {
         }
     }
     [Flags]
-    private enum ProjectionVertices { None=0, A=1, B=2, C=4 }
+    private enum ProjectionVertices{None=0,A=1,B=2,C=4}
 
-    private struct TriangleEndpointProjection {
+    private struct TriangleEndpointProjection{
         private LogicalScalar Right;
         private LogicalScalar Forward;
         public ProjectionVertices ValidVertices;
@@ -171,7 +170,7 @@ public sealed partial class PhysicsNarrowPhase {
         }
     }
 
-    private struct HorizontalEdgeProducts {
+    private struct HorizontalEdgeProducts{
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
         private LogicalScalar AbRight,AbForward,AcRight,AcForward;
 #endif
@@ -194,7 +193,7 @@ public sealed partial class PhysicsNarrowPhase {
                 DotAC+=this.AcForward;
                 ValidVertices|=Vertex;
             }
-            else {
+            else{
                 DotAB=this.AbRight+AB.U*Offset.U+this.AbForward;
                 DotAC=this.AcRight+AC.U*Offset.U+this.AcForward;
             }
@@ -202,7 +201,7 @@ public sealed partial class PhysicsNarrowPhase {
         }
     }
 
-    private readonly struct SegmentEdge {
+    private readonly struct SegmentEdge{
         public readonly Logical.Vector3 Direction;
         public readonly LogicalScalar LengthSquared;
         public readonly LogicalScalar DirectionDot;
@@ -217,7 +216,7 @@ public sealed partial class PhysicsNarrowPhase {
         }
     }
     private MeshFace[]? LocalMeshFaces;
-    private sealed class AssetBoundsSlot { public AssetBoundsEntry Entry; }
+    private sealed class AssetBoundsSlot{public AssetBoundsEntry Entry;}
     private readonly ConditionalWeakTable<PhysicsShapeAsset,AssetBoundsSlot> AssetBounds=new();
     private const int MaximumPrimitiveBoundsEntries=256;
     private readonly Dictionary<PrimitiveBoundsKey,AssetBoundsEntry> PrimitiveBounds=[];
@@ -272,7 +271,7 @@ public sealed partial class PhysicsNarrowPhase {
             // 地形の基準点は物から離れていることがあるので、物の側を原点にする。
             var Origin=First.Collider.Shape==ColliderShape.StaticTriangleMesh?Second.Position:First.Position;
             var Start=Patches.Count;
-            var Found=this.TryCreateContacts(First with { Position=First.Position-Origin },Second with { Position=Second.Position-Origin },Patches);
+            var Found=this.TryCreateContacts(First with{Position=First.Position-Origin},Second with{Position=Second.Position-Origin},Patches);
             Translate(Patches,Start,Origin);
             return Found;
         }
@@ -285,7 +284,7 @@ public sealed partial class PhysicsNarrowPhase {
         if(Second.Collider.Shape==ColliderShape.StaticTriangleMesh){
             return this.TryMeshContacts(First,Second,false,Patches);
         }
-        if(!this.TryConvexPairContact(First,Second,out var Contact)){ return false; }
+        if(!this.TryConvexPairContact(First,Second,out var Contact)){return false;}
         Patches.Add(Contact);
         return true;
     }
@@ -298,12 +297,12 @@ public sealed partial class PhysicsNarrowPhase {
         Position.R>FarLimit||Position.R<-FarLimit||Position.U>FarLimit||Position.U<-FarLimit||Position.F>FarLimit||Position.F<-FarLimit;
 
     private static void Translate(List<PhysicsContactCandidate>Patches,int Start,Logical.Vector3 Offset){
-        for(var Index=Start;Index<Patches.Count;Index++){ Patches[Index]=Patches[Index].Translated(Offset); }
+        for(var Index=Start;Index<Patches.Count;Index++){Patches[Index]=Patches[Index].Translated(Offset);}
     }
 
     private bool TryConvexPairContact(in PhysicsCollisionShape First,in PhysicsCollisionShape Second,out PhysicsContactCandidate Contact){
         Contact=default;
-        if(!IsConvex(First.Collider.Shape)||!IsConvex(Second.Collider.Shape)){ return false; }
+        if(!IsConvex(First.Collider.Shape)||!IsConvex(Second.Collider.Shape)){return false;}
         if(First.Collider.Shape==ColliderShape.Sphere&&Second.Collider.Shape==ColliderShape.Sphere){
             return TrySphereSphereContact(First,Second,out Contact);
         }
@@ -313,14 +312,14 @@ public sealed partial class PhysicsNarrowPhase {
         if(First.Collider.Shape==ColliderShape.Box&&Second.Collider.Shape==ColliderShape.Sphere){
             return TrySphereBoxContact(Second,First,true,out Contact);
         }
-        if(First.Collider.Shape==ColliderShape.Capsule&&HasCapsuleContact(Second)){ return TryCapsuleContact(First,Second,false,out Contact); }
-        if(Second.Collider.Shape==ColliderShape.Capsule&&HasCapsuleContact(First)){ return TryCapsuleContact(Second,First,true,out Contact); }
+        if(First.Collider.Shape==ColliderShape.Capsule&&HasCapsuleContact(Second)){return TryCapsuleContact(First,Second,false,out Contact);}
+        if(Second.Collider.Shape==ColliderShape.Capsule&&HasCapsuleContact(First)){return TryCapsuleContact(Second,First,true,out Contact);}
         // 箱どうしは分離軸だけで接触の有無が決まる。離れている組を GJK へ回すと、触れているだけの面が 1 点の接触になり、積んだ箱が傾く。
-        if(First.Collider.Shape==ColliderShape.Box&&Second.Collider.Shape==ColliderShape.Box){ return TryBoxBoxContact(First,Second,out Contact); }
+        if(First.Collider.Shape==ColliderShape.Box&&Second.Collider.Shape==ColliderShape.Box){return TryBoxBoxContact(First,Second,out Contact);}
         // ADR-0078/M0113：凸多面体同士（少なくとも一方は破片などの多面体）。多くの場合、面の平面を使って判定する（TryPolytopeContact を参照）。
         if((IsPolyhedron(First)||IsPolyhedron(Second))&&HasPolytope(First)&&HasPolytope(Second)
-            &&this.TryPolytopeContact(First,Second,out var Touching,out Contact)){ return Touching; }
-        if(!TryConvexContact(new ShapeProxy(First),new ShapeProxy(Second),0,out Contact)){ return false; }
+            &&this.TryPolytopeContact(First,Second,out var Touching,out Contact)){return Touching;}
+        if(!TryConvexContact(new ShapeProxy(First),new ShapeProxy(Second),0,out Contact)){return false;}
         // ADR-0078/M0113：凸多面体（破片）が面に接触したとき、GJK の1点ではなく、もう一方の形状内にある各角から接触パッチを作る。
         if((IsPolyhedron(First)||IsPolyhedron(Second))&&HasPolytope(First)&&HasPolytope(Second)){
             Contact=ExpandPolytopeManifold(First,Second,Contact);
@@ -330,7 +329,7 @@ public sealed partial class PhysicsNarrowPhase {
 
     /// <summary>面の平面を持つ凸形状アセット（<see cref="PhysicsShapeAsset.CreateConvexPolyhedron"/>）。</summary>
     private static bool IsPolyhedron(in PhysicsCollisionShape Shape)=>
-        Shape.Collider.Shape==ColliderShape.ConvexAsset&&Shape.Asset is { Kind:PhysicsShapeAssetKind.Convex,PlaneCount:>0 };
+        Shape.Collider.Shape==ColliderShape.ConvexAsset&&Shape.Asset is {Kind:PhysicsShapeAssetKind.Convex,PlaneCount:>0};
 
     /// <summary>角と内部形状が既知の形状。ボックスまたは凸多面体。</summary>
     private static bool HasPolytope(in PhysicsCollisionShape Shape)=>Shape.Collider.Shape==ColliderShape.Box||IsPolyhedron(Shape);
@@ -339,20 +338,20 @@ public sealed partial class PhysicsNarrowPhase {
 
     /// <summary>ボックスのワールド座標上の角（8点）または多面体の頂点を <paramref name="Corners"/> に書き込む。格納できない、またはオーバーフローした場合は -1。</summary>
     private static int PolytopeCorners(in PhysicsCollisionShape Shape,Span<Logical.Vector3>Corners){
-        if(!TryColliderCenter(Shape,out var Center)){ return -1; }
+        if(!TryColliderCenter(Shape,out var Center)){return -1;}
         if(Shape.Collider.Shape==ColliderShape.Box){
             var Half=Shape.Collider.HalfExtents;
             for(var Index=0;Index<8;Index++){
                 var Local=new Logical.Vector3((Index&1)==0?-Half.R:Half.R,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
-                if(!Shape.Rotation.TryRotate(Local,out var World)){ return -1; }
+                if(!Shape.Rotation.TryRotate(Local,out var World)){return -1;}
                 Corners[Index]=Center+World;
             }
             return 8;
         }
         var Vertices=Shape.Asset!.Vertices;
-        if(Vertices.Count>Corners.Length){ return -1; }
+        if(Vertices.Count>Corners.Length){return -1;}
         for(var Index=0;Index<Vertices.Count;Index++){
-            if(!Shape.Rotation.TryRotate(Vertices[Index],out var World)){ return -1; }
+            if(!Shape.Rotation.TryRotate(Vertices[Index],out var World)){return -1;}
             Corners[Index]=Center+World;
         }
         return Vertices.Count;
@@ -360,7 +359,7 @@ public sealed partial class PhysicsNarrowPhase {
 
     /// <summary>ワールド座標上の点が、各面から <paramref name="Tolerance"/> 以内でボックスまたは多面体の内部にあるか。</summary>
     private static bool PolytopeContains(in PhysicsCollisionShape Shape,Logical.Vector3 Point,LogicalScalar Tolerance){
-        if(!TryColliderCenter(Shape,out var Center)||!Shape.Rotation.Conjugate().TryRotate(Point-Center,out var Local)){ return false; }
+        if(!TryColliderCenter(Shape,out var Center)||!Shape.Rotation.Conjugate().TryRotate(Point-Center,out var Local)){return false;}
         if(Shape.Collider.Shape==ColliderShape.Box){
             var Half=Shape.Collider.HalfExtents;
             return Abs(Local.R)<=Half.R+Tolerance&&Abs(Local.U)<=Half.U+Tolerance&&Abs(Local.F)<=Half.F+Tolerance;
@@ -374,12 +373,12 @@ public sealed partial class PhysicsNarrowPhase {
     /// 場合は、EPA の1点接触を維持する（辺または頂点での接触）。
     /// </summary>
     private static PhysicsContactCandidate ExpandPolytopeManifold(in PhysicsCollisionShape First,in PhysicsCollisionShape Second,in PhysicsContactCandidate Contact){
-        if(!Contact.Normal.TryNormalize(out var Normal)){ return Contact; }
+        if(!Contact.Normal.TryNormalize(out var Normal)){return Contact;}
         Span<Logical.Vector3>FirstCorners=stackalloc Logical.Vector3[MaximumPolytopeVertices];
         Span<Logical.Vector3>SecondCorners=stackalloc Logical.Vector3[MaximumPolytopeVertices];
         var FirstCount=PolytopeCorners(First,FirstCorners);
         var SecondCount=PolytopeCorners(Second,SecondCorners);
-        if(FirstCount<0||SecondCount<0){ return Contact; }
+        if(FirstCount<0||SecondCount<0){return Contact;}
         var FirstTop=Logical.Vector3.Dot(new ShapeProxy(First).Support(Normal),Normal);
         var SecondBottom=Logical.Vector3.Dot(new ShapeProxy(Second).Support(-Normal),Normal);
         Span<Logical.Vector3>Points=stackalloc Logical.Vector3[MaximumPolytopeVertices*2];
@@ -389,32 +388,32 @@ public sealed partial class PhysicsNarrowPhase {
         for(var Index=0;Index<SecondCount;Index++){
             var Corner=SecondCorners[Index];
             var Depth=FirstTop-Logical.Vector3.Dot(Corner,Normal);
-            if(Depth<-EpaTolerance||!PolytopeContains(First,Corner,EpaTolerance)){ continue; }
+            if(Depth<-EpaTolerance||!PolytopeContains(First,Corner,EpaTolerance)){continue;}
             Points[Count]=Corner+Normal*(Max(Depth,LogicalScalar.Zero)*Half);
             Depths[Count++]=Max(EpaTolerance,Min(Depth,Contact.Penetration+EpaTolerance));
         }
         for(var Index=0;Index<FirstCount;Index++){
             var Corner=FirstCorners[Index];
             var Depth=Logical.Vector3.Dot(Corner,Normal)-SecondBottom;
-            if(Depth<-EpaTolerance||!PolytopeContains(Second,Corner,EpaTolerance)){ continue; }
+            if(Depth<-EpaTolerance||!PolytopeContains(Second,Corner,EpaTolerance)){continue;}
             Points[Count]=Corner-Normal*(Max(Depth,LogicalScalar.Zero)*Half);
             Depths[Count++]=Max(EpaTolerance,Min(Depth,Contact.Penetration+EpaTolerance));
         }
-        if(Count<2){ return Contact; }
+        if(Count<2){return Contact;}
         Span<Logical.Vector3>Patch=stackalloc Logical.Vector3[4];
         Span<LogicalScalar>PatchDepths=stackalloc LogicalScalar[4];
         var Kept=SpreadPoints(Points[..Count],Depths[..Count],Patch,PatchDepths);
-        return PhysicsContactCandidate.CreatePatch(Contact.Normal,Contact.FeatureId,Patch,PatchDepths,Kept) with { SurfaceNormal=Contact.SurfaceNormal };
+        return PhysicsContactCandidate.CreatePatch(Contact.Normal,Contact.FeatureId,Patch,PatchDepths,Kept) with{SurfaceNormal=Contact.SurfaceNormal};
     }
 
     private const int MaximumPolytopePlanes=64;
 
     /// <summary>ボックス（6面）または多面体のワールド座標上の面平面（外向き法線と距離）を書き込む。格納できない、またはオーバーフローした場合は -1。</summary>
     private static int PolytopePlanes(in PhysicsCollisionShape Shape,Span<Logical.Vector3>Normals,Span<LogicalScalar>Distances){
-        if(!TryColliderCenter(Shape,out var Center)){ return -1; }
+        if(!TryColliderCenter(Shape,out var Center)){return -1;}
         if(Shape.Collider.Shape==ColliderShape.Box){
             Span<Logical.Vector3>Axes=stackalloc Logical.Vector3[3];
-            if(!TryAxes(Shape.Rotation,Axes)){ return -1; }
+            if(!TryAxes(Shape.Rotation,Axes)){return -1;}
             var Half=Shape.Collider.HalfExtents;
             for(var Axis=0;Axis<3;Axis++){
                 var Extent=GetAxis(Half,Axis);
@@ -427,9 +426,9 @@ public sealed partial class PhysicsNarrowPhase {
             return 6;
         }
         var Asset=Shape.Asset!;
-        if(Asset.PlaneCount>Normals.Length){ return -1; }
+        if(Asset.PlaneCount>Normals.Length){return -1;}
         for(var Plane=0;Plane<Asset.PlaneCount;Plane++){
-            if(!Shape.Rotation.TryRotate(Asset.PlaneNormal(Plane),out var Normal)){ return -1; }
+            if(!Shape.Rotation.TryRotate(Asset.PlaneNormal(Plane),out var Normal)){return -1;}
             Normals[Plane]=Normal;
             Distances[Plane]=Logical.Vector3.Dot(Normal,Center)+Asset.PlaneDistance(Plane);
         }
@@ -438,7 +437,7 @@ public sealed partial class PhysicsNarrowPhase {
 
     private static bool Inside(ReadOnlySpan<Logical.Vector3>Normals,ReadOnlySpan<LogicalScalar>Distances,Logical.Vector3 Point){
         for(var Plane=0;Plane<Normals.Length;Plane++){
-            if(Logical.Vector3.Dot(Normals[Plane],Point)>Distances[Plane]+EpaTolerance){ return false; }
+            if(Logical.Vector3.Dot(Normals[Plane],Point)>Distances[Plane]+EpaTolerance){return false;}
         }
         return true;
     }
@@ -447,7 +446,7 @@ public sealed partial class PhysicsNarrowPhase {
     /// 1つの姿勢におけるワールド空間の凸形状。各角、外向き面平面、中心、および形状全体を囲む中心を基準とした球の半径を保持する。多面体の座標枠はアセットごとに保持し、姿勢が変わったときだけ再作成する。これに
     /// より、1ティック中にボディが関わるすべての形状対で回転計算を共有できる（Q64.64 では回転に約10 µs、内積に約1 µsかかる）。
     /// </summary>
-    private sealed class PolytopeFrame {
+    private sealed class PolytopeFrame{
         public readonly Logical.Vector3[]Corners=new Logical.Vector3[MaximumPolytopeVertices];
         public readonly Logical.Vector3[]Normals=new Logical.Vector3[MaximumPolytopePlanes];
         public readonly LogicalScalar[]Distances=new LogicalScalar[MaximumPolytopePlanes];
@@ -480,30 +479,30 @@ public sealed partial class PhysicsNarrowPhase {
         PolytopeFrame Frame;
         if(Shape.Collider.Shape==ColliderShape.Box){
             Frame=First?this.FirstBoxFrame:this.SecondBoxFrame;
-            if(Frame.Valid&&Frame.Position==Shape.Position&&Frame.Rotation==Shape.Rotation&&Frame.ColliderCenter==Shape.Collider.Center&&Frame.HalfExtents==Shape.Collider.HalfExtents){ return Frame; }
+            if(Frame.Valid&&Frame.Position==Shape.Position&&Frame.Rotation==Shape.Rotation&&Frame.ColliderCenter==Shape.Collider.Center&&Frame.HalfExtents==Shape.Collider.HalfExtents){return Frame;}
         }
-        else {
+        else{
             var Asset=Shape.Asset!;
             if(!this.PolyhedronFrames.TryGetValue(Asset,out var Existing)){
-                if(this.PolyhedronFrames.Count>=MaximumPolyhedronFrames){ this.PolyhedronFrames.Clear(); }
+                if(this.PolyhedronFrames.Count>=MaximumPolyhedronFrames){this.PolyhedronFrames.Clear();}
                 Existing=new PolytopeFrame();
                 this.PolyhedronFrames.Add(Asset,Existing);
             }
             Frame=Existing;
-            if(ReferenceEquals(Frame,Taken)){ Frame=this.SharedSecondFrame; }
-            else if(Frame.Valid&&Frame.Position==Shape.Position&&Frame.Rotation==Shape.Rotation&&Frame.ColliderCenter==Shape.Collider.Center){ return Frame; }
+            if(ReferenceEquals(Frame,Taken)){Frame=this.SharedSecondFrame;}
+            else if(Frame.Valid&&Frame.Position==Shape.Position&&Frame.Rotation==Shape.Rotation&&Frame.ColliderCenter==Shape.Collider.Center){return Frame;}
         }
         Frame.Valid=false;
         var Corners=PolytopeCorners(Shape,Frame.Corners);
         var Planes=PolytopePlanes(Shape,Frame.Normals,Frame.Distances);
-        if(Corners<4||Planes<4||!TryColliderCenter(Shape,out var Center)){ return null; }
+        if(Corners<4||Planes<4||!TryColliderCenter(Shape,out var Center)){return null;}
         Frame.CornerCount=Corners;
         Frame.PlaneCount=Planes;
         Frame.Center=Center;
         var Reach=LogicalScalar.Zero;
         for(var Index=0;Index<Corners;Index++){
             var Distance=(Frame.Corners[Index]-Center).LengthSquared;
-            if(Distance>Reach){ Reach=Distance; }
+            if(Distance>Reach){Reach=Distance;}
         }
         Frame.Radius=LogicalScalar.TrySquareRoot(Reach,out var Radius)?Radius:LogicalScalar.MaxValue;
         Frame.Position=Shape.Position;
@@ -523,9 +522,9 @@ public sealed partial class PhysicsNarrowPhase {
     private bool TryPolytopeContact(in PhysicsCollisionShape First,in PhysicsCollisionShape Second,out bool Touching,out PhysicsContactCandidate Contact){
         Touching=false;
         Contact=default;
-        if(this.Frame(First,true) is not { }A||this.Frame(Second,false,A) is not { }B){ return false; }
+        if(this.Frame(First,true) is not {}A||this.Frame(Second,false,A) is not {}B){return false;}
         var Reach=A.Radius+B.Radius+EpaTolerance;
-        if((B.Center-A.Center).LengthSquared>Reach*Reach){ return true; }
+        if((B.Center-A.Center).LengthSquared>Reach*Reach){return true;}
         var FirstCorners=A.CornerSpan;
         var SecondCorners=B.CornerSpan;
         var FirstNormals=A.NormalSpan;
@@ -539,31 +538,31 @@ public sealed partial class PhysicsNarrowPhase {
             var Lowest=LogicalScalar.MaxValue;
             foreach(var Corner in SecondCorners){
                 var Height=Logical.Vector3.Dot(FirstNormals[Plane],Corner);
-                if(Height<Lowest){ Lowest=Height; }
+                if(Height<Lowest){Lowest=Height;}
             }
             var Gap=Lowest-FirstDistances[Plane];
-            if(Gap>EpaTolerance){ return true; }
-            if(-Gap<BestDepth){ BestDepth=-Gap;Normal=FirstNormals[Plane];Feature=(uint)Plane; }
+            if(Gap>EpaTolerance){return true;}
+            if(-Gap<BestDepth){BestDepth=-Gap;Normal=FirstNormals[Plane];Feature=(uint)Plane;}
         }
         for(var Plane=0;Plane<SecondNormals.Length;Plane++){
             var Lowest=LogicalScalar.MaxValue;
             foreach(var Corner in FirstCorners){
                 var Height=Logical.Vector3.Dot(SecondNormals[Plane],Corner);
-                if(Height<Lowest){ Lowest=Height; }
+                if(Height<Lowest){Lowest=Height;}
             }
             var Gap=Lowest-SecondDistances[Plane];
-            if(Gap>EpaTolerance){ return true; }
-            if(-Gap<BestDepth){ BestDepth=-Gap;Normal=-SecondNormals[Plane];Feature=(uint)(MaximumPolytopePlanes+Plane); }
+            if(Gap>EpaTolerance){return true;}
+            if(-Gap<BestDepth){BestDepth=-Gap;Normal=-SecondNormals[Plane];Feature=(uint)(MaximumPolytopePlanes+Plane);}
         }
         var FirstTop=LogicalScalar.MinValue;
         foreach(var Corner in FirstCorners){
             var Height=Logical.Vector3.Dot(Corner,Normal);
-            if(Height>FirstTop){ FirstTop=Height; }
+            if(Height>FirstTop){FirstTop=Height;}
         }
         var SecondBottom=LogicalScalar.MaxValue;
         foreach(var Corner in SecondCorners){
             var Height=Logical.Vector3.Dot(Corner,Normal);
-            if(Height<SecondBottom){ SecondBottom=Height; }
+            if(Height<SecondBottom){SecondBottom=Height;}
         }
         Span<Logical.Vector3>Points=stackalloc Logical.Vector3[MaximumPolytopeVertices*2];
         Span<LogicalScalar>Depths=stackalloc LogicalScalar[MaximumPolytopeVertices*2];
@@ -572,17 +571,17 @@ public sealed partial class PhysicsNarrowPhase {
         var Limit=Max(BestDepth,LogicalScalar.Zero)+EpaTolerance;
         foreach(var Corner in SecondCorners){
             var Depth=FirstTop-Logical.Vector3.Dot(Corner,Normal);
-            if(Depth<-EpaTolerance||!Inside(FirstNormals,FirstDistances,Corner)){ continue; }
+            if(Depth<-EpaTolerance||!Inside(FirstNormals,FirstDistances,Corner)){continue;}
             Points[Count]=Corner+Normal*(Max(Depth,LogicalScalar.Zero)*Half);
             Depths[Count++]=Max(EpaTolerance,Min(Depth,Limit));
         }
         foreach(var Corner in FirstCorners){
             var Depth=Logical.Vector3.Dot(Corner,Normal)-SecondBottom;
-            if(Depth<-EpaTolerance||!Inside(SecondNormals,SecondDistances,Corner)){ continue; }
+            if(Depth<-EpaTolerance||!Inside(SecondNormals,SecondDistances,Corner)){continue;}
             Points[Count]=Corner-Normal*(Max(Depth,LogicalScalar.Zero)*Half);
             Depths[Count++]=Max(EpaTolerance,Min(Depth,Limit));
         }
-        if(Count==0){ return false; }
+        if(Count==0){return false;}
         Span<Logical.Vector3>Patch=stackalloc Logical.Vector3[4];
         Span<LogicalScalar>PatchDepths=stackalloc LogicalScalar[4];
         var Kept=SpreadPoints(Points[..Count],Depths[..Count],Patch,PatchDepths);
@@ -598,7 +597,7 @@ public sealed partial class PhysicsNarrowPhase {
     private static int SpreadPoints(ReadOnlySpan<Logical.Vector3>Points,ReadOnlySpan<LogicalScalar>Depths,Span<Logical.Vector3>Patch,Span<LogicalScalar>PatchDepths){
         var First=0;
         for(var Index=1;Index<Points.Length;Index++){
-            if(Depths[Index]>Depths[First]+SameDepth){ First=Index; }
+            if(Depths[Index]>Depths[First]+SameDepth){First=Index;}
         }
         Span<bool>Taken=stackalloc bool[Points.Length];
         Span<int>Chosen=stackalloc int[4];
@@ -612,17 +611,17 @@ public sealed partial class PhysicsNarrowPhase {
             var Best=-1;
             var BestDistance=LogicalScalar.Zero;
             for(var Index=0;Index<Points.Length;Index++){
-                if(Taken[Index]||EnteredOnly&&Depths[Index]<=LogicalScalar.Zero){ continue; }
+                if(Taken[Index]||EnteredOnly&&Depths[Index]<=LogicalScalar.Zero){continue;}
                 var Nearest=LogicalScalar.MaxValue;
                 for(var Pick=0;Pick<Kept;Pick++){
                     var Distance=(Points[Index]-Points[Chosen[Pick]]).LengthSquared;
-                    if(Distance<Nearest){ Nearest=Distance; }
+                    if(Distance<Nearest){Nearest=Distance;}
                 }
-                if(Best<0?Nearest>LogicalScalar.Zero:Nearest>BestDistance+SameDistanceSquared){ Best=Index;BestDistance=Nearest; }
+                if(Best<0?Nearest>LogicalScalar.Zero:Nearest>BestDistance+SameDistanceSquared){Best=Index;BestDistance=Nearest;}
             }
             // 既に採用した点と重なる（0.1 mm以内の）点は、追加しても効果がない。
             if(Best<0||BestDistance<=EpaTolerance*EpaTolerance){
-                if(EnteredOnly){ EnteredOnly=false;continue; }
+                if(EnteredOnly){EnteredOnly=false;continue;}
                 break;
             }
             Taken[Best]=true;
@@ -645,7 +644,7 @@ public sealed partial class PhysicsNarrowPhase {
 
     /// <summary>複合形状の子要素1つ。複合形状と同じ位置に配置する。</summary>
     private static PhysicsCollisionShape CompoundChild(in PhysicsCollisionShape Compound,PhysicsShapeAsset Child)=>
-        new(Compound.Collider with { Shape=ColliderShape.ConvexAsset,Asset=Child.Id },Compound.Position,Compound.Rotation,Child);
+        new(Compound.Collider with{Shape=ColliderShape.ConvexAsset,Asset=Child.Id},Compound.Position,Compound.Rotation,Child);
 
     private readonly List<PhysicsContactCandidate>ChildPatches=[];
     private readonly List<bool>CompoundUsed=[];
@@ -662,28 +661,28 @@ public sealed partial class PhysicsNarrowPhase {
         this.CompoundChildren.Clear();
         var FirstCompound=First.Collider.Shape==ColliderShape.Compound;
         var SecondCompound=Second.Collider.Shape==ColliderShape.Compound;
-        if(FirstCompound&&First.Asset is not { Kind:PhysicsShapeAssetKind.Compound }||SecondCompound&&Second.Asset is not { Kind:PhysicsShapeAssetKind.Compound }){ return false; }
+        if(FirstCompound&&First.Asset is not {Kind:PhysicsShapeAssetKind.Compound}||SecondCompound&&Second.Asset is not {Kind:PhysicsShapeAssetKind.Compound}){return false;}
         var FirstChildren=FirstCompound?First.Asset!.Children.Count:1;
         var SecondChildren=SecondCompound?Second.Asset!.Children.Count:1;
         var SecondWhole=SecondCompound?default:this.CalculateBounds(Second);
         for(var FirstIndex=0;FirstIndex<FirstChildren;FirstIndex++){
             var FirstShape=FirstCompound?CompoundChild(First,First.Asset!.Children[FirstIndex]):First;
             var FirstBounds=this.CalculateBounds(FirstShape);
-            if(!SecondCompound&&!FirstBounds.Intersects(SecondWhole)){ continue; }
+            if(!SecondCompound&&!FirstBounds.Intersects(SecondWhole)){continue;}
             for(var SecondIndex=0;SecondIndex<SecondChildren;SecondIndex++){
                 var SecondShape=SecondCompound?CompoundChild(Second,Second.Asset!.Children[SecondIndex]):Second;
-                if(SecondCompound&&!FirstBounds.Intersects(this.CalculateBounds(SecondShape))){ continue; }
+                if(SecondCompound&&!FirstBounds.Intersects(this.CalculateBounds(SecondShape))){continue;}
                 this.ChildPatches.Clear();
-                if(!this.TryCreateContacts(FirstShape,SecondShape,this.ChildPatches)){ continue; }
+                if(!this.TryCreateContacts(FirstShape,SecondShape,this.ChildPatches)){continue;}
                 foreach(var Candidate in this.ChildPatches){
                     this.CompoundCandidates.Add(Candidate);
                     this.CompoundChildren.Add(FirstIndex*SecondChildren+SecondIndex);
                 }
             }
         }
-        if(this.CompoundCandidates.Count==0){ return false; }
+        if(this.CompoundCandidates.Count==0){return false;}
         this.CompoundUsed.Clear();
-        for(var Index=0;Index<this.CompoundCandidates.Count;Index++){ this.CompoundUsed.Add(false); }
+        for(var Index=0;Index<this.CompoundCandidates.Count;Index++){this.CompoundUsed.Add(false);}
         var Before=Patches.Count;
         Span<Logical.Vector3>Patch=stackalloc Logical.Vector3[4];
         Span<LogicalScalar>PatchDepths=stackalloc LogicalScalar[4];
@@ -693,31 +692,31 @@ public sealed partial class PhysicsNarrowPhase {
         while(Patches.Count-Before<MostPatches){
             var Deepest=-1;
             for(var Index=0;Index<this.CompoundCandidates.Count;Index++){
-                if(this.CompoundUsed[Index]){ continue; }
-                if(Deepest<0||this.CompoundCandidates[Index].Penetration>this.CompoundCandidates[Deepest].Penetration+SameDepth){ Deepest=Index; }
+                if(this.CompoundUsed[Index]){continue;}
+                if(Deepest<0||this.CompoundCandidates[Index].Penetration>this.CompoundCandidates[Deepest].Penetration+SameDepth){Deepest=Index;}
             }
-            if(Deepest<0){ break; }
+            if(Deepest<0){break;}
             var Best=this.CompoundCandidates[Deepest];
             this.CompoundUsed[Deepest]=true;
-            if(!Best.Normal.TryNormalize(out var Normal)){ continue; }
+            if(!Best.Normal.TryNormalize(out var Normal)){continue;}
             this.CompoundPoints.Clear();
             this.CompoundDepths.Clear();
             for(var Index=0;Index<this.CompoundCandidates.Count;Index++){
                 var Candidate=this.CompoundCandidates[Index];
-                if(Index!=Deepest&&(this.CompoundUsed[Index]||!Candidate.Normal.TryNormalize(out var CandidateNormal)||Logical.Vector3.Dot(CandidateNormal,Normal)<SameOrientation)){ continue; }
+                if(Index!=Deepest&&(this.CompoundUsed[Index]||!Candidate.Normal.TryNormalize(out var CandidateNormal)||Logical.Vector3.Dot(CandidateNormal,Normal)<SameOrientation)){continue;}
                 this.CompoundUsed[Index]=true;
                 for(var Point=0;Point<Candidate.Count;Point++){
                     var Position=Candidate.GetPosition(Point);
-                    if(NearAnEarlierPatch(Patches,Before,Position)){ continue; }
+                    if(NearAnEarlierPatch(Patches,Before,Position)){continue;}
                     this.CompoundPoints.Add(Position);
                     this.CompoundDepths.Add(Candidate.GetPenetration(Point));
                 }
             }
-            if(this.CompoundPoints.Count==0){ continue; }
+            if(this.CompoundPoints.Count==0){continue;}
             var Kept=SpreadPoints(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(this.CompoundPoints),System.Runtime.InteropServices.CollectionsMarshal.AsSpan(this.CompoundDepths),Patch,PatchDepths);
             // 形状要素には最深の子要素対を記録し、ソルバーのウォームスタートがティックごとに同じ子要素を追跡できるようにする。
             var Feature=unchecked(((uint)this.CompoundChildren[Deepest]<<16)^Best.FeatureId);
-            Patches.Add(PhysicsContactCandidate.CreatePatch(Best.Normal,Feature,Patch,PatchDepths,Kept) with { SurfaceNormal=Best.SurfaceNormal });
+            Patches.Add(PhysicsContactCandidate.CreatePatch(Best.Normal,Feature,Patch,PatchDepths,Kept) with{SurfaceNormal=Best.SurfaceNormal});
         }
         return Patches.Count>Before;
     }
@@ -727,7 +726,7 @@ public sealed partial class PhysicsNarrowPhase {
         for(var Index=Before;Index<Patches.Count;Index++){
             var Earlier=Patches[Index];
             for(var Point=0;Point<Earlier.Count;Point++){
-                if((Earlier.GetPosition(Point)-Position).LengthSquared<=SameDistanceSquared){ return true; }
+                if((Earlier.GetPosition(Point)-Position).LengthSquared<=SameDistanceSquared){return true;}
             }
         }
         return false;
@@ -740,13 +739,13 @@ public sealed partial class PhysicsNarrowPhase {
             ShapeProxy PrimitiveProxy=new(Shape);
             PrimitiveBoundsKey Key=new(Shape.Collider.Shape,Shape.Collider.Center,Shape.Collider.HalfExtents,Shape.Collider.Radius,Shape.Collider.HalfHeight,Shape.Rotation);
             if(!this.PrimitiveBounds.TryGetValue(Key,out AssetBoundsEntry Primitive)){
-                if(this.PrimitiveBounds.Count>=MaximumPrimitiveBoundsEntries){ this.PrimitiveBounds.Clear(); }
+                if(this.PrimitiveBounds.Count>=MaximumPrimitiveBoundsEntries){this.PrimitiveBounds.Clear();}
                 Primitive=CreateBoundsEntry(PrimitiveProxy,Shape.Rotation,Shape.Collider.Center);
                 this.PrimitiveBounds.Add(Key,Primitive);
             }
             return OffsetBounds(PrimitiveProxy.Center,Primitive);
         }
-        if(Shape.Asset is null){ throw new InvalidOperationException("Cooked shape asset is unavailable."); }
+        if(Shape.Asset is null){throw new InvalidOperationException("Cooked shape asset is unavailable.");}
         // アセットのサポート判定は全頂点を走査し、静的メッシュの境界も移動していないのにティックごとに複数回求める。
         // プロキシ中心からの6つのサポート点は、
         // アセット、回転、コライダー中心だけで決まり、平行移動は正確な加算なので、キャッシュした
@@ -757,11 +756,11 @@ public sealed partial class PhysicsNarrowPhase {
             ||Slot.Entry.Rotation!=Shape.Rotation||Slot.Entry.ColliderCenter!=Shape.Collider.Center){
             Entry=CreateBoundsEntry(Proxy,Shape.Rotation,Shape.Collider.Center);
             if(Slot is null){
-                this.AssetBounds.AddOrUpdate(Shape.Asset,new AssetBoundsSlot { Entry=Entry });
-            } else {
+                this.AssetBounds.AddOrUpdate(Shape.Asset,new AssetBoundsSlot{Entry=Entry});
+            }else{
                 Slot.Entry=Entry;
             }
-        } else {
+        }else{
             Entry=Slot.Entry;
         }
         return OffsetBounds(Proxy.Center,Entry);
@@ -778,7 +777,7 @@ public sealed partial class PhysicsNarrowPhase {
 
     public static PhysicsAabb CalculateBoundsUncached(in PhysicsCollisionShape Shape){
         if(Shape.Collider.Shape is ColliderShape.ConvexAsset or ColliderShape.StaticTriangleMesh or ColliderShape.Compound){
-            if(Shape.Asset is null){ throw new InvalidOperationException("Cooked shape asset is unavailable."); }
+            if(Shape.Asset is null){throw new InvalidOperationException("Cooked shape asset is unavailable.");}
         }
         ShapeProxy Proxy=new(Shape);
         Logical.Vector3 Maximum=new(
@@ -800,27 +799,27 @@ public sealed partial class PhysicsNarrowPhase {
         Span<Logical.Vector3> SecondAxes=stackalloc Logical.Vector3[3];
         if(!TryAxes(First.Rotation,FirstAxes)||!TryAxes(Second.Rotation,SecondAxes)
             ||!TryColliderCenter(First,out Logical.Vector3 FirstCenter)
-            ||!TryColliderCenter(Second,out Logical.Vector3 SecondCenter)){ return false; }
+            ||!TryColliderCenter(Second,out Logical.Vector3 SecondCenter)){return false;}
         Logical.Vector3 Delta=SecondCenter-FirstCenter;
         LogicalScalar Minimum=LogicalScalar.MaxValue;
         Logical.Vector3 Best=default;
         uint Feature=0;
         uint CandidateFeature=0;
         for(int Index=0;Index<3;Index++){
-            if(!TestObbAxis(First,Second,FirstAxes,SecondAxes,Delta,FirstAxes[Index],CandidateFeature++,ref Minimum,ref Best,ref Feature)){ return false; }
+            if(!TestObbAxis(First,Second,FirstAxes,SecondAxes,Delta,FirstAxes[Index],CandidateFeature++,ref Minimum,ref Best,ref Feature)){return false;}
         }
         for(int Index=0;Index<3;Index++){
-            if(!TestObbAxis(First,Second,FirstAxes,SecondAxes,Delta,SecondAxes[Index],CandidateFeature++,ref Minimum,ref Best,ref Feature)){ return false; }
+            if(!TestObbAxis(First,Second,FirstAxes,SecondAxes,Delta,SecondAxes[Index],CandidateFeature++,ref Minimum,ref Best,ref Feature)){return false;}
         }
         for(int FirstIndex=0;FirstIndex<3;FirstIndex++){
             for(int SecondIndex=0;SecondIndex<3;SecondIndex++){
                 Logical.Vector3 Axis=Logical.Vector3.Cross(FirstAxes[FirstIndex],SecondAxes[SecondIndex]);
-                if(Axis.LengthSquared<=EpaTolerance*EpaTolerance){ CandidateFeature++;continue; }
-                if(!TestObbAxis(First,Second,FirstAxes,SecondAxes,Delta,Axis,CandidateFeature++,ref Minimum,ref Best,ref Feature)){ return false; }
+                if(Axis.LengthSquared<=EpaTolerance*EpaTolerance){CandidateFeature++;continue;}
+                if(!TestObbAxis(First,Second,FirstAxes,SecondAxes,Delta,Axis,CandidateFeature++,ref Minimum,ref Best,ref Feature)){return false;}
             }
         }
-        if(Best.LengthSquared.IsZero){ return false; }
-        if(Logical.Vector3.Dot(Best,Delta)<LogicalScalar.Zero){ Best=-Best; }
+        if(Best.LengthSquared.IsZero){return false;}
+        if(Logical.Vector3.Dot(Best,Delta)<LogicalScalar.Zero){Best=-Best;}
         return TryBuildBoxPatch(
             First,Second,FirstAxes,SecondAxes,FirstCenter,SecondCenter,Best,Minimum,Feature,out Contact);
     }
@@ -857,7 +856,7 @@ public sealed partial class PhysicsNarrowPhase {
         LogicalScalar Alignment=Abs(Logical.Vector3.Dot(IncidentAxes[0],ReferenceNormal));
         for(int Axis=1;Axis<3;Axis++){
             LogicalScalar Candidate=Abs(Logical.Vector3.Dot(IncidentAxes[Axis],ReferenceNormal));
-            if(Candidate>Alignment){ Alignment=Candidate;IncidentAxis=Axis; }
+            if(Candidate>Alignment){Alignment=Candidate;IncidentAxis=Axis;}
         }
         LogicalScalar IncidentSign=Logical.Vector3.Dot(IncidentAxes[IncidentAxis],ReferenceNormal)>LogicalScalar.Zero
             ?-LogicalScalar.One:LogicalScalar.One;
@@ -886,13 +885,13 @@ public sealed partial class PhysicsNarrowPhase {
         for(int Index=0;Index<Count;Index++){
             LogicalScalar Separation=Logical.Vector3.Dot(PolygonA[Index]-ReferenceFaceCenter,ReferenceNormal);
             // 少し浮いた角も予測の接触点（負の貫入量）として残す。残さないと、傾いた箱は支える角が毎ティック入れ替わって揺れ続ける。
-            if(Separation>BoxPatchMargin){ continue; }
+            if(Separation>BoxPatchMargin){continue;}
             Logical.Vector3 Point=PolygonA[Index]-ReferenceNormal*(Separation/LogicalScalar.FromInt64(2));
             bool Duplicate=false;
             for(int Existing=0;Existing<PointCount;Existing++){
-                if((Points[Existing]-Point).LengthSquared<=EpaTolerance*EpaTolerance){ Duplicate=true;break; }
+                if((Points[Existing]-Point).LengthSquared<=EpaTolerance*EpaTolerance){Duplicate=true;break;}
             }
-            if(Duplicate){ continue; }
+            if(Duplicate){continue;}
             Points[PointCount]=Point;
             Penetrations[PointCount]=Separation>EpaTolerance?-Separation:Max(EpaTolerance,-Separation);
             PointCount++;
@@ -922,7 +921,7 @@ public sealed partial class PhysicsNarrowPhase {
 
         static LogicalScalar Middle(LogicalScalar First,LogicalScalar Second){
             var Two=LogicalScalar.FromInt64(2);
-            if(LogicalScalar.TrySubtract(Second,First,out var Difference)){ return First+Difference/Two; }
+            if(LogicalScalar.TrySubtract(Second,First,out var Difference)){return First+Difference/Two;}
             return (First+Second)/Two;
         }
     }
@@ -930,7 +929,7 @@ public sealed partial class PhysicsNarrowPhase {
     private static int ClipPolygon(
         Span<Logical.Vector3> Input,int Count,Span<Logical.Vector3> Output,
         Logical.Vector3 PlaneCenter,Logical.Vector3 PlaneNormal,LogicalScalar Limit){
-        if(Count==0){ return 0; }
+        if(Count==0){return 0;}
         int OutputCount=0;
         Logical.Vector3 Previous=Input[Count-1];
         LogicalScalar PreviousDistance=Logical.Vector3.Dot(Previous-PlaneCenter,PlaneNormal)-Limit;
@@ -946,7 +945,7 @@ public sealed partial class PhysicsNarrowPhase {
                     Output[OutputCount++]=Previous+(Current-Previous)*T;
                 }
             }
-            if(CurrentInside){ Output[OutputCount++]=Current; }
+            if(CurrentInside){Output[OutputCount++]=Current;}
             Previous=Current;
             PreviousDistance=CurrentDistance;
             PreviousInside=CurrentInside;
@@ -954,7 +953,7 @@ public sealed partial class PhysicsNarrowPhase {
         return OutputCount;
     }
 
-    private static LogicalScalar GetAxis(Logical.Vector3 Value,int Axis)=>Axis switch {
+    private static LogicalScalar GetAxis(Logical.Vector3 Value,int Axis)=>Axis switch{
         0=>Value.R,1=>Value.U,2=>Value.F,_=>throw new ArgumentOutOfRangeException(nameof(Axis)),
     };
 
@@ -963,12 +962,12 @@ public sealed partial class PhysicsNarrowPhase {
         Span<Logical.Vector3> FirstAxes,Span<Logical.Vector3> SecondAxes,Logical.Vector3 Delta,
         Logical.Vector3 Axis,uint CandidateFeature,
         ref LogicalScalar Minimum,ref Logical.Vector3 Best,ref uint Feature){
-        if(!Axis.TryNormalize(out Logical.Vector3 Unit)){ return true; }
+        if(!Axis.TryNormalize(out Logical.Vector3 Unit)){return true;}
         LogicalScalar FirstRadius=ProjectionRadius(First.Collider.HalfExtents,FirstAxes,Unit);
         LogicalScalar SecondRadius=ProjectionRadius(Second.Collider.HalfExtents,SecondAxes,Unit);
         LogicalScalar Overlap=FirstRadius+SecondRadius-Abs(Logical.Vector3.Dot(Delta,Unit));
         // ちょうど触れている面も接触に数える（丸めの幅は EpaTolerance）。
-        if(Overlap<-EpaTolerance){ return false; }
+        if(Overlap<-EpaTolerance){return false;}
         Overlap=Max(Overlap,LogicalScalar.Zero);
         // 面がほぼそろった箱では、2 本の辺の外積も面の法線とほとんど同じ重なりになる。その僅差で辺を選ぶと接触が 1 点になるので、
         // 辺は面よりはっきり浅いときだけ選ぶ。第 2 の箱の面も、僅差なら第 1 の箱の面を保ち、力積を引き継げるようにする。
@@ -1161,7 +1160,7 @@ public sealed partial class PhysicsNarrowPhase {
         Logical.Vector3 Center,LogicalScalar TargetRadius,out LogicalScalar Distance,out Logical.Vector3 OutwardNormal,out bool Tangent){
         Tangent=false;
         try{
-            if(TrySweepSphereAtStoragePrecision(CenterRay,MovingRadius,Center,TargetRadius,out Distance,out OutwardNormal) is { } Hit){return Hit;}
+            if(TrySweepSphereAtStoragePrecision(CenterRay,MovingRadius,Center,TargetRadius,out Distance,out OutwardNormal) is {} Hit){return Hit;}
         }catch(OverflowException){
             // 計算自体が格納範囲を超えた場合も、元の座標から判定し直す。
         }
@@ -1291,7 +1290,7 @@ public sealed partial class PhysicsNarrowPhase {
         in PhysicsCollisionShape First,in PhysicsCollisionShape Second,
         out PhysicsContactCandidate Contact){
         Contact=default;
-        if(!TryColliderCenter(First,out Logical.Vector3 FirstCenter)||!TryColliderCenter(Second,out Logical.Vector3 SecondCenter)){ return false; }
+        if(!TryColliderCenter(First,out Logical.Vector3 FirstCenter)||!TryColliderCenter(Second,out Logical.Vector3 SecondCenter)){return false;}
         var Status=Physics<LogicalScalar>.EvaluateSpheres<ProfileScalarMath>(
             new(FirstCenter.R,FirstCenter.U,FirstCenter.F),new(First.Collider.Radius),
             new(SecondCenter.R,SecondCenter.U,SecondCenter.F),new(Second.Collider.Radius),
@@ -1309,9 +1308,9 @@ public sealed partial class PhysicsNarrowPhase {
         in PhysicsCollisionShape Sphere,in PhysicsCollisionShape Box,bool Reverse,
         out PhysicsContactCandidate Contact){
         Contact=default;
-        if(!TryColliderCenter(Sphere,out Logical.Vector3 SphereCenter)||!TryColliderCenter(Box,out Logical.Vector3 BoxCenter)){ return false; }
+        if(!TryColliderCenter(Sphere,out Logical.Vector3 SphereCenter)||!TryColliderCenter(Box,out Logical.Vector3 BoxCenter)){return false;}
         LogicalQuaternion Inverse=Box.Rotation.Conjugate();
-        if(!Inverse.TryRotate(SphereCenter-BoxCenter,out Logical.Vector3 Local)){ return false; }
+        if(!Inverse.TryRotate(SphereCenter-BoxCenter,out Logical.Vector3 Local)){return false;}
         Logical.Vector3 Closest=new(
             Clamp(Local.R,-Box.Collider.HalfExtents.R,Box.Collider.HalfExtents.R),
             Clamp(Local.U,-Box.Collider.HalfExtents.U,Box.Collider.HalfExtents.U),
@@ -1335,8 +1334,8 @@ public sealed partial class PhysicsNarrowPhase {
         }
         else if(!TrySpherePointContact(DeltaLocal,Sphere.Collider.Radius,out LocalNormal,out Penetration)){return false;}
         if(!Box.Rotation.TryRotate(LocalNormal,out Logical.Vector3 Normal)
-            ||!Box.Rotation.TryRotate(Closest,out Logical.Vector3 RotatedClosest)){ return false; }
-        if(Reverse){ Normal=-Normal; }
+            ||!Box.Rotation.TryRotate(Closest,out Logical.Vector3 RotatedClosest)){return false;}
+        if(Reverse){Normal=-Normal;}
         Contact=new PhysicsContactCandidate(BoxCenter+RotatedClosest,Normal,Penetration,0);
         return true;
     }
@@ -1347,20 +1346,20 @@ public sealed partial class PhysicsNarrowPhase {
     /// <remarks>寝ているカプセルは両端の 2 点で支える。1 点だけでは、支える場所が端から端へ移り続けて揺れる。</remarks>
     private static bool TryCapsuleContact(in PhysicsCollisionShape Capsule,in PhysicsCollisionShape Other,bool Reverse,out PhysicsContactCandidate Contact){
         Contact=default;
-        if(!TryCapsuleSegment(Capsule,out var P,out var Q)){ return false; }
-        if(Other.Collider.Shape==ColliderShape.Box){ return TryCapsuleBoxContact(P,Q,Capsule.Collider.Radius,Other,Reverse,out Contact); }
-        if(!TryCapsuleSegment(Other,out var OtherP,out var OtherQ)){ return false; }
+        if(!TryCapsuleSegment(Capsule,out var P,out var Q)){return false;}
+        if(Other.Collider.Shape==ColliderShape.Box){return TryCapsuleBoxContact(P,Q,Capsule.Collider.Radius,Other,Reverse,out Contact);}
+        if(!TryCapsuleSegment(Other,out var OtherP,out var OtherQ)){return false;}
         ClosestSegmentSegment(P,Q,OtherP,OtherQ,out var Near,out var Far);
-        if(!LogicalScalar.TryAdd(Capsule.Collider.Radius,Other.Collider.Radius,out var Reach)){ return false; }
+        if(!LogicalScalar.TryAdd(Capsule.Collider.Radius,Other.Collider.Radius,out var Reach)){return false;}
         var Delta=Far-Near;
         Logical.Vector3 Normal;
         LogicalScalar Penetration;
         if(Delta==Logical.Vector3.Zero){
             // 芯どうしが交わっている。両方に垂直な向きへ離す。
             var Across=Logical.Vector3.Cross(Q-P,OtherQ-OtherP);
-            if(!Across.TryNormalize(out Normal)&&!ChoosePerpendicular(Q-P).TryNormalize(out Normal)){ Normal=Logical.Vector3.UnitU; }
+            if(!Across.TryNormalize(out Normal)&&!ChoosePerpendicular(Q-P).TryNormalize(out Normal)){Normal=Logical.Vector3.UnitU;}
             Penetration=Reach;
-        }else if(!TrySpherePointContact(Delta,Reach,out Normal,out Penetration)){ return false; }
+        }else if(!TrySpherePointContact(Delta,Reach,out Normal,out Penetration)){return false;}
         var Position=Near+Normal*(Capsule.Collider.Radius-Penetration/LogicalScalar.FromInt64(2));
         Contact=new PhysicsContactCandidate(Position,Reverse?-Normal:Normal,Penetration,0);
         return true;
@@ -1369,10 +1368,10 @@ public sealed partial class PhysicsNarrowPhase {
     /// <summary>芯の両端。球は 1 点に縮んだ芯とみなす。</summary>
     private static bool TryCapsuleSegment(in PhysicsCollisionShape Shape,out Logical.Vector3 P,out Logical.Vector3 Q){
         P=Q=default;
-        if(!TryColliderCenter(Shape,out var Center)){ return false; }
+        if(!TryColliderCenter(Shape,out var Center)){return false;}
         var Axis=Logical.Vector3.Zero;
         if(Shape.Collider.Shape==ColliderShape.Capsule
-            &&!Shape.Rotation.TryRotate(new Logical.Vector3(LogicalScalar.Zero,Shape.Collider.HalfHeight,LogicalScalar.Zero),out Axis)){ return false; }
+            &&!Shape.Rotation.TryRotate(new Logical.Vector3(LogicalScalar.Zero,Shape.Collider.HalfHeight,LogicalScalar.Zero),out Axis)){return false;}
         P=Center-Axis;
         Q=Center+Axis;
         return true;
@@ -1381,14 +1380,14 @@ public sealed partial class PhysicsNarrowPhase {
     private static bool TryCapsuleBoxContact(Logical.Vector3 WorldP,Logical.Vector3 WorldQ,LogicalScalar Radius,in PhysicsCollisionShape Box,bool Reverse,
         out PhysicsContactCandidate Contact){
         Contact=default;
-        if(!TryColliderCenter(Box,out var Center)){ return false; }
+        if(!TryColliderCenter(Box,out var Center)){return false;}
         var Inverse=Box.Rotation.Conjugate();
-        if(!Inverse.TryRotate(WorldP-Center,out var P)||!Inverse.TryRotate(WorldQ-Center,out var Q)){ return false; }
+        if(!Inverse.TryRotate(WorldP-Center,out var P)||!Inverse.TryRotate(WorldQ-Center,out var Q)){return false;}
         var Half=Box.Collider.HalfExtents;
         // 面から半径より離れた組はここで終わる。残りの計算は、カプセルの大きさの数だけを扱う。
         for(var Axis=0;Axis<3;Axis++){
             var Limit=PartOf(Half,Axis)+Radius;
-            if(Min(PartOf(P,Axis),PartOf(Q,Axis))>=Limit||Max(PartOf(P,Axis),PartOf(Q,Axis))<=-Limit){ return false; }
+            if(Min(PartOf(P,Axis),PartOf(Q,Axis))>=Limit||Max(PartOf(P,Axis),PartOf(Q,Axis))<=-Limit){return false;}
         }
         var Direction=Q-P;
         var Time=NearestToBox(P,Direction,Half);
@@ -1405,15 +1404,15 @@ public sealed partial class PhysicsNarrowPhase {
             for(var Axis=0;Axis<3;Axis++){
                 var Below=PartOf(Half,Axis)-Min(PartOf(P,Axis),PartOf(Q,Axis));
                 var Above=PartOf(Half,Axis)+Max(PartOf(P,Axis),PartOf(Q,Axis));
-                if(Below<Penetration){ Penetration=Below;Face=Axis;Normal=UnitOf(Axis); }
-                if(Above<Penetration){ Penetration=Above;Face=Axis;Normal=-UnitOf(Axis); }
+                if(Below<Penetration){Penetration=Below;Face=Axis;Normal=UnitOf(Axis);}
+                if(Above<Penetration){Penetration=Above;Face=Axis;Normal=-UnitOf(Axis);}
             }
             for(var Axis=0;Axis<3;Axis++){
-                if(!Logical.Vector3.Cross(Direction,UnitOf(Axis)).TryNormalize(out var Across)){ continue; }
-                if(Logical.Vector3.Dot(Across,OnSegment)<LogicalScalar.Zero){ Across=-Across; }
+                if(!Logical.Vector3.Cross(Direction,UnitOf(Axis)).TryNormalize(out var Across)){continue;}
+                if(Logical.Vector3.Dot(Across,OnSegment)<LogicalScalar.Zero){Across=-Across;}
                 var Depth=Half.R*Abs(Across.R)+Half.U*Abs(Across.U)+Half.F*Abs(Across.F)-Logical.Vector3.Dot(Across,P);
                 // 面とほとんど同じ深さなら面を選ぶ。刻みごとに向きが入れ替わると揺れる。
-                if(Depth>=Penetration*SameOrientation){ continue; }
+                if(Depth>=Penetration*SameOrientation){continue;}
                 Penetration=Depth;
                 Face=-1;
                 Normal=Across;
@@ -1424,11 +1423,11 @@ public sealed partial class PhysicsNarrowPhase {
             }
             Penetration+=Radius;
         }else{
-            if(!TrySpherePointContact(Delta,Radius,out Normal,out Penetration)){ return false; }
+            if(!TrySpherePointContact(Delta,Radius,out Normal,out Penetration)){return false;}
             // 外へ出た成分が 1 つだけなら、面に触れている。
             var Outside=0;
-            for(var Axis=0;Axis<3;Axis++){ if(!PartOf(Delta,Axis).IsZero){ Outside++;Face=Axis; } }
-            if(Outside!=1){ Face=-1; }
+            for(var Axis=0;Axis<3;Axis++){if(!PartOf(Delta,Axis).IsZero){Outside++;Face=Axis;}}
+            if(Outside!=1){Face=-1;}
         }
         Span<Logical.Vector3>Points=stackalloc Logical.Vector3[4];
         Span<LogicalScalar>Depths=stackalloc LogicalScalar[4];
@@ -1439,13 +1438,13 @@ public sealed partial class PhysicsNarrowPhase {
             var Start=LogicalScalar.Zero;
             var End=LogicalScalar.One;
             for(var Axis=0;Axis<3;Axis++){
-                if(Axis==Face||PartOf(Direction,Axis).IsZero){ continue; }
+                if(Axis==Face||PartOf(Direction,Axis).IsZero){continue;}
                 var Near=-PartOf(Half,Axis)-PartOf(P,Axis);
                 var Far=PartOf(Half,Axis)-PartOf(P,Axis);
-                if(PartOf(Direction,Axis)<LogicalScalar.Zero){ (Near,Far)=(Far,Near); }
+                if(PartOf(Direction,Axis)<LogicalScalar.Zero){(Near,Far)=(Far,Near);}
                 // 面とほとんど平行な芯では、箱の端を横切る所が表せないほど遠い。芯の長さの中では横切らない。
-                if(LogicalScalar.TryDivide(Near,PartOf(Direction,Axis),out var Enter)){ Start=Max(Start,Enter); }
-                if(LogicalScalar.TryDivide(Far,PartOf(Direction,Axis),out var Leave)){ End=Min(End,Leave); }
+                if(LogicalScalar.TryDivide(Near,PartOf(Direction,Axis),out var Enter)){Start=Max(Start,Enter);}
+                if(LogicalScalar.TryDivide(Far,PartOf(Direction,Axis),out var Leave)){End=Min(End,Leave);}
             }
             var Up=PartOf(Normal,Face)<LogicalScalar.Zero?-LogicalScalar.One:LogicalScalar.One;
             for(var Side=0;Side<2&&Start<End;Side++){
@@ -1453,7 +1452,7 @@ public sealed partial class PhysicsNarrowPhase {
                 var Height=PartOf(Point,Face)*Up-PartOf(Half,Face);
                 var Depth=Radius-Height;
                 // 半径より高く浮いた端は、次の刻みでも届かない。
-                if(Depth<=-Radius){ continue; }
+                if(Depth<=-Radius){continue;}
                 Points[Count]=Point-UnitOf(Face)*(Height*Up);
                 Depths[Count++]=Depth;
                 Feature|=1u<<Side;
@@ -1466,10 +1465,10 @@ public sealed partial class PhysicsNarrowPhase {
             Count=1;
         }
         for(var Index=0;Index<Count;Index++){
-            if(!Box.Rotation.TryRotate(Points[Index],out var Turned)){ return false; }
+            if(!Box.Rotation.TryRotate(Points[Index],out var Turned)){return false;}
             Points[Index]=Center+Turned;
         }
-        if(!Box.Rotation.TryRotate(Normal,out var World)){ return false; }
+        if(!Box.Rotation.TryRotate(Normal,out var World)){return false;}
         // 接触の向きは、1 つ目の形から 2 つ目の形へ。ここまでは箱からカプセルへ向いている。
         Contact=PhysicsContactCandidate.CreatePatch(Reverse?World:-World,Feature,Points,Depths,Count);
         return true;
@@ -1484,17 +1483,17 @@ public sealed partial class PhysicsNarrowPhase {
         var High=LogicalScalar.One;
         var LowSlope=Slope(Low);
         var HighSlope=Slope(High);
-        if(LowSlope>=LogicalScalar.Zero){ return Low; }
-        if(HighSlope<=LogicalScalar.Zero){ return High; }
+        if(LowSlope>=LogicalScalar.Zero){return Low;}
+        if(HighSlope<=LogicalScalar.Zero){return High;}
         for(var Axis=0;Axis<3;Axis++){
-            if(PartOf(D,Axis).IsZero){ continue; }
+            if(PartOf(D,Axis).IsZero){continue;}
             for(var Side=0;Side<2;Side++){
                 // 表せないほど遠い折れ目は、芯の外にある。
-                if(!LogicalScalar.TryDivide((Side==0?-PartOf(Half,Axis):PartOf(Half,Axis))-PartOf(P,Axis),PartOf(D,Axis),out var Bend)||Bend<=Low||Bend>=High){ continue; }
+                if(!LogicalScalar.TryDivide((Side==0?-PartOf(Half,Axis):PartOf(Half,Axis))-PartOf(P,Axis),PartOf(D,Axis),out var Bend)||Bend<=Low||Bend>=High){continue;}
                 var Value=Slope(Bend);
-                if(Value.IsZero){ return Bend; }
-                if(Value<LogicalScalar.Zero){ Low=Bend;LowSlope=Value; }
-                else{ High=Bend;HighSlope=Value; }
+                if(Value.IsZero){return Bend;}
+                if(Value<LogicalScalar.Zero){Low=Bend;LowSlope=Value;}
+                else{High=Bend;HighSlope=Value;}
             }
         }
         return Low+(High-Low)*(-LowSlope/(HighSlope-LowSlope));
@@ -1514,23 +1513,23 @@ public sealed partial class PhysicsNarrowPhase {
     /// </summary>
     public static Logical.Vector3 UpwardFace(in PhysicsCollisionShape Box,Logical.Vector3 Outward,Logical.Vector3 Up){
         var Highest=Logical.Vector3.Dot(Outward,Up);
-        if(Highest<=LogicalScalar.Zero||Outward==Up||Box.Collider.Shape!=ColliderShape.Box){ return Outward; }
+        if(Highest<=LogicalScalar.Zero||Outward==Up||Box.Collider.Shape!=ColliderShape.Box){return Outward;}
         Span<Logical.Vector3>Axes=stackalloc Logical.Vector3[3];
-        if(!TryAxes(Box.Rotation,Axes)){ return Outward; }
+        if(!TryAxes(Box.Rotation,Axes)){return Outward;}
         var Result=Outward;
         foreach(var Axis in Axes){
             var Side=Logical.Vector3.Dot(Axis,Outward);
-            if(Abs(Side)<=TouchedFaceEpsilon){ continue; }
+            if(Abs(Side)<=TouchedFaceEpsilon){continue;}
             var Face=Axis;
-            if(Side<LogicalScalar.Zero){ Face=-Axis; }
+            if(Side<LogicalScalar.Zero){Face=-Axis;}
             var Height=Logical.Vector3.Dot(Face,Up);
-            if(Height>Highest){ Highest=Height;Result=Face; }
+            if(Height>Highest){Highest=Height;Result=Face;}
         }
         return Result;
     }
 
-    private static LogicalScalar PartOf(Logical.Vector3 Value,int Axis)=>Axis switch { 0=>Value.R,1=>Value.U,_=>Value.F };
-    private static Logical.Vector3 UnitOf(int Axis)=>Axis switch { 0=>Logical.Vector3.UnitR,1=>Logical.Vector3.UnitU,_=>Logical.Vector3.UnitF };
+    private static LogicalScalar PartOf(Logical.Vector3 Value,int Axis)=>Axis switch{0=>Value.R,1=>Value.U,_=>Value.F};
+    private static Logical.Vector3 UnitOf(int Axis)=>Axis switch{0=>Logical.Vector3.UnitR,1=>Logical.Vector3.UnitU,_=>Logical.Vector3.UnitF};
 
     // 3 成分の二乗と半径の二乗はそれぞれ最大半量子丸められる。
     private static readonly LogicalScalar SpherePointSquareUncertainty=2*SphereSweepQuantum;
@@ -1592,7 +1591,7 @@ public sealed partial class PhysicsNarrowPhase {
         Contact=default;
         if(!LogicalScalar.TryAdd(Sphere.Collider.Radius,TriangleHalfThickness,out var Radius)
             ||!TryColliderCenter(Sphere,out Logical.Vector3 Center)
-            ||!Mesh.Rotation.TryRotate(A,out A)||!Mesh.Rotation.TryRotate(B,out B)||!Mesh.Rotation.TryRotate(C,out C)){ return false; }
+            ||!Mesh.Rotation.TryRotate(A,out A)||!Mesh.Rotation.TryRotate(B,out B)||!Mesh.Rotation.TryRotate(C,out C)){return false;}
         A+=Mesh.Position;B+=Mesh.Position;C+=Mesh.Position;
         Logical.Vector3 Closest=ClosestPointOnTriangle(Center,A,B,C);
         Logical.Vector3 Delta=Closest-Center;
@@ -1606,9 +1605,9 @@ public sealed partial class PhysicsNarrowPhase {
             Penetration=Radius;
         }
         else if(!TrySpherePointContact(Delta,Radius,out Normal,out Penetration)){return false;}
-        else {SurfaceNormal=FaceToward(A,B,C,Center);}
-        if(MeshIsFirst){ Normal=-Normal; }
-        Contact=new PhysicsContactCandidate(Closest,Normal,Penetration,Feature) { SurfaceNormal=SurfaceNormal };
+        else{SurfaceNormal=FaceToward(A,B,C,Center);}
+        if(MeshIsFirst){Normal=-Normal;}
+        Contact=new PhysicsContactCandidate(Closest,Normal,Penetration,Feature){SurfaceNormal=SurfaceNormal};
         return true;
     }
 
@@ -1622,12 +1621,12 @@ public sealed partial class PhysicsNarrowPhase {
             &&Logical.Vector3.TrySubtract(C,A,out var AC)
             &&Logical.Vector3.TryCross(AB,AC,out var Cross)
             &&Cross.TryLengthSquared(out var Squared)){
-            if(Squared.IsZero){ return Logical.Vector3.Zero; }
+            if(Squared.IsZero){return Logical.Vector3.Zero;}
             if(Cross.TryNormalize(out Logical.Vector3 Face)
                 &&Logical.Vector3.TrySubtract(Point,A,out var AP)
                 &&Logical.Vector3.TryDot(Face,AP,out var Side)){
                 OnPlane=Side.IsZero;
-                if(Side<LogicalScalar.Zero){ return -Face; }
+                if(Side<LogicalScalar.Zero){return -Face;}
                 return Face;
             }
         }
@@ -1659,10 +1658,10 @@ public sealed partial class PhysicsNarrowPhase {
         Projection.SetPoint(Point);
         Logical.Vector3 AP=Point-A;
         Projection.FromA.Evaluate(AB,AC,AP,ProjectionVertices.A,ref Projection.ValidVertices,out var D1,out var D2);
-        if(D1<=LogicalScalar.Zero&&D2<=LogicalScalar.Zero){ return A; }
+        if(D1<=LogicalScalar.Zero&&D2<=LogicalScalar.Zero){return A;}
         Logical.Vector3 BP=Point-B;
         Projection.FromB.Evaluate(AB,AC,BP,ProjectionVertices.B,ref Projection.ValidVertices,out var D3,out var D4);
-        if(D3>=LogicalScalar.Zero&&D4<=D3){ return B; }
+        if(D3>=LogicalScalar.Zero&&D4<=D3){return B;}
         LogicalScalar VC=D1*D4-D3*D2;
         if(VC<=LogicalScalar.Zero&&D1>=LogicalScalar.Zero&&D3<=LogicalScalar.Zero){
             LogicalScalar V=D1/(D1-D3);
@@ -1670,7 +1669,7 @@ public sealed partial class PhysicsNarrowPhase {
         }
         Logical.Vector3 CP=Point-C;
         Projection.FromC.Evaluate(AB,AC,CP,ProjectionVertices.C,ref Projection.ValidVertices,out var D5,out var D6);
-        if(D6>=LogicalScalar.Zero&&D5<=D6){ return C; }
+        if(D6>=LogicalScalar.Zero&&D5<=D6){return C;}
         LogicalScalar VB=D5*D2-D1*D6;
         if(VB<=LogicalScalar.Zero&&D2>=LogicalScalar.Zero&&D6<=LogicalScalar.Zero){
             LogicalScalar W=D2/(D2-D6);
@@ -1684,7 +1683,7 @@ public sealed partial class PhysicsNarrowPhase {
         // 面積の二乗に相当する分母は、辺長約49 mで約560万になる。Q32.32で逆数を
         // 先に丸めると接触点が mm 単位でずれるため、低小数精度では比を直接求める。
         LogicalScalar AreaSum=VA+VB+VC;
-        if(DivideFaceWeightsDirectly||AreaSum>=LargestReciprocalArea){ return A+AB*(VB/AreaSum)+AC*(VC/AreaSum); }
+        if(DivideFaceWeightsDirectly||AreaSum>=LargestReciprocalArea){return A+AB*(VB/AreaSum)+AC*(VC/AreaSum);}
         LogicalScalar Denominator=LogicalScalar.One/AreaSum;
         if(Denominator.IsZero){return A+AB*(VB/AreaSum)+AC*(VC/AreaSum);}
         LogicalScalar FaceV=VB*Denominator;
@@ -1699,9 +1698,8 @@ public sealed partial class PhysicsNarrowPhase {
 
     public static bool TryColliderCenter(in PhysicsCollisionShape Shape,out Logical.Vector3 Center){
         Center=Shape.Position;
-        if(!Shape.Rotation.TryRotate(Shape.Collider.Center,out Logical.Vector3 Rotated)){ return false; }
+        if(!Shape.Rotation.TryRotate(Shape.Collider.Center,out Logical.Vector3 Rotated)){return false;}
         Center+=Rotated;
         return true;
     }
-
 }

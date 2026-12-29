@@ -9,10 +9,10 @@ namespace AIGameEngine.Authoring;
 public sealed record DemoInfo(string Name,string Title);
 public sealed record GameInfo(string Name,string Template,string[] Files,bool AssetsAvailable);
 public sealed record CompilerDiagnostic(string File,int Line,int Column,string Severity,string Code,string Message);
-public sealed partial record BuildResult(int ExitCode,string Output) {
+public sealed partial record BuildResult(int ExitCode,string Output){
     [GeneratedRegex(@"^(?<file>.+?)\((?<line>\d+),(?<col>\d+)(?:,\d+,\d+)?\):\s*(?<severity>error|warning)\s+(?<code>[A-Z]+\d+):\s*(?<message>.+?)(?:\s+\[[^\]]+\])?\r?$",RegexOptions.Multiline)]
     private static partial Regex DiagnosticPattern();
-    public CompilerDiagnostic[] Diagnostics {
+    public CompilerDiagnostic[] Diagnostics{
         get{
             return DiagnosticPattern().Matches(this.Output)
                 .Select(Match=>new CompilerDiagnostic(Match.Groups["file"].Value.Trim(),int.Parse(Match.Groups["line"].Value),int.Parse(Match.Groups["col"].Value),Match.Groups["severity"].Value,Match.Groups["code"].Value,Match.Groups["message"].Value.Trim())).Distinct().ToArray();
@@ -20,15 +20,15 @@ public sealed partial record BuildResult(int ExitCode,string Output) {
     }
 }
 
-public sealed partial class GameWorkspace {
+public sealed partial class GameWorkspace{
     private const string DemoTemplate="Demo";
     private const string OwnAssetsTemplate="Own";
     [GeneratedRegex(@"^(CON|PRN|AUX|NUL|(?:COM|LPT)[0-9])$",RegexOptions.IgnoreCase)]
     private static partial Regex ReservedDeviceNamePattern();
     private string DemosRoot=>Path.Combine(this.EngineRoot,"tests");
-    public string EngineRoot { get; }
-    public string GamesRoot { get; }
-    public string? AssetRoot { get; }
+    public string EngineRoot{get;}
+    public string GamesRoot{get;}
+    public string? AssetRoot{get;}
     public string? TemplateAssetDirectory(string Name)=>TemplateAssets.SourceDirectory(this.Open(Name));
     public IReadOnlyList<string> Templates=>GameProjectGenerator.TemplateNames;
     public GameWorkspace(string EngineRoot,string GamesRoot,string? AssetRoot){
@@ -93,7 +93,7 @@ public sealed partial class GameWorkspace {
             File.WriteAllText(Path.Combine(Stage,"Directory.Build.props"),GameProjectUpgrade.CreateBuildProps());
             File.WriteAllText(Path.Combine(Stage,"Directory.Build.targets"),"<Project />");
             File.WriteAllText(Path.Combine(Stage,".gitignore"),"bin/\nobj/\n.cge/\n.aige.local.props\n.authoring.lock\n");
-            File.WriteAllText(Path.Combine(Stage,"game.json"),JsonSerializer.Serialize(new { template=Template }));
+            File.WriteAllText(Path.Combine(Stage,"game.json"),JsonSerializer.Serialize(new{template=Template}));
             File.Delete(Path.Combine(Stage,"nuget.config"));
             string? TemplateSource=null;
             if(this.AssetRoot!=null){TemplateSource=Path.Combine(this.AssetRoot,Template);}

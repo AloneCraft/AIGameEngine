@@ -9,7 +9,7 @@ namespace AIGameEngine.Import.Gltf;
 /// エンジン固定の<see cref="AIGameEngine.Spatial.Unity.UnityCoordinateConvention"/>では、ローカルForwardは<c>+Vector3.UnitZ</c>である。
 /// glTF固有のローカル<c>-Z</c>ではない。後者が適用されたのは<see cref="GltfAxisConversion.ConvertWorldTransform"/>の実行前だけである。
 /// </summary>
-public static class ImportedLightDirection {
+public static class ImportedLightDirection{
     public static Vector3 WorldForward(Matrix4x4 EngineSpaceWorldTransform)=>
         Vector3.Normalize(Vector3.TransformNormal(Vector3.UnitZ,EngineSpaceWorldTransform));
 }

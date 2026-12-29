@@ -14,7 +14,7 @@ namespace AIGameEngine.Compiler;
 internal sealed record CompileRequest(int Id,string CommandLine,string Directory,string References,string ResourcesFrom,Dictionary<string,string> Unsaved,bool Ahead,bool Quick=false);
 
 /// <summary>返事の種類。1 つの頼みに、<see cref="Built"/> を 1 つ返し、作れたときは、残りの知らせも後から送る。</summary>
-internal enum CompileStage {
+internal enum CompileStage{
     /// <summary>作ったアセンブリか、作れなかった理由。</summary>
     Built,
     /// <summary>作者の C# を動かして、部品の既定値を読み始める。次の <see cref="Types"/> までに止まったら、原因はその C# にある。</summary>
@@ -29,7 +29,7 @@ internal enum CompileStage {
 
 internal sealed record CompileReply(int Id,CompileStage Stage,bool Succeeded,WireDiagnostic[] Diagnostics,string Failure,int Milliseconds,params int[] Lengths);
 
-internal sealed record WireDiagnostic(string Id,bool IsError,string Message,string Path,int Line,int Column) {
+internal sealed record WireDiagnostic(string Id,bool IsError,string Message,string Path,int Line,int Column){
     /// <summary>普通のビルドのログと同じ形。</summary>
     public override string ToString(){
         var Kind=this.IsError?"error":"warning";
@@ -39,7 +39,7 @@ internal sealed record WireDiagnostic(string Id,bool IsError,string Message,stri
 }
 
 /// <summary>標準入出力の上の、長さ付きのやり取り。ファイルは使わない。</summary>
-internal static class CompilerWire {
+internal static class CompilerWire{
     internal static void Write<T>(Stream To,T Value,params ReadOnlySpan<byte[]> Blobs){
         var Text=JsonSerializer.SerializeToUtf8Bytes(Value);
         Span<byte> Length=stackalloc byte[4];

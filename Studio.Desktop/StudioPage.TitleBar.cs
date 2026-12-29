@@ -11,7 +11,7 @@ namespace AIGameEngine.Studio;
 /// OS の題名の帯の代わりにする上段。「AI」の印とメニューの右の空きをつかむと窓が動き、右端に窓のボタンを置く。
 /// 当たり判定だけを OS に伝えるので、画面の端への吸着やダブルクリックでの最大化は、OS の動きのまま使える。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private const string ProductName="AIGameEngine Studio";
     // 窓の上端の 8px は、OS が窓の大きさを変える場所に使う。残りを押せるように、1 段目はほかの行より高くする。
     private const double LeastTitleHeight=34;
@@ -66,7 +66,7 @@ public sealed partial class StudioPage {
 
     /// <summary>つかめる場所と窓のボタンの場所を、画面の点の単位で OS に伝える。</summary>
     private void UpdateWindowAreas(){
-        if(this.OwnWindow is not { } Window||!this.IsLoaded||this.XamlRoot is not { } Root){return;}
+        if(this.OwnWindow is not {} Window||!this.IsLoaded||this.XamlRoot is not {} Root){return;}
         RectInt32 Area(FrameworkElement Part){
             var At=Part.TransformToVisual(null).TransformBounds(new Rect(0,0,Part.ActualWidth,Part.ActualHeight));
             var Scale=Root.RasterizationScale;

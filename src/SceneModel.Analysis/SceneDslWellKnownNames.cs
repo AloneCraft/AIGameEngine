@@ -5,7 +5,7 @@ namespace AIGameEngine.SceneAnalysis;
 /// AIGameEngine.SceneModelからAIGameEngine.Entities/Coreへのアセンブリ参照を発生させないため
 /// (ADR-0001、既存の全ジェネレータと同じ方針)。
 /// </summary>
-internal static class SceneDslWellKnownNames {
+internal static class SceneDslWellKnownNames{
     /// <summary><c>Compilation.GetTypeByMetadataName</c>用(<c>global::</c>接頭辞を付けない)。</summary>
     internal const string SceneInterfaceMetadataName="AIGameEngine.Entities.IScene";
 

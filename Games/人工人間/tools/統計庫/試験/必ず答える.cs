@@ -1,6 +1,6 @@
 namespace 統計庫;
 
-public class 必ず答えるの試験 {
+public class 必ず答えるの試験{
     private const int 基=6;
     private const int 隣=8;
 
@@ -55,7 +55,7 @@ public class 必ず答えるの試験 {
             //行の和も列の和も合い、若い市は昔も若い
             var 表=必ず答える.中身を当てる(市,県,基,0,[100,100],true);
             Assert.All(表,static 行=>Assert.Equal(100,行.Sum(),3));
-            for(var 列=0;列<6;列++){ Assert.Equal(先[列],表[0][列]+表[1][列],3); }
+            for(var 列=0;列<6;列++){Assert.Equal(先[列],表[0][列]+表[1][列],3);}
             Assert.True(表[0][0]>表[1][0]);
         }
         {

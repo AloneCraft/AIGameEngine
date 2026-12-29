@@ -6,7 +6,7 @@ namespace 人工人間.社会;
 /// <summary>
 /// 動的な番号の属性の、1 人分の値。1 つの値を 1 つの Entity にするので、属性を足しても部品の形は変わらず、古い保存もそのまま読める［Extension の段 2］。
 /// </summary>
-public struct 属性の値 {
+public struct 属性の値{
     public Entity 人;
     public int 番号;
     public int 値;
@@ -25,7 +25,7 @@ internal sealed record 属性の登録票(int 番号,string 名前,string 根拠
 
 /// <summary>発動の月に値を作り、引退の月に値を消す。亡くなった人や市を出た人の値も消す。登録票のない版では、毎月すぐに終わる。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct 属性を動かす:ISystem {
+internal struct 属性を動かす:ISystem{
     private ulong 種;
     private IReadOnlyList<属性の登録票>? 作る;
     private IReadOnlyList<属性の登録票>? 全部;
@@ -40,17 +40,17 @@ internal struct 属性を動かす:ISystem {
     }
 
     public void Update(Entity 人,in 身元 身元,in 暮らし 暮らし,ref State State){
-        if(this.作る!.Count==0){ return; }
+        if(this.作る!.Count==0){return;}
         var 月=(int)State.FixedTick;
         var 年齢=身元.年齢(月);
         var 施設=State.World.家を読む(暮らし.家).施設;
         foreach(var 票 in this.作る){
-            属性の値 値=new(){ 人=人,番号=票.番号 };
+            属性の値 値=new(){人=人,番号=票.番号};
             if(票.施設は不明&&施設){
                 値.不明=true;
             }else{
                 var 段=Array.FindLastIndex(票.年齢の下限,下限=>下限<=年齢);
-                if(段>=0&&決まり.くじ(this.種,用途.属性+(ulong)票.番号,身元.番号,月).整数(1000)<票.割合[段]){ 値.値=1; }
+                if(段>=0&&決まり.くじ(this.種,用途.属性+(ulong)票.番号,身元.番号,月).整数(1000)<票.割合[段]){値.値=1;}
             }
             State.World.CreateDeferred(値);
         }
@@ -66,11 +66,11 @@ internal struct 属性を動かす:ISystem {
             return;
         }
         this.数.値++;
-        if(値.不明){ this.数.不明++; }
+        if(値.不明){this.数.不明++;}
     }
 
     public void Update(in 市 市,ref State State){
-        if(this.数.値==0){ return; }
+        if(this.数.値==0){return;}
         var 記録=State.World.月の記録を読む(市.最後の記録);
         記録.属性の値=this.数.値;
         記録.属性の不明=this.数.不明;

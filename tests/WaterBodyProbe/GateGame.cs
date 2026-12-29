@@ -7,7 +7,7 @@ using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
 namespace WaterBodyProbe;
 /// <summary>当たりのある物を置いただけのゲームで、選んだ層の物だけが水をせき止め、動かせるかを測る。</summary>
-internal static class GateGame {
+internal static class GateGame{
     private static readonly string EventHash=new('0',64);
     private static readonly PhysicsLayer Doors=new(3);
     private static readonly PhysicsLayer Crates=new(5);
@@ -15,9 +15,9 @@ internal static class GateGame {
     private static readonly LogicalScalar Tenth=LogicalScalar.FromRatio(1,10);
     private const int Columns=64;
     /// <summary>16 m×4 m の範囲。板は中心にあり、板の左右のマスは 31 と 32。</summary>
-    private static WaterFlow Pool()=>new(){ Width=16,Length=4,Blocks=PhysicsLayerMask.FromLayer(Doors.Value) };
-    private static Transform At(Logical.Vector3 Place)=>new(){ Position=Place };
-    private static Collider Door(bool Trigger=false)=>WaterBodyProbe.Session.Box(Tenth,1,3) with{ Layer=Doors,IsTrigger=Trigger };
+    private static WaterFlow Pool()=>new(){Width=16,Length=4,Blocks=PhysicsLayerMask.FromLayer(Doors.Value)};
+    private static Transform At(Logical.Vector3 Place)=>new(){Position=Place};
+    private static Collider Door(bool Trigger=false)=>WaterBodyProbe.Session.Box(Tenth,1,3) with{Layer=Doors,IsTrigger=Trigger};
     internal static void Run(SortedDictionary<string,object>Measures){
         Layers(Measures);
         Floating(Measures);
@@ -30,14 +30,14 @@ internal static class GateGame {
         Int128 Sum=0;
         var Cells=Session.Cells(Water).Depth!;
         for(var Index=0;Index<Cells.Length;Index++){
-            if(Index%(Columns+2)-1>=From){ Sum+=Cells[Index].Raw.Value; }
+            if(Index%(Columns+2)-1>=From){Sum+=Cells[Index].Raw.Value;}
         }
         return Sum;
     }
     private static Int128 Total(Session Session,Entity Water)=>Right(Session,Water,-1);
     private static Entity Build(Session Session,Logical.Vector3 Origin,WaterFlow Flow,Collider Door,out Entity Board){
         var Water=Session.Water(At(Origin),Flow);
-        Session.Source(Origin+new Logical.Vector3(-6,1,0),new(){ Rate=2,Radius=1 });
+        Session.Source(Origin+new Logical.Vector3(-6,1,0),new(){Rate=2,Radius=1});
         Board=Session.Board(At(Origin+new Logical.Vector3(0,1,0)),Door);
         return Water;
     }
@@ -50,17 +50,17 @@ internal static class GateGame {
         }
         // 8 秒で 16 m³ 入る。右の半分に入った量を m³ で測る。
         Measures["closedLeak"]=Leak(Pool(),Door());
-        Measures["closedTurnedLeak"]=Leak(Pool(),Door() with{ Center=new(0,-Tenth*2,0) });
-        Measures["notChosenPasses"]=Leak(Pool() with{ Blocks=PhysicsLayerMask.None },Door())>2;
-        Measures["otherLayerPasses"]=Leak(Pool() with{ Blocks=PhysicsLayerMask.FromLayer(4) },Door())>2;
+        Measures["closedTurnedLeak"]=Leak(Pool(),Door() with{Center=new(0,-Tenth*2,0)});
+        Measures["notChosenPasses"]=Leak(Pool() with{Blocks=PhysicsLayerMask.None},Door())>2;
+        Measures["otherLayerPasses"]=Leak(Pool() with{Blocks=PhysicsLayerMask.FromLayer(4)},Door())>2;
         Measures["triggerPasses"]=Leak(Pool(),Door(true))>2;
     }
     /// <summary>選んだ層の物だけが浮く。せき止める物は、選んであっても浮かない。</summary>
     private static void Floating(SortedDictionary<string,object>Measures){
         bool Floats(PhysicsLayerMask Affects,PhysicsLayerMask Blocks){
             using Session Session=new();
-            Session.Water(At(default),new(){ Width=8,Length=8,StartsWithWater=true,StartLevel=1,Affects=Affects,Blocks=Blocks });
-            var Crate=Session.Body(At(new(0,1,0)),WaterBodyProbe.Session.Box(Tenth*3,Tenth*2,Half) with{ Layer=Crates },120);
+            Session.Water(At(default),new(){Width=8,Length=8,StartsWithWater=true,StartLevel=1,Affects=Affects,Blocks=Blocks});
+            var Crate=Session.Body(At(new(0,1,0)),WaterBodyProbe.Session.Box(Tenth*3,Tenth*2,Half) with{Layer=Crates},120);
             Session.Step(180);
             return Session.Read(Crate).Position.U>Half;
         }
@@ -72,11 +72,11 @@ internal static class GateGame {
     /// <summary>門を閉じてためる。上げると流れ、下ろすと止まり、消すとまた流れる。水源を止めた後の総量は変わらない。</summary>
     private static void Opening(SortedDictionary<string,object>Measures){
         using Session Session=new();
-        var Water=Session.Water(At(default),Pool() with{ StartsWithWater=false });
-        var Tap=Session.Source(new(-6,1,0),new(){ Rate=4,Radius=1 });
+        var Water=Session.Water(At(default),Pool() with{StartsWithWater=false});
+        var Tap=Session.Source(new(-6,1,0),new(){Rate=4,Radius=1});
         var Board=Session.Board(At(new(0,1,0)),Door());
         Session.Step(60*4);
-        Session.World.TrySetComponent(Tap,new WaterSource { Rate=0 });
+        Session.World.TrySetComponent(Tap,new WaterSource{Rate=0});
         Session.Step(2);
         var Before=Total(Session,Water);
         var Changed=0;
@@ -85,7 +85,7 @@ internal static class GateGame {
             for(;Index<Ticks;Index++){
                 Session.World.TrySetComponent(Board,At(new(0,Height(Index),0)));
                 Session.Step(1);
-                if(Total(Session,Water)!=Before){ Changed++; }
+                if(Total(Session,Water)!=Before){Changed++;}
             }
         }
         Measures["heldBack"]=Right(Session,Water)==0;
@@ -101,7 +101,7 @@ internal static class GateGame {
         Measures["closesAgain"]=Right(Session,Water,33)==Closed;
         Session.World.Destroy(Board);
         Session.Step(180);
-        if(Total(Session,Water)!=Before){ Changed++; }
+        if(Total(Session,Water)!=Before){Changed++;}
         Measures["flowsWhenRemoved"]=Right(Session,Water)>Closed;
         Measures["totalChangedTicks"]=Changed;
         Measures["faults"]=Session.Faults;
@@ -111,13 +111,13 @@ internal static class GateGame {
         using Session Session=new();
         var Water=Build(Session,default,Pool(),Door(),out var Board);
         WorldCellId Cell=new(StableId.New());
-        foreach(var Entity in Session.All){ Session.World.AttachToCell(Cell,new PersistentEntityId(StableId.New()),Entity); }
+        foreach(var Entity in Session.All){Session.World.AttachToCell(Cell,new PersistentEntityId(StableId.New()),Entity);}
         void Lift(int Index){
             Session.World.TrySetComponent(Board,At(new(0,1+LogicalScalar.FromRatio(Index,240),0)));
             Session.Step(1);
         }
         Session.Step(200);
-        for(var Index=0;Index<40;Index++){ Lift(Index); }
+        for(var Index=0;Index<40;Index++){Lift(Index);}
         var Saved=Session.World.CaptureSnapshot(1,EventHash);
         List<string>Expected=[];
         for(var Index=40;Index<160;Index++){
@@ -128,7 +128,7 @@ internal static class GateGame {
         var Different=0;
         for(var Index=40;Index<160;Index++){
             Lift(Index);
-            if(Session.WaterDigest(Water)!=Expected[Index-40]){ Different++; }
+            if(Session.WaterDigest(Water)!=Expected[Index-40]){Different++;}
         }
         Measures["resumeDifferentTicks"]=Different;
         Measures["resumeDistinctTicks"]=Expected.Distinct().Count();
@@ -142,8 +142,8 @@ internal static class GateGame {
         static string Travel(Logical.Vector3 Origin){
             using Session Session=new();
             var Turn=WaterBodyProbe.Session.Turn(Logical.Vector3.UnitU,0.4f);
-            var Water=Session.Water(new Transform { Position=Origin,Rotation=Turn },Pool() with{ StartsWithWater=true,StartLevel=Half });
-            Session.Source(Origin+new Logical.Vector3(-5,1,0),new(){ Rate=3,Radius=1 });
+            var Water=Session.Water(new Transform{Position=Origin,Rotation=Turn},Pool() with{StartsWithWater=true,StartLevel=Half});
+            Session.Source(Origin+new Logical.Vector3(-5,1,0),new(){Rate=3,Radius=1});
             var Board=Session.Board(At(Origin+new Logical.Vector3(0,1,0)),Door());
             var Crate=Session.Body(At(Origin+new Logical.Vector3(-3,1,0)),WaterBodyProbe.Session.Box(Tenth*3,Tenth*2,Half),120);
             var Text=new StringBuilder();

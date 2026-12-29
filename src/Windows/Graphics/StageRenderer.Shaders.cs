@@ -42,7 +42,7 @@ using static TerraFX.Interop.Windows.Windows;
 
 namespace AIGameEngine.Graphics.D3D12;
 
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
 private void LoadShaderArtifact(string ShaderArtifactPath){
         if(!ShaderArtifactRuntime.TryLoad(ShaderArtifactPath,ShaderArtifactTargetKind.Stage,out var Package,out var Error)||Package is null){
             this.ShaderArtifactLoaded=false;
@@ -146,25 +146,25 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
-        FrameParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0,RegisterSpace=0 };
+        FrameParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=0,RegisterSpace=0};
 
         // 描画ごとの定数（b1）。描く物体の番号、表示モード、描画の印（ADR-0100 決定 2）。
         D3D12_ROOT_PARAMETER DrawParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
-        DrawParam.Constants=new D3D12_ROOT_CONSTANTS { ShaderRegister=1,RegisterSpace=0,Num32BitValues=DrawConstantCount };
+        DrawParam.Constants=new D3D12_ROOT_CONSTANTS{ShaderRegister=1,RegisterSpace=0,Num32BitValues=DrawConstantCount};
         // 物体の表（t20）は頂点とピクセルの両方が読む。材質の表（t21）はピクセルだけが読む。
         D3D12_ROOT_PARAMETER InstanceTableParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
-        InstanceTableParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=20,RegisterSpace=0 };
+        InstanceTableParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=20,RegisterSpace=0};
         D3D12_ROOT_PARAMETER MaterialTableParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        MaterialTableParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=21,RegisterSpace=0 };
+        MaterialTableParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=21,RegisterSpace=0};
 
         // 材質のテクスチャの配列（t0 space1、上限なし）。シェーダーは材質の表に書いた番号で引く（ADR-0100 決定 2）。
         // その手前に、材質から読む距離の場（t0～t3 space2）を置く。
@@ -207,43 +207,43 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        LocalLightsParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=5,RegisterSpace=0 };
+        LocalLightsParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=5,RegisterSpace=0};
 
         D3D12_ROOT_PARAMETER ForwardPlusTileListParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        ForwardPlusTileListParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=6,RegisterSpace=0 };
+        ForwardPlusTileListParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=6,RegisterSpace=0};
 
         D3D12_ROOT_PARAMETER SpotShadowProjectionsParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        SpotShadowProjectionsParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=7,RegisterSpace=0 };
+        SpotShadowProjectionsParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=7,RegisterSpace=0};
 
         D3D12_ROOT_PARAMETER PointShadowProjectionsParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        PointShadowProjectionsParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=8,RegisterSpace=0 };
+        PointShadowProjectionsParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=8,RegisterSpace=0};
 
         D3D12_ROOT_PARAMETER AreaShadowMetadataParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        AreaShadowMetadataParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=9,RegisterSpace=0 };
+        AreaShadowMetadataParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=9,RegisterSpace=0};
 
         D3D12_ROOT_PARAMETER AreaShadowProjectionsParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        AreaShadowProjectionsParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=10,RegisterSpace=0 };
+        AreaShadowProjectionsParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=10,RegisterSpace=0};
 
         D3D12_ROOT_PARAMETER SkyIrradianceParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        SkyIrradianceParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=11,RegisterSpace=0 };
+        SkyIrradianceParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=11,RegisterSpace=0};
 
         // 環境の表: t12〜t19 と、その後ろに影の画像（t4）。
         D3D12_DESCRIPTOR_RANGE*GlobalIlluminationRanges=stackalloc D3D12_DESCRIPTOR_RANGE[2];
@@ -264,13 +264,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        GlobalIlluminationParam.DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=2,pDescriptorRanges=GlobalIlluminationRanges };
+        GlobalIlluminationParam.DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=2,pDescriptorRanges=GlobalIlluminationRanges};
 
         D3D12_ROOT_PARAMETER*RootParams=stackalloc D3D12_ROOT_PARAMETER[(int)MainRootParameterCount];
         RootParams[0]=FrameParam;
         RootParams[DrawConstantsRootParameter]=DrawParam;
         RootParams[2]=TextureParam;
-        RootParams[2].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=2,pDescriptorRanges=MaterialRanges };
+        RootParams[2].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=2,pDescriptorRanges=MaterialRanges};
         RootParams[3]=LocalLightsParam;
         RootParams[4]=ForwardPlusTileListParam;
         RootParams[5]=SpotShadowProjectionsParam;
@@ -283,8 +283,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         RootParams[MaterialTableRootParameter]=MaterialTableParam;
         // 仮想ジオメトリの頂点・索引・塊・描く塊の番号（t22〜t25、頂点シェーダーだけが読む。ADR-0100 決定 3）。
         for(var Index=0u;Index<VirtualGeometryRootParameterCount;Index++){
-            RootParams[VirtualGeometryVerticesRootParameter+Index]=new D3D12_ROOT_PARAMETER{ ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_VERTEX };
-            RootParams[VirtualGeometryVerticesRootParameter+Index].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=22+Index,RegisterSpace=0 };
+            RootParams[VirtualGeometryVerticesRootParameter+Index]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_VERTEX};
+            RootParams[VirtualGeometryVerticesRootParameter+Index].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=22+Index,RegisterSpace=0};
         }
         // 特別な表面の表（t26）と、混ぜる描画が読む距離・色の写し（t27・t28）と書く色（u0）。
         RootParams[SurfaceTableRootParameter]=ProgramTable(26);
@@ -295,10 +295,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         // 粒子と煙は、頂点シェーダーからも読む。
         RootParams[MotionTableRootParameter].ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL;
         var BlendRanges=stackalloc D3D12_DESCRIPTOR_RANGE[2];
-        BlendRanges[0]=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=2,BaseShaderRegister=27 };
-        BlendRanges[1]=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE.D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,OffsetInDescriptorsFromTableStart=2 };
-        RootParams[BlendTableRootParameter]=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL };
-        RootParams[BlendTableRootParameter].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=2,pDescriptorRanges=BlendRanges };
+        BlendRanges[0]=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=2,BaseShaderRegister=27};
+        BlendRanges[1]=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE.D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,OffsetInDescriptorsFromTableStart=2};
+        RootParams[BlendTableRootParameter]=new(){ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL};
+        RootParams[BlendTableRootParameter].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=2,pDescriptorRanges=BlendRanges};
         D3D12_STATIC_SAMPLER_DESC*StaticSamplers=stackalloc D3D12_STATIC_SAMPLER_DESC[2];
         StaticSamplers[0]=StaticSampler;
         StaticSamplers[1]=ShadowSampler;
@@ -316,25 +316,25 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
     /// <summary>材質の束の並び。距離の場（t0～t3 space2）の後ろに、材質のテクスチャ（t0～ space1、上限なし）。</summary>
     private static void WriteMaterialRanges(D3D12_DESCRIPTOR_RANGE*Ranges){
-        Ranges[0]=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=MaterialProgramDocument.DistanceLevels,RegisterSpace=2 };
-        Ranges[1]=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=uint.MaxValue,RegisterSpace=1,OffsetInDescriptorsFromTableStart=MaterialProgramDocument.DistanceLevels };
+        Ranges[0]=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=MaterialProgramDocument.DistanceLevels,RegisterSpace=2};
+        Ranges[1]=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=uint.MaxValue,RegisterSpace=1,OffsetInDescriptorsFromTableStart=MaterialProgramDocument.DistanceLevels};
     }
     private void CreateShadowRootSignature(){
         // 体積の影は、画素の計算でも光の行列と物の番号を読む。
-        D3D12_ROOT_PARAMETER FrameParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        FrameParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0,RegisterSpace=0 };
-        D3D12_ROOT_PARAMETER DrawParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        DrawParam.Constants=new D3D12_ROOT_CONSTANTS { ShaderRegister=1,RegisterSpace=0,Num32BitValues=DrawConstantCount };
-        D3D12_ROOT_PARAMETER InstanceTableParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        InstanceTableParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=20,RegisterSpace=0 };
+        D3D12_ROOT_PARAMETER FrameParam=new(){ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        FrameParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=0,RegisterSpace=0};
+        D3D12_ROOT_PARAMETER DrawParam=new(){ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        DrawParam.Constants=new D3D12_ROOT_CONSTANTS{ShaderRegister=1,RegisterSpace=0,Num32BitValues=DrawConstantCount};
+        D3D12_ROOT_PARAMETER InstanceTableParam=new(){ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        InstanceTableParam.Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=20,RegisterSpace=0};
         D3D12_ROOT_PARAMETER*RootParams=stackalloc D3D12_ROOT_PARAMETER[(int)ShadowRootParameterCount];
         RootParams[0]=FrameParam;
         RootParams[DrawConstantsRootParameter]=DrawParam;
         RootParams[ShadowInstanceTableRootParameter]=InstanceTableParam;
         // 仮想ジオメトリの頂点・索引・塊・描く塊の番号(t22〜t25、主パスと同じレジスター。M0130 単位 5)。
         for(var Index=0u;Index<VirtualGeometryRootParameterCount;Index++){
-            RootParams[ShadowVirtualGeometryVerticesRootParameter+Index]=new D3D12_ROOT_PARAMETER{ ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_VERTEX };
-            RootParams[ShadowVirtualGeometryVerticesRootParameter+Index].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=22+Index,RegisterSpace=0 };
+            RootParams[ShadowVirtualGeometryVerticesRootParameter+Index]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_VERTEX};
+            RootParams[ShadowVirtualGeometryVerticesRootParameter+Index].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=22+Index,RegisterSpace=0};
         }
         // 抜いた表面の影が読む、材質の表・特別な表面の表・材質の画像。
         RootParams[ShadowMaterialTableRootParameter]=PixelTable(21);
@@ -343,13 +343,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         RootParams[ShadowVertexExtrasRootParameter]=ProgramTable(31);
         D3D12_DESCRIPTOR_RANGE*MaterialRanges=stackalloc D3D12_DESCRIPTOR_RANGE[2];
         WriteMaterialRanges(MaterialRanges);
-        RootParams[ShadowTextureTableRootParameter]=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        RootParams[ShadowTextureTableRootParameter].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=2,pDescriptorRanges=MaterialRanges };
+        RootParams[ShadowTextureTableRootParameter]=new(){ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        RootParams[ShadowTextureTableRootParameter].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=2,pDescriptorRanges=MaterialRanges};
         D3D12_STATIC_SAMPLER_DESC MaskSampler=new(){
             Filter=D3D12_FILTER.D3D12_FILTER_MIN_MAG_MIP_LINEAR,AddressU=D3D12_TEXTURE_ADDRESS_MODE_WRAP,AddressV=D3D12_TEXTURE_ADDRESS_MODE_WRAP,AddressW=D3D12_TEXTURE_ADDRESS_MODE_WRAP,
             MaxLOD=float.MaxValue,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
-        D3D12_ROOT_SIGNATURE_DESC RootSignatureDesc=new(){ NumParameters=ShadowRootParameterCount,pParameters=RootParams,NumStaticSamplers=1,pStaticSamplers=&MaskSampler,Flags=D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT };
+        D3D12_ROOT_SIGNATURE_DESC RootSignatureDesc=new(){NumParameters=ShadowRootParameterCount,pParameters=RootParams,NumStaticSamplers=1,pStaticSamplers=&MaskSampler,Flags=D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT};
         this.ShadowRootSignature=D3D12RootSignatureHelper.Create(this.Device!.Device,RootSignatureDesc,"shadow root signature");
     }
 
@@ -371,7 +371,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        SceneParam.DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&SceneRange };
+        SceneParam.DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&SceneRange};
 
         D3D12_STATIC_SAMPLER_DESC Sampler=new(){
             Filter=D3D12_FILTER_MIN_MAG_MIP_LINEAR,
@@ -389,7 +389,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
         };
-        PostProcessParams.Constants=new D3D12_ROOT_CONSTANTS { ShaderRegister=0,RegisterSpace=0,Num32BitValues=4 };
+        PostProcessParams.Constants=new D3D12_ROOT_CONSTANTS{ShaderRegister=0,RegisterSpace=0,Num32BitValues=4};
 
         D3D12_ROOT_PARAMETER*RootParams=stackalloc D3D12_ROOT_PARAMETER[2];
         RootParams[0]=SceneParam;
@@ -403,5 +403,4 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         };
         return D3D12RootSignatureHelper.Create(this.Device!.Device,RootSignatureDesc,Context);
     }
-
 }

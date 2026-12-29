@@ -3,7 +3,7 @@ using System.Numerics;
 namespace AIGameEngine.Rendering;
 
 /// <summary>スカラーの式と定数は Common/LogEncoding.hlsli から生成する。</summary>
-public static partial class LogEncoding {
+public static partial class LogEncoding{
     public const float SceneColorLogScale=AIGE_SCENE_COLOR_LOG_SCALE;
     public const float NormalizedSceneColorLogMax=AIGE_NORMALIZED_LOG_MAX;
     public static Vector3 EncodeSceneColor(Vector3 Linear)=>new(

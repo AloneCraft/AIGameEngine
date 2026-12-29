@@ -4,7 +4,7 @@ namespace AIGameEngine.Kernels;
 /// 立体の格子の部分。箱の大きさと場所は、置いた物の行の後ろにある（<see cref="KernelVolume.RowWords"/> 語）。
 /// 語 0 が箱の置き場の番号に 1 を足した数（0 なら箱がない）、1～3 が目の数、4～6 が中心、7～9 が目の大きさ、10～12 がこの刻みに動いた分。
 /// </summary>
-internal abstract partial class KernelWriter {
+internal abstract partial class KernelWriter{
     private const int BoxCounts=1;
     private const int BoxCenter=4;
     private const int BoxMeters=7;
@@ -25,7 +25,7 @@ internal abstract partial class KernelWriter {
     private string BoxVector(int Word)=>$"{this.NameOf(KernelType.Vector3)}({string.Join(",",Enumerable.Range(Word,3).Select(Item=>this.BitsToFloat(BoxWord(Item))))})";
     /// <summary>読む値を書いたときの、箱の中心。</summary>
     private string CenterOfBox(){
-        if(this.Use.IsBeforeMove){ return $"({this.BoxVector(BoxCenter)}-{this.BoxVector(BoxMoved)})"; }
+        if(this.Use.IsBeforeMove){return $"({this.BoxVector(BoxCenter)}-{this.BoxVector(BoxMoved)})";}
         return this.BoxVector(BoxCenter);
     }
     private string Vector(string X,string Y,string Z)=>$"{this.NameOf(KernelType.Vector3)}({X},{Y},{Z})";
@@ -52,16 +52,16 @@ internal abstract partial class KernelWriter {
         var Volume=this.Volume!;
         var Words=Member.Type.Words;
         var Start=(long)Volume.StartOf(Member)*Volume.Cells+Word;
-        if(KernelVolume.IsSum(Member)){ return $"Cells[BoxSums+{Start}u+{Index}*{Words}u]"; }
+        if(KernelVolume.IsSum(Member)){return $"Cells[BoxSums+{Start}u+{Index}*{Words}u]";}
         var Side=string.Empty;
         if(Volume.Swaps.TryGetValue(Member,out var Swaps)){
             this.Use.Sides.TryGetValue(Member,out var Known);
             var IsSwapped=this.Use.Swapped.Contains(Member);
-            if(IsWritten&&IsSwapped){ Known^=1; }
-            var Parts=new List<string>{ Known+"u" };
-            if((Swaps&1)!=0){ Parts.Add(Plan("Side")); }
+            if(IsWritten&&IsSwapped){Known^=1;}
+            var Parts=new List<string>{Known+"u"};
+            if((Swaps&1)!=0){Parts.Add(Plan("Side"));}
             // くり返す段は、1 回ごとに読む側と書く側が入れ替わる。
-            if(IsSwapped){ Parts.Add(Plan("Turn")); }
+            if(IsSwapped){Parts.Add(Plan("Turn"));}
             if(Parts.Count==1){
                 Start+=(long)Known*Words*Volume.Cells;
             }else{
@@ -73,10 +73,10 @@ internal abstract partial class KernelWriter {
     private string VolumeValue(KernelMember Member,string Index){
         string Read(int Word){
             var Place=this.VolumeWord(Member,Index,Word);
-            if(KernelVolume.IsSum(Member)){ Place=this.ReadCell(Place,this.AddsCells); }
+            if(KernelVolume.IsSum(Member)){Place=this.ReadCell(Place,this.AddsCells);}
             return Place;
         }
-        if(Member.Type.Kind!=KernelKind.Vector){ return this.FromWord(Member.Type,Read(0)); }
+        if(Member.Type.Kind!=KernelKind.Vector){return this.FromWord(Member.Type,Read(0));}
         return $"{this.NameOf(Member.Type)}({string.Join(",",Enumerable.Range(0,Member.Type.Words).Select(Word=>this.BitsToFloat(Read(Word))))})";
     }
 
@@ -84,7 +84,7 @@ internal abstract partial class KernelWriter {
     private static readonly KernelVariable[]Numbers=[new("R",KernelType.Int),new("U",KernelType.Int),new("F",KernelType.Int)];
     private string RequireSpot(){
         this.Require(this.Function("BoxSpot",[PlaceValue],KernelType.Vector3,
-            $"return (Place-{this.CenterOfBox()})/{BoxVector(BoxMeters)}+{this.Vector(this.AsFloat(this.BoxCount(0)),this.AsFloat(this.BoxCount(1)),this.AsFloat(this.BoxCount(2)))}*{this.Real("0.5")};"));
+            $"return (Place-{this.CenterOfBox()})/{this.BoxVector(BoxMeters)}+{this.Vector(this.AsFloat(this.BoxCount(0)),this.AsFloat(this.BoxCount(1)),this.AsFloat(this.BoxCount(2)))}*{this.Real("0.5")};"));
         return "BoxSpot";
     }
     /// <summary>番号で選んだ目の、値 1 つを読む関数。</summary>
@@ -174,13 +174,13 @@ internal abstract partial class KernelWriter {
             case VolumeRead.Contains:return this.RequireContains()+Arguments;
         }
         string Reader(KernelMember Member){
-            if(Item.Read==VolumeRead.Cell){ return this.RequireCell(Member); }
+            if(Item.Read==VolumeRead.Cell){return this.RequireCell(Member);}
             return this.RequirePlace(Member);
         }
-        if(Part!=null){ return Reader(Part)+Arguments; }
+        if(Part!=null){return Reader(Part)+Arguments;}
         // 全体を使うときは、値を 1 つずつ読んで組み立てる。
-        var (Name,Parameters)=("BoxWhole",new[]{ PlaceValue });
-        if(Item.Read==VolumeRead.Cell){ (Name,Parameters)=("BoxWholeCell",Numbers); }
+        var (Name,Parameters)=("BoxWhole",new[]{PlaceValue});
+        if(Item.Read==VolumeRead.Cell){(Name,Parameters)=("BoxWholeCell",Numbers);}
         var Given="("+string.Join(",",Parameters.Select(static Parameter=>Parameter.Name))+")";
         this.Require(this.Function(Name,Parameters,Item.Type,[this.Declaration("Result",Item.Type,this.Zero(Item.Type)),
             ..Item.Type.Members.Select(Member=>$"Result.{Member.Name}={Reader(Member)}{Given};"),"return Result;"]));
@@ -209,12 +209,12 @@ internal abstract partial class KernelWriter {
         this.Line(this.Declaration("R",KernelType.Int,this.AsInt($"Index%{BoxWord(BoxCounts)}")));
         this.Line(this.Declaration("U",KernelType.Int,this.AsInt($"Index/{BoxWord(BoxCounts)}%{BoxWord(BoxCounts+1)}")));
         this.Line(this.Declaration("F",KernelType.Int,this.AsInt($"Index/({BoxWord(BoxCounts)}*{BoxWord(BoxCounts+1)})")));
-        if(Stage.IsCheckerboard){ this.Line($"if((({this.AsUInt("R+U+F")}+{Plan("Turn")})&1u)!=0u){{ return; }}"); }
-        if(Stage.Roles.FirstOrDefault(static Item=>Item.Role==StageRole.Cell).Type is { } Place){
+        if(Stage.IsCheckerboard){this.Line($"if((({this.AsUInt("R+U+F")}+{Plan("Turn")})&1u)!=0u){{ return; }}");}
+        if(Stage.Roles.FirstOrDefault(static Item=>Item.Role==StageRole.Cell).Type is {} Place){
             this.Line(this.Declaration("Here",Place,$"{this.RequireNumbered(Place)}(R,U,F,{this.AsInt(Plan("Turn"))})"));
         }
         this.Line(this.Declaration(Element.Name,Element.Type,this.Zero(Element.Type)));
-        foreach(var Member in Pass.Loads){ this.Line($"{this.Value(Part(Element,Member.SourceName))}={this.VolumeValue(Member,"Index")};"); }
+        foreach(var Member in Pass.Loads){this.Line($"{this.Value(Part(Element,Member.SourceName))}={this.VolumeValue(Member,"Index")};");}
         this.RunStages(Program,Pass.Stages,Element,"Cells",$"{Plan("Tick")}*256u+{Plan("Turn")}");
         if(Pass.Kind==KernelPassKind.Fog){
             var Result=new VariableExpression(new("Result",Stage.Drawn!));
@@ -231,7 +231,7 @@ internal abstract partial class KernelWriter {
         }
         foreach(var Member in Pass.Stores){
             var Word=0;
-            foreach(var Leaf in Leaves(Part(Element,Member.SourceName))){ this.Line($"{this.VolumeWord(Member,"Index",Word++,IsWritten:true)}={this.ToWord(Leaf)};"); }
+            foreach(var Leaf in Leaves(Part(Element,Member.SourceName))){this.Line($"{this.VolumeWord(Member,"Index",Word++,IsWritten:true)}={this.ToWord(Leaf)};");}
         }
     }
 }

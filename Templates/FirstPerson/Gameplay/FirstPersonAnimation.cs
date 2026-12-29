@@ -9,7 +9,7 @@ namespace CgeFirstPerson;
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsBefore(typeof(LocomotionAnimation))]
-internal struct FirstPersonAnimation:ISystem {
+internal struct FirstPersonAnimation:ISystem{
     public void Update(ref Locomotion Animator,in Parent<CharacterMotionState> Body,in Parent<MoveIntent> Intent,in Parent<CharacterMotion> Settings,in Parent<Transform> Placement){
         LocomotionObserver.Observe(ref Animator,Body.Value,Intent.Value,Settings.Value,Placement.Value);
     }

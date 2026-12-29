@@ -1,6 +1,6 @@
 namespace 統計庫;
 
-public class 庫の試験 {
+public class 庫の試験{
     private static readonly 帳簿 帳=new(作り物.帳簿の所);
     private static readonly 表の形 形=帳.形[作り物.配偶].Single();
 
@@ -127,7 +127,7 @@ public class 庫の試験 {
         string 値(string 性,string 学歴,string 年齢)=>庫.文の列(線,$"select round(値,6) from 埋め.値 where 方法='県の割合で大学院を分ける' and 性='{性}' and 学歴='{学歴}' and {年齢}").Single();
         {
             //男女と年齢ごとの割合で分け、総数は足した物になる
-            Assert.Equal(["10","40","20","60","70"],new[]{ 値("男","大学院","年齢の下限=20"),値("男","大学院","年齢の下限=25"),値("女","大学院","年齢の下限=25"),値("総数","大学院","年齢の下限=25"),値("総数","大学院","年齢の種類='総数'") });
+            Assert.Equal(["10","40","20","60","70"],new[]{値("男","大学院","年齢の下限=20"),値("男","大学院","年齢の下限=25"),値("女","大学院","年齢の下限=25"),値("総数","大学院","年齢の下限=25"),値("総数","大学院","年齢の種類='総数'")});
             Assert.Equal("530",値("総数","大学","年齢の種類='総数'"));
         }
         {
@@ -170,7 +170,7 @@ public class 庫の試験 {
         File.WriteAllText(秘密,"a\n1\n");
         using var 線=作り物の庫(Path.Combine(所.根,"庫")).開く();
         //ふだんの入口からは、ほかのファイルを読むこと、つなぐこと、設定を戻すこと、書くことができない
-        foreach(var 文 in new[]{ $"select count(*) from read_csv('{秘密}')",$"select count(*) from '{秘密}'",$"attach '{Path.Combine(所.根,"別.duckdb")}' as 別","set enable_external_access=true","reset lock_configuration","create table そろえ.足す(a integer)","delete from そろえ.値",$"copy (select 1) to '{Path.Combine(所.根,"出.csv")}'" }){
+        foreach(var 文 in new[]{$"select count(*) from read_csv('{秘密}')",$"select count(*) from '{秘密}'",$"attach '{Path.Combine(所.根,"別.duckdb")}' as 別","set enable_external_access=true","reset lock_configuration","create table そろえ.足す(a integer)","delete from そろえ.値",$"copy (select 1) to '{Path.Combine(所.根,"出.csv")}'"}){
             Assert.ThrowsAny<DuckDB.NET.Data.DuckDBException>(()=>庫.実行(線,文));
         }
         //封印の一覧には、値の列がない
@@ -179,7 +179,7 @@ public class 庫の試験 {
     }
 }
 
-public class 書き出しの試験 {
+public class 書き出しの試験{
     [Fact]public void 作る(){
         using 仮の所 所=new();
         帳簿 帳=new(作り物.帳簿の所);

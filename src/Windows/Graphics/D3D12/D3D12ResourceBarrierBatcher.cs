@@ -7,7 +7,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 複数の遷移バリアおよび UAV バリアをまとめて 1 回の <c>ResourceBarrier</c> 呼び出しへ統合するスタックバッチャー。
 /// </summary>
-internal unsafe ref struct D3D12ResourceBarrierBatcher {
+internal unsafe ref struct D3D12ResourceBarrierBatcher{
     public const int Capacity=32;
     private D3D12_RESOURCE_BARRIER*Barriers;
     private int Count;
@@ -35,7 +35,7 @@ internal unsafe ref struct D3D12ResourceBarrierBatcher {
             Type=D3D12_RESOURCE_BARRIER_TYPE_UAV,
             Flags=D3D12_RESOURCE_BARRIER_FLAG_NONE,
         };
-        Barrier.UAV=new D3D12_RESOURCE_UAV_BARRIER { pResource=Resource };
+        Barrier.UAV=new D3D12_RESOURCE_UAV_BARRIER{pResource=Resource};
         this.Barriers[this.Count++]=Barrier;
     }
 

@@ -7,7 +7,7 @@ namespace AIGameEngine.Runtime.Physics;
 /// <summary>ある地点の水。高さは剛体の重心から見た値、流れは m/s、重さは kg/m³ を 1000 で割った値、抵抗は 1 秒あたり。</summary>
 public readonly record struct WaterColumn(Fixed64 Level,Fixed64 FlowR,Fixed64 FlowF,Fixed64 Density,Fixed64 Drag);
 /// <summary>剛体のまわりの水を答える物。場所と高さは、剛体の重心から見た値。</summary>
-public interface IWaterColumns {
+public interface IWaterColumns{
     /// <summary>
     /// この地点の、<paramref name="Bottom"/> から <paramref name="Top"/> の高さにある水。水面が <paramref name="Bottom"/> より低くても答える。
     /// 乾いている所では、水面を <paramref name="Bottom"/> 以下にして答える。水の範囲の外では false。
@@ -25,7 +25,7 @@ public readonly record struct WaterPush(Logical.Vector3 Force,Logical.Vector3 To
 /// 傾いた水面が横へ押す力は、回す向きにだけ使う。横へも押すと、物が流れを追い越す。
 /// 抵抗は重心にまとめて働く。水の中の部分だけで引くと、揺れている物の重心が、流れを追い越したり横へずれたりする。
 /// </summary>
-public static class WaterFloat {
+public static class WaterFloat{
     /// <summary>三角形の辺を、水のマスのこの数より短くする。</summary>
     private const int CellsPerEdge=3;
     /// <summary>1 つの面を、縦横に分ける数の上限（2 を何回掛けるか）。</summary>
@@ -48,7 +48,7 @@ public static class WaterFloat {
         from Ring in Enumerable.Range(0,Rings+1) from Step in Enumerable.Range(0,Around) let Here=Ring*Around+Step let Next=Ring*Around+(Step+1)%Around
         from Corner in (int[])[Here,Next,Next+Around,Here,Next+Around,Here+Around] select Corner]);
     private static Fixed64 Sign(int Bit){
-        if(Bit!=0){ return Unit; }
+        if(Bit!=0){return Unit;}
         return -Unit;
     }
     private static Fixed64Vector[]Circles(){
@@ -59,7 +59,7 @@ public static class WaterFloat {
         LogicalScalar.TrySquareRoot(Step/Magnitude(Side.F),out var Wide);
         for(var Ring=0;Ring<=Rings+1;Ring++){
             var Turn=Ring;
-            if(Ring>Rings/2){ Turn--; }
+            if(Ring>Rings/2){Turn--;}
             LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitF,Pi*LogicalScalar.FromRatio(Turn,Rings),out var Rise);
             Rise.TryRotate(-Logical.Vector3.UnitU,out var Start);
             for(var Index=0;Index<Around;Index++){
@@ -77,7 +77,7 @@ public static class WaterFloat {
             var (A,B,C)=(Corners[Faces[Index]],Corners[Faces[Index+1]],Corners[Faces[Index+2]]);
             Total-=Area(in A,in B,in C)*(A.U+B.U+C.U);
         }
-        if(Total.Raw.Value>=0){ return new(Corners,Faces); }
+        if(Total.Raw.Value>=0){return new(Corners,Faces);}
         return new(Corners,[.. Faces.Reverse()]);
     }
     /// <summary>真上から見た面積の 2 倍。</summary>
@@ -85,7 +85,7 @@ public static class WaterFloat {
     /// <summary>表面の 1 点。場所は、計算の細かさをそろえるために拡大した値。</summary>
     private record struct Spot(Fixed64Vector Place,Fixed64 Deep,Fixed64 FlowR,Fixed64 FlowF,Fixed64 Density,Fixed64 Drag);
     /// <summary>水の中にある部分の合計。体積と面積は、どれも同じ倍率で大きい。</summary>
-    private ref struct Collector(IWaterColumns Water,Fixed64 Bottom,Fixed64 Top,int Zoom) {
+    private ref struct Collector(IWaterColumns Water,Fixed64 Bottom,Fixed64 Top,int Zoom){
         private readonly IWaterColumns Water=Water;
         private readonly Fixed64 Bottom=Bottom;
         private readonly Fixed64 Top=Top;
@@ -109,7 +109,7 @@ public static class WaterFloat {
         public Fixed64 Front;
         public Fixed64 Plane;
         public Spot Read(Fixed64Vector Place){
-            var Result=new Spot(){ Place=new(this.Enlarge(Place.R),this.Enlarge(Place.U),this.Enlarge(Place.F)) };
+            var Result=new Spot(){Place=new(this.Enlarge(Place.R),this.Enlarge(Place.U),this.Enlarge(Place.F))};
             if(this.Water.TryRead(Place.R,Place.F,this.Bottom,this.Top,out var Here)){
                 (Result.Deep,Result.FlowR,Result.FlowF,Result.Density,Result.Drag)=(this.Enlarge(Here.Level-Place.U),Here.FlowR,Here.FlowF,Here.Density,Here.Drag);
             }
@@ -122,14 +122,14 @@ public static class WaterFloat {
             var Area=new Fixed64Vector(ToB.F*ToC.U-ToB.U*ToC.F,ToB.R*ToC.F-ToB.F*ToC.R,ToB.U*ToC.R-ToB.R*ToC.U);
             this.Total-=Area.U*(A.Place.U+B.Place.U+C.Place.U);
             var (WetA,WetB,WetC)=(A.Deep.Raw.Value>0,B.Deep.Raw.Value>0,C.Deep.Raw.Value>0);
-            if(!WetA&&!WetB&&!WetC){ return; }
+            if(!WetA&&!WetB&&!WetC){return;}
             var Density=Max(Max(A.Density,B.Density),C.Density);
             var Drag=Max(Max(A.Drag,B.Drag),C.Drag);
             // 水面をまたぐ面では、1 つだけ離れた角の三角形を足すか引く。角の外では深さの式が同じなので、ちょうどの値になる。
-            if(WetA&&WetB&&WetC){ this.Add(in A,in B,in C,Area,Density,Drag); }
-            else if(WetA==WetB){ this.Corner(in C,in A,in B,Area,Density,Drag,WetC); }
-            else if(WetB==WetC){ this.Corner(in A,in B,in C,Area,Density,Drag,WetA); }
-            else{ this.Corner(in B,in C,in A,Area,Density,Drag,WetB); }
+            if(WetA&&WetB&&WetC){this.Add(in A,in B,in C,Area,Density,Drag);}
+            else if(WetA==WetB){this.Corner(in C,in A,in B,Area,Density,Drag,WetC);}
+            else if(WetB==WetC){this.Corner(in A,in B,in C,Area,Density,Drag,WetA);}
+            else{this.Corner(in B,in C,in A,Area,Density,Drag,WetB);}
         }
         private void Corner(in Spot A,in Spot B,in Spot C,Fixed64Vector Area,Fixed64 Density,Fixed64 Drag,bool Wet){
             var ToB=A.Deep/(A.Deep-B.Deep);
@@ -164,8 +164,8 @@ public static class WaterFloat {
             this.MiddleR+=R;
             this.MiddleF+=F;
             this.Plane+=Area;
-            if(Area.Raw.Value>0){ this.Front+=Area; }
-            if((A.FlowR.Raw.Value|B.FlowR.Raw.Value|C.FlowR.Raw.Value|A.FlowF.Raw.Value|B.FlowF.Raw.Value|C.FlowF.Raw.Value)==0){ return; }
+            if(Area.Raw.Value>0){this.Front+=Area;}
+            if((A.FlowR.Raw.Value|B.FlowR.Raw.Value|C.FlowR.Raw.Value|A.FlowF.Raw.Value|B.FlowF.Raw.Value|C.FlowF.Raw.Value)==0){return;}
             this.FlowR+=Quarter*Weighed(in A,in B,in C,A.FlowR,B.FlowR,C.FlowR);
             this.FlowF+=Quarter*Weighed(in A,in B,in C,A.FlowF,B.FlowF,C.FlowF);
             this.Spin+=Quarter*Weighed(in A,in B,in C,Turning(in A),Turning(in B),Turning(in C));
@@ -197,16 +197,16 @@ public static class WaterFloat {
     private static Fixed64 Shift(Fixed64 Value,int Bits){
         if(Bits>=0){
             if(Bits>=64){
-                if(Value.Raw.Value!=0){ throw new OverflowException(); }
+                if(Value.Raw.Value!=0){throw new OverflowException();}
                 return default;
             }
             var Shifted=Value.Raw.Value<<Bits;
-            if((Shifted>>Bits)!=Value.Raw.Value){ throw new OverflowException(); }
+            if((Shifted>>Bits)!=Value.Raw.Value){throw new OverflowException();}
             return Of(Shifted);
         }
         var Right=-Bits;
         if(Right>=64){
-            if(Value.Raw.Value<0){ return Of(-1); }
+            if(Value.Raw.Value<0){return Of(-1);}
             return default;
         }
         return Of(Value.Raw.Value>>Right);
@@ -218,12 +218,12 @@ public static class WaterFloat {
         var Collider=Body.Collider;
         var Axes=Fixed64Axes.Narrow(Body.Rotation);
         var Centre=default(Fixed64Vector);
-        if(!Collider.Center.Equals(default)){ Centre=Axes.Rotate(Fixed64Vector.Narrow(Collider.Center)); }
+        if(!Collider.Center.Equals(default)){Centre=Axes.Rotate(Fixed64Vector.Narrow(Collider.Center));}
         Fixed64Vector Reach,Stretch;
         LogicalScalar Volume;
         Collector Sum;
         switch(Collider.Shape){
-            case ColliderShape.Box: {
+            case ColliderShape.Box:{
                 var Size=Fixed64Vector.Narrow(Collider.HalfExtents);
                 Reach=Axes.R.Size*Size.R+Axes.U.Size*Size.U+Axes.F.Size*Size.F;
                 Volume=Collider.HalfExtents.R*Collider.HalfExtents.U*Collider.HalfExtents.F*LogicalScalar.FromInt64(8);
@@ -233,22 +233,22 @@ public static class WaterFloat {
                 break;
             }
             case ColliderShape.Sphere:
-            case ColliderShape.Capsule: {
+            case ColliderShape.Capsule:{
                 var Radius=Narrow(Collider.Radius);
                 var Half=default(Fixed64);
-                if(Collider.Shape==ColliderShape.Capsule){ Half=Narrow(Collider.HalfHeight); }
+                if(Collider.Shape==ColliderShape.Capsule){Half=Narrow(Collider.HalfHeight);}
                 Volume=Collider.Radius*Collider.Radius*Pi*(Widen(Half+Half)+Collider.Radius*LogicalScalar.FromRatio(4,3));
                 Stretch=Spread(new(Radius,Radius+Half,Radius));
-                if(Half.Raw.Value==0){ Stretch=new Fixed64Vector(Radius*Radius,Radius*Radius,Radius*Radius)*(Whole(2)/Whole(5)); }
+                if(Half.Raw.Value==0){Stretch=new Fixed64Vector(Radius*Radius,Radius*Radius,Radius*Radius)*(Whole(2)/Whole(5));}
                 Reach=(Axes.U*Half).Size+new Fixed64Vector(Radius,Radius,Radius);
                 Sum=Zoomed(Water,Centre-Reach,Centre+Reach);
                 // 水のマスより小さい球は、球を水平に切った式で求める。
-                if(Half.Raw.Value==0&&(CellSize.Raw.Value==0||Radius<=CellSize)){ Ball(ref Sum,Water,Centre,Radius); }
-                else{ Skin(ref Sum,Globe,new(Axes.R*Radius,Axes.U*Radius,Axes.F*Radius),Centre,Axes.U*Half,CellSize); }
+                if(Half.Raw.Value==0&&(CellSize.Raw.Value==0||Radius<=CellSize)){Ball(ref Sum,Water,Centre,Radius);}
+                else{Skin(ref Sum,Globe,new(Axes.R*Radius,Axes.U*Radius,Axes.F*Radius),Centre,Axes.U*Half,CellSize);}
                 break;
             }
             case ColliderShape.ConvexAsset when Body.Asset is not null:
-            case ColliderShape.Compound when Body.Asset is not null: {
+            case ColliderShape.Compound when Body.Asset is not null:{
                 var Solid=SolidOf(Body.Asset);
                 (Volume,Stretch)=(Solid.Volume,Solid.Stretch);
                 var Lowest=new Fixed64Vector(Of(long.MaxValue),Of(long.MaxValue),Of(long.MaxValue));
@@ -261,12 +261,12 @@ public static class WaterFloat {
                     }
                 }
                 Sum=Zoomed(Water,Lowest,Highest);
-                foreach(var Part in Solid.Parts){ Skin(ref Sum,Part,in Axes,Centre,default,CellSize); }
+                foreach(var Part in Solid.Parts){Skin(ref Sum,Part,in Axes,Centre,default,CellSize);}
                 break;
             }
             default:return default;
         }
-        if(Volume<=LogicalScalar.Zero||Sum.Under.Raw.Value<=0||Sum.Total.Raw.Value<=0){ return default; }
+        if(Volume<=LogicalScalar.Zero||Sum.Under.Raw.Value<=0||Sum.Total.Raw.Value<=0){return default;}
         return Settle(in Body,in Sum,in Axes,Stretch,Narrow(Volume*WaterMass/Body.Mass),Narrow(Gravity),Narrow(DeltaSeconds));
     }
     /// <summary>形の半分の大きさから、箱とみなした回りにくさを求める。</summary>
@@ -286,11 +286,11 @@ public static class WaterFloat {
         const int Few=160;
         var Count=Surface.Corners.Length;
         Span<Spot>Spots=stackalloc Spot[Few];
-        if(Count>Few){ Spots=new Spot[Count]; }
+        if(Count>Few){Spots=new Spot[Count];}
         for(var Index=0;Index<Count;Index++){
             var Place=Axes.Rotate(Surface.Corners[Index])+Centre;
-            if(Index*2<Count){ Place-=Half; }
-            else{ Place+=Half; }
+            if(Index*2<Count){Place-=Half;}
+            else{Place+=Half;}
             Spots[Index]=Sum.Read(Place);
         }
         var Faces=Surface.Faces;
@@ -299,15 +299,15 @@ public static class WaterFloat {
             ref readonly var A=ref Spots[Faces[Index]];
             ref readonly var B=ref Spots[Faces[Index+1]];
             ref readonly var C=ref Spots[Faces[Index+2]];
-            if(CellSize.Raw.Value==0){ Sum.Face(in A,in B,in C); }
-            else{ Sum.Split(in A,in B,in C,Longest,MostSplits); }
+            if(CellSize.Raw.Value==0){Sum.Face(in A,in B,in C);}
+            else{Sum.Split(in A,in B,in C,Longest,MostSplits);}
         }
     }
     private static void Ball(ref Collector Sum,IWaterColumns Water,Fixed64Vector Centre,Fixed64 Radius){
-        if(!Water.TryRead(Centre.R,Centre.F,Centre.U-Radius,Centre.U+Radius,out var Here)){ return; }
+        if(!Water.TryRead(Centre.R,Centre.F,Centre.U-Radius,Centre.U+Radius,out var Here)){return;}
         // 直径を 1 とした深さ x では、体積の割合が x²(3-2x) になる。
         var Deep=Min((Here.Level-(Centre.U-Radius))/(Radius+Radius),Unit);
-        if(Deep.Raw.Value<=0){ return; }
+        if(Deep.Raw.Value<=0){return;}
         var Share=Deep*Deep*(Whole(3)-Deep-Deep);
         var Place=new Fixed64Vector(Shift(Centre.R,Sum.Zoom),default,Shift(Centre.F,Sum.Zoom))*Share;
         (Sum.Total,Sum.Under,Sum.Weight,Sum.Drag)=(Unit,Share,Share*Here.Density,Share*Here.Drag);
@@ -317,13 +317,13 @@ public static class WaterFloat {
         var Broad=Third/Shift(Radius,Sum.Zoom);
         Sum.Plane=Broad*Whole(3)*Deep*(Unit-Deep);
         Sum.Front=Broad*Min(Deep*Whole(3)*(Unit-Deep),Unit-Of(Unit.Raw.Value>>2));
-        if(Deep>OneHalf){ Sum.Front=Broad*(Unit-Of(Unit.Raw.Value>>2)); }
+        if(Deep>OneHalf){Sum.Front=Broad*(Unit-Of(Unit.Raw.Value>>2));}
     }
     /// <summary>合計から力を求める。途中は、物の重さを 1 として計算する。</summary>
     /// <param name="Heavy">全部沈んだときに押しのける水（密度 1）が、物の何倍重いか。</param>
     private static WaterPush Settle(in FloatingBody Body,in Collector Sum,in Fixed64Axes Axes,Fixed64Vector Stretch,Fixed64 Heavy,Fixed64 Strength,Fixed64 DeltaSeconds){
         var Share=Min(Sum.Under/Sum.Total,Unit);
-        if(Share.Raw.Value<=0){ return default; }
+        if(Share.Raw.Value<=0){return default;}
         var Density=Sum.Weight/Sum.Under;
         var Displaced=Sum.Weight/Sum.Total*Heavy;
         // 面積は 2 倍、体積は 6 倍で足してあるので、3 を掛ける。1 m 沈むと増える、押しのけた水の重さになる。
@@ -364,8 +364,8 @@ public static class WaterFloat {
             case ColliderShape.Sphere:return [Scaled(Globe,Even(Body.Radius),default)];
             case ColliderShape.Capsule:return [Scaled(Globe,Even(Body.Radius),Narrow(Body.HalfHeight))];
         }
-        if(Body.Asset is not{ } Asset){ return []; }
-        if(Asset.Kind==PhysicsShapeAssetKind.StaticTriangleMesh){ return [([.. Asset.Vertices.Select(Fixed64Vector.Narrow)],[.. Asset.Indices])]; }
+        if(Body.Asset is not{} Asset){return [];}
+        if(Asset.Kind==PhysicsShapeAssetKind.StaticTriangleMesh){return [([.. Asset.Vertices.Select(Fixed64Vector.Narrow)],[.. Asset.Indices])];}
         return SolidOf(Asset).Parts.Select(static Part=>(Part.Corners,Part.Faces));
     }
     private static Fixed64Vector Even(LogicalScalar Radius)=>new(Narrow(Radius),Narrow(Radius),Narrow(Radius));
@@ -374,7 +374,7 @@ public static class WaterFloat {
         for(var Index=0;Index<Corners.Length;Index++){
             var Corner=Surface.Corners[Index];
             var Lift=Half;
-            if(Index*2<Corners.Length){ Lift=-Half; }
+            if(Index*2<Corners.Length){Lift=-Half;}
             Corners[Index]=new(Corner.R*Size.R,Corner.U*Size.U+Lift,Corner.F*Size.F);
         }
         return (Corners,Surface.Faces);
@@ -384,13 +384,13 @@ public static class WaterFloat {
         List<Surface>Parts=[];
         var Volume=LogicalScalar.Zero;
         IReadOnlyList<PhysicsShapeAsset>Children=[Asset];
-        if(Asset.Kind==PhysicsShapeAssetKind.Compound){ Children=Asset.Children; }
+        if(Asset.Kind==PhysicsShapeAssetKind.Compound){Children=Asset.Children;}
         foreach(var Child in Children){
-            if(!TryClose(Child,out var Corners,out var Faces)){ continue; }
+            if(!TryClose(Child,out var Corners,out var Faces)){continue;}
             Parts.Add(Facing([.. Corners.Select(Fixed64Vector.Narrow)],[.. Faces]));
             // 中の 1 点と面で作る四面体の体積を足す。
             var Middle=Logical.Vector3.Zero;
-            foreach(var Corner in Corners){ Middle+=Corner; }
+            foreach(var Corner in Corners){Middle+=Corner;}
             Middle/=LogicalScalar.FromInt64(Corners.Count);
             var Six=LogicalScalar.Zero;
             for(var Index=0;Index<Faces.Count;Index+=3){
@@ -402,19 +402,19 @@ public static class WaterFloat {
     });
     private static bool TryClose(PhysicsShapeAsset Asset,out IReadOnlyList<Logical.Vector3>Corners,out IReadOnlyList<int>Faces){
         (Corners,Faces)=(Asset.Vertices,Asset.Indices);
-        if(Asset.Kind!=PhysicsShapeAssetKind.Convex){ return false; }
-        if(Asset.PlaneCount>0){ return true; }
+        if(Asset.Kind!=PhysicsShapeAssetKind.Convex){return false;}
+        if(Asset.PlaneCount>0){return true;}
         // 点だけの形は、点を包む面を作る。
         var Points=new Vector3[Asset.Vertices.Count];
         for(var Index=0;Index<Points.Length;Index++){
-            if(!Asset.Vertices[Index].TryToSingle(out Points[Index])){ return false; }
+            if(!Asset.Vertices[Index].TryToSingle(out Points[Index])){return false;}
         }
-        if(!ConvexHull.TryBuild(Points,out var Cells,out var Indices)){ return false; }
+        if(!ConvexHull.TryBuild(Points,out var Cells,out var Indices)){return false;}
         (Corners,Faces)=([.. Cells.Select(static Cell=>Cell.ToPoint())],Indices);
         return true;
     }
     private static LogicalScalar Magnitude(LogicalScalar Value){
-        if(Value<LogicalScalar.Zero){ return -Value; }
+        if(Value<LogicalScalar.Zero){return -Value;}
         return Value;
     }
 }

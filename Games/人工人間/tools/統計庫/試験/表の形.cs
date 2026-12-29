@@ -1,6 +1,6 @@
 namespace 統計庫;
 
-public class 表の形の試験 {
+public class 表の形の試験{
     private static readonly 帳簿 帳=new(作り物.帳簿の所);
     private static readonly 表の形 形=帳.形[作り物.配偶].Single();
 

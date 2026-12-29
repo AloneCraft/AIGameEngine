@@ -11,7 +11,7 @@ namespace AIGameEngine.FontBaker;
 /// TrueType フォントを <see cref="FontAtlas"/> にベイクする。GDI+ で各グリフの輪郭を大きくアンチエイリアスなしで描き、正確な距離変換で各ピクセルから輪郭までの距離を測り、アトラス解像度へ縮小する。同じ Windows バージョンで同じフォント、サイズ、設定を使えば、同じバイト列になる。
 /// </summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
-internal static class FontBaking {
+internal static class FontBaking{
     internal const int DefaultSize=64;
     internal const int DefaultSpread=8;
     internal const int DefaultSupersample=4;
@@ -21,14 +21,14 @@ internal static class FontBaking {
     /// <summary>指定がない場合にベイクする文字：印字可能な ASCII、Latin-1、および一般的な組版用句読点。</summary>
     internal static IReadOnlyList<int>DefaultCodePoints(){
         List<int>CodePoints=[];
-        for(int CodePoint=0x20;CodePoint<=0x7E;CodePoint++){ CodePoints.Add(CodePoint); }
-        for(int CodePoint=0xA0;CodePoint<=0xFF;CodePoint++){ CodePoints.Add(CodePoint); }
+        for(int CodePoint=0x20;CodePoint<=0x7E;CodePoint++){CodePoints.Add(CodePoint);}
+        for(int CodePoint=0xA0;CodePoint<=0xFF;CodePoint++){CodePoints.Add(CodePoint);}
         CodePoints.AddRange([0x2013,0x2014,0x2018,0x2019,0x201C,0x201D,0x2022,0x2026,0x20AC]);
         return CodePoints;
     }
 
     internal static FontAtlas Bake(string FontPath,IReadOnlyList<int>CodePoints,int Size,int Spread,int Supersample,int AtlasWidth=DefaultAtlasWidth){
-        if(Size<8){ throw new ArgumentOutOfRangeException(nameof(Size)); }
+        if(Size<8){throw new ArgumentOutOfRangeException(nameof(Size));}
         using PrivateFontCollection Collection=new();
         Collection.AddFontFile(Path.GetFullPath(FontPath));
         FontFamily Family=Collection.Families[0];
@@ -46,7 +46,7 @@ internal static class FontBaking {
             float Advance=MeasureAdvance(Text,Family,Style,EmHi)/EmHi;
             using GraphicsPath Path=new(FillMode.Winding);
             Path.AddString(Text,Family,(int)Style,EmHi,PointF.Empty,StringFormat.GenericTypographic);
-            if(Path.PointCount==0||Path.GetBounds() is { Width:<=0f }){
+            if(Path.PointCount==0||Path.GetBounds() is {Width:<=0f}){
                 Baked.Add((CodePoint,Advance,0f,0f,0,0,[]));
                 continue;
             }
@@ -107,15 +107,15 @@ internal static class FontBaking {
             Graphics.FillPath(Brushes.White,Path);
         }
         BitmapData Data=Mask.LockBits(new Rectangle(0,0,Width,Height),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
-        try {
+        try{
             bool[]Inside=new bool[Width*Height];
             byte[]Row=new byte[Math.Abs(Data.Stride)];
             for(int Y=0;Y<Height;Y++){
                 System.Runtime.InteropServices.Marshal.Copy(Data.Scan0+(Y*Data.Stride),Row,0,Math.Abs(Data.Stride));
-                for(int X=0;X<Width;X++){ Inside[(Y*Width)+X]=Row[(X*4)+3]>127; }
+                for(int X=0;X<Width;X++){Inside[(Y*Width)+X]=Row[(X*4)+3]>127;}
             }
             return Inside;
-        } finally {
+        }finally{
             Mask.UnlockBits(Data);
         }
     }

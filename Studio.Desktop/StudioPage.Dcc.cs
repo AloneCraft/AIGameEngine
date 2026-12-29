@@ -9,7 +9,7 @@ namespace AIGameEngine.Studio;
 /// DCC 統合の共通 UI 状態（<see cref="DccUiShellState"/>）と統合タイムライン（<see cref="DccSequenceAsset"/>）。
 /// 選択中の対象に使える道具だけをシーン下端へ表示し、タイムラインでは固定ティックで拍とキーを評価する。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private readonly DccUiShellState DccShell=new();
     private readonly DccMusicMap TimelineMusic=new(){Title="StudioTimeline",Bpm=120,BeatsPerBar=4};
     private DccSequenceAsset TimelineSequence=CreateInitialSequence();

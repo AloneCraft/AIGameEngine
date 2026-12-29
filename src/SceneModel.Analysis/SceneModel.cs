@@ -26,30 +26,29 @@ internal sealed class SceneModel(
         ImmutableArray<Diagnostic>Diagnostics,
         string FilePath,
         int DeclarationPosition){
+    internal string?Namespace{get;}=Namespace;
 
-    internal string?Namespace { get; }=Namespace;
-
-    internal string ClassName { get; }=ClassName;
+    internal string ClassName{get;}=ClassName;
 
     /// <summary><c>global::</c>接頭辞<b>なし</b>の完全修飾名(<c>GameSystemResult.ClassFullyQualifiedName</c>と同じキー空間)。</summary>
-    internal string ClassFullyQualifiedName { get; }=ClassFullyQualifiedName;
+    internal string ClassFullyQualifiedName{get;}=ClassFullyQualifiedName;
 
-    internal INamedTypeSymbol?ClassSymbol { get; }=ClassSymbol;
+    internal INamedTypeSymbol?ClassSymbol{get;}=ClassSymbol;
 
     /// <summary>解析に失敗した場合は<c>null</c>。</summary>
-    internal SceneNode?Root { get; }=Root;
+    internal SceneNode?Root{get;}=Root;
 
     /// <summary><c>[StartupScene]</c>が付いているか。SGが起動時に自動でinstantiateする合成Systemを作る。</summary>
-    internal bool IsStartupScene { get; }=IsStartupScene;
+    internal bool IsStartupScene{get;}=IsStartupScene;
 
-    internal int StartupOrder { get; }=StartupOrder;
+    internal int StartupOrder{get;}=StartupOrder;
 
-    internal ImmutableArray<Diagnostic>Diagnostics { get; }=Diagnostics;
+    internal ImmutableArray<Diagnostic>Diagnostics{get;}=Diagnostics;
 
-    internal string FilePath { get; }=FilePath;
+    internal string FilePath{get;}=FilePath;
 
     /// <summary>決定論的な整列キー(<c>SourceSpan.Start</c>)。<c>Collect()</c>の順序に依存しないため。</summary>
-    internal int DeclarationPosition { get; }=DeclarationPosition;
+    internal int DeclarationPosition{get;}=DeclarationPosition;
 
     internal bool HasErrors{
         get{
@@ -64,11 +63,11 @@ internal sealed class SceneModel(
     }
 
     /// <summary>ノードの総数。生成コードの<c>BeginSceneInstance</c>へ渡す容量ヒントになる。</summary>
-    internal int TotalNodeCount=>this.Root is { } Node?CountNodes(Node):0;
+    internal int TotalNodeCount=>this.Root is {} Node?CountNodes(Node):0;
 
     /// <summary>編集後の選択復元に使う。存在しないパスなら<c>null</c>。</summary>
     internal SceneNode?FindNode(NodePath Path){
-        if(this.Root is not { } Current){
+        if(this.Root is not {} Current){
             return null;
         }
 
@@ -85,7 +84,7 @@ internal sealed class SceneModel(
 
     /// <summary>Rootから深さ優先・宣言順で全ノードを列挙する(生成コードのEntity生成順と一致する)。</summary>
     internal IEnumerable<SceneNode>EnumerateNodes(){
-        if(this.Root is not { } Root){
+        if(this.Root is not {} Root){
             yield break;
         }
 

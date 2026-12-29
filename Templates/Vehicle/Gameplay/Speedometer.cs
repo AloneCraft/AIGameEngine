@@ -3,11 +3,11 @@ using AIGameEngine.Vehicles;
 using AIGameEngine.Runtime.Windows;
 namespace CgeVehicle;
 /// <summary>UI_Vehicleの速度の数字(Km/h)に付けるマーカー。同じEntityのScreenTextへ、親の車の速さを書く。</summary>
-public struct SpeedReadout {
+public struct SpeedReadout{
 }
 
 /// <summary>UI_Vehicleのギアの数字に付けるマーカー。同じEntityのScreenTextへ、親の車のギアを書く。</summary>
-public struct GearReadout {
+public struct GearReadout{
 }
 
 /// <summary>
@@ -16,7 +16,7 @@ public struct GearReadout {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsBefore(typeof(ScreenTextCollect))]
-internal struct SpeedometerSpeed:ISystem {
+internal struct SpeedometerSpeed:ISystem{
     private static readonly string[] Digits=BuildDigits();
 
     public void Update(in SpeedReadout Marker,ref ScreenText Text,in Parent<VehicleState> Car){
@@ -27,7 +27,7 @@ internal struct SpeedometerSpeed:ISystem {
 
     private static string[] BuildDigits(){
         var Table=new string[1000];
-        for(var Index=0;Index<Table.Length;Index++){ Table[Index]=Index.ToString("D3"); }
+        for(var Index=0;Index<Table.Length;Index++){Table[Index]=Index.ToString("D3");}
         return Table;
     }
 }
@@ -35,13 +35,13 @@ internal struct SpeedometerSpeed:ISystem {
 /// <summary>UI_Vehicleのギアの数字に相当する。後退はR、ニュートラルはN、前進は段の数字を書く。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsBefore(typeof(ScreenTextCollect))]
-internal struct SpeedometerGear:ISystem {
+internal struct SpeedometerGear:ISystem{
     private static readonly string[] Forward=["1","2","3","4","5","6","7","8","9"];
 
     public void Update(in GearReadout Marker,ref ScreenText Text,in Parent<VehicleState> Car){
         var Gear=Car.Value.Gear;
-        Text.Text=Gear switch {
-            < 0=>"R",
+        Text.Text=Gear switch{
+            <0=>"R",
             0=>"N",
             _=>Gear<=Forward.Length?Forward[Gear-1]:Gear.ToString(),
         };

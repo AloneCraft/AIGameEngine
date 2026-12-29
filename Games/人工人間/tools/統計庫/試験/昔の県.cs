@@ -3,7 +3,7 @@ using DuckDB.NET.Data;
 
 namespace 統計庫;
 
-public class 昔の県の試験 {
+public class 昔の県の試験{
     private static string 道具の所([CallerFilePath]string 所="")=>Path.Combine(Path.GetDirectoryName(所)!,"..");
 
     /// <summary>本物の 2 つの表と、どの年も 3,000 万人の全国の人口から、割合を作る。</summary>
@@ -25,7 +25,7 @@ public class 昔の県の試験 {
             //表どうしの検算に、どれも外れない
             Assert.Empty(庫.文の列(線,"select 内容 from 必ず.昔の止まる理由"));
         }
-        foreach(var 年 in new[]{ 1,200,1000,1600,1721,1860,1873,1900,1919 }){
+        foreach(var 年 in new[]{1,200,1000,1600,1721,1860,1873,1900,1919}){
             //どの年も、47 の県の和と、70 の国の和が 1 になる
             Assert.Equal(["47 1.0","70 1.0"],庫.文の列(線,$"select count(*)||' '||round(sum(割合),9) from 必ず.昔の割合({年}) group by 地域コード like '旧国%' order by count(*)"));
         }

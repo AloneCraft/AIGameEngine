@@ -13,7 +13,7 @@ namespace BehaviorGraphSnapshotProbe;
 /// グラフを書き換えた後の版では、書き換える前の版が書いた保存を読む。
 /// 引数が無ければ、その版でできる確認を全部行い、合わない数を終了コードにする。組の名前とファイルを渡すと、数だけをそのファイルに書く。
 /// </summary>
-internal static partial class Probe {
+internal static partial class Probe{
     private const int SameGraphs=8;
     private const int LastSave=30;
     private const int LastTick=60;
@@ -49,7 +49,7 @@ internal static partial class Probe {
         var Passed=0;
         var Failed=0;
         foreach(var (Group,Name,Body) in Cases){
-            if(Arguments.Length>0?Arguments[0]!=Group:Changed!=(Group=="changed")){ continue; }
+            if(Arguments.Length>0?Arguments[0]!=Group:Changed!=(Group=="changed")){continue;}
             try{
                 Body();
                 Passed++;
@@ -59,7 +59,7 @@ internal static partial class Probe {
                 Console.WriteLine($"FAIL {Group}：{Name}：{Failure.Message}");
             }
         }
-        if(Arguments.Length<2){ return Failed; }
+        if(Arguments.Length<2){return Failed;}
         File.WriteAllText(Arguments[1],"{\"measures\":{\"passed\":"+Passed+",\"failed\":"+Failed+"}}");
         return 0;
     }
@@ -88,11 +88,11 @@ internal static partial class Probe {
     }
     private static string[]LookAll(Session Session,Entity[]Entities)=>[.. Entities.Select((Entity,Index)=>Look(Session,Entity,Index))];
     private static void Same(string[]Expected,string[]Actual,string When){
-        for(var Index=0;Index<Expected.Length;Index++){ Assert(Expected[Index]==Actual[Index],$"{When}が「{Expected[Index]}」のはずが「{Actual[Index]}」"); }
+        for(var Index=0;Index<Expected.Length;Index++){Assert(Expected[Index]==Actual[Index],$"{When}が「{Expected[Index]}」のはずが「{Actual[Index]}」");}
     }
     private static Session Fresh(byte[]Saved){
         var Other=new Session();
-        for(var Index=0;Index<7;Index++){ Other.Frame(); }
+        for(var Index=0;Index<7;Index++){Other.Frame();}
         Other.Restore(Saved);
         return Other;
     }
@@ -104,8 +104,8 @@ internal static partial class Probe {
         var Usual=Console.Error;
         using var Written=new StringWriter();
         Console.SetError(Written);
-        try{ Body(); }
-        finally{ Console.SetError(Usual); }
+        try{Body();}
+        finally{Console.SetError(Usual);}
         return Written.ToString();
     }
     /// <summary>毎ティック保存しながら進めた世界。保存は、その世界の動きを変えないはず。</summary>
@@ -113,7 +113,7 @@ internal static partial class Probe {
         var Saves=new byte[LastTick+1][];
         var Lines=new string[LastTick+1][];
         for(var Tick=0;Tick<=LastTick;Tick++){
-            if(Tick>0){ Session.Frame(); }
+            if(Tick>0){Session.Frame();}
             Saves[Tick]=Session.Save();
             Lines[Tick]=LookAll(Session,Entities);
         }
@@ -124,12 +124,12 @@ internal static partial class Probe {
         var (Saves,Lines)=Run(Session,Entities);
         using(var Plain=All(out var Same1)){
             for(var Tick=0;Tick<=LastTick;Tick++){
-                if(Tick>0){ Plain.Frame(); }
+                if(Tick>0){Plain.Frame();}
                 Same(Lines[Tick],LookAll(Plain,Same1),$"保存しない世界の {Tick} ティック目");
             }
         }
         // どのグラフも、行動を始めて、次へ進んでいる。
-        for(var Index=0;Index<SameGraphs;Index++){ Assert(Lines.Select(Line=>Line[Index].Split('：')[1].Split(" 数=")[0].Split(' ')[3]).Distinct().Count()>1,Stands[Index].Graph+" が進まない"); }
+        for(var Index=0;Index<SameGraphs;Index++){Assert(Lines.Select(Line=>Line[Index].Split('：')[1].Split(" 数=")[0].Split(' ')[3]).Distinct().Count()>1,Stands[Index].Graph+" が進まない");}
         var Written=Listen(()=>{
             for(var Start=0;Start<LastTick;Start++){
                 using var Other=Fresh(Saves[Start]);
@@ -209,8 +209,8 @@ internal static partial class Probe {
     private static void Write(string Folder){
         using var Session=All(out var Entities);
         for(var Tick=0;Tick<=LastTick;Tick++){
-            if(Tick>0){ Session.Frame(); }
-            if(Tick<=LastSave){ File.WriteAllBytes(Path.Combine(Folder,Tick+".save"),Session.Save()); }
+            if(Tick>0){Session.Frame();}
+            if(Tick<=LastSave){File.WriteAllBytes(Path.Combine(Folder,Tick+".save"),Session.Save());}
             File.WriteAllLines(Path.Combine(Folder,Tick+".txt"),Entities.Select(Entity=>Actions(Session,Entity)));
         }
     }
@@ -230,9 +230,9 @@ internal static partial class Probe {
         // 既定と 192 ビットの組み立ては、親子のフォルダーに並ぶ。
         const string Wide="fixed-192-96";
         var There=Path.Combine(Here,Wide);
-        if(Path.GetFileName(Here)==Wide){ There=Path.GetDirectoryName(Here)!; }
+        if(Path.GetFileName(Here)==Wide){There=Path.GetDirectoryName(Here)!;}
         var Folder=WrittenBy(Path.Combine(There,"BehaviorGraphSnapshotProbe.dll"));
-        for(var Index=0;Index<Stands.Length;Index++){ Follow(Folder,Index,5,LastSave,LastTick,Step:6); }
+        for(var Index=0;Index<Stands.Length;Index++){Follow(Folder,Index,5,LastSave,LastTick,Step:6);}
     }
     /// <summary>書き換える前の版が書いた保存。組み立ては、フォルダーの changed だけが違う。</summary>
     private static string Older=>Written??=WrittenBy(Path.Combine(Here.Replace(Path.DirectorySeparatorChar+"changed"+Path.DirectorySeparatorChar,Path.DirectorySeparatorChar.ToString(),StringComparison.Ordinal),"BehaviorGraphSnapshotProbe.dll"));
@@ -247,7 +247,7 @@ internal static partial class Probe {
         for(var Start=From;Start<=To;Start+=Step){
             using var Session=Fresh(File.ReadAllBytes(Path.Combine(Folder,Start+".save")));
             for(var Tick=Start;Tick<=Until;Tick++){
-                if(Tick>Start){ Session.Frame(); }
+                if(Tick>Start){Session.Frame();}
                 var Expected=File.ReadAllLines(Path.Combine(Folder,Tick+".txt"))[Stand];
                 Assert(Actions(Session,Entity)==Expected,$"{Stands[Stand].Graph}：{Start} ティック目から続けた {Tick} ティック目が「{Expected}」のはずが「{Actions(Session,Entity)}」");
             }
@@ -299,8 +299,8 @@ internal static partial class Probe {
             Assert(Mine is [var Line]&&Line.Contains("'あ'",StringComparison.Ordinal),$"知らせが 1 回でないか、ノードの名前が無い：{Written}");
         }
     }
-    private static void Assert(bool Condition,string Message){ if(!Condition){ throw new InvalidOperationException(Message); } }
-    private sealed class Session:IDisposable {
+    private static void Assert(bool Condition,string Message){if(!Condition){throw new InvalidOperationException(Message);}}
+    private sealed class Session:IDisposable{
         private readonly EngineHost Host=new();
         private State State;
         private GeneratedSystemSet Systems;
@@ -318,7 +318,7 @@ internal static partial class Probe {
             Assert(Result.Succeeded,Result.Error.ToString());
         }
         internal void Frames(int Count){
-            for(var Index=0;Index<Count;Index++){ this.Frame(); }
+            for(var Index=0;Index<Count;Index++){this.Frame();}
         }
         /// <summary>1 ティックの長さのフレームを 1 つ進める。</summary>
         internal void Frame()=>GeneratedGameLoop.RunFrame(ref this.State,ref this.Systems,ref this.Ticks,1000L,1000L*this.State.FixedTickRate,this.Host);

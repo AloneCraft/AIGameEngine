@@ -2,7 +2,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccPixelEditorSpec {
+public sealed class DccPixelEditorSpec{
     private static DccPixelCanvas CreateCanvas(){
         return new DccPixelCanvas{
             Width=8,

@@ -7,10 +7,10 @@ namespace AIGameEngine.Spatial.Abstractions;
 /// <see cref="FromAxisAngle"/> の正の回転は、R/U/F の成分 3 つ上で評価したとき、指定軸周りの右手系の法則に従う。
 /// </summary>
 public readonly struct RufQuaternion(float R,float U,float F,float W):IEquatable<RufQuaternion>{
-    public float R { get;}=R;
-    public float U { get;}=U;
-    public float F { get;}=F;
-    public float W { get;}=W;
+    public float R{get;}=R;
+    public float U{get;}=U;
+    public float F{get;}=F;
+    public float W{get;}=W;
 
     public static readonly RufQuaternion Identity=new(0f,0f,0f,1f);
 
@@ -75,15 +75,15 @@ public readonly struct RufQuaternion(float R,float U,float F,float W):IEquatable
         return ForwardParallelToCanonicalUp?RufVector.Right:RufVector.Up;
     }
 
-    private Quaternion ToSystemQuaternion()=>new(this.R, this.U, this.F, this.W);
+    private Quaternion ToSystemQuaternion()=>new(this.R,this.U,this.F,this.W);
 
     private static RufQuaternion FromSystemQuaternion(Quaternion Q)=>new(Q.X,Q.Y,Q.Z,Q.W);
 
-    public bool Equals(RufQuaternion Other)=> this.R.Equals(Other.R)&& this.U.Equals(Other.U)&& this.F.Equals(Other.F)&& this.W.Equals(Other.W);
+    public bool Equals(RufQuaternion Other)=>this.R.Equals(Other.R)&&this.U.Equals(Other.U)&&this.F.Equals(Other.F)&&this.W.Equals(Other.W);
 
-    public override bool Equals(object?Obj)=>Obj is RufQuaternion Other&& this.Equals(Other);
+    public override bool Equals(object?Obj)=>Obj is RufQuaternion Other&&this.Equals(Other);
 
-    public override int GetHashCode()=>HashCode.Combine(this.R, this.U, this.F, this.W);
+    public override int GetHashCode()=>HashCode.Combine(this.R,this.U,this.F,this.W);
 
     public static bool operator==(RufQuaternion Left,RufQuaternion Right)=>Left.Equals(Right);
 

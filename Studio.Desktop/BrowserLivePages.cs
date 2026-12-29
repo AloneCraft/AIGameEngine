@@ -16,7 +16,7 @@ namespace AIGameEngine.Studio;
 /// 新しい版になったら、開いているページを読み直させる。前の版の記憶は、ページの読み直しですべて消える。
 /// </summary>
 /// <param name="Name">ゲームの dll の名前。拡張子は付けない。</param>
-internal sealed class BrowserLivePages(string Name) {
+internal sealed class BrowserLivePages(string Name){
     private const string Folder="/aige-live";
     private const int LogLimit=64*1024;
     /// <summary>ゲームより先に動かし、読み直しの合図を待ち、ゲームの誤りを Studio へ送る。</summary>
@@ -110,7 +110,7 @@ internal sealed class BrowserLivePages(string Name) {
                     await Send(Context,"text/html; charset=utf-8",Encoding.UTF8.GetBytes(Page.Insert(At<0?Page.Length:At,Script.Replace("{VERSION}",Volatile.Read(ref this.Version).ToString(System.Globalization.CultureInfo.InvariantCulture),StringComparison.Ordinal))));
                     return;
             }
-            if(Volatile.Read(ref this.Assembly) is not { } Code){await Next(Context);return;}
+            if(Volatile.Read(ref this.Assembly) is not {} Code){await Next(Context);return;}
             if(PathName==$"/_framework/{Name}.dll"){await Send(Context,"application/octet-stream",Code);}
             else if(PathName=="/_framework/dotnet.js"){
                 // 読み込む側は、dll の中身をこの一覧の印と比べる。

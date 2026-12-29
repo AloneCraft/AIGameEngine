@@ -19,7 +19,7 @@ namespace AIGameEngine.SceneAnalysis;
 /// <c>src/CodeAnalysis/AnalyzerReleases.Unshipped.md</c>で一元管理する。
 /// </para>
 /// </summary>
-internal static class SceneDslDiagnostics {
+internal static class SceneDslDiagnostics{
     private const string Category="AIGameEngine.Entities.CodeGen";
 
     internal static readonly DiagnosticDescriptor SceneMustBeNonGenericPartialClass=new(

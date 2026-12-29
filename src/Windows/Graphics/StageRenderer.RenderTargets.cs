@@ -42,7 +42,7 @@ using static TerraFX.Interop.Windows.Windows;
 
 namespace AIGameEngine.Graphics.D3D12;
 
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     private void CreateSwapChain(HWND Hwnd,int Width,int Height){
         DXGI_SWAP_CHAIN_DESC1 Desc=new(){
             BufferCount=FrameCount,
@@ -84,18 +84,18 @@ public sealed unsafe partial class StageRenderer {
             "ID3D12Device::CreateDescriptorHeap","creating the RTV descriptor heap");
 
         this.RtvHeap=Heap;
-        this.RtvDescriptorSize= this.Device.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+        this.RtvDescriptorSize=this.Device.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
     }
 
     private void CreateRenderTargetViews(){
-        D3D12_CPU_DESCRIPTOR_HANDLE RtvBase= this.RtvHeap->GetCPUDescriptorHandleForHeapStart();
+        D3D12_CPU_DESCRIPTOR_HANDLE RtvBase=this.RtvHeap->GetCPUDescriptorHandleForHeapStart();
 
         for(uint I=0;I<FrameCount;I++){
             ID3D12Resource*BackBuffer;
             D3D12Diagnostics.EnsureSuccess(this.SwapChain->GetBuffer(I,__uuidof<ID3D12Resource>(),(void**)&BackBuffer),
-                "IDXGISwapChain3::GetBuffer","retrieving a back buffer", $"buffer[{I}]");
+                "IDXGISwapChain3::GetBuffer","retrieving a back buffer",$"buffer[{I}]");
 
-            D3D12_CPU_DESCRIPTOR_HANDLE RtvHandle=new(RtvBase,(int)I, this.RtvDescriptorSize);
+            D3D12_CPU_DESCRIPTOR_HANDLE RtvHandle=new(RtvBase,(int)I,this.RtvDescriptorSize);
             this.Device!.Device->CreateRenderTargetView(BackBuffer,pDesc:null,RtvHandle);
 
             this.BackBuffers[I]=BackBuffer;
@@ -113,7 +113,7 @@ public sealed unsafe partial class StageRenderer {
             "ID3D12Device::CreateDescriptorHeap","creating the DSV descriptor heap");
 
         this.DsvHeap=Heap;
-        this.DsvDescriptorSize= this.Device.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+        this.DsvDescriptorSize=this.Device.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
     }
 
     private void CreateDepthBuffer(int Width,int Height){
@@ -132,7 +132,7 @@ public sealed unsafe partial class StageRenderer {
             Format=DepthBufferFormat,
             ViewDimension=D3D12_DSV_DIMENSION.D3D12_DSV_DIMENSION_TEXTURE2D,
         };
-        this.Device.Device->CreateDepthStencilView(DepthBuffer,&DsvDesc, this.DsvHeap->GetCPUDescriptorHandleForHeapStart());
+        this.Device.Device->CreateDepthStencilView(DepthBuffer,&DsvDesc,this.DsvHeap->GetCPUDescriptorHandleForHeapStart());
 
         this.DepthBuffer=DepthBuffer;
     }
@@ -141,7 +141,7 @@ public sealed unsafe partial class StageRenderer {
         var Desc=D3D12_RESOURCE_DESC.Tex2D(DXGI_FORMAT_R32_FLOAT,(uint)Width,(uint)Height,mipLevels:1);
         Desc.Flags|=D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
         D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_DEFAULT);
-        D3D12_CLEAR_VALUE Clear=new(){ Format=DXGI_FORMAT_R32_FLOAT };
+        D3D12_CLEAR_VALUE Clear=new(){Format=DXGI_FORMAT_R32_FLOAT};
         ID3D12Resource*Resource;
         D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateCommittedResource(&Heap,D3D12_HEAP_FLAG_NONE,&Desc,D3D12_RESOURCE_STATE_RENDER_TARGET,&Clear,__uuidof<ID3D12Resource>(),(void**)&Resource),
             "CreateCommittedResource","creating the physical scene distance target");
@@ -159,12 +159,12 @@ public sealed unsafe partial class StageRenderer {
         D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateCommittedResource(&HeapProps,D3D12_HEAP_FLAG_NONE,&ResourceDesc,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,&ClearValue,__uuidof<ID3D12Resource>(),(void**)&Resource),
             nameof(this.CreateHdrColorBuffer),nameof(this.CreateHdrColorBuffer));
 
-        D3D12_CPU_DESCRIPTOR_HANDLE RtvHandle=new(this.RtvHeap->GetCPUDescriptorHandleForHeapStart(),FrameCount, this.RtvDescriptorSize);
+        D3D12_CPU_DESCRIPTOR_HANDLE RtvHandle=new(this.RtvHeap->GetCPUDescriptorHandleForHeapStart(),FrameCount,this.RtvDescriptorSize);
         this.Device.Device->CreateRenderTargetView(Resource,pDesc:null,RtvHandle);
         this.HdrColorBuffer=Resource;
 
         if(this.HdrSrvHeap==null){
-            D3D12_DESCRIPTOR_HEAP_DESC SrvHeapDesc=new(){ Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=1,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE };
+            D3D12_DESCRIPTOR_HEAP_DESC SrvHeapDesc=new(){Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=1,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE};
             ID3D12DescriptorHeap*SrvHeap;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateDescriptorHeap(&SrvHeapDesc,__uuidof<ID3D12DescriptorHeap>(),(void**)&SrvHeap),
                 nameof(this.CreateHdrColorBuffer),nameof(this.CreateHdrColorBuffer));
@@ -177,7 +177,7 @@ public sealed unsafe partial class StageRenderer {
             Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
         };
         SrvDesc.Texture2D.MipLevels=1;
-        this.Device.Device->CreateShaderResourceView(Resource,&SrvDesc, this.HdrSrvHeap->GetCPUDescriptorHandleForHeapStart());
+        this.Device.Device->CreateShaderResourceView(Resource,&SrvDesc,this.HdrSrvHeap->GetCPUDescriptorHandleForHeapStart());
     }
 
     private void CreateShadowAtlas(){
@@ -190,15 +190,14 @@ public sealed unsafe partial class StageRenderer {
         D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateCommittedResource(&HeapProps,D3D12_HEAP_FLAG_NONE,&ResourceDesc,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,&ClearValue,__uuidof<ID3D12Resource>(),(void**)&Resource),
             nameof(this.CreateShadowAtlas),nameof(this.CreateShadowAtlas));
 
-        D3D12_DEPTH_STENCIL_VIEW_DESC DsvDesc=new(){ Format=ShadowAtlasDsvFormat,ViewDimension=D3D12_DSV_DIMENSION.D3D12_DSV_DIMENSION_TEXTURE2D };
-        D3D12_CPU_DESCRIPTOR_HANDLE ShadowDsv=new(this.DsvHeap->GetCPUDescriptorHandleForHeapStart(),1, this.DsvDescriptorSize);
+        D3D12_DEPTH_STENCIL_VIEW_DESC DsvDesc=new(){Format=ShadowAtlasDsvFormat,ViewDimension=D3D12_DSV_DIMENSION.D3D12_DSV_DIMENSION_TEXTURE2D};
+        D3D12_CPU_DESCRIPTOR_HANDLE ShadowDsv=new(this.DsvHeap->GetCPUDescriptorHandleForHeapStart(),1,this.DsvDescriptorSize);
         this.Device.Device->CreateDepthStencilView(Resource,&DsvDesc,ShadowDsv);
         this.ShadowAtlas=Resource;
     }
 
-
     private void UpdateViewportAndScissor(int Width,int Height){
-        this.Viewport=new D3D12_VIEWPORT {
+        this.Viewport=new D3D12_VIEWPORT{
                                              TopLeftX=0,
                                              TopLeftY=0,
                                              Width=Width,
@@ -207,7 +206,7 @@ public sealed unsafe partial class StageRenderer {
                                              MaxDepth=1.0f,
                                          };
 
-        this.ScissorRect=new RECT { left=0,top=0,right=Width,bottom=Height };
+        this.ScissorRect=new RECT{left=0,top=0,right=Width,bottom=Height};
         this.Width=Width;
         this.Height=Height;
     }
@@ -217,8 +216,8 @@ public sealed unsafe partial class StageRenderer {
     private PixelLookSettings PixelLookSettings;
     public void SetPixelLook(PixelLookSettings Settings){
         this.ThrowIfDisposed();
-        if(!Settings.IsEnabled){ Settings=default; }
-        if(this.PixelLookSettings==Settings){ return; }
+        if(!Settings.IsEnabled){Settings=default;}
+        if(this.PixelLookSettings==Settings){return;}
         this.PixelLookSettings=Settings;
         this.ApplyTargetSizes(this.OutputWidth,this.OutputHeight);
     }
@@ -228,9 +227,9 @@ public sealed unsafe partial class StageRenderer {
         :new(1,0,0,this.OutputWidth,this.OutputHeight);
     private void SetOutputViewport(){
         var Layout=this.OutputLayout;
-        var Area=new D3D12_VIEWPORT { TopLeftX=Layout.X,TopLeftY=Layout.Y,Width=Layout.Width,Height=Layout.Height,MaxDepth=1f };
-        var Clip=new RECT { left=Math.Max(0,Layout.X),top=Math.Max(0,Layout.Y),
-            right=Math.Min(this.OutputWidth,Layout.X+Layout.Width),bottom=Math.Min(this.OutputHeight,Layout.Y+Layout.Height) };
+        var Area=new D3D12_VIEWPORT{TopLeftX=Layout.X,TopLeftY=Layout.Y,Width=Layout.Width,Height=Layout.Height,MaxDepth=1f};
+        var Clip=new RECT{left=Math.Max(0,Layout.X),top=Math.Max(0,Layout.Y),
+            right=Math.Min(this.OutputWidth,Layout.X+Layout.Width),bottom=Math.Min(this.OutputHeight,Layout.Y+Layout.Height)};
         this.CommandList->RSSetViewports(1,&Area);
         this.CommandList->RSSetScissorRects(1,&Clip);
     }
@@ -269,7 +268,7 @@ public sealed unsafe partial class StageRenderer {
 
         // ADR-0003 §8を参照。ResizeBuffersによりスワップチェーンの
         // バックバッファインデックスの巡回がリセットされる。何もしないとスロットごとのフェンス値とずれる。
-        var SyncedFenceValue= this.FenceValues[this.FrameIndex];
+        var SyncedFenceValue=this.FenceValues[this.FrameIndex];
         for(var I=0;I<FrameCount;I++){
             this.FenceValues[I]=SyncedFenceValue;
         }
@@ -277,7 +276,7 @@ public sealed unsafe partial class StageRenderer {
         if(OutputChanged){
             for(var I=0;I<FrameCount;I++){
                 if(this.BackBuffers[I]!=null){
-                    _= this.BackBuffers[I]->Release();
+                    _=this.BackBuffers[I]->Release();
                     this.BackBuffers[I]=null;
                 }
             }
@@ -287,7 +286,7 @@ public sealed unsafe partial class StageRenderer {
         this.ReleaseForwardPlusTileBuffer();
 
         if(this.DepthBuffer!=null){
-            _= this.DepthBuffer->Release();
+            _=this.DepthBuffer->Release();
             this.DepthBuffer=null;
         }
 
@@ -296,7 +295,7 @@ public sealed unsafe partial class StageRenderer {
             this.SceneDistanceBuffer=null;
         }
         if(this.HdrColorBuffer!=null){
-            _= this.HdrColorBuffer->Release();
+            _=this.HdrColorBuffer->Release();
             this.HdrColorBuffer=null;
         }
 
@@ -320,12 +319,11 @@ public sealed unsafe partial class StageRenderer {
             this.Lumen.ReleaseScreen();
             this.WriteEnvironmentDescriptors();
         }
-        if(this.AmbientOcclusion is { Generation:>0 }){
+        if(this.AmbientOcclusion is {Generation:>0}){
             this.AmbientOcclusion.EnsureSize(Width,Height,this.SceneDistanceBuffer);
         }
-        if(OutputChanged){ this.FrameIndex= this.SwapChain->GetCurrentBackBufferIndex(); }
+        if(OutputChanged){this.FrameIndex=this.SwapChain->GetCurrentBackBufferIndex();}
         this.UpdateViewportAndScissor(Width,Height);
         this.RebuildEffectiveCameraPreviews();
     }
-
 }

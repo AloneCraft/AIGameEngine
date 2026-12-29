@@ -7,7 +7,7 @@ namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// Compute PSO 生成とシェーダーアーティファクトからのエントリ読み込みを一本化する共通ヘルパー。
 /// </summary>
-internal static unsafe class D3D12ComputePipelineHelper {
+internal static unsafe class D3D12ComputePipelineHelper{
     public static ID3D12PipelineState*Create(
         ID3D12Device*Device,
         ID3D12RootSignature*RootSignature,
@@ -16,7 +16,7 @@ internal static unsafe class D3D12ComputePipelineHelper {
         fixed(byte*Code=Dxil){
             D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
                 pRootSignature=RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Dxil.Length },
+                CS=new D3D12_SHADER_BYTECODE{pShaderBytecode=Code,BytecodeLength=(nuint)Dxil.Length},
             };
             ID3D12PipelineState*Pipeline;
             D3D12Diagnostics.EnsureSuccess(

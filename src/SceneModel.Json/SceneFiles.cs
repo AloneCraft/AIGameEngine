@@ -10,7 +10,7 @@ namespace AIGameEngine.SceneAnalysis.Json;
 /// appsettings.json、アセットなど）は Scene として扱わない。プラグイン内の <c>Scenes</c> フォルダーも対象（ADR-0079）。プロジェクトプラグインでは、この規則だ
 /// けで <c>Plugins\&lt;Name&gt;\Scenes</c> を対象にする。エンジンまたはパッケージのプラグインでは、ビルドから渡されるプラグインルートを通じて対象にする。
 /// </summary>
-internal static class SceneFiles {
+internal static class SceneFiles{
     internal const string FolderName="Scenes";
     internal const string Extension=".json";
     internal const string PluginsFolderName="Plugins";
@@ -22,17 +22,17 @@ internal static class SceneFiles {
         string File=Normalize(FilePath);
         if(!string.IsNullOrEmpty(ProjectDirectory)){
             string Project=Normalize(ProjectDirectory!).TrimEnd('/')+"/";
-            if(IsUnder(File,Project+FolderName+"/")){ return true; }
+            if(IsUnder(File,Project+FolderName+"/")){return true;}
             // Plugins/<Name>/Scenes/...：Plugins と Scenes の間にはフォルダーが1つだけある。
             string Plugins=Project+PluginsFolderName+"/";
             if(File.StartsWith(Plugins,StringComparison.OrdinalIgnoreCase)){
                 var NameEnd=File.IndexOf('/',Plugins.Length);
-                if(NameEnd>Plugins.Length&&IsUnder(File,File.Substring(0,NameEnd+1)+FolderName+"/")){ return true; }
+                if(NameEnd>Plugins.Length&&IsUnder(File,File.Substring(0,NameEnd+1)+FolderName+"/")){return true;}
             }
         }
         if(PluginRoots is not null){
             foreach(var Root in PluginRoots){
-                if(IsUnder(File,Normalize(Root.Directory).TrimEnd('/')+"/"+FolderName+"/")){ return true; }
+                if(IsUnder(File,Normalize(Root.Directory).TrimEnd('/')+"/"+FolderName+"/")){return true;}
             }
         }
         return false;
@@ -49,7 +49,7 @@ internal static class SceneFiles {
 /// コメントとして <c>#</c> または <c>;</c> 以降を切り捨てるため、<c>C:\C#\</c> の下にあるゲームでは ProjectDir が欠落し、Scene と Assets
 /// カタログなしでビルドされていた。ビルドでは <c>#</c> を <c>?h</c>、<c>;</c> を <c>?s</c> として書き出す（Windows パスに <c>?</c> は使えない）。
 /// </summary>
-internal static class GeneratorPath {
+internal static class GeneratorPath{
     internal static string Encode(string Path)=>Path.Replace("#","?h").Replace(";","?s");
     internal static string Decode(string Value)=>Value.Replace("?s",";").Replace("?h","#");
 }
@@ -59,17 +59,17 @@ internal static class GeneratorPath {
 ///  の組を <c>|</c> で区切る。<c>;</c> は使わない。.editorconfig 経由でジェネレーターに届くプロパティは、読み込み側が <c>;</c> または <c>#</c> 以降を
 /// コメントとして削除するため（最初のプラグインパッケージ検査では空の値になった）。
 /// </summary>
-internal readonly struct PluginRoot(string Name,string Directory) {
+internal readonly struct PluginRoot(string Name,string Directory){
     internal const char Separator='|';
     internal readonly string Name=Name;
     internal readonly string Directory=Directory;
 
     internal static IReadOnlyList<PluginRoot>Parse(string?Value){
         List<PluginRoot>Roots=[];
-        if(string.IsNullOrEmpty(Value)){ return Roots; }
+        if(string.IsNullOrEmpty(Value)){return Roots;}
         foreach(var Entry in Value!.Split(Separator)){
             var Separator=Entry.IndexOf('=');
-            if(Separator<=0||Separator==Entry.Length-1){ continue; }
+            if(Separator<=0||Separator==Entry.Length-1){continue;}
             Roots.Add(new PluginRoot(Entry.Substring(0,Separator).Trim(),GeneratorPath.Decode(Entry.Substring(Separator+1).Trim())));
         }
         return Roots;

@@ -6,7 +6,7 @@ using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
 namespace CharacterGravityProbe;
 /// <summary>箱で作った段を、三角形で作った同じ形の段と同じように、設定の高さ（45 cm）まで登れるかを、平らな重力で確かめる。</summary>
-internal static class Steps {
+internal static class Steps{
     private static readonly LogicalScalar Standing=LogicalScalar.FromRatio(9,10);
     private static readonly LogicalScalar Centimetre=LogicalScalar.FromRatio(1,100);
 

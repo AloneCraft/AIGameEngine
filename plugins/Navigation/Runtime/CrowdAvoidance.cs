@@ -8,7 +8,7 @@ namespace AIGameEngine.Navigation;
 /// 近くの者の速さから、ぶつかるまでの時間を見積もり、行きたい向きにいちばん近くて安全な向きへ歩く。相手も半分よけるとみなす。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,32)]
-public struct CrowdAvoidance() {
+public struct CrowdAvoidance(){
     /// <summary>体の半径（m）。少し大きくすると、間を空けて歩く。</summary>
     public LogicalScalar Radius=LogicalScalar.FromRatio(45,100);
     /// <summary>何秒先までのぶつかりを気にするか。</summary>
@@ -16,14 +16,14 @@ public struct CrowdAvoidance() {
     /// <summary>大きいほど、相手がよけてくれるのを待つ（0～1）。</summary>
     public LogicalScalar Priority=LogicalScalar.FromRatio(1,2);
 }
-public struct CrowdAvoidanceRuntime:IRuntimeComponent<CrowdAvoidance> {
+public struct CrowdAvoidanceRuntime:IRuntimeComponent<CrowdAvoidance>{
     /// <summary>このティックで、行きたい向きを変えたか。</summary>
     public bool Steering;
     internal Logical.Vector3 Placed;
 }
 /// <summary>このティックの、歩く者の置き方。実行のたびに同じ結果になるよう、固定小数点演算と Entity の番号順で調べる。</summary>
 [AIGameEngine.Authoring.EngineService]
-public sealed class Crowd {
+public sealed class Crowd{
     private static readonly LogicalScalar CellSize=LogicalScalar.FromInt64(4);
     private static readonly LogicalScalar CellSizeDouble=LogicalScalar.FromInt64(8);
     private static readonly LogicalScalar MinSpeed=LogicalScalar.FromRatio(1,1_000_000);
@@ -43,7 +43,7 @@ public sealed class Crowd {
     private static (LogicalScalar,LogicalScalar)[]MakeTurns(){
         var StepCos=LogicalScalar.FromRatio(9_659_258,10_000_000);
         var StepSin=LogicalScalar.FromRatio(2_588_190,10_000_000);
-        var Result=new (LogicalScalar Cos,LogicalScalar Sin)[Directions/2+1];
+        var Result=new(LogicalScalar Cos,LogicalScalar Sin)[Directions/2+1];
         Result[0]=(LogicalScalar.One,LogicalScalar.Zero);
         for(var Index=1;Index<Result.Length;Index++){
             var (Cos,Sin)=Result[Index-1];
@@ -107,14 +107,14 @@ public sealed class Crowd {
     /// <summary>行きたい速さ（<paramref name="WishR"/>、<paramref name="WishF"/>）に近い、安全な速さ。</summary>
     internal bool TryAvoid(Entity Entity,LogicalScalar WishR,LogicalScalar WishF,LogicalScalar Horizon,out LogicalScalar R,out LogicalScalar F){
         R=WishR;F=WishF;
-        if(!this.WalkerIndexByEntity.TryGetValue(Entity,out var SelfIndex)){ return false; }
+        if(!this.WalkerIndexByEntity.TryGetValue(Entity,out var SelfIndex)){return false;}
         var Self=this.Walkers[SelfIndex];
-        if(!LogicalScalar.TrySquareRoot(WishR*WishR+WishF*WishF,out var Speed)||Speed<MinSpeed){ return false; }
+        if(!LogicalScalar.TrySquareRoot(WishR*WishR+WishF*WishF,out var Speed)||Speed<MinSpeed){return false;}
         this.NearScratch.Clear();
         var Span=Horizon*Speed*Two;
-        if(Span>CellSizeDouble){ Span=CellSizeDouble; }
+        if(Span>CellSizeDouble){Span=CellSizeDouble;}
         var ReachCells=FloorCell(Span)+1;
-        if(ReachCells<1){ ReachCells=1; }
+        if(ReachCells<1){ReachCells=1;}
         var (CellR,CellF)=KeyOf(Self.R,Self.F);
         for(var Dr=-ReachCells;Dr<=ReachCells;Dr++){
             for(var Df=-ReachCells;Df<=ReachCells;Df++){
@@ -128,15 +128,15 @@ public sealed class Crowd {
                 }
             }
         }
-        if(this.NearScratch.Count==0){ return false; }
+        if(this.NearScratch.Count==0){return false;}
         var Best=this.Danger(Self,this.NearScratch,WishR,WishF,Horizon);
-        if(Best<=LogicalScalar.Zero){ return false; }
+        if(Best<=LogicalScalar.Zero){return false;}
         for(var Scale=2;Scale>=0;Scale--){
             var Pace=Speed*LogicalScalar.FromRatio(Scale,2);
             for(var Index=0;Index<Directions;Index++){
                 // 正面から左右へ交互に広げる。同じ点数なら、先に調べた右側（みんなが同じ側へよける）になる。
                 var (Cos,Sin)=Turns[(Index+1)/2];
-                if((Index&1)==0){ Sin=-Sin; }
+                if((Index&1)==0){Sin=-Sin;}
                 var TryR=(WishR*Cos+WishF*Sin)/Speed*Pace;
                 var TryF=(WishF*Cos-WishR*Sin)/Speed*Pace;
                 var DrWish=TryR-WishR;
@@ -153,8 +153,8 @@ public sealed class Crowd {
                     Change=ChangeLength/Speed;
                 }
                 var Cost=this.Danger(Self,this.NearScratch,TryR,TryF,Horizon)+Away+Change*ChangeWeight;
-                if(Cost<Best-CostTieMargin){ Best=Cost;R=TryR;F=TryF; }
-                if(Scale==0){ break; }
+                if(Cost<Best-CostTieMargin){Best=Cost;R=TryR;F=TryF;}
+                if(Scale==0){break;}
             }
         }
         return true;
@@ -162,8 +162,8 @@ public sealed class Crowd {
     private LogicalScalar Danger(in Walker Self,List<int>Near,LogicalScalar SpeedR,LogicalScalar SpeedF,LogicalScalar Horizon){
         var Total=LogicalScalar.Zero;
         var Share=LogicalScalar.One-Self.Priority*Half;
-        if(Share<MinShare){ Share=MinShare; }
-        else if(Share>LogicalScalar.One){ Share=LogicalScalar.One; }
+        if(Share<MinShare){Share=MinShare;}
+        else if(Share>LogicalScalar.One){Share=LogicalScalar.One;}
         for(var I=0;I<Near.Count;I++){
             var Other=this.Walkers[Near[I]];
             var OffR=Other.R-Self.R;var OffF=Other.F-Self.F;
@@ -175,17 +175,17 @@ public sealed class Crowd {
             var Closing=OffR*RelativeR+OffF*RelativeF;
             if(Distance<=LogicalScalar.Zero){
                 // もう重なっている。離れる向きほど良い。
-                if(Closing>LogicalScalar.Zero){ Total+=OverlapBase+Closing; }
+                if(Closing>LogicalScalar.Zero){Total+=OverlapBase+Closing;}
                 continue;
             }
             var Square=RelativeR*RelativeR+RelativeF*RelativeF;
             var Root=Closing*Closing-Square*Distance;
-            if(Closing<=LogicalScalar.Zero||Root<=LogicalScalar.Zero||Square<MinSquare){ continue; }
-            if(!LogicalScalar.TrySquareRoot(Root,out var RootLength)){ continue; }
+            if(Closing<=LogicalScalar.Zero||Root<=LogicalScalar.Zero||Square<MinSquare){continue;}
+            if(!LogicalScalar.TrySquareRoot(Root,out var RootLength)){continue;}
             var Time=(Closing-RootLength)/Square;
             if(Time<Horizon){
                 var ClampedTime=Time;
-                if(ClampedTime<MinTime){ ClampedTime=MinTime; }
+                if(ClampedTime<MinTime){ClampedTime=MinTime;}
                 Total+=DangerScale*(Horizon/ClampedTime-LogicalScalar.One)/Horizon;
             }
         }
@@ -195,7 +195,7 @@ public sealed class Crowd {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(NavigationSteering))]
 [RunsBefore(typeof(CharacterMotionUpdate))]
-public struct CrowdCollect:ISystem {
+public struct CrowdCollect:ISystem{
     public void Update(Entity Entity,in Transform Transform,in CharacterMotionState Motion,in CrowdAvoidance Settings,Crowd Crowd,in State State)=>
         Crowd.Add(State.FixedTick,Entity,in Transform,Motion.Velocity,in Settings);
 }
@@ -203,12 +203,12 @@ public struct CrowdCollect:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(CrowdCollect))]
 [RunsBefore(typeof(CharacterMotionUpdate))]
-public struct CrowdSteering:ISystem {
+public struct CrowdSteering:ISystem{
     public void Update(Entity Entity,in Transform Transform,in CharacterMotion Motion,in CrowdAvoidance Settings,ref CrowdAvoidanceRuntime Runtime,ref MoveIntent Intent,Crowd Crowd){
         // 道探しの無い者では、前のティックに自分で置いた経由点が残っている。
-        if(Runtime.Steering&&Intent.HasWaypoint&&Intent.Waypoint==Runtime.Placed){ Intent.HasWaypoint=false; }
+        if(Runtime.Steering&&Intent.HasWaypoint&&Intent.Waypoint==Runtime.Placed){Intent.HasWaypoint=false;}
         Runtime.Steering=false;
-        if(!Intent.HasDestination){ return; }
+        if(!Intent.HasDestination){return;}
         Logical.Vector3 Target;
         if(Intent.HasWaypoint){
             Target=Intent.Waypoint;
@@ -216,9 +216,9 @@ public struct CrowdSteering:ISystem {
             Target=Intent.Destination;
         }
         var Off=new Logical.Vector3(Target.R-Transform.Position.R,LogicalScalar.Zero,Target.F-Transform.Position.F);
-        if(!LogicalScalar.TrySquareRoot(Off.LengthSquared,out var Distance)||Distance<LogicalScalar.FromRatio(3,10)){ return; }
+        if(!LogicalScalar.TrySquareRoot(Off.LengthSquared,out var Distance)||Distance<LogicalScalar.FromRatio(3,10)){return;}
         var Wish=Off/Distance*Motion.WalkSpeed;
-        if(!Crowd.TryAvoid(Entity,Wish.R,Wish.F,Settings.Horizon,out var R,out var F)){ return; }
+        if(!Crowd.TryAvoid(Entity,Wish.R,Wish.F,Settings.Horizon,out var R,out var F)){return;}
         Runtime.Steering=true;
         var Step=new Logical.Vector3(R,LogicalScalar.Zero,F);
         Intent.HasWaypoint=true;

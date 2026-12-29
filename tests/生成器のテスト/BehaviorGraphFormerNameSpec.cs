@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>ノードの前の名前（<c>FormerName</c>）を、保存した名前から 1 つのノードに決まる書き方だけに限るか。</summary>
-public sealed class BehaviorGraphFormerNameSpec {
+public sealed class BehaviorGraphFormerNameSpec{
     [Theory,Trait("Category","Unit")]
     [InlineData("1 つ","public static BehaviorNode Root=>Sequence(A,B);[FormerName(\"Wait1\")]static BehaviorNode A=>Wait(1);static BehaviorNode B=>Wait(1);")]
     [InlineData("2 つと、予約語","public static BehaviorNode Root=>Sequence(A,B);[FormerName(\"Wait1\")][FormerName(\"Wait2\")]static BehaviorNode A=>Wait(1);[FormerName(\"while\")]static BehaviorNode B=>Wait(1);")]
@@ -51,7 +51,7 @@ public sealed class BehaviorGraphFormerNameSpec {
         Assert.All(Result.Results,static Generator=>Assert.Null(Generator.Exception));
         var Complete=Compilation.AddSyntaxTrees(Result.GeneratedTrees);
         Assert.Empty(Errors(Compilation.SyntaxTrees[0]));
-        foreach(var Tree in Result.GeneratedTrees.Where(static Tree=>Path.GetFileName(Tree.FilePath).StartsWith("BehaviorGraph.",StringComparison.Ordinal))){ Assert.Empty(Errors(Tree)); }
+        foreach(var Tree in Result.GeneratedTrees.Where(static Tree=>Path.GetFileName(Tree.FilePath).StartsWith("BehaviorGraph.",StringComparison.Ordinal))){Assert.Empty(Errors(Tree));}
         return [..Result.Diagnostics.Where(static Diagnostic=>Diagnostic.Severity>=DiagnosticSeverity.Warning).OrderBy(static Diagnostic=>Diagnostic.Location.SourceSpan.Start)];
         IEnumerable<Diagnostic>Errors(SyntaxTree Tree)=>Complete.GetSemanticModel(Tree).GetDiagnostics().Where(static Diagnostic=>Diagnostic.Severity==DiagnosticSeverity.Error);
     }

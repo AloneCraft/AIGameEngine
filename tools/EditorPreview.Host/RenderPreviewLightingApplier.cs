@@ -9,7 +9,7 @@ namespace AIGameEngine.EditorPreview.Host;
 /// ホストにレンダラー独自の概念は持たせず、変換だけを行う。背景・アンビエント・環境は <see cref="RenderPreviewLighting.EnvironmentRevision"/> が変わったとき
 /// （<paramref name="ApplyEnvironment"/>）だけ適用し、ライトは加算式（1 フレームで消費される）なので毎フレーム適用する。
 /// </summary>
-internal static class RenderPreviewLightingApplier {
+internal static class RenderPreviewLightingApplier{
     internal static void Apply(RenderServer Server,RenderPreviewLighting Lighting,bool ApplyEnvironment){
         if(ApplyEnvironment){
             Server.SetAmbientLight(ToVector(Lighting.Ambient));
@@ -18,15 +18,15 @@ internal static class RenderPreviewLightingApplier {
         ApplyLights(Server,Lighting);
     }
     internal static EnvironmentLightingSettings Environment(RenderPreviewLighting Lighting){
-        var Settings=EnvironmentLightingSettings.Legacy with { Background=Lighting.Background is{ }Color?new PixelColor(ToByte(Color[0]),ToByte(Color[1]),ToByte(Color[2]),255):null };
-        if(Lighting.Environment is not{ }Source){ return Settings; }
+        var Settings=EnvironmentLightingSettings.Legacy with{Background=Lighting.Background is{}Color?new PixelColor(ToByte(Color[0]),ToByte(Color[1]),ToByte(Color[2]),255):null};
+        if(Lighting.Environment is not{}Source){return Settings;}
         if(Source.Atmosphere){
-            Settings=Settings with { Atmosphere=SkyAtmosphereSettings.Earth,SkyLight=new SkyLightSettings(Source.SkyLightIntensity,Vector3.Zero) };
+            Settings=Settings with{Atmosphere=SkyAtmosphereSettings.Earth,SkyLight=new SkyLightSettings(Source.SkyLightIntensity,Vector3.Zero)};
         }
         if(Source.PhysicalExposure){
-            Settings=Settings with { Exposure=new ExposureSettings(ExposureMode.PhysicalCamera,Source.ExposureEv100,Source.ExposureCompensation) };
+            Settings=Settings with{Exposure=new ExposureSettings(ExposureMode.PhysicalCamera,Source.ExposureEv100,Source.ExposureCompensation)};
         }
-        Settings=Settings with {
+        Settings=Settings with{
             ToneMapper=Source.FilmicToneMapper?ToneMapper.UnrealFilmicSrgb:ToneMapper.LegacyAces,
             BloomIntensity=Source.BloomIntensity,
             AmbientOcclusion=Source.AmbientOcclusion?new AmbientOcclusionSettings(0.5f,0.5f):null,
@@ -41,7 +41,7 @@ internal static class RenderPreviewLightingApplier {
         for(var Index=0;Index<Lighting.Directionals.Length;Index++){
             var Source=Lighting.Directionals[Index];
             var Submission=new DirectionalLightSubmission(Vector3.Normalize(ToVector(Source.Forward)),Color(Source.Color),new Illuminance(Source.IlluminanceLux),Shadow(Source.CastsShadows,Source.ShadowPriority,Source.ShadowBiasMeters));
-            if(Index==0){ Server.SetDirectionalLight(Submission); } else { Server.AddDirectionalLight(Submission); }
+            if(Index==0){Server.SetDirectionalLight(Submission);}else{Server.AddDirectionalLight(Submission);}
         }
         foreach(var Source in Lighting.Points){
             Server.AddPointLight(new PointLightSubmission(ToVector(Source.Position),Color(Source.Color),new LuminousFlux(Source.FluxLumens),new LightRange(Source.RangeMeters),Shadow(Source.CastsShadows,Source.ShadowPriority,Source.ShadowBiasMeters)));

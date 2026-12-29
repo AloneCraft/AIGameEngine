@@ -8,7 +8,7 @@ using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
 namespace CharacterGravityProbe;
 /// <summary>半径 20 m の球の上を歩き、跳び、指した地点へ向かう。球の形と数式から決まる答えと比べる。</summary>
-internal static class Planet {
+internal static class Planet{
     [ExternalNumericAdapter]
     private static double Radius=>20;
     [ExternalNumericAdapter]

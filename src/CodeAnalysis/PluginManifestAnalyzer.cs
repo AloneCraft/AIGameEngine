@@ -11,7 +11,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// 追加ファイルとして渡すため、その中に含まれない依存プラグインは有効ではない。エンジンのバージョンにはビルドの<c>CgeEngineVersion</c>を使う。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class PluginManifestAnalyzer:DiagnosticAnalyzer {
+public sealed class PluginManifestAnalyzer:DiagnosticAnalyzer{
     private const string Category="AIGameEngine.Plugins";
     internal const string EngineVersionProperty="build_property.CgeEngineVersion";
 
@@ -78,7 +78,7 @@ public sealed class PluginManifestAnalyzer:DiagnosticAnalyzer {
             ConcurrentBag<(PluginManifest Manifest,string Path,SourceText Text)>Manifests=[];
             CompilationStart.RegisterAdditionalFileAction(FileContext=>{
                 var File=FileContext.AdditionalFile;
-                if(!File.Path.EndsWith(PluginManifest.Extension,StringComparison.OrdinalIgnoreCase)||File.GetText(FileContext.CancellationToken) is not { }Text){
+                if(!File.Path.EndsWith(PluginManifest.Extension,StringComparison.OrdinalIgnoreCase)||File.GetText(FileContext.CancellationToken) is not {}Text){
                     return;
                 }
                 var Manifest=PluginManifest.Parse(Text.ToString(),out var Problem,out var Start,out var End);
@@ -86,10 +86,10 @@ public sealed class PluginManifestAnalyzer:DiagnosticAnalyzer {
                     FileContext.ReportDiagnostic(Diagnostic.Create(InvalidManifest,SceneJsonDslAnalyzer.Locate(File.Path,Text,Start,End),Problem));
                     return;
                 }
-                if(Manifest.EngineVersion is { }Range&&PluginVersionRange.TryParse(Range,out var Constraints)){
+                if(Manifest.EngineVersion is {}Range&&PluginVersionRange.TryParse(Range,out var Constraints)){
                     var RangeLocation=SceneJsonDslAnalyzer.Locate(File.Path,Text,Manifest.EngineVersionStart,Manifest.EngineVersionEnd);
-                    if(EngineVersion is { }Engine){
-                        if(!Constraints.Contains(Engine)){ FileContext.ReportDiagnostic(Diagnostic.Create(EngineVersionMismatch,RangeLocation,Manifest.Name,Range,Engine.ToString())); }
+                    if(EngineVersion is {}Engine){
+                        if(!Constraints.Contains(Engine)){FileContext.ReportDiagnostic(Diagnostic.Create(EngineVersionMismatch,RangeLocation,Manifest.Name,Range,Engine.ToString()));}
                     }else if(!string.IsNullOrEmpty(EngineVersionText)){
                         // 版が読めないときに範囲の検査を黙って飛ばさない。
                         FileContext.ReportDiagnostic(Diagnostic.Create(EngineVersionUnreadable,RangeLocation,Manifest.Name,Range,EngineVersionText));
@@ -115,7 +115,7 @@ public sealed class PluginManifestAnalyzer:DiagnosticAnalyzer {
                         }
                     }
                 }
-                if(FindCycle(ByName) is { }Cycle){
+                if(FindCycle(ByName) is {}Cycle){
                     var Owner=ByName[Cycle[0]];
                     EndContext.ReportDiagnostic(Diagnostic.Create(DependencyCycle,NameLocation(Owner),string.Join(" -> ",Cycle)));
                 }
@@ -131,19 +131,19 @@ public sealed class PluginManifestAnalyzer:DiagnosticAnalyzer {
         Dictionary<string,int>States=new(StringComparer.Ordinal);
         List<string>Path=[];
         foreach(var Name in ByName.Keys.OrderBy(static Name=>Name,StringComparer.Ordinal)){
-            if(Visit(Name) is { }Found){ return Found; }
+            if(Visit(Name) is {}Found){return Found;}
         }
         return null;
 
         List<string>?Visit(string Name){
             if(States.TryGetValue(Name,out var State)){
-                if(State==1){ return [.. Path.Skip(Path.IndexOf(Name)),Name]; }
+                if(State==1){return [.. Path.Skip(Path.IndexOf(Name)),Name];}
                 return null;
             }
             States[Name]=1;
             Path.Add(Name);
             foreach(var Dependency in ByName[Name].Manifest.Dependencies.Where(ByName.ContainsKey).OrderBy(static D=>D,StringComparer.Ordinal)){
-                if(Visit(Dependency) is { }Found){ return Found; }
+                if(Visit(Dependency) is {}Found){return Found;}
             }
             Path.RemoveAt(Path.Count-1);
             States[Name]=2;
