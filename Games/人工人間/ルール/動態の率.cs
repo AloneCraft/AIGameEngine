@@ -55,7 +55,6 @@ internal sealed class 動態の率 {
     /// <summary>［年齢］。全国の、1 年に初めて結婚した女性の数。始めの日の夫婦が、いつ結婚したかを引くのに使う。</summary>
     private readonly double[]初婚=new double[60];
     /// <summary>始めの日の 5 年前の、妻 1 人が 1 年に産む率を、始めの日の妻に掛けた、1 年の出生。</summary>
-    private readonly double 前の率の出生;
     private readonly int 前の年;
     /// <summary>始めの日より前の年の、全国の離婚の件数。夫婦の若い方の年齢の、5 歳ごとの組（番号は、年齢 ÷ 5）。</summary>
     internal readonly double[]離婚の年齢;
@@ -78,14 +77,17 @@ internal sealed class 動態の率 {
     /// <summary>始めの日に学校にいる人の、学校の種類。</summary>
     internal readonly 在学の決まり 在学;
 
-    /// <summary>始めの年より前の 5 年の、市の 1 年の結婚の件数の平均。始めの日には始めの年の 1 年分の件数がまだそろわないので、結婚の水準はこれに合わせる。表がなければ null。</summary>
-    internal double? 直前の結婚の件数{ get; private set; }
+    /// <summary>始めの年より前の 5 年の件数から出した、始めの日の 1 年の件数と、1 人あたりの起きやすさが 1 年に動く大きさ（自然対数）。</summary>
+    internal readonly record struct 傾向(double 件数,double 流れ);
 
-    /// <summary>直前の結婚の件数と同じ 5 年の、市の 1 年の出生の件数の平均。出生の水準はこれに合わせる。</summary>
-    internal double? 直前の出生の件数{ get; private set; }
+    /// <summary>市の結婚の傾向。始めの日には始めの年の 1 年分の件数がまだそろわないので、結婚の水準はこれに合わせる。表がなければ null。</summary>
+    internal 傾向? 結婚の傾向{ get; private set; }
 
-    /// <summary>直前の結婚の件数と同じ 5 年の、市の 1 年の離婚の件数の平均。離婚の水準はこれに合わせる。</summary>
-    internal double? 直前の離婚の件数{ get; private set; }
+    /// <summary>結婚の傾向と同じ 5 年の、市の出生の傾向。</summary>
+    internal 傾向? 出生の傾向{ get; private set; }
+
+    /// <summary>結婚の傾向と同じ 5 年の、市の離婚の傾向。</summary>
+    internal 傾向? 離婚の傾向{ get; private set; }
 
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間、在学の年は就業構造基本調査の年。どれも、始めの日より前に分かっていた表を使う。</summary>
     internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017",string 在学の年="2017"){
@@ -95,6 +97,7 @@ internal sealed class 動態の率 {
         this.全国=[全国の死力(根,0,死亡の年),全国の死力(根,1,死亡の年)];
         this.死力の改善=[改善を読む(根,0,死亡の年),改善を読む(根,1,死亡の年)];
         this.生命表の時=数(死亡の年)+0.5;
+        this.前の年=int.Parse(死亡の年,CultureInfo.InvariantCulture);
         this.純移動を読む(根);
         this.結婚を読む(根,死亡の年);
         this.結婚の流れを読む(根,死亡の年);
@@ -124,10 +127,11 @@ internal sealed class 動態の率 {
         // 始めの日の、女性のうち有配偶の割合。
         var 割合=なめらかにする([..Enumerable.Range(0,7).Select(区=>統計.配偶関係[1][区][(int)配偶.有配偶]/統計.配偶関係[1][区].Sum())]);
         this.有配偶の出生=[..Enumerable.Range(0,産む幅).Select(番=>Math.Min(有配偶の上限,this.出生[番]*(1-有配偶でない割合[番/5])/割合[番]))];
-        this.前の年=int.Parse(死亡の年,CultureInfo.InvariantCulture);
         var 前の女性=File.ReadLines(統計の置き場.市の表(根,$"年齢と配偶関係_{死亡の年}.csv")).Select(static 行=>行.Split(',')).Where(static 行=>行[0]=="2_女").ToArray();
         double[]前の人(string 名)=>[..前の女性.Single(行=>行[1]==名)[3..(3+元.Length)].Select(数)];
-        this.前の率の出生=前の率で生まれる数(元,前の人("0_総数"),前の人("2_有配偶"),[..統計.配偶関係[1].Select(static 組=>組[(int)配偶.有配偶])]);
+        var (前の女性の数,前の妻)=(前の人("0_総数"),前の人("2_有配偶"));
+        double[]今の妻=[..統計.配偶関係[1].Select(static 組=>組[(int)配偶.有配偶])];
+        this.出生の傾向=傾向を読む(根,"年ごとの出生と死亡.csv",1,重み=>前の率で生まれる数(元,前の女性の数,前の妻,[..元.Select((_,区)=>前の妻[区]*(1-重み)+今の妻[区]*重み)]));
     }
 
     /// <summary>妻 1 人あたりの率が、前の国勢調査の頃のままなら生まれる数。前の年に妻が 1 人もいない年齢は、妻 1 人の率が出ないので、女性全員の率のまま数える。</summary>
@@ -142,13 +146,35 @@ internal sealed class 動態の率 {
     }
 
     /// <summary>
-    /// 妻 1 人あたりの出生が、1 年に動く大きさ（自然対数）。始めの日の 5 年前を真ん中とする期間の率と 5 年前の配偶関係から、
-    /// 妻 1 人の率が変わらなければ始めの年に生まれた数を出し、実際に生まれた数と比べる。死亡と働く割合の流れと同じく、始めの日より後の値は使わない［推奨］。
+    /// 五年の結婚の表と同じ 5 年について、市の年ごとの件数を読み、傾向を出す。見込みは、前の国勢調査を 0、始めの日を 1 とした重みで、その時の
+    /// 起こりうる人の数を返す。人の数そのものの増え減りはシミュレーションが自分で表すので、件数ではなく、1 人あたりの起きやすさの傾きを伸ばす［推奨］。
     /// </summary>
-    internal double 出生の流れ(int 始めの年,double 始めの年の出生)=>Math.Log(Math.Max(最も少ない出生,始めの年の出生)/this.前の率の出生)/(始めの年-this.前の年);
+    private 傾向? 傾向を読む(string 根,string 名,int 列,Func<double,double>見込み){
+        var (結婚の所,所)=(統計の置き場.市の表(根,"五年の結婚.csv"),統計の置き場.市の表(根,名));
+        if(!File.Exists(結婚の所)||!File.Exists(所)){ return null; }
+        var 年たち=File.ReadLines(結婚の所).Skip(1).Select(static 行=>行.Split(',')[0]).ToHashSet();
+        var 行たち=File.ReadLines(所).Skip(1).Select(static 行=>行.Split(',')).Where(行=>年たち.Contains(行[0])).ToArray();
+        if(行たち.Length!=年たち.Count){ throw new InvalidDataException($"{所} に {string.Join("、",年たち)} 年の値がそろっていない"); }
+        double[]年=[..行たち.Select(static 行=>数(行[0])+0.5)];
+        // 国勢調査は 10 月 1 日で、前の調査は始めの年の 5 年前。
+        return 傾向を求める(年,[..行たち.Select(行=>数(行[列]))],[..年.Select(時=>見込み((時-(this.前の年+0.75))/5))],this.前の年+5+0.75,見込み(1));
+    }
 
-    /// <summary>1 人も生まれなかった年の、流れを求める時の数［仮定］。0 では対数を取れない。</summary>
-    private const double 最も少ない出生=0.5;
+    /// <summary>傾きの大きさの上限。人の少ない町では件数が偶然で大きく揺れ、傾きが極端になるため［仮定］。</summary>
+    internal const double 最も大きい傾き=0.05;
+
+    /// <summary>件数 ÷ 見込みの対数に直線を当て、始めの時の件数と、傾きを返す。</summary>
+    internal static 傾向 傾向を求める(double[]年,double[]件数,double[]見込み,double 始めの時,double 始めの見込み){
+        if(見込み.Any(static 値=>値<=0)){ return new(件数.Average(),0); }
+        double[]値=[..件数.Zip(見込み,static (数,人)=>Math.Log(Math.Max(最も少ない件数,数)/人))];
+        var (時の中,値の中)=(年.Average(),値.Average());
+        var 傾き=年.Zip(値,(時,一つ)=>(時-時の中)*(一つ-値の中)).Sum()/Math.Max(1e-9,年.Sum(時=>(時-時の中)*(時-時の中)));
+        傾き=Math.Clamp(傾き,-最も大きい傾き,最も大きい傾き);
+        return new(Math.Exp(値の中+傾き*(始めの時-時の中))*始めの見込み,傾き);
+    }
+
+    /// <summary>1 件もなかった年の、傾きを求める時の数［仮定］。0 では対数を取れない。</summary>
+    private const double 最も少ない件数=0.5;
 
     /// <summary>始めの日からの月に、妻 1 人あたりの出生が何倍になるか。流れは、死亡の改善と同じ 20 年で止まる［仮定］。</summary>
     internal static double 出生の伸び(double 流れ,int 月)=>Math.Exp(流れ*Math.Min(月/12.0,改善が続く年));
@@ -381,17 +407,7 @@ internal sealed class 動態の率 {
         var 結婚の所=統計の置き場.市の表(根,"五年の結婚.csv");
         if(!File.Exists(結婚の所)){ return; }
         var 件数=File.ReadLines(結婚の所).Skip(1).Average(static 行=>数(行.Split(',')[1]));
-        this.直前の結婚の件数=件数;
-        var 年たち=File.ReadLines(結婚の所).Skip(1).Select(static 行=>行.Split(',')[0]).ToHashSet();
-        double? 平均の件数(string 名,int 列){
-            var 所=統計の置き場.市の表(根,名);
-            if(!File.Exists(所)){ return null; }
-            double[]値=[..File.ReadLines(所).Skip(1).Select(static 行=>行.Split(',')).Where(行=>年たち.Contains(行[0])).Select(行=>数(行[列]))];
-            if(値.Length!=年たち.Count){ throw new InvalidDataException($"{所} に {string.Join("、",年たち)} 年の値がそろっていない"); }
-            return 値.Average();
-        }
-        this.直前の出生の件数=平均の件数("年ごとの出生と死亡.csv",1);
-        this.直前の離婚の件数=平均の件数("年ごとの結婚と離婚.csv",2);
+        var (結婚の前,結婚の後,夫婦の前,夫婦の後)=(0.0,0.0,0.0,0.0);
         var 行たち=File.ReadLines(前の所).Skip(1).Select(static 行=>行.Split(',')).ToArray();
         for(var 性=0;性<2;性++){
             // ［年齢の組、15〜19 歳から］［独身、結婚したことのある人］
@@ -402,8 +418,18 @@ internal sealed class 動態の率 {
             var 相手のない=Enumerable.Range(0,未婚.Length).Select(組=>(未婚:(未婚[組]+統計.配偶関係[性][組][(int)配偶.未婚])/2,別れた:(死別[組]+離別[組]+統計.配偶関係[性][組][(int)配偶.死別]+統計.配偶関係[性][組][(int)配偶.離別])/2));
             var 一倍=相手のない.Select((数,組)=>数.未婚*平均(this.結婚[性],組)+数.別れた*平均(this.結婚[性+2],組)).Sum();
             var 差=移動の差を求める(前,後,this.結婚[性],this.死力[性],件数*this.結婚の年齢の中[性]/一倍);
+            // 件数の傾きを見るための、結婚と離婚の起こりうる人の数。前の国勢調査と始めの日の 2 つを持つ。
+            for(var 組=0;組<未婚.Length;組++){
+                var 今=統計.配偶関係[性][組];
+                結婚の前+=未婚[組]*平均(this.結婚[性],組)+(死別[組]+離別[組])*平均(this.結婚[性+2],組);
+                結婚の後+=今[(int)配偶.未婚]*平均(this.結婚[性],組)+(今[(int)配偶.死別]+今[(int)配偶.離別])*平均(this.結婚[性+2],組);
+                夫婦の前+=有配偶[組];
+                夫婦の後+=今[(int)配偶.有配偶];
+            }
             for(var 齢=0;齢<純移動の組*5;齢++){ this.移動の差[性][齢]=純移動の中(差,齢+0.5)/60; }
         }
+        this.結婚の傾向=傾向を読む(根,"年ごとの結婚と離婚.csv",1,重み=>結婚の前*(1-重み)+結婚の後*重み);
+        this.離婚の傾向=傾向を読む(根,"年ごとの結婚と離婚.csv",2,重み=>夫婦の前*(1-重み)+夫婦の後*重み);
         static double 平均(double[]率,int 組)=>合計(率.AsSpan(15+組*5,5))/5;
     }
 
