@@ -134,7 +134,7 @@ public sealed class ConvexCollisionCooker {
         return [.. Result];
     }
     private static LogicalScalar Number(JsonElement Value){
-        if(!LogicalScalar.TryFromSingle(Value.GetSingle(),out var Result)){ throw new InvalidDataException("凸の形の頂点が、数の範囲を超えている。"); }
+        if(!LogicalScalar.TryParseInvariant(Value.GetRawText(),out var Result)){ throw new InvalidDataException("凸の形の頂点が、数の範囲を超えている。"); }
         return Result;
     }
 }

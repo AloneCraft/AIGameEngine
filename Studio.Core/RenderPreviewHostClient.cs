@@ -210,7 +210,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
         } catch(RenderPreviewHostException Error){
             if(Error.SessionTerminated){ this.Fault(); }
             throw;
-        } catch(Exception Error){
+        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Fault();
             throw new RenderPreviewHostException(
                 $"Preview host transport failed: {Error.Message}",

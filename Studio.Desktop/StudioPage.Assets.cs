@@ -45,7 +45,7 @@ public sealed partial class StudioPage {
             try{
                 await this.ImportAssetPath(PathName);
                 Done.SetResult();
-            }catch(Exception Error){
+            }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                 Done.SetException(Error);
             }
         });
@@ -207,7 +207,7 @@ public sealed partial class StudioPage {
             // ファイルの通知を受け取れない場所でも、終了時に内容が変わっていれば反映する。
             this.SourceWatcher?.Notify(PathName);
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.ShowError(Error);
         }
     }
@@ -247,7 +247,7 @@ public sealed partial class StudioPage {
                 throw new InvalidDataException("各軸の寸法は 0 より大きく 1,000,000 以下にしてください。");
             }
             this.SelectImportedAsset(Source,Asset with{Box=new(RV,UV,FV),Detail=$"生成寸法 R={RV} U={UV} F={FV}\n"+Asset.Detail});
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
 
     private void ApplySelectedAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
@@ -271,12 +271,12 @@ public sealed partial class StudioPage {
                 PrimaryButtonText="取り込む",CloseButtonText="戻る",IsPrimaryButtonEnabled=false};
             PathBox.TextChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(PathBox.Text);
             if(await Dialog.ShowAsync()==ContentDialogResult.Primary){await this.ImportAssetPath(PathBox.Text.Trim().Trim('"'));}
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
 
     private async void ReimportAssetSource(object Sender,RoutedEventArgs Args){
         try{await this.ImportAssetPath((string)((Button)Sender).Tag);}
-        catch(Exception Error){this.ShowError(Error);}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
 
     /// <summary>
@@ -383,6 +383,6 @@ public sealed partial class StudioPage {
             Preview.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,true,Geometry);
             var Dialog=new UiDialog{Title=Asset.Name,XamlRoot=this.XamlRoot,Content=Preview.InputHost,CloseButtonText="閉じる"};
             await Dialog.ShowAsync();
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
 }

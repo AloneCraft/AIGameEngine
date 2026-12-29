@@ -104,7 +104,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         }catch(Exception Failure)when(this.Server is null){
             try{
                 this.InstallScene(this.CurrentScene,null);
-            }catch(Exception Recovery){
+            }catch(global::System.Exception Recovery)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Recovery)){
                 throw new AggregateException("プレビューの切り替えと元のシーンの復元に失敗しました。",Failure,Recovery);
             }
             throw;

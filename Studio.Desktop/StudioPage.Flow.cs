@@ -61,7 +61,7 @@ public sealed partial class StudioPage{
                 foreach(var Target in Paths){this.FlowNodes.Children.Add(this.FlowButton(Target,Source,false));}
             }
         }catch(OperationCanceledException){}
-        catch(Exception Error){this.FlowStatus.Text=Error.GetBaseException().Message;}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.FlowStatus.Text=Error.GetBaseException().Message;}
         finally{if(this.FlowPending==Pending){this.FlowPending=null;}}
     }
 

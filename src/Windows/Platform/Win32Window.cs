@@ -568,7 +568,7 @@ public sealed unsafe class Win32Window:IDisposable {
             if(Handle.Target is Win32Window Window){
                 try {
                     return Window.HandleMessage(Hwnd,Msg,WParam,LParam);
-                } catch {
+                } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) {
                     return 0;
                 }
             }

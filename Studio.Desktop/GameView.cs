@@ -103,7 +103,7 @@ internal sealed class GameView:IDisposable {
 
     private void Run(){
         try{this.Work();}
-        catch(Exception Error){if(!this.Stopping){this.Failed(Error);}}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){if(!this.Stopping){this.Failed(Error);}}
         finally{this.Client=null;}
     }
     private void Work(){

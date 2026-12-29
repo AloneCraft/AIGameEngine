@@ -127,7 +127,7 @@ public sealed class IncrementalContentCompiler {
                         try { return await this.ProcessNodeAsync(Node,Completed,State,CancellationToken).ConfigureAwait(false); }
                         finally { Concurrency.Release(); }
                     }catch(OperationCanceledException){ return NodeCompileResult.Cancel(Node); }
-                    catch(Exception Exception){ return NodeCompileResult.Fail(Node,Exception.Message); }
+                    catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){ return NodeCompileResult.Fail(Node,Exception.Message); }
                 }
             }
             try { await this.WriteStateAsync(Candidate,CancellationToken).ConfigureAwait(false); }

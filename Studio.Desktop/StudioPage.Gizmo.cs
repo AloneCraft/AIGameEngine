@@ -126,7 +126,7 @@ public sealed partial class StudioPage {
             this.LabelGizmo();
             Args.Handled=true;
             return true;
-        }catch(Exception Error){this.ShowError(Error);return false;}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);return false;}
     }
 
     private void EndGizmoDrag(object Sender,PointerRoutedEventArgs Args){

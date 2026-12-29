@@ -100,7 +100,7 @@ public sealed partial class StudioPage {
             // ゲームを切り替えて止まったときは、次のゲームの名前を残す。
             if(this.Game==Name){this.Status.Text="中止しました";}
         }
-        catch(Exception Error){this.ShowError(Error);}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
         finally{
             this.RunStop=null;
             Ui.SetIcon(this.RunGameButton,Icon);

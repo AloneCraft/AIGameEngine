@@ -45,7 +45,7 @@ internal sealed unsafe class RenderPreviewImage:IDisposable {
             this.Handle=Window.Handle;
             Ready.Set();
             while(!this.Stopped.Wait(15)){ Window.PumpEvents(); }
-        } catch(Exception Error){
+        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.WindowError=Error;
             Ready.Set();
         }

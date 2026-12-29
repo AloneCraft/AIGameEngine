@@ -165,7 +165,7 @@ public static class DeterministicJobRuntime {
                 var Context=new DeterministicJobContext<TEvent>(System,PartitionId,Index-Start,Events);
                 Output[Index]=Job.Execute(Index,Output[Index],ref Context);
             }catch(OperationCanceledException){ throw; }
-            catch(Exception Exception){ return new(Events,new PartitionFailure(Index,Exception)); }
+            catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){ return new(Events,new PartitionFailure(Index,Exception)); }
         }
         return new(Events,null);
     }

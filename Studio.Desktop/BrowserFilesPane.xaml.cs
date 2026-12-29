@@ -162,7 +162,7 @@ public sealed partial class BrowserFilesPane:UserControl {
         this.Busy=true;
         this.UpdateControls(false);
         try{await Work();}
-        catch(Exception Error){this.Status.Text=Error.Message;}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.Message;}
         finally{this.Busy=false;this.UpdateControls(this.Initialized);}
     }
 }

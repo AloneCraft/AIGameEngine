@@ -98,6 +98,6 @@ public static class FbxModelCompiler {
             try { File.WriteAllBytes(Temporary,JsonSerializer.SerializeToUtf8Bytes(new CompositeModelManifest("cge-model-outputs/1",Id.ToString(),Hash.ToString(),Published.ToArray())));File.Move(Temporary,Manifest,true); }
             finally { if(File.Exists(Temporary)){ File.Delete(Temporary); } }
             Result.ManifestPath=Manifest;Result.Diagnostic=AssetImportStatus.Clear(Root,Source);return Result;
-        }catch(Exception Error)when(Error is not OutOfMemoryException and not StackOverflowException){ return new(){RequestId=Request.RequestId,Diagnostic=Request.ModelCommand==2?AssetImportStatus.RecordFailure(Request.Root,Request.SourcePath,Error.Message):Error.Message}; }
+        }catch(Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){ return new(){RequestId=Request.RequestId,Diagnostic=Request.ModelCommand==2?AssetImportStatus.RecordFailure(Request.Root,Request.SourcePath,Error.Message):Error.Message}; }
     }
 }

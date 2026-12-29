@@ -97,7 +97,7 @@ public sealed partial class StudioPage:Page{
     }
     internal bool TrySaveOnClose(){
         try{this.SavePending();return true;}
-        catch(Exception Error){this.ShowError(Error);return false;}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);return false;}
     }
     internal bool HasChanges=>this.Current!=null&&(this.DisplayedText!=this.Code.Text||this.InspectorDirty||this.GraphPlacesChanged);
     private void Feedback(string Cue,FrameworkElement Target){
@@ -117,7 +117,7 @@ public sealed partial class StudioPage:Page{
         try{
             this.Feedback("click",(FrameworkElement)Sender);
             Action();
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
     private void ShowError(Exception Error){
         this.Status.Text=Error.Message;
@@ -156,7 +156,7 @@ public sealed partial class StudioPage:Page{
             this.CloseSheets();
             this.Status.Text=Imported.Name+" を取り込みました。";
             this.Feedback("saved",this.StatusPanel);
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
         finally{this.WorkArea.IsEnabled=true;}
     }
 
@@ -224,7 +224,7 @@ public sealed partial class StudioPage:Page{
             this.Status.Text=Name+" · "+Info.Template;
             this.TidyLater(this.Workspace,Name);
             return true;
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.MarkOpenGame();
             this.ShowError(Error);
             return false;
@@ -237,7 +237,7 @@ public sealed partial class StudioPage:Page{
             this.Display(this.Workspace.Read(this.Game,PathName));
             this.SetViewportMode(IsScenePath(PathName));
             this.Feedback("select",this.FileTitle);
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Switching=true;
             this.Files.SelectedItem=this.Current?.Path;
             this.Switching=false;
@@ -333,7 +333,7 @@ public sealed partial class StudioPage:Page{
             this.RefreshGameView();
             this.Status.Text="素材を接続しました";
             this.Feedback("saved",this.StatusPanel);
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
     private async void ReloadFile(object Sender,RoutedEventArgs Args){
         if(this.Current==null||this.Game==null){return;}
@@ -345,7 +345,7 @@ public sealed partial class StudioPage:Page{
             this.Display(this.Workspace.Read(this.Game,this.Current.Path));
             this.Status.Text="再読込しました";
             this.Feedback("click",this.FileTitle);
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
     private async Task Run(object Sender,Func<string,Task> Work){
         if(this.Game==null){this.Status.Text="ゲームを開いてください。";return;}
@@ -356,7 +356,7 @@ public sealed partial class StudioPage:Page{
             this.WorkArea.IsEnabled=false;
             this.Working=true;
             await Work(this.Game);
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
         finally{
             this.WorkArea.IsEnabled=true;
             this.WorkspaceGrid.IsHitTestVisible=true;

@@ -55,20 +55,34 @@ internal static class SceneComponentOrdering {
         return FirstDeclarations.OrderBy(static Component=>Component.OrderKey.Category).ThenBy(static Component=>Component.OrderKey.Order).ThenBy(static Component=>Component.OrderKey.FullyQualifiedName,StringComparer.Ordinal).ToImmutableArray();
     }
     private static bool TryReadInt(TypedConstant Constant,out int Value){
-        if(Constant.Value is int Integer){
-            Value=Integer;
-            return true;
-        }
-        try {
-            if(Constant.Value is not null){
-                Value=Convert.ToInt32(Constant.Value,System.Globalization.CultureInfo.InvariantCulture);
+        switch(Constant.Value){
+            case int Integer:
+                Value=Integer;
                 return true;
-            }
-        } catch(InvalidCastException) {
-        } catch(FormatException) {
-        } catch(OverflowException) {
+            case short ShortValue:
+                Value=ShortValue;
+                return true;
+            case ushort UShortValue:
+                Value=UShortValue;
+                return true;
+            case sbyte SByteValue:
+                Value=SByteValue;
+                return true;
+            case byte ByteValue:
+                Value=ByteValue;
+                return true;
+            case uint UIntValue when UIntValue<=int.MaxValue:
+                Value=(int)UIntValue;
+                return true;
+            case long LongValue when LongValue>=int.MinValue&&LongValue<=int.MaxValue:
+                Value=(int)LongValue;
+                return true;
+            case ulong ULongValue when ULongValue<=int.MaxValue:
+                Value=(int)ULongValue;
+                return true;
+            default:
+                Value=0;
+                return false;
         }
-        Value=0;
-        return false;
     }
 }

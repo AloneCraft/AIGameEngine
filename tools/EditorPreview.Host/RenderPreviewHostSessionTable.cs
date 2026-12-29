@@ -99,9 +99,9 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             }
             Current.LastSequence=Request.Sequence;
             return Success(Request,Current.Session);
-        } catch(Exception Error){
+        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Sessions.Remove(Request.SessionId);
-            try { Current.Session.Dispose(); } catch { }
+            try { Current.Session.Dispose(); } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) { }
             return Failure(Request,RenderPreviewHostResultState.Failed,
                 "PREVIEW_COMMAND_FAILED",Error.Message);
         }
@@ -111,7 +111,7 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
         if(this.Disposed){ return; }
         this.Disposed=true;
         foreach(Entry Entry in this.Sessions.Values){
-            try { Entry.Session.Dispose(); } catch { }
+            try { Entry.Session.Dispose(); } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) { }
         }
         this.Sessions.Clear();
     }
@@ -124,15 +124,15 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
                 ??throw new InvalidOperationException("Preview session factory returned null.");
             // レベルの読み込みと最初のシステムは、描くときに初めて動く。ここまで済むまで、前のセッションを捨てない。
             Next.Render(CaptureForVerification:false);
-        } catch(Exception Error){
+        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             try { Next?.Dispose(); }
-            catch(Exception Later){ Console.Error.WriteLine($"The new game did not shut down: {Later.Message}"); }
+            catch(global::System.Exception Later)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Later)){ Console.Error.WriteLine($"The new game did not shut down: {Later.Message}"); }
             return Failure(Request,RenderPreviewHostResultState.Failed,"PREVIEW_SWAP_FAILED",Error.Message,Current.Session);
         }
         var Old=Current.Session;
         Current.Session=Next;
         try { Old.Dispose(); }
-        catch(Exception Error){ Console.Error.WriteLine($"The previous game did not shut down: {Error.Message}"); }
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){ Console.Error.WriteLine($"The previous game did not shut down: {Error.Message}"); }
         return Success(Request,Next);
     }
 
@@ -152,8 +152,8 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
                 ??throw new InvalidOperationException("Preview session factory returned null.");
             this.Sessions.Add(Request.SessionId,new Entry(Session,Request.Sequence));
             return Success(Request,Session);
-        } catch(Exception Error){
-            try { Session?.Dispose(); } catch { }
+        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
+            try { Session?.Dispose(); } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) { }
             return Failure(Request,RenderPreviewHostResultState.Failed,
                 "PREVIEW_OPEN_FAILED",Error.Message);
         }

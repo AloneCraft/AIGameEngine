@@ -16,7 +16,7 @@ public struct NavigationLoad:ISystem {
         Runtime.Loaded=Navigator.Load(Bounds.Id,out var Problem);
         if(!Runtime.Loaded){
             Runtime.Problem=Problem;
-            Console.Error.WriteLine("CGE-NAVIGATION "+Problem);
+            global::AIGameEngine.Contracts.EngineDiagnostics.Report("CGE-NAVIGATION",Problem);
         }
     }
 }

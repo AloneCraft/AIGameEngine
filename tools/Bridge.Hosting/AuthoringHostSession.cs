@@ -69,7 +69,7 @@ public static class AuthoringHostSession {
         } catch(AuthoringHostCrashedException Ex){
             lock(ProgressGate){ Closed=true; }
             return Failure(Request,AuthoringHostTerminalState.HostCrashed,"HOST_CRASHED",Ex.Message,LastProgress);
-        } catch(Exception Ex){
+        } catch(global::System.Exception Ex)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             lock(ProgressGate){ Closed=true; }
             return Failure(Request,AuthoringHostTerminalState.Failed,"HOST_EXCEPTION",Ex.Message,LastProgress);
         }

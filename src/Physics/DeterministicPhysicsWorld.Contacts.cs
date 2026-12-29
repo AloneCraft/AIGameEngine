@@ -72,7 +72,7 @@ public sealed partial class DeterministicPhysicsWorld {
             Target.Failure=null;
             try {
                 for(var Index=Start;Index<End;Index++){ World.FindTouching(Bodies[Index],Scratch); }
-            }catch(Exception Error){
+            }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                 // ほかの仕事は続ける。失敗より前の剛体の結果は、1 本で動かしたときと同じように残す。
                 Target.Failure=ExceptionDispatchInfo.Capture(Error);
             }

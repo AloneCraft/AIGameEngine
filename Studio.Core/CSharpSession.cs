@@ -171,7 +171,7 @@ internal sealed class CSharpSession:IDisposable{
                     else{Tcs.TrySetResult(Data.GetProperty("result").Clone());}
                 }
             }
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             foreach(var Request in this.Pending.Values){Request.TrySetException(Error);}
             this.Lifetime.Cancel();
         }

@@ -105,7 +105,7 @@ public static partial class SpatialDebugHub {
             try {
                 await Pipe.WaitForConnectionAsync(Ending).ConfigureAwait(false);
                 _=HandleAsync(Pipe);
-            } catch {
+            } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) {
                 Pipe.Dispose();
                 if(Ending.IsCancellationRequested){ return; }
                 await Task.Delay(250).ConfigureAwait(false);
@@ -135,7 +135,7 @@ public static partial class SpatialDebugHub {
                 await Pipe.WriteAsync(BitConverter.GetBytes(ResponsePayload.Length),0,4).ConfigureAwait(false);
                 await Pipe.WriteAsync(ResponsePayload,0,ResponsePayload.Length).ConfigureAwait(false);
                 await Pipe.FlushAsync().ConfigureAwait(false);
-            } catch {
+            } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) {
             }
         }
     }

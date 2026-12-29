@@ -27,7 +27,7 @@ internal static class ShaderGraphCli {
                 "migrate-internal"=>MigrateInternal(Arguments),
                 _=>UnknownCommand(Arguments[0]),
             };
-        } catch(Exception Exception) {
+        } catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)) {
             // MSBuild の Exec は標準形式の 1 行だけをエラーとして一覧表示し、残りの出力は MSB3073 のメッセージとして表示する。
             // 読み取り不能または存在しないファイルは作成者が修正する必要があるため、その行だけを示す。それ以外はトレースを維持する。
             Console.Error.WriteLine((Arguments.Length>1?Arguments[1]+": ":string.Empty)+"error: "+Exception.Message);

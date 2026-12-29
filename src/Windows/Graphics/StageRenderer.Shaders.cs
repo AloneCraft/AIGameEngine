@@ -114,7 +114,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             }
             ReleasePipelineStates(this.UsePipelineStates(Created));
             this.CommitShaderArtifact(Package);
-        }catch(Exception Exception){
+        }catch(Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){
             this.VertexShaderBytecode=OldVertexShader;
             this.PixelShaderBytecode=OldPixelShader;
             this.SurfaceBytecodes=OldSurfaces;

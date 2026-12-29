@@ -34,7 +34,7 @@ public struct Liquid() {
     public uint Seed;
 
     /// <summary>重さ 1 と、速さ 1 m/s を、整数でいくつと数えるか。整数で足すと、足す順番で答えが変わらない。</summary>
-    private const float Grain=4096f;
+    private const float WeightScale=4096f;
     /// <summary>圧力をならす回数。</summary>
     private const int Rounds=40;
     /// <summary>詰まりすぎた所を、1 刻みにどれだけ広げるか。</summary>
@@ -107,13 +107,13 @@ public struct Liquid() {
             var Slope=Drop.SlopeR;
             if(Axis==1){ Slope=Drop.SlopeU; }
             if(Axis==2){ Slope=Drop.SlopeF; }
-            var Left=(int)Grain;
+            var Left=(int)WeightScale;
             for(var Corner=0;Corner<8;Corner++){
                 var I=Corner&1;
                 var J=Corner>>1&1;
                 var K=Corner>>2;
-                var Weight=(int)(Share(Off.X,I)*Share(Off.Y,J)*Share(Off.Z,K)*Grain);
-                // 切り捨てた分は最後の面に足す。1 つの粒が足す重さは、いつもちょうど Grain になる。
+                var Weight=(int)(Share(Off.X,I)*Share(Off.Y,J)*Share(Off.Z,K)*WeightScale);
+                // 切り捨てた分は最後の面に足す。1 つの粒が足す重さは、いつもちょうど WeightScale になる。
                 if(Corner==7){ Weight=Left; }
                 Left-=Weight;
                 var Away=(new Vector3(I,J,K)-Off)*Here.Meters;
@@ -154,7 +154,7 @@ public struct Liquid() {
         var Rest=Here.Meters.X*Here.Meters.Y*Here.Meters.Z/(Liquid.DropSize*Liquid.DropSize*Liquid.DropSize);
         var Sum=Cell.WeightR+Cell.WeightU+Cell.WeightF
             +Around[Here.R+1,Here.U,Here.F].WeightR+Around[Here.R,Here.U+1,Here.F].WeightU+Around[Here.R,Here.U,Here.F+1].WeightF;
-        Cell.Fill=Sum/(6f*Grain*Rest);
+        Cell.Fill=Sum/(6f*WeightScale*Rest);
         Cell.Room=(RoomOf(Cell.Gap+Around[Here.R-1,Here.U,Here.F].Gap,Here.Meters.X)+RoomOf(Cell.Gap+Around[Here.R+1,Here.U,Here.F].Gap,Here.Meters.X)
             +RoomOf(Cell.Gap+Around[Here.R,Here.U-1,Here.F].Gap,Here.Meters.Y)+RoomOf(Cell.Gap+Around[Here.R,Here.U+1,Here.F].Gap,Here.Meters.Y)
             +RoomOf(Cell.Gap+Around[Here.R,Here.U,Here.F-1].Gap,Here.Meters.Z)+RoomOf(Cell.Gap+Around[Here.R,Here.U,Here.F+1].Gap,Here.Meters.Z))/6f;

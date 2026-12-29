@@ -35,9 +35,9 @@ public static class SceneSpawn {
 public static class SceneStableIds {
     public static ulong ForInstance(ulong Definition,int Ordinal){
         if(Ordinal==0){ return Definition; }
-        var Hash=14695981039346656037UL;
-        Hash=(Hash^Definition)*1099511628211UL;
-        Hash=(Hash^(ulong)(uint)Ordinal)*1099511628211UL;
+        var Hash=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
+        Hash=(Hash^Definition)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
+        Hash=(Hash^(ulong)(uint)Ordinal)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
         return Hash==0?1UL:Hash;
     }
 }

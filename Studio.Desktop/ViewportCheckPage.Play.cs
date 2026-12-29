@@ -63,7 +63,7 @@ public sealed partial class ViewportCheckPage {
                 return;
             }
             await this.ShowAnswer(Project,Answer);
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.EndPlayStep();
             if(this.Cancelled){this.PlayStatus.Text="中止しました。";}
             else{

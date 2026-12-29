@@ -292,10 +292,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     /// <summary><see cref="PhysicsEventType.BondBroken"/> イベントのペア ID。破壊可能オブジェクトの安定 ID とボンドから計算する FNV-1a ハッシュで、各ボンドのイベントを個別に順序付ける。</summary>
     public static ulong BondPairId(ulong RootStableId,int Bond){
-        ulong Hash=14695981039346656037UL;
-        Hash=(Hash^RootStableId)*1099511628211UL;
-        Hash=(Hash^0xb0dUL)*1099511628211UL;
-        return (Hash^(ulong)(uint)Bond)*1099511628211UL;
+        ulong Hash=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
+        Hash=(Hash^RootStableId)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
+        Hash=(Hash^0xb0dUL)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
+        return (Hash^(ulong)(uint)Bond)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
     }
     public PhysicsCommands Commands { get; }=new();
     public PhysicsShapeCatalog Shapes { get; }=new();
@@ -1047,8 +1047,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     }
 
     public ulong ComputeStateHash(){
-        const ulong Offset=14695981039346656037UL;
-        const ulong Prime=1099511628211UL;
+        const ulong Offset=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
+        const ulong Prime=global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
         ulong Hash=Offset;
         foreach(KeyValuePair<ulong,Body> Pair in this.Bodies){
             Body Body=Pair.Value;
@@ -1390,9 +1390,9 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     private static ulong BuildPairId(ulong First,ulong Second){
         if(First>Second){ (First,Second)=(Second,First); }
-        ulong Hash=14695981039346656037UL;
-        Hash=(Hash^First)*1099511628211UL;
-        return (Hash^Second)*1099511628211UL;
+        ulong Hash=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
+        Hash=(Hash^First)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
+        return (Hash^Second)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
     }
     private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right)=>Left<Right?Left:Right;
     private static LogicalScalar Abs(LogicalScalar Value)=>Value<0?-Value:Value;

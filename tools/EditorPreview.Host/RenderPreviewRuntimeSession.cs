@@ -149,7 +149,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     private void StartEditorWorld(string?SceneName){
         try {
             if(!this.Bridge.InitializeEditorWorld(SceneName)){ return; }
-        } catch(Exception Error){
+        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             Console.Error.WriteLine($"The editor world did not start: {Error.Message}");
             return;
         }
@@ -166,7 +166,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
             try {
                 this.Bridge.TickEditorWorldRealtime();
                 Interlocked.Increment(ref this.EditorTicks);
-            } catch(Exception Error){
+            } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                 // 障害状態になったエディターワールドは tick を停止するが、ビューは動作を続ける。
                 Console.Error.WriteLine($"The editor world stopped: {Error.Message}");
                 this.EditorWorldActive=false;
@@ -381,7 +381,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         lock(this.Gate){
             try {
                 if(this.EditorWorldStarted){
-                    try { this.Bridge.ShutdownEditorWorld(); } catch(Exception Error){ Console.Error.WriteLine($"The editor world did not shut down: {Error.Message}"); }
+                    try { this.Bridge.ShutdownEditorWorld(); } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){ Console.Error.WriteLine($"The editor world did not shut down: {Error.Message}"); }
                 }
                 this.Bridge.ShutdownRuntimeView();
             } finally {

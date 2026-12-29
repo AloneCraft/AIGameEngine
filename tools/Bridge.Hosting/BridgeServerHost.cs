@@ -80,7 +80,7 @@ public static class BridgeServerHost {
                     Pipe,BridgeWireMessage.RequestReceiveTimeout,Lifetime);
             } catch(OperationCanceledException){
                 return;
-            } catch(Exception Ex){
+            } catch(global::System.Exception Ex)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
                 await TryWriteFailureAsync(Pipe,Ex.Message);
                 return;
             }
@@ -95,7 +95,7 @@ public static class BridgeServerHost {
                         return new AuthoringHostExecutionResult(ExitCode,Output);
                     },ClientConnection.Token);
                 await BridgeWireMessage.WriteAsync(Pipe,Response,CancellationToken.None);
-            } catch(Exception Ex){
+            } catch(global::System.Exception Ex)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
                 // ハンドラーの例外（入力ファイルの不備など）で常駐プロセスを終了させてはならない。
                 // 代わりに、1 回限りのブリッジと同じように、通常の失敗応答として
                 // 0 以外の終了コードと標準エラーのテキストを返す。
@@ -116,7 +116,7 @@ public static class BridgeServerHost {
                     Message=Message,
                 }],
             },CancellationToken.None);
-        } catch {
+        } catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)) {
             // クライアントがすでに終了した、またはパイプが切断された場合：この接続に対してこれ以上行うことはない。
         }
     }

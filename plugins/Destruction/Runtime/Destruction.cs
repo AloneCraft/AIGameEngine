@@ -126,10 +126,10 @@ public sealed class Destruction {
     public static void Register(string Name,PrefractureAsset Asset)=>PrefractureAssetCache.Register(ContentRoot.Resolve(DestructionDefaults.AssetPath(Name)),Asset);
     /// <summary>破片のボディの安定 ID。破壊可能オブジェクトの ID と破片番号から計算する FNV-1a ハッシュで、最上位ビットを立て、Entity 番号の ID と重ならないようにする。</summary>
     public static ulong PieceStableId(ulong RootStableId,int Piece){
-        var Hash=14695981039346656037UL;
-        Hash=(Hash^RootStableId)*1099511628211UL;
-        Hash=(Hash^0xf7ac7UL)*1099511628211UL;
-        Hash=(Hash^(ulong)(uint)Piece)*1099511628211UL;
+        var Hash=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
+        Hash=(Hash^RootStableId)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
+        Hash=(Hash^0xf7ac7UL)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
+        Hash=(Hash^(ulong)(uint)Piece)*global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
         return Hash|(1UL<<63);
     }
     /// <summary>初めて見つかった破壊可能オブジェクトを読み込む。事前生成したアセット、その破壊状態、および破片ごとに描画用 Entity を1つ作成し、破壊されるまではオブジェクトに追従させる。</summary>
@@ -616,6 +616,6 @@ public sealed class Destruction {
         Rotation.TryRotate(Value,out var Result)?Result:throw new OverflowException("A destructible's pose does not fit the logical range.");
     private void Fail(ref DestructibleState Runtime,string Problem){
         Runtime.Problem=Problem;
-        Console.Error.WriteLine("CGE-DESTRUCTION "+Problem);
+        global::AIGameEngine.Contracts.EngineDiagnostics.Report("CGE-DESTRUCTION",Problem);
     }
 }

@@ -190,7 +190,7 @@ public sealed partial class LiveCompiler:IDisposable {
     }
     private void Send(Ask Now,CompileRequest Request){
         try{CompilerWire.Write(Now.To.StandardInput.BaseStream,Request);}
-        catch(Exception Error){
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             // どんな失敗でも、待っている頼みに知らせる。知らせないと、待ちが終わらない。
             Trace.WriteLine(Error.Message);
             this.Lose(Now.To);

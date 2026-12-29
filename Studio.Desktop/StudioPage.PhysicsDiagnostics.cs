@@ -48,7 +48,7 @@ public sealed partial class StudioPage {
                 XamlRoot=this.XamlRoot,Title="物理精度",Content=Content,CloseButtonText="閉じる",
             }.ShowAsync();
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}
-        catch(Exception Error){this.ShowError(Error);}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
 
     private async Task<ScrollViewer> BuildPhysicsDiagnostics(PlaytestResult Result){

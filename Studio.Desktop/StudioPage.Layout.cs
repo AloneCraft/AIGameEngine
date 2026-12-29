@@ -127,7 +127,7 @@ public sealed partial class StudioPage{
                 Geometry.Vertices.Length==0?"描画できるメッシュがありません":"";
             this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
         }catch(OperationCanceledException)when(Load.IsCancellationRequested){}
-        catch(Exception Error){
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             if(!Load.IsCancellationRequested){
                 this.ViewportDocument=null;
                 this.SceneGeometry=null;

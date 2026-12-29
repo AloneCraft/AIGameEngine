@@ -155,7 +155,7 @@ public sealed class WorldCellStreamingService:IAsyncDisposable {
         foreach(var Cell in Transition.ToDeactivate){
             if(this.Loaded.Remove(Cell,out var LoadedCell)){
                 try { await this.ReleaseCellAsync(LoadedCell).ConfigureAwait(false); }
-                catch(Exception Exception){
+                catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){
                     this.Runtime.TryFailUnload(Cell,Exception.Message,out _);
                     return this.Fail(WorldCellStreamingErrorCode.UnloadFailed,Cell,Exception.Message);
                 }
@@ -206,7 +206,7 @@ public sealed class WorldCellStreamingService:IAsyncDisposable {
         }catch(OperationCanceledException){
             var ReleaseError=await this.TryReleaseReferencesAsync(Acquired).ConfigureAwait(false);
             return CellLoadResult.Fail(WorldCellStreamingErrorCode.Cancelled,WorldCellFaultCode.Cancelled,AppendCleanupError("Cell load was cancelled.",ReleaseError));
-        }catch(Exception Exception){
+        }catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){
             var ReleaseError=await this.TryReleaseReferencesAsync(Acquired).ConfigureAwait(false);
             return CellLoadResult.Fail(WorldCellStreamingErrorCode.LoadFailed,WorldCellFaultCode.LoadFailed,AppendCleanupError(Exception.Message,ReleaseError));
         }
@@ -245,7 +245,7 @@ public sealed class WorldCellStreamingService:IAsyncDisposable {
         try {
             foreach(var Reference in References.Reverse()){ await this.Source.ReleaseAsync(Reference).ConfigureAwait(false); }
             return null;
-        }catch(Exception Exception){ return Exception.Message; }
+        }catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){ return Exception.Message; }
     }
     private static string AppendCleanupError(string Message,string?CleanupError)=>CleanupError is null?Message:string.Concat(Message," Cleanup: ",CleanupError);
     private WorldCellStreamingResult Fail(WorldCellStreamingErrorCode Code,WorldCellId Cell,string Message)=>new(this.Runtime.Current,new WorldCellStreamingError(Code,Cell,Message));

@@ -168,7 +168,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 ContactIsland Island=this.ContactIslands[Index];
                 var IslandStarted=Recorder is null?0:System.Diagnostics.Stopwatch.GetTimestamp();
                 try { SolveContactIsland(Island.Contacts,Island.Joints,Island.Rows,DeltaSeconds); }
-                catch(Exception Error){ Island.Failure=ExceptionDispatchInfo.Capture(Error); }
+                catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){ Island.Failure=ExceptionDispatchInfo.Capture(Error); }
                 Recorder?.AddWork(Frame,Section,IslandStarted,1);
             });
             Recorder?.AddSplit(Started,this.SolvingContacts.Count,this.MaximumContactWorkers,IslandCount);

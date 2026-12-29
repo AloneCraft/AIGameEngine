@@ -37,7 +37,7 @@ public struct Smoke() {
     public uint Seed;
 
     /// <summary>粒が足す煙の、いちばん細かい量。整数で足すと、足す順番で答えが変わらない。</summary>
-    private const float Grain=1f/4096f;
+    private const float DensityQuantum=1f/4096f;
     /// <summary>湧き出しを求めた後に、圧力をならす回数。</summary>
     private const int Rounds=40;
 
@@ -59,7 +59,7 @@ public struct Smoke() {
         public float Pressure;
         /// <summary>空気が湧き出す速さ（1 秒あたり）。圧力で 0 に近づける。</summary>
         public float Spread;
-        /// <summary>火の粉が残した煙。<see cref="Grain"/> の何倍かで数える。</summary>
+        /// <summary>火の粉が残した煙。<see cref="DensityQuantum"/> の何倍かで数える。</summary>
         public int Added;
     }
 
@@ -77,7 +77,7 @@ public struct Smoke() {
     public static void Trail(in Ember Ember,ref EffectVolume<Air>Around,in Smoke Smoke,in EffectFrame Frame){
         var Here=Around.CellAt(Ember.Position);
         var Left=default(Air);
-        Left.Added=(int)(Smoke.EmberSmoke*(1f-Ember.Age/Ember.Life)*Frame.Step/Grain);
+        Left.Added=(int)(Smoke.EmberSmoke*(1f-Ember.Age/Ember.Life)*Frame.Step/DensityQuantum);
         Around.Add(Here.R,Here.U,Here.F,Left);
     }
 
@@ -95,7 +95,7 @@ public struct Smoke() {
             Density=Before.At(Back).Density*MathF.Exp(-Smoke.Fading*Step);
             Heat=Before.At(Back).Heat*MathF.Exp(-Smoke.Cooling*Step);
         }
-        Density+=Cell.Added*Grain;
+        Density+=Cell.Added*DensityQuantum;
         Sources.Pour(Here.Place,0.6f+0.8f*Noise(Here,(uint)(Frame.Time*12f)),Step,ref Flow,ref Density,ref Heat);
         // 物の中には煙が入らず、空気は物と一緒に動く。
         var Solid=Scene.At(Here.Place);

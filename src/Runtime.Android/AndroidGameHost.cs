@@ -99,7 +99,7 @@ public static class AndroidGameHost {
         try {
             if(!WaitForSurface()){ return; }
             Main();
-        } catch(Exception Error){
+        } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             FailureStorage=Error.ToString();
             global::Android.Util.Log.Error("AIGameEngine",Error.ToString());
         } finally {

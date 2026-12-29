@@ -1,7 +1,7 @@
 using AIGameEngine.Cook.Cli;
 if(args.Length==3&&args[0]=="thumbnail-image"){
     try { ImageThumbnailCommand.Run(args[1],args[2]);return 0; }
-    catch(Exception Error){ Console.Error.WriteLine(Error.Message);return 1; }
+    catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){ Console.Error.WriteLine(Error.Message);return 1; }
 }
 if(args.Length>=2&&args[0] is "describe" or "import-worker"){
     try {

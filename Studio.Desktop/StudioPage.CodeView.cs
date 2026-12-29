@@ -81,7 +81,7 @@ public sealed partial class StudioPage{
             CodeColoring.ApplySemantic(Kinds,Text,Result.GetProperty("data"),C.Server.TokenTypes);
             this.Paint(Text,Kinds);
         }catch(OperationCanceledException){}
-        catch(Exception Error){if(!Pending.IsCancellationRequested){this.Status.Text="型の色分けを取得できません。 "+Error.GetBaseException().Message;}}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){if(!Pending.IsCancellationRequested){this.Status.Text="型の色分けを取得できません。 "+Error.GetBaseException().Message;}}
         finally{if(this.SemanticPending==Pending){this.SemanticPending=null;}Pending.Dispose();}
     }
 
@@ -211,7 +211,7 @@ public sealed partial class StudioPage{
             var Text=await this.HoverText(Offset,Pending.Token);
             if(Text!=null&&this.HoverOffset==Offset){this.ShowHint([new Run{Text=Text}],this.CaretPoint(Offset));}
         }catch(OperationCanceledException){}
-        catch(Exception Error){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
         finally{if(this.HoverPending==Pending){this.HoverPending=null;}Pending.Dispose();}
     }
 

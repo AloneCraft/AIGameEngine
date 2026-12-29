@@ -68,7 +68,7 @@ internal static class Program{
                 default:
                     throw new HarnessException("コマンドと引数は help で確認できます。");
             }
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             Output.WriteLine(FeatureHarness.ToJson(new{Ok=false,Command,Error=Error.GetType().Name,Error.Message}));
             if(Error is OperationCanceledException){return 130;}
             return 2;

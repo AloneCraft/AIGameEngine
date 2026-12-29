@@ -85,7 +85,7 @@ public sealed partial class ViewportCheckPage {
                 this.WorkspaceTransformChanged?.Invoke(Doc,Edit.Id,Edit.Member,Edit.Value);
                 this.WorkspaceGizmoMessage="シーンに反映しました。ファイル画面から保存できます。";
             }
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Viewport.Preview(null);
             this.WorkspaceGizmoMessage=Error.Message;
         }

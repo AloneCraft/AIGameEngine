@@ -52,7 +52,7 @@ public sealed partial class DeterministicPhysicsWorld {
                 try {
                     if(this.Settling){ World.Settle(Body,this.Last,NarrowPhase,ref Result); }
                     else { World.Move(Body,this.DeltaSeconds,NarrowPhase,ref Result); }
-                }catch(Exception Error){
+                }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                     Result.State=MotionState.Failed;
                     Result.Failure=ExceptionDispatchInfo.Capture(Error);
                 }

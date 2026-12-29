@@ -267,7 +267,7 @@ public sealed partial class StudioPage {
         try{
             Entry.RequireUsable();
             Entry.Run();
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
     private void FindClicked(object Sender,ItemClickEventArgs Args)=>this.RunFound(Args.ClickedItem);
     private void FindKeyDown(object Sender,KeyRoutedEventArgs Args){

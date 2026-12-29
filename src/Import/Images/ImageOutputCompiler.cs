@@ -159,7 +159,7 @@ public static class ImageOutputCompiler {
         try {
             var Image=StbImageSharp.ImageResult.FromMemory(Bytes,StbImageSharp.ColorComponents.RedGreenBlueAlpha);
             if(Image.Width!=Width||Image.Height!=Height){ throw new InvalidDataException("IMAGE_SIZE: decoder/header disagree."); }return Image.Data;
-        }catch(Exception Error)when(Error is not OutOfMemoryException){ throw new InvalidDataException("IMAGE_DECODE: "+Error.Message,Error); }
+        }catch(Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){ throw new InvalidDataException("IMAGE_DECODE: "+Error.Message,Error); }
     }
     private static(int Width,int Height)DimensionsOf(ReadOnlySpan<byte>Bytes){
         if(Bytes.Length>=24&&Bytes[..8].SequenceEqual(new byte[]{137,80,78,71,13,10,26,10})&&Bytes.Slice(12,4).SequenceEqual("IHDR"u8)){

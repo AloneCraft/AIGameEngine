@@ -34,7 +34,7 @@ internal static class GameRunner {
         // 描画の検査を使うときは、ゲームが検査付きの装置を作る。先に普通の装置を作ると、それができなくなる。
         if(Environment.GetEnvironmentVariable("CGE_GRAPHICS_ADAPTER") is null or "" or "hardware"&&Environment.GetEnvironmentVariable("CGE_D3D12_DEBUG_LAYER")!="1"){
             // 用意できなくても、ゲームの側で同じことを試して、理由を出す。
-            try { GraphicsKeeper.Keep(UseWarp:false); } catch(Exception Error){ System.Diagnostics.Trace.WriteLine(Error.Message); }
+            try { GraphicsKeeper.Keep(UseWarp:false); } catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){ System.Diagnostics.Trace.WriteLine(Error.Message); }
             if(Warm){
                 var Warming=Task.Factory.StartNew(()=>{
                     try { WarmUp(Path,Folder,Asked); }

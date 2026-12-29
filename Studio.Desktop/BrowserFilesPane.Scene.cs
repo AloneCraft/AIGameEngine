@@ -38,7 +38,7 @@ public sealed partial class BrowserFilesPane {
             this.ScenePanel.Visibility=this.SceneMode.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
             this.Editor.Visibility=this.SceneMode.IsChecked==true?Visibility.Collapsed:Visibility.Visible;
             if(this.SceneMode.IsChecked==true){this.LoadHierarchy(this.PendingSelection??this.SelectedNode?.Id);}
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.SetSceneAvailable();
             this.Status.Text=Error.Message;
         }
@@ -100,7 +100,7 @@ public sealed partial class BrowserFilesPane {
             try{
                 this.LoadHierarchy(Id);
                 this.Status.Text="3D ビューポートで選択したノードを表示しています。";
-            }catch(Exception Error){this.Status.Text=Error.Message;}
+            }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.Message;}
         }
     }
 
@@ -134,7 +134,7 @@ public sealed partial class BrowserFilesPane {
                     }
                 }
             }
-        }catch(Exception Error){this.Status.Text=Error.Message;}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.Message;}
         if(this.Components.Items.Count>0){this.Components.SelectedIndex=0;}
         else{this.LoadMembers();}
     }
@@ -189,6 +189,6 @@ public sealed partial class BrowserFilesPane {
         try{
             Change();
             this.Status.Text="編集内容を反映しました。保存すると作業フォルダーに書き込みます。";
-        }catch(Exception Error){this.Status.Text=Error.Message;}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.Message;}
     }
 }

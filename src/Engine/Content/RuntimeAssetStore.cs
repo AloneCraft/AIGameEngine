@@ -252,9 +252,9 @@ public sealed class RuntimeAssetStore:IAsyncDisposable {
         foreach(var Entry in Entries){
             try {
                 _=await Entry.LoadTask.ConfigureAwait(false);
-            }catch{ }
+            }catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)){ }
             try { await this.EvictCompletedAsync(Entry).ConfigureAwait(false); }
-            catch(Exception Exception){ Entry.Error=Exception.Message; }
+            catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){ Entry.Error=Exception.Message; }
         }
         this.Lifetime.Dispose();
         this.LoadConcurrency.Dispose();
@@ -313,9 +313,9 @@ public sealed class RuntimeAssetStore:IAsyncDisposable {
     private async Task ObserveCompletionAsync(TypedEntry Entry){
         try {
             _=await Entry.LoadTask.ConfigureAwait(false);
-        }catch{ }
+        }catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)){ }
         try { await this.EvictCompletedAsync(Entry).ConfigureAwait(false); }
-        catch(Exception Exception){ Entry.Error=Exception.Message; }
+        catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){ Entry.Error=Exception.Message; }
     }
 
     private void Release(TypedEntry Entry){
@@ -353,7 +353,7 @@ public sealed class RuntimeAssetStore:IAsyncDisposable {
         Exception?Failure=null;
         try {
             if(Value is not null){ Entry.Codec.Release(Value); }
-        }catch(Exception Exception){
+        }catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){
             Failure=Exception;
         } finally {
             lock(this.Gate){

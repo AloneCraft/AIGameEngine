@@ -70,7 +70,7 @@ public sealed partial class StudioPage{
             this.Answering=true;
             try{
                 Reply=(true,await this.RunControl(Args));
-            }catch(Exception Error){
+            }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                 Reply=(false,Error.Message);
             }
             this.Answering=false;
