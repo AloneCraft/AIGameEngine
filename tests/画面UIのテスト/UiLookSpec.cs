@@ -10,7 +10,7 @@ public class UiLookSpec{
     private static UiLook Rules(string Rules)=>Samples.Look($$"""{"schema":"cge-ui-theme/2","rules":{{Rules}}}""");
 
     /// <summary>設計書の「重ねる順」から手で並べた、弱い順の鍵。相手は「ファイル」の中の「残す」の中の「上書き保存」（2 段目）。</summary>
-    private static readonly (string?Container,string Key)[]WeakToStrong=[
+    internal static readonly (string?Container,string Key)[]WeakToStrong=[
         (null,"item"),(null,"item@2"),(null,"item#上書き保存"),
         ("menu","item"),("menu","item@2"),("menu","item#上書き保存"),("menu@2","item"),("menu@2","item@2"),("menu@2","item#上書き保存"),("menu#ファイル","item"),("menu#ファイル","item@2"),("menu#ファイル","item#上書き保存"),
         ("group","item"),("group","item@2"),("group","item#上書き保存"),("group@2","item"),("group#残す","item"),("group#残す","item@2"),("group#残す","item#上書き保存"),
@@ -23,7 +23,7 @@ public class UiLookSpec{
         (null,"item@1:closed"),(null,"item#設定:closed"),(null,"text:closed"),("menu@1","item:closed"),("menu#主メニュー","item:closed"),("menu#開き直す","item:closed"),("group@1","item:closed"),("menu#ファイル","toggle:closed"),
     ];
 
-    private static UiLook Ranked(int Count,Random Random){
+    internal static UiLook Ranked(int Count,Random Random){
         var Rules=new JsonObject();
         void Add((string?Container,string Key)Rule,int Size){
             var Owner=Rules;

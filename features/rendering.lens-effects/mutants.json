@@ -1,0 +1,32 @@
+[
+  {
+    "id": "grading-no-blend",
+    "breaks": "場所の間の値を混ぜずに切り替える",
+    "file": "src/Engine/Rendering/ColorGrading.cs",
+    "find": "Result[Index]=Vector4.Lerp(From[Index],To[Index],Weight);",
+    "replace": "Result[Index]=To[Index];",
+    "caughtBy": [
+      "grading"
+    ]
+  },
+  {
+    "id": "ambient-wrong-band",
+    "breaks": "面の向きで受ける光の割合を間違える",
+    "file": "src/Engine/Rendering/AmbientImage.cs",
+    "find": "if(Index>0){ Band=2f*MathF.PI/3f; }",
+    "replace": "if(Index>0){ Band=MathF.PI; }",
+    "caughtBy": [
+      "ambient"
+    ]
+  },
+  {
+    "id": "grading-not-sent",
+    "breaks": "色の補正を描画へ渡さない",
+    "file": "src/Windows/Graphics/StageScreenEffects.cs",
+    "find": "if(Settings.Grading is{ }Grading){ Grading.Write(Values.Grade); }",
+    "replace": "if(Settings.Grading is{ }Grading){ _=Grading; }",
+    "caughtBy": [
+      "picture"
+    ]
+  }
+]

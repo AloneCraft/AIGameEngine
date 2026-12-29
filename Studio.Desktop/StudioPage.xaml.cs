@@ -32,6 +32,7 @@ public sealed partial class StudioPage:Page{
         this.InitializeCodeView();
         this.InitializeLive();
         this.InitializeGraph();
+        this.InitializeLook();
         this.InitializeDcc();
         this.TemplatesBox.ItemsSource=this.Workspace.Templates;
         this.TemplatesBox.SelectedIndex=0;
@@ -249,7 +250,10 @@ public sealed partial class StudioPage:Page{
         this.Current=Doc;
         if(Doc==null||!Doc.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){this.CloseLanguage();}
         var IsCSharp=Doc?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true;
-        this.CodeTools.Visibility=IsCSharp?Visibility.Visible:Visibility.Collapsed;
+        var HasScreens=this.GameHasScreens();
+        this.LookTab.Visibility=HasScreens?Visibility.Visible:Visibility.Collapsed;
+        this.FlowToggle.Visibility=this.DependencyToggle.Visibility=IsCSharp?Visibility.Visible:Visibility.Collapsed;
+        this.CodeTools.Visibility=IsCSharp||HasScreens?Visibility.Visible:Visibility.Collapsed;
         this.CodeMenuButton.Visibility=IsCSharp?Visibility.Visible:Visibility.Collapsed;
         this.Code.Text=Doc?.Text??"";
         this.RefreshFlow();

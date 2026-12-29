@@ -3,8 +3,8 @@
   "files": {
     "features/ui.format/feature.json": "43eb182cfcd9aa47e2596e3c2154aa8d86d84619dcb4ba40cfcf483f7ea42fb6",
     "tests/画面UIのテスト/Samples.cs": "09bd8e0082773aef1484e7f8e895d7e4b0f809c10c668ba0d1dee4a62d8aca5a",
-    "tests/画面UIのテスト/UiCommandSpec.cs": "4dfd465f37e0fcff3084037c6f080db2d5204ca3d3c007a39559000e5a224bd8",
-    "tests/画面UIのテスト/UiLookSpec.cs": "6a63f04a841f45e91fb75ada8deb007790f383f30f1d5fcd925aad3c7a5accb2",
+    "tests/画面UIのテスト/UiCommandSpec.cs": "5ab7c49de3539dfe88161151a5d0c9dbaeaad64518f78e5b7f7ef11a41c269a9",
+    "tests/画面UIのテスト/UiLookSpec.cs": "6153ad0e359fa33adcbb3ed144adc515b4f71c150dbf8851007fdb2ab841cf3e",
     "tests/画面UIのテスト/UiScreenDocumentSpec.cs": "f5b4a7d49c6a5cc9c1c5d64ad91f2e9c5c8f1dd2a782f0629785991b66a5e62a",
     "tests/画面UIのテスト/見本/Assets/UI/メニュー.cgeui": "4be742f45bcb88041017482210fe62343831cca196f8e773def8f3f78467d4a7",
     "tests/画面UIのテスト/見本/Assets/UI/会話画面.cgeui": "22f16b0b3251ceb7425a2cdbee165900744f52dc2b2cd9be25199164f329295c",
@@ -150,6 +150,15 @@
         "tests/画面UIのテスト/UiCommandSpec.cs",
         "tests/画面UIのテスト/UiLookSpec.cs",
         "tests/画面UIのテスト/見本/Assets/UI/間違い/答え.json"
+      ]
+    },
+    {
+      "utc": "2026-12-29T02:22:54Z",
+      "mode": "existing",
+      "reason": "段階9で出どころの表示の試験を1件足し、重ねる順の試験の材料2つを同じ試験の中から使えるようにした。前からある検査は変えていない。",
+      "changedFiles": [
+        "tests/画面UIのテスト/UiCommandSpec.cs",
+        "tests/画面UIのテスト/UiLookSpec.cs"
       ]
     }
   ]

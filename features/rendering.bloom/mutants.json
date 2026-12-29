@@ -1,0 +1,22 @@
+[
+  {
+    "id": "glow-adds-light",
+    "breaks": "ぼけに回す分を元の絵から引かない",
+    "file": "src/Engine/Rendering/BloomGlow.cs",
+    "find": "return (Vector3.One-Scattered,Intensity);",
+    "replace": "return (Vector3.One,Intensity);",
+    "caughtBy": [
+      "glow"
+    ]
+  },
+  {
+    "id": "kernel-adds-light",
+    "breaks": "広がった分だけ元の点を暗くしない",
+    "file": "src/Engine/Rendering/BloomKernel.cs",
+    "find": "return (Tint*(Vector3.One-Share),Tint*Share);",
+    "replace": "return (Tint,Tint*Share);",
+    "caughtBy": [
+      "kernel"
+    ]
+  }
+]

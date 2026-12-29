@@ -52,7 +52,7 @@ public sealed record UiResolvedLook(IReadOnlyDictionary<string,UiLookValue>Value
 /// 画面の見え方を書いたファイル（<c>.cgeuitheme</c>、<c>cge-ui-theme/2</c>）。「どれを」「どの状態の時に」「どう見せるか」の一覧で、書いた順番は結果に関わらない。
 /// 前の形式 <c>cge-ui-theme/1</c> は断る。
 /// </summary>
-public sealed class UiLook {
+public sealed partial class UiLook {
     public const string Schema="cge-ui-theme/2";
     public const string Extension=".cgeuitheme";
     /// <summary>もう使えない、前の形式の名前。黙って無視せず、直し方を付けて断る。</summary>

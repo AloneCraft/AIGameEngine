@@ -25,6 +25,7 @@
     <InternalsVisibleTo Include="Smoke.Runtime" />
     <InternalsVisibleTo Include="Recipes.Runtime" />
     <InternalsVisibleTo Include="Recipes.Cook" />
+    <InternalsVisibleTo Include="UiPreview" />
     <InternalsVisibleTo Include="ECSのテスト" />
     <InternalsVisibleTo Include="ECSの測定" />
     <InternalsVisibleTo Include="生成器のテスト" />

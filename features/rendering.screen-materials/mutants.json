@@ -1,0 +1,22 @@
+[
+  {
+    "id": "screen-time-anywhere",
+    "breaks": "画面全体でない材質にも、掛ける時を指定できる",
+    "file": "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
+    "find": "if(PlacesScreen&&Document.Blend!=MaterialProgramBlend.Screen){",
+    "replace": "if(PlacesScreen&&Document.Blend<0){",
+    "caughtBy": [
+      "settings"
+    ]
+  },
+  {
+    "id": "screen-never-drawn",
+    "breaks": "画面全体の材質を描かない",
+    "file": "src/Windows/Graphics/StageRenderer.ScreenMaterials.cs",
+    "find": "private void DrawScreenMaterials(MaterialProgramScreenPlace Place){",
+    "replace": "private void DrawScreenMaterials(MaterialProgramScreenPlace Place){ if((int)Place>=0){ return; }",
+    "caughtBy": [
+      "picture"
+    ]
+  }
+]

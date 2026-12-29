@@ -1,0 +1,104 @@
+{
+  "feature": "rendering.screen-materials",
+  "purpose": "材質の計算で、画面全体の絵を置き換える（色の反転、輪郭、段の付いた色など）",
+  "outOfScope": [
+    "画面に無い頂点や面を動かすこと",
+    "ブラウザーと Android"
+  ],
+  "invariants": [
+    "画面全体の材質でない材質には、掛ける時を指定できない",
+    "使わない場面の絵は変わらない"
+  ],
+  "oracle": [
+    "掛ける順、値の混ぜ方、前の絵、床の場所が合うときだけ緑になる画面"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Runtime.Core/Windows/ScreenMaterials.cs",
+    "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
+    "src/Windows/Graphics"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/MaterialProgramDocumentSpec.cs",
+    "tests/material_program_smoke.py",
+    "tests/MaterialProgramProbe/ScreenProbe.cs",
+    "tests/MaterialProgramProbe/Assets/ScreenShow.cgesurface"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "部品の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "試しのゲームのビルドが通る（Windows）",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/MaterialProgramProbe/MaterialProgramProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "settings",
+      "stage": 2,
+      "purpose": "材質の設定の行の読み取りが合う",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~MaterialProgramDocumentSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 3
+    },
+    {
+      "id": "picture",
+      "stage": 3,
+      "purpose": "画面全体に掛けた絵が、決めた順と値になる（Windows と GPU）",
+      "needs": [
+        "build-probe"
+      ],
+      "run": [
+        "python",
+        "tests/material_program_smoke.py",
+        "--configuration",
+        "Debug",
+        "--measure",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1800,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

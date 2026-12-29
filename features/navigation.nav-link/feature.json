@@ -1,0 +1,63 @@
+{
+  "feature": "navigation.nav-link",
+  "purpose": "ナビメッシュの離れた床を近道（NavLink）でつなぎ、歩く者が渡れるようにする",
+  "outOfScope": [
+    "跳ぶ動き",
+    "歩く者を実際の場面で動かす確認（検査が未作成）"
+  ],
+  "invariants": [
+    "片方向の近道は戻れない",
+    "歩ける床の近くに端が無い近道は使わない",
+    "境でつながる道の方が近ければ、そのままにする"
+  ],
+  "oracle": [
+    "高さの違う離れた 2 枚の床で、通る点を手で並べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "plugins/Navigation/Runtime"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/NavMeshSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "部品の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "passages",
+      "stage": 2,
+      "purpose": "近道を使う経路と使わない経路が合う",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~NavMeshTests",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 2
+    }
+  ]
+}

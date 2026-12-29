@@ -1,0 +1,90 @@
+{
+  "feature": "rendering.antialias",
+  "purpose": "場面の設定で FXAA を選び、斜めの線や細い物のぎざぎざを減らす",
+  "outOfScope": [
+    "複数のフレームを重ねる方式（TAA）",
+    "1 画素より細い線の点線化と、動く物のちらつき",
+    "Web と Android"
+  ],
+  "invariants": [
+    "画面 UI の文字はぼかさない",
+    "深度と HDR 色の対数の扱いには触れない",
+    "既定では掛けない"
+  ],
+  "oracle": [
+    "1 画素に 16 点で描いて縮めた絵を正解とし、PSNR で比べる。2026-12-27 の RTX 4060 Ti では、輪郭の画素が切で 14.16 dB、入で 16.39 dB、全画素が 19.94 dB と 22.17 dB"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/輪郭のならし/lv1.md"
+  ],
+  "sources": [
+    "src/Windows/Graphics",
+    "assets/Shaders",
+    "src/Runtime.Core/Windows/EnvironmentCollection.cs"
+  ],
+  "frozen": [
+    "tests/EngineProbe/AntiAliasingProbe.cs",
+    "tests/AntiAliasingProbe/Probe.cs",
+    "tests/AntiAliasingProbe/Scenes/Lvl_AntiAliasingProbe.json",
+    "tests/AntiAliasingProbe/Scenes/ProbeGameMode.json"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る（Windows）",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "試しのゲームのビルドが通る（Windows）",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AntiAliasingProbe/AntiAliasingProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "pictures",
+      "stage": 3,
+      "purpose": "FXAA を掛けた絵が、掛けない絵より正解に近い（Windows と GPU）",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "antialias.pictures",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "edgePsnrFxaa",
+          "op": "ge",
+          "value": 15.5
+        },
+        {
+          "measure": "psnrFxaa",
+          "op": "ge",
+          "value": 21.0
+        }
+      ]
+    }
+  ]
+}

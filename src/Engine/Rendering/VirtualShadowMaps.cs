@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using AIGameEngine.Rendering.Streaming;
 namespace AIGameEngine.Rendering;
 /// <summary>
-/// 仮想シャドウの格子を世界に固定するための位置（ADR-0100 決定 5、M0132）。世界を <see cref="CellSizeMeters"/> の区画に分け、区画の番号と、
+/// 影の格子を世界に固定するための位置（ADR-0100 決定 5、M0132）。仮想シャドウと、区切り方式（カスケード）の影の両方が使う。世界を <see cref="CellSizeMeters"/> の区画に分け、区画の番号と、
 /// 描画空間の原点が区画の角からどれだけ離れているか（<see cref="DrawingOriginOffset"/>）を持つ。実行時は描画空間の原点がカメラなので、
 /// L5 がカメラの Q64.64 の位置から求めて渡す。描画空間がそのまま世界の位置なら（試験、Editor）、既定の値（区画 0、ずれ 0）のままでよい。
 /// </summary>

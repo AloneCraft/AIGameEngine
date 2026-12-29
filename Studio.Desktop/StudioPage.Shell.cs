@@ -214,6 +214,7 @@ public sealed partial class StudioPage {
         yield return new("code","コード・グラフを表示","操作",()=>this.ShowSource(this.SourceTab,new RoutedEventArgs()));
         if(this.GraphTab.Visibility==Visibility.Visible){yield return new("flow","行動のグラフを表示","操作",()=>this.ShowGraph(this.GraphTab,new RoutedEventArgs()));}
         if(this.CanAnalyze){yield return new("flow","行動のグラフを足す","操作",()=>this.AddGraph(this.SourceTab,new RoutedEventArgs()));}
+        if(this.GameHasScreens()){yield return new("panel","画面の見た目を直す","操作",()=>this.ShowLook(this.LookTab,new RoutedEventArgs()));}
         yield return new("move","移動","操作",()=>this.SelectTool("Position"));
         yield return new("rotate","回転","操作",()=>this.SelectTool("Rotation"));
         yield return new("scale","拡縮","操作",()=>this.SelectTool("Scale"));
@@ -295,6 +296,7 @@ public sealed partial class StudioPage {
         this.RequestedTheme=ElementTheme.Light;
         this.RequestedTheme=ElementTheme.Dark;
         Ui.SetLabel(this.ScaleButton,UiScale.Percent+"%");
+        Ui.SetLabel(this.ZoomStatus,UiScale.Percent+"%");
         this.ScaleButton.MinWidth=UiScale.Size(56);
         foreach(var Tab in new[]{this.ViewportTab,this.TimelineTab,this.SourceTab}){Tab.MinWidth=UiScale.Size(96);}
         this.RunGameButton.MinWidth=UiScale.Size(88);

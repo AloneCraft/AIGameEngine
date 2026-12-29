@@ -169,6 +169,39 @@
 - **測る画素の範囲**：自動の露出は、暗い方から `AutoExposureLowPercent`、明るい方は `AutoExposureHighPercent` までの画素の平均に合わせます。2 つが同じなら測る画素が無いので、平均を 1 cd/m² とみなします。
 - **景色の画像の光**：`AmbientImage` は、横に経度、縦に緯度を取った 1 枚の絵です。値は輝度（cd/m²）です。`AmbientImageAfterExposure` を付けると、露出を掛けた後の明るさとして足し、露出が変わっても画面での明るさが変わりません。まん中が +R、右から 1/4 の所が -F の向きです。影は作りません。`GlobalIlluminationMethod.Lumen` のときだけ働き、つやには Lumen の反射もいります。
 
+## 確かめ方（機能票の下書き）
+
+次の機能票は下書きで、検査の固定と受け入れはまだです。描いた絵の検査は Windows と GPU が要ります。
+
+| 機能票 | 確かめる内容 |
+| --- | --- |
+| [`rendering.bloom`](../../features/rendering.bloom/feature.json) | にじみが光を増やさないこと（部品の計算だけ。絵の検査は未作成） |
+| [`rendering.lens-effects`](../../features/rendering.lens-effects/feature.json) | 色の補正と景色の光の計算、レンズと色の表を掛けた絵 |
+| [`animation.cloth-garment`](../../features/animation.cloth-garment/feature.json) | 体に付いた布の動き（絵の検査は未作成） |
+| [`navigation.nav-link`](../../features/navigation.nav-link/feature.json) | 離れた床をつなぐ近道の経路 |
+| [`audio.sound-meter`](../../features/audio.sound-meter/feature.json) | 鳴っている音の、高さごとの強さ |
+| [`rendering.hair`](../../features/rendering.hair/feature.json) | 毛筋の素材の読み書き（絵の検査は未作成） |
+| [`rendering.gpu-compute`](../../features/rendering.gpu-compute/feature.json) | 計算の素材の読み取りと、計算した値が画像と CPU へ届くこと |
+| [`rendering.screen-materials`](../../features/rendering.screen-materials/feature.json) | 画面全体に掛ける材質の設定と絵 |
+| [`rendering.motion-blur`](../../features/rendering.motion-blur/feature.json) | 動く頂点のぶれ（絵の検査だけ） |
+
+## ブラウザー版で動かない機能
+
+2026-12-28 に、コードを読み、試しのゲーム 1 本をブラウザー用に書き出して画面の無いブラウザー（ソフト描画）で動かして調べました。ブラウザー版は、シーンに置いた基本の形とモデルを止まった形で描き、明かりは太陽のような平行の光だけです。Android も同じ作りですが、動かしては確かめていません。
+
+| 機能 | ブラウザー版での動き |
+| --- | --- |
+| 体に付いた布、旗や幕の布、髪、`MovingMesh` | 描かれない |
+| 材質の計算（画面全体の材質、煙の体積、近くの面までの距離を含む） | 働かない |
+| GPU の計算、画像への描き込みと書き込み | 働かない（下の注意） |
+| にじみ、動きのぶれ、レンズの光と汚れ、色の表、色の補正、景色の画像の光、ぎざぎざを減らす処理、隅の暗さ | 掛からない |
+| 点とスポットの灯り（大きさと弱まる形を含む） | 描かれない |
+| 画面の UI | `UiScreen` の画面と `ScreenText` は出る。後ろをぼかす箱は、ぼかしが掛からない（コードを読んだ結果） |
+| 自動の露出が測る画素の範囲 | 指定を使わず、暗い方から 10～90% に固定 |
+| 離れた床をつなぐ近道、鳴っている音の高さごとの強さ | ブラウザー向けの組み立てに入る。動かしては確かめていない |
+
+**注意**：ブラウザー版と Android では、`EngineHost.Canvases` と `EngineHost.Compute` に頼んだ内容は、何もせずに捨てます。`Read` の結果は返らないので、結果を待って先へ進むゲームは止まります。`Compute.Program` は `null` を返すので、`Run` に渡す前に確かめてください。
+
 ## 明かりの選び方
 
 - 画面の 16 画素の区画ごとに、使える明かりの数には上限があります。

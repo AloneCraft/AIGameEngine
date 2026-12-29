@@ -8,6 +8,7 @@
   <ItemGroup>
     <Using Include="AIGameEngine.Numerics" />
     <InternalsVisibleTo Include="Runtime.Core" />
+    <InternalsVisibleTo Include="UiPreview" />
     <InternalsVisibleTo Include="ECSのテスト" />
     <InternalsVisibleTo Include="生成器のテスト" />
     <InternalsVisibleTo Include="UiMenuProbe" />

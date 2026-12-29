@@ -194,6 +194,7 @@
                             <ToggleButton x:Name="CodeTextTab" ui:Ui.Icon="code" ui:Ui.Label="コード" IsChecked="True" Click="ShowCodeText"/>
                             <!-- 行動のグラフを書いた C# を開いている間だけ出す。 -->
                             <ToggleButton x:Name="GraphTab" ui:Ui.Icon="flow" ui:Ui.Label="行動グラフ" ToolTipService.ToolTip="行動のグラフを編集する" Click="ShowGraph" Visibility="Collapsed"/>
+                            <ToggleButton x:Name="LookTab" ui:Ui.Icon="panel" ui:Ui.Label="画面の見た目" ToolTipService.ToolTip="ゲーム画面の色や形を、絵を見ながら直す" Click="ShowLook" Visibility="Collapsed"/>
                             <ToggleButton x:Name="BlocksToggle" ui:Ui.Icon="panel" ui:Ui.Label="ブロック" ToolTipService.ToolTip="効果を、段とブロックの図で見て直す" Visibility="Collapsed" Checked="ToggleBlocks" Unchecked="ToggleBlocks"/>
                             <ToggleButton x:Name="FlowToggle" ui:Ui.Icon="flow" ui:Ui.Label="制御フロー" Checked="ToggleFlow" Unchecked="ToggleFlow"/>
                             <ToggleButton x:Name="DependencyToggle" ui:Ui.Icon="refs" ui:Ui.Label="依存関係" Checked="ToggleDependencies" Unchecked="ToggleDependencies"/>
@@ -218,6 +219,7 @@
                             </Canvas>
                         </Grid>
                         <Grid x:Name="GraphDock" Visibility="Collapsed"/>
+                        <Grid x:Name="LookDock" Visibility="Collapsed"/>
                         <!-- 効果の図。コードと同じ文字を、段の列で見せる。下の段は、選んだ入力のノードの図か、足せる部品の一覧。 -->
                         <Grid x:Name="BlocksPanel" Visibility="Collapsed" Background="{StaticResource UiVoid}" RowSpacing="2">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -309,14 +311,15 @@
 
         <!-- 下段 -->
         <Grid x:Name="StatusArea" Grid.Row="3" Background="{StaticResource UiPanel}" ColumnSpacing="2">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid x:Name="StatusPanel" ColumnSpacing="6" Padding="8,4">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <ui:UiIcon x:Name="StatusIcon" Kind="info" Foreground="{StaticResource UiSub}"/>
                 <TextBlock x:Name="Status" Grid.Column="1" VerticalAlignment="Center" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
                            AutomationProperties.LiveSetting="Polite" Text="ゲームを開くか、テンプレートから作成してください。"/>
             </Grid>
-            <ToggleButton x:Name="LogTab" Grid.Column="1" ui:Ui.Icon="log" ui:Ui.Label="ログ" Checked="ToggleLog" Unchecked="ToggleLog"/>
+            <Button x:Name="ZoomStatus" Grid.Column="1" ui:Ui.Icon="size" ui:Ui.Label="100%" AutomationProperties.Name="拡大率" ToolTipService.ToolTip="拡大率。押すと 100% に戻す（Ctrl+0）" Click="ResetText"/>
+            <ToggleButton x:Name="LogTab" Grid.Column="2" ui:Ui.Icon="log" ui:Ui.Label="ログ" Checked="ToggleLog" Unchecked="ToggleLog"/>
         </Grid>
     </Grid>
 
@@ -514,7 +517,7 @@
         <StackPanel MaxWidth="660" Margin="16" VerticalAlignment="Center" Spacing="2" Background="{StaticResource UiVoid}" Padding="4">
             <Grid Background="{StaticResource UiPanel}" Padding="8,6" ColumnSpacing="6">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <ui:UiIcon Kind="cube"/><TextBlock Grid.Column="1" Text="保存していない地図" Style="{StaticResource UiTitleText}" VerticalAlignment="Center"/>
+                <ui:UiIcon Kind="cube"/><TextBlock x:Name="MapAskTitle" Grid.Column="1" Text="保存していない地図" Style="{StaticResource UiTitleText}" VerticalAlignment="Center"/>
             </Grid>
             <TextBlock x:Name="MapAskText" Margin="8" TextWrapping="Wrap"/>
             <Grid ColumnSpacing="2" MaxWidth="{ThemeResource UiDialogThree}">

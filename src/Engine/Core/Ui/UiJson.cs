@@ -5,7 +5,10 @@ using System.Text.Json;
 using AIGameEngine.Core;
 namespace AIGameEngine.Ui;
 /// <summary>JSON の項目 1 つ。<paramref name="Location"/> は名前の場所。</summary>
-public sealed record UiJsonMember(string Name,SourceLocation Location,UiJsonNode Value);
+public sealed record UiJsonMember(string Name,SourceLocation Location,UiJsonNode Value){
+    /// <summary>名前の引用符の、ファイルの先頭からのバイトの位置。</summary>
+    public int Start { get; init; }
+}
 /// <summary>
 /// 行と列を覚えている JSON の値。<c>JsonDocument</c> は場所を持たず、同じ鍵の 2 回目も黙って受け入れるので使わない。
 /// </summary>
@@ -18,6 +21,9 @@ public sealed class UiJsonNode {
         this.Items=Items??[];
     }
     public JsonValueKind Kind { get; }
+    /// <summary>値の字の始まりと終わり（次の位置）。ファイルの先頭からのバイトの位置で、BOM も数える。</summary>
+    public int Start { get; private set; }
+    public int End { get; private set; }
     public SourceLocation Location { get; }
     /// <summary>字の中身。数なら、ファイルに書いてあるとおりの字。</summary>
     public string Text { get; }
@@ -51,7 +57,8 @@ public sealed class UiJsonNode {
     public override string ToString()=>this.ToJson();
     /// <summary>読めなければ <see langword="null"/> を返し、理由を <paramref name="Problems"/> に残す。</summary>
     public static UiJsonNode?Parse(ReadOnlyMemory<byte>Utf8,string File,UiProblems Problems){
-        if(Utf8.Span.StartsWith(Encoding.UTF8.Preamble)){ Utf8=Utf8[Encoding.UTF8.Preamble.Length..]; }
+        var Skipped=0;
+        if(Utf8.Span.StartsWith(Encoding.UTF8.Preamble)){ Skipped=Encoding.UTF8.Preamble.Length; Utf8=Utf8[Skipped..]; }
         var Lines=new UiJsonLines(Utf8,File);
         if(Lines.FirstBrokenByte() is { }Broken){
             Problems.Error(UiProblemKind.BrokenJson,Lines.At(Broken),"UTF-8 として読めない字がある。","文字コードを UTF-8 にして保存し直す。");
@@ -60,7 +67,7 @@ public sealed class UiJsonNode {
         var Reader=new Utf8JsonReader(Utf8.Span);
         try {
             Reader.Read();
-            var Result=Read(ref Reader,Lines,Problems);
+            var Result=Read(ref Reader,Lines,Problems,Skipped);
             Reader.Read();
             return Result;
         } catch(JsonException Error){
@@ -72,7 +79,14 @@ public sealed class UiJsonNode {
         }
         return null;
     }
-    private static UiJsonNode Read(ref Utf8JsonReader Reader,UiJsonLines Lines,UiProblems Problems){
+    private static UiJsonNode Read(ref Utf8JsonReader Reader,UiJsonLines Lines,UiProblems Problems,int Skipped){
+        var Start=Skipped+(int)Reader.TokenStartIndex;
+        var Result=ReadValue(ref Reader,Lines,Problems,Skipped);
+        Result.Start=Start;
+        Result.End=Skipped+(int)Reader.BytesConsumed;
+        return Result;
+    }
+    private static UiJsonNode ReadValue(ref Utf8JsonReader Reader,UiJsonLines Lines,UiProblems Problems,int Skipped){
         var At=Lines.At((int)Reader.TokenStartIndex);
         switch(Reader.TokenType){
             case JsonTokenType.StartObject:{
@@ -80,21 +94,22 @@ public sealed class UiJsonNode {
                 var Seen=new Dictionary<string,SourceLocation>(StringComparer.Ordinal);
                 while(Reader.Read()&&Reader.TokenType!=JsonTokenType.EndObject){
                     var Name=Reader.GetString()!;
-                    var NameAt=Lines.At((int)Reader.TokenStartIndex);
+                    var NameStart=(int)Reader.TokenStartIndex;
+                    var NameAt=Lines.At(NameStart);
                     Reader.Read();
-                    var Value=Read(ref Reader,Lines,Problems);
+                    var Value=Read(ref Reader,Lines,Problems,Skipped);
                     if(Seen.TryGetValue(Name,out var First)){
                         Problems.Error(UiProblemKind.DuplicateKey,NameAt,$"同じ鍵 \"{Name}\" が 2 回ある。",$"{First.Line} 行目の物と 1 つにまとめる。");
                     }else{
                         Seen.Add(Name,NameAt);
-                        Members.Add(new(Name,NameAt,Value));
+                        Members.Add(new(Name,NameAt,Value){ Start=Skipped+NameStart });
                     }
                 }
                 return new(JsonValueKind.Object,At,Members:Members);
             }
             case JsonTokenType.StartArray:{
                 var Items=new List<UiJsonNode>();
-                while(Reader.Read()&&Reader.TokenType!=JsonTokenType.EndArray){ Items.Add(Read(ref Reader,Lines,Problems)); }
+                while(Reader.Read()&&Reader.TokenType!=JsonTokenType.EndArray){ Items.Add(Read(ref Reader,Lines,Problems,Skipped)); }
                 return new(JsonValueKind.Array,At,Items:Items);
             }
             case JsonTokenType.String:return new(JsonValueKind.String,At,Reader.GetString()!);

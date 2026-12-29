@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 
 from instancing_smoke import ROOT
-from material_program_smoke import run
+from material_program_smoke import run, write_measure
 
 # lens-ambient の、粗い箱と鏡の箱の、カメラを向いた面の場所。
 ROUGH, MIRROR = (0.35, 0.08), (0.645, 0.08)
@@ -61,7 +61,9 @@ def edges(still, moving, row):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--configuration", default="Release")
-    program = next((ROOT / "tests/MaterialProgramProbe/bin" / parser.parse_args().configuration).rglob("MaterialProgramProbe.exe"))
+    parser.add_argument("--measure", help="合格したことを書く JSON の場所")
+    arguments = parser.parse_args()
+    program = next((ROOT / "tests/MaterialProgramProbe/bin" / arguments.configuration).rglob("MaterialProgramProbe.exe"))
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
 
@@ -156,6 +158,7 @@ def main():
         assert 60 < bare[1] < 240, f"膜の無い金属の明るさが、比べられる範囲に無い：{bare}"
         assert all(a * 0.8 <= b <= a * 1.05 for a, b in zip(bare, coated)), f"膜の付いた金属 {coated} が、膜の無い金属 {bare} と違う"
     print("LENS EFFECTS SMOKE PASS")
+    write_measure(arguments.measure)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,63 @@
+{
+  "feature": "audio.sound-meter",
+  "purpose": "今鳴っている音の、高さごとの強さをゲームが読めるようにする。装置が無くても同じ値になる",
+  "outOfScope": [
+    "装置から実際に出た音の測定",
+    "場所による聞こえ方の違い"
+  ],
+  "invariants": [
+    "何も鳴っていなければ、決まった無音の値を返す",
+    "標本の細かさが違っても、同じ音は同じ強さになる"
+  ],
+  "oracle": [
+    "1 つの高さの音は、その高さがいちばん強い",
+    "音量を半分にすると 6 dB 下がる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Engine/Core/Audio/SoundMeter.cs"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/SoundMeterSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "部品の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "meter",
+      "stage": 2,
+      "purpose": "高さごとの強さが、計算した値と合う",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~SoundMeterSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 3
+    }
+  ]
+}

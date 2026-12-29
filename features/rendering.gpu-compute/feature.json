@@ -1,0 +1,105 @@
+{
+  "feature": "rendering.gpu-compute",
+  "purpose": "ゲームが GPU の計算を動かし、結果を画像にするか、数フレーム後に CPU で読めるようにする",
+  "outOfScope": [
+    "機種による細かい桁の違いをなくすこと（遊びの結果には使わない）",
+    "ブラウザーと Android（依頼は捨てる）"
+  ],
+  "invariants": [
+    "書いた値は次のフレームへ残る",
+    "頼んだ順に計算する",
+    "CPU へ戻すときに GPU を待たせない"
+  ],
+  "oracle": [
+    "毎フレーム 1 つ数える計算で、CPU へ戻った数が頼んだ回数と合う"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Runtime.Core/Windows/GpuComputes.cs",
+    "src/Contracts/ShaderArtifacts/ComputeProgramDocument.cs",
+    "src/Windows/Graphics"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/ComputeProgramDocumentSpec.cs",
+    "tests/material_program_smoke.py",
+    "tests/MaterialProgramProbe/ComputeProbe.cs",
+    "tests/MaterialProgramProbe/Assets/Steps.cgecompute"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "部品の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "試しのゲームのビルドが通る（Windows）",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/MaterialProgramProbe/MaterialProgramProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "document",
+      "stage": 2,
+      "purpose": "計算の素材の入口の読み取りが合う",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ComputeProgramDocumentSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 2
+    },
+    {
+      "id": "picture",
+      "stage": 3,
+      "purpose": "計算した値が画像と CPU の両方へ届く（Windows と GPU）",
+      "needs": [
+        "build-probe"
+      ],
+      "run": [
+        "python",
+        "tests/material_program_smoke.py",
+        "--configuration",
+        "Debug",
+        "--measure",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1800,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}
