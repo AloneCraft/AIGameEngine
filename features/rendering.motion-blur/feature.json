@@ -19,7 +19,7 @@
   "sources": [
     "src/Windows/Graphics",
     "assets/Shaders",
-    "src/Runtime/Windows/MovingMesh.cs"
+    "src/Runtime.Core/Windows/MovingMesh.cs"
   ],
   "frozen": [
     "tests/lens_effects_smoke.py",

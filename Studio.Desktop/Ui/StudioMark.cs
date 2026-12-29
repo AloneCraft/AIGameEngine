@@ -1,3 +1,4 @@
+using XamlGeometry=Microsoft.UI.Xaml.Media.Geometry;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
@@ -7,7 +8,7 @@ using Path=Microsoft.UI.Xaml.Shapes.Path;
 namespace AIGameEngine.Studio;
 
 /// <summary>窓の左上に置く「AI」の印。輪の中に文字を線で描く。同じ形の <c>Assets/AppIcon.png</c> をタスクバーに使う。</summary>
-public sealed partial class StudioMark:UserControl {
+public sealed partial class StudioMark:UserControl{
     public StudioMark(){
         this.IsTabStop=false;
         AutomationProperties.SetName(this,"AIGameEngine Studio");
@@ -21,7 +22,7 @@ public sealed partial class StudioMark:UserControl {
         this.Content=new Viewbox{Child=Board};
     }
     private static Path Line(string Data,string Color)=>new(){
-        Data=(Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry),Data),Stroke=Ui.Brush(Color),StrokeThickness=4,
+        Data=(XamlGeometry)XamlBindingHelper.ConvertValue(typeof(XamlGeometry),Data),Stroke=Ui.Brush(Color),StrokeThickness=4,
         StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,
     };
 }

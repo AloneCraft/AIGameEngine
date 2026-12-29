@@ -56,7 +56,7 @@ public sealed class TrialHarness{
             var With=Sample.With(Copy);
             File.WriteAllText(Path.Combine(Copy,"src/value.json"),$$$"""{"measures":{"height":{{{Height(With)}}},"speed":5}}""");
             Assert.Equal(0,(await this.Repository.Run("trial","finish",Id)).Code);
-            if(Fixes(With) is { } Count){Assert.Equal(0,(await this.Repository.Run("trial","note",Id,"--fixes",Count.ToString())).Code);}
+            if(Fixes(With) is {} Count){Assert.Equal(0,(await this.Repository.Run("trial","note",Id,"--fixes",Count.ToString())).Code);}
             return With;
         }
         internal async Task<JsonNode> Report(){

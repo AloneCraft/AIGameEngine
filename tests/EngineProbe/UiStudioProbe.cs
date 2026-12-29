@@ -53,7 +53,7 @@ internal static class UiStudioProbe{
         var Game=Directory.EnumerateFiles(Path.Combine(Root(),"tests","UiMenuProbe","bin","Debug"),"UiMenuProbe.exe",SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).First();
         var Picture=Path.Combine(Folder,"tool.png");
         var Info=new ProcessStartInfo(Program){WorkingDirectory=Path.GetDirectoryName(Program),UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8};
-        foreach(var (Name,Value) in new (string,string)[]{
+        foreach(var (Name,Value) in new(string,string)[]{
             ("CGE_GRAPHICS_ADAPTER","warp"),("CGE_AUTOMATION_TICKS","1"),("CGE_AUTOMATION_FRAMES","20"),("CGE_AUTOMATION_CAPTURE",Picture),
             // ゲームの出力のフォルダーには、画面と見た目と字体がそろっている。
             ("UI_PREVIEW_ROOT",Path.GetDirectoryName(Game)!),("UI_PREVIEW_SCREEN","Assets/結び付け/直書き.cgeui"),("UI_PREVIEW_LOOK","Assets/UI/標準.cgeuitheme"),

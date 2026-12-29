@@ -1,15 +1,15 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>GPU の粒子の描き方。</summary>
-public enum StageParticleLook:uint {
+public enum StageParticleLook:uint{
     /// <summary>光を足す（火花、炎、魔法）。重なる順番によらない。</summary>
     Glow,
     /// <summary>光を受けて、後ろを隠す（煙、ほこり、雪）。奥から順に描く。</summary>
     Smoke,
 }
 /// <summary>粒子が、元になる粒子からどう生まれるか。</summary>
-public enum StageParticleHandoff:uint {
+public enum StageParticleHandoff:uint{
     /// <summary>自分で出る。</summary>
     None,
     /// <summary>元の粒子が消えた所で、まとめて出る（花火）。</summary>
@@ -22,7 +22,7 @@ public enum StageParticleHandoff:uint {
 /// 場所は、組ごとに決めた固定点（<see cref="AnchorAndCollide"/>）から測る。描画空間の原点が動いても、粒子の値を書き直さずに済む。
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageParticleSettings {
+public struct StageParticleSettings{
     /// <summary>x＝進める秒、y＝時刻、z＝固定点が動いた後の最初の計算なら 1、w＝1 つの元から出る数。</summary>
     public Vector4 Clock;
     /// <summary>放出元の右・上・前の向き。w は、球の範囲から出るなら 1、速さ、速さのばらつき。</summary>
@@ -56,14 +56,14 @@ public struct StageParticleSettings {
 /// <param name="Source">元になる組。先に進めるので、この組より前に並べる。0 なら無し。</param>
 /// <param name="Serial">計算を進めた回数。同じ値を 2 度渡しても、進むのは 1 度だけ。</param>
 /// <param name="FirstBorn">このフレームに生まれる粒子の、最初の番号と数。<see cref="StageParticleHandoff.Trail"/> では、元ごとの番号。</param>
-public readonly record struct StageParticleField(ulong Key,int Capacity,StageParticleLook Look,StageParticleHandoff Handoff,ulong Source,ulong Serial,uint FirstBorn,uint BornCount,uint Seed,StageParticleSettings Settings) {
+public readonly record struct StageParticleField(ulong Key,int Capacity,StageParticleLook Look,StageParticleHandoff Handoff,ulong Source,ulong Serial,uint FirstBorn,uint BornCount,uint Seed,StageParticleSettings Settings){
     public const int MaximumCapacity=1<<20;
     /// <summary>奥から順に並べる組の上限。</summary>
     public const int MaximumSortedCapacity=1<<16;
 }
 /// <summary>煙の箱の中へ、煙と熱を足す球。値は箱の座標（0～1）。<see cref="PositionAndRadius"/> の w は、箱の高さに対する半径。</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageGasSource {
+public struct StageGasSource{
     public Vector4 PositionAndRadius;
     /// <summary>x＝1 秒に足す煙、y＝1 秒に足す熱、z＝1 なら煙を足さずに押しのける物。</summary>
     public Vector4 Amounts;
@@ -76,7 +76,7 @@ public struct StageGasSource {
 /// <param name="Motion">浮き上がる力、煙の重さ、渦を戻す強さ、煙が消える速さ（1 秒の割合）。</param>
 /// <param name="Look">煙の色と、1 m あたりの濃さ。</param>
 /// <param name="Fire">炎の明るさ（nit）、冷める速さ（1 秒の割合）、風（箱の座標の R と F、m/s）。</param>
-public readonly record struct StageGasVolume(ulong Key,int CellsR,int CellsU,int CellsF,ulong Serial,Matrix4x4 World,Vector3 SizeMeters,float StepSeconds,Vector4 Motion,Vector4 Look,Vector4 Fire,StageGasSource[]Sources) {
+public readonly record struct StageGasVolume(ulong Key,int CellsR,int CellsU,int CellsF,ulong Serial,Matrix4x4 World,Vector3 SizeMeters,float StepSeconds,Vector4 Motion,Vector4 Look,Vector4 Fire,StageGasSource[]Sources){
     public const int MaximumSources=16;
     public const int MaximumCells=2_000_000;
 }

@@ -1,26 +1,26 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace WaterFlowProbe;
 /// <summary>試験で作る部品の組み合わせを宣言する。</summary>
-internal struct ProbeEntities:ISystem {
+internal struct ProbeEntities:ISystem{
     public void Spawn(ref Transform Transform,ref WaterFlow Flow,ref WaterFlowState State){}
     public void Spawn(ref Transform Transform,ref WaterSource Source){}
     public void Spawn(ref Transform Transform,ref Terrain Terrain,ref TerrainRuntime Runtime){}
 }
 /// <summary>水を読む入口を、試験から使えるようにする。</summary>
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct ProbeFlows:IWorldSystem {
+internal struct ProbeFlows:IWorldSystem{
     internal static WaterFlows?Current;
     public void Update(WaterFlows Flows,ref State State)=>Current=Flows;
 }
 /// <summary>部品を置いただけのゲームで、水が決めたとおりに動くかを測る。合否は決めない。</summary>
-internal static class Probe {
+internal static class Probe{
     private static readonly string EventHash=new('0',64);
     private static int Main(string[]Args){
         var Measures=new SortedDictionary<string,object>(StringComparer.Ordinal);
@@ -41,7 +41,7 @@ internal static class Probe {
         using Session Session=new();
         var Ground=Session.Ground(default);
         var Hill=Session.Hill(Ground,new(3,0,2),1.5f);
-        var Water=Session.Water(new(0,1,0),new(){ StartsWithWater=true,StartLevel=LogicalScalar.FromRatio(-1,4) });
+        var Water=Session.Water(new(0,1,0),new(){StartsWithWater=true,StartLevel=LogicalScalar.FromRatio(-1,4)});
         Session.Step(1);
         var Dry=0;
         var Seen=Session.Picture(Water);
@@ -52,8 +52,8 @@ internal static class Probe {
                 var Height=Brushed(-8f+(Column+0.5f)*0.25f-3f,-8f+(Row+0.5f)*0.25f-2f,1.5f);
                 var Expected=MathF.Max(0.75f-Height,0f);
                 var Index=Row*Seen.Columns+Column;
-                if(MathF.Abs(Seen.Depth[Index]-Expected)>1e-4f||MathF.Abs(Seen.Bed[Index]-(Height-1f))>1e-4f){ Wrong++; }
-                if(Expected==0f&&Seen.Depth[Index]==0f){ Dry++; }
+                if(MathF.Abs(Seen.Depth[Index]-Expected)>1e-4f||MathF.Abs(Seen.Bed[Index]-(Height-1f))>1e-4f){Wrong++;}
+                if(Expected==0f&&Seen.Depth[Index]==0f){Dry++;}
             }
         }
         Measures["terrainWrongCells"]=Wrong;
@@ -61,7 +61,7 @@ internal static class Probe {
         Session.Step(60);
         var Before=Session.Total(Water);
         var Still=Session.Digest(Water);
-        Session.World.TrySetComponent(Hill,new Transform { Position=new(-3,0,-2) });
+        Session.World.TrySetComponent(Hill,new Transform{Position=new(-3,0,-2)});
         Session.Step(120);
         Measures["terrainVolumeChange"]=(long)(Session.Total(Water)-Before);
         Measures["terrainMovedWater"]=Session.Digest(Water)!=Still;
@@ -81,7 +81,7 @@ internal static class Probe {
         Measures["sourceVolumeErrorPercent"]=MathF.Abs(Session.Volume(Water)/0.6f-1f)*100f;
         Measures["sourceOtherFloor"]=Session.Volume(Above);
         // 1 mm より浅い水は動かないので、吸い込み口は範囲の全部のマスに届かせる。
-        Session.World.TrySetComponent(Tap,new WaterSource { Rate=-3,Radius=13 });
+        Session.World.TrySetComponent(Tap,new WaterSource{Rate=-3,Radius=13});
         var Before=Session.Volume(Water);
         Session.Step(600);
         Measures["drainLeftPercent"]=Percent(Session.Volume(Water),Before);
@@ -90,8 +90,8 @@ internal static class Probe {
         // 深さ h の水を乾いた所へ放すと、縁を通る水は 1 秒に幅 1 m あたり 8/27・h√(gh)（Ritter、1892 年）。
         // 奥の壁ではね返った波が縁に届くまで（幅 16 m、深さ 1 m なら 9.4 秒）変わらない。式には底のざらつきが無い。
         const float Seconds=9f;
-        var Open=Session.Water(new(100,0,0),new(){ CellSize=LogicalScalar.FromRatio(1,8),StartsWithWater=true,StartLevel=1,Friction=0,RightEdge=WaterFlowEdge.Open });
-        var Closed=Session.Water(new(200,0,0),new(){ StartsWithWater=true,StartLevel=1 });
+        var Open=Session.Water(new(100,0,0),new(){CellSize=LogicalScalar.FromRatio(1,8),StartsWithWater=true,StartLevel=1,Friction=0,RightEdge=WaterFlowEdge.Open});
+        var Closed=Session.Water(new(200,0,0),new(){StartsWithWater=true,StartLevel=1});
         Session.Step(1);
         var Full=Session.Total(Closed);
         Session.Step((int)(Seconds*60f)-1);
@@ -102,7 +102,7 @@ internal static class Probe {
     }
     /// <summary>元の量が無いときは、減っていないとみなす。</summary>
     private static float Percent(float Part,float Whole){
-        if(!(Whole>0f)){ return 100f; }
+        if(!(Whole>0f)){return 100f;}
         return Part/Whole*100f;
     }
     /// <summary>流れている途中で保存し、続けた場合と、復元して続けた場合を、毎ティック比べる。</summary>
@@ -114,17 +114,17 @@ internal static class Probe {
         Session.Source(new(-4,3,0),1);
         Session.Step(90);
         WorldCellId Cell=new(StableId.New());
-        foreach(var Entity in Session.All){ Session.World.AttachToCell(Cell,new PersistentEntityId(StableId.New()),Entity); }
+        foreach(var Entity in Session.All){Session.World.AttachToCell(Cell,new PersistentEntityId(StableId.New()),Entity);}
         Session.Step(30);
         var Saved=Session.World.CaptureSnapshot(1,EventHash);
-        var Expected=Enumerable.Range(0,120).Select(_=>{ Session.Step(1);return Session.Digest(Water); }).ToArray();
+        var Expected=Enumerable.Range(0,120).Select(_=>{Session.Step(1);return Session.Digest(Water);}).ToArray();
         var Hash=Session.World.ComputeStateHash();
         var Result=Session.World.RestoreSnapshot(Saved);
         Measures["restored"]=Result.Succeeded;
         var Different=0;
         for(var Tick=0;Tick<Expected.Length;Tick++){
             Session.Step(1);
-            if(Session.Digest(Water)!=Expected[Tick]){ Different++; }
+            if(Session.Digest(Water)!=Expected[Tick]){Different++;}
         }
         Measures["resumeDifferentTicks"]=Different;
         Measures["resumeSameHash"]=Session.World.ComputeStateHash()==Hash;
@@ -140,10 +140,10 @@ internal static class Probe {
             using Session Session=new();
             var Ground=Session.Ground(Origin);
             Session.Hill(Ground,new(2,0,1),1f);
-            var Water=Session.Water(Origin,new(){ StartsWithWater=true,StartLevel=LogicalScalar.FromRatio(1,3),FrontEdge=WaterFlowEdge.Open });
+            var Water=Session.Water(Origin,new(){StartsWithWater=true,StartLevel=LogicalScalar.FromRatio(1,3),FrontEdge=WaterFlowEdge.Open});
             // 180 度回した範囲。
             var Half=LogicalScalar.FromRatio(1,2);
-            Session.World.TrySetComponent(Water,new Transform { Position=Origin,Rotation=new LogicalQuaternion(0,1,0,0) });
+            Session.World.TrySetComponent(Water,new Transform{Position=Origin,Rotation=new LogicalQuaternion(0,1,0,0)});
             Session.Source(Origin+new Logical.Vector3(2,2,1),Half);
             Session.Step(150);
             return Session.Digest(Water);
@@ -152,17 +152,17 @@ internal static class Probe {
     /// <summary>計算できない置き方は、動かさずに理由を知らせる。直すと動く。</summary>
     private static void Faults(SortedDictionary<string,object>Measures){
         using Session Session=new();
-        var Start=new WaterFlow { StartsWithWater=true,StartLevel=1 };
+        var Start=new WaterFlow{StartsWithWater=true,StartLevel=1};
         var Tilted=Session.Water(default,Start);
-        Session.World.TrySetComponent(Tilted,new Transform { Rotation=new LogicalQuaternion(LogicalScalar.FromRatio(3,5),0,0,LogicalScalar.FromRatio(4,5)) });
+        Session.World.TrySetComponent(Tilted,new Transform{Rotation=new LogicalQuaternion(LogicalScalar.FromRatio(3,5),0,0,LogicalScalar.FromRatio(4,5))});
         var Scaled=Session.Water(new(50,0,0),Start);
-        Session.World.TrySetComponent(Scaled,new Transform { Position=new(50,0,0),Scale=new(2,1,1) });
-        var Empty=Session.Water(new(100,0,0),Start with { CellSize=0 });
-        var Huge=Session.Water(new(150,0,0),Start with { Width=1000000 });
-        var Deep=Session.Water(new(200,0,0),Start with { StartLevel=1L<<40 });
+        Session.World.TrySetComponent(Scaled,new Transform{Position=new(50,0,0),Scale=new(2,1,1)});
+        var Empty=Session.Water(new(100,0,0),Start with{CellSize=0});
+        var Huge=Session.Water(new(150,0,0),Start with{Width=1000000});
+        var Deep=Session.Water(new(200,0,0),Start with{StartLevel=1L<<40});
         var Good=Session.Water(new(250,0,0),Start);
         Session.Step(3);
-        Measures["faults"]=string.Join(",",new[]{ Tilted,Scaled,Empty,Huge,Deep,Good }.Select(Session.Fault));
+        Measures["faults"]=string.Join(",",new[]{Tilted,Scaled,Empty,Huge,Deep,Good}.Select(Session.Fault));
         Session.World.TrySetComponent(Tilted,new Transform());
         Session.Step(2);
         Measures["faultCleared"]=Session.Fault(Tilted)=="None"&&Session.Volume(Tilted)>255;
@@ -170,19 +170,19 @@ internal static class Probe {
     /// <summary>読み取りの写しが、正本と同じ値、同じティック、1 つ前の深さを返すか。</summary>
     private static void Picture(SortedDictionary<string,object>Measures){
         using Session Session=new();
-        var Water=Session.Water(new(5,6,7),new(){ Width=4,Length=6 });
+        var Water=Session.Water(new(5,6,7),new(){Width=4,Length=6});
         Session.Source(new(5,7,7),1);
         Session.Step(20);
         var Before=Session.Picture(Water).Depth.ToArray();
         Session.Step(1);
         var Seen=Session.Picture(Water);
         var Volume=0f;
-        foreach(var Depth in Seen.Depth){ Volume+=Depth/16f; }
+        foreach(var Depth in Seen.Depth){Volume+=Depth/16f;}
         // 真ん中から湧くので、流れは中心から外へ向かい、どの向きにも同じ速さになる。
         // 0.35 秒で水が届くのは 1.4 m まで。中心から 1.125 m のマスで見る。
         var Outward=Seen.SpeedR.Length==16*24&&Seen.SpeedR[12*16+12]>0.1f&&Seen.SpeedR[12*16+3]==-Seen.SpeedR[12*16+12]&&Seen.SpeedF[16*16+8]==Seen.SpeedR[12*16+12]&&Seen.SpeedF[7*16+8]==-Seen.SpeedR[12*16+12];
         var Right=new SortedDictionary<string,bool>(StringComparer.Ordinal){
-            ["size"]=Seen is{ Columns:16,Rows:24,CellSize:0.25f },
+            ["size"]=Seen is{Columns:16,Rows:24,CellSize:0.25f},
             ["centre"]=Seen.Centre==new Logical.Vector3(5,6,7),
             ["previous"]=Seen.PreviousDepth.SequenceEqual(Before)&&!Seen.Depth.SequenceEqual(Before),
             ["tick"]=Seen.Tick+1==Session.Tick,
@@ -196,7 +196,7 @@ internal static class Probe {
         using Session Session=new();
         var Ground=Session.Ground(default);
         Session.Hill(Ground,new(3,0,2),1.5f);
-        var Water=Session.Water(new(0,1,0),new(){ StartsWithWater=true,StartLevel=LogicalScalar.FromRatio(-1,4) });
+        var Water=Session.Water(new(0,1,0),new(){StartsWithWater=true,StartLevel=LogicalScalar.FromRatio(-1,4)});
         Session.Step(1);
         var Seen=Session.Picture(Water);
         var Points=Corners(Seen,1f);
@@ -204,15 +204,15 @@ internal static class Probe {
         for(var Row=0;Row<=Seen.Rows;Row++){
             for(var Column=0;Column<=Seen.Columns;Column++){
                 var Point=Points[Row*(Seen.Columns+1)+Column];
-                if(MathF.Abs(Point.X-(Column*0.25f-8f))>1e-4f||MathF.Abs(Point.Z-(Row*0.25f-8f))>1e-4f){ Wrong++; }
+                if(MathF.Abs(Point.X-(Column*0.25f-8f))>1e-4f||MathF.Abs(Point.Z-(Row*0.25f-8f))>1e-4f){Wrong++;}
                 var Around=Near(Seen,Column,Row).ToArray();
                 if(Around.All(Index=>Session.Picture(Water).Depth[Index]>0.01f)){
                     Flat++;
-                    if(MathF.Abs(Point.Y+0.25f)>1e-4f){ Wrong++; }
+                    if(MathF.Abs(Point.Y+0.25f)>1e-4f){Wrong++;}
                 }else if(Around.All(Index=>Session.Picture(Water).Depth[Index]==0f)){
                     Dry++;
-                    if(Point.Y>=Around.Min(Index=>Session.Picture(Water).Bed[Index])){ Wrong++; }
-                }else if(Point.Y>-0.25f+1e-4f){ Wrong++; }
+                    if(Point.Y>=Around.Min(Index=>Session.Picture(Water).Bed[Index])){Wrong++;}
+                }else if(Point.Y>-0.25f+1e-4f){Wrong++;}
             }
         }
         Measures["surfaceWrongCorners"]=Wrong;
@@ -230,10 +230,10 @@ internal static class Probe {
         var (Between,Moved)=(0,0);
         for(var Row=0;Row<=Seen.Rows;Row++){
             for(var Column=0;Column<=Seen.Columns;Column++){
-                if(!Near(Seen,Column,Row).All(Index=>Session.Picture(Water).Depth[Index]>0.01f&&Session.Picture(Water).PreviousDepth[Index]>0.01f)){ continue; }
+                if(!Near(Seen,Column,Row).All(Index=>Session.Picture(Water).Depth[Index]>0.01f&&Session.Picture(Water).PreviousDepth[Index]>0.01f)){continue;}
                 var Index=Row*(Seen.Columns+1)+Column;
-                if(MathF.Abs(Start[Index].Y-End[Index].Y)>1e-4f){ Moved++; }
-                if(MathF.Abs((Start[Index].Y+End[Index].Y)/2f-Middle[Index].Y)>1e-5f){ Between++; }
+                if(MathF.Abs(Start[Index].Y-End[Index].Y)>1e-4f){Moved++;}
+                if(MathF.Abs((Start[Index].Y+End[Index].Y)/2f-Middle[Index].Y)>1e-5f){Between++;}
             }
         }
         Measures["surfaceBetweenWrong"]=Between;
@@ -244,10 +244,10 @@ internal static class Probe {
             return Points;
         }
         static IEnumerable<int>Near(WaterFlowPicture Picture,int Column,int Row)=>
-            from Back in new[]{ Row-1,Row } from Left in new[]{ Column-1,Column } where Back>=0&&Back<Picture.Rows&&Left>=0&&Left<Picture.Columns select Back*Picture.Columns+Left;
+            from Back in new[]{Row-1,Row} from Left in new[]{Column-1,Column} where Back>=0&&Back<Picture.Rows&&Left>=0&&Left<Picture.Columns select Back*Picture.Columns+Left;
     }
     /// <summary>1 つの世界。生成したループで 1 ティックずつ進める。</summary>
-    private sealed class Session:IDisposable {
+    private sealed class Session:IDisposable{
         internal readonly EngineHost Host=new();
         internal readonly List<Entity>All=[];
         private State State;
@@ -257,21 +257,21 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal ulong Tick=>this.State.FixedTick;
         private Entity Keep(Entity Entity){
             this.All.Add(Entity);
             return Entity;
         }
-        internal Entity Ground(Logical.Vector3 Place)=>this.Keep(this.World.Create(new Transform { Position=Place },new Terrain { SizeMeters=64f },new TerrainRuntime()));
-        internal Entity Hill(Entity Ground,Logical.Vector3 Place,float Raise)=>this.Keep(this.World.Create(new TerrainBrush { Radius=4f,Raise=Raise },new Transform { Position=Place },new Parent { Value=Ground }));
-        internal Entity Water(Logical.Vector3 Place,WaterFlow Flow)=>this.Keep(this.World.Create(new Transform { Position=Place },Flow,new WaterFlowState()));
-        internal Entity Source(Logical.Vector3 Place,LogicalScalar Rate)=>this.Keep(this.World.Create(new Transform { Position=Place },new WaterSource { Rate=Rate }));
+        internal Entity Ground(Logical.Vector3 Place)=>this.Keep(this.World.Create(new Transform{Position=Place},new Terrain{SizeMeters=64f},new TerrainRuntime()));
+        internal Entity Hill(Entity Ground,Logical.Vector3 Place,float Raise)=>this.Keep(this.World.Create(new TerrainBrush{Radius=4f,Raise=Raise},new Transform{Position=Place},new Parent{Value=Ground}));
+        internal Entity Water(Logical.Vector3 Place,WaterFlow Flow)=>this.Keep(this.World.Create(new Transform{Position=Place},Flow,new WaterFlowState()));
+        internal Entity Source(Logical.Vector3 Place,LogicalScalar Rate)=>this.Keep(this.World.Create(new Transform{Position=Place},new WaterSource{Rate=Rate}));
         internal void Step(int Ticks){
-            for(var Index=0;Index<Ticks;Index++){ GeneratedGameLoop.RunBakeTick(ref this.State,ref this.Systems,this.Host); }
+            for(var Index=0;Index<Ticks;Index++){GeneratedGameLoop.RunBakeTick(ref this.State,ref this.Systems,this.Host);}
         }
         internal WaterFlowPicture Picture(Entity Entity){
-            if(ProbeFlows.Current is{ } Flows&&Flows.TryRead(Entity,out var Picture)){ return Picture; }
+            if(ProbeFlows.Current is{} Flows&&Flows.TryRead(Entity,out var Picture)){return Picture;}
             return new();
         }
         internal string Fault(Entity Entity)=>this.Host.Physics.Active.TryGetSyncFailure(Entity,out var Failure)?Failure.ToString():"None";
@@ -283,8 +283,8 @@ internal static class Probe {
         internal string Digest(Entity Entity){
             var Saved=this.Saved(Entity);
             using var Hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            foreach(var Series in new[]{ Saved.Depth,Saved.SpeedR,Saved.SpeedF }){
-                foreach(var Value in Series??[]){ Hash.AppendData(BitConverter.GetBytes(Value.Raw.Value)); }
+            foreach(var Series in new[]{Saved.Depth,Saved.SpeedR,Saved.SpeedF}){
+                foreach(var Value in Series??[]){Hash.AppendData(BitConverter.GetBytes(Value.Raw.Value));}
             }
             return Convert.ToHexString(Hash.GetHashAndReset());
         }

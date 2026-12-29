@@ -42,7 +42,7 @@
   {
     "id": "lost-bit",
     "breaks": "並びの最下位のビットが、保存とハッシュに入らない",
-    "file": "src/Entities/Snapshot.cs",
+    "file": "src/Entities/SnapshotValueCodec.cs",
     "find": "BinaryPrimitives.WriteUInt64LittleEndian(Rest,Word)",
     "replace": "BinaryPrimitives.WriteUInt64LittleEndian(Rest,Word&~1UL)",
     "caughtBy": [
@@ -52,7 +52,7 @@
   {
     "id": "null-is-empty",
     "breaks": "無い並びが、長さ 0 の並びとして保存される",
-    "file": "src/Entities/Snapshot.cs",
+    "file": "src/Entities/SnapshotValueCodec.cs",
     "find": "if(Values is null){ Writer.WriteNullValue();return; }",
     "replace": "if(Values is null){ Writer.WriteStringValue(\"\");return; }",
     "caughtBy": [
@@ -62,7 +62,7 @@
   {
     "id": "loose-text",
     "breaks": "同じ値になる別の書き方の保存を受け付ける",
-    "file": "src/Entities/Snapshot.cs",
+    "file": "src/Entities/SnapshotValueCodec.cs",
     "find": "if(Text.Length!=Base64Url.GetEncodedLength(Rest.Length))",
     "replace": "if(Text.Length<Base64Url.GetEncodedLength(Rest.Length))",
     "caughtBy": [
@@ -72,7 +72,7 @@
   {
     "id": "cut-value",
     "breaks": "値の途中で切れた保存を受け付ける",
-    "file": "src/Entities/Snapshot.cs",
+    "file": "src/Entities/SnapshotValueCodec.cs",
     "find": "if(Rest.Length%Size!=0)",
     "replace": "if(Rest.Length%Size<0)",
     "caughtBy": [
@@ -93,8 +93,8 @@
     "id": "nothing-accepted",
     "breaks": "固定小数点の並びを、保存できない並びとして扱う",
     "file": "src/CodeAnalysis/SnapshotShapeBuilder.cs",
-    "find": "\"CSharpGameEngine.Numerics.FixedScalar`1\"",
-    "replace": "\"CSharpGameEngine.Numerics.FixedScalar\"",
+    "find": "\"AIGameEngine.Numerics.FixedScalar`1\"",
+    "replace": "\"AIGameEngine.Numerics.FixedScalar\"",
     "caughtBy": [
       "accepted-types"
     ]

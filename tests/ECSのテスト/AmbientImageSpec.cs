@@ -1,16 +1,16 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 public sealed class AmbientImage{
     [Fact,Trait("Category","Unit")]public void IrradianceOf(){
         {
             //どこも同じ明るさなら、どの向きの面も明るさの π 倍を受ける
-            var Coefficients=CSharpGameEngine.Rendering.AmbientImage.IrradianceOf(Picture(static (_,_)=>2f));
+            var Coefficients=AIGameEngine.Rendering.AmbientImage.IrradianceOf(Picture(static (_,_)=>2f));
             foreach(var Normal in new[]{Vector3.UnitX,Vector3.UnitY,-Vector3.UnitZ,Vector3.Normalize(Vector3.One)}){Near(2f*MathF.PI,Irradiance(Coefficients,Normal));}
         }
         {
             //上の半分だけが明るければ、上を向いた面は全部、横を向いた面は半分、下を向いた面は受けない
-            var Coefficients=CSharpGameEngine.Rendering.AmbientImage.IrradianceOf(Picture(static (_,Row)=>{
-                if(Row<16){ return 1f; }
+            var Coefficients=AIGameEngine.Rendering.AmbientImage.IrradianceOf(Picture(static (_,Row)=>{
+                if(Row<16){return 1f;}
                 return 0f;
             }));
             Near(MathF.PI,Irradiance(Coefficients,Vector3.UnitY));
@@ -21,9 +21,9 @@ public sealed class AmbientImage{
     [Fact,Trait("Category","Unit")]public void DirectionAt(){
         {
             //まん中が +X、右から 1/4 の所が -Z、上の端が +Y
-            Assert.True(Vector3.Distance(Vector3.UnitX,CSharpGameEngine.Rendering.AmbientImage.DirectionAt(.5f,.5f))<1e-4f);
-            Assert.True(Vector3.Distance(-Vector3.UnitZ,CSharpGameEngine.Rendering.AmbientImage.DirectionAt(.75f,.5f))<1e-4f);
-            Assert.True(Vector3.Distance(Vector3.UnitY,CSharpGameEngine.Rendering.AmbientImage.DirectionAt(.3f,0f))<1e-4f);
+            Assert.True(Vector3.Distance(Vector3.UnitX,AIGameEngine.Rendering.AmbientImage.DirectionAt(.5f,.5f))<1e-4f);
+            Assert.True(Vector3.Distance(-Vector3.UnitZ,AIGameEngine.Rendering.AmbientImage.DirectionAt(.75f,.5f))<1e-4f);
+            Assert.True(Vector3.Distance(Vector3.UnitY,AIGameEngine.Rendering.AmbientImage.DirectionAt(.3f,0f))<1e-4f);
         }
     }
     private static void Near(float Expected,float Actual)=>Assert.InRange(Actual,Expected-.03f*MathF.PI,Expected+.03f*MathF.PI);

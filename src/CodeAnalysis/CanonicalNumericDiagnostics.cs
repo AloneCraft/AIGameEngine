@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.CodeAnalysis;
-internal static class CanonicalNumericDiagnostics {
-    private const string Category="CSharpGameEngine.Numerics";
+namespace AIGameEngine.CodeAnalysis;
+internal static class CanonicalNumericDiagnostics{
+    private const string Category="AIGameEngine.Numerics";
     internal static readonly DiagnosticDescriptor ForbiddenNumericType=new(
         id:"NUM001",
         title:"Engine-owned numeric state must use the configured numeric type",

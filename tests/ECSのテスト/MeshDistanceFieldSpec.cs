@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Geometry;
+using AIGameEngine.Rendering;
 using Xunit;
-public sealed class MeshDistanceFieldSpec {
+public sealed class MeshDistanceFieldSpec{
     /// <summary>式で書ける形なら、すべてのボクセルの距離が式と一致する。隣の答えから始める近道で、最も近い面を見落とさないこと。</summary>
     [Fact]
     public void EveryVoxelMatchesTheExactDistance(){

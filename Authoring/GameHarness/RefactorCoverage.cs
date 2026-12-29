@@ -5,13 +5,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace AIGameEngine.Authoring;
 
-/// <summary>整理で変えたのに、ゲームの試験が一度も通っていない行。Side は after（整理の後の行）か before（整理で消した行）。</summary>
+/// <summary>整理で変えたのに、ゲームの試験で全分岐の通過を確認できなかった行。Side は after（整理の後の行）か before（整理で消した行）。</summary>
 public sealed record UntestedLines(string Path,int Line,int LastLine,string Side,string Text);
 /// <param name="Measured">試験が通った行を、整理の前後とも記録できたか。false なら Untested は空で、通っていない行があるかは分からない。</param>
 public sealed record RefactorCoverage(bool Measured,UntestedLines[] Untested,int Omitted);
 
 /// <summary>1 ファイルの、試験が通った行と、動く行なのに通らなかった行。</summary>
-internal sealed record 通った行(int[] Hit,int[] Missed);
+internal sealed record 通った行(int[] Hit,int[] Missed,int[]? Branches=null);
 
 internal static class 整理の範囲{
     /// <summary>行の並びを比べる表の大きさの上限。超えるほど大きく変わったファイルは、間の行をすべて変えた行とみなす。</summary>
@@ -24,28 +24,60 @@ internal static class 整理の範囲{
 
     /// <summary>dotnet test が残した記録から、ゲームのフォルダーの中のファイルだけを読む。一つもなければ null。</summary>
     internal static Dictionary<string,通った行>? 読む(string Root,IEnumerable<string> Files){
-        var Found=new Dictionary<string,Dictionary<int,bool>>();
+        var Found=new Dictionary<string,Dictionary<int,状態>>();
         foreach(var Item in Files.SelectMany(PathName=>XDocument.Load(PathName).Descendants("class"))){
             var Relative=Path.GetRelativePath(Root,(string)Item.Attribute("filename")!).Replace('\\','/');
             if(Relative.StartsWith("../",StringComparison.Ordinal)||Path.IsPathRooted(Relative)){continue;}
             if(!Found.TryGetValue(Relative,out var Lines)){Found[Relative]=Lines=[];}
             foreach(var Line in Item.Descendants("line")){
                 var Number=(int)Line.Attribute("number")!;
-                Lines[Number]=Lines.GetValueOrDefault(Number)||(long)Line.Attribute("hits")!>0;
+                var Result=判定(Line);
+                if(!Lines.TryGetValue(Number,out var Previous)||Result>Previous){Lines[Number]=Result;}
             }
         }
         if(Found.Count==0){return null;}
         return Found.ToDictionary(Item=>Item.Key,Item=>まとめる(Item.Value));
     }
 
-    /// <summary>どれか一つの試験で通っていれば、通った行とする。</summary>
+    // 分岐の記録を単純な行ヒットより優先する。部分記録同士から通った経路の重複は判定できない。
+    private enum 状態{未実行,実行,一部,全分岐}
+
+    private static 状態 判定(XElement Line){
+        var Hit=(long)Line.Attribute("hits")!>0;
+        var Coverage=(string?)Line.Attribute("condition-coverage");
+        if(Coverage==null&&(bool?)Line.Attribute("branch")!=true){
+            if(Hit){return 状態.実行;}
+            return 状態.未実行;
+        }
+        if(!Hit||Coverage==null){return 状態.一部;}
+        var Start=Coverage.IndexOf('(');
+        if(Start<0||!Coverage.EndsWith(')')){return 状態.一部;}
+        var Counts=Coverage[(Start+1)..^1].Split('/');
+        if(Counts.Length==2&&int.TryParse(Counts[0],out var Seen)&&int.TryParse(Counts[1],out var Total)&&Seen>0&&Seen==Total){return 状態.全分岐;}
+        return 状態.一部;
+    }
+
     internal static Dictionary<string,通った行> 合わせる(IEnumerable<Dictionary<string,通った行>> Tests)=>Tests.SelectMany(Item=>Item).GroupBy(Item=>Item.Key).ToDictionary(Group=>Group.Key,Group=>{
-        var Hit=Group.SelectMany(Item=>Item.Value.Hit).ToHashSet();
-        return new 通った行([..Hit.Order()],[..Group.SelectMany(Item=>Item.Value.Missed).Where(Line=>!Hit.Contains(Line)).Distinct().Order()]);
+        var Hit=new HashSet<int>();
+        var All=new HashSet<int>();
+        var Branches=new HashSet<int>();
+        var Complete=new HashSet<int>();
+        foreach(var (_,Lines) in Group){
+            Hit.UnionWith(Lines.Hit);
+            All.UnionWith(Lines.Missed);
+            All.UnionWith(Lines.Hit);
+            Branches.UnionWith(Lines.Branches??[]);
+            Complete.UnionWith(Lines.Hit.Intersect(Lines.Branches??[]));
+        }
+        Hit.ExceptWith(Branches);
+        Hit.UnionWith(Complete);
+        return new 通った行([..Hit.Order()],[..All.Except(Hit).Order()],[..Branches.Order()]);
     });
 
-    private static 通った行 まとめる(Dictionary<int,bool> Lines)=>
-        new([..Lines.Where(Item=>Item.Value).Select(Item=>Item.Key).Order()],[..Lines.Where(Item=>!Item.Value).Select(Item=>Item.Key).Order()]);
+    private static 通った行 まとめる(Dictionary<int,状態> Lines)=>
+        new([..Lines.Where(Item=>Item.Value is 状態.実行 or 状態.全分岐).Select(Item=>Item.Key).Order()],
+            [..Lines.Where(Item=>Item.Value is 状態.未実行 or 状態.一部).Select(Item=>Item.Key).Order()],
+            [..Lines.Where(Item=>Item.Value>=状態.一部).Select(Item=>Item.Key).Order()]);
 
     internal static UntestedLines[] 調べる(IReadOnlyDictionary<string,string> Before,IReadOnlyDictionary<string,string> After,
         IReadOnlyDictionary<string,通った行> OldLines,IReadOnlyDictionary<string,通った行> NewLines){

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// Source Generatorが<c>IScene</c>実装クラスへ実装する(ADR-0040)。<b>ユーザーは書かない。</b>
@@ -12,13 +12,13 @@ namespace CSharpGameEngine.Entities;
 /// <para>
 /// <c>TScene</c>は参照型なので共有ジェネリックコードになり、呼び出しはジェネリックディスパッチスタブを
 /// 経由する。Sceneのロードは1シーンにつき1回なので許容範囲であり、ホットパスが必要なら生成された
-/// <c>MainScene.Instantiate(ref World)</c>を直接呼べる(モノモーフィック)。
+/// <c>MainScene.Instantiate(World)</c>を直接呼べる(モノモーフィック)。
 /// </para>
 /// </summary>
-public interface ISceneDefinition {
-    static abstract CSharpGameEngine.Contracts.AssetKey EntityPayload{get;}
+public interface ISceneDefinition{
+    static abstract AIGameEngine.Contracts.AssetKey EntityPayload{get;}
     /// <summary>このScene定義から新しい<see cref="SceneInstance"/>を構築する。</summary>
-    static abstract SceneInstance Instantiate(ref World World);
-    static abstract SceneInstance InstantiateDeferred(ref World World);
-    static abstract void InstantiateCell(ref World World,CSharpGameEngine.Contracts.WorldCellId Cell);
+    static abstract SceneInstance Instantiate(World World);
+    static abstract SceneInstance InstantiateDeferred(World World);
+    static abstract void InstantiateCell(World World,AIGameEngine.Contracts.WorldCellId Cell);
 }

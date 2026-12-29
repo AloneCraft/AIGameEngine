@@ -1,18 +1,18 @@
 using System.Numerics;
 using System.Reflection;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>同じ C# を、翻訳せずに CPU で動かす。段は 1 つずつ、全部の粒について終えてから次へ進む。</summary>
-internal sealed class CpuEffect {
+internal sealed class CpuEffect{
     private readonly MethodInfo[]Stages;
     private readonly Dictionary<Type,object>Grids=[];
     private readonly Dictionary<Type,object>Inputs;
-    internal Type Element { get; }
-    internal object[]Rows { get; }
+    internal Type Element{get;}
+    internal object[]Rows{get;}
     /// <summary>描く段が返した物。段の順に、粒の数だけ並ぶ。</summary>
-    internal List<object[]>Drawn { get; }=[];
+    internal List<object[]>Drawn{get;}=[];
 
     internal CpuEffect(Type Effect,object[]Rows,params object[]Inputs){
         this.Stages=[..Effect.GetMethods(BindingFlags.Public|BindingFlags.Static|BindingFlags.DeclaredOnly).OrderBy(static Method=>Method.MetadataToken)];
@@ -25,7 +25,7 @@ internal sealed class CpuEffect {
     }
 
     internal static Type Plain(Type Type){
-        if(Type.IsByRef){ return Type.GetElementType()!; }
+        if(Type.IsByRef){return Type.GetElementType()!;}
         return Type;
     }
     private static bool IsGrid(Type Type)=>Type.IsGenericType&&Type.GetGenericTypeDefinition()==typeof(EffectGrid<>);
@@ -48,12 +48,12 @@ internal sealed class CpuEffect {
             var Results=new object[this.Rows.Length];
             for(var Index=0;Index<this.Rows.Length;Index++){
                 Arguments[Row]=this.Rows[Index];
-                if(Number>=0){ Arguments[Number]=(uint)Index; }
+                if(Number>=0){Arguments[Number]=(uint)Index;}
                 var Result=Stage.Invoke(null,Arguments);
-                if(Parameters[Row].ParameterType.IsByRef&&!Parameters[Row].IsIn){ this.Rows[Index]=Arguments[Row]; }
+                if(Parameters[Row].ParameterType.IsByRef&&!Parameters[Row].IsIn){this.Rows[Index]=Arguments[Row];}
                 Results[Index]=Result!;
             }
-            if(Stage.ReturnType!=typeof(void)){ this.Drawn.Add(Results); }
+            if(Stage.ReturnType!=typeof(void)){this.Drawn.Add(Results);}
         }
     }
 
@@ -62,7 +62,7 @@ internal sealed class CpuEffect {
         foreach(var (Type,Grid) in this.Grids){
             var Item=Type.GetProperty("Item")!;
             var Count=Type.GetGenericArguments()[0].GetCustomAttribute<EffectCellsAttribute>()!.Count;
-            for(var Index=0;Index<Count;Index++){ Pack(Item.GetValue(Grid,[Index])!,Words); }
+            for(var Index=0;Index<Count;Index++){Pack(Item.GetValue(Grid,[Index])!,Words);}
         }
         return [..Words];
     }
@@ -81,7 +81,7 @@ internal sealed class CpuEffect {
             case Vector3 Vector:Words.AddRange(Bits(Vector.X,Vector.Y,Vector.Z));break;
             case Vector4 Vector:Words.AddRange(Bits(Vector.X,Vector.Y,Vector.Z,Vector.W));break;
             default:
-                foreach(var Field in FieldsOf(Value.GetType())){ Pack(Field.GetValue(Value)!,Words); }
+                foreach(var Field in FieldsOf(Value.GetType())){Pack(Field.GetValue(Value)!,Words);}
                 break;
         }
     }

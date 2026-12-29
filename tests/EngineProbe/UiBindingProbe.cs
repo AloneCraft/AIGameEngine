@@ -50,17 +50,17 @@ internal static partial class UiBindingProbe{
             File.WriteAllText(Path.Combine(Folder,"Directory.Build.targets"),$"""<Project><Import Project="{Path.Combine(Root(),"Directory.Build.targets")}" /></Project>""");
             File.WriteAllText(Path.Combine(Folder,"Game.csproj"),$"""
                 <Project Sdk="Microsoft.NET.Sdk">
-                  <Import Project="{Path.Combine(Root(),"build","CSharpGameEngine.Game.props")}" />
+                  <Import Project="{Path.Combine(Root(),"build","AIGameEngine.Game.props")}" />
                 </Project>
                 """);
-            File.WriteAllText(Path.Combine(Folder,"LogicalPrecision.cs"),"global using global::CSharpGameEngine.Numerics;\n");
+            File.WriteAllText(Path.Combine(Folder,"LogicalPrecision.cs"),"global using global::AIGameEngine.Numerics;\n");
             File.WriteAllText(Path.Combine(Folder,"Events.cs"),"""
-                using CSharpGameEngine.Entities;
+                using AIGameEngine.Entities;
                 namespace Game;
                 internal readonly record struct 買う:IEvent;
                 internal struct 店員:ISystem { public void Update(in 買う 知らせ){} }
                 """);
-            File.WriteAllText(Path.Combine(Folder,"Scenes","Main.json"),"""{"schemaVersion":3,"className":"Main","root":{"name":"Level","components":[{"type":"CSharpGameEngine.Runtime.Windows.UiScreen","members":{"Screen":"Assets/UI/店.cgeui","Look":"Assets/UI/店.cgeuitheme"}}]}}""");
+            File.WriteAllText(Path.Combine(Folder,"Scenes","Main.json"),"""{"schemaVersion":3,"className":"Main","root":{"name":"Level","components":[{"type":"AIGameEngine.Runtime.Windows.UiScreen","members":{"Screen":"Assets/UI/店.cgeui","Look":"Assets/UI/店.cgeuitheme"}}]}}""");
             File.WriteAllText(Path.Combine(Folder,"Assets","UI","店.cgeuitheme"),"""{"schema":"cge-ui-theme/2","rules":{"menu":{},"item":{} }}""");
             var Screen=Path.Combine(Folder,"Assets","UI","店.cgeui");
             const string Right="""

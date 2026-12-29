@@ -1,13 +1,13 @@
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using AIGameEngine.Studio;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using DrawingPoint=System.Drawing.Point;
 using DrawingSize=System.Drawing.Size;
 
-internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application {
+internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application{
     private Window? Window;
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
@@ -15,7 +15,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application {
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
         Page.Loaded+=async (_,_)=>{
-            try{await Check(Page);}
+            try{await this.Check(Page);}
             catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
             finally{Page.Stop();this.Exit();}
         };
@@ -54,7 +54,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application {
     private static void CheckTurned(){
         static string Turn(double R,double U,double F)=>FormattableString.Invariant($$$"""{"EulerRuf":{"R":{{{R}}},"U":{{{U}}},"F":{{{F}}}}}""");
         static string Node(string Id,string Position,string Rotation,string Scale,string Children)=>
-            $$$"""{"id":"{{{Id}}}","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{{{Position}}},"Rotation":{{{Rotation}}},"Scale":{{{Scale}}}}}],"children":[{{{Children}}}]}""";
+            $$$"""{"id":"{{{Id}}}","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{{{Position}}},"Rotation":{{{Rotation}}},"Scale":{{{Scale}}}}}],"children":[{{{Children}}}]}""";
         var Inner=Node("box","""{"R":1,"U":0,"F":0}""",Turn(.05,.1,.02),"""{"R":2,"U":1,"F":1}""","");
         var Doc=new Document("Scenes/Turned.json","{\"root\":"+Node("base","""{"R":0,"U":0,"F":2}""",Turn(0,.2,0),"""{"R":2,"U":2,"F":2}""",Inner)+"}","baseline");
         var Camera=new RenderPreviewCamera{Position=[0,3,-8],FovYRadians=2*MathF.Atan(.5f),NearZ=.04f};
@@ -113,8 +113,8 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application {
     private static void CheckGizmo(){
         const string PreciseAxis="0.000000000123456789123456789";
         var Doc=new Document("Scenes/Gizmo.json",
-            """{"root":{"id":"box","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":""" +
-            PreciseAxis + ""","F":3}}}]}}""","baseline");
+            """{"root":{"id":"box","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":"""+
+            PreciseAxis+""","F":3}}}]}}""","baseline");
         var Camera=new RenderPreviewCamera{Position=[0,2,-6],FovYRadians=2*MathF.Atan(.5f),NearZ=.04f};
         foreach(var Mode in new[]{"Position","Rotation","Scale"}){
             var Gizmo=new SceneGizmo(Doc,new DrawingSize(800,600),Camera){Mode=Mode};

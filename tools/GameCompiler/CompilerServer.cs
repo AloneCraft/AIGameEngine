@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace AIGameEngine.Compiler;
 
 /// <summary>1 つのゲームのコンパイラーを持ち続け、変わったファイルだけを読み直して、頼まれるたびにアセンブリを返す。</summary>
-internal sealed class CompilerServer:IDisposable {
+internal sealed class CompilerServer:IDisposable{
     private readonly record struct Stamp(DateTime Written,long Length);
     private CompilerCommandLine? Line;
     private IncrementalGameCompiler? Compiler;
@@ -26,13 +26,13 @@ internal sealed class CompilerServer:IDisposable {
         foreach(var (Path,Text) in Request.Unsaved){Unsaved[System.IO.Path.GetFullPath(Path,Request.Directory)]=Text;}
         var Changed=false;
         foreach(var Path in this.Line!.Sources){
-            if(this.Next(Path,Unsaved) is { } Read){Changed|=Compiler.SetSource(Path,Read());}
+            if(this.Next(Path,Unsaved) is {} Read){Changed|=Compiler.SetSource(Path,Read());}
         }
         foreach(var Path in this.Line.AdditionalFiles){
-            if(this.Next(Path,Unsaved) is { } Read){Changed|=Compiler.SetAdditional(Path,Read);}
+            if(this.Next(Path,Unsaved) is {} Read){Changed|=Compiler.SetAdditional(Path,Read);}
         }
         this.Overridden=[..Unsaved.Keys];
-        if(!Changed&&this.Last is { } Same&&(Request.Quick||Same.Delta==null)){return Same;}
+        if(!Changed&&this.Last is {} Same&&(Request.Quick||Same.Delta==null)){return Same;}
         (this.Last,this.Found,this.TypesWritten)=(null,default,false);
         return this.Last=Compiler.Compile(Token,Request.Quick);
     }

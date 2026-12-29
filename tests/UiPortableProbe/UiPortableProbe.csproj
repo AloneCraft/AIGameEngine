@@ -12,7 +12,7 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
   <!-- 画面ファイルのメニューを、Windows、ブラウザー、Android で同じように出す小さなゲーム。tests/EngineProbe が動かして、頂点と絵を比べる。Windows で Android 版を作る時の決まりなので、ゲームの名前は英数字にする。 -->
-  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
   <PropertyGroup>
     <RootNamespace>UiPortableProbe</RootNamespace>
     <AssemblyName>UiPortableProbe</AssemblyName>

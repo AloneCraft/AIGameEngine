@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// Systemの実行順序を決める唯一の場所(ADR-0073)。<see cref="GameSystemIndexAssigner"/>と
@@ -15,10 +15,10 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// ものは何もせず、満たせないものは<see cref="Validate"/>がSYSGEN035にする。
 /// </para>
 /// </summary>
-internal static class GameSystemExecutionOrder {
+internal static class GameSystemExecutionOrder{
     private const string RunsAfterName="RunsAfter";
     private const string RunsBeforeName="RunsBefore";
-    private const string LevelLoadName="global::CSharpGameEngine.Runtime.Windows.LevelLoad";
+    private const string LevelLoadName="global::AIGameEngine.Runtime.Windows.LevelLoad";
 
     internal static List<GameSystemResult>Order(IEnumerable<GameSystemResult>Systems){
         List<GameSystemResult>Result=[];
@@ -30,14 +30,14 @@ internal static class GameSystemExecutionOrder {
             List<int>[]Dependents=SamePhaseDependents(Nodes);
             int[]Pending=new int[Nodes.Length];
             foreach(List<int>Edges in Dependents){
-                foreach(var Next in Edges){ Pending[Next]++; }
+                foreach(var Next in Edges){Pending[Next]++;}
             }
             SortedSet<int>Ready=new(Comparer<int>.Create((Left,Right)=>{
                 var ByName=string.CompareOrdinal(Nodes[Left].ClassFullyQualifiedName,Nodes[Right].ClassFullyQualifiedName);
                 return ByName!=0?ByName:Left.CompareTo(Right);
             }));
             for(var Index=0;Index<Nodes.Length;Index++){
-                if(Pending[Index]==0){ Ready.Add(Index); }
+                if(Pending[Index]==0){Ready.Add(Index);}
             }
             bool[]Placed=new bool[Nodes.Length];
             while(Ready.Count>0){
@@ -46,7 +46,7 @@ internal static class GameSystemExecutionOrder {
                 Placed[Current]=true;
                 Result.Add(Nodes[Current]);
                 foreach(var Next in Dependents[Current]){
-                    if(--Pending[Next]==0){ Ready.Add(Next); }
+                    if(--Pending[Next]==0){Ready.Add(Next);}
                 }
             }
             // 循環依存（SYSGEN034）があるとノードの配置が決まらない。ビルドでエラーを報告しつつ、
@@ -69,14 +69,14 @@ internal static class GameSystemExecutionOrder {
             IndexByName[Systems[Index].GlobalQualifiedName]=Index;
         }
         List<int>[]Dependents=new List<int>[Systems.Count];
-        for(var Index=0;Index<Systems.Count;Index++){ Dependents[Index]=[]; }
+        for(var Index=0;Index<Systems.Count;Index++){Dependents[Index]=[];}
         for(var Index=0;Index<Systems.Count;Index++){
             GameSystemResult System=Systems[Index];
             foreach(var Name in System.RunsAfterSystemFullyQualifiedNames){
-                if(TryGetSamePhase(Name,System,Systems,IndexByName,out var Before)){ AddEdge(Before,Index); }
+                if(TryGetSamePhase(Name,System,Systems,IndexByName,out var Before)){AddEdge(Before,Index);}
             }
             foreach(var Name in System.RunsBeforeSystemFullyQualifiedNames){
-                if(TryGetSamePhase(Name,System,Systems,IndexByName,out var After)){ AddEdge(Index,After); }
+                if(TryGetSamePhase(Name,System,Systems,IndexByName,out var After)){AddEdge(Index,After);}
             }
         }
         AddCameraEdges();
@@ -86,17 +86,17 @@ internal static class GameSystemExecutionOrder {
         return Dependents;
 
         void AddEdge(int From,int To){
-            if(!Dependents[From].Contains(To)){ Dependents[From].Add(To); }
+            if(!Dependents[From].Contains(To)){Dependents[From].Add(To);}
         }
 
         // 描画は、Presentation の LevelLoad と CameraOriginSync がその時の位置からカメラを取る。ゲームの追従がその後に動くと、
         // カメラが 1 コマ遅れ、追われる物がゆれる。そこで、位置かカメラを書くゲームの System は、順序の指定で後ろに決まっていなければ前に置く。
         void AddCameraEdges(){
-            if(!IndexByName.TryGetValue(LevelLoadName,out var Load)||Systems[Load].StartupOrder is not null){ return; }
+            if(!IndexByName.TryGetValue(LevelLoadName,out var Load)||Systems[Load].StartupOrder is not null){return;}
             foreach(var Writer in Enumerable.Range(0,Systems.Count)
                 .Where(Index=>Systems[Index].Phase==Systems[Load].Phase&&Systems[Index].StartupOrder is null&&WritesView(Systems[Index]))
                 .OrderBy(Index=>Systems[Index].ClassFullyQualifiedName,StringComparer.Ordinal)){
-                if(!Reaches(Load,Writer)){ AddEdge(Writer,Load); }
+                if(!Reaches(Load,Writer)){AddEdge(Writer,Load);}
             }
         }
 
@@ -105,9 +105,9 @@ internal static class GameSystemExecutionOrder {
             Stack<int>Open=new([From]);
             while(Open.Count>0){
                 var Current=Open.Pop();
-                if(Current==To){ return true; }
+                if(Current==To){return true;}
                 if(Seen.Add(Current)){
-                    foreach(var Next in Dependents[Current]){ Open.Push(Next); }
+                    foreach(var Next in Dependents[Current]){Open.Push(Next);}
                 }
             }
             return false;
@@ -121,7 +121,7 @@ internal static class GameSystemExecutionOrder {
     internal static ImmutableArray<Diagnostic>Validate(ImmutableArray<GameSystemResult>Systems){
         var Diagnostics=ImmutableArray.CreateBuilder<Diagnostic>();
         Dictionary<string,GameSystemResult>ByName=new(StringComparer.Ordinal);
-        foreach(GameSystemResult System in Systems){ ByName[System.GlobalQualifiedName]=System; }
+        foreach(GameSystemResult System in Systems){ByName[System.GlobalQualifiedName]=System;}
         GameSystemResult[]Sorted=[.. Systems.OrderBy(static System=>System.ClassFullyQualifiedName,StringComparer.Ordinal)];
         foreach(GameSystemResult System in Sorted){
             Check(System,System.RunsAfterSystemFullyQualifiedNames,RunsAfterName);
@@ -156,9 +156,9 @@ internal static class GameSystemExecutionOrder {
     }
 
     /// <summary>エンジンとプラグイン以外の System で、<c>Transform</c> か <c>Camera</c> を書くもの。</summary>
-    private static bool WritesView(GameSystemResult System)=>!System.GlobalQualifiedName.StartsWith("global::CSharpGameEngine.",StringComparison.Ordinal)
+    private static bool WritesView(GameSystemResult System)=>!System.GlobalQualifiedName.StartsWith("global::AIGameEngine.",StringComparison.Ordinal)
         &&System.Methods.Any(static Method=>Method.Components.Any(static Component=>!Component.IsReadOnly
-            &&Component.TypeFullyQualifiedName is "global::CSharpGameEngine.Entities.Transform" or "global::CSharpGameEngine.Runtime.Windows.Camera"));
+            &&Component.TypeFullyQualifiedName is "global::AIGameEngine.Entities.Transform" or "global::AIGameEngine.Runtime.Windows.Camera"));
 
     private static bool TryGetSamePhase(
         string Name,GameSystemResult System,IReadOnlyList<GameSystemResult>Systems,
@@ -187,8 +187,8 @@ internal static class GameSystemExecutionOrder {
             Stack.Add(Current);
             foreach(var Next in Dependents[Current]){
                 if(States[Next]==0){
-                    if(Visit(Next)){ return true; }
-                } else if(States[Next]==1){
+                    if(Visit(Next)){return true;}
+                }else if(States[Next]==1){
                     Found=[.. Stack.Skip(Stack.IndexOf(Next)),Next];
                     return true;
                 }
@@ -199,7 +199,7 @@ internal static class GameSystemExecutionOrder {
         }
     }
 
-    private static string PhaseName(int Phase)=>Phase switch {
+    private static string PhaseName(int Phase)=>Phase switch{
         0=>"FrameInput",
         1=>"FixedSimulation",
         2=>"PhysicsSimulation",

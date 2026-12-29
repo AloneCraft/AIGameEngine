@@ -2,31 +2,31 @@ using System.Numerics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Windows;
 namespace AnimationProbe;
 /// <summary>試験で作る部品の組み合わせを宣言する。</summary>
-internal struct ProbeEntities:ISystem {
+internal struct ProbeEntities:ISystem{
     public void Spawn(ref Transform Transform,ref SkeletalMesh Mesh,ref SkeletalMeshRuntime Skin,ref AnimationPlayer Player,ref AnimationPlayerRuntime Playing){}
     public void Spawn(ref Transform Transform,ref SkeletalMesh Mesh,ref SkeletalMeshRuntime Skin,ref AnimationPlayer Player,ref AnimationPlayerRuntime Playing,ref AnimationLayers Layers,ref AnimationLayersRuntime Slots){}
     public void Spawn(ref Transform Transform,ref SkeletalMesh Mesh,ref SkeletalMeshRuntime Skin,ref AnimationLayers Layers,ref AnimationLayersRuntime Slots){}
 }
 /// <summary>届いた合図を、届いたティックといっしょに残す。</summary>
-internal static class Heard {
+internal static class Heard{
     internal static readonly List<(int Tick,Entity Source,string Name,string Payload)>All=[];
     internal static int Tick;
 }
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct Listen:ISystem {
+internal struct Listen:ISystem{
     public void Update(in AnimationNotified Event)=>Heard.All.Add((Heard.Tick,Event.Source,Event.Name,Event.Payload));
 }
 /// <summary>窓も素材も使わず、生成したシステムを動かす。</summary>
-internal sealed class Session:IDisposable {
+internal sealed class Session:IDisposable{
     internal readonly EngineHost Host=new();
     private State State;
     private GeneratedSystemSet Systems;
@@ -37,13 +37,13 @@ internal sealed class Session:IDisposable {
         Heard.All.Clear();
         Heard.Tick=0;
     }
-    internal ref World World=>ref this.Host.World;
+    internal World World=>this.Host.World;
     internal float TickSeconds=>1f/this.State.FixedTickRate;
     /// <summary>1 ティック進め、画面を <paramref name="Frames"/> 回更新する。</summary>
     internal void Step(int Frames=1){
         Heard.Tick++;
         GeneratedGameLoop.RunBakeTick(ref this.State,ref this.Systems,this.Host);
-        for(var Frame=0;Frame<Frames;Frame++){ GeneratedGameLoop.RunPresentationFrame(ref this.State,ref this.Systems,this.Host); }
+        for(var Frame=0;Frame<Frames;Frame++){GeneratedGameLoop.RunPresentationFrame(ref this.State,ref this.Systems,this.Host);}
     }
     internal SkeletalMeshRuntime SkeletalMeshRuntimeOf(Entity Entity)=>this.World.TryGetComponent(Entity,out SkeletalMeshRuntime Value)?Value:throw new InvalidOperationException("SkeletalMeshRuntime がない");
     internal void Set(Entity Entity,SkeletalMeshRuntime Value)=>Require(this.World.TrySetComponent(Entity,Value));
@@ -56,7 +56,7 @@ internal sealed class Session:IDisposable {
     internal AnimationLayersRuntime AnimationLayersRuntimeOf(Entity Entity)=>this.World.TryGetComponent(Entity,out AnimationLayersRuntime Value)?Value:throw new InvalidOperationException("AnimationLayersRuntime がない");
     internal void Set(Entity Entity,AnimationLayersRuntime Value)=>Require(this.World.TrySetComponent(Entity,Value));
     private static void Require(bool Condition){
-        if(!Condition){ throw new InvalidOperationException("部品を書けない"); }
+        if(!Condition){throw new InvalidOperationException("部品を書けない");}
     }
     public void Dispose(){
         GeneratedGameLoop.Shutdown(ref this.State,ref this.Systems,this.Host);
@@ -64,12 +64,12 @@ internal sealed class Session:IDisposable {
     }
 }
 /// <summary>測定を一つ行い、<c>{"measures":{名前:値}}</c> をファイルに書く。合否は進行役（tools/EngineHarness）が決める。</summary>
-internal static class Probe {
+internal static class Probe{
     private static readonly JsonArray Failures=[];
     private static int Checked;
     private static void Check(bool Condition,string Message){
         Checked++;
-        if(!Condition){ Failures.Add((JsonNode)Message); }
+        if(!Condition){Failures.Add((JsonNode)Message);}
     }
     /// <summary>根→腰→胸→手。</summary>
     private static readonly Skeleton Body=Skeleton.FromModel(new("体",["root","hips","chest","hand"],[-1,0,1,2],
@@ -105,7 +105,7 @@ internal static class Probe {
         var Quiet=Actor(Session,Clip(0,0),new AnimationPlayer{BlendSeconds=0});
         var Rate=(int)MathF.Round(1/Session.TickSeconds);
         // 画面の更新は 1 ティックに 5 回。合図の数は、画面の更新の回数で変わらない。
-        for(var Tick=0;Tick<Rate*10;Tick++){ Session.Step(5); }
+        for(var Tick=0;Tick<Rate*10;Tick++){Session.Step(5);}
         Check(Count(Looping,"step")==10,$"繰り返しの足の合図が {Count(Looping,"step")} 回");
         Check(Count(Looping,"file")==10,$"ファイルの合図が {Count(Looping,"file")} 回");
         Check(Heard.All.Where(Item=>Item.Source==Looping&&Item.Name=="file").All(Item=>Item.Payload=="左"),"付け足しの文字が届かない");
@@ -126,7 +126,7 @@ internal static class Probe {
         AnimationLayersRuntime Slots()=>new(){Override=new(){Name="wave",Clip=Wave},Added=new(){Name="add",Clip=Add}};
         var Animated=Session.World.Create(Place(),new SkeletalMesh{AssetPath=""},Skin(),new AnimationPlayer{Clip="base",BlendSeconds=0},Playing(Base),Settings(),Slots());
         var Still=Session.World.Create(Place(),new SkeletalMesh{AssetPath=""},Skin(),Settings(),Slots());
-        for(var Tick=0;Tick<10;Tick++){ Session.Step(3); }
+        for(var Tick=0;Tick<10;Tick++){Session.Step(3);}
         float[]Angles(Entity Entity)=>[..Enumerable.Range(0,4).Select(Joint=>Angle(Session,Entity,Joint))];
         void Same(Entity Entity,float[]Expected,string Name){
             var Actual=Angles(Entity);
@@ -142,7 +142,7 @@ internal static class Probe {
         var Player=Session.AnimationPlayerOf(Animated);
         Player.Clip="";
         Session.Set(Animated,Player);
-        for(var Tick=0;Tick<10;Tick++){ Session.Step(3); }
+        for(var Tick=0;Tick<10;Tick++){Session.Step(3);}
         Same(Animated,[10,25,105,105],"元の動きを止めた後");
         foreach(var Entity in new[]{Animated,Still}){
             var Cleared=Session.AnimationLayersOf(Entity);
@@ -150,7 +150,7 @@ internal static class Probe {
             Cleared.Additive="";
             Session.Set(Entity,Cleared);
         }
-        for(var Tick=0;Tick<3;Tick++){ Session.Step(); }
+        for(var Tick=0;Tick<3;Tick++){Session.Step();}
         Same(Animated,[10,10,10,10],"重ねるのをやめた後");
         Same(Still,[0,0,0,0],"静止した姿勢で重ねるのをやめた後");
         return Result();
@@ -161,17 +161,17 @@ internal static class Probe {
         var Entity=Session.World.Create(Place(),new SkeletalMesh{AssetPath=""},Skin(),new AnimationLayers{Clip="attack",Notifies="hit@0.5;end@1",BlendSeconds=0},
             new AnimationLayersRuntime{Override=new(){Name="attack",Clip=Clip(90,90)}});
         var Rate=(int)MathF.Round(1/Session.TickSeconds);
-        for(var Tick=0;Tick<Rate/2+2;Tick++){ Session.Step(); }
+        for(var Tick=0;Tick<Rate/2+2;Tick++){Session.Step();}
         Check(Count(Entity,"hit")==1&&Count(Entity,"end")==0,$"半分の所で hit {Count(Entity,"hit")} 回、end {Count(Entity,"end")} 回");
         Check(MathF.Abs(Angle(Session,Entity,3)-90)<0.1f,"攻撃の動きが重ならない");
-        for(var Tick=0;Tick<Rate*3;Tick++){ Session.Step(); }
+        for(var Tick=0;Tick<Rate*3;Tick++){Session.Step();}
         Check(Count(Entity,"hit")==1&&Count(Entity,"end")==1,$"終わった後で hit {Count(Entity,"hit")} 回、end {Count(Entity,"end")} 回");
         Check(MathF.Abs(Angle(Session,Entity,3))<0.1f,"一回だけの動きが終わっても戻らない");
         // 時刻を 0 に戻すと、もう一度流れて合図を出す。
         var Again=Session.AnimationLayersOf(Entity);
         Again.Time=0;
         Session.Set(Entity,Again);
-        for(var Tick=0;Tick<Rate*2;Tick++){ Session.Step(); }
+        for(var Tick=0;Tick<Rate*2;Tick++){Session.Step();}
         Check(Count(Entity,"hit")==2,$"やり直した後で hit {Count(Entity,"hit")} 回");
         return Result();
     }

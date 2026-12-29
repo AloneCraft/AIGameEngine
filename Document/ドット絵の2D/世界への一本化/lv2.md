@@ -209,7 +209,7 @@
 - **標準のキャラクターは、45 度の坂を登れない。** 登れる上限の既定（`MaxSlopeDegrees`）が 44.765 度だからである（事実）。2D のひな形では 45 度を登れる値にし、エンジンの既定は変えない。
 - となり合う坂と床は 1 本の線につなぎ、マスの継ぎ目に引っかからないようにする。
 - 下から抜けられる床は、上から降りてきて、足が床より上にあったときだけ乗れる。下と横からは当たらない。
-- この床を選び分ける仕組みは、エンジンに無い（`src/Runtime/Physics` と `src/Runtime/Character` を検索した範囲）。`CharacterMotor` が接触を集める所に加える。
+- この床を選び分ける仕組みは、エンジンに無い（`src/Physics` と `src/Runtime.Core/Character` を検索した範囲）。`CharacterMotor` が接触を集める所に加える。
 - 「上」はワールドの +U ではなく、キャラクターの「上」で決める。段差を登る処理が、この床へ勝手に引き上げないようにもする。
 - 下を押して床から降りる操作も入れる。降りている途中の状態は ECS に持ち、保存に含める。
 - 最初に対応するのは標準のキャラクターだけにする。`RigidBody` には、普通の床として当たる。
@@ -345,7 +345,7 @@
 | 場所 | 対象 |
 | --- | --- |
 | `灯守の旅` | `画面/描画.cs`、`画面/仕掛け.cs`、`ルール/地図.cs`、`ルール/進行.cs`、`試験/進行.cs`、`tools` の 2 つ、`灯守の旅.csproj`、場面 1 つ、地図 3 つ、タイル定義 1 つ |
-| エンジン | `Pixel2D.cs`、`ScreenUi.cs`、`UiMesh.cs`、`UiScreenView.cs`、`Core/Maps`、`AssetCatalogEmitter.cs`、`CSharpGameEngine.Game.props`、Studio の `MapPane` |
+| エンジン | `Pixel2D.cs`、`ScreenUi.cs`、`UiMesh.cs`、`UiScreenView.cs`、`Core/Maps`、`AssetCatalogEmitter.cs`、`AIGameEngine.Game.props`、Studio の `MapPane` |
 | 試験 | `TileMapSpec`、`RestoreProbe`、`StudioCliProbe`、`StudioUnsavedMapProbe`、`features/ecs.snapshot-engine-made` の `mutants.json` |
 
 着手するときは、段ごとに[機能票](../../機能開発ハーネス/機能票と検査/lv2.md)を作る。

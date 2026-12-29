@@ -1,6 +1,6 @@
 using Xunit;
 namespace UnrealImportTests;
-public sealed class RigWriter {
+public sealed class RigWriter{
     private static string Start(string Type,string Axis,string Value,params float[] Place)=>AIGameEngine.UnrealImport.Code.RigWriter.StartOf(Type,Axis,Value,[.. Place,0,0,0,1,1,1,1]);
     [Fact,Trait("Category","Unit")]public void StartOf(){
         {

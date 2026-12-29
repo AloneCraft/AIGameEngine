@@ -4,7 +4,7 @@ namespace 人工人間;
 /// 遺伝の決まりだけを、大勢で何世代も回す。住民の計算とは別に、個人差が消えも増えもしないことを確かめる。
 /// 毎世代、男女が 1 組ずつになり、子はどの組からも同じ見込みで生まれる。人数はいつも同じ。
 /// </summary>
-internal static class 世代の試し {
+internal static class 世代の試し{
     internal readonly record struct 結果(double 平均,double 分散,double 夫婦の相関);
 
     /// <summary>無作為の結婚で、分散の揺れの標準偏差。1 世代の揺れは 2.5/人数、前の世代の揺れは半分だけ残る。</summary>
@@ -18,7 +18,7 @@ internal static class 世代の試し {
     internal static 結果[]する(遺伝の決まり 決まり,int 人数,int 世代,ulong 種,double 似た者=0){
         var 半=人数/2;
         var 今=new 遺伝[半*2];
-        for(var 番=0;番<今.Length;番++){ 今[番]=決まり.始祖(new(種,1000,(ulong)番)); }
+        for(var 番=0;番<今.Length;番++){今[番]=決まり.始祖(new(種,1000,(ulong)番));}
         var 次=new 遺伝[今.Length];
         var 男=new int[半];
         var 女=new int[半];
@@ -31,7 +31,7 @@ internal static class 世代の試し {
                 var 組=選ぶ.整数(半);
                 次[番]=決まり.子(今[男[組]],今[女[組]],new(種,1003,(ulong)代<<32|(uint)番));
             }
-            if(代==世代){ break; }
+            if(代==世代){break;}
             (今,次)=(次,今);
 
             // 同じ順位の男女を組にする。順位は、くじか、特性にくじを足した値で決める。
@@ -40,7 +40,7 @@ internal static class 世代の試し {
                 for(var 番=0;番<半;番++){
                     人[番]=始め+番;
                     鍵[番]=組む.整数(1<<30)/(double)(1<<30);
-                    if(似た者>0){ 鍵[番]=今[人[番]].身長/(double)遺伝.単位*似た者+決まり.始祖(new(種,1004+(ulong)代,(ulong)人[番])).身長/(double)遺伝.単位*1.58; }
+                    if(似た者>0){鍵[番]=今[人[番]].身長/(double)遺伝.単位*似た者+決まり.始祖(new(種,1004+(ulong)代,(ulong)人[番])).身長/(double)遺伝.単位*1.58;}
                 }
                 Array.Sort(鍵,人);
             }

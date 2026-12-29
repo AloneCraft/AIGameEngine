@@ -4,7 +4,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccRealityToRecipeSpec {
+public sealed class DccRealityToRecipeSpec{
     private static DccPhotoObservation CreateDoorPhoto()=>new(
         SourceMediaPath:"/home/user/.dcc-local-media/private_livingroom_door.jpg",
         CategoryHint:"Door",

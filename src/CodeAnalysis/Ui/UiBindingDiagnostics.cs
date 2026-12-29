@@ -1,8 +1,8 @@
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>画面ファイル（<c>.cgeui</c>）と C# の間の間違い。画面を書く人が読むので、<c>cge ui check</c> と同じ日本語で書く。</summary>
-internal static class UiBindingDiagnostics {
-    private const string Category="CSharpGameEngine.Entities.CodeGen";
+internal static class UiBindingDiagnostics{
+    private const string Category="AIGameEngine.Entities.CodeGen";
     internal static readonly DiagnosticDescriptor WrongValue=new(
         id:"SYSGEN048",
         title:"画面の値が C# に合わない",

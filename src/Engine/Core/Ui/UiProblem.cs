@@ -1,7 +1,7 @@
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>画面ファイルと見た目ファイルで見つかる、書き間違いの種類。</summary>
-public enum UiProblemKind:byte {
+public enum UiProblemKind:byte{
     /// <summary>JSON として読めない。UTF-8 でない場合も含む。</summary>
     BrokenJson,
     /// <summary>形式の名前（<c>schema</c>）が違う。</summary>
@@ -50,13 +50,13 @@ public enum UiProblemKind:byte {
     Unused,
 }
 /// <summary>見つけた書き間違い 1 つ。<paramref name="Fix"/> は、正しい書き方か、近い言葉。</summary>
-public sealed record UiProblem(UiProblemKind Kind,DiagnosticSeverity Severity,SourceLocation Location,string Message,string Fix) {
+public sealed record UiProblem(UiProblemKind Kind,DiagnosticSeverity Severity,SourceLocation Location,string Message,string Fix){
     public override string ToString()=>$"{this.Location}: {this.Severity} {this.Kind}: {this.Message} {this.Fix}";
 }
 /// <summary>見つけた書き間違いの入れ物。同じ物は 1 つにまとめ、ファイル、行、列の順に返す。</summary>
-public sealed class UiProblems {
+public sealed class UiProblems{
     private readonly HashSet<UiProblem>Found=[];
-    public bool HasErrors { get;private set; }
+    public bool HasErrors{get;private set;}
     public IReadOnlyList<UiProblem>Items=>[.. this.Found.OrderBy(static Item=>Item.Location.FilePath,StringComparer.Ordinal).ThenBy(static Item=>Item.Location.Line).ThenBy(static Item=>Item.Location.Column).ThenBy(static Item=>Item.Kind).ThenBy(static Item=>Item.Message,StringComparer.Ordinal)];
     public void Error(UiProblemKind Kind,SourceLocation Location,string Message,string Fix){
         this.HasErrors=true;

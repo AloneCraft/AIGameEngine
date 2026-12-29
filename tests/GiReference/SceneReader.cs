@@ -142,7 +142,7 @@ internal static class SceneReader{
     }
 
     private static decimal Exact(JsonObject Part,string Name){
-        if(Part[Name]is not { } Value){return 0;}
+        if(Part[Name]is not {} Value){return 0;}
         return Value.GetValue<decimal>();
     }
     private static double Number(JsonObject Part,string Name,double Fallback)=>(double?)Part[Name]??Fallback;

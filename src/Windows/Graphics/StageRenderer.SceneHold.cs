@@ -1,19 +1,19 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 止めた画面と、後ろの画面の写し。どちらも、できあがった絵（表示する値のまま）を写す。
 /// ゲームを止める UI が開いている間は、開いた時の 3D の絵を 1 枚取っておいて敷き、3D を描き直さない。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     private ID3D12Resource*HeldScene;
     private ID3D12Resource*OutputCopy;
     private readonly SceneHold SceneHoldRule=new();
-    public bool HoldsScene { get;set; }
+    public bool HoldsScene{get;set;}
     /// <summary>このフレームで、3D の絵をどう扱うか。</summary>
     private StageSceneHold SceneHold=>this.SceneHoldRule.Next(this.HoldsScene&&this.PresentationMode==RenderPresentationMode.Lit);
     /// <summary>描き終えた 3D の絵を取っておく。画面の UI を重ねる前に呼ぶ。</summary>
@@ -59,7 +59,7 @@ public sealed unsafe partial class StageRenderer {
         var Wanted=Output->GetDesc();
         if(Copy!=null){
             var Current=Copy->GetDesc();
-            if(Current.Width==Wanted.Width&&Current.Height==Wanted.Height){ return; }
+            if(Current.Width==Wanted.Width&&Current.Height==Wanted.Height){return;}
             this.Retire(Copy);
             Copy=null;
         }
@@ -72,7 +72,7 @@ public sealed unsafe partial class StageRenderer {
     }
     private void ReleaseSceneHold(){
         this.SceneHoldRule.Forget();
-        if(this.HeldScene!=null){ _=this.HeldScene->Release();this.HeldScene=null; }
-        if(this.OutputCopy!=null){ _=this.OutputCopy->Release();this.OutputCopy=null; }
+        if(this.HeldScene!=null){_=this.HeldScene->Release();this.HeldScene=null;}
+        if(this.OutputCopy!=null){_=this.OutputCopy->Release();this.OutputCopy=null;}
     }
 }

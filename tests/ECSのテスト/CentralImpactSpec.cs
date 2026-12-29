@@ -1,9 +1,9 @@
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class CentralImpactSpec {
+public sealed class CentralImpactSpec{
     [Fact]
     public void APlanetKeepsAReactionSmallerThanOneUlpOfItsExistingMomentum(){
         const double Planet=5.97e24;

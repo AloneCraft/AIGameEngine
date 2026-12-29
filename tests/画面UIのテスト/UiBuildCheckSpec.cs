@@ -1,11 +1,11 @@
 using System.Text;
-using CSharpGameEngine.Ui.Cli;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui.Cli;
+namespace AIGameEngine.Tests;
 /// <summary><c>Cge ui build</c>。ゲームのビルドが渡す一覧から、画面と見た目を調べる。</summary>
 public class UiBuildCheckSpec{
     private const string Screen="""{"schema":"cge-ui/1","kind":"screen","name":"店","children":[{"kind":"menu","name":"外","children":[{"kind":"item","name":"買う","text":"Buy","action":"買う"}]}]}""";
     private const string Look="""{"schema":"cge-ui-theme/2","rules":{"menu":{},"item":{} }}""";
-    private const string Scene="""{"root":{"components":[],"children":[{"components":[{"type":"CSharpGameEngine.Runtime.Windows.UiScreen","members":{"Screen":"Assets/UI/店.cgeui","Look":"Assets/UI/店.cgeuitheme"}}]}]}}""";
+    private const string Scene="""{"root":{"components":[],"children":[{"components":[{"type":"AIGameEngine.Runtime.Windows.UiScreen","members":{"Screen":"Assets/UI/店.cgeui","Look":"Assets/UI/店.cgeuitheme"}}]}]}}""";
     private const int Clean=-1;
     /// <param name="Files">ゲームの中の道と、中身。</param>
     /// <returns>誤りも警告も無かった印は、<c>Exit</c> を -1 にして返す。</returns>
@@ -89,7 +89,7 @@ public class UiBuildCheckSpec{
     public void 同じ土台を2つの見た目で使える(){
         const string Base="""{"schema":"cge-ui-theme/2","rules":{"menu":{},"item":{},"item#買う":{},"item#別の行":{} }}""";
         const string Derived="""{"schema":"cge-ui-theme/2","base":"Assets/UI/土台.cgeuitheme","rules":{} }""";
-        const string Two="""{"schemaVersion":3,"className":"Main","root":{"name":"Level","components":[{"type":"CSharpGameEngine.Runtime.Windows.UiScreen","members":{"Screen":"Assets/UI/店.cgeui","Look":"Assets/UI/青.cgeuitheme"}}],"children":[{"name":"別","components":[{"type":"CSharpGameEngine.Runtime.Windows.UiScreen","members":{"Screen":"Assets/UI/別.cgeui","Look":"Assets/UI/赤.cgeuitheme"}}]}]}}""";
+        const string Two="""{"schemaVersion":3,"className":"Main","root":{"name":"Level","components":[{"type":"AIGameEngine.Runtime.Windows.UiScreen","members":{"Screen":"Assets/UI/店.cgeui","Look":"Assets/UI/青.cgeuitheme"}}],"children":[{"name":"別","components":[{"type":"AIGameEngine.Runtime.Windows.UiScreen","members":{"Screen":"Assets/UI/別.cgeui","Look":"Assets/UI/赤.cgeuitheme"}}]}]}}""";
         var Other=Screen.Replace("\"買う\"","\"別の行\"",StringComparison.Ordinal);
         (string,string)[]Files(string Common)=>[("Assets/UI/店.cgeui",Screen),("Assets/UI/別.cgeui",Other),("Assets/UI/土台.cgeuitheme",Common),("Assets/UI/青.cgeuitheme",Derived),("Assets/UI/赤.cgeuitheme",Derived),("Scenes/Main.json",Two)];
         Assert.Equal("",string.Join("\n",Build(Files(Base)).Lines));

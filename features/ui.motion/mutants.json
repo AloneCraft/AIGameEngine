@@ -52,7 +52,7 @@
   {
     "id": "closing-has-no-picture",
     "breaks": "閉じると、閉じる動きをせずに残る",
-    "file": "src/Runtime/Ui/UiScreen.cs",
+    "file": "src/Runtime.Ui/UiScreen.cs",
     "find": "if(!this.Open.Exists(Item=>Item.Entity==Entity)){ View.Motion.Close(); }",
     "replace": "",
     "caughtBy": [
@@ -72,7 +72,7 @@
   {
     "id": "back-screen-takes-input",
     "breaks": "奥の画面が操作を受ける",
-    "file": "src/Runtime/Ui/UiScreen.cs",
+    "file": "src/Runtime.Ui/UiScreen.cs",
     "find": "this.Open.OrderBy(static Item=>Item.Screen.Layer)",
     "replace": "this.Open.OrderByDescending(static Item=>Item.Screen.Layer)",
     "caughtBy": [
@@ -82,7 +82,7 @@
   {
     "id": "sound-is-not-played",
     "breaks": "動きに付けた音を鳴らさない",
-    "file": "src/Runtime/Windows/UiScreenView.cs",
+    "file": "src/Runtime.Core/Windows/UiScreenView.cs",
     "find": "foreach(var Sound in View.Motion.Sounds){ Audio.PlayLocal(new(Sound)); }",
     "replace": "",
     "caughtBy": [

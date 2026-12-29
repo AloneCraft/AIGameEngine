@@ -2,7 +2,7 @@ using System.Diagnostics;
 using AIGameEngine.Authoring;
 
 /// <summary>ブラウザー用の版ができるまで。最初の 1 回だけ土台を発行し、次からはゲームの dll だけを作る。</summary>
-internal static class BrowserProbe {
+internal static class BrowserProbe{
     internal static async Task Run(GameWorkspace Workspace,string Game,string Tool,string Code,string Scene,int Times){
         using var Live=new LiveGame(Tool,Workspace,Game,LivePlatform.Browser);
         Live.Building+=()=>Console.WriteLine("  土台を発行している");

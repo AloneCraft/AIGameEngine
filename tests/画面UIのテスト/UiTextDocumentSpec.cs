@@ -1,6 +1,6 @@
 using System.Text;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 
 public sealed class UiTextDocumentSpec{
     private const string Source="{\n  \"schema\": \"x\",\n  \"values\": { \"赤\": \"#E60012\", \"白\": \"#FFF\" },\n  \"rules\": {\n    \"item\": { \"x\": [1, 2, 3] },\n    \"menu\": {}\n  }\n}\n";

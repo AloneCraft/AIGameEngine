@@ -17,7 +17,7 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "src/Runtime/Windows/ScreenMaterials.cs",
+    "src/Runtime.Core/Windows/ScreenMaterials.cs",
     "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
     "src/Windows/Graphics"
   ],

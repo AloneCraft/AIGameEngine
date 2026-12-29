@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace AIGameEngine.Authoring;
 
-public static partial class SceneEditing {
+public static partial class SceneEditing{
     public static Document SetMember(GameWorkspace Workspace,string Game,string Path,string Revision,string Id,string Component,string Member,JsonElement Value){
         var Doc=Workspace.Read(Game,Path);
         if(Doc.Revision!=Revision){throw new IOException("シーンが変更されました。再読込してください。");}

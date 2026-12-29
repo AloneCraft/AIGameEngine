@@ -23,23 +23,23 @@
     "Document/AIによるゲーム開発/目標のゲーム/lv2.md"
   ],
   "sources": [
-    "src/Runtime/Windows/Camera.cs",
-    "src/Runtime/Windows/RuntimeSystems.cs",
-    "src/Runtime/Windows/EngineHost.cs",
-    "src/Runtime/Windows/Picking.cs",
+    "src/Runtime.Core/Windows/Camera.cs",
+    "src/Runtime.Core/Windows/RuntimeSystems.cs",
+    "src/Runtime.Core/Windows/EngineHost.cs",
+    "src/Runtime.Core/Windows/Picking.cs",
     "src/Engine/Rendering/View",
     "src/Engine/Rendering/RenderViewSource.cs",
     "src/Engine/Rendering/Pipeline/DirectionalShadowCascades.cs",
     "src/Engine/Rendering/VirtualShadowReceiverPixels.cs",
-    "src/Runtime/Windows/Terrain.cs",
-    "src/Runtime/Windows/VirtualObject.cs",
+    "src/Runtime.Core/Windows/Terrain.cs",
+    "src/Runtime.Core/Windows/VirtualObject.cs",
     "assets/Shaders/AmbientOcclusion.hlsl",
     "assets/Shaders/VirtualShadowRequest.hlsl",
     "assets/Shaders/Lumen.hlsl",
     "assets/Shaders/Stage.cgeshadergraph",
-    "src/Runtime/Portable",
-    "src/Runtime/Browser",
-    "src/Runtime/Android"
+    "src/Runtime.Core/Portable",
+    "src/Runtime.Browser",
+    "src/Runtime.Android"
   ],
   "frozen": [
     "tests/ECSのテスト/OrthographicCameraSpec.cs",

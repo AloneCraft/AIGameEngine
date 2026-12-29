@@ -1,7 +1,7 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>メッシュ送信経路間で共有する、移植可能なジオメトリ準備処理。</summary>
-public static class StageMeshGeometry {
+public static class StageMeshGeometry{
     /// <summary>法線マップの UV 配置に沿った接線がないメッシュで使う、法線と垂直な任意の単位接線。</summary>
     public static Vector4 ArbitraryTangentFor(Vector3 Normal){
         var Reference=MathF.Abs(Normal.Y)<0.99f?Vector3.UnitY:Vector3.UnitX;
@@ -20,7 +20,7 @@ public static class StageMeshGeometry {
             var (First,Second)=(Positions[B]-Positions[A],Positions[C]-Positions[A]);
             var (FirstUv,SecondUv)=(Uvs[B]-Uvs[A],Uvs[C]-Uvs[A]);
             var Area=FirstUv.X*SecondUv.Y-FirstUv.Y*SecondUv.X;
-            if(MathF.Abs(Area)<1e-12f){ continue; }
+            if(MathF.Abs(Area)<1e-12f){continue;}
             var U=(First*SecondUv.Y-Second*FirstUv.Y)/Area;
             var V=(Second*FirstUv.X-First*SecondUv.X)/Area;
             foreach(var Vertex in (ReadOnlySpan<int>)[A,B,C]){
@@ -38,7 +38,7 @@ public static class StageMeshGeometry {
             }
             Tangent=Vector3.Normalize(Tangent);
             var Side=1f;
-            if(Vector3.Dot(Vector3.Cross(Normal,Tangent),AlongV[Index])>0f){ Side=-1f; }
+            if(Vector3.Dot(Vector3.Cross(Normal,Tangent),AlongV[Index])>0f){Side=-1f;}
             Tangents[Index]=new Vector4(Tangent,Side);
         }
         return Tangents;

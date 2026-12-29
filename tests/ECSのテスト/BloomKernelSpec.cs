@@ -1,16 +1,16 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 namespace ECSのテスト;
-public sealed class BloomKernelSpec {
+public sealed class BloomKernelSpec{
     /// <summary>黒い 32×32 の中に、明るさ 1 の画素と、周りの 5×5 の明るさ 0.25 がある形。</summary>
     private static RenderTextureResource Shape(int CenterX,int CenterY,Vector3 Around){
         var Bytes=new byte[32*32*8];
         for(var Y=-2;Y<=2;Y++){
             for(var X=-2;X<=2;X++){
                 var Color=Around;
-                if(X==0&&Y==0){ Color=Vector3.One; }
+                if(X==0&&Y==0){Color=Vector3.One;}
                 var Offset=((CenterY+Y)*32+CenterX+X)*8;
-                for(var Channel=0;Channel<3;Channel++){ BitConverter.TryWriteBytes(Bytes.AsSpan(Offset+Channel*2),(Half)Color[Channel]); }
+                for(var Channel=0;Channel<3;Channel++){BitConverter.TryWriteBytes(Bytes.AsSpan(Offset+Channel*2),(Half)Color[Channel]);}
             }
         }
         return RenderTextureResource.CreateHalf(32,32,Bytes);

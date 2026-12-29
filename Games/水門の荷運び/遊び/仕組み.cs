@@ -1,9 +1,9 @@
 using System.Globalization;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
 namespace 水門の荷運び;
 /// <summary>押しているかを、門へ伝える。</summary>
 internal struct 操作を伝える:ISystem{

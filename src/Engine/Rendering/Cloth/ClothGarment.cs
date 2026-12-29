@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Text;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>布 1 枚の硬さと重さ。長さは m、速さは m/s。硬さは 0（効かない）～1（まったく変わらない）。</summary>
-public record struct GarmentSettings() {
+public record struct GarmentSettings(){
     /// <summary>伸びにくさ、曲がりにくさ、形の面積の変わりにくさ。</summary>
     public float Edge=1f;
     public float Bend=1f;
@@ -50,57 +50,57 @@ public readonly record struct GarmentCollider(int Joint,Vector3 Start,Vector3 En
 /// <summary>
 /// 体に付いた布の素材（.cgecloth）。計算する粗い形と、見せる細かい形を持つ。座標は体（<c>SkeletalMesh</c>）から見た m。
 /// </summary>
-public sealed class ClothGarment {
+public sealed class ClothGarment{
     public const int MaximumPoints=20000;
     public const int MaximumVertices=200000;
     private const int Version=1;
     private static ReadOnlySpan<byte>Magic=>"CGEW"u8;
-    public required string[]Joints { get;init; }
+    public required string[]Joints{get;init;}
     /// <summary>体の動きの遅れを測る基の関節。</summary>
-    public int Reference { get;init; }
-    public GarmentSettings Settings { get;init; }=new();
-    public required GarmentPoint[]Points { get;init; }
+    public int Reference{get;init;}
+    public GarmentSettings Settings{get;init;}=new();
+    public required GarmentPoint[]Points{get;init;}
     /// <summary>計算する形の三角形。3 つで 1 枚。</summary>
-    public required int[]Triangles { get;init; }
-    public required GarmentVertex[]Vertices { get;init; }
-    public required uint[]Indices { get;init; }
-    public GarmentCollider[]Colliders { get;init; }=[];
+    public required int[]Triangles{get;init;}
+    public required GarmentVertex[]Vertices{get;init;}
+    public required uint[]Indices{get;init;}
+    public GarmentCollider[]Colliders{get;init;}=[];
     /// <summary>番号と値に誤りがあれば、その説明。</summary>
     public string?Problem(){
-        if(this.Points.Length is 0 or >MaximumPoints||this.Vertices.Length is 0 or >MaximumVertices){ return $"A cloth needs 1 to {MaximumPoints} points and 1 to {MaximumVertices} vertices."; }
-        if(this.Triangles.Length==0||this.Triangles.Length%3!=0||this.Indices.Length==0||this.Indices.Length%3!=0){ return "The number of triangle corners is not a multiple of 3."; }
-        if((uint)this.Reference>=(uint)this.Joints.Length){ return "The reference joint is outside the joint list."; }
-        if(Array.Exists(this.Triangles,Point=>(uint)Point>=(uint)this.Points.Length)||Array.Exists(this.Indices,Vertex=>Vertex>=(uint)this.Vertices.Length)){ return "A triangle names a point that does not exist."; }
-        if(Array.Exists(this.Vertices,Vertex=>(uint)Vertex.Triangle>=(uint)(this.Triangles.Length/3))){ return "A vertex names a triangle that does not exist."; }
+        if(this.Points.Length is 0 or >MaximumPoints||this.Vertices.Length is 0 or >MaximumVertices){return $"A cloth needs 1 to {MaximumPoints} points and 1 to {MaximumVertices} vertices.";}
+        if(this.Triangles.Length==0||this.Triangles.Length%3!=0||this.Indices.Length==0||this.Indices.Length%3!=0){return "The number of triangle corners is not a multiple of 3.";}
+        if((uint)this.Reference>=(uint)this.Joints.Length){return "The reference joint is outside the joint list.";}
+        if(Array.Exists(this.Triangles,Point=>(uint)Point>=(uint)this.Points.Length)||Array.Exists(this.Indices,Vertex=>Vertex>=(uint)this.Vertices.Length)){return "A triangle names a point that does not exist.";}
+        if(Array.Exists(this.Vertices,Vertex=>(uint)Vertex.Triangle>=(uint)(this.Triangles.Length/3))){return "A vertex names a triangle that does not exist.";}
         foreach(ref readonly var Point in this.Points.AsSpan()){
-            if(this.Outside(Point.Joints.A)||this.Outside(Point.Joints.B)||this.Outside(Point.Joints.C)||this.Outside(Point.Joints.D)){ return "A point names a joint that does not exist."; }
-            if(!float.IsFinite(Point.Position.LengthSquared()+Point.Normal.LengthSquared()+Point.Weights.LengthSquared()+Point.Reach+Point.BackDistance+Point.BackRadius+Point.Drive)||!(Point.Mass>=0f)||!float.IsFinite(Point.Mass)){ return "A point has a value that is not finite."; }
+            if(this.Outside(Point.Joints.A)||this.Outside(Point.Joints.B)||this.Outside(Point.Joints.C)||this.Outside(Point.Joints.D)){return "A point names a joint that does not exist.";}
+            if(!float.IsFinite(Point.Position.LengthSquared()+Point.Normal.LengthSquared()+Point.Weights.LengthSquared()+Point.Reach+Point.BackDistance+Point.BackRadius+Point.Drive)||!(Point.Mass>=0f)||!float.IsFinite(Point.Mass)){return "A point has a value that is not finite.";}
         }
-        if(Array.Exists(this.Colliders,Shape=>this.Outside(Shape.Joint))){ return "A collider names a joint that does not exist."; }
+        if(Array.Exists(this.Colliders,Shape=>this.Outside(Shape.Joint))){return "A collider names a joint that does not exist.";}
         return null;
     }
     private bool Outside(int Joint)=>(uint)Joint>=(uint)this.Joints.Length;
     public byte[]ToBytes(){
-        if(this.Problem() is { }Problem){ throw new InvalidOperationException(Problem); }
+        if(this.Problem() is {}Problem){throw new InvalidOperationException(Problem);}
         using var Stream=new MemoryStream();
         using(var Writer=new BinaryWriter(Stream,Encoding.UTF8,true)){
             Writer.Write(Magic);
             Writer.Write(Version);
             Writer.Write(this.Joints.Length);
-            foreach(var Joint in this.Joints){ Writer.Write(Joint); }
+            foreach(var Joint in this.Joints){Writer.Write(Joint);}
             Writer.Write(this.Reference);
             var Settings=this.Settings;
-            foreach(var Value in (ReadOnlySpan<float>)[Settings.Edge,Settings.Bend,Settings.Area,Settings.TetherScale,Settings.PullScale,Settings.Damping,Settings.LocalDamping,Settings.Drag,Settings.Lift,Settings.Thickness,Settings.Friction,Settings.SelfThickness,Settings.LinearLag,Settings.AngularLag]){ Writer.Write(Value); }
+            foreach(var Value in (ReadOnlySpan<float>)[Settings.Edge,Settings.Bend,Settings.Area,Settings.TetherScale,Settings.PullScale,Settings.Damping,Settings.LocalDamping,Settings.Drag,Settings.Lift,Settings.Thickness,Settings.Friction,Settings.SelfThickness,Settings.LinearLag,Settings.AngularLag]){Writer.Write(Value);}
             Writer.Write(Settings.Iterations);
             Writer.Write(this.Points.Length);
             foreach(ref readonly var Point in this.Points.AsSpan()){
                 Write(Writer,Point.Position);
                 Write(Writer,Point.Normal);
-                foreach(var Joint in (ReadOnlySpan<int>)[Point.Joints.A,Point.Joints.B,Point.Joints.C,Point.Joints.D]){ Writer.Write((ushort)Joint); }
-                foreach(var Value in (ReadOnlySpan<float>)[Point.Weights.X,Point.Weights.Y,Point.Weights.Z,Point.Weights.W,Point.Mass,Point.Reach,Point.BackDistance,Point.BackRadius,Point.Drive]){ Writer.Write(Value); }
+                foreach(var Joint in (ReadOnlySpan<int>)[Point.Joints.A,Point.Joints.B,Point.Joints.C,Point.Joints.D]){Writer.Write((ushort)Joint);}
+                foreach(var Value in (ReadOnlySpan<float>)[Point.Weights.X,Point.Weights.Y,Point.Weights.Z,Point.Weights.W,Point.Mass,Point.Reach,Point.BackDistance,Point.BackRadius,Point.Drive]){Writer.Write(Value);}
             }
             Writer.Write(this.Triangles.Length);
-            foreach(var Point in this.Triangles){ Writer.Write(Point); }
+            foreach(var Point in this.Triangles){Writer.Write(Point);}
             Writer.Write(this.Vertices.Length);
             foreach(ref readonly var Vertex in this.Vertices.AsSpan()){
                 Writer.Write(Vertex.Triangle);
@@ -112,7 +112,7 @@ public sealed class ClothGarment {
                 Writer.Write(Vertex.Uv.Y);
             }
             Writer.Write(this.Indices.Length);
-            foreach(var Index in this.Indices){ Writer.Write(Index); }
+            foreach(var Index in this.Indices){Writer.Write(Index);}
             Writer.Write(this.Colliders.Length);
             foreach(ref readonly var Shape in this.Colliders.AsSpan()){
                 Writer.Write(Shape.Joint);
@@ -121,7 +121,7 @@ public sealed class ClothGarment {
                 Writer.Write(Shape.StartRadius);
                 Writer.Write(Shape.EndRadius);
                 Write(Writer,Shape.Half);
-                foreach(var Value in (ReadOnlySpan<float>)[Shape.Turn.X,Shape.Turn.Y,Shape.Turn.Z,Shape.Turn.W]){ Writer.Write(Value); }
+                foreach(var Value in (ReadOnlySpan<float>)[Shape.Turn.X,Shape.Turn.Y,Shape.Turn.Z,Shape.Turn.W]){Writer.Write(Value);}
             }
         }
         return Stream.ToArray();
@@ -129,13 +129,13 @@ public sealed class ClothGarment {
     /// <exception cref="FormatException">この形ではない、または途中で切れている。</exception>
     public static ClothGarment Parse(byte[]Bytes){
         ArgumentNullException.ThrowIfNull(Bytes);
-        try {
+        try{
             using var Reader=new BinaryReader(new MemoryStream(Bytes,false),Encoding.UTF8);
-            if(!Reader.ReadBytes(Magic.Length).AsSpan().SequenceEqual(Magic)||Reader.ReadInt32()!=Version){ throw new FormatException("The file is not a cloth asset of a known version."); }
+            if(!Reader.ReadBytes(Magic.Length).AsSpan().SequenceEqual(Magic)||Reader.ReadInt32()!=Version){throw new FormatException("The file is not a cloth asset of a known version.");}
             var Joints=new string[Count(Reader,1)];
-            foreach(ref var Joint in Joints.AsSpan()){ Joint=Reader.ReadString(); }
+            foreach(ref var Joint in Joints.AsSpan()){Joint=Reader.ReadString();}
             var Reference=Reader.ReadInt32();
-            var Settings=new GarmentSettings {
+            var Settings=new GarmentSettings{
                 Edge=Reader.ReadSingle(),Bend=Reader.ReadSingle(),Area=Reader.ReadSingle(),TetherScale=Reader.ReadSingle(),PullScale=Reader.ReadSingle(),Damping=Reader.ReadSingle(),LocalDamping=Reader.ReadSingle(),Drag=Reader.ReadSingle(),Lift=Reader.ReadSingle(),
                 Thickness=Reader.ReadSingle(),Friction=Reader.ReadSingle(),SelfThickness=Reader.ReadSingle(),LinearLag=Reader.ReadSingle(),AngularLag=Reader.ReadSingle(),Iterations=Reader.ReadInt32(),
             };
@@ -145,26 +145,26 @@ public sealed class ClothGarment {
                     Reader.ReadSingle(),Reader.ReadSingle(),Reader.ReadSingle(),Reader.ReadSingle(),Reader.ReadSingle());
             }
             var Triangles=new int[Count(Reader,4)];
-            foreach(ref var Point in Triangles.AsSpan()){ Point=Reader.ReadInt32(); }
+            foreach(ref var Point in Triangles.AsSpan()){Point=Reader.ReadInt32();}
             var Vertices=new GarmentVertex[Count(Reader,52)];
-            foreach(ref var Vertex in Vertices.AsSpan()){ Vertex=new(Reader.ReadInt32(),Vector(Reader),Vector(Reader),Vector(Reader),Reader.ReadSingle(),new(Reader.ReadSingle(),Reader.ReadSingle())); }
+            foreach(ref var Vertex in Vertices.AsSpan()){Vertex=new(Reader.ReadInt32(),Vector(Reader),Vector(Reader),Vector(Reader),Reader.ReadSingle(),new(Reader.ReadSingle(),Reader.ReadSingle()));}
             var Indices=new uint[Count(Reader,4)];
-            foreach(ref var Index in Indices.AsSpan()){ Index=Reader.ReadUInt32(); }
+            foreach(ref var Index in Indices.AsSpan()){Index=Reader.ReadUInt32();}
             var Colliders=new GarmentCollider[Count(Reader,64)];
             foreach(ref var Shape in Colliders.AsSpan()){
                 Shape=new(Reader.ReadInt32(),Vector(Reader),Vector(Reader),Reader.ReadSingle(),Reader.ReadSingle(),Vector(Reader),new(Reader.ReadSingle(),Reader.ReadSingle(),Reader.ReadSingle(),Reader.ReadSingle()));
             }
-            var Result=new ClothGarment { Joints=Joints,Reference=Reference,Settings=Settings,Points=Points,Triangles=Triangles,Vertices=Vertices,Indices=Indices,Colliders=Colliders };
-            if(Result.Problem() is { }Problem){ throw new FormatException(Problem); }
+            var Result=new ClothGarment{Joints=Joints,Reference=Reference,Settings=Settings,Points=Points,Triangles=Triangles,Vertices=Vertices,Indices=Indices,Colliders=Colliders};
+            if(Result.Problem() is {}Problem){throw new FormatException(Problem);}
             return Result;
-        } catch(EndOfStreamException Error){
+        }catch(EndOfStreamException Error){
             throw new FormatException("The cloth asset is cut short.",Error);
         }
     }
     /// <summary>並びの数。残りの長さに入らない数は、読む前に誤りとする。</summary>
     private static int Count(BinaryReader Reader,int Size){
         var Result=Reader.ReadInt32();
-        if(Result<0||(long)Result*Size>Reader.BaseStream.Length-Reader.BaseStream.Position){ throw new FormatException("The cloth asset has a wrong size."); }
+        if(Result<0||(long)Result*Size>Reader.BaseStream.Length-Reader.BaseStream.Position){throw new FormatException("The cloth asset has a wrong size.");}
         return Result;
     }
     private static Vector3 Vector(BinaryReader Reader)=>new(Reader.ReadSingle(),Reader.ReadSingle(),Reader.ReadSingle());
@@ -180,8 +180,8 @@ public sealed class ClothGarment {
         var Normals=new Vector3[Places.Length];
         Smooth(Places,Asset.Triangles,1f,Normals);
         var Same=0f;
-        for(var Index=0;Index<Normals.Length;Index++){ Same+=Vector3.Dot(Normals[Index],Asset.Points[Index].Normal); }
-        if(Same<0f){ return -1f; }
+        for(var Index=0;Index<Normals.Length;Index++){Same+=Vector3.Dot(Normals[Index],Asset.Points[Index].Normal);}
+        if(Same<0f){return -1f;}
         return 1f;
     }
     /// <summary>三角形の向きを、広さの重みで混ぜた、点ごとの法線。</summary>
@@ -195,21 +195,21 @@ public sealed class ClothGarment {
             Result[C]+=Face;
         }
         foreach(ref var Normal in Result){
-            if(Normal.LengthSquared()>1e-24f){ Normal=Vector3.Normalize(Normal); }
+            if(Normal.LengthSquared()>1e-24f){Normal=Vector3.Normalize(Normal);}
         }
     }
     /// <summary>三角形の上の表し方から、場所へ戻す。</summary>
     public static Vector3 At(Vector3 Place,Vector3 A,Vector3 B,Vector3 C,Vector3 NormalA,Vector3 NormalB,Vector3 NormalC){
         var Rest=1f-Place.X-Place.Y;
         var Normal=NormalA*Place.X+NormalB*Place.Y+NormalC*Rest;
-        if(Normal.LengthSquared()>1e-16f){ Normal=Vector3.Normalize(Normal); }
+        if(Normal.LengthSquared()>1e-16f){Normal=Vector3.Normalize(Normal);}
         return A*Place.X+B*Place.Y+C*Rest+Normal*Place.Z;
     }
     /// <summary><paramref name="Point"/> を、三角形の上の表し方（<see cref="At"/> で戻る値）にする。高さは、混ぜた法線の向きに測る。</summary>
     public static Vector3 On(Vector3 Point,Vector3 A,Vector3 B,Vector3 C,Vector3 NormalA,Vector3 NormalB,Vector3 NormalC){
         var Face=Vector3.Cross(B-A,C-A);
         var Area=Face.LengthSquared();
-        if(Area<1e-20f){ return new(1f,0f,0f); }
+        if(Area<1e-20f){return new(1f,0f,0f);}
         Face/=MathF.Sqrt(Area);
         var Result=new Vector3(1f/3f,1f/3f,0f);
         // 面から法線の向きに離れた点の、足元の場所を探す。法線は場所で変わるので、数回で合わせる。

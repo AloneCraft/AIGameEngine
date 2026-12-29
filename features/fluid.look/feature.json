@@ -29,8 +29,8 @@
     "Document/物理演算/流体/lv2.md"
   ],
   "sources": [
-    "src/Runtime/Physics",
-    "src/Runtime/Windows",
+    "src/Physics",
+    "src/Runtime.Core/Windows",
     "src/Engine/Rendering",
     "src/Windows/Graphics",
     "src/Contracts/ShaderArtifacts",

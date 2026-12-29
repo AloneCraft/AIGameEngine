@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>形を動かす問い合わせと、球以外の連続衝突判定。正しい答えは、図形の式から手で求めた距離。</summary>
 public sealed class PhysicsShapeCastSpec{
     private static readonly LogicalScalar Tolerance=LogicalScalar.FromRatio(1,1000);
@@ -8,13 +8,13 @@ public sealed class PhysicsShapeCastSpec{
     private static readonly LogicalQuaternion Eighth=new(0,LogicalScalar.FromSingle(0.38268343f),0,LogicalScalar.FromSingle(0.92387953f));
     private static LogicalScalar N(double Value)=>LogicalScalar.FromRatio((long)Math.Round(Value*1_000_000),1_000_000);
     private static Logical.Vector3 V(double R,double U,double F)=>new(N(R),N(U),N(F));
-    private static Collider Box(double R,double U,double F)=>new(){ Shape=ColliderShape.Box,HalfExtents=V(R,U,F) };
+    private static Collider Box(double R,double U,double F)=>new(){Shape=ColliderShape.Box,HalfExtents=V(R,U,F)};
     private static Collider Slippery(Collider Shape){
-        Shape.Material=new(){ Friction=LogicalScalar.Zero };
+        Shape.Material=new(){Friction=LogicalScalar.Zero};
         return Shape;
     }
-    private static Collider Ball(double Radius)=>new(){ Shape=ColliderShape.Sphere,Radius=N(Radius) };
-    private static Collider Pill(double Radius,double HalfHeight)=>new(){ Shape=ColliderShape.Capsule,Radius=N(Radius),HalfHeight=N(HalfHeight) };
+    private static Collider Ball(double Radius)=>new(){Shape=ColliderShape.Sphere,Radius=N(Radius)};
+    private static Collider Pill(double Radius,double HalfHeight)=>new(){Shape=ColliderShape.Capsule,Radius=N(Radius),HalfHeight=N(HalfHeight)};
     private static void Near(double Expected,LogicalScalar Actual)=>
         Assert.True(N(Expected)-Actual<Tolerance&&Actual-N(Expected)<Tolerance,$"{Expected} と {Actual}");
 
@@ -36,9 +36,9 @@ public sealed class PhysicsShapeCastSpec{
     private static Entity Moving(DeterministicPhysicsWorld World,int Id,Collider Shape,Logical.Vector3 Position,Logical.Vector3 Velocity,
         PhysicsCcdMode Ccd=PhysicsCcdMode.ContinuousDynamic,int Gravity=0){
         var Entity=new Entity(Id,1);
-        var Body=new RigidBody{ MotionType=PhysicsMotionType.Dynamic,Mass=1,GravityFactor=Gravity,AllowSleep=false,Ccd=Ccd };
+        var Body=new RigidBody{MotionType=PhysicsMotionType.Dynamic,Mass=1,GravityFactor=Gravity,AllowSleep=false,Ccd=Ccd};
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Entity,(ulong)Id,Shape,Body,Position,LogicalQuaternion.Identity,
-            new PhysicsVelocity{ Linear=Velocity })));
+            new PhysicsVelocity{Linear=Velocity})));
         return Entity;
     }
     private static List<PhysicsSweepHit> Cast(DeterministicPhysicsWorld World,Collider Shape,Logical.Vector3 Origin,Logical.Vector3 Direction,int Distance=100){
@@ -88,13 +88,13 @@ public sealed class PhysicsShapeCastSpec{
             var Scene=World();
             Fixed(Scene,1,Box(1,1,1),Base);
             Near(5-1-0.4,Assert.Single(Cast(Scene,Pill(0.5,1),Base+V(0,2.3,-5),V(0,0,1))).Distance);
-            Near(5-1-1,Assert.Single(Cast(Scene,new(){ Shape=ColliderShape.ConvexAsset,Asset="wedge" },Base+V(0,0,-5),V(0,0,1))).Distance);
-            Near(5-1-1,Assert.Single(Cast(Scene,new(){ Shape=ColliderShape.Compound,Asset="pair" },Base+V(0,0,-5),V(0,0,1))).Distance);
+            Near(5-1-1,Assert.Single(Cast(Scene,new(){Shape=ColliderShape.ConvexAsset,Asset="wedge"},Base+V(0,0,-5),V(0,0,1))).Distance);
+            Near(5-1-1,Assert.Single(Cast(Scene,new(){Shape=ColliderShape.Compound,Asset="pair"},Base+V(0,0,-5),V(0,0,1))).Distance);
         }
         {
             //三角形の地面。球の中心が端の外でも、半径が届けば当たる
             var Scene=World();
-            Fixed(Scene,1,new(){ Shape=ColliderShape.StaticTriangleMesh,Asset="floor" },Base);
+            Fixed(Scene,1,new(){Shape=ColliderShape.StaticTriangleMesh,Asset="floor"},Base);
             Near(5-0.4005,Assert.Single(Cast(Scene,Ball(0.5),Base+V(10.3,5,0),V(0,-1,0))).Distance);
             Near(5-0.5005,Assert.Single(Cast(Scene,Box(0.5,0.5,0.5),Base+V(10.3,5,0),V(0,-1,0))).Distance);
             Assert.Empty(Cast(Scene,Box(0.5,0.5,0.5),Base+V(10.6,5,0),V(0,-1,0)));
@@ -123,7 +123,7 @@ public sealed class PhysicsShapeCastSpec{
 
     [Fact,Trait("Category","Unit")]
     public void CcdStopsEveryShapeAtTheSurface(){
-        foreach(var Shape in new[]{ Box(0.1,0.1,0.1),Pill(0.1,0.1),new Collider{ Shape=ColliderShape.ConvexAsset,Asset="wedge" } }){
+        foreach(var Shape in new[]{Box(0.1,0.1,0.1),Pill(0.1,0.1),new Collider{Shape=ColliderShape.ConvexAsset,Asset="wedge"}}){
             //1 ティックで薄い壁を通り越す速さ
             var Scene=World();
             Fixed(Scene,1,Box(5,5,0.02),V(0,0,3));
@@ -131,7 +131,7 @@ public sealed class PhysicsShapeCastSpec{
             Scene.Step(1);
             Assert.True(State(Scene,Bullet).Position.F<N(3),$"{Shape.Shape} が壁を抜けた");
         }
-        foreach(var Mode in new[]{ PhysicsCcdMode.ContinuousStatic,PhysicsCcdMode.ContinuousDynamic }){
+        foreach(var Mode in new[]{PhysicsCcdMode.ContinuousStatic,PhysicsCcdMode.ContinuousDynamic}){
             //傾いた壁の囲む箱の角を通る物は、止まらない
             var Scene=World();
             Fixed(Scene,1,Box(1,1,1),V(0,0,0),Eighth);
@@ -139,7 +139,7 @@ public sealed class PhysicsShapeCastSpec{
             Scene.Step(1);
             Near(1.2+3,State(Scene,Bullet).Position.R);
         }
-        foreach(var Shape in new[]{ Box(0.1,0.1,0.1),Pill(0.1,0.1) }){
+        foreach(var Shape in new[]{Box(0.1,0.1,0.1),Pill(0.1,0.1)}){
             //速い物どうしが、すれ違わずにぶつかる
             var Scene=World();
             var Left=Moving(Scene,1,Shape,V(-3,0,0),V(300,0,0));
@@ -164,18 +164,18 @@ public sealed class PhysicsShapeCastSpec{
     [InlineData(PhysicsCcdMode.ContinuousStatic)]
     [InlineData(PhysicsCcdMode.ContinuousDynamic)]
     public void CcdLetsRestingBodiesSlide(PhysicsCcdMode Mode){
-        foreach(var Mesh in new[]{ false,true }){
-            foreach(var Shape in new[]{ Box(0.5,0.5,0.5),Pill(0.5,0.25),Ball(0.5) }){
+        foreach(var Mesh in new[]{false,true}){
+            foreach(var Shape in new[]{Box(0.5,0.5,0.5),Pill(0.5,0.25),Ball(0.5)}){
                 //摩擦のない地面に置いた物が、そのまま滑る。三角形の継ぎ目でも引っかからない
                 var Scene=World();
                 if(Mesh){
-                    Fixed(Scene,1,Slippery(new(){ Shape=ColliderShape.StaticTriangleMesh,Asset="floor" }),V(0,0,0));
+                    Fixed(Scene,1,Slippery(new(){Shape=ColliderShape.StaticTriangleMesh,Asset="floor"}),V(0,0,0));
                 }else{
                     Fixed(Scene,1,Slippery(Box(10,0.5,10)),V(0,-0.5,0));
                 }
                 var Height=Shape.Shape==ColliderShape.Capsule?0.75:0.5;
                 var Body=Moving(Scene,2,Slippery(Shape),V(-4,Height,-3),V(6,0,4.5),Mode,1);
-                for(var Tick=1UL;Tick<=60;Tick++){ Scene.Step(Tick); }
+                for(var Tick=1UL;Tick<=60;Tick++){Scene.Step(Tick);}
                 var End=State(Scene,Body).Position;
                 Assert.True(End.R>N(1.8)&&End.F>N(1.3)&&End.U>N(Height-0.05),$"{Shape.Shape} 三角形={Mesh} が {End}");
             }
@@ -186,24 +186,24 @@ public sealed class PhysicsShapeCastSpec{
     public void CcdMatchesAcrossWorkers(){
         static List<string> Run(int Workers){
             var Scene=World(Workers);
-            Fixed(Scene,1,new(){ Shape=ColliderShape.StaticTriangleMesh,Asset="floor" },V(0,0,0));
+            Fixed(Scene,1,new(){Shape=ColliderShape.StaticTriangleMesh,Asset="floor"},V(0,0,0));
             Fixed(Scene,2,Box(0.02,3,10),V(4,3,0));
             List<Entity> Bodies=[];
             for(var Index=0;Index<48;Index++){
-                Collider Shape=(Index%3) switch{ 0=>Box(0.2,0.3,0.25),1=>Pill(0.2,0.2),_=>Ball(0.25) };
+                Collider Shape=(Index%3) switch{0=>Box(0.2,0.3,0.25),1=>Pill(0.2,0.2),_=>Ball(0.25)};
                 Bodies.Add(Moving(Scene,10+Index,Shape,V(-6+Index%6*1.1,1+Index/6*0.9,Index%4*0.5),V(20-Index%5*9,-3,Index%3-1),
                     Index%4==0?PhysicsCcdMode.Discrete:PhysicsCcdMode.ContinuousDynamic,1));
             }
             List<string> Result=[];
             for(var Tick=1UL;Tick<=90;Tick++){
                 Scene.Step(Tick);
-                foreach(var Body in Bodies){ Result.Add(State(Scene,Body).ToString()); }
+                foreach(var Body in Bodies){Result.Add(State(Scene,Body).ToString());}
             }
             Scene.ReleaseWorkers();
             return Result;
         }
         var Expected=Run(1);
         Assert.Equal(Expected,Run(1));
-        foreach(var Workers in new[]{ 8,20 }){ Assert.Equal(Expected,Run(Workers)); }
+        foreach(var Workers in new[]{8,20}){Assert.Equal(Expected,Run(Workers));}
     }
 }

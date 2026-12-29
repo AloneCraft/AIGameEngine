@@ -1,5 +1,5 @@
 using System.Text;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+namespace AIGameEngine.Unreal.SceneImporter;
 /// <summary>
 /// T3Dから、Blueprintの処理を読める疑似コードにする(ADR-0078/M0102)。グラフごとに、入口(イベント・入力・関数の入口)から
 /// 実行ピン(exec)をたどって文を並べ、データのピンは、つながった純粋なノード(実行ピンの無いノード)を式として展開する。
@@ -7,7 +7,7 @@ namespace CSharpGameEngine.Unreal.SceneImporter;
 /// アニメーションの状態機械は、状態・遷移・遷移の条件式を、アニメーションのグラフは、出力から入力ポーズへさかのぼる木を書く。
 /// Blueprint以外の資産(入力の割り当て、カーブ、車輪の設定など)は、最上位のオブジェクトの属性を書く。
 /// </summary>
-public static class BlueprintLogicWriter {
+public static class BlueprintLogicWriter{
     private const int MaxExpressionDepth=12;
     /// <summary>入力の割り当て・カーブ・車輪の設定などのデータ資産は、値そのものが仕様なので、長くても切らない上限にする。</summary>
     private const int MaxValueLength=20000;
@@ -192,13 +192,13 @@ public static class BlueprintLogicWriter {
                     Builder.Append(Indent).Append("  <- ").Append(Pin.Name).Append(":\n");
                     WritePoseNode(Builder,Source,Context,Indent+"    ",Visited);
                 }
-                else {
+                else{
                     Builder.Append(Indent).Append("  ").Append(Pin.Name).Append(" = ").Append(Context.Expression(Pin,0)).Append('\n');
                 }
             }
         }
     }
-    private sealed class GraphContext(Dictionary<string,T3dObject>ByName) {
+    private sealed class GraphContext(Dictionary<string,T3dObject>ByName){
         public T3dObject?Node(string Name)=>ByName.TryGetValue(Name,out var Node)?Node:null;
         public string Label(T3dObject Node){
             string Short(string Key)=>T3dDocument.ShortName(Node.Property(Key));
@@ -316,7 +316,7 @@ public static class BlueprintLogicWriter {
                         Builder.Append(Indent).Append(this.Statement(Current)).Append('\n');
                     }
                 }
-                else {
+                else{
                     Visited.Add(Current.Name);
                 }
                 First=false;

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 
 /// <summary>字幕を出す区間の並び。<c>開始秒-終了秒=文の名前;...</c> と書く。例 <c>0-2.5=hello;3-5=goodbye</c>。</summary>
 public sealed class SubtitleCues{

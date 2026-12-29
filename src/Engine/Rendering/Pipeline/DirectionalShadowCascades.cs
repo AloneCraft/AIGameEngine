@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Rendering.Pipeline;
 /// <summary>指向性（太陽）シャドウのカスケード1つ（ADR-0069）。</summary>
 public readonly record struct DirectionalShadowCascade(
     Matrix4x4 ViewProjection,Vector3 Center,float Radius,float DepthRangeMeters,ShadowAtlasTile Tile,float NearDistance,float FarDistance);
@@ -8,7 +8,7 @@ public readonly record struct DirectionalShadowCascade(
 /// 投影サイズが変化しないよう、各範囲を境界球で囲む。カメラ移動で影がちらつかないよう、球の中心をシャドウマップのテクセルに合わせる。4つのカスケードで、指向性シャドウアトラスのタイルを2×2の区画として
 /// 共有する。
 /// </summary>
-public static class DirectionalShadowCascades {
+public static class DirectionalShadowCascades{
     public const int Count=4;
     public const float DefaultMaxDistanceMeters=200f;
     public const float DistributionExponent=3f;
@@ -33,7 +33,7 @@ public static class DirectionalShadowCascades {
     }
     /// <summary><see cref="Build"/> と同じカスケードを、呼び出し側の入れ物（長さ <see cref="Count"/> 以上）へ書く。毎フレームの割り当てをしない。</summary>
     public static void BuildInto(Matrix4x4 ViewProjection,Vector3 CameraPosition,Vector3 DirectionTowardLight,Span<DirectionalShadowCascade>Result,float MaxDistanceMeters=DefaultMaxDistanceMeters,VirtualShadowAnchor Anchor=default){
-        if(Result.Length<Count){ throw new ArgumentException("The destination must hold every cascade.",nameof(Result)); }
+        if(Result.Length<Count){throw new ArgumentException("The destination must hold every cascade.",nameof(Result));}
         if(!Matrix4x4.Invert(ViewProjection,out var Inverse)){
             Inverse=Matrix4x4.Identity;
         }

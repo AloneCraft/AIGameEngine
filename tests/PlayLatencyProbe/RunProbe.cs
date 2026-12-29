@@ -5,7 +5,7 @@ using AIGameEngine.Authoring;
 /// 「実行」してから、ゲームが最初の数コマを描いて終わるまでの時間。ふつうに起動したときと、先に用意したプロセスを使ったときを比べる。
 /// 直してすぐの「実行」は、全体を作る道と、変わったメソッドだけを作る道の両方を測る。同じ直しなので、最後に描いた絵の印は一致する。
 /// </summary>
-internal static class RunProbe {
+internal static class RunProbe{
     internal static async Task Run(GameWorkspace Workspace,string Game,string Tool,string Host,string Code,string Scene,int Times,Edit? InCode,Edit? InScene){
         var Folder=Workspace.GameDirectory(Game);
         var Report=Path.Combine(Path.GetTempPath(),"aige-run-"+Guid.NewGuid().ToString("N"));

@@ -65,7 +65,7 @@
   {
     "id": "same-generation",
     "breaks": "戻した物の元の番号を、新しい物に渡す",
-    "file": "src/Entities/Runtime.cs",
+    "file": "src/Entities/World.cs",
     "find": "Restored.ContainsKey(new Entity(Entity.Index,NextGeneration))",
     "replace": "Restored.Count<0",
     "caughtBy": [
@@ -85,7 +85,7 @@
   {
     "id": "version-two-refused",
     "breaks": "版 2 の保存を断る",
-    "file": "src/Entities/Snapshot.cs",
+    "file": "src/Entities/SnapshotArtifactCodec.cs",
     "find": "if(FormatVersion is not(CellVersion or SceneVersion)){",
     "replace": "if(FormatVersion!=SceneVersion){",
     "caughtBy": [
@@ -96,7 +96,7 @@
   {
     "id": "no-row-check",
     "breaks": "順番に抜けのある保存を通す",
-    "file": "src/Entities/Snapshot.cs",
+    "file": "src/Entities/SnapshotArtifactCodec.cs",
     "find": "if(Rows.Values.Any(static Used=>Used.Max()!=Used.Count-1)){",
     "replace": "if(Rows.Count<0){",
     "caughtBy": [

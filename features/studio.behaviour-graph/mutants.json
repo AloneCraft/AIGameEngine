@@ -74,7 +74,7 @@
   {
     "id": "gone-still-shown",
     "breaks": "消えた物の様子を出し続ける",
-    "file": "src/Runtime/Behaviour/BehaviorGraphWatch.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraphWatch.cs",
     "find": "Newest-Item.Value.At>GoneMilliseconds",
     "replace": "Newest-Item.Value.At<-GoneMilliseconds",
     "caughtBy": [
@@ -85,7 +85,7 @@
   {
     "id": "stopped-shown-running",
     "breaks": "動いていないノードを、動いていると書く",
-    "file": "src/Runtime/Behaviour/BehaviorGraphWatch.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraphWatch.cs",
     "find": "if(Entry.Running[Index]){",
     "replace": "if(!Entry.Running[Index]){",
     "caughtBy": [

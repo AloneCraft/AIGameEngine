@@ -4,7 +4,7 @@ using Target=AIGameEngine.Authoring.ProfileAnalysis;
 
 namespace AIGameEngine.Authoring.Tests;
 
-public sealed class ProfileAnalysis {
+public sealed class ProfileAnalysis{
     [Fact,Trait("Category","Unit")]public void Measure(){
         {
             // 速くならない（S=1）。並列化率 0、上限 1。

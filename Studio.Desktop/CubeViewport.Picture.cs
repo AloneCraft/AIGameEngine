@@ -8,7 +8,7 @@ namespace AIGameEngine.Studio;
 internal sealed record ViewportMoment(Vector3 Position,float Yaw,float Pitch,Matrix4x4? Moved,Vector3? DraggedLight,ScenePreviewGeometry? Geometry);
 
 /// <summary>別に描いた 1 枚の絵（画面の色の RGBA）と、その絵を頼んだ時点。</summary>
-internal sealed class ViewportPicture {
+internal sealed class ViewportPicture{
     internal byte[] Pixels=[];
     internal int Width{get;set;}
     internal int Height{get;set;}
@@ -19,7 +19,7 @@ internal sealed class ViewportPicture {
 /// ゲームの描画結果を下地にする部分。絵は少し遅れて届くので、輪郭とギズモも、その絵を頼んだ時点の視点で描く。
 /// 奥行きと、選んだ物の範囲は、同じ視点でこの画面が描いたものを使う。
 /// </summary>
-internal sealed unsafe partial class CubeViewport {
+internal sealed unsafe partial class CubeViewport{
     private const string PictureShader="""
         @group(0) @binding(9) var picture:texture_2d<f32>;
         // 縦の画角は絵と画面で同じなので、高さで合わせて中央にそろえる。大きさを変えた直後も、物の場所がずれない。
@@ -54,7 +54,7 @@ internal sealed unsafe partial class CubeViewport {
     /// <summary>いま下地にしている絵を頼んだ時点。軽い表示の間は null。</summary>
     internal ViewportMoment? ShownMoment=>this.PictureMoment;
     /// <summary>下地の絵の物か太陽が、いまのドラッグより前の位置にある。</summary>
-    internal bool PictureLags=>this.PictureMoment is { } Shown&&(Shown.Moved!=this.Moved||Shown.DraggedLight!=this.DraggedLight);
+    internal bool PictureLags=>this.PictureMoment is {} Shown&&(Shown.Moved!=this.Moved||Shown.DraggedLight!=this.DraggedLight);
 
     internal void ConnectPicture(Func<ViewportPicture?>? Take,Action<ViewportMoment,int,int>? Drawing){
         (this.TakePicture,this.Drawing)=(Take,Drawing);
@@ -91,7 +91,7 @@ internal sealed unsafe partial class CubeViewport {
     }
     private void UploadPicture(WebGpuCanvasContext Context){
         if(this.PictureView==null){this.CreatePicture(Context,1,1);}
-        if(this.TakePicture?.Invoke() is not { Moment: { } Moment } New){return;}
+        if(this.TakePicture?.Invoke() is not {Moment:{} Moment} New){return;}
         var (Width,Height)=((uint)New.Width,(uint)New.Height);
         if(Width!=this.PictureWidth||Height!=this.PictureHeight){this.CreatePicture(Context,Width,Height);}
         var Target=new ImageCopyTexture{Texture=this.PictureTexture,Aspect=TextureAspect.All};

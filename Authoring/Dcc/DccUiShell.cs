@@ -1,12 +1,12 @@
 namespace AIGameEngine.Authoring.Dcc;
 
-public enum DccMainTab {
+public enum DccMainTab{
     Scene,
     Timeline,
     GraphCode
 }
 
-public enum DccSelectionKind {
+public enum DccSelectionKind{
     SceneObject,
     Geometry3D,
     Material,
@@ -35,12 +35,12 @@ public sealed record DccAssetProvenance(
 
 public sealed record DccExternalGenerationResult(byte[] Payload,DccAssetProvenance Provenance);
 
-public interface IExternalGenerator {
-    string ProviderName { get; }
+public interface IExternalGenerator{
+    string ProviderName{get;}
     byte[] Generate(DccExternalGenerationRequest Request);
 }
 
-public sealed class DccUiShellState {
+public sealed class DccUiShellState{
     private static readonly DccToolCommand[] Catalog=[
         new("scene.move","移動",DccSelectionKind.SceneObject),
         new("scene.rotate","回転",DccSelectionKind.SceneObject),
@@ -119,7 +119,7 @@ public sealed class DccUiShellState {
     }
 }
 
-public static class DccExternalGeneratorGateway {
+public static class DccExternalGeneratorGateway{
     public static DccExternalGenerationResult Run(IExternalGenerator Generator,DccExternalGenerationRequest Request,DateTimeOffset NowUtc){
         ArgumentNullException.ThrowIfNull(Generator);
         ArgumentNullException.ThrowIfNull(Request);

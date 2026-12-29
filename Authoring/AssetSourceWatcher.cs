@@ -160,7 +160,7 @@ public sealed class AssetSourceWatcher:IDisposable{
         try{
             await this.Changed(Source.Path,this.Lifetime.Token).ConfigureAwait(false);
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Failed(Source.Path,Error);
         }finally{
             lock(this.Gate){

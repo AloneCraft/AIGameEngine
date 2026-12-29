@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Ui;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -107,7 +107,7 @@ internal sealed partial class UiLookPane:UserControl{
         Middle.Children.Add(SideView);
         var All=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
         foreach(var Height in new[]{GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){All.RowDefinitions.Add(new(){Height=Height});}
-        foreach(var (Part,Row) in new (FrameworkElement,int)[]{(Top,0),(this.InitializeView(),1),(Middle,2),(new Border{Background=Ui.Brush("UiPanel"),Child=this.Message},3)}){
+        foreach(var (Part,Row) in new(FrameworkElement,int)[]{(Top,0),(this.InitializeView(),1),(Middle,2),(new Border{Background=Ui.Brush("UiPanel"),Child=this.Message},3)}){
             Grid.SetRow(Part,Row);
             All.Children.Add(Part);
         }
@@ -182,14 +182,14 @@ internal sealed partial class UiLookPane:UserControl{
     }
 
     private void LoadLook(){
-        if(this.GameRoot is not { } Root||this.Looks.SelectedItem is not string Look){return;}
+        if(this.GameRoot is not {} Root||this.Looks.SelectedItem is not string Look){return;}
         var File_=Path.Combine(Root,Look);
         // 保存していない分があれば、そのまま使う。なければ、読み直して外の変更を取り込む。
         if(this.Editors.GetValueOrDefault(File_)?.Document.IsChanged==true){return;}
         try{
             this.Editors[File_]=new(new(File.ReadAllBytes(File_),File_),Path_=>{
                 var Full=Path.Combine(Root,Path_);
-                if(File.Exists(Full)){ return File.ReadAllBytes(Full); }
+                if(File.Exists(Full)){return File.ReadAllBytes(Full);}
                 return null;
             });
         }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or ArgumentException){
@@ -205,10 +205,10 @@ internal sealed partial class UiLookPane:UserControl{
         this.Filling=true;
         this.Targets.Items.Clear();
         this.Targets.Items.Add(Named);
-        if(this.Editing?.Document.Find("rules") is { } Rules){
+        if(this.Editing?.Document.Find("rules") is {} Rules){
             foreach(var Rule in Rules.Members){this.Targets.Items.Add(Rule.Name);}
         }
-        if(this.Editing?.Document.Find("clips") is { } Clips){
+        if(this.Editing?.Document.Find("clips") is {} Clips){
             foreach(var Clip in Clips.Members){this.Targets.Items.Add(ClipPrefix+Clip.Name);}
         }
         // 見た目にまだ書いていない部品も、値を足せるように並べる。
@@ -226,8 +226,8 @@ internal sealed partial class UiLookPane:UserControl{
         this.Sources.Text="";
         this.ShowState();
         this.ListShapes(Target);
-        if(this.Editing is not { } Editing){return;}
-        if(ClipOf(Target) is { } Clip){
+        if(this.Editing is not {} Editing){return;}
+        if(ClipOf(Target) is {} Clip){
             this.ShowClip(Target,Clip);
             return;
         }
@@ -253,12 +253,12 @@ internal sealed partial class UiLookPane:UserControl{
     }
     /// <summary>値 1 つの行。<paramref name="Path"/> は見た目ファイルの中の道。</summary>
     private void AddRow(string Target,string Label,object[] Path,UiJsonNode Value,Panel Into){
-        if(this.Editing is not { } Editing){return;}
+        if(this.Editing is not {} Editing){return;}
         var Shown=this.TextOf(Value);
         var Row=new Grid{ColumnSpacing=UiScale.Gap};
         foreach(var Width in new[]{new GridLength(UiScale.Size(90)),GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto,GridLength.Auto}){Row.ColumnDefinitions.Add(new(){Width=Width});}
         Put(new TextBlock{Text=Label,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis},0);
-        if(ColorOf(Editing,Shown) is { } Color){
+        if(ColorOf(Editing,Shown) is {} Color){
             Put(new Border{Width=UiScale.Size(18),Height=UiScale.Size(18),VerticalAlignment=VerticalAlignment.Center,Background=new SolidColorBrush(Color),BorderBrush=Ui.Brush("UiSub"),BorderThickness=new Thickness(1)},1);
         }
         Put(this.ValueBox(Target,Target+" の "+Label,Path,Shown),2);
@@ -316,7 +316,7 @@ internal sealed partial class UiLookPane:UserControl{
     /// <summary>値を 1 つ書く。間違いが増える値は、書かずに理由を出す。</summary>
     internal bool Set(string Target,string Member,string Value)=>this.SetAt(Target,Value,PathOf(Target,Member));
     private bool SetAt(string Target,string Value,object[] Path){
-        if(this.Editing is not { } Editing){return false;}
+        if(this.Editing is not {} Editing){return false;}
         return this.Apply(Target,Editing.TrySet(AsJson(Value.Trim()),Path));
     }
     private bool Apply(string Target,IReadOnlyList<UiProblem> Problems){
@@ -338,14 +338,14 @@ internal sealed partial class UiLookPane:UserControl{
         if(this.Set(Target,Member,this.AddValue.Text)){this.AddValue.Text="";}
     }
     private void Step(Action<UiTextDocument> Work){
-        if(this.Editing is not { } Editing||this.Targets.SelectedItem is not string Target){return;}
+        if(this.Editing is not {} Editing||this.Targets.SelectedItem is not string Target){return;}
         Work(Editing.Document);
         this.Say("");
         this.ShowValues(Target);
         this.Refresh();
     }
     private void Save(){
-        if(this.Editing is not { } Editing){return;}
+        if(this.Editing is not {} Editing){return;}
         try{
             if(!Editing.Document.Save()){
                 this.Say("このファイルは外で変わっています。上書きしていません。",Wrong:true);
@@ -382,7 +382,7 @@ internal sealed partial class UiLookPane:UserControl{
         try{
             do{
                 this.Again=false;
-                if(this.EngineRoot is not { } Engine||this.GameRoot is not { } Root||this.Screens.SelectedItem is not string Screen||this.Editing is not { } Editing){
+                if(this.EngineRoot is not {} Engine||this.GameRoot is not {} Root||this.Screens.SelectedItem is not string Screen||this.Editing is not {} Editing){
                     this.Say("このゲームに、画面ファイル（.cgeui）か見た目ファイル（.cgeuitheme）がありません。");
                     break;
                 }
@@ -420,20 +420,20 @@ internal sealed partial class UiLookPane:UserControl{
     }
     /// <summary>絵が欄の中で占める場所の、拡大率と左上。</summary>
     private (double Scale,double X,double Y)? Fit(){
-        if(this.Picture.Source is not BitmapImage {PixelWidth:>0} Bitmap||this.Overlay.ActualWidth<=0){return null;}
+        if(this.Picture.Source is not BitmapImage{PixelWidth:>0} Bitmap||this.Overlay.ActualWidth<=0){return null;}
         var Scale=Math.Min(this.Overlay.ActualWidth/Bitmap.PixelWidth,this.Overlay.ActualHeight/Bitmap.PixelHeight);
         return (Scale,(this.Overlay.ActualWidth-Bitmap.PixelWidth*Scale)/2,(this.Overlay.ActualHeight-Bitmap.PixelHeight*Scale)/2);
     }
     private void Pick(Point At){
-        if(this.Fit() is not { } Fit){return;}
+        if(this.Fit() is not {} Fit){return;}
         var Point_=new Point((At.X-Fit.X)/Fit.Scale,(At.Y-Fit.Y)/Fit.Scale);
         // 重なった部品は、いちばん小さい物を選ぶ。
-        if(this.Parts.Where(Item=>Item.Bounds.Contains(Point_)).OrderBy(static Item=>Item.Bounds.Width*Item.Bounds.Height).FirstOrDefault() is { } Part){
+        if(this.Parts.Where(Item=>Item.Bounds.Contains(Point_)).OrderBy(static Item=>Item.Bounds.Width*Item.Bounds.Height).FirstOrDefault() is {} Part){
             this.Select(Part);
         }
     }
     internal void Select(string Name){
-        if(this.Parts.FirstOrDefault(Item=>Item.Name==Name) is { } Part){this.Select(Part);}
+        if(this.Parts.FirstOrDefault(Item=>Item.Name==Name) is {} Part){this.Select(Part);}
     }
     private void Select(UiPreviewPart Part){
         this.Chosen=Part.Name;
@@ -446,7 +446,7 @@ internal sealed partial class UiLookPane:UserControl{
     }
     private void MarkSelection(){
         this.ShowHandles();
-        if(this.Fit() is not { } Fit||this.Parts.FirstOrDefault(Item=>Item.Name==this.Chosen) is not { } Part){
+        if(this.Fit() is not {} Fit||this.Parts.FirstOrDefault(Item=>Item.Name==this.Chosen) is not {} Part){
             this.Selection.Visibility=Visibility.Collapsed;
             return;
         }

@@ -12,7 +12,7 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
   <!-- シーケンサーで流した効果の時刻を戻せることを確かめる小さなゲーム。tests/EngineProbe が動かして絵を比べる。 -->
-  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
   <PropertyGroup>
     <RootNamespace>EffectSequenceProbe</RootNamespace>
     <AssemblyName>EffectSequenceProbe</AssemblyName>

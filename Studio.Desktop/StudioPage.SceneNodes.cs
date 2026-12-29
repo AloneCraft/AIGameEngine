@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace AIGameEngine.Studio;
 
 /// <summary>シーン階層の下の操作。物と部品を足し、複製し、取り除く。</summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private string SelectedNode()=>this.ActiveNodeId??throw new InvalidOperationException("対象の物を選択してください。");
 
     private void UpdateNodeTools(SceneEntry? Entry,IReadOnlyList<string> ComponentTypes){
@@ -51,7 +51,7 @@ public sealed partial class StudioPage {
     /// <summary>場面の C# の名前空間。ゲームにある場面と同じにし、場面がなければゲームの名前を使う。</summary>
     private string SceneNamespace(string Game){
         foreach(var File in this.LibraryFiles.Where(IsScenePath)){
-            if(System.Text.Json.Nodes.JsonNode.Parse(this.Workspace.Read(Game,File).Text)?["namespace"] is { } Found){return (string)Found!;}
+            if(System.Text.Json.Nodes.JsonNode.Parse(this.Workspace.Read(Game,File).Text)?["namespace"] is {} Found){return (string)Found!;}
         }
         return Game;
     }

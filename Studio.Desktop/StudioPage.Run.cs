@@ -3,9 +3,9 @@ using AIGameEngine.Authoring;
 
 namespace AIGameEngine.Studio;
 
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private BrowserGamePreview? BrowserPreview;
-    private (string Platform,bool Aot) SelectedTarget=>this.TargetTag switch {
+    private (string Platform,bool Aot) SelectedTarget=>this.TargetTag switch{
         "AndroidAot"=>("Android",true),
         "BrowserAot"=>("Browser",true),
         string Platform=>(Platform,false)
@@ -69,19 +69,19 @@ public sealed partial class StudioPage {
         if(this.ShowsLogProblem){this.Inspector.Text="";}
         this.LogProblem=null;
     }
-    private bool ShowsLogProblem=>this.LogProblem is { } Shown&&this.Inspector.Text==Shown.Text;
+    private bool ShowsLogProblem=>this.LogProblem is {} Shown&&this.Inspector.Text==Shown.Text;
 
     private CancellationTokenSource? RunStop;
     /// <summary>
     /// ビルドと実行の準備。待つ間も編集を続けられる。長くかかるときは、「実行」ボタンが「中止」になる。
     /// </summary>
     private async Task RunAside(object Sender,Func<string,CancellationToken,Task> Work){
-        if(this.RunStop is { } Active){
+        if(this.RunStop is {} Active){
             // 続けて 2 回押しただけでは止めない。
             if(Ui.GetLabel(this.RunGameButton)==StopLabel){Active.Cancel();}
             return;
         }
-        if(this.Game is not { } Name){this.Status.Text="ゲームを開いてください。";return;}
+        if(this.Game is not {} Name){this.Status.Text="ゲームを開いてください。";return;}
         using var Stop=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         var (Icon,Label)=(Ui.GetIcon(this.RunGameButton),Ui.GetLabel(this.RunGameButton));
         try{
@@ -100,7 +100,7 @@ public sealed partial class StudioPage {
             // ゲームを切り替えて止まったときは、次のゲームの名前を残す。
             if(this.Game==Name){this.Status.Text="中止しました";}
         }
-        catch(Exception Error){this.ShowError(Error);}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
         finally{
             this.RunStop=null;
             Ui.SetIcon(this.RunGameButton,Icon);

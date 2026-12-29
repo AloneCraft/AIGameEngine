@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 
 namespace 統計庫;
 
-public class 世界の州の試験 {
+public class 世界の州の試験{
     private static (double,double)[]四角(double 西,double 南,double 東,double 北)=>[(西,南),(西,北),(東,北),(東,南),(西,南)];
 
     [Fact,Trait("Category","Unit")]public void 探す(){
@@ -40,7 +40,7 @@ public class 世界の州の試験 {
         var 頭=new byte[40];
         (頭[0],頭[1],頭[3])=((byte)'G',(byte)'P',3);
         double[]四隅=[15028131,15028133,4163881,4163883];
-        for(var 番=0;番<4;番++){ BinaryPrimitives.WriteDoubleLittleEndian(頭.AsSpan(8+番*8),四隅[番]); }
+        for(var 番=0;番<4;番++){BinaryPrimitives.WriteDoubleLittleEndian(頭.AsSpan(8+番*8),四隅[番]);}
         {
             //地図の平らな座標を、経度と緯度に直す
             var (東,北,人)=世界の州.升(頭,7);

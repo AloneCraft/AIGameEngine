@@ -1,15 +1,15 @@
 using System.Numerics;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>
 /// 画面の並べ方と動きに使う計算。どの環境でも、1 桁も違わない答えを出す。
 /// <c>System.Numerics</c> の同じ名前の計算は、掛け算と足し算を 1 度に丸める命令がある環境だけ、最後の桁が変わる。三角関数も、環境の部品で最後の桁が変わる。
 /// </summary>
-internal static class UiMath {
+internal static class UiMath{
     /// <summary>小数点から下を捨てる。整数に入らない大きさは、一番近い整数にする。C# の変換は、入らない時の答えが環境で変わる。</summary>
     internal static int Whole(float Value){
-        if(Value>=2147483648f){ return int.MaxValue; }
-        if(Value<=-2147483648f){ return int.MinValue; }
-        if(float.IsNaN(Value)){ return 0; }
+        if(Value>=2147483648f){return int.MaxValue;}
+        if(Value<=-2147483648f){return int.MinValue;}
+        if(float.IsNaN(Value)){return 0;}
         return (int)Value;
     }
     internal static Vector2 Lerp(Vector2 From,Vector2 To,float Share)=>From*(1f-Share)+To*Share;
@@ -31,7 +31,7 @@ internal static class UiMath {
         // 残りは ±45 度に収まるので、この項の数で、答えの最後の桁の近くまで合う。
         var S=Rest*(1f-Square/6f*(1f-Square/20f*(1f-Square/42f*(1f-Square/72f))));
         var C=1f-Square/2f*(1f-Square/12f*(1f-Square/30f*(1f-Square/56f*(1f-Square/90f))));
-        (S,C)=((long)Quarter&3) switch{ 0=>(S,C),1=>(C,-S),2=>(-S,-C),_=>(-C,S) };
+        (S,C)=((long)Quarter&3) switch{0=>(S,C),1=>(C,-S),2=>(-S,-C),_=>(-C,S)};
         // 引き算で作り、0 に負の印を付けない。
         return new(0f+C,0f+S,0f-S,0f+C,0f,0f);
     }

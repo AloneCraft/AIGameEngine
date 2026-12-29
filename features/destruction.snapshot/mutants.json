@@ -52,7 +52,7 @@
   {
     "id": "numbers-reused",
     "breaks": "次に分離する破片の番号を忘れる",
-    "file": "src/Runtime/Physics/FractureSolver.cs",
+    "file": "plugins/Destruction/Core/FractureSolver.cs",
     "find": "        this.NextPiece=Memory.NextPiece;\n",
     "replace": "        this.NextPiece=this.LivePieces.Count+1;\n",
     "caughtBy": [
@@ -72,7 +72,7 @@
   {
     "id": "strain-forgotten",
     "breaks": "溜まったひずみを保存しない",
-    "file": "src/Runtime/Physics/FractureSolver.cs",
+    "file": "plugins/Destruction/Core/FractureSolver.cs",
     "find": "if(!this.Internal[Bond].IsZero){ Strains.Add(",
     "replace": "if(this.Internal[Bond]<LogicalScalar.Zero){ Strains.Add(",
     "caughtBy": [
@@ -82,7 +82,7 @@
   {
     "id": "crack-forgotten",
     "breaks": "離れなかった結合が切れたことを、記録に書かない",
-    "file": "src/Runtime/Physics/FractureSolver.cs",
+    "file": "plugins/Destruction/Core/FractureSolver.cs",
     "find": "            this.BrokenBondCount++;\n            this.Changes++;\n",
     "replace": "            this.BrokenBondCount++;\n",
     "caughtBy": [

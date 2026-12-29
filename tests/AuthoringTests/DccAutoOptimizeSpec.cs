@@ -3,7 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccAutoOptimizeSpec {
+public sealed class DccAutoOptimizeSpec{
     [Fact,Trait("Category","Unit")]public void AutoPipeline_GeneratesValidUvClustersAndDistanceField(){
         var Sphere=DccSdfNode.Sphere(Vector3.Zero,0.6f);
         var Output=DccAutoOptimizePipeline.Run(Sphere,new Vector3(-1f,-1f,-1f),new Vector3(1f,1f,1f),MeshResolution:14,FieldResolution:10);

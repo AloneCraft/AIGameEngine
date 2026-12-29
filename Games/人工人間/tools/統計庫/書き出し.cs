@@ -5,7 +5,7 @@ using DuckDB.NET.Data;
 namespace 統計庫;
 
 /// <summary>ゲームが読む、今と同じ形の CSV を作る。元の層の文字を、桁を変えずに使う。</summary>
-internal static class 書き出し {
+internal static class 書き出し{
     /// <summary>「CSV の形」の全部を作る。</summary>
     internal static IEnumerable<(string 名,string 文)>作る(DuckDBConnection 線,表 形){
         foreach(var 行 in 形.行){
@@ -17,12 +17,12 @@ internal static class 書き出し {
             var 選び=形.値(行,"選ぶ列").Split(';',StringSplitOptions.RemoveEmptyEntries).Select(static 文=>文.Split('=')).ToArray();
             StringBuilder 文=new();
             if(形.値(行,"向き")=="縦"){
-                foreach(var 値 in 縦(線,資料.Single(),列の軸,選び)){ 文.Append(値).Append('\n'); }
+                foreach(var 値 in 縦(線,資料.Single(),列の軸,選び)){文.Append(値).Append('\n');}
                 yield return (名,形.値(行,"左の列")+"\n"+文);
                 continue;
             }
             List<string>見出し=[];
-            foreach(var 一つ in 資料){ 本文(線,一つ,左,[..絞り],列の軸,選び,見出し,文); }
+            foreach(var 一つ in 資料){本文(線,一つ,左,[..絞り],列の軸,選び,見出し,文);}
             yield return (名,string.Join(',',左.Select(static 軸=>軸.Split('=')[0]).Concat(見出し))+"\n"+文);
         }
     }
@@ -32,7 +32,7 @@ internal static class 書き出し {
         var 欄=庫.行(線,$"select h.文字,v.文字 from 元.見出し h join 元.値 v using(資料,列) where 資料={庫.文字(資料)} and 向き='上' and 軸={庫.文字(列の軸)} order by 列").First(値=>表の形.整える(値[0])==一つ[^1]);
         // 「書く名前=元の見出し」と書いた時は、書く名前を使う。
         var 名=欄[0];
-        if(一つ.Length==2){ 名=一つ[0]; }
+        if(一つ.Length==2){名=一つ[0];}
         return 名+","+数にする(欄[1]);
     });
 
@@ -49,9 +49,9 @@ internal static class 書き出し {
         }
         var 値=庫.行(線,$"select 行,列,文字 from 元.値 where 資料={名}").ToDictionary(static 値=>(int.Parse(値[0]),値[1]),static 値=>値[2]);
         foreach(var (行,軸) in 左の見出し(線,資料).OrderBy(static 組=>組.Key)){
-            if(絞り.Any(一つ=>軸[一つ[0].TrimEnd('!')]==一つ[1]==一つ[0].EndsWith('!'))){ continue; }
+            if(絞り.Any(一つ=>軸[一つ[0].TrimEnd('!')]==一つ[1]==一つ[0].EndsWith('!'))){continue;}
             文.AppendJoin(',',左.Select(指定=>左の値(資料,指定,軸)));
-            foreach(var (列,_) in 上){ 文.Append(',').Append(数にする(値[(行,列)])); }
+            foreach(var (列,_) in 上){文.Append(',').Append(数にする(値[(行,列)]));}
             文.Append('\n');
         }
     }
@@ -60,7 +60,7 @@ internal static class 書き出し {
     internal static IEnumerable<(string 名,string 文,string 印)>使う物(DuckDBConnection 線,表 形,表 使う版){
         foreach(var 行 in 使う版.行){
             foreach(var 一つ in 写し直す(線,形,int.Parse(使う版.値(行,"版"),CultureInfo.InvariantCulture))){
-                if(一つ.名.StartsWith(使う版.値(行,"CSV"),StringComparison.Ordinal)){ yield return 一つ; }
+                if(一つ.名.StartsWith(使う版.値(行,"CSV"),StringComparison.Ordinal)){yield return 一つ;}
             }
         }
     }
@@ -81,8 +81,8 @@ internal static class 書き出し {
             foreach(var 行 in 庫.行(線,$"select 町行,行,列,値,印 from 写し.欄 where 版={版} and CSV={庫.文字(名)} order by 行,町行").GroupBy(static 欄=>(町:欄[0],行:欄[1]))){
                 var 軸=new Dictionary<string,string>(札[int.Parse(行.Key.行)]);
                 // 町の番号と名前は、その年の物を使う。段が 1 の行は市の全体で、番号がない。
-                if(行.Key.町.Length>0&&元の札[int.Parse(行.Key.町)] is { } 町&&町["地域識別番号"]!="1"){
-                    foreach(var (鍵,値) in 町){ 軸[鍵]=値; }
+                if(行.Key.町.Length>0&&元の札[int.Parse(行.Key.町)] is {} 町&&町["地域識別番号"]!="1"){
+                    foreach(var (鍵,値) in 町){軸[鍵]=値;}
                     軸["地域階層レベル"]=軸["地域識別番号"];
                 }
                 var 値の表=行.ToDictionary(static 欄=>欄[2]);
@@ -93,7 +93,7 @@ internal static class 書き出し {
                     var 欄=値の表[列];
                     var 数=欄[3];
                     // 今の読み手は、数でない欄があると止まる。分からない欄は、印の側に「不明」と残して 0 と書く。
-                    if(数.Length==0){ 数="0"; }
+                    if(数.Length==0){数="0";}
                     文.Append(',').Append(数);
                     印.Append(',').Append(欄[4]);
                 }
@@ -102,7 +102,7 @@ internal static class 書き出し {
             }
             yield return (名,文.ToString(),印.ToString());
         }
-        foreach(var (名,資料) in new[]{ ("2010年/一宮市/純移動率.csv","国勢調査2010_人口_年齢各歳"),("一宮市/純移動率.csv","国勢調査2020_人口_年齢各歳") }){
+        foreach(var (名,資料) in new[]{("2010年/一宮市/純移動率.csv","国勢調査2010_人口_年齢各歳"),("一宮市/純移動率.csv","国勢調査2020_人口_年齢各歳")}){
             var 行=庫.行(線,$"select 性,年齢の下限,値 from 埋め.値 f join 帳簿.写し方 w on w.資料=f.資料 and w.方法=f.方法 and cast(w.方法の版 as integer)=f.版 where f.資料={庫.文字(資料)} and 数えた物='五年の純移動率' and w.版='{版}' order by 性='女',年齢の下限");
             const string 頭="性,年齢の下限,五年の純移動率\n";
             yield return (名,頭+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n")),頭+string.Concat(行.Select(static 欄=>$"{欄[0]},{欄[1]},埋めた値\n")));
@@ -111,7 +111,7 @@ internal static class 書き出し {
 
     /// <summary>学校にいる人と、そのうちの大学院生の数。国勢調査は学校の種類を分けないので、県の調査から借りる。値のない欄は 0 と書く。</summary>
     internal static IEnumerable<(string 名,string 文)>在学者の学校(DuckDBConnection 線){
-        foreach(var (名,資料) in new[]{ ("2010年/愛知県/在学者の学校_2007.csv","就業構造基本調査2007_年齢と教育_愛知県"),("愛知県/在学者の学校_2017.csv","就業構造基本調査2017_年齢と教育_愛知県") }){
+        foreach(var (名,資料) in new[]{("2010年/愛知県/在学者の学校_2007.csv","就業構造基本調査2007_年齢と教育_愛知県"),("愛知県/在学者の学校_2017.csv","就業構造基本調査2017_年齢と教育_愛知県")}){
             yield return (名,在学者の学校(線,資料));
         }
     }
@@ -129,7 +129,7 @@ internal static class 書き出し {
         foreach(var (先,前の年,後の年) in ((string,int,int)[])[("2010年/一宮市",2005,2010),("一宮市",2015,2020)]){
             var (前,後)=(庫.文字($"国勢調査{前の年}_年齢と配偶関係"),庫.文字($"国勢調査{後の年}_年齢と配偶関係"));
             var 行=庫.行(線,$"with 組 as(select 資料,性,年齢の下限,sum(値) filter(配偶関係='未婚') 未婚,sum(値) filter(配偶関係 in('未婚','有配偶','死別','離別')) 分かる人 from そろえ.値 where 資料 in({前},{後}) and 性<>'総数' and 年齢の種類='区間' and 年齢の上限-年齢の下限=5 and coalesce(国籍,'国籍総数')='国籍総数' and 数えた物='人' group by all) select 性,今.年齢の下限,前.未婚,前.分かる人,今.未婚,今.分かる人 from 組 前 join 組 今 using(性) where 前.資料={前} and 今.資料={後} and 今.年齢の下限=前.年齢の下限+5 and 今.年齢の下限<60 order by 性='女',今.年齢の下限");
-            if(行.Count==0){ continue; }
+            if(行.Count==0){continue;}
             yield return ($"{先}/未婚の変化_{前の年}-{後の年}.csv","性,後の年齢の下限,前の未婚,前の分かる人,後の未婚,後の分かる人\n"+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n")));
         }
     }
@@ -138,17 +138,17 @@ internal static class 書き出し {
     internal static (double 外れ,string 例)外れ(string 今,string 新しい){
         var 前=今.Split('\n');
         var 後=新しい.Split('\n');
-        if(前.Length!=後.Length){ return (double.PositiveInfinity,$"行の数が {前.Length} と {後.Length}"); }
+        if(前.Length!=後.Length){return (double.PositiveInfinity,$"行の数が {前.Length} と {後.Length}");}
         var 出=(外れ:0.0,例:"");
         for(var 行=0;行<前.Length;行++){
             var 一=前[行].Split(',');
             var 二=後[行].Split(',');
-            if(一.Length!=二.Length){ return (double.PositiveInfinity,$"{行+1} 行目の欄の数が違う"); }
+            if(一.Length!=二.Length){return (double.PositiveInfinity,$"{行+1} 行目の欄の数が違う");}
             for(var 列=0;列<一.Length;列++){
-                if(一[列]==二[列]){ continue; }
+                if(一[列]==二[列]){continue;}
                 var 外れ=double.PositiveInfinity;
-                if(double.TryParse(一[列],NumberStyles.Float,CultureInfo.InvariantCulture,out var 甲)&&double.TryParse(二[列],NumberStyles.Float,CultureInfo.InvariantCulture,out var 乙)){ 外れ=Math.Abs(甲-乙)/Math.Max(1,Math.Abs(甲)); }
-                if(外れ>出.外れ){ 出=(外れ,$"{行+1} 行目の {列+1} 番目が {一[列]} と {二[列]}"); }
+                if(double.TryParse(一[列],NumberStyles.Float,CultureInfo.InvariantCulture,out var 甲)&&double.TryParse(二[列],NumberStyles.Float,CultureInfo.InvariantCulture,out var 乙)){外れ=Math.Abs(甲-乙)/Math.Max(1,Math.Abs(甲));}
+                if(外れ>出.外れ){出=(外れ,$"{行+1} 行目の {列+1} 番目が {一[列]} と {二[列]}");}
             }
         }
         return 出;
@@ -165,15 +165,15 @@ internal static class 書き出し {
     /// <summary>「名前=軸」と書くと別の名前にし、「名前=年」と書くと資料の対象の年を入れる。</summary>
     private static string 左の値(string 資料,string 指定,Dictionary<string,string>軸){
         var 組=指定.Split('=');
-        if(組[^1]=="対象の年"){ return new([..資料.Where(char.IsAsciiDigit).Take(4)]); }
-        if(組.Length==1){ return 軸[組[0]]; }
+        if(組[^1]=="対象の年"){return new([..資料.Where(char.IsAsciiDigit).Take(4)]);}
+        if(組.Length==1){return 軸[組[0]];}
         // 生命表の年齢は、桁をそろえる空白を外す。
         return string.Concat(軸[組[1]].Where(static 字=>!char.IsWhiteSpace(字)));
     }
 
     /// <summary>今の CSV に合わせ、「-」を 0 と書く。0 人とは限らない資料があることは、そろえる層の状態に残る。</summary>
     private static string 数にする(string 値){
-        if(値=="-"){ return "0"; }
+        if(値=="-"){return "0";}
         return 値.Replace(",","");
     }
 }

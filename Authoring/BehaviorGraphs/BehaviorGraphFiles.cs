@@ -9,7 +9,7 @@ namespace AIGameEngine.Authoring;
 public sealed record BehaviorTypeNames(IReadOnlyList<string> Actions,IReadOnlyList<string> Graphs);
 
 /// <summary>グラフの編集に使う、ゲームのフォルダーの読み書き。</summary>
-public static class BehaviorGraphFiles {
+public static class BehaviorGraphFiles{
     /// <summary>C# のファイルの隣にある、場所のファイルを読む。無ければ null。</summary>
     public static string? ReadLayout(GameWorkspace Workspace,string Game,string Source){
         var Target=LayoutPath(Workspace,Game,Source);

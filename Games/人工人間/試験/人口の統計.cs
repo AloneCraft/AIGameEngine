@@ -3,7 +3,7 @@ using 人工人間.試験の道具;
 
 namespace 試験;
 
-public class 人口の統計 {
+public class 人口の統計{
     [Fact]public void 合計(){
         var 統計=共有.統計;
         {

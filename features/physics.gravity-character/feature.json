@@ -37,8 +37,8 @@
     "Document/物理演算/重力の源/lv2.md"
   ],
   "sources": [
-    "src/Runtime/Character",
-    "src/Runtime/Physics",
+    "src/Runtime.Core/Character",
+    "src/Physics",
     "src/Numerics"
   ],
   "frozen": [

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>
 /// 外部 3D 資産を参照する Scene DSL コンポーネント。
@@ -8,7 +8,7 @@ namespace CSharpGameEngine.Runtime.Windows;
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,10)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/StaticMesh.svg")]
-public struct StaticMesh {
+public struct StaticMesh{
     /// <summary>アプリケーションのベースディレクトリからの相対パス。</summary>
     public string AssetPath;
 

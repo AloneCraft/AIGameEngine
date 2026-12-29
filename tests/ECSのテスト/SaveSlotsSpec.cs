@@ -1,7 +1,7 @@
-using CSharpGameEngine.Core;
+using AIGameEngine.Core;
 using Xunit;
 
-namespace CSharpGameEngine.Tests;
+namespace AIGameEngine.Tests;
 
 public class SaveSlotsSpec{
     [Fact,Trait("Category","Unit")]

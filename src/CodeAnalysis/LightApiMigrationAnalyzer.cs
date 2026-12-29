@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// <c>TransformPrecision</c>を指定したSceneのコンパイル時に限り、物理ライティング導入前のメンバー名を報告する。
@@ -12,9 +12,9 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// 移行用の診断をユーザーに提示できる。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer {
+public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer{
     private const string TransformPrecisionAttributeName=
-        "global::CSharpGameEngine.Entities.TransformPrecisionAttribute";
+        "global::AIGameEngine.Entities.TransformPrecisionAttribute";
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics=>LightApiMigrationDiagnostics.All;
 
@@ -55,7 +55,7 @@ public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer {
             ||Type is null
             ||MemberName is null
             ||!TryGetLightName(Type,out var LightName)
-            ||(Type.ContainingNamespace.ToDisplayString()=="CSharpGameEngine.Runtime.Lighting"&&MemberName=="Range")
+            ||(Type.ContainingNamespace.ToDisplayString()=="AIGameEngine.Runtime.Lighting"&&MemberName=="Range")
             ||!TryGetGuidance(LightName,MemberName,out var Guidance)){
             return;
         }
@@ -99,7 +99,7 @@ public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer {
 
     private static ObjectCreationExpressionSyntax? FindContainingObjectCreation(AssignmentExpressionSyntax Assignment){
         foreach(var Ancestor in Assignment.Ancestors()){
-            if(Ancestor is ObjectCreationExpressionSyntax { Initializer:not null } Creation
+            if(Ancestor is ObjectCreationExpressionSyntax{Initializer:not null} Creation
                 &&Creation.Initializer.Span.Contains(Assignment.Span)){
                 return Creation;
             }
@@ -109,18 +109,18 @@ public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer {
     }
 
     private static bool TryGetLightName(INamedTypeSymbol Type,out string LightName){
-        LightName=Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) switch {
-            "global::CSharpGameEngine.Runtime.Lighting.DirectionalLight"=>"DirectionalLight",
-            "global::CSharpGameEngine.Runtime.Lighting.PointLight"=>"PointLight",
-            "global::CSharpGameEngine.Runtime.Lighting.SpotLight"=>"SpotLight",
-            "global::CSharpGameEngine.Runtime.Lighting.RectAreaLight"=>"AreaLight",
-            "global::CSharpGameEngine.Runtime.Windows.DirectionalLight"=>"DirectionalLight",
+        LightName=Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) switch{
+            "global::AIGameEngine.Runtime.Lighting.DirectionalLight"=>"DirectionalLight",
+            "global::AIGameEngine.Runtime.Lighting.PointLight"=>"PointLight",
+            "global::AIGameEngine.Runtime.Lighting.SpotLight"=>"SpotLight",
+            "global::AIGameEngine.Runtime.Lighting.RectAreaLight"=>"AreaLight",
+            "global::AIGameEngine.Runtime.Windows.DirectionalLight"=>"DirectionalLight",
             "global::UserEcsProject.DirectionalLight"=>"DirectionalLight",
-            "global::CSharpGameEngine.Runtime.Windows.PointLight"=>"PointLight",
+            "global::AIGameEngine.Runtime.Windows.PointLight"=>"PointLight",
             "global::UserEcsProject.PointLight"=>"PointLight",
-            "global::CSharpGameEngine.Runtime.Windows.SpotLight"=>"SpotLight",
+            "global::AIGameEngine.Runtime.Windows.SpotLight"=>"SpotLight",
             "global::UserEcsProject.SpotLight"=>"SpotLight",
-            "global::CSharpGameEngine.Runtime.Windows.AreaLight"=>"AreaLight",
+            "global::AIGameEngine.Runtime.Windows.AreaLight"=>"AreaLight",
             "global::UserEcsProject.AreaLight"=>"AreaLight",
             _=>string.Empty,
         };

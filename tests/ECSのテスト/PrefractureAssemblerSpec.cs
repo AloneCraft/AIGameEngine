@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>すでに割ってある形を、そのまま壊れる物の破片にできること。</summary>
-public sealed class PrefractureAssemblerSpec {
+public sealed class PrefractureAssemblerSpec{
     private static readonly PrefractureCookSettings Settings=new(FragmentCount:1,Seed:0,Density:2500,BondStrengthPerArea:100);
     private static readonly LogicalScalar Slack=LogicalScalar.FromRatio(1,1000);
     private static Vector3[]Box(Vector3 Center,Vector3 Half)=>[.. Enumerable.Range(0,8).Select(Corner=>Center+Half*new Vector3((Corner&1)*2-1,(Corner>>1&1)*2-1,(Corner>>2&1)*2-1))];

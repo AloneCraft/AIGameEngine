@@ -12,7 +12,7 @@ namespace AIGameEngine.Studio;
 /// 空と連動する太陽を動かすギズモ。3D 画面の右下に出し、左右で向き、上下で高さを変える。
 /// 保存するのは光源の回転だけで、空の色、影、明るさはその向きから計算する。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     /// <summary>1 ピクセルで回す角度。</summary>
     private const float SunTurnPerPixel=.01f;
     private const double SunStaysSeconds=3;
@@ -23,7 +23,7 @@ public sealed partial class StudioPage {
     private Vector2 SunTurn;
     private (string Id,JsonElement Value)? SunEdit;
 
-    private bool SunShown=>this.SceneGeometry?.SkySun is { } Sun&&this.NavigationPreview.IsWebGpuInitialized==true&&
+    private bool SunShown=>this.SceneGeometry?.SkySun is {} Sun&&this.NavigationPreview.IsWebGpuInitialized==true&&
         (this.ActiveNodeId==Sun||this.SunByKey||this.SunDragging||UiMotion.Now<this.SunUntil);
     /// <summary>ギズモの中心と半径。画面が狭いときは小さくする。</summary>
     private (Vector2 Center,float Radius) SunPlace(){
@@ -75,9 +75,9 @@ public sealed partial class StudioPage {
     /// <summary>太陽を動かしている間は真を返す。ほかの操作へは渡さない。</summary>
     private bool MoveSun(Point At){
         if(!this.SunByKey&&!this.SunDragging){return false;}
-        if(this.SunFrom is { } From&&this.SceneGeometry?.SkySun is { } Sun&&this.CreateGizmo(this.ViewportDocument,Sun) is { } Scene){
+        if(this.SunFrom is {} From&&this.SceneGeometry?.SkySun is {} Sun&&this.CreateGizmo(this.ViewportDocument,Sun) is {} Scene){
             this.SunTurn+=new Vector2((float)(At.X-From.X),(float)(At.Y-From.Y))*SunTurnPerPixel;
-            if(Scene.TurnLight(Sun,this.SunTurn.X,this.SunTurn.Y) is { } Turned){
+            if(Scene.TurnLight(Sun,this.SunTurn.X,this.SunTurn.Y) is {} Turned){
                 this.SunTurn.Y=Turned.Pitch;
                 this.SunEdit=(Sun,Turned.Value);
                 this.DragValue=Scene.Override(Sun,"Rotation",Turned.Value);
@@ -94,7 +94,7 @@ public sealed partial class StudioPage {
         this.SunUntil=UiMotion.Now+SunStaysSeconds;
         this.DragValue=null;
         var Before=this.ViewportDocument;
-        if(this.SunEdit is { } Edit){
+        if(this.SunEdit is {} Edit){
             this.SunEdit=null;
             this.Command(this.NavigationPreview.InputHost,()=>{
                 var Scene=this.SceneForEdit();
@@ -208,7 +208,7 @@ public sealed partial class StudioPage {
     /// <summary>詳細の欄に、空との関係を出す。</summary>
     private void ShowSunNotice(){
         this.SunNotice.Visibility=Visibility.Collapsed;
-        if(this.ActiveNodeId is not { } Id||this.SceneGeometry is not { } Scene||!Scene.Lights.Contains(Id)){return;}
+        if(this.ActiveNodeId is not {} Id||this.SceneGeometry is not {} Scene||!Scene.Lights.Contains(Id)){return;}
         this.SunNotice.Text="空と連動していません。明るい平行光源が 1 つだけ、空の太陽になります。";
         if(Scene.SkySun==Id){this.SunNotice.Text="空の太陽として連動中。右下のギズモか、Ctrl+L で動かせます。";}
         else if(Scene.AtmosphereRadiance==null){this.SunNotice.Text="このシーンには空がないため、太陽としては連動していません。";}

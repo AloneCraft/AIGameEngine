@@ -20,7 +20,7 @@
   ],
   "sources": [
     "src/Engine/Core/Ui",
-    "src/Runtime/Windows/Localization.cs"
+    "src/Runtime.Core/Windows/Localization.cs"
   ],
   "frozen": [
     "tests/ECSのテスト/TextTableSpec.cs",

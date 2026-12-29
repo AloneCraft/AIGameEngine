@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace AIGameEngine.Authoring.Dcc;
 
-public enum DccVideoRenderMode {
+public enum DccVideoRenderMode{
     RealtimeGame,
     PathTracingHighQuality
 }
@@ -20,15 +20,15 @@ public sealed record DccLiveCameraSample(long Tick,Vector3 Position,Vector3 Rota
 
 public sealed record DccReplayInputEvent(long Tick,string ActionName,string Value);
 
-public sealed class DccLiveVideoProject {
-    public required string ProjectId { get; init; }
-    public required DccSequenceAsset Sequence { get; init; }
-    public List<DccCameraCut> CameraCuts { get; set; }=[];
-    public List<DccReplayInputEvent> ReplayInputs { get; set; }=[];
-    public List<DccSubtitleEntry> Subtitles { get; set; }=[];
-    public List<DccExternalClipOverlay> ExternalOverlays { get; set; }=[];
-    public float Exposure { get; set; }=1.0f;
-    public DccAudioPatch? BackgroundAudioPatch { get; set; }
+public sealed class DccLiveVideoProject{
+    public required string ProjectId{get;init;}
+    public required DccSequenceAsset Sequence{get;init;}
+    public List<DccCameraCut> CameraCuts{get;set;}=[];
+    public List<DccReplayInputEvent> ReplayInputs{get;set;}=[];
+    public List<DccSubtitleEntry> Subtitles{get;set;}=[];
+    public List<DccExternalClipOverlay> ExternalOverlays{get;set;}=[];
+    public float Exposure{get;set;}=1.0f;
+    public DccAudioPatch? BackgroundAudioPatch{get;set;}
 }
 
 public sealed record DccLiveCaptureTake(
@@ -37,7 +37,7 @@ public sealed record DccLiveCaptureTake(
     IReadOnlyList<DccPoseFrame> PoseFrames,
     IReadOnlyList<DccLiveCameraSample> CameraSamples,
     float[] AudioPcm,
-    int SampleRate) {
+    int SampleRate){
     private static readonly JsonSerializerOptions JsonOptions=new(){
         PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
         WriteIndented=true
@@ -66,7 +66,7 @@ public sealed record DccExportedVideoPackage(
     double AudioVideoSyncDriftFrames,
     string DeterministicHash);
 
-public static class DccLiveCaptureRecorder {
+public static class DccLiveCaptureRecorder{
     public static DccLiveCaptureTake RecordSynchronized(
         string RawCameraDeviceOrPath,
         long StartTick,
@@ -91,7 +91,7 @@ public static class DccLiveCaptureRecorder {
     }
 }
 
-public static class DccVideoExporter {
+public static class DccVideoExporter{
     public static DccExportedVideoPackage ExportDeterministic(
         DccLiveVideoProject Project,
         int Fps,

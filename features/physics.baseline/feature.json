@@ -6,7 +6,7 @@
   "oracle": ["十進数で計算した落下の式 g・dt²・n(n+1)/2", "1 本のスレッドで動かした結果", "既存の積み重ねの試験"],
   "needsAuthor": [],
   "documents": ["Document/物理演算/lv1.md"],
-  "sources": ["src/Runtime/Physics", "src/Numerics"],
+  "sources": ["src/Physics", "src/Numerics"],
   "frozen": ["tests/EngineProbe/PhysicsProbe.cs", "tests/ECSのテスト/ContactStackSpec.cs"],
   "checks": [
     {

@@ -9,17 +9,17 @@
     "name": "Level",
     "components": [
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.SkyAtmosphere",
+        "type": "AIGameEngine.Runtime.Lighting.SkyAtmosphere",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "type": "AIGameEngine.Runtime.Lighting.SkyLight",
         "members": {
           "Intensity": 1
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume",
         "members": {
           "BloomIntensity": 0
         }
@@ -31,7 +31,7 @@
         "name": "Camera",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -41,7 +41,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "type": "AIGameEngine.Runtime.Windows.Camera",
             "members": {
               "Active": true
             }
@@ -65,7 +65,7 @@
         "name": "Hidden",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -75,13 +75,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Box"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
             "members": {
               "ColorR": 0.6,
               "ColorG": 0.6,

@@ -94,10 +94,10 @@ public struct Sparks(){
 | 置き場所 | 中身 |
 | --- | --- |
 | `src/Engine/Rendering/Effects` | 環境によらない、計算の順番と置き場の並び |
-| `src/Runtime/Effects` | `EffectFrame`、`EffectRandom`、`EffectSprite`、部品 `Motion`、ECS から値を集める所 |
+| `src/Effects` | `EffectFrame`、`EffectRandom`、`EffectSprite`、部品 `Motion`、ECS から値を集める所 |
 | `src/CodeAnalysis/EffectSystemEmitter.cs` | 効果ごとの System と、送る値の書き方を作る生成器 |
 | `src/Windows/Graphics/StageEffects.cs` | Direct3D 12 の実行役 |
-| `build/CSharpGameEngine.Effects.targets` | ビルドの後に、計算を `Shaders/Effects` へ翻訳する。中身が同じ計算は作り直さない |
+| `build/AIGameEngine.Effects.targets` | ビルドの後に、計算を `Shaders/Effects` へ翻訳する。中身が同じ計算は作り直さない |
 | `tests/粒のテスト`、`tests/EffectProbe` | CPU の答えとの比較と、Windows の絵と時間の比較 |
 | [`features/vfx.points`](../../../features/vfx.points/feature.json) | 機能票、壊した実装 |
 
@@ -176,8 +176,8 @@ Fx.Size.At(Spark.Age/Spark.Life,Spark.Share)                            // Share
 | 環境 | 計算 | 描画 | 作った所 |
 | --- | --- | --- | --- |
 | Windows | HLSL | D3D12 の混ぜる表面 | `src/Windows/Graphics/StageEffects.cs` |
-| ブラウザー | WGSL | WebGPU。`effects.wgsl` | `src/Runtime/Browser/BrowserEffects.cs`、`wwwroot/effects.js` |
-| Android | GLSL ES 3.1 | GL ES 3.0 | `src/Runtime/Android/AndroidEffects.cs` |
+| ブラウザー | WGSL | WebGPU。`effects.wgsl` | `src/Runtime.Browser/BrowserEffects.cs`、`wwwroot/effects.js` |
+| Android | GLSL ES 3.1 | GL ES 3.0 | `src/Runtime.Android/Effects/AndroidEffects.cs` |
 | 計算機能のない Android | 頂点の計算（GLSL ES 3.0） | GL ES 3.0 | 同上 |
 
 - 計算の順番は `EffectSchedule` の 1 か所だけにある。ブラウザーと Android は `PortableEffects` を共有し、命令の出し方だけが違う。

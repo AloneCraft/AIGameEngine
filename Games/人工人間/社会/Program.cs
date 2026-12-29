@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Execution;
+using AIGameEngine.Entities;
+using AIGameEngine.Execution;
 using 人工人間;
 using 人工人間.社会;
 
@@ -30,23 +30,23 @@ switch(args){
 }
 
 int 数(int 番,int なければ){
-    if(args.Length<=番){ return なければ; }
+    if(args.Length<=番){return なければ;}
     return int.Parse(args[番],CultureInfo.InvariantCulture);
 }
 
 static int 進める(int 人口の数,int くじの数){
     const int 月数=63;
     // 世界どうしを並べて動かすので、1 つの世界は 1 本で動かす。
-    if(WorkerThreads.Count!=1){ Console.Error.WriteLine($"{WorkerThreads.Variable}=1 を付けて動かす"); return 2; }
+    if(WorkerThreads.Count!=1){Console.Error.WriteLine($"{WorkerThreads.Variable}=1 を付けて動かす");return 2;}
     var 住民=new 人口[人口の数];
     本命の作り方 作り方=new(決まり.統計,new(決まり.統計の根));
-    Parallel.For(0,人口の数,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>住民[番]=作り方.作る((ulong)番+1));
-    var 結果=new (List<月の記録>記録,SortedDictionary<string,int>検査,string[]文)[人口の数*くじの数];
-    Parallel.For(0,結果.Length,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>{
+    Parallel.For(0,人口の数,new ParallelOptions{MaxDegreeOfParallelism=4},番=>住民[番]=作り方.作る((ulong)番+1));
+    var 結果=new(List<月の記録>記録,SortedDictionary<string,int>検査,string[]文)[人口の数*くじの数];
+    Parallel.For(0,結果.Length,new ParallelOptions{MaxDegreeOfParallelism=4},番=>{
         using 世界 世界=new(住民[番/くじの数],(ulong)番+1);
         世界.進める(月数);
         string[]文=[];
-        if(番==0){ 文=様子(世界); }
+        if(番==0){文=様子(世界);}
         結果[番]=(世界.記録(),検査.する(世界),文);
     });
     var 実際=File.ReadLines(統計の置き場.市の表(決まり.統計の根,"年ごとの出生と死亡.csv")).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0]);
@@ -59,7 +59,7 @@ static int 進める(int 人口の数,int くじの数){
             // 0 の月が 2020 年 10 月なので、2021 年 1 月は 3。
             var 年の数=結果.Select(一つ=>一つ.記録.Where(月=>(月.月+9)/12==年-2020).Sum(月=>その年の数(月,列))).ToArray();
             double[]予測=[年の数.Average(),実際[2020][列],実際[2020][列]+(実際[2020][列]-実際[2017][列])/3.0*(年-2020)];
-            for(var 番=0;番<3;番++){ 外れ[番]+=Math.Abs(予測[番]/実際[年][列]-1)/5; }
+            for(var 番=0;番<3;番++){外れ[番]+=Math.Abs(予測[番]/実際[年][列]-1)/5;}
             Console.WriteLine($"| {年} | {予測[0]:N0} | {年の数.Min():N0}〜{年の数.Max():N0} | {予測[1]:N0} | {予測[2]:N0} | {実際[年][列]:N0} |");
         }
         Console.WriteLine($"| 5年の外れの平均 | {外れ[0]:P1} | | {外れ[1]:P1} | {外れ[2]:P1} | |");
@@ -70,7 +70,7 @@ static int 進める(int 人口の数,int くじの数){
         var 組=結果.SelectMany(static 一つ=>一つ.記録).Where(月=>月.月/12==年).ToArray();
         Console.WriteLine($"{年+1} 年目: 有配偶でない母の出生 {組.Sum(static 月=>月.有配偶でない母の出生)/(double)組.Sum(static 月=>月.出生):P1}、父の分からない出生 {組.Sum(static 月=>月.父の分からない出生)/(double)組.Sum(static 月=>月.出生):P1}");
     }
-    foreach(var 行 in 結果[0].文){ Console.WriteLine(行); }
+    foreach(var 行 in 結果[0].文){Console.WriteLine(行);}
     var 悪い=結果.SelectMany(static 一つ=>一つ.検査).ToArray();
     Console.WriteLine($"つじつまの合わない物: {悪い.Sum(static 一つ=>一つ.Value)} 件 {string.Join("、",悪い.Select(static 一つ=>$"{一つ.Key} {一つ.Value}").Distinct())}");
     return Convert.ToInt32(悪い.Length>0);
@@ -80,14 +80,14 @@ static int 長く(int 年,int 人数){
     using 世界 世界=new(new 単純な作り方(決まり.統計).作る(1,人数),1);
     var 悪い=0;
     var 時=Stopwatch.StartNew();
-    foreach(var 行 in 様子(世界)){ Console.WriteLine(行); }
+    foreach(var 行 in 様子(世界)){Console.WriteLine(行);}
     for(var 今=1;今<=年;今++){
         世界.進める(12);
-        if(今%10!=0&&今!=年){ continue; }
+        if(今%10!=0&&今!=年){continue;}
         var 結果=検査.する(世界);
         悪い+=結果.Values.Sum();
         Console.WriteLine($"{今} 年後: つじつまの合わない物 {結果.Values.Sum()} 件 {string.Join("、",結果.Select(static 一つ=>$"{一つ.Key} {一つ.Value}"))}");
-        foreach(var 行 in 様子(世界)){ Console.WriteLine(行); }
+        foreach(var 行 in 様子(世界)){Console.WriteLine(行);}
     }
     Console.WriteLine($"{時.Elapsed.TotalSeconds:F0} 秒");
     return Convert.ToInt32(悪い>0);
@@ -101,9 +101,9 @@ static string[]様子(世界 世界){
     var 年齢=人.Select(一人=>一人.身元.年齢(月)).ToArray();
     var 種類=new int[家族の種類.数];
     foreach(var (_,人たち) in 家族){
-        人[]写し=[..人たち.Select(static 一人=>new 人{ 役=(役)一人.暮らし.役,性=一人.身元.性 })];
+        人[]写し=[..人たち.Select(static 一人=>new 人{役=(役)一人.暮らし.役,性=一人.身元.性})];
         var 番=家族の種類.調べる(写し);
-        if(番>=0){ 種類[番]++; }
+        if(番>=0){種類[番]++;}
     }
     double[]分散=[..Enumerable.Range(0,遺伝.数).Select(特性=>世代の試し.分散([..人.Select(一人=>世代の試し.値(一人.遺伝,特性))]))];
     var 番号=人.ToDictionary(static 一人=>一人.身元.番号);
@@ -139,15 +139,15 @@ static int 世代(int 種の数){
 static int 速さ(int 人数){
     List<string>要約=[];
     foreach(var 本 in (int[])[1,2,4]){
-        ProcessStartInfo 情報=new(Path.ChangeExtension(typeof(世界).Assembly.Location,拡張子())){ UseShellExecute=false,RedirectStandardOutput=true,StandardOutputEncoding=System.Text.Encoding.UTF8,ArgumentList={ "一回",$"{人数}" } };
+        ProcessStartInfo 情報=new(Path.ChangeExtension(typeof(世界).Assembly.Location,拡張子())){UseShellExecute=false,RedirectStandardOutput=true,StandardOutputEncoding=System.Text.Encoding.UTF8,ArgumentList={"一回",$"{人数}"}};
         情報.Environment[WorkerThreads.Variable]=$"{本}";
         using var 子=Process.Start(情報)!;
         var 行=子.StandardOutput.ReadToEnd().Trim().Split('\n');
         子.WaitForExit();
-        if(子.ExitCode!=0){ throw new InvalidOperationException($"{本} 本で失敗した"); }
+        if(子.ExitCode!=0){throw new InvalidOperationException($"{本} 本で失敗した");}
         Console.WriteLine($"{本} 本: {行[0]}");
         要約.Add(行[1]);
-        foreach(var 内訳 in 行[2..]){ Console.WriteLine(内訳); }
+        foreach(var 内訳 in 行[2..]){Console.WriteLine(内訳);}
     }
     Console.WriteLine($"要約値: {string.Join(" / ",要約.Select(static 値=>値[..12]))}");
     return Convert.ToInt32(要約.Distinct().Count()!=1);
@@ -172,19 +172,19 @@ static int 一回(int 人数){
     世界.World.Measurement=new SimulationMeasurement(MeasuresTimes:true,HashesTicks:true);
     世界.進める(3);
     var 要約=世界.World.Measurement.Hashes;
-    if(要約.Select(static 一つ=>一つ.Hash).Distinct().Count()!=3){ throw new InvalidOperationException("状態が動いていない"); }
+    if(要約.Select(static 一つ=>一つ.Hash).Distinct().Count()!=3){throw new InvalidOperationException("状態が動いていない");}
     Console.WriteLine(要約[^1].Hash);
-    foreach(var 一つ in 世界.World.Measurement.GetTimes().OrderByDescending(static 一つ=>一つ.TotalNanoseconds).Take(5)){ Console.WriteLine($"  {一つ.Name.Split('.')[^1]} {一つ.TotalNanoseconds/3e6:F2} ms"); }
+    foreach(var 一つ in 世界.World.Measurement.GetTimes().OrderByDescending(static 一つ=>一つ.TotalNanoseconds).Take(5)){Console.WriteLine($"  {一つ.Name.Split('.')[^1]} {一つ.TotalNanoseconds/3e6:F2} ms");}
     return 0;
 }
 
 static int その年の数(月の記録 月,int 列){
-    if(列==1){ return 月.出生; }
+    if(列==1){return 月.出生;}
     return 月.死亡;
 }
 
 static string?拡張子(){
-    if(OperatingSystem.IsWindows()){ return ".exe"; }
+    if(OperatingSystem.IsWindows()){return ".exe";}
     return null;
 }
 
@@ -198,7 +198,7 @@ static int 価値観(int 年,int 人数){
         住民=new 単純な作り方(決まり.統計).作る(1,人数);
     }
     (string 名,筋書き 筋書き)[]筋書きの組=[("ふつう",人工人間.社会.筋書き.ふつう),("保育が使いにくい",new(保育の重さ:2500)),("影響を切る",new(影響:false))];
-    var 結果=new (List<月の記録>記録,int 悪い)[筋書きの組.Length];
+    var 結果=new(List<月の記録>記録,int 悪い)[筋書きの組.Length];
     Parallel.For(0,筋書きの組.Length,番=>{
         using 世界 世界=new(住民,1,true,筋書きの組[番].筋書き);
         世界.進める(年*12);
@@ -240,7 +240,7 @@ static int 暮らし(int 年,int 人数,bool 選ぶ){
         var 年の分=世界.記録().TakeLast(12).ToArray();
         var 末=年の分[^1];
         long 残高=0;
-        foreach(var (家,_) in 世界.家族()){ 残高+=世界.財布(家).残高-世界.財布(家).借り入れ; }
+        foreach(var (家,_) in 世界.家族()){残高+=世界.財布(家).残高-世界.財布(家).借り入れ;}
         Console.WriteLine($"| {今} | {末.人口:N0} | {年の分.Sum(static 月=>月.出生):N0} | {年の分.Sum(static 月=>月.死亡):N0} | {年の分.Sum(static 月=>月.交際):N0} | {年の分.Sum(static 月=>月.結婚):N0} | {年の分.Sum(static 月=>月.アプリで結婚):N0} | {年の分.Sum(static 月=>月.離婚):N0} | {末.働く:N0} | {末.探す:N0} | {末.家にいる:N0} | {末.学校:N0} | {末.探す/(double)(末.働く+末.探す):P1} | {年の分.Sum(static 月=>月.雇われた):N0} | {年の分.Sum(static 月=>月.辞めた):N0} | {年の分.Sum(static 月=>月.仕事の収入)/1e8:N0} | {年の分.Sum(static 月=>月.年金)/1e8:N0} | {年の分.Sum(static 月=>月.使った)/1e8:N0} | {残高/1e8:N0} |");
     }
     var 月=世界.月;
@@ -252,9 +252,9 @@ static int 暮らし(int 年,int 人数,bool 選ぶ){
             foreach(var (_,人) in 世界.家族()){
                 foreach(var 一人 in 人){
                     var 齢=一人.身元.年齢(月);
-                    if(一人.身元.性!=性||齢<区切り[区]||区+1<区切り.Length&&齢>=区切り[区+1]){ continue; }
+                    if(一人.身元.性!=性||齢<区切り[区]||区+1<区切り.Length&&齢>=区切り[区+1]){continue;}
                     全++;
-                    if(世界.仕事(一人.印).状態==(byte)仕事の状態.働く){ 働++; }
+                    if(世界.仕事(一人.印).状態==(byte)仕事の状態.働く){働++;}
                 }
             }
             行.Add($"{区切り[区]}〜 {働/(double)Math.Max(全,1):P0}");

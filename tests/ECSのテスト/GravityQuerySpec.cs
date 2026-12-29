@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>重力の入口の答えが、どの使う側でも、標準重力加速度の一つの値にそろっていること。</summary>
 public sealed class GravityQuerySpec{
     /// <summary>標準重力加速度。小数の定数を使わず、整数の比で作る。</summary>

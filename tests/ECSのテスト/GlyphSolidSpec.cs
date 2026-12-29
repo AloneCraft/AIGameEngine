@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>字体の距離の絵から作る、厚みのある文字。</summary>
-public sealed class GlyphSolidSpec {
+public sealed class GlyphSolidSpec{
     /// <summary>中心からの距離で決まる絵。輪は「O」、入れ子の輪は「回」のような形になる。</summary>
     private static FontAtlas Font(Func<float,float,float>Distance){
         const int Size=64;
@@ -30,7 +30,7 @@ public sealed class GlyphSolidSpec {
             var Face=Vector3.Cross(B-A,C-A);
             // エンジンの面の表は、外積の反対側。
             Assert.True(Vector3.Dot(Face,Mesh.Normals[(int)Mesh.Indices[Index]])<=0f);
-            if(Mesh.Normals[(int)Mesh.Indices[Index]].Z<-0.9f){ Front+=Face.Length()/2f; }
+            if(Mesh.Normals[(int)Mesh.Indices[Index]].Z<-0.9f){Front+=Face.Length()/2f;}
             Volume-=Vector3.Dot(A,Vector3.Cross(B,C))/6f;
         }
         return (Front,Volume);
@@ -74,11 +74,11 @@ public sealed class GlyphSolidSpec {
 
     [Fact]public void EveryGlyphOfTheEngineFontIsClosed(){
         var Folder=AppContext.BaseDirectory;
-        while(!Directory.Exists(Path.Combine(Folder,"assets","Fonts"))){ Folder=Path.GetDirectoryName(Folder)!; }
+        while(!Directory.Exists(Path.Combine(Folder,"assets","Fonts"))){Folder=Path.GetDirectoryName(Folder)!;}
         var Atlas=FontAtlas.Parse(File.ReadAllBytes(Path.Combine(Folder,"assets","Fonts","Roboto-Regular.cgefont")));
         var Built=0;
         foreach(var Glyph in Atlas.Glyphs){
-            if(GlyphSolid.Build(Atlas,Glyph) is not { } Mesh){ continue; }
+            if(GlyphSolid.Build(Atlas,Glyph) is not {} Mesh){continue;}
             Built++;
             var (Front,Volume)=Measure(Mesh);
             Assert.True(MathF.Abs(Volume-Front)<=0.02f*Front+0.0005f,$"{(char)Glyph.CodePoint} {Front} {Volume}");

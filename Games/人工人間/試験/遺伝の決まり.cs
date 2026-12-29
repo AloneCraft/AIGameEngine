@@ -3,7 +3,7 @@ using 人工人間.試験の道具;
 
 namespace 試験;
 
-public class 遺伝の決まり {
+public class 遺伝の決まり{
     private static readonly 人工人間.遺伝の決まり 決まり=人工人間.遺伝の決まり.無関係;
 
     [Fact]public void 始祖(){

@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>
 /// 画面の計算が、どの環境でも同じ答えになるか。掛け算と足し算を 1 度に丸める命令は、ある環境と無い環境がある。
 /// 三角関数の最後の桁も、環境の部品ごとに違う。どちらも使わず、足し算、掛け算、割り算だけで作る。
@@ -22,7 +22,7 @@ public class UiMathSpec{
             var (From,To,Share)=(new Vector4(Any(),Any(),Any(),Any()),new Vector4(Any(),Any(),Any(),Any()),(float)Dice.NextDouble());
             var Four=UiMath.Lerp(From,To,Share);
             var Two=UiMath.Lerp(new Vector2(From.X,From.Y),new Vector2(To.X,To.Y),Share);
-            for(var Index=0;Index<4;Index++){ Assert.Equal(Bits(Sum(From[Index],1f-Share,To[Index],Share)),Bits(Four[Index])); }
+            for(var Index=0;Index<4;Index++){Assert.Equal(Bits(Sum(From[Index],1f-Share,To[Index],Share)),Bits(Four[Index]));}
             Assert.Equal((Bits(Four.X),Bits(Four.Y)),(Bits(Two.X),Bits(Two.Y)));
         }
         Assert.Equal(new Vector2(3f,5f),UiMath.Lerp(new Vector2(3f,5f),new Vector2(9f,9f),0f));
@@ -65,18 +65,18 @@ public class UiMathSpec{
     public void 並べ方と動きと三角形作りは環境で答えが変わる計算を使わない(){
         var Forbidden=new Regex(@"Vector[234]\.(Lerp|Transform|TransformNormal)\(|Matrix3x2\.(CreateRotation|CreateSkew|Lerp)|Matrix3x2\.Create\w+\([^;]*\)\*|MathF?\.(Sin|Cos|SinCos|Tan|Pow|Exp|Log\w*|Cbrt|FusedMultiplyAdd)\(|MultiplyAddEstimate|float\.Lerp|\*Matrix3x2");
         var Count=0;
-        foreach(var Folder in new[]{"src/Engine/Core/Ui","src/Engine/Core/UiMenu","src/Engine/Rendering/Ui","src/Runtime/Ui"}){
+        foreach(var Folder in new[]{"src/Engine/Core/Ui","src/Engine/Core/UiMenu","src/Engine/Rendering/Ui","src/Runtime.Ui"}){
             foreach(var File in Directory.EnumerateFiles(Path.Combine(Root(),Folder),"*.cs")){
-                if(Path.GetFileName(File)=="UiMath.cs"){ continue; }
+                if(Path.GetFileName(File)=="UiMath.cs"){continue;}
                 Count++;
-                foreach(var Line in System.IO.File.ReadLines(File)){ Assert.False(Forbidden.IsMatch(Line),$"{File}: {Line}"); }
+                foreach(var Line in System.IO.File.ReadLines(File)){Assert.False(Forbidden.IsMatch(Line),$"{File}: {Line}");}
             }
         }
         Assert.InRange(Count,25,1000);
     }
     private static string Root(){
         for(var Folder=new DirectoryInfo(AppContext.BaseDirectory);Folder is not null;Folder=Folder.Parent){
-            if(File.Exists(Path.Combine(Folder.FullName,"AIGameEngine.slnx"))){ return Folder.FullName; }
+            if(File.Exists(Path.Combine(Folder.FullName,"AIGameEngine.slnx"))){return Folder.FullName;}
         }
         throw new DirectoryNotFoundException("AIGameEngine.slnx が見つかりません。");
     }

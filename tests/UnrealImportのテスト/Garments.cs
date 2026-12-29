@@ -6,14 +6,14 @@ using System.Text.Json.Nodes;
 using AIGameEngine.UnrealImport;
 using Xunit;
 namespace UnrealImportTests;
-public sealed class Garments {
+public sealed class Garments{
     /// <summary>UE の軸（cm）で、100 cm 四方の布。計算する形と見せる形は同じ 4 点。</summary>
     private static string Cloth(string Settings="",string Maps="",string Shapes="")=>$$$"""
         [{"Name":"見本","Bones":["root","arm"],"ReferenceBone":"root","Positions":[0,0,0,100,0,0,0,100,0,100,100,0],"Normals":[0,0,1,0,0,1,0,0,1,0,0,1],"Triangles":[0,1,2,1,3,2],
         "Joints":[[0],[0,1],[1],[1,0]],"Weights":[[1],[0.25,0.75],[1],[0.5,0.5]],"Fixed":[1,0,0,0],"Maps":{ {{{Maps}}} },"Settings":{"ChaosClothConfig":{ {{{Settings}}} }},"Shapes":[{{{Shapes}}}],"Convex":0,
         "Sections":[{"Material":1,"Positions":[0,0,0,100,0,0,0,100,0,100,100,0],"Normals":[0,0,1,0,0,1,0,0,1,0,0,1],"Tangents":[1,0,0,1,1,0,0,1,1,0,0,-1,1,0,0,1],"Uvs":[0,0,1,0,0,1,1,1],"Indices":[0,1,2,1,3,2]}]}]
         """;
-    private static CSharpGameEngine.Rendering.ClothGarment Made_(string Text){
+    private static AIGameEngine.Rendering.ClothGarment Made_(string Text){
         using var Document=JsonDocument.Parse(Text);
         return AIGameEngine.UnrealImport.Garments.Convert(Document.RootElement[0],Document.RootElement[0].GetProperty("Sections")[0]);
     }
@@ -33,13 +33,13 @@ public sealed class Garments {
         {
             //見せる頂点は元の場所と向きに戻り、面は表を向く
             var Made=Made_(Cloth());
-            var Cloth_=new CSharpGameEngine.Rendering.ClothGarment{ Joints=Made.Joints,Points=Made.Points,Triangles=Made.Triangles,Vertices=Made.Vertices,Indices=Made.Indices };
+            var Cloth_=new AIGameEngine.Rendering.ClothGarment{Joints=Made.Joints,Points=Made.Points,Triangles=Made.Triangles,Vertices=Made.Vertices,Indices=Made.Indices};
             for(var Index=0;Index<4;Index++){
                 var Vertex=Cloth_.Vertices[Index];
                 Vector3 At(Vector3 Place){
                     var Corner=Vertex.Triangle*3;
                     var (A,B,C)=(Cloth_.Points[Cloth_.Triangles[Corner]].Position,Cloth_.Points[Cloth_.Triangles[Corner+1]].Position,Cloth_.Points[Cloth_.Triangles[Corner+2]].Position);
-                    return CSharpGameEngine.Rendering.ClothGarment.At(Place,A,B,C,Vector3.UnitY,Vector3.UnitY,Vector3.UnitY);
+                    return AIGameEngine.Rendering.ClothGarment.At(Place,A,B,C,Vector3.UnitY,Vector3.UnitY,Vector3.UnitY);
                 }
                 Assert.True(Vector3.Distance(Made.Points[Index].Position,At(Vertex.Place))<1e-5f);
                 Assert.True(Vector3.Distance(Vector3.UnitY*0.01f,At(Vertex.NormalTip)-At(Vertex.Place))<1e-5f);
@@ -82,7 +82,7 @@ public sealed class Garments {
             // glTF の軸（m）。はじめの 4 点が布。
             Vector3[] Places=[new(0f,0f,0f),new(1f,0f,0f),new(0f,0f,1f),new(1f,0f,1f),.. More.Select(static Point=>new Vector3(Point.X,5f,Point.Z))];
             ushort[] Indices=[0,2,1,1,2,3];
-            if(More.Length>0){ Indices=[0,2,1,4,5,6,1,2,3]; }
+            if(More.Length>0){Indices=[0,2,1,4,5,6,1,2,3];}
             return Glb.Write("体",Places,[.. Places.Select(static _=>Vector3.UnitY)],[.. Places.Select(static _=>new Vector4(1f,0f,0f,1f))],new Vector2[Places.Length],new byte[Places.Length*4],Indices);
         }
         static (int Count,Vector3[] Corners) Read(byte[] Bytes){

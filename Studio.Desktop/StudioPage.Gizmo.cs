@@ -1,6 +1,6 @@
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.UI.Xaml.Input;
@@ -10,13 +10,13 @@ using DrawingSize=System.Drawing.Size;
 
 namespace AIGameEngine.Studio;
 
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private string GizmoMode="Position";
     private SceneGizmo? DragGizmo;
     /// <summary>軸か数値をドラッグしている間は真。値を合わせる邪魔をしないように、動きを止める。</summary>
     private bool EditingByDrag=>this.DragGizmo!=null||this.SunDragging||this.SunByKey||NumberCell.AnyDragging;
     private SceneGizmo? ViewGizmo;
-    private bool UnlinkedLight=>this.ActiveNodeId is { } Id&&this.SceneGeometry is { } Scene&&Scene.SkySun!=Id&&Scene.Lights.Contains(Id);
+    private bool UnlinkedLight=>this.ActiveNodeId is {} Id&&this.SceneGeometry is {} Scene&&Scene.SkySun!=Id&&Scene.Lights.Contains(Id);
     private Document? GizmoDocument;
 
     private void SetGizmoMode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
@@ -62,7 +62,7 @@ public sealed partial class StudioPage {
     /// <summary>いま見せるギズモ。3D 画面を出せないときと、シーンの文字を読めない間は null。</summary>
     private SceneGizmo? ShownGizmo(){
         if(this.SceneGeometry==null||this.NavigationPreview.IsWebGpuInitialized!=true){return null;}
-        try{return this.CreateGizmo(this.ViewportDocument) is { Selection:not null } Gizmo?Gizmo:null;}
+        try{return this.CreateGizmo(this.ViewportDocument) is {Selection:not null} Gizmo?Gizmo:null;}
         catch(Exception Error)when(Error is JsonException or InvalidOperationException or FormatException){return null;}
     }
     private void LabelGizmo(){
@@ -70,7 +70,7 @@ public sealed partial class StudioPage {
         this.LabelSun();
     }
     private void DrawSceneMarks(SceneMarks Marks){
-        if(this.ShownGizmo() is { } Gizmo){
+        if(this.ShownGizmo() is {} Gizmo){
             if(this.UnlinkedLight){DrawLightArrow(Marks,Gizmo);}
             SceneGizmoOverlay.Draw(Marks,Gizmo);
         }
@@ -83,17 +83,17 @@ public sealed partial class StudioPage {
         var Place=Args.GetCurrentPoint(this.NavigationPreview).Position;
         if(this.MoveSun(Place)){return;}
         var At=GizmoPoint(Place);
-        if(this.DragGizmo is not { } Gizmo){
+        if(this.DragGizmo is not {} Gizmo){
             if(this.ShownGizmo()?.PointAt(At)==true){this.NavigationPreview.Invalidate();}
             return;
         }
         Args.Handled=true;
         Gizmo.PointerMove(At);
         var Change=Gizmo.Edit();
-        this.DragValue=Change is { } Dragged?Gizmo.Override(Dragged.Id,Dragged.Member,Dragged.Value):null;
+        this.DragValue=Change is {} Dragged?Gizmo.Override(Dragged.Id,Dragged.Member,Dragged.Value):null;
         this.NavigationPreview.Preview(Gizmo.Moved());
         this.LabelGizmo();
-        if(Change is { } Edit){this.Status.Text=DescribeEdit(Gizmo,Edit.Value);}
+        if(Change is {} Edit){this.Status.Text=DescribeEdit(Gizmo,Edit.Value);}
     }
     private static string DescribeEdit(SceneGizmo Gizmo,JsonElement Value){
         var Axis=SceneGizmoOverlay.Names[Gizmo.Active];
@@ -103,7 +103,7 @@ public sealed partial class StudioPage {
         return $"{Gizmo.SelectionName} · {(Gizmo.Mode=="Scale"?"拡縮":"位置")} {Axis} {Value.GetProperty(Axis)}";
     }
     private void CancelGizmoDrag(){
-        if(this.DragGizmo is not { } Gizmo){return;}
+        if(this.DragGizmo is not {} Gizmo){return;}
         this.DragGizmo=null;
         this.DragValue=null;
         Gizmo.Cancel();
@@ -126,11 +126,11 @@ public sealed partial class StudioPage {
             this.LabelGizmo();
             Args.Handled=true;
             return true;
-        }catch(Exception Error){this.ShowError(Error);return false;}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);return false;}
     }
 
     private void EndGizmoDrag(object Sender,PointerRoutedEventArgs Args){
-        if(this.EndSunDrag(Args)||this.DragGizmo is not { } Gizmo){return;}
+        if(this.EndSunDrag(Args)||this.DragGizmo is not {} Gizmo){return;}
         this.DragGizmo=null;
         this.DragValue=null;
         this.NavigationPreview.InputHost.ReleasePointerCapture(Args.Pointer);
@@ -138,7 +138,7 @@ public sealed partial class StudioPage {
         var Point=Args.GetCurrentPoint(this.NavigationPreview).Position;
         var Before=this.ViewportDocument;
         this.Command(Sender,()=>{
-            if(Gizmo.PointerUp(GizmoPoint(Point)) is not { } Edit){return;}
+            if(Gizmo.PointerUp(GizmoPoint(Point)) is not {} Edit){return;}
             var Scene=this.SceneForEdit();
             this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Edit.Id,Edit.Member,Edit.Value),Edit.Id);
         });

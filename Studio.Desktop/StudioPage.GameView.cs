@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace AIGameEngine.Studio;
@@ -10,7 +10,7 @@ namespace AIGameEngine.Studio;
 /// 「ゲームと同じ表示」と効果の入り切り。準備ができるまでと、できなかったときは、軽い表示を出したまま理由を書く。
 /// ここで変える設定は画面だけのもので、シーンには保存しない。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private const string ViewFolder="game-view";
     /// <summary>ビルドは 1 つずつ行う。裏の準備と、利用者の「実行」「ビルド」がぶつからないようにする。</summary>
     private readonly SemaphoreSlim BuildTurn=new(1,1);
@@ -133,14 +133,14 @@ public sealed partial class StudioPage {
     private void UpdateGameView(){
         if(!OperatingSystem.IsWindows()){return;}
         (string,string)? Target=null;
-        if(this.WantsGameView&&this.Game is { } Name&&this.ViewportDocument is { } Scene&&this.NavigationPreview.IsWebGpuInitialized==true){
+        if(this.WantsGameView&&this.Game is {} Name&&this.ViewportDocument is {} Scene&&this.NavigationPreview.IsWebGpuInitialized==true){
             Target=(Name,Scene.Path);
         }
         if(Target!=this.ViewTarget){
             this.ViewTarget=Target;
             this.RestartGameView();
         }else if(this.ViewStart==null){
-            if(this.ViewFailed&&this.ViewportDocument is { } Edited&&Edited.Text!=this.ViewBuiltFor){this.RestartGameView();}
+            if(this.ViewFailed&&this.ViewportDocument is {} Edited&&Edited.Text!=this.ViewBuiltFor){this.RestartGameView();}
         }else if(!this.Matching&&(this.RunningView==null||this.NeedsMatch())){this.MatchVersion();}
         this.ShowViewState();
         this.NavigationPreview.Invalidate();
@@ -171,14 +171,14 @@ public sealed partial class StudioPage {
     }
     private string ViewNotice(bool Differs,bool Hidden,bool Settled){
         if(this.LiveBuilding){return BuildingNotice;}
-        if(this.ViewFailure is { } Failure){return "ゲームと同じ表示にできないため、軽い表示にしています。"+Failure;}
+        if(this.ViewFailure is {} Failure){return "ゲームと同じ表示にできないため、軽い表示にしています。"+Failure;}
         if(this.ViewTarget==null||this.ViewportDocument==null){return "";}
-        if(this.RunningView is not { } View){return PreparingNotice;}
+        if(this.RunningView is not {} View){return PreparingNotice;}
         var Shown="前の版を表示しています。";
         if(Hidden){Shown="軽い表示にしています。";}
-        if(this.MatchProblem is { } Reason){return "新しい版を作れないため、"+Shown+Reason;}
+        if(this.MatchProblem is {} Reason){return "新しい版を作れないため、"+Shown+Reason;}
         if(this.BuildFailed){return "ビルドに失敗したため、"+Shown+"理由はログにあります。";}
-        if(this.SwapFailure is { } Problem){return "新しい版を始められないため、"+Shown+Problem;}
+        if(this.SwapFailure is {} Problem){return "新しい版を始められないため、"+Shown+Problem;}
         if(Hidden&&Settled){return "作り直しても物の構成がゲームと合わないため、軽い表示にしています。";}
         if(Differs){return "物の構成を合わせています…";}
         if(this.ViewSwapping&&this.ViewSlow){return "新しい版を読み込んでいます…";}
@@ -205,9 +205,9 @@ public sealed partial class StudioPage {
         this.ShowViewState();
     }
     /// <summary>描いている版と、今のシーンの構成が違うか。描画のプロセスは、外した部品に気づけないので、こちらでも比べる。</summary>
-    private bool IsReshaped=>this.RunningView?.Source.Shape is { } Old&&this.ViewportDocument is { } Now&&this.ShapeOf(Now.Text) is { } Shape&&Shape!=Old;
+    private bool IsReshaped=>this.RunningView?.Source.Shape is {} Old&&this.ViewportDocument is {} Now&&this.ShapeOf(Now.Text) is {} Shape&&Shape!=Old;
     /// <summary>最後に版を作った後にシーンが変わり、描いている版では表せない。値だけの変更は、描いている版へそのまま渡せる。</summary>
-    private bool NeedsMatch()=>this.RunningView!=null&&this.ViewportDocument is { } Now
+    private bool NeedsMatch()=>this.RunningView!=null&&this.ViewportDocument is {} Now
         &&(this.MatchMissed||(this.ViewBuiltFor!=null&&Now.Text!=this.ViewBuiltFor&&(this.ViewStale||this.BuildFailed||this.SwapFailure!=null||this.IsReshaped)));
     private string? ShapeOf(string Text){
         if(this.LastShape.Text!=Text){this.LastShape=(Text,SceneShape.Of(this.ExpandScene(Text)));}
@@ -253,7 +253,7 @@ public sealed partial class StudioPage {
         if(this.Matching){return;}
         this.Matching=true;
         try{
-            while(this.MatchAgain&&this.ViewStart is { } Start){
+            while(this.MatchAgain&&this.ViewStart is {} Start){
                 this.MatchAgain=false;
                 var Token=Start.Token;
                 try{await this.MatchOnce(Token);}
@@ -276,17 +276,17 @@ public sealed partial class StudioPage {
     /// <summary>まだ何も出ていない間に、待つ間の編集がある。失敗を確定せずに、その編集でもう一度試す。</summary>
     private bool EditedWhileStarting(){
         if(this.RunningView!=null){return false;}
-        if(this.ViewBuiltFor!=null&&this.ViewportDocument is { } Now&&Now.Text!=this.ViewBuiltFor){this.MatchAgain=true;}
+        if(this.ViewBuiltFor!=null&&this.ViewportDocument is {} Now&&Now.Text!=this.ViewBuiltFor){this.MatchAgain=true;}
         return this.MatchAgain;
     }
     private async Task MatchOnce(CancellationToken Token){
         this.MatchMissed=this.ViewportDocument==null;
-        if(this.ViewTarget is not { } Target||this.ViewportDocument is not { } Scene){return;}
+        if(this.ViewTarget is not {} Target||this.ViewportDocument is not {} Scene){return;}
         // 中に置いた場面は、外側の文が同じでも変わる。
         (this.ExpandedScene,this.LastShape)=(default,default);
         var Live=this.LiveFor(Target.Game);
         // 少し古くても、前のビルドがあればすぐに出す。最新の版は、できてから替える。
-        if(this.RunningView==null&&await Task.Run(Live.Shown,Token) is { } Shown){
+        if(this.RunningView==null&&await Task.Run(Live.Shown,Token) is {} Shown){
             Token.ThrowIfCancellationRequested();
             // 前のビルドのときの構成は、分からない。
             this.StartView(new(new(Shown,null),SceneName(Scene.Text)),Scene);
@@ -303,7 +303,7 @@ public sealed partial class StudioPage {
         this.SolveLogProblem(LogSource.Build);
         // 前の失敗で出した「最後に成功したときの値」の印を消す。
         if(this.CatalogStale){this.RefreshTypes();}
-        if(this.RunningView is not { } View||this.ViewSource is not { } Now||View.Unreleased>MostUnreleased
+        if(this.RunningView is not {} View||this.ViewSource is not {} Now||View.Unreleased>MostUnreleased
             ||Now.Version.AssemblyPath!=Version.AssemblyPath||Version.BuiltStamp()!=this.ViewStamp){
             // 普通のビルドで、ゲームかエンジンの dll が替わった。プロセスから作り直す。
             this.StartView(new(Version,SceneName(Scene.Text)){Shape=Shape},Scene);
@@ -336,7 +336,7 @@ public sealed partial class StudioPage {
     }
     /// <summary>頼んだ版を、まだ試していないうちに、前の版が止まった。頼んだ版から始める。</summary>
     private void StartAsked(){
-        if(this.ViewSource is { } Asked&&this.ViewportDocument is { } Scene){this.StartView(Asked,Scene);}
+        if(this.ViewSource is {} Asked&&this.ViewportDocument is {} Scene){this.StartView(Asked,Scene);}
         else{this.RestartGameView();}
         this.ShowViewState();
     }
@@ -375,7 +375,7 @@ public sealed partial class StudioPage {
                 var New=Made.Take();
                 return this.ViewHidden?null:New;
             },
-            (Now,Width,Height)=>{if(this.ViewportDocument is { } Shown){Made.Ask(this.WantView(Now,Shown.Text,Width,Height));}});
+            (Now,Width,Height)=>{if(this.ViewportDocument is {} Shown){Made.Ask(this.WantView(Now,Shown.Text,Width,Height));}});
     }
     private static string ViewHost=>Path.Combine(AppContext.BaseDirectory,ViewFolder,"EditorPreview.Host.dll");
     private void MatchIfNeeded(){

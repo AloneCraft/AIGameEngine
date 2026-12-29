@@ -144,7 +144,7 @@
   {
     "id": "program-without-toon",
     "breaks": "計算の材質にトゥーンを渡さない",
-    "file": "src/Runtime/Windows/SurfaceMaterial.cs",
+    "file": "src/Runtime.Core/Windows/SurfaceMaterial.cs",
     "find": "Program=Inputs,\n                Toon=ToonOf(in Value),",
     "replace": "Program=Inputs,\n                ",
     "caughtBy": [

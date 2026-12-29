@@ -18,7 +18,7 @@ public sealed partial class StudioPage{
             }
             // 文字の大きさが変わっていることがあるので、同じ結果でも描き直す。
             await this.ShowProfile(Path);
-        }catch(Exception Error){this.ProfileMessage.Text="前の結果を読めませんでした。"+Error.Message;}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ProfileMessage.Text="前の結果を読めませんでした。"+Error.Message;}
     }
 
     private async Task ShowProfile(string Path){

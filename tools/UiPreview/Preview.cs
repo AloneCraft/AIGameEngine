@@ -1,44 +1,44 @@
 using System.Numerics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
 namespace UiPreview;
 /// <summary>映す画面の印。</summary>
-public struct Preview { public int Frame; }
+public struct Preview{public int Frame;}
 /// <summary>
 /// ゲームのプログラムを持たないので、値は見本の物にする。
 /// ほかの字と並べて書いた値と、目盛りの値は数。値だけを書いた所は、項目の名前を字にする。見える・見えないは、すべて「見える」。
 /// </summary>
-internal sealed partial class SampleValues:IUiValues {
+internal sealed partial class SampleValues:IUiValues{
     private const int Rows=3;
     private readonly HashSet<string>Numbers=new(StringComparer.Ordinal);
     private readonly HashSet<string>Flags=new(StringComparer.Ordinal);
     private readonly HashSet<string>Enables=new(StringComparer.Ordinal);
     [GeneratedRegex(@"\{[^{}.]+\.([^{}]+)\}")]private static partial Regex Binding();
-    internal SampleValues(UiJsonNode?Screen){ if(Screen is not null){ this.Scan("",Screen); } }
+    internal SampleValues(UiJsonNode?Screen){if(Screen is not null){this.Scan("",Screen);}}
     private void Scan(string Name,UiJsonNode Node){
-        foreach(var Member in Node.Members){ this.Scan(Member.Name,Member.Value); }
-        foreach(var Item in Node.Items){ this.Scan(Name,Item); }
-        if(Node.Kind!=JsonValueKind.String){ return; }
+        foreach(var Member in Node.Members){this.Scan(Member.Name,Member.Value);}
+        foreach(var Item in Node.Items){this.Scan(Name,Item);}
+        if(Node.Kind!=JsonValueKind.String){return;}
         foreach(Match Found in Binding().Matches(Node.Text)){
             var Member=Found.Groups[1].Value;
             if(Name=="visible"||Name=="enabled"){
                 this.Flags.Add(Member);
-                if(Name=="enabled"){ this.Enables.Add(Member); }
+                if(Name=="enabled"){this.Enables.Add(Member);}
             }
-            else if(Name is "value" or "max" or "sort"||Found.Value!=Node.Text){ this.Numbers.Add(Member); }
+            else if(Name is "value" or "max" or "sort"||Found.Value!=Node.Text){this.Numbers.Add(Member);}
         }
     }
     /// <summary>真なら、押せるかどうかの値を全部偽にする。無効の見た目を映すため。</summary>
-    public bool IsDisabled { get;init; }
+    public bool IsDisabled{get;init;}
     public IReadOnlyList<UiRow>?RowsOf(string Type)=>[.. Enumerable.Range(1,Rows).Select(static Number=>new UiRow(Number,1U))];
     public UiValue Read(string Type,string Member,UiRow?Row){
-        if(this.Flags.Contains(Member)){ return UiValue.Flag(!(this.IsDisabled&&this.Enables.Contains(Member))); }
-        if(!this.Numbers.Contains(Member)){ return UiValue.Words(Member); }
-        if(Member.StartsWith("最大",StringComparison.Ordinal)){ return UiValue.Whole(100); }
+        if(this.Flags.Contains(Member)){return UiValue.Flag(!(this.IsDisabled&&this.Enables.Contains(Member)));}
+        if(!this.Numbers.Contains(Member)){return UiValue.Words(Member);}
+        if(Member.StartsWith("最大",StringComparison.Ordinal)){return UiValue.Whole(100);}
         return UiValue.Whole(60+(Row?.Number??0));
     }
 }
@@ -51,7 +51,7 @@ internal sealed partial class SampleValues:IUiValues {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(PixelScreenApply))]
 [RunsBefore(typeof(ScreenTextCollect))]
-internal struct PreviewDraw:IWorldSystem {
+internal struct PreviewDraw:IWorldSystem{
     private static string Of(string Name)=>Environment.GetEnvironmentVariable(Name)??"";
     private static UiMenu?Menu;
     private static UiScreenMeasure?Measure;
@@ -62,7 +62,7 @@ internal struct PreviewDraw:IWorldSystem {
     private const int Warmup=20;
     private const float Step=1f/60f;
     private static float?Seconds(string Name){
-        if(float.TryParse(Of(Name),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var Value)){ return Value; }
+        if(float.TryParse(Of(Name),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var Value)){return Value;}
         return null;
     }
     /// <summary>Studio が読む出力。部品の名前は日本語なので、UTF-8 で書く。</summary>
@@ -70,55 +70,55 @@ internal struct PreviewDraw:IWorldSystem {
     private static string Word(UiKind Kind)=>char.ToLowerInvariant(Kind.ToString()[0])+Kind.ToString()[1..];
     /// <summary>絵の上で部品を選べるように、部品の場所を画素で出す。</summary>
     private static void Report(UiBox Box,float Scale,Vector2 Origin){
-        if(Box.Part is { }Part&&Box.Inner.Length==0){
+        if(Box.Part is {}Part&&Box.Inner.Length==0){
             var At=Origin+Box.Place*Scale;
             var Size=Box.Size*Scale;
             Out.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,$"UIPREVIEW-PART\t{Word(Box.Kind)}\t{Part.Name}\t{At.X}\t{At.Y}\t{Size.X}\t{Size.Y}"));
         }
-        foreach(var Child in Box.Children){ Report(Child,Scale,Origin); }
+        foreach(var Child in Box.Children){Report(Child,Scale,Origin);}
     }
     public void Update(EngineHost Host,ref State State){
-        if(Host.Screen is not{ }Surface||Surface.SurfaceWidth<=0){ return; }
+        if(Host.Screen is not{}Surface||Surface.SurfaceWidth<=0){return;}
         var Ui=Host.Ui;
         var Canvas=Of("UI_PREVIEW_CANVAS").Split('x');
-        if(Canvas.Length==2){ Ui.Canvas=(int.Parse(Canvas[0],System.Globalization.CultureInfo.InvariantCulture),int.Parse(Canvas[1],System.Globalization.CultureInfo.InvariantCulture)); }
+        if(Canvas.Length==2){Ui.Canvas=(int.Parse(Canvas[0],System.Globalization.CultureInfo.InvariantCulture),int.Parse(Canvas[1],System.Globalization.CultureInfo.InvariantCulture));}
         if(!Loaded){
             Loaded=true;
             Menu=Load();
         }
-        if(Menu is null){ return; }
+        if(Menu is null){return;}
         var (Scale,Origin)=ScreenUi.Placement(Surface.SurfaceWidth,Surface.SurfaceHeight,Ui.ReferenceShortestSide,Ui.Canvas);
         var Size=new Vector2(Surface.SurfaceWidth,Surface.SurfaceHeight)/Scale;
-        if(Ui.Canvas is{ }Dots){ Size=new(Dots.Width,Dots.Height); }
+        if(Ui.Canvas is{}Dots){Size=new(Dots.Width,Dots.Height);}
         Measure??=new UiScreenMeasure(Ui);
         var Wanted=Of("UI_PREVIEW_STATE");
         var Chosen=Of("UI_PREVIEW_SELECTED");
         var Path=Of("UI_PREVIEW_PATH");
-        if(Wanted=="open"){ Path=Chosen; }
+        if(Wanted=="open"){Path=Chosen;}
         var At=Menu.Settle(new(Path,Chosen));
         var Key=Menu.Chosen(At)?.Key??"";
         var (Hovered,Pressed)=("","");
-        if(Wanted=="hover"){ Hovered=Key; }
-        if(Wanted=="pressed"){ Pressed=Key; }
+        if(Wanted=="hover"){Hovered=Key;}
+        if(Wanted=="pressed"){Pressed=Key;}
         var Play=Seconds("UI_PREVIEW_PLAY");
         var Time=Seconds("UI_PREVIEW_TIME");
-        if(Play is{ }Length){ Time=Math.Clamp((++Frame-Warmup)*Step,0f,Length); }
-        if(Time is{ }Now){ At=At with { RevealSeconds=Now }; }
+        if(Play is{}Length){Time=Math.Clamp((++Frame-Warmup)*Step,0f,Length);}
+        if(Time is{}Now){At=At with{RevealSeconds=Now};}
         var Layout=UiMenuLayout.Create(Menu,At,Size,Measure);
         if(!Reported){
             Reported=true;
-            foreach(var Layer in Layout.Layers){ Report(Layer,Scale,Origin); }
+            foreach(var Layer in Layout.Layers){Report(Layer,Scale,Origin);}
         }
         var Draws=new List<UiDraw>();
         var Clock=default(UiClock);
-        if(Time is{ }Elapsed){
+        if(Time is{}Elapsed){
             Clock=new(UiClock.From(Elapsed));
             if(Motion is null){
                 // 状態を指した時は、開き終えた画面がふだんの姿から変わる所を映す。指さなければ、画面が開く所を映す。
                 var HasState=Wanted.Length>0;
                 Motion=new(HasState);
                 var Usual=At;
-                if(Wanted=="selected"){ Usual=At with { Selected="",Row=null }; }
+                if(Wanted=="selected"){Usual=At with{Selected="",Row=null};}
                 UiMenuPainter.Paint(Menu,Usual,Layout,"","",Measure,new List<UiDraw>(),default,Motion);
                 for(var Passed=Step;Play is null&&Passed<Elapsed;Passed+=Step){
                     UiMenuPainter.Paint(Menu,At,Layout,Hovered,Pressed,Measure,new List<UiDraw>(),new(UiClock.From(Passed)),Motion);
@@ -126,8 +126,8 @@ internal struct PreviewDraw:IWorldSystem {
             }
         }
         UiMenuPainter.Paint(Menu,At,Layout,Hovered,Pressed,Measure,Draws,Clock,Motion);
-        if(UiMenuPainter.BackdropOf(Menu,Motion) is { }Stain){ Ui.Add(in Stain,0); }
-        foreach(var Part in Ui.Mesh.Build([new(Menu.Document.Root.Name,Draws)],Scale,Origin,Ui.Canvas is not null)){ Ui.Add(Part,0); }
+        if(UiMenuPainter.BackdropOf(Menu,Motion) is {}Stain){Ui.Add(in Stain,0);}
+        foreach(var Part in Ui.Mesh.Build([new(Menu.Document.Root.Name,Draws)],Scale,Origin,Ui.Canvas is not null)){Ui.Add(Part,0);}
         Ui.Mesh.Flush(Surface.UpdateTextureRegion);
         Dump(Ui);
     }
@@ -138,33 +138,33 @@ internal struct PreviewDraw:IWorldSystem {
     /// </summary>
     private static void Dump(ScreenUi Ui){
         var File_=Of("UI_PREVIEW_DUMP");
-        if(File_.Length==0||++Painted!=Warmup-1){ return; }
+        if(File_.Length==0||++Painted!=Warmup-1){return;}
         File.WriteAllLines(File_,Ui.Mesh.Vertices.Select(static Vertex=>string.Create(System.Globalization.CultureInfo.InvariantCulture,
             $"{Vertex.Position.X:R} {Vertex.Position.Y:R} {Vertex.Color.X:R} {Vertex.Color.Y:R} {Vertex.Color.Z:R} {Vertex.Color.W:R}")));
     }
     private static UiMenu?Load(){
-        if(Of("UI_PREVIEW_ROOT").Length>0){ GameFiles.PreviewRoot=Of("UI_PREVIEW_ROOT"); }
+        if(Of("UI_PREVIEW_ROOT").Length>0){GameFiles.PreviewRoot=Of("UI_PREVIEW_ROOT");}
         var Problems=new UiProblems();
         var Screen=Of("UI_PREVIEW_SCREEN");
         var Look=Of("UI_PREVIEW_LOOK");
         UiScreenDocument?Document=null;
         UiJsonNode?Json=null;
         UiLook?Style=null;
-        if(GameFiles.Read(Screen) is { }ScreenBytes){
+        if(GameFiles.Read(Screen) is {}ScreenBytes){
             Document=UiScreenDocument.Read(ScreenBytes,Screen,Problems);
             Json=UiJsonNode.Parse(ScreenBytes,Screen,new UiProblems());
         }
-        if(GameFiles.Read(Look) is { }LookBytes){ Style=UiLook.Read(LookBytes,Look,static Path=>{
-                if(GameFiles.Read(Path) is { }Found){ return Found; }
+        if(GameFiles.Read(Look) is {}LookBytes){Style=UiLook.Read(LookBytes,Look,static Path=>{
+                if(GameFiles.Read(Path) is {}Found){return Found;}
                 return null;
-            },Problems); }
-        foreach(var Problem in Problems.Items){ Out.WriteLine("UIPREVIEW "+Problem); }
+            },Problems);}
+        foreach(var Problem in Problems.Items){Out.WriteLine("UIPREVIEW "+Problem);}
         if(Document is null||Style is null){
             Out.WriteLine("UIPREVIEW 画面か見た目のファイルを読めない。");
             return null;
         }
         var Result=new UiMenu(Document,Style);
-        Result.Refresh(new SampleValues(Json){ IsDisabled=Of("UI_PREVIEW_STATE")=="disabled" });
+        Result.Refresh(new SampleValues(Json){IsDisabled=Of("UI_PREVIEW_STATE")=="disabled"});
         return Result;
     }
 }

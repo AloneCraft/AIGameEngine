@@ -8,7 +8,7 @@ namespace AIGameEngine.Authoring;
 /// 使わずに <see cref="Dispose"/> すると終わる。始めた後のゲームは、Studio を閉じても動き続ける。
 /// 動かす側は <c>tools/EditorPreview.Host/GameRunner.cs</c>。
 /// </summary>
-public sealed class PreparedGame:IDisposable {
+public sealed class PreparedGame:IDisposable{
     private readonly Process Child;
     private readonly string AssemblyPath;
     private readonly string Written;

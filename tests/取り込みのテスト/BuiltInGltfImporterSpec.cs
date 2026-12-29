@@ -1,21 +1,21 @@
 using System.Text;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Import.Gltf;
-using CSharpGameEngine.Interchange;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking;
+using AIGameEngine.Import.Gltf;
+using AIGameEngine.Interchange;
 
-namespace CSharpGameEngine.ContentCompiler.Tests;
+namespace AIGameEngine.ContentCompiler.Tests;
 
 /// <summary>glTF の <c>extras</c> に書いた動きの合図と床の格子が、取り込みで残ることを確かめる。</summary>
-public sealed class BuiltInGltfImporterSpec:IDisposable {
+public sealed class BuiltInGltfImporterSpec:IDisposable{
     private readonly string Folder=Directory.CreateTempSubdirectory("cge-gltf-").FullName;
     public void Dispose()=>Directory.Delete(this.Folder,true);
 
     /// <summary>取り込み役が使う分だけの受け口。</summary>
-    private sealed class Context:IImportContext {
+    private sealed class Context:IImportContext{
         public readonly List<ImportDiagnostic>Reported=[];
-        public required string Folder { get;init; }
-        public IReadOnlyDictionary<string,string>Options { get; }=new Dictionary<string,string>();
+        public required string Folder{get;init;}
+        public IReadOnlyDictionary<string,string>Options{get;}=new Dictionary<string,string>();
         public void Report(ImportDiagnostic Diagnostic)=>this.Reported.Add(Diagnostic);
         public Stream OpenRead(string ProjectRelativePath)=>File.OpenRead(Path.Combine(this.Folder,ProjectRelativePath));
         public bool TryOpenRead(string ProjectRelativePath,out Stream?Stream)=>throw new NotSupportedException();

@@ -3,7 +3,7 @@ using 人工人間.試験の道具;
 
 namespace 試験;
 
-public class あり得ない物 {
+public class あり得ない物{
     private const int 町=223;
 
     [Fact]public void 数える(){

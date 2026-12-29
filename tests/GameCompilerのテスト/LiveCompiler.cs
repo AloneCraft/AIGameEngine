@@ -7,7 +7,7 @@ using Target=AIGameEngine.Authoring.LiveCompiler;
 namespace AIGameEngine.Compiler.Tests;
 
 /// <summary>小さなプロジェクトで、引数の取り出しから、別のプロセスとのやり取りまでを通す。</summary>
-public sealed class LiveCompiler:IDisposable {
+public sealed class LiveCompiler:IDisposable{
     private const string Game="小さな ゲーム";
     private readonly string Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-live-"+Guid.NewGuid().ToString("N"))).FullName;
     private readonly AIGameEngine.Authoring.GameWorkspace Workspace;
@@ -25,7 +25,7 @@ public sealed class LiveCompiler:IDisposable {
     }
     public void Dispose()=>Directory.Delete(this.Root,true);
     private static string Source(int Value)=>$"public static class Holder{{public static int Value=>{Value};}}";
-    private static Target Create(AIGameEngine.Authoring.GameWorkspace Workspace)=>new(typeof(GameCompileResult).Assembly.Location,Workspace,Game);
+    private static Target Create(AIGameEngine.Authoring.GameWorkspace Workspace)=>new(typeof(global::AIGameEngine.Compiler.KitWriter).Assembly.Location,Workspace,Game);
     private static int Value(LiveCompilation Result){
         Assert.True(Result.Built!=null,Result.Output);
         var Context=new AssemblyLoadContext(null,isCollectible:true);
@@ -35,7 +35,7 @@ public sealed class LiveCompiler:IDisposable {
     /// <summary>動かすときと同じように、違いを当ててから読む。</summary>
     private static int Run(LiveAssembly Made){
         var Game=new AssemblyLoadContext("動かす版").LoadFromStream(new MemoryStream(Made.Assembly),new MemoryStream(Made.Symbols));
-        if(Made.Delta is { } Delta){System.Reflection.Metadata.MetadataUpdater.ApplyUpdate(Game,Delta.Metadata,Delta.Code,Delta.Symbols);}
+        if(Made.Delta is {} Delta){System.Reflection.Metadata.MetadataUpdater.ApplyUpdate(Game,Delta.Metadata,Delta.Code,Delta.Symbols);}
         return (int)Game.GetType("Holder")!.GetProperty("Value",BindingFlags.Public|BindingFlags.Static)!.GetValue(null)!;
     }
     private readonly Dictionary<string,string> None=[];
@@ -268,7 +268,7 @@ public sealed class LiveCompiler:IDisposable {
         //部品の既定値は、ビルドした dll のあるフォルダーを使って読む
         var Built=Directory.CreateDirectory(Path.Combine(this.Folder,"bin","Debug","net10.0-windows10.0.19041","win-x64")).FullName;
         File.WriteAllText(Path.Combine(Built,Game+".dll"),"");
-        static string Part(string Initial)=>"public class Part{public int Speed="+Initial+";}\n"+"namespace CSharpGameEngine.Generated{static class CgeGeneratedSceneSchema{public const string Json=\"\"\"\n"
+        static string Part(string Initial)=>"public class Part{public int Speed="+Initial+";}\n"+"namespace AIGameEngine.Generated{static class CgeGeneratedSceneSchema{public const string Json=\"\"\"\n"
             +"{\"definitions\":{\"component\":{\"properties\":{\"type\":{\"enum\":[\"Part\"]}}},\"type:Part\":{\"properties\":{\"Speed\":{\"type\":\"integer\"}}}}}\n\"\"\";}}";
         var (Code,Schema)=(Path.Combine(this.Folder,"部品.cs"),Path.Combine(this.Folder,".cge","scene.schema.json"));
         using var Compiler=Create(this.Workspace);

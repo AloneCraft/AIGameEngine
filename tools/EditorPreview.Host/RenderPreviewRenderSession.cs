@@ -1,21 +1,22 @@
-using CSharpGameEngine.Rendering.View;
-using CSharpGameEngine.Rendering.Server;
+using AIGameEngine.Rendering.View;
+using AIGameEngine.Rendering.Server;
 using System.Numerics;
 using System.Security.Cryptography;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Graphics.D3D12;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+using AIGameEngine.Graphics.D3D12;
+using AIGameEngine.Rendering;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// 分離されたホストで使う具体的なプレビューセッション。共有 Render Server を 1 つだけ所有し、検証済みの wire DTO のみをプロバイダー境界への入力に変換する。
 /// </summary>
-public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
+public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
     private readonly nint SurfaceHandle;
     private readonly GraphicsDeviceOptions DeviceOptions;
     private readonly string ShaderArtifactPath;
     private RenderServer?Server;
+    private RenderPreviewScene CurrentScene;
     private Dictionary<string,int>ObjectIndices;
     /// <summary>ホストが読み込んだスケルタルアセット（ADR-0090）。なければ null。</summary>
     private RenderPreviewSkeletalAsset?Skeletal;
@@ -34,12 +35,13 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
 
     private RenderPreviewRenderSession(
         nint SurfaceHandle,int Width,int Height,GraphicsDeviceOptions DeviceOptions,
-        string ShaderArtifactPath,RenderServer Server,Dictionary<string,int>ObjectIndices,RenderPreviewSkeletalAsset?Skeletal,RenderPreviewStaticAsset?StaticAsset){
+        string ShaderArtifactPath,RenderPreviewScene Scene,RenderServer Server,Dictionary<string,int>ObjectIndices,RenderPreviewSkeletalAsset?Skeletal,RenderPreviewStaticAsset?StaticAsset){
         this.SurfaceHandle=SurfaceHandle;
         this.Width=Width;
         this.Height=Height;
         this.DeviceOptions=DeviceOptions;
         this.ShaderArtifactPath=ShaderArtifactPath;
+        this.CurrentScene=Scene;
         this.Server=Server;
         this.ObjectIndices=ObjectIndices;
         this.Skeletal=Skeletal;
@@ -64,7 +66,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         RenderPreviewHostRequest Request,GraphicsDeviceOptions?DeviceOptions=null){
         ArgumentNullException.ThrowIfNull(Request);
         string?Error=RenderPreviewHostProtocol.Validate(Request);
-        if(Error is not null){ throw new ArgumentException(Error,nameof(Request)); }
+        if(Error is not null){throw new ArgumentException(Error,nameof(Request));}
         if(Request.Command!=RenderPreviewHostCommand.Open){
             throw new ArgumentException("A render preview session can only be opened by an Open request.",nameof(Request));
         }
@@ -75,7 +77,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             Request.ShaderArtifactPath,Request.Scene!,out RenderPreviewSkeletalAsset?Skeletal,out RenderPreviewStaticAsset?StaticAsset);
         return new RenderPreviewRenderSession(
             (nint)Request.SurfaceHandle,Request.Width,Request.Height,OwnedOptions,
-            Path.GetFullPath(Request.ShaderArtifactPath),Server,
+            Path.GetFullPath(Request.ShaderArtifactPath),Request.Scene!,Server,
             BuildObjectIndices(Request.Scene!),Skeletal,StaticAsset);
     }
 
@@ -93,31 +95,44 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             Scene=Scene,
         };
         string?Error=RenderPreviewHostProtocol.Validate(ValidationRequest);
-        if(Error is not null){ throw new ArgumentException(Error,nameof(Scene)); }
+        if(Error is not null){throw new ArgumentException(Error,nameof(Scene));}
 
         Dictionary<string,int>ReplacementIndices=BuildObjectIndices(Scene);
         RenderServer Prior=this.Active;
-        this.Server=null;
-        Prior.Dispose();
-        this.LastFrameHash=string.Empty;
-        this.CameraPreviewDiagnosticsValue=[];
+        try{
+            this.InstallScene(Scene,Prior);
+        }catch(Exception Failure)when(this.Server is null){
+            try{
+                this.InstallScene(this.CurrentScene,null);
+            }catch(global::System.Exception Recovery)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Recovery)){
+                throw new AggregateException("プレビューの切り替えと元のシーンの復元に失敗しました。",Failure,Recovery);
+            }
+            throw;
+        }
+        this.CurrentScene=Scene;
+        this.ObjectIndices=ReplacementIndices;
+    }
+
+    private void InstallScene(RenderPreviewScene Scene,RenderServer?Prior){
         RenderServer Replacement=CreateServer(
             this.SurfaceHandle,this.Width,this.Height,this.DeviceOptions,
-            this.ShaderArtifactPath,Scene,out RenderPreviewSkeletalAsset?ReplacementSkeletal,out RenderPreviewStaticAsset?ReplacementStatic,this.Skeletal,this.StaticAsset);
-        try {
-            // StageRenderer の構築でスワップチェーンがクリアされる場合がある。置き換え後のフレーム全体を Present し、
-            // セッションに公開してから、HWND が後の WPF 描画 tick を待つ状態にならないようにする。
-            // 初期化時のクリア画面を表示している間に待ち状態が発生するのを防ぐ。
-            if(this.LastLighting is{ }Lighting){ RenderPreviewLightingApplier.Apply(Replacement,Lighting,ApplyEnvironment:true); }
+            this.ShaderArtifactPath,Scene,out var Skeletal,out var StaticAsset,this.Skeletal,this.StaticAsset,()=>{
+                // 同じ HWND に二つのスワップチェーンは作れない。素材の準備が済むまで旧描画を維持する。
+                this.Server=null;
+                Prior?.Dispose();
+            });
+        try{
+            if(this.LastLighting is{}Lighting){RenderPreviewLightingApplier.Apply(Replacement,Lighting,ApplyEnvironment:true);}
             Replacement.RenderFrame(CaptureForVerification:false);
-            this.Server=Replacement;
-        } catch {
+        }catch{
             Replacement.Dispose();
             throw;
         }
-        this.ObjectIndices=ReplacementIndices;
-        this.Skeletal=ReplacementSkeletal;
-        this.StaticAsset=ReplacementStatic;
+        this.Server=Replacement;
+        this.Skeletal=Skeletal;
+        this.StaticAsset=StaticAsset;
+        this.LastFrameHash=string.Empty;
+        this.CameraPreviewDiagnosticsValue=[];
         this.AppliedEnvironmentRevision=this.LastLighting?.EnvironmentRevision??int.MinValue;
     }
 
@@ -131,19 +146,19 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             Frame=Frame,
         };
         string?Error=RenderPreviewHostProtocol.Validate(ValidationRequest);
-        if(Error is not null){ throw new ArgumentException(Error,nameof(Frame)); }
+        if(Error is not null){throw new ArgumentException(Error,nameof(Frame));}
         if(Frame.Objects.Length!=this.ObjectIndices.Count){
             throw new InvalidOperationException(
                 $"Frame contains {Frame.Objects.Length} objects; session roster contains {this.ObjectIndices.Count}.");
         }
         RenderServer Active=this.Active;
         SetView(Active,Frame.Camera!);
-        if(Frame.Lighting is{ }Lighting){
+        if(Frame.Lighting is{}Lighting){
             RenderPreviewLightingApplier.Apply(Active,Lighting,Lighting.EnvironmentRevision!=this.AppliedEnvironmentRevision);
             this.AppliedEnvironmentRevision=Lighting.EnvironmentRevision;
             this.LastLighting=Lighting;
         }
-        Active.SetPresentationMode(Frame.PresentationMode switch {
+        Active.SetPresentationMode(Frame.PresentationMode switch{
             RenderPreviewPresentationMode.Lit=>RenderPresentationMode.Lit,
             RenderPreviewPresentationMode.BaseColor=>RenderPresentationMode.BaseColor,
             RenderPreviewPresentationMode.Normal=>RenderPresentationMode.Normal,
@@ -160,7 +175,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         ConvertOverlay(Frame.OverlayTriangles,ref this.OverlayTriangleBuffer);
         ConvertOverlay(Frame.OverlayLines,ref this.OverlayLineBuffer);
         int LineCount=Frame.OverlayLines.Length;
-        if(this.Skeletal is{ }Asset){
+        if(this.Skeletal is{}Asset){
             this.BoneLines.Clear();
             Asset.Apply(Active,Frame,this.BoneLines);
             int Room=Math.Max(0,StageRenderer.MaxOverlayVertices-LineCount)&~1;
@@ -198,7 +213,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         for(int Index=0;Index<Diagnostics.Length;Index++){
             RenderCameraPreviewDiagnostics Source=Diagnostics[Index];
             this.CameraPreviewDiagnosticsValue[Index]=
-                new RenderPreviewCameraDiagnostics {
+                new RenderPreviewCameraDiagnostics{
                     SceneObjectCount=Source.SceneObjectCount,
                     FrustumCandidateCount=Source.FrustumCandidateCount,
                     DrawCallCount=Source.DrawCallCount,
@@ -217,7 +232,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
 
     public void Render(bool CaptureForVerification){
         this.Active.RenderFrame(CaptureForVerification);
-        if(CaptureForVerification&&this.Active.LastCapturedFrame is { }Frame){
+        if(CaptureForVerification&&this.Active.LastCapturedFrame is {}Frame){
             this.LastFrameHash=Convert.ToHexString(SHA256.HashData(Frame.Pixels));
         }
     }
@@ -231,7 +246,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
 
     private static RenderServer CreateServer(
         nint SurfaceHandle,int Width,int Height,GraphicsDeviceOptions DeviceOptions,
-        string ShaderArtifactPath,RenderPreviewScene Scene,out RenderPreviewSkeletalAsset?Skeletal,out RenderPreviewStaticAsset?StaticAsset,RenderPreviewSkeletalAsset?Reusable=null,RenderPreviewStaticAsset?ReusableStatic=null){
+        string ShaderArtifactPath,RenderPreviewScene Scene,out RenderPreviewSkeletalAsset?Skeletal,out RenderPreviewStaticAsset?StaticAsset,RenderPreviewSkeletalAsset?Reusable=null,RenderPreviewStaticAsset?ReusableStatic=null,Action?BeforeCreate=null){
         Skeletal=null;
         StaticAsset=null;
         bool EmptyScene=Scene.Objects.Length==0&&Scene.Asset is null&&string.IsNullOrEmpty(Scene.StaticAssetPath);
@@ -239,14 +254,14 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             ?[CreateEmptySentinelMesh()]
             :new StageMeshCreateInfo[Scene.Meshes.Length];
         StageMaterialCreateInfo[]Materials=EmptyScene
-            ?[new StageMaterialCreateInfo {
+            ?[new StageMaterialCreateInfo{
                 BaseColorFactor=Vector4.Zero,
                 RoughnessFactor=1f,
                 MetallicFactor=0f,
             }]
             :new StageMaterialCreateInfo[Scene.Materials.Length];
         StageObjectCreateInfo[]Objects=EmptyScene
-            ?[new StageObjectCreateInfo { MeshIndex=0,MaterialIndex=0 }]
+            ?[new StageObjectCreateInfo{MeshIndex=0,MaterialIndex=0}]
             :new StageObjectCreateInfo[Scene.Objects.Length];
         if(!EmptyScene){
             for(int Index=0;Index<Meshes.Length;Index++){
@@ -255,12 +270,12 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             for(int Index=0;Index<Materials.Length;Index++){
                 RenderPreviewMaterial Source=Scene.Materials[Index];
                 float[]Color=Source.BaseColor;
-                Materials[Index]=new StageMaterialCreateInfo {
+                Materials[Index]=new StageMaterialCreateInfo{
                     BaseColorFactor=new Vector4(
                         Color[0],Color[1],Color[2],Color[3]),
                     RoughnessFactor=Source.Roughness,
                     MetallicFactor=Source.Metallic,
-                    WorldGrid=Source.WorldGrid is{ }Grid
+                    WorldGrid=Source.WorldGrid is{}Grid
                         ?new StageWorldGrid(Grid.GridSizeMeters,Grid.SubGridDivisions,Grid.WireHalfWidth,
                             new Vector3(Grid.GridColor[0],Grid.GridColor[1],Grid.GridColor[2]),
                             new Vector3(Grid.SubGridColor[0],Grid.SubGridColor[1],Grid.SubGridColor[2]),Grid.AnchorToObject)
@@ -269,14 +284,14 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             }
             for(int Index=0;Index<Objects.Length;Index++){
                 RenderPreviewObject Source=Scene.Objects[Index];
-                Objects[Index]=new StageObjectCreateInfo {
+                Objects[Index]=new StageObjectCreateInfo{
                     MeshIndex=Source.MeshIndex,
                     MaterialIndex=Source.MaterialIndex,
                 };
             }
         }
 
-        if(Scene.Asset is{ }Asset){
+        if(Scene.Asset is{}Asset){
             // 明示分の後ろへ、ホストが読み込んだスケルタルアセットのメッシュ・マテリアル・オブジェクトを足す（ADR-0090）。
             List<StageMeshCreateInfo>MeshList=[.. Meshes];
             List<StageMaterialCreateInfo>MaterialList=[.. Materials];
@@ -285,7 +300,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
                 :RenderPreviewSkeletalAsset.Load(Asset,MeshList,MaterialList);
             List<StageObjectCreateInfo>ObjectList=[.. Objects];
             foreach(var Placement in Skeletal.ObjectPlacements){
-                ObjectList.Add(new StageObjectCreateInfo { MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex });
+                ObjectList.Add(new StageObjectCreateInfo{MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex});
             }
             Meshes=[.. MeshList];
             Materials=[.. MaterialList];
@@ -299,18 +314,19 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
                 :RenderPreviewStaticAsset.Load(Scene.StaticModel,MeshList,MaterialList);
             List<StageObjectCreateInfo>ObjectList=[.. Objects];
             foreach(var Placement in StaticAsset.ObjectPlacements){
-                ObjectList.Add(new StageObjectCreateInfo { MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex });
+                ObjectList.Add(new StageObjectCreateInfo{MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex});
             }
             Meshes=[.. MeshList];Materials=[.. MaterialList];Objects=[.. ObjectList];
         }
 
+        BeforeCreate?.Invoke();
         RenderServer Server=D3D12RenderServer.Create(
             SurfaceHandle,Width,Height,DeviceOptions,ShaderArtifactPath,
             Meshes,Materials,Objects);
-        try {
+        try{
             SetView(Server,Scene.Camera!);
             Server.SetAmbientLight(new Vector3(0.4f));
-            Server.SetDirectionalLight(new CSharpGameEngine.Rendering.DirectionalLightSubmission(Vector3.Normalize(new Vector3(-0.4f,-0.8f,-0.5f)),new CSharpGameEngine.Lighting.LinearLightColor(1f,1f,1f),new CSharpGameEngine.Lighting.Illuminance(2.5f),new CSharpGameEngine.Lighting.LightShadowSettings(0,new CSharpGameEngine.Lighting.ShadowBias(0.0015f))));
+            Server.SetDirectionalLight(new AIGameEngine.Rendering.DirectionalLightSubmission(Vector3.Normalize(new Vector3(-0.4f,-0.8f,-0.5f)),new AIGameEngine.Lighting.LinearLightColor(1f,1f,1f),new AIGameEngine.Lighting.Illuminance(2.5f),new AIGameEngine.Lighting.LightShadowSettings(0,new AIGameEngine.Lighting.ShadowBias(0.0015f))));
             for(int Index=0;Index<Scene.Objects.Length;Index++){
                 Server.SetObjectTransform(Index,ToMatrix(Scene.Objects[Index].World));
             }
@@ -324,10 +340,10 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             }
             if(StaticAsset is not null){
                 var Index=Scene.Objects.Length;
-                foreach(var Placement in StaticAsset.ObjectPlacements){ Server.SetObjectTransform(Index++,Placement.LocalTransform); }
+                foreach(var Placement in StaticAsset.ObjectPlacements){Server.SetObjectTransform(Index++,Placement.LocalTransform);}
             }
             return Server;
-        } catch {
+        }catch{
             Server.Dispose();
             throw;
         }
@@ -340,7 +356,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
         if(RadialDepthProjection.IsPerspective(ViewProjection)){
             Server.SetViewProjection(ViewProjection,Position,
                 new RadialViewParameters(Camera.FovYRadians,Camera.NearZ,Camera.FarZ,Camera.RadialTransitionMeters));
-        } else {
+        }else{
             Server.SetViewProjection(ViewProjection,Position);
         }
     }
@@ -389,7 +405,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession {
             Vector3 Tangent=Vector3.Normalize(Vector3.Cross(Axis,Normal));
             Tangents[Index]=new Vector4(Tangent,1f);
         }
-        return new StageMeshCreateInfo {
+        return new StageMeshCreateInfo{
             Positions=Positions,
             Normals=Normals,
             Tangents=Tangents,

@@ -1,13 +1,13 @@
 using AIGameEngine.Authoring;
 
-public sealed class EffectBlocksTest {
+public sealed class EffectBlocksTest{
     private static string Repository(params string[]Parts){
         var Folder=AppContext.BaseDirectory;
-        while(!File.Exists(Path.Combine(Folder,"AIGameEngine.slnx"))){ Folder=Path.GetDirectoryName(Folder)!; }
+        while(!File.Exists(Path.Combine(Folder,"AIGameEngine.slnx"))){Folder=Path.GetDirectoryName(Folder)!;}
         return File.ReadAllText(Path.Combine([Folder,..Parts]));
     }
     private static readonly string Source="""
-        using CSharpGameEngine.Effects;
+        using AIGameEngine.Effects;
         /// <summary>火花。</summary>
         [Effect(Capacity=4096)]
         public struct Sparks() {
@@ -65,7 +65,7 @@ public sealed class EffectBlocksTest {
         }
         {
             //試験で使う本物の効果も、全部の文を読める
-            foreach(var Name in new[]{ "Fountain.cs","Puff.cs","Flare.cs" }){
+            foreach(var Name in new[]{"Fountain.cs","Puff.cs","Flare.cs"}){
                 var Effect=EffectDocument.Read(Repository("tests","粒のテスト","見本",Name))[0];
                 static IEnumerable<EffectBlock>All(IEnumerable<EffectBlock>Items)=>Items.SelectMany(static Item=>All(Item.Children.SelectMany(static Branch=>Branch.Blocks)).Prepend(Item));
                 Assert.DoesNotContain(All(Effect.Columns.SelectMany(static Item=>Item.Blocks)),static Item=>Item.IsCode);
@@ -85,7 +85,7 @@ public sealed class EffectBlocksTest {
         return [..Enumerable.Range(0,A.Length).Where(Index=>A[Index]!=B[Index])];
     }
     [Fact]public void Replace(){
-        foreach(var End in new[]{ "\n","\r\n" }){
+        foreach(var End in new[]{"\n","\r\n"}){
             var Text=Source.ReplaceLineEndings(End);
             var Effect=EffectDocument.Read(Text)[0];
             {
@@ -102,7 +102,7 @@ public sealed class EffectBlocksTest {
             }
             {
                 //式として読めない文字は、書き込まない
-                foreach(var Wrong in new[]{ "","1f)","a b","1f;","(" }){ Assert.Throws<FormatException>(()=>Effect.Replace(Effect.Columns[1].Blocks[0].Inputs[0].Span,Wrong)); }
+                foreach(var Wrong in new[]{"","1f)","a b","1f;","("}){Assert.Throws<FormatException>(()=>Effect.Replace(Effect.Columns[1].Blocks[0].Inputs[0].Span,Wrong));}
             }
         }
     }

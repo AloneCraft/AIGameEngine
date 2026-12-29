@@ -1,17 +1,8 @@
 <Solution>
   <Folder Name="/Shared Items/">
-    <File Path="src/Runtime/Runtime.projitems" />
-    <File Path="plugins/Liquid/Runtime/Liquid.Runtime.projitems" />
-    <File Path="plugins/Recipes/Runtime/Recipes.Runtime.projitems" />
-    <File Path="plugins/Smoke/Runtime/Smoke.Runtime.projitems" />
-    <File Path="plugins/Vehicles/Runtime/Vehicles.Runtime.projitems" />
-    <File Path="plugins/Navigation/Runtime/Navigation.Runtime.projitems" />
-    <File Path="plugins/Destruction/Runtime/Destruction.Runtime.projitems" />
   </Folder>
   <Project Path="Authoring/Authoring.csproj" />
-  <Project Path="Editor/Editor.csproj" />
   <Project Path="Studio.Desktop/Studio.Desktop.csproj" />
-  <Project Path="tests/StudioProbe/StudioProbe.csproj" />
   <Project Path="tests/StudioDesktopProbe/StudioDesktopProbe.csproj" />
   <Project Path="Mcp/Mcp.csproj" />
   <Project Path="tools/EngineHarness/EngineHarness.csproj" />
@@ -19,14 +10,8 @@
   <Project Path="tools/StudioCli/StudioCli.csproj" />
   <Project Path="packaging/Sdk/Sdk.csproj" />
   <Project Path="plugins/Destruction/Cook/Destruction.Cook.csproj" />
-  <Project Path="plugins/Destruction/Runtime/Destruction.Runtime.shproj" />
   <Project Path="plugins/Navigation/Cook/Navigation.Cook.csproj" />
-  <Project Path="plugins/Navigation/Runtime/Navigation.Runtime.shproj" />
-  <Project Path="plugins/Liquid/Runtime/Liquid.Runtime.shproj" />
   <Project Path="plugins/Recipes/Cook/Recipes.Cook.csproj" />
-  <Project Path="plugins/Recipes/Runtime/Recipes.Runtime.shproj" />
-  <Project Path="plugins/Smoke/Runtime/Smoke.Runtime.shproj" />
-  <Project Path="plugins/Vehicles/Runtime/Vehicles.Runtime.shproj" />
   <Project Path="src/CodeAnalysis/CodeAnalysis.csproj" />
   <Project Path="src/Contracts/Contracts.csproj" />
   <Project Path="src/Cooking/Cooking.csproj" />
@@ -36,7 +21,6 @@
   <Project Path="src/Import/Import.csproj" />
   <Project Path="src/Kernels/Kernels.csproj" />
   <Project Path="src/Numerics/Numerics.csproj" />
-  <Project Path="src/Runtime/Runtime.shproj" />
   <Project Path="src/Windows/Windows.csproj">
     <Platform Project="x64" />
   </Project>
@@ -119,5 +103,37 @@
     <Project Path="Games/人工人間/tools/統計庫/統計庫.csproj"><Build Project="false" /></Project>
     <Project Path="Games/人工人間/tools/統計庫/試験/試験.csproj"><Build Project="false" /></Project>
   </Folder>
+  <Folder Name="/Trials/">
+    <Project Path="trials/shared/採点.csproj"><Build Project="false" /></Project>
+  </Folder>
+  <Project Path="src/World/World.csproj" />
+  <Project Path="src/ShaderCompiler/ShaderCompiler.csproj" />
+  <Project Path="tools/Tools.Shared/Tools.Shared.csproj" />
+  <Project Path="tools/Compiler.Core/Compiler.Core.csproj" />
+  <Project Path="src/SceneModel.Json/SceneModel.Json.csproj" />
+  <Project Path="Studio.Core/Studio.Core.csproj" />
+  <Project Path="src/SceneModel.Analysis/SceneModel.Analysis.csproj" />
+  <Project Path="src/Contracts.Shared/Contracts.Shared.csproj" />
+  <Project Path="tests/Probe.Shared/Probe.Shared.csproj" />
+  <Project Path="tests/ShaderTools/ShaderTools.csproj" />
+  <Project Path="plugins/Destruction/Core/Destruction.Core.csproj" />
+  <Project Path="plugins/Destruction/Runtime/Destruction.Runtime.csproj" />
+  <Project Path="plugins/Liquid/Runtime/Liquid.Runtime.csproj" />
+  <Project Path="plugins/Navigation/Core/Navigation.Core.csproj" />
+  <Project Path="plugins/Navigation/Runtime/Navigation.Runtime.csproj" />
+  <Project Path="plugins/Recipes/Runtime/Recipes.Runtime.csproj" />
+  <Project Path="plugins/Smoke/Runtime/Smoke.Runtime.csproj" />
+  <Project Path="plugins/Vehicles/Runtime/Vehicles.Runtime.csproj" />
+  <Project Path="src/Effects/Effects.csproj" />
+  <Project Path="src/Physics/Physics.csproj" />
+  <Project Path="src/Runtime.Android/Runtime.Android.csproj" />
+  <Project Path="src/Runtime.Browser/Runtime.Browser.csproj" />
+  <Project Path="src/Runtime.Core/Runtime.Core.csproj" />
+  <Project Path="src/Runtime.Ui/Runtime.Ui.csproj" />
+  <Project Path="src/Runtime.Windows/Runtime.Windows.csproj" />
+  <Project Path="Games/人工人間/ルール/人工人間.ルール.csproj" />
+  <Project Path="Games/灯守の旅/ルール/灯守の旅.ルール.csproj" />
+  <Project Path="tests/AndroidGl/AndroidGl.csproj" />
+  <Project Path="src/Runtime.Android/Effects/AndroidEffectsProbe.csproj" />
+  <Project Path="tools/UnrealImport/Effects/UnrealParticles.csproj" />
 </Solution>
-

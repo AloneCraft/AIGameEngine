@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 /// <summary>
 /// テクスチャに焼き付ける代わりにワールド空間で描画するプロシージャルグリッド（M0098）。Unreal の試作グリッドマテリアルは、タイル状のワイヤーテクスチャをワールドに整列させて投影する。床全体を

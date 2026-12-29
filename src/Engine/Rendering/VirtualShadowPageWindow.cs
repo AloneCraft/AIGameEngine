@@ -1,9 +1,9 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 /// <summary>画面の注目範囲を覆う仮想ページと、境界に余白のある深度アトラスの対応。</summary>
-public sealed class VirtualShadowPageWindow {
+public sealed class VirtualShadowPageWindow{
     public const int Side=6;
     public const int SlotsPerAxis=8;
     public const int PageTexels=VirtualShadowMapPlanner.PageTexels;
@@ -23,14 +23,14 @@ public sealed class VirtualShadowPageWindow {
 
     /// <summary>光空間の左下からの行順。0 は未割当、正の値は物理枠に 1 を足した値。</summary>
     public ReadOnlySpan<int> PageSlots=>this.Table;
-    public Matrix4x4 Projection { get;private set; }
-    public float Bias { get;private set; }
+    public Matrix4x4 Projection{get;private set;}
+    public float Bias{get;private set;}
     public ReadOnlySpan<int> DetailPageSlots=>this.DetailTable;
-    public Matrix4x4 DetailProjection { get;private set; }
-    public float DetailBias { get;private set; }=-1;
+    public Matrix4x4 DetailProjection{get;private set;}
+    public float DetailBias{get;private set;}=-1;
     public IReadOnlyList<VirtualShadowMapPage> PagesToRender=>this.Planner.PagesToRender;
     /// <summary>今回の描画指示を実行した後も、要求された深度の更新が残る。</summary>
-    public bool HasPendingPages { get;private set; }
+    public bool HasPendingPages{get;private set;}
 
     public void Reset(){
         this.Planner.Reset();
@@ -57,7 +57,7 @@ public sealed class VirtualShadowPageWindow {
         if(this.PaddedObjects.Length<Objects.Length){Array.Resize(ref this.PaddedObjects,Objects.Length);}
         for(var I=0;I<Objects.Length;I++){
             var Object=Objects[I];
-            this.PaddedObjects[I]=Object with { Minimum=Object.Minimum-Padding,Maximum=Object.Maximum+Padding };
+            this.PaddedObjects[I]=Object with{Minimum=Object.Minimum-Padding,Maximum=Object.Maximum+Padding};
         }
 
         var Center=VirtualShadowMapPlanner.PageOf(Level,Focus,Anchor,TowardLight);

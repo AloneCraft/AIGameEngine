@@ -7,7 +7,7 @@ namespace AIGameEngine.Studio;
 /// 開いているゲームの、今の版を用意する。3D 画面と「実行」が同じ版を使う。
 /// 書いている間に裏で作っておき、保存や「実行」のときに待たせないようにする。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     /// <summary>コードかシーンを変えるのが止まってから、裏で作り始めるまでの時間。</summary>
     private static readonly TimeSpan TypingPause=TimeSpan.FromMilliseconds(800);
     /// <summary>「実行」用のプロセスを、使わないまま残しておく時間。</summary>
@@ -29,10 +29,9 @@ public sealed partial class StudioPage {
     private static bool HasRoom{
         get{
             var Now=GC.GetGCMemoryInfo();
-            // 一度も回収していない間は 0 になる。
+            // 初回 GC 前は TotalAvailableMemoryBytes が 0 になるため、強制 GC は走らせず実行可として扱う。
             if(Now.TotalAvailableMemoryBytes==0){
-                GC.Collect(0);
-                Now=GC.GetGCMemoryInfo();
+                return true;
             }
             return Now.TotalAvailableMemoryBytes-Now.MemoryLoadBytes>RoomToPrepare;
         }
@@ -41,12 +40,12 @@ public sealed partial class StudioPage {
     private void InitializeLive(){
         if(!OperatingSystem.IsWindows()){return;}
         this.Code.TextChanged+=(_,_)=>{
-            if(this.HasChanges&&this.Current is { } Doc&&IsBuilt(Doc)){this.PrepareEdit();}
+            if(this.HasChanges&&this.Current is {} Doc&&IsBuilt(Doc)){this.PrepareEdit();}
         };
     }
     private static string GameCompiler=>Path.Combine(AppContext.BaseDirectory,"game-compiler","AIGameEngine.GameCompiler.dll");
     private LiveGame LiveFor(string Name){
-        if(this.Live is { } Active&&Active.Name==Name&&Active.Workspace==this.Workspace){return Active.Live;}
+        if(this.Live is {} Active&&Active.Name==Name&&Active.Workspace==this.Workspace){return Active.Live;}
         this.CloseLive();
         var Made=new LiveGame(GameCompiler,this.Workspace,Name);
         this.Live=(Made,this.Workspace,Name);
@@ -112,11 +111,11 @@ public sealed partial class StudioPage {
         var Edit=++this.CodeEdits;
         await this.Quietly(async()=>{
             await Task.Delay(TypingPause,this.Lifetime.Token);
-            if(Edit!=this.CodeEdits||this.Game is not { } Name||!HasRoom){return;}
+            if(Edit!=this.CodeEdits||this.Game is not {} Name||!HasRoom){return;}
             var Edited=new Dictionary<string,string>();
-            if(this.HasChanges&&this.Current is { } Doc&&IsBuilt(Doc)){Edited[Doc.Path]=this.Code.Text;}
+            if(this.HasChanges&&this.Current is {} Doc&&IsBuilt(Doc)){Edited[Doc.Path]=this.Code.Text;}
             // 次に動かす版を先に作る。3D 画面もデスクトップ用の版を使うので、ブラウザーで動かすときも両方を作る。
-            if(this.SelectedTarget==("Browser",false)&&this.BrowserLive is { } Browser){await Browser.Prepare(Edited,this.Lifetime.Token);}
+            if(this.SelectedTarget==("Browser",false)&&this.BrowserLive is {} Browser){await Browser.Prepare(Edited,this.Lifetime.Token);}
             if(Edit==this.CodeEdits){await this.LiveFor(Name).Prepare(Edited,this.Lifetime.Token);}
         });
     }

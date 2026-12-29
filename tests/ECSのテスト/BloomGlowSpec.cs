@@ -1,5 +1,5 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 namespace ECSのテスト;
 public sealed class BloomGlowSpec{
     [Fact,Trait("Category","Unit")]public void IsValid(){

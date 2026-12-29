@@ -2,7 +2,7 @@ using 人工人間;
 
 namespace 試験;
 
-public class 決め方 {
+public class 決め方{
     [Fact]public void 選ぶ(){
         {
             // 同じくじなら、同じ候補を選ぶ
@@ -63,7 +63,7 @@ public class 決め方 {
                 乱数 くじ=new(5,99,(ulong)番);
                 数[人工人間.決め方.選ぶ(見込み,できる,ref くじ,out _)]++;
             }
-            for(var 番=0;番<3;番++){ Assert.Equal(数[番]/(double)回数,人工人間.決め方.割合(見込み,できる,番)/1e9,0.005); }
+            for(var 番=0;番<3;番++){Assert.Equal(数[番]/(double)回数,人工人間.決め方.割合(見込み,できる,番)/1e9,0.005);}
         }
         {
             // できない候補は 0 で、残りの候補の割合の和は 1 になる

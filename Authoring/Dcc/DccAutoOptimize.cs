@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace AIGameEngine.Authoring.Dcc;
 
-public readonly record struct DccFixedMillimeters3(long X,long Y,long Z) {
+public readonly record struct DccFixedMillimeters3(long X,long Y,long Z){
     public static DccFixedMillimeters3 FromMeters(Vector3 Meters)=>new((long)Math.Round(Meters.X*1000.0),(long)Math.Round(Meters.Y*1000.0),(long)Math.Round(Meters.Z*1000.0));
 }
 
@@ -10,7 +10,7 @@ public sealed record DccVirtualCluster(int ClusterIndex,int FirstTriangle,int Tr
 
 public sealed record DccVirtualGeometryOutput(IReadOnlyList<DccVirtualCluster> Clusters,int[] ProxyIndices);
 
-public sealed record DccDistanceFieldOutput(Vector3 BoundsMin,Vector3 BoundsMax,int Resolution,float[] Distances) {
+public sealed record DccDistanceFieldOutput(Vector3 BoundsMin,Vector3 BoundsMax,int Resolution,float[] Distances){
     public float Sample(Vector3 Point){
         var Grid=this.Resolution+1;
         var Size=this.BoundsMax-this.BoundsMin;
@@ -34,7 +34,7 @@ public sealed record DccDistanceFieldOutput(Vector3 BoundsMin,Vector3 BoundsMax,
     }
 }
 
-public sealed record DccFixedBoxCollider(DccFixedMillimeters3 Min,DccFixedMillimeters3 Max) {
+public sealed record DccFixedBoxCollider(DccFixedMillimeters3 Min,DccFixedMillimeters3 Max){
     public bool Contains(DccFixedMillimeters3 Point)=>Point.X>=this.Min.X&&Point.X<=this.Max.X&&Point.Y>=this.Min.Y&&Point.Y<=this.Max.Y&&Point.Z>=this.Min.Z&&Point.Z<=this.Max.Z;
 }
 
@@ -49,7 +49,7 @@ public sealed record DccAutoOptimizeOutput(
     IReadOnlyList<DccFixedBoxCollider> Colliders,
     IReadOnlyList<DccFixedHingeJoint> Joints);
 
-public static class DccAutoOptimizePipeline {
+public static class DccAutoOptimizePipeline{
     private const int MaxTrianglesPerCluster=128;
 
     public static DccAutoOptimizeOutput Run(DccSdfNode Sdf,Vector3 BoundsMin,Vector3 BoundsMax,int MeshResolution=16,int FieldResolution=12,IReadOnlyList<DccJointAxisHint>? JointHints=null){

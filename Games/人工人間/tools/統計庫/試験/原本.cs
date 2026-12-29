@@ -2,7 +2,7 @@ using System.IO.Compression;
 
 namespace 統計庫;
 
-public class 原本の試験 {
+public class 原本の試験{
     private static string 箱(string 根,params string[]名){
         var 所=Path.Combine(根,"箱");
         using var 先=ZipFile.Open(所,ZipArchiveMode.Create);

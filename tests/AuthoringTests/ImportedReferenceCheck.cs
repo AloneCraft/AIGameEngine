@@ -7,9 +7,9 @@ namespace AIGameEngine.Authoring.Tests;
 public sealed class ImportedReferenceCheck{
     private const string SourceId="0123456789abcdef01234567";
     private const string Prefix="Assets/Imported/"+SourceId+"/";
-    private const string StaticType="CSharpGameEngine.Runtime.Windows.StaticMesh";
-    private const string SkeletalType="CSharpGameEngine.Runtime.Animation.SkeletalMesh";
-    private const string LocomotionType="CSharpGameEngine.Runtime.Animation.Locomotion";
+    private const string StaticType="AIGameEngine.Runtime.Windows.StaticMesh";
+    private const string SkeletalType="AIGameEngine.Runtime.Animation.SkeletalMesh";
+    private const string LocomotionType="AIGameEngine.Runtime.Animation.Locomotion";
 
     [Fact,Trait("Category","Unit")]public void Find(){
         {

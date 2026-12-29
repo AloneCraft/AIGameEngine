@@ -18,7 +18,7 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "src/Runtime/Windows/GpuComputes.cs",
+    "src/Runtime.Core/Windows/GpuComputes.cs",
     "src/Contracts/ShaderArtifacts/ComputeProgramDocument.cs",
     "src/Windows/Graphics"
   ],

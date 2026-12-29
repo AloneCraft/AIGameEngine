@@ -8,11 +8,11 @@
     "name": "FX_Cursor_Success",
     "components": [
       {
-        "type": "CSharpGameEngine.Entities.Transform",
+        "type": "AIGameEngine.Entities.Transform",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Runtime.Windows.ParticleBurst",
+        "type": "AIGameEngine.Runtime.Windows.ParticleBurst",
         "members": {
           "AssetPath": "Assets/Cursor/SM_CursorMesh.glb",
           "Count": 1,
@@ -22,7 +22,7 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Windows.Lifetime",
+        "type": "AIGameEngine.Runtime.Windows.Lifetime",
         "members": {
           "Seconds": 0.7
         }

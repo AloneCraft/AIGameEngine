@@ -8,7 +8,7 @@ namespace AIGameEngine.Authoring;
 /// C# の文字から、グラフを読む。型は調べず、書き方だけを見るので、書きかけのコードでも読める。
 /// 型の間違いは、コンパイラーの知らせを <see cref="BehaviorGraphEditing.ShowDiagnostics"/> で重ねる。
 /// </summary>
-internal sealed class BehaviorGraphSyntax {
+internal sealed class BehaviorGraphSyntax{
     internal readonly string Text;
     internal readonly CompilationUnitSyntax Root;
     internal readonly IReadOnlyList<BehaviorGraphPart> Graphs;
@@ -45,7 +45,7 @@ internal sealed class BehaviorGraphSyntax {
 }
 
 /// <summary>グラフ 1 つの宣言。</summary>
-internal sealed class BehaviorGraphPart {
+internal sealed class BehaviorGraphPart{
     internal readonly StructDeclarationSyntax[] Types;
     internal readonly string FullName;
     internal readonly List<BehaviorNodePart> Nodes=[];
@@ -54,7 +54,7 @@ internal sealed class BehaviorGraphPart {
         (this.Types,this.FullName)=(Types,FullName);
         foreach(var Property in Types.SelectMany(static Type=>Type.Members).OfType<PropertyDeclarationSyntax>()){
             if(BehaviorGraphSyntax.LastName(Property.Type)=="BehaviorNode"){this.Nodes.Add(new(Property));}
-            else if(PartOf(Property) is { } Part){this.Parts.Add(Part);}
+            else if(PartOf(Property) is {} Part){this.Parts.Add(Part);}
         }
     }
     internal string Name=>this.Types[0].Identifier.ValueText;
@@ -73,7 +73,7 @@ internal sealed class BehaviorGraphPart {
         if(Property.Type is not RefTypeSyntax Type){return null;}
         var Value=Property.ExpressionBody?.Expression;
         if(Value is RefExpressionSyntax Reference){Value=Reference.Expression;}
-        return Value is InvocationExpressionSyntax Call&&BehaviorGraphSyntax.LastName(Call.Expression) is { } Word and ("Read" or "Write")
+        return Value is InvocationExpressionSyntax Call&&BehaviorGraphSyntax.LastName(Call.Expression) is {} Word and ("Read" or "Write")
             ?new(Property.Identifier.ValueText,Type.Type.ToString(),Word=="Write"):null;
     }
 
@@ -123,7 +123,7 @@ internal sealed class BehaviorGraphPart {
 }
 
 /// <summary>ノード 1 つの宣言。</summary>
-internal sealed class BehaviorNodePart {
+internal sealed class BehaviorNodePart{
     internal readonly PropertyDeclarationSyntax Property;
     /// <summary><c>Sequence(…)</c> の部分。読めなければ null。</summary>
     internal readonly InvocationExpressionSyntax? Call;
@@ -144,7 +144,7 @@ internal sealed class BehaviorNodePart {
             Inner=Access.Expression;
             this.TwoConditions=Inner is InvocationExpressionSyntax{Expression:MemberAccessExpressionSyntax{Name.Identifier.ValueText:"When"}};
         }
-        if(this.TwoConditions||Inner is not InvocationExpressionSyntax Found||BehaviorNodeShape.Of(BehaviorGraphSyntax.LastName(Found.Expression)??"") is not { } Kind){return;}
+        if(this.TwoConditions||Inner is not InvocationExpressionSyntax Found||BehaviorNodeShape.Of(BehaviorGraphSyntax.LastName(Found.Expression)??"") is not {} Kind){return;}
         (this.Call,this.Shape)=(Found,Kind);
         this.ChildArguments=this.ReadChildren();
     }
@@ -157,7 +157,7 @@ internal sealed class BehaviorNodePart {
     private SeparatedSyntaxList<ArgumentSyntax> Arguments=>this.Call!.ArgumentList.Arguments;
     /// <summary>引数の並び。C# の宣言の順。</summary>
     internal IReadOnlyList<string> ParameterNames=>this.Shape!.Word switch{
-        "Parallel" when !this.HasCounts=>["Children"],
+        "Parallel" when!this.HasCounts=>["Children"],
         _=>OrderOf(this.Shape),
     };
     private static IReadOnlyList<string> OrderOf(BehaviorNodeShape Shape)=>Shape.Children switch{
@@ -166,11 +166,11 @@ internal sealed class BehaviorNodePart {
         _=>Shape.Word is "Do"?[BehaviorNodeShape.StartKey]:Shape.Word is "Graph"?[]:[..Shape.Values.Select(static Value=>Value.Key)],
     };
     /// <summary><c>Parallel</c> の、終わる数を書いてあるか。子は名前 1 つだけなので、書き方で見分けられる。</summary>
-    internal bool HasCounts=>this.Shape?.Word=="Parallel"&&this.Arguments.FirstOrDefault() is { } First
+    internal bool HasCounts=>this.Shape?.Word=="Parallel"&&this.Arguments.FirstOrDefault() is {} First
         &&(First.NameColon?.Name.Identifier.ValueText is "Success" or "Failure"||First.Expression is MemberAccessExpressionSyntax or IdentifierNameSyntax{Identifier.ValueText:"All" or "Any"});
     /// <summary>引数が、どの引数への物か。多すぎれば空。</summary>
     internal string ParameterOf(ArgumentSyntax Argument){
-        if(Argument.NameColon is { } Colon){return Colon.Name.Identifier.ValueText;}
+        if(Argument.NameColon is {} Colon){return Colon.Name.Identifier.ValueText;}
         var Names=this.ParameterNames;
         var Index=this.Arguments.IndexOf(Argument);
         return Index<Names.Count?Names[Index]:Names is [..,"Children"]?"Children":"";
@@ -213,7 +213,7 @@ internal sealed class BehaviorNodePart {
             Found.Add(new("When は 1 つだけです。条件は && でつないでください。"));
             return Found;
         }
-        if(this.Shape is not { } Shape||this.Call is null){
+        if(this.Shape is not {} Shape||this.Call is null){
             Found.Add(new("1 つの宣言には、Sequence(…) や Wait(…) のような呼び出しを 1 つだけ書いてください。"));
             return Found;
         }

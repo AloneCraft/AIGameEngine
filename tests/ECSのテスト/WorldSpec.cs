@@ -1,17 +1,17 @@
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 /// <summary>
 /// 閉集合Archetype方式のランタイム(ADR-0033)の基本動作。<c>World.Create</c>/<c>MoveArchetype</c>/
 /// <c>PlaybackStructuralChanges</c>はいずれもGeneratorがComponent構成ごとに生成したオーバーロードで、
 /// 呼び出し側はArchetype名を一切書かない。
 /// </summary>
-public class WorldSpec {
+public class WorldSpec{
     [Fact]
     public void Create_AssignsSequentialEntityIds_AndAppendsToTheMatchingList(){
         World World=new();
 
-        var First=World.Create(new Position { X=1f });
-        var Second=World.Create(new Position { X=2f });
+        var First=World.Create(new Position{X=1f});
+        var Second=World.Create(new Position{X=2f});
 
         Assert.Equal(0,First.Id);
         Assert.Equal(1,Second.Id);
@@ -24,8 +24,8 @@ public class WorldSpec {
     public void Create_ResolvesTheArchetypeFromComponentTypesAlone(){
         World World=new();
 
-        World.Create(new Position { X=1f });
-        World.Create(new Position { X=2f },new Velocity { X=9f });
+        World.Create(new Position{X=1f});
+        World.Create(new Position{X=2f},new Velocity{X=9f});
 
         Assert.Equal(1,World.Archetype0.Count);
         Assert.Equal(1,World.Archetype1.Count);
@@ -37,9 +37,9 @@ public class WorldSpec {
         World World=new();
         State State=new(World);
 
-        var Entity=World.Create(new Position { X=1f });
+        var Entity=World.Create(new Position{X=1f});
 
-        World.MoveArchetype(Entity,new Position { X=5f },new Velocity { X=7f },ref State);
+        World.MoveArchetype(Entity,new Position{X=5f},new Velocity{X=7f},ref State);
 
         // Playback前は移動していない。
         Assert.Equal(1,World.Archetype0.Count);
@@ -59,12 +59,12 @@ public class WorldSpec {
         World World=new();
         State State=new(World);
 
-        var First=World.Create(new Position { X=1f });
-        var Second=World.Create(new Position { X=2f });
-        var Third=World.Create(new Position { X=3f });
+        var First=World.Create(new Position{X=1f});
+        var Second=World.Create(new Position{X=2f});
+        var Third=World.Create(new Position{X=3f});
 
         // 先頭を移動させると、swap-backで末尾のthirdが先頭へ詰められる。
-        World.MoveArchetype(First,new Position { X=1f },new Velocity(),ref State);
+        World.MoveArchetype(First,new Position{X=1f},new Velocity(),ref State);
         World.PlaybackStructuralChanges(ref State);
 
         Assert.Equal(2,World.Archetype0.Count);
@@ -72,7 +72,7 @@ public class WorldSpec {
         Assert.Equal(Second,World.Archetype0.GetEntityRefUnchecked(1));
 
         // 位置表が修復されていれば、詰められたthirdをさらに移動しても正しい行が消える。
-        World.MoveArchetype(Third,new Position { X=3f },new Velocity(),ref State);
+        World.MoveArchetype(Third,new Position{X=3f},new Velocity(),ref State);
         World.PlaybackStructuralChanges(ref State);
 
         Assert.Equal(1,World.Archetype0.Count);
@@ -98,7 +98,7 @@ public class WorldSpec {
     [Fact]
     public void State_CarriesTheWorldAndEnabledFlag(){
         World World=new();
-        State State=new(World){ Enabled=true };
+        State State=new(World){Enabled=true};
 
         Assert.True(State.Enabled);
 
@@ -108,4 +108,3 @@ public class WorldSpec {
         Assert.Equal(0,State.World.Archetype0.Count);
     }
 }
-

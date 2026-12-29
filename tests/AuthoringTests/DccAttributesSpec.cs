@@ -3,7 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccAttributesSpec {
+public sealed class DccAttributesSpec{
     private static DccAttributeSchema CreateStandardSchema(){
         var Schema=new DccAttributeSchema();
         Schema.Register(new DccAttributeDescriptor("Wear",DccAttributeScope.Face,DccAttributeKind.Float,RuntimeVisible:true));

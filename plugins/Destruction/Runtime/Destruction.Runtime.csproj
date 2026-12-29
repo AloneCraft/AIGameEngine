@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AIGameEngine.Destruction</RootNamespace>
+    <CgeNumericProfileProject>true</CgeNumericProfileProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="AIGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Runtime.Physics" />
+    <InternalsVisibleTo Include="DestructionProbe" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\Destruction.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\..\src\Execution\Execution.csproj" />
+    <ProjectReference Include="..\..\..\src\World\World.csproj" />
+    <ProjectReference Include="..\..\..\src\Entities\Entities.csproj" />
+    <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\..\src\Physics\Physics.csproj" />
+    <ProjectReference Include="..\..\..\src\Runtime.Core\Runtime.Core.csproj" />
+  </ItemGroup>
+</Project>

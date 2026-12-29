@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+namespace AIGameEngine.Tests;
 /// <summary>並べた位置、押せる場所、描く物の並び。位置の答えは、見本の値から手で計算した。</summary>
 public class UiMenuLayoutSpec{
     private static readonly Vector2 Wide=new(1920f,1080f);
@@ -58,7 +58,7 @@ public class UiMenuLayoutSpec{
         foreach(var Menu in Menus){
             foreach(var State in Explore(Menu)){
                 var Layout=UiMenuLayout.Create(Menu,State,new(Width,Height),Measure);
-                if(State.Selected.Length>0){ Assert.NotNull(Layout.Row(State.Selected)); }
+                if(State.Selected.Length>0){Assert.NotNull(Layout.Row(State.Selected));}
                 foreach(var Opened in Menu.Opened(State)){
                     var Rows=Menu.ItemsOf(Opened).Select(Part=>Layout.Row(Part.Name)).OfType<UiBox>().ToArray();
                     for(var Index=0;Index<Rows.Length;Index++){
@@ -139,7 +139,7 @@ public class UiMenuLayoutSpec{
             //押したまま動かした時も、行の高さごとに 1 行送る。決定はしない
             var Point=Shown().Row("行3")!.Place+new Vector2(5f,20f);
             var Signals=new List<UiMenuSignal>();
-            void Drag(Vector2 To,bool Held){ State=Control.Step(Menu,State,new(To,Held),1f/60f,Shown(),Signals); }
+            void Drag(Vector2 To,bool Held){State=Control.Step(Menu,State,new(To,Held),1f/60f,Shown(),Signals);}
             Drag(Point,false);
             Drag(Point,true);
             Drag(Point-new Vector2(0f,81f),true);
@@ -228,7 +228,7 @@ public class UiMenuLayoutSpec{
             var Menu=new UiMenu(Samples.Screen(Samples.Text("メニュー.cgeui")),Samples.Look(Json));
             var Plain=Standard();
             foreach(var State in Explore(Plain)){
-                foreach(var Part in Menu.Document.Parts){ Assert.Equal(Lay(Plain,State).Row(Part.Name)?.Place,Lay(Menu,State).Row(Part.Name)?.Place); }
+                foreach(var Part in Menu.Document.Parts){Assert.Equal(Lay(Plain,State).Row(Part.Name)?.Place,Lay(Menu,State).Row(Part.Name)?.Place);}
             }
         }
         {

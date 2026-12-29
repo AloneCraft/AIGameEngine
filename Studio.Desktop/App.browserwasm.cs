@@ -59,7 +59,7 @@ public sealed partial class App:Application{
         ListenToDocument("pointermove",Pointer=>{
             using(Pointer){
                 if(!Page.ViewportOpen){return;}
-                if(PanFrom is { } From){
+                if(PanFrom is {} From){
                     var X=Pointer.GetPropertyAsDouble("clientX");
                     var Y=Pointer.GetPropertyAsDouble("clientY");
                     Page.PanViewport((float)(X-From.X),(float)(Y-From.Y));

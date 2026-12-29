@@ -1,11 +1,11 @@
 using AIGameEngine.UnrealImport;
 using Xunit;
 namespace UnrealImportTests;
-public sealed class Part {
-    private static AIGameEngine.UnrealImport.Part Piece(string Name,string? Parent)=>new(){ Name=Name,Class="SceneComponent",ClassPath="/Script/Engine.SceneComponent",HasPlace=true,Parent=Parent };
+public sealed class Part{
+    private static AIGameEngine.UnrealImport.Part Piece(string Name,string? Parent)=>new(){Name=Name,Class="SceneComponent",ClassPath="/Script/Engine.SceneComponent",HasPlace=true,Parent=Parent};
     private static UnrealObject Actor(string? Root){
-        var Result=new UnrealObject{ Kind="Actor",Name="台" };
-        if(Root is not null){ Result.Properties.Add(new("RootComponent","\""+Root+"\"")); }
+        var Result=new UnrealObject{Kind="Actor",Name="台"};
+        if(Root is not null){Result.Properties.Add(new("RootComponent","\""+Root+"\""));}
         return Result;
     }
     [Fact,Trait("Category","Unit")]public void RootOf(){
@@ -31,8 +31,8 @@ public sealed class Part {
     }
     [Fact,Trait("Category","Unit")]public void Spots(){
         static AIGameEngine.UnrealImport.Part Rows(Place Place,string Matrix){
-            var Result=new AIGameEngine.UnrealImport.Part{ Name="並び",Class="InstancedStaticMeshComponent",ClassPath="/Script/Engine.InstancedStaticMeshComponent",HasPlace=true,Instances=[Place] };
-            var Written=new UnrealObject{ Kind="Object",Name="並び" };
+            var Result=new AIGameEngine.UnrealImport.Part{Name="並び",Class="InstancedStaticMeshComponent",ClassPath="/Script/Engine.InstancedStaticMeshComponent",HasPlace=true,Instances=[Place]};
+            var Written=new UnrealObject{Kind="Object",Name="並び"};
             Written.Properties.Add(new("PerInstanceSMData(0)",Matrix));
             Result.Take(Written);
             return Result;

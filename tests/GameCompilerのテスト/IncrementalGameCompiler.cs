@@ -11,14 +11,14 @@ using Target=AIGameEngine.Compiler.IncrementalGameCompiler;
 
 namespace AIGameEngine.Compiler.Tests;
 
-public sealed class IncrementalGameCompiler {
+public sealed class IncrementalGameCompiler{
     private readonly Dictionary<string,string> Sources=new(){["A.cs"]="public static class A{public static int Value=>1;}",["B.cs"]="public static class B{public static string Text=>A.Value+Scenes.All;}"};
     private readonly Dictionary<string,string> Scenes=new(){["Scenes/One.json"]="one"};
 
     private static Target Create(params ImmutableArray<DiagnosticAnalyzer> Analyzers){
         var References=((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(File=>Path.GetFileName(File) is "System.Private.CoreLib.dll" or "System.Runtime.dll")
-            .Select(MetadataReference (File)=>MetadataReference.CreateFromFile(File)).ToImmutableArray();
+            .Select(MetadataReference(File)=>MetadataReference.CreateFromFile(File)).ToImmutableArray();
         return new(new("Game",CSharpParseOptions.Default,new(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,deterministic:true),
             new EmitOptions(debugInformationFormat:DebugInformationFormat.PortablePdb,pdbFilePath:"Game.pdb"),References,
             [new SceneNames().AsSourceGenerator()],Analyzers,AnalyzerConfigSet.Create(new List<AnalyzerConfig>()),[]));
@@ -177,13 +177,13 @@ public sealed class IncrementalGameCompiler {
         Assert.True(Result.Succeeded,string.Join('\n',Result.Diagnostics));
         var Context=new AssemblyLoadContext("版 "+this.Loaded++);
         var Game=Context.LoadFromStream(new MemoryStream(Result.Assembly),new MemoryStream(Result.Symbols));
-        if(Result.Delta is { } Delta){System.Reflection.Metadata.MetadataUpdater.ApplyUpdate(Game,Delta.Metadata,Delta.Code,Delta.Symbols);}
+        if(Result.Delta is {} Delta){System.Reflection.Metadata.MetadataUpdater.ApplyUpdate(Game,Delta.Metadata,Delta.Code,Delta.Symbols);}
         return (string)Game.GetType("T")!.GetMethod("Run")!.Invoke(null,null)!;
     }
     private static Target Create(string Body){
         var References=((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(File=>Path.GetFileName(File) is "System.Private.CoreLib.dll" or "System.Runtime.dll" or "System.Collections.dll" or "System.Linq.dll")
-            .Select(MetadataReference (File)=>MetadataReference.CreateFromFile(File)).ToImmutableArray();
+            .Select(MetadataReference(File)=>MetadataReference.CreateFromFile(File)).ToImmutableArray();
         var Made=new Target(new("Game",CSharpParseOptions.Default,new(OutputKind.DynamicallyLinkedLibrary,deterministic:true),
             new EmitOptions(debugInformationFormat:DebugInformationFormat.PortablePdb,pdbFilePath:"Game.pdb"),References,[],[],AnalyzerConfigSet.Create(new List<AnalyzerConfig>()),[]));
         Made.SetFiles(["C:/T.cs"],[],_=>Whole(Body));
@@ -227,7 +227,7 @@ public sealed class IncrementalGameCompiler {
         System.Reflection.Metadata.MetadataUpdater.ApplyUpdate(Game,Made.Delta.Metadata,Made.Delta.Code,Made.Delta.Symbols);
         var Error=Assert.Throws<Exception>(()=>Game.GetType("T")!.GetMethod("Run")!.Invoke(null,BindingFlags.DoNotWrapExceptions,null,null,null));
         Assert.DoesNotContain("T.cs:line",Error.ToString());
-        var Shown=new CSharpGameEngine.EditorPreview.Host.DeltaLines(Game.ManifestModule,Made.Delta.Symbols).Describe(Error);
+        var Shown=new AIGameEngine.EditorPreview.Host.DeltaLines(Game.ManifestModule,Made.Delta.Symbols).Describe(Error);
         Assert.Contains("T.Bad — C:/T.cs:line 5",Shown);
     }
     [Fact,Trait("Category","Unit")]public void Compile_Quick_Symbols(){
@@ -291,7 +291,7 @@ public sealed class IncrementalGameCompiler {
     }
 
     /// <summary>シーンの中身をつなげた定数を作る。中身が bad ならエラーにする。</summary>
-    [Generator]private sealed class SceneNames:IIncrementalGenerator {
+    [Generator]private sealed class SceneNames:IIncrementalGenerator{
         public void Initialize(IncrementalGeneratorInitializationContext Context)=>Context.RegisterSourceOutput(
             Context.AdditionalTextsProvider.Where(File=>File.Path.EndsWith(".json")).Select((File,Token)=>(File.Path,Text:File.GetText(Token)!.ToString())).Collect(),
             (Output,Files)=>{
@@ -301,7 +301,7 @@ public sealed class IncrementalGameCompiler {
                 Output.AddSource("Scenes.g.cs",$"public static class Scenes{{public const string All=\"{string.Concat(Files.Select(File=>File.Text))}\";}}");
             });
     }
-    [DiagnosticAnalyzer(LanguageNames.CSharp)]private sealed class NoClassNamedB:DiagnosticAnalyzer {
+    [DiagnosticAnalyzer(LanguageNames.CSharp)]private sealed class NoClassNamedB:DiagnosticAnalyzer{
         private static readonly DiagnosticDescriptor Rule=new("TEST2","名前","名前","Test",DiagnosticSeverity.Warning,true);
         public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics=>[Rule];
         public override void Initialize(AnalysisContext Context){

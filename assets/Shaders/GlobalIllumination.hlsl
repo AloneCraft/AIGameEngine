@@ -6,6 +6,8 @@
 // と capture depth の Texture2DArray。probe ごとに6 slice）、t2 root SRV の sky light SH
 // （StructuredBuffer<float4>）、u0-u1 table（irradiance atlas RWTexture2D<float4>、distance-moment
 // atlas RWTexture2D<float2>）。Irradiance alpha は capture 済みの probe で1、clear 後は0です。
+#include "Common/LogEncoding.hlsli"
+
 cbuffer GiCB : register(b0)
 {
     float4 FaceRight[6];
@@ -109,7 +111,7 @@ CaptureSample ReadCapture(uint face, uint2 texel)
         s.Distance = SkyParams.y;
         return s;
     }
-    s.Radiance = (exp2(CaptureRadiance.Load(int4(texel, slice, 0)).rgb) - 1.0) / 256.0;
+    s.Radiance = DecodeSceneColor(CaptureRadiance.Load(int4(texel, slice, 0)).rgb);
     s.Distance = min(distance, SkyParams.y);
     return s;
 }

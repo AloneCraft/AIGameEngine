@@ -1,6 +1,6 @@
 namespace 統計庫;
 
-public class 時系列の試験 {
+public class 時系列の試験{
     /// <summary>作り物の、市区町村の年齢 3 区分の 1 枚のシート。値は、総数、男、女の順に人数を渡す。</summary>
     internal static List<string[]>三区分(int 年,string 印,params (string コード,string 名,int 男,int 女)[]市){
         static string[]四つ(int 数)=>[$"{数*6}",$"{数}",$"{数*3}",$"{数*2}"];
@@ -9,9 +9,9 @@ public class 時系列の試験 {
             ["国勢調査　時系列データ"],[$"第６表　年齢（3区分），男女別人口（{年}）{印}"],
             ["年次（西暦）","年次（和暦）","","地域","人口"],
             [..空,"総数","","","","男","","","","女","","",""],
-            [..空,..Enumerable.Repeat(new[]{ "総数","15歳未満","15～64歳","65歳以上" },3).SelectMany(static 一つ=>一つ)],
+            [..空,..Enumerable.Repeat(new[]{"総数","15歳未満","15～64歳","65歳以上"},3).SelectMany(static 一つ=>一つ)],
             [..空,..Enumerable.Repeat("（人）",12)],
-            ..市.Select(一つ=>new[]{ $"{年}年","",一つ.コード,一つ.名 }.Concat(四つ(一つ.男+一つ.女)).Concat(四つ(一つ.男)).Concat(四つ(一つ.女)).ToArray()),
+            ..市.Select(一つ=>new[]{$"{年}年","",一つ.コード,一つ.名}.Concat(四つ(一つ.男+一つ.女)).Concat(四つ(一つ.男)).Concat(四つ(一つ.女)).ToArray()),
             [""],
         ];
     }
@@ -21,12 +21,12 @@ public class 時系列の試験 {
         string[]年齢=["総数","0～4歳","80～84歳（80歳以上）","（再掲）15歳未満"];
         return [
             ["第３表"],
-            ["地域","年齢（5歳階級）",..年.SelectMany(static 一つ=>new[]{ $"{一つ.年}年","","","","","","" })],
-            [..二つ,..年.SelectMany(static _=>new[]{ "人口","","","年齢，男女別割合","","","人口性比" })],
-            [..二つ,..年.SelectMany(static _=>new[]{ "総数","男","女","総数","男","女","" })],
+            ["地域","年齢（5歳階級）",..年.SelectMany(static 一つ=>new[]{$"{一つ.年}年","","","","","",""})],
+            [..二つ,..年.SelectMany(static _=>new[]{"人口","","","年齢，男女別割合","","","人口性比"})],
+            [..二つ,..年.SelectMany(static _=>new[]{"総数","男","女","総数","男","女",""})],
             [..二つ,..年.SelectMany(static 一つ=>Enumerable.Repeat(一つ.印,7))],
-            [..二つ,..年.SelectMany(static _=>new[]{ "（人）","（人）","（人）","（％）","（％）","（％）","-" })],
-            ..年齢.Select((齢,番)=>new[]{ "23000_愛知県",齢 }.Concat(年.SelectMany(_=>new[]{ $"{(番+1)*2}",$"{番+1}",$"{番+1}","1","1","1","1" })).ToArray()),
+            [..二つ,..年.SelectMany(static _=>new[]{"（人）","（人）","（人）","（％）","（％）","（％）","-"})],
+            ..年齢.Select((齢,番)=>new[]{"23000_愛知県",齢}.Concat(年.SelectMany(_=>new[]{$"{(番+1)*2}",$"{番+1}",$"{番+1}","1","1","1","1"})).ToArray()),
         ];
     }
 
@@ -63,7 +63,7 @@ public class 時系列の試験 {
     }
 }
 
-public class 長い年の試験 {
+public class 長い年の試験{
     private static readonly 帳簿 帳=new(作り物.帳簿の所);
 
     [Fact]public void 入れる(){

@@ -23,7 +23,7 @@
   {
     "id": "not-advanced",
     "breaks": "毎フレームの処理が振動を進めない",
-    "file": "src/Runtime/Windows/EngineHost.Rumble.cs",
+    "file": "src/Runtime.Core/Windows/EngineHost.Rumble.cs",
     "find": "Host.FlushRumble(Math.Clamp(State.FrameDeltaSeconds,0f,0.25f));",
     "replace": "",
     "caughtBy": [

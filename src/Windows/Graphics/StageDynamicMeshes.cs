@@ -1,18 +1,18 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 頂点を CPU から渡し直せるメッシュ。GPU がまだ読んでいる頂点を書き換えないよう、フレームの数だけ置き場を持ち、順に使う。
 /// 値が変わらなければ、全部の置き場へ写し終えた後は何も写さない。
 /// </summary>
-internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint FrameCount):IDisposable {
-    private sealed class Entry {
+internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint FrameCount):IDisposable{
+    private sealed class Entry{
         public required StageDynamicVertex[]Vertices;
         public ID3D12Resource*Upload;
         public byte*Mapped;
@@ -37,14 +37,14 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
     internal bool IsDynamic(int MeshIndex)=>this.Meshes.ContainsKey(MeshIndex);
     /// <summary>このフレームで読む、頂点の追加の値の場所。渡されていなければ 0。</summary>
     internal ulong ExtrasAddress(int MeshIndex){
-        if(this.Meshes.TryGetValue(MeshIndex,out var Mesh)){ return Mesh.ExtraAddress; }
+        if(this.Meshes.TryGetValue(MeshIndex,out var Mesh)){return Mesh.ExtraAddress;}
         return 0;
     }
     /// <summary>このフレームで動いたメッシュの、前のフレームの頂点の場所。動いていないか、前の場所が分からなければ false。</summary>
     internal bool TryEarlier(int MeshIndex,out D3D12_VERTEX_BUFFER_VIEW View){
         View=default;
-        if(!this.Meshes.TryGetValue(MeshIndex,out var Mesh)||!Mesh.Moving){ return false; }
-        View=new(){ BufferLocation=Mesh.EarlierAddress,StrideInBytes=(uint)sizeof(Vector3),SizeInBytes=(uint)(Mesh.Earlier.Length*sizeof(Vector3)) };
+        if(!this.Meshes.TryGetValue(MeshIndex,out var Mesh)||!Mesh.Moving){return false;}
+        View=new(){BufferLocation=Mesh.EarlierAddress,StrideInBytes=(uint)sizeof(Vector3),SizeInBytes=(uint)(Mesh.Earlier.Length*sizeof(Vector3))};
         return true;
     }
     /// <summary>
@@ -54,11 +54,11 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
     internal (Vector3 Minimum,Vector3 Maximum)Set(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras,ReadOnlySpan<Vector3>Earlier,bool KeepsOrder){
         var Known=this.Meshes.TryGetValue(MeshIndex,out var Mesh);
         if(Mesh is null){
-            Mesh=new(){ Vertices=new StageDynamicVertex[Vertices.Length] };
+            Mesh=new(){Vertices=new StageDynamicVertex[Vertices.Length]};
             Mesh.Upload=this.CreateRing((ulong)Vertices.Length*(ulong)sizeof(StageDynamicVertex),out Mesh.Mapped);
             this.Meshes.Add(MeshIndex,Mesh);
         }
-        if(!Extras.IsEmpty&&Mesh.ExtraUpload!=null&&Mesh.Extras.Length!=Extras.Length){ throw new ArgumentException($"Mesh {MeshIndex} has {Mesh.Extras.Length} extra values, but {Extras.Length} were given.",nameof(Extras)); }
+        if(!Extras.IsEmpty&&Mesh.ExtraUpload!=null&&Mesh.Extras.Length!=Extras.Length){throw new ArgumentException($"Mesh {MeshIndex} has {Mesh.Extras.Length} extra values, but {Extras.Length} were given.",nameof(Extras));}
         if(!Earlier.IsEmpty||KeepsOrder&&Known){
             if(Mesh.EarlierUpload==null){
                 Mesh.Earlier=new Vector3[Vertices.Length];
@@ -68,7 +68,7 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
                 Earlier.CopyTo(Mesh.Earlier);
             }else if(!Mesh.Moved){
                 // 1 フレームに何度替えても、前に描いた場所を残す。
-                for(var Index=0;Index<Mesh.Earlier.Length;Index++){ Mesh.Earlier[Index]=Mesh.Vertices[Index].Position; }
+                for(var Index=0;Index<Mesh.Earlier.Length;Index++){Mesh.Earlier[Index]=Mesh.Vertices[Index].Position;}
             }
             Mesh.Moved=true;
         }else{
@@ -114,9 +114,9 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
             if(Mesh.Pending>0){
                 Mesh.Pending--;
                 Mesh.Vertices.CopyTo(new Span<StageDynamicVertex>(Mesh.Mapped+Offset,Mesh.Vertices.Length));
-                if(Mesh.ExtraUpload!=null){ Mesh.Extras.CopyTo(new Span<StageVertexExtra>(Mesh.ExtraMapped+ExtraOffset,Mesh.Extras.Length)); }
+                if(Mesh.ExtraUpload!=null){Mesh.Extras.CopyTo(new Span<StageVertexExtra>(Mesh.ExtraMapped+ExtraOffset,Mesh.Extras.Length));}
             }
-            if(Mesh.ExtraUpload!=null){ Mesh.ExtraAddress=Mesh.ExtraUpload->GetGPUVirtualAddress()+ExtraOffset; }
+            if(Mesh.ExtraUpload!=null){Mesh.ExtraAddress=Mesh.ExtraUpload->GetGPUVirtualAddress()+ExtraOffset;}
             (Mesh.Moving,Mesh.Moved)=(Mesh.Moved,false);
             if(Mesh.Moving){
                 var EarlierOffset=(ulong)Mesh.Earlier.Length*(ulong)sizeof(Vector3)*FrameIndex;
@@ -128,10 +128,10 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
     }
     /// <summary>形を差し替えたメッシュ。古い置き場は、使い終わってから解放するために <paramref name="Retire"/> へ渡す。</summary>
     internal void Remove(int MeshIndex,Action<nint>Retire){
-        if(!this.Meshes.Remove(MeshIndex,out var Mesh)){ return; }
+        if(!this.Meshes.Remove(MeshIndex,out var Mesh)){return;}
         Retire((nint)Mesh.Upload);
-        if(Mesh.ExtraUpload!=null){ Retire((nint)Mesh.ExtraUpload); }
-        if(Mesh.EarlierUpload!=null){ Retire((nint)Mesh.EarlierUpload); }
+        if(Mesh.ExtraUpload!=null){Retire((nint)Mesh.ExtraUpload);}
+        if(Mesh.EarlierUpload!=null){Retire((nint)Mesh.EarlierUpload);}
     }
     public void Dispose(){
         this.Release();
@@ -140,8 +140,8 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
     private void Release(){
         foreach(var Mesh in this.Meshes.Values){
             _=Mesh.Upload->Release();
-            if(Mesh.ExtraUpload!=null){ _=Mesh.ExtraUpload->Release(); }
-            if(Mesh.EarlierUpload!=null){ _=Mesh.EarlierUpload->Release(); }
+            if(Mesh.ExtraUpload!=null){_=Mesh.ExtraUpload->Release();}
+            if(Mesh.EarlierUpload!=null){_=Mesh.EarlierUpload->Release();}
         }
     }
 }

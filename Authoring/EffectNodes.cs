@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace AIGameEngine.Authoring;
 
-public enum EffectNodeKind {
+public enum EffectNodeKind{
     /// <summary>数や <c>true</c>。文字を直接書き換えられる。</summary>
     Constant,
     /// <summary>効果の値、粒の値、変数。</summary>
@@ -17,19 +17,19 @@ public enum EffectNodeKind {
     Code
 }
 /// <summary>ノード 1 つ。<see cref="Inputs"/> は、つながっているノード。</summary>
-public sealed class EffectNode(EffectNodeKind Kind,string Text,params EffectNode[]Inputs) {
-    public EffectNodeKind Kind { get; }=Kind;
+public sealed class EffectNode(EffectNodeKind Kind,string Text,params EffectNode[]Inputs){
+    public EffectNodeKind Kind{get;}=Kind;
     /// <summary>数、名前、記号、呼ぶ相手。</summary>
-    public string Text { get; set; }=Text;
-    public List<EffectNode>Inputs { get; }=[..Inputs];
+    public string Text{get;set;}=Text;
+    public List<EffectNode>Inputs{get;}=[..Inputs];
     /// <summary>画面での場所。右ほど答えに近い。保存はしない。</summary>
-    public int Column { get; internal set; }
-    public int Row { get; internal set; }
+    public int Column{get;internal set;}
+    public int Row{get;internal set;}
 
     /// <summary>入力の名前。</summary>
     public string InputName(int Index){
         if(this.Kind==EffectNodeKind.Operator){
-            if(this.Inputs.Count==1){ return ""; }
+            if(this.Inputs.Count==1){return "";}
             return "AB".Substring(Index,1);
         }
         return EffectGraph.Functions.FirstOrDefault(Item=>Item.Text==this.Text&&Item.Inputs.Length==this.Inputs.Count)?.Inputs[Index]??(Index+1).ToString(CultureInfo.InvariantCulture);
@@ -43,20 +43,20 @@ public sealed record EffectFunction(string Label,EffectNodeKind Kind,string Text
 /// 入力の式 1 つの、ノードの図。正本は C# の式で、図は開くたびに作る。
 /// 式にできない図は作れないので、書いた C# を読み直すと、いつも同じ図になる。
 /// </summary>
-public sealed class EffectGraph {
+public sealed class EffectGraph{
     private EffectGraph(EffectNode Root){
         this.Root=Root;
         this.Arrange();
     }
     /// <summary>答えになるノード。</summary>
-    public EffectNode Root { get; private set; }
+    public EffectNode Root{get;private set;}
     /// <summary>全部のノード。答えに近い物が先。</summary>
     public IReadOnlyList<EffectNode>Nodes=>[..Below(this.Root)];
 
     /// <exception cref="FormatException"><paramref name="Expression"/> が式として読めない。</exception>
     public static EffectGraph Read(string Expression){
         var Parsed=SyntaxFactory.ParseExpression(Expression);
-        if(Parsed.ContainsDiagnostics||Parsed.FullSpan.Length!=Expression.Length){ throw new FormatException($"「{Expression}」は C# の式として読めません。"); }
+        if(Parsed.ContainsDiagnostics||Parsed.FullSpan.Length!=Expression.Length){throw new FormatException($"「{Expression}」は C# の式として読めません。");}
         return new(Of(Parsed));
     }
     /// <summary>図を C# の式にする。</summary>
@@ -64,9 +64,9 @@ public sealed class EffectGraph {
 
     /// <summary>ノードを、別のノードに置き換える。<paramref name="Keep"/> があれば、元のノードを新しいノードの 1 番目の入力につなぐ。</summary>
     public void Replace(EffectNode Old,EffectNode New,bool Keep=false){
-        if(Below(New).Contains(this.Root)||Below(New).Contains(Old)){ throw new InvalidOperationException("ノードを輪につなぐことはできません。"); }
+        if(Below(New).Contains(this.Root)||Below(New).Contains(Old)){throw new InvalidOperationException("ノードを輪につなぐことはできません。");}
         if(Keep){
-            if(New.Inputs.Count==0){ throw new InvalidOperationException("入力のないノードには、つなげません。"); }
+            if(New.Inputs.Count==0){throw new InvalidOperationException("入力のないノードには、つなげません。");}
             New.Inputs[0]=Old;
         }
         if(ReferenceEquals(this.Root,Old)){
@@ -93,7 +93,7 @@ public sealed class EffectGraph {
         var Deepest=0;
         void Measure(EffectNode Node,int Depth){
             Deepest=Math.Max(Deepest,Depth);
-            foreach(var Input in Node.Inputs){ Measure(Input,Depth+1); }
+            foreach(var Input in Node.Inputs){Measure(Input,Depth+1);}
         }
         Measure(this.Root,0);
         var Next=0;
@@ -103,7 +103,7 @@ public sealed class EffectGraph {
                 Node.Row=Next++;
                 return;
             }
-            foreach(var Input in Node.Inputs){ Place(Input,Depth+1); }
+            foreach(var Input in Node.Inputs){Place(Input,Depth+1);}
             Node.Row=(Node.Inputs[0].Row+Node.Inputs[^1].Row)/2;
         }
         Place(this.Root,0);
@@ -118,16 +118,16 @@ public sealed class EffectGraph {
         switch(Value){
             case ParenthesizedExpressionSyntax Inside:return Of(Inside.Expression);
             case LiteralExpressionSyntax:return new(EffectNodeKind.Constant,Value.ToString());
-            case PrefixUnaryExpressionSyntax { Operand:LiteralExpressionSyntax,OperatorToken.Text:"-" }Negative:return new(EffectNodeKind.Constant,"-"+Negative.Operand);
-            case PrefixUnaryExpressionSyntax { OperatorToken.Text:"-" or "!" or "~" }Prefix:return new(EffectNodeKind.Operator,Prefix.OperatorToken.Text,Of(Prefix.Operand));
+            case PrefixUnaryExpressionSyntax{Operand:LiteralExpressionSyntax,OperatorToken.Text:"-"}Negative:return new(EffectNodeKind.Constant,"-"+Negative.Operand);
+            case PrefixUnaryExpressionSyntax{OperatorToken.Text:"-" or "!" or "~"}Prefix:return new(EffectNodeKind.Operator,Prefix.OperatorToken.Text,Of(Prefix.Operand));
             case BinaryExpressionSyntax Binary when Strength.ContainsKey(Binary.OperatorToken.Text):return new(EffectNodeKind.Operator,Binary.OperatorToken.Text,Of(Binary.Left),Of(Binary.Right));
             case CastExpressionSyntax Cast:return new(EffectNodeKind.Call,"("+Cast.Type+")",Of(Cast.Expression));
             case IdentifierNameSyntax:return new(EffectNodeKind.Value,Value.ToString());
             case MemberAccessExpressionSyntax Member when IsName(Member):return new(EffectNodeKind.Value,Value.ToString());
             case MemberAccessExpressionSyntax Member:return new(EffectNodeKind.Call,"."+Member.Name,Of(Member.Expression));
             case InvocationExpressionSyntax Call when IsPlain(Call.ArgumentList)&&IsName(Call.Expression):return new(EffectNodeKind.Call,Call.Expression.ToString(),Arguments(Call.ArgumentList));
-            case ObjectCreationExpressionSyntax { Initializer:null,ArgumentList:{ } Given }Creation when IsPlain(Given):return new(EffectNodeKind.Call,"new "+Creation.Type,Arguments(Given));
-            case ImplicitObjectCreationExpressionSyntax { Initializer:null }Creation when IsPlain(Creation.ArgumentList):return new(EffectNodeKind.Call,"new",Arguments(Creation.ArgumentList));
+            case ObjectCreationExpressionSyntax{Initializer:null,ArgumentList:{} Given}Creation when IsPlain(Given):return new(EffectNodeKind.Call,"new "+Creation.Type,Arguments(Given));
+            case ImplicitObjectCreationExpressionSyntax{Initializer:null}Creation when IsPlain(Creation.ArgumentList):return new(EffectNodeKind.Call,"new",Arguments(Creation.ArgumentList));
             default:return new(EffectNodeKind.Code,Value.ToString());
         }
     }
@@ -140,7 +140,7 @@ public sealed class EffectGraph {
         var (Text,Mine)=(Node.Text,Primary);
         switch(Node.Kind){
             case EffectNodeKind.Constant:
-                if(Text.StartsWith('-')){ Mine=Unary; }
+                if(Text.StartsWith('-')){Mine=Unary;}
                 break;
             case EffectNodeKind.Code:
                 Mine=0;
@@ -165,12 +165,12 @@ public sealed class EffectGraph {
                 Text+="("+string.Join(",",Node.Inputs.Select(static Item=>Write(Item,0)))+")";
                 break;
         }
-        if(Mine<Outer){ return "("+Text+")"; }
+        if(Mine<Outer){return "("+Text+")";}
         return Text;
     }
 
     /// <summary>足せるノードの一覧。どれも GPU で動く。</summary>
-    public static IReadOnlyList<EffectFunction>Functions { get; }=[
+    public static IReadOnlyList<EffectFunction>Functions{get;}=[
         new("足す",EffectNodeKind.Operator,"+",["A","B"],["0f","0f"]),new("引く",EffectNodeKind.Operator,"-",["A","B"],["0f","0f"]),
         new("掛ける",EffectNodeKind.Operator,"*",["A","B"],["1f","1f"]),new("割る",EffectNodeKind.Operator,"/",["A","B"],["1f","1f"]),
         new("間を取る",EffectNodeKind.Call,"float.Lerp",["A","B","割合"],["0f","1f","0.5f"]),new("間を取る（向き）",EffectNodeKind.Call,"Vector3.Lerp",["A","B","割合"],["Vector3.Zero","Vector3.One","0.5f"]),

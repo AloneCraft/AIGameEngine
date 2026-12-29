@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// Scene DSLの宣言的ノード。<b>実行時には決して構築されない</b>(ADR-0040)。
@@ -18,7 +18,7 @@ namespace CSharpGameEngine.Entities;
 /// Sceneが動き続けるより望ましい。
 /// </para>
 /// </summary>
-public sealed class Node {
+public sealed class Node{
     public Node(){
         throw new NotSupportedException(
             "Scene DSLはコンパイル時にのみ解釈されます。Nodeを実行時に構築することはできません。"
@@ -26,11 +26,11 @@ public sealed class Node {
     }
 
     /// <summary>ノード名。コンパイル時定数の文字列に限る(SCENE105)。一意性は保証しない。</summary>
-    public string?Name { get;init;}
+    public string?Name{get;init;}
 
     /// <summary>このノードに載せるRuntime Component。要素は非nullableなstructのオブジェクト生成式に限る。</summary>
-    public object[]Components { get;init;}=[];
+    public object[]Components{get;init;}=[];
 
     /// <summary>子ノード。生成コードでは自動的に<see cref="Parent"/>が付与される。</summary>
-    public Node[]Children { get;init;}=[];
+    public Node[]Children{get;init;}=[];
 }

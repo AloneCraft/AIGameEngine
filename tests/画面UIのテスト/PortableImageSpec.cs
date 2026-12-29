@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Tests;
 /// <summary>ブラウザーと Android で、画面用の png と jpg をほどく。Windows は、OS の部品でほどく。</summary>
 public class PortableImageSpec{
     private static byte[]Chunk(string Name,byte[]Body){
@@ -16,7 +16,7 @@ public class PortableImageSpec{
         var Value=uint.MaxValue;
         foreach(var Byte in Data){
             Value^=Byte;
-            for(var Bit=0;Bit<8;Bit++){ Value=(Value>>1)^(0xEDB88320u&(0u-(Value&1u))); }
+            for(var Bit=0;Bit<8;Bit++){Value=(Value>>1)^(0xEDB88320u&(0u-(Value&1u)));}
         }
         return ~Value;
     }
@@ -28,7 +28,7 @@ public class PortableImageSpec{
         Head[8]=8;
         Head[9]=Kind;
         using var Packed=new MemoryStream();
-        using(var Pack=new ZLibStream(Packed,CompressionLevel.Fastest,true)){ Pack.Write(Rows); }
+        using(var Pack=new ZLibStream(Packed,CompressionLevel.Fastest,true)){Pack.Write(Rows);}
         return [0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A,.. Chunk("IHDR",Head),.. Before.SelectMany(static Item=>Item),.. Chunk("IDAT",Packed.ToArray()),.. Chunk("IEND",[])];
     }
 

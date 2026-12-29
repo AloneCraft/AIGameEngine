@@ -32,7 +32,7 @@ internal static class UiMigrateProbe{
             foreach(var Name in (string[])["Directory.Build.props","Directory.Build.targets"]){
                 File.WriteAllText(Path.Combine(Game,Name),$"""<Project><Import Project="{Path.Combine(GameRun.Root(),Name)}" /></Project>""");
             }
-            File.WriteAllText(Path.Combine(Game,"Game.csproj"),$"""<Project Sdk="Microsoft.NET.Sdk"><Import Project="{Path.Combine(GameRun.Root(),"build","CSharpGameEngine.Game.props")}" /></Project>""");
+            File.WriteAllText(Path.Combine(Game,"Game.csproj"),$"""<Project Sdk="Microsoft.NET.Sdk"><Import Project="{Path.Combine(GameRun.Root(),"build","AIGameEngine.Game.props")}" /></Project>""");
             File.WriteAllText(Path.Combine(Game,"Scenes","Main.json"),"""{"schemaVersion":3,"className":"Main","root":{"name":"Level","components":[]}}""");
             File.WriteAllText(Path.Combine(Game,"Assets","古い.cgeuitheme"),"{\n\"schema\":\"cge-ui-theme/1\"\n}");
             var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Game,RedirectStandardOutput=true,StandardOutputEncoding=Encoding.UTF8,ArgumentList={"build",Path.Combine(Game,"Game.csproj"),"-restore","-t:CgeCheckUi","-m:1","-nodeReuse:false","--nologo"}};
@@ -41,9 +41,9 @@ internal static class UiMigrateProbe{
             var Output=Run.StandardOutput.ReadToEnd();
             Run.WaitForExit();
             var (Stops,Explains)=(0,0);
-            if(Run.ExitCode!=0){ Stops=1; }
-            if(Output.Split('\n').Any(static Line=>Line.Contains("古い.cgeuitheme(2,",StringComparison.Ordinal)&&Line.Contains(": error CGEUI001: ",StringComparison.Ordinal)&&Line.Contains("前の部品から移す",StringComparison.Ordinal))){ Explains=1; }
-            if(Explains==0){ Console.Error.WriteLine(Output); }
+            if(Run.ExitCode!=0){Stops=1;}
+            if(Output.Split('\n').Any(static Line=>Line.Contains("古い.cgeuitheme(2,",StringComparison.Ordinal)&&Line.Contains(": error CGEUI001: ",StringComparison.Ordinal)&&Line.Contains("前の部品から移す",StringComparison.Ordinal))){Explains=1;}
+            if(Explains==0){Console.Error.WriteLine(Output);}
             return new(){["stopsOnOldLook"]=Stops,["explainsHowToMove"]=Explains};
         }finally{
             Directory.Delete(Game,true);
@@ -186,7 +186,7 @@ internal static class UiMigrateProbe{
         if(Scale<2){throw new InvalidOperationException($"絵が小さすぎます。{Image.Width}×{Image.Height}");}
         var Left=(Image.Width-Width*Scale)/2;
         var Top=(Image.Height-Height*Scale)/2;
-        var Result=new (int R,int G,int B)[Width*Height];
+        var Result=new(int R,int G,int B)[Width*Height];
         var Torn=0;
         for(var Y=0;Y<Height;Y++){
             for(var X=0;X<Width;X++){

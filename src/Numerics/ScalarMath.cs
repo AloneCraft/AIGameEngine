@@ -1,11 +1,11 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>有限の計算結果を返す演算。結果を表現できないときは false を返す。</summary>
-public interface IScalarMath<T> where T:unmanaged {
-    static abstract T Zero { get; }
-    static abstract T One { get; }
+public interface IScalarMath<T> where T:unmanaged{
+    static abstract T Zero{get;}
+    static abstract T One{get;}
     static abstract bool IsFinite(T Value);
     static abstract int Compare(T Left,T Right);
     static abstract bool TryAdd(T Left,T Right,out T Result);
@@ -22,7 +22,7 @@ public interface IScalarMath<T> where T:unmanaged {
 }
 
 /// <summary>単精度や倍精度に標準の Generic Math を使う。</summary>
-public readonly struct FloatingPointMath<T>:IScalarMath<T> where T:unmanaged,IFloatingPointIeee754<T> {
+public readonly struct FloatingPointMath<T>:IScalarMath<T> where T:unmanaged,IFloatingPointIeee754<T>{
     public static T Zero=>T.Zero;
     public static T One=>T.One;
     public static bool IsFinite(T Value)=>T.IsFinite(Value);
@@ -54,7 +54,7 @@ public readonly struct FloatingPointMath<T>:IScalarMath<T> where T:unmanaged,IFl
 }
 
 /// <summary>既存のビルドプロファイルを、共通の演算契約で使うためのアダプター。</summary>
-public readonly struct ProfileScalarMath:IScalarMath<LogicalScalar> {
+public readonly struct ProfileScalarMath:IScalarMath<LogicalScalar>{
     public static LogicalScalar Zero=>LogicalScalar.Zero;
     public static LogicalScalar One=>LogicalScalar.One;
     public static bool IsFinite(LogicalScalar Value){

@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace AIGameEngine.Authoring;
 
 /// <summary>最後のビルドから何が変わったか。後のものほど、することが多い。</summary>
-public enum BuildNeed {
+public enum BuildNeed{
     /// <summary>変わっていない。作ってある dll をそのまま使える。</summary>
     None,
     /// <summary>シーンだけが変わった。素材とシェーダーは作ってあるものを使える。</summary>
@@ -19,7 +19,7 @@ public enum BuildNeed {
 /// 作ってあるビルドが、今のファイルに合っているかを調べる。時刻と大きさが同じなら同じとみなし、違うときは中身で比べる。
 /// 結果はゲームの <c>.cge</c> に残すので、Studio を開き直しても使える。
 /// </summary>
-public sealed class BuildFreshness {
+public sealed class BuildFreshness{
     /// <summary>これより大きなファイルは、中身を読まずに時刻と大きさだけで比べる。</summary>
     private const long HashLimit=1<<20;
     internal sealed record Entry(DateTime Written,long Length,string? Hash);
@@ -41,8 +41,8 @@ public sealed class BuildFreshness {
     /// 部品、作る工程、作ったものの一覧の名前は、プラグインの <c>.plugin.items</c> にあるものと同じ。
     /// </summary>
     internal static readonly (string Part,string Target,string Output)[] Bakes=[
-        ("CSharpGameEngine.Navigation.NavMeshBounds","CgeCookNavigation","CgeNavigationOutput"),
-        ("CSharpGameEngine.Destruction.Destructible","CgeCookDestruction","CgeDestructionOutput"),
+        ("AIGameEngine.Navigation.NavMeshBounds","CgeCookNavigation","CgeNavigationOutput"),
+        ("AIGameEngine.Destruction.Destructible","CgeCookDestruction","CgeDestructionOutput"),
     ];
 
     private readonly string Game;
@@ -56,11 +56,11 @@ public sealed class BuildFreshness {
         this.Game=Workspace.GameDirectory(Name);
         this.EngineRoot=Workspace.EngineRoot;
         this.StatePath=Path.Combine(this.Game,".cge",Platform==LivePlatform.Windows?"build-state.json":"build-state-browser.json");
-        if(TemplateAssets.SourceDirectory(this.Game) is { } Shared){this.SharedAssets=Path.Combine(Shared,"Assets");}
+        if(TemplateAssets.SourceDirectory(this.Game) is {} Shared){this.SharedAssets=Path.Combine(Shared,"Assets");}
         this.ProjectName=Name+".csproj";
         var Project=Path.Combine(this.Game,this.ProjectName);
         // エンジンのソースから作るゲームは、エンジンの変更でも作り直す。SDK を使うゲームは、版が .csproj にある。
-        this.FromSource=File.Exists(Project)&&File.ReadAllText(Project).Contains("CSharpGameEngine.Game.props",StringComparison.OrdinalIgnoreCase);
+        this.FromSource=File.Exists(Project)&&File.ReadAllText(Project).Contains("AIGameEngine.Game.props",StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -94,7 +94,7 @@ public sealed class BuildFreshness {
                 if(Known.Files.TryGetValue(Key,out var Old)&&Old.Written>=At){Time=Old.Written.AddSeconds(1);}
                 if(Touch(Files[Key],Time)){
                     Touched.Add(Key);
-                    Now[Key]=Now[Key] with {Written=File.GetLastWriteTimeUtc(Files[Key].FullName)};
+                    Now[Key]=Now[Key] with{Written=File.GetLastWriteTimeUtc(Files[Key].FullName)};
                 }else{
                     // 次のビルドでも、気づかせられたかを確かめる。
                     Sure=false;
@@ -177,14 +177,14 @@ public sealed class BuildFreshness {
         return Now.Count==Known.Files.Count&&Now.All(Item=>Known.Files.TryGetValue(Item.Key,out var Old)&&Same(Item.Key,Item.Value,Old));
     }
     /// <summary>割れた形を作る道具は、エンジンの物理のソースから作る。</summary>
-    private const string Physics=Engine+"src/Runtime/Physics/";
+    private const string Physics=Engine+"src/Physics/";
     /// <summary>
     /// シーンから作るデータのうち、ゲームを動かす前に作り直すもの（<see cref="Bakes"/> の番号）。普通のビルドが要らないと分かった後に調べる。
     /// 3D 画面はそのデータを使わないので、編集のたびには作らない。作るときはほかのシーンの形も読むので、どのシーンが変わっても作り直す。
     /// </summary>
     internal (int[] Bakes,string Scenes) CheckBakes(){
         var Folder=new DirectoryInfo(Path.Combine(this.Game,"Scenes"));
-        if(!Folder.Exists||this.Load() is not { } Known){return ([],"");}
+        if(!Folder.Exists||this.Load() is not {} Known){return ([],"");}
         var (Found,Now)=(new HashSet<int>(),new SortedDictionary<string,string?>(StringComparer.OrdinalIgnoreCase));
         // プラグインの場面は、ゲームの場面の中に置いて使う。選び方は plugins/*/*.plugin.items と合わせる。
         var Placed=new DirectoryInfo(Path.Combine(this.Game,"Plugins"));
@@ -197,7 +197,7 @@ public sealed class BuildFreshness {
                 if(Text.Contains(Bakes[Index].Part,StringComparison.Ordinal)){Found.Add(Index);}
             }
         }
-        var Sources=new DirectoryInfo(Path.Combine(this.EngineRoot,"src","Runtime","Physics"));
+        var Sources=new DirectoryInfo(Path.Combine(this.EngineRoot,"src","Physics"));
         if(this.FromSource&&Sources.Exists){
             foreach(var File in Files(Sources)){
                 var Key=Engine+Path.GetRelativePath(this.EngineRoot,File.FullName).Replace('\\','/');
@@ -218,7 +218,7 @@ public sealed class BuildFreshness {
         return this.Load() is {Building:false} Known&&Tools(Scenes)==Tools(BakedFrom(Known));
     }
     internal void SaveBaked(string Scenes){
-        if(this.Load() is { } Known){this.Write(Known with {Baked=Scenes});}
+        if(this.Load() is {} Known){this.Write(Known with{Baked=Scenes});}
     }
     /// <summary>ゲームの場面か、プラグインの場面。</summary>
     private static bool IsPlacedScene(string Key)=>IsScene(Key)&&(Under(Key,"Scenes/")||(Under(Key,"Plugins/")&&Key.Split('/') is [_,_,var Folder,_,..]&&Folder.Equals("Scenes",StringComparison.OrdinalIgnoreCase)));
@@ -232,7 +232,7 @@ public sealed class BuildFreshness {
                 From.ReadExactly(Bytes);
                 return Bytes;
             }));
-            return Found is {Version:CurrentVersion}?Found with {Files=new(Found.Files,StringComparer.OrdinalIgnoreCase)}:null;
+            return Found is {Version:CurrentVersion}?Found with{Files=new(Found.Files,StringComparer.OrdinalIgnoreCase)}:null;
         }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or JsonException){return null;}
     }
     private static bool Same(string Key,FileInfo Now,Entry Old){
@@ -268,7 +268,7 @@ public sealed class BuildFreshness {
         if(Key.StartsWith(Shared,StringComparison.Ordinal)||Key.StartsWith(Outside,StringComparison.Ordinal)||Key.StartsWith(Parents,StringComparison.Ordinal)){return BuildNeed.Full;}
         if(Key.StartsWith(Engine,StringComparison.Ordinal)){
             // この 2 つのフォルダーの C# は、ゲームの dll の中へ直接コンパイルされる。
-            return Key.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)&&(Key.StartsWith(Engine+"src/Runtime/",StringComparison.OrdinalIgnoreCase)||Key.StartsWith(Engine+"src/Entities/",StringComparison.OrdinalIgnoreCase))
+            return Key.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)&&(Under(Key,Physics)||Key.StartsWith(Engine+"src/Effects/",StringComparison.OrdinalIgnoreCase)||Key.StartsWith(Engine+"src/Runtime.",StringComparison.OrdinalIgnoreCase)||Key.StartsWith(Engine+"src/Entities/",StringComparison.OrdinalIgnoreCase))
                 ?BuildNeed.Code:BuildNeed.Full;
         }
         if(Under(Key,"Assets/")||Under(Key,"Plugins/")||Under(Key,"Properties/")){return BuildNeed.Full;}

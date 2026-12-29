@@ -24,15 +24,15 @@
   "sources": [
     "src/Entities",
     "src/CodeAnalysis",
-    "src/Runtime/Animation/Ragdoll.cs",
-    "src/Runtime/Physics/PhysicsJoints.cs",
-    "src/Runtime/Physics/JointSystems.cs",
-    "src/Runtime/Physics/OrbitalSimulationCheckpoint.cs",
-    "src/Runtime/Windows/StreamedScene.cs",
-    "src/Runtime/Windows/ParticleBurst.cs",
-    "src/Runtime/Windows/ParticleEmitter.cs",
-    "src/Runtime/Windows/ParticleSimulation.cs",
-    "src/Runtime/Windows/Pixel2D.cs"
+    "src/Runtime.Core/Animation/Ragdoll.cs",
+    "src/Physics/PhysicsJoints.cs",
+    "src/Physics/JointSystems.cs",
+    "src/Physics/OrbitalSimulationCheckpoint.cs",
+    "src/Runtime.Core/Windows/StreamedScene.cs",
+    "src/Runtime.Core/Windows/ParticleBurst.cs",
+    "src/Runtime.Core/Windows/ParticleEmitter.cs",
+    "src/Runtime.Core/Windows/ParticleSimulation.cs",
+    "src/Runtime.Core/Windows/Pixel2D.cs"
   ],
   "frozen": [
     "tests/RestoreProbe/Probe.cs",

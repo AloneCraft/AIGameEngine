@@ -1,13 +1,13 @@
 /// <summary>どれかの言語の予約語と、英字でない名前。</summary>
-public struct texture2D { public float sampler; public int vec3f; }
+public struct texture2D{public float sampler;public int vec3f;}
 [EffectCells(8)]
-public struct buffer { public int discard; }
+public struct buffer{public int discard;}
 /// <summary>すぐ隣に並ぶ格子。範囲の外へ足すと、もう片方の中身が変わる。</summary>
 [EffectCells(4)]
-public struct packoffset { public int layout; }
+public struct packoffset{public int layout;}
 [Effect]
-public struct Names {
-    public struct sample {
+public struct Names{
+    public struct sample{
         public int input;
         public uint output;
         public float half;
@@ -23,7 +23,7 @@ public struct Names {
         var filter=inout.input;
         var let=filter+1;
         var 番号=let*2;
-        for(var loop=0;loop<3;loop++){ 番号+=loop; }
+        for(var loop=0;loop<3;loop++){番号+=loop;}
         inout.番号=番号+precise(番号)+uniform.vec3f;
         inout.output=Index;
         inout.half=uniform.sampler;
@@ -34,8 +34,8 @@ public struct Names {
         inout.gl_Position=6;
         var gl=inout.input-7;
         inout.gl=gl;
-        groupshared.Add(filter,new buffer{ discard=1 });
-        register.Add(filter,new packoffset{ layout=100 });
+        groupshared.Add(filter,new buffer{discard=1});
+        register.Add(filter,new packoffset{layout=100});
     }
     public static void Data(ref sample Cells,in EffectGrid<buffer>Drawn,in EffectGrid<packoffset>technique)=>
         Cells.a__b+=Drawn[Cells.input].discard*Params(Cells.input)+technique[Cells.input].layout*7;

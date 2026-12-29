@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace AIGameEngine.Studio;
 
 /// <summary>ブラウザーの中だけでの「実行」。中身は wwwroot/studio-play.js。</summary>
-internal static partial class BrowserPlayer {
+internal static partial class BrowserPlayer{
     private static Task? Ready;
 
     private static Task Initialize()=>Ready??=Import();

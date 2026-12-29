@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 /// <summary>
 /// スクリーンレイヤーの頂点1つ（ADR-0078/M0104）。トーンマッピング後に描画するゲーム UI を、描画面のピクセル座標で表す。<see cref="Position"/> の原点は左上で、+
@@ -9,7 +9,7 @@ namespace CSharpGameEngine.Rendering;
 public readonly record struct RenderScreenVertex(Vector2 Position,Vector2 Uv,Vector4 Color);
 
 /// <summary>バッチのテクスチャを被覆率に変換する方法。</summary>
-public enum RenderScreenShading:byte {
+public enum RenderScreenShading:byte{
     /// <summary>テクセルがそのまま色になる。<c>texture × vertex color</c>（画像や、白テクスチャを使う単色四角形）。</summary>
     Image=0,
     /// <summary>テクスチャのアルファ値は符号付き距離を表す（輪郭で0.5、内側ほど大きい）。1つのアトラスから任意サイズのグリフを描画する。</summary>
@@ -45,13 +45,13 @@ public enum RenderScreenShading:byte {
 /// <remarks><see cref="PixelScale"/> と <see cref="PixelOrigin"/> は、<see cref="RenderScreenShading.PixelDistanceField"/> と <see cref="RenderScreenShading.PixelSheet"/> が使う、ドット絵の画面の 1 点の大きさと左上の場所（描画面のピクセル）。<see cref="RenderScreenShading.Behind"/> では、<see cref="PixelScale"/> が元の色の濃さになる。</remarks>
 public readonly record struct RenderScreenBatch(RenderTextureResource Texture,RenderScreenShading Shading,int FirstVertex,int VertexCount,float PixelScale=1f,Vector2 PixelOrigin=default){
     /// <summary>ぼかしの標準偏差（描画面の画素）。0 ならぼかさない。</summary>
-    public float Blur { get; init; }
+    public float Blur{get;init;}
     /// <summary><see cref="RenderScreenShading.Material"/> が塗る材質。</summary>
-    public StageMaterialProgramInputs?Material { get; init; }
+    public StageMaterialProgramInputs?Material{get;init;}
 }
 
 /// <summary>スクリーンレイヤーの上限と検査条件。レンダラーとレイヤー構築コードで共有する。</summary>
-public static class RenderScreenLayer {
+public static class RenderScreenLayer{
     /// <summary>画面の上でだけ描ける塗り方。それまでに描いた画面の絵を読むか、画面と同じ大きさの画像を使う。</summary>
     public static bool NeedsScreen(RenderScreenShading Shading)=>Shading is RenderScreenShading.Material or RenderScreenShading.Backdrop or RenderScreenShading.Snapshot or RenderScreenShading.Behind;
     /// <summary>1フレームあたりの頂点数（4096個の四角形、各2三角形）。</summary>
@@ -92,7 +92,7 @@ public static class RenderScreenLayer {
             if(!(Batch.Blur>=0f&&Batch.Blur<=MaximumBlur)){
                 throw new ArgumentException($"The blur of a screen batch must be between 0 and {MaximumBlur} pixels.",nameof(Batches));
             }
-            if(Batch.Shading==RenderScreenShading.Material&&(Batch.Material is not{ Program.Document.DrawsToCanvas:true }||Batch.VertexCount!=6)){
+            if(Batch.Shading==RenderScreenShading.Material&&(Batch.Material is not{Program.Document.DrawsToCanvas:true}||Batch.VertexCount!=6)){
                 throw new ArgumentException("A material screen batch needs one rectangle and a material program with a '//@canvas' line.",nameof(Batches));
             }
             if(Batch.Shading==RenderScreenShading.Snapshot&&!(Batch.Texture.IsRenderTarget&&Batch.Texture.IsHalf)){

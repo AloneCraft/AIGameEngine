@@ -30,13 +30,13 @@
     "src/Engine/Rendering",
     "src/Windows/Graphics",
     "src/Contracts/ShaderArtifacts",
-    "src/Runtime/Portable",
-    "src/Runtime/Browser",
-    "src/Runtime/Android",
-    "src/Runtime/Lighting",
+    "src/Runtime.Core/Portable",
+    "src/Runtime.Browser",
+    "src/Runtime.Android",
+    "src/Runtime.Core/Lighting",
     "src/Numerics/PixelSnap.cs",
     "assets/Shaders/Stage.cgeshadergraph",
-    "src/Runtime/Windows"
+    "src/Runtime.Core/Windows"
   ],
   "frozen": [
     "tests/ECSのテスト/PixelLookSpec.cs",

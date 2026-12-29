@@ -12,7 +12,7 @@ namespace AIGameEngine.Studio;
 /// 詳細の欄に並べる 1 つの入力欄。「選んでいる」と「入力中」を分け、選んでいる間は矢印で隣の欄へ移れるようにする。
 /// 入力中だけ地を紫にする。
 /// </summary>
-internal abstract partial class EditCell:Grid {
+internal abstract partial class EditCell:Grid{
     private readonly Brush Plain;
     private readonly Border Grip=new(){Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent)};
     /// <summary>内部で最後に入れた文字。これと違う文字が来たら、利用者の入力として扱う。</summary>
@@ -113,7 +113,7 @@ internal abstract partial class EditCell:Grid {
     }
     /// <summary>始める前の値に戻す。</summary>
     protected void Cancel(){
-        if(this.Undo is not { } Back){return;}
+        if(this.Undo is not {} Back){return;}
         this.Undo=null;
         Back();
         this.NotifyChanged();
@@ -131,7 +131,7 @@ internal abstract partial class EditCell:Grid {
 }
 
 /// <summary>文字の欄。</summary>
-internal sealed partial class TextCell:EditCell {
+internal sealed partial class TextCell:EditCell{
     private readonly Func<string> Read;
     private readonly Action<string> Write;
     internal TextCell(string Name,Func<string> Read,Action<string> Write):base(Name,null){

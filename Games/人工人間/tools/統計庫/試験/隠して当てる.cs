@@ -1,6 +1,6 @@
 namespace 統計庫;
 
-public class 隠して当てるの試験 {
+public class 隠して当てるの試験{
     private static 市の表 市(string コード,params double[]値)=>new(コード,値,[値[0]+値[1],値[2]+値[3]],[値[0]+値[2],値[1]+値[3]],値.Sum());
 
     [Fact]public void 合わせる(){
@@ -32,14 +32,14 @@ public class 隠して当てるの試験 {
             var 変えた=列.ToArray();
             変えた[0]=市("01001",30,20,20,30);
             var 別=隠して当てる.当てる(変えた,2,2);
-            for(var 番=0;番<隠して当てる.方法.Length;番++){ Assert.Equal(出[0][番],別[0][番],static (甲,乙)=>Math.Abs(甲-乙)<1e-6); }
+            for(var 番=0;番<隠して当てる.方法.Length;番++){Assert.Equal(出[0][番],別[0][番],static (甲,乙)=>Math.Abs(甲-乙)<1e-6);}
         }
         {
             //総数だけを使う方法は、性と年齢や内訳の合計を変えても、変わらない
             var 変えた=列.ToArray();
             変えた[0]=市("01001",70,10,10,10);
             var 別=隠して当てる.当てる(変えた,2,2);
-            foreach(var 名 in new[]{ 隠して当てる.総数だけ,隠して当てる.総数と全国,隠して当てる.総数と県,隠して当てる.総数と似た市 }){
+            foreach(var 名 in new[]{隠して当てる.総数だけ,隠して当てる.総数と全国,隠して当てる.総数と県,隠して当てる.総数と似た市}){
                 var 番=Array.IndexOf(隠して当てる.方法,名);
                 Assert.Equal(出[0][番],別[0][番],static (甲,乙)=>Math.Abs(甲-乙)<1e-6);
             }

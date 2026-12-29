@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// 診断のないSystemだけを対象に、Component型へグローバルインデックスを割り当て、Archetype集合を
@@ -25,7 +25,7 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// オーバーロードがComponent型の組み合わせで解決されるため)、短く安定した連番で十分である。
 /// </para>
 /// </summary>
-internal static class GameSystemIndexAssigner {
+internal static class GameSystemIndexAssigner{
     /// <summary>
     /// Component型数の上限(SYSGEN026)。マスクは64型ごとに1語を足す(<see cref="ComponentMask"/>)。プラグインはゲームと同じ番号の
     /// 空間を使う(ADR-0079)。上限は 16 語。
@@ -34,7 +34,8 @@ internal static class GameSystemIndexAssigner {
 
     internal static GameSystemRegistry Assign(
         ImmutableArray<GameSystemResult>AllSystems,
-        IReadOnlyList<IReadOnlyList<string>>AdditionalComponentSets,string? GameTransformFamily,ImmutableHashSet<string>BehaviorActions){
+        IReadOnlyList<IReadOnlyList<string>>AdditionalComponentSets,string? GameTransformFamily,ImmutableHashSet<string>BehaviorActions,
+        IReadOnlyList<string>?RegisteredComponents=null){
         List<GameSystemResult>ValidSystems=GameSystemExecutionOrder.Order(AllSystems.Where(static S=>S.Diagnostics.Length==0));
 
         Dictionary<string,int>ComponentIndexByType=new(StringComparer.Ordinal);
@@ -43,6 +44,13 @@ internal static class GameSystemIndexAssigner {
         List<List<int>>CombosInDiscoveryOrder=[];
         // ほかの System、Spawn、シーンも使う構成。残りは、Behavior Graph の引数だけから生まれた構成。
         HashSet<string>NamedComboKeys=new(StringComparer.Ordinal);
+
+        void RegisterComponentOnly(string TypeFqn){
+            if(!ComponentIndexByType.ContainsKey(TypeFqn)){
+                ComponentIndexByType.Add(TypeFqn,ComponentTypesByIndex.Count);
+                ComponentTypesByIndex.Add(TypeFqn);
+            }
+        }
 
         void RegisterSet(IReadOnlyList<string>ComponentTypeFqns,bool IsFromGraph=false){
             List<int>Indices=new(ComponentTypeFqns.Count);
@@ -62,7 +70,7 @@ internal static class GameSystemIndexAssigner {
             // 引数順と一致するようにするため。
             List<int>Sorted=[.. Indices];
             Sorted.Sort();
-            if(!IsFromGraph){ NamedComboKeys.Add(string.Join(",",Sorted)); }
+            if(!IsFromGraph){NamedComboKeys.Add(string.Join(",",Sorted));}
 
             if(SeenComboKeys.Add(string.Join(",",Sorted))){
                 CombosInDiscoveryOrder.Add(Indices);
@@ -78,16 +86,19 @@ internal static class GameSystemIndexAssigner {
                 // ADR-0077：Parent<T>の関係ではWorld.TryGetComponentを使い、別のエンティティからTを読み取る。そのためTには
                 // コンポーネントインデックスとTryGetComponentオーバーロードが必要。子のアーキタイプがTを所有していない場合も同様。
                 foreach(var Relation in Method.Relations){
-                    if(!ComponentIndexByType.ContainsKey(Relation.ComponentTypeFullyQualifiedName)){
-                        ComponentIndexByType.Add(Relation.ComponentTypeFullyQualifiedName,ComponentTypesByIndex.Count);
-                        ComponentTypesByIndex.Add(Relation.ComponentTypeFullyQualifiedName);
-                    }
+                    RegisterComponentOnly(Relation.ComponentTypeFullyQualifiedName);
                 }
             }
         }
 
         foreach(var ComponentSet in AdditionalComponentSets){
             RegisterSet(ComponentSet);
+        }
+
+        if(RegisteredComponents is not null){
+            foreach(var ComponentTypeFqn in RegisteredComponents){
+                RegisterComponentOnly(ComponentTypeFqn);
+            }
         }
 
         var Diagnostics=ImmutableArray.CreateBuilder<Diagnostic>();
@@ -142,7 +153,7 @@ internal static class GameSystemIndexAssigner {
     private static ImmutableArray<GameSystemComponentInfo>BuildComponents(List<string>ComponentTypesByIndex,ImmutableArray<Diagnostic>.Builder Diagnostics){
         Dictionary<string,int>SimpleNameCounts=new(StringComparer.Ordinal);
         foreach(var TypeFqn in ComponentTypesByIndex){
-            if(TypeFqn.IndexOf('<')>=0){ continue; }
+            if(TypeFqn.IndexOf('<')>=0){continue;}
             var SimpleName=ExtractSimpleTypeName(TypeFqn);
             SimpleNameCounts[SimpleName]=SimpleNameCounts.TryGetValue(SimpleName,out var Count)?Count+1:1;
         }
@@ -160,7 +171,7 @@ internal static class GameSystemIndexAssigner {
 
             if(TypeByFieldName.TryGetValue(FieldName,out var Existing)){
                 Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.ComponentSimpleNameCollision,Location.None,Existing,TypeFqn,FieldName));
-            } else {
+            }else{
                 TypeByFieldName.Add(FieldName,TypeFqn);
             }
 

@@ -1,4 +1,4 @@
-using CSharpGameEngine.Execution;
+using AIGameEngine.Execution;
 
 namespace 人工人間.社会;
 
@@ -7,13 +7,13 @@ namespace 人工人間.社会;
 /// 比べる単純な予測は「2010 年の値（割合）がそのまま続く」。2020 年の値は段 1 で見ているので、目隠しの試験ではない。
 /// 同じ住民とくじで、2 つの版を動かす。率の版は、出生を率で決め、結婚と離婚を起こさない（段 2）。選ぶ版は、出会い、結婚、離婚、出生を選択から起こす（段 4）。
 /// </summary>
-internal static class 振り返り {
+internal static class 振り返り{
     private static readonly int[]区切り=[15,20,25,30,35,40,45,50,55,60,65,70,75,80,85];
     private static readonly string[]表の区切り=["01_15～19歳","02_20～24歳","03_25～29歳","04_30～34歳","05_35～39歳","06_40～44歳","07_45～49歳","08_50～54歳","09_55～59歳","10_60～64歳","11_65～69歳","12_70～74歳","13_75～79歳","14_80～84歳","15_85歳以上"];
     private static readonly string[]性の鍵=["1_男","2_女"];
 
     /// <summary>1 つの時点の、比べる数。</summary>
-    private sealed class 姿 {
+    private sealed class 姿{
         internal double 人口;
         internal readonly double[]年齢の組=new double[3];
         /// <summary>［性］［年齢の区切り］。就業者、15 歳以上の人。</summary>
@@ -36,12 +36,12 @@ internal static class 振り返り {
             return 2;
         }
         var (住民,率,統計,所得の年)=始まり(人口の数);
-        var 結果=new (姿 姿,List<月の記録>記録,SortedDictionary<string,int>悪い)[2][];
+        var 結果=new(姿 姿,List<月の記録>記録,SortedDictionary<string,int>悪い)[2][];
         for(var 版=0;版<2;版++){
             var 選ぶ=版==1;
-            if(選ぶ版だけ&&!選ぶ){ continue; }
-            var 一つの版=new (姿 姿,List<月の記録>記録,SortedDictionary<string,int>悪い)[人口の数*くじの数];
-            Parallel.For(0,一つの版.Length,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>{
+            if(選ぶ版だけ&&!選ぶ){continue;}
+            var 一つの版=new(姿 姿,List<月の記録>記録,SortedDictionary<string,int>悪い)[人口の数*くじの数];
+            Parallel.For(0,一つの版.Length,new ParallelOptions{MaxDegreeOfParallelism=4},番=>{
                 using 世界 世界=new(住民[番/くじの数],(ulong)番+1,2010,率,選ぶ);
                 世界.進める(月数);
                 一つの版[番]=(数える(世界),世界.記録(),検査.する(世界));
@@ -69,7 +69,7 @@ internal static class 振り返り {
         var 全国=全国の表(Path.Combine(根,"全国"));
         本命の作り方 作り方=new(統計,new(根,全国.母,全国.年金));
         var 住民=new 人口[人口の数];
-        Parallel.For(0,人口の数,new ParallelOptions{ MaxDegreeOfParallelism=4 },番=>住民[番]=作り方.作る((ulong)番+1));
+        Parallel.For(0,人口の数,new ParallelOptions{MaxDegreeOfParallelism=4},番=>住民[番]=作り方.作る((ulong)番+1));
         return (住民,new(根,統計,"2005","2003-2007","2007",決まり.始めの年の件数(2010)),統計,所得の年);
     }
 
@@ -82,10 +82,10 @@ internal static class 振り返り {
     }
 
     private static 姿 数える(世界 世界){
-        姿 姿=new(){ 産業=new double[決まり.統計.産業の名.Length] };
+        姿 姿=new(){産業=new double[決まり.統計.産業の名.Length]};
         var 月=世界.月;
         foreach(var (家,人) in 世界.家族()){
-            if(!家.施設){ 姿.世帯++; }
+            if(!家.施設){姿.世帯++;}
             foreach(var 一人 in 人){
                 var 齢=一人.身元.年齢(月);
                 姿.人口++;
@@ -96,17 +96,17 @@ internal static class 振り返り {
                 }else{
                     姿.年齢の組[2]++;
                 }
-                if(齢<15){ continue; }
+                if(齢<15){continue;}
                 var 区=Array.FindLastIndex(区切り,低=>低<=齢);
                 var 仕事=世界.仕事(一人.印);
                 姿.人[一人.身元.性][区]++;
-                if(一人.暮らし.配偶==(byte)配偶.有配偶){ 姿.有配偶[一人.身元.性][区]++; }
+                if(一人.暮らし.配偶==(byte)配偶.有配偶){姿.有配偶[一人.身元.性][区]++;}
                 if(仕事.状態==(byte)仕事の状態.働く){
                     姿.働く[一人.身元.性][区]++;
                     姿.産業[仕事.産業]++;
                 }
-                if(仕事.状態==(byte)仕事の状態.探す){ 姿.失業++; }
-                if(齢 is >=25 and <35&&仕事.状態!=(byte)仕事の状態.学校){ 姿.学歴[お金の決まり.学歴の段((学歴)世界.学び(一人.印).学歴)]++; }
+                if(仕事.状態==(byte)仕事の状態.探す){姿.失業++;}
+                if(齢 is >=25 and <35&&仕事.状態!=(byte)仕事の状態.学校){姿.学歴[お金の決まり.学歴の段((学歴)世界.学び(一人.印).学歴)]++;}
             }
         }
         return 姿;
@@ -115,7 +115,7 @@ internal static class 振り返り {
     /// <summary>国勢調査の表から、同じ数を取る。年齢の分からない人の分は、分かる人の割合で分けない（割合で比べるので消える）。</summary>
     private static 姿 表から(string 根,人口の統計 統計){
         string 所(string 名)=>統計の置き場.市の表(根,名+".csv");
-        姿 姿=new(){ 人口=統計.総人口,産業=new double[統計.産業の名.Length] };
+        姿 姿=new(){人口=統計.総人口,産業=new double[統計.産業の名.Length]};
         for(var 齢=0;齢<=人口の統計.最高年齢;齢++){
             var 数=統計.年齢[0][齢]+統計.年齢[1][齢];
             if(齢<15){
@@ -148,7 +148,7 @@ internal static class 振り返り {
         for(var 性=0;性<2;性++){
             for(var 区=0;区<区切り.Length;区++){
                 var 列=表の区切り[区];
-                if(区==区切り.Length-1){ 列="R4_（再掲）85歳以上"; }
+                if(区==区切り.Length-1){列="R4_（再掲）85歳以上";}
                 var 四つ=((string[])["1_未婚","2_有配偶","3_死別","4_離別"]).Sum(種=>配.値($"{性の鍵[性]}|{種}",列));
                 姿.有配偶[性][区]=配.値($"{性の鍵[性]}|2_有配偶",列)/Math.Max(1,四つ)*姿.人[性][区];
             }
@@ -162,7 +162,7 @@ internal static class 振り返り {
         string[]学歴の列=["11_（卒業者）小学校","12_（卒業者）中学校","13_（卒業者）高校・旧中","14_（卒業者）短大・高専","15_（卒業者）大学","16_（卒業者）大学院"];
         int[]段=[0,0,1,2,3,4];
         foreach(var 年齢 in (string[])["03_25～29歳","04_30～34歳"]){
-            for(var 番=0;番<学歴の列.Length;番++){ 姿.学歴[段[番]]+=学.値("0_総数|"+年齢,学歴の列[番]); }
+            for(var 番=0;番<学歴の列.Length;番++){姿.学歴[段[番]]+=学.値("0_総数|"+年齢,学歴の列[番]);}
         }
         姿.世帯=統計.世帯の数;
         return 姿;
@@ -171,7 +171,7 @@ internal static class 振り返り {
     private static int 年齢の下限(string 鍵){
         var 名=鍵[(鍵.IndexOf('|')+1)..];
         var 数=new string([..名.SkipWhile(static 字=>字!='_').Skip(1).TakeWhile(char.IsAsciiDigit)]);
-        if(数.Length==0){ return -1; }
+        if(数.Length==0){return -1;}
         return int.Parse(数,System.Globalization.CultureInfo.InvariantCulture);
     }
 
@@ -191,7 +191,7 @@ internal static class 振り返り {
             var 外れ=new double[3];
             var 年数=0;
             for(var 年=2011;年<=2019;年++){
-                if(!実際.TryGetValue(年,out var 本当)){ continue; }
+                if(!実際.TryGetValue(年,out var 本当)){continue;}
                 // 0 の月が 2010 年 10 月なので、2011 年 1 月は 3。
                 var 版=記録.Select(一つの版=>一つの版.Average(一つ=>一つ.Where(月=>(月.月+9)/12==年-2010).Sum(何))).ToArray();
                 var 続く=実際[2010][列];

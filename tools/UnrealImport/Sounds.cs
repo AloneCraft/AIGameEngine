@@ -9,11 +9,11 @@ namespace AIGameEngine.UnrealImport;
 internal sealed partial class Sounds(Source Source){
     [GeneratedRegex("[^A-Za-z0-9]+")]private static partial Regex Symbols();
     /// <summary>図の中で使う波形。</summary>
-    internal SortedSet<string> Used { get; }=new(StringComparer.Ordinal);
-    internal int Count { get; private set; }
+    internal SortedSet<string> Used{get;}=new(StringComparer.Ordinal);
+    internal int Count{get;private set;}
     /// <summary>図で作る音か。</summary>
     internal static bool Is(string File_){
-        if(!File.Exists(File_)){ return false; }
+        if(!File.Exists(File_)){return false;}
         using var Reader=new StreamReader(File_,true);
         var Line=Reader.ReadLine()??"";
         return Line.Contains("Class=/Script/MetasoundEngine.MetaSoundSource ",StringComparison.Ordinal)||Line.Contains("Class=/Script/Engine.SoundCue ",StringComparison.Ordinal);
@@ -33,7 +33,7 @@ internal sealed partial class Sounds(Source Source){
                 this.Bank(Package,Banks);
                 continue;
             }
-            if(!Is(File_)){ continue; }
+            if(!Is(File_)){continue;}
             var Item=UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0];
             this.Count++;
             if(Item.Class.EndsWith(".SoundCue",StringComparison.Ordinal)){
@@ -41,7 +41,7 @@ internal sealed partial class Sounds(Source Source){
                 continue;
             }
             var Name=Identifier(Package[(Package.LastIndexOf('/')+1)..]);
-            while(!Names.Add(Name)){ Name+="_"; }
+            while(!Names.Add(Name)){Name+="_";}
             this.Graph(Package,Name,Item,Classes);
             Table.Append("        [").Append(Quote(Package)).Append("]=static ()=>new ").Append(Name).Append("(),\n");
         }
@@ -55,7 +55,7 @@ internal sealed partial class Sounds(Source Source){
     private static string Unquote(string? Text)=>(Text??"").Trim().Trim('"');
     private static string Identifier(string Name){
         var Result=Symbols().Replace(Name,"_").Trim('_');
-        if(Result.Length==0||char.IsAsciiDigit(Result[0])){ Result="_"+Result; }
+        if(Result.Length==0||char.IsAsciiDigit(Result[0])){Result="_"+Result;}
         return Result;
     }
     private static string Real(string? Text)=>UnrealText.Number(Text,0).ToString("0.######",CultureInfo.InvariantCulture)+"f";
@@ -69,7 +69,7 @@ internal sealed partial class Sounds(Source Source){
             var Bytes=Data.Trim('(',')').Split(',',StringSplitOptions.RemoveEmptyEntries).Select(static Value=>byte.Parse(Value,CultureInfo.InvariantCulture)).ToArray();
             Text.Append("            [");
             for(var Index=0;Index+1<Bytes.Length;Index+=2){
-                if(Index>0){ Text.Append(','); }
+                if(Index>0){Text.Append(',');}
                 Text.Append(((short)(Bytes[Index]|Bytes[Index+1]<<8)/32767f).ToString("0.#####",CultureInfo.InvariantCulture)).Append('f');
             }
             Text.Append("],\n");
@@ -85,7 +85,7 @@ internal sealed partial class Sounds(Source Source){
         var Path_=UnrealText.Reference(Reference);
         var Name=Path_?[(Path_.LastIndexOfAny([':','.','/'])+1)..];
         var Node=Cue.Children.Find(Child=>Child.Name==Name);
-        if(Node is null){ return "new 混ぜる枝()"; }
+        if(Node is null){return "new 混ぜる枝()";}
         var Children=Node.Properties.Where(static Row=>Row.Key.StartsWith("ChildNodes(",StringComparison.Ordinal)).Select(static Row=>Row.Value).ToList();
         string Weighted(string Class,string Key){
             var Parts=Children.Select((Child,Index)=>$"({Real(Node.Get($"{Key}({Index})")??"1")},{this.Branch(Cue,Child)})");
@@ -96,7 +96,7 @@ internal sealed partial class Sounds(Source Source){
                 var Wave=UnrealImport.Source.Package(UnrealText.Reference(Node.Get("SoundWaveAssetPtr"))??"");
                 this.Used.Add(Wave);
                 var Loop="false";
-                if(UnrealText.Bool(Node.Get("bLooping"),false)){ Loop="true"; }
+                if(UnrealText.Bool(Node.Get("bLooping"),false)){Loop="true";}
                 return $"new 波の枝({Quote(Wave)},{Loop})";
             case "SoundNodeMixer":return Weighted("混ぜる枝","InputVolume");
             case "SoundNodeRandom":return Weighted("どれかの枝","Weights");
@@ -111,15 +111,15 @@ internal sealed partial class Sounds(Source Source){
     // ── MetaSound ──
     /// <summary>図の節 1 つ。</summary>
     private sealed class Node{
-        internal required string Id { get; init; }
+        internal required string Id{get;init;}
         /// <summary>Input、Output、External、Template、Variable、VariableAccessor。</summary>
-        internal required string Kind { get; init; }
-        internal required string Class { get; init; }
-        internal required string Name { get; init; }
-        internal required string VariableNode { get; init; }
-        internal List<(string Id,string Name,string Type,Dictionary<string,string>? Literal)> Inputs { get; }=[];
-        internal List<(string Id,string Name,string Type)> Outputs { get; }=[];
-        internal string Field { get; set; }="";
+        internal required string Kind{get;init;}
+        internal required string Class{get;init;}
+        internal required string Name{get;init;}
+        internal required string VariableNode{get;init;}
+        internal List<(string Id,string Name,string Type,Dictionary<string,string>? Literal)> Inputs{get;}=[];
+        internal List<(string Id,string Name,string Type)> Outputs{get;}=[];
+        internal string Field{get;set;}="";
     }
     private void Graph(string Package,string Class,UnrealObject Item,StringBuilder Text){
         var Document=UnrealText.Struct(Item.Get("RootMetasoundDocument"));
@@ -129,7 +129,7 @@ internal sealed partial class Sounds(Source Source){
         var Nodes=Rows(Graph.GetValueOrDefault("Nodes")).Select(Row=>Read(Row,Classes)).ToList();
         var ById=Nodes.ToDictionary(static Node=>Node.Id,StringComparer.Ordinal);
         var Edges=new Dictionary<(string,string),(string Node,string Vertex)>();
-        foreach(var Edge in Rows(Graph.GetValueOrDefault("Edges"))){ Edges[(Edge["ToNodeID"],Edge["ToVertexID"])]=(Edge["FromNodeID"],Edge["FromVertexID"]); }
+        foreach(var Edge in Rows(Graph.GetValueOrDefault("Edges"))){Edges[(Edge["ToNodeID"],Edge["ToVertexID"])]=(Edge["FromNodeID"],Edge["FromVertexID"]);}
         var Variables=Rows(Graph.GetValueOrDefault("Variables")).Where(static Row=>Row.ContainsKey("VariableNodeID")).ToDictionary(static Row=>Row["VariableNodeID"],StringComparer.Ordinal);
         var Defaults=Rows(UnrealText.Struct(Root.GetValueOrDefault("Interface")).GetValueOrDefault("Inputs"))
             .ToDictionary(static Row=>Row["NodeID"],static Row=>UnrealText.Struct(Rows(Row.GetValueOrDefault("Defaults")).FirstOrDefault()?.GetValueOrDefault("Literal")),StringComparer.Ordinal);
@@ -137,11 +137,11 @@ internal sealed partial class Sounds(Source Source){
         var Number=0;
         // 出口から元をたどって、値の式を作る。並びの値は、毎回作り直さないように項目へ出す。
         string? Expression(string NodeId,string Vertex){
-            if(!ById.TryGetValue(NodeId,out var From)){ return null; }
+            if(!ById.TryGetValue(NodeId,out var From)){return null;}
             var Output=From.Outputs.Find(Pin=>Pin.Id==Vertex);
             switch(From.Kind){
                 case "Input":
-                    if(From.Name=="UE.Source.OnPlay"){ return "this.始まり"; }
+                    if(From.Name=="UE.Source.OnPlay"){return "this.始まり";}
                     var Value=this.Literal(Output.Type,Defaults.GetValueOrDefault(NodeId));
                     return Output.Type switch{
                         "Trigger"=>$"this.きっかけ({Quote(From.Name)})",
@@ -152,18 +152,18 @@ internal sealed partial class Sounds(Source Source){
                     };
                 case "Template":
                     var Through=From.Inputs[0];
-                    if(Edges.TryGetValue((NodeId,Through.Id),out var Before)){ return Expression(Before.Node,Before.Vertex); }
+                    if(Edges.TryGetValue((NodeId,Through.Id),out var Before)){return Expression(Before.Node,Before.Vertex);}
                     return this.Literal(Through.Type,Through.Literal);
                 case "VariableAccessor" or "VariableDeferredAccessor" or "VariableMutator":
                     // 同じ変数を何度も読む節は、前の節の後ろにつながっている。
                     var Owner=(Node:NodeId,Vertex:From.Inputs[0].Id);
-                    while(ById[Owner.Node] is { Kind:not "Variable" } Reader&&Edges.TryGetValue((Reader.Id,Reader.Inputs[0].Id),out var Next)){ Owner=Next; }
-                    if(!Variables.TryGetValue(Owner.Node,out var Variable)){ return null; }
+                    while(ById[Owner.Node] is {Kind:not "Variable"} Reader&&Edges.TryGetValue((Reader.Id,Reader.Inputs[0].Id),out var Next)){Owner=Next;}
+                    if(!Variables.TryGetValue(Owner.Node,out var Variable)){return null;}
                     var Type=Variable["TypeName"].Trim('"');
                     var Written=this.Literal(Type,UnrealText.Struct(Variable.GetValueOrDefault("Literal")));
-                    if(Written is null||!Type.EndsWith(":Array",StringComparison.Ordinal)){ return Written; }
+                    if(Written is null||!Type.EndsWith(":Array",StringComparison.Ordinal)){return Written;}
                     var Known=$"private static readonly {TypeName(Type)} 変数_{Identifier(Variable["Name"].Trim('"'))}=";
-                    if(!Constants.ToString().Contains(Known,StringComparison.Ordinal)){ Constants.Append("    ").Append(Known).Append(Written).Append(";\n"); }
+                    if(!Constants.ToString().Contains(Known,StringComparison.Ordinal)){Constants.Append("    ").Append(Known).Append(Written).Append(";\n");}
                     return "変数_"+Identifier(Variable["Name"].Trim('"'));
                 case "External":return $"this.{From.Field}.{Identifier(Output.Name)}";
                 default:return null;
@@ -173,34 +173,34 @@ internal sealed partial class Sounds(Source Source){
         var Order=new List<Node>();
         var Seen=new HashSet<string>(StringComparer.Ordinal);
         void Visit(Node Now){
-            if(!Seen.Add(Now.Id)){ return; }
+            if(!Seen.Add(Now.Id)){return;}
             foreach(var Pin in Now.Inputs){
-                if(Edges.TryGetValue((Now.Id,Pin.Id),out var From)&&ById.TryGetValue(From.Node,out var Before)){ Visit(Before); }
+                if(Edges.TryGetValue((Now.Id,Pin.Id),out var From)&&ById.TryGetValue(From.Node,out var Before)){Visit(Before);}
             }
             Order.Add(Now);
         }
-        foreach(var Now in Nodes){ Visit(Now); }
+        foreach(var Now in Nodes){Visit(Now);}
         var Fields=new StringBuilder();
         var Body=new StringBuilder();
         var Channels=1;
         foreach(var Now in Order){
             if(Now.Kind=="Output"){
                 var Pin=Now.Inputs[0];
-                if(!Edges.TryGetValue((Now.Id,Pin.Id),out var From)||Expression(From.Node,From.Vertex) is not { } Value){ continue; }
-                if(Now.Name=="UE.Source.OneShot.OnFinished"){ Body.Append($"        this.終える({Value});\n"); }
+                if(!Edges.TryGetValue((Now.Id,Pin.Id),out var From)||Expression(From.Node,From.Vertex) is not {} Value){continue;}
+                if(Now.Name=="UE.Source.OneShot.OnFinished"){Body.Append($"        this.終える({Value});\n");}
                 var Audio=Now.Name.LastIndexOf(".Audio:",StringComparison.Ordinal);
-                if(Audio<0){ continue; }
+                if(Audio<0){continue;}
                 var Side=int.Parse(Now.Name[(Audio+7)..],CultureInfo.InvariantCulture);
                 Channels=Math.Max(Channels,Side+1);
                 Body.Append($"        this.出す({Side},{Value});\n");
             }
-            if(Now.Kind!="External"){ continue; }
+            if(Now.Kind!="External"){continue;}
             Now.Field="節"+(Number++).ToString(CultureInfo.InvariantCulture);
-            var Arguments=new List<string>{ "this" };
+            var Arguments=new List<string>{"this"};
             foreach(var Pin in Now.Inputs){
                 string? Value;
-                if(Edges.TryGetValue((Now.Id,Pin.Id),out var From)){ Value=Expression(From.Node,From.Vertex); } else{ Value=this.Literal(Pin.Type,Pin.Literal); }
-                if(Value is not null){ Arguments.Add(Identifier(Pin.Name)+":"+Value); }
+                if(Edges.TryGetValue((Now.Id,Pin.Id),out var From)){Value=Expression(From.Node,From.Vertex);}else{Value=this.Literal(Pin.Type,Pin.Literal);}
+                if(Value is not null){Arguments.Add(Identifier(Pin.Name)+":"+Value);}
             }
             Fields.Append($"    private readonly {Now.Class} {Now.Field}=new();\n");
             Body.Append($"        this.{Now.Field}.動かす({string.Join(',',Arguments)});\n");
@@ -213,7 +213,7 @@ internal sealed partial class Sounds(Source Source){
         var Name="";
         var Known=Classes.GetValueOrDefault(Row["ClassID"]);
         var Metadata=UnrealText.Struct(Known?.GetValueOrDefault("Metadata"));
-        if(Metadata.TryGetValue("Type",out var Type)){ Kind=Type; }
+        if(Metadata.TryGetValue("Type",out var Type)){Kind=Type;}
         var Parts=UnrealText.Struct(Metadata.GetValueOrDefault("ClassName"));
         var Space=Unquote(Parts.GetValueOrDefault("Namespace"));
         var Variant=Unquote(Parts.GetValueOrDefault("Variant")).Trim();
@@ -221,56 +221,56 @@ internal sealed partial class Sounds(Source Source){
         if(Space=="Array"||Space=="Print Log"){
             // 中身の型だけが違う節は、1 つの総称型で書く。
             Name=$"{Identifier(Space)}_{Identifier(Title)}<{TypeName(Variant.Replace(":Array","",StringComparison.Ordinal))}>";
-        } else{
-            if(Space is not "UE" and not ""){ Name=Identifier(Space)+"_"; }
+        }else{
+            if(Space is not "UE" and not ""){Name=Identifier(Space)+"_";}
             Name+=Identifier(Title);
-            if(Variant.Length>0){ Name+="_"+Identifier(Variant); }
+            if(Variant.Length>0){Name+="_"+Identifier(Variant);}
         }
-        var Result=new Node{ Id=Row["ID"],Kind=Kind,Class=Name,Name=Unquote(Row.GetValueOrDefault("Name")),VariableNode="" };
+        var Result=new Node{Id=Row["ID"],Kind=Kind,Class=Name,Name=Unquote(Row.GetValueOrDefault("Name")),VariableNode=""};
         var Interface=UnrealText.Struct(Row.GetValueOrDefault("Interface"));
         var Own=Rows(Row.GetValueOrDefault("InputLiterals")).ToDictionary(static Item=>Item["VertexID"],static Item=>UnrealText.Struct(Item.GetValueOrDefault("Value")),StringComparer.Ordinal);
         var Base=new Dictionary<string,Dictionary<string,string>>(StringComparer.Ordinal);
         foreach(var Pin in Rows(UnrealText.Struct(Known?.GetValueOrDefault("Interface")).GetValueOrDefault("Inputs"))){
-            if(Rows(Pin.GetValueOrDefault("Defaults")).FirstOrDefault()?.GetValueOrDefault("Literal") is { } Literal){ Base[Unquote(Pin.GetValueOrDefault("Name"))]=UnrealText.Struct(Literal); }
+            if(Rows(Pin.GetValueOrDefault("Defaults")).FirstOrDefault()?.GetValueOrDefault("Literal") is {} Literal){Base[Unquote(Pin.GetValueOrDefault("Name"))]=UnrealText.Struct(Literal);}
         }
         foreach(var Pin in Rows(Interface.GetValueOrDefault("Inputs"))){
             var Title_=Unquote(Pin.GetValueOrDefault("Name"));
             Result.Inputs.Add((Pin["VertexID"],Title_,Unquote(Pin.GetValueOrDefault("TypeName")),Own.GetValueOrDefault(Pin["VertexID"])??Base.GetValueOrDefault(Title_)));
         }
-        foreach(var Pin in Rows(Interface.GetValueOrDefault("Outputs"))){ Result.Outputs.Add((Pin["VertexID"],Unquote(Pin.GetValueOrDefault("Name")),Unquote(Pin.GetValueOrDefault("TypeName")))); }
+        foreach(var Pin in Rows(Interface.GetValueOrDefault("Outputs"))){Result.Outputs.Add((Pin["VertexID"],Unquote(Pin.GetValueOrDefault("Name")),Unquote(Pin.GetValueOrDefault("TypeName"))));}
         return Result;
     }
     private static string TypeName(string Type){
-        if(Type.EndsWith(":Array",StringComparison.Ordinal)){ return TypeName(Type[..^6])+"[]"; }
-        return Type switch{ "Float" or "Time"=>"float","Int32"=>"int","Bool"=>"bool",_=>"string" };
+        if(Type.EndsWith(":Array",StringComparison.Ordinal)){return TypeName(Type[..^6])+"[]";}
+        return Type switch{"Float" or "Time"=>"float","Int32"=>"int","Bool"=>"bool",_=>"string"};
     }
     /// <summary>図に書いてある値を C# にする。書いていなければ null（節の既定のまま）。</summary>
     private string? Literal(string Type,Dictionary<string,string>? Value){
-        if(Value is null||Type is "Trigger" or "Audio" or "WaveTable"){ return null; }
+        if(Value is null||Type is "Trigger" or "Audio" or "WaveTable"){return null;}
         if(Type.EndsWith(":Array",StringComparison.Ordinal)){
             var Inner=Type[..^6];
             var Key=Value.Keys.FirstOrDefault(static Name=>Name.StartsWith("As",StringComparison.Ordinal)&&Name!="AsNumDefault");
-            if(Key is null){ return null; }
+            if(Key is null){return null;}
             return "["+string.Join(',',UnrealText.Struct(Value[Key]).Values.Select(Item=>this.Single(Inner,Item)))+"]";
         }
         foreach(var (Name,Text) in Value){
-            if(!Name.StartsWith("As",StringComparison.Ordinal)||Name=="AsNumDefault"){ continue; }
+            if(!Name.StartsWith("As",StringComparison.Ordinal)||Name=="AsNumDefault"){continue;}
             var First=UnrealText.Struct(Text).Values.FirstOrDefault()??Text;
             return this.Single(Type,First);
         }
         return null;
     }
     private string Single(string Type,string Text){
-        if(Type is "Float" or "Time"){ return Real(Text); }
-        if(Type=="Int32"||Type.StartsWith("Enum:",StringComparison.Ordinal)){ return ((int)UnrealText.Number(Text,0)).ToString(CultureInfo.InvariantCulture); }
+        if(Type is "Float" or "Time"){return Real(Text);}
+        if(Type=="Int32"||Type.StartsWith("Enum:",StringComparison.Ordinal)){return ((int)UnrealText.Number(Text,0)).ToString(CultureInfo.InvariantCulture);}
         if(Type=="Bool"){
-            if(UnrealText.Bool(Text,false)){ return "true"; }
+            if(UnrealText.Bool(Text,false)){return "true";}
             return "false";
         }
-        if(Type=="String"){ return Quote(Unquote(Text)); }
-        if(UnrealText.Reference(Text) is not { } Path_){ return "null"; }
+        if(Type=="String"){return Quote(Unquote(Text));}
+        if(UnrealText.Reference(Text) is not {} Path_){return "null";}
         var Package=UnrealImport.Source.Package(Path_);
-        if(Type=="WaveAsset"){ this.Used.Add(Package); }
+        if(Type=="WaveAsset"){this.Used.Add(Package);}
         return Quote(Package);
     }
 }

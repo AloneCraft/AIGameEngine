@@ -5,8 +5,8 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccRecipeCoreSpec {
-    private sealed class DoorEvaluator:IDccRecipeEvaluator {
+public sealed class DccRecipeCoreSpec{
+    private sealed class DoorEvaluator:IDccRecipeEvaluator{
         public string RecipeType=>"Door";
 
         public IReadOnlyList<DccElement> Generate(DccRecipeDocument Document,ref DccRandom Random){
@@ -37,7 +37,7 @@ public sealed class DccRecipeCoreSpec {
         }
     }
 
-    private sealed class NonDeterministicEvaluator:IDccRecipeEvaluator {
+    private sealed class NonDeterministicEvaluator:IDccRecipeEvaluator{
         private int Calls;
         public string RecipeType=>"Flaky";
 

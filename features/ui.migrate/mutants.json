@@ -62,7 +62,7 @@
   {
     "id": "old-look-only-skipped",
     "breaks": "画面ファイルの無いゲームでは、前の形式の見た目を調べない",
-    "file": "build/CSharpGameEngine.UiContent.targets",
+    "file": "build/AIGameEngine.UiContent.targets",
     "find": "Condition=\"'%(Extension)' == '.cgeui' or '%(Extension)' == '.cgeuitheme'\" />",
     "replace": "Condition=\"'%(Extension)' == '.cgeui'\" />",
     "caughtBy": [

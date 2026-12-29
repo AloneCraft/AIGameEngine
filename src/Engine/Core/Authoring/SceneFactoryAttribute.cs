@@ -1,7 +1,7 @@
-// 名前空間を CSharpGameEngine.Scene にしてはならない: CSharpGameEngine.Import.Fbx が Assimp の
-// `Scene` 型を単純名で使っており、共通の祖先である CSharpGameEngine 配下に Scene 名前空間ができると
+// 名前空間を AIGameEngine.Scene にしてはならない: AIGameEngine.Import.Fbx が Assimp の
+// `Scene` 型を単純名で使っており、共通の祖先である AIGameEngine 配下に Scene 名前空間ができると
 // そちらが優先されて CS0118 でビルドが壊れる(実測済み)。
-namespace CSharpGameEngine.Authoring;
+namespace AIGameEngine.Authoring;
 
 /// <summary>
 /// Scene DSLの宣言的subsetに対する<b>明示的な脱出口</b>(ADR-0040)。
@@ -20,11 +20,11 @@ namespace CSharpGameEngine.Authoring;
 /// </para>
 ///
 /// <para>
-/// <c>CSharpGameEngine.Entities</c>ではなく<c>CSharpGameEngine.Core</c>に置いているのは、
-/// <c>CSharpGameEngine.Rendering</c>(<c>RenderCamera</c>の定義元)がEntitiesを参照しておらずCoreだけを
+/// <c>AIGameEngine.Entities</c>ではなく<c>AIGameEngine.Core</c>に置いているのは、
+/// <c>AIGameEngine.Rendering</c>(<c>RenderCamera</c>の定義元)がEntitiesを参照しておらずCoreだけを
 /// 参照しているため。
 /// </para>
 /// </summary>
 [AttributeUsage(AttributeTargets.Method,AllowMultiple=false,Inherited=false)]
-public sealed class SceneFactoryAttribute:Attribute {
+public sealed class SceneFactoryAttribute:Attribute{
 }

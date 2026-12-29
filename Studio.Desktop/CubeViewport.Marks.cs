@@ -8,7 +8,7 @@ namespace AIGameEngine.Studio;
 /// <summary>
 /// 選択の光、輪郭、ギズモの描画。線形の光で重ね合わせてから、シーンと同じ対数の色で表示する。編集画面だけで使う。
 /// </summary>
-internal sealed unsafe partial class CubeViewport {
+internal sealed unsafe partial class CubeViewport{
     private const string MarkShader="""
         @group(0) @binding(2) var sceneDepth: texture_depth_2d;
         @group(0) @binding(3) var chosenDepth: texture_depth_2d;
@@ -173,16 +173,16 @@ internal sealed unsafe partial class CubeViewport {
     }
     private void StepMotion(double Now){
         // 選んだ物があり、見えている間だけ描き直す。
-        if(this.Moving&&this.SelectedNode>=0&&this.XamlRoot is { IsHostVisible:true }){this.Invalidate();}
+        if(this.Moving&&this.SelectedNode>=0&&this.XamlRoot is {IsHostVisible:true}){this.Invalidate();}
     }
 
     // ---- 選んだ物 ----
 
-    private NodeSpan? ChosenSpan=>this.SceneLighting is { } Scene&&this.SelectedNode>=0&&this.SelectedNode<Scene.Spans.Length
+    private NodeSpan? ChosenSpan=>this.SceneLighting is {} Scene&&this.SelectedNode>=0&&this.SelectedNode<Scene.Spans.Length
         ?Scene.Spans[this.SelectedNode]:null;
     /// <summary>光と輪郭を出す頂点の範囲。子も一緒に動くので含める。シーン全体を含むルートだけは、自身の形に限る。</summary>
     private (uint First,uint Count,int LastNode) Outlined(){
-        if(this.ChosenSpan is not { } Span){return default;}
+        if(this.ChosenSpan is not {} Span){return default;}
         if(this.SelectedNode==0){return ((uint)Span.First,(uint)Span.Own,0);}
         return ((uint)Span.First,(uint)Span.WithChildren,Span.LastNode);
     }
@@ -196,7 +196,7 @@ internal sealed unsafe partial class CubeViewport {
         for(var Index=0;Index<8;Index++){
             var Corner=new Vector3((Index&1)==0?Span.Minimum.X:Span.Maximum.X,(Index&2)==0?Span.Minimum.Y:Span.Maximum.Y,(Index&4)==0?Span.Minimum.Z:Span.Maximum.Z);
             // 箱の一部がカメラの後ろにあるときは、囲む形が決まらない。画面全体を対象にする。
-            if(this.Marks.Project(Vector3.Transform(Corner,Moved)) is not { } At){return Whole;}
+            if(this.Marks.Project(Vector3.Transform(Corner,Moved)) is not {} At){return Whole;}
             Corners[Index]=At;
         }
         Corners.Sort((A,B)=>A.X!=B.X?A.X.CompareTo(B.X):A.Y.CompareTo(B.Y));

@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace AIGameEngine.Authoring;
 
-public static class ChangeDescription {
+public static class ChangeDescription{
     public static bool IsScene(string Path)=>Path.EndsWith(".json",StringComparison.OrdinalIgnoreCase)
         &&Path.Replace((char)92,'/').Split('/').SkipLast(1).Contains("Scenes",StringComparer.OrdinalIgnoreCase);
 

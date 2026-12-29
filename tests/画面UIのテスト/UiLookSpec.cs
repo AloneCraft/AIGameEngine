@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>見た目ファイルの読み込みと、重ねる順。</summary>
 public class UiLookSpec{
     private const UiStates Every=(UiStates)255;
@@ -27,14 +27,14 @@ public class UiLookSpec{
         var Rules=new JsonObject();
         void Add((string?Container,string Key)Rule,int Size){
             var Owner=Rules;
-            if(Rule.Container is { }Container){
-                if(Rules[Container] is null){ Rules[Container]=new JsonObject{["inside"]=new JsonObject()}; }
+            if(Rule.Container is {}Container){
+                if(Rules[Container] is null){Rules[Container]=new JsonObject{["inside"]=new JsonObject()};}
                 Owner=(JsonObject)Rules[Container]!["inside"]!;
             }
             Owner[Rule.Key]=new JsonObject{["size"]=Size};
         }
-        for(var Rank=1;Rank<=Count;Rank++){ Add(WeakToStrong[Rank-1],Rank); }
-        foreach(var Other in Others){ Add(Other,999); }
+        for(var Rank=1;Rank<=Count;Rank++){Add(WeakToStrong[Rank-1],Rank);}
+        foreach(var Other in Others){Add(Other,999);}
         return UiLookSpec.Rules(Samples.Shuffle(Rules,Random)!.ToJsonString());
     }
 
@@ -61,15 +61,15 @@ public class UiLookSpec{
             var Text=new StringBuilder();
             foreach(var Part in Samples.Screen(Samples.Text("メニュー.cgeui")).Parts){
                 var Targets=new List<UiLookTarget>{UiLookTarget.Of(Part)};
-                if(Part is{Kind:UiKind.Menu,IsOuterMenu:false}){ Targets.Add(UiLookTarget.Row(Part)); }
+                if(Part is{Kind:UiKind.Menu,IsOuterMenu:false}){Targets.Add(UiLookTarget.Row(Part));}
                 foreach(var Target in Targets){
                     for(var Active=0;Active<256;Active++){
                         var Resolved=Look.Resolve(Target,(UiStates)Active);
                         Text.Append(Target.Kind).Append(Target.Name).Append(Active);
-                        foreach(var(Path,Value)in Resolved.Values.OrderBy(Item=>Item.Key,StringComparer.Ordinal)){ Text.Append(Path).Append(Samples.Canonical(Value.Json)); }
+                        foreach(var(Path,Value)in Resolved.Values.OrderBy(Item=>Item.Key,StringComparer.Ordinal)){Text.Append(Path).Append(Samples.Canonical(Value.Json));}
                         foreach(var(State,Values)in Resolved.Motions.OrderBy(Item=>Item.Key)){
                             Text.Append(State);
-                            foreach(var(Path,Value)in Values.OrderBy(Item=>Item.Key,StringComparer.Ordinal)){ Text.Append(Path).Append(Samples.Canonical(Value.Json)); }
+                            foreach(var(Path,Value)in Values.OrderBy(Item=>Item.Key,StringComparer.Ordinal)){Text.Append(Path).Append(Samples.Canonical(Value.Json));}
                         }
                         Text.Append('\n');
                     }
@@ -180,7 +180,7 @@ public class UiLookSpec{
             var Look=UiLook.Read(Encoding.UTF8.GetBytes(Json),"見た目.cgeuitheme",_=>null,Problems);
             Assert.True(Problems.Items.Any(Problem=>Math.Abs(Problem.Location.Line-Line)<=1),Path+"\n"+string.Join("\n",Problems.Items));
             //壊れた見た目でも、組の検査は途中で止まらない
-            if(Look is not null){ UiLookCheck.Check(Look,[Screen],null,Problems); }
+            if(Look is not null){UiLookCheck.Check(Look,[Screen],null,Problems);}
         }
     }
 

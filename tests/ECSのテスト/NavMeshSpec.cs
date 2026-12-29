@@ -1,16 +1,16 @@
-using CSharpGameEngine.Navigation;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Navigation;
+using AIGameEngine.Numerics;
 using Xunit;
 namespace NavMeshTests;
-public sealed class NavMesh {
+public sealed class NavMesh{
     private static Logical.Vector3 At(int R,int U,int F)=>new(LogicalScalar.FromInt64(R),LogicalScalar.FromInt64(U),LogicalScalar.FromInt64(F));
-    private static CSharpGameEngine.Navigation.NavMesh Make(NavPolygon[]Polygons,NavPortal[]Portals){
+    private static AIGameEngine.Navigation.NavMesh Make(NavPolygon[]Polygons,NavPortal[]Portals){
         var One=LogicalScalar.FromInt64(1);
-        Assert.True(CSharpGameEngine.Navigation.NavMesh.TryCreate(new(LogicalScalar.Zero,One+One,One,LogicalScalar.FromInt64(45),One,One),Logical.Vector3.Zero,64,64,Polygons,Portals,out var Mesh,out var Error),Error);
+        Assert.True(AIGameEngine.Navigation.NavMesh.TryCreate(new(LogicalScalar.Zero,One+One,One,LogicalScalar.FromInt64(45),One,One),Logical.Vector3.Zero,64,64,Polygons,Portals,out var Mesh,out var Error),Error);
         return Mesh!;
     }
     /// <summary>高さ 10 の床（R 0～10）と、離れた高さ 0 の床（R 20～30）。</summary>
-    private static CSharpGameEngine.Navigation.NavMesh Two()=>Make([new(0,0,10,10,10),new(20,0,30,10,0)],[]);
+    private static AIGameEngine.Navigation.NavMesh Two()=>Make([new(0,0,10,10,10),new(20,0,30,10,0)],[]);
     [Fact,Trait("Category","Unit")]public void TryFindRoute(){
         {
             //つながっていない床へは、行ける所までの経路になる

@@ -1,14 +1,14 @@
 using AssetRipper.TextureDecoder.Astc;
 using AssetRipper.TextureDecoder.Bc;
 using AssetRipper.TextureDecoder.Rgb.Formats;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Import.Images;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Import.Images;
 
-namespace CSharpGameEngine.ContentCompiler.Tests;
+namespace AIGameEngine.ContentCompiler.Tests;
 
 /// <summary>詰めた区画を第三者の復号器で戻し、元の画像との差と、エンジンの読み方が同じことを確かめる。</summary>
-public sealed class TextureBlockEncoderSpec {
+public sealed class TextureBlockEncoderSpec{
     /// <summary>なだらかな色の変化に、少しのざらつきと、ふちのある丸を置いた画像。</summary>
     private static byte[]Picture(int Width,int Height,bool Alpha){
         var Pixels=new byte[Width*Height*4];
@@ -43,7 +43,7 @@ public sealed class TextureBlockEncoderSpec {
             case TextureBlockFormat.Bc7:Bc7.Decompress<ColorRGBA<byte>,byte>(Blocks,Wide,High,Padded.AsSpan());break;
             default:AstcDecoder.DecodeASTC<ColorRGBA<byte>,byte>(Blocks,Wide,High,4,4,Padded.AsSpan());break;
         }
-        for(var Y=0;Y<Height;Y++){ Padded.AsSpan(Y*Wide,Width).CopyTo(Span[(Y*Width)..]); }
+        for(var Y=0;Y<Height;Y++){Padded.AsSpan(Y*Wide,Width).CopyTo(Span[(Y*Width)..]);}
         return [..Output.SelectMany(static Color=>new[]{Color.R,Color.G,Color.B,Color.A})];
     }
     /// <summary><paramref name="Channels"/> の成分だけの PSNR（dB）。</summary>

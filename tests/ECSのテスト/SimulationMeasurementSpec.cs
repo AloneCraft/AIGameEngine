@@ -1,6 +1,6 @@
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class SimulationMeasurementSpec {
+public sealed class SimulationMeasurementSpec{
     [Fact,Trait("Category","Unit")]
     public void StateHashFollowsTheStateOfTheWorld(){
         {
@@ -36,8 +36,8 @@ public sealed class SimulationMeasurementSpec {
             Entity[]Parents=[First.Create(new Position()),First.Create(new Position())];
             Second.Create(new Position());
             Second.Create(new Position());
-            First.Create(new Position(),new Parent { Value=Parents[0] });
-            Second.Create(new Position(),new Parent { Value=Parents[1] });
+            First.Create(new Position(),new Parent{Value=Parents[0]});
+            Second.Create(new Position(),new Parent{Value=Parents[1]});
             Assert.NotEqual(First.ComputeStateHash(),Second.ComputeStateHash());
             Assert.Empty(World.StateHashExcludedComponents);
         }
@@ -50,7 +50,7 @@ public sealed class SimulationMeasurementSpec {
     [Fact,Trait("Category","Unit")]
     public void StateHashIsRejectedWhileASystemRuns(){
         using TrackedLoop Loop=new();
-        var Entity=Loop.World.Create(new Tracked { Action=TrackedAction.Hash });
+        var Entity=Loop.World.Create(new Tracked{Action=TrackedAction.Hash});
 
         Loop.Tick();
 
@@ -62,9 +62,9 @@ public sealed class SimulationMeasurementSpec {
     public void HashesEachTickOfTheGeneratedLoop(){
         IReadOnlyList<SimulationTickHash>Run(int Runs){
             using TrackedLoop Loop=new();
-            Loop.World.Create(new Tracked { Runs=Runs });
+            Loop.World.Create(new Tracked{Runs=Runs});
             Loop.World.Measurement=new SimulationMeasurement(MeasuresTimes:false,HashesTicks:true);
-            for(var Index=0;Index<5;Index++){ Loop.Tick(); }
+            for(var Index=0;Index<5;Index++){Loop.Tick();}
             Assert.Equal(5,Loop.World.Measurement.Ticks);
             Assert.Empty(Loop.World.Measurement.GetTimes());
             return Loop.World.Measurement.Hashes;
@@ -82,7 +82,7 @@ public sealed class SimulationMeasurementSpec {
         Loop.World.Create(new Tracked());
         SimulationMeasurement Measurement=new(MeasuresTimes:true,HashesTicks:false);
         Loop.World.Measurement=Measurement;
-        for(var Index=0;Index<3;Index++){ Loop.Tick(); }
+        for(var Index=0;Index<3;Index++){Loop.Tick();}
 
         var Times=Measurement.GetTimes();
         var System=Assert.Single(Times,static Time=>Time.Name.EndsWith(".TrackedSystem",StringComparison.Ordinal));
@@ -100,12 +100,12 @@ public sealed class SimulationMeasurementSpec {
     public void RecordsEachFrameOfTheGeneratedLoop(){
         using TrackedLoop Loop=new();
         Loop.World.Create(new Tracked());
-        CSharpGameEngine.Execution.FrameRecorder Recorder=new();
+        AIGameEngine.Execution.FrameRecorder Recorder=new();
         Loop.World.Measurement=new SimulationMeasurement(MeasuresTimes:false,HashesTicks:false,Recorder);
-        for(var Index=0;Index<3;Index++){ Loop.Tick(); }
+        for(var Index=0;Index<3;Index++){Loop.Tick();}
 
         System.Buffers.ArrayBufferWriter<byte>Output=new();
-        Recorder.Write(Output,1,CSharpGameEngine.Generated.GeneratedSerialReasons.Create());
+        Recorder.Write(Output,1,AIGameEngine.Generated.GeneratedSerialReasons.Create());
         using var Json=System.Text.Json.JsonDocument.Parse(Output.WrittenMemory);
         var Sections=Json.RootElement.GetProperty("sections").EnumerateArray().ToArray();
         var Tracked=Assert.Single(Sections,static S=>S.GetProperty("name").GetString()!.EndsWith(".TrackedSystem",StringComparison.Ordinal));
@@ -140,8 +140,8 @@ public sealed class SimulationMeasurementSpec {
 
     private static World Sample(float Value){
         World World=new();
-        World.Create(new Position { X=Value });
-        World.Create(new Position(),new Velocity { Y=3f });
+        World.Create(new Position{X=Value});
+        World.Create(new Position(),new Velocity{Y=3f});
         return World;
     }
 
@@ -149,9 +149,9 @@ public sealed class SimulationMeasurementSpec {
         World World=new();
         State State=new(World);
         Entity[]Entities=[World.Create(new Position()),World.Create(new Position()),World.Create(new Position())];
-        World.DestroyDeferred(Entities[First],ref State);
+        World.DestroyDeferred(Entities[First]);
         World.PlaybackStructuralChanges(ref State);
-        World.DestroyDeferred(Entities[Second],ref State);
+        World.DestroyDeferred(Entities[Second]);
         World.PlaybackStructuralChanges(ref State);
         return World;
     }

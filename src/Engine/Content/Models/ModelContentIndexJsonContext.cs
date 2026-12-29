@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
-namespace CSharpGameEngine.Content.Models;
+namespace AIGameEngine.Content.Models;
 [JsonSourceGenerationOptions(UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(ModelContentIndex.IndexDocument))]
-internal partial class ModelContentIndexJsonContext:JsonSerializerContext {
+internal partial class ModelContentIndexJsonContext:JsonSerializerContext{
 }

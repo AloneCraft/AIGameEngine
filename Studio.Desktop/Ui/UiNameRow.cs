@@ -1,7 +1,7 @@
 namespace AIGameEngine.Studio;
 
 /// <summary>名前だけの一覧の 1 行。種類に合うアイコンを付け、ファイルは名前を先に、フォルダーを後ろに薄く出す。</summary>
-public sealed partial class UiNameRow:UserControl {
+public sealed partial class UiNameRow:UserControl{
     public static readonly DependencyProperty ValueProperty=DependencyProperty.Register(
         nameof(Value),typeof(string),typeof(UiNameRow),new PropertyMetadata("",(Target,_)=>((UiNameRow)Target).Draw()));
     private string Kind="file";

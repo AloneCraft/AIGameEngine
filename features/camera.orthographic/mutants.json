@@ -22,7 +22,7 @@
   {
     "id": "pick-from-center",
     "breaks": "画面のどこを指しても、光線がカメラの中心から出る",
-    "file": "src/Runtime/Windows/Picking.cs",
+    "file": "src/Runtime.Core/Windows/Picking.cs",
     "find": "Camera.Translation+ToRight*SidewaysMeters+ToUp*UpwardMeters",
     "replace": "Camera.Translation+(ToRight*SidewaysMeters+ToUp*UpwardMeters)*0",
     "caughtBy": [
@@ -72,7 +72,7 @@
   {
     "id": "wrong-invalid-name",
     "breaks": "使えない長さを、別の項目の名前で報告する",
-    "file": "src/Runtime/Windows/RuntimeSystems.cs",
+    "file": "src/Runtime.Core/Windows/RuntimeSystems.cs",
     "find": "return nameof(Camera.OrthographicSize);",
     "replace": "return nameof(Camera.Projection);",
     "caughtBy": [
@@ -82,7 +82,7 @@
   {
     "id": "web-divides-by-depth",
     "breaks": "Web 版の絵だけに遠近が付く",
-    "file": "src/Runtime/Browser/wwwroot/scene.wgsl",
+    "file": "src/Runtime.Browser/wwwroot/scene.wgsl",
     "find": "return vec4f(eye.xy*obj.lens.xy,(eye.z-obj.lens.z)/(2.*obj.lens.w),1.);",
     "replace": "return vec4f(eye.xy*obj.lens.xy,eye.z-obj.lens.z,eye.z);",
     "caughtBy": [

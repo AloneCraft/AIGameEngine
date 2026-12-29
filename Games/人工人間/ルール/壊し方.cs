@@ -1,7 +1,7 @@
 namespace 人工人間;
 
 /// <summary>採点そのものを試すために、作った住民をわざと壊す。合計の人数は変えない。</summary>
-internal static class 壊し方 {
+internal static class 壊し方{
     internal static readonly (string 名,Action<人口,乱数,int>壊す)[]一覧=[
         ("夫婦を無作為に組み直す",static (人口,乱数,割合)=>夫婦を組み直す(人口,ref 乱数,割合,static _=>true)),
         ("所得を別の年齢の人と入れ替える",所得を入れ替える),
@@ -13,10 +13,10 @@ internal static class 壊し方 {
     internal static void 夫婦を組み直す(人口 人口,ref 乱数 乱数,int 割合,Func<int,bool>対象の種類){
         List<int>妻=[];
         for(var 番号=0;番号<人口.世帯.Length;番号++){
-            if(乱数.整数(1000)>=割合||!対象の種類(家族の種類.調べる(人口.家族(番号)))){ continue; }
+            if(乱数.整数(1000)>=割合||!対象の種類(家族の種類.調べる(人口.家族(番号)))){continue;}
             for(var 番=0;番<人口.世帯[番号].人数;番++){
                 var 位=人口.世帯[番号].始め+番;
-                if(人口.人[位].役==役.妻){ 妻.Add(位); }
+                if(人口.人[位].役==役.妻){妻.Add(位);}
             }
         }
         混ぜる(妻.Count,ref 乱数,(前,後)=>{
@@ -33,7 +33,7 @@ internal static class 壊し方 {
     private static void 所得を入れ替える(人口 人口,乱数 乱数,int 割合){
         List<int>働く人=[];
         for(var 番=0;番<人口.人.Length;番++){
-            if(人口.人[番].働く&&乱数.整数(1000)<割合){ 働く人.Add(番); }
+            if(人口.人[番].働く&&乱数.整数(1000)<割合){働く人.Add(番);}
         }
         混ぜる(働く人.Count,ref 乱数,(前,後)=>(人口.人[働く人[前]].年収,人口.人[働く人[後]].年収)=(人口.人[働く人[後]].年収,人口.人[働く人[前]].年収));
     }
@@ -42,7 +42,7 @@ internal static class 壊し方 {
     private static void ひとり親を減らす(人口 人口,乱数 乱数,int 割合){
         for(var 番号=0;番号<人口.世帯.Length;番号++){
             var 家族=人口.家族(番号);
-            if(家族の種類.調べる(家族) is not (家族の種類.男親と子 or 家族の種類.女親と子)||乱数.整数(1000)>=割合){ continue; }
+            if(家族の種類.調べる(家族) is not (家族の種類.男親と子 or 家族の種類.女親と子)||乱数.整数(1000)>=割合){continue;}
             foreach(ref var 人 in 家族){
                 人.役=役.ほかの親族;
                 人.父=-1;
@@ -54,12 +54,12 @@ internal static class 壊し方 {
     private static void 町を入れ替える(人口 人口,乱数 乱数,int 割合){
         List<int>世帯=[];
         for(var 番=0;番<人口.世帯.Length;番++){
-            if(乱数.整数(1000)<割合){ 世帯.Add(番); }
+            if(乱数.整数(1000)<割合){世帯.Add(番);}
         }
         混ぜる(世帯.Count,ref 乱数,(前,後)=>(人口.世帯[世帯[前]].町,人口.世帯[世帯[後]].町)=(人口.世帯[世帯[後]].町,人口.世帯[世帯[前]].町));
     }
 
     private static void 混ぜる(int 数,ref 乱数 乱数,Action<int,int>入れ替える){
-        for(var 後=数-1;後>0;後--){ 入れ替える(乱数.整数(後+1),後); }
+        for(var 後=数-1;後>0;後--){入れ替える(乱数.整数(後+1),後);}
     }
 }

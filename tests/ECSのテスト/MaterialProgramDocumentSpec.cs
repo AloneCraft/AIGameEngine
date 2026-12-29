@@ -1,8 +1,8 @@
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.ShaderArtifacts;
 using Xunit;
 namespace ECSのテスト;
 /// <summary>材質の計算の設定（//@ の行）の読み取り。</summary>
-public sealed class MaterialProgramDocumentSpec {
+public sealed class MaterialProgramDocumentSpec{
     private const string Hidden="> sceneDistance)";
     private static int Count(string Text)=>Text.Split(Hidden).Length-1;
     private static string Compose(string Text)=>MaterialProgramDocument.Parse(Text).Compose("",Text);

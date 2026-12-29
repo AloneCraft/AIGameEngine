@@ -2,7 +2,7 @@
   {
     "id": "time-forgotten",
     "breaks": "待っていたティックを保存しない",
-    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "\"Wait\" or \"Timeout\" when Node.Running=>Node.Until,",
     "replace": "",
     "caughtBy": [
@@ -14,7 +14,7 @@
   {
     "id": "rest-forgotten",
     "breaks": "間を空けている時間を保存しない",
-    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "\"Cooldown\" when !Node.Running=>Node.Until,",
     "replace": "",
     "caughtBy": [
@@ -24,7 +24,7 @@
   {
     "id": "count-forgotten",
     "breaks": "繰り返した回数を保存しない",
-    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "\"Repeat\" when Node.Running=>Node.Step,",
     "replace": "",
     "caughtBy": [
@@ -34,7 +34,7 @@
   {
     "id": "finished-runs-again",
     "breaks": "同時に行う子のうち、終わったものをやり直す",
-    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "if(!Node.Running&&!Node.Seen&&Node.Result==BehaviorResult.Running&&Number==0){ continue; }",
     "replace": "if(!Node.Running){ continue; }",
     "caughtBy": [
@@ -44,7 +44,7 @@
   {
     "id": "step-forgotten",
     "breaks": "順番の何番目かを、読む時に決めない",
-    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "Nodes[Parent].Step=Links[Index].Position;",
     "replace": "",
     "caughtBy": [
@@ -65,7 +65,7 @@
   {
     "id": "former-name-ignored",
     "breaks": "前の名前を引き継がない",
-    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "if(Links[Other].FormerNames.Contains(Name,StringComparer.Ordinal)){ Index=Other; }",
     "replace": "",
     "caughtBy": [
@@ -75,7 +75,7 @@
   {
     "id": "kind-ignored",
     "breaks": "種類や行動が変わったノードを、続けてしまう",
-    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "if(Index<0||!string.Equals(Links[Index].Kind,Fields[4],StringComparison.Ordinal)){",
     "replace": "if(Index<0){",
     "caughtBy": [
@@ -85,7 +85,7 @@
   {
     "id": "parent-ignored",
     "breaks": "別の親へつないだノードを、続けてしまう",
-    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "if(!Nodes[Parent].Running){",
     "replace": "if(Parent<0){",
     "caughtBy": [
@@ -95,7 +95,7 @@
   {
     "id": "told-every-tick",
     "breaks": "続けられないことを、毎ティック知らせる",
-    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "        this.Lost=null;\n    }",
     "replace": "    }",
     "caughtBy": [

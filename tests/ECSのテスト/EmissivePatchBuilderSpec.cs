@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 
 public sealed class EmissivePatchBuilder{
     private static IReadOnlyList<EmissivePatch>Light(IReadOnlyList<Vector3>Positions,IReadOnlyList<uint>Indices,Matrix4x4? World=null)=>
-        CSharpGameEngine.Rendering.Pipeline.EmissivePatchBuilder.Build(new(){ Positions=Positions,Indices=Indices,ObjectWorld=World??Matrix4x4.Identity,EmissiveNits=new(100f,50f,25f) });
+        AIGameEngine.Rendering.Pipeline.EmissivePatchBuilder.Build(new(){Positions=Positions,Indices=Indices,ObjectWorld=World??Matrix4x4.Identity,EmissiveNits=new(100f,50f,25f)});
     private static float Area(IEnumerable<EmissivePatch>Patches)=>Patches.Sum(static Patch=>Patch.WidthMeters*Patch.HeightMeters);
     private static float Surface(IReadOnlyList<Vector3>Positions,IReadOnlyList<uint>Indices)=>
         Enumerable.Range(0,Indices.Count/3).Sum(At=>{
@@ -15,7 +15,7 @@ public sealed class EmissivePatchBuilder{
     private static (List<Vector3>Positions,List<uint>Indices)Box(){
         List<Vector3>Positions=[];
         List<uint>Indices=[];
-        foreach(var Axis in new[]{ Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ,-Vector3.UnitX,-Vector3.UnitY,-Vector3.UnitZ }){
+        foreach(var Axis in new[]{Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ,-Vector3.UnitX,-Vector3.UnitY,-Vector3.UnitZ}){
             var Side=new Vector3(Axis.Y,Axis.Z,Axis.X);
             var Up=Vector3.Cross(Axis,Side);
             var First=(uint)Positions.Count;
@@ -99,7 +99,7 @@ public sealed class EmissivePatchBuilder{
         {
             //向きが打ち消し合う閉じた形を 1 個にまとめても、面積と向きが決まる
             var (Positions,Indices)=Box();
-            var Patch=Assert.Single(CSharpGameEngine.Rendering.Pipeline.EmissivePatchBuilder.Build(new(){ Positions=Positions,Indices=Indices,ObjectWorld=Matrix4x4.Identity,EmissiveNits=Vector3.One,MaxPatches=1 }));
+            var Patch=Assert.Single(AIGameEngine.Rendering.Pipeline.EmissivePatchBuilder.Build(new(){Positions=Positions,Indices=Indices,ObjectWorld=Matrix4x4.Identity,EmissiveNits=Vector3.One,MaxPatches=1}));
             Assert.Equal(6f,Area([Patch]),1e-3f);
             Assert.Equal(1f,Patch.Forward.Length(),1e-3f);
             Assert.Equal(12,Patch.SourceTriangleCount);
@@ -108,7 +108,7 @@ public sealed class EmissivePatchBuilder{
             //同じ入力からは同じ結果。光らない材質は明かりを作らない
             var (Positions,Indices)=Ball(12,24);
             Assert.Equal(Light(Positions,Indices),Light(Positions,Indices));
-            Assert.Empty(CSharpGameEngine.Rendering.Pipeline.EmissivePatchBuilder.Build(new(){ Positions=Positions,Indices=Indices,ObjectWorld=Matrix4x4.Identity,EmissiveNits=Vector3.Zero }));
+            Assert.Empty(AIGameEngine.Rendering.Pipeline.EmissivePatchBuilder.Build(new(){Positions=Positions,Indices=Indices,ObjectWorld=Matrix4x4.Identity,EmissiveNits=Vector3.Zero}));
         }
     }
 }

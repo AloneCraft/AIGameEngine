@@ -6,15 +6,15 @@ public sealed record DccPoseFrame(long Tick,Vector3 HipPosition,Vector3 LeftFoot
 
 public sealed record DccMotionNotify(long Tick,string Name,string Payload);
 
-public sealed class DccPoseClip {
-    public required string Name { get; init; }
-    public required IReadOnlyList<DccPoseFrame> Frames { get; init; }
-    public IReadOnlyList<DccMotionNotify> Notifies { get; init; }=[];
+public sealed class DccPoseClip{
+    public required string Name{get;init;}
+    public required IReadOnlyList<DccPoseFrame> Frames{get;init;}
+    public IReadOnlyList<DccMotionNotify> Notifies{get;init;}=[];
 }
 
 public sealed record DccPoseOverrideLayer(float TorsoPitchOffsetDegrees,float HipHeightOffsetMeters);
 
-public static class DccMotionEngine {
+public static class DccMotionEngine{
     public static DccPoseClip RetargetByLegLength(DccPoseClip Source,float SourceLegLength,float TargetLegLength){
         ArgumentNullException.ThrowIfNull(Source);
         if(SourceLegLength<=1e-4f||TargetLegLength<=1e-4f){

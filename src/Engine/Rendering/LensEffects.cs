@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 強い光がレンズの中で跳ね返ってできる、ぼけた光の輪。画面の中心をはさんで 8 個並ぶ。
 /// </summary>

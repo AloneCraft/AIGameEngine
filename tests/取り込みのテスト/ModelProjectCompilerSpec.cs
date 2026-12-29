@@ -1,31 +1,31 @@
 using System.Text;
-using CSharpGameEngine.ContentCompiler;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.ContentCompiler;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.ContentCompiler.Tests;
+namespace AIGameEngine.ContentCompiler.Tests;
 
 /// <summary>同じ出力先を使うビルドが重なったときの、順番待ちを確かめる。どの OS でも同じになる。</summary>
-public sealed class ModelProjectCompilerSpec:IDisposable {
+public sealed class ModelProjectCompilerSpec:IDisposable{
     private readonly string Folder=Directory.CreateTempSubdirectory("cge-models-").FullName;
     private string Output=>Path.Combine(this.Folder,"out");
     public void Dispose()=>Directory.Delete(this.Folder,true);
 
     /// <summary>ほかのビルドの代わりに、出力先の順番を取るスレッド。</summary>
-    private sealed class OtherBuild {
+    private sealed class OtherBuild{
         private readonly ManualResetEventSlim Taken=new();
         private readonly ManualResetEventSlim Leaving=new();
         private readonly Thread Thread;
         /// <param name="Falls">順番を返さずに終わる。</param>
         internal OtherBuild(string Output,bool Falls=false){
             var Place=Path.GetFullPath(Output);
-            if(OperatingSystem.IsWindows()){ Place=Place.ToUpperInvariant(); }
-            var Name="CSharpGameEngine.Models."+Hash256.Compute(Encoding.UTF8.GetBytes(Place));
+            if(OperatingSystem.IsWindows()){Place=Place.ToUpperInvariant();}
+            var Name="AIGameEngine.Models."+Hash256.Compute(Encoding.UTF8.GetBytes(Place));
             this.Thread=new(()=>{
                 var Gate=new Mutex(false,Name);
                 Gate.WaitOne();
                 this.Taken.Set();
                 this.Leaving.Wait();
-                if(!Falls){ Gate.ReleaseMutex(); }
+                if(!Falls){Gate.ReleaseMutex();}
             });
             this.Thread.Start();
             this.Taken.Wait();

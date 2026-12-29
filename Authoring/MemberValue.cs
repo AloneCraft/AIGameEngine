@@ -7,7 +7,7 @@ namespace AIGameEngine.Authoring;
 /// 部品の 1 つの値の編集中の状態。シーンに書かれていない値は C# の既定値として見せ、変えたときに初めて書く。
 /// 変えていない数は、元のシーンの文字のまま残す。
 /// </summary>
-public sealed class MemberValue {
+public sealed class MemberValue{
     private JsonNode? Original;
     private bool Written;
     private JsonNode? Current;

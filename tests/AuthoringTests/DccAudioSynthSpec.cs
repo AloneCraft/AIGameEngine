@@ -2,7 +2,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccAudioSynthSpec {
+public sealed class DccAudioSynthSpec{
     [Fact,Trait("Category","Unit")]public void Render_IsSampleExactDeterministicAndPassesAiEarLoopChecks(){
         var Patch=new DccAudioPatch(
             Wave:DccWaveKind.Triangle,

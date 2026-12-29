@@ -5,7 +5,7 @@
   </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <!-- 光る面の明かりを、直接光と間接光で二重に数えないか確かめる小さなゲーム。tests/EngineProbe が窓を出さずに動かし、床の明るさを計算値と比べる。 -->
-  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
   <PropertyGroup>
     <RootNamespace>EmissiveLightProbe</RootNamespace>
     <AssemblyName>EmissiveLightProbe</AssemblyName>

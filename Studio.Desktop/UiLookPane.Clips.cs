@@ -1,5 +1,5 @@
 using System.Globalization;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Ui;
 
 namespace AIGameEngine.Studio;
 
@@ -14,16 +14,16 @@ internal sealed partial class UiLookPane{
         return Target[ClipPrefix.Length..];
     }
     private void ShowClip(string Target,string Clip){
-        if(this.Editing?.Document.Find("clips",Clip) is not { } Node){return;}
+        if(this.Editing?.Document.Find("clips",Clip) is not {} Node){return;}
         foreach(var Member in Node.Members){
             if(Member.Name!="tracks"){this.AddRow(Target,Member.Name,["clips",Clip,Member.Name],Member.Value,this.Rows);}
         }
-        if(Node.Find("tracks") is not { } Tracks){return;}
+        if(Node.Find("tracks") is not {} Tracks){return;}
         for(var Index=0;Index<Tracks.Items.Count;Index++){
             var Track=Tracks.Items[Index];
             var Title=Track.Find("target")?.Text+" の "+Track.Find("property")?.Text;
             this.Rows.Children.Add(new TextBlock{Text=Title,Margin=new Thickness(0,6,0,0),TextWrapping=TextWrapping.Wrap});
-            if(Track.Find("keys") is not { } Keys){continue;}
+            if(Track.Find("keys") is not {} Keys){continue;}
             for(var Key=0;Key<Keys.Items.Count;Key++){
                 if(Keys.Items[Key].Items.Count!=2){continue;}
                 this.Rows.Children.Add(this.KeyRow(Target,Clip,Index,Key,Keys.Items[Key]));
@@ -47,7 +47,7 @@ internal sealed partial class UiLookPane{
     }
     /// <summary>番号 <paramref name="Key"/> の鍵の後に、次の鍵との中ほどの時刻で、同じ値の鍵を足す。最後の鍵の後は、長さまでの中ほど。</summary>
     internal bool AddKey(string Target,string Clip,int Track,int Key){
-        if(this.Editing is not { } Editing||Editing.Document.Find("clips",Clip,"tracks",Track,"keys") is not { } Keys||Key<0||Key>=Keys.Items.Count){return false;}
+        if(this.Editing is not {} Editing||Editing.Document.Find("clips",Clip,"tracks",Track,"keys") is not {} Keys||Key<0||Key>=Keys.Items.Count){return false;}
         var Before=Keys.Items[Key].Items[0].Number;
         float After;
         if(Key+1<Keys.Items.Count){
@@ -60,7 +60,7 @@ internal sealed partial class UiLookPane{
         return this.Apply(Target,Editing.TryInsert(Json,"clips",Clip,"tracks",Track,"keys",Key+1));
     }
     internal bool RemoveKey(string Target,string Clip,int Track,int Key){
-        if(this.Editing is not { } Editing){return false;}
+        if(this.Editing is not {} Editing){return false;}
         return this.Apply(Target,Editing.TryRemove("clips",Clip,"tracks",Track,"keys",Key));
     }
     private string Raw(UiJsonNode Value)=>System.Text.Encoding.UTF8.GetString(this.Editing!.Document.Current,Value.Start,Value.End-Value.Start);

@@ -2,16 +2,16 @@ namespace AIGameEngine.Authoring.Dcc;
 
 public readonly record struct DccRgba8(byte R,byte G,byte B,byte A);
 
-public sealed class DccPixelPalette {
-    public List<DccRgba8> Colors { get; set; }=[new DccRgba8(0,0,0,0)];
+public sealed class DccPixelPalette{
+    public List<DccRgba8> Colors{get;set;}=[new DccRgba8(0,0,0,0)];
 }
 
-public sealed class DccPixelLayer {
-    public required string Name { get; set; }
-    public bool Visible { get; set; }=true;
-    public int Width { get; init; }
-    public int Height { get; init; }
-    public byte[] Indices { get; init; }=[];
+public sealed class DccPixelLayer{
+    public required string Name{get;set;}
+    public bool Visible{get;set;}=true;
+    public int Width{get;init;}
+    public int Height{get;init;}
+    public byte[] Indices{get;init;}=[];
 
     public void SetPixel(int X,int Y,byte ColorIndex,bool MirrorX=false){
         if(X>=0&&X<this.Width&&Y>=0&&Y<this.Height){
@@ -38,10 +38,10 @@ public sealed class DccPixelLayer {
         this.Indices[StartY*this.Width+StartX]=ColorIndex;
         while(Queue.Count>0){
             var (Cx,Cy)=Queue.Dequeue();
-            TryEnqueue(Cx-1,Cy,Target,ColorIndex,Queue);
-            TryEnqueue(Cx+1,Cy,Target,ColorIndex,Queue);
-            TryEnqueue(Cx,Cy-1,Target,ColorIndex,Queue);
-            TryEnqueue(Cx,Cy+1,Target,ColorIndex,Queue);
+            this.TryEnqueue(Cx-1,Cy,Target,ColorIndex,Queue);
+            this.TryEnqueue(Cx+1,Cy,Target,ColorIndex,Queue);
+            this.TryEnqueue(Cx,Cy-1,Target,ColorIndex,Queue);
+            this.TryEnqueue(Cx,Cy+1,Target,ColorIndex,Queue);
         }
     }
 
@@ -58,11 +58,11 @@ public sealed class DccPixelLayer {
     }
 }
 
-public sealed class DccPixelCanvas {
-    public int Width { get; init; }
-    public int Height { get; init; }
-    public DccPixelPalette Palette { get; set; }=new();
-    public List<DccPixelLayer> Layers { get; set; }=[];
+public sealed class DccPixelCanvas{
+    public int Width{get;init;}
+    public int Height{get;init;}
+    public DccPixelPalette Palette{get;set;}=new();
+    public List<DccPixelLayer> Layers{get;set;}=[];
 
     public DccRgba8[] FlattenRgba8(){
         var Total=this.Width*this.Height;
@@ -98,7 +98,7 @@ public sealed class DccPixelCanvas {
 
 public sealed record DccSpriteAnimation(string Name,int FrameCount,int TicksPerFrame,bool Loop);
 
-public static class DccSpriteTimeline {
+public static class DccSpriteTimeline{
     public static int EvaluateFrameIndex(DccSpriteAnimation Animation,long CurrentTick){
         ArgumentNullException.ThrowIfNull(Animation);
         if(Animation.FrameCount<=1||Animation.TicksPerFrame<=0){

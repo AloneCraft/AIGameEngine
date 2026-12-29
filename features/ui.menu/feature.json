@@ -44,9 +44,9 @@
   ],
   "sources": [
     "src/Engine/Core/UiMenu",
-    "src/Runtime/Ui",
-    "src/Runtime/Windows/UiScreenView.cs",
-    "src/Entities/Runtime.cs",
+    "src/Runtime.Ui",
+    "src/Runtime.Core/Windows/UiScreenView.cs",
+    "src/Entities/World.cs",
     "src/CodeAnalysis/GameSystemLoopEmitter.cs"
   ],
   "frozen": [

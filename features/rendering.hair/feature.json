@@ -20,7 +20,7 @@
   ],
   "sources": [
     "src/Engine/Rendering/Hair",
-    "src/Runtime/Windows/Hair.cs"
+    "src/Runtime.Core/Windows/Hair.cs"
   ],
   "frozen": [
     "tests/ECSのテスト/HairStrandsSpec.cs"

@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 
-namespace CSharpGameEngine.Recipes;
+namespace AIGameEngine.Recipes;
 
 /// <summary>動く点から、描く頂点を作る。向きは保存せず、三角形から求め直す。</summary>
-internal sealed class MotionSurface {
+internal sealed class MotionSurface{
     /// <summary>始めの形で、これより向きの近い点どうしは、同じ場所なら 1 つの丸い面とみなす。余弦で比べる。</summary>
     private const float SmoothCosine=0.8f;
     private readonly MotionClip Clip;
@@ -13,7 +13,7 @@ internal sealed class MotionSurface {
     private readonly int[]Shared;
     private readonly Vector3[]Normals;
     private readonly Vector3[]Tangents;
-    internal StageDynamicVertex[]Vertices { get; }
+    internal StageDynamicVertex[]Vertices{get;}
 
     internal MotionSurface(MotionClip Clip){
         this.Clip=Clip;
@@ -63,7 +63,7 @@ internal sealed class MotionSurface {
         for(var Point=0;Point<this.Points.Length;Point++){
             var Normal=Unit(this.Normals[this.Shared[Point]],Vector3.UnitY);
             var Other=Vector3.UnitX;
-            if(MathF.Abs(Normal.X)>0.9f){ Other=Vector3.UnitZ; }
+            if(MathF.Abs(Normal.X)>0.9f){Other=Vector3.UnitZ;}
             var Along=this.Tangents[Point];
             var Tangent=Unit(Along-Normal*Vector3.Dot(Along,Normal),Vector3.Normalize(Vector3.Cross(Normal,Other)));
             this.Vertices[Point]=new(this.Points[Point],Normal,new(Tangent,1f),Uvs[Point]);
@@ -71,7 +71,7 @@ internal sealed class MotionSurface {
     }
     private static Vector3 Unit(Vector3 Value,Vector3 Otherwise){
         var Length=Value.Length();
-        if(!(Length>1e-20f)){ return Otherwise; }
+        if(!(Length>1e-20f)){return Otherwise;}
         return Value/Length;
     }
     /// <summary>始めに渡す形。</summary>

@@ -1,9 +1,9 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
-internal sealed partial class MethodLowering {
+internal sealed partial class MethodLowering{
     private static string SignatureOf(IMethodSymbol Method)=>
         Method.ContainingType.ToDisplayString()+"."+Method.Name+"("+string.Join(",",Method.Parameters.Select(static Parameter=>Parameter.Type.ToDisplayString()))+")";
 
@@ -13,10 +13,10 @@ internal sealed partial class MethodLowering {
             this.AddToGrid(Call);
             return null;
         }
-        if(KernelContext.IsVolume(Call.TargetMethod.ContainingType)){ return this.UseVolume(Call); }
+        if(KernelContext.IsVolume(Call.TargetMethod.ContainingType)){return this.UseVolume(Call);}
         // GPU の場所は、初めから置いた物の固定点からの差である。
-        if(Call.TargetMethod is { Name:"Local",Parameters.Length:1 }&&KernelContext.IsEffectType(Call.TargetMethod.ContainingType,"EffectFrame")){ return this.Value(Call.Arguments[0].Value); }
-        if(IntrinsicFragment.Find(SignatureOf(Call.TargetMethod)) is { } Fragment){ return this.Intrinsic(Call,Fragment); }
+        if(Call.TargetMethod is {Name:"Local",Parameters.Length:1}&&KernelContext.IsEffectType(Call.TargetMethod.ContainingType,"EffectFrame")){return this.Value(Call.Arguments[0].Value);}
+        if(IntrinsicFragment.Find(SignatureOf(Call.TargetMethod)) is {} Fragment){return this.Intrinsic(Call,Fragment);}
         return this.Call(Call,Call.TargetMethod,Call.Instance,Call.Arguments);
     }
 
@@ -33,37 +33,38 @@ internal sealed partial class MethodLowering {
             Values.Add(()=>this.Value(Argument.Value));
         }
         var Arguments=new KernelExpression[Order.Count];
-        for(var Index=0;Index<Arguments.Length;Index++){ Arguments[Order[Index]]=Values.Items[Index]; }
-        if(Type==null){ return this.Broken(null); }
+        for(var Index=0;Index<Arguments.Length;Index++){Arguments[Order[Index]]=Values.Items[Index];}
+        if(Type==null){return this.Broken(null);}
         // WGSL は、引数が全部定数だと翻訳の時に計算し、答えのない所をエラーにする。
-        if(Arguments.All(static Argument=>Argument.IsConstant)){ Arguments[0]=this.KeepAlways(Arguments[0]); }
+        if(Arguments.All(static Argument=>Argument.IsConstant)){Arguments[0]=this.KeepAlways(Arguments[0]);}
         for(var Index=0;Index<Arguments.Length;Index++){
-            if(Fragment.Repeats(Index)){ Arguments[Index]=this.Keep(Arguments[Index]); }
+            if(Fragment.Repeats(Index)){Arguments[Index]=this.Keep(Arguments[Index]);}
         }
         return new IntrinsicExpression(Fragment,Arguments,Type);
     }
 
     private KernelExpression Property(IPropertyReferenceOperation Reference){
         var Property=Reference.Property;
-        if(KernelContext.IsGrid(Property.ContainingType)){ return this.ReadGrid(Reference); }
-        if(KernelContext.IsVolume(Property.ContainingType)){ return this.ReadVolume(Reference,Reference.Instance,VolumeRead.Cell,Reference.Arguments); }
-        if(KernelContext.IsWords(Property.ContainingType)){ return this.Keep(this.Place(Reference)??this.Broken(Reference.Type)); }
-        if(IsStored(Property)){ return this.Place(Reference)??this.Broken(Reference.Type); }
-        if(Property is { IsStatic:true }&&this.Context.TypeOf(Property.ContainingType) is { Kind:KernelKind.Vector } Vector&&NamedVector(Vector,Property.Name) is { } Known){ return Known; }
-        if(Property is { IsStatic:true,DeclaringSyntaxReferences.IsEmpty:false }&&Property.ContainingType.GetMembers().Any(Item=>Item is IFieldSymbol Field&&SymbolEqualityComparer.Default.Equals(Field.AssociatedSymbol,Property))){
+        if(KernelContext.IsGrid(Property.ContainingType)){return this.ReadGrid(Reference);}
+        if(KernelContext.IsVolume(Property.ContainingType)){return this.ReadVolume(Reference,Reference.Instance,VolumeRead.Cell,Reference.Arguments);}
+        if(KernelContext.IsWords(Property.ContainingType)){return this.Keep(this.Place(Reference)??this.Broken(Reference.Type));}
+        if(this.IsStored(Property)){return this.Place(Reference)??this.Broken(Reference.Type);}
+        if(Property is {IsStatic:true}&&this.Context.TypeOf(Property.ContainingType) is {Kind:KernelKind.Vector} Vector&&NamedVector(Vector,Property.Name) is {} Known){return Known;}
+        var SourceProperty=this.Context.ResolveSourceProperty(Property);
+        if(SourceProperty is {IsStatic:true,DeclaringSyntaxReferences.IsEmpty:false}&&SourceProperty.ContainingType.GetMembers().Any(Item=>Item is IFieldSymbol Field&&SymbolEqualityComparer.Default.Equals(Field.AssociatedSymbol,SourceProperty))){
             this.Problems.Report(KernelDiagnostics.StaticValue,Reference.Syntax.GetLocation(),Property.ToDisplayString());
             return this.Broken(Reference.Type);
         }
-        if(Property.GetMethod==null){ return this.Unsupported(Reference); }
+        if(Property.GetMethod==null){return this.Unsupported(Reference);}
         return this.Call(Reference,Property.GetMethod,Reference.Instance,Reference.Arguments)??this.Broken(Reference.Type);
     }
     /// <summary><c>Vector3.UnitX</c> のような、決まった値。</summary>
     private static KernelExpression?NamedVector(KernelType Type,string Name){
-        if(Name=="Zero"){ return new ZeroExpression(Type); }
-        if(Name!="One"&&!Type.Members.Any(Member=>Name=="Unit"+Member.SourceName)){ return null; }
+        if(Name=="Zero"){return new ZeroExpression(Type);}
+        if(Name!="One"&&!Type.Members.Any(Member=>Name=="Unit"+Member.SourceName)){return null;}
         return new ConstructExpression(Type,[..Type.Members.Select(Member=>{
             var Size=0f;
-            if(Name=="One"||Name=="Unit"+Member.SourceName){ Size=1f; }
+            if(Name=="One"||Name=="Unit"+Member.SourceName){Size=1f;}
             return new ConstantExpression(KernelType.Float,Size);
         })]);
     }
@@ -74,7 +75,7 @@ internal sealed partial class MethodLowering {
         if(Access.CanAdd){
             this.Problems.Report(KernelDiagnostics.GridUse,Reference.Syntax.GetLocation(),Reference.Syntax.ToString(),"this stage adds to the grid, so other particles may not have added yet; read it with 'in' in a later stage");
         }
-        if(Access.Grid==null){ return this.Broken(null); }
+        if(Access.Grid==null){return this.Broken(null);}
         this.Function.ReadGrids.Add(Access.Grid);
         return new CellExpression(Access.Grid,At);
     }
@@ -85,14 +86,14 @@ internal sealed partial class MethodLowering {
             return;
         }
         var Values=new Operands(this);
-        foreach(var Argument in Call.Arguments){ Values.Add(()=>this.Value(Argument.Value)); }
+        foreach(var Argument in Call.Arguments){Values.Add(()=>this.Value(Argument.Value));}
         if(!Access.CanAdd){
             this.Problems.Report(KernelDiagnostics.GridUse,Call.Syntax.GetLocation(),Call.Syntax.ToString(),"receive the grid with 'ref' to add to it");
         }
-        if(Access.Grid==null){ return; }
+        if(Access.Grid==null){return;}
         this.Function.AddedGrids.Add(Access.Grid);
         var (At,Value)=(Values.Items[0],Values.Items[1]);
-        if(Call.Arguments[0].Parameter!.Ordinal!=0){ (At,Value)=(Value,At); }
+        if(Call.Arguments[0].Parameter!.Ordinal!=0){(At,Value)=(Value,At);}
         this.Output.Add(new AddCellStatement(Access.Grid,At,Value));
     }
     private KernelExpression?UseVolume(IInvocationOperation Call){
@@ -115,32 +116,32 @@ internal sealed partial class MethodLowering {
             this.Problems.Report(KernelDiagnostics.GridUse,Operation.Syntax.GetLocation(),Operation.Syntax.ToString(),"this stage adds to the volume, so other particles may not have added yet; read it with 'in' in another stage");
         }
         var Type=this.Context.RequireType(Operation.Type,Operation.Syntax.GetLocation());
-        if(Volume==null||Type==null){ return this.Broken(Operation.Type); }
+        if(Volume==null||Type==null){return this.Broken(Operation.Type);}
         return new VolumeExpression(Volume,Read,Values,Type);
     }
     private void AddToVolume(IInvocationOperation Call){
         var (Volume,CanAdd)=this.VolumeOf(Call.Instance);
         var Values=this.Ordered(Call.Arguments);
-        if(!CanAdd){ this.Problems.Report(KernelDiagnostics.GridUse,Call.Syntax.GetLocation(),Call.Syntax.ToString(),"receive the volume with 'ref' to add to it"); }
-        if(Volume==null){ return; }
+        if(!CanAdd){this.Problems.Report(KernelDiagnostics.GridUse,Call.Syntax.GetLocation(),Call.Syntax.ToString(),"receive the volume with 'ref' to add to it");}
+        if(Volume==null){return;}
         this.Function.AddsVolume=true;
         this.Output.Add(new AddVolumeStatement(Volume,Values));
     }
     private KernelExpression[]Ordered(IReadOnlyList<IArgumentOperation>Arguments){
         var Values=new Operands(this);
-        foreach(var Argument in Arguments){ Values.Add(()=>this.Value(Argument.Value)); }
+        foreach(var Argument in Arguments){Values.Add(()=>this.Value(Argument.Value));}
         var Result=new KernelExpression[Arguments.Count];
-        for(var Index=0;Index<Result.Length;Index++){ Result[Arguments[Index].Parameter!.Ordinal]=Values.Items[Index]; }
+        for(var Index=0;Index<Result.Length;Index++){Result[Arguments[Index].Parameter!.Ordinal]=Values.Items[Index];}
         return Result;
     }
     private (KernelVolume?Volume,bool CanAdd)VolumeOf(IOperation?Operation){
-        if(Operation is IParameterReferenceOperation Parameter&&this.Volumes.TryGetValue(Parameter.Parameter,out var Access)){ return Access; }
-        if(Operation!=null){ this.Unsupported(Operation); }
+        if(Operation is IParameterReferenceOperation Parameter&&this.Volumes.TryGetValue(Parameter.Parameter,out var Access)){return Access;}
+        if(Operation!=null){this.Unsupported(Operation);}
         return (null,false);
     }
     private GridAccess GridOf(IOperation?Operation){
-        if(Operation is IParameterReferenceOperation Parameter&&this.Grids.TryGetValue(Parameter.Parameter,out var Access)){ return Access; }
-        if(Operation!=null){ this.Unsupported(Operation); }
+        if(Operation is IParameterReferenceOperation Parameter&&this.Grids.TryGetValue(Parameter.Parameter,out var Access)){return Access;}
+        if(Operation!=null){this.Unsupported(Operation);}
         return new(null,true);
     }
 
@@ -174,7 +175,7 @@ internal sealed partial class MethodLowering {
                 continue;
             }
             if(KernelContext.IsWords(Parameter.Type)){
-                if(Argument.Value is not IParameterReferenceOperation Buffer||Buffer.Parameter.Name!=Parameter.Name){ this.Unsupported(Argument.Value); }
+                if(Argument.Value is not IParameterReferenceOperation Buffer||Buffer.Parameter.Name!=Parameter.Name){this.Unsupported(Argument.Value);}
                 continue;
             }
             Order.Add(Position(Parameter));
@@ -184,29 +185,29 @@ internal sealed partial class MethodLowering {
             Order.Add(Index);
             this.AddArgument(Values,Operands[Index],Target.Parameters[Index].RefKind);
         }
-        if(Function==null){ return null; }
+        if(Function==null){return null;}
         var Sorted=new KernelExpression[Order.Count];
-        for(var Index=0;Index<Sorted.Length;Index++){ Sorted[Order[Index]]=Values.Items[Index]; }
-        if(Overlaps(Function,Sorted)){ this.Problems.Report(KernelDiagnostics.OverlappingReferences,Location,Target.Name); }
-        if(!this.Function.Calls.Contains(Function)){ this.Function.Calls.Add(Function); }
+        for(var Index=0;Index<Sorted.Length;Index++){Sorted[Order[Index]]=Values.Items[Index];}
+        if(Overlaps(Function,Sorted)){this.Problems.Report(KernelDiagnostics.OverlappingReferences,Location,Target.Name);}
+        if(!this.Function.Calls.Contains(Function)){this.Function.Calls.Add(Function);}
         for(var Index=0;Index<Sorted.Length;Index++){
-            if(Function.Parameters[Index].IsReference){ MarkAssigned(Sorted[Index]); }
+            if(Function.Parameters[Index].IsReference){MarkAssigned(Sorted[Index]);}
         }
         if(!Function.HasEffects){
-            if(Function.Type.Kind==KernelKind.Void){ return null; }
+            if(Function.Type.Kind==KernelKind.Void){return null;}
             return new CallExpression(Function,Sorted);
         }
         KernelVariable?Result=null;
-        if(Function.Type.Kind!=KernelKind.Void){ Result=this.NewTemporary(Function.Type); }
+        if(Function.Type.Kind!=KernelKind.Void){Result=this.NewTemporary(Function.Type);}
         this.Output.Add(new CallStatement(Function,Sorted,Result));
-        if(Result==null){ return null; }
+        if(Result==null){return null;}
         return new VariableExpression(Result);
     }
 
     private void AddReceiver(Operands Values,IMethodSymbol Target,IOperation Instance){
         if(this.IsReadOnly(Target)){
             this.AddArgument(Values,Instance,RefKind.In);
-        }else if(IsPlace(Instance)&&this.IsWritable(Instance)){
+        }else if(this.IsPlace(Instance)&&this.IsWritable(Instance)){
             this.AddArgument(Values,Instance,RefKind.Ref);
         }else{
             // C# は、書き換えてはいけない値のメソッドを、写しに対して呼ぶ。
@@ -219,7 +220,7 @@ internal sealed partial class MethodLowering {
         }
     }
     private void AddArgument(Operands Values,IOperation Argument,RefKind Kind){
-        var ByPlace=Kind!=RefKind.None&&(IsPlace(Argument)&&!HasProperty(Argument)||Argument is IDeclarationExpressionOperation or IDiscardOperation);
+        var ByPlace=Kind!=RefKind.None&&(this.IsPlace(Argument)&&!HasProperty(Argument)||Argument is IDeclarationExpressionOperation or IDiscardOperation);
         if(ByPlace){
             Values.Add(()=>this.Place(Argument)??this.Broken(Argument.Type),true);
         }else if(Kind!=RefKind.None){
@@ -238,12 +239,12 @@ internal sealed partial class MethodLowering {
     /// <summary>書き換える引数と、ほかの参照の引数が、同じ値か、全体とその一部か。</summary>
     private static bool Overlaps(KernelFunction Function,KernelExpression[]Arguments){
         for(var Index=0;Index<Arguments.Length;Index++){
-            if(!Function.Parameters[Index].IsReference){ continue; }
+            if(!Function.Parameters[Index].IsReference){continue;}
             var Written=PathOf(Arguments[Index]);
             for(var Other=0;Other<Arguments.Length;Other++){
-                if(Other==Index||!Function.Parameters[Other].IsByPlace){ continue; }
+                if(Other==Index||!Function.Parameters[Other].IsByPlace){continue;}
                 var Read=PathOf(Arguments[Other]);
-                if(Read.Length>0&&Written.Take(Read.Length).SequenceEqual(Read.Take(Written.Length))){ return true; }
+                if(Read.Length>0&&Written.Take(Read.Length).SequenceEqual(Read.Take(Written.Length))){return true;}
             }
         }
         return false;
@@ -255,22 +256,22 @@ internal sealed partial class MethodLowering {
             Path.Insert(0,Member.Member);
             Value=Member.Target;
         }
-        if(Value is not VariableExpression Whole){ return []; }
+        if(Value is not VariableExpression Whole){return [];}
         Path.Insert(0,Whole.Variable);
         return [..Path];
     }
 
     private KernelExpression Creation(IObjectCreationOperation Creation){
         var Type=this.Context.RequireType(Creation.Type,Creation.Syntax.GetLocation());
-        if(Type==null){ return this.Broken(null); }
-        if(Type.HasCurve||Type.HasTable){ return this.Unsupported(Creation); }
+        if(Type==null){return this.Broken(null);}
+        if(Type.HasCurve||Type.HasTable){return this.Unsupported(Creation);}
         KernelExpression Value=new ZeroExpression(Type);
         if(Type.Kind==KernelKind.Vector){
-            if(Creation.Arguments.Length>0){ Value=this.Vector(Creation,Type); }
-        }else if(Creation.Constructor is { IsImplicitlyDeclared:false } Constructor){
+            if(Creation.Arguments.Length>0){Value=this.Vector(Creation,Type);}
+        }else if(Creation.Constructor is {IsImplicitlyDeclared:false} Constructor){
             Value=this.Call(Creation,Constructor,null,Creation.Arguments)??this.Broken(Creation.Type);
         }
-        if(Creation.Initializer==null){ return Value; }
+        if(Creation.Initializer==null){return Value;}
         var Made=new KernelVariable(this.Context.NameOf("Made"),Type);
         this.Output.Add(new DeclareStatement(Made,Value));
         var Place=new VariableExpression(Made);
@@ -283,14 +284,14 @@ internal sealed partial class MethodLowering {
         this.Initialized.Push(Place);
         foreach(var Item in Initializer.Initializers){
             switch(Item){
-                case ISimpleAssignmentOperation { IsRef:false } Assignment when Assignment.Target is IFieldReferenceOperation or IPropertyReferenceOperation:{
+                case ISimpleAssignmentOperation{IsRef:false} Assignment when Assignment.Target is IFieldReferenceOperation or IPropertyReferenceOperation:{
                     var Target=this.Place(Assignment.Target);
                     var Value=this.Value(Assignment.Value);
-                    if(Target!=null){ this.Output.Add(new AssignStatement(Target,Value)); }
+                    if(Target!=null){this.Output.Add(new AssignStatement(Target,Value));}
                     break;
                 }
                 case IMemberInitializerOperation Inner:
-                    if(this.Place(Inner.InitializedMember) is { } Part){ this.Initialize(Part,Inner.Initializer); }
+                    if(this.Place(Inner.InitializedMember) is {} Part){this.Initialize(Part,Inner.Initializer);}
                     break;
                 default:
                     this.Unsupported(Item);
@@ -302,11 +303,11 @@ internal sealed partial class MethodLowering {
     private KernelExpression Vector(IObjectCreationOperation Creation,KernelType Type){
         var Values=new Operands(this);
         var Parts=new KernelExpression[Creation.Arguments.Length];
-        foreach(var Argument in Creation.Arguments){ Values.Add(()=>this.Value(Argument.Value)); }
-        for(var Index=0;Index<Parts.Length;Index++){ Parts[Creation.Arguments[Index].Parameter!.Ordinal]=Values.Items[Index]; }
+        foreach(var Argument in Creation.Arguments){Values.Add(()=>this.Value(Argument.Value));}
+        for(var Index=0;Index<Parts.Length;Index++){Parts[Creation.Arguments[Index].Parameter!.Ordinal]=Values.Items[Index];}
         // new Vector3(1f) は、全部の成分に同じ値を入れる。
-        if(Parts.Length==1&&Parts[0].Type.Kind==KernelKind.Float){ Parts=[..Enumerable.Repeat(this.Keep(Parts[0]),Type.Words)]; }
-        if(Parts.Any(static Part=>Part.Type.Kind is not(KernelKind.Float or KernelKind.Vector))||Parts.Sum(static Part=>Part.Type.Words)!=Type.Words){ return this.Unsupported(Creation); }
+        if(Parts.Length==1&&Parts[0].Type.Kind==KernelKind.Float){Parts=[..Enumerable.Repeat(this.Keep(Parts[0]),Type.Words)];}
+        if(Parts.Any(static Part=>Part.Type.Kind is not(KernelKind.Float or KernelKind.Vector))||Parts.Sum(static Part=>Part.Type.Words)!=Type.Words){return this.Unsupported(Creation);}
         return new ConstructExpression(Type,Parts);
     }
 }

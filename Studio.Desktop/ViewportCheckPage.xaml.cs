@@ -48,7 +48,7 @@ public sealed partial class ViewportCheckPage:Page{
     }
 
     internal void PickWorkspaceNode(double X,double Y){
-        if(this.WorkspaceGeometry is not { } Geometry){return;}
+        if(this.WorkspaceGeometry is not {} Geometry){return;}
         var Origin=this.ViewportHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point());
         var Ray=this.Viewport.PointerRay(new Windows.Foundation.Point(X-Origin.X,Y-Origin.Y));
         var Selected=Geometry.Pick(Ray.Origin,Ray.Direction);
@@ -84,8 +84,8 @@ public sealed partial class ViewportCheckPage:Page{
     private void ShowStatus(){
         var Initialized=this.Viewport.IsWebGpuInitialized;
         // Reattaching the canvas resets the property to null before the host reports a result.
-        if(Initialized is { } Known){this.LastWebGpuInitializationFailed=!Known;}
-        var Summary=this.WorkspaceGeometry is { } Geometry
+        if(Initialized is {} Known){this.LastWebGpuInitializationFailed=!Known;}
+        var Summary=this.WorkspaceGeometry is {} Geometry
             ?$"{this.WorkspaceScene?.Path} · {Geometry.Vertices.Length/ScenePreviewGeometry.VertexStride/3:N0} 三角形 · 未読み込みモデル {Geometry.MissingAssets}\n"
             :"";
         this.ViewportStatus.Text=this.ViewportTab.IsChecked!=true

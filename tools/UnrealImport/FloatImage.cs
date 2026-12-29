@@ -17,7 +17,7 @@ internal static class FloatImage{
     private static (int Width,int Height,int Depth) Size(ReadOnlySpan<byte> Head){
         var Depth=1;
         // resourceDimension が 4 なら、奥行きのある画像。
-        if(BinaryPrimitives.ReadInt32LittleEndian(Head[132..])==4){ Depth=BinaryPrimitives.ReadInt32LittleEndian(Head[24..]); }
+        if(BinaryPrimitives.ReadInt32LittleEndian(Head[132..])==4){Depth=BinaryPrimitives.ReadInt32LittleEndian(Head[24..]);}
         return (BinaryPrimitives.ReadInt32LittleEndian(Head[16..]),BinaryPrimitives.ReadInt32LittleEndian(Head[12..]),Depth);
     }
     /// <param name="To">拡張子を除いた書き先。</param>
@@ -26,12 +26,12 @@ internal static class FloatImage{
         var Kind=Srgb?".色":".値";
         var Time=File.GetLastWriteTimeUtc(From);
         foreach(var Ready in (string[])[".png",".dds"]){
-            if(File.Exists(To+Kind+Ready)&&File.GetLastWriteTimeUtc(To+Kind+Ready)==Time){ return Kind+Ready; }
+            if(File.Exists(To+Kind+Ready)&&File.GetLastWriteTimeUtc(To+Kind+Ready)==Time){return Kind+Ready;}
         }
         var Bytes=File.ReadAllBytes(From);
         var (Width,Height,Depth)=Size(Bytes);
         var Format=BinaryPrimitives.ReadInt32LittleEndian(Bytes.AsSpan(128));
-        var (Channels,Size_)=Format switch{ 2=>(4,4),10=>(4,2),41=>(1,4),54=>(1,2),16=>(2,4),34=>(2,2),_=>throw new InvalidDataException($"{From}：DDS の形式 {Format} は読めない") };
+        var (Channels,Size_)=Format switch{2=>(4,4),10=>(4,2),41=>(1,4),54=>(1,2),16=>(2,4),34=>(2,2),_=>throw new InvalidDataException($"{From}：DDS の形式 {Format} は読めない")};
         var Across=Columns(Depth);
         var (FullWidth,FullHeight)=(Width*Across,Height*((Depth+Across-1)/Across));
         var Values=new float[FullWidth*FullHeight*4];
@@ -44,17 +44,17 @@ internal static class FloatImage{
                 if(Channel<Channels||Channels==1&&Channel<3){
                     var At=Bytes.AsSpan(Header+(Index*Channels+Math.Min(Channel,Channels-1))*Size_);
                     Value=Size_==2?(float)BinaryPrimitives.ReadHalfLittleEndian(At):BinaryPrimitives.ReadSingleLittleEndian(At);
-                } else if(Channel<3){
+                }else if(Channel<3){
                     Value=0;
                 }
-                if(Value is not(>=-0.001f and <=1.001f)){ Fits=false; }
+                if(Value is not(>=-0.001f and <=1.001f)){Fits=false;}
                 Values[(Y*FullWidth+X)*4+Channel]=Value;
             }
         }
         Directory.CreateDirectory(Path.GetDirectoryName(To)!);
         var Extension=Fits?".png":".dds";
         using(var Output=File.Create(To+Kind+Extension)){
-            if(Fits){ WritePng(Output,FullWidth,FullHeight,Values,Srgb); } else { WriteDds(Output,FullWidth,FullHeight,Values); }
+            if(Fits){WritePng(Output,FullWidth,FullHeight,Values,Srgb);}else{WriteDds(Output,FullWidth,FullHeight,Values);}
         }
         File.SetLastWriteTimeUtc(To+Kind+Extension,Time);
         return Kind+Extension;
@@ -68,18 +68,18 @@ internal static class FloatImage{
         Put(108,0x1000);Put(128,10);Put(132,3);Put(140,1);
         Output.Write(Head);
         var Body=new byte[Values.Length*2];
-        for(var Index=0;Index<Values.Length;Index++){ BinaryPrimitives.WriteHalfLittleEndian(Body.AsSpan(Index*2),(Half)Values[Index]); }
+        for(var Index=0;Index<Values.Length;Index++){BinaryPrimitives.WriteHalfLittleEndian(Body.AsSpan(Index*2),(Half)Values[Index]);}
         Output.Write(Body);
     }
     private static void WritePng(Stream Output,int Width,int Height,float[] Values,bool Srgb){
         static float Encode(float Value){
-            if(Value<=0.0031308f){ return Value*12.92f; }
+            if(Value<=0.0031308f){return Value*12.92f;}
             return 1.055f*MathF.Pow(Value,1/2.4f)-0.055f;
         }
         var Pixels=new byte[Width*Height*4];
         for(var Index=0;Index<Pixels.Length;Index++){
             var Value=Math.Clamp(Values[Index],0f,1f);
-            if(Srgb&&Index%4<3){ Value=Encode(Value); }
+            if(Srgb&&Index%4<3){Value=Encode(Value);}
             Pixels[Index]=(byte)(Value*255f+0.5f);
         }
         WritePng(Output,Width,Height,Pixels);

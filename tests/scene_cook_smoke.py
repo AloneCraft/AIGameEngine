@@ -14,10 +14,10 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools/Cook.Cli/Cook.Cli.csproj"
 MODULES = {name: ROOT / f"plugins/{name}/Cook/{name}.Cook.csproj" for name in ("Navigation", "Destruction")}
-TRANSFORM = "CSharpGameEngine.Entities.Transform"
-COLLIDER = "CSharpGameEngine.Runtime.Physics.Collider"
-BOUNDS = "CSharpGameEngine.Navigation.NavMeshBounds"
-DESTRUCTIBLE = "CSharpGameEngine.Destruction.Destructible"
+TRANSFORM = "AIGameEngine.Entities.Transform"
+COLLIDER = "AIGameEngine.Runtime.Physics.Collider"
+BOUNDS = "AIGameEngine.Navigation.NavMeshBounds"
+DESTRUCTIBLE = "AIGameEngine.Destruction.Destructible"
 FOLDERS = {"Navigation": "Assets/Navigation", "Destruction": "Assets/Destruction"}
 
 

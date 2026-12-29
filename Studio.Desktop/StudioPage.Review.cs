@@ -4,7 +4,7 @@ using Windows.System;
 
 namespace AIGameEngine.Studio;
 
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private TaskCompletionSource<bool>? ReviewDecision;
 
     private void ApplyReview(object Sender,RoutedEventArgs Args)=>this.ReviewDecision?.TrySetResult(true);

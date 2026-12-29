@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
-public sealed class EffectGroupSpec {
+public sealed class EffectGroupSpec{
     private static EffectPose PoseAt(Logical.Vector3 Place)=>new(Place,Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ);
     private static EffectGroup New(int Kinds=2)=>new(FountainEffect.Program,Kinds,60);
     private static readonly Entity Thing=new(7);
@@ -21,11 +21,11 @@ public sealed class EffectGroupSpec {
             var Only=Assert.Single(Work.Ticks);
             Total+=Only.Born;
             //粒の通し番号は、間があかない
-            if(Only.Births>0){ Assert.Equal((uint)(Total-Only.Born),RecordOf(Only,0)[2]); }
+            if(Only.Births>0){Assert.Equal((uint)(Total-Only.Born),RecordOf(Only,0)[2]);}
         }
         Assert.InRange(Total,72,73);
         //数でない値や、負の値では、何も生まれない
-        foreach(var Bad in new[]{ float.NaN,-5f,float.NegativeInfinity }){
+        foreach(var Bad in new[]{float.NaN,-5f,float.NegativeInfinity}){
             Group.Emit(Group.Place(Thing,PoseAt(default))!,0,Bad);
             Group.CommitTick();
             Assert.InRange(Assert.Single(Group.Submit(0f)!.Ticks).Born,0,1);
@@ -35,7 +35,7 @@ public sealed class EffectGroupSpec {
     [Fact]public void Burst(){
         //置いた刻みにだけ、まとめて生まれる
         var Group=New();
-        foreach(var Wanted in new[]{ 40,0,0 }){
+        foreach(var Wanted in new[]{40,0,0}){
             Group.Burst(Group.Place(Thing,PoseAt(default))!,1,40);
             Group.CommitTick();
             Assert.Equal(Wanted,Assert.Single(Group.Submit(0f)!.Ticks).Born);
@@ -45,9 +45,9 @@ public sealed class EffectGroupSpec {
     [Fact]public void Hear(){
         //出来事は、次に集める刻みで 1 度だけ使う。置いた物の全部が受ける
         var Group=New(1);
-        Group.Hear(0,new Hit{ Power=2f });
-        Group.Hear(0,new Hit{ Power=3f });
-        Assert.Equal(new[]{ 2f,3f },Group.Heard<Hit>(0).ToArray().Select(static Item=>Item.Power));
+        Group.Hear(0,new Hit{Power=2f});
+        Group.Hear(0,new Hit{Power=3f});
+        Assert.Equal(new[]{2f,3f},Group.Heard<Hit>(0).ToArray().Select(static Item=>Item.Power));
         Group.CommitTick();
         Assert.True(Group.Heard<Hit>(0).IsEmpty);
     }
@@ -68,12 +68,12 @@ public sealed class EffectGroupSpec {
         {
             //大切な物が先に生まれる。同じ大切さなら、集めた順のまま
             var Group=New();
-            var Order=new[]{ (Id:1,Importance:0f),(Id:2,Importance:2f),(Id:3,Importance:2f) };
-            foreach(var (Id,Importance) in Order){ Group.Burst(Group.Place(new(Id),PoseAt(default),(uint)Id,Importance)!,1,10*Id); }
+            var Order=new[]{(Id:1,Importance:0f),(Id:2,Importance:2f),(Id:3,Importance:2f)};
+            foreach(var (Id,Importance) in Order){Group.Burst(Group.Place(new(Id),PoseAt(default),(uint)Id,Importance)!,1,10*Id);}
             Group.CommitTick();
             var Tick=Assert.Single(Group.Submit(0f)!.Ticks);
-            Assert.Equal(new uint[]{ 0u,20u,50u },Enumerable.Range(0,3).Select(Index=>RecordOf(Tick,Index)[0]));
-            Assert.Equal(new uint[]{ 1u,2u,0u },Enumerable.Range(0,3).Select(Index=>RecordOf(Tick,Index)[1]));
+            Assert.Equal(new uint[]{0u,20u,50u},Enumerable.Range(0,3).Select(Index=>RecordOf(Tick,Index)[0]));
+            Assert.Equal(new uint[]{1u,2u,0u},Enumerable.Range(0,3).Select(Index=>RecordOf(Tick,Index)[1]));
         }
     }
 

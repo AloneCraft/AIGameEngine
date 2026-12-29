@@ -1,4 +1,4 @@
-using CSharpGameEngine.Ui;
+using AIGameEngine.Ui;
 using Microsoft.UI.Xaml.Automation;
 
 namespace AIGameEngine.Studio;
@@ -10,14 +10,14 @@ internal sealed partial class UiLookPane{
     /// <summary>左の絵で選んだ部品に、<paramref name="Member"/> の値がどこから来るかを出す。</summary>
     internal void ShowSource(string Target,string Member){
         AutomationProperties.SetName(this.Sources,"値の出どころ");
-        if(this.Editing is not { } Editing||this.GameRoot is not { } Root||this.Screens.SelectedItem is not string ScreenPath){return;}
-        if(this.ChosenPart() is not { } Part){
+        if(this.Editing is not {} Editing||this.GameRoot is not {} Root||this.Screens.SelectedItem is not string ScreenPath){return;}
+        if(this.ChosenPart() is not {} Part){
             this.Sources.Text="出どころを見るには、先に左の絵で部品を押してください。";
             return;
         }
         var Problems=new UiProblems();
         var Document=UiScreenDocument.Read(File.ReadAllBytes(Path.Combine(Root,ScreenPath)),ScreenPath,Problems);
-        if(Document?.Find(Part.Name) is not { } Found||Editing.Look() is not { } Look){
+        if(Document?.Find(Part.Name) is not {} Found||Editing.Look() is not {} Look){
             this.Sources.Text="この部品の出どころを調べられません。";
             return;
         }

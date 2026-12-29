@@ -79,7 +79,7 @@ internal sealed class Scene{
     /// 光線が当たった形が光るとき、同じ向きを「光を選ぶ方法」で選ぶ確率の密度。二つの方法の結果を混ぜる重みに使う。
     /// </summary>
     internal double LightDensity(int Index,Vector From,Vector Direction,double Distance,Vector Normal,int Part){
-        if(this.Glowing[Index] is not { } Glow){return 0;}
+        if(this.Glowing[Index] is not {} Glow){return 0;}
         return Glow.Density(From,Direction,Distance,Normal,Part)*this.Chance(this.GlowingIndex[Index],From);
     }
 

@@ -6,9 +6,9 @@ using Windows.System;
 namespace AIGameEngine.Studio;
 
 /// <summary>シーン階層の一覧。開閉、検索、名前の変更、一覧の中のキー操作。</summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     /// <summary>一覧の 1 行。<see cref="Row"/> の先頭の子は、選択中を示す左端の線。</summary>
-    private sealed class NodeRow {
+    private sealed class NodeRow{
         internal required SceneEntry Entry{get;set;}
         internal required string Icon{get;init;}
         internal required bool HasChildren{get;init;}
@@ -38,7 +38,7 @@ public sealed partial class StudioPage {
         }
         this.ShowNodeRows();
         // 前のシーンで下まで送った位置が残ると、短いシーンでは 1 行も見えなくなる。
-        if((this.Nodes.SelectedItem??this.Nodes.Items.FirstOrDefault()) is { } First){
+        if((this.Nodes.SelectedItem??this.Nodes.Items.FirstOrDefault()) is {} First){
             this.Nodes.UpdateLayout();
             this.Nodes.ScrollIntoView(First);
         }
@@ -80,7 +80,7 @@ public sealed partial class StudioPage {
         var Shown=new HashSet<string>(StringComparer.Ordinal);
         if(Words.Length==0){
             foreach(var Node in this.NodeRows){
-                if(Node.Entry.Parent is not { } Parent||Shown.Contains(Parent)&&!this.FoldedNodes.Contains(Parent)){Shown.Add(Node.Entry.Id);}
+                if(Node.Entry.Parent is not {} Parent||Shown.Contains(Parent)&&!this.FoldedNodes.Contains(Parent)){Shown.Add(Node.Entry.Id);}
             }
         }else{
             foreach(var Node in this.NodeRows.Where(Node=>Words.All(Word=>Node.Entry.Name.Contains(Word,StringComparison.OrdinalIgnoreCase)))){
@@ -98,7 +98,7 @@ public sealed partial class StudioPage {
                 }
                 this.Nodes.Items.Add(Node.Row);
             }
-            if(this.FindNode(this.ActiveNodeId)?.Row is { } Selected&&this.Nodes.Items.Contains(Selected)){this.Nodes.SelectedItem=Selected;}
+            if(this.FindNode(this.ActiveNodeId)?.Row is {} Selected&&this.Nodes.Items.Contains(Selected)){this.Nodes.SelectedItem=Selected;}
         }finally{this.ChangingNode=WasChanging;}
     }
 
@@ -115,7 +115,7 @@ public sealed partial class StudioPage {
 
     /// <summary>物を選ぶ。検索や開閉で隠れていれば、見えるようにする。</summary>
     private void SelectNode(string Id){
-        if(this.FindNode(Id) is not { } Node){return;}
+        if(this.FindNode(Id) is not {} Node){return;}
         if(!this.Nodes.Items.Contains(Node.Row)){
             for(var Up=this.FindNode(Node.Entry.Parent);Up!=null;Up=this.FindNode(Up.Entry.Parent)){this.FoldedNodes.Remove(Up.Entry.Id);}
             this.NodeSearch.Text="";
@@ -127,7 +127,7 @@ public sealed partial class StudioPage {
 
     private bool FocusNodes(){
         this.UpdateLayout();
-        if(this.Nodes.SelectedItem is { } Selected){
+        if(this.Nodes.SelectedItem is {} Selected){
             this.Nodes.ScrollIntoView(Selected);
             if((this.Nodes.ContainerFromItem(Selected) as Control)?.Focus(FocusState.Keyboard)==true){return true;}
         }
@@ -135,12 +135,12 @@ public sealed partial class StudioPage {
     }
 
     private void NodesKeyDown(object Sender,KeyRoutedEventArgs Args){
-        if(this.EndRename!=null||KeyHeld(VirtualKey.Control)||KeyHeld(VirtualKey.Menu)||this.FindNode(this.ActiveNodeId) is not { } Node){return;}
+        if(this.EndRename!=null||KeyHeld(VirtualKey.Control)||KeyHeld(VirtualKey.Menu)||this.FindNode(this.ActiveNodeId) is not {} Node){return;}
         var Folded=this.FoldedNodes.Contains(Node.Entry.Id);
         switch(Args.Key){
             case VirtualKey.F2:this.RenameNode(InDetail:false);break;
             case VirtualKey.Enter:
-            case VirtualKey.Tab when !KeyHeld(VirtualKey.Shift):
+            case VirtualKey.Tab when!KeyHeld(VirtualKey.Shift):
                 if(!this.FocusDetail()){return;}
                 break;
             case VirtualKey.Right:
@@ -150,7 +150,7 @@ public sealed partial class StudioPage {
                 break;
             case VirtualKey.Left:
                 if(Node.HasChildren&&!Folded){this.FoldNode(Node.Entry.Id,true);}
-                else if(Node.Entry.Parent is { } Parent){this.SelectNode(Parent);}
+                else if(Node.Entry.Parent is {} Parent){this.SelectNode(Parent);}
                 else{return;}
                 this.FocusNodes();
                 break;
@@ -171,7 +171,7 @@ public sealed partial class StudioPage {
 
     /// <summary>一覧の行か、詳細の先頭の上に入力欄を重ねる。</summary>
     private void RenameNode(bool InDetail){
-        if(this.EndRename!=null||this.FindNode(this.ActiveNodeId) is not { } Node){return;}
+        if(this.EndRename!=null||this.FindNode(this.ActiveNodeId) is not {} Node){return;}
         if(!InDetail&&!this.Nodes.Items.Contains(Node.Row)){this.SelectNode(Node.Entry.Id);}
         var Input=new TextBox{Text=Node.Entry.Name,Background=Ui.Brush("UiVioletDim")};
         AutomationProperties.SetName(Input,"名前");
@@ -186,7 +186,7 @@ public sealed partial class StudioPage {
             Owner.Children.Remove(Input);
             Label.Visibility=Visibility.Visible;
             var Name=Input.Text.Trim();
-            if(!Keep||Name.Length==0||Name==Node.Entry.Name||this.Current is not { } Doc||!IsScenePath(Doc.Path)){return;}
+            if(!Keep||Name.Length==0||Name==Node.Entry.Name||this.Current is not {} Doc||!IsScenePath(Doc.Path)){return;}
             try{
                 this.FlushInspector();
                 this.Code.Text=SceneEditing.RenameNode(Doc with{Text=this.Code.Text},Node.Entry.Id,Name);

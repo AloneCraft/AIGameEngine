@@ -1,29 +1,29 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>整数の式が取りうる範囲。くり返しの回数に、翻訳する時に分かる上限があるかを調べる。</summary>
-internal readonly struct LoopRange(long Low,long High) {
-    internal long Low { get; }=Low;
-    internal long High { get; }=High;
+internal readonly struct LoopRange(long Low,long High){
+    internal long Low{get;}=Low;
+    internal long High{get;}=High;
 
     /// <summary>型の全体。</summary>
     internal static LoopRange All(ITypeSymbol?Type){
-        if(Type?.SpecialType==SpecialType.System_UInt32){ return new(0,uint.MaxValue); }
+        if(Type?.SpecialType==SpecialType.System_UInt32){return new(0,uint.MaxValue);}
         return new(int.MinValue,int.MaxValue);
     }
 
     internal static LoopRange Of(IOperation Value,IReadOnlyDictionary<ISymbol,LoopRange>Counters){
         var Whole=All(Value.Type);
-        if(Value.ConstantValue is { HasValue:true,Value:int or uint }){
+        if(Value.ConstantValue is {HasValue:true,Value:int or uint}){
             var Known=Convert.ToInt64(Value.ConstantValue.Value);
             return new(Known,Known);
         }
         switch(Value){
             case ILocalReferenceOperation Local when Counters.TryGetValue(Local.Local,out var Counter):
                 return Counter;
-            case IBinaryOperation { OperatorMethod:null } Binary when Value.Type?.SpecialType is SpecialType.System_Int32 or SpecialType.System_UInt32:{
+            case IBinaryOperation{OperatorMethod:null} Binary when Value.Type?.SpecialType is SpecialType.System_Int32 or SpecialType.System_UInt32:{
                 var (Left,Right)=(Of(Binary.LeftOperand,Counters),Of(Binary.RightOperand,Counters));
                 switch(Binary.OperatorKind){
                     case BinaryOperatorKind.Add:return new LoopRange(Left.Low+Right.Low,Left.High+Right.High).Within(Whole);
@@ -47,7 +47,7 @@ internal readonly struct LoopRange(long Low,long High) {
     }
     /// <summary>桁があふれるなら、何も分からないとみなす。</summary>
     private LoopRange Within(LoopRange Whole){
-        if(this.Low<Whole.Low||this.High>Whole.High){ return Whole; }
+        if(this.Low<Whole.Low||this.High>Whole.High){return Whole;}
         return this;
     }
 }

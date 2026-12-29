@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AIGameEngine.Runtime</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CgeNumericProfileProject>true</CgeNumericProfileProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="StbImageSharp" />
+    <Using Include="AIGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Runtime.Animation" />
+    <Using Include="AIGameEngine.Runtime.Character" />
+    <Using Include="AIGameEngine.Runtime.Lighting" />
+    <Using Include="AIGameEngine.Lighting" />
+    <InternalsVisibleTo Include="画面UIのテスト" />
+    <InternalsVisibleTo Include="Runtime.Windows" />
+    <InternalsVisibleTo Include="AndroidEffectsProbe" />
+    <InternalsVisibleTo Include="Runtime.Android" />
+    <InternalsVisibleTo Include="Runtime.Browser" />
+    <InternalsVisibleTo Include="Destruction.Runtime" />
+    <InternalsVisibleTo Include="Navigation.Runtime" />
+    <InternalsVisibleTo Include="Vehicles.Runtime" />
+    <InternalsVisibleTo Include="Liquid.Runtime" />
+    <InternalsVisibleTo Include="Smoke.Runtime" />
+    <InternalsVisibleTo Include="Recipes.Runtime" />
+    <InternalsVisibleTo Include="Recipes.Cook" />
+    <InternalsVisibleTo Include="UiPreview" />
+    <InternalsVisibleTo Include="ECSのテスト" />
+    <InternalsVisibleTo Include="ECSの測定" />
+    <InternalsVisibleTo Include="生成器のテスト" />
+    <InternalsVisibleTo Include="粒のテスト" />
+    <InternalsVisibleTo Include="EngineProbe" />
+    <InternalsVisibleTo Include="DestructionProbe" />
+    <InternalsVisibleTo Include="WaterFlowProbe" />
+    <InternalsVisibleTo Include="BehaviorGraphWatchProbe" />
+    <InternalsVisibleTo Include="UiPortableProbe" />
+    <InternalsVisibleTo Include="UiMenuProbe" />
+    <InternalsVisibleTo Include="StudioDesktopProbe" />
+    <InternalsVisibleTo Include="作り方のテスト" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\Execution\Execution.csproj" />
+    <ProjectReference Include="..\World\World.csproj" />
+    <ProjectReference Include="..\Entities\Entities.csproj" />
+    <ProjectReference Include="..\Engine\Engine.csproj" />
+    <ProjectReference Include="..\Physics\Physics.csproj" />
+    <ProjectReference Include="..\Effects\Effects.csproj" />
+    <ProjectReference Include="..\Runtime.Ui\Runtime.Ui.csproj" />
+  </ItemGroup>
+</Project>

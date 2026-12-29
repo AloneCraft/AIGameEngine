@@ -2,7 +2,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccHistoryMultiverseSpec {
+public sealed class DccHistoryMultiverseSpec{
     private static DccProjectState CreateBaseState(){
         return new DccProjectState{
             Sections=new Dictionary<string,Dictionary<string,string>>(StringComparer.Ordinal){

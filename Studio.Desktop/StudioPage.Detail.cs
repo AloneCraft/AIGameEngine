@@ -14,10 +14,10 @@ namespace AIGameEngine.Studio;
 /// 詳細の欄。C# の型の一覧（<see cref="ComponentCatalog"/>）から、部品が持つ値を宣言の順に並べる。
 /// 行と欄の間は矢印で移り、Enter か F2 で編集を始める。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private sealed record DetailCell(Func<Control?> Target,EditCell? Edit=null);
     /// <summary>キーで移る 1 行。見出しは <see cref="Section"/> を持つ。</summary>
-    private sealed class DetailLine {
+    private sealed class DetailLine{
         internal required string Key{get;init;}
         internal required FrameworkElement Root{get;init;}
         internal required DetailCell[] Cells{get;init;}
@@ -47,7 +47,7 @@ public sealed partial class StudioPage {
         this.ComponentSources.Clear();
         this.Catalog=null;
         this.CatalogStale=false;
-        if(this.Game is not { } Game){return;}
+        if(this.Game is not {} Game){return;}
         try{
             this.Catalog=ComponentCatalog.Load(this.Workspace.GameDirectory(Game));
         }catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException){this.ShowError(Error);}
@@ -85,7 +85,7 @@ public sealed partial class StudioPage {
             }
         }
         if(Body.Children.Count==0){Body.Children.Add(Ui.Text("設定項目なし",Quiet:true));}
-        if(this.ComponentSource(Type) is { } Source){
+        if(this.ComponentSource(Type) is {} Source){
             this.AddAction(Body,Name+"/source",Ui.Button("cs",Path.GetFileName(Source)+" を開く",()=>this.OpenFile(Source)),Head);
         }
     }
@@ -211,7 +211,7 @@ public sealed partial class StudioPage {
             Cells.Add(new(()=>Cell.Box,Cell));
             Tools.AddCell(Cell);
         }
-        string? Number(string[] Path)=>Value.Read(Path) is { } Node&&Node.GetValueKind()==JsonValueKind.Number?Node.ToJsonString():null;
+        string? Number(string[] Path)=>Value.Read(Path) is {} Node&&Node.GetValueKind()==JsonValueKind.Number?Node.ToJsonString():null;
         void Put(string[] Path,string Next){
             // 値も既定値も分からないときは、残りの軸を 0 にして全体を書く。
             if(Path.Length>At.Length&&Value.Read(At)==null){
@@ -279,7 +279,7 @@ public sealed partial class StudioPage {
         }else if(Type.Kind==FieldKind.Choice){
             var Choices=Type.Choices.ToList();
             // C# の一覧にない値も、選び直すまでは見せて残す。
-            if((string?)Saved is { } Now&&!Choices.Contains(Now)){Choices.Insert(0,Now);}
+            if((string?)Saved is {} Now&&!Choices.Contains(Now)){Choices.Insert(0,Now);}
             var Box=new ComboBox{ItemsSource=Choices,HorizontalAlignment=HorizontalAlignment.Stretch};
             AutomationProperties.SetName(Box,Name);
             Sync=()=>Box.SelectedIndex=Choices.IndexOf((string?)Value.Read(At)??"");
@@ -311,7 +311,7 @@ public sealed partial class StudioPage {
         Label.Children.Add(Reset);
         // 既定値と同じ値も場面に書けるようにする。書けば、C# の既定値が変わっても値が保たれ、数の丸めも欄の表示どおりになる。
         Pin=Ui.IconButton("pin",Name+" を場面に書く",()=>{
-            if(Value.IsWritten||Value.Read(At) is not { } Shown){return;}
+            if(Value.IsWritten||Value.Read(At) is not {} Shown){return;}
             Value.Write(Shown.DeepClone(),At);
             Touched();
         });
@@ -364,7 +364,7 @@ public sealed partial class StudioPage {
                 Value.Write(List,At);
                 this.InspectorChanged();
                 this.FlushInspector();
-                if(this.ActiveNodeId is { } Id){this.ShowNode(Id);}
+                if(this.ActiveNodeId is {} Id){this.ShowNode(Id);}
             }
             var Grow=Ui.Button("plus",Member.Name+" に追加",()=>Change(List=>List.Add(List.Count>0?List[^1]?.DeepClone():NewItem(Type.Item))));
             var Shrink=Ui.Button("minus",Member.Name+" の末尾を削除",()=>Change(List=>{if(List.Count>0){List.RemoveAt(List.Count-1);}}));
@@ -379,7 +379,7 @@ public sealed partial class StudioPage {
 
     /// <summary>色見本。押すと色を選べる。値を画面へ反映する処理を返す。</summary>
     private Action AddColor(ValueRow Tools,List<DetailCell> Cells,string Name,FieldType Type,Func<JsonNode?> Read,Action<JsonNode> Write){
-        double[] Linear()=>Type.Members.Select(Member=>Read()?[Member.Name] is { } Node&&
+        double[] Linear()=>Type.Members.Select(Member=>Read()?[Member.Name] is {} Node&&
             double.TryParse(Node.ToJsonString(),System.Globalization.CultureInfo.InvariantCulture,out var Part)?Part:0).ToArray();
         static byte Encode(double Light){
             Light=Math.Clamp(Light,0,1);
@@ -420,7 +420,7 @@ public sealed partial class StudioPage {
 
     private static string Describe(FieldMember Member,FieldType Type,JsonNode? Default){
         var Text=(Type.Name+" "+Member.Name).Trim();
-        if(Member.Summary is { } Summary){Text+="\n"+Summary;}
+        if(Member.Summary is {} Summary){Text+="\n"+Summary;}
         if(Default==null){return Text;}
         return Text+"\n既定値 "+Plain(Default);
         static string Plain(JsonNode Value)=>Value switch{
@@ -433,16 +433,23 @@ public sealed partial class StudioPage {
 
     // ---- 宣言のあるファイル ----
 
+    private static readonly Dictionary<string,Regex> ComponentDeclarationRegexCache=new(StringComparer.Ordinal);
+    private static Regex ComponentDeclarationRegex(string SimpleName){
+        if(ComponentDeclarationRegexCache.TryGetValue(SimpleName,out var Cached)){return Cached;}
+        var Created=new Regex(@"\b(?:struct|class|record)\s+"+Regex.Escape(SimpleName)+@"\b",RegexOptions.CultureInvariant,TimeSpan.FromSeconds(1));
+        ComponentDeclarationRegexCache[SimpleName]=Created;
+        return Created;
+    }
     /// <summary>ゲームの中で部品を宣言しているファイル。エンジンの部品なら null。</summary>
     private string? ComponentSource(string Type){
-        if(Type.StartsWith("CSharpGameEngine.",StringComparison.Ordinal)||this.Game is not { } Game){return null;}
+        if(Type.StartsWith("AIGameEngine.",StringComparison.Ordinal)||this.Game is not {} Game){return null;}
         if(this.ComponentSources.TryGetValue(Type,out var Known)){return Known;}
-        var Declared=new Regex(@"\b(?:struct|class|record)\s+"+Regex.Escape(Type[(Type.LastIndexOf('.')+1)..])+@"\b");
+        var Declared=ComponentDeclarationRegex(Type[(Type.LastIndexOf('.')+1)..]);
         string? Found=null;
         foreach(var Name in this.LibraryFiles.Where(Name=>Name.EndsWith(".cs",StringComparison.OrdinalIgnoreCase))){
             try{
                 if(!Declared.IsMatch(this.Workspace.Read(Game,Name).Text)){continue;}
-            }catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException){continue;}
+            }catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException or RegexMatchTimeoutException){continue;}
             Found=Name;
             break;
         }
@@ -461,7 +468,7 @@ public sealed partial class StudioPage {
         for(var Index=0;Index<VisualTreeHelper.GetChildrenCount(Root);Index++){
             var Child=VisualTreeHelper.GetChild(Root,Index);
             if(Child is ToggleButton{Name:"ExpanderHeader"} Head){return Head;}
-            if(Find(Child) is { } Found){return Found;}
+            if(Find(Child) is {} Found){return Found;}
         }
         return null;
     }
@@ -475,7 +482,7 @@ public sealed partial class StudioPage {
 
     private bool Land(DetailLine Line,int Cell){
         Cell=Math.Clamp(Cell,0,Line.Cells.Length-1);
-        if(Line.Cells[Cell].Target() is not { } Target||!Target.Focus(FocusState.Keyboard)){return false;}
+        if(Line.Cells[Cell].Target() is not {} Target||!Target.Focus(FocusState.Keyboard)){return false;}
         this.Spot=(Line.Key,Cell);
         Line.Root.StartBringIntoView(new BringIntoViewOptions{AnimationDesired=false});
         return true;
@@ -488,7 +495,7 @@ public sealed partial class StudioPage {
         this.UpdateLayout();
         var Shown=this.ShownLines();
         var Part=this.Spot.Key.Split('/')[0];
-        if(Shown.FirstOrDefault(Line=>Line.Key==this.Spot.Key) is { } Same&&this.Land(Same,this.Spot.Cell)){return true;}
+        if(Shown.FirstOrDefault(Line=>Line.Key==this.Spot.Key) is {} Same&&this.Land(Same,this.Spot.Cell)){return true;}
         var Head=Shown.FirstOrDefault(Line=>Line.Key==Part)??Shown.FirstOrDefault(Line=>Line.IsPart);
         return Head!=null&&this.Land(Head,0);
     }
@@ -503,13 +510,13 @@ public sealed partial class StudioPage {
         return null;
     }
     private void DetailGotFocus(object Sender,RoutedEventArgs Args){
-        if(this.LineAt(Args.OriginalSource as DependencyObject) is not { } At){return;}
+        if(this.LineAt(Args.OriginalSource as DependencyObject) is not {} At){return;}
         this.Spot=(At.Line.Key,At.Cell);
         this.DetailColumn=At.Cell;
     }
 
     private void DetailKeyDown(object Sender,KeyRoutedEventArgs Args){
-        if(this.EndRename!=null||this.LineAt(Args.OriginalSource as DependencyObject) is not { } At){return;}
+        if(this.EndRename!=null||this.LineAt(Args.OriginalSource as DependencyObject) is not {} At){return;}
         Args.Handled=this.DetailKey(Args.Key,At.Line,At.Cell);
     }
     private bool DetailKey(VirtualKey Key,DetailLine Line,int Cell){
@@ -543,15 +550,15 @@ public sealed partial class StudioPage {
         switch(Key){
             case VirtualKey.Down:return Step(Index+1);
             case VirtualKey.Up:return Step(Index-1);
-            case VirtualKey.Home when !Typing:return Step(0);
-            case VirtualKey.End when !Typing:return Step(Shown.Count-1);
-            case VirtualKey.Right when !Typing:
-                if(Line.Section is { } Closed){
+            case VirtualKey.Home when!Typing:return Step(0);
+            case VirtualKey.End when!Typing:return Step(Shown.Count-1);
+            case VirtualKey.Right when!Typing:
+                if(Line.Section is {} Closed){
                     if(!Closed.IsExpanded){Closed.IsExpanded=true;}
                     else if(Index+1<Shown.Count&&Shown[Index+1].Parent==Line){this.Land(Shown[Index+1],0);}
                 }else if(Cell+1<Line.Cells.Length){this.Land(Line,Cell+1);}
                 return true;
-            case VirtualKey.Left when !Typing:
+            case VirtualKey.Left when!Typing:
                 if(Line.Section is {IsExpanded:true} Open){Open.IsExpanded=false;}
                 else if(Cell>0){this.Land(Line,Cell-1);}
                 else if(Line.Parent!=null){this.Land(Line.Parent,0);}
@@ -565,13 +572,13 @@ public sealed partial class StudioPage {
                 return Back&&this.FocusNodes();
             }
             case VirtualKey.Escape:return this.FocusNodes();
-            case VirtualKey.Delete when !Typing&&Line.Reset!=null:
+            case VirtualKey.Delete when!Typing&&Line.Reset!=null:
                 Line.Reset();
                 return true;
             case VirtualKey.Enter:
             case VirtualKey.F2:
                 if(Typing){return false;}
-                if(Line.Section is { } Section){
+                if(Line.Section is {} Section){
                     if(Key==VirtualKey.Enter){Section.IsExpanded=!Section.IsExpanded;}
                     else{this.Status.Text="部品と値の名前は C# で決まります。物の名前は一覧で F2 を押して変えます。";}
                 }else if(Edit!=null){Edit.Begin();}

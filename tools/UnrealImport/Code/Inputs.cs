@@ -15,7 +15,7 @@ internal sealed class Inputs(Names Names){
         var Text=new StringBuilder("[");
         foreach(var Row in UnrealText.Struct(UnrealText.Struct(Item.Get("DefaultKeyMappings")).GetValueOrDefault("Mappings")).Values){
             var Values=UnrealText.Struct(Row);
-            if(UnrealText.Reference(Values.GetValueOrDefault("Action")) is not { } Action){ continue; }
+            if(UnrealText.Reference(Values.GetValueOrDefault("Action")) is not {} Action){continue;}
             Text.Append("new(").Append(Names.Quote(Source.Package(Action))).Append(',').Append(Names.Quote(Values.GetValueOrDefault("Key",""))).Append(",[")
                 .Append(string.Join(",",UnrealText.Struct(Values.GetValueOrDefault("Modifiers")).Values.Select(Reference=>this.Modifier(Item,Reference)))).Append("],[")
                 .Append(string.Join(",",UnrealText.Struct(Values.GetValueOrDefault("Triggers")).Values.Select(Reference=>this.Trigger(Item,Reference)))).Append("]),");
@@ -26,7 +26,7 @@ internal sealed class Inputs(Names Names){
     private static (string Class,UnrealObject? Item) Inner(UnrealObject Owner,string Reference){
         var Text=UnrealText.Unquote(Reference);
         var Quote=Text.IndexOf('\'');
-        if(Quote<0){ return (Text,null); }
+        if(Quote<0){return (Text,null);}
         var Name=Text[(Quote+1)..].TrimEnd('\'');
         return (Text[..Quote],Owner.Children.Find(Item=>Item.Name==Name[(Name.LastIndexOfAny(['.',':'])+1)..]));
     }
@@ -34,20 +34,20 @@ internal sealed class Inputs(Names Names){
         var (Class,Item)=Inner(Owner,Reference);
         var Kind=Class[(Class.LastIndexOf('.')+1)..].Replace("InputTrigger","",StringComparison.Ordinal);
         var Fallback=0.5;
-        if(Kind=="Hold"){ Fallback=1; }
-        if(Kind=="Tap"){ Fallback=0.2; }
+        if(Kind=="Hold"){Fallback=1;}
+        if(Kind=="Tap"){Fallback=0.2;}
         return "new("+Names.Quote(Kind)+","+Names.Number(UnrealText.Number(Item?.Get("HoldTimeThreshold")??Item?.Get("TapReleaseTimeThreshold"),Fallback))+","+UnrealText.Bool(Item?.Get("bIsOneShot"),false).ToString().ToLowerInvariant()+")";
     }
     private string Modifier(UnrealObject Owner,string Reference){
         var (Class,Item)=Inner(Owner,Reference);
-        if(!Class.StartsWith("/Script/",StringComparison.Ordinal)){ return "new("+Names.Quote(Class)+",default)"; }
+        if(!Class.StartsWith("/Script/",StringComparison.Ordinal)){return "new("+Names.Quote(Class)+",default)";}
         return "new("+Names.Quote(Class[(Class.LastIndexOf('.')+1)..].Replace("InputModifier","",StringComparison.Ordinal))+","+Names.Literal(new("struct","/Script/CoreUObject.Vector"),Item?.Get("Scalar")??"(X=1,Y=1,Z=1)")+")";
     }
     /// <param name="Screens">働いている間に割り当てを使う画面と、その組。</param>
     internal void Write(StringBuilder Text,IEnumerable<(string Screen,string Context)> Screens){
         void Table(string Name,string Type,IEnumerable<KeyValuePair<string,string>> Rows){
             Text.Append("    internal static readonly Dictionary<string,").Append(Type).Append("> ").Append(Name).Append("=new(StringComparer.Ordinal){\n");
-            foreach(var (Key,Value) in Rows){ Text.Append("        [").Append(Names.Quote(Key)).Append("]=").Append(Value).Append(",\n"); }
+            foreach(var (Key,Value) in Rows){Text.Append("        [").Append(Names.Quote(Key)).Append("]=").Append(Value).Append(",\n");}
             Text.Append("    };\n");
         }
         Text.Append("internal static class 入力の表{\n");

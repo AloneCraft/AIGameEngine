@@ -25,7 +25,7 @@ internal sealed class CompilerSettingsException(string Message):IOException(Mess
 /// 1 つのゲームのための、常駐するコンパイラー。別のプロセスに前の状態を持たせ、変わった分だけを作り直す。
 /// 結果はメモリで受け取り、ファイルへは書かない。素材やシェーダーは扱わないので、普通のビルドが一度は要る（<see cref="BuildNeed"/>）。
 /// </summary>
-public sealed partial class LiveCompiler:IDisposable {
+public sealed partial class LiveCompiler:IDisposable{
     private readonly string Tool;
     private readonly LivePlatform Platform;
     private readonly GameWorkspace Workspace;
@@ -72,7 +72,7 @@ public sealed partial class LiveCompiler:IDisposable {
     /// <summary>動いているプロセス。まだなら null。</summary>
     public int? ProcessId{
         get{
-            lock(this.Gate){return this.Child is { HasExited:false } Active?Active.Id:null;}
+            lock(this.Gate){return this.Child is {HasExited:false} Active?Active.Id:null;}
         }
     }
 
@@ -167,7 +167,7 @@ public sealed partial class LiveCompiler:IDisposable {
     private Ask Begin(CompileRequest Request,string? Stamp){
         lock(this.Gate){
             ObjectDisposedException.ThrowIf(this.Ended,this);
-            if(this.Child is not { HasExited:false }){
+            if(this.Child is not {HasExited:false}){
                 this.Stop();
                 var Info=new ProcessStartInfo("dotnet"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,WorkingDirectory=Path.GetDirectoryName(this.Tool)!};
                 Info.ArgumentList.Add(this.Tool);
@@ -184,13 +184,13 @@ public sealed partial class LiveCompiler:IDisposable {
             if(!Request.Ahead){this.Hurried=false;}
             this.Rank();
             // 相手が読むのを待つことがあるので、呼び出し側の画面のスレッドでは書かない。前の頼みを送り終えてから送る。
-            this.Sending=this.Sending.ContinueWith(_=>this.Send(Now,Request with {Id=Now.Id}),CancellationToken.None,TaskContinuationOptions.None,TaskScheduler.Default);
+            this.Sending=this.Sending.ContinueWith(_=>this.Send(Now,Request with{Id=Now.Id}),CancellationToken.None,TaskContinuationOptions.None,TaskScheduler.Default);
             return Now;
         }
     }
     private void Send(Ask Now,CompileRequest Request){
         try{CompilerWire.Write(Now.To.StandardInput.BaseStream,Request);}
-        catch(Exception Error){
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             // どんな失敗でも、待っている頼みに知らせる。知らせないと、待ちが終わらない。
             Trace.WriteLine(Error.Message);
             this.Lose(Now.To);
@@ -212,7 +212,7 @@ public sealed partial class LiveCompiler:IDisposable {
         string? Reading=null;
         try{
             var Stream=From.StandardOutput.BaseStream;
-            while(await CompilerWire.Read<CompileReply>(Stream).ConfigureAwait(false) is { } Reply){
+            while(await CompilerWire.Read<CompileReply>(Stream).ConfigureAwait(false) is {} Reply){
                 var Blobs=new byte[Reply.Lengths.Length][];
                 for(var Index=0;Index<Blobs.Length;Index++){Blobs[Index]=await CompilerWire.ReadBytes(Stream,Reply.Lengths[Index]).ConfigureAwait(false);}
                 Ask? Now;
@@ -273,7 +273,7 @@ public sealed partial class LiveCompiler:IDisposable {
     }
     /// <summary><see cref="Gate"/> の中で呼ぶ。</summary>
     private void Stop(){
-        if(this.Child is not { } Old){return;}
+        if(this.Child is not {} Old){return;}
         this.Child=null;
         (this.Whole,this.Checking)=(false,false);
         try{if(!Old.HasExited){Old.Kill();}}
@@ -338,7 +338,7 @@ public sealed partial class LiveCompiler:IDisposable {
             throw;
         }
         if(Active.ExitCode!=0||!File.Exists(Lines)){throw new CompilerSettingsException("コンパイルの設定を取り出せません。\n"+await Output+await Error);}
-        if(await Task.Run(()=>this.Missing(File.ReadLines(Lines)),Token) is { } Gone){throw new CompilerSettingsException("コンパイルに使うファイルがありません。 "+Gone);}
+        if(await Task.Run(()=>this.Missing(File.ReadLines(Lines)),Token) is {} Gone){throw new CompilerSettingsException("コンパイルに使うファイルがありません。 "+Gone);}
         lock(this.Marking){File.WriteAllText(Mark,Key);}
     }
     /// <summary>
@@ -346,7 +346,7 @@ public sealed partial class LiveCompiler:IDisposable {
     /// MSBuild と同じ一覧になると言い切れないときは、何もせずに偽を返す。
     /// </summary>
     private bool Relist(string Lines,string Mark,string Key){
-        if(this.Marked(Mark) is not { } Before||!File.Exists(Lines)){return false;}
+        if(this.Marked(Mark) is not {} Before||!File.Exists(Lines)){return false;}
         var (Old,New)=(Before.Split('\n'),Key.Split('\n'));
         if(Old[0]!=New[0]||this.ChoosesSources()){return false;}
         var List=File.ReadAllLines(Lines).ToList();
@@ -445,13 +445,20 @@ public sealed partial class LiveCompiler:IDisposable {
         // エンジンの設定が使うのは json だけ。ほかの道具が隣に置く控えや一時ファイルでは、取り直さない。
         var AllScenes=this.TakesFromScenes();
         Names(Path.Combine(this.Game,"Scenes"),File=>AllScenes||File.EndsWith(".json",StringComparison.OrdinalIgnoreCase));
-        if(TemplateAssets.SourceDirectory(this.Game) is { } Shared){Names(Path.Combine(Shared,"Assets"),_=>true);}
+        if(TemplateAssets.SourceDirectory(this.Game) is {} Shared){Names(Path.Combine(Shared,"Assets"),_=>true);}
         Contents(Directory.EnumerateFiles(this.Game).Where(IsSetting));
         Contents(BuildFreshness.ParentSettings(this.Game));
         // プロジェクトが、ほかの場所から取り込むファイル。
         foreach(var File in new BuildFreshness(this.Workspace,this.Name,this.Platform).Taken()){Text.AppendLine(File);}
         if(Directory.Exists(Path.Combine(this.EngineRoot,"build"))){Contents(Directory.EnumerateFiles(Path.Combine(this.EngineRoot,"build")).Where(IsSetting));}
-        if(File.Exists(Path.Combine(this.EngineRoot,"src","Runtime","Runtime.projitems"))){Contents([Path.Combine(this.EngineRoot,"src","Runtime","Runtime.projitems")]);}
+        foreach(var ProjectFile in new[]{
+            Path.Combine(this.EngineRoot,"src","Runtime.Core","Runtime.Core.csproj"),
+            Path.Combine(this.EngineRoot,"src","Runtime.Ui","Runtime.Ui.csproj"),
+            Path.Combine(this.EngineRoot,"src","Physics","Physics.csproj"),
+            Path.Combine(this.EngineRoot,"src","Effects","Effects.csproj"),
+        }){
+            if(File.Exists(ProjectFile)){Contents([ProjectFile]);}
+        }
         Names(Path.Combine(this.EngineRoot,"src","Entities"),File=>File.EndsWith(".cs",StringComparison.OrdinalIgnoreCase));
         var Rest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Text.ToString())));
         Text.Clear();

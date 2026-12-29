@@ -7,29 +7,29 @@ internal sealed class Templates(Source Source){
     /// <param name="Archetype"><c>/Script/Engine.X'/Game/A/BP.BP_C:名前'</c> の形。</param>
     internal IEnumerable<UnrealObject> Of(string? Archetype){
         var Path=UnrealText.Reference(Archetype);
-        if(Path is null||Path.StartsWith("/Script/",StringComparison.Ordinal)){ yield break; }
+        if(Path is null||Path.StartsWith("/Script/",StringComparison.Ordinal)){yield break;}
         var At=Path.IndexOf(':');
-        if(At<0){ yield break; }
+        if(At<0){yield break;}
         var Name=Path[(At+1)..];
-        if(Name.EndsWith(Suffix,StringComparison.Ordinal)){ Name=Name[..^Suffix.Length]; }
-        if(this.Load(Source.Package(Path)).TryGetValue(Name,out var Found)){ yield return Found; }
+        if(Name.EndsWith(Suffix,StringComparison.Ordinal)){Name=Name[..^Suffix.Length];}
+        if(this.Load(Source.Package(Path)).TryGetValue(Name,out var Found)){yield return Found;}
     }
     private Dictionary<string,UnrealObject> Load(string Package){
-        if(this.Loaded.TryGetValue(Package,out var Known)){ return Known; }
+        if(this.Loaded.TryGetValue(Package,out var Known)){return Known;}
         var Result=new Dictionary<string,UnrealObject>(StringComparer.Ordinal);
         this.Loaded.Add(Package,Result);
         void Add(string Name,string? Text){
-            if(Text is not null&&UnrealText.Parse(Text).Children.FirstOrDefault() is { } Object){ Result[Name]=Object; }
+            if(Text is not null&&UnrealText.Parse(Text).Children.FirstOrDefault() is {} Object){Result[Name]=Object;}
         }
         var Parts=Source.File(Package,".parts.json");
         if(File.Exists(Parts)){
             using var Document=JsonDocument.Parse(File.ReadAllText(Parts));
-            foreach(var Row in Document.RootElement.GetProperty("components").EnumerateArray()){ Add(Row.GetProperty("name").GetString()!,Row.GetProperty("values").GetString()); }
+            foreach(var Row in Document.RootElement.GetProperty("components").EnumerateArray()){Add(Row.GetProperty("name").GetString()!,Row.GetProperty("values").GetString());}
         }
         var Added=Source.File(Package,".templates.json");
         if(File.Exists(Added)){
             using var Document=JsonDocument.Parse(File.ReadAllText(Added));
-            foreach(var Row in Document.RootElement.EnumerateObject()){ Add(Row.Name,Row.Value.GetString()); }
+            foreach(var Row in Document.RootElement.EnumerateObject()){Add(Row.Name,Row.Value.GetString());}
         }
         return Result;
     }

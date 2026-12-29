@@ -1,31 +1,31 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Execution;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Execution;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 /// <summary>区画に属さない Entity の保存と読み直し、コンポーネントの中の Entity の付け替え（機能票 ecs.snapshot-scene）。</summary>
 [Collection(nameof(RowSchedulerSpec))]
-public sealed class SceneSnapshotSpec {
+public sealed class SceneSnapshotSpec{
     private static readonly WorldCellId CellA=WorldCellId.Parse("30000000-0000-5000-8000-000000000001");
     private static readonly WorldCellId CellB=WorldCellId.Parse("30000000-0000-5000-8000-000000000002");
     private static readonly PersistentEntityId EntityA=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000001");
     private static readonly PersistentEntityId EntityB=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000002");
     private static readonly string EventHash=new('0',64);
     /// <summary>版 2 のエンジン（7c7317c）が書いた保存。CellA に、X=1,Y=2,Z=3 の EntityA と、無効で X=4.5 の EntityB がいる。</summary>
-    private const string VersionTwo="Q0dFQ1NOUDECAAAA6gEAAPNK+PmiKzbswfWiDZKhfTSbwKlemgtcZhpMvYmeGDRh9THw2U7qMtQMwGdQXzybQ2BNVKJJm4/NGN5m4q98vV4qAAAAAAAAALHDClQzn4xLUUsBwyxcpfCI/Tfe+NCQUVNxBEn7myluAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAJAAzMDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDECAAAAJAAzMDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDEkADQwMDAwMDAwLTAwMDAtNTAwMC04MDAwLTAwMDAwMDAwMDAwMegvPl6PfdZudArdxaBuYkvM5ApEep2kb/zsXuO72yb9AQEAAAAoAENTaGFycEdhbWVFbmdpbmUuRW50aXRpZXMuVGVzdHMuUG9zaXRpb24BGQAAAHsiWCI6IjEiLCJZIjoiMiIsIloiOiIzIn0kADMwMDAwMDAwLTAwMDAtNTAwMC04MDAwLTAwMDAwMDAwMDAwMSQANDAwMDAwMDAtMDAwMC01MDAwLTgwMDAtMDAwMDAwMDAwMDAy6C8+Xo991m50Ct3FoG5iS8zkCkR6naRv/Oxe47vbJv0AAQAAACgAQ1NoYXJwR2FtZUVuZ2luZS5FbnRpdGllcy5UZXN0cy5Qb3NpdGlvbgEbAAAAeyJYIjoiNC41IiwiWSI6IjAiLCJaIjoiMCJ9";
+    private const string VersionTwo="Q0dFQ1NOUDECAAAA4gEAAPNK+PmiKzbswfWiDZKhfTSbwKlemgtcZhpMvYmeGDRhLcrucKIGzQ4l11YXJoILbK9W+mx7aPNbdhfL5qzhbuwqAAAAAAAAAMu6FLJsTp/O9NXJAnKfUKpJClFT01z5Odfehrmy/YmfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAJAAzMDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDECAAAAJAAzMDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDEkADQwMDAwMDAwLTAwMDAtNTAwMC04MDAwLTAwMDAwMDAwMDAwMQDbmWZDpYzTE2OUizBiNggtGPOZzJUQntp+LrITobYrAQEAAAAkAEFJR2FtZUVuZ2luZS5FbnRpdGllcy5UZXN0cy5Qb3NpdGlvbgEZAAAAeyJYIjoiMSIsIlkiOiIyIiwiWiI6IjMifSQAMzAwMDAwMDAtMDAwMC01MDAwLTgwMDAtMDAwMDAwMDAwMDAxJAA0MDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDIA25lmQ6WM0xNjlIswYjYILRjzmcyVEJ7afi6yE6G2KwABAAAAJABBSUdhbWVFbmdpbmUuRW50aXRpZXMuVGVzdHMuUG9zaXRpb24BGwAAAHsiWCI6IjQuNSIsIlkiOiIwIiwiWiI6IjAifQ==";
 
     /// <summary>場面 1 つ（根、子、随伴する部品を持つ子）と、場面の外の物。</summary>
     private readonly record struct Stage(SceneInstance Scene,Entity Loose,Entity Root,Entity Child,Entity Lamp);
 
-    private static Stage Build(ref World World){
-        var Loose=World.Create(new Position { X=1f });
+    private static Stage Build(World World){
+        var Loose=World.Create(new Position{X=1f});
         World.TakeSceneOrdinal(77);
         var Scene=World.BeginSceneInstance("global::Example.Stage");
         var Root=World.AttachToScene(Scene,World.Create(default(SceneNodeTag)));
-        var Child=World.AttachToScene(Scene,World.Create(new Position { X=2f },new Parent { Value=Root }));
-        var Lamp=World.AttachToScene(Scene,World.Create(new Emblem { Value=3 },new EmblemRuntime(),new PhysicsStableId { Value=900 },new Parent { Value=Child }));
+        var Child=World.AttachToScene(Scene,World.Create(new Position{X=2f},new Parent{Value=Root}));
+        var Lamp=World.AttachToScene(Scene,World.Create(new Emblem{Value=3},new EmblemRuntime(),new PhysicsStableId{Value=900},new Parent{Value=Child}));
         World.EndSceneInstance(Scene,Root);
         return new(Scene,Loose,Root,Child,Lamp);
     }
@@ -33,10 +33,10 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void AnEmptyWorldReceivesEveryEntity(){
         World Source=new();
-        var Stage=Build(ref Source);
+        var Stage=Build(Source);
         //途中で消えた物がある番号の並び。消えた番号は、次に作る Entity が使う
-        var Gap=Source.Create(new Position { X=50f });
-        var Tail=Source.Create(new Position { X=60f },new Velocity { Y=6f });
+        var Gap=Source.Create(new Position{X=50f});
+        var Tail=Source.Create(new Position{X=60f},new Velocity{Y=6f});
         Source.Destroy(Source.Create(new Position()));
         Source.Destroy(Gap);
         Source.SetEntityEnabled(Stage.Child,false);
@@ -79,26 +79,26 @@ public sealed class SceneSnapshotSpec {
         {
             //次に作る Entity も同じ番号になる
             Source.UnloadScene(Stage.Scene);
-            for(var Index=0;Index<8;Index++){ Assert.Equal(Source.Create(new Position()),Target.Create(new Position())); }
+            for(var Index=0;Index<8;Index++){Assert.Equal(Source.Create(new Position()),Target.Create(new Position()));}
         }
     }
 
     [Fact,Trait("Category","Unit")]
     public void AWorldThatAlreadyLoadedTheSceneIsBroughtToTheSavedState(){
         World Source=new();
-        var Stage=Build(ref Source);
-        Assert.True(Source.TrySetComponent(Stage.Child,new Position { X=20f }));
+        var Stage=Build(Source);
+        Assert.True(Source.TrySetComponent(Stage.Child,new Position{X=20f}));
         Source.Destroy(Stage.Loose);
-        var Spawned=Source.Create(new Emblem { Value=30 },new EmblemRuntime());
+        var Spawned=Source.Create(new Emblem{Value=30},new EmblemRuntime());
         //読み直す側の余分な物は、消しても番号が空き番号として残る。元の World にも同じ空き番号を作り、残りが全部一致することを見る
         Source.Destroy(Source.Create(new Position()));
         var Snapshot=Source.CaptureSnapshot(42,EventHash);
 
         World Target=new();
-        var Same=Build(ref Target);
+        var Same=Build(Target);
         Assert.Equal(Stage,Same);
-        var Extra=Target.Create(new Position { X=99f });
-        Assert.True(Target.TrySetComponent(Same.Lamp,new EmblemRuntime { Serial=1234 }));
+        var Extra=Target.Create(new Position{X=99f});
+        Assert.True(Target.TrySetComponent(Same.Lamp,new EmblemRuntime{Serial=1234}));
         var Result=Target.RestoreSnapshot(Snapshot);
 
         Assert.True(Result.Succeeded,Result.Error.Message);
@@ -118,32 +118,32 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void InnerEntitiesPointToTheSamePartner(){
         World Source=new();
-        var Stage=Build(ref Source);
+        var Stage=Build(Source);
         var Dead=Source.Create(new Position());
         Source.Destroy(Dead);
-        var Reused=Source.Create(new Position { X=7f });
+        var Reused=Source.Create(new Position{X=7f});
         Assert.Equal(Dead.Index,Reused.Index);
-        var InCell=Source.AttachToCell(CellA,EntityA,Source.Create(new Position { X=8f }));
-        var Copy=Source.Create(new EmblemCopy { Owner=Stage.Lamp });
+        var InCell=Source.AttachToCell(CellA,EntityA,Source.Create(new Position{X=8f}));
+        var Copy=Source.Create(new EmblemCopy{Owner=Stage.Lamp});
         var Self=Source.Create(new LinkTree());
         LinkTree Full=new(){
-            Count=4,Maybe=Stage.Child,Pair=new(){ First=Self,Second=new(Stage.Lamp,11) },Hold=new LinkHold(InCell,12),Scene=Stage.Scene,
+            Count=4,Maybe=Stage.Child,Pair=new(){First=Self,Second=new(Stage.Lamp,11)},Hold=new LinkHold(InCell,12),Scene=Stage.Scene,
         };
         Assert.True(Source.TrySetComponent(Self,Full));
         //相手のいない値：消えた相手、作っていない値、範囲の外、保存しない物、値の無い Entity?
-        var Empty=Source.Create(new LinkTree { Maybe=null,Pair=new(){ First=Dead,Second=new(default,13) },Hold=new LinkHold(new Entity(-5),14),Scene=default });
-        var Lost=Source.Create(new LinkTree { Maybe=Dead,Pair=new(){ First=Copy,Second=new(new Entity(1<<20),15) },Scene=SceneInstance.None });
+        var Empty=Source.Create(new LinkTree{Maybe=null,Pair=new(){First=Dead,Second=new(default,13)},Hold=new LinkHold(new Entity(-5),14),Scene=default});
+        var Lost=Source.Create(new LinkTree{Maybe=Dead,Pair=new(){First=Copy,Second=new(new Entity(1<<20),15)},Scene=SceneInstance.None});
         var Forward=Source.Create(new Link());
-        var Backward=Source.Create(new Link { Target=Forward });
-        Assert.True(Source.TrySetComponent(Forward,new Link { Target=Backward }));
-        var CellHolder=Source.AttachToCell(CellA,EntityB,Source.Create(new Link { Target=Stage.Lamp }));
+        var Backward=Source.Create(new Link{Target=Forward});
+        Assert.True(Source.TrySetComponent(Forward,new Link{Target=Backward}));
+        var CellHolder=Source.AttachToCell(CellA,EntityB,Source.Create(new Link{Target=Stage.Lamp}));
         var Snapshot=Source.CaptureSnapshot(1,EventHash);
 
         //番号が全部ずれる World。区画と、エンジンが作った物が、前の番号を使っている
         World Target=new();
-        for(var Index=0;Index<3;Index++){ Target.Create(new EmblemCopy()); }
+        for(var Index=0;Index<3;Index++){Target.Create(new EmblemCopy());}
         var MovedCell=Target.AttachToCell(CellA,EntityA,Target.Create(new Position()));
-        for(var Index=0;Index<40;Index++){ Target.Create(new EmblemCopy()); }
+        for(var Index=0;Index<40;Index++){Target.Create(new EmblemCopy());}
         var MovedHolder=Target.AttachToCell(CellA,EntityB,Target.Create(new Link()));
         var Result=Target.RestoreSnapshot(Snapshot);
 
@@ -201,9 +201,9 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void APartnerInAnUnloadedCellBecomesInvalid(){
         World Source=new();
-        var Far=Source.AttachToCell(CellB,EntityB,Source.Create(new Position { X=2f }));
-        var Near=Source.Create(new Link { Target=Far });
-        Source.AttachToCell(CellB,EntityA,Source.Create(new Link { Target=Near }));
+        var Far=Source.AttachToCell(CellB,EntityB,Source.Create(new Position{X=2f}));
+        var Near=Source.Create(new Link{Target=Far});
+        Source.AttachToCell(CellB,EntityA,Source.Create(new Link{Target=Near}));
         var Snapshot=Source.CaptureSnapshot(1,EventHash);
 
         World Target=new();
@@ -219,7 +219,7 @@ public sealed class SceneSnapshotSpec {
             //後から読み込んだ区画の物は、もう戻っている物を指せる。戻した物は巻き戻さない
             Target.AttachToCell(CellB,EntityB,Target.Create(new Position()));
             var Holder=Target.AttachToCell(CellB,EntityA,Target.Create(new Link()));
-            Assert.True(Target.TrySetComponent(Restored,new Link { Target=Blocker }));
+            Assert.True(Target.TrySetComponent(Restored,new Link{Target=Blocker}));
             var Second=Target.ApplyPendingSnapshot(First.Pending);
             Assert.True(Second.Succeeded,Second.Error.Message);
             Assert.True(Target.TryGetComponent(Holder,out Link Back));
@@ -232,17 +232,17 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void TheSameWorldGoesBack(){
         World World=new();
-        State State=new(World){ Enabled=true };
-        var Stage=Build(ref World);
-        var Watcher=World.Create(new Link { Target=Stage.Loose });
-        var Rows=Enumerable.Range(0,6).Select(Index=>World.Create(new Position { X=100+Index })).ToArray();
+        State State=new(World){Enabled=true};
+        var Stage=Build(World);
+        var Watcher=World.Create(new Link{Target=Stage.Loose});
+        var Rows=Enumerable.Range(0,6).Select(Index=>World.Create(new Position{X=100+Index})).ToArray();
         World.Destroy(Rows[1]);
         var Snapshot=World.CaptureSnapshot(5,EventHash);
         var Expected=StateOf(Snapshot);
 
         {
             //変わっていない物は、変わったものとして拾われない
-            Assert.True(World.TrySetComponent(Rows[3],new Position { X=-1f }));
+            Assert.True(World.TrySetComponent(Rows[3],new Position{X=-1f}));
             var Before=World.CaptureChangeVersion();
             Assert.True(World.RestoreSnapshot(Snapshot).Succeeded);
             Span<Entity>Changed=stackalloc Entity[16];
@@ -254,8 +254,8 @@ public sealed class SceneSnapshotSpec {
             //壊す、作る、部品の組を変える、場面を消す
             World.Destroy(Stage.Loose);
             World.Destroy(Rows[0]);
-            var Newcomer=World.Create(new Position { X=555f });
-            Assert.True(World.MoveArchetype(Rows[2],new Position { X=1f },new Velocity(),ref State));
+            var Newcomer=World.Create(new Position{X=555f});
+            Assert.True(World.MoveArchetype(Rows[2],new Position{X=1f},new Velocity(),ref State));
             World.PlaybackStructuralChanges(ref State);
             World.UnloadScene(Stage.Scene);
             World.BeginSceneInstance("global::Example.Other");
@@ -277,7 +277,7 @@ public sealed class SceneSnapshotSpec {
     public void EntitiesMadeByTheEngineAreLeftAlone(){
         World Source=new();
         Source.Create(new EmblemCopy());
-        Source.Create(new Position { X=1f });
+        Source.Create(new Position{X=1f});
         var Snapshot=Source.CaptureSnapshot(1,EventHash);
         World Target=new();
         var Live=Target.Create(new EmblemCopy());
@@ -304,15 +304,15 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void AnEntityMovedFromACellToASceneKeepsItsId(){
         World Source=new();
-        var Moved=Source.AttachToCell(CellA,EntityA,Source.Create(new Position { X=1f }));
-        Source.Create(new Link { Target=Moved });
+        var Moved=Source.AttachToCell(CellA,EntityA,Source.Create(new Position{X=1f}));
+        Source.Create(new Link{Target=Moved});
         var Before=Source.CaptureSnapshot(1,EventHash);
         var Scene=Source.BeginSceneInstance();
         Source.AttachToScene(Scene,Moved);
-        Assert.True(Source.TrySetComponent(Moved,new Position { X=2f }));
+        Assert.True(Source.TrySetComponent(Moved,new Position{X=2f}));
         Source.UnloadCell(CellA);
         Assert.True(Source.IsAlive(Moved));
-        foreach(var Snapshot in new[] { Source.CaptureSnapshot(2,EventHash),Source.UpdateSnapshot(Before,2,EventHash) }){
+        foreach(var Snapshot in new[]{Source.CaptureSnapshot(2,EventHash),Source.UpdateSnapshot(Before,2,EventHash)}){
             World Target=new();
             Assert.True(Target.RestoreSnapshot(Snapshot).Succeeded);
             Assert.True(Target.TryResolve(EntityA,out var Restored));
@@ -326,8 +326,8 @@ public sealed class SceneSnapshotSpec {
         {
             //保存に無い区画の物が、同じ ID を使っている。何も変えずに断る
             World Target=new();
-            Target.AttachToCell(CellB,EntityA,Target.Create(new Position { X=9f }));
-            Target.Create(new Position { X=8f });
+            Target.AttachToCell(CellB,EntityA,Target.Create(new Position{X=9f}));
+            Target.Create(new Position{X=8f});
             var State=Target.ComputeStateHash();
             Assert.Equal(EcsSnapshotErrorCode.CellMismatch,Target.RestoreSnapshot(Source.CaptureSnapshot(2,EventHash)).Error.Code);
             Assert.Equal(State,Target.ComputeStateHash());
@@ -337,21 +337,21 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void AnUpdatedSnapshotKeepsLinksFromUnloadedCells(){
         World World=new();
-        var Kept=World.Create(new Position { X=1f });
-        var Lost=World.Create(new Position { X=2f });
-        World.AttachToCell(CellB,EntityA,World.Create(new Link { Target=Kept }));
-        World.AttachToCell(CellB,EntityB,World.Create(new Link { Target=Lost }));
+        var Kept=World.Create(new Position{X=1f});
+        var Lost=World.Create(new Position{X=2f});
+        World.AttachToCell(CellB,EntityA,World.Create(new Link{Target=Kept}));
+        World.AttachToCell(CellB,EntityB,World.Create(new Link{Target=Lost}));
         var Initial=World.CaptureSnapshot(1,EventHash);
         World.UnloadCell(CellB);
         World.Destroy(Lost);
         //同じ番号を使う別の物。古い保存の相手と取り違えてはならない
         Entity Newcomer;
-        do{ Newcomer=World.Create(new Position { X=3f }); }while(Newcomer.Index!=Lost.Index);
+        do{Newcomer=World.Create(new Position{X=3f});}while(Newcomer.Index!=Lost.Index);
         var Merged=World.UpdateSnapshot(Initial,2,EventHash);
 
         World Target=new();
         var First=Target.AttachToCell(CellB,EntityA,Target.Create(new Link()));
-        var Second=Target.AttachToCell(CellB,EntityB,Target.Create(new Link { Target=First }));
+        var Second=Target.AttachToCell(CellB,EntityB,Target.Create(new Link{Target=First}));
         var Result=Target.RestoreSnapshot(Merged);
         Assert.True(Result.Succeeded,Result.Error.Message);
         Assert.True(Target.TryGetComponent(First,out Link ToKept));
@@ -380,16 +380,16 @@ public sealed class SceneSnapshotSpec {
         World Source=new();
         Source.Destroy(Source.Create(new Position()));
         Source.Destroy(Source.Create(new Position()));
-        Assert.Equal(new Entity(0,3),Source.Create(new Position { X=1f }));
+        Assert.Equal(new Entity(0,3),Source.Create(new Position{X=1f}));
         World Target=new();
         Target.AttachToCell(CellA,EntityA,Target.Create(new Position()));
         Assert.True(Target.RestoreSnapshot(Source.CaptureSnapshot(1,EventHash)).Succeeded);
         //0 番が空いた後、世代が 3 を超えるまで作り直す。どの世代の物も、続けて書いた保存で取り違えない
         Target.UnloadCell(CellA);
         for(var Round=0;Round<4;Round++){
-            var Newcomer=Target.Create(new Position { X=100f+Round });
+            var Newcomer=Target.Create(new Position{X=100f+Round});
             Assert.Equal(0,Newcomer.Index);
-            Target.AttachToCell(CellB,EntityB,Target.Create(new Link { Target=Newcomer }));
+            Target.AttachToCell(CellB,EntityB,Target.Create(new Link{Target=Newcomer}));
             var Previous=Target.CaptureSnapshot(2,EventHash);
             Target.UnloadCell(CellB);
             var Updated=Target.UpdateSnapshot(Previous,3,EventHash);
@@ -407,7 +407,7 @@ public sealed class SceneSnapshotSpec {
     public void VersionTwoRestoresOnlyItsCells(){
         var Old=OldArtifact();
         World World=new();
-        var Loose=World.Create(new Position { X=70f });
+        var Loose=World.Create(new Position{X=70f});
         var First=World.AttachToCell(CellA,EntityA,World.Create(new Position()));
         var Second=World.AttachToCell(CellA,EntityB,World.Create(new Position()));
         var Result=World.RestoreSnapshot(Old);
@@ -426,7 +426,7 @@ public sealed class SceneSnapshotSpec {
         }
         {
             //知らない版は、何も変えずに断る
-            foreach(var Version in new byte[] { 1,4 }){
+            foreach(var Version in new byte[]{1,4}){
                 var Unknown=(byte[])Old.Clone();
                 Unknown[8]=Version;
                 var Before=World.ComputeStateHash();
@@ -439,8 +439,8 @@ public sealed class SceneSnapshotSpec {
     [Fact,Trait("Category","Unit")]
     public void ContinuingFromTheSnapshotGivesTheSameTicks(){
         var Expected=Play(new RowScheduler(1),null,out var Snapshot);
-        foreach(var Workers in new[] { 1,3,8 }){
-            foreach(var JobRows in new[] { 0,64 }){
+        foreach(var Workers in new[]{1,3,8}){
+            foreach(var JobRows in new[]{0,64}){
                 var Override=new RowSchedulerOverride(JobRows,Scrambled:Workers!=1);
                 //保存した時点までを並列で進めても、同じ保存になる
                 Assert.Equal(Expected,Play(new RowScheduler(Workers,Override),null,out var Same));
@@ -453,24 +453,23 @@ public sealed class SceneSnapshotSpec {
 
     /// <summary>10 ティック目で保存し、その後 20 ティックの要約値を返す。<paramref name="From"/> があれば、何も無い World へ読み直して 10 ティック目から始める。</summary>
     private static List<string>Play(RowScheduler Scheduler,byte[]?From,out byte[]Saved){
-        using WorldOwner Owner=new();
+        var World=new World();
         GeneratedSystemSet Systems=default;
         Systems.ParallelRows=Scheduler;
-        var State=Owner.CreateState();
+        var State=new State(World);
         State.Enabled=true;
-        ref var World=ref Owner.World;
         Saved=[];
         if(From is null){
             List<Entity>Made=[];
             for(var Index=0;Index<1500;Index++){
-                var Entity=World.Create(new Pulse { Value=Index*2 });
+                var Entity=World.Create(new Pulse{Value=Index*2});
                 Made.Add(Entity);
-                if(Index%7==0){ World.SetEntityEnabled(Entity,false); }
-                if(Index%2==0){ World.Create(new WaveFoam(),new WaveTide { Value=-Index }); }
-                if(Index%5==0){ World.Create(new WaveGlance { Target=Entity }); }
-                if(Index%3==0){ World.Create(new Echo(),new Parent { Value=Entity }); }
+                if(Index%7==0){World.SetEntityEnabled(Entity,false);}
+                if(Index%2==0){World.Create(new WaveFoam(),new WaveTide{Value=-Index});}
+                if(Index%5==0){World.Create(new WaveGlance{Target=Entity});}
+                if(Index%3==0){World.Create(new Echo(),new Parent{Value=Entity});}
             }
-            for(var Index=0;Index<Made.Count;Index+=11){ World.Destroy(Made[Index]); }
+            for(var Index=0;Index<Made.Count;Index+=11){World.Destroy(Made[Index]);}
         }else{
             var Result=World.RestoreSnapshot(From);
             Assert.True(Result.Succeeded,Result.Error.Message);
@@ -483,9 +482,9 @@ public sealed class SceneSnapshotSpec {
                 Hashes.Add(StateOf(Saved));
             }
             GeneratedGameLoop.RunBakeTick(ref State,ref Systems);
-            World.Create(new Pulse { Value=Tick });
+            World.Create(new Pulse{Value=Tick});
             //消えた相手を指す古い番号は、読み直すと無効な Entity になる。そのため、値をそのまま足す ComputeStateHash ではなく、保存の要約値で比べる
-            if(Tick>=10){ Hashes.Add(StateOf(World.CaptureSnapshot(10,EventHash))); }
+            if(Tick>=10){Hashes.Add(StateOf(World.CaptureSnapshot(10,EventHash)));}
         }
         GeneratedGameLoop.Shutdown(ref State,ref Systems);
         Scheduler.Dispose();
@@ -497,7 +496,7 @@ public sealed class SceneSnapshotSpec {
         List<Entity>Result=[];
         for(var Index=0;Index<World.GetStatistics().EntitySlotCount;Index++){
             for(var Generation=1U;Generation<8;Generation++){
-                if(World.IsAlive(new(Index,Generation))){ Result.Add(new(Index,Generation)); }
+                if(World.IsAlive(new(Index,Generation))){Result.Add(new(Index,Generation));}
             }
         }
         Assert.Equal(World.GetStatistics().AliveEntityCount,Result.Count);
@@ -516,20 +515,20 @@ public sealed class SceneSnapshotSpec {
 }
 
 /// <summary>ほかの Entity を 1 つ指す部品。</summary>
-public struct Link {
+public struct Link{
     public Entity Target;
 }
 
 /// <summary>読み取り専用の値の中の Entity。</summary>
 public readonly record struct LinkHold(Entity Holder,int Weight);
 
-public struct LinkPair {
+public struct LinkPair{
     public Entity First;
     public LinkHold Second;
 }
 
 /// <summary>入れ子の値と、無いことがある値の中の Entity。</summary>
-public struct LinkTree {
+public struct LinkTree{
     public int Count;
     public Entity?Maybe;
     public LinkPair Pair;
@@ -537,22 +536,22 @@ public struct LinkTree {
     public SceneInstance Scene;
 }
 
-public struct Emblem {
+public struct Emblem{
     public int Value;
 }
 
 /// <summary><see cref="Emblem"/> に随伴する、保存しない部品。</summary>
-public struct EmblemRuntime():IRuntimeComponent<Emblem> {
+public struct EmblemRuntime():IRuntimeComponent<Emblem>{
     public int Serial=5;
 }
 
 /// <summary>随伴先の無い、エンジンが実行中に作る物の部品。</summary>
-public struct EmblemCopy:IRuntimeComponent {
+public struct EmblemCopy:IRuntimeComponent{
     public Entity Owner;
 }
 
 [RunsAfter(typeof(HealthSpawn))]
-internal struct SceneSnapshotSpawn:ISystem {
+internal struct SceneSnapshotSpawn:ISystem{
     public void Spawn(ref Link Link){
     }
 

@@ -7,7 +7,7 @@ namespace 人工人間;
 /// 生まれた時に 1 回だけ作り、その後は変えない。身長などの表に出る値ではない。
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct 遺伝 {
+public struct 遺伝{
     public int 身長;
     public int 体格;
     public int 代謝;
@@ -24,14 +24,14 @@ public struct 遺伝 {
 /// 遺伝の渡し方。子は、両親の平均に、新しい散らばりを足した値になる。新しい散らばりの分散は、元の集団の半分とする。
 /// 特性どうしの結びつきも、同じ割合で渡る。計算は整数だけで行う。
 /// </summary>
-internal sealed class 遺伝の決まり {
+internal sealed class 遺伝の決まり{
     /// <summary>1/√2 を 65,536 倍した値。</summary>
     private const long 半分の散らばり=46341;
     /// <summary>独立なくじを、結びつきのある組へ直す重み。下三角で、65,536 倍してある。</summary>
     private readonly long[,]重み=new long[遺伝.数,遺伝.数];
 
     /// <summary>特性どうしは無関係と置く［仮定］。結びつきの強さの根拠を、まだ集めていないためである。</summary>
-    internal static 遺伝の決まり 無関係{ get; }=new(new double[遺伝.数,遺伝.数]);
+    internal static 遺伝の決まり 無関係{get;}=new(new double[遺伝.数,遺伝.数]);
 
     /// <param name="結びつき">特性どうしの相関。対角は見ない。左下だけを使う。</param>
     internal 遺伝の決まり(double[,]結びつき){
@@ -39,8 +39,8 @@ internal sealed class 遺伝の決まり {
         for(var 行=0;行<遺伝.数;行++){
             for(var 列=0;列<=行;列++){
                 var 値=結びつき[行,列];
-                if(行==列){ 値=1; }
-                for(var 前=0;前<列;前++){ 値-=下[行,前]*下[列,前]; }
+                if(行==列){値=1;}
+                for(var 前=0;前<列;前++){値-=下[行,前]*下[列,前];}
                 if(行!=列){
                     下[行,列]=値/下[列,列];
                 }else if(値<=0){
@@ -74,14 +74,14 @@ internal sealed class 遺伝の決まり {
         foreach(ref var 値 in 元){
             // 一様なくじ 12 本の和は、分散がちょうど 1 になり、正規分布に近い。
             var 和=12-12*遺伝.単位;
-            for(var 本=0;本<12;本++){ 和+=2*乱数.整数(遺伝.単位); }
+            for(var 本=0;本<12;本++){和+=2*乱数.整数(遺伝.単位);}
             値=和>>1;
         }
         遺伝 結果=default;
         var 先=遺伝.並び(ref 結果);
         for(var 行=0;行<先.Length;行++){
             var 和=1L<<15;
-            for(var 列=0;列<=行;列++){ 和+=this.重み[行,列]*元[列]; }
+            for(var 列=0;列<=行;列++){和+=this.重み[行,列]*元[列];}
             先[行]=(int)(和>>16);
         }
         return 結果;
@@ -111,7 +111,7 @@ internal sealed class 遺伝の決まり {
         }
         return 結果;
         遺伝 親(int いる,int もう一方){
-            if(いる>=0){ return 結果[いる]; }
+            if(いる>=0){return 結果[いる];}
             return this.いない親(種,もう一方);
         }
     }

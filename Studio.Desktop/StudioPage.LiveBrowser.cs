@@ -4,7 +4,7 @@ using AIGameEngine.Authoring;
 namespace AIGameEngine.Studio;
 
 /// <summary>ブラウザーでの「実行」。土台を一度だけ発行し、次からはゲームの dll だけを作って配る。</summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     /// <summary>ページから届いた誤りのうち、ログに残す数。毎コマ同じ誤りが出ても、増え続けないようにする。</summary>
     private const int PageLogLimit=20;
     /// <summary>読み直させたページが、つながり直すのを待つ時間。</summary>
@@ -64,7 +64,7 @@ public sealed partial class StudioPage {
     private LiveGame BrowserLiveFor(string Name){
         // 開いているゲームが替わると CloseLive が閉じるので、ここにあるのは今のゲームのもの。
         this.LiveFor(Name);
-        if(this.BrowserLive is { } Active){return Active;}
+        if(this.BrowserLive is {} Active){return Active;}
         var Live=new LiveGame(GameCompiler,this.Workspace,Name,LivePlatform.Browser);
         this.BrowserLive=Live;
         void Tell(){if(this.BrowserLive==Live){this.Status.Text="ブラウザー用の土台を作っています。次からは速くなります…";}}
@@ -108,7 +108,7 @@ public sealed partial class StudioPage {
         this.ShowError(new IOException("ブラウザーのゲームが、誤りで止まりました。理由は下部のログにあります。"));
     }
     private async Task CloseBrowserPreview(){
-        if(this.BrowserPreview is not { } Previous){return;}
+        if(this.BrowserPreview is not {} Previous){return;}
         this.BrowserPreview=null;
         await Previous.DisposeAsync();
     }

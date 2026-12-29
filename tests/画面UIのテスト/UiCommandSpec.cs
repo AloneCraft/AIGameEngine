@@ -3,9 +3,9 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui.Cli;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui.Cli;
+namespace AIGameEngine.Tests;
 /// <summary><c>Cge ui check</c>。見本のファイルを、利用者と同じ入口から調べる。</summary>
 public partial class UiCommandSpec{
     private sealed record Found(string File,int Line,string Kind,string Severity,string Message,string Fix);
@@ -42,7 +42,7 @@ public partial class UiCommandSpec{
             Assert.True(Blocks.Length>=9);
             foreach(var(Block,Index)in Blocks.Select((Block,Index)=>(Block,Index))){
                 var Extension=".cgeuitheme";
-                if(Block.Contains("\"cge-ui/1\"")){ Extension=".cgeui"; }
+                if(Block.Contains("\"cge-ui/1\"")){Extension=".cgeui";}
                 var File=Path.Combine(Folder.FullName,Index+Extension);
                 System.IO.File.WriteAllText(File,Block);
                 Assert.Empty(Check(File).Problems);
@@ -54,7 +54,7 @@ public partial class UiCommandSpec{
 
     public static TheoryData<string>Mistakes(){
         var Result=new TheoryData<string>();
-        foreach(var Case in Answers()){ Result.Add((string)Case!["files"]![0]!); }
+        foreach(var Case in Answers()){Result.Add((string)Case!["files"]![0]!);}
         return Result;
     }
     private static JsonArray Answers()=>JsonNode.Parse(Samples.Text(Path.Combine("間違い","答え.json")))!.AsArray();
@@ -74,14 +74,14 @@ public partial class UiCommandSpec{
         }
         Assert.All(Problems,Problem=>Assert.NotEqual("",Problem.Fix));
         var ExpectedExit=0;
-        if(Problems.Any(Problem=>Problem.Severity=="Error")){ ExpectedExit=1; }
+        if(Problems.Any(Problem=>Problem.Severity=="Error")){ExpectedExit=1;}
         Assert.Equal(ExpectedExit,Exit);
     }
 
     [Fact,Trait("Category","Unit")]
     public void 間違いの見本は全部の種類を持つ(){
         var Covered=Answers().SelectMany(Case=>Case!["problems"]!.AsArray()).Select(Item=>(string)Item!["kind"]!).ToHashSet();
-        Assert.Empty(Enum.GetNames<CSharpGameEngine.Ui.UiProblemKind>().Except(Covered));
+        Assert.Empty(Enum.GetNames<AIGameEngine.Ui.UiProblemKind>().Except(Covered));
         var Listed=Answers().SelectMany(Case=>Case!["files"]!.AsArray()).Select(File=>(string)File!).ToHashSet();
         Assert.Empty(Directory.GetFiles(Samples.PathOf("間違い"),"*.cgeui*").Select(File=>Path.GetFileName(File)!).Except(Listed));
     }

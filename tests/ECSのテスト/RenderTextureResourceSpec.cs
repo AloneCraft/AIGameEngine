@@ -1,10 +1,10 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 namespace 画像の試験;
 public sealed class RenderTextureResource{
     [Fact,Trait("Category","Unit")]public void SetReload(){
         {
             //書き換えられる画像には、読み直す元が無い
-            Assert.Throws<InvalidOperationException>(()=>CSharpGameEngine.Rendering.RenderTextureResource.CreateDynamic(1,1,RenderTextureColorSpace.Srgb).SetReload(()=>null));
+            Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Rendering.RenderTextureResource.CreateDynamic(1,1,RenderTextureColorSpace.Srgb).SetReload(()=>null));
         }
     }
     [Fact,Trait("Category","Unit")]public void ReleasePixels(){
@@ -49,13 +49,13 @@ public sealed class RenderTextureResource{
         {
             //頭と画素を続けて並べた物のハッシュ。前に作った値と変わらない
             byte[]Payload=[0x54,0x45,0x58,0x31,1,0,1,0,1,0,0,0,1,0,0,0,9,8,7,6];
-            Assert.Equal(CSharpGameEngine.Contracts.Hash256.Compute(Payload),RenderArtifactCodec.CreateProceduralTexture(1,1,[9,8,7,6]).ContentHash);
+            Assert.Equal(AIGameEngine.Contracts.Hash256.Compute(Payload),RenderArtifactCodec.CreateProceduralTexture(1,1,[9,8,7,6]).ContentHash);
         }
     }
-    private static CSharpGameEngine.Rendering.RenderTextureResource Picture(byte Value)=>RenderArtifactCodec.CreateProceduralTexture(2,2,[..Enumerable.Repeat(Value,16)]);
-    private static CSharpGameEngine.Rendering.RenderTextureResource Half(){
+    private static AIGameEngine.Rendering.RenderTextureResource Picture(byte Value)=>RenderArtifactCodec.CreateProceduralTexture(2,2,[..Enumerable.Repeat(Value,16)]);
+    private static AIGameEngine.Rendering.RenderTextureResource Half(){
         var Pixels=new byte[2*2*8];
         for(var Index=0;Index<16;Index++){BitConverter.TryWriteBytes(Pixels.AsSpan(Index*2),(System.Half)Index);}
-        return CSharpGameEngine.Rendering.RenderTextureResource.CreateHalf(2,2,Pixels);
+        return AIGameEngine.Rendering.RenderTextureResource.CreateHalf(2,2,Pixels);
     }
 }

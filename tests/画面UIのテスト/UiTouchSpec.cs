@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+namespace AIGameEngine.Tests;
 /// <summary>指で押す所。狭い行でも、決めた長さの四角の中なら届く。見た目と、カーソルで押す所は変わらない。</summary>
 public class UiTouchSpec{
     private const float Finger=132f;
@@ -38,7 +38,7 @@ public class UiTouchSpec{
                 for(var Y=1f;Y<400f;Y+=7f){
                     var Plain=Layout.HitAt(new(X,Y));
                     Assert.Equal(Plain,Layout.HitAt(new(X,Y),0f));
-                    if(Plain.Box is null){ continue; }
+                    if(Plain.Box is null){continue;}
                     Assert.Equal(Plain,Layout.HitAt(new(X,Y),Finger));
                 }
             }

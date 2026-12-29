@@ -1,9 +1,9 @@
 using System;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class SceneComponentOrderAttributeTests {
+public sealed class SceneComponentOrderAttributeTests{
     [Fact]
     public void Categories_FollowTheStableFunctionalNormalizationOrder(){
         Assert.Equal(0,(int)SceneComponentCategory.Spatial);

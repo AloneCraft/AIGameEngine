@@ -2,7 +2,7 @@ using DuckDB.NET.Data;
 
 namespace 統計庫;
 
-public class 昔の年齢の試験 {
+public class 昔の年齢の試験{
     /// <summary>誰もが平均寿命ちょうどで亡くなる世界。人口は動かないので、年齢の割合が手で計算できる。</summary>
     private static DuckDBConnection 作る(){
         DuckDBConnection 線=new("Data Source=:memory:");
@@ -17,7 +17,7 @@ public class 昔の年齢の試験 {
             "create table 必ず.支点 as select '00000' 地域コード,1920 年,性,年齢,1000*男女*割合 値 from (values('総数',1.0),('男',0.5),('女',0.5)) s(性,男女),(values('総数',1.0),('0～14歳',0.3),('15～64歳',0.6),('65歳以上',0.1)) a(年齢,割合)",
             "create table 必ず.幅 as select '国の年齢を昔へ' 種類,問い,離れ::integer 離れ,-0.1 下,0.1 上 from (values('性'),('年齢'),('性と年齢')) q(問い),range(1,31) t(離れ)",
             全国の庫.読む("昔の年齢.sql"),
-        }){ 庫.実行(線,文); }
+        }){庫.実行(線,文);}
         return 線;
     }
 

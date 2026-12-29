@@ -1,13 +1,13 @@
-using CSharpGameEngine.Audio;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Audio;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>壁ごしの音をこもらせる計算。</summary>
-public sealed class SoundMuffleSpec {
+public sealed class SoundMuffleSpec{
     private const int Rate=48000;
     private static PcmClip Sine(float Hertz,int Channels=1){
         var Samples=new short[Rate/2*Channels];
         for(var Frame=0;Frame<Rate/2;Frame++){
             var Value=(short)(12000*MathF.Sin(2*MathF.PI*Hertz*Frame/Rate));
-            for(var Channel=0;Channel<Channels;Channel++){ Samples[Frame*Channels+Channel]=Value; }
+            for(var Channel=0;Channel<Channels;Channel++){Samples[Frame*Channels+Channel]=Value;}
         }
         return new(Samples,Rate,Channels);
     }

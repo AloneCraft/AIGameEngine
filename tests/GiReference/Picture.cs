@@ -3,7 +3,7 @@ namespace AIGameEngine.GiReference;
 /// <summary>計算した絵。層ごとの合計と、組ごとのばらつきを持つ。</summary>
 internal sealed class Picture(int Width,int Height){
     private readonly Layers[] Sums=new Layers[Width*Height];
-    private readonly (double Total,double Indirect)[] Squares=new (double,double)[Width*Height];
+    private readonly (double Total,double Indirect)[] Squares=new(double,double)[Width*Height];
     internal int Width{get;}=Width;
     internal int Height{get;}=Height;
     internal int Batches{get;private set;}
@@ -41,7 +41,7 @@ internal sealed class Picture(int Width,int Height){
     }
 
     internal LinearImage Image(Func<Layers,Vector> Layer){
-        var Result=new LinearImage(Width,Height);
+        var Result=new LinearImage(this.Width,this.Height);
         for(var I=0;I<this.Sums.Length;I++){Result[I]=Layer(this.At(I));}
         return Result;
     }

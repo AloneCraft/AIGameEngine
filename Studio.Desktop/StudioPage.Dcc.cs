@@ -14,7 +14,7 @@ namespace AIGameEngine.Studio;
 /// DCC 統合の共通 UI 状態（<see cref="DccUiShellState"/>）、視覚タイムライン（<see cref="DccSequenceAsset"/>）、
 /// および各 DCC ワークスペースシート（<see cref="DccSheet"/>）への接続をまとめる。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private readonly DccUiShellState DccShell=new();
     private readonly DccMusicMap TimelineMusic=new(){Title="StudioTimeline",Bpm=120,BeatsPerBar=4};
     private DccSequenceAsset TimelineSequence=CreateInitialSequence();

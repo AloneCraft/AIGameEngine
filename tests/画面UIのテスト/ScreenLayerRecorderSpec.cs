@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Tests;
 /// <summary>画面の三角形と絵の書き足しを、別の所で描く環境（ブラウザー、Android）へ渡す。描く側は、フレームを飛ばすことも、作り直されることもある。</summary>
 public class ScreenLayerRecorderSpec{
     private static readonly RenderTextureResource Sheet=RenderTextureResource.CreateDynamic(8,8,RenderTextureColorSpace.Linear);
@@ -14,7 +14,7 @@ public class ScreenLayerRecorderSpec{
         internal void Take(RenderTextureResource Texture,int X,int Y,int Width,int Height,ReadOnlySpan<byte>Rgba8){
             this.Sent.Add((X,Y,Width,Height,Rgba8[0]));
             Assert.Equal(Width*Height*4,Rgba8.Length);
-            for(var Row=0;Row<Height;Row++){ Rgba8.Slice(Row*Width*4,Width*4).CopyTo(this.Pixels.AsSpan(((Y+Row)*8+X)*4)); }
+            for(var Row=0;Row<Height;Row++){Rgba8.Slice(Row*Width*4,Width*4).CopyTo(this.Pixels.AsSpan(((Y+Row)*8+X)*4));}
         }
     }
 
@@ -27,7 +27,7 @@ public class ScreenLayerRecorderSpec{
         Recorder.HoldsScene=true;
         Recorder.SetScreenLayer(Vertices,[new(Sheet,RenderScreenShading.Sheet,0,3)]);
         var First=Recorder.Take();
-        Vertices[0]=Vertices[0] with { Position=new(99f,99f) };
+        Vertices[0]=Vertices[0] with{Position=new(99f,99f)};
         Recorder.HoldsScene=false;
         Recorder.Resize(640,480);
         var Second=Recorder.Take();

@@ -8,14 +8,12 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- 変換先のゲームが持つ「UE と同じ名前の関数」の一覧を、C# のソースから読む。 -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
-    <PackageReference Include="System.IO.Hashing" Version="10.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="4.14.0" />
+    <PackageReference Include="System.IO.Hashing" />
   </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="UnrealImportのテスト" /></ItemGroup>
   <ItemGroup>
     <!-- 毛筋と布のファイルの形は、読む側のエンジンと同じソースで決める。 -->
-    <Compile Include="..\..\src\Engine\Rendering\Cloth\ClothGarment.cs" Link="ClothGarment.cs" />
-    <Compile Include="..\..\src\Engine\Rendering\Hair\HairStrands.cs" Link="HairStrands.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- 材質の計算が読む共通の関数。取り込むときにゲームへ書く。 -->
@@ -26,7 +24,10 @@
     <EmbeddedResource Include="Particles\粒子.hlsl" LogicalName="粒子.hlsl" />
     <EmbeddedResource Include="Particles\粒子の下ごしらえ.cgecompute" LogicalName="粒子の下ごしらえ.cgecompute" />
     <!-- 粒の素材の移し先。取り込むときにゲームへ写すので、ここではコンパイルしない。 -->
-    <Compile Remove="Effects\UnrealGlow.cs" />
+    <Compile Remove="Effects/**/*.cs" />
     <EmbeddedResource Include="Effects\UnrealGlow.cs" LogicalName="UnrealGlow.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Engine/Engine.csproj" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,6 @@
 namespace 統計庫;
 
-public class 国の系列の試験 {
+public class 国の系列の試験{
     private static 国の系列.復元 列(params (int 年,double 値)[]点)=>new(new(点.ToDictionary(static 一つ=>一つ.年,static 一つ=>一つ.値)));
 
     [Fact]public void 復元(){

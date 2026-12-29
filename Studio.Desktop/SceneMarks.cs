@@ -3,7 +3,7 @@ using System.Numerics;
 namespace AIGameEngine.Studio;
 
 /// <summary>印の色。画面に出したときの見た目の色を渡し、重ね合わせに使う線形の光に変換して持つ。</summary>
-internal readonly record struct MarkColor(Vector3 Light,float Alpha) {
+internal readonly record struct MarkColor(Vector3 Light,float Alpha){
     /// <summary>表示の最後で log2(1+光) に変換するので、その逆を掛けておくと、見た目が指定した色になる。</summary>
     internal MarkColor(uint Rgb,float Alpha=1):this(new Vector3(
         MathF.Pow(2,(Rgb>>16&255)/255f)-1,MathF.Pow(2,(Rgb>>8&255)/255f)-1,MathF.Pow(2,(Rgb&255)/255f)-1),Alpha){}
@@ -14,7 +14,7 @@ internal readonly record struct MarkColor(Vector3 Light,float Alpha) {
 /// 3D 画面に重ねる線と面の一覧。1 コマごとに作り直す。
 /// 位置はカメラからの相対座標で画素に変換し、太さは画面の上で一定に保つ。奥行きも渡し、物に隠れた部分をシェーダーで暗くする。
 /// </summary>
-internal sealed class SceneMarks {
+internal sealed class SceneMarks{
     /// <summary>画面の上の位置 2、奥行きの逆数、線の横の位置、線の半分の太さ、両端までの長さ 2、色 4。</summary>
     internal const int Stride=11;
     private const float Near=.08f;
@@ -51,7 +51,7 @@ internal sealed class SceneMarks {
     internal void SetCue(string Mode,Func<int,Vector3> Axes){
         this.CueMode=Mode;
         for(var Index=0;Index<3;Index++){this.CueAxes[Index]=Axes(Index);}
-        if(this.CueTurn is not { } Turn){return;}
+        if(this.CueTurn is not {} Turn){return;}
         if(Mode=="Scale"){
             this.Cue=(-1,(float)UiMotion.Wave(Turn,1));
             return;
@@ -76,7 +76,7 @@ internal sealed class SceneMarks {
     internal void Line(IEnumerable<Vector3> Points,float Width,MarkColor Color,bool Rimmed=false){
         this.Run.Clear();
         foreach(var Point in Points){
-            if(this.Project(Point) is not { } At){
+            if(this.Project(Point) is not {} At){
                 this.Flush(Color,Rimmed);
                 continue;
             }
@@ -87,7 +87,7 @@ internal sealed class SceneMarks {
     internal void Line(Vector3 A,Vector3 B,float Width,MarkColor Color,bool Rimmed=false)=>this.Line([A,B],Width,Color,Rimmed);
     /// <summary>太さが端で変わる線。先を 0 にすると矢じりになる。</summary>
     internal void Taper(Vector3 A,Vector3 B,float FromWidth,float ToWidth,MarkColor Color,bool Rimmed=false){
-        if(this.Project(A) is { } P&&this.Project(B) is { } Q){
+        if(this.Project(A) is {} P&&this.Project(B) is {} Q){
             this.Run.Clear();
             this.Run.Add(new(P,this.DepthOf(A),FromWidth*.5f*this.Scale));
             this.Run.Add(new(Q,this.DepthOf(B),ToWidth*.5f*this.Scale));
@@ -98,7 +98,7 @@ internal sealed class SceneMarks {
     internal void Flat(IEnumerable<Vector2> Points,float Width,MarkColor Color,float? ToWidth=null,bool Rimmed=false){
         this.Run.Clear();
         foreach(var Point in Points){this.Run.Add(new(Point,0,Width*.5f*this.Scale));}
-        if(ToWidth is { } End&&this.Run.Count>0){this.Run[^1]=this.Run[^1] with{Half=End*.5f*this.Scale};}
+        if(ToWidth is {} End&&this.Run.Count>0){this.Run[^1]=this.Run[^1] with{Half=End*.5f*this.Scale};}
         this.Flush(Color,Rimmed);
     }
 
@@ -152,9 +152,9 @@ internal sealed class SceneMarks {
 
     /// <summary>中心と縁の点で作る扇。</summary>
     internal void Fan(Vector3 Center,IReadOnlyList<Vector3> Rim,MarkColor Color){
-        if(this.Project(Center) is not { } Middle){return;}
+        if(this.Project(Center) is not {} Middle){return;}
         for(var Index=1;Index<Rim.Count;Index++){
-            if(this.Project(Rim[Index-1]) is not { } A||this.Project(Rim[Index]) is not { } B){continue;}
+            if(this.Project(Rim[Index-1]) is not {} A||this.Project(Rim[Index]) is not {} B){continue;}
             this.Add(Middle,this.DepthOf(Center),0,1e4f,1e4f,1e4f,Color);
             this.Add(A,this.DepthOf(Rim[Index-1]),0,1e4f,1e4f,1e4f,Color);
             this.Add(B,this.DepthOf(Rim[Index]),0,1e4f,1e4f,1e4f,Color);

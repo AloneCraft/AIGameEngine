@@ -21,7 +21,7 @@
   "sources": [
     "src/Windows/Graphics",
     "assets/Shaders",
-    "src/Runtime/Windows/EnvironmentCollection.cs"
+    "src/Runtime.Core/Windows/EnvironmentCollection.cs"
   ],
   "frozen": [
     "tests/EngineProbe/AntiAliasingProbe.cs",

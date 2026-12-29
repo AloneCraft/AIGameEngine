@@ -8,7 +8,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace AIGameEngine.Studio;
 
-internal sealed class BrowserGamePreview(WebApplication Host,string Url,PhysicalFileProvider Files,BrowserLivePages? Live):IAsyncDisposable {
+internal sealed class BrowserGamePreview(WebApplication Host,string Url,PhysicalFileProvider Files,BrowserLivePages? Live):IAsyncDisposable{
     internal string Url{get;}=Url;
     /// <summary>編集中の版を配るときの、開いているページとのやり取り。配布用の形をそのまま配るときは null。</summary>
     internal BrowserLivePages? Live{get;}=Live;

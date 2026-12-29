@@ -1,6 +1,6 @@
 using System.Text;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>値の出どころ。勝つ値は、重ねた結果と同じになる。</summary>
 public class UiLookExplainSpec{
     private const UiStates Every=(UiStates)255;

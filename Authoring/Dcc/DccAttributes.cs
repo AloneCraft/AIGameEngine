@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace AIGameEngine.Authoring.Dcc;
 
-public enum DccAttributeScope {
+public enum DccAttributeScope{
     Point,
     Edge,
     Face,
@@ -22,7 +22,7 @@ public enum DccAttributeScope {
     Detail
 }
 
-public enum DccAttributeKind {
+public enum DccAttributeKind{
     Float,
     Double,
     Int,
@@ -35,7 +35,7 @@ public enum DccAttributeKind {
 
 public sealed record DccAttributeDescriptor(string Name,DccAttributeScope Scope,DccAttributeKind Kind,bool RuntimeVisible,string? Description=null);
 
-public sealed class DccAttributeSchema {
+public sealed class DccAttributeSchema{
     private readonly Dictionary<string,DccAttributeDescriptor> Descriptors=new(StringComparer.Ordinal);
 
     public void Register(DccAttributeDescriptor Descriptor){
@@ -53,7 +53,7 @@ public sealed class DccAttributeSchema {
     public IReadOnlyCollection<DccAttributeDescriptor> All=>this.Descriptors.Values;
 }
 
-public sealed class DccAttributeTable {
+public sealed class DccAttributeTable{
     private readonly DccAttributeSchema Schema;
     private readonly Dictionary<DccElementId,Dictionary<string,object>> Values=new();
 

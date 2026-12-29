@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 
 public sealed record TriangleVerificationResult(bool Success,PixelColor CenterColor,IReadOnlyList<PixelColor>CornerColors,string Details);
 
@@ -8,7 +8,7 @@ public sealed record TriangleVerificationResult(bool Success,PixelColor CenterCo
 /// 三角形の垂直スライスを検査する、GPUを使わない純粋なピクセルチェック。フレーム中央は背景のクリアカラーと異なる（何かが描画された）一方、
 /// 四隅は同じ（何も三角形外へはみ出していない）ことを確認する。GPUアクセス不要で、完全にユニットテスト可能。
 /// </summary>
-public static class TrianglePixelVerifier {
+public static class TrianglePixelVerifier{
     public const byte DefaultTolerance=24;
 
     public static TriangleVerificationResult Verify(PixelReadbackResult Readback,PixelColor BackgroundColor,byte Tolerance=DefaultTolerance){
@@ -48,7 +48,7 @@ public static class TrianglePixelVerifier {
         var Success=CenterDiffersFromBackground&&CornerFailures.Count==0;
 
         var Details=Success
-            ? $"center={Center} differs from background={BackgroundColor}; all corners match background within tolerance {Tolerance}."
+            ?$"center={Center} differs from background={BackgroundColor}; all corners match background within tolerance {Tolerance}."
             :BuildFailureDetails(CenterDiffersFromBackground,Center,BackgroundColor,CornerFailures);
 
         return new TriangleVerificationResult(Success,Center,Corners,Details);
@@ -77,9 +77,9 @@ public static class TrianglePixelVerifier {
         var B2=Readback.Pixels[Offset+2];
         var B3=Readback.Pixels[Offset+3];
 
-        return Readback.Format switch {
+        return Readback.Format switch{
             RenderPixelFormat.Bgra8Unorm=>new PixelColor(B2,B1,B0,B3),
-            _ =>new PixelColor(B0,B1,B2,B3),
+            _=>new PixelColor(B0,B1,B2,B3),
         };
     }
 }

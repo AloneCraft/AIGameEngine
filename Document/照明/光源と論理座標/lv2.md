@@ -11,7 +11,7 @@
 | 正本 | `LocalTransform` と親子関係（論理座標） | 同じ |
 | カメラとの差 | 固定小数点のまま引き、最後に一度だけ `float` にする | 位置を捨て、向きだけを取り出す |
 | 描画へ渡す形 | `float` の `Vector3`（カメラからの相対位置） | `float` の向き |
-| 場所 | [`RuntimeSystems.cs`](../../../src/Runtime/Windows/RuntimeSystems.cs) の `PointLightSync` など | 同じファイルの `DirectionalLightSync` |
+| 場所 | [`RuntimeSystems.cs`](../../../src/Runtime.Core/Windows/RuntimeSystems.cs) の `PointLightSync` など | 同じファイルの `DirectionalLightSync` |
 
 - 参照座標枠（惑星や船など、動く土台ごとの座標）が違っても、光とカメラの差を求められる。
 - つまり、**近い光の位置はもう論理座標で指定できている**。足りないのは、とても遠い光と、太陽である。
@@ -212,10 +212,10 @@ v    = u - p * k
 
 ### 調べた結果（事実）
 
-- [`src/Runtime/Physics`](../../../src/Runtime/Physics) の位置、速度、回転、質量、摩擦、形の寸法は固定小数点である。
+- [`src/Physics`](../../../src/Physics) の位置、速度、回転、質量、摩擦、形の寸法は固定小数点である。
 - `float` があるのは、定数の初期化、調査用の表示、固定メッシュの頂点の取り込みだけである。計算の途中で `float` に落ちる所は見つからなかった。
-- 一様な重力は 9.80665 m/s² で、向きも固定である。作者が変えられるのは、物ごとの倍率（`GravityFactor`）だけである。天体の重力は [`OrbitalGravity.cs`](../../../src/Runtime/Physics/OrbitalGravity.cs) に別にある。
-- 周辺には `float` の寸法が残る。人形の物理の骨の太さと質量の配分（[`Ragdoll.cs`](../../../src/Runtime/Animation/Ragdoll.cs)）、布や髪が使う `SoftCollider` である。後ろの二つは見た目用なので、このままでよい。
+- 一様な重力は 9.80665 m/s² で、向きも固定である。作者が変えられるのは、物ごとの倍率（`GravityFactor`）だけである。天体の重力は [`OrbitalGravity.cs`](../../../src/Physics/OrbitalGravity.cs) に別にある。
+- 周辺には `float` の寸法が残る。人形の物理の骨の太さと質量の配分（[`Ragdoll.cs`](../../../src/Runtime.Core/Animation/Ragdoll.cs)）、布や髪が使う `SoftCollider` である。後ろの二つは見た目用なので、このままでよい。
 
 ### 採用案
 

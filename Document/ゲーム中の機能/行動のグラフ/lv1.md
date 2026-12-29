@@ -6,8 +6,8 @@
 ## 書き方
 
 ```csharp
-using CSharpGameEngine.Runtime.Behaviour;
-using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
 
 public partial struct 見張り:IBehaviorGraph{
     static ref readonly 視界 B=>ref Read<視界>();   // 読む部品

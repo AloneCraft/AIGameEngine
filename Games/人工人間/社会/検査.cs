@@ -1,12 +1,12 @@
 namespace 人工人間.社会;
 
 /// <summary>動かした後の住民に、あり得ない物がないかを、全員をたどって調べる。</summary>
-internal static class 検査 {
+internal static class 検査{
     /// <summary>種類ごとの件数。空なら、全部のつじつまが合っている。</summary>
     internal static SortedDictionary<string,int>する(世界 世界){
         SortedDictionary<string,int>結果=new(StringComparer.Ordinal);
         void 記す(bool おかしい,string 名){
-            if(おかしい){ 結果[名]=結果.GetValueOrDefault(名)+1; }
+            if(おかしい){結果[名]=結果.GetValueOrDefault(名)+1;}
         }
         // くじは、次に始まる月の 1 つ前までで引いてある。
         var 月=世界.月;
@@ -15,7 +15,7 @@ internal static class 検査 {
         var 生きている=0;
         foreach(var 故人 in 世界.故人たち()){
             記す(!全員.TryAdd(故人.身元.番号,(故人.身元,false)),"同じ番号が 2 つある");
-            if(故人.転出){ 出た++; }
+            if(故人.転出){出た++;}
             記す(故人.亡くなった月<故人.身元.生まれた月||故人.亡くなった月>=月,"亡くなった月がおかしい");
         }
         foreach(var (家,人) in 世界.家族()){
@@ -64,7 +64,7 @@ internal static class 検査 {
         記す(お金!=0,"お金の合計が合わない");
         foreach(var (身元,_) in 全員.Values){
             // 始めの住民と、市の外から入ってきた人（父も母も分からない）は、親を調べない。
-            if(身元.番号<世界.始めの人数||身元.母<0&&身元.父<0){ continue; }
+            if(身元.番号<世界.始めの人数||身元.母<0&&身元.父<0){continue;}
             記す(!全員.TryGetValue(身元.母,out var 母)||母.身元.性!=1,"母がいない");
             記す(母.身元.年齢(身元.生まれた月) is <動態の率.産む最低 or >動態の率.産む最高,"母の年齢がおかしい");
             記す(身元.父>=0&&(!全員.TryGetValue(身元.父,out var 父)||父.身元.性!=0),"父がいない");

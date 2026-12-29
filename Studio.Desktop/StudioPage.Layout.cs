@@ -80,7 +80,7 @@ public sealed partial class StudioPage{
     private void ShowViewport(object Sender,RoutedEventArgs Args){
         this.Command(Sender,()=>{
             this.SetViewportMode(true);
-            if(this.Current is { } Doc&&IsScenePath(Doc.Path)){
+            if(this.Current is {} Doc&&IsScenePath(Doc.Path)){
                 this.FlushInspector();
                 this.RefreshSceneViewport(Doc with{Text=this.Code.Text});
             }
@@ -94,7 +94,7 @@ public sealed partial class StudioPage{
         this.ViewportLoad?.Cancel();
         var Frame=Doc?.Path!=this.ViewportDocument?.Path||this.SceneGeometry?.Vertices.Length is null or 0;
         this.ViewportDocument=Doc;
-        if(Doc==null||this.Game is not { } Name){
+        if(Doc==null||this.Game is not {} Name){
             this.SceneGeometry=null;
             this.NavigationPreview.ShowScene(null,default,1,false);
             this.SceneNotice.Text="";
@@ -127,7 +127,7 @@ public sealed partial class StudioPage{
                 Geometry.Vertices.Length==0?"描画できるメッシュがありません":"";
             this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
         }catch(OperationCanceledException)when(Load.IsCancellationRequested){}
-        catch(Exception Error){
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             if(!Load.IsCancellationRequested){
                 this.ViewportDocument=null;
                 this.SceneGeometry=null;
@@ -141,7 +141,7 @@ public sealed partial class StudioPage{
 
     /// <summary>ゲームと同じ表示に渡す、置いた場面を展開した文。</summary>
     private string ExpandScene(string Text){
-        if(this.ExpandedScene.Text!=Text&&this.Game is { } Name){
+        if(this.ExpandedScene.Text!=Text&&this.Game is {} Name){
             try{this.ExpandedScene=(Text,SceneComposition.Expand(Text,this.Workspace.GameDirectory(Name)));}
             // 書きかけの文は、そのまま渡す。描く側が、前の正しい表示を続ける。
             catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or InvalidDataException){return Text;}
@@ -151,7 +151,7 @@ public sealed partial class StudioPage{
     }
     private void HighlightSceneNode(){
         this.NavigationPreview.HighlightNode(
-            this.SceneGeometry is { } Geometry&&this.ActiveNodeId is { } Id?Array.IndexOf(Geometry.Nodes,Id):-1);
+            this.SceneGeometry is {} Geometry&&this.ActiveNodeId is {} Id?Array.IndexOf(Geometry.Nodes,Id):-1);
         this.ShowSunNotice();
         this.DrawGizmo();
     }

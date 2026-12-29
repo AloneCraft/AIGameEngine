@@ -1,8 +1,8 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
-public sealed class EffectRandomSpec {
+public sealed class EffectRandomSpec{
     [Fact]public void Unit(){
         {
             //0 以上 1 未満で、かたよらない
@@ -13,14 +13,14 @@ public sealed class EffectRandomSpec {
                 Assert.InRange(Value,0f,0.99999997f);
                 Boxes[(int)(Value*16f)]++;
             }
-            foreach(var Count in Boxes){ Assert.InRange(Count,9_600,10_400); }
+            foreach(var Count in Boxes){Assert.InRange(Count,9_600,10_400);}
         }
         {
             //種、粒、回数のどれが 1 つ違っても、別の値になる
             var Seen=new HashSet<float>();
             for(var Seed=0u;Seed<16u;Seed++){
                 for(var Serial=0u;Serial<16u;Serial++){
-                    for(var Turn=0u;Turn<16u;Turn++){ Seen.Add(new EffectRandom(Seed,Serial,Turn).Unit()); }
+                    for(var Turn=0u;Turn<16u;Turn++){Seen.Add(new EffectRandom(Seed,Serial,Turn).Unit());}
                 }
             }
             Assert.InRange(Seen.Count,4090,4096);
@@ -28,7 +28,7 @@ public sealed class EffectRandomSpec {
         {
             //隣り合う粒の値に、つながりがない
             var Sum=0d;
-            for(var Serial=0u;Serial<20_000u;Serial++){ Sum+=(new EffectRandom(9u,Serial).Unit()-0.5)*(new EffectRandom(9u,Serial+1u).Unit()-0.5); }
+            for(var Serial=0u;Serial<20_000u;Serial++){Sum+=(new EffectRandom(9u,Serial).Unit()-0.5)*(new EffectRandom(9u,Serial+1u).Unit()-0.5);}
             Assert.InRange(Sum/20_000*12,-0.03,0.03);
         }
     }
@@ -49,7 +49,7 @@ public sealed class EffectRandomSpec {
         for(var Index=0;Index<20_000;Index++){
             var Radius=Random.InSphere().Length();
             Assert.InRange(Radius,0f,1.0001f);
-            if(Radius<0.5f){ Inside++; }
+            if(Radius<0.5f){Inside++;}
         }
         Assert.InRange(Inside,2_300,2_700);
     }

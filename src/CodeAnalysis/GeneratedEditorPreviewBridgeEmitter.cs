@@ -5,9 +5,9 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
-internal static class GeneratedEditorPreviewBridgeEmitter {
+internal static class GeneratedEditorPreviewBridgeEmitter{
     private const string HintName="GameSystem.EditorPreviewBridge.g.cs";
     internal static void Emit(SourceProductionContext Context,IReadOnlyList<SceneEmitModel> Scenes,GameSystemRegistry Registry){
         if(Scenes.Count==0){
@@ -18,7 +18,7 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         var HasSpatialIndex=SpatialWorldEmitter.ShouldEmit(Registry);
         var HasEngineHost=Registry.ValidSystems.SelectMany(static S=>S.Methods)
             .SelectMany(static M=>M.Contexts)
-            .Any(static C=>C.TypeFullyQualifiedName=="global::CSharpGameEngine.Runtime.Windows.EngineHost");
+            .Any(static C=>C.TypeFullyQualifiedName=="global::AIGameEngine.Runtime.Windows.EngineHost");
         string HostArgument=HasEngineHost?", PreviewEngineHost!":string.Empty;
         string PreviewWorldExpression=HasEngineHost?"PreviewState.World":"PreviewWorld";
         List<string> Lines=[
@@ -27,15 +27,15 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
             GameSystemGenerator.AllowObsoleteParts,
             // ADR-0101: the Scene Designer (Windows) loads this bridge; it draws through the Windows host's external surface.
             "#if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER",
-            "namespace CSharpGameEngine.Generated;",
+            "namespace AIGameEngine.Generated;",
             "internal static class GeneratedEditorPreviewBridge {",
-            "    private static global::CSharpGameEngine.Entities.World PreviewWorld;",
-            "    private static global::CSharpGameEngine.Entities.State PreviewState;",
+            "    private static global::AIGameEngine.Entities.World PreviewWorld;",
+            "    private static global::AIGameEngine.Entities.State PreviewState;",
             "    private static GeneratedSystemSet PreviewSystems;",
             "    private static bool Initialized;",
-            "    internal static string SelectedLogicalSpatialProfile => global::CSharpGameEngine.Numerics.LogicalNumeric.CacheProfileId;",
+            "    internal static string SelectedLogicalSpatialProfile => global::AIGameEngine.Numerics.LogicalNumeric.CacheProfileId;",
             "    internal static bool Initialize(string? SceneName) {",
-            "        PreviewWorld = new global::CSharpGameEngine.Entities.World();",
+            "        PreviewWorld = new global::AIGameEngine.Entities.World();",
             "        PreviewSystems = default;",
             "        bool Matched = false;",
             "        switch (SceneName) {",
@@ -46,13 +46,13 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
             Lines.Remove("        PreviewSystems = default;");
         }
         if(HasEngineHost){
-            int PreviewWorldFieldIndex=Lines.IndexOf("    private static global::CSharpGameEngine.Entities.World PreviewWorld;");
-            Lines[PreviewWorldFieldIndex]="    private static global::CSharpGameEngine.Runtime.Windows.EngineHost? PreviewEngineHost;";
+            int PreviewWorldFieldIndex=Lines.IndexOf("    private static global::AIGameEngine.Entities.World PreviewWorld;");
+            Lines[PreviewWorldFieldIndex]="    private static global::AIGameEngine.Runtime.Windows.EngineHost? PreviewEngineHost;";
         }
-        int PreviewWorldIndex=Lines.IndexOf("        PreviewWorld = new global::CSharpGameEngine.Entities.World();");
+        int PreviewWorldIndex=Lines.IndexOf("        PreviewWorld = new global::AIGameEngine.Entities.World();");
         Lines.Insert(PreviewWorldIndex,"        if (Initialized) Shutdown();");
         if(HasEngineHost){
-            Lines.Insert(PreviewWorldIndex+1,"        PreviewEngineHost = new global::CSharpGameEngine.Runtime.Windows.EngineHost();");
+            Lines.Insert(PreviewWorldIndex+1,"        PreviewEngineHost = new global::AIGameEngine.Runtime.Windows.EngineHost();");
             Lines.Insert(PreviewWorldIndex+2,"        try {");
             Lines[PreviewWorldIndex+3]="        PreviewState = PreviewEngineHost.CreateState();";
         }
@@ -62,7 +62,7 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         }
         Lines.Add("            default:");
         Lines.Add("                if (SceneName is null) {");
-        if(OrderedScenes.FirstOrDefault() is { } DefaultScene){
+        if(OrderedScenes.FirstOrDefault() is {} DefaultScene){
             Lines.Add($"                    {PreviewWorldExpression}.InstantiateScene<global::{DefaultScene.ClassFullyQualifiedName}>(); Matched = true; break;");
         }
         Lines.Add("                }");
@@ -70,20 +70,20 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("        }");
         if(HasEngineHost){
             Lines.Add("        if (!Matched) { PreviewEngineHost.Dispose(); PreviewEngineHost = null; return false; }");
-        } else {
+        }else{
             Lines.Add("        if (!Matched) return false;");
         }
         if(HasEngineHost){
             Lines.Add("        PreviewState.Enabled = true;");
-            Lines.Add("        PreviewState.ExecutionMode = global::CSharpGameEngine.Entities.EngineExecutionMode.EditorPreview;");
-        } else {
-            Lines.Add("        PreviewState = new global::CSharpGameEngine.Entities.State(PreviewWorld) { Enabled = true, ExecutionMode = global::CSharpGameEngine.Entities.EngineExecutionMode.EditorPreview };");
+            Lines.Add("        PreviewState.ExecutionMode = global::AIGameEngine.Entities.EngineExecutionMode.EditorPreview;");
+        }else{
+            Lines.Add("        PreviewState = new global::AIGameEngine.Entities.State(PreviewWorld) { Enabled = true, ExecutionMode = global::AIGameEngine.Entities.EngineExecutionMode.EditorPreview };");
         }
         if(HasEditorSystems){
             Lines.Add($"        GeneratedGameLoop.RunEditorFrame(ref PreviewState, ref PreviewSystems{HostArgument});");
-        } else {
+        }else{
             Lines.Add("        PreviewState.World.PlaybackStructuralChanges(ref PreviewState);");
-            if(HasSpatialIndex){ Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();"); }
+            if(HasSpatialIndex){Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();");}
         }
         if(HasSpatialIndex){
             // M0096：render server は view world も保持し、debug overlay はこの world を表示します。
@@ -107,8 +107,8 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("        if (!Initialized || !PreviewState.Enabled) return;");
         if(HasEditorSystems){
             Lines.Add($"        GeneratedGameLoop.RunEditorFrame(ref PreviewState, ref PreviewSystems{HostArgument});");
-        } else {
-            if(HasSpatialIndex){ Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();"); }
+        }else{
+            if(HasSpatialIndex){Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();");}
         }
         Lines.Add("    }");
         if(HasRealtimeSystems){
@@ -116,7 +116,7 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
             Lines.Add("        if (!Initialized || !PreviewState.Enabled) return;");
             Lines.Add($"        GeneratedGameLoop.RunEditorRealtimeFrame(ref PreviewState, ref PreviewSystems{HostArgument});");
             Lines.Add("    }");
-        } else {
+        }else{
             Lines.Add("    internal static void TickRealtime() { }");
         }
         if(HasEngineHost){
@@ -133,6 +133,46 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("        PreviewState.Enabled = false;");
         Lines.Add("        Initialized = false;");
         Lines.Add("    }");
+        Lines.Add("    internal static global::AIGameEngine.Contracts.IRuntimePreviewBridge CreateBridge() => new RuntimePreviewBridgeAdapter();");
+        Lines.Add("    private sealed class RuntimePreviewBridgeAdapter : global::AIGameEngine.Contracts.IRuntimePreviewBridge {");
+        Lines.Add("        public string SelectedLogicalSpatialProfile => GeneratedEditorPreviewBridge.SelectedLogicalSpatialProfile;");
+        Lines.Add($"        public bool HasRuntimeView => {(HasEngineHost?"true":"false")};");
+        if(HasEngineHost){
+            Lines.Add("        public object ParseRuntimeLogicalScalar(string Text) => GeneratedEditorPreviewBridge.ParseRuntimeLogicalScalar(Text);");
+            Lines.Add("        public bool InitializeRuntimeView(string? SceneName, string ContentDirectory, nint Surface, int Width, int Height, bool UseWarp) => GeneratedEditorPreviewBridge.InitializeRuntimeView(SceneName, ContentDirectory, Surface, Width, Height, UseWarp);");
+            Lines.Add("        public bool RenderRuntimeView(float PositionR, float PositionU, float PositionF, float RotationR, float RotationU, float RotationF, float RotationW, float FovYRadians, float NearZ, float FarZ) => GeneratedEditorPreviewBridge.RenderRuntimeView(PositionR, PositionU, PositionF, RotationR, RotationU, RotationF, RotationW, FovYRadians, NearZ, FarZ);");
+            Lines.Add("        public void ResizeRuntimeView(int Width, int Height) => GeneratedEditorPreviewBridge.ResizeRuntimeView(Width, Height);");
+            Lines.Add("        public void SetRuntimeViewEffects(int Effects) => GeneratedEditorPreviewBridge.SetRuntimeViewEffects(Effects);");
+            Lines.Add("        public void SetRuntimeViewImage(nint Destination, long Capacity) => GeneratedEditorPreviewBridge.SetRuntimeViewImage(Destination, Capacity);");
+            Lines.Add("        public int TakeRuntimeViewImageAge() => GeneratedEditorPreviewBridge.TakeRuntimeViewImageAge();");
+            Lines.Add("        public void SetRuntimeViewSelection(int[] NodeIndices) => GeneratedEditorPreviewBridge.SetRuntimeViewSelection(NodeIndices);");
+            Lines.Add("        public void SetRuntimeViewOverlay(float[] Triangles, float[] Lines) => GeneratedEditorPreviewBridge.SetRuntimeViewOverlay(Triangles, Lines);");
+            Lines.Add("        public int RuntimeViewNodeCount() => GeneratedEditorPreviewBridge.RuntimeViewNodeCount();");
+            Lines.Add("        public bool TrySetRuntimeViewComponent(int NodeIndex, object Value) => GeneratedEditorPreviewBridge.TrySetRuntimeViewComponent(NodeIndex, Value);");
+            Lines.Add("        public byte[]? CaptureRuntimeViewPixels() => GeneratedEditorPreviewBridge.CaptureRuntimeView()?.Pixels;");
+            Lines.Add("        public void ShutdownRuntimeView() => GeneratedEditorPreviewBridge.ShutdownRuntimeView();");
+        }else{
+            Lines.Add("        public object ParseRuntimeLogicalScalar(string Text) => global::AIGameEngine.Numerics.LogicalNumeric.ParseInvariant(Text);");
+            Lines.Add("        public bool InitializeRuntimeView(string? SceneName, string ContentDirectory, nint Surface, int Width, int Height, bool UseWarp) => throw new global::System.NotSupportedException(\"This game build does not use EngineHost runtime view.\");");
+            Lines.Add("        public bool RenderRuntimeView(float PositionR, float PositionU, float PositionF, float RotationR, float RotationU, float RotationF, float RotationW, float FovYRadians, float NearZ, float FarZ) => false;");
+            Lines.Add("        public void ResizeRuntimeView(int Width, int Height) { }");
+            Lines.Add("        public void SetRuntimeViewEffects(int Effects) { }");
+            Lines.Add("        public void SetRuntimeViewImage(nint Destination, long Capacity) { }");
+            Lines.Add("        public int TakeRuntimeViewImageAge() => -1;");
+            Lines.Add("        public void SetRuntimeViewSelection(int[] NodeIndices) { }");
+            Lines.Add("        public void SetRuntimeViewOverlay(float[] Triangles, float[] Lines) { }");
+            Lines.Add("        public int RuntimeViewNodeCount() => 0;");
+            Lines.Add("        public bool TrySetRuntimeViewComponent(int NodeIndex, object Value) => false;");
+            Lines.Add("        public byte[]? CaptureRuntimeViewPixels() => null;");
+            Lines.Add("        public void ShutdownRuntimeView() { }");
+        }
+        Lines.Add("        public bool InitializeEditorWorld(string? SceneName) => GeneratedEditorPreviewBridge.Initialize(SceneName);");
+        Lines.Add("        public global::System.Guid EditorSpatialWorldId() => GeneratedEditorPreviewBridge.EditorSpatialWorldId();");
+        Lines.Add("        public void TickEditorWorldOnChange() => GeneratedEditorPreviewBridge.TickOnChange();");
+        Lines.Add("        public void TickEditorWorldRealtime() => GeneratedEditorPreviewBridge.TickRealtime();");
+        Lines.Add("        public void ShutdownEditorWorld() => GeneratedEditorPreviewBridge.Shutdown();");
+        Lines.Add("        public void Dispose() { this.ShutdownEditorWorld(); this.ShutdownRuntimeView(); }");
+        Lines.Add("    }");
         Lines.Add("}");
         Lines.Add("#endif");
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
@@ -141,23 +181,23 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
     /// ADR-0070 B1：Scene Designer の runtime view。world はゲームの開始時と同じ内容（startup scene を順番にすべて含む）に、編集中のシーンを加えたものです。designer の camera からゲーム自身の Presentation system を使って designer の surface に描画します。
     /// </summary>
     private static void AddRuntimeView(List<string> Lines,IReadOnlyList<SceneEmitModel> Scenes,GameSystemRegistry Registry){
-        const string Host="global::CSharpGameEngine.Runtime.Windows.EngineHost";
-        Lines.Add("    internal static object ParseRuntimeLogicalScalar(string Text) => global::CSharpGameEngine.Numerics.LogicalNumeric.ParseInvariant(Text);");
+        const string Host="global::AIGameEngine.Runtime.Windows.EngineHost";
+        Lines.Add("    internal static object ParseRuntimeLogicalScalar(string Text) => global::AIGameEngine.Numerics.LogicalNumeric.ParseInvariant(Text);");
         Lines.Add($"    private static {Host}? ViewHost;");
-        Lines.Add("    private static global::CSharpGameEngine.Entities.State ViewState;");
+        Lines.Add("    private static global::AIGameEngine.Entities.State ViewState;");
         Lines.Add("    private static GeneratedSystemSet ViewSystems;");
-        Lines.Add("    private static global::CSharpGameEngine.Entities.SceneInstance ViewEditedScene;");
+        Lines.Add("    private static global::AIGameEngine.Entities.SceneInstance ViewEditedScene;");
         Lines.Add("    /// <summary><paramref name=\"ContentDirectory\"/> is the game build's directory, which its content paths are relative to.</summary>");
         Lines.Add("    internal static bool InitializeRuntimeView(string? SceneName, string ContentDirectory, nint Surface, int Width, int Height, bool UseWarp) {");
         Lines.Add("        ShutdownRuntimeView();");
-        Lines.Add("        global::CSharpGameEngine.Entities.ContentRoot.Use(ContentDirectory);");
+        Lines.Add("        global::AIGameEngine.Entities.ContentRoot.Use(ContentDirectory);");
         Lines.Add($"        var Host = new {Host}();");
         Lines.Add("        try {");
-        Lines.Add("            Host.UseExternalSurface(Surface, Width, Height, new global::CSharpGameEngine.Graphics.D3D12.GraphicsDeviceOptions { UseWarp = UseWarp });");
+        Lines.Add("            Host.UseExternalSurface(Surface, Width, Height, UseWarp);");
         Lines.Add("            ViewState = Host.CreateState();");
         Lines.Add("            ViewSystems = default;");
         Lines.Add("            bool Matched = SceneName is null;");
-        Lines.Add("            ViewEditedScene = global::CSharpGameEngine.Entities.SceneInstance.None;");
+        Lines.Add("            ViewEditedScene = global::AIGameEngine.Entities.SceneInstance.None;");
         foreach(var Scene in Scenes.Where(static S=>S.IsStartupScene).OrderBy(static S=>S.StartupOrder).ThenBy(static S=>S.ClassFullyQualifiedName,StringComparer.Ordinal)){
             Lines.Add("            {");
             Lines.Add($"                var Instance = ViewState.World.InstantiateScene<global::{Scene.ClassFullyQualifiedName}>();");
@@ -174,7 +214,7 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         }
         Lines.Add("            if (!Matched) { Host.Dispose(); return false; }");
         Lines.Add("            ViewState.Enabled = true;");
-        Lines.Add("            ViewState.ExecutionMode = global::CSharpGameEngine.Entities.EngineExecutionMode.EditorPreview;");
+        Lines.Add("            ViewState.ExecutionMode = global::AIGameEngine.Entities.EngineExecutionMode.EditorPreview;");
         Lines.Add("            ViewHost = Host;");
         Lines.Add("            return true;");
         Lines.Add("        } catch {");
@@ -185,16 +225,16 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("    /// <summary>One frame seen from the designer's camera: a world position and a unit RUF rotation.</summary>");
         Lines.Add("    internal static bool RenderRuntimeView(float PositionR, float PositionU, float PositionF, float RotationR, float RotationU, float RotationF, float RotationW, float FovYRadians, float NearZ, float FarZ) {");
         Lines.Add("        if (ViewHost is null || !ViewState.Enabled) return false;");
-        Lines.Add("        var Pose = new global::CSharpGameEngine.Entities.Transform {");
+        Lines.Add("        var Pose = new global::AIGameEngine.Entities.Transform {");
         Lines.Add("            Position = new Logical.Vector3(PositionR, PositionU, PositionF),");
-        Lines.Add("            Rotation = new global::CSharpGameEngine.Numerics.LogicalQuaternion(RotationR, RotationU, RotationF, RotationW),");
+        Lines.Add("            Rotation = new global::AIGameEngine.Numerics.LogicalQuaternion(RotationR, RotationU, RotationF, RotationW),");
         Lines.Add("        };");
-        Lines.Add("        ViewHost.SetEditorCamera(new global::CSharpGameEngine.Runtime.Windows.EditorCameraPose(Pose, FovYRadians, NearZ, FarZ));");
+        Lines.Add("        ViewHost.SetEditorCamera(new global::AIGameEngine.Runtime.Windows.EditorCameraPose(Pose, FovYRadians, NearZ, FarZ));");
         Lines.Add("        GeneratedGameLoop.RunPresentationFrame(ref ViewState, ref ViewSystems, ViewHost);");
         Lines.Add("        return ViewState.Enabled;");
         Lines.Add("    }");
         Lines.Add("    internal static void ResizeRuntimeView(int Width, int Height) => ViewHost?.ResizeExternalSurface(Width, Height);");
-        Lines.Add("    internal static void SetRuntimeViewEffects(int Effects) => ViewHost?.SetEditorEffects((global::CSharpGameEngine.Contracts.RenderPreviewEffects)Effects);");
+        Lines.Add("    internal static void SetRuntimeViewEffects(int Effects) => ViewHost?.SetEditorEffects((global::AIGameEngine.Contracts.RenderPreviewEffects)Effects);");
         Lines.Add("    /// <summary>Every following frame is also written to <paramref name=\"Destination\"/> as tightly packed RGBA8.</summary>");
         Lines.Add("    internal static void SetRuntimeViewImage(nint Destination, long Capacity) => ViewHost?.SetEditorImage(Destination, Capacity);");
         Lines.Add("    /// <summary>How many renders ago the image written since the last call was drawn; -1 when none was written.</summary>");
@@ -203,7 +243,7 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("    internal static void SetRuntimeViewSelection(int[] NodeIndices) {");
         Lines.Add("        if (ViewHost is null) return;");
         Lines.Add("        var Entities = ViewState.World.GetSceneEntities(ViewEditedScene);");
-        Lines.Add("        var Selected = new global::System.Collections.Generic.HashSet<global::CSharpGameEngine.Entities.Entity>();");
+        Lines.Add("        var Selected = new global::System.Collections.Generic.HashSet<global::AIGameEngine.Entities.Entity>();");
         Lines.Add("        foreach (var Index in NodeIndices) { if ((uint)Index < (uint)Entities.Length) Selected.Add(Entities[Index]); }");
         Lines.Add("        ViewHost.SetEditorSelection(Selected);");
         Lines.Add("    }");
@@ -211,8 +251,8 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("    internal static void SetRuntimeViewOverlay(float[] Triangles, float[] Lines) {");
         Lines.Add("        ViewHost?.SetEditorOverlay(OverlayVertices(Triangles), OverlayVertices(Lines));");
         Lines.Add("    }");
-        Lines.Add("    private static global::CSharpGameEngine.Rendering.RenderOverlayVertex[] OverlayVertices(float[] Values) {");
-        Lines.Add("        var Vertices = new global::CSharpGameEngine.Rendering.RenderOverlayVertex[Values.Length / 7];");
+        Lines.Add("    private static global::AIGameEngine.Rendering.RenderOverlayVertex[] OverlayVertices(float[] Values) {");
+        Lines.Add("        var Vertices = new global::AIGameEngine.Rendering.RenderOverlayVertex[Values.Length / 7];");
         Lines.Add("        for (var Index = 0; Index < Vertices.Length; Index++) {");
         Lines.Add("            var At = Index * 7;");
         Lines.Add("            Vertices[Index] = new(new global::System.Numerics.Vector3(Values[At], Values[At + 1], Values[At + 2]), new global::System.Numerics.Vector4(Values[At + 3], Values[At + 4], Values[At + 5], Values[At + 6]));");
@@ -235,7 +275,7 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("        }");
         Lines.Add("    }");
         Lines.Add("    /// <summary>Renders and reads back one frame for verification; null before the level has loaded.</summary>");
-        Lines.Add("    internal static global::CSharpGameEngine.Rendering.PixelReadbackResult? CaptureRuntimeView() {");
+        Lines.Add("    internal static global::AIGameEngine.Rendering.PixelReadbackResult? CaptureRuntimeView() {");
         Lines.Add("        if (ViewHost?.Renderer is not { } Renderer) return null;");
         Lines.Add("        Renderer.RenderFrame(CaptureForVerification: true);");
         Lines.Add("        return Renderer.LastCapturedFrame;");

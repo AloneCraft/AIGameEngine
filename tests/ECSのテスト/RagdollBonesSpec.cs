@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>力が抜ける体の、剛体を付ける関節の選び方。</summary>
-public sealed class RagdollBonesSpec {
+public sealed class RagdollBonesSpec{
     /// <summary>足元の基準点→腰→胸→腕→指 と伸び、腰から脚が分かれる骨格。</summary>
     private static Skeleton Body(){
         string[]Names=["root","hips","chest","arm","finger","leg"];
@@ -16,7 +16,7 @@ public sealed class RagdollBonesSpec {
     private static string[]Names(Skeleton Skeleton,RagdollBones Bones)=>[..Bones.Items.Select(Item=>Skeleton.JointNames[Item.Joint]).Order(StringComparer.Ordinal)];
     private static string Parent(Skeleton Skeleton,RagdollBones Bones,string Name){
         var Item=Bones.Items.Single(Item=>Skeleton.JointNames[Item.Joint]==Name);
-        if(Item.Parent<0){ return ""; }
+        if(Item.Parent<0){return "";}
         return Skeleton.JointNames[Bones.Items[Item.Parent].Joint];
     }
 

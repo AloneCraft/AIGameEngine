@@ -11,11 +11,11 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using SkiaSharp;
 
 /// <summary>「ゲームと同じ表示」の試験。絵が出ること、重なり、効果、ドラッグ、構成の変化、ビルドの失敗、速さ。</summary>
-internal sealed partial class StudioGpuProbe {
+internal sealed partial class StudioGpuProbe{
     private const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
     private bool Pictured=>(bool)this.Preview.GetType().GetProperty("ShowsPicture",Hidden)!.GetValue(this.Preview)!;
     private object? Running=>typeof(StudioPage).GetField("RunningView",Hidden)!.GetValue(this.Page);
-    private int Pictures=>this.Running is { } View?(int)View.GetType().GetProperty("Pictures",Hidden)!.GetValue(View)!:0;
+    private int Pictures=>this.Running is {} View?(int)View.GetType().GetProperty("Pictures",Hidden)!.GetValue(View)!:0;
     /// <summary>いま下地にしている絵を頼んだ時点。新しい絵が画面に出るたびに替わる。</summary>
     private object? Shown=>this.Preview.GetType().GetField("PictureMoment",Hidden)!.GetValue(this.Preview);
     private string Notice=>this.Find<TextBlock>("GameViewNotice").Text;
@@ -136,7 +136,7 @@ internal sealed partial class StudioGpuProbe {
     private async Task CheckRunNow(){
         var Picture=Path.Combine(Output,"now.png");
         // 3D 画面の版は、この環境変数を持たないので書かない。
-        void Save(int Value)=>File.WriteAllText(this.Broken,"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeMarks:ISystem{private static int Count;public void Update(ref Transform Place){"
+        void Save(int Value)=>File.WriteAllText(this.Broken,"namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeMarks:ISystem{private static int Count;public void Update(ref Transform Place){"
             +"if(System.Environment.GetEnvironmentVariable(\"STUDIO_PROBE_MARK\") is { } Mark&&System.Threading.Interlocked.Increment(ref Count)==1){System.IO.File.WriteAllText(Mark,\""+Value+"\");}}}\n");
         Save(0);
         // 冷えたコンパイラーの最初の 1 回は、コアが少ないと 1 分を超える。ここで確かめるのは、その後の速さ。
@@ -474,7 +474,7 @@ internal sealed partial class StudioGpuProbe {
     }
 
     /// <summary>何に時間がかかったかを、時刻と一緒に出す。</summary>
-    private sealed class TimedLog:TraceListener {
+    private sealed class TimedLog:TraceListener{
         public override void Write(string? Message)=>Console.Write(Message);
         public override void WriteLine(string? Message)=>Console.WriteLine($"  {DateTime.Now:ss.fff} {Message}");
     }
@@ -484,7 +484,7 @@ internal sealed partial class StudioGpuProbe {
         File.Delete(this.Broken);
         if(File.Exists(this.SceneFile+".probe")){File.Move(this.SceneFile+".probe",this.SceneFile,overwrite:true);}
     }
-    private int? ViewProcess=>typeof(StudioPage).GetField("RunningView",Hidden)!.GetValue(this.Page) is { } View
+    private int? ViewProcess=>typeof(StudioPage).GetField("RunningView",Hidden)!.GetValue(this.Page) is {} View
         ?(int?)View.GetType().GetField("Client",Hidden)!.GetValue(View)?.GetType().GetProperty("ProcessId",Hidden)!.GetValue(View.GetType().GetField("Client",Hidden)!.GetValue(View)):null;
     private bool Is(string Name)=>(bool)typeof(StudioPage).GetField(Name,Hidden)!.GetValue(this.Page)!;
     private bool Stale=>this.Is("ViewStale");
@@ -597,7 +597,7 @@ internal sealed partial class StudioGpuProbe {
         }finally{File.Delete(First);File.Delete(Second);}
         await this.Calm("ファイルを消した後、合いません。");
         // 最初に描くときに失敗する版。前の版を描き続け、同じ中身を保存し直しても、知らせを消さない。
-        const string Fails="namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeFails:ISystem{public void Update(ref Transform Place)=>throw new System.InvalidOperationException(\"probe-first-draw\");}\n";
+        const string Fails="namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeFails:ISystem{public void Update(ref Transform Place)=>throw new System.InvalidOperationException(\"probe-first-draw\");}\n";
         File.WriteAllText(this.Broken,Fails);
         await this.Until(()=>this.Notice.Contains("新しい版を始められない",StringComparison.Ordinal),60,"最初の描画で失敗したことを知らせません。");
         Require(this.Pictured&&this.ViewProcess==Process,"最初の描画で失敗したら、前の版の絵が消えました。");
@@ -628,7 +628,7 @@ internal sealed partial class StudioGpuProbe {
         File.WriteAllText(this.Broken,"namespace Walk;\npublic struct StudioProbePart{public int Amount=8;public StudioProbePart(){}}\n");
         await this.Calm("描画のプロセスが落ちた後、保存しても戻りません。");
         // 描く処理が終わらない版。直して保存すれば、返事を待つ時間の上限を待たずに戻る。
-        File.WriteAllText(this.Broken,"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeEndless:ISystem{public void Update(ref Transform Place){while(true){}}}\n");
+        File.WriteAllText(this.Broken,"namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeEndless:ISystem{public void Update(ref Transform Place){while(true){}}}\n");
         await this.Until(()=>this.Notice.Contains("新しい版を読み込んでいます",StringComparison.Ordinal),40,"差し替えに時間がかかっていることを知らせません。");
         await Task.Delay(1000);
         Require(this.Pictured,"差し替えを待つ間に、前の絵が消えました。");
@@ -637,7 +637,7 @@ internal sealed partial class StudioGpuProbe {
         await this.Calm("終わらない処理を直して保存しても、戻りません。");
         Console.WriteLine($"終わらない処理を直してから、新しい版になるまで {Stuck.Elapsed.TotalSeconds:0.0} 秒");
         // 始まって少したってから終わらなくなる版。差し替えは済んでいるので、返事を待っている版はない。
-        static string Draws(string Body)=>"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeDraws:ISystem{private static int Count;public void Update(ref Transform Place){"+Body+"}}\n";
+        static string Draws(string Body)=>"namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeDraws:ISystem{private static int Count;public void Update(ref Transform Place){"+Body+"}}\n";
         File.WriteAllText(this.Broken,Draws("if(++Count>2000){while(true){}}"));
         await this.Until(()=>this.Is("ViewSwapping"),40,"新しい版を頼みません。");
         var Same=0;

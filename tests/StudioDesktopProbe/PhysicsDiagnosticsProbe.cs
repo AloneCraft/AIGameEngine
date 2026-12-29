@@ -12,7 +12,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
 using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;
 
-internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Output,bool NativeGpu,string? ExpectedSubstepMode=null):Application {
+internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Output,bool NativeGpu,string? ExpectedSubstepMode=null):Application{
     private const string Game="PhysicsProbe";
     private Window? Window;
 
@@ -52,7 +52,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             };
             Workspace.Save(Game,$"Scenes/{Name}.json",Part.ToJsonString(),"new");
         }
-        static JsonObject Component(string Type,JsonObject Members)=>new(){["type"]="CSharpGameEngine."+Type,["members"]=Members};
+        static JsonObject Component(string Type,JsonObject Members)=>new(){["type"]="AIGameEngine."+Type,["members"]=Members};
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
@@ -60,7 +60,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
         Page.Loaded+=async (_,_)=>{
-            try{await Check(Page);}
+            try{await this.Check(Page);}
             catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
             finally{Page.Stop();this.Exit();}
         };
@@ -119,14 +119,14 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         }
         var ResultStatus=Status.Text;
         Click(await WaitFor(()=>Popups(Page).OfType<Button>().FirstOrDefault(B=>Equals(B.Content,"閉じる")),Deadline.Token));
-        if(NativeGpu){await CheckGpuOverlay(Page,Overlay,Toggle,Deadline.Token);}
+        if(NativeGpu){await this.CheckGpuOverlay(Page,Overlay,Toggle,Deadline.Token);}
         var Files=(ListView)Page.FindName("Files");
         Files.SelectedItem="Scenes/OrdinaryMover.json";
         await Task.Yield();
         if(Toggle.Visibility!=Visibility.Collapsed||Overlay.Children.Count!=0){
             throw new InvalidDataException("シーン変更後も以前の接触が残っています。");
         }
-        File.WriteAllText(Path.Combine(Output,"physics-diagnostics.json"),JsonSerializer.Serialize(new {
+        File.WriteAllText(Path.Combine(Output,"physics-diagnostics.json"),JsonSerializer.Serialize(new{
             Report,Rows,TimingRows,Markers,Status=ResultStatus,EditorOverlayPoints=Prepared,EditorProjectedPoints=Projected,
             NativeWebGpu=NativeGpu,OtherSceneCleared=true,
         }));
@@ -200,7 +200,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
 
     private static async Task<T> WaitFor<T>(Func<T?> Find,CancellationToken Token)where T:class {
         while(true){
-            if(Find() is { } Found){return Found;}
+            if(Find() is {} Found){return Found;}
             await Task.Delay(75,Token);
         }
     }

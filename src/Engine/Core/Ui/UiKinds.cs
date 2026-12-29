@@ -1,6 +1,6 @@
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>部品の種類。<see cref="Title"/> から後は、エンジンが作る部品。</summary>
-public enum UiKind:byte {
+public enum UiKind:byte{
     /// <summary>書き間違いで、種類が分からない部品。</summary>
     Unknown,
     Screen,Menu,Item,Toggle,Slider,Group,Text,Value,Gauge,Image,
@@ -8,11 +8,11 @@ public enum UiKind:byte {
 }
 /// <summary>見た目を変える状態。値が大きいほど、重ねる時に強い。</summary>
 [Flags]
-public enum UiStates:byte {
+public enum UiStates:byte{
     None=0,Low=1,On=2,Open=4,Hover=8,Selected=16,Pressed=32,Disabled=64,Closed=128,
 }
 /// <summary>種類と状態の名前。どちらもファイルには、先頭を小文字にして書く。</summary>
-internal static class UiNames {
+internal static class UiNames{
     /// <summary>画面ファイルに書ける種類。</summary>
     internal static readonly string[]ScreenKinds=[.. Enum.GetValues<UiKind>().Where(static Kind=>Kind is >UiKind.Unknown and <UiKind.Title).Select(Of)];
     /// <summary>見た目ファイルの鍵に書ける種類。</summary>

@@ -22,7 +22,7 @@
   {
     "id": "language-ignored",
     "breaks": "場面の言語の指定を使わない",
-    "file": "src/Runtime/Windows/Localization.cs",
+    "file": "src/Runtime.Core/Windows/Localization.cs",
     "find": "Host.Texts.Language=Language.Language??\"\";",
     "replace": "",
     "caughtBy": [
@@ -33,7 +33,7 @@
   {
     "id": "stays-visible",
     "breaks": "区間の外でも字幕を隠さない",
-    "file": "src/Runtime/Windows/Localization.cs",
+    "file": "src/Runtime.Core/Windows/Localization.cs",
     "find": "Text.Visible=Key is not null;",
     "replace": "Text.Visible=true;",
     "caughtBy": [

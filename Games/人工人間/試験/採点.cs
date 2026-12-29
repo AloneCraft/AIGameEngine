@@ -4,11 +4,11 @@ using 人工人間.試験の道具;
 
 namespace 試験;
 
-public class 採点(ITestOutputHelper 出力) {
+public class 採点(ITestOutputHelper 出力){
     private static readonly int 町=共有.統計.町の名.Length;
     private static readonly 人口 正しい町=作り物の町.作る(100_000,町);
     /// <summary>作り物の町を数えた値を「統計」とみなす。</summary>
-    private static readonly List<目標の表>正しい表=[..共有.試す表().Select(static 表=>表 with{ 目標=[..表.数える(正しい町).Select(static 数=>(double)数)] })];
+    private static readonly List<目標の表>正しい表=[..共有.試す表().Select(static 表=>表 with{目標=[..表.数える(正しい町).Select(static 数=>(double)数)]})];
 
     private static 表の結果 一つ(double[]目標,int[]数,bool 取っておいた=false)=>人工人間.採点.比べる(new("",取っておいた,[..目標.Select(static 値=>$"{値}")],目標,static (_,_)=>{}),数);
 
@@ -98,7 +98,7 @@ public class 採点(ITestOutputHelper 出力) {
         foreach(var (名,壊す) in 壊し方.一覧){
             // 千分率。全部、半分、1 割、3%。ひとり親の世帯は「半分にする」を最大とする
             foreach(var 割合 in (int[])[1000,500,100,30]){
-                if(割合==1000&&名=="ひとり親の世帯を減らす"){ continue; }
+                if(割合==1000&&名=="ひとり親の世帯を減らす"){continue;}
                 var 人口=正しい町.写す();
                 壊す(人口,new(7,99,(ulong)割合),割合);
                 Assert.Equal(正しい町.人.Length,人口.人.Length);

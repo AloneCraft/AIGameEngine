@@ -5,7 +5,7 @@ using Target=AIGameEngine.Authoring.ProjectSources;
 
 namespace AIGameEngine.Authoring.Tests;
 
-public sealed class ProjectSources {
+public sealed class ProjectSources{
     [Fact,Trait("Category","Unit")]public void NeedAsking(){
         using var Root=new Folder();
         //一時フォルダーがリポジトリの中にあっても、その設定を数えない
@@ -16,7 +16,7 @@ public sealed class ProjectSources {
         }
         {
             //取り込みがなければ尋ねない
-            Assert.False(Asks("""<Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" /><Import Project=".aige.local.props" /><Import Project="..\..\build\CSharpGameEngine.Game.props" /><ItemGroup><PackageReference Include="X" /></ItemGroup>"""));
+            Assert.False(Asks("""<Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" /><Import Project=".aige.local.props" /><Import Project="..\..\build\AIGameEngine.Game.props" /><ItemGroup><PackageReference Include="X" /></ItemGroup>"""));
         }
         {
             //項目、更新だけの項目、ほかの設定の読み込み
@@ -85,7 +85,7 @@ public sealed class ProjectSources {
             Assert.Equal(["A.csproj","部品.csproj","土台.csproj"],Asked);
         }
     }
-    private sealed class Folder:IDisposable {
+    private sealed class Folder:IDisposable{
         private readonly string Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-project-sources-"+Guid.NewGuid().ToString("N"))).FullName;
         internal string At(string Name)=>Path.Combine(this.Root,Name.Replace('/',Path.DirectorySeparatorChar));
         internal string Put(string Name,string Text){

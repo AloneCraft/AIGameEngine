@@ -1,7 +1,7 @@
-using CSharpGameEngine.Runtime.Behaviour;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Behaviour;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>状態木と時間割の読み方。</summary>
-public sealed class BehaviourSpec {
+public sealed class BehaviourSpec{
     private static LogicalScalar S(double Value)=>LogicalScalar.FromSingle((float)Value);
     private const string Guard="""
         {"states":[
@@ -15,8 +15,8 @@ public sealed class BehaviourSpec {
 
     [Fact]public void StateTree(){
         var Tree=StateTreeAsset.Parse(Guard);
-        var Values=new Dictionary<string,LogicalScalar>(){ ["距離"]=S(10) };
-        string Step(ref int State,double Seconds,bool Done,out bool Changed){ State=Tree.Next(State,S(Seconds),Done,Values,out Changed);return Tree.NameOf(State); }
+        var Values=new Dictionary<string,LogicalScalar>(){["距離"]=S(10)};
+        string Step(ref int State,double Seconds,bool Done,out bool Changed){State=Tree.Next(State,S(Seconds),Done,Values,out Changed);return Tree.NameOf(State);}
         {
             // 上から順に、条件のそろう最初の末端を選ぶ。
             Assert.Equal("見回る",Tree.NameOf(Tree.Start(Values)));
@@ -72,12 +72,12 @@ public sealed class BehaviourSpec {
             """);
         double Position(double Time){
             var Result=double.NaN;
-            Asset.Evaluate(S(Time),(Node,Property,Value)=>{ if(Property==SequenceProperty.Position){ Assert.Equal("箱",Node);Assert.True(Value.Number.R.TryToSingle(out var R));Result=R; } });
+            Asset.Evaluate(S(Time),(Node,Property,Value)=>{if(Property==SequenceProperty.Position){Assert.Equal("箱",Node);Assert.True(Value.Number.R.TryToSingle(out var R));Result=R;}});
             return Result;
         }
         bool Visible(double Time){
             var Result=false;
-            Asset.Evaluate(S(Time),(_,Property,Value)=>{ if(Property==SequenceProperty.Visible){ Result=!Value.Number.R.IsZero; } });
+            Asset.Evaluate(S(Time),(_,Property,Value)=>{if(Property==SequenceProperty.Visible){Result=!Value.Number.R.IsZero;}});
             return Result;
         }
         {
@@ -93,7 +93,7 @@ public sealed class BehaviourSpec {
             // 知らせは、刻みの切り方によらず 1 回ずつ。逆に流しても拾う。
             foreach(var Steps in new[]{1,3,60}){
                 var Events=new List<string>();
-                for(var Step=0;Step<Steps;Step++){ Asset.Collect(S(4.0*Step/Steps),S(4.0*(Step+1)/Steps),Step==0,Events); }
+                for(var Step=0;Step<Steps;Step++){Asset.Collect(S(4.0*Step/Steps),S(4.0*(Step+1)/Steps),Step==0,Events);}
                 Assert.Equal(["始め","中","終わり"],Events);
             }
             var Back=new List<string>();

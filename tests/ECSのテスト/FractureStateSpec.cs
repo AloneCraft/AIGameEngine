@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>壊れる物の割れ方を値にして、同じ割れ方へ戻せること。</summary>
-public sealed class FractureStateSpec {
+public sealed class FractureStateSpec{
     private static readonly PrefractureAsset Row=Cook();
     /// <summary>横に並んだ 5 つの箱。隣どうしが、番号の順に 4 本の結合でつながる。</summary>
     private static PrefractureAsset Cook(){
@@ -20,7 +20,7 @@ public sealed class FractureStateSpec {
             One.Resolve([]);
             var Many=Create(LogicalScalar.FromRatio(9,10));
             Assert.True(Many.TryLoad(One.Save()));
-            for(var Tick=0;Tick<20;Tick++){ One.Resolve([]); }
+            for(var Tick=0;Tick<20;Tick++){One.Resolve([]);}
             Many.Age(20);
             Assert.True(One.InternalStrainOf(1)>LogicalScalar.Zero);
             Assert.Equal(One.Save(),Many.Save());
@@ -97,10 +97,10 @@ public sealed class FractureStateSpec {
             var Whole=Create(LogicalScalar.One).Save();
             FractureMemory[]Wrong=[
                 default,
-                Whole with { Broken="" },Whole with { Broken="00" },Whole with { Broken="g" },
-                Whole with { Strain="4:1" },Whole with { Strain="1" },Whole with { Strain="1:x" },Whole with { Strain="1:-1" },Whole with { Broken="2",Strain="1:5" },
-                Whole with { Pieces="0" },Whole with { Pieces="0:0" },Whole with { Pieces="1<0:0" },Whole with { Pieces="0<x:0" },Whole with { Pieces="0<-1:" },Whole with { Pieces="0<-1:5" },
-                Whole with { Pieces="0<-1:1,0" },Whole with { Pieces="0<-1:0,0" },Whole with { NextPiece=2,Pieces="0<-1:0;0<-1:1" },Whole with { NextPiece=2,Pieces="0<-1:0;1<-1:0" },
+                Whole with{Broken=""},Whole with{Broken="00"},Whole with{Broken="g"},
+                Whole with{Strain="4:1"},Whole with{Strain="1"},Whole with{Strain="1:x"},Whole with{Strain="1:-1"},Whole with{Broken="2",Strain="1:5"},
+                Whole with{Pieces="0"},Whole with{Pieces="0:0"},Whole with{Pieces="1<0:0"},Whole with{Pieces="0<x:0"},Whole with{Pieces="0<-1:"},Whole with{Pieces="0<-1:5"},
+                Whole with{Pieces="0<-1:1,0"},Whole with{Pieces="0<-1:0,0"},Whole with{NextPiece=2,Pieces="0<-1:0;0<-1:1"},Whole with{NextPiece=2,Pieces="0<-1:0;1<-1:0"},
             ];
             Assert.All(Wrong,static Memory=>Assert.False(Create(LogicalScalar.One).TryLoad(in Memory),Memory.ToString()));
         }

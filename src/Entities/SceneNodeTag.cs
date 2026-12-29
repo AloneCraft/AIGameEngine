@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// Set呼び出しを1つも持たないScene Nodeに、GameSystemGeneratorが自動的に付与する
@@ -6,5 +6,5 @@ namespace CSharpGameEngine.Entities;
 /// 成立させるために必要(ユーザーが直接Setする必要はない)。
 /// </summary>
 [EcsSnapshotTransient]
-public readonly struct SceneNodeTag {
+public readonly struct SceneNodeTag{
 }

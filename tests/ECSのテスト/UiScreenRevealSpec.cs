@@ -1,9 +1,9 @@
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>1 字ずつ出す文が出そろったことと、前の形式の見た目を、ゲームから見える所に出すこと。</summary>
 [Collection(nameof(RowSchedulerSpec))]
-public sealed class UiScreenRevealSpec {
-    private static readonly UiInput Submit=new(){ Submit=true };
+public sealed class UiScreenRevealSpec{
+    private static readonly UiInput Submit=new(){Submit=true};
     private static string Talk(UiScreenFiles Files,string Text)=>Files.Write("話.cgeui",$$"""
         {"schema":"cge-ui/1","kind":"screen","name":"話","children":[{"kind":"text","name":"せりふ","text":"{{Text}}","reveal":0.05,"action":"送る"}]}
         """);
@@ -24,25 +24,25 @@ public sealed class UiScreenRevealSpec {
             Rig.Frame();
             Assert.False(Revealed(Rig[Screen]),$"{Index} フレーム目");
         }
-        for(var Index=0;Index<4;Index++){ Rig.Frame(); }
+        for(var Index=0;Index<4;Index++){Rig.Frame();}
         Assert.True(Revealed(Rig[Screen]));
         Assert.Equal("",Rig.Signals);
         {
             //出し直すと、また途中になる。決定で残りを全部出せば、その場で真になる
-            Rig.Set(Screen,static Value=>Value with { RevealSeconds=0f });
+            Rig.Set(Screen,static Value=>Value with{RevealSeconds=0f});
             Rig.Frame();
             Assert.False(Revealed(Rig[Screen]));
             Rig.Frame(Submit);
             Assert.True(Revealed(Rig[Screen]));
             Assert.Equal("",Rig.Signals);
         }
-        Rig.Set(Screen,static Value=>Value with { Open=false });
+        Rig.Set(Screen,static Value=>Value with{Open=false});
         Rig.Frame();
         Assert.False(Revealed(Rig[Screen]));
         {
             //1 字ずつ出す文の無い画面
             var Other=Rig.Show();
-            for(var Index=0;Index<3;Index++){ Rig.Frame(); }
+            for(var Index=0;Index<3;Index++){Rig.Frame();}
             Assert.False(Revealed(Rig[Other]));
         }
     }

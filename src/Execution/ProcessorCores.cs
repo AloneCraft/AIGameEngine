@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>プロセスが使ってよい物理コアを数える。1 つの物理コアに論理 CPU が 2 つある PC では、2 本目を動かしても計算はあまり速くならない。</summary>
-internal static class ProcessorCores {
+internal static class ProcessorCores{
     private const int RelationProcessorCore=0;
     private const int HeaderSize=8;
     private const int GroupCountOffset=HeaderSize+22;
@@ -14,14 +14,14 @@ internal static class ProcessorCores {
 
     /// <summary>構成を調べられない環境では、論理 CPU の数を返す。</summary>
     internal static int CountUsable(){
-        if(OperatingSystem.IsBrowser()){ return 1; }
+        if(OperatingSystem.IsBrowser()){return 1;}
         var Logical=Environment.ProcessorCount;
-        if(!OperatingSystem.IsWindows()||!Environment.Is64BitProcess){ return Logical; }
+        if(!OperatingSystem.IsWindows()||!Environment.Is64BitProcess){return Logical;}
         var Length=0;
         GetLogicalProcessorInformationEx(RelationProcessorCore,null,ref Length);
-        if(Length<=0){ return Logical; }
+        if(Length<=0){return Logical;}
         var Records=new byte[Length];
-        if(!GetLogicalProcessorInformationEx(RelationProcessorCore,Records,ref Length)){ return Logical; }
+        if(!GetLogicalProcessorInformationEx(RelationProcessorCore,Records,ref Length)){return Logical;}
         var Cores=Count(Records.AsSpan(0,Length),AllowedProcessors());
         return Cores==0?Logical:Math.Min(Cores,Logical);
     }
@@ -32,12 +32,12 @@ internal static class ProcessorCores {
         var Cores=0;
         while(Records.Length>=GroupsOffset){
             var Size=BinaryPrimitives.ReadInt32LittleEndian(Records[4..]);
-            if(Size<GroupsOffset||Size>Records.Length){ break; }
+            if(Size<GroupsOffset||Size>Records.Length){break;}
             if(BinaryPrimitives.ReadInt32LittleEndian(Records)==RelationProcessorCore){
                 var Groups=BinaryPrimitives.ReadUInt16LittleEndian(Records[GroupCountOffset..]);
                 for(var Index=0;Index<Groups&&GroupsOffset+(Index+1)*GroupAffinitySize<=Size;Index++){
                     var Affinity=Records[(GroupsOffset+Index*GroupAffinitySize)..];
-                    if((BinaryPrimitives.ReadUInt64LittleEndian(Affinity)&Allowed(BinaryPrimitives.ReadUInt16LittleEndian(Affinity[8..])))==0){ continue; }
+                    if((BinaryPrimitives.ReadUInt64LittleEndian(Affinity)&Allowed(BinaryPrimitives.ReadUInt16LittleEndian(Affinity[8..])))==0){continue;}
                     Cores++;
                     break;
                 }
@@ -52,9 +52,9 @@ internal static class ProcessorCores {
         var Self=GetCurrentProcess();
         ushort Count=64;
         var Groups=new ushort[Count];
-        if(!GetProcessGroupAffinity(Self,ref Count,Groups)){ return static _=>ulong.MaxValue; }
+        if(!GetProcessGroupAffinity(Self,ref Count,Groups)){return static _=>ulong.MaxValue;}
         var Own=Groups[..Count];
-        if(Own.Length==1&&GetProcessAffinityMask(Self,out var Mask,out _)&&Mask!=0){ return Group=>Group==Own[0]?Mask:0; }
+        if(Own.Length==1&&GetProcessAffinityMask(Self,out var Mask,out _)&&Mask!=0){return Group=>Group==Own[0]?Mask:0;}
         return Group=>Own.Contains((ushort)Group)?ulong.MaxValue:0;
     }
 

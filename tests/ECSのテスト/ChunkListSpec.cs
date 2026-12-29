@@ -1,6 +1,6 @@
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public class ChunkListSpec {
+public class ChunkListSpec{
     [Fact]
     public void EnsureCapacity_GrowsAcrossChunkBoundaries_AndPreservesOrder(){
         ChunkList<int>List=new();
@@ -19,7 +19,7 @@ public class ChunkListSpec {
     public void GetRefUnchecked_ReturnsByReference_SoTheStoredElementIsMutatedInPlace(){
         ChunkList<Position>List=new();
         List.EnsureCapacity(1);
-        List.GetRefUnchecked(0)=new Position { X=1f };
+        List.GetRefUnchecked(0)=new Position{X=1f};
         ref var Slot=ref List.GetRefUnchecked(0);
         Slot.X=42f;
         Assert.Equal(42f,List.GetRefUnchecked(0).X);

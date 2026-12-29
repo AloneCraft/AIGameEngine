@@ -1,12 +1,12 @@
 namespace 灯守の旅;
-public sealed class 敵(敵の型 型,string 名前) {
+public sealed class 敵(敵の型 型,string 名前){
     public readonly 敵の型 型=型;
     public readonly string 名前=名前;
     public int HP=型.HP;
     public bool 生きている=>this.HP>0;
 }
 /// <summary>コマンド式の戦闘。四人の命令を決めてから、速い順に一人ずつ動く。</summary>
-public sealed partial class 進行 {
+public sealed partial class 進行{
     public readonly List<敵>相手=[];
     private sealed record 命令(技?技,int 道具番号,敵?敵,仲間?味方,bool 防御);
     private readonly Dictionary<仲間,命令>命令表=[];
@@ -20,10 +20,10 @@ public sealed partial class 進行 {
         }
         var 数=1+this.くじ.Next(3);
         var 型=new List<敵の型>();
-        for(var 番=0;番<数;番++){ 型.Add(候補[this.くじ.Next(候補.Length)]); }
+        for(var 番=0;番<数;番++){型.Add(候補[this.くじ.Next(候補.Length)]);}
         this.戦う(型);
     }
-    private void 主と戦う(){ this.戦う([表.かげぐらい]); }
+    private void 主と戦う(){this.戦う([表.かげぐらい]);}
     private void 戦う(IReadOnlyList<敵の型>型){
         this.閉じる();
         this.今=場面.戦い;
@@ -46,7 +46,7 @@ public sealed partial class 進行 {
             this.命令表.Clear();
             this.防御中.Clear();
         }
-        while(番<this.一行.Count&&!this.一行[番].生きている){ 番++; }
+        while(番<this.一行.Count&&!this.一行[番].生きている){番++;}
         if(番>=this.一行.Count){
             this.閉じる();
             this.ラウンド();
@@ -62,9 +62,9 @@ public sealed partial class 進行 {
         this.開く(人.名前,[
             new("たたかう",()=>this.敵を選ぶ(先=>決めた(new(null,-1,先,null,false)))),
             new("じゅもん",()=>this.開く("じゅもん",覚え.Select(技=>new 項目(技.名前,()=>{
-                if(技.対象==効き先.敵一体){ this.敵を選ぶ(先=>決めた(new(技,-1,先,null,false))); }
-                else if(技.対象 is 効き先.敵全体 or 効き先.味方全体){ 決めた(new(技,-1,null,null,false)); }
-                else { this.相手を選ぶ(技.対象,先=>決めた(new(技,-1,null,先,false))); }
+                if(技.対象==効き先.敵一体){this.敵を選ぶ(先=>決めた(new(技,-1,先,null,false)));}
+                else if(技.対象 is 効き先.敵全体 or 効き先.味方全体){決めた(new(技,-1,null,null,false));}
+                else{this.相手を選ぶ(技.対象,先=>決めた(new(技,-1,null,先,false)));}
             },人.MP>=技.消費,$"MP{技.消費}"))),覚え.Length>0),
             new("どうぐ",()=>this.開く("どうぐ",Enumerable.Range(0,表.道具一覧.Length).Where(番=>this.持ち物[番]>0).Select(番=>new 項目(表.道具一覧[番].名前,()=>this.相手を選ぶ(表.道具一覧[番].対象,先=>決めた(new(null,番,null,先,false))),true,$"×{this.持ち物[番]}")))),
             new("ぼうぎょ",()=>決めた(new(null,-1,null,null,true))),
@@ -100,18 +100,18 @@ public sealed partial class 進行 {
         foreach(var 一 in 順.OrderByDescending(static 組=>組.早さ)){
             var 動く=一.動く;
             this.する(()=>{
-                if(this.今==場面.戦い&&this.相手.Any(static 敵=>敵.生きている)&&this.一行.Any(static 人=>人.生きている)){ 動く(); }
+                if(this.今==場面.戦い&&this.相手.Any(static 敵=>敵.生きている)&&this.一行.Any(static 人=>人.生きている)){動く();}
             });
         }
         this.する(this.決着を調べる);
     }
     private void 味方が動く(仲間 人,命令 何){
-        if(!人.生きている){ return; }
+        if(!人.生きている){return;}
         if(何.防御){
             this.言う($"{人.名前}は 身を まもった。");
         }else if(何.道具番号>=0){
             var 物=表.道具一覧[何.道具番号];
-            if(this.持ち物[何.道具番号]<=0){ this.言う($"{物.名前}は もう ない。"); return; }
+            if(this.持ち物[何.道具番号]<=0){this.言う($"{物.名前}は もう ない。");return;}
             this.持ち物[何.道具番号]--;
             this.言う($"{人.名前}は\n{物.名前}を つかった。");
             if(this.効く(何.味方!,物.効果)){
@@ -119,8 +119,8 @@ public sealed partial class 進行 {
             }else{
                 this.言う("しかし なにも おきない。");
             }
-        }else if(何.技 is{ }技){
-            if(人.MP<技.消費){ this.言う($"{人.名前}は MPが たりない。"); return; }
+        }else if(何.技 is{}技){
+            if(人.MP<技.消費){this.言う($"{人.名前}は MPが たりない。");return;}
             人.MP-=技.消費;
             this.言う($"{人.名前}は\n{技.名前}を となえた。");
             if(技.効果==種類.攻撃){
@@ -131,7 +131,7 @@ public sealed partial class 進行 {
                 }else{
                     的=[this.狙い直す(何.敵!)];
                 }
-                foreach(var 一 in 的){ this.傷つける(一,技.威力+人.レベル*2+this.くじ.Next(技.威力/4+1)); }
+                foreach(var 一 in 的){this.傷つける(一,技.威力+人.レベル*2+this.くじ.Next(技.威力/4+1));}
             }else{
                 仲間[]的;
                 if(技.対象==効き先.味方全体){
@@ -141,8 +141,8 @@ public sealed partial class 進行 {
                 }else{
                     的=[];
                 }
-                if(的.Length==0){ this.言う("しかし なにも おきない。"); }
-                foreach(var 一 in 的){ this.言う(this.癒やす(一,技.効果,技.威力+人.レベル)); }
+                if(的.Length==0){this.言う("しかし なにも おきない。");}
+                foreach(var 一 in 的){this.言う(this.癒やす(一,技.効果,技.威力+人.レベル));}
             }
         }else{
             var 先=this.狙い直す(何.敵!);
@@ -177,7 +177,7 @@ public sealed partial class 進行 {
         }
     }
     private void 敵が動く(敵 一){
-        if(!一.生きている){ return; }
+        if(!一.生きている){return;}
         var 生存=this.一行.Where(static 人=>人.生きている).ToArray();
         // 主は、ときどき全員をまとめて攻める。
         var 全体=一.型.主&&this.くじ.Next(3)==0;
@@ -199,7 +199,7 @@ public sealed partial class 進行 {
             }else{
                 量=this.傷の量(一.型.攻撃,人.守り);
             }
-            if(this.防御中.Contains(人)){ 量=Math.Max(1,量/2); }
+            if(this.防御中.Contains(人)){量=Math.Max(1,量/2);}
             人.HP=Math.Max(0,人.HP-量);
             if(人.生きている){
                 this.言う($"{人.名前}は\n{量}の ダメージを うけた。");
@@ -210,7 +210,7 @@ public sealed partial class 進行 {
         }
     }
     private void 決着を調べる(){
-        if(this.今!=場面.戦い){ return; }
+        if(this.今!=場面.戦い){return;}
         if(!this.一行.Any(static 人=>人.生きている)){
             this.言う("灯守たちは ぜんめつした……。","村の宿で 目が さめた。\nお金が 半分に なった。");
             this.する(()=>{
@@ -244,9 +244,9 @@ public sealed partial class 進行 {
                 人.HP+=人.最大HP-前HP;
                 人.MP+=人.最大MP-前MP;
                 上がった=true;
-                foreach(var 技 in this.覚えた技(人).Skip(前の技)){ this.言う($"{人.名前}は\n{技.名前}を おぼえた！"); }
+                foreach(var 技 in this.覚えた技(人).Skip(前の技)){this.言う($"{人.名前}は\n{技.名前}を おぼえた！");}
             }
-            if(上がった){ this.言う($"{人.名前}は\nレベル {人.レベル}に なった！"); }
+            if(上がった){this.言う($"{人.名前}は\nレベル {人.レベル}に なった！");}
         }
         if(主){
             this.言う("かげぐらいは きえさった。","灯台に 火が もどる。\n東の 空が 白んでいく。","こうして 朝は かえってきた。");

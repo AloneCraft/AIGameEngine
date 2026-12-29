@@ -1,12 +1,12 @@
 using System.Text;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>
 /// GPU の計算機能がない Android 用（GLSL ES 3.0）。頂点の計算として動かし、描く物を頂点の出力として取り出す。
 /// 書ける置き場がないので、状態を持たない粒の、描く計算にだけ使える。<c>Given</c> は、整数の画像から読む。
 /// </summary>
-internal sealed class GlslVertexWriter:GlslWriter {
+internal sealed class GlslVertexWriter:GlslWriter{
     /// <summary><c>Given</c> の画像の幅。1 点に 4 語を入れる。</summary>
     internal const int GivenWidth=1024;
     /// <summary>出力の名前の前半。後ろに 0 からの番号が付く。1 つが 4 語。</summary>
@@ -20,12 +20,12 @@ internal sealed class GlslVertexWriter:GlslWriter {
         this.Line($"    uint Texel=At/4u;");
         this.Line($"    return texelFetch(GivenWords,ivec2(int(Texel%{GivenWidth}u),int(Texel/{GivenWidth}u)),0)[At%4u];");
         this.Line("}");
-        for(var Index=0;Index<3;Index++){ this.Line($"flat out uvec4 {OutputName}{Index};"); }
+        for(var Index=0;Index<3;Index++){this.Line($"flat out uvec4 {OutputName}{Index};");}
     }
     protected override string WriteDrawn(int Words,int At,string Value)=>$"{OutputName}{At/4}.{"xyzw"[At%4]}={Value};";
     protected override void OpenMain(){
         this.Line("void main(){");
-        for(var Index=0;Index<3;Index++){ this.Line($"    {OutputName}{Index}=uvec4(0u);"); }
+        for(var Index=0;Index<3;Index++){this.Line($"    {OutputName}{Index}=uvec4(0u);");}
         this.Line("    gl_Position=vec4(0.0);");
         this.Line("    uint Index=uint(gl_VertexID);");
     }

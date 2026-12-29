@@ -43,7 +43,7 @@
   {
     "id": "smoke-follows",
     "breaks": "煙が、動いた箱に付いて行く",
-    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "file": "src/Effects/EffectGroup.cs",
     "find": "this.WriteBox(this.Rows,Placed,Moved);",
     "replace": "this.WriteBox(this.Rows,Placed,Vector3.Zero);",
     "caughtBy": [
@@ -64,7 +64,7 @@
   {
     "id": "keep-last-owner",
     "breaks": "消えた物の箱を、消さずに次の物へ渡す",
-    "file": "src/Runtime/Effects/EffectGroup.cs",
+    "file": "src/Effects/EffectGroup.cs",
     "find": "Placed.BoxVersion=++this.LastBoxVersion;",
     "replace": "Placed.BoxVersion=1u;",
     "caughtBy": [
@@ -74,7 +74,7 @@
   {
     "id": "web-ignore-wall",
     "breaks": "ブラウザーで、壁の向こうの煙も描く",
-    "file": "src/Runtime/Browser/wwwroot/effects.wgsl",
+    "file": "src/Runtime.Browser/wwwroot/effects.wgsl",
     "find": "if(encoded<1.){first=max(",
     "replace": "if(encoded<0.){first=max(",
     "caughtBy": [

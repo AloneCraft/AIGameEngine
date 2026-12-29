@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 namespace EffectProbe;
-/// <summary>噴き出す粒の動き。<see cref="CSharpGameEngine.Runtime.Windows.GpuParticles"/> と同じ式で書き、絵と時間を比べる。</summary>
-internal static class Jet {
+/// <summary>噴き出す粒の動き。<see cref="AIGameEngine.Runtime.Windows.GpuParticles"/> と同じ式で書き、絵と時間を比べる。</summary>
+internal static class Jet{
     internal static Vector3 Start(in EffectFrame Frame,Vector3 Area,ref EffectRandom Random)=>Frame.At(Random.InBox()*Area);
     internal static Vector3 Velocity(in EffectFrame Frame,float Speed,float Spread,ref EffectRandom Random){
         var Angle=Random.Unit()*MathF.Tau;
@@ -22,12 +22,12 @@ internal static class Jet {
 }
 /// <summary>光る粒の噴水。</summary>
 [Effect(Capacity=1<<18)]
-public struct Sparks() {
+public struct Sparks(){
     public float Rate=8000f;
     public float Gravity=3f;
     public float Turbulence=1f;
     public uint Seed;
-    public struct Spark {
+    public struct Spark{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;
@@ -51,16 +51,16 @@ public struct Sparks() {
     public static EffectSprite Draw(in Spark Spark){
         var Part=Spark.Age/Spark.Life;
         var Color=Vector3.Lerp(new(4000f,2400f,800f),new(4000f,600f,120f),Part);
-        return new(Spark.Position,float.Lerp(0.05f,0.02f,Part)*Spark.Scale,Color,Jet.Fade(Part)){ Stretch=Spark.Velocity*0.02f };
+        return new(Spark.Position,float.Lerp(0.05f,0.02f,Part)*Spark.Scale,Color,Jet.Fade(Part)){Stretch=Spark.Velocity*0.02f};
     }
 }
 /// <summary>光を受けて立ちのぼる煙。奥から順に描く。</summary>
 [Effect(Capacity=1<<16)]
-public struct Smoke() {
+public struct Smoke(){
     public float Rate=250f;
     public float Turbulence=0.6f;
     public uint Seed;
-    public struct Puff {
+    public struct Puff{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;
@@ -87,6 +87,6 @@ public struct Smoke() {
     [EffectDraw(Look=EffectLook.Smoke)]
     public static EffectSprite Draw(in Puff Puff){
         var Part=Puff.Age/Puff.Life;
-        return new(Puff.Position,float.Lerp(0.3f,1f,Part)*Puff.Scale,new Vector3(0.5f),0.5f*Jet.Fade(Part)){ Angle=Puff.Angle+Puff.Turn*Puff.Age };
+        return new(Puff.Position,float.Lerp(0.3f,1f,Part)*Puff.Scale,new Vector3(0.5f),0.5f*Jet.Fade(Part)){Angle=Puff.Angle+Puff.Turn*Puff.Age};
     }
 }

@@ -1,10 +1,10 @@
-namespace CSharpGameEngine.Cge;
+namespace AIGameEngine.Cge;
 
 /// <summary>
 /// エンジンのコマンドの道具の入口:<c>Cge &lt;command&gt; &lt;arguments&gt;</c>。最初の引数で下位コマンドを選び、残りの引数を
 /// そのまま渡す。下位コマンドは、まとめる前のそれぞれの道具と同じ引数を取る(Docs/refactoring-designs/20261117-command-tools-consolidation.md)。
 /// </summary>
-internal static class Program {
+internal static class Program{
     /// <summary>使い方の文に出す下位コマンドの名前と説明。下位コマンドを足したら、下の振り分けにも足す。</summary>
     internal static readonly (string Name,string Summary)[]Commands=[
         ("asset-authoring","Asset import, registration and model preview requests for the Visual Studio extension (bridge)"),
@@ -30,17 +30,17 @@ internal static class Program {
         }
         var Rest=Arguments[1..];
         switch(Arguments[0]){
-            case "asset-authoring":return await CSharpGameEngine.Import.AssetAuthoring.Cli.AssetAuthoringBridgeCommand.RunAsync(Rest);
-            case "content":return await CSharpGameEngine.ContentCompiler.ContentCommand.RunAsync(Rest);
-            case "fbx":return await CSharpGameEngine.Import.Fbx.Cli.FbxCommand.RunAsync(Rest);
+            case "asset-authoring":return await AIGameEngine.Import.AssetAuthoring.Cli.AssetAuthoringBridgeCommand.RunAsync(Rest);
+            case "content":return await AIGameEngine.ContentCompiler.ContentCommand.RunAsync(Rest);
+            case "fbx":return await AIGameEngine.Import.Fbx.Cli.FbxCommand.RunAsync(Rest);
             // font と shader-graph は Windows の機能(GDI+、DXC)を使う。対象は net10.0 なので、ここで確かめてから呼ぶ。
-            case "font":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?CSharpGameEngine.FontBaker.FontBakerCommand.Run(Rest):WindowsOnly(Arguments[0]);
-            case "gltf":return await CSharpGameEngine.Import.Gltf.Cli.GltfCommand.RunAsync(Rest);
-            case "primitive":return await CSharpGameEngine.Primitive.Cli.PrimitiveCommand.RunAsync(Rest);
-            case "scene-schema":return CSharpGameEngine.SceneSchema.Cli.Program.Run(Rest);
-            case "shader-graph":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?CSharpGameEngine.ShaderGraph.Cli.ShaderGraphCli.Run(Rest):WindowsOnly(Arguments[0]);
+            case "font":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?AIGameEngine.FontBaker.FontBakerCommand.Run(Rest):WindowsOnly(Arguments[0]);
+            case "gltf":return await AIGameEngine.Import.Gltf.Cli.GltfCommand.RunAsync(Rest);
+            case "primitive":return await AIGameEngine.Primitive.Cli.PrimitiveCommand.RunAsync(Rest);
+            case "scene-schema":return AIGameEngine.SceneSchema.Cli.Program.Run(Rest);
+            case "shader-graph":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?AIGameEngine.ShaderGraph.Cli.ShaderGraphCli.Run(Rest):WindowsOnly(Arguments[0]);
             case "ui":return UiOnStandardOutput(Rest);
-            case "unreal":return CSharpGameEngine.Unreal.SceneImporter.UnrealCommand.Run(Rest);
+            case "unreal":return AIGameEngine.Unreal.SceneImporter.UnrealCommand.Run(Rest);
             default:
                 Console.Error.WriteLine($"Unknown command: {Arguments[0]}");
                 WriteUsage(Console.Error);
@@ -51,7 +51,7 @@ internal static class Program {
     /// <summary>画面の UI のコマンドは、日本語の入った JSON を返す。環境の文字コードによらず UTF-8 で書く。</summary>
     private static int UiOnStandardOutput(string[]Arguments){
         using var Output=new StreamWriter(Console.OpenStandardOutput());
-        return CSharpGameEngine.Ui.Cli.UiCommand.Run(Arguments,Output,Console.Error);
+        return AIGameEngine.Ui.Cli.UiCommand.Run(Arguments,Output,Console.Error);
     }
 
     private static int WindowsOnly(string Command){

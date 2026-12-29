@@ -1,0 +1,34 @@
+<Project>
+  <!--
+    tools/Cge の Restore / Build / パス解決を 1 箇所へ集約する共通ターゲット。
+    ShaderGraph / Effects / SceneSchema / ModelContent / TileContent / UiContent の全ターゲットがこの定義を共有する。
+  -->
+  <PropertyGroup>
+    <CgeToolProject Condition="'$(CgeToolProject)' == ''">$(MSBuildThisFileDirectory)..\tools\Cge\Cge.csproj</CgeToolProject>
+    <CgeToolBuildProperties Condition="'$(CgeToolBuildProperties)' == ''">Configuration=$(Configuration);Platform=AnyCPU</CgeToolBuildProperties>
+    <CgeToolRemoveProperties Condition="'$(CgeToolRemoveProperties)' == ''">CgeGameProject;CgeDepthMapping;RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks;OutputPath;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId</CgeToolRemoveProperties>
+    <CgeToolDll Condition="'$(CgeToolDll)' == '' and '$(CgeEngineMode)' == 'Package'">$(CgeEngineRoot)tools\Cge\Cge.dll</CgeToolDll>
+    <CgeToolDll Condition="'$(CgeToolDll)' == ''">$(MSBuildThisFileDirectory)..\tools\Cge\bin\$(Configuration)\net10.0\Cge.dll</CgeToolDll>
+  </PropertyGroup>
+  <Target Name="_CgeEnsureCgeTool" Condition="'$(CgeEngineMode)' != 'Package' and '$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(CgeToolProject)" Targets="Restore"
+             Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+             RemoveProperties="$(CgeToolRemoveProperties)"
+             BuildInParallel="false" />
+    <MSBuild Projects="$(CgeToolProject)" Targets="Build"
+             Properties="$(CgeToolBuildProperties)"
+             RemoveProperties="$(CgeToolRemoveProperties)"
+             BuildInParallel="false">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeToolOutputAssembly" />
+    </MSBuild>
+    <PropertyGroup Condition="'@(_CgeToolOutputAssembly)' != ''">
+      <CgeToolDll>@(_CgeToolOutputAssembly->WithMetadataValue('Filename','Cge')->'%(FullPath)')</CgeToolDll>
+    </PropertyGroup>
+  </Target>
+  <!-- DXC はアプリ本体と同じ場所から読み込むため Windows のシェーダー処理では apphost を使う。 -->
+  <Target Name="_CgeResolveShaderTool" DependsOnTargets="_CgeEnsureCgeTool">
+    <PropertyGroup>
+      <CgeShaderTool>$([System.IO.Path]::ChangeExtension('$(CgeToolDll)', '.exe'))</CgeShaderTool>
+    </PropertyGroup>
+  </Target>
+</Project>

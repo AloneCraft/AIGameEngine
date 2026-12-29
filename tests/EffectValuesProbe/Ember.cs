@@ -1,15 +1,15 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Effects;
+using AIGameEngine.Entities;
 namespace EffectValuesProbe;
 /// <summary>立ちのぼる火の粉。寿命の間の大きさと色は、場面に書いた曲線で決まる。</summary>
 [Effect(Capacity=1<<14)]
-public struct Ember() {
+public struct Ember(){
     public float Rate=600f;
     public float Rise=1.5f;
     public OverLife Size=0.05f;
     public OverLife3 Color=new Vector3(3000f);
-    public struct Spark {
+    public struct Spark{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;

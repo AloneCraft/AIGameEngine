@@ -1,22 +1,22 @@
 using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.ContentCompiler;
+namespace AIGameEngine.ContentCompiler;
 
-public sealed class ContentCompileNode {
+public sealed class ContentCompileNode{
     public ContentCompileNode(
         AssetKey Key,string SourceUri,Hash256 SourceHash,string ToolVersion,
         string ImporterIdentity,Hash256 OptionsHash,IEnumerable<AssetKey>?Dependencies,
         Func<ContentCompileContext,CancellationToken,ValueTask<ReadOnlyMemory<byte>>>CompileAsync){
-        if(!Key.IsValid){ throw new ArgumentException("A valid AssetKey is required.",nameof(Key)); }
-        if(string.IsNullOrWhiteSpace(SourceUri)){ throw new ArgumentException("A source URI is required.",nameof(SourceUri)); }
-        if(!SourceHash.IsValid){ throw new ArgumentException("A valid source hash is required.",nameof(SourceHash)); }
-        if(string.IsNullOrWhiteSpace(ToolVersion)){ throw new ArgumentException("A tool version is required.",nameof(ToolVersion)); }
-        if(string.IsNullOrWhiteSpace(ImporterIdentity)){ throw new ArgumentException("An importer identity is required.",nameof(ImporterIdentity)); }
-        if(!OptionsHash.IsValid){ throw new ArgumentException("A valid options hash is required.",nameof(OptionsHash)); }
+        if(!Key.IsValid){throw new ArgumentException("A valid AssetKey is required.",nameof(Key));}
+        if(string.IsNullOrWhiteSpace(SourceUri)){throw new ArgumentException("A source URI is required.",nameof(SourceUri));}
+        if(!SourceHash.IsValid){throw new ArgumentException("A valid source hash is required.",nameof(SourceHash));}
+        if(string.IsNullOrWhiteSpace(ToolVersion)){throw new ArgumentException("A tool version is required.",nameof(ToolVersion));}
+        if(string.IsNullOrWhiteSpace(ImporterIdentity)){throw new ArgumentException("An importer identity is required.",nameof(ImporterIdentity));}
+        if(!OptionsHash.IsValid){throw new ArgumentException("A valid options hash is required.",nameof(OptionsHash));}
         this.Key=Key;
         this.SourceUri=SourceUri;
         this.SourceHash=SourceHash;
@@ -24,11 +24,11 @@ public sealed class ContentCompileNode {
         this.ImporterIdentity=ImporterIdentity;
         this.OptionsHash=OptionsHash;
         var Builder=ImmutableArray.CreateBuilder<AssetKey>();
-        if(Dependencies is not null){ Builder.AddRange(Dependencies); }
+        if(Dependencies is not null){Builder.AddRange(Dependencies);}
         Builder.Sort();
         for(var Index=0;Index<Builder.Count;Index++){
-            if(!Builder[Index].IsValid){ throw new ArgumentException("Dependency keys must be valid.",nameof(Dependencies)); }
-            if(Index!=0&&Builder[Index-1]==Builder[Index]){ throw new ArgumentException("Dependency keys must be unique.",nameof(Dependencies)); }
+            if(!Builder[Index].IsValid){throw new ArgumentException("Dependency keys must be valid.",nameof(Dependencies));}
+            if(Index!=0&&Builder[Index-1]==Builder[Index]){throw new ArgumentException("Dependency keys must be unique.",nameof(Dependencies));}
         }
         this.Dependencies=Builder.ToImmutable();
         this.CompileAsync=CompileAsync??throw new ArgumentNullException(nameof(CompileAsync));
@@ -43,7 +43,7 @@ public sealed class ContentCompileNode {
     internal Func<ContentCompileContext,CancellationToken,ValueTask<ReadOnlyMemory<byte>>>CompileAsync{get;}
 }
 
-public sealed class ContentCompileContext {
+public sealed class ContentCompileContext{
     internal ContentCompileContext(ContentCompileNode Node,IReadOnlyDictionary<AssetKey,PublishedContentArtifact>Dependencies){
         this.Node=Node;
         this.Dependencies=Dependencies;
@@ -52,8 +52,8 @@ public sealed class ContentCompileContext {
     public IReadOnlyDictionary<AssetKey,PublishedContentArtifact>Dependencies{get;}
 }
 
-public enum ContentCompileStatus:byte { Succeeded,InvalidGraph,Cancelled,CompilationFailed,StateCorrupt }
-public sealed class ContentCompileResult {
+public enum ContentCompileStatus:byte{Succeeded,InvalidGraph,Cancelled,CompilationFailed,StateCorrupt}
+public sealed class ContentCompileResult{
     internal ContentCompileResult(ContentCompileStatus Status,ImmutableArray<AssetKey>Rebuilt,ImmutableArray<AssetKey>Reused,ContentArtifactIndex?Index,string Error){
         this.Status=Status;this.Rebuilt=Rebuilt;this.Reused=Reused;this.Index=Index;this.Error=Error;
     }
@@ -66,7 +66,7 @@ public sealed class ContentCompileResult {
 }
 
 /// <summary>依存関係に基づく増分コンパイラー。最後に正常だった状態をアトミックに公開する。</summary>
-public sealed class IncrementalContentCompiler {
+public sealed class IncrementalContentCompiler{
     private const int StateSchemaVersion=1;
     private readonly SemaphoreSlim OperationGate=new(1,1);
     private readonly ContentAddressedStore Store;
@@ -74,7 +74,7 @@ public sealed class IncrementalContentCompiler {
 
     public IncrementalContentCompiler(ContentAddressedStore Store,string StatePath){
         this.Store=Store??throw new ArgumentNullException(nameof(Store));
-        if(string.IsNullOrWhiteSpace(StatePath)){ throw new ArgumentException("A compiler state path is required.",nameof(StatePath)); }
+        if(string.IsNullOrWhiteSpace(StatePath)){throw new ArgumentException("A compiler state path is required.",nameof(StatePath));}
         this.StatePath=Path.GetFullPath(StatePath);
         Directory.CreateDirectory(Path.GetDirectoryName(this.StatePath)!);
     }
@@ -82,19 +82,19 @@ public sealed class IncrementalContentCompiler {
     public async ValueTask<ContentCompileResult>CompileAsync(
         IEnumerable<ContentCompileNode>Nodes,IEnumerable<AssetKey>Roots,
         int MaximumConcurrency=4,CancellationToken CancellationToken=default){
-        if(MaximumConcurrency<=0){ return Fail(ContentCompileStatus.InvalidGraph,"Maximum concurrency must be positive."); }
-        try { await this.OperationGate.WaitAsync(CancellationToken).ConfigureAwait(false); }
-        catch(OperationCanceledException){ return Fail(ContentCompileStatus.Cancelled,"Compilation was cancelled before acquiring the operation lease."); }
-        try {
+        if(MaximumConcurrency<=0){return Fail(ContentCompileStatus.InvalidGraph,"Maximum concurrency must be positive.");}
+        try{await this.OperationGate.WaitAsync(CancellationToken).ConfigureAwait(false);}
+        catch(OperationCanceledException){return Fail(ContentCompileStatus.Cancelled,"Compilation was cancelled before acquiring the operation lease.");}
+        try{
             this.RecoverInterruptedPublications();
             ContentCompileGraph Graph;
             HashSet<AssetKey>Closure;
-            try { Graph=ContentCompileGraph.Create(Nodes);Closure=Graph.GetClosure(Roots); }
-            catch(ArgumentException Exception){ return Fail(ContentCompileStatus.InvalidGraph,Exception.Message); }
+            try{Graph=ContentCompileGraph.Create(Nodes);Closure=Graph.GetClosure(Roots);}
+            catch(ArgumentException Exception){return Fail(ContentCompileStatus.InvalidGraph,Exception.Message);}
             Dictionary<AssetKey,StateEntry>State;
-            try { State=await this.ReadStateAsync(CancellationToken).ConfigureAwait(false); }
-            catch(OperationCanceledException){ return Fail(ContentCompileStatus.Cancelled,"Compilation was cancelled while reading state."); }
-            catch(Exception Exception) when(Exception is IOException or InvalidDataException or JsonException){ return Fail(ContentCompileStatus.StateCorrupt,Exception.Message); }
+            try{State=await this.ReadStateAsync(CancellationToken).ConfigureAwait(false);}
+            catch(OperationCanceledException){return Fail(ContentCompileStatus.Cancelled,"Compilation was cancelled while reading state.");}
+            catch(Exception Exception) when(Exception is IOException or InvalidDataException or JsonException){return Fail(ContentCompileStatus.StateCorrupt,Exception.Message);}
             var Candidate=new Dictionary<AssetKey,StateEntry>(State);
             var Completed=new Dictionary<AssetKey,PublishedContentArtifact>();
             var Pending=new HashSet<AssetKey>(Closure);
@@ -102,7 +102,7 @@ public sealed class IncrementalContentCompiler {
             var Reused=ImmutableArray.CreateBuilder<AssetKey>();
             while(Pending.Count!=0){
                 var Wave=Graph.TopologicalOrder.Where(Key=>Pending.Contains(Key)&&Graph[Key].Dependencies.All(Dependency=>!Pending.Contains(Dependency))).ToArray();
-                if(Wave.Length==0){ return Fail(ContentCompileStatus.InvalidGraph,"Reachable content graph cannot make progress."); }
+                if(Wave.Length==0){return Fail(ContentCompileStatus.InvalidGraph,"Reachable content graph cannot make progress.");}
                 using var Concurrency=new SemaphoreSlim(Math.Min(Wave.Length,MaximumConcurrency));
                 var Tasks=new Task<NodeCompileResult>[Wave.Length];
                 for(var Index=0;Index<Wave.Length;Index++){
@@ -122,20 +122,20 @@ public sealed class IncrementalContentCompiler {
                 }
 
                 async Task<NodeCompileResult>ProcessWithGateAsync(ContentCompileNode Node){
-                    try {
+                    try{
                         await Concurrency.WaitAsync(CancellationToken).ConfigureAwait(false);
-                        try { return await this.ProcessNodeAsync(Node,Completed,State,CancellationToken).ConfigureAwait(false); }
-                        finally { Concurrency.Release(); }
-                    }catch(OperationCanceledException){ return NodeCompileResult.Cancel(Node); }
-                    catch(Exception Exception){ return NodeCompileResult.Fail(Node,Exception.Message); }
+                        try{return await this.ProcessNodeAsync(Node,Completed,State,CancellationToken).ConfigureAwait(false);}
+                        finally{Concurrency.Release();}
+                    }catch(OperationCanceledException){return NodeCompileResult.Cancel(Node);}
+                    catch(global::System.Exception Exception)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Exception)){return NodeCompileResult.Fail(Node,Exception.Message);}
                 }
             }
-            try { await this.WriteStateAsync(Candidate,CancellationToken).ConfigureAwait(false); }
-            catch(OperationCanceledException){ return Fail(ContentCompileStatus.Cancelled,"Compilation was cancelled before state publication."); }
-            catch(Exception Exception) when(Exception is IOException or UnauthorizedAccessException){ return Fail(ContentCompileStatus.CompilationFailed,Exception.Message); }
+            try{await this.WriteStateAsync(Candidate,CancellationToken).ConfigureAwait(false);}
+            catch(OperationCanceledException){return Fail(ContentCompileStatus.Cancelled,"Compilation was cancelled before state publication.");}
+            catch(Exception Exception) when(Exception is IOException or UnauthorizedAccessException){return Fail(ContentCompileStatus.CompilationFailed,Exception.Message);}
             var Publications=Graph.TopologicalOrder.Where(Closure.Contains).Select(Key=>Completed[Key]).ToArray();
             return new(ContentCompileStatus.Succeeded,Rebuilt.ToImmutable(),Reused.ToImmutable(),new ContentArtifactIndex(Publications),string.Empty);
-        } finally { this.OperationGate.Release(); }
+        }finally{this.OperationGate.Release();}
     }
 
     public async ValueTask<ContentGarbageCollectionResult>CollectGarbageAsync(
@@ -143,13 +143,13 @@ public sealed class IncrementalContentCompiler {
         ContentGarbageCollectionMode Mode=ContentGarbageCollectionMode.Preview,
         CancellationToken CancellationToken=default){
         await this.OperationGate.WaitAsync(CancellationToken).ConfigureAwait(false);
-        try {
+        try{
             var Graph=ContentCompileGraph.Create(Nodes);
             var Closure=Graph.GetClosure(Roots);
             var State=await this.ReadStateAsync(CancellationToken).ConfigureAwait(false);
             var Reachable=new List<Hash256>();
             foreach(var Key in Closure){
-                if(!State.TryGetValue(Key,out var Entry)){ throw new InvalidOperationException($"Reachable content node has no published state: {Key}."); }
+                if(!State.TryGetValue(Key,out var Entry)){throw new InvalidOperationException($"Reachable content node has no published state: {Key}.");}
                 Reachable.Add(Entry.Address);
             }
             if(Mode==ContentGarbageCollectionMode.Quarantine){
@@ -157,7 +157,7 @@ public sealed class IncrementalContentCompiler {
                 await this.WriteStateAsync(Retained,CancellationToken).ConfigureAwait(false);
             }
             return this.Store.CollectGarbage(Reachable,Mode);
-        } finally { this.OperationGate.Release(); }
+        }finally{this.OperationGate.Release();}
     }
 
     public int RecoverInterruptedPublications(){
@@ -177,13 +177,13 @@ public sealed class IncrementalContentCompiler {
         var Dependencies=Node.Dependencies.ToDictionary(Key=>Key,Key=>Completed[Key]);
         var Fingerprint=ComputeFingerprint(Node,Dependencies);
         if(State.TryGetValue(Node.Key,out var Existing)&&Existing.Fingerprint==Fingerprint){
-            try {
+            try{
                 var Bytes=await this.Store.ReadAsync(Existing.Address,CancellationToken).ConfigureAwait(false);
                 if(TryValidateEnvelope(Node,Dependencies,Bytes.Span,out var Artifact,out _)
                     &&Artifact!.ContentHash==Existing.Reference.ContentHash){
                     return NodeCompileResult.Success(Node,Fingerprint,new PublishedContentArtifact(Existing.Reference,Existing.Address),true);
                 }
-            }catch(Exception Exception) when(Exception is IOException or InvalidDataException){ }
+            }catch(Exception Exception) when(Exception is IOException or InvalidDataException){}
         }
         var Context=new ContentCompileContext(Node,Dependencies);
         var Envelope=await Node.CompileAsync(Context,CancellationToken).ConfigureAwait(false);
@@ -197,7 +197,7 @@ public sealed class IncrementalContentCompiler {
     private static bool TryValidateEnvelope(ContentCompileNode Node,IReadOnlyDictionary<AssetKey,PublishedContentArtifact>Dependencies,ReadOnlySpan<byte>Bytes,out ContentArtifact?Artifact,out string Error){
         Artifact=null;
         Error=string.Empty;
-        if(!ContentArtifactCodec.TryRead(Bytes,out Artifact,out var ArtifactError)||Artifact is null){ Error=$"{ArtifactError.Field}: {ArtifactError.Message}";return false; }
+        if(!ContentArtifactCodec.TryRead(Bytes,out Artifact,out var ArtifactError)||Artifact is null){Error=$"{ArtifactError.Field}: {ArtifactError.Message}";return false;}
         var Provenance=Artifact.Provenance;
         if(Provenance.SourceUri!=Node.SourceUri||Provenance.SourceHash!=Node.SourceHash||Provenance.ToolVersion!=Node.ToolVersion
             ||Provenance.ImporterIdentity!=Node.ImporterIdentity||Provenance.OptionsHash!=Node.OptionsHash){
@@ -223,49 +223,49 @@ public sealed class IncrementalContentCompiler {
     }
 
     private async ValueTask<Dictionary<AssetKey,StateEntry>>ReadStateAsync(CancellationToken CancellationToken){
-        if(!File.Exists(this.StatePath)){ return []; }
+        if(!File.Exists(this.StatePath)){return [];}
         var Bytes=await File.ReadAllBytesAsync(this.StatePath,CancellationToken).ConfigureAwait(false);
         var Document=JsonSerializer.Deserialize<StateDocument>(Bytes)??throw new InvalidDataException("Compiler state is empty.");
-        if(Document.SchemaVersion!=StateSchemaVersion||Document.Entries is null){ throw new InvalidDataException("Compiler state schema is unsupported."); }
+        if(Document.SchemaVersion!=StateSchemaVersion||Document.Entries is null){throw new InvalidDataException("Compiler state schema is unsupported.");}
         var Result=new Dictionary<AssetKey,StateEntry>();
         foreach(var Entry in Document.Entries){
-            try {
+            try{
                 var Key=AssetUri.Parse("asset://"+Entry.Key).Key;
                 var Reference=new AssetArtifactReference(Key,Hash256.Parse(Entry.ContentHash));
                 var Dependencies=(Entry.Dependencies??[]).Select(Value=>AssetUri.Parse("asset://"+Value).Key).ToImmutableArray();
                 var State=new StateEntry(Key,Hash256.Parse(Entry.Fingerprint),Reference,Hash256.Parse(Entry.Address),Dependencies);
-                if(!Result.TryAdd(Key,State)){ throw new InvalidDataException($"Compiler state contains duplicate key {Key}."); }
-            }catch(Exception Exception) when(Exception is ArgumentException or FormatException){ throw new InvalidDataException("Compiler state contains an invalid identity or hash.",Exception); }
+                if(!Result.TryAdd(Key,State)){throw new InvalidDataException($"Compiler state contains duplicate key {Key}.");}
+            }catch(Exception Exception) when(Exception is ArgumentException or FormatException){throw new InvalidDataException("Compiler state contains an invalid identity or hash.",Exception);}
         }
         return Result;
     }
 
     private async ValueTask WriteStateAsync(IReadOnlyDictionary<AssetKey,StateEntry>State,CancellationToken CancellationToken){
-        var Document=new StateDocument {
+        var Document=new StateDocument{
             SchemaVersion=StateSchemaVersion,
-            Entries=State.Values.OrderBy(static Entry=>Entry.Key).Select(static Entry=>new StateEntryDocument {
+            Entries=State.Values.OrderBy(static Entry=>Entry.Key).Select(static Entry=>new StateEntryDocument{
                 Key=Entry.Key.ToString(),Fingerprint=Entry.Fingerprint.ToString(),ContentHash=Entry.Reference.ContentHash.ToString(),Address=Entry.Address.ToString(),
                 Dependencies=Entry.Dependencies.Select(static Key=>Key.ToString()).ToArray(),
             }).ToArray(),
         };
         var Bytes=JsonSerializer.SerializeToUtf8Bytes(Document);
         var Temporary=this.StatePath+".tmp."+Guid.NewGuid().ToString("N");
-        try {
+        try{
             await using(var Stream=new FileStream(Temporary,FileMode.CreateNew,FileAccess.Write,FileShare.None,64*1024,FileOptions.Asynchronous|FileOptions.WriteThrough)){
                 await Stream.WriteAsync(Bytes,CancellationToken).ConfigureAwait(false);
                 await Stream.FlushAsync(CancellationToken).ConfigureAwait(false);
             }
             File.Move(Temporary,this.StatePath,true);
-        } finally { if(File.Exists(Temporary)){ File.Delete(Temporary); } }
+        }finally{if(File.Exists(Temporary)){File.Delete(Temporary);}}
     }
 
     private static ContentCompileResult Fail(ContentCompileStatus Status,string Error)=>new(Status,[],[],null,Error);
 
     private sealed record StateEntry(AssetKey Key,Hash256 Fingerprint,AssetArtifactReference Reference,Hash256 Address,ImmutableArray<AssetKey>Dependencies);
-    private sealed class StateDocument { public int SchemaVersion{get;set;} public StateEntryDocument[]?Entries{get;set;} }
-    private sealed class StateEntryDocument { public string Key{get;set;}=string.Empty;public string Fingerprint{get;set;}=string.Empty;public string ContentHash{get;set;}=string.Empty;public string Address{get;set;}=string.Empty;public string[]?Dependencies{get;set;} }
-    private sealed class NodeCompileResult {
-        private NodeCompileResult(ContentCompileNode Node,Hash256 Fingerprint,PublishedContentArtifact Publication,bool Reused,bool Cancelled,string Error){ this.Node=Node;this.Fingerprint=Fingerprint;this.Publication=Publication;this.Reused=Reused;this.Cancelled=Cancelled;this.Error=Error; }
+    private sealed class StateDocument{public int SchemaVersion{get;set;} public StateEntryDocument[]?Entries{get;set;}}
+    private sealed class StateEntryDocument{public string Key{get;set;}=string.Empty;public string Fingerprint{get;set;}=string.Empty;public string ContentHash{get;set;}=string.Empty;public string Address{get;set;}=string.Empty;public string[]?Dependencies{get;set;}}
+    private sealed class NodeCompileResult{
+        private NodeCompileResult(ContentCompileNode Node,Hash256 Fingerprint,PublishedContentArtifact Publication,bool Reused,bool Cancelled,string Error){this.Node=Node;this.Fingerprint=Fingerprint;this.Publication=Publication;this.Reused=Reused;this.Cancelled=Cancelled;this.Error=Error;}
         internal ContentCompileNode Node{get;}
         internal Hash256 Fingerprint{get;}
         internal PublishedContentArtifact Publication{get;}
@@ -279,24 +279,24 @@ public sealed class IncrementalContentCompiler {
     }
 }
 
-internal sealed class ContentCompileGraph {
+internal sealed class ContentCompileGraph{
     private readonly Dictionary<AssetKey,ContentCompileNode>Nodes;
-    private ContentCompileGraph(Dictionary<AssetKey,ContentCompileNode>Nodes,ImmutableArray<AssetKey>TopologicalOrder){ this.Nodes=Nodes;this.TopologicalOrder=TopologicalOrder; }
+    private ContentCompileGraph(Dictionary<AssetKey,ContentCompileNode>Nodes,ImmutableArray<AssetKey>TopologicalOrder){this.Nodes=Nodes;this.TopologicalOrder=TopologicalOrder;}
     internal ImmutableArray<AssetKey>TopologicalOrder{get;}
     internal ContentCompileNode this[AssetKey Key]=>this.Nodes[Key];
     internal static ContentCompileGraph Create(IEnumerable<ContentCompileNode>Nodes){
         ArgumentNullException.ThrowIfNull(Nodes);
         var ByKey=new Dictionary<AssetKey,ContentCompileNode>();
         foreach(var Node in Nodes){
-            if(Node is null){ throw new ArgumentException("Compile graph cannot contain null nodes.",nameof(Nodes)); }
-            if(!ByKey.TryAdd(Node.Key,Node)){ throw new ArgumentException($"Compile graph contains duplicate key {Node.Key}.",nameof(Nodes)); }
+            if(Node is null){throw new ArgumentException("Compile graph cannot contain null nodes.",nameof(Nodes));}
+            if(!ByKey.TryAdd(Node.Key,Node)){throw new ArgumentException($"Compile graph contains duplicate key {Node.Key}.",nameof(Nodes));}
         }
         var InDegree=ByKey.Keys.ToDictionary(static Key=>Key,static _=>0);
         var Dependents=ByKey.Keys.ToDictionary(static Key=>Key,static _=>new List<AssetKey>());
         foreach(var Node in ByKey.Values){
             foreach(var Dependency in Node.Dependencies){
-                if(!ByKey.ContainsKey(Dependency)){ throw new ArgumentException($"Compile node {Node.Key} has missing dependency {Dependency}.",nameof(Nodes)); }
-                if(Dependency==Node.Key){ throw new ArgumentException($"Compile node {Node.Key} depends on itself.",nameof(Nodes)); }
+                if(!ByKey.ContainsKey(Dependency)){throw new ArgumentException($"Compile node {Node.Key} has missing dependency {Dependency}.",nameof(Nodes));}
+                if(Dependency==Node.Key){throw new ArgumentException($"Compile node {Node.Key} depends on itself.",nameof(Nodes));}
                 InDegree[Node.Key]++;
                 Dependents[Dependency].Add(Node.Key);
             }
@@ -307,9 +307,9 @@ internal sealed class ContentCompileGraph {
             var Key=Ready.Min;
             Ready.Remove(Key);
             Order.Add(Key);
-            foreach(var Dependent in Dependents[Key]){ if(--InDegree[Dependent]==0){ Ready.Add(Dependent); } }
+            foreach(var Dependent in Dependents[Key]){if(--InDegree[Dependent]==0){Ready.Add(Dependent);}}
         }
-        if(Order.Count!=ByKey.Count){ throw new ArgumentException("Compile graph contains a dependency cycle.",nameof(Nodes)); }
+        if(Order.Count!=ByKey.Count){throw new ArgumentException("Compile graph contains a dependency cycle.",nameof(Nodes));}
         return new ContentCompileGraph(ByKey,Order.MoveToImmutable());
     }
     internal HashSet<AssetKey>GetClosure(IEnumerable<AssetKey>Roots){
@@ -317,15 +317,15 @@ internal sealed class ContentCompileGraph {
         var Closure=new HashSet<AssetKey>();
         var Pending=new Stack<AssetKey>();
         foreach(var Root in Roots){
-            if(!this.Nodes.ContainsKey(Root)){ throw new ArgumentException($"Compile root is absent from graph: {Root}.",nameof(Roots)); }
+            if(!this.Nodes.ContainsKey(Root)){throw new ArgumentException($"Compile root is absent from graph: {Root}.",nameof(Roots));}
             Pending.Push(Root);
         }
         while(Pending.Count!=0){
             var Key=Pending.Pop();
-            if(!Closure.Add(Key)){ continue; }
-            foreach(var Dependency in this.Nodes[Key].Dependencies){ Pending.Push(Dependency); }
+            if(!Closure.Add(Key)){continue;}
+            foreach(var Dependency in this.Nodes[Key].Dependencies){Pending.Push(Dependency);}
         }
-        if(Closure.Count==0){ throw new ArgumentException("At least one compile root is required.",nameof(Roots)); }
+        if(Closure.Count==0){throw new ArgumentException("At least one compile root is required.",nameof(Roots));}
         return Closure;
     }
 }

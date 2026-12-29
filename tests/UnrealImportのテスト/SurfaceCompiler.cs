@@ -22,7 +22,7 @@ public sealed class SurfaceCompiler:IDisposable{
     [Fact,Trait("Category","Unit")]public void Unusable(){
         {
             //面、画面の部品、体積、画面全体の材質は使える
-            foreach(var Domain in (string[])["MD_Surface","MD_DeferredDecal","MD_UI","MD_Volume","MD_PostProcess"]){ Assert.Null(this.Made("MaterialDomain="+Domain,"").Unusable); }
+            foreach(var Domain in (string[])["MD_Surface","MD_DeferredDecal","MD_UI","MD_Volume","MD_PostProcess"]){Assert.Null(this.Made("MaterialDomain="+Domain,"").Unusable);}
         }
         {
             //光の形の材質は使えない

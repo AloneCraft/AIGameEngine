@@ -14,7 +14,7 @@
   "sources": [
     "assets/Shaders/ScreenEffects.hlsl",
     "src/Engine/Rendering/RenderScreenLayer.cs",
-    "src/Runtime/Windows/ScreenUi.cs",
+    "src/Runtime.Core/Windows/ScreenUi.cs",
     "src/Windows/Graphics/StageRenderer.ScreenLayer.cs",
     "src/Windows/Graphics/StageScreenEffects.cs"
   ],

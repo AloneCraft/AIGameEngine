@@ -1,9 +1,9 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>グラフが受け取る部品 1 つ。</summary>
-internal sealed class BehaviorPart(int Index,string TypeFullyQualifiedName) {
+internal sealed class BehaviorPart(int Index,string TypeFullyQualifiedName){
     internal readonly int Index=Index;
     internal readonly string TypeFullyQualifiedName=TypeFullyQualifiedName;
     internal bool Writes;
@@ -15,7 +15,7 @@ internal sealed class BehaviorPart(int Index,string TypeFullyQualifiedName) {
 /// <summary>
 /// グラフが使う部品の一覧。同じ型は 1 つにまとめ、使った順に番号を付ける。生成するコードでは <c>this.Part番号</c> になる。
 /// </summary>
-internal sealed class BehaviorPartTable {
+internal sealed class BehaviorPartTable{
     internal readonly List<BehaviorPart>Parts=[];
     internal IEnumerable<BehaviorPart>Actions=>this.Parts.Where(static Part=>Part.IsAction);
 

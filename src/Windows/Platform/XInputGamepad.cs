@@ -1,15 +1,15 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-namespace CSharpGameEngine.Platform.Windows;
+namespace AIGameEngine.Platform.Windows;
 /// <summary>正規化されたXInputコントローラー1台分の状態。スティックとトリガーは[-1, 1]／[0, 1]、Yは上向き。</summary>
 public readonly record struct GamepadSnapshot(bool Connected,ushort Buttons,float LeftTrigger,float RightTrigger,Vector2 LeftStick,Vector2 RightStick);
 /// <summary>
 /// 最初のXInputコントローラーをポーリングする（ADR-0067）。Unreal Enhanced Inputと同様、デッドゾーン処理は入力バインディング側に任せる。
 /// xinput1_4.dllがない場合は未接続として読み取る。
 /// </summary>
-public static partial class XInputGamepad {
+public static partial class XInputGamepad{
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeGamepad {
+    private struct NativeGamepad{
         public ushort Buttons;
         public byte LeftTrigger;
         public byte RightTrigger;
@@ -19,14 +19,14 @@ public static partial class XInputGamepad {
         public short ThumbRightY;
     }
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeState {
+    private struct NativeState{
         public uint PacketNumber;
         public NativeGamepad Gamepad;
     }
     [LibraryImport("xinput1_4.dll",EntryPoint="XInputGetState")]
     private static partial uint GetState(uint UserIndex,out NativeState State);
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeVibration {
+    private struct NativeVibration{
         public ushort LeftMotor;
         public ushort RightMotor;
     }
@@ -39,7 +39,7 @@ public static partial class XInputGamepad {
             return false;
         }
         var Vibration=new NativeVibration{LeftMotor=Motor(Low),RightMotor=Motor(High)};
-        try {
+        try{
             return SetState(UserIndex,ref Vibration)==0;
         }
         catch(DllNotFoundException){
@@ -52,7 +52,7 @@ public static partial class XInputGamepad {
         if(Unavailable){
             return default;
         }
-        try {
+        try{
             if(GetState(UserIndex,out var State)!=0){
                 return default;
             }

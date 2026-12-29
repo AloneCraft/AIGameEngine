@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Input;
+namespace AIGameEngine.Input;
 
 /// <summary>ゲームパッドの 2 つの振動の強さ（0 から 1）。<paramref name="Low"/> は大きくゆっくり、<paramref name="High"/> は細かい振動。</summary>
 public readonly record struct RumbleLevels(float Low,float High);

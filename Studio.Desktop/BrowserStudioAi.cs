@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Http.Features;
 
 namespace AIGameEngine.Studio;
 
-internal static class BrowserStudioAi {
+internal static class BrowserStudioAi{
     private static readonly HttpClient Client=new(){Timeout=TimeSpan.FromSeconds(100)};
     private static readonly SemaphoreSlim Active=new(1);
     private const int MaxText=256*1024;
@@ -35,7 +35,7 @@ internal static class BrowserStudioAi {
         if(string.IsNullOrWhiteSpace(Key)||string.IsNullOrWhiteSpace(Model)){return Results.StatusCode(503);}
         var Token=Context.RequestAborted;
         if(!await Active.WaitAsync(0,Token)){return Results.StatusCode(429);}
-        try {
+        try{
             using var Input=await JsonDocument.ParseAsync(Request.Body,cancellationToken:Token);
             if(!TryString(Input.RootElement,"path",out var Path)||!TryString(Input.RootElement,"text",out var Text)
                 ||!TryString(Input.RootElement,"prompt",out var Prompt)||Path.Length is 0 or >512

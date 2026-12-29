@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
-public enum RenderDeviceState:byte {
+public enum RenderDeviceState:byte{
     Ready,
     Suspended,
     Recovering,
@@ -11,14 +11,14 @@ public enum RenderDeviceState:byte {
     Disposed,
 }
 
-public enum RenderRecoveryReason:byte {
+public enum RenderRecoveryReason:byte{
     Resume,
     DeviceRemoved,
     DeviceReset,
     AdapterChanged,
 }
 
-public enum RenderDeviceFailureKind:byte {
+public enum RenderDeviceFailureKind:byte{
     NativeFailure,
     DeviceRemoved,
     DeviceReset,
@@ -29,7 +29,7 @@ public readonly record struct RenderDeviceFailure(
     RenderDeviceFailureKind Kind,int NativeCode,string Message);
 
 /// <summary>レンダーデバイスの状態遷移1回分の、不変な公開診断情報。ネイティブハンドルやプロバイダー固有のエラーオブジェクトは、この境界を越えない。</summary>
-public sealed class RenderDeviceSnapshot {
+public sealed class RenderDeviceSnapshot{
     private readonly ReadOnlyCollection<AssetArtifactReference>RebuiltArtifactsStorage;
 
     internal RenderDeviceSnapshot(
@@ -54,7 +54,7 @@ public sealed class RenderDeviceSnapshot {
     public IReadOnlyList<AssetArtifactReference>RebuiltArtifacts=>this.RebuiltArtifactsStorage;
 }
 
-public sealed class RenderDeviceUnavailableException:InvalidOperationException {
+public sealed class RenderDeviceUnavailableException:InvalidOperationException{
     internal RenderDeviceUnavailableException(
         RenderDeviceState State,RenderDeviceFailure?Failure)
         :base(CreateMessage(State,Failure)){
@@ -67,13 +67,13 @@ public sealed class RenderDeviceUnavailableException:InvalidOperationException {
 
     private static string CreateMessage(
         RenderDeviceState State,RenderDeviceFailure?Failure)=>
-        Failure is { }Value
+        Failure is {}Value
             ?$"The render device is {State}: {Value.Kind} (0x{Value.NativeCode:X8}): {Value.Message}"
             :$"The render device is {State} and cannot accept frame submission.";
 }
 
 /// <summary>レンダーデバイスの利用可能状態を示す、プロバイダーに依存しない単一の正本。1つの所有者が自身のレンダースレッド上で状態遷移を進め、ネイティブバックエンドは世代を実装するだけ。</summary>
-public sealed class RenderDeviceLifecycle:IDisposable {
+public sealed class RenderDeviceLifecycle:IDisposable{
     private AssetArtifactReference[]RequiredArtifactArray;
     private ReadOnlyCollection<AssetArtifactReference>RequiredArtifactView;
     private RenderDeviceSnapshot SnapshotValue;
@@ -122,7 +122,7 @@ public sealed class RenderDeviceLifecycle:IDisposable {
     public void BeginRecovery(RenderRecoveryReason Reason,ulong CompletedFence){
         this.ThrowIfDisposed();
         RenderDeviceState Current=this.SnapshotValue.State;
-        bool Legal=Current switch {
+        bool Legal=Current switch{
             RenderDeviceState.Ready=>Reason!=RenderRecoveryReason.Resume,
             RenderDeviceState.Suspended=>Reason==RenderRecoveryReason.Resume,
             _=>false,
@@ -167,7 +167,7 @@ public sealed class RenderDeviceLifecycle:IDisposable {
     }
 
     public void Dispose(){
-        if(this.SnapshotValue.State==RenderDeviceState.Disposed){ return; }
+        if(this.SnapshotValue.State==RenderDeviceState.Disposed){return;}
         this.Publish(RenderDeviceState.Disposed,this.SnapshotValue.CompletedFence,
             this.SnapshotValue.LastRecoveryReason,this.SnapshotValue.LastFailure,
             this.SnapshotValue.RebuiltArtifacts);

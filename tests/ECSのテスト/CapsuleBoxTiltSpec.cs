@@ -1,9 +1,9 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class CapsuleBoxTiltSpec {
+public sealed class CapsuleBoxTiltSpec{
     /// <summary>箱の面とほとんど平行な軸は、最後の桁だけ傾くことがある。その傾きで割ると表せる範囲を超えるが、まっすぐなときと同じ接触になる。</summary>
     [Fact]
     public void AlmostParallelCapsulesTouchTheBoxLikeParallelOnes(){
@@ -28,8 +28,8 @@ public sealed class CapsuleBoxTiltSpec {
 
     private static PhysicsShapeContact Touch(LogicalQuaternion Rotation,LogicalScalar Height){
         var World=new DeterministicPhysicsWorld(1);
-        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(new Entity(1,1),1,new Collider { HalfExtents=new(50,1,50) },null,new(0,-1,0),LogicalQuaternion.Identity,default)));
-        var Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=LogicalScalar.FromRatio(35,100),HalfHeight=LogicalScalar.FromRatio(55,100) };
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(new Entity(1,1),1,new Collider{HalfExtents=new(50,1,50)},null,new(0,-1,0),LogicalQuaternion.Identity,default)));
+        var Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=LogicalScalar.FromRatio(35,100),HalfHeight=LogicalScalar.FromRatio(55,100)};
         List<PhysicsShapeContact>Contacts=[];
         Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(Capsule,new(3,Height,2),Rotation,PhysicsLayerMask.All,Contacts).Status);
         World.ReleaseWorkers();

@@ -1,5 +1,5 @@
 using System.Net;
-using CSharpGameEngine.Net;
+using AIGameEngine.Net;
 
 public sealed class NetworkLink{
     //2 つの口をメモリの中でつなぐ
@@ -7,7 +7,7 @@ public sealed class NetworkLink{
         private readonly Queue<(byte[]Data,IPEndPoint From)>Inbox=new();
         public IPEndPoint Address;
         public MemoryPort? Other;
-        public MemoryPort(int Port){ this.Address=new(IPAddress.Loopback,Port); }
+        public MemoryPort(int Port){this.Address=new(IPAddress.Loopback,Port);}
         public bool TryReceive(Span<byte>Buffer,out int Length,out IPEndPoint From){
             if(!this.Inbox.TryDequeue(out var Item)){
                 Length=0;
@@ -29,8 +29,8 @@ public sealed class NetworkLink{
         ClientPort.Other=HostPort;
         var HostLoss=new DelayedPort(HostPort);
         var ClientLoss=new DelayedPort(ClientPort);
-        using var Host=new CSharpGameEngine.Net.NetworkLink(HostLoss,true);
-        using var Client=new CSharpGameEngine.Net.NetworkLink(ClientLoss,false);
+        using var Host=new AIGameEngine.Net.NetworkLink(HostLoss,true);
+        using var Client=new AIGameEngine.Net.NetworkLink(ClientLoss,false);
         Client.Connect(HostPort.Address);
         void Run(int Steps){
             for(var Step=0;Step<Steps;Step++){

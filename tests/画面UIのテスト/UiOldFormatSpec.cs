@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Ui;
-using CSharpGameEngine.Ui.Cli;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+using AIGameEngine.Ui.Cli;
+namespace AIGameEngine.Tests;
 /// <summary>前の形式 <c>cge-ui-theme/1</c> を黙って無視せず、場所と直し方を出して止めること。前の部品が残っていないこと。</summary>
 public partial class UiOldFormatSpec{
     private const string Old="{\n  \"font\": \"Assets/Fonts/a.cgefont\",\n  \"schema\": \"cge-ui-theme/1\"\n}";
@@ -70,10 +70,10 @@ public partial class UiOldFormatSpec{
     /// <summary>生成した物と、ほかの作業場所。</summary>
     private static readonly string[]Skipped=["bin","obj",".git",".artifacts",".scratch",".claude","node_modules","publish",".cge"];
     private static IEnumerable<string>FilesIn(string Folder){
-        foreach(var File in Directory.EnumerateFiles(Folder)){ yield return File; }
+        foreach(var File in Directory.EnumerateFiles(Folder)){yield return File;}
         foreach(var Inner in Directory.EnumerateDirectories(Folder)){
-            if(Skipped.Contains(Path.GetFileName(Inner))){ continue; }
-            foreach(var File in FilesIn(Inner)){ yield return File; }
+            if(Skipped.Contains(Path.GetFileName(Inner))){continue;}
+            foreach(var File in FilesIn(Inner)){yield return File;}
         }
     }
     [Fact,Trait("Category","Unit")]
@@ -85,13 +85,13 @@ public partial class UiOldFormatSpec{
         var Left=new List<string>();
         foreach(var Folder in Folders.Select(static Name=>Path.Combine(Repository,Name)).Where(Directory.Exists)){
             foreach(var Full in FilesIn(Folder)){
-                if(Path.GetExtension(Full) is not (".cs" or ".json" or ".cgeui" or ".cgeuitheme" or ".projitems" or ".csproj" or ".props" or ".targets" or ".py")){ continue; }
+                if(Path.GetExtension(Full) is not (".cs" or ".json" or ".cgeui" or ".cgeuitheme" or ".projitems" or ".csproj" or ".props" or ".targets" or ".py")){continue;}
                 var Name=Path.GetRelativePath(Repository,Full).Replace('\\','/');
-                if(MayName.Contains(Name)){ continue; }
+                if(MayName.Contains(Name)){continue;}
                 Read++;
                 var Text=File.ReadAllText(Full);
-                foreach(Match Item in OldNames().Matches(Text)){ Left.Add($"{Name}: {Item.Value}"); }
-                if(Text.Contains("cge-ui-theme/1",StringComparison.Ordinal)){ Left.Add($"{Name}: cge-ui-theme/1"); }
+                foreach(Match Item in OldNames().Matches(Text)){Left.Add($"{Name}: {Item.Value}");}
+                if(Text.Contains("cge-ui-theme/1",StringComparison.Ordinal)){Left.Add($"{Name}: cge-ui-theme/1");}
             }
         }
         Assert.True(Read>1000,$"{Read} 個しか読んでいない");

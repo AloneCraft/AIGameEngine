@@ -46,7 +46,7 @@ public sealed partial class StudioPage{
     private async Task GuardCode(Func<Task> Work){
         try{await Work();}
         catch(OperationCanceledException){}
-        catch(Exception Error){this.Status.Text=Error.GetBaseException().Message;}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.GetBaseException().Message;}
     }
     private void Present(IEnumerable<Choice> Values){
         var Items=Values.ToArray();
@@ -60,7 +60,7 @@ public sealed partial class StudioPage{
         if(Items.Length==0){this.Status.Text="該当する候補はありません。";}
     }
     private async void DescribeSuggestion(object Sender,SelectionChangedEventArgs? Args){
-        if(this.Suggestions.SelectedItem is not Choice{Explain:{ } Explain} Item){return;}
+        if(this.Suggestions.SelectedItem is not Choice{Explain:{} Explain} Item){return;}
         this.HoverPending?.Cancel();
         var Pending=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         this.HoverPending=Pending;
@@ -74,7 +74,7 @@ public sealed partial class StudioPage{
             this.ShowHint([new Microsoft.UI.Xaml.Documents.Run{Text=Text}],new(Left,Canvas.GetTop(this.Suggestions)),
                 Math.Clamp(this.CodePopups.ActualWidth-Left,240,360));
         }catch(OperationCanceledException){}
-        catch(Exception Error){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
         finally{if(this.HoverPending==Pending){this.HoverPending=null;}Pending.Dispose();}
     }
     private async void ChooseSuggestion(object Sender,ItemClickEventArgs Args){
@@ -94,7 +94,7 @@ public sealed partial class StudioPage{
             if(Previous is '(' or ','){await this.Signature(Pending.Token);}
             else if(Previous=='.'||char.IsLetterOrDigit(Previous)||Previous=='_'){await this.Complete(Pending.Token);}
         }catch(OperationCanceledException){}
-        catch(Exception Error){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
         finally{if(this.CompletionPending==Pending){this.CompletionPending=null;}Pending.Dispose();}
     }
     private void CodeKeyDown(object Sender,KeyRoutedEventArgs Args){

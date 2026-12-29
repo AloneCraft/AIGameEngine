@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 namespace AIGameEngine.Authoring;
 
 /// <summary>物と部品の追加、削除、複製、付け替え。画面の操作だけで場面を作るために使う。</summary>
-public static partial class SceneEditing {
-    private const string TransformType="CSharpGameEngine.Entities.Transform";
+public static partial class SceneEditing{
+    private const string TransformType="AIGameEngine.Entities.Transform";
 
     /// <summary>位置だけを持つ、空の場面を作る。</summary>
     public static string NewScene(string Namespace,string ClassName){
@@ -95,7 +95,7 @@ public static partial class SceneEditing {
     /// <summary>ゲームの開始時に読み込む順を指定する。null なら指定を消す。</summary>
     public static string SetStartupOrder(Document Doc,int? Order){
         var Scene=Parse(Doc);
-        if(Order is { } Value){Scene["startupOrder"]=Value;}
+        if(Order is {} Value){Scene["startupOrder"]=Value;}
         else{Scene.Remove("startupOrder");}
         return Format(Scene);
     }
@@ -113,7 +113,7 @@ public static partial class SceneEditing {
                 if(Object[Key] is JsonValue Text&&Text.TryGetValue<string>(out var Old)&&Ids.TryGetValue(Old,out var New)){
                     Object[Key]=New;
                 }else{
-                    if(Object[Key] is { } Child){Repoint(Child,Ids);}
+                    if(Object[Key] is {} Child){Repoint(Child,Ids);}
                 }
             }
         }else{
@@ -122,7 +122,7 @@ public static partial class SceneEditing {
                     if(Array[Index] is JsonValue Text&&Text.TryGetValue<string>(out var Old)&&Ids.TryGetValue(Old,out var New)){
                         Array[Index]=New;
                     }else{
-                        if(Array[Index] is { } Child){Repoint(Child,Ids);}
+                        if(Array[Index] is {} Child){Repoint(Child,Ids);}
                     }
                 }
             }

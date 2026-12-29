@@ -10,10 +10,8 @@ public sealed record WorkspaceOptions(string Engine,string Games,string? Assets)
         var Engine=Read("--engine")??DirectoryInfo?.FullName??Directory.GetCurrentDirectory();
         var Games=Read("--games")??Path.Combine(Engine,"Games");
         var Settings=Path.Combine(Games,".asset-library");
-        var Candidate=Path.Combine(Directory.GetParent(Engine)?.FullName??Engine,"CSharpGameEngine","Templates");
         var Assets=Read("--assets")??Environment.GetEnvironmentVariable("AIGE_TEMPLATE_ASSETS");
         if(Assets==null&&File.Exists(Settings)){Assets=File.ReadAllText(Settings);}
-        if(Assets==null&&Directory.Exists(Candidate)){Assets=Candidate;}
         return new(Engine,Games,Assets);
     }
     public GameWorkspace Open()=>new(this.Engine,this.Games,this.Assets);

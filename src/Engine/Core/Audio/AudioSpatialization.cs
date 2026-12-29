@@ -1,13 +1,13 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Audio.Abstractions;
+namespace AIGameEngine.Audio.Abstractions;
 
 /// <summary>
 /// ランタイム音声システムが使う、バックエンド非依存の距離減衰。ECSでは音源とリスナーの位置をデータとして保持し、
 /// この純粋関数が距離をスカラー音量に変換してから選択したバックエンドへ渡す。有限の最大距離を設けることで、
 /// 非アクティブな音源が広大なワールド全体に音を漏らすのを防ぎ、ハードウェアなしでも決定的でテストしやすくする。
 /// </summary>
-public static class AudioSpatialization {
+public static class AudioSpatialization{
     public static float ComputeAttenuatedVolume(
         float SourceVolume,
         in Vector3 ListenerPosition,

@@ -2,17 +2,17 @@ using System.Buffers.Binary;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Input;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace AudioTextProbe;
 /// <summary>試験で作る部品の組み合わせを宣言する。</summary>
-internal struct ProbeEntities:ISystem {
+internal struct ProbeEntities:ISystem{
     public void Spawn(ref Transform Transform,ref AudioListener Listener){}
     public void Spawn(ref Transform Transform,ref AudioListener Listener,ref Collider Collider){}
     public void Spawn(ref Transform Transform,ref AudioSource Source,ref AudioOcclusion Occlusion,ref Collider Collider){}
@@ -23,7 +23,7 @@ internal struct ProbeEntities:ISystem {
     public void Spawn(ref TextLanguage Language){}
 }
 /// <summary>窓を使わず、生成したシステムを動かす。</summary>
-internal sealed class Session:IDisposable {
+internal sealed class Session:IDisposable{
     internal readonly EngineHost Host=new();
     private State State;
     private GeneratedSystemSet Systems;
@@ -32,12 +32,12 @@ internal sealed class Session:IDisposable {
         this.State.Enabled=true;
         this.State.ExecutionMode=EngineExecutionMode.Runtime;
     }
-    internal ref World World=>ref this.Host.World;
+    internal World World=>this.Host.World;
     /// <summary>1 ティックと 1 回の画面の更新を、<paramref name="Times"/> 回進める。</summary>
-    private CSharpGameEngine.Runtime.Simulation.FixedTickScheduler Scheduler=new(60);
+    private AIGameEngine.Runtime.Simulation.FixedTickScheduler Scheduler=new(60);
     internal void Step(int Times=1){
         // 時計を使わず、ちょうど 60 分の 1 秒ずつ進める。
-        for(var Index=0;Index<Times;Index++){ GeneratedGameLoop.RunFrame(ref this.State,ref this.Systems,ref this.Scheduler,1000,60000,this.Host); }
+        for(var Index=0;Index<Times;Index++){GeneratedGameLoop.RunFrame(ref this.State,ref this.Systems,ref this.Scheduler,1000,60000,this.Host);}
     }
     internal AudioOcclusion OcclusionOf(Entity Entity)=>this.World.TryGetComponent(Entity,out AudioOcclusion Value)?Value:throw new InvalidOperationException("AudioOcclusion がない");
     internal AudioSource SourceOf(Entity Entity)=>this.World.TryGetComponent(Entity,out AudioSource Value)?Value:throw new InvalidOperationException("AudioSource がない");
@@ -45,7 +45,7 @@ internal sealed class Session:IDisposable {
     internal void Set(Entity Entity,AudioSource Value)=>Require(this.World.TrySetComponent(Entity,Value));
     internal void Set(Entity Entity,TextLanguage Value)=>Require(this.World.TrySetComponent(Entity,Value));
     private static void Require(bool Condition){
-        if(!Condition){ throw new InvalidOperationException("部品を書けない"); }
+        if(!Condition){throw new InvalidOperationException("部品を書けない");}
     }
     public void Dispose(){
         GeneratedGameLoop.Shutdown(ref this.State,ref this.Systems,this.Host);
@@ -53,12 +53,12 @@ internal sealed class Session:IDisposable {
     }
 }
 /// <summary>測定を一つ行い、<c>{"measures":{名前:値}}</c> をファイルに書く。合否は進行役（tools/EngineHarness）が決める。</summary>
-internal static class Probe {
+internal static class Probe{
     private static readonly JsonArray Failures=[];
     private static int Checked;
     private static void Check(bool Condition,string Message){
         Checked++;
-        if(!Condition){ Failures.Add((JsonNode)Message); }
+        if(!Condition){Failures.Add((JsonNode)Message);}
     }
     private const string Sound="Assets/Sounds/probe.wav";
     private const string Table="Assets/Text/probe.json";
@@ -78,7 +78,7 @@ internal static class Probe {
         BinaryPrimitives.WriteInt16LittleEndian(Wave.AsSpan(34),16);
         "data"u8.CopyTo(Wave.AsSpan(36));
         BinaryPrimitives.WriteInt32LittleEndian(Wave.AsSpan(40),Rate*4);
-        for(var Frame=0;Frame<Rate*2;Frame++){ BinaryPrimitives.WriteInt16LittleEndian(Wave.AsSpan(44+Frame*2),(short)(8000*MathF.Sin(Frame*0.3f))); }
+        for(var Frame=0;Frame<Rate*2;Frame++){BinaryPrimitives.WriteInt16LittleEndian(Wave.AsSpan(44+Frame*2),(short)(8000*MathF.Sin(Frame*0.3f)));}
         Write(Sound,Wave);
         Write(Table,"""{"ja":{"menu":"始める","hello":"こんにちは","bye":"さようなら"},"en":{"menu":"Start","hello":"Hello","bye":"Goodbye"}}"""u8.ToArray());
     }
@@ -157,7 +157,7 @@ internal static class Probe {
             Session.Step();
             var Text=Session.TextOf(Voice);
             var Shown=Text.Visible?Text.Text:"-";
-            if(Seen.Count==0||Seen[^1]!=Shown){ Seen.Add(Shown); }
+            if(Seen.Count==0||Seen[^1]!=Shown){Seen.Add(Shown);}
         }
         Check(string.Join(",",Seen)=="Hello,-,Goodbye,-",$"字幕の順: {string.Join(",",Seen)}");
         Check(!Session.SourceOf(Voice).Playing,"音が終わっていない");
@@ -182,7 +182,7 @@ internal static class Probe {
         var Frames=0;
         for(var Frame=0;Frame<30;Frame++){
             Session.Step();
-            if(Session.Host.Rumble.Levels==new RumbleLevels(1,0.25f)){ Frames++; }
+            if(Session.Host.Rumble.Levels==new RumbleLevels(1,0.25f)){Frames++;}
         }
         Check(Frames==6,$"0.1 秒の振動が {Frames} 回の更新で出た");
         Check(Session.Host.Rumble.Levels==default,"終わった後も震えている");
@@ -194,11 +194,11 @@ internal static class Probe {
         float Measure(bool Occluded){
             using var Session=new Session();
             Session.World.Create(Place(),new AudioListener());
-            for(var Index=0;Index<500;Index++){ Session.World.Create(Place(R:Index%25*4-50,F:Index/25*4+6),Box(0.5f,2,0.5f)); }
+            for(var Index=0;Index<500;Index++){Session.World.Create(Place(R:Index%25*4-50,F:Index/25*4+6),Box(0.5f,2,0.5f));}
             for(var Index=0;Index<64;Index++){
                 var Source=Place(R:Index%8*8-28,F:30+Index/8*6);
                 var Settings=new AudioOcclusion();
-                if(!Occluded){ Settings.Layers=PhysicsLayerMask.None; }
+                if(!Occluded){Settings.Layers=PhysicsLayerMask.None;}
                 Session.World.Create(Source,new AudioSource{Sound=Sound,Loop=true,MinimumDistance=100,MaximumDistance=200},Settings);
             }
             Session.Step(60);
@@ -206,10 +206,10 @@ internal static class Probe {
             Session.Step(600);
             return MathF.Round(Watch.ElapsedTicks*1000f/System.Diagnostics.Stopwatch.Frequency/600,3);
         }
-        var Long=new CSharpGameEngine.Audio.PcmClip(new short[48000*10*2],48000,2);
-        CSharpGameEngine.Audio.SoundMuffle.Render(Long,900,false);
+        var Long=new AIGameEngine.Audio.PcmClip(new short[48000*10*2],48000,2);
+        AIGameEngine.Audio.SoundMuffle.Render(Long,900,false);
         var Timer=System.Diagnostics.Stopwatch.StartNew();
-        CSharpGameEngine.Audio.SoundMuffle.Render(Long,900,false);
+        AIGameEngine.Audio.SoundMuffle.Render(Long,900,false);
         var Muffle=MathF.Round(Timer.ElapsedTicks*1000f/System.Diagnostics.Stopwatch.Frequency,2);
         return new(){["frameMsWithoutRays"]=Measure(false),["frameMsWithRays"]=Measure(true),["muffleTenSecondStereoMs"]=Muffle};
     }

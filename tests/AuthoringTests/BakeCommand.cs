@@ -3,7 +3,7 @@ using Target=AIGameEngine.Authoring.BakeCommand;
 
 namespace AIGameEngine.Authoring.Tests;
 
-public sealed class BakeCommand:IDisposable {
+public sealed class BakeCommand:IDisposable{
     private readonly string Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-bake-command-"+Guid.NewGuid().ToString("N"))).FullName;
     public void Dispose()=>Directory.Delete(this.Root,true);
     private string Put(string Name,string Text=""){

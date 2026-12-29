@@ -1,11 +1,11 @@
 using System.Text;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+namespace AIGameEngine.Unreal.SceneImporter;
 /// <summary>
 /// Unrealのテキスト書き出し(T3D)を読む(ADR-0078/M0102)。T3Dは、まず「Begin Object Class=… Name=…」でオブジェクトの木を宣言し、
 /// 続けて「Begin Object Name=…」の段で属性(Key=Value)とピン(CustomProperties Pin (...))を書く。両方の段のExportPathから、
 /// オブジェクトのクラスと完全なパスを取り、1つのオブジェクトにまとめる。
 /// </summary>
-public sealed class T3dDocument {
+public sealed class T3dDocument{
     private readonly Dictionary<string,T3dObject>ByPath=new(StringComparer.Ordinal);
     private readonly List<T3dObject>RootList=[];
     public IReadOnlyList<T3dObject>Roots=>this.RootList;
@@ -23,7 +23,7 @@ public sealed class T3dDocument {
                     if(Object.Parent is null){
                         Document.RootList.Add(Object);
                     }
-                    else {
+                    else{
                         Object.Parent.ChildList.Add(Object);
                     }
                 }
@@ -147,14 +147,14 @@ public sealed class T3dDocument {
     }
 }
 /// <summary>T3Dの1つのオブジェクト。属性は書かれた文字列のまま持つ。</summary>
-public sealed class T3dObject(string Name,string Path,T3dObject?Parent) {
+public sealed class T3dObject(string Name,string Path,T3dObject?Parent){
     internal readonly List<T3dObject>ChildList=[];
     internal readonly List<T3dPin>PinList=[];
     internal readonly Dictionary<string,string>PropertyMap=new(StringComparer.Ordinal);
-    public string Name { get; }=Name;
-    public string Path { get; }=Path;
-    public T3dObject?Parent { get; }=Parent;
-    public string Class { get; internal set;}=string.Empty;
+    public string Name{get;}=Name;
+    public string Path{get;}=Path;
+    public T3dObject?Parent{get;}=Parent;
+    public string Class{get;internal set;}=string.Empty;
     public IReadOnlyList<T3dObject>Children=>this.ChildList;
     public IReadOnlyList<T3dPin>Pins=>this.PinList;
     public IReadOnlyDictionary<string,string>Properties=>this.PropertyMap;
@@ -163,16 +163,16 @@ public sealed class T3dObject(string Name,string Path,T3dObject?Parent) {
     public override string ToString()=>$"{this.Class} {this.Name}";
 }
 /// <summary>グラフのノードのピン。<see cref="Links"/>は(ノード名, ピンID)の組。</summary>
-public sealed class T3dPin {
-    public required T3dObject Owner { get; init;}
-    public required string Id { get; init;}
-    public required string Name { get; init;}
-    public required bool IsOutput { get; init;}
-    public required string Category { get; init;}
-    public required string SubCategoryObject { get; init;}
-    public required string DefaultValue { get; init;}
-    public required bool Hidden { get; init;}
-    public required IReadOnlyList<(string Node,string Pin)>Links { get; init;}
+public sealed class T3dPin{
+    public required T3dObject Owner{get;init;}
+    public required string Id{get;init;}
+    public required string Name{get;init;}
+    public required bool IsOutput{get;init;}
+    public required string Category{get;init;}
+    public required string SubCategoryObject{get;init;}
+    public required string DefaultValue{get;init;}
+    public required bool Hidden{get;init;}
+    public required IReadOnlyList<(string Node,string Pin)>Links{get;init;}
     public bool IsExec=>this.Category=="exec";
     internal static T3dPin Parse(T3dObject Owner,string Text){
         var Fields=T3dDocument.ParseStruct(Text);
@@ -193,7 +193,7 @@ public sealed class T3dPin {
         if(Default.Length==0){
             Default=Get("DefaultTextValue");
         }
-        return new T3dPin {
+        return new T3dPin{
             Owner=Owner,
             Id=Get("PinId"),
             Name=Get("PinName"),

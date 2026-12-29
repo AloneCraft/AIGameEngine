@@ -3,7 +3,7 @@ using 人工人間.試験の道具;
 
 namespace 試験;
 
-public class 本命の作り方 {
+public class 本命の作り方{
     private static readonly 人工人間.本命の作り方 作り方=new(共有.統計,new(共有.根));
 
     /// <summary>約 30 秒かかる。使った表だけで確かめ、取っておいた表は開かない。</summary>
@@ -38,7 +38,7 @@ public class 本命の作り方 {
     }
 }
 
-public class 仕事を決める {
+public class 仕事を決める{
     [Fact]public void 配る(){
         {
             // 半分の人は 3 枚目の札を受け取れず、残りの半分は 1 枚目を受け取れない。それでも枚数がちょうど合う

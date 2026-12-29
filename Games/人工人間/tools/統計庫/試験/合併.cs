@@ -1,7 +1,7 @@
 namespace 統計庫;
 
-public class 合併の試験 {
-    private static ILookup<string,移り>表(params (string 日,string 文)[]文)=>合併.読む(文.Select(static 一つ=>new[]{ "","","","","","",一つ.日,一つ.文 })).ToLookup(static 一つ=>一つ.元);
+public class 合併の試験{
+    private static ILookup<string,移り>表(params (string 日,string 文)[]文)=>合併.読む(文.Select(static 一つ=>new[]{"","","","","","",一つ.日,一つ.文})).ToLookup(static 一つ=>一つ.元);
 
     private static string[]先(string 日,string 文)=>[..合併.一文(日,文).Select(static 一つ=>$"{一つ.元}→{一つ.先}{一つ.入り方[..1]}")];
 

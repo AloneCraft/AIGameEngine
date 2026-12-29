@@ -6,10 +6,9 @@
     <RootNamespace>統計庫</RootNamespace>
     <IsPackable>false</IsPackable>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="*.cs" />
+    <Compile Remove="試験/**/*.cs;帳簿/**/*.cs;読み取り/**/*.cs" />
     <EmbeddedResource Include="作る.sql" LogicalName="作る.sql" />
     <EmbeddedResource Include="埋める.sql" LogicalName="埋める.sql" />
     <EmbeddedResource Include="出入り.sql" LogicalName="出入り.sql" />
@@ -30,11 +29,11 @@
     <EmbeddedResource Include="訂正の印.sql" LogicalName="訂正の印.sql" />
     <EmbeddedResource Include="世界の州.sql" LogicalName="世界の州.sql" />
     <InternalsVisibleTo Include="統計庫の試験" />
-    <PackageReference Include="DuckDB.NET.Data.Full" Version="2.0.1" />
+    <PackageReference Include="DuckDB.NET.Data.Full" />
     <!-- 世界の人口の格子は、SQLite の形で公開されている。 -->
-    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
     <!-- 2007 年ごろまでの、古い形式の表計算のファイルを読む。 -->
-    <PackageReference Include="ExcelDataReader" Version="3.7.0" />
+    <PackageReference Include="ExcelDataReader" />
   </ItemGroup>
 </Project>

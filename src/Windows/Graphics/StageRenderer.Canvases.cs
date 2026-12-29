@@ -1,18 +1,18 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 材質の計算で画像へ描く（<see cref="RenderCanvasDraw"/>）。主な描画の直前に、渡された順に描く。前に描いた画像は、次の描画の材質から読める。
 /// 値の並び（t30）は、描画ごとに「置き方の行、材質の行」を続けた、このフレームだけの物を使う。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     private const DXGI_FORMAT CanvasFormat=DXGI_FORMAT.DXGI_FORMAT_R16G16B16A16_FLOAT;
     /// <summary>描く 1 件。<paramref name="First"/> は、<see cref="CanvasRows"/> の中の材質の行の始まり。塗るだけなら 0。</summary>
     private readonly record struct PendingCanvas(RenderCanvasDraw Draw,nint Texture,int Program,int First);
@@ -34,7 +34,7 @@ public sealed unsafe partial class StageRenderer {
             ArgumentNullException.ThrowIfNull(Draw);
             // 画像は、フレームを記録する前に作る。
             var Texture=(nint)this.GetOrCreateMaterialTexture(Draw.Target,RenderTextureColorSpace.Linear);
-            if(Draw.Material is not{ }Material){
+            if(Draw.Material is not{}Material){
                 this.PendingCanvases.Add(new(Draw,Texture,0,0));
                 continue;
             }
@@ -49,7 +49,7 @@ public sealed unsafe partial class StageRenderer {
     private int AddCanvasRows(StageMaterialProgramInputs Material,Vector4 Place,Vector4 Axes,Vector4 Uv){
         var First=this.CanvasRowCount+MaterialProgramDocument.CanvasRows;
         this.CanvasRowCount=First+Material.Program.Document.RowCount;
-        if(this.CanvasRowCount>this.CanvasRows.Length){ Array.Resize(ref this.CanvasRows,Math.Max(this.CanvasRowCount,this.CanvasRows.Length*2)); }
+        if(this.CanvasRowCount>this.CanvasRows.Length){Array.Resize(ref this.CanvasRows,Math.Max(this.CanvasRowCount,this.CanvasRows.Length*2));}
         (this.CanvasRows[First-3],this.CanvasRows[First-2],this.CanvasRows[First-1])=(Place,Axes,Uv);
         this.WriteInputs(Material,this.CanvasRows.AsSpan(First,Material.Program.Document.RowCount));
         return First;
@@ -57,7 +57,7 @@ public sealed unsafe partial class StageRenderer {
     private void RecordCanvases(){
         this.CanvasRowsAddress=0;
         this.AddScreenMaterialRows();
-        if(this.CanvasRowCount==MaterialProgramDocument.SharedRows&&this.PendingCanvases.Count==0){ return; }
+        if(this.CanvasRowCount==MaterialProgramDocument.SharedRows&&this.PendingCanvases.Count==0){return;}
         var Rows=this.UploadCanvasRows();
         this.CanvasRowsAddress=Rows;
         this.UploadCanvasPixels();
@@ -73,7 +73,7 @@ public sealed unsafe partial class StageRenderer {
             this.CommandList->ResourceBarrier(1,&Barrier);
             this.BindCanvas(this.PendingCanvases[Index].Draw.Target,Texture,Rows,out var Target);
             // 同じ画像へ続けて描く間は、切り替えない。
-            for(;Index<this.PendingCanvases.Count&&this.PendingCanvases[Index].Texture==(nint)Texture&&this.PendingCanvases[Index].Draw.Pixels is null;Index++){ this.RecordCanvas(this.PendingCanvases[Index],Target); }
+            for(;Index<this.PendingCanvases.Count&&this.PendingCanvases[Index].Texture==(nint)Texture&&this.PendingCanvases[Index].Draw.Pixels is null;Index++){this.RecordCanvas(this.PendingCanvases[Index],Target);}
             Barrier=D3D12_RESOURCE_BARRIER.InitTransition(Texture,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
             this.CommandList->ResourceBarrier(1,&Barrier);
         }
@@ -88,9 +88,9 @@ public sealed unsafe partial class StageRenderer {
     private void UploadCanvasPixels(){
         var Total=0UL;
         foreach(var Pending in this.PendingCanvases){
-            if(Pending.Draw.Pixels is not null){ Total+=PixelBytes(Pending.Draw.Target); }
+            if(Pending.Draw.Pixels is not null){Total+=PixelBytes(Pending.Draw.Target);}
         }
-        if(Total==0){ return; }
+        if(Total==0){return;}
         if(this.CanvasPixelsCapacity<Total){
             this.RetireCanvasPixels();
             this.CanvasPixelsCapacity=Total;
@@ -98,9 +98,9 @@ public sealed unsafe partial class StageRenderer {
         }
         var Offset=(ulong)this.FrameIndex*this.CanvasPixelsCapacity;
         foreach(var Pending in this.PendingCanvases){
-            if(Pending.Draw.Pixels is not{ }Pixels){ continue; }
+            if(Pending.Draw.Pixels is not{}Pixels){continue;}
             var (Width,Stride)=(Pending.Draw.Target.Width*4,PixelRowBytes(Pending.Draw.Target));
-            for(var Row=0;Row<Pending.Draw.Target.Height;Row++){ Pixels.AsSpan(Row*Width,Width).CopyTo(new Span<Half>(this.CanvasPixelsMapped+Offset+(ulong)Row*Stride,Width)); }
+            for(var Row=0;Row<Pending.Draw.Target.Height;Row++){Pixels.AsSpan(Row*Width,Width).CopyTo(new Span<Half>(this.CanvasPixelsMapped+Offset+(ulong)Row*Stride,Width));}
             Offset+=PixelBytes(Pending.Draw.Target);
         }
     }
@@ -109,7 +109,7 @@ public sealed unsafe partial class StageRenderer {
         var Texture=(ID3D12Resource*)Pending.Texture;
         var Barrier=D3D12_RESOURCE_BARRIER.InitTransition(Texture,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_COPY_DEST);
         this.CommandList->ResourceBarrier(1,&Barrier);
-        D3D12_PLACED_SUBRESOURCE_FOOTPRINT Footprint=new(){ Offset=Offset,Footprint=new(){ Format=CanvasFormat,Width=(uint)Canvas.Width,Height=(uint)Canvas.Height,Depth=1,RowPitch=(uint)PixelRowBytes(Canvas) } };
+        D3D12_PLACED_SUBRESOURCE_FOOTPRINT Footprint=new(){Offset=Offset,Footprint=new(){Format=CanvasFormat,Width=(uint)Canvas.Width,Height=(uint)Canvas.Height,Depth=1,RowPitch=(uint)PixelRowBytes(Canvas)}};
         D3D12_TEXTURE_COPY_LOCATION Source=new(this.CanvasPixelsBuffer,&Footprint);
         D3D12_TEXTURE_COPY_LOCATION Destination=new(Texture,0);
         this.CommandList->CopyTextureRegion(&Destination,0,0,0,&Source,null);
@@ -118,7 +118,7 @@ public sealed unsafe partial class StageRenderer {
         Offset+=PixelBytes(Canvas);
     }
     private void RetireCanvasPixels(){
-        if(this.CanvasPixelsBuffer==null){ return; }
+        if(this.CanvasPixelsBuffer==null){return;}
         this.CanvasPixelsBuffer->Unmap(0,null);
         this.Retire(this.CanvasPixelsBuffer);
         this.CanvasPixelsBuffer=null;
@@ -126,7 +126,7 @@ public sealed unsafe partial class StageRenderer {
     }
     private void BindCanvas(RenderTextureResource Canvas,ID3D12Resource*Texture,ulong Rows,out D3D12_CPU_DESCRIPTOR_HANDLE Target){
         Target=new(this.RtvHeap->GetCPUDescriptorHandleForHeapStart(),FrameCount+2,this.RtvDescriptorSize);
-        D3D12_RENDER_TARGET_VIEW_DESC Desc=new(){ Format=CanvasFormat,ViewDimension=D3D12_RTV_DIMENSION.D3D12_RTV_DIMENSION_TEXTURE2D };
+        D3D12_RENDER_TARGET_VIEW_DESC Desc=new(){Format=CanvasFormat,ViewDimension=D3D12_RTV_DIMENSION.D3D12_RTV_DIMENSION_TEXTURE2D};
         this.Device!.Device->CreateRenderTargetView(Texture,&Desc,Target);
         this.BindCanvasTarget(Target,Canvas.Width,Canvas.Height,Rows);
     }
@@ -134,15 +134,15 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->OMSetRenderTargets(1,&Target,FALSE,null);
         this.BindMainPassState(this.PipelineState);
         this.CommandList->SetGraphicsRootShaderResourceView(ProgramRowsRootParameter,Rows);
-        D3D12_VIEWPORT Viewport=new(){ Width=Width,Height=Height,MaxDepth=1f };
-        RECT Area=new(){ right=Width,bottom=Height };
+        D3D12_VIEWPORT Viewport=new(){Width=Width,Height=Height,MaxDepth=1f};
+        RECT Area=new(){right=Width,bottom=Height};
         this.CommandList->RSSetViewports(1,&Viewport);
         this.CommandList->RSSetScissorRects(1,&Area);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     }
     private void RecordCanvas(in PendingCanvas Pending,D3D12_CPU_DESCRIPTOR_HANDLE Target){
-        if(Pending.Draw.Clear is{ }Clear){ this.CommandList->ClearRenderTargetView(Target,(float*)&Clear,0,null); }
-        if(Pending.Draw.Material is not{ }Material){ return; }
+        if(Pending.Draw.Clear is{}Clear){this.CommandList->ClearRenderTargetView(Target,(float*)&Clear,0,null);}
+        if(Pending.Draw.Material is not{}Material){return;}
         this.CommandList->SetPipelineState(this.ProgramPipeline(StagePipelines.Canvas(Pending.Program,Material.Program.Document.Blend)));
         this.SetDrawConstants(Pending.First);
         this.CommandList->DrawInstanced(6,1,0,0);
@@ -160,7 +160,7 @@ public sealed unsafe partial class StageRenderer {
         return this.CanvasRowsBuffer->GetGPUVirtualAddress()+Offset;
     }
     private void RetireCanvasRows(){
-        if(this.CanvasRowsBuffer==null){ return; }
+        if(this.CanvasRowsBuffer==null){return;}
         this.CanvasRowsBuffer->Unmap(0,null);
         this.Retire(this.CanvasRowsBuffer);
         this.CanvasRowsBuffer=null;
@@ -176,7 +176,7 @@ public sealed unsafe partial class StageRenderer {
             this.CanvasPixelsMapped=null;
             this.CanvasPixelsCapacity=0;
         }
-        if(this.CanvasRowsBuffer==null){ return; }
+        if(this.CanvasRowsBuffer==null){return;}
         this.CanvasRowsBuffer->Unmap(0,null);
         _=this.CanvasRowsBuffer->Release();
         this.CanvasRowsBuffer=null;

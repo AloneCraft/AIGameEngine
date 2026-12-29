@@ -6,7 +6,7 @@ namespace AIGameEngine.Authoring;
 /// 道具がゲームの <c>.cge</c> に残した、もう使わない生成物を片付ける。
 /// 消すのは、ここに名前がある、道具が自分で作ったフォルダーだけ。作者のファイルと、試遊の記録には触れない。
 /// </summary>
-public static class GameLeftovers {
+public static class GameLeftovers{
     /// <summary>
     /// <c>game-view</c> は 3D 画面用のゲーム全体の写し。今はメモリから渡す。
     /// <c>browser-preview</c> はブラウザーでの「実行」のたびに発行したもの。今は <c>browser-live</c> を使い回す。

@@ -6,9 +6,9 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
-public sealed class AssetCatalogEmitterSpec {
+public sealed class AssetCatalogEmitterSpec{
     /// <summary>場面に書いた素材のうち、ファイルが無いと知らせた物。</summary>
     private static string[] Missing(string[]Files,params string[]Values){
         var Project=Path.GetTempPath();
@@ -51,20 +51,20 @@ public sealed class AssetCatalogEmitterSpec {
         }
     }
 
-    private sealed class Text(string FilePath,string Content):AdditionalText {
+    private sealed class Text(string FilePath,string Content):AdditionalText{
         public override string Path=>FilePath;
         public override SourceText GetText(CancellationToken CancellationToken=default)=>SourceText.From(Content,Encoding.UTF8);
     }
 
-    private sealed class ProjectOptions(string Directory):AnalyzerConfigOptionsProvider {
+    private sealed class ProjectOptions(string Directory):AnalyzerConfigOptionsProvider{
         private readonly AnalyzerConfigOptions Global=new Values(Directory);
         public override AnalyzerConfigOptions GlobalOptions=>this.Global;
         public override AnalyzerConfigOptions GetOptions(SyntaxTree Tree)=>this.Global;
         public override AnalyzerConfigOptions GetOptions(AdditionalText TextFile)=>this.Global;
-        private sealed class Values(string Directory):AnalyzerConfigOptions {
+        private sealed class Values(string Directory):AnalyzerConfigOptions{
             public override bool TryGetValue(string Key,[NotNullWhen(true)]out string?Value){
                 Value=null;
-                if(Key=="build_property.ProjectDir"){ Value=Directory; }
+                if(Key=="build_property.ProjectDir"){Value=Directory;}
                 return Value is not null;
             }
         }

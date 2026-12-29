@@ -8,7 +8,7 @@ public readonly record struct DccBoneInfluence(int BoneIndex,float Weight);
 
 public sealed record DccVertexSkinWeights(IReadOnlyList<DccBoneInfluence> Influences);
 
-public static class DccAutoRig {
+public static class DccAutoRig{
     public static IReadOnlyList<DccRigBone> FitHumanoid(Vector3 BoundsMin,Vector3 BoundsMax){
         var CenterX=(BoundsMin.X+BoundsMax.X)*0.5f;
         var CenterZ=(BoundsMin.Z+BoundsMax.Z)*0.5f;

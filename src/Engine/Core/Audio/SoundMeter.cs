@@ -1,11 +1,11 @@
 using System.Numerics;
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Audio;
 
 /// <summary>
 /// 今鳴っている音を足し合わせ、高さ（周波数）ごとの強さを測る。音に合わせて動く見た目に使う。装置が無くても同じ値になる。
 /// <see cref="Clear"/> の後、鳴っている音ごとに Add を呼び、<see cref="Decibels"/> で読む。
 /// </summary>
-public sealed class SoundMeter {
+public sealed class SoundMeter{
     public const int SampleRate=48000;
     /// <summary>1 回に調べる長さ（標本の数）。約 21 ミリ秒。</summary>
     public const int WindowFrames=1024;
@@ -22,7 +22,7 @@ public sealed class SoundMeter {
     private readonly Vector2[]Work=new Vector2[Bins];
     private bool Measured,Heard;
     public void Clear(){
-        if(this.Heard){ foreach(var Channel in this.Mixed){ Array.Clear(Channel); } }
+        if(this.Heard){foreach(var Channel in this.Mixed){Array.Clear(Channel);}}
         this.Heard=this.Measured=false;
     }
     /// <summary>鳴らしている途中の音を足す。</summary>
@@ -30,19 +30,19 @@ public sealed class SoundMeter {
     public void Add(PcmClip Clip,float Elapsed,bool Loop,in AudioTrackLevels Levels){
         ArgumentNullException.ThrowIfNull(Clip);
         var (Count,Channels)=(Clip.FrameCount,Clip.Channels);
-        if(Count==0||!Audible(in Levels,out var Left,out var Right)){ return; }
+        if(Count==0||!Audible(in Levels,out var Left,out var Right)){return;}
         var Step=Levels.Pitch*Clip.SampleRate/SampleRate;
         var Now=Elapsed*Clip.SampleRate;
         var Samples=Clip.Samples;
         for(var Index=0;Index<Frames;Index++){
             var At=Now-(Frames-Index)*Step;
-            if(Loop){ At-=MathF.Floor(At/Count)*Count; }
+            if(Loop){At-=MathF.Floor(At/Count)*Count;}
             var Whole=(int)MathF.Floor(At);
-            if(Whole<0||Whole>=Count){ continue; }
+            if(Whole<0||Whole>=Count){continue;}
             var Next=Whole+1;
             if(Next>=Count){
                 Next=Whole;
-                if(Loop){ Next=0; }
+                if(Loop){Next=0;}
             }
             var Part=At-Whole;
             this.Mix(Index,float.Lerp(Samples[Whole*Channels],Samples[Next*Channels],Part)/32768f,float.Lerp(Samples[Whole*Channels+Channels-1],Samples[Next*Channels+Channels-1],Part)/32768f,Channels==1,Left,Right);
@@ -52,11 +52,11 @@ public sealed class SoundMeter {
     /// <summary>作り続ける音の、いちばん新しい部分を足す。左右は交互。最後の標本が今の音。</summary>
     public void Add(ReadOnlySpan<float>Latest,int Channels,int Rate,in AudioTrackLevels Levels){
         var Count=Latest.Length/Channels;
-        if(Count==0||!Audible(in Levels,out var Left,out var Right)){ return; }
+        if(Count==0||!Audible(in Levels,out var Left,out var Right)){return;}
         var Step=Levels.Pitch*Rate/SampleRate;
         for(var Index=0;Index<Frames;Index++){
             var At=Count-1-(Frames-1-Index)*Step;
-            if(At<0f){ continue; }
+            if(At<0f){continue;}
             var Whole=(int)At;
             var (Next,Part)=(Math.Min(Whole+1,Count-1),At-Whole);
             this.Mix(Index,float.Lerp(Latest[Whole*Channels],Latest[Next*Channels],Part),float.Lerp(Latest[Whole*Channels+Channels-1],Latest[Next*Channels+Channels-1],Part),Channels==1,Left,Right);
@@ -66,9 +66,9 @@ public sealed class SoundMeter {
     /// <summary>左（0）か右（1）の音の、<paramref name="Hertz"/> の高さの強さ（dB）。いちばん大きい 1 つの高さの音で約 -13.6。</summary>
     /// <param name="Width">平均する高さの幅（Hz）。0 なら、その高さだけを読む。</param>
     public float Decibels(int Channel,float Hertz,float Width=0f){
-        if(!this.Heard||!float.IsFinite(Hertz)||Hertz is <0f or >SampleRate/2f){ return Silence; }
+        if(!this.Heard||!float.IsFinite(Hertz)||Hertz is <0f or >SampleRate/2f){return Silence;}
         if(!this.Measured){
-            for(var Side=0;Side<this.Mixed.Length;Side++){ this.Measure(this.Mixed[Side],this.Power[Side]); }
+            for(var Side=0;Side<this.Mixed.Length;Side++){this.Measure(this.Mixed[Side],this.Power[Side]);}
             this.Measured=true;
         }
         const float BinHertz=(float)SampleRate/Bins;
@@ -87,7 +87,7 @@ public sealed class SoundMeter {
                 Weight+=Share;
             }
         }
-        if(!(Sum>0f)){ return Silence; }
+        if(!(Sum>0f)){return Silence;}
         return MathF.Max(10f*MathF.Log10(Sum/Weight),Silence);
     }
     private static bool Audible(in AudioTrackLevels Levels,out float Left,out float Right){
@@ -97,7 +97,7 @@ public sealed class SoundMeter {
         return float.IsFinite(Levels.Gain)&&Levels.Gain>0f;
     }
     private void Mix(int Index,float First,float Last,bool Mono,float Left,float Right){
-        if(!Mono){ Left=Right=MathF.Sqrt(Left*Left+Right*Right); }
+        if(!Mono){Left=Right=MathF.Sqrt(Left*Left+Right*Right);}
         this.Mixed[0][Index]+=First*Left;
         this.Mixed[1][Index]+=Last*Right;
     }
@@ -106,18 +106,18 @@ public sealed class SoundMeter {
         const int Parts=2;
         for(var Part=0;Part<Parts;Part++){
             Array.Clear(this.Work);
-            for(var Index=0;Index<WindowFrames;Index++){ this.Work[Index].X=Samples[Part*(Frames-WindowFrames)+Index]*Window[Index]; }
+            for(var Index=0;Index<WindowFrames;Index++){this.Work[Index].X=Samples[Part*(Frames-WindowFrames)+Index]*Window[Index];}
             Transform(this.Work);
-            for(var Bin=0;Bin<Power.Length;Bin++){ Power[Bin]+=this.Work[Bin].LengthSquared()/((float)WindowFrames*WindowFrames*Parts); }
+            for(var Bin=0;Bin<Power.Length;Bin++){Power[Bin]+=this.Work[Bin].LengthSquared()/((float)WindowFrames*WindowFrames*Parts);}
         }
     }
     /// <summary>高速フーリエ変換（その場で書き換える）。</summary>
     private static void Transform(Vector2[]Values){
         for(int Index=1,Mirror=0;Index<Bins;Index++){
             var Bit=Bins>>1;
-            for(;(Mirror&Bit)!=0;Bit>>=1){ Mirror^=Bit; }
+            for(;(Mirror&Bit)!=0;Bit>>=1){Mirror^=Bit;}
             Mirror^=Bit;
-            if(Index<Mirror){ (Values[Index],Values[Mirror])=(Values[Mirror],Values[Index]); }
+            if(Index<Mirror){(Values[Index],Values[Mirror])=(Values[Mirror],Values[Index]);}
         }
         for(var Half=1;Half<Bins;Half*=2){
             var Stride=Bins/(Half*2);

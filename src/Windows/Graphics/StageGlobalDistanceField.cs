@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Rendering;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
@@ -15,7 +15,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// グローバル距離場（ADR-0078/M0110）。M0111 の Lumen 相当追跡処理用に、シーンの符号付き距離場クリップマップをカメラ周囲に GPU 上で生成する。
 /// GlobalDistanceField.hlsl が描画オブジェクトのメッシュ距離場から作成する。各レベルは解像度^3個の半精度浮動小数点数を持つ Texture3D で、下位レベルの2倍の
@@ -26,7 +26,7 @@ namespace CSharpGameEngine.Graphics.D3D12;
 /// シェーダーリソース状態の各レベルのテクスチャ（<see cref="ShaderResourceState"/>）と、レベルごとのボクセルサイズ、切り捨て距離、解像度、レンダリング空間でのクリップ角、
 /// 角に対応するテクセル。ルートシグネチャは GlobalDistanceField.hlsl を参照。
 /// </summary>
-internal sealed unsafe class StageGlobalDistanceField:IDisposable {
+internal sealed unsafe class StageGlobalDistanceField:IDisposable{
     internal const string ArtifactFileName="GlobalDistanceField.cgeshaderartifact";
     internal const int BrickSize=8;
     /// <summary>フィールドがそのレベルのボクセル何個分まで距離を保持するか。それより遠い値はこの上限にする。</summary>
@@ -75,15 +75,15 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
         this.ArtifactPath=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(StageArtifactPath))??string.Empty,ArtifactFileName);
     }
     /// <summary>直近の <see cref="Update"/> でレベルごとに再計算したブリック（診断とテスト用）。</summary>
-    internal int[]LastUpdatedBricks { get; }=new int[MaximumLevels];
+    internal int[]LastUpdatedBricks{get;}=new int[MaximumLevels];
     /// <summary>直近の <see cref="Update"/> で距離場に含まれていたオブジェクト。</summary>
-    internal int LastFieldObjects { get;private set; }
+    internal int LastFieldObjects{get;private set;}
     /// <summary>距離場を持つレンダラーのメッシュ。</summary>
-    internal int MeshesWithFields { get;private set; }
+    internal int MeshesWithFields{get;private set;}
     internal int LevelCount=>this.Configuration?.Count??0;
     internal int Resolution=>this.Configuration?.Resolution??0;
     /// <summary>レベルごとの値（x はボクセルサイズ、y は切り捨て距離、z は解像度、w は 1 / 解像度）、レンダリング空間でのクリップ角、および角に対応するテクセル。</summary>
-    internal (Vector4 Scale,Vector4 Origin,Vector4 Texel)[]ClipmapConstants { get; }=new (Vector4,Vector4,Vector4)[MaximumLevels];
+    internal (Vector4 Scale,Vector4 Origin,Vector4 Texel)[]ClipmapConstants{get;}=new(Vector4,Vector4,Vector4)[MaximumLevels];
     internal ID3D12Resource*Level(int Index)=>this.Levels[Index];
     /// <summary>
     /// M0111：<see cref="MeshRecordAddress"/> にあるレンダラーメッシュの記録（距離場の境界、ボクセルサイズ、解像度、
@@ -91,7 +91,7 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
     /// </summary>
     internal bool TryGetMeshRecord(int MeshIndex,out int Record){
         Record=-1;
-        if((uint)MeshIndex>=(uint)this.MeshEntries.Count||this.MeshEntries[MeshIndex] is not{ }Entry){
+        if((uint)MeshIndex>=(uint)this.MeshEntries.Count||this.MeshEntries[MeshIndex] is not{}Entry){
             return false;
         }
         Record=Entry.Record;
@@ -106,7 +106,7 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
         while(this.MeshEntries.Count<=MeshIndex){
             this.MeshEntries.Add(null);
         }
-        if(this.MeshEntries[MeshIndex] is not null){ this.MeshesWithFields--; }
+        if(this.MeshEntries[MeshIndex] is not null){this.MeshesWithFields--;}
         if(Field is null){
             this.MeshEntries[MeshIndex]=null;
             return;
@@ -457,10 +457,10 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
         // 使用しないレベルもレベル0を繰り返す形で、すべてのレベルスロットにビューを設定し、SRVテーブルを常に完全な状態にする。
         for(var Level=0;Level<MaximumLevels;Level++){
             var Resource=this.Levels[Level<Wanted.Count?Level:0];
-            D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){ Format=FieldFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE3D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
+            D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){Format=FieldFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE3D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
             Srv.Texture3D.MipLevels=1;
             this.Device.Device->CreateShaderResourceView(Resource,&Srv,this.CpuHandle(Level));
-            D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){ Format=FieldFormat,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE3D };
+            D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){Format=FieldFormat,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE3D};
             Uav.Texture3D.WSize=(uint)Wanted.Resolution;
             this.Device.Device->CreateUnorderedAccessView(Resource,null,&Uav,this.CpuHandle(MaximumLevels+Level));
         }
@@ -534,17 +534,8 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
         }
         var Bytecode=Package.GetBytecode("CSMain");
         this.RootSignature=this.CreateRootSignature();
-        fixed(byte*Code=Bytecode){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
-                pRootSignature=this.RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
-            };
-            ID3D12PipelineState*Pipeline;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
-                "ID3D12Device::CreateComputePipelineState","creating the global distance field pipeline");
-            this.PipelineState=Pipeline;
-        }
-        D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){ Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=MaximumLevels*2,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE };
+        this.PipelineState=D3D12ComputePipelineHelper.Create(this.Device.Device,this.RootSignature,Bytecode,"global distance field pipeline");
+        D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=MaximumLevels*2,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE};
         ID3D12DescriptorHeap*DescriptorHeap;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateDescriptorHeap(&HeapDesc,__uuidof<ID3D12DescriptorHeap>(),(void**)&DescriptorHeap),
             "ID3D12Device::CreateDescriptorHeap","creating the global distance field descriptor heap");
@@ -560,23 +551,23 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
         this.DummyBuffer=Dummy;
     }
     private ID3D12RootSignature*CreateRootSignature(){
-        D3D12_DESCRIPTOR_RANGE SrvRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=MaximumLevels,BaseShaderRegister=5 };
-        D3D12_DESCRIPTOR_RANGE UavRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,BaseShaderRegister=0 };
+        D3D12_DESCRIPTOR_RANGE SrvRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=MaximumLevels,BaseShaderRegister=5};
+        D3D12_DESCRIPTOR_RANGE UavRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,BaseShaderRegister=0};
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[10];
-        Parameters[0]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0 };
+        Parameters[0]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=0};
         for(var Index=0;Index<5;Index++){
-            Parameters[1+Index]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-            Parameters[1+Index].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=(uint)Index };
+            Parameters[1+Index]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+            Parameters[1+Index].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=(uint)Index};
         }
-        Parameters[6]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[6].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&SrvRange };
-        Parameters[7]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[7].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&UavRange };
-        Parameters[8]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[8].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=1 };
-        Parameters[9]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[9].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=9 };
+        Parameters[6]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[6].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&SrvRange};
+        Parameters[7]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[7].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&UavRange};
+        Parameters[8]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[8].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=1};
+        Parameters[9]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[9].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=9};
         D3D12_STATIC_SAMPLER_DESC Sampler=new(){
             Filter=D3D12_FILTER.D3D12_FILTER_MIN_MAG_MIP_LINEAR,
             AddressU=D3D12_TEXTURE_ADDRESS_MODE.D3D12_TEXTURE_ADDRESS_MODE_WRAP,
@@ -587,20 +578,8 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
             ShaderRegister=0,
             ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
-        D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=10,pParameters=Parameters,NumStaticSamplers=1,pStaticSamplers=&Sampler };
-        ID3DBlob*Signature=null;
-        ID3DBlob*Error=null;
-        try {
-            D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
-                "D3D12SerializeRootSignature","serializing the global distance field root signature");
-            ID3D12RootSignature*Result;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
-                "ID3D12Device::CreateRootSignature","creating the global distance field root signature");
-            return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
-        }
+        D3D12_ROOT_SIGNATURE_DESC Desc=new(){NumParameters=10,pParameters=Parameters,NumStaticSamplers=1,pStaticSamplers=&Sampler};
+        return D3D12RootSignatureHelper.Create(this.Device.Device,Desc,"global distance field root signature");
     }
     private D3D12_CPU_DESCRIPTOR_HANDLE CpuHandle(int Slot)=>new(this.DescriptorHeap->GetCPUDescriptorHandleForHeapStart(),Slot,this.DescriptorSize);
     /// <summary>テスト専用のレベルコピー。テクセル順（xが最速）で格納したResolution^3個の値と、レベルのグローバル格子上にあるクリップ最下端のボクセル。</summary>
@@ -636,7 +615,7 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
         ID3D12GraphicsCommandList*List=null;
         ID3D12Fence*Fence=null;
         HANDLE Event=HANDLE.NULL;
-        try {
+        try{
             RayBuffer=this.CreateUploadBuffer((ulong)Rays.Length*32,out var RayMapped);
             for(var Index=0;Index<Rays.Length;Index++){
                 ((Vector4*)RayMapped)[Index*2]=new Vector4(Rays[Index].Origin,Rays[Index].Length);
@@ -671,13 +650,13 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
                 }
             }
             return Result;
-        } finally {
-            if(Event!=HANDLE.NULL){ _=CloseHandle(Event); }
-            if(Fence!=null){ _=Fence->Release(); }
-            if(List!=null){ _=List->Release(); }
-            if(Allocator!=null){ _=Allocator->Release(); }
-            if(ResultBuffer!=null){ _=ResultBuffer->Release(); }
-            if(RayBuffer!=null){ _=RayBuffer->Release(); }
+        }finally{
+            if(Event!=HANDLE.NULL){_=CloseHandle(Event);}
+            if(Fence!=null){_=Fence->Release();}
+            if(List!=null){_=List->Release();}
+            if(Allocator!=null){_=Allocator->Release();}
+            if(ResultBuffer!=null){_=ResultBuffer->Release();}
+            if(RayBuffer!=null){_=RayBuffer->Release();}
         }
     }
     private void ReleaseLevels(){
@@ -704,14 +683,14 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
             _=this.ConstantsBuffer->Release();
         }
         this.ReleaseBuffer(ref this.DummyBuffer);
-        if(this.PipelineState!=null){ _=this.PipelineState->Release(); }
-        if(this.RootSignature!=null){ _=this.RootSignature->Release(); }
-        if(this.DescriptorHeap!=null){ _=this.DescriptorHeap->Release(); }
+        if(this.PipelineState!=null){_=this.PipelineState->Release();}
+        if(this.RootSignature!=null){_=this.RootSignature->Release();}
+        if(this.DescriptorHeap!=null){_=this.DescriptorHeap->Release();}
     }
     private readonly record struct MeshEntry(int Record,int Offset,Vector3 BoundsMin,Vector3 BoundsMax);
     private record struct ObjectState(bool Tracked,int MeshIndex,Matrix4x4 Matrix,LongVector3 GlobalMinimum,LongVector3 GlobalMaximum);
     /// <summary>処理中のフレームごとに領域を持つマップ済みアップロードバッファ。フレームで容量が足りなくなれば、GPUアイドル後に拡張する。</summary>
-    private struct UploadRing {
+    private struct UploadRing{
         private ID3D12Resource*Buffer;
         private byte*Mapped;
         private int BytesPerFrame;

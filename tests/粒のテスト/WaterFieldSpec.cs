@@ -1,11 +1,11 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>粒が読む水。</summary>
-public sealed class WaterFieldSpec {
+public sealed class WaterFieldSpec{
     public static TheoryData<KernelLanguage>Languages=>[KernelLanguage.Hlsl,KernelLanguage.Wgsl,KernelLanguage.Glsl];
     private const int Side=40;
     private const float Cell=0.25f;
@@ -30,8 +30,8 @@ public sealed class WaterFieldSpec {
     private static WaterField Read(EffectWater?Water,float Reach=20f,Vector3 Origin=default){
         var Scene=new EffectScene();
         Scene.Begin(null,1ul,60);
-        if(Water is not null){ Scene.Add(Water); }
-        var Near=new EffectNear(default,new(){ Origin=Origin },Reach);
+        if(Water is not null){Scene.Add(Water);}
+        var Near=new EffectNear(default,new(){Origin=Origin},Reach);
         return new(new EffectTable(WaterField.Gather(Scene,in Near,[])));
     }
 
@@ -68,7 +68,7 @@ public sealed class WaterFieldSpec {
                 Assert.InRange(Spot.Drop,2f,2.3f);
                 Assert.InRange(Spot.Velocity.Y,-6.8f,-6.2f);
                 Assert.Equal(2f,Spot.Velocity.X);
-                if(Spot.Position.Z<0f){ Front++; }else{ Back++; }
+                if(Spot.Position.Z<0f){Front++;}else{Back++;}
             }
             //奥の半分は、深さの合計が手前の約 3 倍
             Assert.InRange(Back/(float)Front,2.5f,3.6f);
@@ -81,9 +81,9 @@ public sealed class WaterFieldSpec {
         }
     }
 
-    private sealed class CpuSpray:CpuParticles<Spray.Drop> {
-        internal required Spray Effect { get; init; }
-        internal required WaterField Water { get; init; }
+    private sealed class CpuSpray:CpuParticles<Spray.Drop>{
+        internal required Spray Effect{get;init;}
+        internal required WaterField Water{get;init;}
         protected override ref float AgeOf(ref Spray.Drop Value)=>ref Value.Age;
         protected override float LifeOf(in Spray.Drop Value)=>Value.Life;
         protected override void Update(ref Spray.Drop Value,ref EffectRandom Random)=>Spray.Move(ref Value,this.Water,this.Frame);
@@ -91,13 +91,13 @@ public sealed class WaterFieldSpec {
     }
     [Theory,MemberData(nameof(Languages))]public void Splash(KernelLanguage Language){
         //滝の下から上がり、水面に落ちて消える GPU のしぶきが、CPU の粒と同じ
-        var Around=new Around{ Waters={ River() } };
+        var Around=new Around{Waters={River()}};
         Tests.Stage.Surround(Around);
         try{
-            var Spray=new Spray{ Seed=31u };
+            var Spray=new Spray{Seed=31u};
             var Stage=new Stage();
-            Stage.Add(new(){ Position=Logical.Vector3.Zero },Spray);
-            var Cpu=new CpuSpray{ Seed=31u,Effect=Spray,Water=Read(River(),Spray.Reach) };
+            Stage.Add(new(){Position=Logical.Vector3.Zero},Spray);
+            var Cpu=new CpuSpray{Seed=31u,Effect=Spray,Water=Read(River(),Spray.Reach)};
             using var Gpu=EffectGpu.Start(SprayEffect.Program,Language);
             for(var Tick=0;Tick<60;Tick++){
                 Gpu.Advance(Assert.Single(Stage.Frame()));
@@ -110,11 +110,11 @@ public sealed class WaterFieldSpec {
             Assert.InRange(Wet.Count(Item=>!Found.ContainsKey(Item.Serial)),0,4);
             Assert.InRange(Found.Count-Wet.Length,-4,4);
             foreach(var (Serial,Wanted) in Wet){
-                if(!Found.TryGetValue(Serial,out var Drop)){ continue; }
+                if(!Found.TryGetValue(Serial,out var Drop)){continue;}
                 Assert.True(Vector3.Distance(Wanted.Position,Drop.Position)<0.005f,$"粒 {Serial}: CPU は {Wanted.Position}、GPU は {Drop.Position}");
                 //川の両端より外では、落ち続ける
                 Assert.True(Drop.Position.Y>-2.01f||MathF.Abs(Drop.Position.Z)>4.7f,$"{Drop.Position}");
             }
-        }finally{ Tests.Stage.Surround(null); }
+        }finally{Tests.Stage.Surround(null);}
     }
 }

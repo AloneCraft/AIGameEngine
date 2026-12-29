@@ -95,11 +95,10 @@ internal static class Program{
                 default:
                     throw new ArgumentException("コマンドと引数は help で確認できます。");
             }
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             var Code=Error is OperationCanceledException?130:2;
             Console.WriteLine(JsonSerializer.Serialize(new{Ok=false,Command,Error=Error.GetType().Name,Error.Message},Json));
             return Code;
         }
     }
-
 }

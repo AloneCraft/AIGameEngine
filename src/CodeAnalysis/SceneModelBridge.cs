@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.SceneAnalysis;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneAnalysis;
+using AIGameEngine.SceneAnalysis.Json;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// シーンJSON文書から<see cref="SceneEmitModel"/>を生成する（ADR-0070）。シーン解析とコード生成の間にある唯一の境界。
@@ -18,22 +18,22 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// 判定にのみ使う（<see cref="SceneEmitModel.HasErrors"/>）。
 /// </para>
 /// </summary>
-internal static class SceneModelBridge {
+internal static class SceneModelBridge{
     /// <summary>ADR-0070：シーンJSON文書。エンジンプロジェクト外、またはテキストがない場合は<c>null</c>。</summary>
     internal static SceneEmitModel?TryAnalyzeJson(AdditionalText File,Compilation Compilation,SceneJsonLibrary Library,CancellationToken CancellationToken){
         if(Compilation.GetTypeByMetadataName(SceneDslWellKnownNames.SceneInterfaceMetadataName) is null
-            ||File.GetText(CancellationToken) is not { }Text){
+            ||File.GetText(CancellationToken) is not {}Text){
             return null;
         }
         var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),Compilation,Library);
         var AddSampleSpatialBounds=string.Equals(Scene.Namespace,"UserEcsProject.Scenes",StringComparison.Ordinal);
-        SceneEmitNode?Root=Scene.Root is { }JsonRoot?ToEmitNode(JsonRoot,AddSampleSpatialBounds):null;
+        SceneEmitNode?Root=Scene.Root is {}JsonRoot?ToEmitNode(JsonRoot,AddSampleSpatialBounds):null;
         return new SceneEmitModel(
             Scene.Namespace,
             Scene.ClassName,
             Scene.Namespace is null?Scene.ClassName:Scene.Namespace+"."+Scene.ClassName,
             Root,
-            Root is { }Emitted?CountNodes(Emitted):0,
+            Root is {}Emitted?CountNodes(Emitted):0,
             Scene.StartupOrder.HasValue,
             Scene.StartupOrder??0,
             Scene.HasErrors,
@@ -43,7 +43,7 @@ internal static class SceneModelBridge {
 
     private static int CountNodes(SceneEmitNode Node){
         var Count=1;
-        foreach(var Child in Node.Children){ Count+=CountNodes(Child); }
+        foreach(var Child in Node.Children){Count+=CountNodes(Child);}
         return Count;
     }
 
@@ -66,18 +66,18 @@ internal static class SceneModelBridge {
         bool HasSpatialBounds=false;
         foreach(var Component in Declared){
             Components.Add(Component);
-            HasTransform|=string.Equals(Component.TypeFullyQualifiedName,"global::CSharpGameEngine.Entities.Transform",StringComparison.Ordinal);
-            HasRenderableMesh|=string.Equals(Component.TypeFullyQualifiedName,"global::CSharpGameEngine.Runtime.Windows.StaticMesh",StringComparison.Ordinal)
-                ||string.Equals(Component.TypeFullyQualifiedName,"global::CSharpGameEngine.Runtime.Windows.PrimitiveMesh",StringComparison.Ordinal);
-            HasSpatialBounds|=string.Equals(Component.TypeFullyQualifiedName,"global::CSharpGameEngine.Entities.SpatialBounds",StringComparison.Ordinal);
+            HasTransform|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Entities.Transform",StringComparison.Ordinal);
+            HasRenderableMesh|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Runtime.Windows.StaticMesh",StringComparison.Ordinal)
+                ||string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Runtime.Windows.PrimitiveMesh",StringComparison.Ordinal);
+            HasSpatialBounds|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Entities.SpatialBounds",StringComparison.Ordinal);
         }
 
         // サンプル実行ファイルは、生成時にレンダリング可能なSceneノードをグローバルインデックスへ登録する。
         // 生成するコンポーネントは明示的かつ決定的である。実行時のメッシュ境界を推測して追加することはない。
         if(AddSampleSpatialBounds&&HasTransform&&HasRenderableMesh&&!HasSpatialBounds){
             Components.Add(new SceneEmitComponent(
-                "global::CSharpGameEngine.Entities.SpatialBounds",
-                "global::CSharpGameEngine.Entities.SpatialBounds.UnitCube"));
+                "global::AIGameEngine.Entities.SpatialBounds",
+                "global::AIGameEngine.Entities.SpatialBounds.UnitCube"));
         }
 
         return Components.ToImmutable();

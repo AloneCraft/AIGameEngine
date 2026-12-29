@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 幅の違うぼけを重ねる、光のにじみの設定。
 /// </summary>
@@ -11,10 +11,10 @@ namespace CSharpGameEngine.Rendering;
 public readonly record struct BloomGlow(float Threshold,float SizeScale,BloomLayers Layers){
     public bool IsValid{
         get{
-            if(!float.IsFinite(this.Threshold)||!(this.SizeScale>=0f&&this.SizeScale<=64f)){ return false; }
+            if(!float.IsFinite(this.Threshold)||!(this.SizeScale>=0f&&this.SizeScale<=64f)){return false;}
             for(var Index=0;Index<BloomLayers.Count;Index++){
                 var Layer=this.Layers[Index];
-                if(!(Layer.W>=0f&&Layer.W<=1000f&&Vector4.Min(Layer,Vector4.Zero)==Vector4.Zero&&Vector4.Max(Layer,new(1000f))==new Vector4(1000f))){ return false; }
+                if(!(Layer.W>=0f&&Layer.W<=1000f&&Vector4.Min(Layer,Vector4.Zero)==Vector4.Zero&&Vector4.Max(Layer,new(1000f))==new Vector4(1000f))){return false;}
             }
             return true;
         }
@@ -25,15 +25,15 @@ public readonly record struct BloomGlow(float Threshold,float SizeScale,BloomLay
     /// <see cref="Threshold"/> を指定したときは作品の表現なので、元の絵は減らさない。
     /// </summary>
     public (Vector3 Scene,float Glow) Shares(float Intensity){
-        if(this.Threshold>-1f){ return (Vector3.One,Intensity); }
+        if(this.Threshold>-1f){return (Vector3.One,Intensity);}
         var Scattered=Vector3.Zero;
         foreach(var Layer in this.Layers){
-            if(Layer.W>0f){ Scattered+=new Vector3(Layer.X,Layer.Y,Layer.Z); }
+            if(Layer.W>0f){Scattered+=new Vector3(Layer.X,Layer.Y,Layer.Z);}
         }
         Scattered*=Intensity/BloomLayers.Count;
         // 全部の光より多くは、ぼけに回せない。
         var Most=Math.Max(Scattered.X,Math.Max(Scattered.Y,Scattered.Z));
-        if(Most>1f){ return (Vector3.One-Scattered/Most,Intensity/Most); }
+        if(Most>1f){return (Vector3.One-Scattered/Most,Intensity/Most);}
         return (Vector3.One-Scattered,Intensity);
     }
 }
@@ -43,7 +43,7 @@ public struct BloomLayers:IEquatable<BloomLayers>{
     public const int Count=6;
     private Vector4 First;
     /// <summary>Unreal の既定の値。</summary>
-    public static BloomLayers Unreal{ get; }=Create([
+    public static BloomLayers Unreal{get;}=Create([
         new(0.3465f,0.3465f,0.3465f,0.3f),new(0.138f,0.138f,0.138f,1f),new(0.1176f,0.1176f,0.1176f,2f),
         new(0.066f,0.066f,0.066f,10f),new(0.066f,0.066f,0.066f,30f),new(0.061f,0.061f,0.061f,64f),
     ]);
@@ -55,13 +55,13 @@ public struct BloomLayers:IEquatable<BloomLayers>{
     /// <summary>「幅,赤,緑,青」を | で並べた文字を読む。書いていない段は Unreal の既定のまま。</summary>
     public static BloomLayers Parse(string Text){
         var Result=Unreal;
-        if(string.IsNullOrWhiteSpace(Text)){ return Result; }
+        if(string.IsNullOrWhiteSpace(Text)){return Result;}
         var Rows=Text.Split('|');
-        if(Rows.Length>Count){ throw new FormatException($"にじみのぼけは {Count} 枚まで：{Text}"); }
+        if(Rows.Length>Count){throw new FormatException($"にじみのぼけは {Count} 枚まで：{Text}");}
         for(var Index=0;Index<Rows.Length;Index++){
-            if(string.IsNullOrWhiteSpace(Rows[Index])){ continue; }
+            if(string.IsNullOrWhiteSpace(Rows[Index])){continue;}
             var Cells=Rows[Index].Split(',');
-            if(Cells.Length!=4){ throw new FormatException($"にじみのぼけは「幅,赤,緑,青」で書く：{Rows[Index]}"); }
+            if(Cells.Length!=4){throw new FormatException($"にじみのぼけは「幅,赤,緑,青」で書く：{Rows[Index]}");}
             float Cell(int At)=>float.Parse(Cells[At],NumberStyles.Float,CultureInfo.InvariantCulture);
             Result[Index]=new(Cell(1),Cell(2),Cell(3),Cell(0));
         }
@@ -71,7 +71,7 @@ public struct BloomLayers:IEquatable<BloomLayers>{
     public override readonly bool Equals(object?Value)=>Value is BloomLayers Other&&this.Equals(Other);
     public override readonly int GetHashCode(){
         var Hash=new HashCode();
-        foreach(var Layer in this){ Hash.Add(Layer); }
+        foreach(var Layer in this){Hash.Add(Layer);}
         return Hash.ToHashCode();
     }
     public static bool operator==(BloomLayers Left,BloomLayers Right)=>Left.Equals(Right);

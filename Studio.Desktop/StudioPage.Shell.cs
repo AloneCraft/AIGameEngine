@@ -10,7 +10,7 @@ using Windows.UI.Core;
 namespace AIGameEngine.Studio;
 
 /// <summary>メニュー、重ねて出す画面、「探す」、文字の大きさ、どこでも使えるキー操作。</summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     /// <param name="Target">この操作で押すボタン。ボタンを押さない操作なら null。</param>
     private sealed record FindEntry(string Icon,string Label,string Note,Action Run,Button? Target=null){
         /// <summary>無効なボタンの操作は、黙って飛ばさずに断る。</summary>
@@ -75,7 +75,7 @@ public sealed partial class StudioPage {
         this.ComponentView.GotFocus+=this.DetailGotFocus;
         this.EntityHead.PreviewKeyDown+=(_,Args)=>{
             if(Args.Key==VirtualKey.F2){this.RenameNode(InDetail:true);}
-            else if(Args.Key==VirtualKey.Down&&this.ShownLines() is [{ } First,..]){this.Land(First,0);}
+            else if(Args.Key==VirtualKey.Down&&this.ShownLines() is [{} First,..]){this.Land(First,0);}
             else if(Args.Key==VirtualKey.Escape){this.FocusNodes();}
             else{return;}
             Args.Handled=true;
@@ -145,7 +145,7 @@ public sealed partial class StudioPage {
         Ui.SetLabel(this.TargetButton,Ui.GetLabel(Item)+(this.TargetTag is "Android" or "Browser"?" 通常":""));
         if(this.TargetTag!="Browser"){this.SolveLogProblem(LogSource.BrowserCheck);}
         // 土台ができていれば、最初の「実行」の前にコンパイラーを温めておく。土台がまだなら、何もしない。
-        if(this.TargetTag=="Browser"&&this.Game is { } Name&&OperatingSystem.IsWindows()){this.WarmBrowser(this.BrowserLiveFor(Name));}
+        if(this.TargetTag=="Browser"&&this.Game is {} Name&&OperatingSystem.IsWindows()){this.WarmBrowser(this.BrowserLiveFor(Name));}
     }
 
     // ---- 重ねて出す画面 ----
@@ -277,7 +277,7 @@ public sealed partial class StudioPage {
         try{
             Entry.RequireUsable();
             Entry.Run();
-        }catch(Exception Error){this.ShowError(Error);}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
     private void FindClicked(object Sender,ItemClickEventArgs Args)=>this.RunFound(Args.ClickedItem);
     private void FindKeyDown(object Sender,KeyRoutedEventArgs Args){
@@ -315,7 +315,7 @@ public sealed partial class StudioPage {
         this.Inspector.Height=UiScale.ListRow*7;
         this.ApplyPanels();
         // 一覧の字下げや色見本は、行を作るときの大きさで決まるため作り直す。
-        if(this.Current is { } Doc&&IsScenePath(Doc.Path)&&this.NodeRows.Count>0){
+        if(this.Current is {} Doc&&IsScenePath(Doc.Path)&&this.NodeRows.Count>0){
             var InDetail=Contains(this.ComponentView,this.FocusedElement());
             var InNodes=Contains(this.Nodes,this.FocusedElement());
             this.EndRename?.Invoke(true);

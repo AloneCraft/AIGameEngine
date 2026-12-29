@@ -1,18 +1,18 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace CharacterGravityProbe;
 /// <summary>
 /// 重力の源が無い平らな場面を動かし、キャラクターを「上」に合わせる前の版の記録と比べる。
 /// 前からある部品と関数だけを使うので、前の版でも同じコードで記録を作れる。
 /// </summary>
-internal static class Flat {
+internal static class Flat{
     private const string RecordPath="features/physics.gravity-character/平らな場面の記録.json";
     private const int Ticks=900;
     private static readonly (string Name,Func<List<string>> Run)[] Scenes=[

@@ -2,12 +2,12 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
 namespace UiMenuProbe;
 /// <summary>調べるメニューの印と、流したフレームの数。</summary>
-public struct ProbeMenu {
+public struct ProbeMenu{
     public int Frame;
 }
 /// <summary>
@@ -16,47 +16,47 @@ public struct ProbeMenu {
 /// </summary>
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsBefore(typeof(UiScreenBegin))]
-internal struct ProbeMenuInput:ISystem {
+internal struct ProbeMenuInput:ISystem{
     private static readonly string Mode=Environment.GetEnvironmentVariable("UI_PROBE")??string.Empty;
     private const int OpenAt=3,SubmitAt=6,DownAt=9,CloseAt=15;
     public void Update(ref ProbeMenu Probe,ref UiInput Input,ref UiScreen Screen){
         Probe.Frame++;
-        if(Mode is "never" or "cost"){ return; }
-        if(Probe.Frame==OpenAt){ Screen.Open=true; }
+        if(Mode is "never" or "cost"){return;}
+        if(Probe.Frame==OpenAt){Screen.Open=true;}
         if(Mode=="pointer"){
-            Input=new(){ Held=Probe.Frame is 8 or 9 };
+            Input=new(){Held=Probe.Frame is 8 or 9};
             return;
         }
-        if(Mode=="closed"&&Probe.Frame==CloseAt){ Screen.Open=false; }
-        Input=new(){ UsePointer=false,Submit=Mode.Length>0&&Probe.Frame==SubmitAt };
-        if(Mode.Length>0&&Probe.Frame==DownAt){ Input.MoveY=1f; }
+        if(Mode=="closed"&&Probe.Frame==CloseAt){Screen.Open=false;}
+        Input=new(){UsePointer=false,Submit=Mode.Length>0&&Probe.Frame==SubmitAt};
+        if(Mode.Length>0&&Probe.Frame==DownAt){Input.MoveY=1f;}
     }
 }
 /// <summary>動かした結果を書き出す。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(UiScreenWriteback))]
-internal struct ProbeMenuReport:ISystem {
+internal struct ProbeMenuReport:ISystem{
     public void Update(in ProbeMenu Probe,in UiScreen Screen,UiScreens Screens){
-        if(Probe.Frame!=12){ return; }
+        if(Probe.Frame!=12){return;}
         // Console は、日本語の Windows では UTF-8 で書かない。検査役が読めるように、形式を決めて書く。
         using var Output=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false));
         Output.WriteLine($"PROBE at {Screen.Path}|{Screen.Selected}");
         Output.WriteLine($"PROBE problems {Screens.Diagnostics.Count}");
-        foreach(var Line in Screens.Diagnostics){ Output.WriteLine(Line); }
+        foreach(var Line in Screens.Diagnostics){Output.WriteLine(Line);}
     }
 }
 /// <summary>100 行の一覧を、本物の字体で測りながら作り直す時間。</summary>
 [SystemPhase(SystemPhase.Presentation)]
-internal struct ProbeMenuCost:ISystem {
+internal struct ProbeMenuCost:ISystem{
     private static readonly bool Active=Environment.GetEnvironmentVariable("UI_PROBE")=="cost";
     public void Update(in ProbeMenu Probe,ScreenUi Ui){
-        if(!Active||Probe.Frame!=5){ return; }
+        if(!Active||Probe.Frame!=5){return;}
         var Problems=new UiProblems();
         var Rows=string.Join(",",Enumerable.Range(0,100).Select(static Index=>$$"""{"kind":"item","name":"行{{Index}}","text":"道具その{{Index}}","help":"使うと元気が出る","value":{{Index}},"action":"使う"}"""));
         var Screen=UiScreenDocument.Read(Encoding.UTF8.GetBytes($$"""{"schema":"cge-ui/1","kind":"screen","name":"画面","children":[{"kind":"menu","name":"外","children":[{{Rows}}]}]}"""),"画面.cgeui",Problems);
         // 100 行が全部見えるように、行を低くする。
         var Look=UiLook.Read(Encoding.UTF8.GetBytes("""{"schema":"cge-ui-theme/2","rules":{"menu":{"width":600,"padding":4,"fill":"#F9F9F9"},"item":{"height":10,"size":8,"font":"Assets/Fonts/NotoSansJP.cgefont","color":"#1A1A1A","parts":["label","value"],"label":{"grow":1}},"item:selected":{"fill":"#CCE4F7"}}}"""),"見た目.cgeuitheme",static _=>null,Problems);
-        if(Screen is null||Look is null||Problems.HasErrors){ throw new InvalidOperationException(string.Join("\n",Problems.Items)); }
+        if(Screen is null||Look is null||Problems.HasErrors){throw new InvalidOperationException(string.Join("\n",Problems.Items));}
         var Menu=new UiMenu(Screen,Look);
         var Measure=new UiScreenMeasure(Ui);
         var Draws=new List<UiDraw>();

@@ -1,13 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Core;
+using AIGameEngine.Core;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
-public enum LogicalCheckpointStatus : byte { Success,InvalidData,NumericProfileMismatch }
+public enum LogicalCheckpointStatus:byte{Success,InvalidData,NumericProfileMismatch}
 
 /// <summary>論理座標を正確に再開するチェックポイントの共通ヘッダーと整合性検査。</summary>
-public static class LogicalCheckpointCodec {
+public static class LogicalCheckpointCodec{
     private static readonly byte[] Profile=Encoding.ASCII.GetBytes(LogicalNumeric.ProfileId);
     public const int IdSize=16;
 

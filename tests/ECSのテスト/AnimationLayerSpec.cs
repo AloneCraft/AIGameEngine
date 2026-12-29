@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>動きの合図と、姿勢の重ね合わせの計算。</summary>
-public sealed class AnimationLayerSpec {
+public sealed class AnimationLayerSpec{
     /// <summary>根→腰→胸→手。腰から脚も伸びる。</summary>
     private static Skeleton Body()=>Skeleton.FromModel(new("体",["root","hips","chest","hand","leg"],[-1,0,1,2,1],
             [..Enumerable.Repeat(new ModelLocalTransform(new(0,1,0),Quaternion.Identity,Vector3.One),5)],[..new byte[5]],Matrix4x4.Identity),
@@ -27,7 +27,7 @@ public sealed class AnimationLayerSpec {
         }
         {
             // 時刻が無い、名前が無い、負の時刻は受け付けない
-            foreach(var Text in new[]{"足音","@0.5","足音@","足音@-1","足音@abc"}){ Assert.Throws<InvalidDataException>(()=>AnimationNotifies.Parse(Text)); }
+            foreach(var Text in new[]{"足音","@0.5","足音@","足音@-1","足音@abc"}){Assert.Throws<InvalidDataException>(()=>AnimationNotifies.Parse(Text));}
         }
     }
 
@@ -50,7 +50,7 @@ public sealed class AnimationLayerSpec {
                 var Total=0f;
                 while(Total<10f){
                     var Delta=Math.Min(Step,10f-Total);
-                    foreach(var Name in Collected(Notifies,1,Time,Delta,true)){ Count[Name]++; }
+                    foreach(var Name in Collected(Notifies,1,Time,Delta,true)){Count[Name]++;}
                     Total+=Delta;
                     Time=(Time+Delta)%1f;
                 }
@@ -102,7 +102,7 @@ public sealed class AnimationLayerSpec {
         var Skeleton=Body();
         var Base=Skeleton.Rest.ToArray();
         var Layer=Skeleton.Rest.ToArray();
-        foreach(ref var Joint in Layer.AsSpan()){ Joint.Rotation=Turn(90); }
+        foreach(ref var Joint in Layer.AsSpan()){Joint.Rotation=Turn(90);}
         PoseLayers.Override(Base,Layer,PoseLayers.Mask(Skeleton,"chest"),1);
         Same(Quaternion.Identity,Base[1].Rotation);
         Same(Turn(90),Base[2].Rotation);

@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using Target=CSharpGameEngine.Rendering.ShadowRange;
-namespace CSharpGameEngine.Entities.Tests;
-public sealed class ShadowRangeSpec {
+using AIGameEngine.Rendering;
+using Target=AIGameEngine.Rendering.ShadowRange;
+namespace AIGameEngine.Entities.Tests;
+public sealed class ShadowRangeSpec{
     [Fact,Trait("Category","Unit")]public void Intersects(){
         var Unit=new Target(Matrix4x4.CreateOrthographicOffCenter(0f,1f,0f,1f,0f,10f));
         {
@@ -37,7 +37,7 @@ public sealed class ShadowRangeSpec {
                 var Expected=TouchesExactly(Projection,Low,High);
                 var Actual=new Target(Projection).Intersects(Low,High);
                 Assert.True(Actual||!Expected);
-                if(!Actual){ Rejected++; }
+                if(!Actual){Rejected++;}
             }
             Assert.True(Rejected>5000);
         }

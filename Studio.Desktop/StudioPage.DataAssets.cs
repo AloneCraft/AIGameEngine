@@ -10,7 +10,7 @@ namespace AIGameEngine.Studio;
 /// 素材のデータ（演出、動きの表、状態の木など）を、欄とボタンだけで作る画面。
 /// 欄の名前は値の場所（例: <c>tracks.0.keys.1.t</c>）。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private static readonly string[] DataKinds=["文字","数","真偽","組","一覧"];
 
     private void EditDataAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{

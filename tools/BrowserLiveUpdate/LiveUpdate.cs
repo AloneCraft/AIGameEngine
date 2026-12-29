@@ -10,7 +10,7 @@ namespace AIGameEngine.LiveUpdate;
 /// <summary>
 /// 束の中のゲームの dll に、違いを当てる。ゲームの dll の中に置くと、呼ぶだけでゲームの最初の処理が動いてしまうので、別の dll にする。
 /// </summary>
-public static partial class GamePatch {
+public static partial class GamePatch{
     /// <summary>ゲームのコードを 1 つも動かさないうちに呼ぶ。</summary>
     [JSExport]
     public static void Apply(string Name,byte[] Metadata,byte[] Code,byte[] Symbols){

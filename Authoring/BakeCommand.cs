@@ -7,7 +7,7 @@ namespace AIGameEngine.Authoring;
 /// シーンからデータを作る命令。普通のビルドが、成功したときに <c>plugins/*/*.plugin.items</c> の工程で書き残す。
 /// 道具の復元とビルドを確かめ直すだけで、作る仕事より長くかかるので、シーンだけが変わったときは、これを直接行う。
 /// </summary>
-internal sealed class BakeCommand {
+internal sealed class BakeCommand{
     private readonly string Tool;
     private readonly string Module;
     /// <summary>作ったものを置く、中間のフォルダー。</summary>

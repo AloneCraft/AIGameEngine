@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 
 /// <summary>
 /// 言語ごとの文の表。JSON で <c>{"ja":{"start":"始める"},"en":{"start":"Start"}}</c> と書く。

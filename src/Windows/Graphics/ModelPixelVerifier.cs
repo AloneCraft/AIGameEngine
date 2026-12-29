@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 
 public sealed record ModelVerificationResult(bool Success,PixelColor CenterColor,float ForegroundRatio,string Details);
 
@@ -9,7 +9,7 @@ public sealed record ModelVerificationResult(bool Success,PixelColor CenterColor
 /// <see cref="TrianglePixelVerifier"/> と異なり、自動で構図を決める任意メッシュでは輪郭形状が固定ではない。そのためフレーム全体を走査し、背景以外のピクセルが画面を覆い
 /// 尽くさない妥当な割合にあることを検査する。実際のジオメトリがラスタライズされたことを確認できる。
 /// </summary>
-public static class ModelPixelVerifier {
+public static class ModelPixelVerifier{
     public const byte DefaultTolerance=24;
     public const float DefaultMinForegroundRatio=0.05f;
     public const float DefaultMaxForegroundRatio=0.98f;
@@ -46,7 +46,7 @@ public static class ModelPixelVerifier {
         var Success=CenterDiffersFromBackground&&RatioInBand;
 
         var Details=Success
-            ? $"center={Center} differs from background={BackgroundColor}; foreground ratio={ForegroundRatio:P2} is within [{MinForegroundRatio:P0},{MaxForegroundRatio:P0}]."
+            ?$"center={Center} differs from background={BackgroundColor}; foreground ratio={ForegroundRatio:P2} is within [{MinForegroundRatio:P0},{MaxForegroundRatio:P0}]."
             :BuildFailureDetails(CenterDiffersFromBackground,RatioInBand,Center,BackgroundColor,ForegroundRatio,MinForegroundRatio,MaxForegroundRatio);
 
         return new ModelVerificationResult(Success,Center,ForegroundRatio,Details);
@@ -77,9 +77,9 @@ public static class ModelPixelVerifier {
         var B2=Readback.Pixels[Offset+2];
         var B3=Readback.Pixels[Offset+3];
 
-        return Readback.Format switch {
+        return Readback.Format switch{
             RenderPixelFormat.Bgra8Unorm=>new PixelColor(B2,B1,B0,B3),
-            _ =>new PixelColor(B0,B1,B2,B3),
+            _=>new PixelColor(B0,B1,B2,B3),
         };
     }
 }

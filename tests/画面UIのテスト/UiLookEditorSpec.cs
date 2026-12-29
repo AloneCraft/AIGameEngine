@@ -1,6 +1,6 @@
 using System.Text;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 
 public sealed class UiLookEditorSpec{
     private const string Base="""{"schema":"cge-ui-theme/2","values":{"赤":"#E60012"},"rules":{"item":{"height":40,"color":"$赤"}}}""";

@@ -1,18 +1,18 @@
 using System.Diagnostics;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace WaterBodyProbe;
 /// <summary>水を読む入口を、試験から使えるようにする。</summary>
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct ProbeFlows:IWorldSystem {
+internal struct ProbeFlows:IWorldSystem{
     internal static WaterFlows?Current;
     public void Update(WaterFlows Flows,ref State State)=>Current=Flows;
 }
 /// <summary>描く水面の形を測る。画面は使わない。場所は範囲の中心から見た値で、計算の写し（float）と同じ向き。</summary>
-internal static class LookGame {
+internal static class LookGame{
     private const float Cell=0.25f;
     private static readonly LogicalScalar Half=LogicalScalar.FromRatio(1,2);
     private static readonly LogicalScalar Tenth=LogicalScalar.FromRatio(1,10);
@@ -36,13 +36,13 @@ internal static class LookGame {
             var (X,Z)=((Index%Columns+0.5f-Columns*0.5f)*Cell,(Index/Columns+0.5f-Rows*0.5f)*Cell);
             Made.BedValues[Index]=Bed(X,Z);
             Made.DepthValues[Index]=Made.PreviousValues[Index]=MathF.Max(Level(X,Z)-Bed(X,Z),0);
-            if(Made.DepthValues[Index]>0){ (Made.SpeedRValues[Index],Made.SpeedFValues[Index])=(SpeedR,SpeedF); }
+            if(Made.DepthValues[Index]>0){(Made.SpeedRValues[Index],Made.SpeedFValues[Index])=(SpeedR,SpeedF);}
         }
         return Made;
     }
     private static void Next(WaterFlowPicture Picture,bool Changed=true){
         Picture.Tick++;
-        if(Changed){ Picture.ChangedTick=Picture.Tick; }
+        if(Changed){Picture.ChangedTick=Picture.Tick;}
     }
     /// <summary>描く三角形。つぶれている物は除く。</summary>
     private static List<(Vector3 A,Vector3 B,Vector3 C,bool Falling)>Triangles(WaterFlowSheet Sheet){
@@ -50,7 +50,7 @@ internal static class LookGame {
         var Indices=Sheet.Mesh().Indices;
         for(var Index=0;Index<Indices.Count;Index+=3){
             var (A,B,C)=(Sheet.Vertices[(int)Indices[Index]].Position,Sheet.Vertices[(int)Indices[Index+1]].Position,Sheet.Vertices[(int)Indices[Index+2]].Position);
-            if(Vector3.Cross(B-A,C-A).Length()<1e-7f){ continue; }
+            if(Vector3.Cross(B-A,C-A).Length()<1e-7f){continue;}
             Found.Add((A,B,C,Sheet.Extras[(int)Indices[Index]].Color.Z>0.5f));
         }
         return Found;
@@ -70,21 +70,21 @@ internal static class LookGame {
         var (Worst,Compared,Tallest)=(0f,0,0f);
         string Play(bool Draws){
             using Session Session=new();
-            var Water=Session.Water(new(),new(){ Width=8,Length=6,StartsWithWater=true,StartLevel=Half,Blocks=PhysicsLayerMask.FromLayer(3) });
-            Session.Source(new(-3,1,-1),new(){ Rate=1,Radius=Half });
-            Session.Board(new(){ Position=new(1,0,1) },Session.Box(1,Tenth*2,1) with{ Layer=new(3) });
-            Session.Body(new(){ Position=new(Tenth,2,Tenth*2) },Session.Box(Tenth*4,Tenth*3,Half),200);
+            var Water=Session.Water(new(),new(){Width=8,Length=6,StartsWithWater=true,StartLevel=Half,Blocks=PhysicsLayerMask.FromLayer(3)});
+            Session.Source(new(-3,1,-1),new(){Rate=1,Radius=Half});
+            Session.Board(new(){Position=new(1,0,1)},Session.Box(1,Tenth*2,1) with{Layer=new(3)});
+            Session.Body(new(){Position=new(Tenth,2,Tenth*2)},Session.Box(Tenth*4,Tenth*3,Half),200);
             WaterFlowSheet?Sheet=null;
             for(var Step=0;Step<240;Step++){
                 Session.Step(1);
-                if(!Draws||!ProbeFlows.Current!.TryRead(Water,out var Picture)){ continue; }
+                if(!Draws||!ProbeFlows.Current!.TryRead(Water,out var Picture)){continue;}
                 Sheet??=new(Picture);
                 Sheet.Update(Picture,1f,60,out _);
-                if(Step%12!=0){ continue; }
+                if(Step%12!=0){continue;}
                 foreach(var (A,B,C,Falling) in Triangles(Sheet)){
-                    if(Falling){ continue; }
+                    if(Falling){continue;}
                     foreach(var Point in Points(A,B,C)){
-                        if(!Together(Picture,Point)||!ProbeWaters.Current!.TrySample(new(LogicalScalar.FromSingle(Point.X),10,LogicalScalar.FromSingle(Point.Z)),out var Sample)){ continue; }
+                        if(!Together(Picture,Point)||!ProbeWaters.Current!.TrySample(new(LogicalScalar.FromSingle(Point.X),10,LogicalScalar.FromSingle(Point.Z)),out var Sample)){continue;}
                         Worst=MathF.Max(Worst,MathF.Abs(Session.Number(Sample.Level)-Point.Y));
                         Tallest=MathF.Max(Tallest,MathF.Abs(Point.Y-0.5f));
                         Compared++;
@@ -103,9 +103,9 @@ internal static class LookGame {
             var (Bed,Top)=(float.MinValue,float.MaxValue);
             for(var Back=Row-1;Back<=Row+1;Back++){
                 for(var Left=Column-1;Left<=Column+1;Left++){
-                    if((uint)Back>=(uint)Picture.Rows||(uint)Left>=(uint)Picture.Columns){ return false; }
+                    if((uint)Back>=(uint)Picture.Rows||(uint)Left>=(uint)Picture.Columns){return false;}
                     var Index=Back*Picture.Columns+Left;
-                    if(Picture.DepthValues[Index]<0.01f){ return false; }
+                    if(Picture.DepthValues[Index]<0.01f){return false;}
                     (Bed,Top)=(MathF.Max(Bed,Picture.BedValues[Index]),MathF.Min(Top,Picture.BedValues[Index]+Picture.DepthValues[Index]));
                 }
             }
@@ -118,9 +118,9 @@ internal static class LookGame {
         var Above=0f;
         var Bumpy=0f;
         var Shores=0;
-        foreach(var Angle in new[]{ 0f,0.35f,0.785398f,1.2f,2.5f,4f }){
+        foreach(var Angle in new[]{0f,0.35f,0.785398f,1.2f,2.5f,4f}){
             var (Along,Across)=(MathF.Cos(Angle),MathF.Sin(Angle));
-            foreach(var Slope in new[]{ 0.1f,0.4f,1f }){
+            foreach(var Slope in new[]{0.1f,0.4f,1f}){
                 // 水際は、中心から 0.07 m ずれた、まっすぐな線になる。
                 float Ground(float X,float Z)=>(X*Along+Z*Across-0.07f)*Slope;
                 var Sheet=new WaterFlowSheet(Picture(32,32,Ground,static(_,_)=>0));
@@ -134,7 +134,7 @@ internal static class LookGame {
                             Worst=MathF.Max(Worst,Outside);
                             Above=MathF.Max(Above,Point.Y);
                         // 水の側に残った、描かれていない長さ。
-                        }else{ Bumpy=MathF.Max(Bumpy,-Outside); }
+                        }else{Bumpy=MathF.Max(Bumpy,-Outside);}
                     }
                 }
                 Shores++;
@@ -152,17 +152,17 @@ internal static class LookGame {
         Made.Outlines=[WaterOutline.Around([new(8.4f,-1),new(8.7f,-1),new(8.4f,9),new(8.7f,9)])];
         var Sheet=new WaterFlowSheet(Made);
         Sheet.Update(Made,1f,60,out _);
-        var Reach=Triangles(Sheet).SelectMany(static Triangle=>new[]{ Triangle.A,Triangle.B,Triangle.C }).Max(static Point=>Point.X);
+        var Reach=Triangles(Sheet).SelectMany(static Triangle=>new[]{Triangle.A,Triangle.B,Triangle.C}).Max(static Point=>Point.X);
         Measures["wallGapMetres"]=MathF.Abs(Reach-0.4f*Cell);
-        Measures["wallLevelErrorMetres"]=Triangles(Sheet).SelectMany(static Triangle=>new[]{ Triangle.A,Triangle.B,Triangle.C }).Max(static Point=>MathF.Abs(Point.Y-0.8f));
+        Measures["wallLevelErrorMetres"]=Triangles(Sheet).SelectMany(static Triangle=>new[]{Triangle.A,Triangle.B,Triangle.C}).Max(static Point=>MathF.Abs(Point.Y-0.8f));
         // 床の箱: 高さは同じ 0.5 m で、全部のマスをうめている。水は左の半分だけに 0.2 m ある。
         var Floor=Picture(16,8,static(_,_)=>0.5f,static(X,_)=>X<0?0.7f:0f);
         Floor.Outlines=[WaterOutline.Around([new(0,0),new(16,0),new(0,8),new(16,8)])];
         Sheet=new(Floor);
         Sheet.Update(Floor,1f,60,out _);
-        var Points=Triangles(Sheet).SelectMany(static Triangle=>new[]{ Triangle.A,Triangle.B,Triangle.C }).ToArray();
+        var Points=Triangles(Sheet).SelectMany(static Triangle=>new[]{Triangle.A,Triangle.B,Triangle.C}).ToArray();
         // 斜めに立つ四角い柱。描く水面の面積は、柱の断面の分だけ小さくなり、重なりもすき間も無い。
-        var Turned=new[]{ new Vector2(8.3f,2.1f),new Vector2(12.2f,4.9f),new Vector2(9.4f,8.8f),new Vector2(5.5f,6.0f) };
+        var Turned=new[]{new Vector2(8.3f,2.1f),new Vector2(12.2f,4.9f),new Vector2(9.4f,8.8f),new Vector2(5.5f,6.0f)};
         var Pillar=Picture(16,12,(X,Z)=>Inside(new(X/Cell+8,Z/Cell+6))?2f:0f,static(_,_)=>0.5f);
         Pillar.Outlines=[WaterOutline.Around([..Turned])];
         var Around=new WaterFlowSheet(Pillar);
@@ -186,7 +186,7 @@ internal static class LookGame {
             for(var Index=0;Index<4;Index++){
                 var (From,To)=(Turned[Index],Turned[(Index+1)%4]);
                 var Away=Vector2.Normalize(new(To.Y-From.Y,From.X-To.X));
-                if(Vector2.Dot(Point-From,Away)>(MathF.Abs(Away.X)+MathF.Abs(Away.Y))/2){ return false; }
+                if(Vector2.Dot(Point-From,Away)>(MathF.Abs(Away.X)+MathF.Abs(Away.Y))/2){return false;}
             }
             return true;
         }
@@ -212,12 +212,12 @@ internal static class LookGame {
         // 表の向き。水面は上、帯は落ちる先を向く。
         Measures["fallBackwards"]=All.Count(static Triangle=>{
             var Normal=Vector3.Cross(Triangle.B-Triangle.A,Triangle.C-Triangle.A);
-            if(Triangle.Falling){ return Normal.X>=0; }
+            if(Triangle.Falling){return Normal.X>=0;}
             return Normal.Y>=0;
         });
         // 流れの速さと着く高さが、マスごとに違う滝。となり合う帯の端は、同じ場所にある。
         var Uneven=Picture(24,8,static(X,_)=>X<0?1.5f:0f,static(X,Z)=>X<0?1.8f+0.02f*MathF.Sin(Z*3):0.4f+0.03f*MathF.Cos(Z*2));
-        for(var Index=0;Index<Uneven.SpeedRValues.Length;Index++){ Uneven.SpeedRValues[Index]=1+0.5f*MathF.Sin(Index/24*1.3f); }
+        for(var Index=0;Index<Uneven.SpeedRValues.Length;Index++){Uneven.SpeedRValues[Index]=1+0.5f*MathF.Sin(Index/24*1.3f);}
         Sheet=new(Uneven);
         Sheet.Update(Uneven,1f,60,out _);
         var Ends=Triangles(Sheet).Where(static Triangle=>Triangle.Falling).SelectMany(Corners).Distinct().ToArray();
@@ -256,7 +256,7 @@ internal static class LookGame {
         // 左から 2 m/s で来た水が、止まった水にぶつかる。
         var Jump=Picture(48,8,static(_,_)=>0,static(X,_)=>X<0?0.2f:0.6f);
         for(var Index=0;Index<Jump.DepthValues.Length;Index++){
-            if(Index%48<24){ Jump.SpeedRValues[Index]=2; }
+            if(Index%48<24){Jump.SpeedRValues[Index]=2;}
         }
         Sheet=new(Jump);
         for(var Step=0;Step<120;Step++){
@@ -270,7 +270,7 @@ internal static class LookGame {
         var Drawn=0;
         for(var Step=0;Step<60*12;Step++){
             Next(Jump,Step==0);
-            if(Sheet.Update(Jump,1f,60,out _)){ Drawn=Step; }
+            if(Sheet.Update(Jump,1f,60,out _)){Drawn=Step;}
         }
         Measures["foamLastSeconds"]=Drawn/60f;
         Measures["foamLeft"]=Most(Sheet,-6,6);
@@ -278,7 +278,7 @@ internal static class LookGame {
             var Highest=0f;
             for(var Index=0;Index<Sheet.Vertices.Length;Index++){
                 var Extra=Sheet.Extras[Index].Color;
-                if(Extra.Z<0.5f&&Sheet.Vertices[Index].Position.X>=From&&Sheet.Vertices[Index].Position.X<=To){ Highest=MathF.Max(Highest,Extra.X); }
+                if(Extra.Z<0.5f&&Sheet.Vertices[Index].Position.X>=From&&Sheet.Vertices[Index].Position.X<=To){Highest=MathF.Max(Highest,Extra.X);}
             }
             return Highest;
         }
@@ -286,7 +286,7 @@ internal static class LookGame {
     /// <summary>となり合う滝は 1 つにまとまり、勢いが強いほど、しぶきが多い。</summary>
     private static void Spray(SortedDictionary<string,object>Measures){
         List<WaterFall>Falls=[];
-        for(var Along=0;Along<8;Along++){ Falls.Add(new(1,12,Along,1.5f,0.09f,new(0.3f,0.4f,(Along-3.5f)*Cell))); }
+        for(var Along=0;Along<8;Along++){Falls.Add(new(1,12,Along,1.5f,0.09f,new(0.3f,0.4f,(Along-3.5f)*Cell)));}
         // 離れた、小さな滝。
         Falls.Add(new(1,12,10,1.5f,0.01f,new(0.3f,0.4f,6.5f*Cell)));
         var Groups=WaterFlowSpray.Gather(Falls);
@@ -297,7 +297,7 @@ internal static class LookGame {
         var Weak=WaterFlowSpray.Look(Groups[1],Cell,true).Drops.Rate;
         Measures["sprayStrongerRate"]=Strong/Weak;
         Measures["sprayWidthMetres"]=WaterFlowSpray.Look(Groups[0],Cell,true).Drops.Area.Z*2;
-        for(var Index=0;Index<40;Index++){ Falls.Add(new(3,Index,20,1,0.02f,default)); }
+        for(var Index=0;Index<40;Index++){Falls.Add(new(3,Index,20,1,0.02f,default));}
         Measures["sprayMost"]=WaterFlowSpray.Gather(Falls).Count;
     }
     /// <summary>静かな水は 1 度だけ描く。前と今のティックの間は、まっすぐにつなぐ。水が広がったら、点を増やす。</summary>
@@ -308,11 +308,11 @@ internal static class LookGame {
         var Drawn=0;
         for(var Step=0;Step<60;Step++){
             Next(Made,false);
-            if(Sheet.Update(Made,0.5f,60,out _)){ Drawn++; }
+            if(Sheet.Update(Made,0.5f,60,out _)){Drawn++;}
         }
         Measures["quietDraws"]=Drawn;
         Next(Made);
-        for(var Index=0;Index<Made.DepthValues.Length;Index++){ Made.DepthValues[Index]=0.6f; }
+        for(var Index=0;Index<Made.DepthValues.Length;Index++){Made.DepthValues[Index]=0.6f;}
         Sheet.Update(Made,0.25f,60,out _);
         Measures["betweenTicksErrorMetres"]=Triangles(Sheet).Max(static Triangle=>MathF.Abs(Triangle.A.Y-0.525f));
         // 1 マスから、全部へ広がる。毎回作り直すのではなく、足りなくなった時だけ作り直す。
@@ -321,9 +321,9 @@ internal static class LookGame {
         Sheet=new(Spread);
         for(var Step=0;Step<64*64;Step+=16){
             Next(Spread);
-            for(var Index=Step;Index<Step+16;Index++){ Spread.DepthValues[Index]=Spread.PreviousValues[Index]=0.3f; }
+            for(var Index=Step;Index<Step+16;Index++){Spread.DepthValues[Index]=Spread.PreviousValues[Index]=0.3f;}
             Sheet.Update(Spread,1f,60,out var Resized);
-            if(Resized){ Resizes++; }
+            if(Resized){Resizes++;}
         }
         // 全部のマスがぬれた。水面の面積は 16 m 四方になる。
         var Area=Triangles(Sheet).Sum(static Triangle=>Vector3.Cross(Triangle.B-Triangle.A,Triangle.C-Triangle.A).Length()/2);
@@ -331,11 +331,11 @@ internal static class LookGame {
         // 半分が乾く。使わなくなった点が、画面に残らない。
         Next(Spread);
         for(var Index=0;Index<64*64;Index++){
-            if(Index%64>=32){ Spread.DepthValues[Index]=Spread.PreviousValues[Index]=0; }
+            if(Index%64>=32){Spread.DepthValues[Index]=Spread.PreviousValues[Index]=0;}
         }
         Sheet.Update(Spread,1f,60,out _);
         foreach(var (A,B,C,_) in Triangles(Sheet)){
-            if(MathF.Max(A.X,MathF.Max(B.X,C.X))>Cell*1.01f){ Wrong++; }
+            if(MathF.Max(A.X,MathF.Max(B.X,C.X))>Cell*1.01f){Wrong++;}
         }
         Measures["resizes"]=Resizes;
         Measures["leftBehind"]=Wrong;

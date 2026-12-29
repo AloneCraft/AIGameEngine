@@ -10,9 +10,9 @@ namespace AIGameEngine.UnrealImport;
 /// 値が乱数や曲線のときは、線をたどって「寿命の割合 T と、乱数 R の関数」として求める。直せなかった部品は、記録に残す。
 /// </remarks>
 internal sealed class Niagara(Source Source,Convert Convert){
-    private const string Windows="CSharpGameEngine.Runtime.Windows.";
+    private const string Windows="AIGameEngine.Runtime.Windows.";
     /// <summary>粒子の素材から、場面へ。</summary>
-    internal SortedDictionary<string,string> Scenes { get; }=new(StringComparer.Ordinal);
+    internal SortedDictionary<string,string> Scenes{get;}=new(StringComparer.Ordinal);
     /// <summary>寿命の割合 T（0～1）と、乱数 R（0～1）から決まる値。</summary>
     internal delegate double[] Value(double T,double R);
     internal static bool Is(string File_){
@@ -20,12 +20,12 @@ internal sealed class Niagara(Source Source,Convert Convert){
         Span<byte> Head=stackalloc byte[240];
         var Text=Head[..Stream.ReadAtLeast(Head,240,false)];
         var Line=Encoding.UTF8.GetString(Text);
-        if(Text.Length>=2&&Text[0]==0xFF&&Text[1]==0xFE){ Line=Encoding.Unicode.GetString(Text[2..]); }
+        if(Text.Length>=2&&Text[0]==0xFF&&Text[1]==0xFE){Line=Encoding.Unicode.GetString(Text[2..]);}
         return Line.Contains("Class=/Script/Niagara.NiagaraSystem ",StringComparison.Ordinal)||Line.Contains("Class=/Script/CascadeRuntime.ParticleSystem ",StringComparison.Ordinal);
     }
     internal void Write(string Package){
         var System_=UnrealText.Parse(UnrealText.ReadFile(Source.File(Package,".t3d"))).Children.Find(static Item=>Item.Class.EndsWith(".NiagaraSystem",StringComparison.Ordinal)||Item.Class.EndsWith(".ParticleSystem",StringComparison.Ordinal));
-        if(System_ is null){ return; }
+        if(System_ is null){return;}
         if(System_.Class.EndsWith(".ParticleSystem",StringComparison.Ordinal)){
             this.Finish(Package,[.. new Cascade(Source,this).Nodes(Package,System_)]);
             return;
@@ -34,55 +34,55 @@ internal sealed class Niagara(Source Source,Convert Convert){
         var Children=new JsonArray();
         foreach(var (Name,Text) in System_.Properties.Where(static Pair=>Pair.Key.StartsWith("EmitterHandles(",StringComparison.Ordinal))){
             var Handle=UnrealText.Struct(Text);
-            if(!UnrealText.Bool(Handle.GetValueOrDefault("bIsEnabled"),true)){ continue; }
+            if(!UnrealText.Bool(Handle.GetValueOrDefault("bIsEnabled"),true)){continue;}
             var Title=UnrealText.Unquote(Handle.GetValueOrDefault("Name",""));
             var Key="Emitter";
             var Holder=UnrealText.Struct(Handle.GetValueOrDefault("VersionedInstance"));
             var Light=Handle.GetValueOrDefault("EmitterMode")=="Stateless";
-            if(Light){ (Key,Holder)=("StatelessEmitter",Handle); }
-            if(UnrealText.Reference(Holder.GetValueOrDefault(Key)) is not { } Path||System_.Children.Find(Item=>Item.Name==Path) is not { } Object){ continue; }
+            if(Light){(Key,Holder)=("StatelessEmitter",Handle);}
+            if(UnrealText.Reference(Holder.GetValueOrDefault(Key)) is not {} Path||System_.Children.Find(Item=>Item.Name==Path) is not {} Object){continue;}
             var Reader=new Reader(Source,System_,Object,Title,Users);
             var Plan=new Plan();
-            if(Light){ Stateless.Read(Reader,Plan); } else { Reader.Read(Plan); }
-            foreach(var Node in this.Nodes(Package,Title,Object,Reader,Plan)){ Children.Add(Node); }
+            if(Light){Stateless.Read(Reader,Plan);}else{Reader.Read(Plan);}
+            foreach(var Node in this.Nodes(Package,Title,Object,Reader,Plan)){Children.Add(Node);}
         }
         this.Finish(Package,Children);
     }
     private void Finish(string Package,JsonArray Children){
         var Scene=Source.Root+".粒子."+Source.NameOf(Package);
-        var Root=new JsonObject{ ["id"]=UnrealImport.Source.Id(Package+":粒子"),["name"]=Scene[(Scene.LastIndexOf('.')+1)..],
-            ["components"]=new JsonArray(new JsonObject{ ["type"]=Convert.TransformType,["members"]=new JsonObject() }),["children"]=Children };
+        var Root=new JsonObject{["id"]=UnrealImport.Source.Id(Package+":粒子"),["name"]=Scene[(Scene.LastIndexOf('.')+1)..],
+            ["components"]=new JsonArray(new JsonObject{["type"]=Convert.TransformType,["members"]=new JsonObject()}),["children"]=Children};
         Differences.WriteScene(Source,"粒子",Scene,Root,null);
         this.Scenes[Package]=Scene;
     }
     /// <summary>素材から場面を作る表。</summary>
     internal void WriteTable(){
-        var Text=new StringBuilder("// tools/UnrealImport が作った。手で直さない。\nnamespace ").Append(Source.Root).Append(".変換;\nusing ").Append(Source.Root).Append(".UE;\ninternal static class 粒子の表{\n    internal static readonly Dictionary<string,Func<世界,CSharpGameEngine.Entities.Entity,CSharpGameEngine.Entities.SceneInstance>> 全部=new(){\n");
-        foreach(var (Package,Scene) in this.Scenes){ Text.Append("        [\"").Append(Package).Append("\"]=static (世,親)=>世.粒子を作る<global::").Append(Scene).Append(">(親),\n"); }
+        var Text=new StringBuilder("// tools/UnrealImport が作った。手で直さない。\nnamespace ").Append(Source.Root).Append(".変換;\nusing ").Append(Source.Root).Append(".UE;\ninternal static class 粒子の表{\n    internal static readonly Dictionary<string,Func<世界,AIGameEngine.Entities.Entity,AIGameEngine.Entities.SceneInstance>> 全部=new(){\n");
+        foreach(var (Package,Scene) in this.Scenes){Text.Append("        [\"").Append(Package).Append("\"]=static (世,親)=>世.粒子を作る<global::").Append(Scene).Append(">(親),\n");}
         var To=Path.Combine(Source.Game,"画面","変換","粒子の表.g.cs");
         Directory.CreateDirectory(Path.GetDirectoryName(To)!);
         var Written=Text.Append("    };\n}\n").ToString();
-        if(!File.Exists(To)||File.ReadAllText(To)!=Written){ File.WriteAllText(To,Written); }
-        if(!EffectScenes.IsWanted){ return; }
+        if(!File.Exists(To)||File.ReadAllText(To)!=Written){File.WriteAllText(To,Written);}
+        if(!EffectScenes.IsWanted){return;}
         foreach(var (FileName,Code) in EffectScenes.Sources()){
             var File_=Path.Combine(Path.GetDirectoryName(To)!,FileName);
             // 作者が書き換えた効果は、上書きしない。
-            if(!File.Exists(File_)){ File.WriteAllText(File_,Code); }
+            if(!File.Exists(File_)){File.WriteAllText(File_,Code);}
         }
     }
     /// <summary>値の入れ物（<c>SortedParameterOffsets</c> と <c>ParameterData</c>）を読む。</summary>
     internal static Dictionary<string,double[]> Store(string? Text){
         var Result=new Dictionary<string,double[]>(StringComparer.Ordinal);
         var Values=UnrealText.Struct(Text);
-        if(!Values.TryGetValue("SortedParameterOffsets",out var Rows)||Rows.Length<3){ return Result; }
+        if(!Values.TryGetValue("SortedParameterOffsets",out var Rows)||Rows.Length<3){return Result;}
         byte[] Data=[.. UnrealText.Split(Values.GetValueOrDefault("ParameterData","()").Trim('(',')')).Where(static Item=>Item.Length>0).Select(static Item=>byte.Parse(Item,CultureInfo.InvariantCulture))];
         foreach(var Row in UnrealText.Split(Rows[1..^1])){
             var Item=UnrealText.Struct(Row);
             var Kind=UnrealText.Struct(Item.GetValueOrDefault("TypeDefHandle")).GetValueOrDefault("RegisteredTypeIndex","");
             var At=(int)UnrealText.Number(Item.GetValueOrDefault("Offset"),0);
             // 番号は UE 5.9 での並び。102 小数、104 整数、105 真偽、106～111 は小数の組。
-            var Count=Kind switch{ "102"=>1,"106"=>2,"107" or "110"=>3,"109" or "111"=>4,"104" or "105" or "114"=>-1,_=>0 };
-            if(Count==0||At+Math.Abs(Count)*4>Data.Length){ continue; }
+            var Count=Kind switch{"102"=>1,"106"=>2,"107" or "110"=>3,"109" or "111"=>4,"104" or "105" or "114"=>-1,_=>0};
+            if(Count==0||At+Math.Abs(Count)*4>Data.Length){continue;}
             var Name=UnrealText.Unquote(Item.GetValueOrDefault("Name",""));
             if(Count<0){
                 Result[Name]=[BinaryPrimitives.ReadInt32LittleEndian(Data.AsSpan(At))];
@@ -94,7 +94,7 @@ internal sealed class Niagara(Source Source,Convert Convert){
     }
     /// <summary>放出元 1 つを、描き方ごとの物に直す。</summary>
     private IEnumerable<JsonObject> Nodes(string Package,string Title,UnrealObject Object,Reader Reader,Plan Plan){
-        if(Plan.Gas is { } Size){
+        if(Plan.Gas is {} Size){
             yield return this.Gas(Package,Title,Size,Plan);
             yield break;
         }
@@ -102,16 +102,16 @@ internal sealed class Niagara(Source Source,Convert Convert){
         foreach(var Renderer in Reader.Renderers()){
             var Kind=Renderer.Class[(Renderer.Class.LastIndexOf('.')+1)..];
             // 見える番号が付いた描き方は、粒子が同じ番号を選んだときだけ出る。粒子の番号は、選ばなければ 0。
-            if(!UnrealText.Bool(Renderer.Get("bIsEnabled"),true)||UnrealText.Number(Renderer.Get("RendererVisibility"),0)!=0){ continue; }
+            if(!UnrealText.Bool(Renderer.Get("bIsEnabled"),true)||UnrealText.Number(Renderer.Get("RendererVisibility"),0)!=0){continue;}
             string? Shape=null;
             if(Kind=="NiagaraMeshRendererProperties"){
                 Shape=Mesh(Renderer);
-                if(Shape is null){ continue; }
-            } else if(Kind!="NiagaraSpriteRendererProperties"){
+                if(Shape is null){continue;}
+            }else if(Kind!="NiagaraSpriteRendererProperties"){
                 Source.Miss("粒子の描き方："+Kind);
                 continue;
             }
-            if(this.Node(Package,Title,Count,Plan,UnrealText.Reference(Renderer.Get("Material")),Shape) is not{ }Node){ continue; }
+            if(this.Node(Package,Title,Count,Plan,UnrealText.Reference(Renderer.Get("Material")),Shape) is not{}Node){continue;}
             yield return Node;
             Count++;
         }
@@ -120,7 +120,7 @@ internal sealed class Niagara(Source Source,Convert Convert){
     internal JsonObject? Node(string Package,string Title,int Count,Plan Plan,string? Material,string? Shape){
         var Pieces=new Pieces();
         var (Turn,Half)=Plan.Aim();
-        var Area=new JsonObject{ ["X"]=Round(Half[0]),["Y"]=Round(Half[1]),["Z"]=Round(Half[2]) };
+        var Area=new JsonObject{["X"]=Round(Half[0]),["Y"]=Round(Half[1]),["Z"]=Round(Half[2])};
         var Speed=Plan.Speed;
         if(Shape is null){
             var Unlit=this.Unlit(Material);
@@ -133,52 +133,52 @@ internal sealed class Niagara(Source Source,Convert Convert){
             };
             if(EffectScenes.IsWanted){
                 var Effect=EffectScenes.Name;
-                if(!Unlit){ Effect=EffectScenes.SmokeName; }
+                if(!Unlit){Effect=EffectScenes.SmokeName;}
                 Pieces.Add(EffectScenes.Namespace+Effect,EffectScenes.Members(Plan,Half,Count));
-            } else {
-                if(!Unlit){ Members["Look"]="Smoke"; }
+            }else{
+                if(!Unlit){Members["Look"]="Smoke";}
                 Pieces.Add(Windows+"GpuParticles",Members);
             }
-        } else if(Convert.Model(Shape) is { } Model){
+        }else if(Convert.Model(Shape) is {} Model){
             var Limit=1024/Math.Max(Plan.Life,0.01);
             Pieces.Add(Windows+"ParticleEmitter",new(){
                 ["AssetPath"]=Model,["Rate"]=Round(Math.Min(Plan.Rate,Limit)),["Lifetime"]=Round(Plan.Life),["Speed"]=Round(Speed),["SpeedJitter"]=Round(Plan.SpeedJitter),["Spread"]=Round(Math.Min(Plan.Spread+Plan.Scatter*4,8)),
-                ["Area"]=new JsonObject{ ["R"]=Round(Half[0]),["U"]=Round(Half[1]),["F"]=Round(Half[2]) },["Gravity"]=Round(Plan.Gravity),["StartScale"]=Round(Math.Max(Plan.MeshScale(0),0.0001)),["EndScale"]=Round(Plan.MeshScale(1)),["Seed"]=1+Count,
+                ["Area"]=new JsonObject{["R"]=Round(Half[0]),["U"]=Round(Half[1]),["F"]=Round(Half[2])},["Gravity"]=Round(Plan.Gravity),["StartScale"]=Round(Math.Max(Plan.MeshScale(0),0.0001)),["EndScale"]=Round(Plan.MeshScale(1)),["Seed"]=1+Count,
             });
-        } else { return null; }
+        }else{return null;}
         Pieces.Add(Source.Root+".UE.UE粒の口",new(){
             ["名前"]=Title,["数"]=Plan.Burst,["遅れ"]=Round(Plan.Delay),["周期"]=Round(Plan.Period),["一度"]=Plan.Once,
         });
         var Place=Plan.Offset;
         Pieces.Items.Insert(0,(Convert.TransformType,UnrealImport.Place.Transform([Place[0]*0.01,Place[2]*0.01,-Place[1]*0.01],Turn,[1,1,1])));
         var Name=Title;
-        if(Count>0){ Name+="_"+Count; }
-        return new(){ ["id"]=UnrealImport.Source.Id(Package+":粒子:"+Title+":"+Count),["name"]=Name,["components"]=Pieces.ToJson(),["children"]=new JsonArray() };
+        if(Count>0){Name+="_"+Count;}
+        return new(){["id"]=UnrealImport.Source.Id(Package+":粒子:"+Title+":"+Count),["name"]=Name,["components"]=Pieces.ToJson(),["children"]=new JsonArray()};
     }
     private JsonObject Gas(string Package,string Title,double[] Size,Plan Plan){
         var Box=new Pieces();
-        Box.Add(Windows+"GasVolume",new(){ ["Size"]=new JsonObject{ ["X"]=Round(Size[0]*0.01),["Y"]=Round(Size[2]*0.01),["Z"]=Round(Size[1]*0.01) },["Resolution"]=96,["FireBrightness"]=Plan.Fire });
+        Box.Add(Windows+"GasVolume",new(){["Size"]=new JsonObject{["X"]=Round(Size[0]*0.01),["Y"]=Round(Size[2]*0.01),["Z"]=Round(Size[1]*0.01)},["Resolution"]=96,["FireBrightness"]=Plan.Fire});
         Box.Items.Insert(0,(Convert.TransformType,new()));
         var Mouth=new Pieces();
         var Low=Size[2]*0.01*-0.38;
-        Mouth.Add(Windows+"GasEmitter",new(){ ["Radius"]=Round(Math.Min(Size[0],Size[2])*0.01*0.09),["Heat"]=Plan.Heat });
+        Mouth.Add(Windows+"GasEmitter",new(){["Radius"]=Round(Math.Min(Size[0],Size[2])*0.01*0.09),["Heat"]=Plan.Heat});
         Mouth.Items.Insert(0,(Convert.TransformType,UnrealImport.Place.Transform([0,Low,0],[0,0,0,1],[1,1,1])));
-        return new(){ ["id"]=UnrealImport.Source.Id(Package+":粒子:"+Title),["name"]=Title,["components"]=Box.ToJson(),
-            ["children"]=new JsonArray(new JsonObject{ ["id"]=UnrealImport.Source.Id(Package+":粒子:"+Title+":口"),["name"]="出る所",["components"]=Mouth.ToJson(),["children"]=new JsonArray() }) };
+        return new(){["id"]=UnrealImport.Source.Id(Package+":粒子:"+Title),["name"]=Title,["components"]=Box.ToJson(),
+            ["children"]=new JsonArray(new JsonObject{["id"]=UnrealImport.Source.Id(Package+":粒子:"+Title+":口"),["name"]="出る所",["components"]=Mouth.ToJson(),["children"]=new JsonArray()})};
     }
     internal static JsonNode Round(double Value){
-        if(!double.IsFinite(Value)){ return 0; }
+        if(!double.IsFinite(Value)){return 0;}
         return UnrealImport.Place.Round(Value);
     }
-    private static JsonObject Triple(double[] Color)=>new(){ ["X"]=Round(Math.Max(Color[0],0)),["Y"]=Round(Math.Max(Color[1],0)),["Z"]=Round(Math.Max(Color[2],0)) };
+    private static JsonObject Triple(double[] Color)=>new(){["X"]=Round(Math.Max(Color[0],0)),["Y"]=Round(Math.Max(Color[1],0)),["Z"]=Round(Math.Max(Color[2],0))};
     private bool Unlit(string? Material){
-        if(Material is null||Source.File(UnrealImport.Source.Package(Material),".material.json") is not { } Path||!File.Exists(Path)){ return true; }
+        if(Material is null||Source.File(UnrealImport.Source.Package(Material),".material.json") is not {} Path||!File.Exists(Path)){return true;}
         using var Document=JsonDocument.Parse(File.ReadAllText(Path));
         return !Document.RootElement.TryGetProperty("shading",out var Shading)||Shading.GetString()!.Contains("UNLIT",StringComparison.Ordinal);
     }
     private static string? Mesh(UnrealObject Renderer){
         foreach(var (Name,Text) in Renderer.Properties){
-            if(Name.StartsWith("Meshes(",StringComparison.Ordinal)&&UnrealText.Reference(UnrealText.Struct(Text).GetValueOrDefault("Mesh")) is { } Path){ return Path; }
+            if(Name.StartsWith("Meshes(",StringComparison.Ordinal)&&UnrealText.Reference(UnrealText.Struct(Text).GetValueOrDefault("Mesh")) is {} Path){return Path;}
         }
         return null;
     }
@@ -197,11 +197,11 @@ internal sealed class Niagara(Source Source,Convert Convert){
         internal double Speed;
         internal Value Tint=static (T,R)=>[1,1,1,1],SpriteSize=static (T,R)=>[10,10],Scale=static (T,R)=>[1,1,1];
         /// <summary>利用者の値（<c>User.名前</c>）から、それを使っている項目へ。</summary>
-        internal SortedDictionary<string,string> Uses { get; }=new(StringComparer.Ordinal);
+        internal SortedDictionary<string,string> Uses{get;}=new(StringComparer.Ordinal);
         internal double[] Color(double T)=>this.Tint(this.Times(T),0.5);
         // 薄く始まる粒子は、いちばん濃い時刻の色で始める。薄さは FadeIn が受け持つ。
         private double Times(double T){
-            if(T>0){ return T; }
+            if(T>0){return T;}
             return Math.Min(this.FadeIn,0.99);
         }
         internal double FadeIn{
@@ -209,7 +209,7 @@ internal sealed class Niagara(Source Source,Convert Convert){
                 var (Best,At)=(this.Tint(0,0.5)[3],0.0);
                 for(var Step=1;Step<=20;Step++){
                     var Now=this.Tint(Step/20.0,0.5)[3];
-                    if(Now>Best*1.02+1e-6){ (Best,At)=(Now,Step/20.0); }
+                    if(Now>Best*1.02+1e-6){(Best,At)=(Now,Step/20.0);}
                 }
                 return At;
             }
@@ -226,7 +226,7 @@ internal sealed class Niagara(Source Source,Convert Convert){
             }
             var Most=Enumerable.Range(0,21).Max(Step=>One(Step/20.0));
             var End=One(T);
-            if(T==0&&End<Most*0.4){ return Most; }
+            if(T==0&&End<Most*0.4){return Most;}
             return End;
         }
         internal int Alive(int Limit)=>(int)Math.Clamp(Math.Ceiling(this.Rate*Math.Min(this.Life,60)*1.1+this.Burst*2)+8,16,Limit);
@@ -234,11 +234,11 @@ internal sealed class Niagara(Source Source,Convert Convert){
         internal (double[] Turn,double[] Half) Aim(){
             double[] To=[this.Velocity[0],this.Velocity[2],-this.Velocity[1]],Box=[this.Half[0]*0.01,this.Half[2]*0.01,this.Half[1]*0.01];
             var Length=Math.Sqrt(To.Sum(static Item=>Item*Item));
-            if(Length<1e-6){ return ([0,0,0,1],Box); }
+            if(Length<1e-6){return ([0,0,0,1],Box);}
             To=[.. To.Select(Item=>Item/Length)];
             double[] Turn=[To[2],0,-To[0],1+To[1]];
             var Size=Math.Sqrt(Turn.Sum(static Item=>Item*Item));
-            if(Size<1e-6){ return ([1,0,0,0],Box); }
+            if(Size<1e-6){return ([1,0,0,0],Box);}
             Turn=[.. Turn.Select(Item=>Item/Size)];
             double[] Result=[0,0,0];
             for(var Axis=0;Axis<3;Axis++){
@@ -257,10 +257,10 @@ internal sealed class Niagara(Source Source,Convert Convert){
         /// <summary>まっすぐな速さを足す。ばらつきが平均より大きければ、四方へ散る。</summary>
         internal void Push(double[] Low,double[] High){
             var Wide=Math.Sqrt(Low.Zip(High,static (A,B)=>(B-A)*(B-A)/4).Sum());
-            for(var Axis=0;Axis<3;Axis++){ this.Velocity[Axis]+=(Low[Axis]+High[Axis])/2; }
+            for(var Axis=0;Axis<3;Axis++){this.Velocity[Axis]+=(Low[Axis]+High[Axis])/2;}
             var Mean=Math.Sqrt(this.Velocity.Sum(static Item=>Item*Item));
             this.Speed=Math.Max(Mean,Wide*0.6)*0.01;
-            if(Mean<Wide*0.2){ (this.Scatter,this.SpeedJitter)=(1,0.6); } else {
+            if(Mean<Wide*0.2){(this.Scatter,this.SpeedJitter)=(1,0.6);}else{
                 this.Spread=Math.Max(this.Spread,Math.Min(Wide/Mean,4));
                 this.SpeedJitter=Math.Max(this.SpeedJitter,Math.Min(Wide/Mean*0.3,0.9));
             }
@@ -269,10 +269,10 @@ internal sealed class Niagara(Source Source,Convert Convert){
         internal void Cone(double[] Axis,double Angle,double Low,double High){
             var Mean=(Low+High)/2;
             var Length=Math.Max(Math.Sqrt(Axis.Sum(static Item=>Item*Item)),1e-6);
-            for(var Index=0;Index<3;Index++){ this.Velocity[Index]+=Axis[Index]/Length*Mean; }
+            for(var Index=0;Index<3;Index++){this.Velocity[Index]+=Axis[Index]/Length*Mean;}
             this.Speed=Math.Abs(Mean)*0.01;
             this.SpeedJitter=Math.Clamp(Math.Abs(High-Low)/2/Math.Max(Math.Abs(Mean),1e-6),0,1);
-            if(Angle>=300){ this.Scatter=1; } else { this.Spread=Math.Tan(Math.Min(Angle/2,80)*Math.PI/180); }
+            if(Angle>=300){this.Scatter=1;}else{this.Spread=Math.Tan(Math.Min(Angle/2,80)*Math.PI/180);}
         }
         /// <summary>中心から外へ出す。</summary>
         internal void Burst_(double Low,double High){

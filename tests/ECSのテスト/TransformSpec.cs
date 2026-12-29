@@ -1,9 +1,9 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class TransformSpec {
+public sealed class TransformSpec{
     [Fact]
     public void NewTransform_IsAFrameLocalLogicalIdentity(){
         Transform Transform=new();

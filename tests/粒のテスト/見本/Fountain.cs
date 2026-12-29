@@ -1,11 +1,11 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>噴き上がって落ちる火花。続けて生まれ、床ではね返る。</summary>
 [Effect(Capacity=4096)]
-public struct Fountain() {
+public struct Fountain(){
     public float Rate=600f;
     public int First=100;
     public float Gravity=9.8f;
@@ -15,7 +15,7 @@ public struct Fountain() {
     public uint Seed;
     public float Importance;
 
-    public struct Spark {
+    public struct Spark{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;

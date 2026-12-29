@@ -1,7 +1,7 @@
-using CSharpGameEngine.Input;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Input;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>重なる振動をまとめる計算。</summary>
-public sealed class RumbleMixerSpec {
+public sealed class RumbleMixerSpec{
     [Fact,Trait("Category","Unit")]public void Play(){
         {
             //何も無ければ止まっている
@@ -39,7 +39,7 @@ public sealed class RumbleMixerSpec {
         {
             //同時の数には上限がある
             var Mixer=new RumbleMixer();
-            for(var Index=0;Index<100;Index++){ Mixer.Play(0.5f,0.5f,1); }
+            for(var Index=0;Index<100;Index++){Mixer.Play(0.5f,0.5f,1);}
             Assert.Equal(RumbleMixer.Maximum,Mixer.Count);
         }
     }

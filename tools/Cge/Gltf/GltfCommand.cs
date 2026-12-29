@@ -1,8 +1,8 @@
-using CSharpGameEngine.Bridge.Hosting;
-namespace CSharpGameEngine.Import.Gltf.Cli;
+using AIGameEngine.Bridge.Hosting;
+namespace AIGameEngine.Import.Gltf.Cli;
 
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
-internal static class GltfCommand {
+internal static class GltfCommand{
     internal static async Task<int> RunAsync(string[] Arguments){
         if(BridgeServeCommand.TryParse(Arguments,out var PipeName,out var OwnerProcessId)){
             await BridgeServerHost.RunAsync(PipeName,GltfBridgeWorker.Run,TimeSpan.FromMinutes(15),OwnerProcessId:OwnerProcessId);
@@ -19,7 +19,7 @@ internal static class GltfCommand {
         if(Output.Length>0){
             if(ExitCode==0){
                 Console.WriteLine(Output);
-            } else {
+            }else{
                 Console.Error.WriteLine(Output);
             }
         }

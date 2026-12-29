@@ -23,7 +23,7 @@
 
 | 項目 | 今の状態 |
 | --- | --- |
-| 物理の型 | [`PhysicsLayer`](../../src/Runtime/Physics/PhysicsComponents.cs) は 0～63 の番号 1 つ。`PhysicsLayerMask` は 64 ビットのフラグ |
+| 物理の型 | [`PhysicsLayer`](../../src/Physics/PhysicsComponents.cs) は 0～63 の番号 1 つ。`PhysicsLayerMask` は 64 ビットのフラグ |
 | 持つ場所 | `Collider`、`StaticMeshCollider`、`TileMapCollider`、`TerrainCollider`、`Ragdoll` が、別々に番号を持つ。`CollidesWith` を選べるのは `Collider` だけ |
 | 剛体どうし | 両方の `CollidesWith` に相手が入っているときだけぶつかる。**決定の「両方の合意」と同じ** |
 | キャラクターとカメラ | 自分の `CollidesWith` だけで決める。**相手の設定を見ない片側だけの判定**で、自分のレイヤーも持たない |
@@ -92,7 +92,7 @@
 | `src/SceneModel`（場面の読み書き） | 名前とビットの変換、間違った名前の検出 |
 | `src/Runtime`（ゲームの実行） | 部品、親をたどった値の計算、衝突、重力、風、浮力の判定 |
 | `src/Engine`（描画の共通部分） | 光と物の一覧へ、フラグを渡す |
-| `src/Windows`、`src/Runtime/Browser`、`src/Runtime/Android`（各環境の描画） | GPU での判定と、影を落とす物の選別 |
+| `src/Windows`、`src/Runtime.Browser`、`src/Runtime.Android`（各環境の描画） | GPU での判定と、影を落とす物の選別 |
 | Studio | 名前の編集、チェック欄、「何に効くか」の表示 |
 
 ゲームの状態の正本は ECS の部品である。物理や GPU が持つ値は、そこから作り直せる控えとする。

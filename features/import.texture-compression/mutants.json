@@ -42,7 +42,7 @@
   {
     "id": "option-lost",
     "breaks": "詰め方の指定を保存しない",
-    "file": "src/Contracts/ImageImportSettings.cs",
+    "file": "src/Contracts.Shared/ImageImportSettings.cs",
     "find": "Values.Add(Prefix+\"compression\",ImageOutputSettings.Token(Output.Compression));",
     "replace": "",
     "caughtBy": [

@@ -9,7 +9,7 @@ namespace AIGameEngine.Studio;
 /// 移動アニメーションとパーティクルの専用インスペクター。シーンに書かれていない項目も既定値付きで並べ、
 /// 変更した項目だけを他のインスペクターと同じ編集経路（<see cref="SceneEditing.EditMembers"/>）で書き込む。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private sealed record ClipOption(string Value,string Label);
 
     /// <summary>専用の表を持つ部品なら表を作り、表に含めたメンバーの名前を返す。残りは共通の欄で表示する。</summary>
@@ -42,7 +42,7 @@ public sealed partial class StudioPage {
     private void LocomotionForm(StackPanel Body,string Type,JsonObject Members,string? MeshPath,DetailLine Head){
         var Slots=ComponentForms.LocomotionSlots;
         ClipChoice[] Clips=[];
-        if(this.Game is { } Game){
+        if(this.Game is {} Game){
             try{
                 Clips=this.Workspace.AnimationClipChoices(Game,MeshPath,Slots.Select(Slot=>(string?)Members[Slot.Member]??""));
             }catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException){
@@ -180,9 +180,9 @@ public sealed partial class StudioPage {
         }
         var Whole=Field.Kind is ParticleFieldKind.Integer or ParticleFieldKind.Seed;
         if(Whole&&decimal.Truncate(Value)!=Value){throw new InvalidDataException(Field.Label+" には整数を入力してください。");}
-        if(Field.Minimum is { } Minimum&&Value<Minimum||Field.Maximum is { } Maximum&&Value>Maximum){
+        if(Field.Minimum is {} Minimum&&Value<Minimum||Field.Maximum is {} Maximum&&Value>Maximum){
             var Range=$"{Field.Minimum} 以上";
-            if(Field.Maximum is { } Upper){Range=$"{Field.Minimum}〜{Upper}";}
+            if(Field.Maximum is {} Upper){Range=$"{Field.Minimum}〜{Upper}";}
             throw new InvalidDataException($"{Field.Label}は {Range} にしてください。");
         }
         if(Whole){return JsonValue.Create((long)Value);}

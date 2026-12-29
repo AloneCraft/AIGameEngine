@@ -113,7 +113,7 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output,str
         var Saved=File.ReadAllText(LookFile);
         var Changed=Before.Split('\n').Zip(Saved.Split('\n')).Count(static Pair=>Pair.First!=Pair.Second);
         Check(Saved.Contains("#7FD4FF",StringComparison.Ordinal)&&Changed==1&&Before.Split('\n').Length==Saved.Split('\n').Length,"保存で変わるのは直した行だけ（"+Changed+" 行）");
-        Call(Pane,"Step",[typeof(Action<CSharpGameEngine.Ui.UiTextDocument>)],(Action<CSharpGameEngine.Ui.UiTextDocument>)(static Document=>Document.Undo()));
+        Call(Pane,"Step",[typeof(Action<AIGameEngine.Ui.UiTextDocument>)],(Action<AIGameEngine.Ui.UiTextDocument>)(static Document=>Document.Undo()));
         Call(Pane,"Save",[]);
         Check(File.ReadAllText(LookFile)==Before,"元に戻して保存すると元の字になる");
         await this.Idle();
@@ -162,7 +162,7 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output,str
         await this.Idle();
         var Seen=new HashSet<object>(ReferenceEqualityComparer.Instance);
         for(var Index=0;Index<30;Index++){
-            if(Picture.Source is { } Source){Seen.Add(Source);}
+            if(Picture.Source is {} Source){Seen.Add(Source);}
             await Task.Delay(100);
         }
         Check(Seen.Count>3,"再生で絵が切り替わる（"+Seen.Count+" 枚を見た）");
@@ -251,7 +251,7 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output,str
     }
     private bool Has(string Name)=>Descendants(this.Page).OfType<Border>().Any(Item=>AutomationProperties.GetName(Item)==Name);
     private string Text(DependencyObject Pane){
-        var Editing=(CSharpGameEngine.Ui.UiLookEditor)Pane.GetType().GetProperty("Editing",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(Pane)!;
+        var Editing=(AIGameEngine.Ui.UiLookEditor)Pane.GetType().GetProperty("Editing",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(Pane)!;
         return System.Text.Encoding.UTF8.GetString(Editing.Document.Current);
     }
     private static object? Call(object Target,string Name,Type[] Types,params object[] Arguments)

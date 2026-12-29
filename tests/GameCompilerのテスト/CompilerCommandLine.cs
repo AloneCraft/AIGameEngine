@@ -5,7 +5,7 @@ using Target=AIGameEngine.Compiler.CompilerCommandLine;
 
 namespace AIGameEngine.Compiler.Tests;
 
-public sealed class CompilerCommandLine:IDisposable {
+public sealed class CompilerCommandLine:IDisposable{
     private readonly string Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-line-"+Guid.NewGuid().ToString("N"))).FullName;
     public void Dispose()=>Directory.Delete(this.Root,true);
 

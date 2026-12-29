@@ -51,9 +51,9 @@ internal static class GlbReader{
 
         for(var Index=0;Index<Places.Length;Index++){
             var Node=Root["nodes"]![Index]!;
-            if(Node["mesh"]is not { } Mesh){continue;}
+            if(Node["mesh"]is not {} Mesh){continue;}
             (Vector Origin,Matrix Turn)[] Joints=[Places[Index]];
-            if(Node["skin"]is { } Skin){
+            if(Node["skin"]is {} Skin){
                 var Bones=Root["skins"]![(int)Skin]!;
                 var Inverse=Numbers((int)Bones["inverseBindMatrices"]!);
                 Joints=[..Bones["joints"]!.AsArray().Select((Bone,Number)=>{
@@ -99,7 +99,7 @@ internal static class GlbReader{
     }
 
     private static Material MaterialOf(JsonNode Root,int?Index,string FullPath){
-        if(Index is not { } Number){return new(Vector.One,1,1);}
+        if(Index is not {} Number){return new(Vector.One,1,1);}
         var Source=Root["materials"]![Number]!;
         var Pbr=Source["pbrMetallicRoughness"]as JsonObject??[];
         if(Source["normalTexture"]is not null||Source["emissiveTexture"]is not null||Pbr["baseColorTexture"]is not null||Pbr["metallicRoughnessTexture"]is not null||Source["emissiveFactor"]is not null||Source["extensions"]is not null){

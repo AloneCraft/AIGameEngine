@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Character;
 namespace CgeTopDown;
 /// <summary>
 /// ABP_UnarmedのイベントグラフのBlueprintUpdateAnimation相当(TopDownもThirdPersonと同じABP_Unarmedを使う)。親キャラクターの動きから、
@@ -8,7 +8,7 @@ namespace CgeTopDown;
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsBefore(typeof(LocomotionAnimation))]
-internal struct TopDownAnimation:ISystem {
+internal struct TopDownAnimation:ISystem{
     public void Update(ref Locomotion Animator,in Parent<CharacterMotionState> Body,in Parent<MoveIntent> Intent,in Parent<CharacterMotion> Settings,in Parent<Transform> Placement){
         LocomotionObserver.Observe(ref Animator,Body.Value,Intent.Value,Settings.Value,Placement.Value);
     }

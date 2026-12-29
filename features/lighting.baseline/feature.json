@@ -30,8 +30,8 @@
   "sources": [
     "src/Engine/Rendering",
     "src/Windows/Graphics",
-    "src/Runtime/Lighting",
-    "src/Runtime/Windows",
+    "src/Runtime.Core/Lighting",
+    "src/Runtime.Core/Windows",
     "src/Contracts/ShaderArtifacts",
     "assets/Shaders"
   ],

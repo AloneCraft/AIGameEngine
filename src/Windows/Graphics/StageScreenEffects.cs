@@ -1,8 +1,8 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_TYPE;
@@ -16,14 +16,14 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 画面の効果（<see cref="ScreenEffectSettings"/>）。ScreenEffects.hlsl を、効果ごとに何回か実行する。
 /// 霧の光の筋（<see cref="FogTarget"/>）と、動いた物の画面上の動き（<see cref="MotionTarget"/>）は、Stage の束縛を使うので <see cref="StageRenderer"/> が先に描く。
 /// 色は 2 枚の画像を行き来させ、最後にシーン色へ戻す。どの画像も、使わない間はシェーダーから読める状態にしておく。
 /// 完成した絵の上に重ねる画面 UI のための加工（<see cref="BlurDisplay"/>、<see cref="EncodeDisplay"/>）も、同じシェーダーで行う。こちらは表示用の値のまま扱う。
 /// </summary>
-internal sealed unsafe partial class StageScreenEffects:IDisposable {
+internal sealed unsafe partial class StageScreenEffects:IDisposable{
     internal const string ArtifactFileName="ScreenEffects.cgeshaderartifact";
     internal const DXGI_FORMAT TargetFormat=DXGI_FORMAT_R16G16B16A16_FLOAT;
     private const int BloomLevels=BloomLayers.Count;
@@ -45,9 +45,9 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
     private const uint ConstantsStride=512;
     private const D3D12_RESOURCE_STATES ReadState=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE|D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
     /// <summary>ScreenEffects.hlsl の <c>Pass.x</c>。</summary>
-    private enum Kind:uint { Fog,FocusGather,FocusComposite,Velocity,VelocityTile,MotionBlur,BloomDown,BloomUp,Finish,DisplayBlur,DisplayEncode,GlowDown,GlowBlur,FlareBright,FlareSpread,FlareAdd,DisplayGrade,DisplayAntialias,WaveLoad,WaveKernel,Wave,WaveMultiply,WaveStore }
+    private enum Kind:uint{Fog,FocusGather,FocusComposite,Velocity,VelocityTile,MotionBlur,BloomDown,BloomUp,Finish,DisplayBlur,DisplayEncode,GlowDown,GlowBlur,FlareBright,FlareSpread,FlareAdd,DisplayGrade,DisplayAntialias,WaveLoad,WaveKernel,Wave,WaveMultiply,WaveStore}
     [StructLayout(LayoutKind.Sequential)]
-    private struct Constants {
+    private struct Constants{
         internal Matrix4x4 InverseViewProjection;
         internal Matrix4x4 PreviousClip;
         internal Vector4 ViewDepthRow;
@@ -64,7 +64,7 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
         internal GradeRows Grade;
     }
     [InlineArray(ColorGrading.Rows)]
-    private struct GradeRows {
+    private struct GradeRows{
         private Vector4 First;
     }
     private readonly GraphicsDevice Device;
@@ -112,8 +112,8 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
     internal D3D12_CPU_DESCRIPTOR_HANDLE MotionTarget=>new(this.TargetHeap->GetCPUDescriptorHandleForHeapStart(),1,this.TargetSize);
     /// <summary>画像を窓の大きさに合わせる。作り直すときだけ、GPU が使い終わるのを待つ。</summary>
     internal void EnsureSize(int Width,int Height,Action WaitForGpuIdle){
-        if(this.Work!=null&&this.Width==Width&&this.Height==Height){ return; }
-        if(this.Work!=null){ WaitForGpuIdle(); }
+        if(this.Work!=null&&this.Width==Width&&this.Height==Height){return;}
+        if(this.Work!=null){WaitForGpuIdle();}
         this.ReleaseTargets();
         this.EnsurePipeline();
         this.Width=Width;
@@ -148,9 +148,9 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
     /// <param name="KernelImage">にじみの形。どの画像も、画素シェーダーから読める状態で受け取り、同じ状態で返す。</param>
     internal void Record(ID3D12GraphicsCommandList*List,uint FrameIndex,uint FrameNumber,ID3D12Resource*SceneColor,ID3D12Resource*SceneDistance,in ScreenEffectSettings Settings,
         bool FogDrawn,bool MotionDrawn,in Matrix4x4 ViewProjection,in Matrix4x4 PreviousClip,Vector3 CameraPosition,float BloomIntensity,ID3D12Resource*FlareShape,ID3D12Resource*Dirt,ID3D12Resource*KernelImage,float FrameSeconds,bool Continues=false){
-        if(!Continues){ this.Slot=FrameIndex*MaximumPasses; }
-        if(!Matrix4x4.Invert(ViewProjection,out var Inverse)){ Inverse=Matrix4x4.Identity; }
-        var Shared=new Constants {
+        if(!Continues){this.Slot=FrameIndex*MaximumPasses;}
+        if(!Matrix4x4.Invert(ViewProjection,out var Inverse)){Inverse=Matrix4x4.Identity;}
+        var Shared=new Constants{
             InverseViewProjection=Inverse,PreviousClip=PreviousClip,Frame=FrameNumber,CameraPosition=new(CameraPosition,0f),
             ViewDepthRow=new(ViewProjection.M14,ViewProjection.M24,ViewProjection.M34,ViewProjection.M44),
         };
@@ -171,7 +171,7 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
             Other=Current;
             Current=Written;
         }
-        if(FogDrawn){ Replace(Kind.Fog,this.Fog,null,Shared); }
+        if(FogDrawn){Replace(Kind.Fog,this.Fog,null,Shared);}
         if(Settings.HasDepthOfField&&Perspective){
             // 焦点距離は画角とセンサーの幅から決まる。ぼけの直径[m] = 焦点距離² / (絞り × (焦点 − 焦点距離)) × |深さ − 焦点| / 深さ。
             var FocalLength=Settings.SensorWidthMeters*0.5f*new Vector3(ViewProjection.M11,ViewProjection.M21,ViewProjection.M31).Length();
@@ -196,13 +196,13 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
         var Bloom=this.Up[0];
         // 形の画像で広げるにじみは、割合を絵の側に掛け終えている。
         var (SceneShare,GlowStrength)=(Vector3.One,BloomIntensity);
-        if(Glowing&&Settings.Kernel is{ }Kernel&&KernelImage!=null){
+        if(Glowing&&Settings.Kernel is{}Kernel&&KernelImage!=null){
             (SceneShare,GlowStrength)=(this.RunWaves(List,Current,KernelImage,Kernel,BloomIntensity,Bloom,Shared),1f);
-        }else if(Glowing&&Settings.BloomGlow is{ } Glow){
+        }else if(Glowing&&Settings.BloomGlow is{} Glow){
             var Source=Current;
             for(var Level=0;Level<BloomLevels;Level++){
                 var Values=Shared;
-                if(Level==0&&Glow.Threshold>-1f){ Values.A=new(1f,Glow.Threshold,0f,0f); }
+                if(Level==0&&Glow.Threshold>-1f){Values.A=new(1f,Glow.Threshold,0f,0f);}
                 Run(Kind.GlowDown,Source,null,null,this.Down[Level],Values);
                 Source=this.Down[Level];
             }
@@ -210,7 +210,7 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
             Bloom=null;
             for(var Level=BloomLevels-1;Level>=0;Level--){
                 var Layer=Glow.Layers[Level];
-                if(Layer.W<=0f){ continue; }
+                if(Layer.W<=0f){continue;}
                 var Radius=Math.Clamp(Math.Max(this.Width>>(Level+1),1)*Layer.W*Glow.SizeScale*0.005f,1e-3f,MaximumGlowRadius);
                 var Values=Shared;
                 Values.A=new(1f,0f,Radius,0f);
@@ -218,12 +218,12 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
                 Run(Kind.GlowBlur,this.Down[Level],null,null,this.Side[Level],Values);
                 Values.A=new(0f,1f,Radius,0f);
                 Values.B=new(new Vector3(Layer.X,Layer.Y,Layer.Z)/BloomLevels,0f);
-                if(Bloom!=null){ Values.B.W=1f; }
+                if(Bloom!=null){Values.B.W=1f;}
                 Run(Kind.GlowBlur,this.Side[Level],Bloom,null,this.Up[Level],Values);
                 Bloom=this.Up[Level];
             }
             Glowing=Bloom!=null;
-            if(Glowing){ (SceneShare,GlowStrength)=Glow.Shares(BloomIntensity); }
+            if(Glowing){(SceneShare,GlowStrength)=Glow.Shares(BloomIntensity);}
         }else if(Glowing){
             var Source=Current;
             for(var Level=0;Level<BloomLevels;Level++){
@@ -239,39 +239,39 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
                 Source=this.Up[Level];
             }
         }
-        if(Glowing&&Settings.Flares is{ }Flares){
+        if(Glowing&&Settings.Flares is{}Flares){
             // 明るい点を輪の形に広げ、画面の中心をはさんで並べる。にじみを作り終えたので、縮めた絵の置き場を使い回す。
             var Values=Shared;
             Values.A=new(Flares.Threshold,0f,0f,0f);
             Run(Kind.FlareBright,Current,null,null,this.Down[0],Values);
             var Level=0;
             float Size;
-            do {
+            do{
                 Level++;
                 Run(Kind.GlowDown,this.Down[Level-1],null,null,this.Down[Level],Shared);
                 // Unreal は、画面の幅の「％の 2 倍」に広げる。
                 Size=Flares.SizePercent*0.02f*Math.Max(this.Width>>(Level+1),1);
-            } while(Size>MaximumFlareSize&&Level<BloomLevels-1);
+            }while(Size>MaximumFlareSize&&Level<BloomLevels-1);
             Values.A=new(Math.Max(Size,1f),0f,0f,0f);
-            if(FlareShape!=null){ Values.A.Y=1f; }
+            if(FlareShape!=null){Values.A.Y=1f;}
             Borrow(List,FlareShape,true);
             this.RunPass(List,this.Slot++,Kind.FlareSpread,this.Down[Level],TargetFormat,SceneDistance,FlareShape,null,this.Side[Level-1],Values,PictureFormat(FlareShape,true));
             Borrow(List,FlareShape,false);
             Values.B=new(Flares.Tint*Flares.Intensity*(BloomIntensity/GlowStrength),0f);
             // 足す先の大きさは半分の画面。にじみの細かい段と同じ。
             var Target=this.Side[0];
-            if(Level==1){ Target=this.Down[0]; }
+            if(Level==1){Target=this.Down[0];}
             Run(Kind.FlareAdd,this.Side[Level-1],Bloom,null,Target,Values);
             Bloom=Target;
         }
         if(Settings.HasFinish){
             var Values=Shared;
             Values.A=new(0f,Settings.Vignette,Settings.ChromaticAberration,Settings.Grain);
-            if(Glowing){ Values.A.X=GlowStrength; }
+            if(Glowing){Values.A.X=GlowStrength;}
             Values.B=new(Settings.Saturation,Settings.Contrast,0f,0f);
             Values.C=new(Settings.Tint*SceneShare,0f);
-            if(Settings.Grading is{ }Grading){ Grading.Write(Values.Grade); }
-            if(Glowing&&Dirt!=null&&Settings.Dirt is{ }Smear){ Values.D=new(Smear.Strength,1f); }
+            if(Settings.Grading is{}Grading){Grading.Write(Values.Grade);}
+            if(Glowing&&Dirt!=null&&Settings.Dirt is{}Smear){Values.D=new(Smear.Strength,1f);}
             Borrow(List,Dirt,true);
             this.RunPass(List,this.Slot++,Kind.Finish,Current,TargetFormat,SceneDistance,Bloom,Dirt,Other,Values,SecondFormat:PictureFormat(Dirt,true));
             Borrow(List,Dirt,false);
@@ -304,7 +304,7 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
         this.WriteRead(SceneDistance,DXGI_FORMAT_R32_FLOAT,View+1);
         this.WriteRead(First,FirstFormat,View+2);
         this.WriteRead(Second,SecondFormat,View+3);
-        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){ Format=TargetDesc.Format,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D };
+        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){Format=TargetDesc.Format,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D};
         this.Device.Device->CreateUnorderedAccessView(Target,null,&Uav,new D3D12_CPU_DESCRIPTOR_HANDLE(this.Heap->GetCPUDescriptorHandleForHeapStart(),(int)(View+4),this.DescriptorSize));
         Barrier(List,Target,ReadState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         List->SetComputeRootConstantBufferView(0,this.ConstantsBuffer->GetGPUVirtualAddress()+Pass*ConstantsStride);
@@ -315,40 +315,40 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
     }
     /// <summary>素材の画像の読み方。8 ビットの画像は形を決めずに作ってあるので、色なら sRGB から線形に直して読む。</summary>
     internal static DXGI_FORMAT PictureFormat(ID3D12Resource*Picture,bool Color){
-        if(Picture==null){ return TargetFormat; }
+        if(Picture==null){return TargetFormat;}
         var Format=Picture->GetDesc().Format;
-        if(Format!=DXGI_FORMAT_R8G8B8A8_TYPELESS){ return Format; }
-        if(Color){ return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB; }
+        if(Format!=DXGI_FORMAT_R8G8B8A8_TYPELESS){return Format;}
+        if(Color){return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;}
         return DXGI_FORMAT_R8G8B8A8_UNORM;
     }
     /// <summary>画素シェーダー用に置いてある素材の画像を、この型の計算から読める状態にするか、元へ戻す。</summary>
     internal static void Borrow(ID3D12GraphicsCommandList*List,ID3D12Resource*Picture,bool Read){
-        if(Picture==null){ return; }
-        if(Read){ Barrier(List,Picture,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,ReadState); } else { Barrier(List,Picture,ReadState,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE); }
+        if(Picture==null){return;}
+        if(Read){Barrier(List,Picture,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,ReadState);}else{Barrier(List,Picture,ReadState,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);}
     }
     /// <summary>
     /// 完成した絵（<paramref name="Output"/>。描画先の状態で受け取り、同じ状態で返す）の色を、表で置き換える。1 フレームに 1 度だけ呼ぶ。
     /// </summary>
     internal void GradeDisplay(ID3D12GraphicsCommandList*List,uint FrameIndex,ID3D12Resource*Output,ID3D12Resource*First,float FirstWeight,ID3D12Resource*Second,float SecondWeight){
-        if(this.DisplayGraded==null){ this.DisplayGraded=this.CreateTexture(this.DisplayWidth,this.DisplayHeight,false,StageRenderer.BackBufferFormat); }
+        if(this.DisplayGraded==null){this.DisplayGraded=this.CreateTexture(this.DisplayWidth,this.DisplayHeight,false,StageRenderer.BackBufferFormat);}
         this.CopyDisplay(List,Output);
         List->SetComputeRootSignature(this.RootSignature);
         List->SetPipelineState(this.PipelineState);
         var Heap=this.Heap;
         List->SetDescriptorHeaps(1,&Heap);
         Borrow(List,First,true);
-        if(Second!=First){ Borrow(List,Second,true); }
+        if(Second!=First){Borrow(List,Second,true);}
         this.RunPass(List,FrameIndex*MaximumPasses+GradePass,Kind.DisplayGrade,this.DisplayCopy,StageRenderer.BackBufferFormat,null,First,Second,this.DisplayGraded,
-            new Constants { A=new(FirstWeight,SecondWeight,0f,0f) },PictureFormat(First,false),PictureFormat(Second,false));
+            new Constants{A=new(FirstWeight,SecondWeight,0f,0f)},PictureFormat(First,false),PictureFormat(Second,false));
         Borrow(List,First,false);
-        if(Second!=First){ Borrow(List,Second,false); }
+        if(Second!=First){Borrow(List,Second,false);}
         this.ReplaceDisplay(List,Output,this.DisplayGraded);
     }
     /// <summary>
     /// 完成した絵（<paramref name="Output"/>。描画先の状態で受け取り、同じ状態で返す）の輪郭をならす。1 フレームに 1 度だけ呼ぶ。
     /// </summary>
     internal void AntialiasDisplay(ID3D12GraphicsCommandList*List,uint FrameIndex,ID3D12Resource*Output){
-        if(this.DisplayGraded==null){ this.DisplayGraded=this.CreateTexture(this.DisplayWidth,this.DisplayHeight,false,StageRenderer.BackBufferFormat); }
+        if(this.DisplayGraded==null){this.DisplayGraded=this.CreateTexture(this.DisplayWidth,this.DisplayHeight,false,StageRenderer.BackBufferFormat);}
         this.CopyDisplay(List,Output);
         List->SetComputeRootSignature(this.RootSignature);
         List->SetPipelineState(this.PipelineState);
@@ -377,8 +377,8 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
     internal D3D12_CPU_DESCRIPTOR_HANDLE DisplayTarget=>new(this.TargetHeap->GetCPUDescriptorHandleForHeapStart(),2,this.TargetSize);
     /// <summary>画面 UI のための画像を、出力の大きさで用意する。フレームを記録していないときに呼ぶ。</summary>
     internal void EnsureDisplay(int Width,int Height,Action WaitForGpuIdle){
-        if(this.DisplayCopy!=null&&this.DisplayWidth==Width&&this.DisplayHeight==Height){ return; }
-        if(this.DisplayCopy!=null){ WaitForGpuIdle(); }
+        if(this.DisplayCopy!=null&&this.DisplayWidth==Width&&this.DisplayHeight==Height){return;}
+        if(this.DisplayCopy!=null){WaitForGpuIdle();}
         this.ReleaseDisplay();
         this.EnsurePipeline();
         (this.DisplayWidth,this.DisplayHeight)=(Width,Height);
@@ -386,15 +386,15 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
     }
     /// <summary>画面 UI だけが使う画像。色の表や輪郭のならしだけの場面では作らない。</summary>
     private void EnsureDisplayWork(){
-        if(this.DisplaySurface!=null){ return; }
-        for(var Index=0;Index<this.DisplayWork.Length;Index++){ this.DisplayWork[Index]=this.CreateTexture(this.DisplayWidth,this.DisplayHeight,false); }
+        if(this.DisplaySurface!=null){return;}
+        for(var Index=0;Index<this.DisplayWork.Length;Index++){this.DisplayWork[Index]=this.CreateTexture(this.DisplayWidth,this.DisplayHeight,false);}
         this.DisplaySurface=this.CreateTexture(this.DisplayWidth,this.DisplayHeight,true);
         this.Device.Device->CreateRenderTargetView(this.DisplaySurface,null,this.DisplayTarget);
     }
     /// <summary>画面 UI を描き始める前に、1 フレームに 1 度呼ぶ。</summary>
     internal void BeginDisplay(uint FrameIndex)=>this.DisplaySlot=FrameIndex*MaximumPasses+ScenePasses;
     private bool OpenDisplayPasses(ID3D12GraphicsCommandList*List,uint Needed){
-        if(this.DisplaySlot%MaximumPasses+Needed>MaximumPasses||this.DisplaySlot%MaximumPasses<ScenePasses){ return false; }
+        if(this.DisplaySlot%MaximumPasses+Needed>MaximumPasses||this.DisplaySlot%MaximumPasses<ScenePasses){return false;}
         List->SetComputeRootSignature(this.RootSignature);
         List->SetPipelineState(this.PipelineState);
         var Heap=this.Heap;
@@ -406,13 +406,13 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
     /// 返す画像は、次にこの型の加工を呼ぶまで使える。1 フレームの回数を使い切ったら null。
     /// </summary>
     internal ID3D12Resource*BlurDisplay(ID3D12GraphicsCommandList*List,ID3D12Resource*Output,float Pixels){
-        if(!this.OpenDisplayPasses(List,2)){ return null; }
+        if(!this.OpenDisplayPasses(List,2)){return null;}
         this.EnsureDisplayWork();
         this.CopyDisplay(List,Output);
         // 届く幅は、標準偏差の 1.5 倍まで。
-        var Values=new Constants { A=new(1f/this.DisplayWidth,0f,Math.Max(Pixels,0.5f),Pixels*1.5f) };
+        var Values=new Constants{A=new(1f/this.DisplayWidth,0f,Math.Max(Pixels,0.5f),Pixels*1.5f)};
         this.RunPass(List,this.DisplaySlot++,Kind.DisplayBlur,this.DisplayCopy,StageRenderer.BackBufferFormat,null,null,null,this.DisplayWork[0],Values);
-        if(Pixels<=0f){ return this.DisplayWork[0]; }
+        if(Pixels<=0f){return this.DisplayWork[0];}
         (Values.A.X,Values.A.Y)=(0f,1f/this.DisplayHeight);
         this.RunPass(List,this.DisplaySlot++,Kind.DisplayBlur,this.DisplayWork[0],TargetFormat,null,null,null,this.DisplayWork[1],Values);
         return this.DisplayWork[1];
@@ -424,7 +424,7 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
     /// <summary><see cref="DisplayTarget"/> に描いた線形の色を、表示用の値（sRGB）に直した画像を返す。1 フレームの回数を使い切ったら null。</summary>
     internal ID3D12Resource*EncodeDisplay(ID3D12GraphicsCommandList*List){
         Barrier(List,this.DisplaySurface,D3D12_RESOURCE_STATE_RENDER_TARGET,ReadState);
-        if(!this.OpenDisplayPasses(List,1)){ return null; }
+        if(!this.OpenDisplayPasses(List,1)){return null;}
         this.RunPass(List,this.DisplaySlot++,Kind.DisplayEncode,this.DisplaySurface,TargetFormat,null,null,null,this.DisplayWork[0],new Constants());
         return this.DisplayWork[0];
     }
@@ -442,7 +442,7 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
     }
     /// <summary><paramref name="Resource"/> が null なら、読むと 0 になる見え方を書く。</summary>
     private void WriteRead(ID3D12Resource*Resource,DXGI_FORMAT Format,uint Slot){
-        D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){ Format=Format,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
+        D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){Format=Format,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
         Srv.Texture2D.MipLevels=uint.MaxValue;
         this.Device.Device->CreateShaderResourceView(Resource,&Srv,new D3D12_CPU_DESCRIPTOR_HANDLE(this.Heap->GetCPUDescriptorHandleForHeapStart(),(int)Slot,this.DescriptorSize));
     }
@@ -450,26 +450,20 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
         var Desc=D3D12_RESOURCE_DESC.Tex2D(Format,(ulong)Width,(uint)Height,1,1);
         Desc.Flags|=Target?D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET:D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
         D3D12_HEAP_PROPERTIES Properties=new(D3D12_HEAP_TYPE_DEFAULT);
-        D3D12_CLEAR_VALUE Clear=new(){ Format=Format };
+        D3D12_CLEAR_VALUE Clear=new(){Format=Format};
         ID3D12Resource*Resource;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommittedResource(&Properties,D3D12_HEAP_FLAG_NONE,&Desc,ReadState,Target?&Clear:null,__uuidof<ID3D12Resource>(),(void**)&Resource),
             "ID3D12Device::CreateCommittedResource","creating a screen effect texture");
         return Resource;
     }
     private void EnsurePipeline(){
-        if(this.PipelineState!=null){ return; }
+        if(this.PipelineState!=null){return;}
         if(!ShaderArtifactRuntime.TryLoad(this.ArtifactPath,ShaderArtifactTargetKind.Compute,out var Package,out var Error)||Package is null){
             throw new InvalidDataException($"Screen effects require '{this.ArtifactPath}': {Error}");
         }
         var Bytecode=Package.GetBytecode("CSMain");
         this.RootSignature=this.CreateRootSignature();
-        fixed(byte*Code=Bytecode){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){ pRootSignature=this.RootSignature,CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length } };
-            ID3D12PipelineState*Pipeline;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
-                "ID3D12Device::CreateComputePipelineState","creating the screen effect pipeline");
-            this.PipelineState=Pipeline;
-        }
+        this.PipelineState=D3D12ComputePipelineHelper.Create(this.Device.Device,this.RootSignature,Bytecode,"screen effect pipeline");
         D3D12_HEAP_PROPERTIES Upload=new(D3D12_HEAP_TYPE_UPLOAD);
         var BufferDesc=D3D12_RESOURCE_DESC.Buffer((ulong)this.FrameCount*MaximumPasses*ConstantsStride);
         ID3D12Resource*Resource;
@@ -484,41 +478,30 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
         this.TargetHeap=this.CreateHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV,3,D3D12_DESCRIPTOR_HEAP_FLAG_NONE,out this.TargetSize);
     }
     private ID3D12DescriptorHeap*CreateHeap(D3D12_DESCRIPTOR_HEAP_TYPE Type,uint Count,D3D12_DESCRIPTOR_HEAP_FLAGS Flags,out uint Size){
-        D3D12_DESCRIPTOR_HEAP_DESC Desc=new(){ Type=Type,NumDescriptors=Count,Flags=Flags };
+        D3D12_DESCRIPTOR_HEAP_DESC Desc=new(){Type=Type,NumDescriptors=Count,Flags=Flags};
         ID3D12DescriptorHeap*Created;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateDescriptorHeap(&Desc,__uuidof<ID3D12DescriptorHeap>(),(void**)&Created),"ID3D12Device::CreateDescriptorHeap","creating a screen effect descriptor heap");
         Size=this.Device.Device->GetDescriptorHandleIncrementSize(Type);
         return Created;
     }
     private ID3D12RootSignature*CreateRootSignature(){
-        D3D12_DESCRIPTOR_RANGE Reads=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=4 };
-        D3D12_DESCRIPTOR_RANGE Writes=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1 };
+        D3D12_DESCRIPTOR_RANGE Reads=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=4};
+        D3D12_DESCRIPTOR_RANGE Writes=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1};
         var Parameters=stackalloc D3D12_ROOT_PARAMETER[3];
-        Parameters[0]=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[1]=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[1].DescriptorTable=new(){ NumDescriptorRanges=1,pDescriptorRanges=&Reads };
-        Parameters[2]=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[2].DescriptorTable=new(){ NumDescriptorRanges=1,pDescriptorRanges=&Writes };
+        Parameters[0]=new(){ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[1]=new(){ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[1].DescriptorTable=new(){NumDescriptorRanges=1,pDescriptorRanges=&Reads};
+        Parameters[2]=new(){ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[2].DescriptorTable=new(){NumDescriptorRanges=1,pDescriptorRanges=&Writes};
         D3D12_STATIC_SAMPLER_DESC Sampler=new(){
             Filter=D3D12_FILTER.D3D12_FILTER_MIN_MAG_MIP_LINEAR,AddressU=D3D12_TEXTURE_ADDRESS_MODE.D3D12_TEXTURE_ADDRESS_MODE_CLAMP,AddressV=D3D12_TEXTURE_ADDRESS_MODE.D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
             AddressW=D3D12_TEXTURE_ADDRESS_MODE.D3D12_TEXTURE_ADDRESS_MODE_CLAMP,MaxLOD=float.MaxValue,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
-        D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=3,pParameters=Parameters,NumStaticSamplers=1,pStaticSamplers=&Sampler };
-        ID3DBlob*Signature=null;
-        ID3DBlob*Error=null;
-        try {
-            D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),"D3D12SerializeRootSignature","serializing the screen effect root signature");
-            ID3D12RootSignature*Result;
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
-                "ID3D12Device::CreateRootSignature","creating the screen effect root signature");
-            return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
-        }
+        D3D12_ROOT_SIGNATURE_DESC Desc=new(){NumParameters=3,pParameters=Parameters,NumStaticSamplers=1,pStaticSamplers=&Sampler};
+        return D3D12RootSignatureHelper.Create(this.Device.Device,Desc,"screen effect root signature");
     }
     private static void Release(ref ID3D12Resource*Resource){
-        if(Resource!=null){ _=Resource->Release();Resource=null; }
+        if(Resource!=null){_=Resource->Release();Resource=null;}
     }
     private void ReleaseTargets(){
         Release(ref this.Work);
@@ -538,10 +521,10 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
         Release(ref this.DisplayCopy);
         Release(ref this.DisplaySurface);
         Release(ref this.DisplayGraded);
-        for(var Index=0;Index<this.DisplayWork.Length;Index++){ Release(ref this.DisplayWork[Index]); }
+        for(var Index=0;Index<this.DisplayWork.Length;Index++){Release(ref this.DisplayWork[Index]);}
     }
     public void Dispose(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.Disposed=true;
         this.ReleaseTargets();
         this.ReleaseDisplay();
@@ -549,9 +532,9 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable {
             this.ConstantsBuffer->Unmap(0,null);
             _=this.ConstantsBuffer->Release();
         }
-        if(this.PipelineState!=null){ _=this.PipelineState->Release(); }
-        if(this.RootSignature!=null){ _=this.RootSignature->Release(); }
-        if(this.Heap!=null){ _=this.Heap->Release(); }
-        if(this.TargetHeap!=null){ _=this.TargetHeap->Release(); }
+        if(this.PipelineState!=null){_=this.PipelineState->Release();}
+        if(this.RootSignature!=null){_=this.RootSignature->Release();}
+        if(this.Heap!=null){_=this.Heap->Release();}
+        if(this.TargetHeap!=null){_=this.TargetHeap->Release();}
     }
 }

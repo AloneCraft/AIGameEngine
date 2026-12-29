@@ -2,7 +2,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccStyleDirectorSpec {
+public sealed class DccStyleDirectorSpec{
     private static DccStyleGuide CreateToonFantasyGuide()=>new(
         Name:"ToonFantasy",
         MinSaturation:0.25,

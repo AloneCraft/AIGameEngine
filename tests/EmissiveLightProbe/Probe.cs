@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace EmissiveLightProbe;
 /// <summary>
 /// 環境変数 <c>EMISSIVE_PROBE</c> で場面を選ぶ。無ければ <c>panel</c>。どの場面も、画面の中央が床の原点になる。
@@ -17,30 +17,30 @@ namespace EmissiveLightProbe;
 /// <item><c>dark</c>：光る物を置かず、点光源だけの部屋。</item>
 /// </list>
 /// </summary>
-internal static class ProbeMode {
+internal static class ProbeMode{
     internal static readonly string Name=Environment.GetEnvironmentVariable("EMISSIVE_PROBE")??"panel";
     internal static bool Room=>Name is "room" or "dark";
 }
 /// <summary>床と光る物を置く場所。</summary>
-public struct ProbeStage {
+public struct ProbeStage{
     public bool Placed;
 }
-public struct ProbeLamp {
+public struct ProbeLamp{
 }
-public struct ProbeVolume {
+public struct ProbeVolume{
     public bool Placed;
 }
-public struct ProbeCamera {
+public struct ProbeCamera{
 }
-internal struct ProbeStageSystem:ISystem {
+internal struct ProbeStageSystem:ISystem{
     public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref PrimitiveMaterial Material){}
     public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref PrimitiveMaterial Material,ref MeshEmissive Emissive){}
     public void Update(ref ProbeStage Stage,ref State State){
-        if(Stage.Placed){ return; }
+        if(Stage.Placed){return;}
         Stage.Placed=true;
-        var Gray=new PrimitiveMaterial { ColorR=0.5f,ColorG=0.5f,ColorB=0.5f,Roughness=1f };
+        var Gray=new PrimitiveMaterial{ColorR=0.5f,ColorG=0.5f,ColorB=0.5f,Roughness=1f};
         var Floor=Gray;
-        if(ProbeMode.Name=="mirror"){ Floor=new PrimitiveMaterial { ColorR=0.9f,ColorG=0.9f,ColorB=0.9f,Roughness=0f,Metallic=1f }; }
+        if(ProbeMode.Name=="mirror"){Floor=new PrimitiveMaterial{ColorR=0.9f,ColorG=0.9f,ColorB=0.9f,Roughness=0f,Metallic=1f};}
         if(ProbeMode.Room){
             Box(0,-250,0,5000,500,5000,Floor,ref State);
             Box(0,4250,0,5000,500,5000,Gray,ref State);
@@ -48,7 +48,7 @@ internal struct ProbeStageSystem:ISystem {
             Box(2250,2000,0,500,4000,5000,Gray,ref State);
             Box(0,2000,-2250,4000,4000,500,Gray,ref State);
             Box(0,2000,2250,4000,4000,500,Gray,ref State);
-        } else {
+        }else{
             Box(0,-250,0,40_000,500,40_000,Floor,ref State);
         }
         switch(ProbeMode.Name){
@@ -56,10 +56,10 @@ internal struct ProbeStageSystem:ISystem {
                 Box(0,2000,0,1000,200,1000,Glowing(1000f),ref State);
                 break;
             case "animated":
-                State.World.CreateDeferred(Placement(0,2000,0,1000,200,1000),new PrimitiveMesh { Type=PrimitiveType.Box },Glowing(1000f),new MeshEmissive());
+                State.World.CreateDeferred(Placement(0,2000,0,1000,200,1000),new PrimitiveMesh{Type=PrimitiveType.Box},Glowing(1000f),new MeshEmissive());
                 break;
             case "cluster":
-                for(var Index=0;Index<100;Index++){ Box(Index%10*200-900,1910,Index/10*200-900,100,20,100,Glowing(1000f),ref State); }
+                for(var Index=0;Index<100;Index++){Box(Index%10*200-900,1910,Index/10*200-900,100,20,100,Glowing(1000f),ref State);}
                 break;
             case "far":
                 Box(0,25_100,0,4000,200,4000,Glowing(10_000f),ref State);
@@ -72,10 +72,10 @@ internal struct ProbeStageSystem:ISystem {
                 break;
         }
     }
-    private static PrimitiveMaterial Glowing(float Nits)=>new(){ ColorR=0f,ColorG=0f,ColorB=0f,Roughness=1f,EmissiveR=Nits,EmissiveG=Nits,EmissiveB=Nits };
+    private static PrimitiveMaterial Glowing(float Nits)=>new(){ColorR=0f,ColorG=0f,ColorB=0f,Roughness=1f,EmissiveR=Nits,EmissiveG=Nits,EmissiveB=Nits};
     /// <summary>中心と大きさを mm で渡す。</summary>
     private static void Box(long R,long U,long F,long Width,long Height,long Depth,in PrimitiveMaterial Material,ref State State)=>
-        State.World.CreateDeferred(Placement(R,U,F,Width,Height,Depth),new PrimitiveMesh { Type=PrimitiveType.Box },Material);
+        State.World.CreateDeferred(Placement(R,U,F,Width,Height,Depth),new PrimitiveMesh{Type=PrimitiveType.Box},Material);
     private static Transform Placement(long R,long U,long F,long Width,long Height,long Depth)=>new(){
         Position=Millimeters(R,U,F),
         Rotation=LogicalQuaternion.Identity,
@@ -84,19 +84,19 @@ internal struct ProbeStageSystem:ISystem {
     private static Logical.Vector3 Millimeters(long R,long U,long F)=>new(Meters(R),Meters(U),Meters(F));
     private static LogicalScalar Meters(long Value)=>LogicalScalar.FromInt64(Value)/LogicalScalar.FromInt64(1000);
 }
-internal struct ProbeLampSystem:ISystem {
+internal struct ProbeLampSystem:ISystem{
     public void Update(ref LightVisibility Visibility,in ProbeLamp Lamp)=>Visibility.Visible=ProbeMode.Name is "lamp" or "dark";
 }
-internal struct ProbeVolumeSystem:ISystem {
+internal struct ProbeVolumeSystem:ISystem{
     public void Update(ref Transform Transform,ref ProbeVolume Volume){
-        if(!Volume.Placed&&ProbeMode.Name is "panel-direct" or "wall-direct"){ Transform.Position+=Logical.Vector3.UnitR*LogicalScalar.FromInt64(1000); }
+        if(!Volume.Placed&&ProbeMode.Name is "panel-direct" or "wall-direct"){Transform.Position+=Logical.Vector3.UnitR*LogicalScalar.FromInt64(1000);}
         Volume.Placed=true;
     }
 }
-internal struct ProbeCameraSystem:ISystem {
+internal struct ProbeCameraSystem:ISystem{
     /// <summary>箱も画面に入れるときは、4 m 手前、高さ 1.2 m から、床の原点を見る（下へ 16.7 度）。</summary>
     public void Update(ref Transform Transform,in ProbeCamera Camera){
-        if(ProbeMode.Name!="panel-seen"){ return; }
+        if(ProbeMode.Name!="panel-seen"){return;}
         Transform.Position=new Logical.Vector3(LogicalScalar.Zero,LogicalScalar.FromInt64(12)/LogicalScalar.FromInt64(10),LogicalScalar.FromInt64(-4));
         Transform.Rotation=LogicalQuaternion.FromEulerRuf(Logical.Vector3.UnitR*(LogicalScalar.FromInt64(2915)/LogicalScalar.FromInt64(10_000)));
     }

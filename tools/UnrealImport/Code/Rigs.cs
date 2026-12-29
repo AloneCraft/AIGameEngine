@@ -6,7 +6,7 @@ internal sealed class Rigs(Action<string> Miss){
     internal void Add(string Package,string File_)=>this.All[Package]=UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0];
     /// <summary>目標の名前と、付いている骨。</summary>
     internal List<(string Name,string Bone)> Goals(string Package){
-        if(!this.All.TryGetValue(Package,out var Rig)){ return []; }
+        if(!this.All.TryGetValue(Package,out var Rig)){return [];}
         return [.. Rig.Children.Where(static Item=>Item.Name.StartsWith("IKRigEffectorGoal",StringComparison.Ordinal)).Select(static Item=>(Word(Item.Get("GoalName")),Word(Item.Get("BoneName")))).Where(static Item=>Item.Item1.Length>0).Distinct()];
     }
     /// <summary>解き方の並び。</summary>
@@ -16,12 +16,12 @@ internal sealed class Rigs(Action<string> Miss){
             return "[]";
         }
         var Written=new List<string>();
-        for(var Index=0;Rig.Get("SolverStack("+Index+")") is { Length:>0 } Text;Index++){
+        for(var Index=0;Rig.Get("SolverStack("+Index+")") is {Length:>0} Text;Index++){
             var Open=Text.IndexOf('(',StringComparison.Ordinal);
-            if(Open<0){ continue; }
+            if(Open<0){continue;}
             var Kind=Text[(Text.LastIndexOf('.',Open)+1)..Open];
             var Values=UnrealText.Struct(Text[Open..]);
-            if(!UnrealText.Bool(Values.GetValueOrDefault("bIsEnabled"),true)){ continue; }
+            if(!UnrealText.Bool(Values.GetValueOrDefault("bIsEnabled"),true)){continue;}
             switch(Kind){
                 case "IKRigBodyMoverSolver":Written.Add(Mover(Values));break;
                 case "IKRigFullBodyIKSolver":Written.Add(Body(Values));break;
@@ -33,7 +33,7 @@ internal sealed class Rigs(Action<string> Miss){
     /// <summary>骨格の移し替えが、素材の場所から解き方を引く表。</summary>
     internal void WriteTable(System.Text.StringBuilder Text){
         Text.Append("internal static class 骨組みの表{\n    internal static 解き方[]? 解き方たち(string 場所)=>場所 switch{\n");
-        foreach(var Package in this.All.Keys.Order(StringComparer.Ordinal)){ Text.Append("        ").Append(Names.Quote(Package)).Append("=>").Append(this.Solvers(Package)).Append(",\n"); }
+        foreach(var Package in this.All.Keys.Order(StringComparer.Ordinal)){Text.Append("        ").Append(Names.Quote(Package)).Append("=>").Append(this.Solvers(Package)).Append(",\n");}
         Text.Append("        _=>null,\n    };\n}\n");
     }
     private static string Mover(Dictionary<string,string> Values){
@@ -48,15 +48,15 @@ internal sealed class Rigs(Action<string> Miss){
         var Rows_=Rows(Values,"AllGoalSettings");
         var Goals=Rows_.Select(static Item=>"("+Names.Quote(Word(Item.GetValueOrDefault("BoneName")))+","+Names.Quote(Word(Item.GetValueOrDefault("Goal")))+")");
         var Powers=Rows_.Select(static Item=>"("+Real(Item,"PullChainAlpha",1)+","+Real(Item,"StrengthAlpha",1)+","+Real(Item,"PinRotation",1)+")");
-        var Root=Settings.GetValueOrDefault("RootBehavior") switch{ "PinToInput"=>"固定","Free"=>"自由",_=>"先に動かす" };
+        var Root=Settings.GetValueOrDefault("RootBehavior") switch{"PinToInput"=>"固定","Free"=>"自由",_=>"先に動かす"};
         var Stretch="false";
-        if(UnrealText.Bool(Settings.GetValueOrDefault("bAllowStretch"),false)){ Stretch="true"; }
+        if(UnrealText.Bool(Settings.GetValueOrDefault("bAllowStretch"),false)){Stretch="true";}
         return "new 体を引く("+Names.Quote(Word(Settings.GetValueOrDefault("RootBone")))+",["+string.Join(",",Goals)+"]){ 回数="+((int)UnrealText.Number(Settings.GetValueOrDefault("Iterations"),20)).ToString(CultureInfo.InvariantCulture)
             +",伸びる="+Stretch+",根元は=根元の扱い."+Root+",引く割合="+Real(Settings,"GlobalPullChainAlpha",1)+",最大の角="+Real(Settings,"MaxAngle",30)
             +",強さ=["+string.Join(",",Powers)+"],決まり=["+string.Join(",",Rows(Values,"AllBoneSettings").Select(Bone))+"] }";
     }
     private static string Bone(Dictionary<string,string> Item){
-        string Limit(string Axis)=>"軸の決まり."+(Item.GetValueOrDefault(Axis) switch{ "Locked"=>"固定","Limited"=>"範囲",_=>"自由" });
+        string Limit(string Axis)=>"軸の決まり."+(Item.GetValueOrDefault(Axis) switch{"Locked"=>"固定","Limited"=>"範囲",_=>"自由"});
         string Three(string Before)=>"new("+Real(Item,Before+"X",0)+","+Real(Item,Before+"Y",0)+","+Real(Item,Before+"Z",0)+")";
         var Bend="";
         if(UnrealText.Bool(Item.GetValueOrDefault("bUsePreferredAngles"),false)){

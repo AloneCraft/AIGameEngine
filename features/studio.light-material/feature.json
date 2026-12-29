@@ -20,8 +20,8 @@
     "Document/エディタ/画面設計/lv2.md"
   ],
   "sources": [
-    "Studio.Desktop/ScenePreviewGeometry.cs",
-    "Studio.Desktop/ScenePreviewGeometryReader.cs"
+    "Studio.Core/ScenePreviewGeometry.cs",
+    "Studio.Core/ScenePreviewGeometryReader.cs"
   ],
   "frozen": [
     "tests/AuthoringTests/ScenePreviewGeometry.cs"

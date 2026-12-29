@@ -1,17 +1,17 @@
 using System.Numerics;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>時間割のきっかけ。名前は、見た目ファイルの言葉と同じにする。</summary>
 [Flags]
-internal enum UiTriggers:byte { None=0,Opened=1,Closed=2,Hover=4,Pressed=8,Selected=16,Activated=32,Changed=64 }
+internal enum UiTriggers:byte{None=0,Opened=1,Closed=2,Hover=4,Pressed=8,Selected=16,Activated=32,Changed=64}
 /// <summary>動きの進み方。名前と式は、場面の動き（<c>Sequence</c>）と同じ。</summary>
-internal static class UiEase {
+internal static class UiEase{
     /// <param name="Share">過ぎた割合。範囲の外なら、端とみなす。</param>
     internal static float At(string Ease,float Share){
-        if(Share<=0f){ return 0f; }
-        if(Share>=1f){ return 1f; }
+        if(Share<=0f){return 0f;}
+        if(Share>=1f){return 1f;}
         var Rest=1f-Share;
-        return Ease switch {
+        return Ease switch{
             "smooth"=>Share*Share*(3f-Share-Share),
             "in"=>Share*Share,
             "out"=>1f-Rest*Rest,
@@ -22,7 +22,7 @@ internal static class UiEase {
 }
 /// <summary>時間割で動かす値 1 つ。</summary>
 /// <param name="Target">部品の中の相手までの道。部品そのものなら空。</param>
-internal sealed class UiTrack {
+internal sealed class UiTrack{
     private readonly float[]Times;
     private readonly UiNumber?[]Numbers,Downs;
     private readonly UiPick<Vector4>?[]Colors;
@@ -53,8 +53,8 @@ internal sealed class UiTrack {
             }
         }
     }
-    internal string Target { get; }
-    internal string Property { get; }
+    internal string Target{get;}
+    internal string Property{get;}
     /// <summary>鍵の値が、次の鍵まで変わらない。</summary>
     internal bool IsStep=>this.Ease=="step";
     internal int Last=>this.Times.Length-1;
@@ -62,9 +62,9 @@ internal sealed class UiTrack {
     internal int StepAt(float Seconds)=>Math.Max(0,Array.FindLastIndex(this.Times,Time=>Time<=Seconds));
     /// <summary>今の時刻を挟む 2 つの鍵と、その間の割合。</summary>
     private (int From,int To,float Share)At(in UiPlay Play){
-        if(this.IsStep){ return (Play.Step,Play.Step,0f); }
+        if(this.IsStep){return (Play.Step,Play.Step,0f);}
         var From=this.StepAt(Play.Seconds);
-        if(From==this.Last){ return (From,From,0f); }
+        if(From==this.Last){return (From,From,0f);}
         return (From,From+1,UiEase.At(this.Ease,(Play.Seconds-this.Times[From])/(this.Times[From+1]-this.Times[From])));
     }
     internal float Number(in UiPlay Play,in UiDice Dice)=>this.Mix(this.Numbers,in Play,in Dice);
@@ -81,7 +81,7 @@ internal sealed class UiTrack {
     internal Vector2[]?Corners(in UiPlay Play,Vector2[]?Usual){
         var (From,To,Share)=this.At(in Play);
         var (Before,After)=(this.Points[From]??Usual,this.Points[To]??Usual);
-        if(Before is null||After is null||Share<=0f){ return Before; }
+        if(Before is null||After is null||Share<=0f){return Before;}
         return UiPose.Mix(Before,After,Share,false);
     }
 }

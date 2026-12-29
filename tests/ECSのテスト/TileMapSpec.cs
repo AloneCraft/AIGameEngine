@@ -1,8 +1,8 @@
-using CSharpGameEngine.Maps;
+using AIGameEngine.Maps;
 using System.Text;
 using Xunit;
 
-namespace CSharpGameEngine.Tests;
+namespace AIGameEngine.Tests;
 
 /// <summary>地図の保存形式、通行の決まり、編集と元に戻す操作。</summary>
 public class TileMapDocumentSpec{

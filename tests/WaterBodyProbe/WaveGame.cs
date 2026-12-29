@@ -1,20 +1,20 @@
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
 namespace WaterBodyProbe;
 /// <summary>部品を置いただけのゲームで、物が落ちた水、引きずられた水、静まった水を測る。</summary>
-internal static class WaveGame {
+internal static class WaveGame{
     private static readonly string EventHash=new('0',64);
     private static readonly LogicalScalar Half=LogicalScalar.FromRatio(1,2);
     private static readonly LogicalScalar Tenth=LogicalScalar.FromRatio(1,10);
     private static readonly Collider Crate=Session.Box(Tenth*3,Tenth*2,Half);
-    private static readonly WaterFlow Pool=new(){ Width=8,Length=8,StartsWithWater=true,StartLevel=1 };
-    private static Transform At(Logical.Vector3 Place)=>new(){ Position=Place };
+    private static readonly WaterFlow Pool=new(){Width=8,Length=8,StartsWithWater=true,StartLevel=1};
+    private static Transform At(Logical.Vector3 Place)=>new(){Position=Place};
     internal static void Run(SortedDictionary<string,object>Measures){
         Drop(Measures);
         Tow(Measures);
@@ -25,7 +25,7 @@ internal static class WaveGame {
     }
     private static Int128 Total(Session Session,Entity Water)=>Session.Cells(Water).Depth!.Aggregate((Int128)0,static(Sum,Depth)=>Sum+Depth.Raw.Value);
     private static float Level(Logical.Vector3 Place){
-        if(!ProbeWaters.Current!.TrySample(Place,out var Water)){ return float.NaN; }
+        if(!ProbeWaters.Current!.TrySample(Place,out var Water)){return float.NaN;}
         return Session.Number(Water.Level);
     }
     /// <summary>箱を落とす。波が 3 m 先まで届き、やがて水面は平らになり、箱は眠る。沈む重い箱でも同じ。</summary>
@@ -41,7 +41,7 @@ internal static class WaveGame {
             var Body=Session.Body(At(new(Tenth,2,Tenth*2)),Crate,Mass);
             var Wave=0.0f;
             Session.Step(60*4,()=>{
-                if(Total(Session,Water)!=Before){ Changed++; }
+                if(Total(Session,Water)!=Before){Changed++;}
                 Wave=MathF.Max(Wave,MathF.Abs(Level(new(3,2,3))-1));
             });
             Measures[Name+"WaveMetres"]=Wave;
@@ -76,13 +76,13 @@ internal static class WaveGame {
         Measures["towMomentumShare"]=(Gained-Quiet)/Lost;
         static (float Gained,float Lost,float Flow,float Overtakes)Slide(LogicalScalar Drag){
             using Session Session=new();
-            var Water=Session.Water(At(default),Pool with{ Width=24,Drag=Drag });
+            var Water=Session.Water(At(default),Pool with{Width=24,Drag=Drag});
             var Body=Session.Body(At(new(-2,1,0)),Crate,120);
-            Session.World.TrySetComponent(Body,new PhysicsVelocity { Linear=new(5,0,0) });
+            Session.World.TrySetComponent(Body,new PhysicsVelocity{Linear=new(5,0,0)});
             var (Flow,Overtakes)=(0.0f,0.0f);
             // 波が壁で跳ね返る前（1 秒）までを見る。
             Session.Step(60,()=>{
-                if(!Session.TryRead(Body,out var State)||!ProbeWaters.Current!.TrySample(State.Position,out var Here)){ return; }
+                if(!Session.TryRead(Body,out var State)||!ProbeWaters.Current!.TrySample(State.Position,out var Here)){return;}
                 Flow=MathF.Max(Flow,WaterBodyProbe.Session.Number(Here.Flow.R));
                 Overtakes=MathF.Max(Overtakes,WaterBodyProbe.Session.Number(Here.Flow.R-State.Velocity.Linear.R));
             });
@@ -98,7 +98,7 @@ internal static class WaveGame {
     private static void Paddle(SortedDictionary<string,object>Measures){
         float Wave(PhysicsLayerMask Affects){
             using Session Session=new();
-            Session.Water(At(default),Pool with{ Affects=Affects });
+            Session.Water(At(default),Pool with{Affects=Affects});
             var Board=Session.Mover(At(new(0,2,0)),WaterBodyProbe.Session.Box(Half,Half,Half));
             var Highest=0.0f;
             // 動かす命令は、次のティックで効く。
@@ -118,7 +118,7 @@ internal static class WaveGame {
     /// <summary>箱を 3 つ落とした直後。水が激しく動き、箱も回っている。</summary>
     private static Entity[]Splash(Session Session,Logical.Vector3 Origin,out Entity Water){
         Water=Session.Water(At(Origin),Pool);
-        var Bodies=Enumerable.Range(0,3).Select(Index=>Session.Body(new Transform { Position=Origin+new Logical.Vector3(Index*2-2,2,Tenth*(Index*7)),Rotation=WaterBodyProbe.Session.Turn(Logical.Vector3.UnitF,0.4f) },Crate,60+Index*50)).ToArray();
+        var Bodies=Enumerable.Range(0,3).Select(Index=>Session.Body(new Transform{Position=Origin+new Logical.Vector3(Index*2-2,2,Tenth*(Index*7)),Rotation=WaterBodyProbe.Session.Turn(Logical.Vector3.UnitF,0.4f)},Crate,60+Index*50)).ToArray();
         Session.Step(40);
         return Bodies;
     }
@@ -127,7 +127,7 @@ internal static class WaveGame {
         using Session Session=new();
         var Bodies=Splash(Session,default,out var Water);
         WorldCellId Cell=new(StableId.New());
-        foreach(var Entity in Session.All){ Session.World.AttachToCell(Cell,new PersistentEntityId(StableId.New()),Entity); }
+        foreach(var Entity in Session.All){Session.World.AttachToCell(Cell,new PersistentEntityId(StableId.New()),Entity);}
         Session.Step(5);
         var Saved=Session.World.CaptureSnapshot(1,EventHash);
         List<string>Expected=[];
@@ -135,7 +135,7 @@ internal static class WaveGame {
         Measures["restored"]=Session.World.RestoreSnapshot(Saved).Succeeded;
         var (Different,Index)=(0,0);
         Session.Step(120,()=>{
-            if(Text(Session,Water,Bodies)!=Expected[Index++]){ Different++; }
+            if(Text(Session,Water,Bodies)!=Expected[Index++]){Different++;}
         });
         Measures["resumeDifferentTicks"]=Different;
         Measures["resumeDistinctTicks"]=Expected.Distinct().Count();
@@ -174,7 +174,7 @@ internal static class WaveGame {
         Measures["cacheLoaded"]=Again.Host.Physics.Active.TryLoadCache(Stored,Identity,false,out _);
         var (Different,Index)=(0,0);
         Again.Step(Ticks,()=>{
-            if(Text(Again,Same,Copies)!=Expected[Index++]){ Different++; }
+            if(Text(Again,Same,Copies)!=Expected[Index++]){Different++;}
         });
         Measures["cacheDifferentTicks"]=Different;
         Measures["cachePlaying"]=Again.Host.Physics.Active.CacheState==PhysicsCachePlaybackState.Playing;

@@ -7,7 +7,7 @@ namespace AIGameEngine.Studio;
 /// ボタンや一覧の行に、アイコン・文字・補助の文字を同じ並びで入れる。
 /// XAML では <c>ui:Ui.Icon</c> と <c>ui:Ui.Label</c> を付け、コードでは <see cref="Button"/> などを使う。
 /// </summary>
-public static class Ui {
+public static class Ui{
     public static readonly DependencyProperty IconProperty=Register("Icon");
     public static readonly DependencyProperty LabelProperty=Register("Label");
     /// <summary>右端に薄く出す文字。キー操作や種類を書く。</summary>

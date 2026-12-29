@@ -1,8 +1,8 @@
-using CSharpGameEngine.Bridge.Hosting;
-namespace CSharpGameEngine.Primitive.Cli;
+using AIGameEngine.Bridge.Hosting;
+namespace AIGameEngine.Primitive.Cli;
 
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
-internal static class PrimitiveCommand {
+internal static class PrimitiveCommand{
     internal static async Task<int> RunAsync(string[] Arguments){
         if(BridgeServeCommand.TryParse(Arguments,out var PipeName,out var OwnerProcessId)){
             await BridgeServerHost.RunAsync(PipeName,PrimitiveBridgeWorker.Run,TimeSpan.FromMinutes(15),OwnerProcessId:OwnerProcessId);
@@ -19,7 +19,7 @@ internal static class PrimitiveCommand {
         if(Output.Length>0){
             if(ExitCode==0){
                 Console.WriteLine(Output);
-            } else {
+            }else{
                 Console.Error.WriteLine(Output);
             }
         }

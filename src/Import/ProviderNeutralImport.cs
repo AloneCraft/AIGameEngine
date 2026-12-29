@@ -1,16 +1,16 @@
-using CSharpGameEngine.Content;
+using AIGameEngine.Content;
 
-namespace CSharpGameEngine.Import;
+namespace AIGameEngine.Import;
 
 /// <summary>プロバイダー固有の glTF / FBX アダプター間で共有する、エンジンが所有する唯一の境界。</summary>
-public static class ProviderNeutralImport {
+public static class ProviderNeutralImport{
     public static ContentMeshImportResult ImportGltf(string SourcePath){
         Gltf.GltfImportResult Result=Gltf.GltfImporter.Import(SourcePath);
         ContentImportDiagnostic[]Diagnostics=Result.Diagnostics
             .Select(static Diagnostic=>new ContentImportDiagnostic(
                 Map(Diagnostic.Severity),"SharpGLTF","provider-import",Diagnostic.Message))
             .ToArray();
-        if(!Result.Success||Result.Mesh is not { }Mesh){ return EnsureFailed(Diagnostics,"SharpGLTF"); }
+        if(!Result.Success||Result.Mesh is not {}Mesh){return EnsureFailed(Diagnostics,"SharpGLTF");}
         return TryConvert(
             "SharpGLTF",
             Mesh.Positions,Mesh.Normals,Mesh.Uvs,Mesh.Indices,
@@ -24,7 +24,7 @@ public static class ProviderNeutralImport {
             .Select(static Diagnostic=>new ContentImportDiagnostic(
                 Map(Diagnostic.Severity),"AssimpNet","provider-import",Diagnostic.Message))
             .ToArray();
-        if(!Result.Success||Result.Mesh is not { }Mesh){ return EnsureFailed(Diagnostics,"AssimpNet"); }
+        if(!Result.Success||Result.Mesh is not {}Mesh){return EnsureFailed(Diagnostics,"AssimpNet");}
         return TryConvert(
             "AssimpNet",
             Mesh.Positions,Mesh.Normals,Mesh.Uvs,Mesh.Indices,
@@ -41,7 +41,7 @@ public static class ProviderNeutralImport {
         System.Numerics.Vector4 BaseColorFactor,
         byte[]?BaseColorTexture,
         IEnumerable<ContentImportDiagnostic>Diagnostics){
-        try {
+        try{
             return ContentMeshImportResult.Succeeded(
                 ContentMeshIr.Create(Positions,Normals,TextureCoordinates,Indices),
                 new ContentPbrMaterialIr(BaseColorFactor,BaseColorTexture),
@@ -62,12 +62,12 @@ public static class ProviderNeutralImport {
                 ContentImportDiagnosticSeverity.Error,Provider,"provider-import","Provider import failed without an error diagnostic.")));
     }
 
-    private static ContentImportDiagnosticSeverity Map(Gltf.GltfImportDiagnosticSeverity Severity)=>Severity switch {
+    private static ContentImportDiagnosticSeverity Map(Gltf.GltfImportDiagnosticSeverity Severity)=>Severity switch{
         Gltf.GltfImportDiagnosticSeverity.Info=>ContentImportDiagnosticSeverity.Info,
         Gltf.GltfImportDiagnosticSeverity.Warning=>ContentImportDiagnosticSeverity.Warning,
         _=>ContentImportDiagnosticSeverity.Error,
     };
-    private static ContentImportDiagnosticSeverity Map(Fbx.FbxImportDiagnosticSeverity Severity)=>Severity switch {
+    private static ContentImportDiagnosticSeverity Map(Fbx.FbxImportDiagnosticSeverity Severity)=>Severity switch{
         Fbx.FbxImportDiagnosticSeverity.Info=>ContentImportDiagnosticSeverity.Info,
         Fbx.FbxImportDiagnosticSeverity.Warning=>ContentImportDiagnosticSeverity.Warning,
         _=>ContentImportDiagnosticSeverity.Error,

@@ -1,8 +1,8 @@
-using CSharpGameEngine.Authoring;
+using AIGameEngine.Authoring;
 namespace CgeThirdPerson.Scenes;
 /// <summary>UE5.0 ThirdPersonステージとキャラクターの描画資産のカタログ。</summary>
 [SceneAssets]
-internal static class ThirdPersonAssets {
+internal static class ThirdPersonAssets{
     public const string SM_ChamferCube_109c33a6a4="Assets/Stage/LegacyThirdPerson/Meshes/SM_ChamferCube_109c33a6a4.glb";
     public const string SM_Cube_aa1b9ba22d="Assets/Stage/LegacyThirdPerson/Meshes/SM_Cube_aa1b9ba22d.glb";
     public const string SM_Cube_bfe650e90f="Assets/Stage/LegacyThirdPerson/Meshes/SM_Cube_bfe650e90f.glb";

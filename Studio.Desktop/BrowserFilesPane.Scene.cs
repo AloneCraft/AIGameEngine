@@ -1,14 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace AIGameEngine.Studio;
 
-public sealed partial class BrowserFilesPane {
-    private bool IsScene=>this.Current is { } Doc&&ChangeDescription.IsScene(Doc.Path);
+public sealed partial class BrowserFilesPane{
+    private bool IsScene=>this.Current is {} Doc&&ChangeDescription.IsScene(Doc.Path);
     private Document SceneDraft()=>this.Current! with{Text=this.Editor.Text};
     private SceneEntry? SelectedNode=>(this.SceneNodes.SelectedItem as ListViewItem)?.Tag as SceneEntry;
     private string? ComponentType=>(this.Components.SelectedItem as ComboBoxItem)?.Tag as string;
@@ -34,11 +34,11 @@ public sealed partial class BrowserFilesPane {
 
     private void ToggleScene(object Sender,RoutedEventArgs Args){
         if(this.Busy){return;}
-        try {
+        try{
             this.ScenePanel.Visibility=this.SceneMode.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
             this.Editor.Visibility=this.SceneMode.IsChecked==true?Visibility.Collapsed:Visibility.Visible;
             if(this.SceneMode.IsChecked==true){this.LoadHierarchy(this.PendingSelection??this.SelectedNode?.Id);}
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.SetSceneAvailable();
             this.Status.Text=Error.Message;
         }
@@ -68,9 +68,9 @@ public sealed partial class BrowserFilesPane {
             if(this.PreviewModels.ContainsKey(Path)||!Path.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)){continue;}
             var Relative=Path.Replace('\\','/');
             if(Relative.Split('/').Any(Name=>Name is "" or "." or ".."||Name.Contains(':'))){continue;}
-            if(await BrowserProjectStorage.ReadModel(Prefix+Relative) is { } Bytes){
+            if(await BrowserProjectStorage.ReadModel(Prefix+Relative) is {} Bytes){
                 using var Model=new MemoryStream(Bytes,writable:false);
-                if(GltfImporter.ImportGlbScene(Model).Scene is { } Imported){this.PreviewModels.Add(Path,Imported);}
+                if(GltfImporter.ImportGlbScene(Model).Scene is {} Imported){this.PreviewModels.Add(Path,Imported);}
             }
         }
         this.DisplayPreview(Draft,Id,OpenViewport);
@@ -100,7 +100,7 @@ public sealed partial class BrowserFilesPane {
             try{
                 this.LoadHierarchy(Id);
                 this.Status.Text="3D ビューポートで選択したノードを表示しています。";
-            }catch(Exception Error){this.Status.Text=Error.Message;}
+            }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.Message;}
         }
     }
 
@@ -125,7 +125,7 @@ public sealed partial class BrowserFilesPane {
         this.Components.Items.Clear();
         this.AddCollider.IsEnabled=false;
         try{
-            this.NodeComponents=this.SelectedNode is { } Node?SceneEditing.Inspect(this.SceneDraft(),Node.Id):null;
+            this.NodeComponents=this.SelectedNode is {} Node?SceneEditing.Inspect(this.SceneDraft(),Node.Id):null;
             this.AddCollider.IsEnabled=this.SelectedNode!=null;
             if(this.NodeComponents?["components"] is JsonArray Items){
                 foreach(var Item in Items.OfType<JsonObject>()){
@@ -134,7 +134,7 @@ public sealed partial class BrowserFilesPane {
                     }
                 }
             }
-        }catch(Exception Error){this.Status.Text=Error.Message;}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.Message;}
         if(this.Components.Items.Count>0){this.Components.SelectedIndex=0;}
         else{this.LoadMembers();}
     }
@@ -159,7 +159,7 @@ public sealed partial class BrowserFilesPane {
     }
 
     private void ApplySceneMember(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
-        if(this.SelectedNode is not { } Node||this.ComponentType is not { } Type||this.MemberName is not { } Member){return;}
+        if(this.SelectedNode is not {} Node||this.ComponentType is not {} Type||this.MemberName is not {} Member){return;}
         var Value=JsonNode.Parse(this.MemberValue.Text);
         var Previous=this.CurrentMembers![Member];
         if(Previous!=null&&(Value==null||Previous.GetValueKind()!=Value.GetValueKind()
@@ -179,7 +179,7 @@ public sealed partial class BrowserFilesPane {
     });
 
     private void AddSceneCollider(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
-        if(this.SelectedNode is not { } Node){return;}
+        if(this.SelectedNode is not {} Node){return;}
         this.Editor.Text=SceneEditing.AddBoxCollider(this.SceneDraft(),Node.Id);
         this.LoadHierarchy(Node.Id);
     });
@@ -189,6 +189,6 @@ public sealed partial class BrowserFilesPane {
         try{
             Change();
             this.Status.Text="編集内容を反映しました。保存すると作業フォルダーに書き込みます。";
-        }catch(Exception Error){this.Status.Text=Error.Message;}
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.Message;}
     }
 }

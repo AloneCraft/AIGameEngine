@@ -3,7 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccAutoRigSpec {
+public sealed class DccAutoRigSpec{
     [Fact,Trait("Category","Unit")]public void FitHumanoid_AdaptsSymmetricallyToDifferentBodyHeights(){
         var ShortBones=DccAutoRig.FitHumanoid(new Vector3(-0.35f,0f,-0.15f),new Vector3(0.35f,1.2f,0.15f));
         var TallBones=DccAutoRig.FitHumanoid(new Vector3(-0.55f,0f,-0.25f),new Vector3(0.55f,2.4f,0.25f));

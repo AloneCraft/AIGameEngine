@@ -1,5 +1,5 @@
-namespace CSharpGameEngine.Content.Models;
-public static class ModelRuntimeCodecs {
+namespace AIGameEngine.Content.Models;
+public static class ModelRuntimeCodecs{
     public static IEnumerable<IRuntimeAssetCodec>Create()=>[
         Codec(ContentArtifactKind.Model,ModelArtifactCodec.ReadModel),
         Codec(ContentArtifactKind.Mesh,ModelArtifactCodec.ReadMesh),

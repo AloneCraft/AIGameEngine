@@ -22,7 +22,7 @@
   ],
   "sources": [
     "src/Engine/Rendering/Cloth",
-    "src/Runtime/Windows/SkinnedCloth.cs"
+    "src/Runtime.Core/Windows/SkinnedCloth.cs"
   ],
   "frozen": [
     "tests/ECSのテスト/ClothGarmentSpec.cs"

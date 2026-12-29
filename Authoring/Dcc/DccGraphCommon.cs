@@ -9,11 +9,11 @@ public sealed record DccGraphInput(string Name,string Expression,int StartOffset
 
 public sealed record DccGraphBlock(string Id,string OperationName,int LineNumber,IReadOnlyList<DccGraphInput> Inputs);
 
-public sealed class DccGraphDocument {
+public sealed class DccGraphDocument{
     private readonly Dictionary<(string BlockId,string InputName),string> PendingEdits;
 
-    public required string SourceText { get; init; }
-    public required IReadOnlyList<DccGraphBlock> Blocks { get; init; }
+    public required string SourceText{get;init;}
+    public required IReadOnlyList<DccGraphBlock> Blocks{get;init;}
 
     public DccGraphDocument(){
         this.PendingEdits=new Dictionary<(string,string),string>();

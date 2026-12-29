@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 
 public sealed class DirectionalShadowCascadesSpec{
     [Fact,Trait("Category","Unit")]public void BuildInto(){

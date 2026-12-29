@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace AIGameEngine.Compiler;
 
-internal static class Program {
+internal static class Program{
     // 呼び出しは JavaScript から受ける。
     private static void Main(){}
 }
@@ -25,7 +25,7 @@ internal sealed record BrowserResult(string Kind,BrowserDiagnostic[] Diagnostics
 internal sealed partial class BrowserJson:JsonSerializerContext;
 
 /// <summary>1 つのゲームのコンパイラー。<c>worker.js</c> が、束の中身とファイルの文字を渡す。</summary>
-public static partial class BrowserCompiler {
+public static partial class BrowserCompiler{
     private static readonly Dictionary<string,byte[]> Files=new(StringComparer.Ordinal);
     private static KitIndex? Kit;
     private static IncrementalGameCompiler? Compiler;
@@ -75,7 +75,7 @@ public static partial class BrowserCompiler {
         var Kind="full";
         Parts=[Made.Assembly];
         if(!Made.Succeeded){Kind="failed";}
-        else if(Made.Delta is { } Delta){
+        else if(Made.Delta is {} Delta){
             Kind="delta";
             Parts=[Delta.Metadata,Delta.Code,Delta.Symbols];
             // 束の dll ではなく、後で全体を作った版との違いなら、その版も要る。

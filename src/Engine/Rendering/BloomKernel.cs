@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 明るい点が広がる形を、画像で決めるにじみ（Unreal の Convolution と同じ計算）。画面の絵の 1 点ずつを、画像の形に置き換えて重ねる。
 /// 広がった分だけ元の点を暗くするので、光の合計は変わらない。
@@ -46,7 +46,7 @@ public readonly record struct BloomKernelShape(int CenterX,int CenterY,float Lim
         for(var Y=0;Y<Height;Y++){
             for(var X=0;X<Width;X++){
                 var Light=Vector3.Dot(Read(Pixels,IsHalf,Y*Width+X),new(0.2126f,0.7152f,0.0722f));
-                if(Light>Brightest){ (CenterX,CenterY,Brightest)=(X,Y,Light); }
+                if(Light>Brightest){(CenterX,CenterY,Brightest)=(X,Y,Light);}
             }
         }
         var Radius=Math.Max(TexelsPerPixel,1f)*0.5f;
@@ -56,7 +56,7 @@ public readonly record struct BloomKernelShape(int CenterX,int CenterY,float Lim
             for(var X=-Around;X<=Around;X++){
                 var Away=Math.Max(Math.Abs(X),Math.Abs(Y));
                 var Ring=(1f-Math.Clamp(2f*Radius+1f-Away,0f,1f))*Math.Clamp(2f*Radius+4f-Away,0f,1f);
-                if(Ring<=0f){ continue; }
+                if(Ring<=0f){continue;}
                 var Color=At(Pixels,X,Y);
                 Limit=Math.Max(Limit,Math.Max(Color.X,Math.Max(Color.Y,Color.Z))*Ring);
             }
@@ -71,14 +71,14 @@ public readonly record struct BloomKernelShape(int CenterX,int CenterY,float Lim
         for(var Y=0;Y<Height;Y++){
             // 桁落ちを避けるため、1 行ごとに合計してから足す。
             var Row=Vector3.Zero;
-            for(var X=0;X<Width;X++){ Row+=Vector3.Clamp(Read(Pixels,IsHalf,Y*Width+X),Vector3.Zero,new(Limit)); }
+            for(var X=0;X<Width;X++){Row+=Vector3.Clamp(Read(Pixels,IsHalf,Y*Width+X),Vector3.Zero,new(Limit));}
             Scattered+=Row;
         }
         Image.ReleasePixels();
         return new(CenterX,CenterY,Limit,Center,Scattered);
         Vector3 At(ReadOnlySpan<byte>From,int X,int Y){
             var (Column,Row)=(CenterX+X,CenterY+Y);
-            if(Column<0||Row<0||Column>=Width||Row>=Height){ return Vector3.Zero; }
+            if(Column<0||Row<0||Column>=Width||Row>=Height){return Vector3.Zero;}
             return Read(From,IsHalf,Row*Width+Column);
         }
     }
@@ -94,7 +94,7 @@ public readonly record struct BloomKernelShape(int CenterX,int CenterY,float Lim
     public (Vector3 Scene,Vector3 Glow) Shares(float Scatter){
         var Total=this.Center+this.Scattered;
         var Most=Math.Max(Total.X,Math.Max(Total.Y,Total.Z));
-        if(!(Most>0f)){ return (Vector3.One,Vector3.Zero); }
+        if(!(Most>0f)){return (Vector3.One,Vector3.Zero);}
         var Share=Vector3.Clamp(this.Scattered*Scatter/Vector3.Max(Total,new(1e-20f)),Vector3.Zero,Vector3.One);
         var Tint=Total/Most;
         return (Tint*(Vector3.One-Share),Tint*Share);

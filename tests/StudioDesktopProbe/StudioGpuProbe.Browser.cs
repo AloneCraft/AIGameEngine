@@ -3,7 +3,7 @@ using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 
 /// <summary>ブラウザーでの「実行」。土台を作った後は、C# の変更がすぐページに届き、ページの誤りが Studio に出ること。</summary>
-internal sealed partial class StudioGpuProbe {
+internal sealed partial class StudioGpuProbe{
     private async Task CheckBrowserRun(){
         this.Press("LightViewButton");
         typeof(StudioPage).GetField("TargetTag",Hidden)!.SetValue(this.Page,"Browser");
@@ -72,14 +72,14 @@ internal sealed partial class StudioGpuProbe {
             await this.Until(()=>this.Find<TextBox>("Inspector").Text.Contains("probe-notice",StringComparison.Ordinal),10,"ゲームが書いた注意が、ログに出ません。");
             Require(this.Find<UiIcon>("StatusIcon").Kind!="error","動いているゲームを、誤りで止まったと知らせます。 "+this.Find<TextBlock>("Status").Text);
             // 止まったら、理由を先頭に出して知らせる。
-            File.WriteAllText(this.Broken,"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeFails:ISystem{public void Update(ref Transform Place)=>throw new System.InvalidOperationException(\"probe-stopped\");}\n");
+            File.WriteAllText(this.Broken,"namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeFails:ISystem{public void Update(ref Transform Place)=>throw new System.InvalidOperationException(\"probe-stopped\");}\n");
             new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
             await this.Until(()=>this.Find<UiIcon>("StatusIcon").Kind=="error",60,"ゲームが止まったことを知らせません。");
             Require(this.Find<TextBox>("Inspector").Text.Split('\n')[0].Contains("probe-stopped",StringComparison.Ordinal),"止まった理由が、ログの先頭にありません。 "+this.Find<TextBox>("Inspector").Text);
             using(await this.Capture("browser-error",this.Page)){}
             // ページが固まって読み直せないのに、新しい版にしたと言わない。次は新しいページを開く。
             await Run("止まった後に直す","WriteLine(\"probe-fixed\")");
-            File.WriteAllText(this.Broken,"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeEndless:ISystem{public void Update(ref Transform Place){while(true){}}}\n");
+            File.WriteAllText(this.Broken,"namespace Walk;\nusing AIGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeEndless:ISystem{public void Update(ref Transform Place){while(true){}}}\n");
             async Task Press(){
                 new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
                 await this.Until(()=>typeof(StudioPage).GetField("RunStop",Hidden)!.GetValue(this.Page)==null,90,"「実行」が終わりません。");

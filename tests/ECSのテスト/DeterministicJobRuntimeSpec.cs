@@ -1,8 +1,8 @@
-using CSharpGameEngine.Core;
+using AIGameEngine.Core;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class DeterministicJobRuntimeSpec {
+public sealed class DeterministicJobRuntimeSpec{
     private static readonly StableId SystemId=StableId.Parse("4a7578ca-9d2e-5935-9378-e0c927435720");
 
     [Fact]
@@ -69,27 +69,27 @@ public sealed class DeterministicJobRuntimeSpec {
     private static uint Hash(
         IReadOnlyList<JobState>States,IReadOnlyList<DeterministicJobEvent<JobEvent>>Events){
         var Hash=2166136261u;
-        foreach(var State in States){ Hash=unchecked((Hash^(uint)State.Value)*16777619u);Hash=unchecked((Hash^(uint)State.Accumulated)*16777619u); }
-        foreach(var Item in Events){ Hash=unchecked((Hash^(uint)Item.Value.Value)*16777619u);Hash=unchecked((Hash^(uint)Item.Key.PartitionId)*16777619u); }
+        foreach(var State in States){Hash=unchecked((Hash^(uint)State.Value)*16777619u);Hash=unchecked((Hash^(uint)State.Accumulated)*16777619u);}
+        foreach(var Item in Events){Hash=unchecked((Hash^(uint)Item.Value.Value)*16777619u);Hash=unchecked((Hash^(uint)Item.Key.PartitionId)*16777619u);}
         return Hash;
     }
 
     private readonly record struct JobState(int Value,int Accumulated);
     private readonly record struct JobEvent(int Value);
-    private struct TransformJob:IDeterministicJob<JobState,JobEvent> {
+    private struct TransformJob:IDeterministicJob<JobState,JobEvent>{
         public JobState Execute(int Index,JobState State,ref DeterministicJobContext<JobEvent>Context){
-            var Result=State with { Accumulated=unchecked(State.Value*31+Index) };
-            if((Index&7)==0){ Context.Emit(new JobEvent(Result.Accumulated)); }
+            var Result=State with{Accumulated=unchecked(State.Value*31+Index)};
+            if((Index&7)==0){Context.Emit(new JobEvent(Result.Accumulated));}
             return Result;
         }
     }
-    private struct FailingJob:IDeterministicJob<JobState,JobEvent> {
+    private struct FailingJob:IDeterministicJob<JobState,JobEvent>{
         public JobState Execute(int Index,JobState State,ref DeterministicJobContext<JobEvent>Context){
-            if(Index is 75 or 275){ throw new InvalidOperationException("injected"); }
-            return State with { Accumulated=Index };
+            if(Index is 75 or 275){throw new InvalidOperationException("injected");}
+            return State with{Accumulated=Index};
         }
     }
-    private readonly struct ProbedJob:IDeterministicJob<JobState,JobEvent> {
+    private readonly struct ProbedJob:IDeterministicJob<JobState,JobEvent>{
         public JobState Execute(int Index,JobState State,ref DeterministicJobContext<JobEvent>Context){
             Thread.SpinWait(100_000);
             return State;

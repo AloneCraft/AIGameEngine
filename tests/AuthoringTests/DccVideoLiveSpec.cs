@@ -3,7 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 
 namespace AuthoringTests;
 
-public sealed class DccVideoLiveSpec {
+public sealed class DccVideoLiveSpec{
     private static DccLiveVideoProject CreatePromoProject(string HeroAction="Slash"){
         var Seq=new DccSequenceAsset{
             SequenceId="seq-promo-30s",

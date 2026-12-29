@@ -1,15 +1,15 @@
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>粒が生まれる段の、書き間違いを見つける。</summary>
-public sealed class KernelTranslatorSpec {
+public sealed class KernelTranslatorSpec{
     internal static ImmutableArrayView Translate(string Body,int Capacity=256,params string[]Extra){
-        var Head="using System;using System.Numerics;using CSharpGameEngine.Effects;using CSharpGameEngine.Entities;\npublic struct Hit:IEvent{ public Logical.Vector3 Place;public float Power;public string Note; }\n[Effect(Capacity="+Capacity+")]\npublic struct Fx{ public float Rate;public int Count;public string Name;public Logical.Vector3 Target;\n";
+        var Head="using System;using System.Numerics;using AIGameEngine.Effects;using AIGameEngine.Entities;\npublic struct Hit:IEvent{ public Logical.Vector3 Place;public float Power;public string Note; }\n[Effect(Capacity="+Capacity+")]\npublic struct Fx{ public float Rate;public int Count;public string Name;public Logical.Vector3 Target;\n";
         var Options=new CSharpParseOptions(LanguageVersion.Preview);
-        static string Part(string Name){ using var Reader=new StreamReader(typeof(KernelTranslatorSpec).Assembly.GetManifestResourceStream(Name)!);return Reader.ReadToEnd(); }
+        static string Part(string Name){using var Reader=new StreamReader(typeof(KernelTranslatorSpec).Assembly.GetManifestResourceStream(Name)!);return Reader.ReadToEnd();}
         string[]Texts=[Head+Body+"\n}","global using Logical=Logical128;global using System;\n"+Part("EffectFrame.cs"),"using System;\n"+Part("EffectRandom.cs"),Part("EffectSprite.cs"),..Extra.Select(static Name=>"using System;\n"+Part(Name))];
         var Trees=Texts.Select((Text,Index)=>CSharpSyntaxTree.ParseText(Text,Options,Index+".cs"));
         var References=((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Append(typeof(KernelTranslatorSpec).Assembly.Location).Distinct().Select(static File=>(MetadataReference)MetadataReference.CreateFromFile(File));
@@ -31,29 +31,29 @@ public sealed class KernelTranslatorSpec {
             var (Program,Problems)=Translate(Row+Birth+"public static void Aim(ref Row Row,in Fx Fx,in EffectFrame Frame)=>Row.Position+=Frame.Local(Fx.Target)*Frame.Step;\n"+Show);
             Assert.Empty(Problems);
             var Particles=Program!.Particles!;
-            Assert.Equal(new[]{ "Rate","Count","Target" },Particles.Inputs[0].Members);
+            Assert.Equal(new[]{"Rate","Count","Target"},Particles.Inputs[0].Members);
             Assert.Equal(8+(1+1+3)+(1+1+3*4),Particles.RowWords);
             //粒の語は、残す値と、置いた物の番号、通し番号
             Assert.Equal(3+1+1+2,Program.Stride);
-            Assert.Equal(new[]{ KernelPassKind.Update,KernelPassKind.Draw },Program.Passes.Select(static Pass=>Pass.Kind));
+            Assert.Equal(new[]{KernelPassKind.Update,KernelPassKind.Draw},Program.Passes.Select(static Pass=>Pass.Kind));
         }
         {
             //奥から並べる描き方では、鍵の計算が先に入る
             var (Program,Problems)=Translate(Row+Birth+"[EffectDraw(Look=EffectLook.Smoke)]\n"+Show);
             Assert.Empty(Problems);
-            Assert.Equal(new[]{ KernelPassKind.Update,KernelPassKind.Key,KernelPassKind.Draw },Program!.Passes.Select(static Pass=>Pass.Kind));
+            Assert.Equal(new[]{KernelPassKind.Update,KernelPassKind.Key,KernelPassKind.Draw},Program!.Passes.Select(static Pass=>Pass.Kind));
         }
     }
 
     public static TheoryData<string,string,string>Mistakes=>new(){
-        { "Age と Life がない","public struct Row{ public float Age; }\n[EffectBirth(PerSecond=nameof(Rate))]\npublic static void Born(ref Row Row){ Row.Age=0f; }","KERNEL007:public static void Born(ref Row Row){ Row.Age=0f; }" },
-        { "数の決め方がない",Row+"[EffectBirth]\npublic static void Born(ref Row Row){ Row.Life=1f; }","KERNEL007:public static void Born(ref Row Row){ Row.Life=1f; }" },
-        { "数の決め方が 2 つある",Row+"[EffectBirth(PerSecond=nameof(Rate),Count=nameof(Count))]\npublic static void Born(ref Row Row){ Row.Life=1f; }","KERNEL007:public static void Born(ref Row Row){ Row.Life=1f; }" },
-        { "数でない値を指す",Row+"[EffectBirth(PerSecond=nameof(Name))]\npublic static void Born(ref Row Row){ Row.Life=1f; }","KERNEL007:public static void Born(ref Row Row){ Row.Life=1f; }" },
-        { "出来事に 1 秒の数を付ける",Row+"[EffectBirth(PerSecond=nameof(Rate))]\npublic static void Born(ref Row Row,in Hit Hit){ Row.Life=1f; }","KERNEL007:public static void Born(ref Row Row,in Hit Hit){ Row.Life=1f; }" },
-        { "生まれる段が粒を in で受ける",Row+"[EffectBirth(PerSecond=nameof(Rate))]\npublic static void Born(in Row Row){ }","KERNEL007:public static void Born(in Row Row){ }" },
-        { "出来事の、送れない値を使う",Row+"public static void Born(ref Row Row,in Hit Hit){ if(Hit.Note==null){ Row.Life=1f; } }","KERNEL002:public static void Born(ref Row Row,in Hit Hit){ if(Hit.Note==null){ Row.Life=1f; } }" },
-        { "描く物が EffectSprite でない",Row+Birth+"public struct Dot{ public Vector3 Position; }\npublic static Dot Draw(in Row Row)=>new Dot{ Position=Row.Position };","KERNEL007:public static Dot Draw(in Row Row)=>new Dot{ Position=Row.Position };" }
+        {"Age と Life がない","public struct Row{ public float Age; }\n[EffectBirth(PerSecond=nameof(Rate))]\npublic static void Born(ref Row Row){ Row.Age=0f; }","KERNEL007:public static void Born(ref Row Row){ Row.Age=0f; }"},
+        {"数の決め方がない",Row+"[EffectBirth]\npublic static void Born(ref Row Row){ Row.Life=1f; }","KERNEL007:public static void Born(ref Row Row){ Row.Life=1f; }"},
+        {"数の決め方が 2 つある",Row+"[EffectBirth(PerSecond=nameof(Rate),Count=nameof(Count))]\npublic static void Born(ref Row Row){ Row.Life=1f; }","KERNEL007:public static void Born(ref Row Row){ Row.Life=1f; }"},
+        {"数でない値を指す",Row+"[EffectBirth(PerSecond=nameof(Name))]\npublic static void Born(ref Row Row){ Row.Life=1f; }","KERNEL007:public static void Born(ref Row Row){ Row.Life=1f; }"},
+        {"出来事に 1 秒の数を付ける",Row+"[EffectBirth(PerSecond=nameof(Rate))]\npublic static void Born(ref Row Row,in Hit Hit){ Row.Life=1f; }","KERNEL007:public static void Born(ref Row Row,in Hit Hit){ Row.Life=1f; }"},
+        {"生まれる段が粒を in で受ける",Row+"[EffectBirth(PerSecond=nameof(Rate))]\npublic static void Born(in Row Row){ }","KERNEL007:public static void Born(in Row Row){ }"},
+        {"出来事の、送れない値を使う",Row+"public static void Born(ref Row Row,in Hit Hit){ if(Hit.Note==null){ Row.Life=1f; } }","KERNEL002:public static void Born(ref Row Row,in Hit Hit){ if(Hit.Note==null){ Row.Life=1f; } }"},
+        {"描く物が EffectSprite でない",Row+Birth+"public struct Dot{ public Vector3 Position; }\npublic static Dot Draw(in Row Row)=>new Dot{ Position=Row.Position };","KERNEL007:public static Dot Draw(in Row Row)=>new Dot{ Position=Row.Position };"}
     };
     [Theory,MemberData(nameof(Mistakes))]public void Translate_ReportsBirthMistakes(string Name,string Body,string Wanted){
         var (Program,Problems)=Translate(Body);

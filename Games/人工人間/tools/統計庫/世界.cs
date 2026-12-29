@@ -9,7 +9,7 @@ namespace 統計庫;
 internal readonly record struct 国の値(string 国,string 国名,int 年,string 時点,string 項目,string 性,int?下限,int?上限,string 文字,int 倍);
 
 /// <summary>世界の国の値と、明治と大正の全国の値を読む。見出しが覚えた物と違えば止まる。</summary>
-internal static class 世界 {
+internal static class 世界{
     internal const string 国連の指標="国連_世界人口推計2024_指標";
     internal const string 国連の年齢="国連_世界人口推計2024_年齢5歳";
     internal const string 国連の生命表="国連_世界人口推計2024_生命表";
@@ -31,7 +31,7 @@ internal static class 世界 {
 
     private static IEnumerable<string[]>圧縮した行(string 所){
         using var 読=new StreamReader(new GZipStream(File.OpenRead(所),CompressionMode.Decompress),new UTF8Encoding(true,true));
-        while(表.分ける(読) is { } 値){ yield return 値; }
+        while(表.分ける(読) is {} 値){yield return 値;}
     }
 
     private static int 数(string 文)=>int.Parse(文,CultureInfo.InvariantCulture);
@@ -46,10 +46,10 @@ internal static class 世界 {
             }
             var 今=列;
             string 値(string 名)=>一行[今[名]];
-            if(値("Variant")!="Medium"){ throw new InvalidDataException($"知らない見通し「{値("Variant")}」がある"); }
+            if(値("Variant")!="Medium"){throw new InvalidDataException($"知らない見通し「{値("Variant")}」がある");}
             var 種類=値("LocTypeName");
             if(種類=="Country/Area"){
-                if(値("ISO3_code").Length!=3){ throw new InvalidDataException($"国の記号がない: {値("Location")}"); }
+                if(値("ISO3_code").Length!=3){throw new InvalidDataException($"国の記号がない: {値("Location")}");}
                 yield return (値("ISO3_code"),値("Location"),数(値("Time")),値);
             }else if(種類=="World"){
                 yield return (世界全体,"World",数(値("Time")),値);
@@ -62,8 +62,8 @@ internal static class 世界 {
         foreach(var (国,名,年,値) in 国連の行(行)){
             foreach(var (列,項目,性,倍) in 使う){
                 var 時点="1年間";
-                if(項目=="人口"){ 時点=年の中; }
-                if(値(列).Length>0){ yield return new(国,名,年,時点,項目,性,null,null,値(列),倍); }
+                if(項目=="人口"){時点=年の中;}
+                if(値(列).Length>0){yield return new(国,名,年,時点,項目,性,null,null,値(列),倍);}
             }
         }
     }
@@ -73,18 +73,18 @@ internal static class 世界 {
             var 下=数(値("AgeGrpStart"));
             int?上=下+数(値("AgeGrpSpan"));
             // 一番上は「100 歳以上」で、幅に -1 と書いてある。
-            if(値("AgeGrp").EndsWith('+')){ 上=null; }
-            foreach(var (列,性) in new[]{ ("PopMale","男"),("PopFemale","女"),("PopTotal","総数") }){ yield return new(国,名,年,年の中,"人口",性,下,上,値(列),1000); }
+            if(値("AgeGrp").EndsWith('+')){上=null;}
+            foreach(var (列,性) in new[]{("PopMale","男"),("PopFemale","女"),("PopTotal","総数")}){yield return new(国,名,年,年の中,"人口",性,下,上,値(列),1000);}
         }
     }
 
     /// <summary>10 万人が生まれた時に、その年齢の間を生きる年数の合計。男女を合わせた物だけを使う。</summary>
     internal static IEnumerable<国の値>生命表(IEnumerable<string[]>行){
         foreach(var (国,名,年,値) in 国連の行(行)){
-            if(値("Sex")!="Total"){ continue; }
+            if(値("Sex")!="Total"){continue;}
             var 下=数(値("AgeGrpStart"));
             int?上=下+数(値("AgeGrpSpan"));
-            if(値("AgeGrp").EndsWith('+')){ 上=null; }
+            if(値("AgeGrp").EndsWith('+')){上=null;}
             yield return new(国,名,年,"1年間","生存延べ年数","総数",下,上,値("Lx"),1);
         }
     }
@@ -93,12 +93,12 @@ internal static class 世界 {
         var 見出し=false;
         foreach(var 行 in 国ごと){
             if(!見出し){
-                if(!行.SequenceEqual(["countrycode","country","region","year","gdppc","pop"])){ throw new InvalidDataException("マディソンの見出しが違う"); }
+                if(!行.SequenceEqual(["countrycode","country","region","year","gdppc","pop"])){throw new InvalidDataException("マディソンの見出しが違う");}
                 見出し=true;
                 continue;
             }
-            if(行.Length>4&&行[4].Length>0){ yield return new(行[0],行[1],数(行[3]),年の中,"1人あたりの経済（2011年の物価、国際ドル）","総数",null,null,行[4],1); }
-            if(行.Length>5&&行[5].Length>0){ yield return new(行[0],行[1],数(行[3]),年の中,"人口","総数",null,null,行[5],1000); }
+            if(行.Length>4&&行[4].Length>0){yield return new(行[0],行[1],数(行[3]),年の中,"1人あたりの経済（2011年の物価、国際ドル）","総数",null,null,行[4],1);}
+            if(行.Length>5&&行[5].Length>0){yield return new(行[0],行[1],数(行[3]),年の中,"人口","総数",null,null,行[5],1000);}
         }
         var 世界の列=-1;
         foreach(var 行 in まとまり){
@@ -108,7 +108,7 @@ internal static class 世界 {
                 yield return new(世界全体,"World",数(行[0]),年の中,"人口","総数",null,null,行[世界の列],1000);
             }
         }
-        if(世界の列<0){ throw new InvalidDataException("マディソンの、世界全体の列がない"); }
+        if(世界の列<0){throw new InvalidDataException("マディソンの、世界全体の列がない");}
     }
 
     /// <summary>今の国の行だけを使う。昔の国の行には、値が入っていない。</summary>
@@ -116,13 +116,13 @@ internal static class 世界 {
         string[]?見出し=null;
         foreach(var 一行 in 行){
             if(見出し is null){
-                if(一行.FirstOrDefault("")=="in thousands"||一行.FirstOrDefault("")=="Total Population"){ continue; }
-                if(一行.Length<7||一行[2]!="ccode"||一行[6]!="1500"){ throw new InvalidDataException("クリオインフラの見出しが違う"); }
+                if(一行.FirstOrDefault("")=="in thousands"||一行.FirstOrDefault("")=="Total Population"){continue;}
+                if(一行.Length<7||一行[2]!="ccode"||一行[6]!="1500"){throw new InvalidDataException("クリオインフラの見出しが違う");}
                 見出し=一行;
                 continue;
             }
             for(var 列=6;列<一行.Length;列++){
-                if(一行[列].Length>0){ yield return new(数(一行[2]).ToString("000",CultureInfo.InvariantCulture),一行[3],数(見出し[列]),"その年","人口","総数",null,null,一行[列],1000); }
+                if(一行[列].Length>0){yield return new(数(一行[2]).ToString("000",CultureInfo.InvariantCulture),一行[3],数(見出し[列]),"その年","人口","総数",null,null,一行[列],1000);}
             }
         }
     }
@@ -131,11 +131,11 @@ internal static class 世界 {
         var 中=false;
         foreach(var 一行 in 行){
             if(!中){
-                if(一行.Length>4&&一行[2]=="Total"){ 中=一行[3]=="Male"&&一行[4]=="Female"; }
+                if(一行.Length>4&&一行[2]=="Total"){中=一行[3]=="Male"&&一行[4]=="Female";}
                 continue;
             }
-            if(一行.Length<9||!int.TryParse(一行[1],CultureInfo.InvariantCulture,out var 年)){ continue; }
-            foreach(var (列,性) in new[]{ (2,"総数"),(3,"男"),(4,"女") }){ yield return new("JPN","日本",年,"1月1日","人口",性,null,null,一行[列],1000); }
+            if(一行.Length<9||!int.TryParse(一行[1],CultureInfo.InvariantCulture,out var 年)){continue;}
+            foreach(var (列,性) in new[]{(2,"総数"),(3,"男"),(4,"女")}){yield return new("JPN","日本",年,"1月1日","人口",性,null,null,一行[列],1000);}
             yield return new("JPN","日本",年,"1年間","出生数","総数",null,null,一行[7],1000);
             yield return new("JPN","日本",年,"1年間","死亡数","総数",null,null,一行[8],1000);
         }
@@ -153,7 +153,7 @@ internal static class 世界 {
                 個++;
             }
         }
-        if(個==0){ throw new InvalidDataException($"{名}: 値が 1 つもない"); }
+        if(個==0){throw new InvalidDataException($"{名}: 値が 1 つもない");}
         全国の庫.書く(線,"国",Path.Combine(所,名+".parquet"),"all");
         return 個;
     }

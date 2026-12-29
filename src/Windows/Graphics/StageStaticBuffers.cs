@@ -3,7 +3,7 @@ using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 作った後に書き換えない置き場（頂点、索引、骨の重み）を、GPU のメモリに作る。
 /// CPU 側のメモリに置いたままだと、GPU は使うたびに遅い経路で読む。中身は一時の置き場に書き、次に記録する命令の最初で GPU のメモリへ写す。GPU は待たない。
@@ -13,7 +13,7 @@ namespace CSharpGameEngine.Graphics.D3D12;
 internal sealed unsafe class StageStaticBuffers(GraphicsDevice Device,Action<nint>Retire){
     private readonly List<(nint Buffer,nint Staging,ulong Size)>Pending=[];
     /// <summary>中身を持つ置き場を作る。読めるのは <see cref="Record"/> の後の命令から。</summary>
-    internal ID3D12Resource*Create<T>(ReadOnlySpan<T>Data,string Context) where T:unmanaged {
+    internal ID3D12Resource*Create<T>(ReadOnlySpan<T>Data,string Context) where T:unmanaged{
         var Bytes=System.Runtime.InteropServices.MemoryMarshal.AsBytes(Data);
         var Desc=D3D12_RESOURCE_DESC.Buffer((ulong)Math.Max(Bytes.Length,16));
         D3D12_HEAP_PROPERTIES Upload=new(D3D12_HEAP_TYPE_UPLOAD);
@@ -21,7 +21,7 @@ internal sealed unsafe class StageStaticBuffers(GraphicsDevice Device,Action<nin
         D3D12Diagnostics.EnsureSuccess(Device.Device->CreateCommittedResource(&Upload,D3D12_HEAP_FLAG_NONE,&Desc,D3D12_RESOURCE_STATE_GENERIC_READ,null,__uuidof<ID3D12Resource>(),(void**)&Staging),
             "ID3D12Device::CreateCommittedResource",Context);
         ID3D12Resource*Buffer=null;
-        try {
+        try{
             D3D12_RANGE NoRead=new();
             byte*Mapped;
             D3D12Diagnostics.EnsureSuccess(Staging->Map(0,&NoRead,(void**)&Mapped),"ID3D12Resource::Map",Context);
@@ -30,7 +30,7 @@ internal sealed unsafe class StageStaticBuffers(GraphicsDevice Device,Action<nin
             D3D12_HEAP_PROPERTIES Local=new(D3D12_HEAP_TYPE_DEFAULT);
             D3D12Diagnostics.EnsureSuccess(Device.Device->CreateCommittedResource(&Local,D3D12_HEAP_FLAG_NONE,&Desc,D3D12_RESOURCE_STATE_COMMON,null,__uuidof<ID3D12Resource>(),(void**)&Buffer),
                 "ID3D12Device::CreateCommittedResource",Context);
-        } catch {
+        }catch{
             _=Staging->Release();
             throw;
         }
@@ -41,7 +41,7 @@ internal sealed unsafe class StageStaticBuffers(GraphicsDevice Device,Action<nin
     }
     /// <summary>まだ写していない中身を GPU のメモリへ写す。置き場を読む命令より前に呼ぶ。</summary>
     internal void Record(ID3D12GraphicsCommandList*CommandList){
-        if(this.Pending.Count==0){ return; }
+        if(this.Pending.Count==0){return;}
         var Barriers=new D3D12_RESOURCE_BARRIER[this.Pending.Count];
         for(var Index=0;Index<this.Pending.Count;Index++){
             var (Buffer,Staging,Size)=this.Pending[Index];
@@ -51,7 +51,7 @@ internal sealed unsafe class StageStaticBuffers(GraphicsDevice Device,Action<nin
             Retire(Staging);
             Retire(Buffer);
         }
-        fixed(D3D12_RESOURCE_BARRIER*First=Barriers){ CommandList->ResourceBarrier((uint)Barriers.Length,First); }
+        fixed(D3D12_RESOURCE_BARRIER*First=Barriers){CommandList->ResourceBarrier((uint)Barriers.Length,First);}
         this.Pending.Clear();
     }
     /// <summary>写さなかった分を放す。GPU の完了を待った後に呼ぶ。</summary>

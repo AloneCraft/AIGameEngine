@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-using static CSharpGameEngine.Tests.UiShapeSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+using static AIGameEngine.Tests.UiShapeSamples;
+namespace AIGameEngine.Tests;
 /// <summary>傾き、多角形、字ごとの指定の付いた見た目の、描く物の並びと押せる場所。</summary>
 public class UiShapeSpec{
     private static UiMenu Of(string Children,string Rules)=>UiMenuSamples.Menu(InMenu(Children),Rules);
@@ -14,8 +14,8 @@ public class UiShapeSpec{
         //200×40 の行を中央 (200,120) で時計回りに 90 度回すと、x は 180～220、y は 20～220 になる
         var Menu=Of(Item("甲"),"""{"menu":{"place":"top-left","x":100,"y":100},"item":{"width":200,"height":40,"size":20,"tilt":90}}""");
         var Layout=UiMenuLayout.Create(Menu,Menu.Settle(default),Wide,Measure);
-        foreach(var Point in new Vector2[]{new(200f,30f),new(182f,22f),new(218f,218f)}){ Assert.Equal("甲",Layout.HitAt(Point).Box?.Part?.Name); }
-        foreach(var Point in new Vector2[]{new(110f,120f),new(290f,120f),new(177f,120f)}){ Assert.Null(Layout.HitAt(Point).Box); }
+        foreach(var Point in new Vector2[]{new(200f,30f),new(182f,22f),new(218f,218f)}){Assert.Equal("甲",Layout.HitAt(Point).Box?.Part?.Name);}
+        foreach(var Point in new Vector2[]{new(110f,120f),new(290f,120f),new(177f,120f)}){Assert.Null(Layout.HitAt(Point).Box);}
         //大きさは中央から広がる
         var Large=Of(Item("甲"),"""{"menu":{"place":"top-left","x":100,"y":100},"item":{"width":200,"height":40,"size":20,"scale":2}}""");
         var Wider=UiMenuLayout.Create(Large,Large.Settle(default),Wide,Measure);
@@ -36,7 +36,7 @@ public class UiShapeSpec{
         foreach(var State in Explore(Menu)){
             var Layout=UiMenuLayout.Create(Menu,State,Wide,Real);
             foreach(var Draw in Paint(Menu,State).Where(static Draw=>Draw.Kind==UiDrawKind.Text)){
-                if(Layout.Row(Draw.Part) is not { }Row){ continue; }
+                if(Layout.Row(Draw.Part) is not {}Row){continue;}
                 var (Drawn,Pressed)=(Draw.Turn??Matrix3x2.Identity,Row.Turn);
                 Near(Vector2.Transform(Row.Place,Pressed),Vector2.Transform(Row.Place,Drawn));
                 Near(Vector2.Transform(Row.Place+Row.Size,Pressed),Vector2.Transform(Row.Place+Row.Size,Drawn));
@@ -50,7 +50,7 @@ public class UiShapeSpec{
             foreach(var State in Explore(Menu)){
                 var Layout=UiMenuLayout.Create(Menu,State,Wide,Real);
                 foreach(var Group in Paint(Menu,State).Where(static Draw=>Draw.Kind==UiDrawKind.Text).GroupBy(static Draw=>Draw.Part)){
-                    if(Layout.Row(Group.Key) is not { Part.IsPressable:true }){ continue; }
+                    if(Layout.Row(Group.Key) is not {Part.IsPressable:true}){continue;}
                     var Centers=Group.SelectMany(CentersOf).ToArray();
                     var Inside=Centers.Count(Center=>Layout.HitAt(Center).Box?.Part?.Name==Group.Key);
                     Assert.True(Inside>=Centers.Length*0.8f,$"{State}: {Group.Key} は {Centers.Length} 字のうち {Inside} 字しか押せない");
@@ -78,7 +78,7 @@ public class UiShapeSpec{
         var Menus=new[]{UiShapeSamples.Menu(Samples.Text("標準.cgeuitheme")),Cut(),UiShapeSamples.Menu(Samples.Text("切り抜き.cgeuitheme"))};
         Assert.All(Menus,Menu=>{
             var Found=Explore(Menu);
-            foreach(var (Name,Path) in Reachable(Menu.Document)){ Assert.Contains(Found,State=>State.Selected==Name&&State.Path==Path); }
+            foreach(var (Name,Path) in Reachable(Menu.Document)){Assert.Contains(Found,State=>State.Selected==Name&&State.Path==Path);}
         });
         //「次へ、前へ、決定、戻る」の同じ並びを流す。向きの違いは、並べる向きで読み替える
         string Trace(UiMenu Menu,int Seed){
@@ -117,7 +117,7 @@ public class UiShapeSpec{
             "甲 Surface","甲 Surface","甲 Surface","甲 Surface","甲 Surface","乙 Surface","乙 Surface","乙 Surface","乙 Surface","乙 Surface",
             "甲 Decor","甲 Decor","乙 Decor","乙 Decor","甲 Letter","乙 Letter","甲 Decor","乙 Decor",
         ],Draws.Select(static Draw=>$"{Draw.Part} {Draw.Rank}"));
-        Assert.Equal([new(1f,0f,0f,1f),new(0f,1f,0f,1f)],Draws.Where(static Draw=>Draw is { Part:"甲",Rank:UiRank.Decor }).Take(2).Select(static Draw=>Draw.Color));
+        Assert.Equal([new(1f,0f,0f,1f),new(0f,1f,0f,1f)],Draws.Where(static Draw=>Draw is {Part:"甲",Rank:UiRank.Decor}).Take(2).Select(static Draw=>Draw.Color));
     }
     [Fact,Trait("Category","Unit")]
     public void 選んだ行の三角と多角形の面(){
@@ -155,14 +155,14 @@ public class UiShapeSpec{
                 var Draws=Paint(Menu,State);
                 for(var Index=0;Index<Draws.Count;Index++){
                     var Draw=Draws[Index];
-                    if(Draw.Kind!=UiDrawKind.Text){ continue; }
+                    if(Draw.Kind!=UiDrawKind.Text){continue;}
                     for(var Letter=0;Letter<CentersOf(Draw).Count;Letter++){
                         var Own=new UiLetter("");
-                        if(Draw.Letters is { }Letters){ Own=Letters[Letter]; }
+                        if(Draw.Letters is {}Letters){Own=Letters[Letter];}
                         var Behind=Draw.LineColor;
-                        if(Own.Look==UiLetterLook.Plain&&Draw.LineWidth<=0f){ Behind=Back(Draws,Index,CentersOf(Draw)[Letter]); }
+                        if(Own.Look==UiLetterLook.Plain&&Draw.LineWidth<=0f){Behind=Back(Draws,Index,CentersOf(Draw)[Letter]);}
                         var Least=4.5f;
-                        if(Draw.FontSize*Own.Scale>=24f){ Least=3f; }
+                        if(Draw.FontSize*Own.Scale>=24f){Least=3f;}
                         var Ratio=Contrast(Draw.Color,Behind);
                         Assert.True(Ratio>=Least,$"{State}: 「{Draw.Text}」の比は {Ratio:F2}。{Least} 以上が要る");
                         Count++;
@@ -174,9 +174,9 @@ public class UiShapeSpec{
         static Vector4 Back(List<UiDraw>Draws,int Before,Vector2 Point){
             for(var Index=Before-1;Index>=0;Index--){
                 var Draw=Draws[Index];
-                if(Draw.Kind!=UiDrawKind.Fill||Draw.Points is not null||Draw.Color.W<1f||!Matrix3x2.Invert(Draw.Turn??Matrix3x2.Identity,out var Turn)){ continue; }
+                if(Draw.Kind!=UiDrawKind.Fill||Draw.Points is not null||Draw.Color.W<1f||!Matrix3x2.Invert(Draw.Turn??Matrix3x2.Identity,out var Turn)){continue;}
                 var Local=Vector2.Transform(Point,Turn)-Draw.Place;
-                if(Local.X>=0f&&Local.Y>=0f&&Local.X<=Draw.Size.X&&Local.Y<=Draw.Size.Y){ return Draw.Color; }
+                if(Local.X>=0f&&Local.Y>=0f&&Local.X<=Draw.Size.X&&Local.Y<=Draw.Size.Y){return Draw.Color;}
             }
             throw new InvalidOperationException("字の後ろに、色の決まった面が無い。");
         }
@@ -198,7 +198,7 @@ public class UiShapeSpec{
             var (Right,Bottom)=((int)MathF.Round(Glyph.U1*Font.AtlasWidth),(int)MathF.Round(Glyph.V1*Font.AtlasHeight));
             var Count=0;
             for(var Y=Top;Y<Bottom;Y++){
-                for(var X=Left;X<Right;X++){ if(Font.Distance[Y*Font.AtlasWidth+X]>=128){ Count++; } }
+                for(var X=Left;X<Right;X++){if(Font.Distance[Y*Font.AtlasWidth+X]>=128){Count++;}}
             }
             var Em=(Right-Left)/(Glyph.PlaneRight-Glyph.PlaneLeft);
             return Count/(Em*Em*Glyph.Advance);
