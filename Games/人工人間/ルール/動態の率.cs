@@ -78,6 +78,9 @@ internal sealed class 動態の率 {
     /// <summary>始めの日に学校にいる人の、学校の種類。</summary>
     internal readonly 在学の決まり 在学;
 
+    /// <summary>始めの年より前の 5 年の、市の 1 年の結婚の件数の平均。始めの日には始めの年の 1 年分の件数がまだそろわないので、結婚の水準はこれに合わせる。表がなければ null。</summary>
+    internal double? 直前の結婚の件数{ get; private set; }
+
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間、在学の年は就業構造基本調査の年。どれも、始めの日より前に分かっていた表を使う。</summary>
     internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017",string 在学の年="2017"){
         this.在学=new(根,在学の年);
@@ -372,6 +375,7 @@ internal sealed class 動態の率 {
         var 結婚の所=統計の置き場.市の表(根,"五年の結婚.csv");
         if(!File.Exists(結婚の所)){ return; }
         var 件数=File.ReadLines(結婚の所).Skip(1).Average(static 行=>数(行.Split(',')[1]));
+        this.直前の結婚の件数=件数;
         var 行たち=File.ReadLines(前の所).Skip(1).Select(static 行=>行.Split(',')).ToArray();
         for(var 性=0;性<2;性++){
             // ［年齢の組、15〜19 歳から］［独身、結婚したことのある人］

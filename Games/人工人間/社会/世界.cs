@@ -366,7 +366,7 @@ internal sealed class 世界:IDisposable {
         }
         for(var 番=0;番<this.家.Length;番++){ World.書く(this.家[番],World.家を読む(this.家[番]) with{ 先頭の人=人[人口.世帯[番].始め] }); }
         var 記録=World.Create(new 月の記録{ 人口=人.Length });
-        var 結婚の目標=結婚の決まり.目標(人口,率,始めの年の数("年ごとの結婚と離婚.csv",始めの年)*人口.人.Length/率.総人口,始めの年);
+        var 結婚の目標=結婚の決まり.目標(人口,率,(率.直前の結婚の件数??始めの年の数("年ごとの結婚と離婚.csv",始めの年))*人口.人.Length/率.総人口,始めの年);
         double[][]? 起きる結婚=null;
         if(選ぶ){ 起きる結婚=結婚の目標; }
         var 暮らしの数字=new 暮らしの決まり(人口,決まり.統計.産業の名.Length,起きる結婚,率.産業の流れ);
