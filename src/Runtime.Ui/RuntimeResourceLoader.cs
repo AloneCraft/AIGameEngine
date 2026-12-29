@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 public static class RuntimeResourceLoader {
     public static Stream?OpenEmbedded(string LogicalName,Assembly?PreferredAssembly=null){

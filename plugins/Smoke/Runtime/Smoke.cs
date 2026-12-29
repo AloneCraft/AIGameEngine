@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// 箱の中の空気の流れを計算し、煙と炎を運ぶ効果。<see cref="SmokeSource"/> を箱の中に置くと、そこから煙と熱が出る。

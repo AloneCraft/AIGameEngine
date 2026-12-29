@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Entities.Measurement;
-using CSharpGameEngine.Execution;
-using CSharpGameEngine.Generated;
+using AIGameEngine.Entities;
+using AIGameEngine.Entities.Measurement;
+using AIGameEngine.Execution;
+using AIGameEngine.Generated;
 
 // 使い方:
 //   時間 <シーン> [ティック数]        1 ティックの平均時間（3 回のうち短い方）と、区間ごとの内訳

@@ -2,14 +2,14 @@ using System.Buffers.Binary;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Input;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace AudioTextProbe;
 /// <summary>試験で作る部品の組み合わせを宣言する。</summary>
 internal struct ProbeEntities:ISystem {
@@ -34,7 +34,7 @@ internal sealed class Session:IDisposable {
     }
     internal World World=>this.Host.World;
     /// <summary>1 ティックと 1 回の画面の更新を、<paramref name="Times"/> 回進める。</summary>
-    private CSharpGameEngine.Runtime.Simulation.FixedTickScheduler Scheduler=new(60);
+    private AIGameEngine.Runtime.Simulation.FixedTickScheduler Scheduler=new(60);
     internal void Step(int Times=1){
         // 時計を使わず、ちょうど 60 分の 1 秒ずつ進める。
         for(var Index=0;Index<Times;Index++){ GeneratedGameLoop.RunFrame(ref this.State,ref this.Systems,ref this.Scheduler,1000,60000,this.Host); }
@@ -206,10 +206,10 @@ internal static class Probe {
             Session.Step(600);
             return MathF.Round(Watch.ElapsedTicks*1000f/System.Diagnostics.Stopwatch.Frequency/600,3);
         }
-        var Long=new CSharpGameEngine.Audio.PcmClip(new short[48000*10*2],48000,2);
-        CSharpGameEngine.Audio.SoundMuffle.Render(Long,900,false);
+        var Long=new AIGameEngine.Audio.PcmClip(new short[48000*10*2],48000,2);
+        AIGameEngine.Audio.SoundMuffle.Render(Long,900,false);
         var Timer=System.Diagnostics.Stopwatch.StartNew();
-        CSharpGameEngine.Audio.SoundMuffle.Render(Long,900,false);
+        AIGameEngine.Audio.SoundMuffle.Render(Long,900,false);
         var Muffle=MathF.Round(Timer.ElapsedTicks*1000f/System.Diagnostics.Stopwatch.Frequency,2);
         return new(){["frameMsWithoutRays"]=Measure(false),["frameMsWithRays"]=Measure(true),["muffleTenSecondStereoMs"]=Muffle};
     }

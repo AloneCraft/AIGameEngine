@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.Runtime.Windows;
 namespace MaterialProgramProbe;
 /// <summary>MATERIAL_PROBE が pieces か more のとき、上に毎フレーム書き換える板を 4 枚、下に模型の群れを 4 個並べる。どれにも 1 個ごとの値を付ける。more では、値を 4 組とも付ける。途中で板の数と模型の数も変える。</summary>
 internal struct PieceProbe:ISystem {

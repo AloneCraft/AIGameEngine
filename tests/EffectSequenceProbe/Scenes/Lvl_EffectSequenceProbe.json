@@ -9,7 +9,7 @@
     "name": "Level",
     "components": [
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume",
         "members": {
           "ExposureMethod": "Manual",
           "MinEv100": 10,
@@ -20,7 +20,7 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "type": "AIGameEngine.Runtime.Lighting.SkyLight",
         "members": {
           "Intensity": 1
         }
@@ -32,7 +32,7 @@
         "name": "Floor",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -47,13 +47,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Box"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
             "members": {
               "ColorR": 0.4,
               "ColorG": 0.4,
@@ -62,7 +62,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "type": "AIGameEngine.Runtime.Physics.Collider",
             "members": {}
           }
         ],
@@ -73,7 +73,7 @@
         "name": "Sun",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -90,7 +90,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "type": "AIGameEngine.Runtime.Lighting.DirectionalLight",
             "members": {
               "Color": {
                 "R": 1,
@@ -103,7 +103,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "type": "AIGameEngine.Runtime.Lighting.LightShadow",
             "members": {
               "Priority": 100,
               "Bias": {
@@ -119,7 +119,7 @@
         "name": "Camera",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -129,7 +129,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "type": "AIGameEngine.Runtime.Windows.Camera",
             "members": {
               "Active": true,
               "FarZ": 20000
@@ -143,7 +143,7 @@
         "name": "Probe",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,

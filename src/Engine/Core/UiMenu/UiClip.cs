@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>時間割のきっかけ。名前は、見た目ファイルの言葉と同じにする。</summary>
 [Flags]
 internal enum UiTriggers:byte { None=0,Opened=1,Closed=2,Hover=4,Pressed=8,Selected=16,Activated=32,Changed=64 }

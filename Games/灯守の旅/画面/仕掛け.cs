@@ -1,7 +1,7 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Maps;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Maps;
+using AIGameEngine.Runtime.Windows;
 namespace 灯守の旅;
 /// <summary>冒険を進める Entity。地図と主人公の部品と同じ Entity に付ける。</summary>
 public struct 冒険() {

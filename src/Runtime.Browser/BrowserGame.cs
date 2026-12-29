@@ -4,10 +4,10 @@ using System.Runtime.Versioning;
 using System.Buffers;
 using System.Numerics;
 using System.Reflection;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Browser;
+namespace AIGameEngine.Runtime.Browser;
 
 /// <summary>Browser セッション内で 1 ゲーム分のループを進める契約。ゲーム側の生成コードが実装して登録する。</summary>
 public interface IBrowserEngineLoop:IDisposable {

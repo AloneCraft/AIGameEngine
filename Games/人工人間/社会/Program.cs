@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Execution;
+using AIGameEngine.Entities;
+using AIGameEngine.Execution;
 using 人工人間;
 using 人工人間.社会;
 

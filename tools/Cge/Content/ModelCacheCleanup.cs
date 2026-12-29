@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Content.Models;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Content.Models;
+namespace AIGameEngine.ContentCompiler;
 /// <summary>
 /// モデルの変換が残した、もう使わない中間ファイルを片付ける。素材や道具が変わるたびに、前の版の全部が残るため。
 /// 消すのは、道具が自分で付けた名前のファイルのうち、どの記録にも番地がなく、しばらく書かれていない物だけ。

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>漂う光。状態を持たない粒なので、番号と時刻だけから作る。</summary>
 [Effect(Capacity=1024)]

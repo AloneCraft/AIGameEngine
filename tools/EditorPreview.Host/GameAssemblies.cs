@@ -1,9 +1,9 @@
 using System.IO.MemoryMappedFiles;
 using System.Reflection;
 using System.Runtime.Loader;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// 1 つの版のゲーム。ゲームの dll だけを、解放できる枠に入れる。エンジンの dll は一度だけ読んで、次の版でも使う。
@@ -91,12 +91,12 @@ internal sealed class GameAssemblies {
         });
     }
 
-    private sealed class GameContext(EngineContext Engine,bool Collectible):AssemblyLoadContext("CSharpGameEngine.RuntimeView",Collectible) {
+    private sealed class GameContext(EngineContext Engine,bool Collectible):AssemblyLoadContext("AIGameEngine.RuntimeView",Collectible) {
         protected override Assembly?Load(AssemblyName Name)=>Engine.Find(Name);
         protected override nint LoadUnmanagedDll(string Name)=>Engine.FindUnmanaged(Name) is { }Found?this.LoadUnmanagedDllFromPath(Found):0;
     }
 
-    private sealed class EngineContext(string Folder,string Version):AssemblyLoadContext("CSharpGameEngine.Engine") {
+    private sealed class EngineContext(string Folder,string Version):AssemblyLoadContext("AIGameEngine.Engine") {
         /// <summary>これより大きな dll は、OS の部品への窓口。ビルドで替わらないので、写さずに読む。</summary>
         private const long CopyLimit=4<<20;
         internal string Version{get;}=Version;

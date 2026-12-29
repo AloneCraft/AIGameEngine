@@ -2,7 +2,7 @@
   <!-- 画面ファイルと見た目ファイルの試験。ECS も描画も要らないので、ECSのテスト とは分けて短く回す。 -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>CSharpGameEngine.Tests</RootNamespace>
+    <RootNamespace>AIGameEngine.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
   </PropertyGroup>

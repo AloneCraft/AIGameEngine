@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 public interface ISystem {
 }

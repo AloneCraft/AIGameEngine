@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Tests;
 /// <summary>ブラウザーと Android で、画面用の png と jpg をほどく。Windows は、OS の部品でほどく。</summary>
 public class PortableImageSpec{
     private static byte[]Chunk(string Name,byte[]Body){

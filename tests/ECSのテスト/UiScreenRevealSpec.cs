@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>1 字ずつ出す文が出そろったことと、前の形式の見た目を、ゲームから見える所に出すこと。</summary>
 [Collection(nameof(RowSchedulerSpec))]
 public sealed class UiScreenRevealSpec {

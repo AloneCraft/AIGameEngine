@@ -1,8 +1,8 @@
 using System.IO.Pipes;
 using System.Collections.Concurrent;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Bridge.Hosting;
+namespace AIGameEngine.Bridge.Hosting;
 
 /// <summary>
 /// 常駐ブリッジプロセス用の汎用名前付きパイプ受付ループ (ADR-0023)。要求ごとに 1 接続を使い、要求 ID で相関させる単一の多重化接続は使わない。既存の 1 回限りのブリッジが採用していた「要求ごとに 1 プロセス」という考え方に沿い、VSIX 側ですでに並列化された複数の要求（例：<c>SceneHwndHost</c> が複数の別メッシュを同時に準備する処理）も、どちら側にも相関レイヤーを設けず並行処理できる。各接続は受付ループ内で処理せず、専用の fire-and-forget ハンドラータスクへ振り分けるため、遅い要求や並列要求が新しい接続の受付を妨げない。

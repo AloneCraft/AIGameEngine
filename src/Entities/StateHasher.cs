@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary><c>World</c> の状態の要約値を作る。値は決まった順に、長さの決まった形で足す。</summary>
 public sealed class StateHasher:IDisposable {

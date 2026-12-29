@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Audio;
 
 /// <summary>高い音を弱めて、壁の向こうから聞こえる音にする。元の音は変えない。</summary>
 public static class SoundMuffle{

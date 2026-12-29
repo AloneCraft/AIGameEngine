@@ -1,12 +1,12 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Effects;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>GPU の粒子と煙（<see cref="StageGpuEffects"/>）と、C# で書いた効果（<see cref="StageEffects"/>）を、描画の順番の中へ組み込む。</summary>
 public sealed unsafe partial class StageRenderer {
     private StageGpuEffects?GpuEffects;

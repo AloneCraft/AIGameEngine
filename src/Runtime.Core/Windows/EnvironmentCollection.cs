@@ -1,8 +1,8 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Rendering;
+using AIGameEngine.Numerics;
 using System.Numerics;
-using CSharpGameEngine.Runtime.Lighting;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Runtime.Lighting;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// シーンの環境コンポーネントをフレームごとに収集する（ADR-0069）。プレゼンテーションシステムは存在する値を記録し、
 /// EngineHostが描画直前に一度だけレンダラー設定へ変換する。コンポーネントがない場合、レンダラーは従来の経路を維持する。
@@ -234,16 +234,16 @@ internal sealed class EnvironmentCollection {
             this.InvalidReason=nameof(LumenSettings);
             Lumen=null;
         }
-        var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new CSharpGameEngine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(CSharpGameEngine.Rendering.DirectionalShadowSettings?)null;
+        var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new AIGameEngine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(AIGameEngine.Rendering.DirectionalShadowSettings?)null;
         return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows,Effects:this.ScreenEffects(),AmbientImage:this.Ambient(),Fxaa:Post?.AntiAliasing==AntiAliasingMethod.Fxaa);
     }
     /// <summary>編集画面で切っている効果を外す。</summary>
-    internal static EnvironmentLightingSettings Limit(in EnvironmentLightingSettings Settings,CSharpGameEngine.Contracts.RenderPreviewEffects Shown){
+    internal static EnvironmentLightingSettings Limit(in EnvironmentLightingSettings Settings,AIGameEngine.Contracts.RenderPreviewEffects Shown){
         var Result=Settings;
-        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.GlobalIllumination)==0){ Result=Result with { GlobalIllumination=null,Lumen=null }; }
-        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Result=Result with { Fog=null };if(Result.Effects is{ }Effects){ Result=Result with { Effects=Effects with { FogDistanceMeters=0f } }; } }
-        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Clouds)==0){ Result=Result with { Clouds=null }; }
-        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Bloom)==0){ Result=Result with { BloomIntensity=0f }; }
+        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.GlobalIllumination)==0){ Result=Result with { GlobalIllumination=null,Lumen=null }; }
+        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Result=Result with { Fog=null };if(Result.Effects is{ }Effects){ Result=Result with { Effects=Effects with { FogDistanceMeters=0f } }; } }
+        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.Clouds)==0){ Result=Result with { Clouds=null }; }
+        if((Shown&AIGameEngine.Contracts.RenderPreviewEffects.Bloom)==0){ Result=Result with { BloomIntensity=0f }; }
         return Result;
     }
     /// <summary>

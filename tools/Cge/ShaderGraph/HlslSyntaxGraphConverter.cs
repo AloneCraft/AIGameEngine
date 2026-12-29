@@ -1,11 +1,11 @@
-using StableId=CSharpGameEngine.Core.StableId;
+using StableId=AIGameEngine.Core.StableId;
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
-using CSharpGameEngine.ShaderGraph;
+using AIGameEngine.ShaderGraph;
 using UnityShaderParser.Common;
 using UnityShaderParser.HLSL;
-namespace CSharpGameEngine.ShaderGraph.Cli;
+namespace AIGameEngine.ShaderGraph.Cli;
 internal sealed class HlslSyntaxGraphExportResult {
     internal required string Hlsl { get;init; }
     internal required ShaderGraphSourceMap SourceMap { get;init; }

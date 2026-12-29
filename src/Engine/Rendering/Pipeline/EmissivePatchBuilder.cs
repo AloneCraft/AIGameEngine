@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Rendering.Pipeline;
 /// <summary>
 /// 発光する三角形を、物ごとに最大 16 個の長方形の明かりに変える。同じ平面でつながる三角形は 1 つの面にまとめ、明かりの面積の合計を元の面積に合わせる。
 /// 並べ替えや乱数を使わず、元の番号の順にたどるので、同じメッシュからは常に同じ結果になる。

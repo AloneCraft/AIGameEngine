@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary><c>EffectPlan</c> の値が、<c>Params</c> の何番目の語にあるか。</summary>
 internal static class EffectPlanLayout {
@@ -29,7 +29,7 @@ public static class SharedKernels {
         var Trees=new[]{ "EffectPlan.cs","EffectWords.cs","EffectKernels.cs" }.Select(Name=>CSharpSyntaxTree.ParseText(Read(Name),Options,Name,cancellationToken:Token));
         var Compilation=CSharpCompilation.Create("EffectKernels",Trees,Library,new(OutputKind.DynamicallyLinkedLibrary));
         var Context=new KernelContext(Compilation,Token);
-        var Functions=Compilation.GetTypeByMetadataName("CSharpGameEngine.Effects.EffectKernels")!.GetMembers().OfType<IMethodSymbol>()
+        var Functions=Compilation.GetTypeByMetadataName("AIGameEngine.Effects.EffectKernels")!.GetMembers().OfType<IMethodSymbol>()
             .Where(static Method=>Method.DeclaredAccessibility==Accessibility.Public)
             .Select(Method=>(Method.Name,Function:Context.RequireFunction(Method,Method.Locations[0]))).ToArray();
         if(Context.Problems.Items.Count>0){ throw new InvalidOperationException("The shared effect kernels do not translate: "+string.Join("; ",Context.Problems.Items)); }

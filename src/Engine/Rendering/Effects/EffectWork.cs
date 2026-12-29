@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>置いた物 1 つから、置いたときに 1 度だけ生まれる粒。</summary>
 /// <param name="Row">置いた物の行。</param>

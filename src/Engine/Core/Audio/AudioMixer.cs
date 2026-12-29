@@ -1,7 +1,7 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Audio;
 
 public readonly record struct AudioMixFormat {
     public AudioMixFormat(int SampleRate,int ChannelCount){

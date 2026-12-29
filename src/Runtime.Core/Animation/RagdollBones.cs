@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>どの関節にどんな剛体を付けるか。骨格の形から決める。</summary>
 internal sealed class RagdollBones {
     internal readonly record struct Bone(int Joint,int Parent,Vector3 Centre,Quaternion Turn,float Radius,float HalfHeight);

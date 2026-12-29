@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Rendering;
+using AIGameEngine.ShaderArtifacts;
 
-namespace CSharpGameEngine.Drawing.Tests;
+namespace AIGameEngine.Drawing.Tests;
 
 /// <summary>
 /// トゥーンの影と輪郭線。太陽は、正面から当たると白い表面が 1 になる明るさ（π）で、基本色は 0.5 にそろえる。

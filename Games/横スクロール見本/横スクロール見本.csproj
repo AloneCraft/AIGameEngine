@@ -10,7 +10,7 @@
   </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
-  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
   <PropertyGroup>
     <RootNamespace>横スクロール見本</RootNamespace>
     <!-- Android では、Game.props が英数字と下線に直した名前を使う。日本語の名前の部品は、端末が読み込まない恐れがある。 -->

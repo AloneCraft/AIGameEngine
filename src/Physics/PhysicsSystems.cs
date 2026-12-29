@@ -1,8 +1,8 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
+using EcsWorld=AIGameEngine.Entities.World;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]

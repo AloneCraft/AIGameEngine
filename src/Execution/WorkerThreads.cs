@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>
 /// ゲームの計算に使うスレッドの数の設定。起動時に 1 度だけ読む。どの値でも計算の結果は変わらない。
@@ -10,7 +10,7 @@ public static class WorkerThreads {
     /// <summary>プロジェクトの設定を上書きする環境変数。</summary>
     public const string Variable="CGE_WORKER_THREADS";
     /// <summary>プロジェクトの設定が入る、実行時の構成の名前（runtimeconfig.json）。</summary>
-    public const string ConfigurationName="CSharpGameEngine.WorkerThreads";
+    public const string ConfigurationName="AIGameEngine.WorkerThreads";
     public const string Automatic="Auto";
     /// <summary>指定できる最大の数。</summary>
     public const int Maximum=1024;

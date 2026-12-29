@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering.Pipeline;
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 物理ベースの大気係数（ADR-0069）。距離はキロメートル、散乱係数はキロメートルあたりで表し、Unreal Engine の SkyAtmosphere コンポーネントに合わせる。インポートした値
 /// の単位変換は不要。既定値は Unreal の地球プリセット。<see cref="AerialPerspectiveDistanceScale"/> が 0 より大きいと、
@@ -131,7 +131,7 @@ public readonly record struct EnvironmentLightingSettings(
     SkySphereSettings?SkySphere=null,
     GlobalDistanceFieldSettings?DistanceField=null,
     LumenSettings?Lumen=null,
-    CSharpGameEngine.Rendering.DirectionalShadowSettings?DirectionalShadows=null,
+    AIGameEngine.Rendering.DirectionalShadowSettings?DirectionalShadows=null,
     PixelColor?Background=null,
     ScreenEffectSettings?Effects=null,
     AmbientImage?AmbientImage=null,

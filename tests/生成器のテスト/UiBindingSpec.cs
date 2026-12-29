@@ -4,18 +4,18 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 /// <summary>画面ファイル（<c>.cgeui</c>）に書いた値と知らせを C# と比べる。正しい答えは、設計書「画面ファイル」と「操作と状態」の表。</summary>
 public sealed class UiBindingSpec {
     private const string Path="Assets/UI/店.cgeui";
     private const string Usings="""
         global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Net.Http; global using System.Threading; global using System.Threading.Tasks;
-        global using CSharpGameEngine.Lighting; global using CSharpGameEngine.Runtime.Animation; global using CSharpGameEngine.Runtime.Character; global using CSharpGameEngine.Runtime.Lighting;
+        global using AIGameEngine.Lighting; global using AIGameEngine.Runtime.Animation; global using AIGameEngine.Runtime.Character; global using AIGameEngine.Runtime.Lighting;
         global using Logical = Logical128;
         """;
     private const string Game="""
-        using CSharpGameEngine.Entities;
-        using CSharpGameEngine.Numerics;
+        using AIGameEngine.Entities;
+        using AIGameEngine.Numerics;
         namespace Sample;
         public struct 財布 { public int お金; public bool ある; public string 持ち主; public float 重さ; public LogicalScalar 利率; public Entity 主; public int[] 履歴; private int 秘密; public readonly int 倍=>this.お金*2; public static int 全部; }
         public struct 道具 { public string 名前; public int 個数; public bool 新しい; }
@@ -30,7 +30,7 @@ public sealed class UiBindingSpec {
         public readonly record struct 並べる(int[] 列):IEvent;
         """;
     private const string Receivers="""
-        namespace Sample { internal struct 受け手:CSharpGameEngine.Entities.ISystem {
+        namespace Sample { internal struct 受け手:AIGameEngine.Entities.ISystem {
             public void Update(in 押す 知らせ){} public void Update(in 道具を使う 知らせ){} public void Update(in 買う 知らせ){} public void Update(in 変える 知らせ){} public void Update(in 決める 知らせ){} public void Update(in 書ける 知らせ){} public void Update(in 並べる 知らせ){}
         } }
         """;
@@ -94,7 +94,7 @@ public sealed class UiBindingSpec {
     [InlineData("数で絵を選ぶ","{\"kind\":\"image\",\"name\":\"絵\",\"source\":\"{財布.お金}\"}")]
     [InlineData("数で切り替える","{\"kind\":\"toggle\",\"name\":\"切\",\"text\":\"切\",\"value\":\"{財布.お金}\",\"action\":\"切る\"}")]
     [InlineData("入り切りを値に出す","{\"kind\":\"value\",\"name\":\"値\",\"value\":\"{財布.ある}\"}")]
-    public void 部品ごとに使える値の種類が違う(string Name,string Part)=>Assert.Equal((Name,"SYSGEN048"),(Name,Assert.Single(Told(Screen(Part),Receivers+"\nnamespace Sample { public readonly record struct 切る(bool 値):CSharpGameEngine.Entities.IEvent; internal struct 切り手:CSharpGameEngine.Entities.ISystem { public void Update(in 切る 知らせ){} } }").Problems).Id));
+    public void 部品ごとに使える値の種類が違う(string Name,string Part)=>Assert.Equal((Name,"SYSGEN048"),(Name,Assert.Single(Told(Screen(Part),Receivers+"\nnamespace Sample { public readonly record struct 切る(bool 値):AIGameEngine.Entities.IEvent; internal struct 切り手:AIGameEngine.Entities.ISystem { public void Update(in 切る 知らせ){} } }").Problems).Id));
 
     /// <summary>誤りは SYSGEN049。</summary>
     [Theory,Trait("Category","Unit")]
@@ -124,7 +124,7 @@ public sealed class UiBindingSpec {
     public void 切り替えとつまみは新しい値を受ける項目が要る(string Kind,string Event,string Fix){
         var Value="\"value\":true";
         if(Kind=="slider"){ Value="\"value\":3,\"max\":10"; }
-        var (Text,Problems)=Told(Screen($$"""{"kind":"{{Kind}}","name":"行","text":"行",{{Value}},"action":"{{Event}}"}"""),Receivers+"\nnamespace Sample { public readonly record struct 数える(int 値):CSharpGameEngine.Entities.IEvent; internal struct 数え手:CSharpGameEngine.Entities.ISystem { public void Update(in 数える 知らせ){} } }");
+        var (Text,Problems)=Told(Screen($$"""{"kind":"{{Kind}}","name":"行","text":"行",{{Value}},"action":"{{Event}}"}"""),Receivers+"\nnamespace Sample { public readonly record struct 数える(int 値):AIGameEngine.Entities.IEvent; internal struct 数え手:AIGameEngine.Entities.ISystem { public void Update(in 数える 知らせ){} } }");
         if(Fix.Length==0){
             Assert.Empty(Problems);
             return;
@@ -139,7 +139,7 @@ public sealed class UiBindingSpec {
         var Two=Told(Line,Receivers+"\nnamespace A { public struct 店主 { public int 歳; } } namespace B { public struct 店主 { public int 歳; } }");
         Assert.Equal("SYSGEN048",Assert.Single(Two.Problems).Id);
         Assert.Contains("A.店主、B.店主",Two.Text);
-        Assert.Equal("",Told(Line,Receivers+"\nnamespace A { public struct 店主 { public int 歳; } } namespace CSharpGameEngine.B { public struct 店主 { public int 歳; } }").Text);
+        Assert.Equal("",Told(Line,Receivers+"\nnamespace A { public struct 店主 { public int 歳; } } namespace AIGameEngine.B { public struct 店主 { public int 歳; } }").Text);
     }
 
     [Fact,Trait("Category","Unit")]
@@ -168,7 +168,7 @@ public sealed class UiBindingSpec {
     // ---- 時期 ----
 
     private static readonly string OnePress=Screen(Item("\"text\":\"店\","+Press));
-    private static string InGame(string Code)=>"\nnamespace Sample { using CSharpGameEngine.Entities; "+Code+" }";
+    private static string InGame(string Code)=>"\nnamespace Sample { using AIGameEngine.Entities; "+Code+" }";
 
     /// <summary>固定ティックは 1 フレームに 0 回のことがあり、止めた画面では必ずそうなる。</summary>
     [Theory,Trait("Category","Unit")]
@@ -249,19 +249,19 @@ public sealed class UiBindingSpec {
         }
         Assert.Contains("'Sample.写し手'",Of(""));
         Assert.Contains("UiValuesForDraw",Of(""));
-        Assert.DoesNotContain("写し手",Of("[RunsBefore(typeof(CSharpGameEngine.Runtime.Windows.UiScreenGather))] "));
+        Assert.DoesNotContain("写し手",Of("[RunsBefore(typeof(AIGameEngine.Runtime.Windows.UiScreenGather))] "));
     }
 
     /// <summary>コンストラクターの引数と同じ名前の required の項目は、C# では後からも書かなければならない。</summary>
     [Fact,Trait("Category","Unit")]
     public void 必ず書く項目のあるイベントも作れる(){
-        const string Events="namespace Sample { public struct 払う:CSharpGameEngine.Entities.IEvent { public required int 番号; public string 名; public 払う(int 番号){ this.番号=番号; this.名=\"\"; } } internal struct 会計:CSharpGameEngine.Entities.ISystem { public void Update(in 払う 知らせ){} } }";
+        const string Events="namespace Sample { public struct 払う:AIGameEngine.Entities.IEvent { public required int 番号; public string 名; public 払う(int 番号){ this.番号=番号; this.名=\"\"; } } internal struct 会計:AIGameEngine.Entities.ISystem { public void Update(in 払う 知らせ){} } }";
         Assert.Equal("",Told(Screen(Item("\"text\":\"店\",\"action\":{\"event\":\"払う\",\"番号\":1,\"名\":\"灯\"}")),Events).Text);
     }
 
     [Fact,Trait("Category","Unit")]
     public void 画面を書き替える受け手に順番の案内を出さない(){
-        var (Result,_)=Run(OnePress,InGame("[SystemPhase(SystemPhase.FrameInput)] internal struct 店員:ISystem { public void Update(in 押す 知らせ){} public void Update(ref CSharpGameEngine.Runtime.Windows.UiScreen 画面)=>画面.Open=false; }"),"Windows",IsUi);
+        var (Result,_)=Run(OnePress,InGame("[SystemPhase(SystemPhase.FrameInput)] internal struct 店員:ISystem { public void Update(in 押す 知らせ){} public void Update(ref AIGameEngine.Runtime.Windows.UiScreen 画面)=>画面.Open=false; }"),"Windows",IsUi);
         Assert.DoesNotContain(Result.Diagnostics,static Item=>Item.Id=="SYSGEN047"&&Item.GetMessage().Contains("店員",StringComparison.Ordinal)&&Item.GetMessage().Contains("UiScreenWriteback",StringComparison.Ordinal));
     }
 
@@ -301,7 +301,7 @@ public sealed class UiBindingSpec {
         Assert.DoesNotContain(Result.Diagnostics,static Item=>Item.Id is "SYSGEN033" or "SYSGEN034" or "SYSGEN035" or "SYSGEN048" or "SYSGEN049" or "SYSGEN050");
         Assert.DoesNotContain(Result.Diagnostics,static Item=>Item.Id=="SYSGEN047"&&Item.GetMessage().Contains("UiValues",StringComparison.Ordinal));
         var Order=OrderOf(Result);
-        const string Space="CSharpGameEngine.Runtime.Windows.";
+        const string Space="AIGameEngine.Runtime.Windows.";
         string[]Wanted=[Space+"UiScreenCollect",Space+"UiValuesForInput",Space+"UiScreenSolve",Space+"UiScreenWriteback",Space+"UiEventSender","Sample.店員","Sample.一時計",Space+"UiScreenGather",Space+"UiValuesForDraw",Space+"UiScreenDraw"];
         var Places=Wanted.Select(Name=>Order.IndexOf(Name)).ToArray();
         Assert.All(Places,static Place=>Assert.True(Place>=0));

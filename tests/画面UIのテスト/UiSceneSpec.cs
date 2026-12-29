@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>
 /// 画面全体の飾り、切り抜き、メニューごとの姿、連番の絵、後ろの画面の染め方、止めた画面の描く順。
 /// 正しい答えは、設計書「見た目ファイル」と「動きと乱数」の決まりから、手で計算した場所と色。

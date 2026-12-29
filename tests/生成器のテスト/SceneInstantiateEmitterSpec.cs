@@ -9,12 +9,12 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>物が多い場面でも、生成した生成処理が動くか。</summary>
 public sealed class SceneInstantiateEmitterSpec {
     private const string Source="""
-        using CSharpGameEngine.Entities;
+        using AIGameEngine.Entities;
         namespace Sample;
         public struct C1 { public int Value; /*Wide*/ }
         public struct C2 { public long Value; /*Wide*/ }
@@ -24,28 +24,28 @@ public sealed class SceneInstantiateEmitterSpec {
         public static class Runner {
             /// <summary>作った物のうち、親が「(番号-1)/3 の物」になっている子の数。</summary>
             public static int CountChildrenWithTheRightParent(){
-                var World=new CSharpGameEngine.Entities.World();
+                var World=new AIGameEngine.Entities.World();
                 Scenes.Level.Instantiate(World);
                 Scenes.Level.InstantiateDeferred(World);
-                var State=new CSharpGameEngine.Entities.State();
+                var State=new AIGameEngine.Entities.State();
                 World.PlaybackStructuralChanges(ref State);
                 var Right=0;
                 for(var Index=0;Index<10000;Index++){
                     for(var Generation=0U;Generation<4;Generation++){
-                        var Entity=new CSharpGameEngine.Entities.Entity(Index,Generation);
+                        var Entity=new AIGameEngine.Entities.Entity(Index,Generation);
                         if(!World.IsAlive(Entity)||!World.TryGetComponent(Entity,out C1 Value)||Value.Value==0){ continue; }
-                        if(World.TryGetComponent(Entity,out CSharpGameEngine.Entities.Parent Parent)
+                        if(World.TryGetComponent(Entity,out AIGameEngine.Entities.Parent Parent)
                             &&World.TryGetComponent(Parent.Value,out C1 Above)&&Above.Value==(Value.Value-1)/3){ Right++; }
                     }
                 }
                 return Right;
             }
             public static int Run(){
-                var World=new CSharpGameEngine.Entities.World();
+                var World=new AIGameEngine.Entities.World();
                 Scenes.Level.Instantiate(World);
                 var Immediate=World.GetStatistics().AliveEntityCount;
                 Scenes.Level.InstantiateDeferred(World);
-                var State=new CSharpGameEngine.Entities.State();
+                var State=new AIGameEngine.Entities.State();
                 World.PlaybackStructuralChanges(ref State);
                 return World.GetStatistics().AliveEntityCount*100000+Immediate;
             }
@@ -95,7 +95,7 @@ public sealed class SceneInstantiateEmitterSpec {
         Assert.True(LargeIsReference);
 
         static ((string Method,int Count) Locals,bool IsReferenceType) Measure(int Parts){
-            var Code="using CSharpGameEngine.Entities;\nnamespace Sample;\n"+string.Concat(Enumerable.Range(0,Parts).Select(static Index=>string.Create(CultureInfo.InvariantCulture,$"public struct P{Index} {{ public int Value; }}\n")));
+            var Code="using AIGameEngine.Entities;\nnamespace Sample;\n"+string.Concat(Enumerable.Range(0,Parts).Select(static Index=>string.Create(CultureInfo.InvariantCulture,$"public struct P{Index} {{ public int Value; }}\n")));
             // 部品が 3 つの構成を部品の数だけ作り、それぞれを 6 個ずつ置く。
             var Children=string.Join(",",Enumerable.Range(0,Parts*6).Select(Index=>string.Create(CultureInfo.InvariantCulture,$$$"""
                 {"id":"00000000-0000-0000-0001-{{{Index:D12}}}","name":"N{{{Index}}}","components":[
@@ -103,12 +103,12 @@ public sealed class SceneInstantiateEmitterSpec {
                 """)));
             var Built=CompileWith(Code,$$$"""
                 {"schemaVersion":3,"namespace":"Sample.Scenes","className":"Level",
-                "root":{"id":"00000000-0000-0000-0000-000000000001","name":"Level","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{} }],"children":[{{{Children}}}]}}
+                "root":{"id":"00000000-0000-0000-0000-000000000001","name":"Level","components":[{"type":"AIGameEngine.Entities.Transform","members":{} }],"children":[{{{Children}}}]}}
                 """,0);
             const BindingFlags Declared=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
-            var World=typeof(CSharpGameEngine.Entities.World);
-            var Backend=Built.GetType("CSharpGameEngine.Entities.GeneratedWorldBackend",throwOnError:true)!;
-            var Extensions=Built.GetType("CSharpGameEngine.Entities.GeneratedWorldExtensions",throwOnError:true)!;
+            var World=typeof(AIGameEngine.Entities.World);
+            var Backend=Built.GetType("AIGameEngine.Entities.GeneratedWorldBackend",throwOnError:true)!;
+            var Extensions=Built.GetType("AIGameEngine.Entities.GeneratedWorldExtensions",throwOnError:true)!;
             MethodBase[]Methods=[..Backend.GetMethods(Declared),..Backend.GetConstructors(Declared),..Extensions.GetMethods(Declared),..Built.GetType("Sample.Scenes.Level",throwOnError:true)!.GetMethods(Declared)];
             return (Methods.Select(static Method=>(Method.Name,Method.GetMethodBody()?.LocalVariables.Count??0)).MaxBy(static Item=>Item.Item2),
                 !World.IsValueType);
@@ -119,7 +119,7 @@ public sealed class SceneInstantiateEmitterSpec {
     private static string NestedScene(int Nodes){
         string Node(int Index)=>string.Create(CultureInfo.InvariantCulture,$$$"""
             {"id":"00000000-0000-0000-0001-{{{Index:D12}}}","name":"N{{{Index}}}","components":[
-            {"type":"CSharpGameEngine.Entities.Transform","members":{} },{"type":"Sample.C1","members":{"Value":{{{Index}}}}}],
+            {"type":"AIGameEngine.Entities.Transform","members":{} },{"type":"Sample.C1","members":{"Value":{{{Index}}}}}],
             "children":[{{{string.Join(",",Enumerable.Range(Index*3+1,3).Where(Child=>Child<Nodes).Select(Node))}}}]}
             """);
         return $$$"""
@@ -134,7 +134,7 @@ public sealed class SceneInstantiateEmitterSpec {
             if(Index>0){ Children.Append(','); }
             Children.Append(CultureInfo.InvariantCulture,$$$"""
                 {"id":"00000000-0000-0000-0001-{{{Index:D12}}}","name":"N{{{Index}}}","components":[
-                {"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":{{{Index}}},"U":0,"F":0} } },
+                {"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":{{{Index}}},"U":0,"F":0} } },
                 {"type":"Sample.C1","members":{"Value":{{{Index}}}}},{"type":"Sample.C2","members":{}},{"type":"Sample.C3","members":{}},
                 {"type":"Sample.C4","members":{}},{"type":"Sample.C5","members":{}}],"children":[]}
                 """);

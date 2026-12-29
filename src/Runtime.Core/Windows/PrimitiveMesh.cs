@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 単位サイズのプロシージャルプリミティブ（Scene DSLコンポーネント、ADR-0040 Phase 6）。サイズ用のフィールドは持たず、
 /// サイズは所有NodeのTransform.Scaleだけで決める。形状ごとの寸法フィールド（BoxのVector3サイズ、Sphereの単一半径、Cylinderの半径と高さなど）を

@@ -15,7 +15,7 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
     private const string GameName="Scene Authoring Probe";
     // 場面の型の名前は手本と同じにする。手本の場面はどれもファイル名と同じ。
     private string SceneName=>Path.GetFileNameWithoutExtension(Example);
-    private const string TransformType="CSharpGameEngine.Entities.Transform";
+    private const string TransformType="AIGameEngine.Entities.Transform";
     private Window? Window;
 
     /// <summary>手本のファイルがあるゲームの場所（game.json のあるフォルダー）。</summary>

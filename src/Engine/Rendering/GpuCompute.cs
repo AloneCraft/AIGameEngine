@@ -1,5 +1,5 @@
-using CSharpGameEngine.ShaderArtifacts;
-namespace CSharpGameEngine.Rendering;
+using AIGameEngine.ShaderArtifacts;
+namespace AIGameEngine.Rendering;
 /// <summary>GPU の計算（<see cref="ComputeProgramDocument"/>）が読み書きする、32 ビットの数の長い並び。始めは全部 0。中身は <see cref="Release"/> するまで残る。</summary>
 public sealed class GpuStorage {
     /// <summary>1 本に入れられる数の上限（1 GiB）。</summary>

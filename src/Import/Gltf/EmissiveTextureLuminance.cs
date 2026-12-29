@@ -1,6 +1,6 @@
 using System.IO.Compression;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 /// <summary>
 /// glTFの発光テクスチャから、直接照明に使う決定的なスカラー値を計算する。

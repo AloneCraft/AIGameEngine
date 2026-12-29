@@ -3,9 +3,9 @@ using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Content;
 
 public enum ContentArtifactKind:ushort {
     Mesh=1,

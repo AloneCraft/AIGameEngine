@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Spatial.Abstractions;
 
 /// <summary>
 /// 単位変換は軸変換とは別の段階として扱う（Docs/Specifications/Spatial-RUF.mdの「Units」：

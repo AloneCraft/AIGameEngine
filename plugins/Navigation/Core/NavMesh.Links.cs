@@ -1,5 +1,5 @@
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Navigation;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Navigation;
 /// <summary>離れた床どうしをつなぐ近道 1 つ。座標は世界で、足の位置。</summary>
 /// <param name="BothWays">false なら、<paramref name="From"/> から <paramref name="To"/> へだけ通れる（高い所から飛び降りる、など）。</param>
 public readonly record struct NavPassage(Logical.Vector3 From,Logical.Vector3 To,bool BothWays);

@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 namespace AIGameEngine.UnrealImport;
 /// <summary>UE の関節（PhysicsConstraint）を、エンジンの関節に直す。</summary>
 internal static class Joints{
-    private const string Physics="CSharpGameEngine.Runtime.Physics.";
+    private const string Physics="AIGameEngine.Runtime.Physics.";
     private static readonly double Half=Math.Sqrt(0.5);
     /// <summary>つなぎ先の部品。物の名前が空なら、同じ物の中を指す。</summary>
     internal readonly record struct End(string Actor,string Part){

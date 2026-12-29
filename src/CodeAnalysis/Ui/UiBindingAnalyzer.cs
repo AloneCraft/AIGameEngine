@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.SceneAnalysis.Json;
-using CSharpGameEngine.Ui;
+using AIGameEngine.SceneAnalysis.Json;
+using AIGameEngine.Ui;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>
 /// 画面ファイルに書いた型、項目、イベントの名前を C# と比べる。
 /// 画面ファイルだけを見て分かる間違い（知らない言葉、置き方など）は、ビルドで動かす <c>cge ui check</c> が調べる。ここでは、読めない所を黙って飛ばす。
@@ -25,8 +25,8 @@ internal sealed class UiBindingAnalyzer {
         Compilation Compilation,
         Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions?GlobalOptions=null){
         // 画面を使えないコンパイル（道具や、画面を持たない試験）では、何もしない。
-        if(Screens.IsEmpty||Compilation.GetTypeByMetadataName("CSharpGameEngine.Runtime.Windows.UiScreens") is null){ return UiBindingModel.Empty; }
-        var DrawType=Compilation.GetTypeByMetadataName("CSharpGameEngine.Runtime.Windows.UiScreenDraw");
+        if(Screens.IsEmpty||Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Windows.UiScreens") is null){ return UiBindingModel.Empty; }
+        var DrawType=Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Windows.UiScreenDraw");
         var IsDrawn=DrawType is not null&&ExternalSystemCollector.IsAssemblyEnabled(Compilation,DrawType.ContainingAssembly,GlobalOptions);
         var Work=new UiBindingAnalyzer(Compilation);
         foreach(var (Path,Text) in Screens.OrderBy(static Screen=>Screen.Path,StringComparer.Ordinal)){

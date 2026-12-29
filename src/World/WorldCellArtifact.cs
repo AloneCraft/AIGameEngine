@@ -1,11 +1,11 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Text;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.World;
+namespace AIGameEngine.World;
 
 public enum WorldCellArtifactErrorCode {
     None,

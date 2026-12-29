@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 public sealed class GltfSceneImportResult {
     private GltfSceneImportResult(bool Success,ImportedScene?Scene,IReadOnlyList<GltfImportDiagnostic>Diagnostics){

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>字と絵の大きさを測る。環境ごとに渡す。</summary>
 public interface IUiMeasure {
     Vector2 Text(string Font,string Text,float Size);

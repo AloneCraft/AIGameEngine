@@ -1,12 +1,12 @@
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
 #if CGE_FIXED_EXTENDED_MATH
-using MathValue=CSharpGameEngine.Numerics.WideAngleScalar;
-using MathCore=CSharpGameEngine.Numerics.FixedAngleMath<CSharpGameEngine.Numerics.WideAngleScalar>;
+using MathValue=AIGameEngine.Numerics.WideAngleScalar;
+using MathCore=AIGameEngine.Numerics.FixedAngleMath<AIGameEngine.Numerics.WideAngleScalar>;
 #else
-using MathValue=CSharpGameEngine.Numerics.LogicalScalar;
-using MathCore=CSharpGameEngine.Numerics.FixedAngleMath<CSharpGameEngine.Numerics.LogicalScalar>;
+using MathValue=AIGameEngine.Numerics.LogicalScalar;
+using MathCore=AIGameEngine.Numerics.FixedAngleMath<AIGameEngine.Numerics.LogicalScalar>;
 #endif
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 public static class LogicalMath {
     public static LogicalScalar Pi=>Export(MathCore.Pi);
     public static LogicalScalar HalfPi=>Export(MathCore.HalfPi);

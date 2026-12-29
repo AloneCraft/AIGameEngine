@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 /// <summary>区画に属さない部分が壊れた保存は、World に触れる前に断る。</summary>
 public sealed class EcsSnapshotArtifactCodecSpec {

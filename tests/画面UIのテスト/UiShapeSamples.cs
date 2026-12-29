@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>傾き、多角形、字ごとの指定、乱数の試験で使う、本物の字体と、描く物の読み方。</summary>
 internal static class UiShapeSamples{
     internal const string Body="Assets/Fonts/NotoSansJP.cgefont",Bold="Assets/形/飾り太.cgefont",Slant="Assets/形/飾り斜め.cgefont";

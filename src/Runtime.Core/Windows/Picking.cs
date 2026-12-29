@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Input;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>ポインターの下で、最初に当たった物(ADR-0077)。<see cref="Distance"/>はカメラからの距離(m)。</summary>
 public readonly record struct PickHit(Entity Entity,Logical.Vector3 Point,Logical.Vector3 Normal,float Distance);
 /// <summary>

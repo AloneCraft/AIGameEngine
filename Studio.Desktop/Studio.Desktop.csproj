@@ -52,7 +52,7 @@
     <!-- 置いた場面を、ビルドと同じ規則で展開する。 -->
     <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js;wwwroot/studio-play.js;wwwroot/studio-play-worker.js" UnoDeploy="Root" />
   </ItemGroup>
-  <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" Condition="$(TargetFramework.EndsWith('-desktop'))" />
+  <Import Project="../build/AIGameEngine.NumericProfile.Aliases.props" Condition="$(TargetFramework.EndsWith('-desktop'))" />
   <!-- 描画のプロセスとコンパイラーは、アプリの隣の game-view と game-compiler フォルダーへ置く。出力の場所は、ビルドの設定で変わるので、毎回尋ねる。 -->
   <Target Name="AddGameViewHost" BeforeTargets="AssignTargetPaths;GetCopyToOutputDirectoryItems;_GetCopyToOutputDirectoryItemsFromThisProject"
           DependsOnTargets="ResolveProjectReferences" Condition="$(TargetFramework.EndsWith('-desktop')) and $([MSBuild]::IsOSPlatform('Windows'))">

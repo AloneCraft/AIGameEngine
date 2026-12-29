@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Ui;
-using CSharpGameEngine.Ui.Cli;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+using AIGameEngine.Ui.Cli;
+namespace AIGameEngine.Tests;
 /// <summary>前の形式 <c>cge-ui-theme/1</c> を黙って無視せず、場所と直し方を出して止めること。前の部品が残っていないこと。</summary>
 public partial class UiOldFormatSpec{
     private const string Old="{\n  \"font\": \"Assets/Fonts/a.cgefont\",\n  \"schema\": \"cge-ui-theme/1\"\n}";

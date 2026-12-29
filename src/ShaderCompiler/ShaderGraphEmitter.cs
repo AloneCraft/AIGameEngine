@@ -1,10 +1,10 @@
-using CSharpGameEngine.Core;
+using AIGameEngine.Core;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-namespace CSharpGameEngine.ShaderGraph;
+namespace AIGameEngine.ShaderGraph;
 public sealed class ShaderGraphSourceMapEntry {
     public string NodeId { get; set; } = string.Empty;
     public int StartLine { get; set; }

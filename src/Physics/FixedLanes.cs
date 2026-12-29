@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>
 /// 小数 32 ビットの固定小数点の生の値を、<see cref="Count"/> 個まとめて計算する。
 /// 同じ計算を 1 度だけ書き、<see cref="OneLane"/> と <see cref="FourLanes"/> のどちらで動かしても、最後の 1 ビットまで同じ答えになる。

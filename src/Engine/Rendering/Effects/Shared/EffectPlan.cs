@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// 粒の計算 1 回に渡す見出し。<c>Params</c> の先頭に、この順で並ぶ。<c>…At</c> は、どれも置き場の中の語の番号。

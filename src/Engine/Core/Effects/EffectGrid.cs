@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>格子の目 1 つの値。<c>int</c> と <c>uint</c> だけを持てる。足す順番で結果が変わらないようにするためである。</summary>
 /// <param name="Count">目の数。</param>

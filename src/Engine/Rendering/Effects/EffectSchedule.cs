@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>環境ごとの実行役が持つ操作。計算 1 つごとに、前の書き込みが終わるのを待つ。</summary>
 public interface IEffectCommands {

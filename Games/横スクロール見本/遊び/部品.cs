@@ -1,4 +1,4 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 namespace 横スクロール見本;
 /// <summary>操作する人の印と、跳ぶボタンを押し続けているか。</summary>
 public struct 主人公{

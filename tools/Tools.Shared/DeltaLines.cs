@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// 違いだけで届いたコードの、行番号。.NET は、後から当てたメソッドの行を誤りの表示に書かないので、同じ違いに付いていた行の情報から補う。

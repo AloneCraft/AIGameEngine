@@ -32,7 +32,7 @@ public sealed class ComponentForms{
         }
         {
             //個数の上限が実行側の上限と一致する
-            Assert.Equal(CSharpGameEngine.Runtime.Windows.ParticleSimulation.MaxCount,Target.ParticleFields.Single(Field=>Field.Member=="Count").Maximum);
+            Assert.Equal(AIGameEngine.Runtime.Windows.ParticleSimulation.MaxCount,Target.ParticleFields.Single(Field=>Field.Member=="Count").Maximum);
         }
     }
 

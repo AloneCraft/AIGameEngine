@@ -1,4 +1,4 @@
-using CSharpGameEngine.Rendering.Server;
+using AIGameEngine.Rendering.Server;
 using Xunit;
 
 public sealed class RenderFrameStateSpec{

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Behaviour;
-using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
 namespace BehaviorGraphSnapshotProbe;
 // どの版でも同じグラフ。ノードの種類を全部使う。
 public partial struct 見回り:IBehaviorGraph {

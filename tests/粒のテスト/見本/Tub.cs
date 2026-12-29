@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>箱の真ん中から <see cref="Level"/>（m）より奥が水の、止まった水。</summary>
 [Effect(Capacity=1)]

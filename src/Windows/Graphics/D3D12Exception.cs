@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Backend;
-namespace CSharpGameEngine.Graphics.D3D12;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Backend;
+namespace AIGameEngine.Graphics.D3D12;
 
 /// <summary>ネイティブ D3D12 / DXGI 呼び出しの失敗。失敗した API 名と診断用 HRESULT を保持する。</summary>
 public sealed class D3D12Exception:RenderBackendFailureException {

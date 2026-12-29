@@ -1,5 +1,5 @@
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Rendering;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Rendering;
 /// <summary>1 フレーム分の画面の UI。渡した後は変わらない。</summary>
 /// <param name="Vertices">画面の点の座標の三角形。</param>
 /// <param name="HoldsScene">3D の絵を止めて敷くか。</param>

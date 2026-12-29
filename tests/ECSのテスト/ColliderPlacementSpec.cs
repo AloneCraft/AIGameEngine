@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>動かない当たりが、置き方（位置・回転・拡大）と親の置き方に従うこと。</summary>
 public sealed class ColliderPlacementSpec {
     private static readonly LogicalScalar Half=LogicalScalar.FromRatio(1,2);

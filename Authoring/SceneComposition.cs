@@ -1,4 +1,4 @@
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneAnalysis.Json;
 
 namespace AIGameEngine.Authoring;
 

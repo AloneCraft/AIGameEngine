@@ -1,4 +1,4 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 namespace CameraProbe;
 /// <summary>
 /// 環境変数 <c>CAMERA_TURN</c> でカメラを回す。無ければ何もしない。

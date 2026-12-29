@@ -1,5 +1,5 @@
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>画面の部品 1 つ。</summary>
 public sealed class UiPart {
     internal UiPart(UiKind Kind,string Name,SourceLocation Location,UiPart?Parent,IReadOnlyDictionary<string,UiJsonNode>Values){

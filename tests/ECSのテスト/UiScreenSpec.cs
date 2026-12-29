@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>画面を開く、閉じる、重ねる、書き直す時の決まり。</summary>
 [Collection(nameof(RowSchedulerSpec))]
 public sealed class UiScreenSpec {

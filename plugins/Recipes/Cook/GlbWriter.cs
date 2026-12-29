@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 
-namespace CSharpGameEngine.Recipes.Cook;
+namespace AIGameEngine.Recipes.Cook;
 
 /// <summary>形 1 つを <c>.glb</c> に書く。同じ形からは、同じバイト列になる。</summary>
 internal static class GlbWriter {

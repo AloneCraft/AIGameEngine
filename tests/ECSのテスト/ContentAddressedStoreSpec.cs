@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
 
 public sealed class ContentAddressedStoreSpec {
     private static readonly AssetKey Key=new(AssetId.Parse("00000000-0000-5000-8000-000000000001"),null);

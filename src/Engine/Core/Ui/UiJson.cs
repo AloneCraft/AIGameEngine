@@ -2,8 +2,8 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>JSON の項目 1 つ。<paramref name="Location"/> は名前の場所。</summary>
 public sealed record UiJsonMember(string Name,SourceLocation Location,UiJsonNode Value);
 /// <summary>

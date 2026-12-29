@@ -1,8 +1,8 @@
 using System.Text;
-using CSharpGameEngine.ContentCompiler;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.ContentCompiler;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.ContentCompiler.Tests;
+namespace AIGameEngine.ContentCompiler.Tests;
 
 /// <summary>同じ出力先を使うビルドが重なったときの、順番待ちを確かめる。どの OS でも同じになる。</summary>
 public sealed class ModelProjectCompilerSpec:IDisposable {
@@ -19,7 +19,7 @@ public sealed class ModelProjectCompilerSpec:IDisposable {
         internal OtherBuild(string Output,bool Falls=false){
             var Place=Path.GetFullPath(Output);
             if(OperatingSystem.IsWindows()){ Place=Place.ToUpperInvariant(); }
-            var Name="CSharpGameEngine.Models."+Hash256.Compute(Encoding.UTF8.GetBytes(Place));
+            var Name="AIGameEngine.Models."+Hash256.Compute(Encoding.UTF8.GetBytes(Place));
             this.Thread=new(()=>{
                 var Gate=new Mutex(false,Name);
                 Gate.WaitOne();

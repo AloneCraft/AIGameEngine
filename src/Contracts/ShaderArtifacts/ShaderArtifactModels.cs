@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.ShaderArtifacts;
+namespace AIGameEngine.ShaderArtifacts;
 public enum ShaderArtifactTargetKind:byte {
     Unknown=0,
     Stage=1,

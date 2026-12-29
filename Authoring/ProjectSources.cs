@@ -24,7 +24,7 @@ internal sealed class ProjectSources(string Game,Func<string,bool> InEngine) {
             return Regex.IsMatch(Text,$@"<({string.Join('|',Items)})\b[^>]*\b(Include|Update)\s*=")||Regex.Matches(Text,@"<Import\b[^>]*>").Any(Import=>{
                 var From=Regex.Match(Import.Value,"""\bProject\s*=\s*"([^"]*)""").Groups[1].Value;
                 // SDK と、ゲームの直下にある設定と、エンジンの設定は、ほかの入力で見ている。
-                return !Regex.IsMatch(Import.Value,@"\bSdk\s*=")&&From.IndexOfAny(['/','\\','$'])>=0&&!Regex.IsMatch(From,@"\bCSharpGameEngine\.Game\.(props|targets)$",RegexOptions.IgnoreCase);
+                return !Regex.IsMatch(Import.Value,@"\bSdk\s*=")&&From.IndexOfAny(['/','\\','$'])>=0&&!Regex.IsMatch(From,@"\bAIGameEngine\.Game\.(props|targets)$",RegexOptions.IgnoreCase);
             });
         });
 

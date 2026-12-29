@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Effects;
+using AIGameEngine.Entities;
 namespace EffectValuesProbe;
 /// <summary>立ちのぼる火の粉。寿命の間の大きさと色は、場面に書いた曲線で決まる。</summary>
 [Effect(Capacity=1<<14)]

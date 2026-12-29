@@ -45,12 +45,12 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Destruction.Cook'">
     <Reference Include="Destruction.Core" HintPath="$(CgeEngineRoot)modules\Destruction.Core.dll" />
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
-  <Import Project="$(CgeEngineRoot)build\CSharpGameEngine.NumericProfile.props" />
+  <Import Project="$(CgeEngineRoot)build\AIGameEngine.NumericProfile.props" />
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Numerics' and '$(_CgeNumericVariant)' == 'true'">
     <Compile Remove="LogicalScalar.cs" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
-  <Import Project="$(CgeEngineRoot)build\CSharpGameEngine.NumericProfile.targets" />
+  <Import Project="$(CgeEngineRoot)build\AIGameEngine.NumericProfile.targets" />
 </Project>

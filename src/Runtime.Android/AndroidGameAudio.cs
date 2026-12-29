@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using Android.Media;
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Audio;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed class AndroidGameAudio:IAudioOutput {
     private readonly AudioMixer MixerStorage=new(AudioMixFormat.Default);

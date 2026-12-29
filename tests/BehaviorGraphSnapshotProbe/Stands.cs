@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Behaviour;
-using CSharpGameEngine.Runtime.Simulation;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Behaviour;
+using AIGameEngine.Runtime.Simulation;
 namespace BehaviorGraphSnapshotProbe;
 /// <summary>確認で作る物の部品の組を教える。</summary>
 [SystemPhase(SystemPhase.FrameInput)]

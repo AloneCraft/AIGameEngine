@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace EmissiveLightProbe;
 /// <summary>
 /// 環境変数 <c>EMISSIVE_PROBE</c> で場面を選ぶ。無ければ <c>panel</c>。どの場面も、画面の中央が床の原点になる。

@@ -1,14 +1,14 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
+using static AIGameEngine.Rendering.Pipeline.StageGpuLayouts;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 特別な表面（<see cref="StageSurface"/>）の描画。
 /// 不透明と抜きは、普通の物体と同じパスの中で、画素シェーダーだけを替えて描く。普通の物体の描き方は変わらない。

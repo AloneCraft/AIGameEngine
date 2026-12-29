@@ -1,4 +1,4 @@
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.ShaderArtifacts;
 using Xunit;
 namespace ECSのテスト;
 /// <summary>材質の計算の設定（//@ の行）の読み取り。</summary>

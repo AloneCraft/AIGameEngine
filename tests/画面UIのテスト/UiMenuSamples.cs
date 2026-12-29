@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>メニューの試験で使う、画面、見た目、字の測り方。</summary>
 internal static class UiMenuSamples{
     /// <summary>手で計算できる測り方。半角は大きさの半分、全角は大きさと同じ幅。行の高さは大きさの 1.5 倍。</summary>

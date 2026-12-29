@@ -1,13 +1,13 @@
 using System.IO.Compression;
 using System.Reflection;
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
+using AIGameEngine.Audio;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Input;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Server;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>プラットフォームごとのウィンドウ操作と入力受け渡しを抽象化する契約。</summary>
 public interface IRuntimeWindow:IDisposable {

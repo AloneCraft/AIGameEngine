@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Platform.Windows;
-namespace CSharpGameEngine.Windows.Tests;
+using AIGameEngine.Platform.Windows;
+namespace AIGameEngine.Windows.Tests;
 
 public sealed partial class Win32WindowSpec{
     [LibraryImport("user32.dll")]

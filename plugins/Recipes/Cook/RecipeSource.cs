@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.Recipes.Cook;
+namespace AIGameEngine.Recipes.Cook;
 
 /// <summary>ゲームの <c>Recipes</c> フォルダーの C# を、その場でコンパイルして読み込む。ゲームのほかのコードは見えない。</summary>
 internal sealed class RecipeSource:IDisposable {

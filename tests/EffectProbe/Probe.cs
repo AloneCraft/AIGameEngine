@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
 namespace EffectProbe;
 /// <summary>効果を置く場所。</summary>
 public struct ProbeOrigin { }

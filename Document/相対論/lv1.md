@@ -198,7 +198,7 @@ D が 1 より大きければ青く、小さければ赤くなる。次の値は
 
 ```json
 {
-  "type": "CSharpGameEngine.Runtime.Lighting.RelativisticView",
+  "type": "AIGameEngine.Runtime.Lighting.RelativisticView",
   "members": {"Enabled": true, "Aberration": true, "ColorShift": true, "Brightness": true}
 }
 ```
@@ -207,7 +207,7 @@ D が 1 より大きければ青く、小さければ赤くなる。次の値は
 
 ```json
 {
-  "type": "CSharpGameEngine.Runtime.RelativitySettings",
+  "type": "AIGameEngine.Runtime.RelativitySettings",
   "members": {"SpeedOfLight": 30, "SlowClocks": false, "LimitSpeed": false}
 }
 ```

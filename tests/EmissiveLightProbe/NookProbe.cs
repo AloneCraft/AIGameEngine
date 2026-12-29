@@ -1,7 +1,7 @@
 using System.Globalization;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace EmissiveLightProbe;
 /// <summary>
 /// <c>EMISSIVE_PROBE=nook-幅-深さ-強さ</c>（mm、mm、%）：一面の光る天井（20 m 四方、100 cd/m²、間接光だけで数える）の下に、反射しない箱を 2 つ並べ、床の原点を幅と深さの溝の底にする。

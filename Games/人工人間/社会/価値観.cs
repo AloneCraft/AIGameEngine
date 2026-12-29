@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Simulation;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Simulation;
 
 namespace 人工人間.社会;
 

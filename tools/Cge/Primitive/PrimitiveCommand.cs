@@ -1,5 +1,5 @@
-using CSharpGameEngine.Bridge.Hosting;
-namespace CSharpGameEngine.Primitive.Cli;
+using AIGameEngine.Bridge.Hosting;
+namespace AIGameEngine.Primitive.Cli;
 
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
 internal static class PrimitiveCommand {

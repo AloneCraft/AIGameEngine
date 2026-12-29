@@ -1,6 +1,6 @@
 using System.Text.Json;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>2 つのファイルに共通の、値の形の検査。</summary>
 internal static class UiShape {
     internal const string AssetsFolder="Assets/";

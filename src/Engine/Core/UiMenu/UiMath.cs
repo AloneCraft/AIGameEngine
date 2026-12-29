@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>
 /// 画面の並べ方と動きに使う計算。どの環境でも、1 桁も違わない答えを出す。
 /// <c>System.Numerics</c> の同じ名前の計算は、掛け算と足し算を 1 度に丸める命令がある環境だけ、最後の桁が変わる。三角関数も、環境の部品で最後の桁が変わる。

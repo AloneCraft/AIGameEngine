@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Vehicles;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Vehicles;
 /// <summary>
 /// UE の ChaosVehiclesCore(UE 5.7 のソース: EngineSystem、TransmissionSystem、SteeringSystem/SteeringUtility、SuspensionSystem/SuspensionUtility、WheelSystem、
 /// AerodynamicsSystem、VehicleUtility)の式を、<see cref="LogicalScalar"/> で決定的に解く部品(ADR-0078/M0109)。単位は m・kg・s(UE の内部の cm の式は、

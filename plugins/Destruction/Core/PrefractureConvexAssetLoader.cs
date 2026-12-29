@@ -1,8 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Destruction;
+namespace AIGameEngine.Destruction;
 
 internal sealed class PrefractureConvexAssetLoader:IConvexAssetLoader {
     internal static readonly PrefractureConvexAssetLoader Instance=new();

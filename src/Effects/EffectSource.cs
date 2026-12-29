@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// 段が <c>in</c> で受ける、場面から集めた値。<see cref="Wind"/> や <see cref="SceneSurface"/> と同じ形で、ゲームやプラグインも足せる。

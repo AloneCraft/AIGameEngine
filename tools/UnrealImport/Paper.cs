@@ -48,8 +48,8 @@ internal sealed class Paper(Source Source){
         Put(Result,Card);
     }
     private static void Put(Pieces Result,Card Card){
-        Result.Add("CSharpGameEngine.Runtime.Windows.StaticMesh",new(){ ["AssetPath"]=Card.Mesh });
-        Result.Add("CSharpGameEngine.Runtime.Windows.MeshMaterials",new(){ ["Paths"]=Card.Material });
+        Result.Add("AIGameEngine.Runtime.Windows.StaticMesh",new(){ ["AssetPath"]=Card.Mesh });
+        Result.Add("AIGameEngine.Runtime.Windows.MeshMaterials",new(){ ["Paths"]=Card.Material });
     }
     /// <summary>絵を次々に替えて動かす板。</summary>
     internal void WriteMoving(Part Part,Pieces Result){

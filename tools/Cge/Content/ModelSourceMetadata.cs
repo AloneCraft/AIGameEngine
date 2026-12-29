@@ -1,6 +1,6 @@
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.ContentCompiler;
 internal static class ModelSourceMetadata {
     internal sealed record Result(AssetMetadata Metadata,Hash256 Hash);
     /// <summary>

@@ -38,8 +38,8 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
                     "id": "hero",
                     "name": "HeroCharacter",
                     "components": [
-                      {"type": "CSharpGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 0, "F": 0}}},
-                      {"type": "CSharpGameEngine.Runtime.Animation.SkeletalMesh", "members": {"AssetPath": "Assets/Hero.glb"}}
+                      {"type": "AIGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 0, "F": 0}}},
+                      {"type": "AIGameEngine.Runtime.Animation.SkeletalMesh", "members": {"AssetPath": "Assets/Hero.glb"}}
                     ],
                     "children": []
                   },
@@ -47,8 +47,8 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
                     "id": "sun",
                     "name": "SunLight",
                     "components": [
-                      {"type": "CSharpGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 5, "F": 0}}},
-                      {"type": "CSharpGameEngine.Runtime.Windows.DirectionalLight", "members": {"Intensity": 2.0}}
+                      {"type": "AIGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 5, "F": 0}}},
+                      {"type": "AIGameEngine.Runtime.Windows.DirectionalLight", "members": {"Intensity": 2.0}}
                     ],
                     "children": []
                   },
@@ -56,8 +56,8 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
                     "id": "prop",
                     "name": "StoneCrate",
                     "components": [
-                      {"type": "CSharpGameEngine.Entities.Transform", "members": {}},
-                      {"type": "CSharpGameEngine.Runtime.Windows.StaticMesh", "members": {}}
+                      {"type": "AIGameEngine.Entities.Transform", "members": {}},
+                      {"type": "AIGameEngine.Runtime.Windows.StaticMesh", "members": {}}
                     ],
                     "children": []
                   },
@@ -65,8 +65,8 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
                     "id": "bgm",
                     "name": "ForestAudio",
                     "components": [
-                      {"type": "CSharpGameEngine.Entities.Transform", "members": {}},
-                      {"type": "CSharpGameEngine.Runtime.Audio.AudioSource", "members": {}}
+                      {"type": "AIGameEngine.Entities.Transform", "members": {}},
+                      {"type": "AIGameEngine.Runtime.Audio.AudioSource", "members": {}}
                     ],
                     "children": []
                   }
@@ -75,8 +75,8 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
             }
             """);
         File.WriteAllText(Path.Combine(Root,GraphFile),"""
-            using CSharpGameEngine.Runtime.Behaviour;
-            using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+            using AIGameEngine.Runtime.Behaviour;
+            using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
             namespace ExploreGame;
             public partial struct GuardGraph:IBehaviorGraph{
                 public static BehaviorNode Root=>Selector(Patrol,Rest);

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 材質の計算（<c>//@canvas</c> を書いた物）の光る色を、画像へ 1 回描く。描いた絵は、同じフレームの後の描画と、材質から読める。
 /// 渡した順に、そのフレームに 1 度だけ描く。前の中身は残るので、描き重ねていける。材質の代わりに、CPU で計算した画素（<see cref="Pixels"/>）を全体へ写すこともできる。

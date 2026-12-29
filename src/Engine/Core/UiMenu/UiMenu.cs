@@ -1,5 +1,5 @@
 using System.Text.Json;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>矢印の向き。</summary>
 public enum UiArrow:byte { Left,Right,Up,Down }
 /// <summary>開いている階層、選んでいる部品、1 字ずつ出す文の進み。画面の操作の状態は、これだけで決まる。</summary>

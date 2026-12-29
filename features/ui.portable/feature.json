@@ -42,8 +42,8 @@
     "src/Runtime.Core/Windows/ScreenUi.cs",
     "src/Runtime.Core/Windows/UiScreenView.cs",
     "src/Runtime.Core/Windows/EngineHost.cs",
-    "build/CSharpGameEngine.Game.props",
-    "build/CSharpGameEngine.PortableContent.targets"
+    "build/AIGameEngine.Game.props",
+    "build/AIGameEngine.PortableContent.targets"
   ],
   "frozen": [
     "tests/画面UIのテスト/UiMathSpec.cs",

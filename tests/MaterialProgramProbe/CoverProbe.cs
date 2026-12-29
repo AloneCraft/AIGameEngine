@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace MaterialProgramProbe;
 /// <summary>
 /// MATERIAL_PROBE が cover か cover-focus のとき、画面全体に掛ける材質を 2 つの後処理の箱に書く。

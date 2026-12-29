@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 別の場所のカメラから見た絵を、材質の画像へ描く 1 件（描画先テクスチャ）。<see cref="Target"/> は
 /// <see cref="RenderTextureResource.CreateRenderTarget"/> で作る。絵は 1 フレーム遅れで材質に出る。

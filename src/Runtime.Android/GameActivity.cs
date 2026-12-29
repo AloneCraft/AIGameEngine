@@ -3,8 +3,8 @@ using Android.Content.PM;
 using Android.Opengl;
 using Android.OS;
 using Android.Views;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Runtime.Android;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Android;
 
 [Activity(MainLauncher=true,Exported=true,Theme="@android:style/Theme.DeviceDefault.NoActionBar",
     ConfigurationChanges=ConfigChanges.Orientation|ConfigChanges.ScreenSize|ConfigChanges.KeyboardHidden)]

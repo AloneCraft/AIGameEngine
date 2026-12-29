@@ -1,9 +1,9 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Import.Fbx;
+namespace AIGameEngine.Import.Fbx;
 
 /// <summary>
-/// <c>CSharpGameEngine.Import.Gltf.ImportedMesh</c>と同じ形にし、共有／相互参照依存を設けずに、呼び出し側がglTFとFBXのインポート結果を統一的に扱えるようにする。
+/// <c>AIGameEngine.Import.Gltf.ImportedMesh</c>と同じ形にし、共有／相互参照依存を設けずに、呼び出し側がglTFとFBXのインポート結果を統一的に扱えるようにする。
 /// 意図的に定義を重複させている（ADR-0004 §3の前例とADR-0009を参照）。
 /// </summary>
 public sealed class ImportedMesh {

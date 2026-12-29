@@ -1,6 +1,6 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 画面の部品に渡す入力。ゲームの System が、自分の入力の割り当てから毎フレーム書く。どの Entity に付けてもよい。付いた物が無ければ、部品は見えるだけになる。
 /// <see cref="UiScreen"/> は <see cref="SystemPhase.FrameInput"/> で読む。書く System にも同じ時期を付け、<c>[RunsBefore(typeof(UiScreenBegin))]</c> と書くと、押した同じフレームに効く。

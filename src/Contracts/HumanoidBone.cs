@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 /// <summary>VRM 1.0の55種類のヒューマンボーン役割。値は安定したエンジン識別子。</summary>
 public enum HumanoidBone:byte {
     Hips,Spine,Chest,UpperChest,Neck,Head,LeftEye,RightEye,Jaw,

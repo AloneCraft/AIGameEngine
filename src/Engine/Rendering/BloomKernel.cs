@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 明るい点が広がる形を、画像で決めるにじみ（Unreal の Convolution と同じ計算）。画面の絵の 1 点ずつを、画像の形に置き換えて重ねる。
 /// 広がった分だけ元の点を暗くするので、光の合計は変わらない。

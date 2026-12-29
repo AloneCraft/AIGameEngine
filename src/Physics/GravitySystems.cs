@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.World;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>重力の源を集める。</summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]

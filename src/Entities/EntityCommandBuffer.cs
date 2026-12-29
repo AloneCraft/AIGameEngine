@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 [EditorBrowsable(EditorBrowsableState.Never)]
 public enum EntityCommandKind:byte {

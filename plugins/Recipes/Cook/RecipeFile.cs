@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Reflection;
 using System.Text.Json;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Recipes.Cook;
+namespace AIGameEngine.Recipes.Cook;
 
 /// <summary>
 /// <c>.cgerecipe</c>（JSON）の中身。

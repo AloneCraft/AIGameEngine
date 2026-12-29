@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 描き終えた 1 コマの画素（RGBA 8 ビット）を受け取る。<paramref name="Pixels"/> は呼び出しの間だけ有効。
 /// GPU を待たせないように前のコマが届くので、<paramref name="FramesAgo"/> で何回前に描いたコマかを示す。

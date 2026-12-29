@@ -1,5 +1,5 @@
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>画面ファイルと見た目ファイルで見つかる、書き間違いの種類。</summary>
 public enum UiProblemKind:byte {
     /// <summary>JSON として読めない。UTF-8 でない場合も含む。</summary>

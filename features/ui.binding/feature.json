@@ -41,7 +41,7 @@
     "src/Runtime.Core/Windows/UiScreenView.cs",
     "src/CodeAnalysis/Ui",
     "tools/Cge/Ui",
-    "build/CSharpGameEngine.UiContent.targets"
+    "build/AIGameEngine.UiContent.targets"
   ],
   "frozen": [
     "tests/画面UIのテスト/UiMenuBindingSpec.cs",

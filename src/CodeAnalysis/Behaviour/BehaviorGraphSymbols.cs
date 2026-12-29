@@ -1,11 +1,11 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>Behavior Graph の型の名前と、その見分け方。</summary>
 internal static class BehaviorGraphSymbols {
-    internal const string Namespace="global::CSharpGameEngine.Runtime.Behaviour.";
+    internal const string Namespace="global::AIGameEngine.Runtime.Behaviour.";
     internal const string Result=Namespace+"BehaviorResult";
     private const string GraphInterface=Namespace+"IBehaviorGraph";
     private const string ActionInterface=Namespace+"IBehaviorAction";

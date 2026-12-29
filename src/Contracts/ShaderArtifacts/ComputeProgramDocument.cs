@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-namespace CSharpGameEngine.ShaderArtifacts;
+namespace AIGameEngine.ShaderArtifacts;
 /// <summary>
 /// GPU の計算（<c>名前.cgecompute</c>）。中身は HLSL で、入口を <c>//@kernel</c> で始まる行に書く。
 /// <code>

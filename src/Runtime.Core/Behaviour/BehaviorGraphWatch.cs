@@ -1,6 +1,6 @@
 using System.Text.Json;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Behaviour;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Behaviour;
 /// <summary>
 /// 動いているノードを、編集画面のためにファイルへ書く。環境変数 <c>CGE_BEHAVIOR_WATCH</c> にファイルの場所がある時だけ働く。
 /// 見るだけで、グラフの動きは変えない。

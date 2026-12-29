@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 internal abstract class KernelStatement {
     /// <summary>この文が直接読む式。書き込む先と、呼び出しの引数は含まない。</summary>

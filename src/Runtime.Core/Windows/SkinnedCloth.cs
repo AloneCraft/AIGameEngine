@@ -1,13 +1,13 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Contracts;
+using AIGameEngine.Effects;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 体に付いた布（服、マント、体の骨で動く旗）。<see cref="SkeletalMesh"/> を持つ Entity の子に、ずれの無い場所で置く。
 /// 留めた点は体の動きに付いて動き、残りは重力と <see cref="WindSource"/> の風で揺れて、素材の決めた体の形と <see cref="SoftCollider"/> に当たる。

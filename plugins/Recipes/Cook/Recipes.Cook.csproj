@@ -9,7 +9,7 @@
     <CgeNumericProfileProject>true</CgeNumericProfileProject>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Recipes.Cook</AssemblyName>
-    <RootNamespace>CSharpGameEngine.Recipes.Cook</RootNamespace>
+    <RootNamespace>AIGameEngine.Recipes.Cook</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -23,7 +23,7 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Runtime\Recipes.Runtime.csproj" />

@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests {
+namespace AIGameEngine.Effects.Tests {
     internal sealed partial class Stage {
         internal Entity Add(in Transform Transform,in Steam Effect)=>this.World.Create(Transform,Effect);
         internal Entity Add(in Transform Transform,in Slab Effect)=>this.World.Create(Transform,Effect);

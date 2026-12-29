@@ -1,6 +1,6 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>Runtime Scene Cameraの投影方式。Editor Camera(編集ビュー)とは独立した概念。</summary>
 public enum CameraProjection {
     Perspective,
@@ -38,5 +38,5 @@ public struct Camera() {
         }
     }
     internal static bool IsUsableOrthographicSize(float Size)=>
-        Size>=CSharpGameEngine.Rendering.RenderViewSource.MinimumOrthographicSize&&Size<=CSharpGameEngine.Rendering.RenderViewSource.MaximumOrthographicSize;
+        Size>=AIGameEngine.Rendering.RenderViewSource.MinimumOrthographicSize&&Size<=AIGameEngine.Rendering.RenderViewSource.MaximumOrthographicSize;
 }

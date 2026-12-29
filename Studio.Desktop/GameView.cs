@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO.MemoryMappedFiles;
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Studio;
 

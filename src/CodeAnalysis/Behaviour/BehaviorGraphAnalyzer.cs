@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>グラフ 1 つから作る物。シンボルは持たない。</summary>
 /// <param name="System">グラフの名前で動く System。間違いがあれば、診断だけを持つ。</param>

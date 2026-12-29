@@ -1,13 +1,13 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Android.Opengl;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using Java.Nio;
 using GL=Android.Opengl.GLES20;
 using GL3=Android.Opengl.GLES30;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 /// <summary>
 /// 画面の UI を、できあがった絵の上に OpenGL ES で重ねる。3D を止める画面が開いている間に敷く絵も持つ。GL のスレッドだけで使う。

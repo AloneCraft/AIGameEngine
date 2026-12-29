@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>
 /// 種を決めた乱数で C# の計算を作り、CPU と GPU の答えを比べる。整数だけを使うので、完全に一致する。

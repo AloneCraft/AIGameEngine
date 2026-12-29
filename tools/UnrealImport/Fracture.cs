@@ -9,8 +9,8 @@ namespace AIGameEngine.UnrealImport;
 /// 破片が 2 つ以上なら壊れる物、1 つだけなら普通の形と凸の当たりにする。
 /// </summary>
 internal sealed class Fracture(Source Source,Materials Materials,Collision Hits){
-    private const string Windows="CSharpGameEngine.Runtime.Windows.";
-    private const string Destructible="CSharpGameEngine.Destruction.Destructible";
+    private const string Windows="AIGameEngine.Runtime.Windows.";
+    private const string Destructible="AIGameEngine.Destruction.Destructible";
     /// <param name="Tops">いちばん上のまとまりの数。破片の数と同じなら、まとまりは無い。</param>
     private sealed record Cut(string Model,string Name,int Pieces,int Tops,int Levels,double[] Damage,double Mass,int[] Slots);
     private readonly Dictionary<string,Cut?> Known=new(StringComparer.Ordinal);

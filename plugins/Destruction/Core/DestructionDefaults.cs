@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Destruction;
+namespace AIGameEngine.Destruction;
 /// <summary>
 /// 調理済みの破砕アセットの保存場所、使用できる名前、分割時の既定値（ADR-0078/M0113）。プラグインの Runtime と Cook モジュールの両方でこのファイルをコンパイルするため、シーン
 /// 側で省略された <c>Destructible</c> のメンバー値が調理側と一致する。
@@ -6,7 +6,7 @@ namespace CSharpGameEngine.Destruction;
 public static class DestructionDefaults {
     public const string Folder="Assets/Destruction";
     public const string Extension=".cgefracture";
-    public const string DestructibleType="CSharpGameEngine.Destruction.Destructible";
+    public const string DestructibleType="AIGameEngine.Destruction.Destructible";
     public const int FragmentCount=16;
     public const int Seed=0;
     public const int ClusterCount=0;

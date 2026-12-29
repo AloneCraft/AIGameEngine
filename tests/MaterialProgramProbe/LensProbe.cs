@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace MaterialProgramProbe;
 /// <summary>
 /// MATERIAL_PROBE が lens で始まるとき、決まった明るさの絵に、レンズの光・レンズの汚れ・色の表・色のずれ・色の補正・露出の割合のどれかを掛ける。

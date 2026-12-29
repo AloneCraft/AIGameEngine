@@ -1,10 +1,10 @@
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering.Pipeline;
 using System.Numerics;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Rendering.Backend;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Effects;
+using AIGameEngine.Rendering.Backend;
+using AIGameEngine.Rendering;
 
-namespace CSharpGameEngine.Rendering.Server;
+namespace AIGameEngine.Rendering.Server;
 
 /// <summary>完全な1フレームを構成するコマンドの、再利用可能なプロバイダー境界スナップショット。RenderServer が2インスタンスを入れ替えるため、デバイス交換後も完了済み状態を維持し、毎フレームのコマンドグラフ再割り当てを避ける。</summary>
 internal sealed class RenderFrameState {

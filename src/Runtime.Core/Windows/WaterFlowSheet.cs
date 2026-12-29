@@ -1,11 +1,11 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>段差を落ちる水の、マス 1 つ分。</summary>
 /// <param name="Along">落ちる向きと直角の方向での、マスの番号。</param>
 /// <param name="Line">段差がある境目の番号。</param>

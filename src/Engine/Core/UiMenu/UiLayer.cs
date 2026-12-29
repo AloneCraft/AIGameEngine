@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>動きの速さ。</summary>
 /// <param name="Time">かかる秒数。</param>
 /// <param name="Delay">始まるまでの秒数。</param>

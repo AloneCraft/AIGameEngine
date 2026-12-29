@@ -3,7 +3,7 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Maps;
+using AIGameEngine.Maps;
 
 namespace AIGameEngine.EngineProbe;
 

@@ -1,6 +1,6 @@
 using System;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// ECSシステムを分離されたEditor Preview Worldで実行できるようにする属性。

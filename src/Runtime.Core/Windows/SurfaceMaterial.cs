@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.ShaderArtifacts;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.ShaderArtifacts;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>表面を、奥の絵とどう重ねるか。</summary>
 public enum SurfaceBlend {
     /// <summary>不透明。</summary>

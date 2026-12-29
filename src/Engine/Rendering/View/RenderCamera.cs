@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Streaming;
-using CSharpGameEngine.Spatial.Abstractions;
-using CSharpGameEngine.Spatial.Unity;
-namespace CSharpGameEngine.Rendering.View;
+using AIGameEngine.Authoring;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Streaming;
+using AIGameEngine.Spatial.Abstractions;
+using AIGameEngine.Spatial.Unity;
+namespace AIGameEngine.Rendering.View;
 /// <summary>
 /// UE5 の ThirdPerson 形式のスプリングアーム軌道カメラ。固定距離からターゲット点の周りを yaw/pitch で回転する。純粋な System.Numerics の処理であり、グラフィックスデバイスなしでテストできる。
 /// yaw は +Y 周りに +Z から +X へ向かう角度、pitch は +Y 方向への傾きとして測る。Forward/Right の方向計算は <see cref="UnityCoordinateConvention"/> (ADR-0026) に基づき RUF 空間 (<see cref="RufVector"/>/<see cref="RufQuaternion"/>) で導出し、各メソッドの戻り値でのみ <see cref="Vector3"/> に変換する。<see cref="GetView"/>/<see cref="GetProjection"/> は生の <see cref="Vector3"/>/<see cref="Matrix4x4"/> を使い続ける。D3D のビュー/クリップ空間規約は RUF の対象外であるため (Docs/Specifications/Spatial-RUF.md の「Rendering境界」を参照)。

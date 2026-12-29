@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 public sealed class ImportedMesh {
     public required IReadOnlyList<Vector3>Positions { get; init;}

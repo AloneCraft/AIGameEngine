@@ -32,7 +32,7 @@ internal static class UiMigrateProbe{
             foreach(var Name in (string[])["Directory.Build.props","Directory.Build.targets"]){
                 File.WriteAllText(Path.Combine(Game,Name),$"""<Project><Import Project="{Path.Combine(GameRun.Root(),Name)}" /></Project>""");
             }
-            File.WriteAllText(Path.Combine(Game,"Game.csproj"),$"""<Project Sdk="Microsoft.NET.Sdk"><Import Project="{Path.Combine(GameRun.Root(),"build","CSharpGameEngine.Game.props")}" /></Project>""");
+            File.WriteAllText(Path.Combine(Game,"Game.csproj"),$"""<Project Sdk="Microsoft.NET.Sdk"><Import Project="{Path.Combine(GameRun.Root(),"build","AIGameEngine.Game.props")}" /></Project>""");
             File.WriteAllText(Path.Combine(Game,"Scenes","Main.json"),"""{"schemaVersion":3,"className":"Main","root":{"name":"Level","components":[]}}""");
             File.WriteAllText(Path.Combine(Game,"Assets","古い.cgeuitheme"),"{\n\"schema\":\"cge-ui-theme/1\"\n}");
             var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Game,RedirectStandardOutput=true,StandardOutputEncoding=Encoding.UTF8,ArgumentList={"build",Path.Combine(Game,"Game.csproj"),"-restore","-t:CgeCheckUi","-m:1","-nodeReuse:false","--nologo"}};

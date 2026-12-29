@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
-namespace CSharpGameEngine.Core;
+namespace AIGameEngine.Core;
 /// <summary>
 /// ゲームの記録を番号の付いた枠に書く。書きかけで止まっても前の記録が残り、壊れた記録や版の違う記録は読めたことにしない。
 /// 中身の形はゲームが決め、<see cref="Version"/> で区別する。

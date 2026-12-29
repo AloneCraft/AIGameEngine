@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text.Json;
 
-namespace CSharpGameEngine.Bridge.Hosting;
+namespace AIGameEngine.Bridge.Hosting;
 
 /// <summary>
 /// <see cref="BridgeServerHost"/>（常駐ブリッジのサーバー側）と、VSIX の <c>ResidentBridgeClient</c> が独立して同じ形式を実装する、長さプレフィックス付き UTF-8 JSON フレーミング。net472 はこの net10.0 ライブラリを <c>ProjectReference</c> できないため、共有するのは型ではなく通信形式である。ADR-0019/ADR-0021 でも net472/net10.0 の境界で「今は複製し、後で統合」の方式を使っている。特定の <see cref="System.IO.Pipes.PipeStream"/> ではなく通常の <see cref="Stream"/> を扱うため、実際のパイプやプロセスを起動せずに <see cref="MemoryStream"/> でテストできる。

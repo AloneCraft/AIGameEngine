@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 煙と炎の箱。箱の中を細かいマスに分け、空気の流れを GPU で計算する。中に置いた <see cref="GasEmitter"/> が煙と熱を足し、<see cref="SoftCollider"/> が押しのける。
 /// 箱の中心は Entity の場所。底は床として空気を通さず、ほかの面からは外へ抜ける。見た目だけで、ゲームの状態には影響しない。

@@ -280,7 +280,7 @@ internal sealed partial class Conversion{
     }
     /// <summary>どの場面にも無いクラスの変数も、世界に置けるように、組み合わせを宣言する。</summary>
     private string WriteStorage(){
-        var Text=this.Header().Append("using CSharpGameEngine.Entities;\ninternal struct 変数の置き場:ISystem{\n");
+        var Text=this.Header().Append("using AIGameEngine.Entities;\ninternal struct 変数の置き場:ISystem{\n");
         foreach(var Item in this.All.Values.Where(static Item=>!Item.Interface).OrderBy(static Item=>Item.Name,StringComparer.Ordinal)){ Text.Append("    public void Spawn(ref ").Append(Item.Name).Append(" 変数){ }\n"); }
         return Text.Append("}\n").ToString();
     }

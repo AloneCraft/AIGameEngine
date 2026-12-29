@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+namespace AIGameEngine.Tests;
 /// <summary>小さな画面を詰めて作るための値：行の高さ、4 方向の余白、続きの印の絵。</summary>
 public class UiPixelLookSpec{
     private static readonly Vector2 Small=new(256f,240f);

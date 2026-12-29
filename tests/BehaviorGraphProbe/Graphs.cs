@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Behaviour;
-using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
 namespace BehaviorGraphProbe;
 public partial struct 順番:IBehaviorGraph {
     public static BehaviorNode Root=>Sequence(あ,い);

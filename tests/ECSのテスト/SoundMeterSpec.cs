@@ -1,5 +1,5 @@
-using CSharpGameEngine.Audio;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Audio;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>鳴っている音の、高さごとの強さ。</summary>
 public sealed class SoundMeterSpec{
     private static readonly AudioTrackLevels Levels=new(1f,0f,1f);

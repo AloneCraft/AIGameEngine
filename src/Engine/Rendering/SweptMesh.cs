@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 /// <summary>断面を押し出す途中の 1 か所。向きは進む方向。</summary>
 public readonly record struct SweepFrame(Vector3 Position,Vector3 Direction);

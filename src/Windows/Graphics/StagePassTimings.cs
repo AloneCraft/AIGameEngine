@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 1 フレームの段ごとの時間を、GPU と CPU で測る（診断用）。環境変数 <see cref="FileVariable"/> にファイルを書いたときだけ作る。
 /// GPU の時間は、同じフレームの枠がまた回ってきたときに待たずに読む。<see cref="FramesVariable"/> のフレームごとに、平均をファイルへ足す。

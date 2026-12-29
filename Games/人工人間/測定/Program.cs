@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Execution;
-using CSharpGameEngine.Generated;
+using AIGameEngine.Entities;
+using AIGameEngine.Execution;
+using AIGameEngine.Generated;
 using 人工人間;
 using 人工人間.測定;
 

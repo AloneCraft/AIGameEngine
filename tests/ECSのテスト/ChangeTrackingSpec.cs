@@ -1,7 +1,7 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Generated;
+using AIGameEngine.Contracts;
+using AIGameEngine.Generated;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class ChangeTrackingSpec {
     [Fact]

@@ -1,6 +1,6 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
 namespace 灯守の旅;
 /// <summary>一覧の項目を決めた。どれを決めたかは、画面が選んでいる位置で分かる。</summary>
 public readonly record struct 項目を決める:IEvent;

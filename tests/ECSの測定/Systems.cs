@@ -1,6 +1,6 @@
-using CSharpGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Simulation;
 
-namespace CSharpGameEngine.Entities.Measurement;
+namespace AIGameEngine.Entities.Measurement;
 
 /// <summary>軽い計算を大量の行にかける。3 つ続けて同じ構成を回る。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]

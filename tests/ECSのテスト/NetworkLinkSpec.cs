@@ -1,5 +1,5 @@
 using System.Net;
-using CSharpGameEngine.Net;
+using AIGameEngine.Net;
 
 public sealed class NetworkLink{
     //2 つの口をメモリの中でつなぐ
@@ -29,8 +29,8 @@ public sealed class NetworkLink{
         ClientPort.Other=HostPort;
         var HostLoss=new DelayedPort(HostPort);
         var ClientLoss=new DelayedPort(ClientPort);
-        using var Host=new CSharpGameEngine.Net.NetworkLink(HostLoss,true);
-        using var Client=new CSharpGameEngine.Net.NetworkLink(ClientLoss,false);
+        using var Host=new AIGameEngine.Net.NetworkLink(HostLoss,true);
+        using var Client=new AIGameEngine.Net.NetworkLink(ClientLoss,false);
         Client.Connect(HostPort.Address);
         void Run(int Steps){
             for(var Step=0;Step<Steps;Step++){

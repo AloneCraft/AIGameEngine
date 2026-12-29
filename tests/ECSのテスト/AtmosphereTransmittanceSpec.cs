@@ -1,5 +1,5 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 namespace ECSのテスト;
 public sealed class AtmosphereTransmittanceSpec {
     private static Vector3 Toward(float ElevationDegrees){

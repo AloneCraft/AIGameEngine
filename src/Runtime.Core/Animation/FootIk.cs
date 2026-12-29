@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// <see cref="SkeletalMesh"/>ノード上で<see cref="Locomotion"/>と組み合わせて使う、マネキンの足IK（UEのCR_Mannequin_FootIK、ADR-0078/M0107）。
 /// 毎フレーム、各足の上方からレイを下ろす（メッシュ原点より上の<see cref="TraceTop"/>から下の<see cref="TraceBottom"/>まで、

@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Numerics;
-using static CSharpGameEngine.Runtime.Physics.Fixed64Math;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Numerics;
+using static AIGameEngine.Runtime.Physics.Fixed64Math;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>1 つのマスの中で水を押しのける物。<see cref="Bottom"/> から <see cref="Top"/> まで、面積の <see cref="Share"/> の割合を占める。</summary>
 public readonly record struct WaterLoad(int Column,int Row,Fixed64 Bottom,Fixed64 Top,Fixed64 Share);
 /// <summary>

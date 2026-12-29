@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-using static CSharpGameEngine.Tests.UiShapeSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+using static AIGameEngine.Tests.UiShapeSamples;
+namespace AIGameEngine.Tests;
 /// <summary>乱数で決まる値。どの試験も、描く物の並びから外から見える結果だけを調べる。</summary>
 public class UiDiceSpec{
     private static UiMenu Rows(int Count,string Item,int Seed=5,string Extra="")=>new(Samples.Screen(InMenu(string.Join(",",Enumerable.Range(0,Count).Select(Index=>UiMenuSamples.Item("行"+Index)))+Extra)),

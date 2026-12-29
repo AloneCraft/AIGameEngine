@@ -70,7 +70,7 @@ async function start() {
     if(live) dotnet.withEnvironmentVariable("DOTNET_MODIFIABLE_ASSEMBLIES","debug");
     const runtime = await dotnet.create();
     if(live) await live.prepare(runtime);
-    const api = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).CSharpGameEngine.Runtime.Browser.BrowserGame;
+    const api = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).AIGameEngine.Runtime.Browser.BrowserGame;
     const module = device.createShaderModule({code: await (await fetch("./scene.wgsl")).text()});
     const objectLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{}}]});
     const shadowUniform={binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{}};

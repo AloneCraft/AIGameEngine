@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
-using CSharpGameEngine.ProjectTemplates;
+using AIGameEngine.ProjectTemplates;
 
 namespace AIGameEngine.Authoring;
 
@@ -99,7 +99,7 @@ public sealed partial class GameWorkspace {
         return this.Inspect(Name);
     }
     private string AvailableSdkVersion(){
-        var Version=XDocument.Load(Path.Combine(this.EngineRoot,"build","CSharpGameEngine.Version.props")).Descendants("AigeSdkVersion").Single().Value;
+        var Version=XDocument.Load(Path.Combine(this.EngineRoot,"build","AIGameEngine.Version.props")).Descendants("AigeSdkVersion").Single().Value;
         if(Version.IndexOfAny(Path.GetInvalidFileNameChars())>=0||
             !File.Exists(Path.Combine(this.EngineRoot,".artifacts","packages",$"AIGameEngine.Sdk.{Version}.nupkg"))){
             throw new FileNotFoundException("ゲーム SDK を生成してください。dotnet pack packaging/Sdk/Sdk.csproj -c Release");

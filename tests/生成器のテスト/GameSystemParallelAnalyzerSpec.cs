@@ -1,19 +1,19 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.CodeAnalysis;
+using AIGameEngine.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>並列にしてよいシステムだけが並列のループになり、ほかは理由が出るか。</summary>
 public sealed class GameSystemParallelAnalyzerSpec {
     private const string Shared="""
         using System;
         using System.Collections.Generic;
-        using CSharpGameEngine.Contracts;
-        using CSharpGameEngine.Core;
-        using CSharpGameEngine.Entities;
-        using CSharpGameEngine.Numerics;
+        using AIGameEngine.Contracts;
+        using AIGameEngine.Core;
+        using AIGameEngine.Entities;
+        using AIGameEngine.Numerics;
         namespace Sample;
         public struct A { public int Value; public float Other; public Inner Nested; public int[]? Items; public DeterministicRandom Random; public DeterministicRandom[]? Randoms; }
         public struct Inner { public int Value; public void Add(int Amount)=>this.Value+=Amount; }
@@ -70,7 +70,7 @@ public sealed class GameSystemParallelAnalyzerSpec {
     public void Parallel(string Name,string Members){
         var (Loop,Notices)=Generate(Members);
         Assert.True(Notices.IsEmpty,Name+": "+string.Join("\n",Notices));
-        Assert.Contains(": global::CSharpGameEngine.Execution.RowLoop",Loop);
+        Assert.Contains(": global::AIGameEngine.Execution.RowLoop",Loop);
     }
 
     /// <summary>ほかの行へ届く書き方と、確かめられない書き方。</summary>
@@ -121,7 +121,7 @@ public sealed class GameSystemParallelAnalyzerSpec {
         Assert.Equal(DiagnosticSeverity.Info,Notice.Severity);
         Assert.True(Notice.GetMessage().Contains(Reason,StringComparison.Ordinal),Name+": "+Notice.GetMessage());
         Assert.StartsWith("'Subject' runs on one thread because ",Notice.GetMessage());
-        Assert.DoesNotContain(": global::CSharpGameEngine.Execution.RowLoop",Loop);
+        Assert.DoesNotContain(": global::AIGameEngine.Execution.RowLoop",Loop);
         Assert.Contains("Systems.Subject.Update(",Loop);
     }
 
@@ -154,7 +154,7 @@ public sealed class GameSystemParallelAnalyzerSpec {
     internal static readonly CSharpParseOptions Options=new(LanguageVersion.Preview);
 
     internal static readonly Lazy<SyntaxTree[]>Engine=new(static ()=>[
-        CSharpSyntaxTree.ParseText("global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Threading; global using System.Threading.Tasks; global using CSharpGameEngine.Numerics;",Options),
+        CSharpSyntaxTree.ParseText("global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Threading; global using System.Threading.Tasks; global using AIGameEngine.Numerics;",Options),
     ]);
 
     internal static readonly Lazy<MetadataReference[]>References=new(static ()=>[

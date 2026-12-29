@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 public sealed class ModelImportSettings {
     public ModelClipRange[]Clips{get;set;}=[];
     public bool Meshes{get;set;}=true;

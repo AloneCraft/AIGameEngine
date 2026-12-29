@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 短時間で自身を終了するEntity（ADR-0078/M0105）。残り時間を固定ティックごとに1ティック分減らし、0になるとEntityを破棄する。
 /// Sceneのルートに置いた場合は子も含めてScene全体を終了させるため、生成したマーカーやバーストの後片付けに使える。

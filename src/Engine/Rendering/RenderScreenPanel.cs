@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 画面 UI の絵を、材質の画像へ描く 1 枚。<see cref="Target"/> は <see cref="RenderTextureResource.CreateRenderTarget"/> で作る。
 /// 座標は画像の画素で、原点は左上。描く前に透明にする。画像の色には、濃さ（アルファ）を掛けた値が入る。

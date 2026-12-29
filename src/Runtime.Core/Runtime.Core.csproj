@@ -1,18 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>CSharpGameEngine.Runtime</RootNamespace>
+    <RootNamespace>AIGameEngine.Runtime</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <CgeNumericProfileProject>true</CgeNumericProfileProject>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="StbImageSharp" />
-    <Using Include="CSharpGameEngine.Numerics" />
-    <Using Include="CSharpGameEngine.Runtime.Animation" />
-    <Using Include="CSharpGameEngine.Runtime.Character" />
-    <Using Include="CSharpGameEngine.Runtime.Lighting" />
-    <Using Include="CSharpGameEngine.Lighting" />
+    <Using Include="AIGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Runtime.Animation" />
+    <Using Include="AIGameEngine.Runtime.Character" />
+    <Using Include="AIGameEngine.Runtime.Lighting" />
+    <Using Include="AIGameEngine.Lighting" />
     <InternalsVisibleTo Include="画面UIのテスト" />
     <InternalsVisibleTo Include="Runtime.Windows" />
     <InternalsVisibleTo Include="AndroidEffectsProbe" />

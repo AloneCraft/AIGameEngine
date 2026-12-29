@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Compiler.Hlsl;
+namespace AIGameEngine.Compiler.Hlsl;
 
 public readonly record struct HlslDefine(string Name,string?Value){
     public override string ToString()=> this.Value is null? this.Name: $"{this.Name}={this.Value}";

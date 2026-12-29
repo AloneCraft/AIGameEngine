@@ -15,7 +15,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,7 +38,7 @@
   </PropertyGroup>
 
 
-  <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+  <Import Project="../../build/AIGameEngine.NumericProfile.Aliases.props" />
   <ItemGroup>
     <None Include="../画面UIのテスト/見本/Assets/UI/メニュー.cgeui;../画面UIのテスト/見本/Assets/UI/標準.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- 傾き、飾り、乱数の付いた見た目。見た目を替えても、ゲームの状態が変わらないことを確かめる。 -->

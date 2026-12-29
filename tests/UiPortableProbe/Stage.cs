@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Entities;
+using AIGameEngine.Input;
+using AIGameEngine.Numerics;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
 namespace UiPortableProbe;
 /// <summary>
 /// 出す場面 1 つ。画面の時間は、どの環境でも 1 フレームに 1/60 秒だけ進め、<paramref name="StopAt"/> で止める。止まった絵を、検査役が撮る。

@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Effects;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>何かが当たった所。</summary>
 public struct Hit:IEvent {

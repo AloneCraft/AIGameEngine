@@ -1,4 +1,4 @@
-using CSharpGameEngine.Input;
+using AIGameEngine.Input;
 namespace 灯守の旅;
 [InputActions]
 public partial struct 操作 {

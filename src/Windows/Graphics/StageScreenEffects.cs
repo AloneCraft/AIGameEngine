@@ -1,8 +1,8 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_TYPE;
@@ -16,7 +16,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 画面の効果（<see cref="ScreenEffectSettings"/>）。ScreenEffects.hlsl を、効果ごとに何回か実行する。
 /// 霧の光の筋（<see cref="FogTarget"/>）と、動いた物の画面上の動き（<see cref="MotionTarget"/>）は、Stage の束縛を使うので <see cref="StageRenderer"/> が先に描く。

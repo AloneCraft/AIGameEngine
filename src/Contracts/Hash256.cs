@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 
 /// <summary>64桁の小文字16進数で表す、正規形式の256ビットコンテンツ識別子。</summary>
 public readonly struct Hash256:IEquatable<Hash256>,IComparable<Hash256> {

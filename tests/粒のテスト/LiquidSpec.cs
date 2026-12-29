@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Entities;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>粒どうしが押し合う水。</summary>
 public sealed class LiquidSpec {

@@ -18,7 +18,7 @@
     </ItemGroup>
     <Copy SourceFiles="@(_ProfileSource)" DestinationFiles="@(_ProfileSource->'$(CgeSdkProfileDirectory)%(Destination)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     <MakeDir Directories="@(_CgeSdkProfileProject->'%(RootDir)%(Directory)')" />
-    <Copy SourceFiles="@(_CgeSdkProfileProject->'$(MSBuildThisFileDirectory)CSharpGameEngine.ProfileLibrary.csproj.in')" DestinationFiles="@(_CgeSdkProfileProject)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_CgeSdkProfileProject->'$(MSBuildThisFileDirectory)AIGameEngine.ProfileLibrary.csproj.in')" DestinationFiles="@(_CgeSdkProfileProject)" SkipUnchangedFiles="true" />
     <MSBuild Projects="@(_CgeSdkProfileProject)" Targets="Restore" Properties="$(_CgeSdkProfileProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(_CgeSdkProfileRemoveProperties)" BuildInParallel="false" />
     <MSBuild Projects="@(_CgeSdkProfileProject)" Targets="Build" Properties="$(_CgeSdkProfileProperties)" RemoveProperties="$(_CgeSdkProfileRemoveProperties)" BuildInParallel="false">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeSdkProfileAssembly" />

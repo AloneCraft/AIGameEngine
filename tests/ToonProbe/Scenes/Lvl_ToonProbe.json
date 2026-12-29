@@ -9,7 +9,7 @@
     "name": "Level",
     "components": [
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume",
         "members": {
           "ExposureMethod": "Manual",
           "MinEv100": 7,
@@ -26,7 +26,7 @@
         "name": "Sun",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -43,7 +43,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "type": "AIGameEngine.Runtime.Lighting.DirectionalLight",
             "members": {
               "Color": {
                 "R": 1,
@@ -56,7 +56,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "type": "AIGameEngine.Runtime.Lighting.LightShadow",
             "members": {}
           },
           {
@@ -71,7 +71,7 @@
         "name": "Bent",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": -2.6,
@@ -81,13 +81,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Animation.SkeletalMesh",
+            "type": "AIGameEngine.Runtime.Animation.SkeletalMesh",
             "members": {
               "AssetPath": "Assets/Bend.glb"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Animation.AnimationPlayer",
+            "type": "AIGameEngine.Runtime.Animation.AnimationPlayer",
             "members": {
               "Clip": "Assets/Bend.glb",
               "Playing": false,
@@ -95,7 +95,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "type": "AIGameEngine.Runtime.Windows.SurfaceMaterial",
             "members": {
               "ColorR": 0.5,
               "ColorG": 0.5,
@@ -122,7 +122,7 @@
         "name": "Ball",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -137,13 +137,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Sphere"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "type": "AIGameEngine.Runtime.Windows.SurfaceMaterial",
             "members": {
               "ColorR": 0.5,
               "ColorG": 0.5,
@@ -170,7 +170,7 @@
         "name": "Program",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 2.6,
@@ -185,13 +185,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Sphere"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "type": "AIGameEngine.Runtime.Windows.SurfaceMaterial",
             "members": {
               "ColorR": 0.5,
               "ColorG": 0.5,
@@ -219,7 +219,7 @@
         "name": "Camera",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -229,7 +229,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "type": "AIGameEngine.Runtime.Windows.Camera",
             "members": {
               "Active": true
             }

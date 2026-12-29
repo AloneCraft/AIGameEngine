@@ -161,7 +161,7 @@ public class 世界 {
             壊す(世界);
             Assert.Contains(名,検査.する(世界).Keys);
         }
-        static (CSharpGameEngine.Entities.Entity 印,暮らし 暮らし)探す(人工人間.社会.世界 世界,役 役){
+        static (AIGameEngine.Entities.Entity 印,暮らし 暮らし)探す(人工人間.社会.世界 世界,役 役){
             var 人=世界.家族().SelectMany(static 一つ=>一つ.人).First(人=>人.暮らし.役==(byte)役);
             return (人.印,人.暮らし);
         }

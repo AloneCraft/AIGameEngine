@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>
 /// 画面の計算が、どの環境でも同じ答えになるか。掛け算と足し算を 1 度に丸める命令は、ある環境と無い環境がある。
 /// 三角関数の最後の桁も、環境の部品ごとに違う。どちらも使わず、足し算、掛け算、割り算だけで作る。

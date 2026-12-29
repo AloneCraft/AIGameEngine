@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>
 /// 画面と見た目の組の検査。見た目にだけある名前は見た目ファイルの行を、見た目に足りない物は画面ファイルの行を指す。
 /// </summary>

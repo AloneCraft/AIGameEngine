@@ -38,7 +38,7 @@
     "src/Runtime.Core/Windows/UiScreenView.cs",
     "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
     "tools/Cge/Ui",
-    "build/CSharpGameEngine.UiContent.targets"
+    "build/AIGameEngine.UiContent.targets"
   ],
   "frozen": [
     "tests/画面UIのテスト/UiDottedMeshSpec.cs",

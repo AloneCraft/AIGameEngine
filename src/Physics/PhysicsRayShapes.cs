@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>
 /// 線と、三角形メッシュ以外の形の交わりを、囲む箱ではなく形そのもので求める。
 /// 線の始まりが形の中にあるときは、距離 0、法線なしで当たりとする。

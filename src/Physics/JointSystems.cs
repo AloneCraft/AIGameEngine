@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>関節のつなぎ先を集める。</summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
@@ -30,7 +30,7 @@ public struct JointSync:ISystem {
             State.World.GetSnapshotRevision(Entity));
     }
 
-    private static bool TryBind(Entity Entity,in Transform Transform,in Joint Joint,ref JointState Memory,PhysicsDomainRuntime Domain,CSharpGameEngine.Entities.World World){
+    private static bool TryBind(Entity Entity,in Transform Transform,in Joint Joint,ref JointState Memory,PhysicsDomainRuntime Domain,AIGameEngine.Entities.World World){
         var Place=Transform;
         if(PhysicsBodySync.TryPlace(Entity,World,ref Place) is not null){ return false; }
         var FirstPoint=Place.Position;
@@ -64,7 +64,7 @@ public struct JointSync:ISystem {
     }
 
     /// <summary>自分から親へたどって、最初に見つかる剛体。</summary>
-    public static bool TryFindBody(Entity Entity,CSharpGameEngine.Entities.World World,PhysicsDomainRuntime Domain,out Entity Body){
+    public static bool TryFindBody(Entity Entity,AIGameEngine.Entities.World World,PhysicsDomainRuntime Domain,out Entity Body){
         Body=Entity;
         while(!Domain.World.TryGetBodyState(Body,out _)){
             if(!World.TryGetComponent(Body,out Parent Parent)){ return false; }

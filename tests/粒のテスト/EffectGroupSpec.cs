@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 public sealed class EffectGroupSpec {
     private static EffectPose PoseAt(Logical.Vector3 Place)=>new(Place,Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ);

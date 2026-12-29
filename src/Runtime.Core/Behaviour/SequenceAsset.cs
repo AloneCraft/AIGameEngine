@@ -1,6 +1,6 @@
 using System.Text.Json;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Behaviour;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Behaviour;
 public enum SequenceProperty:byte { Position,Rotation,Scale,Color,Emissive,Light,Fov,Morph,Visible,Clip,Camera,Event,Effect }
 /// <summary>ある時刻の値。数の項目は <see cref="Number"/>、名前の項目は <see cref="Text"/>。</summary>
 public readonly record struct SequenceValue(Logical.Vector3 Number,string?Text);

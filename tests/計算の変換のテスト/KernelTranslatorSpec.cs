@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>GPU で動かせない C# を、正しい行のエラーにするか。黙って飛ばさないことが目的である。</summary>
 public sealed class KernelTranslatorSpec {
@@ -85,7 +85,7 @@ public sealed class KernelTranslatorSpec {
     [InlineData("KERNEL008","目が小数を持つ","public static void Run(ref Row Row,in EffectGrid<Cold>Grid){ } //!")]
     [InlineData("KERNEL008","消す","public static void Run(ref Row Row,ref EffectGrid<Heat>Grid){\n Grid.Clear(); //!\n }")]
     public void Stages(string Id,string Name,string Members){
-        const string More="public struct Bare { public int Value; }\n[EffectCells(4)] public struct Cold { public float Value; }\npublic struct Hit:CSharpGameEngine.Entities.IEvent { public int Value; }";
+        const string More="public struct Bare { public int Value; }\n[EffectCells(4)] public struct Cold { public float Value; }\npublic struct Hit:AIGameEngine.Entities.IEvent { public int Value; }";
         AssertErrors(Id,Name,$"{Shared}\n{More}\n[Effect] public struct Fx {{\n{Row}\n{Members}\n}}");
     }
 

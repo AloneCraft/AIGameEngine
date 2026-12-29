@@ -13,7 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,7 +28,7 @@
     <CgeGenerateEcs>false</CgeGenerateEcs>
   </PropertyGroup>
 
-  <Import Project="../../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+  <Import Project="../../../build/AIGameEngine.NumericProfile.Aliases.props" />
   <ItemGroup>
     <ProjectReference Include="../ルール/人工人間.ルール.csproj" />
   </ItemGroup>

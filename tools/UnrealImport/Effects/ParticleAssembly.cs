@@ -1,3 +1,3 @@
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
 [assembly: EcsSystemAssembly]

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 影の正射影の範囲に、物を包む箱が入るかを調べる。箱の 8 隅を写す代わりに、中心と半分の幅を写して比べる。
 /// 丸めの分だけ範囲を広く取るので、触れる箱を落とさない（余分に残った箱は、描いても画素を作らない）。

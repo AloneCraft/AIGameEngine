@@ -1,5 +1,5 @@
-using CSharpGameEngine.Input;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Input;
+namespace AIGameEngine.Tests;
 public sealed class TextFieldSpec {
     private sealed class Clipboard:ITextClipboard {
         public string Text=string.Empty;

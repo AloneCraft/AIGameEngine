@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;

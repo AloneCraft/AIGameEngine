@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>グラフの System のコードと、それを毎ティック呼ぶ行のループを出す。</summary>
 internal static class BehaviorGraphEmitter {
@@ -13,7 +13,7 @@ internal static class BehaviorGraphEmitter {
     private const string NamesName="__CgeBehaviorNodeNames";
     private const string LinksName="__CgeBehaviorNodeLinks";
     private const string Link=BehaviorGraphSymbols.Namespace+"BehaviorNodeLink";
-    private const string Entities="global::CSharpGameEngine.Entities.";
+    private const string Entities="global::AIGameEngine.Entities.";
     private const string Slot=BehaviorGraphSymbols.Namespace+"BehaviorSlot";
     /// <summary>メソッドの部品の並び。0 はグラフ、1 は進み具合、2 から後ろは <see cref="BehaviorPartTable"/> の順。</summary>
     private const int FirstPart=2;

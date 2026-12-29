@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-namespace CSharpGameEngine.Maps;
+namespace AIGameEngine.Maps;
 /// <summary>向き。歩きと出入口の行き先で使う。</summary>
 public enum GridDirection:byte { Down,Up,Left,Right }
 /// <summary>

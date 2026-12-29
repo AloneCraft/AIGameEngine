@@ -4,7 +4,7 @@ using Target=AIGameEngine.Authoring.SceneEditing;
 namespace AIGameEngine.Authoring.Tests;
 
 public sealed class SceneEditing{
-    private const string Type="CSharpGameEngine.Runtime.Animation.Locomotion";
+    private const string Type="AIGameEngine.Runtime.Animation.Locomotion";
 
     [Fact,Trait("Category","Unit")]public void ComponentTypes(){
         var Types=Target.ComponentTypes(new Document("Scenes/Lvl.json",
@@ -44,7 +44,7 @@ public sealed class SceneEditing{
             var Scene=new Document("Scenes/Lvl.json","""{"root":{"id":"root","children":[{"id":"chair","scene":"家.椅子"}]}}""","r1");
             var Text=Target.SetTransform(Scene,"chair","Position",Value.RootElement);
             var Component=Target.Inspect(Scene with{Text=Text},"chair")["components"]!.AsArray().Single()!;
-            Assert.Equal("CSharpGameEngine.Entities.Transform",(string?)Component["type"]);
+            Assert.Equal("AIGameEngine.Entities.Transform",(string?)Component["type"]);
             Assert.Equal(3,(int?)Component["members"]!["Position"]!["R"]);
         }
         {
@@ -56,7 +56,7 @@ public sealed class SceneEditing{
 
     [Fact,Trait("Category","Unit")]public void EditMembers(){
         var Scene=new Document("Scenes/Lvl.json",
-            """{"root":{"id":"root","children":[{"id":"hero","components":[{"type":"CSharpGameEngine.Runtime.Animation.Locomotion","members":{"Walk":"walk.glb"}}]}]}}""","r1");
+            """{"root":{"id":"root","children":[{"id":"hero","components":[{"type":"AIGameEngine.Runtime.Animation.Locomotion","members":{"Walk":"walk.glb"}}]}]}}""","r1");
         JsonNode? Members(string Text)=>JsonNode.Parse(Text)!["root"]!["children"]![0]!["components"]![0]!["members"];
         {
             //シーンにないメンバーは、変更前が null なら追加する
@@ -100,12 +100,12 @@ public sealed class SceneEditing{
         var (WithRoom,Room)=AIGameEngine.Authoring.SceneEditing.AddNode(Doc,Root,"部屋");
         Doc=NodeDocument(WithRoom);
         var (WithBox,Box)=AIGameEngine.Authoring.SceneEditing.AddNode(Doc,Room,"箱");
-        Doc=NodeDocument(AIGameEngine.Authoring.SceneEditing.AddComponent(NodeDocument(WithBox),Box,"CSharpGameEngine.Runtime.Windows.PrimitiveMesh"));
+        Doc=NodeDocument(AIGameEngine.Authoring.SceneEditing.AddComponent(NodeDocument(WithBox),Box,"AIGameEngine.Runtime.Windows.PrimitiveMesh"));
         {
             //足した物と部品が並ぶ
             Assert.Equal(new[]{"試し","部屋","箱"},AIGameEngine.Authoring.SceneEditing.Outline(Doc).Select(Entry=>Entry.Name));
             Assert.Equal(2,AIGameEngine.Authoring.SceneEditing.ComponentTypes(Doc)[Box].Length);
-            Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.AddComponent(Doc,Box,"CSharpGameEngine.Runtime.Windows.PrimitiveMesh"));
+            Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.AddComponent(Doc,Box,"AIGameEngine.Runtime.Windows.PrimitiveMesh"));
         }
         {
             //起動順を指定して、消せる
@@ -129,9 +129,9 @@ public sealed class SceneEditing{
         }
         {
             //部品と物を取り除く。一番上の物は残す
-            var Without=NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveComponent(Doc,Box,"CSharpGameEngine.Runtime.Windows.PrimitiveMesh"));
+            var Without=NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveComponent(Doc,Box,"AIGameEngine.Runtime.Windows.PrimitiveMesh"));
             Assert.Single(AIGameEngine.Authoring.SceneEditing.ComponentTypes(Without)[Box]);
-            Assert.Single(AIGameEngine.Authoring.SceneEditing.ComponentTypes(NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveComponent(Doc,Box,"CSharpGameEngine.Entities.Transform")))[Box]);
+            Assert.Single(AIGameEngine.Authoring.SceneEditing.ComponentTypes(NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveComponent(Doc,Box,"AIGameEngine.Entities.Transform")))[Box]);
             Assert.Single(AIGameEngine.Authoring.SceneEditing.Outline(NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveNode(Doc,Room))));
             Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.RemoveNode(Doc,Root));
         }

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Audio;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Audio;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>壁ごしの音をこもらせる計算。</summary>
 public sealed class SoundMuffleSpec {
     private const int Rate=48000;

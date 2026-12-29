@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>
 /// GPU の計算機能がない Android 用（GLSL ES 3.0）。頂点の計算として動かし、描く物を頂点の出力として取り出す。

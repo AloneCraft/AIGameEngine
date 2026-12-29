@@ -1,4 +1,4 @@
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
 #if CGE_FIXED_192
 namespace Logical192;

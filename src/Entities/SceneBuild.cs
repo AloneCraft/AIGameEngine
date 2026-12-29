@@ -1,7 +1,7 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Entities;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Entities;
 /// <summary>
 /// 場面の Entity を、どう作るか。生成コードは node の並びを 1 度だけ書き、すぐ作る・後で作る・場所を指定する・区画に作る、の違いをこの値で受け取る。
 /// </summary>
@@ -37,7 +37,7 @@ public readonly struct SceneBuild {
         return SceneStableIds.ForInstance(Node,this.Ordinal);
     }
     /// <summary>区画に作る node の、保存しても変わらない ID。</summary>
-    public PersistentEntityId Persistent(string Path)=>new(CSharpGameEngine.Core.StableId.FromName(this.Cell.Value,this.Definition+"/"+Path));
+    public PersistentEntityId Persistent(string Path)=>new(AIGameEngine.Core.StableId.FromName(this.Cell.Value,this.Definition+"/"+Path));
     /// <summary>区画に作る前に、同じ ID の物がまだいないことを確かめる。</summary>
     public static void AssertAttachable(bool CanAttach){
         if(!CanAttach){ throw new InvalidOperationException("Persistent entity identity is already active."); }

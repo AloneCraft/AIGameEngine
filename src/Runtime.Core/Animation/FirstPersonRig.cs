@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// 一人称視点の腕のアニメーション（ABP_FP_Copy とコントロールリグ CtrlRig_FPWarp、ADR-0078/M0107）。ボディのメッシュの子となる
 /// <see cref="SkeletalMesh"/> ノードに配置する。毎フレーム、ボディの最終姿勢をコピーしてから（UE の CopyPoseFromMesh における親へのアタッチと同じ処理）、腕

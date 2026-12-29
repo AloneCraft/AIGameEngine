@@ -3,16 +3,16 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>C# で書いた Behavior Graph を System のコードにするか。決めた書き方から外れたら、場所と理由を付けて断るか。</summary>
 public sealed class BehaviorGraphAnalyzerSpec {
     private const string Shared="""
         using System;
-        using CSharpGameEngine.Entities;
-        using CSharpGameEngine.Numerics;
-        using CSharpGameEngine.Runtime.Behaviour;
-        using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+        using AIGameEngine.Entities;
+        using AIGameEngine.Numerics;
+        using AIGameEngine.Runtime.Behaviour;
+        using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
         namespace Sample;
         public enum Mood { Calm,Angry }
         public struct Sight { public int Distance;public Mood Mood;public Entity Enemy;public string Name;public int[]Items;public BehaviorResult Wanted;public BehaviorAbort Abort;public int Computed=>Tools.Count(); }

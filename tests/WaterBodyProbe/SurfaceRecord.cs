@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace WaterBodyProbe;
 /// <summary>
 /// 平らな水面（<see cref="WaterSurface"/>）だけの場面で、物の動きを書き出す。作り替えの前と後のエンジンで動かし、作者が差を見る。合否には使わない。

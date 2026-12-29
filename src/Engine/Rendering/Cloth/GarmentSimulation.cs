@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>布の外にあって、布を押しのける丸い棒。座標は体から見た値。</summary>
 /// <param name="Velocity">動く速さ（m/s）。</param>
 public readonly record struct GarmentBody(Vector3 Start,Vector3 End,float Radius,Vector3 Velocity);

@@ -1,6 +1,6 @@
-using CSharpGameEngine.Graphics.D3D12;
+using AIGameEngine.Graphics.D3D12;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// D3D12 の装置を 1 つつかんだままにする。装置はプロセスで共有されるので、ゲームを替えるたびに作り直す時間がなくなる。

@@ -1,8 +1,8 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Behaviour;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Behaviour;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
 namespace BehaviorGraphProbe;
 /// <summary>
 /// C# で書いた Behavior Graph が、書いたとおりの行動を、書いたとおりのティックに選ぶことを確かめる。正しい答えは、決まりから手で求めて書いてある。

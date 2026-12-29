@@ -5,12 +5,12 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>翻訳 1 回の間に共有する表。型、格子、関数を、C# の記号から 1 度だけ作る。</summary>
 internal sealed class KernelContext(Compilation Compilation,CancellationToken Token) {
     internal const string KernelSourceMetadataPrefix="CgeKernelSource:";
-    private const string EffectsNamespace="CSharpGameEngine.Effects";
+    private const string EffectsNamespace="AIGameEngine.Effects";
     private readonly Dictionary<string,KernelType?>Structs=new(StringComparer.Ordinal);
     private readonly Dictionary<string,KernelGrid?>GridsByCell=new(StringComparer.Ordinal);
     private readonly Dictionary<string,KernelFunction>Functions=new(StringComparer.Ordinal);
@@ -176,9 +176,9 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
             case "System.Numerics.Vector2":return KernelType.Vector2;
             case "System.Numerics.Vector3":return KernelType.Vector3;
             case "System.Numerics.Vector4":return KernelType.Vector4;
-            case "CSharpGameEngine.Effects.OverLife":return KernelType.Curve;
-            case "CSharpGameEngine.Effects.OverLife3":return KernelType.Curve3;
-            case "CSharpGameEngine.Effects.EffectTable":return KernelType.Table;
+            case "AIGameEngine.Effects.OverLife":return KernelType.Curve;
+            case "AIGameEngine.Effects.OverLife3":return KernelType.Curve3;
+            case "AIGameEngine.Effects.EffectTable":return KernelType.Table;
         }
         var Key=TypeKey(Named);
         if(!this.Structs.TryGetValue(Key,out var Found)){
@@ -227,7 +227,7 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     /// <summary>場面から集めた値（風、近くの形など）か。</summary>
     internal static bool IsSource(ITypeSymbol Symbol)=>Symbol.AllInterfaces.Any(static Item=>IsEffectType(Item,"IEffectSource"));
     internal static bool IsWords(ITypeSymbol?Symbol)=>IsEffectType(Symbol,"EffectWords");
-    internal static bool IsEvent(ITypeSymbol Symbol)=>Symbol.AllInterfaces.Any(static Item=>Item.ToDisplayString()=="CSharpGameEngine.Entities.IEvent");
+    internal static bool IsEvent(ITypeSymbol Symbol)=>Symbol.AllInterfaces.Any(static Item=>Item.ToDisplayString()=="AIGameEngine.Entities.IEvent");
     /// <summary>世界の場所（<c>Logical.Vector3</c>）か。名前空間は、ゲームが選んだ精度ごとに違う。</summary>
     internal static bool IsPlace(ITypeSymbol?Symbol)=>Symbol is INamedTypeSymbol { Name:"Vector3",ContainingNamespace.Name:"Logical64" or "Logical128" or "Logical192" or "LogicalFloat" or "LogicalDouble" };
     internal static bool IsGrid(ITypeSymbol?Symbol)=>IsEffectType(Symbol,"EffectGrid");

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 internal static class FixedAngleMath<T> where T:struct,IFixedMathScalar<T> {
     public static readonly T Pi=T.ParseInvariant("3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280");
     public static readonly T HalfPi=T.ParseInvariant("1.5707963267948966192313216916397514420985846996875529104874722961539082031431044993140");

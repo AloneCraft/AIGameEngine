@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.ShaderArtifacts;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
+using AIGameEngine.ShaderArtifacts;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// GPU の計算（<c>.cgecompute</c>）を動かす入口。大きな格子の計算など、CPU では間に合わない見た目の計算に使う。
 /// 頼んだ順に、次に表示するフレームで行う。書いた値は <see cref="GpuStorage"/> に残り、次の計算から読める。

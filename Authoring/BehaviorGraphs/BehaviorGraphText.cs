@@ -68,7 +68,7 @@ internal static class BehaviorGraphText {
         var Indent=Space is NamespaceDeclarationSyntax?"    ":"";
         var Code=string.Join(End,$"{Indent}public partial struct {Escape(Name)}:IBehaviorGraph{{",$"{Indent}    public static {NodeType} {BehaviorGraphView.RootName}=>Selector();",$"{Indent}}}")+End;
         List<TextChange> Changes=[];
-        const string Behaviour="CSharpGameEngine.Runtime.Behaviour";
+        const string Behaviour="AIGameEngine.Runtime.Behaviour";
         var Usings=Source.Root.DescendantNodes(static Node=>Node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax).OfType<UsingDirectiveSyntax>().ToArray();
         var Missing="";
         if(!Usings.Any(Item=>Item.StaticKeyword==default&&Item.Alias is null&&Item.Name?.ToString()==Behaviour)){Missing+=$"using {Behaviour};{End}";}

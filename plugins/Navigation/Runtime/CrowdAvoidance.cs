@@ -1,8 +1,8 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Character;
-namespace CSharpGameEngine.Navigation;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Character;
+namespace AIGameEngine.Navigation;
 /// <summary>
 /// 歩く者どうしが、ぶつかる前によけ合う（群衆の回避）。<see cref="NavAgent"/> と同じ Entity に付ける。付けた者だけが、よけて、よけられる。
 /// 近くの者の速さから、ぶつかるまでの時間を見積もり、行きたい向きにいちばん近くて安全な向きへ歩く。相手も半分よけるとみなす。
@@ -22,7 +22,7 @@ public struct CrowdAvoidanceRuntime:IRuntimeComponent<CrowdAvoidance> {
     internal Logical.Vector3 Placed;
 }
 /// <summary>このティックの、歩く者の置き方。実行のたびに同じ結果になるよう、固定小数点演算と Entity の番号順で調べる。</summary>
-[CSharpGameEngine.Authoring.EngineService]
+[AIGameEngine.Authoring.EngineService]
 public sealed class Crowd {
     private static readonly LogicalScalar CellSize=LogicalScalar.FromInt64(4);
     private static readonly LogicalScalar CellSizeDouble=LogicalScalar.FromInt64(8);

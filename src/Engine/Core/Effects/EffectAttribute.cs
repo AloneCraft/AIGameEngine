@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>視覚効果 1 つ。中に粒の値と、粒を動かす段（公開の静的メソッド）を書く。</summary>
 [AttributeUsage(AttributeTargets.Struct)]

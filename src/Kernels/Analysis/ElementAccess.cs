@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>関数が、引数 1 つのどの値を読み、どの値を書くか。</summary>
 internal sealed class ElementAccess {

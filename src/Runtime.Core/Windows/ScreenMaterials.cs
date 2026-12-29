@@ -1,11 +1,11 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.ShaderArtifacts;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Server;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.ShaderArtifacts;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary><see cref="PostProcessVolume.Materials"/> の材質を、レンダラーへ渡す形に直す。</summary>
 internal sealed class ScreenMaterials {
     private readonly List<StageMaterialProgramInputs>Inputs=[];

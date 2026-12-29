@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 // ソース生成器（netstandard2.0）も同じファイルを使う。
 /// <summary>書き間違いに近い言葉を探す。</summary>
 internal static class UiWords {

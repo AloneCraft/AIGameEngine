@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>一つの座標枠の中で、重力の源が決まりどおりに選ばれ、数式どおりの強さになること。</summary>
 public sealed class GravityFieldSpec{
     private static readonly Logical.Vector3 Down=GravityQuery.At(default);

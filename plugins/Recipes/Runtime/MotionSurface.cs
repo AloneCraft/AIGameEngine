@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 
-namespace CSharpGameEngine.Recipes;
+namespace AIGameEngine.Recipes;
 
 /// <summary>動く点から、描く頂点を作る。向きは保存せず、三角形から求め直す。</summary>
 internal sealed class MotionSurface {

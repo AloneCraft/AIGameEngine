@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>GPU の置き場 3 本の中身。計算の前後で同じ形を使う。</summary>
 internal sealed record GpuMemory(uint[]Data,uint[]Cells,uint[]Drawn);

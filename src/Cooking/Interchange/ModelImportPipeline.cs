@@ -1,14 +1,14 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Spatial.Abstractions;
-using CSharpGameEngine.Spatial.Blender;
-using CSharpGameEngine.Spatial.Fbx;
-using CSharpGameEngine.Spatial.Gltf;
-using CSharpGameEngine.Spatial.Unity;
-using CSharpGameEngine.Spatial.Unreal;
-namespace CSharpGameEngine.Interchange;
+using AIGameEngine.Cooking;
+using AIGameEngine.Spatial.Abstractions;
+using AIGameEngine.Spatial.Blender;
+using AIGameEngine.Spatial.Fbx;
+using AIGameEngine.Spatial.Gltf;
+using AIGameEngine.Spatial.Unity;
+using AIGameEngine.Spatial.Unreal;
+namespace AIGameEngine.Interchange;
 public sealed record ModelImportPipelineResult(InterchangeDocument?Document,ImmutableArray<ImportDiagnostic>Diagnostics);
 public static class ModelImportPipeline {
     /// <summary>

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneAnalysis.Json;
 /// <summary>書き込む JSON 値。オブジェクトと配列は複数行またはインライン形式を選ぶ。</summary>
 internal sealed class SceneJsonOut {
     private SceneJsonOut(SceneJsonKind Kind,string?Text,List<KeyValuePair<string,SceneJsonOut>>?Properties,List<SceneJsonOut>?Items,bool Multiline){

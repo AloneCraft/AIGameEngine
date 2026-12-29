@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json.Serialization;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Behaviour;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Behaviour;
 /// <summary>
 /// 木の形の状態で、行動を選ぶ（状態木）。状態と移る条件は JSON のファイル（<c>Assets/…</c>）に書く。
 /// ゲームの System は <see cref="StateTreeRuntime.Set"/> で値を渡し、<see cref="StateTreeRuntime.Current"/> の状態に合わせて動く。

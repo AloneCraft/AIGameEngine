@@ -4,7 +4,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Editor;
 
@@ -67,7 +67,7 @@ internal sealed class SceneGizmo {
         Matrix4x4.CreateTranslation(Vector(Members["Position"],Vector3.Zero))*Parent;
     private void Visit(JsonObject Node,string Path,Matrix4x4 Parent){
         var Members=Node["components"]?.AsArray().OfType<JsonObject>()
-            .FirstOrDefault(Component=>(string?)Component["type"]=="CSharpGameEngine.Entities.Transform")?["members"]?.AsObject();
+            .FirstOrDefault(Component=>(string?)Component["type"]=="AIGameEngine.Entities.Transform")?["members"]?.AsObject();
         var World=Parent;
         if(Members!=null){
             World=WorldOf(Members,Parent);

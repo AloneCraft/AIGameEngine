@@ -1,5 +1,5 @@
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>言語ごとの文の表と、字幕の区間。</summary>
 public sealed class TextTableSpec {
     private static TextTable Table()=>TextTable.Parse("""{"ja":{"start":"始める","quit":"やめる"},"en":{"start":"Start"}}"""u8.ToArray());

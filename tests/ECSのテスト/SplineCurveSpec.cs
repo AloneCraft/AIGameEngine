@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>点を通る曲線の、道のりと向き。</summary>
 public sealed class SplineCurveSpec {
     private static LogicalScalar S(double Value)=>LogicalScalar.FromSingle((float)Value);

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 /// <summary>編集画面で入り切りできる効果。見え方だけを変え、シーンの値は変えない。</summary>
 [Flags]public enum RenderPreviewEffects {
     None=0,
@@ -10,7 +10,7 @@ namespace CSharpGameEngine.Contracts;
     All=GlobalIllumination|Fog|Clouds|Bloom,
 }
 /// <summary>
-/// プレビューホストが毎フレーム受け取る照明と環境（プロトコル 10、M0127）。単位は <c>CSharpGameEngine.Lighting</c> の型付き値と同じ
+/// プレビューホストが毎フレーム受け取る照明と環境（プロトコル 10、M0127）。単位は <c>AIGameEngine.Lighting</c> の型付き値と同じ
 /// （照度は lux、光束は lm、距離は m、角度は度、色はリニア RGB）で、ホストは <c>RenderServer</c> の型付きライト API に変換する。
 /// ライトは毎フレームの加算式なので、クライアントは毎フレーム同じ内容を送る。背景・アンビエント・環境のように永続する項目は
 /// <see cref="EnvironmentRevision"/> が変わったときだけホストが適用する（空の再適用で大気の再構築などを起こさないため）。

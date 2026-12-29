@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// 複数のローカル姿勢を加重ミックスする。平行移動とスケールは平均し、回転は短い方の弧に沿って平均する
 ///（各回転を最初に追加した回転と同じ半球へ反転してから、合計を正規化する）。ウェイトの合計は1でなくてもよい。

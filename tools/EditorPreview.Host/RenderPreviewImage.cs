@@ -1,8 +1,8 @@
 using System.IO.MemoryMappedFiles;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Platform.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Platform.Windows;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// 画像で受け渡すランタイムビューの描画先。D3D12 のスワップチェーンに要る見えない窓と、画素を書く共有メモリを持つ。

@@ -16,7 +16,7 @@ public sealed class ProjectSources {
         }
         {
             //取り込みがなければ尋ねない
-            Assert.False(Asks("""<Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" /><Import Project=".aige.local.props" /><Import Project="..\..\build\CSharpGameEngine.Game.props" /><ItemGroup><PackageReference Include="X" /></ItemGroup>"""));
+            Assert.False(Asks("""<Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" /><Import Project=".aige.local.props" /><Import Project="..\..\build\AIGameEngine.Game.props" /><ItemGroup><PackageReference Include="X" /></ItemGroup>"""));
         }
         {
             //項目、更新だけの項目、ほかの設定の読み込み

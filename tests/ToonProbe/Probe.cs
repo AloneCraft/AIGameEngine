@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace ToonProbe;
 /// <summary>
 /// 環境変数 <c>TOON_PROBE</c> で調べ方を選ぶ。無ければ場面の設定（トゥーンの影と輪郭線）のまま。

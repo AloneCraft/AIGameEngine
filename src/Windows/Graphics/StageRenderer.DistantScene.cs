@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Rendering.View;
-namespace CSharpGameEngine.Graphics.D3D12;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering.View;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 遠くの物（絵を貼った空の球など）の色を、空の光に入れる（<see cref="SkyLightSettings.CaptureDistanceMeters"/>）。カメラの位置から 5 方向を、
 /// 決めた距離より手前を切って描く。始めは全部の面を、そのあとは 1 フレームに 1 面ずつ撮り直す。

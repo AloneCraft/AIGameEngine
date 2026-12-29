@@ -1,8 +1,8 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Ui.Cli;
+using AIGameEngine.Core;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Ui.Cli;
 /// <summary><c>Cge ui check</c>：画面ファイルと見た目ファイルの書き間違いを調べ、JSON を 1 つ返す。</summary>
 internal static class UiCommand {
     internal const string Usage="""

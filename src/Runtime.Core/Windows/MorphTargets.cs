@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 形の差分（モーフ）を混ぜる強さ。表情や体形の変化に使う。モデルのファイルに入っている差分を名前で選ぶ。
 /// <see cref="SkeletalMesh"/> の直接の子に、差分 1 つにつき 1 つ置く。骨の動きは、差分を混ぜた後の形に効く。

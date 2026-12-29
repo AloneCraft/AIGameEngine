@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Audio;
 
 /// <summary>
 /// 今鳴っている音を足し合わせ、高さ（周波数）ごとの強さを測る。音に合わせて動く見た目に使う。装置が無くても同じ値になる。

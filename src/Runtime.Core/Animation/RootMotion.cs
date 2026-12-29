@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>根の関節の水平の移動と、縦の軸まわりの向き。</summary>
 public readonly record struct RootPlace(Vector3 Position,float Yaw) {
     /// <summary><paramref name="From"/> から見た <paramref name="To"/>。</summary>

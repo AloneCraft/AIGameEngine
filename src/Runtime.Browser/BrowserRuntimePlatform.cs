@@ -1,11 +1,11 @@
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Server;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Browser;
+namespace AIGameEngine.Runtime.Browser;
 
 /// <summary>Browser 実行環境向けのプラットフォーム実装を自動登録する初期化子。</summary>
 public static class BrowserRuntimeBootstrap {

@@ -1,9 +1,9 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Runtime.Behaviour;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Behaviour;
 /// <summary>
 /// 決めた時刻に、決めた物を動かす（シーケンサー）。場面の演出、昇降機、機械の繰り返しの動きに使う。
 /// 時間割は JSON のファイル（<c>Assets/…</c>）に書き、動かす物は <see cref="SequenceTarget"/> の名前で選ぶ。固定ティックで進むので、いつ流しても同じ結果になる。

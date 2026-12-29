@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>ノードの前の名前（<c>FormerName</c>）を、保存した名前から 1 つのノードに決まる書き方だけに限るか。</summary>
 public sealed class BehaviorGraphFormerNameSpec {
@@ -33,9 +33,9 @@ public sealed class BehaviorGraphFormerNameSpec {
 
     private static ImmutableArray<Diagnostic>Generate(string Members){
         var Source="""
-            using CSharpGameEngine.Entities;
-            using CSharpGameEngine.Runtime.Behaviour;
-            using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+            using AIGameEngine.Entities;
+            using AIGameEngine.Runtime.Behaviour;
+            using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
             namespace Sample;
             public struct Sight { public int Distance; }
             public partial struct Other:IBehaviorGraph { public static BehaviorNode Root=>Sequence(Inside);[FormerName("Before")]static BehaviorNode Inside=>Wait(1); }

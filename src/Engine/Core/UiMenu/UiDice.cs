@@ -1,5 +1,5 @@
 using System.Text.Json;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>画面を開いてからの時間。ゲームの時間とは別で、ゲームが止まっている間も進む。</summary>
 /// <param name="Microseconds">開いてからの時間。長く開いていても粗くならないように、整数で持つ。</param>
 /// <param name="Opens">この画面を開いた回数。</param>

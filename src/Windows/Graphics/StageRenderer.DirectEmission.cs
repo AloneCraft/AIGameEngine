@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Lighting;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Lighting;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
-namespace CSharpGameEngine.Graphics.D3D12;
+using static AIGameEngine.Rendering.Pipeline.StageGpuLayouts;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 光る面を、直接光（面の光）と間接光のどちらか一方だけで数えるための部分。どちらで数えるかは
 /// <see cref="StageLightSubmissions.PlanLocal"/> が決める。Lumen は光線ごとに除き、プローブ式はここで撮影から除く。

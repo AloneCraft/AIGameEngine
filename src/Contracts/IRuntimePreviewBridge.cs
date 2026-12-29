@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 
 /// <summary>
 /// 生成された <c>GeneratedEditorPreviewBridge</c> に対する型安全な契約。

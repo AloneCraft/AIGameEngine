@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 internal sealed partial class MethodLowering {
     /// <summary>作っている途中の struct。<c>new T{ … }</c> の中の名前が指す先。</summary>

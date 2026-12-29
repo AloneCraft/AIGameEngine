@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>縦横に点を並べた 1 枚の面。布と水面が使う。点の場所を毎フレーム渡し、法線はとなりの点から求める。</summary>
 internal sealed class DynamicSheet {
     internal readonly int Columns;

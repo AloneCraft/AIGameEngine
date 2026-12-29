@@ -128,9 +128,9 @@ public sealed partial class StudioPage {
         this.UpdateDccContextFromTypes(ComponentTypeList);
         this.HighlightSceneNode();
         this.AllowBoxCollider(Components.All(Component=>
-            (string?)Component["type"] is not ("CSharpGameEngine.Runtime.Physics.Collider" or "CSharpGameEngine.Runtime.Physics.StaticMeshCollider")));
+            (string?)Component["type"] is not ("AIGameEngine.Runtime.Physics.Collider" or "AIGameEngine.Runtime.Physics.StaticMeshCollider")));
         var Mesh=Components.FirstOrDefault(Component=>
-            (string?)Component["type"] is "CSharpGameEngine.Runtime.Windows.StaticMesh" or "CSharpGameEngine.Runtime.Animation.SkeletalMesh");
+            (string?)Component["type"] is "AIGameEngine.Runtime.Windows.StaticMesh" or "AIGameEngine.Runtime.Animation.SkeletalMesh");
         this.InspectEntityBlenderObject((string?)Mesh?["members"]?["AssetPath"]);
         // 前に開いた部品がこの物に 1 つもなければ、最初の部品を開く。
         var Known=Components.Any(Component=>this.OpenParts.Contains(((string)Component["type"]!).Split('.')[^1]));

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
 namespace 灯守の旅;
 /// <summary>
 /// 冒険の今の状態を、地図のカメラ、主人公、敵として描く。画面は 256×240 ドット。窓は <see cref="冒険の窓"/> が受け持つ。

@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Text;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>布 1 枚の硬さと重さ。長さは m、速さは m/s。硬さは 0（効かない）～1（まったく変わらない）。</summary>
 public record struct GarmentSettings() {
     /// <summary>伸びにくさ、曲がりにくさ、形の面積の変わりにくさ。</summary>

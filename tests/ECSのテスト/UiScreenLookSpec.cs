@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>見た目と乱数の種を替えても、ゲームの状態が変わらない。正しい答えは、飾りの無い標準の見た目で動かした結果。</summary>
 [Collection(nameof(RowSchedulerSpec))]
 public sealed class UiScreenLookSpec {

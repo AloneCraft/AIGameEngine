@@ -1,12 +1,12 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using static CSharpGameEngine.Runtime.Physics.Fixed64Math;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using static AIGameEngine.Runtime.Physics.Fixed64Math;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>範囲の辺で、水をせき止めるか、外へ流すか。</summary>
 public enum WaterFlowEdge:byte {
     Wall,

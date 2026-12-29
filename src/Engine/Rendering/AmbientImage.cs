@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 周りの景色の画像から、どの面にも一様に足す光。影にはならない。Lumen の間接光と反射に足す。
 /// 画像は、横に経度、縦に緯度（上の端が真上）を取った 1 枚の絵。まん中が +X、右から 1/4 の所が -Z の向き。

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>どの段を 1 回の計算にまとめるかを決める。</summary>
 internal static class PassPlanner {

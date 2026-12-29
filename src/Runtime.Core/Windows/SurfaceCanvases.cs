@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 材質の計算（<c>//@canvas</c> を書いた <c>.cgesurface</c>）の光る色を、名前の付いた画像へ描く。画像は 1 成分が 16 ビット小数で、値はそのまま入る。
 /// 頼んだ順に、次に表示するフレームで 1 度だけ描く。前の絵は残るので、描き足していける。

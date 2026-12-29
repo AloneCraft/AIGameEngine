@@ -46,5 +46,5 @@
     <Using Include="System.Single" Alias="LogicalScalar" Condition="'$(CgeNumericMode)' == 'Float'" />
     <Using Include="System.Double" Alias="LogicalScalar" Condition="'$(CgeNumericMode)' == 'Double'" />
   </ItemGroup>
-  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.NumericProfile.Aliases.props" />
+  <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.NumericProfile.Aliases.props" />
 </Project>

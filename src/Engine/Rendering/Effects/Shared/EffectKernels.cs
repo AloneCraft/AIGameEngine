@@ -1,6 +1,6 @@
 using System;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// どの効果でも同じ計算。変換器がこのソースを 3 つの言語に翻訳する。

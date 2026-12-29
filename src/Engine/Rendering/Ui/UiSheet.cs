@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>絵の一部を書き換える。<c>RenderServer.UpdateTextureRegion</c> と同じ形。</summary>
 public delegate void UiSheetSend(RenderTextureResource Texture,int X,int Y,int Width,int Height,ReadOnlySpan<byte>Rgba8);
 /// <summary><see cref="UiSheet"/> の中の場所。</summary>

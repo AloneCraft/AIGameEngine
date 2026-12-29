@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>書き出す言語。Windows は HLSL、ブラウザーは WGSL、Android は GLSL ES 3.1 を使う。</summary>
 public enum KernelLanguage {

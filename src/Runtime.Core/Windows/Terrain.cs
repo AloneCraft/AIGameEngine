@@ -1,13 +1,13 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Content.Tiles;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Rendering.Streaming;
-using CSharpGameEngine.World.Terrain;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Content.Tiles;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Server;
+using AIGameEngine.Rendering.Streaming;
+using AIGameEngine.World.Terrain;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 地形（ADR-0100 決定 7、M0134）。Entity の位置が地形の中心（平面は正方形の中心、球は中心）。毎フレーム、カメラの世界の位置からマスの四分木を選び、
 /// 新しく要るマスの形を作って描く（1 フレームに作るマスは <see cref="CellsPerFrame"/> まで。まだ無いマスは親のマスを描き続ける）。

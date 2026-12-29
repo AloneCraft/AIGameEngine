@@ -1,4 +1,4 @@
-using CSharpGameEngine.Cook.Cli;
+using AIGameEngine.Cook.Cli;
 if(args.Length==3&&args[0]=="thumbnail-image"){
     try { ImageThumbnailCommand.Run(args[1],args[2]);return 0; }
     catch(Exception Error){ Console.Error.WriteLine(Error.Message);return 1; }
@@ -62,7 +62,7 @@ try {
     }
     string[]Inputs=[args[2]];
     if(args[2].StartsWith('@')){ Inputs=[..File.ReadLines(args[2][1..]).Where(static Line=>Line.Length>0)]; }
-    CSharpGameEngine.Cooking.CookScenes?Scenes=null;
+    AIGameEngine.Cooking.CookScenes?Scenes=null;
     if(Project is not null){ Scenes=new(Path.GetFullPath(Project)); }
     var Failed=false;
     foreach(var Input in Inputs){

@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Compiler.Hlsl;
-using CSharpGameEngine.ShaderArtifacts;
-namespace CSharpGameEngine.ShaderGraph.Cli;
+using AIGameEngine.Compiler.Hlsl;
+using AIGameEngine.ShaderArtifacts;
+namespace AIGameEngine.ShaderGraph.Cli;
 /// <summary>GPU の計算（<see cref="ComputeProgramDocument"/>）を翻訳する。一覧の 1 行は「計算のファイル|成果物のファイル」。中身が変わっていない物は飛ばす。</summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 internal static class ComputeProgramBuild {
@@ -59,7 +59,7 @@ internal static class ComputeProgramBuild {
             File.Delete(HlslPath);
         }
         ShaderArtifactDocument Artifact=new(){ Target=ShaderArtifactTargetKind.ComputeProgram,AbiHash=Abi,SemanticHash=Hash,DependencyHash=Hash,
-            CompilerProvenance=new ShaderCompilerProvenance("CSharpGameEngine.ShaderGraph.Cli",Version,"1.9.2607.13"),Entries=Entries };
+            CompilerProvenance=new ShaderCompilerProvenance("AIGameEngine.ShaderGraph.Cli",Version,"1.9.2607.13"),Entries=Entries };
         using MemoryStream Buffer=new();
         ShaderArtifactSerializer.Write(Buffer,in Artifact,out var Error);
         if(!string.IsNullOrEmpty(Error)){ throw new InvalidDataException(Error); }

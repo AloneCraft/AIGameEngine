@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>
 /// すでに割ってある形から、壊れる物の素材を作る（UE で割った Geometry Collection や、道具で割った形）。
 /// 破片ごとの点の集まりを凸の形で包み、近くにある破片どうしをつなぐ。離れた塊が残れば、いちばん近い組をつないで 1 つにまとめる。

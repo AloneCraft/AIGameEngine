@@ -1,11 +1,11 @@
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Input;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace CharacterGravityProbe;
 /// <summary>半径 20 m の球の上を歩き、跳び、指した地点へ向かう。球の形と数式から決まる答えと比べる。</summary>
 internal static class Planet {

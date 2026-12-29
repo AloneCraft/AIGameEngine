@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Core;
+namespace AIGameEngine.Core;
 
 public readonly record struct AudioBusId(StableId Value) {
     public static AudioBusId Master { get; }=new(

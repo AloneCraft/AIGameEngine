@@ -1,5 +1,5 @@
-using CSharpGameEngine.Rendering.Pipeline;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Tests;
 /// <summary>ゲームを止める画面の後ろに敷く、3D の絵の決まり。どの環境でも同じ。</summary>
 public class SceneHoldSpec{
     private static StageSceneHold Frame(SceneHold Scene,bool IsHeld){

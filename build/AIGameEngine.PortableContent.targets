@@ -2,7 +2,7 @@
   <!--
     Android とブラウザーには、ゲームの隣にファイルを置く場所が無い。音、画面用の絵、字体、画面と見た目のファイルを、ゲームの DLL に埋め込む。
     ゲームは GameFiles.Read で、Windows と同じ道（Assets/… と Fonts/…）のまま読む。埋め込んだ名前は「Cge.Files/」と道をつないだ物である。
-    3D のモデルは CSharpGameEngine.ModelContent.targets が別に入れる。
+    3D のモデルは AIGameEngine.ModelContent.targets が別に入れる。
   -->
   <Target Name="CgeEmbedPortableFiles" BeforeTargets="AssignTargetPaths"
           Condition="'$(CgeGameProject)' == 'true' and ('$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser') and '$(DesignTimeBuild)' != 'true'">

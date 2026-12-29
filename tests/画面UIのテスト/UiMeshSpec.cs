@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiShapeSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiShapeSamples;
+namespace AIGameEngine.Tests;
 /// <summary>描く物の並びから作った三角形。答えは、多角形の面積と、今ある字の並べ方から作る。</summary>
 public class UiMeshSpec{
     private static readonly Vector4 Red=new(1f,0f,0f,1f);

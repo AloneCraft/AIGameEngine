@@ -1,7 +1,7 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Character;
 public enum CharacterMotionMode:byte {
     Walking,
     Falling,

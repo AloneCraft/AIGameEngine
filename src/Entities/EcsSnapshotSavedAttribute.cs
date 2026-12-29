@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// <see cref="IRuntimeComponent"/> に付ける。エンジンが作る状態のうち、他の値から作り直せない正本であることを示す。

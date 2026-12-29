@@ -1,6 +1,6 @@
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Audio;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// ゲームの C# が作り続ける音を鳴らす。<see cref="Name"/> は <see cref="Audio.AddProgram"/> で登録した名前。
 /// 音量・場所・高さ・鳴らす、止めるは、同じ Entity の <see cref="AudioSource"/> が決める。

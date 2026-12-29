@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
 using System.Buffers.Text;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 public static class EcsSnapshotValueCodec {
     public static byte[]ReadNumber(JsonElement Element){

@@ -3,10 +3,10 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CanonicalNumericAnalyzer:DiagnosticAnalyzer {
-    private const string AdapterAttribute="CSharpGameEngine.Contracts.ExternalNumericAdapterAttribute";
+    private const string AdapterAttribute="AIGameEngine.Contracts.ExternalNumericAdapterAttribute";
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics=>CanonicalNumericDiagnostics.All;
     public override void Initialize(AnalysisContext Context){
         Context.EnableConcurrentExecution();

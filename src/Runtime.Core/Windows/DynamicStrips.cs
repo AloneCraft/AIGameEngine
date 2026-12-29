@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>同じ長さの細い帯をたくさん描くための、頂点の並び。髪・リボン・軌跡が使う。帯は点の列で渡し、見る人の方へ面を向ける。</summary>
 internal sealed class DynamicStrips {
     private readonly int Points;

@@ -78,13 +78,13 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
         var Children=new JsonArray();
         // UE は、後処理の設定が無い場所でも、明るさを自動で合わせる。
         Children.Add(new JsonObject{ ["id"]=UnrealImport.Source.Id(Package+":既定の露出"),["name"]="既定の露出",["components"]=new JsonArray(
-            Component("CSharpGameEngine.Runtime.Lighting.PostProcessVolume",UnrealImport.Convert.PostProcess([],true,-1000,0,[1,1,1],Source))),["children"]=new JsonArray() });
+            Component("AIGameEngine.Runtime.Lighting.PostProcessVolume",UnrealImport.Convert.PostProcess([],true,-1000,0,[1,1,1],Source))),["children"]=new JsonArray() });
         foreach(var Item in Top){
             if(this.Node(Package,Item,Place.Identity) is { } Node){ Children.Add(Node); }
             if(Walkable(Package,Item) is { } Area){ Children.Add(Area); }
         }
         var Root=new JsonObject{ ["id"]=UnrealImport.Source.Id(Package),["name"]=Scene[(Scene.LastIndexOf('.')+1)..],["components"]=new JsonArray(
-            Component(UnrealImport.Convert.TransformType,[]),Component("CSharpGameEngine.Runtime.Lighting.GlobalDistanceField",[]),Component(Source.Root+".マップの根",this.Rules(Package,Actors)),Component(Source.Root+".UE.UE物",new(){ ["名前"]="レベル",["クラス"]=Package+UnrealImport.Code.Conversion.LevelSuffix,["置いた物"]=true })),["children"]=Children };
+            Component(UnrealImport.Convert.TransformType,[]),Component("AIGameEngine.Runtime.Lighting.GlobalDistanceField",[]),Component(Source.Root+".マップの根",this.Rules(Package,Actors)),Component(Source.Root+".UE.UE物",new(){ ["名前"]="レベル",["クラス"]=Package+UnrealImport.Code.Conversion.LevelSuffix,["置いた物"]=true })),["children"]=Children };
         foreach(var (Name,Members) in Code.Components(Package+UnrealImport.Code.Conversion.LevelSuffix,[.. Code.Defaults(Package+UnrealImport.Code.Conversion.LevelSuffix)],true,true)){ ((JsonArray)Root["components"]!).Add(Component(Name,Members)); }
         Differences.WriteScene(Source,"場面",Scene,Root,null);
         var Start=Actors.Find(static Item=>Item.Class.EndsWith(".PlayerStart",StringComparison.Ordinal))?.World??new Place(0,0,200,0,0,0,1,1,1,1);
@@ -99,7 +99,7 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
         JsonNode Half(int Axis,double Size)=>Place.Round((High[Axis]-Low[Axis])*0.5*Math.Abs(Size));
         return new(){ ["id"]=UnrealImport.Source.Id(Package+":"+Item.Name),["name"]=Item.Label,["components"]=new JsonArray(
             Component(UnrealImport.Convert.TransformType,new Place(At.X+X,At.Y+Y,At.Z+Z,At.Qx,At.Qy,At.Qz,At.Qw,1,1,1).ToTransform()),
-            Component("CSharpGameEngine.Navigation.NavMeshBounds",new(){ ["Id"]=Package[(Package.LastIndexOf('/')+1)..],
+            Component("AIGameEngine.Navigation.NavMeshBounds",new(){ ["Id"]=Package[(Package.LastIndexOf('/')+1)..],
                 ["HalfExtents"]=new JsonObject{ ["R"]=Half(0,At.Sx),["U"]=Half(2,At.Sz),["F"]=Half(1,At.Sy) } })),["children"]=new JsonArray() };
     }
     /// <summary>マップの決まり（GameMode）と、それが決める体・操る人・画面のクラス。</summary>
@@ -341,7 +341,7 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
         var Builder=Values.Children.Find(static Child=>Child.Class.EndsWith("CubeBuilder",StringComparison.Ordinal));
         var (Order,Unbound)=(UnrealText.Number(Values.Get("Priority"),0),UnrealText.Bool(Values.Get("bUnbound"),false));
         double Side(string Name)=>UnrealText.Number(Builder?.Get(Name),200)*0.005;
-        Root.Add("CSharpGameEngine.Runtime.Lighting.PostProcessVolume",UnrealImport.Convert.PostProcess(
+        Root.Add("AIGameEngine.Runtime.Lighting.PostProcessVolume",UnrealImport.Convert.PostProcess(
             this.Everywhere.Where(Below=>Below.Priority<Order||!Unbound&&Below.Priority==Order).Select(static Below=>Below.Settings).Append(Values.Get("Settings")),Unbound,Order,
             UnrealText.Number(Values.Get("BlendRadius"),100),[Side("X"),Side("Z"),Side("Y")],Source,Convert.MaterialImport));
     }

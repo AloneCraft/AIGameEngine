@@ -1,13 +1,13 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 画面全体を置き換える材質の計算（<see cref="MaterialProgramBlend.Screen"/>）。渡された順に、焦点のぼけの前か後で掛ける。
 /// 1 つ掛けるたびに絵を写すので、次の材質は前の材質の結果を読む。値は、画像へ描く材質と同じ並びに置く。

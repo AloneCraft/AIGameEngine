@@ -41,8 +41,8 @@ public sealed class BuildFreshness {
     /// 部品、作る工程、作ったものの一覧の名前は、プラグインの <c>.plugin.items</c> にあるものと同じ。
     /// </summary>
     internal static readonly (string Part,string Target,string Output)[] Bakes=[
-        ("CSharpGameEngine.Navigation.NavMeshBounds","CgeCookNavigation","CgeNavigationOutput"),
-        ("CSharpGameEngine.Destruction.Destructible","CgeCookDestruction","CgeDestructionOutput"),
+        ("AIGameEngine.Navigation.NavMeshBounds","CgeCookNavigation","CgeNavigationOutput"),
+        ("AIGameEngine.Destruction.Destructible","CgeCookDestruction","CgeDestructionOutput"),
     ];
 
     private readonly string Game;
@@ -60,7 +60,7 @@ public sealed class BuildFreshness {
         this.ProjectName=Name+".csproj";
         var Project=Path.Combine(this.Game,this.ProjectName);
         // エンジンのソースから作るゲームは、エンジンの変更でも作り直す。SDK を使うゲームは、版が .csproj にある。
-        this.FromSource=File.Exists(Project)&&File.ReadAllText(Project).Contains("CSharpGameEngine.Game.props",StringComparison.OrdinalIgnoreCase);
+        this.FromSource=File.Exists(Project)&&File.ReadAllText(Project).Contains("AIGameEngine.Game.props",StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

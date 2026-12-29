@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-namespace CSharpGameEngine.Input;
+namespace AIGameEngine.Input;
 /// <summary>文字にならない、編集のためのキー。</summary>
 public enum TextEditKey:byte {
     None,Left,Right,Home,End,Insert,Delete,

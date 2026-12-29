@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
 namespace MaterialProgramProbe;
 /// <summary>MATERIAL_PROBE が compute のとき、GPU で毎フレーム 1 つ数え、その数の入った絵を作って見せる。絵は別の置き場へ写してから画像にし、数は CPU へも戻す。</summary>
 internal struct ComputeProbe:ISystem {

@@ -1,9 +1,9 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 public enum EcsSnapshotErrorCode {
     None,InvalidHeader,UnsupportedVersion,InvalidLength,ChecksumMismatch,InvalidPayload,

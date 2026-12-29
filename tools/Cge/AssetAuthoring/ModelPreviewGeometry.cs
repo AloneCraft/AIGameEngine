@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Import.AssetAuthoring.Cli;
+using AIGameEngine.Content;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Import.AssetAuthoring.Cli;
 internal static class ModelPreviewGeometry {
     internal static async Task<RenderPreviewScene>ReadAsync(RenderPreviewModelSource Source,CancellationToken CancellationToken){
         var Error=RenderPreviewSkeletalValidation.ValidateModel(Source,Source.SourcePath);

@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>
 /// ABP_Unarmedのイベントグラフ（BlueprintUpdateAnimation、ADR-0078/M0107）。アニメーショングラフへ、各フレームのキャラクター情報を渡す。
 /// どの値も、キャラクターの今の「上」から見て決める。Ground speedは地面に沿う速さ、Directionは<c>CalculateDirection(Velocity, ActorRotation)</c>（ボディの前方から速度方向への符号付き角度。

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+namespace AIGameEngine.Tests;
 /// <summary>意味の操作と、キー、マウス、指の読み替え。正しい答えは、設計書「操作と状態」の表。</summary>
 public class UiMenuNavigationSpec{
     private static UiMenuState At(string Path,string Selected)=>new(Path,Selected);

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>元の姿勢に、別の動きを部位ごとに上書きする、または足し込む計算。</summary>
 public static class PoseLayers {
     /// <summary><c>;</c> で区切った関節と、その先の全部を選ぶ。空なら全部の関節。</summary>

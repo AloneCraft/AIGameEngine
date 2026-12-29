@@ -9,7 +9,7 @@
     "name": "\u4E3B\u4EBA\u516C",
     "components": [
       {
-        "type": "CSharpGameEngine.Entities.Transform",
+        "type": "AIGameEngine.Entities.Transform",
         "members": {
           "Position": {
             "R": 0,
@@ -19,7 +19,7 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.CharacterMotion",
+        "type": "AIGameEngine.Runtime.Character.CharacterMotion",
         "members": {
           "CapsuleRadius": 0.35,
           "CapsuleHalfHeight": 0.75,
@@ -43,11 +43,11 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.CharacterMotionState",
+        "type": "AIGameEngine.Runtime.Character.CharacterMotionState",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.MoveIntent",
+        "type": "AIGameEngine.Runtime.Character.MoveIntent",
         "members": {}
       },
       {
@@ -65,7 +65,7 @@
         "name": "\u4F53",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0.094,
@@ -80,13 +80,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Box"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
             "members": {
               "ColorR": 0.8,
               "ColorG": 0.12,
@@ -102,7 +102,7 @@
         "name": "\u982D",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0,
@@ -117,13 +117,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Box"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
             "members": {
               "ColorR": 0.95,
               "ColorG": 0.7,
@@ -139,7 +139,7 @@
         "name": "\u5E3D\u5B50",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": 0.05,
@@ -154,13 +154,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Box"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
             "members": {
               "ColorR": 0.1,
               "ColorG": 0.2,
@@ -176,7 +176,7 @@
         "name": "\u304B\u3070\u3093",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": {
                 "R": -0.3,
@@ -191,13 +191,13 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
             "members": {
               "Type": "Box"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
             "members": {
               "ColorR": 0.9,
               "ColorG": 0.75,

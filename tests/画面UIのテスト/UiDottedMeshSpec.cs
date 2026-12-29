@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiShapeSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiShapeSamples;
+namespace AIGameEngine.Tests;
 /// <summary>ドット絵の画面の三角形。1 点は、全部塗るか、全部塗らないかのどちらかになる。答えは、点の中央が形の中にあるかで決める。</summary>
 public class UiDottedMeshSpec{
     private const float Dot=3f;

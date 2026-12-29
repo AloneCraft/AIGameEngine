@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+using AIGameEngine.Rendering;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 画像の形で広げるにじみ（<see cref="BloomKernel"/>）。絵と形をどちらも波の重ね合わせに分け（FFT）、掛け算して絵に戻す。
 /// 絵は画面の半分の大きさで扱う。1 辺を 2 回に分けて変えるので、形は 5 回、絵は 11 回の計算になる。形の分は、形か大きさが変わったときだけ計算する。

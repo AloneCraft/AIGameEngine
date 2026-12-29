@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>この刻みの太陽。</summary>
 /// <param name="Toward">太陽への向き。長さは 1。</param>

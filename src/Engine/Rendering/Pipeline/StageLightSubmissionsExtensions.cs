@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Lighting;
-namespace CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Lighting;
+namespace AIGameEngine.Rendering.Pipeline;
 /// <summary>
 /// 物理単位と型付きの光源の提出を、<see cref="StageLightSubmissions"/> の提出へ写す（M0120 単位 5b-2 で L0 の
 /// <c>StagePhysicalLightApi</c>・<c>TypedLightBackend</c>・<c>EmissivePatchSubmission</c> から式を変えずに移した）。

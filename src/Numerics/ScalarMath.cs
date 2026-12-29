@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>有限の計算結果を返す演算。結果を表現できないときは false を返す。</summary>
 public interface IScalarMath<T> where T:unmanaged {

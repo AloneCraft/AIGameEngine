@@ -1,24 +1,24 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering.View;
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Lighting;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+using AIGameEngine.Rendering.View;
+using AIGameEngine.Rendering.Server;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Lighting;
+using AIGameEngine.Rendering;
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using RenderCamera=CSharpGameEngine.Rendering.View.RenderCamera;
-using Camera=CSharpGameEngine.Runtime.Windows.Camera;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Entities;
+using RenderCamera=AIGameEngine.Rendering.View.RenderCamera;
+using Camera=AIGameEngine.Runtime.Windows.Camera;
+using EcsWorld=AIGameEngine.Entities.World;
 
 [assembly: EcsRegisteredComponent(typeof(Parent))]
-[assembly: EcsRegisteredComponent(typeof(CSharpGameEngine.Runtime.Windows.MeshVisibility))]
-[assembly: EcsRegisteredComponent(typeof(CSharpGameEngine.Runtime.Windows.FirstPersonView))]
-[assembly: EcsRegisteredComponent(typeof(CSharpGameEngine.Runtime.Windows.MeshEmissive))]
-[assembly: EcsRegisteredComponent(typeof(CSharpGameEngine.Runtime.Windows.PrimitiveMaterial))]
+[assembly: EcsRegisteredComponent(typeof(AIGameEngine.Runtime.Windows.MeshVisibility))]
+[assembly: EcsRegisteredComponent(typeof(AIGameEngine.Runtime.Windows.FirstPersonView))]
+[assembly: EcsRegisteredComponent(typeof(AIGameEngine.Runtime.Windows.MeshEmissive))]
+[assembly: EcsRegisteredComponent(typeof(AIGameEngine.Runtime.Windows.PrimitiveMaterial))]
 [assembly: EcsRegisteredComponent(typeof(LightVisibility))]
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>Transformの位置とローカル+Zを、ライト用のScale非依存なワールド入力へ写像する。</summary>
 internal static class LightTransform {
@@ -109,7 +109,7 @@ internal static class LightValidation {
 // OrbitCameraUpdate、ここで宣言されたシステムの順、アニメーションシステム、SkinnedMeshSync、
 // audio、Presentの順にする。データ依存のないシステム間の辺は、解析後に緩和できる可能性がある。
 [SystemPhase(SystemPhase.Presentation)]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Character.OrbitCameraUpdate))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Character.OrbitCameraUpdate))]
 public struct LightShadowValidation:ISystem {
     public void Update(Entity Entity,in LightShadow Shadow,ref LightShadowRuntime Runtime,in State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
@@ -425,11 +425,11 @@ public struct LevelLoad:ISystem {
         }
     }
     private static FixedTransformResolveStatus ResolveCamera(
-        EngineHost Host,Entity SceneCamera,EcsWorld World,out FixedAffineTransform CameraWorld,out CSharpGameEngine.Contracts.ReferenceFrameId Frame){
+        EngineHost Host,Entity SceneCamera,EcsWorld World,out FixedAffineTransform CameraWorld,out AIGameEngine.Contracts.ReferenceFrameId Frame){
         if(Host.EditorCamera is not { }Editor){
             return RuntimeWorldTransform.TryResolveWorld(SceneCamera,World,out CameraWorld,out Frame);
         }
-        Frame=CSharpGameEngine.Contracts.ReferenceFrameId.Root;
+        Frame=AIGameEngine.Contracts.ReferenceFrameId.Root;
         return FixedAffineTransform.TryFromTransform(Editor.Pose,out CameraWorld) switch {
             FixedTransformStatus.Success=>FixedTransformResolveStatus.Success,
             FixedTransformStatus.NumericOverflow=>FixedTransformResolveStatus.NumericOverflow,
@@ -440,12 +440,12 @@ public struct LevelLoad:ISystem {
 
 /// <summary>アニメーター実行後、各 SkeletalMesh のパレットをレンダラーに渡す（ADR-0066）。デバイス回復後に現在の姿勢を再生できるよう、毎フレーム送信する。</summary>
 [SystemPhase(SystemPhase.Presentation)]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Animation.LocomotionAnimation))]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Animation.AnimationPlayerUpdate))]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Character.FootIkUpdate))]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Character.FirstPersonPoseUpdate))]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Animation.RigGoalApply))]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Animation.RagdollPose))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Animation.LocomotionAnimation))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Animation.AnimationPlayerUpdate))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Character.FootIkUpdate))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Character.FirstPersonPoseUpdate))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Animation.RigGoalApply))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Animation.RagdollPose))]
 [RunsAfter(typeof(SkeletalMeshBind))]
 public struct SkinnedMeshSync:ISystem {
     public void Update(Entity Entity,ref SkeletalMeshRuntime Runtime,EngineHost Host,ref State State){
@@ -931,7 +931,7 @@ public struct PrimitiveMeshBind:ISystem {
 /// <summary>レベル読み込み後に追加された <see cref="SkeletalMesh"/>（再生成されたキャラクターなど）に、レンダラーのオブジェクトを割り当てる（ADR-0078/M0107）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Animation.SkeletalMeshSetup))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Animation.SkeletalMeshSetup))]
 [RunsBefore(typeof(TransformSync))]
 public struct SkeletalMeshBind:ISystem {
     public void Update(Entity Entity,ref Transform Transform,ref SkeletalMesh Mesh,EngineHost Host,ref State State){
@@ -964,7 +964,7 @@ public struct AudioSourceSync:ISystem {
     public void Update(Entity Entity,ref Transform Transform,ref AudioSource Source,EngineHost Host,ref State State){
         FixedTransformResolveStatus Status=RuntimeWorldTransform.TryResolveWorld(
             Entity,State.World,out FixedAffineTransform Pose,out var Frame);
-        CSharpGameEngine.Audio.AudioSpatialMix Mix=default;
+        AIGameEngine.Audio.AudioSpatialMix Mix=default;
         if(Status==FixedTransformResolveStatus.Success){
             Host.TrySubmitAudioSource(
                 Entity,Pose,Frame,Source.Volume,Source.MinimumDistance,Source.MaximumDistance,Source.Loop,out Mix);

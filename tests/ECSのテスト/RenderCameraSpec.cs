@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering.View;
+using AIGameEngine.Rendering.View;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public class RenderCameraSpec {
     [Fact]public void TrySetWorldOrientation(){

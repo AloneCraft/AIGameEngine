@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>画面の更新ごとに 1 回、振動の時間を進めて装置へ送る。ゲームが出した振動は、遅くとも次の更新で届く。</summary>
 [SystemPhase(SystemPhase.Presentation)]

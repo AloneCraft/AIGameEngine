@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace AntiAliasingProbe;
 /// <summary>
 /// 暗い壁の前に、光る細い棒を、向きと太さを変えて並べる。光と影の計算を混ぜず、輪郭だけを測る。

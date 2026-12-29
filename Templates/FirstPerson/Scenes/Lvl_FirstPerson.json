@@ -9,7 +9,7 @@
     "name": "Lvl_FirstPerson",
     "components": [
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.SkyAtmosphere",
+        "type": "AIGameEngine.Runtime.Lighting.SkyAtmosphere",
         "members": {
           "BottomRadiusKm": 6360,
           "AtmosphereHeightKm": 60,
@@ -42,7 +42,7 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "type": "AIGameEngine.Runtime.Lighting.SkyLight",
         "members": {
           "Intensity": 1,
           "LowerHemisphereR": 0,
@@ -51,7 +51,7 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.ExponentialHeightFog",
+        "type": "AIGameEngine.Runtime.Lighting.ExponentialHeightFog",
         "members": {
           "FogDensity": 0.0436,
           "FogHeightFalloff": 0.2,
@@ -64,7 +64,7 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume",
         "members": {
           "ExposureMethod": "AutoHistogram",
           "MinEv100": 0,
@@ -79,11 +79,11 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.VolumetricCloud",
+        "type": "AIGameEngine.Runtime.Lighting.VolumetricCloud",
         "members": { "Coverage": -0.8 }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Lighting.GlobalDistanceField",
+        "type": "AIGameEngine.Runtime.Lighting.GlobalDistanceField",
         "members": {}
       }
     ],
@@ -93,7 +93,7 @@
         "name": "SM_SkySphere",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0, "U": 0, "F": 0 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -101,7 +101,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.SkySphere",
+            "type": "AIGameEngine.Runtime.Lighting.SkySphere",
             "members": {}
           }
         ],
@@ -112,7 +112,7 @@
         "name": "Floor",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0, "U": 0, "F": 0 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -120,14 +120,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Template_Map_Floor_78eccfff4a.glb",
               "Mobility": "Movable"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -138,7 +138,7 @@
         "name": "SM_Cube",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 12, "U": 0, "F": -15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -146,14 +146,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_913717f394.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -164,7 +164,7 @@
         "name": "SM_Cube10",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -12, "U": 0, "F": 15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.49999998, "F": 0 } },
@@ -172,14 +172,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_913717f394.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -190,7 +190,7 @@
         "name": "SM_Cube11",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -12, "U": 0, "F": -15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -198,14 +198,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_913717f394.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -216,7 +216,7 @@
         "name": "SM_Cube12",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -15, "U": 0, "F": -12 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -224,14 +224,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_913717f394.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -242,7 +242,7 @@
         "name": "SM_Cube13",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -2, "U": 0, "F": 2 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -250,14 +250,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -268,7 +268,7 @@
         "name": "SM_Cube14",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 2, "U": 0, "F": -2.1 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -276,14 +276,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -294,7 +294,7 @@
         "name": "SM_Cube15",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -2, "U": 0, "F": 2 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -302,14 +302,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -320,7 +320,7 @@
         "name": "SM_Cube16",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -5, "U": 0, "F": 2 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -328,14 +328,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -346,7 +346,7 @@
         "name": "SM_Cube17",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 19, "U": 2, "F": 20 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -354,14 +354,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -372,7 +372,7 @@
         "name": "SM_Cube18",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -19, "U": 2, "F": 19 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -380,14 +380,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -398,7 +398,7 @@
         "name": "SM_Cube19",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -19, "U": 2, "F": -20 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -406,14 +406,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -424,7 +424,7 @@
         "name": "SM_Cube2",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 18, "U": 0, "F": 20 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -432,14 +432,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -450,7 +450,7 @@
         "name": "SM_Cube20",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -20, "U": 2, "F": 20 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -458,14 +458,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -476,7 +476,7 @@
         "name": "SM_Cube3",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -20, "U": 0, "F": 20 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -484,14 +484,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -502,7 +502,7 @@
         "name": "SM_Cube4",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -18, "U": 0, "F": 18 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -510,14 +510,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -528,7 +528,7 @@
         "name": "SM_Cube5",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -18, "U": 0, "F": -20 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -536,14 +536,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_bfe650e90f.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -554,7 +554,7 @@
         "name": "SM_Cube6",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 15, "U": 0, "F": -12 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -562,14 +562,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_913717f394.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -580,7 +580,7 @@
         "name": "SM_Cube7",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 12, "U": 0, "F": 15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -588,14 +588,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_913717f394.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -606,7 +606,7 @@
         "name": "SM_Cube8",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 15, "U": 0, "F": 12 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -614,14 +614,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_913717f394.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -632,7 +632,7 @@
         "name": "SM_Cube9",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -15, "U": 0, "F": 12 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.49999998, "F": 0 } },
@@ -640,14 +640,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cube_913717f394.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -658,7 +658,7 @@
         "name": "SM_Cylinder",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0, "U": 2, "F": 0.099999994 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -666,14 +666,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Cylinder_e89d7d5009.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -684,7 +684,7 @@
         "name": "SM_Cylinder2",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0.099999994, "U": 0, "F": 19 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -692,14 +692,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -710,7 +710,7 @@
         "name": "SM_Cylinder3",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0.099999994, "U": 0, "F": 19 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -718,14 +718,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -736,7 +736,7 @@
         "name": "SM_Cylinder4",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0.099999994, "U": 0, "F": -19 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -744,14 +744,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -762,7 +762,7 @@
         "name": "SM_Cylinder5",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0.099999994, "U": 0, "F": -19 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.5, "F": 0 } },
@@ -770,14 +770,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -788,7 +788,7 @@
         "name": "SM_Cylinder6",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -19, "U": 0, "F": 0.099999085 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -796,14 +796,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -814,7 +814,7 @@
         "name": "SM_Cylinder7",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -19, "U": 0, "F": 0.099999085 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -822,14 +822,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -840,7 +840,7 @@
         "name": "SM_Cylinder8",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 19, "U": 0, "F": 0.099999994 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.49999998, "F": 0 } },
@@ -848,14 +848,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -866,7 +866,7 @@
         "name": "SM_Cylinder9",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 19, "U": 0, "F": 0.099999994 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -874,14 +874,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -892,7 +892,7 @@
         "name": "SM_QuarterCylinder",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 15, "U": 0, "F": -15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.5, "F": 0 } },
@@ -900,14 +900,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -918,7 +918,7 @@
         "name": "SM_QuarterCylinder10",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -1.9999996, "U": -1, "F": -2.1 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -926,14 +926,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -944,7 +944,7 @@
         "name": "SM_QuarterCylinder11",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -2, "U": -1, "F": 2 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.49999998, "F": 0 } },
@@ -952,14 +952,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -970,7 +970,7 @@
         "name": "SM_QuarterCylinder12",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 2, "U": -1, "F": 2 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999995, "F": 0 } },
@@ -978,14 +978,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -996,7 +996,7 @@
         "name": "SM_QuarterCylinder2",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 15, "U": 0, "F": 15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -1004,14 +1004,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1022,7 +1022,7 @@
         "name": "SM_QuarterCylinder3",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -15, "U": 0, "F": 15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -1030,14 +1030,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1048,7 +1048,7 @@
         "name": "SM_QuarterCylinder4",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -15, "U": 0, "F": -15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999995, "F": 0 } },
@@ -1056,14 +1056,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1074,7 +1074,7 @@
         "name": "SM_QuarterCylinder5",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 2, "U": 0, "F": -2.1 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -1082,14 +1082,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_75b03732c6.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1100,7 +1100,7 @@
         "name": "SM_QuarterCylinder6",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 2, "U": 0, "F": 2 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999995, "F": 0 } },
@@ -1108,14 +1108,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_75b03732c6.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1126,7 +1126,7 @@
         "name": "SM_QuarterCylinder7",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -1.9999996, "U": 0, "F": -2.1 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -1134,14 +1134,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_75b03732c6.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1152,7 +1152,7 @@
         "name": "SM_QuarterCylinder8",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -2, "U": 0, "F": 2 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.49999998, "F": 0 } },
@@ -1160,14 +1160,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_75b03732c6.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1178,7 +1178,7 @@
         "name": "SM_QuarterCylinder9",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 2, "U": -1, "F": -2.1 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -1186,14 +1186,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_QuarterCylinder_8c7c560cd3.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1204,7 +1204,7 @@
         "name": "SM_Ramp",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 18, "U": 0, "F": -12 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.5, "F": 0 } },
@@ -1212,14 +1212,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_8bc3259d14.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1230,7 +1230,7 @@
         "name": "SM_Ramp10",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 2, "U": 0, "F": 5 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.5, "F": 0 } },
@@ -1238,14 +1238,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_3808c5dfe2.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1256,7 +1256,7 @@
         "name": "SM_Ramp11",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 5, "U": 0, "F": -2 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999997, "F": 0 } },
@@ -1264,14 +1264,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_3808c5dfe2.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1282,7 +1282,7 @@
         "name": "SM_Ramp12",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -2, "U": 0, "F": -5.1 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -1290,14 +1290,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_3808c5dfe2.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1308,7 +1308,7 @@
         "name": "SM_Ramp2",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 12, "U": 0, "F": -15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -1316,14 +1316,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_8bc3259d14.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1334,7 +1334,7 @@
         "name": "SM_Ramp3",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 12, "U": 0, "F": 18 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -1342,14 +1342,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_8bc3259d14.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1360,7 +1360,7 @@
         "name": "SM_Ramp4",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 15, "U": 0, "F": 12 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -1368,14 +1368,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_8bc3259d14.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1386,7 +1386,7 @@
         "name": "SM_Ramp5",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -18, "U": 0, "F": 12 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -1394,14 +1394,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_8bc3259d14.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1412,7 +1412,7 @@
         "name": "SM_Ramp6",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -12, "U": 0, "F": 15 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999995, "F": 0 } },
@@ -1420,14 +1420,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_8bc3259d14.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1438,7 +1438,7 @@
         "name": "SM_Ramp7",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -12, "U": 0, "F": -18 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.24999995, "F": 0 } },
@@ -1446,14 +1446,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_8bc3259d14.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1464,7 +1464,7 @@
         "name": "SM_Ramp8",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -15, "U": 0, "F": -12 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.49999998, "F": 0 } },
@@ -1472,14 +1472,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_8bc3259d14.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1490,7 +1490,7 @@
         "name": "SM_Ramp9",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -5, "U": 0, "F": 2 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.24999997, "F": 0 } },
@@ -1498,14 +1498,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Stage/Lvl_FirstPerson/Meshes/SM_Ramp_3808c5dfe2.glb",
               "Mobility": "Static"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "type": "AIGameEngine.Runtime.Physics.StaticMeshCollider",
             "members": {}
           }
         ],
@@ -1516,7 +1516,7 @@
         "name": "DirectionalLight",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0, "U": 0, "F": 0 },
               "Rotation": { "EulerRuf": { "R": 0.168831, "U": 0.20836625, "F": 0.13462423 } },
@@ -1524,14 +1524,14 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "type": "AIGameEngine.Runtime.Lighting.DirectionalLight",
             "members": {
               "Color": { "R": 1, "G": 1, "B": 1 },
               "Illuminance": { "Lux": 3 }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "type": "AIGameEngine.Runtime.Lighting.LightShadow",
             "members": {
               "Priority": 100,
               "Bias": { "Meters": 0.005 }
@@ -1545,7 +1545,7 @@
         "name": "GlobalIlluminationVolume",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -5.722046E-06, "U": 2.15, "F": -9.536743E-07 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } },
@@ -1553,7 +1553,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.GlobalIlluminationVolume",
+            "type": "AIGameEngine.Runtime.Lighting.GlobalIlluminationVolume",
             "members": {
               "HalfExtentX": 20.000006,
               "HalfExtentY": 1.85,
@@ -1569,7 +1569,7 @@
         "name": "PlayerStart",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0, "U": 3.0201263, "F": 0 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.25000003, "F": 0 } },

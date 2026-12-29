@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>置いた物 1 つの、立体の格子の箱。いつも世界の軸にそろえるので、置いた物が回っても回らない。</summary>
 /// <param name="Center">箱の中心。粒の場所と同じ測り方をする。</param>

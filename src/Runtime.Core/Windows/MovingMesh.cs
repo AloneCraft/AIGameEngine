@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 毎フレーム頂点を書き換える形。<see cref="MovingMesh"/> に入れて描く。長さの単位は m で、場所は Entity から見た値。
 /// 三角形の並びは <see cref="Resize"/> で決め、描かない頂点は <see cref="Fold"/> で 1 点に集める。書き換えたら <see cref="Changed"/> を呼ぶ。

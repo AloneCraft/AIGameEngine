@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>ループ 1 つの、1 行あたりの時間。軽い処理は 1 行 1 ナノ秒ほどなので、ピコ秒で持つ。0 は、まだ測っていない印。</summary>
 internal struct LoopTiming {

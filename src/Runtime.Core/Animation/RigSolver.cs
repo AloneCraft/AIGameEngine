@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>関節ごとの目標を当てる計算。姿勢（親から見た値）を書き換える。</summary>
 public static class RigSolver {
     private const int ChainIterations=8;

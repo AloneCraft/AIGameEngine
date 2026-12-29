@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>立体の格子の、読み方と書き方を全部使う見本。</summary>
 [Effect(Capacity=256)]

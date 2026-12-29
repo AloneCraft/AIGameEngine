@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 小数の値を持つ画像を読む。0〜1 に収まらない明るさ、位置や向きを書いた画像に使う。
 /// 受け付けるのは、Radiance の <c>.hdr</c> と、圧縮していない小数の <c>.dds</c>（RGBA16F、RGBA32F、R16F、R32F、RG16F、RG32F）。どちらも赤・緑・青・透明度の 16 ビット小数に直す。

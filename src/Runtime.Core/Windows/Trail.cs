@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>動いた跡を残す帯（リボン）。Entity が通った所を、<see cref="Seconds"/> 秒の間つなぐ。帯はいつも見る人の方へ面を向ける。色と透け方は <see cref="PrimitiveMaterial"/> か <see cref="SurfaceMaterial"/> で決める。</summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,15)]
 public struct Trail() {

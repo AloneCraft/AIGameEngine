@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>見た目ファイルの読み込みと、重ねる順。</summary>
 public class UiLookSpec{
     private const UiStates Every=(UiStates)255;

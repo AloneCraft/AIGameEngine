@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 同じメッシュを大勢まとめて描く Entity。<see cref="Transform"/> と一緒に付けると、<see cref="InstancedMeshes.Add"/> で作ったメッシュを描く。
 /// 1 つずつの位置は、この Entity から見た値にする。Entity を破棄すると描かれなくなる。

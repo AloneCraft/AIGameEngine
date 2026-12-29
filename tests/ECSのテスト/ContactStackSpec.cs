@@ -1,7 +1,7 @@
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>積んだ箱が、支えを失わずに止まって眠ること。</summary>
 public sealed class ContactStackSpec {
     [Fact]public void AlignedBoxesStayStacked(){

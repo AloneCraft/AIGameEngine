@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 同じメッシュを大勢まとめて描くための設定。<see cref="StageMeshCreateInfo.Instancing"/> に付けると、そのメッシュは 1 つの物体のまま、
 /// <c>SetMeshInstances</c> で渡した数だけ描かれる。毎フレームの最初に GPU が全員分の頂点を書き出すので、主パスも影も、普通のメッシュと同じ描き方のままになる。

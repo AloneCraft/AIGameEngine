@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Rendering.Pipeline;
 /// <summary>
 /// ゲームを止める画面が開いている間の、3D の絵の扱い。開いた時の絵を 1 枚取っておいて敷き、3D を描き直さない。どの環境の描く側も、これで決める。
 /// </summary>

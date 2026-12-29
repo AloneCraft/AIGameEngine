@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests {
+namespace AIGameEngine.Effects.Tests {
     internal sealed partial class Stage {
         internal Entity Add(in Transform Transform,in Liquid Effect)=>this.World.Create(Transform,Effect);
         internal Entity Add(in Transform Transform,in LiquidSource Source)=>this.World.Create(Transform,Source);

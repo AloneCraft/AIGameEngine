@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Numerics;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 public enum UiDrawKind:byte { Fill,Text,Image }
 /// <summary>描き切れない時に残す順。小さい物から省く。</summary>
 public enum UiRank:byte { Decor,Surface,Letter }

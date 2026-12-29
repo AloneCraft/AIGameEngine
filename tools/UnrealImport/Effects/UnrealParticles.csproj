@@ -13,5 +13,5 @@
   <ItemGroup>
     <CgeKernelSource Include="UnrealGlow.cs" />
   </ItemGroup>
-  <Import Project="../../../build/CSharpGameEngine.KernelSource.targets" />
+  <Import Project="../../../build/AIGameEngine.KernelSource.targets" />
 </Project>

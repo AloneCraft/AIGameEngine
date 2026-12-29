@@ -1,4 +1,4 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 namespace UiPortableProbe;
 // 画面ファイル「Menu.cgeui」が使う型と知らせ。
 public struct 文書 {

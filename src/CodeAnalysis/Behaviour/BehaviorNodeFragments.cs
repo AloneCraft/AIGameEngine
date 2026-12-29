@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// 実行するノード 1 つ。別のグラフを呼ぶノードは中を広げてあるので、番号はグラフ全体で 1 つずつになる。

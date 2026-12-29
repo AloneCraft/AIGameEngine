@@ -1,5 +1,5 @@
-using CSharpGameEngine.Audio;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Audio;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>作り続ける音が、途切れず、終わりまで、装置が無くても同じ速さで進むこと。</summary>
 public sealed class SoundStreamPlayerSpec{
     private static readonly AudioTrackLevels Levels=new(1f,0f,1f);

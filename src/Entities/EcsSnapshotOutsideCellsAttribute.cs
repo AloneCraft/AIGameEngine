@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// ふだんは保存しない ECS コンポーネントに付ける。区画に属さない Entity では値を保存することを示す。

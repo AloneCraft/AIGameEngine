@@ -1,5 +1,5 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
 // tools/UnrealImport が、粒の素材を取り込むときにゲームへ写す。ゲームに合わせて書き換えてよい。
 namespace UnrealParticles;

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Recipes.Tests;
+namespace AIGameEngine.Recipes.Tests;
 
 /// <summary>計算済みの動きのファイル。</summary>
 public sealed class MotionClipSpec {

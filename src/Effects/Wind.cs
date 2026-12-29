@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>風の吹き方。</summary>
 public enum WindShape:byte {

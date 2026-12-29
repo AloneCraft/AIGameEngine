@@ -8,8 +8,8 @@
     "id": "7a2e90c4-51b8-4f0e-9f35-6a1f7a0c9d11",
     "name": "GameMode",
     "components": [
-      { "type": "CSharpGameEngine.Runtime.Windows.AppHost", "members": { "Title": "Water Look Probe", "Width": 1280, "Height": 720 } },
-      { "type": "CSharpGameEngine.Runtime.Windows.Level", "members": { "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact" } }
+      { "type": "AIGameEngine.Runtime.Windows.AppHost", "members": { "Title": "Water Look Probe", "Width": 1280, "Height": 720 } },
+      { "type": "AIGameEngine.Runtime.Windows.Level", "members": { "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact" } }
     ],
     "children": []
   }

@@ -1,9 +1,9 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Execution;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Execution;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 /// <summary>区画に属さない Entity の保存と読み直し、コンポーネントの中の Entity の付け替え（機能票 ecs.snapshot-scene）。</summary>
 [Collection(nameof(RowSchedulerSpec))]
@@ -14,7 +14,7 @@ public sealed class SceneSnapshotSpec {
     private static readonly PersistentEntityId EntityB=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000002");
     private static readonly string EventHash=new('0',64);
     /// <summary>版 2 のエンジン（7c7317c）が書いた保存。CellA に、X=1,Y=2,Z=3 の EntityA と、無効で X=4.5 の EntityB がいる。</summary>
-    private const string VersionTwo="Q0dFQ1NOUDECAAAA6gEAAPNK+PmiKzbswfWiDZKhfTSbwKlemgtcZhpMvYmeGDRh9THw2U7qMtQMwGdQXzybQ2BNVKJJm4/NGN5m4q98vV4qAAAAAAAAALHDClQzn4xLUUsBwyxcpfCI/Tfe+NCQUVNxBEn7myluAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAJAAzMDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDECAAAAJAAzMDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDEkADQwMDAwMDAwLTAwMDAtNTAwMC04MDAwLTAwMDAwMDAwMDAwMegvPl6PfdZudArdxaBuYkvM5ApEep2kb/zsXuO72yb9AQEAAAAoAENTaGFycEdhbWVFbmdpbmUuRW50aXRpZXMuVGVzdHMuUG9zaXRpb24BGQAAAHsiWCI6IjEiLCJZIjoiMiIsIloiOiIzIn0kADMwMDAwMDAwLTAwMDAtNTAwMC04MDAwLTAwMDAwMDAwMDAwMSQANDAwMDAwMDAtMDAwMC01MDAwLTgwMDAtMDAwMDAwMDAwMDAy6C8+Xo991m50Ct3FoG5iS8zkCkR6naRv/Oxe47vbJv0AAQAAACgAQ1NoYXJwR2FtZUVuZ2luZS5FbnRpdGllcy5UZXN0cy5Qb3NpdGlvbgEbAAAAeyJYIjoiNC41IiwiWSI6IjAiLCJaIjoiMCJ9";
+    private const string VersionTwo="Q0dFQ1NOUDECAAAA4gEAAPNK+PmiKzbswfWiDZKhfTSbwKlemgtcZhpMvYmeGDRhLcrucKIGzQ4l11YXJoILbK9W+mx7aPNbdhfL5qzhbuwqAAAAAAAAAMu6FLJsTp/O9NXJAnKfUKpJClFT01z5Odfehrmy/YmfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAJAAzMDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDECAAAAJAAzMDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDEkADQwMDAwMDAwLTAwMDAtNTAwMC04MDAwLTAwMDAwMDAwMDAwMQDbmWZDpYzTE2OUizBiNggtGPOZzJUQntp+LrITobYrAQEAAAAkAEFJR2FtZUVuZ2luZS5FbnRpdGllcy5UZXN0cy5Qb3NpdGlvbgEZAAAAeyJYIjoiMSIsIlkiOiIyIiwiWiI6IjMifSQAMzAwMDAwMDAtMDAwMC01MDAwLTgwMDAtMDAwMDAwMDAwMDAxJAA0MDAwMDAwMC0wMDAwLTUwMDAtODAwMC0wMDAwMDAwMDAwMDIA25lmQ6WM0xNjlIswYjYILRjzmcyVEJ7afi6yE6G2KwABAAAAJABBSUdhbWVFbmdpbmUuRW50aXRpZXMuVGVzdHMuUG9zaXRpb24BGwAAAHsiWCI6IjQuNSIsIlkiOiIwIiwiWiI6IjAifQ==";
 
     /// <summary>場面 1 つ（根、子、随伴する部品を持つ子）と、場面の外の物。</summary>
     private readonly record struct Stage(SceneInstance Scene,Entity Loose,Entity Root,Entity Child,Entity Lamp);

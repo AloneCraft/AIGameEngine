@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 仕上げの色の補正。画面全体・暗い所・中間・明るい所のそれぞれに、鮮やかさ・明暗の差・ガンマ・掛ける色・足す色を持つ。
 /// 画面全体の値は、ほかの 3 つに重ねて掛かる。計算は、線形の広い色域（ACEScg）で行う。

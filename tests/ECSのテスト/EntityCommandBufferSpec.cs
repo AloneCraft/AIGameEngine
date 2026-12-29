@@ -1,6 +1,6 @@
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class EntityCommandBufferSpec {
     private static readonly WorldCellId CellA=WorldCellId.Parse("10000000-0000-0000-0000-000000000001");

@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Content.VirtualGeometry;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Content;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Content.VirtualGeometry;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Runtime.Windows;
 public static class StageModelAssets {
     /// <param name="Node">元のノードの名前。</param>
     /// <param name="Slot">モデルの中での材質の番号。</param>

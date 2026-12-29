@@ -1,4 +1,4 @@
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_CULL_MODE;
@@ -6,7 +6,7 @@ using static TerraFX.Interop.DirectX.D3D12_INPUT_CLASSIFICATION;
 using static TerraFX.Interop.DirectX.D3D12_PRIMITIVE_TOPOLOGY_TYPE;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// PSO のキャッシュ（ADR-0087 §1-4）。L4 の <see cref="StagePipelineDesc"/> を値で比べるキーにし、D3D12 の PSO を作るだけを受け持つ。
 /// どの PSO を作るかは <see cref="StagePipelines.All"/> が決め、描画のコードは解決済みの PSO のフィールドを使う。

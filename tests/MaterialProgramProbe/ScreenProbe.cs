@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
 namespace MaterialProgramProbe;
 /// <summary>MATERIAL_PROBE が screen のとき、左が黒、右が白の画面の上に、後ろをぼかす箱と、画面の写しを読む材質を並べる。位置は 1920×1080 の画面の点。</summary>
 [SystemPhase(SystemPhase.Presentation)]

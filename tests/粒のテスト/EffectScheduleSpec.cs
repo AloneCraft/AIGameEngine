@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Entities;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>ゲームと同じ生成器、ECS、計算の順番で効果を動かし、GPU の置き場にできた粒を調べる。</summary>
 public sealed class EffectScheduleSpec {

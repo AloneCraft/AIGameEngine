@@ -117,7 +117,7 @@ internal sealed partial class Emitter(IReadOnlyDictionary<string,BlueprintCode> 
             .Concat(this.Code.TimeLines.Select(Item=>(Name:this.FieldName(Names.Identifier(Item.Name)),Type:"時間軸")))
             .Concat(this.Fields.Select(static Item=>(Name:Item.Key,Type:Item.Value)))
             .Where(static Item=>Item.Type!=Names.Unknown).DistinctBy(static Item=>Item.Name).ToArray();
-        if(Rows.Any(static Item=>Item.Type.Contains('<',StringComparison.Ordinal))||Rows.Any(Item=>this.HoldsList(Item.Type))){ this.Line("[CSharpGameEngine.Entities.EcsSnapshotTransient]"); }
+        if(Rows.Any(static Item=>Item.Type.Contains('<',StringComparison.Ordinal))||Rows.Any(Item=>this.HoldsList(Item.Type))){ this.Line("[AIGameEngine.Entities.EcsSnapshotTransient]"); }
         this.Line("/// <summary>"+this.Code.Name+" の変数。</summary>");
         this.Open("public struct "+this.Code.Name+"()");
         foreach(var (Name,Type) in Rows){ this.Line("public "+Type+" "+Name+this.Initial(Type)+";"); }

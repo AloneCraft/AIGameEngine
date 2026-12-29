@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>同じ入力を CPU と GPU で動かし、値の名前ごとに語を並べる。</summary>
 internal sealed class Comparison {
@@ -33,7 +33,7 @@ internal sealed class Comparison {
         }
         var Cpu=new CpuEffect(Effect,Items,Inputs);
         for(var Step=0;Step<Steps;Step++){ Cpu.Step(); }
-        return new(){ Program=Program,Cpu=Cpu,Gpu=CSharpGameEngine.Kernels.Tests.Gpu.Run(Program,Language,Parameters,Data,Rows,Steps) };
+        return new(){ Program=Program,Cpu=Cpu,Gpu=AIGameEngine.Kernels.Tests.Gpu.Run(Program,Language,Parameters,Data,Rows,Steps) };
     }
 
     private static List<uint>WordsOf(object Row,string Field){

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>粒が生まれる効果の、入口の部分。寿命、置き場の移し替え、生まれる粒、前後の刻みの間の補いを受け持つ。</summary>
 internal abstract partial class KernelWriter {

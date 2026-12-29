@@ -4,9 +4,9 @@ using System.Net;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using CSharpGameEngine.Runtime.Browser;
+using AIGameEngine.Runtime.Browser;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>製品の <see cref="BrowserEffects"/> が書いた列を、製品の <c>effects.js</c> と <c>effects.wgsl</c> で、画面を出さないブラウザーに流す。</summary>
 internal static class BrowserScreen {

@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>1 本のスレッドで動かす理由と、並列にするための直し方。</summary>
 internal readonly struct SerialReason(string Reason,string Fix) {
@@ -21,8 +21,8 @@ internal readonly struct SerialReason(string Reason,string Fix) {
 /// 呼び出し先のソースもたどる。
 /// </summary>
 internal static class GameSystemParallelAnalyzer {
-    private const string RowLoopMetadataName="CSharpGameEngine.Execution.RowLoop";
-    private const string EntitiesNamespace="CSharpGameEngine.Entities";
+    private const string RowLoopMetadataName="AIGameEngine.Execution.RowLoop";
+    private const string EntitiesNamespace="AIGameEngine.Entities";
     private const string NumericsAssembly="Numerics";
     private const string EngineAssembly="Engine";
     private const string WriteFix="Write only to the 'ref' components and local variables, or send an event with EventWriter<T>";
@@ -589,13 +589,13 @@ internal static class GameSystemParallelAnalyzer {
         if(Type.DeclaringSyntaxReferences.Length>0){ return false; }
         // 数値の DLL は値の型と計算だけを持ち、変わる静的な変数を持たない。
         if(Type.ContainingAssembly?.Name==NumericsAssembly&&(Type.IsValueType||Type.IsStatic)
-            &&(Type.ContainingNamespace.ToDisplayString()=="CSharpGameEngine.Numerics"||Type.ContainingNamespace.ToDisplayString().StartsWith("Logical",StringComparison.Ordinal))){ return true; }
+            &&(Type.ContainingNamespace.ToDisplayString()=="AIGameEngine.Numerics"||Type.ContainingNamespace.ToDisplayString().StartsWith("Logical",StringComparison.Ordinal))){ return true; }
         return PureTypes.Contains(Name);
     }
 
     /// <summary>Engine の DLL にある乱数。ソースは見えないが、書き換えるのは自分の <c>State</c> だけである。</summary>
     private static bool IsEngineRandom(INamedTypeSymbol Type)=>
-        Type.Name=="DeterministicRandom"&&Type.ContainingAssembly?.Name==EngineAssembly&&Type.ContainingNamespace.ToDisplayString()=="CSharpGameEngine.Core";
+        Type.Name=="DeterministicRandom"&&Type.ContainingAssembly?.Name==EngineAssembly&&Type.ContainingNamespace.ToDisplayString()=="AIGameEngine.Core";
 
     private static bool IsPrimitive(SpecialType Type)=>Type is SpecialType.System_Boolean or SpecialType.System_Char or SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16
         or SpecialType.System_UInt16 or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_Single

@@ -1,11 +1,11 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.SceneAnalysis;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneAnalysis;
+using AIGameEngine.SceneAnalysis.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// シーン境界のC#側（ADR-0070）。シーンは<c>Scenes</c>配下のJSON文書であり、<see cref="SceneJsonDslAnalyzer"/>が報告する。
@@ -24,7 +24,7 @@ public sealed class SceneDslAnalyzer:DiagnosticAnalyzer {
         Context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
 
         Context.RegisterCompilationStartAction(static CompilationStart=>{
-            // CSharpGameEngine.CodeAnalysisは1つのアナライザーパッケージに複数の機能を同居させる規約
+            // AIGameEngine.CodeAnalysisは1つのアナライザーパッケージに複数の機能を同居させる規約
             // (ADR-0014)のため、このECSを使う意図が無いプロジェクトでも参照だけでこのアナライザーが走る。
             // ランタイム型の実在をゲートにして誤爆を防ぐ(GameSystemGeneratorの同名のゲートと同じ理由)。
             if(CompilationStart.Compilation.GetTypeByMetadataName(SceneDslWellKnownNames.SceneInterfaceMetadataName) is null){
@@ -122,7 +122,7 @@ public sealed class SceneDslAnalyzer:DiagnosticAnalyzer {
             &&SceneTypePredicates.ImplementsSceneInterface(Owner);
     }
 
-    /// <summary>明示的インターフェース実装では名前が<c>CSharpGameEngine.Entities.IScene.Root</c>になる。</summary>
+    /// <summary>明示的インターフェース実装では名前が<c>AIGameEngine.Entities.IScene.Root</c>になる。</summary>
     private static bool IsRootPropertyName(string Name){
         return Name==SceneDslWellKnownNames.RootPropertyName
             ||Name.EndsWith("."+SceneDslWellKnownNames.RootPropertyName,StringComparison.Ordinal);

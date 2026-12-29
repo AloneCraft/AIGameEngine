@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>粒を描くときの、画面と光。向きと位置は、どれもカメラから見た値。</summary>
 /// <param name="View">カメラを原点にした世界の向きから、カメラの向きへ直す行列。</param>

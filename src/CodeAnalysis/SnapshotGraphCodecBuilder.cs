@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>閉じた値型グラフから、型検索を含まない読み書きのローカル関数群を生成する。</summary>
 internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) {
     private readonly Dictionary<ITypeSymbol,int>Indices=new(SymbolEqualityComparer.Default);
@@ -15,7 +15,7 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
                 +"using (var Writer = new global::System.Text.Json.Utf8JsonWriter(Buffer)) { Write0(Writer, Value, References); }\n"
                 +"return Buffer.ToArray();\n"+string.Join("\n",Builder.Writes);
             var Parse=
-                "global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.AssertCanonicalJson(Payload, Document.RootElement);\n"
+                "global::AIGameEngine.Entities.EcsSnapshotValueCodec.AssertCanonicalJson(Payload, Document.RootElement);\n"
                 +"using var Normalized = new global::System.IO.MemoryStream();\n"+Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)+" Parsed;\n"
                 +"using (var Writer = new global::System.Text.Json.Utf8JsonWriter(Normalized)) { Parsed = Read0(Document.RootElement, Writer, SourcePrecision, References); }\n"
                 +"if (!global::System.MemoryExtensions.SequenceEqual<byte>(Normalized.ToArray(), $SERIALIZE$(in Parsed, References))) throw new global::System.Text.Json.JsonException(\"Snapshot constructor changed persisted state.\");\n";
@@ -42,19 +42,19 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
         string Read;
         if(Type.SpecialType is SpecialType.System_Single or SpecialType.System_Double){
             var Suffix=Type.SpecialType==SpecialType.System_Single?"Single":"Double";
-            Write=$"global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.Write{Suffix}(Writer, Value);";
-            Read=$"var Value = global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.Read{Suffix}(Element);\nglobal::CSharpGameEngine.Entities.EcsSnapshotValueCodec.Write{Suffix}(Writer, Value, Element, Precision);\nreturn Value;";
-        }else if(Name is "global::CSharpGameEngine.Entities.Entity" or "global::CSharpGameEngine.Entities.SceneInstance"){
+            Write=$"global::AIGameEngine.Entities.EcsSnapshotValueCodec.Write{Suffix}(Writer, Value);";
+            Read=$"var Value = global::AIGameEngine.Entities.EcsSnapshotValueCodec.Read{Suffix}(Element);\nglobal::AIGameEngine.Entities.EcsSnapshotValueCodec.Write{Suffix}(Writer, Value, Element, Precision);\nreturn Value;";
+        }else if(Name is "global::AIGameEngine.Entities.Entity" or "global::AIGameEngine.Entities.SceneInstance"){
             // 番号と世代は World ごとに違うので、値のまま書かず、保存の中の番号にする。
             Write="EcsSnapshotReferences.Write(Writer, Value, References);";
             Read=$"return EcsSnapshotReferences.{(Name.EndsWith(".Entity",StringComparison.Ordinal)?"ReadEntity":"ReadScene")}(Element, Writer, References);";
-        }else if(Name=="global::CSharpGameEngine.Numerics.LogicalScalar"){
+        }else if(Name=="global::AIGameEngine.Numerics.LogicalScalar"){
             Write="Writer.WriteStringValue(Value.ToStringInvariant());";
-            Read=$"{Name} Value;\nif (Precision?.ForeignProfile == true) Value = Precision.ReadScalar(Element);\nelse if (!{Name}.TryReadCanonical(global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.ReadNumber(Element), out Value)) throw new global::System.Text.Json.JsonException(\"Snapshot number is outside the selected range.\");\nglobal::CSharpGameEngine.Entities.EcsSnapshotValueCodec.WriteReal(Writer, Value.ToStringInvariant(), Element, Precision);\nreturn Value;";
+            Read=$"{Name} Value;\nif (Precision?.ForeignProfile == true) Value = Precision.ReadScalar(Element);\nelse if (!{Name}.TryReadCanonical(global::AIGameEngine.Entities.EcsSnapshotValueCodec.ReadNumber(Element), out Value)) throw new global::System.Text.Json.JsonException(\"Snapshot number is outside the selected range.\");\nglobal::AIGameEngine.Entities.EcsSnapshotValueCodec.WriteReal(Writer, Value.ToStringInvariant(), Element, Precision);\nreturn Value;";
         }else if(Methods.Write is not null){
             Write=$"Writer.{Methods.Write}(Value);";
             Read=$"var Value = Element.{Methods.Read};\n"
-                +(Methods.Write=="WriteNumberValue"?"global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.AssertNumber(Element, Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture));\n":string.Empty)
+                +(Methods.Write=="WriteNumberValue"?"global::AIGameEngine.Entities.EcsSnapshotValueCodec.AssertNumber(Element, Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture));\n":string.Empty)
                 +Write+"\nreturn Value;";
         }else if(Type.SpecialType==SpecialType.System_Char){
             Write="Writer.WriteStringValue(Value.ToString());";
@@ -62,13 +62,13 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
                 +"var Value = Text[0]; "+Write+" return Value;";
         }else if(Name is "global::System.Int128" or "global::System.UInt128"){
             Write="Writer.WriteRawValue(Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture), true);";
-            Read=$"var Value = {Name}.Parse(Element.GetRawText(), global::System.Globalization.CultureInfo.InvariantCulture);\nglobal::CSharpGameEngine.Entities.EcsSnapshotValueCodec.AssertNumber(Element, Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture));\n{Write}\nreturn Value;";
+            Read=$"var Value = {Name}.Parse(Element.GetRawText(), global::System.Globalization.CultureInfo.InvariantCulture);\nglobal::AIGameEngine.Entities.EcsSnapshotValueCodec.AssertNumber(Element, Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture));\n{Write}\nreturn Value;";
         }else if(StringValue(Type) is {}Parser){
             Write="Writer.WriteStringValue(Value."+(Parser=="ParseInvariant"?"ToStringInvariant()":"ToString()")+");";
-            Read=$"var Value = {Name}.{Parser}(Element.GetString()!);\nglobal::CSharpGameEngine.Entities.EcsSnapshotValueCodec.AssertText(Element, Value.ToString());\n{Write}\nreturn Value;";
+            Read=$"var Value = {Name}.{Parser}(Element.GetString()!);\nglobal::AIGameEngine.Entities.EcsSnapshotValueCodec.AssertText(Element, Value.ToString());\n{Write}\nreturn Value;";
         }else if(SnapshotShapeBuilder.IsFixedSeries(Type)){
-            Write="global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.WriteFixedSeries(Writer, Value);";
-            Read=$"var Value = global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.ReadFixedSeries<{((INamedTypeSymbol)((IArrayTypeSymbol)Type).ElementType).TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>(Element);\n{Write}\nreturn Value!;";
+            Write="global::AIGameEngine.Entities.EcsSnapshotValueCodec.WriteFixedSeries(Writer, Value);";
+            Read=$"var Value = global::AIGameEngine.Entities.EcsSnapshotValueCodec.ReadFixedSeries<{((INamedTypeSymbol)((IArrayTypeSymbol)Type).ElementType).TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>(Element);\n{Write}\nreturn Value!;";
         }else if(Type is INamedTypeSymbol {OriginalDefinition.SpecialType:SpecialType.System_Nullable_T}Nullable){
             var Child=this.Visit(Nullable.TypeArguments[0]);
             Write=$"if (Value.HasValue) Write{Child}(Writer, Value.Value, References); else Writer.WriteNullValue();";
@@ -122,10 +122,10 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
         if(Members.Select(static Item=>Item.JsonName).Distinct(StringComparer.Ordinal).Count()!=Members.Count){ throw new NotSupportedException("Duplicate serialized member names."); }
         var Writes=new List<string>{"Writer.WriteStartObject();"};
         var Reads=new List<string>();
-        Reads.Add("global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.AssertObject(Element"+string.Concat(Members.Select(static Member=>", "+SymbolDisplay.FormatLiteral(Member.JsonName,true)))+");");Reads.Add("Writer.WriteStartObject();");
+        Reads.Add("global::AIGameEngine.Entities.EcsSnapshotValueCodec.AssertObject(Element"+string.Concat(Members.Select(static Member=>", "+SymbolDisplay.FormatLiteral(Member.JsonName,true)))+");");Reads.Add("Writer.WriteStartObject();");
         var Values=new Dictionary<string,string>(StringComparer.Ordinal);
         var IsVector=SymbolEqualityComparer.Default.Equals(Type,ProfileVector);
-        var IsQuaternion=SymbolEqualityComparer.Default.Equals(Type,ProfileVector?.ContainingAssembly.GetTypeByMetadataName("CSharpGameEngine.Numerics.LogicalQuaternion"));
+        var IsQuaternion=SymbolEqualityComparer.Default.Equals(Type,ProfileVector?.ContainingAssembly.GetTypeByMetadataName("AIGameEngine.Numerics.LogicalQuaternion"));
         foreach(var Member in Members){
             var Child=this.Visit(Member.Type);
             var Literal=SymbolDisplay.FormatLiteral(Member.JsonName,true);
@@ -177,9 +177,9 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
     }
     private static bool HasJsonRules(ISymbol Symbol)=>Symbol.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ContainingNamespace.ToDisplayString()=="System.Text.Json.Serialization");
     private static string?StringValue(ITypeSymbol Type)=>Type.ToDisplayString() switch{
-        "CSharpGameEngine.Numerics.LogicalScalar"=>"ParseInvariant",
-        "CSharpGameEngine.Core.StableId" or "CSharpGameEngine.Contracts.ReferenceFrameId" or "CSharpGameEngine.Contracts.WorldCellId"
-            or "CSharpGameEngine.Contracts.PersistentEntityId" or "CSharpGameEngine.Contracts.Hash256" or "CSharpGameEngine.Contracts.AssetId" or "CSharpGameEngine.Contracts.SubAssetId"=>"Parse",
+        "AIGameEngine.Numerics.LogicalScalar"=>"ParseInvariant",
+        "AIGameEngine.Core.StableId" or "AIGameEngine.Contracts.ReferenceFrameId" or "AIGameEngine.Contracts.WorldCellId"
+            or "AIGameEngine.Contracts.PersistentEntityId" or "AIGameEngine.Contracts.Hash256" or "AIGameEngine.Contracts.AssetId" or "AIGameEngine.Contracts.SubAssetId"=>"Parse",
         _=>null,
     };
     private static (string?Write,string?Read)ScalarMethods(SpecialType Type)=>Type switch{

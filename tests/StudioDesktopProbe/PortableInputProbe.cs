@@ -1,6 +1,6 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Core;
+using AIGameEngine.Input;
+using AIGameEngine.Runtime.Windows;
 
 internal static class PortableInputProbe {
     internal static void Run(){

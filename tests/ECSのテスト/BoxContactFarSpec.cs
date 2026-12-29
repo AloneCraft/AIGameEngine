@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>原点から遠い所でも、接触点の中点が桁あふれしないこと。</summary>
 public sealed class BoxContactFarSpec {
     [Fact,Trait("Category","Unit")]

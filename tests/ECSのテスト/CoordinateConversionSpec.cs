@@ -1,4 +1,4 @@
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 using Xunit;
 
 public sealed class CoordinateConversionSpec {
@@ -104,4 +104,3 @@ public sealed class CoordinateConversionSpec {
         Assert.Equal(new Space<float>.Aabb(new(-3,-2,-1),new(16_777_220f,5,9)),ConvertedBounds);
     }
 }
-

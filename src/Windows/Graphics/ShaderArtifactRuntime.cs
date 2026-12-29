@@ -1,7 +1,7 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Backend;
-using CSharpGameEngine.ShaderArtifacts;
-namespace CSharpGameEngine.Graphics.D3D12;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Backend;
+using AIGameEngine.ShaderArtifacts;
+namespace AIGameEngine.Graphics.D3D12;
 internal sealed class ShaderArtifactPackage:IStageShaderArtifact {
     private readonly IReadOnlyDictionary<string,ShaderArtifactEntry>Entries;
     public ShaderArtifactPackage(ShaderArtifactDocument Document) {

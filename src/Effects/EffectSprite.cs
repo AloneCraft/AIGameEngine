@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>描く段が返す、カメラを向く板 1 枚。明るさは線形の輝度（nit）で書く。深度と色の符号化は、描画の側が行う。</summary>
 /// <param name="Color">光を足す粒では輝度、煙では反射率。</param>

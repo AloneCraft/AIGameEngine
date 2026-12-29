@@ -1,5 +1,5 @@
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Navigation.Cook;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Navigation.Cook;
 /// <summary>
 /// 三角形から<see cref="NavMesh"/>を作る(Recast の手順の簡約版)。すべて<see cref="LogicalScalar"/>と整数で計算し、同じ入力から同じ結果になる。
 /// 1. ボクセル化: 三角形を水平の格子のセルで切り、セルごとの高さの区間(span)にする。傾きが歩ける三角形の上面は歩ける印を付ける。

@@ -3,7 +3,7 @@ using System.IO.MemoryMappedFiles;
 using System.Text.Json;
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
 /// <summary>動いている 3D 画面を、プロセスを残したまま新しい版へ替える時間と、替えた後に残るメモリ。</summary>
 internal static class SwapProbe {

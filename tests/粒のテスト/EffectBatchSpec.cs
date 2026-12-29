@@ -1,7 +1,7 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Entities;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>描く側がフレームを飛ばしたときの、刻みの引き継ぎ。</summary>
 public sealed class EffectBatchSpec {

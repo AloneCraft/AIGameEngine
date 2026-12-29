@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Effects.Tests {
+namespace AIGameEngine.Effects.Tests {
     /// <summary>
     /// この機材の OpenGL ES 3.1 を、画面を出さずに使えるようにした状態。作ったスレッドで使い、使い終わったら閉じる。
     /// Windows では、GPU のドライバーが標準の窓口（WGL）で出す OpenGL ES を使う。Linux では、入っている EGL を使う。
@@ -131,9 +131,9 @@ namespace CSharpGameEngine.Effects.Tests {
 namespace Android.Opengl {
     internal static unsafe partial class Es {
         private static readonly Dictionary<string,nint>Places=[];
-        private static CSharpGameEngine.Effects.Tests.AndroidDevice?Device;
+        private static AIGameEngine.Effects.Tests.AndroidDevice?Device;
         /// <summary>GL の命令を、この状態から探す。前に見つけた場所は使わない。</summary>
-        internal static void Use(CSharpGameEngine.Effects.Tests.AndroidDevice?Device){
+        internal static void Use(AIGameEngine.Effects.Tests.AndroidDevice?Device){
             Es.Device=Device;
             Places.Clear();
         }

@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>動きの途中の合図。<see cref="Seconds"/> は動きの初めからの秒。</summary>
 public readonly record struct AnimationNotify(float Seconds,string Name,string Payload);
 /// <summary>合図の読み取りと、進んだ時間の中にある合図の取り出し。</summary>

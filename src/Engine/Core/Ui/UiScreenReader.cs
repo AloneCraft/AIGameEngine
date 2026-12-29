@@ -1,6 +1,6 @@
 using System.Text.Json;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary><c>.cgeui</c> の JSON を部品の木に直し、書き間違いを全部集める。</summary>
 internal sealed class UiScreenReader(UiProblems Problems) {
     private const string Children="children";

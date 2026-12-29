@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Runtime.Animation;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>動きの合図と、姿勢の重ね合わせの計算。</summary>
 public sealed class AnimationLayerSpec {
     /// <summary>根→腰→胸→手。腰から脚も伸びる。</summary>

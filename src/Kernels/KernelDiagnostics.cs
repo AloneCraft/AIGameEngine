@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>視覚効果の C# に出すエラー。どれも、GPU で動かせない理由と、直し方を 1 文で伝える。</summary>
 internal static class KernelDiagnostics {
@@ -23,7 +23,7 @@ internal static class KernelDiagnostics {
     internal static readonly DiagnosticDescriptor StaticValue=Create("KERNEL009","GPU code cannot use static values",
         "The static value '{0}' cannot be used on the GPU; use const, or pass it as an 'in' parameter of the stage");
 
-    private static DiagnosticDescriptor Create(string Id,string Title,string Message)=>new(Id,Title,Message,"CSharpGameEngine.Effects",DiagnosticSeverity.Error,true);
+    private static DiagnosticDescriptor Create(string Id,string Title,string Message)=>new(Id,Title,Message,"AIGameEngine.Effects",DiagnosticSeverity.Error,true);
 }
 
 /// <summary>エラーを集める。同じ所の同じエラーは 1 回だけ残す。</summary>

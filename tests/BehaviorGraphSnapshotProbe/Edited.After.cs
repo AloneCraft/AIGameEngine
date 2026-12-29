@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Behaviour;
-using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
 namespace BehaviorGraphSnapshotProbe;
 // 書き換えた後のグラフ。Edited.Before.cs と、同じ名前のグラフを並べる。
 public partial struct 名前替え:IBehaviorGraph {

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Vehicles;
+using AIGameEngine.Entities;
+using AIGameEngine.Vehicles;
 namespace CgeVehicle;
 /// <summary>
 /// BP_VehicleAdvPawnBaseの操作に相当する(IA_Throttle、IA_Brake、IA_Steering、IA_Handbrake、IA_Reset)。操作を車の望み(<c>VehicleIntent</c>)へ写すだけで、

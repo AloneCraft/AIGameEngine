@@ -1,4 +1,4 @@
-using CSharpGameEngine.CodeAnalysis;
+using AIGameEngine.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -9,7 +9,7 @@ public sealed class BehaviorGraphBuild{
     private const string G="Sample.見張り";
     private const string Types=
         """
-        using CSharpGameEngine.Runtime.Behaviour;
+        using AIGameEngine.Runtime.Behaviour;
         namespace Sample;
         public struct 視界{ public int 距離;public int 東; }
         public struct 記憶{ public int 回数; }
@@ -22,8 +22,8 @@ public sealed class BehaviorGraphBuild{
         BehaviorGraphEditingOf(out var Editing);
         Assert.Equal(
             """
-            using CSharpGameEngine.Runtime.Behaviour;
-            using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+            using AIGameEngine.Runtime.Behaviour;
+            using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
             namespace Sample;
             public partial struct 見張り:IBehaviorGraph{
                 static ref readonly 視界 B=>ref Read<視界>();
@@ -102,7 +102,7 @@ public sealed class BehaviorGraphBuild{
     private static readonly Lazy<SyntaxTree[]> Engine=new(static()=>[..typeof(BehaviorGraphBuild).Assembly.GetManifestResourceNames().Where(static Name=>Name.StartsWith("Behaviour/",StringComparison.Ordinal)).Select(static Name=>{
         using StreamReader Reader=new(typeof(BehaviorGraphBuild).Assembly.GetManifestResourceStream(Name)!);
         return CSharpSyntaxTree.ParseText(Reader.ReadToEnd(),Options);
-    }),CSharpSyntaxTree.ParseText("global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Threading; global using System.Threading.Tasks; global using CSharpGameEngine.Numerics;",Options)]);
+    }),CSharpSyntaxTree.ParseText("global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Threading; global using System.Threading.Tasks; global using AIGameEngine.Numerics;",Options)]);
     private static readonly Lazy<MetadataReference[]> References=new(static()=>[..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
         .Where(static Item=>Path.GetFileNameWithoutExtension(Item) is { } Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "Numerics" or "Execution" or "Entities"))
         .Select(static Item=>MetadataReference.CreateFromFile(Item))]);

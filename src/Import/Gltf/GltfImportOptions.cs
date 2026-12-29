@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 /// <summary>
 /// glTFシーンのインポート時に行う、物理的な意味を持つ変換を制御する。

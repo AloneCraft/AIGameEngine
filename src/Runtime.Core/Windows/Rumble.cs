@@ -1,6 +1,6 @@
-using CSharpGameEngine.Input;
+using AIGameEngine.Input;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>
 /// ゲームパッドを振動させる入口。System の引数に <c>Rumble Rumble</c> と書くと渡される。

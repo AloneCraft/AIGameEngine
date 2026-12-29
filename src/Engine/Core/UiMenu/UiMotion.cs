@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Numerics;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>画面か下位メニューの、開閉の時間。1 本の時間を、開く時は前へ、閉じる時は後ろへ進める。</summary>
 internal sealed class UiSpan {
     /// <summary>中の部品の、一番長い動きの長さ。まだ決めていなければ無限。</summary>

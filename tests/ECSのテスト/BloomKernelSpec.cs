@@ -1,5 +1,5 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 namespace ECSのテスト;
 public sealed class BloomKernelSpec {
     /// <summary>黒い 32×32 の中に、明るさ 1 の画素と、周りの 5×5 の明るさ 0.25 がある形。</summary>

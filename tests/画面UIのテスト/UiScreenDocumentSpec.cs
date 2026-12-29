@@ -1,6 +1,6 @@
 using System.Text;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>画面ファイルの読み込み。書き間違いは <see cref="UiCommandSpec"/> の見本で確かめる。</summary>
 public class UiScreenDocumentSpec{
     [Fact,Trait("Category","Unit")]

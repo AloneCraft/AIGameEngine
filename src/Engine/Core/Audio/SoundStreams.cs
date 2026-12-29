@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Audio;
 
 /// <summary>
 /// 鳴っている間、続きを作り続ける音。長さが決まっていない音、途中で値を変える音に使う。

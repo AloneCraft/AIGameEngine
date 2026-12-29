@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Recipes.Cook;
+namespace AIGameEngine.Recipes.Cook;
 
 /// <summary>コマを並べた絵。1 点は 4 バイト（赤、緑、青、濃さ）で、色は sRGB。</summary>
 /// <param name="Glow">光る所の絵。光らなければ null。</param>

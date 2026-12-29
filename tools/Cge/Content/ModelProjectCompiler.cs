@@ -1,11 +1,11 @@
 using System.Collections.Immutable;
 using System.Text;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Cooking;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Content;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Cooking;
+namespace AIGameEngine.ContentCompiler;
 public sealed class ModelProjectCompiler(string ProjectDirectory,string CookToolPath,IEnumerable<(string ModulePath,bool ProjectModule)>Modules,string ContentDirectory,string?ResourcesModule=null,string?TemplateRoot=null) {
     private static readonly StableId ImplicitAssetNamespace=StableId.Parse("b00b52c8-1e3e-56ed-8f47-c4569aa8ad73");
     private readonly string ProjectDirectory=Path.GetFullPath(ProjectDirectory);
@@ -19,7 +19,7 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
         var Identity=Hash256.Compute(Encoding.UTF8.GetBytes(OperatingSystem.IsWindows()?this.ContentDirectory.ToUpperInvariant():this.ContentDirectory));
         return Task.Run(()=>{
             CancellationToken.ThrowIfCancellationRequested();
-            using var Gate=new Mutex(false,"CSharpGameEngine.Models."+Identity);
+            using var Gate=new Mutex(false,"AIGameEngine.Models."+Identity);
             var Acquired=false;
             try {
                 // 名前付き Mutex を中止の合図と一緒に WaitAny で待つと、Windows 以外では例外になる。短く区切って待ち、その間に中止を確かめる。

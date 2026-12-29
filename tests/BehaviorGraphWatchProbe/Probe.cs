@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Behaviour;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Behaviour;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
 namespace BehaviorGraphWatchProbe;
 /// <summary>
 /// 自分をもう 1 つ起動し、動いているノードをファイルへ書かせる。書いた物が部品の様子と同じことと、書かせても動きが変わらないことを確かめる。

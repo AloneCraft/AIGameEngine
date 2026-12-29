@@ -3,14 +3,14 @@ using System.Diagnostics;
 using Java.Nio;
 using Javax.Microedition.Khronos.Opengles;
 using EGLConfig=Javax.Microedition.Khronos.Egl.EGLConfig;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using System.Numerics;
 using GL=Android.Opengl.GLES20;
 using GL3=Android.Opengl.GLES30;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 /// <param name="Density">160 分の 1 インチが何画素になるか。</param>
 internal sealed class GameSurface(float Density):Java.Lang.Object,GLSurfaceView.IRenderer {

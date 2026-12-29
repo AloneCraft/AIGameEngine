@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public static partial class Physics<T> where T:unmanaged {
     /// <summary>運動量の各成分を主値と残差の和で保持する。</summary>

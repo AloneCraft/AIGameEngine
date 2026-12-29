@@ -1,12 +1,12 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Content.Tiles;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.World.Terrain;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Content.Tiles;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.World.Terrain;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 地形を盛る・ならす・塗る丸い筆。<see cref="Terrain"/> の直接の子に置く。場所を動かすと、地形の形・色・当たりも変わる。
 /// 色は、地形の <see cref="Terrain.VirtualTexture"/> が true のときだけ見える。

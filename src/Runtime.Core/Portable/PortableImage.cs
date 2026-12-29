@@ -1,6 +1,6 @@
 using StbImageSharp;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>画面用の png と jpg を、赤、緑、青、濃さの 8 ビットの並びへほどく。Windows では OS の部品（WIC）を使う。</summary>
 internal readonly record struct PortableImage(int Width,int Height,byte[]Rgba8) {

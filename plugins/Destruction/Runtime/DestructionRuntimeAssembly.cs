@@ -1,11 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Windows;
 
 [assembly: EcsSystemAssembly]
 
-namespace CSharpGameEngine.Destruction;
+namespace AIGameEngine.Destruction;
 
 internal static class DestructionRuntimeInitializer {
     [ModuleInitializer]

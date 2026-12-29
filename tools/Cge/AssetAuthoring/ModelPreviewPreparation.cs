@@ -1,8 +1,8 @@
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.ContentCompiler;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Import.AssetAuthoring.Cli;
+using AIGameEngine.Content;
+using AIGameEngine.Content.Models;
+using AIGameEngine.ContentCompiler;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Import.AssetAuthoring.Cli;
 internal static class ModelPreviewPreparation {
     internal static async Task<AssetModelResult>RunAsync(AssetModelRequest Request,CancellationToken CancellationToken){
         try {

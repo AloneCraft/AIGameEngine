@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-namespace CSharpGameEngine.ShaderArtifacts;
+namespace AIGameEngine.ShaderArtifacts;
 /// <summary>材質の計算を、奥の絵とどう重ねるか。値はシェーダーの <c>PROGRAM_BLEND</c> と同じ。</summary>
 public enum MaterialProgramBlend {
     Opaque=0,

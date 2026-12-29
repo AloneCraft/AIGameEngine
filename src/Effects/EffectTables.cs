@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>1 回の計算で使う曲線と、場面から集めた語の表。同じ表は 1 度だけ置く。</summary>
 public sealed class EffectTables {

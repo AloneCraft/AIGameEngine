@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.ContentCompiler;
+namespace AIGameEngine.ContentCompiler;
 
 public sealed class ContentCompileNode {
     public ContentCompileNode(

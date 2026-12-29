@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.ShaderArtifacts;
+namespace AIGameEngine.ShaderArtifacts;
 internal static class MaterialProgramShaderSource {
     internal static readonly string Inputs=EmbeddedShaderSourceLoader.Load("Stage.MaterialProgramInputs.hlsli");
     internal static readonly string HiddenByScene=EmbeddedShaderSourceLoader.Load("Stage.HiddenByScene.hlsli");

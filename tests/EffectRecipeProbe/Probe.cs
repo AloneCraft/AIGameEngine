@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Recipes;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Recipes;
+using AIGameEngine.Runtime.Windows;
 namespace EffectRecipeProbe;
 /// <summary>焼いた素材を使う物。名前で、出す物を選ぶ。</summary>
 public struct ProbePart() {

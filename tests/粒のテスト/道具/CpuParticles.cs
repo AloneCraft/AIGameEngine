@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>置いた効果 1 つを、同じ C# の段で、CPU の上で 1 個ずつ動かす。GPU の置き場も、エンジンの予定表も使わない。</summary>
 internal abstract class CpuParticles<TParticle> where TParticle:struct {

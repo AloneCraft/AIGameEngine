@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Interchange;
+using AIGameEngine.Cooking;
+using AIGameEngine.Interchange;
 using SharpGLTF.Schema2;
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter {
     /// <summary>形の差分（モーフ）。名前は、多くの道具が書く <c>extras.targetNames</c> から取る。</summary>
     private static ImmutableArray<InterchangeMorphTarget>ReadMorphs(Mesh Mesh,MeshPrimitive Primitive,int Count){

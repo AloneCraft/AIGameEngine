@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
 namespace UiMenuProbe;
 // 画面ファイル「メニュー」が使う型と知らせ。
 public struct 文書 {

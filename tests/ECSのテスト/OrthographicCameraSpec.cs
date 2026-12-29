@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.View;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.View;
 using Xunit;
 
-namespace CSharpGameEngine.Tests;
+namespace AIGameEngine.Tests;
 
 /// <summary>正投影のカメラが作る画面の位置を、手計算と比べる。縦 11.25 m を 320×180 点で描くので、1 m は 16 点。</summary>
 public class OrthographicCameraSpec{

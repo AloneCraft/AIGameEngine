@@ -1,5 +1,5 @@
 using System.Runtime.Loader;
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 /// <summary>
 /// このゲームのアセンブリが使われている間。Studio は、コードが変わるたびに新しいアセンブリへ替えて、古い方を解放する。
 /// 裏で待ち続ける処理は <see cref="Ending"/> で終わらせる。終わらせないと、古いアセンブリが残り、古いデータも答え続ける。

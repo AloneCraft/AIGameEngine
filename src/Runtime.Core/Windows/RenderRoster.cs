@@ -1,16 +1,16 @@
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering.Server;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// ADR-0078/M0105：描画オブジェクトをEntityに追従させる。<see cref="LevelLoad"/>では引き続き、レベル読み込み時に存在するEntityからレンダラーを構築する。
 /// その後はこれを使って、レンダラーのオブジェクトをワールド内のEntityと同期させる。<see cref="StaticMesh"/>または<see cref="PrimitiveMesh"/>を取得したEntity
 ///（新規生成、またはメッシュを持つ形状へ変更した場合）には描画オブジェクトを追加する。破棄された場合、またはメッシュを失った場合は描画を止める
 ///（Renderableラッパーが<see cref="Release"/>を呼び出す）。まだEntityに使われていないメッシュアセットは、最初にバインドされた際に読み込んでGPUへ送るため1フレームかかる。
-/// 後から生成された<see cref="CSharpGameEngine.Runtime.Animation.SkeletalMesh"/>（M0107：再出現したキャラクター）には、アセットのスキニング済みメッシュと
+/// 後から生成された<see cref="AIGameEngine.Runtime.Animation.SkeletalMesh"/>（M0107：再出現したキャラクター）には、アセットのスキニング済みメッシュと
 /// マテリアルの独自コピーを作成し、レンダラーのスキニングパスへ追加する。最初の1回はGPU待ちが発生する。Entity破棄後はコピーをプールへ戻し、
 /// 同じアセットを使う次のEntityで再利用するため、何度再出現させてもレンダラーが増え続けない。
 /// 追従対象外の変更は、既に描画中のEntityに対する<see cref="StaticMesh.AssetPath"/>の変更。
@@ -69,7 +69,7 @@ internal sealed partial class RenderRoster {
     /// 発光メッシュが周囲も照らすかどうか（ライトパッチ）。<see cref="MeshEmissive"/>を持つメッシュ（ADR-0078/M0109。ブレーキライトのようにゲーム実行中に
     /// 発光の強さを変更するもの）は表面だけが光る。その発光はフレームごとに変化し、大きなメッシュの一部に過ぎないためである。
     /// </summary>
-    internal static bool LightsTheScene(Entity Source,CSharpGameEngine.Entities.World World)=>!World.TryGetComponent(Source,out MeshEmissive _);
+    internal static bool LightsTheScene(Entity Source,AIGameEngine.Entities.World World)=>!World.TryGetComponent(Source,out MeshEmissive _);
     /// <summary>
     /// メッシュの形からライトパッチを作れるかどうか。スキンのあるメッシュ（キャラクター）は作らず、表面だけが光る。
     /// パッチはバインド姿勢の頂点から作るので、骨で動く体の形とずれ、そのうえ動くたびに全三角形から作り直すことになるためである
@@ -78,7 +78,7 @@ internal sealed partial class RenderRoster {
     internal static bool HasLightPatchShape(in StageMeshCreateInfo Mesh)=>Mesh.Skin is null;
     private readonly Dictionary<Type,object>Extensions=[];
     private static readonly Lock SourceCheckGate=new();
-    private static readonly List<Func<Entity,CSharpGameEngine.Entities.World,bool>>SourcePresenceChecks=[];
+    private static readonly List<Func<Entity,AIGameEngine.Entities.World,bool>>SourcePresenceChecks=[];
     internal T GetOrCreateExtension<T>(Func<T>Factory) where T:class{
         if(this.Extensions.TryGetValue(typeof(T),out var Found)){ return (T)Found; }
         var Created=Factory();
@@ -104,13 +104,13 @@ internal sealed partial class RenderRoster {
         Objects=Asset.Objects;
         return true;
     }
-    internal static void RegisterSourcePresenceCheck(Func<Entity,CSharpGameEngine.Entities.World,bool>Predicate){
+    internal static void RegisterSourcePresenceCheck(Func<Entity,AIGameEngine.Entities.World,bool>Predicate){
         ArgumentNullException.ThrowIfNull(Predicate);
         lock(SourceCheckGate){
             if(!SourcePresenceChecks.Contains(Predicate)){ SourcePresenceChecks.Add(Predicate); }
         }
     }
-    private static bool HasRegisteredDrawnSource(Entity Source,CSharpGameEngine.Entities.World World){
+    private static bool HasRegisteredDrawnSource(Entity Source,AIGameEngine.Entities.World World){
         lock(SourceCheckGate){
             for(var Index=0;Index<SourcePresenceChecks.Count;Index++){
                 if(SourcePresenceChecks[Index](Source,World)){ return true; }
@@ -119,11 +119,11 @@ internal sealed partial class RenderRoster {
         return false;
     }
     /// <summary>Entityがまだ描画対象を持つかどうか。生存しており、メッシュコンポーネントがある。</summary>
-    internal static bool IsDrawnSource(Entity Source,CSharpGameEngine.Entities.World World)=>
+    internal static bool IsDrawnSource(Entity Source,AIGameEngine.Entities.World World)=>
         World.IsAlive(Source)
         &&(World.TryGetComponent(Source,out StaticMesh _)
             ||World.TryGetComponent(Source,out PrimitiveMesh _)
-            ||World.TryGetComponent(Source,out CSharpGameEngine.Runtime.Animation.SkeletalMesh _)
+            ||World.TryGetComponent(Source,out AIGameEngine.Runtime.Animation.SkeletalMesh _)
             ||World.TryGetComponent(Source,out InstancedMesh _)
             ||World.TryGetComponent(Source,out PlacedMeshes _)
             ||World.TryGetComponent(Source,out WorldText _)
@@ -142,8 +142,8 @@ internal sealed partial class RenderRoster {
             ||World.TryGetComponent(Source,out MovingModels _));
     private readonly Dictionary<Entity,int>GeneratedOwners=[];
     /// <summary>プラグインの部品から作った形。<see cref="IsDrawnSource"/> の一覧にはない部品なので、まだ付いているかを、渡された関数で調べる。</summary>
-    private readonly Dictionary<Entity,Func<Entity,CSharpGameEngine.Entities.World,bool>>PluginOwners=[];
-    internal bool IsDrawnByPlugin(Entity Source,CSharpGameEngine.Entities.World World)=>World.IsAlive(Source)&&this.PluginOwners.TryGetValue(Source,out var HasPart)&&HasPart(Source,World);
+    private readonly Dictionary<Entity,Func<Entity,AIGameEngine.Entities.World,bool>>PluginOwners=[];
+    internal bool IsDrawnByPlugin(Entity Source,AIGameEngine.Entities.World World)=>World.IsAlive(Source)&&this.PluginOwners.TryGetValue(Source,out var HasPart)&&HasPart(Source,World);
     /// <summary>描かなくなった、部品から作った形の番号。次に作る形で使い直す。</summary>
     private readonly Stack<int>FreeGenerated=[];
     /// <summary><see cref="SurfaceMaterial"/> を付けた Entity が使う材質。値を後から変えるので、ほかの Entity とは共有しない。消えた Entity の材質は使い回す。</summary>
@@ -236,7 +236,7 @@ internal sealed partial class RenderRoster {
     /// まだ描けないとき（カメラの前など）は false を返すので、次のフレームにもう一度呼ぶ。
     /// </summary>
     /// <param name="HasPart">プラグインの部品から作るときに渡す、その部品がまだ付いているかを調べる関数。外れたら、描くのをやめる。</param>
-    internal bool SetGeneratedMesh(Entity Source,in Transform Transform,StageMeshCreateInfo Mesh,EngineHost Host,ref State State,Func<Entity,CSharpGameEngine.Entities.World,bool>?HasPart=null){
+    internal bool SetGeneratedMesh(Entity Source,in Transform Transform,StageMeshCreateInfo Mesh,EngineHost Host,ref State State,Func<Entity,AIGameEngine.Entities.World,bool>?HasPart=null){
         if(Host.Renderer is not { } Renderer){ return false; }
         if(this.GeneratedOwners.TryGetValue(Source,out var MeshIndex)){
             Renderer.ReplaceMesh(MeshIndex,Mesh);
@@ -444,10 +444,10 @@ internal sealed partial class RenderRoster {
         this.BindObjects(Source,in Transform,[new StageSceneDataBuilder.AssetObject(MeshIndex,MaterialIndex,Matrix4x4.Identity)],Renderer,Host,ref State);
     }
     /// <summary>
-    /// <see cref="CSharpGameEngine.Runtime.Animation.SkeletalMesh"/>を持ち、まだ描画されていないEntityにレンダラーオブジェクトを割り当てる（M0107）。
+    /// <see cref="AIGameEngine.Runtime.Animation.SkeletalMesh"/>を持ち、まだ描画されていないEntityにレンダラーオブジェクトを割り当てる（M0107）。
     /// 過去に同じアセットのEntityが返却したメッシュ／マテリアルのコピーを使うか、新しいコピーを作ってレンダラーへ追加する。
     /// </summary>
-    internal void BindSkeletalMesh(Entity Source,in Transform Transform,in CSharpGameEngine.Runtime.Animation.SkeletalMesh Mesh,EngineHost Host,ref State State){
+    internal void BindSkeletalMesh(Entity Source,in Transform Transform,in AIGameEngine.Runtime.Animation.SkeletalMesh Mesh,EngineHost Host,ref State State){
         if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }
         if(string.IsNullOrEmpty(Mesh.AssetPath)){
             // フレームごとではなく、Entityごとに一度だけ通知する。
@@ -457,7 +457,7 @@ internal sealed partial class RenderRoster {
             }
             return;
         }
-        var FullPath=CSharpGameEngine.Runtime.Animation.SkeletalAssetCache.ResolvePath(Mesh.AssetPath);
+        var FullPath=AIGameEngine.Runtime.Animation.SkeletalAssetCache.ResolvePath(Mesh.AssetPath);
         if(this.FailedAssets.Contains(FullPath)){ return; }
         var Reused=this.FreeSkeletal.TryGetValue(FullPath,out var Pool)&&Pool.Count>0;
         StageSceneDataBuilder.SkeletalInstance?Instance;
@@ -481,7 +481,7 @@ internal sealed partial class RenderRoster {
         Host.RegisterSkinnedMeshes(Source,Instance.SkinnedMeshIndices);
         if(Reused){
             // コピーには前の所有者の姿勢が残っているため、アニメーターが書き込むまではバインド姿勢から新しいEntityを開始する。
-            var Identity=Enumerable.Repeat(Matrix4x4.Identity,CSharpGameEngine.Runtime.Animation.SkeletalAssetCache.Skeleton(Mesh.AssetPath).JointCount).ToArray();
+            var Identity=Enumerable.Repeat(Matrix4x4.Identity,AIGameEngine.Runtime.Animation.SkeletalAssetCache.Skeleton(Mesh.AssetPath).JointCount).ToArray();
             foreach(var MeshIndex in Instance.SkinnedMeshIndices){
                 Renderer.SetSkinPalette(MeshIndex,Identity);
             }

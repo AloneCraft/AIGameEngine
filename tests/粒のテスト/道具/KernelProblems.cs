@@ -1,8 +1,8 @@
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>試験の中に書いた効果を翻訳し、出たエラーを調べる。</summary>
 internal static class KernelProblems {

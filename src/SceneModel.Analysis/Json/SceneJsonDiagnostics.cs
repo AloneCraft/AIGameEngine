@@ -1,11 +1,11 @@
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneAnalysis.Json;
 /// <summary>
 /// Scene JSON ドキュメントの診断情報（ADR-0070）。いずれもエラーとする。生成できない Scene で値を黙って破棄したままビルドしてはならない（2026-10-01のユーザー判断）。
 /// 診断を出すのはアナライザーだけだが、ジェネレーターも同じ解析を行い、出力可能か判断する。
 /// </summary>
 internal static class SceneJsonDiagnostics {
-    private const string Category="CSharpGameEngine.Entities.CodeGen";
+    private const string Category="AIGameEngine.Entities.CodeGen";
     internal static readonly DiagnosticDescriptor UnknownComponentType=new(
         id:"SCENE201",
         title:"Scene JSON names a component type that does not exist or cannot be a component",

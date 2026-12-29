@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities;
 public enum SpatialSyncFailure {
     InvalidBounds,
     MissingTransform,

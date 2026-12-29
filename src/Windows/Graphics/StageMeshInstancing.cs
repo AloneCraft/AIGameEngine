@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
@@ -13,7 +13,7 @@ using static TerraFX.Interop.DirectX.D3D12_ROOT_PARAMETER_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 同じメッシュを大勢まとめて描く（<see cref="StageInstancingCreateInfo"/>）。置き方が変わったフレームの最初に、MeshInstancing.hlsl が全員分の頂点を
 /// 1 つの頂点バッファへ書き出し、その後の各パスが 1 つのメッシュとして描く。このため、深度と HDR の符号化も影も、普通のメッシュと同じシェーダーで決まる。

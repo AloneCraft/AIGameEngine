@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 namespace EffectProbe;
-/// <summary>噴き出す粒の動き。<see cref="CSharpGameEngine.Runtime.Windows.GpuParticles"/> と同じ式で書き、絵と時間を比べる。</summary>
+/// <summary>噴き出す粒の動き。<see cref="AIGameEngine.Runtime.Windows.GpuParticles"/> と同じ式で書き、絵と時間を比べる。</summary>
 internal static class Jet {
     internal static Vector3 Start(in EffectFrame Frame,Vector3 Area,ref EffectRandom Random)=>Frame.At(Random.InBox()*Area);
     internal static Vector3 Velocity(in EffectFrame Frame,float Speed,float Spread,ref EffectRandom Random){

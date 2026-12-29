@@ -4,8 +4,8 @@ using System.Runtime.Loader;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.SceneAnalysis.Json;
-namespace CSharpGameEngine.SceneSchema.Cli;
+using AIGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneSchema.Cli;
 /// <summary>
 /// 部品の C# の既定値を Scene JSON Schema の <c>default</c> に書く。既定値は「<c>new(1f,1f,1f)</c>」のような式で書かれ、
 /// 参照 DLL の中にもあるため、ソースからは読めない。ビルドした DLL で部品を 1 つ作り、できた値を読む。
@@ -79,7 +79,7 @@ internal static class SceneSchemaDefaults {
         return Result;
     }
     // 数値ポリシー（NUM001）では、C# の値と JSON の文字の変換を明示的な境界として扱う。
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     private static string DoubleTurns(object Value,SceneAngleUnit Unit)=>SceneJsonAngles.FormatTurns((double)Value,Unit);
     /// <summary>固定小数点の値。C# で <c>0.35f</c> と書いた既定値は、長い十進表記にせず 0.35 に戻す。</summary>
     private static JsonNode?Scalar(object Value,SceneAngleUnit?Angle){
@@ -92,7 +92,7 @@ internal static class SceneSchemaDefaults {
         return JsonNode.Parse(Exact);
     }
     /// <summary>ゲームの DLL を、このツールが使う同名の DLL と混ぜずに読む。メモリへ写すので、読んでいる間もビルドで置き換えられる。</summary>
-    private sealed class GameContext(string Directory):AssemblyLoadContext("CSharpGameEngine.SceneSchemaDefaults",isCollectible:true) {
+    private sealed class GameContext(string Directory):AssemblyLoadContext("AIGameEngine.SceneSchemaDefaults",isCollectible:true) {
         protected override Assembly?Load(AssemblyName Name){
             var Candidate=Path.Combine(Directory,Name.Name+".dll");
             return File.Exists(Candidate)?this.LoadFromStream(new MemoryStream(File.ReadAllBytes(Candidate),writable:false)):null;

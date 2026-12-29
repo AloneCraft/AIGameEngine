@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public readonly record struct FractureFragment(int Index,string ShapeId,Logical.Vector3 LocalCenter,LogicalScalar Mass);
 /// <summary>

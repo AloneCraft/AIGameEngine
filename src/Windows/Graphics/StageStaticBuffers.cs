@@ -3,7 +3,7 @@ using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 作った後に書き換えない置き場（頂点、索引、骨の重み）を、GPU のメモリに作る。
 /// CPU 側のメモリに置いたままだと、GPU は使うたびに遅い経路で読む。中身は一時の置き場に書き、次に記録する命令の最初で GPU のメモリへ写す。GPU は待たない。

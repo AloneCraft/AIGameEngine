@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace CgeVehicle;
 /// <summary>
 /// 車体のブレーキランプ(BP_VehicleAdvSportsCarのBrakeLights)。同じEntityの<c>MeshEmissive</c>へ、ブレーキ中は<see cref="BrakingPower"/>、通常は

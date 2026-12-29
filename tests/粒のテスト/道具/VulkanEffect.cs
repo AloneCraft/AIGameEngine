@@ -1,11 +1,11 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Kernels;
-using CSharpGameEngine.Kernels.Tests;
+using AIGameEngine.Kernels;
+using AIGameEngine.Kernels.Tests;
 using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using VkBuffer=Silk.NET.Vulkan.Buffer;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>HLSL と GLSL を SPIR-V に直し、Vulkan で動かす。計算 1 つごとに送って待つので、遅いが順番は確実である。</summary>
 internal sealed unsafe class VulkanEffect:EffectGpu {

@@ -1,5 +1,5 @@
 using System.Text.Json;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>
 /// 今の値で見た、画面の部品 1 つ。<c>repeat</c> のある部品は、行の数だけできる。<c>visible</c> が false の物は作らない。
 /// <see cref="UiMenu.Refresh"/> のたびに作り直すので、フレームをまたいで比べる時は <see cref="Key"/> を使う。

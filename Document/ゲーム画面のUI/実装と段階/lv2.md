@@ -13,12 +13,12 @@
 | 値の結び付け、イベントを出すコード、受け取る時期と順番の決定 | [`src/CodeAnalysis/Ui`](../../../src/CodeAnalysis/Ui/UiBindingAnalyzer.cs) |
 | 描く側へ渡す物の記録、絵の書き足し、3D を止める決まり | [`Rendering/Screen`](../../../src/Engine/Rendering/Screen/ScreenLayerRecorder.cs) と [`SceneHold`](../../../src/Engine/Rendering/Pipeline/SceneHold.cs)。全部の環境で同じ |
 | 三角形を描く処理 | 環境ごとの描画。Windows は `src/Windows/Graphics`、Android は [`AndroidScreenUi`](../../../src/Runtime.Android/AndroidScreenUi.cs)、ブラウザーは [`screen.js`](../../../src/Runtime.Browser/wwwroot/screen.js) と [`screen.wgsl`](../../../src/Runtime.Browser/wwwroot/screen.wgsl) |
-| 画面用のファイルの読み込み | [`GameFiles`](../../../src/Runtime.Ui/GameFiles.cs)。Android とブラウザーでは、[ビルドの設定](../../../build/CSharpGameEngine.PortableContent.targets)が、画面、見た目、字体、png、jpg、wav をゲームの DLL に埋め込む。png と jpg は [`PortableImage`](../../../src/Runtime.Core/Portable/PortableImage.cs) がほどく |
+| 画面用のファイルの読み込み | [`GameFiles`](../../../src/Runtime.Ui/GameFiles.cs)。Android とブラウザーでは、[ビルドの設定](../../../build/AIGameEngine.PortableContent.targets)が、画面、見た目、字体、png、jpg、wav をゲームの DLL に埋め込む。png と jpg は [`PortableImage`](../../../src/Runtime.Core/Portable/PortableImage.cs) がほどく |
 | 検査と撮影のコマンド | `tools/Cge` |
 
 三角形を作る所までを共通にする。環境ごとに作るのは、最後の描く所だけになる。
 
-`.cgeui` と `.cgeuitheme` は、[ゲームのビルド設定](../../../build/CSharpGameEngine.Game.props)で、ソース生成器へ渡す素材に入っている（事実）。シーンの `UiScreen` に書いたファイルがあるかも、2 つのファイルの中身も、ゲームのビルドで調べる。分担は[書き間違いを見つける](#書き間違いを見つける)に書く。
+`.cgeui` と `.cgeuitheme` は、[ゲームのビルド設定](../../../build/AIGameEngine.Game.props)で、ソース生成器へ渡す素材に入っている（事実）。シーンの `UiScreen` に書いたファイルがあるかも、2 つのファイルの中身も、ゲームのビルドで調べる。分担は[書き間違いを見つける](#書き間違いを見つける)に書く。
 
 ## 描き方（実装済み）
 
@@ -72,7 +72,7 @@
 ビルドでの検査は、2 つに分けてある（事実）。
 
 - C# の型とイベントに関わる物は、[ソース生成器](../../../src/CodeAnalysis/Ui/UiBindingDiagnostics.cs)が調べる。番号は `SYSGEN048` から `SYSGEN052` である。
-- 残りは、[ゲームのビルドの設定](../../../build/CSharpGameEngine.UiContent.targets)が [`Cge ui build`](../../../tools/Cge/Ui/UiBuildCheck.cs) を動かして調べる。番号は `CGEUI001` である。画面ファイルが無いゲームでは動かない。ファイルも道具も前と同じで、前に誤りも警告も無ければ、調べ直さない。
+- 残りは、[ゲームのビルドの設定](../../../build/AIGameEngine.UiContent.targets)が [`Cge ui build`](../../../tools/Cge/Ui/UiBuildCheck.cs) を動かして調べる。番号は `CGEUI001` である。画面ファイルが無いゲームでは動かない。ファイルも道具も前と同じで、前に誤りも警告も無ければ、調べ直さない。
 
 作っている途中に 1 つだけ調べる時は、[`Cge ui check`](#cge-ui-check) を使う。
 

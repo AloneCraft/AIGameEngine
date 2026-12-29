@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>増分生成へ渡すのは式の文字列だけ。シンボルを保持しない。</summary>
 internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,Dictionary<string,string>Writers,Dictionary<string,string>Readers,Dictionary<string,string>TypeIds,HashSet<string>TransientTypes,HashSet<string>OutsideCellTypes,HashSet<string>DerivedTypes,bool SnapshotRequired,Dictionary<string,string>ProfileExpressions,string?ProfileVectorName):IEquatable<SnapshotSchemaMap> {
     private readonly Dictionary<string,string>Expressions=Expressions;
@@ -20,7 +20,7 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
     internal string?Reader(string Type)=>this.Readers.TryGetValue(Type,out var Body)?Body:null;
     internal string?Writer(string Type)=>this.Writers.TryGetValue(Type,out var Body)?Body:null;
     internal string Get(string Type)=>this.Expressions.TryGetValue(Type,out var Expression)?Expression:
-        "new global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor("+SymbolDisplay.FormatLiteral(this.TypeId(Type),true)+", false, \"unsupported\")";
+        "new global::AIGameEngine.Entities.EcsSnapshotComponentDescriptor("+SymbolDisplay.FormatLiteral(this.TypeId(Type),true)+", false, \"unsupported\")";
     internal string TypeId(string Type)=>this.TypeIds.TryGetValue(Type,out var Id)?Id:Type.Replace("global::",string.Empty);
     internal bool IsTransient(string Type)=>this.TransientTypes.Contains(Type);
     /// <summary>区画の Entity では保存せず、区画に属さない Entity では保存する。</summary>
@@ -71,7 +71,7 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
                 var OutsideCells=Shape.Transient&&SnapshotShapeBuilder.SavedOutsideCells(Type);
                 if(OutsideCells){ OutsideCellTypes.Add(Name); }
                 if(SnapshotShapeBuilder.Derived(Type)){ DerivedTypes.Add(Name); }
-                string Descriptor(string IdExpression,string ShapeExpression)=>"new global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor("+IdExpression+", "+(Shape.Transient?"true":"false")+", "+ShapeExpression+")";
+                string Descriptor(string IdExpression,string ShapeExpression)=>"new global::AIGameEngine.Entities.EcsSnapshotComponentDescriptor("+IdExpression+", "+(Shape.Transient?"true":"false")+", "+ShapeExpression+")";
                 Expressions[Name]=Descriptor(SymbolDisplay.FormatLiteral(Id,true),SymbolDisplay.FormatLiteral(Shape.Shape.Replace(Marker,ProfileName??string.Empty),true));
                 if(Shape.TypeId.Contains(Marker)||Shape.Shape.Contains(Marker)){
                     ProfileExpressions[Name]=Descriptor(ProfileExpressionPart(Shape.TypeId),ProfileExpressionPart(Shape.Shape));
@@ -112,7 +112,7 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
             _=>null,
         };
         if(Receiver is INamedTypeSymbol Nullable&&Nullable.OriginalDefinition.SpecialType==SpecialType.System_Nullable_T){ Receiver=Nullable.TypeArguments[0]; }
-        return Receiver?.ToDisplayString()=="CSharpGameEngine.Entities.World";
+        return Receiver?.ToDisplayString()=="AIGameEngine.Entities.World";
     }
     private static string ProfileExpressionPart(string Template)=>string.Join(" + VectorName + ",Template.Split(SnapshotShapeBuilder.ProfileVectorMarker).Select(static Part=>SymbolDisplay.FormatLiteral(Part,true)));
     private static bool RequiresSnapshot(Compilation Compilation,SyntaxTree Tree){
@@ -133,7 +133,7 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
                 _=>null,
             };
             if(Receiver is INamedTypeSymbol Nullable&&Nullable.OriginalDefinition.SpecialType==SpecialType.System_Nullable_T){ Receiver=Nullable.TypeArguments[0]; }
-            if(Receiver?.ToDisplayString()=="CSharpGameEngine.Entities.World"){ return true; }
+            if(Receiver?.ToDisplayString()=="AIGameEngine.Entities.World"){ return true; }
         }
         return false;
     }

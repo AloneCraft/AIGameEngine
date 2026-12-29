@@ -1,8 +1,8 @@
 using System.Numerics;
 using Android.Opengl;
-using CSharpGameEngine.Runtime.Android;
+using AIGameEngine.Runtime.Android;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>製品の <see cref="AndroidEffects"/> を、この機材の OpenGL ES で動かす。画面は出さない。</summary>
 internal static unsafe class AndroidScreen {

@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>置いた物の、世界での場所と向き。</summary>
 public readonly record struct EffectPose(Logical.Vector3 Place,Vector3 Right,Vector3 Up,Vector3 Forward);

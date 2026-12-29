@@ -1,4 +1,4 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
 namespace 人工人間.測定;
 

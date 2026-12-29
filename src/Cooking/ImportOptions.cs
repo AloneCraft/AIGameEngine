@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Cooking;
+namespace AIGameEngine.Cooking;
 /// <summary>レジストリーフィンガープリントとワーカー呼び出しで共通する、既定値設定／検証規則。</summary>
 public static class ImportOptions {
     public const string LicenseKind="license.kind";

@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests {
+namespace AIGameEngine.Effects.Tests {
     /// <summary>決まった間隔で、当たりの出来事を送る物。</summary>
     public struct Striker {
         public ulong Every;
@@ -21,13 +21,13 @@ namespace CSharpGameEngine.Effects.Tests {
     [RunsBefore(typeof(EffectShowBegin))]
     internal struct TestEffectShowSetup:IWorldSystem {
         public void Update(EffectServer Effects){
-            Effects.LookFrom(CSharpGameEngine.Effects.EffectInbox.Camera);
-            Effects.OnShowCommit=static(_,Works)=>CSharpGameEngine.Effects.EffectInbox.Works!.AddRange(Works);
+            Effects.LookFrom(AIGameEngine.Effects.EffectInbox.Camera);
+            Effects.OnShowCommit=static(_,Works)=>AIGameEngine.Effects.EffectInbox.Works!.AddRange(Works);
         }
     }
 }
 
-namespace CSharpGameEngine.Effects {
+namespace AIGameEngine.Effects {
     /// <summary>試験での、描画の側への渡し先。</summary>
     internal static class EffectInbox {
         [ThreadStatic]internal static List<EffectWork>?Works;

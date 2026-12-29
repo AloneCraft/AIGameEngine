@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>変数か引数。</summary>
 internal sealed class KernelVariable(string Name,KernelType Type) {

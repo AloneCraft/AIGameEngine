@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 /// <summary>段の引数 1 つの役割。</summary>
 internal enum StageRole { Element,Index,Input,Event,Random,Age,Cell }

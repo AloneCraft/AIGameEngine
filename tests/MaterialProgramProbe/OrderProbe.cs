@@ -1,6 +1,6 @@
 using System.Reflection;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
 namespace MaterialProgramProbe;
 /// <summary>
 /// 材質や画像をレンダラーへ渡す処理が、どれも絵を出す処理より前に決まっているかを、始めに 1 度だけ確かめる。

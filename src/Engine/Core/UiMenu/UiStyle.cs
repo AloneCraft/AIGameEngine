@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>縁からの間。</summary>
 /// <param name="Start">左と上。</param>
 /// <param name="End">右と下。</param>

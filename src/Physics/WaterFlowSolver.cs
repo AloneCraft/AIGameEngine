@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics.X86;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
-namespace CSharpGameEngine.Runtime.Physics;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>水の格子の設定。長さは m、速さは m/s。</summary>
 /// <param name="MaximumDepth">想定する一番深い水。速さの上限と、1 ティックを何回に分けて計算するかを決める。</param>
 /// <param name="Friction">底のざらつき（単位なし）。止める力は、速さの二乗に比例し、深さに反比例する。</param>

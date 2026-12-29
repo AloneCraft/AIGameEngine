@@ -1,7 +1,7 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class CapsuleBoxTiltSpec {
     /// <summary>箱の面とほとんど平行な軸は、最後の桁だけ傾くことがある。その傾きで割ると表せる範囲を超えるが、まっすぐなときと同じ接触になる。</summary>

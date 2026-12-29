@@ -1,4 +1,4 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_COMMAND_LIST_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_TYPE;
@@ -8,7 +8,7 @@ using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 毎コマの画素を、描画を止めずに CPU へ渡す（<see cref="FramePixelReader"/> 用）。
 /// 窓へは表示しないので、窓の画像の代わりに、ここの画像へ直接描く。CPU の置き場への時間のかかる写しは、専用の写しの列が次のコマの描画と並行して行う。

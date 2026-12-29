@@ -1,11 +1,11 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Kernels.Tests;
+using AIGameEngine.Kernels.Tests;
 using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using VkBuffer=Silk.NET.Vulkan.Buffer;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>前からある煙の箱（<c>GasVolume.hlsl</c>）を、そのままの文で Vulkan で動かす。新しい煙と比べるために使う。</summary>
 internal sealed unsafe class GasReference:IDisposable {

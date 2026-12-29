@@ -1,7 +1,7 @@
 // 野と洞窟の地図を、文字の並びから書き出す。村は Studio の地図エディタで作るので、ここでは触らない。
 // 使い方（ゲームの場所で）: dotnet run --file tools/野と洞を作る.cs
 #:project ../../../src/Engine/Engine.csproj
-using CSharpGameEngine.Maps;
+using AIGameEngine.Maps;
 
 string[]野=[
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",

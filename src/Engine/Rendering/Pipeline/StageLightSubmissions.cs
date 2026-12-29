@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Lighting;
-namespace CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Lighting;
+namespace AIGameEngine.Rendering.Pipeline;
 /// <summary>局所光の種類。値は GPU の局所光のレコードへそのまま書くので、並びを変えない。</summary>
 public enum StageLocalLightType {
     Point,

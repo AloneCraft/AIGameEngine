@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>粒を動かす部品。どれもただの静的メソッドで、ゲームやプラグインも同じ形で足せる。</summary>
 public static class Motion {

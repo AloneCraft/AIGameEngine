@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>水が出る所。近くの <see cref="Liquid"/> の箱の、すべてに効く。注ぐ量は、箱の <see cref="Liquid.Pouring"/> で決める。</summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,34)]

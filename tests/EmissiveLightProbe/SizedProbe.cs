@@ -1,7 +1,7 @@
 using System.Globalization;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Windows;
 namespace EmissiveLightProbe;
 /// <summary>
 /// <c>EMISSIVE_PROBE=sized-幅-高さ-厚さ[-点の持ち上げ[-点の間隔]]</c>（mm）：間接光だけで数える光る箱（1000 cd/m²）を 1 つ、下面をその高さに置く。箱は明るさを途中で変えられるので、長方形の明かりにならない。

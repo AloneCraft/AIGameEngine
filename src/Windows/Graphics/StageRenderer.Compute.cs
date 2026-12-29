@@ -1,10 +1,10 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using static AIGameEngine.Rendering.Pipeline.StageGpuLayouts;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>ゲームが渡した GPU の仕事（<see cref="StageCompute"/>）を、画像へ描く仕事の前に行う。</summary>
 public sealed unsafe partial class StageRenderer {
     private StageCompute?Compute;

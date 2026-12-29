@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Effects;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_FLAGS;
@@ -9,7 +9,7 @@ using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.D3D12_ROOT_PARAMETER_TYPE;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// C# で書いた効果（<see cref="EffectProgram"/>）を D3D12 で動かす。計算の順番は <see cref="EffectSchedule"/> が決め、ここは命令を積むだけ。
 /// 見た目だけに使い、結果を CPU へは戻さない。

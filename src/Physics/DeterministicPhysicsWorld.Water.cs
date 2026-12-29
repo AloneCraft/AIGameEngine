@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Physics;
 public sealed partial class DeterministicPhysicsWorld {
     /// <summary>水に浮かべる計算に使う、動く剛体の今の状態。</summary>
     public bool TryGetFloating(Entity Entity,out FloatingBody Result){

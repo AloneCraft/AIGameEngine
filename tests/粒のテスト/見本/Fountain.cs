@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>噴き上がって落ちる火花。続けて生まれ、床ではね返る。</summary>
 [Effect(Capacity=4096)]

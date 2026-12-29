@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Import.Gltf;
-using CSharpGameEngine.Recipes.Cook;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Import.Gltf;
+using AIGameEngine.Recipes.Cook;
+using AIGameEngine.Runtime.Windows;
 using StbImageSharp;
 
-namespace CSharpGameEngine.Recipes.Tests;
+namespace AIGameEngine.Recipes.Tests;
 
 /// <summary>作り方から焼いた素材。</summary>
 public sealed class RecipeCookerSpec {
@@ -188,7 +188,7 @@ public sealed class RecipeCookerSpec {
         }
         {
             //同じ短い名前が 2 つあれば、長い名前で選ぶ
-            Kitchen.Write("Recipes/Other.cs","namespace Other;\npublic sealed class Rock:CSharpGameEngine.Recipes.IShapeRecipe {\n    public void Make(CSharpGameEngine.Runtime.Windows.ProceduralShape Shape,ref CSharpGameEngine.Effects.EffectRandom Random)=>Shape.Box(default,System.Numerics.Vector3.One);\n}\n");
+            Kitchen.Write("Recipes/Other.cs","namespace Other;\npublic sealed class Rock:AIGameEngine.Recipes.IShapeRecipe {\n    public void Make(AIGameEngine.Runtime.Windows.ProceduralShape Shape,ref AIGameEngine.Effects.EffectRandom Random)=>Shape.Box(default,System.Numerics.Vector3.One);\n}\n");
             Assert.StartsWith("Made.cgerecipe: error RCP003:",Kitchen.Fail("""{"recipe":"Rock"}"""));
             Assert.Single(Kitchen.Bake("""{"recipe":"Other.Rock"}"""));
         }

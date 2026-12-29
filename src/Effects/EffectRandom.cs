@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// 粒ごとの乱数。置いた物の種、粒の通し番号、何回目に使ったかだけから決まる。

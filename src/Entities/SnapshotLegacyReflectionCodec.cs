@@ -3,11 +3,11 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 [RequiresUnreferencedCode("This reflection-based compatibility codec requires the component's complete public metadata. Use the generated World snapshot APIs in trimmed builds.")]
 public static class EcsSnapshotComponentCodec<T>where T:struct {

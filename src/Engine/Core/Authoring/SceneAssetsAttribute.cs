@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Authoring;
+namespace AIGameEngine.Authoring;
 
 /// <summary>
 /// Scene DSLから静的に参照できるAssetコンテナであることを示す(ADR-0040)。

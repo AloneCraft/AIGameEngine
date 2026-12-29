@@ -1,4 +1,4 @@
-using CSharpGameEngine.SceneSchema.Cli;
+using AIGameEngine.SceneSchema.Cli;
 
 namespace AIGameEngine.Compiler;
 

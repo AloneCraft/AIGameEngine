@@ -1,10 +1,10 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Entities;
+using AIGameEngine.Kernels;
 using UnrealParticles;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>tools/UnrealImport がゲームへ写す効果。取り込みが書く値の全部を使って、CPU の答えと比べる。</summary>
 public sealed class UnrealGlowSpec {

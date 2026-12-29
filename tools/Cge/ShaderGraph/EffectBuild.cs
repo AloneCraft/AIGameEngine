@@ -2,16 +2,16 @@ using System.Collections.Concurrent;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
-using CSharpGameEngine.Compiler.Hlsl;
-using CSharpGameEngine.ShaderArtifacts;
-namespace CSharpGameEngine.ShaderGraph.Cli;
+using AIGameEngine.Compiler.Hlsl;
+using AIGameEngine.ShaderArtifacts;
+namespace AIGameEngine.ShaderGraph.Cli;
 /// <summary>
 /// ゲームの DLL に生成器が入れた、効果の計算（HLSL の定数）を翻訳する。成果物の名前は計算の中身から決まるので、同じ名前があれば飛ばす。
 /// 使わなくなった成果物は、出力のフォルダーから消す。
 /// </summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 internal static class EffectBuild {
-    private const string Namespace="CSharpGameEngine.Generated";
+    private const string Namespace="AIGameEngine.Generated";
     private const string TypeName="CgeEffectShaders";
     private const string Extension=".cgeshaderartifact";
     private const int KeyLength=32;
@@ -80,7 +80,7 @@ internal static class EffectBuild {
         var Contract=ShaderArtifactAbi.GetEntries(Target)[0];
         var Abi=ShaderArtifactAbi.GetHash(Target);
         ShaderArtifactDocument Artifact=new(){ Target=Target,AbiHash=Abi,SemanticHash=Key,DependencyHash=Key,
-            CompilerProvenance=new ShaderCompilerProvenance("CSharpGameEngine.ShaderGraph.Cli",Version,"1.9.2607.13"),
+            CompilerProvenance=new ShaderCompilerProvenance("AIGameEngine.ShaderGraph.Cli",Version,"1.9.2607.13"),
             Entries=[new ShaderArtifactEntry{ LogicalName=Contract.LogicalName,Profile=Contract.Profile,Stage=Contract.Stage,Dxil=Result.Bytecode,Reflection=[1],PsoKey=ShaderGraphCli.ComputePsoKey(Result.Bytecode,Abi,Contract.LogicalName) }] };
         using var Buffer=new MemoryStream();
         ShaderArtifactSerializer.Write(Buffer,in Artifact,out var Error);

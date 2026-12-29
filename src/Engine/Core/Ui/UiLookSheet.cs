@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Ui;
+using AIGameEngine.Core;
+namespace AIGameEngine.Ui;
 /// <summary>土台と自分を 1 つにまとめた、見た目ファイルの中身。</summary>
 internal sealed class UiLookSheet {
     internal sealed record Rule(SourceLocation Location,UiLookValues Body);

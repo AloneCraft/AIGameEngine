@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>画面の UI の出し先。Windows では <c>RenderServer</c>、ほかの環境では <see cref="ScreenLayerRecorder"/>。</summary>
 public interface IScreenSurface {
     int SurfaceWidth { get; }

@@ -1,10 +1,10 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>
 /// ゲームと一緒に配る、音、画面用の絵、字体、画面と見た目のファイルを読む。道は <c>Assets/…</c> か <c>Fonts/…</c> で、どの環境でも同じ。
-/// Windows はゲームの隣のファイルを読む。Android とブラウザーは、ビルドで DLL に埋め込んだ物（<c>CSharpGameEngine.PortableContent.targets</c>）を先に探す。
+/// Windows はゲームの隣のファイルを読む。Android とブラウザーは、ビルドで DLL に埋め込んだ物（<c>AIGameEngine.PortableContent.targets</c>）を先に探す。
 /// </summary>
 internal static class GameFiles {
     /// <summary>無ければ null。</summary>

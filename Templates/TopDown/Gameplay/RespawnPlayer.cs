@@ -1,7 +1,7 @@
 using CgeTopDown.Scenes;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Windows;
 namespace CgeTopDown;
 /// <summary>PlayerStartのActorがどこにあるかを<see cref="PlayerStarts"/>へ伝える(UEのGetAllActorsOfClass(PlayerStart)に当たる)。</summary>
 internal struct NotePlayerStart:ISystem {

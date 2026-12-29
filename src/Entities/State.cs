@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 public partial struct State {
     private readonly World WorldInstance;

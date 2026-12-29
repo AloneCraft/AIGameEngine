@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Tests;
 /// <summary>画面の三角形と絵の書き足しを、別の所で描く環境（ブラウザー、Android）へ渡す。描く側は、フレームを飛ばすことも、作り直されることもある。</summary>
 public class ScreenLayerRecorderSpec{
     private static readonly RenderTextureResource Sheet=RenderTextureResource.CreateDynamic(8,8,RenderTextureColorSpace.Linear);

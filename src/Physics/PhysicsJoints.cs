@@ -1,7 +1,7 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public enum JointType:byte {
     /// <summary>軸のまわりにだけ回る（扉、車輪）。</summary>

@@ -2,11 +2,11 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
 namespace UiMenuProbe;
 /// <summary>
 /// 環境変数 <c>UI_SCENE</c> で、画面全体の飾りと止めた画面を調べる。<c>UI_PROBE</c> は使わない。

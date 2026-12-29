@@ -1,5 +1,5 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
@@ -8,7 +8,7 @@ using static TerraFX.Interop.DirectX.D3D12_RESOURCE_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>カメラから見える面の、材質の値を描く先（<see cref="GpuSurfaces"/>）。大きさ 1 つにつき 1 組作る。使わない間は、写す元の状態に置く。</summary>
 internal sealed unsafe class StageSurfaceValues {
     internal const int Planes=GpuSurfaces.Planes;

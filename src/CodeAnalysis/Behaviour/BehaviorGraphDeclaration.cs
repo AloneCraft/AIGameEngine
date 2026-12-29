@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>宣言 1 つ＝ノード 1 つ。かっこの中を読み分けただけで、式の中身はまだ調べていない。</summary>
 internal sealed class BehaviorNodeDeclaration(IPropertySymbol Symbol,Location Location,SemanticModel Model,InvocationExpressionSyntax Call,IMethodSymbol Word,InvocationExpressionSyntax?When) {

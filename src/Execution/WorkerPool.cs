@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>
 /// 作業スレッドの持ち主。プロセスに 1 つだけ作り、借りている者がいなくなると、すべてのスレッドを終わらせる。

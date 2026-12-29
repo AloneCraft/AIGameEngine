@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 四角い水面。Entity の場所が、静かなときの水面の中心で、+U が上。<see cref="SoftCollider"/> が水面を横切ると波が立ち、縁ではね返る。
 /// 物理の剛体は、水面より下の体積だけ浮く力と抵抗を受ける（<see cref="Waters"/>）。浮く力は、波ではなく静かな水面から決めるので、同じ入力からは同じ動きになる。

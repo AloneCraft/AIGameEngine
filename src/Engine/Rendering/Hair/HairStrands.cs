@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.InteropServices;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// 素材として用意した毛筋。どの毛も同じ数の点を持ち、根元から先へ並ぶ。座標は、毛を置く Entity から見た m。
 /// 並びの始めの何本を取っても全体にむらなく散るように並べておくと、本数を減らしても形が崩れない。

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>帯と、粒に置く形。</summary>
 public sealed class EffectShapesSpec {

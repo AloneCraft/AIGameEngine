@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Character;
 namespace CgeThirdPerson.Gameplay;
 /// <summary>
 /// ABP_UnarmedのイベントグラフのBlueprintUpdateAnimation相当。親キャラクターの動き(速度・加速の有無・向き・落下)から、地面の速さ・

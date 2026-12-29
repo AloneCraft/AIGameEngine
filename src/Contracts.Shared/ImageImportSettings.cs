@@ -1,5 +1,5 @@
 using System.Globalization;
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 [AttributeUsage(AttributeTargets.Field|AttributeTargets.Property)]
 public sealed class TextureUsageAttribute(TextureUsage Usage):Attribute { public TextureUsage Usage{get;}=Usage; }
 public enum ImageOutputKind { Texture,Image }

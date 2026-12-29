@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>並べた結果と今の状態から、描く物を作る。描く方法は環境ごとに違うので、ここでは決めない。</summary>
 public static class UiMenuPainter {
     /// <param name="Hovered">乗っている部品の <see cref="UiNode.Key"/>。</param>

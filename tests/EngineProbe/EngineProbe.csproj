@@ -11,7 +11,7 @@
     <TieredCompilation>false</TieredCompilation>
   </PropertyGroup>
   <ItemGroup>
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
     <!-- 画像を区画に詰める変換の測定。 -->
@@ -25,7 +25,7 @@
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
-  <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
+  <Import Project="..\..\build\AIGameEngine.NumericProfile.Aliases.props" />
   <ItemGroup>
     <ProjectReference Include="../../src/World/World.csproj" />
   </ItemGroup>

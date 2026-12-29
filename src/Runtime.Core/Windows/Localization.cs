@@ -1,8 +1,8 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Ui;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>遊ぶ言語。場面に 1 つ置く。無ければ、文の表の 1 つ目の言語を使う。</summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,40)]

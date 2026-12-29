@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public readonly record struct PhysicsCookingInput(
     ReadOnlyMemory<byte> SourceAssetBytes,string AssetGuid,string ImportVersion,

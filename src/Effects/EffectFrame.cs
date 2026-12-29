@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>
 /// 効果の段が <c>in</c> で受ける、この刻みと置いた物の値。場所は、どれも置いた物の固定点からの差（m、世界の向き）である。

@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui.Cli;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui.Cli;
+namespace AIGameEngine.Tests;
 /// <summary><c>Cge ui check</c>。見本のファイルを、利用者と同じ入口から調べる。</summary>
 public partial class UiCommandSpec{
     private sealed record Found(string File,int Line,string Kind,string Severity,string Message,string Fix);
@@ -80,7 +80,7 @@ public partial class UiCommandSpec{
     [Fact,Trait("Category","Unit")]
     public void 間違いの見本は全部の種類を持つ(){
         var Covered=Answers().SelectMany(Case=>Case!["problems"]!.AsArray()).Select(Item=>(string)Item!["kind"]!).ToHashSet();
-        Assert.Empty(Enum.GetNames<CSharpGameEngine.Ui.UiProblemKind>().Except(Covered));
+        Assert.Empty(Enum.GetNames<AIGameEngine.Ui.UiProblemKind>().Except(Covered));
         var Listed=Answers().SelectMany(Case=>Case!["files"]!.AsArray()).Select(File=>(string)File!).ToHashSet();
         Assert.Empty(Directory.GetFiles(Samples.PathOf("間違い"),"*.cgeui*").Select(File=>Path.GetFileName(File)!).Except(Listed));
     }

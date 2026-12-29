@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Behaviour;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Behaviour;
 /// <summary>読み込んだ状態木。</summary>
 public sealed class StateTreeAsset {
     private readonly record struct Condition(string Key,string Operator,LogicalScalar Value) {

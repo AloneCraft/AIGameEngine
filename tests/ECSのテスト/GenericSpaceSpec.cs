@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class GenericSpaceSpec {
     [Fact]

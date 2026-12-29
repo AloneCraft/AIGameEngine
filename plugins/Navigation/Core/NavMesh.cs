@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Navigation;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Navigation;
 /// <summary>
 /// 歩ける長方形。格子のセルの集まりで、<c>Max</c>は含まない。<see cref="Y"/>は床の高さ(原点からの段数。段の高さは<see cref="NavMesh.CellHeight"/>)。
 /// 長方形は平らで、中のどの2点も直線で結べる(凸)。

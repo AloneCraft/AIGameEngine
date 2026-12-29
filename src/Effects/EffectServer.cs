@@ -1,12 +1,12 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.World;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.World;
+using EcsWorld=AIGameEngine.Entities.World;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>置いてある効果の全部。生成した System が値を書き、環境ごとの System が <see cref="Submit"/> で描画の側へ渡す。</summary>
 [EngineService]

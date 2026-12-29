@@ -1,9 +1,9 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.World;
-using CSharpGameEngine.World.Terrain;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.World;
+using AIGameEngine.World.Terrain;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public readonly record struct PhysicsRay(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance) {
     public PhysicsRay(Logical.Vector3 Origin,Logical.Vector3 Direction,int MaxDistance):this(Origin,Direction,LogicalScalar.FromInt64(MaxDistance)){}
@@ -202,8 +202,8 @@ public readonly record struct PhysicsCommand(
     Entity Entity,Logical.Vector3 Vector,LogicalQuaternion Rotation,Logical.Vector3 Point=default);
 
 public sealed class PhysicsCommands {
-    private readonly CSharpGameEngine.Runtime.Simulation.SimulationCommandBuffer<PhysicsCommand> Buffer=new();
-    public IReadOnlyList<CSharpGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>> Pending=>this.Buffer.Pending;
+    private readonly AIGameEngine.Runtime.Simulation.SimulationCommandBuffer<PhysicsCommand> Buffer=new();
+    public IReadOnlyList<AIGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>> Pending=>this.Buffer.Pending;
     public void Force(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Force)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Force,Entity,Force,LogicalQuaternion.Identity);
     public void Impulse(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Impulse)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Impulse,Entity,Impulse,LogicalQuaternion.Identity);
     public void Teleport(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Position,LogicalQuaternion Rotation)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Teleport,Entity,Position,Rotation);
@@ -217,11 +217,11 @@ public sealed class PhysicsCommands {
     /// <summary>動的ボディを速度ゼロでスリープさせる（ADR-0078/M0109）。その後、力、力積、テレポート、速度設定のいずれかで起きる。</summary>
     public void Sleep(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Sleep,Entity,Logical.Vector3.Zero,LogicalQuaternion.Identity);
     public void Water(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Force,Logical.Vector3 Torque)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Water,Entity,Force,LogicalQuaternion.Identity,Torque);
-    public int Commit(ulong Tick,List<CSharpGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>> Results)=>this.Buffer.Commit(Tick,Results);
+    public int Commit(ulong Tick,List<AIGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>> Results)=>this.Buffer.Commit(Tick,Results);
     private void Enqueue(ulong Tick,ulong SourceStableId,uint Sequence,PhysicsCommandType Type,Entity Entity,Logical.Vector3 Vector,LogicalQuaternion Rotation,Logical.Vector3 Point=default)=>
         this.Enqueue(new PhysicsCommand(Tick,SourceStableId,Sequence,Type,Entity,Vector,Rotation,Point));
     public void Enqueue(in PhysicsCommand Command)=>
-        this.Buffer.Enqueue(new CSharpGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>(
+        this.Buffer.Enqueue(new AIGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>(
             Command.TargetTick,Command.SourceStableId,Command.Sequence,Command));
 }
 /// <summary>当たりを、<see cref="Transform"/> の拡大と親の置き方に合わせる計算。</summary>

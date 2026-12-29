@@ -1,11 +1,11 @@
 using System.Numerics;
 using Assimp;
 
-namespace CSharpGameEngine.Import.Fbx;
+namespace AIGameEngine.Import.Fbx;
 
 /// <summary>
 /// AssimpNet経由で.fbxファイルの最初のメッシュをインポートする（ADR-0009）。シーングラフ、複数メッシュ、完全なPBRマテリアルには対応しない。
-/// glTFに対する<c>CSharpGameEngine.Import.Gltf.GltfImporter</c>と同範囲の最小限の垂直スライスである。
+/// glTFに対する<c>AIGameEngine.Import.Gltf.GltfImporter</c>と同範囲の最小限の垂直スライスである。
 /// </summary>
 public static class FbxImporter {
     /// <summary>

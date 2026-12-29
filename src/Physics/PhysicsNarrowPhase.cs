@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public readonly record struct PhysicsCollisionShape(
     Collider Collider,Logical.Vector3 Position,LogicalQuaternion Rotation,PhysicsShapeAsset? Asset);

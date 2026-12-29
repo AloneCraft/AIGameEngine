@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>粗く描く大きさと、色の段階数。大きさが 0 なら使わない。</summary>
 public readonly record struct PixelLookSettings(int Width,int Height,int ColorLevels){
     /// <summary>一辺の上限。これを超える値は使わない。</summary>

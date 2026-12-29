@@ -1,11 +1,11 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Effects;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Lighting;
+using AIGameEngine.Authoring;
+using AIGameEngine.Effects;
+using AIGameEngine.Entities;
+using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Lighting;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 public sealed record PortableDraw(int Mesh,Matrix4x4 Pose,Vector4 Color,Matrix4x4 GridPose,StageWorldGrid Grid,bool CastsShadow);
 public sealed record PortableFrame(PortableScene Scene,PortableDraw[] Draws,Camera Camera,Vector3 TowardLight,Vector3 Sun,Vector3 Ambient,Vector3 LowerAmbient,
@@ -85,7 +85,7 @@ public sealed class PortableScene {
         Forward=Vector3.Normalize(Forward);
         var Right=Vector3.Normalize(Vector3.Cross(Up,Forward));Up=Vector3.Cross(Forward,Right);
         this.View=new(Right.X,Up.X,Forward.X,0,Right.Y,Up.Y,Forward.Y,0,Right.Z,Up.Z,Forward.Z,0,0,0,0,1);
-        if(Camera.Projection==CameraProjection.Orthographic&&!CSharpGameEngine.Runtime.Windows.Camera.IsUsableOrthographicSize(Camera.OrthographicSize)){
+        if(Camera.Projection==CameraProjection.Orthographic&&!AIGameEngine.Runtime.Windows.Camera.IsUsableOrthographicSize(Camera.OrthographicSize)){
             // Windows と同じく、最後に使えた投影を保ち、項目名を知らせる。
             if(!this.ReportedCamera){ Console.Error.WriteLine("Camera.OrthographicSize の値は使えません: "+Camera.OrthographicSize.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
             this.ReportedCamera=true;

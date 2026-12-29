@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 材質の計算（<see cref="StageMaterialProgram"/>）の描画。材質ごとの値は 1 本の並び（t30）に置き、特別な表面の表がその場所を指す。
 /// 値だけが違う材質は、同じ PSO を使う。PSO は、計算と描き方の組を初めて使うときに作る。

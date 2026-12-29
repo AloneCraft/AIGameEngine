@@ -97,7 +97,7 @@ public struct Sparks(){
 | `src/Effects` | `EffectFrame`、`EffectRandom`、`EffectSprite`、部品 `Motion`、ECS から値を集める所 |
 | `src/CodeAnalysis/EffectSystemEmitter.cs` | 効果ごとの System と、送る値の書き方を作る生成器 |
 | `src/Windows/Graphics/StageEffects.cs` | Direct3D 12 の実行役 |
-| `build/CSharpGameEngine.Effects.targets` | ビルドの後に、計算を `Shaders/Effects` へ翻訳する。中身が同じ計算は作り直さない |
+| `build/AIGameEngine.Effects.targets` | ビルドの後に、計算を `Shaders/Effects` へ翻訳する。中身が同じ計算は作り直さない |
 | `tests/粒のテスト`、`tests/EffectProbe` | CPU の答えとの比較と、Windows の絵と時間の比較 |
 | [`features/vfx.points`](../../../features/vfx.points/feature.json) | 機能票、壊した実装 |
 

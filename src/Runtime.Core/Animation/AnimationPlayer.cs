@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// <see cref="SkeletalMesh"/> に、選んだ動きを 1 つ流す。<see cref="Clip"/> を変えると、前の姿勢から <see cref="BlendSeconds"/> 秒かけて次の動きへ移る。
 /// 歩く人の動きには <see cref="Locomotion"/> を使う。両方を同じ Entity に付けない。

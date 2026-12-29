@@ -1,9 +1,9 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Behaviour;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Behaviour;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Recipes;
+namespace AIGameEngine.Recipes;
 
 /// <summary>
 /// 計算済みの動き（<c>.cgemotion</c>）を再生して描く。色と質感は、同じ物の <c>SurfaceMaterial</c> か <c>PrimitiveMaterial</c> で決める。

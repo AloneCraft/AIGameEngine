@@ -1,6 +1,6 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.World;
 /// <summary>指定された座標枠の軸で表した平行速度（m/s）と角速度（rad/s）。</summary>
 public readonly record struct FrameMotion(Logical.Vector3 Linear,Logical.Vector3 Angular);
 /// <summary>指定の座標枠で表した原点加速度（m/s²）と角加速度（rad/s²）。</summary>

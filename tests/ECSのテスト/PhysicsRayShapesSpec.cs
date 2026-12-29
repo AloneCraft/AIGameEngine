@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 public sealed class PhysicsRayShapesSpec{
     private static readonly LogicalScalar Tolerance=LogicalScalar.FromRatio(1,10000);
     private static readonly LogicalQuaternion Eighth=new(0,LogicalScalar.FromSingle(0.38268343f),0,LogicalScalar.FromSingle(0.92387953f));

@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace CSharpGameEngine.Kernels;
+namespace AIGameEngine.Kernels;
 
 internal sealed partial class MethodLowering {
     /// <summary>くり返し 1 つの回数の上限。GPU は長く止まった計算を打ち切り、画面ごと失うことがある。</summary>

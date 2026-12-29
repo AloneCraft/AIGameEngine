@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>壊れる物の割れ方を値にして、同じ割れ方へ戻せること。</summary>
 public sealed class FractureStateSpec {
     private static readonly PrefractureAsset Row=Cook();

@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Text;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 /// <summary>テキストブロックの幅の中で、各行をどこに配置するか。</summary>
 public enum TextAlignment:byte {

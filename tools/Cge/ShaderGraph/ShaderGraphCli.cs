@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Compiler.Hlsl;
-using CSharpGameEngine.ShaderArtifacts;
-using CSharpGameEngine.ShaderGraph;
-namespace CSharpGameEngine.ShaderGraph.Cli;
+using AIGameEngine.Compiler.Hlsl;
+using AIGameEngine.ShaderArtifacts;
+using AIGameEngine.ShaderGraph;
+namespace AIGameEngine.ShaderGraph.Cli;
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 internal static class ShaderGraphCli {
     public static int Run(string[]Arguments) {
@@ -127,20 +127,20 @@ internal static class ShaderGraphCli {
     private static int BuildDistanceField(string ContentDirectory,string Source,string Output) {
         string SourcePath=Source.Replace('\\','/');
         string OutputPath=Path.GetFullPath(Output);
-        using var Scene=CSharpGameEngine.Content.Models.ModelAssetBundle.OpenAsync(ContentDirectory,SourcePath).GetAwaiter().GetResult();
+        using var Scene=AIGameEngine.Content.Models.ModelAssetBundle.OpenAsync(ContentDirectory,SourcePath).GetAwaiter().GetResult();
         var Rigid=Scene.Model.Nodes.Where(Node=>Node.SkinIndex<0&&Node.MeshIndex>=0).Select(Node=>Node.MeshIndex).ToHashSet();
         var Skinned=Scene.Model.Nodes.Where(Node=>Node.SkinIndex>=0&&Node.MeshIndex>=0).Select(Node=>Node.MeshIndex).Where(Index=>!Rigid.Contains(Index)).ToHashSet();
-        IReadOnlyList<(CSharpGameEngine.Contracts.Hash256 MeshHash,CSharpGameEngine.Rendering.MeshDistanceField?Field)>Previous=[];
-        if(File.Exists(OutputPath)){ _=CSharpGameEngine.Rendering.MeshDistanceFieldCodec.TryRead(File.ReadAllBytes(OutputPath),out Previous,out _); }
-        List<(CSharpGameEngine.Contracts.Hash256 MeshHash,CSharpGameEngine.Rendering.MeshDistanceField?Field)>Entries=[];
+        IReadOnlyList<(AIGameEngine.Contracts.Hash256 MeshHash,AIGameEngine.Rendering.MeshDistanceField?Field)>Previous=[];
+        if(File.Exists(OutputPath)){ _=AIGameEngine.Rendering.MeshDistanceFieldCodec.TryRead(File.ReadAllBytes(OutputPath),out Previous,out _); }
+        List<(AIGameEngine.Contracts.Hash256 MeshHash,AIGameEngine.Rendering.MeshDistanceField?Field)>Entries=[];
         var Fields=0;
         for(var Index=0;Index<Scene.Meshes.Length;Index++) {
             var Mesh=Scene.Meshes[Index];
-            var Hash=CSharpGameEngine.Rendering.MeshDistanceField.ComputeMeshHash(Mesh.Positions,Mesh.Indices);
-            CSharpGameEngine.Rendering.MeshDistanceField?Field=null;
+            var Hash=AIGameEngine.Rendering.MeshDistanceField.ComputeMeshHash(Mesh.Positions,Mesh.Indices);
+            AIGameEngine.Rendering.MeshDistanceField?Field=null;
             if(!Skinned.Contains(Index)) {
                 try {
-                    Field=Index<Previous.Count&&Previous[Index].MeshHash==Hash&&Previous[Index].Field is{}Cached?Cached:CSharpGameEngine.Rendering.MeshDistanceFieldBuilder.Build(Mesh.Positions,Mesh.Indices);
+                    Field=Index<Previous.Count&&Previous[Index].MeshHash==Hash&&Previous[Index].Field is{}Cached?Cached:AIGameEngine.Rendering.MeshDistanceFieldBuilder.Build(Mesh.Positions,Mesh.Indices);
                 } catch(ArgumentException Error) {
                     Console.Error.WriteLine($"{SourcePath}: error MSDF002: mesh {Index}: {Error.Message}");
                     return 1;
@@ -149,7 +149,7 @@ internal static class ShaderGraphCli {
             if(Field is not null) { Fields++; }
             Entries.Add((Hash,Field));
         }
-        WriteAtomicBytes(OutputPath,CSharpGameEngine.Rendering.MeshDistanceFieldCodec.Write(Entries));
+        WriteAtomicBytes(OutputPath,AIGameEngine.Rendering.MeshDistanceFieldCodec.Write(Entries));
         Console.WriteLine($"built {OutputPath} {Fields}/{Scene.Meshes.Length} meshes");
         return 0;
     }
@@ -253,7 +253,7 @@ internal static class ShaderGraphCli {
         return 0;
     }
     /// <summary>成果物に書く、作った道具の印。書く側と <see cref="CanReuseArtifact"/> が同じ値を使うように、ここだけで決める。</summary>
-    internal static ShaderCompilerProvenance Provenance(string CompilerVersion)=>new("CSharpGameEngine.ShaderGraph.Cli",CompilerVersion,"1.9.2607.13");
+    internal static ShaderCompilerProvenance Provenance(string CompilerVersion)=>new("AIGameEngine.ShaderGraph.Cli",CompilerVersion,"1.9.2607.13");
     internal static bool CanReuseArtifact(string ArtifactPath,ShaderArtifactTargetKind Target,string SemanticHash,string DependencyHash,string CompilerVersion) {
         if(!File.Exists(ArtifactPath)) { return false; }
         try {

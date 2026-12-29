@@ -1,6 +1,6 @@
-using CSharpGameEngine.Core;
+using AIGameEngine.Core;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 public enum DeterministicJobExecutionMode:byte {
     SingleThread,
@@ -8,7 +8,7 @@ public enum DeterministicJobExecutionMode:byte {
 }
 
 public readonly record struct DeterministicJobOptions(int PartitionSize,int MaximumWorkers) {
-    public static DeterministicJobOptions Default=>new(256,CSharpGameEngine.Execution.WorkerThreads.Count);
+    public static DeterministicJobOptions Default=>new(256,AIGameEngine.Execution.WorkerThreads.Count);
     internal void Validate(){
         if(this.PartitionSize<=0){ throw new ArgumentOutOfRangeException(nameof(this.PartitionSize)); }
         if(this.MaximumWorkers<=0){ throw new ArgumentOutOfRangeException(nameof(this.MaximumWorkers)); }
