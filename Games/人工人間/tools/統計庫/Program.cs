@@ -212,7 +212,7 @@ int 作る(){
 int 比べる(){
     using var 線=普段.開く();
     int 同じ=0,丸め=0,違う=0;
-    foreach(var (名,文) in 書き出し.作る(線,帳.開く("CSVの形")).Concat(書き出し.在学者の学校(線)).Concat(書き出し.未婚の変化(線)).Concat(書き出し.使う物(線,帳.開く("CSVの形"),帳.開く("使う版")).SelectMany(static 一つ=>new[]{ (一つ.名,一つ.文),("印/"+一つ.名,一つ.印) }))){
+    foreach(var (名,文) in 書き出し.作って計算する(線,帳.開く("CSVの形")).Concat(書き出し.使う物(線,帳.開く("CSVの形"),帳.開く("使う版")).SelectMany(static 一つ=>new[]{ (一つ.名,一つ.文),("印/"+一つ.名,一つ.印) }))){
         var 所=Path.Combine(統計の根,名);
         if(!File.Exists(所)){
             違う++;
@@ -246,7 +246,7 @@ int 書き出す(string 先,int?版){
         Directory.CreateDirectory(Path.GetDirectoryName(所)!);
         File.WriteAllText(所,文);
     }
-    foreach(var (名,文) in 書き出し.作る(線,形).Concat(書き出し.在学者の学校(線)).Concat(書き出し.未婚の変化(線))){ 書く(名,文); }
+    foreach(var (名,文) in 書き出し.作って計算する(線,形)){ 書く(名,文); }
     foreach(var (名,文,印) in 写した物){
         書く(名,文);
         書く("印/"+名,印);
@@ -274,6 +274,12 @@ int 市の一式を書く(string 市,string 先){
     }
     // どの市でも同じ全国の表は、そのまま写す。
     foreach(var 所 in Directory.GetFiles(Path.Combine(統計の根,"全国"),"*.csv")){ 書く("全国/"+Path.GetFileName(所),File.ReadAllText(所)); }
+    // アプリを使う人の割合は、市ごとの調査がない。一宮市で作った、性と年齢ごとの割合を借りる［仮定］。
+    foreach(var 所 in Directory.GetFiles(Path.Combine(統計の根,"作った値"),"2020年10月*.csv")){
+        var どこ="作った値/"+Path.GetFileName(所);
+        書く(どこ,File.ReadAllText(所));
+        全部.Add(new(どこ,"-","一宮市で作った割合を借りた"));
+    }
     書く("値の生まれ方.csv",市の一式.印の表(全部));
     書く("対象の市.csv",$"市,県\n{名[1]},{名[3]}\n");
     return Math.Min(全部.Count(static 一つ=>一つ.文.Length==0),1);
@@ -288,7 +294,7 @@ int 問い合わせる(string 文){
 int 全国を取り込む(){
     var 箱=保管();
     全国の庫 先=new(普段の所,Path.Combine(箱.根,"庫"));
-    var 対象=帳.資料.Values.Where(一つ=>全国の庫.対象か(一つ,帳.封印)).ToArray();
+    var 対象=帳.資料.Values.Where(一つ=>全国の庫.対象か(一つ,帳.封印)&&帳.形.ContainsKey(一つ.名)).ToArray();
     var 悪い=0;
     Parallel.ForEach(対象,new ParallelOptions{ MaxDegreeOfParallelism=2 },一つ=>{
         try{

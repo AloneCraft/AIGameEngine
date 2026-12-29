@@ -61,7 +61,8 @@ internal sealed record 対象の市(string コード,string 名) {
 
     /// <summary>番号と名前を続けて書く表の、最初の欄が、この地域か。県と、区に分かれる市は、番号の書き方が違う。</summary>
     internal bool 番号と名前か(string 整えた欄){
-        if(整えた欄==this.コード+this.名){ return true; }
+        // 同じ村の名前が、年によって「ヶ」と「ケ」の両方で書かれている。
+        if(整えた欄.Replace('ヶ','ケ')==this.コード+this.名.Replace('ヶ','ケ')){ return true; }
         if(this.県か){ return 整えた欄==this.名||整えた欄==this.コード[..2]+this.名; }
         if(!this.区に分かれるか){ return false; }
         if(this.コード==特別区部の番号){ return 整えた欄 is "都区部" or "13100東京都の区部"; }

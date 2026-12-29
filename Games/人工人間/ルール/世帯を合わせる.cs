@@ -160,7 +160,7 @@ internal sealed class 世帯を合わせる {
         var 余り=普通の人-並び.Sum(static 組=>組.人数);
         static int 足す順(int 種類)=>種類 switch{ 家族の種類.夫婦と子とほか or 家族の種類.夫婦と子と親とほか or 家族の種類.ほかの親族のみ or 家族の種類.夫婦と親とほか=>0,家族の種類.夫婦と子と両親=>2,_=>1 };
         var 大きい=Enumerable.Range(0,並び.Count).Where(番=>並び[番].人数==7).OrderBy(番=>足す順(並び[番].種類)).ToArray();
-        if(余り<0||大きい.Length==0){ throw new InvalidDataException($"世帯の人数の合計が {-余り} 人多い"); }
+        if(余り<0||余り>0&&大きい.Length==0){ throw new InvalidDataException($"世帯の人数の合計が {-余り} 人多い"); }
         for(var 番=0;番<余り;番++){
             var 所=大きい[番%大きい.Length];
             並び[所]=(並び[所].種類,並び[所].人数+1);

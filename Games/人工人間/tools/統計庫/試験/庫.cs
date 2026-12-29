@@ -201,6 +201,27 @@ public class 書き出しの試験 {
         Assert.StartsWith("2_女,4_離別,18,1,0,",行[15]);
         Assert.Equal(17,行.Length);
     }
+    [Fact]public void 純移動率(){
+        static string 五歳ごと(Func<int,double>値)=>string.Join(',',Enumerable.Range(0,19).Select(組=>値(組)));
+        // 年齢ごとに同じ数がいて、だれも死なない町。90 歳以上は 11 の欄に分かれている。
+        static string 各歳(double 一歳)=>"男女,総数,"+string.Join(',',Enumerable.Range(0,101))+"\n"+string.Concat(((string[])["1_男","2_女"]).Select(性=>$"{性},{一歳*101},{string.Join(',',Enumerable.Repeat(一歳,101))}\n"));
+        static string 配偶(double 五歳)=>"男女,配偶関係,総数,"+五歳ごと(static 組=>組)+"\n"+string.Concat(((string[])["1_男","2_女"]).Select(性=>$"{性},0_総数,{五歳*18},{五歳ごと(_=>五歳)}\n"));
+        var 生命表="性,年齢,死亡率,平均余命\n"+string.Concat(((string[])["男","女"]).Select(static 性=>string.Concat(Enumerable.Range(0,21).Select(番=>$"{性},{番},0,10\n"))));
+        string[][]率(double 前,double 今)=>[..書き出し.純移動率(名=>名 switch{ "人口_年齢各歳"=>各歳(今),"人口_年齢各歳_2015"=>各歳(前),"年齢と配偶関係"=>配偶(今*5),_=>生命表 }).Split('\n',StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(static 行=>行.Split(','))];
+        {
+            //5 年前と同じ人数なら、15 歳から 84 歳までは出入りがない
+            Assert.All(率(10,10).Where(static 行=>int.Parse(行[1]) is >=15 and <85),static 行=>Assert.Equal("0",行[2]));
+        }
+        {
+            //どの年齢も 2 割増えていれば、0.2
+            Assert.All(率(10,12).Where(static 行=>int.Parse(行[1]) is >=15 and <85),static 行=>Assert.Equal("0.2",行[2]));
+        }
+        {
+            //5 年前にだれもいなくても、数でない値を書かない
+            Assert.All(率(0,10),static 行=>Assert.Equal("0",行[2]));
+        }
+    }
+
     [Fact]public void 外れ(){
         {
             //計算の終わりの桁だけの違いは、ごく小さい外れになる

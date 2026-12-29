@@ -102,7 +102,7 @@ internal static class 書き出し {
             }
             yield return (名,文.ToString(),印.ToString());
         }
-        foreach(var (名,資料) in new[]{ ("2010年/一宮市/純移動率.csv","国勢調査2010_人口_年齢各歳"),("一宮市/純移動率.csv","国勢調査2020_人口_年齢各歳") }){
+        foreach(var (名,資料) in new[]{ ("2010年/一宮市/純移動率.csv","国勢調査2010_人口_年齢各歳") }){
             var 行=庫.行(線,$"select 性,年齢の下限,値 from 埋め.値 f join 帳簿.写し方 w on w.資料=f.資料 and w.方法=f.方法 and cast(w.方法の版 as integer)=f.版 where f.資料={庫.文字(資料)} and 数えた物='五年の純移動率' and w.版='{版}' order by 性='女',年齢の下限");
             const string 頭="性,年齢の下限,五年の純移動率\n";
             yield return (名,頭+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n")),頭+string.Concat(行.Select(static 欄=>$"{欄[0]},{欄[1]},埋めた値\n")));
@@ -121,8 +121,63 @@ internal static class 書き出し {
         return "性,年齢の下限,在学者,大学院\n"+string.Concat(行.Select(static 欄=>string.Join(',',欄)+"\n"));
     }
 
-    /// <summary>「出入り」の計算から、直した方法の版だけを書く。</summary>
-    internal static string 純移動率(DuckDBConnection 線,string 資料)=>"性,年齢の下限,五年の純移動率\n"+string.Concat(庫.行(線,$"select 性,組,round(率,6) from 出入り where 今={庫.文字(資料)} and 版=2 order by 性='女',組").Select(static 欄=>string.Join(',',欄)+"\n"));
+    /// <summary>
+    /// 2015 年から 2020 年の、5 年の純移動率を作る。5 歳ごとの組で「2020 年の人口 ÷（2015 年の 5 歳若い組の人口 × 5 年の生存率）− 1」とする。
+    /// どちらの年も、国が同じ方法で不詳を補った表を使う。2020 年の 0〜14 歳は、補った合計から 15 歳以上を引き、元の表の年齢の割合で分ける。
+    /// 0〜4 歳は、25〜29 歳と 30〜34 歳の平均とする（届け出の表があれば、使う時にそちらの値に替わる）。前の人がいない組は、0 とする。
+    /// </summary>
+    /// <param name="表">この 4 つの CSV の中身を、名前で返す。人口_年齢各歳、人口_年齢各歳_2015、年齢と配偶関係、死亡率_2015。</param>
+    internal static string 純移動率(Func<string,string>表){
+        string[][]読む(string 名)=>[..表(名).Split('\n',StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(static 行=>行.Split(','))];
+        static double 数(string 字){
+            if(字=="-"){ return 0; }
+            return double.Parse(字,CultureInfo.InvariantCulture);
+        }
+        static double 割る(double 上,double 下){
+            if(下<=0){ return 0; }
+            return 上/下;
+        }
+        // 0〜4 歳から 85〜89 歳までと、90 歳以上。
+        static double[]五歳(string[]行)=>[..Enumerable.Range(0,18).Select(組=>行[(2+組*5)..(7+組*5)].Sum(数)),行[92..103].Sum(数)];
+        StringBuilder 文=new("性,年齢の下限,五年の純移動率\n");
+        foreach(var 性 in (string[])["男","女"]){
+            var 元の今=読む("人口_年齢各歳").Single(行=>行[0].EndsWith(性,StringComparison.Ordinal));
+            var 前=五歳(読む("人口_年齢各歳_2015").Single(行=>行[0].EndsWith(性,StringComparison.Ordinal)));
+            var 補った=読む("年齢と配偶関係").Single(行=>行[0].EndsWith(性,StringComparison.Ordinal)&&行[1]=="0_総数")[3..21].Select(数).ToArray();
+            var 子=五歳(元の今)[..3];
+            var 子の合計=数(元の今[1])-補った.Sum();
+            double[]今=[..子.Select(値=>割る(値*子の合計,子.Sum())),..補った[..15],補った[15..].Sum()];
+            var 生命表=読む("死亡率_2015").Where(行=>行[0]==性).ToArray();
+            // 生まれた 1 人が、0、1、5、10、… 歳まで生きる割合。
+            List<double>生存=[1];
+            foreach(var 行 in 生命表){ 生存.Add(生存[^1]*(1-数(行[2]))); }
+            double[]延べ=[生存[1]+(生存[1]+生存[2])*2,..Enumerable.Range(1,17).Select(組=>(生存[組+1]+生存[組+2])*2.5)];
+            // 85 歳と 90 歳から先に生きる延べの年数。
+            double 先(int 番)=>生存[番]*数(生命表[番][3]);
+            double 率を求める(double 見込み,double 今の人){
+                if(見込み<=0){ return 0; }
+                return 今の人/見込み-1;
+            }
+            double[]率=[0,..Enumerable.Range(1,18).Select(組=>{
+                if(組==18){ return 率を求める((前[17]+前[18])*先(19)/先(18),今[18]); }
+                return 率を求める(前[組-1]*延べ[組]/延べ[組-1],今[組]);
+            })];
+            率[0]=(率[5]+率[6])/2;
+            for(var 組=0;組<率.Length;組++){ 文.Append(CultureInfo.InvariantCulture,$"{性},{組*5},{率[組]:0.######}\n"); }
+        }
+        return 文.ToString();
+    }
+
+    /// <summary>原本の文字を並べ替えた物と、そこから計算した物の全部。</summary>
+    internal static IEnumerable<(string 名,string 文)>作って計算する(DuckDBConnection 線,表 形){
+        Dictionary<string,string>作った=[];
+        foreach(var (名,文) in 作る(線,形)){
+            作った[名]=文;
+            yield return (名,文);
+        }
+        yield return ("一宮市/純移動率.csv",純移動率(名=>作った["一宮市/"+名+".csv"]));
+        foreach(var 一つ in 在学者の学校(線).Concat(未婚の変化(線))){ yield return 一つ; }
+    }
 
     /// <summary>5 年前の国勢調査で同じ年齢だった人たちの、未婚の数と、配偶関係の分かる人の数。未婚の人が 5 年でどれだけ結婚したかを計算するのに使う。</summary>
     internal static IEnumerable<(string 名,string 文)>未婚の変化(DuckDBConnection 線){

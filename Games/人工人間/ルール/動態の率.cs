@@ -118,14 +118,28 @@ internal sealed class 動態の率 {
         this.前の年=int.Parse(死亡の年,CultureInfo.InvariantCulture);
         var 前の女性=File.ReadLines(統計の置き場.市の表(根,$"年齢と配偶関係_{死亡の年}.csv")).Select(static 行=>行.Split(',')).Where(static 行=>行[0]=="2_女").ToArray();
         double[]前の人(string 名)=>[..前の女性.Single(行=>行[1]==名)[3..(3+元.Length)].Select(数)];
-        this.前の率の出生=元.Zip(前の人("0_総数"),前の人("2_有配偶")).Select((一つ,区)=>一つ.First*一つ.Second/一つ.Third*統計.配偶関係[1][区][(int)配偶.有配偶]).Sum();
+        this.前の率の出生=前の率で生まれる数(元,前の人("0_総数"),前の人("2_有配偶"),[..統計.配偶関係[1].Select(static 組=>組[(int)配偶.有配偶])]);
+    }
+
+    /// <summary>妻 1 人あたりの率が、前の国勢調査の頃のままなら生まれる数。前の年に妻が 1 人もいない年齢は、妻 1 人の率が出ないので、女性全員の率のまま数える。</summary>
+    internal static double 前の率で生まれる数(double[]率,double[]前の女性,double[]前の妻,double[]今の妻){
+        var 和=0.0;
+        for(var 区=0;区<率.Length;区++){
+            var 妻の比=1.0;
+            if(前の妻[区]>0){ 妻の比=今の妻[区]/前の妻[区]; }
+            和+=率[区]*前の女性[区]*妻の比;
+        }
+        return 和;
     }
 
     /// <summary>
     /// 妻 1 人あたりの出生が、1 年に動く大きさ（自然対数）。始めの日の 5 年前を真ん中とする期間の率と 5 年前の配偶関係から、
     /// 妻 1 人の率が変わらなければ始めの年に生まれた数を出し、実際に生まれた数と比べる。死亡と働く割合の流れと同じく、始めの日より後の値は使わない［推奨］。
     /// </summary>
-    internal double 出生の流れ(int 始めの年,double 始めの年の出生)=>Math.Log(始めの年の出生/this.前の率の出生)/(始めの年-this.前の年);
+    internal double 出生の流れ(int 始めの年,double 始めの年の出生)=>Math.Log(Math.Max(最も少ない出生,始めの年の出生)/this.前の率の出生)/(始めの年-this.前の年);
+
+    /// <summary>1 人も生まれなかった年の、流れを求める時の数［仮定］。0 では対数を取れない。</summary>
+    private const double 最も少ない出生=0.5;
 
     /// <summary>始めの日からの月に、妻 1 人あたりの出生が何倍になるか。流れは、死亡の改善と同じ 20 年で止まる［仮定］。</summary>
     internal static double 出生の伸び(double 流れ,int 月)=>Math.Exp(流れ*Math.Min(月/12.0,改善が続く年));
@@ -337,7 +351,11 @@ internal sealed class 動態の率 {
     internal static double[]独立の流れを求める(double[]前のひとり,double[]前の人,double[]今のひとり,double[]今の人,double たった年){
         return [..Enumerable.Range(0,5).Select(組=>(対数オッズ(今のひとり,今の人,組)-対数オッズ(前のひとり,前の人,組))/たった年)];
         static double 対数オッズ(double[]ひとり,double[]人,int 組){
-            var 割合=ひとり[組+2]*ひとり[0]/(ひとり[0]-ひとり[^1])/人[組+1];
+            if(人[組+1]<=0){ return 0; }
+            var 割合=ひとり[組+2]*ひとり[0]/Math.Max(1,ひとり[0]-ひとり[^1])/人[組+1];
+            // 人の少ない町では、1 人もいないか、全員が 1 人暮らしのことがある。半人分だけ内側に寄せる［仮定］。
+            var 端=0.5/Math.Max(1,人[組+1]);
+            割合=Math.Clamp(割合,端,1-端);
             return Math.Log(割合/(1-割合));
         }
     }
@@ -386,6 +404,8 @@ internal sealed class 動態の率 {
                 独身のまま+=生*Math.Exp(-倍*合計(初婚率.AsSpan(始め,5)));
             }
             double[]見込み=[元[0]*独身のまま,元[0]*(生きる-独身のまま)+元[1]*生きる];
+            // 前の年にどちらかがいない組は、差が分からないので 0 とする。
+            if(見込み[0]<=0||見込み[1]<=0){ continue; }
             差[組]=後[組-差の最初+1][1]/見込み[1]-後[組-差の最初+1][0]/見込み[0];
         }
         return 差;
