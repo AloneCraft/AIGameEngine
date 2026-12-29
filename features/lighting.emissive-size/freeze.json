@@ -1,0 +1,32 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/lighting.emissive-size/feature.json": "ea1db55925c6cad813d81e56d4f3b1379871735ef6e27c401c93e478cbc9b7be",
+    "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json": "6cee1c0122cba80e817073c51552183d6514f3ee778a01aa24d49da9fad1f176",
+    "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json": "be83059de157b8e799343525e3aab48ac845052527bf42d9862b03ac792a9586",
+    "tests/EmissiveLightProbe/SizedProbe.cs": "fdaad2a1d4252e44e2255d604fc0d22457d1361491bba346f79b9bd1958dfa8c",
+    "tests/EngineProbe/SizedLightProbe.cs": "942f4c2ea72875babd4aeb65bd3517a5c511618b058bc0f52f0b8378b3599726"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T02:14:54Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/lighting.emissive-size/feature.json",
+        "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json",
+        "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json",
+        "tests/EmissiveLightProbe/SizedProbe.cs",
+        "tests/EngineProbe/SizedLightProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T19:02:39Z",
+      "mode": "existing",
+      "reason": "粗い床の反射を切り詰めずに平均するようにした。計算値に入れていない反射の分が約 3% 増えるので、遠い板の上限を 120 にした。",
+      "changedFiles": [
+        "features/lighting.emissive-size/feature.json"
+      ]
+    }
+  ]
+}

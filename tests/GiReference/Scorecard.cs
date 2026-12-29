@@ -58,7 +58,7 @@ internal static class Scorecard{
     internal static string Table(JsonObject Card){
         var Text=new StringBuilder("| 場面 | 品質と方式 | 明るさの差（段、平均） | 悪い方から 5 % | 明るさの偏り | 影の中の差（段、平均） | 影の中の偏り | FLIP（平均） |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n");
         string Cell(JsonNode Row,string Name){
-            if(Row[Name]is not { } Value){return "―";}
+            if(Row[Name]is not {} Value){return "―";}
             return ((double)Value).ToString("F3",CultureInfo.InvariantCulture);
         }
         void Add(string Scene,string Method,JsonNode Row)=>Text.Append(CultureInfo.InvariantCulture,$"| {Scene} | {Method} | {Cell(Row,"meanStops")} | {Cell(Row,"worst5Stops")} | {Cell(Row,"biasStops")} | {Cell(Row,"indirectMeanStops")} | {Cell(Row,"indirectBiasStops")} | {Cell(Row,"flipMean")} |\n");

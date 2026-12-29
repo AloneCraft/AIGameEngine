@@ -1,0 +1,68 @@
+{
+  "feature": "dcc.ui-shell",
+  "purpose": "最小タブ（シーン／タイムライン／グラフ・コード）と選択連動コンテキスト道具、F1 コマンドパレット、AI 操作コマンド、および外部生成 AI の許可制差し込み口と権利メタデータ記録を提供する",
+  "outOfScope": [
+    "Windows／Web の XAML 画面描画そのもの（ここでは全環境共通の UI 状態機械とコマンド境界を定義・検証する）"
+  ],
+  "invariants": [
+    "大枠タブは Scene・Timeline・GraphCode の 3 系統のみとし、Blender のような大量の固定ワークスペースを持たない",
+    "選んだ対象に使えない道具は、無効状態で並べず一覧から完全に非表示にする",
+    "外部生成 AI の差し込み口は作者の明示的許可なしに実行されず、許可実行時はモデル・日時・プロンプト・利用条件のメタデータを必ず記録する"
+  ],
+  "oracle": [
+    "選択対象ごとの表示道具一覧と期待道具集合の完全一致",
+    "未許可時の外部生成器呼び出し回数 0、許可時の呼び出し回数 1 と来歴メタデータの完全性"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/共通基盤とUI/lv2.md",
+    "Document/エディタ/画面設計/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccUiShell.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccUiShellSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "ui-shell",
+      "stage": 2,
+      "purpose": "選択連動道具表示・F1 検索・コマンド実行・外部生成 AI 許可ゲートが正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccUiShellSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

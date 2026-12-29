@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+namespace AIGameEngine.Unreal.SceneImporter;
 /// <summary>生成するC# Scene DSLの数値・Transform・環境Componentの書式。FirstPerson/ThirdPersonの両取り込みで共有する。</summary>
-internal static class SceneSourceFormatting {
+internal static class SceneSourceFormatting{
     internal static void AppendAmbient(StringBuilder Builder,ImportAmbient Ambient){
         Builder.AppendLine("            new AmbientLight {");
         Builder.Append("                ColorR=").Append(F(Ambient.ColorRgb[0])).AppendLine(",");

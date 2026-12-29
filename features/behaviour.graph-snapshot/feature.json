@@ -24,7 +24,7 @@
     "Document/スケーラビリティ/入出力/lv2.md"
   ],
   "sources": [
-    "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "src/CodeAnalysis/Behaviour",
     "src/CodeAnalysis/GameSystemIndexAssigner.cs",
     "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",

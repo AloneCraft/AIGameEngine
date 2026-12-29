@@ -1,12 +1,12 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using Target=CSharpGameEngine.Rendering.VirtualShadowMapPlanner;
-namespace CSharpGameEngine.Entities.Tests;
-public sealed class VirtualShadowMapPlannerSpec {
+using AIGameEngine.Rendering;
+using Target=AIGameEngine.Rendering.VirtualShadowMapPlanner;
+namespace AIGameEngine.Entities.Tests;
+public sealed class VirtualShadowMapPlannerSpec{
     private static readonly Vector3 Light=Vector3.Normalize(new(0.3f,1f,0.6f));
     private static VirtualShadowBounds Box(int Id,Vector3 Center,float Half=0.5f)=>new(Id,Center-new Vector3(Half),Center+new Vector3(Half),true,true);
     private static VirtualShadowPageKey[]Around(Vector3 Center)=>[..from Level in Enumerable.Range(4,3) from X in Enumerable.Range(-2,5) from Y in Enumerable.Range(-2,5)
-        let Page=Target.PageOf(Level,Center,default,Light) select Page with { X=Page.X+X,Y=Page.Y+Y }];
+        let Page=Target.PageOf(Level,Center,default,Light) select Page with{X=Page.X+X,Y=Page.Y+Y}];
     /// <summary>0 でない場所の一覧が、表の中身と合うか。</summary>
     private static void CheckEntries(Target Planner){
         var Table=Planner.PageTable.ToArray();
@@ -37,7 +37,7 @@ public sealed class VirtualShadowMapPlannerSpec {
             Assert.InRange(Planner.PagesToRender.Count,1,Count-1);
             Planner.Plan(default,Vector3.Zero,Light,Objects,Requests,1024);
             Assert.InRange(Planner.PagesToRender.Count,1,Count-1);
-            Objects[0]=Objects[0] with { CastsShadow=false };
+            Objects[0]=Objects[0] with{CastsShadow=false};
             Planner.Plan(default,Vector3.Zero,Light,Objects,Requests,1024);
             Assert.InRange(Planner.PagesToRender.Count,1,Count-1);
             Planner.Plan(default,Vector3.Zero,Light,Objects,Requests,1024);
@@ -55,6 +55,24 @@ public sealed class VirtualShadowMapPlannerSpec {
             Planner.Plan(default,Vector3.Zero,Light,Objects,[],256);
             Assert.Empty(Planner.PageTableEntries.ToArray());
             CheckEntries(Planner);
+        }
+        {
+            // 影をぼかす幅を渡すと、要求が 1 ページだけでも、その中のどこからでも幅の先まで、同じ段のページで読める。
+            foreach(var (Level,Radius) in new[]{(0,2f),(3,2f),(6,2f),(2,0.1f),(0,16f)}){
+                var Planner=new Target();
+                var Request=Target.PageOf(Level,Vector3.Zero,default,Light);
+                Planner.Plan(default,Vector3.Zero,Light,[Box(1,Vector3.Zero)],[Request],256,FilterRadius:Radius);
+                CheckEntries(Planner);
+                var Border=Target.BorderLevel(Level,Radius);
+                var Width=Target.PageWidthMeters(Level);
+                var Wide=Target.PageWidthMeters(Border);
+                foreach(var X in new[]{Request.X*Width-Radius,(Request.X+1)*Width+Radius*0.999f}){
+                    foreach(var Y in new[]{Request.Y*Width-Radius,(Request.Y+1)*Width+Radius*0.999f}){
+                        var Entry=Planner.TableIndex(new(Border,(int)MathF.Floor(X/Wide),(int)MathF.Floor(Y/Wide)));
+                        Assert.True(Entry>=0&&Planner.PageTable[Entry]!=0,$"段 {Level}、幅 {Radius}: 周りのページがない");
+                    }
+                }
+            }
         }
     }
 }

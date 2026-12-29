@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 namespace AIGameEngine.Authoring;
 
-public sealed partial class GameWorkspace {
+public sealed partial class GameWorkspace{
     /// <summary>ゲームの素材のうち、JSON で書くデータ（演出、動きの表、状態の木など）の一覧。</summary>
     public string[] DataAssets(string Game){
         var Root=this.GameDirectory(Game);

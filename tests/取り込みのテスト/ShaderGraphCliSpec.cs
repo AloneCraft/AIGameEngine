@@ -1,11 +1,11 @@
-using CSharpGameEngine.ShaderArtifacts;
-using CSharpGameEngine.ShaderGraph.Cli;
+using AIGameEngine.ShaderArtifacts;
+using AIGameEngine.ShaderGraph.Cli;
 
-namespace CSharpGameEngine.ContentCompiler.Tests;
+namespace AIGameEngine.ContentCompiler.Tests;
 
 /// <summary>前に作ったシェーダーの成果物を使い回せるかの判断を確かめる。HLSL の変換は動かさないので、どの OS でも動く。</summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
-public sealed class ShaderGraphCliSpec:IDisposable {
+public sealed class ShaderGraphCliSpec:IDisposable{
     private const ShaderArtifactTargetKind Target=ShaderArtifactTargetKind.Compute;
     private readonly string Folder=Directory.CreateTempSubdirectory("cge-shaders-").FullName;
     public void Dispose()=>Directory.Delete(this.Folder,true);

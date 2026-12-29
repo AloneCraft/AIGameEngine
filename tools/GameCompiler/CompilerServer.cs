@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace AIGameEngine.Compiler;
 
 /// <summary>1 つのゲームのコンパイラーを持ち続け、変わったファイルだけを読み直して、頼まれるたびにアセンブリを返す。</summary>
-internal sealed class CompilerServer:IDisposable {
+internal sealed class CompilerServer:IDisposable{
     private readonly record struct Stamp(DateTime Written,long Length);
     private CompilerCommandLine? Line;
     private IncrementalGameCompiler? Compiler;
@@ -18,7 +18,7 @@ internal sealed class CompilerServer:IDisposable {
     /// <summary>最後に作った版の、部品の型の一覧を書いたか。保存していない編集から作った版は、捨てられるかもしれないので書かない。</summary>
     internal bool TypesWritten{get;set;}
 
-    /// <summary>入力が前と同じなら、前の結果を返す。</summary>
+    /// <summary>入力が前と同じなら、前の結果を返す。<paramref name="Token"/> で途中でやめても、続けて使える。</summary>
     internal GameCompileResult Compile(CompileRequest Request,CancellationToken Token){
         this.Open(Request);
         var Compiler=this.Compiler!;
@@ -26,16 +26,19 @@ internal sealed class CompilerServer:IDisposable {
         foreach(var (Path,Text) in Request.Unsaved){Unsaved[System.IO.Path.GetFullPath(Path,Request.Directory)]=Text;}
         var Changed=false;
         foreach(var Path in this.Line!.Sources){
-            if(this.Next(Path,Unsaved) is { } Read){Changed|=Compiler.SetSource(Path,Read());}
+            if(this.Next(Path,Unsaved) is {} Read){Changed|=Compiler.SetSource(Path,Read());}
         }
         foreach(var Path in this.Line.AdditionalFiles){
-            if(this.Next(Path,Unsaved) is { } Read){Changed|=Compiler.SetAdditional(Path,Read);}
+            if(this.Next(Path,Unsaved) is {} Read){Changed|=Compiler.SetAdditional(Path,Read);}
         }
         this.Overridden=[..Unsaved.Keys];
-        if(!Changed&&this.Last is { } Same){return Same;}
+        if(!Changed&&this.Last is {} Same&&(Request.Quick||Same.Delta==null)){return Same;}
         (this.Last,this.Found,this.TypesWritten)=(null,default,false);
-        return this.Last=Compiler.Compile(Token);
+        return this.Last=Compiler.Compile(Token,Request.Quick);
     }
+    /// <summary>次の <see cref="CompileRequest.Quick"/> の頼みが、すぐ作れるようにしておく。</summary>
+    internal void Ready()=>this.Compiler?.Ready();
+    internal bool CanDiffer=>this.Compiler?.CanDiffer==true;
     /// <summary>最後に作った版を検査する。済んでいれば、その結果を返す。途中でやめたら、次に頼まれたときに最初から行う。</summary>
     internal async Task<System.Collections.Immutable.ImmutableArray<GameDiagnostic>> Check(CancellationToken Token){
         if(this.Found.IsDefault){this.Found=await this.Compiler!.Analyze(Token);}

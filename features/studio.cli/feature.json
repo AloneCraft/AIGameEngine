@@ -33,7 +33,7 @@
     "Studio.Desktop/StudioPage.xaml.cs",
     "Studio.Desktop/App.xaml.cs",
     "Studio.Desktop/Platforms/Desktop/Program.cs",
-    "Editor/CodexChat.cs",
+    "Studio.Core/CodexChat.cs",
     "Authoring/ChildProcess.cs",
     "Authoring/GameChangeReview.cs"
   ],

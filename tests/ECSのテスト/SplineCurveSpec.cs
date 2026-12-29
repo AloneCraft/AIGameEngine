@@ -1,6 +1,6 @@
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>点を通る曲線の、道のりと向き。</summary>
-public sealed class SplineCurveSpec {
+public sealed class SplineCurveSpec{
     private static LogicalScalar S(double Value)=>LogicalScalar.FromSingle((float)Value);
     private static Logical.Vector3 V(double R,double U,double F)=>new(S(R),S(U),S(F));
     private static double D(LogicalScalar Value){
@@ -11,7 +11,7 @@ public sealed class SplineCurveSpec {
         var Result=new SplineCurve();
         Result.Begin();
         // 足す順は問わない。番号の順につながる。
-        for(var Index=Points.Length-1;Index>=0;Index--){ Result.Add(new(Index,Points[Index])); }
+        for(var Index=Points.Length-1;Index>=0;Index--){Result.Add(new(Index,Points[Index]));}
         Result.End(Closed);
         return Result;
     }
@@ -28,7 +28,7 @@ public sealed class SplineCurveSpec {
 
     [Fact]public void ARingIsRoundAndWalkedAtOneSpeed(){
         var Points=new Logical.Vector3[8];
-        for(var Index=0;Index<8;Index++){ Points[Index]=V(5*Math.Sin(Math.PI*Index/4),0,5*Math.Cos(Math.PI*Index/4)); }
+        for(var Index=0;Index<8;Index++){Points[Index]=V(5*Math.Sin(Math.PI*Index/4),0,5*Math.Cos(Math.PI*Index/4));}
         var Ring=Curve(true,Points);
         Assert.InRange(D(Ring.Length),2*Math.PI*5*0.98,2*Math.PI*5*1.02);
         Assert.True(Ring.TryEvaluate(LogicalScalar.Zero,out var Before,out _));
@@ -46,11 +46,11 @@ public sealed class SplineCurveSpec {
         var Path=Curve(false,V(0,0,0),V(1,0,1),V(2,0,0));
         Assert.Equal(1,Path.Version);
         Path.Begin();
-        for(var Index=0;Index<3;Index++){ Path.Add(new(Index,V(Index,0,Index%2))); }
+        for(var Index=0;Index<3;Index++){Path.Add(new(Index,V(Index,0,Index%2)));}
         Path.End(false);
         Assert.Equal(1,Path.Version);
         Path.Begin();
-        for(var Index=0;Index<3;Index++){ Path.Add(new(Index,V(Index,Index,Index%2))); }
+        for(var Index=0;Index<3;Index++){Path.Add(new(Index,V(Index,Index,Index%2)));}
         Path.End(false);
         Assert.Equal(2,Path.Version);
     }

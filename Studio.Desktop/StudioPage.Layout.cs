@@ -80,7 +80,7 @@ public sealed partial class StudioPage{
     private void ShowViewport(object Sender,RoutedEventArgs Args){
         this.Command(Sender,()=>{
             this.SetViewportMode(true);
-            if(this.Current is { } Doc&&IsScenePath(Doc.Path)){
+            if(this.Current is {} Doc&&IsScenePath(Doc.Path)){
                 this.FlushInspector();
                 this.RefreshSceneViewport(Doc with{Text=this.Code.Text});
             }
@@ -94,10 +94,11 @@ public sealed partial class StudioPage{
         this.ViewportLoad?.Cancel();
         var Frame=Doc?.Path!=this.ViewportDocument?.Path||this.SceneGeometry?.Vertices.Length is null or 0;
         this.ViewportDocument=Doc;
-        if(Doc==null||this.Game is not { } Name){
+        if(Doc==null||this.Game is not {} Name){
             this.SceneGeometry=null;
             this.NavigationPreview.ShowScene(null,default,1,false);
             this.SceneNotice.Text="";
+            this.SceneNoticeArea.Visibility=Visibility.Collapsed;
             this.UpdateGameView();
             return;
         }
@@ -107,6 +108,7 @@ public sealed partial class StudioPage{
         }
         this.UpdateGameView();
         this.SceneNotice.Text="シーンを読み込み中…";
+        this.SceneNoticeArea.Visibility=Visibility.Visible;
         using var Load=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         this.ViewportLoad=Load;
         try{
@@ -123,13 +125,15 @@ public sealed partial class StudioPage{
             this.HighlightSceneNode();
             this.SceneNotice.Text=Geometry.MissingAssets>0?$"読み込めないモデル {Geometry.MissingAssets} 件":
                 Geometry.Vertices.Length==0?"描画できるメッシュがありません":"";
+            this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
         }catch(OperationCanceledException)when(Load.IsCancellationRequested){}
-        catch(Exception Error){
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             if(!Load.IsCancellationRequested){
                 this.ViewportDocument=null;
                 this.SceneGeometry=null;
                 this.NavigationPreview.ShowScene([],default,1,false);
                 this.SceneNotice.Text=Error.Message;
+                this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
                 this.ShowViewState();
             }
         }finally{if(this.ViewportLoad==Load){this.ViewportLoad=null;}}
@@ -137,7 +141,7 @@ public sealed partial class StudioPage{
 
     /// <summary>ゲームと同じ表示に渡す、置いた場面を展開した文。</summary>
     private string ExpandScene(string Text){
-        if(this.ExpandedScene.Text!=Text&&this.Game is { } Name){
+        if(this.ExpandedScene.Text!=Text&&this.Game is {} Name){
             try{this.ExpandedScene=(Text,SceneComposition.Expand(Text,this.Workspace.GameDirectory(Name)));}
             // 書きかけの文は、そのまま渡す。描く側が、前の正しい表示を続ける。
             catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or InvalidDataException){return Text;}
@@ -147,27 +151,43 @@ public sealed partial class StudioPage{
     }
     private void HighlightSceneNode(){
         this.NavigationPreview.HighlightNode(
-            this.SceneGeometry is { } Geometry&&this.ActiveNodeId is { } Id?Array.IndexOf(Geometry.Nodes,Id):-1);
+            this.SceneGeometry is {} Geometry&&this.ActiveNodeId is {} Id?Array.IndexOf(Geometry.Nodes,Id):-1);
         this.ShowSunNotice();
         this.DrawGizmo();
     }
     private void ShowSource(object Sender,RoutedEventArgs Args){
+        this.DccShell.SwitchTab(AIGameEngine.Authoring.Dcc.DccMainTab.GraphCode);
         this.SetViewportMode(false);
+        this.Code.Focus(FocusState.Programmatic);
+    }
+    private void ShowCodeText(object Sender,RoutedEventArgs Args){
+        this.SetCenter(Center.Code);
         this.Code.Focus(FocusState.Programmatic);
     }
     private void SetViewportMode(bool Show)=>this.SetCenter(Show?Center.Scene:Center.Code);
     private void SetCenter(Center Shown){
-        var Show=Shown==Center.Scene;
-        this.ViewportTab.IsChecked=Show;
-        this.SourceTab.IsChecked=Shown==Center.Code;
-        this.GraphTab.IsChecked=Shown==Center.Graph;
-        this.ViewportDock.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        this.SourceDock.Visibility=Shown==Center.Code?Visibility.Visible:Visibility.Collapsed;
-        this.GraphDock.Visibility=Shown==Center.Graph?Visibility.Visible:Visibility.Collapsed;
-        if(Show&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
-        if(!Show){
+        var ShowScene=Shown==Center.Scene;
+        var ShowTimeline=Shown==Center.Timeline;
+        var ShowSource=Shown is Center.Code or Center.Graph or Center.Look;
+        var ShowLook=Shown==Center.Look;
+        this.LookTab.IsChecked=ShowLook;
+        this.LookDock.Visibility=ShowLook?Visibility.Visible:Visibility.Collapsed;
+        var ShowGraph=Shown==Center.Graph;
+        this.ViewportTab.IsChecked=ShowScene;
+        this.TimelineTab.IsChecked=ShowTimeline;
+        this.SourceTab.IsChecked=ShowSource;
+        this.CodeTextTab.IsChecked=Shown==Center.Code&&this.BlocksToggle.IsChecked!=true;
+        this.GraphTab.IsChecked=ShowGraph;
+        this.ViewportDock.Visibility=ShowScene?Visibility.Visible:Visibility.Collapsed;
+        this.TimelineDock.Visibility=ShowTimeline?Visibility.Visible:Visibility.Collapsed;
+        this.SourceDock.Visibility=ShowSource?Visibility.Visible:Visibility.Collapsed;
+        this.GraphDock.Visibility=ShowGraph?Visibility.Visible:Visibility.Collapsed;
+        if(ShowGraph&&this.BlocksToggle.IsChecked==true){this.BlocksToggle.IsChecked=false;}
+        this.CodeEditorHost.Visibility=ShowGraph||ShowLook||this.BlocksPanel.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
+        if(ShowScene&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
+        if(!ShowScene){
             this.MainViewport.Children.Clear();
-            UiMotion.Enter(Shown==Center.Graph?this.GraphDock:this.SourceDock,SlideMs,6);
+            UiMotion.Enter(ShowTimeline?this.TimelineDock:ShowGraph?this.GraphDock:this.SourceDock,SlideMs,6);
         }
     }
 

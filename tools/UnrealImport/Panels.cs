@@ -11,35 +11,35 @@ internal sealed class Panels(Source Source,Materials Materials){
             Source.Miss("世界の中の画面：画面に重ねる置き方");
             return;
         }
-        if((Part.Value("GeometryMode")??"Plane")!="Plane"){ Source.Miss("世界の中の画面：曲げた板"); }
+        if((Part.Value("GeometryMode")??"Plane")!="Plane"){Source.Miss("世界の中の画面：曲げた板");}
         var (Size,Pivot)=(UnrealText.Struct(Part.Value("DrawSize")),UnrealText.Struct(Part.Value("Pivot")));
         var (Width,Height)=((int)UnrealText.Number(Size.GetValueOrDefault("X"),500),(int)UnrealText.Number(Size.GetValueOrDefault("Y"),500));
-        Result.Add("CSharpGameEngine.Runtime.Windows.StaticMesh",new(){ ["AssetPath"]=this.Board(Width,Height,UnrealText.Number(Pivot.GetValueOrDefault("X"),0.5),UnrealText.Number(Pivot.GetValueOrDefault("Y"),0.5)) });
-        Result.Add("CSharpGameEngine.Runtime.Windows.MeshMaterials",new(){ ["Paths"]=this.Material(Part) });
+        Result.Add("AIGameEngine.Runtime.Windows.StaticMesh",new(){["AssetPath"]=this.Board(Width,Height,UnrealText.Number(Pivot.GetValueOrDefault("X"),0.5),UnrealText.Number(Pivot.GetValueOrDefault("Y"),0.5))});
+        Result.Add("AIGameEngine.Runtime.Windows.MeshMaterials",new(){["Paths"]=this.Material(Part)});
         Convert.Hide(Part,Result);
-        Result.Add(Source.Root+".UE.UE世界の画面",new(){ ["クラス"]=UnrealText.Reference(Part.Value("WidgetClass"))??"",["幅"]=Width,["高さ"]=Height });
+        Result.Add(Source.Root+".UE.UE世界の画面",new(){["クラス"]=UnrealText.Reference(Part.Value("WidgetClass"))??"",["幅"]=Width,["高さ"]=Height});
     }
     private string Material(Part Part){
-        var Name=Part.Value("BlendMode") switch{ "Opaque"=>"Opaque","Transparent"=>"Translucent",_=>"Masked" };
-        if(!UnrealText.Bool(Part.Value("bIsTwoSided"),false)){ Name+="_OneSided"; }
+        var Name=Part.Value("BlendMode") switch{"Opaque"=>"Opaque","Transparent"=>"Translucent",_=>"Masked"};
+        if(!UnrealText.Bool(Part.Value("bIsTwoSided"),false)){Name+="_OneSided";}
         var Asset=Materials.Import(Folder+Name);
         var Values=new List<string>();
         void Color(string From,string To){
-            if(Part.Value(From) is not{ }Text){ return; }
+            if(Part.Value(From) is not{}Text){return;}
             var Row=UnrealText.Struct(Text);
-            Values.Add(To+"="+string.Join(',',new[]{ "R","G","B","A" }.Select(Side=>UnrealText.Number(Row.GetValueOrDefault(Side),1).ToString("R",CultureInfo.InvariantCulture))));
+            Values.Add(To+"="+string.Join(',',new[]{"R","G","B","A"}.Select(Side=>UnrealText.Number(Row.GetValueOrDefault(Side),1).ToString("R",CultureInfo.InvariantCulture))));
         }
         Color("TintColorAndOpacity","TintColorAndOpacity");
         Color("BackgroundColor","BackColor");
-        if(Part.Value("OpacityFromTexture") is{ }Clear){ Values.Add("OpacityFromTexture="+Clear); }
-        if(Asset.Length==0||Values.Count==0){ return Asset; }
+        if(Part.Value("OpacityFromTexture") is{}Clear){Values.Add("OpacityFromTexture="+Clear);}
+        if(Asset.Length==0||Values.Count==0){return Asset;}
         return Asset+"?"+string.Join(';',Values);
     }
     /// <summary>1 点を 1cm にした板。UE は、部品から見て +X を向き、右が −Y、下が −Z になるように貼る。</summary>
     private string Board(int Width,int Height,double PivotX,double PivotY){
         var Name=string.Create(CultureInfo.InvariantCulture,$"{Width}x{Height}_{PivotX}_{PivotY}");
         var Asset="Assets/世界の画面/"+Name+".glb";
-        if(!this.Written.Add(Asset)){ return Asset; }
+        if(!this.Written.Add(Asset)){return Asset;}
         var (Left,Top)=((float)(-Width*PivotX*0.01),(float)(Height*PivotY*0.01));
         var (Right,Bottom)=(Left+Width*0.01f,Top-Height*0.01f);
         var Colors=new byte[16];

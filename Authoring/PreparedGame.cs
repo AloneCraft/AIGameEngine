@@ -8,7 +8,7 @@ namespace AIGameEngine.Authoring;
 /// 使わずに <see cref="Dispose"/> すると終わる。始めた後のゲームは、Studio を閉じても動き続ける。
 /// 動かす側は <c>tools/EditorPreview.Host/GameRunner.cs</c>。
 /// </summary>
-public sealed class PreparedGame:IDisposable {
+public sealed class PreparedGame:IDisposable{
     private readonly Process Child;
     private readonly string AssemblyPath;
     private readonly string Written;
@@ -57,6 +57,8 @@ public sealed class PreparedGame:IDisposable {
         // GC やスレッド数など、起動の時に決まる設定は、ゲームのものを使う。
         foreach(var Item in new[]{"exec","--runtimeconfig",Path.ChangeExtension(AssemblyPath,".runtimeconfig.json"),Host,"--run-game",Folder,Path.GetFileName(AssemblyPath)}){Info.ArgumentList.Add(Item);}
         if(!Warm){Info.ArgumentList.Add("--cold");}
+        // 違いだけで届いた版（LiveDelta）を当てられるようにする。.NET が起動の時にだけ見る。
+        Info.Environment["DOTNET_MODIFIABLE_ASSEMBLIES"]="debug";
         Configure?.Invoke(Info);
         return new(Process.Start(Info)??throw new IOException("ゲームを起動できません。"),AssemblyPath);
     }
@@ -65,6 +67,8 @@ public sealed class PreparedGame:IDisposable {
 
     /// <summary>この番号で終わったら、準備の描画が終わらず、渡したゲームを始めていない。準備をしないプロセスで始め直す。</summary>
     public const int NeverReady=3071;
+    /// <summary>この番号で終わったら、違いだけの版（<see cref="LiveDelta"/>）を当てられず、ゲームを始めていない。全体を作った版で始め直す。</summary>
+    public const int NeedsWhole=3072;
     /// <summary>ゲームを始める。戻ったプロセスは、呼び出し側が片付ける。相手が読むのを待つので、画面のスレッドを止めないように別の所で書く。</summary>
     public async Task<Process> Run(GameVersion Version){
         this.Started=true;
@@ -78,14 +82,12 @@ public sealed class PreparedGame:IDisposable {
     }
     private static readonly TimeSpan SendLimit=TimeSpan.FromSeconds(30);
     private void Send(GameVersion Version){
-        var (Assembly,Symbols)=(Version.Code?.Assembly??[],Version.Code?.Symbols??[]);
-        var Lengths=new byte[8];
-        BinaryPrimitives.WriteInt32LittleEndian(Lengths,Assembly.Length);
-        BinaryPrimitives.WriteInt32LittleEndian(Lengths.AsSpan(4),Symbols.Length);
+        byte[][] Parts=[Version.Code?.Assembly??[],Version.Code?.Symbols??[],Version.Code?.Delta?.Metadata??[],Version.Code?.Delta?.Code??[],Version.Code?.Delta?.Symbols??[]];
+        var Lengths=new byte[Parts.Length*sizeof(int)];
+        for(var Index=0;Index<Parts.Length;Index++){BinaryPrimitives.WriteInt32LittleEndian(Lengths.AsSpan(Index*sizeof(int)),Parts[Index].Length);}
         var To=this.Child.StandardInput.BaseStream;
         To.Write(Lengths);
-        To.Write(Assembly);
-        To.Write(Symbols);
+        foreach(var Part in Parts){To.Write(Part);}
         To.Flush();
     }
     public void Dispose(){

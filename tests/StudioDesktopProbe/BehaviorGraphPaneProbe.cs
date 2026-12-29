@@ -21,8 +21,8 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
     /// <summary>人が書いたコード。3 行だけ、改行の種類を変えてある。</summary>
     private static readonly string Original=
         """
-        using CSharpGameEngine.Runtime.Behaviour;
-        using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+        using AIGameEngine.Runtime.Behaviour;
+        using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
         namespace Sample;
         // 見張りの動き
         public partial struct 見張り:IBehaviorGraph{
@@ -41,7 +41,7 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
         """.ReplaceLineEndings("\n").Replace("// 見張りの動き\n","// 見張りの動き\r\n",StringComparison.Ordinal).Replace("東へ, // まず東\n","東へ, // まず東\r\n",StringComparison.Ordinal);
     private const string Parts=
         """
-        using CSharpGameEngine.Runtime.Behaviour;
+        using AIGameEngine.Runtime.Behaviour;
         namespace Sample;
         public struct 視界{ public int 距離;public int 東; }
         public struct 記憶{ public int 回数; }
@@ -281,7 +281,7 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
     private string Code=>Lines(this.Find<TextBox>("Code").Text);
     private string Selected=>this.FocusedItem is ContentControl Item&&this.Cards.Contains(Item)?NameOf(Item):"なし";
     private DependencyObject? FocusedItem=>FocusManager.GetFocusedElement(this.Page.XamlRoot!) as DependencyObject;
-    private string Focused=>this.FocusedItem is { } Item?AutomationProperties.GetName(Item):"";
+    private string Focused=>this.FocusedItem is {} Item?AutomationProperties.GetName(Item):"";
     private static string Lines(string Text)=>Text.ReplaceLineEndings("\n");
     private void CodeIs(params (string From,string To)[] Changes){
         var Expected=Lines(Original);
@@ -334,7 +334,17 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
         await Until(()=>this.Find<TextBlock>("FileTitle").Text==Name,Name+" が開かない");
         await this.Settle();
     }
-    private Task Push(string Name)=>this.Push(this.Named<Button>(Name));
+    private async Task Push(string Name){
+        if(Name.StartsWith("足す ",StringComparison.Ordinal)){
+            await this.Push(this.Named<Button>("ノードを足す"));
+            var Item=VisualTreeHelper.GetOpenPopupsForXamlRoot(this.Page.XamlRoot)
+                .SelectMany(Popup=>Descendants(Popup.Child)).OfType<Button>()
+                .Single(Button=>AutomationProperties.GetName(Button)==Name);
+            await this.Push(Item);
+            return;
+        }
+        await this.Push(this.Named<Button>(Name));
+    }
     private async Task Push(ButtonBase Target){
         Require(Target.IsEnabled,"押せない");
         Target.Focus(FocusState.Programmatic);
@@ -358,7 +368,7 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
         Box.Focus(FocusState.Programmatic);
         Box.Text=Value;
         await this.Settle();
-        if(Then is { } Key){await this.Press(Key);}
+        if(Then is {} Key){await this.Press(Key);}
     }
     private async Task Press(VirtualKey Key,params VirtualKey[] Held){
         InjectedInputKeyboardInfo Info(VirtualKey Item,bool Up)=>new(){VirtualKey=(ushort)Item,KeyOptions=Up?InjectedInputKeyOptions.KeyUp:InjectedInputKeyOptions.None};

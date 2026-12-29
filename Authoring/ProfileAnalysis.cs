@@ -311,5 +311,5 @@ public static class SerialText{
     }).Distinct());
 
     /// <summary>型の名前だけなら名前空間を省く。式はそのまま出す。</summary>
-    private static string Shorten(string Text)=>Text.All(static C=>char.IsLetterOrDigit(C)||C is '.' or '_')&&Text.StartsWith("CSharpGameEngine.",StringComparison.Ordinal)?Text.Split('.').Last():Text;
+    private static string Shorten(string Text)=>Text.All(static C=>char.IsLetterOrDigit(C)||C is '.' or '_')&&Text.StartsWith("AIGameEngine.",StringComparison.Ordinal)?Text.Split('.').Last():Text;
 }

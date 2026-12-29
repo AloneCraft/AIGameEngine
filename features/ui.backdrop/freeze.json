@@ -1,0 +1,24 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/ui.backdrop/feature.json": "f7fa215673814467371c225f31b443e7def544615844b938a172e56d2efc34a7",
+    "tests/EngineProbe/ScreenBackdropProbe.cs": "34e3bb6815213ff36758d4565332e299a2cab04cd828c72e63615fe5a1fcfe29",
+    "tests/MaterialProgramProbe/Assets/ScreenShow.cgesurface": "4ddf9225ccea2e621baff9fc3f4179fd57b0b64ef8bd3e412debb4b5a5bb6f7d",
+    "tests/MaterialProgramProbe/Assets/ScreenShow.json": "7088b5b6f7005ea68cd672ac2b09aa5f73684be363d14b297181f34d242cf07d",
+    "tests/MaterialProgramProbe/ScreenProbe.cs": "257b14f7cf7ca707cdad24e3146a2739dea16847be6112505cceedd1bac59f5f"
+  },
+  "history": [
+    {
+      "utc": "2026-12-28T03:27:20Z",
+      "mode": "existing",
+      "reason": "既にある検査を、測った数で合否を決める形（C#）へ移して、初めて固定する。期待する色と許す差は、前の Python の検査と同じ。",
+      "changedFiles": [
+        "features/ui.backdrop/feature.json",
+        "tests/EngineProbe/ScreenBackdropProbe.cs",
+        "tests/MaterialProgramProbe/Assets/ScreenShow.cgesurface",
+        "tests/MaterialProgramProbe/Assets/ScreenShow.json",
+        "tests/MaterialProgramProbe/ScreenProbe.cs"
+      ]
+    }
+  ]
+}

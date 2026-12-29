@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    ADR-0070: after a game project builds, write the scene JSON Schema that GameSystemGenerator embedded
+    in the assembly to .cge/scene.schema.json, so scene JSON files (Scenes\**\*.json) that point "$schema" at it get
+    warnings and completion in the VS JSON editor. Only projects that consume the engine's game props
+    (CgeGameProject) run it.
+  -->
+  <PropertyGroup>
+    <CgeSceneSchemaPath Condition="'$(CgeSceneSchemaPath)' == ''">$(MSBuildProjectDirectory)\.cge\scene.schema.json</CgeSceneSchemaPath>
+  </PropertyGroup>
+  <!-- Only the Windows build writes the schema (ADR-0101): the Android assembly carries the same embedded schema, and the outer
+       build of a game that sets TargetFrameworks itself has no assembly. -->
+  <Target Name="BuildCgeSceneSchemaCli" BeforeTargets="WriteCgeSceneSchema" DependsOnTargets="_CgeEnsureCgeTool"
+          Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Windows' and '$(CgeEngineMode)' != 'Package'" />
+  <Target Name="WriteCgeSceneSchema" AfterTargets="Build" DependsOnTargets="BuildCgeSceneSchemaCli" Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Windows'">
+    <Exec Command="dotnet &quot;$(CgeToolDll)&quot; scene-schema &quot;$(TargetPath)&quot; &quot;$(CgeSceneSchemaPath)&quot;" StandardOutputImportance="low" />
+  </Target>
+</Project>

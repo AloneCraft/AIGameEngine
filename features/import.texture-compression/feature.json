@@ -1,0 +1,87 @@
+{
+  "feature": "import.texture-compression",
+  "purpose": "画像の取り込みで BC（1、3、4、5、7）と ASTC（4×4）の区画に詰め、配布する大きさを減らす。読むときは RGBA8 に戻す",
+  "outOfScope": [
+    "GPU へ区画のまま渡すこと（GPU のメモリは減らない）",
+    "ASTC の 4×4 より大きい区画",
+    "モデルに含まれる画像の圧縮",
+    "Studio の画面から詰め方を選ぶこと"
+  ],
+  "invariants": [
+    "詰め方を指定しない画像の保存データと設定の書き方は変えない",
+    "保存の形を壊れたまま読まない"
+  ],
+  "oracle": [
+    "第三者の復号器（AssetRipper.TextureDecoder）で戻した画像",
+    "元の画像との PSNR の下限"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ビルド/画像の圧縮.md"
+  ],
+  "sources": [
+    "src/Engine/Content/TextureBlocks.cs",
+    "src/Engine/Content/ImageArtifactCodec.cs",
+    "src/Import/Images",
+    "src/Contracts.Shared/ImageImportSettings.cs",
+    "src/Engine/Rendering/MaterialArtifacts.cs"
+  ],
+  "frozen": [
+    "tests/取り込みのテスト/TextureBlockEncoderSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "取り込みの試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/取り込みのテスト/取り込みのテスト.csproj",
+        "--nologo"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "compression",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "第三者の復号器で戻した画質、エンジンの読み方との一致、大きさ、壊れたデータ、設定",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/取り込みのテスト/取り込みのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~TextureBlockEncoderSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 10,
+      "startsFailing": true
+    },
+    {
+      "id": "existing",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 5,
+      "purpose": "これまでの取り込みの試験が通る",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/取り込みのテスト/取り込みのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName!~TextureBlockEncoderSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 3
+    }
+  ]
+}

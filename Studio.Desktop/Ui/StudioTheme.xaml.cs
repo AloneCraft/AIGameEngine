@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Media;
 namespace AIGameEngine.Studio;
 
 /// <summary>Studio の色、間隔、部品の形。大きさの値は <see cref="UiScale"/> から入れる。</summary>
-public sealed partial class StudioTheme:ResourceDictionary {
+public sealed partial class StudioTheme:ResourceDictionary{
     private static StudioTheme? Instance;
     /// <summary>コードから色を取り出すための共有の 1 つ。</summary>
     internal static StudioTheme Shared=>Instance??=new StudioTheme();
@@ -18,11 +18,18 @@ public sealed partial class StudioTheme:ResourceDictionary {
         this["UiSmall"]=UiScale.Small;
         this["UiCode"]=UiScale.Code;
         this["UiTitle"]=UiScale.Title;
-        this["UiTitleLine"]=UiScale.Size(21);
+        this["UiTitleLine"]=UiScale.Size(26);
         this["UiLine"]=UiScale.Line;
+        this["UiListRow"]=UiScale.ListRow;
         this["UiRow"]=UiScale.Row;
+        // ダイアログは情報を詰める場所ではないので、ボタンを高く、幅を抑える。
+        this["UiDialogRow"]=UiScale.Size(42);
+        this["UiDialogWidth"]=UiScale.Size(176);
+        // ボタンを 2px の間隔で中央にまとめるときの、並び全体の幅。
+        this["UiDialogTwo"]=UiScale.Size(176)*2+UiScale.Gap;
+        this["UiDialogThree"]=UiScale.Size(176)*3+UiScale.Gap*2;
         this["UiIcon"]=UiScale.Icon;
-        this["UiPopup"]=UiScale.Row*14;
+        this["UiPopup"]=UiScale.ListRow*12;
         this["UiFont"]=Font;
         this["UiCodeFont"]=CodeFont;
     }

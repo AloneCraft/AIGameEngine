@@ -1,7 +1,7 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 using Xunit;
 
-namespace CSharpGameEngine.Tests;
+namespace AIGameEngine.Tests;
 
 /// <summary>粗い画面の拡大と、カメラの丸めを、手計算と比べる。</summary>
 public class PixelLookSpec{

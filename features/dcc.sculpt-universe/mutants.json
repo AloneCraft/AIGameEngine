@@ -1,0 +1,22 @@
+[
+  {
+    "id": "float-world-roundtrip",
+    "breaks": "100万kmの遠方座標をワールド単精度float経由にして丸め誤差を起こす",
+    "file": "Authoring/Dcc/DccSculptUniverse.cs",
+    "find": "var Dx=(WorldPosition.X-this.LocalOrigin.X)/MicroMetersPerMeter;",
+    "replace": "var Dx=((float)WorldPosition.X-(float)this.LocalOrigin.X)/MicroMetersPerMeter;",
+    "caughtBy": [
+      "sculpt-universe"
+    ]
+  },
+  {
+    "id": "bake-absolute-sculpt-center",
+    "breaks": "スカルプト差分を正規化座標ではなく絶対座標として扱いリサイズ追従を壊す",
+    "file": "Authoring/Dcc/DccSculptUniverse.cs",
+    "find": "Stroke.NormalizedCenter.X*Size.X,",
+    "replace": "Stroke.NormalizedCenter.X,",
+    "caughtBy": [
+      "sculpt-universe"
+    ]
+  }
+]

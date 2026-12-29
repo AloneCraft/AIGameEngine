@@ -8,11 +8,11 @@ using static TerraFX.Interop.DirectX.DXC;
 using static TerraFX.Interop.DirectX.DXC_OUT_KIND;
 using static TerraFX.Interop.Windows.Windows;
 
-namespace CSharpGameEngine.Compiler.Hlsl;
+namespace AIGameEngine.Compiler.Hlsl;
 
 /// <summary>DXC (DirectXShaderCompiler) で、単一の HLSL エントリポイントを DXIL バイトコードにコンパイルする。</summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
-public static class HlslCompiler {
+public static class HlslCompiler{
     private static readonly Regex DiagnosticLinePattern=new(
         @"^(?<file>[^:\r\n]+):(?<line>\d+):(?<column>\d+):\s*(?<severity>error|warning|note)\s*:\s*(?<message>.*)$",
         RegexOptions.Compiled|RegexOptions.Multiline);
@@ -24,22 +24,33 @@ public static class HlslCompiler {
         var SourceName=Path.GetFileName(FullPath);
 
         byte[]SourceBytes;
-        try {
+        try{
             SourceBytes=File.ReadAllBytes(FullPath);
-        } catch(Exception Ex) when (Ex is IOException or UnauthorizedAccessException){
-            return HlslCompileResult.Failed([new HlslDiagnostic(SourceName,0,0,HlslDiagnosticSeverity.Error, $"Could not read shader source: {Ex.Message}")]);
+        }catch(Exception Ex) when(Ex is IOException or UnauthorizedAccessException){
+            return HlslCompileResult.Failed([new HlslDiagnostic(SourceName,0,0,HlslDiagnosticSeverity.Error,$"Could not read shader source: {Ex.Message}")]);
         }
 
         IDxcUtils*Utils=null;
         IDxcCompiler3*Compiler=null;
+        IDxcIncludeHandler*IncludeHandler=null;
         IDxcResult*Result=null;
         nint[]NativeArgs=[];
 
-        try {
+        try{
             Utils=CreateDxcInstance<IDxcUtils>(CLSID.CLSID_DxcUtils,SourceName,"DxcCreateInstance(CLSID_DxcUtils)");
             Compiler=CreateDxcInstance<IDxcCompiler3>(CLSID.CLSID_DxcCompiler,SourceName,"DxcCreateInstance(CLSID_DxcCompiler)");
+            HRESULT IncludeHr=Utils->CreateDefaultIncludeHandler(&IncludeHandler);
+            if(IncludeHr.FAILED||IncludeHandler==null){
+                return HlslCompileResult.Failed([new HlslDiagnostic(SourceName,0,0,HlslDiagnosticSeverity.Error,
+                    $"IDxcUtils::CreateDefaultIncludeHandler failed. HRESULT=0x{IncludeHr.Value:X8}")]);
+            }
 
             List<string>ArgStrings=BuildArguments(Request,SourceName);
+            var SourceDirectory=Path.GetDirectoryName(FullPath);
+            if(!string.IsNullOrEmpty(SourceDirectory)){
+                ArgStrings.Add("-I");
+                ArgStrings.Add(SourceDirectory);
+            }
             NativeArgs=new nint[ArgStrings.Count];
             for(var I=0;I<ArgStrings.Count;I++){
                 NativeArgs[I]=Marshal.StringToHGlobalUni(ArgStrings[I]);
@@ -58,7 +69,7 @@ public static class HlslCompiler {
                     &SourceBuffer,
                     (char**)PNativeArgs,
                     (uint)NativeArgs.Length,
-                    pIncludeHandler:null,
+                    IncludeHandler,
                     __uuidof<IDxcResult>(),
                     (void**)&LocalResult);
                 Result=LocalResult;
@@ -95,7 +106,7 @@ public static class HlslCompiler {
                 return HlslCompileResult.Failed(Diagnostics);
             }
             return HlslCompileResult.Succeeded(Bytecode,Diagnostics,Reflection);
-        } finally {
+        }finally{
             foreach(var P in NativeArgs){
                 if(P!=0){
                     Marshal.FreeHGlobal(P);
@@ -104,6 +115,10 @@ public static class HlslCompiler {
 
             if(Result!=null){
                 _=Result->Release();
+            }
+
+            if(IncludeHandler!=null){
+                _=IncludeHandler->Release();
             }
 
             if(Compiler!=null){
@@ -117,7 +132,7 @@ public static class HlslCompiler {
     }
 
     private static unsafe T*CreateDxcInstance<T>(in Guid Clsid,string SourceName,string ApiName)
-        where T:unmanaged,INativeGuid {
+        where T:unmanaged,INativeGuid{
         Guid ClsidCopy=Clsid;
         T*Instance;
         HRESULT Hr=DxcCreateInstance(&ClsidCopy,__uuidof<T>(),(void**)&Instance);
@@ -145,7 +160,7 @@ public static class HlslCompiler {
             Args.Add("-Zi");
             Args.Add("-Od");
             Args.Add("-Qembed_debug");
-        } else {
+        }else{
             Args.Add("-O3");
         }
 
@@ -160,7 +175,7 @@ public static class HlslCompiler {
         }
 
         IDxcBlobUtf8*Errors=null;
-        try {
+        try{
             HRESULT Hr=Result->GetOutput(DXC_OUT_ERRORS,__uuidof<IDxcBlobUtf8>(),(void**)&Errors,ppOutputName:null);
             if(Hr.FAILED||Errors==null){
                 return Diagnostics;
@@ -180,22 +195,31 @@ public static class HlslCompiler {
             }
 
             foreach(Match Match in Matches){
-                HlslDiagnosticSeverity Severity=Match.Groups["severity"].Value switch {
+                HlslDiagnosticSeverity Severity=Match.Groups["severity"].Value switch{
                     "error"=>HlslDiagnosticSeverity.Error,
                     "warning"=>HlslDiagnosticSeverity.Warning,
-                    _ =>HlslDiagnosticSeverity.Info,
+                    _=>HlslDiagnosticSeverity.Info,
                 };
 
+                var Message=Match.Groups["message"].Value.TrimEnd();
+                // 翻訳後の検査の理由は、行番号の無い次の行から書かれる。
+                if(Message=="validation errors"){
+                    var From=Match.Index+Match.Length;
+                    var Next=Match.NextMatch();
+                    var To=Text.Length;
+                    if(Next.Success){To=Next.Index;}
+                    Message=string.Join(" / ",Text[From..To].Split('\n',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Prepend(Message));
+                }
                 Diagnostics.Add(new HlslDiagnostic(
                     Match.Groups["file"].Value,
                     int.Parse(Match.Groups["line"].Value),
                     int.Parse(Match.Groups["column"].Value),
                     Severity,
-                    Match.Groups["message"].Value.TrimEnd()));
+                    Message));
             }
 
             return Diagnostics;
-        } finally {
+        }finally{
             if(Errors!=null){
                 _=Errors->Release();
             }
@@ -208,7 +232,7 @@ public static class HlslCompiler {
         }
 
         IDxcBlob*ObjectBlob=null;
-        try {
+        try{
             HRESULT Hr=Result->GetOutput(Kind,__uuidof<IDxcBlob>(),(void**)&ObjectBlob,ppOutputName:null);
             if(Hr.FAILED||ObjectBlob==null){
                 return null;
@@ -222,7 +246,7 @@ public static class HlslCompiler {
             var Bytecode=new byte[Size];
             Marshal.Copy((nint)ObjectBlob->GetBufferPointer(),Bytecode,0,Bytecode.Length);
             return Bytecode;
-        } finally {
+        }finally{
             if(ObjectBlob!=null){
                 _=ObjectBlob->Release();
             }

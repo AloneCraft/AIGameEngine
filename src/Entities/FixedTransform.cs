@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using EcsWorld=AIGameEngine.Entities.World;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>ラップアラウンドやGPU姿勢の欠落を黙って許容できないTransform演算の結果。</summary>
-public enum FixedTransformStatus {
+public enum FixedTransformStatus{
     Success,
     NumericOverflow,
     NonInvertible,
@@ -19,7 +19,7 @@ public enum FixedTransformStatus {
 /// 行ベクトル規約のTRSヘルパー。子のワールド行列は常に<c>local * parentWorld</c>であり、
 /// System.Numericsとエディターの契約に一致する。
 /// </summary>
-public static class TransformMath {
+public static class TransformMath{
     /// <summary>
     /// TRSをfloatに変換する前に、固定小数点のカメラワールド原点を差し引く。
     /// オブジェクト、ライト、ピッキング、ギズモの描画座標にはこの変換だけを使う。
@@ -40,9 +40,9 @@ public static class TransformMath {
 /// 階層評価に使う固定小数点のアフィン行列。カメラ原点を差し引くまでアフィン変換の全項を保持し、
 /// 大きな絶対位置がfloat境界を越えるのを防ぐ。
 /// </summary>
-public readonly struct FixedAffineTransform {
+public readonly struct FixedAffineTransform{
     private readonly LogicalAffineTransform Value;
-    private FixedAffineTransform(LogicalAffineTransform Value){ this.Value=Value; }
+    private FixedAffineTransform(LogicalAffineTransform Value){this.Value=Value;}
     public LogicalScalar M11=>this.Value.RAxis.R;
     public LogicalScalar M12=>this.Value.RAxis.U;
     public LogicalScalar M13=>this.Value.RAxis.F;
@@ -147,7 +147,7 @@ public readonly struct FixedAffineTransform {
 }
 
 /// <summary>演算失敗状態も含む、固定小数点階層の解決状態。</summary>
-public enum FixedTransformResolveStatus {
+public enum FixedTransformResolveStatus{
     Success,
     MissingTransform,
     DeadParent,
@@ -161,7 +161,7 @@ public enum FixedTransformResolveStatus {
 /// 親子のアフィン合成を、設定された固定精度だけで評価する。解決後にのみ
 /// <see cref="FixedAffineTransform.TryToCameraRelativeMatrix"/>を呼び出すこと。
 /// </summary>
-public sealed class FixedTransformWorldResolver {
+public sealed class FixedTransformWorldResolver{
     private readonly Dictionary<Entity,FixedAffineTransform>WorldByEntity=[];
     private readonly Dictionary<Entity,FixedTransformResolveStatus>StatusByEntity=[];
     private readonly HashSet<Entity>Resolving=[];
@@ -189,7 +189,7 @@ public sealed class FixedTransformWorldResolver {
             return this.StatusByEntity[Entity]=FixedTransformResolveStatus.Cycle;
         }
 
-        try {
+        try{
             if(!GetTransform(Entity,out Transform Local)){
                 World=default;
                 return this.StatusByEntity[Entity]=FixedTransformResolveStatus.MissingTransform;
@@ -223,7 +223,68 @@ public sealed class FixedTransformWorldResolver {
             }
             this.WorldByEntity.Add(Entity,World);
             return FixedTransformResolveStatus.Success;
-        } finally {
+        }finally{
+            this.Resolving.Remove(Entity);
+        }
+    }
+
+    internal FixedTransformResolveStatus Resolve(
+        Entity Entity,
+        EcsWorld EcsWorld,
+        out FixedAffineTransform World){
+        if(this.WorldByEntity.TryGetValue(Entity,out World)){
+            return FixedTransformResolveStatus.Success;
+        }
+        if(this.StatusByEntity.TryGetValue(Entity,out FixedTransformResolveStatus PreviousStatus)){
+            World=default;
+            return PreviousStatus;
+        }
+        if(!this.Resolving.Add(Entity)){
+            World=default;
+            return this.StatusByEntity[Entity]=FixedTransformResolveStatus.Cycle;
+        }
+
+        try{
+            if(!WorldTransform.TryGetLocalTransform(Entity,EcsWorld,out Transform Local,out _)){
+                World=default;
+                return this.StatusByEntity[Entity]=FixedTransformResolveStatus.MissingTransform;
+            }
+            FixedTransformStatus LocalStatus=FixedAffineTransform.TryFromTransform(Local,out FixedAffineTransform LocalWorld);
+            if(LocalStatus!=FixedTransformStatus.Success){
+                World=default;
+                FixedTransformResolveStatus Failure;
+                if(LocalStatus==FixedTransformStatus.NonInvertible){
+                    Failure=FixedTransformResolveStatus.NonInvertible;
+                }else{
+                    Failure=FixedTransformResolveStatus.NumericOverflow;
+                }
+                return this.StatusByEntity[Entity]=Failure;
+            }
+            if(!EcsWorld.TryGetComponent(Entity,out Parent Parent)){
+                this.WorldByEntity.Add(Entity,World=LocalWorld);
+                return FixedTransformResolveStatus.Success;
+            }
+
+            FixedTransformResolveStatus ParentStatus=this.Resolve(Parent.Value,EcsWorld,out FixedAffineTransform ParentWorld);
+            if(ParentStatus!=FixedTransformResolveStatus.Success){
+                World=default;
+                FixedTransformResolveStatus Failure;
+                if(ParentStatus==FixedTransformResolveStatus.MissingTransform){
+                    Failure=FixedTransformResolveStatus.DeadParent;
+                }else{
+                    Failure=ParentStatus;
+                }
+                return this.StatusByEntity[Entity]=Failure;
+            }
+
+            FixedTransformStatus ComposeStatus=FixedAffineTransform.TryMultiply(LocalWorld,ParentWorld,out World);
+            if(ComposeStatus!=FixedTransformStatus.Success){
+                World=default;
+                return this.StatusByEntity[Entity]=FixedTransformResolveStatus.NumericOverflow;
+            }
+            this.WorldByEntity.Add(Entity,World);
+            return FixedTransformResolveStatus.Success;
+        }finally{
             this.Resolving.Remove(Entity);
         }
     }
@@ -231,30 +292,23 @@ public sealed class FixedTransformWorldResolver {
 
 /// <summary>
 /// 生成されたECS階層と、シーンで選択した固定小数点Transform実装を橋渡しする。
-/// トップレベルの解決ごとに新しいリゾルバーを用意し、前のECSフレームで行われた構造変更や親変更によって古い親チェーンが再利用されないようにする。
-/// 1回の解決中はすべての祖先をキャッシュし、アフィン合成を完全に固定小数点で行う。
+/// スレッド固有のリゾルバーを解決開始ごとにクリアして再利用し、ヒープ確保なしで祖先キャッシュと固定小数点アフィン合成を行う。
 /// ECSのみに依存するため、物理システムはWindowsホストなしで使用できる（M0096 G）。
 /// </summary>
-internal static partial class RuntimeWorldTransform {
+public static class WorldTransform{
+    [ThreadStatic]
+    private static FixedTransformWorldResolver?ScratchResolver;
+
     public static FixedTransformResolveStatus TryResolveWorld(
         Entity Entity,EcsWorld EcsWorld,out FixedAffineTransform World)=>
         TryResolveWorld(Entity,EcsWorld,out World,out _);
 
     public static FixedTransformResolveStatus TryResolveWorld(
         Entity Entity,EcsWorld EcsWorld,out FixedAffineTransform World,out ReferenceFrameId Frame){
-        FixedTransformWorldResolver Resolver=new();
-        FixedTransformResolveStatus Status=Resolver.Resolve(
-            Entity,
-            (Entity Candidate,out Transform Transform)=>TryGetLocalTransform(Candidate,EcsWorld,out Transform,out _),
-            (Entity Candidate,out Entity ParentEntity)=>{
-                if(EcsWorld.TryGetComponent(Candidate,out Parent Parent)){
-                    ParentEntity=Parent.Value;
-                    return true;
-                }
-                ParentEntity=default;
-                return false;
-            },out World);
-        if(Status!=FixedTransformResolveStatus.Success){ Frame=default;return Status; }
+        FixedTransformWorldResolver Resolver=ScratchResolver??=new FixedTransformWorldResolver();
+        Resolver.BeginFrame();
+        FixedTransformResolveStatus Status=Resolver.Resolve(Entity,EcsWorld,out World);
+        if(Status!=FixedTransformResolveStatus.Success){Frame=default;return Status;}
         if(!TryResolveFrame(Entity,EcsWorld,out Frame)){
             World=default;
             return FixedTransformResolveStatus.FrameMismatch;
@@ -262,13 +316,13 @@ internal static partial class RuntimeWorldTransform {
         return FixedTransformResolveStatus.Success;
     }
 
-    internal static bool TryGetLocalTransform(Entity Entity,EcsWorld EcsWorld,out Transform Transform,out bool HasTransform){
+    public static bool TryGetLocalTransform(Entity Entity,EcsWorld EcsWorld,out Transform Transform,out bool HasTransform){
         HasTransform=EcsWorld.TryGetComponent(Entity,out Transform);
-        if(HasTransform){ return true; }
+        if(HasTransform){return true;}
         // Transform を省略できるのは、そのシーンのルートだけ。
         SceneInstance OwningScene=EcsWorld.GetOwningScene(Entity);
         if(!OwningScene.IsNone&&EcsWorld.GetSceneRoot(OwningScene)==Entity){
-            Transform=new global::CSharpGameEngine.Entities.Transform();
+            Transform=new global::AIGameEngine.Entities.Transform();
             return true;
         }
         return false;
@@ -280,10 +334,10 @@ internal static partial class RuntimeWorldTransform {
         Entity Current=Entity;
         while(true){
             if(EcsWorld.TryGetComponent(Current,out Transform Transform)){
-                if(!HasFrame){ Frame=Transform.Frame;HasFrame=true; }
-                else if(Frame!=Transform.Frame){ return false; }
+                if(!HasFrame){Frame=Transform.Frame;HasFrame=true;}
+                else if(Frame!=Transform.Frame){return false;}
             }
-            if(!EcsWorld.TryGetComponent(Current,out Parent Parent)){ return Frame.IsValid; }
+            if(!EcsWorld.TryGetComponent(Current,out Parent Parent)){return Frame.IsValid;}
             Current=Parent.Value;
         }
     }

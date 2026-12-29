@@ -1,10 +1,10 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.World;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class PhysicsReferenceFrameSpec {
+public sealed class PhysicsReferenceFrameSpec{
     private static readonly ReferenceFrameId Parent=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000002");
     private static readonly ReferenceFrameId Source=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000003");
     private static readonly ReferenceFrameId Target=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000004");
@@ -15,7 +15,7 @@ public sealed class PhysicsReferenceFrameSpec {
         var Frames=CreateFrames(Logical.Vector3.One);
         var Fraction=LogicalScalar.FromRatio(1,1024);
         var Original=new PhysicsBodyState(new Entity(1,1),42,PhysicsMotionType.Dynamic,new(Fraction,2,3),
-            LogicalQuaternion.Identity,new PhysicsVelocity { Linear=new(4,5,6),Angular=new(7,8,9) },true,11) {
+            LogicalQuaternion.Identity,new PhysicsVelocity{Linear=new(4,5,6),Angular=new(7,8,9)},true,11){
             DeferredLinearImpulse=new(10,11,12),
             DeferredAngularImpulse=new(13,14,15)
         };
@@ -49,9 +49,9 @@ public sealed class PhysicsReferenceFrameSpec {
         var SourceWorld=new DeterministicPhysicsWorld();
         var TargetWorld=new DeterministicPhysicsWorld();
         var Entity=new Entity(1,1);
-        var Body=PhysicsBodyDescription.CreateDynamicBox(Entity,new(0,2,3),Logical.Vector3.One,1) with {
-            RigidBody=new RigidBody { GravityFactor=0,AllowSleep=false },
-            Velocity=new PhysicsVelocity { Linear=new(4,0,0),Angular=new(0,1,0) }
+        var Body=PhysicsBodyDescription.CreateDynamicBox(Entity,new(0,2,3),Logical.Vector3.One,1) with{
+            RigidBody=new RigidBody{GravityFactor=0,AllowSleep=false},
+            Velocity=new PhysicsVelocity{Linear=new(4,0,0),Angular=new(0,1,0)}
         };
         Assert.Equal(PhysicsUpdateStatus.Success,SourceWorld.Upsert(Body));
         SourceWorld.Step(1,64);
@@ -89,7 +89,7 @@ public sealed class PhysicsReferenceFrameSpec {
         Graph.Add(Source,ReferenceFrameId.Root,FramePose.Identity);
         // 64 ビットでも位置は表現でき、木の面積だけが範囲を超える距離を選ぶ。
         var Distance=1L<<(LogicalScalar.TotalBits==64?28:50);
-        Graph.Add(Target,ReferenceFrameId.Root,FramePose.Identity with { Position=new(Distance,Distance,0) });
+        Graph.Add(Target,ReferenceFrameId.Root,FramePose.Identity with{Position=new(Distance,Distance,0)});
         Assert.True(Graph.TryCommit(1,out var Frames,out var FrameError),FrameError.Message);
         var SourceWorld=new DeterministicPhysicsWorld();
         var TargetWorld=new DeterministicPhysicsWorld();
@@ -113,8 +113,8 @@ public sealed class PhysicsReferenceFrameSpec {
     private static ReferenceFrameSnapshot CreateFrames(Logical.Vector3 TargetScale){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         var Distance=1L<<(LogicalScalar.TotalBits==64?29:60);
-        Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with { Position=new(Distance,0,0) });
-        Graph.Add(Source,Parent,FramePose.Identity with { Position=new(3,0,0) });
+        Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with{Position=new(Distance,0,0)});
+        Graph.Add(Source,Parent,FramePose.Identity with{Position=new(3,0,0)});
         Graph.Add(Target,Parent,new FramePose(new(7,0,0),HalfTurn,TargetScale));
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
         return Frames;

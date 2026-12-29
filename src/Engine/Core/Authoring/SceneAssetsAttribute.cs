@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Authoring;
+namespace AIGameEngine.Authoring;
 
 /// <summary>
 /// Scene DSLから静的に参照できるAssetコンテナであることを示す(ADR-0040)。
@@ -16,5 +16,5 @@ namespace CSharpGameEngine.Authoring;
 /// </para>
 /// </summary>
 [AttributeUsage(AttributeTargets.Class,AllowMultiple=false,Inherited=false)]
-public sealed class SceneAssetsAttribute:Attribute {
+public sealed class SceneAssetsAttribute:Attribute{
 }

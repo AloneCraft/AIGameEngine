@@ -1,18 +1,18 @@
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
-public sealed class GltfImportResult {
+public sealed class GltfImportResult{
     private GltfImportResult(bool Success,ImportedMesh?Mesh,IReadOnlyList<GltfImportDiagnostic>Diagnostics){
         this.Success=Success;
         this.Mesh=Mesh;
         this.Diagnostics=Diagnostics;
     }
 
-    public bool Success { get;}
+    public bool Success{get;}
 
     /// <summary>インポートしたメッシュ。<see cref="Success"/>がfalseの場合は常に<see langword="null"/>。</summary>
-    public ImportedMesh?Mesh { get;}
+    public ImportedMesh?Mesh{get;}
 
-    public IReadOnlyList<GltfImportDiagnostic>Diagnostics { get;}
+    public IReadOnlyList<GltfImportDiagnostic>Diagnostics{get;}
 
     public static GltfImportResult Succeeded(ImportedMesh Mesh,IReadOnlyList<GltfImportDiagnostic>Diagnostics)=>
         new(true,Mesh,Diagnostics);

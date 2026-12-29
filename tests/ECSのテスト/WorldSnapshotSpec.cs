@@ -1,14 +1,14 @@
 using System.Security.Cryptography;
 using System.Runtime.CompilerServices;
 using System.Text;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using Fixed128=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q64_64>;
-using Fixed192=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q96_96>;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using Fixed128=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q64_64>;
+using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class WorldSnapshotSpec {
+public sealed class WorldSnapshotSpec{
     private static readonly WorldCellId CellA=WorldCellId.Parse("30000000-0000-5000-8000-000000000001");
     private static readonly WorldCellId CellB=WorldCellId.Parse("30000000-0000-5000-8000-000000000002");
     private static readonly PersistentEntityId EntityA=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000001");
@@ -69,7 +69,7 @@ public sealed class WorldSnapshotSpec {
         Assert.Equal(3,Components.Count);
         Assert.Contains(Components,Component=>Component.TypeId.Contains("System.Single"));
         Assert.Contains(Components,Component=>Component.TypeId.Contains("System.Double"));
-        Assert.Contains(Components,Component=>Component.TypeId.Contains("CSharpGameEngine.Numerics.LogicalScalar"));
+        Assert.Contains(Components,Component=>Component.TypeId.Contains("AIGameEngine.Numerics.LogicalScalar"));
 
         World Restored=new();
         Restored.AttachToCell(CellA,EntityA,Restored.Create(
@@ -331,7 +331,7 @@ public sealed class WorldSnapshotSpec {
 }
 
 [RunsAfter(typeof(HealthSpawn))]
-internal struct SnapshotSpaceSpawn:ISystem {
+internal struct SnapshotSpaceSpawn:ISystem{
     public void Spawn(
         ref Space<float>.Position SinglePosition,ref Space<double>.Position DoublePosition,
         ref Space<LogicalScalar>.Position LogicalPosition){

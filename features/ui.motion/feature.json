@@ -35,8 +35,8 @@
     "src/Engine/Core/UiMenu",
     "src/Engine/Core/Ui/UiLook.cs",
     "src/Engine/Core/Ui/UiLookSheet.cs",
-    "src/Runtime/Ui",
-    "src/Runtime/Windows/UiScreenView.cs"
+    "src/Runtime.Ui",
+    "src/Runtime.Core/Windows/UiScreenView.cs"
   ],
   "frozen": [
     "tests/画面UIのテスト/UiMotionRig.cs",

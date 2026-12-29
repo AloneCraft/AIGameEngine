@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.history-multiverse/feature.json": "e27980344c7c3dc8455ca9b2fe0dc755380b9134901840b7ca898240781b1fa1",
+    "tests/AuthoringTests/DccHistoryMultiverseSpec.cs": "519517f5c418f98426bc2f284fd787ac9c38ffd60c48e731d0398d74187c74e8"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:24:56Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.history-multiverse/feature.json",
+        "tests/AuthoringTests/DccHistoryMultiverseSpec.cs"
+      ]
+    }
+  ]
+}

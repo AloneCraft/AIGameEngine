@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
 
 namespace AIGameEngine.EngineProbe;
 
@@ -274,7 +274,7 @@ internal static class GateProbe{
         return Result;
         static (string Text,double Right) Run(double? Height){
             var Tank=new Tank(80,4,0.25);
-            if(Height is{ } Middle){Tank.Box(1,0.125,Middle+0.1,0,0.05,0.1,4);}
+            if(Height is{} Middle){Tank.Box(1,0.125,Middle+0.1,0,0.05,0.1,4);}
             Tank.Read();
             Tank.Fill(1.5,static(Column,_)=>Column<40);
             Tank.Fill(0.1,static(Column,_)=>Column>=40);

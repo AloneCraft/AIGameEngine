@@ -1,13 +1,13 @@
 using System.Collections.Immutable;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// <c>ImmutableArray&lt;T&gt;</c>の既定の等価性は<b>内部配列の参照比較</b>である。値が同じでも別インスタンスなら
 /// 不一致になり、インクリメンタルジェネレーターのキャッシュが毎回ミスして生成段が走り続ける。
 /// 生成層のモデルは必ずここを通して比較する(ADR-0040 リスクO-2)。
 /// </summary>
-internal static class SceneEmitEquality {
+internal static class SceneEmitEquality{
     internal static bool SequenceEqual<T>(ImmutableArray<T>Left,ImmutableArray<T>Right)where T:IEquatable<T>{
         if(Left.IsDefault||Right.IsDefault){
             return Left.IsDefault&&Right.IsDefault;
@@ -58,7 +58,7 @@ internal static class SceneEmitEquality {
 }
 
 /// <summary>ノード1つに載る Component 1つ。生成に必要な情報だけを文字列で持つ。</summary>
-internal readonly struct SceneEmitComponent(string TypeFullyQualifiedName,string EmitExpressionText) : IEquatable<SceneEmitComponent> {
+internal readonly struct SceneEmitComponent(string TypeFullyQualifiedName,string EmitExpressionText):IEquatable<SceneEmitComponent>{
     internal readonly string TypeFullyQualifiedName=TypeFullyQualifiedName;
 
     /// <summary>完全修飾済みの<c>new T { … }</c>式。usingに依存しない。</summary>
@@ -82,7 +82,7 @@ internal readonly struct SceneEmitNode(
         string PathDisplay,
         string?Name,
         ImmutableArray<SceneEmitComponent>Components,
-        ImmutableArray<SceneEmitNode>Children) : IEquatable<SceneEmitNode> {
+        ImmutableArray<SceneEmitNode>Children):IEquatable<SceneEmitNode>{
     /// <summary>生成コードのローカル変数名(<c>Node</c>/<c>Node_0</c>/<c>Node_0_1</c>)。<c>NodePath</c>から機械的に導出する。</summary>
     internal readonly string LocalName=LocalName;
 
@@ -133,7 +133,7 @@ internal readonly struct SceneEmitModel(
         int StartupOrder,
         bool HasErrors,
         string FilePath,
-        int DeclarationPosition) : IEquatable<SceneEmitModel> {
+        int DeclarationPosition):IEquatable<SceneEmitModel>{
     internal readonly string?Namespace=Namespace;
 
     internal readonly string ClassName=ClassName;
@@ -158,8 +158,8 @@ internal readonly struct SceneEmitModel(
     internal readonly int DeclarationPosition=DeclarationPosition;
 
     internal string GlobalQualifiedName=>this.Namespace is null
-        ? $"global::{this.ClassName}"
-        : $"global::{this.Namespace}.{this.ClassName}";
+        ?$"global::{this.ClassName}"
+        :$"global::{this.Namespace}.{this.ClassName}";
 
     /// <summary>生成可能か。診断があるか根ノードが取れなかったSceneは何も出さない。</summary>
     internal bool CanEmit=>!this.HasErrors&&this.Root is not null;

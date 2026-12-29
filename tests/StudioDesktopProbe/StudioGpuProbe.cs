@@ -17,7 +17,7 @@ using Windows.UI.Input.Preview.Injection;
 /// </summary>
 internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Output,StudioGpuProbe.Part Test):Application{
     /// <summary>軽い表示、ゲームと同じ表示、その中のドラッグだけ、構成の変化とビルド、ブラウザーでの「実行」、エンジンのデモ、窓の上段。</summary>
-    internal enum Part{Light,View,Drag,Build,Browser,Demo,TitleBar}
+    internal enum Part{Light,View,Drag,Build,Run,Browser,Demo,TitleBar}
     private Window? Window;
     private StudioPage Page=null!;
     private InputInjector Injector=null!;
@@ -37,6 +37,7 @@ internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Out
                     case Part.View:await this.CheckGameView();break;
                     case Part.Drag:await this.CheckDragOnly();break;
                     case Part.Build:await this.CheckGameBuild();break;
+                    case Part.Run:await this.CheckGameRun();break;
                     case Part.Browser:await this.CheckBrowserRun();break;
                     case Part.Demo:await this.CheckDemo();break;
                     case Part.TitleBar:await this.CheckTitleBar();break;
@@ -332,7 +333,7 @@ internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Out
         async Task<SKColor[]> Look(string Name){
             using var Shot=await this.Capture(Name);
             // 上から、日なたの床、日かげの床、奥の壁の日かげ。
-            return [Shot.GetPixel(80,250),Shot.GetPixel(450,430),Shot.GetPixel(60,170)];
+            return [Shot.GetPixel(80,250),Shot.GetPixel(472,430),Shot.GetPixel(60,170)];
         }
         static int Apart(SKColor A,SKColor B)=>Math.Max(Math.Max(Math.Abs(A.Red-B.Red),Math.Abs(A.Green-B.Green)),Math.Abs(A.Blue-B.Blue));
         var Text=this.Find<TextBox>("Code").Text;
@@ -380,6 +381,8 @@ internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Out
     private async Task OpenLevel(){
         this.Injector=InputInjector.TryCreate()??throw new InvalidOperationException("試験用の入力を作れません。");
         this.Find<CheckBox>("Audio").IsChecked=false;
+        // 試験は「動き」や表示を切り替える。見ている人が、ふだんの Studio の不具合と取り違えないように名乗る。
+        Ui.SetLabel(this.Find<Button>("GameButton"),"自動試験の窓");
         var Files=this.Find<ListView>("Files");
         Files.SelectedItem=Files.Items.Cast<string>().First(Name=>Name.EndsWith("/Lvl_TopDown.json",StringComparison.Ordinal));
         for(int Attempt=0;Attempt<200&&this.Find<TextBlock>("ViewportNotice").Visibility==Visibility.Visible;Attempt++){await Task.Delay(50);}

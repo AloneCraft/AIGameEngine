@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AIGameEngine.Vehicles</RootNamespace>
+    <CgeNumericProfileProject>true</CgeNumericProfileProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="AIGameEngine.Numerics" />
+    <InternalsVisibleTo Include="ECSのテスト" />
+    <InternalsVisibleTo Include="EngineProbe" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\..\src\Execution\Execution.csproj" />
+    <ProjectReference Include="..\..\..\src\World\World.csproj" />
+    <ProjectReference Include="..\..\..\src\Entities\Entities.csproj" />
+    <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\..\src\Physics\Physics.csproj" />
+    <ProjectReference Include="..\..\..\src\Runtime.Core\Runtime.Core.csproj" />
+  </ItemGroup>
+</Project>

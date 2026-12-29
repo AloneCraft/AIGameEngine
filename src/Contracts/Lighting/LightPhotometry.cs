@@ -1,7 +1,7 @@
 using System;
-namespace CSharpGameEngine.Lighting;
+namespace AIGameEngine.Lighting;
 /// <summary>エンジンの二乗型スムーススポット減衰に使う、明示的な測光変換。</summary>
-public static class LightPhotometry {
+public static class LightPhotometry{
     public const float Pi=3.14159265358979323846f;
     public static LuminousIntensity PointIntensity(LuminousFlux Flux)=>new LuminousIntensity(Flux.Lumens/(4f*Pi));
     public static LuminousFlux PointFlux(LuminousIntensity Intensity)=>new LuminousFlux(Intensity.Candela*(4f*Pi));
@@ -24,6 +24,6 @@ public static class LightPhotometry {
         return new Luminance(Flux.Lumens/(Pi*Size.WidthMeters*Size.HeightMeters));
     }
     // netstandard2.0にはMathFがないため、BCLのdouble境界をこのアダプターに限定する。
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     private static float Cos(float Radians)=>(float)Math.Cos(Radians);
 }

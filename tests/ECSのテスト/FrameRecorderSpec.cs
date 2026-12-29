@@ -1,13 +1,13 @@
 using System.Buffers;
 using System.Diagnostics;
 using System.Text.Json;
-using CSharpGameEngine.Execution;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Execution;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 [Collection(nameof(RowSchedulerSpec))]
-public sealed class FrameRecorderSpec {
+public sealed class FrameRecorderSpec{
     [Fact,Trait("Category","Unit")]
     public void Write(){
         {
@@ -27,7 +27,7 @@ public sealed class FrameRecorderSpec {
                 Recorder.EndFrame();
                 Assert.Null(FrameRecorder.Active);
             }
-            using var Json=Read(Recorder,new Dictionary<string,string>{ ["Outer"]="why" });
+            using var Json=Read(Recorder,new Dictionary<string,string>{["Outer"]="why"});
             Assert.Equal(["Outer","Inner","Next"],Json.RootElement.GetProperty("sections").EnumerateArray().Select(static S=>S.GetProperty("name").GetString()));
             Assert.Equal("why",Json.RootElement.GetProperty("sections")[0].GetProperty("serialReason").GetString());
             Assert.True(Json.RootElement.GetProperty("sections")[1].GetProperty("waits").GetBoolean());
@@ -60,7 +60,7 @@ public sealed class FrameRecorderSpec {
             void Fill(int Count){
                 for(var Frame=0;Frame<Count;Frame++){
                     Recorder.BeginFrame();
-                    for(var Index=0;Index<5;Index++){ Recorder.Begin("Group","Same"); }
+                    for(var Index=0;Index<5;Index++){Recorder.Begin("Group","Same");}
                     Recorder.EndFrame();
                 }
             }
@@ -79,7 +79,7 @@ public sealed class FrameRecorderSpec {
     public void AddWork(){
         {
             //分けて動かすと、使った本数と、全部の仕事がどれかのスレッドに残る
-            foreach(var Workers in new[] { 1,2,8 }){
+            foreach(var Workers in new[]{1,2,8}){
                 using RowScheduler Scheduler=new(Workers,new RowSchedulerOverride(64));
                 NamedLoop Loop=new();
                 RowBatch Batch=new();
@@ -113,9 +113,9 @@ public sealed class FrameRecorderSpec {
                 Recorder.BeginFrame();
                 Recorder.Begin("Group","Failing");
                 Batch.Begin();
-                Batch.Add(new NamedLoop{ Fails=Frame==0 },6400);
-                if(Frame==0){ Assert.Throws<InvalidOperationException>(()=>Scheduler.Run(Batch,Recorder)); }
-                else{ Scheduler.Run(Batch,Recorder); }
+                Batch.Add(new NamedLoop{Fails=Frame==0},6400);
+                if(Frame==0){Assert.Throws<InvalidOperationException>(()=>Scheduler.Run(Batch,Recorder));}
+                else{Scheduler.Run(Batch,Recorder);}
                 Recorder.EndFrame();
             }
             using var Json=Read(Recorder);
@@ -128,10 +128,10 @@ public sealed class FrameRecorderSpec {
         //移動、接触を探す処理、解く処理の区間が残り、解く処理は動いたスレッドごとに残る。記録の有無で状態は変わらない
         static DeterministicPhysicsWorld Fill(DeterministicPhysicsWorld World){
             void Add(int Id,int?Mass,Logical.Vector3 Position,Logical.Vector3 Half)=>
-                Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(new Entity(Id,1),(ulong)Id,new Collider { Shape=ColliderShape.Box,HalfExtents=Half },
-                    Mass is { }Value?new RigidBody { MotionType=PhysicsMotionType.Dynamic,Mass=Value,GravityFactor=1 }:null,Position,LogicalQuaternion.Identity,PhysicsVelocity.Zero)));
+                Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(new Entity(Id,1),(ulong)Id,new Collider{Shape=ColliderShape.Box,HalfExtents=Half},
+                    Mass is {}Value?new RigidBody{MotionType=PhysicsMotionType.Dynamic,Mass=Value,GravityFactor=1}:null,Position,LogicalQuaternion.Identity,PhysicsVelocity.Zero)));
             Add(1,null,new(0,-1,0),new(400,1,4));
-            for(var Index=0;Index<64;Index++){ Add(Index+2,1,new(Index*4-128,LogicalScalar.FromRatio(1,2),0),new(LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2))); }
+            for(var Index=0;Index<64;Index++){Add(Index+2,1,new(Index*4-128,LogicalScalar.FromRatio(1,2),0),new(LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2)));}
             return World;
         }
         var Plain=Fill(new(4));
@@ -165,7 +165,7 @@ public sealed class FrameRecorderSpec {
         var DefaultSolving=DefaultJson.RootElement.GetProperty("sections").EnumerateArray().Single(static S=>S.GetProperty("name").GetString()=="(接触を解く)").GetProperty("id").GetInt32();
         var Splits=Records(DefaultJson).Where(R=>R[1].GetInt32()==1&&R[2].GetInt32()==DefaultSolving).Select(static R=>R[6].GetInt32());
         Assert.Equal(WorkerThreads.Count==1?[]:[WorkerThreads.Count],Splits);
-        foreach(var World in new[]{Plain,Recorded,Default}){ World.ReleaseWorkers(); }
+        foreach(var World in new[]{Plain,Recorded,Default}){World.ReleaseWorkers();}
     }
 
     private static JsonDocument Read(FrameRecorder Recorder,IReadOnlyDictionary<string,string>?Reasons=null){
@@ -177,11 +177,11 @@ public sealed class FrameRecorderSpec {
     private static IEnumerable<JsonElement>Records(JsonDocument Json)=>
         Json.RootElement.GetProperty("lanes").EnumerateArray().SelectMany(static Lane=>Lane.GetProperty("records").EnumerateArray());
 
-    private sealed class NamedLoop:RowLoop {
+    private sealed class NamedLoop:RowLoop{
         internal bool Fails;
         public override string Name=>"Loop";
         public override void Execute(int Worker,int Job,int Start,int End){
-            if(this.Fails&&Job==50){ throw new InvalidOperationException(); }
+            if(this.Fails&&Job==50){throw new InvalidOperationException();}
             Thread.SpinWait(200);
         }
     }

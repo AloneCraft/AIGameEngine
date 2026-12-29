@@ -11,7 +11,7 @@ namespace AIGameEngine.Authoring;
 public sealed record BehaviorWatched(string Graph,string Entity,long Tick,string Result,IReadOnlyList<string> Running);
 
 /// <summary>ゲームが書く、今動いているノードの記録を読む。</summary>
-public static class BehaviorGraphWatchFile {
+public static class BehaviorGraphWatchFile{
     /// <summary>記録するファイルを、ゲームに教える環境変数。</summary>
     public const string Variable="CGE_BEHAVIOR_WATCH";
     private const int CurrentVersion=1;

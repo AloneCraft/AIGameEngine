@@ -1,12 +1,12 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Linq;
-using CSharpGameEngine.SceneAnalysis;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneAnalysis;
+using AIGameEngine.SceneAnalysis.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>
 /// シーンファイル（<c>Scenes\**\*.json</c>、<see cref="SceneFiles"/>)について、JSON上の行と列でSCENE201-205を報告する（ADR-0070）。
 /// ジェネレーターも出力可能か判断するため同じ<see cref="SceneJsonSceneAnalyzer"/>を実行するが、各問題は一度だけ報告する。
@@ -15,7 +15,7 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// パス順で最初のファイルが順序またはクラスを所有し、ジェネレーターはそのシーンだけを構築する。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer {
+public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer{
     /// <summary>ビルドはプロジェクトフォルダー（CompilerVisibleProperty）を渡すため、<see cref="SceneFiles"/>でシーンを見つけられる。</summary>
     internal const string ProjectDirectoryProperty="build_property.ProjectDir";
     public override ImmutableArray<DiagnosticDescriptor>SupportedDiagnostics=>
@@ -38,7 +38,7 @@ public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer {
                 .Select(File=>new System.Collections.Generic.KeyValuePair<string,string>(File.Path,File.GetText(CompilationStart.CancellationToken)?.ToString()??string.Empty)));
             CompilationStart.RegisterAdditionalFileAction(FileContext=>{
                 var File=FileContext.AdditionalFile;
-                if(!IsSceneFile(File.Path,FileContext.Options.AnalyzerConfigOptionsProvider.GlobalOptions)||File.GetText(FileContext.CancellationToken) is not { }Text){
+                if(!IsSceneFile(File.Path,FileContext.Options.AnalyzerConfigOptionsProvider.GlobalOptions)||File.GetText(FileContext.CancellationToken) is not {}Text){
                     return;
                 }
                 var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),FileContext.Compilation,Library);
@@ -46,10 +46,10 @@ public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer {
                     FileContext.ReportDiagnostic(Diagnostic.Create(Problem.Descriptor,Locate(File.Path,Text,Problem.Start,Problem.End),Problem.Arguments));
                 }
                 var ClassName=Scene.Namespace is null?Scene.ClassName:Scene.Namespace+"."+Scene.ClassName;
-                if(Scene.StartupOrder is { }Order&&TopLevelValue(Text.ToString(),"startupOrder") is { }Value){
+                if(Scene.StartupOrder is {}Order&&TopLevelValue(Text.ToString(),"startupOrder") is {}Value){
                     StartupScenes.Add((Order,ClassName,File.Path,Locate(File.Path,Text,Value.Start,Value.End)));
                 }
-                if(Scene.ClassName.Length>0&&TopLevelValue(Text.ToString(),"className") is { }ClassValue){
+                if(Scene.ClassName.Length>0&&TopLevelValue(Text.ToString(),"className") is {}ClassValue){
                     Scenes.Add((ClassName,File.Path,Locate(File.Path,Text,ClassValue.Start,ClassValue.End)));
                 }
             });
@@ -71,9 +71,9 @@ public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer {
         });
     }
     private static SceneJsonValue?TopLevelValue(string Text,string Key){
-        try {
+        try{
             return SceneJsonReader.Parse(Text).Get(Key);
-        } catch(SceneJsonException){
+        }catch(SceneJsonException){
             return null;
         }
     }
@@ -85,7 +85,7 @@ public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer {
     /// <summary>有効なプラグインのフォルダー（ADR-0079）。同様にエンコードした<c>|Name=Folder</c>の組で表し、各フォルダーの<c>Scenes</c>にもシーンがある。</summary>
     internal const string PluginRootsProperty="build_property.CgePluginRootsEncoded";
     internal static bool IsSceneFile(string Path,AnalyzerConfigOptions GlobalOptions)=>
-        ProjectDirectoryOf(GlobalOptions) is { }ProjectDirectory
+        ProjectDirectoryOf(GlobalOptions) is {}ProjectDirectory
         &&SceneFiles.IsScene(Path,ProjectDirectory,PluginRootsOf(GlobalOptions));
     internal static string?ProjectDirectoryOf(AnalyzerConfigOptions GlobalOptions)=>
         GlobalOptions.TryGetValue(EncodedProjectDirectoryProperty,out var Encoded)&&Encoded.Length>0?GeneratorPath.Decode(Encoded)

@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using SkiaSharp;
 
 /// <summary>エンジンのデモの試験。開始画面の一覧から開き、ゲームと同じ表示と実行まで確かめる。デモのファイルは書き換えない。</summary>
-internal sealed partial class StudioGpuProbe {
+internal sealed partial class StudioGpuProbe{
     private const string DemoName="InstancingProbe";
 
     private async Task CheckDemo(){

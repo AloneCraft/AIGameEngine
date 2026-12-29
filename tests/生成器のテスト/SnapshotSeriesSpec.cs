@@ -1,9 +1,9 @@
-using CSharpGameEngine.CodeAnalysis;
+using AIGameEngine.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 /// <summary>保存できる並びだけを受け付け、ほかの並びはビルドの誤りにするか。</summary>
-public sealed class SnapshotSeriesSpec {
+public sealed class SnapshotSeriesSpec{
     [Theory,Trait("Category","Unit")]
     [InlineData("FixedScalar<Q32_32>[]",true)]
     [InlineData("FixedScalar<Q64_64>[]?",true)]
@@ -14,7 +14,7 @@ public sealed class SnapshotSeriesSpec {
     [InlineData("int[]",false)]
     [InlineData("List<FixedScalar<Q32_32>>",false)]
     public void OnlyOneDimensionalFixedScalarsAreSaved(string Type,bool Accepted){
-        var Source="using CSharpGameEngine.Entities;\nnamespace Sample;\npublic struct Series { public "+Type+" Values; }\n"
+        var Source="using AIGameEngine.Entities;\nnamespace Sample;\npublic struct Series { public "+Type+" Values; }\n"
             +"public struct Subject:ISystem { public void Spawn(ref Series Series){} }\n"
             +"public static class Saver { public static byte[] Save(World World)=>World.CaptureSnapshot(1,\"\"); }";
         var Compilation=CSharpCompilation.Create("Sample",[CSharpSyntaxTree.ParseText(Source,GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],GameSystemParallelAnalyzerSpec.References.Value,

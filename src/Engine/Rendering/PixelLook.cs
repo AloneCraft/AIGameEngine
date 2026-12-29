@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 /// <summary>粗く描く大きさと、色の段階数。大きさが 0 なら使わない。</summary>
 public readonly record struct PixelLookSettings(int Width,int Height,int ColorLevels){
     /// <summary>一辺の上限。これを超える値は使わない。</summary>
@@ -23,7 +23,7 @@ public static class PixelLook{
     }
     /// <summary>0～1 の色を <paramref name="Levels"/> 段階にする。2 未満は変えない。シェーダーと同じ式。</summary>
     public static float Quantize(float Value,int Levels){
-        if(Levels<2){ return Value; }
+        if(Levels<2){return Value;}
         return MathF.Floor(Value*(Levels-1)+0.5f)/(Levels-1);
     }
 }

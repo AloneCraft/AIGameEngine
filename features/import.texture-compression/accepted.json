@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-27T08:57:44Z",
+  "sourceFingerprint": "57046f62cb2a1931f5c863a4e1a1c874776c5f9e84bfd725f79b38d897594cff",
+  "freezeFingerprint": "57d397cd506997118a3632ab78e2fd490d1dccd70442c44ee816bc80f16c0b19",
+  "checks": [
+    "build-tests",
+    "compression",
+    "existing"
+  ],
+  "mutants": [
+    "bc7-anchor",
+    "astc-weight-order",
+    "astc-endpoint-order",
+    "compression-ignored",
+    "option-lost",
+    "gltf-events"
+  ]
+}

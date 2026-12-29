@@ -9,7 +9,7 @@
     "name": "GameMode",
     "components": [
       {
-        "type": "CSharpGameEngine.Runtime.Windows.AppHost",
+        "type": "AIGameEngine.Runtime.Windows.AppHost",
         "members": {
           "Title": "Third Person",
           "Width": 1280,
@@ -18,7 +18,7 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Windows.Level",
+        "type": "AIGameEngine.Runtime.Windows.Level",
         "members": {
           "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact"
         }

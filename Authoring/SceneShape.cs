@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace AIGameEngine.Authoring;
 
 /// <summary>シーンの物の構成。値だけの変更では変わらない。構成が同じなら、動いているゲームへ値をそのまま渡せる。</summary>
-public static class SceneShape {
+public static class SceneShape{
     /// <summary>物の親子の形と、物ごとの部品の型を並べた文字。シーンとして読めなければ null。</summary>
     /// <param name="Text">中に置いた場面を展開した、シーンの文字。</param>
     public static string? Of(string Text){

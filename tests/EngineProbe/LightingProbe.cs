@@ -14,6 +14,8 @@ internal static partial class LightingProbe{
     /// <summary>3440×1440 の画面で、題名の帯がある窓に収まる大きさ。</summary>
     private const string Wide="3440x1400";
     private const int SettledFrames=200,JumpFrames=480,ShortJumpFrames=160;
+    /// <summary>絵の揺れは、飛んだ後の最後のこのコマ数で、続く 2 コマの違いを平均する。</summary>
+    private const int FlickerFrames=60;
     /// <summary>読み込みと、間接光が落ち着くまでのコマは、時間の計算に入れない。</summary>
     private const int WarmUpFrames=100,TimedFrames=400;
     /// <summary>
@@ -79,6 +81,8 @@ internal static partial class LightingProbe{
         if(Red.Length!=Blue.Length){throw new InvalidDataException("飛んだコマが違います。");}
         var Settled=Red[^1].Luminance(0,0,Red[^1].Width,Red[^1].Height);
         var Left=Red.Zip(Blue,(A,B)=>100*A.MeanDifference(B)/Settled).ToArray();
+        // 間接光の履歴があると、落ち着いた後の続く 2 コマはほぼ同じ絵になる。履歴を捨てると、コマごとに揺れる。
+        var Flicker=Enumerable.Range(Red.Length-FlickerFrames,FlickerFrames).Average(I=>100*Red[I].MeanDifference(Red[I-1])/Settled);
         // 前のコマを使わない方式なら、飛んだ直後のコマと次のコマは同じ絵になるはず。違いは、物、光、カメラの位置の食い違いを表す。
         var Plain=Frames("jump-red","low",ShortJumpFrames);
         var Next=Plain[1].Luminance(0,0,Plain[1].Width,Plain[1].Height);
@@ -86,6 +90,7 @@ internal static partial class LightingProbe{
             ["framesAfterJump"]=Left.Length,
             ["firstFrameMismatchPercent"]=Round(100*Plain[0].MeanDifference(Plain[1])/Next),
             ["secondFrameMismatchPercent"]=Round(100*Plain[1].MeanDifference(Plain[2])/Next),
+            ["settledFlickerPercent"]=Round(Flicker),
             ["leftoverPercentFrame2"]=Round(Left[1]),
             ["leftoverPercentFrame10"]=Round(Left[9]),
             ["leftoverPercentFrame30"]=Round(Left[29]),
@@ -171,7 +176,7 @@ internal static partial class LightingProbe{
                 // 周波数が下がると時間は延びるだけなので、速い方の 2 回が合うまで測る。合わなければ、その差をそのまま結果にする。
                 while(Runs.Count<2||(Runs.Count<MaximumRuns&&Apart(Median(Runs[0][WholeFrame]),Median(Runs[1][WholeFrame]))>AgreePercent)){
                     if(Runs.Count>=2){ExtraRuns++;}
-                    if(Quiet(Quality,Size) is not { } Run){break;}
+                    if(Quiet(Quality,Size) is not {} Run){break;}
                     Runs.Add(Run);
                     Runs.Sort(static (A,B)=>Median(A[WholeFrame]).CompareTo(Median(B[WholeFrame])));
                 }

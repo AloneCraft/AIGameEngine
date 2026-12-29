@@ -10,9 +10,13 @@
 //                         probes instead.
 //   6 reflection resolve  trace 結果を filter し、前 frame の結果と blend します。
 //   7 visualize           デバッグ表示（Unreal の r.Lumen.Visualize）：diffuse irradiance、反射、または surface cache を frame に表示します。
+//  10 occlusion trace     pixel の近くの遮り（probe の間隔より細かい物）を、画面の奥行きから調べます。遮りの割合と、開いている向きを書きます。
+//  11 occlusion resolve   周りの pixel と前 frame までの値でならします。粗い反射には pass 9 が、間接光には Stage プログラムが掛けます。
 //   8 card gather         pass 0 の前に実行します。card texel ごとに ray を1本飛ばし、当たった surface の cache（前 frame までの値）と空を集めて照度にします。
 // Root signature（host が所有する StageLumen）：0 = root CBV b0 LumenCB、1 = root CBV b1（frame の Stage FrameCB）、2-14 = root SRV t0-t12、
-// 15 = SRV table t13-t37、16 = UAV table u0-u10。s0 linear clamp、s1 linear wrap、s2 shadow comparison、s3 point clamp。
+// 15 = SRV table t13-t40、16 = UAV table u0-u12。s0 linear clamp、s1 linear wrap、s2 shadow comparison、s3 point clamp。
+#include "Common/LogEncoding.hlsli"
+
 struct DirectionalLightData
 {
     float4 DirectionAndShadowBias;
@@ -76,7 +80,7 @@ cbuffer LumenCB : register(b0)
     row_major float4x4 PreviousViewProjection; // 今 frame の render space に、前 frame の view-projection を適用
     float4 Camera;                       // xyz = カメラ（render space）、w = シーン色履歴の露出（manual exposure）
     float4 PreviousCamera;               // xyz = 今 frame の render space における前 frame のカメラ位置
-    float4 Trace;                        // x = 最大 trace 距離 m、y = screen probe の near field m、z = screen trace 距離 m、w = trace する最大 roughness
+    float4 Trace;                        // x = 最大 trace 距離 m、y = 未使用、z = screen trace 距離 m、w = trace する最大 roughness
     float4 Surface;                      // x = atlas texel 数、y = 1 / atlas texel 数、z = diffuse 色の boost、w = skylight leaking
     float4 GridOrigin;                   // x、z = object grid の render-space corner、w = cell size m
     uint4 Grid;                          // x = 一辺あたりの cell 数、y = object 数
@@ -88,7 +92,9 @@ cbuffer LumenCB : register(b0)
     float4 ClipmapOrigin[4];
     float4 ClipmapTexel[4];
     uint4 Clipmap;                       // x levels
-    float4 Temporal;                     // x = diffuse の新規 sample weight、y = reflection の新規 sample weight、z = radiance cache の新規 sample weight、w = 今 frame の露出
+    float4 Temporal;                     // x = diffuse の新規 sample weight、y = 使わない、z = radiance cache の新規 sample weight、w = 今 frame の露出
+    float4 AmbientLight;                 // rgb = 周りの景色に掛ける色、w = 景色の画像の段の数（0 = 無し）
+    float4 AmbientSh[9];                 // 周りの景色が作る irradiance の SH 係数
 };
 struct LumenObject
 {
@@ -100,7 +106,7 @@ struct LumenObject
     float4 LocalToWorld2;
     float4 BoundsMin;                    // xyz = mesh 空間における card の box、w = mesh record（asuint）
     float4 BoundsMax;                    // xyz、w = 距離スケール（object の最小スケール）
-    uint4 Cards;                         // x = 最初の card、y = 準備済み face（face ごとに bit）、z = 未使用、w = emissive scale（asuint）
+    uint4 Cards;                         // x = 最初の card、y = 準備済み face（face ごとに bit）、z = 直接光で数えた発光の割合と範囲（half 2 つ、0 = なし）、w = emissive scale（asuint）
 };
 struct MeshRecord
 {
@@ -143,6 +149,9 @@ StructuredBuffer<float4> ProbeSh : register(t33);          // screen probe ご�
 Texture2D<float4> DiffuseHistory : register(t34);
 Texture2D<float4> ReflectionHistory : register(t35);
 Texture2D<float4> ReflectionTrace : register(t36);
+Texture2D<float4> AmbientImage : register(t38);            // 周りの景色（横 = 経度、縦 = 緯度）
+Texture2D<float4> OcclusionTrace : register(t39);          // x = 開いている割合、yzw = 開いている向き
+Texture2D<float4> OcclusionHistory : register(t40);
 StructuredBuffer<float4> HistoryExposureState : register(t37);  // シーン色の履歴を描画したときの auto exposure state
 RWTexture2D<float4> CardRadianceOut : register(u0);
 RWTexture2D<float4> CacheRadianceOut : register(u1);
@@ -155,6 +164,8 @@ RWTexture2D<float4> ReflectionTraceOut : register(u7);
 RWTexture2D<float4> ReflectionOut : register(u8);
 RWTexture2D<float4> VisualizeOut : register(u9);
 RWTexture2D<float4> CardIndirectOut : register(u10);      // card texel ごと：まわりから受ける irradiance、w = 重ねた回数
+RWTexture2D<float4> OcclusionTraceOut : register(u11);
+RWTexture2D<float4> OcclusionOut : register(u12);
 SamplerState LinearClamp : register(s0);
 SamplerState LinearWrap : register(s1);
 SamplerComparisonState ShadowSampler : register(s2);
@@ -170,6 +181,9 @@ static const uint PassReflectionTrace = 5;
 static const uint PassReflectionResolve = 6;
 static const uint PassVisualize = 7;
 static const uint PassCardGather = 8;
+static const uint PassReflectionFilter = 9;
+static const uint PassOcclusionTrace = 10;
+static const uint PassOcclusionResolve = 11;
 static const uint FreshCard = 0x100u;          // WorkItems の面の番号に付く印：場所を取ってから初めて照らす card
 static const float MaximumCardFrames = 8.0;    // card の照り返しを重ねる回数の上限
 static const uint FlagHistory = 1u;
@@ -178,6 +192,9 @@ static const uint FlagGatherScreenTraces = 4u;
 static const uint FlagReflectionScreenTraces = 8u;
 static const uint FlagAutoExposure = 16u;
 static const uint FlagSceneColorHistory = 32u;
+static const uint FlagDirectEmission = 64u;     // 直接光で数えた光る物がある
+static const uint FlagAmbientAfterExposure = 128u;  // 景色の画像の値は、露出を掛けた後の明るさ
+static const uint FlagOcclusion = 256u;         // 近くの遮りを調べる
 static const uint OctahedronTexels = 8;
 static const uint CacheTile = OctahedronTexels + 2;
 static const uint MaximumCellObjects = 256;
@@ -187,6 +204,11 @@ static const float MaximumRadiance = 60000.0;
 float3 Sanitize(float3 value, float maximum)
 {
     return all(isfinite(value)) ? clamp(value, 0.0, maximum) : float3(0.0, 0.0, 0.0);
+}
+
+float Luminance(float3 value)
+{
+    return dot(value, float3(0.2126, 0.7152, 0.0722));
 }
 
 // ---- Directions --------------------------------------------------------------------------------------------------------------------------
@@ -247,6 +269,18 @@ float2 Random2(uint2 pixel, uint frame)
     uint seed = Hash(pixel.x + Hash(pixel.y + Hash(frame)));
     return float2((float)(seed & 0xffffu) / 65536.0, (float)(Hash(seed) & 0xffffu) / 65536.0);
 }
+// 隣どうしが離れた値になる乱数。8 画素四方の中で 64 個の値がむらなく散り、同じ画素の続きの frame も離れた値になります。
+// 白い乱数より、少ない数の平均で真の値に近づきます。
+// 渡すのは画素ではなく、光線の番号（間引いた格子の番号）です。間引いて飛ばす画素の番号を渡すと、frame ごとに画素をずらす分と、値を進める分が
+// 打ち消し合い、同じ向きの光線ばかりになります。
+float2 SpreadRandom2(uint2 ray, uint frame)
+{
+    uint x = (ray.x ^ ray.y) & 7u;
+    uint y = ray.y & 7u;
+    uint order = ((x & 1u) << 5) | ((y & 1u) << 4) | ((x & 2u) << 2) | ((y & 2u) << 1) | ((x & 4u) >> 1) | ((y & 4u) >> 2);
+    float2 place = (float2((float)order, (float)(reversebits(order) >> 26)) + 0.5) / 64.0;
+    return frac(place + Random2(ray >> 3, 0u) + (float)(frame & 1023u) * float2(0.7548777, 0.5698403));
+}
 
 // ---- Spherical harmonics（sky light の規約：irradiance 係数を radiance basis で評価） --------------------------
 void ShBasis(float3 d, out float basis[9])
@@ -276,6 +310,36 @@ float3 EvaluateSkyIrradiance(float3 n)
         result += SkyIrradianceSh[i].rgb * basis[i];
     }
     return max(result, 0.0);
+}
+float CurrentExposure();
+// 景色の画像に掛ける色。画像の値が露出の後の明るさなら、後で掛かる露出の分を先に割っておく。
+float3 AmbientImageColor()
+{
+    return (Pass.w & FlagAmbientAfterExposure) != 0u ? AmbientLight.rgb / max(CurrentExposure(), 1e-6) : AmbientLight.rgb;
+}
+// 周りの景色の画像から、どの面にも一様に足す光（Unreal の Ambient Cubemap）。影は作らない。
+float3 AmbientImageIrradiance(float3 n)
+{
+    float basis[9];
+    ShBasis(n, basis);
+    float3 result = 0.0;
+    [unroll] for (uint i = 0; i < 9; i++)
+    {
+        result += AmbientSh[i].rgb * basis[i];
+    }
+    return max(result, 0.0) * AmbientImageColor();
+}
+// 反射の向きに見える景色。粗い面ほど、小さく縮めた段を読む。
+float3 AmbientImageRadiance(float3 direction, float roughness)
+{
+    if (AmbientLight.w <= 0.5)
+    {
+        return float3(0.0, 0.0, 0.0);
+    }
+    float2 uv = float2(0.5 - atan2(direction.z, direction.x) / (2.0 * PI), acos(clamp(direction.y, -1.0, 1.0)) / PI);
+    // 一番粗い面は、画面の半球の 1/8 ほどをまとめて見る。横 8 画素の段がそれに当たる。
+    float level = max(AmbientLight.w - 4.0, 0.0) * sqrt(saturate(roughness));
+    return AmbientImage.SampleLevel(LinearClamp, uv, level).rgb * AmbientImageColor();
 }
 float3 SkyRadianceAt(float3 direction)
 {
@@ -362,6 +426,14 @@ float MeshDistance(MeshRecord mesh, float3 local)
     float d11 = lerp(LoadMeshDistance(mesh, uint3(g0.x, g1.y, g1.z)), LoadMeshDistance(mesh, uint3(g1.x, g1.y, g1.z)), f.x);
     return lerp(lerp(d00, d10, f.y), lerp(d01, d11, f.y), f.z) * mesh.VoxelSize + outside;
 }
+// 点から mesh の box までの world 距離の下限（GlobalDistanceField.hlsl と同じ）。
+float BoxDistance(MeshRecord mesh, float3 row0, float3 row1, float3 row2, float3 local)
+{
+    float3 low = mesh.BoundsMin + 2.0 * mesh.VoxelSize;
+    float3 high = mesh.BoundsMin + (float3(mesh.Resolution) - 2.0) * mesh.VoxelSize;
+    float3 away = max(max(low - local, local - high), 0.0) / float3(length(row0), length(row1), length(row2));
+    return max(away.x, max(away.y, away.z));
+}
 float3 MeshNormal(MeshRecord mesh, float3 local)
 {
     float h = mesh.VoxelSize * 0.5;
@@ -425,10 +497,24 @@ float3 CardPoint(LumenObject item, uint face, float2 clip, float depth)
     float hn = dot(abs(CardAxis[face]), halfSize);
     return centre + CardU[face] * (clip.x * hu) + CardV[face] * (clip.y * hv) + CardAxis[face] * (hn - depth * 2.0 * hn);
 }
+// 届く範囲の端で、なめらかに 0 にする。
+float RangeWindow(float distance, float range)
+{
+    float ratio = (distance * distance) / max(range * range, 1e-4);
+    float windowed = saturate(1.0 - ratio * ratio);
+    return windowed * windowed;
+}
+// 光る物を distance だけ離れて見る拡散の光線が、数えてよい発光の割合。残りは直接光（面の光）が数えている。
+// 直接光は範囲の端で弱まるので、その分は間接光が数える。
+float IndirectEmission(LumenObject item, float distance)
+{
+    return item.Cards.z == 0u ? 1.0 : 1.0 - f16tof32(item.Cards.z) * RangeWindow(distance, f16tof32(item.Cards.z >> 16));
+}
 // 指定された normal を持つ mesh 空間上の点における surface cache の radiance。点を向く card のみを使い、capture 済みの
 // depth がその点の深度と一致する場合に限ります（card 自身の mesh に隠れた部分は見えません）。w は合計 weight（0 = 見た card なし）。
-float4 SampleCards(LumenObject item, float3 q, float3 localNormal)
+float4 SampleCards(LumenObject item, float3 q, float3 localNormal, out float3 emission)
 {
+    emission = 0.0;
     float3 total = 0.0;
     float weightSum = 0.0;
     [loop] for (uint face = 0; face < 6; face++)
@@ -469,8 +555,10 @@ float4 SampleCards(LumenObject item, float3 q, float3 localNormal)
         }
         float weight = facing * facing;
         total += CardRadiance.SampleLevel(LinearClamp, texel * Surface.y, 0).rgb * weight;
+        emission += CardEmissive.SampleLevel(LinearClamp, texel * Surface.y, 0).rgb * weight;
         weightSum += weight;
     }
+    emission *= asfloat(item.Cards.w) / max(weightSum, 1e-6);
     return weightSum > 0.0 ? float4(total / weightSum, weightSum) : float4(0.0, 0.0, 0.0, 0.0);
 }
 // render-space の点に最も近い surface を持つ object（object grid の column から検索）と、その空間上の点。
@@ -497,7 +585,8 @@ bool FindObject(float3 p, float accept, out uint found, out float3 foundLocal)
         {
             continue;
         }
-        float d = abs(MeshDistance(Meshes[asuint(item.BoundsMin.w)], q)) * scale;
+        MeshRecord mesh = Meshes[asuint(item.BoundsMin.w)];
+        float d = max(abs(MeshDistance(mesh, q)) * scale, BoxDistance(mesh, item.WorldToLocal0.xyz, item.WorldToLocal1.xyz, item.WorldToLocal2.xyz, q));
         if (d < best)
         {
             best = d;
@@ -517,6 +606,24 @@ struct SurfaceHit
     uint Object;
     float3 Local;       // object 空間上での hit 点
 };
+// mesh 空間で d だけ離れた q を、当たりとしてよいか。d は、一番縮んだ軸の縮尺で小さく見積もってあるので、薄く伸ばした物では、
+// 横へ大きく外れた光線も近く見えます。面の向きの縮尺で測り直し、面の横を通り過ぎて離れていく光線も除きます。物の内側へ入った点は、
+// 光漏れを防ぐため必ず当たりとします。
+bool Touches(LumenObject item, MeshRecord mesh, float3 q, float d, float3 localDirection)
+{
+    if (abs(d) <= mesh.VoxelSize * 0.25)
+    {
+        return true;
+    }
+    // 最小スケールで縮めても遠ければ、本当の距離はそれより遠い。
+    if (abs(d) * item.BoundsMax.w > max(0.03, mesh.VoxelSize * item.BoundsMax.w))
+    {
+        return false;
+    }
+    float3 normal = MeshNormal(mesh, q);
+    float scale = 1.0 / max(length(item.WorldToLocal0.xyz * normal.x + item.WorldToLocal1.xyz * normal.y + item.WorldToLocal2.xyz * normal.z), 1e-6);
+    return abs(d) * scale <= max(0.03, mesh.VoxelSize * scale) && (d <= 0.0 || dot(normal, localDirection) <= 0.0);
+}
 // global distance field 内の sphere tracing。検出した各候補（surface から半 voxel の位置）は、最も近い object 自身の
 // mesh distance field で確認します。これははるかに高解像度です。surface の近くだけを通る ray は先へ進み、voxel より薄い壁にも hit します。
 // surface cache object のない候補（cache の表示距離より遠い mesh）は、card がなくても hit とします。
@@ -530,7 +637,7 @@ SurfaceHit TraceSurface(float3 origin, float3 direction, float tMin, float tMax,
     result.Object = 0u;
     result.Local = 0.0;
     float t = tMin;
-    [loop] for (uint attempt = 0; attempt < 8; attempt++)
+    [loop] for (uint attempt = 0; attempt < 16; attempt++)
     {
         float4 candidate = TraceGlobal(origin, direction, t, tMax, maximumSteps);
         if (candidate.z <= 0.5)
@@ -565,7 +672,7 @@ SurfaceHit TraceSurface(float3 origin, float3 direction, float tMin, float tMax,
             travelled += d;
             d = MeshDistance(mesh, q);
         }
-        if (abs(d) * item.BoundsMax.w <= max(0.03, mesh.VoxelSize * item.BoundsMax.w))
+        if (Touches(item, mesh, q, d, localDirection))
         {
             result.Distance = candidate.x + travelled / localPerWorld;
             result.VoxelSize = candidate.y;
@@ -585,18 +692,100 @@ SurfaceHit TraceSurface(float3 origin, float3 direction, float tMin, float tMax,
     result.Hit = true;
     return result;
 }
-// ray が hit した surface から出る光：hit した object の card。点を見た card がない（または保持する object がない）場合は found = false。
-float3 SurfaceRadiance(SurfaceHit hit, out bool found)
+// surface の上の点 p から出る光線を、p の surface 自身に当たらない高さから始める点。光線の上から始めるので、見える向きはずれません。
+// 真上へ持ち上げるだけでは、近くの物が実際より近く、大きく見えます。光線がその高さへ届くまでの横の道に物があれば、その手前から始めます。
+float3 RayStart(float3 p, float3 n, float3 direction, out float voxelSize)
 {
+    SampleGlobalDistance(p, voxelSize);
+    float lift = voxelSize * 0.75;
+    float3 above = p + n * lift;
+    float up = dot(direction, n);
+    float3 along = direction - n * up;
+    float side = length(along);
+    float reach = lift * min(side / max(up, 1e-4), 4.0);
+    if (reach <= 1e-3)
+    {
+        return above;
+    }
+    float4 path = TraceGlobal(above, along / side, 0.0, reach, 8);
+    float open = min(path.x, reach);
+    if (path.z > 0.5)
+    {
+        open = max(open - voxelSize * 0.25, 0.0);
+    }
+    return above + along * (open / side);
+}
+// ray が hit した surface から出る光：hit した object の card。点を見た card がない（または保持する object がない）場合は found = false。
+// diffuse なら、直接光で数えた発光を除く（distance は、光を受ける面からの距離）。反射は、映る物をそのまま見せるので除かない。
+// removed は、除いた発光の明るさ。
+float3 SurfaceRadiance(SurfaceHit hit, float distance, bool diffuse, out bool found, out float removed)
+{
+    removed = 0.0;
     found = false;
     if (!hit.HasObject)
     {
         return 0.0;
     }
     LumenObject item = Objects[hit.Object];
-    float4 cards = SampleCards(item, hit.Local, MeshNormal(Meshes[asuint(item.BoundsMin.w)], hit.Local));
+    float3 emission;
+    float4 cards = SampleCards(item, hit.Local, MeshNormal(Meshes[asuint(item.BoundsMin.w)], hit.Local), emission);
     found = cards.a > 0.0;
-    return cards.rgb;
+    float kept = diffuse ? IndirectEmission(item, distance) : 1.0;
+    removed = Luminance(emission) * (1.0 - kept);
+    return cards.rgb + emission * kept;
+}
+float3 SurfaceRadiance(SurfaceHit hit, float distance, bool diffuse, out bool found)
+{
+    float removed;
+    return SurfaceRadiance(hit, distance, diffuse, found, removed);
+}
+
+// surface の上の点 p から見た、p の surface 自身の明るさ。card が無ければ 0。
+float3 OwnRadiance(float3 p, float3 n)
+{
+    uint index;
+    float3 q;
+    if (!FindObject(p, 0.1, index, q))
+    {
+        return 0.0;
+    }
+    LumenObject item = Objects[index];
+    float3 emission;
+    return SampleCards(item, q, ToLocalNormal(item, n), emission).rgb;
+}
+
+// 当たった物の発光の色（明るさ 1）。点を最もよく向く card の一番近い texel を読む。
+float3 EmissionTint(SurfaceHit hit)
+{
+    if (!hit.HasObject)
+    {
+        return 1.0;
+    }
+    LumenObject item = Objects[hit.Object];
+    float3 localNormal = MeshNormal(Meshes[asuint(item.BoundsMin.w)], hit.Local);
+    float best = 0.0;
+    uint chosen = 6u;
+    [unroll] for (uint face = 0; face < 6; face++)
+    {
+        float facing = dot(localNormal, CardAxis[face]);
+        if ((item.Cards.y & (1u << face)) != 0u && facing > best)
+        {
+            best = facing;
+            chosen = face;
+        }
+    }
+    if (chosen == 6u)
+    {
+        return 1.0;
+    }
+    float depthExtent;
+    float2 coordinates = CardCoordinates(item, chosen, hit.Local, depthExtent).xy;
+    uint4 card = Cards[item.Cards.x + chosen];
+    float2 size = float2(card.zw);
+    float2 texel = clamp(float2(coordinates.x * 0.5 + 0.5, 0.5 - coordinates.y * 0.5) * size, 0.5, size - 0.5) + (float2)card.xy;
+    float3 emission = CardEmissive.Load(int3(int2(texel), 0)).rgb;
+    float level = Luminance(emission);
+    return level > 0.0 ? emission / level : 1.0;
 }
 
 // ---- Radiance cache --------------------------------------------------------------------------------------------------------------------
@@ -618,8 +807,10 @@ float2 CacheAtlasUv(uint probe, float3 direction)
 }
 // p を囲む probe のうち最も細かい level で trilinear 補間します。Mode 0 = n 方向の irradiance、1 = n 方向に沿う radiance。見つかった場合 w = 1。
 // p から見えない probe（壁の向こう側など）は混ぜません。混ぜると、屋外の明るさが薄い壁を抜けて室内へ漏れます。
-float4 CacheLookup(float3 p, float3 n, uint mode)
+// removed は、直接光で数えたために probe が除いた発光の明るさ（Mode 1 だけ）。反射はこれを足し戻す。
+float4 CacheLookup(float3 p, float3 n, uint mode, out float removed)
 {
+    removed = 0.0;
     float voxelSize;
     float clear = SampleGlobalDistance(p, voxelSize);
     // Mode 0 の p は surface の上なので、surface 自身に当たらない所から見通しを調べます。
@@ -640,7 +831,7 @@ float4 CacheLookup(float3 p, float3 n, uint mode)
         }
         float3 base = min(floor(grid), last - 1.0);
         float3 alpha = saturate(grid - base);
-        float3 total = 0.0;
+        float4 total = 0.0;
         float weightSum = 0.0;
         [unroll] for (uint corner = 0; corner < 8; corner++)
         {
@@ -668,7 +859,7 @@ float4 CacheLookup(float3 p, float3 n, uint mode)
                 float wrap = (dot(towardProbe / towardLength, n) + 1.0) * 0.5;
                 weight *= wrap * wrap + 0.05;
             }
-            float3 value;
+            float4 value;
             if (mode == 0u)
             {
                 float basis[9];
@@ -676,23 +867,29 @@ float4 CacheLookup(float3 p, float3 n, uint mode)
                 value = 0.0;
                 [unroll] for (uint i = 0; i < 9; i++)
                 {
-                    value += CacheIrradiance[probe * 9 + i].rgb * basis[i];
+                    value.rgb += CacheIrradiance[probe * 9 + i].rgb * basis[i];
                 }
                 value = max(value, 0.0);
             }
             else
             {
-                value = CacheRadiance.SampleLevel(LinearClamp, CacheAtlasUv(probe, n), 0).rgb;
+                value = CacheRadiance.SampleLevel(LinearClamp, CacheAtlasUv(probe, n), 0);
             }
             total += value * weight;
             weightSum += weight;
         }
         if (weightSum > 1e-4)
         {
-            return float4(total / weightSum, 1.0);
+            removed = total.a / weightSum;
+            return float4(total.rgb / weightSum, 1.0);
         }
     }
     return float4(0.0, 0.0, 0.0, 0.0);
+}
+float4 CacheLookup(float3 p, float3 n, uint mode)
+{
+    float removed;
+    return CacheLookup(p, n, mode, removed);
 }
 
 // 使える probe がない所の、空からの irradiance。n の先が何かに塞がれていれば 0 です。
@@ -746,6 +943,16 @@ float3 TowardView(float3 position)
     }
     return normalize(Camera.xyz - position);
 }
+float CurrentExposure()
+{
+    return (Pass.w & FlagAutoExposure) != 0u ? ExposureState[0].y : Temporal.w;
+}
+// 光線 1 本の、露出を掛けた明るさに上限を設けます。
+float3 LimitRay(float3 radiance, float maximum)
+{
+    float brightness = max(radiance.r, max(radiance.g, radiance.b)) * CurrentExposure();
+    return brightness > maximum ? radiance * (maximum / brightness) : radiance;
+}
 float HistoryExposure()
 {
     return (Pass.w & FlagAutoExposure) != 0u ? HistoryExposureState[0].y : Camera.w;
@@ -779,7 +986,7 @@ float4 HistoryColor(float3 p)
     float3 b = exp2(SceneColorHistory.Load(int3(clamp(basePixel + int2(1, 0), 0, last), 0)).rgb);
     float3 c = exp2(SceneColorHistory.Load(int3(clamp(basePixel + int2(0, 1), 0, last), 0)).rgb);
     float3 d = exp2(SceneColorHistory.Load(int3(clamp(basePixel + 1, 0, last), 0)).rgb);
-    float3 color = (lerp(lerp(a, b, weight.x), lerp(c, d, weight.x), weight.y) - 1.0) / 256.0;
+    float3 color = (lerp(lerp(a, b, weight.x), lerp(c, d, weight.x), weight.y) - 1.0) / AIGE_SCENE_COLOR_LOG_SCALE;
     if (!(exposure > 0.0) || any(!isfinite(color)))
     {
         return float4(0.0, 0.0, 0.0, 0.0);
@@ -805,9 +1012,17 @@ float3 ScreenDepth(float3 q)
 }
 // 今 frame の surface prepass の depth を ray に沿って march します。step が画面上の surface の前方から後方へ移ると crossing を
 // 二分探索します。ray が surface のすぐ後ろにある場合だけ hit とします（object の裏側を通る ray は hit ではありません）。
-bool ScreenTrace(float3 origin, float3 direction, float maximumDistance, uint steps, float jitter, out float3 radiance)
+// 直接光で数えた光る物の面か。画面の色には発光も混ざっているので、拡散の光線はこの面を画面から拾わず、card で調べ直す。
+bool OnDirectEmitter(float3 p)
+{
+    uint index;
+    float3 q;
+    return FindObject(p, 0.3, index, q) && Objects[index].Cards.z != 0u;
+}
+bool ScreenTrace(float3 origin, float3 direction, float maximumDistance, uint steps, float jitter, bool diffuse, out float3 radiance, out float reached)
 {
     radiance = 0.0;
+    reached = 0.0;
     float previous = 0.0;
     [loop] for (uint i = 0; i < steps; i++)
     {
@@ -839,11 +1054,12 @@ bool ScreenTrace(float3 origin, float3 direction, float maximumDistance, uint st
             if (crossing.y > 0.0 && crossing.x < 0.05 + 0.01 * crossing.y + 0.5 * (high - low))
             {
                 float4 history = HistoryColor(origin + direction * high);
-                if (history.w <= 0.0)
+                if (history.w <= 0.0 || (diffuse && (Pass.w & FlagDirectEmission) != 0u && OnDirectEmitter(origin + direction * high)))
                 {
                     return false;
                 }
                 radiance = history.rgb;
+                reached = high;
                 return true;
             }
         }
@@ -859,7 +1075,7 @@ float ComputeAtlasShadowProjected(float3 projected, float2 tileUv, float4 uvScal
     float bias = max(shadowBias, 0.0);
     // The Stage shadow pixel shader stores log depth. Apply the bias in projected depth first.
     float z = saturate(projected.z - bias);
-    float comparisonDepth = max(z, log2(1.0 + z));
+    float comparisonDepth = EncodeComparisonDepth(z);
     float2 texel = 1.0 / 4096.0;
     float2 tileMin = uvScaleOffset.zw + texel * 0.5;
     float2 tileMax = uvScaleOffset.zw + uvScaleOffset.xy - texel * 0.5;
@@ -920,12 +1136,55 @@ float ProjectedShadow(StructuredBuffer<ShadowProjectionData> projections, int in
     }
     return ComputeAtlasShadowProjected(projected, tileUv, projection.UvScaleOffset, bias);
 }
-float DistanceAttenuation(float distance, float range)
+// Stage の図にある同じ名前の関数と、同じ式にする。弱まり方の値が 0 なら距離の 2 乗、0 より大きければ範囲の端までなだらかに弱まる。
+float DistanceAttenuation(LocalLightData light, float distance, float inverseSquare)
 {
     float distSq = distance * distance;
-    float rangeSq = max(range * range, 1e-4);
+    float rangeSq = max(light.PositionAndRange.w * light.PositionAndRange.w, 1e-4);
+    float power = light.RightAndHalfWidth.y;
+    if (power > 0.0)
+    {
+        return pow(saturate(1.0 - distSq / rangeSq), power);
+    }
     float windowed = saturate(1.0 - distSq * distSq / (rangeSq * rangeSq));
-    return windowed * windowed / max(distSq, 1e-4);
+    return windowed * windowed * inverseSquare;
+}
+// Stage の図にある同じ名前の関数と、同じ式にする。
+// 長方形の光が点を照らす向き（xyz）と、余弦つき立体角（w。最大 π）。光の裏側では 0。
+float4 RectangleIrradiance(LocalLightData light, float3 position)
+{
+    float3 center = light.PositionAndRange.xyz - position;
+    float3 forward = light.DirectionAndInnerCos.xyz;
+    if (dot(center, forward) >= -1e-5)
+    {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    float3 right = light.RightAndHalfWidth.xyz * max(light.RightAndHalfWidth.w, 0.0);
+    float3 up = light.UpAndHalfHeight.xyz * max(light.UpAndHalfHeight.w, 0.0);
+    float3 a = normalize(center - right - up);
+    float3 b = normalize(center + right - up);
+    float3 c = normalize(center + right + up);
+    float3 d = normalize(center - right + up);
+    float4 cosines = float4(dot(a, b), dot(b, c), dot(c, d), dot(d, a));
+    float4 weights = (1.5708 - 0.175 * cosines) * rsqrt(max(cosines + 1.0, 1e-4));
+    float3 sum = weights.x * cross(a, b) + weights.y * cross(b, c) + weights.z * cross(c, d) + weights.w * cross(d, a);
+    float amount = length(sum);
+    if (amount <= 1e-9)
+    {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    return float4(sum * ((dot(sum, forward) > 0.0 ? -1.0 : 1.0) / amount), min(0.5 * amount, PI));
+}
+// 広い光の一部が地平線に隠れるときの、面の向きによる明るさ。
+float HorizonCosine(float cosine, float projectedSolidAngle)
+{
+    float sine = sqrt(max(projectedSolidAngle, 1e-9) / PI);
+    if (cosine >= sine)
+    {
+        return cosine;
+    }
+    float lifted = max(cosine, -sine) + sine;
+    return lifted * lifted / (4.0 * sine);
 }
 // frame 内のすべての light による surface point 上の irradiance（Lambert）。card は view に依存する光を保持しません。
 float3 DirectIrradiance(float3 p, float3 n)
@@ -954,22 +1213,17 @@ float3 DirectIrradiance(float3 p, float3 n)
         {
             continue;
         }
+        float type = light.TypeAndPadding.x;
+        if (type >= 1.5)
+        {
+            float4 rectangle = RectangleIrradiance(light, p);
+            irradiance += light.ColorAndOuterCos.xyz * (rectangle.w * HorizonCosine(dot(n, rectangle.xyz), rectangle.w) * RangeWindow(distance, range));
+            continue;
+        }
         float3 l = toLight / distance;
         float nDotL = saturate(dot(n, l));
         if (nDotL <= 0.0)
         {
-            continue;
-        }
-        float type = light.TypeAndPadding.x;
-        if (type >= 1.5)
-        {
-            float sourceCosine = dot(light.DirectionAndInnerCos.xyz, -l);
-            if (sourceCosine <= 0.0)
-            {
-                continue;
-            }
-            float area = 4.0 * max(light.RightAndHalfWidth.w, 0.0) * max(light.UpAndHalfHeight.w, 0.0);
-            irradiance += light.ColorAndOuterCos.xyz * nDotL * min(PI, area * sourceCosine / max(distance * distance, 1e-4));
             continue;
         }
         float shadow = 1.0;
@@ -1002,7 +1256,7 @@ float3 DirectIrradiance(float3 p, float3 n)
                 shadow = ProjectedShadow(SpotShadowProjections, projection, p, light.TypeAndPadding.z);
             }
         }
-        irradiance += light.ColorAndOuterCos.xyz * nDotL * DistanceAttenuation(distance, range) * cone * shadow;
+        irradiance += light.ColorAndOuterCos.xyz * nDotL * DistanceAttenuation(light, distance, 1.0 / max(distance * distance, 1e-4)) * cone * shadow;
     }
     return irradiance;
 }
@@ -1067,13 +1321,12 @@ void CardGather(uint3 groupId, uint3 groupThread, uint groupIndex)
         TangentFrame(n, t, b);
         float3 direction = normalize(t * (radius * cos(angle)) + b * (radius * sin(angle)) + n * sqrt(max(1.0 - u.x, 1e-4)));
         float voxelSize;
-        SampleGlobalDistance(p, voxelSize);
-        float3 start = p + n * (voxelSize * 0.75);
+        float3 start = RayStart(p, n, direction, voxelSize);
         SurfaceHit hit = TraceSurface(start, direction, voxelSize * 0.25, Trace.x, 64);
         if (hit.Hit)
         {
             bool found;
-            radiance = SurfaceRadiance(hit, found);
+            radiance = SurfaceRadiance(hit, dot(start - p, direction) + hit.Distance, true, found);
             if (!found)
             {
                 float3 at = start + direction * hit.Distance;
@@ -1131,12 +1384,12 @@ void CardLighting(uint3 groupId, uint3 groupThread)
         CardRadianceOut[texel] = float4(0.0, 0.0, 0.0, 0.0);
         return;
     }
-    LumenObject owner = Objects[item.z];
     float4 albedo = CardAlbedo.Load(int3(texel, 0));
     float3 direct = DirectIrradiance(p, n);
     float3 bounce = CardIndirectOut[texel].rgb;
     float3 diffuse = saturate(albedo.rgb * Surface.z);
-    float3 radiance = diffuse * (direct + bounce) / PI + CardEmissive.Load(int3(texel, 0)).rgb * asfloat(owner.Cards.w);
+    // 発光は混ぜない。数える割合が光線ごとに違うので、SampleCards が読むときに足す。
+    float3 radiance = diffuse * (direct + bounce) / PI;
     CardRadianceOut[texel] = float4(Sanitize(radiance, MaximumRadiance), 1.0);
 }
 
@@ -1161,13 +1414,14 @@ void RadianceCacheTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
     // cache の probe は毎回 texel 中心を trace します。以後、その radiance が変わるのはシーンが変化したときだけです。
     float3 direction = TexelDirection(groupThread.xy, float2(0.5, 0.5), (float)OctahedronTexels);
     float3 radiance = 0.0;
+    float removed = 0.0;               // 直接光で数えたために除いた発光。反射が足し戻すので、アトラスの a に残す
     if (active)
     {
         SurfaceHit hit = TraceSurface(p, direction, voxelSize * 0.25, Trace.x, 96);
         if (hit.Hit)
         {
             bool found;
-            radiance = SurfaceRadiance(hit, found);
+            radiance = SurfaceRadiance(hit, hit.Distance, true, found, removed);
             if (!found)
             {
                 // card が見ていない surface：灰色の surface とみなします。
@@ -1184,22 +1438,26 @@ void RadianceCacheTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
     uint2 origin = uint2(probe % row, probe / row) * CacheTile;
     uint2 interior = origin + 1u + groupThread.xy;
     radiance = Sanitize(radiance, MaximumRadiance);
+    removed = min(removed, MaximumRadiance);
     if (item.z != 0u && active)
     {
-        radiance = lerp(Sanitize(CacheRadianceOut[interior].rgb, MaximumRadiance), radiance, Temporal.z);
+        float4 before = CacheRadianceOut[interior];
+        radiance = lerp(Sanitize(before.rgb, MaximumRadiance), radiance, Temporal.z);
+        removed = lerp(Sanitize(before.aaa, MaximumRadiance).x, removed, Temporal.z);
     }
-    CacheRadianceOut[interior] = float4(radiance, 1.0);
+    float4 stored = float4(radiance, removed);
+    CacheRadianceOut[interior] = stored;
     // octahedral border は反転した edge を繰り返し、bilinear read を probe の内側に保ちます。
     uint last = OctahedronTexels - 1u;
     uint2 t = groupThread.xy;
-    if (t.y == 0u) { CacheRadianceOut[origin + uint2(1u + last - t.x, 0u)] = float4(radiance, 1.0); }
-    if (t.y == last) { CacheRadianceOut[origin + uint2(1u + last - t.x, OctahedronTexels + 1u)] = float4(radiance, 1.0); }
-    if (t.x == 0u) { CacheRadianceOut[origin + uint2(0u, 1u + last - t.y)] = float4(radiance, 1.0); }
-    if (t.x == last) { CacheRadianceOut[origin + uint2(OctahedronTexels + 1u, 1u + last - t.y)] = float4(radiance, 1.0); }
-    if (t.x == 0u && t.y == 0u) { CacheRadianceOut[origin + uint2(OctahedronTexels + 1u, OctahedronTexels + 1u)] = float4(radiance, 1.0); }
-    if (t.x == last && t.y == 0u) { CacheRadianceOut[origin + uint2(0u, OctahedronTexels + 1u)] = float4(radiance, 1.0); }
-    if (t.x == 0u && t.y == last) { CacheRadianceOut[origin + uint2(OctahedronTexels + 1u, 0u)] = float4(radiance, 1.0); }
-    if (t.x == last && t.y == last) { CacheRadianceOut[origin] = float4(radiance, 1.0); }
+    if (t.y == 0u) { CacheRadianceOut[origin + uint2(1u + last - t.x, 0u)] = stored; }
+    if (t.y == last) { CacheRadianceOut[origin + uint2(1u + last - t.x, OctahedronTexels + 1u)] = stored; }
+    if (t.x == 0u) { CacheRadianceOut[origin + uint2(0u, 1u + last - t.y)] = stored; }
+    if (t.x == last) { CacheRadianceOut[origin + uint2(OctahedronTexels + 1u, 1u + last - t.y)] = stored; }
+    if (t.x == 0u && t.y == 0u) { CacheRadianceOut[origin + uint2(OctahedronTexels + 1u, OctahedronTexels + 1u)] = stored; }
+    if (t.x == last && t.y == 0u) { CacheRadianceOut[origin + uint2(0u, OctahedronTexels + 1u)] = stored; }
+    if (t.x == 0u && t.y == last) { CacheRadianceOut[origin + uint2(OctahedronTexels + 1u, 0u)] = stored; }
+    if (t.x == last && t.y == last) { CacheRadianceOut[origin] = stored; }
     SharedRadiance[groupIndex] = radiance;
     SharedWeight[groupIndex] = TexelSolidAngle(groupThread.xy, (float)OctahedronTexels);
     GroupMemoryBarrierWithGroupSync();
@@ -1209,6 +1467,10 @@ void RadianceCacheTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
     }
 }
 
+// 画面の点 1 つから出す光線は 64 本しかないので、小さくて明るい物に当たった 1 本が、周りの面を白く飛ばします。
+// 画面で白く飛ぶ明るさを十分に超えた分は、数えません。Unreal の Lumen は、明るい向きの光線を 4 本に分け、1 本ごとに 10 で止めます。
+// ここでは分けないので、1 本を 4 本分の 40 で止めます。
+static const float MaximumGatheredBrightness = 40.0;
 void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
 {
     uint2 probe = groupId.xy;
@@ -1229,9 +1491,9 @@ void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
     {
         if (dot(direction, n) <= 0.0)
         {
-            // surface の下：trace は行いません。probe の harmonics を滑らかにするためだけの範囲です。
-            float4 cached = CacheLookup(p + n * 0.25, direction, 1u);
-            radiance = cached.w > 0.0 ? cached.rgb : 0.0;
+            // surface の下に見えるのは、surface 自身です。ここへ近くの probe の光を入れると、probe にだけ見える物（箱の上の面など）の
+            // 明るさが harmonics に混ざり、上から届く光まで変わります。
+            radiance = OwnRadiance(p, n);
         }
         else
         {
@@ -1239,18 +1501,20 @@ void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
             float3 origin = p + n * (0.01 + 0.002 * distance);
             if ((Pass.w & FlagGatherScreenTraces) != 0u)
             {
-                done = ScreenTrace(origin, direction, Trace.z, 12, Random2(pixel + groupThread.xy * 37u, Pass.z).x, radiance);
+                float reached;
+                done = ScreenTrace(origin, direction, Trace.z, 12, Random2(pixel + groupThread.xy * 37u, Pass.z).x, true, radiance, reached);
             }
             if (!done)
             {
+                // 途中から radiance cache に任せず、最後まで trace します。cache の probe は間隔が広く、方向も 64 しかないので、
+                // 小さな光る物を、probe の場所しだいで何倍にも数えたり、見落としたりします。
                 float voxelSize;
-                SampleGlobalDistance(p, voxelSize);
-                float3 start = p + n * (voxelSize * 0.75);
-                SurfaceHit hit = TraceSurface(start, direction, voxelSize * 0.25, Trace.y, 48);
+                float3 start = RayStart(p, n, direction, voxelSize);
+                SurfaceHit hit = TraceSurface(start, direction, voxelSize * 0.25, Trace.x, 64);
                 if (hit.Hit)
                 {
                     bool found;
-                    radiance = SurfaceRadiance(hit, found);
+                    radiance = SurfaceRadiance(hit, dot(start - p, direction) + hit.Distance, true, found);
                     if (!found)
                     {
                         float4 cached = CacheLookup(start + direction * max(hit.Distance - hit.VoxelSize, 0.0), direction, 1u);
@@ -1259,31 +1523,12 @@ void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
                 }
                 else
                 {
-                    // near field は clear されています。radiance cache はその終端から先を確認します。
-                    float3 end = start + direction * Trace.y;
-                    float4 cached = CacheLookup(end, direction, 1u);
-                    if (cached.w > 0.0)
-                    {
-                        radiance = cached.rgb;
-                    }
-                    else
-                    {
-                        SurfaceHit far = TraceSurface(end, direction, 0.0, max(Trace.x - Trace.y, 0.0), 64);
-                        bool found = false;
-                        if (far.Hit)
-                        {
-                            radiance = SurfaceRadiance(far, found);
-                        }
-                        if (!found)
-                        {
-                            radiance = far.Hit ? 0.18 * OpenSkyIrradiance(end + direction * far.Distance, -direction) / PI : SkyRadianceAt(direction);
-                        }
-                    }
+                    radiance = SkyRadianceAt(direction);
                 }
             }
         }
     }
-    ProbeRadianceOut[probe * OctahedronTexels + groupThread.xy] = float4(Sanitize(radiance, MaximumRadiance), valid ? 1.0 : 0.0);
+    ProbeRadianceOut[probe * OctahedronTexels + groupThread.xy] = float4(LimitRay(Sanitize(radiance, MaximumRadiance), MaximumGatheredBrightness), valid ? 1.0 : 0.0);
 }
 
 void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
@@ -1366,27 +1611,34 @@ float4 ProbeIrradiance(uint2 pixel, float3 p, float3 n, float distance, float3 d
     }
     return weightSum > 1e-3 ? float4(total / weightSum, weightSum) : float4(0.0, 0.0, 0.0, 0.0);
 }
-// 前 frame の、この pixel の surface の履歴。surface が別の場所だった（disocclusion）か画面外なら w = 0。
-float4 Reproject(Texture2D<float4> history, float3 p, float3 n)
+// この pixel の surface が、前 frame の画面のどこにあったか。surface が別の場所だった（disocclusion）か画面外なら false。
+bool PreviousPlace(float3 p, float3 n, out float2 uv)
 {
+    uv = 0.0;
     if ((Pass.w & FlagHistory) == 0u)
     {
-        return float4(0.0, 0.0, 0.0, 0.0);
+        return false;
     }
     float4 clip = mul(float4(p, 1.0), PreviousViewProjection);
     if (clip.w <= 1e-4)
     {
-        return float4(0.0, 0.0, 0.0, 0.0);
+        return false;
     }
-    float2 uv = float2(clip.x / clip.w * 0.5 + 0.5, 0.5 - clip.y / clip.w * 0.5);
+    uv = float2(clip.x / clip.w * 0.5 + 0.5, 0.5 - clip.y / clip.w * 0.5);
     if (any(uv <= 0.0) || any(uv >= 1.0))
     {
-        return float4(0.0, 0.0, 0.0, 0.0);
+        return false;
     }
     float expected = length(p - PreviousCamera.xyz);
     float previous = PreviousSurfaceDistance.SampleLevel(PointClamp, uv, 0);
     float3 previousNormal = PreviousSurfaceNormal.SampleLevel(PointClamp, uv, 0).xyz;
-    if (abs(previous - expected) > 0.03 * expected + 0.05 || dot(previousNormal, n) < 0.8)
+    return abs(previous - expected) <= 0.03 * expected + 0.05 && dot(previousNormal, n) >= 0.8;
+}
+// 前 frame の、この pixel の surface の履歴。無ければ w = 0。
+float4 Reproject(Texture2D<float4> history, float3 p, float3 n)
+{
+    float2 uv;
+    if (!PreviousPlace(p, n, uv))
     {
         return float4(0.0, 0.0, 0.0, 0.0);
     }
@@ -1418,6 +1670,7 @@ void Integrate(uint2 pixel)
         float4 cached = CacheLookup(p + n * 0.1, n, 0u);
         irradiance = cached.w > 0.0 ? cached.rgb : OpenSkyIrradiance(p, n);
     }
+    irradiance += AmbientImageIrradiance(n);
     float4 history = Reproject(DiffuseHistory, p, n);
     if (history.w > 0.0)
     {
@@ -1456,6 +1709,97 @@ float3 RoughSpecular(uint2 pixel, float3 p, float3 n, float distance, float3 ref
     return (cached.w > 0.0 ? cached.rgb : OpenSkyIrradiance(p, reflected)) / PI;
 }
 
+// 明るい粒が平均を引っ張らないよう、明るいほど縮めた値で平均し、後で戻します。
+static const float ReflectionBlendRange = 10.0;
+float3 Compress(float3 radiance, float scale)
+{
+    return radiance / (1.0 + scale * Luminance(radiance));
+}
+float3 Expand(float3 compressed, float scale)
+{
+    return compressed / max(1.0 - scale * Luminance(compressed), 1e-3);
+}
+// octahedral の texel 番号が端を越えたとき、つながっている向かい側の texel に直します。
+int2 WrapOctahedral(int2 texel)
+{
+    int last = (int)OctahedronTexels - 1;
+    if (texel.x < 0 || texel.x > last)
+    {
+        texel = int2(clamp(texel.x, 0, last), last - texel.y);
+    }
+    if (texel.y < 0 || texel.y > last)
+    {
+        texel = int2(last - texel.x, clamp(texel.y, 0, last));
+    }
+    return texel;
+}
+// 反射の光線を飛ばさない粗い面の反射。周りの screen probe の光線から、粗さに合う向きの物を 4 本読みます。irradiance から求めた明るさ（smooth）は
+// 半球全体の平均に近いので、粗さ 0.6 までは使わず、0.8 で入れ替わります。向きと probe は画素とフレームごとに変え、粒は後の段でならします。
+// 考え方と境目の値は、Unreal の Lumen と同じです。
+float3 GatheredSpecular(uint2 pixel, uint2 ray, float3 p, float3 n, float distance, float3 v, float roughness, float3 smooth)
+{
+    float wide = saturate((roughness - 0.6) / 0.2);
+    if (wide >= 1.0)
+    {
+        return smooth;
+    }
+    float3 t;
+    float3 b;
+    TangentFrame(n, t, b);
+    float alpha = max(roughness * roughness, 0.04);
+    float3 localView = float3(dot(v, t), dot(v, b), max(dot(v, n), 1e-4));
+    float2 grid = ((float2)pixel - Jitter.xy) / (float)ProbeGrid.z;
+    float scale = CurrentExposure() / ReflectionBlendRange;
+    float3 total = 0.0;
+    float weightSum = 0.0;
+    [loop] for (uint index = 0u; index < 4u; index++)
+    {
+        uint turn = Pass.z * 5u + index;   // 4 倍だと、値の進みがほぼ整数になり、次の frame も同じ値になる
+        float3 h = SampleGgxVisibleNormal(localView, alpha, SpreadRandom2(ray, turn));
+        float3 direction = reflect(-v, normalize(t * h.x + b * h.y + n * h.z));
+        int2 probe = clamp(int2(floor(grid + Random2(pixel, turn + 101u) * 2.0 - 0.5)), int2(0, 0), int2(ProbeGrid.xy) - 1);
+        uint probeIndex = (uint)probe.y * ProbeGrid.x + (uint)probe.x;
+        float4 position = ProbeInfo[probeIndex * 2u];
+        float3 normal = ProbeInfo[probeIndex * 2u + 1u].xyz;
+        int2 texel = WrapOctahedral(int2(floor((OctahedralEncode(direction) * 0.5 + 0.5) * (float)OctahedronTexels + Random2(pixel, turn + 211u) - 0.5)));
+        float3 traced = TexelDirection(uint2(texel), Jitter.zw, (float)OctahedronTexels);
+        // 面の下の向きには、その面自身の明るさが入っている（ScreenProbeTrace）。
+        if (position.w <= 0.0 || dot(traced, n) <= 0.0 || dot(traced, normal) <= 0.0)
+        {
+            continue;
+        }
+        float plane = dot(position.xyz - p, n) / (0.03 * distance + 0.05);
+        float weight = exp(-plane * plane) * saturate(dot(normal, n));
+        total += Compress(ProbeRadiance.Load(int3(probe * (int)OctahedronTexels + texel, 0)).rgb, scale) * weight;
+        weightSum += weight;
+    }
+    if (weightSum <= 1e-2)
+    {
+        return smooth;
+    }
+    return lerp(Expand(total / weightSum, scale), smooth, wide);
+}
+
+// 1 pixel に 1 本しかない反射の光線が、たまたま小さくて明るい物に当たると、白い粒のちらつきになります。露出を掛けた明るさに上限を設け、
+// 周りとならす間は、明るいほど縮めた値で平均します。周りがそろって明るい所の明るさは変わりません。Unreal の Lumen と同じ考え方です。
+static const float MaximumReflectedBrightness = 40.0;
+// 動かない面の反射は、この数の frame までためて平均します。鏡に近い面は光線の向きがそろい、ならす必要がないので、短くします。
+static const float MaximumReflectionFrames = 12.0;
+static const float MirrorReflectionFrames = 2.0;
+// 周りの光線を集める範囲の、いちばん広い半径（画素）。粗さ 0.125 でここまで広がります。
+static const float MaximumReflectionRadius = 8.0;
+// 光線の向きを選ぶとき、面から大きく外れる向き（割合にしてこの分）は選びません。めったに選ばれない向きは、平均に粒を残すだけです。
+static const float ReflectionLobeTrim = 0.1;
+float ReflectionRadius(float roughness)
+{
+    return roughness > 0.05 ? MaximumReflectionRadius * saturate(roughness * 8.0) : 0.0;
+}
+// 反射のうち、光線を飛ばさずに probe から集める割合。粗さが上限（Trace.w）の 3/4 から増え、上限で全部になります。
+float GatheredShare(float roughness)
+{
+    return saturate((roughness - 0.75 * Trace.w) / max(0.25 * Trace.w, 1e-4));
+}
+// ReflectionTraceOut の a は、光線が当たった所までの長さ。0 なら、その場所に面が無い。
 void ReflectionTraceMain(uint2 tracePixel)
 {
     if (any(tracePixel >= Screen.zw))
@@ -1473,15 +1817,18 @@ void ReflectionTraceMain(uint2 tracePixel)
     }
     float4 surface = SurfaceNormal.Load(int3(pixel, 0));
     float3 n = normalize(surface.xyz);
-    float roughness = surface.w;
+    float roughness = abs(surface.w);
     float3 p = SurfacePosition(pixel, distance);
     float3 v = TowardView(p);
     float3 mirror = reflect(-v, n);
-    float maximumRoughness = Trace.w;
-    float3 rough = RoughSpecular(pixel, p, n, distance, mirror);
-    if (roughness >= maximumRoughness)
+    float3 rough = 0.0;
+    if (GatheredShare(roughness) > 0.0)
     {
-        ReflectionTraceOut[tracePixel] = float4(rough, distance);
+        rough = GatheredSpecular(pixel, tracePixel, p, n, distance, v, roughness, RoughSpecular(pixel, p, n, distance, mirror));
+    }
+    if (GatheredShare(roughness) >= 1.0)
+    {
+        ReflectionTraceOut[tracePixel] = float4(rough, 1e4);
         return;
     }
     float3 t;
@@ -1489,7 +1836,7 @@ void ReflectionTraceMain(uint2 tracePixel)
     TangentFrame(n, t, b);
     float alpha = roughness * roughness;
     float3 localView = float3(dot(v, t), dot(v, b), max(dot(v, n), 1e-4));
-    float3 h = SampleGgxVisibleNormal(localView, alpha, Random2(pixel, Pass.z));
+    float3 h = SampleGgxVisibleNormal(localView, alpha, SpreadRandom2(tracePixel, Pass.z) * float2(1.0 - ReflectionLobeTrim, 1.0));
     float3 halfVector = normalize(t * h.x + b * h.y + n * h.z);
     float3 direction = reflect(-v, halfVector);
     if (dot(direction, n) <= 0.0)
@@ -1497,26 +1844,32 @@ void ReflectionTraceMain(uint2 tracePixel)
         direction = mirror;
     }
     float3 radiance = 0.0;
+    float reached = 1e4;
     bool done = false;
     float3 origin = p + n * (0.01 + 0.002 * distance);
     if ((Pass.w & FlagReflectionScreenTraces) != 0u)
     {
-        done = ScreenTrace(origin, direction, Trace.z * 4.0, 24, Random2(pixel, Pass.z + 7u).x, radiance);
+        done = ScreenTrace(origin, direction, Trace.z * 4.0, 24, Random2(pixel, Pass.z + 7u).x, false, radiance, reached);
     }
     if (!done)
     {
         float voxelSize;
-        SampleGlobalDistance(p, voxelSize);
-        float3 start = p + n * (voxelSize * 0.75);
+        float3 start = RayStart(p, n, direction, voxelSize);
         SurfaceHit hit = TraceSurface(start, direction, voxelSize * 0.25, Trace.x, 96);
+        reached = hit.Hit ? hit.Distance : 1e4;
         if (hit.Hit)
         {
             bool found;
-            radiance = SurfaceRadiance(hit, found);
+            radiance = SurfaceRadiance(hit, hit.Distance, false, found);
             if (!found)
             {
-                float4 cached = CacheLookup(start + direction * max(hit.Distance - hit.VoxelSize, 0.0), direction, 1u);
+                float removed;
+                float4 cached = CacheLookup(start + direction * max(hit.Distance - hit.VoxelSize, 0.0), direction, 1u, removed);
                 radiance = cached.w > 0.0 ? cached.rgb : 0.18 * OpenSkyIrradiance(start + direction * hit.Distance, -direction) / PI;
+                if (removed > 0.0)
+                {
+                    radiance += removed * EmissionTint(hit);
+                }
             }
         }
         else
@@ -1524,9 +1877,8 @@ void ReflectionTraceMain(uint2 tracePixel)
             radiance = SkyRadianceAt(direction);
         }
     }
-    // roughness が上限に近づくにつれ、Lumen は trace 済み lobe をより粗い lobe に近づけます。
-    radiance = lerp(radiance, rough, saturate((roughness - 0.75 * maximumRoughness) / max(0.25 * maximumRoughness, 1e-4)));
-    ReflectionTraceOut[tracePixel] = float4(Sanitize(radiance, MaximumRadiance), distance);
+    radiance = lerp(radiance, rough, GatheredShare(roughness));
+    ReflectionTraceOut[tracePixel] = float4(LimitRay(Sanitize(radiance, MaximumRadiance), MaximumReflectedBrightness), max(reached, 1e-3));
 }
 
 void ReflectionResolve(uint2 pixel)
@@ -1543,21 +1895,31 @@ void ReflectionResolve(uint2 pixel)
     }
     float4 surface = SurfaceNormal.Load(int3(pixel, 0));
     float3 n = normalize(surface.xyz);
-    float roughness = surface.w;
+    float roughness = abs(surface.w);
     float3 p = SurfacePosition(pixel, distance);
     uint downsample = ProbeGrid.w;
-    // rough surface は trace のより広い範囲を集め、mirror は自身の trace 範囲を維持します。
-    int radius = roughness > 0.2 ? 2 : (downsample > 1u || roughness > 0.05 ? 1 : 0);
     int2 centre = int2(pixel / downsample);
+    float scale = roughness > 0.05 ? CurrentExposure() / ReflectionBlendRange : 0.0;
+    // 映る物が近いほど、狭い範囲だけを集めます。広く集めると、物と床が触れる所の映り込みまでぼけます。
+    float reached = ReflectionTrace.Load(int3(centre, 0)).a;
+    float pixelAngle = length(SurfacePosition(pixel + uint2(1, 0), distance) - p) / distance;
+    float seen = 2.0 * roughness * roughness * reached / (distance + reached) / max(pixelAngle, 1e-6);
+    float reach = min(ReflectionRadius(roughness), max(seen, 1.0)) / (float)downsample;
+    int radius = roughness > 0.05 ? 3 : (downsample > 1u ? 1 : 0);
+    float spacing = max(reach / 3.0, 1.0);
+    // 集める場所を画素ごとにずらします。同じ形で集めると、明るい光線 1 本が四角い模様になります。
+    float2 shift = spacing > 1.0 ? (Random2(pixel, Pass.z + 13u) - 0.5) * spacing : 0.0;
+    float2 within = (float2(pixel % downsample) + 0.5) / (float)downsample - 0.5;   // centre の trace から見た pixel の位置。無視すると、trace 1 本ぶんの四角が見えます。
+    float falloff = radius == 1 ? 0.25 : 1.4 / max(reach * reach, 1.0);
     float3 total = 0.0;
     float weightSum = 0.0;
-    float3 lowest = 1e30;
-    float3 highest = 0.0;
+    float3 squares = 0.0;
     [loop] for (int dy = -radius; dy <= radius; dy++)
     {
         [loop] for (int dx = -radius; dx <= radius; dx++)
         {
-            int2 tap = clamp(centre + int2(dx, dy), int2(0, 0), int2(Screen.zw) - 1);
+            float2 offset = float2(dx, dy) * spacing + ((dx | dy) == 0 ? 0.0 : shift);
+            int2 tap = clamp(centre + int2(round(offset)), int2(0, 0), int2(Screen.zw) - 1);
             float4 trace = ReflectionTrace.Load(int3(tap, 0));
             if (trace.w <= 0.0)
             {
@@ -1565,39 +1927,280 @@ void ReflectionResolve(uint2 pixel)
             }
             uint2 tapPixel = min(uint2(tap) * downsample, Screen.xy - 1u);
             float3 tapNormal = SurfaceNormal.Load(int3(tapPixel, 0)).xyz;
-            float depthWeight = saturate(1.0 - abs(trace.w - distance) / (0.03 * distance + 0.05));
-            float weight = depthWeight * pow(saturate(dot(tapNormal, n)), 8.0) * exp(-(float)(dx * dx + dy * dy) * 0.25);
+            float away = abs(dot(SurfacePosition(tapPixel, SurfaceDistance.Load(int3(tapPixel, 0))) - p, n));
+            float weight = saturate(1.0 - away / (0.01 * distance + 0.02)) * pow(saturate(dot(tapNormal, n)), 8.0) * exp(-dot(offset - within, offset - within) * falloff);
             if (weight <= 1e-4)
             {
                 continue;
             }
-            total += trace.rgb * weight;
+            float3 compressed = Compress(trace.rgb, scale);
+            total += compressed * weight;
+            squares += compressed * compressed * weight;
             weightSum += weight;
-            lowest = min(lowest, trace.rgb);
-            highest = max(highest, trace.rgb);
         }
     }
     float3 radiance;
+    float3 mean;
+    float3 spread = 0.0;
     if (weightSum > 0.0)
     {
-        radiance = total / weightSum;
+        mean = total / weightSum;
+        spread = sqrt(max(squares / weightSum - mean * mean, 0.0));
+        radiance = Expand(mean, scale);
     }
     else
     {
         radiance = RoughSpecular(pixel, p, n, distance, reflect(-TowardView(p), n));
-        lowest = radiance;
-        highest = radiance;
+        mean = Compress(radiance, scale);
     }
-    float4 history = Reproject(ReflectionHistory, p, n);
-    if (history.w > 0.0)
+    float3 ambient = AmbientImageRadiance(reflect(-TowardView(p), n), roughness);
+    float frames = 1.0;
+    float2 previousUv;
+    if (PreviousPlace(p, n, previousUv))
     {
-        // pixel 周辺で今 frame の trace が観測した範囲（少し余裕を加えた値）に履歴を clamp し、動く反射がにじまないようにします。
-        float3 slack = (highest - lowest) * 0.5 + 0.05 * radiance;
-        float3 clamped = clamp(history.rgb, lowest - slack, highest + slack);
-        float weight = lerp(0.6, Temporal.y, saturate(roughness / max(Trace.w, 0.01)));
-        radiance = lerp(clamped, radiance, weight);
+        float3 before = ReflectionHistory.SampleLevel(LinearClamp, previousUv, 0).rgb;
+        // pixel 周辺で今 frame の trace が観測した平均とばらつき（少し余裕を加えた値）に履歴を clamp し、動く反射がにじまないようにします。
+        // 最大と最小で挟むと、明るい trace が 1 本入った範囲だけが四角く見えます。
+        float3 slack = spread * 2.0 + 0.05 * mean;
+        float3 kept = Compress(max(before - ambient, 0.0), scale);
+        // 粗い面が probe から集めた分は、周りの pixel も同じ光線を読むので、周りのばらつきからは揺れの大きさが分かりません。間接光と同じく、
+        // 挟まずに平均します。
+        float3 clamped = lerp(clamp(kept, max(mean - slack, 0.0), mean + slack), kept, GatheredShare(roughness));
+        // 履歴が範囲から外れているほど、映る物が変わったとみて、ためた数を減らします。
+        float3 outside = abs(clamped - kept) / max(slack, 1e-4);
+        float trust = saturate(1.0 - max(outside.x, max(outside.y, outside.z)));
+        float longest = lerp(MirrorReflectionFrames, MaximumReflectionFrames, saturate(roughness / 0.05));
+        frames = min(ReflectionHistory.SampleLevel(PointClamp, previousUv, 0).a * trust + 1.0, longest);
+        radiance = Expand(lerp(clamped, mean, 1.0 / frames), scale);
     }
-    ReflectionOut[pixel] = float4(Sanitize(radiance, MaximumRadiance), 1.0);
+    radiance += ambient;
+    ReflectionOut[pixel] = float4(Sanitize(radiance, MaximumRadiance), frames);
+}
+
+// ---- 近くの遮り ------------------------------------------------------------------------------------------------------------
+// probe は数十画素ごとにしか無いので、probe の間隔より細かいすき間や隅の暗さは、probe の光線からは分かりません。pixel の周り、probe 2 つ分の
+// 範囲の奥行きを調べて補います（Unreal の Lumen の Short Range AO と同じ役目）。
+// 計算は、視線を含む平面ごとに両側の地平線の角度を探し、その間から届く光を積分する方式です（Jimenez ほか 2016）。
+static const uint OcclusionSlices = 2u;
+static const uint OcclusionSteps = 3u;
+static const float OcclusionReject = 0.3;    // 奥行きがこの割合だけ離れた物は、手前や奥の別の物とみて、遮りに数えない
+static const float OcclusionFloor = 0.03;
+float3 PointAlong(float2 pixel, float distance)
+{
+    if (ParallelView())
+    {
+        return ParallelPosition(float2((pixel.x + 0.5) / (float)Screen.x * 2.0 - 1.0, 1.0 - (pixel.y + 0.5) / (float)Screen.y * 2.0), distance);
+    }
+    return Camera.xyz + PixelRay(pixel) * distance;
+}
+void OcclusionTraceMain(uint2 pixel)
+{
+    if (any(pixel >= Screen.xy))
+    {
+        return;
+    }
+    float distance = SurfaceDistance.Load(int3(pixel, 0));
+    if (distance <= 0.0)
+    {
+        OcclusionTraceOut[pixel] = float4(1.0, 0.0, 0.0, 0.0);
+        return;
+    }
+    float3 n = normalize(SurfaceNormal.Load(int3(pixel, 0)).xyz);
+    float3 p = PointAlong((float2)pixel, distance);
+    float3 v = TowardView(p);
+    float3 forward = ParallelView() ? -v : PixelRay((float2)Screen.xy * 0.5 - 0.5);
+    float reject = 1.0 / (OcclusionReject * max(dot(p - Camera.xyz, forward), 1e-3));
+    float radius = 2.0 * (float)ProbeGrid.z;
+    float2 random = SpreadRandom2(pixel, Pass.z);
+    float open = 0.0;
+    float whole = 0.0;
+    float3 toward = 0.0;
+    [loop] for (uint slice = 0u; slice < OcclusionSlices; slice++)
+    {
+        float turn = ((float)slice + random.x) / (float)OcclusionSlices * PI;
+        float2 across = float2(cos(turn), sin(turn));
+        // 視線と、画面の上で across へ進む向きを含む平面。side はその中で視線と直角の向き、角度は視線から side へ測る。
+        float3 side = PointAlong((float2)pixel + across * 8.0, distance) - p;
+        side = normalize(side - v * dot(side, v));
+        float3 axis = cross(side, v);
+        float3 within = n - axis * dot(n, axis);
+        float share = length(within);
+        float tilt = atan2(dot(within, side), max(dot(within, v), 0.0));
+        float2 slope = float2(cos(tilt), sin(tilt));
+        // 遮る物が無いときの、両側の地平線（面そのもの）の余弦。
+        float2 level = float2(-slope.y, slope.y);
+        float2 horizon = level;
+        [loop] for (uint index = 0u; index < OcclusionSteps; index++)
+        {
+            float step = ((float)index + random.y) / (float)OcclusionSteps;
+            float2 offset = across * (step * step * radius + 1.0);
+            [unroll] for (uint way = 0u; way < 2u; way++)
+            {
+                int2 tap = int2(floor((float2)pixel + 0.5 + (way == 0u ? offset : -offset)));
+                if (any(tap < 0) || any(tap >= int2(Screen.xy)) || all(tap == int2(pixel)))
+                {
+                    continue;
+                }
+                float tapDistance = SurfaceDistance.Load(int3(tap, 0));
+                if (tapDistance <= 0.0)
+                {
+                    continue;
+                }
+                float3 delta = PointAlong((float2)tap, tapDistance) - p;
+                float cosine = dot(delta, v) / max(length(delta), 1e-6);
+                cosine = lerp(cosine, level[way], saturate(abs(dot(delta, forward)) * reject));
+                horizon[way] = max(horizon[way], cosine);
+            }
+        }
+        // side の側の角度 angle.x と、反対側の角度 angle.y（どちらも正）。
+        float2 c = clamp(horizon, -1.0, 1.0);
+        float2 angle = acos(c);
+        float2 s = sin(angle);
+        float2 cube = c * c * c;
+        float2 sineCube = s * s * s;
+        open += share * 0.25 * (2.0 * slope.x + 2.0 * (angle.x - angle.y) * slope.y - cos(2.0 * angle.x - tilt) - cos(2.0 * angle.y + tilt));
+        whole += share * (slope.x + tilt * slope.y);
+        // 届く光の向きの平均。視線の成分と、side の成分を別に積分する。
+        float alongView = slope.x * (2.0 - cube.x - cube.y) + slope.y * (sineCube.x - sineCube.y);
+        float alongSide = slope.x * (sineCube.x - sineCube.y) + slope.y * (4.0 - 3.0 * (c.x + c.y) + cube.x + cube.y);
+        toward += share * (v * alongView + side * alongSide);
+    }
+    float visible = clamp(open / max(whole, 1e-4), OcclusionFloor, 1.0);
+    float size = length(toward);
+    OcclusionTraceOut[pixel] = float4(visible, size > 1e-4 ? toward / size : n);
+}
+void OcclusionResolve(uint2 pixel)
+{
+    if (any(pixel >= Screen.xy))
+    {
+        return;
+    }
+    float distance = SurfaceDistance.Load(int3(pixel, 0));
+    if (distance <= 0.0)
+    {
+        OcclusionOut[pixel] = float4(1.0, 0.0, 0.0, 0.0);
+        return;
+    }
+    float3 n = normalize(SurfaceNormal.Load(int3(pixel, 0)).xyz);
+    float3 p = SurfacePosition(pixel, distance);
+    float4 total = 0.0;
+    float weightSum = 0.0;
+    float square = 0.0;
+    [loop] for (int dy = -1; dy <= 1; dy++)
+    {
+        [loop] for (int dx = -1; dx <= 1; dx++)
+        {
+            int2 tap = clamp(int2(pixel) + int2(dx, dy), int2(0, 0), int2(Screen.xy) - 1);
+            float tapDistance = SurfaceDistance.Load(int3(tap, 0));
+            if (tapDistance <= 0.0)
+            {
+                continue;
+            }
+            float away = abs(dot(SurfacePosition(uint2(tap), tapDistance) - p, n));
+            float weight = saturate(1.0 - away / (0.01 * distance + 0.02)) * pow(saturate(dot(normalize(SurfaceNormal.Load(int3(tap, 0)).xyz), n)), 8.0);
+            float4 value = OcclusionTrace.Load(int3(tap, 0));
+            total += value * weight;
+            square += value.x * value.x * weight;
+            weightSum += weight;
+        }
+    }
+    float4 mean = weightSum > 1e-3 ? total / weightSum : OcclusionTrace.Load(int3(pixel, 0));
+    float spread = weightSum > 1e-3 ? sqrt(max(square / weightSum - mean.x * mean.x, 0.0)) : 0.0;
+    float2 previousUv;
+    if (PreviousPlace(p, n, previousUv))
+    {
+        // 遮る物が動いたら、今 frame の周りの値から外れるので、履歴をその範囲へ寄せる。
+        float4 before = OcclusionHistory.SampleLevel(LinearClamp, previousUv, 0);
+        before.x = clamp(before.x, mean.x - spread - 0.02, mean.x + spread + 0.02);
+        mean = lerp(before, mean, Temporal.x);
+    }
+    float size = length(mean.yzw);
+    OcclusionOut[pixel] = float4(clamp(mean.x, OcclusionFloor, 1.0), size > 1e-4 ? mean.yzw / size : n);
+}
+// 反射の向きに広がる円すいと、遮られていない円すいの重なり（Oat・Sander 2007）。円すいの広さは、粗さと、開いている割合で決める。
+float SpecularOcclusion(uint2 pixel, float3 n, float3 v, float roughness)
+{
+    if ((Pass.w & FlagOcclusion) == 0u)
+    {
+        return 1.0;
+    }
+    float4 occlusion = OcclusionHistory.Load(int3(pixel, 0));
+    float reflected = max(roughness, 0.1) * PI;
+    float unblocked = occlusion.x * PI;
+    float between = acos(clamp(dot(occlusion.yzw, reflect(-v, n)), -1.0, 1.0));
+    float inside = abs(reflected - unblocked);
+    float overlap = smoothstep(0.0, 1.0, 1.0 - saturate((between - inside) / max(reflected + unblocked - inside, 1e-4)));
+    // ほとんど塞がれた所では、開いている向きが当てにならないので、暗くする。
+    return overlap * saturate((unblocked - 0.1) / 0.2);
+}
+
+// ためた反射（この時点の ReflectionHistory）に残ったばらつきを、周りとならします。結果は履歴に戻さないので、ぼけは積み重なりません。
+// 周りとの明るさの違いが、その場所のばらつきより大きい所は、映っている物の形とみて混ぜません。
+void ReflectionFilter(uint2 pixel)
+{
+    if (any(pixel >= Screen.xy))
+    {
+        return;
+    }
+    float distance = SurfaceDistance.Load(int3(pixel, 0));
+    float4 here = ReflectionHistory.Load(int3(pixel, 0));
+    float4 surface = SurfaceNormal.Load(int3(pixel, 0));
+    if (distance <= 0.0)
+    {
+        ReflectionOut[pixel] = 0.0;
+        return;
+    }
+    float3 n = normalize(surface.xyz);
+    float3 p = SurfacePosition(pixel, distance);
+    float roughness = abs(surface.w);
+    // 粗さが負の面には、膜がある。膜の下の面のために、粗い反射の明るさを a に入れる。色は、読む側が間接光の色を使う。
+    float under = surface.w < 0.0 ? max(Luminance(RoughSpecular(pixel, p, n, distance, reflect(-TowardView(p), n))) * SpecularOcclusion(pixel, n, TowardView(p), 0.6), 1e-6) : 0.0;
+    // 光線を飛ばした反射は、近くの物にも当たるので、probe から集めた分だけを暗くする。
+    float shade = lerp(1.0, SpecularOcclusion(pixel, n, TowardView(p), roughness), GatheredShare(roughness));
+    float reach = ReflectionRadius(roughness);
+    if (reach <= 1.0)
+    {
+        ReflectionOut[pixel] = float4(here.rgb * shade, under);
+        return;
+    }
+    float scale = CurrentExposure() / ReflectionBlendRange;
+    float3 centre = Compress(here.rgb, scale);
+    float light = Luminance(centre);
+    float2 sums = float2(light, light * light);
+    [unroll] for (int side = 0; side < 8; side++)
+    {
+        static const int2 around[8] = { int2(-2, 0), int2(2, 0), int2(0, -2), int2(0, 2), int2(-1, -1), int2(1, -1), int2(-1, 1), int2(1, 1) };
+        int2 tap = clamp(int2(pixel) + around[side], int2(0, 0), int2(Screen.xy) - 1);
+        float value = Luminance(Compress(ReflectionHistory.Load(int3(tap, 0)).rgb, scale));
+        sums += float2(value, value * value);
+    }
+    float mean = sums.x / 9.0;
+    float spread = sqrt(max(sums.y / 9.0 - mean * mean, 0.0));
+    // ためた数が少ない間は、ばらつきを測れないので、明るさの違いを見ずに混ぜます。
+    float fresh = 1.0 - saturate((here.a - 1.0) / 2.0);
+    float turn = Random2(pixel, Pass.z + 29u).x * 2.0 * PI;
+    float3 total = centre;
+    float weightSum = 1.0;
+    static const uint count = 12u;
+    [loop] for (uint index = 0u; index < count; index++)
+    {
+        float angle = turn + 2.399963 * (float)index;
+        float2 offset = float2(cos(angle), sin(angle)) * reach * sqrt(((float)index + 0.5) / (float)count);
+        int2 tap = clamp(int2(pixel) + int2(round(offset)), int2(0, 0), int2(Screen.xy) - 1);
+        float tapDistance = SurfaceDistance.Load(int3(tap, 0));
+        if (tapDistance <= 0.0)
+        {
+            continue;
+        }
+        float4 tapSurface = SurfaceNormal.Load(int3(tap, 0));
+        float away = abs(dot(SurfacePosition(uint2(tap), tapDistance) - p, n));
+        float3 value = Compress(ReflectionHistory.Load(int3(tap, 0)).rgb, scale);
+        float similar = exp2(-abs(Luminance(value) - light) / max(spread, 1e-4));
+        float weight = saturate(1.0 - away / (0.01 * distance + 0.02)) * pow(saturate(dot(tapSurface.xyz, n)), 32.0) * saturate(1.0 - 4.0 * abs(abs(tapSurface.w) - roughness)) * lerp(similar, 1.0, fresh);
+        total += value * weight;
+        weightSum += weight;
+    }
+    ReflectionOut[pixel] = float4(Expand(total / weightSum, scale) * shade, under);
 }
 
 // Unreal の r.Lumen.Visualize：Pass.y 1 = 白い surface 上の diffuse irradiance、2 = 反射、3 = pixel の
@@ -1622,6 +2225,10 @@ void Visualize(uint2 pixel)
     {
         value = ReflectionHistory.Load(int3(pixel, 0)).rgb;
     }
+    else if (Pass.y == 4u)
+    {
+        value = OcclusionHistory.Load(int3(pixel, 0)).x / max(CurrentExposure(), 1e-20);
+    }
     else
     {
         float3 n = normalize(SurfaceNormal.Load(int3(pixel, 0)).xyz);
@@ -1631,11 +2238,12 @@ void Visualize(uint2 pixel)
         if (FindObject(p, 0.3, index, q))
         {
             LumenObject item = Objects[index];
-            value = SampleCards(item, q, ToLocalNormal(item, n)).rgb;
+            float3 emission;
+            value = SampleCards(item, q, ToLocalNormal(item, n), emission).rgb;
+            value += emission;
         }
     }
-    float exposure = (Pass.w & FlagAutoExposure) != 0u ? ExposureState[0].y : Temporal.w;
-    VisualizeOut[pixel] = float4(log2(1.0 + 256.0 * max(0.0, value * exposure)), 1.0);
+    VisualizeOut[pixel] = float4(EncodeSceneColor3(value * CurrentExposure()), 1.0);
 }
 
 [numthreads(8, 8, 1)]
@@ -1669,6 +2277,18 @@ void CSMain(uint3 groupId : SV_GroupID, uint3 groupThread : SV_GroupThreadID, ui
     else if (pass == PassReflectionResolve)
     {
         ReflectionResolve(dispatchThreadId.xy);
+    }
+    else if (pass == PassReflectionFilter)
+    {
+        ReflectionFilter(dispatchThreadId.xy);
+    }
+    else if (pass == PassOcclusionTrace)
+    {
+        OcclusionTraceMain(dispatchThreadId.xy);
+    }
+    else if (pass == PassOcclusionResolve)
+    {
+        OcclusionResolve(dispatchThreadId.xy);
     }
     else if (pass == PassVisualize)
     {

@@ -7,7 +7,7 @@ namespace AIGameEngine.Authoring;
 /// <summary>
 /// ノードの場所と、既定の名前の次の番号。C# の隣の別のファイルに置く。無くてもゲームの動きは変わらない。
 /// </summary>
-public sealed class BehaviorGraphLayout {
+public sealed class BehaviorGraphLayout{
     private const int CurrentVersion=1;
     /// <summary>並べる時の間隔。</summary>
     public const int ColumnWidth=180,RowHeight=120;
@@ -105,7 +105,7 @@ public sealed class BehaviorGraphLayout {
             Tidy[Node.Name]=default;
             List<double> Centers=[];
             foreach(var Name in Node.Children){
-                if(!Tidy.ContainsKey(Name)&&Graph.Find(Name) is { } Child){Centers.Add(Put(Child,Depth+1));}
+                if(!Tidy.ContainsKey(Name)&&Graph.Find(Name) is {} Child){Centers.Add(Put(Child,Depth+1));}
             }
             var Center=Centers.Count==0?Column++*(double)ColumnWidth:(Centers[0]+Centers[^1])/2;
             Tidy[Node.Name]=new((int)Math.Round(Center),Depth*RowHeight);
@@ -115,8 +115,8 @@ public sealed class BehaviorGraphLayout {
             if(Placed.TryGetValue(Node.Name,out var Done)){return Done;}
             var Own=Tidy[Node.Name];
             Placed[Node.Name]=Own;
-            if(this.PlaceOf(Graph.FullName,Node) is { } Kept){return Placed[Node.Name]=Kept;}
-            if(Graph.ParentOf(Node.Name) is not { } Parent){return Own;}
+            if(this.PlaceOf(Graph.FullName,Node) is {} Kept){return Placed[Node.Name]=Kept;}
+            if(Graph.ParentOf(Node.Name) is not {} Parent){return Own;}
             // 親を動かしてあれば、一緒に動かす。
             var (Now,Before)=(Settle(Parent),Tidy[Parent.Name]);
             return Placed[Node.Name]=new(Own.X+Now.X-Before.X,Own.Y+Now.Y-Before.Y);

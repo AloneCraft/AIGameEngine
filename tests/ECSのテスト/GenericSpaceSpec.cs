@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class GenericSpaceSpec {
+public sealed class GenericSpaceSpec{
     [Fact]
     public void FixedScalarsShareStandardArithmeticConstraintsWithFloatingPoint(){
         Assert.Equal(7f,Evaluate(4f,2f,1f));
@@ -12,19 +12,19 @@ public sealed class GenericSpaceSpec {
         VerifyFixed<Q64_64>();
         VerifyFixed<Q96_96>();
 
-        static void VerifyFixed<TFormat>() where TFormat:unmanaged,IFixedCoordinateFormat<TFormat> {
+        static void VerifyFixed<TFormat>() where TFormat:unmanaged,IFixedCoordinateFormat<TFormat>{
             var Four=FixedScalar<TFormat>.FromInt64(4);
             var Two=FixedScalar<TFormat>.FromInt64(2);
             Assert.Equal(FixedScalar<TFormat>.FromInt64(7),Evaluate(Four,Two,FixedScalar<TFormat>.One));
             Assert.Equal(FixedScalar<TFormat>.FromInt64(-2),FixedScalar<TFormat>.FromInt64(-4)/Two);
-            Assert.Throws<DivideByZeroException>(()=>{_ = Four/FixedScalar<TFormat>.Zero;});
+            Assert.Throws<DivideByZeroException>(()=>{_=Four/FixedScalar<TFormat>.Zero;});
             var Highest=WideFixedInteger.PowerOfTwo(FixedScalar<TFormat>.TotalBits-1)-WideFixedInteger.One;
             Assert.True(FixedScalar<TFormat>.TryCreateFixedInteger(Highest,out var Maximum));
-            Assert.Throws<OverflowException>(()=>{_ = Maximum*Two;});
+            Assert.Throws<OverflowException>(()=>{_=Maximum*Two;});
         }
 
         static T Evaluate<T>(T A,T B,T C) where T:IAdditionOperators<T,T,T>,ISubtractionOperators<T,T,T>,
-            IMultiplyOperators<T,T,T>,IDivisionOperators<T,T,T> => (A*B+A/B)-(B+C);
+            IMultiplyOperators<T,T,T>,IDivisionOperators<T,T,T> =>(A*B+A/B)-(B+C);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class GenericSpaceSpec {
         Assert.Equal(0d,Invalid);
     }
 
-    private static T Compute<TMath,T>() where TMath:struct,IScalarMath<T> where T:unmanaged {
+    private static T Compute<TMath,T>() where TMath:struct,IScalarMath<T> where T:unmanaged{
         Assert.True(TMath.TryAdd(TMath.One,TMath.One,out var Two));
         Assert.True(TMath.TryMultiply(Two,Two,out var Four));
         Assert.True(TMath.TrySquareRoot(Four,out var Root));

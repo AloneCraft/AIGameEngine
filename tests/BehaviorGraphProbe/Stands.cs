@@ -1,10 +1,10 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Behaviour;
-using CSharpGameEngine.Runtime.Simulation;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Behaviour;
+using AIGameEngine.Runtime.Simulation;
 namespace BehaviorGraphProbe;
 /// <summary>確認で作る物の部品の組を教える。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
-internal struct Kinds:ISystem {
+internal struct Kinds:ISystem{
     public void Spawn(ref Transform Transform){}
     public void Spawn(ref 値 Values,ref 記録 Record){}
     public void Spawn(ref 見張り Graph,ref BehaviorGraphRuntime<見張り> Runtime,ref Transform Transform,ref 視界 Sight,ref 歩く Walk,ref 追う Chase){}
@@ -38,7 +38,7 @@ internal struct Kinds:ISystem {
     public void Spawn(ref 書いて行く Graph,ref BehaviorGraphRuntime<書いて行く> Runtime,ref 値 Values,ref 行く Go){}
     public void Spawn(ref そのまま行く Graph,ref BehaviorGraphRuntime<そのまま行く> Runtime,ref 値 Values,ref 行く Go){}
 }
-internal static partial class Probe {
+internal static partial class Probe{
     private static Actor Stand(Session Session,順番 Graph,値 Values=default)=>new(Session,Session.World.Create(Graph,new BehaviorGraphRuntime<順番>(),Values,new 甲(),new 乙(),new 丙(),new 記録()),static (Session,Entity)=>Session.World.TryGetComponent(Entity,out BehaviorGraphRuntime<順番> Runtime)?Runtime.Result:throw new InvalidOperationException("物がない"));
     private static Actor Stand(Session Session,選択 Graph,値 Values=default)=>new(Session,Session.World.Create(Graph,new BehaviorGraphRuntime<選択>(),Values,new 甲(),new 乙(),new 丙(),new 記録()),static (Session,Entity)=>Session.World.TryGetComponent(Entity,out BehaviorGraphRuntime<選択> Runtime)?Runtime.Result:throw new InvalidOperationException("物がない"));
     private static Actor Stand(Session Session,同時 Graph,値 Values=default)=>new(Session,Session.World.Create(Graph,new BehaviorGraphRuntime<同時>(),Values,new 甲(),new 乙(),new 丙(),new 記録()),static (Session,Entity)=>Session.World.TryGetComponent(Entity,out BehaviorGraphRuntime<同時> Runtime)?Runtime.Result:throw new InvalidOperationException("物がない"));

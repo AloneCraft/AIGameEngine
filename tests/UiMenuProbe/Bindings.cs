@@ -2,19 +2,19 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Ui;
 namespace UiMenuProbe;
 // 画面ファイル「メニュー」が使う型と知らせ。
-public struct 文書 {
+public struct 文書{
     public bool 窓を増やせる;
 }
-public struct 道具() {
+public struct 道具(){
     public string 名前="";
     public int 個数,並び;
 }
-public struct 財布 {
+public struct 財布{
     public int お金;
 }
 internal readonly record struct メニューを閉じる:IEvent;
@@ -25,7 +25,7 @@ internal readonly record struct 文字コードで開き直す(int 番号):IEven
 internal readonly record struct 道具を使う(Entity 道具):IEvent;
 internal readonly record struct 設定を開く:IEvent;
 /// <summary>時期を書かない、普通の受け手。道具は、使うと 1 つ減る。</summary>
-internal struct MenuEvents:ISystem {
+internal struct MenuEvents:ISystem{
     private int Count;
     public void Update(in メニューを閉じる Event)=>this.Count++;
     public void Update(in 新しく作る Event)=>this.Count++;
@@ -34,8 +34,8 @@ internal struct MenuEvents:ISystem {
     public void Update(in 文字コードで開き直す Event)=>this.Count++;
     public void Update(in 設定を開く Event)=>this.Count++;
     public void Update(in 道具を使う Event,ref State State){
-        if(!State.World.TryGetComponent(Event.道具,out 道具 Tool)){ return; }
-        State.World.TrySetComponent(Event.道具,Tool with { 個数=Tool.個数-1 });
+        if(!State.World.TryGetComponent(Event.道具,out 道具 Tool)){return;}
+        State.World.TrySetComponent(Event.道具,Tool with{個数=Tool.個数-1});
     }
 }
 /// <summary>
@@ -45,49 +45,65 @@ internal struct MenuEvents:ISystem {
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(ProbeMenuInput))]
 [RunsBefore(typeof(UiScreenBegin))]
-internal struct ProbeBindingInput:ISystem {
+internal struct ProbeBindingInput:ISystem{
     internal static readonly string Mode=Environment.GetEnvironmentVariable("UI_BINDING")??string.Empty;
     private const int RightAt=6,OpenAt=9,DownAt=12,UseAt=15;
     public void Update(in ProbeMenu Probe,ref UiInput Input,ref UiScreen Screen,ref State State){
         if(Probe.Frame==1){
             State.World.CreateDeferred(new 文書());
-            State.World.CreateDeferred(new 財布{ お金=5 });
+            State.World.CreateDeferred(new 財布{お金=5});
             if(Mode=="bound"){
                 // 番号の順と、並びの順を違える。
-                State.World.CreateDeferred(new 道具{ 名前="薬",個数=4,並び=2 });
-                State.World.CreateDeferred(new 道具{ 名前="鍵",個数=1,並び=3 });
-                State.World.CreateDeferred(new 道具{ 名前="縄",個数=12,並び=9 });
+                State.World.CreateDeferred(new 道具{名前="薬",個数=4,並び=2});
+                State.World.CreateDeferred(new 道具{名前="鍵",個数=1,並び=3});
+                State.World.CreateDeferred(new 道具{名前="縄",個数=12,並び=9});
             }
         }
-        if(Mode=="plain"){ Screen.Screen="Assets/結び付け/直書き.cgeui"; }
-        if(Mode.Length==0){ return; }
-        Input=new(){ UsePointer=false,Submit=Probe.Frame==OpenAt||(Probe.Frame==UseAt&&Mode=="bound") };
-        if(Probe.Frame==RightAt){ Input.MoveX=1f; }
+        if(Mode=="plain"){Screen.Screen="Assets/結び付け/直書き.cgeui";}
+        if(Mode.Length==0){return;}
+        Input=new(){UsePointer=false,Submit=Probe.Frame==OpenAt||(Probe.Frame==UseAt&&Mode=="bound")};
+        if(Probe.Frame==RightAt){Input.MoveX=1f;}
         // 「bound」では、選んだ道具が並べ替えで 2 行目へ移る。動かさなくても、同じ道具が選ばれたままになる。
-        if(Probe.Frame==DownAt&&Mode=="plain"){ Input.MoveY=1f; }
+        if(Probe.Frame==DownAt&&Mode=="plain"){Input.MoveY=1f;}
     }
 }
 /// <summary>画面を開いている間に、値と並びを変える。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(ProbeMenuInput))]
 [RunsBefore(typeof(UiScreenBegin))]
-internal struct ProbeBindingChange:ISystem {
+internal struct ProbeBindingChange:ISystem{
     private int Frame;
     public void Update(in ProbeMenu Probe)=>this.Frame=Probe.Frame;
     public void Update(ref 財布 Purse){
-        if(this.Frame==10&&ProbeBindingInput.Mode=="bound"){ Purse.お金=1234; }
+        if(this.Frame==10&&ProbeBindingInput.Mode=="bound"){Purse.お金=1234;}
     }
     public void Update(ref 道具 Tool){
-        if(this.Frame==10&&Tool.名前=="縄"){ Tool.並び=1; }
+        if(this.Frame==10&&Tool.名前=="縄"){Tool.並び=1;}
+    }
+}
+/// <summary>
+/// <c>UI_VERTICES</c> のファイルへ、頂点の場所と色を書く。Studio の絵を撮る道具（<c>tools/UiPreview</c>）と同じかを調べるため。
+/// </summary>
+[SystemPhase(SystemPhase.Presentation)]
+[RunsAfter(typeof(UiScreenDraw))]
+internal struct ProbeVertices:ISystem{
+    private const int DumpAt=58;
+    public void Update(in ProbeMenu Probe,in UiScreen Screen,ScreenUi Ui){
+        var File_=Environment.GetEnvironmentVariable("UI_VERTICES");
+        if(File_ is null||Probe.Frame!=DumpAt){return;}
+        File.WriteAllLines(File_,Ui.Mesh.Vertices.Select(static Vertex=>string.Create(CultureInfo.InvariantCulture,
+            $"{Vertex.Position.X:R} {Vertex.Position.Y:R} {Vertex.Color.X:R} {Vertex.Color.Y:R} {Vertex.Color.Z:R} {Vertex.Color.W:R}")));
+        using var Output=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false));
+        Output.WriteLine($"VERTICES\t{Screen.Path}\t{Screen.Selected}");
     }
 }
 [SystemPhase(SystemPhase.Presentation)]
-internal struct ProbeBindingReport:ISystem {
+internal struct ProbeBindingReport:ISystem{
     public void Update(in ProbeMenu Probe,in UiScreen Screen,UiScreens Screens){
-        if(Probe.Frame!=20||ProbeBindingInput.Mode.Length==0){ return; }
+        if(Probe.Frame!=20||ProbeBindingInput.Mode.Length==0){return;}
         using var Output=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false));
         Output.WriteLine($"BINDING at {Screen.Path}|{Screen.Selected}|{Screen.SelectedIndex} problems {Screens.Diagnostics.Count}");
-        foreach(var Line in Screens.Diagnostics){ Output.WriteLine(Line); }
+        foreach(var Line in Screens.Diagnostics){Output.WriteLine(Line);}
     }
 }
 /// <summary>
@@ -95,10 +111,10 @@ internal struct ProbeBindingReport:ISystem {
 /// <c>UI_PROBE=never</c> と一緒に使う。
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
-internal struct ProbeBindingCost:ISystem {
+internal struct ProbeBindingCost:ISystem{
     public void Update(in ProbeMenu Probe,ScreenUi Ui){
-        if(ProbeBindingInput.Mode!="cost"||Probe.Frame!=5){ return; }
-        var Tools=Enumerable.Range(0,100).Select(static Index=>new 道具{ 名前="道具その"+Index,個数=Index,並び=Index*37%100 }).ToArray();
+        if(ProbeBindingInput.Mode!="cost"||Probe.Frame!=5){return;}
+        var Tools=Enumerable.Range(0,100).Select(static Index=>new 道具{名前="道具その"+Index,個数=Index,並び=Index*37%100}).ToArray();
         var Owner=new Entity(1000);
         var Screens=new UiScreens();
         var Measure=new UiScreenMeasure(Ui);
@@ -108,15 +124,15 @@ internal struct ProbeBindingCost:ISystem {
         UiMenuLayout?Last=null;
         void Collect(in UiScreen Screen){
             Screens.Add(Owner,in Screen);
-            for(var Row=0;Row<Tools.Length;Row++){ Screens.Keep("道具",new Entity(Row),in Tools[Row]); }
+            for(var Row=0;Row<Tools.Length;Row++){Screens.Keep("道具",new Entity(Row),in Tools[Row]);}
         }
         for(var Index=0;Index<2400;Index++){
             // 毎回、値と選んでいる行が変わる。前の結果を使い回せるだけの速さにしない。
             Tools[Index%100].個数=Index;
-            var Screen=new UiScreen{ Screen="Assets/結び付け/百行.cgeui",Look="Assets/結び付け/百行.cgeuitheme",Open=true,Selected="行",Row=new Entity(Index%100) };
+            var Screen=new UiScreen{Screen="Assets/結び付け/百行.cgeui",Look="Assets/結び付け/百行.cgeuitheme",Open=true,Selected="行",Row=new Entity(Index%100)};
             var Start=Stopwatch.GetTimestamp();
             Screens.Begin(0f);
-            Screens.Set(new UiInput{ UsePointer=true });
+            Screens.Set(new UiInput{UsePointer=true});
             Screens.Pointer=new Vector2(100f,500f);
             Collect(in Screen);
             Screens.Solve(1f/60f);

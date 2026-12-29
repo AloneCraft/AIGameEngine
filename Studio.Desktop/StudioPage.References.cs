@@ -7,7 +7,7 @@ namespace AIGameEngine.Studio;
 /// 再取り込みで参照先が見つからなくなったシーンの参照を、アセット一覧の元ファイルの下に表示して置き換えさせる。
 /// 自動では書き換えない。「変更しない」を選んだ参照はこのセッションの間は再表示しない。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private const string KeepReference="変更しない（以前の内容を使う）";
     private readonly Dictionary<string,ImportedReferenceIssue[]> PendingReferences=new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> KeptReferences=new(StringComparer.Ordinal);
@@ -47,7 +47,7 @@ public sealed partial class StudioPage {
     /// <summary>ゲームのシーンを読む。開いているシーンは保存前の編集内容を使う。</summary>
     private Document[] SceneDocuments(string Game){
         return this.Workspace.Inspect(Game).Files.Where(IsScenePath).Select(PathName=>{
-            if(this.Current is { } Current&&Current.Path==PathName){
+            if(this.Current is {} Current&&Current.Path==PathName){
                 return Current with{Text=this.Code.Text};
             }
             return this.Workspace.Read(Game,PathName);
@@ -88,7 +88,7 @@ public sealed partial class StudioPage {
     }
 
     private void ApplyReferenceChoices(string SourcePath,ImportedReferenceIssue[] Issues,IReadOnlyList<ComboBox> Choices){
-        if(this.Game is not { } Game){return;}
+        if(this.Game is not {} Game){return;}
         this.SavePending();
         var Replacements=new List<ImportedReferenceReplacement>();
         for(var Index=0;Index<Issues.Length;Index++){
@@ -100,11 +100,11 @@ public sealed partial class StudioPage {
             }
         }
         var Saved=ImportedReferenceCheck.Apply(this.Workspace,Game,Replacements);
-        if(this.Current is { } Current&&Saved.FirstOrDefault(Doc=>Doc.Path==Current.Path) is { } Reloaded){
+        if(this.Current is {} Current&&Saved.FirstOrDefault(Doc=>Doc.Path==Current.Path) is {} Reloaded){
             var Inspected=this.ActiveNodeId;
             this.Display(Reloaded);
             if(Inspected!=null){this.SelectNode(Inspected);}
-        }else if(this.ViewportDocument is { } Viewport&&Saved.FirstOrDefault(Doc=>Doc.Path==Viewport.Path) is { } Changed){
+        }else if(this.ViewportDocument is {} Viewport&&Saved.FirstOrDefault(Doc=>Doc.Path==Viewport.Path) is {} Changed){
             this.RefreshSceneViewport(Changed,Reload:true);
         }
         var Sources=this.Workspace.ImportedAssets(Game).Where(Source=>string.Equals(Source.Path,SourcePath,StringComparison.OrdinalIgnoreCase));

@@ -6,26 +6,31 @@
     <CompilerVisibleProperty Include="CgeEngineAssembly" />
     <CompilerVisibleProperty Include="CgeEnforceEnglishApi" />
   </ItemGroup>
-  <!-- Logical numeric formats are runtime-owned. Game projects receive the reference from
-       build/CSharpGameEngine.Game.props; the listed engine/test compilations get it here, and the
-       library itself is excluded to avoid a cycle. -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Entities' or '$(MSBuildProjectName)' == 'Windowsのテスト' or '$(MSBuildProjectName)' == 'エンジンのテスト'">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)src\Numerics\Numerics.csproj" />
+  <ItemGroup>
+    <CompilerVisibleProperty Include="CgeGameProject" />
+    <CompilerVisibleProperty Include="CgeGenerateEcs" />
+    <CompilerVisibleProperty Include="CgeRuntimeSimulationOnly" />
+    <CompilerVisibleProperty Include="CgeDiscoverExternalSystems" />
+    <CompilerVisibleProperty Include="CgeExternalSystemAssemblies" />
   </ItemGroup>
-
   <PropertyGroup>
     <CgeNumericProfileLateImport Condition="'$(CgeGameProject)' == 'true' or '$(CgeNumericProfileProject)' == 'true'">true</CgeNumericProfileLateImport>
   </PropertyGroup>
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.NumericProfile.props" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(CgeNumericProfileApplied)' != 'true'" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.RenderProfile.props" Condition="'$(CgeGameProject)' == 'true' and '$(CgeRenderProfileApplied)' != 'true'" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.ShaderGraph.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Effects.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.SceneSchema.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Showcase.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.StartupProjects.targets" />
-  <!-- The game projects' plugins (ADR-0079); the package imports it from CSharpGameEngine.Sdk.targets. -->
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Game.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.NumericProfile.targets" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(MSBuildProjectName)' != 'Numerics'" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.NumericProfile.props" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(CgeNumericProfileApplied)' != 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.RenderProfile.props" Condition="'$(CgeGameProject)' == 'true' and '$(CgeRenderProfileApplied)' != 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.CgeTool.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.ShaderGraph.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.Effects.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.SceneSchema.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.StartupProjects.targets" />
+  <!-- The game projects' plugins (ADR-0079); the package imports it from AIGameEngine.Sdk.targets. -->
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.Game.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.NumericProfile.targets" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(MSBuildProjectName)' != 'Numerics'" />
+  <!-- Roslyn は生成器の依存 DLL も Analyzer 一覧から解決する。編集用コンパイラーも同じ一覧を受け取る。 -->
+  <Target Name="CollectGeneratorDependencies" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_GeneratorPath Include="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'CodeAnalysis'" />
+      <Analyzer Include="@(_GeneratorPath->'%(RootDir)%(Directory)SceneModel.Analysis.dll');@(_GeneratorPath->'%(RootDir)%(Directory)SceneModel.Json.dll');@(_GeneratorPath->'%(RootDir)%(Directory)Kernels.dll');@(_GeneratorPath->'%(RootDir)%(Directory)Contracts.Shared.dll')" />
+    </ItemGroup>
+  </Target>
 </Project>
-
-

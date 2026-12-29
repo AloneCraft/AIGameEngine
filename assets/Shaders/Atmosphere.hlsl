@@ -3,6 +3,8 @@
 // host は AtmosphereCB.Pass.x で pass を選択します。共通の medium/LUT コードは一度だけ定義します。
 // 大気内の距離は km 単位です。LUT の輝度値は単位上端大気太陽照度あたりであり、
 // このファイルを離れるときに SunIlluminance でスケーリングします。
+#include "Common/LogEncoding.hlsli"
+
 cbuffer AtmosphereCB : register(b0)
 {
     float4 RayleighScattering;   // rgb = 1/km、w = 指数スケールの高さ km
@@ -27,9 +29,10 @@ cbuffer AtmosphereCB : register(b0)
     float4 CloudPosition;        // xy = 惑星上空のカメラ位置 km（R, F）、zw = 風の offset km（R, F）
     uint4 CloudUpdate;           // x = phase 0-15、y = 1 なら全 texel、z = panorama の幅、w = panorama の高さ
     float4 SkySphere;            // xyz = 中心（render space m）、w = 半径 m（0 = sky sphere なし）
-    float4 SkySphereDepth;       // x = depth mapping（0 standard、1 radial）、y = radial transition T m、z = G = log2(1 + rMax / T)
-    float4 CameraPosition;       // xyz = カメラ（render space m）
+    float4 SkySphereDepth;       // x = depth mapping（0 standard、1 radial）、y = radial transition T m、z = G = log2(1 + rMax / T)、w = PassDistantScene が書く面の番号
+    float4 CameraPosition;       // xyz = カメラ（render space m）、w = 1 なら sky light に遠くの物（DistantScene）を入れる
     float4 VolumetricFogParams;  // rgb = 体積の霧が光をはね返す割合、w = その距離 m（0 = 体積の霧なし）
+    float4 AerialPerspective;    // x = 距離の倍率（0 = 空気遠近なし）、y = 始まる距離 km
 };
 Texture2D<float4> TransmittanceLut : register(t0);
 Texture2D<float4> MultiScatteringLut : register(t1);
@@ -37,6 +40,9 @@ Texture2D<float4> SkyViewLut : register(t2);
 Texture2D<float> SceneDistance : register(t3);
 Texture2D<float4> CloudPanorama : register(t5);
 Texture3D<float> CloudNoise : register(t6);
+Texture2D<float4> SceneColor : register(t7);
+Texture2D<float4> DistantScene : register(t8); // 面を横に並べた、遠くの物の放射輝度。a = 物で覆われた割合（rgb は掛けた後の値）
+Texture2D<float4> SceneColorCopy : register(t9); // 空気遠近を重ねる前の色（SceneColor は同じ dispatch で書くので、写しを読みます）
 RWTexture2D<float4> OutputTexture : register(u0);
 RWStructuredBuffer<float4> ShOutput : register(u1);
 RWTexture3D<float> CloudNoiseOutput : register(u2);
@@ -53,6 +59,7 @@ static const uint PassSkyBackground = 4;
 static const uint PassCloudNoise = 5;
 static const uint PassCloudPanorama = 6;
 static const uint PassSkyRadianceMap = 7;
+static const uint PassDistantScene = 8;
 static const uint CloudNoiseSize = 32;
 static const float2 TransmittanceLutSize = float2(256.0, 64.0);
 static const float2 MultiScatteringLutSize = float2(32.0, 32.0);
@@ -164,7 +171,7 @@ struct IntegrationResult
 };
 
 // 1本の ray に沿って単一散乱を積分します。有効時は多重散乱の近似も加えます。
-IntegrationResult IntegrateScatteredLuminance(float3 worldPos, float3 worldDir, float3 sunDir, bool ground, uint sampleCount, bool miePhaseRayleighPhase, bool multiScattering, float tMaxLimit)
+IntegrationResult IntegrateScatteredLuminance(float3 worldPos, float3 worldDir, float3 sunDir, bool ground, uint sampleCount, bool miePhaseRayleighPhase, bool multiScattering, float tMaxLimit, bool denseNear = false)
 {
     IntegrationResult result;
     result.Luminance = 0.0;
@@ -195,6 +202,14 @@ IntegrationResult IntegrateScatteredLuminance(float3 worldPos, float3 worldDir, 
     for (uint s = 0; s < sampleCount; s++)
     {
         float t = tMax * ((float)s + 0.3) / (float)sampleCount;
+        if (denseNear)
+        {
+            // 地面の近くほど濃いので、手前ほど区間を短くします（区間の端は距離の2乗で並びます）。
+            float start = (float)s / (float)sampleCount;
+            float end = ((float)s + 1.0) / (float)sampleCount;
+            dt = tMax * (end * end - start * start);
+            t = tMax * start * start + dt * 0.3;
+        }
         float3 p = worldPos + t * worldDir;
         MediumSample medium = SampleMedium(p);
         float3 sampleTransmittance = exp(-medium.Extinction * dt);
@@ -337,7 +352,7 @@ float3 ComputeSkyView(float2 uv)
     float3 sunDir = normalize(float3(sqrt(saturate(1.0 - sunZenithCosAngle * sunZenithCosAngle)), sunZenithCosAngle, 0.0));
     float viewZenithSinAngle = sqrt(saturate(1.0 - viewZenithCosAngle * viewZenithCosAngle));
     float3 worldDir = float3(viewZenithSinAngle * lightViewCosAngle, viewZenithCosAngle, viewZenithSinAngle * sqrt(saturate(1.0 - lightViewCosAngle * lightViewCosAngle)));
-    IntegrationResult r = IntegrateScatteredLuminance(worldPos, worldDir, sunDir, false, 30, true, true, 9000000.0);
+    IntegrationResult r = IntegrateScatteredLuminance(worldPos, worldDir, sunDir, false, 48, true, true, 9000000.0, true);
     return r.Luminance;
 }
 
@@ -667,7 +682,51 @@ float4 TraceCloud(float3 dir, float jitter)
     return float4(luminance * aerial, skyKept);
 }
 
-// sky light が見る放射輝度：地平線より上は大気（と雲）、下は設定された色です。
+// 遠くの物の絵から、方向 direction の放射輝度を読む。面の並びと向きは StageRenderer.DistantScene.cs と同じ：+X、-X、+Y、+Z、-Z。
+// 地平線より下は設定された色を使うので、-Y の面はありません。
+static const float DistantSceneFaces = 5.0;
+float4 SampleDistantScene(float3 direction)
+{
+    float3 size = abs(direction);
+    float face;
+    float2 plane;
+    if (size.y >= size.x && size.y >= size.z)
+    {
+        face = 2.0;
+        plane = float2(direction.x, -direction.z) / size.y;
+    }
+    else if (size.x >= size.z)
+    {
+        face = direction.x > 0.0 ? 0.0 : 1.0;
+        plane = float2(direction.x > 0.0 ? -direction.z : direction.z, direction.y) / size.x;
+    }
+    else
+    {
+        face = direction.z > 0.0 ? 3.0 : 4.0;
+        plane = float2(direction.z > 0.0 ? direction.x : -direction.x, direction.y) / size.z;
+    }
+    float2 atlas;
+    DistantScene.GetDimensions(atlas.x, atlas.y);
+    float2 uv = clamp(plane * float2(0.5, -0.5) + 0.5, 0.5 / atlas.y, 1.0 - 0.5 / atlas.y);
+    return DistantScene.SampleLevel(LinearClamp, float2((face + uv.x) / DistantSceneFaces, uv.y), 0.0);
+}
+
+// 遠くの物の絵の、面 face の位置 plane（-1 ～ 1）が見る方向。SampleDistantScene の逆です。
+float3 DistantSceneDirection(uint face, float2 plane)
+{
+    float3 direction;
+    switch (face)
+    {
+        case 0u: direction = float3(1.0, plane.y, -plane.x); break;
+        case 1u: direction = float3(-1.0, plane.y, plane.x); break;
+        case 2u: direction = float3(plane.x, 1.0, -plane.y); break;
+        case 3u: direction = float3(plane.x, plane.y, 1.0); break;
+        default: direction = float3(-plane.x, plane.y, -1.0); break;
+    }
+    return normalize(direction);
+}
+
+// sky light が見る放射輝度：地平線より上は大気（と雲、遠くの物）、下は設定された色です。
 float3 SkyLightRadiance(float3 worldDir)
 {
     if (worldDir.y < 0.0)
@@ -680,7 +739,27 @@ float3 SkyLightRadiance(float3 worldDir)
         float4 cloud = SampleCloudPanorama(worldDir);
         sky = sky * cloud.a + cloud.rgb;
     }
+    if (CameraPosition.w > 0.0)
+    {
+        float4 distant = SampleDistantScene(worldDir);
+        sky = sky * (1.0 - distant.a) + distant.rgb;
+    }
     return sky;
+}
+
+// 空気遠近：カメラから distance m 離れた物の輝度が、間の空気で弱まり、散った光が重なります。露出を外した輝度で計算します。
+float3 ApplyAerialPerspective(float3 luminance, float3 worldDir, float distance)
+{
+    float lengthKm = distance * 0.001 - AerialPerspective.y;
+    if (AerialPerspective.x <= 0.0 || lengthKm <= 0.0)
+    {
+        return luminance;
+    }
+    lengthKm *= AerialPerspective.x;
+    float3 start = float3(0.0, GroundAlbedo.w, 0.0) + worldDir * AerialPerspective.y;
+    uint samples = (uint)lerp(4.0, 16.0, saturate(lengthKm / 32.0));
+    IntegrationResult air = IntegrateScatteredLuminance(start, worldDir, SunDirection.xyz, false, samples, true, true, lengthKm);
+    return luminance * air.Transmittance + air.Luminance * SunIlluminance.rgb;
 }
 
 float3 ApplyHeightFog(float3 color, float3 cameraToReceiver, float3 skyAmbientLuminance)
@@ -870,14 +949,26 @@ void CSMain(uint3 dispatchThreadId : SV_DispatchThreadID, uint groupIndex : SV_G
         OutputTexture[pixel] = float4(SkyLightRadiance(normalize(direction)) * SunIlluminance.w, 1.0);
         return;
     }
+    if (pass == PassDistantScene)
+    {
+        // 物を描いた対数の色を、露出を外した放射輝度に戻して、面の並びへ写します。
+        bool covered = SceneDistance.Load(int3(pixel, 0)) > 0.0;
+        float exposure = Pass.w != 0u ? ExposureState[0].y : LowerHemisphere.w;
+        float3 radiance = max(exp2(SceneColor.Load(int3(pixel, 0)).rgb) - 1.0, 0.0) / (256.0 * max(exposure, 1e-12));
+        float2 plane = float2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+        radiance = ApplyAerialPerspective(radiance, DistantSceneDirection((uint)SkySphereDepth.w, plane), SceneDistance.Load(int3(pixel, 0)));
+        OutputTexture[pixel + uint2((uint)SkySphereDepth.w * Pass.y, 0u)] = covered ? float4(min(radiance, 65000.0), 1.0) : 0.0;
+        return;
+    }
     if (pass == PassSkyBackground)
     {
         float distance = SceneDistance.Load(int3(pixel, 0));
         float2 ndc = float2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+        float exposure = Pass.w != 0u ? ExposureState[0].y : LowerHemisphere.w;
         if (distance > 0.0)
         {
             // M0110：sky sphere（Unreal の SM_SkySphere と Is Sky material）がある場合、球より遠い geometry は空で覆われます。
-            if (SkySphere.w <= 0.0)
+            if (SkySphere.w <= 0.0 && AerialPerspective.x <= 0.0)
             {
                 return;
             }
@@ -893,8 +984,14 @@ void CSMain(uint3 dispatchThreadId : SV_DispatchThreadID, uint groupIndex : SV_G
                 float forwardDistance = distance * sqrt(max(1.0 - dot(relative, relative), 0.0));
                 surface = CameraPosition.xyz + lateral + rayDir * forwardDistance;
             }
-            if (length(surface - SkySphere.xyz) <= SkySphere.w)
+            if (SkySphere.w <= 0.0 || length(surface - SkySphere.xyz) <= SkySphere.w)
             {
+                if (AerialPerspective.x > 0.0 && distance * 0.001 > AerialPerspective.y)
+                {
+                    float3 seen = max(exp2(SceneColorCopy.Load(int3(pixel, 0)).rgb) - 1.0, 0.0) / (256.0 * max(exposure, 1e-12));
+                    seen = ApplyAerialPerspective(seen, rayDir, distance);
+                    OutputTexture[pixel] = float4(log2(1.0 + 256.0 * max(0.0, seen * exposure)), 1.0);
+                }
                 return;
             }
         }
@@ -923,12 +1020,7 @@ void CSMain(uint3 dispatchThreadId : SV_DispatchThreadID, uint groupIndex : SV_G
         }
         float3 skyAmbient = float3(ShOutput[0].w, ShOutput[1].w, ShOutput[2].w);
         luminance = ApplyHeightFog(luminance, worldDir * 1000000.0, skyAmbient);
-        float exposure = LowerHemisphere.w;
-        if (Pass.w != 0u)
-        {
-            exposure = ExposureState[0].y;
-        }
-        OutputTexture[pixel] = float4(log2(1.0 + 256.0 * max(0.0, luminance * exposure)), 1.0);
+        OutputTexture[pixel] = float4(EncodeSceneColor3(luminance * exposure), 1.0);
         return;
     }
 }

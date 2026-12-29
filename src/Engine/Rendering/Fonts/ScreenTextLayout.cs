@@ -1,10 +1,10 @@
 using System.Numerics;
 using System.Text;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 /// <summary>テキストブロックの幅の中で、各行をどこに配置するか。</summary>
-public enum TextAlignment:byte {
+public enum TextAlignment:byte{
     Left=0,
     Center=1,
     Right=2,
@@ -15,7 +15,7 @@ public enum TextAlignment:byte {
 /// り当てを抑えた処理。カーニングや字形整形は行わないため、各グリフは自身の幅だけ進む。改行には <c>\n</c> を使い、<c>\r</c> は無視する。フォントにないコードポイントは、
 /// <c>?</c> があればそれを描画し、なければ読み飛ばす。
 /// </summary>
-public static class ScreenTextLayout {
+public static class ScreenTextLayout{
     private const int Fallback='?';
 
     /// <summary><paramref name="Size"/> ピクセルを em あたりの大きさとして描画した <paramref name="Text"/> の幅と高さ（ピクセル）。</summary>
@@ -32,7 +32,7 @@ public static class ScreenTextLayout {
                 Lines++;
                 continue;
             }
-            if(Rune.Value=='\r'){ continue; }
+            if(Rune.Value=='\r'){continue;}
             Width+=AdvanceOf(Font,Rune.Value)*Size;
         }
         Widest=MathF.Max(Widest,Width);
@@ -57,8 +57,8 @@ public static class ScreenTextLayout {
                 PenX=TopLeft.X+AlignmentOffset(Alignment,Block.X,LineWidth);
                 continue;
             }
-            if(Rune.Value=='\r'){ continue; }
-            if(!TryGlyph(Font,Rune.Value,out FontGlyph Glyph)){ continue; }
+            if(Rune.Value=='\r'){continue;}
+            if(!TryGlyph(Font,Rune.Value,out FontGlyph Glyph)){continue;}
             if(Glyph.HasQuad){
                 float Baseline=TopLeft.Y+(Line*LineHeight)+(Font.Ascent*Size);
                 float X0=PenX+(Glyph.PlaneLeft*Size);
@@ -93,12 +93,12 @@ public static class ScreenTextLayout {
         float Width=0f;
         foreach(Rune Rune in Text.EnumerateRunes()){
             if(Rune.Value=='\n'){
-                if(Line==LineIndex){ return Width; }
+                if(Line==LineIndex){return Width;}
                 Line++;
                 Width=0f;
                 continue;
             }
-            if(Rune.Value=='\r'||Line!=LineIndex){ continue; }
+            if(Rune.Value=='\r'||Line!=LineIndex){continue;}
             Width+=AdvanceOf(Font,Rune.Value)*Size;
         }
         return Line==LineIndex?Width:0f;

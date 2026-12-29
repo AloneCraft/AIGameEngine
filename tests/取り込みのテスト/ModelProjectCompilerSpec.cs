@@ -1,31 +1,31 @@
 using System.Text;
-using CSharpGameEngine.ContentCompiler;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.ContentCompiler;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.ContentCompiler.Tests;
+namespace AIGameEngine.ContentCompiler.Tests;
 
 /// <summary>同じ出力先を使うビルドが重なったときの、順番待ちを確かめる。どの OS でも同じになる。</summary>
-public sealed class ModelProjectCompilerSpec:IDisposable {
+public sealed class ModelProjectCompilerSpec:IDisposable{
     private readonly string Folder=Directory.CreateTempSubdirectory("cge-models-").FullName;
     private string Output=>Path.Combine(this.Folder,"out");
     public void Dispose()=>Directory.Delete(this.Folder,true);
 
     /// <summary>ほかのビルドの代わりに、出力先の順番を取るスレッド。</summary>
-    private sealed class OtherBuild {
+    private sealed class OtherBuild{
         private readonly ManualResetEventSlim Taken=new();
         private readonly ManualResetEventSlim Leaving=new();
         private readonly Thread Thread;
         /// <param name="Falls">順番を返さずに終わる。</param>
         internal OtherBuild(string Output,bool Falls=false){
             var Place=Path.GetFullPath(Output);
-            if(OperatingSystem.IsWindows()){ Place=Place.ToUpperInvariant(); }
-            var Name="CSharpGameEngine.Models."+Hash256.Compute(Encoding.UTF8.GetBytes(Place));
+            if(OperatingSystem.IsWindows()){Place=Place.ToUpperInvariant();}
+            var Name="AIGameEngine.Models."+Hash256.Compute(Encoding.UTF8.GetBytes(Place));
             this.Thread=new(()=>{
                 var Gate=new Mutex(false,Name);
                 Gate.WaitOne();
                 this.Taken.Set();
                 this.Leaving.Wait();
-                if(!Falls){ Gate.ReleaseMutex(); }
+                if(!Falls){Gate.ReleaseMutex();}
             });
             this.Thread.Start();
             this.Taken.Wait();
@@ -69,6 +69,37 @@ public sealed class ModelProjectCompilerSpec:IDisposable {
             var Other=new OtherBuild(this.Output,Falls:true);
             Other.Leave();
             Assert.True((await this.Compile().WaitAsync(Limit)).Succeeded);
+        }
+        {
+            //使わなくなった中間ファイルを消す。記録にある物、書いたばかりの物、道具が作っていない物は残す
+            var Documents=Path.Combine(this.Folder,"obj","cge-content","ir-cache");
+            var Old=DateTime.UtcNow.AddDays(-2);
+            string Put(string PathValue,DateTime Time,string Text="x"){
+                Directory.CreateDirectory(Path.GetDirectoryName(PathValue)!);
+                File.WriteAllText(PathValue,Text);
+                File.SetLastWriteTimeUtc(PathValue,Time);
+                return PathValue;
+            }
+            string Object(char Name,DateTime Time)=>Put(Path.Combine(this.Output,"objects",new string(Name,2),new string(Name,64)+".cgea"),Time);
+            string Document(char Name)=>Put(Path.Combine(Documents,new string(Name,64)+".cgex"),Old);
+            string Work(DateTime Time){
+                var Place=Path.Combine(Documents,"workers",Guid.NewGuid().ToString("N"));
+                Put(Path.Combine(Place,"output.cgex"),Time);
+                Directory.SetLastWriteTimeUtc(Place,Time);
+                return Place;
+            }
+            var Unused=new[]{Object('a',Old),Document('a')};
+            var Abandoned=Work(Old);
+            var Working=Work(DateTime.UtcNow);
+            var Kept=new[]{Object('b',Old),Object('c',Old),Object('d',DateTime.UtcNow),Document('b'),Put(Path.Combine(this.Output,"objects","メモ.cgea"),Old)};
+            Put(Path.Combine(this.Output,"fbx.json"),Old,"{\"Address\":\""+new string('b',64)+"\"}");
+            Put(Path.Combine(this.Folder,"obj","cge-content","prepared-1","x.json"),Old,"{\"Address\":\""+new string('c',64)+"\"}");
+            Put(Path.Combine(Documents,"x.import.json"),Old,"{\"IrHash\":\""+new string('b',64)+"\"}");
+            Assert.True((await this.Compile().WaitAsync(Limit)).Succeeded);
+            Assert.DoesNotContain(Unused,File.Exists);
+            Assert.False(Directory.Exists(Abandoned));
+            Assert.All(Kept,static Item=>Assert.True(File.Exists(Item),Item));
+            Assert.True(Directory.Exists(Working));
         }
     }
 }

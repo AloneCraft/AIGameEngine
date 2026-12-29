@@ -1,11 +1,11 @@
 using CgeTopDown.Scenes;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Windows;
 namespace CgeTopDown;
 /// <summary>BP_TopDownControllerの<c>CachedDestination</c>。最後にクリックの下で見つけた地面の位置で、クリックを離したときの短押しの目的地になる。キャラクターのEntityに付ける。</summary>
-public struct ClickDestination {
+public struct ClickDestination{
     public Logical.Vector3 Point;
     /// <summary>クリックの下に地面を見つけたことがあるか(UEの<c>CachedDestination</c>は(0,0,0)で始まるが、ここは何も無いところへは歩かせない)。</summary>
     public bool Found;
@@ -21,7 +21,7 @@ public struct ClickDestination {
 /// 経路で歩く処理(減速して止まるところまで)はエンジンのCharacterMotionが<c>MoveIntent.MoveTo</c>の目的地に向けて行う。ナビメッシュを焼いたレベルでは、
 /// Navigationプラグイン(<c>Scenes/TopDownNavigation.json</c>の<c>NavMeshBounds</c>と、キャラクターの<c>NavAgent</c>)が台のスロープを下り、壁の端を回る経路に沿って歩かせる。
 /// </summary>
-internal struct ClickToMove:ISystem {
+internal struct ClickToMove:ISystem{
     /// <summary><c>PressedThreshold</c>(秒)。これ未満で離したら短押し。ちょうどこの長さなら長押し(UEの<c>Less</c>は厳密な比較)。</summary>
     public const float PressedThreshold=0.5f;
     public void Update(in PlayerActions Input,ref MoveIntent Intent,ref ClickDestination Cached,in Transform Body,Picking Picking,Spawner Spawner){
@@ -51,7 +51,7 @@ internal struct ClickToMove:ISystem {
             if(Click.ReleasedBefore(PressedThreshold)&&Cached.Found&&Input.Cursor.Inside){
                 Intent.MoveTo(Cached.Point);
                 Spawner.Spawn<CursorMarker>(Cached.Point);
-            } else {
+            }else{
                 Intent.Stop();
             }
         }

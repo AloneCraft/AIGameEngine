@@ -1,11 +1,12 @@
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>シーン JSON から作った物が、保存と読み直しで一致するか。</summary>
-public sealed class GameSystemSnapshotEmitterSpec {
+[Collection("GeneratedWorldBackend")]
+public sealed class GameSystemSnapshotEmitterSpec{
     private const string Source="""
         using System.Collections.Generic;
         using System.Linq;
-        using CSharpGameEngine.Entities;
+        using AIGameEngine.Entities;
         namespace Sample;
         public struct C1 { public int Value; }
         public struct C2 { public Entity Friend; public Entity? Maybe; public SceneInstance Home; }
@@ -35,7 +36,7 @@ public sealed class GameSystemSnapshotEmitterSpec {
             private static Entity Find(World World,int Value)=>All(World).First(Entity=>World.TryGetComponent(Entity,out C1 Found)&&Found.Value==Value);
             public static byte[] Save(out List<string> Expected){
                 var World=new World();
-                var Scene=Scenes.Level.Instantiate(ref World);
+                var Scene=Scenes.Level.Instantiate(World);
                 World.TrySetComponent(Find(World,2),new C2 { Friend=Find(World,5),Maybe=Find(World,3),Home=Scene });
                 World.TrySetComponent(Find(World,4),new C2 { Friend=Find(World,6),Maybe=null,Home=default });
                 World.TrySetComponent(Find(World,5),new Transform { Position=new(7,8,9) });
@@ -48,7 +49,7 @@ public sealed class GameSystemSnapshotEmitterSpec {
             public static List<string> Load(byte[] Snapshot,int Kind,out byte[] Again){
                 var World=new World();
                 if(Kind==2){ for(var Index=0;Index<9;Index++){ World.Create(new C1 { Value=100+Index }); } }
-                if(Kind>0){ Scenes.Level.Instantiate(ref World); }
+                if(Kind>0){ Scenes.Level.Instantiate(World); }
                 var Result=World.RestoreSnapshot(Snapshot);
                 if(!Result.Succeeded){ throw new System.InvalidOperationException(Result.Error.Message); }
                 Again=World.CaptureSnapshot(1,EventHash);
@@ -62,11 +63,11 @@ public sealed class GameSystemSnapshotEmitterSpec {
     private const string Json="""
         {"schemaVersion":3,"namespace":"Sample.Scenes","className":"Level",
         "root":{"id":"00000000-0000-0000-0000-000000000001","name":"Level","components":[],"children":[
-          {"id":"00000000-0000-0000-0001-000000000002","name":"N2","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":2,"U":0,"F":0} } },{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C2","members":{}}],"children":[
-            {"id":"00000000-0000-0000-0001-000000000003","name":"N3","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":3}}],"children":[
-              {"id":"00000000-0000-0000-0001-000000000004","name":"N4","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":4}},{"type":"Sample.C2","members":{}}],"children":[]}]}]},
-          {"id":"00000000-0000-0000-0001-000000000005","name":"N5","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":5,"U":0,"F":0} } },{"type":"Sample.C1","members":{"Value":5}}],"children":[]},
-          {"id":"00000000-0000-0000-0001-000000000006","name":"N6","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":6}}],"children":[]}]}}
+          {"id":"00000000-0000-0000-0001-000000000002","name":"N2","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":2,"U":0,"F":0} } },{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C2","members":{}}],"children":[
+            {"id":"00000000-0000-0000-0001-000000000003","name":"N3","components":[{"type":"AIGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":3}}],"children":[
+              {"id":"00000000-0000-0000-0001-000000000004","name":"N4","components":[{"type":"AIGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":4}},{"type":"Sample.C2","members":{}}],"children":[]}]}]},
+          {"id":"00000000-0000-0000-0001-000000000005","name":"N5","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":5,"U":0,"F":0} } },{"type":"Sample.C1","members":{"Value":5}}],"children":[]},
+          {"id":"00000000-0000-0000-0001-000000000006","name":"N6","components":[{"type":"AIGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":6}}],"children":[]}]}}
         """;
 
     [Fact,Trait("Category","Unit")]
@@ -84,7 +85,7 @@ public sealed class GameSystemSnapshotEmitterSpec {
             object?[]Loaded=[Snapshot,Kind,null];
             Assert.Equal(Expected,(List<string>)Runner.GetMethod("Load")!.Invoke(null,Loaded)!);
             //余分な物がいなかった World では、もう一度保存しても 1 バイトも変わらない
-            if(Kind<2){ Assert.Equal(Snapshot,(byte[])Loaded[2]!); }
+            if(Kind<2){Assert.Equal(Snapshot,(byte[])Loaded[2]!);}
         }
     }
 }

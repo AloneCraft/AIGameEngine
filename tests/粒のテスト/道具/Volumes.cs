@@ -1,10 +1,10 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Effects.Tests {
-    internal sealed partial class Stage {
+namespace AIGameEngine.Effects.Tests{
+    internal sealed partial class Stage{
         internal Entity Add(in Transform Transform,in Steam Effect)=>this.World.Create(Transform,Effect);
         internal Entity Add(in Transform Transform,in Slab Effect)=>this.World.Create(Transform,Effect);
         internal Entity Add(in Transform Transform,in Smoke Effect)=>this.World.Create(Transform,Effect);
@@ -12,30 +12,30 @@ namespace CSharpGameEngine.Effects.Tests {
     }
     /// <summary>立体の格子を持つ効果を置けるようにする。</summary>
     [SystemPhase(SystemPhase.FixedSimulation)]
-    internal struct VolumeKinds:IWorldSystem {
-        public void Update(in State State){ }
-        public void Spawn(ref Transform Transform,ref Steam Effect){ }
-        public void Spawn(ref Transform Transform,ref Slab Effect){ }
-        public void Spawn(ref Transform Transform,ref Smoke Effect){ }
-        public void Spawn(ref Transform Transform,ref SmokeSource Source){ }
+    internal struct VolumeKinds:IWorldSystem{
+        public void Update(in State State){}
+        public void Spawn(ref Transform Transform,ref Steam Effect){}
+        public void Spawn(ref Transform Transform,ref Slab Effect){}
+        public void Spawn(ref Transform Transform,ref Smoke Effect){}
+        public void Spawn(ref Transform Transform,ref SmokeSource Source){}
     }
     /// <summary>試験が決めた太陽。</summary>
     [SystemPhase(SystemPhase.PostPhysics)]
     [RunsAfter(typeof(EffectSceneBegin))]
     [RunsBefore(typeof(EffectSceneReady))]
-    internal struct Sky:IWorldSystem {
+    internal struct Sky:IWorldSystem{
         [ThreadStatic]internal static EffectSun?Sun;
         public void Update(EffectServer Effects,in State State){
-            if(Sun is { } Item){ Effects.Scene.Put(in Item); }
+            if(Sun is {} Item){Effects.Scene.Put(in Item);}
         }
     }
 
     /// <summary>立体の格子を、同じ C# の段で、CPU の上で 1 目ずつ動かす。</summary>
-    internal sealed class CpuVolume<T>(EffectBox Box) where T:unmanaged {
+    internal sealed class CpuVolume<T>(EffectBox Box) where T:unmanaged{
         internal delegate void Step(ref T Cell,in EffectVolume<T>Around,in EffectCell Here);
         internal delegate TResult Look<TResult>(in T Cell,in EffectVolume<T>Around,in EffectCell Here);
-        internal EffectBox Box { get; set; }=Box;
-        internal T[]Cells { get; private set; }=new T[Box.Count];
+        internal EffectBox Box{get;set;}=Box;
+        internal T[]Cells{get;private set;}=new T[Box.Count];
         internal EffectVolume<T>Around=>new(this.Box,this.Cells);
         private EffectCell At(int Index,int Turn)=>this.Box.Cell(Index%this.Box.CountR,Index/this.Box.CountR%this.Box.CountU,Index/(this.Box.CountR*this.Box.CountU),Turn);
         /// <summary>どの目も、書く前の値を読む。</summary>
@@ -53,7 +53,7 @@ namespace CSharpGameEngine.Effects.Tests {
             for(var Turn=0;Turn<Turns;Turn++){
                 Parallel.For(0,this.Cells.Length,Index=>{
                     var Here=this.At(Index,Turn);
-                    if((Here.R+Here.U+Here.F+Turn)%2==0){ Step(ref this.Cells[Index],in Around,in Here); }
+                    if((Here.R+Here.U+Here.F+Turn)%2==0){Step(ref this.Cells[Index],in Around,in Here);}
                 });
             }
         }
@@ -64,7 +64,7 @@ namespace CSharpGameEngine.Effects.Tests {
     }
 
     /// <summary>GPU の置き場から、立体の格子の値を読む。</summary>
-    internal static class VolumeGpu {
+    internal static class VolumeGpu{
         private const int DataSlot=1,CellsSlot=2,DrawnSlot=3;
         [UnsafeAccessor(UnsafeAccessorKind.Method,Name="Read")]private static extern uint[]Read(EffectGpu Gpu,int Slot);
         [UnsafeAccessor(UnsafeAccessorKind.Field,Name="Schedule")]private static extern ref EffectSchedule ScheduleOf(EffectGpu Gpu);
@@ -81,7 +81,7 @@ namespace CSharpGameEngine.Effects.Tests {
             Assert.Equal(Values.Sum(Kept),Program.Boxes.Words);
             var (Words,Swaps)=Values[Which];
             var Start=(long)new EffectSizes(Program,0).BoxesAt+((long)Slot*Program.Boxes.Words+Values.Take(Which).Sum(Kept))*Cells;
-            if(Swaps%2==1&&Ticks%2==1){ Start+=Words*Cells; }
+            if(Swaps%2==1&&Ticks%2==1){Start+=Words*Cells;}
             return MemoryMarshal.Cast<uint,float>(Read(Gpu,DataSlot).AsSpan((int)Start,Box.Count*Words)).ToArray();
         }
         /// <summary>粒が足した合計。</summary>
@@ -98,15 +98,15 @@ namespace CSharpGameEngine.Effects.Tests {
             return [..Enumerable.Range(0,Fog.Box.Count).Select(Index=>new Vector3((float)Halves[Index*4],(float)Halves[Index*4+1],(float)Halves[Index*4+2]))];
         }
         /// <summary>試験の置き場は、描く段で 1 つだけなので、選んだ段の計算だけを通す。</summary>
-        private sealed class Only(EffectGpu Gpu,int Drawing):IEffectCommands {
+        private sealed class Only(EffectGpu Gpu,int Drawing):IEffectCommands{
             private bool IsOpen=true;
             public void UseGiven(ReadOnlySpan<uint>Words)=>Gpu.UseGiven(Words);
             public void UseDrawn(int Next)=>this.IsOpen=Next==Drawing;
             public void Run(EffectKernel Kernel,in EffectPlan Plan,uint Groups){
-                if(this.IsOpen){ Gpu.Run(Kernel,in Plan,Groups); }
+                if(this.IsOpen){Gpu.Run(Kernel,in Plan,Groups);}
             }
             public void RunIndirect(EffectKernel Kernel,in EffectPlan Plan,uint ArgsWord){
-                if(this.IsOpen){ Gpu.RunIndirect(Kernel,in Plan,ArgsWord); }
+                if(this.IsOpen){Gpu.RunIndirect(Kernel,in Plan,ArgsWord);}
             }
         }
     }

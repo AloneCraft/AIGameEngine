@@ -5,7 +5,7 @@ using AIGameEngine.Authoring;
 namespace AIGameEngine.Studio;
 
 /// <summary>選んだ物を詳細に出し、欄の変更をシーンの JSON へ反映する。</summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     /// <summary>詳細の 1 つの値。<see cref="Edit"/> は、シーンに書く変更がなければ null を返す。</summary>
     /// <param name="Accept">変更をシーンへ書いた後に、比べ元を今の値へ進める。</param>
     private sealed record MemberField(Func<SceneMemberEdit?> Edit,Action Accept);
@@ -40,6 +40,8 @@ public sealed partial class StudioPage {
         this.CatalogNotice.Visibility=Visibility.Visible;
         this.AllowBoxCollider(false);
         this.InspectEntityBlenderObject(null);
+        this.UpdateNodeTools(null,[]);
+        this.UpdateDccContext(AIGameEngine.Authoring.Dcc.DccSelectionKind.SceneObject);
         this.HighlightSceneNode();
     }
     private void AllowBoxCollider(bool Allow){
@@ -47,7 +49,7 @@ public sealed partial class StudioPage {
         this.AddBoxColliderButton.Visibility=Allow?Visibility.Visible:Visibility.Collapsed;
     }
     private Document SceneForEdit(){
-        if(this.Current is { } Current&&IsScenePath(Current.Path)){
+        if(this.Current is {} Current&&IsScenePath(Current.Path)){
             this.FlushInspector();
             return Current with{Text=this.Code.Text};
         }
@@ -56,7 +58,7 @@ public sealed partial class StudioPage {
         return this.Workspace.Read(this.Game,this.OpenScenePath);
     }
     private void ShowSceneEdit(Document Scene,string Text,string Id){
-        var Saved=this.Current is { } Current&&Current.Path==Scene.Path?Current:Scene;
+        var Saved=this.Current is {} Current&&Current.Path==Scene.Path?Current:Scene;
         var WasSwitching=this.Switching;
         this.Switching=true;
         try{this.Files.SelectedItem=Scene.Path;}finally{this.Switching=WasSwitching;}
@@ -75,14 +77,14 @@ public sealed partial class StudioPage {
         this.ShowSceneEdit(Scene,Text,Id);
     });
     private void AddBoxCollider(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.ActiveNodeId is not { } Id){throw new InvalidOperationException("対象ノードを選択してください。");}
+        if(this.ActiveNodeId is not {} Id){throw new InvalidOperationException("対象ノードを選択してください。");}
         var Scene=this.SceneForEdit();
         this.ShowSceneEdit(Scene,SceneEditing.AddBoxCollider(Scene,Id),Id);
     });
     private void NodeSelected(object Sender,SelectionChangedEventArgs Args){
         if(this.ChangingNode||this.Nodes.SelectedItem is not Grid Row||Row.Tag is not SceneEntry Node||this.Current==null){return;}
         try{
-            if(!IsScenePath(this.Current.Path)&&this.OpenScenePath is { } ScenePath){
+            if(!IsScenePath(this.Current.Path)&&this.OpenScenePath is {} ScenePath){
                 this.SavePending();
                 var Scene=this.Workspace.Read(this.Game!,ScenePath);
                 var WasSwitching=this.Switching;
@@ -96,7 +98,7 @@ public sealed partial class StudioPage {
             this.FlushInspector();
             this.ShowNode(Node.Id);
             if(this.SelectedOutline!=null){this.Feedback("select",this.SelectedOutline);}
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.ChangingNode=true;
             try{this.Nodes.SelectedItem=this.FindNode(this.ActiveNodeId)?.Row;}
             finally{this.ChangingNode=false;}
@@ -106,7 +108,7 @@ public sealed partial class StudioPage {
 
     /// <summary>選んだ物の部品と値を、詳細に並べる。</summary>
     private void ShowNode(string Id){
-        if(this.Current is not { } Doc||this.FindNode(Id) is not { } Node){return;}
+        if(this.Current is not {} Doc||this.FindNode(Id) is not {} Node){return;}
         var Data=SceneEditing.Inspect(Doc with{Text=this.Code.Text},Id);
         var Components=(Data["components"] as JsonArray??[]).OfType<JsonObject>().ToArray();
         if(this.SelectedOutline!=null){this.SelectedOutline.Visibility=Visibility.Collapsed;}
@@ -121,11 +123,14 @@ public sealed partial class StudioPage {
         this.CatalogNotice.Text="まだビルドしていないため、シーンに書かれた値だけを出しています。ビルドすると、C# にあるすべての値が出ます。";
         if(this.CatalogStale){this.CatalogNotice.Text="ビルドに失敗しています。最後に成功したときの C# の値を出しています。";}
         this.CatalogNotice.Visibility=this.Catalog==null||this.CatalogStale?Visibility.Visible:Visibility.Collapsed;
+        var ComponentTypeList=Components.Select(static C=>(string?)C["type"]).OfType<string>().ToArray();
+        this.UpdateNodeTools(Node.Entry,ComponentTypeList);
+        this.UpdateDccContextFromTypes(ComponentTypeList);
         this.HighlightSceneNode();
         this.AllowBoxCollider(Components.All(Component=>
-            (string?)Component["type"] is not ("CSharpGameEngine.Runtime.Physics.Collider" or "CSharpGameEngine.Runtime.Physics.StaticMeshCollider")));
+            (string?)Component["type"] is not ("AIGameEngine.Runtime.Physics.Collider" or "AIGameEngine.Runtime.Physics.StaticMeshCollider")));
         var Mesh=Components.FirstOrDefault(Component=>
-            (string?)Component["type"] is "CSharpGameEngine.Runtime.Windows.StaticMesh" or "CSharpGameEngine.Runtime.Animation.SkeletalMesh");
+            (string?)Component["type"] is "AIGameEngine.Runtime.Windows.StaticMesh" or "AIGameEngine.Runtime.Animation.SkeletalMesh");
         this.InspectEntityBlenderObject((string?)Mesh?["members"]?["AssetPath"]);
         // 前に開いた部品がこの物に 1 つもなければ、最初の部品を開く。
         var Known=Components.Any(Component=>this.OpenParts.Contains(((string)Component["type"]!).Split('.')[^1]));
@@ -134,7 +139,7 @@ public sealed partial class StudioPage {
 
     /// <summary>C# の型の一覧が変わったとき、入力した値を保ったまま欄を作り直す。</summary>
     private void RefreshDetail(){
-        if(this.ActiveNodeId is not { } Id){
+        if(this.ActiveNodeId is not {} Id){
             this.DetailWaiting=false;
             return;
         }
@@ -168,7 +173,7 @@ public sealed partial class StudioPage {
         if(this.ViewportDock.Visibility!=Visibility.Visible){return;}
         try{
             await Task.Delay(220,this.Lifetime.Token);
-            if(Version==this.InspectorPreviewVersion&&this.Current is { } Doc&&this.ActiveNodeId is { } Id){
+            if(Version==this.InspectorPreviewVersion&&this.Current is {} Doc&&this.ActiveNodeId is {} Id){
                 this.RefreshSceneViewport(Doc with{Text=this.InspectorText(Doc,Id)});
             }
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}
@@ -189,14 +194,14 @@ public sealed partial class StudioPage {
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}
         finally{this.RefreshingDetail=false;}
     }
-    /// <summary>詳細の欄か名前に文字を入れているか、数値をドラッグしているか、色などを選ぶ小窓が開いている。</summary>
-    private bool TypingDetail=>NumberCell.AnyDragging||this.EndRename!=null||Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot).Count>0||(this.FocusedElement() is TextBox{IsReadOnly:false} Box&&Contains(this.ComponentView,Box));
+    /// <summary>詳細の欄か名前に文字を入れているか、数値をドラッグしているか、色などを選ぶ小窓が開いている。マウスの下に出る説明の吹き出しは、入力ではないので数えない。</summary>
+    private bool TypingDetail=>NumberCell.AnyDragging||this.EndRename!=null||Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot).Any(static Popup=>Popup.Child is not ToolTip)||(this.FocusedElement() is TextBox{IsReadOnly:false} Box&&Contains(this.ComponentView,Box));
     private string InspectorText(Document Doc,string Id){
         var Edits=this.Fields.Select(Field=>Field.Edit()).OfType<SceneMemberEdit>().ToArray();
         return Edits.Length>0?SceneEditing.EditMembers(Doc with{Text=this.Code.Text},Id,Edits):this.Code.Text;
     }
     private void FlushInspector(){
-        if(!this.InspectorDirty||this.Current is not { } Doc||this.ActiveNodeId is not { } Id){return;}
+        if(!this.InspectorDirty||this.Current is not {} Doc||this.ActiveNodeId is not {} Id){return;}
         this.Code.Text=this.InspectorText(Doc,Id);
         foreach(var Field in this.Fields){Field.Accept();}
         // 待っていた描き直しは、欄を作り直すと取り消される。書いた値を、ここで 3D 画面に出す。

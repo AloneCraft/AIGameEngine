@@ -10,7 +10,7 @@ namespace AIGameEngine.Studio;
 /// 効果の「ブロック」の画面。段を左から右へ、段の中の文を上から下へ並べる。
 /// 正本はコード欄の文字なので、直すたびにコード欄を書き換え、そこから図を作り直す。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     /// <summary>今の図の元になった文字と、読んだ結果。</summary>
     private string? BlocksSource;
     private IReadOnlyList<EffectDocument>Effects=[];
@@ -20,26 +20,31 @@ public sealed partial class StudioPage {
     private void ToggleBlocks(object Sender,RoutedEventArgs Args)=>this.RefreshBlocks();
 
     private void RefreshBlocks(){
-        if(this.BlocksPanel==null||this.BlocksToggle==null){ return; }
+        if(this.BlocksPanel==null||this.BlocksToggle==null){return;}
         // 改行を 1 文字にそろえる。保存するときに、元のファイルの改行へ戻る。
         var Source=this.Code.Text.ReplaceLineEndings("\n");
         var CanShow=this.Current?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true&&Source.Contains("[Effect",StringComparison.Ordinal);
         this.BlocksToggle.Visibility=ShownIf(CanShow);
         var Visible=CanShow&&this.BlocksToggle.IsChecked==true;
         this.BlocksPanel.Visibility=ShownIf(Visible);
+        if(this.CodeEditorHost!=null&&this.GraphDock!=null){
+            if(Visible&&this.GraphDock.Visibility==Visibility.Visible){this.GraphDock.Visibility=Visibility.Collapsed;this.GraphTab.IsChecked=false;}
+            this.CodeEditorHost.Visibility=Visible||this.GraphDock.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
+            if(this.CodeTextTab!=null){this.CodeTextTab.IsChecked=!Visible&&this.GraphDock.Visibility!=Visibility.Visible;}
+        }
         if(!Visible){
             this.BlocksSource=null;
             this.CloseBlocksTool();
             return;
         }
-        if(this.BlocksSource==Source){ return; }
+        if(this.BlocksSource==Source){return;}
         this.BlocksSource=Source;
         this.Effects=EffectDocument.Read(Source);
         var Mistakes=this.Effects.Any(static Item=>Item.HasMistakes);
         this.BlocksColumns.Children.Clear();
         foreach(var Effect in this.Effects){
             this.BlocksColumns.Children.Add(this.ValuesColumn(Effect));
-            for(var Index=0;Index<Effect.Columns.Count;Index++){ this.BlocksColumns.Children.Add(this.StageColumn(Effect,Index)); }
+            for(var Index=0;Index<Effect.Columns.Count;Index++){this.BlocksColumns.Children.Add(this.StageColumn(Effect,Index));}
         }
         this.SayBlocks("");
         if(Mistakes){
@@ -48,10 +53,10 @@ public sealed partial class StudioPage {
         }else if(this.ReopenTool?.Invoke()==false){
             this.CloseBlocksTool();
         }
-        foreach(var Column in this.BlocksColumns.Children.OfType<StackPanel>()){ Column.IsHitTestVisible=!Mistakes; }
+        foreach(var Column in this.BlocksColumns.Children.OfType<StackPanel>()){Column.IsHitTestVisible=!Mistakes;}
     }
     private static Visibility ShownIf(bool Value){
-        if(Value){ return Visibility.Visible; }
+        if(Value){return Visibility.Visible;}
         return Visibility.Collapsed;
     }
     private void SayBlocks(string Text){
@@ -90,7 +95,7 @@ public sealed partial class StudioPage {
         foreach(var Value in Effect.Values){
             var Row=this.InputRow(Value.Name,Value.Default,Text=>Effect.SetDefault(Value,Text),"値 · "+Effect.Name+" · "+Value.Name,null);
             var Tip=Value.Type;
-            if(Value.Note.Length>0){ Tip+="\n"+Value.Note; }
+            if(Value.Note.Length>0){Tip+="\n"+Value.Note;}
             ToolTipService.SetToolTip(Row,Tip);
             Made.Children.Add(Row);
         }
@@ -101,12 +106,12 @@ public sealed partial class StudioPage {
         var (Icon,Kind)=Stage.Kind switch{
             EffectStageKind.Birth=>("plus","生まれる"),EffectStageKind.Grid=>("cube","格子"),EffectStageKind.Draw=>("eye","描く"),_=>("motion","動く"),
         };
-        if(Stage.Note.Length>0){ Kind+=" · "+Stage.Note; }
+        if(Stage.Note.Length>0){Kind+=" · "+Stage.Note;}
         var Made=Column(Icon,Stage.Name,Kind);
         for(var Row=0;Row<Stage.Blocks.Count;Row++){
             var (Before,After)=((EffectBlock?)null,(EffectBlock?)null);
-            if(Row>0){ Before=Stage.Blocks[Row-1]; }
-            if(Row+1<Stage.Blocks.Count){ After=Stage.Blocks[Row+1]; }
+            if(Row>0){Before=Stage.Blocks[Row-1];}
+            if(Row+1<Stage.Blocks.Count){After=Stage.Blocks[Row+1];}
             Made.Children.Add(this.BlockCard(Effect,Stage.Blocks[Row],Before,After,Stage.End>=0,Stage.Name+"/"+Row));
         }
         if(Stage.End>=0&&Stage.Kind!=EffectStageKind.Draw){
@@ -124,7 +129,7 @@ public sealed partial class StudioPage {
         var Head=new Grid{ColumnSpacing=UiScale.Gap};
         Head.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         var Icon="method";
-        if(Block.IsCode){ Icon="code"; }else if(Block.Children.Count>0){ Icon="flow"; }
+        if(Block.IsCode){Icon="code";}else if(Block.Children.Count>0){Icon="flow";}
         Head.Children.Add(Ui.Line(Icon,Block.Title));
         void Act(string Picture,string Name,Action Click){
             var Button=Ui.IconButton(Picture,Name+" · "+Place,Click);
@@ -133,13 +138,13 @@ public sealed partial class StudioPage {
             Head.Children.Add(Button);
         }
         if(CanChange){
-            if(Before!=null){ Act("back","前へ",()=>this.EditEffect(()=>Effect.Swap(Before,Block))); }
-            if(After!=null){ Act("forward","後ろへ",()=>this.EditEffect(()=>Effect.Swap(Block,After))); }
+            if(Before!=null){Act("back","前へ",()=>this.EditEffect(()=>Effect.Swap(Before,Block)));}
+            if(After!=null){Act("forward","後ろへ",()=>this.EditEffect(()=>Effect.Swap(Block,After)));}
             Act("close","消す",()=>this.EditEffect(()=>Effect.Remove(Block)));
         }
         Act("code","コードを見る",()=>this.ShowBlockCode(Block.Span));
         Body.Children.Add(Head);
-        if(Block.Note.Length>0){ Body.Children.Add(Ui.Text(Block.Note,Quiet:true)); }
+        if(Block.Note.Length>0){Body.Children.Add(Ui.Text(Block.Note,Quiet:true));}
         for(var Index=0;Index<Block.Inputs.Count;Index++){
             var (Input,Path)=(Block.Inputs[Index],Place+":"+Index);
             Body.Children.Add(this.InputRow(Input.Name,Input.Text,Text=>Effect.Replace(Input.Span,Text),"入力 · "+Path,()=>this.OpenNodes(Effect.Name,Path)));
@@ -148,7 +153,7 @@ public sealed partial class StudioPage {
             var Branch=Block.Children[Index];
             var Inside=new StackPanel{Spacing=UiScale.Gap,Margin=new Thickness(UiScale.Size(9),0,0,0)};
             Inside.Children.Add(Ui.Text(Branch.Title,Quiet:true));
-            for(var Row=0;Row<Branch.Blocks.Count;Row++){ Inside.Children.Add(this.BlockCard(Effect,Branch.Blocks[Row],null,null,false,Place+"/"+Index+"/"+Row)); }
+            for(var Row=0;Row<Branch.Blocks.Count;Row++){Inside.Children.Add(this.BlockCard(Effect,Branch.Blocks[Row],null,null,false,Place+"/"+Index+"/"+Row));}
             Body.Children.Add(Inside);
         }
         return Card;
@@ -162,10 +167,10 @@ public sealed partial class StudioPage {
     /// <summary>改行を 1 文字にそろえた場所を、コード欄の場所にする。</summary>
     private int CodeOffset(int Offset){
         var Text=this.Code.Text;
-        if(!Text.Contains("\r\n",StringComparison.Ordinal)){ return Offset; }
+        if(!Text.Contains("\r\n",StringComparison.Ordinal)){return Offset;}
         var Place=0;
         for(var Left=Offset;Left>0;Left--){
-            if(Text[Place]=='\r'&&Place+1<Text.Length&&Text[Place+1]=='\n'){ Place++; }
+            if(Text[Place]=='\r'&&Place+1<Text.Length&&Text[Place+1]=='\n'){Place++;}
             Place++;
         }
         return Place;
@@ -174,19 +179,19 @@ public sealed partial class StudioPage {
     /// <summary>名前と、式を書く欄と、ノードの図を開くボタン。Enter か、欄を離れたときに書き換える。</summary>
     private Grid InputRow(string Name,string Text,Func<string,string>Make,string Path,Action?OpenNodes){
         var Row=new Grid{ColumnSpacing=UiScale.Gap};
-        foreach(var Width in new[]{ new GridLength(UiScale.Size(76)),new GridLength(1,GridUnitType.Star),GridLength.Auto }){ Row.ColumnDefinitions.Add(new(){Width=Width}); }
+        foreach(var Width in new[]{new GridLength(UiScale.Size(76)),new GridLength(1,GridUnitType.Star),GridLength.Auto}){Row.ColumnDefinitions.Add(new(){Width=Width});}
         Row.Children.Add(new TextBlock{Text=Name,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center,Foreground=Ui.Brush("UiSub")});
         var Box=new TextBox{Text=Text,Background=Ui.Brush("UiCell"),IsSpellCheckEnabled=false,FontFamily=this.Code.FontFamily};
         AutomationProperties.SetName(Box,Path);
         ToolTipService.SetToolTip(Box,Text);
         void Commit(){
-            if(Box.Text==Text||this.BlocksPanel.Visibility!=Visibility.Visible){ return; }
+            if(Box.Text==Text||this.BlocksPanel.Visibility!=Visibility.Visible){return;}
             this.EditEffect(()=>Make(Box.Text));
         }
         Box.KeyDown+=(_,Args)=>{
-            if(Args.Key==VirtualKey.Enter){ Commit(); }
-            else if(Args.Key==VirtualKey.Escape){ Box.Text=Text; }
-            else{ return; }
+            if(Args.Key==VirtualKey.Enter){Commit();}
+            else if(Args.Key==VirtualKey.Escape){Box.Text=Text;}
+            else{return;}
             Args.Handled=true;
         };
         Box.LostFocus+=(_,_)=>Commit();

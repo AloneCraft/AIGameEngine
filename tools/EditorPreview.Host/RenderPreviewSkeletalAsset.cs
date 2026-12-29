@@ -1,18 +1,18 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Content.Models;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Server;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// 制作側が生成したモデルのメッシュ・マテリアルをゲームと同じ <c>StageModelAssets</c> で作り、
 /// 姿勢はゲームと同じ <see cref="Skeleton"/>／<see cref="AnimationClip"/> で評価する。元ファイルは表示ホストで解析しない。
 /// </summary>
-internal sealed class RenderPreviewSkeletalAsset {
+internal sealed class RenderPreviewSkeletalAsset{
     /// <summary>骨の色。</summary>
     private static readonly Vector4 BoneColor=new(1f,0.82f,0.18f,1f);
     /// <summary>選択したジョイントへ入る骨と、そこから出る骨の色。</summary>
@@ -46,7 +46,7 @@ internal sealed class RenderPreviewSkeletalAsset {
         Skeleton.ComputePalette(this.Pose,this.Model,this.Palette);
     }
 
-    internal RenderPreviewAssetSummary Summary { get;}
+    internal RenderPreviewAssetSummary Summary{get;}
     /// <summary>このアセットの描画オブジェクト（メッシュ・マテリアルのインデックスは明示分の後ろへ足した番号）。</summary>
     internal ReadOnlySpan<StageModelAssets.Placement>ObjectPlacements=>this.Placements;
     internal bool Matches(RenderPreviewAssetSource Source)=>
@@ -57,7 +57,7 @@ internal sealed class RenderPreviewSkeletalAsset {
         var MaterialOffset=Materials.Count;
         Meshes.AddRange(this.Meshes);
         Materials.AddRange(this.Materials);
-        var Placements=this.Placements.Select(Value=>Value with { MeshIndex=Value.MeshIndex-this.MeshOffset+MeshOffset,MaterialIndex=Value.MaterialIndex-this.MaterialOffset+MaterialOffset }).ToArray();
+        var Placements=this.Placements.Select(Value=>Value with{MeshIndex=Value.MeshIndex-this.MeshOffset+MeshOffset,MaterialIndex=Value.MaterialIndex-this.MaterialOffset+MaterialOffset}).ToArray();
         var Skinned=this.SkinnedMeshIndices.Select(Index=>Index-this.MeshOffset+MeshOffset).ToArray();
         var Attached=new RenderPreviewSkeletalAsset(this.Skeleton,this.Clips,Skinned,Placements,this.Summary){
             Meshes=this.Meshes,Materials=this.Materials,MeshPath=this.MeshPath,AnimationPath=this.AnimationPath,
@@ -75,7 +75,7 @@ internal sealed class RenderPreviewSkeletalAsset {
     /// </summary>
     internal static RenderPreviewSkeletalAsset Load(RenderPreviewAssetSource Source,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials){
         using var Bundle=RenderPreviewModelLoader.Open(Source.MeshModel);
-        if(Bundle.Model.Skins.Length!=1){ throw new InvalidDataException("A skeletal preview model must contain exactly one skin."); }
+        if(Bundle.Model.Skins.Length!=1){throw new InvalidDataException("A skeletal preview model must contain exactly one skin.");}
         var Skin=Bundle.Model.Skins[0];var Rig=Skeleton.FromModel(Bundle.Skeletons[Skin.SkeletonIndex],Skin);
         var MeshOffset=Meshes.Count;
         var MaterialOffset=Materials.Count;
@@ -84,11 +84,11 @@ internal sealed class RenderPreviewSkeletalAsset {
         var Model=new Matrix4x4[Rig.JointCount];
         var Palette=new Matrix4x4[Rig.JointCount];
         Rig.ComputePalette(Rig.Rest,Model,Palette);
-        var Summary=new RenderPreviewAssetSummary {
+        var Summary=new RenderPreviewAssetSummary{
             JointNames=[.. Rig.JointNames],
             JointParents=[.. Enumerable.Range(0,Rig.JointCount).Select(Rig.ParentOf)],
             SkinnedMeshCount=Skinned.Length,
-            Clips=[.. Clips.Select(static Clip=>new RenderPreviewClipSummary { Name=Clip.Name,DurationSeconds=Clip.DurationSeconds,BoundTrackCount=Clip.BoundTrackCount })],
+            Clips=[.. Clips.Select(static Clip=>new RenderPreviewClipSummary{Name=Clip.Name,DurationSeconds=Clip.DurationSeconds,BoundTrackCount=Clip.BoundTrackCount})],
             RestBounds=RenderPreviewModelBounds.Calculate(Meshes,Placements,Palette,true),
         };
         return new RenderPreviewSkeletalAsset(Rig,Clips,Skinned,Placements,Summary){
@@ -108,10 +108,10 @@ internal sealed class RenderPreviewSkeletalAsset {
 
     /// <summary>フレームのアニメーションを評価してスキンのパレットを反映し、ボーンの線（<paramref name="BoneLines"/>）を作る。</summary>
     internal void Apply(RenderServer Server,RenderPreviewFrame Frame,List<RenderOverlayVertex>BoneLines){
-        if(Frame.Animation is{ }Animation){
+        if(Frame.Animation is{}Animation){
             if(Animation.ClipIndex>=0&&Animation.ClipIndex<this.Clips.Length&&this.Clips[Animation.ClipIndex].BoundTrackCount>0){
                 this.Clips[Animation.ClipIndex].Sample(this.Skeleton,Animation.TimeSeconds,Animation.Loop,this.Pose);
-            } else {
+            }else{
                 this.Skeleton.Rest.CopyTo(this.Pose);
             }
             this.Skeleton.ComputePalette(this.Pose,this.Model,this.Palette);
@@ -119,11 +119,11 @@ internal sealed class RenderPreviewSkeletalAsset {
         foreach(int MeshIndex in this.SkinnedMeshIndices){
             Server.SetSkinPalette(MeshIndex,this.Palette);
         }
-        if(!Frame.ShowSkeleton){ return; }
+        if(!Frame.ShowSkeleton){return;}
         int Selected=Frame.SelectedJoint;
         for(int Joint=0;Joint<this.Skeleton.JointCount;Joint++){
             int Parent=this.Skeleton.ParentOf(Joint);
-            if(Parent<0){ continue; }
+            if(Parent<0){continue;}
             Vector4 Color=Joint==Selected||Parent==Selected?SelectedBoneColor:BoneColor;
             BoneLines.Add(new RenderOverlayVertex(this.Model[Parent].Translation,Color));
             BoneLines.Add(new RenderOverlayVertex(this.Model[Joint].Translation,Color));

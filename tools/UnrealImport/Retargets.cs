@@ -5,9 +5,9 @@ namespace AIGameEngine.UnrealImport;
 internal static class Retargets{
     internal static JsonObject Write(Source Source,UnrealObject Main){
         var Steps=new JsonArray();
-        for(var Index=0;Main.Get($"RetargetOps({Index})") is { Length:>0 }Text;Index++){
+        for(var Index=0;Main.Get($"RetargetOps({Index})") is {Length:>0}Text;Index++){
             var Open=Text.IndexOf('(',StringComparison.Ordinal);
-            if(Open<0){ continue; }
+            if(Open<0){continue;}
             var Values=UnrealText.Struct(Text[Open..]);
             var Settings=UnrealText.Struct(Values.GetValueOrDefault("Settings"));
             var Step=new JsonObject{
@@ -15,27 +15,27 @@ internal static class Retargets{
                 ["名"]=Word(Values,"Name"),
                 ["親"]=Word(Values,"ParentOpName"),
             };
-            if(UnrealText.Reference(Settings.GetValueOrDefault("IKRigAsset")) is { }Rig){ Step["骨組み"]=UnrealImport.Source.Package(Rig); }
+            if(UnrealText.Reference(Settings.GetValueOrDefault("IKRigAsset")) is {}Rig){Step["骨組み"]=UnrealImport.Source.Package(Rig);}
             var Pairs=new JsonObject();
             foreach(var Item in UnrealText.Struct(UnrealText.Struct(Values.GetValueOrDefault("ChainMapping",Settings.GetValueOrDefault("ChainMapping",""))).GetValueOrDefault("ChainMap")).Values){
                 var Row=UnrealText.Struct(Item);
-                if(Word(Row,"SourceChainName") is { Length:>0 }From){ Pairs[Word(Row,"TargetChainName")]=From; }
+                if(Word(Row,"SourceChainName") is {Length:>0}From){Pairs[Word(Row,"TargetChainName")]=From;}
             }
-            if(Pairs.Count>0){ Step["組"]=Pairs; }
+            if(Pairs.Count>0){Step["組"]=Pairs;}
             var Written=new JsonObject();
             foreach(var (Name,Value) in Settings){
-                if(Name is not("IKRigAsset" or "ChainMapping")&&!Name.Contains("Draw",StringComparison.Ordinal)){ Written[Name]=Value_(Value); }
+                if(Name is not("IKRigAsset" or "ChainMapping")&&!Name.Contains("Draw",StringComparison.Ordinal)){Written[Name]=Value_(Value);}
             }
             Step["設定"]=Written;
             Steps.Add(Step);
         }
-        return new(){ ["元"]=Side(Source,Main,"Source"),["先"]=Side(Source,Main,"Target"),["段"]=Steps };
+        return new(){["元"]=Side(Source,Main,"Source"),["先"]=Side(Source,Main,"Target"),["段"]=Steps};
     }
     /// <summary>移す元か先の、骨のつながりと、基準にする構え。</summary>
     private static JsonObject Side(Source Source,UnrealObject Main,string Which){
         var (Chains,Poses)=(new JsonObject(),new JsonObject());
-        var Result=new JsonObject{ ["鎖"]=Chains,["構え"]=UnrealText.Unquote(Main.Get("Current"+Which+"RetargetPose")??"Default Pose"),["構えたち"]=Poses };
-        if(UnrealText.Reference(Main.Get(Which+"IKRigAsset")) is { }Path&&File.Exists(Source.File(UnrealImport.Source.Package(Path),".t3d"))){
+        var Result=new JsonObject{["鎖"]=Chains,["構え"]=UnrealText.Unquote(Main.Get("Current"+Which+"RetargetPose")??"Default Pose"),["構えたち"]=Poses};
+        if(UnrealText.Reference(Main.Get(Which+"IKRigAsset")) is {}Path&&File.Exists(Source.File(UnrealImport.Source.Package(Path),".t3d"))){
             var Rig=UnrealText.Parse(UnrealText.ReadFile(Source.File(UnrealImport.Source.Package(Path),".t3d"))).Children[0];
             foreach(var Item in UnrealText.Struct(UnrealText.Struct(Rig.Get("RetargetDefinition")).GetValueOrDefault("BoneChains")).Values){
                 var Row=UnrealText.Struct(Item);
@@ -46,15 +46,15 @@ internal static class Retargets{
         foreach(var Item in UnrealText.Struct(Main.Get(Which+"RetargetPoses")).Values){
             // 組は（名前, 中身）。
             var Pair=UnrealText.Struct(Item).Values.ToArray();
-            if(Pair.Length<2){ continue; }
+            if(Pair.Length<2){continue;}
             var Values=UnrealText.Struct(Pair[1]);
             var Turns=new JsonObject();
             foreach(var Row in UnrealText.Struct(Values.GetValueOrDefault("BoneRotationOffsets")).Values){
                 var Turn=UnrealText.Struct(Row).Values.ToArray();
-                if(Turn.Length>1){ Turns[UnrealText.Unquote(Turn[0])]=Value_(Turn[1]); }
+                if(Turn.Length>1){Turns[UnrealText.Unquote(Turn[0])]=Value_(Turn[1]);}
             }
-            var Pose=new JsonObject{ ["回り"]=Turns };
-            if(Values.TryGetValue("RootTranslationOffset",out var Offset)){ Pose["ずれ"]=Value_(Offset); }
+            var Pose=new JsonObject{["回り"]=Turns};
+            if(Values.TryGetValue("RootTranslationOffset",out var Offset)){Pose["ずれ"]=Value_(Offset);}
             Poses[UnrealText.Unquote(Pair[0])]=Pose;
         }
         return Result;
@@ -66,15 +66,15 @@ internal static class Retargets{
             var Parts=UnrealText.Struct(Text);
             if(Parts.Count>0&&Parts.Keys.All(static Key=>!char.IsAsciiDigit(Key[0]))){
                 var Row=new JsonObject();
-                foreach(var (Name,Item) in Parts){ Row[Name]=Value_(Item); }
+                foreach(var (Name,Item) in Parts){Row[Name]=Value_(Item);}
                 return Row;
             }
             return new JsonArray([.. Parts.Values.Select(Value_)]);
         }
-        if(Text.StartsWith('"')){ return UnrealText.Unquote(Text); }
-        if(Text is "True" or "False"){ return Text=="True"; }
+        if(Text.StartsWith('"')){return UnrealText.Unquote(Text);}
+        if(Text is "True" or "False"){return Text=="True";}
         var Value=UnrealText.Number(Text,double.NaN);
-        if(double.IsNaN(Value)){ return Text; }
+        if(double.IsNaN(Value)){return Text;}
         return Value;
     }
 }

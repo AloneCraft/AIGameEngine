@@ -30,14 +30,14 @@
     "src/Kernels",
     "src/Engine/Core/Effects",
     "src/Engine/Rendering/Effects",
-    "src/Runtime/Effects",
-    "src/Runtime/Windows/EffectShow.cs",
+    "src/Effects",
+    "src/Runtime.Core/Windows/EffectShow.cs",
     "src/Windows/Graphics/StageEffects.cs",
     "src/Windows/Graphics/StageGpuEffects.cs",
     "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
     "src/CodeAnalysis/EffectSystemEmitter.cs",
     "tools/Cge/ShaderGraph/EffectBuild.cs",
-    "build/CSharpGameEngine.Effects.targets"
+    "build/AIGameEngine.Effects.targets"
   ],
   "frozen": [
     "tests/粒のテスト/EffectGroupSpec.cs",

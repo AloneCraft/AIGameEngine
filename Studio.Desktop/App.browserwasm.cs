@@ -16,6 +16,7 @@ public sealed partial class App:Application{
         Page.WorkspaceNodePicked+=Workspace.SelectFromViewport;
         Page.WorkspaceTransformChanged+=Workspace.ApplyViewportTransform;
         Page.AttachWorkspace(Workspace);
+        Page.AttachPlay(Workspace);
         Page.Loaded+=(_,_)=>DismissLoader();
         this.StudioWindow=new Window{Content=Page};
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Page.ClearInput();}};
@@ -58,7 +59,7 @@ public sealed partial class App:Application{
         ListenToDocument("pointermove",Pointer=>{
             using(Pointer){
                 if(!Page.ViewportOpen){return;}
-                if(PanFrom is { } From){
+                if(PanFrom is {} From){
                     var X=Pointer.GetPropertyAsDouble("clientX");
                     var Y=Pointer.GetPropertyAsDouble("clientY");
                     Page.PanViewport((float)(X-From.X),(float)(Y-From.Y));

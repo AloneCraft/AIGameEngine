@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// エンジンが実行時に埋めるComponent。作者がScene DSLの<c>Components</c>へ書くことはなく、
@@ -17,7 +17,7 @@ namespace CSharpGameEngine.Entities;
 /// 実装する。Scene DSLからの自動付与を受けるものは<see cref="IRuntimeComponent{TAuthored}"/>を使う。
 /// </para>
 /// </summary>
-public interface IRuntimeComponent {
+public interface IRuntimeComponent{
 }
 
 /// <summary>

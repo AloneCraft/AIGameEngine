@@ -7,10 +7,10 @@ internal sealed class Cascade(Source Source,Niagara Particles){
         var Row=UnrealText.Struct(Module.Get(Name));
         var Table=UnrealText.Struct(Row.GetValueOrDefault("Table"));
         double[] Values=[];
-        if(Table.TryGetValue("Values",out var Text)&&Text.Length>2){ Values=[.. UnrealText.Split(Text[1..^1]).Select(static Item=>UnrealText.Number(Item,0))]; }
+        if(Table.TryGetValue("Values",out var Text)&&Text.Length>2){Values=[.. UnrealText.Split(Text[1..^1]).Select(static Item=>UnrealText.Number(Item,0))];}
         int Whole(string Key,int Default)=>(int)UnrealText.Number(Table.GetValueOrDefault(Key),Default);
         var (Count,Stride,Half)=(Whole("EntryCount",0),Whole("EntryStride",0),Whole("SubEntryStride",0));
-        if(Count<1||Stride<1||Values.Length<Count*Stride){ return (T,R)=>Fallback; }
+        if(Count<1||Stride<1||Values.Length<Count*Stride){return (T,R)=>Fallback;}
         var (Scale,Bias)=(UnrealText.Number(Table.GetValueOrDefault("TimeScale"),0),UnrealText.Number(Table.GetValueOrDefault("TimeBias"),0));
         // 乱数で決まる値は、下限と上限が続けて並ぶ。
         var Random=Whole("Op",1)>1&&Half>0;
@@ -27,7 +27,7 @@ internal sealed class Cascade(Source Source,Niagara Particles){
                 }
                 double Both(int Shift)=>One(First,Shift)+(One(Next,Shift)-One(First,Shift))*(At-First);
                 Result[Index]=Both(0);
-                if(Random){ Result[Index]+=(Both(Half)-Result[Index])*R; }
+                if(Random){Result[Index]+=(Both(Half)-Result[Index])*R;}
             }
             return Result;
         };
@@ -36,33 +36,33 @@ internal sealed class Cascade(Source Source,Niagara Particles){
     internal IEnumerable<JsonObject> Nodes(string Package,UnrealObject System_){
         // 同じ部品が、放出元の中の宣言（種類だけ）と、素材の直下の中身とに分かれて書いてある。段（LOD）の名前は、放出元ごとに同じ。
         UnrealObject? Find(string? Text,UnrealObject? Holder=null){
-            if(UnrealText.Reference(Text) is not{ }Path){ return null; }
+            if(UnrealText.Reference(Text) is not{}Path){return null;}
             var Name=Path[(Path.LastIndexOfAny([':','.'])+1)..];
             var Same=(Holder??System_).All().Where(Item=>Item.Name==Name).ToArray();
-            if(Same.Length==0){ return Holder is null?null:Find(Text); }
+            if(Same.Length==0){return Holder is null?null:Find(Text);}
             var Best=Same.MaxBy(static Item=>Item.Properties.Count)!;
-            if(Best.Class.Length==0){ Best.Class=Same.Select(static Item=>Item.Class).FirstOrDefault(static Item=>Item.Length>0)??""; }
+            if(Best.Class.Length==0){Best.Class=Same.Select(static Item=>Item.Class).FirstOrDefault(static Item=>Item.Length>0)??"";}
             return Best;
         }
-        for(var Index=0;System_.Get($"Emitters({Index})") is{ }Text;Index++){
-            if(Find(Text) is not{ }Emitter||Find(Emitter.Get("LODLevels(0)"),Emitter) is not{ }Level||!On(Level)||Find(Level.Get("RequiredModule")) is not{ }Required){ continue; }
+        for(var Index=0;System_.Get($"Emitters({Index})") is{}Text;Index++){
+            if(Find(Text) is not{}Emitter||Find(Emitter.Get("LODLevels(0)"),Emitter) is not{}Level||!On(Level)||Find(Level.Get("RequiredModule")) is not{}Required){continue;}
             var Title=UnrealText.Unquote(Emitter.Get("EmitterName")??"放出元")+"_"+Index;
             var Plan=new Niagara.Plan();
             var Modules=Level.Properties.Where(static Pair=>Pair.Key.StartsWith("Modules(",StringComparison.Ordinal)).Select(Pair=>Find(Pair.Value)).Where(On).Select(static Item=>Item!).ToArray();
             this.Read(Plan,Required,Find(Level.Get("SpawnModule")),Modules);
             string? Model=null;
-            if(Find(Level.Get("TypeDataModule")) is{ }Kind&&On(Kind)){
+            if(Find(Level.Get("TypeDataModule")) is{}Kind&&On(Kind)){
                 if(Kind.Class.EndsWith("TypeDataMesh",StringComparison.Ordinal)){
                     Model=UnrealText.Reference(Kind.Get("Mesh"));
-                    if(Model is null){ continue; }
+                    if(Model is null){continue;}
                     // 形の粒では、大きさが倍率になる。
                     Plan.Scale=Plan.SpriteSize;
-                } else if(!Kind.Class.EndsWith("TypeDataGpu",StringComparison.Ordinal)){
+                }else if(!Kind.Class.EndsWith("TypeDataGpu",StringComparison.Ordinal)){
                     Source.Miss("粒子の描き方："+Kind.Class.Split('.')[^1]);
                     continue;
                 }
             }
-            if(Particles.Node(Package,Title,0,Plan,UnrealText.Reference(Required.Get("Material")),Model) is{ }Node){ yield return Node; }
+            if(Particles.Node(Package,Title,0,Plan,UnrealText.Reference(Required.Get("Material")),Model) is{}Node){yield return Node;}
         }
     }
     private void Read(Niagara.Plan Plan,UnrealObject Required,UnrealObject? Spawn,UnrealObject[] Modules){
@@ -72,7 +72,7 @@ internal sealed class Cascade(Source Source,Niagara Particles){
         (Plan.Once,Plan.Period,Plan.Delay)=(Loops>0,Loops>0?0:Duration,Number(Required,"EmitterDelay",0));
         if(On(Spawn)){
             Plan.Rate=Read(Spawn!,"Rate",0)(0,0.5)[0]*Read(Spawn!,"RateScale",1)(0,0.5)[0];
-            for(var Index=0;Spawn!.Get($"BurstList({Index})") is{ }Text;Index++){
+            for(var Index=0;Spawn!.Get($"BurstList({Index})") is{}Text;Index++){
                 var Row=UnrealText.Struct(Text);
                 Plan.Burst+=(int)UnrealText.Number(Row.GetValueOrDefault("Count"),0);
                 Plan.Delay+=UnrealText.Number(Row.GetValueOrDefault("Time"),0)*Duration;
@@ -100,7 +100,7 @@ internal sealed class Cascade(Source Source,Niagara Particles){
                     var Speed=Read(Module,"StartVelocity",0,0,0);
                     Plan.Push(Speed(0,0),Speed(0,1));
                     var Radial=Read(Module,"StartVelocityRadial",0);
-                    if(Radial(0,0.5)[0]!=0){ Plan.Burst_(Radial(0,0)[0],Radial(0,1)[0]); }
+                    if(Radial(0,0.5)[0]!=0){Plan.Burst_(Radial(0,0)[0],Radial(0,1)[0]);}
                     break;
                 }
                 case "AccelerationConstant":Plan.Gravity-=UnrealText.Number(UnrealText.Struct(Module.Get("Acceleration")).GetValueOrDefault("Z"),0)*0.01;break;
@@ -111,10 +111,10 @@ internal sealed class Cascade(Source Source,Niagara Particles){
                 case "LocationPrimitiveSphere" or "LocationPrimitiveCylinder":{
                     var Radius=Read(Module,"StartRadius",50)(0,1)[0];
                     Plan.Half=[Radius,Radius,Radius];
-                    if(Kind.EndsWith("Cylinder",StringComparison.Ordinal)){ Plan.Half[2]=Read(Module,"StartHeight",50)(0,1)[0]/2; }
+                    if(Kind.EndsWith("Cylinder",StringComparison.Ordinal)){Plan.Half[2]=Read(Module,"StartHeight",50)(0,1)[0]/2;}
                     Plan.Round=true;
                     var Center=Read(Module,"StartLocation",0,0,0)(0,0.5);
-                    for(var Axis=0;Axis<3;Axis++){ Plan.Offset[Axis]+=Center[Axis]; }
+                    for(var Axis=0;Axis<3;Axis++){Plan.Offset[Axis]+=Center[Axis];}
                     if(UnrealText.Bool(Module.Get("Velocity"),false)){
                         var Most=Radius*Read(Module,"VelocityScale",1)(0,0.5)[0];
                         Plan.Burst_(UnrealText.Bool(Module.Get("SurfaceOnly"),false)?Most:0,Most);

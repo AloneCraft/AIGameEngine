@@ -1,14 +1,14 @@
 using System.Globalization;
 using System.Text.Json;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;
 
 namespace AIGameEngine.Studio;
 
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private readonly List<(double R,double U,double F,Ellipse Marker)> PhysicsOverlayPoints=[];
 
     private void LoadPhysicsOverlay(Document Scene,JsonElement Report){
@@ -58,7 +58,7 @@ public sealed partial class StudioPage {
         this.PhysicsViewportMarkers.Visibility=Enabled&&this.NavigationPreview.IsWebGpuInitialized==true?Visibility.Visible:Visibility.Collapsed;
         if(!Enabled){return;}
         foreach(var (R,U,F,Marker) in this.PhysicsOverlayPoints){
-            if(this.NavigationPreview.ProjectStagePoint(R,U,F) is { } Screen){
+            if(this.NavigationPreview.ProjectStagePoint(R,U,F) is {} Screen){
                 Canvas.SetLeft(Marker,Screen.X-Marker.Width/2);
                 Canvas.SetTop(Marker,Screen.Y-Marker.Height/2);
                 Marker.Visibility=Visibility.Visible;

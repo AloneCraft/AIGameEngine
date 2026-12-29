@@ -35,7 +35,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
         var Offsets=new int[Buffers.Count];
         for(var Index=0;Index<Buffers.Count;Index++){
             var Buffer=Buffers[Index]!.AsObject();
-            var Bytes=(string?)Buffer["uri"] is { } Uri?ReadResource(PathName,Uri):Index==0?OriginalBinary:
+            var Bytes=(string?)Buffer["uri"] is {} Uri?ReadResource(PathName,Uri):Index==0?OriginalBinary:
                 throw new InvalidDataException("バッファーの参照がありません。");
             var Length=(int)Buffer["byteLength"]!;
             if(Length<0||Length>Bytes.Length){throw new InvalidDataException("バッファーの長さが不正です。");}
@@ -47,7 +47,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
             if(Item["extensions"]?["EXT_meshopt_compression"] is JsonObject Compressed){Remap(Compressed);}
         }
         foreach(var Item in ArrayOf(Model,"images").OfType<JsonObject>()){
-            if((string?)Item["uri"] is not { } Uri){continue;}
+            if((string?)Item["uri"] is not {} Uri){continue;}
             var Mime=Uri.StartsWith("data:image/png;",StringComparison.OrdinalIgnoreCase)||Uri.EndsWith(".png",StringComparison.OrdinalIgnoreCase)
                 ?"image/png":Uri.StartsWith("data:image/jpeg;",StringComparison.OrdinalIgnoreCase)||Uri.EndsWith(".jpeg",StringComparison.OrdinalIgnoreCase)||
                 Uri.EndsWith(".jpg",StringComparison.OrdinalIgnoreCase)?"image/jpeg":null;
@@ -145,7 +145,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
                         _=>Item["pbrMetallicRoughness"]?.ToJsonString()??"glTF マテリアル"
                     };
                     var ImageIndex=Field=="images"?Index:Field=="textures"?(int?)Item["source"]??-1:-1;
-                    yield return new(Id,Kind,Name,Detail,SourceIndex:Index,PreviewImage:WriteImage(Stage,ImageIndex));
+                    yield return new(Id,Kind,Name,Detail,SourceIndex:Index,PreviewImage:this.WriteImage(Stage,ImageIndex));
                 }
             }
         }
@@ -184,7 +184,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
                 Single["skins"]=new JsonArray(ArrayOf(Model,"skins")[SkinIndex]!.DeepClone());
             }else{
                 Single.Remove("skins");
-                if(SelectedNode is { } LocalNode){
+                if(SelectedNode is {} LocalNode){
                     var Node=SingleNodes[LocalNode]!.AsObject();
                     foreach(var Key in new[]{"matrix","translation","rotation","scale","children"}){Node.Remove(Key);}
                     Single["nodes"]=new JsonArray(Node.DeepClone());
@@ -200,7 +200,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
             var FileName=Id+".glb";
             var PathName=Prefix+"/"+FileName;
             var Output=Path.Combine(Stage,FileName);
-            WriteGlb(Output,Single);
+            this.WriteGlb(Output,Single);
             GameWorkspace.WriteAssetMetadata(Output,PathName);
             WrittenBytes+=new FileInfo(Output).Length;
             return PathName;
@@ -212,7 +212,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
         if(ImageIndex<0||ImageIndex>=Images.Count){return null;}
         var Image=Images[ImageIndex]!;
         var Extension=(string?)Image["mimeType"] switch{"image/png"=>".png","image/jpeg"=>".jpg",_=>null};
-        if(Extension==null||(int?)Image["bufferView"] is not { } ViewIndex){return null;}
+        if(Extension==null||(int?)Image["bufferView"] is not {} ViewIndex){return null;}
         var FileName="preview-"+ImageIndex+Extension;
         var Output=Path.Combine(Stage,FileName);
         if(!File.Exists(Output)){
@@ -228,7 +228,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
         foreach(var Mesh in ArrayOf(Model,"meshes").OfType<JsonObject>()){
             foreach(var Primitive in ArrayOf(Mesh,"primitives").OfType<JsonObject>()){Primitive["material"]=Index;}
         }
-        WriteGlb(Output,Model);
+        this.WriteGlb(Output,Model);
     }
 
     internal bool AnimatesMesh(string Name){

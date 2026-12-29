@@ -1,0 +1,10 @@
+//@lighting Unlit
+//@twosided
+//@pieces 4
+// 1 個ごとの値の 2～4 組目が、1 組目と同じフレームの物なら緑、違えば赤。値の決め方は PieceProbe.cs と同じ。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    float4 first=m.PieceValues;
+    bool same=m.HasPiece&&m.PieceValueSets==4;
+    for(uint i=0;i<3;i++){ same=same&&all(abs(m.PieceMore[i]-(first.wzyx*float(i+2)+float4(0.0,0.25,0.5,0.75)))<0.001); }
+    o.Emissive=same?float3(0.0,6.0,0.0):float3(6.0,0.0,0.0);
+}

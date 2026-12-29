@@ -1,19 +1,19 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
-public enum CoordinateConversionStatus {
+public enum CoordinateConversionStatus{
     Exact,
     Rounded,
     OutOfRange,
     NonFinite,
 }
 
-public static partial class Space<T> where T:unmanaged {
+public static partial class Space<T> where T:unmanaged{
     /// <summary>論理位置の成分を変換し、丸めや失敗を報告する。失敗時の結果は default。</summary>
     public static CoordinateConversionStatus ConvertPosition<TDestination,TSourceEncoding,TDestinationEncoding>(
         Position Source,out Space<TDestination>.Position Result)
         where TDestination:unmanaged
         where TSourceEncoding:struct,ICoordinateEncoding<T>
-        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination> {
+        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination>{
         var Converter=new Conversion<TDestination,TSourceEncoding,TDestinationEncoding>();
         var Converted=Converter.Convert(Source);
         return Converter.Complete(Converted,out Result);
@@ -24,7 +24,7 @@ public static partial class Space<T> where T:unmanaged {
         Vector3 Source,out Space<TDestination>.Vector3 Result)
         where TDestination:unmanaged
         where TSourceEncoding:struct,ICoordinateEncoding<T>
-        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination> {
+        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination>{
         var Converter=new Conversion<TDestination,TSourceEncoding,TDestinationEncoding>();
         var Converted=Converter.Convert(Source);
         return Converter.Complete(Converted,out Result);
@@ -35,7 +35,7 @@ public static partial class Space<T> where T:unmanaged {
         Rotation Source,out Space<TDestination>.Rotation Result)
         where TDestination:unmanaged
         where TSourceEncoding:struct,ICoordinateEncoding<T>
-        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination> {
+        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination>{
         var Converter=new Conversion<TDestination,TSourceEncoding,TDestinationEncoding>();
         var Converted=Converter.Convert(Source);
         return Converter.Complete(Converted,out Result);
@@ -46,7 +46,7 @@ public static partial class Space<T> where T:unmanaged {
         Scale Source,out Space<TDestination>.Scale Result)
         where TDestination:unmanaged
         where TSourceEncoding:struct,ICoordinateEncoding<T>
-        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination> {
+        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination>{
         var Converter=new Conversion<TDestination,TSourceEncoding,TDestinationEncoding>();
         var Converted=Converter.Convert(Source);
         return Converter.Complete(Converted,out Result);
@@ -57,7 +57,7 @@ public static partial class Space<T> where T:unmanaged {
         Transform Source,out Space<TDestination>.Transform Result)
         where TDestination:unmanaged
         where TSourceEncoding:struct,ICoordinateEncoding<T>
-        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination> {
+        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination>{
         var Converter=new Conversion<TDestination,TSourceEncoding,TDestinationEncoding>();
         var Converted=Converter.Convert(Source);
         return Converter.Complete(Converted,out Result);
@@ -68,7 +68,7 @@ public static partial class Space<T> where T:unmanaged {
         Ray Source,out Space<TDestination>.Ray Result)
         where TDestination:unmanaged
         where TSourceEncoding:struct,ICoordinateEncoding<T>
-        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination> {
+        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination>{
         var Converter=new Conversion<TDestination,TSourceEncoding,TDestinationEncoding>();
         var Converted=Converter.Convert(Source);
         return Converter.Complete(Converted,out Result);
@@ -79,7 +79,7 @@ public static partial class Space<T> where T:unmanaged {
         Aabb Source,out Space<TDestination>.Aabb Result)
         where TDestination:unmanaged
         where TSourceEncoding:struct,ICoordinateEncoding<T>
-        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination> {
+        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination>{
         var Converter=new Conversion<TDestination,TSourceEncoding,TDestinationEncoding>();
         var Converted=Converter.Convert(Source);
         return Converter.Complete(Converted,out Result);
@@ -89,37 +89,37 @@ public static partial class Space<T> where T:unmanaged {
     private struct Conversion<TDestination,TSourceEncoding,TDestinationEncoding>
         where TDestination:unmanaged
         where TSourceEncoding:struct,ICoordinateEncoding<T>
-        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination> {
+        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination>{
         private CoordinateConversionStatus Status;
 
-        internal Space<TDestination>.Position Convert(Position Value)=>new(Scalar(Value.R),Scalar(Value.U),Scalar(Value.F));
-        internal Space<TDestination>.Vector3 Convert(Vector3 Value)=>new(Scalar(Value.R),Scalar(Value.U),Scalar(Value.F));
-        internal Space<TDestination>.Rotation Convert(Rotation Value)=>new(Scalar(Value.R),Scalar(Value.U),Scalar(Value.F),Scalar(Value.W));
-        internal Space<TDestination>.Scale Convert(Scale Value)=>new(Scalar(Value.R),Scalar(Value.U),Scalar(Value.F));
-        internal Space<TDestination>.Transform Convert(Transform Value)=>new(Convert(Value.Position),Convert(Value.Rotation),Convert(Value.Scale));
-        internal Space<TDestination>.Ray Convert(Ray Value)=>new(Convert(Value.Origin),Convert(Value.Direction));
-        internal Space<TDestination>.Aabb Convert(Aabb Value)=>new(Convert(Value.Min),Convert(Value.Max));
+        internal Space<TDestination>.Position Convert(Position Value)=>new(this.Scalar(Value.R),this.Scalar(Value.U),this.Scalar(Value.F));
+        internal Space<TDestination>.Vector3 Convert(Vector3 Value)=>new(this.Scalar(Value.R),this.Scalar(Value.U),this.Scalar(Value.F));
+        internal Space<TDestination>.Rotation Convert(Rotation Value)=>new(this.Scalar(Value.R),this.Scalar(Value.U),this.Scalar(Value.F),this.Scalar(Value.W));
+        internal Space<TDestination>.Scale Convert(Scale Value)=>new(this.Scalar(Value.R),this.Scalar(Value.U),this.Scalar(Value.F));
+        internal Space<TDestination>.Transform Convert(Transform Value)=>new(this.Convert(Value.Position),this.Convert(Value.Rotation),this.Convert(Value.Scale));
+        internal Space<TDestination>.Ray Convert(Ray Value)=>new(this.Convert(Value.Origin),this.Convert(Value.Direction));
+        internal Space<TDestination>.Aabb Convert(Aabb Value)=>new(this.Convert(Value.Min),this.Convert(Value.Max));
 
-        internal readonly CoordinateConversionStatus Complete<TShape>(TShape Converted,out TShape Result) where TShape:unmanaged {
-            Result=Status is CoordinateConversionStatus.Exact or CoordinateConversionStatus.Rounded?Converted:default;
-            return Status;
+        internal readonly CoordinateConversionStatus Complete<TShape>(TShape Converted,out TShape Result) where TShape:unmanaged{
+            Result=this.Status is CoordinateConversionStatus.Exact or CoordinateConversionStatus.Rounded?Converted:default;
+            return this.Status;
         }
 
         private TDestination Scalar(T Value){
-            if(Status==CoordinateConversionStatus.NonFinite){return default;}
+            if(this.Status==CoordinateConversionStatus.NonFinite){return default;}
             // 元の値に非有限成分があれば、他の成分の範囲超過より優先して報告する。
             if(!TSourceEncoding.TryEncode(Value,out var Bytes)){
-                Status=CoordinateConversionStatus.NonFinite;
+                this.Status=CoordinateConversionStatus.NonFinite;
                 return default;
             }
-            if(Status==CoordinateConversionStatus.OutOfRange){return default;}
+            if(this.Status==CoordinateConversionStatus.OutOfRange){return default;}
             if(!TDestinationEncoding.TryDecode(Bytes,out var Converted)){
-                Status=CoordinateConversionStatus.OutOfRange;
+                this.Status=CoordinateConversionStatus.OutOfRange;
                 return default;
             }
-            if(Status==CoordinateConversionStatus.Exact
+            if(this.Status==CoordinateConversionStatus.Exact
                 &&(!TDestinationEncoding.TryEncode(Converted,out var DestinationBytes)||!Bytes.AsSpan().SequenceEqual(DestinationBytes))){
-                Status=CoordinateConversionStatus.Rounded;
+                this.Status=CoordinateConversionStatus.Rounded;
             }
             return Converted;
         }

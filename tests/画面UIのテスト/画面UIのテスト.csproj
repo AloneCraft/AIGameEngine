@@ -2,18 +2,25 @@
   <!-- 画面ファイルと見た目ファイルの試験。ECS も描画も要らないので、ECSのテスト とは分けて短く回す。 -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>CSharpGameEngine.Tests</RootNamespace>
+    <RootNamespace>AIGameEngine.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\tools\Cge\Cge.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- ブラウザーと Android だけが使う、環境の部品を呼ばない所を、そのまま試す。 -->
+    <PackageReference Include="StbImageSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Runtime.Core/Runtime.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -97,7 +97,7 @@ public static class ImportedReferenceCheck{
             var Id=(string?)Node["id"];
             if(Id==null){continue;}
             foreach(var Component in (Node["components"] as JsonArray??[]).OfType<JsonObject>()){
-                if((string?)Component["type"] is not { } Type||Component["members"] is not JsonObject Members){continue;}
+                if((string?)Component["type"] is not {} Type||Component["members"] is not JsonObject Members){continue;}
                 foreach(var (Member,Value) in Members){
                     if(Value is JsonValue Text&&Text.TryGetValue<string>(out var PathName)&&PathName.StartsWith(Prefix,StringComparison.Ordinal)){
                         yield return new(Scene.Path,Id,(string?)Node["name"]??"",Type,Member,PathName);

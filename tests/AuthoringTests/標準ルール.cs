@@ -185,10 +185,10 @@ public sealed class 標準ルール{
 
     [Fact,Trait("Category","Unit")]public void 変更案(){
         {
-            //三項演算子と構文の誤りは示すだけで、直さない
-            var Text="class A{\n    int M(bool b)=>b?1:2;\n}\n";
+            //分岐の通過は試験記録で確認する。構文の誤りは直さない
+            var Text="class A{\n    int M(bool b)=>b?1:2;\n    int N(int n)=>n switch{0=>1,_=>2};\n}\n";
             var Result=Fix(Text);
-            Assert.Equal([("ternary",2)],Result.Found);
+            Assert.Empty(Result.Found);
             Assert.Equal(Text,Result.Text);
             Text="class A{\n    int X = ;\n}\n";
             Result=Fix(Text);
@@ -243,7 +243,8 @@ public sealed class 標準ルール{
         var Root=ComponentForms.RepositoryRoot();
         WithGame((Workspace,Put)=>{
             foreach(var File_ in Directory.EnumerateFiles(Path.Combine(Root,"Authoring"),"*.cs").Concat(Directory.EnumerateFiles(Path.Combine(Root,"src","CodeAnalysis"),"*.cs"))){
-                Put(Path.Combine(Path.GetFileName(Path.GetDirectoryName(File_))!,Path.GetFileName(File_)),File.ReadAllText(File_));
+                //製品のソースはルールに合っていて直す所がないので、this. を除き空白を足した写しを直させる
+                Put(Path.Combine(Path.GetFileName(Path.GetDirectoryName(File_))!,Path.GetFileName(File_)),File.ReadAllText(File_).Replace("this.","").Replace("){",") {"));
             }
             static string[] Words(string Text){
                 var Tokens=CSharpSyntaxTree.ParseText(Text,new CSharpParseOptions(LanguageVersion.Preview)).GetRoot().DescendantTokens().Select(Token=>Token.Text).ToArray();

@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 /// <summary><see cref="FontAtlas"/> のグリフ1つ。平面矩形はベースライン上のペン位置を基準にした em 単位のグリフ四角形で、Y 軸は上向き（距離場の余白を含む）。UV 矩形はアトラス内の同じ四角形で、V 軸は下向き。</summary>
 public readonly record struct FontGlyph(
@@ -19,7 +19,7 @@ public readonly record struct FontGlyph(
 /// width × height bytes of distance
 /// </code>
 /// メトリクスは em に対する割合で表す。descent は下向きを正とする。</summary>
-public sealed class FontAtlas {
+public sealed class FontAtlas{
     public const string Magic="CGEFONT1";
     public const int MaximumGlyphs=65_536;
     public const int MaximumAtlasDimension=8192;
@@ -33,20 +33,20 @@ public sealed class FontAtlas {
     public FontAtlas(int Width,int Height,float Ascent,float Descent,float LineGap,float SpreadEm,IEnumerable<FontGlyph>Glyphs,byte[]Distance){
         ArgumentNullException.ThrowIfNull(Glyphs);
         ArgumentNullException.ThrowIfNull(Distance);
-        if(Width is <1 or >MaximumAtlasDimension){ throw new ArgumentOutOfRangeException(nameof(Width)); }
-        if(Height is <1 or >MaximumAtlasDimension){ throw new ArgumentOutOfRangeException(nameof(Height)); }
-        if(Distance.Length!=checked(Width*Height)){ throw new ArgumentException("The distance image must be width × height bytes.",nameof(Distance)); }
+        if(Width is <1 or >MaximumAtlasDimension){throw new ArgumentOutOfRangeException(nameof(Width));}
+        if(Height is <1 or >MaximumAtlasDimension){throw new ArgumentOutOfRangeException(nameof(Height));}
+        if(Distance.Length!=checked(Width*Height)){throw new ArgumentException("The distance image must be width × height bytes.",nameof(Distance));}
         if(!float.IsFinite(Ascent)||!float.IsFinite(Descent)||!float.IsFinite(LineGap)||!float.IsFinite(SpreadEm)||Ascent<=0f||Descent<0f||LineGap<0f||SpreadEm<=0f){
             throw new ArgumentException("The font metrics must be finite, with a positive ascent and spread.");
         }
         this.GlyphTable=[.. Glyphs.OrderBy(static Glyph=>Glyph.CodePoint)];
-        if(this.GlyphTable.Length is 0 or >MaximumGlyphs){ throw new ArgumentException($"A font needs 1 to {MaximumGlyphs} glyphs."); }
+        if(this.GlyphTable.Length is 0 or >MaximumGlyphs){throw new ArgumentException($"A font needs 1 to {MaximumGlyphs} glyphs.");}
         for(int Index=0;Index<this.GlyphTable.Length;Index++){
             FontGlyph Glyph=this.GlyphTable[Index];
-            if(Glyph.CodePoint is <0 or >0x10FFFF){ throw new ArgumentException($"Code point {Glyph.CodePoint} is not valid."); }
-            if(Index>0&&this.GlyphTable[Index-1].CodePoint==Glyph.CodePoint){ throw new ArgumentException($"Code point {Glyph.CodePoint} appears twice."); }
-            if(!AllFinite(Glyph)||Glyph.Advance<0f){ throw new ArgumentException($"Glyph {Glyph.CodePoint} has invalid metrics."); }
-            if(Glyph.U0<0f||Glyph.V0<0f||Glyph.U1>1f||Glyph.V1>1f||Glyph.U1<Glyph.U0||Glyph.V1<Glyph.V0){ throw new ArgumentException($"Glyph {Glyph.CodePoint} has texture coordinates outside the atlas."); }
+            if(Glyph.CodePoint is <0 or >0x10FFFF){throw new ArgumentException($"Code point {Glyph.CodePoint} is not valid.");}
+            if(Index>0&&this.GlyphTable[Index-1].CodePoint==Glyph.CodePoint){throw new ArgumentException($"Code point {Glyph.CodePoint} appears twice.");}
+            if(!AllFinite(Glyph)||Glyph.Advance<0f){throw new ArgumentException($"Glyph {Glyph.CodePoint} has invalid metrics.");}
+            if(Glyph.U0<0f||Glyph.V0<0f||Glyph.U1>1f||Glyph.V1>1f||Glyph.U1<Glyph.U0||Glyph.V1<Glyph.V0){throw new ArgumentException($"Glyph {Glyph.CodePoint} has texture coordinates outside the atlas.");}
         }
         this.AtlasWidth=Width;
         this.AtlasHeight=Height;
@@ -57,14 +57,14 @@ public sealed class FontAtlas {
         this.DistanceStorage=Distance;
     }
 
-    public int AtlasWidth { get; }
-    public int AtlasHeight { get; }
-    public float Ascent { get; }
+    public int AtlasWidth{get;}
+    public int AtlasHeight{get;}
+    public float Ascent{get;}
     /// <summary>ベースラインから行の下端までの距離（正の値）。</summary>
-    public float Descent { get; }
-    public float LineGap { get; }
+    public float Descent{get;}
+    public float LineGap{get;}
     /// <summary>輪郭の両側に距離場が広がる幅（em 単位）。</summary>
-    public float SpreadEm { get; }
+    public float SpreadEm{get;}
     /// <summary>2つのベースライン間の距離（em 単位）。</summary>
     public float LineHeight=>this.Ascent+this.Descent+this.LineGap;
     public IReadOnlyList<FontGlyph>Glyphs=>this.GlyphTable;
@@ -80,7 +80,7 @@ public sealed class FontAtlas {
                 Glyph=this.GlyphTable[Middle];
                 return true;
             }
-            if(Compared<0){ Low=Middle+1; } else { High=Middle-1; }
+            if(Compared<0){Low=Middle+1;}else{High=Middle-1;}
         }
         Glyph=default;
         return false;
@@ -89,7 +89,7 @@ public sealed class FontAtlas {
     /// <summary><see cref="RenderScreenShading.DistanceField"/> バッチ用テクスチャとしてのアトラス。白地に距離をアルファ値で格納する。</summary>
     public RenderTextureResource Texture{
         get{
-            if(this.TextureResource is { }Existing){ return Existing; }
+            if(this.TextureResource is {}Existing){return Existing;}
             byte[]Rgba=new byte[this.DistanceStorage.Length*4];
             for(int Index=0;Index<this.DistanceStorage.Length;Index++){
                 Rgba[Index*4]=255;
@@ -158,11 +158,11 @@ public sealed class FontAtlas {
             Offset+=GlyphSize;
         }
         for(int Index=1;Index<Glyphs.Count;Index++){
-            if(Glyphs[Index].CodePoint<=Glyphs[Index-1].CodePoint){ throw new FormatException("The baked font's glyphs are not in ascending code point order."); }
+            if(Glyphs[Index].CodePoint<=Glyphs[Index-1].CodePoint){throw new FormatException("The baked font's glyphs are not in ascending code point order.");}
         }
-        try {
+        try{
             return new FontAtlas(Width,Height,Ascent,Descent,LineGap,Spread,Glyphs,Bytes[Offset..].ToArray());
-        } catch(ArgumentException Error){
+        }catch(ArgumentException Error){
             throw new FormatException("The baked font is not valid: "+Error.Message,Error);
         }
     }

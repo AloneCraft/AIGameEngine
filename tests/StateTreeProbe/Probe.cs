@@ -1,23 +1,23 @@
 using System.Diagnostics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Behaviour;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Behaviour;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.World;
 namespace StateTreeProbe;
 /// <summary>確認で作る物の部品の組を教える。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
-internal struct Kinds:ISystem {
+internal struct Kinds:ISystem{
     public void Spawn(ref Transform Transform,ref StateTree Tree,ref StateTreeRuntime Runtime){}
 }
 /// <summary>
 /// StateTree を使う物を保存し、別に起動した世界と同じ世界へ読み直す。今の状態の続きから動き、保存せずに進めた世界と同じティックに同じ状態へ移ることを確かめる。
 /// 引数が無ければ全部を行い、合わない数を終了コードにする。組の名前とファイルを渡すと、数だけをそのファイルに書く。
 /// </summary>
-internal static class Probe {
+internal static class Probe{
     private static readonly string EventHash=new('0',64);
     private const string Guard="""
         {"states":[
@@ -50,8 +50,8 @@ internal static class Probe {
     private static int Main(string[]Arguments){
         var Folder=Directory.CreateTempSubdirectory("statetree-probe-").FullName;
         ContentRoot.Use(Folder);
-        try{ return Run(Arguments); }
-        finally{ Directory.Delete(Folder,true); }
+        try{return Run(Arguments);}
+        finally{Directory.Delete(Folder,true);}
     }
     private static int Run(string[]Arguments){
         if(Arguments is ["write",var Target]){
@@ -64,7 +64,7 @@ internal static class Probe {
         var Passed=0;
         var Failed=0;
         foreach(var (Group,Name,Body) in Cases){
-            if(Arguments.Length>0&&Arguments[0]!=Group){ continue; }
+            if(Arguments.Length>0&&Arguments[0]!=Group){continue;}
             using var Session=new Session();
             Session.Write("Guard.json",Guard);
             try{
@@ -76,12 +76,12 @@ internal static class Probe {
                 Console.WriteLine($"FAIL {Group}：{Name}：{Failure.Message}");
             }
         }
-        if(Arguments.Length<2){ return Failed; }
+        if(Arguments.Length<2){return Failed;}
         File.WriteAllText(Arguments[1],"{\"measures\":{\"passed\":"+Passed+",\"failed\":"+Failed+"}}");
         return 0;
     }
     private static Entity Stand(Session Session,string Asset="Guard.json"){
-        var Entity=Session.World.Create(new Transform(),new StateTree { Asset=Asset },new StateTreeRuntime());
+        var Entity=Session.World.Create(new Transform(),new StateTree{Asset=Asset},new StateTreeRuntime());
         Set(Session,Entity,"距離",LogicalScalar.FromInt64(10));
         return Entity;
     }
@@ -114,11 +114,11 @@ internal static class Probe {
         return Result;
     }
     private static void Same(string[]Expected,string[]Actual){
-        for(var Index=0;Index<Expected.Length;Index++){ Assert(Expected[Index]==Actual[Index],$"{Index} ティック後が「{Expected[Index]}」のはずが「{Actual[Index]}」"); }
+        for(var Index=0;Index<Expected.Length;Index++){Assert(Expected[Index]==Actual[Index],$"{Index} ティック後が「{Expected[Index]}」のはずが「{Actual[Index]}」");}
     }
     private static Session Fresh(byte[]Saved){
         var Other=new Session();
-        for(var Index=0;Index<7;Index++){ Other.Frame(); }
+        for(var Index=0;Index<7;Index++){Other.Frame();}
         Other.Restore(Saved);
         return Other;
     }
@@ -215,16 +215,16 @@ internal static class Probe {
     private static void ResumePaused(Session Session){
         var Entity=Stand(Session);
         var Late=Stand(Session);
-        Session.World.TrySetComponent(Late,new StateTree { Asset="Guard.json",Running=false });
+        Session.World.TrySetComponent(Late,new StateTree{Asset="Guard.json",Running=false});
         Everywhere(Session,Entity,5);
         Session.Frames(20);
-        Session.World.TrySetComponent(Entity,new StateTree { Asset="Guard.json",Running=false });
+        Session.World.TrySetComponent(Entity,new StateTree{Asset="Guard.json",Running=false});
         var Expected=Everywhere(Session,Entity,5);
         Assert(Expected[5]==Expected[1]&&Expected[5].StartsWith("見回る",StringComparison.Ordinal),"止めた物が動いた");
         var Saved=Session.Save();
         using var Other=Fresh(Saved);
         foreach(var Target in (ReadOnlySpan<Session>)[Session,Other]){
-            foreach(var Each in (ReadOnlySpan<Entity>)[Entity,Late]){ Target.World.TrySetComponent(Each,new StateTree { Asset="Guard.json" }); }
+            foreach(var Each in (ReadOnlySpan<Entity>)[Entity,Late]){Target.World.TrySetComponent(Each,new StateTree{Asset="Guard.json"});}
         }
         Same([.. Trace(Session,Entity,90),Look(Session,Late)],[.. Trace(Other,Entity,90),Look(Other,Late)]);
     }
@@ -254,15 +254,15 @@ internal static class Probe {
         Session.Write("Other.json","""{"states":[{"name":"始め","to":[{"state":"座る","after":1}]},{"name":"座る"}]}""");
         var Entity=Stand(Session);
         Session.Frames(75);
-        Session.World.TrySetComponent(Entity,new StateTree { Asset="Other.json" });
+        Session.World.TrySetComponent(Entity,new StateTree{Asset="Other.json"});
         Assert(Everywhere(Session,Entity,70) is var Expected&&Expected[1].StartsWith("始め",StringComparison.Ordinal)&&Expected[^1].StartsWith("座る",StringComparison.Ordinal),"替えたファイルの始めからにならない");
     }
     private static string Listen(Action Body){
         var Usual=Console.Error;
         using var Written=new StringWriter();
         Console.SetError(Written);
-        try{ Body(); }
-        finally{ Console.SetError(Usual); }
+        try{Body();}
+        finally{Console.SetError(Usual);}
         return Written.ToString();
     }
     private static void Restart(Session Session,string Json,string First){
@@ -313,7 +313,7 @@ internal static class Probe {
             using var Other=Fresh(Saved);
             Assert(Read(Other,Entity).Current=="座る","読み直した直後の状態が違う");
             Other.Frames(5);
-            Assert(Read(Other,Entity) is { Current:"",Error:not null },"読めないことを知らせない");
+            Assert(Read(Other,Entity) is {Current:"",Error:not null},"読めないことを知らせない");
         });
         Assert(Written.Split("CGE-STATETREE").Length==2,$"知らせが 1 回でない：{Written}");
     }
@@ -329,7 +329,7 @@ internal static class Probe {
         const string Wide="fixed-192-96";
         var Here=AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
         var There=Path.Combine(Here,Wide);
-        if(Path.GetFileName(Here)==Wide){ There=Path.GetDirectoryName(Here)!; }
+        if(Path.GetFileName(Here)==Wide){There=Path.GetDirectoryName(Here)!;}
         var Program=Path.Combine(There,"StateTreeProbe.dll");
         Assert(File.Exists(Program),"別の精度の組み立てがない："+Program);
         var Target=ContentRoot.Resolve("other.save");
@@ -374,19 +374,19 @@ internal static class Probe {
         Finish(Session,Entity);
         Session.Frame();
         Assert(Look(Session,Entity)=="息をつく 追 0 入った=True 終わった=False ","次へ移らない："+Look(Session,Entity));
-        Session.World.TrySetComponent(Entity,new StateTree { Asset="None.json" });
+        Session.World.TrySetComponent(Entity,new StateTree{Asset="None.json"});
         var Written=Listen(()=>Session.Frames(3));
-        Assert(Read(Session,Entity) is { Current:"",Error:not null }&&Written.Split("CGE-STATETREE").Length==2,"無いファイルを 1 回だけ知らせない");
+        Assert(Read(Session,Entity) is {Current:"",Error:not null}&&Written.Split("CGE-STATETREE").Length==2,"無いファイルを 1 回だけ知らせない");
     }
     private static void KeptMemory(Session Session){
         var Runtime=Read(Session,Stand(Session));
         Runtime.Set("距離",LogicalScalar.One);
         var Before=GC.GetAllocatedBytesForCurrentThread();
-        for(var Tick=0;Tick<100;Tick++){ Runtime.Set("距離",LogicalScalar.FromInt64(Tick)); }
+        for(var Tick=0;Tick<100;Tick++){Runtime.Set("距離",LogicalScalar.FromInt64(Tick));}
         Assert(GC.GetAllocatedBytesForCurrentThread()==Before,"メモリを確保した");
     }
-    private static void Assert(bool Condition,string Message){ if(!Condition){ throw new InvalidOperationException(Message); } }
-    private sealed class Session:IDisposable {
+    private static void Assert(bool Condition,string Message){if(!Condition){throw new InvalidOperationException(Message);}}
+    private sealed class Session:IDisposable{
         private readonly EngineHost Host=new();
         private State State;
         private GeneratedSystemSet Systems;
@@ -397,7 +397,7 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal void Write(string Name,string Text)=>File.WriteAllText(ContentRoot.Resolve(Name),Text);
         internal byte[]Save()=>this.World.CaptureSnapshot(1,EventHash);
         internal void Restore(byte[]Saved){
@@ -405,7 +405,7 @@ internal static class Probe {
             Assert(Result.Succeeded,Result.Error.ToString());
         }
         internal void Frames(int Count){
-            for(var Index=0;Index<Count;Index++){ this.Frame(); }
+            for(var Index=0;Index<Count;Index++){this.Frame();}
         }
         /// <summary>1 ティックの長さのフレームを 1 つ進める。</summary>
         internal void Frame()=>GeneratedGameLoop.RunFrame(ref this.State,ref this.Systems,ref this.Ticks,1000L,1000L*this.State.FixedTickRate,this.Host);

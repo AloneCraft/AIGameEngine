@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 /// <summary>EntityをWorldのグローバル空間同期へ参加させる、ローカルの固定小数点境界。</summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,30)]
-public struct SpatialBounds {
+public struct SpatialBounds{
     public Logical.Vector3 Center;
     public Logical.Vector3 HalfExtents;
     public SpatialLayer Layer;
 
     /// <summary>生成されたサンプル描画Entityに使う、決定的な単位立方体の境界。</summary>
-    public static SpatialBounds UnitCube=>new() {
+    public static SpatialBounds UnitCube=>new(){
         Center=Logical.Vector3.Zero,
         HalfExtents=new Logical.Vector3(
             LogicalScalar.FromSingle(0.5f),
@@ -21,8 +21,8 @@ public struct SpatialBounds {
 /// <summary>空間レイヤーを1つ表す。既定値はレイヤー0。</summary>
 public readonly record struct SpatialLayer(byte Value);
 /// <summary>クエリ対象の空間レイヤーを1つ以上選択するビットマスク。</summary>
-public readonly struct SpatialLayerMask(ulong Value) {
-    public ulong Value { get; }=Value;
+public readonly struct SpatialLayerMask(ulong Value){
+    public ulong Value{get;}=Value;
     public static SpatialLayerMask None=>default;
     public static SpatialLayerMask All=>new(ulong.MaxValue);
     public static SpatialLayerMask FromLayer(SpatialLayer Layer)=>new(1UL<<Layer.Value);
@@ -31,9 +31,9 @@ public readonly struct SpatialLayerMask(ulong Value) {
     public static SpatialLayerMask operator |(SpatialLayerMask Left,SpatialLayerMask Right)=>new(Left.Value|Right.Value);
 }
 /// <summary>ワールド空間の軸平行な固定小数点境界ボックス。</summary>
-public readonly struct SpatialAabb(Logical.Vector3 Min,Logical.Vector3 Max) {
-    public Logical.Vector3 Min { get; }=Min;
-    public Logical.Vector3 Max { get; }=Max;
+public readonly struct SpatialAabb(Logical.Vector3 Min,Logical.Vector3 Max){
+    public Logical.Vector3 Min{get;}=Min;
+    public Logical.Vector3 Max{get;}=Max;
     public static bool TryCreate(Logical.Vector3 Center,Logical.Vector3 HalfExtents,out SpatialAabb Bounds){
         Bounds=default;
         if(HalfExtents.R<LogicalScalar.Zero||HalfExtents.U<LogicalScalar.Zero||HalfExtents.F<LogicalScalar.Zero
@@ -56,9 +56,9 @@ public readonly struct SpatialAabb(Logical.Vector3 Min,Logical.Vector3 Max) {
         &&this.Min.U<=Other.Max.U&&this.Max.U>=Other.Min.U&&this.Min.F<=Other.Max.F&&this.Max.F>=Other.Min.F;
 }
 /// <summary>固定小数点で表す球形のクエリ領域。</summary>
-public readonly struct SpatialSphere(Logical.Vector3 Center,LogicalScalar Radius) {
-    public Logical.Vector3 Center { get; }=Center;
-    public LogicalScalar Radius { get; }=Radius;
+public readonly struct SpatialSphere(Logical.Vector3 Center,LogicalScalar Radius){
+    public Logical.Vector3 Center{get;}=Center;
+    public LogicalScalar Radius{get;}=Radius;
     public static bool TryCreate(Logical.Vector3 Center,LogicalScalar Radius,out SpatialSphere Sphere){
         Sphere=default;
         if(Radius<LogicalScalar.Zero){
@@ -69,10 +69,10 @@ public readonly struct SpatialSphere(Logical.Vector3 Center,LogicalScalar Radius
     }
 }
 /// <summary>最大距離が0以上の、正規化済み固定小数点レイ。</summary>
-public readonly struct SpatialRay(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance) {
-    public Logical.Vector3 Origin { get; }=Origin;
-    public Logical.Vector3 Direction { get; }=Direction;
-    public LogicalScalar MaxDistance { get; }=MaxDistance;
+public readonly struct SpatialRay(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance){
+    public Logical.Vector3 Origin{get;}=Origin;
+    public Logical.Vector3 Direction{get;}=Direction;
+    public LogicalScalar MaxDistance{get;}=MaxDistance;
     public static bool TryCreate(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance,out SpatialRay Ray){
         Ray=default;
         if(MaxDistance<LogicalScalar.Zero||!Direction.TryNormalize(out Logical.Vector3 NormalizedDirection)){
@@ -86,20 +86,20 @@ public readonly struct SpatialRay(Logical.Vector3 Origin,Logical.Vector3 Directi
 public readonly record struct SpatialRayHit(Entity Entity,LogicalScalar Distance);
 /// <summary>診断と可視化に使う、オクトリーセル1つ分の読み取り専用説明。</summary>
 public readonly record struct SpatialDebugNode(SpatialAabb Bounds,int Depth,int EntryCount,bool IsRoot);
-public enum SpatialQueryStatus {
+public enum SpatialQueryStatus{
     Success,
     InvalidInput,
     NumericOverflow,
 }
 public readonly record struct SpatialQueryResult(SpatialQueryStatus Status,int AddedCount);
-public enum SpatialUpdateStatus {
+public enum SpatialUpdateStatus{
     Success,
     InvalidInput,
     NumericOverflow,
 }
 /// <summary>グローバルとシステム所有のEntity空間インデックスで共有する、読み取り専用コントラクト。</summary>
-public interface IReadOnlyEntitySpatialIndex {
-    int Count { get; }
+public interface IReadOnlyEntitySpatialIndex{
+    int Count{get;}
     bool TryGetBounds(Entity Entity,out SpatialAabb Bounds,out SpatialLayer Layer);
     SpatialQueryResult QueryAabb(in SpatialAabb Bounds,SpatialLayerMask Layers,List<Entity> Results);
     SpatialQueryResult QueryPoint(Logical.Vector3 Point,SpatialLayerMask Layers,List<Entity> Results);
@@ -107,18 +107,18 @@ public interface IReadOnlyEntitySpatialIndex {
     SpatialQueryResult QueryRay(in SpatialRay Ray,SpatialLayerMask Layers,List<SpatialRayHit> Results);
 }
 /// <summary>独立所有のEntity空間インデックスが実装する、変更可能なコントラクト。</summary>
-public interface IEntitySpatialIndex:IReadOnlyEntitySpatialIndex {
+public interface IEntitySpatialIndex:IReadOnlyEntitySpatialIndex{
     SpatialUpdateStatus Upsert(Entity Entity,in SpatialAabb Bounds,SpatialLayer Layer);
     bool Remove(Entity Entity);
     void Clear();
     void Compact();
 }
 /// <summary>システム所有インデックス用に検証された、ルーズオクトリーの調整値。</summary>
-public readonly struct SpatialIndexSettings(int NodeCapacity,int MaxDepth,LogicalScalar Looseness,LogicalScalar MinimumRootHalfExtent) {
-    public int NodeCapacity { get; }=NodeCapacity;
-    public int MaxDepth { get; }=MaxDepth;
-    public LogicalScalar Looseness { get; }=Looseness;
-    public LogicalScalar MinimumRootHalfExtent { get; }=MinimumRootHalfExtent;
+public readonly struct SpatialIndexSettings(int NodeCapacity,int MaxDepth,LogicalScalar Looseness,LogicalScalar MinimumRootHalfExtent){
+    public int NodeCapacity{get;}=NodeCapacity;
+    public int MaxDepth{get;}=MaxDepth;
+    public LogicalScalar Looseness{get;}=Looseness;
+    public LogicalScalar MinimumRootHalfExtent{get;}=MinimumRootHalfExtent;
     public static SpatialIndexSettings Default=>new(16,16,LogicalScalar.FromSingle(1.5f),LogicalScalar.One);
     internal bool IsValid=>this.NodeCapacity>0&&this.MaxDepth>=0&&this.Looseness>=LogicalScalar.One&&this.MinimumRootHalfExtent>LogicalScalar.Zero;
 }
@@ -126,14 +126,14 @@ public readonly struct SpatialIndexSettings(int NodeCapacity,int MaxDepth,Logica
 /// Entityごとにプロキシを1つだけ持つ動的ルーズオクトリー。書き込みは単一スレッドに限定する。
 /// Upsert、Remove、Clear、Compactと並行してクエリを実行してはならない。
 /// </summary>
-public sealed class EntityLooseOctree:IEntitySpatialIndex {
-    private sealed class Entry(Entity Entity,SpatialAabb Bounds,SpatialLayer Layer) {
+public sealed class EntityLooseOctree:IEntitySpatialIndex{
+    private sealed class Entry(Entity Entity,SpatialAabb Bounds,SpatialLayer Layer){
         internal Entity Entity=Entity;
         internal SpatialAabb Bounds=Bounds;
         internal SpatialLayer Layer=Layer;
         internal Node? Node;
     }
-    private sealed class Node(Node? Parent,int Depth,Logical.Vector3 Center,LogicalScalar HalfExtent,SpatialAabb TightBounds,SpatialAabb LooseBounds) {
+    private sealed class Node(Node? Parent,int Depth,Logical.Vector3 Center,LogicalScalar HalfExtent,SpatialAabb TightBounds,SpatialAabb LooseBounds){
         internal readonly Node? Parent=Parent;
         internal readonly int Depth=Depth;
         internal readonly Logical.Vector3 Center=Center;

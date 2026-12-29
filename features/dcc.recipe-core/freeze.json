@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.recipe-core/feature.json": "f3c00bd458e7d32259c3ba30990f628fb2c160af39fd1416bf218f34f98bafcf",
+    "tests/AuthoringTests/DccRecipeCoreSpec.cs": "62378e84218795ca8492cd96d3f0571eff8bfe6088d0a36e86142be9a9157e7a"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:13:29Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.recipe-core/feature.json",
+        "tests/AuthoringTests/DccRecipeCoreSpec.cs"
+      ]
+    }
+  ]
+}

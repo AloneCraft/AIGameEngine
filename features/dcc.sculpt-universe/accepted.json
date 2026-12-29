@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:42:29Z",
+  "sourceFingerprint": "5e894c2beba0ae048c51038adc4aa19cc73fe54b263f35bed484144eb73491c1",
+  "freezeFingerprint": "cf9bde3b8a7189b6656db9b791c034a3ebed4dd209f333e5a07241a209b6496f",
+  "checks": [
+    "build",
+    "sculpt-universe"
+  ],
+  "mutants": [
+    "float-world-roundtrip",
+    "bake-absolute-sculpt-center"
+  ]
+}

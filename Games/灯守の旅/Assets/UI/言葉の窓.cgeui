@@ -1,0 +1,8 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "言葉の画面", "cancel": "言葉を閉じる",
+  "children": [
+    { "kind": "text", "name": "言葉", "text": "{言葉の窓.文}", "reveal": 0.0222222222, "action": "言葉を送る" },
+    { "kind": "text", "name": "続きの印", "visible": "{言葉の窓.続きの印}", "text": "▼" }
+  ]
+}

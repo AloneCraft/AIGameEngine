@@ -9,7 +9,7 @@ namespace AIGameEngine.Studio;
 /// 数値の欄。数字は右詰め、名前や単位は左端に出す。押すと入力、左右に動かすと増減する。
 /// 表示では小数を 3 桁までにするが、保存する値は丸めない。
 /// </summary>
-internal sealed partial class NumberCell:EditCell {
+internal sealed partial class NumberCell:EditCell{
     private const double DragStart=3;
     private readonly Func<string?> Read;
     private readonly Action<string> Write;
@@ -63,7 +63,7 @@ internal sealed partial class NumberCell:EditCell {
     protected override void Started()=>this.From=this.Read();
 
     internal override void Refresh(){
-        if(this.Read() is not { } Value){
+        if(this.Read() is not {} Value){
             this.Show("");
             this.Box.PlaceholderText="—";
             return;
@@ -118,7 +118,7 @@ internal sealed partial class NumberCell:EditCell {
         this.Dragging=false;
     }
     protected override void Move(Point At){
-        if(!this.IsPressed||this.Read() is not { } Value){return;}
+        if(!this.IsPressed||this.Read() is not {} Value){return;}
         if(!this.Dragging){
             if(Math.Abs(At.X-this.Start.X)<DragStart){return;}
             if(!decimal.TryParse(Value,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out this.Sum)){return;}
@@ -152,7 +152,7 @@ internal sealed partial class NumberCell:EditCell {
             this.Refresh();
             return true;
         }
-        if(this.Editing&&Key is VirtualKey.Up or VirtualKey.Down&&this.Editing&&this.Read() is { } Value){
+        if(this.Editing&&Key is VirtualKey.Up or VirtualKey.Down&&this.Editing&&this.Read() is {} Value){
             var Amount=this.Step*this.Times();
             if(Key==VirtualKey.Down){Amount=-Amount;}
             this.Mark(false);

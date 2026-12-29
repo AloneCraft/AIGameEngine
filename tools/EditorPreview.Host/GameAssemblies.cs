@@ -1,15 +1,15 @@
 using System.IO.MemoryMappedFiles;
 using System.Reflection;
 using System.Runtime.Loader;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// 1 つの版のゲーム。ゲームの dll だけを、解放できる枠に入れる。エンジンの dll は一度だけ読んで、次の版でも使う。
 /// どちらもメモリへ写してから読むので、動いている間もビルドで置き換えられる。
 /// </summary>
-internal sealed class GameAssemblies {
+internal sealed class GameAssemblies{
     private static readonly Lock Gate=new();
     private static readonly List<WeakReference> Ended=[];
     private static EngineContext?Shared;
@@ -22,7 +22,7 @@ internal sealed class GameAssemblies {
 
     /// <summary>使い終えて片付けを頼んだのに、まだ残っている版の数。</summary>
     internal static int Unreleased{
-        get {
+        get{
             lock(Gate){
                 Ended.RemoveAll(static Old=>!Old.IsAlive);
                 return Ended.Count;
@@ -53,12 +53,12 @@ internal sealed class GameAssemblies {
         return (File.ReadAllBytes(AssemblyPath),File.Exists(Symbols)?File.ReadAllBytes(Symbols):[]);
     }
     /// <param name="AssemblyPath">ビルドしたゲームの dll。参照する dll を、この隣から読む。</param>
-    internal static GameAssemblies Load(string AssemblyPath,byte[]Assembly,byte[]Symbols){
+    internal static GameAssemblies Load(string AssemblyPath,byte[]Assembly,byte[]Symbols,bool Collectible=true){
         var Engine=EngineFor(AssemblyPath);
-        GameContext Context=new(Engine);
-        try { return new(Context,Engine,Assembly,Symbols); }
-        catch {
-            Context.Unload();
+        GameContext Context=new(Engine,Collectible);
+        try{return new(Context,Engine,Assembly,Symbols);}
+        catch{
+            if(Collectible){Context.Unload();}
             throw;
         }
     }
@@ -68,7 +68,7 @@ internal sealed class GameAssemblies {
         var Folder=Path.GetDirectoryName(AssemblyPath)!;
         lock(Gate){
             var Version=EngineContext.VersionOf(Folder,Path.GetFileName(AssemblyPath));
-            if(Shared is null){ return Shared=new(Folder,Version); }
+            if(Shared is null){return Shared=new(Folder,Version);}
             return Shared.Version==Version
                 ?Shared
                 :throw new InvalidOperationException("The engine assemblies changed; restart the preview host.");
@@ -79,7 +79,7 @@ internal sealed class GameAssemblies {
     internal static void Prepare(string AssemblyPath)=>EngineFor(AssemblyPath).ReadAll();
 
     internal void Unload(){
-        lock(Gate){ Ended.Add(new WeakReference(this.Context)); }
+        lock(Gate){Ended.Add(new WeakReference(this.Context));}
         this.Context.Unload();
         // 描画を待たせないように、少し後で片付ける。型の情報は、何回かの回収を経て消える。
         _=Task.Run(static async()=>{
@@ -91,12 +91,12 @@ internal sealed class GameAssemblies {
         });
     }
 
-    private sealed class GameContext(EngineContext Engine):AssemblyLoadContext("CSharpGameEngine.RuntimeView",isCollectible:true) {
+    private sealed class GameContext(EngineContext Engine,bool Collectible):AssemblyLoadContext("AIGameEngine.RuntimeView",Collectible){
         protected override Assembly?Load(AssemblyName Name)=>Engine.Find(Name);
-        protected override nint LoadUnmanagedDll(string Name)=>Engine.FindUnmanaged(Name) is { }Found?this.LoadUnmanagedDllFromPath(Found):0;
+        protected override nint LoadUnmanagedDll(string Name)=>Engine.FindUnmanaged(Name) is {}Found?this.LoadUnmanagedDllFromPath(Found):0;
     }
 
-    private sealed class EngineContext(string Folder,string Version):AssemblyLoadContext("CSharpGameEngine.Engine") {
+    private sealed class EngineContext(string Folder,string Version):AssemblyLoadContext("AIGameEngine.Engine"){
         /// <summary>これより大きな dll は、OS の部品への窓口。ビルドで替わらないので、写さずに読む。</summary>
         private const long CopyLimit=4<<20;
         internal string Version{get;}=Version;
@@ -107,23 +107,27 @@ internal sealed class GameAssemblies {
         private static string Identity(string File){
             using var Stream=System.IO.File.OpenRead(File);
             using var Image=new System.Reflection.PortableExecutable.PEReader(Stream);
-            if(!Image.HasMetadata){ return $"{File} {Stream.Length}"; }
+            if(!Image.HasMetadata){return $"{File} {Stream.Length}";}
             var Reader=System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(Image);
             return $"{File} {Reader.GetGuid(Reader.GetModuleDefinition().Mvid)}";
         }
         internal Assembly?Find(AssemblyName Name){
+            var ContractsAssembly=typeof(IRuntimePreviewBridge).Assembly;
+            if(string.Equals(Name.Name,ContractsAssembly.GetName().Name,StringComparison.OrdinalIgnoreCase)){
+                return ContractsAssembly;
+            }
             // 同じ dll を 2 度読むと、同じ名前の別の型になる。
-            lock(this){ return this.Assemblies.FirstOrDefault(Loaded=>Loaded.GetName().Name==Name.Name)??this.Read(Name); }
+            lock(this){return this.Assemblies.FirstOrDefault(Loaded=>Loaded.GetName().Name==Name.Name)??this.Read(Name);}
         }
         internal void ReadAll(){
             foreach(var File in Directory.EnumerateFiles(Folder,"*.dll")){
-                if(this.Version.Contains(File+" ",StringComparison.Ordinal)){ this.Find(new AssemblyName(Path.GetFileNameWithoutExtension(File))); }
+                if(this.Version.Contains(File+" ",StringComparison.Ordinal)){this.Find(new AssemblyName(Path.GetFileNameWithoutExtension(File)));}
             }
         }
         private Assembly?Read(AssemblyName Name){
             var Candidate=Path.Combine(Folder,Name.Name+".dll");
-            if(!File.Exists(Candidate)){ return null; }
-            if(new FileInfo(Candidate).Length>CopyLimit){ return this.LoadFromAssemblyPath(Candidate); }
+            if(!File.Exists(Candidate)){return null;}
+            if(new FileInfo(Candidate).Length>CopyLimit){return this.LoadFromAssemblyPath(Candidate);}
             var Symbols=Path.ChangeExtension(Candidate,".pdb");
             return this.LoadFromStream(new MemoryStream(File.ReadAllBytes(Candidate)),File.Exists(Symbols)?new MemoryStream(File.ReadAllBytes(Symbols)):null);
         }
@@ -132,6 +136,6 @@ internal sealed class GameAssemblies {
             return File.Exists(Candidate)?Candidate:null;
         }
         protected override Assembly?Load(AssemblyName Name)=>this.Find(Name);
-        protected override nint LoadUnmanagedDll(string Name)=>this.FindUnmanaged(Name) is { }Found?this.LoadUnmanagedDllFromPath(Found):0;
+        protected override nint LoadUnmanagedDll(string Name)=>this.FindUnmanaged(Name) is {}Found?this.LoadUnmanagedDllFromPath(Found):0;
     }
 }

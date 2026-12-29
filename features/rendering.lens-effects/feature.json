@@ -1,0 +1,128 @@
+{
+  "feature": "rendering.lens-effects",
+  "purpose": "後処理の値で、レンズの光と汚れ、色の表、色の補正、露出を測る範囲、景色の画像から足す光を使えるようにする",
+  "outOfScope": [
+    "光のにじみそのもの（rendering.bloom）",
+    "Web と Android での表示"
+  ],
+  "invariants": [
+    "強さが 0 か、画像が無いときは、絵を変えない",
+    "色の補正で、書いていない所は変えない"
+  ],
+  "oracle": [
+    "一様な景色では、どの向きの面も明るさの π 倍を受ける",
+    "決まった明るさの絵に掛けた結果を台本で計算し、その明るさで一面を塗った絵と比べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Engine/Rendering/ColorGrading.cs",
+    "src/Engine/Rendering/AmbientImage.cs",
+    "src/Engine/Rendering/LensEffects.cs",
+    "src/Windows/Graphics",
+    "assets/Shaders"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/ColorGradingSpec.cs",
+    "tests/ECSのテスト/AmbientImageSpec.cs",
+    "tests/lens_effects_smoke.py",
+    "tests/MaterialProgramProbe/LensProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "部品の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "試しのゲームのビルドが通る（Windows）",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/MaterialProgramProbe/MaterialProgramProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "grading",
+      "stage": 2,
+      "purpose": "色の補正の読み取りと混ぜ方が合う",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ColorGrading.",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 3
+    },
+    {
+      "id": "ambient",
+      "stage": 2,
+      "purpose": "景色の画像の向きと照度が合う",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~AmbientImage.",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 2
+    },
+    {
+      "id": "picture",
+      "stage": 3,
+      "purpose": "描いた絵の明るさが、台本で計算した値と合う（Windows と GPU）",
+      "needs": [
+        "build-probe"
+      ],
+      "run": [
+        "python",
+        "tests/lens_effects_smoke.py",
+        "--configuration",
+        "Debug",
+        "--measure",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1800,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-using CSharpGameEngine.Input;
+using AIGameEngine.Input;
 namespace 水門の荷運び;
 /// <summary>水門を上げる操作。</summary>
 [InputActions]

@@ -3,10 +3,10 @@ using System.IO.MemoryMappedFiles;
 using System.Text.Json;
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
 /// <summary>動いている 3D 画面を、プロセスを残したまま新しい版へ替える時間と、替えた後に残るメモリ。</summary>
-internal static class SwapProbe {
+internal static class SwapProbe{
     private const int Width=1280,Height=720;
     internal static async Task Run(GameWorkspace Workspace,string Game,string Tool,string Host,string Code,string Scene,int Times){
         if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException();}
@@ -58,7 +58,7 @@ internal static class SwapProbe {
         Clock.Restart();
         Picture("5 秒後",0);
         // 参照元を調べる道具をつなぐ間、動かしたまま待つ。
-        if(Environment.GetEnvironmentVariable("AIGE_PROBE_WAIT") is { } Seconds){
+        if(Environment.GetEnvironmentVariable("AIGE_PROBE_WAIT") is {} Seconds){
             Console.WriteLine($"描画のプロセス {Client.ProcessId}");
             await Task.Delay(TimeSpan.FromSeconds(int.Parse(Seconds)));
         }

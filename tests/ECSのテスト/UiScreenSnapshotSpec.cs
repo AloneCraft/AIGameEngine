@@ -1,10 +1,10 @@
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>開いている階層と選択を保存し、読み直した所から続ける。正しい答えは、保存せずに続けた時の結果。</summary>
 [Collection(nameof(RowSchedulerSpec))]
-public sealed class UiScreenSnapshotSpec {
+public sealed class UiScreenSnapshotSpec{
     private static readonly string EventHash=new('0',64);
-    private static readonly UiInput Down=new(){ MoveY=1f },Up=new(){ MoveY=-1f },Left=new(){ MoveX=-1f },Right=new(){ MoveX=1f },Submit=new(){ Submit=true },Cancel=new(){ Cancel=true };
+    private static readonly UiInput Down=new(){MoveY=1f},Up=new(){MoveY=-1f},Left=new(){MoveX=-1f},Right=new(){MoveX=1f},Submit=new(){Submit=true},Cancel=new(){Cancel=true};
     private static byte[]Save(UiScreenRig Rig)=>Rig.State.World.CaptureSnapshot(Rig.State.FixedTick,EventHash);
     private static UiScreenRig Load(byte[]Saved,Entity Input){
         var Rig=new UiScreenRig(false);
@@ -20,7 +20,7 @@ public sealed class UiScreenSnapshotSpec {
         var Screen=Source.Show();
         Source.Frame();
         Assert.Equal(("","ファイル"),Source.At(Screen));
-        foreach(var Step in new[]{Submit,Up,Right}){ Source.Press(Step); }
+        foreach(var Step in new[]{Submit,Up,Right}){Source.Press(Step);}
         Assert.Equal(("ファイル/開き直す","自動"),Source.At(Screen));
         Source.Press(Down);
         var Saved=Save(Source);
@@ -44,10 +44,10 @@ public sealed class UiScreenSnapshotSpec {
     public void 起動時の場面ができた後に読み直しても同じになる(){
         static (UiScreenRig Rig,SceneInstance Scene,Entity Screen)Start(){
             var Rig=new UiScreenRig();
-            ref var World=ref Rig.State.World;
+            var World=Rig.State.World;
             var Scene=World.BeginSceneInstance("global::Example.Stage");
             var Root=World.AttachToScene(Scene,World.Create(default(SceneNodeTag)));
-            var Screen=World.AttachToScene(Scene,World.Create(new UiScreen{ Screen=UiScreenRig.Menu,Look=UiScreenRig.Standard,Open=true },new Parent{ Value=Root }));
+            var Screen=World.AttachToScene(Scene,World.Create(new UiScreen{Screen=UiScreenRig.Menu,Look=UiScreenRig.Standard,Open=true},new Parent{Value=Root}));
             World.EndSceneInstance(Scene,Root);
             return (Rig,Scene,Screen);
         }
@@ -103,7 +103,7 @@ public sealed class UiScreenSnapshotSpec {
                     Fresh=Next;
                     Fresh.Frame();
                 }
-                if(Kept.Signals.Length>0){ Signalled++; }
+                if(Kept.Signals.Length>0){Signalled++;}
             }finally{
                 Fresh.Dispose();
             }
@@ -117,11 +117,11 @@ public sealed class UiScreenSnapshotSpec {
     public void 無くなった名前は残っている階層まで戻る(){
         using var Rig=new UiScreenRig();
         var Screen=Rig.Show();
-        Rig.Set(Screen,Value=>Value with { Path="ファイル/昔の一覧",Selected="昔の項目" });
+        Rig.Set(Screen,Value=>Value with{Path="ファイル/昔の一覧",Selected="昔の項目"});
         Rig.Frame();
         Assert.Equal(("ファイル","新規作成"),Rig.At(Screen));
         //続きから始めるゲームは、開くのと同時に書く
-        Rig.Set(Screen,Value=>Value with { Path="ファイル/開き直す",Selected="UTF-8" });
+        Rig.Set(Screen,Value=>Value with{Path="ファイル/開き直す",Selected="UTF-8"});
         Rig.Frame();
         Assert.Equal(("ファイル/開き直す","UTF-8"),Rig.At(Screen));
     }

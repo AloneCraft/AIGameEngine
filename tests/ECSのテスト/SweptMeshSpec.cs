@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Rendering;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>道に沿って押し出した形。</summary>
-public sealed class SweptMeshSpec {
+public sealed class SweptMeshSpec{
     /// <summary>面がすべて外を向いた閉じた形なら、体積が断面×道のりになる。</summary>
     private static float Volume(StageMeshCreateInfo Mesh){
         var Sum=0f;

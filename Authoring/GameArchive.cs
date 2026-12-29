@@ -4,9 +4,65 @@ using System.Text.RegularExpressions;
 
 namespace AIGameEngine.Authoring;
 
-internal static partial class GameArchive {
+internal static partial class GameArchive{
     private const long SizeLimit=4L*1024*1024*1024-1;
-    private static readonly HashSet<string> Excluded=new(StringComparer.OrdinalIgnoreCase){".git",".vs",".cge","bin","obj",".aige.local.props",".authoring.lock"};
+    private static readonly HashSet<string> Excluded=new(StringComparer.OrdinalIgnoreCase){".git",".vs",".cge","bin","obj",".aige.local.props",".authoring.lock",".dcc-cache",".dcc-local-media"};
+
+    internal static void Pack(string ProjectDirectory,Stream Destination,CancellationToken Token=default){
+        if(string.IsNullOrWhiteSpace(ProjectDirectory)||!Directory.Exists(ProjectDirectory)){
+            throw new DirectoryNotFoundException("プロジェクトフォルダーが見つかりません。");
+        }
+        ArgumentNullException.ThrowIfNull(Destination);
+        var FullRoot=Path.GetFullPath(ProjectDirectory).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
+        var RootName=Path.GetFileName(FullRoot);
+        if(InvalidSegment(RootName)){
+            throw new InvalidDataException("プロジェクトフォルダー名が不正です。");
+        }
+        var Files=new List<(string FullPath,string EntryName)>();
+        CollectFiles(FullRoot,FullRoot,RootName,Files,Token);
+        Files.Sort(static (Left,Right)=>StringComparer.Ordinal.Compare(Left.EntryName,Right.EntryName));
+        using var Archive=new ZipArchive(Destination,ZipArchiveMode.Create,leaveOpen:true);
+        foreach(var (FullPath,EntryName) in Files){
+            Token.ThrowIfCancellationRequested();
+            var Entry=Archive.CreateEntry(EntryName,CompressionLevel.Optimal);
+            using var Input=new FileStream(FullPath,FileMode.Open,FileAccess.Read,FileShare.Read);
+            using var Output=Entry.Open();
+            Input.CopyTo(Output);
+        }
+    }
+
+    private static void CollectFiles(string FullRoot,string CurrentDirectory,string RootName,List<(string FullPath,string EntryName)> Files,CancellationToken Token){
+        Token.ThrowIfCancellationRequested();
+        foreach(var Entry in Directory.EnumerateFileSystemEntries(CurrentDirectory)){
+            Token.ThrowIfCancellationRequested();
+            var Attributes=File.GetAttributes(Entry);
+            if((Attributes&FileAttributes.ReparsePoint)!=0){
+                continue;
+            }
+            var Relative=Path.GetRelativePath(FullRoot,Entry).Replace('\\','/');
+            var Segments=Relative.Split('/');
+            if(IsExcludedPath(Segments)){
+                continue;
+            }
+            if((Attributes&FileAttributes.Directory)!=0){
+                CollectFiles(FullRoot,Entry,RootName,Files,Token);
+            }else{
+                Files.Add((Entry,RootName+"/"+Relative));
+            }
+        }
+    }
+
+    private static bool IsExcludedPath(ReadOnlySpan<string> Segments){
+        for(var Index=0;Index<Segments.Length;Index++){
+            if(Excluded.Contains(Segments[Index])){
+                return true;
+            }
+        }
+        if(Segments.Length>=2&&string.Equals(Segments[0],"Assets",StringComparison.OrdinalIgnoreCase)&&string.Equals(Segments[1],"Baked",StringComparison.OrdinalIgnoreCase)){
+            return true;
+        }
+        return false;
+    }
 
     internal static string Extract(Stream Source,string Stage,CancellationToken Token,IProgress<int>? Progress){
         if(!Source.CanSeek||Source.Length>SizeLimit){throw new InvalidDataException("ZIP は 4 GiB 未満にしてください。");}
@@ -28,7 +84,7 @@ internal static partial class GameArchive {
             }
             Root??=Segments[0];
             if(Root!=Segments[0]||!IsDirectory&&Segments.Length<2){throw new InvalidDataException("ZIP の先頭にプロジェクトフォルダーを一つ配置してください。");}
-            if(IsDirectory||Segments.Skip(1).Any(Excluded.Contains)){continue;}
+            if(IsDirectory||IsExcludedPath(Segments.AsSpan(1))){continue;}
             var Relative=Path.Combine(Segments[1..]);
             if(!Paths.Add(Relative.Normalize(NormalizationForm.FormC))){throw new InvalidDataException("ZIP に同じ名前のファイルが含まれています。");}
             if(Entry.Length>SizeLimit-Total||Entry.Length>1024*1024&&Entry.Length/1000>Entry.CompressedLength){

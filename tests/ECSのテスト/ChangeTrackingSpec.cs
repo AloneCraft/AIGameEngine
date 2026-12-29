@@ -1,15 +1,15 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Generated;
+using AIGameEngine.Contracts;
+using AIGameEngine.Generated;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class ChangeTrackingSpec {
+public sealed class ChangeTrackingSpec{
     [Fact]
     public void EnableBitsAndVersionsFilterOnlyMatchingLiveRows(){
         World World=new();
         var BeforeCreate=World.CaptureChangeVersion();
-        var PositionOnly=World.Create(new Position { X=1f });
-        var Moving=World.Create(new Position { X=2f },new Velocity { X=3f });
+        var PositionOnly=World.Create(new Position{X=1f});
+        var Moving=World.Create(new Position{X=2f},new Velocity{X=3f});
         var AfterCreate=World.CaptureChangeVersion();
         Span<Entity>Matches=stackalloc Entity[4];
 
@@ -46,7 +46,7 @@ public sealed class ChangeTrackingSpec {
     public void ChangedQueryHonorsCapacityAndAllocatesNothingAfterWarmup(){
         World World=new();
         var Since=World.CaptureChangeVersion();
-        for(var Index=0;Index<32;Index++){ World.Create(new Position { X=Index }); }
+        for(var Index=0;Index<32;Index++){World.Create(new Position{X=Index});}
         Span<Entity>Matches=stackalloc Entity[7];
         _=World.CollectChanged(EcsComponentType.Position,Since,Matches);
         var Before=GC.GetAllocatedBytesForCurrentThread();
@@ -120,7 +120,7 @@ public sealed class ChangeTrackingSpec {
     [Fact,Trait("Category","Unit")]
     public void CaptureIsRejectedWhileASystemRuns(){
         using TrackedLoop Loop=new();
-        var Entity=Loop.World.Create(new Tracked { Action=TrackedAction.Capture });
+        var Entity=Loop.World.Create(new Tracked{Action=TrackedAction.Capture});
 
         Loop.Tick();
 
@@ -134,7 +134,7 @@ public sealed class ChangeTrackingSpec {
     public void EnablingAnotherRowDuringASystemIsStillCollected(){
         using TrackedLoop Loop=new();
         var Sleeping=Loop.World.Create(new Tracked());
-        var Waker=Loop.World.Create(new Tracked { Action=TrackedAction.Enable,Target=Sleeping });
+        var Waker=Loop.World.Create(new Tracked{Action=TrackedAction.Enable,Target=Sleeping});
         var Last=Loop.World.Create(new Tracked());
         Assert.True(Loop.World.SetComponentEnabled(Sleeping,EcsComponentType.Tracked,false));
         var Before=Loop.World.CaptureChangeVersion();
@@ -154,8 +154,8 @@ public sealed class ChangeTrackingSpec {
         List<Entity>Alive=[];
         Random Random=new(20261223);
         // チャンクは 4096 行。境目をまたいで増減させる。
-        for(var Index=0;Index<4096*2+3;Index++){ Alive.Add(Loop.World.Create(new Position { X=Index })); }
-        for(var Index=0;Index<5;Index++){ Alive.Add(Loop.World.Create(new Tracked())); }
+        for(var Index=0;Index<4096*2+3;Index++){Alive.Add(Loop.World.Create(new Position{X=Index}));}
+        for(var Index=0;Index<5;Index++){Alive.Add(Loop.World.Create(new Tracked()));}
         List<ChangeVersion>Boundaries=[new ChangeVersion(0),Loop.World.CaptureChangeVersion()];
         var Matches=new Entity[20_000];
         for(var Step=0;Step<120;Step++){
@@ -168,7 +168,7 @@ public sealed class ChangeTrackingSpec {
                         break;
                     case 1:
                     case 2:
-                        Assert.True(Loop.World.DestroyDeferred(Entity,ref Loop.State));
+                        Assert.True(Loop.World.DestroyDeferred(Entity));
                         Alive[Slot]=Alive[^1];
                         Alive.RemoveAt(Alive.Count-1);
                         Loop.World.PlaybackStructuralChanges(ref Loop.State);
@@ -193,17 +193,17 @@ public sealed class ChangeTrackingSpec {
                         break;
                 }
             }
-            if(Step%37==36){ Loop.Tick(); }
+            if(Step%37==36){Loop.Tick();}
             foreach(var Since in Boundaries){
-                foreach(var Component in new[] { EcsComponentType.Position,EcsComponentType.Velocity,EcsComponentType.Tracked }){
+                foreach(var Component in new[]{EcsComponentType.Position,EcsComponentType.Velocity,EcsComponentType.Tracked}){
                     var Count=Loop.World.CollectChanged(Component,Since,Matches);
                     var Expected=Alive.Where(Entity=>Loop.World.IsEntityEnabled(Entity)&&Loop.World.IsComponentEnabled(Entity,Component)
                         &&Loop.World.TryGetComponentChangeVersion(Entity,Component,out var Version)&&Version.IsNewerThan(Since));
                     Assert.Equal(Expected.Select(static Entity=>Entity.Index).Order(),Matches[..Count].Select(static Entity=>Entity.Index).Order());
                 }
             }
-            if(Step%6==0){ Boundaries.Add(Loop.World.CaptureChangeVersion()); }
-            if(Boundaries.Count>6){ Boundaries.RemoveAt(Random.Next(1,Boundaries.Count)); }
+            if(Step%6==0){Boundaries.Add(Loop.World.CaptureChangeVersion());}
+            if(Boundaries.Count>6){Boundaries.RemoveAt(Random.Next(1,Boundaries.Count));}
         }
     }
 
@@ -272,10 +272,10 @@ public sealed class ChangeTrackingSpec {
     [Fact,Trait("Category","Unit")]
     public void RestoredRowsAreCollectedAsChanged(){
         World World=new();
-        for(var Index=0;Index<ChunkLayout.Size;Index++){ World.Create(new Position { X=Index }); }
-        var Saved=World.AttachToCell(WorldCellId.Parse("30000000-0000-5000-8000-000000000001"),PersistentEntityId.Parse("40000000-0000-5000-8000-000000000001"),World.Create(new Position { X=7f }));
+        for(var Index=0;Index<ChunkLayout.Size;Index++){World.Create(new Position{X=Index});}
+        var Saved=World.AttachToCell(WorldCellId.Parse("30000000-0000-5000-8000-000000000001"),PersistentEntityId.Parse("40000000-0000-5000-8000-000000000001"),World.Create(new Position{X=7f}));
         var Snapshot=World.CaptureSnapshot(1,new string('0',64));
-        Assert.True(World.TrySetComponent(Saved,new Position { X=8f }));
+        Assert.True(World.TrySetComponent(Saved,new Position{X=8f}));
         var Before=World.CaptureChangeVersion();
 
         var Result=World.RestoreSnapshot(Snapshot);
@@ -296,14 +296,13 @@ public sealed class ChangeTrackingSpec {
 }
 
 /// <summary>1 つの World と、このプロジェクトのために生成されたループ。</summary>
-internal sealed class TrackedLoop:IDisposable {
-    private readonly WorldOwner Owner=new();
+internal sealed class TrackedLoop:IDisposable{
     private GeneratedSystemSet Systems;
     internal State State;
-    internal ref World World=>ref this.State.World;
+    internal World World=>this.State.World;
 
     internal TrackedLoop(){
-        this.State=this.Owner.CreateState();
+        this.State=new State(new World());
         this.State.Enabled=true;
     }
 
@@ -311,10 +310,10 @@ internal sealed class TrackedLoop:IDisposable {
 
     internal void Shutdown()=>GeneratedGameLoop.Shutdown(ref this.State,ref this.Systems);
 
-    public void Dispose()=>this.Owner.Dispose();
+    public void Dispose(){}
 }
 
-public enum TrackedAction {
+public enum TrackedAction{
     None,
     Capture,
     Enable,
@@ -322,19 +321,19 @@ public enum TrackedAction {
 }
 
 /// <summary>システムの実行中に起きることを確かめる部品。何をするかを部品の値で決める。</summary>
-public struct Tracked {
+public struct Tracked{
     public int Runs;
     public bool Rejected;
     public TrackedAction Action;
     public Entity Target;
 }
 
-public struct TrackedTag {
+public struct TrackedTag{
 }
 
 [RunsAfter(typeof(SnapshotSpaceSpawn)),RunsAfter(typeof(GenericEnginePositionSystem))]
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct TrackedSystem:ISystem {
+internal struct TrackedSystem:ISystem{
     public void Update(ref Tracked Tracked,ref TrackedTag Tag)=>Tracked.Runs++;
 
     public void Update(ref Tracked Tracked,ref State State){

@@ -1,4 +1,4 @@
-using CSharpGameEngine.Input;
+using AIGameEngine.Input;
 namespace 横スクロール見本;
 /// <summary>左右に走る操作と、跳ぶ操作。</summary>
 [InputActions]

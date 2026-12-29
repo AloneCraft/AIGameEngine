@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>グラフの System と、ほかの System、シーン、構成とのつながりを決める。</summary>
-internal static class BehaviorGraphWiring {
+internal static class BehaviorGraphWiring{
     /// <summary>
     /// 行動の部品を受け取る System を、同じフェーズのグラフの後に並べる。始めた行動が、同じティックに動くようにするため。
     /// グラフの前に動くと書いてある System は、そのままにする。
@@ -17,7 +17,7 @@ internal static class BehaviorGraphWiring {
                 var System=Result[Index];
                 if(System.Phase!=Graph.Phase||System.Diagnostics.Length>0||GraphOf(System) is not null
                     ||!System.Methods.Any(Method=>Method.Role==GameSystemMethodRole.Dispatch&&Method.Components.Any(Component=>Actions.Contains(Component.TypeFullyQualifiedName)))
-                    ||RunsBefore(Result,System.GlobalQualifiedName,Graph.GlobalQualifiedName)){ continue; }
+                    ||RunsBefore(Result,System.GlobalQualifiedName,Graph.GlobalQualifiedName)){continue;}
                 Result[Index]=System.With(System.Phase,System.RunsAfterSystemFullyQualifiedNames.Add(Graph.GlobalQualifiedName));
             }
         }
@@ -27,7 +27,7 @@ internal static class BehaviorGraphWiring {
     /// <summary>シーンと <c>Spawn</c> で作る物に、グラフが使う部品がそろっているか。<c>Update</c> の引数は、作る物を決めないので見ない。</summary>
     internal static IEnumerable<Diagnostic>Check(ImmutableArray<GameSystemResult>Systems,IReadOnlyList<IReadOnlyList<string>>SceneShapes){
         var Graphs=Systems.Where(static System=>GraphOf(System) is not null).OrderBy(static System=>System.ClassFullyQualifiedName,StringComparer.Ordinal).ToArray();
-        if(Graphs.Length==0){ yield break; }
+        if(Graphs.Length==0){yield break;}
         HashSet<string>[]Shapes=[
             .. Systems.Where(static System=>System.Diagnostics.Length==0).SelectMany(static System=>System.Methods).Where(static Method=>Method.Role==GameSystemMethodRole.SpawnOnly)
                 .Select(static Method=>new HashSet<string>(Method.Components.Select(static Component=>Component.TypeFullyQualifiedName),StringComparer.Ordinal)),
@@ -54,9 +54,9 @@ internal static class BehaviorGraphWiring {
 
     /// <summary>この構成の物を作った時に、無効から始める行動の部品。グラフが使わない行動も、だれも始めないので無効にする。グラフが無い構成では空。</summary>
     internal static ImmutableArray<int>StartsDisabled(GameSystemRegistry Registry,GameSystemArchetypeInfo Archetype){
-        if(Registry.BehaviorActions.Count==0){ return []; }
+        if(Registry.BehaviorActions.Count==0){return [];}
         HashSet<string>Mine=new(Archetype.ComponentIndices.Select(Index=>Registry.ComponentsByIndex[Index].TypeFullyQualifiedName),StringComparer.Ordinal);
-        return Registry.ValidSystems.Any(System=>GraphOf(System) is { }Method&&Method.Components.All(Component=>Mine.Contains(Component.TypeFullyQualifiedName)))
+        return Registry.ValidSystems.Any(System=>GraphOf(System) is {}Method&&Method.Components.All(Component=>Mine.Contains(Component.TypeFullyQualifiedName)))
             ?[.. Archetype.ComponentIndices.Where(Index=>Registry.BehaviorActions.Contains(Registry.ComponentsByIndex[Index].TypeFullyQualifiedName)).OrderBy(static Index=>Index)]
             :[];
     }
@@ -80,9 +80,9 @@ internal static class BehaviorGraphWiring {
         Pending.Push(Array.FindIndex(Systems,System=>System.GlobalQualifiedName==First));
         while(Pending.Count>0){
             var Current=Pending.Pop();
-            if(Systems[Current].GlobalQualifiedName==Last){ return true; }
-            if(!Seen.Add(Current)){ continue; }
-            foreach(var Index in Next[Current]){ Pending.Push(Index); }
+            if(Systems[Current].GlobalQualifiedName==Last){return true;}
+            if(!Seen.Add(Current)){continue;}
+            foreach(var Index in Next[Current]){Pending.Push(Index);}
         }
         return false;
     }

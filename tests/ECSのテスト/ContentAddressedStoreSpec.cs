@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Content;
+using AIGameEngine.Contracts;
 
-public sealed class ContentAddressedStoreSpec {
+public sealed class ContentAddressedStoreSpec{
     private static readonly AssetKey Key=new(AssetId.Parse("00000000-0000-5000-8000-000000000001"),null);
     private static byte[]Envelope(byte Value){
         var Hash=Hash256.Compute([Value]);
@@ -17,19 +17,19 @@ public sealed class ContentAddressedStoreSpec {
     [Fact]
     public async Task UnchangedArtifactIsReadOnce(){
         var Root=Directory.CreateTempSubdirectory("aige-store-");
-        try {
+        try{
             var Published=await new ContentAddressedStore(Root.FullName).PublishAsync(Key,Envelope(1));
             var First=await new ContentAddressedStore(Root.FullName).ReadAsync(Published.Address);
             var Second=await new ContentAddressedStore(Root.FullName).ReadAsync(Published.Address);
             Assert.Same(Whole(First),Whole(Second));
-        }finally{ Root.Delete(true); }
+        }finally{Root.Delete(true);}
     }
 
     /// <summary>一度検査した後でも、ファイルが変わったら必ず見つける。</summary>
     [Fact]
     public async Task ArtifactChangedAfterReadingIsRejected(){
         var Root=Directory.CreateTempSubdirectory("aige-store-");
-        try {
+        try{
             var Store=new ContentAddressedStore(Root.FullName);
             var Published=await Store.PublishAsync(Key,Envelope(1));
             var Good=await Store.ReadAsync(Published.Address);
@@ -45,14 +45,14 @@ public sealed class ContentAddressedStoreSpec {
             File.Delete(PathName);
             await Assert.ThrowsAsync<FileNotFoundException>(async()=>await Store.ReadAsync(Published.Address));
             GC.KeepAlive(Whole(Good));
-        }finally{ Root.Delete(true); }
+        }finally{Root.Delete(true);}
     }
 
     /// <summary>同じ名前の別の中身を置いても、頼んだ中身として渡さない。</summary>
     [Fact]
     public async Task ArtifactUnderAnotherAddressIsRejected(){
         var Root=Directory.CreateTempSubdirectory("aige-store-");
-        try {
+        try{
             var Store=new ContentAddressedStore(Root.FullName);
             var (One,Two)=(await Store.PublishAsync(Key,Envelope(1)),await Store.PublishAsync(Key,Envelope(2)));
             _=await Store.ReadAsync(One.Address);
@@ -60,6 +60,6 @@ public sealed class ContentAddressedStoreSpec {
             string PathOf(PublishedContentArtifact Item)=>Directory.GetFiles(Root.FullName,Item.Address+".cgea",SearchOption.AllDirectories).Single();
             File.Copy(PathOf(Two),PathOf(One),overwrite:true);
             await Assert.ThrowsAsync<InvalidDataException>(async()=>await Store.ReadAsync(One.Address));
-        }finally{ Root.Delete(true); }
+        }finally{Root.Delete(true);}
     }
 }

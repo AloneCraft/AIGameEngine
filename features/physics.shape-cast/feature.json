@@ -1,0 +1,54 @@
+{
+  "feature": "physics.shape-cast",
+  "purpose": "形を動かす問い合わせ Sweep が、形の端だけが当たる物も見落とさず、正しい距離と面の向きを返す。連続衝突判定を、球のほかの箱、カプセル、凸の形、まとめた形にも効かせる",
+  "outOfScope": [
+    "1 ティックの間に物が回る分を考えた連続衝突判定（平行に動く分だけを調べる）",
+    "球でない物と、動いたり回ったりする地形との連続衝突判定",
+    "キネマティックの物を相手にした連続衝突判定"
+  ],
+  "invariants": [
+    "スレッドの数で結果を変えない",
+    "球どうし、球と動く地形の連続衝突の計算は変えない",
+    "物理の計算は論理座標の固定小数点で行う"
+  ],
+  "oracle": [
+    "箱、球、カプセル、三角形の式から手で求めた当たる距離と面の向き",
+    "摩擦のない床を滑る物の、速度と時間を掛けた位置",
+    "1 本のスレッドで動かした全部の刻みの状態"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/物理演算/lv1.md"
+  ],
+  "sources": [
+    "src/Physics"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/PhysicsShapeCastSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/ECSのテスト/ECSのテスト.csproj", "--nologo"]
+    },
+    {
+      "id": "shape-cast",
+      "needs": ["build-tests"],
+      "stage": 2,
+      "purpose": "形の端の当たり、初めから重なる物、遠い場所、球以外の連続衝突、触れたまま滑る物、スレッド数の違い",
+      "startsFailing": true,
+      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~PhysicsShapeCastSpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 6
+    },
+    {
+      "id": "existing",
+      "needs": ["build-tests"],
+      "stage": 5,
+      "purpose": "これまでの ECS の試験が、すべて通る",
+      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName!~PhysicsShapeCastSpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 550
+    }
+  ]
+}

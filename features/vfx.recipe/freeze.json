@@ -19,7 +19,7 @@
     "tests/作り方のテスト/見本/Recipes/Dials.cs": "ebfcc0dcfe575aaa75309bda47172c886f31a0a545022526bf35bf702b63dc43",
     "tests/作り方のテスト/見本/Recipes/Flag.cs": "86b071f6084425aedd7a0825c51e50fad8e7f3f2e17c77eff8f8c20793481fa0",
     "tests/作り方のテスト/見本/Recipes/Rock.cs": "1268f331241737f7e581a7a4fdfabdd97c8f6ae2de8b8f93580c995e5c74b750",
-    "tests/作り方のテスト/道具/Kitchen.cs": "d34068cb3fed73d6994f5306aca74f7623501b9493841b4b321152b42c5b6319"
+    "tests/作り方のテスト/道具/Kitchen.cs": "25f46e876da91aeb6ad1fa148466290eed39f5f79a8e95c8fa3e8f3fb01dc27e"
   },
   "history": [
     {
@@ -45,6 +45,14 @@
         "tests/作り方のテスト/見本/Recipes/Dials.cs",
         "tests/作り方のテスト/見本/Recipes/Flag.cs",
         "tests/作り方のテスト/見本/Recipes/Rock.cs",
+        "tests/作り方のテスト/道具/Kitchen.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-26T10:12:19Z",
+      "mode": "existing",
+      "reason": "試験の補助が、Windows で区切りの文字が混ざった場所を返していた。1 種類にそろえた。確かめる内容と条件は変えない。",
+      "changedFiles": [
         "tests/作り方のテスト/道具/Kitchen.cs"
       ]
     }

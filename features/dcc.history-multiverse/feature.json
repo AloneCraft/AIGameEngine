@@ -1,0 +1,71 @@
+{
+  "feature": "dcc.history-multiverse",
+  "purpose": "全 DCC 編集を横断する単一 Undo／Redo・自動ブランチ・AI 指示単位一括取消・マルチバース並列比較＆部分マージ（いいとこ取り合成）・JSON 往復保存を提供する",
+  "outOfScope": [
+    "Studio の画面分割ビューポート描画",
+    "外部 Git リポジトリへの push/pull"
+  ],
+  "invariants": [
+    "Undo で戻った位置から新しい編集を確定すると自動分岐が作られ、元の Redo 経路が消えない",
+    "AI の 1 回の指示に紐づく複数分野の変更を一括で取り消せる",
+    "マルチバース部分マージでは、指定したセクション（照明・形・音など）だけを各ブランチから合成し、指定外のセクションを破壊しない",
+    "履歴木全体・現在位置・各分岐の最終経路を JSON で保存・復元して同じ Undo／Redo が再現する"
+  ],
+  "oracle": [
+    "分岐後の各ノード状態と手計算した期待状態辞書の完全一致",
+    "部分マージ後の全セクション値と期待値の直接比較",
+    "JSON 往復後の Undo／Redo 遷移先ノード ID の一致"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/共通基盤とUI/lv2.md",
+    "Document/変更履歴と復元/lv1.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccHistoryMultiverse.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccHistoryMultiverseSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "history-multiverse",
+      "stage": 2,
+      "purpose": "自動ブランチ・AI 一括取消・マルチバース比較と部分マージ・JSON 往復が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccHistoryMultiverseSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

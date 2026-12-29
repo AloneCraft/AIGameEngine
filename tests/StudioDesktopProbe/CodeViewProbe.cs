@@ -179,6 +179,7 @@ internal sealed class CodeViewProbe(WorkspaceOptions Options,string Output,strin
 
     private void Invoke(string Label){
         var Button=AssetReferenceProbe.Descendants(this.Find<StackPanel>("CodeTools")).OfType<Button>()
+            .Concat(this.Find<StackPanel>("CodeMenu").Children.OfType<Button>())
             .Single(Item=>AutomationProperties.GetName(Item)==Label);
         ((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
     }

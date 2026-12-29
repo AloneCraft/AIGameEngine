@@ -1,13 +1,13 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Rendering.Streaming;
-namespace CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering.Streaming;
+namespace AIGameEngine.Rendering;
 /// <summary>
-/// 仮想シャドウの格子を世界に固定するための位置（ADR-0100 決定 5、M0132）。世界を <see cref="CellSizeMeters"/> の区画に分け、区画の番号と、
+/// 影の格子を世界に固定するための位置（ADR-0100 決定 5、M0132）。仮想シャドウと、区切り方式（カスケード）の影の両方が使う。世界を <see cref="CellSizeMeters"/> の区画に分け、区画の番号と、
 /// 描画空間の原点が区画の角からどれだけ離れているか（<see cref="DrawingOriginOffset"/>）を持つ。実行時は描画空間の原点がカメラなので、
 /// L5 がカメラの Q64.64 の位置から求めて渡す。描画空間がそのまま世界の位置なら（試験、Editor）、既定の値（区画 0、ずれ 0）のままでよい。
 /// </summary>
-public readonly record struct VirtualShadowAnchor(long CellX,long CellY,long CellZ,Vector3 DrawingOriginOffset) {
+public readonly record struct VirtualShadowAnchor(long CellX,long CellY,long CellZ,Vector3 DrawingOriginOffset){
     /// <summary>区画の一辺。区画の中の位置を float で持つ誤差（1,024 m で約 0.06 mm）は、段 0 のテクセル（約 0.5 mm）より小さい。</summary>
     public const float CellSizeMeters=1024f;
 }
@@ -24,10 +24,12 @@ public readonly record struct VirtualShadowMapPage(VirtualShadowPageKey Key,int 
 /// <item>物を包む箱（世界に固定した位置）が <see cref="MovementToleranceMeters"/> を超えて動いたら、前と今の箱に重なるページを古くする。形が変わる物（骨のあるメッシュ）は毎フレーム。</item>
 /// <item>要求されたページは、選んだ段の 3 段上（粗いページ）も一緒に要求したことにする。作る順は粗い段から。1 フレームに作るのは <c>RenderBudget</c> まで。
 /// 要求のうち作れていない（無いか古い）ページが半分を超えるときは、上限を外して 1 フレームで作る。</item>
+/// <item>影をぼかすときは、画素の周り <c>FilterRadius</c> の深度も読む。画面の端や物の縁では、その場所を見ている画素が無く、要求も来ない。
+/// そこで、1 ページがその幅以上になる段（<see cref="BorderLevel"/>）で、隣のページも要求したことにする。</item>
 /// <item>置き場の割り当ては <see cref="PageSlotAllocator"/>（1 ページ 1 枠、使っていないのが最も古いページから追い出す）。</item>
 /// </list>
 /// </summary>
-public sealed class VirtualShadowMapPlanner {
+public sealed class VirtualShadowMapPlanner{
     public const int LevelCount=16;
     public const int PagesPerAxis=128;
     public const int PageTexels=128;
@@ -56,6 +58,7 @@ public sealed class VirtualShadowMapPlanner {
     private readonly List<ulong>Sorted=[];
     private readonly List<ulong>Wanted=[];
     private readonly HashSet<ulong>Rendered=[];
+    private readonly HashSet<ulong>Bordered=[];
     private readonly List<int>WrittenEntries=[];
     private readonly List<VirtualShadowMapPage>Pages=[];
     private readonly List<PageAllocation>Allocations=[];
@@ -73,7 +76,7 @@ public sealed class VirtualShadowMapPlanner {
     /// </summary>
     public static int LevelForFootprint(float FootprintMeters){
         var Texels=FootprintMeters/(TexelsPerPixel*LevelWidthMeters(0)/VirtualTexels);
-        if(!(Texels>1f)){ return 0; }
+        if(!(Texels>1f)){return 0;}
         return Math.Min((int)MathF.Floor(MathF.Log2(Texels)),LevelCount-1);
     }
     /// <summary>
@@ -112,6 +115,12 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     public static float LevelWidthMeters(int Level)=>8f*MathF.ScaleB(1f,Level);
     /// <summary>段 L の 1 ページの幅（メートル）。</summary>
     public static float PageWidthMeters(int Level)=>LevelWidthMeters(Level)/PagesPerAxis;
+    /// <summary>段 <paramref name="Level"/> の画素が、周り <paramref name="FilterRadius"/> メートルを読むときに頼る段。粗いページの段以上で、1 ページがその幅以上になる、最も細かい段。</summary>
+    public static int BorderLevel(int Level,float FilterRadius){
+        var Result=Math.Min(Level+CoarseRequestLevels,LevelCount-1);
+        while(Result<LevelCount-1&&PageWidthMeters(Result)<FilterRadius){Result++;}
+        return Result;
+    }
     /// <summary>段 L の深度の範囲（メートル）。段の幅の 2 倍、4,096 m 以上。</summary>
     public static float DepthRangeMeters(int Level)=>MathF.Max(4096f,2f*LevelWidthMeters(Level));
     /// <summary>当フレームで使えるページ表。未割当と更新待ちは 0。段ごとに 128×128、窓の左上から行優先。</summary>
@@ -122,9 +131,9 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     public ReadOnlySpan<Matrix4x4>Projections=>this.LevelProjections;
     /// <summary>このフレームに作るページ（粗い段から）。</summary>
     public IReadOnlyList<VirtualShadowMapPage>PagesToRender=>this.Pages;
-    public VirtualShadowStatistics Statistics { get;private set; }
+    public VirtualShadowStatistics Statistics{get;private set;}
     /// <summary>置き場の割り当ての報告（このフレームの分）。</summary>
-    public StreamingReport Report { get; }=new();
+    public StreamingReport Report{get;}=new();
     /// <summary>置き場の数。</summary>
     public int PhysicalPages=>this.Allocator?.Capacity??0;
     /// <summary>全部のページを捨てる（置き場を作り直したときなど）。</summary>
@@ -150,7 +159,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     public int TableIndex(VirtualShadowPageKey Key){
         var X=Key.X-this.MinimumX[Key.Level];
         var Y=PagesPerAxis-1-(Key.Y-this.MinimumY[Key.Level]);
-        if((uint)X>=PagesPerAxis||(uint)Y>=PagesPerAxis){ return -1; }
+        if((uint)X>=PagesPerAxis||(uint)Y>=PagesPerAxis){return -1;}
         return (Key.Level*PagesPerAxis+Y)*PagesPerAxis+X;
     }
     /// <summary>
@@ -163,10 +172,12 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     /// <param name="Requests">画面から要求されたページ。</param>
     /// <param name="PhysicalPages">置き場の数（1〜<see cref="MaximumPhysicalPages"/>）。変わったら全部を捨てる。</param>
     /// <param name="RenderBudget">1 フレームに作るページの上限。</param>
-    public void Plan(VirtualShadowAnchor Anchor,Vector3 CameraPosition,Vector3 TowardLight,ReadOnlySpan<VirtualShadowBounds>Objects,ReadOnlySpan<VirtualShadowPageKey>Requests,int PhysicalPages,int RenderBudget=DefaultRenderBudget){
+    /// <param name="FilterRadius">影をぼかすために、画素の周りの深度を読む幅（メートル）。0 ならぼかさない。</param>
+    public void Plan(VirtualShadowAnchor Anchor,Vector3 CameraPosition,Vector3 TowardLight,ReadOnlySpan<VirtualShadowBounds>Objects,ReadOnlySpan<VirtualShadowPageKey>Requests,int PhysicalPages,int RenderBudget=DefaultRenderBudget,float FilterRadius=0f){
         ArgumentOutOfRangeException.ThrowIfLessThan(PhysicalPages,1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(PhysicalPages,MaximumPhysicalPages);
         ArgumentOutOfRangeException.ThrowIfNegative(RenderBudget);
+        if(!(FilterRadius>=0f&&float.IsFinite(FilterRadius))){throw new ArgumentOutOfRangeException(nameof(FilterRadius));}
         if(!Finite(CameraPosition)||!Finite(TowardLight)||!Finite(Anchor.DrawingOriginOffset)||TowardLight.LengthSquared()<1e-12f){
             throw new ArgumentException("A finite camera, anchor and nonzero light direction are required.");
         }
@@ -180,12 +191,12 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
             this.Rotation=LightRotation(TowardLight);
             this.Cell=Cell;
             this.Started=true;
-            for(var Level=0;Level<LevelCount;Level++){ this.DepthCenters[Level]=float.NaN; }
+            for(var Level=0;Level<LevelCount;Level++){this.DepthCenters[Level]=float.NaN;}
         }
         this.Frame++;
         this.Report.Clear();
         this.Pages.Clear();
-        foreach(var Entry in this.WrittenEntries){ this.Table[Entry]=0; }
+        foreach(var Entry in this.WrittenEntries){this.Table[Entry]=0;}
         this.WrittenEntries.Clear();
         var Camera=this.ToLight(CameraPosition,Anchor);
         var Invalidated=0;
@@ -196,7 +207,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
             var Range=DepthRangeMeters(Level);
             var Center=MathF.Floor(Camera.Z/(Range/4f))*(Range/4f);
             if(Center!=this.DepthCenters[Level]){
-                if(!float.IsNaN(this.DepthCenters[Level])){ Invalidated+=this.DropLevel(Level); }
+                if(!float.IsNaN(this.DepthCenters[Level])){Invalidated+=this.DropLevel(Level);}
                 this.DepthCenters[Level]=Center;
             }
             this.LevelProjections[Level]=this.Projection(Anchor,Level,this.MinimumX[Level]*Width,this.MinimumY[Level]*Width,Width*PagesPerAxis);
@@ -204,30 +215,32 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         Invalidated+=this.InvalidateMoved(Anchor,Objects);
         // 要求を、粗いページも足して重複を除き、粗い段から並べる。
         this.Sorted.Clear();
+        this.Bordered.Clear();
         foreach(var Key in Requests){
-            if((uint)Key.Level>=LevelCount){ continue; }
-            if(this.TableIndex(Key)>=0){ this.Sorted.Add(SortKey(Key)); }
+            if((uint)Key.Level>=LevelCount){continue;}
+            if(this.TableIndex(Key)>=0){this.Sorted.Add(SortKey(Key));}
             var Coarse=Math.Min(Key.Level+CoarseRequestLevels,LevelCount-1);
             if(Coarse!=Key.Level){
                 var Shift=Coarse-Key.Level;
                 var Parent=new VirtualShadowPageKey(Coarse,Key.X>>Shift,Key.Y>>Shift);
-                if(this.TableIndex(Parent)>=0){ this.Sorted.Add(SortKey(Parent)); }
+                if(this.TableIndex(Parent)>=0){this.Sorted.Add(SortKey(Parent));}
             }
+            if(FilterRadius>0f){this.RequestBorder(Key,FilterRadius);}
         }
         this.Sorted.Sort();
         this.Wanted.Clear();
         var Missing=0;
         for(var Index=0;Index<this.Sorted.Count;Index++){
-            if(Index>0&&this.Sorted[Index]==this.Sorted[Index-1]){ continue; }
+            if(Index>0&&this.Sorted[Index]==this.Sorted[Index-1]){continue;}
             var Packed=Pack(FromSortKey(this.Sorted[Index]));
             this.Wanted.Add(Packed);
-            if(!this.Allocator!.TryGetSlot(Packed,out _)||this.DirtyPages.ContainsKey(Packed)){ Missing++; }
+            if(!this.Allocator!.TryGetSlot(Packed,out _)||this.DirtyPages.ContainsKey(Packed)){Missing++;}
         }
         var Keys=CollectionsMarshal.AsSpan(this.Wanted);
         var Budget=Missing*2>Keys.Length?int.MaxValue:RenderBudget;
         // まず置いてある古いページを作り直し、残りの上限で新しいページを置く（どちらも粗い段から）。
         foreach(var Packed in Keys){
-            if(Budget==0){ break; }
+            if(Budget==0){break;}
             if(this.Allocator!.TryGetSlot(Packed,out var Slot)&&this.DirtyPages.Remove(Packed)){
                 var Key=Unpack(Packed);
                 this.Pages.Add(new(Key,Slot,this.PageProjection(Anchor,Key)));
@@ -238,7 +251,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         this.Allocator!.Update(this.Frame,Keys,Budget==int.MaxValue?Keys.Length:Budget,this.Allocations,this.Report);
         foreach(var Allocation in this.Allocations){
             var Key=Unpack(Allocation.Key);
-            if(Allocation.EvictedKey is{ }Evicted){ this.DirtyPages.Remove(Evicted); }
+            if(Allocation.EvictedKey is{}Evicted){this.DirtyPages.Remove(Evicted);}
             this.DirtyPages.Remove(Allocation.Key);
             this.Pages.Add(new(Key,Allocation.Slot,this.PageProjection(Anchor,Key)));
         }
@@ -246,17 +259,30 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         var Resident=0;
         var Reused=0;
         this.Rendered.Clear();
-        foreach(var Page in this.Pages){ this.Rendered.Add(Pack(Page.Key)); }
+        foreach(var Page in this.Pages){this.Rendered.Add(Pack(Page.Key));}
         foreach(var Packed in Keys){
-            if(!this.Allocator.TryGetSlot(Packed,out var Slot)){ continue; }
+            if(!this.Allocator.TryGetSlot(Packed,out var Slot)){continue;}
             Resident++;
-            if(this.DirtyPages.ContainsKey(Packed)){ continue; }
+            if(this.DirtyPages.ContainsKey(Packed)){continue;}
             var Entry=this.TableIndex(Unpack(Packed));
             this.Table[Entry]=(uint)Slot+1;
             this.WrittenEntries.Add(Entry);
-            if(!this.Rendered.Contains(Packed)){ Reused++; }
+            if(!this.Rendered.Contains(Packed)){Reused++;}
         }
         this.Statistics=new(Keys.Length,Resident,this.Pages.Count,Reused,Keys.Length-Resident,Invalidated);
+    }
+    /// <summary>ページ <paramref name="Key"/> の中のどこからでも <paramref name="FilterRadius"/> メートル先まで読めるように、<see cref="BorderLevel"/> の段のページと周りの 8 ページを足す。</summary>
+    private void RequestBorder(VirtualShadowPageKey Key,float FilterRadius){
+        var Level=BorderLevel(Key.Level,FilterRadius);
+        var Shift=Level-Key.Level;
+        var Center=new VirtualShadowPageKey(Level,Key.X>>Shift,Key.Y>>Shift);
+        if(!this.Bordered.Add(Pack(Center))){return;}
+        for(var Y=-1;Y<=1;Y++){
+            for(var X=-1;X<=1;X++){
+                var Page=Center with{X=Center.X+X,Y=Center.Y+Y};
+                if(this.TableIndex(Page)>=0){this.Sorted.Add(SortKey(Page));}
+            }
+        }
     }
     /// <summary>描画空間の位置を、区画の角からの光の座標へ写す。</summary>
     private Vector3 ToLight(Vector3 Position,VirtualShadowAnchor Anchor)=>Vector3.TransformNormal(Position+Anchor.DrawingOriginOffset,this.Rotation);
@@ -277,9 +303,9 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     /// <summary>段の深度の中心が変わったので、その段の置いてあるページを全部古くする。</summary>
     private int DropLevel(int Level){
         var Count=0;
-        if(this.Allocator is null){ return 0; }
+        if(this.Allocator is null){return 0;}
         foreach(var Packed in this.Allocator.Resident.Keys){
-            if(Unpack(Packed).Level!=Level||this.DirtyPages.ContainsKey(Packed)){ continue; }
+            if(Unpack(Packed).Level!=Level||this.DirtyPages.ContainsKey(Packed)){continue;}
             this.DirtyPages[Packed]=true;
             Count++;
         }
@@ -290,39 +316,39 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         this.Changed.Clear();
         var Seen=0;
         foreach(var Object in Objects){
-            if(!Finite(Object.Minimum)||!Finite(Object.Maximum)){ continue; }
+            if(!Finite(Object.Minimum)||!Finite(Object.Maximum)){continue;}
             var Minimum=Object.Minimum+Anchor.DrawingOriginOffset;
             var Maximum=Object.Maximum+Anchor.DrawingOriginOffset;
             if(this.Previous.TryGetValue(Object.Id,out var Old)){
-                if(Old.Seen!=this.Frame){ Seen++; }
+                if(Old.Seen!=this.Frame){Seen++;}
                 var Moved=Object.Deforming||Old.CastsShadow!=Object.CastsShadow||!Near(Old.Minimum,Minimum)||!Near(Old.Maximum,Maximum);
                 // 最後にページを無効化した位置を基準にし、微小移動の累積も比較する。
                 if(!Moved){
-                    this.Previous[Object.Id]=Old with { Seen=this.Frame };
+                    this.Previous[Object.Id]=Old with{Seen=this.Frame};
                     continue;
                 }
-                if(Old.CastsShadow){ this.Changed.Add((Old.Minimum,Old.Maximum)); }
-                if(Object.CastsShadow){ this.Changed.Add((Minimum,Maximum)); }
-            } else {
+                if(Old.CastsShadow){this.Changed.Add((Old.Minimum,Old.Maximum));}
+                if(Object.CastsShadow){this.Changed.Add((Minimum,Maximum));}
+            }else{
                 Seen++;
-                if(Object.CastsShadow){ this.Changed.Add((Minimum,Maximum)); }
+                if(Object.CastsShadow){this.Changed.Add((Minimum,Maximum));}
             }
             this.Previous[Object.Id]=(Minimum,Maximum,Object.CastsShadow,this.Frame);
         }
         if(Seen!=this.Previous.Count){
             this.Gone.Clear();
             foreach(var (Id,Old) in this.Previous){
-                if(Old.Seen==this.Frame){ continue; }
+                if(Old.Seen==this.Frame){continue;}
                 this.Gone.Add(Id);
-                if(Old.CastsShadow){ this.Changed.Add((Old.Minimum,Old.Maximum)); }
+                if(Old.CastsShadow){this.Changed.Add((Old.Minimum,Old.Maximum));}
             }
-            foreach(var Id in this.Gone){ this.Previous.Remove(Id); }
+            foreach(var Id in this.Gone){this.Previous.Remove(Id);}
         }
-        if(this.Changed.Count==0||this.Allocator is null){ return 0; }
+        if(this.Changed.Count==0||this.Allocator is null){return 0;}
         // 置いてある新しいページの範囲を 1 度だけ求め、古くしたページは並びから外す。
         this.CleanPages.Clear();
         foreach(var Packed in this.Allocator.Resident.Keys){
-            if(this.DirtyPages.ContainsKey(Packed)){ continue; }
+            if(this.DirtyPages.ContainsKey(Packed)){continue;}
             var Key=Unpack(Packed);
             var Width=PageWidthMeters(Key.Level);
             this.CleanPages.Add((Packed,new(Key.X*Width,Key.Y*Width),new((Key.X+1)*Width,(Key.Y+1)*Width)));

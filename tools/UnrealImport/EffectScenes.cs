@@ -25,7 +25,7 @@ internal static class EffectScenes{
         return new(){
             ["Rate"]=Niagara.Round(Plan.Rate),["Burst"]=Plan.Burst,["Seed"]=1+Count,["Life"]=Niagara.Round(Plan.Life),["LifeJitter"]=Niagara.Round(Plan.LifeJitter),
             ["Speed"]=Niagara.Round(Plan.Speed),["SpeedJitter"]=Niagara.Round(Plan.SpeedJitter),["Spread"]=Niagara.Round(Plan.Spread),["Scatter"]=Niagara.Round(Plan.Scatter),
-            ["Area"]=new JsonObject{ ["X"]=Niagara.Round(Half[0]),["Y"]=Niagara.Round(Half[1]),["Z"]=Niagara.Round(Half[2]) },["RoundArea"]=Plan.Round,
+            ["Area"]=new JsonObject{["X"]=Niagara.Round(Half[0]),["Y"]=Niagara.Round(Half[1]),["Z"]=Niagara.Round(Half[2])},["RoundArea"]=Plan.Round,
             ["Gravity"]=Niagara.Round(Plan.Gravity),["Drag"]=Niagara.Round(Plan.Drag),["Turbulence"]=Niagara.Round(Plan.Turbulence),["TurbulenceDetail"]=Niagara.Round(Plan.TurbulenceDetail),
             ["Attraction"]=Niagara.Round(Plan.Attraction),["Vortex"]=Niagara.Round(Plan.Vortex),
             ["Size"]=Curve(Size),["Color"]=Curve((T,R)=>[.. Plan.Tint(T,R)[..3].Select(static Item=>Math.Max(Item,0))]),["Opacity"]=Curve((T,R)=>[Math.Clamp(Plan.Tint(T,R)[3],0,1)]),
@@ -34,29 +34,29 @@ internal static class EffectScenes{
     /// <summary>寿命の割合 T と乱数 R の関数を、下（R=0）と上（R=1）の曲線で書く。同じなら、上は書かない。</summary>
     internal static JsonObject Curve(Niagara.Value Value){
         var (Low,High)=(Keys(T=>Value(T,0)),Keys(T=>Value(T,1)));
-        var Result=new JsonObject{ ["Keys"]=Low };
-        if(High!=Low){ Result["High"]=High; }
+        var Result=new JsonObject{["Keys"]=Low};
+        if(High!=Low){Result["High"]=High;}
         return Result;
     }
     /// <summary>元と 0.2% より違わない、いちばん少ない点。</summary>
     private static string Keys(Func<double,double[]> Value){
         var Samples=Enumerable.Range(0,Steps+1).Select(Step=>Value(Step/(double)Steps).Select(static Item=>{
-            if(double.IsFinite(Item)){ return Item; }
+            if(double.IsFinite(Item)){return Item;}
             return 0;
         }).ToArray()).ToArray();
         var Limit=Math.Max(Samples.Max(static Item=>Item.Max(Math.Abs))*0.002,1e-9);
-        if(Samples.All(Item=>Item.Zip(Samples[0],static (A,B)=>Math.Abs(A-B)).Max()<=Limit)){ return Text(Samples[0]); }
-        var Kept=new SortedSet<int>{ 0,Steps };
+        if(Samples.All(Item=>Item.Zip(Samples[0],static (A,B)=>Math.Abs(A-B)).Max()<=Limit)){return Text(Samples[0]);}
+        var Kept=new SortedSet<int>{0,Steps};
         void Split(int From,int To){
             var (Worst,At)=(Limit,-1);
             for(var Index=From+1;Index<To;Index++){
                 var Part=(Index-From)/(double)(To-From);
                 for(var Item=0;Item<Samples[0].Length;Item++){
                     var Away=Math.Abs(Samples[From][Item]*(1-Part)+Samples[To][Item]*Part-Samples[Index][Item]);
-                    if(Away>Worst){ (Worst,At)=(Away,Index); }
+                    if(Away>Worst){(Worst,At)=(Away,Index);}
                 }
             }
-            if(At<0){ return; }
+            if(At<0){return;}
             Kept.Add(At);
             Split(From,At);
             Split(At,To);

@@ -1,20 +1,20 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>漂う光。状態を持たない粒なので、番号と時刻だけから作る。</summary>
 [Effect(Capacity=1024)]
-public struct Fireflies() {
+public struct Fireflies(){
     public int Count=300;
     public float Life=2.5f;
     public float Reach=1.5f;
-    public OverLife Size=new(){ Keys="0 0, 0.2 0.05, 1 0.01" };
+    public OverLife Size=new(){Keys="0 0, 0.2 0.05, 1 0.01"};
     public Logical.Vector3 Toward;
     public uint Seed;
     public float Importance;
 
-    public struct Fly {
+    public struct Fly{
         public Vector3 Position;
         public float Part;
         public float Lift;
@@ -32,16 +32,16 @@ public struct Fireflies() {
     }
     [EffectDraw]
     public static EffectSprite Glow(in Fly Fly,in Fireflies Fireflies,ref EffectRandom Random)=>
-        new(Fly.Position,Fireflies.Size.At(Fly.Part),new(200f,400f,50f*Random.Unit()),1f-Fly.Part){ Stretch=new(0f,Fly.Lift*0.1f,0f) };
+        new(Fly.Position,Fireflies.Size.At(Fly.Part),new(200f,400f,50f*Random.Unit()),1f-Fly.Part){Stretch=new(0f,Fly.Lift*0.1f,0f)};
 }
 
 /// <summary>低く流れる霧。状態を持たない粒でも、奥を隠すなら奥から並べる。</summary>
 [Effect(Capacity=2048)]
-public struct Mist() {
+public struct Mist(){
     public float Count=250.9f;
     public float Life=1.25f;
 
-    public struct Wisp {
+    public struct Wisp{
         public Vector3 Position;
         public float Part;
         public float Angle;
@@ -55,18 +55,18 @@ public struct Mist() {
         return Wisp;
     }
     [EffectDraw(Look=EffectLook.Smoke)]
-    public static EffectSprite Draw(in Wisp Wisp)=>new(Wisp.Position,0.3f+Wisp.Part,new Vector3(0.7f),Wisp.Part*(1f-Wisp.Part)*2f){ Angle=Wisp.Angle };
+    public static EffectSprite Draw(in Wisp Wisp)=>new(Wisp.Position,0.3f+Wisp.Part,new Vector3(0.7f),Wisp.Part*(1f-Wisp.Part)*2f){Angle=Wisp.Angle};
 }
 
 /// <summary>止まった光。絵の明るさを、式から計算した値と比べるために使う。</summary>
 [Effect(Capacity=16)]
-public struct Lamp() {
+public struct Lamp(){
     public int Count=1;
     public float Life=1f;
     public float Size=1f;
     public Vector3 Color=Vector3.One;
 
-    public struct Bulb { public Vector3 Position; }
+    public struct Bulb{public Vector3 Position;}
     [EffectLoop(Count=nameof(Count),Life=nameof(Life))]
     public static Bulb Hang(float Age,in EffectFrame Frame){
         Bulb Bulb;
@@ -79,14 +79,14 @@ public struct Lamp() {
 
 /// <summary>止まった煙。奥の物を隠す。</summary>
 [Effect(Capacity=16)]
-public struct Cloud() {
+public struct Cloud(){
     public int Count=1;
     public float Life=1f;
     public float Size=1f;
     public Vector3 Color=Vector3.One;
     public float Opacity=1f;
 
-    public struct Puff { public Vector3 Position; }
+    public struct Puff{public Vector3 Position;}
     [EffectLoop(Count=nameof(Count),Life=nameof(Life))]
     public static Puff Hang(float Age,in EffectFrame Frame){
         Puff Puff;

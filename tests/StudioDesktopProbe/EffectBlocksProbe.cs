@@ -11,13 +11,13 @@ using SkiaSharp;
 /// 効果をブロックとノードの画面で直し、保存した C# の変わった行だけが変わることと、開き直した図が同じことを確かめる。
 /// </summary>
 /// <param name="Measure">確かめた項目の数を書く JSON。書かないなら null。</param>
-internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,string?Measure):Application {
+internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,string?Measure):Application{
     internal const string GameName="Effect Blocks Probe";
     private const string EffectPath="Glow.cs";
     // 字下げ、空白、説明、改行の書き方が違う行を、わざと混ぜる。
     private const string Source="""
         using System.Numerics;
-        using CSharpGameEngine.Effects;
+        using AIGameEngine.Effects;
 
         /// <summary>試験の光。</summary>
         [Effect(Capacity=256)]
@@ -50,7 +50,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
         File.WriteAllText(Path.Combine(Folder,EffectPath),Source.ReplaceLineEndings("\r\n"));
     }
     private static void Check(bool Right,string Text){
-        if(!Right){ throw new InvalidDataException(Text); }
+        if(!Right){throw new InvalidDataException(Text);}
         Checked++;
         Console.WriteLine("合格: "+Text);
     }
@@ -94,7 +94,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
                 }
                 int[]Changed(string Before,string After){
                     var (A,B)=(Before.Split('\n'),After.Split('\n'));
-                    if(A.Length!=B.Length){ return [-1]; }
+                    if(A.Length!=B.Length){return [-1];}
                     return [..Enumerable.Range(0,A.Length).Where(Index=>A[Index]!=B[Index])];
                 }
 
@@ -159,7 +159,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
                 Console.WriteLine("効果のブロックとノードの画面: 合格");
             }catch(Exception Error){
                 // 画面が間違っていたときは、確かめられた数を残す。ほかの理由で止まったときは、測れなかったことにする。
-                if(Error is InvalidDataException){ Report(); }
+                if(Error is InvalidDataException){Report();}
                 Console.Error.WriteLine(Error);
                 Environment.ExitCode=1;
             }finally{
@@ -169,7 +169,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
         };
         this.Window.Activate();
         void Report(){
-            if(Measure is not null){ File.WriteAllText(Measure,$"{{\"measures\":{{\"checks\":{Checked}}}}}"); }
+            if(Measure is not null){File.WriteAllText(Measure,$"{{\"measures\":{{\"checks\":{Checked}}}}}");}
         }
     }
 }

@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The engine SDK package (ADR-0065). A game project references only this package: its layout mirrors
-    the repository (build/, src/, assets/Shaders/, tools/), so build/CSharpGameEngine.Game.props applies
+    the repository (build/, src/, assets/Shaders/, tools/), so build/AIGameEngine.Game.props applies
     the same conventions in PackageMode as in SourceMode. The package carries:
-    - build/: CSharpGameEngine.Sdk.props/.targets (NuGet entry points), Game.props and ShaderGraph.targets;
+    - build/: AIGameEngine.Sdk.props/.targets (NuGet entry points), Game.props and ShaderGraph.targets;
     - lib/: the engine libraries a game compiles against;
     - analyzers/: the ECS source generator and analyzers;
     - src/: the shared runtime sources the generator completes inside each game (ADR-0033);
@@ -12,13 +12,13 @@
     - plugins/: the engine plugins (ADR-0079), enabled per game with CgePlugins.
     External libraries are NuGet dependencies of this package.
   -->
-  <Import Project="..\..\build\CSharpGameEngine.Version.props" />
+  <Import Project="..\..\build\AIGameEngine.Version.props" />
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
     <PackageId>AIGameEngine.Sdk</PackageId>
     <Version>$(AigeSdkVersion)</Version>
-    <Authors>CSharpGameEngine</Authors>
+    <Authors>AIGameEngine</Authors>
     <Description>C# Game Engine SDK: runtime libraries, ECS source generator, shared runtime sources, default shaders and the shader compiler for game projects.</Description>
     <PackageTags>gamedev;ecs;direct3d12</PackageTags>
     <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -30,33 +30,59 @@
     <CgeRepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))\</CgeRepositoryRoot>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
+    <PackageReference Include="TerraFX.Interop.Windows" />
+    <PackageReference Include="StbImageSharp" />
   </ItemGroup>
   <ItemGroup>
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Entities\Entities.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Physics\Physics.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Effects\Effects.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Runtime.Ui\Runtime.Ui.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Runtime.Core\Runtime.Core.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Runtime.Windows\Runtime.Windows.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)src\Runtime.Browser\Runtime.Browser.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)src\Runtime.Android\Runtime.Android.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Destruction\Core\Destruction.Core.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Destruction\Runtime\Destruction.Runtime.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Liquid\Runtime\Liquid.Runtime.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Navigation\Core\Navigation.Core.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Navigation\Runtime\Navigation.Runtime.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Recipes\Runtime\Recipes.Runtime.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Smoke\Runtime\Smoke.Runtime.csproj" />
+    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Vehicles\Runtime\Vehicles.Runtime.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Contracts\Contracts.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Contracts.Shared\Contracts.Shared.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Windows\Windows.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Engine\Engine.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Execution\Execution.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Numerics\Numerics.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\World\World.csproj" />
     <!-- ADR-0079: build the Cook contract for the tool host; it is excluded from runtime lib below. -->
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Cooking\Cooking.csproj" />
     <None Include="build\AIGameEngine.Sdk.props;build\AIGameEngine.Sdk.targets" Pack="true" PackagePath="build\" />
-    <None Include="build\CSharpGameEngine.Sdk.NumericProfiles.targets;build\CSharpGameEngine.ProfileLibrary.csproj.in" Pack="true" PackagePath="build\" />
-    <None Include="$(CgeRepositoryRoot)build\CSharpGameEngine.NumericProfile.*" Pack="true" PackagePath="build\" />
-    <None Include="$(CgeRepositoryRoot)build\CSharpGameEngine.RenderProfile.props" Pack="true" PackagePath="build\" />
-    <None Include="$(CgeRepositoryRoot)build\CSharpGameEngine.ModelContent.targets" Pack="true" PackagePath="build\" />
-    <None Include="$(CgeRepositoryRoot)build\CSharpGameEngine.TileContent.targets" Pack="true" PackagePath="build\" />
-    <None Include="$(CgeRepositoryRoot)build\CSharpGameEngine.UiContent.targets" Pack="true" PackagePath="build\" />
+    <None Include="build\AIGameEngine.Sdk.NumericProfiles.targets;build\AIGameEngine.ProfileLibrary.csproj.in" Pack="true" PackagePath="build\" />
+    <None Include="$(CgeRepositoryRoot)build\AIGameEngine.NumericProfile.*" Pack="true" PackagePath="build\" />
+    <None Include="$(CgeRepositoryRoot)build\AIGameEngine.RenderProfile.props" Pack="true" PackagePath="build\" />
+    <None Include="$(CgeRepositoryRoot)build\AIGameEngine.ModelContent.targets" Pack="true" PackagePath="build\" />
+    <None Include="$(CgeRepositoryRoot)build\AIGameEngine.TileContent.targets" Pack="true" PackagePath="build\" />
+    <None Include="$(CgeRepositoryRoot)build\AIGameEngine.UiContent.targets" Pack="true" PackagePath="build\" />
+    <None Include="$(CgeRepositoryRoot)build\AIGameEngine.PortableContent.targets" Pack="true" PackagePath="build\" />
     <None Include="$(CgeRepositoryRoot)build\PropertyPages\**\*.xaml" Pack="true" PackagePath="build\PropertyPages\" />
     <None Include="$(CgeRepositoryRoot)src\Numerics\**\*.cs" Exclude="$(CgeRepositoryRoot)src\Numerics\bin\**;$(CgeRepositoryRoot)src\Numerics\obj\**" Pack="true" PackagePath="src\Numerics\" />
-    <None Include="$(CgeRepositoryRoot)build\CSharpGameEngine.Game.props;$(CgeRepositoryRoot)build\CSharpGameEngine.Game.targets;$(CgeRepositoryRoot)build\CSharpGameEngine.Version.props;$(CgeRepositoryRoot)build\CSharpGameEngine.ShaderGraph.targets;$(CgeRepositoryRoot)build\CSharpGameEngine.Effects.targets;$(CgeRepositoryRoot)build\CSharpGameEngine.SceneSchema.targets" Pack="true" PackagePath="build\" />
+    <None Include="$(CgeRepositoryRoot)build\AIGameEngine.Game.props;$(CgeRepositoryRoot)build\AIGameEngine.Game.targets;$(CgeRepositoryRoot)build\AIGameEngine.Version.props;$(CgeRepositoryRoot)build\AIGameEngine.CgeTool.targets;$(CgeRepositoryRoot)build\AIGameEngine.ShaderGraph.targets;$(CgeRepositoryRoot)build\AIGameEngine.Effects.targets;$(CgeRepositoryRoot)build\AIGameEngine.SceneSchema.targets" Pack="true" PackagePath="build\" />
     <!-- Evaluation-time wildcards: NuGet keeps each file's RecursiveDir under PackagePath. Inside a target, an unqualified %(RecursiveDir) batched
          over the other None items and packed copies under their folders (src\<module>\win-x64\ in 0.1.15). -->
     <None Include="$(CgeRepositoryRoot)plugins\**\*" Exclude="$(CgeRepositoryRoot)plugins\**\bin\**;$(CgeRepositoryRoot)plugins\**\obj\**" Pack="true" PackagePath="plugins\" />
     <None Include="$(CgeRepositoryRoot)src\Entities\*.cs" Pack="true" PackagePath="src\Entities\" />
-    <None Include="$(CgeRepositoryRoot)src\Runtime\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime\**\bin\**;$(CgeRepositoryRoot)src\Runtime\**\obj\**" Pack="true" PackagePath="src\Runtime\" />
+    <None Include="$(CgeRepositoryRoot)src\Physics\**\*" Exclude="$(CgeRepositoryRoot)src\Physics\**\bin\**;$(CgeRepositoryRoot)src\Physics\**\obj\**" Pack="true" PackagePath="src\Physics\" />
+    <None Include="$(CgeRepositoryRoot)src\Effects\**\*" Exclude="$(CgeRepositoryRoot)src\Effects\**\bin\**;$(CgeRepositoryRoot)src\Effects\**\obj\**" Pack="true" PackagePath="src\Effects\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Ui\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Ui\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Ui\**\obj\**" Pack="true" PackagePath="src\Runtime.Ui\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Core\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Core\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Core\**\obj\**" Pack="true" PackagePath="src\Runtime.Core\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Windows\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Windows\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Windows\**\obj\**" Pack="true" PackagePath="src\Runtime.Windows\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Android\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Android\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Android\**\obj\**" Pack="true" PackagePath="src\Runtime.Android\" />
+    <None Include="$(CgeRepositoryRoot)src\Runtime.Browser\**\*" Exclude="$(CgeRepositoryRoot)src\Runtime.Browser\**\bin\**;$(CgeRepositoryRoot)src\Runtime.Browser\**\obj\**" Pack="true" PackagePath="src\Runtime.Browser\" />
     <None Include="$(CgeRepositoryRoot)assets\Fonts\*" Pack="true" PackagePath="assets\Fonts\" />
-    <None Include="$(CgeRepositoryRoot)assets\Shaders\*.cgeshadergraph;$(CgeRepositoryRoot)assets\Shaders\*.cgesubgraph;$(CgeRepositoryRoot)assets\Shaders\*.hlsl;$(CgeRepositoryRoot)assets\Shaders\*.hlsli" Pack="true" PackagePath="assets\Shaders\" />
+    <None Include="$(CgeRepositoryRoot)assets\Shaders\*.cgeshadergraph;$(CgeRepositoryRoot)assets\Shaders\*.cgesubgraph;$(CgeRepositoryRoot)assets\Shaders\**\*.hlsl;$(CgeRepositoryRoot)assets\Shaders\**\*.hlsli" Pack="true" PackagePath="assets\Shaders\" />
   </ItemGroup>
   <!-- Builds the engine libraries, the analyzer and the shader compiler, then adds their outputs to the package. -->
   <!-- These builds use the solution's own properties, so they join the solution's builds instead of making second builds into the
@@ -67,6 +93,10 @@
     <CgePayloadRemoveProperties>CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId;PackageOutputPath;NoBuild;BuildingInsideVisualStudio</CgePayloadRemoveProperties>
   </PropertyGroup>
   <Target Name="CgeCollectEnginePayload" BeforeTargets="_GetPackageFiles">
+    <MSBuild Projects="@(CgeOptionalLibrary)" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
+    <MSBuild Projects="@(CgeOptionalLibrary)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeModuleAssembly" />
+    </MSBuild>
     <MSBuild Projects="@(CgeEngineLibrary)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeEngineAssembly" />
     </MSBuild>
@@ -87,37 +117,34 @@
       Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeModelImport" />
     </MSBuild>
-    <!-- ADR-0079/M0106: the Navigation plugin's Cook module, built here and carried next to the plugin's sources (Navigation.plugin.items runs it from Cook\lib). -->
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Navigation\Cook\Navigation.Cook.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Navigation\Cook\Navigation.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeNavigationCookModule" />
-    </MSBuild>
-    <!-- ADR-0078/M0113: the Destruction plugin's Cook module (the fracture cooker), the same way. -->
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Destruction\Cook\Destruction.Cook.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Destruction\Cook\Destruction.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeDestructionCookModule" />
-    </MSBuild>
-    <!-- ADR-0079: the Recipes plugin's Cook module, with the C# compiler that it needs, the same way. -->
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Recipes\Cook\Recipes.Cook.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
-    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Recipes\Cook\Recipes.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeRecipesCookModule" />
+    <!-- ADR-0079: プラグイン Cook モジュール（Navigation / Destruction / Recipes）を一括で Restore/Build してパッケージへ同梱する。 -->
+    <ItemGroup>
+      <_CgePluginCookProject Include="$(CgeRepositoryRoot)plugins\Navigation\Cook\Navigation.Cook.csproj" PluginName="Navigation" />
+      <_CgePluginCookProject Include="$(CgeRepositoryRoot)plugins\Destruction\Cook\Destruction.Cook.csproj" PluginName="Destruction" />
+      <_CgePluginCookProject Include="$(CgeRepositoryRoot)plugins\Recipes\Cook\Recipes.Cook.csproj" PluginName="Recipes" />
+    </ItemGroup>
+    <MSBuild Projects="@(_CgePluginCookProject)" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
+    <MSBuild Projects="@(_CgePluginCookProject)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgePluginCookModule" />
     </MSBuild>
     <PropertyGroup>
-      <_CgeNavigationCookDirectory>@(_CgeNavigationCookModule->'%(RootDir)%(Directory)')</_CgeNavigationCookDirectory>
-      <_CgeDestructionCookDirectory>@(_CgeDestructionCookModule->'%(RootDir)%(Directory)')</_CgeDestructionCookDirectory>
-      <_CgeRecipesCookDirectory>@(_CgeRecipesCookModule->'%(RootDir)%(Directory)')</_CgeRecipesCookDirectory>
+      <_CgeNavigationCookDirectory>$(CgeRepositoryRoot)plugins\Navigation\Cook\bin\$(Configuration)\net10.0\</_CgeNavigationCookDirectory>
+      <_CgeDestructionCookDirectory>$(CgeRepositoryRoot)plugins\Destruction\Cook\bin\$(Configuration)\net10.0\</_CgeDestructionCookDirectory>
+      <_CgeRecipesCookDirectory>$(CgeRepositoryRoot)plugins\Recipes\Cook\bin\$(Configuration)\net10.0\</_CgeRecipesCookDirectory>
       <_CgeCookCliDirectory>@(_CgeCookCli->'%(RootDir)%(Directory)')</_CgeCookCliDirectory>
       <_CgeToolDirectory>@(_CgeTool->'%(RootDir)%(Directory)')</_CgeToolDirectory>
       <_CgeModelImportDirectory>@(_CgeModelImport->'%(RootDir)%(Directory)')</_CgeModelImportDirectory>
     </PropertyGroup>
     <ItemGroup>
+      <None Include="@(_CgeModuleAssembly)" Pack="true" PackagePath="modules\" />
       <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking'" Pack="true" PackagePath="lib\$(TargetFramework)\" />
-      <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking' and '%(_CgeEngineAssembly.Filename)' != 'Windows'" Pack="true" PackagePath="lib\net10.0\" />
+      <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking' and '%(_CgeEngineAssembly.Filename)' != 'Windows' and '%(_CgeEngineAssembly.Filename)' != 'Runtime.Windows'" Pack="true" PackagePath="lib\net10.0\" />
+      <None Include="@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)SceneModel.Analysis.dll');@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)SceneModel.Json.dll');@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)Kernels.dll');@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)Contracts.Shared.dll')" Pack="true" PackagePath="analyzers/dotnet/cs/" />
       <None Include="@(_CgeAnalyzerAssembly)" Pack="true" PackagePath="analyzers\dotnet\cs\" />
       <!-- With its runtimes\ folder (AssimpNet's native asset is listed in Cge.deps.json). Not Cook\ (packed as tools\Cook below) and not a
            win-x64\ copy an x64 test run of the solution can leave below the output folder. -->
       <None Include="$(_CgeToolDirectory)**\*" Exclude="$(_CgeToolDirectory)**\*.pdb;$(_CgeToolDirectory)Cook\**;$(_CgeToolDirectory)win-x64\**" Pack="true" PackagePath="tools\Cge\" />
-      <!-- The Cook module with its dependencies (the host shares CSharpGameEngine.Cooking with it, so that one is left out). -->
+      <!-- The Cook module with its dependencies (the host shares AIGameEngine.Cooking with it, so that one is left out). -->
       <None Include="$(_CgeNavigationCookDirectory)*" Exclude="$(_CgeNavigationCookDirectory)*.pdb;$(_CgeNavigationCookDirectory)Cooking.dll" Pack="true" PackagePath="plugins\Navigation\Cook\lib\" />
       <None Include="$(_CgeDestructionCookDirectory)*" Exclude="$(_CgeDestructionCookDirectory)*.pdb;$(_CgeDestructionCookDirectory)Cooking.dll" Pack="true" PackagePath="plugins\Destruction\Cook\lib\" />
       <None Include="$(_CgeRecipesCookDirectory)*" Exclude="$(_CgeRecipesCookDirectory)*.pdb;$(_CgeRecipesCookDirectory)Cooking.dll" Pack="true" PackagePath="plugins\Recipes\Cook\lib\" />

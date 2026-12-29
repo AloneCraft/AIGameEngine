@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:44:52Z",
+  "sourceFingerprint": "9527da121837a982485698db079544e38250089f58f9156ba9fe645f50adcc27",
+  "freezeFingerprint": "d801c2f7e22b0cc5e13a47837822b5beb05adcd0501955b7f12b87405ad72027",
+  "checks": [
+    "build",
+    "reality-to-recipe"
+  ],
+  "mutants": [
+    "leak-raw-photo-path",
+    "hardcode-width-ignoring-setting"
+  ]
+}

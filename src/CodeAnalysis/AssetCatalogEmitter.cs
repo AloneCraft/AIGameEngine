@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
 using System.Text;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.SceneAnalysis.Json;
-using CSharpGameEngine.SceneAnalysis;
+using AIGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// ADR-0077 stage 7: <c>Assets/</c> の下のファイルから、型付きのアセット参照 <c>Assets.Sounds.Jump</c> を生成する。
@@ -14,7 +14,7 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// <c>ModelAsset</c>、<c>.png</c>/<c>.jpg</c> は <c>TextureAsset</c>、<c>.cgefont</c> は <c>FontAsset</c>、<c>.json</c> は <c>JsonAsset</c>。シーン JSON が <c>"Assets/…"</c> で書いたパスに対応するファイルが
 /// 無ければ SCENE208(エラー)にする。モデルの後ろに付けた「:動きの名前」は外して調べる。プラグインが組み立ての途中で作るファイル（<c>CgeCookedAssetExtensions</c> の拡張子）は、ここからは見えないので調べない。
 /// </summary>
-internal static partial class AssetCatalogEmitter {
+internal static partial class AssetCatalogEmitter{
     internal const string HintName="GameSystem.Assets.g.cs";
     /// <summary>1 つの値に、「|」で区切って何個も書く項目がある（<c>MeshMaterials.Paths</c>）。</summary>
     private static readonly Regex AssetPathPattern=new("(?<=[\"|])((?:Plugins/[^\"/\\\\|]+/)?Assets/[^\"\\\\|]+)(?=[\"|])",RegexOptions.Compiled);
@@ -22,8 +22,8 @@ internal static partial class AssetCatalogEmitter {
     internal static readonly DiagnosticDescriptor MissingAsset=new(
         id:"SCENE208",
         title:"A scene refers to an asset file that does not exist",
-        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png, .jpg, .hdr, .dds, .json, .cgeui, .cgeuitheme, .cgeplaces or .cgesurface with this path)",
-        category:"CSharpGameEngine.Entities.CodeGen",
+        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png, .jpg, .hdr, .dds, .json, .cgeui, .cgeuitheme, .cgeplaces, .cgehair, .cgecloth, .cgesurface or .cgecompute with this path)",
+        category:"AIGameEngine.Entities.CodeGen",
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
 
@@ -48,8 +48,8 @@ internal static partial class AssetCatalogEmitter {
         if(PluginRoots is not null){
             foreach(var Plugin in PluginRoots){
                 var PluginRootPath=Plugin.Directory.Replace('\\','/');
-                if(!PluginRootPath.EndsWith("/",StringComparison.Ordinal)){ PluginRootPath+="/"; }
-                if(!Path.StartsWith(PluginRootPath+"Assets/",StringComparison.OrdinalIgnoreCase)){ continue; }
+                if(!PluginRootPath.EndsWith("/",StringComparison.Ordinal)){PluginRootPath+="/";}
+                if(!Path.StartsWith(PluginRootPath+"Assets/",StringComparison.OrdinalIgnoreCase)){continue;}
                 var PluginRelative=SceneFiles.PluginsFolderName+"/"+Plugin.Name+"/"+Path.Substring(PluginRootPath.Length);
                 return KindOf(PluginRelative) is not null?PluginRelative:null;
             }
@@ -57,12 +57,12 @@ internal static partial class AssetCatalogEmitter {
         string Relative;
         if(!string.IsNullOrEmpty(ProjectDir)){
             var Root=ProjectDir!.Replace('\\','/');
-            if(!Root.EndsWith("/",StringComparison.Ordinal)){ Root+="/"; }
-            if(!Path.StartsWith(Root,StringComparison.OrdinalIgnoreCase)){ return null; }
+            if(!Root.EndsWith("/",StringComparison.Ordinal)){Root+="/";}
+            if(!Path.StartsWith(Root,StringComparison.OrdinalIgnoreCase)){return null;}
             Relative=Path.Substring(Root.Length);
-        } else {
+        }else{
             var At=Path.LastIndexOf("/Assets/",StringComparison.OrdinalIgnoreCase);
-            if(At<0){ return null; }
+            if(At<0){return null;}
             Relative=Path.Substring(At+1);
         }
 
@@ -77,7 +77,7 @@ internal static partial class AssetCatalogEmitter {
 
     private static string?KindOf(string Path){
         var Extension=System.IO.Path.GetExtension(Path).ToLowerInvariant();
-        return Extension switch {
+        return Extension switch{
             ".wav"=>"SoundAsset",
             ".glb" or ".gltf" or ".fbx"=>"ModelAsset",
             ".png" or ".jpg" or ".jpeg" or ".hdr" or ".dds"=>"TextureAsset",
@@ -86,8 +86,14 @@ internal static partial class AssetCatalogEmitter {
             ".json" or ".cgemap" or ".cgetileset" or ".cgeui" or ".cgeuitheme"=>"JsonAsset",
             // たくさん置く形の、置き方の並び。
             ".cgeplaces"=>"PlacementsAsset",
+            // 毛筋の並び。
+            ".cgehair"=>"HairStrandsAsset",
+            // 体に付いた布。
+            ".cgecloth"=>"ClothGarmentAsset",
             // 表面を求める計算。
             ".cgesurface"=>"MaterialProgramAsset",
+            // GPU の計算。
+            ".cgecompute"=>"ComputeProgramAsset",
             DataAssetExtension=>DataAssetKind,
             _=>null,
         };
@@ -98,7 +104,7 @@ internal static partial class AssetCatalogEmitter {
     private const string DataAssetKind="DataAsset";
 
     /// <summary>コンパイル内容に照らして読み取ったデータアセットファイル。その値を C# として表すか、カタログから除外する原因となる問題を表す。</summary>
-    internal readonly struct DataAssetModel(string RelativePath,string?TypeFullyQualifiedName,string?Expression,ImmutableArray<Diagnostic>Diagnostics) {
+    internal readonly struct DataAssetModel(string RelativePath,string?TypeFullyQualifiedName,string?Expression,ImmutableArray<Diagnostic>Diagnostics){
         internal readonly string RelativePath=RelativePath;
         internal readonly string?TypeFullyQualifiedName=TypeFullyQualifiedName;
         internal readonly string?Expression=Expression;
@@ -106,19 +112,19 @@ internal static partial class AssetCatalogEmitter {
     }
 
     internal static DataAssetModel?AnalyzeDataAsset(AdditionalText File,string?RelativePath,Compilation Compilation,CancellationToken CancellationToken){
-        if(RelativePath is null||!RelativePath.EndsWith(DataAssetExtension,StringComparison.OrdinalIgnoreCase)||File.GetText(CancellationToken) is not { }Text){
+        if(RelativePath is null||!RelativePath.EndsWith(DataAssetExtension,StringComparison.OrdinalIgnoreCase)||File.GetText(CancellationToken) is not {}Text){
             return null;
         }
-        var Value=CSharpGameEngine.SceneAnalysis.Json.SceneJsonSceneAnalyzer.AnalyzeDataAsset(Text.ToString(),Compilation,out var Problems);
+        var Value=AIGameEngine.SceneAnalysis.Json.SceneJsonSceneAnalyzer.AnalyzeDataAsset(Text.ToString(),Compilation,out var Problems);
         return new DataAssetModel(RelativePath,Value?.TypeFullyQualifiedName,Value?.EmitExpressionText,
             [.. Problems.Select(Problem=>Diagnostic.Create(Problem.Descriptor,SceneJsonDslAnalyzer.Locate(File.Path,Text,Problem.Start,Problem.End),Problem.Arguments))]);
     }
 
     internal static void Emit(SourceProductionContext Context,ImmutableArray<string>AssetPaths,ImmutableArray<DataAssetModel>DataAssets=default,ImmutableArray<(string Path,string Json)>ImageMetadata=default){
-        if(AssetPaths.IsEmpty){ return; }
+        if(AssetPaths.IsEmpty){return;}
         Dictionary<string,DataAssetModel>DataByPath=new(StringComparer.Ordinal);
         foreach(var Data in DataAssets.IsDefault?[]:DataAssets){
-            foreach(var Problem in Data.Diagnostics){ Context.ReportDiagnostic(Problem); }
+            foreach(var Problem in Data.Diagnostics){Context.ReportDiagnostic(Problem);}
             DataByPath[Data.RelativePath]=Data;
         }
         var Images=ReadImages(Context,ImageMetadata);
@@ -159,7 +165,7 @@ internal static partial class AssetCatalogEmitter {
             var Source=Text.ToString();
             foreach(Match Found in AssetPathPattern.Matches(Source)){
                 var Asset=FileOf(Found.Groups[1].Value);
-                if(Known.Contains(Asset)||Cooked.Contains(System.IO.Path.GetExtension(Asset),StringComparer.OrdinalIgnoreCase)){ continue; }
+                if(Known.Contains(Asset)||Cooked.Contains(System.IO.Path.GetExtension(Asset),StringComparer.OrdinalIgnoreCase)){continue;}
                 var Span=new TextSpan(Found.Groups[1].Index,Asset.Length);
                 Context.ReportDiagnostic(Diagnostic.Create(MissingAsset,Location.Create(Path,Span,Text.Lines.GetLinePositionSpan(Span)),Asset));
             }
@@ -171,31 +177,31 @@ internal static partial class AssetCatalogEmitter {
     /// </summary>
     private static string FileOf(string Value){
         var Separator=Value.LastIndexOf(':');
-        if(Separator<=Value.LastIndexOf('/')){ return Value; }
+        if(Separator<=Value.LastIndexOf('/')){return Value;}
         var File=Value.Substring(0,Separator);
-        if(KindOf(File)!="ModelAsset"){ return Value; }
+        if(KindOf(File)!="ModelAsset"){return Value;}
         return File;
     }
 
-    private static void Write(Folder Node,int Depth,List<string>Lines,Dictionary<string,DataAssetModel>DataByPath,Dictionary<string,CSharpGameEngine.CodeAnalysis.ImageContract.ImageImportSettings>Images){
+    private static void Write(Folder Node,int Depth,List<string>Lines,Dictionary<string,DataAssetModel>DataByPath,Dictionary<string,AIGameEngine.Contracts.ImageImportSettings>Images){
         var Indent=new string(' ',Depth*4);
         Lines.Add($"{Indent}internal static class {Node.Name} {{");
         foreach(var Entry in Node.Entries){
             if(Entry.Kind=="TextureAsset"&&Images.TryGetValue(Entry.Path,out var Image)){
                 WriteImage(Entry.Name,Entry.Path,Image,Indent+"    ",Lines);
-            } else if(Entry.Kind!=DataAssetKind){
-                Lines.Add($"{Indent}    public static readonly global::CSharpGameEngine.Authoring.{Entry.Kind} {Entry.Name} = new(\"{Entry.Path}\");");
-            } else if(DataByPath.TryGetValue(Entry.Path,out var Data)&&Data.TypeFullyQualifiedName is { }Type&&Data.Expression is { }Expression){
+            }else if(Entry.Kind!=DataAssetKind){
+                Lines.Add($"{Indent}    public static readonly global::AIGameEngine.Authoring.{Entry.Kind} {Entry.Name} = new(\"{Entry.Path}\");");
+            }else if(DataByPath.TryGetValue(Entry.Path,out var Data)&&Data.TypeFullyQualifiedName is {}Type&&Data.Expression is {}Expression){
                 // データアセットはその値自体を指す。問題のあるドキュメントは除外する（問題は報告する）。
                 Lines.Add($"{Indent}    public static readonly {Type} {Entry.Name} = {Expression};");
             }
         }
 
-        foreach(var Child in Node.Children){ Write(Child,Depth+1,Lines,DataByPath,Images); }
+        foreach(var Child in Node.Children){Write(Child,Depth+1,Lines,DataByPath,Images);}
         Lines.Add($"{Indent}}}");
     }
 
-    private sealed class Folder(string Name) {
+    private sealed class Folder(string Name){
         internal readonly string Name=Name;
         internal readonly List<(string Name,string Kind,string Path)>Entries=[];
         internal readonly List<Folder>Children=[];
@@ -203,7 +209,7 @@ internal static partial class AssetCatalogEmitter {
         internal Folder Child(string Raw){
             var Wanted=AssetCatalogLayout.FolderName(this.Name,Raw);
             var Existing=this.Children.FirstOrDefault(Child=>Child.Name==Wanted);
-            if(Existing is not null){ return Existing; }
+            if(Existing is not null){return Existing;}
             var Created=new Folder(Wanted);
             this.Children.Add(Created);
             return Created;
@@ -213,5 +219,4 @@ internal static partial class AssetCatalogEmitter {
             this.Entries.Add((Name,KindOf(Path)!,Path));
         }
     }
-
 }

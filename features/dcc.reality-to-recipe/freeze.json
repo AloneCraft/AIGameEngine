@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.reality-to-recipe/feature.json": "f27b2d2530a65059bbbe38ac1649de733f7594904898d4c7d0d76db62ed74402",
+    "tests/AuthoringTests/DccRealityToRecipeSpec.cs": "05c338455b9d72d56e004432b37d58faff3aeb646505842837fc3df83a02d338"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:36:57Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.reality-to-recipe/feature.json",
+        "tests/AuthoringTests/DccRealityToRecipeSpec.cs"
+      ]
+    }
+  ]
+}

@@ -1,18 +1,18 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>床や物に当たってはね返る破片。形を置いて描く。</summary>
 [Effect(Capacity=1024)]
-public struct Rubble() {
+public struct Rubble(){
     public int First=200;
     public float Bounce=0.5f;
     public float Friction=0.2f;
     public float Reach=4f;
     public uint Seed;
 
-    public struct Chip {
+    public struct Chip{
         public Vector3 Position;
         public Vector3 Velocity;
         public Vector3 Axis;
@@ -31,7 +31,7 @@ public struct Rubble() {
     public static void Move(ref Chip Chip,in Rubble Rubble,in SceneSurface Scene,in EffectFrame Frame){
         Motion.Fall(ref Chip.Velocity,9.8f,Frame.Step);
         Motion.Move(ref Chip.Position,Chip.Velocity,Frame.Step);
-        if(Motion.Collide(ref Chip.Position,ref Chip.Velocity,Scene,0.05f,Rubble.Bounce,Rubble.Friction)){ Chip.Hits++; }
+        if(Motion.Collide(ref Chip.Position,ref Chip.Velocity,Scene,0.05f,Rubble.Bounce,Rubble.Friction)){Chip.Hits++;}
     }
     [EffectDraw(Mesh="Cube")]
     public static EffectMesh Draw(in Chip Chip){
@@ -43,12 +43,12 @@ public struct Rubble() {
 
 /// <summary>風に流れる木の葉。形の表面から出る。</summary>
 [Effect(Capacity=2048)]
-public struct Leaves() {
+public struct Leaves(){
     public float Rate=600f;
     public float Reach=20f;
     public uint Seed;
 
-    public struct Leaf {
+    public struct Leaf{
         public Vector3 Position;
         public Vector3 Velocity;
         public Vector3 Normal;
@@ -73,12 +73,12 @@ public struct Leaves() {
 
 /// <summary>滝の下から上がり、水面に落ちて消えるしぶき。</summary>
 [Effect(Capacity=2048)]
-public struct Spray() {
+public struct Spray(){
     public float Rate=900f;
     public float Reach=10f;
     public uint Seed;
 
-    public struct Drop {
+    public struct Drop{
         public Vector3 Position;
         public Vector3 Velocity;
         public float Age;
@@ -91,13 +91,13 @@ public struct Spray() {
         Drop.Position=Fall.Position+new Vector3(Random.Signed(),0f,Random.Signed())*0.2f;
         Drop.Velocity=new Vector3(Fall.Velocity.X,-Fall.Velocity.Y*0.4f,Fall.Velocity.Z)+Random.OnSphere()*0.5f;
         Drop.Height=Fall.Drop;
-        if(Fall.Drop>0f){ Drop.Life=2f; }
+        if(Fall.Drop>0f){Drop.Life=2f;}
     }
     public static void Move(ref Drop Drop,in WaterField Water,in EffectFrame Frame){
         Motion.Fall(ref Drop.Velocity,9.8f,Frame.Step);
         Motion.Move(ref Drop.Position,Drop.Velocity,Frame.Step);
         var Below=Water.At(Drop.Position);
-        if(Below.Depth>0f&&Drop.Position.Y<Below.Height){ Drop.Life=0f; }
+        if(Below.Depth>0f&&Drop.Position.Y<Below.Height){Drop.Life=0f;}
     }
     [EffectDraw]
     public static EffectSprite Draw(in Drop Drop)=>new(Drop.Position,0.04f,new(500f));
@@ -105,11 +105,11 @@ public struct Spray() {
 
 /// <summary>飛んだ跡に残る帯。1 つの物から 3 本出る。</summary>
 [Effect(Capacity=1024)]
-public struct Comet() {
+public struct Comet(){
     public float Rate=180f;
     public uint Seed;
 
-    public struct Dot {
+    public struct Dot{
         public Vector3 Position;
         public float Age;
         public float Life;
@@ -133,14 +133,14 @@ public struct Comet() {
 
 /// <summary>止まった立方体。絵を、光線から計算した値と比べるために使う。</summary>
 [Effect(Capacity=16)]
-public struct Block() {
+public struct Block(){
     public int Count=1;
     public float Life=1f;
     public float Size=1f;
     public Vector3 Color=Vector3.One;
     public float Glow;
 
-    public struct Piece { public Vector3 Position; }
+    public struct Piece{public Vector3 Position;}
     [EffectLoop(Count=nameof(Count),Life=nameof(Life))]
     public static Piece Put(float Age,in EffectFrame Frame){
         Piece Piece;
@@ -148,15 +148,15 @@ public struct Block() {
         return Piece;
     }
     [EffectDraw(Mesh="Cube")]
-    public static EffectMesh Draw(in Piece Piece,in Block Block)=>new(Piece.Position,Block.Size,Block.Color){ Glow=Block.Glow };
+    public static EffectMesh Draw(in Piece Piece,in Block Block)=>new(Piece.Position,Block.Size,Block.Color){Glow=Block.Glow};
 }
 
 /// <summary>右へまっすぐ伸びた、止まった帯。赤は、始まりから 1 m ごとに 1 ずつ増える。</summary>
 [Effect(Capacity=16)]
-public struct Rail() {
+public struct Rail(){
     public int Count=5;
 
-    public struct Dot {
+    public struct Dot{
         public Vector3 Position;
         public float Age;
         public float Life;

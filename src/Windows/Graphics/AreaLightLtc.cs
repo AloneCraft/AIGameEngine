@@ -1,9 +1,9 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 
 /// <summary>片面のランバート反射長方形発光体に対する、恒等 LTC 評価。戻り値は受光点から見た余弦重み付き立体角なので、nit 単位の RGB 輝度をそのまま乗算して、マテリアル BRDF の適用前に lux 単位の放射照度を得る。</summary>
-public static class AreaLightLtc {
+public static class AreaLightLtc{
     private const float MinimumDirectionLengthSquared=1e-12f;
     private const float BasisOrthogonalityTolerance=1e-3f;
     private const float MinimumRightHandedness=0.999f;

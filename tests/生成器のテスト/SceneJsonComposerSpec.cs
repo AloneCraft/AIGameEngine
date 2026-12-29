@@ -1,17 +1,17 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneAnalysis.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>場面の中に置いた場面が、同じ中身を手で書いた場面と同じになるか。</summary>
-public sealed class SceneJsonComposerSpec {
-    private const string Transform="CSharpGameEngine.Entities.Transform";
+public sealed class SceneJsonComposerSpec{
+    private const string Transform="AIGameEngine.Entities.Transform";
     // 扉の場面。枠の下に取っ手がある。
     private static readonly string Door=Scene("Door","""
-        {"id":"r","name":"扉","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":1}}],"children":[
-          {"id":"knob","name":"取っ手","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":2,"F":3}}},{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C3","members":{"Value":0.5}}],"children":[
+        {"id":"r","name":"扉","components":[{"type":"AIGameEngine.Entities.Transform","members":{}},{"type":"Sample.C1","members":{"Value":1}}],"children":[
+          {"id":"knob","name":"取っ手","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":2,"F":3}}},{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C3","members":{"Value":0.5}}],"children":[
             {"id":"pin","name":"ねじ","components":[{"type":"Sample.C1","members":{"Value":3}}]}]}]}
         """);
 
@@ -27,15 +27,15 @@ public sealed class SceneJsonComposerSpec {
         """{"id":"a","name":"扉","components":[T],"children":[KNOB]}""")]
     // 中の物の値を変える。書かなかった値は残る。
     [InlineData("""{"id":"a","scene":"Sample.Scenes.Door","overrides":[{"node":"pin","name":"釘","components":[{"type":"Sample.C1","members":{"Value":8}}],"children":[{"id":"q","name":"頭"}]}]}""",
-        """{"id":"a","name":"扉","components":[T,{"type":"Sample.C1","members":{"Value":1}}],"children":[{"id":"a/knob","name":"取っ手","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":2,"F":3}}},{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C3","members":{"Value":0.5}}],"children":[{"id":"a/pin","name":"釘","components":[{"type":"Sample.C1","members":{"Value":8}}],"children":[{"id":"a/q","name":"頭"}]}]}]}""")]
+        """{"id":"a","name":"扉","components":[T,{"type":"Sample.C1","members":{"Value":1}}],"children":[{"id":"a/knob","name":"取っ手","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":2,"F":3}}},{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C3","members":{"Value":0.5}}],"children":[{"id":"a/pin","name":"釘","components":[{"type":"Sample.C1","members":{"Value":8}}],"children":[{"id":"a/q","name":"頭"}]}]}]}""")]
     // 値を 1 つだけ変える。同じ部品の、書かなかった値は残る。
-    [InlineData("""{"id":"a","scene":"Sample.Scenes.Door","overrides":[{"node":"knob","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Scale":{"R":2,"U":2,"F":2}}}]}]}""",
-        """{"id":"a","name":"扉","components":[T,{"type":"Sample.C1","members":{"Value":1}}],"children":[{"id":"a/knob","name":"取っ手","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":2,"F":3},"Scale":{"R":2,"U":2,"F":2}}},{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C3","members":{"Value":0.5}}],"children":[{"id":"a/pin","name":"ねじ","components":[{"type":"Sample.C1","members":{"Value":3}}]}]}]}""")]
+    [InlineData("""{"id":"a","scene":"Sample.Scenes.Door","overrides":[{"node":"knob","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Scale":{"R":2,"U":2,"F":2}}}]}]}""",
+        """{"id":"a","name":"扉","components":[T,{"type":"Sample.C1","members":{"Value":1}}],"children":[{"id":"a/knob","name":"取っ手","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":2,"F":3},"Scale":{"R":2,"U":2,"F":2}}},{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C3","members":{"Value":0.5}}],"children":[{"id":"a/pin","name":"ねじ","components":[{"type":"Sample.C1","members":{"Value":3}}]}]}]}""")]
     // 中の物を子ごと外す。
     [InlineData("""{"id":"a","scene":"Sample.Scenes.Door","overrides":[{"node":"knob","removed":true}]}""",
         """{"id":"a","name":"扉","components":[T,{"type":"Sample.C1","members":{"Value":1}}],"children":[]}""")]
     public void Compose(string Placed,string Expected){
-        var Knob="""{"id":"a/knob","name":"取っ手","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":2,"F":3}}},{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C3","members":{"Value":0.5}}],"children":[{"id":"a/pin","name":"ねじ","components":[{"type":"Sample.C1","members":{"Value":3}}]}]}""";
+        var Knob="""{"id":"a/knob","name":"取っ手","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":2,"F":3}}},{"type":"Sample.C1","members":{"Value":2}},{"type":"Sample.C3","members":{"Value":0.5}}],"children":[{"id":"a/pin","name":"ねじ","components":[{"type":"Sample.C1","members":{"Value":3}}]}]}""";
         Expected=Expected.Replace("KNOB",Knob,StringComparison.Ordinal).Replace("[T","[{\"type\":\""+Transform+"\",\"members\":{}}",StringComparison.Ordinal);
         // 場面の子として置いたときと、一番上で受け継いだときの両方。
         Same(Scene("Room","{\"id\":\"room\",\"children\":["+Expected+"]}"),Scene("Room","{\"id\":\"room\",\"children\":["+Placed+"]}"),Door);
@@ -52,7 +52,7 @@ public sealed class SceneJsonComposerSpec {
         var Ids=new List<(string Id,string? Value)>();
         void Walk(SceneJsonValue Node){
             Ids.Add((Node.Get("id")!.Text!,Node.Get("components")?.Items.FirstOrDefault(static Item=>Item.Get("type")!.Text=="Sample.C1")?.Get("members")!.Get("Value")!.Text));
-            foreach(var Child in Node.Get("children")?.Items??[]){ Walk(Child); }
+            foreach(var Child in Node.Get("children")?.Items??[]){Walk(Child);}
         }
         Walk(Root);
         Assert.Equal(15,Ids.Count);

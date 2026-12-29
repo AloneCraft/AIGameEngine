@@ -1,0 +1,270 @@
+using AIGameEngine.Execution;
+
+namespace 人工人間.社会;
+
+/// <summary>
+/// 10 年のバックテスト。2010 年 10 月 1 日の一宮市を、2010 年までに分かっていた統計だけで作り、120 か月動かして、2020 年の国勢調査と比べる。
+/// 比べる単純な予測は「2010 年の値（割合）がそのまま続く」。2020 年の値は段 1 で見ているので、目隠しの試験ではない。
+/// 同じ住民とくじで、2 つの版を動かす。率の版は、出生を率で決め、結婚と離婚を起こさない（段 2）。選ぶ版は、出会い、結婚、離婚、出生を選択から起こす（段 4）。
+/// </summary>
+internal static class 振り返り{
+    private static readonly int[]区切り=[15,20,25,30,35,40,45,50,55,60,65,70,75,80,85];
+    private static readonly string[]表の区切り=["01_15～19歳","02_20～24歳","03_25～29歳","04_30～34歳","05_35～39歳","06_40～44歳","07_45～49歳","08_50～54歳","09_55～59歳","10_60～64歳","11_65～69歳","12_70～74歳","13_75～79歳","14_80～84歳","15_85歳以上"];
+    private static readonly string[]性の鍵=["1_男","2_女"];
+
+    /// <summary>1 つの時点の、比べる数。</summary>
+    private sealed class 姿{
+        internal double 人口;
+        internal readonly double[]年齢の組=new double[3];
+        /// <summary>［性］［年齢の区切り］。就業者、15 歳以上の人。</summary>
+        internal readonly double[][]働く=[new double[区切り.Length],new double[区切り.Length]];
+        internal readonly double[][]人=[new double[区切り.Length],new double[区切り.Length]];
+        internal double 失業;
+        internal double[]産業=[];
+        /// <summary>25〜34 歳の卒業者の、中学まで、高校、短大と高専、大学、大学院。</summary>
+        internal readonly double[]学歴=new double[5];
+        internal double 世帯;
+        /// <summary>［性］［年齢の区切り］。有配偶の人。</summary>
+        internal readonly double[][]有配偶=[new double[区切り.Length],new double[区切り.Length]];
+    }
+
+    private static readonly string[]版の名=["率の版","選ぶ版"];
+
+    internal static int する(int 人口の数,int くじの数,int 月数,bool 選ぶ版だけ){
+        if(WorkerThreads.Count!=1){
+            Console.Error.WriteLine($"{WorkerThreads.Variable}=1 を付けて動かす");
+            return 2;
+        }
+        var (住民,率,統計,所得の年)=始まり(人口の数);
+        var 結果=new(姿 姿,List<月の記録>記録,SortedDictionary<string,int>悪い)[2][];
+        for(var 版=0;版<2;版++){
+            var 選ぶ=版==1;
+            if(選ぶ版だけ&&!選ぶ){continue;}
+            var 一つの版=new(姿 姿,List<月の記録>記録,SortedDictionary<string,int>悪い)[人口の数*くじの数];
+            Parallel.For(0,一つの版.Length,new ParallelOptions{MaxDegreeOfParallelism=4},番=>{
+                using 世界 世界=new(住民[番/くじの数],(ulong)番+1,2010,率,選ぶ);
+                世界.進める(月数);
+                一つの版[番]=(数える(世界),世界.記録(),検査.する(世界));
+            });
+            結果[版]=一つの版;
+        }
+        結果[0]??=結果[1];
+        var 前=表から(Path.Combine(決まり.統計の根,"2010年"),統計);
+        var 後=表から(決まり.統計の根,決まり.統計);
+        Console.WriteLine($"2010 年 10 月から {月数} か月。人口 {人口の数} 通り × くじ {くじの数} 通りの平均。所得の表は {所得の年} 年。");
+        Console.WriteLine();
+        年ごと([..結果.Select(static 版=>版.Select(static 一つ=>一つ.記録).ToArray())]);
+        比べる([..結果.Select(static 版=>版.Select(static 一つ=>一つ.姿).ToArray())],前,後,統計.産業の名);
+        var 悪い=結果.Sum(static 版=>版.Sum(static 一つ=>一つ.悪い.Values.Sum()));
+        Console.WriteLine($"つじつまの合わない物: {悪い} 件 {string.Join("、",結果.SelectMany(static 版=>版.SelectMany(static 一つ=>一つ.悪い)).Where(static 組=>組.Value>0).GroupBy(static 組=>組.Key).Select(static 組=>$"{組.Key} {組.Sum(static 一つ=>一つ.Value)}"))}");
+        return Convert.ToInt32(悪い>0);
+    }
+
+    /// <summary>2010 年 10 月 1 日の住民と、その時までに分かっていた率。</summary>
+    internal static (人口[]住民,動態の率 率,人口の統計 統計,string 所得の年)始まり(int 人口の数){
+        var 根=Path.Combine(決まり.統計の根,"2010年");
+        // 2010 年以前の所得の表がまだないので、後の年の表を借りている（出典の帳簿に書く）。古い年の表があれば、それを使う。
+        var 所得の年=((string[])["2007","2012","2022"]).First(年=>File.Exists(統計の置き場.市の表(根,$"年齢と所得_{年}.csv")));
+        人口の統計 統計=new(根,所得の年);
+        var 全国=全国の表(Path.Combine(根,"全国"));
+        本命の作り方 作り方=new(統計,new(根,全国.母,全国.年金));
+        var 住民=new 人口[人口の数];
+        Parallel.For(0,人口の数,new ParallelOptions{MaxDegreeOfParallelism=4},番=>住民[番]=作り方.作る((ulong)番+1));
+        return (住民,new(根,統計,"2005","2003-2007","2007",決まり.始めの年の件数(2010)),統計,所得の年);
+    }
+
+    private static (string 母,string 年金)全国の表(string 所){
+        string 年(string 頭,string 尾){
+            var 名=Path.GetFileNameWithoutExtension(Directory.GetFiles(所,頭+"*.csv").Single());
+            return 名[頭.Length..^尾.Length];
+        }
+        return (年("末の子の年齢と母の仕事_",""),年("厚生年金の月額_",""));
+    }
+
+    private static 姿 数える(世界 世界){
+        姿 姿=new(){産業=new double[決まり.統計.産業の名.Length]};
+        var 月=世界.月;
+        foreach(var (家,人) in 世界.家族()){
+            if(!家.施設){姿.世帯++;}
+            foreach(var 一人 in 人){
+                var 齢=一人.身元.年齢(月);
+                姿.人口++;
+                if(齢<15){
+                    姿.年齢の組[0]++;
+                }else if(齢<65){
+                    姿.年齢の組[1]++;
+                }else{
+                    姿.年齢の組[2]++;
+                }
+                if(齢<15){continue;}
+                var 区=Array.FindLastIndex(区切り,低=>低<=齢);
+                var 仕事=世界.仕事(一人.印);
+                姿.人[一人.身元.性][区]++;
+                if(一人.暮らし.配偶==(byte)配偶.有配偶){姿.有配偶[一人.身元.性][区]++;}
+                if(仕事.状態==(byte)仕事の状態.働く){
+                    姿.働く[一人.身元.性][区]++;
+                    姿.産業[仕事.産業]++;
+                }
+                if(仕事.状態==(byte)仕事の状態.探す){姿.失業++;}
+                if(齢 is >=25 and <35&&仕事.状態!=(byte)仕事の状態.学校){姿.学歴[お金の決まり.学歴の段((学歴)世界.学び(一人.印).学歴)]++;}
+            }
+        }
+        return 姿;
+    }
+
+    /// <summary>国勢調査の表から、同じ数を取る。年齢の分からない人の分は、分かる人の割合で分けない（割合で比べるので消える）。</summary>
+    private static 姿 表から(string 根,人口の統計 統計){
+        string 所(string 名)=>統計の置き場.市の表(根,名+".csv");
+        姿 姿=new(){人口=統計.総人口,産業=new double[統計.産業の名.Length]};
+        for(var 齢=0;齢<=人口の統計.最高年齢;齢++){
+            var 数=統計.年齢[0][齢]+統計.年齢[1][齢];
+            if(齢<15){
+                姿.年齢の組[0]+=数;
+            }else if(齢<65){
+                姿.年齢の組[1]+=数;
+            }else{
+                姿.年齢の組[2]+=数;
+            }
+        }
+        var 働=new 統計の表(所("年齢と働いているか"),"男女","年齢");
+        for(var 性=0;性<2;性++){
+            for(var 区=0;区<区切り.Length;区++){
+                var 鍵=$"{性の鍵[性]}|{表の区切り[区]}";
+                if(!働.鍵の列.Contains(鍵)){
+                    // 85 歳以上が細かく分かれている表は、足し合わせる。
+                    foreach(var 細かい in 働.鍵の列.Where(鍵_=>鍵_.StartsWith(性の鍵[性]+"|",StringComparison.Ordinal)&&年齢の下限(鍵_)>=85)){
+                        姿.働く[性][区]+=働.値(細かい,"11_就業者");
+                        姿.人[性][区]+=働.値(細かい,"0_総数");
+                    }
+                    continue;
+                }
+                姿.働く[性][区]=働.値(鍵,"11_就業者");
+                姿.人[性][区]=働.値(鍵,"0_総数");
+            }
+        }
+        姿.失業=働.値("0_総数|00_総数","12_完全失業者");
+        // 有配偶の割合は、配偶関係の 4 つの和を分母にする（配偶関係の分からない人を除く）。
+        var 配=new 統計の表(所("年齢と配偶関係"),"男女","配偶関係");
+        for(var 性=0;性<2;性++){
+            for(var 区=0;区<区切り.Length;区++){
+                var 列=表の区切り[区];
+                if(区==区切り.Length-1){列="R4_（再掲）85歳以上";}
+                var 四つ=((string[])["1_未婚","2_有配偶","3_死別","4_離別"]).Sum(種=>配.値($"{性の鍵[性]}|{種}",列));
+                姿.有配偶[性][区]=配.値($"{性の鍵[性]}|2_有配偶",列)/Math.Max(1,四つ)*姿.人[性][区];
+            }
+        }
+        var 産=new 統計の表(所("年齢と産業"),"男女","産業3部門","産業");
+        for(var 番=0;番<統計.産業の名.Length;番++){
+            var 鍵=産.鍵の列.First(鍵_=>鍵_.StartsWith("0_総数|",StringComparison.Ordinal)&&鍵_.EndsWith("|"+統計.産業の名[番],StringComparison.Ordinal));
+            姿.産業[番]=産.値(鍵,"00_総数");
+        }
+        var 学=new 統計の表(所("年齢と学歴"),"男女","年齢");
+        string[]学歴の列=["11_（卒業者）小学校","12_（卒業者）中学校","13_（卒業者）高校・旧中","14_（卒業者）短大・高専","15_（卒業者）大学","16_（卒業者）大学院"];
+        int[]段=[0,0,1,2,3,4];
+        foreach(var 年齢 in (string[])["03_25～29歳","04_30～34歳"]){
+            for(var 番=0;番<学歴の列.Length;番++){姿.学歴[段[番]]+=学.値("0_総数|"+年齢,学歴の列[番]);}
+        }
+        姿.世帯=統計.世帯の数;
+        return 姿;
+    }
+
+    private static int 年齢の下限(string 鍵){
+        var 名=鍵[(鍵.IndexOf('|')+1)..];
+        var 数=new string([..名.SkipWhile(static 字=>字!='_').Skip(1).TakeWhile(char.IsAsciiDigit)]);
+        if(数.Length==0){return -1;}
+        return int.Parse(数,System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static void 年ごと(List<月の記録>[][]記録){
+        Dictionary<int,int[]>読む(string 名)=>File.ReadLines(統計の置き場.市の表(決まり.統計の根,名+".csv")).Skip(1).Select(static 行=>行.Split(',').Select(int.Parse).ToArray()).ToDictionary(static 行=>行[0]);
+        var 動態=読む("年ごとの出生と死亡");
+        var 結婚=読む("年ごとの結婚と離婚");
+        (string 名,Func<月の記録,int>何,Dictionary<int,int[]>実際,int 列)[]物=[
+            ("出生",static 月=>月.出生,動態,1),
+            ("死亡",static 月=>月.死亡,動態,2),
+            ("結婚",static 月=>月.結婚,結婚,1),
+            ("離婚",static 月=>月.離婚,結婚,2),
+        ];
+        foreach(var (名,何,実際,列) in 物){
+            Console.WriteLine($"| 年 | {名}：率の版 | {名}：選ぶ版 | {名}：2010年が続く | {名}：実際 |");
+            Console.WriteLine("|---|---|---|---|---|");
+            var 外れ=new double[3];
+            var 年数=0;
+            for(var 年=2011;年<=2019;年++){
+                if(!実際.TryGetValue(年,out var 本当)){continue;}
+                // 0 の月が 2010 年 10 月なので、2011 年 1 月は 3。
+                var 版=記録.Select(一つの版=>一つの版.Average(一つ=>一つ.Where(月=>(月.月+9)/12==年-2010).Sum(何))).ToArray();
+                var 続く=実際[2010][列];
+                外れ[0]+=Math.Abs(版[0]/本当[列]-1);
+                外れ[1]+=Math.Abs(版[1]/本当[列]-1);
+                外れ[2]+=Math.Abs(続く/(double)本当[列]-1);
+                年数++;
+                Console.WriteLine($"| {年} | {版[0]:N0} | {版[1]:N0} | {続く:N0} | {本当[列]:N0} |");
+            }
+            Console.WriteLine($"| 外れの平均 | {外れ[0]/年数:P1} | {外れ[1]/年数:P1} | {外れ[2]/年数:P1} | |");
+            Console.WriteLine();
+        }
+        Console.WriteLine($"選ぶ版の、10 年の交際の始まり {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.交際)):N0}、アプリでの結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.アプリで結婚)):N0}、子と暮らすひとり親のため住めなかった結婚 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.住めなかった結婚)):N0}。");
+        Console.WriteLine($"転入 − 転出（10 年）: 率の版 {記録[0].Average(static 一つ=>一つ.Sum(static 月=>月.転入-月.転出)):N0}、選ぶ版 {記録[1].Average(static 一つ=>一つ.Sum(static 月=>月.転入-月.転出)):N0}");
+        Console.WriteLine();
+    }
+
+    private static void 比べる(姿[][]結果,姿 前,姿 後,string[]産業の名){
+        Console.WriteLine("| 物 | 率の版 | 選ぶ版 | 2010年が続く | 2020年の実際 |");
+        Console.WriteLine("|---|---|---|---|---|");
+        void 行(string 名,Func<姿,double>何,string 形){
+            Console.WriteLine($"| {名} | {結果[0].Average(何).ToString(形)} | {結果[1].Average(何).ToString(形)} | {何(前).ToString(形)} | {何(後).ToString(形)} |");
+        }
+        行("人口",static 姿=>姿.人口,"N0");
+        行("15歳未満の割合",static 姿=>姿.年齢の組[0]/姿.年齢の組.Sum(),"P1");
+        行("65歳以上の割合",static 姿=>姿.年齢の組[2]/姿.年齢の組.Sum(),"P1");
+        行("一般世帯の数",static 姿=>姿.世帯,"N0");
+        行("就業者",static 姿=>姿.働く.Sum(static 行_=>行_.Sum()),"N0");
+        行("完全失業者",static 姿=>姿.失業,"N0");
+        Console.WriteLine();
+        性と年齢("働く人の割合",static 姿=>姿.働く,結果,前,後);
+        性と年齢("有配偶の割合",static 姿=>姿.有配偶,結果,前,後);
+        割合の表("産業",産業の名,static 姿=>姿.産業,結果,前,後,"F2");
+        割合の表("25〜34歳の最後の学校",["中学まで","高校","短大と高専","大学","大学院"],static 姿=>姿.学歴,結果,前,後,"F1");
+    }
+
+    /// <summary>性と年齢ごとの割合。外れは、割合の差（ポイント）の平均。</summary>
+    private static void 性と年齢(string 名,Func<姿,double[][]>何,姿[][]結果,姿 前,姿 後){
+        Console.WriteLine($"| 性 | 年齢 | {名}：率の版 | 選ぶ版 | 2010年が続く | 2020年の実際 |");
+        Console.WriteLine("|---|---|---|---|---|---|");
+        var 外れ=new double[3];
+        var 数=0;
+        for(var 性=0;性<2;性++){
+            for(var 区=0;区<区切り.Length;区++){
+                double 割合(姿 姿)=>何(姿)[性][区]/Math.Max(1,姿.人[性][区]);
+                var 版=結果.Select(一つの版=>一つの版.Average(割合)).ToArray();
+                var 実際=割合(後);
+                外れ[0]+=Math.Abs(版[0]-実際);
+                外れ[1]+=Math.Abs(版[1]-実際);
+                外れ[2]+=Math.Abs(割合(前)-実際);
+                数++;
+                Console.WriteLine($"| {性の名[性]} | {区切り[区]}〜 | {版[0]:P1} | {版[1]:P1} | {割合(前):P1} | {実際:P1} |");
+            }
+        }
+        Console.WriteLine($"| 平均の外れ（ポイント） | | {外れ[0]/数*100:F1} | {外れ[1]/数*100:F1} | {外れ[2]/数*100:F1} | |");
+        Console.WriteLine();
+    }
+
+    private static void 割合の表(string 名,string[]区分,Func<姿,double[]>何,姿[][]結果,姿 前,姿 後,string 形){
+        Console.WriteLine($"| {名} | 率の版 | 選ぶ版 | 2010年が続く | 2020年の実際 |");
+        Console.WriteLine("|---|---|---|---|---|");
+        var 外れ=new double[3];
+        for(var 番=0;番<区分.Length;番++){
+            double 割合(姿 姿)=>何(姿)[番]/何(姿).Sum();
+            var 版=結果.Select(一つの版=>一つの版.Average(割合)).ToArray();
+            外れ[0]+=Math.Abs(版[0]-割合(後));
+            外れ[1]+=Math.Abs(版[1]-割合(後));
+            外れ[2]+=Math.Abs(割合(前)-割合(後));
+            Console.WriteLine($"| {区分[番]} | {版[0]:P1} | {版[1]:P1} | {割合(前):P1} | {割合(後):P1} |");
+        }
+        Console.WriteLine($"| 平均の外れ（ポイント） | {(外れ[0]/区分.Length*100).ToString(形)} | {(外れ[1]/区分.Length*100).ToString(形)} | {(外れ[2]/区分.Length*100).ToString(形)} | |");
+        Console.WriteLine();
+    }
+
+    private static readonly string[]性の名=["男","女"];
+}

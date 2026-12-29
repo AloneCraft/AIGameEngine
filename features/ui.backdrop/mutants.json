@@ -1,0 +1,26 @@
+[
+  {
+    "id": "one-way-blur",
+    "breaks": "横だけをぼかさず、縦だけをぼかす",
+    "file": "src/Windows/Graphics/StageScreenEffects.cs",
+    "find": "A=new(1f/this.DisplayWidth,0f,Math.Max(Pixels,0.5f),Pixels*1.5f)",
+    "replace": "A=new(0f,1f/this.DisplayHeight,Math.Max(Pixels,0.5f),Pixels*1.5f)",
+    "caughtBy": ["picture"]
+  },
+  {
+    "id": "snapshot-after-all",
+    "breaks": "写す所で、それまでのまとまりを閉じない（同じ種類の箱が続くと、後の箱も写る）",
+    "file": "src/Runtime.Core/Windows/ScreenUi.cs",
+    "find": "                    if(Open is{ }Below){ this.BatchBuffer.Add(Below with{ VertexCount=Before-Below.FirstVertex }); }\n                    Open=null;\n",
+    "replace": "                    if(Open is{ }Below){ this.BatchBuffer.Add(Below with{ VertexCount=Before-Below.FirstVertex+6*Convert.ToInt32(Below.Shading<RenderScreenShading.Material) }); }\n                    Open=null;\n",
+    "caughtBy": ["picture"]
+  },
+  {
+    "id": "linear-as-display",
+    "breaks": "材質の線形の色を、表示用の値に直さずに塗る",
+    "file": "assets/Shaders/ScreenEffects.hlsl",
+    "find": "    color.rgb = lerp(1.055 * pow(max(color.rgb, 1e-6), 1.0 / 2.4) - 0.055, color.rgb * 12.92, step(color.rgb, 0.0031308));\n",
+    "replace": "",
+    "caughtBy": ["picture"]
+  }
+]

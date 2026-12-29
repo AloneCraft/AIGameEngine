@@ -7,7 +7,7 @@ namespace AIGameEngine.Studio;
 /// ボタンや一覧の行に、アイコン・文字・補助の文字を同じ並びで入れる。
 /// XAML では <c>ui:Ui.Icon</c> と <c>ui:Ui.Label</c> を付け、コードでは <see cref="Button"/> などを使う。
 /// </summary>
-public static class Ui {
+public static class Ui{
     public static readonly DependencyProperty IconProperty=Register("Icon");
     public static readonly DependencyProperty LabelProperty=Register("Label");
     /// <summary>右端に薄く出す文字。キー操作や種類を書く。</summary>
@@ -29,9 +29,9 @@ public static class Ui {
         Target.Content=Line(GetIcon(Target),Label,GetNote(Target));
     }
 
-    /// <summary>アイコン、文字、右端の補助の文字を 2px 間隔で並べる。</summary>
+    /// <summary>アイコン、文字、右端の補助の文字を、見やすい間隔で並べる。</summary>
     internal static Grid Line(string? Icon,string? Label,string? Note=null,Brush? IconBrush=null){
-        var Row=new Grid{ColumnSpacing=UiScale.Gap};
+        var Row=new Grid{ColumnSpacing=UiScale.InlineGap};
         if(!string.IsNullOrEmpty(Icon)){
             var Picture=new UiIcon(Icon);
             if(IconBrush!=null){Picture.Foreground=IconBrush;}
@@ -43,7 +43,7 @@ public static class Ui {
                 new GridLength(1,GridUnitType.Star));
         }
         if(!string.IsNullOrEmpty(Note)){
-            Add(new TextBlock{Text=Note,Opacity=.7,Margin=new Thickness(10,0,0,0),VerticalAlignment=VerticalAlignment.Center},GridLength.Auto);
+            Add(new TextBlock{Text=Note,Opacity=.7,FontSize=UiScale.Small,Margin=new Thickness(10,0,0,0),VerticalAlignment=VerticalAlignment.Center},GridLength.Auto);
         }
         return Row;
         void Add(TextBlock Text,GridLength Width){
@@ -61,9 +61,15 @@ public static class Ui {
         return Made;
     }
 
+    internal static Button PrimaryButton(string Icon,string Label,Action? Click=null){
+        var Made=Button(Icon,Label,Click);
+        Made.Style=Style("UiPrimary");
+        return Made;
+    }
+
     /// <summary>文字を出さず、アイコンだけにするボタン。名前は読み上げとポインターの説明に使う。</summary>
     internal static Button IconButton(string Icon,string Name,Action? Click=null){
-        var Made=new Button();
+        var Made=new Button{Style=Style("UiCompactIcon")};
         SetIcon(Made,Icon);
         AutomationProperties.SetName(Made,Name);
         ToolTipService.SetToolTip(Made,Name);
@@ -71,17 +77,23 @@ public static class Ui {
         return Made;
     }
 
+    /// <summary>メニュー内のグループを区切る 1px の線。</summary>
+    internal static Border Divider()=>new(){Style=Style("UiMenuDivider")};
+
+    /// <summary>画面と同じフラットな枠で出すポップアップ。</summary>
+    internal static Flyout Flyout(UIElement Content)=>new(){Content=Content,FlyoutPresenterStyle=Style("UiFlyoutPresenter")};
+
     internal static TextBlock Text(string Value,bool Quiet=false){
         var Made=new TextBlock{Text=Value,TextWrapping=TextWrapping.Wrap};
         if(Quiet){Made.Foreground=Brush("UiSub");}
         return Made;
     }
 
-    /// <summary>共通スタイルの色を取り出す。</summary>
     /// <summary>ゲームの素材のパスなら、ファイル名だけにする。それ以外の文字はそのまま返す。</summary>
     internal static string ShortPath(string Value){
         if(!Value.StartsWith("Assets/",StringComparison.Ordinal)){return Value;}
         return Value[(Value.LastIndexOf('/')+1)..];
     }
     internal static Brush Brush(string Key)=>(Brush)StudioTheme.Shared[Key];
+    internal static Style Style(string Key)=>(Style)StudioTheme.Shared[Key];
 }

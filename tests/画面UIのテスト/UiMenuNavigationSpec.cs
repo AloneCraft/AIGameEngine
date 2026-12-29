@@ -1,12 +1,12 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-using static CSharpGameEngine.Tests.UiMenuSamples;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+using static AIGameEngine.Tests.UiMenuSamples;
+namespace AIGameEngine.Tests;
 /// <summary>意味の操作と、キー、マウス、指の読み替え。正しい答えは、設計書「操作と状態」の表。</summary>
 public class UiMenuNavigationSpec{
     private static UiMenuState At(string Path,string Selected)=>new(Path,Selected);
     private static UiMenuState After(UiMenu Menu,UiMenuState From,params UiArrow[]Arrows){
-        foreach(var Arrow in Arrows){ Menu.Arrow(ref From,Arrow,[]); }
+        foreach(var Arrow in Arrows){Menu.Arrow(ref From,Arrow,[]);}
         return From;
     }
     private static string[]Names(IEnumerable<UiMenuSignal>Signals)=>[.. Signals.Select(Signal=>Signal.Part.Name)];
@@ -26,7 +26,7 @@ public class UiMenuNavigationSpec{
             //隣が下位を持たなければ、選ぶだけ。まとまりの中の項目も、同じ並びの 1 つ
             (At("道具",""),UiArrow.Right,At("","設定")),(At("ファイル","上書き保存"),UiArrow.Down,At("ファイル","開き直す")),(At("ファイル","上書き保存"),UiArrow.Up,At("ファイル","別の窓で開く")),
         ];
-        foreach(var (From,Arrow,To) in Table){ Assert.Equal((From,Arrow,To),(From,Arrow,After(Menu,From,Arrow))); }
+        foreach(var (From,Arrow,To) in Table){Assert.Equal((From,Arrow,To),(From,Arrow,After(Menu,From,Arrow)));}
     }
 
     [Fact,Trait("Category","Unit")]
@@ -51,11 +51,11 @@ public class UiMenuNavigationSpec{
             var Menu=UiMenuSamples.Menu(Everything,Rules);
             var Expected=Reachable(Menu.Document);
             var Found=Explore(Menu);
-            foreach(var (Item,Path) in Expected){ Assert.Contains(At(Path,Item),Found); }
+            foreach(var (Item,Path) in Expected){Assert.Contains(At(Path,Item),Found);}
             Assert.Contains(At("空",""),Found);
             foreach(var State in Found){
                 //選んでいる物は、必ず今のメニューの中にある
-                if(State.Selected.Length>0){ Assert.Equal((Name,State.Path),(Name,Expected[State.Selected])); }
+                if(State.Selected.Length>0){Assert.Equal((Name,State.Path),(Name,Expected[State.Selected]));}
                 var Back=State;
                 for(var Depth=State.Path.Split('/',StringSplitOptions.RemoveEmptyEntries).Length;Depth>0;Depth--){
                     Assert.True(Menu.Back(ref Back,[]));
@@ -89,7 +89,7 @@ public class UiMenuNavigationSpec{
         var First=Play(UiMenuSamples.Menu(Everything,Looks[0].Rules));
         Assert.Contains("音量",First);
         Assert.Contains("底1",First);
-        foreach(var (_,Rules) in Looks){ Assert.Equal(First,Play(UiMenuSamples.Menu(Everything,Rules))); }
+        foreach(var (_,Rules) in Looks){Assert.Equal(First,Play(UiMenuSamples.Menu(Everything,Rules)));}
     }
 
     [Fact,Trait("Category","Unit")]
@@ -294,13 +294,13 @@ public class UiMenuNavigationSpec{
         for(var Frame=0;Frame<160;Frame++){
             var Before=Player.State;
             Player.Step(new(MoveY:1f),0.01f);
-            if(Player.State!=Before){ Moved.Add(Frame); }
+            if(Player.State!=Before){Moved.Add(Frame);}
         }
         //最初はすぐ、次は 0.4 秒後、その後は 0.1 秒ごと。最後の行で止まる
         Assert.Equal(7,Moved.Count);
         Assert.Equal(0,Moved[0]);
         Assert.InRange(Moved[1],39,41);
-        for(var Index=2;Index<Moved.Count;Index++){ Assert.InRange(Moved[Index]-Moved[Index-1],9,11); }
+        for(var Index=2;Index<Moved.Count;Index++){Assert.InRange(Moved[Index]-Moved[Index-1],9,11);}
         Assert.Equal("行7",Player.State.Selected);
         //離して押し直せば、反対の端へ回る
         Player.Step(new());
@@ -318,7 +318,7 @@ public class UiMenuNavigationSpec{
     public void 開いた時に押されていたボタンは離すまで数えない(){
         var Player=new Player(Standard());
         Player.Control.Restart(new(new(10f,10f),Held:true,MoveY:1f,Submit:true,Cancel:true));
-        for(var Frame=0;Frame<60;Frame++){ Player.Step(new(new(10f,10f),Held:true,MoveY:1f,Submit:true,Cancel:true)); }
+        for(var Frame=0;Frame<60;Frame++){Player.Step(new(new(10f,10f),Held:true,MoveY:1f,Submit:true,Cancel:true));}
         Assert.Equal(At("","ファイル"),Player.State);
         Assert.Empty(Player.Signals);
         Player.Step(new());

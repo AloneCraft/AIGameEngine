@@ -1,9 +1,9 @@
-using CSharpGameEngine.CodeAnalysis;
+using AIGameEngine.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 /// <summary>固定長の並び（<c>[InlineArray]</c>）を持つ部品を、中身を落として保存せず、ビルドの誤りにするか。</summary>
-public sealed class SnapshotInlineArraySpec {
+public sealed class SnapshotInlineArraySpec{
     private const string Buffer="[System.Runtime.CompilerServices.InlineArray(4)]public struct Cells{ ";
     [Theory,Trait("Category","Unit")]
     //要素が非公開のとき。直す前は、空の値として保存していた
@@ -28,7 +28,7 @@ public sealed class SnapshotInlineArraySpec {
         Assert.Empty(Refusals(Types));
     }
     private static Diagnostic[]Refusals(string Types){
-        var Source="using CSharpGameEngine.Entities;\nnamespace Sample;\n"+Types+"\n"
+        var Source="using AIGameEngine.Entities;\nnamespace Sample;\n"+Types+"\n"
             +"public struct Subject:ISystem { public void Spawn(ref Part Part){} }\n"
             +"public static class Saver { public static byte[] Save(World World)=>World.CaptureSnapshot(1,\"\"); }";
         var Compilation=CSharpCompilation.Create("Sample",[CSharpSyntaxTree.ParseText(Source,GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],GameSystemParallelAnalyzerSpec.References.Value,

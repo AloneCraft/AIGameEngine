@@ -8,8 +8,8 @@
     "id": "6880dafa-68bf-5880-82fb-a554d52094f3",
     "name": "GameMode",
     "components": [
-      { "type": "CSharpGameEngine.Runtime.Windows.AppHost", "members": { "Title": "Toon Probe", "Width": 960, "Height": 540 } },
-      { "type": "CSharpGameEngine.Runtime.Windows.Level", "members": { "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact" } }
+      { "type": "AIGameEngine.Runtime.Windows.AppHost", "members": { "Title": "Toon Probe", "Width": 960, "Height": 540 } },
+      { "type": "AIGameEngine.Runtime.Windows.Level", "members": { "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact" } }
     ],
     "children": []
   }

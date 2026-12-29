@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Input;
+using AIGameEngine.Core;
+using AIGameEngine.Input;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.Windows.GWLP;
 using static TerraFX.Interop.Windows.PM;
@@ -9,17 +9,17 @@ using static TerraFX.Interop.Windows.Windows;
 using static TerraFX.Interop.Windows.WM;
 using static TerraFX.Interop.Windows.WS;
 
-namespace CSharpGameEngine.Platform.Windows;
+namespace AIGameEngine.Platform.Windows;
 
 /// <summary>
 /// Win32の<c>HWND</c>を1つだけ所有し、作成、メッセージキュー処理、破棄を行う。
 /// スレッドセーフではないため、作成、メッセージ処理、破棄はすべて同じスレッドで実行すること。
 /// </summary>
-public sealed unsafe class Win32Window:IDisposable {
+public sealed unsafe class Win32Window:IDisposable{
     /// <summary>ゲームの dll を読み込むプロセスが、自分の窓の種類に付ける名前の終わり。ゲームの側と重ならないようにする。</summary>
-    public const string ClassSuffixName="CSharpGameEngine.WindowClassSuffix";
+    public const string ClassSuffixName="AIGameEngine.WindowClassSuffix";
     /// <summary>窓の種類の名前はプロセスで 1 つしか登録できない。この dll を 2 つ読むプロセス（Studio の描画）では、別の名前を付ける。</summary>
-    private static readonly string ClassName="CSharpGameEngine.Win32Window"+(AppContext.GetData(ClassSuffixName) as string)+
+    private static readonly string ClassName="AIGameEngine.Win32Window"+(AppContext.GetData(ClassSuffixName) as string)+
         (System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(typeof(Win32Window).Assembly)==System.Runtime.Loader.AssemblyLoadContext.Default?"":"."+Guid.NewGuid().ToString("N"));
     private const uint RidInput=0x10000003;
     private const uint RidevDevNotify=0x00002000;
@@ -42,7 +42,7 @@ public sealed unsafe class Win32Window:IDisposable {
 
     public Win32Window(Win32WindowOptions Options){
         ArgumentNullException.ThrowIfNull(Options);
-        this.InputAdapter=new Win32InputEventAdapter(Options.WindowId.IsValid?Options.WindowId:WindowId.Primary);
+        this.InputAdapter=new Win32InputEventAdapter(Options.WindowId.IsValid?Options.WindowId:global::AIGameEngine.Core.WindowId.Primary);
         this.IgnoreDeviceInput=Options.IgnoreDeviceInput;
 
         EnsureDpiAwareness();
@@ -52,15 +52,15 @@ public sealed unsafe class Win32Window:IDisposable {
 
         const uint Style=WS_OVERLAPPEDWINDOW;
 
-        RECT WindowRect=new(){ left=0,top=0,right=Options.Width,bottom=Options.Height };
+        RECT WindowRect=new(){left=0,top=0,right=Options.Width,bottom=Options.Height};
         _=AdjustWindowRect(&WindowRect,Style,FALSE);
         var WindowWidth=WindowRect.right-WindowRect.left;
         var WindowHeight=WindowRect.bottom-WindowRect.top;
 
         HWND Hwnd;
-        fixed(char*ClassName= Win32Window.ClassName)
-        fixed(char*Title= Options.Title){
-            Hwnd= CreateWindowExW(
+        fixed(char*ClassName=Win32Window.ClassName)
+        fixed(char*Title=Options.Title){
+            Hwnd=CreateWindowExW(
                 0,
                 ClassName,
                 Title,
@@ -96,13 +96,13 @@ public sealed unsafe class Win32Window:IDisposable {
 
     public nint Handle=>(nint)this.Hwnd.Value;
 
-    public int ClientWidth { get;private set;}
+    public int ClientWidth{get;private set;}
 
-    public int ClientHeight { get;private set;}
+    public int ClientHeight{get;private set;}
 
-    public bool IsClosed { get;private set;}
+    public bool IsClosed{get;private set;}
 
-    public bool IsMinimized { get;private set;}
+    public bool IsMinimized{get;private set;}
 
     public WindowId WindowId=>this.InputAdapter.WindowId;
 
@@ -135,7 +135,7 @@ public sealed unsafe class Win32Window:IDisposable {
         }
     }
 
-    public bool IsMouseCaptured=> this.MouseCaptured;
+    public bool IsMouseCaptured=>this.MouseCaptured;
 
     private const uint DefaultInputContext=0x0010;
     private readonly List<TextInputEvent>TextInputs=[];
@@ -156,12 +156,12 @@ public sealed unsafe class Win32Window:IDisposable {
             _=NativeImmAssociateContextEx((nint)this.Hwnd.Value,0,Enabled&&!this.IgnoreDeviceInput?DefaultInputContext:0);
         }
         // 位置は毎フレーム渡されることがある。変わったときだけ伝える。
-        if(!Enabled||this.CompositionPosition==(X,Y)){ return; }
+        if(!Enabled||this.CompositionPosition==(X,Y)){return;}
         this.CompositionPosition=(X,Y);
         var Context=NativeImmGetContext((nint)this.Hwnd.Value);
         if(Context!=0){
             const uint AtPoint=0x0002;
-            NativeCompositionForm Form=new(){ Style=AtPoint,Position=new POINT { x=X,y=Y } };
+            NativeCompositionForm Form=new(){Style=AtPoint,Position=new POINT{x=X,y=Y}};
             _=NativeImmSetCompositionWindow(Context,&Form);
             _=NativeImmReleaseContext((nint)this.Hwnd.Value,Context);
         }
@@ -169,7 +169,7 @@ public sealed unsafe class Win32Window:IDisposable {
 
     /// <summary>前の呼び出しからこれまでに入力された文字と編集のキーを返して消す。</summary>
     public IReadOnlyList<TextInputEvent>TakeTextInput(){
-        if(this.TextInputs.Count==0){ return []; }
+        if(this.TextInputs.Count==0){return [];}
         TextInputEvent[]Result=[.. this.TextInputs];
         this.TextInputs.Clear();
         return Result;
@@ -178,11 +178,11 @@ public sealed unsafe class Win32Window:IDisposable {
     /// <summary>これを入力した場合と同様に記録する（スクリプトによる自動実行入力）。文字の入力を受け付けていなければ無視する。</summary>
     public void InjectTextInput(TextInputEvent Input){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(this.TextInputEnabled){ this.TextInputs.Add(Input); }
+        if(this.TextInputEnabled){this.TextInputs.Add(Input);}
     }
 
     private void RecordTextInput(char Character,TextEditKey Key){
-        if(!this.TextInputEnabled||this.IgnoreDeviceInput){ return; }
+        if(!this.TextInputEnabled||this.IgnoreDeviceInput){return;}
         this.TextInputs.Add(new TextInputEvent(Character,Key,GetKeyState(0x10)<0,GetKeyState(0x11)<0));
     }
 
@@ -193,21 +193,21 @@ public sealed unsafe class Win32Window:IDisposable {
     /// <summary>クリップボードの文字。文字が無いか、ほかのアプリが使っていて開けなければ空。</summary>
     public string ReadClipboardText(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(this.IgnoreDeviceInput){ return this.ScriptedClipboard; }
-        if(!this.TryOpenClipboard()){ return string.Empty; }
-        try {
+        if(this.IgnoreDeviceInput){return this.ScriptedClipboard;}
+        if(!this.TryOpenClipboard()){return string.Empty;}
+        try{
             var Memory=(HGLOBAL)GetClipboardData(UnicodeText).Value;
             var Characters=Memory==HGLOBAL.NULL?null:(char*)GlobalLock(Memory);
-            if(Characters is null){ return string.Empty; }
-            try {
+            if(Characters is null){return string.Empty;}
+            try{
                 // 終わりの印が無いデータでも、確保された範囲の外は読まない。
                 ReadOnlySpan<char>All=new(Characters,(int)Math.Min(GlobalSize(Memory)/sizeof(char),int.MaxValue));
                 var End=All.IndexOf('\0');
                 return new string(End<0?All:All[..End]);
-            } finally {
+            }finally{
                 _=GlobalUnlock(Memory);
             }
-        } finally {
+        }finally{
             _=CloseClipboard();
         }
     }
@@ -216,10 +216,10 @@ public sealed unsafe class Win32Window:IDisposable {
     public void WriteClipboardText(string Text){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(Text);
-        if(this.IgnoreDeviceInput){ this.ScriptedClipboard=Text;return; }
+        if(this.IgnoreDeviceInput){this.ScriptedClipboard=Text;return;}
         const uint Moveable=0x0002;
         var Memory=GlobalAlloc(Moveable,(nuint)(Text.Length+1)*sizeof(char));
-        if(Memory==HGLOBAL.NULL){ return; }
+        if(Memory==HGLOBAL.NULL){return;}
         Span<char>Target=new(GlobalLock(Memory),Text.Length+1);
         Text.CopyTo(Target);
         Target[Text.Length]='\0';
@@ -230,13 +230,13 @@ public sealed unsafe class Win32Window:IDisposable {
             Given=EmptyClipboard()&&SetClipboardData(UnicodeText,(HANDLE)Memory.Value)!=HANDLE.NULL;
             _=CloseClipboard();
         }
-        if(!Given){ _=GlobalFree(Memory); }
+        if(!Given){_=GlobalFree(Memory);}
     }
 
     /// <summary>ほかのアプリが開いている間は開けない。普通はすぐ閉じるので、少しだけ待つ。</summary>
     private bool TryOpenClipboard(){
         for(var Attempt=0;Attempt<10;Attempt++){
-            if(OpenClipboard(this.Hwnd)){ return true; }
+            if(OpenClipboard(this.Hwnd)){return true;}
             Thread.Sleep(2);
         }
         return false;
@@ -266,11 +266,11 @@ public sealed unsafe class Win32Window:IDisposable {
         this.InputAdapter.RecordMouseDelta(DeltaX,DeltaY);
     }
 
-    /// <summary>クライアント領域のピクセル座標で表すカーソル位置。位置を読み取れない場合はfalse。</summary>
+    /// <summary>クライアント領域のピクセル座標で表すカーソル位置。位置を読み取れない場合と、<see cref="Win32WindowOptions.IgnoreDeviceInput"/>の場合はfalse。</summary>
     public bool TryGetCursorClient(out int X,out int Y){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         POINT Point;
-        if(!GetCursorPos(&Point)||!ScreenToClient(this.Hwnd,&Point)){
+        if(this.IgnoreDeviceInput||!GetCursorPos(&Point)||!ScreenToClient(this.Hwnd,&Point)){
             X=0;
             Y=0;
             return false;
@@ -288,7 +288,7 @@ public sealed unsafe class Win32Window:IDisposable {
     public void SetMouseCaptured(bool Captured){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
 
-        if(Captured== this.MouseCaptured){
+        if(Captured==this.MouseCaptured){
             return;
         }
 
@@ -297,7 +297,7 @@ public sealed unsafe class Win32Window:IDisposable {
         if(Captured){
             // カーソルのクリップはシステム全体に適用されるため、フォーカスを失ったウィンドウではWM_SETFOCUS時に適用する。
             this.ApplyCapture(GetFocus()==this.Hwnd);
-        } else {
+        }else{
             this.ApplyCapture(false);
             this.InputAdapter.RecordCaptureReleased();
         }
@@ -312,7 +312,7 @@ public sealed unsafe class Win32Window:IDisposable {
         if(Apply){
             _=ShowCursor(FALSE);
             this.ClipCursorToClientArea();
-        } else {
+        }else{
             _=ShowCursor(TRUE);
             _=ClipCursor(null);
         }
@@ -324,12 +324,12 @@ public sealed unsafe class Win32Window:IDisposable {
             return;
         }
 
-        POINT TopLeft=new(){ x=ClientRect.left,y=ClientRect.top };
-        POINT BottomRight=new(){ x=ClientRect.right,y=ClientRect.bottom };
+        POINT TopLeft=new(){x=ClientRect.left,y=ClientRect.top};
+        POINT BottomRight=new(){x=ClientRect.right,y=ClientRect.bottom};
         _=ClientToScreen(this.Hwnd,&TopLeft);
         _=ClientToScreen(this.Hwnd,&BottomRight);
 
-        RECT ScreenRect=new(){ left=TopLeft.x,top=TopLeft.y,right=BottomRight.x,bottom=BottomRight.y };
+        RECT ScreenRect=new(){left=TopLeft.x,top=TopLeft.y,right=BottomRight.x,bottom=BottomRight.y};
         _=ClipCursor(&ScreenRect);
     }
 
@@ -343,8 +343,8 @@ public sealed unsafe class Win32Window:IDisposable {
 
     private void RegisterRawInput(){
         NativeRawInputDevice*Devices=stackalloc NativeRawInputDevice[2];
-        Devices[0]=new NativeRawInputDevice { UsagePage=1,Usage=2,Flags=RidevDevNotify,Target=(nint)this.Hwnd.Value };
-        Devices[1]=new NativeRawInputDevice { UsagePage=1,Usage=6,Flags=RidevDevNotify,Target=(nint)this.Hwnd.Value };
+        Devices[0]=new NativeRawInputDevice{UsagePage=1,Usage=2,Flags=RidevDevNotify,Target=(nint)this.Hwnd.Value};
+        Devices[1]=new NativeRawInputDevice{UsagePage=1,Usage=6,Flags=RidevDevNotify,Target=(nint)this.Hwnd.Value};
         if(!NativeRegisterRawInputDevices(Devices,2,(uint)sizeof(NativeRawInputDevice))){
             var Error=Marshal.GetLastWin32Error();
             throw new InvalidOperationException($"RegisterRawInputDevices failed with Win32 error 0x{Error:X8}.");
@@ -356,11 +356,11 @@ public sealed unsafe class Win32Window:IDisposable {
             return;
         }
         uint Size=0;
-        if(NativeGetRawInputData(RawInputHandle,RidInput,null,&Size,(uint)sizeof(NativeRawInputHeader))==uint.MaxValue||Size<(uint)sizeof(NativeRawInputHeader)){ return; }
+        if(NativeGetRawInputData(RawInputHandle,RidInput,null,&Size,(uint)sizeof(NativeRawInputHeader))==uint.MaxValue||Size<(uint)sizeof(NativeRawInputHeader)){return;}
         var Buffer=stackalloc byte[(int)Size];
-        if(NativeGetRawInputData(RawInputHandle,RidInput,Buffer,&Size,(uint)sizeof(NativeRawInputHeader))==uint.MaxValue){ return; }
+        if(NativeGetRawInputData(RawInputHandle,RidInput,Buffer,&Size,(uint)sizeof(NativeRawInputHeader))==uint.MaxValue){return;}
         var Header=(NativeRawInputHeader*)Buffer;
-        if(Header->Type!=0||Size<(uint)(sizeof(NativeRawInputHeader)+sizeof(NativeRawMouse))){ return; }
+        if(Header->Type!=0||Size<(uint)(sizeof(NativeRawInputHeader)+sizeof(NativeRawMouse))){return;}
         var Mouse=(NativeRawMouse*)(Buffer+sizeof(NativeRawInputHeader));
         this.InputAdapter.RecordMouseDelta(Mouse->LastX,Mouse->LastY);
         var Flags=Mouse->ButtonFlags;
@@ -369,12 +369,12 @@ public sealed unsafe class Win32Window:IDisposable {
         this.RecordRawMouseButton(Flags,0x0010,0x0020,"Middle");
         this.RecordRawMouseButton(Flags,0x0040,0x0080,"X1");
         this.RecordRawMouseButton(Flags,0x0100,0x0200,"X2");
-        if((Flags&0x0400)!=0){ this.InputAdapter.RecordMouseWheel((short)Mouse->ButtonData/120f); }
+        if((Flags&0x0400)!=0){this.InputAdapter.RecordMouseWheel((short)Mouse->ButtonData/120f);}
     }
 
     private void RecordRawMouseButton(ushort Flags,ushort Down,ushort Up,string Code){
-        if((Flags&Down)!=0){ this.InputAdapter.RecordMouseButton(Code,true); }
-        if((Flags&Up)!=0){ this.InputAdapter.RecordMouseButton(Code,false); }
+        if((Flags&Down)!=0){this.InputAdapter.RecordMouseButton(Code,true);}
+        if((Flags&Up)!=0){this.InputAdapter.RecordMouseButton(Code,false);}
     }
 
     private LRESULT HandleMessage(HWND Hwnd,uint Msg,WPARAM WParam,LPARAM LParam){
@@ -421,11 +421,11 @@ public sealed unsafe class Win32Window:IDisposable {
                         this.InputAdapter.RecordKey(VirtualKeyCode,true);
                     }
                     // 変換中のキーは VK_PROCESSKEY になるので、変換の操作はここに来ない。押し続けたときの繰り返しも 1 つずつ届く。
-                    var EditKey=Msg==WM_SYSKEYDOWN?TextEditKey.None:VirtualKeyCode switch {
+                    var EditKey=Msg==WM_SYSKEYDOWN?TextEditKey.None:VirtualKeyCode switch{
                         0x23=>TextEditKey.End,0x24=>TextEditKey.Home,0x25=>TextEditKey.Left,0x27=>TextEditKey.Right,0x2D=>TextEditKey.Insert,0x2E=>TextEditKey.Delete,
                         _=>TextEditKey.None,
                     };
-                    if(EditKey!=TextEditKey.None){ this.RecordTextInput('\0',EditKey); }
+                    if(EditKey!=TextEditKey.None){this.RecordTextInput('\0',EditKey);}
                     // SYSKEYはDefWindowProcWへ渡す必要がある（Alt+F4、システムメニューなど）。通常の
                     // WM_KEYDOWNは、既定のテキスト入力やアクセラレーター動作を維持する必要がないゲームウィンドウのため、
                     // すべて処理済みとして消費する。
@@ -466,7 +466,7 @@ public sealed unsafe class Win32Window:IDisposable {
                 return DefWindowProcW(Hwnd,Msg,WParam,LParam);
 
             case 0x00FE:
-                if(WParam.Value.ToUInt64()==2){ this.InputAdapter.RecordDeviceRemoved(); }
+                if(WParam.Value.ToUInt64()==2){this.InputAdapter.RecordDeviceRemoved();}
                 return DefWindowProcW(Hwnd,Msg,WParam,LParam);
 
             default:
@@ -484,7 +484,7 @@ public sealed unsafe class Win32Window:IDisposable {
         this.ApplyCapture(false);
         this.MouseCaptured=false;
 
-        if(!this.Destroyed&& this.Hwnd!=HWND.NULL){
+        if(!this.Destroyed&&this.Hwnd!=HWND.NULL){
             _=DestroyWindow(this.Hwnd);
         }
 
@@ -506,18 +506,18 @@ public sealed unsafe class Win32Window:IDisposable {
                 return;
             }
 
-            fixed(char*ClassName= Win32Window.ClassName){
-                WNDCLASSEXW Wc =new(){
+            fixed(char*ClassName=Win32Window.ClassName){
+                WNDCLASSEXW Wc=new(){
                     cbSize=(uint)sizeof(WNDCLASSEXW),
                     style=0,
                     lpfnWndProc=&WndProc,
-                    hInstance= GetModuleHandleForCurrentProcess(),
-                    hCursor= LoadCursorW(HINSTANCE.NULL, IDC_ARROW),
-                    lpszClassName= ClassName,
+                    hInstance=GetModuleHandleForCurrentProcess(),
+                    hCursor=LoadCursorW(HINSTANCE.NULL,IDC_ARROW),
+                    lpszClassName=ClassName,
                 };
 
-                if(RegisterClassExW(&Wc) ==0){
-                    var Error= Marshal.GetLastWin32Error();
+                if(RegisterClassExW(&Wc)==0){
+                    var Error=Marshal.GetLastWin32Error();
                     throw new InvalidOperationException($"RegisterClassExW failed with Win32 error 0x{Error:X8}.");
                 }
             }
@@ -529,11 +529,11 @@ public sealed unsafe class Win32Window:IDisposable {
     private static HINSTANCE GetModuleHandleForCurrentProcess()=>(HINSTANCE)(void*)GetModuleHandleW(null);
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeRawInputDevice { public ushort UsagePage;public ushort Usage;public uint Flags;public nint Target; }
+    private struct NativeRawInputDevice{public ushort UsagePage;public ushort Usage;public uint Flags;public nint Target;}
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeRawInputHeader { public uint Type;public uint Size;public nint Device;public nint WParam; }
+    private struct NativeRawInputHeader{public uint Type;public uint Size;public nint Device;public nint WParam;}
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeRawMouse { public ushort Flags;public ushort ButtonFlags;public ushort ButtonData;public uint RawButtons;public int LastX;public int LastY;public uint ExtraInformation; }
+    private struct NativeRawMouse{public ushort Flags;public ushort ButtonFlags;public ushort ButtonData;public uint RawButtons;public int LastX;public int LastY;public uint ExtraInformation;}
     [DllImport("user32.dll",EntryPoint="RegisterRawInputDevices",SetLastError=true)]
     [return:MarshalAs(UnmanagedType.Bool)]
     private static extern bool NativeRegisterRawInputDevices(NativeRawInputDevice*Devices,uint DeviceCount,uint StructureSize);
@@ -543,7 +543,7 @@ public sealed unsafe class Win32Window:IDisposable {
     [return:MarshalAs(UnmanagedType.Bool)]
     private static extern bool NativeImmAssociateContextEx(nint Hwnd,nint Context,uint Flags);
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeCompositionForm { public uint Style;public POINT Position;public RECT Area; }
+    private struct NativeCompositionForm{public uint Style;public POINT Position;public RECT Area;}
     [DllImport("imm32.dll",EntryPoint="ImmGetContext")]
     private static extern nint NativeImmGetContext(nint Hwnd);
     [DllImport("imm32.dll",EntryPoint="ImmReleaseContext")]
@@ -566,9 +566,9 @@ public sealed unsafe class Win32Window:IDisposable {
         if(UserData!=0){
             var Handle=GCHandle.FromIntPtr(UserData);
             if(Handle.Target is Win32Window Window){
-                try {
+                try{
                     return Window.HandleMessage(Hwnd,Msg,WParam,LParam);
-                } catch {
+                }catch(global::System.Exception CaughtFailure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(CaughtFailure)){
                     return 0;
                 }
             }

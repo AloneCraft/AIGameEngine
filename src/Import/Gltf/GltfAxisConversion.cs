@@ -1,15 +1,15 @@
 using System.Numerics;
-using CSharpGameEngine.Spatial.Abstractions;
-using CSharpGameEngine.Spatial.Gltf;
-using CSharpGameEngine.Spatial.Unity;
+using AIGameEngine.Spatial.Abstractions;
+using AIGameEngine.Spatial.Gltf;
+using AIGameEngine.Spatial.Unity;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 /// <summary>
 /// glTF ファイル空間のデータ（<see cref="GltfCoordinateConvention"/>：右手系、Y-up）を、Import 境界でこのエンジンの固定規約 <see cref="UnityCoordinateConvention"/>（左手系、Y-up）へ変換する。規則は Docs/Decisions/ADR-0027-Gltf-Fbx-Import-Axis-Conversion.md に従う。<see cref="GltfImporter.ImportScene"/> が返すもの（メッシュローカルの頂点データとノードごとのワールド変換）は、このプロジェクトを出る時点ですでにエンジン空間にある。ほとんどの利用側（<c>StageRenderer</c> など）は glTF 独自の規約を知る必要がない。
 /// <c>UserGameProject.SceneLoader</c> も正当な第 2 の呼び出し元であるため、internal ではなく public とする。<c>scene_meta.json</c> の PlayerStart は <c>tools/UnrealExport/export_lvl_firstperson.py</c> が独自の UE-&gt;glTF 変換で glTF 空間に書き込む。そのため <see cref="GltfImporter"/> を経由しなくても、ここで同じ glTF-&gt;engine 変換を適用する必要がある。従来の単一プリミティブ用 <see cref="GltfImporter.Import(string)"/> プレビュー経路では使わない（対象外。ADR-0027 の「対象外」を参照）。
 /// </summary>
-public static class GltfAxisConversion {
+public static class GltfAxisConversion{
     /// <summary>glTF空間の点または方向を1つエンジン空間へ変換する。ここではどちらも単純な線形写像で、別扱いする平行移動成分はない。固定された2つの規約の間ではZの符号反転だけでよい。</summary>
     public static Vector3 ConvertVector(Vector3 GltfSpaceValue){
         RufVector Ruf=Spatial<GltfCoordinateConvention>.FromXyz((XyzVector)GltfSpaceValue);

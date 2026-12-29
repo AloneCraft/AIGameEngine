@@ -1,11 +1,11 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Entities;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>描く側がフレームを飛ばしたときの、刻みの引き継ぎ。</summary>
-public sealed class EffectBatchSpec {
-    private static Transform At(float X,float Y,float Z)=>new(){ Position=new(X,Y,Z) };
+public sealed class EffectBatchSpec{
+    private static Transform At(float X,float Y,float Z)=>new(){Position=new(X,Y,Z)};
     private static ulong[]TicksOf(EffectBatch Batch)=>[..Assert.Single(Batch.Works).Ticks.Select(static Tick=>Tick.Number)];
 
     /// <summary>描く側がフレームを飛ばしても、進めていない刻みを次へ引き継ぐ。</summary>
@@ -35,18 +35,18 @@ public sealed class EffectBatchSpec {
         {
             //長く止まっても、8 刻みより多くはためない
             EffectBatch?Batch=null;
-            for(var Index=0;Index<20;Index++){ Batch=Next(Batch); }
+            for(var Index=0;Index<20;Index++){Batch=Next(Batch);}
             Assert.Equal(Enumerable.Range(13,8).Select(static Number=>(ulong)Number),TicksOf(Batch!));
         }
         {
             //置いたときに 1 度だけ生まれる粒は、その刻みを捨てても、残る先頭の刻みで生まれる。もうない物の粒は生まれない
             var Late=new Stage();
-            var Gone=Late.Add(At(9f,0f,0f),new Fountain{ Seed=3u,Rate=0f,First=50 });
-            var Kept=new Fountain{ Seed=4u,Rate=600f,First=70 };
+            var Gone=Late.Add(At(9f,0f,0f),new Fountain{Seed=3u,Rate=0f,First=50});
+            var Kept=new Fountain{Seed=4u,Rate=600f,First=70};
             Late.Add(At(0f,0f,0f),Kept);
             EffectBatch?Batch=null;
             for(var Index=0;Index<30;Index++){
-                if(Index==5){ Late.Remove(Gone); }
+                if(Index==5){Late.Remove(Gone);}
                 Batch=new([..Late.Frame()],Batch);
             }
             var Work=Assert.Single(Batch!.Works);

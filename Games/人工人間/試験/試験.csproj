@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 住民の作り方と採点の試験。わざと壊した住民を、採点が見つけることを確かめる。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="AIGameEngine.Numerics" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 生成されたループを、社会.csproj と同じ取り込み方で、この試験の中にも作る。 -->
+    <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\..\src\Execution\Execution.csproj" />
+    <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- 実行時の部品のうち Simulation だけを使う。 -->
+    <CgeGenerateEcs>false</CgeGenerateEcs>
+  </PropertyGroup>
+
+  <Import Project="../../../build/AIGameEngine.NumericProfile.Aliases.props" />
+  <ItemGroup>
+    <ProjectReference Include="../ルール/人工人間.ルール.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../社会/社会.csproj" />
+  </ItemGroup>
+</Project>

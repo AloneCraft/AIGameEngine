@@ -12,9 +12,11 @@
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\EngineProbe\PngImage.cs" Link="PngImage.cs" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="GiReferenceTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Probe.Shared/Probe.Shared.csproj" />
   </ItemGroup>
 </Project>

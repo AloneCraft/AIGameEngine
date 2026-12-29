@@ -1,7 +1,7 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
-/// 生成されたエントリポイント(<c>CSharpGameEngine.Generated.GeneratedEntryPoint.Main</c>)が
+/// 生成されたエントリポイント(<c>AIGameEngine.Generated.GeneratedEntryPoint.Main</c>)が
 /// 起動時に唯一作成するシードEntityのComponent。これを<c>ref</c>で受け取る<c>Update</c>が
 /// 「起動時に一度だけ走る処理」になり、そこから<c>State.World.CreateDeferred(...)</c>で残りのEntityを
 /// すべて組み立てる。
@@ -12,6 +12,6 @@ namespace CSharpGameEngine.Entities;
 /// (<c>Destroy</c>は閉集合方式に存在しないため、フラグが唯一の手段)。
 /// </para>
 /// </summary>
-public struct Bootstrap {
+public struct Bootstrap{
     public bool Done;
 }

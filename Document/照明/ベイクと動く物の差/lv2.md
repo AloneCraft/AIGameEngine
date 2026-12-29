@@ -46,8 +46,8 @@
 | 直接光と影 | 光源から面へ直接届く光 | 影を落とす光の数に上限がある | [仮想影](../../../src/Windows/Graphics/StageRenderer.VirtualShadowMaps.cs) |
 | 隅の暗さ（AO） | 画面の深度から、近い遮りを作る。拡散の間接光、鏡面、一様環境光に掛ける | カード式が動いていても止まらない。近い遮りを二重に数える恐れがある（仮説） | [StageAmbientOcclusion.cs](../../../src/Windows/Graphics/StageAmbientOcclusion.cs) |
 | 反射 | 周りの物が映る反射は、カード式の中だけにある。画面、距離場、キャッシュ、空の順に調べる | 拡散と別に選べない。反射の撮影点と平面の鏡は無い | [Lumen.hlsl](../../../assets/Shaders/Lumen.hlsl) |
-| 空の光（`SkyLight`） | 空から来る拡散と、粗い鏡面 | 遮りを見ない。カード式と、プローブ式の箱の中では、拡散がその結果に置き換わる。カード式の反射を切ると、空の鏡面は残る | [EnvironmentComponents.cs](../../../src/Runtime/Lighting/EnvironmentComponents.cs) |
-| 一様環境光（`AmbientLight`） | 最後の代わり。どこにも同じ明るさを足す | どの方式でも別に足される。`SkyLight` だけを置いた場面では 0 になる。どちらも置かないと、既定の明るさが足される | [RuntimeComponents.cs](../../../src/Runtime/Windows/RuntimeComponents.cs) |
+| 空の光（`SkyLight`） | 空から来る拡散と、粗い鏡面 | 遮りを見ない。カード式と、プローブ式の箱の中では、拡散がその結果に置き換わる。カード式の反射を切ると、空の鏡面は残る | [EnvironmentComponents.cs](../../../src/Runtime.Core/Lighting/EnvironmentComponents.cs) |
+| 一様環境光（`AmbientLight`） | 最後の代わり。どこにも同じ明るさを足す | どの方式でも別に足される。`SkyLight` だけを置いた場面では 0 になる。どちらも置かないと、既定の明るさが足される | [RuntimeComponents.cs](../../../src/Runtime.Core/Windows/RuntimeComponents.cs) |
 
 この方式に要る次の物は、まだ無い。専用回路で光線を追うコード、ベイク、焼いた絵を貼るための展開図（ライトマップ用の UV）。
 
@@ -361,7 +361,7 @@ O = N ÷ M      （M が 0 なら O = 0。全部の光線が動く物に当た�
 
 - **標準の部品も、利用者と同じ公開の窓口だけを使う。** 写して直すことも、使わずに自作することもできる。これを守るため、標準の部品から内側の型を参照していないかを検査する。
 - 「スクリプトを選び、引数を入れる」は、部品で表す。部品を選ぶことが動作の選択に、部品の項目が引数になる。数や文字の項目は、今でもインスペクターで設定できる（事実）。
-- 場面のほかの物を直接指す項目は、まだ設定できない（事実）。最初は、[`Joint` と `JointSocket`](../../../src/Runtime/Physics/PhysicsJoints.cs) のように名前で選ぶ。見つからない名前は、診断に出す。物を直接選ぶ項目を作るなら、別の作業になる。関数名を文字で書く仕組みは作らない。名前の間違いを、ビルドで見つけられなくなるためである。
+- 場面のほかの物を直接指す項目は、まだ設定できない（事実）。最初は、[`Joint` と `JointSocket`](../../../src/Physics/PhysicsJoints.cs) のように名前で選ぶ。見つからない名前は、診断に出す。物を直接選ぶ項目を作るなら、別の作業になる。関数名を文字で書く仕組みは作らない。名前の間違いを、ビルドで見つけられなくなるためである。
 - トリガーの出来事（`TriggerBegin`、`TriggerEnd`）は、物理がすでに出している。ただし、出るのは物理で動く物（`Dynamic`）が触れたときだけである。標準の人物（`CharacterMotion`）は物理の物ではないので、箱に入っても出ない（事実）。**決定 5 には、人物が箱に入ったことを知る処理を新しく作る必要がある。** 物理の出来事は 1 回の更新で消えるので、その前に受け取る。
 - 窓口は、今ある [`[EngineService]`](../../../src/Engine/Core/Authoring/EngineServiceAttribute.cs) の形で system の引数に渡す。
 
@@ -417,7 +417,7 @@ public readonly struct BakeWhenEnemyNear:ISystem{
 
 - スクリプトで動くかどうかは、部品からは分からない。動きの部品が無い物も、位置が変わったら差で計算する。
 - 「動きに沿って焼く」は、`BakeLighting` の設定の 1 つにする。最初の版には入れない。姿勢の数だけ容量が増えるので、回る機械などで測ってから決める。
-- `BakedAnimation` という新しい部品は、最初は作らない。記録した動きを再生する部品は、[`AnimationPlayer`](../../../src/Runtime/Animation/AnimationPlayer.cs) と [`Sequence`](../../../src/Runtime/Behaviour/Sequence.cs) がすでにある（事実）。`Sequence` で動く物は、`SequenceTarget` で見分ける。[`PhysicsCachePlayback`](../../../src/Runtime/Physics/PhysicsComponents.cs) は型だけがあり、読んで再生する system は無い。記録した物理の再生は、`EngineHost` から物理の世界全体に対して行う（事実）。文書では、これらをまとめて「焼いた動き（`BakedAnimation`）」と呼ぶ。照明を焼いたかどうかは意味しない。
+- `BakedAnimation` という新しい部品は、最初は作らない。記録した動きを再生する部品は、[`AnimationPlayer`](../../../src/Runtime.Core/Animation/AnimationPlayer.cs) と [`Sequence`](../../../src/Runtime.Core/Behaviour/Sequence.cs) がすでにある（事実）。`Sequence` で動く物は、`SequenceTarget` で見分ける。[`PhysicsCachePlayback`](../../../src/Physics/PhysicsComponents.cs) は型だけがあり、読んで再生する system は無い。記録した物理の再生は、`EngineHost` から物理の世界全体に対して行う（事実）。文書では、これらをまとめて「焼いた動き（`BakedAnimation`）」と呼ぶ。照明を焼いたかどうかは意味しない。
 - アニメーションの途中で物理に替わった物（蹴破られた扉など）は、その時から差で計算する。
 
 ### `MeshMobility` の扱い（採用案）

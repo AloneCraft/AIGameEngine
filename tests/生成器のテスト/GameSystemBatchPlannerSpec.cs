@@ -2,10 +2,10 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.CodeAnalysis.Tests;
+namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>関係のないシステムだけが、同じ組にまとまるか。</summary>
-public sealed class GameSystemBatchPlannerSpec {
+public sealed class GameSystemBatchPlannerSpec{
     private const string Shapes="public struct Shapes:ISystem { public void Spawn(ref A A,ref B B){} public void Spawn(ref A A,ref B B,ref Inner Inner){} public void Spawn(ref A A,ref Parent Parent){} public void Spawn(ref Inner Inner,ref Parent Parent){} }";
 
     [Theory,Trait("Category","Unit")]
@@ -58,16 +58,16 @@ public sealed class GameSystemBatchPlannerSpec {
         {
             //生成した System はゲームから名指しできないので、代わりに書ける名前を案内する
             const string Source="""
-                using CSharpGameEngine.Entities;
+                using AIGameEngine.Entities;
                 namespace Sample { public struct A { public int Value; } [SystemPhase(SystemPhase.Presentation)] public struct P:ISystem { public void Update(ref A A)=>A.Value++; } }
-                namespace CSharpGameEngine.Runtime.Windows { [SystemPhase(SystemPhase.Presentation)] public struct UiValuesForDraw:ISystem { public void Update(in Sample.A A){} } }
+                namespace AIGameEngine.Runtime.Windows { [SystemPhase(SystemPhase.Presentation)] public struct UiValuesForDraw:ISystem { public void Update(in Sample.A A){} } }
                 """;
             var Compilation=CSharpCompilation.Create("Sample",[CSharpSyntaxTree.ParseText(Source,GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],GameSystemParallelAnalyzerSpec.References.Value,
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable));
             var Driver=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],parseOptions:GameSystemParallelAnalyzerSpec.Options).RunGenerators(Compilation);
             var Notice=Assert.Single(Driver.GetRunResult().Diagnostics,static Diagnostic=>Diagnostic.Id=="SYSGEN047");
             Assert.StartsWith("'Sample.P' ",Notice.GetMessage());
-            Assert.Contains("RunsBefore(typeof(CSharpGameEngine.Runtime.Windows.UiScreenGather))",Notice.GetMessage());
+            Assert.Contains("RunsBefore(typeof(AIGameEngine.Runtime.Windows.UiScreenGather))",Notice.GetMessage());
         }
     }
 

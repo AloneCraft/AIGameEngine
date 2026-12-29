@@ -2,7 +2,7 @@
   {
     "id": "scene-forgotten",
     "breaks": "読み込んだ場面の印を保存に入る部品に書かない",
-    "file": "src/Runtime/Windows/StreamedScene.cs",
+    "file": "src/Runtime.Core/Windows/StreamedScene.cs",
     "find": "new StreamedSceneLoad { Owner=Entity,Instance=Instance }",
     "replace": "new StreamedSceneLoad { Instance=Instance }",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "wrong-scene",
     "breaks": "別の場面を片付ける",
-    "file": "src/Runtime/Windows/StreamedScene.cs",
+    "file": "src/Runtime.Core/Windows/StreamedScene.cs",
     "find": "new StreamedSceneLoad { Owner=Entity,Instance=Instance }",
     "replace": "new StreamedSceneLoad { Owner=Entity }",
     "caughtBy": [
@@ -22,7 +22,7 @@
   {
     "id": "joint-forgotten",
     "breaks": "関節の実行中の状態を保存しない",
-    "file": "src/Runtime/Physics/PhysicsJoints.cs",
+    "file": "src/Physics/PhysicsJoints.cs",
     "find": "[EcsSnapshotOutsideCells]\npublic struct JointState",
     "replace": "public struct JointState",
     "caughtBy": [
@@ -32,7 +32,7 @@
   {
     "id": "burst-again",
     "breaks": "一斉発生が済んだことを保存しない",
-    "file": "src/Runtime/Windows/ParticleBurst.cs",
+    "file": "src/Runtime.Core/Windows/ParticleBurst.cs",
     "find": "[EcsSnapshotOutsideCells]\npublic struct ParticleBurstRuntime",
     "replace": "public struct ParticleBurstRuntime",
     "caughtBy": [
@@ -42,7 +42,7 @@
   {
     "id": "emitter-restarts",
     "breaks": "粒の発生器を始めからやり直す",
-    "file": "src/Runtime/Windows/ParticleEmitter.cs",
+    "file": "src/Runtime.Core/Windows/ParticleEmitter.cs",
     "find": "[EcsSnapshotOutsideCells]\npublic struct ParticleEmitterRuntime",
     "replace": "public struct ParticleEmitterRuntime",
     "caughtBy": [
@@ -52,7 +52,7 @@
   {
     "id": "walk-restarts",
     "breaks": "歩いている途中であることを保存しない",
-    "file": "src/Runtime/Windows/Pixel2D.cs",
+    "file": "src/Runtime.Core/Windows/Pixel2D.cs",
     "find": "[EcsSnapshotOutsideCells]\npublic struct GridMoverState",
     "replace": "public struct GridMoverState",
     "caughtBy": [
@@ -62,7 +62,7 @@
   {
     "id": "bones-not-adopted",
     "breaks": "読み直した骨を引き取らず、作り直す",
-    "file": "src/Runtime/Animation/Ragdoll.cs",
+    "file": "src/Runtime.Core/Animation/Ragdoll.cs",
     "find": "!Settings.Active){ return; }\n        if(Runtime.Bones is not { } Bones){",
     "replace": "Settings.Active){ return; }\n        if(Runtime.Bones is not { } Bones){",
     "caughtBy": [
@@ -72,7 +72,7 @@
   {
     "id": "bones-not-waited",
     "breaks": "骨格が届く前に、読み直した骨を消す",
-    "file": "src/Runtime/Animation/Ragdoll.cs",
+    "file": "src/Runtime.Core/Animation/Ragdoll.cs",
     "find": "if(!Waits(Tag.Owner,in State.World)){ State.World.DestroyDeferred(Entity,ref State); }",
     "replace": "State.World.DestroyDeferred(Entity,ref State);",
     "caughtBy": [
@@ -82,7 +82,7 @@
   {
     "id": "bones-never-rebuilt",
     "breaks": "骨が全部消えても、作り直さない",
-    "file": "src/Runtime/Animation/Ragdoll.cs",
+    "file": "src/Runtime.Core/Animation/Ragdoll.cs",
     "find": "&&!Lost.AnyAlive(State.World)",
     "replace": "&&Lost.Items.Count==0",
     "caughtBy": [
@@ -92,7 +92,7 @@
   {
     "id": "orbit-cells-only",
     "breaks": "軌道の途中保存に、区画の物しか入れない",
-    "file": "src/Runtime/Physics/OrbitalSimulationCheckpoint.cs",
+    "file": "src/Physics/OrbitalSimulationCheckpoint.cs",
     "find": "var Ecs=State.World.CaptureSnapshot(Tick,EventHash);",
     "replace": "var Ecs=State.World.CaptureSnapshot(Tick,EventHash);\n        if(EcsSnapshotArtifactCodec.TryRead(Ecs,EcsWorld.SnapshotSchemaFingerprint,out var Whole,out _)&&Whole is not null){ Ecs=EcsSnapshotArtifactCodec.Write(Whole.SchemaFingerprint,Whole.Tick,Whole.EventHash,Whole.CapturedCells,Whole.Entities); }",
     "caughtBy": [

@@ -44,8 +44,8 @@ internal sealed class FeatureHarness(Repository Repository){
 
     internal async Task<object> Context(string Name,CancellationToken Token){
         var Ticket=Repository.Ticket(Name);
-        var Log=await Git(["log","-8","--format=%h %ad %s","--date=short","--",..Ticket.Sources],Token);
-        var Status=await Git(["status","--short","--",..Ticket.Sources,..Ticket.Frozen],Token);
+        var Log=await this.Git(["log","-8","--format=%h %ad %s","--date=short","--",..Ticket.Sources],Token);
+        var Status=await this.Git(["status","--short","--",..Ticket.Sources,..Ticket.Frozen],Token);
         return new{
             Ticket,State=this.State(Name,Ticket),
             Unanswered=Unanswered(Ticket),

@@ -10,7 +10,7 @@
     <CgeNumericProfileProject>true</CgeNumericProfileProject>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Destruction.Cook</AssemblyName>
-    <RootNamespace>CSharpGameEngine.Destruction.Cook</RootNamespace>
+    <RootNamespace>AIGameEngine.Destruction.Cook</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -19,12 +19,11 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\..\src\Runtime\Physics\PhysicsShapeAssets.cs;..\..\..\src\Runtime\Physics\PhysicsCooking.cs;..\..\..\src\Runtime\Physics\PrefractureCooking.cs;..\..\..\src\Runtime\Physics\PrefractureAssembler.cs;..\..\..\src\Runtime\Physics\ConvexHull.cs;..\..\..\src\Runtime\Physics\PhysicsAabb.cs" Link="Physics\%(Filename)%(Extension)" />
-    <Compile Include="..\Runtime\DestructionDefaults.cs" Link="Runtime\DestructionDefaults.cs" />
-    <Compile Include="..\..\..\src\Runtime\Physics\TriangleGeometry.cs" Link="Physics\TriangleGeometry.cs" />
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Core\Destruction.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Physics\Physics.csproj" />
     <ProjectReference Include="..\..\..\src\Cooking\Cooking.csproj" />
     <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\..\src\Import\Import.csproj" />

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>傾き、多角形、字ごとの指定、乱数の試験で使う、本物の字体と、描く物の読み方。</summary>
 internal static class UiShapeSamples{
     internal const string Body="Assets/Fonts/NotoSansJP.cgefont",Bold="Assets/形/飾り太.cgefont",Slant="Assets/形/飾り斜め.cgefont";
@@ -12,11 +12,11 @@ internal static class UiShapeSamples{
     /// <summary>先頭に <c>写し/</c> か <c>写し2/</c> を付けると、中身が同じ、別の字体になる。</summary>
     internal static FontAtlas?Font(string Name){
         lock(Fonts){
-            if(Fonts.TryGetValue(Name,out var Found)){ return Found; }
+            if(Fonts.TryGetValue(Name,out var Found)){return Found;}
             string[]Folders=["Games/灯守の旅","tests/UiMenuProbe"];
             foreach(var Folder in Folders){
                 var Full=Path.Combine(Samples.Repository,Folder,Name.Replace("写し/","").Replace("写し2/",""));
-                if(File.Exists(Full)){ return Fonts[Name]=FontAtlas.Parse(File.ReadAllBytes(Full)); }
+                if(File.Exists(Full)){return Fonts[Name]=FontAtlas.Parse(File.ReadAllBytes(Full));}
             }
             return null;
         }
@@ -68,7 +68,7 @@ internal static class UiShapeSamples{
     internal static float Contrast(Vector4 Left,Vector4 Right){
         static float Light(Vector4 Color){
             static float Linear(float Value){
-                if(Value<=0.04045f){ return Value/12.92f; }
+                if(Value<=0.04045f){return Value/12.92f;}
                 return MathF.Pow((Value+0.055f)/1.055f,2.4f);
             }
             return 0.2126f*Linear(Color.X)+0.7152f*Linear(Color.Y)+0.0722f*Linear(Color.Z);

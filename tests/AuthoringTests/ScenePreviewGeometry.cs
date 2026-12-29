@@ -5,8 +5,8 @@ using Target=AIGameEngine.Studio.ScenePreviewGeometry;
 namespace AIGameEngine.Authoring.Tests;
 
 public sealed class ScenePreviewGeometry{
-    private const string Material="CSharpGameEngine.Runtime.Windows.PrimitiveMaterial";
-    private const string Mesh="""{"type":"CSharpGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}""";
+    private const string Material="AIGameEngine.Runtime.Windows.PrimitiveMaterial";
+    private const string Mesh="""{"type":"AIGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}""";
 
     [Fact,Trait("Category","Unit")]public void Read(){
         static string Paint(string Members)=>$$"""{"type":"{{Material}}","members":{{Members}}}""";
@@ -52,7 +52,7 @@ public sealed class ScenePreviewGeometry{
         }
         // 空の色は、背景に出す光、物を照らす光、太陽が低いときの減り方の 3 つで決まる。
         static void SkyIs(Vector3 Rayleigh,string Members){
-            var Sky=Target.Read(Scene(Node("root",$$"""{"type":"CSharpGameEngine.Runtime.Lighting.SkyAtmosphere"{{Members}}}""")),static _=>null,CancellationToken.None);
+            var Sky=Target.Read(Scene(Node("root",$$"""{"type":"AIGameEngine.Runtime.Lighting.SkyAtmosphere"{{Members}}}""")),static _=>null,CancellationToken.None);
             // 地球の大気の濃さ 0.0331／km と厚み 8 km。背景の光は、散乱の 2/3 乗に比例する。
             Near(new Vector3(MathF.Cbrt(Rayleigh.X*Rayleigh.X),MathF.Cbrt(Rayleigh.Y*Rayleigh.Y),MathF.Cbrt(Rayleigh.Z*Rayleigh.Z))*.2648f,Sky.AtmosphereRadiance!.Value);
             // 物を照らす光の色は、いちばん大きい成分を 1 にそろえてから、白を 3 割混ぜる。

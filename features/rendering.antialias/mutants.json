@@ -1,0 +1,12 @@
+[
+  {
+    "id": "fxaa-never",
+    "breaks": "選んでも FXAA を掛けない",
+    "file": "src/Windows/Graphics/StageRenderer.ScreenEffects.cs",
+    "find": "||!this.EnvironmentSettings.Fxaa){ return; }",
+    "replace": "||true){ return; }",
+    "caughtBy": [
+      "pictures"
+    ]
+  }
+]

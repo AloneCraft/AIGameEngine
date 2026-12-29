@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Runtime.Physics;
-using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
+using AIGameEngine.Runtime.Physics;
+using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
 
 namespace AIGameEngine.EngineProbe;
 
@@ -64,14 +64,14 @@ internal static class WaterProbe{
             var Cell=Length/Columns;
             var Water=new WaterFlowSolver(new WaterFlowGrid(Columns,3,Fixed(Cell),Fixed(2),Fixed(0),TickRate,OpenRight:true));
             Set(Water,(_,_)=>(0,1));
-            for(var Tick=0;Tick<Seconds*TickRate;Tick++){ Water.Tick(); }
+            for(var Tick=0;Tick<Seconds*TickRate;Tick++){Water.Tick();}
             var Left=0.0;
-            for(var Column=0;Column<Columns;Column++){ Left+=Water.Depth[Water.Index(Column,1)].Raw.Value/4294967296.0; }
+            for(var Column=0;Column<Columns;Column++){Left+=Water.Depth[Water.Index(Column,1)].Raw.Value/4294967296.0;}
             return Math.Abs(Left/Columns/Expected-1)*100;
         }
         var Coarse=Error(64);
         var Fine=Error(256);
-        return new(){ ["coarseErrorPercent"]=Coarse,["fineErrorPercent"]=Fine,["timesCloser"]=Coarse/Fine };
+        return new(){["coarseErrorPercent"]=Coarse,["fineErrorPercent"]=Fine,["timesCloser"]=Coarse/Fine};
     }
 
     /// <summary>でこぼこの底と、乾いた島がある静かな水は、いつまでも 1 ビットも変わらない。</summary>

@@ -1,14 +1,14 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.World;
-using CSharpGameEngine.World.Terrain;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.World;
+using AIGameEngine.World.Terrain;
 using Xunit.Abstractions;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
-    private sealed class Relief:ITerrainHeightField {
+public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
+    private sealed class Relief:ITerrainHeightField{
         public float Height(System.Numerics.Vector3 Direction)=>3f+250_000f*Direction.X;
     }
 
@@ -161,7 +161,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Graph=new ReferenceFrameGraph(Root);
         var Far=new Logical.Vector3(LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700),0,0);
         var Radius=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?10_000:6_371_000);
-        var Pose=FramePose.Identity with {Position=Far-new Logical.Vector3(0,1,0)};
+        var Pose=FramePose.Identity with{Position=Far-new Logical.Vector3(0,1,0)};
         var Motion=Rotating?new FrameMotion(default,new(0,0,512/Radius)):new FrameMotion(new(0,512,0),default);
         Graph.Add(Frame,Root,Pose);
         Graph.SetPose(Frame,Pose,Motion);
@@ -497,10 +497,10 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh("tile",
             [default,new(49,0,0),new(49,0,49),new(0,0,49)],[0,2,1,0,3,2]));
         var Ground=new Entity(1,1);
-        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ground,1,new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset="tile" },
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ground,1,new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset="tile"},
             null,Origin,LogicalQuaternion.Identity,PhysicsVelocity.Zero)));
-        var Sphere=new Collider { Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(135,10000) };
-        foreach(var (Offset,Count) in new (Logical.Vector3,int)[]{(new(32,0,16),1),(new(16,0,16),2),(new(16,0,32),1)}){
+        var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(135,10000)};
+        foreach(var (Offset,Count) in new(Logical.Vector3,int)[]{(new(32,0,16),1),(new(16,0,16),2),(new(16,0,32),1)}){
             var Surface=Origin+Offset;
             List<PhysicsShapeContact> Contacts=[];
             var Center=Surface+Logical.Vector3.UnitU*LogicalScalar.FromRatio(1,100);
@@ -545,7 +545,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Center=(A+B+C)/3;
         var Up=Logical.Vector3.Cross(B-A,C-A).Normalize();
         InRange(Up.R,LogicalScalar.FromRatio(-5,100),LogicalScalar.FromRatio(-3,100));
-        var Sphere=new Collider { Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(135,10000) };
+        var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(135,10000)};
         var Point=Center+Up*LogicalScalar.FromRatio(1,100);
         var Orbit=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000021");
         var Earth=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000022");
@@ -553,7 +553,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Orbit,ReferenceFrameId.Root,FramePose.Identity);
         Graph.Add(Earth,Orbit,FramePose.Identity);
-        Graph.Add(Tile,Earth,FramePose.Identity with { Position=Body.Position });
+        Graph.Add(Tile,Earth,FramePose.Identity with{Position=Body.Position});
         Assert.True(Graph.TryCommit(1,out _,out var Error),Error.Message);
         // 1 tick = 1 時間。Q32.32 のみ親原点を圧縮し、地球半径と地形寸法は全形式共通にする。
         var Axis=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
@@ -566,13 +566,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             Assert.True(Provider.TryEnqueue(Graph,ReferenceFrameTime.Fixed(Tick),out _,out var OrbitError),OrbitError.Message);
             var SpinAngle=LogicalMath.Pi*LogicalScalar.FromRatio((long)Tick-2,12);
             Assert.True(LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitU,SpinAngle,out var Spin));
-            Graph.SetPose(Earth,FramePose.Identity with { Rotation=Spin });
+            Graph.SetPose(Earth,FramePose.Identity with{Rotation=Spin});
             Assert.True(Graph.TryCommit(Tick,out var Frames,out Error),Error.Message);
             Assert.True(Frames.TryTransformRigidPoint(default,Tile,ReferenceFrameId.Root,out var FarAnchor,out var Rotation));
             var FarPose=new FramePose(FarAnchor,Rotation,Logical.Vector3.One);
-            Assert.Equal(PhysicsUpdateStatus.Success,Local.Upsert(Body with { Position=default }));
-            Assert.Equal(PhysicsUpdateStatus.Success,OrbitWorld.Upsert(Body with { Position=FarAnchor,Rotation=Rotation }));
-            if(PreviousRay is { } OldRay){
+            Assert.Equal(PhysicsUpdateStatus.Success,Local.Upsert(Body with{Position=default}));
+            Assert.Equal(PhysicsUpdateStatus.Success,OrbitWorld.Upsert(Body with{Position=FarAnchor,Rotation=Rotation}));
+            if(PreviousRay is {} OldRay){
                 List<PhysicsRayHit> OldHits=[];
                 Assert.Equal(PhysicsQueryStatus.Success,OrbitWorld.Raycast(OldRay,PhysicsLayerMask.All,OldHits).Status);
                 Assert.Empty(OldHits);
@@ -596,7 +596,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
                 Assert.Equal(Ground,Contact.Entity);
                 InRange(Contact.Penetration,LogicalScalar.FromRatio(39,10000),LogicalScalar.FromRatio(41,10000));
                 Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,2,Sphere,
-                    new RigidBody { Mass=1,GravityFactor=0,AllowSleep=false },BallCenter,LogicalQuaternion.Identity,new PhysicsVelocity { Linear=Down })));
+                    new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false},BallCenter,LogicalQuaternion.Identity,new PhysicsVelocity{Linear=Down})));
                 World.Step(Tick,256);
                 Assert.DoesNotContain(World.Events,E=>E.Type==PhysicsEventType.Fault);
                 List<PhysicsContactManifold> Manifolds=[];

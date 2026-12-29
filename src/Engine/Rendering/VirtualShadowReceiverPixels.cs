@@ -1,11 +1,11 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 /// <summary>ビュー空間の <paramref name="ViewOrigin"/> から出る非正規化ビュー光線上で、可視な最前面までの軸方向の距離を返す。</summary>
 public delegate bool VirtualShadowDepthProbe(Vector3 ViewOrigin,Vector3 ViewRay,float NearZ,float FarZ,out float DepthZ);
 
-public static class VirtualShadowReceiverPixels {
+public static class VirtualShadowReceiverPixels{
     /// <summary>描画先の中央に最も近い標本の受影点と、隣接画素の光平面上の足跡を求める。奥行き範囲は描画と同じ軸方向の near と球状の far。<paramref name="OrthographicSize"/>（画面の縦に入る長さ、m）が 0 より大きければ正投影とし、光線を平行にして far も軸方向で測る。</summary>
     public static bool TrySelect(int Width,int Height,float Aspect,float FovY,float NearZ,float FarZ,Vector3 TowardLight,
         VirtualShadowDepthProbe Probe,out Vector3 Position,out float Footprint,out int Level,bool PositiveForward=true,float OrthographicSize=0){
@@ -68,7 +68,7 @@ public static class VirtualShadowReceiverPixels {
             Vector3? Forward=TryPosition(X+StepX,Y+StepY,out var Next)?Vector3.Cross(Next-Center,Light):null;
             if(!TryPosition(X-StepX,Y-StepY,out var Previous)){return Forward;}
             var Backward=Vector3.Cross(Center-Previous,Light);
-            return Forward is { } Candidate&&Candidate.LengthSquared()<Backward.LengthSquared()?Candidate:Backward;
+            return Forward is {} Candidate&&Candidate.LengthSquared()<Backward.LengthSquared()?Candidate:Backward;
         }
     }
 }

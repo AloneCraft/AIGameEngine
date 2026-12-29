@@ -1,13 +1,13 @@
 using System.Numerics;
-using CSharpGameEngine.Import.Gltf;
-using CSharpGameEngine.Recipes.Cook;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Import.Gltf;
+using AIGameEngine.Recipes.Cook;
+using AIGameEngine.Runtime.Windows;
 using StbImageSharp;
 
-namespace CSharpGameEngine.Recipes.Tests;
+namespace AIGameEngine.Recipes.Tests;
 
 /// <summary>作り方から焼いた素材。</summary>
-public sealed class RecipeCookerSpec {
+public sealed class RecipeCookerSpec{
     private const string Rock="""{"recipe":"Rock","seed":3,"settings":{"Detail":12,"Stretch":[1.5,0.75,1]}}""";
     private const string Flag="""{"recipe":"Flag","seed":5,"seconds":2,"settings":{"Columns":16,"Rows":10}}""";
     private const string Puff="""{"recipe":"SmokePictures","seed":2,"seconds":0.5,"frames":6,"columns":3,"size":24,"settings":{"Resolution":16,"Warmup":0.5}}""";
@@ -23,12 +23,12 @@ public sealed class RecipeCookerSpec {
         {
             //同じ種からは、1 バイトも違わない
             Assert.Equal(First.Keys,Second.Keys);
-            foreach(var (Name,Bytes) in First){ Assert.True(Bytes.AsSpan().SequenceEqual(Second[Name]),$"{Name} が 2 回目で変わった"); }
+            foreach(var (Name,Bytes) in First){Assert.True(Bytes.AsSpan().SequenceEqual(Second[Name]),$"{Name} が 2 回目で変わった");}
         }
         {
             //種を変えると、違う物になる
             var Other=Kitchen.Bake(Recipe.Replace("\"seed\":","\"seed\":9"));
-            foreach(var (Name,Bytes) in First){ Assert.False(Bytes.AsSpan().SequenceEqual(Other[Name]),$"{Name} が種で変わらない"); }
+            foreach(var (Name,Bytes) in First){Assert.False(Bytes.AsSpan().SequenceEqual(Other[Name]),$"{Name} が種で変わらない");}
         }
     }
 
@@ -65,7 +65,7 @@ public sealed class RecipeCookerSpec {
         }
     }
 
-    public static TheoryData<string,float,float>Motions=>new(){ { "Flag",0.002f,0f },{ "Flag",0.02f,0.5f },{ "Slide",0.001f,0f } };
+    public static TheoryData<string,float,float>Motions=>new(){{"Flag",0.002f,0f},{"Flag",0.02f,0.5f},{"Slide",0.001f,0f}};
     [Theory,MemberData(nameof(Motions))]public void Motion(string Name,float Tolerance,float Blend){
         using var Kitchen=new Kitchen();
         var Json=FormattableString.Invariant($$"""{"recipe":"{{Name}}","seed":5,"seconds":2,"blend":{{Blend}},"tolerance":{{Tolerance}}}""");
@@ -76,10 +76,10 @@ public sealed class RecipeCookerSpec {
             var Random=Source.Random();
             ((IMotionRecipe)Recipe).Start(Shape,ref Random);
             var Points=Shape.ToStage(false)!.Value.Positions.ToArray();
-            var Frames=new List<Vector3[]>{ (Vector3[])Points.Clone() };
+            var Frames=new List<Vector3[]>{(Vector3[])Points.Clone()};
             for(var Tick=0;Tick<150;Tick++){
                 ((IMotionRecipe)Recipe).Step(Points,Tick/60f,1f/60f,ref Random);
-                if(Tick%2==1){ Frames.Add((Vector3[])Points.Clone()); }
+                if(Tick%2==1){Frames.Add((Vector3[])Points.Clone());}
             }
             var Shown=new Vector3[Points.Length];
             {
@@ -134,7 +134,7 @@ public sealed class RecipeCookerSpec {
                 var (Left,Top)=(Frame%3*8,Frame/3*8);
                 var Part=Frame/5f;
                 Assert.InRange(At(Color,Left+1,Top+3)[3],Part*255f-3f,Part*255f+3f);
-                if(Frame>0){ Assert.Equal([188,0,0],At(Color,Left+1,Top+3)[..3]); }
+                if(Frame>0){Assert.Equal([188,0,0],At(Color,Left+1,Top+3)[..3]);}
                 Assert.Equal(0,At(Color,Left+6,Top+3)[3]);
                 Assert.InRange(At(Glow,Left+6,Top+3)[0],Srgb(1f-Part)-3f,Srgb(1f-Part)+3f);
                 Assert.True(At(Glow,Left+6,Top+7)[2]>At(Glow,Left+6,Top)[2]);
@@ -163,7 +163,7 @@ public sealed class RecipeCookerSpec {
         }
     }
     private static float Srgb(float Value){
-        if(Value<=0f){ return 0f; }
+        if(Value<=0f){return 0f;}
         return (1.055f*MathF.Pow(Value,1f/2.4f)-0.055f)*255f;
     }
     private static byte[]At(ImageResult Image,int X,int Y)=>Image.Data[((Y*Image.Width+X)*4)..((Y*Image.Width+X)*4+4)];
@@ -188,7 +188,7 @@ public sealed class RecipeCookerSpec {
         }
         {
             //同じ短い名前が 2 つあれば、長い名前で選ぶ
-            Kitchen.Write("Recipes/Other.cs","namespace Other;\npublic sealed class Rock:CSharpGameEngine.Recipes.IShapeRecipe {\n    public void Make(CSharpGameEngine.Runtime.Windows.ProceduralShape Shape,ref CSharpGameEngine.Effects.EffectRandom Random)=>Shape.Box(default,System.Numerics.Vector3.One);\n}\n");
+            Kitchen.Write("Recipes/Other.cs","namespace Other;\npublic sealed class Rock:AIGameEngine.Recipes.IShapeRecipe {\n    public void Make(AIGameEngine.Runtime.Windows.ProceduralShape Shape,ref AIGameEngine.Effects.EffectRandom Random)=>Shape.Box(default,System.Numerics.Vector3.One);\n}\n");
             Assert.StartsWith("Made.cgerecipe: error RCP003:",Kitchen.Fail("""{"recipe":"Rock"}"""));
             Assert.Single(Kitchen.Bake("""{"recipe":"Other.Rock"}"""));
         }

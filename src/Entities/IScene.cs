@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// Scene定義。<b>これはRuntime instanceではなく宣言である</b>(ADR-0040)。
@@ -15,7 +15,7 @@ namespace CSharpGameEngine.Entities;
 /// instantiateでき、それぞれ独立した<c>SceneInstance</c>になる。
 /// </para>
 /// </summary>
-public interface IScene {
+public interface IScene{
     /// <summary>このSceneの根ノード。式本体(<c>=&gt; new Node { … }</c>)で宣言する。</summary>
-    Node Root { get;}
+    Node Root{get;}
 }

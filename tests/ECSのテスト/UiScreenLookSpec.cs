@@ -1,11 +1,11 @@
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Entities.Tests;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Entities.Tests;
 /// <summary>見た目と乱数の種を替えても、ゲームの状態が変わらない。正しい答えは、飾りの無い標準の見た目で動かした結果。</summary>
 [Collection(nameof(RowSchedulerSpec))]
-public sealed class UiScreenLookSpec {
+public sealed class UiScreenLookSpec{
     private const string Cut="Assets/UI/切り抜き.cgeuitheme";
     private static readonly string EventHash=new('0',64);
-    private enum Act:byte { Next,Before,Decide,Back }
+    private enum Act:byte{Next,Before,Decide,Back}
 
     /// <summary>同じ意味の操作を流し、<c>Look</c> だけをそろえてから、世界を丸ごと保存する。</summary>
     /// <param name="IsColumn">一番外側のメニューが縦に並ぶ見た目。「次へ」の矢印が替わる。</param>
@@ -25,17 +25,17 @@ public sealed class UiScreenLookSpec {
                 case Act.Back:Now.Cancel=true;break;
                 case Act.Before:Arrow=-1f;goto default;
                 default:
-                    if(At.Length>0||IsColumn){ Now.MoveY=Arrow; }
-                    else { Now.MoveX=Arrow; }
+                    if(At.Length>0||IsColumn){Now.MoveY=Arrow;}
+                    else{Now.MoveX=Arrow;}
                     break;
             }
             Rig.Press(Now);
             if(!Rig[Screen].Open){
-                Rig.Set(Screen,static Item=>Item with { Open=true });
+                Rig.Set(Screen,static Item=>Item with{Open=true});
                 Rig.Frame();
             }
         }
-        Rig.Set(Screen,static Item=>Item with { Look=UiScreenRig.Standard });
+        Rig.Set(Screen,static Item=>Item with{Look=UiScreenRig.Standard});
         return (Rig.State.World.CaptureSnapshot(Rig.State.FixedTick,EventHash),Rig.Signals,Path);
     }
     [Fact,Trait("Category","Unit")]

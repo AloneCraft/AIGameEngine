@@ -1,14 +1,14 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Behaviour;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Behaviour;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
 namespace BehaviorGraphProbe;
 /// <summary>
 /// C# で書いた Behavior Graph が、書いたとおりの行動を、書いたとおりのティックに選ぶことを確かめる。正しい答えは、決まりから手で求めて書いてある。
 /// 引数が無ければ全部を行い、合わない数を終了コードにする。組の名前とファイルを渡すと、数だけをそのファイルに書く。
 /// </summary>
-internal static partial class Probe {
+internal static partial class Probe{
     private static readonly (string Group,string Name,Action<Session> Body)[]Cases=[
         ("flow","順番に行う",FlowSequence),
         ("flow","上から試す",FlowSelector),
@@ -42,7 +42,7 @@ internal static partial class Probe {
         var Passed=0;
         var Failed=0;
         foreach(var (Group,Name,Body) in Cases){
-            if(Arguments.Length>0&&Arguments[0]!=Group){ continue; }
+            if(Arguments.Length>0&&Arguments[0]!=Group){continue;}
             using var Session=new Session();
             try{
                 Body(Session);
@@ -53,17 +53,17 @@ internal static partial class Probe {
                 Console.WriteLine($"FAIL {Group}：{Name}：{Failure.Message}");
             }
         }
-        if(Arguments.Length<2){ return Failed; }
+        if(Arguments.Length<2){return Failed;}
         File.WriteAllText(Arguments[1],"{\"measures\":{\"passed\":"+Passed+",\"failed\":"+Failed+"}}");
         return 0;
     }
     private delegate void Edit<T>(ref T Value);
     /// <summary>グラフで動く 1 つの物。</summary>
-    private sealed class Actor(Session Session,Entity Entity,Func<Session,Entity,BehaviorResult>ReadResult) {
+    private sealed class Actor(Session Session,Entity Entity,Func<Session,Entity,BehaviorResult>ReadResult){
         internal readonly Entity Entity=Entity;
         private 記録 Before;
         internal BehaviorResult Result=>ReadResult(Session,this.Entity);
-        internal 値 Values{ get{ Assert(Session.World.TryGetComponent(this.Entity,out 値 Value),"物がない");return Value; } }
+        internal 値 Values{get{Assert(Session.World.TryGetComponent(this.Entity,out 値 Value),"物がない");return Value;}}
         internal void Set(Edit<値>Body){
             var Value=this.Values;
             Body(ref Value);
@@ -73,9 +73,9 @@ internal static partial class Probe {
         /// <summary>行動の System の代わりに、終わったことを知らせる。</summary>
         internal void Finish(char Action,bool Success=true){
             var Result=Success?BehaviorResult.Success:BehaviorResult.Failure;
-            if(Action=='甲'){ Session.World.TryGetComponent(this.Entity,out 甲 Value);Value.Result=Result;Session.World.TrySetComponent(this.Entity,in Value); }
-            if(Action=='乙'){ Session.World.TryGetComponent(this.Entity,out 乙 Value);Value.Result=Result;Session.World.TrySetComponent(this.Entity,in Value); }
-            if(Action=='丙'){ Session.World.TryGetComponent(this.Entity,out 丙 Value);Value.Result=Result;Session.World.TrySetComponent(this.Entity,in Value); }
+            if(Action=='甲'){Session.World.TryGetComponent(this.Entity,out 甲 Value);Value.Result=Result;Session.World.TrySetComponent(this.Entity,in Value);}
+            if(Action=='乙'){Session.World.TryGetComponent(this.Entity,out 乙 Value);Value.Result=Result;Session.World.TrySetComponent(this.Entity,in Value);}
+            if(Action=='丙'){Session.World.TryGetComponent(this.Entity,out 丙 Value);Value.Result=Result;Session.World.TrySetComponent(this.Entity,in Value);}
         }
         /// <summary>このティックの行動。始めたら +、やめさせられたら - が付く。始まりのノードが終わったら、○か×が付く。</summary>
         internal string Look(){
@@ -85,15 +85,15 @@ internal static partial class Probe {
             Add('乙',EcsComponentType.乙,this.Before.乙,Now.乙);
             Add('丙',EcsComponentType.丙,this.Before.丙,Now.丙);
             this.Before=Now;
-            if(this.Result!=BehaviorResult.Running){ Parts.Add(this.Result==BehaviorResult.Success?"○":"×"); }
+            if(this.Result!=BehaviorResult.Running){Parts.Add(this.Result==BehaviorResult.Success?"○":"×");}
             return string.Join(" ",Parts);
             void Add(char Name,EcsComponentType Component,数え Old,数え New){
                 var Doing=Session.World.IsComponentEnabled(this.Entity,Component);
                 Assert(New.動き-Old.動き==(Doing?1:0),$"{Name} の System が、行っている時だけ 1 回動くはずが、{New.動き-Old.動き} 回動いた");
                 Assert(New.始め-Old.始め is 0 or 1&&New.やめ-Old.やめ is 0 or 1,Name+" の知らせが 1 回でない");
                 Assert(Doing||New.始め==Old.始め,Name+" を始めたのに、行っていない");
-                if(New.やめ!=Old.やめ){ Parts.Add("-"+Name); }
-                if(Doing){ Parts.Add((New.始め!=Old.始め?"+":"")+Name); }
+                if(New.やめ!=Old.やめ){Parts.Add("-"+Name);}
+                if(Doing){Parts.Add((New.始め!=Old.始め?"+":"")+Name);}
             }
         }
         /// <summary>1 ティックずつ進め、書いたとおりかを調べる。</summary>
@@ -150,7 +150,7 @@ internal static partial class Probe {
             Actor.Expect("乙 丙");
             Actor.Finish('乙');
             Actor.Expect("-丙 ○","+甲 +乙 +丙");
-            foreach(var Name in "甲乙丙"){ Actor.Finish(Name,false); }
+            foreach(var Name in "甲乙丙"){Actor.Finish(Name,false);}
             Actor.Expect("×");
         }
     }
@@ -162,7 +162,7 @@ internal static partial class Probe {
         Actor.ExpectFor(6,"");
         Actor.Expect("+乙");
         // 値に書いた秒は、待ち始めた時に決まる。0 秒なら待たない。
-        Actor=Stand(Session,new 値だけ待つ(),new(){ 間=LogicalScalar.FromRatio(1,20) });
+        Actor=Stand(Session,new 値だけ待つ(),new(){間=LogicalScalar.FromRatio(1,20)});
         Actor.Expect("");
         Actor.Set((ref 値 V)=>V.間=0);
         Actor.ExpectFor(2,"");
@@ -237,7 +237,7 @@ internal static partial class Probe {
         Actor.Expect("○");
     }
     private static void ReactLower(Session Session){
-        var Far=new 値{ 距離=10 };
+        var Far=new 値{距離=10};
         foreach(var Make in (Func<Actor>[])[()=>Stand(Session,new 守る(),Far),()=>Stand(Session,new 守る両方(),Far),()=>Stand(Session,new 守る下だけ(),Far)]){
             var Actor=Make();
             Actor.Expect("+乙");
@@ -252,7 +252,7 @@ internal static partial class Probe {
         }
     }
     private static void ReactOnce(Session Session){
-        var Actor=Stand(Session,new 守る(),new(){ 距離=4 });
+        var Actor=Stand(Session,new 守る(),new(){距離=4});
         Actor.Expect("+甲");
         Actor.Finish('甲',false);
         // 条件は合ったままだが、失敗した枝へは戻らない。
@@ -264,7 +264,7 @@ internal static partial class Probe {
         Actor.Expect("+甲 -乙");
     }
     private static void ReactSelf(Session Session){
-        var Near=new 値{ 距離=4 };
+        var Near=new 値{距離=4};
         foreach(var Make in (Func<Actor>[])[()=>Stand(Session,new 守る(),Near),()=>Stand(Session,new 守る自分だけ(),Near)]){
             var Actor=Make();
             Actor.Expect("+甲","甲");
@@ -273,7 +273,7 @@ internal static partial class Probe {
         }
         {
             // Self だけなら、優先の高い枝へ自分から移らない。
-            var Actor=Stand(Session,new 守る自分だけ(),new(){ 距離=10 });
+            var Actor=Stand(Session,new 守る自分だけ(),new(){距離=10});
             Actor.Expect("+乙");
             Actor.Distance(4);
             Actor.Expect("乙","乙");
@@ -289,12 +289,12 @@ internal static partial class Probe {
     }
     private static void ReactNone(Session Session){
         foreach(var Make in (Func<値,Actor>[])[Values=>Stand(Session,new 守るやめない(),Values),Values=>Stand(Session,new 守る下だけ(),Values)]){
-            var Actor=Make(new(){ 距離=4 });
+            var Actor=Make(new(){距離=4});
             Actor.Expect("+甲");
             Actor.Distance(6);
             Actor.Expect("甲","甲");
         }
-        var Kept=Stand(Session,new 守るやめない(),new(){ 距離=10 });
+        var Kept=Stand(Session,new 守るやめない(),new(){距離=10});
         Kept.Expect("+乙");
         Kept.Distance(4);
         Kept.Expect("乙","乙");
@@ -320,7 +320,7 @@ internal static partial class Probe {
     }
     private static void ValuesConditions(Session Session){
         var Friend=Session.World.Create(new Transform());
-        var Right=new 値{ 距離=2.5f,限り=3,旗=true,数=4,色=色.赤,箱=new(){ 深さ=9 },家=new(1,2.5f,-3),友=Friend };
+        var Right=new 値{距離=2.5f,限り=3,旗=true,数=4,色=色.赤,箱=new(){深さ=9},家=new(1,2.5f,-3),友=Friend};
         Stand(Session,new 条件の式(),Right).Expect("+甲");
         // 1 つでも違えば、進まない。
         foreach(var Break in (Edit<値>[])[(ref 値 V)=>V.距離=2,(ref 値 V)=>V.限り=1,(ref 値 V)=>V.旗=false,(ref 値 V)=>V.数=7,(ref 値 V)=>V.色=色.白,(ref 値 V)=>V.箱.深さ=8,(ref 値 V)=>V.家=new(1,2,-3),(ref 値 V)=>V.友=default]){
@@ -331,7 +331,7 @@ internal static partial class Probe {
     }
     private static void ValuesSet(Session Session){
         var Friend=Session.World.Create(new Transform());
-        var Entity=Session.World.Create(new 書いて行く(),new BehaviorGraphRuntime<書いて行く>(),new 値{ 友=Friend },new 行く{ 動いた=50,Result=BehaviorResult.Failure });
+        var Entity=Session.World.Create(new 書いて行く(),new BehaviorGraphRuntime<書いて行く>(),new 値{友=Friend},new 行く{動いた=50,Result=BehaviorResult.Failure});
         Session.Frame();
         var Half=LogicalScalar.FromRatio(15,2);
         Assert(Session.World.TryGetComponent(Entity,out 値 Values)&&Values.数==7&&Values.距離==Half&&Values.旗&&Values.家==new Logical.Vector3(Half,2,3),"書いた値が違う");
@@ -341,7 +341,7 @@ internal static partial class Probe {
         Assert(Session.World.TryGetComponent(Entity,out Go)&&Go.動いた==5,"行っている間に、値を書き直した："+Go.動いた);
     }
     private static void ValuesKept(Session Session){
-        var Entity=Session.World.Create(new そのまま行く(),new BehaviorGraphRuntime<そのまま行く>(),new 値(),new 行く{ 速さ=3,段=2,Result=BehaviorResult.Success });
+        var Entity=Session.World.Create(new そのまま行く(),new BehaviorGraphRuntime<そのまま行く>(),new 値(),new 行く{速さ=3,段=2,Result=BehaviorResult.Success});
         for(var Time=1;Time<=3;Time++){
             // 前の結果は、始める時に消える。
             Session.Frames(2);
@@ -354,7 +354,7 @@ internal static partial class Probe {
     }
     private static void ValuesGone(Session Session){
         var Friend=Session.World.Create(new Transform());
-        var Actor=Stand(Session,new 話す(),new(){ 友=Friend });
+        var Actor=Stand(Session,new 話す(),new(){友=Friend});
         Actor.Expect("+甲","甲");
         Session.World.Destroy(Friend);
         Actor.Expect("-甲 +乙","乙");
@@ -363,8 +363,8 @@ internal static partial class Probe {
         Actor.Expect("乙");
     }
     private static void ValuesApart(Session Session){
-        var Near=Stand(Session,new 守る(),new(){ 距離=4 });
-        var Far=Stand(Session,new 守る(),new(){ 距離=10 });
+        var Near=Stand(Session,new 守る(),new(){距離=4});
+        var Far=Stand(Session,new 守る(),new(){距離=10});
         Session.Frame();
         Assert(Near.Look()=="+甲"&&Far.Look()=="+乙","ほかの物の値が混ざった");
         Far.Finish('乙');
@@ -406,7 +406,7 @@ internal static partial class Probe {
         }
     }
     private static void GamePaused(Session Session){
-        var Actor=Stand(Session,new 値だけ待つ(),new(){ 間=LogicalScalar.FromRatio(1,10) });
+        var Actor=Stand(Session,new 値だけ待つ(),new(){間=LogicalScalar.FromRatio(1,10)});
         Actor.ExpectFor(4,"");
         Turn(false);
         Actor.ExpectFor(20,"");
@@ -430,7 +430,7 @@ internal static partial class Probe {
         Session.Frames(3);
         Session.World.MoveArchetype(Entity,new 順番(),new BehaviorGraphRuntime<順番>(),new 値(),new 甲(),new 乙(),new 丙(),new 記録(),ref Session.Now);
         Session.Frames(2);
-        Assert(Session.World.TryGetComponent(Entity,out 記録 Record)&&Record is { 甲:{ 始め:1,動き:>0 },乙:{ 始め:0,動き:0 },丙:{ 始め:0,動き:0 } },"始める前の行動が動いた");
+        Assert(Session.World.TryGetComponent(Entity,out 記録 Record)&&Record is {甲:{始め:1,動き:>0},乙:{始め:0,動き:0},丙:{始め:0,動き:0}},"始める前の行動が動いた");
         Assert(Session.World.IsComponentEnabled(Entity,EcsComponentType.甲)&&!Session.World.IsComponentEnabled(Entity,EcsComponentType.乙),"行っていない行動が有効");
     }
     private static void GameMemory(Session Session){
@@ -449,9 +449,9 @@ internal static partial class Probe {
         }
     }
     private static void GamePatrol(Session Session){
-        var Thief=Session.World.Create(new Transform { Position=new(100,0,0) });
-        var Guard=Session.World.Create(new 見張り(),new BehaviorGraphRuntime<見張り>(),new Transform(),new 視界 { 泥棒=Thief },new 歩く(),new 追う());
-        LogicalScalar Where(){ Assert(Session.World.TryGetComponent(Guard,out Transform Place),"見張りがいない");return Place.Position.R; }
+        var Thief=Session.World.Create(new Transform{Position=new(100,0,0)});
+        var Guard=Session.World.Create(new 見張り(),new BehaviorGraphRuntime<見張り>(),new Transform(),new 視界{泥棒=Thief},new 歩く(),new 追う());
+        LogicalScalar Where(){Assert(Session.World.TryGetComponent(Guard,out Transform Place),"見張りがいない");return Place.Position.R;}
         bool Walks()=>Session.World.IsComponentEnabled(Guard,EcsComponentType.歩く);
         bool Chases()=>Session.World.IsComponentEnabled(Guard,EcsComponentType.追う);
         var East=false;
@@ -464,16 +464,16 @@ internal static partial class Probe {
         }
         Assert(East&&West,"東と西を見回らない");
         // 近くに来たら追いつく。
-        Session.World.TrySetComponent(Thief,new Transform { Position=new(Where()+LogicalScalar.FromInt64(3),0,0) });
+        Session.World.TrySetComponent(Thief,new Transform{Position=new(Where()+LogicalScalar.FromInt64(3),0,0)});
         Session.Frames(2);
         Assert(Chases()&&!Walks(),"見つけても追わない");
         Session.Frames(70);
         Assert(Session.World.TryGetComponent(Thief,out Transform There)&&Where()==There.Position.R,"追いつかない");
         // 見失ったら、見回りに戻る。
-        Session.World.TrySetComponent(Thief,new Transform { Position=new(100,0,0) });
+        Session.World.TrySetComponent(Thief,new Transform{Position=new(100,0,0)});
         Session.Frames(3);
         Assert(Walks()&&!Chases(),"見失っても戻らない");
-        Session.World.TrySetComponent(Thief,new Transform { Position=new(Where()+LogicalScalar.FromInt64(3),0,0) });
+        Session.World.TrySetComponent(Thief,new Transform{Position=new(Where()+LogicalScalar.FromInt64(3),0,0)});
         Session.Frames(5);
         Assert(Chases(),"もう一度見つけても追わない");
         Session.World.Destroy(Thief);
@@ -481,12 +481,12 @@ internal static partial class Probe {
         Assert(Walks()&&!Chases(),"消えた相手を追い続けた");
     }
     private static void GameScene(Session Session){
-        Scenes.Post.Instantiate(ref Session.World);
+        Scenes.Post.Instantiate(Session.World);
         List<Entity>Guards=[];
         for(var Index=0;Index<64;Index++){
             for(var Generation=0U;Generation<4;Generation++){
                 var Entity=new Entity(Index,Generation);
-                if(Session.World.TryGetComponent(Entity,out BehaviorGraphRuntime<見張り> _)){ Guards.Add(Entity); }
+                if(Session.World.TryGetComponent(Entity,out BehaviorGraphRuntime<見張り> _)){Guards.Add(Entity);}
             }
         }
         Assert(Guards.Count==1,"進み具合の部品が、自動で付かない："+Guards.Count);
@@ -495,17 +495,17 @@ internal static partial class Probe {
     }
     private static void GameCrowd(Session Session){
         static string[]Play(Session Session,int Count,int First){
-            var Actors=Enumerable.Range(First,Count).Select(Seed=>Stand(Session,new 大勢(),new(){ 距離=10,間=LogicalScalar.FromRatio(1+Seed%9,60) })).ToArray();
+            var Actors=Enumerable.Range(First,Count).Select(Seed=>Stand(Session,new 大勢(),new(){距離=10,間=LogicalScalar.FromRatio(1+Seed%9,60)})).ToArray();
             var Lines=new System.Text.StringBuilder[Count];
-            for(var Index=0;Index<Count;Index++){ Lines[Index]=new(); }
+            for(var Index=0;Index<Count;Index++){Lines[Index]=new();}
             for(var Tick=0;Tick<120;Tick++){
                 for(var Index=0;Index<Count;Index++){
                     var Seed=Index+First;
-                    if(Tick%(11+Seed%7)==5){ Actors[Index].Distance((Tick+Seed)%10); }
-                    if(Tick%(13+Seed%5)==7){ Actors[Index].Finish(Seed%2==0?'甲':'乙',Seed%3!=0); }
+                    if(Tick%(11+Seed%7)==5){Actors[Index].Distance((Tick+Seed)%10);}
+                    if(Tick%(13+Seed%5)==7){Actors[Index].Finish(Seed%2==0?'甲':'乙',Seed%3!=0);}
                 }
                 Session.Frame();
-                for(var Index=0;Index<Count;Index++){ Lines[Index].Append(Actors[Index].Look()).Append('/'); }
+                for(var Index=0;Index<Count;Index++){Lines[Index].Append(Actors[Index].Look()).Append('/');}
             }
             return [.. Lines.Select(static Line=>Line.ToString())];
         }
@@ -516,8 +516,8 @@ internal static partial class Probe {
             Assert(Play(Alone,1,Index)[0]==All[Index],$"{Index} 人目の動きが、1 人の時と違う");
         }
     }
-    private static void Assert(bool Condition,string Message){ if(!Condition){ throw new InvalidOperationException(Message); } }
-    private sealed class Session:IDisposable {
+    private static void Assert(bool Condition,string Message){if(!Condition){throw new InvalidOperationException(Message);}}
+    private sealed class Session:IDisposable{
         private readonly EngineHost Host=new();
         private State State;
         private GeneratedSystemSet Systems;
@@ -528,10 +528,10 @@ internal static partial class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal ref State Now=>ref this.State;
         internal void Frames(int Count){
-            for(var Index=0;Index<Count;Index++){ this.Frame(); }
+            for(var Index=0;Index<Count;Index++){this.Frame();}
         }
         /// <summary>1 ティックの長さのフレームを 1 つ進める。</summary>
         internal void Frame()=>GeneratedGameLoop.RunFrame(ref this.State,ref this.Systems,ref this.Ticks,1000L,1000L*this.State.FixedTickRate,this.Host);

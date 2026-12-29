@@ -10,7 +10,7 @@ internal sealed class LinearImage(int Width,int Height){
     private readonly float[] Values=new float[Width*Height*3];
     internal int Width{get;}=Width;
     internal int Height{get;}=Height;
-    internal int Count=>Width*Height;
+    internal int Count=>this.Width*this.Height;
 
     internal Vector this[int Pixel]{
         get=>new(this.Values[Pixel*3],this.Values[Pixel*3+1],this.Values[Pixel*3+2]);
@@ -22,12 +22,12 @@ internal sealed class LinearImage(int Width,int Height){
     }
 
     internal LinearImage Map(Func<Vector,Vector> Change){
-        var Result=new LinearImage(Width,Height);
+        var Result=new LinearImage(this.Width,this.Height);
         for(var I=0;I<this.Count;I++){Result[I]=Change(this[I]);}
         return Result;
     }
 
-    internal bool SameSize(LinearImage Other)=>Width==Other.Width&&Height==Other.Height;
+    internal bool SameSize(LinearImage Other)=>this.Width==Other.Width&&this.Height==Other.Height;
 
     /// <summary>1 ビットの違いも見つけるための指紋。</summary>
     internal string Hash(){
@@ -39,10 +39,10 @@ internal sealed class LinearImage(int Width,int Height){
     /// <summary>PFM（32 ビットの線形の値。下の行から並ぶ）で保存する。</summary>
     internal void WritePfm(string FullPath){
         using var File=System.IO.File.Create(FullPath);
-        File.Write(Encoding.ASCII.GetBytes($"PF\n{Width} {Height}\n-1.0\n"));
-        var Row=new byte[Width*12];
-        for(var Y=Height-1;Y>=0;Y--){
-            for(var I=0;I<Width*3;I++){BinaryPrimitives.WriteSingleLittleEndian(Row.AsSpan(I*4),this.Values[Y*Width*3+I]);}
+        File.Write(Encoding.ASCII.GetBytes($"PF\n{this.Width} {this.Height}\n-1.0\n"));
+        var Row=new byte[this.Width*12];
+        for(var Y=this.Height-1;Y>=0;Y--){
+            for(var I=0;I<this.Width*3;I++){BinaryPrimitives.WriteSingleLittleEndian(Row.AsSpan(I*4),this.Values[Y*this.Width*3+I]);}
             File.Write(Row);
         }
     }
@@ -82,11 +82,11 @@ internal sealed class LinearImage(int Width,int Height){
     internal void WritePng(string FullPath){
         using var Packed=new MemoryStream();
         using(var Zip=new ZLibStream(Packed,CompressionLevel.SmallestSize,true)){
-            var Row=new byte[Width*3+1];
-            var Before=new byte[Width*3+1];
-            for(var Y=0;Y<Height;Y++){
-                var Now=new byte[Width*3+1];
-                for(var I=0;I<Width*3;I++){Now[I+1]=(byte)DisplayCurve.Level(this.Values[Y*Width*3+I]);}
+            var Row=new byte[this.Width*3+1];
+            var Before=new byte[this.Width*3+1];
+            for(var Y=0;Y<this.Height;Y++){
+                var Now=new byte[this.Width*3+1];
+                for(var I=0;I<this.Width*3;I++){Now[I+1]=(byte)DisplayCurve.Level(this.Values[Y*this.Width*3+I]);}
                 // 上の行との差で書くと、なめらかな絵が小さくなる。
                 Row[0]=2;
                 for(var I=1;I<Row.Length;I++){Row[I]=(byte)(Now[I]-Before[I]);}
@@ -97,8 +97,8 @@ internal sealed class LinearImage(int Width,int Height){
         using var File=System.IO.File.Create(FullPath);
         File.Write([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);
         var Header=new byte[13];
-        BinaryPrimitives.WriteInt32BigEndian(Header,Width);
-        BinaryPrimitives.WriteInt32BigEndian(Header.AsSpan(4),Height);
+        BinaryPrimitives.WriteInt32BigEndian(Header,this.Width);
+        BinaryPrimitives.WriteInt32BigEndian(Header.AsSpan(4),this.Height);
         Header[8]=8;
         Header[9]=2;
         Chunk(File,"IHDR",Header);

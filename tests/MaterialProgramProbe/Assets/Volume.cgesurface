@@ -1,0 +1,11 @@
+//@blend Volume
+//@value Glow = 0,0,0
+//@value Scatter = 0
+//@value Thickness = 0.69314718
+// 箱の中が一様な煙。Glow は、いくら厚くてもこれ以上にならない光の色。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.BaseColor=Scatter.xxx;
+    o.Extinction=Thickness.xxx;
+    o.Emissive=Glow.rgb*Thickness.x;
+    o.Occlusion=0.0;
+}

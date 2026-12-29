@@ -1,14 +1,14 @@
 using System.Buffers.Binary;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Rendering;
 /// <summary>
 /// メッシュ1つ分の符号付き距離場（ADR-0078/M0110、メッシュのローカル空間）。<see cref="BoundsMin"/> から始まる <see cref="ResolutionX"/>
 /// × <see cref="ResolutionY"/> × <see cref="ResolutionZ"/> 個の立方ボクセルで構成し、各ボクセルの寸法は
 /// <see cref="VoxelSize"/> メートル。各ボクセルには中心から最寄りの三角形までの距離を格納し、メッシュ内部では負の値にする。距離はボクセル単位の半精度浮動小数点数で保存するため、
 /// メッシュの大きさによらず精度は一定。メッシュの三角形から事前に生成する形状データであり（ビルド時に glTF の隣へ出力）、ライティングデータではない。
 /// </summary>
-public sealed class MeshDistanceField {
+public sealed class MeshDistanceField{
     private readonly Half[]DistancesStorage;
     internal MeshDistanceField(Hash256 MeshHash,int ResolutionX,int ResolutionY,int ResolutionZ,Vector3 BoundsMin,float VoxelSize,Half[]Distances){
         this.MeshHash=MeshHash;
@@ -20,13 +20,13 @@ public sealed class MeshDistanceField {
         this.DistancesStorage=Distances;
     }
     /// <summary>距離場の生成元となった頂点位置とインデックスのコンテンツハッシュ（<see cref="ComputeMeshHash"/>）。</summary>
-    public Hash256 MeshHash { get; }
-    public int ResolutionX { get; }
-    public int ResolutionY { get; }
-    public int ResolutionZ { get; }
+    public Hash256 MeshHash{get;}
+    public int ResolutionX{get;}
+    public int ResolutionY{get;}
+    public int ResolutionZ{get;}
     /// <summary>ボリュームの角。ボクセル (0, 0, 0) の中心は、その内側へボクセル半個分進んだ位置。</summary>
-    public Vector3 BoundsMin { get; }
-    public float VoxelSize { get; }
+    public Vector3 BoundsMin{get;}
+    public float VoxelSize{get;}
     public Vector3 BoundsMax=>this.BoundsMin+new Vector3(this.ResolutionX,this.ResolutionY,this.ResolutionZ)*this.VoxelSize;
     /// <summary>X、次に Y、最後に Z の順に並ぶ、ボクセル単位の距離。</summary>
     public ReadOnlySpan<Half>Distances=>this.DistancesStorage;
@@ -75,7 +75,7 @@ public sealed class MeshDistanceField {
 /// 余白を設ける。距離の絶対値は、ボクセル中心から最も近い三角形までの正確な距離。符号は X、Y、Z 方向の3回のレイ交差判定による多数決で決め、交差回数が奇数の軸が2つ以上なら内部とする。閉じたメッシュ
 /// では正確に判定でき、開いた平面は両側とも符号なしになる。
 /// </summary>
-public static class MeshDistanceFieldBuilder {
+public static class MeshDistanceFieldBuilder{
     /// <summary>メッシュの最長辺に沿うボクセル数。余白を含む（Unreal はサイズに応じて解像度を最大128まで変更する。48なら WARP とメモリの使用量を抑えられる）。</summary>
     public const int DefaultMaximumResolution=48;
     private const int Margin=2;
@@ -151,9 +151,9 @@ public static class MeshDistanceFieldBuilder {
             }
         }
         if(Workers>1){
-            Parallel.For(0,ResolutionZ,new ParallelOptions { MaxDegreeOfParallelism=Workers },Layer);
-        } else {
-            for(var Z=0;Z<ResolutionZ;Z++){ Layer(Z); }
+            Parallel.For(0,ResolutionZ,new ParallelOptions{MaxDegreeOfParallelism=Workers},Layer);
+        }else{
+            for(var Z=0;Z<ResolutionZ;Z++){Layer(Z);}
         }
         var Hash=MeshDistanceField.ComputeMeshHash(Positions,Indices);
         return new MeshDistanceField(Hash,ResolutionX,ResolutionY,ResolutionZ,BoundsMin,VoxelSize,Distances);
@@ -232,11 +232,11 @@ public static class MeshDistanceFieldBuilder {
             }
         }
     }
-    private readonly record struct Triangle(Vector3 A,Vector3 B,Vector3 C) {
+    private readonly record struct Triangle(Vector3 A,Vector3 B,Vector3 C){
         public Vector3 Centroid=>(this.A+this.B+this.C)/3f;
     }
     /// <summary>最近接点の問い合わせ用に三角形を格納する境界ボリューム階層。最長辺に沿って中央値で分割する。</summary>
-    private sealed class TriangleBvh {
+    private sealed class TriangleBvh{
         private const int LeafSize=4;
         private readonly Triangle[]Triangles;
         private readonly List<Node>Nodes=[];
@@ -303,7 +303,7 @@ public static class MeshDistanceFieldBuilder {
                 if(LeftDistance<=RightDistance){
                     Stack[Depth++]=Current.Right;
                     Stack[Depth++]=Current.Left;
-                } else {
+                }else{
                     Stack[Depth++]=Current.Left;
                     Stack[Depth++]=Current.Right;
                 }
@@ -321,21 +321,21 @@ public static class MeshDistanceFieldBuilder {
         var Ap=P-A;
         var D1=Vector3.Dot(Ab,Ap);
         var D2=Vector3.Dot(Ac,Ap);
-        if(D1<=0f&&D2<=0f){ return A; }
+        if(D1<=0f&&D2<=0f){return A;}
         var Bp=P-B;
         var D3=Vector3.Dot(Ab,Bp);
         var D4=Vector3.Dot(Ac,Bp);
-        if(D3>=0f&&D4<=D3){ return B; }
+        if(D3>=0f&&D4<=D3){return B;}
         var Vc=D1*D4-D3*D2;
-        if(Vc<=0f&&D1>=0f&&D3<=0f){ return A+Ab*(D1/(D1-D3)); }
+        if(Vc<=0f&&D1>=0f&&D3<=0f){return A+Ab*(D1/(D1-D3));}
         var Cp=P-C;
         var D5=Vector3.Dot(Ab,Cp);
         var D6=Vector3.Dot(Ac,Cp);
-        if(D6>=0f&&D5<=D6){ return C; }
+        if(D6>=0f&&D5<=D6){return C;}
         var Vb=D5*D2-D1*D6;
-        if(Vb<=0f&&D2>=0f&&D6<=0f){ return A+Ac*(D2/(D2-D6)); }
+        if(Vb<=0f&&D2>=0f&&D6<=0f){return A+Ac*(D2/(D2-D6));}
         var Va=D3*D6-D5*D4;
-        if(Va<=0f&&D4-D3>=0f&&D5-D6>=0f){ return B+(C-B)*((D4-D3)/((D4-D3)+(D5-D6))); }
+        if(Va<=0f&&D4-D3>=0f&&D5-D6>=0f){return B+(C-B)*((D4-D3)/((D4-D3)+(D5-D6)));}
         var Denominator=1f/(Va+Vb+Vc);
         return A+Ab*(Vb*Denominator)+Ac*(Vc*Denominator);
     }
@@ -345,7 +345,7 @@ public static class MeshDistanceFieldBuilder {
 /// コンテンツハッシュを記録する。読み込んだメッシュとハッシュが一致しないエントリーは無視する。距離場のないメッシュ（スキニング対象または空のメッシュ）は記録しない。リトルエンディアン形式で、"
 /// CGEMSDF1"、バージョン、エントリー数に続けて、各エントリーのハッシュ、3方向の解像度（0なら距離場なし）、ボリューム角、ボクセルサイズ、ボクセル単位の半精度距離を格納する。
 /// </summary>
-public static class MeshDistanceFieldCodec {
+public static class MeshDistanceFieldCodec{
     public const int MaximumResolution=128;
     private static ReadOnlySpan<byte>MagicBytes=>"CGEMSDF1"u8;
     private const uint Version=1;

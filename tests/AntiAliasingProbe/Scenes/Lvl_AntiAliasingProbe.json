@@ -1,0 +1,41 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "AntiAliasingProbe.Scenes",
+  "className": "Lvl_AntiAliasingProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "7c2a91d4-1b0e-4f57-9a3c-5d8e2b6f4a01",
+    "name": "Level",
+    "components": [],
+    "children": [
+      {
+        "id": "7c2a91d4-1b0e-4f57-9a3c-5d8e2b6f4a02",
+        "name": "Look",
+        "components": [
+          { "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume", "members": { "ExposureMethod": "Manual", "MinEv100": 5, "MaxEv100": 5, "ExposureCompensation": 0, "ToneMapper": "Legacy", "BloomIntensity": 0 } },
+          { "type": "AntiAliasingProbe.ProbeCamera", "members": {} }
+        ],
+        "children": []
+      },
+      {
+        "id": "7c2a91d4-1b0e-4f57-9a3c-5d8e2b6f4a03",
+        "name": "Stage",
+        "components": [
+          { "type": "AIGameEngine.Entities.Transform", "members": {} },
+          { "type": "AntiAliasingProbe.ProbeStage", "members": {} }
+        ],
+        "children": []
+      },
+      {
+        "id": "7c2a91d4-1b0e-4f57-9a3c-5d8e2b6f4a04",
+        "name": "Camera",
+        "components": [
+          { "type": "AIGameEngine.Entities.Transform", "members": { "Position": { "R": 0, "U": 0, "F": 0 } } },
+          { "type": "AIGameEngine.Runtime.Windows.Camera", "members": { "Active": true } }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

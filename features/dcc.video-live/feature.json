@@ -1,0 +1,70 @@
+{
+  "feature": "dcc.video-live",
+  "purpose": "統合シーケンサーによるゲーム直結ライブ映像編集（カメラカット・決定論的試遊リプレイ・多言語字幕・対数 HDR 色仕上げ・最小限外部クリップ差し込み）、リアルタイム演技＆スマホ手持ちカメラ同期収録、および固定フレームレート決定論的動画書き出し（通常／経路追跡モード・音声同期）を提供する",
+  "outOfScope": [
+    "実写向けのクロマキー・マルチカム・トラッキング機能",
+    "OS 固有の H.264/HEVC ハードウェアエンコーダー呼び出し（決定論的フレーム列＋48kHz WAV 同期出力をコア契約として保証する）"
+  ],
+  "invariants": [
+    "試遊リプレイやシーン状態を変更して再書き出しすると、撮り直しなしで映像フレームへ最新状態が自動反映される",
+    "言語を切り替えるだけで多言語字幕入り PV 出力が切り替わる",
+    "リアルタイム演技＋スマホ手持ちカメラの同期収録では姿勢・カメラ・声の開始時刻が揃い、元映像ファイルパスを保存しない",
+    "書き出した映像のフレーム数と 48 kHz 音声長の同期ズレが 1 フレーム未満で、2 回書き出しても完全一致する"
+  ],
+  "oracle": [
+    "書き出しフレーム数＝秒数×FPS、音声サンプル数＝秒数×48000 からの同期ズレ算出（< 1 フレーム）",
+    "リプレイ状態変更前後・言語切替前後・通常 vs 経路追跡モードでのフレーム内容の直接比較",
+    "ライブ収録セッションの同期オフセット 0 と元動画パス非含有検査"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/音とライブ映像/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccVideoLive.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccVideoLiveSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "video-live",
+      "stage": 2,
+      "purpose": "ライブ映像編集・リアルタイム演技＆手持ちカメラ収録・決定論的書き出しと音同期が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccVideoLiveSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

@@ -22,7 +22,7 @@ Unreal Engine の Blueprint は「場面 1 個と C# 1 個」に当たる。Godo
 
 ```json
 { "id":"chair1", "name":"窓ぎわの椅子", "scene":"家.椅子",
-  "components":[{ "type":"CSharpGameEngine.Entities.Transform", "members":{ "Position":{ "R":3, "U":0, "F":0 } } }],
+  "components":[{ "type":"AIGameEngine.Entities.Transform", "members":{ "Position":{ "R":3, "U":0, "F":0 } } }],
   "overrides":[{ "node":"cushion", "removed":true }] }
 ```
 

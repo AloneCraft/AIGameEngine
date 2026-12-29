@@ -7,7 +7,7 @@ namespace AIGameEngine.Studio;
 /// 開いているゲームの、今の版を用意する。3D 画面と「実行」が同じ版を使う。
 /// 書いている間に裏で作っておき、保存や「実行」のときに待たせないようにする。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     /// <summary>コードかシーンを変えるのが止まってから、裏で作り始めるまでの時間。</summary>
     private static readonly TimeSpan TypingPause=TimeSpan.FromMilliseconds(800);
     /// <summary>「実行」用のプロセスを、使わないまま残しておく時間。</summary>
@@ -21,16 +21,17 @@ public sealed partial class StudioPage {
     /// <summary>用意したゲームが、動いているノードを書くファイル。</summary>
     private string PreparedWatch="";
     private int PreparedCount;
+    /// <summary>始めたゲームの数。後から終わったゲームが、最後に始めたものかを見分ける。</summary>
+    private int RunCount;
     /// <summary>素材や設定が変わったので、普通のビルドをしている。</summary>
     private bool LiveBuilding;
 
     private static bool HasRoom{
         get{
             var Now=GC.GetGCMemoryInfo();
-            // 一度も回収していない間は 0 になる。
+            // 初回 GC 前は TotalAvailableMemoryBytes が 0 になるため、強制 GC は走らせず実行可として扱う。
             if(Now.TotalAvailableMemoryBytes==0){
-                GC.Collect(0);
-                Now=GC.GetGCMemoryInfo();
+                return true;
             }
             return Now.TotalAvailableMemoryBytes-Now.MemoryLoadBytes>RoomToPrepare;
         }
@@ -39,12 +40,12 @@ public sealed partial class StudioPage {
     private void InitializeLive(){
         if(!OperatingSystem.IsWindows()){return;}
         this.Code.TextChanged+=(_,_)=>{
-            if(this.HasChanges&&this.Current is { } Doc&&IsBuilt(Doc)){this.PrepareEdit();}
+            if(this.HasChanges&&this.Current is {} Doc&&IsBuilt(Doc)){this.PrepareEdit();}
         };
     }
     private static string GameCompiler=>Path.Combine(AppContext.BaseDirectory,"game-compiler","AIGameEngine.GameCompiler.dll");
     private LiveGame LiveFor(string Name){
-        if(this.Live is { } Active&&Active.Name==Name&&Active.Workspace==this.Workspace){return Active.Live;}
+        if(this.Live is {} Active&&Active.Name==Name&&Active.Workspace==this.Workspace){return Active.Live;}
         this.CloseLive();
         var Made=new LiveGame(GameCompiler,this.Workspace,Name);
         this.Live=(Made,this.Workspace,Name);
@@ -54,7 +55,7 @@ public sealed partial class StudioPage {
             if(this.DispatcherQueue.HasThreadAccess){this.ShowBuilding(Made);}else{OnLive(()=>this.ShowBuilding(Made));}
         };
         Made.TypesChanged+=()=>OnLive(this.RefreshTypes);
-        Made.Checked+=Found=>OnLive(()=>this.ShowCheck(Found));
+        Made.Checked+=Found=>OnLive(()=>this.ShowCheck(Found,LogSource.Check));
         this.WatchCode(Name);
         this.WarmLater(Made);
         return Made;
@@ -62,8 +63,12 @@ public sealed partial class StudioPage {
     private void ShowBuilding(LiveGame From){
         if(this.Live?.Live!=From){return;}
         this.LiveBuilding=true;
+        // 3D 画面が見えていなくても、「実行」が長くかかる理由を伝える。
+        if(this.RunStop!=null&&this.SelectedTarget.Platform=="Windows"){this.Status.Text=BuildingNotice;}
         this.ShowViewState();
     }
+    /// <summary>ほかの道具でビルドした後にも行うので、理由を 1 つに決めつけない。</summary>
+    private const string BuildingNotice="裏でビルドしています。初めてのときと、素材や設定が変わったときに行います…";
     private void CloseLive(){
         // 待っている先回りの起動も、前のゲームのものなのでやめる。
         this.PreparedCount++;
@@ -73,8 +78,12 @@ public sealed partial class StudioPage {
         this.Live=null;
         this.CloseBrowserLive();
         this.DropPrepared();
+        // 前のゲームの誤りを、次のゲームのものに見せない。
+        this.ForgetLogProblem();
     }
     private Task<GameVersion> LatestVersion(string Name,Dictionary<string,string> Unsaved,CancellationToken Token)=>this.LatestVersion(this.LiveFor(Name),Unsaved,Token,ToRun:false);
+    /// <summary>動かす版を用意する。すぐ作れるなら、3D 画面のための仕事が終わるのを待たない。</summary>
+    private async Task<GameVersion> LatestToRun(LiveGame Live,CancellationToken Token)=>await Live.Soon(new Dictionary<string,string>(),Token)??await this.LatestVersion(Live,[],Token,ToRun:true);
     /// <summary>今の版を用意する。普通のビルドになることがあるので、ほかのビルドとは順番に行う。</summary>
     private async Task<GameVersion> LatestVersion(LiveGame Live,Dictionary<string,string> Unsaved,CancellationToken Token,bool ToRun){
         await this.BuildTurn.WaitAsync(Token);
@@ -102,12 +111,12 @@ public sealed partial class StudioPage {
         var Edit=++this.CodeEdits;
         await this.Quietly(async()=>{
             await Task.Delay(TypingPause,this.Lifetime.Token);
-            if(Edit!=this.CodeEdits||this.Game is not { } Name||!HasRoom){return;}
+            if(Edit!=this.CodeEdits||this.Game is not {} Name||!HasRoom){return;}
             var Edited=new Dictionary<string,string>();
-            if(this.HasChanges&&this.Current is { } Doc&&IsBuilt(Doc)){Edited[Doc.Path]=this.Code.Text;}
-            // 3D 画面もデスクトップ用の版を使うので、ブラウザーで動かすときも両方を作る。
-            await this.LiveFor(Name).Prepare(Edited,this.Lifetime.Token);
-            if(Edit==this.CodeEdits&&this.SelectedTarget==("Browser",false)&&this.BrowserLive is { } Browser){await Browser.Prepare(Edited,this.Lifetime.Token);}
+            if(this.HasChanges&&this.Current is {} Doc&&IsBuilt(Doc)){Edited[Doc.Path]=this.Code.Text;}
+            // 次に動かす版を先に作る。3D 画面もデスクトップ用の版を使うので、ブラウザーで動かすときも両方を作る。
+            if(this.SelectedTarget==("Browser",false)&&this.BrowserLive is {} Browser){await Browser.Prepare(Edited,this.Lifetime.Token);}
+            if(Edit==this.CodeEdits){await this.LiveFor(Name).Prepare(Edited,this.Lifetime.Token);}
         });
     }
     /// <summary>先回りの準備は、できなくても困らない。理由は、本番のときに出る。</summary>
@@ -161,13 +170,16 @@ public sealed partial class StudioPage {
         if(InDetail&&!this.DetailWaiting){this.FocusDetail();}
     }
     /// <summary>動かした後に届く、普通のビルドと同じ検査の結果。書いている途中のものは出さない。</summary>
-    private void ShowCheck(LiveCompilation Found){
+    private void ShowCheck(LiveCompilation Found,LogSource From){
         // 書いている途中の古い結果は、違うノードに付くので使わない。
         if(!this.HasChanges){this.ShowGraphDiagnostics(Found.Diagnostics);}
         var Errors=Found.Diagnostics.Count(Item=>Item.Severity=="error");
+        if(Errors==0){this.SolveLogProblem(From);}
         if(Errors==0||(this.HasChanges&&this.Current?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true)){return;}
-        this.Inspector.Text=WithErrorsFirst(Found.Output);
-        this.Status.Text=$"動きますが、配布用のビルドでは誤りになる所が {Errors} 件あります。下部のログを確認してください。";
+        this.ShowLogProblem(WithErrorsFirst(Found.Output),From);
+        var Where="配布用のビルド";
+        if(From==LogSource.BrowserCheck){Where="ブラウザーへ配布するビルド";}
+        this.Status.Text=$"動きますが、{Where}では誤りになる所が {Errors} 件あります。下部のログを確認してください。";
     }
 
     /// <summary>前の版の Studio が残した、もう使わない写しを片付ける。開いた直後の読み込みの邪魔をしない。</summary>
@@ -203,7 +215,7 @@ public sealed partial class StudioPage {
         this.Prepared?.Dispose();
         this.Prepared=null;
     }
-    private async Task StartGame(string Name,GameVersion Version,CancellationToken Token){
+    private async Task StartGame(LiveGame Live,string Name,GameVersion Version,CancellationToken Token){
         Token.ThrowIfCancellationRequested();
         this.PreparedCount++;
         if(this.Prepared?.Fits(Version)!=true){
@@ -216,29 +228,57 @@ public sealed partial class StudioPage {
         var Child=await Used.Run(Version);
         var Same=this.Game==Name;
         if(Same){this.WatchGraph(Watched);}
-        this.WatchGame(Child,Used.Errors,Version,Watched);
+        this.WatchGame(new(Live,Name,++this.RunCount),Child,Used.Errors,Version,Watched,Warm:true);
         // 渡す間に、別のゲームへ切り替わった。その画面には、もう触らない。
         if(!Same){throw new OperationCanceledException(Token);}
         this.PrepareRun(Version);
+        // 急いで作った版は、検査も型の一覧も済んでいない。3D 画面を使っていなくても、続けて行う。
+        if(Version.Code!=null){_=this.Quietly(()=>Live.Prepare(new Dictionary<string,string>(),this.Lifetime.Token));}
     }
+    private sealed record StartedGame(LiveGame Live,string Name,int Number);
     /// <summary>ゲームが誤りで終わったら、理由をログに出す。</summary>
-    private async void WatchGame(Process Child,Task<string> Errors,GameVersion Version,string Watched){
+    /// <param name="Warm">準備の描画をするプロセスで始めた。</param>
+    private async void WatchGame(StartedGame Game,Process Child,Task<string> Errors,GameVersion Version,string Watched,bool Warm){
         await this.Quietly(async()=>{
             using(Child){
                 await Child.WaitForExitAsync(this.Lifetime.Token);
                 var Shown=this.GraphWatched==Watched;
                 this.StopGraphWatch(Watched);
-                if(Child.ExitCode==0){return;}
-                if(Child.ExitCode==PreparedGame.NeverReady){
+                if(Child.ExitCode==0){
+                    // 動いている間に書いた注意は、ブラウザーと同じように、ログに載せるだけにする。
+                    if(Game.Number==this.RunCount&&this.Game==Game.Name&&!this.ShowsLogProblem&&await Errors is {Length:>0} Notes){this.Inspector.Text=Notes;}
+                    return;
+                }
+                // 同じ番号を、ゲームが自分で返すこともある。始め直しは、その理由がありうるときだけにする。
+                var NeedsWhole=Child.ExitCode==PreparedGame.NeedsWhole&&Version.Code?.Delta!=null;
+                if(NeedsWhole||(Child.ExitCode==PreparedGame.NeverReady&&Warm)){
+                    Trace.WriteLine($"渡したゲームを始められなかったので、始め直す（番号 {Child.ExitCode}）");
+                    // 別のゲームを開いた後なら、もう始めない。
+                    if(this.Live?.Live!=Game.Live){return;}
                     // 作ってある版に、終わらない処理がある。準備をせずに、渡した版だけを始める。
                     try{
+                        // 違いだけの版を当てられなかった。全体を作った版に替える。
+                        if(NeedsWhole){
+                            Trace.WriteLine(await Errors);
+                            Version=await this.LatestVersion(Game.Live,[],this.Lifetime.Token,ToRun:true);
+                            if(this.Live?.Live!=Game.Live){return;}
+                        }
                         var Again=NewWatchFile();
                         var Cold=PreparedGame.Start(ViewHost,Version.AssemblyPath,Info=>Info.Environment[BehaviorGraphWatchFile.Variable]=Again,Warm:false);
                         var Next=await Cold.Run(Version);
                         // 待つ間に別の実行を見張り始めていたら、そちらを続ける。
                         if(Shown&&this.GraphWatched==null){this.WatchGraph(Again);}
-                        this.WatchGame(Next,Cold.Errors,Version,Again);
+                        this.WatchGame(Game,Next,Cold.Errors,Version,Again,Warm:false);
+                    }catch(Exception)when(this.Live?.Live!=Game.Live){
+                        // 待つ間に閉じたゲームの失敗を、今の画面に出さない。
+                    }catch(GameBuildException Error){
+                        this.ShowBuildErrors(Error.Output);
                     }catch(Exception Error)when(Error is IOException or InvalidOperationException or System.ComponentModel.Win32Exception){this.ShowError(Error);}
+                    return;
+                }
+                if(Game.Number!=this.RunCount||this.Game!=Game.Name){
+                    // 直した後の今の版が止まったように見せない。
+                    this.Status.Text=$"前に始めた「{Game.Name}」が誤りで終わりました。";
                     return;
                 }
                 this.Inspector.Text=await Errors;

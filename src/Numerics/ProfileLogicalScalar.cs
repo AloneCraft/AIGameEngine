@@ -3,11 +3,11 @@ using System.Buffers.Binary;
 #if CGE_FIXED_64
 using RawStorage=System.Int64;
 #elif CGE_FIXED_192
-using RawStorage=CSharpGameEngine.Numerics.Int192;
+using RawStorage=AIGameEngine.Numerics.Int192;
 #else
 using RawStorage=System.Int128;
 #endif
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 /// <summary>ビルドで選んだ幅・小数位置の固定小数点。演算に管理ヒープの作業領域を使わない。</summary>
 public readonly struct LogicalScalar(RawStorage Raw):IComparable<LogicalScalar>,IEquatable<LogicalScalar>,IFixedMathScalar<LogicalScalar> {
     public const int TotalBits=NumericBuildProfile.TotalBits;
@@ -15,10 +15,10 @@ public readonly struct LogicalScalar(RawStorage Raw):IComparable<LogicalScalar>,
     public const int SerializedSize=TotalBits/8;
     private const int Digits=TotalBits/64;
     public RawStorage Raw{get;}=Raw;
-    public static LogicalScalar Zero=>default;
-    public static LogicalScalar One=>FromInt64(1);
-    public static LogicalScalar MinValue=>Limit(true);
-    public static LogicalScalar MaxValue=>Limit(false);
+    public static readonly LogicalScalar Zero=default;
+    public static readonly LogicalScalar One=FromInt64(1);
+    public static readonly LogicalScalar MinValue=Limit(true);
+    public static readonly LogicalScalar MaxValue=Limit(false);
     public bool IsZero=>this.Equals(default);
     static int IFixedMathScalar<LogicalScalar>.FractionalPrecision=>FractionalBits;
     static bool IFixedMathScalar<LogicalScalar>.TryDivideInteger(LogicalScalar Value,long Divisor,out LogicalScalar Result){

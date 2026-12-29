@@ -1,0 +1,62 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/lighting.emissive-once/dark-high.png": "0655d73298e201fd05a987f3116e9c169388325fbc540a845ef644c7091b5d90",
+    "features/lighting.emissive-once/dark-low.png": "cda75c15f635bdb056b219ba0bf0e38eaef54648b43abf7d75289531f0d480c9",
+    "features/lighting.emissive-once/feature.json": "077d9677155a8ed0927bd7a3bdfdd8a5e6c5b4e67ce96d7886440075267f92a4",
+    "features/lighting.emissive-once/mirror-high.png": "d1e4e54a71758b866f7d896e3f41ac0aca8998926b9f4bc3edcb38386d69c06a",
+    "tests/ECSのテスト/StageDirectEmissionSpec.cs": "fff7042095a7affb1881485ece170913e032becfeba190fe71dae4b586f49c65",
+    "tests/ECSのテスト/StageLightSubmissionsSpec.cs": "9aa7e72ef6ca3f2ba90f2f1b1736389d118da508d00049f7fd954bddc81e6ae5",
+    "tests/EmissiveLightProbe/Probe.cs": "d47c00d301354c1b7b2a783d8ff05ca06590409efeec4be3ae42800671d230bb",
+    "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json": "6cee1c0122cba80e817073c51552183d6514f3ee778a01aa24d49da9fad1f176",
+    "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json": "be83059de157b8e799343525e3aab48ac845052527bf42d9862b03ac792a9586",
+    "tests/EngineProbe/EmissiveLightProbe.cs": "d68e01cba9bf920061768a30d60c697635b32298a06f4c21356db65891f9f850"
+  },
+  "history": [
+    {
+      "utc": "2026-12-26T14:03:39Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/lighting.emissive-once/dark-high.png",
+        "features/lighting.emissive-once/dark-low.png",
+        "features/lighting.emissive-once/feature.json",
+        "features/lighting.emissive-once/mirror-high.png",
+        "tests/ECSのテスト/StageDirectEmissionSpec.cs",
+        "tests/ECSのテスト/StageLightSubmissionsSpec.cs",
+        "tests/EmissiveLightProbe/Probe.cs",
+        "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json",
+        "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/EmissiveLightProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-27T03:08:14Z",
+      "mode": "existing",
+      "reason": "薄い物を太く見る誤りを直したので、鏡の絵のかさが消えた。鏡の絵を撮り直し、間接光の上限を加えた",
+      "changedFiles": [
+        "features/lighting.emissive-once/dark-high.png",
+        "features/lighting.emissive-once/feature.json",
+        "features/lighting.emissive-once/mirror-high.png"
+      ]
+    },
+    {
+      "utc": "2026-12-27T19:20:33Z",
+      "mode": "existing",
+      "reason": "反射の光線の向きの選び方とならし方を直し、鏡に映る箱の縁のぎざぎざが減ったので、基準の絵を撮り直した。",
+      "changedFiles": [
+        "features/lighting.emissive-once/dark-high.png",
+        "features/lighting.emissive-once/mirror-high.png",
+        "tests/ECSのテスト/StageLightSubmissionsSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-28T03:01:50Z",
+      "mode": "existing",
+      "reason": "dark-high.png だけを取り直した。隅を暗くする方法が、画面全体の隅の暗さから、近くの遮り（lighting.nook-shade）に替わったため。近くの遮りを切ると、前の絵と 1 画素も違わない。物の無い部屋なので、前の絵の隅の黒いにじみは、光の計算に無い暗さだった。",
+      "changedFiles": [
+        "features/lighting.emissive-once/dark-high.png"
+      ]
+    }
+  ]
+}

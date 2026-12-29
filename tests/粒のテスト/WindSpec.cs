@@ -1,21 +1,21 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Kernels;
+using AIGameEngine.Kernels;
 
-namespace CSharpGameEngine.Effects.Tests;
+namespace AIGameEngine.Effects.Tests;
 
 /// <summary>場面の風。</summary>
-public sealed class WindSpec {
+public sealed class WindSpec{
     public static TheoryData<KernelLanguage>Languages=>[KernelLanguage.Hlsl,KernelLanguage.Wgsl,KernelLanguage.Glsl];
     private static EffectWind Of(WindShape Shape,Vector3 Direction,float Speed,float Gust=0f)=>new(Shape,Logical.Vector3.Zero,Direction,Speed,4f,Gust,2f);
     private static uint[]Collect(EffectScene Scene,float Reach=10f,Vector3 Origin=default){
-        var Near=new EffectNear(default,new(){ Origin=Origin },Reach);
+        var Near=new EffectNear(default,new(){Origin=Origin},Reach);
         return Wind.Gather(Scene,in Near,[]);
     }
     private static Wind Read(params EffectWind[]Winds){
         var Scene=new EffectScene();
         Scene.Begin(null,90ul,60);
-        foreach(var Item in Winds){ Scene.Add(in Item); }
+        foreach(var Item in Winds){Scene.Add(in Item);}
         return new(new EffectTable(Collect(Scene)));
     }
 
@@ -57,39 +57,39 @@ public sealed class WindSpec {
         //届かない風は入らず、多すぎるときは近い風が残る
         var Scene=new EffectScene();
         Scene.Begin(null,1ul,60);
-        Scene.Add(Of(WindShape.Within,Vector3.UnitX,1f) with{ Place=new(100f,0f,0f) });
+        Scene.Add(Of(WindShape.Within,Vector3.UnitX,1f) with{Place=new(100f,0f,0f)});
         Assert.Empty(Collect(Scene));
         Assert.NotEmpty(Collect(Scene,200f));
-        for(var Index=0;Index<40;Index++){ Scene.Add(Of(WindShape.Within,Vector3.UnitX,1f) with{ Place=new(40-Index,0f,0f) }); }
+        for(var Index=0;Index<40;Index++){Scene.Add(Of(WindShape.Within,Vector3.UnitX,1f) with{Place=new(40-Index,0f,0f)});}
         var Many=new Wind(new EffectTable(Collect(Scene,100f)));
         Assert.True(Many.At(new(1f,0f,0f)).X>1f);
         Assert.Equal(Vector3.Zero,Many.At(new(39f,0f,0f)));
     }
 
-    private sealed class CpuLeaves:CpuParticles<Leaves.Leaf> {
-        internal required Leaves Effect { get; init; }
-        internal required MeshSurface Tree { get; init; }
-        internal required Around Around { get; init; }
+    private sealed class CpuLeaves:CpuParticles<Leaves.Leaf>{
+        internal required Leaves Effect{get;init;}
+        internal required MeshSurface Tree{get;init;}
+        internal required Around Around{get;init;}
         protected override ref float AgeOf(ref Leaves.Leaf Value)=>ref Value.Age;
         protected override float LifeOf(in Leaves.Leaf Value)=>Value.Life;
         protected override void Update(ref Leaves.Leaf Value,ref EffectRandom Random){
             var Scene=new EffectScene();
             Scene.Begin(this.Around,this.Tick-1u,60);
-            foreach(var Item in this.Around.Winds){ Scene.Add(in Item); }
+            foreach(var Item in this.Around.Winds){Scene.Add(in Item);}
             Leaves.Blow(ref Value,new(new EffectTable(Collect(Scene,this.Effect.Reach))),this.Frame);
         }
         protected override void Bear()=>this.Add((int)this.Effect.Rate/60,(ref Leaves.Leaf Value,ref EffectRandom Random,uint _)=>Leaves.Shed(ref Value,this.Tree,ref Random));
     }
     [Theory,MemberData(nameof(Languages))]public void Blow(KernelLanguage Language){
         //形の表面から出て風に流れる GPU の粒が、CPU の粒と同じ
-        var Around=new Around{ Mesh=MeshSurfaceSpec.Tent(new(1f,2f,0f)) };
+        var Around=new Around{Mesh=MeshSurfaceSpec.Tent(new(1f,2f,0f))};
         Around.Winds.AddRange([Of(WindShape.Everywhere,Vector3.UnitX,3f,0.5f),Of(WindShape.Burst,default,5f,0.2f),Of(WindShape.Swirl,Vector3.UnitY,4f)]);
         Tests.Stage.Surround(Around);
         try{
-            var Leaves=new Leaves{ Seed=21u };
+            var Leaves=new Leaves{Seed=21u};
             var Stage=new Stage();
-            Stage.Add(new(){ Position=Logical.Vector3.Zero },Leaves);
-            var Cpu=new CpuLeaves{ Seed=21u,Effect=Leaves,Around=Around,Tree=MeshSurfaceSpec.Read(Around) };
+            Stage.Add(new(){Position=Logical.Vector3.Zero},Leaves);
+            var Cpu=new CpuLeaves{Seed=21u,Effect=Leaves,Around=Around,Tree=MeshSurfaceSpec.Read(Around)};
             using var Gpu=EffectGpu.Start(LeavesEffect.Program,Language);
             for(var Tick=0;Tick<60;Tick++){
                 Gpu.Advance(Assert.Single(Stage.Frame()));
@@ -103,6 +103,6 @@ public sealed class WindSpec {
                 Assert.True(Vector3.Distance(Wanted.Value.Position,Leaf.Position)<0.005f,$"粒 {Wanted.Serial}: CPU は {Wanted.Value.Position}、GPU は {Leaf.Position}");
                 Assert.True(Vector3.Distance(Wanted.Value.Normal,Leaf.Normal)<0.001f);
             }
-        }finally{ Tests.Stage.Surround(null); }
+        }finally{Tests.Stage.Surround(null);}
     }
 }

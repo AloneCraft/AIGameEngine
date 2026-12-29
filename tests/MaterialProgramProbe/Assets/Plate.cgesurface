@@ -1,0 +1,9 @@
+//@lighting Unlit
+//@blend Translucent
+//@twosided
+//@value Glow = 0,0,0
+// 光を半分だけ通す板。厚さ 1 m で光が半分になる煙と、正面から見て同じになる。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.Emissive=Glow.rgb;
+    o.Opacity=0.5;
+}

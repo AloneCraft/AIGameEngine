@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Recipes.Cook;
+using AIGameEngine.Recipes.Cook;
 
-namespace CSharpGameEngine.Recipes.Tests;
+namespace AIGameEngine.Recipes.Tests;
 
 /// <summary>動く点から求め直した、面の向き。</summary>
-public sealed class MotionSurfaceSpec {
+public sealed class MotionSurfaceSpec{
     private static MotionClip Bake(string Json){
         using var Kitchen=new Kitchen();
         return MotionClip.Read(new MemoryStream(Kitchen.Bake(Json).Values.Single()));
@@ -32,7 +32,7 @@ public sealed class MotionSurfaceSpec {
             var Turned=0;
             for(var Point=0;Point<Surface.Vertices.Length;Point++){
                 Assert.InRange(Surface.Vertices[Point].Normal.Length(),0.999f,1.001f);
-                if(Vector3.Dot(Surface.Vertices[Point].Normal,Still[Point])<0.95f){ Turned++; }
+                if(Vector3.Dot(Surface.Vertices[Point].Normal,Still[Point])<0.95f){Turned++;}
             }
             Assert.InRange(Turned,50,Surface.Vertices.Length);
         }

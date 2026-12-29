@@ -37,19 +37,20 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     }
     private sealed class Card(string Node):ContentControl{
         internal readonly string Node=Node;
-        internal readonly Border Frame=new(){BorderThickness=new Thickness(1),Padding=new Thickness(3,2,3,2)};
+        internal readonly Border Frame=new(){BorderThickness=new Thickness(1),Padding=new Thickness(8,6)};
         internal readonly TextBlock Running=new(){Text="実行中",Foreground=Ui.Brush("UiWarn"),Visibility=Visibility.Collapsed};
         internal string Label="";
         internal Ellipse? Port;
     }
 
-    private readonly ComboBox Graphs=new(){MinWidth=120},Entities=new(){MinWidth=90,Visibility=Visibility.Collapsed};
-    private readonly StackPanel Words=new(){Orientation=Orientation.Horizontal,Spacing=UiScale.Gap},Side=new(){Spacing=UiScale.Gap};
+    private readonly ComboBox Graphs=new(){MinWidth=160},Entities=new(){MinWidth=110,Visibility=Visibility.Collapsed};
+    private readonly StackPanel Side=new(){Spacing=UiScale.Gap};
     private readonly Canvas Board=new(){Background=Ui.Brush("UiVoid"),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
     private readonly ScrollViewer View;
     private readonly ColumnDefinition SideColumn=new();
-    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(1)};
-    private readonly Button UndoButton,RedoButton;
+    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6,4)};
+    private readonly Button AddNodeButton,UndoButton,RedoButton;
+    private readonly Flyout AddNodeFlyout;
     private readonly List<Field> Fields=[];
     private readonly Dictionary<string,Card> Cards=[];
     private IReadOnlyDictionary<string,BehaviorPlace> Places=new Dictionary<string,BehaviorPlace>();
@@ -82,29 +83,50 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         AutomationProperties.SetLiveSetting(this.Message,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         this.UndoButton=Ui.IconButton("undo","元に戻す（Ctrl+Z）",()=>this.Run(static Editing=>Editing.Undo()));
         this.RedoButton=Ui.IconButton("redo","やり直す（Ctrl+Y）",()=>this.Run(static Editing=>Editing.Redo()));
-        foreach(var Shape in BehaviorNodeShape.All){
-            var Button=Ui.Button(Icons[Shape.Word],Shape.Label,()=>this.Add(Shape));
-            AutomationProperties.SetName(Button,"足す "+Shape.Label);
-            ToolTipService.SetToolTip(Button,$"{Shape.Label}（{Shape.Word}）を足す。選んだノードの下につなぐ");
-            this.Words.Children.Add(Button);
+
+        // 12 個のノード種類をカテゴリ別のフラットメニューに集約し、2 段目パレットをなくしてキャンバスを広げる。
+        var Menu=new StackPanel{Spacing=UiScale.Gap,MinWidth=UiScale.Size(220)};
+        this.AddNodeFlyout=Ui.Flyout(Menu);
+        void AddCategory(string Title,params string[] Words){
+            if(Menu.Children.Count>0){Menu.Children.Add(Ui.Divider());}
+            Menu.Children.Add(new TextBlock{Text=Title,Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,Margin=new Thickness(6,2)});
+            foreach(var Shape in BehaviorNodeShape.All.Where(S=>Words.Contains(S.Word))){
+                var Item=Ui.Button(Icons[Shape.Word],Shape.Label,()=>{
+                    this.AddNodeFlyout.Hide();
+                    this.Add(Shape);
+                });
+                Item.Style=Ui.Style("UiMenuItem");
+                AutomationProperties.SetName(Item,"足す "+Shape.Label);
+                ToolTipService.SetToolTip(Item,$"{Shape.Label}（{Shape.Word}）を足す。選んだノードの下につなぐ");
+                Menu.Children.Add(Item);
+            }
         }
-        var Top=new Grid{ColumnSpacing=UiScale.Gap,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1)};
+        AddCategory("制御","Sequence","Selector","Parallel");
+        AddCategory("条件・装飾","Condition","Repeat","Invert","Cooldown","Timeout");
+        AddCategory("行動・値","Do","Wait","Set","Graph");
+
+        this.AddNodeButton=Ui.PrimaryButton("plus","ノードを足す");
+        AutomationProperties.SetName(this.AddNodeButton,"ノードを足す");
+        ToolTipService.SetToolTip(this.AddNodeButton,"選んだノードの下に新しいノードを追加");
+        this.AddNodeButton.Click+=(_,_)=>this.AddNodeFlyout.ShowAt(this.AddNodeButton);
+
+        var Top=new Grid{ColumnSpacing=UiScale.Gap,Background=Ui.Brush("UiPanel"),Padding=new Thickness(4)};
         Put(Top,this.Graphs,GridLength.Auto);
+        Put(Top,this.AddNodeButton,GridLength.Auto);
         Put(Top,this.UndoButton,GridLength.Auto);
         Put(Top,this.RedoButton,GridLength.Auto);
         Put(Top,this.Entities,GridLength.Auto);
-        // 狭い時は、横に送って全部の種類を選べるようにする。
-        var Palette=new ScrollViewer{Content=this.Words,HorizontalScrollMode=ScrollMode.Enabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollMode=ScrollMode.Disabled};
         this.View=new(){Content=this.Board,HorizontalScrollMode=ScrollMode.Enabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var Middle=new Grid{ColumnSpacing=UiScale.Gap};
         Put(Middle,this.View,new(1,GridUnitType.Star));
         Middle.ColumnDefinitions.Add(this.SideColumn);
-        var SideView=new ScrollViewer{Content=this.Side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1)};
+        var SideView=new ScrollViewer{Content=this.Side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.Brush("UiPanel"),Padding=new Thickness(6)};
         Grid.SetColumn(SideView,1);
         Middle.Children.Add(SideView);
-        var All=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiPanel")};
-        foreach(var Height in new[]{GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){All.RowDefinitions.Add(new(){Height=Height});}
-        foreach(var (Part,Row) in new (FrameworkElement,int)[]{(Top,0),(Palette,1),(Middle,2),(this.Message,3)}){
+        var All=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
+        foreach(var Height in new[]{GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){All.RowDefinitions.Add(new(){Height=Height});}
+        var MessageBar=new Border{Background=Ui.Brush("UiPanel"),Child=this.Message};
+        foreach(var (Part,Row) in new(FrameworkElement,int)[]{(Top,0),(Middle,1),(MessageBar,2)}){
             Grid.SetRow(Part,Row);
             All.Children.Add(Part);
         }
@@ -152,7 +174,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     }
     /// <summary>グラフの操作を 1 つ行う。できなければ、何も変えずに理由を出す。</summary>
     private bool Run(Action<BehaviorGraphEditing> Work){
-        if(this.Editing is not { } Editing){return false;}
+        if(this.Editing is not {} Editing){return false;}
         try{
             Work(Editing);
         }catch(Exception Error)when(Error is ArgumentException or InvalidOperationException){
@@ -246,7 +268,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     private void Restore(string? Key){
         if(Key is null){return;}
         if(Key=="card"){
-            if(this.Cards.GetValueOrDefault(this.Selected??BehaviorGraphView.RootName) is { } Found){Found.Focus(FocusState.Programmatic);}
+            if(this.Cards.GetValueOrDefault(this.Selected??BehaviorGraphView.RootName) is {} Found){Found.Focus(FocusState.Programmatic);}
             return;
         }
         this.Side.Children.OfType<FrameworkElement>().SelectMany(static Item=>Item is Panel Row?Row.Children.OfType<FrameworkElement>().Prepend(Item):[Item])
@@ -266,7 +288,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         (this.Board.Width,this.Board.Height)=(Right+Margin_,Bottom+Margin_);
     }
     private static string Summary(BehaviorNodeView Node){
-        if(Node.Shape is not { } Shape){return "読めない書き方";}
+        if(Node.Shape is not {} Shape){return "読めない書き方";}
         string Value(string Key)=>Node.Values.GetValueOrDefault(Key,"");
         return Shape.Label+Shape.Word switch{
             "Set"=>$" {Value(BehaviorNodeShape.TargetKey)}={Value("Value")}",
@@ -335,7 +357,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
                 Figure.Segments.Add(new BezierSegment{Point1=new(From.X,From.Y+Bend),Point2=new(To.X,To.Y-Bend),Point3=To});
                 var Shape=new PathGeometry();
                 Shape.Figures.Add(Figure);
-                var Chosen=this.Selected is { } Name&&(Name==Node.Name||Name==Node.Children[Order]);
+                var Chosen=this.Selected is {} Name&&(Name==Node.Name||Name==Node.Children[Order]);
                 this.Board.Children.Insert(Index++,new Microsoft.UI.Xaml.Shapes.Path{Data=Shape,Stroke=Ui.Brush(Chosen?"UiVioletSoft":"UiSub"),StrokeThickness=Chosen?2:1.5,IsHitTestVisible=false,Tag=(Node.Name,Node.Children[Order])});
                 if(Node.Children.Count<2){continue;}
                 // 行う順番。
@@ -368,19 +390,19 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     private void ShowSide(){
         this.Side.Children.Clear();
         this.Fields.Clear();
-        if(this.Now is not { } Graph){return;}
-        if(this.Asking is { } Shape){
+        if(this.Now is not {} Graph){return;}
+        if(this.Asking is {} Shape){
             this.ShowAsking(Shape);
             return;
         }
-        if(Graph.Find(this.Selected??"") is not { } Node){
+        if(Graph.Find(this.Selected??"") is not {} Node){
             this.Head("flow",Graph.Name);
             this.ShowProblems(Graph.Problems);
             foreach(var Part in Graph.Parts){this.Side.Children.Add(Ui.Line("cs",$"{Part.Name}：{Part.Type}",Part.Writes?"読み書き":"読む"));}
             this.Side.Children.Add(Ui.Text("ノードを選ぶと、値を変えられます。下の丸から別のノードへ引くと、つながります。",Quiet:true));
             return;
         }
-        this.Head(Icons.GetValueOrDefault(Node.Word,"error"),Node.Shape is { } Known?$"{Known.Label}（{Known.Word}）":"読めない書き方");
+        this.Head(Icons.GetValueOrDefault(Node.Word,"error"),Node.Shape is {} Known?$"{Known.Label}（{Known.Word}）":"読めない書き方");
         this.ShowProblems(Node.Problems);
         var IsRoot=Node.Name==BehaviorGraphView.RootName;
         if(!IsRoot){
@@ -389,7 +411,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
             });
             this.ShowParent(Graph,Node);
         }
-        if(Node.Shape is { } Found){
+        if(Node.Shape is {} Found){
             foreach(var Value in Found.Values.Concat(BehaviorNodeShape.When)){
                 // 変わった時の決まりは、条件がある時だけ意味がある。
                 if(Value.Key==BehaviorNodeShape.AbortKey&&Node.Values.GetValueOrDefault(BehaviorNodeShape.WhenKey,"").Length==0){continue;}
@@ -453,11 +475,11 @@ internal sealed partial class BehaviorGraphPane:UserControl{
             this.Choose(Shape.Label,Shape.Key,Now.Length==0||Shape.Choices.Contains(Now)?Shape.Choices:[Now,..Shape.Choices],Now.Length==0?Shape.Default!:Now,Write);
             return;
         }
-        if(this.Candidates(Shape.Key) is { Count:>0 } Types){
+        if(this.Candidates(Shape.Key) is {Count:>0} Types){
             this.Choose(Shape.Label,Shape.Key,Types.Contains(Now)||Now.Length==0?[..Types]:[Now,..Types],Now,Write);
             return;
         }
-        this.Text(Shape.Label,Shape.Key,Now,Shape.Default switch{ null=>"必ず書く",""=>"なし",{ } Default=>"既定 "+Default },Write);
+        this.Text(Shape.Label,Shape.Key,Now,Shape.Default switch{null=>"必ず書く",""=>"なし",{} Default=>"既定 "+Default},Write);
     }
     private void Text(string Label,string Key,string Now,string Hint,Action<string> Write){
         var Box=Named(new TextBox{Text=Now,PlaceholderText=Hint,AcceptsReturn=false,IsSpellCheckEnabled=false},Key);
@@ -507,154 +529,5 @@ internal sealed partial class BehaviorGraphPane:UserControl{
             this.ShowSide();
         }),"Cancel"));
         this.Fields.FirstOrDefault()?.Box.Focus(FocusState.Programmatic);
-    }
-
-    // ---- キー ----
-
-    private static bool Held(VirtualKey Key)=>(InputKeyboardSource.GetKeyStateForCurrentThread(Key)&CoreVirtualKeyStates.Down)!=0;
-    /// <summary>文字を書いている間は、その欄に任せる。</summary>
-    private bool Press(VirtualKey Key,bool Writing){
-        if(Writing||this.Editing is null){return false;}
-        if(Held(VirtualKey.Control)){
-            switch(Key){
-                case VirtualKey.Z:return this.Run(Editing=>{if(Held(VirtualKey.Shift)){Editing.Redo();}else{Editing.Undo();}})||true;
-                case VirtualKey.Y:return this.Run(static Editing=>Editing.Redo())||true;
-                default:return false;
-            }
-        }
-        switch(Key){
-            case VirtualKey.Delete when this.Selected is not null:this.DeleteSelected();return true;
-            case VirtualKey.F2 when this.Fields.Count>0:
-                this.Fields[0].Box.Focus(FocusState.Keyboard);
-                this.Fields[0].Box.SelectAll();
-                return true;
-            case VirtualKey.Escape when this.Drag is not null:this.CancelDrag();return true;
-            case VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right when this.Focused=="card":return this.Walk(Key);
-            default:return false;
-        }
-    }
-    /// <summary>上は親、下は最初の子、左右は隣の兄弟へ移る。つないでいないノードと始まりは、横に並ぶ。</summary>
-    private bool Walk(VirtualKey Key){
-        if(this.Now is not { } Graph||this.Selected is not { } Name){return false;}
-        var Parent=Graph.ParentOf(Name);
-        if(Key is VirtualKey.Up or VirtualKey.Down){
-            var Next=Key==VirtualKey.Up?Parent?.Name:Graph.Find(Name)?.Children.FirstOrDefault(this.Cards.ContainsKey);
-            if(Next is not null){this.Select(Next,Focus:true);}
-            return true;
-        }
-        var Row=(Parent?.Children??Graph.Nodes.Where(Item=>Graph.ParentOf(Item.Name) is null).Select(static Item=>Item.Name)).Where(this.Cards.ContainsKey).Distinct().ToList();
-        var Index=Row.IndexOf(Name)+(Key==VirtualKey.Left?-1:1);
-        if(Index>=0&&Index<Row.Count){this.Select(Row[Index],Focus:true);}
-        return true;
-    }
-    private void DeleteSelected(){
-        if(this.Now is not { } Graph||this.Selected is not { } Name){return;}
-        var Next=Graph.ParentOf(Name)?.Name;
-        this.Fields.Clear();
-        if(this.Run(Editing=>Editing.Delete(Graph.FullName,Name))){this.Select(Next,Focus:true);}
-    }
-
-    // ---- 引く ----
-
-    private void BeginDrag(Card Item,PointerRoutedEventArgs Args){
-        var At=Args.GetCurrentPoint(this.Board);
-        if(!At.Properties.IsLeftButtonPressed){return;}
-        Args.Handled=true;
-        this.Select(Item.Node);
-        // 書きかけの欄を確定すると、カードを作り直していることがある。
-        if(!this.Cards.TryGetValue(Item.Node,out var Now)){return;}
-        Now.Focus(FocusState.Pointer);
-        var Linking=Now.Port is not null&&Math.Abs(At.Position.X-(Canvas.GetLeft(Now)+CardWidth/2))<=10&&At.Position.Y>=Canvas.GetTop(Now)+CardHeight-10;
-        this.Drag=(Now,At.Position,Linking,Held(VirtualKey.Shift));
-        this.Dragged=false;
-        Now.CapturePointer(Args.Pointer);
-    }
-    /// <summary>引いた後の場所。下のノードも一緒に動かす。Shift を押していれば、自分だけ動かす。</summary>
-    private Dictionary<string,BehaviorPlace> Dropped(Point At){
-        var (Item,From,_,Alone)=this.Drag!.Value;
-        var Old=this.Places[Item.Node];
-        static int Snap(double Value)=>(int)Math.Round(Value/Grid_)*Grid_;
-        var (X,Y)=(Snap(Old.X+(At.X-From.X)/UiScale.Factor)-Old.X,Snap(Old.Y+(At.Y-From.Y)/UiScale.Factor)-Old.Y);
-        var Moving=Family(this.Now!,Item.Node).Where(this.Places.ContainsKey).ToArray();
-        return Moving.ToDictionary(static Name=>Name,Name=>Alone&&Name!=Item.Node?this.Places[Name]:new BehaviorPlace(this.Places[Name].X+X,this.Places[Name].Y+Y));
-    }
-    private void MoveDrag(PointerRoutedEventArgs Args){
-        if(this.Drag is not { } Drag){return;}
-        var At=Args.GetCurrentPoint(this.Board).Position;
-        if(!this.Dragged&&Math.Abs(At.X-Drag.From.X)+Math.Abs(At.Y-Drag.From.Y)<DragStart){return;}
-        this.Dragged=true;
-        Args.Handled=true;
-        if(Drag.Linking){
-            if(this.Wire is null){
-                this.Wire=new(){Stroke=Ui.Brush("UiVioletSoft"),StrokeThickness=2,IsHitTestVisible=false,X1=Canvas.GetLeft(Drag.Card)+CardWidth/2,Y1=Canvas.GetTop(Drag.Card)+CardHeight};
-                this.Board.Children.Add(this.Wire);
-            }
-            (this.Wire.X2,this.Wire.Y2)=(At.X,At.Y);
-            return;
-        }
-        var Next=new Dictionary<string,BehaviorPlace>(this.Places);
-        foreach(var (Name,Place) in this.Dropped(At)){Next[Name]=Place;}
-        this.DrawWires(Next);
-        this.Place(Next);
-    }
-    private void EndDrag(PointerRoutedEventArgs Args){
-        if(this.Drag is not { } Drag){return;}
-        var At=Args.GetCurrentPoint(this.Board).Position;
-        var Moves=this.Dragged&&!Drag.Linking?this.Dropped(At):null;
-        var Dragged=this.Dragged;
-        this.Drag=null;
-        this.ClearDrag();
-        Drag.Card.ReleasePointerCapture(Args.Pointer);
-        Args.Handled=true;
-        if(!Dragged){return;}
-        if(Moves is not null){
-            this.Run(Editing=>Editing.Move(this.Graph!,Moves));
-            return;
-        }
-        var Target=this.Cards.Values.LastOrDefault(Item=>At.X>=Canvas.GetLeft(Item)&&At.X<Canvas.GetLeft(Item)+CardWidth&&At.Y>=Canvas.GetTop(Item)&&At.Y<Canvas.GetTop(Item)+CardHeight);
-        if(Target is null){this.Say("つなぐ相手のノードの上で離してください。");return;}
-        this.Run(Editing=>Editing.Connect(this.Graph!,Drag.Card.Node,Target.Node));
-    }
-    private void CancelDrag(){
-        if(this.Drag is null){return;}
-        this.Drag=null;
-        this.ClearDrag();
-        this.DrawWires(this.Places);
-        this.Place(this.Places);
-    }
-    private void ClearDrag(){
-        this.Dragged=false;
-        if(this.Wire is not null){this.Board.Children.Remove(this.Wire);}
-        this.Wire=null;
-    }
-
-    // ---- 実行中のノード ----
-
-    /// <summary>動いているゲームの様子を見せる。空なら、印を消す。</summary>
-    internal void ShowRunning(IReadOnlyList<BehaviorWatched> Watched){
-        this.Watched=Watched;
-        this.MarkRunning();
-    }
-    private void MarkRunning(){
-        var Mine=this.Watched.Where(Item=>Item.Graph==this.Graph).ToArray();
-        var Names=Mine.Select(static Item=>Item.Entity).ToArray();
-        this.Filling=true;
-        if(!Names.SequenceEqual(this.Entities.ItemsSource as string[]??[])){this.Entities.ItemsSource=Names;}
-        // 見ていた物が消えたら、残っている最初の物を見る。
-        if(!Names.Contains(this.Entity)){this.Entity=Names.FirstOrDefault();}
-        this.Entities.SelectedItem=this.Entity;
-        this.Entities.Visibility=Names.Length==0?Visibility.Collapsed:Visibility.Visible;
-        this.Filling=false;
-        var Running=Mine.FirstOrDefault(Item=>Item.Entity==this.Entity)?.Running.ToHashSet()??[];
-        var Graph=this.Now;
-        foreach(var (Name,Item) in this.Cards){
-            var IsRunning=Running.Contains(Name);
-            var Wrong=Graph?.Find(Name)?.HasError==true;
-            Item.Running.Visibility=IsRunning?Visibility.Visible:Visibility.Collapsed;
-            Item.Frame.Background=Ui.Brush(Name==this.Selected?"UiVioletDim":"UiCell");
-            Item.Frame.BorderBrush=Ui.Brush(IsRunning?"UiWarn":Wrong?"UiError":Name==this.Selected?"UiViolet":"UiHover");
-            Item.Frame.BorderThickness=new Thickness(IsRunning?2:1);
-            AutomationProperties.SetName(Item,Item.Label+(IsRunning?" 実行中":""));
-        }
     }
 }

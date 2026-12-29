@@ -90,7 +90,7 @@ internal static partial class FeatureFiles{
         var Ids=new HashSet<string>();
         var Builds=Checks.Where(Check=>Check.Stage==BuildStage).Select(Check=>Check.Id).ToHashSet();
         foreach(var Check in Checks){
-            if(Check.Needs is { } Needs&&(Check.Stage==BuildStage||Needs.Length==0||Needs.Any(Id=>!Builds.Contains(Id)))){Problems.Add(Check.Id+" の needs には段 1 の検査の id を指定してください。");}
+            if(Check.Needs is {} Needs&&(Check.Stage==BuildStage||Needs.Length==0||Needs.Any(Id=>!Builds.Contains(Id)))){Problems.Add(Check.Id+" の needs には段 1 の検査の id を指定してください。");}
             if(string.IsNullOrWhiteSpace(Check.Id)||!NamePattern().IsMatch(Check.Id)||!Ids.Add(Check.Id)){
                 Problems.Add("検査の id が不正か、重複しています: "+Check.Id);
             }

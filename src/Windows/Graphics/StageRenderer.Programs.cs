@@ -1,14 +1,14 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// 材質の計算（<see cref="StageMaterialProgram"/>）の描画。材質ごとの値は 1 本の並び（t30）に置き、特別な表面の表がその場所を指す。
 /// 値だけが違う材質は、同じ PSO を使う。PSO は、計算と描き方の組を初めて使うときに作る。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     private readonly List<StageMaterialProgram>Programs=[];
     private readonly Dictionary<StageMaterialProgram,int>ProgramNumbers=[];
     /// <summary>材質ごとの計算の番号（1 から。0 は計算なし）。</summary>
@@ -78,22 +78,22 @@ public sealed unsafe partial class StageRenderer {
         }
     }
     private int TakeProgramRows(int Count){
-        if(Count==0){ return 0; }
-        if(this.FreeProgramRows.TryGetValue(Count,out var Free)&&Free.TryPop(out var Reused)){ return Reused; }
+        if(Count==0){return 0;}
+        if(this.FreeProgramRows.TryGetValue(Count,out var Free)&&Free.TryPop(out var Reused)){return Reused;}
         var First=this.ProgramRowCount;
         this.ProgramRowCount+=Count;
-        if(this.ProgramRowCount>this.ProgramRows.Length){ Array.Resize(ref this.ProgramRows,Math.Max(this.ProgramRowCount,this.ProgramRows.Length*2)); }
+        if(this.ProgramRowCount>this.ProgramRows.Length){Array.Resize(ref this.ProgramRows,Math.Max(this.ProgramRowCount,this.ProgramRows.Length*2));}
         return First;
     }
     private void ReleaseProgramRows(int MaterialIndex){
         var (First,Count)=this.MaterialProgramRows[MaterialIndex];
         this.MaterialProgramRows[MaterialIndex]=default;
-        if(Count==0){ return; }
-        if(!this.FreeProgramRows.TryGetValue(Count,out var Free)){ this.FreeProgramRows.Add(Count,Free=new()); }
+        if(Count==0){return;}
+        if(!this.FreeProgramRows.TryGetValue(Count,out var Free)){this.FreeProgramRows.Add(Count,Free=new());}
         Free.Push(First);
     }
     private ID3D12PipelineState*ProgramPipeline(in StagePipelineDesc Desc,int Program){
-        if(StagePipelines.MaterialProgram(Desc,Program) is not{ }Variant){ return this.ResolvePipelineState(Desc); }
+        if(StagePipelines.MaterialProgram(Desc,Program) is not{}Variant){return this.ResolvePipelineState(Desc);}
         return this.ProgramPipeline(Variant);
     }
     /// <summary>材質の計算の PSO。初めて使うときに作る。</summary>
@@ -107,7 +107,8 @@ public sealed unsafe partial class StageRenderer {
     private ulong ProgramRowsOffset=>(ulong)this.FrameIndex*(ulong)this.ProgramRowsCapacity*(ulong)sizeof(Vector4);
     private ulong ProgramRowsAddress=>this.ProgramRowsBuffer->GetGPUVirtualAddress()+this.ProgramRowsOffset;
     private void CreateProgramTables(){
-        this.NoVertexExtras=this.StaticBuffers!.Create<StageVertexExtra>([new(){ Color=Vector4.One,VertexCount=1 }],"creating the empty vertex extras");
+        this.NoVertexExtras=this.StaticBuffers!.Create<StageVertexExtra>([new(){Color=Vector4.One,VertexCount=1}],"creating the empty vertex extras");
+        this.VolumeBoxes=[.. Enumerable.Range(0,(int)FrameCount).Select(_=>new UploadPages(this.Device!))];
         this.CreateProgramRowsBuffer();
     }
     private void CreateProgramRowsBuffer(){
@@ -116,6 +117,7 @@ public sealed unsafe partial class StageRenderer {
     }
     /// <summary>このフレームで全部の材質が読む値を書く。描画の原点は、仮想シャドウと同じ区画から求める。</summary>
     private void WriteProgramRows(){
+        this.VolumeBoxes[this.FrameIndex].Reset();
         if(this.ProgramRowsCapacity<this.ProgramRows.Length){
             this.ProgramRowsBuffer->Unmap(0,null);
             this.Retire(this.ProgramRowsBuffer);
@@ -123,11 +125,17 @@ public sealed unsafe partial class StageRenderer {
         }
         var ViewProjection=this.CurrentViewProjection;
         var Forward=new Vector3(ViewProjection.M14,ViewProjection.M24,ViewProjection.M34);
-        if(Forward.LengthSquared()<1e-12f&&Matrix4x4.Invert(ViewProjection,out var Inverse)){ Forward=new(Inverse.M31,Inverse.M32,Inverse.M33); }
+        // 平行に写すカメラでは、奥行きで w が変わらない。影の段は画面の行列を持たないので、写し方の印（1 なら平行）もここで渡す。
+        var Parallel=0f;
+        if(Forward.LengthSquared()<1e-12f){
+            Parallel=1f;
+            if(Matrix4x4.Invert(ViewProjection,out var Inverse)){Forward=new(Inverse.M31,Inverse.M32,Inverse.M33);}
+        }
+        if(Forward.LengthSquared()>0f){Forward=Vector3.Normalize(Forward);}else{Forward=Vector3.UnitZ;}
         this.ProgramRows[0]=new(this.MaterialTime.Seconds,this.MaterialTime.DeltaSeconds,1f/Math.Max(this.Width,1),1f/Math.Max(this.Height,1));
         this.ProgramRows[1]=new(WorldOrigin(this.ShadowAnchor),0f);
         this.ProgramRows[2]=new(this.CurrentCameraPosition,0f);
-        this.ProgramRows[3]=new(Forward.LengthSquared()>0f?Vector3.Normalize(Forward):Vector3.UnitZ,0f);
+        this.ProgramRows[3]=new(Forward,Parallel);
         this.ProgramRows.AsSpan(0,this.ProgramRowCount).CopyTo(new Span<Vector4>(this.ProgramRowsMapped+this.ProgramRowsOffset,this.ProgramRowsCapacity));
     }
     /// <summary>材質に見せる、描画の原点の世界の座標[m]。単精度で模様が崩れないよう、65,536 m ごとに同じ値へ戻す。</summary>
@@ -143,30 +151,59 @@ public sealed unsafe partial class StageRenderer {
             this.ProgramRowsMapped=null;
         }
         foreach(var Buffer in this.VertexExtraBuffers){
-            if(Buffer!=0){ _=((ID3D12Resource*)Buffer)->Release(); }
+            if(Buffer!=0){_=((ID3D12Resource*)Buffer)->Release();}
         }
         this.VertexExtraBuffers.Clear();
+        foreach(var Pages in this.VolumeBoxes){Pages.Release();}
+        this.VolumeBoxes=[];
         this.ReleaseCanvasResources();
-        if(this.NoVertexExtras!=null){ _=this.NoVertexExtras->Release();this.NoVertexExtras=null; }
+        if(this.NoVertexExtras!=null){_=this.NoVertexExtras->Release();this.NoVertexExtras=null;}
     }
-    private void SetVertexExtras(int MeshIndex,IReadOnlyList<StageVertexExtra>?Extras){
-        while(this.VertexExtraBuffers.Count<=MeshIndex){ this.VertexExtraBuffers.Add(0); }
-        if(this.VertexExtraBuffers[MeshIndex]!=0){ this.Retire((ID3D12Resource*)this.VertexExtraBuffers[MeshIndex]);this.VertexExtraBuffers[MeshIndex]=0; }
-        if(Extras is null||Extras.Count==0){ return; }
+    private void SetVertexExtras(int MeshIndex,in StageMeshCreateInfo Mesh){
+        while(this.VertexExtraBuffers.Count<=MeshIndex){this.VertexExtraBuffers.Add(0);}
+        if(Mesh.HasPieces){_=this.PieceMeshes.Add(MeshIndex);}else{_=this.PieceMeshes.Remove(MeshIndex);}
+        if(this.VertexExtraBuffers[MeshIndex]!=0){this.Retire((ID3D12Resource*)this.VertexExtraBuffers[MeshIndex]);this.VertexExtraBuffers[MeshIndex]=0;}
+        _=this.MorePieceMeshes.Remove(MeshIndex);
+        if(Mesh.Extras is not{Count:>0}Extras){return;}
+        var VertexCount=Mesh.Positions.Count;
+        if(Mesh.HasPieces&&Extras.Count==VertexCount*2){_=this.MorePieceMeshes.Add(MeshIndex);}else if(Extras.Count!=VertexCount){throw new ArgumentException($"{VertexCount} vertices need the same number of extras, not {Extras.Count}.",nameof(Mesh));}
         StageVertexExtra[]Values=[.. Extras];
-        Values[0].VertexCount=(uint)Values.Length;
+        Values[0].VertexCount=(uint)VertexCount;
         this.VertexExtraBuffers[MeshIndex]=(nint)this.StaticBuffers!.Create<StageVertexExtra>(Values,"creating the vertex extras");
     }
     /// <summary>計算で描く物体に、頂点の追加の値を結び付け、描画の印を返す。</summary>
     private StageDrawFlags BindVertexExtras(int ObjectIndex,uint RootParameter){
-        if(this.ProgramOf(ObjectIndex)==0){ return StageDrawFlags.None; }
+        if(this.ProgramOf(ObjectIndex)==0){return StageDrawFlags.None;}
         var MeshIndex=this.ObjectMeshIndices[ObjectIndex];
-        if(this.DynamicMeshes!.ExtrasOf(MeshIndex) is not 0 and var Moving){
-            this.CommandList->SetGraphicsRootShaderResourceView(RootParameter,Moving);
-            return StageDrawFlags.VertexExtras;
+        var Flags=StageDrawFlags.VertexExtras;
+        if(this.PieceMeshes.Contains(MeshIndex)){Flags|=StageDrawFlags.VertexPieces;}
+        if(this.MorePieceMeshes.Contains(MeshIndex)){Flags|=StageDrawFlags.MorePieceValues;}
+        var Address=this.DynamicMeshes!.ExtrasAddress(MeshIndex);
+        if(Address==0){
+            Address=this.Instancing!.PiecesAddress(MeshIndex,this.FrameIndex);
+            if(Address!=0){Flags=StageDrawFlags.VertexExtras|StageDrawFlags.InstancePieces;}
         }
-        if(MeshIndex>=this.VertexExtraBuffers.Count||this.VertexExtraBuffers[MeshIndex]==0){ return StageDrawFlags.None; }
-        this.CommandList->SetGraphicsRootShaderResourceView(RootParameter,((ID3D12Resource*)this.VertexExtraBuffers[MeshIndex])->GetGPUVirtualAddress());
-        return StageDrawFlags.VertexExtras;
+        if(Address==0){
+            if(MeshIndex>=this.VertexExtraBuffers.Count||this.VertexExtraBuffers[MeshIndex]==0){return StageDrawFlags.None;}
+            Address=((ID3D12Resource*)this.VertexExtraBuffers[MeshIndex])->GetGPUVirtualAddress();
+        }
+        this.CommandList->SetGraphicsRootShaderResourceView(RootParameter,Address);
+        return Flags;
+    }
+    /// <summary>頂点の追加の値に、1 個ごとの値も入っているメッシュ。</summary>
+    private readonly HashSet<int>PieceMeshes=[];
+    /// <summary>そのうち、値の 2～4 組目も入っているメッシュ。</summary>
+    private readonly HashSet<int>MorePieceMeshes=[];
+    /// <summary>体積の材質が読む、形の外接箱。フレームの枠ごとに置く。</summary>
+    private UploadPages[]VolumeBoxes=[];
+    private bool FillsVolume(int ObjectIndex)=>this.SurfaceOf(ObjectIndex)?.Program?.Program.Document.Blend==MaterialProgramBlend.Volume;
+    /// <summary>体積の材質の物体を描く。形は描かず、外接箱の 6 面を頂点シェーダーが作る。</summary>
+    private void DrawVolume(int ObjectIndex,uint BoxRootParameter=VertexExtrasRootParameter){
+        var MeshIndex=this.ObjectMeshIndices[ObjectIndex];
+        var Box=(StageVertexExtra*)this.VolumeBoxes[this.FrameIndex].Take((ulong)sizeof(StageVertexExtra),out var Address);
+        *Box=new(){Color=new(this.MeshBoundsMinimums[MeshIndex],0f),Values=new(this.MeshBoundsMaximums[MeshIndex],0f),VertexCount=1};
+        this.CommandList->SetGraphicsRootShaderResourceView(BoxRootParameter,Address);
+        this.SetDrawConstants(ObjectIndex);
+        this.CommandList->DrawInstanced(36,1,0,0);
     }
 }

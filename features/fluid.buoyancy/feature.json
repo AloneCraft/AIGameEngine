@@ -28,10 +28,10 @@
     "Document/物理演算/流体/lv2.md"
   ],
   "sources": [
-    "src/Runtime/Physics",
-    "src/Runtime/Windows/WaterFlow.cs",
-    "src/Runtime/Windows/Waters.cs",
-    "src/Runtime/Windows/WaterSurface.cs"
+    "src/Physics",
+    "src/Runtime.Core/Windows/WaterFlow.cs",
+    "src/Runtime.Core/Windows/Waters.cs",
+    "src/Runtime.Core/Windows/WaterSurface.cs"
   ],
   "frozen": [
     "tests/EngineProbe/FloatProbe.cs",

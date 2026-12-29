@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
-namespace CSharpGameEngine.Entities.Tests;
-public sealed class SnapshotValueCodecSpec {
+namespace AIGameEngine.Entities.Tests;
+public sealed class SnapshotValueCodecSpec{
     [Fact]
     public void RestoringRoundedVectorsChecksOneSourcePrecisionAcrossEntities(){
         var Source=new EcsSnapshotProfileValues(64);

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "muffle-none",
+    "breaks": "こもらせずに元の音を返す",
+    "file": "src/Engine/Core/Audio/SoundMuffle.cs",
+    "find": "if(!(CutoffHertz>0f)||!float.IsFinite(CutoffHertz)){",
+    "replace": "if(Clip.SampleRate>0){",
+    "caughtBy": [
+      "math"
+    ]
+  },
+  {
+    "id": "trigger-blocks",
+    "breaks": "通り抜けられる形も音を遮る",
+    "file": "src/Runtime.Core/Windows/EngineHost.Occlusion.cs",
+    "find": "Shape.IsTrigger){continue;}",
+    "replace": "false){continue;}",
+    "caughtBy": [
+      "occlusion"
+    ]
+  },
+  {
+    "id": "own-blocks",
+    "breaks": "音源と耳の自分の形が音を遮る",
+    "file": "src/Runtime.Core/Windows/EngineHost.Occlusion.cs",
+    "find": "if(OwnedBy(Hit.Entity,Source,World)||OwnedBy(Hit.Entity,this.AudioListenerEntity,World)){continue;}",
+    "replace": "",
+    "caughtBy": [
+      "occlusion"
+    ]
+  },
+  {
+    "id": "volume-kept",
+    "breaks": "遮られても音量を下げない",
+    "file": "src/Runtime.Core/Windows/Audio.cs",
+    "find": "        Gain*=Occlusion.Gain;\n",
+    "replace": "",
+    "caughtBy": [
+      "occlusion"
+    ]
+  },
+  {
+    "id": "one-ray",
+    "breaks": "中心の光線だけで決め、角で途中の大きさにならない",
+    "file": "src/Runtime.Core/Windows/EngineHost.Occlusion.cs",
+    "find": "var Offset=Side*LogicalScalar.FromSingle(Width);",
+    "replace": "var Offset=Side*LogicalScalar.Zero;",
+    "caughtBy": [
+      "occlusion"
+    ]
+  },
+  {
+    "id": "playhead-existing",
+    "breaks": "繰り返しの再生位置を壊し、既存の試験が走っていることを確かめる",
+    "file": "src/Engine/Core/Audio/AudioSourceTracks.cs",
+    "find": "if(Loop){ return Elapsed%Duration; }",
+    "replace": "if(Loop){ return 0f; }",
+    "caughtBy": [
+      "existing"
+    ]
+  }
+]

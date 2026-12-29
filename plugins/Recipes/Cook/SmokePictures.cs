@@ -1,13 +1,13 @@
 using System.Numerics;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 
-namespace CSharpGameEngine.Recipes;
+namespace AIGameEngine.Recipes;
 
 /// <summary>
 /// 流れる煙と炎を計算して、横から見た絵にする。計算は、プラグイン <c>Smoke</c> の効果と同じ C# を、CPU で動かす。
 /// 遠くの煙や、数の多い煙を、箱の計算をせずに <c>Sprite</c> で出すのに使う。
 /// </summary>
-public sealed class SmokePictures:IPictureRecipe {
+public sealed class SmokePictures:IPictureRecipe{
     /// <summary>箱の大きさ（m）。絵には、横と高さのうち、長い方がちょうど入る。</summary>
     public Vector3 Size=new(3f,3f,3f);
     /// <summary>いちばん長い辺の目の数。計算の時間は、この 3 乗で増える。</summary>
@@ -49,7 +49,7 @@ public sealed class SmokePictures:IPictureRecipe {
         this.Cells=new Smoke.Air[this.Box.Count];
         // 同じ種なら同じ渦になり、種を変えると違う渦になる。
         this.Turn=Random.Range(0f,1000f);
-        for(var Tick=0;Tick<(int)(this.Warmup*60f);Tick++){ this.Advance(Tick/60f,1f/60f); }
+        for(var Tick=0;Tick<(int)(this.Warmup*60f);Tick++){this.Advance(Tick/60f,1f/60f);}
         this.Look();
     }
     private float Turn;
@@ -58,14 +58,14 @@ public sealed class SmokePictures:IPictureRecipe {
         this.Shown=[];
     }
     private void Advance(float Time,float Step){
-        var Frame=new EffectFrame{ Step=Step,Time=Time+this.Turn,Right=Vector3.UnitX,Up=Vector3.UnitY,Forward=Vector3.UnitZ };
+        var Frame=new EffectFrame{Step=Step,Time=Time+this.Turn,Right=Vector3.UnitX,Up=Vector3.UnitY,Forward=Vector3.UnitZ};
         var Scene=new EffectScene();
         Scene.Begin(null,(ulong)(Frame.Time*60f),60);
         if(Time<this.Pouring){
             var Outlet=new SmokeOutlet(new(0f,this.SourceHeight-this.Size.Y*0.5f,0f),this.SourceRadius,this.Smoke,this.Heat,Vector3.UnitY*this.Speed);
             Scene.Put(in Outlet);
         }
-        if(this.Wind!=0f){ Scene.Add(new EffectWind(WindShape.Everywhere,Logical.Vector3.Zero,Vector3.UnitX,this.Wind,0f,0.3f,2f)); }
+        if(this.Wind!=0f){Scene.Add(new EffectWind(WindShape.Everywhere,Logical.Vector3.Zero,Vector3.UnitX,this.Wind,0f,0.3f,2f));}
         var Near=new EffectNear(default,Frame,this.Size.Length());
         var Sources=new SmokeSources(new(SmokeSources.Gather(Scene,in Near,[])));
         var Wind=new Effects.Wind(new(Effects.Wind.Gather(Scene,in Near,[])));
@@ -85,7 +85,7 @@ public sealed class SmokePictures:IPictureRecipe {
         var Next=(Smoke.Air[])this.Cells.Clone();
         Parallel.For(0,this.Box.CountF,Slice=>{
             var Row=this.Box.CountR*this.Box.CountU;
-            for(var Index=Slice*Row;Index<(Slice+1)*Row;Index++){ Stage(ref Next[Index],in Before,this.At(Index)); }
+            for(var Index=Slice*Row;Index<(Slice+1)*Row;Index++){Stage(ref Next[Index],in Before,this.At(Index));}
         });
         this.Cells=Next;
     }
@@ -98,7 +98,7 @@ public sealed class SmokePictures:IPictureRecipe {
                 var Row=this.Box.CountR*this.Box.CountU;
                 for(var Index=Slice*Row;Index<(Slice+1)*Row;Index++){
                     var Here=this.At(Index,Turn);
-                    if((Here.R+Here.U+Here.F+Turn)%2==0){ Effects.Smoke.Relax(ref this.Cells[Index],in Around,in Here); }
+                    if((Here.R+Here.U+Here.F+Turn)%2==0){Effects.Smoke.Relax(ref this.Cells[Index],in Around,in Here);}
                 }
             });
         }
@@ -118,11 +118,11 @@ public sealed class SmokePictures:IPictureRecipe {
 
     public RecipePixel At(Vector2 Place){
         lock(this.Cells){
-            if(this.Shown.Length==0){ this.Look(); }
+            if(this.Shown.Length==0){this.Look();}
         }
         var Longest=MathF.Max(this.Size.X,this.Size.Y);
         var Spot=new Vector2((Place.X-0.5f)*Longest/this.Box.Meters.X+this.Box.CountR*0.5f-0.5f,(0.5f-Place.Y)*Longest/this.Box.Meters.Y+this.Box.CountU*0.5f-0.5f);
-        if(Spot.X< -0.5f||Spot.Y< -0.5f||Spot.X>this.Box.CountR-0.5f||Spot.Y>this.Box.CountU-0.5f){ return new(this.Color,0f); }
+        if(Spot.X<-0.5f||Spot.Y<-0.5f||Spot.X>this.Box.CountR-0.5f||Spot.Y>this.Box.CountU-0.5f){return new(this.Color,0f);}
         // 箱の端に着いた煙が、まっすぐ切れて見えないように、絵の端で薄くする。
         var Edge=MathF.Min(MathF.Min(Place.X,1f-Place.X),MathF.Min(Place.Y,1f-Place.Y));
         var Fade=Easing(Math.Clamp(Edge/EdgeWidth,0f,1f));
@@ -138,7 +138,7 @@ public sealed class SmokePictures:IPictureRecipe {
             Passed*=Kept;
         }
         var Opacity=1f-Passed;
-        if(Opacity<=0f){ return new(this.Color,0f,Glow); }
+        if(Opacity<=0f){return new(this.Color,0f,Glow);}
         return new(Color/Opacity,Opacity,Glow);
     }
     private EffectFog FogAt(Vector2 Spot,int Slice){

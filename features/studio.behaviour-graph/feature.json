@@ -29,7 +29,7 @@
     "Authoring/BehaviorGraphs",
     "Studio.Desktop/BehaviorGraphPane.cs",
     "Studio.Desktop/StudioPage.BehaviorGraph.cs",
-    "src/Runtime/Behaviour/BehaviorGraphWatch.cs"
+    "src/Runtime.Core/Behaviour/BehaviorGraphWatch.cs"
   ],
   "frozen": [
     "tests/AuthoringTests/BehaviorGraphEditing.cs",

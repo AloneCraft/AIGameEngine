@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-27T15:54:19Z",
+  "sourceFingerprint": "d6664ae5f635a8ae10f23a0c02c82346e7304b89d878f565af7cb62c5214d8d6",
+  "freezeFingerprint": "1ee01da9ea330835d51ec092b4bb2b8973293ee4481e8e9bbe29428fc3384bbc",
+  "checks": [
+    "build",
+    "perf-capture"
+  ],
+  "mutants": [
+    "leak-raw-video-path",
+    "skip-foot-grounding",
+    "open-mouth-during-silence"
+  ]
+}

@@ -1,10 +1,11 @@
+using System.Text.Json;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Ui.Cli;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Rendering;
+using AIGameEngine.Ui.Cli;
+namespace AIGameEngine.Tests;
 /// <summary><c>Cge ui check</c>。見本のファイルを、利用者と同じ入口から調べる。</summary>
 public partial class UiCommandSpec{
     private sealed record Found(string File,int Line,string Kind,string Severity,string Message,string Fix);
@@ -41,7 +42,7 @@ public partial class UiCommandSpec{
             Assert.True(Blocks.Length>=9);
             foreach(var(Block,Index)in Blocks.Select((Block,Index)=>(Block,Index))){
                 var Extension=".cgeuitheme";
-                if(Block.Contains("\"cge-ui/1\"")){ Extension=".cgeui"; }
+                if(Block.Contains("\"cge-ui/1\"")){Extension=".cgeui";}
                 var File=Path.Combine(Folder.FullName,Index+Extension);
                 System.IO.File.WriteAllText(File,Block);
                 Assert.Empty(Check(File).Problems);
@@ -53,7 +54,7 @@ public partial class UiCommandSpec{
 
     public static TheoryData<string>Mistakes(){
         var Result=new TheoryData<string>();
-        foreach(var Case in Answers()){ Result.Add((string)Case!["files"]![0]!); }
+        foreach(var Case in Answers()){Result.Add((string)Case!["files"]![0]!);}
         return Result;
     }
     private static JsonArray Answers()=>JsonNode.Parse(Samples.Text(Path.Combine("間違い","答え.json")))!.AsArray();
@@ -73,14 +74,14 @@ public partial class UiCommandSpec{
         }
         Assert.All(Problems,Problem=>Assert.NotEqual("",Problem.Fix));
         var ExpectedExit=0;
-        if(Problems.Any(Problem=>Problem.Severity=="Error")){ ExpectedExit=1; }
+        if(Problems.Any(Problem=>Problem.Severity=="Error")){ExpectedExit=1;}
         Assert.Equal(ExpectedExit,Exit);
     }
 
     [Fact,Trait("Category","Unit")]
     public void 間違いの見本は全部の種類を持つ(){
         var Covered=Answers().SelectMany(Case=>Case!["problems"]!.AsArray()).Select(Item=>(string)Item!["kind"]!).ToHashSet();
-        Assert.Empty(Enum.GetNames<CSharpGameEngine.Ui.UiProblemKind>().Except(Covered));
+        Assert.Empty(Enum.GetNames<AIGameEngine.Ui.UiProblemKind>().Except(Covered));
         var Listed=Answers().SelectMany(Case=>Case!["files"]!.AsArray()).Select(File=>(string)File!).ToHashSet();
         Assert.Empty(Directory.GetFiles(Samples.PathOf("間違い"),"*.cgeui*").Select(File=>Path.GetFileName(File)!).Except(Listed));
     }
@@ -99,11 +100,29 @@ public partial class UiCommandSpec{
     }
 
     [Fact,Trait("Category","Unit")]
-    public void 前の形式も調べられるが画面とは組にできない(){
-        var Old=Path.Combine(Samples.Repository,"Games","灯守の旅","Assets","灯守.cgeuitheme");
-        Assert.Equal(0,Check(Old).Exit);
-        var(Exit,_,Problems)=Check(Old,Samples.PathOf("会話画面.cgeui"));
-        Assert.Equal((1,"WrongSchema",2),(Exit,Assert.Single(Problems).Kind,Problems[0].Line));
+    public void 前の形式は画面と組にしてもしなくても止まる(){
+        var Old=Samples.PathOf(Path.Combine("間違い","古い形式.cgeuitheme"));
+        foreach(var Files in (string[][])[[Old],[Old,Samples.PathOf("会話画面.cgeui")]]){
+            var(Exit,_,Problems)=Check(Files);
+            Assert.Equal((1,"WrongSchema",2),(Exit,Assert.Single(Problems).Kind,Problems[0].Line));
+            Assert.Contains("前の部品から移す",Problems[0].Fix);
+        }
+    }
+
+    [Fact,Trait("Category","Unit")]
+    public void 値の出どころはファイルと行と勝ち負けを返す(){
+        var Folder=Directory.CreateTempSubdirectory().FullName;
+        try{
+            File.WriteAllText(Path.Combine(Folder,"画面.cgeui"),"""{"schema":"cge-ui/1","kind":"screen","name":"画面","children":[{"kind":"menu","name":"一覧","children":[{"kind":"item","name":"項目","text":"あ","action":"決める"}]}]}""");
+            File.WriteAllText(Path.Combine(Folder,"見た目.cgeuitheme"),"{\"schema\":\"cge-ui-theme/2\",\"rules\":{\"item\":{\"size\":10},\n\"item:selected\":{\"size\":12}}}");
+            var Output=new StringWriter();
+            Assert.Equal(0,UiCommand.Run(["explain",Path.Combine(Folder,"画面.cgeui"),Path.Combine(Folder,"見た目.cgeuitheme"),"項目","size","--state","selected"],Output,TextWriter.Null));
+            var Values=JsonDocument.Parse(Output.ToString()).RootElement.GetProperty("values").EnumerateArray().Select(static Item=>(Item.GetProperty("value").GetString(),Item.GetProperty("line").GetInt32(),Item.GetProperty("wins").GetBoolean())).ToArray();
+            Assert.Equal([("10",1,false),("12",2,true)],Values);
+            Assert.Equal(2,UiCommand.Run(["explain",Path.Combine(Folder,"画面.cgeui"),Path.Combine(Folder,"見た目.cgeuitheme"),"無い部品","size"],new StringWriter(),TextWriter.Null));
+        }finally{
+            Directory.Delete(Folder,true);
+        }
     }
 
     [Fact,Trait("Category","Unit")]

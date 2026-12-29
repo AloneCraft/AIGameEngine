@@ -2,7 +2,7 @@
   "mode": "existing",
   "files": {
     "features/vfx.values/feature.json": "460e6a376c2300f6dbd2d601fec968dca37ea74344795936e5433fcca8e0b214",
-    "tests/AuthoringTests/EffectBlocks.cs": "a984c81f84b2268bd44ab00e59520814562a105ea8e2322c23da1bfd8351b446",
+    "tests/AuthoringTests/EffectBlocks.cs": "51f0b46b1b9bc019a5d39d1db656af965e8c13a0ba151ef5bfbab35c190befc9",
     "tests/EffectValuesProbe/Ember.cs": "3eb40fe3f20a804722c4cd4c0a9d2f3246bdd23577e819326ae2ea955259e115",
     "tests/EffectValuesProbe/Scenes/Lvl_EffectValuesProbe.json": "dc185b8dd773bca7595cf4e0fe027388eeae13f3709c64ac2898a4389104a843",
     "tests/EffectValuesProbe/Scenes/ProbeGameMode.json": "bf184c3c3543520f8a206f1b1d0cd008d55c2dd8754ebac7eb36fa25315c1596",
@@ -28,6 +28,14 @@
         "tests/粒のテスト/EffectCurvesSpec.cs",
         "tests/粒のテスト/UnrealGlowSpec.cs",
         "tests/粒のテスト/見本/Flare.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-28T06:38:42Z",
+      "mode": "existing",
+      "reason": "EffectBlocks の試験の中の文の改行を LF にそろえた。Windows で取り出すと CRLF になり、正しい実装でも不合格になっていた。比べる内容は同じ。",
+      "changedFiles": [
+        "tests/AuthoringTests/EffectBlocks.cs"
       ]
     }
   ]

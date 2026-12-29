@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Rendering;
 
 /// <summary>文字 1 つを置く場所。em を 1 とした長さで、X は右、Y は上。</summary>
 public readonly record struct SolidGlyphPlace(int CodePoint,float X,float Y);
@@ -9,27 +9,34 @@ public readonly record struct SolidGlyphPlace(int CodePoint,float X,float Y);
 /// 字体の距離の絵から、厚みのある文字の形を作る。輪郭をたどって多角形にし、表・裏・側面の三角形にする。高さ 1 em、厚み 1 の形を 1 文字に 1 つだけ作り、
 /// 大きさと厚みは置くときの拡大で決める。表の面は -F を向くので、+F へ向かって見ると正しく読める。
 /// </summary>
-public static class GlyphSolid {
+public static class GlyphSolid{
     /// <summary>輪郭を間引くときに許すずれ（em）。</summary>
     private const float Tolerance=0.0025f;
     /// <summary>これより小さい輪郭（em の 2 乗）は、絵の乱れとして捨てる。</summary>
     private const float SmallestArea=0.0002f;
 
-    /// <summary>文字を並べる。基準点は、段落の横はそろえ方、縦は中央。</summary>
-    public static List<SolidGlyphPlace> Layout(FontAtlas Font,string Text,TextAlignment Alignment){
+    /// <summary>文字を並べる。基準点は、段落の横はそろえ方、縦は中央。<paramref name="EmptyLineHeight"/> は空の行の高さ（em。0 以下ならほかの行と同じ）。</summary>
+    public static List<SolidGlyphPlace> Layout(FontAtlas Font,string Text,TextAlignment Alignment,float EmptyLineHeight=0f){
         ArgumentNullException.ThrowIfNull(Font);
         ArgumentNullException.ThrowIfNull(Text);
         List<SolidGlyphPlace>Result=[];
         var Lines=Text.Replace("\r",string.Empty,StringComparison.Ordinal).Split('\n');
-        var Top=Lines.Length*Font.LineHeight/2f;
+        if(!(EmptyLineHeight>0f)){EmptyLineHeight=Font.LineHeight;}
+        var Empty=Lines.Count(static Line=>Line.Length==0);
+        var Top=((Lines.Length-Empty)*Font.LineHeight+Empty*EmptyLineHeight)/2f;
         for(var Line=0;Line<Lines.Length;Line++){
+            if(Lines[Line].Length==0){
+                Top-=EmptyLineHeight;
+                continue;
+            }
             var Width=0f;
-            foreach(var Rune in Lines[Line].EnumerateRunes()){ if(Find(Font,Rune.Value,out var Glyph)){ Width+=Glyph.Advance; } }
-            var X=Alignment switch { TextAlignment.Center=>-Width/2f,TextAlignment.Right=>-Width,_=>0f };
-            var Baseline=Top-Line*Font.LineHeight-Font.Ascent;
+            foreach(var Rune in Lines[Line].EnumerateRunes()){if(Find(Font,Rune.Value,out var Glyph)){Width+=Glyph.Advance;}}
+            var X=Alignment switch{TextAlignment.Center=>-Width/2f,TextAlignment.Right=>-Width,_=>0f};
+            var Baseline=Top-Font.Ascent;
+            Top-=Font.LineHeight;
             foreach(var Rune in Lines[Line].EnumerateRunes()){
-                if(!Find(Font,Rune.Value,out var Glyph)){ continue; }
-                if(Glyph.HasQuad){ Result.Add(new(Glyph.CodePoint,X,Baseline)); }
+                if(!Find(Font,Rune.Value,out var Glyph)){continue;}
+                if(Glyph.HasQuad){Result.Add(new(Glyph.CodePoint,X,Baseline));}
                 X+=Glyph.Advance;
             }
         }
@@ -42,7 +49,7 @@ public static class GlyphSolid {
     public static StageMeshCreateInfo?Build(FontAtlas Font,in FontGlyph Glyph){
         ArgumentNullException.ThrowIfNull(Font);
         var Loops=Outline(Font,Glyph);
-        if(Loops.Count==0){ return null; }
+        if(Loops.Count==0){return null;}
         List<Vector3>Positions=[];
         List<Vector3>Normals=[];
         List<uint>Indices=[];
@@ -62,11 +69,11 @@ public static class GlyphSolid {
                     Indices.Add(Start+(uint)Triangles[Index+(Back?1:2)]);
                 }
             }
-            foreach(var Loop in Shape){ AddSide(Loop,Positions,Normals,Indices); }
+            foreach(var Loop in Shape){AddSide(Loop,Positions,Normals,Indices);}
         }
         var Tangents=new Vector4[Positions.Count];
-        for(var Index=0;Index<Tangents.Length;Index++){ Tangents[Index]=StageMeshGeometry.ArbitraryTangentFor(Normals[Index]); }
-        return new StageMeshCreateInfo { Positions=Positions,Normals=Normals,Tangents=Tangents,Uvs=new Vector2[Positions.Count],Indices=Indices };
+        for(var Index=0;Index<Tangents.Length;Index++){Tangents[Index]=StageMeshGeometry.ArbitraryTangentFor(Normals[Index]);}
+        return new StageMeshCreateInfo{Positions=Positions,Normals=Normals,Tangents=Tangents,Uvs=new Vector2[Positions.Count],Indices=Indices};
     }
 
     private static void AddSide(List<Vector2>Loop,List<Vector3>Positions,List<Vector3>Normals,List<uint>Indices){
@@ -89,7 +96,7 @@ public static class GlyphSolid {
             Normals.Add(new(Second,0f));
             Normals.Add(new(Second,0f));
             Normals.Add(new(First,0f));
-            foreach(var Corner in (ReadOnlySpan<uint>)[0,2,1,0,3,2]){ Indices.Add(Start+Corner); }
+            foreach(var Corner in (ReadOnlySpan<uint>)[0,2,1,0,3,2]){Indices.Add(Start+Corner);}
         }
     }
 
@@ -97,25 +104,25 @@ public static class GlyphSolid {
     private static Vector2 Soften(Vector2 Normal,Vector2 Neighbour){
         var Along=Vector2.Normalize(Neighbour);
         var Other=new Vector2(Along.Y,-Along.X);
-        if(Vector2.Dot(Normal,Other)<0.8f){ return Normal; }
+        if(Vector2.Dot(Normal,Other)<0.8f){return Normal;}
         return Vector2.Normalize(Normal+Other);
     }
 
     /// <summary>距離の絵で、濃さが半分の所をたどった輪。中身が進む向きの左に来る（外の輪は左回り、穴は右回り）。</summary>
     private static List<List<Vector2>> Outline(FontAtlas Font,in FontGlyph Glyph){
         List<List<Vector2>>Loops=[];
-        if(!Glyph.HasQuad){ return Loops; }
+        if(!Glyph.HasQuad){return Loops;}
         var Left=(int)MathF.Round(Glyph.U0*Font.AtlasWidth);
         var Top=(int)MathF.Round(Glyph.V0*Font.AtlasHeight);
         var Width=(int)MathF.Round(Glyph.U1*Font.AtlasWidth)-Left;
         var Height=(int)MathF.Round(Glyph.V1*Font.AtlasHeight)-Top;
-        if(Width<2||Height<2){ return Loops; }
+        if(Width<2||Height<2){return Loops;}
         var Values=new float[(Width+2)*(Height+2)];
         Array.Fill(Values,-0.5f);
         var Distance=Font.Distance;
         for(var Y=0;Y<Height;Y++){
             // 絵は上の行から並ぶ。ここでは下の行から並べる。
-            for(var X=0;X<Width;X++){ Values[(Height-Y)*(Width+2)+X+1]=Distance[(Top+Y)*Font.AtlasWidth+Left+X]/255f-0.5f+1e-5f; }
+            for(var X=0;X<Width;X++){Values[(Height-Y)*(Width+2)+X+1]=Distance[(Top+Y)*Font.AtlasWidth+Left+X]/255f-0.5f+1e-5f;}
         }
         var Next=new Dictionary<(int X,int Y,bool Up),(int X,int Y,bool Up)>();
         for(var Y=0;Y<=Height;Y++){
@@ -128,8 +135,8 @@ public static class GlyphSolid {
                 // 四隅のうち、中にある所を左に見ながら進む線。
                 if(A&&C&&!B&&!D||B&&D&&!A&&!C){
                     var Solid=At(X,Y)+At(X+1,Y)+At(X+1,Y+1)+At(X,Y+1)>0f;
-                    if(A==Solid){ Next[A?Bottom:Right]=A?Right:Upper;Next[A?Upper:Start]=A?Start:Bottom; }
-                    else{ Next[A?Bottom:Right]=A?Start:Bottom;Next[A?Upper:Start]=A?Right:Upper; }
+                    if(A==Solid){Next[A?Bottom:Right]=A?Right:Upper;Next[A?Upper:Start]=A?Start:Bottom;}
+                    else{Next[A?Bottom:Right]=A?Start:Bottom;Next[A?Upper:Start]=A?Right:Upper;}
                     continue;
                 }
                 (int,int,bool)?From=null;
@@ -139,9 +146,9 @@ public static class GlyphSolid {
                 Cross(B,C,Right);
                 Cross(C,D,Upper);
                 Cross(D,A,Start);
-                if(From is { } Out&&To is { } In){ Next[Out]=In; }
+                if(From is {} Out&&To is {} In){Next[Out]=In;}
                 void Cross(bool First,bool Second,(int,int,bool)Edge){
-                    if(First&&!Second){ From=Edge; } else if(!First&&Second){ To=Edge; }
+                    if(First&&!Second){From=Edge;}else if(!First&&Second){To=Edge;}
                 }
             }
         }
@@ -156,7 +163,7 @@ public static class GlyphSolid {
                 Edge=Following;
             }
             var Simple=Simplify(Loop);
-            if(Simple.Count>=3&&MathF.Abs(Area(Simple))>SmallestArea){ Loops.Add(Simple); }
+            if(Simple.Count>=3&&MathF.Abs(Area(Simple))>SmallestArea){Loops.Add(Simple);}
         }
         return Loops;
 
@@ -171,7 +178,7 @@ public static class GlyphSolid {
 
     private static float Area(List<Vector2>Loop){
         var Sum=0f;
-        for(var Index=0;Index<Loop.Count;Index++){ Sum+=Turn(Loop[Index],Loop[(Index+1)%Loop.Count]); }
+        for(var Index=0;Index<Loop.Count;Index++){Sum+=Turn(Loop[Index],Loop[(Index+1)%Loop.Count]);}
         return Sum/2f;
     }
     private static float Turn(Vector2 Left,Vector2 Right)=>Left.X*Right.Y-Left.Y*Right.X;
@@ -179,17 +186,17 @@ public static class GlyphSolid {
 
     /// <summary>ずれが小さい点を間引く（Douglas-Peucker）。</summary>
     private static List<Vector2> Simplify(List<Vector2>Loop){
-        if(Loop.Count<4){ return Loop; }
+        if(Loop.Count<4){return Loop;}
         var Far=0;
         for(var Index=1;Index<Loop.Count;Index++){
-            if(Vector2.DistanceSquared(Loop[0],Loop[Index])>Vector2.DistanceSquared(Loop[0],Loop[Far])){ Far=Index; }
+            if(Vector2.DistanceSquared(Loop[0],Loop[Index])>Vector2.DistanceSquared(Loop[0],Loop[Far])){Far=Index;}
         }
         var Keep=new bool[Loop.Count+1];
         Keep[0]=Keep[Far]=true;
         Split(0,Far);
         Split(Far,Loop.Count);
         List<Vector2>Result=[];
-        for(var Index=0;Index<Loop.Count;Index++){ if(Keep[Index]){ Result.Add(Loop[Index]); } }
+        for(var Index=0;Index<Loop.Count;Index++){if(Keep[Index]){Result.Add(Loop[Index]);}}
         return Result;
 
         void Split(int From,int To){
@@ -201,9 +208,9 @@ public static class GlyphSolid {
             for(var Index=From+1;Index<To;Index++){
                 var Offset=Loop[Index]-Start;
                 var Away=Length>1e-6f?MathF.Abs(Turn(Line,Offset))/Length:Offset.Length();
-                if(Away>Worst){ Worst=Away;Best=Index; }
+                if(Away>Worst){Worst=Away;Best=Index;}
             }
-            if(Best<0){ return; }
+            if(Best<0){return;}
             Keep[Best]=true;
             Split(From,Best);
             Split(Best,To);
@@ -213,7 +220,7 @@ public static class GlyphSolid {
     /// <summary>外の輪ごとに、その中の穴をまとめる。先頭が外の輪。</summary>
     private static List<List<List<Vector2>>> Group(List<List<Vector2>>Loops){
         List<List<List<Vector2>>>Shapes=[];
-        foreach(var Loop in Loops.Where(static Loop=>Area(Loop)>0f).OrderBy(Area)){ Shapes.Add([Loop]); }
+        foreach(var Loop in Loops.Where(static Loop=>Area(Loop)>0f).OrderBy(Area)){Shapes.Add([Loop]);}
         foreach(var Hole in Loops.Where(static Loop=>Area(Loop)<0f)){
             // 入れ子になった外の輪（「回」など）では、いちばん小さい輪の穴になる。
             Shapes.FirstOrDefault(Shape=>Contains(Shape[0],Hole[0]))?.Add(Hole);
@@ -226,7 +233,7 @@ public static class GlyphSolid {
         for(int Index=0,Before=Loop.Count-1;Index<Loop.Count;Before=Index++){
             var A=Loop[Index];
             var B=Loop[Before];
-            if(A.Y>Point.Y!=B.Y>Point.Y&&Point.X<(B.X-A.X)*(Point.Y-A.Y)/(B.Y-A.Y)+A.X){ Inside=!Inside; }
+            if(A.Y>Point.Y!=B.Y>Point.Y&&Point.X<(B.X-A.X)*(Point.Y-A.Y)/(B.Y-A.Y)+A.X){Inside=!Inside;}
         }
         return Inside;
     }
@@ -236,16 +243,16 @@ public static class GlyphSolid {
         List<Vector2>Result=[..Shape[0]];
         foreach(var Hole in Shape.Skip(1).OrderByDescending(static Loop=>Loop.Max(static Point=>Point.X))){
             var Start=0;
-            for(var Index=1;Index<Hole.Count;Index++){ if(Hole[Index].X>Hole[Start].X){ Start=Index; } }
+            for(var Index=1;Index<Hole.Count;Index++){if(Hole[Index].X>Hole[Start].X){Start=Index;}}
             var Best=-1;
             for(var Index=0;Index<Result.Count;Index++){
-                if(Best>=0&&Vector2.DistanceSquared(Result[Index],Hole[Start])>=Vector2.DistanceSquared(Result[Best],Hole[Start])||!Sees(Result,Index,Hole[Start])){ continue; }
-                if(Shape.Skip(1).Any(Other=>Blocks(Other,Hole[Start],Result[Index]))){ continue; }
+                if(Best>=0&&Vector2.DistanceSquared(Result[Index],Hole[Start])>=Vector2.DistanceSquared(Result[Best],Hole[Start])||!Sees(Result,Index,Hole[Start])){continue;}
+                if(Shape.Skip(1).Any(Other=>Blocks(Other,Hole[Start],Result[Index]))){continue;}
                 Best=Index;
             }
-            if(Best<0){ continue; }
+            if(Best<0){continue;}
             List<Vector2>Bridge=[];
-            for(var Index=0;Index<=Hole.Count;Index++){ Bridge.Add(Hole[(Start+Index)%Hole.Count]); }
+            for(var Index=0;Index<=Hole.Count;Index++){Bridge.Add(Hole[(Start+Index)%Hole.Count]);}
             Bridge.Add(Result[Best]);
             Result.InsertRange(Best+1,Bridge);
         }
@@ -267,8 +274,8 @@ public static class GlyphSolid {
         for(var Index=0;Index<Loop.Count;Index++){
             var A=Loop[Index];
             var B=Loop[(Index+1)%Loop.Count];
-            if(A==From||B==From||A==To||B==To){ continue; }
-            if(Turn(From,To,A)>0f!=Turn(From,To,B)>0f&&Turn(A,B,From)>0f!=Turn(A,B,To)>0f){ return true; }
+            if(A==From||B==From||A==To||B==To){continue;}
+            if(Turn(From,To,A)>0f!=Turn(From,To,B)>0f&&Turn(A,B,From)>0f!=Turn(A,B,To)>0f){return true;}
         }
         return false;
     }
@@ -287,21 +294,21 @@ public static class GlyphSolid {
                 var Size=Turn(A,B,C);
                 if(Size<=0f){
                     // つぶれた角は、三角形を作らずに消す。
-                    if(Size>-1e-9f){ Cut=Index;Best=float.PositiveInfinity;break; }
+                    if(Size>-1e-9f){Cut=Index;Best=float.PositiveInfinity;break;}
                     continue;
                 }
                 var Longest=MathF.Max(Vector2.DistanceSquared(A,B),MathF.Max(Vector2.DistanceSquared(B,C),Vector2.DistanceSquared(C,A)));
                 var Fatness=Size/Longest;
-                if(Fatness<=Best){ continue; }
+                if(Fatness<=Best){continue;}
                 var Empty=true;
                 foreach(var Other in Rest){
                     var Point=Loop[Other];
-                    if(Point==A||Point==B||Point==C){ continue; }
-                    if(Turn(A,B,Point)>=0f&&Turn(B,C,Point)>=0f&&Turn(C,A,Point)>=0f){ Empty=false;break; }
+                    if(Point==A||Point==B||Point==C){continue;}
+                    if(Turn(A,B,Point)>=0f&&Turn(B,C,Point)>=0f&&Turn(C,A,Point)>=0f){Empty=false;break;}
                 }
-                if(Empty){ Cut=Index;Best=Fatness; }
+                if(Empty){Cut=Index;Best=Fatness;}
             }
-            if(Cut<0){ break; }
+            if(Cut<0){break;}
             if(Best<float.PositiveInfinity){
                 Result.Add(Rest[(Cut+Rest.Count-1)%Rest.Count]);
                 Result.Add(Rest[Cut]);

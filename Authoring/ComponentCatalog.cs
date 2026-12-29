@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace AIGameEngine.Authoring;
 
 /// <summary>値の種類。画面の欄の形は、これだけで決める。</summary>
-public enum FieldKind {
+public enum FieldKind{
     /// <summary>種類を読み取れない値。</summary>
     Unknown,
     Number,
@@ -35,7 +35,7 @@ public sealed record FieldMember(string Name,FieldType Type,string? Summary,Json
 /// <summary>
 /// ゲームのビルドが C# の型から作る <c>.cge/scene.schema.json</c> を読み、部品の値の名前、順序、種類、既定値を引く。
 /// </summary>
-public sealed class ComponentCatalog {
+public sealed class ComponentCatalog{
     public const string RelativePath=".cge/scene.schema.json";
     private const string Reference="#/definitions/";
     private const string TypeKey="type:";
@@ -109,7 +109,7 @@ public sealed class ComponentCatalog {
 
     private FieldType Read(JsonNode? Schema){
         if(Schema is not JsonObject Value){return new(FieldKind.Unknown,"",[],[]);}
-        if((string?)Value["$ref"] is { } Target&&Target.StartsWith(Reference,StringComparison.Ordinal)){return this.Resolve(Target[Reference.Length..]);}
+        if((string?)Value["$ref"] is {} Target&&Target.StartsWith(Reference,StringComparison.Ordinal)){return this.Resolve(Target[Reference.Length..]);}
         if(Value["enum"] is JsonArray Choices){
             return new(FieldKind.Choice,(string?)Value["x-type"]??"enum",Choices.Select(Choice=>(string)Choice!).ToArray(),[]);
         }

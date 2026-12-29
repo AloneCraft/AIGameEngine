@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-27T16:03:12Z",
+  "sourceFingerprint": "a0cb9680ca4e16f41b9e3e70e87ef4ee6dbf0fee7c793a2faa04dc689c5fbec1",
+  "freezeFingerprint": "aaa4730f654c6aade766f23669ea8f935023ee3a8fa0140ae66fd1b907a37168",
+  "checks": [
+    "build",
+    "music-map"
+  ],
+  "mutants": [
+    "wrong-bar-boundary",
+    "leak-raw-humming-path",
+    "wrong-frequency-scaling"
+  ]
+}

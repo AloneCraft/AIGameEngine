@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The engine's command-line tools in one executable: "Cge <command> <arguments>" (Docs/refactoring-designs/20261117-command-tools-consolidation.md).
-    Each folder is one command and keeps its namespace. SceneJson.Cli, Physics.Cli and Cook.Cli stay separate (see the design).
+    Each folder is one command and keeps its namespace. Cook.Cli stays separate (see the design).
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -14,10 +14,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- scene-schema writes C# default values with the generator's own number and angle text. -->
-    <Compile Include="../../src/SceneModel/Json/SceneJson.cs" Link="SceneJson/SceneJson.cs" />
-    <Compile Include="../../src/SceneModel/Json/SceneJsonReader.cs" Link="SceneJson/SceneJsonReader.cs" />
-    <Compile Include="../../src/SceneModel/Json/SceneJsonAngles.cs" Link="SceneJson/SceneJsonAngles.cs" />
-    <Compile Include="../../src/SceneModel/Json/SceneJsonDecimal.cs" Link="SceneJson/SceneJsonDecimal.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
@@ -33,13 +29,13 @@
   </ItemGroup>
   <ItemGroup>
     <!-- shader-graph -->
-    <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
-    <PackageReference Include="Microsoft.Direct3D.DXC" Version="1.9.2607.13" GeneratePathProperty="true" ExcludeAssets="build" />
-    <PackageReference Include="UnityShaderParser" Version="0.10.0" />
+    <PackageReference Include="TerraFX.Interop.Windows" />
+    <PackageReference Include="Microsoft.Direct3D.DXC" GeneratePathProperty="true" ExcludeAssets="build" />
+    <PackageReference Include="UnityShaderParser" />
     <!-- font -->
-    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
+    <PackageReference Include="System.Drawing.Common" />
     <!-- primitive: builds a GLB in memory. -->
-    <PackageReference Include="SharpGLTF.Toolkit" Version="1.0.6" />
+    <PackageReference Include="SharpGLTF.Toolkit" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(PkgMicrosoft_Direct3D_DXC)/build/native/bin/x64/dxcompiler.dll" Link="dxcompiler.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
@@ -68,5 +64,14 @@
     <Copy SourceFiles="@(_CgePublishedModelWorker)" DestinationFiles="@(_CgePublishedModelWorker->'$(PublishDir)Cook/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
   <!-- Game builds start this tool while other builds may rebuild it. -->
-  <Import Project="..\..\build\CSharpGameEngine.BuildTool.targets" />
+  <Import Project="..\..\build\AIGameEngine.BuildTool.targets" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/ShaderCompiler/ShaderCompiler.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SceneModel.Json/SceneModel.Json.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tools.Shared/Tools.Shared.csproj" />
+  </ItemGroup>
 </Project>

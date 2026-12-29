@@ -1,4 +1,4 @@
-using CSharpGameEngine.Input;
+using AIGameEngine.Input;
 namespace CgeVehicle;
 /// <summary>
 /// UEのEnhanced Input(IMC_Vehicle_Default と IMC_Vehicle_MouseLook)に相当する操作の宣言。入力マップ・ID・据え付けはSource Generatorが作り、
@@ -6,7 +6,7 @@ namespace CgeVehicle;
 /// アクセル・ブレーキ・ハンドルは1軸のアナログ値(<see cref="Axis"/>)で、キーは押している間±1、トリガーとスティックは倒した量になる。
 /// </summary>
 [InputActions]
-public partial struct PlayerActions {
+public partial struct PlayerActions{
     /// <summary>アクセル(0から1)。W、上矢印、ゲームパッドの右トリガーと西ボタン(UEの<c>IA_Throttle</c>)。</summary>
     [Keys(Key.W,Key.Up)]
     [Gamepad(Pad.RightTrigger)]

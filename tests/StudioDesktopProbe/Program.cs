@@ -34,7 +34,7 @@ internal static class Program{
             const string TimingOption="--substep-timing=";
             var Timing=Args.FirstOrDefault(A=>A.StartsWith(TimingOption,StringComparison.Ordinal))?[TimingOption.Length..];
             if(Timing!=null&&Timing is not ("fixed" or "adaptive")){throw new ArgumentException(TimingOption);}
-            if(Args.FirstOrDefault(A=>A.StartsWith(FixtureOption,StringComparison.Ordinal)) is { } Fixture){
+            if(Args.FirstOrDefault(A=>A.StartsWith(FixtureOption,StringComparison.Ordinal)) is {} Fixture){
                 Options=Options with{Games=Path.GetFullPath(Fixture[FixtureOption.Length..])};
             }else{
                 PhysicsDiagnosticsProbe.Prepare(Options);
@@ -92,7 +92,7 @@ internal static class Program{
         }
         // 手本の場面を、画面の操作だけで作り直して比べる。--scene-authoring=<手本の場面の JSON>
         const string RebuildOption="--scene-authoring=";
-        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(RebuildOption,StringComparison.Ordinal)) is { } Rebuild){
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(RebuildOption,StringComparison.Ordinal)) is {} Rebuild){
             var Example=Path.GetFullPath(Rebuild[RebuildOption.Length..]);
             Options=Options with{Games=Path.Combine(Output,"scene-authoring-games")};
             SceneAuthoringProbe.Prepare(Options.Open(),Example);
@@ -114,27 +114,34 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        if(Args.Contains("--ui-look")){
+            UiLookPaneProbe.Prepare(Engine,Options.Games);
+            var Measure=Args.SkipWhile(static Arg=>Arg!="--ui-look").Skip(1).FirstOrDefault();
+            UnoPlatformHostBuilder.Create().App(()=>new UiLookPaneProbe(Options,Output,Measure))
+                .UseHeadless(Host=>Host.WithSize(1600,900)).Build().Run();
+            return Environment.ExitCode;
+        }
         // 行動のグラフを、画面の操作だけで書き換える。--behavior-graph=<結果を書くファイル>
         const string GraphOption="--behavior-graph=";
-        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(GraphOption,StringComparison.Ordinal)) is { } Graph){
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(GraphOption,StringComparison.Ordinal)) is {} Graph){
             BehaviorGraphPaneProbe.Prepare(Options.Games);
             UnoPlatformHostBuilder.Create().App(()=>new BehaviorGraphPaneProbe(Options,Output,Graph[GraphOption.Length..]))
                 .UseHeadless(Host=>Host.WithSize(1700,900)).Build().Run();
             return Environment.ExitCode;
         }
         // 「ゲームと同じ表示」を確かめる。シーンを一時的に書き換えてビルドするので、試験用のゲームを渡す。最後に元へ戻す。
-        // 表示の試験（--studio-game-view=）、その中のドラッグだけの短い試験（--studio-game-drag=）、時間のかかるビルドの試験（--studio-game-build=）、ブラウザーでの「実行」の試験（--studio-browser-run=）を分ける。同じゲームで同時には動かさない。
-        const string ViewOption="--studio-game-view=",DragOption="--studio-game-drag=",ViewBuildOption="--studio-game-build=",BrowserOption="--studio-browser-run=";
-        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(ViewOption,StringComparison.Ordinal)||Arg.StartsWith(DragOption,StringComparison.Ordinal)||Arg.StartsWith(ViewBuildOption,StringComparison.Ordinal)||Arg.StartsWith(BrowserOption,StringComparison.Ordinal)) is { } View){
+        // 表示の試験（--studio-game-view=）、その中のドラッグだけの短い試験（--studio-game-drag=）、時間のかかるビルドの試験（--studio-game-build=）、その中の「実行」だけの短い試験（--studio-game-run=）、ブラウザーでの「実行」の試験（--studio-browser-run=）を分ける。同じゲームで同時には動かさない。
+        const string ViewOption="--studio-game-view=",DragOption="--studio-game-drag=",ViewBuildOption="--studio-game-build=",RunOption="--studio-game-run=",BrowserOption="--studio-browser-run=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(ViewOption,StringComparison.Ordinal)||Arg.StartsWith(DragOption,StringComparison.Ordinal)||Arg.StartsWith(ViewBuildOption,StringComparison.Ordinal)||Arg.StartsWith(RunOption,StringComparison.Ordinal)||Arg.StartsWith(BrowserOption,StringComparison.Ordinal)) is {} View){
             Options=Options with{Games=Path.GetFullPath(View[(View.IndexOf('=')+1)..])};
-            var Part=View.StartsWith(DragOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Drag:View.StartsWith(ViewBuildOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Build:View.StartsWith(BrowserOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Browser:StudioGpuProbe.Part.View;
+            var Part=View.StartsWith(RunOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Run:View.StartsWith(DragOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Drag:View.StartsWith(ViewBuildOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Build:View.StartsWith(BrowserOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Browser:StudioGpuProbe.Part.View;
             UnoPlatformHostBuilder.Create().GraphicsBackend(Uno.UI.Composition.WebGpu.WebGpuBackend.CreateGraphicsProvider())
                 .App(()=>new StudioGpuProbe(Options,Output,Part)).UseWin32().Build().Run();
             return Environment.ExitCode;
         }
         // コード欄の画面写真。--code-view=<ゲームの置き場> --code-game=<ゲーム名> --code-file=<相対パス>
         const string CodeOption="--code-view=";
-        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(CodeOption,StringComparison.Ordinal)) is { } Code){
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(CodeOption,StringComparison.Ordinal)) is {} Code){
             string Value(string Key)=>Args.First(Arg=>Arg.StartsWith(Key,StringComparison.Ordinal))[Key.Length..];
             Options=Options with{Games=Path.GetFullPath(Code[CodeOption.Length..])};
             UnoPlatformHostBuilder.Create().App(()=>new CodeViewProbe(Options,Output,Value("--code-game="),Value("--code-file=")))
@@ -149,7 +156,7 @@ internal static class Program{
             return Environment.ExitCode;
         }
         const string GpuOption="--studio-gpu-games=";
-        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(GpuOption,StringComparison.Ordinal)) is { } Gpu){
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(GpuOption,StringComparison.Ordinal)) is {} Gpu){
             Options=Options with{Games=Path.GetFullPath(Gpu[GpuOption.Length..])};
             UnoPlatformHostBuilder.Create().GraphicsBackend(Uno.UI.Composition.WebGpu.WebGpuBackend.CreateGraphicsProvider())
                 .App(()=>new StudioGpuProbe(Options,Output,StudioGpuProbe.Part.Light)).UseWin32().Build().Run();
@@ -157,10 +164,17 @@ internal static class Program{
         }
         // ビルド済みのゲームが入ったフォルダーを渡すと、全部の物の詳細を開いて確かめる。ゲームは書き換えない。
         const string BuiltOption="--studio-ui-games=";
-        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(BuiltOption,StringComparison.Ordinal)) is { } Built){
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(BuiltOption,StringComparison.Ordinal)) is {} Built){
             Options=Options with{Games=Path.GetFullPath(Built[BuiltOption.Length..])};
             UnoPlatformHostBuilder.Create().App(()=>new StudioUiProbe(Options,Output,true))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--ui-exploratory")){
+            UiConsistencyExploratoryProbe.Prepare(Options.Games);
+            var Narrow=Args.Contains("--narrow");
+            UnoPlatformHostBuilder.Create().App(()=>new UiConsistencyExploratoryProbe(Options,Output,Narrow))
+                .UseHeadless(Host=>Host.WithSize(Narrow?960:1280,Narrow?640:800)).Build().Run();
             return Environment.ExitCode;
         }
         if(Args.Contains("--studio-ui")){
@@ -171,7 +185,7 @@ internal static class Program{
         }
         // 速さを調べる画面。--studio-profile=<ゲームの置き場> は前に測った結果を見せ、--studio-profile-run=<ゲームの置き場> は実際に測る。
         const string ProfileOption="--studio-profile";
-        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(ProfileOption,StringComparison.Ordinal)) is { } Profile){
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(ProfileOption,StringComparison.Ordinal)) is {} Profile){
             var Real=Profile.Contains('=');
             if(Real){Options=Options with{Games=Path.GetFullPath(Profile[(Profile.IndexOf('=')+1)..])};}
             else{ProfilePaneProbe.Prepare(Options.Open());}

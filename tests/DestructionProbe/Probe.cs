@@ -1,20 +1,20 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Destruction;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.World;
-using Breaker=CSharpGameEngine.Destruction.Destruction;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Destruction;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.World;
+using Breaker=AIGameEngine.Destruction.Destruction;
 namespace DestructionProbe;
 /// <summary>確認で作る物の部品の組を教える。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
-internal struct Kinds:ISystem {
+internal struct Kinds:ISystem{
     public void Spawn(ref Transform Transform,ref Collider Collider,ref Destructible Destructible,ref DestructibleState Runtime){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity,ref Destructible Destructible,ref DestructibleState Runtime){}
@@ -24,7 +24,7 @@ internal struct Kinds:ISystem {
 }
 /// <summary>サービスを受け取り、頼まれたことを 1 回だけ行う。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
-internal struct Grab:IWorldSystem {
+internal struct Grab:IWorldSystem{
     internal static Action<Breaker>?Order;
     internal static Breaker?Service;
     public void Update(Breaker Destruction){
@@ -34,13 +34,13 @@ internal struct Grab:IWorldSystem {
     }
 }
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct CountReset:IWorldSystem {
+internal struct CountReset:IWorldSystem{
     public void Update(ref State State)=>Count.Pieces=Count.Fragments=0;
 }
 /// <summary>最後に進めたフレームの、破片の剛体と、破片の絵の数。</summary>
 [SystemPhase(SystemPhase.PostPhysics)]
 [RunsAfter(typeof(CountReset))]
-internal struct Count:ISystem {
+internal struct Count:ISystem{
     internal static int Pieces;
     internal static int Fragments;
     public void Update(in DestructiblePiece Piece,ref State State)=>Pieces++;
@@ -50,7 +50,7 @@ internal struct Count:ISystem {
 /// 壊れる物を含む世界を保存し、別に起動した世界と同じ世界へ読み直す。割れる前の物と破片が両方現れたり、ひびや溜まったひずみを忘れたりせず、元の世界と同じように壊れ続けることを確かめる。
 /// 引数が無ければ全部を行い、合わない数を終了コードにする。組の名前とファイルを渡すと、数だけをそのファイルに書く。
 /// </summary>
-internal static class Probe {
+internal static class Probe{
     private static readonly string EventHash=new('0',64);
     private static readonly (string Group,string Name,Action<Session> Body)[]Cases=[
         ("broken","割れた物を別の世界へ",BrokenFresh),
@@ -78,7 +78,7 @@ internal static class Probe {
         var Passed=0;
         var Failed=0;
         foreach(var (Group,Name,Body) in Cases){
-            if(Arguments.Length>0&&Arguments[0]!=Group){ continue; }
+            if(Arguments.Length>0&&Arguments[0]!=Group){continue;}
             using var Session=new Session();
             try{
                 Body(Session);
@@ -89,7 +89,7 @@ internal static class Probe {
                 Console.WriteLine($"FAIL {Group}：{Name}：{Failure.Message}");
             }
         }
-        if(Arguments.Length<2){ return Failed; }
+        if(Arguments.Length<2){return Failed;}
         File.WriteAllText(Arguments[1],"{\"measures\":{\"passed\":"+Passed+",\"failed\":"+Failed+"}}");
         return 0;
     }
@@ -107,8 +107,8 @@ internal static class Probe {
     private static Destructible Settings()=>new(){
         FractureAsset="Wall",FragmentCount=16,Seed=7,BreakStrain=1000,ClusterStrengthScale=1,StrainDecay=0,DamagePropagation=0,Anchor=DestructibleAnchor.None,FragmentLifetime=0,FragmentBudget=0,
     };
-    private static Collider Box(Logical.Vector3 Extents)=>new(){ Shape=ColliderShape.Box,HalfExtents=Extents };
-    private static Transform At(LogicalScalar R,LogicalScalar U,LogicalScalar F)=>new(){ Position=new(R,U,F) };
+    private static Collider Box(Logical.Vector3 Extents)=>new(){Shape=ColliderShape.Box,HalfExtents=Extents};
+    private static Transform At(LogicalScalar R,LogicalScalar U,LogicalScalar F)=>new(){Position=new(R,U,F)};
     private static Entity Stand(Session Session,in Destructible Settings,int Up=50)=>
         Session.World.Create(At(0,Up,0),Box(Half),Settings,new DestructibleState());
     /// <summary>壁の右上を中心に、ひずみを加えて 1 フレーム進める。</summary>
@@ -123,12 +123,12 @@ internal static class Probe {
         Assert(Session.Service.TryGetState(Wall,out var Fracture),"壁の割れ方が分からない");
         var Live=Fracture.Pieces.ToArray();
         var Bodies=0;
-        if(!Fracture.IsWhole){ Bodies=Live.Length; }
+        if(!Fracture.IsWhole){Bodies=Live.Length;}
         Assert(Session.PieceCount==Bodies,$"破片の剛体が {Bodies} 個のはずが {Session.PieceCount} 個");
         var Fragments=Live.Sum(static Piece=>Piece.Fragments.Count);
         Assert(Session.FragmentCount==Fragments,$"破片の絵が {Fragments} 個のはずが {Session.FragmentCount} 個");
         var Expected=Bodies;
-        if(Fracture.IsWhole){ Expected=1; }
+        if(Fracture.IsWhole){Expected=1;}
         Assert(Session.Physics.BodyCount==Expected,$"当たりが {Expected} 個のはずが {Session.Physics.BodyCount} 個");
         foreach(var Piece in Live){
             var Body=Session.Service.PieceBody(Wall,Piece.Id);
@@ -154,7 +154,7 @@ internal static class Probe {
     /// <summary>別に起動した世界。元の世界とティックの番号が違っていても、続きは同じになる。</summary>
     private static Session Fresh(byte[]Saved,int Before=7){
         var Other=new Session();
-        for(var Index=0;Index<Before;Index++){ Other.Frame(); }
+        for(var Index=0;Index<Before;Index++){Other.Frame();}
         Other.Restore(Saved);
         return Other;
     }
@@ -246,8 +246,8 @@ internal static class Probe {
         Assert(Pieces(Session,Wall)==Deep,"戻した後の割れ方が違う");
     }
     private static void BrokenMoving(Session Session){
-        var Wall=Session.World.Create(At(0,50,0),Box(Half),new RigidBody { Mass=800,GravityFactor=LogicalScalar.FromRatio(1,2),LinearDamping=LogicalScalar.FromRatio(1,10) },new PhysicsRotation { Value=LogicalQuaternion.Identity },
-            new PhysicsVelocity { Linear=new(2,0,0),Angular=new(0,0,1) },Settings(),new DestructibleState());
+        var Wall=Session.World.Create(At(0,50,0),Box(Half),new RigidBody{Mass=800,GravityFactor=LogicalScalar.FromRatio(1,2),LinearDamping=LogicalScalar.FromRatio(1,10)},new PhysicsRotation{Value=LogicalQuaternion.Identity},
+            new PhysicsVelocity{Linear=new(2,0,0),Angular=new(0,0,1)},Settings(),new DestructibleState());
         Session.Frames(3);
         Hit(Session,9000,1);
         Session.Frames(5);
@@ -263,11 +263,11 @@ internal static class Probe {
     private static void BrokenAnchored(Session Session){
         var Settled=Settings();
         Settled.Anchor=DestructibleAnchor.Bottom;
-        var Wall=Session.World.Create(new Transform { Position=new(0,50,0),Scale=new(2,LogicalScalar.FromRatio(1,2),1) },Box(Half),Settled,new DestructibleState());
+        var Wall=Session.World.Create(new Transform{Position=new(0,50,0),Scale=new(2,LogicalScalar.FromRatio(1,2),1)},Box(Half),Settled,new DestructibleState());
         Session.Frames(3);
         Session.Frame(static Breaker=>Breaker.ApplyStrain(new(2,LogicalScalar.FromRatio(101,2),0),2,4000));
         Session.Frames(5);
-        Assert(Read(Session,Wall) is { Pieces:>1 and <16 } First&&First.LoosePieces<First.Pieces,"下の破片が残らない");
+        Assert(Read(Session,Wall) is {Pieces:>1 and <16} First&&First.LoosePieces<First.Pieces,"下の破片が残らない");
         using var Other=Fresh(Session.Save());
         // 物理は接触の計算の控えを保存しないので、積み重なった物の場所は、壊れる物でなくても 1 mm ほど違う。割れ方は同じになる。
         Session.Frame();
@@ -279,7 +279,7 @@ internal static class Probe {
             Assert(Session.World.TryGetComponent(Session.Service.PieceBody(Wall,Piece.Id),out Transform Here)&&Other.World.TryGetComponent(Other.Service.PieceBody(Wall,Piece.Id),out There),$"破片 {Piece.Id} の剛体がない");
             Assert((Here.Position-There.Position).LengthSquared<LogicalScalar.FromRatio(4,1000000),$"破片 {Piece.Id} の場所が {Here.Position-There.Position} だけ違う");
         }
-        foreach(var Target in (ReadOnlySpan<Session>)[Session,Other]){ Target.Frame(static Breaker=>Breaker.ApplyStrain(new(0,50,0),10,9000)); }
+        foreach(var Target in (ReadOnlySpan<Session>)[Session,Other]){Target.Frame(static Breaker=>Breaker.ApplyStrain(new(0,50,0),10,9000));}
         Session.Frames(2);
         Other.Frames(2);
         Assert(Read(Session,Wall).Pieces==16&&Read(Session,Wall).LoosePieces<16,"続けて割れない");
@@ -362,9 +362,9 @@ internal static class Probe {
         try{
             using var Other=Fresh(Session.Save());
             Other.Frames(10);
-            Assert(Read(Other,Wall1).Problem is { }Problem&&Problem.Contains("DST012",StringComparison.Ordinal),"戻せないことを知らせない");
+            Assert(Read(Other,Wall1).Problem is {}Problem&&Problem.Contains("DST012",StringComparison.Ordinal),"戻せないことを知らせない");
             Assert(Written.ToString().Split("DST012").Length==2,"戻せない知らせが 1 回でない");
-        }finally{ Console.SetError(Usual); }
+        }finally{Console.SetError(Usual);}
     }
     private static void Accumulated(Session Session){
         var Wall=Stand(Session,Settings());
@@ -399,7 +399,7 @@ internal static class Probe {
             var Left=Highest(First);
             Assert(Other.Service.TryGetState(Wall,out var Second)&&Enumerable.Range(0,First.Asset.Bonds.Count).All(Bond=>First.InternalStrainOf(Bond)==Second.InternalStrainOf(Bond)),$"{Index+1} 秒後の、残ったひずみが違う");
             Assert(StateOf(Session)==StateOf(Other),$"{Index+1} 秒後の状態が違う");
-            if(Index!=2){ continue; }
+            if(Index!=2){continue;}
             Assert(Left>LogicalScalar.Zero&&Left<LogicalScalar.FromInt64(50),$"3 秒ほどで {Left} のひずみが残った");
             // 途中の保存からも、同じに続く。
             using var Third=Fresh(Session.Save());
@@ -435,7 +435,7 @@ internal static class Probe {
             Fracture.AddStrain(Bond,2000);
         });
         Session.Frames(2);
-        Assert(Read(Session,Wall) is { Broken:false,BrokenBonds:1,BreakSerial:1 },$"結合が 1 本だけ切れない（{Read(Session,Wall).BrokenBonds} 本）");
+        Assert(Read(Session,Wall) is {Broken:false,BrokenBonds:1,BreakSerial:1},$"結合が 1 本だけ切れない（{Read(Session,Wall).BrokenBonds} 本）");
         using var Other=Fresh(Session.Save());
         Together(Session,Other,3);
         Assert(Other.Service.TryGetState(Wall,out var Fracture)&&Fracture.IsBondBroken(Bond)&&Fracture.BrokenBondCount==1&&Fracture.IsWhole,"切れた結合を忘れた");
@@ -450,7 +450,7 @@ internal static class Probe {
         var Wall=Stand(Session,Settled);
         // 壁の上に、200 kg の箱を静かに載せる。
         var Side=LogicalScalar.FromRatio(1,5);
-        Session.World.Create(At(0,51+Side,0),Box(new(Side,Side,Side)),new RigidBody { Mass=200,AllowSleep=false },new PhysicsRotation { Value=LogicalQuaternion.Identity },PhysicsVelocity.Zero);
+        Session.World.Create(At(0,51+Side,0),Box(new(Side,Side,Side)),new RigidBody{Mass=200,AllowSleep=false},new PhysicsRotation{Value=LogicalQuaternion.Identity},PhysicsVelocity.Zero);
         Session.Frames(60);
         Assert(Session.Service.TryGetState(Wall,out var Fracture),"壁の割れ方が分からない");
         var Before=Highest(Fracture);
@@ -473,7 +473,7 @@ internal static class Probe {
         Settled.BreakStrain=100000;
         var Wall=Stand(Session,Settled);
         // 壁の正面に触れ、奥へ進もうとし続ける人。動かす System は無いので、その場で押し続ける。
-        Session.World.Create(At(0,50,-Half.F-LogicalScalar.FromRatio(35,100)),new CharacterMotion(),new CharacterMotionState { Velocity=new(0,0,5) },new DestructionImpact());
+        Session.World.Create(At(0,50,-Half.F-LogicalScalar.FromRatio(35,100)),new CharacterMotion(),new CharacterMotionState{Velocity=new(0,0,5)},new DestructionImpact());
         Session.Frames(20);
         Assert(Session.Service.TryGetState(Wall,out var Fracture),"壁の割れ方が分からない");
         var Before=Highest(Fracture);
@@ -491,7 +491,7 @@ internal static class Probe {
     private static void StrainOnce(Session Session){
         var Wall=Stand(Session,Settings());
         Session.Frames(3);
-        Session.World.Create(At(1,51,0),new StrainField { Radius=6,Strain=900 },new StrainFieldState());
+        Session.World.Create(At(1,51,0),new StrainField{Radius=6,Strain=900},new StrainFieldState());
         Session.Frames(5);
         Assert(!Read(Session,Wall).Broken,"1 回で割れた");
         using var Other=Fresh(Session.Save());
@@ -499,29 +499,29 @@ internal static class Probe {
         Assert(!Read(Other,Wall).Broken,"読み直すと、もう 1 回作用した");
     }
     private static void ForceOnce(Session Session){
-        var Ball=Session.World.Create(At(1,50,0),new Collider { Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,4) },new RigidBody { Mass=10,GravityFactor=0 },new PhysicsRotation { Value=LogicalQuaternion.Identity },PhysicsVelocity.Zero);
+        var Ball=Session.World.Create(At(1,50,0),new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,4)},new RigidBody{Mass=10,GravityFactor=0},new PhysicsRotation{Value=LogicalQuaternion.Identity},PhysicsVelocity.Zero);
         Session.Frames(3);
-        var Field=Session.World.Create(At(0,50,0),new ForceField { Radius=20,Speed=2 },new ForceFieldState());
+        var Field=Session.World.Create(At(0,50,0),new ForceField{Radius=20,Speed=2},new ForceFieldState());
         Session.Frames(5);
         Assert(Session.World.TryGetComponent(Ball,out PhysicsVelocity Before)&&Before.Linear.R>LogicalScalar.One&&Before.Linear.R<LogicalScalar.FromInt64(2),"押されていない");
         var Saved=Session.Save();
         // 保存した後に近づいた物も、押す。
-        var Late=Session.World.Create(At(-1,50,0),new Collider { Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,4) },new RigidBody { Mass=10,GravityFactor=0 },new PhysicsRotation { Value=LogicalQuaternion.Identity },PhysicsVelocity.Zero);
+        var Late=Session.World.Create(At(-1,50,0),new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,4)},new RigidBody{Mass=10,GravityFactor=0},new PhysicsRotation{Value=LogicalQuaternion.Identity},PhysicsVelocity.Zero);
         Session.Frames(5);
         Assert(Session.World.TryGetComponent(Field,out ForceFieldState Pushed)&&Pushed.Pushed==2&&Session.World.TryGetComponent(Late,out PhysicsVelocity Second)&&Second.Linear.R<LogicalScalar.Zero,"後から来た物を押さない");
         using var Other=Fresh(Saved);
         foreach(var Target in (ReadOnlySpan<Session>)[Other,Session]){
-            if(Target==Session){ Session.Restore(Saved); }
+            if(Target==Session){Session.Restore(Saved);}
             Target.Frames(5);
             Assert(Target.World.TryGetComponent(Ball,out PhysicsVelocity After)&&After.Linear==Before.Linear,"読み直すと、もう 1 回押した");
             Assert(Target.World.TryGetComponent(Field,out Pushed)&&Pushed.Pushed==1,$"押した数が 1 のはずが {Pushed.Pushed}");
-            Late=Target.World.Create(At(-1,50,0),new Collider { Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,4) },new RigidBody { Mass=10,GravityFactor=0 },new PhysicsRotation { Value=LogicalQuaternion.Identity },PhysicsVelocity.Zero);
+            Late=Target.World.Create(At(-1,50,0),new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,4)},new RigidBody{Mass=10,GravityFactor=0},new PhysicsRotation{Value=LogicalQuaternion.Identity},PhysicsVelocity.Zero);
             Target.Frames(5);
             Assert(Target.World.TryGetComponent(Late,out Second)&&Second.Linear.R<LogicalScalar.Zero,"読み直した後に来た物を押さない");
         }
     }
-    private static void Assert(bool Condition,string Message){ if(!Condition){ throw new InvalidOperationException(Message); } }
-    private sealed class Session:IDisposable {
+    private static void Assert(bool Condition,string Message){if(!Condition){throw new InvalidOperationException(Message);}}
+    private sealed class Session:IDisposable{
         private readonly EngineHost Host=new();
         private State State;
         private GeneratedSystemSet Systems;
@@ -533,18 +533,18 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal DeterministicPhysicsWorld Physics=>(DeterministicPhysicsWorld)this.Host.Physics.World(ReferenceFrameId.Root);
         internal Breaker Service=>this.Held??throw new InvalidOperationException("まだ 1 フレームも進んでいない");
-        internal int PieceCount { get;private set; }
-        internal int FragmentCount { get;private set; }
+        internal int PieceCount{get;private set;}
+        internal int FragmentCount{get;private set;}
         internal byte[]Save()=>this.World.CaptureSnapshot(1,EventHash);
         internal void Restore(byte[]Saved){
             var Result=this.World.RestoreSnapshot(Saved);
             Assert(Result.Succeeded,Result.Error.ToString());
         }
         internal void Frames(int Count){
-            for(var Index=0;Index<Count;Index++){ this.Frame(); }
+            for(var Index=0;Index<Count;Index++){this.Frame();}
         }
         /// <summary>1 ティックの長さのフレームを 1 つ進める。<paramref name="Order"/> は、そのフレームの始めに行う。</summary>
         internal void Frame(Action<Breaker>?Order=null){

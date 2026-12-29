@@ -3,7 +3,7 @@
   <!--
     UE5.8 Vehicleテンプレートの移植。リポジトリ内ではSourceModeでビルド・検証する。名前空間CgeVehicleはテンプレート作成時にWizardが置換する。
   -->
-  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
 
   <PropertyGroup>
     <RootNamespace>CgeVehicle</RootNamespace>

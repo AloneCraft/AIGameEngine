@@ -1,7 +1,7 @@
 using System.Text.Json;
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using DrawingPoint=System.Drawing.Point;
@@ -9,7 +9,7 @@ using DrawingSize=System.Drawing.Size;
 
 namespace AIGameEngine.Studio;
 
-public sealed partial class ViewportCheckPage {
+public sealed partial class ViewportCheckPage{
     private SceneGizmo? CurrentWorkspaceGizmo;
     private bool DraggingWorkspaceAxis;
     private string? WorkspaceSelection;
@@ -24,11 +24,11 @@ public sealed partial class ViewportCheckPage {
         this.Viewport.Invalidate();
     }
     private void DrawWorkspaceMarks(SceneMarks Marks){
-        if(this.WorkspaceGeometry!=null&&this.RefreshWorkspaceGizmo() is { Selection:not null } Gizmo){SceneGizmoOverlay.Draw(Marks,Gizmo);}
+        if(this.WorkspaceGeometry!=null&&this.RefreshWorkspaceGizmo() is {Selection:not null} Gizmo){SceneGizmoOverlay.Draw(Marks,Gizmo);}
     }
 
     private SceneGizmo? RefreshWorkspaceGizmo(){
-        if(this.WorkspaceScene is not { } Doc||this.WorkspaceSelection==null
+        if(this.WorkspaceScene is not {} Doc||this.WorkspaceSelection==null
             ||this.ViewportHost.ActualWidth<=0||this.ViewportHost.ActualHeight<=0){return null;}
         var (Eye,Rotation)=this.Viewport.ViewPose;
         var Camera=new RenderPreviewCamera{
@@ -68,24 +68,24 @@ public sealed partial class ViewportCheckPage {
             if(this.ViewportOpen&&this.RefreshWorkspaceGizmo()?.PointAt(this.GizmoPoint(X,Y))==true){this.Viewport.Invalidate();}
             return;
         }
-        if(this.CurrentWorkspaceGizmo is not { } Gizmo){return;}
+        if(this.CurrentWorkspaceGizmo is not {} Gizmo){return;}
         Gizmo.PointerMove(this.GizmoPoint(X,Y));
         this.Viewport.Preview(Gizmo.Moved());
         this.DrawWorkspaceGizmo();
     }
 
     internal void EndWorkspacePointer(double X,double Y){
-        if(!this.DraggingWorkspaceAxis||this.CurrentWorkspaceGizmo is not { } Gizmo||this.WorkspaceScene is not { } Doc){return;}
+        if(!this.DraggingWorkspaceAxis||this.CurrentWorkspaceGizmo is not {} Gizmo||this.WorkspaceScene is not {} Doc){return;}
         this.DraggingWorkspaceAxis=false;
         this.Viewport.Adjusting=false;
         try{
-            if(Gizmo.PointerUp(this.GizmoPoint(X,Y)) is not { } Edit){
+            if(Gizmo.PointerUp(this.GizmoPoint(X,Y)) is not {} Edit){
                 this.Viewport.Preview(null);
             }else{
                 this.WorkspaceTransformChanged?.Invoke(Doc,Edit.Id,Edit.Member,Edit.Value);
                 this.WorkspaceGizmoMessage="シーンに反映しました。ファイル画面から保存できます。";
             }
-        }catch(Exception Error){
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Viewport.Preview(null);
             this.WorkspaceGizmoMessage=Error.Message;
         }

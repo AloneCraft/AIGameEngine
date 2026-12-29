@@ -1,0 +1,12 @@
+[
+  {
+    "id": "no-motion-blur",
+    "breaks": "動きのぶれを掛けない",
+    "file": "src/Windows/Graphics/StageRenderer.ScreenEffects.cs",
+    "find": "var MotionUsable=Settings.HasMotionBlur&&",
+    "replace": "var MotionUsable=false&&Settings.HasMotionBlur&&",
+    "caughtBy": [
+      "picture"
+    ]
+  }
+]

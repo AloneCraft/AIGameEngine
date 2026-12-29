@@ -1,14 +1,14 @@
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.World;
 namespace CharacterGravityProbe;
 /// <summary>立っている途中で重力を変えたときの傾き方と、無重力、物ごとの切り替え、保存と再開、並列数、遠い場所を確かめる。</summary>
-internal static class Change {
+internal static class Change{
     private static readonly LogicalScalar Half=LogicalScalar.FromRatio(1,2);
     private static readonly string EventHash=new('0',64);
     private static readonly WorldCellId Cell=new(StableId.Parse("00000000-0000-5000-8000-000000000081"));

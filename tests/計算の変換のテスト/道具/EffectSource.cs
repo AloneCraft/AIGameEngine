@@ -1,28 +1,28 @@
 using System.Collections.Immutable;
 using System.Reflection;
-using CSharpGameEngine.Effects;
+using AIGameEngine.Effects;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.Kernels.Tests;
+namespace AIGameEngine.Kernels.Tests;
 
 /// <summary>C# の文字列 1 つ。翻訳する側と CPU で動かす側が、同じ文字列を使う。</summary>
-internal sealed class EffectSource {
+internal sealed class EffectSource{
     private static readonly ImmutableArray<MetadataReference>References=[
         ..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(static File=>Path.GetFileName(File) is var Name&&(Name.StartsWith("System.",StringComparison.Ordinal)||Name is "netstandard.dll" or "mscorlib.dll" or "Engine.dll" or "Entities.dll"))
             .Select(static File=>(MetadataReference)MetadataReference.CreateFromFile(File))];
-    internal const string Header="using System;\nusing System.Numerics;\nusing CSharpGameEngine.Effects;\nnamespace Sample;\n";
-    internal string Text { get; }
-    internal CSharpCompilation Compilation { get; }
-    internal INamedTypeSymbol Effect { get; }
+    internal const string Header="using System;\nusing System.Numerics;\nusing AIGameEngine.Effects;\nnamespace Sample;\n";
+    internal string Text{get;}
+    internal CSharpCompilation Compilation{get;}
+    internal INamedTypeSymbol Effect{get;}
 
     internal EffectSource(string Body,string EffectName="Fx",bool AllowErrors=false){
         this.Text=Header+Body;
         this.Compilation=CSharpCompilation.Create("Effect"+Guid.NewGuid().ToString("N"),[CSharpSyntaxTree.ParseText(this.Text,new(LanguageVersion.Preview),"Effect.cs")],References,
             new(OutputKind.DynamicallyLinkedLibrary,optimizationLevel:OptimizationLevel.Release,allowUnsafe:true));
         var Errors=this.Compilation.GetDiagnostics().Where(static Item=>Item.Severity==DiagnosticSeverity.Error).ToArray();
-        if(!AllowErrors){ Assert.True(Errors.Length==0,string.Join("\n",Errors.Take(5).Select(static Item=>Item.ToString()))+"\n"+this.Text); }
+        if(!AllowErrors){Assert.True(Errors.Length==0,string.Join("\n",Errors.Take(5).Select(static Item=>Item.ToString()))+"\n"+this.Text);}
         this.Effect=this.Compilation.GetTypeByMetadataName("Sample."+EffectName)!;
         Assert.True(this.Effect!=null,"Sample."+EffectName+" がありません。");
     }

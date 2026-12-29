@@ -17,7 +17,7 @@ internal static class EffectSourcesProbe{
     internal static JsonObject Pictures(){
         var Folder=Directory.CreateTempSubdirectory("effect-sources-").FullName;
         try{
-            var Names=new[]{ "none","chips shelf aside","chips shelf aside away","chips","rail","block","box","pollen","pollen wind","spray","spray stream","chips shelf rail block","chips shelf rail block far" };
+            var Names=new[]{"none","chips shelf aside","chips shelf aside away","chips","rail","block","box","pollen","pollen wind","spray","spray stream","chips shelf rail block","chips shelf rail block far"};
             // 窓の画面を持つので、全部を 1 度には動かさない。
             var Pictures=Names.AsParallel().WithDegreeOfParallelism(Math.Clamp(Environment.ProcessorCount/2,1,4))
                 .Select(Name=>(Name,Picture:GameRun.Start(Folder,Game,Frames,Ticks,("EFFECT_SOURCES",Name)).Picture())).ToDictionary(static Item=>Item.Name,static Item=>Item.Picture);

@@ -24,20 +24,20 @@
 | 項目 | 今の状態 |
 | --- | --- |
 | 剛体 | 源と設定が無ければ、下向き 9.80665 m/s²。源があれば、下の決まりに従う。物ごとの倍率 `GravityFactor` も掛ける |
-| キャラクター | 剛体と同じ決まりに従い、重力の反対を「上」にする（[`CharacterMotor.cs`](../../../src/Runtime/Character/CharacterMotor.cs)）。[決まり](#キャラクターの上) |
-| 浮力と流れる水 | 源に合わせず、いつも同じ値（[`WaterFloat.cs`](../../../src/Runtime/Physics/WaterFloat.cs)、[`WaterFlowSolver.cs`](../../../src/Runtime/Physics/WaterFlowSolver.cs)） |
+| キャラクター | 剛体と同じ決まりに従い、重力の反対を「上」にする（[`CharacterMotor.cs`](../../../src/Runtime.Core/Character/CharacterMotor.cs)）。[決まり](#キャラクターの上) |
+| 浮力と流れる水 | 源に合わせず、いつも同じ値（[`WaterFloat.cs`](../../../src/Physics/WaterFloat.cs)、[`WaterFlowSolver.cs`](../../../src/Physics/WaterFlowSolver.cs)） |
 | 乗り物 | 静止の荷重を、車体の剛体が受ける重力の強さから刻みごとに計算する（[`VehicleMotor.cs`](../../../plugins/Vehicles/Runtime/VehicleMotor.cs)） |
 | 布と髪 | 源に合わせず、いつも同じ値を、見た目用の単精度に直して使う |
 | 粒子 | 部品ごとに強さを指定する。向きは下だけ。GPU の粒子の向きは、シェーダー（[`GpuParticles.hlsl`](../../../assets/Shaders/GpuParticles.hlsl)）が下に決めている |
-| 天体 | 天体どうしの引力は、軌道の仕組み（[`OrbitalGravity.cs`](../../../src/Runtime/Physics/OrbitalGravity.cs)）が計算する。普通の剛体は引かれない |
+| 天体 | 天体どうしの引力は、軌道の仕組み（[`OrbitalGravity.cs`](../../../src/Physics/OrbitalGravity.cs)）が計算する。普通の剛体は引かれない |
 | 動く座標枠 | 加速や回転による見かけの力は、剛体に加わる |
 | 座標枠の移動 | 今の下向きの重力を少しでも受ける剛体は、上の向きが違う座標枠へ移れない。源だけに引かれる剛体と、無重力の剛体は移れる |
 
-**重力の値と向きは、入口の [`GravityQuery.cs`](../../../src/Runtime/Physics/GravityQuery.cs) だけに書く（実装済み）。** 使う側は、どれもここへ聞く。前は 6 か所に分かれ、値も 3 通りあった。値は、標準重力加速度の 9.80665 m/s² 一つにそろえた（決定・2026-12-24）。粒子の強さは、作者が部品に書く値なので対象にしない。
+**重力の値と向きは、入口の [`GravityQuery.cs`](../../../src/Physics/GravityQuery.cs) だけに書く（実装済み）。** 使う側は、どれもここへ聞く。前は 6 か所に分かれ、値も 3 通りあった。値は、標準重力加速度の 9.80665 m/s² 一つにそろえた（決定・2026-12-24）。粒子の強さは、作者が部品に書く値なので対象にしない。
 
 ## 部品の形
 
-`GravitySource` を Entity に付ける（[`PhysicsComponents.cs`](../../../src/Runtime/Physics/PhysicsComponents.cs)）。位置と向きは Transform を使い、親の置き方も含める。大きさ（拡大縮小）は使わず、長さはどれも m で書く。値はすべて固定小数点で持つ。`Affects` と `Frames` は[段階 5](#段階と合格条件案) で加えるので、まだ無い。
+`GravitySource` を Entity に付ける（[`PhysicsComponents.cs`](../../../src/Physics/PhysicsComponents.cs)）。位置と向きは Transform を使い、親の置き方も含める。大きさ（拡大縮小）は使わず、長さはどれも m で書く。値はすべて固定小数点で持つ。`Affects` と `Frames` は[段階 5](#段階と合格条件案) で加えるので、まだ無い。
 
 | 項目 | 既定値 | 意味 |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ GravityQuery.At(this.Gravity,Position,RigidBody.GravityResponse)*RigidBody.Gravi
 
 ## 重力を使う側
 
-「この場所の重力」を答える入口を一つ作り、全部がそれを使う。同じ場所でも物によって答えが変わるので、入口は場所、座標枠、物のレイヤーを受け取る。段階 1 の入口が受け取るのは場所だけで、座標枠は段階 2 で、その座標枠の [`GravityField`](../../../src/Runtime/Physics/GravityField.cs) を渡す形で加えた。レイヤーは段階 5 で、答えに使うときに加える。
+「この場所の重力」を答える入口を一つ作り、全部がそれを使う。同じ場所でも物によって答えが変わるので、入口は場所、座標枠、物のレイヤーを受け取る。段階 1 の入口が受け取るのは場所だけで、座標枠は段階 2 で、その座標枠の [`GravityField`](../../../src/Physics/GravityField.cs) を渡す形で加えた。レイヤーは段階 5 で、答えに使うときに加える。
 
 | 使う側 | 変えること |
 | --- | --- |
@@ -263,12 +263,13 @@ GravityQuery.At(this.Gravity,Position,RigidBody.GravityResponse)*RigidBody.Gravi
 - 入口を一つにしたとき: 固定した 7 場面、1,752 刻みのハッシュの全部が、1 本と 8 本のスレッドの両方で、変える前と一致した。
 - 値をそろえたとき: 動きはわずかに変わる。入口を作る前の版に、そろえた値だけを書いた版を別に作り、同じ 7 場面の全部の刻みが、その版と一致した。値のほかに変わったものは無い。前の版で焼いた物理の記録は、焼き直す必要がある。入力だけを記録した再生も、前の版と同じ動きにはならない。
 - 記録と検査は[機能票](../../../features/physics.gravity-query/feature.json)にある。
+- 連続判定（`Ccd`）を球以外の形にも広げたとき（2026-12-28 に基準を取り直した）: 7 場面のうち、連続判定を付けた箱のある「動く座標枠と細かい刻み」だけが、21 刻み目から変わった。連続判定を外すと、広げる前と後で 7 場面のすべてが一致する。前は、速く落ちた傾いた箱が床から 1〜2 ミリ浮いて引っかかった。後は、床に触れたまま倒れる。
 - 速さ: **判定できていない。** 測った機械では、同じ版どうしを比べても 2 % を超えてずれた。測ったのは、値をそろえる前の版である。測った値は[速さの記録](../../../features/physics.gravity-query/速さ.md)にある。
 - 残り: Windows の描画が要る検査は、まだ行っていない。
 
 ### 段階 2 の結果（事実・2026-12-24）
 
-作った物は、部品の [`PhysicsComponents.cs`](../../../src/Runtime/Physics/PhysicsComponents.cs)、源の計算の [`GravityField.cs`](../../../src/Runtime/Physics/GravityField.cs)、部品から計算へ渡す [`GravitySystems.cs`](../../../src/Runtime/Physics/GravitySystems.cs) である。検査は[機能票](../../../features/physics.gravity-source/feature.json)にある。
+作った物は、部品の [`PhysicsComponents.cs`](../../../src/Physics/PhysicsComponents.cs)、源の計算の [`GravityField.cs`](../../../src/Physics/GravityField.cs)、部品から計算へ渡す [`GravitySystems.cs`](../../../src/Physics/GravitySystems.cs) である。検査は[機能票](../../../features/physics.gravity-source/feature.json)にある。
 
 | 測ったもの | 値 | 合格の条件 |
 | --- | --- | --- |
@@ -288,11 +289,11 @@ GravityQuery.At(this.Gravity,Position,RigidBody.GravityResponse)*RigidBody.Gravi
 
 ### 段階 3 の結果（事実・2026-12-24）
 
-作った物は、「上」の計算の [`CharacterTilt.cs`](../../../src/Runtime/Character/CharacterTilt.cs) と、それを使う `src/Runtime/Character` の各処理である。検査は[機能票](../../../features/physics.gravity-character/feature.json)にある。
+作った物は、「上」の計算の [`CharacterTilt.cs`](../../../src/Runtime.Core/Character/CharacterTilt.cs) と、それを使う `src/Runtime.Core/Character` の各処理である。検査は[機能票](../../../features/physics.gravity-character/feature.json)にある。
 
 | 測ったもの | 値 | 合格の条件 |
 | --- | --- | --- |
-| 源の無い場面 1,800 刻み。変える前の版に、[着地の直し](#着地の直し事実2026-12-24)と[箱の段の直し](#箱の段の直し事実2026-12-24)だけを入れた版との違い | 0 | 0 |
+| 源の無い場面 1,800 刻み。変える前の版に、[着地の直し](#着地の直し事実2026-12-24)、[箱の段の直し](#箱の段の直し事実2026-12-24)、[視点の角度の直し](#視点の角度の直し事実2026-12-26)だけを入れた版との違い | 0 | 0 |
 | 半径 20 m の球を 1 周。落下状態になった刻み | 0 | 0 |
 | 1 周の間の、足と面の離れの最大 | 0.16 mm | 2 cm 以下 |
 | 1 周の間の、体の傾きのずれと、カメラの 1 刻みの回りの最大 | 0.27 度、0.27 度 | どちらも 0.5 度以下 |
@@ -305,7 +306,7 @@ GravityQuery.At(this.Gravity,Position,RigidBody.GravityResponse)*RigidBody.Gravi
 - 機能票の受け入れ検査に合格した。わざと壊した実装 24 個を、狙った検査がすべて見つけた。段階 1、段階 2、物理の基準の機能票も、同じ版でもう一度合格した。
 - 登れる坂は 44 度が可、46 度が不可、三角形の段は 44 cm が可、47 cm が不可で調べた。
 - 192 ビットの論理座標でも、平らな場面の記録との比較を除く 4 つの検査に合格した。平らな場面の記録は 128 ビットの値なので、比べられない。
-- 見つけて直した不具合: 箱の面とほとんど平行なカプセルで、割り算が表せる範囲を超え、接触が失われた（[`PhysicsNarrowPhase.cs`](../../../src/Runtime/Physics/PhysicsNarrowPhase.cs)）。傾いた人が床をすり抜けた。まっすぐな人が、向きのそろった箱に立つ場合は起きない。
+- 見つけて直した不具合: 箱の面とほとんど平行なカプセルで、割り算が表せる範囲を超え、接触が失われた（[`PhysicsNarrowPhase.cs`](../../../src/Physics/PhysicsNarrowPhase.cs)）。傾いた人が床をすり抜けた。まっすぐな人が、向きのそろった箱に立つ場合は起きない。
 - 速さは測っていない。傾いている人は、水平な床だけに使える速い経路を通らないので、まっすぐな人より床探しの回数が多い。
 - Windows の描画と Studio での見た目、ThirdPerson と FirstPerson のテンプレートを惑星に置いた実際の試遊は、まだ行っていない。テンプレートと同じ書き方の入力と視点は、検査に入れてある。
 
@@ -350,6 +351,17 @@ GravityQuery.At(this.Gravity,Position,RigidBody.GravityResponse)*RigidBody.Gravi
 - 傾いた座標で「少しでも遠くへ進んだか」を比べるときの端数の許しは外した。低い壁へのめり込みが傾いた場面でずれるのを抑えるもので、めり込みが無くなると、有無で結果が変わらない（回した場面との差は、どちらも最大 0.078 mm）。対応する壊した実装も外し、めり込みを直接測る項目を加えた。
 - 段階 1、段階 2、段階 3、物理の基準の 4 つの機能票が、この版で合格した。段階 3 のわざと壊した実装は 32 個になり、狙った検査がすべて見つけた。192 ビットの論理座標でも、平らな場面の記録との比較を除く 6 つの検査が条件内だった。
 - 直したのは箱だけである。凸形のアセットと複合の形は、今も接触の向きを面の向きとして使う。登れる高さは測っていない。
+
+### 視点の角度の直し（事実・2026-12-26）
+
+歩く向き、体の向き、アニメーションの向きを、固定小数点の [`LogicalMath`](../../../src/Numerics/LogicalMath.cs) で求める。前は .NET の `MathF` を使っていた。`MathF` の正弦、余弦、逆余弦は OS の数学ライブラリーを呼び、最後の桁が Windows と Linux で違う。同じ入力でも、キャラクターの動きが OS でずれていた。
+
+- 平らな場面の記録は Linux で作ったので、Windows では 4 刻み目から合わなかった。Linux と同じ手順の正弦、余弦、逆余弦を Windows で使うと、1,800 刻みがすべて一致した。ほかに違いはない。
+- 直した版で、記録を作り直した。キャラクターの場所の差は、前の計算（Linux と同じ値）と比べて最大 4.4 µm である。
+- 入力だけを記録した再生は、視点の向きで歩く場面があれば、前の版と最後の桁が変わる。
+- 検査の言葉の並び順も、PC の言語の設定で変わっていた。文字の番号順に固定した。
+- カメラの回転の遅れ（`CameraLag.Rotation`）は、今も `MathF` を使う。描画の刻みで動く見た目の計算で、歩く向きには使わない。
+- 直した版を Linux ではまだ動かしていない。
 
 ### 段階 2 の検査
 

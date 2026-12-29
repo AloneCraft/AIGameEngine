@@ -1,11 +1,11 @@
-namespace CSharpGameEngine.Execution;
+namespace AIGameEngine.Execution;
 
 /// <summary>
 /// 同時に動かしてよいループの組。違う構成の配列も、違うシステムも、まとめて 1 列の仕事にして配る。待ち合わせは組に 1 回で済む。
 /// 中身は毎回入れ直す。加えた順が、1 本で動かすときの順になる。
 /// </summary>
-public sealed class RowBatch {
-    internal struct Entry {
+public sealed class RowBatch{
+    internal struct Entry{
         internal RowLoop Loop;
         internal int Rows;
         internal int JobRows;
@@ -26,9 +26,9 @@ public sealed class RowBatch {
     }
 
     public void Add(RowLoop Loop,int Rows){
-        if(Rows<=0){ return; }
-        if(this.Count==this.Entries.Length){ Array.Resize(ref this.Entries,this.Count*2); }
-        this.Entries[this.Count++]=new Entry{ Loop=Loop,Rows=Rows };
+        if(Rows<=0){return;}
+        if(this.Count==this.Entries.Length){Array.Resize(ref this.Entries,this.Count*2);}
+        this.Entries[this.Count++]=new Entry{Loop=Loop,Rows=Rows};
     }
 
     /// <summary>仕事に番号を付ける。先に加えたループほど、同じループの中では行番号が大きいほど、番号が小さい。</summary>

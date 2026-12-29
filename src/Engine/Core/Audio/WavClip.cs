@@ -1,22 +1,22 @@
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Audio;
 
 /// <summary>1つのサウンドをデコードした16ビットPCM（インターリーブ形式）。実行時はそのまま再生し、コーデックは所有しない。</summary>
-public sealed class PcmClip {
+public sealed class PcmClip{
     private readonly short[]SamplesStorage;
 
     public PcmClip(short[]Samples,int SampleRate,int Channels){
         ArgumentNullException.ThrowIfNull(Samples);
-        if(SampleRate is <8000 or >384000){ throw new ArgumentOutOfRangeException(nameof(SampleRate)); }
-        if(Channels is <1 or >2){ throw new ArgumentOutOfRangeException(nameof(Channels)); }
-        if(Samples.Length%Channels!=0){ throw new ArgumentException("PCM sample count must contain complete interleaved frames.",nameof(Samples)); }
+        if(SampleRate is <8000 or >384000){throw new ArgumentOutOfRangeException(nameof(SampleRate));}
+        if(Channels is <1 or >2){throw new ArgumentOutOfRangeException(nameof(Channels));}
+        if(Samples.Length%Channels!=0){throw new ArgumentException("PCM sample count must contain complete interleaved frames.",nameof(Samples));}
         this.SamplesStorage=Samples;
         this.SampleRate=SampleRate;
         this.Channels=Channels;
     }
 
     public ReadOnlySpan<short>Samples=>this.SamplesStorage;
-    public int SampleRate { get;}
-    public int Channels { get;}
+    public int SampleRate{get;}
+    public int Channels{get;}
     public int FrameCount=>this.SamplesStorage.Length/this.Channels;
     public float DurationSeconds=>(float)this.FrameCount/this.SampleRate;
 }
@@ -26,7 +26,7 @@ public sealed class PcmClip {
 /// これはコンテナー解析であり、コーデックではない。圧縮形式は拒否する。ADR-0056ではビルド時にストリーム成果物へ変換する計画がある。
 /// それが実現するまでは、ゲームの<c>.wav</c>ファイルを現状のまま読み込む（ADR-0077）。
 /// </summary>
-public static class WavReader {
+public static class WavReader{
     public static bool TryRead(ReadOnlySpan<byte>Data,out PcmClip?Clip,out string?Error){
         Clip=null;
         Error=null;
@@ -44,15 +44,15 @@ public static class WavReader {
         while(Offset+8<=Data.Length){
             var Size=BitConverter.ToInt32(Data.Slice(Offset+4,4));
             var Body=Offset+8;
-            if(Size<0||Body+(long)Size>Data.Length){ Size=Data.Length-Body; }
+            if(Size<0||Body+(long)Size>Data.Length){Size=Data.Length-Body;}
             if(Matches(Data,Offset,"fmt ")&&Size>=16){
                 Format=BitConverter.ToUInt16(Data.Slice(Body,2));
                 Channels=BitConverter.ToUInt16(Data.Slice(Body+2,2));
                 SampleRate=BitConverter.ToInt32(Data.Slice(Body+4,4));
                 Bits=BitConverter.ToUInt16(Data.Slice(Body+14,2));
-                if(Format==0xFFFE&&Size>=26){ Format=BitConverter.ToUInt16(Data.Slice(Body+24,2)); }
+                if(Format==0xFFFE&&Size>=26){Format=BitConverter.ToUInt16(Data.Slice(Body+24,2));}
                 HasFormat=true;
-            } else if(Matches(Data,Offset,"data")){
+            }else if(Matches(Data,Offset,"data")){
                 if(!HasFormat){
                     Error="the data chunk comes before the fmt chunk";
                     return false;
@@ -88,7 +88,7 @@ public static class WavReader {
         var Samples=new short[Count];
         for(var Index=0;Index<Count;Index++){
             var Slice=Data.Slice(Index*BytesPerSample,BytesPerSample);
-            Samples[Index]=Bits switch {
+            Samples[Index]=Bits switch{
                 8=>(short)((Slice[0]-128)<<8),
                 16=>BitConverter.ToInt16(Slice),
                 24=>(short)(((Slice[2]<<24)|(Slice[1]<<16)|(Slice[0]<<8))>>16),
@@ -103,9 +103,9 @@ public static class WavReader {
     private static short FromFloat(float Value)=>float.IsFinite(Value)?(short)Math.Clamp((int)MathF.Round(Value*32767f),short.MinValue,short.MaxValue):(short)0;
 
     private static bool Matches(ReadOnlySpan<byte>Data,int Offset,string Tag){
-        if(Offset+4>Data.Length){ return false; }
+        if(Offset+4>Data.Length){return false;}
         for(var Index=0;Index<4;Index++){
-            if(Data[Offset+Index]!=(byte)Tag[Index]){ return false; }
+            if(Data[Offset+Index]!=(byte)Tag[Index]){return false;}
         }
 
         return true;

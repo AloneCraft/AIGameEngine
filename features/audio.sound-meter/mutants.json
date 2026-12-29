@@ -1,0 +1,12 @@
+[
+  {
+    "id": "pan-ignored",
+    "breaks": "左右の振り分けを無視する",
+    "file": "src/Engine/Core/Audio/SoundMeter.cs",
+    "find": "(Left,Right)=(Levels.Gain*MathF.Cos(Angle),Levels.Gain*MathF.Sin(Angle));",
+    "replace": "(Left,Right)=(Levels.Gain,Levels.Gain);",
+    "caughtBy": [
+      "meter"
+    ]
+  }
+]

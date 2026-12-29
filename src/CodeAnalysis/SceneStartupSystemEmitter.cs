@@ -3,7 +3,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// <c>[StartupScene]</c>が付いた<c>IScene</c>実装から、既存の<c>GameSystemGenerator</c>パイプラインへ
@@ -20,18 +20,18 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// </para>
 ///
 /// <para>
-/// 本体は<c>{Scene}.Instantiate(ref State.World)</c>の1行だけになった。Entityの構成を知っているのは
+/// 本体は<c>{Scene}.Instantiate(State.World)</c>の1行だけになった。Entityの構成を知っているのは
 /// <see cref="SceneInstantiateEmitter"/>であり、ここは「起動時に1回だけ呼ぶ」という実行タイミングの
 /// 責務しか持たない。
 /// </para>
 /// </summary>
-internal static class SceneStartupSystemEmitter {
+internal static class SceneStartupSystemEmitter{
     /// <summary>合成Systemが対象とするQuery(生成されたエントリポイントが撒く唯一のシードComponent)。</summary>
     private const string BootstrapComponentFullyQualifiedName=GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName;
 
-    private const string StateFullyQualifiedName="global::CSharpGameEngine.Entities.State";
+    private const string StateFullyQualifiedName="global::AIGameEngine.Entities.State";
 
-    private const string SystemInterfaceFullyQualifiedName="global::CSharpGameEngine.Entities.ISystem";
+    private const string SystemInterfaceFullyQualifiedName="global::AIGameEngine.Entities.ISystem";
 
     /// <summary>
     /// <paramref name="Scene"/>を<c>Update(ref Bootstrap, ref State)</c>1本だけを持つ合成Systemとして
@@ -115,11 +115,11 @@ internal static class SceneStartupSystemEmitter {
         Lines.Add("}");
 
         var HintName=Scene.Namespace is null
-            ? $"{Scene.ClassName}.StartupSystem.g.cs"
-            : $"{Scene.Namespace}.{Scene.ClassName}.StartupSystem.g.cs";
+            ?$"{Scene.ClassName}.StartupSystem.g.cs"
+            :$"{Scene.Namespace}.{Scene.ClassName}.StartupSystem.g.cs";
 
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
     }
 
-    private static string HiddenSystemSimpleName(SceneEmitModel Scene)=> $"{Scene.ClassName}__StartupSystem";
+    private static string HiddenSystemSimpleName(SceneEmitModel Scene)=>$"{Scene.ClassName}__StartupSystem";
 }

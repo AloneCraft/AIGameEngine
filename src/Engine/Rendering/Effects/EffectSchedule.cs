@@ -1,9 +1,9 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Effects;
+namespace AIGameEngine.Effects;
 
 /// <summary>環境ごとの実行役が持つ操作。計算 1 つごとに、前の書き込みが終わるのを待つ。</summary>
-public interface IEffectCommands {
+public interface IEffectCommands{
     /// <summary>この後の計算が <c>Given</c> として読む語。</summary>
     void UseGiven(ReadOnlySpan<uint>Words);
     /// <summary>この後の計算が <c>Drawn</c> として書く置き場の番号。</summary>
@@ -18,7 +18,7 @@ public interface IEffectCommands {
 }
 
 /// <summary>置き場ごとの語の数。置いた物の数が増えたときに作り直すのは、<c>Cells</c>、<c>Drawn</c>、<c>Args</c> だけでよい。</summary>
-public readonly struct EffectSizes(EffectProgram Program,int Rows) {
+public readonly struct EffectSizes(EffectProgram Program,int Rows){
     private const uint Block=EffectKernels.Block;
     /// <summary>数の見出し。生きている数が 2 つ、この刻みの数、生まれなかった数。</summary>
     private const uint StateWords=8u;
@@ -41,23 +41,23 @@ public readonly struct EffectSizes(EffectProgram Program,int Rows) {
     public uint StateAt=>this.ListsAt+2u*this.Capacity;
     public uint SumsAt=>this.StateAt+StateWords;
     public bool IsSorted=>Array.Exists(Program.Drawings,static Drawing=>Drawing.SortKey is not null);
-    public uint KeysAt {
-        get {
+    public uint KeysAt{
+        get{
             var Counts=BlocksOf(this.Capacity);
-            if(this.IsSorted){ Counts*=16u; }
+            if(this.IsSorted){Counts*=16u;}
             return this.SumsAt+Counts+BlocksOf(Counts);
         }
     }
     /// <summary>立体の格子の置き場の先頭。粒の置き場の後ろに続く。</summary>
-    public uint BoxesAt {
-        get {
-            if(this.IsSorted){ return this.KeysAt+4u*this.Capacity; }
+    public uint BoxesAt{
+        get{
+            if(this.IsSorted){return this.KeysAt+4u*this.Capacity;}
             return this.KeysAt;
         }
     }
     /// <summary>箱 1 つの、刻みをまたいで残す語の数と、刻みごとに 0 に戻す語の数。</summary>
-    public uint BoxWords=>PerBox(Program.Boxes?.Words??0);
-    public uint BoxSums=>PerBox(Program.Boxes?.Sums??0);
+    public uint BoxWords=>this.PerBox(Program.Boxes?.Words??0);
+    public uint BoxSums=>this.PerBox(Program.Boxes?.Sums??0);
     private uint PerBox(int Words)=>(uint)(Program.Boxes?.Cells??0)*(uint)Words;
     private uint BoxCount=>(uint)(Program.Boxes?.Boxes??0);
     public uint DataWords=>this.BoxesAt+this.BoxWords*this.BoxCount;
@@ -69,14 +69,14 @@ public readonly struct EffectSizes(EffectProgram Program,int Rows) {
     public const uint FogWords=2u;
     /// <summary>描く段 1 つの置き場の語の数。</summary>
     public uint DrawnWordsOf(int Drawing){
-        if(Program.Drawings[Drawing].IsVolume){ return this.PerBox((int)FogWords)*this.BoxCount; }
+        if(Program.Drawings[Drawing].IsVolume){return this.PerBox((int)FogWords)*this.BoxCount;}
         return (this.Capacity+(uint)Rows)*EffectKernels.SpriteWords;
     }
     /// <summary>いちばん大きい <see cref="DrawnWordsOf"/>。</summary>
-    public uint DrawnWords {
-        get {
+    public uint DrawnWords{
+        get{
             var Most=(this.Capacity+(uint)Rows)*EffectKernels.SpriteWords;
-            for(var Drawing=0;Drawing<Program.Drawings.Length;Drawing++){ Most=Math.Max(Most,this.DrawnWordsOf(Drawing)); }
+            for(var Drawing=0;Drawing<Program.Drawings.Length;Drawing++){Most=Math.Max(Most,this.DrawnWordsOf(Drawing));}
             return Most;
         }
     }
@@ -87,7 +87,7 @@ public readonly struct EffectSizes(EffectProgram Program,int Rows) {
 /// 効果 1 種類の、計算の順番。環境によらない。GPU の置き場を持つ物 1 つにつき 1 つ作り、置き場を捨てたら一緒に捨てる。
 /// </summary>
 /// <param name="IsMerged">奥を隠す粒を、置いた物で分けずに、全部まとめて奥から並べるか。ほかに透ける物を描かない環境で使う。</param>
-public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
+public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false){
     private const uint Block=EffectKernels.Block;
     private readonly EffectSizes Sizes=new(Program,0);
     /// <summary>最後に書いた置き場。</summary>
@@ -101,7 +101,7 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
     /// <summary>1 刻みに奇数回入れ替わる値が、次に読む側。</summary>
     private uint Side;
     /// <summary>1 刻みでも進めたか。進めるまでは、描く物がない。</summary>
-    public bool HasStarted { get; private set; }=Program.IsStill;
+    public bool HasStarted{get;private set;}=Program.IsStill;
 
     /// <summary>最後の刻みの、置き場の場所。診断と検査に使う。</summary>
     internal EffectPlan Latest=>this.PlanOf(this.Bank^1u,this.Bank,0);
@@ -134,9 +134,9 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
 
     /// <summary>1 刻み進める。</summary>
     public void Advance(IEffectCommands Commands,EffectTick Tick){
-        if(Tick.ReturnTo is { } Slot){ this.Return(Commands,Slot); }
+        if(Tick.ReturnTo is {} Slot){this.Return(Commands,Slot);}
         this.Step(Commands,Tick);
-        if(Tick.KeepAs==EffectTick.NoSlot){ return; }
+        if(Tick.KeepAs==EffectTick.NoSlot){return;}
         Commands.Keep(Tick.KeepAs);
         this.Kept[Tick.KeepAs]=new(this.Bank,this.LastTick,this.LastStep,this.Side,[..this.Versions]);
     }
@@ -152,7 +152,7 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
         Plan.BirthsAt=(uint)Tick.BirthsAt;
         Plan.TablesAt=(uint)Tick.TablesAt;
         // 世界を作り直すと番号は 1 に戻るので、進んだ数は大きな数になる。
-        if(!this.HasStarted||Passed is 0u or >LongestGap){ Plan.Fresh=1u; }
+        if(!this.HasStarted||Passed is 0u or >LongestGap){Plan.Fresh=1u;}
         this.HasStarted=true;
         Commands.UseGiven(Tick.Given);
         Commands.Run(Shared.Begin,Plan,1u);
@@ -163,16 +163,16 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
             Clear.KeysAt=this.Sizes.CellsAt;
             Commands.Run(Shared.ClearCells,Clear,ClearGroups(Cells));
         }
-        if(Plan.Fresh!=0u){ this.Versions.AsSpan().Clear(); }
-        foreach(var Box in Tick.Boxes){ this.OpenBox(Commands,in Plan,in Box); }
+        if(Plan.Fresh!=0u){this.Versions.AsSpan().Clear();}
+        foreach(var Box in Tick.Boxes){this.OpenBox(Commands,in Plan,in Box);}
         for(var Index=0;Index<Program.Updates.Length;Index++){
             var Turns=0;
-            if(Index<Program.Turns.Length){ Turns=Program.Turns[Index]; }
+            if(Index<Program.Turns.Length){Turns=Program.Turns[Index];}
             if(Turns==0){
                 Commands.RunIndirect(Program.Updates[Index],Plan,EffectKernels.UpdateArgs);
                 continue;
             }
-            foreach(var Box in Tick.Boxes){ RunBox(Commands,Program.Updates[Index],Plan,in Box,Turns); }
+            foreach(var Box in Tick.Boxes){RunBox(Commands,Program.Updates[Index],Plan,in Box,Turns);}
         }
         this.Side^=1u;
         var Blocks=GroupsOf(this.Sizes.Capacity);
@@ -189,7 +189,7 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
             Clear.KeysAt=(uint)Box.Slot*this.Sizes.BoxSums;
             Commands.Run(Program.Shared.ClearCells,Clear,ClearGroups(Clear.Count));
         }
-        if(this.Versions[Box.Slot]==Box.Version||this.Sizes.BoxWords==0u){ return; }
+        if(this.Versions[Box.Slot]==Box.Version||this.Sizes.BoxWords==0u){return;}
         this.Versions[Box.Slot]=Box.Version;
         Clear.Count=this.Sizes.BoxWords;
         Clear.KeysAt=this.Sizes.BoxesAt+(uint)Box.Slot*this.Sizes.BoxWords;
@@ -236,9 +236,9 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
         return Plan;
     }
     private void Draw(IEffectCommands Commands,ReadOnlySpan<uint>Rows,EffectPlan Plan,Vector3 Camera,EffectShape?[]Shapes,EffectFogPlace[]Fogs){
-        if(!this.HasStarted){ return; }
+        if(!this.HasStarted){return;}
         var Shared=Program.Shared;
-        if(IsMerged){ Plan.Merged=1u; }
+        if(IsMerged){Plan.Merged=1u;}
         (Plan.CameraX,Plan.CameraY,Plan.CameraZ)=(Camera.X,Camera.Y,Camera.Z);
         Commands.UseGiven(Rows);
         Commands.Run(Shared.Measure,Plan,1u);
@@ -247,25 +247,25 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
             Commands.UseDrawn(Index);
             if(Drawing.IsVolume){
                 foreach(var Fog in Fogs){
-                    if(Fog.Drawing==Index&&this.Holds(Fog.Box)){ RunBox(Commands,Drawing.Draw,Plan,Fog.Box,1); }
+                    if(Fog.Drawing==Index&&this.Holds(Fog.Box)){RunBox(Commands,Drawing.Draw,Plan,Fog.Box,1);}
                 }
                 continue;
             }
-            if(Index<Shapes.Length&&Shapes[Index] is { } Shape){
+            if(Index<Shapes.Length&&Shapes[Index] is {} Shape){
                 var Measured=Plan;
                 Measured.Count=(EffectSizes.MeshArgs(Program,Index)-EffectKernels.MeshArgs)/4u;
                 Measured.Shift=(uint)Shape.Corners;
                 Commands.Run(Shared.MeasureMesh,Measured,1u);
             }
             var IsRibbon=Drawing.Look==EffectLook.Ribbon;
-            if(Drawing.SortKey is { } SortKey){
+            if(Drawing.SortKey is {} SortKey){
                 Plan.KeysAt=this.Sizes.KeysAt;
                 Commands.RunIndirect(SortKey,Plan,EffectKernels.DrawArgs);
                 this.Sort(Commands,ref Plan,IsRibbon||!IsMerged);
-                if(!IsRibbon&&!IsMerged){ Commands.Run(Shared.FindRows,Plan,GroupsOf(Plan.Rows)); }
+                if(!IsRibbon&&!IsMerged){Commands.Run(Shared.FindRows,Plan,GroupsOf(Plan.Rows));}
             }
             Commands.RunIndirect(Drawing.Draw,Plan,EffectKernels.DrawArgs);
-            if(IsRibbon){ Commands.RunIndirect(Shared.JoinRibbons,Plan,EffectKernels.DrawArgs); }
+            if(IsRibbon){Commands.RunIndirect(Shared.JoinRibbons,Plan,EffectKernels.DrawArgs);}
         }
     }
     /// <summary>距離か線の番号の 16 ビットと、置いた物の番号に要るビットだけを、4 ビットずつ下から並べる。終わると、並んだ列が <c>KeysAt</c> になる。</summary>
@@ -273,7 +273,7 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
         var Shared=Program.Shared;
         Plan.SortedAt=Plan.KeysAt+2u*this.Sizes.Capacity;
         var Bits=16;
-        if(ByOwner){ Bits+=32-BitOperations.LeadingZeroCount(Math.Max(Plan.Rows,1u)-1u); }
+        if(ByOwner){Bits+=32-BitOperations.LeadingZeroCount(Math.Max(Plan.Rows,1u)-1u);}
         var Blocks=GroupsOf(this.Sizes.Capacity);
         // 0 でない数は、足す列が並べ替えの数であることを伝える。
         Plan.Count=1u;

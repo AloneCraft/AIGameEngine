@@ -1,0 +1,285 @@
+{
+  "feature": "lighting.emissive-size",
+  "purpose": "間接光だけで数える光る物の明るさを、物の大きさ・厚さ・高さによらず計算値に合わせる",
+  "outOfScope": [
+    "プローブ式で、点の間隔より近い小さな光る物が明るすぎること（点の間隔 1 m のとき、幅 1 m・高さ 1.9 m で約 2.2 倍）。間隔を細かくすれば合う",
+    "プローブ式で、1 点から見て約 7 度より小さい光る物の粗さ（点は 90 度を 16 本で測る）",
+    "20 m より遠くにある小さな光る物の細かな誤差（距離の場の 1 目盛りが 1 m 以上になる）",
+    "Web と Android での表示"
+  ],
+  "invariants": [
+    "壁の光漏れを増やさない",
+    "かすめて進む光線を、途中で止めない",
+    "直接光と間接光のどちらか一方だけで数える（lighting.emissive-once）"
+  ],
+  "oracle": [
+    "1000 cd/m² の箱の下面を細かく分けて足した照度に、床の反射率 0.5 を掛けた輝度を 100% とする",
+    "カード式は、画面の点ごとに 64 方向なので、100% から 15% までのずれを認める",
+    "直す前（2026-12-27、RTX 4060 Ti、high）は、幅 1 m が高さ 1.9 m で 191.2%、3.8 m で 186.5%、幅 4 m・高さ 3.8 m が 123.5%、幅 4 m・高さ 15 m が 224.3%",
+    "高さ 25 m は、距離の場の 1 目盛りが 1 m になるので、35% までのずれを認める。直す前は、点の場所しだいで 0% から 247% まで動いた",
+    "プローブ式は、点の間隔を 0.3 m にすると計算値に合う。間隔 1 m でずれる量は、直す前と同じ",
+    "閉じた部屋の床は 0 cd/m²。反射しない筒の底は、ふたの下面が見える分だけ明るい"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/照明/光源と論理座標/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Rendering",
+    "src/Windows/Graphics",
+    "assets/Shaders"
+  ],
+  "frozen": [
+    "tests/EngineProbe/SizedLightProbe.cs",
+    "tests/EmissiveLightProbe/SizedProbe.cs",
+    "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json",
+    "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "検査に使うゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EmissiveLightProbe/EmissiveLightProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "cards",
+      "stage": 3,
+      "purpose": "カード式で、大きさ・厚さ・高さによらず計算値に合う",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.sized-cards",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "small-near",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "small-near",
+          "op": "le",
+          "value": 115
+        },
+        {
+          "measure": "panel",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "panel",
+          "op": "le",
+          "value": 115
+        },
+        {
+          "measure": "panel-higher",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "panel-higher",
+          "op": "le",
+          "value": 115
+        },
+        {
+          "measure": "thin",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "thin",
+          "op": "le",
+          "value": 115
+        },
+        {
+          "measure": "cube",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "cube",
+          "op": "le",
+          "value": 115
+        },
+        {
+          "measure": "wide",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "wide",
+          "op": "le",
+          "value": 115
+        },
+        {
+          "measure": "ceiling",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "ceiling",
+          "op": "le",
+          "value": 115
+        },
+        {
+          "measure": "panel-far",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "panel-far",
+          "op": "le",
+          "value": 115
+        },
+        {
+          "measure": "panel-farther",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "panel-farther",
+          "op": "le",
+          "value": 120
+        },
+        {
+          "measure": "wide-far",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "wide-far",
+          "op": "le",
+          "value": 115
+        },
+        {
+          "measure": "wide-farther",
+          "op": "ge",
+          "value": 70
+        },
+        {
+          "measure": "wide-farther",
+          "op": "le",
+          "value": 135
+        }
+      ]
+    },
+    {
+      "id": "probes",
+      "stage": 3,
+      "purpose": "プローブ式で、点の間隔が細かければ計算値に合う",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.sized-probes",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "panel-fine",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "panel-fine",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "wide-fine",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "wide-fine",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "ceiling",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "ceiling",
+          "op": "le",
+          "value": 110
+        }
+      ]
+    },
+    {
+      "id": "leaks",
+      "stage": 3,
+      "purpose": "壁の光漏れと、光線の抜けが無い",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.sized-leaks",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "sealed-300mm",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "sealed-100mm",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "sealed-30mm",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "shaftPercent",
+          "op": "ge",
+          "value": 85
+        },
+        {
+          "measure": "shaftPercent",
+          "op": "le",
+          "value": 110
+        }
+      ]
+    }
+  ]
+}

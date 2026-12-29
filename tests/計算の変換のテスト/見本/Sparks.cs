@@ -1,4 +1,4 @@
-public struct Frame {
+public struct Frame{
     public float Step;
     public uint Seed;
     public float Gravity;
@@ -6,7 +6,7 @@ public struct Frame {
     public float Turbulence;
 }
 /// <summary>種と番号だけから決まる乱数。</summary>
-public struct Dice(uint Seed) {
+public struct Dice(uint Seed){
     private uint State=Seed*747796405u+2891336453u;
     public uint Next(){
         this.State=this.State*747796405u+2891336453u;
@@ -17,14 +17,14 @@ public struct Dice(uint Seed) {
     public float Range(float Low,float High)=>Low+(High-Low)*this.Unit();
 }
 [EffectCells(32*32*32)]
-public struct Mass { public int Amount; public uint Count; }
+public struct Mass{public int Amount;public uint Count;}
 
 /// <summary>噴き出して落ち、床ではね返る火花。生まれ直しも自分で行う。</summary>
 [Effect(Capacity=4096)]
-public struct Sparks {
+public struct Sparks{
     private const int Side=32;
     private const int Whole=1<<16;
-    public struct Spark {
+    public struct Spark{
         public Vector3 Position;
         public float Age;
         public Vector3 Velocity;
@@ -33,7 +33,7 @@ public struct Sparks {
         public Vector4 Trail;
         public float Shade;
     }
-    public readonly struct Sprite(Vector3 Position,float Size,Vector3 Color) {
+    public readonly struct Sprite(Vector3 Position,float Size,Vector3 Color){
         public readonly Vector3 Position=Position;
         public readonly float Size=Size;
         public readonly Vector3 Color=Color;
@@ -41,7 +41,7 @@ public struct Sparks {
 
     public static void Renew(ref Spark Spark,in Frame Frame,uint Index){
         Spark.Age+=Frame.Step;
-        if(Spark.Age<Spark.Life){ return; }
+        if(Spark.Age<Spark.Life){return;}
         Spark.Id++;
         var Dice=new Dice((Index*2654435769u)^(Spark.Id*40503u)^Frame.Seed);
         var Around=Dice.Range(0f,MathF.PI*2f);
@@ -73,9 +73,9 @@ public struct Sparks {
         for(var Corner=0;Corner<8;Corner++){
             int I=Corner&1,J=Corner>>1&1,K=Corner>>2;
             var Share=(int)(Weight(Part.X,I)*Weight(Part.Y,J)*Weight(Part.Z,K)*Whole);
-            if(Corner==7){ Share=Left; }
+            if(Corner==7){Share=Left;}
             Left-=Share;
-            Grid.Add(X+I+Side*(Y+J+Side*(Z+K)),new Mass{ Amount=Share,Count=1u });
+            Grid.Add(X+I+Side*(Y+J+Side*(Z+K)),new Mass{Amount=Share,Count=1u});
         }
     }
     /// <summary>混んでいる所ほど暗くする。全部の粒が足し終わってから読む。</summary>

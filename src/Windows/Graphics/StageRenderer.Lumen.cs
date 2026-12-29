@@ -1,13 +1,13 @@
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using static AIGameEngine.Rendering.Pipeline.StageGpuLayouts;
+using AIGameEngine.Rendering;
+using AIGameEngine.Rendering.Pipeline;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Graphics.D3D12;
 /// <summary>
 /// フレーム内のLumen風動的グローバルイルミネーションと反射（ADR-0078/M0111）。<see cref="StageLumen"/>が計画と計算を行う。
 /// レンダラーはStageルートシグネチャを使って2つのラスタライズ部分（サーフェスプリパスとサーフェスキャッシュのカード撮影）を描画し、
@@ -15,7 +15,7 @@ namespace CSharpGameEngine.Graphics.D3D12;
 /// トレース可能なグローバル距離場があり、アダプターの<see cref="Scalability"/>が許す場合に実行する。
 /// それ以外のフレームはM0110のプローブボリュームとスカイライトだけのフレームと同じ。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>マテリアルディスクリプターの後に続く、Stageのt12～t17テーブル。GI照度、GI距離、アンビエントオクルージョン、露出、Lumen拡散、反射。</summary>
     private const int EnvironmentDescriptorCount=8;
     private StageLumen?Lumen;
@@ -30,17 +30,20 @@ public sealed unsafe partial class StageRenderer {
     /// LumenのGIはHigh／Epicで実行し、反射はHigh（半解像度）／Epicで実行する。既定値はアダプターの<see cref="RenderScalability.DefaultFor"/>を使う
     ///（ハードウェアではHigh、WARPではMedium）。
     /// </summary>
-    public RenderScalability Scalability { get;set; }
+    public RenderScalability Scalability{get;set;}
     /// <summary>デバッグ用（Unrealのr.Lumen.Visualize）。Lumen実行中は、照明済みシーンの代わりにこの映像を表示する。</summary>
-    public LumenVisualization LumenVisualization { get;set; }
+    public LumenVisualization LumenVisualization{get;set;}
     /// <summary>直近の描画フレームがLumen風GIで照明されたかどうか。</summary>
-    internal bool LumenActiveLastFrame { get;private set; }
+    internal bool LumenActiveLastFrame{get;private set;}
     /// <summary>直近のLumenフレームが行った処理（診断とテスト用）。</summary>
     internal LumenStatistics LumenStatistics=>this.Lumen?.Statistics??default;
-    private bool LumenWanted=>this.EnvironmentSettings.Lumen is { GlobalIllumination:true }
+    private bool LumenWanted=>this.EnvironmentSettings.Lumen is {GlobalIllumination:true}
         &&this.EnvironmentSettings.DistanceField is not null
         &&this.Scalability.AllowsLumenGlobalIllumination
         &&this.Lumen!.IsSupported;
+    /// <summary>近くの遮りを Lumen が調べるか。調べる間は、別の遮り（StageAmbientOcclusion）を使わない。</summary>
+    private bool LumenOcclusionActive=>this.LumenActiveThisFrame&&this.EnvironmentSettings.Lumen is{AmbientOcclusionIntensity:>0f};
+    private bool OcclusionViewFromLumen;
     /// <summary>
     /// 今フレームのLumen処理を計画し、サーフェスプリパスとカード撮影を描画して、Computeパスを記録する。
     /// シャドウマップとグローバル距離場の後、メインパスの前に実行する。
@@ -55,8 +58,10 @@ public sealed unsafe partial class StageRenderer {
             Inverse=Matrix4x4.Identity;
         }
         var Input=new LumenFrameInput(this.EnvironmentSettings.Lumen!.Value,this.Scalability,this.EnvironmentSettings.DistanceField!.Value,Field.ClipmapConstants,Field.LevelCount,
-            this.CurrentViewProjection,Inverse,this.CurrentCameraPosition,this.Width,this.Height,this.FramesRendered,this.AutoExposureActive,this.CurrentExposureScale());
-        Lumen.Prepare(this.FrameIndex,Input,this.ObjectInScene,this.ObjectMeshIndices,this.ObjectMaterialIndices,this.MaterialVersions,this.ObjectTransforms,this.ObjectEmissiveScales,this.ObjectCount,
+            this.CurrentViewProjection,Inverse,this.CurrentCameraPosition,this.Width,this.Height,this.FramesRendered,this.AutoExposureActive,this.CurrentExposureScale(),this.LumenAmbient(out var AmbientPicture));
+        // 記録中のコマンドはまだこの見え方を読まないので、前のフレームが読み終わるのだけを待つ。
+        if(Lumen.NeedsDescribing(AmbientPicture)){this.WaitForGpuIdle();}
+        Lumen.Prepare(this.FrameIndex,Input,this.ObjectInScene,this.ObjectMeshIndices,this.ObjectMaterialIndices,this.MaterialVersions,this.ObjectTransforms,this.ObjectEmissiveScales,this.Lights.DirectEmission,this.ObjectCount,
             Mesh=>Field.TryGetMeshRecord(Mesh,out var Record)?Record:-1,Mesh=>(this.MeshBoundsMinimums[Mesh],this.MeshBoundsMaximums[Mesh]),this.WaitForGpuIdle);
         if(this.LumenDescriptorGeneration!=Lumen.Generation){
             this.WriteEnvironmentDescriptors();
@@ -98,8 +103,8 @@ public sealed unsafe partial class StageRenderer {
                 *(Vector4*)(FrameDestination+FrameLumenParamsOffset)=Vector4.Zero;
                 *(Vector4*)(FrameDestination+FrameDepthEncoding0Offset)=Vector4.Zero;
                 Lumen.ClearCard(this.CommandList,Capture);
-                D3D12_VIEWPORT Viewport=new(){ TopLeftX=Capture.X,TopLeftY=Capture.Y,Width=Capture.Width,Height=Capture.Height,MinDepth=0f,MaxDepth=1f };
-                RECT Scissor=new(){ left=Capture.X,top=Capture.Y,right=Capture.X+Capture.Width,bottom=Capture.Y+Capture.Height };
+                D3D12_VIEWPORT Viewport=new(){TopLeftX=Capture.X,TopLeftY=Capture.Y,Width=Capture.Width,Height=Capture.Height,MinDepth=0f,MaxDepth=1f};
+                RECT Scissor=new(){left=Capture.X,top=Capture.Y,right=Capture.X+Capture.Width,bottom=Capture.Y+Capture.Height};
                 this.CommandList->RSSetViewports(1,&Viewport);
                 this.CommandList->RSSetScissorRects(1,&Scissor);
                 this.CommandList->SetGraphicsRootConstantBufferView(0,Lumen.CaptureFrameAddress(this.FrameIndex,Index));
@@ -108,7 +113,7 @@ public sealed unsafe partial class StageRenderer {
                 var Program=this.ProgramOf(Capture.ObjectIndex);
                 if(Program>0){
                     this.CommandList->SetPipelineState(this.ProgramPipeline(StagePipelines.LumenCard,Program));
-                } else if(this.DrawVirtualGeometryProxy(Capture.ObjectIndex,StagePipelines.LumenCard,VirtualGeometryVerticesRootParameter,StageDrawFlags.MeshSpace)){ continue; }
+                }else if(this.DrawVirtualGeometryProxy(Capture.ObjectIndex,StagePipelines.LumenCard,VirtualGeometryVerticesRootParameter,StageDrawFlags.MeshSpace)){continue;}
                 this.SetDrawConstants(Capture.ObjectIndex,StageDrawFlags.MeshSpace|this.BindVertexExtras(Capture.ObjectIndex,VertexExtrasRootParameter));
                 var MeshIndex=this.ObjectMeshIndices[Capture.ObjectIndex];
                 fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=&this.VertexBufferViews[MeshIndex])
@@ -117,12 +122,15 @@ public sealed unsafe partial class StageRenderer {
                     this.CommandList->IASetIndexBuffer(PIndexBufferView);
                     this.CommandList->DrawIndexedInstanced(this.IndexCounts[MeshIndex],1,0,0,0);
                 }
-                if(Program>0){ this.CommandList->SetPipelineState(this.LumenCardPipelineState); }
+                if(Program>0){this.CommandList->SetPipelineState(this.LumenCardPipelineState);}
             }
             Lumen.EndCaptures(this.CommandList);
         }
         this.PassTimings?.Mark(this.CommandList,"Lumen カードの撮影");
-        Lumen.RecordCompute(this.CommandList,this.FrameIndex,new LumenComputeBindings {
+        StageScreenEffects.Borrow(this.CommandList,AmbientPicture,true);
+        var SkyMap=this.Atmosphere!.SkyRadianceMapResource;
+        if(this.EnvironmentSettings.SkyLightSource is null){SkyMap=null;}
+        Lumen.RecordCompute(this.CommandList,this.FrameIndex,new LumenComputeBindings{
             FrameConstants=this.GetFrameConstantsAddress(this.FrameIndex),
             LocalLights=this.GetLocalLightsAddress(this.FrameIndex),
             SpotShadowProjections=this.GetSpotShadowProjectionAddress(this.FrameIndex),
@@ -131,9 +139,22 @@ public sealed unsafe partial class StageRenderer {
             ExposureState=this.AutoExposureStage!.StateAddress,
             ExposureStateResource=this.AutoExposureStage.StateResource,
             ShadowAtlas=this.ShadowAtlas,
-            SkyMap=this.EnvironmentSettings.Atmosphere is not null?this.Atmosphere.SkyRadianceMapResource:null,
+            SkyMap=SkyMap,
+            AmbientImage=AmbientPicture,
             Field=Field,
         });
+        StageScreenEffects.Borrow(this.CommandList,AmbientPicture,false);
+    }
+    private RenderTextureResource?AmbientSource;
+    private Vector3[]?AmbientIrradiance;
+    /// <summary>周りの景色の光。画像が無ければ、光は無し。面の照度の係数は、画像が替わったときだけ求める。</summary>
+    private LumenAmbientImage LumenAmbient(out ID3D12Resource*Picture){
+        Picture=null;
+        if(this.EnvironmentSettings.AmbientImage is not{}Ambient){return default;}
+        Picture=this.EffectPicture(Ambient.Image,RenderTextureColorSpace.Srgb);
+        if(Picture==null){return default;}
+        if(!ReferenceEquals(this.AmbientSource,Ambient.Image)){(this.AmbientSource,this.AmbientIrradiance)=(Ambient.Image,AmbientImage.IrradianceOf(Ambient.Image));}
+        return new(Ambient.Color,Picture->GetDesc().MipLevels,this.AmbientIrradiance,Ambient.AfterExposure);
     }
     /// <summary>テスト専用：デバイスが削除された理由（動作中はS_OK）。</summary>
     internal int DeviceRemovedReasonForTesting=>this.Device!.Device->GetDeviceRemovedReason().Value;

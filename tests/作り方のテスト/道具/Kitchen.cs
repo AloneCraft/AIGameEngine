@@ -1,17 +1,18 @@
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Recipes.Cook;
+using AIGameEngine.Cooking;
+using AIGameEngine.Recipes.Cook;
 
-namespace CSharpGameEngine.Recipes.Tests;
+namespace AIGameEngine.Recipes.Tests;
 
 /// <summary>見本のレシピを持つ、試験ごとの小さなプロジェクト。</summary>
-internal sealed class Kitchen:IDisposable {
-    internal string Project { get; }=Directory.CreateTempSubdirectory("cge-recipes-").FullName;
+internal sealed class Kitchen:IDisposable{
+    internal string Project{get;}=Directory.CreateTempSubdirectory("cge-recipes-").FullName;
     internal Kitchen(bool HasSamples=true){
-        if(!HasSamples){ return; }
-        foreach(var Sample in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory,"見本","Recipes"),"*.cs")){ this.Write("Recipes/"+Path.GetFileName(Sample),File.ReadAllText(Sample)); }
+        if(!HasSamples){return;}
+        foreach(var Sample in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory,"見本","Recipes"),"*.cs")){this.Write("Recipes/"+Path.GetFileName(Sample),File.ReadAllText(Sample));}
     }
+    /// <summary>プロジェクトの中にファイルを書く。返す場所の区切りの文字は、Windows でも 1 種類にそろえる。</summary>
     internal string Write(string Relative,string Text){
-        var Full=Path.Combine(this.Project,Relative);
+        var Full=Path.GetFullPath(Path.Combine(this.Project,Relative));
         Directory.CreateDirectory(Path.GetDirectoryName(Full)!);
         File.WriteAllText(Full,Text);
         return Full;

@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.World;
 
 namespace AIGameEngine.EngineProbe;
 
@@ -373,7 +373,7 @@ internal static class GravitySourceProbe{
     private static void Sources(DeterministicPhysicsWorld World,GravityMethod Method,params (GravitySource Source,Logical.Vector3 Position,LogicalQuaternion Rotation)[] Placed){
         World.Gravity.Begin(Method);
         for(var Index=0;Index<Placed.Length;Index++){
-            if(World.Gravity.Add((ulong)Index+1,Placed[Index].Source,Placed[Index].Position,Placed[Index].Rotation) is { } Fault){throw new InvalidOperationException("源を置けません: "+Fault);}
+            if(World.Gravity.Add((ulong)Index+1,Placed[Index].Source,Placed[Index].Position,Placed[Index].Rotation) is {} Fault){throw new InvalidOperationException("源を置けません: "+Fault);}
         }
     }
 

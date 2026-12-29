@@ -6,8 +6,8 @@
 ## 書き方
 
 ```csharp
-using CSharpGameEngine.Runtime.Behaviour;
-using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
 
 public partial struct 見張り:IBehaviorGraph{
     static ref readonly 視界 B=>ref Read<視界>();   // 読む部品
@@ -179,7 +179,7 @@ static BehaviorNode 一息=>Wait(2);
 
 ### 動いているノードを見る
 
-Studio の「実行」でゲームを動かすと、動いているノードの枠が琥珀色になり、「実行中」と出ます。同じグラフを持つ物が 2 つ以上あれば、上の欄で選びます。
+Studio の「実行」でゲームを動かすと、動いているノードの枠が琥珀色になり、「実行中」と出ます。同じグラフを持つ物が 2 つ以上あれば、上の欄で選びます。Windows で動かしたときだけ出ます。ブラウザーで動かしたゲームの様子は出ません。
 ゲームは、環境変数 `CGE_BEHAVIOR_WATCH` にファイルの場所がある時だけ、0.1 秒ごとに様子を書きます。Studio が自動で渡します。書くのは 256 個の物までで、グラフの動きは変わりません。
 
 ## 確かめ方

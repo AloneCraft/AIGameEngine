@@ -11,7 +11,7 @@ namespace AIGameEngine.Studio;
 /// 今どこにいるかを示す動き。選択は紫、フォーカスは水色、動作中は琥珀色で、それぞれ 1 か所だけを動かす。
 /// 動きを切っても、色と線で同じ状態が分かる。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private const double SlideMs=240,FocusMs=180,MenuMs=180;
     /// <summary>これより広い場所では、枠の光を 1 周で止める。</summary>
     private const double WideArea=90000;
@@ -50,8 +50,8 @@ public sealed partial class StudioPage {
         };
         this.RowLight.Fill=this.RowBrush;
         this.BusyLight.Fill=this.BusyBrush;
-        foreach(var Group in new ToggleButton[][]{[this.ViewportTab,this.SourceTab,this.GraphTab],[this.AssetLibraryToggle,this.FilesTab],
-            [this.DetailTab,this.ChatTab],[this.MoveTool,this.RotateTool,this.ScaleTool]}){
+        foreach(var Group in new ToggleButton[][]{[this.ViewportTab,this.TimelineTab,this.SourceTab],[this.CodeTextTab,this.GraphTab],
+            [this.AssetLibraryToggle,this.FilesTab],[this.DetailTab,this.ChatTab],[this.MoveTool,this.RotateTool,this.ScaleTool]}){
             var Last=Group.First(Tab=>Tab.IsChecked==true);
             foreach(var Tab in Group){
                 this.TabGroups[Tab]=Group;
@@ -105,7 +105,7 @@ public sealed partial class StudioPage {
 
     /// <summary>画面の中の場所。見えていなければ null。送れる一覧の中では、見えている部分だけを返す。</summary>
     private Rect? Place(FrameworkElement? Item){
-        if(Item is not { IsLoaded:true }||Item.ActualWidth<=0||Item.ActualHeight<=0||!Contains(this,Item)){return null;}
+        if(Item is not {IsLoaded:true}||Item.ActualWidth<=0||Item.ActualHeight<=0||!Contains(this,Item)){return null;}
         var Found=Item.TransformToVisual(this.Root).TransformBounds(new Rect(0,0,Item.ActualWidth,Item.ActualHeight));
         for(var Up=VisualTreeHelper.GetParent(Item);Up!=null&&Up!=this.Root;Up=VisualTreeHelper.GetParent(Up)){
             if(Up is UIElement{Visibility:Visibility.Collapsed}){return null;}
@@ -126,12 +126,12 @@ public sealed partial class StudioPage {
 
     /// <summary>選んだ場所へ、紫の面を滑らせる。移り終わったら消し、行やボタン自身の色に引き継ぐ。</summary>
     private void SlideTo(Rect? From,Func<Rect?> To,string Color){
-        if(From is not { } Start||!UiMotion.Enabled||!this.IsLoaded){return;}
+        if(From is not {} Start||!UiMotion.Enabled||!this.IsLoaded){return;}
         var Ghost=new Rectangle{Fill=Ui.Brush(Color),IsHitTestVisible=false};
         Put(Ghost,Start);
         this.MotionLayer.Children.Insert(0,Ghost);
         UiMotion.Play(SlideMs,Part=>{
-            if(Part>=1||To() is not { } End){
+            if(Part>=1||To() is not {} End){
                 this.MotionLayer.Children.Remove(Ghost);
                 return;
             }
@@ -160,7 +160,7 @@ public sealed partial class StudioPage {
     // ---- 1 秒に 30 回の処理 ----
 
     private void Animate(double Now){
-        if(this.XamlRoot is not { IsHostVisible:true }){return;}
+        if(this.XamlRoot is not {IsHostVisible:true}){return;}
         this.AnimateFocus(Now);
         this.AnimateSelection(Now);
         this.NavigationPreview.Adjusting=this.EditingByDrag;
@@ -183,14 +183,14 @@ public sealed partial class StudioPage {
             return Found;
         }
         for(var Index=0;Root!=null&&Index<VisualTreeHelper.GetChildrenCount(Root);Index++){
-            if(IconIn(VisualTreeHelper.GetChild(Root,Index)) is { } Deeper){return Deeper;}
+            if(IconIn(VisualTreeHelper.GetChild(Root,Index)) is {} Deeper){return Deeper;}
         }
         return null;
     }
 
     private void AnimateFocus(double Now){
         var Item=this.FocusedElement() as FrameworkElement;
-        if(Item!=null&&(Item==this||!Contains(this,Item)||Item is Control{FocusState:FocusState.Unfocused})){Item=null;}
+        if(Item!=null&&(Item==this||!Contains(this,Item)||Item is Control{FocusState:FocusState.Unfocused}||(this.SheetOpen&&Contains(this.WorkspaceGrid,Item)))){Item=null;}
         if(Item!=this.FocusItem){
             this.FocusItem=Item;
             this.FocusFrom=Now;
@@ -212,7 +212,7 @@ public sealed partial class StudioPage {
                 }
             }
         }
-        if(this.Place(this.FocusFrame) is not { } At){
+        if(this.Place(this.FocusFrame) is not {} At){
             this.FocusRing.Visibility=Visibility.Collapsed;
             this.RingShown=false;
             return;
@@ -257,10 +257,10 @@ public sealed partial class StudioPage {
         if(this.MenuLayer.Visibility==Visibility.Collapsed&&!this.SheetOpen&&UiMotion.Enabled){
             var List=this.Nodes;
             if(this.ActiveNodeId==null||this.Nodes.SelectedItem==null){List=this.Files;}
-            if(List.SelectedItem is { } Chosen){Row=List.ContainerFromItem(Chosen) as FrameworkElement;}
+            if(List.SelectedItem is {} Chosen){Row=List.ContainerFromItem(Chosen) as FrameworkElement;}
         }
         this.ShownRowIcon=IconIn(Row);
-        if(this.Place(Row) is not { } At){
+        if(this.Place(Row) is not {} At){
             this.RowLight.Visibility=Visibility.Collapsed;
             return;
         }
@@ -286,7 +286,7 @@ public sealed partial class StudioPage {
         if(UiMotion.Enabled){
             void Add(UiIcon? Icon){
                 // 選んでいる道具と動作中の印は、それぞれ別の動きをしている。
-                if(Icon is { IsLoaded:true }&&Icon!=this.ShownTool&&!(this.Working&&Icon==this.StatusIcon)&&!Wanted.Contains(Icon)){Wanted.Add(Icon);}
+                if(Icon is {IsLoaded:true}&&Icon!=this.ShownTool&&!(this.Working&&Icon==this.StatusIcon)&&!Wanted.Contains(Icon)){Wanted.Add(Icon);}
             }
             Add(this.ShownRowIcon);
             if(this.ActiveNodeId!=null){Add(this.EntityIcon);}
@@ -347,7 +347,7 @@ public sealed partial class StudioPage {
             return;
         }
         this.StatusIcon.Pose(Angle:Now%.9/.9*360);
-        if(this.Place(this.StatusArea) is not { } At){return;}
+        if(this.Place(this.StatusArea) is not {} At){return;}
         this.BusyLight.Visibility=Visibility.Visible;
         Put(this.BusyLight,new Rect(At.X,At.Y-UiScale.Gap,At.Width,UiScale.Gap));
         var Head=-.15+1.3*(Now%1.4/1.4);

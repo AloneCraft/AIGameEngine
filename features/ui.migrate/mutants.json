@@ -1,0 +1,132 @@
+[
+  {
+    "id": "dots-round-down",
+    "breaks": "四角の大きさを切り上げない。細い線と、残りわずかの体力が消える",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "var End=Start+new Vector2(MathF.Ceiling(Size.X),MathF.Ceiling(Size.Y));",
+    "replace": "var End=Start+new Vector2(MathF.Floor(Size.X),MathF.Floor(Size.Y));",
+    "caughtBy": [
+      "dots"
+    ]
+  },
+  {
+    "id": "dots-half-pixel",
+    "breaks": "点の中央でなく、左上の角で中か外かを決める",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "Crossings(Shape,Row+0.5f,Cuts);",
+    "replace": "Crossings(Shape,Row,Cuts);",
+    "caughtBy": [
+      "dots"
+    ]
+  },
+  {
+    "id": "line-height-ignored",
+    "breaks": "行の高さを、字を並べる時に使わない",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "if(LineHeight<=0f){ LineHeight=Font.LineHeight*Draw.FontSize; }",
+    "replace": "LineHeight=Font.LineHeight*Draw.FontSize;",
+    "caughtBy": [
+      "look"
+    ]
+  },
+  {
+    "id": "padding-same-both-sides",
+    "breaks": "四方で違う余白の、右と下を捨てる",
+    "file": "src/Engine/Core/UiMenu/UiStyle.cs",
+    "find": "return new(Start,new(At(2),At(3)));",
+    "replace": "return new(Start,Start);",
+    "caughtBy": [
+      "look"
+    ]
+  },
+  {
+    "id": "mark-ignores-picture",
+    "breaks": "続きがある印の絵を使わない",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
+    "find": "if(Picture.Length>0){ this.Image(Center-Size*0.5f,Size,Picture,in Own); }",
+    "replace": "if(Picture.Length<0){ this.Image(Center-Size*0.5f,Size,Picture,in Own); }",
+    "caughtBy": [
+      "look"
+    ]
+  },
+  {
+    "id": "old-format-silent",
+    "breaks": "前の形式を、案内せずに断る",
+    "file": "src/Engine/Core/Ui/UiLook.cs",
+    "find": "if(OldAt(Json) is { }Old){",
+    "replace": "if(OldAt(Json) is { Line:<0 }Old){",
+    "caughtBy": [
+      "old-format"
+    ]
+  },
+  {
+    "id": "old-look-only-skipped",
+    "breaks": "画面ファイルの無いゲームでは、前の形式の見た目を調べない",
+    "file": "build/AIGameEngine.UiContent.targets",
+    "find": "Condition=\"'%(Extension)' == '.cgeui' or '%(Extension)' == '.cgeuitheme'\" />",
+    "replace": "Condition=\"'%(Extension)' == '.cgeui'\" />",
+    "caughtBy": [
+      "old-look-only"
+    ]
+  },
+  {
+    "id": "revealed-too-early",
+    "breaks": "出そろう前から、出そろったと答える",
+    "file": "src/Engine/Core/UiMenu/UiMenu.cs",
+    "find": "return Length>0f&&At.RevealSeconds>=Length;",
+    "replace": "return Length>0f&&At.RevealSeconds>0f;",
+    "caughtBy": [
+      "revealed"
+    ]
+  },
+  {
+    "id": "game-forgets-submit",
+    "breaks": "「決定」を画面へ渡さない",
+    "file": "Games/灯守の旅/画面/窓.cs",
+    "find": "画面へ.Submit=状態.待つ決定;",
+    "replace": "画面へ.Submit=false;",
+    "caughtBy": [
+      "pictures-short"
+    ]
+  },
+  {
+    "id": "game-window-moved",
+    "breaks": "仲間の窓が 1 点ずれる",
+    "file": "Games/灯守の旅/Assets/UI/戦い.cgeuitheme",
+    "find": "\"group#仲間の窓\": { \"y\": 4 }",
+    "replace": "\"group#仲間の窓\": { \"y\": 5 }",
+    "caughtBy": [
+      "pictures-short"
+    ]
+  },
+  {
+    "id": "one-row-too-many",
+    "breaks": "rows に書いた数より 1 行多く見せる",
+    "file": "src/Engine/Core/UiMenu/UiFlowLayout.cs",
+    "find": "To-From<Style.Rows",
+    "replace": "To-From<=Style.Rows",
+    "caughtBy": [
+      "existing-ui"
+    ]
+  },
+  {
+    "id": "game-shop-is-free",
+    "breaks": "道具を買っても、お金が減らない",
+    "file": "Games/灯守の旅/ルール/進行.cs",
+    "find": "this.お金-=物.値段;",
+    "replace": "this.お金-=0;",
+    "caughtBy": [
+      "rules"
+    ]
+  },
+  {
+    "id": "game-forgets-cancel",
+    "breaks": "「戻る」を画面へ渡さない。開いた一覧が閉じない",
+    "file": "Games/灯守の旅/画面/窓.cs",
+    "find": "画面へ.Cancel=状態.待つ戻る;",
+    "replace": "画面へ.Cancel=false;",
+    "caughtBy": [
+      "pictures"
+    ]
+  }
+]

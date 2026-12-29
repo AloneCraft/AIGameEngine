@@ -9,7 +9,7 @@ namespace AIGameEngine.Studio;
 /// 画面の動きの時計。動きを 1 か所で数えて、描き直しを 1 秒に 30 回までに抑える。
 /// 動きを切っている間は、一度だけの動きもすべて終わりの形へ直接切り替える。
 /// </summary>
-internal static partial class UiMotion {
+internal static partial class UiMotion{
     /// <summary>選んだ道具を示す動きの 1 周。移動と回転は R・U・F の順に 3 分の 1 ずつ、拡縮は広がって集まる。</summary>
     internal const double CueSeconds=2.4;
     private const double Interval=1.0/30,SystemSeconds=1;

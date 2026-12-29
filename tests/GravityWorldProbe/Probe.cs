@@ -1,18 +1,18 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Vehicles;
-using CSharpGameEngine.World;
-using Orbit=CSharpGameEngine.Runtime.Physics.Physics<CSharpGameEngine.Numerics.LogicalScalar>;
+using AIGameEngine.Contracts;
+using AIGameEngine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Vehicles;
+using AIGameEngine.World;
+using Orbit=AIGameEngine.Runtime.Physics.Physics<AIGameEngine.Numerics.LogicalScalar>;
 namespace GravityWorldProbe;
 /// <summary>試験で作る部品の組み合わせを宣言する。</summary>
-internal struct ProbeEntities:ISystem {
+internal struct ProbeEntities:ISystem{
     public void Spawn(ref Transform Transform){}
     public void Spawn(ref Transform Transform,ref Collider Collider){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity){}
@@ -25,7 +25,7 @@ internal struct ProbeEntities:ISystem {
 /// 部品を置く、変える、消すことが、生成したシステムの順番どおりに剛体と乗り物へ届くことを確かめる。
 /// 測った値を <c>{"measures":{名前:値}}</c> で書く。合否は進行役（tools/EngineHarness）が決める。
 /// </summary>
-internal static class Probe {
+internal static class Probe{
     private const int TickRate=60;
     private static readonly LogicalScalar Delta=LogicalScalar.FromSingle(1f/TickRate);
     private static readonly LogicalScalar Half=LogicalScalar.FromRatio(1,2);
@@ -245,7 +245,7 @@ internal static class Probe {
             Session.Host.Physics.ConfigureFrameSubsteps(Turned,1);
             Session.World.Create(At(0,0,0),new GravitySettings{Method=Method});
             Session.World.Create(At(0,0,0) with{Frame=Turned},new GravitySettings{Method=Method});
-            if(Source is { } Given){Session.World.Create(At(0,0,0),Given);}
+            if(Source is {} Given){Session.World.Create(At(0,0,0),Given);}
             Body=Session.Ball(At(0,0,0),Response);
             Session.Step();
             return Session.Host.TryTransferRigidBody(Body,Turned,out _);
@@ -466,7 +466,7 @@ internal static class Probe {
     private static Transform At(LogicalScalar Right,LogicalScalar Up,LogicalScalar Forward)=>new(){Position=new(Right,Up,Forward)};
 
     /// <summary>1 つの世界。生成したループで 1 ティックずつ進める。</summary>
-    private sealed class Session:IDisposable {
+    private sealed class Session:IDisposable{
         internal readonly EngineHost Host=new();
         internal State State;
         private GeneratedSystemSet Systems;
@@ -475,7 +475,7 @@ internal static class Probe {
             this.State.Enabled=true;
             this.State.ExecutionMode=EngineExecutionMode.Runtime;
         }
-        internal ref World World=>ref this.Host.World;
+        internal World World=>this.Host.World;
         internal ulong Tick=>this.State.FixedTick;
         internal void Step()=>GeneratedGameLoop.RunBakeTick(ref this.State,ref this.Systems,this.Host);
         internal Entity Ball(Transform Transform,GravityResponse Response=GravityResponse.Local)=>

@@ -23,14 +23,14 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
     private const string Exact="0.000000000123456789012345678";
     private const string Schema="""
         {"definitions":{
-          "component":{"properties":{"type":{"enum":["CSharpGameEngine.Entities.Transform","Probe.ProbeLamp"]}}},
+          "component":{"properties":{"type":{"enum":["AIGameEngine.Entities.Transform","Probe.ProbeLamp"]}}},
           "type:Probe.Types.Vector3":{"properties":{"R":{"type":"number"},"U":{"type":"number"},"F":{"type":"number"}}},
           "type:Probe.Types.ReferenceFrameId":{"properties":{}},
           "type:Probe.Types.LogicalQuaternion":{"properties":{"R":{"type":"number"},"U":{"type":"number"},"F":{"type":"number"},"W":{"type":"number"}}},
           "type:Probe.Types.LinearLightColor":{"properties":{"R":{"type":"number"},"G":{"type":"number"},"B":{"type":"number"}}},
           "type:Probe.Types.Illuminance":{"properties":{"Lux":{"type":"number"}}},
           "type:Probe.Types.Flicker":{"properties":{"Speed":{"type":"number","default":2},"Steps":{"type":"integer","default":4}}},
-          "type:CSharpGameEngine.Entities.Transform":{"properties":{
+          "type:AIGameEngine.Entities.Transform":{"properties":{
             "Frame":{"$ref":"#/definitions/type:Probe.Types.ReferenceFrameId"},
             "Position":{"$ref":"#/definitions/type:Probe.Types.Vector3","default":{"R":0,"U":0,"F":0}},
             "Rotation":{"$ref":"#/definitions/type:Probe.Types.LogicalQuaternion"},
@@ -57,11 +57,11 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         var Scene=JsonNode.Parse("""
             {"root":{"id":"root","name":"Root","components":[],"children":[
               {"id":"lamp","name":"Lamp","children":[{"id":"bulb","name":"Bulb","children":[],"components":[
-                  {"type":"CSharpGameEngine.Entities.Transform","members":{}}]}],"components":[
-                {"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":EXACT,"U":2,"F":-20.5}}},
+                  {"type":"AIGameEngine.Entities.Transform","members":{}}]}],"components":[
+                {"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":EXACT,"U":2,"F":-20.5}}},
                 {"type":"Probe.ProbeLamp","members":{"Mode":"Blink","OldName":7}}]},
               {"id":"post","name":"Post","children":[],"components":[
-                {"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":5,"F":3}}},
+                {"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":1,"U":5,"F":3}}},
                 {"type":"Probe.Removed","members":{"Height":2}}]}]}}
             """.Replace("EXACT",Exact))!;
         File.WriteAllText(Path.Combine(Folder,ScenePath),Scene.ToJsonString(new System.Text.Json.JsonSerializerOptions{WriteIndented=true})+Environment.NewLine);
@@ -310,7 +310,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
             Sizes.Add(Zoom.ScaleX);
             await Task.Delay(16);
         }
-        Require(Heading.ActualWidth==28&&Math.Abs(Zoom.ScaleX-28/16d)<.0001,$"文字を大きくしても、アイコンが同じ比率になりません。 {Heading.ActualWidth} {Zoom.ScaleX}");
+        Require(Heading.ActualWidth==36&&Math.Abs(Zoom.ScaleX-36/16d)<.0001,$"文字を大きくしても、アイコンが同じ比率になりません。 {Heading.ActualWidth} {Zoom.ScaleX}");
         Require(Sizes.Any(Size=>Size>From+.05&&Size<Zoom.ScaleX-.05),"アイコンの大きさが、滑らかに変わりません。");
         SetScale(100);
         await Task.Delay(300);
@@ -501,13 +501,13 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         var Title=this.Find<TextBlock>("EntityTitle");
         for(var Step=0;Step<5;Step++){await this.Press(VirtualKey.Add,VirtualKey.Control);}
         await this.Picture("detail-200");
-        Require(Math.Abs(Title.FontSize-24)<.01,"200% で文字の大きさが 2 倍になりません。 "+Title.FontSize);
+        Require(Math.Abs(Title.FontSize-28)<.01,"200% で文字の大きさが 2 倍になりません。 "+Title.FontSize);
         for(var Step=0;Step<2;Step++){await this.Press(VirtualKey.Subtract,VirtualKey.Control);}
         await this.Picture("detail-150");
-        Require(Math.Abs(Title.FontSize-15)<.01||Math.Abs(Title.FontSize-18)<.01,"文字の大きさを戻せません。 "+Title.FontSize);
+        Require(Math.Abs(Title.FontSize-17.5)<.01||Math.Abs(Title.FontSize-21)<.01,"文字の大きさを戻せません。 "+Title.FontSize);
         Require(File.ReadAllText(Path.Combine(Output,"studio-settings.json")).Contains("150",StringComparison.Ordinal),"文字の大きさが保存されません。");
         await this.Press(VirtualKey.Number0,VirtualKey.Control);
-        Require(Math.Abs(Title.FontSize-12)<.01,"Ctrl+0 で 100% に戻りません。");
+        Require(Math.Abs(Title.FontSize-14)<.01,"Ctrl+0 で 100% に戻りません。");
 
         // ビルドに失敗したらログを開き、前に成功したときの型を使っていることを詳細に示す。
         var Log=this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("LogTab");

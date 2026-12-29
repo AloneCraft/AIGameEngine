@@ -1,0 +1,36 @@
+{
+  "utc": "2026-12-28T12:57:40Z",
+  "sourceFingerprint": "ae9b99bf487acceb5dba5972fcfd76e7a7ffb789945b1704d9ad0c16f6e1ffc4",
+  "freezeFingerprint": "fa7dd823488f0442205256cde8fbf81a61f26901a06bbb6583829c643ecad005",
+  "checks": [
+    "build-ui-tests",
+    "build-tests",
+    "build-probe",
+    "build-game",
+    "build-rules",
+    "dots",
+    "look",
+    "old-format",
+    "revealed",
+    "rules",
+    "existing-ui",
+    "old-look-only",
+    "pictures-short",
+    "pictures"
+  ],
+  "mutants": [
+    "dots-round-down",
+    "dots-half-pixel",
+    "line-height-ignored",
+    "padding-same-both-sides",
+    "mark-ignores-picture",
+    "old-format-silent",
+    "old-look-only-skipped",
+    "revealed-too-early",
+    "game-forgets-submit",
+    "game-window-moved",
+    "one-row-too-many",
+    "game-shop-is-free",
+    "game-forgets-cancel"
+  ]
+}

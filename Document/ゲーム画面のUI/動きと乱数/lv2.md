@@ -28,7 +28,7 @@
 | `delay` | 始まるまでの秒数 | 0 |
 | `each` | 並び順ごとに足す遅れ | 0 |
 
-`ease` の名前と意味は、[`Sequence`](../../../src/Runtime/Behaviour/Sequence.cs) と同じにする。
+`ease` の名前と意味は、[`Sequence`](../../../src/Runtime.Core/Behaviour/Sequence.cs) と同じにする。
 
 ### 途中で割り込まれた時
 
@@ -155,7 +155,7 @@
 
 ### 使えない所
 
-並べ方と押せる場所に関わる値（部品の `x`、`y`、`tilt`、`scale`、`width`、`height`、`gap`、`padding`、`size`、`font`、`spacing`）には、`every` を書けない。`size`、`font`、`spacing` を入れるのは、字の幅が変わると、中身に合わせた行の大きさも変わるためである。中の部品でも、大きさと字の値は同じである。書かない乱数は、いつも同じ結果なので使える。押せる場所が、開くたびや時間で動くのを防ぐ。`letters`、`decor`、`scene` の中では、どれも自由に使える。
+並べ方と押せる場所に関わる値（部品の `x`、`y`、`tilt`、`scale`、`width`、`height`、`gap`、`padding`、`size`、`font`、`lineHeight`、`spacing`）には、`every` を書けない。`size`、`font`、`lineHeight`、`spacing` を入れるのは、字の幅が変わると、中身に合わせた行の大きさも変わるためである。中の部品でも、大きさと字の値は同じである。書かない乱数は、いつも同じ結果なので使える。押せる場所が、開くたびや時間で動くのを防ぐ。`letters`、`decor`、`scene` の中では、どれも自由に使える。
 
 ## 時間の進み方
 

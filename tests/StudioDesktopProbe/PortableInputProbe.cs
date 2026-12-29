@@ -1,8 +1,8 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Core;
+using AIGameEngine.Input;
+using AIGameEngine.Runtime.Windows;
 
-internal static class PortableInputProbe {
+internal static class PortableInputProbe{
     internal static void Run(){
         var Context=new InputContextId(StableId.Parse("8fd88902-1bd7-4b35-8351-935ea96a09fa"));
         var Action=new InputActionId(StableId.Parse("5a003457-85c7-42ed-9f0e-595daae12763"));

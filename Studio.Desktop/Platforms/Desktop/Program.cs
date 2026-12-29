@@ -17,7 +17,12 @@ internal static class Program{
         }else{
             var Options=AIGameEngine.Authoring.WorkspaceOptions.Parse(Args);
             var Controlled=Args.Contains("--control",StringComparer.Ordinal);
-            Builder.App(()=>new App(Options,Controlled));
+            string? Option(string Name){
+                var Index=Array.IndexOf(Args,Name);
+                if(Index<0){return null;}
+                return Args.ElementAtOrDefault(Index+1)??throw new ArgumentException(Name);
+            }
+            Builder.App(()=>new App(Options,Controlled,Option("--game"),Option("--scene")));
         }
         Builder.UseX11().UseMacOS().UseWin32().Build().Run();
     }

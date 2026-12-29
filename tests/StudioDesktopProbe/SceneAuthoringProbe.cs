@@ -11,11 +11,11 @@ using Microsoft.UI.Xaml.Media;
 /// 手本の場面を、画面の操作（ボタンと欄）だけで作り直し、物、部品、値が同じかを比べる。
 /// 手本のゲームは読むだけで、出力先に作った写しへ保存する。
 /// </summary>
-internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output,string Example):Application {
+internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output,string Example):Application{
     private const string GameName="Scene Authoring Probe";
     // 場面の型の名前は手本と同じにする。手本の場面はどれもファイル名と同じ。
     private string SceneName=>Path.GetFileNameWithoutExtension(Example);
-    private const string TransformType="CSharpGameEngine.Entities.Transform";
+    private const string TransformType="AIGameEngine.Entities.Transform";
     private Window? Window;
 
     /// <summary>手本のファイルがあるゲームの場所（game.json のあるフォルダー）。</summary>
@@ -118,10 +118,15 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                 var Status=Find<TextBlock>("Status");
                 var Nodes=Find<ListView>("Nodes");
                 var Cards=Find<StackPanel>("ComponentCards");
-                var Tools=Find<StackPanel>("NodeTools");
+                var Tools=Find<Grid>("NodeTools");
+                var MoreMenu=Find<StackPanel>("SceneMoreMenu");
                 Task Wait()=>Task.Delay(30);
                 void Invoke(Button Target)=>((IInvokeProvider)new ButtonAutomationPeer(Target)).Invoke();
-                Button Tool(string Label)=>Tools.Children.OfType<StackPanel>().SelectMany(static Row=>Row.Children).OfType<Button>().Single(Item=>(string)Item.Content==Label);
+                Button Tool(string Label){
+                    var Mapped=Label=="素材"?"素材を編集":Label;
+                    return Tools.Children.OfType<Button>().Concat(MoreMenu.Children.OfType<Button>())
+                        .Single(Item=>AutomationProperties.GetName(Item)==Mapped);
+                }
                 T InPopup<T>(string Label) where T:FrameworkElement=>VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
                     .SelectMany(Popup=>Tree(Popup.Child)).OfType<T>().Last(Item=>AutomationProperties.GetName(Item)==Label);
 
@@ -139,10 +144,10 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                 await Task.Delay(300);
                 Invoke(Tool("新しい場面"));
                 await Task.Delay(200);
-                InPopup<TextBox>("場面の名前").Text=SceneName;
+                InPopup<TextBox>("場面の名前").Text=this.SceneName;
                 Invoke(InPopup<Button>("場面を作成"));
                 await Task.Delay(300);
-                var Made="Scenes/"+SceneName+".json";
+                var Made="Scenes/"+this.SceneName+".json";
                 if(!File.Exists(Path.Combine(Workspace.GameDirectory(GameName),Made))){throw new InvalidDataException("場面を作れません。 "+Status.Text);}
 
                 Grid Row(string Id)=>Nodes.Items.Cast<Grid>().Single(Item=>((SceneEntry)Item.Tag).Id==Id);
@@ -254,7 +259,7 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                 }
                 var Clock=System.Diagnostics.Stopwatch.StartNew();
                 await Build(Target["root"]!.AsObject(),((SceneEntry)((Grid)Nodes.Items[0]).Tag).Id);
-                if(Target["startupOrder"] is { } Order){
+                if(Target["startupOrder"] is {} Order){
                     Invoke(Tool("起動順"));
                     await Task.Delay(200);
                     InPopup<TextBox>("起動順").Text=Order.ToJsonString();

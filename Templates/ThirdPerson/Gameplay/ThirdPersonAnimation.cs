@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Character;
 namespace CgeThirdPerson.Gameplay;
 /// <summary>
 /// ABP_UnarmedのイベントグラフのBlueprintUpdateAnimation相当。親キャラクターの動き(速度・加速の有無・向き・落下)から、地面の速さ・
@@ -9,7 +9,7 @@ namespace CgeThirdPerson.Gameplay;
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsBefore(typeof(LocomotionAnimation))]
-internal struct ThirdPersonAnimation:ISystem {
+internal struct ThirdPersonAnimation:ISystem{
     public void Update(ref Locomotion Animator,in Parent<CharacterMotionState> Body,in Parent<MoveIntent> Intent,in Parent<CharacterMotion> Settings,in Parent<Transform> Placement){
         LocomotionObserver.Observe(ref Animator,Body.Value,Intent.Value,Settings.Value,Placement.Value);
     }

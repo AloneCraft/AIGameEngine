@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Ui;
-namespace CSharpGameEngine.Tests;
+using AIGameEngine.Ui;
+namespace AIGameEngine.Tests;
 /// <summary>
 /// 状態の差、時間割、帯、下線のような印、字の出方。正しい答えは、設計書「動きと乱数」の決まりと、手で計算した途中の値。
 /// 時間は 1 フレーム 1/60 秒で進める。きっかけのあったフレームを、1 フレーム分進んだ所とする。
@@ -23,7 +23,7 @@ public sealed class UiMotionSpec{
         Rig.Frames(3);
         for(var Count=1;Count<=8;Count++){
             var Now=default(UiMenuInput);
-            if(Count==1){ Now=UiMotionRig.Down; }
+            if(Count==1){Now=UiMotionRig.Down;}
             Rig.Frame(Now);
             var Share=Math.Min(1f,Count*Tick/0.1f);
             Near(60f*Share,Rig.PlaceOf("乙")?.X);
@@ -195,7 +195,7 @@ public sealed class UiMotionSpec{
     // ---- 途中の割り込み ----
 
     /// <summary>描いた物ごとの、場所、濃さ、大きさ。</summary>
-    private static Dictionary<string,(Vector2 Place,float Opacity,float Scale)>Snapshot(UiMotionRig Rig)=>Rig.Draws.Where(static Draw=>Draw is { Kind:UiDrawKind.Fill,Rank:UiRank.Surface }).ToDictionary(static Draw=>Draw.Part,static Draw=>{
+    private static Dictionary<string,(Vector2 Place,float Opacity,float Scale)>Snapshot(UiMotionRig Rig)=>Rig.Draws.Where(static Draw=>Draw is {Kind:UiDrawKind.Fill,Rank:UiRank.Surface}).ToDictionary(static Draw=>Draw.Part,static Draw=>{
         var Turn=Draw.Turn??Matrix3x2.Identity;
         return (Vector2.Transform(Draw.Place+Draw.Size*0.5f,Turn),Draw.Color.W,MathF.Sqrt(MathF.Abs(Turn.GetDeterminant())));
     });
@@ -207,7 +207,7 @@ public sealed class UiMotionSpec{
             var Had=Before.TryGetValue(Name,out var Old);
             var Has=After.TryGetValue(Name,out var New);
             Assert.True(MathF.Abs(Old.Opacity-New.Opacity)<=MostOpacity,$"{Where} {Name} 濃さ {Old.Opacity}→{New.Opacity}");
-            if(!Had||!Has){ continue; }
+            if(!Had||!Has){continue;}
             Assert.True(Vector2.Distance(Old.Place,New.Place)<=MostPlace,$"{Where} {Name} 場所 {Old.Place}→{New.Place}");
             Assert.True(MathF.Abs(Old.Scale-New.Scale)<=MostScale,$"{Where} {Name} 大きさ {Old.Scale}→{New.Scale}");
         }
@@ -255,7 +255,7 @@ public sealed class UiMotionSpec{
             // 半分の所で戻し、また進め、下位も開いて閉じる。
             foreach(var Now in new[]{UiMotionRig.Down,UiMotionRig.Up,UiMotionRig.Down,UiMotionRig.Up}){
                 Step(Now,Now.ToString());
-                for(var Index=1;Index<Turn;Index++){ Step(default,$"{Now} {Index}"); }
+                for(var Index=1;Index<Turn;Index++){Step(default,$"{Now} {Index}");}
                 Step(default,"離す");
             }
             Assert.Equal("甲",Rig.At.Selected);
@@ -271,7 +271,7 @@ public sealed class UiMotionSpec{
             foreach(var Now in new[]{UiMotionRig.Submit,UiMotionRig.Cancel,UiMotionRig.Submit,UiMotionRig.Cancel}){
                 for(var Index=0;Index<Turn+1;Index++){
                     var Used=default(UiMenuInput);
-                    if(Index==0){ Used=Now; }
+                    if(Index==0){Used=Now;}
                     Rig.Frame(Used);
                     var After=Snapshot(Rig);
                     AssertSmooth(Before,After,MostPlace,MostOpacity,MostScale,$"{Turn} {Now} {Index}");
@@ -311,7 +311,7 @@ public sealed class UiMotionSpec{
         var Seen=0;
         // 毎秒 10 フレームでは、0.3 から 0.32 秒の間に当たるフレームが無いことがある。
         for(var Index=0;Index<10;Index++){
-            if(Rig.Frame(Seconds:0.07f).Any(static Draw=>Draw.Part=="外"&&Draw.Color==new Vector4(1f,0f,0f,1f))){ Seen++; }
+            if(Rig.Frame(Seconds:0.07f).Any(static Draw=>Draw.Part=="外"&&Draw.Color==new Vector4(1f,0f,0f,1f))){Seen++;}
         }
         Assert.Equal(1,Seen);
     }
@@ -341,9 +341,9 @@ public sealed class UiMotionSpec{
         var Rig=UiMotionRig.Of("","""{"乗る":{"on":"item:hover","length":0.1,"sound":"乗る.wav"},"押す":{"on":"item:pressed","length":0.1,"sound":"押す.wav"}}""".Replace("乗る.wav","Assets/乗る.wav").Replace("押す.wav","Assets/押す.wav"));
         Rig.Frames(2);
         var Over=new UiMenuInput(Pointer:new(20f,60f));
-        for(var Index=0;Index<4;Index++){ Rig.Frame(Over); }
+        for(var Index=0;Index<4;Index++){Rig.Frame(Over);}
         Assert.Equal(["Assets/乗る.wav"],Rig.Sounds);
-        for(var Index=0;Index<4;Index++){ Rig.Frame(Over with { Held=true }); }
+        for(var Index=0;Index<4;Index++){Rig.Frame(Over with{Held=true});}
         Assert.Equal(["Assets/乗る.wav","Assets/押す.wav"],Rig.Sounds);
     }
 
@@ -365,7 +365,7 @@ public sealed class UiMotionSpec{
     private static (float Bar,float From,float Loss)Widths(UiMotionRig Rig){
         var Bar=Rig.Draws.Where(static Draw=>Draw.Color.X==0f).Sum(static Draw=>Draw.Size.X);
         var Loss=Rig.Draws.Where(static Draw=>Draw.Color.X==1f).ToArray();
-        if(Loss.Length==0){ return (Bar,Bar,0f); }
+        if(Loss.Length==0){return (Bar,Bar,0f);}
         return (Bar,Loss[0].Place.X,Loss[0].Size.X);
     }
     [Fact,Trait("Category","Unit")]
@@ -420,18 +420,18 @@ public sealed class UiMotionSpec{
         float[]Now(){
             Rig.Frame();
             Rig.At=Rig.Menu.Advance(Rig.At,Tick);
-            if(Rig.TextOf("会話")?.Letters is not { }Letters){ return []; }
+            if(Rig.TextOf("会話")?.Letters is not {}Letters){return [];}
             return [.. Letters.Select(static Letter=>Letter.Opacity)];
         }
         var Seen=new List<float[]>();
-        for(var Index=0;Index<24;Index++){ Seen.Add(Now()); }
+        for(var Index=0;Index<24;Index++){Seen.Add(Now());}
         // 3 フレームに 1 字ずつ増え、1 字は 6 フレームで濃くなる。
         Assert.Equal([0,0,0,1,1,1,2,2,2,3,3,3,4,4],Seen.Take(14).Select(static Item=>Item.Length));
         Assert.Equal([0f,1f/6f,2f/6f],Seen.Skip(3).Take(3).Select(static Item=>Item[0]),new Tolerance());
         Assert.Equal([1f,0.5f,0f],Seen[9],new Tolerance());
         Assert.All(Seen[^1],static Item=>Assert.Equal(1f,Item));
         Rig=Talk(true);
-        for(var Index=0;Index<6;Index++){ Assert.All(Now(),static Item=>Assert.Equal(1f,Item)); }
+        for(var Index=0;Index<6;Index++){Assert.All(Now(),static Item=>Assert.Equal(1f,Item));}
     }
     private sealed class Tolerance:IEqualityComparer<float>{
         public bool Equals(float Left,float Right)=>MathF.Abs(Left-Right)<0.01f;
@@ -510,7 +510,7 @@ public sealed class UiMotionSpec{
         var Faces=new HashSet<float>();
         for(var Index=0;Index<40;Index++){
             var Now=default(UiMenuInput);
-            if(Index==20){ Now=UiMotionRig.Down; }
+            if(Index==20){Now=UiMotionRig.Down;}
             Rig.Frame(Now);
             Assert.Equal(Before,Map());
             Faces.Add(Rig.Draws.Where(static Draw=>Draw.Points is not null).Select(static Draw=>Draw.Points![0].X).FirstOrDefault());

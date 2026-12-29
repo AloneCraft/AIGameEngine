@@ -6,7 +6,7 @@ using Target=AIGameEngine.Authoring.LiveGame;
 namespace AIGameEngine.Compiler.Tests;
 
 /// <summary>小さなプロジェクトで、普通のビルドが要るときと要らないときを、本物のビルドで通す。</summary>
-public sealed class LiveGame:IDisposable {
+public sealed class LiveGame:IDisposable{
     private const string Game="Small";
     private readonly string Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-live-game-"+Guid.NewGuid().ToString("N"))).FullName;
     public void Dispose()=>Directory.Delete(this.Root,true);
@@ -39,7 +39,7 @@ public sealed class LiveGame:IDisposable {
         this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>1;}");
         var Asset=this.Put($"Games/{Game}/Assets/絵.txt","新しい");
         this.Put("共有/深い/値.csv","1");
-        using var Live=new Target(typeof(GameCompileResult).Assembly.Location,new GameWorkspace(this.Root,Path.Combine(this.Root,"Games"),null),Game);
+        using var Live=new Target(typeof(global::AIGameEngine.Compiler.KitWriter).Assembly.Location,new GameWorkspace(this.Root,Path.Combine(this.Root,"Games"),null),Game);
         var Builds=0;
         Live.Building+=()=>Builds++;
         var Version=await Live.Latest(new Dictionary<string,string>(),default);
@@ -52,9 +52,37 @@ public sealed class LiveGame:IDisposable {
             Assert.Equal((2,1),(Value(await Live.Latest(new Dictionary<string,string>(),default)),Builds));
         }
         {
+            //動かすときは、変わった所だけを受け取る。3D 画面のための仕事が途中でも待たない
+            this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>20;}");
+            var Shown=Live.Latest(new Dictionary<string,string>(),default);
+            var Soon=await Live.Soon(new Dictionary<string,string>(),default);
+            Assert.NotNull(Soon!.Code!.Delta);
+            Assert.Equal(20,Value(await Shown));
+            //素材が変わったときと、作れないときは、普通の道に任せるか、理由を返す
+            this.Put($"Games/{Game}/値.cs","broken");
+            await Assert.ThrowsAsync<GameBuildException>(()=>Live.Soon(new Dictionary<string,string>(),default));
+            this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>2;}");
+            var Extra=this.Put($"Games/{Game}/Assets/仮.txt","1");
+            Assert.Null(await Live.Soon(new Dictionary<string,string>(),default));
+            File.Delete(Extra);
+            Assert.Equal(1,Builds);
+        }
+        {
             //設定が外から取り込むファイルを変えたら、ビルドして写す
             this.Put("共有/深い/値.csv","22");
-            Assert.Equal((2,2),(Value(await Live.Latest(new Dictionary<string,string>(),default)),Builds));
+            int? Compiler()=>(int?)typeof(Target).GetProperty("CompilerProcessId",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(Live);
+            var Warm=Compiler();
+            Assert.NotNull(Warm);
+            var Whole=Live.Latest(new Dictionary<string,string>(),default);
+            while(Builds<2&&!Whole.IsCompleted){await Task.Delay(20);}
+            //ビルドの途中は、隣の dll や素材がそろっていないので、すぐ動かす版を渡さない
+            Assert.Null(await Live.Soon(new Dictionary<string,string>(),default));
+            Assert.Equal((2,2),(Value(await Whole),Builds));
+            //ビルドの後も、温まったコンパイラーを使い続ける
+            this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>21;}");
+            Assert.Equal((21,2),(Value(await Live.Latest(new Dictionary<string,string>(),default)),Builds));
+            Assert.Equal(Warm,Compiler());
+            this.Put($"Games/{Game}/値.cs","public static class Holder{public static int Value=>2;}");
             Assert.Equal("22",Copied("表/深い/値.csv"));
             await Live.Latest(new Dictionary<string,string>(),default);
             Assert.Equal(2,Builds);

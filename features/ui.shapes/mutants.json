@@ -123,7 +123,7 @@
   {
     "id": "look-writes-state",
     "breaks": "見た目によって変わる数を、ECS の状態に書く",
-    "file": "src/Runtime/Ui/UiScreen.cs",
+    "file": "src/Runtime.Ui/UiScreen.cs",
     "find": "Screen.SelectedIndex=Result.Position;",
     "replace": "Screen.SelectedIndex=Result.Position+Screen.Look.Length;",
     "caughtBy": [

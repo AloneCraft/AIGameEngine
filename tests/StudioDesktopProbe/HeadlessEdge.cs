@@ -3,7 +3,7 @@ using System.Net.WebSockets;
 using System.Text.Json.Nodes;
 
 /// <summary>画面に出さない Edge。使う人の Edge とは別の設定フォルダーで動かし、終わったらこのプロセスだけを止める。試験が強制終了されたときも残さない。</summary>
-internal sealed class HeadlessEdge:IAsyncDisposable {
+internal sealed class HeadlessEdge:IAsyncDisposable{
     private readonly ChildProcessJob Job=new();
     private readonly Process Browser;
     private readonly ClientWebSocket Socket=new();
@@ -52,7 +52,11 @@ internal sealed class HeadlessEdge:IAsyncDisposable {
         }
     }
     internal Task Open(string Url)=>this.Send("Page.navigate",new(){["url"]=Url});
-    internal async Task<JsonNode?> Ask(string Script)=>(await this.Send("Runtime.evaluate",new(){["expression"]=Script,["returnByValue"]=true}))?["result"]?["value"];
+    /// <summary>ページの中の値。ページが読み直している途中なら null。</summary>
+    internal async Task<JsonNode?> Ask(string Script){
+        try{return (await this.Send("Runtime.evaluate",new(){["expression"]=Script,["returnByValue"]=true}))?["result"]?["value"];}
+        catch(InvalidDataException Error)when(Error.Message.Contains("Inspected target navigated or closed",StringComparison.Ordinal)){return null;}
+    }
     private async Task<JsonNode?> Send(string Method,JsonObject? Values=null){
         var Answer=new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var Number=Interlocked.Increment(ref this.Id);
@@ -73,10 +77,10 @@ internal sealed class HeadlessEdge:IAsyncDisposable {
                 if(!Got.EndOfMessage){continue;}
                 var Message=JsonNode.Parse(Whole.ToArray())!;
                 Whole.SetLength(0);
-                if(Message["id"] is { } Number){
+                if(Message["id"] is {} Number){
                     TaskCompletionSource<JsonNode?>? Answer;
                     lock(this.Waiting){this.Waiting.Remove((int)Number,out Answer);}
-                    if(Message["error"] is { } Error){Answer?.TrySetException(new InvalidDataException(Error.ToJsonString()));}
+                    if(Message["error"] is {} Error){Answer?.TrySetException(new InvalidDataException(Error.ToJsonString()));}
                     else{Answer?.TrySetResult(Message["result"]?.DeepClone());}
                 }else if((string?)Message["method"]=="Runtime.consoleAPICalled"){
                     lock(this.Lines){this.Lines.Add(string.Join(' ',Message["params"]!["args"]!.AsArray().Select(Item=>(Item!["value"]??Item["description"])?.ToString())));}

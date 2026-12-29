@@ -70,7 +70,7 @@ public sealed partial class StudioPage{
             this.Answering=true;
             try{
                 Reply=(true,await this.RunControl(Args));
-            }catch(Exception Error){
+            }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                 Reply=(false,Error.Message);
             }
             this.Answering=false;
@@ -87,7 +87,7 @@ public sealed partial class StudioPage{
             case ["list","--all"]:return Describe(this.ControlItems(true));
             case ["commands"]:return string.Join('\n',this.FindEntries().Where(static Entry=>Entry.Note=="操作").Select(static Entry=>Entry.Label));
             case ["run",var Label]:{
-                if(this.WaitingAsk is not null){throw new InvalidOperationException("先に、保存していない地図をどうするかを選んでください。"+this.MapAskText.Text);}
+                if(this.WaitingAsk is not null){throw new InvalidOperationException("先に、保存していない変更をどうするかを選んでください。"+this.MapAskText.Text);}
                 var Entry=this.FindEntries().FirstOrDefault(Item=>Item.Note=="操作"&&Item.Label==Label)??throw new ArgumentException($"操作「{Label}」はありません。commands で一覧を見られます。");
                 Entry.RequireUsable();
                 this.CloseSheets();
@@ -121,6 +121,7 @@ public sealed partial class StudioPage{
             case ["shot",var Path]:return await this.Shot(Path);
             case ["stop",..var Rest]:{
                 if(this.MapEditor is {HasUnsaved:true}&&!Rest.Contains("--discard")){throw new InvalidOperationException("地図に保存していない変更があります。保存するか、--discard を付けてください。");}
+                if(this.LookPane.HasUnsaved&&!Rest.Contains("--discard")){throw new InvalidOperationException("画面の見た目に保存していない変更があります。保存するか、--discard を付けてください。");}
                 return "閉じます。";
             }
             default:throw new ArgumentException("使えない命令です: "+string.Join(' ',Args));
@@ -218,7 +219,11 @@ public sealed partial class StudioPage{
 
     private static void Assign(FrameworkElement Element,string Value){
         switch(Element){
-            case TextBox Box:Box.Text=Value;return;
+            case TextBox Box:
+                Box.Text=Value;
+                //フォーカスを外すまで書かない欄は、ここで書く。
+                (Box.Tag as Action)?.Invoke();
+                return;
             case NumberBox Box:Box.Value=double.Parse(Value,System.Globalization.CultureInfo.InvariantCulture);return;
             case ComboBox Box:
                 var Item=Box.Items.FirstOrDefault(One=>One as string==Value)??throw new ArgumentException($"選べるのは: {string.Join("、",Box.Items.OfType<string>())}");

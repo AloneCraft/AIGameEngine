@@ -9,9 +9,9 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 /// 元ファイルでメッシュ名を変えて保存したとき、シーンの参照が確認待ちになり、
 /// 置き換えと「変更しない」の両方が期待どおりにシーンへ反映されることを確かめる。
 /// </summary>
-internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,string SourcePath,string ScenePath,string NodeId):Application {
+internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,string SourcePath,string ScenePath,string NodeId):Application{
     internal const string GameName="Asset Reference Probe";
-    private const string MeshType="CSharpGameEngine.Runtime.Windows.StaticMesh";
+    private const string MeshType="AIGameEngine.Runtime.Windows.StaticMesh";
     private Window? Window;
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
@@ -77,7 +77,7 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
         yield return Root;
         IEnumerable<UIElement> Children=Root switch{
             Panel Panel=>Panel.Children,
-            Border{Child:{ } Child}=>[Child],
+            Border{Child:{} Child}=>[Child],
             ContentControl{Content:UIElement Content}=>[Content],
             _=>[]
         };

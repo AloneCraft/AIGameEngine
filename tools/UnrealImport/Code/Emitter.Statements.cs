@@ -4,8 +4,8 @@ namespace AIGameEngine.UnrealImport.Code;
 internal sealed partial class Emitter{
     /// <summary>出る実行の線の先を書く。線が無ければ何も書かない。</summary>
     private void Chain(GraphPin? Out){
-        if(Out is null){ return; }
-        foreach(var Next in Out.Links.ToArray()){ this.Enter(Next); }
+        if(Out is null){return;}
+        foreach(var Next in Out.Links.ToArray()){this.Enter(Next);}
     }
     private void Enter(GraphPin Entry){
         while(true){
@@ -13,9 +13,9 @@ internal sealed partial class Emitter{
                 this.Jump(Entry);
                 return;
             }
-            if(Entry.Node.Kind!="K2Node_Knot"){ break; }
+            if(Entry.Node.Kind!="K2Node_Knot"){break;}
             var Next=Entry.Node.Pins.Find(static Item=>Item.Output);
-            if(Next is null||Next.Links.Count==0){ return; }
+            if(Next is null||Next.Links.Count==0){return;}
             Entry=Next.Links[0];
         }
         this.Emit(Entry);
@@ -23,29 +23,34 @@ internal sealed partial class Emitter{
     /// <summary>何か所からも来る節は、別のメソッドにして呼ぶ。</summary>
     private void Jump(GraphPin Entry){
         var Name="節_"+Entry.Node.Number;
-        if(Entry.Node.ExecIn.Count()>1){ Name+="_"+Names.Identifier(Entry.Name).TrimStart('@'); }
-        if(this.KnownHeads.Add(Name)){ this.Heads.Add((Name,Entry)); }
+        if(Entry.Node.ExecIn.Count()>1){Name+="_"+Names.Identifier(Entry.Name).TrimStart('@');}
+        if(this.KnownHeads.Add(Name)){this.Heads.Add((Name,Entry));}
         if(!this.InFunction){
             this.Line("this."+Name+"();");
-        } else if(this.InLocal){
+        }else if(this.InLocal){
             this.Line("if("+Name+"()){ return true; }");
-        } else {
+        }else{
             this.Return("if("+Name+"()){ return 戻り; }","if("+Name+"()){ return; }");
         }
+    }
+    /// <summary>移した構造体に無い項目へ渡す線か。例は、状態木への合図に添える値で、見本の状態木はどれも読まない。</summary>
+    private bool Unread(GraphPin Next){
+        if(Next.Node.Kind!="K2Node_MakeStruct"||Next.Node.DataOut.FirstOrDefault() is not{}Made||Names.Type(Made.Type)==Names.Unknown){return false;}
+        return !Names.Members(Made.Type).Any(Item=>Names.Identifier(Item.Name)==Names.Identifier(Next.Name));
     }
     private void Else(){
         this.Close("} else {");
         this.Depth++;
         this.Blocks.Add(new(StringComparer.Ordinal));
     }
-    private static bool Linked(GraphPin? Pin)=>Pin is { Links.Count:>0 };
+    private static bool Linked(GraphPin? Pin)=>Pin is {Links.Count:>0};
     /// <summary>場面と一緒に残す値。無ければ、部品に置き場を作って書き直す。</summary>
     private string Kept(string Name,string Type){
-        if(this.Fields.TryAdd(Name,Type)){ this.Again=true; }
+        if(this.Fields.TryAdd(Name,Type)){this.Again=true;}
         return "this."+Name;
     }
     private void Branch(string Condition,GraphPin? True,GraphPin? False){
-        if(!Linked(True)&&!Linked(False)){ return; }
+        if(!Linked(True)&&!Linked(False)){return;}
         if(!Linked(True)){
             this.Open("if(!("+Condition+"))");
             this.Chain(False);
@@ -77,7 +82,7 @@ internal sealed partial class Emitter{
                 this.Branch(this.Value(Node.In("Condition")),Node.Out("then"),Node.Out("else"));
                 return;
             case "K2Node_ExecutionSequence":
-                foreach(var Next in Node.ExecOut){ this.Chain(Next); }
+                foreach(var Next in Node.ExecOut){this.Chain(Next);}
                 return;
             case "K2Node_VariableSet":this.SetVariable(Node);break;
             case "K2Node_VariableGet":{
@@ -87,7 +92,7 @@ internal sealed partial class Emitter{
                 this.Line("var 得"+Node.Number+"="+this.VariableValue(Node)+";");
                 this.Assign(Shown,"得"+Node.Number);
                 var Test="this.世.有効(得"+Node.Number+")";
-                if(Names.Type(Shown.Type)=="bool"){ Test="得"+Node.Number; }
+                if(Names.Type(Shown.Type)=="bool"){Test="得"+Node.Number;}
                 this.Branch(Test,Node.Out("then"),Node.Out("else"));
                 return;
             }
@@ -117,7 +122,7 @@ internal sealed partial class Emitter{
             case "K2Node_GenericCreateObject":this.Create(Node);break;
             case "K2Node_AddComponent":this.AddPart(Node);break;
             // 値を作るだけの節。使う節が、中身を読む。
-            case "K2Node_InstancedStruct" when Node.Pins.TrueForAll(static Item=>!Item.Output||Item.Links.Count==0||Item.Type.IsExec):break;
+            case "K2Node_InstancedStruct" when Node.Pins.TrueForAll(Item=>!Item.Output||Item.Type.IsExec||Item.Links.TrueForAll(this.Unread)):break;
             case "K2Node_WriteDataChannel":{
                 this.Prepare(Node.DataIn);
                 var Row=Node.DataIn.Where(static Item=>Item.Name is not("self" or "WorldContextObject" or "Channel" or "SearchParams" or "bVisibleToBlueprint" or "bVisibleToNiagaraCPU" or "bVisibleToNiagaraGPU"))
@@ -132,7 +137,7 @@ internal sealed partial class Emitter{
             case "K2Node_Timeline":this.Play(Node,Entry);return;
             // 外の機器から姿勢を受け取る口（LiveLink）は無い。UE で機器をつないでいないときと同じ道へ進む。
             case "K2Node_EvaluateLiveLinkFrameWithSpecificRole":
-                if(Node.Out("InvalidFrame") is { } Missing){ this.Chain(Missing); }
+                if(Node.Out("InvalidFrame") is {} Missing){this.Chain(Missing);}
                 return;
             case "K2Node_FunctionResult":this.Result(Node);return;
             case "K2Node_GetDataTableRow":{
@@ -155,15 +160,15 @@ internal sealed partial class Emitter{
         this.Prepare(Node.DataIn);
         var Later="続き_"+Node.Number;
         var Text=this.CallText(Node,out var Method,this.Code.Name+"."+Later);
-        var Waits=Method is { Latent:true };
+        var Waits=Method is {Latent:true};
         var Parts=this.PartsOf(Node);
         var Used=Node.DataOut.Where(Emitter.Used).ToArray();
         if(Parts.Count>0){
             this.Line("var 組"+Node.Number+"="+Text+";");
-            foreach(var Pin in Used){ this.Assign(Pin,this.CallPart(Node,Pin,"組"+Node.Number)); }
-        } else {
-            var Empty=Method is not null&&Method.Returns=="void"||this.Resolve(Node) is { Signature.Outputs.Count:0 };
-            if(!Empty&&Used.Length>0){ this.Assign(Used[0],Text); } else if(!Empty&&!Text.StartsWith("this.世.",StringComparison.Ordinal)&&!Text.StartsWith("UE.",StringComparison.Ordinal)){ this.Line("_="+Text+";"); } else {
+            foreach(var Pin in Used){this.Assign(Pin,this.CallPart(Node,Pin,"組"+Node.Number));}
+        }else{
+            var Empty=Method is not null&&Method.Returns=="void"||this.Resolve(Node) is {Signature.Outputs.Count:0};
+            if(!Empty&&Used.Length>0){this.Assign(Used[0],Text);}else if(!Empty&&!Text.StartsWith("this.世.",StringComparison.Ordinal)&&!Text.StartsWith("UE.",StringComparison.Ordinal)){this.Line("_="+Text+";");}else{
                 this.Line(Text+";");
                 foreach(var Pin in Used){
                     this.Lack("関数の値："+this.FunctionName(Node)+"."+Pin.Name);
@@ -176,20 +181,20 @@ internal sealed partial class Emitter{
             this.Chain(Next??Node.ExecOut.FirstOrDefault());
             return;
         }
-        if(Linked(Next)){ this.Later(Next!,Later); }
+        if(Linked(Next)){this.Later(Next!,Later);}
     }
     /// <summary>UE は並びを写して渡す。C# の List は写さないので、変数に入れるときに写す。</summary>
     private static string Copy(string Type,string Text){
-        if(Type.StartsWith("List<",StringComparison.Ordinal)||Type.StartsWith("Dictionary<",StringComparison.Ordinal)){ return "変える.写す("+Text+")"; }
+        if(Type.StartsWith("List<",StringComparison.Ordinal)||Type.StartsWith("Dictionary<",StringComparison.Ordinal)){return "変える.写す("+Text+")";}
         return Text;
     }
     private void SetVariable(GraphNode Node){
         this.Prepare(Node.DataIn);
         var Pin=Node.DataIn.FirstOrDefault(static Item=>Item.Name!="self");
-        if(Pin is null){ return; }
+        if(Pin is null){return;}
         var Text=Copy(Names.Type(Pin.Type),this.Value(Pin));
         this.SetVariable(Node,Text);
-        if(Node.Out("Output_Get") is { Links.Count:>0 } Out){ this.Assign(Out,this.VariableValue(Node)); }
+        if(Node.Out("Output_Get") is {Links.Count:>0} Out){this.Assign(Out,this.VariableValue(Node));}
     }
     /// <summary>変数の節（読む節でも書く節でもよい）が指す変数に、値を入れる。</summary>
     private void SetVariable(GraphNode Node,string Text){
@@ -203,14 +208,14 @@ internal sealed partial class Emitter{
         var Target=Node.In("self");
         var Parent=UnrealText.Reference(Reference.GetValueOrDefault("MemberParent"))??"";
         if(!Linked(Target)){
-            if(this.Code.FindVariable(Raw) is { } Own){
+            if(this.Code.FindVariable(Raw) is {} Own){
                 this.Line("this."+Own.Variable.Name+"="+Text+";");
                 return;
             }
             this.SetNative(Parent,Name,"this.self",Text);
             return;
         }
-        if(this.OwnerOf(Parent) is { } Owner&&Owner.FindVariable(Raw) is { } Known){
+        if(this.OwnerOf(Parent) is {} Owner&&Owner.FindVariable(Raw) is {} Known){
             this.Line("if("+Owner.Name+"の動き.の(this.世,"+this.Value(Target)+") is { } 相手"+Node.Number+"){ 相手"+Node.Number+"."+Known.Variable.Name+"="+Text+"; }");
             return;
         }
@@ -218,7 +223,7 @@ internal sealed partial class Emitter{
     }
     private void SetNative(string Parent,string Name,string Target,string Text){
         var Class=Parent[(Parent.LastIndexOf('.')+1)..];
-        if(Library.Find(Class,"Set_"+Name.TrimStart('@')) is { } Method){
+        if(Library.Find(Class,"Set_"+Name.TrimStart('@')) is {} Method){
             this.Line("UE."+Method.Class+"."+Method.Name+"(this.世,"+Target+","+Text+");");
             return;
         }
@@ -228,8 +233,8 @@ internal sealed partial class Emitter{
     /// <summary>参照の線の先にある変数へ書く。</summary>
     private void SetReference(GraphPin? Pin,string Text){
         var From=Pin?.Links.FirstOrDefault();
-        while(From is { Node.Kind:"K2Node_Knot" }){ From=From.Node.Pins.Find(static Item=>!Item.Output)?.Links.FirstOrDefault(); }
-        if(From is null){ return; }
+        while(From is {Node.Kind:"K2Node_Knot"}){From=From.Node.Pins.Find(static Item=>!Item.Output)?.Links.FirstOrDefault();}
+        if(From is null){return;}
         switch(From.Node.Kind){
             case "K2Node_VariableGet":this.SetVariable(From.Node,Copy(Names.Type(From.Type),Text));return;
             case "K2Node_TemporaryVariable":this.Assign(From,Text,true);return;
@@ -252,7 +257,7 @@ internal sealed partial class Emitter{
         var Name="型"+Node.Number;
         this.Line("var "+Name+"="+Text+";");
         foreach(var Pin in Node.DataOut){
-            if(Pin.Name=="bSuccess"){ this.Assign(Pin,Name+".ある"); } else { this.Assign(Pin,Name); }
+            if(Pin.Name=="bSuccess"){this.Assign(Pin,Name+".ある");}else{this.Assign(Pin,Name);}
         }
         this.Branch(Name+".ある",Node.Out("then"),Node.Out("CastFailed"));
     }
@@ -285,7 +290,7 @@ internal sealed partial class Emitter{
                 this.Prepare(Node.DataIn);
                 this.Line("var 列"+Number+"="+this.Value(Node.In("Array"))+";");
                 var Header="for(var "+Counter+"=0;"+Counter+"<列"+Number+".Count"+Stop+";"+Counter+"++)";
-                if(Name[0]=='R'){ Header="for(var "+Counter+"=列"+Number+".Count-1;"+Counter+">=0;"+Counter+"--)"; }
+                if(Name[0]=='R'){Header="for(var "+Counter+"=列"+Number+".Count-1;"+Counter+">=0;"+Counter+"--)";}
                 this.Loop(Node,Header,()=>{
                     this.Assign(Node.Out("Array Element")!,"列"+Number+"["+Counter+"]");
                     this.Assign(Node.Out("Array Index")!,Counter);
@@ -313,7 +318,7 @@ internal sealed partial class Emitter{
                 var Closed=UnrealText.Bool(Node.In("Start Closed")?.Default,false);
                 var Flag=this.Kept(Closed?"開けた_"+Number:"済んだ_"+Number,"bool");
                 var (Ready,Reset,Used)=("!"+Flag,"false","true");
-                if(Closed){ (Ready,Reset,Used)=(Flag,"true","false"); }
+                if(Closed){(Ready,Reset,Used)=(Flag,"true","false");}
                 if(Entry.Name=="Reset"){
                     this.Line(Flag+"="+Reset+";");
                     return;
@@ -333,7 +338,7 @@ internal sealed partial class Emitter{
                 this.Prepare(Node.DataIn);
                 this.Open("if("+Count+"<"+this.Value(Node.In("N"))+")");
                 this.Line(Count+"="+Count+"+1;");
-                if(Node.Out("Counter") is { } Pin){ this.Assign(Pin,Count); }
+                if(Node.Out("Counter") is {} Pin){this.Assign(Pin,Count);}
                 this.Chain(Node.Out("Exit"));
                 this.Close();
                 return;
@@ -341,7 +346,7 @@ internal sealed partial class Emitter{
             case "FlipFlop":{
                 var Flag=this.Kept("表_"+Number,"bool");
                 this.Line(Flag+"=!"+Flag+";");
-                if(Node.Out("IsA") is { } Pin){ this.Assign(Pin,Flag); }
+                if(Node.Out("IsA") is {} Pin){this.Assign(Pin,Flag);}
                 this.Branch(Flag,Node.Out("A"),Node.Out("B"));
                 return;
             }
@@ -353,7 +358,7 @@ internal sealed partial class Emitter{
                     case "Close":this.Line(Flag+"="+(!Closed).ToString().ToLowerInvariant()+";");return;
                     case "Toggle":this.Line(Flag+"=!"+Flag+";");return;
                 }
-                if(!Closed){ Flag="!"+Flag; }
+                if(!Closed){Flag="!"+Flag;}
                 this.Branch(Flag,Node.Out("Exit"),null);
                 return;
             }
@@ -364,9 +369,9 @@ internal sealed partial class Emitter{
                 this.Prepare(Node.DataIn);
                 var Target=Node.DataIn.First();
                 var Sign="+";
-                if(Name[0]=='D'){ Sign="-"; }
+                if(Name[0]=='D'){Sign="-";}
                 this.SetReference(Target,"("+this.Value(Target)+Sign+"1)");
-                foreach(var Pin in Node.DataOut){ this.Assign(Pin,this.Value(Target)); }
+                foreach(var Pin in Node.DataOut){this.Assign(Pin,this.Value(Target));}
                 break;
             }
             default:
@@ -380,8 +385,8 @@ internal sealed partial class Emitter{
         this.Open("switch("+this.Value(Node.In("Selection"))+")");
         foreach(var Pin in Node.ExecOut.Where(Linked)){
             var Case="case "+Names.Quote(Names.Enum(Pin.Name))+":";
-            if(Node.Kind=="K2Node_SwitchInteger"){ Case="case "+Pin.Name+":"; }
-            if(Pin.Name=="Default"){ Case="default:"; }
+            if(Node.Kind=="K2Node_SwitchInteger"){Case="case "+Pin.Name+":";}
+            if(Pin.Name=="Default"){Case="default:";}
             this.Open(Case);
             this.Chain(Pin);
             this.Line("break;");
@@ -402,7 +407,7 @@ internal sealed partial class Emitter{
         this.Line(State+"=門"+Node.Number+";");
         this.Open("switch(口"+Node.Number+")");
         for(var Index=0;Index<Ways.Length;Index++){
-            if(!Linked(Ways[Index])){ continue; }
+            if(!Linked(Ways[Index])){continue;}
             this.Open("case "+Index+":");
             this.Chain(Ways[Index]);
             this.Line("break;");
@@ -418,36 +423,36 @@ internal sealed partial class Emitter{
         if(Target is not null&&Names.Type(Target.Type)!=Names.Unknown){
             var Known=Names.Members(Target.Type).Select(static Item=>Names.Identifier(Item.Name)).ToHashSet(StringComparer.Ordinal);
             foreach(var Pin in Node.DataIn.Where(Item=>Item!=Target)){
-                if(Known.Contains(Names.Identifier(Pin.Name))){ this.Line(Name+"."+Names.Identifier(Pin.Name)+"="+this.Value(Pin)+";"); } else { this.Lack("構造体の項目："+Target.Type.ObjectName+"."+Pin.Name); }
+                if(Known.Contains(Names.Identifier(Pin.Name))){this.Line(Name+"."+Names.Identifier(Pin.Name)+"="+this.Value(Pin)+";");}else{this.Lack("構造体の項目："+Target.Type.ObjectName+"."+Pin.Name);}
             }
         }
         this.SetReference(Target,Name);
-        if(Node.Out("StructOut") is { } Out){ this.Assign(Out,Name); }
+        if(Node.Out("StructOut") is {} Out){this.Assign(Out,Name);}
     }
     private string DelegateTarget(GraphNode Node){
-        if(Linked(Node.In("self"))){ return this.Value(Node.In("self")); }
+        if(Linked(Node.In("self"))){return this.Value(Node.In("self"));}
         return "this.self";
     }
     private void Bind(GraphNode Node,string Verb){
         this.Prepare(Node.DataIn);
         var Text="this.世."+Verb+"("+this.DelegateTarget(Node)+","+Names.Quote(Node.Member("DelegateReference").Name);
-        if(Verb!="全部外す"){ Text+=","+this.Value(Node.In("Delegate")); }
+        if(Verb!="全部外す"){Text+=","+this.Value(Node.In("Delegate"));}
         this.Line(Text+");");
     }
     private void Notify(GraphNode Node){
         this.Prepare(Node.DataIn);
         this.Line("this.世.知らせる("+this.DelegateTarget(Node)+","+Names.Quote(Node.Member("DelegateReference").Name)+string.Concat(Node.DataIn.Where(static Item=>Item.Name!="self").Select(Item=>","+this.Value(Item)))+");");
     }
-    private static readonly HashSet<string> SpawnPins=new(StringComparer.Ordinal){ "self","Class","SpawnTransform","CollisionHandlingOverride","TransformScaleMethod","Owner","Instigator","WorldContextObject","OwningPlayer","Outer","TemplateName","bManualAttachment","RelativeTransform","ComponentTemplateContext","bDeferredFinish" };
+    private static readonly HashSet<string> SpawnPins=new(StringComparer.Ordinal){"self","Class","SpawnTransform","CollisionHandlingOverride","TransformScaleMethod","Owner","Instigator","WorldContextObject","OwningPlayer","Outer","TemplateName","bManualAttachment","RelativeTransform","ComponentTemplateContext","bDeferredFinish"};
     private void Fill(GraphNode Node,string Name){
-        foreach(var Pin in Node.DataIn.Where(static Item=>!SpawnPins.Contains(Item.Name))){ this.Line("this.世.入れる("+Name+","+Names.Quote(Names.Identifier(Pin.Name))+","+this.Value(Pin)+");"); }
-        if(Node.Out("ReturnValue") is { } Out){ this.Assign(Out,Name); }
+        foreach(var Pin in Node.DataIn.Where(static Item=>!SpawnPins.Contains(Item.Name))){this.Line("this.世.入れる("+Name+","+Names.Quote(Names.Identifier(Pin.Name))+","+this.Value(Pin)+");");}
+        if(Node.Out("ReturnValue") is {} Out){this.Assign(Out,Name);}
     }
     private void Spawn(GraphNode Node){
         this.Prepare(Node.DataIn);
         var Name="生"+Node.Number;
         var Owner="default";
-        if(Linked(Node.In("Owner"))){ Owner=this.Value(Node.In("Owner")); }
+        if(Linked(Node.In("Owner"))){Owner=this.Value(Node.In("Owner"));}
         this.Line("var "+Name+"=this.世.生み始める("+this.Value(Node.In("Class"))+","+this.Value(Node.In("SpawnTransform"))+","+Owner+");");
         this.Fill(Node,Name);
         this.Line("this.世.生み終える("+Name+");");
@@ -467,17 +472,17 @@ internal sealed partial class Emitter{
         var Inputs=Node.DataIn.Where(static Item=>Item.Name!="ProxyTable").ToList();
         // 並びは表が決める。代わりの表には並びが無いので、物、構造体の順にする。
         var Order=this.Choosers.Contexts(Source.Package(Table));
-        if(Order.Count==0){ Order=[.. Inputs.Concat(Outputs).Select(static Item=>Item.Name)]; }
+        if(Order.Count==0){Order=[.. Inputs.Concat(Outputs).Select(static Item=>Item.Name)];}
         var Rows=Order.Select(Item=>{
-            if(Inputs.Find(Pin=>Pin.Name==Item) is not { } Pin){ return "null"; }
+            if(Inputs.Find(Pin=>Pin.Name==Item) is not {} Pin){return "null";}
             // つないでいない物は、この図の持ち主。
-            if(Pin.Links.Count==0){ return "this.self"; }
+            if(Pin.Links.Count==0){return "this.self";}
             return this.Value(Pin);
         });
         this.Line("var "+Name+"=new 選ぶ場(this.世,["+string.Join(",",Rows)+"]);");
         var Result="this.世.選ぶ("+Name+","+Names.Quote(Source.Package(Table))+")";
-        if(Node.Kind=="K2Node_EvaluateProxy2"){ Result="this.世.代わりを選ぶ("+Name+","+this.Value(Node.In("ProxyTable"))+","+Names.Quote(Source.Package(Table))+")"; }
-        if(Node.Out("Result") is { } Chosen&&Used(Chosen)){ this.Assign(Chosen,Result); } else { this.Line(Result+";"); }
+        if(Node.Kind=="K2Node_EvaluateProxy2"){Result="this.世.代わりを選ぶ("+Name+","+this.Value(Node.In("ProxyTable"))+","+Names.Quote(Source.Package(Table))+")";}
+        if(Node.Out("Result") is {} Chosen&&Used(Chosen)){this.Assign(Chosen,Result);}else{this.Line(Result+";");}
         foreach(var Pin in Outputs.Where(Used)){
             var Index=Order.IndexOf(Pin.Name);
             var Members=Names.Members(Pin.Type).Where(Item=>Names.Type(Item.Type)!=Names.Unknown).Select(Item=>{
@@ -498,13 +503,13 @@ internal sealed partial class Emitter{
         }
         var (Good,Bad)=("続き_"+Node.Number,"続き_"+Node.Number+"失敗");
         var (Arrived,Failed)=(Node.Out("OnSuccess")??Node.Out("OnMoveFinished"),Node.Out("OnFail")??Node.Out("OnRequestFailed"));
-        foreach(var Pin in Node.DataOut.Where(Emitter.Used)){ this.Lack("関数の値：AIMoveTo."+Pin.Name); }
+        foreach(var Pin in Node.DataOut.Where(Emitter.Used)){this.Lack("関数の値：AIMoveTo."+Pin.Name);}
         this.Line("this.世.歩いて待つ(this.self,"+Names.Quote(this.Code.Name+"."+Good)+","+Names.Quote(this.Code.Name+"."+Bad)+","+this.Value(Node.In("Pawn")??Node.In("Controller"))+","+this.Value(Node.In("Destination")??Node.In("GoalLocation"))
             +","+this.Value(Node.In("TargetActor")??Node.In("GoalActor"))+","+this.Value(Node.In("AcceptanceRadius"))+");");
-        if(Linked(Arrived)){ this.Later(Arrived!,Good); }
+        if(Linked(Arrived)){this.Later(Arrived!,Good);}
         // UE の AITask は、着けなかったときも「歩き終わった」を呼ぶ。
-        if(Node.Kind=="K2Node_LatentGameplayTaskCall"&&!Linked(Failed)){ Failed=Arrived; }
-        if(Linked(Failed)){ this.Later(Failed!,Bad); }
+        if(Node.Kind=="K2Node_LatentGameplayTaskCall"&&!Linked(Failed)){Failed=Arrived;}
+        if(Linked(Failed)){this.Later(Failed!,Bad);}
         this.Chain(Node.Out("then"));
     }
     private void AddPart(GraphNode Node){
@@ -523,7 +528,7 @@ internal sealed partial class Emitter{
         }
         // 古い版で作った節は、ひな形の名前を線の既定値に持つ。
         var Template=Node.Text("TemplateName");
-        if(Template.Length==0){ Template=Node.In("TemplateName")?.Default??""; }
+        if(Template.Length==0){Template=Node.In("TemplateName")?.Default??"";}
         this.Line("var "+Name+"=this.世.部品を足す(this.self,"+Names.Quote(this.Code.Package)+","+Names.Quote(Template)+","+this.Value(Node.In("RelativeTransform"))+","+this.Value(Node.In("bManualAttachment"))+");");
         this.Fill(Node,Name);
     }
@@ -537,7 +542,7 @@ internal sealed partial class Emitter{
         this.Line("{");
         this.Line("var 軸"+Node.Number+"=this."+Name+";");
         var Time=Names.Number(0);
-        if(Entry.Name=="SetNewTime"){ Time=this.Value(Node.In("NewTime")); }
+        if(Entry.Name=="SetNewTime"){Time=this.Value(Node.In("NewTime"));}
         this.Line("軸"+Node.Number+".操作("+Names.Quote(Entry.Name)+","+Time+","+this.LengthOf(Node)+");");
         this.Line("this."+Name+"=軸"+Node.Number+";");
         this.Line("}");
@@ -548,11 +553,11 @@ internal sealed partial class Emitter{
         var Outputs=this.Function?.Outputs??[];
         var Values=Outputs.Select(Output=>{
             var Pin=Node.DataIn.FirstOrDefault(Item=>Names.Identifier(Item.Name)==Names.Identifier(Output.Name));
-            if(Pin is null){ return "default!"; }
+            if(Pin is null){return "default!";}
             return Copy(Names.Type(Pin.Type),this.Value(Pin));
         }).ToArray();
-        if(Values.Length==1){ this.Line("戻り="+Values[0]+";"); }
-        if(Values.Length>1){ this.Line("戻り=("+string.Join(",",Values)+");"); }
-        if(this.InLocal){ this.Line("return true;"); } else { this.Return("return 戻り;","return;"); }
+        if(Values.Length==1){this.Line("戻り="+Values[0]+";");}
+        if(Values.Length>1){this.Line("戻り=("+string.Join(",",Values)+");");}
+        if(this.InLocal){this.Line("return true;");}else{this.Return("return 戻り;","return;");}
     }
 }

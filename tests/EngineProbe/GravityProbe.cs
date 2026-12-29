@@ -3,13 +3,13 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Vehicles;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Vehicles;
+using AIGameEngine.World;
 
 namespace AIGameEngine.EngineProbe;
 
@@ -19,7 +19,7 @@ namespace AIGameEngine.EngineProbe;
 /// </summary>
 internal static partial class GravityProbe{
     private const string RecordPath="features/physics.gravity-query/基準のハッシュ.json";
-    private const string EntrancePath="src/Runtime/Physics/GravityQuery.cs";
+    private const string EntrancePath="src/Physics/GravityQuery.cs";
     private const int ManyWorkers=8;
     private static readonly (string Name,Func<int,List<ulong>> Run)[] Scenes=[
         ("積んだ箱",Piles),
@@ -213,7 +213,7 @@ internal static partial class GravityProbe{
         var Id=1;
         using(var Level=JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder,"Lvl_森の手紙配達.json")))){
             foreach(var Node in Level.RootElement.GetProperty("root").GetProperty("children").EnumerateArray()){
-                if(Members(Node,".Collider") is null||Members(Node,".Transform") is not { } Place){continue;}
+                if(Members(Node,".Collider") is null||Members(Node,".Transform") is not {} Place){continue;}
                 Require(World.Upsert(PhysicsBodyDescription.CreateStaticBox(new Entity(Id++,1),Vector(Place.GetProperty("Position")),Vector(Place.GetProperty("Scale"))/2)));
             }
         }

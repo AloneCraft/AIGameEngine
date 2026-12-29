@@ -1,0 +1,42 @@
+[
+  {
+    "id": "no-radius",
+    "breaks": "球とカプセルの半径を忘れ、芯だけで当たりを調べる",
+    "file": "src/Physics/PhysicsShapeCast.cs",
+    "find": "var Radius=Body.Radius+Obstacle.Radius;",
+    "replace": "var Radius=Obstacle.Radius;",
+    "caughtBy": ["shape-cast"]
+  },
+  {
+    "id": "no-shrink",
+    "breaks": "かすっただけの相手も連続衝突に数え、床を滑る物を止める",
+    "file": "src/Physics/PhysicsShapeCast.cs",
+    "find": "var Shrunk=CreateCore(Part,Origin,Margin);",
+    "replace": "var Shrunk=CreateCore(Part,Origin,LogicalScalar.Zero);",
+    "caughtBy": ["shape-cast"]
+  },
+  {
+    "id": "trigger-blocks",
+    "breaks": "当たりのないトリガーで、速い物が止まる",
+    "file": "src/Physics/DeterministicPhysicsWorld.cs",
+    "find": "||Other.Collider.IsTrigger||Body.Collider.IsTrigger",
+    "replace": "",
+    "caughtBy": ["shape-cast"]
+  },
+  {
+    "id": "sphere-only-pairs",
+    "breaks": "速い物どうしの判定が、球だけに戻る",
+    "file": "src/Physics/DeterministicPhysicsWorld.cs",
+    "find": "HasCcd|=!Body.Faulted&&Body.Collider.Shape!=ColliderShape.StaticTriangleMesh",
+    "replace": "HasCcd|=!Body.Faulted&&Body.Collider.Shape==ColliderShape.Sphere",
+    "caughtBy": ["shape-cast"]
+  },
+  {
+    "id": "no-ccd",
+    "breaks": "速い物どうしの判定が、まったく働かない",
+    "file": "src/Physics/DeterministicPhysicsWorld.cs",
+    "find": "if(HasCcd){this.ResolveSweeps(Tick,DeltaSeconds);}",
+    "replace": "if(HasCcd&&DeltaSeconds.IsZero){this.ResolveSweeps(Tick,DeltaSeconds);}",
+    "caughtBy": ["shape-cast", "existing"]
+  }
+]

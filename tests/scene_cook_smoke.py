@@ -14,10 +14,10 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools/Cook.Cli/Cook.Cli.csproj"
 MODULES = {name: ROOT / f"plugins/{name}/Cook/{name}.Cook.csproj" for name in ("Navigation", "Destruction")}
-TRANSFORM = "CSharpGameEngine.Entities.Transform"
-COLLIDER = "CSharpGameEngine.Runtime.Physics.Collider"
-BOUNDS = "CSharpGameEngine.Navigation.NavMeshBounds"
-DESTRUCTIBLE = "CSharpGameEngine.Destruction.Destructible"
+TRANSFORM = "AIGameEngine.Entities.Transform"
+COLLIDER = "AIGameEngine.Runtime.Physics.Collider"
+BOUNDS = "AIGameEngine.Navigation.NavMeshBounds"
+DESTRUCTIBLE = "AIGameEngine.Destruction.Destructible"
 FOLDERS = {"Navigation": "Assets/Navigation", "Destruction": "Assets/Destruction"}
 
 
@@ -133,6 +133,20 @@ def main() -> None:
         files["Scenes/Yard.json"] = scene("Yard", node("yard", children=(solid,)))
         result = cook("solid", "Destruction", "Yard", files)
         assert result[0].returncode == 0 and not result[1], output(result[0])
+
+        # 一覧で渡した入力は、1 つずつ渡したときと同じ物を書く。失敗した入力は最後に失敗として返し、ほかの入力は書き終える。
+        project = pathlib.Path(folder, "change")
+        broken = scene("Broken", node("broken"))
+        (project / "Scenes/Broken.json").write_text(json.dumps(broken), encoding="utf-8")
+        for names, code in ((("Crate", "Yard"), 0), (("Broken", "Crate", "Yard"), 1)):
+            listed = project / "list.txt"
+            listed.write_text("".join(f"{project / 'Scenes' / name}.json\n" for name in names), encoding="utf-8")
+            out = project / f"out-list-{code}"
+            result = run("dotnet", cli, "cook", dll["Destruction"], f"@{listed}", out, "--project", project)
+            assert result.returncode == code and ("DST009" in output(result)) == bool(code), output(result)
+            written = {path.name: path.read_bytes() for path in (out / FOLDERS["Destruction"]).glob("*")}
+            alone = {path.name: path.read_bytes() for name in ("Crate", "Yard") for path in (project / f"out-Destruction-{name}" / FOLDERS["Destruction"]).glob("*")}
+            assert written == alone and written, f"一覧で渡した結果が違う: {sorted(written)} / {sorted(alone)}"
     print("scene cook ok")
 
 

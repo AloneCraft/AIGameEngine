@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Rendering;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
-public sealed class VirtualShadowMovementSpec {
+public sealed class VirtualShadowMovementSpec{
     [Fact]
     public void SlowCasterMovesItsShadowAndClearsItsOldPosition(){
         const float HalfWidth=.003f;

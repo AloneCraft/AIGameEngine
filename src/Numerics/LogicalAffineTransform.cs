@@ -1,10 +1,10 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 public readonly record struct LogicalAffineTransform(
-    Logical.Vector3 RAxis,Logical.Vector3 UAxis,Logical.Vector3 FAxis,Logical.Vector3 Translation) {
+    Logical.Vector3 RAxis,Logical.Vector3 UAxis,Logical.Vector3 FAxis,Logical.Vector3 Translation){
     public static LogicalAffineTransform Identity=>new(Logical.Vector3.UnitR,Logical.Vector3.UnitU,Logical.Vector3.UnitF,Logical.Vector3.Zero);
     public static bool TryCreateTrs(Logical.Vector3 Position,LogicalQuaternion Rotation,Logical.Vector3 Scale,out LogicalAffineTransform Result){
         Result=default;
-        if(Scale.R.IsZero||Scale.U.IsZero||Scale.F.IsZero){ return false; }
+        if(Scale.R.IsZero||Scale.U.IsZero||Scale.F.IsZero){return false;}
         if(Rotation==LogicalQuaternion.Identity){
             var Zero=LogicalScalar.Zero;
             Result=new(new(Scale.R,Zero,Zero),new(Zero,Scale.U,Zero),new(Zero,Zero,Scale.F),Position);
@@ -34,7 +34,7 @@ public readonly record struct LogicalAffineTransform(
             ||!LogicalScalar.TrySubtract(M33,TwoUU,out M33)
             ||!TryScale(new Logical.Vector3(M11,M12,M13),Scale.R,out var RAxis)
             ||!TryScale(new Logical.Vector3(M21,M22,M23),Scale.U,out var UAxis)
-            ||!TryScale(new Logical.Vector3(M31,M32,M33),Scale.F,out var FAxis)){ return false; }
+            ||!TryScale(new Logical.Vector3(M31,M32,M33),Scale.F,out var FAxis)){return false;}
         Result=new LogicalAffineTransform(RAxis,UAxis,FAxis,Position);
         return true;
     }
@@ -47,13 +47,13 @@ public readonly record struct LogicalAffineTransform(
         return TryLinearCombination(Vector.R,this.RAxis,Vector.U,this.UAxis,Vector.F,this.FAxis,out Result);
     }
     public static bool TryMultiply(LogicalAffineTransform Left,LogicalAffineTransform Right,out LogicalAffineTransform Result){
-        if(Right==Identity){ Result=Left;return true; }
-        if(Left==Identity){ Result=Right;return true; }
+        if(Right==Identity){Result=Left;return true;}
+        if(Left==Identity){Result=Right;return true;}
         Result=default;
         if(!Right.TryTransformVector(Left.RAxis,out var RAxis)
             ||!Right.TryTransformVector(Left.UAxis,out var UAxis)
             ||!Right.TryTransformVector(Left.FAxis,out var FAxis)
-            ||!Right.TryTransformPoint(Left.Translation,out var Translation)){ return false; }
+            ||!Right.TryTransformPoint(Left.Translation,out var Translation)){return false;}
         Result=new LogicalAffineTransform(RAxis,UAxis,FAxis,Translation);
         return true;
     }

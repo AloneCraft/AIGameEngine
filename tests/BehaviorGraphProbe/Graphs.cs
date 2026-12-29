@@ -1,77 +1,77 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Behaviour;
-using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Runtime.Behaviour.BehaviorNodes;
 namespace BehaviorGraphProbe;
-public partial struct 順番:IBehaviorGraph {
+public partial struct 順番:IBehaviorGraph{
     public static BehaviorNode Root=>Sequence(あ,い);
     static BehaviorNode あ=>Do(new 甲{始め=true});
     static BehaviorNode い=>Do(new 乙{始め=true});
 }
-public partial struct 選択:IBehaviorGraph {
+public partial struct 選択:IBehaviorGraph{
     public static BehaviorNode Root=>Selector(あ,い);
     static BehaviorNode あ=>Do(new 甲{始め=true});
     static BehaviorNode い=>Do(new 乙{始め=true});
 }
 /// <summary>全部成功で成功。1 つ失敗で失敗する。</summary>
-public partial struct 同時:IBehaviorGraph {
+public partial struct 同時:IBehaviorGraph{
     public static BehaviorNode Root=>Parallel(あ,い,う);
     static BehaviorNode あ=>Do(new 甲{始め=true});
     static BehaviorNode い=>Do(new 乙{始め=true});
     static BehaviorNode う=>Do(new 丙{始め=true});
 }
 /// <summary>1 つ成功で成功。全部失敗で失敗する。</summary>
-public partial struct 早い者勝ち:IBehaviorGraph {
+public partial struct 早い者勝ち:IBehaviorGraph{
     public static BehaviorNode Root=>Parallel(BehaviorCount.Any,BehaviorCount.All,あ,い,う);
     static BehaviorNode あ=>Do(new 甲{始め=true});
     static BehaviorNode い=>Do(new 乙{始め=true});
     static BehaviorNode う=>Do(new 丙{始め=true});
 }
-public partial struct 待つ:IBehaviorGraph {
+public partial struct 待つ:IBehaviorGraph{
     public static BehaviorNode Root=>Sequence(あ,間,い);
     static BehaviorNode 間=>Wait(0.1f);
     static BehaviorNode あ=>Do(new 甲{始め=true});
     static BehaviorNode い=>Do(new 乙{始め=true});
 }
-public partial struct 値だけ待つ:IBehaviorGraph {
+public partial struct 値だけ待つ:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Sequence(間,あ);
     static BehaviorNode 間=>Wait(B.間);
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct 三回:IBehaviorGraph {
+public partial struct 三回:IBehaviorGraph{
     public static BehaviorNode Root=>Repeat(あ,3);
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct 成功するまで:IBehaviorGraph {
+public partial struct 成功するまで:IBehaviorGraph{
     public static BehaviorNode Root=>Repeat(あ,Until:BehaviorResult.Success);
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct 二回のうちに失敗:IBehaviorGraph {
+public partial struct 二回のうちに失敗:IBehaviorGraph{
     public static BehaviorNode Root=>Repeat(あ,2,BehaviorResult.Failure);
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct すぐ終わる子:IBehaviorGraph {
+public partial struct すぐ終わる子:IBehaviorGraph{
     static ref 値 W=>ref Write<値>();
     public static BehaviorNode Root=>Sequence(回す,あ);
     static BehaviorNode 回す=>Repeat(数える,4);
     static BehaviorNode 数える=>Set(ref W.数,W.数+1);
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct 逆:IBehaviorGraph {
+public partial struct 逆:IBehaviorGraph{
     public static BehaviorNode Root=>Invert(あ);
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct 休む:IBehaviorGraph {
+public partial struct 休む:IBehaviorGraph{
     public static BehaviorNode Root=>Selector(間を空ける,い);
     static BehaviorNode 間を空ける=>Cooldown(あ,0.1f);
     static BehaviorNode あ=>Do(new 甲{始め=true});
     static BehaviorNode い=>Do(new 乙{始め=true});
 }
-public partial struct 時間切れ:IBehaviorGraph {
+public partial struct 時間切れ:IBehaviorGraph{
     public static BehaviorNode Root=>Timeout(あ,0.1f);
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct 守る:IBehaviorGraph {
+public partial struct 守る:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Selector(守り,巡り);
     static BehaviorNode 守り=>Sequence(あ).When(B.距離<5);
@@ -80,7 +80,7 @@ public partial struct 守る:IBehaviorGraph {
     static BehaviorNode い=>Do(new 乙{始め=true});
     static BehaviorNode う=>Do(new 丙{始め=true});
 }
-public partial struct 守る両方:IBehaviorGraph {
+public partial struct 守る両方:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Selector(守り,巡り);
     static BehaviorNode 守り=>Sequence(あ).When(B.距離<5,BehaviorAbort.Both);
@@ -89,7 +89,7 @@ public partial struct 守る両方:IBehaviorGraph {
     static BehaviorNode い=>Do(new 乙{始め=true});
     static BehaviorNode う=>Do(new 丙{始め=true});
 }
-public partial struct 守る下だけ:IBehaviorGraph {
+public partial struct 守る下だけ:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Selector(守り,巡り);
     static BehaviorNode 守り=>Sequence(あ).When(B.距離<5,BehaviorAbort.Lower);
@@ -98,7 +98,7 @@ public partial struct 守る下だけ:IBehaviorGraph {
     static BehaviorNode い=>Do(new 乙{始め=true});
     static BehaviorNode う=>Do(new 丙{始め=true});
 }
-public partial struct 守る自分だけ:IBehaviorGraph {
+public partial struct 守る自分だけ:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Selector(守り,巡り);
     static BehaviorNode 守り=>Sequence(あ).When(B.距離<5,BehaviorAbort.Self);
@@ -107,7 +107,7 @@ public partial struct 守る自分だけ:IBehaviorGraph {
     static BehaviorNode い=>Do(new 乙{始め=true});
     static BehaviorNode う=>Do(new 丙{始め=true});
 }
-public partial struct 守るやめない:IBehaviorGraph {
+public partial struct 守るやめない:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Selector(守り,巡り);
     static BehaviorNode 守り=>Sequence(あ).When(B.距離<5,BehaviorAbort.None);
@@ -116,7 +116,7 @@ public partial struct 守るやめない:IBehaviorGraph {
     static BehaviorNode い=>Do(new 乙{始め=true});
     static BehaviorNode う=>Do(new 丙{始め=true});
 }
-public partial struct 深い所まで:IBehaviorGraph {
+public partial struct 深い所まで:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Selector(逃げる,戦う);
     static BehaviorNode 逃げる=>Wait(0.05f).When(B.怖い);
@@ -129,7 +129,7 @@ public partial struct 深い所まで:IBehaviorGraph {
     static BehaviorNode う=>Do(new 丙{始め=true});
 }
 /// <summary>移る先もやめる方も、同じ行動を使う。</summary>
-public partial struct 同じ行動へ移る:IBehaviorGraph {
+public partial struct 同じ行動へ移る:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Selector(急ぎ,あ);
     static BehaviorNode 急ぎ=>Sequence(二つ目).When(B.怖い);
@@ -137,7 +137,7 @@ public partial struct 同じ行動へ移る:IBehaviorGraph {
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
 /// <summary>どれか 1 つでも違えば、甲まで進まない。</summary>
-public partial struct 条件の式:IBehaviorGraph {
+public partial struct 条件の式:IBehaviorGraph{
     private const int 下限=2;
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Sequence(小数,並べて,否定,余り,計算,選ぶ,列挙,場所の中,定数,場所,相手,相手がある,負,変換,入れ子,割合,あ);
@@ -159,31 +159,31 @@ public partial struct 条件の式:IBehaviorGraph {
     static BehaviorNode 割合=>Condition(LogicalScalar.FromRatio(5,2)==B.距離);
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct 話す:IBehaviorGraph {
+public partial struct 話す:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Selector(話し,い);
     static BehaviorNode 話し=>Sequence(あ).When(Exists(B.友));
     static BehaviorNode あ=>Do(new 甲{始め=true});
     static BehaviorNode い=>Do(new 乙{始め=true});
 }
-public partial struct 中のグラフ:IBehaviorGraph {
+public partial struct 中のグラフ:IBehaviorGraph{
     static ref 値 W=>ref Write<値>();
     public static BehaviorNode Root=>Sequence(い,足す);
     static BehaviorNode 足す=>Set(ref W.数,W.数+10);
     static BehaviorNode い=>Do(new 乙{始め=true});
 }
-public partial struct 外のグラフ:IBehaviorGraph {
+public partial struct 外のグラフ:IBehaviorGraph{
     public static BehaviorNode Root=>Sequence(呼ぶ,あ);
     static BehaviorNode 呼ぶ=>Graph<中のグラフ>();
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct 二度呼ぶ:IBehaviorGraph {
+public partial struct 二度呼ぶ:IBehaviorGraph{
     public static BehaviorNode Root=>Sequence(一度目,二度目);
     static BehaviorNode 一度目=>Graph<中のグラフ>();
     static BehaviorNode 二度目=>Graph<中のグラフ>();
 }
 /// <summary>毎ティック、値を書き、待ち、選び直す。</summary>
-public partial struct 休まない:IBehaviorGraph {
+public partial struct 休まない:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     static ref 値 W=>ref Write<値>();
     public static BehaviorNode Root=>Selector(来ない,回し);
@@ -194,7 +194,7 @@ public partial struct 休まない:IBehaviorGraph {
     static BehaviorNode 間=>Wait(0.05f);
     static BehaviorNode あ=>Do(new 甲{始め=true});
 }
-public partial struct 大勢:IBehaviorGraph {
+public partial struct 大勢:IBehaviorGraph{
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Selector(守り,巡り);
     static BehaviorNode 守り=>Sequence(あ).When(B.距離<5);
@@ -204,7 +204,7 @@ public partial struct 大勢:IBehaviorGraph {
     static BehaviorNode い=>Do(new 乙{始め=true});
 }
 /// <summary>値を書いてから、書いた値で行動を始める。</summary>
-public partial struct 書いて行く:IBehaviorGraph {
+public partial struct 書いて行く:IBehaviorGraph{
     static ref 値 W=>ref Write<値>();
     static ref readonly 値 B=>ref Read<値>();
     public static BehaviorNode Root=>Sequence(数を書く,写す,旗を立てる,場所を写す,出かける);
@@ -215,11 +215,11 @@ public partial struct 書いて行く:IBehaviorGraph {
     static BehaviorNode 出かける=>Do(new 行く{速さ=B.距離,先=B.家,誰=B.友,段=B.数,急ぐ=B.旗});
 }
 /// <summary>行動の部品の値を、そのまま使う。</summary>
-public partial struct そのまま行く:IBehaviorGraph {
+public partial struct そのまま行く:IBehaviorGraph{
     public static BehaviorNode Root=>Do<行く>();
 }
 /// <summary>見本。東と西を見回り、相手を見つけたら追い、見失ったら見回りに戻る。</summary>
-public partial struct 見張り:IBehaviorGraph {
+public partial struct 見張り:IBehaviorGraph{
     static ref readonly 視界 B=>ref Read<視界>();
     public static BehaviorNode Root=>Selector(追跡,巡回);
     static BehaviorNode 追跡=>Do(new 追う{速さ=3}).When(Exists(B.相手));

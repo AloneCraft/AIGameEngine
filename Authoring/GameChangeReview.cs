@@ -1,10 +1,10 @@
 namespace AIGameEngine.Authoring;
 
-public sealed class GameChangeReview:IDisposable {
+public sealed class GameChangeReview:IDisposable{
     private readonly GameWorkspace Original;
     private readonly string Name;
     private readonly Dictionary<string,Document> Baseline;
-    public WorkspaceOptions Options { get; }
+    public WorkspaceOptions Options{get;}
 
     public GameChangeReview(WorkspaceOptions Options,GameWorkspace Original,string Name){
         // 写した先からは、デモが参照するエンジンのソースが見つからず、ビルドできない。
@@ -36,7 +36,7 @@ public sealed class GameChangeReview:IDisposable {
     public (Document Before,string After)[] Changes(){
         var Review=this.Options.Open();
         var ReviewPaths=Review.Inspect(this.Name).Files;
-        if(this.Baseline.Keys.Except(ReviewPaths,StringComparer.Ordinal).FirstOrDefault() is { } Removed){
+        if(this.Baseline.Keys.Except(ReviewPaths,StringComparer.Ordinal).FirstOrDefault() is {} Removed){
             throw new IOException("AI の提案にファイル削除が含まれています。 "+Removed);
         }
         return ReviewPaths.Select(PathName=>(

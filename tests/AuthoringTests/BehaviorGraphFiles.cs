@@ -34,7 +34,7 @@ public sealed class BehaviorGraphFiles{
     });
 
     [Fact,Trait("Category","Unit")]public void FindTypes(){
-        var Found=Target.FindTypes(["namespace N; struct 追う:IBehaviorAction{} struct 歩く:X,CSharpGameEngine.Runtime.Behaviour.IBehaviorAction{} struct Y:ISystem{} class Z{ partial struct 中:IBehaviorGraph{} }","namespace M; struct 歩く:IBehaviorAction{} partial struct 見張り:IBehaviorGraph{}","壊れた{ IBehaviorAction"]);
+        var Found=Target.FindTypes(["namespace N; struct 追う:IBehaviorAction{} struct 歩く:X,AIGameEngine.Runtime.Behaviour.IBehaviorAction{} struct Y:ISystem{} class Z{ partial struct 中:IBehaviorGraph{} }","namespace M; struct 歩く:IBehaviorAction{} partial struct 見張り:IBehaviorGraph{}","壊れた{ IBehaviorAction"]);
         //名前の順。同じ名前には名前空間が付く
         Assert.Equal(["M.歩く","N.歩く","追う"],Found.Actions);
         Assert.Equal(["中","見張り"],Found.Graphs);

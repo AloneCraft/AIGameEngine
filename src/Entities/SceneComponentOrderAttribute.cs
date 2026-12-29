@@ -1,12 +1,12 @@
 using System;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// シーンコンポーネントを表示・正規化する際に使う、安定した機能分類。
 /// 数値はアセット作成コントラクトの一部である。相対順を変更すると、コンポーネント型に変更がなくてもコレクションが書き換わる。
 /// </summary>
-public enum SceneComponentCategory {
+public enum SceneComponentCategory{
     /// <summary>空間姿勢、階層構造、その他の座標空間データ。</summary>
     Spatial=0,
 
@@ -38,11 +38,11 @@ public enum SceneComponentCategory {
 /// 既存のゲームコンポーネントに安定した後方互換の既定値を適用する。
 /// </summary>
 [AttributeUsage(AttributeTargets.Struct,AllowMultiple=false,Inherited=false)]
-public sealed class SceneComponentOrderAttribute(SceneComponentCategory Category,int Order):Attribute {
+public sealed class SceneComponentOrderAttribute(SceneComponentCategory Category,int Order):Attribute{
     /// <summary>分類と、その分類内での明示的な順序を設定する。</summary>
     /// <summary><see cref="Order"/>より先に比較する機能分類。</summary>
-    public SceneComponentCategory Category { get; }=Category;
+    public SceneComponentCategory Category{get;}=Category;
 
     /// <summary><see cref="Category"/>内での安定した順序値。</summary>
-    public int Order { get; }=Order;
+    public int Order{get;}=Order;
 }

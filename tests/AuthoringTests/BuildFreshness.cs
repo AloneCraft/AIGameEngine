@@ -15,10 +15,10 @@ public sealed class BuildFreshness{
                 return PathName;
             }
             Put("AIGameEngine.slnx","");
-            Put("src/Runtime/World.cs","class World{}");
+            Put("src/Runtime.Core/World.cs","class World{}");
             Put("src/Engine/Engine.cs","class Engine{}");
             Put("Games/Sample/game.json","""{"template":"Own"}""");
-            Put("Games/Sample/Sample.csproj","""<Project><Import Project="..\..\build\CSharpGameEngine.Game.props" /></Project>""");
+            Put("Games/Sample/Sample.csproj","""<Project><Import Project="..\..\build\AIGameEngine.Game.props" /></Project>""");
             var Code=Put("Games/Sample/遊び/操作.cs","class A{}");
             var Scene=Put("Games/Sample/Scenes/Main.json","{}");
             var Dll=Path.Combine(Root,"Games","Sample","bin","Sample.dll");
@@ -58,7 +58,7 @@ public sealed class BuildFreshness{
             {
                 //増減したファイルも数え、ゲームに入らないファイルは数えない
                 foreach(var (Name,Need) in new[]{("Games/Sample/New.cs",BuildNeed.Code),("Games/Sample/Assets/絵.png",BuildNeed.Full),("Games/Sample/画面/1.png",BuildNeed.None),("Games/Sample/.cge/x.cs",BuildNeed.None),
-                    ("Games/Sample/obj/x.cs",BuildNeed.None),("src/Runtime/New.cs",BuildNeed.Code),("src/Engine/New.cs",BuildNeed.Full),("src/Engine/obj/x.cs",BuildNeed.None),("src/Runtime/Portable/x.json",BuildNeed.Full)}){
+                    ("Games/Sample/obj/x.cs",BuildNeed.None),("src/Runtime.Core/New.cs",BuildNeed.Code),("src/Engine/New.cs",BuildNeed.Full),("src/Engine/obj/x.cs",BuildNeed.None),("src/Runtime.Core/Portable/x.json",BuildNeed.Full)}){
                     var Added=Put(Name,"x");
                     Assert.Equal((Name,Need),(Name,Now()));
                     File.Delete(Added);
@@ -101,7 +101,7 @@ public sealed class BuildFreshness{
                 //シーンから作るデータがあるゲームは、動かすときに、そのデータを作り直す
                 Put("Games/Sample/Scenes/別.json","{}");
                 Assert.Equal((BuildNeed.Scene,0),(Now(),new Target(Workspace,Game).CheckBakes().Bakes.Length));
-                Put("Games/Sample/Scenes/Main.json","""{"type":"CSharpGameEngine.Navigation.NavMeshBounds"}""");
+                Put("Games/Sample/Scenes/Main.json","""{"type":"AIGameEngine.Navigation.NavMeshBounds"}""");
                 Assert.Equal(BuildNeed.Scene,Now());
                 var (Bakes,Scenes)=new Target(Workspace,Game).CheckBakes();
                 Assert.Equal([0],Bakes);
@@ -124,7 +124,7 @@ public sealed class BuildFreshness{
             {
                 //部品の名前がプラグインの場面にだけあるときも、それを置く場面を変えたら作り直す
                 Put("Games/Sample/Scenes/Main.json","""{"scene":"門"}""");
-                Put("Games/Sample/Plugins/町/Scenes/門.json","""{"type":"CSharpGameEngine.Destruction.Destructible"}""");
+                Put("Games/Sample/Plugins/町/Scenes/門.json","""{"type":"AIGameEngine.Destruction.Destructible"}""");
                 Assert.Equal(BuildNeed.Full,Now());
                 new Target(Workspace,Game).Finish(new Target(Workspace,Game).Begin(Dll),Dll);
                 Assert.Empty(new Target(Workspace,Game).CheckBakes().Bakes);
@@ -136,12 +136,17 @@ public sealed class BuildFreshness{
             }
             {
                 //割れた形を作る道具の元になる、エンジンの物理が変わったら作り直す
-                Put("Games/Sample/Scenes/Main.json","""{"type":"CSharpGameEngine.Destruction.Destructible"}""");
-                Put("src/Runtime/Physics/形.cs","class Hull{}");
+                Put("Games/Sample/Scenes/Main.json","""{"type":"AIGameEngine.Destruction.Destructible"}""");
+                Put("src/Physics/形.cs","class Hull{}");
                 new Target(Workspace,Game).Finish(new Target(Workspace,Game).Begin(Dll),Dll);
                 Assert.Empty(new Target(Workspace,Game).CheckBakes().Bakes);
-                Put("src/Runtime/Physics/形.cs","class Hull2{}");
+                Put("src/Physics/形.cs","class Hull2{}");
                 Assert.Equal((BuildNeed.Code,1),(Now(),Assert.Single(new Target(Workspace,Game).CheckBakes().Bakes)));
+                //道具から作り直すのは、そのときだけ。シーンの変更では、今ある道具を使う
+                Assert.False(new Target(Workspace,Game).HasBakeTools(new Target(Workspace,Game).CheckBakes().Scenes));
+                new Target(Workspace,Game).SaveBaked(new Target(Workspace,Game).CheckBakes().Scenes);
+                Put("Games/Sample/Scenes/Main.json","""{"type":"AIGameEngine.Destruction.Destructible","x":2}""");
+                Assert.True(new Target(Workspace,Game).HasBakeTools(new Target(Workspace,Game).CheckBakes().Scenes));
                 new Target(Workspace,Game).Finish(new Target(Workspace,Game).Begin(Dll),Dll);
             }
             {

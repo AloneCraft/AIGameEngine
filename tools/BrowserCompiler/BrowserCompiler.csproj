@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- ブラウザー版 Studio の中でゲームの C# とシーンをコンパイルする部品。画面を止めないように、別の Worker で動かす。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>AIGameEngine.Compiler</RootNamespace>
+    <AssemblyName>AIGameEngine.BrowserCompiler</AssemblyName>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+    <!-- 生成器の dll は実行中に読み込む。使う API が前もって分からないので、削らない。 -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <WasmEnableWebcil>false</WasmEnableWebcil>
+    <CompressionEnabled>false</CompressionEnabled>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>ja</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Compiler.Core/Compiler.Core.csproj" />
+  </ItemGroup>
+</Project>

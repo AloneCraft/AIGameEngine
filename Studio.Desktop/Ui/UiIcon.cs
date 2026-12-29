@@ -1,3 +1,4 @@
+using XamlGeometry=Microsoft.UI.Xaml.Media.Geometry;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
@@ -10,7 +11,7 @@ namespace AIGameEngine.Studio;
 /// 線で描くアイコン。色は置いた場所の文字色に合わせ、大きさは「文字の大きさ」に合わせる。
 /// 動かす部分ごとに線を分けて持ち、いつも元の線から描き直すので、拡大しても動かしてもにじまない。
 /// </summary>
-public sealed partial class UiIcon:UserControl {
+public sealed partial class UiIcon:UserControl{
     public static readonly DependencyProperty KindProperty=DependencyProperty.Register(
         nameof(Kind),typeof(string),typeof(UiIcon),new PropertyMetadata("",(Target,_)=>((UiIcon)Target).Draw()));
     private const double GrowMs=220,RestMs=160;
@@ -121,8 +122,8 @@ public sealed partial class UiIcon:UserControl {
             var Part=this.Parts[Index];
             var End=Index+1<this.Parts.Length?this.Parts[Index+1].From:Lines.Length;
             var Line=new Path{
-                Data=(Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry),"M"+string.Join('M',Lines[Part.From..End])),
-                StrokeThickness=1.4,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,IsHitTestVisible=false,
+                Data=(XamlGeometry)XamlBindingHelper.ConvertValue(typeof(XamlGeometry),"M"+string.Join('M',Lines[Part.From..End])),
+                StrokeThickness=1.5,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,IsHitTestVisible=false,
                 RenderTransform=new CompositeTransform{CenterX=Part.CenterX,CenterY=Part.CenterY},
             };
             Line.SetBinding(Shape.StrokeProperty,new Binding{Source=this,Path=new PropertyPath(nameof(this.Foreground))});

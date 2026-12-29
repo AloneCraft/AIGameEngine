@@ -1,0 +1,20 @@
+{
+  "mode": "new",
+  "files": {
+    "features/audio.occlusion/feature.json": "68cca8f03612e439913364006b50b0268cd6fa5cd4dda1c8275f8a8282efb287",
+    "tests/AudioTextProbe/Probe.cs": "547c852f3c198fcc7535146658cef323b4ebcbf36343d96391a990c1bc792dc9",
+    "tests/ECSのテスト/SoundMuffleSpec.cs": "3c3707dc0254a9f5e2b72d7dd77cba128d73b263721434c3fe33e69be6bae3a9"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T09:11:41Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/audio.occlusion/feature.json",
+        "tests/AudioTextProbe/Probe.cs",
+        "tests/ECSのテスト/SoundMuffleSpec.cs"
+      ]
+    }
+  ]
+}

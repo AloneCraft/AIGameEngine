@@ -1,40 +1,40 @@
 using System.Text.Json;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Import.Gltf;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Destruction.Cook;
+using AIGameEngine.Cooking;
+using AIGameEngine.Import.Gltf;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Destruction.Cook;
 /// <summary>調理側が読み取った、シーン内の <c>Destructible</c> 1つ。元形状と分割設定を保持する。</summary>
 /// <param name="Pieces">割ってある形を使うとき（<c>PreCut</c>）の、破片ごとの頂点。このとき <paramref name="Source"/> は無い。</param>
 internal sealed record DestructibleSource(string Name,string Node,PhysicsShapeAsset?Source,IReadOnlyList<System.Numerics.Vector3[]>?Pieces,string Fingerprint,PrefractureCookSettings Settings,string SourceDescription){
     internal bool TryFracture(out PrefractureAsset?Asset,out string Error){
-        if(this.Pieces is { }Pieces){ return PrefractureAssembler.TryAssemble(Pieces,this.Fingerprint,this.Settings,out Asset,out Error); }
+        if(this.Pieces is {}Pieces){return PrefractureAssembler.TryAssemble(Pieces,this.Fingerprint,this.Settings,out Asset,out Error);}
         return PrefractureCooker.TryGenerate(this.Source!,this.Settings,out Asset,out Error);
     }
 }
 /// <summary>
-/// シーン内のすべての <c>CSharpGameEngine.Destruction.Destructible</c> を事前破砕する（ADR-0078/M0113、UE の Fracture モード）
+/// シーン内のすべての <c>AIGameEngine.Destruction.Destructible</c> を事前破砕する（ADR-0078/M0113、UE の Fracture モード）
 /// 。場面の中に置いた場面は、ビルドと同じ規則で展開してから読む。出力先は <c>Assets/Destruction/&lt;FractureAsset&gt;.cgefracture</c>。元形状はノードの座標枠における <c>Center</c> と
 /// <c>HalfExtents</c> で定義される <c>Collider</c> のボックス、または <c>SourceMesh</c> で指定された閉じた凸形状の <c>.glb</c>。分割には
 /// エンジンのシード付きボロノイ調理処理（<see cref="PrefractureCooker"/>）を使い、同じシーンからは同じバイト列を生成する。失敗と警告は
 /// <c>file: error DSTnnn: message</c> の各行で出力し、ビルドの Exec が診断情報に変換する。
 /// </summary>
-public sealed class FractureCooker:IAssetCooker {
+public sealed class FractureCooker:IAssetCooker{
     public string Name=>"Fracture";
     public IReadOnlyList<string> InputExtensions=>[".json"];
     public CookResult Cook(CookRequest Request){
         var SceneName=Path.GetFileName(Request.InputPath);
-        var Scenes=new CookScenes(Request.ProjectDirectory);
+        var Scenes=Request.Scenes;
         List<string>Messages=[];
-        if(!DestructibleScene.TryRead(Scenes,Request.InputPath,Request.ProjectDirectory,Messages,out var Sources,out var Error)){ return CookResult.Failure(Error); }
+        if(!DestructibleScene.TryRead(Scenes,Request.InputPath,Request.ProjectDirectory,Messages,out var Sources,out var Error)){return CookResult.Failure(Error);}
         if(Sources.Count==0){
             // 場面を置く場面は、中に壊れる物があるかを展開するまで分からない。無ければ、作る物が無いだけである。
-            if(CookScenes.UsesScenes(File.ReadAllText(Request.InputPath))){ return new CookResult(true,[],Messages); }
+            if(CookScenes.UsesScenes(File.ReadAllText(Request.InputPath))){return new CookResult(true,[],Messages);}
             return CookResult.Failure($"{SceneName}: error DST009: The scene has no {DestructionDefaults.DestructibleType}, so there is nothing to fracture.");
         }
         List<string>Outputs=[];
         foreach(var Group in Sources.GroupBy(static Source=>Source.Name,StringComparer.Ordinal).OrderBy(static Group=>Group.Key,StringComparer.Ordinal)){
-            if(Scenes.WriterInstead(Request.InputPath,DestructionDefaults.DestructibleType,"FractureAsset",string.Empty,Group.Key) is { }Writer){
+            if(Scenes.WriterInstead(Request.InputPath,DestructionDefaults.DestructibleType,"FractureAsset",string.Empty,Group.Key) is {}Writer){
                 Messages.Add($"{SceneName}: Fracture '{Group.Key}': cut by {Path.GetFileName(Writer)}, which places this scene.");
                 continue;
             }
@@ -58,18 +58,18 @@ public sealed class FractureCooker:IAssetCooker {
     }
 }
 /// <summary>1つのシーン JSON から破壊可能オブジェクトを読み込む（<see cref="FractureCooker"/>）。</summary>
-internal static class DestructibleScene {
-    private const string TransformType="CSharpGameEngine.Entities.Transform";
-    private const string ColliderType="CSharpGameEngine.Runtime.Physics.Collider";
+internal static class DestructibleScene{
+    private const string TransformType="AIGameEngine.Entities.Transform";
+    private const string ColliderType="AIGameEngine.Runtime.Physics.Collider";
     internal static bool TryRead(CookScenes Scenes,string ScenePath,string ProjectDirectory,List<string>Messages,out List<DestructibleSource>Sources,out string Error){
         Sources=[];
         Error=string.Empty;
         var SceneName=Path.GetFileName(ScenePath);
         JsonDocument Document;
-        try {
+        try{
             List<string>Problems=[];
             Document=Scenes.Read(ScenePath,Problems);
-            foreach(var Problem in Problems){ Messages.Add($"{SceneName}: warning DST012: A placed scene is not fractured: {Problem}"); }
+            foreach(var Problem in Problems){Messages.Add($"{SceneName}: warning DST012: A placed scene is not fractured: {Problem}");}
         }
         catch(Exception Exception)when(Exception is JsonException or IOException or UnauthorizedAccessException){
             Error=$"{SceneName}: error DST011: The scene could not be read: {Exception.Message}";
@@ -95,10 +95,10 @@ internal static class DestructibleScene {
         }
         var Name=Node.TryGetProperty("name",out var NameElement)&&NameElement.ValueKind==JsonValueKind.String?NameElement.GetString()!:"(node)";
         if(Components.TryGetValue(DestructionDefaults.DestructibleType,out var Destructible)
-            &&!TryReadDestructible(Destructible,Components,Name,SceneName,ProjectDirectory,Sources,out Error)){ return false; }
+            &&!TryReadDestructible(Destructible,Components,Name,SceneName,ProjectDirectory,Sources,out Error)){return false;}
         if(Node.TryGetProperty("children",out var Children)&&Children.ValueKind==JsonValueKind.Array){
             foreach(var Child in Children.EnumerateArray()){
-                if(Child.ValueKind==JsonValueKind.Object&&!TryReadNode(Child,SceneName,ProjectDirectory,Sources,out Error)){ return false; }
+                if(Child.ValueKind==JsonValueKind.Object&&!TryReadNode(Child,SceneName,ProjectDirectory,Sources,out Error)){return false;}
             }
         }
         return true;
@@ -117,15 +117,15 @@ internal static class DestructibleScene {
         var Strength=LogicalScalar.FromInt64(DestructionDefaults.BondStrength);
         if(Members.ValueKind==JsonValueKind.Object){
             if(Members.TryGetProperty("FractureAsset",out var AssetElement)){
-                if(AssetElement.ValueKind!=JsonValueKind.String){ Error=Problem("DST011","has an unreadable FractureAsset."); return false; }
+                if(AssetElement.ValueKind!=JsonValueKind.String){Error=Problem("DST011","has an unreadable FractureAsset.");return false;}
                 FractureAsset=AssetElement.GetString()!;
             }
             if(Members.TryGetProperty("SourceMesh",out var MeshElement)){
-                if(MeshElement.ValueKind!=JsonValueKind.String){ Error=Problem("DST011","has an unreadable SourceMesh."); return false; }
+                if(MeshElement.ValueKind!=JsonValueKind.String){Error=Problem("DST011","has an unreadable SourceMesh.");return false;}
                 SourceMesh=MeshElement.GetString()!;
             }
             if(Members.TryGetProperty("PreCut",out var CutElement)){
-                if(CutElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False)){ Error=Problem("DST011","has an unreadable PreCut."); return false; }
+                if(CutElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False)){Error=Problem("DST011","has an unreadable PreCut.");return false;}
                 PreCut=CutElement.GetBoolean();
             }
             if(!TryReadInt(Members,"FragmentCount",ref FragmentCount)||!TryReadInt(Members,"Seed",ref Seed)||!TryReadInt(Members,"ClusterCount",ref ClusterCount)
@@ -177,7 +177,7 @@ internal static class DestructibleScene {
             }
             Description=$"mesh {SourceMesh}";
         }
-        else {
+        else{
             if(!Components.TryGetValue(ColliderType,out var Collider)){
                 Error=Problem("DST006","has no Collider to cut and no SourceMesh.");
                 return false;
@@ -212,7 +212,7 @@ internal static class DestructibleScene {
             Vertices[Index]=Center+new Logical.Vector3((Index&1)==0?-Half.R:Half.R,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
         }
         // 各面の外向き方向：-R、+R、-U、+U、-F、+F。
-        int[]Indices=[0,4,6,0,6,2, 1,3,7,1,7,5, 0,1,5,0,5,4, 2,6,7,2,7,3, 0,2,3,0,3,1, 4,5,7,4,7,6];
+        int[]Indices=[0,4,6,0,6,2,1,3,7,1,7,5,0,1,5,0,5,4,2,6,7,2,7,3,0,2,3,0,3,1,4,5,7,4,7,6];
         return PhysicsShapeAsset.CreateStaticTriangleMesh(Id,Vertices,Indices);
     }
     private static bool TryLoadMesh(string Id,string AssetPath,string ProjectDirectory,out PhysicsShapeAsset Source,out string Error){
@@ -224,14 +224,14 @@ internal static class DestructibleScene {
             return false;
         }
         var Result=GltfImporter.ImportScene(FullPath);
-        if(!Result.Success||Result.Scene is not { }Imported){
+        if(!Result.Success||Result.Scene is not {}Imported){
             Error=$"names the SourceMesh '{AssetPath}', which could not be imported: {string.Join("; ",Result.Diagnostics)}";
             return false;
         }
         List<Logical.Vector3>Vertices=[];
         List<int>Indices=[];
         foreach(var Item in Imported.Nodes){
-            if(Item.MeshIndex is not { }MeshIndex){ continue; }
+            if(Item.MeshIndex is not {}MeshIndex){continue;}
             var Data=Imported.Meshes[MeshIndex];
             var Offset=Vertices.Count;
             foreach(var Position in Data.Positions){
@@ -242,9 +242,9 @@ internal static class DestructibleScene {
                 }
                 Vertices.Add(new Logical.Vector3(R,U,F));
             }
-            foreach(var Index in Data.Indices){ Indices.Add(Offset+(int)Index); }
+            foreach(var Index in Data.Indices){Indices.Add(Offset+(int)Index);}
         }
-        try {
+        try{
             Source=PhysicsShapeAsset.CreateStaticTriangleMesh(Id,Vertices,Indices);
             return true;
         }
@@ -268,7 +268,7 @@ internal static class DestructibleScene {
             return false;
         }
         var Result=GltfImporter.ImportScene(FullPath);
-        if(!Result.Success||Result.Scene is not { }Imported){
+        if(!Result.Success||Result.Scene is not {}Imported){
             Error=$"names the SourceMesh '{AssetPath}', which could not be imported: {string.Join("; ",Result.Diagnostics)}";
             return false;
         }
@@ -279,23 +279,23 @@ internal static class DestructibleScene {
         return true;
     }
     private static bool TryReadInt(JsonElement Members,string Name,ref int Value){
-        if(!Members.TryGetProperty(Name,out var Element)){ return true; }
+        if(!Members.TryGetProperty(Name,out var Element)){return true;}
         return Element.ValueKind==JsonValueKind.Number&&Element.TryGetInt32(out Value);
     }
     /// <summary>数値。JSON テキストをそのまま固定小数点に変換するため丸め誤差が生じない。「NaN」などの文字列は拒否する。</summary>
     private static bool TryReadScalar(JsonElement Members,string Name,ref LogicalScalar Value){
-        if(!Members.TryGetProperty(Name,out var Element)){ return true; }
+        if(!Members.TryGetProperty(Name,out var Element)){return true;}
         return Element.ValueKind==JsonValueKind.Number&&LogicalScalar.TryParseInvariant(Element.GetRawText(),out Value);
     }
     private static bool TryReadVector(JsonElement Element,Logical.Vector3 Default,out Logical.Vector3 Value){
         Value=Default;
-        if(Element.ValueKind!=JsonValueKind.Object){ return false; }
+        if(Element.ValueKind!=JsonValueKind.Object){return false;}
         var R=Default.R;
         var U=Default.U;
         var F=Default.F;
         if((Element.TryGetProperty("R",out var RElement)&&!TryReadNumber(RElement,out R))
             ||(Element.TryGetProperty("U",out var UElement)&&!TryReadNumber(UElement,out U))
-            ||(Element.TryGetProperty("F",out var FElement)&&!TryReadNumber(FElement,out F))){ return false; }
+            ||(Element.TryGetProperty("F",out var FElement)&&!TryReadNumber(FElement,out F))){return false;}
         Value=new Logical.Vector3(R,U,F);
         return true;
     }

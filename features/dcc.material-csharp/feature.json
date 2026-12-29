@@ -1,0 +1,69 @@
+{
+  "feature": "dcc.material-csharp",
+  "purpose": "C# 単一マテリアルから Windows（HLSL）・Web（WGSL）・Android（GLSL）のシェーダーを自動生成し、CPU 基準評価・非破壊レイヤー合成・曲率/AO/法線自動マスク・物理/音材質タグ統合を提供する",
+  "outOfScope": [
+    "既存 .cgesurface ファイルの一括廃止と実機 GPU 描画比較（Windows 実機で別途確認する）"
+  ],
+  "invariants": [
+    "1 つの材質レシピから HLSL・WGSL・GLSL の 3 環境シェーダーをすべて生成でき、線形の光（Linear RGB）で合成計算を行う",
+    "色や粗さなどの値だけを変更してもシェーダー構造ハッシュが変わらず、再コンパイル回数は 0 である",
+    "曲率・AO・上向き法線の自動マスクと、物理・音材質タグが材質レシピに統一して保持される"
+  ],
+  "oracle": [
+    "非破壊レイヤー合成の線形ブレンド式の手計算期待値と CPU 評価の一致",
+    "値変更前後のシェーダー構造ハッシュ一致（再コンパイル 0 回）",
+    "HLSL/WGSL/GLSL 出力の必須エントリ・対数出力前線形計算構文の検証"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/3D形状と材質/lv2.md",
+    "Document/視覚効果/lv1.md"
+  ],
+  "sources": [
+    "Authoring/Dcc/DccMaterialCSharp.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccMaterialCSharpSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "material-csharp",
+      "stage": 2,
+      "purpose": "CPU 線形評価・自動マスク・3 環境シェーダー生成・値変更再コンパイル 0 回が正しく動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccMaterialCSharpSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

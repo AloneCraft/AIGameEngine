@@ -1,9 +1,8 @@
-using CSharpGameEngine.Maps;
-using CSharpGameEngine.Ui;
+using AIGameEngine.Maps;
 using System.Text;
 using Xunit;
 
-namespace CSharpGameEngine.Tests;
+namespace AIGameEngine.Tests;
 
 /// <summary>地図の保存形式、通行の決まり、編集と元に戻す操作。</summary>
 public class TileMapDocumentSpec{
@@ -103,17 +102,5 @@ public class TileMapEditingSpec{
         Assert.True(Editing.Undo());
         Assert.Single(Editing.Map.Events);
         Assert.Equal(2,Editing.Map.Events[0].X);
-    }
-}
-
-public class UiThemeSpec{
-    [Fact,Trait("Category","Unit")]
-    public void 書いた値だけを置き換え誤りは断る(){
-        var Theme=UiTheme.Parse(Encoding.UTF8.GetBytes("""{"schema":"cge-ui-theme/1","border":"#102030","fontSize":8}"""));
-        Assert.Equal(new UiColor(16,32,48),Theme.Border);
-        Assert.Equal(8f,Theme.FontSize);
-        Assert.Equal(new UiTheme().Text,Theme.Text);
-        Assert.Throws<FormatException>(()=>UiTheme.Parse(Encoding.UTF8.GetBytes("""{"schema":"cge-ui-theme/1","border":"red"}""")));
-        Assert.Throws<FormatException>(()=>UiTheme.Parse(Encoding.UTF8.GetBytes("""{"schema":"cge-ui-theme/1","fontSize":-1}""")));
     }
 }

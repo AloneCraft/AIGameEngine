@@ -52,11 +52,11 @@
 
 | 今ある物 | できること | 限界 |
 | --- | --- | --- |
-| [`GpuParticles`](../../src/Runtime/Windows/GpuParticles.cs) | 最大約 100 万個。乱れ、渦、画面に写った景色との衝突、花火と尾 | 動きの計算は固定。Windows だけ。生きている数によらず、上限の数だけ計算して描く |
+| [`GpuParticles`](../../src/Runtime.Core/Windows/GpuParticles.cs) | 最大約 100 万個。乱れ、渦、画面に写った景色との衝突、花火と尾 | 動きの計算は固定。Windows だけ。生きている数によらず、上限の数だけ計算して描く |
 | 同じ物の並べ替え | 煙の粒を奥から描く | 65,536 個で、GPU の計算を 136 回に分けて呼ぶ |
 | 同じ物の時刻と乱数 | 毎フレームの経過秒で進める | 乱数に経過秒が混ざる。フレームの間隔が変わると、出る粒も変わる |
-| [`GasVolume`](../../src/Runtime/Windows/GasVolume.cs) | 煙と炎を格子で計算する | 粒から流れを読めない。Windows だけ |
-| [`ParticleEmitter`、`ParticleBurst`](../../src/Runtime/Windows/ParticleSimulation.cs) | 固定小数点で動く、メッシュの粒 | 1 個が 1 つの Entity。数百個まで |
+| [`GasVolume`](../../src/Runtime.Core/Windows/GasVolume.cs) | 煙と炎を格子で計算する | 粒から流れを読めない。Windows だけ |
+| [`ParticleEmitter`、`ParticleBurst`](../../src/Runtime.Core/Windows/ParticleSimulation.cs) | 固定小数点で動く、メッシュの粒 | 1 個が 1 つの Entity。数百個まで |
 | [Niagara の取り込み](../../tools/UnrealImport/Niagara.cs) | 値を「寿命の割合と乱数の関数」として読む | いつもの移し先は、始めと終わりの値しか持てない。環境変数 `UE_PARTICLES=effect` を付けると、途中の曲線ごと新しい効果へ移す |
 | 使える土台 | 材質の計算、距離場、HLSL の翻訳、場面と C# の生成器 | GPU の時間の測定は、診断用の環境変数を付けたときだけ |
 
@@ -107,10 +107,10 @@
 ## 範囲外
 
 - 遊びに影響する GPU の計算。
-- Blender や Houdini の代わりになる、本格的な形作りの画面。
+- Blender や Houdini の代わりになる、本格的な形作りの画面（この領域は VFX の範囲外とし、[DCC 統合](../DCC統合/lv1.md)／[3D 形状と材質](../DCC統合/3D形状と材質/lv2.md) で VFX の C#↔ノード基盤を共通化して扱う）。
 - Houdini 本体や HDA をゲームの中で動かすこと。書き出したファイルの取り込みは後で考える。
 
 ## 未決事項
 
-- ブロックとノードの画面を、マテリアルの編集にも使うか。今の材質の計算は HLSL なので、先に C# で書けるようにする必要がある。
+- ブロックとノードの画面をマテリアルの編集にも使う方針は [DCC 統合（決定・2026-12-27）](../DCC統合/3D形状と材質/lv2.md#3-マテリアルとレンダリングの完全単一パイプライン決定採用案) で採用した。既存の `.cgesurface`（HLSL）からの移行時期は未決。
 - 1 フレームに使ってよい GPU 時間の上限。段階 2 の測定の後に決める。

@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace AIGameEngine.Authoring;
 
-/// <summary>標準ルールに合わない行。Rule は space、trailing-space、blank-line、final-newline、tab、this、ternary、syntax。</summary>
+/// <summary>標準ルールに合わない行。Rule は space、trailing-space、blank-line、final-newline、tab、this、syntax。</summary>
 public sealed record LintViolation(string Path,int Line,string Rule,bool Fixable,string Message);
 /// <summary><see cref="Counts"/> は全部の数。<see cref="Violations"/> は先頭だけで、残りの数が <see cref="Omitted"/> に入る。</summary>
 public sealed record LintResult(bool Clean,SortedDictionary<string,int> Counts,LintViolation[] Violations,int Omitted,string[] Skipped);
@@ -41,9 +41,6 @@ internal static class 標準ルール{
             var Names=this付け(Tree,Compilation.GetSemanticModel(Tree));
             foreach(var Item in Names.Concat(整形(Tree)).DistinctBy(Item=>(Item.Line,Item.Rule))){
                 Found.Add(new(Doc.Path,Item.Line,Item.Rule,true,説明(Item.Rule)));
-            }
-            foreach(var Line in Tree.GetRoot().DescendantNodes().OfType<ConditionalExpressionSyntax>().Select(Item=>Lines.GetLineFromPosition(Item.QuestionToken.SpanStart).LineNumber+1).Distinct()){
-                Found.Add(new(Doc.Path,Line,"ternary",false,"三項演算子を if{}else{} に書き直してください。"));
             }
             var Named=CSharpSyntaxTree.ParseText(Tree.GetText().WithChanges(Names.Select(Item=>Item.Change)),読み方);
             var Fixed=Named.GetText().WithChanges(整形(Named).Select(Item=>Item.Change));

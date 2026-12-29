@@ -1,0 +1,72 @@
+[
+  {
+    "id": "bom-offset",
+    "breaks": "BOM の分を位置に足さず、BOM のあるファイルで違う字を差し替える",
+    "file": "src/Engine/Core/Ui/UiJson.cs",
+    "find": "var Start=Skipped+(int)Reader.TokenStartIndex;",
+    "replace": "var Start=(int)Reader.TokenStartIndex;",
+    "caughtBy": [
+      "edit"
+    ]
+  },
+  {
+    "id": "save-overwrites",
+    "breaks": "外で変わったファイルも黙って上書きする",
+    "file": "src/Engine/Core/Ui/UiTextDocument.cs",
+    "find": "if(!System.IO.File.Exists(this.File)||!System.IO.File.ReadAllBytes(this.File).AsSpan().SequenceEqual(this.Saved)){ return false; }",
+    "replace": "",
+    "caughtBy": [
+      "edit"
+    ]
+  },
+  {
+    "id": "accept-errors",
+    "breaks": "間違いが増える変更も受け付ける",
+    "file": "src/Engine/Core/Ui/UiLookEditor.cs",
+    "find": "if(Added.Length==0){ this.Document.Replace(Copy.Current); }",
+    "replace": "this.Document.Replace(Copy.Current);",
+    "caughtBy": [
+      "edit"
+    ]
+  },
+  {
+    "id": "explain-drops-base",
+    "breaks": "上書きされた土台の値を、出どころから落とす",
+    "file": "src/Engine/Core/Ui/UiLookSheet.cs",
+    "find": "if(Before.Body.Values.TryGetValue(Path,out var Old)){ this.Beaten.Add(((Container,Key),Path,Old)); }",
+    "replace": "",
+    "caughtBy": [
+      "explain"
+    ]
+  },
+  {
+    "id": "explain-order",
+    "breaks": "出どころを強い順に並べ、負けた値を勝ちにする",
+    "file": "src/Engine/Core/Ui/UiLookExplain.cs",
+    "find": "Found.OrderBy(static Item=>Item.Strength)",
+    "replace": "Found.OrderByDescending(static Item=>Item.Strength)",
+    "caughtBy": [
+      "explain"
+    ]
+  },
+  {
+    "id": "cli-not-committed",
+    "breaks": "StudioCli の set が欄に字を入れるだけで、見た目に書かない",
+    "file": "Studio.Desktop/StudioPage.Control.cs",
+    "find": "(Box.Tag as Action)?.Invoke();",
+    "replace": "",
+    "caughtBy": [
+      "studio"
+    ]
+  },
+  {
+    "id": "preview-ignores-selected",
+    "breaks": "絵を撮る道具が、選んでいる部品を無視する",
+    "file": "tools/UiPreview/Preview.cs",
+    "find": "var At=Menu.Settle(new(Path,Chosen));",
+    "replace": "var At=Menu.Settle(new(Path,\"\"));",
+    "caughtBy": [
+      "vertices"
+    ]
+  }
+]

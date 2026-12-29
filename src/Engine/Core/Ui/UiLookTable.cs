@@ -1,6 +1,6 @@
-namespace CSharpGameEngine.Ui;
+namespace AIGameEngine.Ui;
 /// <summary>見た目ファイルの値の形。</summary>
-internal enum UiLookShape:byte {
+internal enum UiLookShape:byte{
     /// <summary>項目の集まり。中の項目は <see cref="UiLookEntry.Members"/>。</summary>
     Group,
     /// <summary>名前を付けた飾りの集まり。</summary>
@@ -10,14 +10,14 @@ internal enum UiLookShape:byte {
     Number,Integer,
     /// <summary>数か <c>"full"</c>。</summary>
     Length,
-    /// <summary>数か <c>[横, 縦]</c>。</summary>
+    /// <summary>数か、<c>[横, 縦]</c> か、<c>[左, 上, 右, 下]</c>。</summary>
     Padding,
     /// <summary><c>[横, 縦]</c>。</summary>
     Pair,
     Color,Font,Image,Word,Flag,Points,Parts,
 }
 [Flags]
-internal enum UiLookRules:byte {
+internal enum UiLookRules:byte{
     None=0,
     /// <summary>並べる計算に使うので、状態の差には書けない。</summary>
     NoState=1,
@@ -35,14 +35,16 @@ internal enum UiLookRules:byte {
     AboveLeast=64,
 }
 /// <summary>書ける項目 1 つ。</summary>
-internal sealed record UiLookEntry(string Name,UiLookShape Shape,UiLookRules Rules=UiLookRules.None,float Least=float.NegativeInfinity,float Most=float.PositiveInfinity,string[]?Words=null,UiLookEntry[]?Members=null) {
+internal sealed record UiLookEntry(string Name,UiLookShape Shape,UiLookRules Rules=UiLookRules.None,float Least=float.NegativeInfinity,float Most=float.PositiveInfinity,string[]?Words=null,UiLookEntry[]?Members=null){
     internal bool Is(UiLookRules Rule)=>(this.Rules&Rule)!=0;
 }
 /// <summary>見た目ファイルに書ける物の表。設計書「書ける値」と「部品の中」を写した物で、読み込みと検査はここだけを見る。</summary>
-internal static class UiLookTable {
+internal static class UiLookTable{
     internal const string Icon="icon",Label="label",Access="access",Shortcut="shortcut",Value="value",Help="help",Arrow="arrow",Bar="bar",Loss="loss";
+    /// <summary>一覧の前と後ろに、送ると見える行がある時の印。</summary>
+    internal const string Before="before",After="after";
     /// <summary>エンジンが絵を持つ印。見た目が <c>icons</c> で替えられる。</summary>
-    internal static readonly string[]MadeIcons=["back","cursor",Arrow];
+    internal static readonly string[]MadeIcons=["back","cursor",Arrow,Before,After];
     private const UiLookRules Layout=UiLookRules.NoState|UiLookRules.NoEvery;
     internal static readonly string[]Eases=["linear","smooth","in","out","step"];
 
@@ -60,14 +62,14 @@ internal static class UiLookTable {
     private static readonly UiLookEntry[]Letter=[new("font",UiLookShape.Font),Number("tilt"),Number("y"),Number("scale",UiLookRules.None,0f),Word("look",UiLookRules.None,"plain","box","inverted")];
     /// <summary>字の色と形。部品に書くと、中の字の部品の全部に効く。</summary>
     private static readonly UiLookEntry[]Letters=[
-        new("font",UiLookShape.Font,UiLookRules.NoEvery),Number("size",UiLookRules.NoEvery|UiLookRules.AboveLeast,0f),new("color",UiLookShape.Color),
+        new("font",UiLookShape.Font,UiLookRules.NoEvery),Number("size",UiLookRules.NoEvery|UiLookRules.AboveLeast,0f),Number("lineHeight",UiLookRules.NoEvery|UiLookRules.AboveLeast,0f),new("color",UiLookShape.Color),
         Group("outline",UiLookRules.None,new UiLookEntry("color",UiLookShape.Color),Number("width",UiLookRules.None,0f)),
     ];
     private static readonly UiLookEntry[]TextOnly=[Number("spacing",UiLookRules.NoEvery),Group("letters",UiLookRules.None,[.. Letter,Motion(UiLookRules.None)])];
     private static readonly UiLookEntry[]Moved=[Number("x",UiLookRules.PerRow),Number("y",UiLookRules.PerRow),Number("tilt",UiLookRules.PerRow),Number("scale",UiLookRules.PerRow,0f)];
     /// <summary>部品の置き方。押せる場所を決めるので、<c>every</c> を書けない。</summary>
-    private static readonly UiLookEntry[]Placed=[.. Moved.Select(static Entry=>Entry with { Rules=Entry.Rules|UiLookRules.NoEvery })];
-    private static readonly UiLookEntry[]Surface=[Fill,Line,Face,Opacity,Shift with { Rules=UiLookRules.StateOnly }];
+    private static readonly UiLookEntry[]Placed=[.. Moved.Select(static Entry=>Entry with{Rules=Entry.Rules|UiLookRules.NoEvery})];
+    private static readonly UiLookEntry[]Surface=[Fill,Line,Face,Opacity,Shift with{Rules=UiLookRules.StateOnly}];
 
     private static readonly UiLookEntry[]Closed=[Fill,Points,Opacity,Shift,Number("tilt"),Number("scale",UiLookRules.None,0f)];
     /// <summary>メニューごとに変えられる、画面全体の飾りの値。</summary>
@@ -89,7 +91,7 @@ internal static class UiLookTable {
     private static readonly UiLookEntry Rows=new("rows",UiLookShape.Integer,UiLookRules.NoState|UiLookRules.Fixed,1f),Inside=new("inside",UiLookShape.Inside);
     private static readonly UiLookEntry[]PartBox=[Width,Height,Padding,Grow,.. Moved,.. Surface,Show,Motion(UiLookRules.StateOnly)];
 
-    private static UiLookEntry Part(string Name)=>Name switch {
+    private static UiLookEntry Part(string Name)=>Name switch{
         Icon or Arrow=>Group(Name,UiLookRules.None,PartBox),
         Bar=>Group(Name,UiLookRules.None,Fill,Face,Width,Height,Motion(UiLookRules.None)),
         Loss=>Group(Name,UiLookRules.None,Fill,Face,Height,Motion(UiLookRules.None)),
@@ -97,7 +99,7 @@ internal static class UiLookTable {
     };
     private static UiLookEntry[]WithParts(params string[]Names)=>[.. Box,.. Row,.. Letters,new("parts",UiLookShape.Parts,UiLookRules.Fixed,Words:[.. Names.Where(static Name=>Name!=Loss)]),.. Names.Select(Part)];
 
-    internal static readonly Dictionary<UiKind,UiLookEntry[]>Kinds=new() {
+    internal static readonly Dictionary<UiKind,UiLookEntry[]>Kinds=new(){
         [UiKind.Screen]=[.. Box,.. List,Rows],
         [UiKind.Menu]=[.. Box,.. List,Rows,Word("submenu",UiLookRules.NoState|UiLookRules.Fixed,"below","beside","over","replace"),Inside],
         [UiKind.Item]=WithParts(Icon,Label,Access,Shortcut,Value,Help,Arrow),
@@ -123,7 +125,7 @@ internal static class UiLookTable {
     internal static IEnumerable<string>Words=>Places.SelectMany(static Where=>Where.Members).Select(static Entry=>Entry.Name).Distinct();
 
     /// <summary>その種類に付く状態。</summary>
-    internal static UiStates StatesOf(UiKind Kind)=>UiStates.Closed|(Kind switch {
+    internal static UiStates StatesOf(UiKind Kind)=>UiStates.Closed|(Kind switch{
         UiKind.Menu=>UiStates.Open,
         UiKind.Item=>UiStates.Open|UiStates.Hover|UiStates.Selected|UiStates.Pressed|UiStates.Disabled,
         UiKind.Toggle=>UiStates.On|UiStates.Hover|UiStates.Selected|UiStates.Pressed|UiStates.Disabled,
@@ -133,7 +135,7 @@ internal static class UiLookTable {
         _=>UiStates.None,
     });
     /// <summary>その種類で起きる、時間割のきっかけ。</summary>
-    internal static string[]TriggersOf(UiKind Kind)=>Kind switch {
+    internal static string[]TriggersOf(UiKind Kind)=>Kind switch{
         UiKind.Item=>["opened","closed","hover","pressed","selected","activated","changed"],
         UiKind.Toggle=>["opened","closed","hover","pressed","selected","activated","changed"],
         UiKind.Text=>["opened","closed","hover","pressed","selected","activated"],

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// Scene定義の全ノードが必要とするComponent集合を列挙する(ADR-0040)。
@@ -10,11 +10,11 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// 集合デデュープによって同じArchetypeへ自動的に収まる。
 /// </para>
 /// </summary>
-internal static class SceneComponentSetCollector {
+internal static class SceneComponentSetCollector{
     internal static List<IReadOnlyList<string>>Collect(SceneEmitModel Scene,SceneRuntimeComponentMap RuntimeComponents){
         List<IReadOnlyList<string>>Sets=[];
 
-        if(!Scene.CanEmit||Scene.Root is not { } Root){
+        if(!Scene.CanEmit||Scene.Root is not {} Root){
             return Sets;
         }
 

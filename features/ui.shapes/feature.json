@@ -37,9 +37,9 @@
     "src/Engine/Core/Ui/UiLookSheet.cs",
     "src/Engine/Rendering/Ui",
     "src/Engine/Rendering/RenderScreenLayer.cs",
-    "src/Runtime/Ui",
-    "src/Runtime/Windows/UiScreenView.cs",
-    "src/Runtime/Windows/ScreenUi.cs",
+    "src/Runtime.Ui",
+    "src/Runtime.Core/Windows/UiScreenView.cs",
+    "src/Runtime.Core/Windows/ScreenUi.cs",
     "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs"
   ],
   "frozen": [

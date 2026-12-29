@@ -5,7 +5,7 @@
   </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <!-- C# で書いた効果（[Effect]）を確かめる小さなゲーム。tests/EngineProbe が、窓を出さずに動かして絵と時間を比べる。 -->
-  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
   <PropertyGroup>
     <RootNamespace>EffectProbe</RootNamespace>
     <AssemblyName>EffectProbe</AssemblyName>

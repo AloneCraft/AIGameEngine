@@ -1,12 +1,12 @@
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 namespace CharacterGravityProbe;
 /// <summary>床に着いたらすぐ歩く状態に戻るか、跳んで段に乗れるか、床から離れる途中で着地にならないかを、平らな重力で確かめる。</summary>
-internal static class Landing {
+internal static class Landing{
     [ExternalNumericAdapter]
     internal static JsonObject Measure(){
         var Level=0;

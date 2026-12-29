@@ -9,7 +9,7 @@ internal sealed class Bodies{
     internal void Add(string Package,string File_)=>this.Files.Add(Package,File_);
     /// <summary>骨の名前を「|」でつないだ文字。形の素材が無ければ空。</summary>
     internal string Of(string? Mesh){
-        if(Mesh is null){ return ""; }
+        if(Mesh is null){return "";}
         this.ByMesh??=this.Read();
         return this.ByMesh.GetValueOrDefault(Source.Package(Mesh),"");
     }
@@ -17,8 +17,8 @@ internal sealed class Bodies{
         var Result=new Dictionary<string,string>(StringComparer.Ordinal);
         foreach(var File_ in this.Files.Values){
             var Asset=UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0];
-            if(UnrealText.Reference(Asset.Get("PreviewSkeletalMesh")) is not { } Mesh){ continue; }
-            var Names=Asset.Children.Where(static Item=>Item.Get("BoneName") is { Length:>0 }).Select(static Item=>UnrealText.Unquote(Item.Get("BoneName")!)).Distinct();
+            if(UnrealText.Reference(Asset.Get("PreviewSkeletalMesh")) is not {} Mesh){continue;}
+            var Names=Asset.Children.Where(static Item=>Item.Get("BoneName") is {Length:>0}).Select(static Item=>UnrealText.Unquote(Item.Get("BoneName")!)).Distinct();
             Result.TryAdd(Source.Package(Mesh),string.Join('|',Names));
         }
         return Result;
@@ -39,12 +39,12 @@ internal sealed class Bodies{
             var Asset=UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0];
             Text.Append("        [").Append(Names.Quote(Package)).Append("]=new([\n");
             foreach(var Item in Asset.Children){
-                if(Item.Get("BoneName") is { Length:>0 } Bone){ Text.Append("            ").Append(Body(UnrealText.Unquote(Bone),Item)).Append(",\n"); }
+                if(Item.Get("BoneName") is {Length:>0} Bone){Text.Append("            ").Append(Body(UnrealText.Unquote(Bone),Item)).Append(",\n");}
             }
             Text.Append("        ],[\n");
             foreach(var Item in Asset.Children){
                 var Row=UnrealText.Struct(Item.Get("DefaultInstance"));
-                if(Row.ContainsKey("ConstraintBone1")&&Row.ContainsKey("ConstraintBone2")){ Text.Append("            ").Append(Joint(Row)).Append(",\n"); }
+                if(Row.ContainsKey("ConstraintBone1")&&Row.ContainsKey("ConstraintBone2")){Text.Append("            ").Append(Joint(Row)).Append(",\n");}
             }
             Text.Append("        ]),\n");
         }
@@ -53,7 +53,7 @@ internal sealed class Bodies{
     private static double Number(Dictionary<string,string> Row,string Name,double Default)=>UnrealText.Number(Row.GetValueOrDefault(Name),Default);
     private static string Float(double Value)=>Math.Round(Value,6).ToString("0.######",CultureInfo.InvariantCulture)+"f";
     private static string Word(bool Value){
-        if(Value){ return "true"; }
+        if(Value){return "true";}
         return "false";
     }
     private static Vector3 Vector(string? Text,double X=0,double Y=0,double Z=0){
@@ -76,7 +76,7 @@ internal sealed class Bodies{
     private static string Body(string Bone,UnrealObject Item){
         var Shapes=new List<string>();
         var Volume=0.0;
-        void Add(Vector3 A,Vector3 B,double Radius){ Shapes.Add("("+Point(A)+","+Point(B)+","+Float(Radius*0.01)+")"); }
+        void Add(Vector3 A,Vector3 B,double Radius){Shapes.Add("("+Point(A)+","+Point(B)+","+Float(Radius*0.01)+")");}
         var Whole=UnrealText.Struct(Item.Get("AggGeom"));
         foreach(var Row in UnrealText.Struct(Whole.GetValueOrDefault("SphylElems")).Values.Select(UnrealText.Struct)){
             var (Center,Radius,Length)=(Vector(Row.GetValueOrDefault("Center")),Number(Row,"Radius",1),Number(Row,"Length",1));
@@ -104,7 +104,7 @@ internal sealed class Bodies{
         var Settings=UnrealText.Struct(Item.Get("DefaultInstance"));
         // UE は、密度 1 の体積の重さを 0.75 乗してならす。
         var Mass=Math.Pow(Volume*0.001,0.75);
-        if(UnrealText.Bool(Settings.GetValueOrDefault("bOverrideMass"),false)){ Mass=Number(Settings,"MassInKgOverride",100); }
+        if(UnrealText.Bool(Settings.GetValueOrDefault("bOverrideMass"),false)){Mass=Number(Settings,"MassInKgOverride",100);}
         var Moves=UnrealText.Unquote(Item.Get("PhysicsType")??"")!="PhysType_Kinematic";
         return "new("+Names.Quote(Bone)+","+Word(Moves)+","+Float(Math.Max(Mass,0.001))+","+Float(Number(Settings,"LinearDamping",0.01))+","+Float(Number(Settings,"AngularDamping",0))+",["+string.Join(',',Shapes)+"])";
     }
@@ -132,10 +132,10 @@ internal sealed class Bodies{
             .Append(Limit(Cone,"Swing1")).Append(',').Append(Limit(Cone,"Swing2")).Append(',').Append(Limit(Twist,"Twist")).Append(',').Append(Word(!Free)).Append(')');
         // ばねは、入れてある物だけ。まとめて回すばねが無ければ、振りのばねを使う。
         var (Pull,Slow)=(0.0,0.0);
-        foreach(var Name in new[]{ "SlerpDrive","SwingDrive" }){
+        foreach(var Name in new[]{"SlerpDrive","SwingDrive"}){
             var Spring=UnrealText.Struct(Drive.GetValueOrDefault(Name));
-            if(Pull==0&&UnrealText.Bool(Spring.GetValueOrDefault("bEnablePositionDrive"),false)){ Pull=Number(Spring,"Stiffness",0); }
-            if(Slow==0&&UnrealText.Bool(Spring.GetValueOrDefault("bEnableVelocityDrive"),false)){ Slow=Number(Spring,"Damping",0); }
+            if(Pull==0&&UnrealText.Bool(Spring.GetValueOrDefault("bEnablePositionDrive"),false)){Pull=Number(Spring,"Stiffness",0);}
+            if(Slow==0&&UnrealText.Bool(Spring.GetValueOrDefault("bEnableVelocityDrive"),false)){Slow=Number(Spring,"Damping",0);}
         }
         if(Pull>0||Slow>0){
             // 目当ての向きは、つなぎの軸で書いてあるので、軸を直さない。
@@ -147,15 +147,15 @@ internal sealed class Bodies{
     internal static string Settings(Dictionary<string,string> Node){
         var Parts=new List<string>();
         void Put(string Name,Vector3 Value,bool Length,bool Sign){
-            if(Value==Vector3.Zero){ return; }
+            if(Value==Vector3.Zero){return;}
             var Item=new Vector3(Value.X,Value.Z,Value.Y);
-            if(Sign){ Item=Axes(Value); }
-            if(Length){ Item*=0.01f; }
+            if(Sign){Item=Axes(Value);}
+            if(Length){Item*=0.01f;}
             Parts.Add(Name+"=new("+Float(Item.X)+","+Float(Item.Y)+","+Float(Item.Z)+")");
         }
-        if(UnrealText.Bool(Node.GetValueOrDefault("bOverrideWorldGravity"),false)){ Put("重力",Vector(Node.GetValueOrDefault("OverrideWorldGravity")),true,true); }
+        if(UnrealText.Bool(Node.GetValueOrDefault("bOverrideWorldGravity"),false)){Put("重力",Vector(Node.GetValueOrDefault("OverrideWorldGravity")),true,true);}
         // 世界の中で解く設定なら、体の動きの引かれ方を全部受ける。
-        if(Node.GetValueOrDefault("SimulationSpace")=="WorldSpace"){ Parts.Add("加速の割合=System.Numerics.Vector3.One"); } else{
+        if(Node.GetValueOrDefault("SimulationSpace")=="WorldSpace"){Parts.Add("加速の割合=System.Numerics.Vector3.One");}else{
             Put("速さの割合",Vector(Node.GetValueOrDefault("ComponentLinearVelScale")),false,false);
             Put("加速の割合",Vector(Node.GetValueOrDefault("ComponentLinearAccScale")),false,false);
             var Most=UnrealText.Struct(Node.GetValueOrDefault("ComponentAppliedLinearAccClamp"));

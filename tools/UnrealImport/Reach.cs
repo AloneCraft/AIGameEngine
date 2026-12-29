@@ -10,14 +10,14 @@ internal static partial class Reach{
         var Waiting=new Queue<string>(Maps);
         var First=Waiting.ToHashSet(StringComparer.Ordinal);
         while(Waiting.TryDequeue(out var Package)){
-            if(AllMaps.Contains(Package)&&!First.Contains(Package)||Package.StartsWith("/Script/",StringComparison.Ordinal)||!Found.Add(Package)){ continue; }
+            if(AllMaps.Contains(Package)&&!First.Contains(Package)||Package.StartsWith("/Script/",StringComparison.Ordinal)||!Found.Add(Package)){continue;}
             var File_=Source.File(Package,"");
             var Folder=Path.GetDirectoryName(File_)!;
-            if(!Directory.Exists(Folder)){ continue; }
+            if(!Directory.Exists(Folder)){continue;}
             foreach(var Name in Directory.EnumerateFiles(Folder,Path.GetFileName(File_)+".*")){
-                if(!Name.EndsWith(".t3d",StringComparison.Ordinal)&&!Name.EndsWith(".json",StringComparison.Ordinal)){ continue; }
+                if(!Name.EndsWith(".t3d",StringComparison.Ordinal)&&!Name.EndsWith(".json",StringComparison.Ordinal)){continue;}
                 foreach(Match Item in Paths().Matches(UnrealText.ReadFile(Name))){
-                    if(!Found.Contains(Item.Value)){ Waiting.Enqueue(Item.Value); }
+                    if(!Found.Contains(Item.Value)){Waiting.Enqueue(Item.Value);}
                 }
             }
         }

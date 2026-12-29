@@ -1,0 +1,322 @@
+{
+  "feature": "lighting.emissive-once",
+  "purpose": "光る材質の面の明かりを、直接光（長方形の明かり）と間接光（Lumen、プローブ式）のどちらか一方だけで数える",
+  "outOfScope": [
+    "プローブ式で、点の間隔より近い小さな光る物が明るすぎること（lighting.emissive-size）",
+    "カードが無い物の映り込みに、除いた発光を足し戻す処理（Lumen.hlsl の EmissionTint）。2026-12-26 には鏡の絵で確かめたが、今の絵はこの処理を通らない",
+    "鏡で、長方形の明かりのつやと、映った光る面が重なること",
+    "影の無い光る面の明かりが壁を抜けること",
+    "Web と Android での表示"
+  ],
+  "invariants": [
+    "光る物の無い場面の絵を変えない",
+    "目に直接見える光る面と、鏡に映る光る面の明るさを変えない",
+    "直接光に選ばれなかった面の光を、両方から消さない",
+    "MeshEmissive を持つ物と骨で動く物は、間接光に残す"
+  ],
+  "oracle": [
+    "1×1 m で 1000 cd/m² の面から 1.9 m 真下の床は 253.7 lx。長方形の光源の式を面で積分した値を 100% とする",
+    "直接光は区画ごとに 5 点以下の近似なので、100% から数 % ずれてよい。ずれは directOnlyPercent に出る",
+    "直す前は、プローブ式 313.6%、Lumen 287.8%、閉じた部屋で 254.4% と 260.2%（2026-12-26、RTX 4060 Ti）",
+    "床に立つ光る箱の手前では、面の下半分が床の線にかかり、長方形の明かりの近似が約 84% になる。間接光を足しても、直接光だけの値（wallDirectOnlyPercent）から増えなければよい。直す前の Lumen は 171.8%",
+    "閉じた部屋の跳ね返りは、壁全体に均一に広がるとした近似。箱が光をさえぎって吸う分だけ、実際は暗い",
+    "高さ 25 m の面は、長方形の明かりが届く 20 m より遠いので、間接光で届く",
+    "鏡の絵は 2026-12-27 に撮り直した。前の絵には、映った箱の周りに太いかさがあり、箱の横の面が暗く欠けていた。薄い物を太く見る誤りを直したため（lighting.emissive-size）"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/照明/光源と論理座標/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Rendering",
+    "src/Windows/Graphics",
+    "src/Runtime.Core/Windows",
+    "assets/Shaders"
+  ],
+  "frozen": [
+    "tests/EngineProbe/EmissiveLightProbe.cs",
+    "tests/EmissiveLightProbe/Probe.cs",
+    "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json",
+    "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json",
+    "tests/ECSのテスト/StageLightSubmissionsSpec.cs",
+    "tests/ECSのテスト/StageDirectEmissionSpec.cs",
+    "features/lighting.emissive-once/mirror-high.png",
+    "features/lighting.emissive-once/dark-low.png",
+    "features/lighting.emissive-once/dark-high.png"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "検査に使うゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EmissiveLightProbe/EmissiveLightProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "choice",
+      "stage": 2,
+      "purpose": "面ごとに、直接光と間接光のどちらか一方だけを選ぶ",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~StageLightSubmissions|FullyQualifiedName~StageDirectEmission",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 3
+    },
+    {
+      "id": "once",
+      "stage": 3,
+      "purpose": "光る箱の下の床が、low と high のどちらでも計算値に合う",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.emissive-once",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "lampPercent",
+          "op": "ge",
+          "value": 95
+        },
+        {
+          "measure": "lampPercent",
+          "op": "le",
+          "value": 105
+        },
+        {
+          "measure": "directOnlyPercent",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "directOnlyPercent",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "panelPercentProbes",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "panelPercentProbes",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "panelPercentCards",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "panelPercentCards",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "panelInViewPercentCards",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "panelInViewPercentCards",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "roomPercentProbes",
+          "op": "ge",
+          "value": 80
+        },
+        {
+          "measure": "roomPercentProbes",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "roomPercentCards",
+          "op": "ge",
+          "value": 80
+        },
+        {
+          "measure": "roomPercentCards",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "wallDirectOnlyPercent",
+          "op": "ge",
+          "value": 75
+        },
+        {
+          "measure": "wallDirectOnlyPercent",
+          "op": "le",
+          "value": 100
+        },
+        {
+          "measure": "wallPercentProbes",
+          "op": "ge",
+          "value": 75
+        },
+        {
+          "measure": "wallPercentProbes",
+          "op": "le",
+          "value": 100
+        },
+        {
+          "measure": "wallPercentCards",
+          "op": "ge",
+          "value": 75
+        },
+        {
+          "measure": "wallPercentCards",
+          "op": "le",
+          "value": 100
+        }
+      ]
+    },
+    {
+      "id": "kept",
+      "stage": 3,
+      "purpose": "直接光に選ばれない面の光が消えない",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.emissive-kept",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "animatedPercentProbes",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "animatedPercentCards",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "animatedPercentCards",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "clusterPercentProbes",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "clusterPercentCards",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "clusterPercentCards",
+          "op": "le",
+          "value": 120
+        },
+        {
+          "measure": "farPercentProbes",
+          "op": "ge",
+          "value": 50
+        },
+        {
+          "measure": "farPercentCards",
+          "op": "ge",
+          "value": 70
+        },
+        {
+          "measure": "farPercentCards",
+          "op": "le",
+          "value": 135
+        }
+      ]
+    },
+    {
+      "id": "unchanged",
+      "stage": 3,
+      "purpose": "鏡に映る光る面と、光る物の無い場面の絵が変わらない",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.emissive-unchanged",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "mirror-high-levels",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "dark-low-levels",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "dark-high-levels",
+          "op": "le",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

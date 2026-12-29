@@ -52,9 +52,9 @@
   {
     "id": "scene-is-not-held",
     "breaks": "ゲームを止める画面の間も、3D を描き続ける",
-    "file": "src/Runtime/Windows/UiScreenView.cs",
-    "find": "Renderer.HoldsScene=IsHeld;",
-    "replace": "Renderer.HoldsScene=false;",
+    "file": "src/Runtime.Core/Windows/UiScreenView.cs",
+    "find": "Surface.HoldsScene=IsHeld;",
+    "replace": "Surface.HoldsScene=false;",
     "caughtBy": [
       "hold"
     ]
@@ -62,9 +62,9 @@
   {
     "id": "held-scene-is-not-dropped",
     "breaks": "画面を閉じても、取っておいた絵を敷き続ける",
-    "file": "src/Windows/Graphics/StageRenderer.SceneHold.cs",
-    "find": "if(!this.HoldsScene||this.PresentationMode!=RenderPresentationMode.Lit){",
-    "replace": "if(!this.HoldsScene&&!this.IsSceneKept){",
+    "file": "src/Engine/Rendering/Pipeline/SceneHold.cs",
+    "find": "if(!IsHeld){ return StageSceneHold.None; }",
+    "replace": "if(!IsHeld&&!this.IsKept){ return StageSceneHold.None; }",
     "caughtBy": [
       "hold"
     ]
@@ -82,7 +82,7 @@
   {
     "id": "game-is-not-paused",
     "breaks": "ゲームを止める画面を開いても、ゲームが止まらない",
-    "file": "src/Runtime/Ui/UiScreen.cs",
+    "file": "src/Runtime.Ui/UiScreen.cs",
     "find": "IsHolding|=Menu.IsPausing;",
     "replace": "IsHolding|=false;",
     "caughtBy": [

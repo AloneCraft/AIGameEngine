@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Audio.Abstractions;
+using AIGameEngine.Audio.Abstractions;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.DirectX;
@@ -7,7 +7,7 @@ using static TerraFX.Interop.DirectX.XAUDIO2;
 using static TerraFX.Interop.Windows.AUDIO_STREAM_CATEGORY;
 using static TerraFX.Interop.Windows.WAVE;
 
-namespace CSharpGameEngine.Audio.XAudio2;
+namespace AIGameEngine.Audio.XAudio2;
 
 /// <summary>
 /// このエンジンが提供する唯一の具象 <see cref="IAudioBackend{TEngine, TVoice}"/> 実装。D3D12 ですでに参照している
@@ -15,7 +15,7 @@ namespace CSharpGameEngine.Audio.XAudio2;
 /// ネイティブポインターはすべて <see cref="XAudio2EngineHandle"/> / <see cref="XAudio2VoiceHandle"/> 内に保持する。
 /// <c>nint</c> から実際の COM ポインター型へ戻すのは、この型のメソッド内だけ。<c>-&gt;</c> 呼び出しや HRESULT 検査用の
 /// <see cref="AudioDiagnostics.EnsureSuccess"/> など、
-/// <c>CSharpGameEngine.Graphics.D3D12.GraphicsDevice</c> と同じ COM の用法を使う。
+/// <c>AIGameEngine.Graphics.D3D12.GraphicsDevice</c> と同じ COM の用法を使う。
 /// </summary>
 public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,XAudio2VoiceHandle>{
     public static XAudio2EngineHandle CreateEngine(){
@@ -121,7 +121,7 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
             PlayBegin=(uint)FromFrame,
             LoopCount=(uint)(Loop?XAUDIO2_LOOP_INFINITE:0),
         };
-        try {
+        try{
             AudioDiagnostics.EnsureSuccess(
                 Voice->SubmitSourceBuffer(&XaBuffer,null),
                 "IXAudio2SourceVoice::SubmitSourceBuffer","submitting a track");
@@ -193,7 +193,6 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
             ((IXAudio2SourceVoice*)Voice.VoicePointer)->SetVolume(Volume,(uint)XAUDIO2_COMMIT_NOW),
             "IXAudio2Voice::SetVolume","setting voice volume");
 
-
     /// <summary>送信したすべてのバッファをボイスが再生し終えたか。再生済みならワンショットを破棄できる。</summary>
     public static bool IsFinished(in XAudio2VoiceHandle Voice){
         XAUDIO2_VOICE_STATE State;
@@ -211,7 +210,6 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
             ((IXAudio2SourceVoice*)Voice.VoicePointer)->SetOutputMatrix(null,1,2,Levels,(uint)XAUDIO2_COMMIT_NOW),
             "IXAudio2Voice::SetOutputMatrix","panning a voice");
     }
-
 
     public static void DestroyVoice(in XAudio2VoiceHandle Voice){
         if(Voice.VoicePointer!=0){

@@ -1,13 +1,13 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Interchange;
-using CSharpGameEngine.Import.Models;
+using AIGameEngine.Cooking;
+using AIGameEngine.Interchange;
+using AIGameEngine.Import.Models;
 using SharpGLTF.Schema2;
-namespace CSharpGameEngine.Import.Gltf;
-public sealed partial class BuiltInGltfImporter:IAssetImporter {
+namespace AIGameEngine.Import.Gltf;
+public sealed partial class BuiltInGltfImporter:IAssetImporter{
     internal const string Identity="cge.gltf";
-    public ImporterDescriptor Descriptor=>new(Identity,2,"glTF 2.0",[".gltf",".glb"],100,"CSharpGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,
+    public ImporterDescriptor Descriptor=>new(Identity,3,"glTF 2.0",[".gltf",".glb"],100,"AIGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,
         ImportCapabilities.Mesh|ImportCapabilities.Scene|ImportCapabilities.Materials|ImportCapabilities.Skin|ImportCapabilities.Animation,[],[],[]);
     public ImportSniffResult Sniff(ImportSniffRequest Request)=>Path.GetExtension(Request.SourcePath).ToLowerInvariant() is ".gltf" or ".glb"?ImportSniffResult.Definite:ImportSniffResult.Rejected;
     public ValueTask<ImportResult>ImportAsync(ImportRequest Request,IImportContext Context,CancellationToken CancellationToken){
@@ -21,7 +21,7 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
             int Count;
             while((Count=Input.Read(Buffer))!=0){
                 CancellationToken.ThrowIfCancellationRequested();
-                if(Bytes.Length+Count>256L*1024*1024){ throw new InvalidDataException("IMP101: a glTF resource exceeds 256 MiB."); }
+                if(Bytes.Length+Count>256L*1024*1024){throw new InvalidDataException("IMP101: a glTF resource exceeds 256 MiB.");}
                 Bytes.Write(Buffer,0,Count);
             }
             return new ArraySegment<byte>(Bytes.ToArray());
@@ -35,19 +35,19 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
                 var Primitive=Mesh.Primitives[PrimitiveIndex];
                 CancellationToken.ThrowIfCancellationRequested();
                 var Indices=Primitive.GetTriangleIndices().SelectMany(static Triangle=>new[]{(uint)Triangle.A,(uint)Triangle.B,(uint)Triangle.C}).ToImmutableArray();
-                if(Indices.IsEmpty){ Context.Report(new(ImportSeverity.Warning,"IMP143",Identity,ImportPhase.Read,"A primitive without triangles is excluded from rendering.",new(Request.SourceUri)));continue; }
+                if(Indices.IsEmpty){Context.Report(new(ImportSeverity.Warning,"IMP143",Identity,ImportPhase.Read,"A primitive without triangles is excluded from rendering.",new(Request.SourceUri)));continue;}
                 MeshIndices.Add(Primitive,Meshes.Count);
                 var Positions=Primitive.GetVertexAccessor("POSITION")?.AsVector3Array().ToImmutableArray()??throw new InvalidDataException("IMP101: a glTF primitive has no positions.");
-                if(Positions.IsEmpty){ throw new InvalidDataException("IMP101: a glTF primitive has no positions."); }
+                if(Positions.IsEmpty){throw new InvalidDataException("IMP101: a glTF primitive has no positions.");}
                 var Normals=Primitive.GetVertexAccessor("NORMAL")?.AsVector3Array().ToImmutableArray()??[];
                 var Tangents=Primitive.GetVertexAccessor("TANGENT")?.AsVector4Array().ToImmutableArray()??[];
                 var Uv=Primitive.GetVertexAccessor("TEXCOORD_0")?.AsVector2Array().ToImmutableArray()??[];
                 if(UvTransformOf(Primitive.Material) is{}Transform){
                     Uv=[..Uv.Select(Transform.Apply)];
-                    if(!Transform.PreservesTangentFrame){ Tangents=[]; }
+                    if(!Transform.PreservesTangentFrame){Tangents=[];}
                 }
                 ImmutableArray<ImmutableArray<Vector2>>Uvs=Uv.IsEmpty?[]:[Uv];
-                for(var Set=1;Set<4&&Uvs.Length==Set&&Primitive.GetVertexAccessor($"TEXCOORD_{Set}") is{ }Accessor;Set++){ Uvs=Uvs.Add([..Accessor.AsVector2Array()]); }
+                for(var Set=1;Set<4&&Uvs.Length==Set&&Primitive.GetVertexAccessor($"TEXCOORD_{Set}") is{}Accessor;Set++){Uvs=Uvs.Add([..Accessor.AsVector2Array()]);}
                 var Colors=Primitive.GetVertexAccessor("COLOR_0")?.AsColorArray().ToImmutableArray()??[];
                 var Vertices=new InterchangeVertexStreams(Positions.Length,Positions,Normals,Tangents,Uvs,Colors.IsEmpty?[]:[Colors],ReadInfluences(Primitive,Positions.Length,Context,Request.SourceUri),[]);
                 var Material=Primitive.Material?.LogicalIndex??Model.LogicalMaterials.Count;
@@ -57,16 +57,16 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
         }
         var Nodes=ImmutableArray.CreateBuilder<InterchangeNode>();
         var NodeMap=new Dictionary<Node,int>();
-        foreach(var Root in (Model.DefaultScene??throw new InvalidDataException("IMP101: glTF has no default scene.")).VisualChildren){ AddNode(Root,-1,true); }
-        foreach(var Node in Model.LogicalNodes){ EnsureNode(Node); }
+        foreach(var Root in (Model.DefaultScene??throw new InvalidDataException("IMP101: glTF has no default scene.")).VisualChildren){AddNode(Root,-1,true);}
+        foreach(var Node in Model.LogicalNodes){EnsureNode(Node);}
         void EnsureNode(Node Source){
-            if(NodeMap.ContainsKey(Source)){ return; }
-            if(Source.VisualParent is{}Parent){ EnsureNode(Parent); }
+            if(NodeMap.ContainsKey(Source)){return;}
+            if(Source.VisualParent is{}Parent){EnsureNode(Parent);}
             AddNode(Source,Source.VisualParent is{}Value?NodeMap[Value]:-1,false);
         }
         void AddNode(Node Source,int Parent,bool Render){
-            if(NodeMap.ContainsKey(Source)){ return; }
-            if(!Matrix4x4.Decompose(Source.LocalMatrix,out var Scale,out var Rotation,out var Translation)){ throw new InvalidDataException("IMP101: a glTF node transform cannot be represented as translation, rotation and scale."); }
+            if(NodeMap.ContainsKey(Source)){return;}
+            if(!Matrix4x4.Decompose(Source.LocalMatrix,out var Scale,out var Rotation,out var Translation)){throw new InvalidDataException("IMP101: a glTF node transform cannot be represented as translation, rotation and scale.");}
             var Index=Nodes.Count;
             NodeMap.Add(Source,Index);
             IReadOnlyList<MeshPrimitive>?Primitives=Render?Source.Mesh?.Primitives.Where(MeshIndices.ContainsKey).ToArray():null;
@@ -78,10 +78,10 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
                     Nodes.Add(new($"primitive{PrimitiveIndex}",Index,InterchangeTransform.Identity,MeshIndices[Primitive],[Primitive.Material?.LogicalIndex??Model.LogicalMaterials.Count],Source.Skin?.LogicalIndex??-1,-1,-1,InterchangeNodeFlags.None,[],[]));
                 }
             }
-            if(Render){ foreach(var Child in Source.VisualChildren){ AddNode(Child,Index,true); } }
+            if(Render){foreach(var Child in Source.VisualChildren){AddNode(Child,Index,true);}}
         }
         var (Skeletons,Skins)=ReadSkins(Model,NodeMap);
-        return ValueTask.FromResult(new ImportResult(new InterchangeDocument {
+        return ValueTask.FromResult(new ImportResult(new InterchangeDocument{
             Space=new(InterchangeSpaceState.Source,SourceConvention.Gltf,1f,AssetFacing.Unknown,ReferencePoseKind.Unknown,UvOrigin.TopLeft,default,"glTF 2.0 source coordinates"),
             Nodes=Nodes.ToImmutable(),Meshes=Meshes.ToImmutable(),Materials=Materials,
             Skeletons=Skeletons,Skins=Skins,Clips=ReadClips(Model,NodeMap,Context,Request.SourceUri),
@@ -97,9 +97,9 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
     /// <see cref="RelativeTransform"/>, which resource preparation bakes into their pixels.
     /// </summary>
     private static GltfUvTransform?UvTransformOf(Material?Material){
-        if(Material is null){ return null; }
+        if(Material is null){return null;}
         foreach(var Name in MappedChannels){
-            if(Material.FindChannel(Name) is{Texture:not null,TextureCoordinate:0}Channel){ return TransformOf(Channel); }
+            if(Material.FindChannel(Name) is{Texture:not null,TextureCoordinate:0}Channel){return TransformOf(Channel);}
         }
         return null;
     }
@@ -111,10 +111,10 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
     internal static GltfUvTransform?RelativeTransform(GltfUvTransform?Chosen,GltfUvTransform?Own,bool IsNormal){
         var C=Chosen??new(Vector2.Zero,Vector2.One,0f);
         var T=Own??new(Vector2.Zero,Vector2.One,0f);
-        if(C==T){ return new(Vector2.Zero,Vector2.One,0f); }
-        if(C.Rotation!=0f||C.Scale.X==0f||C.Scale.Y==0f){ return null; }
+        if(C==T){return new(Vector2.Zero,Vector2.One,0f);}
+        if(C.Rotation!=0f||C.Scale.X==0f||C.Scale.Y==0f){return null;}
         var Scale=T.Scale/C.Scale;
-        if(IsNormal&&(T.Rotation!=0f||Scale.X<=0f||Scale.Y<=0f)){ return null; }
+        if(IsNormal&&(T.Rotation!=0f||Scale.X<=0f||Scale.Y<=0f)){return null;}
         var Moved=Scale*C.Offset;
         var (Sin,Cos)=MathF.SinCos(T.Rotation);
         var Offset=T.Offset-new Vector2(Cos*Moved.X+Sin*Moved.Y,-Sin*Moved.X+Cos*Moved.Y);
@@ -133,26 +133,26 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
             var Chosen=UvTransformOf(Material);
             var Unmapped=new List<string>();
             InterchangeTextureRef?Texture(MaterialChannel?Channel){
-                if(Channel?.Texture is not{}Value){ return null; }
+                if(Channel?.Texture is not{}Value){return null;}
                 if(Channel.Value.TextureCoordinate!=0){
                     Context.Report(new(ImportSeverity.Warning,"IMP142",Identity,ImportPhase.Read,$"Material '{Material.Name}' channel '{Channel.Value.Key}' uses an unsupported UV set and is excluded, preserving the existing renderer contract.",new(Source)));
                     return null;
                 }
                 var Relative=RelativeTransform(Chosen,TransformOf(Channel.Value),Channel.Value.Key=="Normal");
-                if(Relative is null){ Unmapped.Add(Channel.Value.Key); }
+                if(Relative is null){Unmapped.Add(Channel.Value.Key);}
                 var Mapping=Relative??new(Vector2.Zero,Vector2.One,0f);
                 return new(Value.LogicalIndex,0,new(Mapping.Offset,Mapping.Scale,Mapping.Rotation),1f);
             }
-            Result.Add(new(){ Name=Material.Name??string.Empty,BaseColorFactor=Base?.Color??Vector4.One,
+            Result.Add(new(){Name=Material.Name??string.Empty,BaseColorFactor=Base?.Color??Vector4.One,
                 MetallicFactor=Metallic?.GetFactor("MetallicFactor")??1f,RoughnessFactor=Metallic?.GetFactor("RoughnessFactor")??1f,
                 EmissiveFactor=Factor,EmissiveStrength=Strength,EmissiveNits=Factor*Strength*100f,
                 EmissiveTextureLuminanceScale=EmissiveTextureLuminance.CalculateOrIdentity(Emissive?.Texture?.PrimaryImage?.Content.Content.ToArray()),
-                BaseColor=Texture(Base),Normal=Texture(Material.FindChannel("Normal")),MetallicRoughness=Texture(Metallic),Emissive=Texture(Emissive),Blocks=Grid is null?[]:[Grid] });
+                BaseColor=Texture(Base),Normal=Texture(Material.FindChannel("Normal")),MetallicRoughness=Texture(Metallic),Emissive=Texture(Emissive),Blocks=Grid is null?[]:[Grid]});
             if(Unmapped.Count>0){
                 Context.Report(new(ImportSeverity.Warning,"IMP141",Identity,ImportPhase.Read,$"Material '{Material.Name}' maps {string.Join(", ",Unmapped)} with a texture transform that cannot be baked relative to UV0; those textures use UV0's mapping.",new(Source)));
             }
         }
-        if(Model.LogicalMeshes.SelectMany(static Mesh=>Mesh.Primitives).Any(static Primitive=>Primitive.Material is null)){ Result.Add(new(){Name="default"}); }
+        if(Model.LogicalMeshes.SelectMany(static Mesh=>Mesh.Primitives).Any(static Primitive=>Primitive.Material is null)){Result.Add(new(){Name="default"});}
         return Result.ToImmutable();
     }
 }

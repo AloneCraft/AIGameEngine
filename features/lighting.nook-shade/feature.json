@@ -1,0 +1,167 @@
+{
+  "feature": "lighting.nook-shade",
+  "purpose": "カード式の間接光で、光を集める点の間隔より細かいすき間や隅を、近くの物に隠される分だけ暗くする",
+  "outOfScope": [
+    "画面に映らない物による暗さ",
+    "点 2 つ分（high で 64 画素、epic で 32 画素）より遠い物による暗さ。光を集める点が受け持つ",
+    "透けて見える面（近くの遮りを掛けない）",
+    "プローブ式の間接光。画面全体の隅の暗さ（AmbientOcclusionIntensity）が受け持つ",
+    "Web と Android での表示"
+  ],
+  "invariants": [
+    "開けた面の明るさを変えない",
+    "鏡のような反射を暗くしない",
+    "天井が見える割合の計算値より暗くしない"
+  ],
+  "oracle": [
+    "一面の光る天井の下で、反射しない壁の長い溝の底から天井が見える割合は、幅 w・深さ h のとき (w/2)÷√((w/2)²＋h²)",
+    "計算式だけの確認（2026-12-28）：調べる範囲を 400 画素、細かさを 16 向き×48 歩にして、離れた物を外す処理を切ると、幅 100・深さ 200 mm で計算値 0.243 に対し 0.256、100×100 で 0.447 に対し 0.472、200×200 で 0.447 に対し 0.465、開けた床は 1",
+    "製品の設定は範囲が狭いので、計算値までは暗くならない。遮りを切ると、幅 100・深さ 100 が high で 86%、epic で 75%、幅 60・深さ 200 が 86% と 74%"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/照明/間接光の方式/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Rendering",
+    "src/Windows/Graphics",
+    "assets/Shaders"
+  ],
+  "frozen": [
+    "tests/EngineProbe/NookLightProbe.cs",
+    "tests/EmissiveLightProbe/NookProbe.cs",
+    "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json",
+    "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "検査に使うゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EmissiveLightProbe/EmissiveLightProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "nooks",
+      "stage": 3,
+      "purpose": "溝の底が暗くなり、開けた床と、溝の底の鏡に映る明るさは変わらない",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.nooks",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "openChangePercent",
+          "op": "ge",
+          "value": 97
+        },
+        {
+          "measure": "openChangePercent",
+          "op": "le",
+          "value": 103
+        },
+        {
+          "measure": "mirrorChangePercent",
+          "op": "ge",
+          "value": 97
+        },
+        {
+          "measure": "mirrorChangePercent",
+          "op": "le",
+          "value": 103
+        },
+        {
+          "measure": "mirrorPercentOfOpenFloor",
+          "op": "ge",
+          "value": 100
+        },
+        {
+          "measure": "100x100-high",
+          "op": "ge",
+          "value": 44
+        },
+        {
+          "measure": "100x100-high",
+          "op": "le",
+          "value": 79
+        },
+        {
+          "measure": "100x200-high",
+          "op": "ge",
+          "value": 24
+        },
+        {
+          "measure": "100x200-high",
+          "op": "le",
+          "value": 62
+        },
+        {
+          "measure": "60x200-high",
+          "op": "ge",
+          "value": 14
+        },
+        {
+          "measure": "60x200-high",
+          "op": "le",
+          "value": 75
+        },
+        {
+          "measure": "200x200-high",
+          "op": "ge",
+          "value": 44
+        },
+        {
+          "measure": "200x200-high",
+          "op": "le",
+          "value": 53
+        },
+        {
+          "measure": "100x100-epic",
+          "op": "ge",
+          "value": 44
+        },
+        {
+          "measure": "100x100-epic",
+          "op": "le",
+          "value": 70
+        },
+        {
+          "measure": "60x200-epic",
+          "op": "ge",
+          "value": 14
+        },
+        {
+          "measure": "60x200-epic",
+          "op": "le",
+          "value": 66
+        }
+      ]
+    }
+  ]
+}

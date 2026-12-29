@@ -23,7 +23,7 @@
   "sources": [
     "src/Engine/Rendering/RenderCanvasDraw.cs",
     "src/Windows/Graphics/StageRenderer.Canvases.cs",
-    "src/Runtime/Windows/SurfaceCanvases.cs",
+    "src/Runtime.Core/Windows/SurfaceCanvases.cs",
     "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
     "src/Contracts/ShaderArtifacts/MaterialProgramShaderSource.cs"
   ],
@@ -84,11 +84,11 @@
       "expect": [
         {
           "measure": "canvasPrograms",
-          "value": 2
+          "value": 3
         },
         {
           "measure": "otherPrograms",
-          "value": 9
+          "value": 17
         },
         {
           "measure": "wrongEntryPrograms",

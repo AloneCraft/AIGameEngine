@@ -6,5 +6,18 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Authoring/Authoring.csproj" />
+    <!-- ブラウザー版 Studio 用の束を作る別プロセス。 -->
+    <ProjectReference Include="../GameCompiler/GameCompiler.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <Target Name="AddGameCompiler" AfterTargets="ResolveProjectReferences" BeforeTargets="AssignTargetPaths;GetCopyToOutputDirectoryItems">
+    <MSBuild Projects="../GameCompiler/GameCompiler.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="GameCompilerTool" />
+    </MSBuild>
+    <PropertyGroup><GameCompilerFolder>@(GameCompilerTool->'%(RootDir)%(Directory)')</GameCompilerFolder></PropertyGroup>
+    <ItemGroup>
+      <GameCompilerFile Include="$(GameCompilerFolder)**/*" />
+      <None Include="@(GameCompilerFile)" Link="game-compiler/%(GameCompilerFile.RecursiveDir)%(GameCompilerFile.Filename)%(GameCompilerFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>
