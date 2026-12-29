@@ -28,5 +28,35 @@
     "caughtBy": [
       "edit"
     ]
+  },
+  {
+    "id": "explain-drops-base",
+    "breaks": "上書きされた土台の値を、出どころから落とす",
+    "file": "src/Engine/Core/Ui/UiLookSheet.cs",
+    "find": "if(Before.Body.Values.TryGetValue(Path,out var Old)){ this.Beaten.Add(((Container,Key),Path,Old)); }",
+    "replace": "",
+    "caughtBy": [
+      "explain"
+    ]
+  },
+  {
+    "id": "explain-order",
+    "breaks": "出どころを強い順に並べ、負けた値を勝ちにする",
+    "file": "src/Engine/Core/Ui/UiLookExplain.cs",
+    "find": "Found.OrderBy(static Item=>Item.Strength)",
+    "replace": "Found.OrderByDescending(static Item=>Item.Strength)",
+    "caughtBy": [
+      "explain"
+    ]
+  },
+  {
+    "id": "cli-not-committed",
+    "breaks": "StudioCli の set が欄に字を入れるだけで、見た目に書かない",
+    "file": "Studio.Desktop/StudioPage.Control.cs",
+    "find": "(Box.Tag as Action)?.Invoke();",
+    "replace": "",
+    "caughtBy": [
+      "studio"
+    ]
   }
 ]

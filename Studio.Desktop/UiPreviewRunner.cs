@@ -27,11 +27,17 @@ internal static class UiPreviewRunner{
     internal const int Every=4;
     private const string Output="tools/UiPreview/bin/Debug/net10.0-windows10.0.19041.0/win-x64/UiPreview.exe";
 
+    /// <summary>この Studio が道具を作り直した、エンジンの場所。エンジンを変えた後の古い道具を使わないため。</summary>
+    private static string? Built;
+
     internal static async Task<UiPreviewShot> Shoot(string EngineRoot,string GameRoot,string Screen,string Look,string Selected,string Canvas,string Folder,CancellationToken Token,UiPreviewView View=default){
         var Tool=Path.Combine(EngineRoot,Output);
-        if(!File.Exists(Tool)){
+        // Studio を起動して最初の 1 回は作り直す。変わっていなければ、数秒で終わる。
+        if(Built!=EngineRoot||!File.Exists(Tool)){
             var Build=await Run("dotnet",EngineRoot,["build","tools/UiPreview/UiPreview.csproj","-nodeReuse:false","--nologo"],[],Token);
-            if(!File.Exists(Tool)){return new("",[],["絵を撮る道具を作れませんでした。",..Build.Where(static Line=>Line.Contains("error",StringComparison.Ordinal)).Take(5)]);}
+            var Errors=Build.Where(static Line=>Line.Contains("error ",StringComparison.Ordinal)).Take(5).ToArray();
+            if(Errors.Length>0||!File.Exists(Tool)){return new("",[],["絵を撮る道具を作れませんでした。",..Errors]);}
+            Built=EngineRoot;
         }
         Directory.CreateDirectory(Folder);
         var Name=Guid.NewGuid().ToString("N");

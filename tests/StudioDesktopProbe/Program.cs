@@ -116,7 +116,8 @@ internal static class Program{
         }
         if(Args.Contains("--ui-look")){
             UiLookPaneProbe.Prepare(Engine,Options.Games);
-            UnoPlatformHostBuilder.Create().App(()=>new UiLookPaneProbe(Options,Output))
+            var Measure=Args.SkipWhile(static Arg=>Arg!="--ui-look").Skip(1).FirstOrDefault();
+            UnoPlatformHostBuilder.Create().App(()=>new UiLookPaneProbe(Options,Output,Measure))
                 .UseHeadless(Host=>Host.WithSize(1600,900)).Build().Run();
             return Environment.ExitCode;
         }

@@ -29,27 +29,114 @@
   "sources": [
     "src/Engine/Core/Ui",
     "src/Engine/Core/UiMenu",
-    "src/Engine/Rendering/Ui"
+    "src/Engine/Rendering/Ui",
+    "tools/Cge/Ui",
+    "tools/UiPreview",
+    "Studio.Desktop"
   ],
   "frozen": [
     "tests/画面UIのテスト/UiTextDocumentSpec.cs",
-    "tests/画面UIのテスト/UiLookEditorSpec.cs"
+    "tests/画面UIのテスト/UiLookEditorSpec.cs",
+    "tests/画面UIのテスト/UiLookExplainSpec.cs",
+    "tests/StudioDesktopProbe/UiLookPaneProbe.cs"
   ],
   "checks": [
     {
       "id": "build-tests",
       "stage": 1,
       "purpose": "画面の試験のビルドが通る",
-      "run": ["dotnet", "build", "tests/画面UIのテスト", "--nologo", "-m:1"]
+      "run": [
+        "dotnet",
+        "build",
+        "tests/画面UIのテスト",
+        "--nologo",
+        "-m:1"
+      ]
     },
     {
       "id": "edit",
-      "needs": ["build-tests"],
+      "needs": [
+        "build-tests"
+      ],
       "stage": 2,
       "purpose": "値の字だけを差し替える。足す、消す、元に戻す、やり直し、外で変わったファイルは書かない。間違いが増える変更は断り、土台は変えない",
-      "run": ["dotnet", "test", "tests/画面UIのテスト", "--no-build", "--nologo", "--filter", "FullyQualifiedName~UiTextDocument|FullyQualifiedName~UiLookEditor", "--logger", "trx;LogFileName={trx}"],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiTextDocument|FullyQualifiedName~UiLookEditor",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
       "timeoutSeconds": 180,
-      "minTests": 6
+      "minTests": 7
+    },
+    {
+      "id": "explain",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "出どころは、重ねる順の表のとおりに弱い順で全部並び、勝つ値は重ねた結果と同じになる。cge ui explain も同じ",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiLookExplain|FullyQualifiedName~UiCommandSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 180,
+      "minTests": 4
+    },
+    {
+      "id": "build-studio",
+      "stage": 1,
+      "purpose": "Studio とその試験がビルドできる",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/StudioDesktopProbe",
+        "--nologo",
+        "-m:1",
+        "-p:StudioSkipMcp=true"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "studio",
+      "needs": [
+        "build-studio"
+      ],
+      "stage": 3,
+      "purpose": "画面の見た目タブで、値、点、状態、時刻、再生、動き、出どころ、保存と確認の一通りができ、直していない行は変わらない",
+      "run": [
+        "dotnet",
+        "run",
+        "--project",
+        "tests/StudioDesktopProbe",
+        "--no-build",
+        "--",
+        "--ui-look",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "failures",
+          "value": []
+        },
+        {
+          "measure": "checked",
+          "value": 19
+        }
+      ]
     }
   ]
 }

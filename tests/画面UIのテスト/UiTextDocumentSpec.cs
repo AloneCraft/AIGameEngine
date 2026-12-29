@@ -50,6 +50,23 @@ public sealed class UiTextDocumentSpec{
         }
     }
 
+    [Fact,Trait("Category","Unit")]public void Insert(){
+        {
+            //途中に足すと、足した値の字だけが増える
+            var Document=New();
+            Document.Insert("9","rules","item","x",1);
+            Assert.Equal(Source.Replace("[1, 2, 3]","[1, 9, 2, 3]"),Text(Document));
+        }
+        {
+            //個数と同じ番号は後ろへ足し、並びでない所と離れた番号は断る
+            var Document=New();
+            Document.Insert("4","rules","item","x",3);
+            Assert.Equal(Source.Replace("[1, 2, 3]","[1, 2, 3, 4]"),Text(Document));
+            Assert.Throws<ArgumentException>(()=>Document.Insert("1","rules","item",0));
+            Assert.Throws<ArgumentException>(()=>Document.Insert("1","rules","item","x",9));
+        }
+    }
+
     [Fact,Trait("Category","Unit")]public void Remove(){
         {
             //先頭、末尾、唯一の値

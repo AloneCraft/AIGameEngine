@@ -1,9 +1,11 @@
 {
   "mode": "existing",
   "files": {
-    "features/ui.studio/feature.json": "734cdbee7210a7151d76d4a20c6f079698ddc828a9038e1790ed3bd1b9149be3",
+    "features/ui.studio/feature.json": "0c8f8a458b5540d81df694f4bb5dccbb063f5224a34cbc40f4f055ec552c0887",
+    "tests/StudioDesktopProbe/UiLookPaneProbe.cs": "ae065aa046b06a5ad9f0b70cde626cc0982be172981e9ca5b0bd100556669752",
     "tests/画面UIのテスト/UiLookEditorSpec.cs": "d4e29598d0a50d6a0193d5ad1fbf45c90719f62a96b0a7975c8bd197825215c7",
-    "tests/画面UIのテスト/UiTextDocumentSpec.cs": "d95b3a4e0b7532f2053e1a17ecda020b883477866034eadfc2faeedbde8640d6"
+    "tests/画面UIのテスト/UiLookExplainSpec.cs": "1142c359b00ab5915fe0805b62249f0532e18574a3946889b92a67b68564e0a9",
+    "tests/画面UIのテスト/UiTextDocumentSpec.cs": "df4a577b4e2ac79f8e6a27e220bd8c59db59bb7693548e770f16d168a0ab3c28"
   },
   "history": [
     {
@@ -22,6 +24,17 @@
       "changedFiles": [
         "features/ui.studio/feature.json",
         "tests/画面UIのテスト/UiLookEditorSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-29T00:29:53Z",
+      "mode": "existing",
+      "reason": "Studio の画面、出どころの表示、並びの途中に足す操作を作ったので、それらを確かめる検査を足す。前からある検査は緩めていない。edit の件数は 6 から 7 に増える。",
+      "changedFiles": [
+        "features/ui.studio/feature.json",
+        "tests/StudioDesktopProbe/UiLookPaneProbe.cs",
+        "tests/画面UIのテスト/UiLookExplainSpec.cs",
+        "tests/画面UIのテスト/UiTextDocumentSpec.cs"
       ]
     }
   ]

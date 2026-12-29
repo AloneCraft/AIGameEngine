@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices.WindowsRuntime;
+using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation;
@@ -8,7 +9,9 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
 
 /// <summary>画面の見た目のタブを開いて、値を 1 つ直し、前後の画面写真を撮る。</summary>
-internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Application{
+internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output,string? Measure):Application{
+    private static int Checked;
+    private static readonly List<string> Failures=[];
     internal const string Game="灯守の旅";
     private Window? Window;
     private StudioPage Page=null!;
@@ -50,8 +53,10 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
                 await this.Run();
             }catch(Exception Error){
                 Environment.ExitCode=1;
+                Failures.Add(Error.Message);
                 Console.WriteLine("FAIL "+Error);
             }finally{
+                this.Report();
                 this.Page.Stop();
                 this.Exit();
             }
@@ -220,7 +225,14 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
         =>Target.GetType().GetMethod(Name,BindingFlags.Instance|BindingFlags.NonPublic,Types)!.Invoke(Target,Arguments);
     private static void Check(bool Passed,string What){
         if(!Passed){throw new InvalidOperationException("不合格: "+What);}
+        Checked++;
         Console.WriteLine("合格: "+What);
+    }
+    /// <summary>機能の検査の道具が読む形で、合格の数と失敗を書く。</summary>
+    private void Report(){
+        if(Measure is null){return;}
+        var Values=new JsonObject{["failures"]=new JsonArray([..Failures.Select(static Item=>(JsonNode?)Item)]),["checked"]=Checked};
+        File.WriteAllText(Measure,new JsonObject{["measures"]=Values}.ToJsonString()+"\n");
     }
     /// <summary>撮っている絵がなくなるまで待つ。</summary>
     private async Task Idle(){
