@@ -1,0 +1,24 @@
+using System.Text.Json.Serialization;
+
+namespace AIGameEngine.Authoring.Dcc;
+
+/// <summary>
+/// AOT / BrowserWasm Trimming 完全対応の DCC レシピ用ソース生成 JSON コンテキスト。
+/// </summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy=JsonKnownNamingPolicy.CamelCase,
+    WriteIndented=true,
+    DefaultIgnoreCondition=JsonIgnoreCondition.WhenWritingNull,
+    UseStringEnumConverter=true)]
+[JsonSerializable(typeof(DccRecipeDocument))]
+internal sealed partial class DccRecipeJsonContext:JsonSerializerContext;
+
+/// <summary>
+/// AOT / BrowserWasm Trimming 完全対応のシーケンス・音楽マップ用ソース生成 JSON コンテキスト。
+/// </summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy=JsonKnownNamingPolicy.CamelCase,
+    WriteIndented=true)]
+[JsonSerializable(typeof(DccSequenceAsset))]
+[JsonSerializable(typeof(DccMusicMap))]
+internal sealed partial class DccTimelineJsonContext:JsonSerializerContext;

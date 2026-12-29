@@ -7,21 +7,16 @@ public sealed record DccMusicNote(int MidiNote,int StartSixteenth,int DurationSi
 public sealed record DccMusicSection(string Name,int StartBar,int BarCount,IReadOnlyList<string> ActiveLayers);
 
 public sealed class DccMusicMap {
-    private static readonly JsonSerializerOptions JsonOptions=new(){
-        PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
-        WriteIndented=true
-    };
-
     public required string Title { get; init; }
     public int Bpm { get; set; }=120;
     public int BeatsPerBar { get; set; }=4;
     public List<DccMusicSection> Sections { get; set; }=[];
     public List<DccMusicNote> Notes { get; set; }=[];
 
-    public string ToJson()=>JsonSerializer.Serialize(this,JsonOptions);
+    public string ToJson()=>JsonSerializer.Serialize(this,DccTimelineJsonContext.Default.DccMusicMap);
 
     public static DccMusicMap ReadJson(string Json){
-        var Map=JsonSerializer.Deserialize<DccMusicMap>(Json,JsonOptions);
+        var Map=JsonSerializer.Deserialize(Json,DccTimelineJsonContext.Default.DccMusicMap);
         if(Map is null||string.IsNullOrWhiteSpace(Map.Title)){
             throw new InvalidDataException("Music map JSON is invalid.");
         }

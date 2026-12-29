@@ -172,9 +172,12 @@ internal sealed class DccAudioPane:UserControl {
     private readonly NumberBox BpmBox=new(){Minimum=40,Maximum=220,Value=120,SmallChange=5,MinWidth=90};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
 
-    internal DccAudioPane(Func<string> ExportRoot,Action<string> Notify){
+    private readonly Func<DccMusicMap,float[],int,string>? SaveToAssets;
+
+    internal DccAudioPane(Func<string> ExportRoot,Action<string> Notify,Func<DccMusicMap,float[],int,string>? SaveToAssets=null){
         this.ExportRoot=ExportRoot;
         this.Notify=Notify;
+        this.SaveToAssets=SaveToAssets;
         AutomationProperties.SetName(this.BpmBox,"BPM");
         this.BpmBox.ValueChanged+=(_,Args)=>{
             if(!double.IsNaN(Args.NewValue)){this.Map.Bpm=(int)Math.Clamp(Args.NewValue,40,220);this.RenderRoll();}
@@ -183,9 +186,17 @@ internal sealed class DccAudioPane:UserControl {
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         TopBar.Children.Add(Ui.Line("sound","BPM"));
         TopBar.Children.Add(this.BpmBox);
-        TopBar.Children.Add(Ui.PrimaryButton("mic","鼻歌サンプルから作曲",this.ComposeFromSampleHumming));
+        TopBar.Children.Add(Ui.Button("mic","鼻歌サンプルから作曲",this.ComposeFromSampleHumming));
         TopBar.Children.Add(Ui.Button("ok","AI 耳品質検査",this.RunAiEarInspection));
         TopBar.Children.Add(Ui.Button("export","WAV 出力",this.ExportWav));
+        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",()=>{
+            if(this.SaveToAssets is { } Save){
+                var Pcm=this.RenderCurrentAudio();
+                var SavedPath=Save(this.Map,Pcm,DccAudioSynthEngine.DefaultSampleRate);
+                this.SummaryText.Text=$"音楽 JSON＋WAV 保存完了 · {SavedPath}";
+                this.Notify($"音楽を保存しました · {SavedPath}");
+            }else{this.ExportWav();}
+        }));
 
         this.RollHost=new Border{
             Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),
@@ -446,7 +457,12 @@ internal sealed class DccCapturePane:UserControl {
 /// </summary>
 internal sealed class DccExternalGenPane:UserControl {
     private readonly Action<string> Notify;
-    private readonly DccLocalPreviewGenerator Generator=new("LocalPreviewAI");
+    private readonly DccLocalPreviewGenerator LocalGenerator=new("LocalPreviewAI");
+    private readonly ComboBox ProviderBox=new(){MinWidth=220};
+    private readonly TextBox EndpointBox=new(){Text="https://api.openai.com/v1/images/generations",PlaceholderText="https://..."};
+    private readonly TextBox ModelBox=new(){Text="preview-v1",PlaceholderText="モデル名"};
+    private readonly TextBox KeyEnvBox=new(){Text="AIGE_EXTERNAL_AI_KEY",PlaceholderText="API キーの環境変数名"};
+    private readonly StackPanel HttpSettings=new(){Spacing=4,Visibility=Visibility.Collapsed};
     private readonly TextBox PromptBox=new(){Text="苔むした石畳のファンタジー門",PlaceholderText="生成プロンプト"};
     private readonly TextBox LicenseBox=new(){Text="CC0-1.0 / Commercial-OK",PlaceholderText="ライセンス条件"};
     private readonly CheckBox ApprovalCheck=new();
@@ -456,13 +472,39 @@ internal sealed class DccExternalGenPane:UserControl {
 
     internal DccExternalGenPane(Action<string> Notify){
         this.Notify=Notify;
+        AutomationProperties.SetName(this.ProviderBox,"生成プロバイダー");
+        AutomationProperties.SetName(this.EndpointBox,"API エンドポイント URL");
+        AutomationProperties.SetName(this.ModelBox,"モデル名");
+        AutomationProperties.SetName(this.KeyEnvBox,"API キー環境変数名");
         AutomationProperties.SetName(this.PromptBox,"生成プロンプト");
         AutomationProperties.SetName(this.LicenseBox,"ライセンス条件");
         Ui.SetIcon(this.ApprovalCheck,"check");
         Ui.SetLabel(this.ApprovalCheck,"コスト・ライセンスを確認して実行を承認する");
 
+        this.ProviderBox.Items.Add("LocalPreviewAI（オフライン確認）");
+        this.ProviderBox.Items.Add("HTTP API（OpenAI 互換・環境変数キー）");
+        this.ProviderBox.SelectedIndex=0;
+        this.ProviderBox.SelectionChanged+=(_,_)=>{
+            var UseHttp=this.ProviderBox.SelectedIndex==1;
+            this.HttpSettings.Visibility=UseHttp?Visibility.Visible:Visibility.Collapsed;
+            if(UseHttp&&this.ModelBox.Text=="preview-v1"){this.ModelBox.Text="gpt-image-1";}
+            else if(!UseHttp){this.ModelBox.Text="preview-v1";}
+        };
+
+        this.HttpSettings.Children.Add(this.EndpointBox);
+        var ModelRow=new Grid{ColumnSpacing=UiScale.Gap};
+        ModelRow.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        ModelRow.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        ModelRow.Children.Add(this.ModelBox);
+        Grid.SetColumn(this.KeyEnvBox,1);
+        ModelRow.Children.Add(this.KeyEnvBox);
+        this.HttpSettings.Children.Add(ModelRow);
+        this.HttpSettings.Children.Add(new TextBlock{Text="※ API キーは入力せず、指定した環境変数から実行時のみ読み込みます（履歴・ZIP 非保存）。",Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap});
+
         var Form=new StackPanel{Spacing=6,Background=Ui.Brush("UiPanel"),Padding=new Thickness(8)};
-        Form.Children.Add(Ui.Line("ai","外部生成リクエスト（LocalPreviewAI）"));
+        Form.Children.Add(Ui.Line("ai","外部生成リクエスト"));
+        Form.Children.Add(this.ProviderBox);
+        Form.Children.Add(this.HttpSettings);
         Form.Children.Add(this.PromptBox);
         Form.Children.Add(this.LicenseBox);
         Form.Children.Add(this.ApprovalCheck);
@@ -491,22 +533,35 @@ internal sealed class DccExternalGenPane:UserControl {
     }
 
     private void RunGeneration(){
+        var UseHttp=this.ProviderBox.SelectedIndex==1;
+        IExternalGenerator ActiveGenerator;
+        try{
+            ActiveGenerator=UseHttp
+                ?new DccHttpExternalGenerator(new DccHttpGeneratorConfig("HttpExternalAI",this.EndpointBox.Text.Trim(),this.ModelBox.Text.Trim(),this.KeyEnvBox.Text.Trim()))
+                :this.LocalGenerator;
+        }catch(Exception Error){
+            this.SummaryText.Text="設定エラー: "+Error.Message;
+            return;
+        }
         var Req=new DccExternalGenerationRequest(
-            ProviderName:this.Generator.ProviderName,
-            ModelName:"preview-v1",
+            ProviderName:ActiveGenerator.ProviderName,
+            ModelName:this.ModelBox.Text.Trim(),
             Prompt:this.PromptBox.Text.Trim(),
             LicenseTerms:this.LicenseBox.Text.Trim(),
-            EstimatedCostUsd:0.00m,
+            EstimatedCostUsd:UseHttp?0.04m:0.00m,
             AuthorApproved:this.ApprovalCheck.IsChecked==true);
         try{
-            var Result=DccExternalGeneratorGateway.Run(this.Generator,Req,DateTimeOffset.UtcNow);
+            var Result=DccExternalGeneratorGateway.Run(ActiveGenerator,Req,DateTimeOffset.UtcNow);
             this.Provenances.Insert(0,Result.Provenance);
             this.RefreshHistory();
-            this.SummaryText.Text=$"生成完了（{Result.Payload.Length} bytes） · 由来（Provenance）を記録しました";
+            this.SummaryText.Text=$"生成完了（{Result.Payload.Length} bytes · {Result.Provenance.ProviderName}） · 由来（Provenance）を記録しました";
             this.Notify("外部生成と由来記録を完了しました");
         }catch(UnauthorizedAccessException){
             this.SummaryText.Text="未承認のためブロックされました：チェックボックスで承認してから実行してください。";
             this.Notify("作者承認が必要なため外部生成をブロックしました");
+        }catch(Exception Error){
+            this.SummaryText.Text="生成エラー: "+Error.Message;
+            this.Notify("外部生成に失敗しました");
         }
     }
 

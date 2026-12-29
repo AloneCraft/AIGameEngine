@@ -54,6 +54,7 @@
     <!-- 詳細の欄の部品。ブラウザー版の画面を新しい配置にするときに含める。 -->
     <Compile Remove="Ui/EditCell.cs;Ui/NumberCell.cs;Ui/ValueRow.cs" />
     <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs;../Authoring/NumberInput.cs;../Authoring/RotationValue.cs;../Authoring/SceneComposition.cs" />
+    <Compile Include="../Authoring/Dcc/DccJsonContext.cs;../Authoring/Dcc/DccRecipeCore.cs;../Authoring/Dcc/DccGeoCore.cs;../Authoring/Dcc/DccAutoOptimize.cs;../Authoring/Dcc/DccMotionDriven.cs;../Authoring/Dcc/DccPixelEditor.cs;../Authoring/Dcc/DccMaterialCSharp.cs;../Authoring/Dcc/DccMusicMap.cs;../Authoring/Dcc/DccAudioSynth.cs;../Authoring/Dcc/DccSequencerUnified.cs;../Authoring/Dcc/DccUiShell.cs" LinkBase="Dcc" />
     <!-- 置いた場面を、ビルドと同じ規則で展開する。 -->
     <Compile Include="../src/SceneModel/Json/SceneJson.cs;../src/SceneModel/Json/SceneJsonReader.cs;../src/SceneModel/Json/SceneJsonWriter.cs;../src/SceneModel/Json/SceneJsonComposer.cs" LinkBase="SceneModel" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />

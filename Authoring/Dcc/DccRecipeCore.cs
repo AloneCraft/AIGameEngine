@@ -44,7 +44,7 @@ public readonly record struct DccElementId(string Value) {
     }
 }
 
-file sealed class DccElementIdJsonConverter:JsonConverter<DccElementId> {
+internal sealed class DccElementIdJsonConverter:JsonConverter<DccElementId> {
     public override DccElementId Read(ref Utf8JsonReader Reader,Type TypeToConvert,JsonSerializerOptions Options){
         var Text=Reader.GetString();
         if(Text is null){
@@ -70,8 +70,6 @@ public sealed class DccDeltaEntry {
 
 /// <summary>全 DCC で共通に使うハイブリッド非破壊正本（設定・永続 ID・デルタ一覧の JSON 層）。</summary>
 public sealed class DccRecipeDocument {
-    private static readonly JsonSerializerOptions JsonOptions=CreateJsonOptions();
-
     public int FormatVersion { get; set; }=1;
     public required string AssetId { get; set; }
     public DccDomain Domain { get; set; }
@@ -87,7 +85,7 @@ public sealed class DccRecipeDocument {
         }
         DccRecipeDocument? Document;
         try{
-            Document=JsonSerializer.Deserialize<DccRecipeDocument>(Json,JsonOptions);
+            Document=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccRecipeDocument);
         }catch(JsonException Error){
             throw new InvalidDataException("Recipe JSON could not be parsed.",Error);
         }
@@ -120,17 +118,7 @@ public sealed class DccRecipeDocument {
             Settings=OrderedSettings,
             Deltas=[..this.Deltas]
         };
-        return JsonSerializer.Serialize(Canonical,JsonOptions);
-    }
-
-    private static JsonSerializerOptions CreateJsonOptions(){
-        var Options=new JsonSerializerOptions{
-            PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
-            WriteIndented=true,
-            DefaultIgnoreCondition=JsonIgnoreCondition.WhenWritingNull
-        };
-        Options.Converters.Add(new JsonStringEnumConverter());
-        return Options;
+        return JsonSerializer.Serialize(Canonical,DccRecipeJsonContext.Default.DccRecipeDocument);
     }
 }
 

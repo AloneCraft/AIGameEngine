@@ -169,6 +169,8 @@
                             </StackPanel>
                         </ScrollViewer>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                            <ToggleButton x:Name="TimelineSyncToggle" ui:Ui.Icon="cube" ui:Ui.Label="3D 同期" IsChecked="True" ToolTipService.ToolTip="再生・スクラブに連動して 3D ビューポートのカメラ FOV・太陽強度を同期" Click="ToggleTimelineSync"/>
+                            <Button x:Name="TimelineSaveAssetButton" ui:Ui.Icon="save" ui:Ui.Label="Assets保存" ToolTipService.ToolTip="タイムラインをゲームの Assets/Sequences/ へ保存" Click="SaveTimelineAsset"/>
                             <Button x:Name="TimelineExportButton" ui:Ui.Icon="ok" ui:Ui.Label="確認" ToolTipService.ToolTip="決定論的フレーム・音声同期を確認" Click="PreviewTimelineExport"/>
                             <Button x:Name="TimelineWriteFilesButton" ui:Ui.Icon="export" ui:Ui.Label="出力" ToolTipService.ToolTip="WAV・連番 PNG・マニフェスト（ffmpeg があれば MP4）を実ファイルへ書き出す" Click="WriteTimelineVideoFiles"/>
                         </StackPanel>

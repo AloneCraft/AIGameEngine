@@ -390,12 +390,32 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("書き出し完了",StringComparison.Ordinal),"タイムラインのファイル出力結果が表示されません。");
         await this.Picture(this.Page,"22-timeline-exported");
 
-        // 6. ブラウザー版シェル（ViewportCheckPage）の実描画監査
+        // 5c. タイムラインの Assets 保存 & 3D 同期トグル & 3D 造形「Assets保存＋配置」→ シーン階層反映を確認
+        await this.Click(this.Find<Button>("TimelineSaveAssetButton"));
+        await this.Settle(100);
+        Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("Assets/Sequences/",StringComparison.Ordinal),"タイムラインの Assets 保存が反映されません。");
+        OpenDcc.Invoke(this.Page,["geo.sculpt"]);
+        await this.Settle(120);
+        var SaveMeshBtn=Descendants(DccSheet).OfType<Button>().Single(B=>AutomationProperties.GetName(B)=="Assets保存＋配置");
+        await this.Click(SaveMeshBtn);
+        await this.Settle(160);
+        Require(this.Find<ListView>("Nodes").Items.Cast<Grid>().Any(R=>((SceneEntry)R.Tag).Name=="DccSculpt"),"GLB 保存＋配置後にシーン階層へ DccSculpt が追加されません。");
+
+        // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;
         await Task.Delay(250);
         BrowserPage.UpdateLayout();
         this.AuditErgonomics(BrowserPage,"browser-viewport");
         await this.Picture(BrowserPage,"14-browser-viewport");
+
+        var BrowserTimelineTab=(ToggleButton)BrowserPage.FindName("TimelineTab");
+        await this.Click(BrowserTimelineTab);
+        var BrowserMatBtn=(Button)BrowserPage.FindName("BrowserMaterialCheck");
+        await this.Click(BrowserMatBtn);
+        var BrowserOut=(TextBox)BrowserPage.FindName("BrowserDccOutput");
+        Require(BrowserOut.Text.Contains("fn evaluate_surface",StringComparison.Ordinal),"ブラウザー版で材質 WGSL が生成されません。");
+        this.AuditErgonomics(BrowserPage,"browser-timeline");
+        await this.Picture(BrowserPage,"26-browser-timeline");
     }
 }

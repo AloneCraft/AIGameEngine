@@ -36,9 +36,12 @@ internal sealed class DccPixelPane:UserControl {
     private long PreviewTick;
     private bool Drawing;
 
-    internal DccPixelPane(Func<string> ExportRoot,Action<string> Notify){
+    private readonly Func<DccPixelCanvas,string>? SaveToAssets;
+
+    internal DccPixelPane(Func<string> ExportRoot,Action<string> Notify,Func<DccPixelCanvas,string>? SaveToAssets=null){
         this.ExportRoot=ExportRoot;
         this.Notify=Notify;
+        this.SaveToAssets=SaveToAssets;
         var Layer=new DccPixelLayer{Name="Main",Width=16,Height=16,Indices=new byte[16*16]};
         SeedSampleSprite(Layer);
         this.CanvasModel=new DccPixelCanvas{
@@ -58,7 +61,14 @@ internal sealed class DccPixelPane:UserControl {
         TopBar.Children.Add(this.MirrorBtn);
         TopBar.Children.Add(Ui.Button("palette","パレット切替",this.CyclePalette));
         TopBar.Children.Add(Ui.Button("run","コマ送り",this.StepAnimation));
-        TopBar.Children.Add(Ui.PrimaryButton("export","PNG 出力",this.ExportPng));
+        TopBar.Children.Add(Ui.Button("export","PNG 出力",this.ExportPng));
+        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",()=>{
+            if(this.SaveToAssets is { } Save){
+                var SavedPath=Save(this.CanvasModel);
+                this.SummaryText.Text=$"Assets 保存完了 · {SavedPath}";
+                this.Notify($"ドット絵を保存しました · {SavedPath}");
+            }else{this.ExportPng();}
+        }));
 
         this.CanvasHost=new Border{
             Background=Ui.Brush("UiVoid"),
@@ -275,15 +285,18 @@ internal sealed class DccMaterialPane:UserControl {
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
     private int ShaderTarget; // 0=WGSL, 1=HLSL, 2=GLSL
 
-    internal DccMaterialPane(Action<string> Notify){
+    private readonly Func<DccMaterialRecipe,string>? SaveToAssets;
+
+    internal DccMaterialPane(Action<string> Notify,Func<DccMaterialRecipe,string>? SaveToAssets=null){
         this.Notify=Notify;
+        this.SaveToAssets=SaveToAssets;
         this.PreviewTab=MakeToggle("eye","プレビュー",()=>this.FocusTab(false));
         this.ShaderTab=MakeToggle("code","シェーダー図",()=>this.FocusTab(true));
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         TopBar.Children.Add(this.PreviewTab);
         TopBar.Children.Add(this.ShaderTab);
-        TopBar.Children.Add(Ui.PrimaryButton("plus","レイヤーを追加",this.AddLayer));
+        TopBar.Children.Add(Ui.Button("plus","レイヤーを追加",this.AddLayer));
         TopBar.Children.Add(Ui.Button("sliders","WGSL / HLSL / GLSL",()=>{
             this.ShaderTarget=(this.ShaderTarget+1)%3;
             this.RefreshAll();
@@ -291,6 +304,13 @@ internal sealed class DccMaterialPane:UserControl {
         TopBar.Children.Add(Ui.Button("spark","トゥーン切替",()=>{
             this.Recipe.ToonSteps=this.Recipe.ToonSteps==0?3:0;
             this.RefreshAll();
+        }));
+        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",()=>{
+            if(this.SaveToAssets is { } Save){
+                var SavedPath=Save(this.Recipe);
+                this.SummaryText.Text=$"材質レシピ＋WGSL/HLSL/GLSL 保存完了 · {SavedPath}";
+                this.Notify($"材質を保存しました · {SavedPath}");
+            }
         }));
 
         this.PreviewHost.Background=Ui.Brush("UiVoid");

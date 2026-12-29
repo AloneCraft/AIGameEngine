@@ -10,21 +10,16 @@ public sealed class DccScalarTrack {
 }
 
 public sealed class DccSequenceAsset {
-    private static readonly JsonSerializerOptions JsonOptions=new(){
-        PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
-        WriteIndented=true
-    };
-
     public required string SequenceId { get; init; }
     public long LengthTicks { get; set; }=120;
     public List<DccScalarTrack> ScalarTracks { get; set; }=[];
     public List<DccMotionNotify> Notifies { get; set; }=[];
     public DccSpriteAnimation? SpriteAnimation { get; set; }
 
-    public string ToJson()=>JsonSerializer.Serialize(this,JsonOptions);
+    public string ToJson()=>JsonSerializer.Serialize(this,DccTimelineJsonContext.Default.DccSequenceAsset);
 
     public static DccSequenceAsset ReadJson(string Json){
-        var Asset=JsonSerializer.Deserialize<DccSequenceAsset>(Json,JsonOptions);
+        var Asset=JsonSerializer.Deserialize(Json,DccTimelineJsonContext.Default.DccSequenceAsset);
         if(Asset is null||string.IsNullOrWhiteSpace(Asset.SequenceId)){
             throw new InvalidDataException("Sequence JSON is invalid.");
         }

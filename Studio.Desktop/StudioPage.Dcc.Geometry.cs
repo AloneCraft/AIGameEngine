@@ -44,8 +44,11 @@ internal sealed class DccGeometryPane:UserControl {
     private static readonly Vector3 BoundsMin=new(-1.2f,-1.2f,-1.2f);
     private static readonly Vector3 BoundsMax=new(1.2f,1.2f,1.2f);
 
-    internal DccGeometryPane(Action<string> Notify){
+    private readonly Action<DccMeshData,string>? SaveToScene;
+
+    internal DccGeometryPane(Action<string> Notify,Action<DccMeshData,string>? SaveToScene=null){
         this.Notify=Notify;
+        this.SaveToScene=SaveToScene;
         this.SculptTab=MakeTab("brush","粘土スカルプト",()=>this.SwitchMode(Mode.Sculpt));
         this.CurveTab=MakeTab("curve","カーブ描画",()=>this.SwitchMode(Mode.Curve));
         this.CsgTab=MakeTab("cube","パーツ合体・くり抜き",()=>this.SwitchMode(Mode.Csg));
@@ -54,7 +57,8 @@ internal sealed class DccGeometryPane:UserControl {
         TopBar.Children.Add(this.SculptTab);
         TopBar.Children.Add(this.CurveTab);
         TopBar.Children.Add(this.CsgTab);
-        TopBar.Children.Add(Ui.PrimaryButton("check","メッシュ検証",this.ValidateCurrentMesh));
+        TopBar.Children.Add(Ui.Button("check","メッシュ検証",this.ValidateCurrentMesh));
+        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存＋配置",this.SaveCurrentMeshToScene));
         TopBar.Children.Add(Ui.Button("back","リセット",this.ResetCurrentMode));
 
         this.CanvasHost=new Border{
@@ -238,6 +242,21 @@ internal sealed class DccGeometryPane:UserControl {
             2=>DccSdfNode.Subtract(BoxA,SphereB),
             _=>DccSdfNode.SmoothUnion(BoxA,SphereB,this.CsgBlend),
         };
+    }
+
+    private DccMeshData BuildCurrentMesh()=>this.Current==Mode.Curve
+        ?DccCurveTube.Sweep(this.CurvePoints,this.CurveRadius,RadialSegments:10)
+        :DccSdfMesher.ToMesh(this.BuildActiveSdf(),BoundsMin,BoundsMax,Resolution:14);
+
+    private void SaveCurrentMeshToScene(){
+        var Mesh=this.BuildCurrentMesh();
+        var ModeLabel=this.Current switch{Mode.Curve=>"DccCurve",Mode.Csg=>"DccCsg",_=>"DccSculpt"};
+        if(this.SaveToScene is { } Save){
+            Save(Mesh,ModeLabel);
+            this.SummaryText.Text=$"GLB 保存＋シーン反映を実行しました · {ModeLabel}（頂点 {Mesh.Positions.Length} / 三角形 {Mesh.TriangleCount}）";
+        }else{
+            this.ValidateCurrentMesh();
+        }
     }
 
     private void ValidateCurrentMesh(){

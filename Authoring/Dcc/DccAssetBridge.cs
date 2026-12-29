@@ -1,0 +1,248 @@
+using System.Buffers.Binary;
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+
+namespace AIGameEngine.Authoring.Dcc;
+
+public sealed record DccSavedAssetResult(string RelativePath,string FullPath,IReadOnlyList<string> SidecarRelativePaths);
+
+/// <summary>
+/// DCC ワークスペースで編集した 3D メッシュ・材質・ドット絵・音楽・シーケンスを
+/// ゲームの <c>Assets/</c> 配下へ標準形式（GLB / PNG / WAV / JSON / WGSL）で保存するブリッジ。
+/// </summary>
+public static class DccAssetBridge {
+    private static readonly JsonSerializerOptions JsonOptions=new(){
+        PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
+        WriteIndented=true,
+        Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
+    public static string SanitizeFileStem(string Raw,string Fallback="dcc_asset"){
+        if(string.IsNullOrWhiteSpace(Raw)){return Fallback;}
+        var Invalid=Path.GetInvalidFileNameChars();
+        var Sb=new StringBuilder(Raw.Length);
+        foreach(var Ch in Raw.Trim()){
+            if(Ch==' '||Ch=='/'||Ch=='\\'||Array.IndexOf(Invalid,Ch)>=0){
+                Sb.Append('_');
+            }else{
+                Sb.Append(Ch);
+            }
+        }
+        var Result=Sb.ToString().Trim('_','.');
+        return Result.Length==0?Fallback:Result;
+    }
+
+    public static DccSavedAssetResult SaveGeometryAsGlb(string GameDirectory,string BaseName,DccMeshData Mesh){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Mesh);
+        var Stem=SanitizeFileStem(BaseName,"dcc_mesh");
+        var RelPath=$"Assets/Models/{Stem}.glb";
+        var FullPath=Path.Combine(GameDirectory,"Assets","Models",$"{Stem}.glb");
+        WriteGlb(Mesh,FullPath);
+        return new DccSavedAssetResult(RelPath,FullPath,[]);
+    }
+
+    public static DccSavedAssetResult SaveSpriteAsPng(string GameDirectory,string BaseName,DccPixelCanvas Canvas){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Canvas);
+        var Stem=SanitizeFileStem(BaseName,"dcc_sprite");
+        var RelPath=$"Assets/Sprites/{Stem}.png";
+        var FullPath=Path.Combine(GameDirectory,"Assets","Sprites",$"{Stem}.png");
+        var Flat=Canvas.FlattenRgba8();
+        var Rgba=new byte[Flat.Length*4];
+        for(var I=0;I<Flat.Length;I++){
+            Rgba[I*4]=Flat[I].R;
+            Rgba[I*4+1]=Flat[I].G;
+            Rgba[I*4+2]=Flat[I].B;
+            Rgba[I*4+3]=Flat[I].A;
+        }
+        DccVideoFileWriter.WritePngRgba8(FullPath,Canvas.Width,Canvas.Height,Rgba);
+        return new DccSavedAssetResult(RelPath,FullPath,[]);
+    }
+
+    public static DccSavedAssetResult SaveMaterialRecipe(string GameDirectory,DccMaterialRecipe Recipe){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_material");
+        var Dir=Path.Combine(GameDirectory,"Assets","Materials");
+        Directory.CreateDirectory(Dir);
+
+        var Compiled=DccMaterialCompiler.Compile(Recipe);
+        var RelJson=$"Assets/Materials/{Stem}.material.json";
+        var RelWgsl=$"Assets/Materials/{Stem}.wgsl";
+        var RelHlsl=$"Assets/Materials/{Stem}.hlsl";
+        var RelGlsl=$"Assets/Materials/{Stem}.glsl";
+
+        var Json=JsonSerializer.Serialize(new{
+            name=Recipe.Name,
+            physicsMaterialTag=Recipe.PhysicsMaterialTag,
+            audioMaterialTag=Recipe.AudioMaterialTag,
+            toonSteps=Recipe.ToonSteps,
+            structureHash=Compiled.StructureHash,
+            layers=Recipe.Layers.Select(static L=>new{
+                name=L.Name,
+                baseLinearColor=new[]{L.BaseLinearColor.X,L.BaseLinearColor.Y,L.BaseLinearColor.Z},
+                roughness=L.Roughness,
+                metallic=L.Metallic,
+                emissiveLinear=new[]{L.EmissiveLinear.X,L.EmissiveLinear.Y,L.EmissiveLinear.Z},
+                maskSource=L.MaskSource.ToString(),
+                opacity=L.Opacity
+            }).ToArray(),
+            shaders=new{wgsl=$"{Stem}.wgsl",hlsl=$"{Stem}.hlsl",glsl=$"{Stem}.glsl"}
+        },JsonOptions);
+
+        var FullJson=Path.Combine(Dir,$"{Stem}.material.json");
+        File.WriteAllText(FullJson,Json+"\n",new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.wgsl"),Compiled.Wgsl,new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.hlsl"),Compiled.Hlsl,new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.glsl"),Compiled.Glsl,new UTF8Encoding(false));
+
+        return new DccSavedAssetResult(RelJson,FullJson,[RelWgsl,RelHlsl,RelGlsl]);
+    }
+
+    public static DccSavedAssetResult SaveMusicAsset(string GameDirectory,DccMusicMap Map,ReadOnlySpan<float> MonoPcm,int SampleRate){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Map);
+        var Stem=SanitizeFileStem(Map.Title,"dcc_music");
+        var Dir=Path.Combine(GameDirectory,"Assets","Audio");
+        Directory.CreateDirectory(Dir);
+
+        var RelJson=$"Assets/Audio/{Stem}.music.json";
+        var RelWav=$"Assets/Audio/{Stem}.wav";
+        var FullJson=Path.Combine(Dir,$"{Stem}.music.json");
+        File.WriteAllText(FullJson,Map.ToJson()+"\n",new UTF8Encoding(false));
+        DccVideoFileWriter.WriteWavMono16(Path.Combine(Dir,$"{Stem}.wav"),MonoPcm,SampleRate);
+
+        return new DccSavedAssetResult(RelJson,FullJson,[RelWav]);
+    }
+
+    public static DccSavedAssetResult SaveSequenceAsset(string GameDirectory,DccSequenceAsset Sequence,IReadOnlyList<DccCameraCut> CameraCuts){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Sequence);
+        var Stem=SanitizeFileStem(Sequence.SequenceId,"dcc_sequence");
+        var Dir=Path.Combine(GameDirectory,"Assets","Sequences");
+        Directory.CreateDirectory(Dir);
+
+        var RelJson=$"Assets/Sequences/{Stem}.sequence.json";
+        var FullJson=Path.Combine(Dir,$"{Stem}.sequence.json");
+        var Json=JsonSerializer.Serialize(new{
+            sequenceId=Sequence.SequenceId,
+            lengthTicks=Sequence.LengthTicks,
+            scalarTracks=Sequence.ScalarTracks.Select(static T=>new{
+                targetPath=T.TargetPath,
+                keys=T.Keys.Select(static K=>new{tick=K.Tick,value=K.Value}).ToArray()
+            }).ToArray(),
+            notifies=Sequence.Notifies.Select(static N=>new{tick=N.Tick,name=N.Name,payload=N.Payload}).ToArray(),
+            cameraCuts=CameraCuts.Select(static C=>new{startTick=C.StartTick,endTick=C.EndTick,cameraName=C.CameraName,fovDegrees=C.FovDegrees}).ToArray()
+        },JsonOptions);
+        File.WriteAllText(FullJson,Json+"\n",new UTF8Encoding(false));
+        return new DccSavedAssetResult(RelJson,FullJson,[]);
+    }
+
+    /// <summary>
+    /// 外部依存なしの最小 glTF 2.0 バイナリ（.glb）書き出し。
+    /// POSITION / NORMAL / TEXCOORD_0 / SCALAR uint32 indices を格納する。
+    /// </summary>
+    public static void WriteGlb(DccMeshData Mesh,string FilePath){
+        ArgumentNullException.ThrowIfNull(Mesh);
+        if(Mesh.Positions.Length==0||Mesh.Indices.Length==0){
+            throw new ArgumentException("Empty mesh cannot be exported to GLB.",nameof(Mesh));
+        }
+        var Dir=Path.GetDirectoryName(FilePath);
+        if(!string.IsNullOrEmpty(Dir)){Directory.CreateDirectory(Dir);}
+
+        var PosBytes=Mesh.Positions.Length*12;
+        var NormBytes=Mesh.Normals.Length*12;
+        var UvBytes=Mesh.Uvs.Length*8;
+        var IdxBytes=Mesh.Indices.Length*4;
+
+        var MinPos=new Vector3(float.PositiveInfinity);
+        var MaxPos=new Vector3(float.NegativeInfinity);
+        foreach(var P in Mesh.Positions){
+            MinPos=Vector3.Min(MinPos,P);
+            MaxPos=Vector3.Max(MaxPos,P);
+        }
+
+        var BinOffsetNorm=PosBytes;
+        var BinOffsetUv=BinOffsetNorm+NormBytes;
+        var BinOffsetIdx=BinOffsetUv+UvBytes;
+        var BinRawLength=BinOffsetIdx+IdxBytes;
+        var BinPad=(4-(BinRawLength&3))&3;
+        var BinLength=BinRawLength+BinPad;
+
+        var Bin=new byte[BinLength];
+        var Span=Bin.AsSpan();
+        for(var I=0;I<Mesh.Positions.Length;I++){
+            var P=Mesh.Positions[I];
+            var Off=I*12;
+            BinaryPrimitives.WriteSingleLittleEndian(Span.Slice(Off,4),P.X);
+            BinaryPrimitives.WriteSingleLittleEndian(Span.Slice(Off+4,4),P.Y);
+            BinaryPrimitives.WriteSingleLittleEndian(Span.Slice(Off+8,4),P.Z);
+        }
+        for(var I=0;I<Mesh.Normals.Length;I++){
+            var N=Mesh.Normals[I];
+            var Off=BinOffsetNorm+I*12;
+            BinaryPrimitives.WriteSingleLittleEndian(Span.Slice(Off,4),N.X);
+            BinaryPrimitives.WriteSingleLittleEndian(Span.Slice(Off+4,4),N.Y);
+            BinaryPrimitives.WriteSingleLittleEndian(Span.Slice(Off+8,4),N.Z);
+        }
+        for(var I=0;I<Mesh.Uvs.Length;I++){
+            var U=Mesh.Uvs[I];
+            var Off=BinOffsetUv+I*8;
+            BinaryPrimitives.WriteSingleLittleEndian(Span.Slice(Off,4),U.X);
+            BinaryPrimitives.WriteSingleLittleEndian(Span.Slice(Off+4,4),U.Y);
+        }
+        for(var I=0;I<Mesh.Indices.Length;I++){
+            BinaryPrimitives.WriteUInt32LittleEndian(Span.Slice(BinOffsetIdx+I*4,4),(uint)Mesh.Indices[I]);
+        }
+
+        var Gltf=new{
+            asset=new{version="2.0",generator="AIGameEngine DCC"},
+            scene=0,
+            scenes=new[]{new{nodes=new[]{0}}},
+            nodes=new[]{new{mesh=0,name="DccMesh"}},
+            meshes=new[]{new{
+                name="DccMesh",
+                primitives=new[]{new{
+                    attributes=new{POSITION=0,NORMAL=1,TEXCOORD_0=2},
+                    indices=3
+                }}
+            }},
+            buffers=new[]{new{byteLength=BinRawLength}},
+            bufferViews=new[]{
+                new{buffer=0,byteOffset=0,byteLength=PosBytes,target=34962},
+                new{buffer=0,byteOffset=BinOffsetNorm,byteLength=NormBytes,target=34962},
+                new{buffer=0,byteOffset=BinOffsetUv,byteLength=UvBytes,target=34962},
+                new{buffer=0,byteOffset=BinOffsetIdx,byteLength=IdxBytes,target=34963}
+            },
+            accessors=new object[]{
+                new{bufferView=0,componentType=5126,count=Mesh.Positions.Length,type="VEC3",min=new[]{MinPos.X,MinPos.Y,MinPos.Z},max=new[]{MaxPos.X,MaxPos.Y,MaxPos.Z}},
+                new{bufferView=1,componentType=5126,count=Mesh.Normals.Length,type="VEC3"},
+                new{bufferView=2,componentType=5126,count=Mesh.Uvs.Length,type="VEC2"},
+                new{bufferView=3,componentType=5125,count=Mesh.Indices.Length,type="SCALAR"}
+            }
+        };
+
+        var JsonRaw=Encoding.UTF8.GetBytes(JsonSerializer.Serialize(Gltf));
+        var JsonPad=(4-(JsonRaw.Length&3))&3;
+        var JsonLength=JsonRaw.Length+JsonPad;
+
+        var TotalLength=12+8+JsonLength+8+BinLength;
+        using var Stream=File.Create(FilePath);
+        using var Writer=new BinaryWriter(Stream);
+        // GLB Header
+        Writer.Write(0x46546C67u); // "glTF"
+        Writer.Write(2u);          // version 2
+        Writer.Write((uint)TotalLength);
+        // JSON Chunk
+        Writer.Write((uint)JsonLength);
+        Writer.Write(0x4E4F534Au); // "JSON"
+        Writer.Write(JsonRaw);
+        for(var I=0;I<JsonPad;I++){Writer.Write((byte)0x20);} // space padding
+        // BIN Chunk
+        Writer.Write((uint)BinLength);
+        Writer.Write(0x004E4942u); // "BIN\0"
+        Writer.Write(Bin);
+    }
+}

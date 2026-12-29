@@ -37,7 +37,8 @@
                         ToolTipService.ToolTip="保存して、このブラウザーの中で実行" Visibility="Collapsed"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
-                <ToggleButton x:Name="ViewportTab" ui:Ui.Icon="cube" ui:Ui.Label="3D シーン" IsChecked="True"/>
+                <ToggleButton x:Name="ViewportTab" ui:Ui.Icon="cube" ui:Ui.Label="シーン" IsChecked="True"/>
+                <ToggleButton x:Name="TimelineTab" ui:Ui.Icon="timeline" ui:Ui.Label="タイムライン" Click="OpenTimelineTab"/>
                 <Button x:Name="WorkspaceTab" ui:Ui.Icon="file" ui:Ui.Label="ファイル" Visibility="Collapsed"/>
             </StackPanel>
             <ComboBox x:Name="TransformMode" Grid.Column="3" MinWidth="120" AutomationProperties.Name="ギズモの操作" SelectedIndex="0"
@@ -48,10 +49,43 @@
             </ComboBox>
         </Grid>
 
-        <!-- 中央（3D ビューポートまたはファイル・シーン編集） -->
+        <!-- 中央（3D ビューポート / タイムライン＆DCC / ファイル・シーン編集） -->
         <Grid Grid.Row="1" x:Name="ViewportHost" Background="#15131B">
             <Grid x:Name="ViewportSurface"/>
             <Canvas x:Name="WorkspaceAxes" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Grid.Row="1" x:Name="TimelineHost" Visibility="Collapsed" RowSpacing="2" Background="{StaticResource UiVoid}" Padding="4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Background="{StaticResource UiPanel}" Padding="8,6" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ui:UiIcon Kind="timeline" Foreground="{StaticResource UiVioletSoft}"/>
+                <TextBlock x:Name="BrowserTimelineBeat" Grid.Column="1" VerticalAlignment="Center" Text="0 tick · 1小節 1拍 · 120 BPM · FOV 55° · 太陽 1.0x"/>
+                <Button x:Name="BrowserMaterialCheck" Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="layers" ui:Ui.Label="材質 WGSL 確認" Click="CheckBrowserMaterial"/>
+            </Grid>
+            <Grid Grid.Row="1" Background="{StaticResource UiPanel}" Padding="8,6" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="再生位置" Foreground="{StaticResource UiSub}" VerticalAlignment="Center"/>
+                <Slider x:Name="BrowserTimelineSlider" Grid.Column="1" Minimum="0" Maximum="180" StepFrequency="1" Value="0"
+                        AutomationProperties.Name="ブラウザー版タイムライン再生位置" ValueChanged="BrowserTimelineChanged"/>
+            </Grid>
+            <Border Grid.Row="2" Background="{StaticResource UiPanel}" Padding="8">
+                <TextBox x:Name="BrowserDccOutput" Style="{StaticResource UiArea}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                         FontFamily="{ThemeResource UiCodeFont}" FontSize="{ThemeResource UiCode}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         AutomationProperties.Name="ブラウザー版 DCC プレビュー出力"
+                         Text="スライダーでタイムライン（FOV・太陽輝度）を 3D ビューポートへ同期できます。「材質 WGSL 確認」で C# 単一材質レシピから WGSL を生成します。"/>
+            </Border>
         </Grid>
         <ContentControl Grid.Row="1" x:Name="WorkspaceHost" Visibility="Collapsed"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>

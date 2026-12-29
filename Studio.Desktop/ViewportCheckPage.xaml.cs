@@ -97,15 +97,65 @@ public sealed partial class ViewportCheckPage:Page{
         };
     }
 
+    private readonly AIGameEngine.Authoring.Dcc.DccMusicMap BrowserMusic=new(){Title="BrowserTimeline",Bpm=120,BeatsPerBar=4};
+    private readonly AIGameEngine.Authoring.Dcc.DccSequenceAsset BrowserSequence=new(){
+        SequenceId="browser-sequence",
+        LengthTicks=180,
+        ScalarTracks=[
+            new(){TargetPath="Camera.Fov",Keys=[new(0,55.0),new(90,42.0),new(180,55.0)]},
+            new(){TargetPath="Sun.Intensity",Keys=[new(0,1.0),new(180,1.25)]},
+        ]
+    };
+
+    private void OpenTimelineTab(object Sender,RoutedEventArgs Args){
+        this.TimelineTab.IsChecked=true;
+        this.ViewportTab.IsChecked=false;
+        this.WorkspaceHost.Visibility=Visibility.Collapsed;
+        this.ViewportHost.Visibility=Visibility.Collapsed;
+        this.TimelineHost.Visibility=Visibility.Visible;
+        this.UpdateBrowserTimeline(this.BrowserTimelineSlider.Value);
+        this.ShowStatus();
+    }
+
+    private void BrowserTimelineChanged(object Sender,Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs Args)=>
+        this.UpdateBrowserTimeline(Args.NewValue);
+
+    private void UpdateBrowserTimeline(double RawTick){
+        var Tick=(long)Math.Round(Math.Clamp(RawTick,0,this.BrowserSequence.LengthTicks));
+        var Beat=AIGameEngine.Authoring.Dcc.DccMusicClock.EvaluateAtTick(this.BrowserMusic,Tick);
+        var Sample=AIGameEngine.Authoring.Dcc.DccUnifiedSequencer.EvaluateAtTick(this.BrowserSequence,Tick);
+        var Fov=Sample.ScalarValues.TryGetValue("Camera.Fov",out var RawFov)?(float)RawFov:55f;
+        var Sun=Sample.ScalarValues.TryGetValue("Sun.Intensity",out var RawSun)?(float)RawSun:1f;
+        this.Viewport.ApplyTimelinePreview(Fov,Sun);
+        this.BrowserTimelineBeat.Text=$"{Tick} tick · {Beat.Bar+1}小節 {Beat.Beat+1}拍 · {this.BrowserMusic.Bpm} BPM · FOV {Fov:0.#}° · 太陽 {Sun:0.00}x";
+    }
+
+    private void CheckBrowserMaterial(object Sender,RoutedEventArgs Args){
+        var Recipe=new AIGameEngine.Authoring.Dcc.DccMaterialRecipe{
+            Name="BrowserLayeredSurface",
+            ToonSteps=3,
+            Layers=[
+                new("Base",new System.Numerics.Vector3(0.32f,0.34f,0.40f),0.35f,0.85f,System.Numerics.Vector3.Zero,AIGameEngine.Authoring.Dcc.DccMaskSource.Uniform,1f),
+                new("Moss",new System.Numerics.Vector3(0.20f,0.52f,0.24f),0.85f,0.0f,System.Numerics.Vector3.Zero,AIGameEngine.Authoring.Dcc.DccMaskSource.UpNormal,0.55f),
+            ]
+        };
+        var Compiled=AIGameEngine.Authoring.Dcc.DccMaterialCompiler.Compile(Recipe);
+        this.BrowserDccOutput.Text=$"// StructureHash: {Compiled.StructureHash[..16]}\n{Compiled.Wgsl}";
+        this.ViewportStatus.Text=$"材質 WGSL を生成しました · {Recipe.Name} ({Compiled.StructureHash[..12]})";
+    }
+
     private void ToggleViewport(object Sender,RoutedEventArgs Args){
         if(this.ViewportTab.IsChecked==true){
+            this.TimelineTab.IsChecked=false;
+            this.TimelineHost.Visibility=Visibility.Collapsed;
             this.WorkspaceHost.Visibility=Visibility.Collapsed;
             this.ViewportHost.Visibility=Visibility.Visible;
-            this.ViewportSurface.Children.Add(this.Viewport.InputHost);
+            if(this.ViewportSurface.Children.Count==0){this.ViewportSurface.Children.Add(this.Viewport.InputHost);}
             this.Viewport.InputHost.Focus(FocusState.Programmatic);
-        }else{
+        }else if(this.TimelineTab.IsChecked!=true){
             this.CancelWorkspaceDrag();
             this.ViewportSurface.Children.Clear();
+            this.TimelineHost.Visibility=Visibility.Collapsed;
             if(this.WorkspaceHost.Content!=null){
                 this.ViewportHost.Visibility=Visibility.Collapsed;
                 this.WorkspaceHost.Visibility=Visibility.Visible;

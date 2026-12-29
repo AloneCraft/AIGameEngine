@@ -80,7 +80,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             let tilt=cos(camera.angles.y); let tip=sin(camera.angles.y);
             let y=p.y*tilt+z*tip;
             let distance=z*tilt-p.y*tip;
-            return Vertex(vec4f(2*x/camera.angles.z,2*y,distance-.08,distance),color,distance,world,isGround,
+            let fovScale=select(2.0,camera.position.w,camera.position.w>0.0);
+            return Vertex(vec4f(fovScale*x/camera.angles.z,fovScale*y,distance-.08,distance),color,distance,world,isGround,
                 vec3f(0),vec3f(0),vec3f(0),0u,vec3f(0),p);
         }
         fn gridLine(distance:vec2f,width:vec2f,halfLine:f32) -> f32 {
@@ -282,9 +283,34 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         this.SelectedNode=Index;
         this.Invalidate();
     }
+    private float TimelineFovScale;
+    private float TimelineSunScale=1f;
+    private float ActiveFovScale=>this.TimelineFovScale>0f?this.TimelineFovScale:2f;
+
+    internal void ApplyTimelinePreview(float? FovDegrees,float? SunScale){
+        if(FovDegrees is { } Fov){
+            var Clamped=Math.Clamp(Fov,15f,120f);
+            this.TimelineFovScale=1f/MathF.Tan(Clamped*MathF.PI/360f);
+        }else{
+            this.TimelineFovScale=0f;
+        }
+        this.TimelineSunScale=SunScale is { } Scale?Math.Clamp(Scale,0f,8f):1f;
+        this.Invalidate();
+        this.ViewChanged?.Invoke();
+    }
+
+    internal void ResetTimelinePreview(){
+        if(this.TimelineFovScale==0f&&MathF.Abs(this.TimelineSunScale-1f)<1e-6f){return;}
+        this.TimelineFovScale=0f;
+        this.TimelineSunScale=1f;
+        this.Invalidate();
+        this.ViewChanged?.Invoke();
+    }
+
     internal (Vector3 Origin,Vector3 Direction) PointerRay(Point Point){
         var (Right,Up,Forward)=this.ViewAxes();
-        var Height=(float)Math.Max(1,this.ActualHeight);
+        var HalfFov=this.ActiveFovScale*.5f;
+        var Height=(float)Math.Max(1,this.ActualHeight)*HalfFov;
         return (this.Position,Vector3.Normalize(Forward+
             Right*((float)(Point.X-this.ActualWidth*.5)/Height)+Up*((float)(this.ActualHeight*.5-Point.Y)/Height)));
     }
@@ -295,8 +321,9 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         var Offset=new Vector3((float)(R-this.Position.X),(float)(U-this.Position.Y),(float)(F-this.Position.Z));
         var Depth=Vector3.Dot(Offset,Forward);
         if(!float.IsFinite(Depth)||Depth<.08f){return null;}
-        var X=this.ActualWidth*.5+Vector3.Dot(Offset,Right)/Depth*this.ActualHeight;
-        var Y=this.ActualHeight*.5-Vector3.Dot(Offset,Up)/Depth*this.ActualHeight;
+        var HalfFov=this.ActiveFovScale*.5;
+        var X=this.ActualWidth*.5+Vector3.Dot(Offset,Right)/Depth*this.ActualHeight*HalfFov;
+        var Y=this.ActualHeight*.5-Vector3.Dot(Offset,Up)/Depth*this.ActualHeight*HalfFov;
         return X>=0&&X<=this.ActualWidth&&Y>=0&&Y<=this.ActualHeight?new Point(X,Y):null;
     }
 
@@ -693,12 +720,12 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         }
         // System.Numerics の行ベクトル行列を WGSL の列順にそのまま渡す。
         var Camera=stackalloc Vector4[]{
-            new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,0),
+            new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,this.ActiveFovScale),
             new(Projection.M11,Projection.M12,Projection.M13,Projection.M14),
             new(Projection.M21,Projection.M22,Projection.M23,Projection.M24),
             new(Projection.M31,Projection.M32,Projection.M33,Projection.M34),
             new(Projection.M41,Projection.M42,Projection.M43,Projection.M44),
-            new(Lighting?.SunRadiance??new Vector3(.64f),Bias),new((Lighting?.SkyRadiance??new Vector3(.36f))*SkyShade,HasShadow?1:0),
+            new((Lighting?.SunRadiance??new Vector3(.64f))*this.TimelineSunScale,Bias),new((Lighting?.SkyRadiance??new Vector3(.36f))*SkyShade,HasShadow?1:0),
             new((Lighting?.AtmosphereRadiance??Vector3.Zero)*SkyShade,DisplayMode),
             new(Toward,Lighting?.AtmosphereRadiance==null?0:1),
             Chosen.Count>0?new(this.SelectedNode,Chosen.LastNode,Dragged.X,Dragged.Y):new(-2,-1,Dragged.X,Dragged.Y),
