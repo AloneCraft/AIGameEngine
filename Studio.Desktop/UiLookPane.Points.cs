@@ -81,6 +81,7 @@ internal sealed partial class UiLookPane{
     private void ShowHandles(){
         foreach(var Handle in this.Handles){this.Overlay.Children.Remove(Handle);}
         this.Handles.Clear();
+        this.PointKnobs.Clear();
         this.Outline.Points=[];
         if(this.ShapePath() is not { } Path||this.ChosenPart() is not { } Part||this.Fit() is not { } Fit){return;}
         var Points=this.ReadPoints(Path);
@@ -101,6 +102,7 @@ internal sealed partial class UiLookPane{
         for(var Index=0;Index<Points.Count;Index++){
             var Number=Index;
             var Handle=this.Knob(Screen(Points[Index]),14,"UiViolet","点 "+Index);
+            this.PointKnobs.Add(Handle);
             var Dragging=false;
             Point Moved=default;
             Handle.PointerPressed+=(_,Args)=>{
@@ -114,10 +116,7 @@ internal sealed partial class UiLookPane{
             };
             Handle.PointerMoved+=(_,Args)=>{
                 if(!Dragging){return;}
-                var At=Args.GetCurrentPoint(this.Overlay).Position;
-                Moved=new(((At.X-Fit.X)/Fit.Scale-Part.Bounds.X)/Part.Bounds.Width,((At.Y-Fit.Y)/Fit.Scale-Part.Bounds.Y)/Part.Bounds.Height);
-                Place(Handle,At,14);
-                this.Outline.Points[Number]=At;
+                Moved=this.DragPoint(Number,Args.GetCurrentPoint(this.Overlay).Position)??Moved;
             };
             Handle.PointerReleased+=(_,Args)=>{
                 if(!Dragging){return;}
@@ -126,6 +125,14 @@ internal sealed partial class UiLookPane{
                 if(Moved!=Points[Number]&&!this.MovePoint(Number,Moved.X,Moved.Y)){this.ShowHandles();}
             };
         }
+    }
+    private readonly List<Border>PointKnobs=[];
+    /// <summary>引いている間は、つまみと線だけを動かす。戻り値は、部品の幅と高さを 1 とした点の場所。</summary>
+    internal Point? DragPoint(int Number,Point At){
+        if(Number>=this.PointKnobs.Count||this.ChosenPart() is not { } Part||this.Fit() is not { } Fit){return null;}
+        Place(this.PointKnobs[Number],At,14);
+        this.Outline.Points[Number]=At;
+        return new(((At.X-Fit.X)/Fit.Scale-Part.Bounds.X)/Part.Bounds.Width,((At.Y-Fit.Y)/Fit.Scale-Part.Bounds.Y)/Part.Bounds.Height);
     }
     private Border Knob(Point At,double Size,string Color,string Name){
         var Handle=new Border{Width=Size,Height=Size,CornerRadius=new CornerRadius(Size/2),Background=Ui.Brush(Color),BorderBrush=Ui.Brush("UiVoid"),BorderThickness=new Thickness(1)};

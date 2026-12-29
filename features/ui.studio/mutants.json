@@ -58,5 +58,15 @@
     "caughtBy": [
       "studio"
     ]
+  },
+  {
+    "id": "preview-ignores-selected",
+    "breaks": "絵を撮る道具が、選んでいる部品を無視する",
+    "file": "tools/UiPreview/Preview.cs",
+    "find": "var At=Menu.Settle(new(Path,Chosen));",
+    "replace": "var At=Menu.Settle(new(Path,\"\"));",
+    "caughtBy": [
+      "vertices"
+    ]
   }
 ]

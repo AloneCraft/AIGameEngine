@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Diagnostics;
+using Windows.Foundation;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
@@ -25,6 +27,10 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output,str
             Directory.CreateDirectory(Path.GetDirectoryName(To)!);
             File.Copy(File_,To,true);
         }
+        // 速さを測る、100 行の一覧。全部が見えるように、行を低くする。
+        var Rows=string.Join(",",Enumerable.Range(0,100).Select(static Index=>$$"""{"kind":"item","name":"行{{Index}}","text":"道具その{{Index}}","value":{{Index}},"action":"使う"}"""));
+        File.WriteAllText(Path.Combine(Games,Game,"Assets/UI/百行.cgeui"),$$"""{"schema":"cge-ui/1","kind":"screen","name":"百行","children":[{"kind":"menu","name":"外","children":[{{Rows}}]}]}""");
+        File.WriteAllText(Path.Combine(Games,Game,"Assets/UI/百行.cgeuitheme"),"""{"schema":"cge-ui-theme/2","rules":{"menu":{"width":600,"padding":4,"fill":"#F9F9F9"},"item":{"height":10,"size":8,"font":"Assets/Fonts/NotoSansJP.cgefont","color":"#1A1A1A","parts":["label","value"],"label":{"grow":1},"fill":"#DDDDDD","points":[[0,0],[1,0],[1,1],[0,1]]}}}""");
         File.WriteAllText(Path.Combine(Games,Game,"Assets/UI/試し.cgeuitheme"),"""
         {
           "schema": "cge-ui-theme/2",
@@ -162,6 +168,7 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output,str
         Check(Seen.Count>3,"再生で絵が切り替わる（"+Seen.Count+" 枚を見た）");
         await this.CheckMotion(Pane);
         await this.CheckControl(Pane);
+        await this.CheckSpeed(Pane);
     }
     /// <summary>状態の差の motion と、時間割の鍵を直す。</summary>
     private async Task CheckMotion(DependencyObject Pane){
@@ -215,6 +222,32 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output,str
         await this.Settle();
         Check(File.ReadAllText(LookFile).Contains("\"opacity\": 0.5",StringComparison.Ordinal),"命令で部品を選び、値を直して保存できる");
         await this.Idle();
+    }
+    /// <summary>100 行の一覧を映して、点を引く。合格の基準は、実装の前に決めた中央値 16 ミリ秒、最大 33 ミリ秒。</summary>
+    private async Task CheckSpeed(DependencyObject Pane){
+        this.Named<ComboBox>("映す画面").SelectedItem="Assets/UI/百行.cgeui";
+        this.Named<ComboBox>("直す見た目ファイル").SelectedItem="Assets/UI/百行.cgeuitheme";
+        var Shooting=Stopwatch.StartNew();
+        await this.Idle();
+        Console.WriteLine($"100 行の絵を撮り直す時間 {Shooting.Elapsed.TotalSeconds:0.0} 秒（引いている間は撮り直さない）");
+        var Listed=(string)this.Named<ComboBox>("直す部品").Items.Cast<object>().First(static Item=>(string)Item=="item#行0");
+        this.Named<ComboBox>("直す部品").SelectedItem=Listed;
+        this.Named<ComboBox>("直す所").SelectedItem="item";
+        await this.Settle();
+        this.Named<ComboBox>("点を直す形").SelectedItem="この部品の形";
+        await this.Idle();
+        this.Page.UpdateLayout();
+        var Times=new List<double>();
+        for(var Index=0;Index<220;Index++){
+            var Start=Stopwatch.GetTimestamp();
+            var Moved=(Point?)Call(Pane,"DragPoint",[typeof(int),typeof(Point)],0,new Point(100+Index%50,80+Index%40));
+            this.Page.UpdateLayout();
+            if(Moved is null){throw new InvalidOperationException("点のつまみがありません。");}
+            if(Index>=20){Times.Add(Stopwatch.GetElapsedTime(Start).TotalMilliseconds);}
+        }
+        Times.Sort();
+        var Median=Times[Times.Count/2];
+        Check(Median<=16&&Times[^1]<=33,$"100 行の一覧で点を引く間の作り直し: 中央値 {Median:0.00} ミリ秒、最大 {Times[^1]:0.00} ミリ秒");
     }
     private bool Has(string Name)=>Descendants(this.Page).OfType<Border>().Any(Item=>AutomationProperties.GetName(Item)==Name);
     private string Text(DependencyObject Pane){

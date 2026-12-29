@@ -38,7 +38,8 @@
     "tests/画面UIのテスト/UiTextDocumentSpec.cs",
     "tests/画面UIのテスト/UiLookEditorSpec.cs",
     "tests/画面UIのテスト/UiLookExplainSpec.cs",
-    "tests/StudioDesktopProbe/UiLookPaneProbe.cs"
+    "tests/StudioDesktopProbe/UiLookPaneProbe.cs",
+    "tests/EngineProbe/UiStudioProbe.cs"
   ],
   "checks": [
     {
@@ -115,7 +116,7 @@
         "build-studio"
       ],
       "stage": 3,
-      "purpose": "画面の見た目タブで、値、点、状態、時刻、再生、動き、出どころ、保存と確認の一通りができ、直していない行は変わらない",
+      "purpose": "画面の見た目タブで、値、点、状態、時刻、再生、動き、出どころ、保存と確認の一通りができ、直していない行は変わらない。100 行の一覧で点を引く間の処理は、中央値 16 ミリ秒、最大 33 ミリ秒以内",
       "run": [
         "dotnet",
         "run",
@@ -134,7 +135,73 @@
         },
         {
           "measure": "checked",
-          "value": 19
+          "value": 20
+        }
+      ]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "測る道具がビルドできる",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "調べるゲームがビルドできる",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/UiMenuProbe",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-preview",
+      "stage": 1,
+      "purpose": "Studio の絵を撮る道具がビルドできる",
+      "run": [
+        "dotnet",
+        "build",
+        "tools/UiPreview",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "vertices",
+      "stage": 3,
+      "purpose": "同じ画面を映した時、Studio の道具とゲームの頂点の場所と色が一致する",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.studio-vertices",
+        "{measure}"
+      ],
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-preview"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "same",
+          "value": 1
+        },
+        {
+          "measure": "enough",
+          "value": 1
         }
       ]
     }

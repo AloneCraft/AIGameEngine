@@ -87,6 +87,7 @@ internal static class Program{
         ["physics.worker-count"]=PhysicsProbe.WorkerCount,
         ["ui.menu"]=UiMenuProbe.Windows,
         ["ui.menu-cost"]=UiMenuProbe.Cost,
+        ["ui.studio-vertices"]=UiStudioProbe.Vertices,
         ["ui.binding"]=UiBindingProbe.Windows,
         ["ui.binding-cost"]=UiBindingProbe.Cost,
         ["ui.binding-build"]=UiBindingProbe.Build,

@@ -129,6 +129,18 @@ internal struct PreviewDraw:IWorldSystem {
         if(UiMenuPainter.BackdropOf(Menu,Motion) is { }Stain){ Ui.Add(in Stain,0); }
         foreach(var Part in Ui.Mesh.Build([new(Menu.Document.Root.Name,Draws)],Scale,Origin,Ui.Canvas is not null)){ Ui.Add(Part,0); }
         Ui.Mesh.Flush(Surface.UpdateTextureRegion);
+        Dump(Ui);
+    }
+    private static int Painted;
+    /// <summary>
+    /// <c>UI_PREVIEW_DUMP</c> のファイルへ、頂点の場所と色を書く。ゲームの絵と同じかを調べるため。
+    /// 字と絵を置いた 1 枚の中の座標は、読んだ順で変わるので書かない。
+    /// </summary>
+    private static void Dump(ScreenUi Ui){
+        var File_=Of("UI_PREVIEW_DUMP");
+        if(File_.Length==0||++Painted!=Warmup-1){ return; }
+        File.WriteAllLines(File_,Ui.Mesh.Vertices.Select(static Vertex=>string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{Vertex.Position.X:R} {Vertex.Position.Y:R} {Vertex.Color.X:R} {Vertex.Color.Y:R} {Vertex.Color.Z:R} {Vertex.Color.W:R}")));
     }
     private static UiMenu?Load(){
         if(Of("UI_PREVIEW_ROOT").Length>0){ GameFiles.PreviewRoot=Of("UI_PREVIEW_ROOT"); }

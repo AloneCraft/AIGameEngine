@@ -8,7 +8,7 @@ namespace CSharpGameEngine.Runtime.Windows;
 /// </summary>
 internal static class GameFiles {
     /// <summary>画面の素材を、先にこのフォルダーから読む。無い物は、ふだんの場所から読む。画面の見本を映す道具だけが指す。</summary>
-    internal static string?PreviewRoot;
+    internal static string?PreviewRoot{ get;set; }
     private static string Resolve(string Path){
         if(PreviewRoot is { }Root){
             var Full=System.IO.Path.Combine(Root,Path);
