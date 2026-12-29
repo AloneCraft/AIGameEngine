@@ -139,7 +139,7 @@ public sealed class StageLightSubmissions {
     public void Plan(in StageLightPlanInputs Inputs){
         this.PlanDirectional();
         if(this.CascadeDirectionTowardLight is Vector3 Direction){
-            DirectionalShadowCascades.BuildInto(Inputs.InvertibleViewProjection,Inputs.CameraPosition,Direction,this.CascadeStorage);
+            DirectionalShadowCascades.BuildInto(Inputs.InvertibleViewProjection,Inputs.CameraPosition,Direction,this.CascadeStorage,Anchor:Inputs.ShadowAnchor);
             this.Cascades=this.CascadeStorage;
         }
         this.PlanLocal(Inputs.ViewProjection,Inputs.Width,Inputs.Height,Inputs.TileCountX,Inputs.TileCountY,Inputs.TileSizePixels,Inputs.LightsIndirectly);
@@ -546,4 +546,4 @@ public sealed class StageLightSubmissions {
 /// <param name="TileCountY">Forward+ の縦のタイル数。</param>
 /// <param name="TileSizePixels">Forward+ のタイルの一辺（ピクセル）。</param>
 /// <param name="LightsIndirectly">描画物の発光が、間接光でも数えられるか。null なら間接光は動いていない。</param>
-public readonly record struct StageLightPlanInputs(Matrix4x4 ViewProjection,Matrix4x4 InvertibleViewProjection,Vector3 CameraPosition,int Width,int Height,int TileCountX,int TileCountY,int TileSizePixels,Func<int,Vector3,bool>?LightsIndirectly=null);
+public readonly record struct StageLightPlanInputs(Matrix4x4 ViewProjection,Matrix4x4 InvertibleViewProjection,Vector3 CameraPosition,int Width,int Height,int TileCountX,int TileCountY,int TileSizePixels,Func<int,Vector3,bool>?LightsIndirectly=null,VirtualShadowAnchor ShadowAnchor=default);

@@ -41,8 +41,34 @@ internal static partial class RuntimeWorldTransform {
             ResolveStatus=FixedTransformResolveStatus.FrameMismatch;
             return FixedTransformStatus.NonInvertible;
         }
+        if(Host.CameraPixelGrid is { }Grid&&ObjectFrame==CameraFrame){
+            World=SnapToGrid(Entity,EcsWorld,World,Grid);
+        }
         return TryToCameraRelativeMatrix(
             World,ObjectFrame,CameraWorld,CameraFrame,Host.FrameSnapshot,out Matrix);
+    }
+
+    /// <summary>
+    /// 描画に使う位置を、カメラと同じ格子にそろえる。部品どうしがずれないように、まとまりの元の物を基準にして、同じ量だけ動かす。
+    /// 元の物は、親をたどって最後に見つかる、原点から動かした <see cref="Transform"/> を持つ物。原点に置いたまとめ役は数えない。
+    /// </summary>
+    private static FixedAffineTransform SnapToGrid(Entity Entity,in EcsWorld EcsWorld,in FixedAffineTransform World,in PixelGrid Grid){
+        var Anchor=Entity;
+        var Current=Entity;
+        while(true){
+            if(EcsWorld.TryGetComponent(Current,out Transform Local)&&Local.Position!=Logical.Vector3.Zero){ Anchor=Current; }
+            if(!EcsWorld.TryGetComponent(Current,out Parent Parent)){ break; }
+            Current=Parent.Value;
+        }
+        var Basis=World;
+        if(Anchor!=Entity&&TryResolveWorld(Anchor,EcsWorld,out Basis)!=FixedTransformResolveStatus.Success){ return World; }
+        var Position=new Logical.Vector3(Basis.M41,Basis.M42,Basis.M43);
+        var Offset=PixelSnap.Snap(Position,Grid.Right,Grid.Up,Grid.Step)-Position;
+        return FixedAffineTransform.FromLogical(new LogicalAffineTransform(
+            new Logical.Vector3(World.M11,World.M12,World.M13),
+            new Logical.Vector3(World.M21,World.M22,World.M23),
+            new Logical.Vector3(World.M31,World.M32,World.M33),
+            new Logical.Vector3(World.M41,World.M42,World.M43)+Offset));
     }
 
     public static FixedTransformStatus TryGetCameraRelativePose(

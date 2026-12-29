@@ -32,7 +32,7 @@ public static class DirectionalShadowCascades {
         return Result;
     }
     /// <summary><see cref="Build"/> と同じカスケードを、呼び出し側の入れ物（長さ <see cref="Count"/> 以上）へ書く。毎フレームの割り当てをしない。</summary>
-    public static void BuildInto(Matrix4x4 ViewProjection,Vector3 CameraPosition,Vector3 DirectionTowardLight,Span<DirectionalShadowCascade>Result,float MaxDistanceMeters=DefaultMaxDistanceMeters){
+    public static void BuildInto(Matrix4x4 ViewProjection,Vector3 CameraPosition,Vector3 DirectionTowardLight,Span<DirectionalShadowCascade>Result,float MaxDistanceMeters=DefaultMaxDistanceMeters,VirtualShadowAnchor Anchor=default){
         if(Result.Length<Count){ throw new ArgumentException("The destination must hold every cascade.",nameof(Result)); }
         if(!Matrix4x4.Invert(ViewProjection,out var Inverse)){
             Inverse=Matrix4x4.Identity;
@@ -54,6 +54,9 @@ public static class DirectionalShadowCascades {
         var Up=MathF.Abs(Toward.Y)>0.99f?Vector3.UnitZ:Vector3.UnitY;
         var LightRotation=Matrix4x4.CreateLookAt(Vector3.Zero,-Toward,Up);
         Matrix4x4.Invert(LightRotation,out var InverseLightRotation);
+        // 描画空間の原点（実行時はカメラ）が世界のどこかを、光の向きの平面で表す。影の升目を世界に固定し、カメラが動いても影の境目を変えないため。
+        // 仮想シャドウと同じく、1,024 m の区画の中の位置を使う。区画をまたぐときだけ、升目が 1 度ずれる。
+        var Origin=Vector3.Transform(Anchor.DrawingOriginOffset,LightRotation);
         // 正投影では光線がカメラを通らないので、近い面の角を奥へ平行に動かす。
         var Parallel=ViewProjection.M14==0f&&ViewProjection.M24==0f&&ViewProjection.M34==0f;
         var SliceNear=Near;
@@ -83,8 +86,8 @@ public static class DirectionalShadowCascades {
             Radius=MathF.Ceiling(Radius*16f)/16f;
             var TexelSize=2f*Radius/ResolutionPixels;
             var LightSpaceCenter=Vector3.Transform(Center,LightRotation);
-            LightSpaceCenter.X=MathF.Floor(LightSpaceCenter.X/TexelSize)*TexelSize;
-            LightSpaceCenter.Y=MathF.Floor(LightSpaceCenter.Y/TexelSize)*TexelSize;
+            LightSpaceCenter.X=SnapToWorldTexel(LightSpaceCenter.X,Origin.X,TexelSize);
+            LightSpaceCenter.Y=SnapToWorldTexel(LightSpaceCenter.Y,Origin.Y,TexelSize);
             var SnappedCenter=Vector3.Transform(LightSpaceCenter,InverseLightRotation);
             var DepthRange=2f*Radius+CasterMarginMeters;
             var Eye=SnappedCenter+Toward*(Radius+CasterMarginMeters);
@@ -93,6 +96,11 @@ public static class DirectionalShadowCascades {
             Result[Cascade]=new DirectionalShadowCascade(View*Projection,SnappedCenter,Radius,DepthRange,TileFor(Cascade),SliceNear,SliceFar);
             SliceNear=SliceFar;
         }
+    }
+    /// <summary>描画空間の位置 <paramref name="Local"/> を、世界に固定した升目の角へ切り下げる。<paramref name="Origin"/> は描画空間の原点の区画の中の位置。</summary>
+    private static float SnapToWorldTexel(float Local,float Origin,float Texel){
+        var Phase=Origin-MathF.Floor(Origin/Texel)*Texel;
+        return MathF.Floor((Local+Phase)/Texel)*Texel-Phase;
     }
     private static Vector3 Unproject(Matrix4x4 Inverse,float X,float Y,float Z){
         var Point=Vector4.Transform(new Vector4(X,Y,Z,1f),Inverse);

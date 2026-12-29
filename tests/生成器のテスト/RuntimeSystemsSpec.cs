@@ -26,11 +26,37 @@ public sealed class RuntimeSystemsSpec {
         Assert.True(Sync>=0&&Present>Sync,$"{Name}: TransformSync は {Sync} 番目、Present は {Present} 番目");
     }
 
+    /// <summary>位置を書くゲームのシステムは、指定が無ければ描画がカメラを取る前に動く。指定があれば、それを守る。</summary>
+    [Theory,Trait("Category","Unit")]
+    [InlineData("Browser","Browser/","Portable/")]
+    [InlineData("Android","Android/","Portable/")]
+    [InlineData("Windows")]
+    public void CameraFollow(string Name,params string[]Folders){
+        const string Game="""
+            using CSharpGameEngine.Entities;
+            using CSharpGameEngine.Runtime.Windows;
+            namespace Game;
+            [SystemPhase(SystemPhase.Presentation)]
+            public struct 追う:ISystem { public void Update(ref Transform Value){} }
+            [SystemPhase(SystemPhase.Presentation)]
+            [RunsAfter(typeof(CameraOriginSync))]
+            public struct 後で:ISystem { public void Update(ref Transform Value){} }
+            """;
+        var (Order,Errors)=Generate(Name,Folders,Game);
+        Assert.True(Errors.Length==0,Name+": "+string.Join("\n",Errors));
+        var Load=Order.IndexOf("CSharpGameEngine.Runtime.Windows.LevelLoad");
+        var Sync=Order.IndexOf("CSharpGameEngine.Runtime.Windows.CameraOriginSync");
+        var Follow=Order.IndexOf("Game.追う");
+        var Late=Order.IndexOf("Game.後で");
+        Assert.True(Follow>=0&&Follow<Load&&Load<Sync&&Sync<Late,$"{Name}: 追う {Follow}、LevelLoad {Load}、CameraOriginSync {Sync}、後で {Late}");
+    }
+
     /// <summary>生成されたループが動かす順の名前と、順番の指定の誤り（SYSGEN033～035）。</summary>
-    private static (List<string>Order,Diagnostic[]Errors)Generate(string Name,string[]Folders){
+    private static (List<string>Order,Diagnostic[]Errors)Generate(string Name,string[]Folders,string?Game=null){
         var Options=GameSystemParallelAnalyzerSpec.Options.WithPreprocessorSymbols("CGE_PLATFORM_"+Name.ToUpperInvariant());
         var Assembly=typeof(RuntimeSystemsSpec).Assembly;
         List<SyntaxTree>Trees=[CSharpSyntaxTree.ParseText(Usings,Options)];
+        if(Game is not null){ Trees.Add(CSharpSyntaxTree.ParseText(Game,Options,"Game.cs")); }
         foreach(var Resource in Assembly.GetManifestResourceNames()){
             var File=Resource.Replace('\\','/');
             if(!File.StartsWith("Entities/",StringComparison.Ordinal)&&!IsRuntime(File,Folders)){ continue; }

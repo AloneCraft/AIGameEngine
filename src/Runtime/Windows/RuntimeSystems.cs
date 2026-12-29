@@ -172,17 +172,26 @@ internal struct LevelLoad:ISystem {
 
     /// <summary>
     /// 粗く描く正投影のカメラは、描画に使う位置だけを点の幅にそろえる。動かない物の形がコマごとに変わらないようにする。
+    /// 物の位置は、同じ格子（<see cref="TryGetPixelGrid"/>）で <see cref="RuntimeWorldTransform.TryGetCameraRelativeMatrix"/> がそろえる。
     /// ECS の位置は変えない。透視のカメラは点の幅が奥行きで変わるので、そろえない。
     /// </summary>
     internal static FixedAffineTransform SnapToPixels(FixedAffineTransform World,in Camera View){
-        if(View.Projection!=CameraProjection.Orthographic||!new PixelLookSettings(View.PixelWidth,View.PixelHeight,0).IsEnabled||!Camera.IsUsableOrthographicSize(View.OrthographicSize)){ return World; }
-        var Right=new Logical.Vector3(World.M11,World.M12,World.M13);
-        var Up=new Logical.Vector3(World.M21,World.M22,World.M23);
+        if(TryGetPixelGrid(World,View) is not { }Grid){ return World; }
         var Forward=new Logical.Vector3(World.M31,World.M32,World.M33);
         var Position=new Logical.Vector3(World.M41,World.M42,World.M43);
+        var Right=new Logical.Vector3(World.M11,World.M12,World.M13);
+        var Up=new Logical.Vector3(World.M21,World.M22,World.M23);
+        return FixedAffineTransform.FromLogical(new LogicalAffineTransform(Right,Up,Forward,PixelSnap.Snap(Position,Grid.Right,Grid.Up,Grid.Step)));
+    }
+
+    /// <summary>点の幅にそろえるカメラなら、そろえる向きと幅を返す。そろえないカメラは null。</summary>
+    internal static PixelGrid?TryGetPixelGrid(in FixedAffineTransform World,in Camera View){
+        if(View.Projection!=CameraProjection.Orthographic||!new PixelLookSettings(View.PixelWidth,View.PixelHeight,0).IsEnabled||!Camera.IsUsableOrthographicSize(View.OrthographicSize)){ return null; }
+        var Right=new Logical.Vector3(World.M11,World.M12,World.M13);
+        var Up=new Logical.Vector3(World.M21,World.M22,World.M23);
         if(!Right.TryNormalize(out var UnitRight)||!Up.TryNormalize(out var UnitUp)
-            ||!LogicalScalar.TryDivide(LogicalScalar.FromSingle(View.OrthographicSize),LogicalScalar.FromInt64(View.PixelHeight),out var Step)||Step.IsZero){ return World; }
-        return FixedAffineTransform.FromLogical(new LogicalAffineTransform(Right,Up,Forward,PixelSnap.Snap(Position,UnitRight,UnitUp,Step)));
+            ||!LogicalScalar.TryDivide(LogicalScalar.FromSingle(View.OrthographicSize),LogicalScalar.FromInt64(View.PixelHeight),out var Step)||Step.IsZero){ return null; }
+        return new PixelGrid(UnitRight,UnitUp,Step);
     }
 
     /// <summary>
@@ -271,8 +280,12 @@ internal struct LevelLoad:ISystem {
                     // アーキタイプを実行する前に更新し、このフレーム内のすべての GPU 送信で同じカメラ原点を使う。
                     Host.RenderCamera=ActiveRenderCamera;
                     var Origin=CameraWorld;
-                    if(Host.EditorCamera is null&&HasSceneCamera){ Origin=SnapToPixels(CameraWorld,SceneCamera); }
-                    Host.SetCameraPose(Origin,CameraFrame);
+                    PixelGrid?Grid=null;
+                    if(Host.EditorCamera is null&&HasSceneCamera){
+                        Grid=TryGetPixelGrid(CameraWorld,SceneCamera);
+                        Origin=SnapToPixels(CameraWorld,SceneCamera);
+                    }
+                    Host.SetCameraPose(Origin,CameraFrame,Grid);
                     LevelRuntime.HasLastCameraWorldPose=true;
                 }
             } else {
@@ -468,8 +481,9 @@ internal struct CameraOriginSync:ISystem {
             &&RenderCamera.TryNormalizeOrientation(Forward,Up,
                 out _,out _)){
             LevelLoad.ApplyAutomationCamera(Host,Entity,State.World,ref CameraWorld);
+            var Grid=LevelLoad.TryGetPixelGrid(CameraWorld,Camera);
             CameraWorld=LevelLoad.SnapToPixels(CameraWorld,Camera);
-            Host.SetCameraPose(CameraWorld,CameraFrame);
+            Host.SetCameraPose(CameraWorld,CameraFrame,Grid);
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
             Host.PortableScene.SetCamera(CameraWorld,Camera);
 #endif

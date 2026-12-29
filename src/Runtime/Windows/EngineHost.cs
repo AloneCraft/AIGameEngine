@@ -601,13 +601,17 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.Renderer=Renderer;
     }
 
-    internal void SetCameraPose(in FixedAffineTransform CameraFrameLocalOrigin,ReferenceFrameId CameraFrame){
+    /// <summary>描画に使う位置を点の幅にそろえる格子。カメラをそろえないときは null。</summary>
+    internal PixelGrid?CameraPixelGrid{ get; private set; }
+
+    internal void SetCameraPose(in FixedAffineTransform CameraFrameLocalOrigin,ReferenceFrameId CameraFrame,PixelGrid?PixelGrid=null){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!this.FrameSnapshot.Contains(CameraFrame)){
             throw new InvalidOperationException($"The camera reference frame is not active: {CameraFrame}.");
         }
         this.CameraFrameLocalOrigin=CameraFrameLocalOrigin;
         this.CameraFrame=CameraFrame;
+        this.CameraPixelGrid=PixelGrid;
         this.HasCameraPose=true;
     }
 
