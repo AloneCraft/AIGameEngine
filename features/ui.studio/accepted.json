@@ -1,14 +1,25 @@
 {
-  "utc": "2026-12-28T14:56:09Z",
-  "sourceFingerprint": "503e86f230865e2f5d86843402c7464a2e09b87199adf8c925eb7cd3c823ec9b",
-  "freezeFingerprint": "925a30e23fabc69e6f8e8bada1567f8ca5685a86e758f335eadb2a442e3cd200",
+  "utc": "2026-12-29T03:13:11Z",
+  "sourceFingerprint": "2c71a0828a78e0aa0e13904bf561bf44311d809a9cb9cba4a5f8c71950eacc10",
+  "freezeFingerprint": "f901dde74aba66adbbc492c224c840dd1866e4a28d75adf7f26c8bb22529cad6",
   "checks": [
     "build-tests",
-    "edit"
+    "build-studio",
+    "build-probe",
+    "build-game",
+    "build-preview",
+    "edit",
+    "explain",
+    "studio",
+    "vertices"
   ],
   "mutants": [
     "bom-offset",
     "save-overwrites",
-    "accept-errors"
+    "accept-errors",
+    "explain-drops-base",
+    "explain-order",
+    "cli-not-committed",
+    "preview-ignores-selected"
   ]
 }

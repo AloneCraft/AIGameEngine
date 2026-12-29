@@ -1,8 +1,9 @@
 {
   "mode": "existing",
   "files": {
-    "features/ui.studio/feature.json": "0c8f8a458b5540d81df694f4bb5dccbb063f5224a34cbc40f4f055ec552c0887",
-    "tests/StudioDesktopProbe/UiLookPaneProbe.cs": "ae065aa046b06a5ad9f0b70cde626cc0982be172981e9ca5b0bd100556669752",
+    "features/ui.studio/feature.json": "30535e130c34270f68207fa576f0e0910fddd79e5f110633cc50a62a8ce56f80",
+    "tests/EngineProbe/UiStudioProbe.cs": "3be0c1673f191fbefd92bca81e384b4c8bd0b4896892bd9077507432bd008102",
+    "tests/StudioDesktopProbe/UiLookPaneProbe.cs": "2d4cf30e9c927a4a7f0f328c10b3faf50155d8a97614c7eee1f9dc947f73e6cd",
     "tests/画面UIのテスト/UiLookEditorSpec.cs": "d4e29598d0a50d6a0193d5ad1fbf45c90719f62a96b0a7975c8bd197825215c7",
     "tests/画面UIのテスト/UiLookExplainSpec.cs": "1142c359b00ab5915fe0805b62249f0532e18574a3946889b92a67b68564e0a9",
     "tests/画面UIのテスト/UiTextDocumentSpec.cs": "df4a577b4e2ac79f8e6a27e220bd8c59db59bb7693548e770f16d168a0ab3c28"
@@ -35,6 +36,16 @@
         "tests/StudioDesktopProbe/UiLookPaneProbe.cs",
         "tests/画面UIのテスト/UiLookExplainSpec.cs",
         "tests/画面UIのテスト/UiTextDocumentSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-29T01:05:53Z",
+      "mode": "existing",
+      "reason": "合格の条件のうち、ゲームと道具の絵の一致と、100 行の一覧で点を引く速さを検査に足す。前からある検査は緩めていない。studio の件数は 19 から 20 に増える。",
+      "changedFiles": [
+        "features/ui.studio/feature.json",
+        "tests/EngineProbe/UiStudioProbe.cs",
+        "tests/StudioDesktopProbe/UiLookPaneProbe.cs"
       ]
     }
   ]

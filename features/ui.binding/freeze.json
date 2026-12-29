@@ -11,7 +11,7 @@
     "tests/UiMenuProbe/Assets/結び付け/百行.cgeui": "1081979397484b1c41a78658931b7c39b2e26a1166d234c3b558cf8e98faaa64",
     "tests/UiMenuProbe/Assets/結び付け/百行.cgeuitheme": "b1e25b22bd7c14bebb121a41330903e93b6b96283db351a6679aac84b48e1796",
     "tests/UiMenuProbe/Assets/結び付け/直書き.cgeui": "0c3a41b1e68e3fc4e1e06dad9826202b24af3ec5221ef42dffc0f8f58c442947",
-    "tests/UiMenuProbe/Bindings.cs": "ad726cf548566742369807ae3ebfca31be2a47824a856ccc60e6be554f716880",
+    "tests/UiMenuProbe/Bindings.cs": "896019c3052f65ec0026f7d81af7ca58155c08b5b442d974cdf56218d9c12361",
     "tests/生成器のテスト/UiBindingSpec.cs": "1668964b74b6c552ead0e847054406bbe536347d026a3ce4837344230799b116",
     "tests/画面UIのテスト/UiBuildCheckSpec.cs": "a02e1e3cf1d12cd960d498119763fe457f07be6292d8c93405208e78ccd41294",
     "tests/画面UIのテスト/UiMenuBindingSpec.cs": "abaf6330821ce06077e35538210b05da0dcd43550091ef9356aa303f8e8aebdf"
@@ -64,6 +64,14 @@
       "reason": "前の形式 cge-ui-theme/1 を消したので、UiBuildCheckSpec の「前の形式だけを使うゲームは今までどおり通る」を、「画面に当てていなくても、移し方を出して止まる」に置き換えた。ほかは変えていない。",
       "changedFiles": [
         "tests/画面UIのテスト/UiBuildCheckSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-29T02:44:32Z",
+      "mode": "existing",
+      "reason": "段階9で、検査用ゲームに頂点を書き出す処理を足した。指定が無ければ何もしない。前からある検査は変えていない。",
+      "changedFiles": [
+        "tests/UiMenuProbe/Bindings.cs"
       ]
     }
   ]
