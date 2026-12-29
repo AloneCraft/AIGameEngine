@@ -1,6 +1,7 @@
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>シーン JSON から作った物が、保存と読み直しで一致するか。</summary>
+[Collection("GeneratedWorldBackend")]
 public sealed class GameSystemSnapshotEmitterSpec {
     private const string Source="""
         using System.Collections.Generic;

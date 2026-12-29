@@ -79,13 +79,13 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         if(this.CellSymbol!=null&&!this.ReadVolume(Methods)){ return; }
         if(this.Element!=null){ return; }
         if(this.ElementSymbol==null){
-            this.Fail(this.Effect.Locations[0],this.Effect.Name,"declare a struct inside the effect, and a public static method that takes it with 'ref'");
+            this.Fail(this.Effect.FirstLocation(),this.Effect.Name,"declare a struct inside the effect, and a public static method that takes it with 'ref'");
             return;
         }
-        this.Element=this.Context.RequireType(this.ElementSymbol,this.ElementSymbol.Locations[0]);
+        this.Element=this.Context.RequireType(this.ElementSymbol,this.ElementSymbol.FirstLocation());
         if(this.Element==null){ return; }
         if(this.Element.HasCurve||this.Element.HasTable){
-            this.Fail(this.ElementSymbol.Locations[0],this.ElementSymbol.Name,"a particle cannot keep a curve (OverLife) or a value read from the scene; take it with 'in' in a stage and call At");
+            this.Fail(this.ElementSymbol.FirstLocation(),this.ElementSymbol.Name,"a particle cannot keep a curve (OverLife) or a value read from the scene; take it with 'in' in a stage and call At");
             return;
         }
         this.HasBirth=Methods.Any(IsBirth);
@@ -94,23 +94,24 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         if(this.IsManaged){ this.CheckLimits(Methods); }
         if(this.IsStill){ this.CheckStill(Methods); }
         if(this.Context.Volume!=null&&!this.HasBirth){
-            this.Fail(this.ElementSymbol.Locations[0],this.ElementSymbol.Name,"an effect with an EffectVolume needs a stage with [EffectBirth] to create its particles");
+            this.Fail(this.ElementSymbol.FirstLocation(),this.ElementSymbol.Name,"an effect with an EffectVolume needs a stage with [EffectBirth] to create its particles");
             return;
         }
         if(!this.HasBirth||this.Element.Find("Age")?.Type==KernelType.Float&&this.Element.Find("Life")?.Type==KernelType.Float){ return; }
         var Born=Methods.First(IsBirth);
-        this.Fail(Born.Locations[0],Born.Name,$"particles that are born need 'public float Age' and 'public float Life' in '{this.ElementSymbol.Name}'; a particle lives while Age is less than Life");
+        this.Fail(Born.FirstLocation(),Born.Name,$"particles that are born need 'public float Age' and 'public float Life' in '{this.ElementSymbol.Name}'; a particle lives while Age is less than Life");
     }
     /// <summary>立体の格子を用意する。粒のない効果では、段も全部読み終える。エラーを出したら false。</summary>
     private bool ReadVolume(IMethodSymbol[]Methods){
-        if(this.Context.RequireVolume(this.CellSymbol!,this.CellSymbol!.Locations[0]) is not { } Volume){ return false; }
+        var Cell=this.CellSymbol!;
+        if(this.Context.RequireVolume(Cell,Cell.FirstLocation()) is not { } Volume){ return false; }
         foreach(var (Name,IsSize) in new[]{ (Volume.Size,true),(Volume.Resolution,false) }){
             if(this.TypeOf(Name) is { } Type&&(IsSize&&Type.ToDisplayString()=="System.Numerics.Vector3"||!IsSize&&Type.SpecialType==SpecialType.System_Int32)){ continue; }
-            this.Fail(this.CellSymbol.Locations[0],this.CellSymbol.Name,$"'{Name}' must be a Vector3 (Size) or an int (Resolution) of '{this.Effect.Name}'");
+            this.Fail(Cell.FirstLocation(),Cell.Name,$"'{Name}' must be a Vector3 (Size) or an int (Resolution) of '{this.Effect.Name}'");
             return false;
         }
         if(Methods.Any(IsLoop)){
-            this.Fail(this.CellSymbol.Locations[0],this.CellSymbol.Name,"an effect with [EffectLoop] keeps nothing between ticks, so it cannot have an EffectVolume");
+            this.Fail(Cell.FirstLocation(),Cell.Name,"an effect with [EffectLoop] keeps nothing between ticks, so it cannot have an EffectVolume");
             return false;
         }
         if(this.ElementSymbol!=null){ return true; }
@@ -129,19 +130,19 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         var Most=KernelProgram.MaximumCapacity;
         if(this.Stages.Any(static Stage=>Stage.IsSorted)){ Most=KernelProgram.MaximumSorted; }
         if(Capacity<1||Capacity>Most){
-            this.Fail(this.Effect.Locations[0],this.Effect.Name,$"Capacity must be 1 to {KernelProgram.MaximumCapacity}, and 1 to {KernelProgram.MaximumSorted} when the particles are sorted (EffectLook.Smoke or EffectRibbon); it is {Capacity}");
+            this.Fail(this.Effect.FirstLocation(),this.Effect.Name,$"Capacity must be 1 to {KernelProgram.MaximumCapacity}, and 1 to {KernelProgram.MaximumSorted} when the particles are sorted (EffectLook.Smoke or EffectRibbon); it is {Capacity}");
         }
         var Born=Methods.Where(IsBirth).ToArray();
-        if(Born.Length>KernelProgram.MaximumBirthStages){ this.Fail(Born[KernelProgram.MaximumBirthStages].Locations[0],Born[KernelProgram.MaximumBirthStages].Name,$"an effect can have up to {KernelProgram.MaximumBirthStages} stages that create particles"); }
+        if(Born.Length>KernelProgram.MaximumBirthStages){ this.Fail(Born[KernelProgram.MaximumBirthStages].FirstLocation(),Born[KernelProgram.MaximumBirthStages].Name,$"an effect can have up to {KernelProgram.MaximumBirthStages} stages that create particles"); }
     }
     /// <summary>状態を持たない粒は、粒を返す段 1 つと、描く段だけで作る。</summary>
     private void CheckStill(IMethodSymbol[]Methods){
         var Loops=Methods.Where(IsLoop).ToArray();
-        if(Loops.Length>1){ this.Fail(Loops[1].Locations[0],Loops[1].Name,"an effect can have one [EffectLoop] stage"); }
+        if(Loops.Length>1){ this.Fail(Loops[1].FirstLocation(),Loops[1].Name,"an effect can have one [EffectLoop] stage"); }
         foreach(var Method in Methods.Where(static Method=>Method.IsStatic&&!IsLoop(Method)&&(Method.ReturnsVoid||IsBirth(Method)))){
-            this.Fail(Method.Locations[0],Method.Name,"an effect with [EffectLoop] keeps no particles; only stages that return an EffectSprite can follow");
+            this.Fail(Method.FirstLocation(),Method.Name,"an effect with [EffectLoop] keeps no particles; only stages that return an EffectSprite can follow");
         }
-        if(this.Stages.FirstOrDefault(static Stage=>Stage.ReadGrids.Count+Stage.AddedGrids.Count>0) is { } Gridded){ this.Fail(this.Effect.Locations[0],Gridded.Name,"an effect with [EffectLoop] has no grids"); }
+        if(this.Stages.FirstOrDefault(static Stage=>Stage.ReadGrids.Count+Stage.AddedGrids.Count>0) is { } Gridded){ this.Fail(this.Effect.FirstLocation(),Gridded.Name,"an effect with [EffectLoop] has no grids"); }
     }
     private static AttributeData?Find(IMethodSymbol Method,string Name)=>Method.GetAttributes().FirstOrDefault(Item=>KernelContext.IsEffectType(Item.AttributeClass,Name));
     private static bool IsLoop(IMethodSymbol Method)=>Method.IsStatic&&Find(Method,"EffectLoopAttribute")!=null;
@@ -155,7 +156,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
     private void ReadStage(IMethodSymbol Method){
         var Elements=Method.Parameters.Where(this.IsElement).ToArray();
         if(!Method.IsStatic){
-            if(Elements.Length>0){ this.Fail(Method.Locations[0],Method.Name,"make it static"); }
+            if(Elements.Length>0){ this.Fail(Method.FirstLocation(),Method.Name,"make it static"); }
             return;
         }
         if(IsLoop(Method)){
@@ -166,17 +167,17 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         var IsOnCells=Cells.Length>0;
         if(IsOnCells){
             if(Elements.Length>0||Method.Parameters.Any(static Parameter=>KernelContext.IsEvent(Parameter.Type))||Find(Method,"EffectBirthAttribute")!=null){
-                this.Fail(Method.Locations[0],Method.Name,"a stage works on one particle or one cell; split it into two stages");
+                this.Fail(Method.FirstLocation(),Method.Name,"a stage works on one particle or one cell; split it into two stages");
                 return;
             }
             Elements=Cells;
         }
         if(Elements.Length==0&&this.ElementSymbol==null){
-            this.Fail(Method.Locations[0],Method.Name,$"take one '{this.CellSymbol!.Name}' with 'ref' to change it or 'in' to draw it; make helper methods private");
+            this.Fail(Method.FirstLocation(),Method.Name,$"take one '{this.CellSymbol!.Name}' with 'ref' to change it or 'in' to draw it; make helper methods private");
             return;
         }
         if(Elements.Length!=1||Elements[0].RefKind is not(RefKind.Ref or RefKind.In)){
-            this.Fail(Method.Locations[0],Method.Name,$"take one '{this.ElementSymbol!.Name}' with 'ref' to change it or 'in' to read it; make helper methods private");
+            this.Fail(Method.FirstLocation(),Method.Name,$"take one '{this.ElementSymbol!.Name}' with 'ref' to change it or 'in' to read it; make helper methods private");
             return;
         }
         var Before=this.Context.Problems.Items.Count;
@@ -186,27 +187,27 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         foreach(var Parameter in Method.Parameters){ this.ReadParameter(Method,Parameter,Roles,Read,Added); }
         var Volumes=Method.Parameters.Where(static Parameter=>KernelContext.IsVolume(Parameter.Type)).ToArray();
         var AddsVolume=Volumes.Any(static Parameter=>Parameter.RefKind==RefKind.Ref);
-        if(Volumes.Length>1||IsOnCells&&AddsVolume){ this.Fail(Method.Locations[0],Method.Name,"take one EffectVolume; only a stage that works on particles can take it with 'ref'"); }
-        if(!IsOnCells&&Method.Parameters.Any(IsPlace)){ this.Fail(Method.Locations[0],Method.Name,"only a stage that works on cells can take an EffectCell; use CellAt of the EffectVolume"); }
+        if(Volumes.Length>1||IsOnCells&&AddsVolume){ this.Fail(Method.FirstLocation(),Method.Name,"take one EffectVolume; only a stage that works on particles can take it with 'ref'"); }
+        if(!IsOnCells&&Method.Parameters.Any(IsPlace)){ this.Fail(Method.FirstLocation(),Method.Name,"only a stage that works on cells can take an EffectCell; use CellAt of the EffectVolume"); }
         KernelType?Drawn=null;
         if(!Method.ReturnsVoid){
-            Drawn=this.Context.RequireType(Method.ReturnType,Method.Locations[0]);
-            if(this.IsManaged&&ShapeOf(Method.ReturnType)==null){ this.Fail(Method.Locations[0],Method.Name,"return an EffectSprite, an EffectRibbon, an EffectMesh, an EffectFog or an EffectLiquid"); }
-            if(this.IsManaged&&IsOnCells!=(ShapeOf(Method.ReturnType) is KernelLook.Fog or KernelLook.Liquid)){ this.Fail(Method.Locations[0],Method.Name,"a stage that works on cells returns an EffectFog or an EffectLiquid, and only it can"); }
-            if(Elements[0].RefKind==RefKind.Ref){ this.Fail(Method.Locations[0],Method.Name,"a stage that returns what to draw must take the particle with 'in'"); }
+            Drawn=this.Context.RequireType(Method.ReturnType,Method.FirstLocation());
+            if(this.IsManaged&&ShapeOf(Method.ReturnType)==null){ this.Fail(Method.FirstLocation(),Method.Name,"return an EffectSprite, an EffectRibbon, an EffectMesh, an EffectFog or an EffectLiquid"); }
+            if(this.IsManaged&&IsOnCells!=(ShapeOf(Method.ReturnType) is KernelLook.Fog or KernelLook.Liquid)){ this.Fail(Method.FirstLocation(),Method.Name,"a stage that works on cells returns an EffectFog or an EffectLiquid, and only it can"); }
+            if(Elements[0].RefKind==RefKind.Ref){ this.Fail(Method.FirstLocation(),Method.Name,"a stage that returns what to draw must take the particle with 'in'"); }
         }else if(Elements[0].RefKind==RefKind.In&&Added.Count==0&&!AddsVolume){
-            this.Fail(Method.Locations[0],Method.Name,"it changes nothing; take the particle with 'ref', add to a grid, or return what to draw");
+            this.Fail(Method.FirstLocation(),Method.Name,"it changes nothing; take the particle with 'ref', add to a grid, or return what to draw");
         }
         var Birth=this.ReadBirth(Method,Elements[0],Roles,Read.Count+Added.Count+Volumes.Length>0);
         if(this.Context.Problems.Items.Count>Before){ return; }
-        if(this.Context.RequireFunction(Method,Method.Locations[0]) is not { } Function){ return; }
+        if(this.Context.RequireFunction(Method,Method.FirstLocation()) is not { } Function){ return; }
         var Stage=new KernelStage(Method.Name,Function,Roles.ToImmutable(),Drawn);
         Stage.Birth=Birth;
         Stage.IsOnCells=IsOnCells;
         Stage.ReadsVolume=Volumes.Length>0&&!AddsVolume;
         Stage.AddsVolume=AddsVolume;
         if(IsOnCells&&new ElementAccess.Analyzer().Of(Function,Roles.ToList().FindIndex(static Item=>Item.Item1==StageRole.Element)).Writes.Any(KernelVolume.IsSum)){
-            this.Fail(Method.Locations[0],Method.Name,"int and uint values of a cell are sums that particles add during a tick; a stage that works on cells can only read them, so set the float values one by one");
+            this.Fail(Method.FirstLocation(),Method.Name,"int and uint values of a cell are sums that particles add during a tick; a stage that works on cells can only read them, so set the float values one by one");
         }
         this.ReadTurns(Method,Stage);
         this.ReadLook(Method,Stage);
@@ -230,7 +231,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         const int Most=256;
         Stage.Turns=Repeat.ConstructorArguments.FirstOrDefault().Value as int? ??0;
         Stage.IsCheckerboard=Repeat.NamedArguments.FirstOrDefault(static Item=>Item.Key=="Checkerboard").Value.Value is true;
-        if(!Stage.IsOnCells||Stage.Drawn!=null||Stage.Turns is <1 or >Most){ this.Fail(Method.Locations[0],Method.Name,$"[EffectRepeat] repeats a stage that changes cells, 1 to {Most} times"); }
+        if(!Stage.IsOnCells||Stage.Drawn!=null||Stage.Turns is <1 or >Most){ this.Fail(Method.FirstLocation(),Method.Name,$"[EffectRepeat] repeats a stage that changes cells, 1 to {Most} times"); }
     }
     private void ReadLook(IMethodSymbol Method,KernelStage Stage){
         if(Stage.Drawn==null||ShapeOf(Method.ReturnType) is not { } Look){ return; }
@@ -238,21 +239,21 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         object?Named(string Name)=>Draw?.NamedArguments.FirstOrDefault(Item=>Item.Key==Name).Value.Value;
         Stage.Look=Look;
         if(Named("Look") is not(null or 0)){
-            if(Look!=KernelLook.Glow){ this.Fail(Method.Locations[0],Method.Name,"Look can be set only for an EffectSprite"); }
+            if(Look!=KernelLook.Glow){ this.Fail(Method.FirstLocation(),Method.Name,"Look can be set only for an EffectSprite"); }
             Stage.Look=KernelLook.Smoke;
         }
         Stage.Mesh=Named("Mesh") as string;
-        if(Look==KernelLook.Mesh==string.IsNullOrEmpty(Stage.Mesh)){ this.Fail(Method.Locations[0],Method.Name,"set Mesh in [EffectDraw] for an EffectMesh, and only for it"); }
+        if(Look==KernelLook.Mesh==string.IsNullOrEmpty(Stage.Mesh)){ this.Fail(Method.FirstLocation(),Method.Name,"set Mesh in [EffectDraw] for an EffectMesh, and only for it"); }
         string?Value(string Name,string For,bool IsFor,Func<ITypeSymbol,bool>Fits,string Kind){
             if(Named(Name) is not string Found){ return null; }
-            if(!IsFor||this.TypeOf(Found) is not { } Type||!Fits(Type)){ this.Fail(Method.Locations[0],Method.Name,$"{Name} is for an {For}, and names a {Kind} of '{this.Effect.Name}'"); }
+            if(!IsFor||this.TypeOf(Found) is not { } Type||!Fits(Type)){ this.Fail(Method.FirstLocation(),Method.Name,$"{Name} is for an {For}, and names a {Kind} of '{this.Effect.Name}'"); }
             return Found;
         }
         Stage.Color=Value("Color","EffectFog or an EffectLiquid",Look is KernelLook.Fog or KernelLook.Liquid,static Type=>Type.ToDisplayString()=="System.Numerics.Vector3","Vector3");
         static bool IsFloat(ITypeSymbol Type)=>Type.SpecialType==SpecialType.System_Single;
         Stage.Strength=Value("Fire","EffectFog",Look==KernelLook.Fog,IsFloat,"float")??Value("Murk","EffectLiquid",Look==KernelLook.Liquid,IsFloat,"float");
         // 帯の線は、保存した粒を生まれた順につなぐ。
-        if(Look==KernelLook.Ribbon&&this.IsStill){ this.Fail(Method.Locations[0],Method.Name,"an effect with [EffectLoop] keeps no particles, so a ribbon cannot join them"); }
+        if(Look==KernelLook.Ribbon&&this.IsStill){ this.Fail(Method.FirstLocation(),Method.Name,"an effect with [EffectLoop] keeps no particles, so a ribbon cannot join them"); }
     }
 
     private void ReadLoop(IMethodSymbol Method,int Elements){
@@ -267,17 +268,17 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
             }
         }
         if(Elements>0||Grids.Count>0||!SymbolEqualityComparer.Default.Equals(Method.ReturnType,this.ElementSymbol)||Roles.Any(static Item=>Item.Item1==StageRole.Event)||Roles.Count(static Item=>Item.Item1==StageRole.Age)!=1){
-            this.Fail(Method.Locations[0],Method.Name,$"return a '{this.ElementSymbol!.Name}', and take 'float Age' (seconds since the particle started), 'uint Index', values with 'in' and 'ref EffectRandom'");
+            this.Fail(Method.FirstLocation(),Method.Name,$"return a '{this.ElementSymbol!.Name}', and take 'float Age' (seconds since the particle started), 'uint Index', values with 'in' and 'ref EffectRandom'");
         }
         var Attribute=Find(Method,"EffectLoopAttribute")!;
         string Named(string Name){
             var Value=Attribute.NamedArguments.FirstOrDefault(Item=>Item.Key==Name).Value.Value as string;
-            if(Value==null||!this.IsNumber(Value)){ this.Fail(Method.Locations[0],Method.Name,$"set {Name} in [EffectLoop] to the name of a float or int of '{this.Effect.Name}'"); }
+            if(Value==null||!this.IsNumber(Value)){ this.Fail(Method.FirstLocation(),Method.Name,$"set {Name} in [EffectLoop] to the name of a float or int of '{this.Effect.Name}'"); }
             return Value??string.Empty;
         }
         var Loop=new KernelLoop(Named("Count"),Named("Life"));
         if(this.Context.Problems.Items.Count>Before){ return; }
-        if(this.Context.RequireFunction(Method,Method.Locations[0]) is not { } Function){ return; }
+        if(this.Context.RequireFunction(Method,Method.FirstLocation()) is not { } Function){ return; }
         this.Stages.Add(new(Method.Name,Function,Roles.ToImmutable(),null){ Loop=Loop });
     }
     /// <summary>効果の値のうち、数として読める物か。</summary>
@@ -287,7 +288,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
     private KernelBirth?ReadBirth(IMethodSymbol Method,IParameterSymbol Element,IReadOnlyList<(StageRole Role,KernelType Type)>Roles,bool UsesGrids){
         if(!IsBirth(Method)){ return null; }
         if(Element.RefKind!=RefKind.Ref||UsesGrids){
-            this.Fail(Method.Locations[0],Method.Name,"a stage that creates particles takes the particle with 'ref' and cannot use a grid");
+            this.Fail(Method.FirstLocation(),Method.Name,"a stage that creates particles takes the particle with 'ref' and cannot use a grid");
             return null;
         }
         var Attribute=Find(Method,"EffectBirthAttribute");
@@ -295,16 +296,16 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         var (PerSecond,Count)=(Named("PerSecond"),Named("Count"));
         var Event=Roles.FirstOrDefault(static Item=>Item.Role==StageRole.Event).Type;
         if(Event!=null&&PerSecond!=null||Event==null&&(PerSecond==null)==(Count==null)){
-            this.Fail(Method.Locations[0],Method.Name,"set PerSecond or Count in [EffectBirth]; a stage that takes an event can set only Count");
+            this.Fail(Method.FirstLocation(),Method.Name,"set PerSecond or Count in [EffectBirth]; a stage that takes an event can set only Count");
         }
         foreach(var Name in new[]{ PerSecond,Count }){
-            if(Name!=null&&!this.IsNumber(Name)){ this.Fail(Method.Locations[0],Method.Name,$"'{Name}' must be a float or int of '{this.Effect.Name}'"); }
+            if(Name!=null&&!this.IsNumber(Name)){ this.Fail(Method.FirstLocation(),Method.Name,$"'{Name}' must be a float or int of '{this.Effect.Name}'"); }
         }
         return new(PerSecond,Count,Event);
     }
 
     private void ReadParameter(IMethodSymbol Method,IParameterSymbol Parameter,ImmutableArray<(StageRole,KernelType)>.Builder Roles,HashSet<KernelGrid>Read,HashSet<KernelGrid>Added){
-        var Location=Parameter.Locations[0];
+        var Location=Parameter.FirstLocation();
         if(this.IsElement(Parameter)){
             Roles.Add((StageRole.Element,this.Element!));
             return;

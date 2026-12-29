@@ -43,3 +43,7 @@ internal sealed class KernelProblems {
         return Line;
     }
 }
+
+internal static class SymbolLocationExtensions {
+    internal static Location FirstLocation(this ISymbol? Symbol)=>Symbol?.Locations.FirstOrDefault()??Location.None;
+}

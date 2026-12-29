@@ -89,11 +89,26 @@ public static class UiLookCheck {
     }
 
     /// <summary>画面 1 つと見た目 1 つ。</summary>
-    private sealed class Pair(UiLook Look,UiScreenDocument Screen,IUiAssets?Assets,UiProblems Problems) {
-        private readonly UiLookSheet Sheet=Look.Written;
+    private sealed class Pair {
+        private readonly UiLook Look;
+        private readonly UiScreenDocument Screen;
+        private readonly IUiAssets?Assets;
+        private readonly UiProblems Problems;
+        private readonly UiLookSheet Sheet;
+        private readonly Dictionary<UiLookSheet.Rule,UiStates>StatesByRule;
+
+        internal Pair(UiLook Look,UiScreenDocument Screen,IUiAssets?Assets,UiProblems Problems){
+            this.Look=Look;
+            this.Screen=Screen;
+            this.Assets=Assets;
+            this.Problems=Problems;
+            this.Sheet=Look.Written;
+            this.StatesByRule=new(ReferenceEqualityComparer.Instance);
+            foreach(var (Key,Rule) in this.Sheet.Rules){ this.StatesByRule[Rule]=Key.Selector.State; }
+        }
         internal void Check(){
             this.CheckKinds();
-            foreach(var Part in Screen.Parts.Where(static Part=>Part.Kind!=UiKind.Unknown)){
+            foreach(var Part in this.Screen.Parts.Where(static Part=>Part.Kind!=UiKind.Unknown)){
                 if(Part is { Kind:UiKind.Menu,IsOuterMenu:false }){ this.CheckPart(Part,UiLookTarget.Row(Part)); }
                 this.CheckPart(Part,UiLookTarget.Of(Part));
             }
@@ -104,35 +119,35 @@ public static class UiLookCheck {
         private void CheckKinds(){
             if(this.Sheet.HasBrokenKey){ return; }
             var Written=this.Sheet.Rules.Keys.Select(static Key=>Key.Selector.Kind).ToHashSet();
-            foreach(var Part in Screen.Parts){
+            foreach(var Part in this.Screen.Parts){
                 if(Part is { Kind:UiKind.Menu,IsOuterMenu:false }){ Require(UiKind.Item,Part); }
                 if(Part.Kind is not (UiKind.Unknown or UiKind.Screen)){ Require(Part.Kind,Part); }
             }
             void Require(UiKind Kind,UiPart Part){
                 if(Written.Add(Kind)){
-                    Problems.Error(UiProblemKind.MissingRule,Part.Location,$"{UiNames.Of(Kind)} の見え方が、{Look.File} に 1 つも無い。",$"rules に \"{UiNames.Of(Kind)}\": {{ … }} を書く。");
+                    this.Problems.Error(UiProblemKind.MissingRule,Part.Location,$"{UiNames.Of(Kind)} の見え方が、{this.Look.File} に 1 つも無い。",$"rules に \"{UiNames.Of(Kind)}\": {{ … }} を書く。");
                 }
             }
         }
 
         private void CheckPart(UiPart Part,UiLookTarget Target){
             var States=UiNames.States.Where(State=>(UiLookTable.StatesOf(Target.Kind)&State)!=0).Prepend(UiStates.None).ToArray();
-            var Usual=Look.Resolve(Target,UiStates.None);
+            var Usual=this.Look.Resolve(Target,UiStates.None);
             this.CheckHiding(Part,Target,Usual);
             this.CheckDecors(Target);
             if(Part.Values.ContainsKey("reveal")){
                 foreach(var State in States){
-                    if(Look.Resolve(Target,State).Motions.GetValueOrDefault(State)?.GetValueOrDefault("letters.motion.each") is { }Each){
-                        Problems.Error(UiProblemKind.Misplaced,Each.Location,$"「{Part.Name}」には、画面ファイルに reveal がある。","each を消す。字の出る順番と速さは、画面ファイルの reveal が決める。");
+                    if(this.Look.Resolve(Target,State).Motions.GetValueOrDefault(State)?.GetValueOrDefault("letters.motion.each") is { }Each){
+                        this.Problems.Error(UiProblemKind.Misplaced,Each.Location,$"「{Part.Name}」には、画面ファイルに reveal がある。","each を消す。字の出る順番と速さは、画面ファイルの reveal が決める。");
                     }
                 }
             }
-            var Shown=States.SelectMany(State=>this.ShownParts(Target,Look.Resolve(Target,State))).ToHashSet(StringComparer.Ordinal);
+            var Shown=States.SelectMany(State=>this.ShownParts(Target,this.Look.Resolve(Target,State))).ToHashSet(StringComparer.Ordinal);
             if(Shown.Contains(UiLookTable.Icon)&&Part.Values.TryGetValue("icon",out var Icon)&&!this.Sheet.Icons.ContainsKey(Icon.Text)){
-                Problems.Error(UiProblemKind.MissingIcon,Icon.Location,$"印 \"{Icon.Text}\" の絵が、{Look.File} の icons に無い。",UiWords.Fix(Icon.Text,this.Sheet.Icons.Keys)+$"新しい印なら、icons に \"{Icon.Text}\": \"Assets/….png\" を足す。");
+                this.Problems.Error(UiProblemKind.MissingIcon,Icon.Location,$"印 \"{Icon.Text}\" の絵が、{this.Look.File} の icons に無い。",UiWords.Fix(Icon.Text,this.Sheet.Icons.Keys)+$"新しい印なら、icons に \"{Icon.Text}\": \"Assets/….png\" を足す。");
             }
             if(Shown.Contains(UiLookTable.Value)&&Part.Values.TryGetValue("unit",out var Unit)&&!this.Sheet.Units.ContainsKey(Unit.Text)){
-                Problems.Error(UiProblemKind.MissingUnit,Unit.Location,$"単位 \"{Unit.Text}\" の書き方が、{Look.File} の units に無い。",UiWords.Fix(Unit.Text,this.Sheet.Units.Keys)+$"新しい単位なら、units に \"{Unit.Text}\": \"{{0}} …\" を足す。");
+                this.Problems.Error(UiProblemKind.MissingUnit,Unit.Location,$"単位 \"{Unit.Text}\" の書き方が、{this.Look.File} の units に無い。",UiWords.Fix(Unit.Text,this.Sheet.Units.Keys)+$"新しい単位なら、units に \"{Unit.Text}\": \"{{0}} …\" を足す。");
             }
             foreach(var (Name,Text) in this.TextsOf(Part,Target)){
                 if(Shown.Contains(Name)){ this.CheckText(Target,Name,Text); }
@@ -143,12 +158,12 @@ public static class UiLookCheck {
         private void CheckHiding(UiPart Part,UiLookTarget Target,UiResolvedLook Usual){
             var Holds=Target.Kind==UiKind.Group&&Part.All.Any(static Inner=>Inner.IsPressable);
             if(Holds&&Usual["layout"] is { }Layout){
-                Problems.Error(UiProblemKind.Misplaced,Layout.Location,$"「{Part.Name}」には押せる物があるので、向きを変えられない。","layout を消す。いつも、入っている menu と同じ向きに並ぶ。矢印キーと見た目を合わせるため。");
+                this.Problems.Error(UiProblemKind.Misplaced,Layout.Location,$"「{Part.Name}」には押せる物があるので、向きを変えられない。","layout を消す。いつも、入っている menu と同じ向きに並ぶ。矢印キーと見た目を合わせるため。");
             }
             if(!Holds&&!(Target.Kind==UiKind.Text&&Part.IsPressable)){ return; }
             foreach(var State in UiNames.States.Prepend(UiStates.None)){
-                if(Look.Resolve(Target,State)["show"] is { IsValid:true,Json.Kind:JsonValueKind.False }Show){
-                    Problems.Error(UiProblemKind.Misplaced,Show.Location,"押せる物が隠れる。","show を消す。押せる物と、それを入れた group は隠せない。使えなくするのは、画面ファイルの enabled と visible。");
+                if(this.Look.Resolve(Target,State)["show"] is { IsValid:true,Json.Kind:JsonValueKind.False }Show){
+                    this.Problems.Error(UiProblemKind.Misplaced,Show.Location,"押せる物が隠れる。","show を消す。押せる物と、それを入れた group は隠せない。使えなくするのは、画面ファイルの enabled と visible。");
                 }
             }
         }
@@ -156,10 +171,10 @@ public static class UiLookCheck {
         /// <summary>同時に出うる飾りの順が重ならないか。状態は重なるので、全部の状態を合わせて見る。</summary>
         private void CheckDecors(UiLookTarget Target){
             var Decors=new Dictionary<string,UiDecorPlace>(StringComparer.Ordinal);
-            foreach(var (_,Rule) in Look.Matching(Target,(UiStates)byte.MaxValue).OrderBy(static Item=>Item.Strength)){
+            foreach(var (_,Rule) in this.Look.Matching(Target,(UiStates)byte.MaxValue).OrderBy(static Item=>Item.Strength)){
                 foreach(var (Path,Place) in Rule.Body.Decors){ Decors[Path]=Place; }
             }
-            if(Decors.Count>1){ UiLookSheet.CheckOrders(Look.Resolve(Target,(UiStates)byte.MaxValue).Values,Decors,Problems); }
+            if(Decors.Count>1){ UiLookSheet.CheckOrders(this.Look.Resolve(Target,(UiStates)byte.MaxValue).Values,Decors,this.Problems); }
         }
 
         /// <summary>その姿で出る、中の部品。字が直接付く種類は、空の名前 1 つ。</summary>
@@ -201,7 +216,7 @@ public static class UiLookCheck {
         private void CheckMadeTexts(){
             foreach(var (Kind,Entry) in ((UiKind,string)[])[(UiKind.Title,"text"),(UiKind.HelpLine,"help")]){
                 if(!this.Sheet.Rules.Keys.Any(Key=>Key.Selector.Kind==Kind)){ continue; }
-                foreach(var Part in Screen.Parts.Where(Part=>Kind!=UiKind.Title||Part.Kind==UiKind.Menu)){
+                foreach(var Part in this.Screen.Parts.Where(Part=>Kind!=UiKind.Title||Part.Kind==UiKind.Menu)){
                     if(Part.Values.TryGetValue(Entry,out var Json)&&!Json.Text.StartsWith('@')&&UiTemplate.Parse(Json.Text,out _) is { }Runs){
                         this.CheckText(UiLookTarget.Made(Kind),"",string.Concat(Runs.Select(static Run=>Run.Literal)));
                     }
@@ -213,33 +228,34 @@ public static class UiLookCheck {
         private void CheckText(UiLookTarget Target,string Name,string Text){
             var Prefix="";
             if(Name.Length>0){ Prefix=Name+"."; }
-            // 字の大きさ、縁、字体を変える状態だけを、重なり方の全部で見る。
+            // 字の大きさ、縁、字体を変える状態だけを、部分集合ビット反復で網羅する。
             var Changing=UiStates.None;
-            foreach(var (_,Rule) in Look.Matching(Target,(UiStates)byte.MaxValue)){
+            foreach(var (_,Rule) in this.Look.Matching(Target,(UiStates)byte.MaxValue)){
                 if(Rule.Body.Values.Keys.Any(static Path=>Path.EndsWith("font",StringComparison.Ordinal)||Path.EndsWith("size",StringComparison.Ordinal)||Path.EndsWith("outline.width",StringComparison.Ordinal))){ Changing|=this.StateOf(Rule); }
             }
-            for(var Active=0;Active<=(int)Changing;Active++){
-                if((Active&(int)Changing)!=Active){ continue; }
-                var Resolved=Look.Resolve(Target,(UiStates)Active);
+            var Mask=(int)Changing;
+            for(var Active=Mask;;Active=(Active-1)&Mask){
+                var Resolved=this.Look.Resolve(Target,(UiStates)Active);
                 var Font=Resolved[Prefix+"font"];
                 if(Font is { IsValid:false }){ return; }
                 this.CheckGlyphs(Target,Font,Text);
                 this.CheckOutline(Resolved[Prefix+"size"],Resolved[Prefix+"outline.width"],Font);
+                if(Active==0){ break; }
             }
         }
-        private UiStates StateOf(UiLookSheet.Rule Rule)=>this.Sheet.Rules.First(Pair=>ReferenceEquals(Pair.Value,Rule)).Key.Selector.State;
+        private UiStates StateOf(UiLookSheet.Rule Rule)=>this.StatesByRule[Rule];
 
         private void CheckGlyphs(UiLookTarget Target,UiLookValue?Font,string Text){
             foreach(var Path in PathsOf(Font)){
                 if(Path.StartsWith(UiShape.FontsFolder,StringComparison.Ordinal)){
-                    var Location=Font?.Location??Look.StrongestRule(Target);
+                    var Location=Font?.Location??this.Look.StrongestRule(Target);
                     if(Location is { }At&&Text.EnumerateRunes().Any(IsJapanese)){
-                        Problems.Error(UiProblemKind.MissingGlyph,At,"エンジンに付いてくる字体で、日本語を出そうとしている。","日本語の字がある字体を \"font\": \"Assets/Fonts/….cgefont\" と書く。");
+                        this.Problems.Error(UiProblemKind.MissingGlyph,At,"エンジンに付いてくる字体で、日本語を出そうとしている。","日本語の字がある字体を \"font\": \"Assets/Fonts/….cgefont\" と書く。");
                     }
-                }else if(Assets?.Font(Path) is { }Facts){
+                }else if(this.Assets?.Font(Path) is { }Facts){
                     var Missing=Text.EnumerateRunes().Where(Letter=>!Rune.IsWhiteSpace(Letter)&&!Facts.Has(Letter.Value)).Distinct().ToArray();
                     if(Missing.Length>0){
-                        Problems.Error(UiProblemKind.MissingGlyph,Font!.Location,$"字体 {Path} に、使う字「{string.Concat(Missing.Take(20))}」が無い。","その字も入れて字体を焼き直すか、別の字体にする。");
+                        this.Problems.Error(UiProblemKind.MissingGlyph,Font!.Location,$"字体 {Path} に、使う字「{string.Concat(Missing.Take(20))}」が無い。","その字も入れて字体を焼き直すか、別の字体にする。");
                     }
                 }
             }
@@ -256,10 +272,10 @@ public static class UiLookCheck {
             if(Outline is not { IsValid:true }||Size is { IsValid:false }){ return; }
             var Least=DefaultSize;
             if(Size is not null){ Least=NumbersOf(Size.Json).Min(); }
-            var Spread=PathsOf(Font).Select(Path=>Assets?.Font(Path)?.Spread??StandardSpread).Min();
+            var Spread=PathsOf(Font).Select(Path=>this.Assets?.Font(Path)?.Spread??StandardSpread).Min();
             var Limit=Least*Spread;
             if(NumbersOf(Outline.Json).Max()>Limit+0.0001f){
-                Problems.Error(UiProblemKind.ThickOutline,Outline.Location,$"縁の太さ {UiShape.Shorten(Outline.Json)} は、大きさ {Least} の字に出せる幅を超える。",$"{Limit:0.##} までにする。もっと太くするなら、字体を焼く時の Spread を増やす。");
+                this.Problems.Error(UiProblemKind.ThickOutline,Outline.Location,$"縁の太さ {UiShape.Shorten(Outline.Json)} は、大きさ {Least} の字に出せる幅を超える。",$"{Limit:0.##} までにする。もっと太くするなら、字体を焼く時の Spread を増やす。");
             }
         }
         private static IEnumerable<float>NumbersOf(UiJsonNode Json){
