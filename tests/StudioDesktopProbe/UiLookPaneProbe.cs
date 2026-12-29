@@ -22,6 +22,23 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
             Directory.CreateDirectory(Path.GetDirectoryName(To)!);
             File.Copy(File_,To,true);
         }
+        File.WriteAllText(Path.Combine(Games,Game,"Assets/UI/試し.cgeuitheme"),"""
+        {
+          "schema": "cge-ui-theme/2",
+          "base": "Assets/UI/灯守.cgeuitheme",
+          "rules": {
+            "item:closed": { "opacity": 0, "motion": { "time": 0.08, "delay": 0.3 } }
+          },
+          "clips": {
+            "選んだ瞬間": {
+              "on": "item:selected", "length": 0.1,
+              "tracks": [
+                { "target": "label", "property": "color", "keys": [[0, "#E60012"], [0.1, null]] }
+              ]
+            }
+          }
+        }
+        """.ReplaceLineEndings("\n"));
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
@@ -138,6 +155,35 @@ internal sealed class UiLookPaneProbe(WorkspaceOptions Options,string Output):Ap
             await Task.Delay(100);
         }
         Check(Seen.Count>3,"再生で絵が切り替わる（"+Seen.Count+" 枚を見た）");
+        await this.CheckMotion(Pane);
+    }
+    /// <summary>状態の差の motion と、時間割の鍵を直す。</summary>
+    private async Task CheckMotion(DependencyObject Pane){
+        this.Named<ComboBox>("直す見た目ファイル").SelectedItem="Assets/UI/試し.cgeuitheme";
+        await this.Idle();
+        this.Named<ComboBox>("直す所").SelectedItem="item:closed";
+        await this.Settle();
+        var Delay=this.Named<TextBox>("item:closed の motion.delay");
+        Delay.Focus(FocusState.Programmatic);
+        Delay.Text="0.5";
+        this.Named<ComboBox>("直す所").Focus(FocusState.Programmatic);
+        await this.Settle();
+        Check(this.Text(Pane).Contains("\"delay\": 0.5 }",StringComparison.Ordinal),"motion の中の値を 1 つだけ直せる");
+        this.Named<ComboBox>("直す所").SelectedItem="時間割 選んだ瞬間";
+        await this.Settle();
+        Check((bool)Call(Pane,"AddKey",[typeof(string),typeof(string),typeof(int),typeof(int)],"時間割 選んだ瞬間","選んだ瞬間",0,0)!&&this.Text(Pane).Contains("[0, \"#E60012\"], [0.05, \"#E60012\"], [0.1, null]",StringComparison.Ordinal),"時間割の鍵を足せる");
+        await this.Idle();
+        await this.Save("clip");
+        Check((bool)Call(Pane,"RemoveKey",[typeof(string),typeof(string),typeof(int),typeof(int)],"時間割 選んだ瞬間","選んだ瞬間",0,1)!&&this.Text(Pane).Contains("[[0, \"#E60012\"], [0.1, null]]",StringComparison.Ordinal),"時間割の鍵を消せる");
+        await this.Settle();
+        var Time=this.Named<TextBox>("時間割 選んだ瞬間 の 0 番の鍵 1 の時刻");
+        Time.Focus(FocusState.Programmatic);
+        Time.Text="0.5";
+        this.Named<ComboBox>("直す所").Focus(FocusState.Programmatic);
+        await this.Settle();
+        Check(this.Text(Pane).Contains("[0.1, null]",StringComparison.Ordinal)&&this.Named<TextBlock>("画面の知らせ").Text.Length>0,"長さより後の時刻は断り、理由を出す: "+this.Named<TextBlock>("画面の知らせ").Text);
+        Call(Pane,"DiscardUnsaved",[]);
+        await this.Idle();
     }
     private bool Has(string Name)=>Descendants(this.Page).OfType<Border>().Any(Item=>AutomationProperties.GetName(Item)==Name);
     private string Text(DependencyObject Pane){

@@ -16,7 +16,7 @@ namespace AIGameEngine.Studio;
 /// </summary>
 internal sealed partial class UiLookPane:UserControl{
     private const string Named="名前の値";
-    private static readonly string[] Addable=["fill","color","points","tilt","scale","x","y","width","height","size","opacity","padding","gap"];
+    private static readonly string[] Addable=["fill","color","points","tilt","scale","x","y","width","height","size","opacity","padding","gap","motion"];
 
     private readonly ComboBox Screens=new(){MinWidth=160,Header="画面"},Looks=new(){MinWidth=160,Header="見た目"},Targets=new(){MinWidth=200,Header="直す所"},Adding=new(){MinWidth=110};
     private readonly StackPanel Rows=new(){Spacing=UiScale.Gap};
@@ -207,6 +207,9 @@ internal sealed partial class UiLookPane:UserControl{
         if(this.Editing?.Document.Find("rules") is { } Rules){
             foreach(var Rule in Rules.Members){this.Targets.Items.Add(Rule.Name);}
         }
+        if(this.Editing?.Document.Find("clips") is { } Clips){
+            foreach(var Clip in Clips.Members){this.Targets.Items.Add(ClipPrefix+Clip.Name);}
+        }
         // 見た目にまだ書いていない部品も、値を足せるように並べる。
         if(!this.Targets.Items.Contains(Target)){this.Targets.Items.Add(Target);}
         this.Targets.SelectedItem=Target;
@@ -222,6 +225,10 @@ internal sealed partial class UiLookPane:UserControl{
         this.ShowState();
         this.ListShapes(Target);
         if(this.Editing is not { } Editing){return;}
+        if(ClipOf(Target) is { } Clip){
+            this.ShowClip(Target,Clip);
+            return;
+        }
         UiJsonNode? Owner;
         if(Target==Named){
             Owner=Editing.Document.Find("values");
@@ -233,40 +240,56 @@ internal sealed partial class UiLookPane:UserControl{
             return;
         }
         foreach(var Member in Owner.Members){
-            var Raw=Encoding.UTF8.GetString(Editing.Document.Current,Member.Value.Start,Member.Value.End-Member.Value.Start);
-            var Shown=Raw;
-            if(Member.Value.Kind==JsonValueKind.String){Shown=Member.Value.Text;}
-            var Row=new Grid{ColumnSpacing=UiScale.Gap};
-            foreach(var Width in new[]{new GridLength(UiScale.Size(90)),GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto}){Row.ColumnDefinitions.Add(new(){Width=Width});}
-            Put(new TextBlock{Text=Member.Name,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis},0);
-            if(ColorOf(Editing,Shown) is { } Color){
-                Put(new Border{Width=UiScale.Size(18),Height=UiScale.Size(18),VerticalAlignment=VerticalAlignment.Center,Background=new SolidColorBrush(Color),BorderBrush=Ui.Brush("UiSub"),BorderThickness=new Thickness(1)},1);
-            }
-            var Box=new TextBox{Text=Shown,MinWidth=60};
-            AutomationProperties.SetName(Box,Target+" の "+Member.Name);
-            var Name=Member.Name;
-            void Commit(){
-                if(Box.Text!=Shown&&Box.IsLoaded){this.Set(Target,Name,Box.Text);}
-            }
-            Box.LostFocus+=(_,_)=>Commit();
-            Box.KeyDown+=(_,Args)=>{
-                if(Args.Key==VirtualKey.Enter){
-                    Args.Handled=true;
-                    Commit();
-                }
-            };
-            Put(Box,2);
-            if(Target!=Named&&Shown.StartsWith('$')){
-                var Jump=Ui.IconButton("link","名前の値を直す（使っている所が全部変わる）",()=>this.ShowValues(Named));
-                Put(Jump,3);
-            }
-            Put(Ui.IconButton("close",Name+" を消す",()=>this.Apply(Target,Editing.TryRemove(PathOf(Target,Name)))),4);
-            this.Rows.Children.Add(Row);
-            void Put(FrameworkElement Item,int Column){
-                Grid.SetColumn(Item,Column);
-                Row.Children.Add(Item);
+            object[] Path=PathOf(Target,Member.Name);
+            // motion のように中に値を持つ物は、中の値を 1 行ずつ直す。
+            if(Member.Value is {Kind:JsonValueKind.Object,Members.Count:>0}){
+                foreach(var Inner in Member.Value.Members){this.AddRow(Target,Member.Name+"."+Inner.Name,[..Path,Inner.Name],Inner.Value,this.Rows);}
+            }else{
+                this.AddRow(Target,Member.Name,Path,Member.Value,this.Rows);
             }
         }
+    }
+    /// <summary>値 1 つの行。<paramref name="Path"/> は見た目ファイルの中の道。</summary>
+    private void AddRow(string Target,string Label,object[] Path,UiJsonNode Value,Panel Into){
+        if(this.Editing is not { } Editing){return;}
+        var Shown=this.TextOf(Value);
+        var Row=new Grid{ColumnSpacing=UiScale.Gap};
+        foreach(var Width in new[]{new GridLength(UiScale.Size(90)),GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto}){Row.ColumnDefinitions.Add(new(){Width=Width});}
+        Put(new TextBlock{Text=Label,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis},0);
+        if(ColorOf(Editing,Shown) is { } Color){
+            Put(new Border{Width=UiScale.Size(18),Height=UiScale.Size(18),VerticalAlignment=VerticalAlignment.Center,Background=new SolidColorBrush(Color),BorderBrush=Ui.Brush("UiSub"),BorderThickness=new Thickness(1)},1);
+        }
+        Put(this.ValueBox(Target,Target+" の "+Label,Path,Shown),2);
+        if(Target!=Named&&Shown.StartsWith('$')){
+            var Jump=Ui.IconButton("link","名前の値を直す（使っている所が全部変わる）",()=>this.ShowValues(Named));
+            Put(Jump,3);
+        }
+        Put(Ui.IconButton("close",Label+" を消す",()=>this.Apply(Target,Editing.TryRemove(Path))),4);
+        Into.Children.Add(Row);
+        void Put(FrameworkElement Item,int Column){
+            Grid.SetColumn(Item,Column);
+            Row.Children.Add(Item);
+        }
+    }
+    /// <summary>欄に出す字。字の値は引用符なし、ほかはファイルに書いてあるまま。</summary>
+    private string TextOf(UiJsonNode Value){
+        if(Value.Kind==JsonValueKind.String){return Value.Text;}
+        return Encoding.UTF8.GetString(this.Editing!.Document.Current,Value.Start,Value.End-Value.Start);
+    }
+    private TextBox ValueBox(string Target,string Name,object[] Path,string Shown){
+        var Box=new TextBox{Text=Shown,MinWidth=60};
+        AutomationProperties.SetName(Box,Name);
+        void Commit(){
+            if(Box.Text!=Shown&&Box.IsLoaded){this.SetAt(Target,Box.Text,Path);}
+        }
+        Box.LostFocus+=(_,_)=>Commit();
+        Box.KeyDown+=(_,Args)=>{
+            if(Args.Key==VirtualKey.Enter){
+                Args.Handled=true;
+                Commit();
+            }
+        };
+        return Box;
     }
     private static Windows.UI.Color? ColorOf(UiLookEditor Editing,string Text){
         if(Text.StartsWith('$')){
@@ -287,9 +310,10 @@ internal sealed partial class UiLookPane:UserControl{
         }
     }
     /// <summary>値を 1 つ書く。間違いが増える値は、書かずに理由を出す。</summary>
-    internal bool Set(string Target,string Member,string Value){
+    internal bool Set(string Target,string Member,string Value)=>this.SetAt(Target,Value,PathOf(Target,Member));
+    private bool SetAt(string Target,string Value,object[] Path){
         if(this.Editing is not { } Editing){return false;}
-        return this.Apply(Target,Editing.TrySet(AsJson(Value.Trim()),PathOf(Target,Member)));
+        return this.Apply(Target,Editing.TrySet(AsJson(Value.Trim()),Path));
     }
     private bool Apply(string Target,IReadOnlyList<UiProblem> Problems){
         if(Problems.Count>0){
