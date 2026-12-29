@@ -357,6 +357,36 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         SetScale.Invoke(null,[100]);
         await this.Settle(260);
 
+        // 5b. 全 DCC 実操作ワークスペース（3D 造形・2D ドット絵・材質・リグ・音楽・実写取込→タイムライン反映・外部生成）の探索検証
+        var OpenDcc=typeof(StudioPage).GetMethod("OpenDccWorkspace",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!;
+        var DccSheet=this.Find<Grid>("DccSheet");
+        foreach(var (ToolId,SnapName) in new[]{
+            ("geo.sculpt","15-dcc-geometry"),
+            ("pixel.brush","16-dcc-pixel"),
+            ("mat.layer-add","17-dcc-material"),
+            ("rig.autorig","18-dcc-rig"),
+            ("audio.piano-roll","19-dcc-audio"),
+            ("capture.performance","20-dcc-capture"),
+            ("external.generate","21-dcc-external-gen")
+        }){
+            OpenDcc.Invoke(this.Page,[ToolId]);
+            await this.Settle(160);
+            Require(DccSheet.Visibility==Visibility.Visible,$"DCC ワークスペース {ToolId} が開きません。");
+            this.AuditErgonomics(DccSheet,"dcc-"+ToolId);
+            await this.Picture(this.Page,SnapName);
+        }
+        // 実写演技をタイムラインへ反映＆ファイル出力を確認
+        OpenDcc.Invoke(this.Page,["capture.performance"]);
+        await this.Settle(120);
+        var ApplyPerfBtn=Descendants(DccSheet).OfType<Button>().Single(B=>AutomationProperties.GetName(B)=="タイムラインへ反映");
+        await this.Click(ApplyPerfBtn);
+        await this.Settle(160);
+        Require(this.Find<Grid>("TimelineDock").Visibility==Visibility.Visible,"実写演技反映後にタイムラインへ遷移しません。");
+        await this.Click(this.Find<Button>("TimelineWriteFilesButton"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("書き出し完了",StringComparison.Ordinal),"タイムラインのファイル出力結果が表示されません。");
+        await this.Picture(this.Page,"22-timeline-exported");
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;

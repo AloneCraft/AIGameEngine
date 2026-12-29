@@ -116,5 +116,6 @@ internal static class UiIcons {
         ["key"]="M8 2.5L13.5 8 8 13.5 2.5 8z",
         ["video"]="M2 4h8.5v8H2zM10.5 7l3.5-2v6l-3.5-2z",
         ["mic"]="M6 3a2 2 0 0 1 4 0v4a2 2 0 0 1-4 0zM4 7a4 4 0 0 0 8 0M8 11v3M5.5 14h5",
+        ["export"]="M3 10v3.5h10V10M8 2.5v7.5M5 5.5L8 2.5l3 3",
     };
 }
