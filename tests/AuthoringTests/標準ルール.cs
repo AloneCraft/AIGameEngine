@@ -243,7 +243,8 @@ public sealed class 標準ルール{
         var Root=ComponentForms.RepositoryRoot();
         WithGame((Workspace,Put)=>{
             foreach(var File_ in Directory.EnumerateFiles(Path.Combine(Root,"Authoring"),"*.cs").Concat(Directory.EnumerateFiles(Path.Combine(Root,"src","CodeAnalysis"),"*.cs"))){
-                Put(Path.Combine(Path.GetFileName(Path.GetDirectoryName(File_))!,Path.GetFileName(File_)),File.ReadAllText(File_));
+                //製品のソースはルールに合っていて直す所がないので、this. を除き空白を足した写しを直させる
+                Put(Path.Combine(Path.GetFileName(Path.GetDirectoryName(File_))!,Path.GetFileName(File_)),File.ReadAllText(File_).Replace("this.","").Replace("){",") {"));
             }
             static string[] Words(string Text){
                 var Tokens=CSharpSyntaxTree.ParseText(Text,new CSharpParseOptions(LanguageVersion.Preview)).GetRoot().DescendantTokens().Select(Token=>Token.Text).ToArray();
