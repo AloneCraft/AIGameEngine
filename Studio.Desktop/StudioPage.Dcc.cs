@@ -45,6 +45,9 @@ public sealed partial class StudioPage {
     private DccAudioPane? AudioWorkspace;
     private DccCapturePane? CaptureWorkspace;
     private DccExternalGenPane? ExternalGenWorkspace;
+    private DccHistoryPane? HistoryWorkspace;
+    private DccStylePane? StyleWorkspace;
+    private DccOptimizePane? OptimizeWorkspace;
 
     private static readonly SKTypeface? JapaneseTypeface=SKFontManager.Default.MatchCharacter('あ');
 
@@ -170,6 +173,9 @@ public sealed partial class StudioPage {
 
     private void OpenCaptureWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("capture.performance"));
     private void OpenExternalGenWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("external.generate"));
+    private void OpenHistoryWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("history.multiverse"));
+    private void OpenStyleWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("style.director"));
+    private void OpenOptimizeWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("optimize.report"));
 
     private string CurrentDccExportDirectory(){
         if(this.Game is { } Name){
@@ -218,6 +224,21 @@ public sealed partial class StudioPage {
             Content=this.CaptureWorkspace;
             Icon="video";
             Title="実写演技・音声演出を取り込む";
+        }else if(ToolId=="history.multiverse"){
+            this.HistoryWorkspace??=new DccHistoryPane(Msg=>this.Status.Text=Msg);
+            Content=this.HistoryWorkspace;
+            Icon="flow";
+            Title="マルチバース分岐履歴";
+        }else if(ToolId=="style.director"){
+            this.StyleWorkspace??=new DccStylePane(Msg=>this.Status.Text=Msg);
+            Content=this.StyleWorkspace;
+            Icon="palette";
+            Title="世界観チェッカー";
+        }else if(ToolId=="optimize.report"){
+            this.OptimizeWorkspace??=new DccOptimizePane(Msg=>this.Status.Text=Msg);
+            Content=this.OptimizeWorkspace;
+            Icon="cube";
+            Title="自動最適化レポート";
         }else{
             this.ExternalGenWorkspace??=new DccExternalGenPane(Msg=>this.Status.Text=Msg);
             Content=this.ExternalGenWorkspace;

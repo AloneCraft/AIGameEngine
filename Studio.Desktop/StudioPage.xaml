@@ -379,6 +379,10 @@
             <Border Style="{StaticResource UiMenuDivider}"/>
             <Button x:Name="CaptureMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="video" ui:Ui.Label="実写演技を取り込む" Click="OpenCaptureWorkspace"/>
             <Button x:Name="ExternalGenMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="ai" ui:Ui.Label="外部生成・履歴" Click="OpenExternalGenWorkspace"/>
+            <Border Style="{StaticResource UiMenuDivider}"/>
+            <Button x:Name="HistoryMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="flow" ui:Ui.Label="マルチバース分岐履歴" Click="OpenHistoryWorkspace"/>
+            <Button x:Name="StyleMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="palette" ui:Ui.Label="世界観チェッカー" Click="OpenStyleWorkspace"/>
+            <Button x:Name="OptimizeMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="cube" ui:Ui.Label="自動最適化レポート" Click="OpenOptimizeWorkspace"/>
         </StackPanel>
         <StackPanel x:Name="HelpMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
             <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="keyboard" ui:Ui.Label="キー操作の一覧" Click="OpenHelp"/>

@@ -1,0 +1,433 @@
+using System.Numerics;
+using AIGameEngine.Authoring.Dcc;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Media;
+using SkiaSharp;
+
+namespace AIGameEngine.Studio;
+
+/// <summary>
+/// マルチバース分岐履歴ワークスペース（<see cref="DccHistoryTree"/>）。
+/// 分岐ツリーの視覚一覧・ワンクリック切替・AI 変更一括取消・2 ブランチ差分比較・チェリーピック統合を扱う。
+/// </summary>
+internal sealed class DccHistoryPane:UserControl {
+    private readonly Action<string> Notify;
+    private readonly DccHistoryTree Tree;
+    private readonly TextBox CommitLabelBox=new(){PlaceholderText="変更ラベル（例: 夕景ライト案）"};
+    private readonly StackPanel NodeList=new(){Spacing=UiScale.Gap};
+    private readonly StackPanel DiffList=new(){Spacing=UiScale.Gap};
+    private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
+    private string? CompareTargetId;
+    private int VariantSeq=1;
+
+    internal DccHistoryPane(Action<string> Notify){
+        this.Notify=Notify;
+        AutomationProperties.SetName(this.CommitLabelBox,"コミットラベル");
+
+        var Init=new DccProjectState();
+        Init.Sections["Lighting"]=new(StringComparer.Ordinal){["SunIntensity"]="1.2",["SunAngle"]="35",["Mood"]="Day"};
+        Init.Sections["Audio"]=new(StringComparer.Ordinal){["BgmTheme"]="Explore",["Reverb"]="0.25"};
+        this.Tree=new DccHistoryTree(Init,"初期シーン");
+
+        var DayId=this.Tree.Commit("朝の暖色ライト","Author",S=>{
+            S.Sections["Lighting"]["SunIntensity"]="1.45";
+            S.Sections["Lighting"]["Mood"]="Morning";
+        });
+        this.Tree.SwitchTo("node-0");
+        var NightId=this.Tree.Commit("AI 夜景テスト案","AI",S=>{
+            S.Sections["Lighting"]["SunIntensity"]="0.35";
+            S.Sections["Lighting"]["Mood"]="Night";
+            S.Sections["Audio"]["Reverb"]="0.62";
+        },AiPromptId:"prompt-night-1");
+        this.CompareTargetId=DayId;
+        this.Tree.SwitchTo(NightId);
+
+        var TopGrid=new Grid{ColumnSpacing=UiScale.Gap};
+        TopGrid.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        TopGrid.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        TopGrid.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        TopGrid.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        TopGrid.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        TopGrid.Children.Add(this.CommitLabelBox);
+
+        var CommitBtn=Ui.PrimaryButton("plus","分岐を記録",this.CommitCurrentBranch);
+        Grid.SetColumn(CommitBtn,1);
+        var UndoBtn=Ui.IconButton("undo","元に戻す",()=>{this.Tree.Undo();this.Refresh();});
+        Grid.SetColumn(UndoBtn,2);
+        var RedoBtn=Ui.IconButton("redo","やり直す",()=>{this.Tree.Redo();this.Refresh();});
+        Grid.SetColumn(RedoBtn,3);
+        var UndoAiBtn=Ui.Button("ai","AI 案を取消",()=>{
+            var Active=this.Tree.Nodes[this.Tree.CurrentNodeId];
+            if(Active.AiPromptId is { } Pid&&this.Tree.UndoAiPrompt(Pid)){
+                this.Notify($"AI 変更（{Pid}）を取り消しました");
+            }else{
+                this.Notify("現在のノードは AI 変更ではありません");
+            }
+            this.Refresh();
+        });
+        Grid.SetColumn(UndoAiBtn,4);
+        TopGrid.Children.Add(CommitBtn);
+        TopGrid.Children.Add(UndoBtn);
+        TopGrid.Children.Add(RedoBtn);
+        TopGrid.Children.Add(UndoAiBtn);
+
+        var Body=new Grid{ColumnSpacing=UiScale.Gap};
+        Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        Body.Children.Add(new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.NodeList});
+        var RightScroll=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.DiffList};
+        Grid.SetColumn(RightScroll,1);
+        Body.Children.Add(RightScroll);
+
+        var Layout=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
+        Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
+        Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        Layout.Children.Add(new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),Child=TopGrid});
+        Grid.SetRow(Body,1);
+        Layout.Children.Add(Body);
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        Grid.SetRow(Footer,2);
+        Layout.Children.Add(Footer);
+
+        this.Content=Layout;
+        this.Refresh();
+    }
+
+    private void CommitCurrentBranch(){
+        var Label=this.CommitLabelBox.Text.Trim();
+        if(Label.Length==0){Label=$"案 {this.VariantSeq}";}
+        var Prev=this.Tree.CurrentNodeId;
+        var Index=this.VariantSeq++;
+        this.Tree.Commit(Label,"Author",S=>{
+            if(!S.Sections.TryGetValue("Lighting",out var Light)){
+                Light=new(StringComparer.Ordinal);
+                S.Sections["Lighting"]=Light;
+            }
+            Light["SunIntensity"]=$"{0.6+Index*0.2:0.##}";
+            Light["Mood"]=$"Custom{Index}";
+        });
+        this.CompareTargetId=Prev;
+        this.CommitLabelBox.Text="";
+        this.Notify($"分岐「{Label}」を記録しました");
+        this.Refresh();
+    }
+
+    private void Refresh(){
+        this.NodeList.Children.Clear();
+        this.NodeList.Children.Add(Ui.Line("flow",$"マルチバース分岐ツリー（{this.Tree.Nodes.Count} 件）"));
+        this.RenderSubtree("node-0",0);
+
+        this.DiffList.Children.Clear();
+        var CurrentId=this.Tree.CurrentNodeId;
+        var OtherId=this.CompareTargetId is not null&&this.Tree.Nodes.ContainsKey(this.CompareTargetId)&&this.CompareTargetId!=CurrentId
+            ?this.CompareTargetId
+            :this.Tree.Nodes.Keys.FirstOrDefault(Id=>Id!=CurrentId);
+
+        this.DiffList.Children.Add(Ui.Line("sliders",OtherId is null?"比較対象なし":$"差分比較: {CurrentId} ⇄ {OtherId}"));
+        if(OtherId is null){
+            this.DiffList.Children.Add(new TextBlock{Text="比較できる別分岐がありません。",Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap});
+        }else{
+            var Diffs=this.Tree.CompareBranches([CurrentId,OtherId]);
+            if(Diffs.Count==0){
+                this.DiffList.Children.Add(new TextBlock{Text="差分はありません。",Foreground=Ui.Brush("UiSub")});
+            }else{
+                foreach(var Diff in Diffs){
+                    var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=2};
+                    Card.Children.Add(Ui.Line("key",$"{Diff.Section}.{Diff.Key}"));
+                    var A=Diff.ValuesByNodeId.GetValueOrDefault(CurrentId)??"(なし)";
+                    var B=Diff.ValuesByNodeId.GetValueOrDefault(OtherId)??"(なし)";
+                    Card.Children.Add(new TextBlock{Text=$"現在 ({CurrentId}): {A}  /  比較 ({OtherId}): {B}",Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap});
+                    this.DiffList.Children.Add(Card);
+                }
+                var MergeBtn=Ui.PrimaryButton("check",$"{OtherId} の Audio を統合",()=>{
+                    this.Tree.MergeCherryPick(CurrentId,new Dictionary<string,string>{["Audio"]=OtherId},$"統合: {OtherId} の Audio");
+                    this.Notify($"{OtherId} の Audio 設定を現在分岐へ統合しました");
+                    this.Refresh();
+                });
+                this.DiffList.Children.Add(MergeBtn);
+            }
+        }
+        var Active=this.Tree.Nodes[CurrentId];
+        this.SummaryText.Text=$"現在ノード: {Active.NodeId}（{Active.Label} · {Active.Actor}） / 総分岐 {this.Tree.Nodes.Count} 件";
+    }
+
+    private void RenderSubtree(string NodeId,int Depth){
+        if(!this.Tree.Nodes.TryGetValue(NodeId,out var Node)){return;}
+        var IsActive=NodeId==this.Tree.CurrentNodeId;
+        var IsCompare=NodeId==this.CompareTargetId;
+        var Row=new Grid{
+            Background=Ui.Brush(IsActive?"UiViolet":"UiCell"),
+            Padding=new Thickness(8+Depth*14,6,8,6),
+            ColumnSpacing=4,
+            MinHeight=UiScale.Row
+        };
+        Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        var Badge=Node.AiPromptId is null?Node.Actor:$"AI:{Node.AiPromptId}";
+        Row.Children.Add(Ui.Line(Node.AiPromptId is null?"flow":"ai",Node.Label,Badge));
+
+        var SwitchBtn=Ui.Button(IsActive?"check":"forward",IsActive?"現在":"切替",()=>{
+            this.Tree.SwitchTo(NodeId);
+            this.Notify($"分岐 {NodeId}（{Node.Label}）へ切り替えました");
+            this.Refresh();
+        });
+        SwitchBtn.IsEnabled=!IsActive;
+        Grid.SetColumn(SwitchBtn,1);
+
+        var CompareBtn=Ui.IconButton("eye",$"{Node.Label} を比較対象にする",()=>{
+            this.CompareTargetId=NodeId;
+            this.Refresh();
+        });
+        if(IsCompare){CompareBtn.BorderBrush=Ui.Brush("UiVioletSoft");CompareBtn.BorderThickness=new Thickness(1);}
+        Grid.SetColumn(CompareBtn,2);
+
+        Row.Children.Add(SwitchBtn);
+        Row.Children.Add(CompareBtn);
+        this.NodeList.Children.Add(Row);
+
+        foreach(var ChildId in Node.Children){
+            this.RenderSubtree(ChildId,Depth+1);
+        }
+    }
+}
+
+/// <summary>
+/// 世界観・スタイル自動監査ワークスペース（<see cref="DccStyleDirector"/>）。
+/// スタイルガイド切替・全アセット監査・違反一覧・ワンクリック調和（Harmonize）を提供する。
+/// </summary>
+internal sealed class DccStylePane:UserControl {
+    private static readonly DccStyleGuide[] Guides=[
+        new("王道ファンタジー",MinSaturation:0.20,MaxSaturation:0.78,MinLuminance:0.15,MaxLuminance:0.88,MinOutlineWidthMm:1.0,MaxOutlineWidthMm:4.0,MaxDetailDensityPerMeter:24.0,MinLoudnessLufs:-22.0,MaxLoudnessLufs:-12.0,MinReverbWet:0.10,MaxReverbWet:0.45),
+        new("パステルポップ",MinSaturation:0.15,MaxSaturation:0.65,MinLuminance:0.40,MaxLuminance:0.96,MinOutlineWidthMm:1.5,MaxOutlineWidthMm:5.0,MaxDetailDensityPerMeter:16.0,MinLoudnessLufs:-18.0,MaxLoudnessLufs:-10.0,MinReverbWet:0.05,MaxReverbWet:0.30),
+        new("ダークシネマ",MinSaturation:0.05,MaxSaturation:0.48,MinLuminance:0.05,MaxLuminance:0.65,MinOutlineWidthMm:0.0,MaxOutlineWidthMm:2.0,MaxDetailDensityPerMeter:40.0,MinLoudnessLufs:-26.0,MaxLoudnessLufs:-14.0,MinReverbWet:0.20,MaxReverbWet:0.65),
+    ];
+
+    private readonly Action<string> Notify;
+    private int GuideIndex;
+    private readonly List<DccAssetStyleMetrics> Assets=[
+        new("HeroCharacter",DccDomain.RigMotion,Saturation:0.88,Luminance:0.62,OutlineWidthMm:2.5,DetailDensityPerMeter:14.0),
+        new("StoneCrate",DccDomain.Geometry3D,Saturation:0.32,Luminance:0.45,OutlineWidthMm:2.0,DetailDensityPerMeter:32.0),
+        new("ForestAudio",DccDomain.Audio,LoudnessLufs:-8.5,ReverbWet:0.58),
+    ];
+    private readonly StackPanel ReportList=new(){Spacing=UiScale.Gap};
+    private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
+
+    internal DccStylePane(Action<string> Notify){
+        this.Notify=Notify;
+
+        var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        TopBar.Children.Add(Ui.Button("palette","スタイル切替",()=>{
+            this.GuideIndex=(this.GuideIndex+1)%Guides.Length;
+            this.Refresh();
+        }));
+        TopBar.Children.Add(Ui.PrimaryButton("ok","全アセットを自動調和",this.HarmonizeAll));
+        TopBar.Children.Add(Ui.Button("back","サンプル値を戻す",this.ResetSamples));
+
+        var Body=new ScrollViewer{
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),
+            VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.ReportList
+        };
+
+        var Layout=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
+        Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
+        Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        Layout.Children.Add(new Border{
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),
+            Child=new ScrollViewer{Content=TopBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}
+        });
+        Grid.SetRow(Body,1);
+        Layout.Children.Add(Body);
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        Grid.SetRow(Footer,2);
+        Layout.Children.Add(Footer);
+
+        this.Content=Layout;
+        this.Refresh();
+    }
+
+    private void HarmonizeAll(){
+        var Guide=Guides[this.GuideIndex];
+        for(var I=0;I<this.Assets.Count;I++){
+            this.Assets[I]=DccStyleDirector.Harmonize(Guide,this.Assets[I]);
+        }
+        this.Notify($"全アセットを「{Guide.Name}」基準へ調和しました");
+        this.Refresh();
+    }
+
+    private void ResetSamples(){
+        this.Assets.Clear();
+        this.Assets.AddRange([
+            new("HeroCharacter",DccDomain.RigMotion,Saturation:0.88,Luminance:0.62,OutlineWidthMm:2.5,DetailDensityPerMeter:14.0),
+            new("StoneCrate",DccDomain.Geometry3D,Saturation:0.32,Luminance:0.45,OutlineWidthMm:2.0,DetailDensityPerMeter:32.0),
+            new("ForestAudio",DccDomain.Audio,LoudnessLufs:-8.5,ReverbWet:0.58),
+        ]);
+        this.Refresh();
+    }
+
+    private void Refresh(){
+        var Guide=Guides[this.GuideIndex];
+        this.ReportList.Children.Clear();
+        this.ReportList.Children.Add(Ui.Line("palette",$"スタイルガイド: {Guide.Name}",$"彩度 {Guide.MinSaturation:0.##}–{Guide.MaxSaturation:0.##} / 音量 {Guide.MinLoudnessLufs:0}〜{Guide.MaxLoudnessLufs:0} LUFS"));
+
+        var TotalViolations=0;
+        for(var I=0;I<this.Assets.Count;I++){
+            var Index=I;
+            var Asset=this.Assets[I];
+            var Report=DccStyleDirector.Audit(Guide,Asset);
+            TotalViolations+=Report.Violations.Count;
+
+            var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=4};
+            var Head=new Grid{ColumnSpacing=6};
+            Head.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+            Head.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+            Head.Children.Add(Ui.Line(Report.Passed?"ok":"error",Asset.AssetId,$"{Asset.Domain} · {(Report.Passed?"合格":$"違反 {Report.Violations.Count} 件")}"));
+            if(!Report.Passed){
+                var FixBtn=Ui.Button("spark","調和",()=>{
+                    this.Assets[Index]=DccStyleDirector.Harmonize(Guide,this.Assets[Index]);
+                    this.Notify($"{Asset.AssetId} を調和しました");
+                    this.Refresh();
+                });
+                Grid.SetColumn(FixBtn,1);
+                Head.Children.Add(FixBtn);
+            }
+            Card.Children.Add(Head);
+            foreach(var V in Report.Violations){
+                Card.Children.Add(new TextBlock{
+                    Text=$"• {V.Metric}: 実測 {V.Actual:0.###}（許容 {V.MinAllowed:0.###} 〜 {V.MaxAllowed:0.###}）",
+                    Foreground=Ui.Brush("UiWarn"),
+                    FontSize=UiScale.Small,
+                    TextWrapping=TextWrapping.Wrap
+                });
+            }
+            this.ReportList.Children.Add(Card);
+        }
+        this.SummaryText.Text=TotalViolations==0
+            ?$"世界観監査 合格 · 「{Guide.Name}」基準に全 {this.Assets.Count} アセットが適合しています。"
+            :$"世界観監査 要調整 · 「{Guide.Name}」基準で {TotalViolations} 件の違反が見つかりました。";
+    }
+}
+
+/// <summary>
+/// 自動最適化レポートワークスペース（<see cref="DccAutoOptimizePipeline"/>）。
+/// 仮想ジオメトリ・距離場断面・固定小数点コライダー＆ジョイントをワンクリック生成・可視化する。
+/// </summary>
+internal sealed class DccOptimizePane:UserControl {
+    private readonly Action<string> Notify;
+    private readonly Image Preview=new(){Stretch=Stretch.Uniform};
+    private readonly StackPanel MetricsPanel=new(){Spacing=UiScale.Gap};
+    private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
+    private int ShapeKind; // 0=SmoothUnion, 1=Subtract, 2=Capsule
+    private int FieldRes=10;
+
+    internal DccOptimizePane(Action<string> Notify){
+        this.Notify=Notify;
+
+        var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        TopBar.Children.Add(Ui.Button("cube","形状切替",()=>{this.ShapeKind=(this.ShapeKind+1)%3;this.RunPipeline();}));
+        TopBar.Children.Add(Ui.Button("sliders","解像度 10 / 14",()=>{this.FieldRes=this.FieldRes==10?14:10;this.RunPipeline();}));
+        TopBar.Children.Add(Ui.PrimaryButton("run","自動最適化を再実行",this.RunPipeline));
+
+        var Body=new Grid{ColumnSpacing=UiScale.Gap};
+        Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        Body.ColumnDefinitions.Add(new(){Width=new GridLength(280)});
+        Body.Children.Add(new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.Preview});
+        var Side=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.MetricsPanel};
+        Grid.SetColumn(Side,1);
+        Body.Children.Add(Side);
+
+        var Layout=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
+        Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
+        Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        Layout.Children.Add(new Border{
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),
+            Child=new ScrollViewer{Content=TopBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}
+        });
+        Grid.SetRow(Body,1);
+        Layout.Children.Add(Body);
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        Grid.SetRow(Footer,2);
+        Layout.Children.Add(Footer);
+
+        this.Content=Layout;
+        this.RunPipeline();
+    }
+
+    private void RunPipeline(){
+        var BoundsMin=new Vector3(-1.2f,-1.2f,-1.2f);
+        var BoundsMax=new Vector3(1.2f,1.2f,1.2f);
+        DccSdfNode Sdf=this.ShapeKind switch{
+            1=>DccSdfNode.Subtract(DccSdfNode.Box(Vector3.Zero,new Vector3(0.65f)),DccSdfNode.Sphere(new Vector3(0.32f,0.2f,0f),0.46f)),
+            2=>DccSdfNode.Capsule(new Vector3(-0.5f,-0.35f,0f),new Vector3(0.5f,0.35f,0f),0.36f),
+            _=>DccSdfNode.SmoothUnion(DccSdfNode.Box(new Vector3(-0.22f,0f,0f),new Vector3(0.45f)),DccSdfNode.Sphere(new Vector3(0.32f,0.1f,0f),0.42f),0.18f),
+        };
+        var Output=DccAutoOptimizePipeline.Run(
+            Sdf,BoundsMin,BoundsMax,
+            MeshResolution:12,FieldResolution:this.FieldRes,
+            JointHints:[new DccJointAxisHint("DoorHinge",new(-0.5f,0f,0f),Vector3.UnitY,-90f,90f)]);
+
+        this.MetricsPanel.Children.Clear();
+        this.MetricsPanel.Children.Add(Ui.Line("cube","自動最適化レポート"));
+        AddCard(this.MetricsPanel,"cube","自動 UV メッシュ",$"頂点 {Output.MeshWithAutoUv.Positions.Length:N0} / 三角形 {Output.MeshWithAutoUv.TriangleCount:N0}");
+        AddCard(this.MetricsPanel,"layers","仮想ジオメトリ",$"クラスタ {Output.VirtualGeometry.Clusters.Count} 個 / プロキシ {Output.VirtualGeometry.ProxyIndices.Length/3:N0} 三角形");
+        AddCard(this.MetricsPanel,"target","距離場（SDF）",$"解像度 {Output.DistanceField.Resolution}³ / 原点距離 {Output.DistanceField.Sample(Vector3.Zero):0.###} m");
+        AddCard(this.MetricsPanel,"floor","固定小数点コライダー",$"ボックス {Output.Colliders.Count} 個（mm 精度）");
+        AddCard(this.MetricsPanel,"sliders","固定小数点ジョイント",$"ヒンジ {Output.Joints.Count} 個（mdeg 精度）");
+
+        this.RenderFieldSlice(Output,BoundsMin,BoundsMax);
+        var ShapeName=this.ShapeKind switch{1=>"くり抜き",2=>"カプセル",_=>"滑らか合体"};
+        this.SummaryText.Text=$"自動最適化完了 · 形状「{ShapeName}」/ 解像度 {this.FieldRes} / コライダー {Output.Colliders.Count} 個・クラスタ {Output.VirtualGeometry.Clusters.Count} 個";
+        this.Notify(this.SummaryText.Text);
+    }
+
+    private static void AddCard(StackPanel Target,string Icon,string Title,string Detail){
+        var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=2};
+        Card.Children.Add(Ui.Line(Icon,Title));
+        Card.Children.Add(new TextBlock{Text=Detail,Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap});
+        Target.Children.Add(Card);
+    }
+
+    private void RenderFieldSlice(DccAutoOptimizeOutput Output,Vector3 BoundsMin,Vector3 BoundsMax){
+        const int Size=320;
+        using var Bitmap=new SKBitmap(new SKImageInfo(Size,Size,SKColorType.Bgra8888,SKAlphaType.Premul));
+        using var Canvas=new SKCanvas(Bitmap);
+        var Pixels=Bitmap.GetPixelSpan();
+        var Span=BoundsMax-BoundsMin;
+        for(var Py=0;Py<Size;Py+=2){
+            var Wy=BoundsMax.Y-(Py/(float)Size)*Span.Y;
+            for(var Px=0;Px<Size;Px+=2){
+                var Wx=BoundsMin.X+(Px/(float)Size)*Span.X;
+                var D=Output.DistanceField.Sample(new Vector3(Wx,Wy,0f));
+                byte R,G,B;
+                if(D<=0f){
+                    R=136;G=96;B=226;
+                }else{
+                    var Band=(byte)Math.Clamp(220-(int)(D*150f),20,120);
+                    R=(byte)(Band/3);G=(byte)(Band/3+6);B=(byte)(Band/2+12);
+                }
+                for(var Dy=0;Dy<2&&Py+Dy<Size;Dy++){
+                    for(var Dx=0;Dx<2&&Px+Dx<Size;Dx++){
+                        var Off=((Py+Dy)*Size+(Px+Dx))*4;
+                        Pixels[Off]=B;Pixels[Off+1]=G;Pixels[Off+2]=R;Pixels[Off+3]=255;
+                    }
+                }
+            }
+        }
+        using var BoxPaint=new SKPaint{Color=new SKColor(112,232,162,150),StrokeWidth=1,Style=SKPaintStyle.Stroke};
+        foreach(var Col in Output.Colliders.Take(64)){
+            var MinX=Col.Min.X/1000f;
+            var MaxX=Col.Max.X/1000f;
+            var MinY=Col.Min.Y/1000f;
+            var MaxY=Col.Max.Y/1000f;
+            var X1=(MinX-BoundsMin.X)/Span.X*Size;
+            var X2=(MaxX-BoundsMin.X)/Span.X*Size;
+            var Y1=(BoundsMax.Y-MaxY)/Span.Y*Size;
+            var Y2=(BoundsMax.Y-MinY)/Span.Y*Size;
+            Canvas.DrawRect(X1,Y1,Math.Max(1,X2-X1),Math.Max(1,Y2-Y1),BoxPaint);
+        }
+        this.Preview.Source=StudioPage.ToBitmap(Bitmap);
+    }
+}

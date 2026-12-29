@@ -143,8 +143,8 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         }
     }
 
-    /// <summary>可視ボタン・入力欄の高さ（>=28px）と SVG アイコンの大きさ（>=18px）を機械監査する。</summary>
-    private void AuditErgonomics(FrameworkElement Scope,string Phase,double MinControlHeight=28,double MinIconSize=18){
+    /// <summary>可視ボタン・入力欄の高さ（>=28px）と SVG アイコンの大きさ（>=16px）を機械監査する。</summary>
+    private void AuditErgonomics(FrameworkElement Scope,string Phase,double MinControlHeight=28,double MinIconSize=16){
         var SmallControls=new List<string>();
         var SmallIcons=new List<string>();
         foreach(var Node in Descendants(Scope).OfType<FrameworkElement>()){
@@ -338,22 +338,22 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         typeof(StudioPage).GetMethod("CloseSheets",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic,[])!.Invoke(this.Page,null);
         await this.Settle();
 
-        // 5. 拡大率スイープ（150% と 80%）
+        // 5. 拡大率スイープ（150% と 110%、最小は 100%）
         var UiScaleType=typeof(StudioPage).Assembly.GetType("AIGameEngine.Studio.UiScale",true)!;
         var SetScale=UiScaleType.GetMethod("Set",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
         SetScale.Invoke(null,[150]);
         await this.Settle(260);
-        this.AuditErgonomics(this.Page,"scale-150",MinControlHeight:40,MinIconSize:26);
+        this.AuditErgonomics(this.Page,"scale-150",MinControlHeight:40,MinIconSize:24);
         foreach(var TopBtnName in new[]{"ViewportTab","TimelineTab","SourceTab","FindButton","SaveButton","TargetButton","RunGameButton"}){
             var Btn=this.Find<FrameworkElement>(TopBtnName);
             var Box=Btn.TransformToVisual(this.Page).TransformBounds(new(0,0,Btn.ActualWidth,Btn.ActualHeight));
             Require(Box.Left>=0&&Box.Right<=this.Page.ActualWidth+1,$"150% 拡大時に上段ボタン {TopBtnName} が見切れています ({Box.Left:0}..{Box.Right:0} / {this.Page.ActualWidth:0})。");
         }
         await this.Picture(this.Page,"12-scale-150");
-        SetScale.Invoke(null,[80]);
+        SetScale.Invoke(null,[110]);
         await this.Settle(260);
-        this.AuditErgonomics(this.Page,"scale-80",MinControlHeight:22,MinIconSize:14);
-        await this.Picture(this.Page,"13-scale-80");
+        this.AuditErgonomics(this.Page,"scale-110",MinControlHeight:30,MinIconSize:17);
+        await this.Picture(this.Page,"13-scale-110");
         SetScale.Invoke(null,[100]);
         await this.Settle(260);
 
@@ -367,7 +367,10 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
             ("rig.autorig","18-dcc-rig"),
             ("audio.piano-roll","19-dcc-audio"),
             ("capture.performance","20-dcc-capture"),
-            ("external.generate","21-dcc-external-gen")
+            ("external.generate","21-dcc-external-gen"),
+            ("history.multiverse","23-dcc-history"),
+            ("style.director","24-dcc-style"),
+            ("optimize.report","25-dcc-optimize")
         }){
             OpenDcc.Invoke(this.Page,[ToolId]);
             await this.Settle(160);

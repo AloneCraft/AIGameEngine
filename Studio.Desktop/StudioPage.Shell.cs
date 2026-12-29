@@ -236,6 +236,9 @@ public sealed partial class StudioPage {
         yield return new("sound","音楽・ピアノロール・鼻歌作曲","DCC",()=>this.OpenDccWorkspace("audio.piano-roll"));
         yield return new("video","実写演技を取り込む","DCC",()=>this.OpenDccWorkspace("capture.performance"));
         yield return new("ai","外部生成・履歴（Provenance）","DCC",()=>this.OpenDccWorkspace("external.generate"));
+        yield return new("flow","マルチバース分岐履歴","DCC",()=>this.OpenDccWorkspace("history.multiverse"));
+        yield return new("palette","世界観チェッカー","DCC",()=>this.OpenDccWorkspace("style.director"));
+        yield return new("cube","自動最適化レポート","DCC",()=>this.OpenDccWorkspace("optimize.report"));
         foreach(var Menu in this.Menus){
             if(Menu==this.CodeMenu&&!this.CanAnalyze){continue;}
             foreach(var Item in Menu.Children.OfType<Button>()){
