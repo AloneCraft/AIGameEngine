@@ -10,12 +10,13 @@ internal sealed class SceneJsonLibrary {
     private readonly Dictionary<string,SceneJsonValue>Documents=new(StringComparer.Ordinal);
     internal static SceneJsonLibrary Empty { get; }=new();
     /// <param name="Files">場面のファイルのパスと中身。JSON として読めないファイルは、そのファイル自身の誤りとして報告されるので、ここでは除く。</param>
-    internal static SceneJsonLibrary Build(IEnumerable<KeyValuePair<string,string>>Files){
+    internal static SceneJsonLibrary Build(IEnumerable<KeyValuePair<string,string>>Files)=>Build(Files,static File=>SceneJsonReader.Parse(File.Value));
+    internal static SceneJsonLibrary Build(IEnumerable<KeyValuePair<string,string>>Files,Func<KeyValuePair<string,string>,SceneJsonValue>Read){
         var Library=new SceneJsonLibrary();
         foreach(var File in Files.OrderBy(static File=>File.Key,StringComparer.Ordinal)){
             SceneJsonValue Document;
             try {
-                Document=SceneJsonReader.Parse(File.Value);
+                Document=Read(File);
             } catch(SceneJsonException){
                 continue;
             }
@@ -51,7 +52,9 @@ internal static class SceneJsonComposer {
     }
     /// <summary>展開した場面の JSON。画面の下見のように、文字で受け取る側が使う。</summary>
     internal static string ComposeText(string Text,SceneJsonLibrary Library,Action<int,int,string>Report){
-        var Document=SceneJsonReader.Parse(Text);
+        return ComposeText(Text,SceneJsonReader.Parse(Text),Library,Report);
+    }
+    internal static string ComposeText(string Text,SceneJsonValue Document,SceneJsonLibrary Library,Action<int,int,string>Report){
         var Composed=Compose(Document,Library,Report);
         return ReferenceEquals(Composed,Document)?Text:SceneJsonWriter.Write(ToOut(Composed));
     }

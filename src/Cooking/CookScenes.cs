@@ -12,6 +12,14 @@ public sealed class CookScenes(string ProjectDirectory) {
     /// <summary>覚えておく展開結果の合計の文字数。超えたら忘れて、次に要るときに作り直す。</summary>
     private const long MaximumExpanded=64L<<20;
     private readonly Dictionary<string,(string Text,string[]Problems)>Expanded=new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string,string>RawTexts=new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string,SceneJsonValue>Parsed=new(StringComparer.OrdinalIgnoreCase);
+    private SceneJsonValue Parse(string Path,string Text){
+        if(this.Parsed.TryGetValue(Path,out var Known)){ return Known; }
+        var Result=SceneJsonReader.Parse(Text);
+        this.Parsed.Add(Path,Result);
+        return Result;
+    }
     private long ExpandedLength;
     private SceneJsonLibrary?Library;
     private List<(string Path,string Name,HashSet<string>Places)>?Placing;
@@ -29,7 +37,7 @@ public sealed class CookScenes(string ProjectDirectory) {
     public IReadOnlyList<string> PlacedBy(string ScenePath){
         var Input=Path.GetFullPath(ScenePath);
         this.Placing??=[..this.ReadPlacing()];
-        if(NameOf(File.ReadAllText(Input)) is not { }Name){ return []; }
+        if(this.NameOf(Input) is not { }Name){ return []; }
         HashSet<string>Reached=new(StringComparer.Ordinal) { Name };
         List<string>Found=[];
         for(var Changed=true;Changed;){
@@ -81,17 +89,25 @@ public sealed class CookScenes(string ProjectDirectory) {
         if(!Node.TryGetProperty(Key,out var List)||List.ValueKind!=JsonValueKind.Array){ return []; }
         return List.EnumerateArray();
     }
+    private string ReadRawText(string FullPath){
+        if(this.RawTexts.TryGetValue(FullPath,out var Cached)){
+            return Cached;
+        }
+        var Text=File.ReadAllText(FullPath);
+        this.RawTexts[FullPath]=Text;
+        return Text;
+    }
     private string Expand(string ScenePath,ICollection<string>?Problems){
         if(this.Expanded.TryGetValue(ScenePath,out var Known)){
             foreach(var Problem in Known.Problems){ Problems?.Add(Problem); }
             return Known.Text;
         }
-        var Text=File.ReadAllText(ScenePath);
+        var Text=this.ReadRawText(ScenePath);
         if(!UsesScenes(Text)){ return Text; }
-        this.Library??=SceneJsonLibrary.Build(this.AllFiles().Select(static Scene=>new KeyValuePair<string,string>(Scene,File.ReadAllText(Scene))));
+        this.Library??=SceneJsonLibrary.Build(this.AllFiles().Select(Scene=>new KeyValuePair<string,string>(Scene,this.ReadRawText(Scene))),File=>this.Parse(File.Key,File.Value));
         try {
             List<string>Found=[];
-            var Result=SceneJsonComposer.ComposeText(Text,this.Library,(_,_,Message)=>Found.Add(Message));
+            var Result=SceneJsonComposer.ComposeText(Text,this.Parse(ScenePath,Text),this.Library,(_,_,Message)=>Found.Add(Message));
             foreach(var Problem in Found){ Problems?.Add(Problem); }
             if(this.ExpandedLength+Result.Length>MaximumExpanded){
                 this.Expanded.Clear();
@@ -107,10 +123,10 @@ public sealed class CookScenes(string ProjectDirectory) {
     }
     private IEnumerable<(string Path,string Name,HashSet<string>Places)>ReadPlacing(){
         foreach(var Scene in this.AllFiles()){
-            var Text=File.ReadAllText(Scene);
+            var Text=this.ReadRawText(Scene);
             if(!UsesScenes(Text)){ continue; }
             SceneJsonValue Document;
-            try { Document=SceneJsonReader.Parse(Text); }
+            try { Document=this.Parse(Scene,Text); }
             catch(SceneJsonException){ continue; }
             if(SceneJsonLibrary.NameOf(Document) is not { }Name||Document.Get("root") is not { }Root){ continue; }
             HashSet<string>Places=new(StringComparer.Ordinal);
@@ -126,8 +142,8 @@ public sealed class CookScenes(string ProjectDirectory) {
             foreach(var Item in List.Items){ Collect(Item,Places); }
         }
     }
-    private static string?NameOf(string Text){
-        try { return SceneJsonLibrary.NameOf(SceneJsonReader.Parse(Text)); }
+    private string?NameOf(string Path){
+        try { return SceneJsonLibrary.NameOf(this.Parse(Path,this.ReadRawText(Path))); }
         catch(SceneJsonException){ return null; }
     }
     private IEnumerable<string> AllFiles(){
