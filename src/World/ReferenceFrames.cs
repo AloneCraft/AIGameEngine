@@ -19,7 +19,7 @@ public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaterni
     public bool TryTransformPoint(Logical.Vector3 Point,out Logical.Vector3 Result){
         Result=default;
         if(!TryScale(Point,this.Scale,out var Scaled)||!this.Rotation.TryRotate(Scaled,out var Rotated)){ return false; }
-        try { Result=Rotated+this.Position;return true; }catch(OverflowException){ return false; }
+        return Logical.Vector3.TryAdd(Rotated,this.Position,out Result);
     }
     public bool TryTransformVector(Logical.Vector3 Vector,out Logical.Vector3 Result){
         Result=default;
@@ -27,8 +27,7 @@ public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaterni
     }
     public bool TryInverseTransformPoint(Logical.Vector3 Point,out Logical.Vector3 Result){
         Result=default;
-        Logical.Vector3 Relative;
-        try { Relative=Point-this.Position; }catch(OverflowException){ return false; }
+        if(!Logical.Vector3.TrySubtract(Point,this.Position,out var Relative)){ return false; }
         if(!this.Rotation.Conjugate().TryRotate(Relative,out var Unrotated)){ return false; }
         return TryDivide(Unrotated,this.Scale,out Result);
     }
@@ -141,29 +140,36 @@ public sealed class ReferenceFrameSnapshot {
         Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)){return false;}
         var RelativeRotation=LogicalQuaternion.Identity;
-        try{
-            for(var I=0;I<SourceCommon;I++){
-                var Node=this.Nodes[SourcePath[I]];
-                var Pose=Node.Pose;
-                if(Pose.Scale!=Logical.Vector3.One||!Pose.Rotation.TryRotate(Point,out var Offset)
-                    ||!Pose.Rotation.TryRotate(Motion.Linear,out var Linear)||!Pose.Rotation.TryRotate(Motion.Angular,out var Angular)
-                    ||!LogicalQuaternion.TryMultiply(Pose.Rotation,RelativeRotation,out RelativeRotation)){return false;}
-                Point=Pose.Position+Offset;
-                Motion=new(Linear+Node.Motion.Linear+Logical.Vector3.Cross(Node.Motion.Angular,Offset),Angular+Node.Motion.Angular);
-            }
-            for(var I=TargetCommon-1;I>=0;I--){
-                var Node=this.Nodes[TargetPath[I]];
-                var Pose=Node.Pose;
-                var Inverse=Pose.Rotation.Conjugate();
-                var Offset=Point-Pose.Position;
-                if(Pose.Scale!=Logical.Vector3.One||!Inverse.TryRotate(Offset,out Point)
-                    ||!Inverse.TryRotate(Motion.Linear-Node.Motion.Linear-Logical.Vector3.Cross(Node.Motion.Angular,Offset),out var Linear)
-                    ||!Inverse.TryRotate(Motion.Angular-Node.Motion.Angular,out var Angular)
-                    ||!LogicalQuaternion.TryMultiply(Inverse,RelativeRotation,out RelativeRotation)){return false;}
-                Motion=new(Linear,Angular);
-            }
-        }catch(OverflowException){return false;}
-        if(!RelativeRotation.TryNormalize(out Rotation)){return false;}
+        for(var I=0;I<SourceCommon;I++){
+            var Node=this.Nodes[SourcePath[I]];
+            var Pose=Node.Pose;
+            if(Pose.Scale!=Logical.Vector3.One||!Pose.Rotation.TryRotate(Point,out var Offset)
+                ||!Pose.Rotation.TryRotate(Motion.Linear,out var Linear)||!Pose.Rotation.TryRotate(Motion.Angular,out var Angular)
+                ||!LogicalQuaternion.TryMultiply(Pose.Rotation,RelativeRotation,out RelativeRotation)
+                ||!Logical.Vector3.TryAdd(Pose.Position,Offset,out Point)
+                ||!Logical.Vector3.TryCross(Node.Motion.Angular,Offset,out var SpinOffset)
+                ||!Logical.Vector3.TryAdd(Linear,Node.Motion.Linear,out var LinearSum)
+                ||!Logical.Vector3.TryAdd(LinearSum,SpinOffset,out var NextLinear)
+                ||!Logical.Vector3.TryAdd(Angular,Node.Motion.Angular,out var NextAngular)){ return false; }
+            Motion=new(NextLinear,NextAngular);
+        }
+        for(var I=TargetCommon-1;I>=0;I--){
+            var Node=this.Nodes[TargetPath[I]];
+            var Pose=Node.Pose;
+            var Inverse=Pose.Rotation.Conjugate();
+            if(Pose.Scale!=Logical.Vector3.One
+                ||!Logical.Vector3.TrySubtract(Point,Pose.Position,out var Offset)
+                ||!Inverse.TryRotate(Offset,out Point)
+                ||!Logical.Vector3.TryCross(Node.Motion.Angular,Offset,out var SpinOffset)
+                ||!Logical.Vector3.TrySubtract(Motion.Linear,Node.Motion.Linear,out var LinearDiff)
+                ||!Logical.Vector3.TrySubtract(LinearDiff,SpinOffset,out var RelativeLinear)
+                ||!Inverse.TryRotate(RelativeLinear,out var Linear)
+                ||!Logical.Vector3.TrySubtract(Motion.Angular,Node.Motion.Angular,out var RelativeAngular)
+                ||!Inverse.TryRotate(RelativeAngular,out var Angular)
+                ||!LogicalQuaternion.TryMultiply(Inverse,RelativeRotation,out RelativeRotation)){ return false; }
+            Motion=new(Linear,Angular);
+        }
+        if(!RelativeRotation.TryNormalize(out Rotation)){ return false; }
         Position=Point;Velocity=Motion;
         return true;
     }
@@ -172,31 +178,39 @@ public sealed class ReferenceFrameSnapshot {
     public bool TryGetFrameDynamics(ReferenceFrameId Frame,out FrameDynamics Dynamics){
         Dynamics=default;
         Span<ReferenceFrameId> Path=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        if(!this.TryBuildPath(Frame,Path,out var Count)){return false;}
+        if(!this.TryBuildPath(Frame,Path,out var Count)){ return false; }
         var Orientation=LogicalQuaternion.Identity;
         Logical.Vector3 Position=default,Velocity=default,AngularVelocity=default;
         FrameAcceleration Acceleration=default;
-        try{
-            for(var I=0;I<Count-1;I++){
-                var Node=this.Nodes[Path[I]];
-                var Pose=Node.Pose;
-                if(Pose.Scale!=Logical.Vector3.One||!Pose.Rotation.TryRotate(Position,out var Offset)
-                    ||!Pose.Rotation.TryRotate(Velocity,out var LinearVelocity)
-                    ||!Pose.Rotation.TryRotate(AngularVelocity,out var Angular)
-                    ||!Pose.Rotation.TryRotate(Acceleration.Linear,out var LinearAcceleration)
-                    ||!Pose.Rotation.TryRotate(Acceleration.Angular,out var AngularAcceleration)
-                    ||!LogicalQuaternion.TryMultiply(Pose.Rotation,Orientation,out Orientation)){return false;}
-                var Spin=Node.Motion.Angular;
-                var AngularOffset=Logical.Vector3.Cross(Spin,Offset);
-                Acceleration=new(
-                    Node.Acceleration.Linear+LinearAcceleration+Logical.Vector3.Cross(Node.Acceleration.Angular,Offset)
-                    +Logical.Vector3.Cross(Spin,AngularOffset)+Logical.Vector3.Cross(Spin,LinearVelocity)*2,
-                    Node.Acceleration.Angular+AngularAcceleration+Logical.Vector3.Cross(Spin,Angular));
-                Velocity=Node.Motion.Linear+LinearVelocity+AngularOffset;
-                AngularVelocity=Spin+Angular;
-                Position=Pose.Position+Offset;
-            }
-        }catch(OverflowException){return false;}
+        var Two=LogicalScalar.FromInt64(2);
+        for(var I=0;I<Count-1;I++){
+            var Node=this.Nodes[Path[I]];
+            var Pose=Node.Pose;
+            if(Pose.Scale!=Logical.Vector3.One||!Pose.Rotation.TryRotate(Position,out var Offset)
+                ||!Pose.Rotation.TryRotate(Velocity,out var LinearVelocity)
+                ||!Pose.Rotation.TryRotate(AngularVelocity,out var Angular)
+                ||!Pose.Rotation.TryRotate(Acceleration.Linear,out var LinearAcceleration)
+                ||!Pose.Rotation.TryRotate(Acceleration.Angular,out var AngularAcceleration)
+                ||!LogicalQuaternion.TryMultiply(Pose.Rotation,Orientation,out Orientation)){ return false; }
+            var Spin=Node.Motion.Angular;
+            if(!Logical.Vector3.TryCross(Spin,Offset,out var AngularOffset)
+                ||!Logical.Vector3.TryCross(Node.Acceleration.Angular,Offset,out var Tangential)
+                ||!Logical.Vector3.TryCross(Spin,AngularOffset,out var Centripetal)
+                ||!Logical.Vector3.TryCross(Spin,LinearVelocity,out var CoriolisHalf)
+                ||!Logical.Vector3.TryMultiply(CoriolisHalf,Two,out var Coriolis)
+                ||!Logical.Vector3.TryAdd(Node.Acceleration.Linear,LinearAcceleration,out var Acc0)
+                ||!Logical.Vector3.TryAdd(Acc0,Tangential,out var Acc1)
+                ||!Logical.Vector3.TryAdd(Acc1,Centripetal,out var Acc2)
+                ||!Logical.Vector3.TryAdd(Acc2,Coriolis,out var NextLinearAcc)
+                ||!Logical.Vector3.TryCross(Spin,Angular,out var Precession)
+                ||!Logical.Vector3.TryAdd(Node.Acceleration.Angular,AngularAcceleration,out var AngAcc0)
+                ||!Logical.Vector3.TryAdd(AngAcc0,Precession,out var NextAngularAcc)
+                ||!Logical.Vector3.TryAdd(Node.Motion.Linear,LinearVelocity,out var Vel0)
+                ||!Logical.Vector3.TryAdd(Vel0,AngularOffset,out Velocity)
+                ||!Logical.Vector3.TryAdd(Spin,Angular,out AngularVelocity)
+                ||!Logical.Vector3.TryAdd(Pose.Position,Offset,out Position)){ return false; }
+            Acceleration=new(NextLinearAcc,NextAngularAcc);
+        }
         if(!Orientation.TryNormalize(out var Rotation)){return false;}
         var ToLocal=Rotation.Conjugate();
         if(!ToLocal.TryRotate(AngularVelocity,out var LocalSpin)

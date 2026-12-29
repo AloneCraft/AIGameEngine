@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="AIGameEngine.Numerics" />
+    <InternalsVisibleTo Include="ECSのテスト" />
     <InternalsVisibleTo Include="EngineProbe" />
   </ItemGroup>
   <ItemGroup>

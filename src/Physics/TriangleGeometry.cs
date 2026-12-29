@@ -4,15 +4,17 @@ namespace AIGameEngine.Runtime.Physics;
 
 public static class TriangleGeometry {
     public static bool HasArea(in Logical.Vector3 A,in Logical.Vector3 B,in Logical.Vector3 C){
-#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
-        try{
-#endif
-            return !Logical.Vector3.Cross(B-A,C-A).LengthSquared.IsZero;
-#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
-        }catch(OverflowException){
-            var First=new RawPoint(A);
-            return !RawPoint.Cross(new RawPoint(B)-First,new RawPoint(C)-First).IsZero;
+        if(Logical.Vector3.TrySubtract(B,A,out var AB)
+            &&Logical.Vector3.TrySubtract(C,A,out var AC)
+            &&Logical.Vector3.TryCross(AB,AC,out var Cross)
+            &&Cross.TryLengthSquared(out var Squared)){
+            return !Squared.IsZero;
         }
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+        var First=new RawPoint(A);
+        return !RawPoint.Cross(new RawPoint(B)-First,new RawPoint(C)-First).IsZero;
+#else
+        return false;
 #endif
     }
 

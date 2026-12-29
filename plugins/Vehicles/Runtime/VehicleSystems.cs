@@ -63,7 +63,7 @@ public struct VehicleWheelPose:ISystem {
             Visual.RestRotation=Transform.Rotation;
             Visual.Captured=true;
         }
-        if(Visual.Wheel<0||Visual.Wheel>3||!VehicleWheelVisual.TryPose(Visual,Car.Value.WheelAt(Visual.Wheel),out var Position,out var Rotation)){
+        if(Visual.Wheel<0||Visual.Wheel>=VehicleState.MaximumWheels||!VehicleWheelVisual.TryPose(Visual,Car.Value.WheelAt(Visual.Wheel),out var Position,out var Rotation)){
             return;
         }
         Transform.Position=Position;

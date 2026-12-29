@@ -3,11 +3,12 @@ using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics.X86;
 using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
 namespace AIGameEngine.Runtime.Physics;
-/// <summary>水の格子の設定。長さは m、速さは m/s。</summary>
+/// <summary>水の格子の設定。長さは m、速さは m/s。<paramref name="Gravity"/> 未指定時は標準重力を使用する。</summary>
 /// <param name="MaximumDepth">想定する一番深い水。速さの上限と、1 ティックを何回に分けて計算するかを決める。</param>
 /// <param name="Friction">底のざらつき（単位なし）。止める力は、速さの二乗に比例し、深さに反比例する。</param>
+/// <param name="Gravity">重力の強さ（m/s²）。未指定時は <see cref="GravityQuery.RestingStrength"/> を用いる。</param>
 public readonly record struct WaterFlowGrid(int Columns,int Rows,Fixed64 CellSize,Fixed64 MaximumDepth,Fixed64 Friction,int TickRate,
-    bool OpenLeft=false,bool OpenRight=false,bool OpenBack=false,bool OpenFront=false);
+    bool OpenLeft=false,bool OpenRight=false,bool OpenBack=false,bool OpenFront=false,Fixed64? Gravity=null);
 /// <summary>
 /// 上から見た格子の上で、水を流す。マスの中心に深さ、境目に速さを置く浅い水の式で、勢いは保存する形で運ぶ（Stelling と Duinmeijer、2003 年）。
 /// 値は小数 32 ビットの固定小数点の生の値で計算する。掛け算は 0 へ向けて丸めるので、向きを反転した流れは、値も反転するだけで変わらない。
@@ -16,14 +17,15 @@ public sealed class WaterFlowSolver {
     private const int BlockShift=4;
     private const int BlockSize=1<<BlockShift;
     private const long One=1L<<32;
-    /// <summary>重力の強さ（m/s²）。</summary>
-    private static readonly long Strength=Fixed64Math.Narrow(GravityQuery.RestingStrength).Raw.Value;
+    /// <summary>既定の重力の強さ（m/s²）。</summary>
+    private static readonly long DefaultStrength=Fixed64Math.Narrow(GravityQuery.RestingStrength).Raw.Value;
     /// <summary>これより浅い水（1 mm）は、動かない。</summary>
     private const long Dry=One/1000;
     /// <summary>流れをいつも少しずつ遅くする強さ（0.002 m/s²）。弱い揺れが止まる。</summary>
     private const long Calming=One/500;
     /// <summary>深さの上限（4096 m）。これを超えたら、計算を止める。</summary>
     private const int DepthBits=44;
+    private readonly long Strength;
     private readonly long[]Beds;
     /// <summary>境目を 1 回に通る水。通った先のマスの深さが、この分だけ増える。</summary>
     private readonly long[]FlowR;
@@ -57,6 +59,12 @@ public sealed class WaterFlowSolver {
         if(Grid.MaximumDepth.Raw.Value<0){ throw new ArgumentOutOfRangeException(nameof(Grid),"MaximumDepth must be non-negative."); }
         if(Grid.Friction.Raw.Value<0){ throw new ArgumentOutOfRangeException(nameof(Grid),"Friction must be non-negative."); }
         if(Grid.TickRate<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"TickRate must be positive."); }
+        if(Grid.Gravity is { } CustomGravity){
+            if(CustomGravity.Raw.Value<=0){ throw new ArgumentOutOfRangeException(nameof(Grid),"Gravity must be positive."); }
+            this.Strength=CustomGravity.Raw.Value;
+        } else {
+            this.Strength=DefaultStrength;
+        }
         this.Grid=Grid;
         this.Stride=Grid.Columns+2;
         var Count=this.Stride*(Grid.Rows+2);
@@ -76,14 +84,14 @@ public sealed class WaterFlowSolver {
         this.Moving=new bool[this.BlockColumns*this.BlockRows];
         this.Active=new int[this.Moving.Length];
         // 上限は、せき止めた水を放したときに先端が進む速さ 2√(gH)。
-        var Wave=SquareRoot((UInt128)(ulong)Multiply(Strength,Grid.MaximumDepth.Raw.Value)<<32);
+        var Wave=SquareRoot((UInt128)(ulong)Multiply(this.Strength,Grid.MaximumDepth.Raw.Value)<<32);
         this.Limit=Wave*2;
         // 流れと波を合わせても、1 回に 1 マスより先へ進まない回数に分ける。
         var Reach=(Int128)Wave*3*One/((Int128)Grid.CellSize.Raw.Value*Grid.TickRate);
         this.Steps=Math.Max(1,(int)((Reach+One-1)/One));
         var Rate=(long)Grid.TickRate*this.Steps;
         this.Ratio=(long)((Int128)One*One/((Int128)Grid.CellSize.Raw.Value*Rate));
-        this.Pull=Multiply(Strength,this.Ratio);
+        this.Pull=Multiply(this.Strength,this.Ratio);
         this.Calm=Calming/Rate;
         this.Drag=Grid.Friction.Raw.Value*2/Rate;
     }

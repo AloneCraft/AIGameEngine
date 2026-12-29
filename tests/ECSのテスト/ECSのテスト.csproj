@@ -55,4 +55,7 @@
   <ItemGroup>
     <ProjectReference Include="../../plugins/Navigation/Core/Navigation.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../plugins/Vehicles/Runtime/Vehicles.Runtime.csproj" />
+  </ItemGroup>
 </Project>
