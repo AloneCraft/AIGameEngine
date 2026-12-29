@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-25T07:43:40Z",
+  "sourceFingerprint": "89e9bd7a5139ce758955bff4b3b55a9b8ecd055b7e990ca425be4860ba28bd53",
+  "freezeFingerprint": "0713652118ff49c8de5844c545b24711252776939491181a3a2bb72d370b82b8",
+  "checks": [
+    "build-tests",
+    "lines"
+  ],
+  "mutants": [
+    "outside-files",
+    "last-report-wins",
+    "empty-is-measured",
+    "merge-tests",
+    "removed-lines",
+    "braces",
+    "uncompiled-file",
+    "declarations",
+    "whitespace",
+    "alignment",
+    "partly-measured",
+    "before-unmeasured",
+    "test-side",
+    "omitted-hidden",
+    "old-record"
+  ]
+}

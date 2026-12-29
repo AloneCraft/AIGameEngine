@@ -2,12 +2,15 @@
 //@value Steps = 0
 //@value Written = 0
 //@texture Picture = Assets/Checker.png
-// 描いた回数と画像の値がちょうど合えば緑、違えば赤。左上の 4 分の 1 だけは、緑の値も足してある。
+//@texture Sum = Assets/Checker.png
+// 描いた回数と画像の値がちょうど合えば緑、違えば赤。左上の 4 分の 1 だけは、緑の値も足してある。青は、初めに塗った 3 から減っていく。
 void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
     float2 uv=saturate(m.Uv0);
-    float3 want=float3(1.0,uv.x<0.5&&uv.y<0.5?0.25:0.0,-0.5)*Steps.x;
+    float3 want=float3(1.0,uv.x<0.5&&uv.y<0.5?0.25:0.0,-0.5)*Steps.x+float3(0.0,0.0,3.0);
     float2 edge=abs(uv-0.5);
     bool same=all(abs(Picture.SampleLevel(LinearSampler,uv,0.0).rgb-want)<0.01)||edge.x<0.02||edge.y<0.02||max(edge.x,edge.y)>0.48;
+    // 1 度も塗らずに足し続けた画像。
+    same=same&&abs(Sum.SampleLevel(LinearSampler,uv,0.0).g-0.25*Steps.x)<0.01;
     if(Written.x>0.5){
         // CPU で書いた 13×7 画素。画素の番と、書いた回数が入っている。
         int2 at=min(int2(uv*float2(13.0,7.0)),int2(12,6));

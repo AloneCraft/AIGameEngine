@@ -77,6 +77,8 @@
     <!-- One process cooks every scene: starting it and reading the scenes that others place costs more than most cooks. -->
     <WriteLinesToFile Condition="'@(CgeDestructionScene)' != ''" File="$(CgeDestructionCookDirectory).scenes.txt" Lines="@(CgeDestructionScene->'%(FullPath)')" Overwrite="true" />
     <Exec Condition="'@(CgeDestructionScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeDestructionCookModule)&quot; &quot;@$(CgeDestructionCookDirectory).scenes.txt&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot;" />
+    <!-- Studio runs the same command again when only scenes changed (Authoring/BakeCommand.cs): the tool, the module, the output directory, "each" (one run per scene) or "list" (one run with @list.txt) as the Exec above does, then the other arguments. -->
+    <WriteLinesToFile Condition="'@(CgeDestructionScene)' != ''" File="$(CgeDestructionCookDirectory).command.txt" Lines="$(CgeCookCli);$(CgeDestructionCookModule);$(CgeDestructionCookDirectory);list;--project;$(MSBuildProjectDirectory)" Overwrite="true" />
     <Touch Files="$(CgeDestructionCookDirectory).stamp" AlwaysCreate="true" Time="$(_CgeDestructionCookStarted)" />
   </Target>
 

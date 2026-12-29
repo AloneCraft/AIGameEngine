@@ -6,6 +6,7 @@ var 色=new Dictionary<char,uint>{
     [' ']=0x00000000,['k']=0x1B1A24FF,['w']=0xF2EEDCFF,['g']=0x3F7A45FF,['G']=0x5C9C4EFF,['d']=0x27502FFF,['b']=0x2E5C9AFF,['B']=0x5A92CCFF,
     ['s']=0xD9A876FF,['S']=0xF0C99AFF,['r']=0xB0473CFF,['R']=0xD9705AFF,['y']=0xD6AA5CFF,['Y']=0xF6D27AFF,['n']=0x6B4A33FF,['N']=0x93694AFF,
     ['a']=0x6E7480FF,['A']=0xA6AEB8FF,['p']=0x6B4C8CFF,['P']=0x9A78BCFF,['t']=0x2F8C86FF,['T']=0x5FBFB0FF,['c']=0x3A3346FF,['C']=0x57506AFF,
+    ['q']=0x1A252AFF,['o']=0xFFCD64FF,
 };
 var 地=new Canvas(8*16,4*16);
 var 番=0;
@@ -116,6 +117,19 @@ for(var i=0;i<敵.Length;i++){
 }
 save(敵面,"Assets/絵/敵.png");
 
+// 窓の部品。枠は 4 ドットの縁を残して伸ばす。印は、窓の縁と字の間に入る高さにする。
+void 部品の絵(string 名,params string[]行){
+    var 面=new Canvas(行.Max(static 一=>一.Length),行.Length);
+    型(面,0,0,行);
+    save(面,$"Assets/絵/{名}.png");
+}
+部品の絵("窓枠",[
+    "  yyyyyyyy  ","  yyyyyyyy  ","yyyqqqqqqyyy",.. Enumerable.Repeat("yyqqqqqqqqyy",6),"yyyqqqqqqyyy","  yyyyyyyy  ","  yyyyyyyy  ",
+]);
+部品の絵("矢印","","","","","","","       o   ","        o  ","ooooooooooo","        oo ","       oo  ","","");
+部品の絵("上に続く","","","   o   ","  ooo  "," ooooo ","ooooooo");
+部品の絵("下に続く","ooooooo"," ooooo ","  ooo  ","   o   ","","");
+
 // タイルの定義。地図はこのファイルの記号を使う。
 (char 記号,string 名,bool 通れない)[]定義=[
     ('.',"草",false),('t',"木",true),('~',"水",true),('^',"山",true),('=',"道",false),(',',"床",false),('#',"壁",true),('+',"扉",false),
@@ -129,7 +143,7 @@ var 文=new StringBuilder("{\n  \"schema\": \"cge-tileset/1\",\n  \"image\": \"A
 文.Append("\n  ]\n}\n");
 Directory.CreateDirectory("Assets/地図");
 File.WriteAllText("Assets/地図/地形.cgetileset",文.ToString(),new UTF8Encoding(false));
-Console.WriteLine($"地形 {番} 枚、旅人、敵を書き出しました。");
+Console.WriteLine($"地形 {番} 枚、旅人、敵、窓の部品を書き出しました。");
 
 static void save(Canvas 面,string 道){
     Directory.CreateDirectory(Path.GetDirectoryName(道)!);

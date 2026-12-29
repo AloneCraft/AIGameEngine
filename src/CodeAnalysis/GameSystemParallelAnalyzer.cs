@@ -24,6 +24,7 @@ internal static class GameSystemParallelAnalyzer {
     private const string RowLoopMetadataName="CSharpGameEngine.Execution.RowLoop";
     private const string EntitiesNamespace="CSharpGameEngine.Entities";
     private const string NumericsAssembly="Numerics";
+    private const string EngineAssembly="Engine";
     private const string WriteFix="Write only to the 'ref' components and local variables, or send an event with EventWriter<T>";
     private const string WorldFix="Read other entities with State.World.TryGetComponent or IsAlive, and change the World in a separate system";
     private const string CallFix="Move that work to a separate system, or write the calculation in C# source of this project";
@@ -517,6 +518,11 @@ internal static class GameSystemParallelAnalyzer {
                 return;
             }
             if(IsPure(Method)||IsExceptionHelper(Method)){ return; }
+            // Next は自分の State を書き換える。ローカル変数か自分の行の値、または呼び出しの前に作る写しだけを許す。
+            if(Method.Name=="Next"&&IsEngineRandom(Type)){
+                if(!this.Owns(Instance!)&&!IsCopy(Instance!)){ this.FailWrite(Instance!); }
+                return;
+            }
             if(Type.TypeKind is TypeKind.Interface or TypeKind.Delegate or TypeKind.TypeParameter
                 ||!Type.IsValueType&&(Method.IsAbstract||Method.IsVirtual||Method.IsOverride)&&!Type.IsSealed&&!Method.IsSealed
                 ||Instance?.Type?.TypeKind==TypeKind.TypeParameter){
@@ -579,12 +585,17 @@ internal static class GameSystemParallelAnalyzer {
         // 配列や Span を受け取るメソッドは、その中へ書くことがある（Vector3.CopyTo など）。
         if(Method.Parameters.Any(static Parameter=>Parameter.Type is IArrayTypeSymbol||Parameter.Type.OriginalDefinition.ToDisplayString(QualifiedName) is "System.Span" or "System.Memory")){ return false; }
         if(IsPrimitive(Type.SpecialType)){ return true; }
+        if(Method.MethodKind==MethodKind.Constructor&&IsEngineRandom(Type)){ return true; }
         if(Type.DeclaringSyntaxReferences.Length>0){ return false; }
         // 数値の DLL は値の型と計算だけを持ち、変わる静的な変数を持たない。
         if(Type.ContainingAssembly?.Name==NumericsAssembly&&(Type.IsValueType||Type.IsStatic)
             &&(Type.ContainingNamespace.ToDisplayString()=="CSharpGameEngine.Numerics"||Type.ContainingNamespace.ToDisplayString().StartsWith("Logical",StringComparison.Ordinal))){ return true; }
         return PureTypes.Contains(Name);
     }
+
+    /// <summary>Engine の DLL にある乱数。ソースは見えないが、書き換えるのは自分の <c>State</c> だけである。</summary>
+    private static bool IsEngineRandom(INamedTypeSymbol Type)=>
+        Type.Name=="DeterministicRandom"&&Type.ContainingAssembly?.Name==EngineAssembly&&Type.ContainingNamespace.ToDisplayString()=="CSharpGameEngine.Core";
 
     private static bool IsPrimitive(SpecialType Type)=>Type is SpecialType.System_Boolean or SpecialType.System_Char or SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16
         or SpecialType.System_UInt16 or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_Single

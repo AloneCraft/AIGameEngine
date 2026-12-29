@@ -1,8 +1,8 @@
 {
   "mode": "existing",
   "files": {
-    "features/physics.gravity-query/feature.json": "3751025d6020db975577fa50782ec411fade3756ac2f5c31db9729c19495e4da",
-    "features/physics.gravity-query/基準のハッシュ.json": "c3e8637408b6917b8030997c7cf025fe02834874195a9f2a61a8570ae2c64a35",
+    "features/physics.gravity-query/feature.json": "dac9632dd552e0680505c26b56815f835a8e65e4c42c144a15524625612ff526",
+    "features/physics.gravity-query/基準のハッシュ.json": "0cb63578c0fc070c699e04ba5ac4d6b97bd0177c6324af5e2bfee01d2bce5f42",
     "tests/ECSのテスト/GravityQuerySpec.cs": "3480916d0126e02abaa951ce9c91939d27210bb5b8cf3e45af3a88d82bb9821d",
     "tests/EngineProbe/GravityProbe.cs": "9f6dee977b6737b93661c651036d99f85285a73706c3736c7e5e1f247edb5f27"
   },
@@ -51,6 +51,15 @@
       "utc": "2026-12-24T21:24:16Z",
       "mode": "existing",
       "reason": "作者の決定(2026-12-24「箱の段も直す」「三角形と同じ30 cm」)で、箱の段の登り方を直した。基準の記録は、変える前の版に着地と箱の段の直しだけを入れた版で取り直した。",
+      "changedFiles": [
+        "features/physics.gravity-query/feature.json",
+        "features/physics.gravity-query/基準のハッシュ.json"
+      ]
+    },
+    {
+      "utc": "2026-12-28T03:51:46Z",
+      "mode": "existing",
+      "reason": "連続衝突判定を球以外の形にも正確に広げた（54fc006）ため、連続衝突判定を付けた箱のある 1 場面だけ、21 刻み目から動きが変わった。前は、傾いた箱が床から浮いて引っかかった。後は、床に触れたまま倒れる。ほかの 6 場面は同じ。",
       "changedFiles": [
         "features/physics.gravity-query/feature.json",
         "features/physics.gravity-query/基準のハッシュ.json"

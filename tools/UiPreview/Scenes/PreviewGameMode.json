@@ -1,0 +1,28 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "UiPreview.Scenes",
+  "className": "PreviewGameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "7a0b2f54-3b0e-4f57-9b7e-6c1f0a5d9e01",
+    "name": "GameMode",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Windows.AppHost",
+        "members": {
+          "Title": "Ui Preview",
+          "Width": 1920,
+          "Height": 1080
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Windows.Level",
+        "members": {
+          "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact"
+        }
+      }
+    ],
+    "children": []
+  }
+}

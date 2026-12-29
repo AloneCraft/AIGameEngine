@@ -1,0 +1,22 @@
+[
+  {
+    "id": "hash-includes-layer-values",
+    "breaks": "色や濃さの変更でもシェーダー構造ハッシュが変わって再コンパイルを引き起こす",
+    "file": "Authoring/Dcc/DccMaterialCSharp.cs",
+    "find": "Signature.Append(Index).Append(':').Append(Recipe.Layers[Index].MaskSource).Append(';');",
+    "replace": "Signature.Append(Index).Append(':').Append(Recipe.Layers[Index].MaskSource).Append(':').Append(Recipe.Layers[Index].Opacity).Append(';');",
+    "caughtBy": [
+      "material-csharp"
+    ]
+  },
+  {
+    "id": "ignore-up-normal-mask",
+    "breaks": "上向き法線の自動マスクを無視する",
+    "file": "Authoring/Dcc/DccMaterialCSharp.cs",
+    "find": "DccMaskSource.UpNormal=>Math.Clamp(Sample.WorldNormal.Y,0f,1f),",
+    "replace": "DccMaskSource.UpNormal=>0f,",
+    "caughtBy": [
+      "material-csharp"
+    ]
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-25T12:44:01Z",
+  "sourceFingerprint": "3b3a4df68f44e369c69465706c387585ec819f8654eb5e1c3cf6abc446adbac4",
+  "freezeFingerprint": "cb58fd50753f94207c8f55af883dd52bc4f916b6633fbd5631591b54b842563b",
+  "checks": [
+    "build-probe",
+    "build-game",
+    "cells",
+    "closed",
+    "gap",
+    "moving",
+    "game",
+    "speed",
+    "water-speed"
+  ],
+  "mutants": [
+    "one-cell-short",
+    "corners-only",
+    "raise-forgets",
+    "floor-gap-leaks",
+    "stack-forgotten",
+    "gate-ignored",
+    "level-kept",
+    "stays-on-top",
+    "no-speed-limit",
+    "gone-stays",
+    "any-layer",
+    "trigger-blocks",
+    "blocker-floats",
+    "reads-every-tick",
+    "needless-steps"
+  ]
+}

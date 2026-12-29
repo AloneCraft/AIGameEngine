@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-27T15:41:37Z",
+  "sourceFingerprint": "35e5840125a2fb03513b1178815315fb5c8b871fd2fa2b767b0161b56856d319",
+  "freezeFingerprint": "737ba5eba78d81377cebe86ee10adc6042a6cb2281140276f76d2d87e49695ad",
+  "checks": [
+    "build",
+    "auto-optimize"
+  ],
+  "mutants": [
+    "plug-arch-opening",
+    "exceed-cluster-limit"
+  ]
+}

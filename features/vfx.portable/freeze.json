@@ -1,7 +1,7 @@
 {
   "mode": "existing",
   "files": {
-    "features/vfx.portable/feature.json": "ebf45ce07485784e2beeadb8bb5c034b13885842e941a67462c92f3011ebd072",
+    "features/vfx.portable/feature.json": "cbc11ebad504b83ff25b188258620d936f2b4f58374836c88081a05b927191e6",
     "tests/EffectPortableProbe/Effects.cs": "3ae3f065daa5dbab5813f623356e9aa3f9dd810f30daf977ae10697b1b33eae1",
     "tests/EffectPortableProbe/Scenes/Lvl_EffectPortableProbe.json": "6146d61fddda441ee6a2bcfb75f3614deb7fb830b7d4ad586812ec4a6f797862",
     "tests/EffectPortableProbe/Scenes/ProbeGameMode.json": "8c9aee88b16c068b2851ac271cb75ee29474912b8c7563d548bbcfaf9d52f61f",
@@ -11,8 +11,9 @@
     "tests/粒のテスト/EffectLoopSpec.cs": "7506248ecba2a407cb37e368b696e63346e658696d5727a74b1cef70af6c682b",
     "tests/粒のテスト/PortableEffectsSpec.cs": "7cc9d295d4931700bc61d5b5d1bafa758f2ad6cc6cbfa77e7d80fa781ae65786",
     "tests/粒のテスト/見本/Fireflies.cs": "ce3d78e2fc8517afac017931bcae652812400950f207f0301f0b817f73c0fa73",
-    "tests/粒のテスト/道具/AndroidGl.cs": "aade516217f66ad328cff7b92c47fdbef3b7b3c43e978abc3c5d0a16346a8740",
-    "tests/粒のテスト/道具/AndroidScreen.cs": "38fc6ee989b59e6705184cc2477c034111aa56a7cfa4a628cb15d3e07d31198d",
+    "tests/粒のテスト/道具/AndroidDevice.cs": "20e5af8661f4b97c9d75dbccd331b33631f1851120b54bf5e9355f3f49f85878",
+    "tests/粒のテスト/道具/AndroidGl.cs": "2121409fc84c2702b75ac8984d80360ffc82a4057762a417d17b8e1564059dbc",
+    "tests/粒のテスト/道具/AndroidScreen.cs": "0bf285891262885a50bd06f995737088225a459d9079b6b57c7ae29f9d1003d5",
     "tests/粒のテスト/道具/BrowserFiles.cs": "5a12cf6e6337cd7a76e9b0446dbac307cc4307c83555b8264406fad0c9074bc8",
     "tests/粒のテスト/道具/BrowserScreen.cs": "dad2b5435756b4d2ee0890d57e8d51f4e3716ad622a1cdaf8fda0d6613a1bf8b",
     "tests/粒のテスト/道具/CpuLoops.cs": "bdb2a6365ae83b3004a7697ed1f6962c633129ad48c7ef57bfee6b15de97e9e4",
@@ -42,6 +43,17 @@
         "tests/粒のテスト/道具/CpuLoops.cs",
         "tests/粒のテスト/道具/PortableRun.cs",
         "tests/粒のテスト/道具/effects.html"
+      ]
+    },
+    {
+      "utc": "2026-12-27T05:16:57Z",
+      "mode": "existing",
+      "reason": "Android 用の試験の道具が使っていた ANGLE の部品は、64 ビット用の場所に 32 ビットの DLL が入っていて、Windows で読み込めなかった。部品をやめ、GPU のドライバーの OpenGL ES を直接呼ぶ形に替えた。確かめる内容と条件は変えない。",
+      "changedFiles": [
+        "features/vfx.portable/feature.json",
+        "tests/粒のテスト/道具/AndroidDevice.cs",
+        "tests/粒のテスト/道具/AndroidGl.cs",
+        "tests/粒のテスト/道具/AndroidScreen.cs"
       ]
     }
   ]

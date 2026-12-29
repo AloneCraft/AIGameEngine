@@ -1,0 +1,22 @@
+[
+  {
+    "id": "false-fire-notifies-on-jump",
+    "breaks": "直接ジャンプ時に過去の合図を誤発火させてしまう",
+    "file": "Authoring/Dcc/DccSequencerUnified.cs",
+    "find": "return new DccSequenceSample(ClampedTick,Values,SpriteFrame,[]);",
+    "replace": "return new DccSequenceSample(ClampedTick,Values,SpriteFrame,Asset.Notifies);",
+    "caughtBy": [
+      "sequencer-unified"
+    ]
+  },
+  {
+    "id": "skip-linear-interpolation",
+    "breaks": "キー間の補間をせず左端のキー値をそのまま返す",
+    "file": "Authoring/Dcc/DccSequencerUnified.cs",
+    "find": "Result[Track.TargetPath]=Left.Value+(Right.Value-Left.Value)*T;",
+    "replace": "Result[Track.TargetPath]=Left.Value;",
+    "caughtBy": [
+      "sequencer-unified"
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.material-csharp/feature.json": "2233e253015056c7d563a9f8a7f6ecb9034c1045dcee6d0cac23f8fe452eb798",
+    "tests/AuthoringTests/DccMaterialCSharpSpec.cs": "228c67d17e59d776388508926380fc654b86c00b149419534530e6954916e833"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:36:48Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.material-csharp/feature.json",
+        "tests/AuthoringTests/DccMaterialCSharpSpec.cs"
+      ]
+    }
+  ]
+}

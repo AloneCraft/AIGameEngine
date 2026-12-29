@@ -263,8 +263,7 @@
     {"file": "古い土台.cgeuitheme", "line": 3, "kind": "WrongBase", "fix": "cge-ui-theme/2"}
   ] },
   { "files": ["古い形式.cgeuitheme"], "problems": [
-    {"file": "古い形式.cgeuitheme", "line": 4, "kind": "WrongValue", "fix": "zero or a positive"},
-    {"file": "古い形式.cgeuitheme", "line": 5, "kind": "WrongValue", "fix": "#RRGGBB"}
+    {"file": "古い形式.cgeuitheme", "line": 2, "kind": "WrongSchema", "fix": "前の部品から移す"}
   ] },
   { "files": ["形式の名前.cgeuitheme"], "problems": [
     {"file": "形式の名前.cgeuitheme", "line": 2, "kind": "WrongSchema", "fix": "cge-ui-theme/2"}

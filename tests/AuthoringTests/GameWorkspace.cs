@@ -54,7 +54,7 @@ public sealed class GameWorkspace{
                 //エンジンのソースを直接使うデモではできない操作
                 Assert.Throws<InvalidOperationException>(()=>Workspace.UpgradeGameSdk("Crowd"));
                 Assert.Throws<InvalidOperationException>(()=>Workspace.BindAssets("Crowd"));
-                Assert.Throws<InvalidOperationException>(()=>new GameChangeReview(new(Root,Path.Combine(Root,"Games"),null),Workspace,"Crowd"));
+                Assert.Throws<InvalidOperationException>(()=>new Authoring.GameChangeReview(new(Root,Path.Combine(Root,"Games"),null),Workspace,"Crowd"));
                 Assert.Throws<IOException>(()=>Workspace.Create("Crowd","TopDown"));
             }
             {
@@ -162,6 +162,16 @@ public sealed class GameWorkspace{
         }
     }
 
+    [Fact,Trait("Category","Unit")]public void Unsure(){
+        var Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-unsure-"+Guid.NewGuid().ToString("N")));
+        try{
+            //中身で確かめるモデルと、ほかの対象の物は残す。時刻で確かめるタイルなど、それ以外は消す
+            foreach(var Name in new[]{"Debug","Browser","Android","cge-content/models","cge-content/ir-cache","cge-content/registry","cge-content/prepared-1","cge-content/tiles","cge-content/model-resources"}){Root.CreateSubdirectory(Name);}
+            foreach(var Name in new[]{"project.assets.json","cge-content/model-state-1.json"}){File.WriteAllText(Path.Combine(Root.FullName,Name),"");}
+            Assert.Equal(["Debug","cge-content/model-resources","cge-content/tiles","project.assets.json"],
+                Target.Unsure(Root).Select(Item=>Path.GetRelativePath(Root.FullName,Item.FullName).Replace('\\','/')).Order(StringComparer.Ordinal));
+        }finally{Root.Delete(recursive:true);}
+    }
     [Fact,Trait("Category","Unit")]public void AnimationClipChoices(){
         var Games=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-clips-"+Guid.NewGuid().ToString("N"))).FullName;
         try{

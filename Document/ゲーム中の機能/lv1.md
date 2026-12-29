@@ -7,6 +7,9 @@
 | 機能 | 使う部品・型 |
 |---|---|
 | 鳴り続ける音 | `AudioSource` |
+| [壁ごしの音](#壁ごしの音) | `AudioSource、AudioOcclusion` |
+| [ゲームパッドの振動](#ゲームパッドの振動) | System の引数 `Rumble` |
+| [言語ごとの文と字幕](#言語ごとの文と字幕) | `ScreenText、LocalizedText、Subtitles、TextLanguage` |
 | 遠近の無い写し方（正投影） | `Camera（Orthographic）` |
 | 選んだ動きを流す | `AnimationPlayer` |
 | 道をたどる | `Spline、SplineFollower` |
@@ -35,6 +38,7 @@
 | 彫り込み（視差） | `SurfaceMaterial（HeightMap、HeightDepth）` |
 | 光が中へ回り込む表面 | `SurfaceMaterial（Scattering）` |
 | 透明な膜（クリアコート） | `SurfaceMaterial（ClearCoat）` |
+| [アニメ調の段の影と輪郭線](../視覚効果/トゥーン/lv2.md)（Windows） | `SurfaceMaterial（Toon…、Outline…）` |
 | 重ねる層 | `SurfaceMaterial（Layer…）` |
 | ピントの合う距離（被写界深度） | `PostProcessVolume（FocusDistanceMeters、ApertureFStop）` |
 | 動きのぶれ | `PostProcessVolume（MotionBlurAmount）`。物の移動のほか、骨・表情・布で動く頂点もぶれる。`MovingMesh` は `MovingShape（HasEarlier、Earlier）` に前の場所を書いた形だけ。`ModelCrowd` と、材質が動かす頂点はぶれない。Windows だけ |
@@ -70,13 +74,14 @@
 | 光を受ける煙 | `GpuParticles（Look=Smoke）` |
 | 渦に集まる 20 万個 | `GpuParticles（Attraction、Vortex）` |
 | 波が立つ水面と、浮く物 | `WaterSurface、SoftCollider` |
+| 低い所へ流れ、たまり、あふれ、門や板でせき止められ、物を浮かせて流し、物が動くと波が立つ水。水際、さざ波、泡、滝、しぶきも出る（[流体](../物理演算/流体/lv2.md)。使った面は [水門の荷運び](../../Games/水門の荷運び/Scenes/Lvl_水門の荷運び.json)） | `WaterFlow、WaterSource、Waters` |
 | 壊れる様子の記録と再生 | `DestructionReplay` |
 | 規則で植える | `Scatter` |
 | 近づくと読み込む区画 | `StreamedScene、SceneStreaming` |
 | 層を切り替える | `DataLayer、StreamedScene` |
 | 地形に筆を入れる | `TerrainBrush、TerrainCollider、Scatter（OnTerrain）` |
 | 動く絵の板 | `Sprite` |
-| 画面の部品（[作り直しの設計案](../ゲーム画面のUI/lv1.md)がある） | `UiPanel、UiElement、UiInput` |
+| [画面の部品](../ゲーム画面のUI/lv1.md) | `UiScreen、UiInput`、画面ファイル `.cgeui`、見た目ファイル `.cgeuitheme` |
 | 計算で作る音 | `SynthSource` |
 | 今鳴っている音の、高さごとの強さ（音に合わせて動く見た目） | `Audio.Decibels（左右、高さ、幅）` |
 | 通信で動きを写す | `NetworkSession、Replicated` |
@@ -191,7 +196,7 @@
 | GPU の計算、画像への描き込みと書き込み | 働かない（下の注意） |
 | にじみ、動きのぶれ、レンズの光と汚れ、色の表、色の補正、景色の画像の光、ぎざぎざを減らす処理、隅の暗さ | 掛からない |
 | 点とスポットの灯り（大きさと弱まる形を含む） | 描かれない |
-| 画面 UI（後ろをぼかす箱を含む） | 描かれない |
+| 画面の UI | `UiScreen` の画面と `ScreenText` は出る。後ろをぼかす箱は、ぼかしが掛からない（コードを読んだ結果） |
 | 自動の露出が測る画素の範囲 | 指定を使わず、暗い方から 10～90% に固定 |
 | 離れた床をつなぐ近道、鳴っている音の高さごとの強さ | ブラウザー向けの組み立てに入る。動かしては確かめていない |
 
@@ -205,7 +210,47 @@
 - 光る面と面の光は、面積を掛けた明るさで比べます。
 - 光る面の光が届く範囲は、0.005 lx まで弱まる距離に縮めます（下限 0.25 m、上限 `RangeMeters`）。小さな字や印が画面全体の枠を取らないためです。
 
+## 壁ごしの音
+
+`AudioSource` と同じ物に `AudioOcclusion` を付けると、耳との間に形（`Collider`）がある間、音が小さくこもって聞こえます。
+
+| 値 | 意味 | 初めの値 |
+| --- | --- | --- |
+| `Layers` | 音を遮る物理の層 | すべて |
+| `Volume` | 全部遮られた時の音量の倍率 | 0.35 |
+| `CutoffHertz` | 全部遮られた時に、これより高い音を弱める。0 ならこもらせない | 900 |
+| `Width` | 音源の左右に離して確かめる幅（m） | 0.5 |
+
+- 耳から音源へ 3 本の光線を飛ばし、遮られた本数で決めます。角の近くでは途中の大きさになります。
+- 音源と耳の物、その親の形と、通り抜けられる形（トリガー）は数えません。
+- 調べるのは音源ごとに 0.1 秒おきで、音量は 0.15 秒ほどかけて変わります。
+- こもった音は、高い音を弱めた音を 1 度作って使い回します。切り替わる時に、音を鳴らし直します。
+- `Audio.Play` で位置を指定した効果音は、鳴らす時の遮られ方を使います。
+- 壁を回り込んで届く音（回折）、壁の材質や厚さによる違いは計算しません。`CustomAudio` の音には効きません。
+
+## ゲームパッドの振動
+
+System の引数に `Rumble Rumble` と書き、`Rumble.Play(低い振動, 細かい振動, 秒)` で震わせます。強さは 0 から 1 です。重なる間は強い方を使い、同時に 16 個までです。`Rumble.Stop()` で止めます。
+
+震えるのは Windows の XInput のコントローラー 1 台だけです。Android とブラウザーでは何も起きません。自動操作で動かしている間は、装置へ送りません。
+
+## 言語ごとの文と字幕
+
+文の表は JSON で書きます。1 つ目の言語が、文の無い時の代わりになります。
+
+```json
+{"ja":{"start":"始める","hello":"こんにちは"},"en":{"start":"Start","hello":"Hello"}}
+```
+
+- `ScreenText` と `LocalizedText`（`Table` は表の道、`Key` は文の名前）を付けると、今の言語の文が出ます。
+- 言語は、場面に 1 つ置く `TextLanguage` の `Language`（`ja`、`en` など）で選びます。`en-GB` が表に無ければ `en` を使います。
+- 字幕は、`AudioSource`、`ScreenText`、`Subtitles` を同じ物に付けます。`Cues` に `0-2.5=hello;3-5=bye` のように、開始秒-終了秒=文の名前 を並べます。音が鳴っている間、その位置の文を出し、区間の外では隠します。
+- **日本語を出すには、日本語の字を焼いた字体（`.cgefont`）を `ScreenText.Font` に指定します。** エンジン付属の Roboto には日本語の字がありません。
+
+画面ファイル（`.cgeui`）と `WorldText` の文は、この表を使いません。`Audio.Play` で鳴らした効果音には、字幕は付きません。音が遠くて聞こえなくても、字幕は出ます。端末の言語を自動で選ぶことはしません。
+
 ## 確かめた範囲
 
 - 合格の基準は Windows です。
-- Android とブラウザーは、組み立てが通ることだけを確かめています。上の部品の表示と動作は確かめていません。
+- 壁ごしの音、振動、言語と字幕は、窓を開かずに Linux で処理順と値を確かめました。**実際の音の聞こえ方、コントローラーの振動、画面の表示は確かめていません。**
+- Android とブラウザーは、組み立てが通ることだけを確かめています。上の部品の表示と動作は確かめていません。[画面ファイル](../ゲーム画面のUI/lv1.md)を出す `UiScreen` だけは、PC の上のエミュレーターとブラウザーで、表示と操作を確かめています。ブラウザーでは、画面の字 `ScreenText` が出ることも確かめています。実機では確かめていません。

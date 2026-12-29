@@ -1,0 +1,142 @@
+[
+  {
+    "id": "whole-column",
+    "breaks": "物の体積ではなく、マスを全部埋めているとみなす",
+    "file": "src/Runtime/Physics/WaterLoads.cs",
+    "find": "Min(Piece.Thick/Max(Piece.Top-Piece.Bottom,Thinnest),Unit)",
+    "replace": "Min(Unit+Piece.Thick*default(Fixed64),Unit)",
+    "caughtBy": [
+      "rise"
+    ]
+  },
+  {
+    "id": "buried-counts",
+    "breaks": "床に埋まった分も、水を押しのける",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "Math.Max(Load.Bottom.Raw.Value,this.Beds[Cell])",
+    "replace": "Load.Bottom.Raw.Value",
+    "caughtBy": [
+      "rise"
+    ]
+  },
+  {
+    "id": "lift-kept",
+    "breaks": "水面を持ち上げた分を、深さから戻さない",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "        this.Lift(-1);\n",
+    "replace": "        if(this.Loads.Count<0){ this.Lift(-1); }\n",
+    "caughtBy": [
+      "moving"
+    ]
+  },
+  {
+    "id": "touching-doubles",
+    "breaks": "触れ合う物の割合を、合計が 1 を超えたまま使う",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "if(this.Shares[Index]>One){",
+    "replace": "if(this.Shares[Index]>One*1000){",
+    "caughtBy": [
+      "moving"
+    ]
+  },
+  {
+    "id": "no-wake",
+    "breaks": "物が動いても、休んでいる水を起こさない",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "if(this.Raised[Cell]!=Before){ this.Wake(",
+    "replace": "if(this.Raised[Cell]!=Before&&this.Loads.Count<0){ this.Wake(",
+    "caughtBy": [
+      "spread"
+    ]
+  },
+  {
+    "id": "one-face",
+    "breaks": "引きずる勢いを、マスの片側だけに渡す",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "if(Column<this.Grid.Columns-1||this.Grid.OpenRight){ this.Drive(",
+    "replace": "if(Column<0){ this.Drive(",
+    "caughtBy": [
+      "push"
+    ]
+  },
+  {
+    "id": "overtakes",
+    "breaks": "水が、引きずる物を追い越す",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "var Most=(Body-Speed)/2;",
+    "replace": "var Most=(Body-Speed)*2;",
+    "caughtBy": [
+      "push"
+    ]
+  },
+  {
+    "id": "never-drags",
+    "breaks": "物が受けた抵抗を、水へ返さない",
+    "file": "src/Runtime/Windows/Waters.cs",
+    "find": "            this.Drive(in Body,in Push,DeltaSeconds);\n",
+    "replace": "            if(Tick==ulong.MaxValue){ this.Drive(in Body,in Push,DeltaSeconds); }\n",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "replay-still",
+    "breaks": "記録の再生では、物が水を引きずらない",
+    "file": "src/Runtime/Windows/Waters.cs",
+    "find": "            this.Drive(in Body,in Push,DeltaSeconds);\n",
+    "replace": "            if(!Recorded){ this.Drive(in Body,in Push,DeltaSeconds); }\n",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "any-layer-pushes",
+    "breaks": "選んでいない層の物も、水を押しのける",
+    "file": "src/Runtime/Windows/WaterFlow.cs",
+    "find": "this.ReadLoads(Flow,Affects,Domain);",
+    "replace": "this.ReadLoads(Flow,PhysicsLayerMask.All,Domain);",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "only-dynamic",
+    "breaks": "ゲームが動かす物は、水を押しのけない",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.Water.cs",
+    "find": "RigidBody is not null",
+    "replace": "RigidBody is{ MotionType:PhysicsMotionType.Dynamic }",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "floats-on-hollow",
+    "breaks": "浮く力を、物が押しのける前の水面から求める",
+    "file": "src/Runtime/Windows/WaterFlow.cs",
+    "find": "var Top=Base+this.Solver.Height(Here).Raw.Value;",
+    "replace": "var Top=Base+this.Solver.Depth[Here].Raw.Value;",
+    "caughtBy": [
+      "float-game"
+    ]
+  },
+  {
+    "id": "cuts-again",
+    "breaks": "動く物を、何度も切り分け直す",
+    "file": "src/Runtime/Physics/WaterPieces.cs",
+    "find": "Solid.Pieces=WaterPieces.Cut(in Shape,in Place,in Grid);",
+    "replace": "for(var Again=0;Again<40;Again++){ Solid.Pieces=WaterPieces.Cut(in Shape,in Place,in Grid); }",
+    "caughtBy": [
+      "speed"
+    ]
+  },
+  {
+    "id": "needless-steps",
+    "breaks": "必要な回数の 2 倍に分けて計算する",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "this.Steps=(int)((Reach+One-1)/One);",
+    "replace": "this.Steps=(int)((Reach+One-1)/One)*2;",
+    "caughtBy": [
+      "water-speed"
+    ]
+  }
+]

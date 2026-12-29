@@ -355,7 +355,7 @@ public static class GltfImporter {
     /// 単色のベースサーフェス色へフォールバックする。
     /// </summary>
     private static ImportedWorldGrid?ReadWorldGrid(Material Material,List<GltfImportDiagnostic>Diagnostics,string Context){
-        if(Material.Extras is not JsonObject Extras||!Extras.TryGetPropertyValue(ImportedWorldGrid.ExtrasKey,out var Node)){
+        if(Material.Extras is not JsonObject Extras||!ImportedWorldGrid.TryGetNode(Extras,out var Key,out var Node)){
             return null;
         }
         try {
@@ -379,7 +379,7 @@ public static class GltfImporter {
             return new ImportedWorldGrid(GridSizeMeters,SubGridDivisions,WireHalfWidth,GridColor,SubGridColor);
         } catch(Exception Ex) when(Ex is FormatException or InvalidOperationException or JsonException){
             Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,
-                $"'{Context}': {ImportedWorldGrid.ExtrasKey} is invalid ({Ex.Message}); the material is imported without a world grid."));
+                $"'{Context}': {Key} is invalid ({Ex.Message}); the material is imported without a world grid."));
             return null;
         }
     }

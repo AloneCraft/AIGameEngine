@@ -1,0 +1,209 @@
+{
+  "feature": "ui.studio",
+  "purpose": "デザイナーが、JSON を開かずに、Studio の中で見た目ファイル（.cgeuitheme、cge-ui-theme/2）の色、傾き、位置、点、動きを直せる",
+  "outOfScope": [
+    "ブラウザー版の Studio と Linux",
+    "画面ファイル（.cgeui）の編集",
+    "cge ui shot と cge ui fix-letters",
+    "Studio のタイムライン（DccSequenceAsset）との統合"
+  ],
+  "invariants": [
+    "触っていない所は 1 文字も変えない。直さずに保存したらファイルは同じ。元に戻すと元の文字に戻る",
+    "並べ方、動き、三角形作りは、エンジンの C# をそのまま使う。Studio 用に書き直さない",
+    "間違った値は保存せず、理由と場所を出す。外でファイルが変わったら黙って上書きしない",
+    "土台（base）から来た値を直す時は、自分のファイルへ書き、土台を黙って変えない",
+    "$名前 の色は、名前の値を変えるか、ここだけ変えるかを選べる",
+    "Studio の絵とゲームの絵は、同じ画面、同じ時刻、同じ乱数の種で、頂点が同じになる"
+  ],
+  "oracle": [
+    "手で書いた JSON の字と、編集した後の字を 1 字ずつ比べる",
+    "重ねる順の試験（UiLookSpec）の手で並べた答えと、出どころの表示を比べる",
+    "エンジンが直接作った頂点と、Studio が使う頂点を比べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム画面のUI/lv1.md",
+    "Document/ゲーム画面のUI/実装と段階/lv2.md",
+    "Document/エディタ/画面設計/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Core/Ui",
+    "src/Engine/Core/UiMenu",
+    "src/Engine/Rendering/Ui",
+    "tools/Cge/Ui",
+    "tools/UiPreview",
+    "Studio.Desktop"
+  ],
+  "frozen": [
+    "tests/画面UIのテスト/UiTextDocumentSpec.cs",
+    "tests/画面UIのテスト/UiLookEditorSpec.cs",
+    "tests/画面UIのテスト/UiLookExplainSpec.cs",
+    "tests/StudioDesktopProbe/UiLookPaneProbe.cs",
+    "tests/EngineProbe/UiStudioProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "画面の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/画面UIのテスト",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "edit",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "値の字だけを差し替える。足す、消す、元に戻す、やり直し、外で変わったファイルは書かない。間違いが増える変更は断り、土台は変えない",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiTextDocument|FullyQualifiedName~UiLookEditor",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 180,
+      "minTests": 7
+    },
+    {
+      "id": "explain",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "出どころは、重ねる順の表のとおりに弱い順で全部並び、勝つ値は重ねた結果と同じになる。cge ui explain も同じ",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiLookExplain|FullyQualifiedName~UiCommandSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 180,
+      "minTests": 4
+    },
+    {
+      "id": "build-studio",
+      "stage": 1,
+      "purpose": "Studio とその試験がビルドできる",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/StudioDesktopProbe",
+        "--nologo",
+        "-m:1",
+        "-p:StudioSkipMcp=true"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "studio",
+      "needs": [
+        "build-studio"
+      ],
+      "stage": 3,
+      "purpose": "画面の見た目タブで、値、点、状態、時刻、再生、動き、出どころ、保存と確認の一通りができ、直していない行は変わらない。100 行の一覧で点を引く間の処理は、中央値 16 ミリ秒、最大 33 ミリ秒以内",
+      "run": [
+        "dotnet",
+        "run",
+        "--project",
+        "tests/StudioDesktopProbe",
+        "--no-build",
+        "--",
+        "--ui-look",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "failures",
+          "value": []
+        },
+        {
+          "measure": "checked",
+          "value": 20
+        }
+      ]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "測る道具がビルドできる",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "調べるゲームがビルドできる",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/UiMenuProbe",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-preview",
+      "stage": 1,
+      "purpose": "Studio の絵を撮る道具がビルドできる",
+      "run": [
+        "dotnet",
+        "build",
+        "tools/UiPreview",
+        "--nologo",
+        "-m:1"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "vertices",
+      "stage": 3,
+      "purpose": "同じ画面を映した時、Studio の道具とゲームの頂点の場所と色が一致する",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.studio-vertices",
+        "{measure}"
+      ],
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-preview"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "same",
+          "value": 1
+        },
+        {
+          "measure": "enough",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

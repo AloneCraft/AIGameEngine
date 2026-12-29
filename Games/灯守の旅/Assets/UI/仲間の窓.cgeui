@@ -1,0 +1,24 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "仲間の画面",
+  "children": [
+    { "kind": "group", "name": "仲間の窓", "children": [
+      { "kind": "group", "name": "仲間", "repeat": "仲間の行", "sort": "{行.番}", "visible": "{行.居る}", "children": [
+        { "kind": "group", "name": "元気な人", "visible": "{行.元気}", "children": [
+          { "kind": "text", "name": "名前", "text": "{行.名前}" },
+          { "kind": "text", "name": "レベル", "text": "Lv{行.レベル}" },
+          { "kind": "group", "name": "HPの欄", "children": [ { "kind": "text", "name": "HP", "text": "HP {行.HP}/{行.最大HP}" } ] },
+          { "kind": "gauge", "name": "目盛り", "value": "{行.HP}", "max": "{行.最大HP}" },
+          { "kind": "group", "name": "MPの欄", "children": [ { "kind": "text", "name": "MP", "text": "MP {行.MP}" } ] }
+        ] },
+        { "kind": "group", "name": "倒れた人", "visible": "{行.倒れた}", "children": [
+          { "kind": "text", "name": "倒れた人の名前", "text": "{行.名前}" },
+          { "kind": "text", "name": "倒れた人のレベル", "text": "Lv{行.レベル}" },
+          { "kind": "group", "name": "倒れた人のHPの欄", "children": [ { "kind": "text", "name": "倒れた人のHP", "text": "HP {行.HP}/{行.最大HP}" } ] },
+          { "kind": "gauge", "name": "倒れた人の目盛り", "value": "{行.HP}", "max": "{行.最大HP}" },
+          { "kind": "group", "name": "倒れた人のMPの欄", "children": [ { "kind": "text", "name": "倒れた人のMP", "text": "MP {行.MP}" } ] }
+        ] }
+      ] }
+    ] }
+  ]
+}

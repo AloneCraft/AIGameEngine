@@ -101,7 +101,7 @@ public sealed unsafe partial class StageRenderer {
 
     /// <summary>バッチが読む画像を用意する。画像は、フレームを記録する前に作る。</summary>
     private ID3D12Resource*PrepareScreenBatch(int Index,in RenderScreenBatch Batch,ReadOnlySpan<RenderScreenVertex>Vertices){
-        if(Batch.Shading<RenderScreenShading.Material){ return this.GetOrCreateScreenTexture(Batch.Texture); }
+        if(Batch.Shading is not(RenderScreenShading.Material or RenderScreenShading.Backdrop or RenderScreenShading.Snapshot)){ return this.GetOrCreateScreenTexture(Batch.Texture); }
         (this.ScreenEffects??=new StageScreenEffects(this.Device!,this.ShaderArtifactPath,FrameCount)).EnsureDisplay(this.OutputWidth,this.OutputHeight,this.WaitForGpuIdle);
         if(Batch.Shading==RenderScreenShading.Snapshot){ return this.GetOrCreateMaterialTexture(Batch.Texture,RenderTextureColorSpace.Linear); }
         if(Batch.Material is{ }Material&&Batch.Shading==RenderScreenShading.Material){
@@ -186,7 +186,9 @@ public sealed unsafe partial class StageRenderer {
             var Source=this.ScreenBatchResources[Index];
             var Shading=Batch.Shading;
             SrvDesc.Format=MaterialTextureFormat;
-            if(Shading>=RenderScreenShading.Material){
+            if(Shading==RenderScreenShading.Behind){
+                Source=this.CopyOutput();
+            } else if(Shading is RenderScreenShading.Material or RenderScreenShading.Backdrop or RenderScreenShading.Snapshot){
                 Source=this.MakeScreenSource(Index,Batch);
                 this.BindScreenLayer();
                 if(Source==null){ continue; }
@@ -251,6 +253,7 @@ public sealed unsafe partial class StageRenderer {
 
     private void ReleaseScreenResources(){
         this.ReleaseScreenPanelResources();
+        this.ReleaseSceneHold();
         foreach(nint Pointer in this.ScreenTextures.Values){ _=((ID3D12Resource*)Pointer)->Release(); }
         this.ScreenTextures.Clear();
         Array.Clear(this.ScreenBatchResources);

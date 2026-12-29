@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.motion-driven/feature.json": "db599f9425cb410e17c1a3e7aee1dff8f6aabee05b4c7299101df6cfa63ff4c9",
+    "tests/AuthoringTests/DccMotionDrivenSpec.cs": "f36135537de34453ed45f9c069d76c2531241c694a57936a9770a7e7db6a7343"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:48:02Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.motion-driven/feature.json",
+        "tests/AuthoringTests/DccMotionDrivenSpec.cs"
+      ]
+    }
+  ]
+}

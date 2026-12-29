@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-25T14:56:19Z",
+  "sourceFingerprint": "f5b02b9cec248ad38de249caf527586a6332d0c7e3de2a63681252f0336f3981",
+  "freezeFingerprint": "b6778d0b4c24cab3b2350b00ce08cdd8bcbd3f19bf3e4cddcb00348b793568f3",
+  "checks": [
+    "build-probe",
+    "build-game",
+    "rise",
+    "spread",
+    "push",
+    "moving",
+    "game",
+    "float-game",
+    "speed",
+    "water-speed"
+  ],
+  "mutants": [
+    "whole-column",
+    "buried-counts",
+    "lift-kept",
+    "touching-doubles",
+    "no-wake",
+    "one-face",
+    "overtakes",
+    "never-drags",
+    "replay-still",
+    "any-layer-pushes",
+    "only-dynamic",
+    "floats-on-hollow",
+    "cuts-again",
+    "needless-steps"
+  ]
+}

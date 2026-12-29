@@ -1,0 +1,40 @@
+<Project>
+  <!--
+    Android とブラウザーには、ゲームの隣にファイルを置く場所が無い。音、画面用の絵、字体、画面と見た目のファイルを、ゲームの DLL に埋め込む。
+    ゲームは GameFiles.Read で、Windows と同じ道（Assets/… と Fonts/…）のまま読む。埋め込んだ名前は「Cge.Files/」と道をつないだ物である。
+    3D のモデルは CSharpGameEngine.ModelContent.targets が別に入れる。
+  -->
+  <Target Name="CgeEmbedPortableFiles" BeforeTargets="AssignTargetPaths"
+          Condition="'$(CgeGameProject)' == 'true' and ('$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser') and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_CgePortableTypes>;.wav;.png;.jpg;.jpeg;.cgefont;.cgeui;.cgeuitheme;</_CgePortableTypes>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CgeOwnFile Include="@(None);@(Content);@(AdditionalFiles)" Condition="$(_CgePortableTypes.Contains(';%(Extension);'))" />
+      <!-- ゲームの外から持って来たファイルは、Link に書いた道で読む。 -->
+      <_CgeLinkedFile Include="@(_CgeOwnFile)" Condition="'%(_CgeOwnFile.Link)' != ''" />
+      <_CgeOwnFile Remove="@(_CgeLinkedFile)" />
+      <_CgeTemplateFile Condition="'$(AigeTemplateDirectory)' != ''" Include="$(AigeTemplateDirectory)\Assets\**\*" Exclude="$(AigeTemplateDirectory)\Assets\Editor\**" />
+      <_CgeTemplateFile Remove="@(_CgeTemplateFile)" Condition="!$(_CgePortableTypes.Contains(';%(Extension);'))" />
+      <_CgeEngineFont Include="$(CgeEngineRoot)assets\Fonts\*.cgefont" />
+      <!-- 同じ道なら、先に書いた物を使う。ゲームのファイルが、テンプレートのファイルより先である。 -->
+      <_CgeServedFile Include="@(_CgeOwnFile->'%(Identity)')"><Source>%(FullPath)</Source></_CgeServedFile>
+      <_CgeServedFile Include="@(_CgeLinkedFile->'%(Link)')"><Source>%(FullPath)</Source></_CgeServedFile>
+      <_CgeServedFile Include="@(_CgeTemplateFile->'Assets\%(RecursiveDir)%(Filename)%(Extension)')"><Source>%(FullPath)</Source></_CgeServedFile>
+      <_CgeServedFile Include="@(_CgeEngineFont->'Fonts\%(Filename)%(Extension)')"><Source>%(FullPath)</Source></_CgeServedFile>
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_CgeServedFile)"><Output TaskParameter="Filtered" ItemName="_CgePortableFile" /></RemoveDuplicates>
+    <ItemGroup>
+      <_CgePortableFile><Served>$([System.String]::Copy('%(Identity)').Replace('\','/'))</Served></_CgePortableFile>
+      <_CgePortableFile Remove="@(_CgePortableFile)" Condition="!$([System.String]::Copy('%(Served)').StartsWith('Assets/')) and !$([System.String]::Copy('%(Served)').StartsWith('Fonts/'))" />
+      <_CgePortableFile Remove="@(_CgePortableFile)" Condition="$([System.String]::Copy('%(Served)').StartsWith('Assets/Editor/'))" />
+      <!-- WithCulture が無いと、「題名.ja.png」のような名前が、言語別の別の DLL へ分けられる。 -->
+      <_CgePortableFile>
+        <LogicalName>Cge.Files/%(Served)</LogicalName>
+        <WithCulture>false</WithCulture>
+        <Link></Link>
+      </_CgePortableFile>
+      <EmbeddedResource Include="@(_CgePortableFile->'%(Source)')" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
@@ -21,13 +22,40 @@ internal sealed partial class StudioGpuProbe {
     private async Task Until(Func<bool> Done,double Seconds,string Message){
         var Clock=Stopwatch.StartNew();
         while(!Done()){
-            Require(Clock.Elapsed.TotalSeconds<Seconds,Message+" "+this.Notice+" "+this.Inside);
+            Require(Clock.Elapsed.TotalSeconds<Seconds,Message+" "+this.Notice+" "+this.Inside+" "+this.Typing);
             await Task.Delay(50);
         }
+    }
+    /// <summary>
+    /// 裏で行う、冷えたコンパイラーの最初の 1 回が終わるまで待つ。コアの数で大きく変わるので、決まった秒数では待たない。
+    /// 期限を超えたら失敗にし、かかった時間は記録に出す。
+    /// </summary>
+    /// <param name="Field"><see cref="StudioPage"/> が持つ、版を作る部品の名前。</param>
+    private async Task Warmed(string Field){
+        var Clock=Stopwatch.StartNew();
+        await this.Until(()=>{
+            var Live=typeof(StudioPage).GetField(Field,Hidden)!.GetValue(this.Page);
+            // デスクトップ側は、名前などとの組で持つ。
+            if(Live is ITuple Parts){Live=Parts[0];}
+            var Compiler=Live?.GetType().GetField("Compiler",Hidden)!.GetValue(Live);
+            return Compiler!=null&&(bool)Compiler.GetType().GetField("Whole",Hidden)!.GetValue(Compiler)!;
+        },240,"最初のコンパイルが、裏で終わりません。");
+        Console.WriteLine($"最初のコンパイルが裏で終わるまで、さらに {Clock.Elapsed.TotalSeconds:0.0} 秒");
     }
     /// <summary>失敗したときに出す、版を合わせる処理の状態。</summary>
     private string Inside=>string.Join(' ',new[]{"Matching","MatchAgain","ViewSwapping","ViewStale","ViewHidden","BuildFailed","ViewFailed","LiveBuilding"}
         .Where(this.Is).Append("絵 "+this.Pictures));
+    /// <summary>詳細の欄の作り直しを待たせている理由。入力の位置と、開いている小窓。</summary>
+    private string Typing{
+        get{
+            var Focused=Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.Page.XamlRoot!);
+            var Open=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.Page.XamlRoot!).Select(static Item=>Item.Child?.GetType().Name);
+            var Path="";
+            for(var At=Focused as DependencyObject;At!=null&&Path.Length<200;At=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(At)){Path+="<"+At.GetType().Name+(At as FrameworkElement)?.Name;}
+            var Box=Focused as TextBox;
+            return $"待ち {this.Is("DetailWaiting")}、名前の入力中 {typeof(StudioPage).GetField("EndRename",Hidden)!.GetValue(this.Page)!=null}、入力の位置 {Path}「{Box?.Text}」読むだけ {Box?.IsReadOnly}、小窓 {string.Join(',',Open)}";
+        }
+    }
     /// <summary>間接光が落ち着き、描画が休むまで待つ。</summary>
     private async Task Rest(){
         await Task.Delay(250);
@@ -43,8 +71,24 @@ internal sealed partial class StudioGpuProbe {
         else{((IToggleProvider)new ToggleButtonAutomationPeer(Button)).Toggle();}
     }
     private async Task<SKBitmap> Settled(string Name){
+        // 光の動きで絵が変わらないように、比べる絵を写す間だけ「動き」を切る。ふだんは入れておき、止まる不具合を見逃さない。
+        var On=this.Find<CheckBox>("Motion").IsChecked==true;
+        this.SetMotion(false);
         await this.Rest();
-        return await this.Capture("game-"+Name);
+        try{return await this.Capture("game-"+Name);}
+        finally{this.SetMotion(On);}
+    }
+    /// <summary>選んだ物の輪郭とギズモが、差し替えや「実行」の後も動き続けること。</summary>
+    private async Task KeepsMoving(string When){
+        await this.Select("SM_Cylinder");
+        this.SetMotion(true);
+        await Task.Delay(700);
+        using var First=await this.Capture("moving-1");
+        await Task.Delay(370);
+        using var Second=await this.Capture("moving-2");
+        var Changed=Difference(First,Second);
+        Console.WriteLine($"{When}、選んだ物の光の動き {Changed:0.0000}（{this.Inside}）");
+        Require(Changed>.0005,When+"、選んだ物の光とギズモが止まっています。");
     }
     /// <summary>2 枚の絵の、違う場所の重なり。1 なら同じ場所。</summary>
     private static double Overlap(SKBitmap A1,SKBitmap A2,SKBitmap B1,SKBitmap B2){
@@ -69,17 +113,64 @@ internal sealed partial class StudioGpuProbe {
     private async Task OpenGameView(){
         var Clock=Stopwatch.StartNew();
         await this.OpenLevel();
-        this.SetMotion(false);
         await this.Until(()=>this.Pictured,150,"ゲームと同じ表示になりません。");
         Console.WriteLine($"開いてからゲームと同じ表示になるまで {Clock.Elapsed.TotalSeconds:0.0} 秒");
         Require(this.Notice.Length==0,"表示できた後も、準備中の知らせが残っています。");
     }
     private async Task CheckGameBuild(){
         await this.OpenGameView();
+        await this.KeepsMoving("開いた後");
         await this.CheckStructure();
+    }
+    private async Task CheckGameRun(){
+        await this.OpenGameView();
+        File.Copy(this.SceneFile,this.SceneFile+".probe",overwrite:true);
+        Trace.Listeners.Add(new TimedLog());
+        try{
+            await this.KeepsMoving("開いた後");
+            await this.CheckRunNow();
+            await this.CheckRun();
+        }finally{this.RestoreGame();}
+    }
+    /// <summary>C# を保存してすぐ「実行」を押しても、古い版ではなく、保存した C# が動くこと。</summary>
+    private async Task CheckRunNow(){
+        var Picture=Path.Combine(Output,"now.png");
+        // 3D 画面の版は、この環境変数を持たないので書かない。
+        void Save(int Value)=>File.WriteAllText(this.Broken,"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeMarks:ISystem{private static int Count;public void Update(ref Transform Place){"
+            +"if(System.Environment.GetEnvironmentVariable(\"STUDIO_PROBE_MARK\") is { } Mark&&System.Threading.Interlocked.Increment(ref Count)==1){System.IO.File.WriteAllText(Mark,\""+Value+"\");}}}\n");
+        Save(0);
+        // 冷えたコンパイラーの最初の 1 回は、コアが少ないと 1 分を超える。ここで確かめるのは、その後の速さ。
+        await this.Calm("C# を足しても、新しい版になりません。",240);
+        Environment.SetEnvironmentVariable("CGE_AUTOMATION_FRAMES","2");
+        Environment.SetEnvironmentVariable("CGE_AUTOMATION_CAPTURE",Picture);
+        Environment.SetEnvironmentVariable("STUDIO_PROBE_MARK",Picture+".txt");
+        try{
+            typeof(StudioPage).GetMethod("DropPrepared",Hidden)!.Invoke(this.Page,null);
+            // 前の 4 回は続けて押す。後の 4 回は、次のプロセスの用意が済むだけの間を空ける。普段の使い方は、後のほうに近い。
+            for(var Value=1;Value<=8;Value++){
+                var Rested=Value>4;
+                if(Rested){await Task.Delay(20000);}
+                File.Delete(Picture);
+                File.Delete(Picture+".txt");
+                Save(Value);
+                using var Used=new CpuShares();
+                var Clock=Stopwatch.StartNew();
+                new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
+                await this.Until(()=>File.Exists(Picture)&&new FileInfo(Picture).Length>0,60,"実行しても、絵が出ません。 "+this.Find<TextBlock>("Status").Text);
+                Console.WriteLine($"C# を保存してすぐの「実行」 {Value}{(Rested?"（間を空けた）":"")}: 2 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
+                Console.WriteLine("  その間の CPU 時間: "+Used.Take());
+                Require(File.Exists(Picture+".txt")&&File.ReadAllText(Picture+".txt")==Value.ToString(),"保存した C# ではなく、前の版が動きました。");
+                await Task.Delay(1500);
+            }
+        }finally{
+            foreach(var Name in new[]{"CGE_AUTOMATION_FRAMES","CGE_AUTOMATION_CAPTURE","STUDIO_PROBE_MARK"}){Environment.SetEnvironmentVariable(Name,null);}
+        }
+        File.Delete(this.Broken);
+        await this.Calm("足した C# を消しても、落ち着きません。");
     }
     private async Task CheckGameView(){
         await this.OpenGameView();
+        this.SetMotion(false);
         if(Environment.GetEnvironmentVariable("STRESS")!=null){await Task.Delay(1500);return;}
         typeof(StudioPage).GetMethod("OpenViewMenu",Hidden)!.Invoke(this.Page,[this.Page,new RoutedEventArgs()]);
         await Task.Delay(400);
@@ -184,6 +275,7 @@ internal sealed partial class StudioGpuProbe {
     /// <summary>ドラッグの試験だけを行う。</summary>
     private async Task CheckDragOnly(){
         await this.OpenGameView();
+        this.SetMotion(false);
         // 1 つが不合格でも、残りの条件を確かめる。
         var Failures=new List<string>();
         foreach(var Part in new[]{this.CheckGameDrag,this.CheckTurnedDrag,this.CheckStaleDrag,this.CheckSwapDrag}){
@@ -406,8 +498,7 @@ internal sealed partial class StudioGpuProbe {
         File.Copy(this.SceneFile,this.SceneFile+".probe",overwrite:true);
         Trace.Listeners.Add(new TimedLog());
         try{
-            // 最初のコンパイルを裏で済ませる時間。
-            await Task.Delay(25000);
+            await this.Warmed("Live");
             var Text=this.Find<TextBox>("Code").Text;
             var Before=File.ReadAllText(this.SceneFile);
             var Process=this.ViewProcess;
@@ -463,16 +554,17 @@ internal sealed partial class StudioGpuProbe {
             await this.Until(()=>this.Source!=Old&&!this.Is("ViewSwapping")&&this.Notice.Length==0&&this.Pictured,40,"C# の誤りを直しても、新しい版になりません。");
             Console.WriteLine($"C# を直して保存してから、新しい版になるまで {Clock.Elapsed.TotalSeconds:0.0} 秒");
             Require(this.ViewProcess==Process,"C# を直しただけで、描画のプロセスを作り直しました。");
+            await this.KeepsMoving("差し替えた後");
             await this.CheckBusyEdits(Text,Process);
             // 「実行」はシーンを保存する。
             await this.CheckRun();
         }finally{this.RestoreGame();}
     }
     private string Folder=>Path.Combine(Options.Games,"Walk");
-    private async Task Calm(string Message){
+    private async Task Calm(string Message,double Seconds=60){
         // 保存に気づくまでの間は、まだ前の版で落ち着いている。
         await Task.Delay(500);
-        await this.Until(()=>!this.Is("Matching")&&!this.Is("ViewSwapping")&&!this.Stale&&this.Pictured&&this.Notice.Length==0,60,Message);
+        await this.Until(()=>!this.Is("Matching")&&!this.Is("ViewSwapping")&&!this.Stale&&this.Pictured&&this.Notice.Length==0,Seconds,Message);
     }
     /// <summary>待たずに続けて編集しても、最後の状態に合い、プロセスも古い版も増えないこと。</summary>
     private async Task CheckBusyEdits(string Text,int? Process){
@@ -601,8 +693,16 @@ internal sealed partial class StudioGpuProbe {
         typeof(StudioPage).GetMethod("RefreshTypes",Hidden)!.Invoke(this.Page,null);
         await Task.Delay(1200);
         Require(Under(Area).Contains(Cell)&&Box.Text=="1+"&&!Box.IsReadOnly,"打っている間に型の一覧が新しくなると、打った文字が消えます。");
+        // マウスの下に出る説明の吹き出しは、入力ではない。
+        var Tip=new ToolTip{Content="説明"};
+        ToolTipService.SetToolTip(this.Find<TextBlock>("Status"),Tip);
+        Tip.IsOpen=true;
+        await Task.Delay(100);
         Kind.BaseType!.GetMethod("Finish",Hidden)!.Invoke(Cell,[false]);
         await this.Until(()=>!Under(Area).Contains(Cell)&&!this.Is("DetailWaiting"),5,"打ち終わっても、欄を作り直しません。");
+        Require(Tip.IsOpen,"吹き出しを出したままにする確認が、できていません。");
+        Tip.IsOpen=false;
+        ToolTipService.SetToolTip(this.Find<TextBlock>("Status"),null);
         Require(this.Find<TextBox>("Code").Text==Before,"取り消した入力で、シーンの値が変わりました。");
         // 名前を打っている間も同じ。
         typeof(StudioPage).GetMethod("RenameNode",Hidden)!.Invoke(this.Page,[false]);
@@ -668,6 +768,7 @@ internal sealed partial class StudioGpuProbe {
                 await this.Until(()=>File.Exists(Picture)&&new FileInfo(Picture).Length>0,90,"実行しても、絵が出ません。 "+this.Find<TextBlock>("Status").Text);
                 Console.WriteLine($"{Name}の「実行」から 2 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
             }
+            await this.KeepsMoving("「実行」の後");
             Require(!File.ReadAllBytes(Map).AsSpan().SequenceEqual(OldMap),"壁を動かしても、経路の地図が前のままです。");
         }finally{
             Environment.SetEnvironmentVariable("CGE_AUTOMATION_FRAMES",null);

@@ -1,0 +1,34 @@
+{
+  "mode": "new",
+  "files": {
+    "features/ui.motion/feature.json": "be1694fd3f10b8c75c13530ab948ad5a060d1794374cba568222166148917235",
+    "tests/ECSのテスト/UiScreenMotionSpec.cs": "24ac501b4d99bb7dc8afe4b43f673f78049458c4e745277122a91fa7c209869d",
+    "tests/EngineProbe/UiMotionProbe.cs": "f0d336e68f4e71c67459a215dbdbee4dfd13bb624b201dab63bdcfb6630621d8",
+    "tests/UiMenuProbe/Assets/動き/切り抜き動き.cgeuitheme": "d662f0ee3ce9c39c74f838b185b2381dacccf55ef92468e80bb6772f72705b4f",
+    "tests/UiMenuProbe/Assets/動き/選ぶ.wav": "a3407acb6d8b6e8446762ce8172adca6fb1d18374aea78bc3d22c75def41ade7",
+    "tests/UiMenuProbe/Assets/動き/開く.wav": "d5af75ebbb2ae5f69c750b453e3077cfcbd9bcd9b1935698c9bb67154cc06c4d",
+    "tests/UiMenuProbe/Motions.cs": "603f08828ef0ea6cef46b9081fdb33c5395ca8128d8865b88cc357bf5a594f50",
+    "tests/画面UIのテスト/UiFlicker.cs": "f3f7bdbd0dafcdbf4a5cc34a73a9ac9808e3ad3528d5507bfb6b83944a85c6bb",
+    "tests/画面UIのテスト/UiMotionRig.cs": "7b09d5161216655405651bbd22cc03411d09c921026a6087a9dcc617d1bb1b7d",
+    "tests/画面UIのテスト/UiMotionSpec.cs": "3aac6b637a52b9a9c2b8c7949d02f4235d4c3d725c2b68cbbf47ff41e67f7240"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T15:00:09Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ui.motion/feature.json",
+        "tests/ECSのテスト/UiScreenMotionSpec.cs",
+        "tests/EngineProbe/UiMotionProbe.cs",
+        "tests/UiMenuProbe/Assets/動き/切り抜き動き.cgeuitheme",
+        "tests/UiMenuProbe/Assets/動き/選ぶ.wav",
+        "tests/UiMenuProbe/Assets/動き/開く.wav",
+        "tests/UiMenuProbe/Motions.cs",
+        "tests/画面UIのテスト/UiFlicker.cs",
+        "tests/画面UIのテスト/UiMotionRig.cs",
+        "tests/画面UIのテスト/UiMotionSpec.cs"
+      ]
+    }
+  ]
+}

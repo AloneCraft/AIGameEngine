@@ -1,4 +1,5 @@
 using System.Numerics;
+using CSharpGameEngine.Runtime.Physics;
 
 namespace CSharpGameEngine.Effects;
 
@@ -23,8 +24,8 @@ public struct Liquid() {
     /// <summary>初めの水の、底の真ん中（箱の中心からの差、m）と、横幅（R と F、m）。</summary>
     public Vector3 FillAt;
     public Vector2 FillSize=new(1f,1f);
-    /// <summary>下へ引く強さ（m/s²）。</summary>
-    public float Gravity=9.81f;
+    /// <summary>下へ引く強さ（m/s²）。初めは、ほかの物と同じ標準の重力。</summary>
+    public float Gravity=-GravityQuery.Visual.Y;
     /// <summary>水の濁りの色（反射率）と、濁りの濃さ（1 m あたり）。</summary>
     public Vector3 Color=new(0.02f,0.12f,0.16f);
     public float Murk=1.2f;
@@ -138,7 +139,7 @@ public struct Liquid() {
     /// <summary>粒が足した合計から面の速さを出し、物までの距離を調べる。</summary>
     public static void Blend(ref Pool Cell,in EffectCell Here,in Liquid Liquid,in EffectFrame Frame,in SceneSurface Scene){
         var Flow=new Vector3(Average(Cell.PushR,Cell.WeightR),Average(Cell.PushU,Cell.WeightU),Average(Cell.PushF,Cell.WeightF));
-        if(Cell.WeightU>0){ Flow.Y-=Liquid.Gravity*Frame.Step; }
+        if(Cell.WeightU>0){ Flow+=GravityQuery.VisualToward(Liquid.Gravity)*Frame.Step; }
         Cell.Flow=Flow;
         var Near=Scene.At(Here.Place);
         Cell.Gap=MathF.Min(Near.Distance,1e3f);

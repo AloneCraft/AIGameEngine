@@ -6,7 +6,7 @@
     "tests/EffectSplashProbe/Scenes/Lvl_EffectSplashProbe.json": "7204311890e2135232bc9c63e2d86fd7b0f12ff8bb437e27b2cba22aeab10f79",
     "tests/EffectSplashProbe/Scenes/ProbeGameMode.json": "f6749e7733bc2c9a7d0fd2343d36f8a1aa89b4010f8f0da7143883d70eb9e8b0",
     "tests/EngineProbe/EffectSplashProbe.cs": "0584aa11fb6f9aad19c76d996fe811219d0b20ea4c805749c3b390bf0ec26964",
-    "tests/粒のテスト/LiquidSpec.cs": "c2acfb316c280f2da7c2c412d68a438c53616c024c5d92cfc342a4c8c5b4d326",
+    "tests/粒のテスト/LiquidSpec.cs": "27999d8c2aaaf9446502dfa9f0682a4697196daaea928c088f200931327a55f9",
     "tests/粒のテスト/見本/Tub.cs": "227f8b235a878eaabce7a9348702674bb3503615de622c2e2777de0579148ba7",
     "tests/粒のテスト/道具/Liquids.cs": "a58d46ff2d9dadab5262a9f5a39015f0e634fefcc8817226ded6eb240558680d"
   },
@@ -25,6 +25,20 @@
         "tests/粒のテスト/見本/Tub.cs",
         "tests/粒のテスト/道具/Liquids.cs"
       ]
+    },
+    {
+      "utc": "2026-12-28T04:56:59Z",
+      "mode": "existing",
+      "reason": "LiquidSpec.Advance の速さの比べ方だけを直した。粒のごく一部しか届かない面では、整数の丸めが 1 違うだけで速さが 1/6 変わる。重さに対する丸め 1 つ分だけ、余計に許す。重さが十分にある面の条件は同じ。",
+      "changedFiles": [
+        "tests/粒のテスト/LiquidSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-28T07:02:29Z",
+      "mode": "existing",
+      "reason": "LiquidSpec.Advance の速さの比べ方だけを直した。粒のごく一部しか届かない面では、整数の丸めが 1 違うだけで速さが 1/6 変わる。重さに対する丸め 1 つ分だけ、余計に許す。重さが十分にある面の条件は同じ。",
+      "changedFiles": []
     }
   ]
 }

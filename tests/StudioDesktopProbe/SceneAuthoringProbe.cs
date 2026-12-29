@@ -118,10 +118,15 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                 var Status=Find<TextBlock>("Status");
                 var Nodes=Find<ListView>("Nodes");
                 var Cards=Find<StackPanel>("ComponentCards");
-                var Tools=Find<StackPanel>("NodeTools");
+                var Tools=Find<Grid>("NodeTools");
+                var MoreMenu=Find<StackPanel>("SceneMoreMenu");
                 Task Wait()=>Task.Delay(30);
                 void Invoke(Button Target)=>((IInvokeProvider)new ButtonAutomationPeer(Target)).Invoke();
-                Button Tool(string Label)=>Tools.Children.OfType<StackPanel>().SelectMany(static Row=>Row.Children).OfType<Button>().Single(Item=>(string)Item.Content==Label);
+                Button Tool(string Label){
+                    var Mapped=Label=="素材"?"素材を編集":Label;
+                    return Tools.Children.OfType<Button>().Concat(MoreMenu.Children.OfType<Button>())
+                        .Single(Item=>AutomationProperties.GetName(Item)==Mapped);
+                }
                 T InPopup<T>(string Label) where T:FrameworkElement=>VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
                     .SelectMany(Popup=>Tree(Popup.Child)).OfType<T>().Last(Item=>AutomationProperties.GetName(Item)==Label);
 

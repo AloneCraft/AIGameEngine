@@ -1,0 +1,342 @@
+[
+  {
+    "id": "hidden-files",
+    "breaks": "採点の内容を、AI に渡す複製に入れる",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "=>[Folder,..Settings.Hide];",
+    "replace": "=>Settings.Hide.Where(Item=>Item!=Folder).ToArray();",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "hidden-documents",
+    "breaks": "隠すと決めた文書を、複製に入れる",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "=>[Folder,..Settings.Hide];",
+    "replace": "=>[Folder];",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "inside-repository",
+    "breaks": "リポジトリの中に複製を作る",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": ".StartsWith(Repository.Root+Path.DirectorySeparatorChar,",
+    "replace": ".StartsWith(\"?\"+Repository.Root+Path.DirectorySeparatorChar,",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "always-with",
+    "breaks": "いつも手順ありで渡す",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(!With){Layer.Apply(new([],Procedure.Remove));}",
+    "replace": "",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "unbalanced",
+    "breaks": "ありとなしの数をそろえない",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(With!=Without){return With<Without;}",
+    "replace": "",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "mix-ai-balance",
+    "breaks": "別の AI の回数も合わせて割り当てる",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "(Request,Procedure,Ai,Version)).Select",
+    "replace": "(Request,Procedure,Item.Ai,Version)).Select",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "reveal",
+    "breaks": "ありとなしのどちらかを画面に出す",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "return new{Id,Work=Copy.Root,",
+    "replace": "return new{Id,With,Work=Copy.Root,",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "reveal-finish",
+    "breaks": "採点のときに、どちらかを画面に出す",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "return new{Id,Passed,Checks=Scores,",
+    "replace": "return new{Id,Passed,Run.With,Checks=Scores,",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "no-start-state",
+    "breaks": "始めの状態にそろえない",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "            Layer.Apply(Trial.Start);\n            var Definition",
+    "replace": "            var Definition",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "scope-ignored",
+    "breaks": "範囲の外の変更を見逃す",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(Outside.Length>0){(State",
+    "replace": "if(Outside.Length>99){(State",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "stop-at-first",
+    "breaks": "一つ落ちたら、残りの検査を行わない",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "foreach(var Check in Trial.Checks){Results.Add(await CheckRunner.RunOne(Check,Root,Evidence,Token));}",
+    "replace": "Results.AddRange((await CheckRunner.Run(Trial.Checks.Select((Check,At)=>Check with{Stage=At+2}),Root,Evidence,Token)));",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "blocked-counts",
+    "breaks": "採点できないときも記録する",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(Results.FirstOrDefault(Result=>Result.State==CheckState.Blocked) is { } Blocked){",
+    "replace": "if(Results.FirstOrDefault(Result=>Result.State==CheckState.Blocked&&Result.Id==\"\") is { } Blocked){",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "grading-left",
+    "breaks": "採点のファイルを複製に残す",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "}finally{Layer.Undo();}",
+    "replace": "}finally{}",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "changed-grading",
+    "breaks": "渡した後に変わった採点で判定する",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(this.Definition(Run.Request)!=Run.Definition){",
+    "replace": "if(Run.Definition==\"\"){",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "grade-twice",
+    "breaks": "同じ試しを二度採点する",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(File.Exists(this.RecordPath(Run.Request,Id))){",
+    "replace": "if(Id==\"\"){",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "copy-left",
+    "breaks": "採点した複製を片付けない",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "            Delete(Path.GetDirectoryName(Run.Work)!);",
+    "replace": "",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "overwrite-notes",
+    "breaks": "書いていない項目を消す",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(!Values.TryGetValue(Name,out var Text)){return Old;}\n            if(!int",
+    "replace": "if(!Values.TryGetValue(Name,out var Text)){return null;}\n            if(!int",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "negative",
+    "breaks": "負の回数を受け付ける",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(!int.TryParse(Text,NumberStyles.None,",
+    "replace": "if(!int.TryParse(Text,NumberStyles.AllowLeadingSign,",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "mix-versions",
+    "breaks": "条件が変わる前の記録も数える",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "Where(Item=>Item.Version==Records[^1].Version)",
+    "replace": "Where(Item=>Item.Version!=\"\")",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "mix-ai-report",
+    "breaks": "違う AI の記録を合わせて判定する",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "Records.GroupBy(Item=>Item.Ai)",
+    "replace": "Records.GroupBy(Item=>Records[0].Ai)",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "too-few",
+    "breaks": "回数が足りなくても判定する",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(With.Runs<Needed||Without.Runs<Needed){",
+    "replace": "if(With.Runs<1||Without.Runs<1){",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "missing-notes",
+    "breaks": "作者の記録がなくても数える",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "Same.Where(Item=>Item.Fixes!=null)",
+    "replace": "Same.Where(Item=>Item.Id!=\"\")",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "fixes-ignored",
+    "breaks": "作者の手直しが増えても、外す候補にする",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "||Without.Fixes>With.Fixes",
+    "replace": "",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "worse-hidden",
+    "breaks": "合格が減っても、低下としない",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "Rate(Without.Passed,Without)<Rate(With.Passed,With)||Without.Failed.Any(Item=>Rate(Item.Value,Without)>Rate(With.Failed.GetValueOrDefault(Item.Key),With))||",
+    "replace": "",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "unclear-hidden",
+    "breaks": "どちらも合格しない依頼で、低下なしとする",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "}else if(Without.Passed==0){\n            Verdict=Unclear;\n        }",
+    "replace": "}",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "samples-in-version",
+    "breaks": "ゲームの外の文書の変更で、条件が変わったことにする",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "Repository.Combine(new Repository(Copy.Root).Everything())",
+    "replace": "Repository.Combine(Repository.Everything())",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "drifted-text",
+    "breaks": "手順の文章が変わっても知らせない",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "foreach(var Edit in Group){Text=WorkspaceCopy.ReplaceOnce(",
+    "replace": "foreach(var Edit in Group.Take(0)){Text=WorkspaceCopy.ReplaceOnce(",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "verify-unchanged",
+    "breaks": "何もしなくても合格する依頼を認める",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(Failed.Length==0){Problems.Add(\"何もしなくても合格します。\");}",
+    "replace": "",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "verify-wrong-check",
+    "breaks": "決めたのと違う検査で落ちても認める",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": ".ToHashSet().SetEquals(Sample.Fails)",
+    "replace": ".ToHashSet().IsSupersetOf(Sample.Fails.Take(0))",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "verify-no-answer",
+    "breaks": "正解の見本がなくても認める",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "if(Samples.All(Sample=>Sample.Fails.Length>0)){",
+    "replace": "if(Samples.Length==0){",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "verify-uncaught",
+    "breaks": "一度も落ちない検査を認める",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": ".Where(Check=>!Caught.Contains(Check))){",
+    "replace": ".Where(Check=>Check==\"\")){",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "verify-leftover",
+    "breaks": "前の見本の変更を残す",
+    "file": "tools/EngineHarness/TrialHarness.cs",
+    "find": "            Layer.Undo();\n            var Failed",
+    "replace": "            var Failed",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "replace-first",
+    "breaks": "二か所に一致しても置き換える",
+    "file": "tools/EngineHarness/WorkspaceCopy.cs",
+    "find": "if(First<0||Text.IndexOf(Find,First+1,StringComparison.Ordinal)>=0){\n            throw",
+    "replace": "if(First<0){\n            throw",
+    "caughtBy": [
+      "trials"
+    ]
+  },
+  {
+    "id": "scope-name",
+    "breaks": "範囲の検査の名前を、依頼の検査に使える",
+    "file": "tools/EngineHarness/TrialFiles.cs",
+    "find": "Check.Id==Scope",
+    "replace": "Check.Id==\"\"",
+    "caughtBy": [
+      "trials"
+    ]
+  }
+]

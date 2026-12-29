@@ -52,6 +52,7 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>Windowsのテスト</_Parameter1></AssemblyAttribute>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>画面UIのテスト</_Parameter1></AssemblyAttribute>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>取り込みのテスト</_Parameter1></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>描画のテスト</_Parameter1></AssemblyAttribute>
   </ItemGroup>
   <Target Name="CgeCopyModelProductionWorker" AfterTargets="Build">
     <MSBuild Projects="..\Cook.Cli\Cook.Cli.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration);Platform=AnyCPU" RemoveProperties="RuntimeIdentifier;SelfContained">

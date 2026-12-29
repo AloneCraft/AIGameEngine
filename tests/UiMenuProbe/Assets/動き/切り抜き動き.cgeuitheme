@@ -1,0 +1,23 @@
+{
+  "schema": "cge-ui-theme/2",
+  "base": "Assets/形/切り抜き.cgeuitheme",
+  "rules": {
+    "menu:open": { "opacity": 0, "shift": [-80, 0], "motion": { "time": 0.08 } },
+    "item:closed": { "opacity": 0, "motion": { "delay": 0.3 } },
+    "item@2:closed": { "shift": [120, 0], "motion": { "time": 0.08, "delay": 0 } }
+  },
+  "clips": {
+    "出た瞬間の赤": {
+      "on": "item@1:opened", "length": 0.34,
+      "tracks": [{ "target": "label", "property": "color", "keys": [[0, null], [0.3, "$赤"], [0.32, null]], "ease": "step" }]
+    },
+    "選んだ瞬間": {
+      "on": "item:selected", "length": 0.1, "sound": "Assets/動き/選ぶ.wav",
+      "tracks": [
+        { "target": "decor.水色の三角", "property": "points", "keys": [[0, [[-0.9, 0.7], [1.05, -0.1], [0.9, 1.0]]], [0.1, null]], "ease": "out" },
+        { "target": "label", "property": "color", "keys": [[0, "$赤"], [0.1, null]] }
+      ]
+    },
+    "開く音": { "on": "menu@1:opened", "length": 0.1, "sound": "Assets/動き/開く.wav" }
+  }
+}

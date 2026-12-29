@@ -1,0 +1,52 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/ui.studio/feature.json": "30535e130c34270f68207fa576f0e0910fddd79e5f110633cc50a62a8ce56f80",
+    "tests/EngineProbe/UiStudioProbe.cs": "3be0c1673f191fbefd92bca81e384b4c8bd0b4896892bd9077507432bd008102",
+    "tests/StudioDesktopProbe/UiLookPaneProbe.cs": "2d4cf30e9c927a4a7f0f328c10b3faf50155d8a97614c7eee1f9dc947f73e6cd",
+    "tests/画面UIのテスト/UiLookEditorSpec.cs": "d4e29598d0a50d6a0193d5ad1fbf45c90719f62a96b0a7975c8bd197825215c7",
+    "tests/画面UIのテスト/UiLookExplainSpec.cs": "1142c359b00ab5915fe0805b62249f0532e18574a3946889b92a67b68564e0a9",
+    "tests/画面UIのテスト/UiTextDocumentSpec.cs": "df4a577b4e2ac79f8e6a27e220bd8c59db59bb7693548e770f16d168a0ab3c28"
+  },
+  "history": [
+    {
+      "utc": "2026-12-28T14:51:29Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ui.studio/feature.json",
+        "tests/画面UIのテスト/UiTextDocumentSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-28T14:55:18Z",
+      "mode": "existing",
+      "reason": "検査に、間違いが増える変更を断る試験を足した。最少の件数を 4 から 6 に上げた",
+      "changedFiles": [
+        "features/ui.studio/feature.json",
+        "tests/画面UIのテスト/UiLookEditorSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-29T00:29:53Z",
+      "mode": "existing",
+      "reason": "Studio の画面、出どころの表示、並びの途中に足す操作を作ったので、それらを確かめる検査を足す。前からある検査は緩めていない。edit の件数は 6 から 7 に増える。",
+      "changedFiles": [
+        "features/ui.studio/feature.json",
+        "tests/StudioDesktopProbe/UiLookPaneProbe.cs",
+        "tests/画面UIのテスト/UiLookExplainSpec.cs",
+        "tests/画面UIのテスト/UiTextDocumentSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-29T01:05:53Z",
+      "mode": "existing",
+      "reason": "合格の条件のうち、ゲームと道具の絵の一致と、100 行の一覧で点を引く速さを検査に足す。前からある検査は緩めていない。studio の件数は 19 から 20 に増える。",
+      "changedFiles": [
+        "features/ui.studio/feature.json",
+        "tests/EngineProbe/UiStudioProbe.cs",
+        "tests/StudioDesktopProbe/UiLookPaneProbe.cs"
+      ]
+    }
+  ]
+}

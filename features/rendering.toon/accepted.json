@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-25T16:23:45Z",
+  "sourceFingerprint": "4d8f17ca70767f8a20e084d28dfd70930ec66d0c242f7058b3ee731d6ec08de7",
+  "freezeFingerprint": "928ab204a786221ef2d37ea5fcba6df2082e8150e6172cb5cad89b65e59093dc",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "build-game",
+    "translate",
+    "unused",
+    "shading",
+    "outline",
+    "encoding",
+    "game"
+  ],
+  "mutants": [
+    "undeclared-name",
+    "toon-for-all",
+    "no-edge",
+    "shadow-outside-steps",
+    "glowing-roof",
+    "shadow-through-body",
+    "outline-without-width",
+    "outline-fixed-pixels",
+    "outline-on-front",
+    "outline-over-cut",
+    "exposure-twice",
+    "no-fog-on-line",
+    "linear-line-color",
+    "no-outline-in-game",
+    "program-without-toon"
+  ]
+}

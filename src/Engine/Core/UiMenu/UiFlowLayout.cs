@@ -84,7 +84,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
 
     /// <summary>入れ物と、その中の並びを作る。中のメニューは開く 1 行になる。</summary>
     internal UiFlowNode Build(UiNode Surface){
-        var Style=Menu.StyleOf(Surface.Part);
+        var Style=Menu.StyleOf(Surface.Part,Surface.Row);
         var Result=new UiFlowNode(Surface,Surface.Kind,Style){ IsRow=Style.IsRow,Align=Style.Align??"start" };
         this.Fill(Result);
         return Result;
@@ -96,7 +96,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
             var Part=Source.Part;
             // 一番外側のメニューは、画面とは別に並べる。
             if(Part.IsOuterMenu){ continue; }
-            var Style=Menu.RowStyleOf(Part);
+            var Style=Menu.RowStyleOf(Part,Source.Row);
             if(!Style.IsShown){ continue; }
             var IsPlaced=Style.Place is not null;
             var Row=Rows;
@@ -133,7 +133,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
     /// <summary>見せる行だけの大きさ。直角の向きは、送って隠れている行も数えるので、送っても変わらない。</summary>
     private static Vector2 SizeOf(UiFlowNode Node,int First,int Last){
         if(!Node.IsContainer){ return Node.Size; }
-        return Written(Node.Style,Turn(ContentOf(Node,First,Last),Along(Node.Size,!Node.IsRow),Node.IsRow)+Node.Style.Padding*2f);
+        return Written(Node.Style,Turn(ContentOf(Node,First,Last),Along(Node.Size,!Node.IsRow),Node.IsRow)+Node.Style.Padding.Both);
     }
     /// <summary>見せる行の、並ぶ向きの長さ。縁は入れない。</summary>
     private static float ContentOf(UiFlowNode Node,int First,int Last){
@@ -150,7 +150,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
     private Vector2 LeafSize(UiFlowNode Node){
         var Style=Node.Style;
         if(Node.Kind==UiKind.Text){
-            var Size=this.TextSize(Style,Node.Source.TextOf("text"),out var Shown);
+            var Size=this.TextSize(Style,Menu.LabelOf(Node.Source),out var Shown);
             Node.Text=Shown;
             return Size;
         }
@@ -170,7 +170,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
             }
             Inner.X+=Style.Gap*Math.Max(0,Node.Columns.Count-1);
         }
-        return Written(Style,Inner+Style.Padding*2f);
+        return Written(Style,Inner+Style.Padding.Both);
     }
 
     // ---- 項目の中 ----
@@ -185,17 +185,17 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
         switch(Name){
             case UiLookTable.Icon:
                 if(!Part.Values.ContainsKey("icon")){ return null; }
-                return new(Name,Style,"",Written(Style,Square+Style.Padding*2f));
+                return new(Name,Style,"",Written(Style,Square+Style.Padding.Both));
             case UiLookTable.Arrow:
                 if(Part.Kind!=UiKind.Menu){ return null; }
-                return new(Name,Style,"",Written(Style,Square+Style.Padding*2f));
+                return new(Name,Style,"",Written(Style,Square+Style.Padding.Both));
             case UiLookTable.Bar:
                 return new(Name,Style,"",Written(Style,new(ShortestBar,Style.Size*BarShare)));
             case UiLookTable.Value when Part.Kind==UiKind.Toggle&&Source.IsOn is not null:
-                return new(Name,Style,"",Written(Style,Square+Style.Padding*2f));
+                return new(Name,Style,"",Written(Style,Square+Style.Padding.Both));
         }
         var Text=Name switch {
-            UiLookTable.Label=>Source.TextOf("text"),
+            UiLookTable.Label=>Menu.LabelOf(Source),
             UiLookTable.Help=>Source.TextOf("help"),
             UiLookTable.Value=>Source.TextOf("value"),
             UiLookTable.Access when Part.Values.TryGetValue("access",out var Key)=>$"({Key.Text})",
@@ -220,11 +220,12 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
     /// <summary>字の大きさ。<c>width</c> があれば、その幅で折り返す。</summary>
     private Vector2 TextSize(UiStyle Style,string Text,out string Shown){
         Shown=Text;
-        if(Style.Width is { }Width){ Shown=this.Wrap(Style,Text,Width-Style.Padding.X*2f); }
-        return Written(Style,Measure.Text(Style.Font,Shown,Style.Size)+Style.Padding*2f);
+        if(Style.Width is { }Width){ Shown=this.Wrap(Style,Text,Width-Style.Padding.Both.X); }
+        return Written(Style,this.TextSize(Style,Shown)+Style.Padding.Both);
     }
+    private Vector2 TextSize(UiStyle Style,string Text)=>UiText.SizeOf(Measure,Style.Font,Text,Style.Size,Style.Spacing,Style.LineHeight);
     private string Wrap(UiStyle Style,string Text,float Width){
-        if(Measure.Text(Style.Font,Text,Style.Size).X<=Width+Tolerance){ return Text; }
+        if(this.TextSize(Style,Text).X<=Width+Tolerance){ return Text; }
         var Result=new StringBuilder();
         foreach(var Paragraph in Text.Split('\n')){
             if(Result.Length>0){ Result.Append('\n'); }
@@ -243,6 +244,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
         var Count=0;
         var Best=0;
         foreach(var Letter in Text.EnumerateRunes()){
+            if(Count>0){ Used+=Style.Spacing; }
             Used+=Measure.Text(Style.Font,Letter.ToString(),Style.Size).X;
             if(Used>Width+Tolerance&&Count>0){
                 if(Letter.Value==' '||CanBreak(Text,Count)){ return Count; }
@@ -271,7 +273,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
         var Style=Surface.Style;
         var Fixed=Style.Height;
         if(Surface.IsRow){ Fixed=Style.Width; }
-        var Inner=Math.Min(Fixed??Room,Room)-Along(Style.Padding,Surface.IsRow)*2f+Tolerance;
+        var Inner=Math.Min(Fixed??Room,Room)-Along(Style.Padding.Both,Surface.IsRow)+Tolerance;
         bool Holds(int From,int To)=>To-From<Style.Rows&&ContentOf(Surface,From,To)<=Inner;
         if(Holds(0,Count-1)){
             Surface.First=0;
@@ -302,7 +304,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
         return (Screen-Size)*Share;
     }
     /// <summary>基準の場所。左上を 0、右下を 1 とする。</summary>
-    private static Vector2 ShareOf(string Place){
+    internal static Vector2 ShareOf(string Place){
         var Result=new Vector2(0.5f);
         if(Place.Contains("left",StringComparison.Ordinal)){ Result.X=0f; }
         if(Place.Contains("right",StringComparison.Ordinal)){ Result.X=1f; }
@@ -324,7 +326,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
         if(Node.IsContainer){ this.ArrangeRows(Node,Place,Size,First,Last,Children); }
         else { ArrangeInner(Node,Place,Size,Children); }
         return new(){
-            Node=Node.Source,Kind=Node.Kind,Place=Place,Size=Size,Text=Node.Text,Children=Children,IsRow=Node.IsRow,
+            Node=Node.Source,Kind=Node.Kind,Place=Place,Size=Size,Text=Node.Text,Children=Children,IsRow=Node.IsRow,Row=Node.Row,Style=Node.Style,
             HasBefore=Node.IsContainer&&Node.Kind!=UiKind.Group&&First>0,
             HasAfter=Node.IsContainer&&Node.Kind!=UiKind.Group&&Last<Node.Count-1,
         };
@@ -337,7 +339,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
     }
     private void ArrangeRows(UiFlowNode Owner,Vector2 Place,Vector2 Size,int First,int Last,List<UiBox>Result){
         var IsRow=Owner.IsRow;
-        var Room=Size-Owner.Style.Padding*2f;
+        var Room=Size-Owner.Style.Padding.Both;
         var Shown=Owner.Visible(First,Last).ToArray();
         var Rest=Math.Max(0f,Along(Room,IsRow)-ContentOf(Owner,First,Last));
         var Weight=Shown.Sum(static Child=>Child.Style.Grow);
@@ -354,7 +356,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
                 case "end":Cross=Free;break;
                 case "stretch":Wide+=Math.Max(0f,Free);break;
             }
-            var At=Place+Owner.Style.Padding+Turn(Main,Cross,IsRow)+Child.Style.Offset(Child.Row);
+            var At=Place+Owner.Style.Padding.Start+Turn(Main,Cross,IsRow)+Child.Style.Offset(Child.Row);
             Result.Add(this.Arrange(Child,At,Turn(Long,Wide,IsRow),First,Last));
             Main+=Long+Owner.Style.Gap;
         }
@@ -365,7 +367,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
     }
     private static void ArrangeInner(UiFlowNode Node,Vector2 Place,Vector2 Size,List<UiBox>Result){
         var Style=Node.Style;
-        var Room=Size-Style.Padding*2f;
+        var Room=Size-Style.Padding.Both;
         var Columns=Node.Columns;
         var Weights=Columns.Select(static Column=>Column.Max(static Part=>Part.Grow)).ToArray();
         var Weight=Weights.Sum();
@@ -385,7 +387,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
                 var Own=Part.Size;
                 if(Part.Grow>0f){ Own.X=Width; }
                 if(Style.Align=="stretch"&&Column.Count==1){ Own.Y=Math.Max(Own.Y,Room.Y); }
-                Result.Add(new(){ Node=Node.Source,Kind=Node.Kind,Inner=Part.Name,Place=Place+Style.Padding+new Vector2(X,Y)+Part.Style.Offset(Node.Row),Size=Own,Text=Part.Text });
+                Result.Add(new(){ Node=Node.Source,Kind=Node.Kind,Inner=Part.Name,Place=Place+Style.Padding.Start+new Vector2(X,Y)+Part.Style.Offset(Node.Row),Size=Own,Text=Part.Text,Row=Node.Row,Style=Part.Style });
                 Y+=Own.Y;
             }
             X+=Width+Style.Gap;
@@ -400,9 +402,9 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
         return this.PlaceMade(Kind,Style,Size,Shown);
     }
     /// <summary>戻るボタンか、選んでいる項目に付く印。大きさを書かなければ、字の大きさの四角にする。</summary>
-    internal UiBox Mark(UiKind Kind,UiStyle Style)=>this.PlaceMade(Kind,Style,Written(Style,new Vector2(Style.Size)+Style.Padding*2f),"");
+    internal UiBox Mark(UiKind Kind,UiStyle Style)=>this.PlaceMade(Kind,Style,Written(Style,new Vector2(Style.Size)+Style.Padding.Both),"");
     private UiBox PlaceMade(UiKind Kind,UiStyle Style,Vector2 Size,string Text){
         var Place=this.Anchor(Style.Place??"top-left",Size)+Style.Offset(0);
-        return new(){ Kind=Kind,Place=Place,Size=this.Full(Style,Place,Size),Text=Text };
+        return new(){ Kind=Kind,Place=Place,Size=this.Full(Style,Place,Size),Text=Text,Style=Style };
     }
 }

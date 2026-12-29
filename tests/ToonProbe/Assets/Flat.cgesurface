@@ -1,0 +1,5 @@
+// 基本の色だけを決める計算。トゥーンの影は、エンジンが塗る。
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.BaseColor=float3(0.5,0.5,0.5);
+    o.Roughness=0.2;
+}

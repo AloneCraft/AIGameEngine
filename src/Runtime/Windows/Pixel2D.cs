@@ -86,7 +86,7 @@ public sealed class TileMapLibrary {
         if(Cache.TryGetValue(Path,out var Found)){ return Found; }
         T?Result=null;
         try {
-            if(ScreenUi.ReadBesideTheGame(Path) is{ }Bytes){ Result=Parse(Bytes); }
+            if(GameFiles.Read(Path) is{ }Bytes){ Result=Parse(Bytes); }
             else { Console.Error.WriteLine($"CGE-TILEMAP '{Path}' was not found."); }
         } catch(Exception Error) when(Error is FormatException or IOException or UnauthorizedAccessException){
             Console.Error.WriteLine($"CGE-TILEMAP '{Path}' could not be read: {Error.Message}");

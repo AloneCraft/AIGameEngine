@@ -1,0 +1,1051 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "WaterLookProbe.Scenes",
+  "className": "Lvl_WaterLookProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "c5e4fe9f-5cd2-57cd-8290-41a5d48505b8",
+    "name": "Level",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyAtmosphere",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "members": {
+          "Intensity": 1
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "2d44a47d-d65c-5fb3-bc50-e1fc5b1415d2",
+        "name": "Sun",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": 0
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.13,
+                  "U": -0.1,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 0.96,
+                "B": 0.9
+              },
+              "Illuminance": {
+                "Lux": 7
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "members": {
+              "Priority": 100,
+              "Bias": {
+                "Meters": 0.005
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "c8c17fc9-5cb0-5574-aa61-b8c6ed88eaf1",
+        "name": "Meadow",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": -0.8,
+                "F": 20
+              },
+              "Scale": {
+                "R": 1600,
+                "U": 0.5,
+                "F": 1600
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.13,
+              "ColorG": 0.19,
+              "ColorB": 0.06,
+              "Roughness": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "1af8bb90-e1dd-557d-86c9-b92d4e90b21c",
+        "name": "UpperFloor",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -7,
+                "U": 0.5,
+                "F": 0
+              },
+              "Scale": {
+                "R": 10,
+                "U": 2,
+                "F": 8
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "51493da0-ae00-596e-97ec-bc18dd253693",
+        "name": "LowerFloor",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 5,
+                "U": -0.25,
+                "F": 0
+              },
+              "Scale": {
+                "R": 14,
+                "U": 0.5,
+                "F": 8
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "df00910e-43bd-51a7-abc4-2fc4a4896d2b",
+        "name": "BackWall",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 1.0,
+                "F": 4.25
+              },
+              "Scale": {
+                "R": 24,
+                "U": 3.5,
+                "F": 0.5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "3453427d-2656-52ce-8d26-d6b2e093b386",
+        "name": "FrontWall",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0.2,
+                "F": -4.25
+              },
+              "Scale": {
+                "R": 24,
+                "U": 1.9,
+                "F": 0.5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "035c250b-24a0-58ce-9dab-6de7939514c7",
+        "name": "FrontWallUpper",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -7,
+                "U": 1.6,
+                "F": -4.25
+              },
+              "Scale": {
+                "R": 10,
+                "U": 1.2,
+                "F": 0.5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "c8d3b7d4-50d5-5818-94b2-d334b10b3d6d",
+        "name": "EndWall",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -12.25,
+                "U": 1.0,
+                "F": 0
+              },
+              "Scale": {
+                "R": 0.5,
+                "U": 3.5,
+                "F": 9
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "522029b1-5ba1-5d92-8ca8-ffb2b9b5aeee",
+        "name": "Weir",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 10.0,
+                "U": 0.3,
+                "F": 0
+              },
+              "Scale": {
+                "R": 0.3,
+                "U": 0.6,
+                "F": 8
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7f39afc5-7243-5904-87cc-34e57c32086a",
+        "name": "GateSideBack",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.1,
+                "F": 2.5
+              },
+              "Scale": {
+                "R": 0.3,
+                "U": 1.2,
+                "F": 3
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "e8b68318-00ce-547a-bb78-33a300ee14d5",
+        "name": "GateSideFront",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.1,
+                "F": -2.5
+              },
+              "Scale": {
+                "R": 0.3,
+                "U": 1.2,
+                "F": 3
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "950b4101-ef4a-5d7a-bece-e2066f6c23f6",
+        "name": "Gate",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.1,
+                "F": 0
+              },
+              "Scale": {
+                "R": 0.08,
+                "U": 1.2,
+                "F": 2
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.45,
+              "ColorG": 0.27,
+              "ColorB": 0.13,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.RigidBody",
+            "members": {
+              "MotionType": "Kinematic"
+            }
+          },
+          {
+            "type": "WaterLookProbe.ProbeGate",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "9c3ec35e-31bd-5045-ab89-0a5b3972fbd5",
+        "name": "Stone",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 3.4,
+                "U": 0.35,
+                "F": -1.2
+              },
+              "Scale": {
+                "R": 1.2,
+                "U": 0.9,
+                "F": 1.2
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0,
+                  "U": 0.07,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "8fc65079-557f-5074-b305-6e23cb85aaac",
+        "name": "Water",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.WaterFlow",
+            "members": {
+              "Width": 24,
+              "Length": 8,
+              "CellSize": 0.25,
+              "MaximumDepth": 3,
+              "Blocks": {
+                "Value": 256
+              },
+              "RightEdge": "Open"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "Program": "Assets/Water.cgesurface",
+              "TwoSided": true
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "c4151d3e-8086-5760-a24b-1f7d9c11f3a0",
+        "name": "Spring",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -10.5,
+                "U": 2,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.WaterSource",
+            "members": {
+              "Rate": 1.6,
+              "Radius": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "a7c9b82e-20ae-5f97-bc2a-e632fdbade96",
+        "name": "SpringBelow",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 6,
+                "U": 1,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.WaterSource",
+            "members": {
+              "Rate": 0.6,
+              "Radius": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "1f7c3e17-8ef9-584b-a35a-5f07bd7a5520",
+        "name": "CrateA",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 4.5,
+                "U": 1.2,
+                "F": 1.5
+              },
+              "Scale": {
+                "R": 0.7,
+                "U": 0.7,
+                "F": 0.7
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.45,
+              "ColorG": 0.27,
+              "ColorB": 0.13,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.RigidBody",
+            "members": {
+              "Mass": 150
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "9d8530d9-0868-59a8-9e57-b2b606b74829",
+        "name": "CrateB",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 6.5,
+                "U": 1.2,
+                "F": -1.5
+              },
+              "Scale": {
+                "R": 1.2,
+                "U": 0.4,
+                "F": 0.8
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0,
+                  "U": 0.1,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.45,
+              "ColorG": 0.27,
+              "ColorB": 0.13,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.RigidBody",
+            "members": {
+              "Mass": 140
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "89d0e458-2413-5b07-95ef-947665ff8a71",
+        "name": "PanelFloor",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 200,
+                "U": -0.25,
+                "F": 0
+              },
+              "Scale": {
+                "R": 12,
+                "U": 0.5,
+                "F": 9
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.02,
+              "ColorG": 0.02,
+              "ColorB": 0.02,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "c34ef7c6-ab6b-5d68-b2c2-8487985b5f60",
+        "name": "PanelWater",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 200,
+                "U": 0,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.WaterFlow",
+            "members": {
+              "Width": 5,
+              "Length": 3,
+              "CellSize": 0.25,
+              "StartsWithWater": true,
+              "StartLevel": 0.5,
+              "MaximumDepth": 2,
+              "Blocks": {
+                "Value": 256
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "Program": "Assets/Half.cgesurface",
+              "TwoSided": true
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "155860ee-ed0e-5f9b-b3f0-b2c078825397",
+        "name": "PanelBelow",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 198.8,
+                "U": 0.46,
+                "F": 0
+              },
+              "Scale": {
+                "R": 1,
+                "U": 0.02,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0,
+              "ColorG": 0,
+              "ColorB": 0,
+              "Metallic": 1,
+              "Roughness": 1,
+              "EmissiveR": 0.5,
+              "EmissiveG": 0.5,
+              "EmissiveB": 0.5
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "64941365-37ef-5780-8a19-00df9eae277a",
+        "name": "PanelAbove",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 201.2,
+                "U": 0.52,
+                "F": 0
+              },
+              "Scale": {
+                "R": 1,
+                "U": 0.02,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0,
+              "ColorG": 0,
+              "ColorB": 0,
+              "Metallic": 1,
+              "Roughness": 1,
+              "EmissiveR": 0.25,
+              "EmissiveG": 0.25,
+              "EmissiveB": 0.25
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "3d381265-87d4-5e7e-b890-1a64efd3dbb0",
+        "name": "PanelAir",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 200,
+                "U": 0.52,
+                "F": 3
+              },
+              "Scale": {
+                "R": 1,
+                "U": 0.02,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0,
+              "ColorG": 0,
+              "ColorB": 0,
+              "Metallic": 1,
+              "Roughness": 1,
+              "EmissiveR": 0.25,
+              "EmissiveG": 0.25,
+              "EmissiveB": 0.25
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "1b779a77-2372-532a-99ab-ff6df8e4a1a0",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 8,
+                "U": 4.6,
+                "F": -9.5
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.055,
+                  "U": -0.075,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "FarZ": 2000
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/fluid.look/feature.json": "ddfd4f34c0f4f161c0b72fa80961cc712cff6ffc46a51ba8c2e590d99a13b386",
+    "tests/EngineProbe/LookProbe.cs": "fdea04608b8443adab07727ba3391f31fc86ff2d77991af23555b1b5f625a89b",
+    "tests/WaterBodyProbe/LookGame.cs": "dccd1e9c42b253f8cddb61b5e95b65055a121767fc62f22d2960438ab3c6470e",
+    "tests/WaterLookProbe/Probe.cs": "f4c965c5b2fd629e69fd701a023d568b05f15d9bd8dc9296b1742f1bb2500fff",
+    "tests/WaterLookProbe/Scenes/Lvl_WaterLookProbe.json": "fd6b32a26b2f979d46221ac98334b6aaadaab7fb03396e08c3a23677c20e546d",
+    "tests/WaterLookProbe/Scenes/ProbeGameMode.json": "5dcb5079f13d4d599b7d87f3c427684abaeb228cae5700056d2e244df367645e"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T16:46:47Z",
+      "mode": "existing",
+      "reason": "見た目の作り方を画像で比べながら決めたため、段階 6 の実装は検査と並べて書いた。検査が正しいことは、壊した実装 17 件を全部見つけることで確かめる",
+      "changedFiles": [
+        "features/fluid.look/feature.json",
+        "tests/EngineProbe/LookProbe.cs",
+        "tests/WaterBodyProbe/LookGame.cs",
+        "tests/WaterLookProbe/Probe.cs",
+        "tests/WaterLookProbe/Scenes/Lvl_WaterLookProbe.json",
+        "tests/WaterLookProbe/Scenes/ProbeGameMode.json"
+      ]
+    }
+  ]
+}

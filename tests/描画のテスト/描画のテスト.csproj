@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    製品の Stage のシェーダーを Vulkan で動かして小さな絵を描き、点の値を手計算と比べる。
+    Direct3D 12 の側（描く順、置き場の受け渡し）は確かめない。そちらは tests/EngineProbe が Windows で調べる。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CSharpGameEngine.Drawing.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+    <!-- Cge が一緒に置く Windows 用の DXC を写さない。ここでは SPIR-V を作れる DXC を使う。 -->
+    <_GetChildProjectCopyToOutputDirectoryItems>false</_GetChildProjectCopyToOutputDirectoryItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
+    <PackageReference Include="Vortice.Dxc" Version="3.9.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\tools\Cge\Cge.csproj" />
+  </ItemGroup>
+</Project>

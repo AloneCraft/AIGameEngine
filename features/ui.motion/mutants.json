@@ -1,0 +1,102 @@
+[
+  {
+    "id": "interrupt-jumps",
+    "breaks": "途中で状態から外れると、入り具合が 0 へ飛ぶ",
+    "file": "src/Engine/Core/UiMenu/UiMotion.cs",
+    "find": "Track.Shares[Index]=Math.Max(0f,Track.Shares[Index]-Time.StepOf(Motion.Seconds));",
+    "replace": "Track.Shares[Index]=0f;",
+    "caughtBy": [
+      "motion"
+    ]
+  },
+  {
+    "id": "steps-are-skipped",
+    "breaks": "飛び飛びの鍵が、遅いフレームでは見えないまま過ぎる",
+    "file": "src/Engine/Core/UiMenu/UiMotion.cs",
+    "find": "this.Steps[Index]=Math.Min(this.Steps[Index]+1,Track.StepAt(this.Elapsed));",
+    "replace": "this.Steps[Index]=Track.StepAt(this.Elapsed);",
+    "caughtBy": [
+      "motion"
+    ]
+  },
+  {
+    "id": "submenu-stays-behind",
+    "breaks": "画面を閉じても、下位の時間を閉じ始めない",
+    "file": "src/Engine/Core/UiMenu/UiMotion.cs",
+    "find": "foreach(var Stage in this.Stages){ Stage.Own?.Turn(true); }",
+    "replace": "foreach(var Stage in this.Stages){ Stage.Own?.Turn(false); }",
+    "caughtBy": [
+      "motion"
+    ]
+  },
+  {
+    "id": "loss-after-gain",
+    "breaks": "値が増えた後に、減った分の帯が残る",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
+    "find": "if(Late.Shown.X<=Now){ Late.Set(Slide.Shown); }",
+    "replace": "",
+    "caughtBy": [
+      "motion"
+    ]
+  },
+  {
+    "id": "less-motion-plays-clips",
+    "breaks": "「動きを減らす」でも時間割を流す",
+    "file": "src/Engine/Core/UiMenu/UiMotion.cs",
+    "find": "if(!Motion.IsStill&&Clip.Tracks.Count>0){",
+    "replace": "if(Clip.Tracks.Count>0){",
+    "caughtBy": [
+      "motion"
+    ]
+  },
+  {
+    "id": "closing-has-no-picture",
+    "breaks": "閉じると、閉じる動きをせずに残る",
+    "file": "src/Runtime/Ui/UiScreen.cs",
+    "find": "if(!this.Open.Exists(Item=>Item.Entity==Entity)){ View.Motion.Close(); }",
+    "replace": "",
+    "caughtBy": [
+      "game-state"
+    ]
+  },
+  {
+    "id": "states-are-halved",
+    "breaks": "入り切った状態が、半分しか効かない",
+    "file": "src/Engine/Core/UiMenu/UiLayer.cs",
+    "find": "if((Active&this.States[Index])!=0){ Result[Index]=1f; }",
+    "replace": "if((Active&this.States[Index])!=0){ Result[Index]=0.5f; }",
+    "caughtBy": [
+      "existing-ui"
+    ]
+  },
+  {
+    "id": "back-screen-takes-input",
+    "breaks": "奥の画面が操作を受ける",
+    "file": "src/Runtime/Ui/UiScreen.cs",
+    "find": "this.Open.OrderBy(static Item=>Item.Screen.Layer)",
+    "replace": "this.Open.OrderByDescending(static Item=>Item.Screen.Layer)",
+    "caughtBy": [
+      "existing-screens"
+    ]
+  },
+  {
+    "id": "sound-is-not-played",
+    "breaks": "動きに付けた音を鳴らさない",
+    "file": "src/Runtime/Windows/UiScreenView.cs",
+    "find": "foreach(var Sound in View.Motion.Sounds){ Audio.PlayLocal(new(Sound)); }",
+    "replace": "",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "everything-drawn-twice",
+    "breaks": "同じ物を 2 回ずつ描く",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
+    "find": "Result.Add(Draw);",
+    "replace": "Result.Add(Draw);\n            Result.Add(Draw);",
+    "caughtBy": [
+      "cost"
+    ]
+  }
+]

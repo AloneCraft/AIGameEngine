@@ -118,7 +118,7 @@ internal sealed class UiLookReader(IReadOnlyDictionary<string,UiJsonNode?>Names,
             case UiLookShape.Points:return this.Points(Json,Entry);
             case UiLookShape.Parts:return this.Parts(Json,Entry);
             case UiLookShape.Pair:return this.Items(Json,Entry with { Shape=UiLookShape.Number });
-            case UiLookShape.Padding when Json.Kind==JsonValueKind.Array:return this.Items(Json,Entry with { Shape=UiLookShape.Number });
+            case UiLookShape.Padding when Json.Kind==JsonValueKind.Array:return this.Items(Json,Entry with { Shape=UiLookShape.Number },true);
             case UiLookShape.Number when Json.Kind==JsonValueKind.Array&&Entry.Is(UiLookRules.PerRow):{
                 if(Json.Items.Count>0){ return this.All(Json,Item=>this.One(Item,Entry)); }
                 UiShape.Wrong(Json,"行ごとの並びが空","[0, 38, -14] のように、数を 1 つ以上書く。",Problems);
@@ -127,10 +127,12 @@ internal sealed class UiLookReader(IReadOnlyDictionary<string,UiJsonNode?>Names,
             default:return this.One(Json,Entry);
         }
     }
-    /// <summary><c>[横, 縦]</c>。</summary>
-    private UiJsonNode?Items(UiJsonNode Json,UiLookEntry Entry){
-        if(Json.Kind==JsonValueKind.Array&&Json.Items.Count==2){ return this.All(Json,Item=>this.One(Item,Entry)); }
-        UiShape.Wrong(Json,$"\"{Entry.Name}\" の値の形が違う","[横, 縦] の 2 つの数を書く。",Problems);
+    /// <summary><c>[横, 縦]</c>。余白は <c>[左, 上, 右, 下]</c> も書ける。</summary>
+    private UiJsonNode?Items(UiJsonNode Json,UiLookEntry Entry,bool HasFour=false){
+        if(Json.Kind==JsonValueKind.Array&&(Json.Items.Count==2||(HasFour&&Json.Items.Count==4))){ return this.All(Json,Item=>this.One(Item,Entry)); }
+        var Fix="[横, 縦] の 2 つの数を書く。";
+        if(HasFour){ Fix="[横, 縦] か [左, 上, 右, 下] の数を書く。"; }
+        UiShape.Wrong(Json,$"\"{Entry.Name}\" の値の形が違う",Fix,Problems);
         return null;
     }
     private UiJsonNode?All(UiJsonNode Json,Func<UiJsonNode,UiJsonNode?>Check){
@@ -196,7 +198,7 @@ internal sealed class UiLookReader(IReadOnlyDictionary<string,UiJsonNode?>Names,
         if(IsInRange(Json.Number,Entry)&&(Entry.Shape!=UiLookShape.Integer||int.TryParse(Json.Text,out _))){ return Json; }
         var Fix=RangeOf(Entry);
         if(Entry.Shape==UiLookShape.Length){ Fix+="か、\"full\" "; }
-        if(Entry.Shape==UiLookShape.Padding){ Fix+="か、[横, 縦] "; }
+        if(Entry.Shape==UiLookShape.Padding){ Fix+="か、[横, 縦] か、[左, 上, 右, 下] "; }
         UiShape.Wrong(Json,What,Fix+"を書く。",Problems);
         return null;
     }

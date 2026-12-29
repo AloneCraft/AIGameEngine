@@ -1,0 +1,32 @@
+[
+  {
+    "id": "leak-raw-video-path",
+    "breaks": "元の実写動画ファイルパスを抽出データのIDへ混入させる",
+    "file": "Authoring/Dcc/DccPerfCapture.cs",
+    "find": "var PerfId=DccElementId.FromName(\"PerfCapture\",$\"frames:{Samples.Count}:fps:{Fps}\").ToString();",
+    "replace": "var PerfId=RawVideoPath;",
+    "caughtBy": [
+      "perf-capture"
+    ]
+  },
+  {
+    "id": "skip-foot-grounding",
+    "breaks": "単眼動画の足接地・滑り補正をスキップする",
+    "file": "Authoring/Dcc/DccPerfCapture.cs",
+    "find": "var Grounded=DccMotionEngine.ApplyFootGrounding(RawPoses,GroundHeight);",
+    "replace": "var Grounded=RawPoses;",
+    "caughtBy": [
+      "perf-capture"
+    ]
+  },
+  {
+    "id": "open-mouth-during-silence",
+    "breaks": "無音区間でも口パクを0にせず開いたままにする",
+    "file": "Authoring/Dcc/DccPerfCapture.cs",
+    "find": "var Mouth=0f;",
+    "replace": "var Mouth=0.35f;",
+    "caughtBy": [
+      "perf-capture"
+    ]
+  }
+]

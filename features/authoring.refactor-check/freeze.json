@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/authoring.refactor-check/feature.json": "3be1ca9501989a8ac94e26ce0b8d97dfba60566adc25676853b5a762d17b671e",
+    "tests/AuthoringTests/整理の確認.cs": "5624b479391188074bd6acdf49a9699eb866f7ed71332fab0d973c912b11ba7b"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T07:13:31Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/authoring.refactor-check/feature.json",
+        "tests/AuthoringTests/整理の確認.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T07:23:05Z",
+      "mode": "existing",
+      "reason": "一部だけ不合格の試験がある状態で始める実装を見逃したので、その場合を加えた",
+      "changedFiles": [
+        "tests/AuthoringTests/整理の確認.cs"
+      ]
+    }
+  ]
+}

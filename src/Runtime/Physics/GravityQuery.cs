@@ -19,7 +19,7 @@ internal static partial class GravityQuery{
     /// <summary>作者が強さを決めた粒子の加速度。向きだけを、その場所の重力に合わせる。</summary>
     internal static Logical.Vector3 Toward(in Logical.Vector3 Position,LogicalScalar Strength)=>new(0,-Strength,0);
 
-    /// <summary>乗り物の静止の荷重を決める強さ（m/s²）。</summary>
+    /// <summary>どこでも同じ重力の強さ（m/s²）。乗り物の静止の荷重と、水の計算に使う。</summary>
     internal static LogicalScalar RestingStrength=>Standard;
 
     /// <summary>布と髪の、見た目だけの計算に使う加速度（m/s²）。物理へは戻さない。</summary>

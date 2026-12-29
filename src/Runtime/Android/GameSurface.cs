@@ -5,13 +5,15 @@ using Javax.Microedition.Khronos.Opengles;
 using EGLConfig=Javax.Microedition.Khronos.Egl.EGLConfig;
 using CSharpGameEngine.Runtime.Windows;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
 using System.Numerics;
 using GL=Android.Opengl.GLES20;
 using GL3=Android.Opengl.GLES30;
 
 namespace CSharpGameEngine.Runtime.Android;
 
-internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
+/// <param name="Density">160 分の 1 インチが何画素になるか。</param>
+internal sealed class GameSurface(float Density):Java.Lang.Object,GLSurfaceView.IRenderer {
     private const int ShadowSize=1024;
     private readonly record struct MeshBuffers(int VertexArray,int VertexBuffer,int IndexBuffer,int IndexCount,int IndexType,DirectionalShadowProjection.MeshBounds Bounds) {
         internal void Draw(){
@@ -29,6 +31,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     private AndroidGpuFrameTiming? GpuTiming;
     private readonly PortableVirtualShadowPages VirtualShadows=new();
     private readonly AndroidEffects Effects=new();
+    private readonly AndroidScreenUi ScreenUi=new();
     /// <summary>画面に出す画像。粒があるときは、粒を合わせた後の画像。</summary>
     private int FinalColor;
     private PortableScene? Scene;
@@ -444,6 +447,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             ?AndroidGpuFrameTiming.Create(AndroidFrameReport.GpuSynchronizationEnabled):null;
         this.Buffers.Clear();this.Framebuffer=this.Color=this.Depth=this.FinalColor=0;
         this.Effects.Start();
+        this.ScreenUi.Start(Link);
         this.ReceiverTexture=this.ReceiverFramebuffer=this.ReceiverWidth=this.ReceiverHeight=0;
         this.ReceiverNormal=this.OcclusionTexture=this.OcclusionFramebuffer=0;
         this.RenderWidth=this.RenderHeight=0;
@@ -503,7 +507,8 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     }
     public void OnSurfaceChanged(IGL10? Gl,int Width,int Height){
         this.Width=Width;this.Height=Height;
-        AndroidGameHost.Input.Resize(Width,Height);
+        AndroidGameHost.Input.Resize(Width,Height,Density);
+        this.ScreenUi.Resized();
         this.LastFrameTimestamp=0;
         this.PreparedShadow=null;
         this.HasHdrFrame=false;
@@ -619,8 +624,17 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
                 this.PixelLookSettings=Settings;
                 this.RenderWidth=this.RenderHeight=0;
                 this.HasDisplayFrame=false;
+                this.ScreenUi.Resized();
                 this.ResizeRenderTarget();
             }
+        }
+        var Hold=StageSceneHold.None;
+        if(Frame!=null){ Hold=this.ScreenUi.Next(Frame.Screen); }
+        if(Frame!=null&&Hold==StageSceneHold.Show){
+            // 3D を描かないフレームの速さは、解像度の調整に使わない。
+            this.LastFrameTimestamp=0;
+            this.ScreenUi.Draw(Frame.ScreenLayers,Frame.Screen,Hold,this.Width,this.Height);
+            return;
         }
         var Report=AndroidFrameReport.Enabled&&Frame is { Draws.Length:>0 };
         if(Frame is { Draws.Length:>0 }){
@@ -665,6 +679,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         Timing?.EndPass();
         Timing?.BeginPass(AndroidGpuFrameTiming.Pass.Display);
         bool ToneMapped=this.Present(Frame,Reuse);
+        if(Frame!=null){ this.ScreenUi.Draw(Frame.ScreenLayers,Frame.Screen,Hold,this.Width,this.Height); }
         Timing?.EndPass();
         if(Report||Timing!=null){
             int Pages=!Reuse&&(NewScene||RefreshPages)&&this.NormalizedShadowBias>=0&&this.VirtualShadows.Ready?this.VirtualShadows.DirtyPages.Length:0;

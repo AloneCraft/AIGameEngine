@@ -1,0 +1,22 @@
+[
+  {
+    "id": "skip-type-check",
+    "breaks": "属性書き込み時の型不一致チェックを行わない",
+    "file": "Authoring/Dcc/DccAttributes.cs",
+    "find": "if(!MatchesKind(Descriptor.Kind,Value)){",
+    "replace": "if(false&&!MatchesKind(Descriptor.Kind,Value)){",
+    "caughtBy": [
+      "attributes"
+    ]
+  },
+  {
+    "id": "skip-runtime-strip",
+    "breaks": "ビルド時の制作専用属性除去を行わない",
+    "file": "Authoring/Dcc/DccAttributes.cs",
+    "find": "if(!this.Schema.TryGet(Name,out var Descriptor)||!Descriptor.RuntimeVisible){",
+    "replace": "if(false&&(!this.Schema.TryGet(Name,out var Descriptor)||!Descriptor.RuntimeVisible)){",
+    "caughtBy": [
+      "attributes"
+    ]
+  }
+]

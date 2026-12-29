@@ -1,0 +1,9 @@
+//@blend Premultiplied
+// 奥の光をちょうど半分だけ通す、黒い水。計器の板の明るさを比べるために使う。
+void MaterialSurface(MaterialInputs m, inout MaterialOutputs o)
+{
+    o.Opacity = 0.5;
+    o.BaseColor = float3(0.0, 0.0, 0.0);
+    o.Specular = 0.0;
+    o.Roughness = 1.0;
+}

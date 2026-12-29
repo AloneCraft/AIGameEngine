@@ -1,0 +1,152 @@
+[
+  {
+    "id": "outside-files",
+    "breaks": "ゲームの外のファイルまで数える",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": "if(Relative.StartsWith(\"../\",StringComparison.Ordinal)||Path.IsPathRooted(Relative)){continue;}",
+    "replace": "",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "last-report-wins",
+    "breaks": "後の記録で、前の記録の通った行を消す",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": "Lines.GetValueOrDefault(Number)||(long)",
+    "replace": "(long)",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "empty-is-measured",
+    "breaks": "記録がないのに、記録できたとする",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": "if(Found.Count==0){return null;}",
+    "replace": "",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "merge-tests",
+    "breaks": "別の試験が通った行を、通っていないとする",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": ".Where(Line=>!Hit.Contains(Line))",
+    "replace": "",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "removed-lines",
+    "breaks": "消した行を調べない",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": "Untested=通っていない(Removed,Old,OldLines.GetValueOrDefault(Name));",
+    "replace": "Untested=[];",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "braces",
+    "breaks": "括弧だけの行も示す",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": "&&Code.Keys[Line-1].Any(char.IsLetterOrDigit)",
+    "replace": "",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "uncompiled-file",
+    "breaks": "試験のビルドに入っていないファイルを調べない",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": "var Missed=Code.Runs;",
+    "replace": "var Missed=new HashSet<int>();",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "declarations",
+    "breaks": "動かない宣言の行も示す",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": "if(Node is not (StatementSyntax",
+    "replace": "if(Node is not (ClassDeclarationSyntax or StatementSyntax",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "whitespace",
+    "breaks": "空白だけの変更を示す",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": "Keys[At]+=Tree.GetText().ToString(Part)+\" \";",
+    "replace": "Keys[At]=Lines[At].ToString();",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "alignment",
+    "breaks": "離れた変更の間の、変わっていない行まで示す",
+    "file": "Authoring/GameHarness/RefactorCoverage.cs",
+    "find": "if((long)Height*Width>表の上限){",
+    "replace": "if((long)Height*Width>表の上限/1000000){",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "partly-measured",
+    "breaks": "記録できない試験があっても、通っていないと言い切る",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "if(Tests.Count==0||Tests.Contains(null)){return null;}",
+    "replace": "if(Tests.Count==0){return null;}",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "before-unmeasured",
+    "breaks": "整理の前の記録がなくても判断する",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "if(Before.Lines==null||Lines==null){return new(false,[],0);}",
+    "replace": "if(Lines==null){return new(false,[],0);}\n        Before=Before with{Lines=Before.Lines??[]};",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "test-side",
+    "breaks": "試験の側の行まで示す",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "&&!Files.ContainsKey(Name)).ToDictionary",
+    "replace": ").ToDictionary",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "omitted-hidden",
+    "breaks": "省いた行の数を知らせない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "new(true,Shown,Found.Length-Shown.Length)",
+    "replace": "new(true,Shown,0)",
+    "caughtBy": [
+      "lines"
+    ]
+  },
+  {
+    "id": "old-record",
+    "breaks": "読めない記録で、分かりにくい誤りになる",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "}catch(JsonException Error){",
+    "replace": "}catch(FormatException Error){",
+    "caughtBy": [
+      "lines"
+    ]
+  }
+]

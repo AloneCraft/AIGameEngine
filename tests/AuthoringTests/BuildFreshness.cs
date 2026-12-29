@@ -142,6 +142,11 @@ public sealed class BuildFreshness{
                 Assert.Empty(new Target(Workspace,Game).CheckBakes().Bakes);
                 Put("src/Runtime/Physics/形.cs","class Hull2{}");
                 Assert.Equal((BuildNeed.Code,1),(Now(),Assert.Single(new Target(Workspace,Game).CheckBakes().Bakes)));
+                //道具から作り直すのは、そのときだけ。シーンの変更では、今ある道具を使う
+                Assert.False(new Target(Workspace,Game).HasBakeTools(new Target(Workspace,Game).CheckBakes().Scenes));
+                new Target(Workspace,Game).SaveBaked(new Target(Workspace,Game).CheckBakes().Scenes);
+                Put("Games/Sample/Scenes/Main.json","""{"type":"CSharpGameEngine.Destruction.Destructible","x":2}""");
+                Assert.True(new Target(Workspace,Game).HasBakeTools(new Target(Workspace,Game).CheckBakes().Scenes));
                 new Target(Workspace,Game).Finish(new Target(Workspace,Game).Begin(Dll),Dll);
             }
             {

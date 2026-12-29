@@ -40,8 +40,9 @@ internal static class SnapshotShapeBuilder {
         return Numerics?.GetTypeByMetadataName("Logical64.Vector3")??Numerics?.GetTypeByMetadataName("Logical128.Vector3")??Numerics?.GetTypeByMetadataName("Logical192.Vector3");
     }
     internal static (string TypeId,bool Transient,string Shape)Build(INamedTypeSymbol Type,INamedTypeSymbol?ProfileVector){
-        var Transient=Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="CSharpGameEngine.Entities.IRuntimeComponent")
-            ||Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)=="CSharpGameEngine.Entities.EcsSnapshotTransientAttribute");
+        bool Marked(string Name)=>Type.GetAttributes().Any(Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)==Name);
+        var Transient=Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="CSharpGameEngine.Entities.IRuntimeComponent")&&!Marked("CSharpGameEngine.Entities.EcsSnapshotSavedAttribute")
+            ||Marked("CSharpGameEngine.Entities.EcsSnapshotTransientAttribute");
         return(TypeId(Type,ProfileVector:ProfileVector),Transient,Transient?"transient":Describe(Type,new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default),ProfileVector));
     }
     /// <summary>区画に属さない Entity でだけ値を保存する。</summary>
@@ -60,6 +61,7 @@ internal static class SnapshotShapeBuilder {
         if(IsTerminal(Type,Id)){ return Id; }
         if(Type is INamedTypeSymbol {OriginalDefinition.SpecialType:SpecialType.System_Nullable_T}Nullable){ return "nullable("+Describe(Nullable.TypeArguments[0],Stack,ProfileVector)+")"; }
         if(Type is INamedTypeSymbol {TypeKind:TypeKind.Enum}Enum){ return "enum("+Id+":"+TypeId(Enum.EnumUnderlyingType!)+")"; }
+        if(IsFixedSeries(Type)){ return "series("+TypeId(Type)+")"; }
         if(Type is not INamedTypeSymbol {IsValueType:true}Value||!Stack.Add(Type)){ throw new NotSupportedException("Snapshot field must be a nonrecursive value or string: "+Id); }
         try{
             var Fields=Value.GetMembers().OfType<IFieldSymbol>().Where(static Field=>!Field.IsStatic&&Field.DeclaredAccessibility==Accessibility.Public).ToArray();
@@ -83,6 +85,8 @@ internal static class SnapshotShapeBuilder {
             return Id+"{"+string.Join(";",Members.OrderBy(static Member=>Member.Name,StringComparer.Ordinal).Select(Member=>Member.Name+":"+Describe(Member.Type,Stack,ProfileVector)))+"}";
         }finally{ Stack.Remove(Type); }
     }
+    /// <summary>精度の設定によらない固定小数点（<c>FixedScalar&lt;TFormat&gt;</c>）の 1 次元の並びか。</summary>
+    internal static bool IsFixedSeries(ITypeSymbol Type)=>Type is IArrayTypeSymbol {Rank:1,ElementType:INamedTypeSymbol {Arity:1}Element}&&TypeId(Element,IncludeTypeArguments:false)=="CSharpGameEngine.Numerics.FixedScalar`1";
     private static bool IsReal(ITypeSymbol Type)=>Type.SpecialType is SpecialType.System_Single or SpecialType.System_Double||TypeId(Type)==FixedTypeId;
     private static bool IsTerminal(ITypeSymbol Type,string Id)=>Type.SpecialType is SpecialType.System_Boolean or SpecialType.System_Byte or SpecialType.System_SByte
         or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64

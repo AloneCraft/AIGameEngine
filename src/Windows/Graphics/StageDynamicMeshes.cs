@@ -58,6 +58,7 @@ internal sealed unsafe class StageDynamicMeshes(GraphicsDevice Device,uint Frame
             Mesh.Upload=this.CreateRing((ulong)Vertices.Length*(ulong)sizeof(StageDynamicVertex),out Mesh.Mapped);
             this.Meshes.Add(MeshIndex,Mesh);
         }
+        if(!Extras.IsEmpty&&Mesh.ExtraUpload!=null&&Mesh.Extras.Length!=Extras.Length){ throw new ArgumentException($"Mesh {MeshIndex} has {Mesh.Extras.Length} extra values, but {Extras.Length} were given.",nameof(Extras)); }
         if(!Earlier.IsEmpty||KeepsOrder&&Known){
             if(Mesh.EarlierUpload==null){
                 Mesh.Earlier=new Vector3[Vertices.Length];

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "string-lines",
+    "breaks": "文字列とコメントの中の空行も詰める",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "bool Inside(int Position)=>Kept.Any(Span=>Span.Start<=Position&&Position<Span.End);",
+    "replace": "bool Inside(int Position)=>Kept.Any(Span=>Span.Start<=Position&&Position<Span.Start);",
+    "caughtBy": [
+      "lint"
+    ]
+  },
+  {
+    "id": "interpolation",
+    "breaks": "埋め込み文字列の中の空白も詰める",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "&&!埋め込み(A,B)",
+    "replace": "",
+    "caughtBy": [
+      "lint"
+    ]
+  },
+  {
+    "id": "array-type",
+    "breaks": "配列の型と名前の間も詰める",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "SyntaxKind.CloseBracketToken=>false",
+    "replace": "SyntaxKind.CloseBracketToken=>true",
+    "caughtBy": [
+      "lint"
+    ]
+  },
+  {
+    "id": "single-blank",
+    "breaks": "まとまりを分ける 1 行の空行も消す",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "if(Tight||Next-First>1){\n                var Rest=Start;\n                if(!Tight)",
+    "replace": "if(Tight||Next-First>0){\n                var Rest=Start;\n                if(Next<0)",
+    "caughtBy": [
+      "lint"
+    ]
+  },
+  {
+    "id": "newline-kind",
+    "breaks": "末尾の改行の種類が、ファイルと違う",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "return Text.ToString(TextSpan.FromBounds(Line.End,Line.EndIncludingLineBreak));",
+    "replace": "return \"\\n\";",
+    "caughtBy": [
+      "lint"
+    ]
+  },
+  {
+    "id": "initializer-names",
+    "breaks": "new A{X=1} の名前にも this. を付ける",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "Assignment=>Assignment.Left!=Name",
+    "replace": "Assignment=>true",
+    "caughtBy": [
+      "lint"
+    ]
+  },
+  {
+    "id": "static-members",
+    "breaks": "static のメンバーにも this. を付ける",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "!Item.IsStatic&&",
+    "replace": "",
+    "caughtBy": [
+      "lint"
+    ]
+  },
+  {
+    "id": "inherited",
+    "breaks": "継いだメンバーを見つけない",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "for(;Type!=null;Type=Type.BaseType){",
+    "replace": "for(;Type!=null;Type=null){",
+    "caughtBy": [
+      "lint"
+    ]
+  },
+  {
+    "id": "generated",
+    "breaks": "生成したコードも直す",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "if(手を入れない(Doc)){Skipped.Add(Doc.Path);continue;}",
+    "replace": "",
+    "caughtBy": [
+      "lint"
+    ]
+  },
+  {
+    "id": "omitted-hidden",
+    "breaks": "省いた数を知らせない",
+    "file": "Authoring/GameHarness/Lint.cs",
+    "find": "Found.Count-Shown.Length,Skipped",
+    "replace": "0,Skipped",
+    "caughtBy": [
+      "lint"
+    ]
+  }
+]

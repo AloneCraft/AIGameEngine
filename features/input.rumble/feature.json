@@ -1,0 +1,128 @@
+{
+  "feature": "input.rumble",
+  "purpose": "ゲームからゲームパッドを時間を決めて震わせる",
+  "outOfScope": [
+    "XInput 以外の装置",
+    "2 台目以降のコントローラー",
+    "引き金の振動",
+    "実機の確認"
+  ],
+  "invariants": [
+    "出していない時は装置へ何も送らない",
+    "終了する時に震えたまま残さない"
+  ],
+  "oracle": [
+    "手で決めた長さと更新の間隔から数えた回数"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Engine/Core/RumbleMixer.cs",
+    "src/Runtime/Windows/Rumble.cs",
+    "src/Runtime/Windows/EngineHost.Rumble.cs",
+    "src/Windows/Platform/XInputGamepad.cs"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/RumbleMixerSpec.cs",
+    "tests/AudioTextProbe/Probe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "ゲームの形の検査役（生成した実行順序）のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AudioTextProbe/AudioTextProbe.csproj",
+        "--nologo",
+        "-m:8",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCopyAssets=false",
+        "-p:CgeCompileModels=false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "math",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "重なる振動のまとめ方",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~RumbleMixerSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 2,
+      "startsFailing": true
+    },
+    {
+      "id": "rumble",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "生成した実行順序で、決めた時間だけ出る",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/AudioTextProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/AudioTextProbe.dll",
+        "rumble",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "failures",
+          "value": []
+        },
+        {
+          "measure": "checked",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "existing",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 5,
+      "purpose": "これまでの ECS の試験が、すべて通る",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName!~RumbleMixerSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 500
+    }
+  ]
+}

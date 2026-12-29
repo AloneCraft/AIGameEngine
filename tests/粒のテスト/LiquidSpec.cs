@@ -124,11 +124,17 @@ public sealed class LiquidSpec {
             this.Add((int)Effect.Pouring/60,(ref Liquid.Drop Value,ref EffectRandom Random,uint _)=>Liquid.Pour(ref Value,Frame,Sources,ref Random));
         }
     }
-    private static void AssertNear(float[]Wanted,float[]Found,float Share,string Name){
+    /// <param name="Rounding">目ごとに、丸めの違いとして余計に許す差。</param>
+    private static void AssertNear(float[]Wanted,float[]Found,float Share,string Name,Func<int,float>?Rounding=null){
         Assert.Equal(Wanted.Length,Found.Length);
         var Most=Wanted.Max(MathF.Abs);
-        var Worst=Enumerable.Range(0,Wanted.Length).MaxBy(Index=>MathF.Abs(Wanted[Index]-Found[Index]));
-        Assert.True(Most>0f&&MathF.Abs(Wanted[Worst]-Found[Worst])<=Most*Share,$"{Name} の {Worst}: {Wanted[Worst]} のはずが {Found[Worst]}（いちばん大きい値は {Most}）");
+        float Over(int Index){
+            var Away=MathF.Abs(Wanted[Index]-Found[Index]);
+            if(Rounding!=null){ Away-=Rounding(Index); }
+            return Away;
+        }
+        var Worst=Enumerable.Range(0,Wanted.Length).MaxBy(Over);
+        Assert.True(Most>0f&&Over(Worst)<=Most*Share,$"{Name} の {Worst}: {Wanted[Worst]} のはずが {Found[Worst]}（いちばん大きい値は {Most}）");
     }
 
     [Theory,MemberData(nameof(Languages))]public void Advance(KernelLanguage Language){
@@ -146,7 +152,10 @@ public sealed class LiquidSpec {
             AssertNear([..Cells.Select(static Cell=>Cell.Gap)],Tank.Read(2),0.002f,"物までの距離");
             AssertNear([..Cells.Select(static Cell=>Cell.Fill)],Tank.Read(3),0.01f,"水の量");
             AssertNear([..Cells.Select(static Cell=>Cell.Room)],Tank.Read(4),0.002f,"入れる広さ");
-            AssertNear([..Cells.SelectMany(static Cell=>new[]{ Cell.Flow.X,Cell.Flow.Y,Cell.Flow.Z })],Tank.Read(0),0.02f,"速さ");
+            //速さは、整数に丸めた勢い ÷ 重さ。GPU と CPU で丸めが 1 違うだけで、粒のごく一部しか届かない軽い面の速さは大きく変わる。その分だけ余計に許す
+            var Speeds=Cells.SelectMany(static Cell=>new[]{ Cell.Flow.X,Cell.Flow.Y,Cell.Flow.Z }).ToArray();
+            var Weights=Cells.SelectMany(static Cell=>new[]{ Cell.WeightR,Cell.WeightU,Cell.WeightF }).ToArray();
+            AssertNear(Speeds,Tank.Read(0),0.02f,"速さ",Index=>(1f+MathF.Abs(Speeds[Index]))/Math.Max(Weights[Index],1)*Math.Sign(Weights[Index]));
         }
         var Wanted=Cpu.Alive.OrderBy(static Item=>Item.Serial).Select(static Item=>Item.Value).ToArray();
         var Found=Tank.Drops();

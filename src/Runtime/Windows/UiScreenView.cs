@@ -1,5 +1,6 @@
 using System.Numerics;
 using CSharpGameEngine.Entities;
+using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Ui;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>画面に出す字体と絵で、大きさを測る。毎フレーム同じ字を測るので、結果を覚える。</summary>
@@ -14,15 +15,22 @@ internal sealed class UiScreenMeasure(ScreenUi Ui):IUiMeasure {
     }
     public Vector2 Image(string Path)=>Ui.MeasureImage(Path);
 }
-/// <summary>カーソルの場所を、画面の部品と同じ座標にして渡す。</summary>
+/// <summary>カーソルか指の場所を、画面の部品と同じ座標にして渡す。</summary>
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(UiScreenBegin))]
 [RunsBefore(typeof(UiScreenSolve))]
 internal struct UiScreenPointer:IWorldSystem {
     public void Update(UiScreens Screens,EngineHost Host,ref State State){
-        if(Host.Renderer is not{ }Renderer||!Host.Cursor.Inside){ return; }
+        if(Host.Screen is not{ }Surface){ return; }
+        if(Host.IsFingerLifted){
+            // OS が途中で取り消した指は、離しても決めない。どの部品からも遠い場所で離したことにする。
+            if(!Host.Cursor.Inside){ Screens.Pointer=new(-1e6f); }
+            return;
+        }
+        if(!Host.Cursor.Inside){ return; }
         var (Scale,Origin)=Host.Ui.LastPlacement;
-        Screens.Pointer=(new Vector2(Host.Cursor.X*Renderer.SurfaceWidth,Host.Cursor.Y*Renderer.SurfaceHeight)-Origin)/Scale;
+        Screens.Pointer=(new Vector2(Host.Cursor.X*Surface.SurfaceWidth,Host.Cursor.Y*Surface.SurfaceHeight)-Origin)/Scale;
+        Screens.Reach=Host.FingerReach/Scale;
     }
 }
 /// <summary>描く時に開いている画面を集め直す。ゲームの処理の間に開閉した分も、同じフレームに映る。</summary>
@@ -37,33 +45,39 @@ internal struct UiScreenGather:ISystem {
 [RunsAfter(typeof(PixelScreenApply))]
 [RunsBefore(typeof(ScreenTextCollect))]
 internal struct UiScreenDraw:IWorldSystem {
-    public void Update(UiScreens Screens,EngineHost Host,ref State State){
-        var Opened=Screens.Take();
-        if(Host.Renderer is not{ }Renderer||Renderer.SurfaceWidth<=0||Renderer.SurfaceHeight<=0){ return; }
+    public void Update(UiScreens Screens,EngineHost Host,Audio Audio,ref State State){
+        var Opened=Screens.TakePictures();
+        if(Host.Screen is not{ }Surface||Surface.SurfaceWidth<=0||Surface.SurfaceHeight<=0){ return; }
         var Ui=Host.Ui;
-        var (Scale,_)=ScreenUi.Placement(Renderer.SurfaceWidth,Renderer.SurfaceHeight,Ui.ReferenceShortestSide,Ui.Canvas);
-        var Size=new Vector2(Renderer.SurfaceWidth,Renderer.SurfaceHeight)/Scale;
+        var (Scale,Origin)=ScreenUi.Placement(Surface.SurfaceWidth,Surface.SurfaceHeight,Ui.ReferenceShortestSide,Ui.Canvas);
+        var Size=new Vector2(Surface.SurfaceWidth,Surface.SurfaceHeight)/Scale;
         if(Ui.Canvas is{ }Dots){ Size=new(Dots.Width,Dots.Height); }
         var Measure=Screens.Measure??=new UiScreenMeasure(Ui);
-        var Draws=new List<UiDraw>();
+        var Sources=new List<UiMeshSource>();
+        var Layers=new List<(int Layer,UiBackdrop?Backdrop)>();
+        var IsHeld=false;
         foreach(var (Entity,Screen,View) in Opened){
-            if(View.Refresh() is not{ }Menu){ continue; }
-            var At=Menu.Settle(UiScreens.StateOf(in Screen),Screen.SelectedIndex);
+            if(View.Picture(in Screen,Size,Measure) is not var (Menu,At,Layout)){ continue; }
+            View.IsPainted=true;
             var (Hovered,Pressed)=Screens.TouchedIn(Entity);
-            Draws.Clear();
-            UiMenuPainter.Paint(Menu,At,View.Arrange(Menu,At,Size,Measure),Hovered,Pressed,Measure,Draws);
-            foreach(var Draw in Draws){ Show(Ui,in Draw,Screen.Layer); }
+            var Draws=new List<UiDraw>();
+            UiMenuPainter.Paint(Menu,At,Layout,Hovered,Pressed,Measure,Draws,Screens.ClockOf(Entity),View.Motion);
+            foreach(var Sound in View.Motion.Sounds){ Audio.PlayLocal(new(Sound)); }
+            View.Motion.Sounds.Clear();
+            Sources.Add(new(Menu.Document.Root.Name,Draws));
+            Layers.Add((View.Layer,UiMenuPainter.BackdropOf(Menu,View.Motion)));
+            IsHeld|=Menu.IsPausing&&!View.Motion.IsClosing;
         }
-    }
-    private static void Show(ScreenUi Ui,in UiDraw Draw,int Layer){
-        var Color=Draw.Color;
-        if(Draw.Kind==UiDrawKind.Text){
-            Ui.Add(new ScreenText { Text=Draw.Text,Font=Draw.Source,Size=Draw.FontSize,OffsetX=Draw.Place.X,OffsetY=Draw.Place.Y,ColorR=Color.X,ColorG=Color.Y,ColorB=Color.Z,ColorA=Color.W,Layer=Layer });
-            return;
+        // 固定ティックを止めても、髪や粒子は描くフレームの秒で進み続ける。止まって見えるように、3D の絵を 1 枚取っておいて敷く。
+        Surface.HoldsScene=IsHeld;
+        Host.IsHeldByScreen=IsHeld;
+        if(Sources.Count==0){ return; }
+        var Parts=Ui.Mesh.Build(Sources,Scale,Origin,Ui.Canvas is not null);
+        for(var Index=0;Index<Parts.Length;Index++){
+            var (Layer,Backdrop)=Layers[Index];
+            if(Backdrop is { }Stain){ Ui.Add(in Stain,Layer); }
+            Ui.Add(Parts[Index],Layer);
         }
-        Ui.Add(new ScreenImage {
-            Image=Draw.Source,Width=Draw.Size.X,Height=Draw.Size.Y,OffsetX=Draw.Place.X,OffsetY=Draw.Place.Y,ColorR=Color.X,ColorG=Color.Y,ColorB=Color.Z,ColorA=Color.W,Layer=Layer,
-            SourceX=Draw.Cut.X,SourceY=Draw.Cut.Y,SourceWidth=Draw.Cut.Z,SourceHeight=Draw.Cut.W,
-        });
+        Ui.Mesh.Flush(Surface.UpdateTextureRegion);
     }
 }

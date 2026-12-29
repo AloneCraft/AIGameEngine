@@ -84,8 +84,20 @@ public static class AndroidGameHost {
         StartupFramePresentedAt=0;
         return (SincePresentation,Stopwatch.Frequency);
     }
+    /// <summary>
+    /// 画面の大きさが決まるまで待つ。大きさは、アプリを開いてから少し遅れて届く。先に始めると、最初のフレームの画面と演出が、出ないまま進む。
+    /// 待つ間にアプリが閉じられたら false。
+    /// </summary>
+    private static bool WaitForSurface(){
+        while(Input.Surface is not { Width:>0,Height:>0 }){
+            if(CloseRequestedStorage){ return false; }
+            Thread.Sleep(4);
+        }
+        return true;
+    }
     private static void Run(Action Main){
         try {
+            if(!WaitForSurface()){ return; }
             Main();
         } catch(Exception Error){
             FailureStorage=Error.ToString();

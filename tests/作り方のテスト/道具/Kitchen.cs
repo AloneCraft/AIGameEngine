@@ -10,8 +10,9 @@ internal sealed class Kitchen:IDisposable {
         if(!HasSamples){ return; }
         foreach(var Sample in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory,"見本","Recipes"),"*.cs")){ this.Write("Recipes/"+Path.GetFileName(Sample),File.ReadAllText(Sample)); }
     }
+    /// <summary>プロジェクトの中にファイルを書く。返す場所の区切りの文字は、Windows でも 1 種類にそろえる。</summary>
     internal string Write(string Relative,string Text){
-        var Full=Path.Combine(this.Project,Relative);
+        var Full=Path.GetFullPath(Path.Combine(this.Project,Relative));
         Directory.CreateDirectory(Path.GetDirectoryName(Full)!);
         File.WriteAllText(Full,Text);
         return Full;

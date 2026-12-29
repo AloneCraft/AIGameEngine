@@ -24,57 +24,70 @@ public sealed partial class StudioPage{
         }
     }
 
-    // ---- 保存していない地図があるときの、ゲームの切り替えと、窓を閉じる操作 ----
+    // ---- 保存していない物があるときの、ゲームの切り替えと、窓を閉じる操作 ----
 
     /// <summary>選び終わるまで待たせている操作。<c>Go</c> は、できたときに真を返す。</summary>
-    private sealed record MapAsk(string Cancelled,Func<bool> Go);
+    private sealed record MapAsk(string Before,string Verb,string Cancelled,Func<bool> Go);
     private MapAsk? WaitingAsk;
+    /// <summary>「破棄して」を選んだ物。待たせた操作ができた後に捨てる。</summary>
+    private readonly List<UnsavedWork> Dropped=[];
 
-    private bool AskBeforeSwitch(string Name)=>this.AskUnsavedMap($"「{Name}」へ切り替える","切り替える",new("ゲームを切り替えませんでした。",()=>this.SwitchGame(Name)));
-    /// <summary>窓を閉じてよいときは真。地図に保存していない変更があれば、閉じずに、どうするかを選ばせる。</summary>
-    internal bool ConfirmClose()=>!this.AskUnsavedMap("Studio を閉じる","閉じる",new("Studio を閉じませんでした。",this.CloseNow))&&this.TrySaveOnClose();
+    private bool AskBeforeSwitch(string Name)=>this.AskUnsaved(new($"「{Name}」へ切り替える","切り替える","ゲームを切り替えませんでした。",()=>this.SwitchGame(Name)));
+    /// <summary>窓を閉じてよいときは真。保存していない変更があれば、閉じずに、どうするかを選ばせる。</summary>
+    internal bool ConfirmClose()=>!this.AskUnsaved(new("Studio を閉じる","閉じる","Studio を閉じませんでした。",this.CloseNow))&&this.TrySaveOnClose();
     /// <summary>確認を済ませた後に閉じる。地図の保存していない変更は捨てる。</summary>
     private bool CloseNow(){
         if(!this.TrySaveOnClose()){return false;}
         //閉じる途中で「閉じる前」の知らせがもう一度来ても、同じことを尋ねない。
         this.MapEditor?.Close();
+        this.LookPane.DiscardUnsaved();
         this.CloseHost();
         return true;
     }
-    private bool AskUnsavedMap(string Before,string Verb,MapAsk Ask){
-        if(this.MapEditor is not {HasUnsaved:true} Map){return false;}
+    private bool AskUnsaved(MapAsk Ask){
+        if(this.PendingWork() is not {} Work){return false;}
         this.WaitingAsk=Ask;
-        this.MapAskText.Text=$"「{this.Game}」の地図 {Map.OpenPath} に、保存していない変更があります。{Before}前に、どうするかを選んでください。";
-        Ui.SetLabel(this.MapAskDiscard,"破棄して"+Verb);
-        Ui.SetLabel(this.MapAskSave,"保存して"+Verb);
+        this.MapAskTitle.Text="保存していない"+Work.Kind;
+        this.MapAskText.Text=$"「{this.Game}」の{Work.What}に、保存していない変更があります。{Ask.Before}前に、どうするかを選んでください。";
+        Ui.SetLabel(this.MapAskDiscard,"破棄して"+Ask.Verb);
+        Ui.SetLabel(this.MapAskSave,"保存して"+Ask.Verb);
         this.CloseMenus();
         this.MapAskLayer.Visibility=Visibility.Visible;
         this.MapAskCancel.Focus(FocusState.Programmatic);
         return true;
     }
     private void SaveMapAndGo(object Sender,RoutedEventArgs Args){
-        if(this.WaitingAsk is not {} Ask||this.MapEditor is not {} Map){return;}
-        if(!Map.Save()){
+        if(this.WaitingAsk is not {} Ask||this.PendingWork() is not {} Work){return;}
+        if(Work.Save() is {} Reason){
             //保存できない理由を見せたまま、破棄するか、やめるかを選べるようにする。
-            this.MapAskText.Text=Map.Report;
+            this.MapAskText.Text=Reason;
             return;
         }
         this.CloseMapAsk();
-        Ask.Go();
-        this.FocusAfterMapAsk();
+        this.GoAfterAsk(Ask);
     }
     private void DiscardMapAndGo(object Sender,RoutedEventArgs Args){
-        if(this.WaitingAsk is not {} Ask){return;}
+        if(this.WaitingAsk is not {} Ask||this.PendingWork() is not {} Work){return;}
         this.CloseMapAsk();
+        this.Dropped.Add(Work);
+        this.GoAfterAsk(Ask);
+    }
+    /// <summary>まだ尋ねていない物があれば続けて尋ね、なければ待たせた操作をする。</summary>
+    private void GoAfterAsk(MapAsk Ask){
+        if(this.AskUnsaved(Ask)){return;}
         //できなかったときは元のゲームに残るので、変更も残す。
-        if(Ask.Go()){this.MapEditor?.Close();}
+        if(Ask.Go()){
+            foreach(var Work in this.Dropped){Work.Discard();}
+        }
+        this.Dropped.Clear();
         this.FocusAfterMapAsk();
     }
     private void CancelMapAsk(object Sender,RoutedEventArgs Args)=>this.CancelMapAsk();
     private void CancelMapAsk(){
         if(this.WaitingAsk is not {} Ask){return;}
         this.CloseMapAsk();
-        this.Status.Text=Ask.Cancelled+"地図の変更は残っています。";
+        this.Dropped.Clear();
+        this.Status.Text=Ask.Cancelled+"保存していない変更は残っています。";
         this.FocusAfterMapAsk();
     }
     private void MapAskKeyDown(object Sender,KeyRoutedEventArgs Args){
@@ -96,23 +109,26 @@ public sealed partial class StudioPage{
 /// </summary>
 internal sealed class MapPane:UserControl{
     private enum Tool{Paint,Erase,Fill,Close,Allow,Automatic,Event,Walk}
-    private static readonly (Tool Tool,string Label)[] Tools=[
-        (Tool.Paint,"塗る"),(Tool.Erase,"消す"),(Tool.Fill,"塗りつぶす"),(Tool.Close,"通れなくする"),(Tool.Allow,"通れるようにする"),
-        (Tool.Automatic,"タイル任せ"),(Tool.Event,"出来事と出入口"),(Tool.Walk,"歩いて試す"),
+    private static readonly (Tool Tool,string Icon,string Label,string FullLabel)[] Tools=[
+        (Tool.Paint,"brush","塗る","塗る"),(Tool.Erase,"trash","消す","消す"),(Tool.Fill,"fill","塗潰し","塗りつぶす"),
+        (Tool.Close,"lock","通行不可","通れなくする"),(Tool.Allow,"unlock","通行可","通れるようにする"),(Tool.Automatic,"cube","自動判定","タイル任せ"),
+        (Tool.Event,"spark","出来事","出来事と出入口"),(Tool.Walk,"walk","試歩","歩いて試す"),
     ];
     //選択肢の並びは列挙型の値の順。
     private static readonly string[] KindLabels=["話す","宝箱","出入口","目印"],FacingLabels=["下","上","左","右"];
-    private readonly ComboBox Maps=new(){MinWidth=160},Kind=new(),EventTile=new(),ToMap=new(){MinWidth=120},Facing=new();
-    private readonly TextBox NewName=new(){PlaceholderText="新しい地図の名前",MinWidth=140},EventId=new(){Header="識別名"},EventName=new(){Header="名前"},
-        EventText=new(){Header="言葉（空の行で窓を分ける）",AcceptsReturn=true,MinHeight=110,TextWrapping=TextWrapping.Wrap},EventTag=new(){Header="印（宿・道具屋・金:150 など）"};
-    private readonly NumberBox NewWidth=new(){Value=24,Minimum=1,Maximum=TileMapDocument.MaximumSize,MinWidth=48,Header="幅"},NewHeight=new(){Value=20,Minimum=1,Maximum=TileMapDocument.MaximumSize,MinWidth=48,Header="高さ"},
-        ToX=new(){Header="行き先の横",Minimum=0,Value=0},ToY=new(){Header="行き先の縦",Minimum=0,Value=0};
+    private readonly ComboBox Maps=new(){MinWidth=180},Kind=new(),EventTile=new(),ToMap=new(){MinWidth=140},Facing=new();
+    private readonly TextBox NewName=new(){PlaceholderText="新しい地図の名前",Width=220},EventId=new(){PlaceholderText="event_01"},EventName=new(){PlaceholderText="名前"},
+        EventText=new(){PlaceholderText="空の行で窓を分ける",AcceptsReturn=true,MinHeight=110,TextWrapping=TextWrapping.Wrap},EventTag=new(){PlaceholderText="宿・道具屋・金:150 など"};
+    private readonly NumberBox NewWidth=new(){Value=24,Minimum=1,Maximum=TileMapDocument.MaximumSize,MinWidth=72},NewHeight=new(){Value=20,Minimum=1,Maximum=TileMapDocument.MaximumSize,MinWidth=72},
+        ToX=new(){Minimum=0,Value=0},ToY=new(){Minimum=0,Value=0};
     private readonly CheckBox Solid=new(){Content="歩いて入れない"};
-    private readonly StackPanel Palette=new(){Spacing=2},EventForm=new(){Spacing=4,Width=260},ToolBar=new(){Orientation=Orientation.Horizontal,Spacing=2};
+    private readonly StackPanel Palette=new(){Spacing=UiScale.Gap},EventForm=new(){Spacing=UiScale.Gap,Width=280},ToolBar=new(){Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+    private readonly ScrollViewer EventScroll;
     private readonly Image Picture=new(){Stretch=Stretch.None,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
     private readonly ContentControl Canvas=new(){IsTabStop=true,HorizontalContentAlignment=HorizontalAlignment.Left,VerticalContentAlignment=VerticalAlignment.Top};
-    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap};
+    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6,4),Foreground=Ui.Brush("UiSub")};
     private readonly Dictionary<Tool,ToggleButton> ToolButtons=[];
+    private Flyout? NewMapFlyout;
     private string Root="";
     private string? MapPath;
     private byte[] Saved=[];
@@ -133,39 +149,82 @@ internal sealed class MapPane:UserControl{
     internal MapPane(){
         AutomationProperties.SetName(this.Canvas,"地図。塗る道具ではドラッグ、歩いて試すでは矢印キー");
         AutomationProperties.SetName(this.Maps,"開く地図");
-        var Top=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};
+        AutomationProperties.SetName(this.NewName,"新しい地図の名前");
+        AutomationProperties.SetName(this.NewWidth,"幅");
+        AutomationProperties.SetName(this.NewHeight,"高さ");
+        var NewPanel=new StackPanel{Spacing=UiScale.Gap};
+        NewPanel.Children.Add(Ui.Line("plus","新しい地図を作る"));
+        NewPanel.Children.Add(Titled("名前",this.NewName));
+        var SizeRow=new Grid{ColumnSpacing=UiScale.Gap};
+        SizeRow.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        SizeRow.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        var WidthField=Titled("幅",this.NewWidth);
+        var HeightField=Titled("高さ",this.NewHeight);
+        Grid.SetColumn(HeightField,1);
+        SizeRow.Children.Add(WidthField);
+        SizeRow.Children.Add(HeightField);
+        NewPanel.Children.Add(SizeRow);
+        var CreateButton=Ui.PrimaryButton("plus","新しく作る",()=>{this.Create();this.NewMapFlyout?.Hide();});
+        NewPanel.Children.Add(CreateButton);
+        this.NewMapFlyout=Ui.Flyout(NewPanel);
+
+        var Top=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         Top.Children.Add(this.Maps);
-        Top.Children.Add(this.NewName);
-        Top.Children.Add(this.NewWidth);
-        Top.Children.Add(this.NewHeight);
-        Top.Children.Add(Command("新しく作る",this.Create));
-        Top.Children.Add(Command("保存",()=>this.Save()));
-        Top.Children.Add(Command("元に戻す",()=>this.History(false)));
-        Top.Children.Add(Command("やり直す",()=>this.History(true)));
-        foreach(var Part in Top.Children.OfType<FrameworkElement>()){Part.VerticalAlignment=VerticalAlignment.Bottom;}
-        foreach(var (Which,Label) in Tools){
-            var Button=new ToggleButton{Content=Label};
+        var NewButton=Ui.Button("plus","新規");
+        NewButton.Click+=(_,_)=>this.NewMapFlyout.ShowAt(NewButton);
+        Top.Children.Add(NewButton);
+        Top.Children.Add(Ui.PrimaryButton("save","保存",()=>this.Save()));
+        Top.Children.Add(Ui.IconButton("undo","元に戻す",()=>this.History(false)));
+        Top.Children.Add(Ui.IconButton("redo","やり直す",()=>this.History(true)));
+
+        foreach(var (Which,Icon,Label,FullLabel) in Tools){
+            if(Which is Tool.Close or Tool.Event){
+                this.ToolBar.Children.Add(new Border{Width=1,Background=Ui.Brush("UiHover"),Margin=new Thickness(4,4)});
+            }
+            var Button=new ToggleButton();
+            Ui.SetIcon(Button,Icon);
+            Ui.SetLabel(Button,Label);
+            AutomationProperties.SetName(Button,FullLabel);
+            ToolTipService.SetToolTip(Button,FullLabel);
             Button.Click+=(_,_)=>this.Choose(Which);
             this.ToolButtons[Which]=Button;
             this.ToolBar.Children.Add(Button);
         }
         foreach(var Label in KindLabels){this.Kind.Items.Add(Label);}
         foreach(var Label in FacingLabels){this.Facing.Items.Add(Label);}
-        //選択欄は Header が表示されないので、見出しを別に置く。
-        foreach(var Part in new UIElement[]{this.EventId,this.EventName,Titled("種類",this.Kind),Titled("重ねる絵",this.EventTile),this.Solid,this.EventText,Titled("行き先の地図",this.ToMap),this.ToX,this.ToY,Titled("行き先の向き",this.Facing),this.EventTag}){this.EventForm.Children.Add(Part);}
-        this.EventForm.Children.Add(Command("出来事を置く",this.PlaceEvent));
-        this.EventForm.Children.Add(Command("出来事を消す",this.RemoveEvent));
+        this.EventForm.Children.Add(Ui.Line("spark","出来事の設定"));
+        foreach(var Part in new UIElement[]{
+            Titled("識別名",this.EventId),Titled("名前",this.EventName),Titled("種類",this.Kind),
+            Titled("重ねる絵",this.EventTile),this.Solid,Titled("言葉（空行で窓分け）",this.EventText),
+            Titled("行き先の地図",this.ToMap),Titled("行き先の横",this.ToX),Titled("行き先の縦",this.ToY),
+            Titled("行き先の向き",this.Facing),Titled("印",this.EventTag)
+        }){this.EventForm.Children.Add(Part);}
+        var EventActions=new Grid{ColumnSpacing=UiScale.Gap};
+        EventActions.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        EventActions.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        var PlaceBtn=Ui.PrimaryButton("check","出来事を置く",this.PlaceEvent);
+        var RemoveBtn=Ui.Button("trash","出来事を消す",this.RemoveEvent);
+        Grid.SetColumn(RemoveBtn,1);
+        EventActions.Children.Add(PlaceBtn);
+        EventActions.Children.Add(RemoveBtn);
+        this.EventForm.Children.Add(EventActions);
+        this.EventScroll=new ScrollViewer{Content=this.EventForm,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.Brush("UiPanel"),Padding=new Thickness(6),Visibility=Visibility.Collapsed};
         this.Canvas.Content=this.Picture;
 
-        var Layout=new Grid{RowSpacing=4,ColumnSpacing=4};
+        var Layout=new Grid{RowSpacing=UiScale.Gap,ColumnSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
         foreach(var Height in new[]{GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){Layout.RowDefinitions.Add(new(){Height=Height});}
-        foreach(var Width in new[]{new GridLength(150),new GridLength(1,GridUnitType.Star),GridLength.Auto}){Layout.ColumnDefinitions.Add(new(){Width=Width});}
-        Put(new ScrollViewer{Content=Top,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled},0,0,3);
-        Put(new ScrollViewer{Content=this.ToolBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled},1,0,3);
-        Put(new ScrollViewer{Content=this.Palette},2,0,1);
-        Put(new ScrollViewer{Content=this.Canvas,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},2,1,1);
-        Put(new ScrollViewer{Content=this.EventForm},2,2,1);
-        Put(this.Message,3,0,3);
+        foreach(var Width in new[]{new GridLength(180),new GridLength(1,GridUnitType.Star),GridLength.Auto}){Layout.ColumnDefinitions.Add(new(){Width=Width});}
+        var TopBarHost=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(4),Child=new ScrollViewer{Content=Top,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}};
+        var ToolBarHost=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(4),Child=new ScrollViewer{Content=this.ToolBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}};
+        var PaletteScroll=new ScrollViewer{Content=this.Palette,Background=Ui.Brush("UiPanel"),Padding=new Thickness(4)};
+        var CanvasScroll=new ScrollViewer{Content=this.Canvas,Background=Ui.Brush("UiPanel"),HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        var MessageBar=new Border{Background=Ui.Brush("UiPanel"),Child=this.Message};
+        Put(TopBarHost,0,0,3);
+        Put(ToolBarHost,1,0,3);
+        Put(PaletteScroll,2,0,1);
+        Put(CanvasScroll,2,1,1);
+        Put(this.EventScroll,2,2,1);
+        Put(MessageBar,3,0,3);
         this.Content=Layout;
         void Put(FrameworkElement Element,int Row,int Column,int Span){
             Grid.SetRow(Element,Row);
@@ -194,18 +253,13 @@ internal sealed class MapPane:UserControl{
         this.KeyDown+=this.HandleKey;
         this.Choose(Tool.Paint);
 
-        static StackPanel Titled(string Label,ComboBox Box){
-            var Field=new StackPanel{Spacing=2};
-            Field.Children.Add(new TextBlock{Text=Label});
-            Field.Children.Add(Box);
-            AutomationProperties.SetName(Box,Label);
-            Box.HorizontalAlignment=HorizontalAlignment.Stretch;
+        static StackPanel Titled(string Label,FrameworkElement Input){
+            var Field=new StackPanel{Spacing=UiScale.Gap};
+            Field.Children.Add(new TextBlock{Text=Label,Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small});
+            Field.Children.Add(Input);
+            AutomationProperties.SetName(Input,Label);
+            Input.HorizontalAlignment=HorizontalAlignment.Stretch;
             return Field;
-        }
-        static Button Command(string Label,Action Run){
-            var Button=new Button{Content=Label,VerticalAlignment=VerticalAlignment.Bottom};
-            Button.Click+=(_,_)=>Run();
-            return Button;
         }
     }
 
@@ -216,7 +270,7 @@ internal sealed class MapPane:UserControl{
         }
         this.List();
         if(this.Editing is null&&this.Maps.Items.Count>0){this.Maps.SelectedIndex=0;}
-        else if(this.Editing is null){this.Message.Text="地図がまだありません。名前と大きさを決めて「新しく作る」を押してください。";}
+        else if(this.Editing is null){this.Message.Text="地図がまだありません。「新規」から名前と大きさを決めて作成してください。";}
     }
 
     /// <summary>開いている地図を、保存せずに閉じる。次に開くときは、ファイルから読み直す。</summary>
@@ -311,7 +365,9 @@ internal sealed class MapPane:UserControl{
     private void Choose(Tool Which){
         this.Current=Which;
         foreach(var (Key,Button) in this.ToolButtons){Button.IsChecked=Key==Which;}
-        this.EventForm.Visibility=Which==Tool.Event?Visibility.Visible:Visibility.Collapsed;
+        var ShowEvent=Which==Tool.Event?Visibility.Visible:Visibility.Collapsed;
+        this.EventForm.Visibility=ShowEvent;
+        this.EventScroll.Visibility=ShowEvent;
         if(Which==Tool.Walk){this.StartWalk();}else{this.WalkMap=null;}
         this.Draw();
     }

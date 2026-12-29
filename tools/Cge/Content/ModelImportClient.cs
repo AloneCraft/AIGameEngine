@@ -26,6 +26,7 @@ public sealed class ModelImportClient(string CookToolPath,string CacheDirectory)
         if(Previous.Fingerprint!=Fingerprint.ToString()){ return null; }
         return (Fingerprint,[..Previous.Diagnostics]);
     }
+    private string IrPath(ImportCacheEntry Entry)=>Path.Combine(this.CacheDirectory,Hash256.Parse(Entry.IrHash)+".cgex");
     private static bool IsCurrent(ImportCacheEntry Previous,ImporterRegistration Registration,Hash256 OptionsHash)=>
         Previous.Importer==Registration.Descriptor.Identity&&Previous.ModuleHash==Registration.ModuleHash.ToString()&&Previous.OptionsHash==OptionsHash.ToString();
     public async Task<ModelSourceImportResult>ImportAsync(ImporterRegistration Registration,AssetId AssetId,string ProjectDirectory,string SourcePath,IReadOnlyDictionary<string,string>Options,bool Verify=false,CancellationToken CancellationToken=default){
@@ -47,9 +48,9 @@ public sealed class ModelImportClient(string CookToolPath,string CacheDirectory)
         }
         var Reads=(Previous?.ReadSet??[]).Append(Uri).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         var Fingerprint=await FingerprintForAsync(Root,Reads,Registration,OptionsHash,CancellationToken);
-        if(!Verify&&Previous is not null&&IsCurrent(Previous,Registration,OptionsHash)&&Previous.Fingerprint==Fingerprint.ToString()){
+        if(!Verify&&Previous is not null&&IsCurrent(Previous,Registration,OptionsHash)&&Previous.Fingerprint==Fingerprint.ToString()&&File.Exists(this.IrPath(Previous))){
             var IrHash=Hash256.Parse(Previous.IrHash);
-            var PathValue=Path.Combine(this.CacheDirectory,IrHash+".cgex");
+            var PathValue=this.IrPath(Previous);
             var Bytes=await ReadBoundedAsync(PathValue,InterchangeCodec.DefaultMaximumBytes,CancellationToken);
             if(Hash256.Compute(Bytes)!=IrHash){ throw new InvalidDataException("IMP901: cached IR address differs from its bytes."); }
             var Document=InterchangeCodec.Read(Bytes);
@@ -91,23 +92,29 @@ public sealed class ModelImportClient(string CookToolPath,string CacheDirectory)
         if(Hash256.Compute(await File.ReadAllBytesAsync(Registration.ModulePath,CancellationToken))!=Registration.ModuleHash){ throw new InvalidDataException("IMP901: import module changed after registry discovery."); }
         var Scratch=Path.Combine(this.CacheDirectory,"workers",Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Scratch);
-        var Request=Path.Combine(Scratch,"request.json");
-        var Result=Path.Combine(Scratch,"result.json");
-        var Ir=Path.Combine(Scratch,"output.cgex");
-        await File.WriteAllBytesAsync(Request,JsonSerializer.SerializeToUtf8Bytes(new {
-            ImporterIdentity=Registration.Descriptor.Identity,AssetId=AssetId.ToString(),SourcePath=SourceUri,ProjectDirectory=Root,ScratchDirectory=Scratch,OutputPath=Ir,Options
-        }),CancellationToken);
-        var Process=await this.Runner.RunAsync(["import-worker",Registration.ModulePath,Request,Result],CancellationToken);
-        if(Hash256.Compute(await File.ReadAllBytesAsync(Registration.ModulePath,CancellationToken))!=Registration.ModuleHash){ throw new InvalidDataException("IMP901: import module changed during import."); }
-        if(!File.Exists(Result)){ throw new InvalidDataException("IMP801: import worker did not publish a result: "+Process.Error); }
-        using var Json=JsonDocument.Parse(await ReadBoundedAsync(Result,4*1024*1024,CancellationToken));
-        var Diagnostics=Json.RootElement.GetProperty("Diagnostics").Deserialize<ImmutableArray<ImportDiagnostic>>();
-        if(Process.ExitCode!=0||!Json.RootElement.GetProperty("Success").GetBoolean()){ return (null,Diagnostics); }
-        if(Json.RootElement.GetProperty("OutputPath").GetString()!=Ir){ throw new InvalidDataException("IMP006: worker result identifies an unexpected output."); }
-        var Document=InterchangeCodec.Read(await ReadBoundedAsync(Ir,InterchangeCodec.DefaultMaximumBytes,CancellationToken));
-        var Validation=ModelImportPipeline.ValidateEngine(Document);
-        if(Validation.Any(D=>D.Severity==ImportSeverity.Error)){ return (null,Diagnostics.AddRange(Validation)); }
-        return (Document,Diagnostics);
+        try {
+            var Request=Path.Combine(Scratch,"request.json");
+            var Result=Path.Combine(Scratch,"result.json");
+            var Ir=Path.Combine(Scratch,"output.cgex");
+            await File.WriteAllBytesAsync(Request,JsonSerializer.SerializeToUtf8Bytes(new {
+                ImporterIdentity=Registration.Descriptor.Identity,AssetId=AssetId.ToString(),SourcePath=SourceUri,ProjectDirectory=Root,ScratchDirectory=Scratch,OutputPath=Ir,Options
+            }),CancellationToken);
+            var Process=await this.Runner.RunAsync(["import-worker",Registration.ModulePath,Request,Result],CancellationToken);
+            if(Hash256.Compute(await File.ReadAllBytesAsync(Registration.ModulePath,CancellationToken))!=Registration.ModuleHash){ throw new InvalidDataException("IMP901: import module changed during import."); }
+            if(!File.Exists(Result)){ throw new InvalidDataException("IMP801: import worker did not publish a result: "+Process.Error); }
+            using var Json=JsonDocument.Parse(await ReadBoundedAsync(Result,4*1024*1024,CancellationToken));
+            var Diagnostics=Json.RootElement.GetProperty("Diagnostics").Deserialize<ImmutableArray<ImportDiagnostic>>();
+            if(Process.ExitCode!=0||!Json.RootElement.GetProperty("Success").GetBoolean()){ return (null,Diagnostics); }
+            if(Json.RootElement.GetProperty("OutputPath").GetString()!=Ir){ throw new InvalidDataException("IMP006: worker result identifies an unexpected output."); }
+            var Document=InterchangeCodec.Read(await ReadBoundedAsync(Ir,InterchangeCodec.DefaultMaximumBytes,CancellationToken));
+            var Validation=ModelImportPipeline.ValidateEngine(Document);
+            if(Validation.Any(D=>D.Severity==ImportSeverity.Error)){ return (null,Diagnostics.AddRange(Validation)); }
+            return (Document,Diagnostics);
+        } finally {
+            // 中身は読み終えている。消せなかった分は、次の変換の後の片付けが消す。
+            try { Directory.Delete(Scratch,true); }
+            catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){ System.Diagnostics.Trace.WriteLine(Error.Message); }
+        }
     }
     private static async Task<Hash256>FingerprintForAsync(string Root,string[]ReadSet,ImporterRegistration Registration,Hash256 OptionsHash,CancellationToken CancellationToken){
         using var Buffer=new MemoryStream();

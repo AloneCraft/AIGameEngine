@@ -1,0 +1,15 @@
+<Project>
+  <!-- tools/ の下でも、ゲームとして ECS のコードを生成する。Studio が絵を撮るために動かす。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+    <CgeEngineAssembly>false</CgeEngineAssembly>
+    <CgeTargetPlatforms>Windows;Android</CgeTargetPlatforms>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>UiPreview</RootNamespace>
+    <AssemblyName>UiPreview</AssemblyName>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

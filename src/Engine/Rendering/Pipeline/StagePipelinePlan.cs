@@ -52,6 +52,10 @@ public enum StagePass {
     PostProcess,
     /// <summary>オーバーレイ。</summary>
     Overlay,
+    /// <summary>描き終えた 3D の絵を取っておく（<see cref="StageSceneHold.Keep"/>）。</summary>
+    KeepScene,
+    /// <summary>取っておいた 3D の絵を敷く（<see cref="StageSceneHold.Show"/>）。3D を描くパスの代わり。</summary>
+    HeldScene,
     /// <summary>画面レイヤー。</summary>
     ScreenLayer,
     /// <summary>検証用にバックバッファを読み戻しへ写し、表示できる状態にする。</summary>
@@ -59,13 +63,23 @@ public enum StagePass {
     /// <summary>バックバッファを表示できる状態にする。</summary>
     PresentTransition,
 }
+/// <summary>ゲームを止める UI が開いている間の、3D の絵の扱い。</summary>
+public enum StageSceneHold:byte {
+    /// <summary>毎フレーム描く。</summary>
+    None,
+    /// <summary>描いて、その絵を取っておく。</summary>
+    Keep,
+    /// <summary>描かずに、取っておいた絵を敷く。</summary>
+    Show,
+}
 /// <summary>計画を決める、描画面の今の状態。</summary>
 /// <param name="PresentationMode">表示モード。</param>
 /// <param name="HasSelection">選択の強調をする物体があるか。</param>
 /// <param name="ShadowComparison">影の比較表示か。</param>
 /// <param name="Atmosphere">物理空を合成するか。</param>
 /// <param name="AutoExposure">自動露出か。</param>
-public readonly record struct StageFrameInputs(RenderPresentationMode PresentationMode,bool HasSelection,bool ShadowComparison,bool Atmosphere,bool AutoExposure);
+/// <param name="Hold">3D の絵を描くか、取っておいた絵を使うか。</param>
+public readonly record struct StageFrameInputs(RenderPresentationMode PresentationMode,bool HasSelection,bool ShadowComparison,bool Atmosphere,bool AutoExposure,StageSceneHold Hold=StageSceneHold.None);
 /// <summary>計画のキャッシュのキー。</summary>
 /// <param name="Inputs">描画面の今の状態。</param>
 /// <param name="Capture">検証用にフレームを読み戻すか。</param>
@@ -109,6 +123,13 @@ public static class StagePipelinePlanner {
         :StagePipelines.Lit;
     private static StagePipelinePlan Create(in StagePipelinePlanKey Key){
         var Inputs=Key.Inputs;
+        var Present=StagePass.PresentTransition;
+        if(Key.Capture){ Present=StagePass.Capture; }
+        if(Inputs.Hold==StageSceneHold.Show){
+            // 頂点と画像の送り込みは、描かないフレームでも要る。止めると、動き出した時に古い値で描く。
+            StagePass[]Held=[StagePass.Skinning,StagePass.SceneUpload,StagePass.HeldScene,StagePass.ScreenLayer,Present];
+            return new StagePipelinePlan(Key,Held,SelectMainPipeline(Inputs),Declare(Held));
+        }
         List<StagePass>Passes=[
             StagePass.Skinning,
             StagePass.SceneUpload,
@@ -135,71 +156,81 @@ public static class StagePipelinePlanner {
             StagePass.CameraPreviews,
             StagePass.PostProcess,
             StagePass.Overlay,
-            StagePass.ScreenLayer,
-            Key.Capture?StagePass.Capture:StagePass.PresentTransition,
         ]);
+        if(Inputs.Hold==StageSceneHold.Keep){ Passes.Add(StagePass.KeepScene); }
+        Passes.AddRange([StagePass.ScreenLayer,Present]);
         var Array=Passes.ToArray();
         return new StagePipelinePlan(Key,Array,SelectMainPipeline(Inputs),Declare(Array));
     }
     /// <summary>パスが読み書きする資源を宣言し、宣言した順に実行されることを依存で固定して検証する。大きさは診断用の 1×1。</summary>
     private static RenderGraph Declare(StagePass[]Passes){
         RenderGraphBuilder Builder=new();
+        // 使わない資源を登録すると検証で誤りになる。使うパスが来た時に登録する。
         var Texture=RenderResourceDescriptor.Texture(1,1,"rgba16f");
-        var ShadowAtlas=Builder.Import<StageShadowAtlasResource>("ShadowAtlas",RenderResourceDescriptor.Texture(1,1,"d32"));
-        var LumenHistory=Builder.Import<StageLumenHistoryResource>("LumenHistory",Texture);
-        var Exposure=Builder.Import<StageExposureResource>("Exposure",RenderResourceDescriptor.Buffer(16));
-        var HdrColor=Builder.Import<StageHdrColorResource>("HdrColor",Texture);
-        var SceneDistance=Builder.Import<StageSceneDistanceResource>("SceneDistance",RenderResourceDescriptor.Texture(1,1,"r32f"));
-        var Depth=Builder.Import<StageDepthResource>("Depth",RenderResourceDescriptor.Texture(1,1,"d32"));
-        var BackBuffer=Builder.Import<StageBackBufferResource>("BackBuffer",RenderResourceDescriptor.Texture(1,1,"rgba8"));
+        var ShadowAtlas=new Lazy<RenderResourceHandle<StageShadowAtlasResource>>(()=>Builder.Import<StageShadowAtlasResource>("ShadowAtlas",RenderResourceDescriptor.Texture(1,1,"d32")));
+        var LumenHistory=new Lazy<RenderResourceHandle<StageLumenHistoryResource>>(()=>Builder.Import<StageLumenHistoryResource>("LumenHistory",Texture));
+        var Exposure=new Lazy<RenderResourceHandle<StageExposureResource>>(()=>Builder.Import<StageExposureResource>("Exposure",RenderResourceDescriptor.Buffer(16)));
+        var HdrColor=new Lazy<RenderResourceHandle<StageHdrColorResource>>(()=>Builder.Import<StageHdrColorResource>("HdrColor",Texture));
+        var SceneDistance=new Lazy<RenderResourceHandle<StageSceneDistanceResource>>(()=>Builder.Import<StageSceneDistanceResource>("SceneDistance",RenderResourceDescriptor.Texture(1,1,"r32f")));
+        var Depth=new Lazy<RenderResourceHandle<StageDepthResource>>(()=>Builder.Import<StageDepthResource>("Depth",RenderResourceDescriptor.Texture(1,1,"d32")));
+        var BackBuffer=new Lazy<RenderResourceHandle<StageBackBufferResource>>(()=>Builder.Import<StageBackBufferResource>("BackBuffer",RenderResourceDescriptor.Texture(1,1,"rgba8")));
+        var HeldScene=new Lazy<RenderResourceHandle<StageHeldSceneResource>>(()=>Builder.Import<StageHeldSceneResource>("HeldScene",RenderResourceDescriptor.Texture(1,1,"rgba8")));
         RenderPassHandle?Previous=null;
         foreach(var Pass in Passes){
             var Handle=Builder.AddPass(Pass.ToString(),Setup=>{
                 switch(Pass){
                     case StagePass.ShadowAtlas:
                     case StagePass.VirtualShadows:
-                        Setup.ReadWrite(ShadowAtlas);
+                        Setup.ReadWrite(ShadowAtlas.Value);
                         break;
                     case StagePass.AutoExposureInitialize:
                     case StagePass.ExposureMetering:
-                        Setup.ReadWrite(Exposure);
-                        if(Pass==StagePass.ExposureMetering){ Setup.Read(HdrColor); }
+                        Setup.ReadWrite(Exposure.Value);
+                        if(Pass==StagePass.ExposureMetering){ Setup.Read(HdrColor.Value); }
                         break;
                     case StagePass.Lumen:
-                        Setup.ReadWrite(LumenHistory);
+                        Setup.ReadWrite(LumenHistory.Value);
                         break;
                     case StagePass.SceneCaptures:
                     case StagePass.MainPass:
                     case StagePass.ShadowComparison:
-                        Setup.Read(ShadowAtlas);
-                        Setup.Read(LumenHistory);
-                        Setup.Write(HdrColor);
-                        Setup.Write(SceneDistance);
-                        Setup.Write(Depth);
+                        Setup.Read(ShadowAtlas.Value);
+                        Setup.Read(LumenHistory.Value);
+                        Setup.Write(HdrColor.Value);
+                        Setup.Write(SceneDistance.Value);
+                        Setup.Write(Depth.Value);
                         break;
                     case StagePass.SkyComposite:
                     case StagePass.BlendedSurfaces:
                     case StagePass.ScreenEffects:
-                        Setup.Read(SceneDistance);
-                        Setup.ReadWrite(HdrColor);
+                        Setup.Read(SceneDistance.Value);
+                        Setup.ReadWrite(HdrColor.Value);
                         break;
                     case StagePass.LumenSceneCopy:
-                        Setup.Read(HdrColor);
-                        Setup.ReadWrite(LumenHistory);
+                        Setup.Read(HdrColor.Value);
+                        Setup.ReadWrite(LumenHistory.Value);
                         break;
                     case StagePass.CameraPreviews:
-                        Setup.ReadWrite(HdrColor);
-                        Setup.ReadWrite(Depth);
+                        Setup.ReadWrite(HdrColor.Value);
+                        Setup.ReadWrite(Depth.Value);
                         break;
                     case StagePass.PostProcess:
-                        Setup.Read(HdrColor);
-                        Setup.Write(BackBuffer);
+                        Setup.Read(HdrColor.Value);
+                        Setup.Write(BackBuffer.Value);
+                        break;
+                    case StagePass.KeepScene:
+                        Setup.Read(BackBuffer.Value);
+                        Setup.Write(HeldScene.Value);
+                        break;
+                    case StagePass.HeldScene:
+                        Setup.Read(HeldScene.Value);
+                        Setup.Write(BackBuffer.Value);
                         break;
                     case StagePass.Overlay:
                     case StagePass.ScreenLayer:
                     case StagePass.Capture:
                     case StagePass.PresentTransition:
-                        Setup.ReadWrite(BackBuffer);
+                        Setup.ReadWrite(BackBuffer.Value);
                         break;
                 }
                 if(Previous is{ }Before){ Setup.DependsOn(Before); }
@@ -215,4 +246,5 @@ public static class StagePipelinePlanner {
     private readonly struct StageSceneDistanceResource;
     private readonly struct StageDepthResource;
     private readonly struct StageBackBufferResource;
+    private readonly struct StageHeldSceneResource;
 }

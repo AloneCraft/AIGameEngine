@@ -113,9 +113,9 @@
   {
     "id": "red-and-blue-swapped",
     "breaks": "面の赤と青が入れ替わる",
-    "file": "src/Runtime/Windows/UiScreenView.cs",
-    "find": "Height=Draw.Size.Y,OffsetX=Draw.Place.X,OffsetY=Draw.Place.Y,ColorR=Color.X,ColorG=Color.Y,ColorB=Color.Z",
-    "replace": "Height=Draw.Size.Y,OffsetX=Draw.Place.X,OffsetY=Draw.Place.Y,ColorR=Color.Z,ColorG=Color.Y,ColorB=Color.X",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "this.Sheet.White,this.Sheet.White,Coded(Color,0),HasSoftEdge);",
+    "replace": "this.Sheet.White,this.Sheet.White,Coded(new(Color.Z,Color.Y,Color.X,Color.W),0),HasSoftEdge);",
     "caughtBy": [
       "image"
     ]

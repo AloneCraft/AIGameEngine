@@ -1,0 +1,52 @@
+[
+  {
+    "id": "any-markdown",
+    "breaks": "企画フォルダーの外の Markdown も書き換えられる",
+    "file": "Authoring/GameWorkspace.cs",
+    "find": "Relative.StartsWith(\"企画/\",StringComparison.Ordinal)&&Relative.EndsWith(\".md\"",
+    "replace": "Relative.EndsWith(\".md\"",
+    "caughtBy": [
+      "planning"
+    ]
+  },
+  {
+    "id": "any-planning-file",
+    "breaks": "企画フォルダーなら、画像や JSON も文書として扱う",
+    "file": "Authoring/GameWorkspace.cs",
+    "find": "Relative.StartsWith(\"企画/\",StringComparison.Ordinal)&&Relative.EndsWith(\".md\",StringComparison.OrdinalIgnoreCase)",
+    "replace": "Relative.StartsWith(\"企画/\",StringComparison.Ordinal)",
+    "caughtBy": [
+      "planning"
+    ]
+  },
+  {
+    "id": "plan-counts-as-source",
+    "breaks": "試遊の間に企画書を直すと、ゲームが変わったとみなして不合格にする",
+    "file": "Authoring/GameHarness/Play.cs",
+    "find": ".Where(Path=>!GameWorkspace.IsPlanning(Path))",
+    "replace": "",
+    "caughtBy": [
+      "planning"
+    ]
+  },
+  {
+    "id": "all-sources-ignored",
+    "breaks": "企画フォルダーの中の C# が変わっても、試遊の結果を有効とする",
+    "file": "Authoring/GameHarness/Play.cs",
+    "find": "!GameWorkspace.IsPlanning(Path)",
+    "replace": "!Path.StartsWith(\"企画/\",StringComparison.Ordinal)",
+    "caughtBy": [
+      "planning"
+    ]
+  },
+  {
+    "id": "stale-plan-wins",
+    "breaks": "作者が先に直した企画書を、古い版の案で上書きする",
+    "file": "Authoring/GameHarness/Editing.cs",
+    "find": "if(Change.Revision!=Before.Revision){",
+    "replace": "if(Change.Revision!=Before.Revision&&!GameWorkspace.IsPlanning(Path)){",
+    "caughtBy": [
+      "planning"
+    ]
+  }
+]

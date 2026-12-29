@@ -199,6 +199,10 @@ public sealed partial class GameWorkspace {
     internal Task<BuildResult> BuildRelease(string Name,CancellationToken Token)=>
         this.InvokeSdk(Name,Token,"Windows",Release:true);
 
+    /// <summary>変更がなくてもゲームの C# をコンパイルし直す。警告は、コンパイルしたときにしか出ない。</summary>
+    internal Task<BuildResult> Recompile(string Name,CancellationToken Token,string Target)=>
+        this.InvokeSdk(Name,Token,Target,Recompile:true);
+
     public Task<BuildResult> DeployAndroid(string Name,CancellationToken Token=default)=>
         this.DeployAndroid(Name,Token,Aot:false);
 
@@ -229,16 +233,30 @@ public sealed partial class GameWorkspace {
 
     /// <summary>
     /// シーンから作るデータだけを作り直し、ゲームの隣へ置く。C# や素材の工程を通らないので、普通のビルドより短い。
+    /// 前に作ったときの命令が残っていて、道具も変わっていなければ、MSBuild も通さずに、その命令だけを行う。
     /// </summary>
     internal Task<BuildResult> Bake(string Name,int[] Bakes,string Scenes,CancellationToken Token)=>
         Task.Run(()=>this.RunBake(Name,Bakes,Scenes,Token),CancellationToken.None);
     private async Task<BuildResult> RunBake(string Name,int[] Bakes,string Scenes,CancellationToken Token){
         var Dir=this.Open(Name);
         using var Lease=OpenBuildLock(Path.Combine(Directory.CreateDirectory(Path.Combine(Dir,".cge")).FullName,"build.lock"));
+        var Steps=Bakes.Select(Index=>BuildFreshness.Bakes[Index]).ToArray();
+        var To=Path.GetDirectoryName(Playtest.AssemblyPath(this,Name))!;
+        var Kept=Steps.Select(Step=>BakeCommand.Read(Dir,To,Step.Target)).OfType<BakeCommand>().ToArray();
+        if(Kept.Length==Steps.Length&&new BuildFreshness(this,Name).HasBakeTools(Scenes)){
+            var Said="";
+            foreach(var (Command,Step) in Kept.Zip(Steps)){
+                var Ended=await Command.Run(Dir,Step.Part,Token);
+                Said+=Ended.Output;
+                if(Ended.ExitCode!=0){return new(Ended.ExitCode,Said);}
+                Place(Command.Made,To);
+            }
+            new BuildFreshness(this,Name).SaveBaked(Scenes);
+            return new(0,Said);
+        }
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Dir,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
         Info.Environment[ForceCook]="true";
-        var Steps=Bakes.Select(Index=>BuildFreshness.Bakes[Index]).ToArray();
         foreach(var Arg in new[]{"msbuild",Name+".csproj","-nodeReuse:false","-nologo","-v:q","-t:"+string.Join(';',Steps.Select(Step=>Step.Target)),"-getItem:"+string.Join(',',Steps.Select(Step=>Step.Output))}){Info.ArgumentList.Add(Arg);}
         using var Child=ChildProcess.Start(Info,Token,out var Stopping);
         using var Registered=Stopping;
@@ -246,26 +264,27 @@ public sealed partial class GameWorkspace {
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync(CancellationToken.None);throw;}
         var Output=await Out+await Error;
         if(Child.ExitCode!=0){return new(Child.ExitCode,Output);}
-        var To=Path.GetDirectoryName(Playtest.AssemblyPath(this,Name))!;
         using var Items=JsonDocument.Parse(await Out);
-        foreach(var Item in Items.RootElement.GetProperty("Items").EnumerateObject().SelectMany(Group=>Group.Value.EnumerateArray())){
-            var From=Item.GetProperty("FullPath").GetString()!;
+        Place(Items.RootElement.GetProperty("Items").EnumerateObject().SelectMany(Group=>Group.Value.EnumerateArray()).Select(Item=>Item.GetProperty("FullPath").GetString()!),To);
+        new BuildFreshness(this,Name).SaveBaked(Scenes);
+        return new(0,Output);
+    }
+    private static void Place(IEnumerable<string> Made,string To){
+        foreach(var From in Made){
             // 作る工程は、ゲームの隣に置くときと同じ形で、中間のフォルダーに書く。
             var At=From.LastIndexOf(Path.DirectorySeparatorChar+"Assets"+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
             var Placed=Path.Combine(To,From[(At+1)..]);
             Directory.CreateDirectory(Path.GetDirectoryName(Placed)!);
             File.Copy(From,Placed,overwrite:true);
         }
-        new BuildFreshness(this,Name).SaveBaked(Scenes);
-        return new(0,Output);
     }
 
     /// <summary>
     /// ビルドの前後には、ゲームとエンジンの多くのファイルを読み書きする。ディスクが混んでいると数分かかるので、呼んだ画面のスレッドでは行わない。
     /// </summary>
-    private Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false,bool Live=false)=>
-        Task.Run(()=>this.RunSdk(Name,Token,Target,LaunchAndroid,PublishDirectory,Aot,Release,Live),CancellationToken.None);
-    private async Task<BuildResult> RunSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid,string? PublishDirectory,bool Aot,bool Release,bool Live){
+    private Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false,bool Live=false,bool Recompile=false)=>
+        Task.Run(()=>this.RunSdk(Name,Token,Target,LaunchAndroid,PublishDirectory,Aot,Release,Live,Recompile),CancellationToken.None);
+    private async Task<BuildResult> RunSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid,string? PublishDirectory,bool Aot,bool Release,bool Live,bool Recompile){
         if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、Browser からビルド対象を選んでください。",nameof(Target));}
         if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
         if(Target=="Windows"&&!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("Windows 版のゲームと D3D12 ランタイムのビルドには Windows が必要です。");}
@@ -274,9 +293,12 @@ public sealed partial class GameWorkspace {
         if(!this.AssetsAvailable(Dir)){throw new IOException("テンプレートの素材を登録してください。");}
         var Cache=Directory.CreateDirectory(Path.Combine(Dir,".cge"));
         using var Lease=OpenBuildLock(Path.Combine(Cache.FullName,"build.lock"));
+        if(Recompile){RemoveCompiled(Name,Dir,Target);}
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Dir,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
         // コンパイラーだけは常駐させる。2 回目からのコンパイルが 4 分の 1 ほどの時間になる。解析器の dll は写しを読むので、つかまない。
+        // 実測に合わせた最適化のやり直しは、数回しかコンパイルしないうちは、かえって CPU を使う。編集中のコンパイラーと同じく切る。
+        Info.Environment.TryAdd("DOTNET_TieredPGO","0");
         // MSBuild は常駐させない。タスクの dll をつかみ、出力の終わりも待てなくなる。
         foreach(var Arg in new[]{Target=="Browser"?"publish":"build",Name+".csproj","-nodeReuse:false","--nologo","--tl:off"}){Info.ArgumentList.Add(Arg);}
         if(Live){
@@ -338,6 +360,19 @@ public sealed partial class GameWorkspace {
             }finally{File.Delete(Expanded);}
         }
     }
+    /// <summary>途中の dll だけを消して、次のビルドにコンパイルをやり直させる。ほかの対象のものは残す。</summary>
+    private static void RemoveCompiled(string Name,string Dir,string Target){
+        var Intermediate=new DirectoryInfo(Path.Combine(Dir,"obj"));
+        if(!Intermediate.Exists){return;}
+        foreach(var Folder in Intermediate.EnumerateDirectories()){
+            var Owner="Windows";
+            if(Folder.Name is "Browser" or "Android"){Owner=Folder.Name;}
+            if(Owner!=Target){continue;}
+            foreach(var Item in Folder.EnumerateFiles(Name+".dll",SearchOption.AllDirectories)){
+                BuildFreshness.Patiently(()=>{Item.Delete();return true;});
+            }
+        }
+    }
     /// <summary>出力を何から作ったか分からない。途中のファイルと出力を消して、次のビルドに全部を作らせる。</summary>
     private async Task RemoveOutputs(string Name,string Dir,bool Live,CancellationToken Token){
         // ほかの対象の途中のファイルは、その対象のビルドが使う。
@@ -347,7 +382,7 @@ public sealed partial class GameWorkspace {
         await AskMsBuild(Path.Combine(Dir,Name+".csproj"),[..Live?BrowserLiveSettings:[],"-t:Clean","-v:q"],Token);
         var Mine=new DirectoryInfo(Path.Combine(Intermediate.FullName,"Browser"));
         FileSystemInfo[] Old=[Mine,new DirectoryInfo(this.BrowserLiveDirectory(Name))];
-        if(!Live){Old=[..Intermediate.EnumerateFileSystemInfos().Where(Item=>Item.Name is not ("Browser" or "Android"))];}
+        if(!Live){Old=[..Unsure(Intermediate)];}
         await Task.Run(()=>{
             foreach(var Item in Old){
                 BuildFreshness.Patiently(()=>{
@@ -358,6 +393,16 @@ public sealed partial class GameWorkspace {
             }
         },Token);
     }
+    /// <summary>
+    /// 何から作ったか分からないときに消す、Windows 用の途中のファイル。変換したモデルは、素材、設定、道具の中身が同じときだけ使われるので残す。
+    /// 作り直すと、ほかのビルド全体と同じくらい時間がかかる。
+    /// </summary>
+    internal static IEnumerable<FileSystemInfo> Unsure(DirectoryInfo Intermediate)=>
+        Intermediate.EnumerateFileSystemInfos().Where(static Item=>Item.Name is not ("Browser" or "Android")).SelectMany(static Item=>{
+            if(Item is not DirectoryInfo {Name:"cge-content"} Content){return [Item];}
+            return Content.EnumerateFileSystemInfos().Where(static Part=>Part.Name is not ("models" or "ir-cache" or "registry")
+                &&!Part.Name.StartsWith("prepared-",StringComparison.Ordinal)&&!Part.Name.StartsWith("model-state-",StringComparison.Ordinal));
+        });
     /// <summary>MSBuild に尋ね、答えを返す。できなければ null。</summary>
     private static async Task<string?> AskMsBuild(string Project,string[] Questions,CancellationToken Token){
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Path.GetDirectoryName(Project)!,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
@@ -411,6 +456,11 @@ public sealed partial class GameWorkspace {
         }
         foreach(var FileEdit in Staged){if(FileEdit.Backup!=null){File.Delete(FileEdit.Backup);}}
     }
+    /// <summary>ビルドの鍵。ほかでビルドしていれば null。</summary>
+    internal static FileStream? TryBuildLock(string Cache){
+        try{return OpenBuildLock(Path.Combine(Cache,"build.lock"));}
+        catch(IOException){return null;}
+    }
     private static FileStream OpenBuildLock(string PathName){
         try{return new FileStream(PathName,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}
         catch(IOException E)when((E.HResult&0xffff) is 32 or 33){throw new IOException("このゲームは別のクライアントがビルド中です。",E);}
@@ -430,13 +480,16 @@ public sealed partial class GameWorkspace {
     }
     private static bool PathIsOrdinary(string Value)=>(File.GetAttributes(Value)&FileAttributes.ReparsePoint)==0;
     private static bool IsDocument(string Relative)=>Relative.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)
-        ||(Relative.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&Relative.EndsWith(".json",StringComparison.OrdinalIgnoreCase));
+        ||(Relative.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&Relative.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
+        ||IsPlanning(Relative);
+    /// <summary>企画書。ゲームの「企画」フォルダーの Markdown で、ビルドにも動きにも使わない。</summary>
+    internal static bool IsPlanning(string Relative)=>Relative.StartsWith("企画/",StringComparison.Ordinal)&&Relative.EndsWith(".md",StringComparison.OrdinalIgnoreCase);
     private string DocumentPath(string Name,string Relative){
         Relative=Relative.Replace('\\','/');
         var Parts=Relative.Split('/');
         if(!IsDocument(Relative)||Parts.Any(p=>p.Length==0||p.StartsWith('.')||p.TrimEnd(' ','.')!=p||p.IndexOfAny(Path.GetInvalidFileNameChars())>=0)
             ||new[]{"bin","obj","Assets","Generated"}.Contains(Parts[0],StringComparer.OrdinalIgnoreCase)){
-            throw new ArgumentException("ゲーム内の C# または Scenes 以下の JSON を指定してください。");
+            throw new ArgumentException("ゲーム内の C#、Scenes 以下の JSON、企画 以下の Markdown のどれかを指定してください。");
         }
         var Current=this.Open(Name);
         foreach(var Part in Parts){

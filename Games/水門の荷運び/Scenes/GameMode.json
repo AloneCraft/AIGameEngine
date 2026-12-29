@@ -1,0 +1,28 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "水門の荷運び.Scenes",
+  "className": "GameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "4be26617-1196-521f-be5c-5043ffc1dd3f",
+    "name": "GameMode",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Windows.AppHost",
+        "members": {
+          "Title": "水門の荷運び",
+          "Width": 1280,
+          "Height": 720
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Windows.Level",
+        "members": {
+          "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact"
+        }
+      }
+    ],
+    "children": []
+  }
+}

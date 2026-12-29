@@ -1,5 +1,6 @@
 using System.Numerics;
 using CSharpGameEngine.Numerics;
+using CSharpGameEngine.Runtime.Physics;
 
 namespace CSharpGameEngine.Effects;
 
@@ -49,7 +50,6 @@ public readonly struct WaterField(EffectTable Table):IEffectSource {
     private const int MaximumSide=64;
     /// <summary>滝の下の場所の数。落ちる水の量に比例して選ぶので、同じ場所が何度も入る。</summary>
     private const int Falls=64;
-    private const float Gravity=9.80665f;
     private const float LeastDepth=0.01f;
     private const uint HeaderWords=7u;
     private const uint FallWords=7u;
@@ -125,7 +125,7 @@ public readonly struct WaterField(EffectTable Table):IEffectSource {
                     Total+=Amount;
                     Found.Add((new(){
                         Position=Corner+new Vector3(C*Water.CellSize,Water.Surface[To],R*Water.CellSize),
-                        Velocity=new(Water.SpeedR[From],-MathF.Sqrt(2f*Gravity*Drop),Water.SpeedF[From]),Drop=Drop
+                        Velocity=new(Water.SpeedR[From],-MathF.Sqrt(-2f*GravityQuery.Visual.Y*Drop),Water.SpeedF[From]),Drop=Drop
                     },Amount));
                 }
             }

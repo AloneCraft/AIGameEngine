@@ -20,11 +20,11 @@
     ]
   },
   {
-    "id": "present-any-time",
-    "breaks": "物の位置を渡す前に、画面へ出してしまう順番に戻す",
+    "id": "late-transform",
+    "breaks": "物の位置を 1 コマ遅れて画面へ渡す（位置を渡す前に画面へ出す順番と、同じ症状）",
     "file": "src/Runtime/Windows/RuntimeSystems.cs",
-    "find": "[RunsAfter(typeof(ScreenUiSubmit))]\n[RunsAfter(typeof(TransformSync))]",
-    "replace": "[RunsAfter(typeof(ScreenUiSubmit))]",
+    "find": "if(Status==FixedTransformStatus.Success){\n                Renderable.LastCameraRelativeWorld=CameraRelativeWorld;\n                Renderable.HasLastCameraRelativeWorld=true;\n            } else if(!Renderable.HasLastCameraRelativeWorld){\n                return;\n            }\n\n            Matrix4x4 Local=Renderable.HasMeshLocalTransform\n                ?Renderable.MeshLocalTransform\n                :Matrix4x4.Identity;\n            var World=Local*Renderable.LastCameraRelativeWorld;",
+    "replace": "var Late=Renderable.HasLastCameraRelativeWorld;\n            var Before=Renderable.LastCameraRelativeWorld;\n            if(Status==FixedTransformStatus.Success){\n                Renderable.LastCameraRelativeWorld=CameraRelativeWorld;\n                Renderable.HasLastCameraRelativeWorld=true;\n            } else if(!Renderable.HasLastCameraRelativeWorld){\n                return;\n            }\n\n            Matrix4x4 Local=Renderable.HasMeshLocalTransform\n                ?Renderable.MeshLocalTransform\n                :Matrix4x4.Identity;\n            if(!Late){ Before=Renderable.LastCameraRelativeWorld; }\n            var World=Local*Before;",
     "caughtBy": [
       "jump"
     ]

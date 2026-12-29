@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/authoring.spec-trace/feature.json": "b2b74f4b1015e0fb636099469ff75f33dbafac39d890c7718d5a0933ae0523df",
+    "tests/AuthoringTests/追跡.cs": "8baa4a699da2ffd9c5920b34c91a43f07805462dc95cf750ecb53346d07a495d"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T03:11:52Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/authoring.spec-trace/feature.json",
+        "tests/AuthoringTests/追跡.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T03:17:31Z",
+      "mode": "existing",
+      "reason": "循環に入る前の文書まで循環に数える間違いを見つけられなかったので、循環につながるだけの文書を先頭に加えて検査を強めた",
+      "changedFiles": [
+        "tests/AuthoringTests/追跡.cs"
+      ]
+    }
+  ]
+}

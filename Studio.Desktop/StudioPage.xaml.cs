@@ -32,6 +32,8 @@ public sealed partial class StudioPage:Page{
         this.InitializeCodeView();
         this.InitializeLive();
         this.InitializeGraph();
+        this.InitializeLook();
+        this.InitializeDcc();
         this.TemplatesBox.ItemsSource=this.Workspace.Templates;
         this.TemplatesBox.SelectedIndex=0;
         this.ShowDemos();
@@ -69,6 +71,7 @@ public sealed partial class StudioPage:Page{
 
     public void Stop(){
         this.Lifetime.Cancel();
+        this.StopDcc();
         // この後は SendPrompt の続きが動かないことがあるので、AI の作業コピーをここで消す。
         try{this.LastReview?.Dispose();}
         catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){Trace.WriteLine(Error.Message);}
@@ -235,7 +238,12 @@ public sealed partial class StudioPage:Page{
         this.HideSuggestions();
         this.Current=Doc;
         if(Doc==null||!Doc.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){this.CloseLanguage();}
-        this.CodeTools.Visibility=Doc?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true?Visibility.Visible:Visibility.Collapsed;
+        var IsCSharp=Doc?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true;
+        var HasScreens=this.GameHasScreens();
+        this.LookTab.Visibility=HasScreens?Visibility.Visible:Visibility.Collapsed;
+        this.FlowToggle.Visibility=this.DependencyToggle.Visibility=IsCSharp?Visibility.Visible:Visibility.Collapsed;
+        this.CodeTools.Visibility=IsCSharp||HasScreens?Visibility.Visible:Visibility.Collapsed;
+        this.CodeMenuButton.Visibility=IsCSharp?Visibility.Visible:Visibility.Collapsed;
         this.Code.Text=Doc?.Text??"";
         this.RefreshFlow();
         this.RefreshBlocks();
@@ -348,8 +356,11 @@ public sealed partial class StudioPage:Page{
     private async void BuildGame(object Sender,RoutedEventArgs Args)=>await this.RunAside(Sender,async(Name,Token)=>{
         this.Status.Text="コンパイル中…";
         var (Target,Aot)=this.SelectedTarget;
-        await this.BuildForRun(Name,Target,Aot,false,Token);
-        this.Status.Text="ビルドに成功しました";
+        if(Target=="Browser"){this.Status.Text="ビルドに成功しました · "+await this.PublishForBrowser(Name,Aot,Token);}
+        else{
+            await this.BuildForRun(Name,Target,Aot,false,Token);
+            this.Status.Text="ビルドに成功しました";
+        }
         this.Feedback("saved",this.StatusPanel);
     });
     private async void SendPrompt(object Sender,RoutedEventArgs Args){

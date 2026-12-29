@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-26T03:50:11Z",
+  "sourceFingerprint": "090703bc07e420aec4692491960f71487f2f57213a7684f0a1c2fcb7fb3bb7a2",
+  "freezeFingerprint": "aca28c08537506b501ff748ede44d376bae755d3683ea5fcc755ba9beaafa00e",
+  "checks": [
+    "build-probe",
+    "build-game",
+    "build-water-game",
+    "depth",
+    "drift",
+    "upright",
+    "light",
+    "game",
+    "water-game",
+    "float-speed",
+    "water-speed"
+  ],
+  "mutants": [
+    "density-forgotten",
+    "last-part-only",
+    "still-water-drag",
+    "push-at-centre",
+    "springs-out",
+    "surface-under-flow",
+    "sleeps-in-air",
+    "flow-not-turned",
+    "always-splits",
+    "source-any-floor",
+    "needless-steps"
+  ]
+}

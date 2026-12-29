@@ -1,0 +1,153 @@
+[
+  {
+    "id": "neighbour-same-font",
+    "breaks": "隣の字と同じ字体を避けない",
+    "file": "src/Engine/Core/UiMenu/UiDice.cs",
+    "find": "if(!this.CanAvoid){ return this.At(in Dice); }",
+    "replace": "if(this.CanAvoid||!this.CanAvoid){ return this.At(in Dice); }",
+    "caughtBy": [
+      "random"
+    ]
+  },
+  {
+    "id": "dice-carries-on",
+    "breaks": "乱数が、前に引いた回数で変わる。部品を足すと、ほかの部品の形も変わる",
+    "file": "src/Engine/Core/UiMenu/UiDice.cs",
+    "find": "internal ulong Roll(ulong Name,long Turn)=>Mix(Mix(this.Root,Name),unchecked((ulong)Turn));",
+    "replace": "private static ulong Rolled;internal ulong Roll(ulong Name,long Turn)=>Mix(Mix(this.Root,Name),unchecked((ulong)Turn+Rolled++));",
+    "caughtBy": [
+      "random"
+    ]
+  },
+  {
+    "id": "still-keeps-rolling",
+    "breaks": "「動きを減らす」でも、秒ごとに引き直す",
+    "file": "src/Engine/Core/UiMenu/UiDice.cs",
+    "find": "if(Every.Seconds<=0f||this.Clock.IsStill){ return 0L; }",
+    "replace": "if(Every.Seconds<=0f){ return 0L; }",
+    "caughtBy": [
+      "random"
+    ]
+  },
+  {
+    "id": "hit-ignores-tilt",
+    "breaks": "押せる場所が傾かない",
+    "file": "src/Engine/Core/UiMenu/UiMenuLayout.cs",
+    "find": "this.Turn=TurnOf(this.Center,this.Style.TiltAt(this.Row),this.Style.ScaleAt(this.Row),Vector2.Zero,in Outer);",
+    "replace": "this.Turn=Outer;",
+    "caughtBy": [
+      "shapes"
+    ]
+  },
+  {
+    "id": "row-does-not-wrap",
+    "breaks": "横に並ぶ見た目だけ、端で先頭へ戻らない。同じ操作でも、見た目で違う項目に届く",
+    "file": "src/Engine/Core/UiMenu/UiMenu.cs",
+    "find": "return this.Move(ref At,Forward,IsHeld); }\n",
+    "replace": "return this.Move(ref At,Forward,IsHeld||IsRow); }\n",
+    "caughtBy": [
+      "shapes"
+    ]
+  },
+  {
+    "id": "inverted-hides-letter",
+    "breaks": "入れ替えた箱の色が、字と同じになる",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
+    "find": "if(Width>0f||Letters is not null){ Line=Pose.ColorFrom(static Layer=>Layer.OutlineColor,Black); }",
+    "replace": "if(Width>0f||Letters is not null){ Line=Pose.ColorFrom(static Layer=>Layer.TextColor,Black); }",
+    "caughtBy": [
+      "shapes"
+    ]
+  },
+  {
+    "id": "decor-over-letters",
+    "breaks": "奥の飾りが字の上に出る",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
+    "find": "foreach(var Item in Rows){ this.Decors(Item,false); }\n                foreach(var Item in Rows){ this.Content(Item); }",
+    "replace": "foreach(var Item in Rows){ this.Content(Item); }\n                foreach(var Item in Rows){ this.Decors(Item,false); }",
+    "caughtBy": [
+      "shapes"
+    ]
+  },
+  {
+    "id": "hard-edges",
+    "breaks": "斜めの辺に、透明へ消える帯が付かない",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "this.Band(UiPolygon.Grow(Points,Outwards,0.5f),Clear,Inner,Full);",
+    "replace": "this.Band(UiPolygon.Grow(Points,Outwards,0.5f),Full,Inner,Full);",
+    "caughtBy": [
+      "mesh",
+      "image"
+    ]
+  },
+  {
+    "id": "concave-as-fan",
+    "breaks": "へこんだ多角形も、最初の角から扇の形に分ける",
+    "file": "src/Engine/Rendering/Ui/UiPolygon.cs",
+    "find": "if(Ear<0){",
+    "replace": "if(Ear<0||Ear>=0){",
+    "caughtBy": [
+      "mesh"
+    ]
+  },
+  {
+    "id": "letters-omitted-first",
+    "breaks": "上限を超えると、字から省く",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "if(Draw.Rank>=Least){ this.Add(in Draw); }",
+    "replace": "if(UiRank.Letter-Draw.Rank>=Least-UiRank.Decor){ this.Add(in Draw); }",
+    "caughtBy": [
+      "mesh"
+    ]
+  },
+  {
+    "id": "stale-sheet",
+    "breaks": "まとめた絵を作り直しても、前の場所を使い続ける",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "if(Form.Version!=this.Sheet.Version&&!this.Find(Form)){",
+    "replace": "if(Form.Version<0&&!this.Find(Form)){",
+    "caughtBy": [
+      "mesh"
+    ]
+  },
+  {
+    "id": "batch-per-glyph",
+    "breaks": "字と形の描き方が違うたびに、まとまりを分ける",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "&&this.BatchList[^1].Shading==Shading){ return; }",
+    "replace": "&&this.BatchList[^1].Shading==Shading&&this.BatchList[^1].FirstVertex==this.VertexList.Count){ return; }",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "look-writes-state",
+    "breaks": "見た目によって変わる数を、ECS の状態に書く",
+    "file": "src/Runtime/Ui/UiScreen.cs",
+    "find": "Screen.SelectedIndex=Result.Position;",
+    "replace": "Screen.SelectedIndex=Result.Position+Screen.Look.Length;",
+    "caughtBy": [
+      "game-state"
+    ]
+  },
+  {
+    "id": "one-row-too-many",
+    "breaks": "rows に書いた数より 1 行多く見せる",
+    "file": "src/Engine/Core/UiMenu/UiFlowLayout.cs",
+    "find": "To-From<Style.Rows",
+    "replace": "To-From<=Style.Rows",
+    "caughtBy": [
+      "existing-ui"
+    ]
+  },
+  {
+    "id": "sheet-every-frame",
+    "breaks": "字をまとめた絵を、毎フレーム空から作り直す",
+    "file": "src/Engine/Rendering/Ui/UiMesh.cs",
+    "find": "var Result=new UiMeshPart[Sources.Count];",
+    "replace": "this.Sheet.Reset();var Result=new UiMeshPart[Sources.Count];",
+    "caughtBy": [
+      "cost"
+    ]
+  }
+]

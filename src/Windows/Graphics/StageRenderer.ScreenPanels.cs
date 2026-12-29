@@ -28,7 +28,7 @@ public sealed unsafe partial class StageRenderer {
             ArgumentNullException.ThrowIfNull(Panel);
             // 画像は、フレームを記録する前に作る。
             foreach(var Batch in Panel.Batches){
-                if(Batch.Shading<RenderScreenShading.Material){ this.GetOrCreateScreenTexture(Batch.Texture); }
+                if(!RenderScreenLayer.NeedsScreen(Batch.Shading)){ this.GetOrCreateScreenTexture(Batch.Texture); }
             }
             this.ScreenPanels.Add(Panel);
         }
@@ -105,7 +105,7 @@ public sealed unsafe partial class StageRenderer {
         for(var Index=0;Index<Panel.Batches.Length;Index++){
             var Batch=Panel.Batches[Index];
             // 画面の絵を読む物と材質は、画面の上でだけ描ける。
-            if(Batch.VertexCount==0||Batch.Shading>=RenderScreenShading.Material){ continue; }
+            if(Batch.VertexCount==0||RenderScreenLayer.NeedsScreen(Batch.Shading)){ continue; }
             this.Device!.Device->CreateShaderResourceView(this.GetOrCreateScreenTexture(Batch.Texture),&SrvDesc,new D3D12_CPU_DESCRIPTOR_HANDLE(CpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
             this.CommandList->SetGraphicsRootDescriptorTable(0,new D3D12_GPU_DESCRIPTOR_HANDLE(GpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
             (Constants[0],Constants[1],Constants[2],Constants[3])=((float)Batch.Shading,Batch.PixelScale,Batch.PixelOrigin.X,Batch.PixelOrigin.Y);

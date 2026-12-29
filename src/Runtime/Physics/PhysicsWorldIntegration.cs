@@ -186,6 +186,9 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
         this.SyncFailures[Entity]=Failure;
     }
 
+    /// <summary>物理の物ではない部品（流れる水など）が、直った後に知らせを消す。</summary>
+    internal void ClearSyncFailure(Entity Entity)=>this.SyncFailures.Remove(Entity);
+
     internal void EndSynchronization(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.WorldStorage.EndJointSynchronization();

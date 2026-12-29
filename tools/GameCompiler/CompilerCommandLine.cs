@@ -1,7 +1,5 @@
 using System.Collections.Immutable;
 using System.Reflection;
-using System.Reflection.Metadata;
-using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -58,22 +56,7 @@ public sealed class CompilerCommandLine:IDisposable {
                 .WithAssemblyIdentityComparer(DesktopAssemblyIdentityComparer.Default)
                 .WithSourceReferenceResolver(new SourceFileResolver([],this.Directory))
                 .WithXmlReferenceResolver(new XmlFileResolver(this.Directory)),
-            Emit,References,Generators,Found,Configuration,this.ResourcesFrom.Length>0?[..this.KeptResources()]:this.Arguments.ManifestResources));
-    }
-    /// <summary>作ってある dll に埋め込まれたもの。普通のビルドが入れたものが、すべてある。</summary>
-    private IEnumerable<ResourceDescription> KeptResources(){
-        using var Image=new PEReader(File.OpenRead(this.ResourcesFrom));
-        var Reader=Image.GetMetadataReader();
-        var Start=Image.PEHeaders.CorHeader!.ResourcesDirectory.RelativeVirtualAddress;
-        foreach(var Handle in Reader.ManifestResources){
-            var Item=Reader.GetManifestResource(Handle);
-            var Name=Reader.GetString(Item.Name);
-            if(!Item.Implementation.IsNil){continue;}
-            // 中身の前に、4 バイトの長さがある。
-            var From=Image.GetSectionData(Start+checked((int)Item.Offset)).GetReader();
-            var Bytes=From.ReadBytes(From.ReadInt32());
-            yield return new(Name,()=>new MemoryStream(Bytes,writable:false),(Item.Attributes&ManifestResourceAttributes.VisibilityMask)==ManifestResourceAttributes.Public);
-        }
+            Emit,References,Generators,Found,Configuration,this.ResourcesFrom.Length>0?KitCompiler.KeptResources(File.ReadAllBytes(this.ResourcesFrom)):this.Arguments.ManifestResources));
     }
 
     /// <summary>ファイルを、コンパイラーと同じ読み方で読む。文字ではないファイルは空として渡す。</summary>

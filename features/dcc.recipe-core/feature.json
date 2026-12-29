@@ -1,0 +1,114 @@
+{
+  "feature": "dcc.recipe-core",
+  "purpose": "3D・2D・材質・動き・音・映像の全 DCC で共通に使う『ハイブリッド非破壊正本（レシピ層＋人間の直接編集デルタ層＋永続 ID）』と、キャッシュ・生メディアを除外した完全内包 ZIP 往復の土台を提供する",
+  "outOfScope": [
+    "3D ジオメトリ（SDF・カーブ・ポリゴン）やマテリアル・音・映像の具体的な描画や波形合成",
+    "Studio の画面 UI・ノードエディタの表示",
+    "変更履歴の自動ブランチとマルチバース比較（次の機能票 dcc.history-multiverse で扱う）",
+    "外部生成 AI や実写キャプチャの推論処理そのもの"
+  ],
+  "invariants": [
+    "同じレシピと種とデルタからは、時刻や環境を変えて 2 回再生成しても 1 バイトも違わない",
+    "要素の名前を変えても、永続 ID が一致する限り人間の直接編集デルタは維持される",
+    "レシピ変更で対象 ID が消えたデルタを黙って捨てず、未適用デルタとして隔離・警告しつつレシピ出力自体は止めない（対象が戻れば再適用される）",
+    "自動最適化キャッシュ（.dcc-cache・Assets/Baked 等）と取り込み元の生写真・生動画・未採用生録音（.dcc-local-media 等）はプロジェクト ZIP に一切含めない",
+    "キャッシュのない別フォルダへ ZIP を展開しても、レシピとデルタから同じ成果物を再生成できる",
+    "既存の .cgerecipe や GameArchive.Extract の安全検査（パストラバーサル・ZIP ボム・予約名禁止）を壊さない"
+  ],
+  "oracle": [
+    "同一入力に対する 2 回再生成のバイト列完全一致（SHA-256 比較）",
+    "ZIP 保存→キャッシュ削除→別フォルダ展開→再生成の出力一致と、ZIP エントリ一覧の直接検査",
+    "既知の基準レシピとデルタの手計算期待値（要素位置・値・未適用デルタ件数）との比較"
+  ],
+  "needsAuthor": [
+    {
+      "question": "レシピ層のファイル形式は『パラメータ・永続 ID・デルタ一覧は JSON、複雑な計算ロジックは C#（既存 .cgerecipe 系の拡張）』の使い分けにするか、それともすべて C# 1 ファイルに統一するか？",
+      "answer": "設定・永続 ID・デルタ一覧は JSON、計算本体は C# の使い分けにする（メモリ上は C# クラスインスタンスで高速処理し、Web 版の軽さとビルド速度を優先する）"
+    },
+    {
+      "question": "レシピ構造の変更で対象要素が消え、人間の手動差分（デルタ）が適用できなくなったとき、既定の動作は『未適用デルタとして隔離・警告しつつレシピ出力自体は止めない』か『調理エラーで止める』か？",
+      "answer": "未適用デルタとして隔離して知らせるだけにし、出力や試遊は止めない（対象が戻れば自動復活し、不要なら後から破棄できる）"
+    }
+  ],
+  "documents": [
+    "Document/DCC統合/lv1.md",
+    "Document/DCC統合/共通基盤とUI/lv2.md",
+    "Document/ゲームプロジェクト/素材管理/lv2.md"
+  ],
+  "sources": [
+    "Authoring/Dcc",
+    "Authoring/GameArchive.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/DccRecipeCoreSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "Authoring と AuthoringTests のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 0,
+      "expect": null,
+      "requires": null,
+      "needs": null,
+      "startsFailing": false
+    },
+    {
+      "id": "determinism-and-delta",
+      "stage": 2,
+      "purpose": "決定論的 2 回再生成、永続 ID によるデルタ維持、未適用デルタの安全な隔離が仕様どおりに動く",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccRecipeCoreSpec.Evaluate",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 3,
+      "expect": null,
+      "requires": null,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "zip-roundtrip-and-exclusions",
+      "stage": 2,
+      "purpose": "ZIP 保存→キャッシュなし別展開→再生成が一致し、キャッシュと生メディアが ZIP に含まれない",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccRecipeCoreSpec.Archive",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 2,
+      "expect": null,
+      "requires": null,
+      "needs": [
+        "build"
+      ],
+      "startsFailing": true
+    }
+  ]
+}

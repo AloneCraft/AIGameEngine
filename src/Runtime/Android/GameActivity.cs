@@ -23,7 +23,7 @@ public sealed class GameActivity:Activity {
         PortableScene.OpenContent(Path.Combine(this.CacheDir!.AbsolutePath,"game"));
         this.Surface=new GLSurfaceView(this);
         this.Surface.SetEGLContextClientVersion(3);
-        this.Surface.SetRenderer(new GameSurface());
+        this.Surface.SetRenderer(new GameSurface(this.Resources!.DisplayMetrics!.Density));
         this.Surface.Touch+=(_,Args)=>{
             var E=Args.Event!;
             var X=E.GetX();var Y=E.GetY();
@@ -44,10 +44,30 @@ public sealed class GameActivity:Activity {
             Args.Handled=true;
         };
         this.SetContentView(this.Surface);
+        this.CoverScreen();
+    }
+    /// <summary>ほかの窓から戻った時に、棒を隠し直す。</summary>
+    public override void OnWindowFocusChanged(bool HasFocus){
+        base.OnWindowFocusChanged(HasFocus);
+        if(HasFocus){ this.CoverScreen(); }
+    }
+    /// <summary>ゲームの画面を、時計や電池の棒の下まで広げる。棒は、端からなぞると少しの間だけ出る。</summary>
+    private void CoverScreen(){
+        if(this.Window is not { }Window){ return; }
+        if(OperatingSystem.IsAndroidVersionAtLeast(30)){
+            // 35 からは、初めから画面いっぱいに出る。
+            if(!OperatingSystem.IsAndroidVersionAtLeast(35)){ Window.SetDecorFitsSystemWindows(false); }
+            if(Window.InsetsController is { }Bars){
+                Bars.SystemBarsBehavior=(int)WindowInsetsControllerBehavior.ShowTransientBarsBySwipe;
+                Bars.Hide(WindowInsets.Type.SystemBars());
+            }
+        }else{
+            Window.DecorView.SystemUiFlags=SystemUiFlags.Fullscreen|SystemUiFlags.HideNavigation|SystemUiFlags.ImmersiveSticky|SystemUiFlags.LayoutStable|SystemUiFlags.LayoutFullscreen|SystemUiFlags.LayoutHideNavigation;
+        }
     }
     private void Point(float X,float Y,bool? Down=null,bool Inside=true){
         var Width=this.Surface!.Width;var Height=this.Surface.Height;
-        AndroidGameHost.Input.Point(X/Math.Max(1,Width),Y/Math.Max(1,Height),Inside&&X>=0&&Y>=0&&X<Width&&Y<Height,Down);
+        AndroidGameHost.Input.Point(X/Math.Max(1,Width),Y/Math.Max(1,Height),Inside&&X>=0&&Y>=0&&X<Width&&Y<Height,Down,true);
     }
     private void Release(float X,float Y,bool Inside){
         this.Pressed=false;

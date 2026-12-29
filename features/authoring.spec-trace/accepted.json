@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-25T03:18:29Z",
+  "sourceFingerprint": "557d6d553de2e50dd7e7a9f07f0e3435492976b193035d2c6f13a13ccb8086a4",
+  "freezeFingerprint": "1c29fdb8af5db6d44f24cb3b4561236a466af9b53a1e8964d2cabb614f60e1a3",
+  "checks": [
+    "build-tests",
+    "trace"
+  ],
+  "mutants": [
+    "whole-file-version",
+    "line-ending-version",
+    "body-not-compared",
+    "missing-skipped",
+    "problems-pass",
+    "cycle-pass",
+    "cycle-tail",
+    "lower-first"
+  ]
+}

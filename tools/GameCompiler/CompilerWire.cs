@@ -9,8 +9,9 @@ namespace AIGameEngine.Compiler;
 /// <see cref="References"/> は、ビルドしたゲームのフォルダー。部品の既定値を読むときに、参照する dll をここから探す。空なら、部品の型の一覧を書かない。
 /// <see cref="ResourcesFrom"/> は、埋め込んだ素材を引き継ぐ dll。ブラウザー版は素材を dll に入れるためである。空なら引き継がない。
 /// <see cref="Ahead"/> は、人が待っていない先回りの頼み。低い優先度で行う。
+/// <see cref="Quick"/> は、動かす直前の頼み。ほかの頼みに割り込み、メソッドの中身だけが変わったなら、前の版との違いだけを返す。割り込まれた頼みは、後で最初から行う。
 /// </summary>
-internal sealed record CompileRequest(int Id,string CommandLine,string Directory,string References,string ResourcesFrom,Dictionary<string,string> Unsaved,bool Ahead);
+internal sealed record CompileRequest(int Id,string CommandLine,string Directory,string References,string ResourcesFrom,Dictionary<string,string> Unsaved,bool Ahead,bool Quick=false);
 
 /// <summary>返事の種類。1 つの頼みに、<see cref="Built"/> を 1 つ返し、作れたときは、残りの知らせも後から送る。</summary>
 internal enum CompileStage {
@@ -20,11 +21,13 @@ internal enum CompileStage {
     ReadingTypes,
     /// <summary>部品の型の一覧（<c>.cge/scene.schema.json</c>）が、この版のものになった。中身が変わったなら Succeeded が真。書かなかったときは Failure に理由がある。</summary>
     Types,
+    /// <summary>作った版を、普通のビルドと同じ検査にかけ始める。急がないので、相手がこのプロセスの優先度を下げる。</summary>
+    Checking,
     /// <summary>作った版を、普通のビルドと同じ検査にかけた結果。</summary>
     Checked,
 }
 
-internal sealed record CompileReply(int Id,CompileStage Stage,bool Succeeded,WireDiagnostic[] Diagnostics,string Failure,int Milliseconds,int AssemblyLength,int SymbolsLength);
+internal sealed record CompileReply(int Id,CompileStage Stage,bool Succeeded,WireDiagnostic[] Diagnostics,string Failure,int Milliseconds,params int[] Lengths);
 
 internal sealed record WireDiagnostic(string Id,bool IsError,string Message,string Path,int Line,int Column) {
     /// <summary>普通のビルドのログと同じ形。</summary>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "AIGameEngine キャラクター制作"
+  short_description: "三面図から、骨とテクスチャの付いた 3D キャラクターを Blender で作る"
+  default_prompt: "$aige-character-model で、Tポーズの三面図のフォルダーから 3D キャラクターを作ってください。"

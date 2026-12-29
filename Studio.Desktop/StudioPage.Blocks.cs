@@ -27,6 +27,11 @@ public sealed partial class StudioPage {
         this.BlocksToggle.Visibility=ShownIf(CanShow);
         var Visible=CanShow&&this.BlocksToggle.IsChecked==true;
         this.BlocksPanel.Visibility=ShownIf(Visible);
+        if(this.CodeEditorHost!=null&&this.GraphDock!=null){
+            if(Visible&&this.GraphDock.Visibility==Visibility.Visible){this.GraphDock.Visibility=Visibility.Collapsed;this.GraphTab.IsChecked=false;}
+            this.CodeEditorHost.Visibility=Visible||this.GraphDock.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
+            if(this.CodeTextTab!=null){this.CodeTextTab.IsChecked=!Visible&&this.GraphDock.Visibility!=Visibility.Visible;}
+        }
         if(!Visible){
             this.BlocksSource=null;
             this.CloseBlocksTool();

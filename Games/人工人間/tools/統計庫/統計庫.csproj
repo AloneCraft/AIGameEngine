@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 公式の統計を 1 つのデータベースにまとめ、今と同じ形の CSV を書き出す。ゲームとエンジンは、これに依存しない。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>統計庫</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <EmbeddedResource Include="作る.sql" LogicalName="作る.sql" />
+    <EmbeddedResource Include="埋める.sql" LogicalName="埋める.sql" />
+    <EmbeddedResource Include="出入り.sql" LogicalName="出入り.sql" />
+    <EmbeddedResource Include="出来事.sql" LogicalName="出来事.sql" />
+    <EmbeddedResource Include="世帯と所得.sql" LogicalName="世帯と所得.sql" />
+    <EmbeddedResource Include="全国.sql" LogicalName="全国.sql" />
+    <EmbeddedResource Include="全国の和.sql" LogicalName="全国の和.sql" />
+    <EmbeddedResource Include="長い年.sql" LogicalName="長い年.sql" />
+    <EmbeddedResource Include="長い年の和.sql" LogicalName="長い年の和.sql" />
+    <EmbeddedResource Include="必ず答える.sql" LogicalName="必ず答える.sql" />
+    <EmbeddedResource Include="必ず答える_節.sql" LogicalName="必ず答える_節.sql" />
+    <EmbeddedResource Include="必ず答える_窓口.sql" LogicalName="必ず答える_窓口.sql" />
+    <EmbeddedResource Include="昔の市.sql" LogicalName="昔の市.sql" />
+    <EmbeddedResource Include="昔の年齢.sql" LogicalName="昔の年齢.sql" />
+    <EmbeddedResource Include="昔の県.sql" LogicalName="昔の県.sql" />
+    <EmbeddedResource Include="内訳.sql" LogicalName="内訳.sql" />
+    <EmbeddedResource Include="出典と訂正.sql" LogicalName="出典と訂正.sql" />
+    <EmbeddedResource Include="訂正の印.sql" LogicalName="訂正の印.sql" />
+    <EmbeddedResource Include="世界の州.sql" LogicalName="世界の州.sql" />
+    <InternalsVisibleTo Include="統計庫の試験" />
+    <PackageReference Include="DuckDB.NET.Data.Full" Version="2.0.1" />
+    <!-- 世界の人口の格子は、SQLite の形で公開されている。 -->
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <!-- 2007 年ごろまでの、古い形式の表計算のファイルを読む。 -->
+    <PackageReference Include="ExcelDataReader" Version="3.7.0" />
+  </ItemGroup>
+</Project>

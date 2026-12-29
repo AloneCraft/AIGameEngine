@@ -1,0 +1,22 @@
+[
+  {
+    "id": "leak-raw-photo-path",
+    "breaks": "元の生写真ファイルパスを正本レシピへ混入させてしまう",
+    "file": "Authoring/Dcc/DccRealityToRecipe.cs",
+    "find": "[\"MaterialTag\"]=MaterialTag,",
+    "replace": "[\"MaterialTag\"]=MaterialTag,[\"RawPhoto\"]=Observation.SourceMediaPath,",
+    "caughtBy": [
+      "reality-to-recipe"
+    ]
+  },
+  {
+    "id": "hardcode-width-ignoring-setting",
+    "breaks": "取り込み後の幅パラメータ変更を無視して固定幅で形を作る",
+    "file": "Authoring/Dcc/DccRealityToRecipe.cs",
+    "find": "var Width=float.Parse(Recipe.Settings.GetValueOrDefault(\"Width\",\"1.0\"),CultureInfo.InvariantCulture);",
+    "replace": "var Width=0.95f;",
+    "caughtBy": [
+      "reality-to-recipe"
+    ]
+  }
+]

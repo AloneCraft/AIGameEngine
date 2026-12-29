@@ -1,0 +1,99 @@
+{
+  "feature": "ecs.fixed-arrays",
+  "purpose": "部品が持つ固定小数点の並びを、ECS の保存、復元、状態のハッシュに含める。小数 32 ビットの 64 ビット形式を加え、速く計算する",
+  "outOfScope": [
+    "水の計算（fluid.water-flow で扱う）",
+    "固定小数点以外の並び、入れ子の並び、多次元の並び",
+    "場面ファイルとエディターで並びの中身を編集すること"
+  ],
+  "invariants": [
+    "既にある部品の保存の形、アーキタイプのキー、ハッシュを変えない",
+    "並びの 1 ビットの違いが状態のハッシュに出る",
+    "復元した並びは新しく作り、保存元やほかの世界と共有しない",
+    "壊れた保存は、世界を変えずに拒む",
+    "保存できない並びは、今までどおりビルドの誤りにする",
+    "速い演算の答えは、任意の桁の整数で計算した答えと一致し、表せない値は回り込ませずに失敗させる"
+  ],
+  "oracle": [
+    "変更前のコード（ee45f57）が書いた保存の中身",
+    "任意の桁の整数（BigInteger）で計算した演算の答え",
+    "Python の struct と base64 で作ったバイト列"
+  ],
+  "needsAuthor": [
+    {"question": "水の格子の値を 64 ビットと論理座標のどちらで持つか", "answer": "64 ビットで持つ"}
+  ],
+  "documents": ["Document/物理演算/流体/lv2.md"],
+  "sources": ["src/Numerics", "src/Entities", "src/CodeAnalysis"],
+  "frozen": [
+    "tests/ECSのテスト/FixedSeriesSnapshotSpec.cs",
+    "tests/ECSのテスト/FixedScalarSpec.cs",
+    "tests/ECSのテスト/SnapshotFormatSpec.cs",
+    "tests/生成器のテスト/SnapshotSeriesSpec.cs",
+    "tests/EngineProbe/NumericsProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-ecs",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/ECSのテスト/ECSのテスト.csproj", "--nologo", "-m:8"]
+    },
+    {
+      "id": "build-generator",
+      "stage": 1,
+      "purpose": "生成器の試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/生成器のテスト/生成器のテスト.csproj", "--nologo", "-m:8"]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "最適化した測定用プログラムのビルドが通る",
+      "run": ["dotnet", "build", "tests/EngineProbe/EngineProbe.csproj", "-c", "Release", "--nologo", "-m:8"]
+    },
+    {
+      "id": "arithmetic",
+      "needs": ["build-ecs"],
+      "stage": 2,
+      "purpose": "64 ビットの演算が任意の桁の整数の答えと一致し、あふれを失敗にする",
+      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~FixedScalarSpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 7
+    },
+    {
+      "id": "series",
+      "needs": ["build-ecs"],
+      "stage": 2,
+      "purpose": "並びの保存、復元、ハッシュ、壊れた保存の拒否が決めたとおりになる",
+      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~FixedSeriesSnapshotSpec", "--logger", "trx;LogFileName={trx}"],
+      "startsFailing": true,
+      "minTests": 11
+    },
+    {
+      "id": "accepted-types",
+      "needs": ["build-generator"],
+      "stage": 2,
+      "purpose": "固定小数点の 1 次元の並びだけを受け付け、ほかはビルドの誤りにする",
+      "run": ["dotnet", "test", "tests/生成器のテスト/生成器のテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SnapshotSeriesSpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 8
+    },
+    {
+      "id": "existing-snapshots",
+      "needs": ["build-ecs"],
+      "stage": 3,
+      "purpose": "既にある部品の保存の形と、保存と復元の決まりが変わらない",
+      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SnapshotFormatSpec|FullyQualifiedName~WorldSnapshotSpec|FullyQualifiedName~SnapshotValueCodecSpec|FullyQualifiedName~SimulationMeasurementSpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 25
+    },
+    {
+      "id": "speed",
+      "needs": ["build-probe"],
+      "stage": 4,
+      "purpose": "64 ビットの演算が、既定の 128 ビットの 3 倍以上速い",
+      "run": ["dotnet", "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll", "numerics.fixed64-speed", "{measure}"],
+      "expect": [
+        {"measure": "timesFasterThanLogical128", "op": "ge", "value": 3},
+        {"measure": "sumDifference", "op": "le", "value": 0.001}
+      ],
+      "startsFailing": true
+    }
+  ]
+}

@@ -153,8 +153,8 @@ public sealed class GarmentSimulation {
     public void Reset()=>this.Started=false;
     /// <param name="Palette">素材の関節の順に並べた、バインドの姿勢から今の姿勢への行列。</param>
     /// <param name="Moved">体が世界の中で動いた分。前のフレームの体から見た座標を、今の体から見た座標へ直す。</param>
-    /// <param name="Gravity">重力（m/s²）と風（m/s）。体から見た向き。</param>
-    public void Advance(ReadOnlySpan<Matrix4x4>Palette,in Matrix4x4 Moved,float Seconds,Vector3 Gravity,Vector3 Wind,ReadOnlySpan<GarmentBody>Bodies){
+    /// <param name="Pull">重力（m/s²）と風（m/s）。体から見た向き。</param>
+    public void Advance(ReadOnlySpan<Matrix4x4>Palette,in Matrix4x4 Moved,float Seconds,Vector3 Pull,Vector3 Wind,ReadOnlySpan<GarmentBody>Bodies){
         if(Palette.Length!=this.Last.Length){ throw new ArgumentException("The palette does not have one matrix per joint of the cloth.",nameof(Palette)); }
         this.Pose(Palette);
         if(!this.Started){
@@ -167,7 +167,7 @@ public sealed class GarmentSimulation {
             this.Carry(Palette,in Moved);
             var Steps=Math.Clamp((int)MathF.Ceiling(Seconds/LongestStep-1e-3f),1,MaximumSteps);
             this.Collect(Palette,Bodies);
-            for(var Step=1;Step<=Steps;Step++){ this.Run(Seconds/Steps,Step/(float)Steps,Steps,Gravity,Wind); }
+            for(var Step=1;Step<=Steps;Step++){ this.Run(Seconds/Steps,Step/(float)Steps,Steps,Pull,Wind); }
             this.Goal.CopyTo(this.GoalLast,0);
             Palette.CopyTo(this.Last);
         }
@@ -220,7 +220,7 @@ public sealed class GarmentSimulation {
         }
         foreach(ref readonly var Body in Bodies){ this.Shapes.Add(new(Body.Start,Body.End,Body.Radius,Body.Radius,Vector3.Zero,Quaternion.Identity,Matrix4x4.Identity,Body.Velocity,false)); }
     }
-    private void Run(float Step,float Along,int Steps,Vector3 Gravity,Vector3 Wind){
+    private void Run(float Step,float Along,int Steps,Vector3 Pull,Vector3 Wind){
         var Settings=this.Asset.Settings;
         for(var Index=0;Index<this.Target.Length;Index++){ this.Target[Index]=Vector3.Lerp(this.GoalLast[Index],this.Goal[Index],Along); }
         this.Settle(1f-MathF.Pow(1f-Math.Clamp(Settings.LocalDamping,0f,1f),Step*60f));
@@ -235,7 +235,7 @@ public sealed class GarmentSimulation {
             // 軽い点が、風より速くなって暴れないようにする。
             var Fastest=(Wind-this.Speed[Index]).Length();
             if(Air.LengthSquared()>Fastest*Fastest){ Air*=Fastest/Air.Length(); }
-            this.Speed[Index]=(this.Speed[Index]+Gravity*(Settings.Gravity*Step)+Air)*Keep;
+            this.Speed[Index]=(this.Speed[Index]+Pull*(Settings.PullScale*Step)+Air)*Keep;
             this.Next[Index]=this.Place[Index]+this.Speed[Index]*Step;
         }
         var Passes=Math.Clamp((Settings.Iterations+1)/2,1,16);

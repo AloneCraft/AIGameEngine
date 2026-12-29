@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CSharpGameEngine.Core;
 namespace CSharpGameEngine.Ui;
 /// <summary>見た目ファイルに書いた値 1 つ。<see cref="Location"/> は、その値を決めた行。</summary>
@@ -49,15 +50,24 @@ public sealed record UiResolvedLook(IReadOnlyDictionary<string,UiLookValue>Value
 }
 /// <summary>
 /// 画面の見え方を書いたファイル（<c>.cgeuitheme</c>、<c>cge-ui-theme/2</c>）。「どれを」「どの状態の時に」「どう見せるか」の一覧で、書いた順番は結果に関わらない。
-/// 前の形式 <c>cge-ui-theme/1</c> は <see cref="UiTheme"/> が読む。
+/// 前の形式 <c>cge-ui-theme/1</c> は断る。
 /// </summary>
-public sealed class UiLook {
+public sealed partial class UiLook {
     public const string Schema="cge-ui-theme/2";
-    public const string Extension=UiTheme.Extension;
+    public const string Extension=".cgeuitheme";
+    /// <summary>もう使えない、前の形式の名前。黙って無視せず、直し方を付けて断る。</summary>
+    internal const string OldSchema="cge-ui-theme/1";
+    internal const string OldMessage=$"前の形式 {OldSchema} は使えない。",OldFix=$"{Schema} の形に書き直す。項目ごとの移し方は、エンジンの Document/ゲーム画面のUI/前の部品から移す/lv2.md。";
+    /// <summary>前の形式なら、<c>schema</c> の場所。</summary>
+    internal static SourceLocation?OldAt(UiJsonNode Json){
+        if(Json.Find("schema") is { Kind:JsonValueKind.String,Text:OldSchema }Written){ return Written.Location; }
+        return null;
+    }
     private readonly UiLookSheet Sheet;
     internal UiLook(string File,UiLookSheet Sheet){
         this.File=File;
         this.Sheet=Sheet;
+        this.WrittenKinds=[.. Sheet.Rules.Keys.Select(static Key=>Key.Selector.Kind)];
         this.Rules=[.. Sheet.Rules.Select(static Pair=>new UiLookRule(Pair.Key.Container,Pair.Key.Selector,Pair.Value.Location,Pair.Value.Body.Values))];
     }
     public string File { get; }
@@ -69,7 +79,12 @@ public sealed class UiLook {
     /// </summary>
     /// <param name="ReadBase"><c>Assets/</c> から始まる道のファイルを読む。無ければ <see langword="null"/> を返す。</param>
     public static UiLook?Read(ReadOnlyMemory<byte>Utf8,string File,Func<string,ReadOnlyMemory<byte>?>ReadBase,UiProblems Problems){
-        if(UiJsonNode.Parse(Utf8,File,Problems) is not { }Json||!UiShape.IsSchema(Json,Schema,Problems)){ return null; }
+        if(UiJsonNode.Parse(Utf8,File,Problems) is not { }Json){ return null; }
+        if(OldAt(Json) is { }Old){
+            Problems.Error(UiProblemKind.WrongSchema,Old,OldMessage,OldFix);
+            return null;
+        }
+        if(!UiShape.IsSchema(Json,Schema,Problems)){ return null; }
         return new(File,UiLookSheet.Read(Json,ReadBase,Problems));
     }
     /// <summary>印の絵のファイル。<c>icons</c> に無ければ空。</summary>
@@ -78,22 +93,7 @@ public sealed class UiLook {
     public string Unit(string Name)=>this.Sheet.Units.GetValueOrDefault(Name,"{0}");
     /// <summary>相手に当たる値を全部重ねる。後の物ほど強い：状態、<c>inside</c>、入れ物の指し方、指し方の順に比べる。</summary>
     public UiResolvedLook Resolve(UiLookTarget Target,UiStates Active){
-        var Best=new Dictionary<(UiStates Motion,string Path),(Strength Strength,UiLookValue Value)>();
-        void Offer(UiStates Motion,string Path,Strength Strength,UiLookValue Value){
-            if(!Best.TryGetValue((Motion,Path),out var Now)||Strength.CompareTo(Now.Strength)>0){ Best[(Motion,Path)]=(Strength,Value); }
-        }
-        foreach(var (Key,Rule) in this.Sheet.Rules){
-            if(StrengthOf(Key,Target,Active) is not { }Strength){ continue; }
-            foreach(var (Path,Value) in Rule.Body.Values){
-                if(IsMotion(Path)){
-                    Offer(Key.Selector.State,Path,Strength,Value);
-                    continue;
-                }
-                Offer(UiStates.None,Path,Strength,Value);
-                if(!IsInherited(Path)){ continue; }
-                foreach(var Part in UiLookTable.TextParts(Target.Kind)){ Offer(UiStates.None,$"{Part}.{Path}",Strength with { Written=0 },Value); }
-            }
-        }
+        var Best=this.BestOf(Target,Active,null);
         var Values=new Dictionary<string,UiLookValue>(StringComparer.Ordinal);
         var Motions=new Dictionary<UiStates,IReadOnlyDictionary<string,UiLookValue>>();
         foreach(var ((Motion,Path),(_,Value)) in Best){
@@ -106,6 +106,39 @@ public sealed class UiLook {
         }
         return new(Values,Motions);
     }
+    /// <summary>値ごとに、一番強い書き方を選ぶ。</summary>
+    /// <param name="Only">あれば、この状態の鍵に書いた物だけを見る。</param>
+    private Dictionary<(UiStates Motion,string Path),(Strength Strength,UiLookValue Value)>BestOf(UiLookTarget Target,UiStates Active,UiStates?Only){
+        var Best=new Dictionary<(UiStates Motion,string Path),(Strength Strength,UiLookValue Value)>();
+        void Offer(UiStates Motion,string Path,Strength Strength,UiLookValue Value){
+            if(!Best.TryGetValue((Motion,Path),out var Now)||Strength.CompareTo(Now.Strength)>0){ Best[(Motion,Path)]=(Strength,Value); }
+        }
+        foreach(var (Key,Rule) in this.Sheet.Rules){
+            if((Only is not null&&Key.Selector.State!=Only)||StrengthOf(Key,Target,Active) is not { }Strength){ continue; }
+            foreach(var (Path,Value) in Rule.Body.Values){
+                if(IsMotion(Path)){
+                    Offer(Key.Selector.State,Path,Strength,Value);
+                    continue;
+                }
+                Offer(UiStates.None,Path,Strength,Value);
+                if(!IsInherited(Path)){ continue; }
+                foreach(var Part in UiLookTable.TextParts(Target.Kind)){ Offer(UiStates.None,$"{Part}.{Path}",Strength with { Written=0 },Value); }
+            }
+        }
+        return Best;
+    }
+    /// <summary>状態ごとに分けたままの値。弱い状態から順に重ねると、<see cref="Resolve"/> と同じになる。状態の間を動かす時に使う。</summary>
+    internal UiLayers LayersOf(UiLookTarget Target){
+        Dictionary<string,UiLookValue>Read(UiStates State){
+            var Result=new Dictionary<string,UiLookValue>(StringComparer.Ordinal);
+            foreach(var ((_,Path),(_,Value)) in this.BestOf(Target,State,State)){ Result.Add(Path,Value); }
+            return Result;
+        }
+        var Over=UiNames.States.Select(State=>(State,Values:(IReadOnlyDictionary<string,UiLookValue>)Read(State))).Where(static Item=>Item.Values.Count>0).ToArray();
+        return new(Target.Kind,Read(UiStates.None),Over);
+    }
+    /// <summary>相手で流す時間割。書いた名前の順。</summary>
+    internal IReadOnlyList<UiClip>ClipsOf(UiLookTarget Target)=>[.. this.Sheet.Clips.Where(Clip=>IsMatch(Clip.On,Target))];
     /// <summary>相手に当たる鍵のうち、一番強い物の場所。無ければ <see langword="null"/>。</summary>
     internal SourceLocation?StrongestRule(UiLookTarget Target)=>this.Matching(Target,UiStates.None).OrderByDescending(static Item=>Item.Strength).Select(static Item=>(SourceLocation?)Item.Rule.Location).FirstOrDefault();
     internal IEnumerable<(Strength Strength,UiLookSheet.Rule Rule)>Matching(UiLookTarget Target,UiStates Active){
@@ -114,6 +147,9 @@ public sealed class UiLook {
         }
     }
     internal UiLookSheet Written=>this.Sheet;
+    /// <summary>その種類の鍵が 1 つでもあるか。</summary>
+    internal bool HasRule(UiKind Kind)=>this.WrittenKinds.Contains(Kind);
+    private readonly HashSet<UiKind>WrittenKinds;
 
     /// <summary>重ねる時の強さ。左の項目から順に比べる。同じ鍵は 1 つしか無いので、同じ強さの値が 2 つ当たることは無い。</summary>
     /// <param name="Scope">0 は外側の <c>rules</c>。<c>inside</c> は 1 以上で、相手に近い入れ物ほど大きい。</param>
@@ -136,7 +172,7 @@ public sealed class UiLook {
         return Math.Min(Selector.Level,1);
     }
     /// <summary>部品に書くと、中の字の部品の全部に効く値か。</summary>
-    private static bool IsInherited(string Path)=>Path is "font" or "size" or "color" or "outline.color" or "outline.width";
+    private static bool IsInherited(string Path)=>Path is "font" or "size" or "lineHeight" or "color" or "outline.color" or "outline.width";
     private static bool IsMotion(string Path){
         var Last=Path.LastIndexOf('.');
         return Last>0&&Path[(Last+1)..] is "time" or "ease" or "delay" or "each"&&(Path[..Last]=="motion"||Path[..Last].EndsWith(".motion",StringComparison.Ordinal));

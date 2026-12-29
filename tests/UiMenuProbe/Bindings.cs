@@ -81,6 +81,22 @@ internal struct ProbeBindingChange:ISystem {
         if(this.Frame==10&&Tool.名前=="縄"){ Tool.並び=1; }
     }
 }
+/// <summary>
+/// <c>UI_VERTICES</c> のファイルへ、頂点の場所と色を書く。Studio の絵を撮る道具（<c>tools/UiPreview</c>）と同じかを調べるため。
+/// </summary>
+[SystemPhase(SystemPhase.Presentation)]
+[RunsAfter(typeof(UiScreenDraw))]
+internal struct ProbeVertices:ISystem {
+    private const int DumpAt=58;
+    public void Update(in ProbeMenu Probe,in UiScreen Screen,ScreenUi Ui){
+        var File_=Environment.GetEnvironmentVariable("UI_VERTICES");
+        if(File_ is null||Probe.Frame!=DumpAt){ return; }
+        File.WriteAllLines(File_,Ui.Mesh.Vertices.Select(static Vertex=>string.Create(CultureInfo.InvariantCulture,
+            $"{Vertex.Position.X:R} {Vertex.Position.Y:R} {Vertex.Color.X:R} {Vertex.Color.Y:R} {Vertex.Color.Z:R} {Vertex.Color.W:R}")));
+        using var Output=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false));
+        Output.WriteLine($"VERTICES\t{Screen.Path}\t{Screen.Selected}");
+    }
+}
 [SystemPhase(SystemPhase.Presentation)]
 internal struct ProbeBindingReport:ISystem {
     public void Update(in ProbeMenu Probe,in UiScreen Screen,UiScreens Screens){

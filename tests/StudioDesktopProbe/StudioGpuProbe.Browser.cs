@@ -7,6 +7,10 @@ internal sealed partial class StudioGpuProbe {
     private async Task CheckBrowserRun(){
         this.Press("LightViewButton");
         typeof(StudioPage).GetField("TargetTag",Hidden)!.SetValue(this.Page,"Browser");
+        // メニューを通すと、測り始める前に裏の準備が動く。見る人が迷わないように、表示だけを合わせる。
+        Ui.SetIcon(this.Find<Button>("TargetButton"),"globe");
+        Ui.SetLabel(this.Find<Button>("TargetButton"),"ブラウザー 通常");
+        System.Diagnostics.Trace.Listeners.Add(new TimedLog());
         await using var Edge=await HeadlessEdge.Start();
         var Opened=new List<string>();
         typeof(StudioPage).GetField("OpenPage",Hidden)!.SetValue(this.Page,new Action<string>(Url=>{
@@ -14,6 +18,8 @@ internal sealed partial class StudioGpuProbe {
             _=Edge.Open(Url);
         }));
         var Ids=new HashSet<string>();
+        // 読み直しを始めてからの時刻。どこで待つかを、Studio の側の時間と分ける。
+        const string PageTimes="(()=>{const all=performance.getEntriesByType('resource'),game=all.find(item=>item.name.endsWith('/Walk.dll'));return `今 ${performance.now()|0}、ゲームの dll ${game?.startTime|0}〜${game?.responseEnd|0}、最後のファイル ${Math.max(...all.map(item=>item.responseEnd))|0}`;})()";
         async Task<TimeSpan> Run(string Name,string Mark,bool Rested=false){
             if(Mark.Length>0){
                 File.WriteAllText(this.Broken,$$"""
@@ -38,12 +44,13 @@ internal sealed partial class StudioGpuProbe {
             var Ready=TimeSpan.Zero;
             while(true){
                 Require(this.Find<UiIcon>("StatusIcon").Kind!="error",$"{Name}: 「実行」が失敗しました。 {this.Find<TextBlock>("Status").Text}");
-                Require(Clock.Elapsed<Limit,$"{Name}: ページにゲームが出ません。 {this.Find<TextBlock>("Status").Text} {await Edge.Ask("document.querySelector('output')?.textContent")} {string.Join('\n',Edge.Lines.TakeLast(5))}");
+                Require(Clock.Elapsed<Limit,$"{Name}: ページにゲームが出ません。 {this.Find<TextBlock>("Status").Text} {await Edge.Ask("document.querySelector('output')?.textContent")} {await Edge.Ask(PageTimes)} {string.Join('\n',Edge.Lines.TakeLast(5))}");
                 await Task.Delay(100);
                 if(Ready==TimeSpan.Zero&&typeof(StudioPage).GetField("RunStop",Hidden)!.GetValue(this.Page)==null){Ready=Clock.Elapsed;}
                 var Page=await Edge.Ask("window.probe?`${probe.id} ${probe.frames}`:''");
                 if(((string?)Page??"").Split(' ') is [var Id,var Frames]&&int.Parse(Frames)>=3&&!Ids.Contains(Id)){Ids.Add(Id);break;}
             }
+            Console.WriteLine("ページの中（ミリ秒）: "+await Edge.Ask(PageTimes));
             Console.WriteLine($"ブラウザーの「実行」 {Name}: 渡すまで {Ready.TotalSeconds:0.0} 秒、3 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
             return Ready;
         }
@@ -52,6 +59,7 @@ internal sealed partial class StudioGpuProbe {
             // この時は、裏でコンパイラーを温めている。
             var Same=await Run("変更なし","");
             Require(Same<TimeSpan.FromSeconds(3),$"変わっていないのに、裏の準備が終わるのを待たされます。 {Same.TotalSeconds:0.0} 秒");
+            await this.Warmed("BrowserLive");
             for(var Index=1;Index<=4;Index++){
                 await Run("C# を変更 "+Index,$"WriteLine(\"probe-code-{Index}\")");
                 Require(Edge.Lines.Contains("probe-code-"+Index),"変更した C# が、ページで動いていません。");

@@ -13,7 +13,7 @@ Studio's browser package includes [Noto Sans JP](https://github.com/google/fonts
 ## Engine package dependencies
 
 A game restores these libraries through the AIGameEngine.Sdk package:
-- StbImageSharp 2.30.16 (Unlicense OR MIT), managed PNG/JPEG decoding in the L7 import tools. Package project: https://github.com/StbSharp/StbImageSharp
+- StbImageSharp 2.30.16 (Unlicense OR MIT), managed PNG/JPEG decoding in the L7 import tools and in Android and browser games. Package project: https://github.com/StbSharp/StbImageSharp
 - SharpGLTF.Core (MIT)
 - TerraFX.Interop.Windows (MIT)
 - AssimpNet (MIT), including the Open Asset Import Library (BSD-3-Clause)

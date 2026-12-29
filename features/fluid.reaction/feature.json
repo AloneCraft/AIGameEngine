@@ -1,0 +1,561 @@
+{
+  "feature": "fluid.reaction",
+  "purpose": "物が水を押しのけて波を立て、受けた抵抗の反対の力で水を引きずる",
+  "outOfScope": [
+    "マスより細かい、船の後ろの波（見た目は fluid.look で扱う）",
+    "浮いた物の下の水が、天井のある管のように流れること",
+    "池の水（WaterSurface）を押すこと"
+  ],
+  "invariants": [
+    "物が動いても、水の総量は 1 ビットも変わらない",
+    "物の今の場所だけから決まるので、保存する物は増えない",
+    "止まった物のまわりの水は、完全に静まる",
+    "水は、引きずる物を追い越さない",
+    "集める順番で、結果が変わらない",
+    "保存した所から続けた流れ、並列数を変えた流れ、原点から遠い場所の流れ、記録の再生が、毎ティック一致する"
+  ],
+  "oracle": [
+    "押しのけた体積 ÷ 範囲の面積",
+    "低い波の速さ √(gH)",
+    "渡した勢い",
+    "始めの総量",
+    "同じ物を逆の順番で渡した計算",
+    "段階 3 で決めた合格値",
+    "1 ティックを分ける回数は、3×√(g×深さの上限)÷(マスの大きさ×60) を切り上げた数（深さ 2 m、マス 0.25 m なら 1）"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/物理演算/流体/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Physics",
+    "src/Runtime/Windows/WaterFlow.cs",
+    "src/Runtime/Windows/Waters.cs"
+  ],
+  "frozen": [
+    "tests/EngineProbe/WaveProbe.cs",
+    "tests/WaterBodyProbe/WaveGame.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "timeoutSeconds": 1800,
+      "purpose": "最適化した測定用プログラムのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "-c",
+        "Release",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "timeoutSeconds": 1800,
+      "purpose": "水と物を置いたゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/WaterBodyProbe/WaterBodyProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCompileModels=false",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "rise",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "沈めた物のまわりは静まり、水面は、押しのけた体積の分だけ上がって平らになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.wave-rise",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "sunkWorstErrorPercent",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "floatingLowestShare",
+          "op": "ge",
+          "value": 0.74
+        },
+        {
+          "measure": "floatingHighestShare",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "unevenMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "activeBlocks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "wrongTotals",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "mirrorErrorMetres",
+          "op": "le",
+          "value": 1e-07
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "spread",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "物が押した波は、√(gH) の速さで広がる。始めは、全部の水が休んでいる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.wave-spread",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "speedShare",
+          "op": "ge",
+          "value": 0.97
+        },
+        {
+          "measure": "speedShare",
+          "op": "le",
+          "value": 1.03
+        },
+        {
+          "measure": "waveMetres",
+          "op": "ge",
+          "value": 0.01
+        },
+        {
+          "measure": "awakeBlocksBefore",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "push",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "物が水を引きずる勢いは、渡した量と合い、水は物を追い越さない",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.wave-push",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "worstErrorPercent",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "fastestR",
+          "op": "ge",
+          "value": 1.9
+        },
+        {
+          "measure": "fastestR",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "fastestF",
+          "op": "ge",
+          "value": 0.9
+        },
+        {
+          "measure": "fastestF",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "backwards",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "moving",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "物が動き、増えて消えても、総量が 1 ビットも変わらず、止まれば水が完全に静まる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.wave-moving",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "wrongTotals",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "negativeDepths",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "tooFast",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "orderDifferentTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "worldsStirred",
+          "op": "eq",
+          "value": 8
+        },
+        {
+          "measure": "lateSpeed",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "lateActiveBlocks",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "game",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "stage": 3,
+      "purpose": "箱を落とすと波が立ち、静まって眠る。保存と再開、記録の再生、遠い場所、並列数で同じになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.wave-game",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "crateWaveMetres",
+          "op": "ge",
+          "value": 0.01
+        },
+        {
+          "measure": "crateSleeps",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "crateQuietSeconds",
+          "op": "le",
+          "value": 60
+        },
+        {
+          "measure": "crateUnevenMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "crateRiseShare",
+          "op": "ge",
+          "value": 0.74
+        },
+        {
+          "measure": "crateRiseShare",
+          "op": "le",
+          "value": 1.05
+        },
+        {
+          "measure": "crateFaults",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "stoneWaveMetres",
+          "op": "ge",
+          "value": 0.01
+        },
+        {
+          "measure": "stoneSleeps",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "stoneQuietSeconds",
+          "op": "le",
+          "value": 60
+        },
+        {
+          "measure": "stoneUnevenMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "stoneRiseShare",
+          "op": "ge",
+          "value": 0.95
+        },
+        {
+          "measure": "stoneRiseShare",
+          "op": "le",
+          "value": 1.05
+        },
+        {
+          "measure": "stoneFaults",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "totalChangedTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "towFlow",
+          "op": "ge",
+          "value": 0.1
+        },
+        {
+          "measure": "towOvertakes",
+          "op": "le",
+          "value": 0
+        },
+        {
+          "measure": "towMomentumShare",
+          "op": "ge",
+          "value": 0.3
+        },
+        {
+          "measure": "towMomentumShare",
+          "op": "le",
+          "value": 1.05
+        },
+        {
+          "measure": "paddleWaveMetres",
+          "op": "ge",
+          "value": 0.01
+        },
+        {
+          "measure": "paddleNotChosenMetres",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "restored",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "resumeDifferentTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "resumeDistinctTicks",
+          "op": "eq",
+          "value": 120
+        },
+        {
+          "measure": "farSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "threadsSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cacheLoaded",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cachePlaying",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cacheDifferentTicks",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "float-game",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "stage": 3,
+      "purpose": "水から物への力は、段階 3 で決めたとおりのままになる（浮く深さ、流れの速さ、眠り、保存と再開）",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.float-game",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "depthErrorPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "overlapErrorPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "channelFastestShare",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "channelLastShare",
+          "op": "ge",
+          "value": 0.9
+        },
+        {
+          "measure": "sleeps",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "staysAsleepTicks",
+          "op": "eq",
+          "value": 300
+        },
+        {
+          "measure": "raisedErrorMetres",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "fallsWhenDrained",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "restored",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "resumeDifferentTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "farSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "threadsSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cacheDifferentTicks",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "speed",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 4,
+      "purpose": "128×128 マスの全部が動き、32 個の箱が毎ティック動いても、1 スレッドで 1 ティック 2 ms 以下",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.wave-speed",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "millisecondsPerTick",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "activeBlocks",
+          "op": "ge",
+          "value": 64
+        }
+      ]
+    },
+    {
+      "id": "water-speed",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 4,
+      "purpose": "物が無い 128×128 マスの水が、1 スレッドで 1 ティック 2 ms 以下のままになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.speed",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "millisecondsPerTick",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "steps",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "activeBlocks",
+          "op": "ge",
+          "value": 64
+        }
+      ]
+    }
+  ]
+}

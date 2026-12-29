@@ -1,0 +1,56 @@
+{
+  "mode": "new",
+  "files": {
+    "features/ui.shapes/feature.json": "c9521193cfc7a27d2a1eb83b3fc31e75fcb9402c6998a1c20cdb6274d1d5962e",
+    "tests/ECSのテスト/UiScreenLookSpec.cs": "ab5a56c547abed1eb610e802576498095673ca434b9056cf0dd8e2bb3e8daae8",
+    "tests/EngineProbe/UiGameRun.cs": "979c0e2879c591a7e890056ebfd3f37b5aca6525bad553e4a5b727bbae46af5b",
+    "tests/EngineProbe/UiShapesProbe.cs": "ab17878edc538a66d569b84b4da27357550f9fbdbfad895d2a675420b47163e5",
+    "tests/UiMenuProbe/Assets/形/OFL-NotoSansJP.txt": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+    "tests/UiMenuProbe/Assets/形/切り抜き.cgeuitheme": "653fb7f2a2e823ecd713ad211913bd10022357e6ceb88541524e521b4cd6d5ea",
+    "tests/UiMenuProbe/Assets/形/飾り太.cgefont": "a52cc13a9c8edfd868ba6aeae4f4bad2fabbcb2223a38abe358186139493d164",
+    "tests/UiMenuProbe/Assets/形/飾り斜め.cgefont": "58c71c526e59bb9638cfb610f4aa1c14bbdac6885a56e031d8fbbde9f998023b",
+    "tests/UiMenuProbe/Shapes.cs": "3d72b171b03f4ffca843bc6dc0db8ab91177ed754d809aa645c809e6216809f8",
+    "tests/画面UIのテスト/UiDiceSpec.cs": "d70cf2fbeba43fe11f284a93d52d2b2e86e5821e1f1fa589eea796efb95de176",
+    "tests/画面UIのテスト/UiMeshSpec.cs": "369a936e04383466a9746454db0b876ea6753e8b701bbda6455163df283b6be3",
+    "tests/画面UIのテスト/UiShapeSamples.cs": "cdfbab1dd5a61419bacc4824e9e049ec8d572991b88e9805b0f78bcfecdd9373",
+    "tests/画面UIのテスト/UiShapeSpec.cs": "6c5e8e06ede780dd48697e4c0fb410b3dfa574a032833b0f7bebfd6bc9d302bd"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T13:49:40Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ui.shapes/feature.json",
+        "tests/ECSのテスト/UiScreenLookSpec.cs",
+        "tests/EngineProbe/UiGameRun.cs",
+        "tests/EngineProbe/UiShapesProbe.cs",
+        "tests/UiMenuProbe/Assets/形/OFL-NotoSansJP.txt",
+        "tests/UiMenuProbe/Assets/形/切り抜き.cgeuitheme",
+        "tests/UiMenuProbe/Assets/形/飾り太.cgefont",
+        "tests/UiMenuProbe/Assets/形/飾り斜め.cgefont",
+        "tests/UiMenuProbe/Shapes.cs",
+        "tests/画面UIのテスト/UiDiceSpec.cs",
+        "tests/画面UIのテスト/UiMeshSpec.cs",
+        "tests/画面UIのテスト/UiShapeSamples.cs",
+        "tests/画面UIのテスト/UiShapeSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T13:57:42Z",
+      "mode": "new",
+      "reason": "赤い三角は水色の三角と字の箱の奥にあり、はみ出した角だけが見える。広く見えるとした数が誤りだったので、赤が一番見える「設定」の絵で数える",
+      "changedFiles": [
+        "tests/EngineProbe/UiShapesProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T16:58:03Z",
+      "mode": "new",
+      "reason": "絵の測定の起動を、何枚撮っても 1 回にまとめ、時間切れをフレーム数に合わせた。測る値と条件は変えていない",
+      "changedFiles": [
+        "tests/EngineProbe/UiGameRun.cs"
+      ]
+    }
+  ]
+}

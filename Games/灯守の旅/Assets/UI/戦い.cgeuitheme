@@ -1,0 +1,16 @@
+{
+  "schema": "cge-ui-theme/2",
+  "base": "Assets/UI/灯守.cgeuitheme",
+  "rules": {
+    "menu": { "rows": 6 },
+    "group#仲間の窓": { "y": 4 },
+    "menu#一段目の一覧": { "x": 8, "y": 76 },
+    "text#一段目の題": { "place": "top-left", "x": 14, "y": 82 },
+    "menu#二段目の一覧": { "x": 34, "y": 80 },
+    "text#二段目の題": { "place": "top-left", "x": 40, "y": 86 },
+    "menu#三段目の一覧": { "x": 60, "y": 84 },
+    "text#三段目の題": { "place": "top-left", "x": 66, "y": 90 },
+    "menu#四段目の一覧": { "x": 86, "y": 88 },
+    "text#四段目の題": { "place": "top-left", "x": 92, "y": 94 }
+  }
+}

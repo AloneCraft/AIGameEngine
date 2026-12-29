@@ -3034,6 +3034,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         if(!OutputChanged&&this.Width==Width&&this.Height==Height){
             return;
         }
+        this.SceneHoldRule.Forget();
         this.OutputWidth=NewOutputWidth;
         this.OutputHeight=NewOutputHeight;
 
@@ -3380,7 +3381,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     /// <summary>次のフレームからの頂点。数は、作ったときの頂点の数と同じにする。<paramref name="Extras"/> は、空なら前のまま。距離場は元の形のままなので外す。</summary>
     /// <param name="Earlier">前のフレームの頂点の場所。渡すと、頂点の動きもぶれになる。</param>
     /// <param name="KeepsOrder">頂点の順が変わらない形か。真なら、前に渡された場所を前のフレームの場所として使う。</param>
-    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras,ReadOnlySpan<Vector3>Earlier=default,bool KeepsOrder=false){
+    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras=default,ReadOnlySpan<Vector3>Earlier=default,bool KeepsOrder=false){
         this.ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(MeshIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(MeshIndex,this.MeshCount);
@@ -3473,7 +3474,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
     /// <summary>計画を決める、この描画面の今の状態（表示モード、選択、影の比較、物理空、自動露出）。</summary>
     public StageFrameInputs FrameInputs=>new(this.PresentationMode,this.SelectedObjectCount>0,this.ShadowSettings.Compare,
-        this.EnvironmentSettings.Atmosphere is not null,this.AutoExposureActive);
+        this.EnvironmentSettings.Atmosphere is not null,this.AutoExposureActive,this.SceneHold);
     /// <summary>光源の計画に要る、描画面の今のビュー（主ビューのビュー投影、カスケード用の逆行列を取れるビュー投影、カメラの位置、Forward+ のタイル）。</summary>
     public StageLightPlanInputs LightPlanInputs=>new(this.CurrentViewProjection,this.InvertibleViewProjection,this.CurrentCameraPosition,
         this.Width,this.Height,this.ForwardPlusTileCountX,this.ForwardPlusTileCountY,ForwardPlusTileSizePixels,this.EmissionInIndirectLight,this.ShadowAnchor);
@@ -3537,6 +3538,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 case StagePass.CameraPreviews:this.RenderCameraPreviews(this.HdrRenderTargetHandle,this.DsvHeap->GetCPUDescriptorHandleForHeapStart());break;
                 case StagePass.PostProcess:this.RecordPostProcess();break;
                 case StagePass.Overlay:this.RenderOverlay();break;
+                case StagePass.KeepScene:this.RecordKeepScene();break;
+                case StagePass.HeldScene:this.RecordHeldScene();break;
                 case StagePass.ScreenLayer:this.DrawScreenLayer();break;
                 case StagePass.Capture:this.RecordCapture();break;
                 case StagePass.PresentTransition:this.RecordPresentTransition();break;
@@ -3545,6 +3548,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.PassTimings?.Mark(this.CommandList,Pass.ToString());
             Execution.FrameRecorder.Leave(MeasuredPass);
         }
+        this.SceneHoldRule.Settle(Plan.Key.Inputs.Hold);
         this.PassTimings?.End(this.CommandList);
         D3D12Diagnostics.EnsureSuccess(this.CommandList->Close(),"ID3D12GraphicsCommandList::Close","closing the frame command list");
         Execution.FrameRecorder.Leave(Measured);

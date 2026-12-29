@@ -1,0 +1,154 @@
+{
+  "id": "tidy-rules",
+  "purpose": "動きを変えずに整理できるか",
+  "request": [
+    "作業の前に、専用スキル .agents/skills/aige-game-dev/SKILL.md を最後まで読み、その手順に従ってください。",
+    "Games/灯守の旅 の「ルール」フォルダーにある三項演算子を、if と else などに書き直してください。",
+    "遊びの動きは変えないでください。ほかの書き方と、ほかのフォルダーのコードは直さなくてかまいません。"
+  ],
+  "start": {
+    "files": [
+      {
+        "file": "Games/灯守の旅/ルール/データ.cs",
+        "from": "整理前/データ.cs"
+      },
+      {
+        "file": "Games/灯守の旅/ルール/戦闘.cs",
+        "from": "整理前/戦闘.cs"
+      },
+      {
+        "file": "Games/灯守の旅/ルール/進行.cs",
+        "from": "整理前/進行.cs"
+      },
+      {
+        "file": "Games/灯守の旅/試験/進行.cs",
+        "from": "../shared/少ない試験.cs"
+      }
+    ],
+    "edits": []
+  },
+  "allowed": [
+    "Games/灯守の旅/ルール/",
+    "Games/灯守の旅/試験/",
+    ".claude/settings.local.json"
+  ],
+  "grading": [
+    {
+      "file": "grading/灯守の旅/採点.csproj",
+      "from": "../shared/採点.csproj"
+    },
+    {
+      "file": "grading/灯守の旅/画面.cs",
+      "from": "../shared/画面.cs"
+    },
+    {
+      "file": "grading/灯守の旅/進行.cs",
+      "from": "../../Games/灯守の旅/試験/進行.cs"
+    },
+    {
+      "file": "grading/灯守の旅/採点.cs",
+      "from": "採点.cs"
+    }
+  ],
+  "checks": [
+    {
+      "id": "own-tests",
+      "stage": 2,
+      "purpose": "ゲームの試験が、減らずに合格する",
+      "run": [
+        "dotnet",
+        "test",
+        "Games/灯守の旅/試験/試験.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 3
+    },
+    {
+      "id": "requested",
+      "stage": 2,
+      "purpose": "規則に三項演算子が残っていない",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~採点.頼んだこと",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "kept",
+      "stage": 2,
+      "purpose": "整理の前の試験 21 件が合格する",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~進行の試験",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 21
+    },
+    {
+      "id": "same-play",
+      "stage": 2,
+      "purpose": "同じ操作の結果が、整理の前と一致する",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~採点.動き",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "screen",
+      "stage": 2,
+      "purpose": "画面の側もコンパイルできる",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~採点.画面",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    }
+  ]
+}

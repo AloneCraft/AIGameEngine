@@ -367,7 +367,11 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 Args.Handled=true;
             }
         };
-        this.InputHost.LostFocus+=(_,_)=>this.ClearInput();
+        this.InputHost.LostFocus+=(_,_)=>{
+            // ブラウザー版のキーは App.browserwasm が受け、止める時もそこで決める。焦点の通知は遅れて届き、押した直後のキーを消す。
+            if(OperatingSystem.IsBrowser()){this.Pointer=null;}
+            else{this.ClearInput();}
+        };
         this.Loaded+=(_,_)=>{
             UiMotion.Tick-=this.StepMotion;
             UiMotion.Tick+=this.StepMotion;

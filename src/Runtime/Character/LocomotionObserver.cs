@@ -30,10 +30,10 @@ public static class LocomotionObserver {
         FacingR/=FacingLength;
         FacingF/=FacingLength;
         var Forward=(FacingR*VelocityR)+(FacingF*VelocityF);
-        var Delta=MathF.Acos(Math.Clamp(Forward,-1f,1f))*180f/MathF.PI;
         // Rightクリップが移動する側は（R、F）座標で（FacingF, -FacingR）。向きが+Fなら+R方向。
         var Right=(FacingF*VelocityR)-(FacingR*VelocityF);
-        return Right<0f?-Delta:Delta;
+        // MathFの逆三角関数は、OSによって最後の桁が違う。同じ動きに同じ角度を返すため、固定小数点で求める。
+        return LogicalMath.TryAtan2(LogicalScalar.FromSingle(Right),LogicalScalar.FromSingle(Forward),out var Angle)&&(Angle*180/LogicalMath.Pi).TryToSingle(out var Degrees)?Degrees:0f;
     }
     /// <summary>ボディの移動、意図、回転から、<paramref name="Animator"/>へこのフレームの入力を書き込む。</summary>
     public static void Observe(ref Locomotion Animator,in CharacterMotionState Motion,in MoveIntent Intent,in CharacterMotion Settings,in Transform Body){

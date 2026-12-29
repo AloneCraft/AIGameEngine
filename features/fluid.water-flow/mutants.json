@@ -1,0 +1,162 @@
+[
+  {
+    "id": "momentum-lost",
+    "breaks": "流れの下手から来る勢いだけを運び、上手から来る勢いを捨てる",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "if(FromNear.Any){ Momentum+=",
+    "replace": "if(FromNear.Any&&FromFar.Any){ Momentum+=",
+    "caughtBy": [
+      "dam"
+    ]
+  },
+  {
+    "id": "gravity-weak",
+    "breaks": "重力が 1 割弱い",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "Narrow(GravityQuery.RestingStrength).Raw.Value;",
+    "replace": "Narrow(GravityQuery.RestingStrength).Raw.Value/10*9;",
+    "caughtBy": [
+      "seiche"
+    ]
+  },
+  {
+    "id": "open-edge-shut",
+    "breaks": "開いた +R の辺が、壁のままになる",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "if(Right==this.Grid.Columns&&this.Grid.OpenRight){ FaceRight++; }",
+    "replace": "if(Right==this.Grid.Columns&&this.Grid.OpenRight&&Back>0){ FaceRight++; }",
+    "caughtBy": [
+      "edge"
+    ]
+  },
+  {
+    "id": "friction-half",
+    "breaks": "底のざらつきが半分しか効かない",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "this.Drag=Grid.Friction.Raw.Value*2/Rate;",
+    "replace": "this.Drag=Grid.Friction.Raw.Value/Rate;",
+    "caughtBy": [
+      "slope"
+    ]
+  },
+  {
+    "id": "step-pulls",
+    "breaks": "段差の下にある水面も引っ張り、静かな水が動き出す",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "var FarOver=TLanes.Max(FarDepth+FarBed-Sill,Zero);",
+    "replace": "var FarOver=TLanes.Max(FarDepth+FarBed-NearBed,Zero);",
+    "caughtBy": [
+      "still"
+    ]
+  },
+  {
+    "id": "takes-too-much",
+    "breaks": "マスにある量より多くの水を持ち出す",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "if(Short){",
+    "replace": "if(Short&&Blocks.Length>100000){",
+    "caughtBy": [
+      "conservation"
+    ]
+  },
+  {
+    "id": "drain-uncounted",
+    "breaks": "-R の辺から出た水を数えない",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "if(Area.Left==0){ for(",
+    "replace": "if(Area.Left==0&&Area.Right<0){ for(",
+    "caughtBy": [
+      "conservation"
+    ]
+  },
+  {
+    "id": "neighbour-asleep",
+    "breaks": "隣の区画が動いていても、休んだままになる",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "var Needed=!this.SkipsResting;",
+    "replace": "var Needed=!this.SkipsResting;\n                if(!Needed&&!this.Moving[Row*this.BlockColumns+Column]){ continue; }",
+    "caughtBy": [
+      "resting"
+    ]
+  },
+  {
+    "id": "lanes-round",
+    "breaks": "4 マスずつの掛け算だけ、負の値を下へ丸める",
+    "file": "src/Runtime/Physics/FixedLanes.cs",
+    "find": "var Size=((Left.Value^Sign)-Sign).AsUInt32();",
+    "replace": "var Size=(Left.Value^Sign).AsUInt32();",
+    "caughtBy": [
+      "lanes"
+    ]
+  },
+  {
+    "id": "needless-steps",
+    "breaks": "必要な回数の 2 倍に分けて計算する",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "this.Steps=(int)((Reach+One-1)/One);",
+    "replace": "this.Steps=(int)((Reach+One-1)/One)*2;",
+    "caughtBy": [
+      "speed"
+    ]
+  },
+  {
+    "id": "mark-ignored",
+    "breaks": "保存する印を付けた実行時の部品を、保存しない",
+    "file": "src/CodeAnalysis/SnapshotShapeBuilder.cs",
+    "find": "&&!Marked(\"CSharpGameEngine.Entities.EcsSnapshotSavedAttribute\")",
+    "replace": "",
+    "caughtBy": [
+      "saved-state"
+    ]
+  },
+  {
+    "id": "series-unreadable",
+    "breaks": "反射を使う読み書きが、並びを扱えない",
+    "file": "src/Entities/Snapshot.cs",
+    "find": "        Result.Converters.Add(new FixedSeriesJsonConverterFactory());\n",
+    "replace": "",
+    "caughtBy": [
+      "saved-state"
+    ]
+  },
+  {
+    "id": "source-any-floor",
+    "breaks": "水源を、高さが一番近い範囲ではなく、後から見つけた範囲へ入れる",
+    "file": "src/Runtime/Windows/WaterFlow.cs",
+    "find": "Rise>Distance||Rise==Distance&&Flow.StableId>Nearest.StableId",
+    "replace": "Rise<Distance||Rise==Distance&&Flow.StableId>Nearest.StableId",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "speed-forgotten",
+    "breaks": "保存した所から続けるとき、流れの速さを忘れる",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "        SpeedR.CopyTo(this.SpeedR,0);\n",
+    "replace": "",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "shore-floats",
+    "breaks": "乾いた所の水面を、地面より上に描く",
+    "file": "src/Runtime/Windows/WaterFlowSheet.cs",
+    "find": "Result.Height=Result.Low-Sink;",
+    "replace": "Result.Height=Result.Low+Sink;",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "precision-leaks",
+    "breaks": "論理座標の精度の違いが、底の高さに入り込む",
+    "file": "src/Runtime/Windows/WaterFlow.cs",
+    "find": "Flow.Blocks.SetGround(Column,Row,Bed);",
+    "replace": "Flow.Blocks.SetGround(Column,Row,new(new(Bed.Raw.Value+System.Runtime.CompilerServices.Unsafe.SizeOf<LogicalScalar>())));",
+    "caughtBy": [
+      "game-192"
+    ]
+  }
+]

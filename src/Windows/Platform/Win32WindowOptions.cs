@@ -12,7 +12,7 @@ public sealed class Win32WindowOptions {
     public bool Visible { get; init;}=true;
 
     /// <summary>
-    /// デバイスからのキーボード、Rawマウス、ゲームパッド入力を破棄し、<see cref="Win32Window.InjectKey"/>で注入したキーだけを入力ストリームへ通す。
+    /// デバイスからのキーボード、Rawマウス、ゲームパッド入力とカーソルの位置を破棄し、<see cref="Win32Window.InjectKey"/>で注入したキーだけを入力ストリームへ通す。
     /// 自動実行では、マシンを操作しているユーザーから独立して実行できるように使う。
     /// </summary>
     public bool IgnoreDeviceInput { get; init;}

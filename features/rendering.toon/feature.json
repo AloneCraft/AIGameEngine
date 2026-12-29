@@ -1,0 +1,328 @@
+{
+  "feature": "rendering.toon",
+  "purpose": "影を段で塗り分けるトゥーンの陰影と、輪郭線を、材質ごとに選べるようにする。骨で動く体でも線がずれない",
+  "outOfScope": [
+    "Android とブラウザーでの描画（材質の部品を使う描画がまだない）",
+    "顔の影の形を絵で決める仕組み、髪の輪の光沢",
+    "形の内側の折れ目の線（輪郭だけを引く）",
+    "動いた物のぶれの中で、線を体と同じようにぼかすこと"
+  ],
+  "invariants": [
+    "トゥーンも輪郭線も使わない物の絵を変えない",
+    "深度と HDR の色を対数で符号化し、霧と露出は 1 回だけ掛ける",
+    "照明は線形の光で計算する",
+    "輪郭線は、影や、カードの撮影、観察の画面には描かない"
+  ],
+  "oracle": [
+    "球の各点の色は、視線と球の交点から求めた面の向きと光の向きの内積で、明るい所と影のどちらかに決まる。色は、基本の色に、光の強さと影の色と環境の光を掛けて手計算する",
+    "近くの物が落とす影の中は、影の段と同じ色になる。遠くの屋根の下は、環境の光だけの色になる",
+    "球の輪郭線は、半径が線の太さだけ大きい球の輪と一致する。2 倍離れると、画面の太さは半分になる",
+    "骨で曲げた形では、体のどの縁も線に接し、線は体から太さより離れない",
+    "深度は距離の対数、色は明るさの対数の式と一致する"
+  ],
+  "needsAuthor": [
+    {
+      "question": "影の段の数の初期値を、いくつにするか",
+      "answer": "2 段（明るい所と影）。濃い影は、材質ごとに 2 つ目の影として足せる"
+    },
+    {
+      "question": "輪郭線を画面で一定の太さにするか、距離で細くするか",
+      "answer": "離れると細くなる。長さで決め、近くで太くなりすぎないよう画面での上限を付ける"
+    }
+  ],
+  "documents": [
+    "Document/視覚効果/トゥーン/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Rendering",
+    "src/Windows/Graphics",
+    "src/Contracts/ShaderArtifacts",
+    "assets/Shaders/Stage.cgeshadergraph",
+    "src/Runtime/Windows/SurfaceMaterial.cs"
+  ],
+  "frozen": [
+    "tests/描画のテスト/ToonSurfaceSpec.cs",
+    "tests/描画のテスト/道具/Shapes.cs",
+    "tests/描画のテスト/道具/StagePicture.cs",
+    "tests/描画のテスト/道具/StageShader.cs",
+    "tests/描画のテスト/道具/VulkanStage.cs",
+    "tests/描画のテスト/見本/加える前の表面.bin",
+    "tests/EngineProbe/ToonProbe.cs",
+    "tests/ToonProbe/Probe.cs",
+    "tests/ToonProbe/Assets/Bend.glb",
+    "tests/ToonProbe/Assets/Flat.cgesurface",
+    "tests/ToonProbe/Scenes/Lvl_ToonProbe.json",
+    "tests/ToonProbe/Scenes/ProbeGameMode.json",
+    "features/rendering.toon/off.png"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "描画の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/描画のテスト/描画のテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "検査に使うゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ToonProbe/ToonProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "translate",
+      "stage": 2,
+      "purpose": "すべての入口が Direct3D 12 用に翻訳できる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/描画のテスト/描画のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ToonSurfaceSpec.Translate",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 240,
+      "minTests": 1,
+      "startsFailing": true
+    },
+    {
+      "id": "unused",
+      "stage": 2,
+      "purpose": "使わない表面の絵が、普通の表面とも、加える前の絵とも同じ",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/描画のテスト/描画のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ToonSurfaceSpec.Unused",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 240,
+      "minTests": 1
+    },
+    {
+      "id": "shading",
+      "stage": 2,
+      "purpose": "段の境目、ぼかし、色、落ちる影、縁の光、点の光が、手計算と一致する",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/描画のテスト/描画のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ToonSurfaceSpec.Shadow|FullyQualifiedName~ToonSurfaceSpec.CastShadow|FullyQualifiedName~ToonSurfaceSpec.Rim|FullyQualifiedName~ToonSurfaceSpec.Lamp",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 240,
+      "minTests": 4,
+      "startsFailing": true
+    },
+    {
+      "id": "outline",
+      "stage": 2,
+      "purpose": "輪郭線の太さが手計算と一致し、骨で曲げても切れない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/描画のテスト/描画のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ToonSurfaceSpec.Outline|FullyQualifiedName~ToonSurfaceSpec.OutlineOnBones",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 240,
+      "minTests": 2,
+      "startsFailing": true
+    },
+    {
+      "id": "encoding",
+      "stage": 2,
+      "purpose": "深度と色が対数で符号化され、霧と露出が 1 回だけ掛かる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/描画のテスト/描画のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~ToonSurfaceSpec.Encoding|FullyQualifiedName~ToonSurfaceSpec.Fog",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 240,
+      "minTests": 2,
+      "startsFailing": true
+    },
+    {
+      "id": "game",
+      "stage": 3,
+      "purpose": "Direct3D 12 のゲームで、骨で曲げた体、球、計算の材質が 2 色に塗り分けられ、切れない輪郭線が付く。使わない場面の絵は変わらない",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "rendering.toon",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "bentOffTonePercent",
+          "value": 0.5,
+          "op": "le"
+        },
+        {
+          "measure": "bentShadePercent",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "bentShadePercent",
+          "op": "le",
+          "value": 60
+        },
+        {
+          "measure": "bentGaps",
+          "value": 0
+        },
+        {
+          "measure": "bentStrayLines",
+          "value": 0
+        },
+        {
+          "measure": "ballOffTonePercent",
+          "value": 0.5,
+          "op": "le"
+        },
+        {
+          "measure": "ballShadePercent",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "ballShadePercent",
+          "op": "le",
+          "value": 60
+        },
+        {
+          "measure": "ballGaps",
+          "value": 0
+        },
+        {
+          "measure": "ballStrayLines",
+          "value": 0
+        },
+        {
+          "measure": "programOffTonePercent",
+          "value": 0.5,
+          "op": "le"
+        },
+        {
+          "measure": "programShadePercent",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "programShadePercent",
+          "op": "le",
+          "value": 60
+        },
+        {
+          "measure": "programGaps",
+          "value": 0
+        },
+        {
+          "measure": "programStrayLines",
+          "value": 0
+        },
+        {
+          "measure": "bentWidthPixels",
+          "op": "ge",
+          "value": 120
+        },
+        {
+          "measure": "ballLinePixels",
+          "op": "ge",
+          "value": 4
+        },
+        {
+          "measure": "ballLinePixels",
+          "op": "le",
+          "value": 5.4
+        },
+        {
+          "measure": "farLineRatio",
+          "op": "ge",
+          "value": 0.42
+        },
+        {
+          "measure": "farLineRatio",
+          "op": "le",
+          "value": 0.58
+        },
+        {
+          "measure": "changedPixelsWhenOff",
+          "op": "le",
+          "value": 50
+        },
+        {
+          "measure": "brightPixelsWhenDark",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    }
+  ]
+}

@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Ui;
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
 using CSharpGameEngine.Graphics.D3D12;
 #endif
@@ -159,12 +160,17 @@ public sealed class ScreenUi {
     /// <summary><see cref="Canvas"/> の下に敷き、外側を覆う色。</summary>
     internal Vector4 Backdrop { get;set; }
 
-    private enum ElementKind:byte { Text,Image,Snapshot }
+    private enum ElementKind:byte { Text,Image,Mesh,Behind,Snapshot }
     private readonly record struct Element(ElementKind Kind,int Layer,int Order,int Index);
 
     private readonly List<Element>Elements=[];
     private readonly List<ScreenText>Texts=[];
     private readonly List<ScreenImage>Images=[];
+    private readonly List<UiMeshPart>Meshes=[];
+    private readonly List<UiBackdrop>Stains=[];
+    private UiMesh?MeshStorage;
+    /// <summary>画面ファイルの部品を三角形にする物。</summary>
+    internal UiMesh Mesh=>this.MeshStorage??=new(this.LoadFont,this.LoadImage,this.ReportOnce);
     private readonly List<ScreenSnapshot>Snapshots=[];
     /// <summary>材質と、画面を写す画像の置き場。無ければ、どちらも描かない。</summary>
     internal SurfaceTextures?Surfaces { get;set; }
@@ -176,7 +182,7 @@ public sealed class ScreenUi {
     private readonly HashSet<string>Reported=new(StringComparer.Ordinal);
     private readonly Func<string,byte[]?>ReadFile;
 
-    internal ScreenUi(EngineHost Host):this(ReadBesideTheGame){
+    internal ScreenUi(EngineHost Host):this(GameFiles.Read){
         ArgumentNullException.ThrowIfNull(Host);
     }
 
@@ -225,6 +231,36 @@ public sealed class ScreenUi {
         this.Images.Add(Image);
     }
 
+    /// <summary><see cref="Mesh"/> で作った画面 1 枚を、ほかの要素と同じ層の順に並べる。</summary>
+    internal void Add(UiMeshPart Part,int Layer){
+        if(Part.VertexCount==0){ return; }
+        this.Elements.Add(new Element(ElementKind.Mesh,Layer,this.Elements.Count,this.Meshes.Count));
+        this.Meshes.Add(Part);
+    }
+    /// <summary>この層より奥にある絵を、全部染める。3D の画面だけでなく、奥の層の UI も入る。</summary>
+    internal void Add(in UiBackdrop Backdrop,int Layer){
+        this.Elements.Add(new Element(ElementKind.Behind,Layer,this.Elements.Count,this.Stains.Count));
+        this.Stains.Add(Backdrop);
+    }
+    private void AppendStain(in UiBackdrop Stain,Vector2 Size){
+        if(this.VertexBuffer.Count+6>RenderScreenLayer.MaximumVertices||this.BatchBuffer.Count>=RenderScreenLayer.MaximumBatches){ return; }
+        var First=this.VertexBuffer.Count;
+        this.AppendRectangle(Vector2.Zero,Size,Stain.Tint with { W=Math.Clamp(Stain.Opacity,0f,1f) });
+        this.BatchBuffer.Add(new RenderScreenBatch(RenderMaterialDefaults.White,RenderScreenShading.Behind,First,this.VertexBuffer.Count-First,Stain.Saturation));
+    }
+    /// <summary>もう三角形になっている画面を、そのまま足す。上限を超えるなら足さない。</summary>
+    private void AppendMesh(UiMeshPart Part){
+        if(this.VertexBuffer.Count+Part.VertexCount>RenderScreenLayer.MaximumVertices||this.BatchBuffer.Count+Part.BatchCount>RenderScreenLayer.MaximumBatches){
+            this.ReportOnce("画面ファイルの部品と、ほかの字と絵を合わせると、描画の上限を超える。画面ファイルの部品を出さない。");
+            return;
+        }
+        var Shift=this.VertexBuffer.Count-Part.FirstVertex;
+        for(var Index=0;Index<Part.VertexCount;Index++){ this.VertexBuffer.Add(this.Mesh.Vertices[Part.FirstVertex+Index]); }
+        for(var Index=0;Index<Part.BatchCount;Index++){
+            var Batch=this.Mesh.Batches[Part.FirstBatch+Index];
+            this.BatchBuffer.Add(Batch with { FirstVertex=Batch.FirstVertex+Shift });
+        }
+    }
     public void Add(in ScreenSnapshot Snapshot){
         if(!Snapshot.Visible||string.IsNullOrEmpty(Snapshot.Name)){ return; }
         if(this.Elements.Count>=MaximumElements){ this.ReportOnce("The screen UI has more than "+MaximumElements+" elements; the rest are not drawn."); return; }
@@ -259,6 +295,13 @@ public sealed class ScreenUi {
             }
             foreach(Element Element in this.Elements){
                 int Before=this.VertexBuffer.Count;
+                if(Element.Kind is ElementKind.Mesh or ElementKind.Behind){
+                    if(Open is{ }Under){ this.BatchBuffer.Add(Under with{ VertexCount=Before-Under.FirstVertex }); }
+                    Open=null;
+                    if(Element.Kind==ElementKind.Mesh){ this.AppendMesh(this.Meshes[Element.Index]); }
+                    else { this.AppendStain(this.Stains[Element.Index],new(SurfaceWidth,SurfaceHeight)); }
+                    continue;
+                }
                 RenderScreenBatch Next;
                 RenderTextureResource?Texture;
                 RenderScreenShading Shading;
@@ -337,6 +380,8 @@ public sealed class ScreenUi {
             this.Elements.Clear();
             this.Texts.Clear();
             this.Images.Clear();
+            this.Meshes.Clear();
+            this.Stains.Clear();
             this.Snapshots.Clear();
             this.Canvas=null;
         }
@@ -441,8 +486,11 @@ public sealed class ScreenUi {
             byte[]?Bytes=this.ReadFile(Path);
             if(Bytes is null){ this.ReportOnce($"The image '{Path}' was not found."); }
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-            // ADR-0101 段階1：画像をほどく WIC は Windows にしか無い。
-            else { this.ReportOnce($"The image '{Path}' cannot be decoded on Android yet."); }
+            // 画像をほどく OS の部品（WIC）は Windows にしか無い。
+            else {
+                var Decoded=PortableImage.Decode(Bytes);
+                Texture=RenderArtifactCodec.CreateProceduralTexture(Decoded.Width,Decoded.Height,Decoded.Rgba8);
+            }
 #else
             else { Texture=RenderTextureArtifactAdapter.DecodeOptional(Bytes); }
 #endif
@@ -469,10 +517,8 @@ public sealed class ScreenUi {
         return Hash;
     }
 
-    internal static byte[]?ReadBesideTheGame(string Path){
-        string Full=System.IO.Path.IsPathRooted(Path)?Path:System.IO.Path.Combine(ContentRoot.Directory,Path);
-        return File.Exists(Full)?File.ReadAllBytes(Full):null;
-    }
+    /// <summary><see cref="GameFiles.Read"/> と同じ。ゲームのコードが、この名前で呼んでいる。</summary>
+    internal static byte[]?ReadBesideTheGame(string Path)=>GameFiles.Read(Path);
 
     private static bool IsFinite(params ReadOnlySpan<float>Values){
         foreach(float Value in Values){

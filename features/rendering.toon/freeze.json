@@ -1,0 +1,53 @@
+{
+  "mode": "new",
+  "files": {
+    "features/rendering.toon/feature.json": "bf27f92f5cb50dccd99e9a7fc69ec1c8a5f6efdb760b394bc939078430a18306",
+    "features/rendering.toon/off.png": "3fedc6aaee9ff0e24ba73fe815680b8680a4ae620bdeb7ab6ff5ea4debb5f5c6",
+    "tests/EngineProbe/ToonProbe.cs": "16be22290f3d30eea4f811c7d3d8b12ad94b2190d61666daaef15471ba796ff2",
+    "tests/ToonProbe/Assets/Bend.glb": "16d83114c36615abddcac1dc9731f80d80bcd1a30f25c302e90d1c1c0393228f",
+    "tests/ToonProbe/Assets/Flat.cgesurface": "49848c4b2bea22df652cbf82ce5b662ae1d8a11b0f38ff8a62b181f6c4ec7b50",
+    "tests/ToonProbe/Probe.cs": "a9e3519eed976f852639cea10d55b16eab72685cb0656bbab949505a6dfdf9f1",
+    "tests/ToonProbe/Scenes/Lvl_ToonProbe.json": "55b0df7a64d23e9376ce1743ff3b1340b0f5dc70321ae279900b2c6fb5d541d5",
+    "tests/ToonProbe/Scenes/ProbeGameMode.json": "97b3ac32c1c52655eec33d0517e54ac895f8f606f0ab2821aefc55fe5fb598bb",
+    "tests/描画のテスト/ToonSurfaceSpec.cs": "e4fc7e247b41be0f7b1136399bb7dcf13bbcd424011e23791afd769c5f5f39e0",
+    "tests/描画のテスト/見本/加える前の表面.bin": "ec3d871590a78e161c8a35a11491d934acacce7098e0e67559bfd0a26e00408d",
+    "tests/描画のテスト/道具/Shapes.cs": "f82d3b12825652e96b75d8be21b35315762aeb93f37213698f899371ff16d044",
+    "tests/描画のテスト/道具/StagePicture.cs": "418240f9eb149a0024f4cd3e74383742e6b56aec91093414f451b854d30ab222",
+    "tests/描画のテスト/道具/StageShader.cs": "f50c311be74f6d1346126b1777d7514f2d69f082356eba5c069446d601be6c3b",
+    "tests/描画のテスト/道具/VulkanStage.cs": "5baecf450df15c66f011491907de57e7afec0cbbe8c53d765fa764f55c9bfe1a"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T15:11:14Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/rendering.toon/feature.json",
+        "features/rendering.toon/off.png",
+        "tests/EngineProbe/ToonProbe.cs",
+        "tests/ToonProbe/Assets/Bend.glb",
+        "tests/ToonProbe/Assets/Flat.cgesurface",
+        "tests/ToonProbe/Probe.cs",
+        "tests/ToonProbe/Scenes/Lvl_ToonProbe.json",
+        "tests/ToonProbe/Scenes/ProbeGameMode.json",
+        "tests/描画のテスト/ToonSurfaceSpec.cs",
+        "tests/描画のテスト/見本/加える前の表面.bin",
+        "tests/描画のテスト/道具/Shapes.cs",
+        "tests/描画のテスト/道具/StagePicture.cs",
+        "tests/描画のテスト/道具/StageShader.cs",
+        "tests/描画のテスト/道具/VulkanStage.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T15:50:01Z",
+      "mode": "new",
+      "reason": "作者の画面で見る絵に近い場面で、離れた棒の影が球の裏まで写る不具合を見つけ、その試験を足した。見本の絵は、影のぼかしと縁の丸めが GPU で違うため、影を使わない場面で実装前のシェーダーから撮り直し、縁を省いて比べる。深度の試験は、視線の始点を近い面からカメラに直し、許す幅を狭めた。霧の試験は、段の境目ちょうどの画素を省いた。ゲームの塗り分けの検査は、色の数ではなく、多い 2 色のほかの画素の割合で見る",
+      "changedFiles": [
+        "features/rendering.toon/feature.json",
+        "tests/EngineProbe/ToonProbe.cs",
+        "tests/描画のテスト/ToonSurfaceSpec.cs",
+        "tests/描画のテスト/見本/加える前の表面.bin"
+      ]
+    }
+  ]
+}

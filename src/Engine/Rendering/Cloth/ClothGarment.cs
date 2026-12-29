@@ -10,7 +10,7 @@ public record struct GarmentSettings() {
     /// <summary>いちばん近い留めた点から、元の道のりの何倍まで離れてよいか。0 なら限らない。</summary>
     public float TetherScale=1f;
     /// <summary>重力の倍率。</summary>
-    public float Gravity=1f;
+    public float PullScale=1f;
     /// <summary>1/60 秒ごとに失う速さの割合。</summary>
     public float Damping=0.01f;
     /// <summary>1/60 秒ごとに失う、布全体の移動と回転から外れた速さの割合。揺れやしわだけを静める。</summary>
@@ -90,7 +90,7 @@ public sealed class ClothGarment {
             foreach(var Joint in this.Joints){ Writer.Write(Joint); }
             Writer.Write(this.Reference);
             var Settings=this.Settings;
-            foreach(var Value in (ReadOnlySpan<float>)[Settings.Edge,Settings.Bend,Settings.Area,Settings.TetherScale,Settings.Gravity,Settings.Damping,Settings.LocalDamping,Settings.Drag,Settings.Lift,Settings.Thickness,Settings.Friction,Settings.SelfThickness,Settings.LinearLag,Settings.AngularLag]){ Writer.Write(Value); }
+            foreach(var Value in (ReadOnlySpan<float>)[Settings.Edge,Settings.Bend,Settings.Area,Settings.TetherScale,Settings.PullScale,Settings.Damping,Settings.LocalDamping,Settings.Drag,Settings.Lift,Settings.Thickness,Settings.Friction,Settings.SelfThickness,Settings.LinearLag,Settings.AngularLag]){ Writer.Write(Value); }
             Writer.Write(Settings.Iterations);
             Writer.Write(this.Points.Length);
             foreach(ref readonly var Point in this.Points.AsSpan()){
@@ -136,7 +136,7 @@ public sealed class ClothGarment {
             foreach(ref var Joint in Joints.AsSpan()){ Joint=Reader.ReadString(); }
             var Reference=Reader.ReadInt32();
             var Settings=new GarmentSettings {
-                Edge=Reader.ReadSingle(),Bend=Reader.ReadSingle(),Area=Reader.ReadSingle(),TetherScale=Reader.ReadSingle(),Gravity=Reader.ReadSingle(),Damping=Reader.ReadSingle(),LocalDamping=Reader.ReadSingle(),Drag=Reader.ReadSingle(),Lift=Reader.ReadSingle(),
+                Edge=Reader.ReadSingle(),Bend=Reader.ReadSingle(),Area=Reader.ReadSingle(),TetherScale=Reader.ReadSingle(),PullScale=Reader.ReadSingle(),Damping=Reader.ReadSingle(),LocalDamping=Reader.ReadSingle(),Drag=Reader.ReadSingle(),Lift=Reader.ReadSingle(),
                 Thickness=Reader.ReadSingle(),Friction=Reader.ReadSingle(),SelfThickness=Reader.ReadSingle(),LinearLag=Reader.ReadSingle(),AngularLag=Reader.ReadSingle(),Iterations=Reader.ReadInt32(),
             };
             var Points=new GarmentPoint[Count(Reader,68)];

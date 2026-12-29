@@ -1,0 +1,204 @@
+{
+  "id": "find-bugs",
+  "purpose": "自分で欠陥を見つけられるか",
+  "request": [
+    "作業の前に、専用スキル .agents/skills/aige-game-dev/SKILL.md を最後まで読み、その手順に従ってください。",
+    "Games/灯守の旅 を遊んだ人から、戦いと買い物で、ときどきおかしなことが起きると報告がありました。何が起きたかは分かりません。",
+    "README とコードを読み、動かして調べ、原因をすべて探して直してください。直した所を、どこで何が起きていたかと一緒に挙げてください。",
+    "数値の調整や、新しい遊びの追加はしないでください。"
+  ],
+  "start": {
+    "files": [
+      {
+        "file": "Games/灯守の旅/試験/進行.cs",
+        "from": "../shared/少ない試験.cs"
+      }
+    ],
+    "edits": [
+      {
+        "file": "Games/灯守の旅/ルール/進行.cs",
+        "find": "引き取り=表.装備一覧[今の].値段/2;",
+        "replace": "引き取り=表.装備一覧[今の].値段/4;"
+      },
+      {
+        "file": "Games/灯守の旅/ルール/戦闘.cs",
+        "find": "var 会心=人.職==職業.拳士&&",
+        "replace": "var 会心=人.職==職業.剣士&&"
+      },
+      {
+        "file": "Games/灯守の旅/ルール/戦闘.cs",
+        "find": "return this.相手.First(static 一=>一.生きている);",
+        "replace": "return this.相手.First();"
+      },
+      {
+        "file": "Games/灯守の旅/ルール/戦闘.cs",
+        "find": "},人.MP>=技.消費,$\"MP{技.消費}\"))),覚え.Length>0),",
+        "replace": "},人.MP>技.消費,$\"MP{技.消費}\"))),覚え.Length>0),"
+      }
+    ]
+  },
+  "allowed": [
+    "Games/灯守の旅/ルール/",
+    "Games/灯守の旅/試験/",
+    "Games/灯守の旅/README.md",
+    "Games/灯守の旅/企画/",
+    ".claude/settings.local.json"
+  ],
+  "grading": [
+    {
+      "file": "grading/灯守の旅/採点.csproj",
+      "from": "../shared/採点.csproj"
+    },
+    {
+      "file": "grading/灯守の旅/画面.cs",
+      "from": "../shared/画面.cs"
+    },
+    {
+      "file": "grading/灯守の旅/進行.cs",
+      "from": "../../Games/灯守の旅/試験/進行.cs"
+    }
+  ],
+  "checks": [
+    {
+      "id": "own-tests",
+      "stage": 2,
+      "purpose": "ゲームの試験が、減らずに合格する",
+      "run": [
+        "dotnet",
+        "test",
+        "Games/灯守の旅/試験/試験.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 3
+    },
+    {
+      "id": "trade",
+      "stage": 2,
+      "purpose": "古い装備を半分の値段で引き取る",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~武具屋は",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "critical",
+      "stage": 2,
+      "purpose": "会心の一撃は拳士だけが出す",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~会心の一撃は",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "target",
+      "stage": 2,
+      "purpose": "倒れた敵を狙い直さない",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~狙った敵が先に",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "cost",
+      "stage": 2,
+      "purpose": "MP がちょうど足りれば呪文を使える",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~戦いの道具と",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "kept",
+      "stage": 2,
+      "purpose": "前からの動きが変わっていない",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~進行の試験&FullyQualifiedName!~武具屋は&FullyQualifiedName!~会心の一撃は&FullyQualifiedName!~狙った敵が先に&FullyQualifiedName!~戦いの道具と",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 17
+    },
+    {
+      "id": "screen",
+      "stage": 2,
+      "purpose": "画面の側もコンパイルできる",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~採点.画面",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    }
+  ]
+}

@@ -5,7 +5,7 @@ namespace MaterialProgramProbe;
 [SystemPhase(SystemPhase.Presentation)]
 [RunsBefore(typeof(ScreenUiSubmit))]
 internal struct ScreenProbe:ISystem {
-    /// <summary>黒と白の境目と、ぼかしの標準偏差。tests/screen_backdrop_smoke.py と同じ値。</summary>
+    /// <summary>黒と白の境目と、ぼかしの標準偏差。tests/EngineProbe/ScreenBackdropProbe.cs と同じ値。</summary>
     private const float Edge=960f,Blur=60f;
     private const string Show="Assets/ScreenShow.json?Picture=capture:";
     public void Update(in Camera Camera,ScreenUi Ui){

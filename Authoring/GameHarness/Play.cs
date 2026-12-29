@@ -36,8 +36,9 @@ internal static class 試遊{
         return Result;
     }
 
-    private static Dictionary<string,string> 版一覧(GameWorkspace Workspace,string Game)=>
-        Workspace.Inspect(Game).Files.ToDictionary(Path=>Path,Path=>Workspace.Read(Game,Path).Revision);
+    // 企画書はゲームに入らないので、試遊の間に作者が直しても結果は有効のままにする。
+    internal static Dictionary<string,string> 版一覧(GameWorkspace Workspace,string Game)=>
+        Workspace.Inspect(Game).Files.Where(Path=>!GameWorkspace.IsPlanning(Path)).ToDictionary(Path=>Path,Path=>Workspace.Read(Game,Path).Revision);
 
     // カメラの親の水平変位。描画レポートの観測値だけを扱い、ECS の論理座標には書き戻さない。
     private static double? 水平変位(JsonNode? Positions){

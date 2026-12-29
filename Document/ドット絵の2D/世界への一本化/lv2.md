@@ -345,7 +345,7 @@
 | 場所 | 対象 |
 | --- | --- |
 | `灯守の旅` | `画面/描画.cs`、`画面/仕掛け.cs`、`ルール/地図.cs`、`ルール/進行.cs`、`試験/進行.cs`、`tools` の 2 つ、`灯守の旅.csproj`、場面 1 つ、地図 3 つ、タイル定義 1 つ |
-| エンジン | `Pixel2D.cs`、`ScreenUi.cs`、`UiKit.cs`、`UiScreenView.cs`、`Core/Maps`、`AssetCatalogEmitter.cs`、`CSharpGameEngine.Game.props`、Studio の `MapPane` |
+| エンジン | `Pixel2D.cs`、`ScreenUi.cs`、`UiMesh.cs`、`UiScreenView.cs`、`Core/Maps`、`AssetCatalogEmitter.cs`、`CSharpGameEngine.Game.props`、Studio の `MapPane` |
 | 試験 | `TileMapSpec`、`RestoreProbe`、`StudioCliProbe`、`StudioUnsavedMapProbe`、`features/ecs.snapshot-engine-made` の `mutants.json` |
 
 着手するときは、段ごとに[機能票](../../機能開発ハーネス/機能票と検査/lv2.md)を作る。

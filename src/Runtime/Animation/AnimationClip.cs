@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Numerics;
 using CSharpGameEngine.Content.Models;
 namespace CSharpGameEngine.Runtime.Animation;
@@ -18,10 +19,16 @@ public sealed class AnimationClip {
     public string Name { get; }
     public float DurationSeconds { get; }
     public int BoundTrackCount=>this.Tracks.Length;
+    /// <summary>ファイルに入っている合図。時刻の順に並ぶ。</summary>
+    public ImmutableArray<AnimationNotify>Notifies { get; private init; }=[];
     public static AnimationClip Bind(ModelAnimationClipData Clip,Skeleton Skeleton){
         ArgumentNullException.ThrowIfNull(Clip);ArgumentNullException.ThrowIfNull(Skeleton);
         if(!float.IsFinite(Clip.StartSeconds)||!float.IsFinite(Clip.EndSeconds)||Clip.EndSeconds<Clip.StartSeconds){ throw new InvalidDataException("Animation clip time range is invalid."); }
-        return new(Clip.Name,Clip.StartSeconds,Clip.EndSeconds-Clip.StartSeconds,[..Clip.Tracks.Select(Value=>(Skeleton.IndexOf(Value.JointName),new Track(Value.Translation,Value.Rotation,Value.Scale))).Where(static Pair=>Pair.Item1>=0)]);
+        var Duration=Clip.EndSeconds-Clip.StartSeconds;
+        var Events=Clip.Events.IsDefault?[]:Clip.Events.Where(static Event=>Event is not null).Select(Event=>new AnimationNotify(Event.TimeSeconds-Clip.StartSeconds,Event.Name,Event.Payload));
+        return new(Clip.Name,Clip.StartSeconds,Duration,[..Clip.Tracks.Select(Value=>(Skeleton.IndexOf(Value.JointName),new Track(Value.Translation,Value.Rotation,Value.Scale))).Where(static Pair=>Pair.Item1>=0)]){
+            Notifies=AnimationNotifies.Sorted(Events.Where(Notify=>Notify.Seconds>=0f&&Notify.Seconds<=Duration)),
+        };
     }
     /// <summary><paramref name="Loop"/> が有効なら <paramref name="Time"/> をクリップ内に折り返す。無効なら両端の範囲に収める。</summary>
     public float ClipTime(float Time,bool Loop){

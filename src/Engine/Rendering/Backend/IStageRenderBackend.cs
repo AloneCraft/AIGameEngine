@@ -28,6 +28,8 @@ public interface IStageRenderBackend:IDisposable {
     float VirtualShadowGpuMilliseconds { get; }
     RenderScalability Scalability { get; set; }
     LumenVisualization LumenVisualization { get; set; }
+    /// <summary>true の間は、3D の絵を 1 枚取っておいて敷き、描き直さない。画面の大きさが変われば取り直す。</summary>
+    bool HoldsScene { get; set; }
     /// <summary>
     /// 設定すると、毎コマの画素を 1 コマ遅れで渡す。GPU が今のコマを描く間に、CPU は前のコマの画素を渡して次の準備へ進む。
     /// 窓には見せないので、画面の更新を待たない。大きさを変えると、まだ渡していないコマは捨てる。
@@ -63,7 +65,7 @@ public interface IStageRenderBackend:IDisposable {
     void SetObjectTransform(int ObjectIndex,Matrix4x4 World);
     void SetSkinPalette(int MeshIndex,ReadOnlySpan<Matrix4x4>Palette);
     /// <summary>メッシュの頂点と、その追加の値。追加の値は、空なら変えない。変更するまで値を保持する。</summary>
-    void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras,ReadOnlySpan<Vector3>Earlier=default,bool KeepsOrder=false);
+    void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras=default,ReadOnlySpan<Vector3>Earlier=default,bool KeepsOrder=false);
     /// <summary>まとめて描くメッシュの置き方。変更するまで値を保持する。</summary>
     void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances,ReadOnlySpan<StageMeshPiece>Pieces);
     void SetPresentationMode(RenderPresentationMode Mode);

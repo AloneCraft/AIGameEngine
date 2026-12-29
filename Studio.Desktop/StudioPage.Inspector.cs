@@ -40,6 +40,8 @@ public sealed partial class StudioPage {
         this.CatalogNotice.Visibility=Visibility.Visible;
         this.AllowBoxCollider(false);
         this.InspectEntityBlenderObject(null);
+        this.UpdateNodeTools(null,[]);
+        this.UpdateDccContext(AIGameEngine.Authoring.Dcc.DccSelectionKind.SceneObject);
         this.HighlightSceneNode();
     }
     private void AllowBoxCollider(bool Allow){
@@ -121,6 +123,9 @@ public sealed partial class StudioPage {
         this.CatalogNotice.Text="まだビルドしていないため、シーンに書かれた値だけを出しています。ビルドすると、C# にあるすべての値が出ます。";
         if(this.CatalogStale){this.CatalogNotice.Text="ビルドに失敗しています。最後に成功したときの C# の値を出しています。";}
         this.CatalogNotice.Visibility=this.Catalog==null||this.CatalogStale?Visibility.Visible:Visibility.Collapsed;
+        var ComponentTypeList=Components.Select(static C=>(string?)C["type"]).OfType<string>().ToArray();
+        this.UpdateNodeTools(Node.Entry,ComponentTypeList);
+        this.UpdateDccContextFromTypes(ComponentTypeList);
         this.HighlightSceneNode();
         this.AllowBoxCollider(Components.All(Component=>
             (string?)Component["type"] is not ("CSharpGameEngine.Runtime.Physics.Collider" or "CSharpGameEngine.Runtime.Physics.StaticMeshCollider")));
@@ -189,8 +194,8 @@ public sealed partial class StudioPage {
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}
         finally{this.RefreshingDetail=false;}
     }
-    /// <summary>詳細の欄か名前に文字を入れているか、数値をドラッグしているか、色などを選ぶ小窓が開いている。</summary>
-    private bool TypingDetail=>NumberCell.AnyDragging||this.EndRename!=null||Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot).Count>0||(this.FocusedElement() is TextBox{IsReadOnly:false} Box&&Contains(this.ComponentView,Box));
+    /// <summary>詳細の欄か名前に文字を入れているか、数値をドラッグしているか、色などを選ぶ小窓が開いている。マウスの下に出る説明の吹き出しは、入力ではないので数えない。</summary>
+    private bool TypingDetail=>NumberCell.AnyDragging||this.EndRename!=null||Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot).Any(static Popup=>Popup.Child is not ToolTip)||(this.FocusedElement() is TextBox{IsReadOnly:false} Box&&Contains(this.ComponentView,Box));
     private string InspectorText(Document Doc,string Id){
         var Edits=this.Fields.Select(Field=>Field.Edit()).OfType<SceneMemberEdit>().ToArray();
         return Edits.Length>0?SceneEditing.EditMembers(Doc with{Text=this.Code.Text},Id,Edits):this.Code.Text;

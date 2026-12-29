@@ -246,7 +246,8 @@ internal sealed class AndroidEffects:PortableEffects {
           if(face/2==1){local=vec3(across,side,up);outward=vec3(0.,side,0.);}
           at=center.xyz+local*size.xyz;
           vec3 eye=(view*vec4(at,1.)).xyz;
-          gl_Position=vec4(eye.xy*lens.xy,0.,towardLight.w>0.?1.:eye.z);
+          // towardLight.w は 0 か 1。条件の式で選ぶと、NVIDIA のドライバーが最初の翻訳で遠近の割り戻しを落とし、箱が消える。
+          gl_Position=vec4(eye.xy*lens.xy,0.,mix(eye.z,1.,towardLight.w));
         }
         """;
     /// <summary>視線が箱の中を通る範囲。煙と水で使う。</summary>

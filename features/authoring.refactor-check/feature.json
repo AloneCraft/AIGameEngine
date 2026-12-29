@@ -1,0 +1,70 @@
+{
+  "feature": "authoring.refactor-check",
+  "purpose": "動きを変えない整理の前後で、ビルドの警告、ゲームの試験、同じ入力の試遊の結果が同じかを比べ、違いを示す",
+  "outOfScope": [
+    "整理そのものを行うこと",
+    "違いが出たときに元へ戻すこと",
+    "xUnit などの試験の形でない検査プログラムを動かすこと",
+    "速さの比較",
+    "保存データの互換性",
+    "Studio での表示"
+  ],
+  "invariants": [
+    "整理の前から落ちているなら始めない",
+    "試験の側を直した結果を、同じと報告しない",
+    "比べていないものと、毎回変わるので比べない項目を知らせる",
+    "ゲームのソースと企画書を変えない",
+    "比べる間にソースが変わった結果を使わない"
+  ],
+  "oracle": [
+    "手で決めた前後の結果と、手で並べた違いの一覧を比べる",
+    "小さなゲームで本物の dotnet test を動かし、動きを変えない変更と変えた変更を見分けるかを調べる（tests/game_harness_smoke.py）"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/AIによるゲーム開発/リファクタリング/lv2.md",
+    "Document/AIによるゲーム開発/開発ハーネス/lv2.md"
+  ],
+  "sources": [
+    "Authoring/GameHarness/RefactorCheck.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/整理の確認.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:2"
+      ]
+    },
+    {
+      "id": "compare",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "前後の警告、試験、試遊の違いだけを見つけ、揺れる項目、試験の側の変更、始められない状態を正しく扱う",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~Tests.整理の確認",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "minTests": 4
+    }
+  ]
+}

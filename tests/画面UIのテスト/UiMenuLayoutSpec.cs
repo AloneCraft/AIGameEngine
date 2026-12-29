@@ -309,13 +309,4 @@ public class UiMenuLayoutSpec{
         Assert.Equal(UiKind.Back,Layout.HitAt(new(20f,1060f)).Box!.Kind);
         Assert.Equal((960f-45f,0f,90f,45f),Of(Layout.Made(UiKind.Title)));
     }
-
-    [Fact,Trait("Category","Unit")]
-    public void まだ描けない値は名前を返す(){
-        Assert.Empty(UiMenuPainter.NotDrawn(Samples.Look(Samples.Text("標準.cgeuitheme"))));
-        var Missing=UiMenuPainter.NotDrawn(Samples.Look(Samples.Text("切り抜き.cgeuitheme")));
-        foreach(var Name in new[]{"scene","tilt","motion"}){ Assert.Contains(Name,Missing); }
-        Assert.DoesNotContain("fill",Missing);
-        Assert.Equal(Missing.Distinct().Count(),Missing.Count);
-    }
 }

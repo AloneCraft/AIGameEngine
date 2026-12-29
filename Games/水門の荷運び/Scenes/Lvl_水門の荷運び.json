@@ -1,0 +1,1313 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "水門の荷運び.Scenes",
+  "className": "Lvl_水門の荷運び",
+  "startupOrder": 1,
+  "root": {
+    "id": "73c484d1-99c9-540f-bf62-8f62b877aedf",
+    "name": "面",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyAtmosphere",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "members": {
+          "Intensity": 1
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "648b8350-a07f-560f-bf8d-271f7079d03a",
+        "name": "日の光",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": 0
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.13,
+                  "U": -0.1,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 0.96,
+                "B": 0.9
+              },
+              "Illuminance": {
+                "Lux": 7
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "members": {
+              "Priority": 100,
+              "Bias": {
+                "Meters": 0.005
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "df025efa-7b5a-5784-92d8-de8782a1ed02",
+        "name": "草地",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": -0.8,
+                "F": 20
+              },
+              "Scale": {
+                "R": 1600,
+                "U": 0.5,
+                "F": 1600
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.13,
+              "ColorG": 0.19,
+              "ColorB": 0.06,
+              "Roughness": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "2c0d0405-c6cd-577c-b030-095bf0ba781e",
+        "name": "上の床",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -7,
+                "U": 0.5,
+                "F": 0
+              },
+              "Scale": {
+                "R": 10,
+                "U": 2,
+                "F": 4
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "a5b38cb1-11a7-52e1-8232-8811c06bdd43",
+        "name": "下の床",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 5,
+                "U": -0.25,
+                "F": 0
+              },
+              "Scale": {
+                "R": 14,
+                "U": 0.5,
+                "F": 8
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "fcbb9eab-d059-5c67-b015-7670cbadb85d",
+        "name": "上の奥の壁",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -7,
+                "U": 1.35,
+                "F": 2.25
+              },
+              "Scale": {
+                "R": 10,
+                "U": 3.7,
+                "F": 0.5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "6d9654a5-dad5-5b99-a230-98787402e5f3",
+        "name": "上の手前の壁",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -7,
+                "U": 1.25,
+                "F": -2.25
+              },
+              "Scale": {
+                "R": 10,
+                "U": 3.5,
+                "F": 0.5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5ed9042c-ffc0-5b85-9b71-fca7f59e4467",
+        "name": "水路の端",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -12.25,
+                "U": 1.35,
+                "F": 0
+              },
+              "Scale": {
+                "R": 0.5,
+                "U": 3.7,
+                "F": 5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "2bea1d9e-2341-579b-87c3-c7836874d266",
+        "name": "池の奥の壁",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 5,
+                "U": 0.5,
+                "F": 4.25
+              },
+              "Scale": {
+                "R": 14,
+                "U": 2,
+                "F": 0.5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "934007fd-293e-5bbe-97e3-591a4d9f0e85",
+        "name": "池の手前の壁",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 5,
+                "U": 0.2,
+                "F": -4.25
+              },
+              "Scale": {
+                "R": 14,
+                "U": 1.4,
+                "F": 0.5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "1b21d2ee-4c68-53e3-999d-b7c73a961ae2",
+        "name": "池の左奥の壁",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -2.25,
+                "U": 0.5,
+                "F": 3.25
+              },
+              "Scale": {
+                "R": 0.5,
+                "U": 2,
+                "F": 1.5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "51954d83-d07d-5cc7-b0f8-6dc8da2514e0",
+        "name": "池の左手前の壁",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -2.25,
+                "U": 0.2,
+                "F": -3.25
+              },
+              "Scale": {
+                "R": 0.5,
+                "U": 1.4,
+                "F": 1.5
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "6c298bfe-692a-50b3-b014-15baa7879359",
+        "name": "池の堰",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 11,
+                "U": 0.3,
+                "F": 0
+              },
+              "Scale": {
+                "R": 0.3,
+                "U": 0.6,
+                "F": 8
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "727bab94-8bb4-51c6-9690-2fe9f396f4aa",
+        "name": "門の堰 奥",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 1.9,
+                "F": 1.5
+              },
+              "Scale": {
+                "R": 0.3,
+                "U": 0.8,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "4d4e16bf-9c96-5de7-89f2-d161a9fb55bb",
+        "name": "門の堰 手前",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 1.9,
+                "F": -1.5
+              },
+              "Scale": {
+                "R": 0.3,
+                "U": 0.8,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.42,
+              "ColorG": 0.4,
+              "ColorB": 0.36,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "7d2f3085-b01a-553d-803d-732d0f073b1b",
+        "name": "柵 1",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.7,
+                "F": 1.05
+              },
+              "Scale": {
+                "R": 0.06,
+                "U": 0.9,
+                "F": 0.06
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.05,
+              "ColorG": 0.05,
+              "ColorB": 0.06,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "16c7433f-cced-5d86-a2d6-df9a5fafce5a",
+        "name": "柵 2",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.7,
+                "F": 1.4
+              },
+              "Scale": {
+                "R": 0.06,
+                "U": 0.9,
+                "F": 0.06
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.05,
+              "ColorG": 0.05,
+              "ColorB": 0.06,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "b04d624e-7bc4-5f83-875f-98b7f0b3b2de",
+        "name": "柵 3",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.7,
+                "F": 1.75
+              },
+              "Scale": {
+                "R": 0.06,
+                "U": 0.9,
+                "F": 0.06
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.05,
+              "ColorG": 0.05,
+              "ColorB": 0.06,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "8953901e-8287-549f-bd4f-896d081efc3f",
+        "name": "柵 4",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.7,
+                "F": -1.05
+              },
+              "Scale": {
+                "R": 0.06,
+                "U": 0.9,
+                "F": 0.06
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.05,
+              "ColorG": 0.05,
+              "ColorB": 0.06,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "392efdf6-c190-5298-9b16-13dc0792b323",
+        "name": "柵 5",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.7,
+                "F": -1.4
+              },
+              "Scale": {
+                "R": 0.06,
+                "U": 0.9,
+                "F": 0.06
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.05,
+              "ColorG": 0.05,
+              "ColorB": 0.06,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "f0e74577-f2f6-5546-9a82-cf1930e44132",
+        "name": "柵 6",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.7,
+                "F": -1.75
+              },
+              "Scale": {
+                "R": 0.06,
+                "U": 0.9,
+                "F": 0.06
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.05,
+              "ColorG": 0.05,
+              "ColorB": 0.06,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "2a790daf-0184-535a-9374-02f9c6fed689",
+        "name": "水門",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 2.3,
+                "F": 0
+              },
+              "Scale": {
+                "R": 0.1,
+                "U": 1.6,
+                "F": 2
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.55,
+              "ColorG": 0.12,
+              "ColorB": 0.08,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 8
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.RigidBody",
+            "members": {
+              "MotionType": "Kinematic"
+            }
+          },
+          {
+            "type": "水門の荷運び.水門",
+            "members": {
+              "上がる高さ": 1.1
+            }
+          },
+          {
+            "type": "水門の荷運び.進行",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "d56942ee-0be3-574e-bebf-9dc31acc6b03",
+        "name": "水",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.WaterFlow",
+            "members": {
+              "Width": 24,
+              "Length": 8,
+              "CellSize": 0.25,
+              "MaximumDepth": 3,
+              "Blocks": {
+                "Value": 256
+              },
+              "RightEdge": "Open"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "Program": "Assets/Water.cgesurface",
+              "TwoSided": true
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "54cc411a-1cd8-523c-ad11-cd869bffeb86",
+        "name": "泉",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -11,
+                "U": 2,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.WaterSource",
+            "members": {
+              "Rate": 1.6,
+              "Radius": 0.75
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "fa3c6fad-c2c3-526d-b282-a6f803bdb86b",
+        "name": "荷物 1",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -6.6,
+                "U": 1.9,
+                "F": 0.3
+              },
+              "Scale": {
+                "R": 0.7,
+                "U": 0.7,
+                "F": 0.7
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.45,
+              "ColorG": 0.27,
+              "ColorB": 0.13,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.RigidBody",
+            "members": {
+              "Mass": 60
+            }
+          },
+          {
+            "type": "水門の荷運び.荷物",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "555bfe73-a99e-5dc1-8990-c7fe131f243c",
+        "name": "荷物 2",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -7.8,
+                "U": 1.9,
+                "F": -0.5
+              },
+              "Scale": {
+                "R": 0.7,
+                "U": 0.6,
+                "F": 0.9
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.45,
+              "ColorG": 0.27,
+              "ColorB": 0.13,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.RigidBody",
+            "members": {
+              "Mass": 70
+            }
+          },
+          {
+            "type": "水門の荷運び.荷物",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "4c63f7e6-5d50-510c-95ff-7d91a8e119b0",
+        "name": "荷物 3",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -9.2,
+                "U": 1.9,
+                "F": 0.4
+              },
+              "Scale": {
+                "R": 0.6,
+                "U": 0.6,
+                "F": 0.6
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.45,
+              "ColorG": 0.27,
+              "ColorB": 0.13,
+              "Roughness": 0.8
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "Layer": {
+                "Value": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.RigidBody",
+            "members": {
+              "Mass": 40
+            }
+          },
+          {
+            "type": "水門の荷運び.荷物",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "190a0b80-0b1b-5d73-9014-48ad1e0263a9",
+        "name": "届け先",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 1,
+                "U": 0,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "水門の荷運び.届け先",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "c4ae03ab-c0d4-57ae-b71c-d823ee4dec30",
+        "name": "カメラ",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 6.5,
+                "U": 5.6,
+                "F": -11
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.065,
+                  "U": -0.085,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "FarZ": 2000
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "c148c39a-10a8-569c-b66d-eadae5f60bc0",
+        "name": "届いた数",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "members": {
+              "Text": "荷物 0／3",
+              "Font": "Assets/Fonts/水門の字.cgefont",
+              "Size": 44,
+              "Alignment": "Left",
+              "Anchor": "TopLeft",
+              "Pivot": "TopLeft",
+              "OffsetX": 32,
+              "OffsetY": 24,
+              "ColorR": 1,
+              "ColorG": 1,
+              "ColorB": 1,
+              "ColorA": 1,
+              "Layer": 5,
+              "Visible": true
+            }
+          },
+          {
+            "type": "水門の荷運び.数の欄",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "ec6e5ffb-1119-59ea-9dff-8cde7b564dc5",
+        "name": "遊び方",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "members": {
+              "Text": "スペースを押す間、水門が上がる",
+              "Font": "Assets/Fonts/水門の字.cgefont",
+              "Size": 26,
+              "Alignment": "Left",
+              "Anchor": "TopLeft",
+              "Pivot": "TopLeft",
+              "OffsetX": 32,
+              "OffsetY": 84,
+              "ColorR": 1,
+              "ColorG": 1,
+              "ColorB": 1,
+              "ColorA": 1,
+              "Layer": 5,
+              "Visible": true
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

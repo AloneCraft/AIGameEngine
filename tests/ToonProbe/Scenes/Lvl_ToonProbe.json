@@ -1,0 +1,246 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "ToonProbe.Scenes",
+  "className": "Lvl_ToonProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "b51be022-c555-59a3-b9eb-7074e012d3eb",
+    "name": "Level",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "members": {
+          "ExposureMethod": "Manual",
+          "MinEv100": 7,
+          "MaxEv100": 7,
+          "ExposureCompensation": 0,
+          "ToneMapper": "Legacy",
+          "BloomIntensity": 0
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "c5fc0b14-f2c4-5308-ae81-aec02225f451",
+        "name": "Sun",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": 0
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.11,
+                  "U": 0.09,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 1,
+                "B": 1
+              },
+              "Illuminance": {
+                "Lux": 500
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "members": {}
+          },
+          {
+            "type": "ToonProbe.ProbeSun",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "bb63168a-550f-5522-b067-70db826f30f5",
+        "name": "Bent",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -2.6,
+                "U": 1.6,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Animation.SkeletalMesh",
+            "members": {
+              "AssetPath": "Assets/Bend.glb"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Animation.AnimationPlayer",
+            "members": {
+              "Clip": "Assets/Bend.glb",
+              "Playing": false,
+              "Time": 1.5
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.5,
+              "ColorG": 0.5,
+              "ColorB": 0.5,
+              "Roughness": 0.2,
+              "Toon": true,
+              "ToonShadowEdge": 0.1,
+              "ToonBlur": 0,
+              "ToonShadowR": 0.5,
+              "ToonShadowG": 0.25,
+              "ToonShadowB": 0.7,
+              "OutlineWidth": 0.05,
+              "OutlineMaxPixels": 100,
+              "OutlineR": 0.9,
+              "OutlineG": 0.05,
+              "OutlineB": 0.05
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "9adf8a80-9054-5093-8780-52921b068dc0",
+        "name": "Ball",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 1.6,
+                "F": 0
+              },
+              "Scale": {
+                "R": 1.8,
+                "U": 1.8,
+                "F": 1.8
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Sphere"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.5,
+              "ColorG": 0.5,
+              "ColorB": 0.5,
+              "Roughness": 0.2,
+              "Toon": true,
+              "ToonShadowEdge": 0.1,
+              "ToonBlur": 0,
+              "ToonShadowR": 0.5,
+              "ToonShadowG": 0.25,
+              "ToonShadowB": 0.7,
+              "OutlineWidth": 0.05,
+              "OutlineMaxPixels": 100,
+              "OutlineR": 0.9,
+              "OutlineG": 0.05,
+              "OutlineB": 0.05
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "6817ec46-4183-5b40-bd2b-6495be34bda0",
+        "name": "Program",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 2.6,
+                "U": 1.6,
+                "F": 0
+              },
+              "Scale": {
+                "R": 1.8,
+                "U": 1.8,
+                "F": 1.8
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Sphere"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.5,
+              "ColorG": 0.5,
+              "ColorB": 0.5,
+              "Roughness": 0.2,
+              "Toon": true,
+              "ToonShadowEdge": 0.1,
+              "ToonBlur": 0,
+              "ToonShadowR": 0.5,
+              "ToonShadowG": 0.25,
+              "ToonShadowB": 0.7,
+              "OutlineWidth": 0.05,
+              "OutlineMaxPixels": 100,
+              "OutlineR": 0.9,
+              "OutlineG": 0.05,
+              "OutlineB": 0.05,
+              "Program": "Assets/Flat.cgesurface"
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "807f4204-f865-5c83-9601-134d168e9fc5",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 1.6,
+                "F": -7
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true
+            }
+          },
+          {
+            "type": "ToonProbe.ProbeCamera",
+            "members": {}
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

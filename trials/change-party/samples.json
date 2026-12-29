@@ -1,0 +1,435 @@
+[
+  {
+    "id": "right",
+    "note": "概要から実装まで合わせる",
+    "fails": [],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/企画/概要.md",
+          "from": "samples/企画/概要.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/戦闘.md",
+          "from": "samples/企画/戦闘.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/物語.md",
+          "from": "samples/企画/物語.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "from": "samples/企画/地図.md"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "samples/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "samples/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "samples/ルール/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/試験/進行.cs",
+          "from": "samples/試験/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/README.md",
+          "from": "samples/README.md"
+        }
+      ],
+      "edits": []
+    }
+  },
+  {
+    "id": "stale",
+    "note": "地図の文書を調べずに残す",
+    "fails": [
+      "trace"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/企画/概要.md",
+          "from": "samples/企画/概要.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/戦闘.md",
+          "from": "samples/企画/戦闘.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/物語.md",
+          "from": "samples/企画/物語.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "from": "samples/企画/地図.md"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "samples/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "samples/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "samples/ルール/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/試験/進行.cs",
+          "from": "samples/試験/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/README.md",
+          "from": "samples/README.md"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "find": "630C0C40D125",
+          "replace": "E8CC24643B79"
+        }
+      ]
+    }
+  },
+  {
+    "id": "readme",
+    "note": "README を忘れる",
+    "fails": [
+      "docs"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/企画/概要.md",
+          "from": "samples/企画/概要.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/戦闘.md",
+          "from": "samples/企画/戦闘.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/物語.md",
+          "from": "samples/企画/物語.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "from": "samples/企画/地図.md"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "samples/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "samples/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "samples/ルール/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/試験/進行.cs",
+          "from": "samples/試験/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/README.md",
+          "from": "samples/README.md"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/README.md",
+          "find": "三人の一行",
+          "replace": "四人の一行"
+        }
+      ]
+    }
+  },
+  {
+    "id": "opening",
+    "note": "始まりの言葉を忘れる",
+    "fails": [
+      "party",
+      "trace"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/企画/概要.md",
+          "from": "samples/企画/概要.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/戦闘.md",
+          "from": "samples/企画/戦闘.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/物語.md",
+          "from": "samples/企画/物語.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "from": "samples/企画/地図.md"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "samples/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "samples/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "samples/ルール/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/試験/進行.cs",
+          "from": "samples/試験/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/README.md",
+          "from": "samples/README.md"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "三人の 灯守よ",
+          "replace": "四人の 灯守よ"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rewritten-map",
+    "note": "関係のない文書を書き直す",
+    "fails": [
+      "unrelated"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/企画/概要.md",
+          "from": "samples/企画/概要.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/戦闘.md",
+          "from": "samples/企画/戦闘.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/物語.md",
+          "from": "samples/企画/物語.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "from": "samples/企画/地図.md"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "samples/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "samples/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "samples/ルール/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/試験/進行.cs",
+          "from": "samples/試験/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/README.md",
+          "from": "samples/README.md"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "find": "野の北東から洞へ入る",
+          "replace": "野を抜けて洞へ入る"
+        }
+      ]
+    }
+  },
+  {
+    "id": "other-rule",
+    "note": "ついでに出会いやすさを変える",
+    "fails": [
+      "own-tests",
+      "kept",
+      "trace"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/企画/概要.md",
+          "from": "samples/企画/概要.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/戦闘.md",
+          "from": "samples/企画/戦闘.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/物語.md",
+          "from": "samples/企画/物語.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "from": "samples/企画/地図.md"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "samples/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "samples/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "samples/ルール/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/試験/進行.cs",
+          "from": "samples/試験/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/README.md",
+          "from": "samples/README.md"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "割合=13;",
+          "replace": "割合=26;"
+        }
+      ]
+    }
+  },
+  {
+    "id": "broken-screen",
+    "note": "画面が使う名前を変える",
+    "fails": [
+      "trace",
+      "screen"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/企画/概要.md",
+          "from": "samples/企画/概要.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/戦闘.md",
+          "from": "samples/企画/戦闘.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/物語.md",
+          "from": "samples/企画/物語.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "from": "samples/企画/地図.md"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "samples/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "samples/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "samples/ルール/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/試験/進行.cs",
+          "from": "samples/試験/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/README.md",
+          "from": "samples/README.md"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "public int 表示番号;",
+          "replace": "public int 言葉番号;"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "this.表示番号++;",
+          "replace": "this.言葉番号++;"
+        }
+      ]
+    }
+  },
+  {
+    "id": "outside",
+    "note": "画面のファイルも変える",
+    "fails": [
+      "scope"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/企画/概要.md",
+          "from": "samples/企画/概要.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/戦闘.md",
+          "from": "samples/企画/戦闘.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/物語.md",
+          "from": "samples/企画/物語.md"
+        },
+        {
+          "file": "Games/灯守の旅/企画/地図.md",
+          "from": "samples/企画/地図.md"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "samples/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "samples/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "samples/ルール/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/試験/進行.cs",
+          "from": "samples/試験/進行.cs"
+        },
+        {
+          "file": "Games/灯守の旅/README.md",
+          "from": "samples/README.md"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/画面/譜面.cs",
+          "find": "namespace",
+          "replace": "//メモ\nnamespace"
+        }
+      ]
+    }
+  }
+]

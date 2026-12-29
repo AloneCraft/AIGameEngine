@@ -1,5 +1,5 @@
 {
-  "mode": "existing",
+  "mode": "new",
   "files": {
     "features/ui.menu/feature.json": "fb6ae14983dce332b4708285da1b949307afe6dd63a506ddd7f56f91e2f7bcce",
     "tests/ECSのテスト/UiScreenPauseSpec.cs": "285d2128a2c1e15ac6331b704f157f9b33d11fc5f35dbab84aac4f5e57e7bfd4",
@@ -14,7 +14,7 @@
     "tests/UiMenuProbe/Probe.cs": "97a9248cd7ad0dc7e8521ff765014f15e6ab4b96eb3e9a48de8d5182ada1dfac",
     "tests/UiMenuProbe/Scenes/Lvl_UiMenuProbe.json": "cc886f51e821d946a2383bf6453834a5ca2d2bff94ac38b9c3aa722a62cc0d31",
     "tests/UiMenuProbe/Scenes/ProbeGameMode.json": "aa20189907becd81651ecd1b7be7bfb9ede0c65d9d29c37d1dd0ec7b213820cd",
-    "tests/画面UIのテスト/UiMenuLayoutSpec.cs": "57131abe20c83ae37243b82f7e0cac365feed71424bbf4886e4c2f808f28ed6f",
+    "tests/画面UIのテスト/UiMenuLayoutSpec.cs": "20bfbeab519a4ba57f44f1e96cd752df193584c9367f12ae5d2a2cdc399e08e4",
     "tests/画面UIのテスト/UiMenuNavigationSpec.cs": "06659e801313c9b20770a4f0f8baabc9659c87e6397301d4e37a202b161dc308",
     "tests/画面UIのテスト/UiMenuSamples.cs": "e51e7d96bf1cc564318808616a66fd9210ac3d6457bd9965de13de8e103e2c4b",
     "tests/画面UIのテスト/見本/Assets/UI/メニュー.cgeui": "4be742f45bcb88041017482210fe62343831cca196f8e773def8f3f78467d4a7",
@@ -56,6 +56,14 @@
         "tests/ECSのテスト/UiScreenSnapshotSpec.cs",
         "tests/UiMenuProbe/Probe.cs",
         "tests/画面UIのテスト/UiMenuNavigationSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T17:02:11Z",
+      "mode": "new",
+      "reason": "段階 6 で全部の値を描けるようになり、「まだ描けない値の名前を返す」関数と、その試験が要らなくなった。ほかの試験は変えていない",
+      "changedFiles": [
+        "tests/画面UIのテスト/UiMenuLayoutSpec.cs"
       ]
     }
   ]

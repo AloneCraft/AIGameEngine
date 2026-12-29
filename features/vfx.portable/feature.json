@@ -42,6 +42,7 @@
     "tests/粒のテスト/EffectBatchSpec.cs",
     "tests/粒のテスト/PortableEffectsSpec.cs",
     "tests/粒のテスト/見本/Fireflies.cs",
+    "tests/粒のテスト/道具/AndroidDevice.cs",
     "tests/粒のテスト/道具/AndroidGl.cs",
     "tests/粒のテスト/道具/AndroidScreen.cs",
     "tests/粒のテスト/道具/BrowserFiles.cs",

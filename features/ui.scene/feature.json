@@ -1,0 +1,299 @@
+{
+  "feature": "ui.scene",
+  "purpose": "見た目ファイルに、切り抜き、画面全体の飾り、メニューごとの姿、連番の絵、後ろの画面の染め方を書くと、約 0.4 秒で開く演出と、メニューごとの切り替えが動く。ゲームを止める画面の間は、開いた時の 3D の絵を 1 枚敷き、描き直さない",
+  "outOfScope": [
+    "Android とブラウザーでの描画（ui.portable で扱う）",
+    "なぜその値になったかを見せる道具（ui.authoring で扱う）",
+    "後ろの画面のぼかし（材質の UI で扱う）",
+    "動画を画面に出すこと",
+    "窓の大きさを変えた時の、止めた画面の絵の取り直しを、自動で調べること"
+  ],
+  "invariants": [
+    "場面の飾りは、部品の並び、押せる場所、選ぶ順を変えない",
+    "切り抜きは、書いた飾りと、その中の飾りにだけ掛かる",
+    "途中で開閉やメニューの切り替えが変わっても、今の姿から動き、値は飛ばない",
+    "「動きを減らす」では、すぐに終わりの姿になる",
+    "ゲームを止める画面が開いている間は、3D の絵が変わらない。閉じ始めたら、また描く",
+    "閉じる間は、場面の姿を最後のメニューの物のまま替えない",
+    "色を抜いてから、色を掛ける。逆にしない",
+    "場面を書かない見た目と、画面ファイルを使わない表示は、今までと同じ絵になる"
+  ],
+  "oracle": [
+    "場所と色は、設計書の決まりから手で計算した値",
+    "絵の中の場所は、切り口の線の式と、絵の中の星の座標から計算した値",
+    "後ろの画面の色は、開いていない時の絵を白黒にして、色を掛けた値",
+    "動きが終わった姿は、動きの控えを渡さずに描いた姿"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム画面のUI/lv1.md",
+    "Document/ゲーム画面のUI/見た目ファイル/lv2.md",
+    "Document/ゲーム画面のUI/動きと乱数/lv2.md",
+    "Document/ゲーム画面のUI/実装と段階/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Core/UiMenu",
+    "src/Engine/Rendering/Pipeline/StagePipelinePlan.cs",
+    "src/Engine/Rendering/RenderScreenLayer.cs",
+    "src/Engine/Rendering/Server/RenderServer.cs",
+    "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
+    "src/Runtime/Ui",
+    "src/Runtime/Windows/ScreenUi.cs",
+    "src/Runtime/Windows/UiScreenView.cs",
+    "src/Windows/Graphics/StageRenderer.SceneHold.cs",
+    "src/Windows/Graphics/StageRenderer.ScreenLayer.cs"
+  ],
+  "frozen": [
+    "tests/画面UIのテスト/UiSceneSpec.cs",
+    "tests/EngineProbe/UiSceneProbe.cs",
+    "tests/UiMenuProbe/Scenes.cs",
+    "tests/UiMenuProbe/Assets/場面"
+  ],
+  "checks": [
+    {
+      "id": "build-ui-tests",
+      "stage": 1,
+      "purpose": "画面の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "絵を撮るための小さなゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/UiMenuProbe/UiMenuProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "scene",
+      "stage": 2,
+      "purpose": "場面の飾り、切り抜き、開閉、メニューごとの姿、連番の絵、染め方、止めた画面の描く順が、手で計算した値と決まりのとおりになる",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiSceneSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 20,
+      "timeoutSeconds": 300,
+      "startsFailing": true
+    },
+    {
+      "id": "existing-ui",
+      "stage": 3,
+      "purpose": "今ある、並べ方、操作、形、三角形、乱数、動きの試験が通る",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiMenuNavigationSpec|FullyQualifiedName~UiMenuLayoutSpec|FullyQualifiedName~UiMenuBindingSpec|FullyQualifiedName~UiShapeSpec|FullyQualifiedName~UiMeshSpec|FullyQualifiedName~UiDiceSpec|FullyQualifiedName~UiMotionSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 79,
+      "timeoutSeconds": 300
+    },
+    {
+      "id": "existing-screens",
+      "stage": 3,
+      "purpose": "今ある、画面と ECS をつなぐ試験が通る",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiScreen",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 36,
+      "timeoutSeconds": 240
+    },
+    {
+      "id": "image",
+      "stage": 3,
+      "purpose": "切り口が走り、0.4 秒で出そろう。メニューを開くと人物が動く。後ろの画面が、白黒にしてから赤く染まる。2 回動かした絵が一致する",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.scene",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1100,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "changedPixelsBetweenRuns",
+          "value": 0
+        },
+        {
+          "measure": "problems",
+          "value": 0
+        },
+        {
+          "measure": "edgeError",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "edgeIsMovingEarly",
+          "value": 1
+        },
+        {
+          "measure": "edgeIsSettledAfter24Frames",
+          "value": 1
+        },
+        {
+          "measure": "figureError",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "turnedFigureError",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "figureIsBetween",
+          "value": 1
+        },
+        {
+          "measure": "behindError",
+          "op": "le",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "hold",
+      "stage": 3,
+      "purpose": "ゲームを止める画面の間は、動いている物があっても 3D の絵が変わらない。閉じたら、進んだ所から描く",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.scene-hold",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1100,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "movesBefore",
+          "value": 1
+        },
+        {
+          "measure": "boxSpeed",
+          "op": "ge",
+          "value": 1
+        },
+        {
+          "measure": "changedPixelsWhileHeld",
+          "value": 0
+        },
+        {
+          "measure": "menuIsVisible",
+          "value": 1
+        },
+        {
+          "measure": "heldBoxError",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "boxErrorAfterClosing",
+          "op": "le",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "stage": 7,
+      "purpose": "場面、開閉、メニューの切り替えが動いている間の、描く物と三角形を毎フレーム作り直す時間。遅い方から 1 割の所。最適化しない構成の、CPU コア 1 つで測る",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.scene-cost",
+        "{measure}"
+      ],
+      "timeoutSeconds": 240,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "cutSceneMilliseconds",
+          "op": "le",
+          "value": 1.0
+        },
+        {
+          "measure": "cutSceneDraws",
+          "value": 19
+        }
+      ]
+    }
+  ]
+}

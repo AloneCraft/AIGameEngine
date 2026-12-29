@@ -9,7 +9,7 @@ using CSharpGameEngine.Rendering;
 namespace CSharpGameEngine.Rendering.Server;
 
 /// <summary>送信済みフレーム状態、名簿アーティファクト、デバイス世代の回復処理を所有する。</summary>
-public sealed class RenderServer:IDisposable {
+public sealed class RenderServer:IDisposable,IScreenSurface {
     private static readonly StableId RecoveryArtifactNamespace=
         StableId.Parse("ef11e972-e4bd-5127-82a4-7f52175f9d48");
     private readonly IStageRenderBackendFactory Factory;
@@ -104,6 +104,18 @@ public sealed class RenderServer:IDisposable {
         }
     }
     private LumenVisualization LumenVisualizationValue;
+    /// <summary>
+    /// true の間は、3D の絵を 1 枚取っておいて敷き、描き直さない。ゲームを止める UI が開いている間に使う。
+    /// 画面の大きさが変わった時と、デバイスを作り直した時は取り直す。
+    /// </summary>
+    public bool HoldsScene{
+        get=>this.HoldsSceneValue;
+        set{
+            this.HoldsSceneValue=value;
+            this.Backend.HoldsScene=value;
+        }
+    }
+    private bool HoldsSceneValue;
     /// <summary>設定すると、毎コマの画素を読み戻して渡す（別プロセスの編集画面用）。デバイス回復後も保持する。</summary>
     public FramePixelReader?FrameReader{
         get=>this.FrameReaderValue;
@@ -579,6 +591,7 @@ public sealed class RenderServer:IDisposable {
                 Replacement.Scalability=Scalability;
             }
             Replacement.LumenVisualization=this.LumenVisualizationValue;
+            Replacement.HoldsScene=this.HoldsSceneValue;
             Replacement.FrameReader=this.FrameReaderValue;
             foreach(var (MeshIndex,(Vertices,Extras)) in this.MeshVertices){ Replacement.SetMeshVertices(MeshIndex,Vertices,Extras); }
             foreach(var (MeshIndex,(Values,Pieces,Count)) in this.MeshInstances){

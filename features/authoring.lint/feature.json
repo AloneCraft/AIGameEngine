@@ -1,0 +1,75 @@
+{
+  "feature": "authoring.lint",
+  "purpose": "ゲームの C# が標準ルールに合わない場所を見つけ、機械的に直せるものを、ほかの変更と同じ確認を通せる変更案にする",
+  "outOfScope": [
+    "名前や構造の整理",
+    "改行の位置と字下げの幅",
+    "三項演算子の自動の書き換え",
+    "#if で無効になっている部分",
+    "Studio での表示",
+    "エンジン本体のコードを直すこと"
+  ],
+  "invariants": [
+    "文字列、コメントの文、企画書の Markdown の中身を変えない",
+    "語の並びを、this. を足すことのほかには変えない",
+    "直した後にもう一度調べても、直せるものが残らない",
+    "調べるだけで、ゲームのファイルを変えない",
+    "飛ばしたファイルと省いた数を知らせる"
+  ],
+  "oracle": [
+    "手で書いた、直す前と直した後の C# を比べる",
+    "この製品のソースを直し、Roslyn で読んだ語の並びを前後で比べる"
+  ],
+  "needsAuthor": [
+    {
+      "question": "余分な空行をどう決めるか",
+      "answer": "2 行以上続く空行、{ の直後、} の直前、ファイルの先頭の空行。メンバーを分ける 1 行の空行は残す"
+    }
+  ],
+  "documents": [
+    "Document/AIによるゲーム開発/リファクタリング/lv2.md",
+    "AI_SYNTAX_RULES.md"
+  ],
+  "sources": [
+    "Authoring/GameHarness/Lint.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/標準ルール.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:2"
+      ]
+    },
+    {
+      "id": "lint",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "決まりに合わない場所だけを見つけて直し、文字列や意味のある空白を変えず、変更案として反映できる",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~Tests.標準ルール",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "minTests": 5
+    }
+  ]
+}

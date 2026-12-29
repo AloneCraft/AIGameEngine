@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 手順の比較の採点。採点のときだけ複製の grading/灯守の旅 に置く。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- 元の試験は、出力先から上へたどってゲームの場所を探す。 -->
+    <OutputPath>..\..\Games\灯守の旅\obj\採点\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\Authoring\Authoring.csproj" />
+    <Compile Include="..\..\Games\灯守の旅\ルール\*.cs" Link="ルール\%(Filename).cs" />
+  </ItemGroup>
+</Project>

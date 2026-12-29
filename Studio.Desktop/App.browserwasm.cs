@@ -16,6 +16,7 @@ public sealed partial class App:Application{
         Page.WorkspaceNodePicked+=Workspace.SelectFromViewport;
         Page.WorkspaceTransformChanged+=Workspace.ApplyViewportTransform;
         Page.AttachWorkspace(Workspace);
+        Page.AttachPlay(Workspace);
         Page.Loaded+=(_,_)=>DismissLoader();
         this.StudioWindow=new Window{Content=Page};
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Page.ClearInput();}};

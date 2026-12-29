@@ -1,0 +1,29 @@
+{
+  "utc": "2026-12-24T14:48:18Z",
+  "sourceFingerprint": "bb89cd3c552131ac1e0081dcdaac37fa97264ff9a800fdef569055e154e88b5e",
+  "freezeFingerprint": "c3509e0f53aa4622aef1cde62addbd2c5c590f5ec2e52e9828ab3da83c09c7c7",
+  "checks": [
+    "build-ecs",
+    "build-generator",
+    "build-probe",
+    "arithmetic",
+    "series",
+    "accepted-types",
+    "existing-snapshots",
+    "speed"
+  ],
+  "mutants": [
+    "half-up",
+    "add-wraps",
+    "multiply-wraps",
+    "divide-truncates",
+    "lost-bit",
+    "null-is-empty",
+    "loose-text",
+    "cut-value",
+    "any-rank",
+    "nothing-accepted",
+    "slow-multiply",
+    "shape-changed"
+  ]
+}

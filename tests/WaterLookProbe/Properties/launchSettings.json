@@ -1,0 +1,7 @@
+{
+    "profiles": {
+        "WaterLookProbe (Windows)": {
+            "commandName": "Project"
+        }
+    }
+}

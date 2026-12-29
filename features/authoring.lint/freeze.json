@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/authoring.lint/feature.json": "5e7fd1bea7dabd5a32dc30187ddfcc1c711498cad98f3a07ed65ea25198b7315",
+    "tests/AuthoringTests/標準ルール.cs": "b9c5b21f8e7deb8281f056aa8c5d82324306f2c2eaa3462b4456643354572cf2"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T03:26:23Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/authoring.lint/feature.json",
+        "tests/AuthoringTests/標準ルール.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T03:32:08Z",
+      "mode": "existing",
+      "reason": "単独で動く C# の道具（#:project）を構文の誤りと誤って報告したので、その場合の検査を加えた",
+      "changedFiles": [
+        "tests/AuthoringTests/標準ルール.cs"
+      ]
+    }
+  ]
+}

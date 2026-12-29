@@ -1,0 +1,58 @@
+{
+  "feature": "authoring.planning-docs",
+  "purpose": "作者と AI が、物語や決まりごとをゲームの「企画」フォルダーの Markdown に残し、C# やシーンと同じ差分の確認と版の照合を通して読み書きできる",
+  "outOfScope": [
+    "企画書を会話の始めに自動で読ませること",
+    "企画書の見出しや項目の形を決めること",
+    "Studio での Markdown の整形表示",
+    "ブラウザー版の作業ファイル"
+  ],
+  "invariants": [
+    "企画フォルダーの外の Markdown（README.md、AGENTS.md など）は、読み書きの対象にしない",
+    "企画フォルダーの Markdown 以外のファイルは、新しく対象に加えない",
+    "作者が先に直した企画書を、古い版の変更案で上書きしない",
+    "試遊の間に企画書だけが変わっても、ゲームのソースが変わったとは扱わない",
+    "企画フォルダーがないゲームの動きは変わらない"
+  ],
+  "oracle": [
+    "保存先のファイルを直接読み、変更案の文と比べる",
+    "手で並べたファイルの一覧と、返ったファイルの一覧を比べる"
+  ],
+  "needsAuthor": [
+    {
+      "question": "企画書をどこに、どの形で置くか",
+      "answer": "ゲームの「企画」フォルダーの Markdown。C# やシーンと同じ差分の確認と競合の検査を通す"
+    }
+  ],
+  "documents": [
+    "Document/AIによるゲーム開発/扱う範囲/lv2.md",
+    "Document/AIによるゲーム開発/開発ハーネス/lv2.md"
+  ],
+  "sources": [
+    "Authoring/GameWorkspace.cs",
+    "Authoring/GameChangeReview.cs",
+    "Authoring/GameHarness"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/GameDevelopment.cs",
+    "tests/AuthoringTests/GameChangeReview.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/AuthoringTests/AuthoringTests.csproj", "--nologo", "-m:2"]
+    },
+    {
+      "id": "planning",
+      "needs": ["build-tests"],
+      "stage": 2,
+      "purpose": "企画書だけが一覧に加わり、差分の確認、反映、競合、対象外の拒否、Studio の作業コピー、試遊の版の照合が決まりどおりになる",
+      "run": ["dotnet", "test", "tests/AuthoringTests/AuthoringTests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~Tests.GameDevelopment|FullyQualifiedName~Tests.GameChangeReview", "--logger", "trx;LogFileName={trx}"],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "minTests": 4
+    }
+  ]
+}

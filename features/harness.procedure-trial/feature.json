@@ -1,0 +1,52 @@
+{
+  "feature": "harness.procedure-trial",
+  "purpose": "ハーネスの手順を一つ外しても結果が落ちないかを、同じ依頼を手順ありとなしで行って比べる",
+  "outOfScope": [
+    "AI を起動すること",
+    "面白さや見た目の判定",
+    "手順を実際に外すこと",
+    "統計で差がないと証明すること"
+  ],
+  "invariants": [
+    "作業ツリーを変えない。書くのは trials/records と .artifacts と、渡すための複製だけ",
+    "採点の内容、正解、Git の履歴を、AI に渡す複製に入れない",
+    "ありとなしのどちらを渡したかを、集計まで画面に出さない",
+    "条件（ファイルの版、AI）が違う記録を混ぜて判定しない",
+    "回数か作者の記録が足りないときは、足りないと答える"
+  ],
+  "oracle": [
+    "手で決めた小さなリポジトリと記録から、手で決めた割り当て、採点、判定を比べる",
+    "4 つの依頼それぞれで、正解の見本だけが合格し、間違いの見本が決めた検査で落ちることを trial verify で調べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/AIによるゲーム開発/手順の比較/lv2.md",
+    "Document/AIによるゲーム開発/変化に備える設計/lv2.md"
+  ],
+  "sources": [
+    "tools/EngineHarness/TrialHarness.cs",
+    "tools/EngineHarness/TrialFiles.cs",
+    "tools/EngineHarness/WorkspaceCopy.cs"
+  ],
+  "frozen": [
+    "tests/EngineHarnessTests/TrialHarness.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/EngineHarnessTests/EngineHarnessTests.csproj", "--nologo", "-m:2"]
+    },
+    {
+      "id": "trials",
+      "needs": ["build-tests"],
+      "stage": 2,
+      "purpose": "複製の中身、割り当て、採点、記録、判定、見本による採点の確認が、手で決めた答えと合う",
+      "run": ["dotnet", "test", "tests/EngineHarnessTests/EngineHarnessTests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~Tests.TrialHarness", "--logger", "trx;LogFileName={trx}"],
+      "timeoutSeconds": 180,
+      "startsFailing": true,
+      "minTests": 6
+    }
+  ]
+}

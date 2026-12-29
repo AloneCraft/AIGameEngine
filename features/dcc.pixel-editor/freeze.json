@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/dcc.pixel-editor/feature.json": "f030a30fe49313435a5dd42f98d53a359d0ea7db988694fded6b70b0304cfc06",
+    "tests/AuthoringTests/DccPixelEditorSpec.cs": "292ba45a54f80b54b84eb393b6a92c23398d770d00dd36b6a73b635f41f5306e"
+  },
+  "history": [
+    {
+      "utc": "2026-12-27T15:47:45Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/dcc.pixel-editor/feature.json",
+        "tests/AuthoringTests/DccPixelEditorSpec.cs"
+      ]
+    }
+  ]
+}
