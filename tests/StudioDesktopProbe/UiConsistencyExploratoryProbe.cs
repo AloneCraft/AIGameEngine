@@ -432,6 +432,19 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         Require(this.Find<ListView>("Nodes").Items.Cast<Grid>().Any(R=>((SceneEntry)R.Tag).Name=="ai_stone_pillar"),"AI チャット生成モデルがシーン階層へ追加されません。");
         await this.Picture(this.Page,"28-ai-dcc-chat");
 
+        // 5f. マルチバース分岐履歴に実際の編集（タイムライン・GLB 保存・AI 生成）が連動記録され、AI 案を取消できることを確認
+        OpenDcc.Invoke(this.Page,["history.multiverse"]);
+        await this.Settle(150);
+        var HistoryTexts=Descendants(DccSheet).OfType<TextBlock>().Select(static T=>T.Text).ToArray();
+        Require(HistoryTexts.Any(static T=>T.Contains("ai_stone_pillar",StringComparison.Ordinal))
+            &&HistoryTexts.Any(static T=>T.Contains("DccSculpt",StringComparison.Ordinal)),
+            "実操作（AI 石柱 / DccSculpt）がマルチバース分岐履歴へ連動記録されていません。");
+        await this.Picture(this.Page,"23-dcc-history");
+        var UndoAiBtn=Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="AI 案を取消");
+        await this.Click(UndoAiBtn);
+        await this.Settle(100);
+        Require(this.Find<TextBlock>("Status").Text.Contains("復元",StringComparison.Ordinal),"AI 案を取消で状態復元が呼ばれません。");
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;

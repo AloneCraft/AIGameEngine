@@ -13,6 +13,8 @@ namespace AIGameEngine.Studio;
 internal sealed class DccHistoryPane:UserControl {
     private readonly Action<string> Notify;
     private readonly DccHistoryTree Tree;
+    private readonly Action<DccProjectState,string,string>? OnStateRestored;
+    private readonly Func<string,string>? OnManualCommit;
     private readonly TextBox CommitLabelBox=new(){PlaceholderText="変更ラベル（例: 夕景ライト案）"};
     private readonly StackPanel NodeList=new(){Spacing=UiScale.Gap};
     private readonly StackPanel DiffList=new(){Spacing=UiScale.Gap};
@@ -20,27 +22,38 @@ internal sealed class DccHistoryPane:UserControl {
     private string? CompareTargetId;
     private int VariantSeq=1;
 
-    internal DccHistoryPane(Action<string> Notify){
+    internal DccHistoryPane(
+        Action<string> Notify,
+        DccHistoryTree? SharedTree=null,
+        Action<DccProjectState,string,string>? OnStateRestored=null,
+        Func<string,string>? OnManualCommit=null){
         this.Notify=Notify;
+        this.OnStateRestored=OnStateRestored;
+        this.OnManualCommit=OnManualCommit;
         AutomationProperties.SetName(this.CommitLabelBox,"コミットラベル");
 
-        var Init=new DccProjectState();
-        Init.Sections["Lighting"]=new(StringComparer.Ordinal){["SunIntensity"]="1.2",["SunAngle"]="35",["Mood"]="Day"};
-        Init.Sections["Audio"]=new(StringComparer.Ordinal){["BgmTheme"]="Explore",["Reverb"]="0.25"};
-        this.Tree=new DccHistoryTree(Init,"初期シーン");
+        if(SharedTree!=null){
+            this.Tree=SharedTree;
+            this.CompareTargetId=this.Tree.Nodes.Keys.FirstOrDefault(Id=>Id!=this.Tree.CurrentNodeId);
+        }else{
+            var Init=new DccProjectState();
+            Init.Sections["Lighting"]=new(StringComparer.Ordinal){["SunIntensity"]="1.2",["SunAngle"]="35",["Mood"]="Day"};
+            Init.Sections["Audio"]=new(StringComparer.Ordinal){["BgmTheme"]="Explore",["Reverb"]="0.25"};
+            this.Tree=new DccHistoryTree(Init,"初期シーン");
 
-        var DayId=this.Tree.Commit("朝の暖色ライト","Author",S=>{
-            S.Sections["Lighting"]["SunIntensity"]="1.45";
-            S.Sections["Lighting"]["Mood"]="Morning";
-        });
-        this.Tree.SwitchTo("node-0");
-        var NightId=this.Tree.Commit("AI 夜景テスト案","AI",S=>{
-            S.Sections["Lighting"]["SunIntensity"]="0.35";
-            S.Sections["Lighting"]["Mood"]="Night";
-            S.Sections["Audio"]["Reverb"]="0.62";
-        },AiPromptId:"prompt-night-1");
-        this.CompareTargetId=DayId;
-        this.Tree.SwitchTo(NightId);
+            var DayId=this.Tree.Commit("朝の暖色ライト","Author",S=>{
+                S.Sections["Lighting"]["SunIntensity"]="1.45";
+                S.Sections["Lighting"]["Mood"]="Morning";
+            });
+            this.Tree.SwitchTo("node-0");
+            var NightId=this.Tree.Commit("AI 夜景テスト案","AI",S=>{
+                S.Sections["Lighting"]["SunIntensity"]="0.35";
+                S.Sections["Lighting"]["Mood"]="Night";
+                S.Sections["Audio"]["Reverb"]="0.62";
+            },AiPromptId:"prompt-night-1");
+            this.CompareTargetId=DayId;
+            this.Tree.SwitchTo(NightId);
+        }
 
         var TopGrid=new Grid{ColumnSpacing=UiScale.Gap};
         TopGrid.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
@@ -52,14 +65,21 @@ internal sealed class DccHistoryPane:UserControl {
 
         var CommitBtn=Ui.PrimaryButton("plus","分岐を記録",this.CommitCurrentBranch);
         Grid.SetColumn(CommitBtn,1);
-        var UndoBtn=Ui.IconButton("undo","元に戻す",()=>{this.Tree.Undo();this.Refresh();});
+        var UndoBtn=Ui.IconButton("undo","元に戻す",()=>{
+            if(this.Tree.Undo()){this.EmitRestore();}
+            this.Refresh();
+        });
         Grid.SetColumn(UndoBtn,2);
-        var RedoBtn=Ui.IconButton("redo","やり直す",()=>{this.Tree.Redo();this.Refresh();});
+        var RedoBtn=Ui.IconButton("redo","やり直す",()=>{
+            if(this.Tree.Redo()){this.EmitRestore();}
+            this.Refresh();
+        });
         Grid.SetColumn(RedoBtn,3);
         var UndoAiBtn=Ui.Button("ai","AI 案を取消",()=>{
             var Active=this.Tree.Nodes[this.Tree.CurrentNodeId];
             if(Active.AiPromptId is { } Pid&&this.Tree.UndoAiPrompt(Pid)){
                 this.Notify($"AI 変更（{Pid}）を取り消しました");
+                this.EmitRestore();
             }else{
                 this.Notify("現在のノードは AI 変更ではありません");
             }
@@ -94,19 +114,30 @@ internal sealed class DccHistoryPane:UserControl {
         this.Refresh();
     }
 
+    internal void RefreshFromHost()=>this.Refresh();
+
+    private void EmitRestore(){
+        var Active=this.Tree.Nodes[this.Tree.CurrentNodeId];
+        this.OnStateRestored?.Invoke(this.Tree.CurrentState,Active.NodeId,Active.Label);
+    }
+
     private void CommitCurrentBranch(){
         var Label=this.CommitLabelBox.Text.Trim();
         if(Label.Length==0){Label=$"案 {this.VariantSeq}";}
         var Prev=this.Tree.CurrentNodeId;
         var Index=this.VariantSeq++;
-        this.Tree.Commit(Label,"Author",S=>{
-            if(!S.Sections.TryGetValue("Lighting",out var Light)){
-                Light=new(StringComparer.Ordinal);
-                S.Sections["Lighting"]=Light;
-            }
-            Light["SunIntensity"]=$"{0.6+Index*0.2:0.##}";
-            Light["Mood"]=$"Custom{Index}";
-        });
+        if(this.OnManualCommit!=null){
+            this.OnManualCommit(Label);
+        }else{
+            this.Tree.Commit(Label,"Author",S=>{
+                if(!S.Sections.TryGetValue("Lighting",out var Light)){
+                    Light=new(StringComparer.Ordinal);
+                    S.Sections["Lighting"]=Light;
+                }
+                Light["SunIntensity"]=$"{0.6+Index*0.2:0.##}";
+                Light["Mood"]=$"Custom{Index}";
+            });
+        }
         this.CompareTargetId=Prev;
         this.CommitLabelBox.Text="";
         this.Notify($"分岐「{Label}」を記録しました");
@@ -132,17 +163,19 @@ internal sealed class DccHistoryPane:UserControl {
             if(Diffs.Count==0){
                 this.DiffList.Children.Add(new TextBlock{Text="差分はありません。",Foreground=Ui.Brush("UiSub")});
             }else{
-                foreach(var Diff in Diffs){
+                foreach(var Diff in Diffs.Take(16)){
                     var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=2};
                     Card.Children.Add(Ui.Line("key",$"{Diff.Section}.{Diff.Key}"));
-                    var A=Diff.ValuesByNodeId.GetValueOrDefault(CurrentId)??"(なし)";
-                    var B=Diff.ValuesByNodeId.GetValueOrDefault(OtherId)??"(なし)";
+                    var A=ShortenValue(Diff.ValuesByNodeId.GetValueOrDefault(CurrentId));
+                    var B=ShortenValue(Diff.ValuesByNodeId.GetValueOrDefault(OtherId));
                     Card.Children.Add(new TextBlock{Text=$"現在 ({CurrentId}): {A}  /  比較 ({OtherId}): {B}",Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap});
                     this.DiffList.Children.Add(Card);
                 }
-                var MergeBtn=Ui.PrimaryButton("check",$"{OtherId} の Audio を統合",()=>{
-                    this.Tree.MergeCherryPick(CurrentId,new Dictionary<string,string>{["Audio"]=OtherId},$"統合: {OtherId} の Audio");
-                    this.Notify($"{OtherId} の Audio 設定を現在分岐へ統合しました");
+                var MergeSection=Diffs[0].Section;
+                var MergeBtn=Ui.PrimaryButton("check",$"{OtherId} の {MergeSection} を統合",()=>{
+                    this.Tree.MergeCherryPick(CurrentId,new Dictionary<string,string>{[MergeSection]=OtherId},$"統合: {OtherId} の {MergeSection}");
+                    this.EmitRestore();
+                    this.Notify($"{OtherId} の {MergeSection} 設定を現在分岐へ統合しました");
                     this.Refresh();
                 });
                 this.DiffList.Children.Add(MergeBtn);
@@ -150,6 +183,12 @@ internal sealed class DccHistoryPane:UserControl {
         }
         var Active=this.Tree.Nodes[CurrentId];
         this.SummaryText.Text=$"現在ノード: {Active.NodeId}（{Active.Label} · {Active.Actor}） / 総分岐 {this.Tree.Nodes.Count} 件";
+    }
+
+    private static string ShortenValue(string? Value){
+        if(string.IsNullOrEmpty(Value)){return "(なし)";}
+        var Single=Value.Replace('\n',' ').Replace('\r',' ');
+        return Single.Length>48?Single[..45]+"…":Single;
     }
 
     private void RenderSubtree(string NodeId,int Depth){
@@ -170,6 +209,7 @@ internal sealed class DccHistoryPane:UserControl {
 
         var SwitchBtn=Ui.Button(IsActive?"check":"forward",IsActive?"現在":"切替",()=>{
             this.Tree.SwitchTo(NodeId);
+            this.EmitRestore();
             this.Notify($"分岐 {NodeId}（{Node.Label}）へ切り替えました");
             this.Refresh();
         });

@@ -56,6 +56,7 @@ public sealed partial class StudioPage{
     private void SaveViewportDirectEditToScene(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         if(this.ViewportEdit.Mode==DccViewportEditMode.BoneRig){
             var Bones=this.ViewportEdit.GetBoneOverlays();
+            this.RecordDccHistory("ViewportEdit","3D ボーン姿勢確定","Author",new Dictionary<string,string>{["Mode"]="BoneRig",["BoneCount"]=Bones.Count.ToString()});
             this.Status.Text=$"3D ボーン姿勢を確定しました · {Bones.Count} ボーン / 足接地 {(this.ViewportEdit.GroundFeet?"ON":"OFF")}";
             return;
         }

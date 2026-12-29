@@ -83,6 +83,10 @@ public sealed partial class StudioPage{
                 default:
                     return false;
             }
+            var PromptId=this.NextAiPromptHistoryId();
+            this.RecordDccHistory("AI",$"AI: {Parsed.Kind} ({Parsed.AssetName})","AI",
+                new Dictionary<string,string>{["Kind"]=Parsed.Kind.ToString(),["AssetName"]=Parsed.AssetName,["Prompt"]=Request},
+                AiPromptId:PromptId);
             this.History.Text+=$"あなた　{Request}\n\nAI（DCC）　{Reply}\n\n";
             this.Prompt.Text="";
             this.Status.Text=Reply;

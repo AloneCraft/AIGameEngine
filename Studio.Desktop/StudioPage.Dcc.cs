@@ -203,24 +203,28 @@ public sealed partial class StudioPage{
         }else{
             this.Status.Text=$"GLB を Assets へ保存しました · {Saved.RelativePath}";
         }
+        this.RecordDccHistory("Geometry",$"3D モデル保存: {Label}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Label"]=Label});
     }
 
     private string SaveDccSpriteToAssets(DccPixelCanvas Canvas){
         var Target=this.EntityTitle.Text.Length>0?this.EntityTitle.Text:"sprite";
         var Saved=DccAssetBridge.SaveSpriteAsPng(this.CurrentGameDirectory(),Target,Canvas);
         this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Pixel2D",$"ドット絵保存: {Target}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return Saved.RelativePath;
     }
 
     private string SaveDccMaterialToAssets(DccMaterialRecipe Recipe){
         var Saved=DccAssetBridge.SaveMaterialRecipe(this.CurrentGameDirectory(),Recipe);
         this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Material",$"材質保存: {Recipe.Name}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["PhysicsTag"]=Recipe.PhysicsMaterialTag});
         return Saved.RelativePath;
     }
 
     private string SaveDccMusicToAssets(DccMusicMap Map,float[] Pcm,int SampleRate){
         var Saved=DccAssetBridge.SaveMusicAsset(this.CurrentGameDirectory(),Map,Pcm,SampleRate);
         this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Audio",$"音楽保存: {Map.Title}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Bpm"]=Map.Bpm.ToString()});
         return Saved.RelativePath;
     }
 
@@ -265,7 +269,12 @@ public sealed partial class StudioPage{
             Icon="video";
             Title="実写演技・音声演出を取り込む";
         }else if(ToolId=="history.multiverse"){
-            this.HistoryWorkspace??=new DccHistoryPane(Msg=>this.Status.Text=Msg);
+            this.HistoryWorkspace??=new DccHistoryPane(
+                Msg=>this.Status.Text=Msg,
+                this.EnsureDccHistory(),
+                this.ApplyHistoryStateToStudio,
+                Label=>this.RecordDccHistory("Manual",Label,"Author",new Dictionary<string,string>{["Note"]=Label}));
+            this.HistoryWorkspace.RefreshFromHost();
             Content=this.HistoryWorkspace;
             Icon="flow";
             Title="マルチバース分岐履歴";
@@ -317,6 +326,7 @@ public sealed partial class StudioPage{
         this.CloseSheets();
         this.SetCenter(Center.Timeline);
         this.RefreshTimelineView();
+        this.RecordDccHistory("Timeline","実写／音声演技を反映","Author",new Dictionary<string,string>{["PerformanceId"]=Performance.PerformanceId});
         this.TimelineSummary.Text=$"実写／音声演技をタイムラインへ反映しました · {Performance.PoseFrames.Count} ポーズ / {Performance.FacialFrames.Count} 表情フレーム ({Performance.PerformanceId})";
         this.Status.Text="演技データをタイムラインへ反映しました";
     }
@@ -585,6 +595,7 @@ public sealed partial class StudioPage{
         Track.Keys.RemoveAt(Sel.KeyIndex);
         this.SelectedTimelineKey=null;
         this.RefreshTimelineView();
+        this.RecordDccHistory("Timeline","選択キーを削除","Author");
         this.Status.Text="選択中のキーを削除しました";
     });
 
@@ -657,6 +668,7 @@ public sealed partial class StudioPage{
         Track.Keys.Sort(static (A,B)=>A.Tick.CompareTo(B.Tick));
         this.SelectedTimelineKey=(TrackIndex,Track.Keys.IndexOf(Added));
         this.RefreshTimelineView();
+        this.RecordDccHistory("Timeline",$"キー登録: {TrackPath}@{this.TimelineTick}t","Author");
         this.Status.Text=$"キーを登録しました · {TrackPath} @ {this.TimelineTick} tick";
     });
 
@@ -666,6 +678,7 @@ public sealed partial class StudioPage{
         this.TimelineSequence.Notifies.Add(new DccMotionNotify(this.TimelineTick,Name,""));
         this.TimelineSequence.Notifies.Sort(static (A,B)=>A.Tick.CompareTo(B.Tick));
         this.RefreshTimelineView();
+        this.RecordDccHistory("Timeline",$"合図追加: {Name}","Author");
         this.Status.Text=$"合図イベントを追加しました · {Name}";
     });
 
@@ -676,6 +689,7 @@ public sealed partial class StudioPage{
         var CamName=$"Cam_{this.TimelineCameraCuts.Count+1}";
         this.TimelineCameraCuts.Add(new DccCameraCut(Start,Math.Max(Start+1,End),CamName,48f));
         this.RefreshTimelineView();
+        this.RecordDccHistory("Timeline",$"カメラカット追加: {CamName}","Author");
         this.Status.Text=$"カメラカットを追加しました · {CamName} ({Start}..{End}t)";
     });
 
