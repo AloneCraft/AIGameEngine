@@ -578,6 +578,24 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         Require(this.Find<TextBlock>("Status").Text.Contains("広報＆リリース監査完了",StringComparison.Ordinal),"広報・リリース監査の生成結果がステータスに反映されません。");
         await this.Picture(this.Page,"37-dcc-release");
 
+        // 5j. 2 列整理された ToolMenu の表示監査＋F1 コマンドパレットから英語キーワード検索で DCC ダイレクト起動を確認
+        typeof(StudioPage).GetMethod("CloseSheets",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic,Type.EmptyTypes)!.Invoke(this.Page,null);
+        await this.Settle(80);
+        await this.Click(this.Find<Button>("ToolMenuButton"));
+        await this.Settle(100);
+        this.AuditErgonomics(this.Page,"tool-menu-2col");
+        await this.Picture(this.Page,"38-tool-menu-2col");
+        await this.Click(this.Find<Button>("ToolFindAllButton"));
+        await this.Settle(100);
+        var FindBox=this.Find<TextBox>("FindBox");
+        FindBox.Text="dungeon";
+        await this.Settle(100);
+        var FindResults=this.Find<ListView>("FindResults");
+        Require(FindResults.Items.Count>=1,"F1 検索で英語キーワード 'dungeon' がヒットしません。");
+        typeof(StudioPage).GetMethod("RunFound",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(this.Page,[FindResults.Items[0]]);
+        await this.Settle(120);
+        Require(DccSheet.Visibility==Visibility.Visible&&this.Find<TextBlock>("DccSheetTitle").Text.Contains("建築ダンジョン",StringComparison.Ordinal),"F1 コマンドパレットから建築ダンジョンを起動できません。");
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;

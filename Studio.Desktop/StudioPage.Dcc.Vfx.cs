@@ -174,7 +174,7 @@ internal sealed class DccVfxPane:UserControl{
 
     private void RebuildOptions(){
         this.OptionsPanel.Children.Clear();
-        this.OptionsPanel.Children.Add(Ui.Line("sliders",$"見た目＋物理＋音（{this.Recipe.Kind}）"));
+        this.OptionsPanel.Children.Add(Ui.Line("sliders","見た目＋物理＋音"));
         this.OptionsPanel.Children.Add(MakeSlider("粒子／破片数",8,128,this.Recipe.Count,V=>{this.Recipe.Count=(int)Math.Round(V);this.ResimulateAndDraw();}));
         this.OptionsPanel.Children.Add(MakeSlider("初速 (m/s)",1.0,12.0,this.Recipe.InitialSpeed,V=>{this.Recipe.InitialSpeed=(float)V;this.ResimulateAndDraw();}));
         this.OptionsPanel.Children.Add(MakeSlider("重力 (m/s²)",-4.0,18.0,this.Recipe.Gravity,V=>{this.Recipe.Gravity=(float)V;this.ResimulateAndDraw();}));

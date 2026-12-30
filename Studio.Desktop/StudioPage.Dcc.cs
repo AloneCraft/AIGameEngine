@@ -469,13 +469,16 @@ public sealed partial class StudioPage{
             Title=$"材質レイヤー＆シェーダー · {TargetName}";
         }else if(ToolId.StartsWith("rig.",StringComparison.Ordinal)){
             this.RigWorkspace??=new DccRigPane(Msg=>this.Status.Text=Msg,this.SaveLocomotionToAssets,this.SaveCharacterLookToAssets);
-            this.RigWorkspace.SetMode(ToolId=="rig.preview-physics");
+            if(ToolId=="rig.locomotion"){this.RigWorkspace.SetTabIndex(2);}
+            else if(ToolId=="rig.look"){this.RigWorkspace.SetTabIndex(3);}
+            else{this.RigWorkspace.SetMode(ToolId=="rig.preview-physics");}
             Content=this.RigWorkspace;
             Icon=DccToolIcon(ToolId);
             Title=$"自動リグ・モーション試遊・表情揺れ物 · {TargetName}";
         }else if(ToolId.StartsWith("audio.",StringComparison.Ordinal)){
             this.AudioWorkspace??=new DccAudioPane(this.CurrentDccExportDirectory,Msg=>this.Status.Text=Msg,this.SaveDccMusicToAssets,this.SaveAdaptiveAudioToAssets);
-            this.AudioWorkspace.SetMode(ToolId=="audio.hum-to-music");
+            if(ToolId=="audio.adaptive"){this.AudioWorkspace.SetAdaptiveMode(true);}
+            else{this.AudioWorkspace.SetAdaptiveMode(false);this.AudioWorkspace.SetMode(ToolId=="audio.hum-to-music");}
             Content=this.AudioWorkspace;
             Icon=DccToolIcon(ToolId);
             Title=$"音楽・動的BGM・空間音響 · {TargetName}";
@@ -485,10 +488,11 @@ public sealed partial class StudioPage{
             Content=this.VfxWorkspace;
             Icon=DccToolIcon(ToolId);
             Title=$"VFX・破壊・流体（見た目＋物理＋音） · {TargetName}";
-        }else if(ToolId=="world.sculpt"){
+        }else if(ToolId=="world.sculpt"||ToolId=="world.dungeon"){
             this.WorldSculptWorkspace??=new DccWorldSculptPane(Msg=>this.Status.Text=Msg,this.SaveWorldSculptToScene,this.SaveDungeonToScene);
+            this.WorldSculptWorkspace.SetDungeonMode(ToolId=="world.dungeon");
             Content=this.WorldSculptWorkspace;
-            Icon="floor";
+            Icon=ToolId=="world.dungeon"?"cube":"floor";
             Title=$"ワールド・スカルプト＆建築ダンジョン · {TargetName}";
         }else if(ToolId=="lookdev.director"){
             this.LookdevWorkspace??=new DccLookdevPane(

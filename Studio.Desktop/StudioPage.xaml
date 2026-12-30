@@ -391,26 +391,36 @@
             <TextBlock x:Name="MotionReason" Margin="6,2" MaxWidth="300" TextWrapping="Wrap" Foreground="{StaticResource UiSub}" Visibility="Collapsed" Text="Windows の「アニメーション効果」がオフなので、止めています。Windows でオンにすると動きます。"/>
             <CheckBox x:Name="Audio" ui:Ui.Icon="sound" ui:Ui.Label="操作音" IsChecked="True"/>
         </StackPanel>
-        <StackPanel x:Name="ToolMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
-            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="link" ui:Ui.Label="素材を接続" Click="BindAssets"/>
-            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="sdk" ui:Ui.Label="SDK を更新" Click="UpgradeGameSdk"/>
+        <StackPanel x:Name="ToolMenu" Spacing="4" Background="{StaticResource UiVoid}" Padding="6" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+            <Button x:Name="ToolFindAllButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="search" ui:Ui.Label="全ツール・DCC を検索" ui:Ui.Note="F1" Click="OpenFind"/>
             <Border Style="{StaticResource UiMenuDivider}"/>
-            <Button x:Name="MapButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="cube" ui:Ui.Label="地図を編集" Click="OpenMapEditor"/>
-            <Button x:Name="ProfileButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="log" ui:Ui.Label="速さを調べる" Click="OpenProfile"/>
-            <Border Style="{StaticResource UiMenuDivider}"/>
-            <Button x:Name="ViewportDirectEditMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="brush" ui:Ui.Label="3D ビューポート直接編集" Click="SelectViewportEditSculpt"/>
-            <Button x:Name="WorldSculptMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="floor" ui:Ui.Label="ワールド・スカルプト" Click="OpenWorldSculptWorkspace"/>
-            <Button x:Name="VfxMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="motion" ui:Ui.Label="VFX・破壊・流体" Click="OpenVfxWorkspace"/>
-            <Button x:Name="LookdevMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="sky" ui:Ui.Label="ルックデブ・時間帯＆天候" Click="OpenLookdevWorkspace"/>
-            <Button x:Name="UiHudMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="panel" ui:Ui.Label="UI / HUD デザイナー" Click="OpenUiHudWorkspace"/>
-            <Button x:Name="GameFeelMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="target" ui:Ui.Label="ゲームフィール演出" Click="OpenGameFeelWorkspace"/>
-            <Button x:Name="CaptureMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="video" ui:Ui.Label="実写演技・会話カットシーン" Click="OpenCaptureWorkspace"/>
-            <Button x:Name="ReleaseMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="export" ui:Ui.Label="広報・リリース監査" Click="OpenReleaseWorkspace"/>
-            <Button x:Name="ExternalGenMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="ai" ui:Ui.Label="外部生成・履歴" Click="OpenExternalGenWorkspace"/>
-            <Border Style="{StaticResource UiMenuDivider}"/>
-            <Button x:Name="HistoryMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="flow" ui:Ui.Label="マルチバース分岐履歴" Click="OpenHistoryWorkspace"/>
-            <Button x:Name="StyleMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="palette" ui:Ui.Label="世界観チェッカー" Click="OpenStyleWorkspace"/>
-            <Button x:Name="OptimizeMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="cube" ui:Ui.Label="自動最適化レポート" Click="OpenOptimizeWorkspace"/>
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Spacing="2" MinWidth="215">
+                    <TextBlock Text="制作・造形" Foreground="{StaticResource UiSub}" FontSize="12" Margin="6,2,6,2"/>
+                    <Button x:Name="ViewportDirectEditMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="brush" ui:Ui.Label="3D ビューポート直接編集" Click="SelectViewportEditSculpt"/>
+                    <Button x:Name="WorldSculptMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="floor" ui:Ui.Label="ワールド・建築ダンジョン" Click="OpenWorldSculptWorkspace"/>
+                    <Button x:Name="VfxMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="motion" ui:Ui.Label="VFX・破壊・流体" Click="OpenVfxWorkspace"/>
+                    <Button x:Name="UiHudMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="panel" ui:Ui.Label="UI / HUD デザイナー" Click="OpenUiHudWorkspace"/>
+                    <Button x:Name="MapButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="cube" ui:Ui.Label="地図を編集" Click="OpenMapEditor"/>
+                    <Border Style="{StaticResource UiMenuDivider}"/>
+                    <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="link" ui:Ui.Label="素材を接続" Click="BindAssets"/>
+                    <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="sdk" ui:Ui.Label="SDK を更新" Click="UpgradeGameSdk"/>
+                    <Button x:Name="ProfileButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="log" ui:Ui.Label="速さを調べる" Click="OpenProfile"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2" MinWidth="215">
+                    <TextBlock Text="演出・履歴・監査" Foreground="{StaticResource UiSub}" FontSize="12" Margin="6,2,6,2"/>
+                    <Button x:Name="LookdevMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="sky" ui:Ui.Label="ルックデブ・時間帯＆天候" Click="OpenLookdevWorkspace"/>
+                    <Button x:Name="GameFeelMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="target" ui:Ui.Label="ゲームフィール演出" Click="OpenGameFeelWorkspace"/>
+                    <Button x:Name="CaptureMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="video" ui:Ui.Label="実写演技・会話カットシーン" Click="OpenCaptureWorkspace"/>
+                    <Button x:Name="ReleaseMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="export" ui:Ui.Label="広報・リリース監査" Click="OpenReleaseWorkspace"/>
+                    <Border Style="{StaticResource UiMenuDivider}"/>
+                    <Button x:Name="HistoryMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="flow" ui:Ui.Label="マルチバース分岐履歴" Click="OpenHistoryWorkspace"/>
+                    <Button x:Name="StyleMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="palette" ui:Ui.Label="世界観チェッカー＆抽出" Click="OpenStyleWorkspace"/>
+                    <Button x:Name="OptimizeMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="cube" ui:Ui.Label="自動最適化レポート" Click="OpenOptimizeWorkspace"/>
+                    <Button x:Name="ExternalGenMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="ai" ui:Ui.Label="外部生成・履歴" Click="OpenExternalGenWorkspace"/>
+                </StackPanel>
+            </Grid>
         </StackPanel>
         <StackPanel x:Name="HelpMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
             <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="keyboard" ui:Ui.Label="キー操作の一覧" Click="OpenHelp"/>

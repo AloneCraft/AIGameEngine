@@ -427,6 +427,13 @@ internal sealed class DccAudioPane:UserControl {
         this.SummaryText.Text=Mixed.Summary;
     }
 
+    internal void SetAdaptiveMode(bool Enabled){
+        this.AdaptiveTab.IsChecked=Enabled;
+        if(this.RollHost!=null){this.RollHost.Visibility=Enabled?Visibility.Collapsed:Visibility.Visible;}
+        this.AdaptivePanel.Visibility=Enabled?Visibility.Visible:Visibility.Collapsed;
+        if(Enabled){this.InspectAdaptiveAudio();}
+    }
+
     internal void SetMode(bool Humming){
         if(Humming){this.SummaryText.Text="「鼻歌サンプルから作曲」を押すと、鼻歌波形から音程を推定してピアノロールへ自動譜面化します。";}
     }

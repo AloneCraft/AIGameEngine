@@ -125,6 +125,8 @@ internal sealed class DccWorldSculptPane:UserControl{
         this.RunScatter();
     }
 
+    internal void SetDungeonMode(bool Enabled)=>this.SetTool(Enabled?"dungeon":"raise");
+
     private void SetTool(string Tool){
         this.ActiveTool=Tool;
         this.RaiseTab.IsChecked=Tool=="raise";
