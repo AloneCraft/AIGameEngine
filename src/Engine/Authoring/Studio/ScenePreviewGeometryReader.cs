@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Geometry;
@@ -104,24 +105,38 @@ internal sealed partial record ScenePreviewGeometry{
 
         void Add(IReadOnlyList<Vector3> Positions,IReadOnlyList<Vector3> Normals,IReadOnlyList<uint> Indices,
             Matrix4x4 World,Vector3 Color,int NodeIndex,ImportedWorldGrid? Grid=null){
-            if(!Matrix4x4.Invert(World,out var Inverse)){return;}
+            if(Indices.Count==0||!Matrix4x4.Invert(World,out var Inverse)){return;}
             var NormalMatrix=Matrix4x4.Transpose(Inverse);
-            foreach(var Index in Indices){
-                var Position=Vector3.Transform(Positions[(int)Index],World);
-                var Normal=Vector3.TransformNormal(Normals[(int)Index],NormalMatrix);
+            var Main=Grid?.GridColor??Vector3.Zero;
+            var Sub=Grid?.SubGridColor??Vector3.Zero;
+            var GridSize=Grid?.GridSizeMeters??0;
+            var SubDiv=Grid?.SubGridDivisions??1;
+            var WireWidth=Grid?.WireHalfWidth??0;
+            var Offset=Vertices.Count;
+            var Added=Indices.Count*VertexStride;
+            Vertices.EnsureCapacity(Offset+Added);
+            CollectionsMarshal.SetCount(Vertices,Offset+Added);
+            var Target=CollectionsMarshal.AsSpan(Vertices).Slice(Offset,Added);
+            var LocalLow=Low;
+            var LocalHigh=High;
+            for(var I=0;I<Indices.Count;I++){
+                var Index=(int)Indices[I];
+                var Position=Vector3.Transform(Positions[Index],World);
+                var Normal=Vector3.TransformNormal(Normals[Index],NormalMatrix);
                 if(Normal.LengthSquared()>0){Normal=Vector3.Normalize(Normal);}
-                Low=Vector3.Min(Low,Position);
-                High=Vector3.Max(High,Position);
-                Vertices.Add(Position.X);Vertices.Add(Position.Y);Vertices.Add(Position.Z);
-                Vertices.Add(Color.X);Vertices.Add(Color.Y);Vertices.Add(Color.Z);
-                Vertices.Add(NodeIndex);
-                var Main=Grid?.GridColor??Vector3.Zero;
-                var Sub=Grid?.SubGridColor??Vector3.Zero;
-                Vertices.Add(Grid?.GridSizeMeters??0);Vertices.Add(Grid?.SubGridDivisions??1);Vertices.Add(Grid?.WireHalfWidth??0);
-                Vertices.Add(Main.X);Vertices.Add(Main.Y);Vertices.Add(Main.Z);
-                Vertices.Add(Sub.X);Vertices.Add(Sub.Y);Vertices.Add(Sub.Z);
-                Vertices.Add(Normal.X);Vertices.Add(Normal.Y);Vertices.Add(Normal.Z);
+                LocalLow=Vector3.Min(LocalLow,Position);
+                LocalHigh=Vector3.Max(LocalHigh,Position);
+                var At=I*VertexStride;
+                Target[At]=Position.X;Target[At+1]=Position.Y;Target[At+2]=Position.Z;
+                Target[At+3]=Color.X;Target[At+4]=Color.Y;Target[At+5]=Color.Z;
+                Target[At+6]=NodeIndex;
+                Target[At+7]=GridSize;Target[At+8]=SubDiv;Target[At+9]=WireWidth;
+                Target[At+10]=Main.X;Target[At+11]=Main.Y;Target[At+12]=Main.Z;
+                Target[At+13]=Sub.X;Target[At+14]=Sub.Y;Target[At+15]=Sub.Z;
+                Target[At+16]=Normal.X;Target[At+17]=Normal.Y;Target[At+18]=Normal.Z;
             }
+            Low=LocalLow;
+            High=LocalHigh;
         }
         ImportedScene? ReadModel(string AssetPath){
             if(Models.TryGetValue(AssetPath,out var Cached)){return Cached;}

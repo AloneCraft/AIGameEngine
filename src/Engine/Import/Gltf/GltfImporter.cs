@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SharpGLTF.Schema2;
+using SharpGLTF.Validation;
 
 namespace AIGameEngine.Import.Gltf;
 
@@ -150,6 +151,8 @@ public static partial class GltfImporter{
     /// すべてのマテリアルのNormal／MetallicRoughnessチャンネルをたどる。単一アセットのプレビューではなく、複数オブジェクトのレベルを移行するために必要。
     /// 既存の<see cref="Import(string)"/>利用側には影響しない、独立した追加エントリーポイントである。
     /// </summary>
+    private static readonly ReadSettings SceneReadSettings=new(){Validation=ValidationMode.TryFix};
+
     public static GltfSceneImportResult ImportScene(string FilePath,GltfImportOptions?Options=null){
         ArgumentException.ThrowIfNullOrWhiteSpace(FilePath);
         Options??=new GltfImportOptions();
@@ -162,7 +165,7 @@ public static partial class GltfImporter{
 
         ModelRoot Model;
         try{
-            Model=ModelRoot.Load(FullPath);
+            Model=ModelRoot.Load(FullPath,SceneReadSettings);
         }catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             // Import(string)と同様、SharpGLTFには不正入力に対する網羅的な例外一覧が文書化されていない。
             // そのため、不正ファイルによる未処理例外が漏れてはならない。
@@ -179,7 +182,7 @@ public static partial class GltfImporter{
         Options.Validate();
         ModelRoot Model;
         try{
-            Model=ModelRoot.ReadGLB(Source);
+            Model=ModelRoot.ReadGLB(Source,SceneReadSettings);
         }catch(Exception Ex) when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Ex)){
             return SceneFailed($"Failed to parse GLB: {Ex.Message}");
         }
