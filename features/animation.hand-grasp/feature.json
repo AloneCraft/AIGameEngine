@@ -1,0 +1,65 @@
+{
+  "feature": "animation.hand-grasp",
+  "purpose": "手首を腕 2 ボーン IK で持ち手へ届かせ、5 本の指を MeshDistanceField（距離場）または表面関数に対する二分探索で貫通せずに自動密着させ、形状変更（GeometryRevision）と非破壊指差分（FingerBias）および両手持ちに追従する",
+  "outOfScope": [
+    "Studio XAML ビューポートのギズモ描画（別機能票）",
+    "物理剛体の掴み衝突解決の細部調整"
+  ],
+  "invariants": [
+    "物体形状の太さが変わっても、指が貫通せず表面へ自動密着する",
+    "ユーザーの非破壊差分（FingerBias）は形状変更による自動再求解の後も維持される",
+    "握り姿勢の仕上げは Presentation フェーズで計算し、ゲーム物理の座標を直接壊さない"
+  ],
+  "oracle": [
+    "細い棒と太い円柱の両方で最大貫通量 2 mm 未満・表面誤差 4 mm 未満、かつ太い円柱の方が平均曲げ角が浅いこと",
+    "実 MeshDistanceField（箱メッシュ）に対して表面誤差 5 mm 未満で密着すること",
+    "GeometryRevision 更新後に新形状へ自動追従し、FingerBias が維持されること",
+    "腕 2 ボーン IK で手首誤差 2 mm 未満、両手持ちで左右独立に密着すること"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/アニメーション/握りと足接地/lv2.md",
+    "Document/アニメーション/lv1.md"
+  ],
+  "sources": [
+    "src/Runtime.Core/Animation/HandGrasp.cs"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/HandGraspSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "hand-grasp",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "握り密着（細太円柱・実 MDF・形状変更追従・非破壊指差分・腕 IK 補間・両手持ち）の検査",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~HandGraspSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 6,
+      "startsFailing": true
+    }
+  ]
+}

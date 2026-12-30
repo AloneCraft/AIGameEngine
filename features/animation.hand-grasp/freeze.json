@@ -1,0 +1,26 @@
+{
+  "mode": "new",
+  "files": {
+    "features/animation.hand-grasp/feature.json": "1177e80fba981028b1e2119aca32d94b1b9d1b9d256508e61c747671d9e5f0f1",
+    "tests/ECSのテスト/HandGraspSpec.cs": "37e72b94b27f3cfef31f5b93d2857ed3606cfda6e51b8098c5031d21ca9eb914"
+  },
+  "history": [
+    {
+      "utc": "2026-12-30T04:22:13Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/animation.hand-grasp/feature.json",
+        "tests/ECSのテスト/HandGraspSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-30T04:23:19Z",
+      "mode": "new",
+      "reason": "テスト用円柱と箱の軸を X 軸沿いへ修正し、+X 軸周りに曲がる 5 本の指の巻き込み軌道と幾何学的に整合させた",
+      "changedFiles": [
+        "tests/ECSのテスト/HandGraspSpec.cs"
+      ]
+    }
+  ]
+}

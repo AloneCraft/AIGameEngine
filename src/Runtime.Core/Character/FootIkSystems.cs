@@ -32,22 +32,29 @@ public struct FootIkUpdate:ISystem{
             }
         }
         var Ik=Runtime.Pose;
+        Ik.ConfigureGrounding(in Settings);
         var Tracing=!Animator.Falling;
-        float?Left=null;
-        float?Right=null;
+        FootGroundSample?Left=null;
+        FootGroundSample?Right=null;
+        var CharPosition=Logical.Vector3.Zero;
+        var CharRotation=LogicalQuaternion.Identity;
         if(Tracing&&RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out var Frame)==FixedTransformResolveStatus.Success&&Frame==Host.Physics.Frame){
+            CharPosition=World.Logical.Translation;
+            CharRotation=ExtractRotation(World.Logical);
             var Scratch=this.Hits??=[];
             var Tilt=TiltAbove(Entity,State.World);
-            Left=GroundHeight(Scratch,Host.Physics.Active.MutableWorld,World,Ik.TraceOrigin(Mesh.Model,FootIkPose.Left),Settings.TraceTop,Settings.TraceBottom,Tilt);
-            Right=GroundHeight(Scratch,Host.Physics.Active.MutableWorld,World,Ik.TraceOrigin(Mesh.Model,FootIkPose.Right),Settings.TraceTop,Settings.TraceBottom,Tilt);
+            Left=GroundSample(Scratch,Host.Physics.Active.MutableWorld,State.World,World,CharRotation,Ik.TraceOrigin(Mesh.Model,FootIkPose.Left),Settings.TraceTop,Settings.TraceBottom,Tilt);
+            Right=GroundSample(Scratch,Host.Physics.Active.MutableWorld,State.World,World,CharRotation,Ik.TraceOrigin(Mesh.Model,FootIkPose.Right),Settings.TraceTop,Settings.TraceBottom,Tilt);
         }
-        Ik.Update(Math.Min(State.FrameDeltaSeconds,MaximumDeltaSeconds),Tracing,Left,Right);
+        Ik.UpdateGrounding(Math.Min(State.FrameDeltaSeconds,MaximumDeltaSeconds),Tracing,Mesh.Model,CharPosition,CharRotation,Left,Right,Tick:(long)State.FixedTick);
+        Runtime.Diagnostics=Ik.Diagnostics;
         if(Ik.IsNeutral){
             return;
         }
         // 動きを重ねたときは、描く姿勢が移動の姿勢と別の並びになる。
         var Shown=Mesh.Pose??Pose;
         Ik.Apply(Shown,Runtime.Scratch!);
+        Runtime.Diagnostics=Ik.Diagnostics;
         Skeleton.ComputePalette(Shown,Mesh.Model,Mesh.Palette);
     }
     /// <summary><paramref name="Entity"/> か、その親のキャラクターの「上」。どれもキャラクターでなければ、まっすぐ。</summary>
@@ -57,6 +64,70 @@ public struct FootIkUpdate:ISystem{
             if(!World.TryGetComponent(Current,out Parent Parent)){return LogicalQuaternion.Identity;}
             Current=Parent.Value;
         }
+    }
+    private static LogicalQuaternion ExtractRotation(in LogicalAffineTransform Transform){
+        if(!Transform.RAxis.TryToSingle(out Vector3 R)||!Transform.UAxis.TryToSingle(out Vector3 U)||!Transform.FAxis.TryToSingle(out Vector3 F)){
+            return LogicalQuaternion.Identity;
+        }
+        if(R.LengthSquared()<1e-8f||U.LengthSquared()<1e-8f||F.LengthSquared()<1e-8f){
+            return LogicalQuaternion.Identity;
+        }
+        R=Vector3.Normalize(R);
+        U=Vector3.Normalize(U);
+        F=Vector3.Normalize(F);
+        var M=new Matrix4x4(R.X,R.Y,R.Z,0f,U.X,U.Y,U.Z,0f,F.X,F.Y,F.Z,0f,0f,0f,0f,1f);
+        var Q=Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(M));
+        return LogicalScalar.TryFromSingle(Q.X,out var Qr)&&LogicalScalar.TryFromSingle(Q.Y,out var Qu)
+            &&LogicalScalar.TryFromSingle(Q.Z,out var Qf)&&LogicalScalar.TryFromSingle(Q.W,out var Qw)
+            ?new LogicalQuaternion(Qr,Qu,Qf,Qw)
+            :LogicalQuaternion.Identity;
+    }
+    /// <summary>
+    /// モデル空間のレイ開始位置より下にある地面の高さ・法線・支持床の姿勢を返す。
+    /// レイの長さ以内に何も検出しない場合、または値を表現できない場合は null。
+    /// </summary>
+    internal static FootGroundSample?GroundSample(List<PhysicsRayHit>Results,DeterministicPhysicsWorld Physics,EcsWorld EcsWorld,in FixedAffineTransform World,in LogicalQuaternion WorldRotation,Vector3 Origin,float TraceTop,float TraceBottom,in LogicalQuaternion Tilt=default){
+        if(!LogicalScalar.TryFromSingle(Origin.X,out var R)||!LogicalScalar.TryFromSingle(Origin.Y,out var U)||!LogicalScalar.TryFromSingle(Origin.Z,out var F)
+            ||!World.Logical.TryTransformPoint(new Logical.Vector3(R,U,F),out var Start)){
+            return null;
+        }
+        var Length=TraceTop+TraceBottom;
+        if(!(Length>0f)||!LogicalScalar.TryFromSingle(Length,out var Distance)){
+            return null;
+        }
+        Results.Clear();
+        PhysicsQueryResult Result;
+        Logical.Vector3 Up;
+        try{
+            Up=CharacterTilt.ToWorld(Tilt,Logical.Vector3.UnitU);
+            Result=Physics.Raycast(new PhysicsRay(Start,-Up,Distance),PhysicsLayerMask.All,Results);
+        }
+        catch(OverflowException){
+            return null;
+        }
+        if(Result.Status!=PhysicsQueryStatus.Success||Results.Count==0){
+            return null;
+        }
+        var Nearest=Results[0];
+        foreach(var Candidate in Results){
+            if(Candidate.Distance<Nearest.Distance){
+                Nearest=Candidate;
+            }
+        }
+        if(!Logical.Vector3.Dot(Nearest.Point-World.Logical.Translation,Up).TryToSingle(out var Height)){
+            return null;
+        }
+        var ModelNormal=Vector3.UnitY;
+        if(WorldRotation.Conjugate().TryRotate(Nearest.Normal,out var LocalNormal)&&LocalNormal.TryToSingle(out Vector3 NormalSingle)&&NormalSingle.LengthSquared()>1e-6f){
+            ModelNormal=Vector3.Normalize(NormalSingle);
+        }
+        var SupportPos=Logical.Vector3.Zero;
+        var SupportRot=LogicalQuaternion.Identity;
+        if(Nearest.Entity!=default&&RuntimeWorldTransform.TryResolveWorld(Nearest.Entity,EcsWorld,out FixedAffineTransform SupportWorld,out _)==FixedTransformResolveStatus.Success){
+            SupportPos=SupportWorld.Logical.Translation;
+            SupportRot=ExtractRotation(SupportWorld.Logical);
+        }
+        return new FootGroundSample(Height,ModelNormal,Nearest.Entity,SupportPos,SupportRot);
     }
     /// <summary>
     /// モデル空間のレイ開始位置より下にある地面の高さを、メッシュ原点（ノード原点。UEのコンポーネント原点）基準で、<paramref name="Tilt"/> の「上」に沿って表す。
