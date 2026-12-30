@@ -80,7 +80,7 @@
                         <ui:UiIcon Kind="search" Margin="6,0,0,0" Foreground="{StaticResource UiSub}"/>
                         <TextBox x:Name="FileSearch" Grid.Column="1" PlaceholderText="ファイルを検索" AutomationProperties.Name="ファイルを検索" TextChanged="FilterFiles"/>
                     </Grid>
-                    <ListView x:Name="Files" Grid.Row="1" AutomationProperties.Name="ファイル" SelectionChanged="FileSelected">
+                    <ListView x:Name="Files" Grid.Row="1" AutomationProperties.Name="ファイル" SelectionChanged="FileSelected" RightTapped="FileRightTapped">
                         <ListView.ItemTemplate>
                             <DataTemplate><ui:UiNameRow Set="file" Value="{Binding}"/></DataTemplate>
                         </ListView.ItemTemplate>
@@ -124,7 +124,7 @@
                     <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="6" Spacing="2" IsHitTestVisible="False">
                         <!-- 明るい空の上でも読めるように、文字の後ろだけ暗くする。 -->
                         <Border Background="#CC17151D" Padding="6,3" HorizontalAlignment="Left">
-                            <TextBlock x:Name="ViewportHint" Foreground="#D8D2E8" TextWrapping="Wrap" Text="W A S D で移動　右ドラッグで見回す　中ドラッグで平行移動　ホイールで近づく　クリックで選ぶ"/>
+                            <TextBlock x:Name="ViewportHint" Foreground="#D8D2E8" TextWrapping="Wrap" Text="右ドラッグ＋WASD で移動・見回す　中ドラッグで平行移動　ホイールで近づく　Q 移動・W 回転・E 拡縮　クリックで選ぶ"/>
                         </Border>
                         <Border x:Name="SceneNoticeArea" Background="#CC17151D" Padding="6,3" HorizontalAlignment="Left" Visibility="Collapsed">
                             <TextBlock x:Name="SceneNotice" TextWrapping="Wrap" MaxWidth="520" Foreground="{StaticResource UiWarn}"/>
@@ -138,9 +138,9 @@
                     <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="6" Padding="2" Background="#E60B0A0F">
                         <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                             <StackPanel x:Name="SceneTools" Orientation="Horizontal" Spacing="2">
-                                <ToggleButton x:Name="MoveTool" Tag="Position" ui:Ui.Icon="move" ui:Ui.Label="移動" ToolTipService.ToolTip="移動（1）" IsChecked="True" Click="SetGizmoMode"/>
-                                <ToggleButton x:Name="RotateTool" Tag="Rotation" ui:Ui.Icon="rotate" ui:Ui.Label="回転" ToolTipService.ToolTip="回転（2）" Click="SetGizmoMode"/>
-                                <ToggleButton x:Name="ScaleTool" Tag="Scale" ui:Ui.Icon="scale" ui:Ui.Label="拡縮" ToolTipService.ToolTip="拡縮（3）" Click="SetGizmoMode"/>
+                                <ToggleButton x:Name="MoveTool" Tag="Position" ui:Ui.Icon="move" ui:Ui.Label="移動" ToolTipService.ToolTip="移動（Q）" IsChecked="True" Click="SetGizmoMode"/>
+                                <ToggleButton x:Name="RotateTool" Tag="Rotation" ui:Ui.Icon="rotate" ui:Ui.Label="回転" ToolTipService.ToolTip="回転（W）" Click="SetGizmoMode"/>
+                                <ToggleButton x:Name="ScaleTool" Tag="Scale" ui:Ui.Icon="scale" ui:Ui.Label="拡縮" ToolTipService.ToolTip="拡縮（E）" Click="SetGizmoMode"/>
                                 <Button x:Name="SceneAddButton" ui:Ui.Icon="plus" ui:Ui.Label="追加" ToolTipService.ToolTip="シーンに物を追加" Click="OpenSceneAddMenu"/>
                                 <StackPanel x:Name="DccContextTools" Orientation="Horizontal" Spacing="2"/>
                                 <Button x:Name="ViewMoreButton" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="more" AutomationProperties.Name="表示の操作" ToolTipService.ToolTip="表示の操作" Click="OpenViewMenu"/>

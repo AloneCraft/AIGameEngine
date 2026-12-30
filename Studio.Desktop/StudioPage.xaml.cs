@@ -232,6 +232,38 @@ public sealed partial class StudioPage:Page{
             return false;
         }
     }
+    internal Action<string> RevealInFileManager=FileReveal.Reveal;
+
+    private void FileRightTapped(object Sender,Microsoft.UI.Xaml.Input.RightTappedRoutedEventArgs Args){
+        if(this.Game is null){return;}
+        string? Target=null;
+        for(DependencyObject? Node=Args.OriginalSource as DependencyObject;Node!=null&&Node!=this.Files;Node=VisualTreeHelper.GetParent(Node)){
+            if(Node is UiNameRow Row&&Row.Value.Length>0){Target=Row.Value;break;}
+            if(Node is ListViewItem Item&&this.Files.ItemFromContainer(Item) is string PathName){Target=PathName;break;}
+        }
+        Target??=this.Current?.Path;
+        var Menu=new MenuFlyout();
+        var RevealItem=new MenuFlyoutItem{Text="エクスプローラーで開く"};
+        RevealItem.Click+=(_,_)=>this.RevealFile(Target);
+        Menu.Items.Add(RevealItem);
+        if(Target is {Length:>0}){
+            var Folder=Path.GetDirectoryName(Target)?.Replace('\\','/');
+            if(!string.IsNullOrEmpty(Folder)){
+                var FolderItem=new MenuFlyoutItem{Text="親フォルダを開く"};
+                FolderItem.Click+=(_,_)=>this.RevealFile(Folder);
+                Menu.Items.Add(FolderItem);
+            }
+        }
+        Args.Handled=true;
+        Menu.ShowAt(this.Files,Args.GetPosition(this.Files));
+    }
+
+    private void RevealFile(string? RelativePath)=>this.Command(this.Files,()=>{
+        if(this.Game is not {} Name){throw new InvalidOperationException("ゲームを開いてください。");}
+        var FullPath=FileReveal.ResolveTargetPath(this.Workspace.GameDirectory(Name),RelativePath);
+        this.RevealInFileManager(FullPath);
+    });
+
     private void FileSelected(object Sender,SelectionChangedEventArgs Args){
         if(this.Switching||this.Game==null||this.Files.SelectedItem is not string PathName){return;}
         try{

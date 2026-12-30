@@ -49,6 +49,7 @@ public sealed partial class StudioPage{
             this.ViewGizmo.Mode=this.GizmoMode;
             // 平行光源の場所と大きさには意味がない。空と連動しないときは、向きだけを変えられるようにする。
             if(this.UnlinkedLight){this.ViewGizmo.Mode="Rotation";}
+            this.ViewGizmo.ViewSpace=!this.UnlinkedLight&&KeyHeld(Windows.System.VirtualKey.Shift)&&KeyHeld(Windows.System.VirtualKey.Control);
             this.ViewGizmo.Select(this.ActiveNodeId);
         }
         return this.ViewGizmo;
@@ -96,11 +97,28 @@ public sealed partial class StudioPage{
         if(Change is {} Edit){this.Status.Text=DescribeEdit(Gizmo,Edit.Value);}
     }
     private static string DescribeEdit(SceneGizmo Gizmo,JsonElement Value){
-        var Axis=SceneGizmoOverlay.Names[Gizmo.Active];
+        var Axis=Gizmo.Active is >=0 and <10?SceneGizmo.AxisNames[Gizmo.Active]:"";
         if(Gizmo.Mode=="Rotation"){
-            return $"{Gizmo.SelectionName} · {Axis} の軸で "+(Gizmo.Turned*180/MathF.PI).ToString("0.00",CultureInfo.InvariantCulture)+"°";
+            if(Gizmo.Active is >=3 and <=5){
+                var P=SceneGizmo.Planes[Gizmo.Active-3];
+                return $"{Gizmo.SelectionName} · {Axis} "
+                    +$"{SceneGizmoOverlay.Names[P.A]}:{(Gizmo.Turned*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)}° "
+                    +$"{SceneGizmoOverlay.Names[P.B]}:{(Gizmo.Turned2*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)}°";
+            }
+            return $"{Gizmo.SelectionName} · {Axis} の軸で "+(Gizmo.Turned*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)+"°";
         }
-        return $"{Gizmo.SelectionName} · {(Gizmo.Mode=="Scale"?"拡縮":"位置")} {Axis} {Value.GetProperty(Axis)}";
+        var Kind=Gizmo.Mode=="Scale"?"拡縮":"位置";
+        if(Gizmo.Active==6&&Gizmo.Mode=="Scale"){return $"{Gizmo.SelectionName} · {Kind} 全方向 {Value.GetProperty("R")}";}
+        if(Gizmo.Active is >=3 and <=5){
+            var P=SceneGizmo.Planes[Gizmo.Active-3];
+            var Na=SceneGizmoOverlay.Names[P.A];
+            var Nb=SceneGizmoOverlay.Names[P.B];
+            return $"{Gizmo.SelectionName} · {Kind} {Axis} {Na}:{Value.GetProperty(Na)} {Nb}:{Value.GetProperty(Nb)}";
+        }
+        if(Gizmo.Active is >=6 and <=8){
+            return $"{Gizmo.SelectionName} · {Kind} {Axis} R:{Value.GetProperty("R")} U:{Value.GetProperty("U")} F:{Value.GetProperty("F")}";
+        }
+        return $"{Gizmo.SelectionName} · {Kind} {Axis} {Value.GetProperty(Axis)}";
     }
     private void CancelGizmoDrag(){
         if(this.DragGizmo is not {} Gizmo){return;}

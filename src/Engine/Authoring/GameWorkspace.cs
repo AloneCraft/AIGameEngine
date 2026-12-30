@@ -52,17 +52,32 @@ public sealed partial class GameWorkspace{
     /// 写しを作らず元の場所を開くので、編集はエンジンの試験に反映される。同じ名前のゲームがあれば、そちらを優先して出さない。
     /// </summary>
     public DemoInfo[] Demos(){
-        if(!Directory.Exists(this.DemosRoot)){return [];}
-        return Directory.EnumerateDirectories(this.DemosRoot).Where(Dir=>File.Exists(Path.Combine(Dir,"game.json"))).Select(Dir=>Path.GetFileName(Dir)).Where(this.IsDemo).Order(StringComparer.Ordinal)
-            .Select(Name=>new DemoInfo(Name,ReadManifest(Path.Combine(this.DemosRoot,Name)).Title??Name)).ToArray();
+        var Result=new List<DemoInfo>();
+        var Seen=new HashSet<string>(StringComparer.Ordinal);
+        if(Directory.Exists(this.GamesRoot)){
+            foreach(var Dir in Directory.EnumerateDirectories(this.GamesRoot).Where(PathIsOrdinary).Where(Dir=>File.Exists(Path.Combine(Dir,"game.json"))).Order(StringComparer.Ordinal)){
+                var Name=Path.GetFileName(Dir);
+                if(Name.StartsWith('.')){continue;}
+                var Manifest=ReadManifest(Dir);
+                if(Manifest.Demo&&Seen.Add(Name)){Result.Add(new(Name,Manifest.Title??Name));}
+            }
+        }
+        if(Directory.Exists(this.DemosRoot)){
+            foreach(var Dir in Directory.EnumerateDirectories(this.DemosRoot).Where(Dir=>File.Exists(Path.Combine(Dir,"game.json"))).Order(StringComparer.Ordinal)){
+                var Name=Path.GetFileName(Dir);
+                if(this.IsDemo(Name)&&Seen.Add(Name)){Result.Add(new(Name,ReadManifest(Dir).Title??Name));}
+            }
+        }
+        return Result.ToArray();
     }
     public bool IsDemo(string Name)=>this.IsDemoDirectory(this.GameDirectory(Name));
     private bool IsDemoDirectory(string Dir)=>Path.GetDirectoryName(Dir)==this.DemosRoot;
-    private static (string? Template,string? Title) ReadManifest(string Dir){
+    private static (string? Template,string? Title,bool Demo) ReadManifest(string Dir){
         using var Manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(Dir,"game.json")));
         string? Title=null;
         if(Manifest.RootElement.TryGetProperty("title",out var Value)){Title=Value.GetString();}
-        return (Manifest.RootElement.GetProperty("template").GetString(),Title);
+        var Demo=Manifest.RootElement.TryGetProperty("demo",out var DemoValue)&&DemoValue.ValueKind==JsonValueKind.True;
+        return (Manifest.RootElement.GetProperty("template").GetString(),Title,Demo);
     }
     public string GameDirectory(string Name){
         if(string.IsNullOrWhiteSpace(Name)||Name.Trim()!=Name||Name.Length>80

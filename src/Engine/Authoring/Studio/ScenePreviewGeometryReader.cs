@@ -233,6 +233,25 @@ internal sealed partial record ScenePreviewGeometry{
                             AddInstance(Primitive,Index,World,PrimitiveColor(Components),null,ref Smallest,ref Largest);
                         }
                         break;
+                    case "AIGameEngine.Runtime.Windows.ParticleBurst":
+                        var BurstCount=(int?)Members?["Count"]??8;
+                        if(BurstCount<=0){break;}
+                        var StartScale=(float?)Members?["StartScale"]??1f;
+                        var BurstWorld=Matrix4x4.CreateScale(StartScale)*World;
+                        if((string?)Members?["AssetPath"] is {Length:>0} BurstAsset){
+                            if(ReadModel(BurstAsset) is {} BurstModel){
+                                foreach(var Part in BurstModel.Parts){
+                                    AddInstance(Part.MeshIndex,Index,Part.Local*BurstWorld,Part.Color,Part.Grid,ref Smallest,ref Largest);
+                                }
+                            }
+                        }else{
+                            var BurstShape=(string?)Members?["Shape"]??"Sphere";
+                            var BurstPrimitive=GetPrimitiveMesh(BurstShape);
+                            if(BurstPrimitive>=0){
+                                AddInstance(BurstPrimitive,Index,BurstWorld,PrimitiveColor(Components),null,ref Smallest,ref Largest);
+                            }
+                        }
+                        break;
                 }
             }
             if(Node["children"] is JsonArray Children){

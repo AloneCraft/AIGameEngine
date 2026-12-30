@@ -11,7 +11,7 @@ public sealed record WorkspaceOptions(string Engine,string Games,string? Assets)
         var Games=Read("--games")??Path.Combine(Engine,"Games");
         var Settings=Path.Combine(Games,".asset-library");
         var Assets=Read("--assets")??Environment.GetEnvironmentVariable("AIGE_TEMPLATE_ASSETS");
-        if(Assets==null&&File.Exists(Settings)){Assets=File.ReadAllText(Settings);}
+        if(Assets==null&&File.Exists(Settings)){Assets=File.ReadAllText(Settings).Trim();}
         return new(Engine,Games,Assets);
     }
     public GameWorkspace Open()=>new(this.Engine,this.Games,this.Assets);

@@ -183,4 +183,51 @@ public sealed class ScenePreviewGeometry{
         var Padded=(Raw.Length+3)&~3;
         Assert.Equal(8,Padded);
     }
+
+    [Fact,Trait("Category","Unit")]public void CameraFlightMovesAlongPitch(){
+        // Pitch=0（水平）では 4 引数版と 5 引数版が一致し、Y 方向移動は 0。
+        var Flat=AIGameEngine.Studio.CameraFlight.Step(AIGameEngine.Studio.FlightKeys.Forward,0,.05f,10);
+        var Flat5=AIGameEngine.Studio.CameraFlight.Step(AIGameEngine.Studio.FlightKeys.Forward,0,0,.05f,10);
+        Assert.True(Vector3.Distance(Flat,Flat5)<1e-6f);
+        Assert.Equal(0,Flat.Y,5);
+        // Pitch > 0（下向き）では W で斜め下前方へ進む。
+        var Down=AIGameEngine.Studio.CameraFlight.Step(AIGameEngine.Studio.FlightKeys.Forward,0,MathF.PI/4,.05f,10);
+        Assert.True(Down.Y<0&&Down.Z>0);
+        Assert.True(MathF.Abs(Down.Length()-0.5f)<1e-5f);
+        // Pitch < 0（上向き）では W で斜め上前方へ進む。
+        var Up=AIGameEngine.Studio.CameraFlight.Step(AIGameEngine.Studio.FlightKeys.Forward,0,-MathF.PI/4,.05f,10);
+        Assert.True(Up.Y>0&&Up.Z>0);
+        Assert.True(MathF.Abs(Up.Length()-0.5f)<1e-5f);
+        // 斜め（Yaw + Pitch）でも速度ベクトル長が一定であること。
+        var Diag=AIGameEngine.Studio.CameraFlight.Step(AIGameEngine.Studio.FlightKeys.Forward|AIGameEngine.Studio.FlightKeys.Right,MathF.PI/3,-0.4f,.05f,10);
+        Assert.True(MathF.Abs(Diag.Length()-0.5f)<1e-5f);
+    }
+
+    [Fact,Trait("Category","Unit")]public void ReadParticleBurst(){
+        var Model=new AIGameEngine.Import.Gltf.ImportedScene{
+            Meshes=[new(){Positions=[new(0,0,0),new(1,0,0),new(0,1,0)],Normals=[Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitZ],Tangents=[],Uvs=[],Indices=[0,1,2]}],
+            Materials=[new(){BaseColorFactor=Vector4.One,MetallicFactor=0,RoughnessFactor=0.5f}],
+            Nodes=[new(){Name="root",WorldTransform=Matrix4x4.Identity,MeshIndex=0,MaterialIndex=0}],
+            Lights=[]
+        };
+        const string WithAsset="""{"root":{"id":"r","components":[{"type":"AIGameEngine.Runtime.Windows.ParticleBurst","members":{"AssetPath":"Assets/Cursor/SM_CursorMesh.glb","Count":1,"StartScale":2}}]}}""";
+        var G=Target.Read(WithAsset,Path=>Path=="Assets/Cursor/SM_CursorMesh.glb"?Model:null,CancellationToken.None);
+        Assert.True(G.HasGeometry);
+        Assert.False(G.IsPlaceholder);
+        Assert.Equal(0,G.MissingAssets);
+        Assert.Single(G.Instances);
+        Assert.Equal(2,G.Instances[0].World.M11,5);
+
+        const string WithShape="""{"root":{"id":"r","components":[{"type":"AIGameEngine.Runtime.Windows.ParticleBurst","members":{"Shape":"Box","Count":2,"StartScale":0.5}}]}}""";
+        var ShapeG=Target.Read(WithShape,static _=>null,CancellationToken.None);
+        Assert.True(ShapeG.HasGeometry);
+        Assert.False(ShapeG.IsPlaceholder);
+        Assert.Equal(0,ShapeG.MissingAssets);
+        Assert.Single(ShapeG.Instances);
+        Assert.Equal(0.5f,ShapeG.Instances[0].World.M11,5);
+
+        const string ZeroCount="""{"root":{"id":"r","components":[{"type":"AIGameEngine.Runtime.Windows.ParticleBurst","members":{"AssetPath":"Assets/Cursor/SM_CursorMesh.glb","Count":0}}]}}""";
+        var ZeroG=Target.Read(ZeroCount,Path=>Path=="Assets/Cursor/SM_CursorMesh.glb"?Model:null,CancellationToken.None);
+        Assert.True(ZeroG.IsPlaceholder);
+    }
 }

@@ -64,6 +64,25 @@ public sealed class GameWorkspace{
                 Assert.Equal(new[]{"Plain"},Workspace.Demos().Select(Demo=>Demo.Name));
             }
             {
+                //Games 配下で demo: true を付けた Own プロジェクトは、デモ一覧に出すが IsDemo は false のまま（Windows ビルド制限を避ける）
+                Put("Games/Showcase","""{"template":"Own","title":"機能見本","demo":true}""");
+                Assert.Equal(new[]{new DemoInfo("Showcase","機能見本"),new DemoInfo("Plain","Plain")},Workspace.Demos());
+                Assert.False(Workspace.IsDemo("Showcase"));
+                Assert.Contains("Showcase",Workspace.Games());
+                Assert.True(Workspace.Inspect("Showcase").AssetsAvailable);
+                //Games/.asset-library の末尾改行を除去して読めること
+                var AssetLib=Path.Combine(Root,"AssetLib");
+                File.WriteAllText(Path.Combine(Root,"Games",".asset-library"),AssetLib+"\r\n");
+                var Previous=Environment.GetEnvironmentVariable("AIGE_TEMPLATE_ASSETS");
+                Environment.SetEnvironmentVariable("AIGE_TEMPLATE_ASSETS",null);
+                try{
+                    var Parsed=WorkspaceOptions.Parse(["--engine",Root,"--games",Path.Combine(Root,"Games")]);
+                    Assert.Equal(AssetLib,Parsed.Assets);
+                }finally{
+                    Environment.SetEnvironmentVariable("AIGE_TEMPLATE_ASSETS",Previous);
+                }
+            }
+            {
                 //リポジトリのデモは、フォルダー名とプロジェクト名が同じで、レベルを持つ
                 var Real=new Target(ComponentForms.RepositoryRoot(),Path.Combine(Root,"None"),null);
                 Assert.NotEmpty(Real.Demos());

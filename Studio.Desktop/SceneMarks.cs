@@ -30,6 +30,8 @@ internal sealed class SceneMarks{
     internal float Scale{get;private set;}=1;
     internal int Count=>this.Vertices.Count/Stride;
     internal ReadOnlySpan<float> Data=>System.Runtime.InteropServices.CollectionsMarshal.AsSpan(this.Vertices);
+    /// <summary>専用深度バッファと 3D シェーディングで描画するギズモの頂点。</summary>
+    internal SceneGizmo3D Gizmo3D{get;}=new();
 
     /// <summary>面を通る光の道具と軸。呼び出し側が毎コマ決める。</summary>
     internal string CueMode{get;set;}="Position";
@@ -39,6 +41,7 @@ internal sealed class SceneMarks{
 
     internal void Begin(Vector3 Eye,(Vector3 Right,Vector3 Up,Vector3 Forward) View,Vector2 Size,float Scale,double? CueTurn){
         this.Vertices.Clear();
+        this.Gizmo3D.Clear();
         this.Eye=Eye;
         (this.Right,this.Up,this.Forward)=View;
         this.Size=Size;

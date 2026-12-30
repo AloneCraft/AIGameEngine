@@ -197,13 +197,14 @@ public sealed partial class StudioPage{
         }
     }
 
-    /// <summary>空と連動しない平行光源。場所に意味がないので、光の向きを矢印で示す。</summary>
+    /// <summary>空と連動しない平行光源。場所に意味がないので、光の向きを 3D 矢印で示す。</summary>
     private static void DrawLightArrow(SceneMarks Marks,SceneGizmo Gizmo){
         var From=Gizmo.Origin;
-        var Along=Gizmo.Facing*Gizmo.Length*1.7f;
+        var Len=Gizmo.Length;
+        var Along=Gizmo.Facing*Len*1.7f;
         var Color=new MarkColor(0xFFF1B8);
-        Marks.Line(From,From+Along*.88f,4,Color,true);
-        Marks.Taper(From+Along*.86f,From+Along,16,0,Color,true);
+        Marks.Gizmo3D.Cylinder(From,From+Along*.86f,Len*.024f,14,Color);
+        Marks.Gizmo3D.Cone(From+Along*.84f,From+Along,Len*.076f,18,Color);
     }
     /// <summary>詳細の欄に、空との関係を出す。</summary>
     private void ShowSunNotice(){

@@ -100,6 +100,39 @@ internal sealed unsafe partial class CubeViewport{
             let alpha=v.color.a*side*ends;
             return vec4f(light*alpha,alpha);
         }
+        struct GizmoVertex { @builtin(position) position:vec4f, @location(0) distance:f32, @location(1) normal:vec3f, @location(2) color:vec4f, @location(3) world:vec3f }
+        struct GizmoPixel { @location(0) color:vec4f, @builtin(frag_depth) depth:f32 }
+        @vertex fn gizmo_vs(@location(0) world:vec3f,@location(1) normal:vec3f,@location(2) color:vec4f) -> GizmoVertex {
+            let p=project(world,color.rgb,0u);
+            return GizmoVertex(vec4f(p.position.xy,logDepth(p.distance)*p.position.w,p.position.w),p.distance,normal,color,world);
+        }
+        @fragment fn gizmo_fs(v:GizmoVertex,@builtin(front_facing) front:bool) -> GizmoPixel {
+            let depth=logDepth(v.distance);
+            var n=normalize(v.normal);
+            if(!front){n=-n;}
+            // カメラ空間の右・上・手前を基準に、立体感の出る 2 灯＋ハイライトを当てる。
+            let c=cos(camera.angles.x); let s=sin(camera.angles.x);
+            let tilt=cos(camera.angles.y); let tip=sin(camera.angles.y);
+            let viewRight=vec3f(c,0,-s);
+            let viewUp=vec3f(s*tip,tilt,c*tip);
+            let viewForward=vec3f(s*tilt,-tip,c*tilt);
+            let viewDir=normalize(camera.position.xyz-v.world);
+            let keyDir=normalize(viewRight*.55+viewUp*.75-viewForward*.65);
+            let fillDir=normalize(-viewRight*.6-viewUp*.2-viewForward*.4);
+            let ndl=max(0.0,dot(n,keyDir));
+            let fill=max(0.0,dot(n,fillDir));
+            let halfVec=normalize(keyDir+viewDir);
+            let spec=pow(max(0.0,dot(n,halfVec)),28.0);
+            let rim=pow(1.0-max(0.0,dot(n,viewDir)),3.0);
+            var light=v.color.rgb*(0.48+0.62*ndl+0.18*fill);
+            if(v.color.a>=0.999){
+                light+=vec3f(0.45*spec+0.14*rim);
+            }
+            let behind=depth-textureLoad(sceneDepth,vec2i(v.position.xy),0);
+            light*=mix(1.0,0.46,smoothstep(2e-5,4e-4,behind));
+            let alpha=v.color.a;
+            return GizmoPixel(vec4f(light*alpha,alpha),depth);
+        }
         // 画面の色を対数の色とみなして光に戻し、印を重ねて、また対数の色へ直す。
         // シーンの表示変換の後に行うので、印の色は露出やトーンマッピングで変わらない。
         fn overlay(shown:vec3f,at:vec2i) -> vec3f {
@@ -116,18 +149,28 @@ internal sealed unsafe partial class CubeViewport{
     private RenderPipeline* ReachPipeline;
     private RenderPipeline* OutlinePipeline;
     private RenderPipeline* MarkPipeline;
+    private RenderPipeline* GizmoOpaquePipeline;
+    private RenderPipeline* GizmoTranslucentPipeline;
     private BindGroup* ChosenGroup;
     private BindGroup* ReachGroup;
     private BindGroup* OutlineGroup;
     private BindGroup* MarkGroup;
+    private BindGroup* GizmoOpaqueGroup;
+    private BindGroup* GizmoTranslucentGroup;
     private Texture* ChosenDepth;
     private TextureView* ChosenDepthView;
     private Texture* Reach;
     private TextureView* ReachView;
     private Texture* MarkLayer;
     private TextureView* MarkLayerView;
+    private Texture* GizmoDepth;
+    private TextureView* GizmoDepthView;
     private GpuBuffer* MarkBuffer;
     private ulong MarkBufferSize;
+    private GpuBuffer* GizmoOpaqueBuffer;
+    private ulong GizmoOpaqueBufferSize;
+    private GpuBuffer* GizmoTranslucentBuffer;
+    private ulong GizmoTranslucentBufferSize;
     private readonly SceneMarks Marks=new();
     private readonly float[] Arc=new float[ArcParts];
     private float OutlineFlow;
@@ -305,14 +348,25 @@ internal sealed unsafe partial class CubeViewport{
             new(){Format=VertexFormat.Float32x4,Offset=28,ShaderLocation=2},
         };
         var Layout=new VertexBufferLayout{ArrayStride=SceneMarks.Stride*sizeof(float),StepMode=VertexStepMode.Vertex,Attributes=Attributes,AttributeCount=3};
-        fixed(byte* SceneVertex="scene\0"u8,ScreenVertex="sky_vs\0"u8,MarkVertex="mark_vs\0"u8,
-            ChosenFragment="chosen_fs\0"u8,ReachFragment="reach_fs\0"u8,OutlineFragment="outline_fs\0"u8,MarkFragment="mark_fs\0"u8){
+        var GizmoAttributes=stackalloc VertexAttribute[]{
+            new(){Format=VertexFormat.Float32x3,Offset=0,ShaderLocation=0},
+            new(){Format=VertexFormat.Float32x3,Offset=12,ShaderLocation=1},
+            new(){Format=VertexFormat.Float32x4,Offset=24,ShaderLocation=2},
+        };
+        var GizmoLayout=new VertexBufferLayout{ArrayStride=SceneGizmo3D.Stride*sizeof(float),StepMode=VertexStepMode.Vertex,Attributes=GizmoAttributes,AttributeCount=3};
+        var GizmoOpaqueDepth=new DepthStencilState{Format=TextureFormat.Depth24Plus,DepthWriteEnabled=true,DepthCompare=CompareFunction.Less};
+        var GizmoTranslucentDepth=new DepthStencilState{Format=TextureFormat.Depth24Plus,DepthWriteEnabled=false,DepthCompare=CompareFunction.Less};
+        fixed(byte* SceneVertex="scene\0"u8,ScreenVertex="sky_vs\0"u8,MarkVertex="mark_vs\0"u8,GizmoVertex="gizmo_vs\0"u8,
+            ChosenFragment="chosen_fs\0"u8,ReachFragment="reach_fs\0"u8,OutlineFragment="outline_fs\0"u8,MarkFragment="mark_fs\0"u8,GizmoFragment="gizmo_fs\0"u8){
             this.ChosenPipeline=Make(SceneVertex,ChosenFragment,TextureFormat.Undefined,null,&DepthSpec,SceneLayout);
             this.ReachPipeline=Make(ScreenVertex,ReachFragment,TextureFormat.RG16float,null,null,null);
             this.OutlinePipeline=Make(ScreenVertex,OutlineFragment,TextureFormat.Rgba16float,&Over,null,null);
             this.MarkPipeline=Make(MarkVertex,MarkFragment,TextureFormat.Rgba16float,&Over,null,&Layout);
+            this.GizmoOpaquePipeline=Make(GizmoVertex,GizmoFragment,TextureFormat.Rgba16float,&Over,&GizmoOpaqueDepth,&GizmoLayout);
+            this.GizmoTranslucentPipeline=Make(GizmoVertex,GizmoFragment,TextureFormat.Rgba16float,&Over,&GizmoTranslucentDepth,&GizmoLayout);
         }
-        if(this.ChosenPipeline==null||this.ReachPipeline==null||this.OutlinePipeline==null||this.MarkPipeline==null){
+        if(this.ChosenPipeline==null||this.ReachPipeline==null||this.OutlinePipeline==null||this.MarkPipeline==null
+            ||this.GizmoOpaquePipeline==null||this.GizmoTranslucentPipeline==null){
             throw new InvalidOperationException("選択とギズモの描画を準備できません。");
         }
 
@@ -336,10 +390,13 @@ internal sealed unsafe partial class CubeViewport{
         (this.ChosenDepth,this.ChosenDepthView)=Target(TextureFormat.Depth24Plus);
         (this.Reach,this.ReachView)=Target(TextureFormat.RG16float);
         (this.MarkLayer,this.MarkLayerView)=Target(TextureFormat.Rgba16float);
+        (this.GizmoDepth,this.GizmoDepthView)=Target(TextureFormat.Depth24Plus);
         this.ReachGroup=this.BindViews(Context,this.ReachPipeline,true,false,(3,(nint)this.ChosenDepthView));
         this.OutlineGroup=this.BindViews(Context,this.OutlinePipeline,true,false,
             (2,(nint)this.DepthView),(3,(nint)this.ChosenDepthView),(4,(nint)this.ReachView));
         this.MarkGroup=this.BindViews(Context,this.MarkPipeline,false,false,(2,(nint)this.DepthView));
+        this.GizmoOpaqueGroup=this.BindViews(Context,this.GizmoOpaquePipeline,true,false,(2,(nint)this.DepthView));
+        this.GizmoTranslucentGroup=this.BindViews(Context,this.GizmoTranslucentPipeline,true,false,(2,(nint)this.DepthView));
 
         TexturePair Target(TextureFormat Format){
             var Spec=new TextureDescriptor{
@@ -372,21 +429,25 @@ internal sealed unsafe partial class CubeViewport{
     }
 
     private void UploadMarks(WebGpuCanvasContext Context){
-        var Data=this.Marks.Data;
-        if(Data.Length==0){return;}
         var Api=Context.Api;
+        UploadFloats(Api,Context,this.Marks.Data,ref this.MarkBuffer,ref this.MarkBufferSize,"ギズモの頂点バッファーを作成できません。");
+        UploadFloats(Api,Context,this.Marks.Gizmo3D.OpaqueData,ref this.GizmoOpaqueBuffer,ref this.GizmoOpaqueBufferSize,"3D ギズモの頂点バッファーを作成できません。");
+        UploadFloats(Api,Context,this.Marks.Gizmo3D.TranslucentData,ref this.GizmoTranslucentBuffer,ref this.GizmoTranslucentBufferSize,"3D ギズモの半透明頂点バッファーを作成できません。");
+    }
+    private static void UploadFloats(WebGPU Api,WebGpuCanvasContext Context,ReadOnlySpan<float> Data,ref GpuBuffer* Buffer,ref ulong BufferSize,string Error){
+        if(Data.Length==0){return;}
         var Size=(ulong)Data.Length*sizeof(float);
-        if(Size>this.MarkBufferSize){
-            if(this.MarkBuffer!=null){Api.BufferRelease(this.MarkBuffer);}
-            this.MarkBufferSize=Math.Max(Size*2,65536);
-            var Spec=new BufferDescriptor{Size=this.MarkBufferSize,Usage=BufferUsage.Vertex|BufferUsage.CopyDst};
-            this.MarkBuffer=Api.DeviceCreateBuffer(Context.Device,&Spec);
-            if(this.MarkBuffer==null){
-                this.MarkBufferSize=0;
-                throw new InvalidOperationException("ギズモの頂点バッファーを作成できません。");
+        if(Size>BufferSize){
+            if(Buffer!=null){Api.BufferRelease(Buffer);}
+            BufferSize=Math.Max(Size*2,65536);
+            var Spec=new BufferDescriptor{Size=BufferSize,Usage=BufferUsage.Vertex|BufferUsage.CopyDst};
+            Buffer=Api.DeviceCreateBuffer(Context.Device,&Spec);
+            if(Buffer==null){
+                BufferSize=0;
+                throw new InvalidOperationException(Error);
             }
         }
-        fixed(float* Pointer=Data){Api.QueueWriteBuffer(Context.Queue,this.MarkBuffer,0,Pointer,(nuint)Size);}
+        fixed(float* Pointer=Data){Api.QueueWriteBuffer(Context.Queue,Buffer,0,Pointer,(nuint)Size);}
     }
 
     /// <summary>選んだ物だけの深度 → 輪郭までの距離 → 輪郭とギズモ、の順に描く。範囲は輪郭が届く所に限る。</summary>
@@ -426,6 +487,30 @@ internal sealed unsafe partial class CubeViewport{
         }
         End(Layer);
 
+        var OpaqueCount=this.Marks.Gizmo3D.OpaqueCount;
+        var TranslucentCount=this.Marks.Gizmo3D.TranslucentCount;
+        if((OpaqueCount>0||TranslucentCount>0)&&this.GizmoDepthView!=null&&this.GizmoOpaqueGroup!=null&&this.GizmoTranslucentGroup!=null){
+            var GizmoColor=new RenderPassColorAttachment{View=this.MarkLayerView,DepthSlice=uint.MaxValue,LoadOp=LoadOp.Load,StoreOp=StoreOp.Store};
+            var GizmoDepthAttachment=new RenderPassDepthStencilAttachment{
+                View=this.GizmoDepthView,DepthClearValue=1,DepthLoadOp=LoadOp.Clear,DepthStoreOp=StoreOp.Store,StencilReadOnly=true,
+            };
+            var GizmoPassSpec=new RenderPassDescriptor{ColorAttachmentCount=1,ColorAttachments=&GizmoColor,DepthStencilAttachment=&GizmoDepthAttachment};
+            var GizmoPass=Api.CommandEncoderBeginRenderPass(Encoder,&GizmoPassSpec);
+            if(OpaqueCount>0&&this.GizmoOpaqueBuffer!=null){
+                Api.RenderPassEncoderSetPipeline(GizmoPass,this.GizmoOpaquePipeline);
+                Api.RenderPassEncoderSetBindGroup(GizmoPass,0,this.GizmoOpaqueGroup,0,(uint*)null);
+                Api.RenderPassEncoderSetVertexBuffer(GizmoPass,0,this.GizmoOpaqueBuffer,0,(ulong)this.Marks.Gizmo3D.OpaqueData.Length*sizeof(float));
+                Api.RenderPassEncoderDraw(GizmoPass,(uint)OpaqueCount,1,0,0);
+            }
+            if(TranslucentCount>0&&this.GizmoTranslucentBuffer!=null){
+                Api.RenderPassEncoderSetPipeline(GizmoPass,this.GizmoTranslucentPipeline);
+                Api.RenderPassEncoderSetBindGroup(GizmoPass,0,this.GizmoTranslucentGroup,0,(uint*)null);
+                Api.RenderPassEncoderSetVertexBuffer(GizmoPass,0,this.GizmoTranslucentBuffer,0,(ulong)this.Marks.Gizmo3D.TranslucentData.Length*sizeof(float));
+                Api.RenderPassEncoderDraw(GizmoPass,(uint)TranslucentCount,1,0,0);
+            }
+            End(GizmoPass);
+        }
+
         RenderPassEncoder* Begin(TextureView* View,double Empty=0){
             var Color=new RenderPassColorAttachment{View=View,DepthSlice=uint.MaxValue,LoadOp=LoadOp.Clear,StoreOp=StoreOp.Store,
                 ClearValue=new(Empty,Empty,0,0)};
@@ -448,20 +533,30 @@ internal sealed unsafe partial class CubeViewport{
         if(this.ReachGroup!=null){Api.BindGroupRelease(this.ReachGroup);this.ReachGroup=null;}
         if(this.OutlineGroup!=null){Api.BindGroupRelease(this.OutlineGroup);this.OutlineGroup=null;}
         if(this.MarkGroup!=null){Api.BindGroupRelease(this.MarkGroup);this.MarkGroup=null;}
+        if(this.GizmoOpaqueGroup!=null){Api.BindGroupRelease(this.GizmoOpaqueGroup);this.GizmoOpaqueGroup=null;}
+        if(this.GizmoTranslucentGroup!=null){Api.BindGroupRelease(this.GizmoTranslucentGroup);this.GizmoTranslucentGroup=null;}
         if(this.ChosenDepthView!=null){Api.TextureViewRelease(this.ChosenDepthView);this.ChosenDepthView=null;}
         if(this.ChosenDepth!=null){Api.TextureRelease(this.ChosenDepth);this.ChosenDepth=null;}
         if(this.ReachView!=null){Api.TextureViewRelease(this.ReachView);this.ReachView=null;}
         if(this.Reach!=null){Api.TextureRelease(this.Reach);this.Reach=null;}
         if(this.MarkLayerView!=null){Api.TextureViewRelease(this.MarkLayerView);this.MarkLayerView=null;}
         if(this.MarkLayer!=null){Api.TextureRelease(this.MarkLayer);this.MarkLayer=null;}
+        if(this.GizmoDepthView!=null){Api.TextureViewRelease(this.GizmoDepthView);this.GizmoDepthView=null;}
+        if(this.GizmoDepth!=null){Api.TextureRelease(this.GizmoDepth);this.GizmoDepth=null;}
     }
     private void ReleaseMarks(WebGPU Api){
         if(this.ChosenGroup!=null){Api.BindGroupRelease(this.ChosenGroup);this.ChosenGroup=null;}
         if(this.MarkBuffer!=null){Api.BufferRelease(this.MarkBuffer);this.MarkBuffer=null;}
         this.MarkBufferSize=0;
+        if(this.GizmoOpaqueBuffer!=null){Api.BufferRelease(this.GizmoOpaqueBuffer);this.GizmoOpaqueBuffer=null;}
+        this.GizmoOpaqueBufferSize=0;
+        if(this.GizmoTranslucentBuffer!=null){Api.BufferRelease(this.GizmoTranslucentBuffer);this.GizmoTranslucentBuffer=null;}
+        this.GizmoTranslucentBufferSize=0;
         if(this.ChosenPipeline!=null){Api.RenderPipelineRelease(this.ChosenPipeline);this.ChosenPipeline=null;}
         if(this.ReachPipeline!=null){Api.RenderPipelineRelease(this.ReachPipeline);this.ReachPipeline=null;}
         if(this.OutlinePipeline!=null){Api.RenderPipelineRelease(this.OutlinePipeline);this.OutlinePipeline=null;}
         if(this.MarkPipeline!=null){Api.RenderPipelineRelease(this.MarkPipeline);this.MarkPipeline=null;}
+        if(this.GizmoOpaquePipeline!=null){Api.RenderPipelineRelease(this.GizmoOpaquePipeline);this.GizmoOpaquePipeline=null;}
+        if(this.GizmoTranslucentPipeline!=null){Api.RenderPipelineRelease(this.GizmoTranslucentPipeline);this.GizmoTranslucentPipeline=null;}
     }
 }

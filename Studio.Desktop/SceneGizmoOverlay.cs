@@ -20,109 +20,276 @@ internal static class SceneGizmoOverlay{
 
     internal static void Draw(SceneMarks Marks,SceneGizmo Gizmo){
         Marks.SetCue(Gizmo.Mode,Gizmo.Direction);
-        if(Gizmo.Mode=="Rotation"){DrawTurn(Marks,Gizmo);}else{DrawAxes(Marks,Gizmo);}
-        DrawCue(Marks,Gizmo);
+        if(Gizmo.ViewSpace&&Gizmo.Mode=="Position"){DrawViewMove(Marks.Gizmo3D,Gizmo);return;}
+        if(Gizmo.ViewSpace&&Gizmo.Mode=="Rotation"){DrawViewTurn(Marks.Gizmo3D,Gizmo);return;}
+        if(Gizmo.Mode=="Rotation"){DrawTurn(Marks.Gizmo3D,Gizmo);}else{DrawAxes(Marks.Gizmo3D,Gizmo);}
     }
 
-    private static void DrawAxes(SceneMarks Marks,SceneGizmo Gizmo){
+    private static void DrawAxes(SceneGizmo3D Mesh,SceneGizmo Gizmo){
         var From=Gizmo.Origin+Gizmo.Shift;
-        for(var Index=0;Index<3;Index++){
-            var Along=Gizmo.Direction(Index)*Gizmo.Length;
-            var Color=new MarkColor(AxisColors[Index]);
-            var Width=3f;
-            if(Gizmo.Active==Index||Gizmo.Active<0&&Gizmo.Hover==Index){(Color,Width)=(new(Held),5);}
-            else if(Gizmo.Active>=0){Color=Color.Fade(.35f);}
-            if(Gizmo.Mode=="Scale"){
-                Marks.Line(From,From+Along*.92f,Width,Color,true);
-                Marks.Taper(From+Along*.9f,From+Along,10,10,Color,true);
-            }else{
-                Marks.Line(From,From+Along*.84f,Width,Color,true);
-                Marks.Taper(From+Along*.82f,From+Along,13,0,Color,true);
-            }
-        }
-    }
-
-    private static void DrawTurn(SceneMarks Marks,SceneGizmo Gizmo){
-        var Center=Gizmo.Origin;
-        if(Gizmo.Active<0){
-            for(var Index=0;Index<3;Index++){
-                var Axis=Index;
-                var (From,To)=Gizmo.Quarter(Index);
-                var Rim=Arc(Angle=>Gizmo.OnRing(Axis,Angle),From,To);
-                Marks.Fan(Center,Rim,new(AxisColors[Index],.2f));
-                Marks.Line(Rim,6,new(Gizmo.Hover==Index?Held:AxisColors[Index]),true);
-            }
-            return;
-        }
-        // ドラッグ中は、つかんだ軸だけを残す。回した分を扇で塗り、始まりは中抜き、今の向きは塗った印で示す。
+        var Len=Gizmo.Length;
         var Active=Gizmo.Active;
-        Vector3 On(float Angle,float Scale=1)=>Gizmo.OnRing(Active,Angle,Scale);
-        var Color=new MarkColor(AxisColors[Active]);
-        Marks.Line(Arc(Angle=>On(Angle),0,MathF.Tau),6,Color.Fade(.35f));
-        for(var Index=0;Index<4;Index++){Marks.Line(On(Index*MathF.PI/2,.88f),On(Index*MathF.PI/2,1.08f),2,new(0xFFFFFF,.7f));}
-        var Start=Gizmo.TurnFrom;
-        var Now=Start+Gizmo.Turned;
-        var Sweep=Arc(Angle=>On(Angle),Start,Start+Math.Clamp(Gizmo.Turned,-MathF.Tau,MathF.Tau));
-        Marks.Fan(Center,Sweep,Color.Fade(.42f));
-        Marks.Line(Sweep,6,Color);
-        var Yellow=new MarkColor(Held);
-        Marks.Line([On(Start),Center,On(Now)],2,Yellow);
-        Marks.Line([On(Start,1.03f),On(Start-.07f,1.2f),On(Start+.07f,1.2f),On(Start,1.03f)],2,Yellow,true);
-        Marks.Fan(On(Now,1.03f),[On(Now-.07f,1.2f),On(Now+.07f,1.2f)],Yellow);
-        Marks.Line([On(Now,1.03f),On(Now-.07f,1.2f),On(Now+.07f,1.2f),On(Now,1.03f)],2,Yellow);
+        var Hover=Gizmo.Hover;
+        // 拡縮はピボット位置に白い 3D 立方体（全方向スケール）。移動はジョイント球。
+        if(Gizmo.Mode=="Scale"){
+            var CenterHighlight=Active==6||Active<0&&Hover==6;
+            var CenterColor=new MarkColor(CenterHighlight?Held:0xFFFFFF,Active>=0&&Active!=6?.35f:1f);
+            var Half=Len*(CenterHighlight?.088f:.076f);
+            Mesh.Box(From,Gizmo.Direction(0),Gizmo.Direction(1),Gizmo.Direction(2),new(Half),CenterColor);
+        }else{
+            Mesh.Sphere(From,Len*.056f,14,10,new(0xE0DCEB));
+        }
+
+        // 単軸（0=R, 1=U, 2=F）
+        for(var Index=0;Index<3;Index++){
+            var Dir=Gizmo.Direction(Index);
+            var Along=Dir*Len;
+            var Highlight=Active==Index||Active<0&&Hover==Index
+                ||Active is >=3 and <=5&&(SceneGizmo.Planes[Active-3].A==Index||SceneGizmo.Planes[Active-3].B==Index)
+                ||Active<0&&Hover is >=3 and <=5&&(SceneGizmo.Planes[Hover-3].A==Index||SceneGizmo.Planes[Hover-3].B==Index)
+                ||Gizmo.Mode=="Scale"&&(Active==6||Active<0&&Hover==6);
+            var Dim=Active>=0&&!Highlight;
+            var Color=new MarkColor(Highlight?Held:AxisColors[Index],Dim?.35f:1f);
+            var Thick=Highlight?1.22f:1f;
+            if(Gizmo.Mode=="Scale"){
+                Mesh.Cylinder(From,From+Along*.86f,Len*.022f*Thick,16,Color);
+                var AxisU=Gizmo.Direction((Index+1)%3);
+                var AxisV=Gizmo.Direction((Index+2)%3);
+                var Half=Len*.072f*Thick;
+                Mesh.Box(From+Along*.92f,Dir,AxisU,AxisV,new(Half),Color);
+            }else{
+                Mesh.Cylinder(From,From+Along*.78f,Len*.022f*Thick,16,Color);
+                Mesh.Cone(From+Along*.76f,From+Along,Len*.068f*Thick,20,Color);
+            }
+        }
+
+        // 2 軸平面ハンドル（3=RF, 4=FU, 5=UR）
+        var Min=Len*SceneGizmo.PlaneMin;
+        var Max=Len*SceneGizmo.PlaneMax;
+        for(var PIdx=0;PIdx<3;PIdx++){
+            var PlaneAxis=3+PIdx;
+            var P=SceneGizmo.Planes[PIdx];
+            var Da=Gizmo.Direction(P.A);
+            var Db=Gizmo.Direction(P.B);
+            var Highlight=Active==PlaneAxis||Active<0&&Hover==PlaneAxis;
+            var Dim=Active>=0&&!Highlight;
+            var BaseRgb=AxisColors[P.Normal];
+            var Q0=From+Da*Min+Db*Min;
+            var Q1=From+Da*Max+Db*Min;
+            var Q2=From+Da*Max+Db*Max;
+            var Q3=From+Da*Min+Db*Max;
+            Mesh.Quad(Q0,Q1,Q2,Q3,new(Highlight?Held:BaseRgb,Highlight?.45f:Dim?.10f:.24f));
+            var EdgeColor=new MarkColor(Highlight?Held:BaseRgb,Dim?.3f:1f);
+            var EdgeR=Len*(Highlight?.016f:.011f);
+            Mesh.Cylinder(Q1,Q2,EdgeR,8,EdgeColor);
+            Mesh.Cylinder(Q2,Q3,EdgeR,8,EdgeColor);
+        }
     }
 
-    /// <summary>面を通る光と同じ進みで、軸の上にも光を通す。</summary>
-    private static void DrawCue(SceneMarks Marks,SceneGizmo Gizmo){
-        if(Marks.Cue is not {} Cue){return;}
-        var White=new MarkColor(0xFFFFFF,.9f);
-        if(Gizmo.Mode=="Rotation"){
-            var Ring=Cue.Axis;
-            Marks.Line(Arc(Angle=>Gizmo.OnRing(Ring,Angle),0,MathF.Tau),1.5f,new(AxisColors[Ring],.55f));
-            Marks.Line(Arc(Angle=>Gizmo.OnRing(Ring,Angle),(Cue.Part-.2f)*MathF.Tau,Cue.Part*MathF.Tau),5,White);
+    /// <summary>Shift+Ctrl 押下中の移動ギズモ。視点の左右・上下と中央平面だけを表示（奥行軸なし）。</summary>
+    private static void DrawViewMove(SceneGizmo3D Mesh,SceneGizmo Gizmo){
+        var From=Gizmo.Origin+Gizmo.Shift;
+        var Len=Gizmo.Length;
+        var Active=Gizmo.Active;
+        var Hover=Gizmo.Hover;
+        var Right=Gizmo.ViewRight;
+        var Up=Gizmo.ViewUp;
+
+        var CenterHighlight=Active==6||Active<0&&Hover==6;
+        var Half=Len*(CenterHighlight?.11f:.09f);
+        Mesh.Quad(From-Right*Half-Up*Half,From+Right*Half-Up*Half,From+Right*Half+Up*Half,From-Right*Half+Up*Half,
+            new(CenterHighlight?Held:0xFFFFFF,CenterHighlight?.48f:.26f));
+        var FrameColor=new MarkColor(CenterHighlight?Held:0xFFFFFF);
+        var Fr=Len*.014f;
+        Mesh.Cylinder(From-Right*Half-Up*Half,From+Right*Half-Up*Half,Fr,8,FrameColor);
+        Mesh.Cylinder(From+Right*Half-Up*Half,From+Right*Half+Up*Half,Fr,8,FrameColor);
+        Mesh.Cylinder(From+Right*Half+Up*Half,From-Right*Half+Up*Half,Fr,8,FrameColor);
+        Mesh.Cylinder(From-Right*Half+Up*Half,From-Right*Half-Up*Half,Fr,8,FrameColor);
+
+        foreach(var (AxisId,Dir,Rgb) in new[]{(7,Right,AxisColors[0]),(8,Up,AxisColors[1])}){
+            var Highlight=Active==AxisId||Active==6||Active<0&&(Hover==AxisId||Hover==6);
+            var Dim=Active>=0&&!Highlight;
+            var Color=new MarkColor(Highlight?Held:Rgb,Dim?.35f:1f);
+            var Thick=Highlight?1.22f:1f;
+            Mesh.Cylinder(From,From+Dir*(Len*.78f),Len*.022f*Thick,16,Color);
+            Mesh.Cone(From+Dir*(Len*.76f),From+Dir*Len,Len*.068f*Thick,20,Color);
+        }
+    }
+
+    /// <summary>Shift+Ctrl 押下中の回転ギズモ。視点奥行軸（ViewForward）まわりのリングと UE5 風扇表示。</summary>
+    private static void DrawViewTurn(SceneGizmo3D Mesh,SceneGizmo Gizmo){
+        var Center=Gizmo.Origin;
+        var Len=Gizmo.Length;
+        var U=Gizmo.ViewRight;
+        var V=Gizmo.ViewUp;
+        var Active=Gizmo.Active==9;
+        var Highlight=Active||Gizmo.Hover==9;
+        if(!Active){
+            Mesh.TubeArc(Center,U,V,Len,Len*(Highlight?.028f:.022f),0,MathF.Tau,64,12,new(Highlight?Held:0xFFFFFF),RoundEnds:false);
             return;
         }
-        for(var Index=0;Index<3;Index++){
-            if(Cue.Axis>=0&&Cue.Axis!=Index){continue;}
-            var Along=Gizmo.Direction(Index)*Gizmo.Length;
-            Marks.Line(Gizmo.Origin+Along*MathF.Max(0,Cue.Part-.3f),Gizmo.Origin+Along*Cue.Part,5,White);
-        }
+        DrawFanGauge(Mesh,Center,U,V,Len,Gizmo.TurnFrom,Gizmo.Turned,0xFFFFFF);
     }
 
-    /// <summary>軸の名前と、回している角度。<paramref name="Project"/> は世界の点を画面の場所へ移す。</summary>
+    private static void DrawTurn(SceneGizmo3D Mesh,SceneGizmo Gizmo){
+        var Center=Gizmo.Origin;
+        var Len=Gizmo.Length;
+        var Active=Gizmo.Active;
+        var Hover=Gizmo.Hover;
+        if(Active<0){
+            Mesh.Sphere(Center,Len*.036f,12,8,new(0xD8D4E4));
+            for(var Index=0;Index<3;Index++){
+                var AxisU=Gizmo.Direction((Index+1)%3);
+                var AxisV=Gizmo.Direction((Index+2)%3);
+                var (From,To)=Gizmo.Quarter(Index);
+                var Highlight=Hover==Index
+                    ||Hover is >=3 and <=5&&(SceneGizmo.Planes[Hover-3].A==Index||SceneGizmo.Planes[Hover-3].B==Index);
+                var Color=new MarkColor(Highlight?Held:AxisColors[Index]);
+                var Tube=Len*(Highlight?.030f:.024f);
+                Mesh.Fan(Center,AxisU,AxisV,Len,From,To,20,new(AxisColors[Index],Highlight?.28f:.15f));
+                Mesh.TubeArc(Center,AxisU,AxisV,Len,Tube,From,To,24,12,Color,RoundEnds:true);
+            }
+            // 2 軸回転コーナーハンドル（3=RF, 4=FU, 5=UR）
+            for(var PIdx=0;PIdx<3;PIdx++){
+                var P=SceneGizmo.Planes[PIdx];
+                var Corner=Gizmo.RotateCornerPoint(PIdx);
+                var Highlight=Hover==3+PIdx;
+                var Color=new MarkColor(Highlight?Held:AxisColors[P.Normal]);
+                var Half=Len*(Highlight?.068f:.052f);
+                Mesh.Box(Corner,Gizmo.Direction(0),Gizmo.Direction(1),Gizmo.Direction(2),new(Half),Color);
+            }
+            return;
+        }
+        if(Active is >=3 and <=5){
+            // 2 軸回転ドラッグ中：対象の 2 本のリングを扇付きで強調。
+            var P=SceneGizmo.Planes[Active-3];
+            foreach(var (Axis,Angle) in new[]{(P.A,Gizmo.Turned),(P.B,Gizmo.Turned2)}){
+                var U=Gizmo.Direction((Axis+1)%3);
+                var V=Gizmo.Direction((Axis+2)%3);
+                DrawFanGauge(Mesh,Center,U,V,Len,0,Angle,AxisColors[Axis]);
+            }
+            return;
+        }
+        // 単軸ドラッグ中：UE5 参考の扇状表示（全周ガイド＋回した分の扇＋目盛り＋開始/現在マーカー）。
+        var ActiveU=Gizmo.Direction((Active+1)%3);
+        var ActiveV=Gizmo.Direction((Active+2)%3);
+        DrawFanGauge(Mesh,Center,ActiveU,ActiveV,Len,Gizmo.TurnFrom,Gizmo.Turned,AxisColors[Active]);
+    }
+
+    private static void DrawFanGauge(SceneGizmo3D Mesh,Vector3 Center,Vector3 U,Vector3 V,float Len,float Start,float Turned,uint Rgb){
+        var Color=new MarkColor(Rgb);
+        Mesh.TubeArc(Center,U,V,Len,Len*.014f,0,MathF.Tau,64,10,Color.Fade(.28f),RoundEnds:false);
+        // 15° ごとの短い目盛り、45°/90° ごとの長い目盛り（UE5 の角度ゲージ風）。
+        for(var Step=0;Step<24;Step++){
+            var Angle=Start+Step*(MathF.Tau/24);
+            var Radial=U*MathF.Cos(Angle)+V*MathF.Sin(Angle);
+            var Major=Step%6==0;
+            var Mid=Step%3==0;
+            var Inner=Major?.84f:Mid?.90f:.94f;
+            var Outer=Major?1.08f:1.03f;
+            Mesh.Cylinder(Center+Radial*(Len*Inner),Center+Radial*(Len*Outer),Len*(Major?.011f:.006f),6,new(0xFFFFFF,Major?.80f:.42f));
+        }
+        var Sweep=Math.Clamp(Turned,-MathF.Tau,MathF.Tau);
+        var SweepSteps=Math.Max(6,(int)MathF.Ceiling(MathF.Abs(Sweep)/.07f));
+        if(MathF.Abs(Sweep)>1e-3f){
+            Mesh.Fan(Center,U,V,Len,Start,Start+Sweep,SweepSteps,Color.Fade(.42f));
+            Mesh.TubeArc(Center,U,V,Len,Len*.026f,Start,Start+Sweep,SweepSteps,12,Color,RoundEnds:true);
+        }
+        var Yellow=new MarkColor(Held);
+        Vector3 On(float Angle,float Scale=1)=>Center+(U*MathF.Cos(Angle)+V*MathF.Sin(Angle))*(Len*Scale);
+        var Now=Start+Turned;
+        Mesh.Cylinder(Center,On(Start),Len*.011f,8,new(0xFFFFFF,.9f));
+        Mesh.Cylinder(Center,On(Now),Len*.014f,8,Yellow);
+        Mesh.Cone(On(Now,1.18f),On(Now,1.01f),Len*.050f,12,Yellow);
+    }
+
+    /// <summary>軸の名前、2 軸ハンドル名、回している角度（UE5 風）。</summary>
     internal static void Label(Canvas Target,SceneGizmo? Gizmo,Func<Vector3,Windows.Foundation.Point?> Project){
-        for(var Index=0;Index<3;Index++){
-            if(Gizmo==null){Hide(Index);continue;}
-            var Name=Names[Index];
-            Vector3 At;
-            var Size=UiScale.Text;
-            if(Gizmo.Active>=0){
-                if(Index!=Gizmo.Active){Hide(Index);continue;}
-                if(Gizmo.Mode=="Rotation"){
-                    // 小数 2 桁の度数を、今の向きの外側に出す。
-                    At=Gizmo.OnRing(Index,Gizmo.TurnFrom+Gizmo.Turned,1.42f);
-                    Name+=" "+(Gizmo.Turned*180/MathF.PI).ToString("0.00",CultureInfo.InvariantCulture)+"°";
-                    Size=UiScale.Title;
-                }else{
-                    At=Gizmo.Origin+Gizmo.Shift+Gizmo.Direction(Index)*Gizmo.Length*1.14f;
+        // スロット 0..2 = 軸ラベル/回転角度、3..5 = 2 軸ラベル。
+        for(var Slot=0;Slot<6;Slot++){Hide(Slot);}
+        if(Gizmo==null){return;}
+
+        if(Gizmo.ViewSpace&&Gizmo.Mode=="Position"){
+            if(Gizmo.Active is <0 or 7){PutAt(0,"視点右",Gizmo.Origin+Gizmo.Shift+Gizmo.ViewRight*Gizmo.Length*1.16f,UiScale.Text,Gizmo.Active==7||Gizmo.Hover==7?Held:AxisColors[0]);}
+            if(Gizmo.Active is <0 or 8){PutAt(1,"視点上",Gizmo.Origin+Gizmo.Shift+Gizmo.ViewUp*Gizmo.Length*1.16f,UiScale.Text,Gizmo.Active==8||Gizmo.Hover==8?Held:AxisColors[1]);}
+            if(Gizmo.Active==6||Gizmo.Active<0&&Gizmo.Hover==6){PutAt(3,"視点平面",Gizmo.Origin+Gizmo.Shift+Gizmo.ViewUp*Gizmo.Length*-.18f,UiScale.Text,Held);}
+            return;
+        }
+        if(Gizmo.ViewSpace&&Gizmo.Mode=="Rotation"){
+            if(Gizmo.Active==9){
+                var Deg=(Gizmo.Turned*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)+"°";
+                PutAt(0,"視点奥行 "+Deg,Gizmo.OnRing(9,Gizmo.TurnFrom+Gizmo.Turned,1.38f),UiScale.Title,Held);
+            }else{
+                PutAt(0,"視点奥行",Gizmo.OnRing(9,MathF.PI*.25f,1.16f),UiScale.Text,Gizmo.Hover==9?Held:0xFFFFFF);
+            }
+            return;
+        }
+
+        if(Gizmo.Active>=0){
+            if(Gizmo.Mode=="Rotation"&&Gizmo.Active is >=0 and <=2){
+                var Index=Gizmo.Active;
+                var Deg=(Gizmo.Turned*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)+"°";
+                var Mid=Gizmo.OnRing(Index,Gizmo.TurnFrom+Gizmo.Turned*.5f,1.32f);
+                if(Project(Mid) is {} Place){
+                    // 輪が真横に近いときは現在位置の外側へ逃がす。
+                    if(Project(Gizmo.Origin) is {} Center&&Project(Gizmo.OnRing(Index,Gizmo.TurnFrom+Gizmo.Turned,1.2f)) is {} Mark){
+                        var Away=new Vector2((float)(Mark.X-Center.X),(float)(Mark.Y-Center.Y));
+                        Away=Away.LengthSquared()<1?-Vector2.UnitY:Vector2.Normalize(Away);
+                        var Least=(float)UiScale.Size(18)+MathF.Abs(Away.X)*(float)UiScale.Size(34);
+                        if(Vector2.Distance(new((float)Place.X,(float)Place.Y),new((float)Mark.X,(float)Mark.Y))<Least){
+                            Place=new(Mark.X+Away.X*Least,Mark.Y+Away.Y*Least);
+                        }
+                    }
+                    Put(Target,0,$"{Names[Index]} {Deg}",Place,UiScale.Title,Held);
                 }
-            }else if(Gizmo.Mode=="Rotation"){
+                return;
+            }
+            if(Gizmo.Mode=="Rotation"&&Gizmo.Active is >=3 and <=5){
+                var P=SceneGizmo.Planes[Gizmo.Active-3];
+                var DegA=(Gizmo.Turned*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)+"°";
+                var DegB=(Gizmo.Turned2*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)+"°";
+                PutAt(0,$"{SceneGizmo.AxisNames[Gizmo.Active]} {Names[P.A]}:{DegA} {Names[P.B]}:{DegB}",Gizmo.Origin+Gizmo.Direction(P.Normal)*Gizmo.Length*-.2f,UiScale.Title,Held);
+                return;
+            }
+            if(Gizmo.Active==6){
+                PutAt(0,"全方向",Gizmo.Origin+Gizmo.Shift+Gizmo.Direction(1)*Gizmo.Length*-.22f,UiScale.Text,Held);
+                return;
+            }
+            if(Gizmo.Active is >=3 and <=5){
+                var P=SceneGizmo.Planes[Gizmo.Active-3];
+                var Mid=(SceneGizmo.PlaneMin+SceneGizmo.PlaneMax)*.5f*Gizmo.Length;
+                PutAt(Gizmo.Active,SceneGizmo.AxisNames[Gizmo.Active],Gizmo.Origin+Gizmo.Shift+(Gizmo.Direction(P.A)+Gizmo.Direction(P.B))*Mid,UiScale.Text,Held);
+                return;
+            }
+            PutAt(Gizmo.Active,Names[Gizmo.Active],Gizmo.Origin+Gizmo.Shift+Gizmo.Direction(Gizmo.Active)*Gizmo.Length*1.16f,UiScale.Text,Held);
+            return;
+        }
+
+        // 待機中：単軸ラベル
+        for(var Index=0;Index<3;Index++){
+            Vector3 At;
+            if(Gizmo.Mode=="Rotation"){
                 var (From,To)=Gizmo.Quarter(Index);
                 At=Gizmo.OnRing(Index,(From+To)*.5f,1.16f);
             }else{
-                At=Gizmo.Tip(Index)+Gizmo.Direction(Index)*Gizmo.Length*.14f;
+                At=Gizmo.Tip(Index)+Gizmo.Direction(Index)*Gizmo.Length*.16f;
             }
-            if(Project(At) is not {} Place){Hide(Index);continue;}
-            if(Gizmo.Turning&&Project(Gizmo.Origin) is {} Center&&Project(Gizmo.OnRing(Index,Gizmo.TurnFrom+Gizmo.Turned,1.2f)) is {} Mark){
-                // 輪が真横に近いと外側へ離れないので、画面の上で印から離す。
-                var Away=new Vector2((float)(Mark.X-Center.X),(float)(Mark.Y-Center.Y));
-                Away=Away.LengthSquared()<1?-Vector2.UnitY:Vector2.Normalize(Away);
-                var Least=(float)UiScale.Size(16)+MathF.Abs(Away.X)*(float)UiScale.Size(34);
-                if(Vector2.Distance(new((float)Place.X,(float)Place.Y),new((float)Mark.X,(float)Mark.Y))<Least){
-                    Place=new(Mark.X+Away.X*Least,Mark.Y+Away.Y*Least);
-                }
-            }
-            Put(Target,Index,Name,Place,Size,Gizmo.Active>=0?Held:AxisColors[Index]);
+            PutAt(Index,Names[Index],At,UiScale.Text,Gizmo.Hover==Index?Held:AxisColors[Index]);
+        }
+        // 待機中：2 軸ラベル（ホバー中に出すか、回転のコーナーハンドル横）
+        if(Gizmo.Hover is >=3 and <=5){
+            var PIdx=Gizmo.Hover-3;
+            var P=SceneGizmo.Planes[PIdx];
+            var At=Gizmo.Mode=="Rotation"
+                ?Gizmo.RotateCornerPoint(PIdx)+Gizmo.Direction(P.Normal)*Gizmo.Length*.04f
+                :Gizmo.Origin+(Gizmo.Direction(P.A)+Gizmo.Direction(P.B))*((SceneGizmo.PlaneMin+SceneGizmo.PlaneMax)*.5f*Gizmo.Length);
+            PutAt(Gizmo.Hover,SceneGizmo.AxisNames[Gizmo.Hover],At,UiScale.Text,Held);
+        }else if(Gizmo.Mode=="Scale"&&Gizmo.Hover==6){
+            PutAt(3,"全方向",Gizmo.Origin-Gizmo.ViewUp*Gizmo.Length*.2f,UiScale.Text,Held);
+        }
+
+        void PutAt(int Slot,string Text,Vector3 World,double Size,uint Rgb){
+            if(Project(World) is {} Place){Put(Target,Slot,Text,Place,Size,Rgb);}
         }
         void Hide(int Index){
             if(Index<Target.Children.Count){Target.Children[Index].Visibility=Visibility.Collapsed;}

@@ -55,6 +55,22 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private uint DepthWidth,DepthHeight;
     private Point? Pointer;
     private bool Panning;
+    private bool RightLooking;
+    internal bool IsRightLooking=>this.RightLooking;
+    /// <summary>右クリック移動中に押していたキー。離される（KeyUp）までツール切替をさせない。</summary>
+    private readonly HashSet<VirtualKey> SuppressedToolKeys=[];
+    internal bool IsToolKeySuppressed(VirtualKey Key)=>this.SuppressedToolKeys.Contains(Key);
+    private void EndRightLook(){
+        if(this.RightLooking){
+            foreach(var Key in new[]{VirtualKey.Q,VirtualKey.W,VirtualKey.E,VirtualKey.A,VirtualKey.S,VirtualKey.D}){
+                if((Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Key)&Windows.UI.Core.CoreVirtualKeyStates.Down)!=0){
+                    this.SuppressedToolKeys.Add(Key);
+                }
+            }
+        }
+        this.RightLooking=false;
+        this.Held=FlightKeys.None;
+    }
     /// <summary>つかんだ場所の奥行き。平行移動で、その場所がポインターに付いてくるようにする。</summary>
     private float PanDepth;
     private float Yaw,Pitch=.18f;
@@ -151,16 +167,26 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             if(OperatingSystem.IsBrowser()){return;}
             var Point=Args.GetCurrentPoint(this);
             var Middle=Point.Properties.IsMiddleButtonPressed;
-            if((Middle||Point.Properties.IsRightButtonPressed)&&this.InputHost.CapturePointer(Args.Pointer)){
-                this.Panning=Middle;
-                if(Middle){this.BeginPan(Point.Position);}
+            var Right=Point.Properties.IsRightButtonPressed;
+            if(Middle||Right){
+                this.InputHost.CapturePointer(Args.Pointer);
+                this.Panning=Middle&&!Right;
+                this.RightLooking=Right;
+                if(this.Panning){this.BeginPan(Point.Position);}
                 this.Pointer=Point.Position;
                 Args.Handled=true;
             }
         };
         this.InputHost.PointerMoved+=(_,Args)=>{
             if(this.Pointer is not Point From){return;}
-            var To=Args.GetCurrentPoint(this).Position;
+            var Current=Args.GetCurrentPoint(this);
+            if(!Current.Properties.IsRightButtonPressed&&!Current.Properties.IsMiddleButtonPressed){
+                this.Pointer=null;
+                this.Panning=false;
+                this.EndRightLook();
+                return;
+            }
+            var To=Current.Position;
             var X=(float)(To.X-From.X);
             var Y=(float)(To.Y-From.Y);
             if(this.Panning){this.Pan(X,Y);}else{this.Orbit(X*.006f,Y*.006f);}
@@ -172,14 +198,32 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             this.Approach(Point.Position,Point.Properties.MouseWheelDelta/120f);
             Args.Handled=true;
         };
-        this.InputHost.PointerCaptureLost+=(_,_)=>this.Pointer=null;
+        this.InputHost.PointerCaptureLost+=(_,_)=>{this.Pointer=null;this.Panning=false;this.EndRightLook();};
         this.InputHost.PointerReleased+=(_,Args)=>{
-            if(this.Pointer!=null){this.InputHost.ReleasePointerCapture(Args.Pointer);}
+            var Current=Args.GetCurrentPoint(this);
+            if(!Current.Properties.IsRightButtonPressed){this.EndRightLook();}
+            this.Panning=Current.Properties.IsMiddleButtonPressed&&!this.RightLooking;
+            if(!this.RightLooking&&!this.Panning&&this.Pointer!=null){
+                this.Pointer=null;
+                this.InputHost.ReleasePointerCapture(Args.Pointer);
+            }
         };
         this.InputHost.KeyDown+=(_,Args)=>{
+            if(this.RightLooking&&Args.Key is VirtualKey.Q or VirtualKey.W or VirtualKey.E or VirtualKey.A or VirtualKey.S or VirtualKey.D){
+                this.SuppressedToolKeys.Add(Args.Key);
+            }
             var Movement=MovementKey(Args.Key);
             if(Movement!=FlightKeys.None){
-                if(!OperatingSystem.IsBrowser()){this.SetFlightKey(Movement,true);}
+                if(this.RightLooking){
+                    if(!OperatingSystem.IsBrowser()){this.SetFlightKey(Movement,true);}
+                    Args.Handled=true;return;
+                }
+                if(this.SuppressedToolKeys.Contains(Args.Key)){
+                    Args.Handled=true;return;
+                }
+                return;
+            }
+            if(this.SuppressedToolKeys.Contains(Args.Key)){
                 Args.Handled=true;return;
             }
             switch(Args.Key){
@@ -192,10 +236,11 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             Args.Handled=true;
         };
         this.InputHost.KeyUp+=(_,Args)=>{
+            var WasSuppressed=this.SuppressedToolKeys.Remove(Args.Key);
             var Movement=MovementKey(Args.Key);
             if(Movement!=FlightKeys.None){
                 if(!OperatingSystem.IsBrowser()){this.SetFlightKey(Movement,false);}
-                Args.Handled=true;
+                if(this.RightLooking||WasSuppressed){Args.Handled=true;}
             }
         };
         this.InputHost.LostFocus+=(_,_)=>{
@@ -217,7 +262,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         };
     }
 
-    internal void ClearInput(){this.Held=FlightKeys.None;this.Pointer=null;}
+    internal void ClearInput(){this.Held=FlightKeys.None;this.Pointer=null;this.Panning=false;this.RightLooking=false;this.SuppressedToolKeys.Clear();}
     internal void SetFlightKey(FlightKeys Key,bool Pressed){
         if(Key==FlightKeys.None){return;}
         if(Pressed){
@@ -229,7 +274,6 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private static FlightKeys MovementKey(VirtualKey Key)=>Key switch{
         VirtualKey.W=>FlightKeys.Forward,VirtualKey.S=>FlightKeys.Back,
         VirtualKey.A=>FlightKeys.Left,VirtualKey.D=>FlightKeys.Right,
-        VirtualKey.Q=>FlightKeys.Down,VirtualKey.E=>FlightKeys.Up,
         VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift=>FlightKeys.Fast,
         _=>FlightKeys.None,
     };
@@ -505,7 +549,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             (this.DepthWidth,this.DepthHeight)=(Width,Height);
         }
         var Now=this.Clock.Elapsed.TotalSeconds;
-        var Move=CameraFlight.Step(this.Held,this.Yaw,(float)(Now-this.PreviousFrame),3.2f);
+        var Move=CameraFlight.Step(this.Held,this.Yaw,this.RightLooking?this.Pitch:0,(float)(Now-this.PreviousFrame),3.2f);
         this.Position+=Move;
         this.PreviousFrame=Now;
         var Live=this.Moment;

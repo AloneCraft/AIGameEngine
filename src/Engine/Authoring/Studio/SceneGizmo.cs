@@ -11,11 +11,20 @@ namespace AIGameEngine.Editor;
 /// <summary>
 /// 選んだ物の移動・回転・拡縮。つかむ場所の判定と、ドラッグの結果の計算だけを行い、描画は呼び出し側に任せる。
 /// 移動は親の向き、回転と拡縮は物自身の向きの軸で行う。保存する値がその向きで決まるため、見た目と値が一致する。
+/// Axis: 0..2 = 単軸 R/U/F、3..5 = 2 軸平面 RF/FU/UR、6 = 全方向（拡縮）または視点平面（Shift+Ctrl 移動）、
+/// 7 = 視点左右、8 = 視点上下、9 = 視点奥行軸回転。
 /// </summary>
 internal sealed class SceneGizmo{
     private sealed record Handle(string Id,string Path,string Name,JsonObject Members,Matrix4x4 Parent,Matrix4x4 World);
     private static readonly string[] Keys=["R","U","F"];
     private static readonly Vector3[] Units=[Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ];
+    /// <summary>2 軸平面ハンドル（3=RF, 4=FU, 5=UR）の構成軸と法線軸。</summary>
+    internal static readonly (int A,int B,int Normal)[] Planes=[(0,2,1),(2,1,0),(1,0,2)];
+    internal static readonly string[] AxisNames=["R","U","F","RF","FU","UR","全方向","視点左右","視点上下","視点奥行"];
+    /// <summary>2 軸平面プレートの最小・最大位置（長さに対する割合）。</summary>
+    internal const float PlaneMin=.24f,PlaneMax=.46f;
+    /// <summary>2 軸回転コーナーハンドルの各軸方向オフセット（長さに対する割合）。</summary>
+    internal const float RotateCorner=.50f;
     /// <summary>軸の長さ。表示の高さに対する割合で、遠くても近くても同じ大きさに見える。</summary>
     private const float ScreenLength=.13f;
 
@@ -26,12 +35,18 @@ internal sealed class SceneGizmo{
     private int Axis=-1;
     private Point Start;
     private float StartAlong;
+    private Vector3 StartPlaneHit;
+    private Vector3 WorldShift;
     private double? LastAngle;
     /// <summary>ドラッグの量。移動は世界の長さ、回転はラジアン、拡縮は倍率 − 1。</summary>
     private double Amount;
+    /// <summary>2 軸移動・2 軸回転の 2 つ目の成分。</summary>
+    private double Amount2;
     private bool Dragged;
 
     internal string Mode="Position";
+    /// <summary>Shift+Ctrl 押下中の視点基準モード。</summary>
+    internal bool ViewSpace{get;set;}
     internal string? Selection=>this.Selected?.Id;
     internal string SelectionName=>this.Selected?.Name??"";
     /// <summary>ポインターが重なっている軸。なければ -1。</summary>
@@ -43,6 +58,8 @@ internal sealed class SceneGizmo{
     /// <summary>始めてから回した角度。1 周を超えても続けて数える。</summary>
     internal bool Turning=>this.Axis>=0&&this.Mode=="Rotation";
     internal float Turned=>this.Axis>=0&&this.Mode=="Rotation"?(float)this.Amount:0;
+    internal float Turned2=>this.Axis is >=3 and <=5&&this.Mode=="Rotation"?(float)this.Amount2:0;
+    internal bool IsViewAxis=>this.Axis is >=6 and <=9&&this.ViewSpace;
 
     internal SceneGizmo(Document Doc,Size Size,RenderPreviewCamera Camera){
         this.Camera=Camera;
@@ -97,15 +114,32 @@ internal sealed class SceneGizmo{
         return Vector3.Normalize(Vector3.Transform(new Vector3((At.X-this.Size.Width*.5f)*Scale,(this.Size.Height*.5f-At.Y)*Scale,1),this.Orientation));
     }
 
+    internal Vector3 ViewRight=>Vector3.Transform(Vector3.UnitX,this.Orientation);
+    internal Vector3 ViewUp=>Vector3.Transform(Vector3.UnitY,this.Orientation);
+    internal Vector3 ViewForward=>Vector3.Transform(Vector3.UnitZ,this.Orientation);
+
     /// <summary>選んだ物の中心。</summary>
     internal Vector3 Origin=>this.Selected?.World.Translation??default;
     /// <summary>移動のドラッグで、中心が動いた量。</summary>
-    internal Vector3 Shift=>this.Axis>=0&&this.Mode=="Position"?this.Direction(this.Axis)*(float)this.Amount:default;
+    internal Vector3 Shift{
+        get{
+            if(this.Axis<0||this.Mode!="Position"){return default;}
+            if(this.Axis is >=6 and <=8){return this.WorldShift;}
+            if(this.Axis is >=3 and <=5){
+                var P=Planes[this.Axis-3];
+                return this.Direction(P.A)*(float)this.Amount+this.Direction(P.B)*(float)this.Amount2;
+            }
+            return this.Direction(this.Axis)*(float)this.Amount;
+        }
+    }
     internal float Length=>this.LengthOf(this.Origin);
     private float LengthOf(Vector3 At)=>MathF.Max(this.InView(At).Z,this.Camera.NearZ)*this.ViewHeight*ScreenLength;
     /// <summary>今の道具で使う軸の、世界での向き。</summary>
     internal Vector3 Direction(int Index){
-        if(this.Selected is not {} H){return Units[Index];}
+        if(Index==7){return this.ViewRight;}
+        if(Index==8){return this.ViewUp;}
+        if(Index==9){return this.ViewForward;}
+        if(this.Selected is not {} H||Index is <0 or >2){return Units[Math.Clamp(Index,0,2)];}
         var Frame=H.Parent;
         if(this.Mode!="Position"){Frame=Matrix4x4.CreateFromQuaternion(Rotation(H.Members["Rotation"]))*H.Parent;}
         var Found=Vector3.TransformNormal(Units[Index],Frame);
@@ -113,13 +147,28 @@ internal sealed class SceneGizmo{
     }
     /// <summary>軸の先端。</summary>
     internal Vector3 Tip(int Index)=>this.Origin+this.Direction(Index)*this.Length;
-    /// <summary>軸のまわりの輪の上の点。角度は、次の軸から、その次の軸へ向かって増える。</summary>
+    /// <summary>2 軸回転コーナーハンドルの位置（3=RF, 4=FU, 5=UR）。</summary>
+    internal Vector3 RotateCornerPoint(int PlaneIndex){
+        var P=Planes[PlaneIndex];
+        var (FromA,ToA)=this.Quarter(P.Normal);
+        var Mid=(FromA+ToA)*.5f;
+        var SignA=MathF.Cos(Mid)>=0?1f:-1f;
+        var SignB=MathF.Sin(Mid)>=0?1f:-1f;
+        var U=this.Direction((P.Normal+1)%3);
+        var V=this.Direction((P.Normal+2)%3);
+        return this.Origin+(U*SignA+V*SignB)*(this.Length*RotateCorner);
+    }
+    /// <summary>軸のまわりの輪の上の点。角度は、次の軸から、その次の軸へ向かって増える。Index==9 は視点奥行軸リング。</summary>
     internal Vector3 OnRing(int Index,float Angle,float Scale=1){
         var (Sin,Cos)=MathF.SinCos(Angle);
+        if(Index==9){
+            return this.Origin+(this.ViewRight*Cos+this.ViewUp*Sin)*(this.Length*Scale);
+        }
         return this.Origin+(this.Direction((Index+1)%3)*Cos+this.Direction((Index+2)%3)*Sin)*(this.Length*Scale);
     }
     /// <summary>待っているときに見せる 4 分の 1 の弧。カメラに近い側を向く。</summary>
     internal (float From,float To) Quarter(int Index){
+        if(Index==9){return (0,MathF.Tau);}
         var Toward=this.Eye-this.Origin;
         var A=Vector3.Dot(this.Direction((Index+1)%3),Toward)>=0;
         var B=Vector3.Dot(this.Direction((Index+2)%3),Toward)>=0;
@@ -131,6 +180,14 @@ internal sealed class SceneGizmo{
         this.Selected!=null&&this.Project(this.Origin) is {} From&&this.Project(this.Tip(Index)) is {} End?(From,End):null;
     /// <summary>つかめる場所の真ん中。移動と拡縮は軸、回転は弧の中央。</summary>
     internal Vector2? GrabPoint(int Index){
+        if(Index==6){return this.Selected==null?null:this.Project(this.Origin);}
+        if(Index is >=3 and <=5){
+            if(this.Selected==null){return null;}
+            if(this.Mode=="Rotation"){return this.Project(this.RotateCornerPoint(Index-3));}
+            var P=Planes[Index-3];
+            var Mid=(PlaneMin+PlaneMax)*.5f*this.Length;
+            return this.Project(this.Origin+(this.Direction(P.A)+this.Direction(P.B))*Mid);
+        }
         if(this.Mode!="Rotation"){return this.ScreenAxis(Index) is {} Line?(Line.A+Line.B)*.5f:null;}
         var (From,To)=this.Quarter(Index);
         return this.Selected==null?null:this.Project(this.OnRing(Index,(From+To)*.5f));
@@ -148,11 +205,67 @@ internal sealed class SceneGizmo{
 
     // ---- つかむ ----
 
+    private static bool PointInQuad(Vector2 P,Vector2 A,Vector2 B,Vector2 C,Vector2 D){
+        static float Cross(Vector2 O,Vector2 X,Vector2 Y)=>(X.X-O.X)*(Y.Y-O.Y)-(X.Y-O.Y)*(Y.X-O.X);
+        var C1=Cross(A,B,P);var C2=Cross(B,C,P);var C3=Cross(C,D,P);var C4=Cross(D,A,P);
+        return (C1>=0&&C2>=0&&C3>=0&&C4>=0)||(C1<=0&&C2<=0&&C3<=0&&C4<=0);
+    }
+
     private (int Axis,float Angle) Find(Point At){
         var Found=(Axis:-1,Angle:0f);
         if(this.Selected==null||this.Project(this.Origin) is not {} Center){return Found;}
         var Cursor=new Vector2(At.X,At.Y);
-        var Best=10f;
+        var Best=12f;
+
+        if(this.ViewSpace&&this.Mode=="Position"){
+            if(Vector2.Distance(Cursor,Center)<=18f){return (6,0);}
+            foreach(var ViewAxis in new[]{7,8}){
+                if(this.Project(this.Tip(ViewAxis)) is {} End&&Vector2.DistanceSquared(Center,End)>=4){
+                    Check(Center,End,ViewAxis,0,0);
+                }
+            }
+            return Found;
+        }
+        if(this.ViewSpace&&this.Mode=="Rotation"){
+            const int RingSteps=48;
+            for(var Step=0;Step<RingSteps;Step++){
+                var A=MathF.Tau*Step/RingSteps;
+                var B=MathF.Tau*(Step+1)/RingSteps;
+                if(this.Project(this.OnRing(9,A)) is {} P&&this.Project(this.OnRing(9,B)) is {} Q){Check(P,Q,9,A,B);}
+            }
+            return Found;
+        }
+
+        if(this.Mode=="Scale"&&Vector2.Distance(Cursor,Center)<=16f){
+            // ピボット中心の白い立方体は全方向スケール。
+            return (6,0);
+        }
+
+        if(this.Mode=="Rotation"){
+            // 2 軸回転コーナーハンドル（3=RF, 4=FU, 5=UR）を単軸弧より先に判定する。
+            for(var PIdx=0;PIdx<3;PIdx++){
+                if(this.Project(this.RotateCornerPoint(PIdx)) is {} Corner&&Vector2.Distance(Cursor,Corner)<=14f){
+                    return (3+PIdx,0);
+                }
+            }
+        }else{
+            // 2 軸平面ハンドル（3=RF, 4=FU, 5=UR）を単軸より先に判定する。
+            var L=this.Length;
+            for(var PIdx=0;PIdx<3;PIdx++){
+                var P=Planes[PIdx];
+                var Da=this.Direction(P.A);
+                var Db=this.Direction(P.B);
+                var Q0=this.Origin+Da*(L*PlaneMin)+Db*(L*PlaneMin);
+                var Q1=this.Origin+Da*(L*PlaneMax)+Db*(L*PlaneMin);
+                var Q2=this.Origin+Da*(L*PlaneMax)+Db*(L*PlaneMax);
+                var Q3=this.Origin+Da*(L*PlaneMin)+Db*(L*PlaneMax);
+                if(this.Project(Q0) is {} S0&&this.Project(Q1) is {} S1&&this.Project(Q2) is {} S2&&this.Project(Q3) is {} S3
+                    &&PointInQuad(Cursor,S0,S1,S2,S3)){
+                    return (3+PIdx,0);
+                }
+            }
+        }
+
         for(var Index=0;Index<3;Index++){
             if(this.Mode!="Rotation"){
                 if(this.Project(this.Tip(Index)) is not {} End||Vector2.DistanceSquared(Center,End)<4){continue;}
@@ -188,23 +301,44 @@ internal sealed class SceneGizmo{
         (this.Axis,this.TurnFrom)=this.Find(At);
         this.Start=At;
         this.Amount=0;
+        this.Amount2=0;
+        this.WorldShift=default;
         this.Dragged=false;
         if(this.Axis<0){return false;}
-        this.LastAngle=this.AngleAt(At);
-        this.StartAlong=this.AlongAxis(At)??0;
+        this.LastAngle=this.Axis is >=0 and <=2 or 9?this.AngleAt(At):null;
+        this.StartAlong=this.Axis is >=0 and <=2?this.AlongAxis(At)??0:0;
+        if(this.ActivePlaneNormal() is {} PlaneNormal){
+            this.StartPlaneHit=this.PlaneHit(At,PlaneNormal)??this.Origin;
+        }
         return true;
     }
-    internal void Cancel(){this.Axis=-1;this.Amount=0;}
+    internal void Cancel(){this.Axis=-1;this.Amount=0;this.Amount2=0;this.WorldShift=default;}
+
+    private Vector3? ActivePlaneNormal()=>this.Axis switch{
+        >=3 and <=5 when this.Mode=="Position"=>this.Direction(Planes[this.Axis-3].Normal),
+        >=6 and <=8 when this.Mode=="Position"=>this.ViewForward,
+        _=>null
+    };
+    private Vector3? PlaneHit(Point At,Vector3 Normal){
+        var Ray=this.Ray(At);
+        var Denom=Vector3.Dot(Normal,Ray);
+        if(MathF.Abs(Denom)<1e-4f){return null;}
+        var Distance=Vector3.Dot(Normal,this.Origin-this.Eye)/Denom;
+        if(!float.IsFinite(Distance)||Distance<=0){return null;}
+        return this.Eye+Ray*Distance;
+    }
 
     /// <summary>ポインターの指す場所の、輪の面の上での角度。輪が真横に近いときは null。</summary>
     private double? AngleAt(Point At){
-        var Normal=this.Direction(this.Axis);
-        if(MathF.Abs(Vector3.Dot(Normal,Vector3.Normalize(this.Origin-this.Eye)))<.2f){return null;}
+        var Normal=this.Axis==9?this.ViewForward:this.Direction(this.Axis);
+        var AxisU=this.Axis==9?this.ViewRight:this.Direction((this.Axis+1)%3);
+        var AxisV=this.Axis==9?this.ViewUp:this.Direction((this.Axis+2)%3);
+        if(MathF.Abs(Vector3.Dot(Normal,Vector3.Normalize(this.Origin-this.Eye)))<.15f){return null;}
         var Ray=this.Ray(At);
         var Distance=Vector3.Dot(Normal,this.Origin-this.Eye)/Vector3.Dot(Normal,Ray);
         if(!float.IsFinite(Distance)||Distance<=0){return null;}
         var Local=this.Eye+Ray*Distance-this.Origin;
-        return Math.Atan2(Vector3.Dot(Local,this.Direction((this.Axis+2)%3)),Vector3.Dot(Local,this.Direction((this.Axis+1)%3)));
+        return Math.Atan2(Vector3.Dot(Local,AxisV),Vector3.Dot(Local,AxisU));
     }
     /// <summary>軸の上で、ポインターの指す線にいちばん近い場所。軸が奥を向いているときは null。</summary>
     private float? AlongAxis(Point At){
@@ -227,6 +361,12 @@ internal sealed class SceneGizmo{
         if(!this.Dragged&&Drag.LengthSquared()<4){return;}
         this.Dragged=true;
         if(this.Mode=="Rotation"){
+            if(this.Axis is >=3 and <=5){
+                // 2 軸回転（3=RF, 4=FU, 5=UR）：上下ドラッグで A 軸、左右ドラッグで B 軸を回す。
+                this.Amount=-Drag.Y*.008;
+                this.Amount2=Drag.X*.008;
+                return;
+            }
             if(this.LastAngle==null){
                 // 輪が真横を向いている。つかんだ場所の弧に沿った移動量で回す。
                 if(this.Project(this.OnRing(this.Axis,this.TurnFrom)) is {} P&&this.Project(this.OnRing(this.Axis,this.TurnFrom+.01f)) is {} Q&&P!=Q){
@@ -240,14 +380,57 @@ internal sealed class SceneGizmo{
             }
             return;
         }
-        if(this.ScreenAxis(this.Axis) is not {} Line){return;}
-        var OnScreen=Line.B-Line.A;
-        var Pixels=Vector2.Dot(Drag,OnScreen)/MathF.Max(OnScreen.Length(),4);
-        if(this.Mode=="Scale"){
-            this.Amount=Math.Max(-.99,Pixels/Math.Max(20,OnScreen.Length()));
+        if(this.Mode=="Scale"&&this.Axis==6){
+            // 白い立方体：全方向スケール。右または上へのドラッグで拡大。
+            var Unit=Math.Max(40f,this.Size.Height*ScreenLength);
+            this.Amount=Math.Max(-.99,(Drag.X-Drag.Y)/Unit);
             return;
         }
-        var Next=this.AlongAxis(At)-this.StartAlong??Pixels*this.Length/MathF.Max(OnScreen.Length(),4);
+        if(this.Mode=="Scale"&&this.Axis is >=3 and <=5){
+            var P=Planes[this.Axis-3];
+            var Diag=Vector3.Normalize(this.Direction(P.A)+this.Direction(P.B));
+            if(this.Project(this.Origin) is {} C&&this.Project(this.Origin+Diag*this.Length) is {} E){
+                var OnScreen=E-C;
+                var Pixels=Vector2.Dot(Drag,OnScreen)/MathF.Max(OnScreen.Length(),4);
+                this.Amount=Math.Max(-.99,Pixels/Math.Max(20,OnScreen.Length()));
+            }
+            return;
+        }
+        if(this.Mode=="Position"&&this.Axis is >=6 and <=8){
+            // Shift+Ctrl 視点基準移動：奥行（ViewForward）成分を厳密に 0 にして左右・上下へ移動。
+            if(this.PlaneHit(At,this.ViewForward) is {} Hit){
+                var Delta=Hit-this.StartPlaneHit;
+                var Right=Vector3.Dot(Delta,this.ViewRight);
+                var Up=Vector3.Dot(Delta,this.ViewUp);
+                this.WorldShift=(this.Axis==8?Vector3.Zero:this.ViewRight*Right)+(this.Axis==7?Vector3.Zero:this.ViewUp*Up);
+                if(this.WorldShift.Length()>this.Length*1000){this.WorldShift=Vector3.Normalize(this.WorldShift)*(this.Length*1000);}
+                this.Amount=this.Axis==8?Up:Right;
+                this.Amount2=this.Axis==6?Up:0;
+            }
+            return;
+        }
+        if(this.Mode=="Position"&&this.Axis is >=3 and <=5){
+            var P=Planes[this.Axis-3];
+            var Normal=this.Direction(P.Normal);
+            if(this.PlaneHit(At,Normal) is {} Hit){
+                var Delta=Hit-this.StartPlaneHit;
+                var Da=Vector3.Dot(Delta,this.Direction(P.A));
+                var Db=Vector3.Dot(Delta,this.Direction(P.B));
+                if(MathF.Abs(Da)<this.Length*1000&&MathF.Abs(Db)<this.Length*1000){
+                    this.Amount=Da;
+                    this.Amount2=Db;
+                }
+            }
+            return;
+        }
+        if(this.ScreenAxis(this.Axis) is not {} Line){return;}
+        var LineVec=Line.B-Line.A;
+        var LinePixels=Vector2.Dot(Drag,LineVec)/MathF.Max(LineVec.Length(),4);
+        if(this.Mode=="Scale"){
+            this.Amount=Math.Max(-.99,LinePixels/Math.Max(20,LineVec.Length()));
+            return;
+        }
+        var Next=this.AlongAxis(At)-this.StartAlong??LinePixels*this.Length/MathF.Max(LineVec.Length(),4);
         // 地平線の近くでは、わずかな動きで無限に遠くなる。
         if(MathF.Abs(Next)<this.Length*1000){this.Amount=Next;}
     }
@@ -259,31 +442,76 @@ internal sealed class SceneGizmo{
     }
     private JsonObject Result(Handle H){
         if(this.Mode=="Rotation"){
-            return TurnsOf(Quaternion.Normalize(Rotation(H.Members["Rotation"])*Quaternion.CreateFromAxisAngle(Units[this.Axis],(float)this.Amount)));
+            var Base=Rotation(H.Members["Rotation"]);
+            if(this.Axis==9){
+                // 視点奥行軸（ViewForward）まわりのワールド回転を親空間へ戻す。
+                var WorldDelta=Quaternion.CreateFromAxisAngle(this.ViewForward,(float)this.Amount);
+                var Outer=Matrix4x4.Decompose(H.Parent,out _,out var ParentRot,out _)?ParentRot:Quaternion.Identity;
+                return TurnsOf(Quaternion.Normalize(Quaternion.Inverse(Outer)*WorldDelta*Outer*Base));
+            }
+            if(this.Axis is >=3 and <=5){
+                var P=Planes[this.Axis-3];
+                var Turn=Quaternion.CreateFromAxisAngle(Units[P.A],(float)this.Amount)
+                    *Quaternion.CreateFromAxisAngle(Units[P.B],(float)this.Amount2);
+                return TurnsOf(Quaternion.Normalize(Base*Turn));
+            }
+            return TurnsOf(Quaternion.Normalize(Base*Quaternion.CreateFromAxisAngle(Units[this.Axis],(float)this.Amount)));
         }
         var IsScale=this.Mode=="Scale";
         var Default=IsScale?1d:0d;
         var Axes=H.Members[this.Mode]?.DeepClone().AsObject()??new JsonObject{["R"]=Default,["U"]=Default,["F"]=Default};
-        var Key=Keys[this.Axis];
-        var Before=(double?)Axes[Key]??Default;
-        double Delta,Step;
-        if(IsScale){
-            Delta=Before*this.Amount;
-            Step=Math.Abs(Before)*.01;
-        }else{
-            // 画面の 1 画素に当たる長さより細かい端数は、合わせられないので捨てる。
-            var Local=Math.Max(.0001f,Vector3.TransformNormal(Units[this.Axis],H.Parent).Length());
-            Delta=this.Amount/Local;
-            Step=this.Length/(ScreenLength*Math.Max(1,this.Size.Height))/Local;
+        void ApplyAxis(int Idx,double WorldDelta){
+            var Key=Keys[Idx];
+            var Before=(double?)Axes[Key]??Default;
+            double Delta,Step;
+            if(IsScale){
+                Delta=Before*this.Amount;
+                Step=Math.Abs(Before)*.01;
+            }else{
+                var Local=Math.Max(.0001f,Vector3.TransformNormal(Units[Idx],H.Parent).Length());
+                Delta=WorldDelta/Local;
+                Step=this.Length/(ScreenLength*Math.Max(1,this.Size.Height))/Local;
+            }
+            var Digits=Step>0?Math.Clamp((int)Math.Ceiling(-Math.Log10(Step)),0,12):12;
+            Delta=Math.Round(Delta,Digits);
+            if(Axes[Key] is JsonValue Existing&&Existing.TryGetValue<decimal>(out var Current)&&
+                double.IsFinite(Delta)&&Math.Abs(Delta)<1e20&&Math.Abs(Current)<decimal.MaxValue/2){
+                Axes[Key]=Current+(decimal)Delta;
+            }else{
+                Axes[Key]=Before+Delta;
+            }
         }
-        var Digits=Step>0?Math.Clamp((int)Math.Ceiling(-Math.Log10(Step)),0,12):12;
-        Delta=Math.Round(Delta,Digits);
-        if(Axes[Key] is JsonValue Existing&&Existing.TryGetValue<decimal>(out var Current)&&
-            double.IsFinite(Delta)&&Math.Abs(Delta)<1e20&&Math.Abs(Current)<decimal.MaxValue/2){
-            Axes[Key]=Current+(decimal)Delta;
-        }else{
-            Axes[Key]=Before+Delta;
+        if(IsScale&&this.Axis==6){
+            ApplyAxis(0,0);ApplyAxis(1,0);ApplyAxis(2,0);
+            return Axes;
         }
+        if(!IsScale&&this.Axis is >=6 and <=8){
+            if(Matrix4x4.Invert(H.Parent,out var InvParent)){
+                var LocalDelta=Vector3.TransformNormal(this.WorldShift,InvParent);
+                var Step=this.Length/(ScreenLength*Math.Max(1,this.Size.Height));
+                var Digits=Step>0?Math.Clamp((int)Math.Ceiling(-Math.Log10(Step)),0,12):12;
+                double[] Comps=[LocalDelta.X,LocalDelta.Y,LocalDelta.Z];
+                for(var Idx=0;Idx<3;Idx++){
+                    var Key=Keys[Idx];
+                    var Rounded=Math.Round(Comps[Idx],Digits);
+                    var Before=(double?)Axes[Key]??0d;
+                    if(Axes[Key] is JsonValue Existing&&Existing.TryGetValue<decimal>(out var Current)&&
+                        double.IsFinite(Rounded)&&Math.Abs(Rounded)<1e20&&Math.Abs(Current)<decimal.MaxValue/2){
+                        Axes[Key]=Current+(decimal)Rounded;
+                    }else{
+                        Axes[Key]=Before+Rounded;
+                    }
+                }
+            }
+            return Axes;
+        }
+        if(this.Axis is >=3 and <=5){
+            var P=Planes[this.Axis-3];
+            ApplyAxis(P.A,this.Amount);
+            ApplyAxis(P.B,this.Amount2);
+            return Axes;
+        }
+        ApplyAxis(this.Axis,this.Amount);
         return Axes;
     }
     /// <summary>元の形に掛けると、ドラッグの結果の形になる変換。子も同じ変換で動く。</summary>

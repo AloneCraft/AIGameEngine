@@ -25,7 +25,10 @@ public sealed partial class StudioPage{
             if(this.BeginSunDrag(Args,Point.Position)||this.BeginGizmoDrag(Args,Point.Position)){return;}
             var (Origin,Direction)=this.NavigationPreview.PointerRay(Point.Position);
             var Id=this.SceneGeometry.Pick(Origin,Direction);
-            if(Id!=null){this.SelectNode(Id);}
+            if(Id!=null){
+                this.SelectNode(Id);
+                this.NavigationPreview.InputHost.Focus(FocusState.Pointer);
+            }
         };
         this.NavigationPreview.InputHost.PointerReleased+=this.EndGizmoDrag;
         this.NavigationPreview.InputHost.PointerMoved+=this.MoveGizmo;
@@ -39,6 +42,9 @@ public sealed partial class StudioPage{
         this.NavigationPreview.InputHost.LostFocus+=(_,_)=>this.ReleaseSunKey();
         this.NavigationPreview.InputHost.KeyUp+=(_,Args)=>{
             if(Args.Key is VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){this.ReleaseSunKey();}
+            if(Args.Key is VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift or VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){
+                this.DrawGizmo();
+            }
         };
         this.NavigationPreview.DrawMarks=this.DrawSceneMarks;
         this.NavigationPreview.SizeChanged+=(_,_)=>this.DrawGizmo();
@@ -49,6 +55,9 @@ public sealed partial class StudioPage{
         });
         this.NavigationPreview.InputHost.KeyDown+=(_,Args)=>{
             if(Args.Handled){return;}
+            if(Args.Key is VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift or VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){
+                this.DrawGizmo();
+            }
             if(KeyHeld(VirtualKey.Control)){
                 if(Args.Key==VirtualKey.L){
                     this.HoldSun();
@@ -56,10 +65,11 @@ public sealed partial class StudioPage{
                 }
                 return;
             }
+            if(this.NavigationPreview.IsRightLooking||this.NavigationPreview.IsToolKeySuppressed(Args.Key)){return;}
             switch(Args.Key){
-                case VirtualKey.Number1 or VirtualKey.NumberPad1:this.SelectTool("Position");break;
-                case VirtualKey.Number2 or VirtualKey.NumberPad2:this.SelectTool("Rotation");break;
-                case VirtualKey.Number3 or VirtualKey.NumberPad3:this.SelectTool("Scale");break;
+                case VirtualKey.Q:this.SelectTool("Position");break;
+                case VirtualKey.W:this.SelectTool("Rotation");break;
+                case VirtualKey.E:this.SelectTool("Scale");break;
                 case VirtualKey.Escape when this.EditingByDrag:this.CancelGizmoDrag();this.CancelSun();break;
                 case VirtualKey.F2:this.RenameNode(InDetail:false);break;
                 default:return;
