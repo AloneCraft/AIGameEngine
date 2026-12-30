@@ -72,4 +72,59 @@ public sealed class ScenePreviewGeometry{
             SkyIs(new(.175287f,.8f,.5f),""","members":{"RayleighScatteringG":0.8,"RayleighScatteringB":0.5}""");
         }
     }
+
+    [Fact,Trait("Category","Unit")]public void ReadPlacedMeshes(){
+        var Positions=new Vector3[]{new(0,0,0),new(1,0,0),new(0,1,0)};
+        var Normals=new Vector3[]{Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitZ};
+        var Indices=new uint[]{0,1,2};
+        var Model=new AIGameEngine.Import.Gltf.ImportedScene{
+            Meshes=[new(){Positions=Positions,Normals=Normals,Tangents=[],Uvs=[],Indices=Indices}],
+            Materials=[new(){BaseColorFactor=new(0.2f,0.6f,0.9f,1),MetallicFactor=0,RoughnessFactor=0.5f}],
+            Nodes=[new(){Name="node",WorldTransform=Matrix4x4.Identity,MeshIndex=0,MaterialIndex=0}],
+            Lights=[]
+        };
+        var Bytes=new byte[2*10*sizeof(float)];
+        void WritePlace(int Offset,Vector3 Position,Quaternion Rotation,Vector3 Scale){
+            float[] Values=[Position.X,Position.Y,Position.Z,Rotation.X,Rotation.Y,Rotation.Z,Rotation.W,Scale.X,Scale.Y,Scale.Z];
+            for(var I=0;I<Values.Length;I++){
+                System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(Bytes.AsSpan(Offset+I*sizeof(float)),Values[I]);
+            }
+        }
+        WritePlace(0,new(2,0,0),Quaternion.Identity,Vector3.One);
+        WritePlace(10*sizeof(float),new(-3,4,5),Quaternion.Identity,new(2,2,2));
+        var Text="""
+            {"root":{"id":"root","components":[
+              {"type":"AIGameEngine.Runtime.Windows.PlacedMeshes","members":{"AssetPath":"Assets/tri.glb","PlacementsPath":"Assets/places.cgeplaces"}}
+            ]}}
+            """;
+        Assert.Empty(Target.MeshAssets(Text));
+        var Geometry=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,Path=>Path=="Assets/places.cgeplaces"?Bytes:null);
+        Assert.Equal(0,Geometry.MissingAssets);
+        Assert.Equal(6,Geometry.Vertices.Length/Target.VertexStride);
+        Assert.Equal(new Vector3(2,0,0),new(Geometry.Vertices[0],Geometry.Vertices[1],Geometry.Vertices[2]));
+        Assert.Equal(new Vector3(3,0,0),new(Geometry.Vertices[Target.VertexStride],Geometry.Vertices[Target.VertexStride+1],Geometry.Vertices[Target.VertexStride+2]));
+        var Second=3*Target.VertexStride;
+        Assert.Equal(new Vector3(-3,4,5),new(Geometry.Vertices[Second],Geometry.Vertices[Second+1],Geometry.Vertices[Second+2]));
+        Assert.Equal(new Vector3(-1,4,5),new(Geometry.Vertices[Second+Target.VertexStride],Geometry.Vertices[Second+Target.VertexStride+1],Geometry.Vertices[Second+Target.VertexStride+2]));
+        // ResolveBytes が null または不正な配置データはクラッシュせず MissingAssets に計上する。
+        var Missing=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>null);
+        Assert.Equal(1,Missing.MissingAssets);
+        Assert.Empty(Missing.Vertices);
+        byte[] MakePlace(float[] Values){
+            var Buf=new byte[Values.Length*sizeof(float)];
+            for(var I=0;I<Values.Length;I++){System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(Buf.AsSpan(I*sizeof(float)),Values[I]);}
+            return Buf;
+        }
+        foreach(var Bad in new byte[][]{[0],new byte[39],new byte[41],
+            MakePlace([float.NaN,0,0,0,0,0,1,1,1,1]),
+            MakePlace([0,0,0,0,0,0,1,float.PositiveInfinity,1,1]),
+            MakePlace([0,0,0,0,0,0,0,1,1,1])}){
+            var Invalid=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>Bad);
+            Assert.Equal(1,Invalid.MissingAssets);
+            Assert.Empty(Invalid.Vertices);
+        }
+        var Empty=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>[]);
+        Assert.Equal(0,Empty.MissingAssets);
+        Assert.Empty(Empty.Vertices);
+    }
 }

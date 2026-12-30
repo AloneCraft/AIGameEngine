@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Numerics;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
@@ -10,14 +11,18 @@ namespace AIGameEngine.Studio;
 internal sealed partial record ScenePreviewGeometry{
     internal static ScenePreviewGeometry Read(string Text,string GameDirectory,string? TemplateDirectory,CancellationToken Token)=>
         Read(Text,AssetPath=>{
-            var PathName=FindAsset(GameDirectory,AssetPath)??FindAsset(TemplateDirectory,AssetPath);
+            var PathName=FindAsset(GameDirectory,AssetPath,".glb")??FindAsset(TemplateDirectory,AssetPath,".glb");
             return PathName!=null?GltfImporter.ImportScene(PathName).Scene:null;
-        },Token);
+        },Token,FilePath=>{
+            var PathName=FindAsset(GameDirectory,FilePath,".cgeplaces")??FindAsset(TemplateDirectory,FilePath,".cgeplaces");
+            return PathName!=null?File.ReadAllBytes(PathName):null;
+        });
 
-    internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token){
+    internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token,Func<string,byte[]?>? ResolveBytes=null){
         var Scene=JsonNode.Parse(Text);
         var Root=Scene?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
         var Models=new Dictionary<string,ImportedScene?>(StringComparer.Ordinal);
+        var Placements=new Dictionary<string,Matrix4x4[]?>(StringComparer.Ordinal);
         var Vertices=new List<float>();
         var Nodes=new List<string>();
         var Spans=new List<NodeSpan>();
@@ -125,6 +130,23 @@ internal sealed partial record ScenePreviewGeometry{
             if(Imported==null){Missing++;}
             return Imported;
         }
+        Matrix4x4[]? ReadPlacements(string PlacementsPath){
+            if(Placements.TryGetValue(PlacementsPath,out var Cached)){return Cached;}
+            var Bytes=ResolveBytes?.Invoke(PlacementsPath);
+            var Parsed=Bytes!=null?ParsePlacements(Bytes):null;
+            Placements.Add(PlacementsPath,Parsed);
+            if(Parsed==null){Missing++;}
+            return Parsed;
+        }
+        void AddModel(ImportedScene Model,Matrix4x4 World,int Index){
+            foreach(var Object in Model.Nodes){
+                if(Object.MeshIndex is not {} MeshIndex){continue;}
+                var Mesh=Model.Meshes[MeshIndex];
+                var Material=Object.MaterialIndex is {} Slot?Model.Materials[Slot]:null;
+                var Color=Material?.BaseColorFactor??Vector4.One;
+                Add(Mesh.Positions,Mesh.Normals,Mesh.Indices,Object.WorldTransform*World,new(Color.X,Color.Y,Color.Z),Index,Material?.WorldGrid);
+            }
+        }
         // 戻り値は、子を含めた大きさ。
         (Vector3 Low,Vector3 High) Visit(JsonObject Node,Matrix4x4 Parent){
             Token.ThrowIfCancellationRequested();
@@ -142,12 +164,15 @@ internal sealed partial record ScenePreviewGeometry{
                     case "AIGameEngine.Runtime.Windows.StaticMesh":
                     case "AIGameEngine.Runtime.Animation.SkeletalMesh":
                         if((string?)Members?["AssetPath"] is {Length:>0} AssetPath&&ReadModel(AssetPath) is {} Model){
-                            foreach(var Object in Model.Nodes){
-                                if(Object.MeshIndex is not {} MeshIndex){continue;}
-                                var Mesh=Model.Meshes[MeshIndex];
-                                var Material=Object.MaterialIndex is {} Slot?Model.Materials[Slot]:null;
-                                var Color=Material?.BaseColorFactor??Vector4.One;
-                                Add(Mesh.Positions,Mesh.Normals,Mesh.Indices,Object.WorldTransform*World,new(Color.X,Color.Y,Color.Z),Index,Material?.WorldGrid);
+                            AddModel(Model,World,Index);
+                        }
+                        break;
+                    case "AIGameEngine.Runtime.Windows.PlacedMeshes":
+                        if((string?)Members?["AssetPath"] is {Length:>0} PlacedAsset&&(string?)Members?["PlacementsPath"] is {Length:>0} PlacementsPath
+                            &&ReadModel(PlacedAsset) is {} PlacedModel&&ReadPlacements(PlacementsPath) is {} Places){
+                            foreach(var Place in Places){
+                                Token.ThrowIfCancellationRequested();
+                                AddModel(PlacedModel,Place*World,Index);
                             }
                         }
                         break;
@@ -209,8 +234,29 @@ internal sealed partial record ScenePreviewGeometry{
             Matrix4x4.CreateTranslation(Vector(Transform["Position"],Vector3.Zero))*Parent;
     }
 
-    private static string? FindAsset(string? Root,string AssetPath){
-        if(Root==null||Path.IsPathRooted(AssetPath)||!AssetPath.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)){return null;}
+    private static Matrix4x4[]? ParsePlacements(ReadOnlySpan<byte> Bytes){
+        const int FloatsPerPlace=10;
+        const int Stride=FloatsPerPlace*sizeof(float);
+        if(Bytes.Length%Stride!=0){return null;}
+        var Places=new Matrix4x4[Bytes.Length/Stride];
+        Span<float> Values=stackalloc float[FloatsPerPlace];
+        for(var Index=0;Index<Places.Length;Index++){
+            for(var Slot=0;Slot<FloatsPerPlace;Slot++){
+                Values[Slot]=BinaryPrimitives.ReadSingleLittleEndian(Bytes[(Index*Stride+Slot*sizeof(float))..]);
+                if(!float.IsFinite(Values[Slot])){return null;}
+            }
+            var Rotation=new Quaternion(Values[3],Values[4],Values[5],Values[6]);
+            if(!(Rotation.LengthSquared()>1e-12f)){return null;}
+            Places[Index]=
+                Matrix4x4.CreateScale(new Vector3(Values[7],Values[8],Values[9]))*
+                Matrix4x4.CreateFromQuaternion(Quaternion.Normalize(Rotation))*
+                Matrix4x4.CreateTranslation(new Vector3(Values[0],Values[1],Values[2]));
+        }
+        return Places;
+    }
+
+    private static string? FindAsset(string? Root,string AssetPath,string Extension){
+        if(Root==null||Path.IsPathRooted(AssetPath)||!AssetPath.EndsWith(Extension,StringComparison.OrdinalIgnoreCase)){return null;}
         var Full=Path.GetFullPath(AssetPath,Root);
         var Relative=Path.GetRelativePath(Root,Full);
         return Relative!=".."&&!Relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal)
