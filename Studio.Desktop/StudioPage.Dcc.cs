@@ -197,7 +197,7 @@ public sealed partial class StudioPage{
         if(this.Game!=null&&this.Current is { } Doc&&IsScenePath(Doc.Path)){
             var Scene=this.SceneForEdit();
             var (Text,Id)=SceneEditing.AddImportedMesh(Scene,Label,Saved.RelativePath,HasSkin:false,0,0,0);
-            this.ShowSceneEdit(Scene,Text,Id);
+            this.ShowSceneEdit(Scene,Text,Id,"asset",Label+" を配置",Saved.RelativePath);
             this.RefreshSceneViewport(Scene with{Text=Text},Reload:true);
             this.Status.Text=$"GLB 保存＋シーン配置完了 · {Saved.RelativePath}";
         }else{

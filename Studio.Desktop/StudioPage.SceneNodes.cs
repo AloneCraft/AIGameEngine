@@ -75,7 +75,7 @@ public sealed partial class StudioPage{
                 Value=Number;
             }
             var Scene=this.SceneForEdit();
-            this.ShowSceneEdit(Scene,SceneEditing.SetStartupOrder(Scene,Value),this.ActiveNodeId??SceneEditing.Outline(Scene)[0].Id);
+            this.ShowSceneEdit(Scene,SceneEditing.SetStartupOrder(Scene,Value),this.ActiveNodeId??SceneEditing.Outline(Scene)[0].Id,"sliders","起動順を変更",Value?.ToString()??"指定なし");
             Popup.Hide();
         });
         Popup.ShowAt(Anchor);
@@ -84,23 +84,26 @@ public sealed partial class StudioPage{
     private void AddEmptyNode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
         var Parent=this.ActiveNodeId??SceneEditing.Outline(Scene)[0].Id;
+        var ParentName=this.NodeDisplayName(Parent);
         var (Text,Id)=SceneEditing.AddNode(Scene,Parent,"新しい物");
-        this.ShowSceneEdit(Scene,Text,Id);
+        this.ShowSceneEdit(Scene,Text,Id,"plus","新しい物を追加",ParentName+" の子");
     });
 
     private void DuplicateSelectedNode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Target=this.SelectedNode();
+        var Name=this.NodeDisplayName(Target);
         var Scene=this.SceneForEdit();
         var (Text,Id)=SceneEditing.DuplicateNode(Scene,Target);
-        this.ShowSceneEdit(Scene,Text,Id);
+        this.ShowSceneEdit(Scene,Text,Id,"copy",Name+" を複製","ノード複製");
     });
 
     private void RemoveSelectedNode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Target=this.SelectedNode();
+        var Name=this.NodeDisplayName(Target);
         var Scene=this.SceneForEdit();
         var Parent=SceneEditing.Outline(Scene).Single(Entry=>Entry.Id==Target).Parent;
         var Text=SceneEditing.RemoveNode(Scene,Target);
-        this.ShowSceneEdit(Scene,Text,Parent!);
+        this.ShowSceneEdit(Scene,Text,Parent!,"trash",Name+" を削除","ノード削除");
     });
 
     private void ChooseComponent(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
@@ -108,7 +111,8 @@ public sealed partial class StudioPage{
         var Names=(this.Catalog??throw new InvalidOperationException("部品の一覧は、ゲームをビルドすると出ます。")).ComponentNames.ToArray();
         this.ChooseType(this.ScenePopupAnchor(Sender),"部品を追加",Names,Type=>{
             var Scene=this.SceneForEdit();
-            this.ShowSceneEdit(Scene,SceneEditing.AddComponent(Scene,Target,Type),Target);
+            var ShortType=Type[(Type.LastIndexOf('.')+1)..];
+            this.ShowSceneEdit(Scene,SceneEditing.AddComponent(Scene,Target,Type),Target,"plus",this.NodeDisplayName(Target)+" に部品を追加",ShortType);
         });
     });
 
@@ -117,7 +121,8 @@ public sealed partial class StudioPage{
         var Names=SceneEditing.ComponentTypes(this.SceneForEdit())[Target];
         this.ChooseType(this.ScenePopupAnchor(Sender),"部品を外す",Names,Type=>{
             var Scene=this.SceneForEdit();
-            this.ShowSceneEdit(Scene,SceneEditing.RemoveComponent(Scene,Target,Type),Target);
+            var ShortType=Type[(Type.LastIndexOf('.')+1)..];
+            this.ShowSceneEdit(Scene,SceneEditing.RemoveComponent(Scene,Target,Type),Target,"trash",this.NodeDisplayName(Target)+" から部品を外す",ShortType);
         });
     });
 

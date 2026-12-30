@@ -98,9 +98,10 @@ public sealed partial class StudioPage{
             this.SunEdit=null;
             this.Command(this.NavigationPreview.InputHost,()=>{
                 var Scene=this.SceneForEdit();
+                var Detail=this.DescribeSun();
                 // 選んでいた物は、そのまま選んでおく。
-                this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Edit.Id,"Rotation",Edit.Value),this.ActiveNodeId??Edit.Id);
-                this.Status.Text="太陽を "+this.DescribeSun()+" にしました。";
+                this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Edit.Id,"Rotation",Edit.Value),this.ActiveNodeId??Edit.Id,"light","太陽の向きを変更",Detail);
+                this.Status.Text="太陽を "+Detail+" にしました。";
             });
         }
         if(this.ViewportDocument==Before){this.NavigationPreview.Preview(null);}

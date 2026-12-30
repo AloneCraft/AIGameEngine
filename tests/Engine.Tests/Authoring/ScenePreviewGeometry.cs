@@ -271,4 +271,33 @@ public sealed class ScenePreviewGeometry{
         Assert.Equal(new(0.2f,0.4f,0.8f),ColorOf("b"));
         Assert.Equal(new(0.1f,0.5f,0.3f),ColorOf("c"));
     }
+
+    [Fact,Trait("Category","Unit")]public void TryNodeBounds(){
+        const string Scene="""
+            {"root":{"id":"root","children":[
+              {"id":"group","children":[
+                {"id":"a","components":[
+                  {"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":0,"F":0}}},
+                  {"type":"AIGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}
+                ]},
+                {"id":"b","components":[
+                  {"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":4,"U":0,"F":0}}},
+                  {"type":"AIGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}
+                ]}
+              ]},
+              {"id":"empty","components":[
+                {"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":10,"U":2,"F":-3}}}
+              ]}
+            ]}}
+            """;
+        var G=Target.Read(Scene,static _=>null,CancellationToken.None);
+        Assert.True(G.TryNodeBounds("a",out var CenterA,out var RadiusA));
+        Assert.Equal(Vector3.Zero,CenterA);
+        Assert.True(RadiusA>0.5f);
+        Assert.True(G.TryNodeBounds("group",out var CenterGroup,out var RadiusGroup));
+        Assert.Equal(new Vector3(2,0,0),CenterGroup);
+        Assert.True(RadiusGroup>RadiusA);
+        Assert.False(G.TryNodeBounds("empty",out _,out _));
+        Assert.False(G.TryNodeBounds("missing",out _,out _));
+    }
 }

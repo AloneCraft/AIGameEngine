@@ -53,5 +53,6 @@
     <InternalsVisibleTo Include="BehaviorGraphWatchProbe" />
     <InternalsVisibleTo Include="UiPortableProbe" />
     <InternalsVisibleTo Include="UiMenuProbe" />
+    <InternalsVisibleTo Include="UE見本" />
   </ItemGroup>
 </Project>

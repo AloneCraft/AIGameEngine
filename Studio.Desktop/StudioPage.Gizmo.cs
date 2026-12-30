@@ -118,7 +118,9 @@ public sealed partial class StudioPage{
         if(Gizmo.Active is >=6 and <=8){
             return $"{Gizmo.SelectionName} · {Kind} {Axis} R:{Value.GetProperty("R")} U:{Value.GetProperty("U")} F:{Value.GetProperty("F")}";
         }
-        return $"{Gizmo.SelectionName} · {Kind} {Axis} {Value.GetProperty(Axis)}";
+        return Value.TryGetProperty(Axis,out var Prop)
+            ?$"{Gizmo.SelectionName} · {Kind} {Axis} {Prop}"
+            :$"{Gizmo.SelectionName} · {Kind} R:{Value.GetProperty("R")} U:{Value.GetProperty("U")} F:{Value.GetProperty("F")}";
     }
     private void CancelGizmoDrag(){
         if(this.DragGizmo is not {} Gizmo){return;}
@@ -156,9 +158,20 @@ public sealed partial class StudioPage{
         var Point=Args.GetCurrentPoint(this.NavigationPreview).Position;
         var Before=this.ViewportDocument;
         this.Command(Sender,()=>{
-            if(Gizmo.PointerUp(GizmoPoint(Point)) is not {} Edit){return;}
+            // PointerUp 内の Cancel() で Active / Amount が消える前に、操作内容の文字を確定させる。
+            Gizmo.PointerMove(GizmoPoint(Point));
+            var Current=Gizmo.Edit();
+            var Detail=Current is {} Preview?DescribeEdit(Gizmo,Preview.Value):"";
+            var (Icon,Verb)=Gizmo.Mode switch{
+                "Rotation"=>("rotate","回転"),
+                "Scale"=>("scale","拡縮"),
+                _=>("move","移動"),
+            };
+            Gizmo.Cancel();
+            if(Current is not {} Edit){return;}
             var Scene=this.SceneForEdit();
-            this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Edit.Id,Edit.Member,Edit.Value),Edit.Id);
+            this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Edit.Id,Edit.Member,Edit.Value),Edit.Id,
+                Icon,$"{Gizmo.SelectionName} を{Verb}",Detail);
         });
         // 新しい形を読み込むときは、届くまで動かした見た目を保つ。値が変わらなかったときは元へ戻す。
         if(this.ViewportDocument==Before){this.NavigationPreview.Preview(null);}

@@ -392,6 +392,12 @@ public sealed partial class StudioPage{
             case VirtualKey.Tab when Control:this.MoveArea(Shift?-1:1);return true;
             case VirtualKey.S when Control:this.SaveFile(this.SaveButton,new RoutedEventArgs());return true;
             case VirtualKey.B when Control:this.TogglePanels();return true;
+            case VirtualKey.Z when Control&&this.CanHandleSceneHistoryKey():
+                if(Shift){this.RedoSceneEdit();}else{this.UndoSceneEdit();}
+                return true;
+            case VirtualKey.Y when Control&&this.CanHandleSceneHistoryKey():
+                this.RedoSceneEdit();
+                return true;
         }
         return false;
     }

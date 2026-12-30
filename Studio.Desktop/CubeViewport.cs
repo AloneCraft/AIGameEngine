@@ -95,6 +95,15 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         this.Invalidate();
         this.ViewChanged?.Invoke();
     }
+    /// <summary>現在の視線方向を維持したまま、指定した中心と半径の球が画面に収まる距離へ移動する。</summary>
+    internal void FramePoint(Vector3 Center,float Radius){
+        var (_,_,Forward)=this.ViewAxes();
+        var SafeRadius=MathF.Max(.5f,Radius);
+        var Distance=MathF.Max(1.5f,SafeRadius*this.ActiveFovScale*1.35f);
+        this.Position=Center-Forward*Distance;
+        this.Invalidate();
+        this.ViewChanged?.Invoke();
+    }
     internal void HighlightNode(int Index){
         if(Index!=this.SelectedNode){
             this.ChosenAt=UiMotion.Now;

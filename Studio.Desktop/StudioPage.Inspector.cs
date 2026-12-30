@@ -57,7 +57,9 @@ public sealed partial class StudioPage{
         this.SavePending();
         return this.Workspace.Read(this.Game,this.OpenScenePath);
     }
-    private void ShowSceneEdit(Document Scene,string Text,string Id){
+    private void ShowSceneEdit(Document Scene,string Text,string Id,string Icon="edit",string? Title=null,string? Detail=null){
+        var BeforeText=Scene.Text;
+        var BeforeNodeId=this.ActiveNodeId;
         var Saved=this.Current is {} Current&&Current.Path==Scene.Path?Current:Scene;
         var WasSwitching=this.Switching;
         this.Switching=true;
@@ -69,17 +71,20 @@ public sealed partial class StudioPage{
         this.ShowUnsaved();
         this.SetViewportMode(true);
         this.SelectNode(Id);
+        var EntryTitle=Title??(this.NodeDisplayName(Id)+" を編集");
+        var EntryDetail=Detail??Scene.Path;
+        this.RecordSceneHistory(Scene.Path,Icon,EntryTitle,EntryDetail,BeforeText,Text,Id,BeforeNodeId);
         this.Status.Text="シーンを編集しました · "+Scene.Path;
     }
     private void AddFloor(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
         var (Text,Id)=SceneEditing.AddFloor(Scene);
-        this.ShowSceneEdit(Scene,Text,Id);
+        this.ShowSceneEdit(Scene,Text,Id,"floor","床を追加","Floor");
     });
     private void AddBoxCollider(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         if(this.ActiveNodeId is not {} Id){throw new InvalidOperationException("対象ノードを選択してください。");}
         var Scene=this.SceneForEdit();
-        this.ShowSceneEdit(Scene,SceneEditing.AddBoxCollider(Scene,Id),Id);
+        this.ShowSceneEdit(Scene,SceneEditing.AddBoxCollider(Scene,Id),Id,"cube",this.NodeDisplayName(Id)+" に当たりを追加","BoxCollider");
     });
     private void NodeSelected(object Sender,SelectionChangedEventArgs Args){
         if(this.ChangingNode||this.Nodes.SelectedItem is not Grid Row||Row.Tag is not SceneEntry Node||this.Current==null){return;}
@@ -202,8 +207,16 @@ public sealed partial class StudioPage{
     }
     private void FlushInspector(){
         if(!this.InspectorDirty||this.Current is not {} Doc||this.ActiveNodeId is not {} Id){return;}
-        this.Code.Text=this.InspectorText(Doc,Id);
+        var BeforeText=this.Code.Text;
+        var Edits=this.Fields.Select(Field=>Field.Edit()).OfType<SceneMemberEdit>().ToArray();
+        var AfterText=Edits.Length>0?SceneEditing.EditMembers(Doc with{Text=BeforeText},Id,Edits):BeforeText;
+        this.Code.Text=AfterText;
         foreach(var Field in this.Fields){Field.Accept();}
+        if(IsScenePath(Doc.Path)&&AfterText!=BeforeText){
+            var Detail=string.Join(" / ",Edits.Take(3).Select(E=>$"{E.Member}: {E.Before} → {E.After}"));
+            if(Edits.Length>3){Detail+=$" 他 {Edits.Length-3} 件";}
+            this.RecordSceneHistory(Doc.Path,"edit",this.NodeDisplayName(Id)+" を編集",Detail,BeforeText,AfterText,Id,Id);
+        }
         // 待っていた描き直しは、欄を作り直すと取り消される。書いた値を、ここで 3D 画面に出す。
         if(this.ViewportDock.Visibility==Visibility.Visible){this.RefreshSceneViewport(Doc with{Text=this.Code.Text});}
     }

@@ -1,9 +1,13 @@
+using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Numerics;
+using System.Text;
+using System.Text.Json.Nodes;
 using AIGameEngine.Cooking;
 using AIGameEngine.Interchange;
 using AIGameEngine.Import.Models;
 using SharpGLTF.Schema2;
+using SharpGLTF.Validation;
 namespace AIGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter:IAssetImporter{
     internal const string Identity="cge.gltf";
@@ -21,11 +25,16 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
             int Count;
             while((Count=Input.Read(Buffer))!=0){
                 CancellationToken.ThrowIfCancellationRequested();
-                if(Bytes.Length+Count>256L*1024*1024){throw new InvalidDataException("IMP101: a glTF resource exceeds 256 MiB.");}
+                if(Bytes.Length+Count>1024L*1024*1024){throw new InvalidDataException("IMP101: a glTF resource exceeds 1 GiB.");}
                 Bytes.Write(Buffer,0,Count);
             }
-            return new ArraySegment<byte>(Bytes.ToArray());
+            var Data=Bytes.ToArray();
+            if(Resource.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)){
+                Data=SanitizeGlbIfNeeded(Data);
+            }
+            return new ArraySegment<byte>(Data);
         });
+        Reader.Validation=ValidationMode.Skip;
         var Model=Reader.ReadSchema2(Path.GetFileName(Request.SourceUri));
         var Materials=ReadMaterials(Model,Context,Request.SourceUri);
         var Meshes=ImmutableArray.CreateBuilder<InterchangeMesh>();
@@ -154,5 +163,107 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
         }
         if(Model.LogicalMeshes.SelectMany(static Mesh=>Mesh.Primitives).Any(static Primitive=>Primitive.Material is null)){Result.Add(new(){Name="default"});}
         return Result.ToImmutable();
+    }
+
+    /// <summary>
+    /// UE5.9 などの glTF 書き出しで混入する空の bufferView（byteLength: 0）や
+    /// KHR_materials_ior の範囲外値（ior &lt; 1）を、元ファイルを変更せずメモリ上で補正する。
+    /// 補正が不要なファイルは同じ配列をそのまま返す。
+    /// </summary>
+    internal static byte[] SanitizeGlbIfNeeded(byte[] Glb){
+        if(Glb.Length<20||BinaryPrimitives.ReadUInt32LittleEndian(Glb.AsSpan(0,4))!=0x46546C67u){return Glb;}
+        var JsonLength=BinaryPrimitives.ReadUInt32LittleEndian(Glb.AsSpan(12,4));
+        var JsonType=BinaryPrimitives.ReadUInt32LittleEndian(Glb.AsSpan(16,4));
+        if(JsonType!=0x4E4F534Au||20L+JsonLength>Glb.Length){return Glb;}
+        if(JsonNode.Parse(Glb.AsSpan(20,(int)JsonLength)) is not JsonObject Root){return Glb;}
+
+        var Changed=false;
+        var ExtraBin=0;
+        var ZeroBufferViews=new List<JsonObject>();
+        if(Root["bufferViews"] is JsonArray BufferViews){
+            foreach(var Node in BufferViews){
+                if(Node is JsonObject Bv&&(int?)Bv["byteLength"]<=0){
+                    ZeroBufferViews.Add(Bv);
+                }
+            }
+        }
+        if(ZeroBufferViews.Count>0&&Root["buffers"] is JsonArray Buffers&&Buffers.Count>0&&Buffers[0] is JsonObject Buf0){
+            var BufLen=(int?)Buf0["byteLength"]??0;
+            var PadOffset=BufLen;
+            foreach(var Bv in ZeroBufferViews){
+                var Offset=(int?)Bv["byteOffset"]??0;
+                const int MinSpan=16;
+                if(Offset+MinSpan>BufLen){
+                    Bv["byteOffset"]=PadOffset;
+                    Bv["byteLength"]=MinSpan;
+                    PadOffset+=MinSpan;
+                    ExtraBin+=MinSpan;
+                }else{
+                    Bv["byteLength"]=MinSpan;
+                }
+                Changed=true;
+            }
+            if(ExtraBin>0){Buf0["byteLength"]=BufLen+ExtraBin;}
+        }
+        if(Root["accessors"] is JsonArray Accessors){
+            foreach(var Node in Accessors){
+                if(Node is JsonObject Acc&&(int?)Acc["count"]<=0){
+                    Acc["count"]=1;
+                    Changed=true;
+                }
+            }
+        }
+        if(Root["materials"] is JsonArray Materials){
+            foreach(var Node in Materials){
+                if(Node is JsonObject Mat&&Mat["extensions"] is JsonObject Ext
+                    &&Ext["KHR_materials_ior"] is JsonObject Ior&&Ior["ior"] is JsonValue Val
+                    &&Val.TryGetValue<double>(out var IorValue)&&IorValue<1.0){
+                    Ior["ior"]=1.0;
+                    Changed=true;
+                }
+            }
+        }
+        if(!Changed){return Glb;}
+
+        var RestOffset=20+(int)JsonLength;
+        var JsonBytes=Encoding.UTF8.GetBytes(Root.ToJsonString());
+        var JsonPad=(4-(JsonBytes.Length%4))%4;
+        var NewJsonLength=JsonBytes.Length+JsonPad;
+
+        var HasBin=RestOffset+8<=Glb.Length&&BinaryPrimitives.ReadUInt32LittleEndian(Glb.AsSpan(RestOffset+4,4))==0x004E4942u;
+        var BinLength=HasBin?BinaryPrimitives.ReadUInt32LittleEndian(Glb.AsSpan(RestOffset,4)):0u;
+        var BinStart=HasBin?RestOffset+8:Glb.Length;
+        var TailStart=HasBin?BinStart+(int)BinLength:RestOffset;
+        var TailLength=Math.Max(0,Glb.Length-TailStart);
+        var NewBinLength=BinLength+(uint)ExtraBin;
+        var NewBinChunkBytes=HasBin||ExtraBin>0?8+(int)NewBinLength:0;
+
+        var TotalLength=12+8+NewJsonLength+NewBinChunkBytes+TailLength;
+        var Output=new byte[TotalLength];
+        // GLB ヘッダー
+        BinaryPrimitives.WriteUInt32LittleEndian(Output.AsSpan(0,4),0x46546C67u);
+        BinaryPrimitives.WriteUInt32LittleEndian(Output.AsSpan(4,4),2u);
+        BinaryPrimitives.WriteUInt32LittleEndian(Output.AsSpan(8,4),(uint)TotalLength);
+        // JSON チャンク
+        BinaryPrimitives.WriteUInt32LittleEndian(Output.AsSpan(12,4),(uint)NewJsonLength);
+        BinaryPrimitives.WriteUInt32LittleEndian(Output.AsSpan(16,4),0x4E4F534Au);
+        JsonBytes.CopyTo(Output,20);
+        for(var I=0;I<JsonPad;I++){Output[20+JsonBytes.Length+I]=0x20;}
+        // BIN チャンク
+        var WritePos=20+NewJsonLength;
+        if(HasBin||ExtraBin>0){
+            BinaryPrimitives.WriteUInt32LittleEndian(Output.AsSpan(WritePos,4),NewBinLength);
+            BinaryPrimitives.WriteUInt32LittleEndian(Output.AsSpan(WritePos+4,4),0x004E4942u);
+            WritePos+=8;
+            if(HasBin&&BinLength>0){
+                global::System.Buffer.BlockCopy(Glb,BinStart,Output,WritePos,(int)BinLength);
+                WritePos+=(int)BinLength;
+            }
+            WritePos+=ExtraBin;
+        }
+        if(TailLength>0){
+            global::System.Buffer.BlockCopy(Glb,TailStart,Output,WritePos,TailLength);
+        }
+        return Output;
     }
 }

@@ -171,7 +171,7 @@ public sealed partial class StudioPage{
         this.ShowViewNotice(this.ViewNotice(Differs,NoGame,Settled));
     }
     private string ViewNotice(bool Differs,bool Hidden,bool Settled){
-        if(this.LiveBuilding){return BuildingNotice;}
+        if(this.LiveBuilding){return this.CurrentBuildNotice();}
         if(this.ViewFailure is {} Failure){return "ゲームと同じ表示にできないため、軽い表示にしています。"+Failure;}
         if(this.ViewTarget==null||this.ViewportDocument==null){return "";}
         if(this.RunningView is not {} View){return PreparingNotice;}

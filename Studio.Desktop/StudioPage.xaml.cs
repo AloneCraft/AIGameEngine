@@ -207,6 +207,7 @@ public sealed partial class StudioPage:Page{
             this.OpenScenePath=null;
             this.CloseLanguage();
             this.FoldedNodes.Clear();
+            this.SceneHistories.Clear();
             this.InvalidateGameScreens();
             this.LibraryFiles=Info.Files.ToArray();
             this.Display(null);
@@ -219,6 +220,7 @@ public sealed partial class StudioPage:Page{
             this.CollapsedFolders=FileTreeBuilder.InitialCollapsed(this.LibraryFiles);
             this.ApplyFileFilter(null);
             var Initial=this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).StartsWith("Lvl_",StringComparison.OrdinalIgnoreCase))
+                ??this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).Equals("ExampleProjectWelcome.json",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(P=>P.StartsWith("Scenes/Maps/",StringComparison.OrdinalIgnoreCase)&&P.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(P=>P.StartsWith("Scenes/場面/",StringComparison.OrdinalIgnoreCase)&&P.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
@@ -323,6 +325,7 @@ public sealed partial class StudioPage:Page{
         this.FileTitle.Text=Doc?.Path??"C# · シーン JSON";
         this.FileIcon.Kind=UiNameRow.FileIcon(Doc?.Path??"");
         this.ShowUnsaved();
+        this.UpdateHistoryButton();
         if(this.SelectedOutline!=null){this.SelectedOutline.Visibility=Visibility.Collapsed;}
         this.SelectedOutline=null;
         this.ClearInspector();

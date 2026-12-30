@@ -83,4 +83,39 @@ public sealed class BuiltInGltfImporterSpec:IDisposable{
             Assert.Contains(Context.Reported,static Diagnostic=>Diagnostic.Code=="IMP145");
         }
     }
+
+    [Fact]public void SanitizeGlbIfNeededFixesZeroBufferViewAndLowIor(){
+        static byte[] BuildGlb(string Json,byte[] Bin){
+            var JsonBytes=Encoding.UTF8.GetBytes(Json);
+            var JsonPad=(4-(JsonBytes.Length%4))%4;
+            var JsonLen=JsonBytes.Length+JsonPad;
+            var Total=12+8+JsonLen+8+Bin.Length;
+            var Out=new byte[Total];
+            BitConverter.GetBytes(0x46546C67u).CopyTo(Out,0);
+            BitConverter.GetBytes(2u).CopyTo(Out,4);
+            BitConverter.GetBytes((uint)Total).CopyTo(Out,8);
+            BitConverter.GetBytes((uint)JsonLen).CopyTo(Out,12);
+            BitConverter.GetBytes(0x4E4F534Au).CopyTo(Out,16);
+            JsonBytes.CopyTo(Out,20);
+            for(var I=0;I<JsonPad;I++){Out[20+JsonBytes.Length+I]=0x20;}
+            var BinPos=20+JsonLen;
+            BitConverter.GetBytes((uint)Bin.Length).CopyTo(Out,BinPos);
+            BitConverter.GetBytes(0x004E4942u).CopyTo(Out,BinPos+4);
+            Bin.CopyTo(Out,BinPos+8);
+            return Out;
+        }
+        var Normal=BuildGlb("""{"asset":{"version":"2.0"},"buffers":[{"byteLength":4}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":4}]}""",new byte[4]);
+        Assert.Same(Normal,BuiltInGltfImporter.SanitizeGlbIfNeeded(Normal));
+
+        var Broken=BuildGlb("""{"asset":{"version":"2.0"},"buffers":[{"byteLength":4}],"bufferViews":[{"buffer":0,"byteOffset":4,"byteLength":0}],"accessors":[{"bufferView":0,"count":0,"type":"VEC3","componentType":5126}],"materials":[{"extensions":{"KHR_materials_ior":{"ior":0.9}}}]}""",new byte[4]);
+        var Fixed=BuiltInGltfImporter.SanitizeGlbIfNeeded(Broken);
+        Assert.NotSame(Broken,Fixed);
+        var FixedJsonLen=BitConverter.ToInt32(Fixed,12);
+        var FixedJson=Encoding.UTF8.GetString(Fixed,20,FixedJsonLen).TrimEnd();
+        Assert.Contains("\"byteLength\":16",FixedJson);
+        Assert.Contains("\"byteLength\":20",FixedJson);
+        Assert.Contains("\"count\":1",FixedJson);
+        Assert.Contains("\"ior\":1",FixedJson);
+        Assert.Equal(20,BitConverter.ToInt32(Fixed,20+FixedJsonLen));
+    }
 }

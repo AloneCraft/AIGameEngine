@@ -100,7 +100,7 @@ public sealed partial class StudioPage{
         if(this.Game is not {} Game){return;}
         var Sources=this.Workspace.ImportedAssets(Game);
         if(Sources.Length==0){
-            this.AssetTree.Children.Add(new TextBlock{Text="取り込んだアセットはありません。右上の「取り込む」から追加できます。",Foreground=Ui.Brush("UiSub"),Margin=new Thickness(8,6,8,6),TextWrapping=TextWrapping.Wrap});
+            this.AssetTree.Children.Add(new TextBlock{Text="取り込んだアセットはありません。.blend / .fbx / .glb / .gltf をここへドロップすると取り込めます。",Foreground=Ui.Brush("UiSub"),Margin=new Thickness(8,6,8,6),TextWrapping=TextWrapping.Wrap});
             return;
         }
         foreach(var Source in Sources){
@@ -266,20 +266,44 @@ public sealed partial class StudioPage{
         var IsAnimation=Asset.Kind=="アニメーション";
         this.ShowSceneEdit(Scene,SceneEditing.ApplyImportedAsset(Scene,Entity,PathName=>IsAnimation
             ?this.Workspace.ResolveImportedIdleClip(Game,Source,Asset,PathName)
-            :this.Workspace.ApplyImportedMaterial(Game,Source,Asset,PathName),IsAnimation),Entity);
+            :this.Workspace.ApplyImportedMaterial(Game,Source,Asset,PathName),IsAnimation),Entity,
+            "asset",this.NodeDisplayName(Entity)+" にアセット適用",Asset.Name+" · "+Asset.Kind);
     });
 
-    private async void ImportAssetSource(object Sender,RoutedEventArgs Args){
+    private static bool IsImportableAssetPath(string PathName)=>
+        Path.GetExtension(PathName).ToLowerInvariant() is ".blend" or ".fbx" or ".glb" or ".gltf";
+
+    private void AssetLibraryDragOver(object Sender,DragEventArgs Args){
+        if(!Args.DataView.Contains(StandardDataFormats.StorageItems)){return;}
+        Args.AcceptedOperation=DataPackageOperation.Copy;
+        Args.DragUIOverride.Caption="アセットとして取り込む";
+        this.AssetLibrary.BorderBrush=Ui.Brush("UiFocus");
+        Args.Handled=true;
+    }
+
+    private void AssetLibraryDragLeave(object Sender,DragEventArgs Args){
+        this.AssetLibrary.BorderBrush=Ui.Brush("UiViolet");
+    }
+
+    private async void AssetLibraryDrop(object Sender,DragEventArgs Args){
+        this.AssetLibrary.BorderBrush=Ui.Brush("UiViolet");
+        if(!Args.DataView.Contains(StandardDataFormats.StorageItems)){return;}
+        Args.Handled=true;
+        await this.ImportDroppedStorageItems(Args);
+    }
+
+    private async Task ImportDroppedStorageItems(DragEventArgs Args){
         try{
             if(this.Game==null){throw new InvalidOperationException("先にゲームを開いてください。");}
-            var PathBox=new TextBox{Header="元ファイルのパス",PlaceholderText=".blend / .fbx / .glb / .gltf"};
-            var Panel=new StackPanel{Spacing=UiScale.Gap};
-            Panel.Children.Add(new TextBlock{Text="Blender や Fab から取得したファイルを指定します。",TextWrapping=TextWrapping.Wrap});
-            Panel.Children.Add(PathBox);
-            var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="アセットを取り込む",Content=Panel,
-                PrimaryButtonText="取り込む",CloseButtonText="戻る",IsPrimaryButtonEnabled=false};
-            PathBox.TextChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(PathBox.Text);
-            if(await Dialog.ShowAsync()==ContentDialogResult.Primary){await this.ImportAssetPath(PathBox.Text.Trim().Trim('"'));}
+            var Items=await Args.DataView.GetStorageItemsAsync();
+            var Paths=Items.Select(Item=>Item.Path).Where(P=>!string.IsNullOrWhiteSpace(P)&&IsImportableAssetPath(P)).ToArray();
+            if(Paths.Length==0){
+                this.Status.Text="対応形式（.blend / .fbx / .glb / .gltf）のファイルをドロップしてください。";
+                return;
+            }
+            foreach(var FilePath in Paths){
+                await this.ImportAssetPath(FilePath);
+            }
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
 
@@ -333,11 +357,23 @@ public sealed partial class StudioPage{
         if(this.DraggedAsset!=null&&Args.DataView.Contains(DragAssetFormat)){
             Args.AcceptedOperation=DataPackageOperation.Copy;
             Args.Handled=true;
+            return;
+        }
+        if(Args.DataView.Contains(StandardDataFormats.StorageItems)){
+            Args.AcceptedOperation=DataPackageOperation.Copy;
+            Args.DragUIOverride.Caption="アセットとして取り込む";
+            Args.Handled=true;
         }
     }
 
-    private void AssetDrop(object Sender,DragEventArgs Args){
-        if(this.DraggedAsset==null||!Args.DataView.Contains(DragAssetFormat)||this.SelectedAsset is not {} Asset||!CanPlace(Asset)){return;}
+    private async void AssetDrop(object Sender,DragEventArgs Args){
+        if(this.DraggedAsset==null||!Args.DataView.Contains(DragAssetFormat)||this.SelectedAsset is not {} Asset||!CanPlace(Asset)){
+            if(Args.DataView.Contains(StandardDataFormats.StorageItems)){
+                Args.Handled=true;
+                await this.ImportDroppedStorageItems(Args);
+            }
+            return;
+        }
         Args.Handled=true;
         this.Command(Sender,()=>{
             Point Point=Args.GetPosition(this.NavigationPreview.InputHost);
@@ -360,7 +396,7 @@ public sealed partial class StudioPage{
         var Scene=this.SceneForEdit();
         var Local=ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position);
         var (Text,Id)=CreateAssetNode(Scene,Asset,Local);
-        this.ShowSceneEdit(Scene,Text,Id);
+        this.ShowSceneEdit(Scene,Text,Id,"asset",Asset.Name+" を配置",Asset.Kind);
     }
 
     private static (string Text,string Id) CreateAssetNode(Document Scene,ImportedAsset Asset,Vector3 Local)=>

@@ -48,6 +48,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
                         <Button x:Name="FindButton" ui:Ui.Icon="search" ui:Ui.Label="探す" ui:Ui.Note="F1" ToolTipService.ToolTip="操作・ファイル・シーンの物を探す" Click="OpenFind"/>
+                        <Button x:Name="HistoryButton" ui:Ui.Icon="clock" ui:Ui.Label="履歴" ToolTipService.ToolTip="変更履歴（Ctrl+Z / Ctrl+Y）" Click="OpenHistoryDropdown" Visibility="Collapsed"/>
                         <Grid>
                             <Button x:Name="SaveButton" ui:Ui.Icon="save" ui:Ui.Label="保存" ToolTipService.ToolTip="保存（Ctrl+S）" Click="SaveFile"/>
                             <!-- 未保存の印 -->
@@ -86,7 +87,7 @@
                     <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="6" Spacing="2" IsHitTestVisible="False">
                         <!-- 明るい空の上でも読めるように、文字の後ろだけ暗くする。 -->
                         <Border x:Name="ViewportHintArea" Background="#CC17151D" Padding="6,3" HorizontalAlignment="Left">
-                            <TextBlock x:Name="ViewportHint" Foreground="#D8D2E8" TextWrapping="Wrap" Text="右ドラッグ＋WASD で移動・見回す　中ドラッグで平行移動　ホイールで近づく　Q 移動・W 回転・E 拡縮　クリックで選ぶ"/>
+                            <TextBlock x:Name="ViewportHint" Foreground="#D8D2E8" TextWrapping="Wrap" Text="右ドラッグ＋WASD で移動・見回す　中ドラッグで平行移動　ホイールで近づく　Q 移動・W 回転・E 拡縮　F フォーカス　クリックで選ぶ"/>
                         </Border>
                         <Border x:Name="SceneNoticeArea" Background="#CC17151D" Padding="6,3" HorizontalAlignment="Left" Visibility="Collapsed">
                             <TextBlock x:Name="SceneNotice" TextWrapping="Wrap" MaxWidth="520" Foreground="{StaticResource UiWarn}"/>
@@ -308,20 +309,20 @@
         </Grid>
 
         <!-- 下ウィンドウ：UE5 標準のコンテンツドロワー風アセット一覧 -->
-        <Grid x:Name="AssetLibrary" Grid.Row="2" Visibility="Collapsed" Height="240" Background="{StaticResource UiPanel}" BorderBrush="{StaticResource UiViolet}" BorderThickness="0,2,0,0" ColumnSpacing="2">
+        <Grid x:Name="AssetLibrary" Grid.Row="2" Visibility="Collapsed" Height="240" Background="{StaticResource UiPanel}" BorderBrush="{StaticResource UiViolet}" BorderThickness="0,2,0,0" ColumnSpacing="2"
+              AllowDrop="True" DragOver="AssetLibraryDragOver" DragLeave="AssetLibraryDragLeave" Drop="AssetLibraryDrop">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid RowSpacing="2" Padding="4">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid ColumnSpacing="4">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBlock Text="アセット" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,6,0"/>
                     <Grid Grid.Column="1" ColumnSpacing="4" Background="{StaticResource UiCell}">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <ui:UiIcon Kind="search" Margin="6,0,0,0" Foreground="{StaticResource UiSub}"/>
-                        <TextBox x:Name="AssetSearch" Grid.Column="1" PlaceholderText="アセットを検索" AutomationProperties.Name="アセットを検索" TextChanged="FilterAssets"/>
+                        <TextBox x:Name="AssetSearch" Grid.Column="1" PlaceholderText="アセットを検索（.blend / .fbx / .glb / .gltf をドロップで取り込み）" AutomationProperties.Name="アセットを検索" TextChanged="FilterAssets"/>
                     </Grid>
-                    <Button Grid.Column="2" ui:Ui.Icon="import" ui:Ui.Label="取り込む" ToolTipService.ToolTip="アセットを取り込む" Click="ImportAssetSource"/>
-                    <Button Grid.Column="3" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="close" AutomationProperties.Name="アセットを閉じる" ToolTipService.ToolTip="閉じる" Click="CloseAssetLibrary"/>
+                    <Button Grid.Column="2" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="close" AutomationProperties.Name="アセットを閉じる" ToolTipService.ToolTip="閉じる" Click="CloseAssetLibrary"/>
                 </Grid>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Background="{StaticResource UiVoid}" Padding="4">
                     <StackPanel x:Name="AssetTree" Spacing="2"/>
@@ -351,7 +352,8 @@
         <Grid x:Name="StatusArea" Grid.Row="3" Background="{StaticResource UiPanel}" ColumnSpacing="2">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <ToggleButton x:Name="AssetLibraryToggle" ui:Ui.Icon="asset" ui:Ui.Label="アセット" ToolTipService.ToolTip="アセットドロワーを開く／閉じる" Checked="ToggleAssetLibrary" Unchecked="ToggleAssetLibrary"/>
-            <Grid x:Name="StatusPanel" Grid.Column="1" ColumnSpacing="6" Padding="8,4">
+            <Grid x:Name="StatusPanel" Grid.Column="1" ColumnSpacing="6" Padding="8,4" Background="{StaticResource UiClear}"
+                  ToolTipService.ToolTip="クリックでビルドログを開く／閉じる" Tapped="StatusPanelTapped">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <ui:UiIcon x:Name="StatusIcon" Kind="info" Foreground="{StaticResource UiSub}"/>
                 <TextBlock x:Name="Status" Grid.Column="1" VerticalAlignment="Center" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"

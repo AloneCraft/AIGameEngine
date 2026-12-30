@@ -70,6 +70,7 @@ public sealed partial class StudioPage{
                 case VirtualKey.Q:this.SelectTool("Position");break;
                 case VirtualKey.W:this.SelectTool("Rotation");break;
                 case VirtualKey.E:this.SelectTool("Scale");break;
+                case VirtualKey.F:if(!this.FocusSelectedNode()){return;}break;
                 case VirtualKey.Escape when this.EditingByDrag:this.CancelGizmoDrag();this.CancelSun();break;
                 case VirtualKey.F2:this.RenameNode(InDetail:false);break;
                 default:return;
@@ -85,6 +86,20 @@ public sealed partial class StudioPage{
         });
         this.InitializeGameView();
         this.SetViewportMode(true);
+    }
+
+    /// <summary>選択中のノードへシーンビューのカメラをフォーカスする。</summary>
+    private bool FocusSelectedNode(){
+        if(this.NavigationPreview.Visibility!=Visibility.Visible||this.SceneGeometry is not {} Scene||this.ActiveNodeId is not {} Id){return false;}
+        if(Scene.TryNodeBounds(Id,out var Center,out var Radius)){
+            this.NavigationPreview.FramePoint(Center,Radius);
+            return true;
+        }
+        if(this.ShownGizmo() is {} Gizmo){
+            this.NavigationPreview.FramePoint(Gizmo.Origin,2f);
+            return true;
+        }
+        return false;
     }
 
     private void ShowViewport(object Sender,RoutedEventArgs Args){

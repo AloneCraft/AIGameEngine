@@ -5,6 +5,8 @@ using System.Text.Json;
 namespace AIGameEngine.Authoring;
 
 public sealed partial class GameWorkspace{
+    /// <summary>ビルド中に子プロセスから届いた 1 行。背景スレッドから呼ばれることがある。</summary>
+    public event Action<string>? BuildLine;
     /// <summary>シーンから作るデータを、ファイルの時刻によらず作り直させる。環境変数で渡すと、参照するエンジンの作り方は変わらない。</summary>
     private const string ForceCook="CgeForceSceneCook";
     public Task<BuildResult> Build(string Name,CancellationToken Token=default,string Target="Windows")=>
@@ -140,9 +142,18 @@ public sealed partial class GameWorkspace{
         if(Before is {Recook:true}){Info.Environment[ForceCook]="true";}
         using var Child=ChildProcess.Start(Info,Token,out var Stopping);
         using var Registered=Stopping;
-        var Out=Child.StandardOutput.ReadToEndAsync();
-        var Error=Child.StandardError.ReadToEndAsync();
+        var Out=new StringBuilder();
+        var Error=new StringBuilder();
+        var Sync=new object();
+        async Task Drain(StreamReader Reader,StringBuilder Target){
+            while(await Reader.ReadLineAsync() is {} Line){
+                lock(Sync){Target.AppendLine(Line);}
+                if(Line.Length>0){this.BuildLine?.Invoke(Line);}
+            }
+        }
+        var Draining=Task.WhenAll(Drain(Child.StandardOutput,Out),Drain(Child.StandardError,Error));
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync();throw;}
+        await Draining;
         if(Child.ExitCode==0&&Freshness!=null){
             var Made=Built()??throw new FileNotFoundException("ビルドしたゲームの dll がありません。");
             // 設定が変わったかもしれないので、常駐するコンパイラーの引数は取り直す。
@@ -152,7 +163,9 @@ public sealed partial class GameWorkspace{
             // 取り込む場所が分からないときは記録を残さず、次も普通のビルドにする。
             if(await TakenSources(Freshness,Dir,Name,Live,Token) is {} Taken){Freshness.Finish(Before!,Made,Taken);}
         }
-        return new(Child.ExitCode,await Out+await Error);
+        string Output;
+        lock(Sync){Output=Out.ToString()+Error.ToString();}
+        return new(Child.ExitCode,Output);
     }
     /// <summary>設定が、決まったフォルダーの外から取り込む場所を MSBuild に尋ねる。分からなければ null。</summary>
     private static async Task<BuildFreshness.Source[]?> TakenSources(BuildFreshness Freshness,string Dir,string Name,bool Live,CancellationToken Token){

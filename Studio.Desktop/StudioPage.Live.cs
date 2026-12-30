@@ -25,6 +25,14 @@ public sealed partial class StudioPage{
     private int RunCount;
     /// <summary>素材や設定が変わったので、普通のビルドをしている。</summary>
     private bool LiveBuilding;
+    private GameWorkspace? ObservedBuildWorkspace;
+    private readonly object BuildLogSync=new();
+    private readonly Queue<string> BuildLogLines=new();
+    private const int MaxBuildLogLines=400;
+    private readonly Stopwatch BuildClock=new();
+    private string BuildSummary="";
+    private long BuildUiTick;
+    private bool BuildUiPending;
 
     private static bool HasRoom{
         get{
@@ -42,6 +50,85 @@ public sealed partial class StudioPage{
         this.Code.TextChanged+=(_,_)=>{
             if(this.HasChanges&&this.Current is {} Doc&&IsBuilt(Doc)){this.PrepareEdit();}
         };
+        this.ObserveBuildWorkspace();
+    }
+    private void ObserveBuildWorkspace(){
+        if(this.ObservedBuildWorkspace==this.Workspace){return;}
+        if(this.ObservedBuildWorkspace!=null){this.ObservedBuildWorkspace.BuildLine-=this.OnWorkspaceBuildLine;}
+        this.ObservedBuildWorkspace=this.Workspace;
+        this.Workspace.BuildLine+=this.OnWorkspaceBuildLine;
+    }
+    private void OnWorkspaceBuildLine(string Line){
+        var Summary=SummarizeBuildLine(Line);
+        var ShouldQueue=false;
+        lock(this.BuildLogSync){
+            if(this.BuildLogLines.Count>=MaxBuildLogLines){this.BuildLogLines.Dequeue();}
+            this.BuildLogLines.Enqueue(Line);
+            if(Summary!=null){this.BuildSummary=Summary;}
+            var Now=Stopwatch.GetTimestamp();
+            if(!this.BuildUiPending&&Stopwatch.GetElapsedTime(this.BuildUiTick,Now).TotalMilliseconds>=180){
+                this.BuildUiPending=true;
+                this.BuildUiTick=Now;
+                ShouldQueue=true;
+            }
+        }
+        if(ShouldQueue){this.DispatcherQueue.TryEnqueue(this.FlushBuildProgress);}
+    }
+    private void FlushBuildProgress(){
+        string Text;
+        string Notice;
+        lock(this.BuildLogSync){
+            this.BuildUiPending=false;
+            Text=string.Join('\n',this.BuildLogLines);
+            Notice=this.CurrentBuildNoticeUnlocked();
+        }
+        if(this.Inspector!=null&&this.LiveBuilding){
+            this.Inspector.Text=Text;
+            this.Inspector.SelectionStart=Text.Length;
+        }
+        if(this.LiveBuilding){
+            this.Status.Text=Notice;
+            this.ShowViewState();
+        }
+    }
+    private string CurrentBuildNotice(){
+        lock(this.BuildLogSync){return this.CurrentBuildNoticeUnlocked();}
+    }
+    private string CurrentBuildNoticeUnlocked(){
+        var Elapsed=this.BuildClock.IsRunning?$" ({(int)this.BuildClock.Elapsed.TotalSeconds}s)":"";
+        if(this.BuildSummary.Length>0){return $"裏ビルド中{Elapsed} · {this.BuildSummary}（クリックで詳細）";}
+        return $"裏ビルド中{Elapsed} · 準備しています…（クリックで詳細）";
+    }
+    private static string? SummarizeBuildLine(string Line){
+        var Trimmed=Line.Trim();
+        if(Trimmed.Length==0){return null;}
+        if(Trimmed.Contains(": error ",StringComparison.OrdinalIgnoreCase)){
+            var At=Trimmed.IndexOf(": error ",StringComparison.OrdinalIgnoreCase);
+            return "エラー: "+Trimmed[(At+8)..].Trim();
+        }
+        if(Trimmed.Contains("material programs:",StringComparison.OrdinalIgnoreCase)){return "マテリアル: "+Trimmed;}
+        if(Trimmed.Contains(".cgeshaderartifact",StringComparison.OrdinalIgnoreCase)){
+            var Name=Path.GetFileName(Trimmed.Split(' ',StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(P=>P.Contains(".cgeshaderartifact",StringComparison.OrdinalIgnoreCase))??Trimmed);
+            return "シェーダー: "+Name;
+        }
+        if(Trimmed.Contains(".cgefracture",StringComparison.OrdinalIgnoreCase)){return "破壊ベイク: "+Path.GetFileName(Trimmed);}
+        if(Trimmed.Contains(".cgenav",StringComparison.OrdinalIgnoreCase)){return "経路ベイク: "+Path.GetFileName(Trimmed);}
+        var GlbAt=Trimmed.IndexOf(".glb",StringComparison.OrdinalIgnoreCase);
+        if(GlbAt>0){
+            var Start=Trimmed.LastIndexOfAny(['/','\\',' '],GlbAt)+1;
+            return "モデル取り込み: "+Trimmed[Start..(GlbAt+4)];
+        }
+        if(Trimmed.Contains(" -> ",StringComparison.Ordinal)&&Trimmed.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)){
+            return "コンパイル完了: "+Path.GetFileName(Trimmed);
+        }
+        if(Trimmed.Contains("復元対象",StringComparison.Ordinal)||Trimmed.Contains("Restored",StringComparison.OrdinalIgnoreCase)){
+            return "パッケージを復元中…";
+        }
+        return null;
+    }
+    private void StatusPanelTapped(object Sender,Microsoft.UI.Xaml.Input.TappedRoutedEventArgs Args){
+        if(this.LogTab==null){return;}
+        this.LogTab.IsChecked=!(this.LogTab.IsChecked==true);
     }
     private static string GameCompiler=>Path.Combine(AppContext.BaseDirectory,"game-compiler","AIGameEngine.GameCompiler.dll");
     private LiveGame LiveFor(string Name){
@@ -62,9 +149,17 @@ public sealed partial class StudioPage{
     }
     private void ShowBuilding(LiveGame From){
         if(this.Live?.Live!=From){return;}
+        this.ObserveBuildWorkspace();
+        lock(this.BuildLogSync){
+            this.BuildLogLines.Clear();
+            this.BuildSummary="";
+            this.BuildUiTick=0;
+            this.BuildUiPending=false;
+            this.BuildClock.Restart();
+        }
         this.LiveBuilding=true;
-        // 3D 画面が見えていなくても、「実行」が長くかかる理由を伝える。
-        if(this.RunStop!=null&&this.SelectedTarget.Platform=="Windows"){this.Status.Text=BuildingNotice;}
+        // 3D 画面が見えていなくても、「実行」が長くかかる理由と工程を伝える。
+        this.Status.Text=this.CurrentBuildNotice();
         this.ShowViewState();
     }
     /// <summary>ほかの道具でビルドした後にも行うので、理由を 1 つに決めつけない。</summary>
@@ -90,6 +185,8 @@ public sealed partial class StudioPage{
         try{return await Live.Latest(Unsaved,Token,ToRun);}
         finally{
             this.LiveBuilding=false;
+            lock(this.BuildLogSync){this.BuildClock.Stop();}
+            this.FlushBuildProgress();
             this.ShowViewState();
             this.BuildTurn.Release();
         }

@@ -44,6 +44,24 @@ internal sealed partial record ScenePreviewGeometry(
 
     internal bool HasGeometry=>this.Instances.Length>0;
 
+    /// <summary>指定ノード（子孫を含む）のワールド境界の中心と半径を返す。メッシュを持たなければ false。</summary>
+    internal bool TryNodeBounds(string NodeId,out Vector3 Center,out float Radius){
+        var Index=Array.IndexOf(this.Nodes,NodeId);
+        if(Index>=0&&Index<this.Spans.Length){
+            var Span=this.Spans[Index];
+            if(float.IsFinite(Span.Minimum.X)&&float.IsFinite(Span.Minimum.Y)&&float.IsFinite(Span.Minimum.Z)
+                &&float.IsFinite(Span.Maximum.X)&&float.IsFinite(Span.Maximum.Y)&&float.IsFinite(Span.Maximum.Z)
+                &&Span.Minimum.X<=Span.Maximum.X&&Span.Minimum.Y<=Span.Maximum.Y&&Span.Minimum.Z<=Span.Maximum.Z){
+                Center=(Span.Minimum+Span.Maximum)*.5f;
+                Radius=MathF.Max(.5f,(Span.Maximum-Span.Minimum).Length()*.5f);
+                return true;
+            }
+        }
+        Center=default;
+        Radius=0;
+        return false;
+    }
+
     // Metering は自動の露出の範囲で、最小と最大の EV100、露出補正。手動の露出では null。
     /// <summary>空と連動する太陽の ID。空がなければ、いちばん明るい平行光源があっても null。</summary>
     internal string? SkySun=>this.AtmosphereRadiance==null?null:this.SunNode;

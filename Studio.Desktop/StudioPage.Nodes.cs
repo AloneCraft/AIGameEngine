@@ -138,6 +138,7 @@ public sealed partial class StudioPage{
         if(this.EndRename!=null||KeyHeld(VirtualKey.Control)||KeyHeld(VirtualKey.Menu)||this.FindNode(this.ActiveNodeId) is not {} Node){return;}
         var Folded=this.FoldedNodes.Contains(Node.Entry.Id);
         switch(Args.Key){
+            case VirtualKey.F:if(!this.FocusSelectedNode()){return;}break;
             case VirtualKey.F2:this.RenameNode(InDetail:false);break;
             case VirtualKey.Enter:
             case VirtualKey.Tab when!KeyHeld(VirtualKey.Shift):
@@ -189,7 +190,10 @@ public sealed partial class StudioPage{
             if(!Keep||Name.Length==0||Name==Node.Entry.Name||this.Current is not {} Doc||!IsScenePath(Doc.Path)){return;}
             try{
                 this.FlushInspector();
-                this.Code.Text=SceneEditing.RenameNode(Doc with{Text=this.Code.Text},Node.Entry.Id,Name);
+                var BeforeText=this.Code.Text;
+                var AfterText=SceneEditing.RenameNode(Doc with{Text=BeforeText},Node.Entry.Id,Name);
+                this.Code.Text=AfterText;
+                this.RecordSceneHistory(Doc.Path,"rename",Name+" へ名前変更",$"{Node.Entry.Name} → {Name}",BeforeText,AfterText,Node.Entry.Id,Node.Entry.Id);
             }catch(Exception Error)when(Error is IOException or InvalidDataException or System.Text.Json.JsonException){
                 this.ShowError(Error);
                 return;
