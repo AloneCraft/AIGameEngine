@@ -1,6 +1,4 @@
 <Solution>
-  <Folder Name="/Shared Items/">
-  </Folder>
   <Project Path="Authoring/Authoring.csproj" />
   <Project Path="Studio.Desktop/Studio.Desktop.csproj" />
   <Project Path="tests/StudioDesktopProbe/StudioDesktopProbe.csproj" />
@@ -24,61 +22,11 @@
   <Project Path="src/Windows/Windows.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="Templates/FirstPerson/FirstPerson.csproj"><Build Project="false" /></Project>
-  <Project Path="Templates/ThirdPerson/ThirdPerson.csproj"><Build Project="false" /></Project>
-  <Project Path="Templates/TopDown/TopDown.csproj"><Build Project="false" /></Project>
-  <Project Path="Templates/Vehicle/Vehicle.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/AuthoringTests/AuthoringTests.csproj" />
-  <Project Path="tests/ECSのテスト/ECSのテスト.csproj" />
-  <Project Path="tests/CameraProbe/CameraProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/AnimationProbe/AnimationProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/AudioTextProbe/AudioTextProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/CharacterGravityProbe/CharacterGravityProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/ColliderSyncProbe/ColliderSyncProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/DestructionProbe/DestructionProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/GravityWorldProbe/GravityWorldProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/WaterBodyProbe/WaterBodyProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/WaterFlowProbe/WaterFlowProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/WaterLookProbe/WaterLookProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/LightingProbe/LightingProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/AntiAliasingProbe/AntiAliasingProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/EmissiveLightProbe/EmissiveLightProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/ToonProbe/ToonProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/RagdollProbe/RagdollProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/RestoreProbe/RestoreProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/BehaviorGraphProbe/BehaviorGraphProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/BehaviorGraphWatchProbe/BehaviorGraphWatchProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/StateTreeProbe/StateTreeProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/UiMenuProbe/UiMenuProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/UiPortableProbe/UiPortableProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/EffectProbe/EffectProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/EffectPortableProbe/EffectPortableProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/EffectRecipeProbe/EffectRecipeProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/EffectSequenceProbe/EffectSequenceProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/EffectSourcesProbe/EffectSourcesProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/EffectSplashProbe/EffectSplashProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/EffectVolumeProbe/EffectVolumeProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/EffectValuesProbe/EffectValuesProbe.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/MaterialProgramProbe/MaterialProgramProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/Engine.Tests/Engine.Tests.csproj" />
   <Project Path="tests/ECSの測定/ECSの測定.csproj" />
-  <Project Path="tests/EngineHarnessTests/EngineHarnessTests.csproj" />
   <Project Path="tests/GiReference/GiReference.csproj" />
-  <Project Path="tests/GiReferenceTests/GiReferenceTests.csproj" />
-  <Project Path="tests/GameCompilerのテスト/GameCompilerのテスト.csproj" />
   <Project Path="tests/PlayLatencyProbe/PlayLatencyProbe.csproj" />
   <Project Path="tests/EngineProbe/EngineProbe.csproj" />
-  <Project Path="tests/生成器のテスト/生成器のテスト.csproj" />
-  <Project Path="tests/画面UIのテスト/画面UIのテスト.csproj" />
-  <Project Path="tests/Windowsのテスト/Windowsのテスト.csproj" />
-  <Project Path="tests/作り方のテスト/作り方のテスト.csproj" />
-  <Project Path="tests/取り込みのテスト/取り込みのテスト.csproj" />
-  <Project Path="tests/計算の変換のテスト/計算の変換のテスト.csproj" />
-  <Project Path="tests/描画のテスト/描画のテスト.csproj" />
-  <Project Path="tests/粒のテスト/粒のテスト.csproj" />
-  <Project Path="tests/UnrealImportのテスト/UnrealImportのテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
   <Project Path="tools/BrowserCompiler/BrowserCompiler.csproj" />
   <Project Path="tools/BrowserLiveUpdate/BrowserLiveUpdate.csproj" />
@@ -90,22 +38,6 @@
   <Project Path="tools/EditorPreview.Host/EditorPreview.Host.csproj">
     <Platform Project="x64" />
   </Project>
-  <Folder Name="/Games/">
-    <Project Path="Games/横スクロール見本/横スクロール見本.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/横スクロール見本/検査/検査.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/水門の荷運び/水門の荷運び.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/灯守の旅/灯守の旅.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/灯守の旅/試験/試験.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/人工人間/採点/採点.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/人工人間/社会/社会.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/人工人間/測定/測定.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/人工人間/試験/試験.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/人工人間/tools/統計庫/統計庫.csproj"><Build Project="false" /></Project>
-    <Project Path="Games/人工人間/tools/統計庫/試験/試験.csproj"><Build Project="false" /></Project>
-  </Folder>
-  <Folder Name="/Trials/">
-    <Project Path="trials/shared/採点.csproj"><Build Project="false" /></Project>
-  </Folder>
   <Project Path="src/World/World.csproj" />
   <Project Path="src/ShaderCompiler/ShaderCompiler.csproj" />
   <Project Path="tools/Tools.Shared/Tools.Shared.csproj" />
@@ -115,7 +47,6 @@
   <Project Path="src/SceneModel.Analysis/SceneModel.Analysis.csproj" />
   <Project Path="src/Contracts.Shared/Contracts.Shared.csproj" />
   <Project Path="tests/Probe.Shared/Probe.Shared.csproj" />
-  <Project Path="tests/ShaderTools/ShaderTools.csproj" />
   <Project Path="plugins/Destruction/Core/Destruction.Core.csproj" />
   <Project Path="plugins/Destruction/Runtime/Destruction.Runtime.csproj" />
   <Project Path="plugins/Liquid/Runtime/Liquid.Runtime.csproj" />
@@ -131,8 +62,6 @@
   <Project Path="src/Runtime.Core/Runtime.Core.csproj" />
   <Project Path="src/Runtime.Ui/Runtime.Ui.csproj" />
   <Project Path="src/Runtime.Windows/Runtime.Windows.csproj" />
-  <Project Path="Games/人工人間/ルール/人工人間.ルール.csproj" />
-  <Project Path="Games/灯守の旅/ルール/灯守の旅.ルール.csproj" />
   <Project Path="tests/AndroidGl/AndroidGl.csproj" />
   <Project Path="src/Runtime.Android/Effects/AndroidEffectsProbe.csproj" />
   <Project Path="tools/UnrealImport/Effects/UnrealParticles.csproj" />

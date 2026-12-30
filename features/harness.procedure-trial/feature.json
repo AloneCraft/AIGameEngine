@@ -36,14 +36,14 @@
       "id": "build-tests",
       "stage": 1,
       "purpose": "試験のビルドが通る",
-      "run": ["dotnet", "build", "tests/EngineHarnessTests/EngineHarnessTests.csproj", "--nologo", "-m:2"]
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo", "-m:2"]
     },
     {
       "id": "trials",
       "needs": ["build-tests"],
       "stage": 2,
       "purpose": "複製の中身、割り当て、採点、記録、判定、見本による採点の確認が、手で決めた答えと合う",
-      "run": ["dotnet", "test", "tests/EngineHarnessTests/EngineHarnessTests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~Tests.TrialHarness", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~Tests.TrialHarness", "--logger", "trx;LogFileName={trx}"],
       "timeoutSeconds": 180,
       "startsFailing": true,
       "minTests": 6

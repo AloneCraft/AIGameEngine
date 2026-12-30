@@ -19,7 +19,7 @@ internal static class ShaderTools{
 
     internal static byte[]GlslToSpirv(string Source){
         Assert.StartsWith("#version 310 es\n",Source);
-        using var Compiler=new Compiler();
+        using var Compiler=new Vortice.ShaderCompiler.Compiler();
         var Result=Compiler.Compile(Source,"main.comp",new CompilerOptions{ShaderStage=ShaderKind.ComputeShader});
         if(Result.Status!=CompilationStatus.Success){Assert.Fail("shaderc: "+Result.ErrorMessage+"\n"+Numbered(Source));}
         return Result.Bytecode.ToArray();

@@ -14,7 +14,7 @@ internal static class UiMenuProbe{
     internal static JsonObject Windows(){
         // 場面から指せるように、見本の写しをゲームに置いている。手計算は見本の物なので、違っていたら調べない。
         foreach(var Name in new[]{"メニュー.cgeui","標準.cgeuitheme"}){
-            var Sample=File.ReadAllText(Path.Combine(Root(),"tests","画面UIのテスト","見本","Assets","UI",Name));
+            var Sample=File.ReadAllText(Path.Combine(Root(),"tests","Engine.Tests","Ui","見本","Assets","UI",Name));
             if(File.ReadAllText(Path.Combine(Root(),"tests","UiMenuProbe","Assets","UI",Name))!=Sample){throw new InvalidOperationException($"{Name} が見本と違います。");}
         }
         var Folder=Directory.CreateTempSubdirectory("ui-menu-probe-").FullName;

@@ -57,7 +57,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/粒のテスト/粒のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -121,7 +121,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/粒のテスト/粒のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -145,7 +145,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/粒のテスト/粒のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -169,7 +169,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/粒のテスト/粒のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

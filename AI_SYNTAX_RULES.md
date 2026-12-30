@@ -72,9 +72,9 @@ class A:IDisposable{
 ## Project And Solution Registration
 
 - 共有コードは `.shproj`/`.projitems` や `<Compile Include>` の直引きを使わず、通常の `.csproj` クラスライブラリ＋`<ProjectReference>` として構成してください。
-- 新しい `.csproj` を作成または追加するときは、同じ変更の中で必ず `AIGameEngine.slnx` にも登録してください。登録を後回しにしないでください。
-- `AIGameEngine.slnx` へは、既存の `<Folder>` 分類規約に従って `<Project Path="..."/>` を追加してください。
-- プロジェクト追加・削除後は、リポジトリ全体の `*.csproj` を列挙し、`AIGameEngine.slnx` 内の `<Project Path>` と突合して差分ゼロであることを確認してください。
+- エンジン本体・ツール・自動テストの新しい `.csproj` を作成または追加するときは、同じ変更の中で必ず `AIGameEngine.slnx` にも登録してください。登録を後回しにしないでください。
+- サンプルゲーム（`Games/`）、テンプレート（`Templates/`）、トライアル（`trials/`）、および `build/AIGameEngine.Game.props` を使ってゲームとしてビルドする検証用ミニゲーム（`tests/*Probe` 等）はエンジンでビルドする利用側であるため、`AIGameEngine.slnx` には登録しないでください。
+- プロジェクト追加・削除後は、`AIGameEngine.slnx` 内の `<Project Path>` がすべて実在し、`dotnet sln AIGameEngine.slnx list` がエラーなく通ることを確認してください。
 - 新規プロジェクトの `.csproj` とその配下のソースファイルは、作業の完了条件として `git add` で必ずステージしてください。`git status` で未追跡(`??`)のまま放置しないでください。
 
 ## Source Generator Rules

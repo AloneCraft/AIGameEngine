@@ -19,7 +19,7 @@
       "id": "build-tests",
       "stage": 1,
       "purpose": "ECS の試験のビルドが通る",
-      "run": ["dotnet", "build", "tests/ECSのテスト/ECSのテスト.csproj", "--nologo", "-m:8"]
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo", "-m:8"]
     },
     {
       "id": "free-fall",
@@ -38,7 +38,7 @@
       "needs": ["build-tests"],
       "stage": 3,
       "purpose": "積み重ねと接触の試験が合格する",
-      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~ContactStackSpec", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~ContactStackSpec", "--logger", "trx;LogFileName={trx}"],
       "minTests": 3
     },
     {

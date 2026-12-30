@@ -14,7 +14,7 @@
   <ItemGroup>
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="GiReferenceTests" />
+    <InternalsVisibleTo Include="Engine.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Probe.Shared/Probe.Shared.csproj" />

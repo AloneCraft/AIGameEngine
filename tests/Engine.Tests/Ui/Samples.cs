@@ -7,7 +7,7 @@ namespace AIGameEngine.Tests;
 internal static class Samples{
     internal static readonly string Repository=FindRepository();
     /// <summary><c>Assets/</c> を持つ、見本のゲームのフォルダー。</summary>
-    internal static readonly string Project=Path.Combine(Repository,"tests","画面UIのテスト","見本");
+    internal static readonly string Project=Path.Combine(Repository,"tests","Engine.Tests","Ui","見本");
     internal static string PathOf(string Name)=>Path.Combine(Project,"Assets","UI",Name);
     internal static string Text(string Name)=>File.ReadAllText(PathOf(Name));
 

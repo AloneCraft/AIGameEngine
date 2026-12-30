@@ -39,7 +39,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト/ECSのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo"
       ],
       "timeoutSeconds": 600
@@ -51,7 +51,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/取り込みのテスト/取り込みのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo"
       ],
       "timeoutSeconds": 600
@@ -82,7 +82,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト/ECSのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -103,7 +103,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/取り込みのテスト/取り込みのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -202,7 +202,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト/ECSのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

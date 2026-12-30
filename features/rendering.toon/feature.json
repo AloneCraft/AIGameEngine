@@ -63,7 +63,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/描画のテスト/描画のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:8"
       ]
@@ -103,7 +103,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/描画のテスト/描画のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -125,7 +125,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/描画のテスト/描画のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -146,7 +146,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/描画のテスト/描画のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -168,7 +168,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/描画のテスト/描画のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -190,7 +190,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/描画のテスト/描画のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

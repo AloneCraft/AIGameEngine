@@ -36,7 +36,7 @@ public sealed class LiquidSpec{
         internal int Ticks{get;private set;}
         internal Entity Tap{get;}
         internal Tank(in Liquid Liquid,Around Around,KernelLanguage Language=KernelLanguage.Hlsl){
-            this.Stage.Surround(Around);
+            Stage.Surround(Around);
             this.Stage.Add(new(){Position=Logical.Vector3.Zero},Liquid);
             if(Liquid.Pouring>0f){this.Tap=this.Stage.Add(new(){Position=new(0f,0.3f,0f)},LiquidSpec.Tap);}
             this.Gpu=EffectGpu.Start(LiquidEffect.Program,Language);
@@ -56,7 +56,7 @@ public sealed class LiquidSpec{
         internal Liquid.Drop[]Drops()=>[..this.Gpu.Particles().Select(static Item=>MemoryMarshal.Cast<uint,Liquid.Drop>(Item.Words)[0])];
         public void Dispose(){
             this.Gpu.Dispose();
-            this.Stage.Surround(null);
+            Stage.Surround(null);
         }
     }
     /// <summary>器の内側の列ごとに、水の量が半分になる高さを探して、平均する。</summary>

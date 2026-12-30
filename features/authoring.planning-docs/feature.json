@@ -42,14 +42,14 @@
       "id": "build-tests",
       "stage": 1,
       "purpose": "試験のビルドが通る",
-      "run": ["dotnet", "build", "tests/AuthoringTests/AuthoringTests.csproj", "--nologo", "-m:2"]
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo", "-m:2"]
     },
     {
       "id": "planning",
       "needs": ["build-tests"],
       "stage": 2,
       "purpose": "企画書だけが一覧に加わり、差分の確認、反映、競合、対象外の拒否、Studio の作業コピー、試遊の版の照合が決まりどおりになる",
-      "run": ["dotnet", "test", "tests/AuthoringTests/AuthoringTests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~Tests.GameDevelopment|FullyQualifiedName~Tests.GameChangeReview", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~Tests.GameDevelopment|FullyQualifiedName~Tests.GameChangeReview", "--logger", "trx;LogFileName={trx}"],
       "timeoutSeconds": 120,
       "startsFailing": true,
       "minTests": 4

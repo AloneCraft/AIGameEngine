@@ -13,7 +13,7 @@
     <ProjectReference Include="../tools/Bridge.Hosting/Bridge.Hosting.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Studio.Desktop;AuthoringTests" />
+    <InternalsVisibleTo Include="Studio.Desktop;Engine.Tests" />
     <InternalsVisibleTo Include="StudioDesktopProbe" />
     <InternalsVisibleTo Include="PlayLatencyProbe" />
   </ItemGroup>

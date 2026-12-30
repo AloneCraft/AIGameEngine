@@ -38,7 +38,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/AuthoringTests/AuthoringTests.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:2"
       ]
@@ -53,7 +53,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/AuthoringTests/AuthoringTests.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

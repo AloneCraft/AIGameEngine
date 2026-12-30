@@ -61,7 +61,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:1"
       ]
@@ -73,7 +73,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/生成器のテスト/生成器のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:1"
       ]
@@ -85,7 +85,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト/ECSのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:1"
       ]
@@ -124,7 +124,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -145,7 +145,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -166,7 +166,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/生成器のテスト/生成器のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -187,7 +187,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト/ECSのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -208,7 +208,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト/ECSのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

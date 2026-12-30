@@ -60,7 +60,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/作り方のテスト/作り方のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -105,7 +105,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/作り方のテスト/作り方のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -126,7 +126,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/作り方のテスト/作り方のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -147,7 +147,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/作り方のテスト/作り方のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -168,7 +168,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/作り方のテスト/作り方のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -189,7 +189,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/作り方のテスト/作り方のテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

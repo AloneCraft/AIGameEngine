@@ -31,7 +31,7 @@
       "id": "build-tests",
       "stage": 1,
       "purpose": "ECS の試験のビルドが通る",
-      "run": ["dotnet", "build", "tests/ECSのテスト/ECSのテスト.csproj", "--nologo"]
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo"]
     },
     {
       "id": "shape-cast",
@@ -39,7 +39,7 @@
       "stage": 2,
       "purpose": "形の端の当たり、初めから重なる物、遠い場所、球以外の連続衝突、触れたまま滑る物、スレッド数の違い",
       "startsFailing": true,
-      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~PhysicsShapeCastSpec", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~PhysicsShapeCastSpec", "--logger", "trx;LogFileName={trx}"],
       "minTests": 6
     },
     {
@@ -47,7 +47,7 @@
       "needs": ["build-tests"],
       "stage": 5,
       "purpose": "これまでの ECS の試験が、すべて通る",
-      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName!~PhysicsShapeCastSpec", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName!~PhysicsShapeCastSpec", "--logger", "trx;LogFileName={trx}"],
       "minTests": 550
     }
   ]

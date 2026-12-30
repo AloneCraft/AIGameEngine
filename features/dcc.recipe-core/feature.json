@@ -50,7 +50,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/AuthoringTests/AuthoringTests.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -69,7 +69,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/AuthoringTests/AuthoringTests.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -93,7 +93,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/AuthoringTests/AuthoringTests.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

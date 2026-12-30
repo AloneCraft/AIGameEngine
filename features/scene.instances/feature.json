@@ -17,14 +17,14 @@
       "id": "build-tests",
       "stage": 1,
       "purpose": "生成器の試験のビルドが通る",
-      "run": ["dotnet", "build", "tests/生成器のテスト/生成器のテスト.csproj", "--nologo", "-m:8"]
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo", "-m:8"]
     },
     {
       "id": "compose",
       "needs": ["build-tests"],
       "stage": 2,
       "purpose": "置く、受け継ぐ、変える、外す、足す、の結果が手書きの場面と一致し、誤りを報告する",
-      "run": ["dotnet", "test", "tests/生成器のテスト/生成器のテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SceneJsonComposerSpec", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SceneJsonComposerSpec", "--logger", "trx;LogFileName={trx}"],
       "startsFailing": true,
       "minTests": 10
     },
@@ -33,7 +33,7 @@
       "needs": ["build-tests"],
       "stage": 3,
       "purpose": "入れ子を使わない場面の生成が変わらない",
-      "run": ["dotnet", "test", "tests/生成器のテスト/生成器のテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SceneInstantiateEmitterSpec", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SceneInstantiateEmitterSpec", "--logger", "trx;LogFileName={trx}"],
       "minTests": 7
     }
   ]

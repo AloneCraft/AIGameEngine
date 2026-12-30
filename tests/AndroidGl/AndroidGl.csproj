@@ -5,7 +5,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="粒のテスト" />
+    <InternalsVisibleTo Include="Engine.Tests" />
     <InternalsVisibleTo Include="AndroidEffectsProbe" />
   </ItemGroup>
 </Project>

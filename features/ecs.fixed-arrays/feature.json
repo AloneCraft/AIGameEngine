@@ -36,13 +36,13 @@
       "id": "build-ecs",
       "stage": 1,
       "purpose": "ECS の試験のビルドが通る",
-      "run": ["dotnet", "build", "tests/ECSのテスト/ECSのテスト.csproj", "--nologo", "-m:8"]
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo", "-m:8"]
     },
     {
       "id": "build-generator",
       "stage": 1,
       "purpose": "生成器の試験のビルドが通る",
-      "run": ["dotnet", "build", "tests/生成器のテスト/生成器のテスト.csproj", "--nologo", "-m:8"]
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo", "-m:8"]
     },
     {
       "id": "build-probe",
@@ -55,7 +55,7 @@
       "needs": ["build-ecs"],
       "stage": 2,
       "purpose": "64 ビットの演算が任意の桁の整数の答えと一致し、あふれを失敗にする",
-      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~FixedScalarSpec", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~FixedScalarSpec", "--logger", "trx;LogFileName={trx}"],
       "minTests": 7
     },
     {
@@ -63,7 +63,7 @@
       "needs": ["build-ecs"],
       "stage": 2,
       "purpose": "並びの保存、復元、ハッシュ、壊れた保存の拒否が決めたとおりになる",
-      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~FixedSeriesSnapshotSpec", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~FixedSeriesSnapshotSpec", "--logger", "trx;LogFileName={trx}"],
       "startsFailing": true,
       "minTests": 11
     },
@@ -72,7 +72,7 @@
       "needs": ["build-generator"],
       "stage": 2,
       "purpose": "固定小数点の 1 次元の並びだけを受け付け、ほかはビルドの誤りにする",
-      "run": ["dotnet", "test", "tests/生成器のテスト/生成器のテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SnapshotSeriesSpec", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SnapshotSeriesSpec", "--logger", "trx;LogFileName={trx}"],
       "minTests": 8
     },
     {
@@ -80,7 +80,7 @@
       "needs": ["build-ecs"],
       "stage": 3,
       "purpose": "既にある部品の保存の形と、保存と復元の決まりが変わらない",
-      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SnapshotFormatSpec|FullyQualifiedName~WorldSnapshotSpec|FullyQualifiedName~SnapshotValueCodecSpec|FullyQualifiedName~SimulationMeasurementSpec", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SnapshotFormatSpec|FullyQualifiedName~WorldSnapshotSpec|FullyQualifiedName~SnapshotValueCodecSpec|FullyQualifiedName~SimulationMeasurementSpec", "--logger", "trx;LogFileName={trx}"],
       "minTests": 25
     },
     {

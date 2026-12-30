@@ -66,7 +66,7 @@ public sealed class EffectBlocksTest{
         {
             //試験で使う本物の効果も、全部の文を読める
             foreach(var Name in new[]{"Fountain.cs","Puff.cs","Flare.cs"}){
-                var Effect=EffectDocument.Read(Repository("tests","粒のテスト","見本",Name))[0];
+                var Effect=EffectDocument.Read(Repository("tests","Engine.Tests","Effects","見本",Name))[0];
                 static IEnumerable<EffectBlock>All(IEnumerable<EffectBlock>Items)=>Items.SelectMany(static Item=>All(Item.Children.SelectMany(static Branch=>Branch.Blocks)).Prepend(Item));
                 Assert.DoesNotContain(All(Effect.Columns.SelectMany(static Item=>Item.Blocks)),static Item=>Item.IsCode);
             }

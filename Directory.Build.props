@@ -22,4 +22,7 @@
          this repository, which compile the engine's runtime source; tests and users' own games are not checked. -->
     <CgeEnforceEnglishApi Condition="'$(CgeEnforceEnglishApi)' == '' and ('$(CgeEngineAssembly)' == 'true' or $(_CgeRepositoryRelativeDirectory.StartsWith('Templates/')) or $(_CgeRepositoryRelativeDirectory.StartsWith('samples/')) or $(_CgeRepositoryRelativeDirectory.StartsWith('UserEcsProject/')))">true</CgeEnforceEnglishApi>
   </PropertyGroup>
+  <ItemGroup Condition="'$(CgeEngineAssembly)' == 'true'">
+    <InternalsVisibleTo Include="Engine.Tests" />
+  </ItemGroup>
 </Project>

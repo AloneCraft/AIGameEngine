@@ -31,14 +31,14 @@
       "id": "build-tests",
       "stage": 1,
       "purpose": "試験のビルドが通る",
-      "run": ["dotnet", "build", "tests/AuthoringTests/AuthoringTests.csproj", "--nologo", "-m:2"]
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo", "-m:2"]
     },
     {
       "id": "color",
       "needs": ["build-tests"],
       "stage": 2,
       "purpose": "指定した色、既定の灰色、範囲の外の値、書き換えた後の色が頂点の色になり、空の光がゲームの既定値から求めた値になる",
-      "run": ["dotnet", "test", "tests/AuthoringTests/AuthoringTests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~Tests.ScenePreviewGeometry", "--logger", "trx;LogFileName={trx}"],
+      "run": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~Tests.ScenePreviewGeometry", "--logger", "trx;LogFileName={trx}"],
       "startsFailing": true,
       "minTests": 1
     }

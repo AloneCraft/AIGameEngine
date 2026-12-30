@@ -82,7 +82,7 @@ public sealed class ToonSurfaceSpec{
                 var Value=Picture.EncodedAt(At.X,At.Y);
                 return new[]{Value.X,Value.Y,Value.Z};
             }).ToArray();
-            var Path=System.IO.Path.Combine(Root(),"tests","描画のテスト","見本","加える前の表面.bin");
+            var Path=System.IO.Path.Combine(Root(),"tests","Engine.Tests","Drawing","見本","加える前の表面.bin");
             if(Environment.GetEnvironmentVariable("CGE_WRITE_REFERENCE")=="1"){File.WriteAllBytes(Path,[..Now.SelectMany(static Value=>BitConverter.GetBytes((Half)Value))]);}
             var Before=File.ReadAllBytes(Path);
             Assert.Equal(Now.Length*2,Before.Length);
