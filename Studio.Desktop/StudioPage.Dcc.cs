@@ -52,6 +52,9 @@ public sealed partial class StudioPage{
     private DccVfxPane? VfxWorkspace;
     private DccWorldSculptPane? WorldSculptWorkspace;
     private DccLookdevPane? LookdevWorkspace;
+    private DccUiHudPane? UiHudWorkspace;
+    private DccGameFeelPane? GameFeelWorkspace;
+    private DccReleasePackagePane? ReleaseWorkspace;
     private readonly Dictionary<string,DccVfxRecipe> TimelineVfxRecipes=new(StringComparer.Ordinal);
     private readonly List<DccAudioTrackClip> TimelineDialogueTracks=[];
 
@@ -186,6 +189,9 @@ public sealed partial class StudioPage{
     private void OpenVfxWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("vfx.particles"));
     private void OpenWorldSculptWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("world.sculpt"));
     private void OpenLookdevWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("lookdev.director"));
+    private void OpenUiHudWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("ui.hud"));
+    private void OpenGameFeelWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("feel.director"));
+    private void OpenReleaseWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("release.package"));
     private void OpenCaptureWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("capture.performance"));
     private void OpenExternalGenWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("external.generate"));
     private void OpenHistoryWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("history.multiverse"));
@@ -376,6 +382,68 @@ public sealed partial class StudioPage{
         return Saved;
     }
 
+    private DccSavedAssetResult SaveUiHudToAssets(DccUiHudRecipe Recipe,DccUiAudioResult Sounds){
+        var Saved=DccAssetBridge.SaveUiHudAsset(this.CurrentGameDirectory(),Recipe,Sounds);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("UiHud",$"UI/HUD 保存: {Recipe.Name}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return Saved;
+    }
+
+    private DccSavedAssetResult SaveCharacterLookToAssets(DccCharacterLookRecipe Recipe){
+        var Saved=DccAssetBridge.SaveCharacterLookAsset(this.CurrentGameDirectory(),Recipe);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("RigMotion",$"キャラ見た目保存: {Recipe.Name} ({Recipe.ActiveOutfit})","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return Saved;
+    }
+
+    private DccSavedAssetResult SaveGameFeelToAssets(DccGameFeelRecipe Recipe,float[] Pcm,int SampleRate){
+        var Saved=DccAssetBridge.SaveGameFeelAsset(this.CurrentGameDirectory(),Recipe,Pcm,SampleRate);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("GameFeel",$"ゲームフィール保存: {Recipe.Name}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return Saved;
+    }
+
+    private void ApplyGameFeelToTimeline(DccGameFeelRecipe Recipe){
+        var NotifyName=$"GameFeel:{Recipe.Name}";
+        this.TimelineSequence.Notifies.RemoveAll(N=>N.Tick==this.TimelineTick&&N.Name==NotifyName);
+        this.TimelineSequence.Notifies.Add(new DccMotionNotify(this.TimelineTick,NotifyName,Recipe.AudioMaterialTag));
+        this.TimelineSequence.Notifies.Sort(static (A,B)=>A.Tick.CompareTo(B.Tick));
+        this.CloseSheets();
+        this.SetCenter(Center.Timeline);
+        this.RefreshTimelineView();
+        this.RecordDccHistory("Timeline",$"ゲームフィール合図追加: {NotifyName}@{this.TimelineTick}t","Author");
+        this.TimelineSummary.Text=$"ゲームフィール演出をタイムラインへ登録しました · {NotifyName} @ {this.TimelineTick}t（ヒットストップ {Recipe.HitstopFrames}f / シェイク {Recipe.ShakeAmplitudeMeters:0.00}m）";
+        this.Status.Text=$"タイムラインへゲームフィールを登録しました · {NotifyName}";
+    }
+
+    private DccSavedAssetResult SaveDungeonToScene(DccDungeonRecipe Recipe,DccDungeonBuildResult Built){
+        var Saved=DccAssetBridge.SaveDungeonAsset(this.CurrentGameDirectory(),Recipe,Built);
+        this.RefreshFilesIfOpen();
+        var GlbRel=Saved.SidecarRelativePaths.FirstOrDefault();
+        if(GlbRel!=null&&this.Game!=null&&this.Current is { } Doc&&IsScenePath(Doc.Path)){
+            var Scene=this.SceneForEdit();
+            var (Text,Id)=SceneEditing.AddImportedMesh(Scene,Recipe.Name,GlbRel,HasSkin:false,0,0,0);
+            this.ShowSceneEdit(Scene,Text,Id);
+            this.RefreshSceneViewport(Scene with{Text=Text},Reload:true);
+        }
+        this.RecordDccHistory("Dungeon",$"建築・ダンジョン保存: {Recipe.Name} ({Built.RoomCount}部屋)","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return Saved;
+    }
+
+    private DccSavedAssetResult SaveAdaptiveAudioToAssets(DccAdaptiveAudioRecipe Recipe,float[] Pcm,int SampleRate){
+        var Saved=DccAssetBridge.SaveAdaptiveAudioAsset(this.CurrentGameDirectory(),Recipe,Pcm,SampleRate);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Audio",$"動的音響保存: {Recipe.Name} ({Recipe.State}/{Recipe.ReverbSpace})","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return Saved;
+    }
+
+    private DccReleasePackageResult RunReleasePackage(DccReleasePackageRecipe Recipe){
+        var Result=DccReleasePackager.GeneratePackage(this.CurrentGameDirectory(),Recipe);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Release",$"広報＆リリース監査出力: {Recipe.GameTitle}","Author",new Dictionary<string,string>{["OutputDir"]=Result.OutputDirectory});
+        return Result;
+    }
+
     private void OpenDccWorkspace(string ToolId){
         var TargetName=this.EntityTitle.Text.Length>0?this.EntityTitle.Text:"Scene";
         FrameworkElement Content;
@@ -400,17 +468,17 @@ public sealed partial class StudioPage{
             Icon=DccToolIcon(ToolId);
             Title=$"材質レイヤー＆シェーダー · {TargetName}";
         }else if(ToolId.StartsWith("rig.",StringComparison.Ordinal)){
-            this.RigWorkspace??=new DccRigPane(Msg=>this.Status.Text=Msg,this.SaveLocomotionToAssets);
+            this.RigWorkspace??=new DccRigPane(Msg=>this.Status.Text=Msg,this.SaveLocomotionToAssets,this.SaveCharacterLookToAssets);
             this.RigWorkspace.SetMode(ToolId=="rig.preview-physics");
             Content=this.RigWorkspace;
             Icon=DccToolIcon(ToolId);
-            Title=$"自動リグ・物理・モーション試遊 · {TargetName}";
+            Title=$"自動リグ・モーション試遊・表情揺れ物 · {TargetName}";
         }else if(ToolId.StartsWith("audio.",StringComparison.Ordinal)){
-            this.AudioWorkspace??=new DccAudioPane(this.CurrentDccExportDirectory,Msg=>this.Status.Text=Msg,this.SaveDccMusicToAssets);
+            this.AudioWorkspace??=new DccAudioPane(this.CurrentDccExportDirectory,Msg=>this.Status.Text=Msg,this.SaveDccMusicToAssets,this.SaveAdaptiveAudioToAssets);
             this.AudioWorkspace.SetMode(ToolId=="audio.hum-to-music");
             Content=this.AudioWorkspace;
             Icon=DccToolIcon(ToolId);
-            Title=$"音楽・ピアノロール・鼻歌作曲 · {TargetName}";
+            Title=$"音楽・動的BGM・空間音響 · {TargetName}";
         }else if(ToolId.StartsWith("vfx.",StringComparison.Ordinal)){
             this.VfxWorkspace??=new DccVfxPane(Msg=>this.Status.Text=Msg,this.SaveDccVfxToAssets,this.AddVfxCueToTimeline);
             this.VfxWorkspace.SetToolMode(ToolId);
@@ -418,10 +486,10 @@ public sealed partial class StudioPage{
             Icon=DccToolIcon(ToolId);
             Title=$"VFX・破壊・流体（見た目＋物理＋音） · {TargetName}";
         }else if(ToolId=="world.sculpt"){
-            this.WorldSculptWorkspace??=new DccWorldSculptPane(Msg=>this.Status.Text=Msg,this.SaveWorldSculptToScene);
+            this.WorldSculptWorkspace??=new DccWorldSculptPane(Msg=>this.Status.Text=Msg,this.SaveWorldSculptToScene,this.SaveDungeonToScene);
             Content=this.WorldSculptWorkspace;
             Icon="floor";
-            Title=$"ワールド・スカルプト（地形・道・川・自動散布） · {TargetName}";
+            Title=$"ワールド・スカルプト＆建築ダンジョン · {TargetName}";
         }else if(ToolId=="lookdev.director"){
             this.LookdevWorkspace??=new DccLookdevPane(
                 Msg=>this.Status.Text=Msg,
@@ -432,6 +500,21 @@ public sealed partial class StudioPage{
             Content=this.LookdevWorkspace;
             Icon="sky";
             Title=$"ルックデブ・時間帯＆天候ディレクター · {TargetName}";
+        }else if(ToolId=="ui.hud"){
+            this.UiHudWorkspace??=new DccUiHudPane(Msg=>this.Status.Text=Msg,this.SaveUiHudToAssets);
+            Content=this.UiHudWorkspace;
+            Icon="panel";
+            Title=$"UI / HUD デザイナー (.cgeui) · {TargetName}";
+        }else if(ToolId=="feel.director"){
+            this.GameFeelWorkspace??=new DccGameFeelPane(Msg=>this.Status.Text=Msg,this.SaveGameFeelToAssets,this.ApplyGameFeelToTimeline);
+            Content=this.GameFeelWorkspace;
+            Icon="target";
+            Title=$"ゲームフィール演出 · {TargetName}";
+        }else if(ToolId=="release.package"){
+            this.ReleaseWorkspace??=new DccReleasePackagePane(Msg=>this.Status.Text=Msg,this.RunReleasePackage);
+            Content=this.ReleaseWorkspace;
+            Icon="export";
+            Title=$"広報・リリース監査 · {TargetName}";
         }else if(ToolId=="capture.performance"||ToolId=="capture.dialogue"){
             this.CaptureWorkspace??=new DccCapturePane(this.ApplyPerformanceToTimeline,Msg=>this.Status.Text=Msg,this.ApplyDialogueCutsceneToTimeline);
             this.CaptureWorkspace.SetCaptureTab(ToolId=="capture.dialogue");

@@ -12,12 +12,15 @@ namespace AIGameEngine.Studio;
 internal sealed class DccWorldSculptPane:UserControl{
     private readonly Action<string> Notify;
     private readonly Func<DccWorldSculptRecipe,DccMeshData,DccWorldScatterOutput,DccSavedAssetResult> SaveAndPlace;
+    private readonly Func<DccDungeonRecipe,DccDungeonBuildResult,DccSavedAssetResult>? SaveDungeon;
 
-    private readonly ToggleButton RaiseTab,LowerTab,SmoothTab,RoadTab,RiverTab;
+    private readonly ToggleButton RaiseTab,LowerTab,SmoothTab,RoadTab,RiverTab,DungeonTab;
     private readonly Image MapImage=new(){Stretch=Stretch.Uniform};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
 
     private DccWorldSculptRecipe Recipe=DccWorldSculptRecipe.CreateDefault();
+    private DccDungeonRecipe DungeonRecipe=DccDungeonRecipe.CreatePreset(DccArchitectureTheme.StoneDungeon);
+    private DccDungeonBuildResult? LastDungeon;
     private DccWorldScatterOutput? LastScatter;
     private string ActiveTool="raise";
     private float BrushRadius=3.0f;
@@ -26,15 +29,18 @@ internal sealed class DccWorldSculptPane:UserControl{
 
     internal DccWorldSculptPane(
         Action<string> Notify,
-        Func<DccWorldSculptRecipe,DccMeshData,DccWorldScatterOutput,DccSavedAssetResult> SaveAndPlace){
+        Func<DccWorldSculptRecipe,DccMeshData,DccWorldScatterOutput,DccSavedAssetResult> SaveAndPlace,
+        Func<DccDungeonRecipe,DccDungeonBuildResult,DccSavedAssetResult>? SaveDungeon=null){
         this.Notify=Notify;
         this.SaveAndPlace=SaveAndPlace;
+        this.SaveDungeon=SaveDungeon;
 
         this.RaiseTab=MakeTab("plus","盛る",()=>this.SetTool("raise"));
         this.LowerTab=MakeTab("minus","削る",()=>this.SetTool("lower"));
         this.SmoothTab=MakeTab("brush","ならす",()=>this.SetTool("smooth"));
         this.RoadTab=MakeTab("curve","道カーブ",()=>this.SetTool("road"));
         this.RiverTab=MakeTab("layers","川カーブ",()=>this.SetTool("river"));
+        this.DungeonTab=MakeTab("cube","建築・ダンジョン",()=>this.SetTool("dungeon"));
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         TopBar.Children.Add(this.RaiseTab);
@@ -42,10 +48,9 @@ internal sealed class DccWorldSculptPane:UserControl{
         TopBar.Children.Add(this.SmoothTab);
         TopBar.Children.Add(this.RoadTab);
         TopBar.Children.Add(this.RiverTab);
-        TopBar.Children.Add(Ui.Button("check","自動散布＆監査",this.RunScatter));
-        TopBar.Children.Add(Ui.Button("reload","地形リセット",()=>{
-            this.Recipe=DccWorldSculptRecipe.CreateDefault();
-            this.RunScatter();
+        TopBar.Children.Add(this.DungeonTab);
+        TopBar.Children.Add(Ui.Button("check","自動散布＆監査",()=>{
+            if(this.ActiveTool=="dungeon"){this.DungeonRecipe.Seed++;this.RebuildDungeon();}else{this.RunScatter();}
         }));
         TopBar.Children.Add(Ui.PrimaryButton("save","GLB保存＋シーン配置",this.SaveWorld));
 
@@ -60,17 +65,36 @@ internal sealed class DccWorldSculptPane:UserControl{
         CanvasBorder.PointerReleased+=(_,_)=>this.Painting=false;
 
         var Options=new StackPanel{Spacing=UiScale.Gap};
-        Options.Children.Add(Ui.Line("sliders","ワールド造形設定"));
+        Options.Children.Add(Ui.Line("sliders","ワールド＆建築設定"));
         Options.Children.Add(MakeSlider("ブラシ半径 (m)",1.0,7.0,this.BrushRadius,V=>this.BrushRadius=(float)V));
         Options.Children.Add(MakeSlider("ブラシ強さ",0.1,1.5,this.BrushStrength,V=>this.BrushStrength=(float)V));
         Options.Children.Add(MakeSlider("石柱密度 (/100m²)",0.5,8.0,2.5,V=>{
-            if(this.Recipe.ScatterRules.Count>0){this.Recipe.ScatterRules[0].DensityPer100Sqm=(float)V;this.RunScatter();}
+            if(this.Recipe.ScatterRules.Count>0){this.Recipe.ScatterRules[0].DensityPer100Sqm=(float)V;if(this.ActiveTool!="dungeon"){this.RunScatter();}}
         }));
-        Options.Children.Add(MakeSlider("木・岩密度 (/100m²)",1.0,12.0,5.0,V=>{
-            if(this.Recipe.ScatterRules.Count>1){this.Recipe.ScatterRules[1].DensityPer100Sqm=(float)V;this.RunScatter();}
+        Options.Children.Add(MakeSlider("ダンジョン部屋数",2,8,this.DungeonRecipe.RoomCount,V=>{
+            this.DungeonRecipe.RoomCount=(int)Math.Round(V);
+            if(this.ActiveTool=="dungeon"){this.RebuildDungeon();}
         }));
+        var ThemeBox=new ComboBox{MinWidth=160};
+        AutomationProperties.SetName(ThemeBox,"建築テーマ");
+        ThemeBox.Items.Add("石造ダンジョン");
+        ThemeBox.Items.Add("城の大広間");
+        ThemeBox.Items.Add("村の民家");
+        ThemeBox.Items.Add("古代神殿");
+        ThemeBox.SelectedIndex=0;
+        ThemeBox.SelectionChanged+=(_,_)=>{
+            var Theme=ThemeBox.SelectedIndex switch{
+                1=>DccArchitectureTheme.CastleHall,
+                2=>DccArchitectureTheme.VillageHouse,
+                3=>DccArchitectureTheme.RuinedTemple,
+                _=>DccArchitectureTheme.StoneDungeon
+            };
+            this.DungeonRecipe=DccDungeonRecipe.CreatePreset(Theme);
+            if(this.ActiveTool=="dungeon"){this.RebuildDungeon();}
+        };
+        Options.Children.Add(ThemeBox);
         Options.Children.Add(new TextBlock{
-            Text="左クリック＆ドラッグで地形を盛る／削る、道・川カーブモードではクリックで経路点を追加します。\n保存すると地形 GLB・固定小数点コライダー・散布アセットを一括反映します。",
+            Text="地形モードでは左ドラッグで盛る/削る、建築・ダンジョンモードでは固定小数点コライダー・扉ヒンジ・BFS到達検証付きの部屋＆廊下を一括生成します。",
             Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap
         });
 
@@ -108,6 +132,37 @@ internal sealed class DccWorldSculptPane:UserControl{
         this.SmoothTab.IsChecked=Tool=="smooth";
         this.RoadTab.IsChecked=Tool=="road";
         this.RiverTab.IsChecked=Tool=="river";
+        this.DungeonTab.IsChecked=Tool=="dungeon";
+        if(Tool=="dungeon"){this.RebuildDungeon();}else{this.RunScatter();}
+    }
+
+    private void RebuildDungeon(){
+        this.LastDungeon=DccDungeonGenerator.Build(this.DungeonRecipe);
+        const int Size=360;
+        using var Bitmap=new SKBitmap(new SKImageInfo(Size,Size,SKColorType.Bgra8888,SKAlphaType.Premul));
+        using var Canvas=new SKCanvas(Bitmap);
+        Canvas.Clear(new SKColor(14,14,22));
+        var W=this.LastDungeon.Width;
+        var H=this.LastDungeon.Height;
+        var Cw=(float)Size/W;
+        var Ch=(float)Size/H;
+        for(var Y=0;Y<H;Y++){
+            for(var X=0;X<W;X++){
+                var Cell=this.LastDungeon.Cells[Y*W+X];
+                var Color=Cell switch{
+                    DccDungeonCellKind.Wall=>new SKColor(96,90,118),
+                    DccDungeonCellKind.Floor=>new SKColor(46,42,60),
+                    DccDungeonCellKind.Door=>new SKColor(232,172,82),
+                    DccDungeonCellKind.Stairs=>new SKColor(102,226,158),
+                    DccDungeonCellKind.Torch=>new SKColor(255,124,78),
+                    _=>new SKColor(16,15,24)
+                };
+                using var Paint=new SKPaint{Color=Color,Style=SKPaintStyle.Fill};
+                Canvas.DrawRect(X*Cw+1,Y*Ch+1,Cw-2,Ch-2,Paint);
+            }
+        }
+        this.MapImage.Source=StudioPage.ToBitmap(Bitmap);
+        this.SummaryText.Text=$"建築・ダンジョン ({this.DungeonRecipe.Name}) · {this.LastDungeon.RoomCount} 部屋 / 扉ヒンジ {this.LastDungeon.DoorCount} / 松明 {this.LastDungeon.TorchCount} / コライダー {this.LastDungeon.Colliders.Count} / BFS到達:{(this.LastDungeon.IsPathReachable?$"OK({this.LastDungeon.ShortestPathLength}歩)":"NG")}";
     }
 
     private void OnPointerPressed(object Sender,PointerRoutedEventArgs Args){
@@ -157,6 +212,15 @@ internal sealed class DccWorldSculptPane:UserControl{
     }
 
     private void SaveWorld(){
+        if(this.ActiveTool=="dungeon"){
+            var Built=this.LastDungeon??DccDungeonGenerator.Build(this.DungeonRecipe);
+            if(this.SaveDungeon!=null){
+                var SavedD=this.SaveDungeon(this.DungeonRecipe,Built);
+                this.SummaryText.Text=$"建築・ダンジョン保存＋配置完了 · {SavedD.RelativePath} + {string.Join(" + ",SavedD.SidecarRelativePaths)}";
+                this.Notify($"建築・ダンジョンを保存しました · {SavedD.RelativePath}");
+            }
+            return;
+        }
         var Scatter=this.LastScatter??DccWorldSculptEngine.EvaluateAndScatter(this.Recipe);
         var Mesh=DccWorldSculptEngine.BuildTerrainMesh(this.Recipe);
         var Saved=this.SaveAndPlace(this.Recipe,Mesh,Scatter);

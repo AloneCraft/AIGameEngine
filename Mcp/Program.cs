@@ -142,4 +142,28 @@ internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="dcc_extract_inspiration_style"),Description("Extract a 5-color palette, style guide, layered material, pixel palette, and BGM mood from concept artwork (FantasyForest, CyberNeon, WarmDesert, MoonlitRuins) into Assets/Styles/ and Assets/Materials/.")]
     public AIGameEngine.Authoring.Dcc.DccAiInspirationResult DccExtractInspirationStyle(string name,string theme="FantasyForest")
         =>AIGameEngine.Authoring.Dcc.DccAiCommandService.ExtractInspirationStyle(Workspace,name,theme);
+
+    [McpServerTool(Name="dcc_generate_ui_hud"),Description("Generate a game UI/HUD (.cgeui + .cgeuitheme + confirm/cancel WAV with AI-ear check) for TitleScreen, ActionHud, DialogueWindow, or InventoryMenu with safe-area audit.")]
+    public AIGameEngine.Authoring.Dcc.DccAiUiHudResult DccGenerateUiHud(string name,string assetName="ActionHud",string preset="action_hud")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateUiHud(Workspace,name,assetName,preset);
+
+    [McpServerTool(Name="dcc_generate_character_look"),Description("Generate a character expression morph, outfit preset, and spring-bone physics (hair/cape/skirt) recipe into Assets/Characters/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiCharacterLookResult DccGenerateCharacterLook(string name,string assetName="HeroLook",string outfit="Knight")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateCharacterLook(Workspace,name,assetName,outfit);
+
+    [McpServerTool(Name="dcc_generate_game_feel"),Description("Generate a game-feel preset (heavy_slash, light_combo, boss_impact, explosion) with hitstop, camera shake, slow-motion, hit flash, and impact WAV into Assets/Feel/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiGameFeelResult DccGenerateGameFeel(string name,string assetName="HeavySlash",string preset="heavy_slash")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateGameFeel(Workspace,name,assetName,preset);
+
+    [McpServerTool(Name="dcc_generate_dungeon_layout"),Description("Generate a procedural architecture/dungeon layout (StoneDungeon, CastleHall, VillageHouse, RuinedTemple) with BFS path reachability check, fixed-point colliders, door hinges, and GLB export.")]
+    public AIGameEngine.Authoring.Dcc.DccAiDungeonResult DccGenerateDungeonLayout(string name,string assetName="StoneDungeon",string theme="stone_dungeon",int roomCount=4,bool placeInScene=true,string? scenePath=null)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateDungeonLayout(Workspace,name,assetName,theme,roomCount,placeInScene,scenePath);
+
+    [McpServerTool(Name="dcc_generate_adaptive_audio"),Description("Generate an adaptive multi-layer BGM & spatial reverb recipe (Explore/Combat/BossPinch + OpenField/Forest/Cave/Cathedral) with AI-ear check into Assets/Audio/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiAdaptiveAudioResult DccGenerateAdaptiveAudio(string name,string assetName="DynamicTheme",string state="combat",string reverbSpace="cave")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateAdaptiveAudio(Workspace,name,assetName,state,reverbSpace);
+
+    [McpServerTool(Name="dcc_generate_release_package"),Description("Generate a complete release/promo package including trailer PNG sequence + stereo WAV + manifest, 16:9 key visual & store thumbnail PNGs, and performance/balance/style audit JSON.")]
+    public AIGameEngine.Authoring.Dcc.DccAiReleaseResult DccGenerateReleasePackage(string name,string gameTitle="AIGameEngineTitle",string styleTheme="FantasyForest")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateReleasePackage(Workspace,name,gameTitle,styleTheme);
 }

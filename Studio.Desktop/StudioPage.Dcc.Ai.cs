@@ -181,6 +181,60 @@ public sealed partial class StudioPage{
                         Replies.Add(Result.Summary);
                         break;
                     }
+                    case DccAiCommandKind.UiHud:{
+                        var Result=DccAiCommandService.GenerateUiHud(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: UiHud ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="UiHud",["LastAsset"]=Result.UiRelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.CharacterLook:{
+                        var Result=DccAiCommandService.GenerateCharacterLook(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: CharacterLook ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="CharacterLook",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.GameFeel:{
+                        var Result=DccAiCommandService.GenerateGameFeel(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: GameFeel ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="GameFeel",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.DungeonLayout:{
+                        var ScenePath=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
+                        var Result=DccAiCommandService.GenerateDungeonLayout(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,4,Parsed.PlaceInScene,ScenePath);
+                        this.RefreshFilesIfOpen();
+                        if(ScenePath!=null&&Parsed.PlaceInScene){
+                            var UpdatedDoc=this.Workspace.Read(GameName,ScenePath);
+                            if(this.Current?.Path==ScenePath){this.Display(UpdatedDoc);}
+                            this.RefreshSceneViewport(UpdatedDoc,Reload:true);
+                        }
+                        this.RecordDccHistory("AI",$"AI: Dungeon ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="DungeonLayout",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.AdaptiveAudio:{
+                        var Result=DccAiCommandService.GenerateAdaptiveAudio(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: AdaptiveAudio ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="AdaptiveAudio",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.ReleasePackage:{
+                        var Result=DccAiCommandService.GenerateReleasePackage(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: ReleasePackage ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="ReleasePackage",["OutputDir"]=Result.OutputDirectory,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
                     case DccAiCommandKind.TimelineExport:{
                         var Result=DccAiCommandService.ExportTimelineSequence(
                             this.Workspace,GameName,Parsed.AssetName,LengthTicks:90,Fps:15,RenderMode:Parsed.Variant);

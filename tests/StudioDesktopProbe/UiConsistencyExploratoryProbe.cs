@@ -528,6 +528,56 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Styles/",StringComparison.Ordinal),"インスピレーション抽出セットの保存がステータスに反映されません。");
         await this.Picture(this.Page,"33-dcc-inspiration");
 
+        // 5i. 次世代 6 機能（UI/HUD・表情揺れ物・ゲームフィール・建築ダンジョン・動的BGM・広報リリース監査）
+        OpenDcc.Invoke(this.Page,["ui.hud"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-ui-hud");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)==".cgeui＋SEをAssets保存"));
+        await this.Settle(130);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Ui/",StringComparison.Ordinal),"UI/HUD の保存がステータスに反映されません。");
+        await this.Picture(this.Page,"34-dcc-ui-hud");
+
+        OpenDcc.Invoke(this.Page,["feel.director"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-game-feel");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(130);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Feel/",StringComparison.Ordinal),"ゲームフィールの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"35-dcc-game-feel");
+
+        OpenDcc.Invoke(this.Page,["world.sculpt"]);
+        await this.Settle(130);
+        await this.Click(Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="建築・ダンジョン"));
+        await this.Settle(130);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="GLB保存＋シーン配置"));
+        await this.Settle(140);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Worlds/",StringComparison.Ordinal),"建築・ダンジョンの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"36-dcc-dungeon");
+
+        OpenDcc.Invoke(this.Page,["rig.autorig"]);
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="表情・着せ替え・揺れ物"));
+        await this.Settle(110);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="見た目・揺れ物をAssets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Characters/",StringComparison.Ordinal),"キャラ見た目・揺れ物の保存がステータスに反映されません。");
+
+        OpenDcc.Invoke(this.Page,["audio.piano-roll"]);
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="動的BGM・空間音響"));
+        await this.Settle(110);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Audio/",StringComparison.Ordinal),"動的音響の保存がステータスに反映されません。");
+
+        OpenDcc.Invoke(this.Page,["release.package"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-release");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="広報パッケージ＆監査を一括生成"));
+        await this.Settle(220);
+        Require(this.Find<TextBlock>("Status").Text.Contains("広報＆リリース監査完了",StringComparison.Ordinal),"広報・リリース監査の生成結果がステータスに反映されません。");
+        await this.Picture(this.Page,"37-dcc-release");
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;

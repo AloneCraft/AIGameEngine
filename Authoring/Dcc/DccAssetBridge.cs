@@ -246,6 +246,81 @@ public static class DccAssetBridge {
         return new DccSavedAssetResult(RelStyle,FullStyle,Sidecars);
     }
 
+    public static DccSavedAssetResult SaveUiHudAsset(string GameDirectory,DccUiHudRecipe Recipe,DccUiAudioResult Sounds){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        ArgumentNullException.ThrowIfNull(Sounds);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_ui");
+        var UiDir=Path.Combine(GameDirectory,"Assets","Ui");
+        Directory.CreateDirectory(UiDir);
+
+        var RelUi=$"Assets/Ui/{Stem}.cgeui";
+        var RelTheme=$"Assets/Ui/{Stem}.cgeuitheme";
+        var RelConfirm=$"Assets/Ui/{Stem}_confirm.wav";
+        var RelCancel=$"Assets/Ui/{Stem}_cancel.wav";
+
+        var FullUi=Path.Combine(UiDir,$"{Stem}.cgeui");
+        File.WriteAllText(FullUi,DccUiHudEngine.ExportCgeUiJson(Recipe),new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(UiDir,$"{Stem}.cgeuitheme"),DccUiHudEngine.ExportCgeUiThemeJson(Recipe),new UTF8Encoding(false));
+        DccVideoFileWriter.WriteWavMono16(Path.Combine(UiDir,$"{Stem}_confirm.wav"),Sounds.ConfirmPcm,Sounds.SampleRate);
+        DccVideoFileWriter.WriteWavMono16(Path.Combine(UiDir,$"{Stem}_cancel.wav"),Sounds.CancelPcm,Sounds.SampleRate);
+        return new DccSavedAssetResult(RelUi,FullUi,[RelTheme,RelConfirm,RelCancel]);
+    }
+
+    public static DccSavedAssetResult SaveCharacterLookAsset(string GameDirectory,DccCharacterLookRecipe Recipe){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_look");
+        var Dir=Path.Combine(GameDirectory,"Assets","Characters");
+        Directory.CreateDirectory(Dir);
+        var Rel=$"Assets/Characters/{Stem}.look.json";
+        var Full=Path.Combine(Dir,$"{Stem}.look.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",new UTF8Encoding(false));
+        return new DccSavedAssetResult(Rel,Full,[]);
+    }
+
+    public static DccSavedAssetResult SaveGameFeelAsset(string GameDirectory,DccGameFeelRecipe Recipe,ReadOnlySpan<float> HitPcm,int SampleRate){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_feel");
+        var Dir=Path.Combine(GameDirectory,"Assets","Feel");
+        Directory.CreateDirectory(Dir);
+        var Rel=$"Assets/Feel/{Stem}.gamefeel.json";
+        var RelWav=$"Assets/Feel/{Stem}.wav";
+        var Full=Path.Combine(Dir,$"{Stem}.gamefeel.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",new UTF8Encoding(false));
+        DccVideoFileWriter.WriteWavMono16(Path.Combine(Dir,$"{Stem}.wav"),HitPcm,SampleRate);
+        return new DccSavedAssetResult(Rel,Full,[RelWav]);
+    }
+
+    public static DccSavedAssetResult SaveDungeonAsset(string GameDirectory,DccDungeonRecipe Recipe,DccDungeonBuildResult Built){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        ArgumentNullException.ThrowIfNull(Built);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_dungeon");
+        var Dir=Path.Combine(GameDirectory,"Assets","Worlds");
+        Directory.CreateDirectory(Dir);
+        var Rel=$"Assets/Worlds/{Stem}.dungeon.json";
+        var Full=Path.Combine(Dir,$"{Stem}.dungeon.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",new UTF8Encoding(false));
+        var Glb=SaveGeometryAsGlb(GameDirectory,$"{Stem}_dungeon",Built.Mesh);
+        return new DccSavedAssetResult(Rel,Full,[Glb.RelativePath]);
+    }
+
+    public static DccSavedAssetResult SaveAdaptiveAudioAsset(string GameDirectory,DccAdaptiveAudioRecipe Recipe,ReadOnlySpan<float> Pcm,int SampleRate){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_adaptive");
+        var Dir=Path.Combine(GameDirectory,"Assets","Audio");
+        Directory.CreateDirectory(Dir);
+        var Rel=$"Assets/Audio/{Stem}.adaptive.json";
+        var RelWav=$"Assets/Audio/{Stem}.wav";
+        var Full=Path.Combine(Dir,$"{Stem}.adaptive.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",new UTF8Encoding(false));
+        DccVideoFileWriter.WriteWavMono16(Path.Combine(Dir,$"{Stem}.wav"),Pcm,SampleRate);
+        return new DccSavedAssetResult(Rel,Full,[RelWav]);
+    }
+
     /// <summary>
     /// 外部依存なしの最小 glTF 2.0 バイナリ（.glb）書き出し。
     /// POSITION / NORMAL / TEXCOORD_0 / SCALAR uint32 indices を格納する。

@@ -132,6 +132,56 @@ public sealed record DccAiInspirationResult(
     int SuggestedBgmBpm,
     string Summary);
 
+public sealed record DccAiUiHudResult(
+    string UiRelativePath,
+    string ThemeRelativePath,
+    string AssetName,
+    string Preset,
+    bool SafeAreaPassed,
+    bool AudioAiEarPassed,
+    string Summary);
+
+public sealed record DccAiCharacterLookResult(
+    string RelativePath,
+    string AssetName,
+    string ActiveOutfit,
+    int SpringChainCount,
+    string Summary);
+
+public sealed record DccAiGameFeelResult(
+    string RelativePath,
+    string AudioWavRelativePath,
+    string AssetName,
+    int HitstopFrames,
+    bool AudioAiEarPassed,
+    string Summary);
+
+public sealed record DccAiDungeonResult(
+    string RelativePath,
+    string GlbRelativePath,
+    string AssetName,
+    int RoomCount,
+    int DoorCount,
+    bool PathReachable,
+    int ColliderCount,
+    string Summary);
+
+public sealed record DccAiAdaptiveAudioResult(
+    string RelativePath,
+    string AudioWavRelativePath,
+    string AssetName,
+    int ActiveLayerCount,
+    bool AiEarPassed,
+    string Summary);
+
+public sealed record DccAiReleaseResult(
+    string OutputDirectory,
+    string TrailerManifestPath,
+    string KeyVisualPngPath,
+    string AuditReportJsonPath,
+    bool OverallReady,
+    string Summary);
+
 public enum DccAiCommandKind{
     Geometry,
     Material,
@@ -143,6 +193,12 @@ public enum DccAiCommandKind{
     LocomotionGraph,
     LookdevPreset,
     InspirationStyle,
+    UiHud,
+    CharacterLook,
+    GameFeel,
+    DungeonLayout,
+    AdaptiveAudio,
+    ReleasePackage,
     TimelineExport,
     StyleAudit,
     OptimizeReport,
@@ -642,6 +698,150 @@ public static partial class DccAiCommandService{
             Extracted.Summary);
     }
 
+    public static DccAiUiHudResult GenerateUiHud(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="ActionHud",
+        string Preset="action_hud"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_ui");
+        var Parsed=Preset.Trim().ToLowerInvariant() switch{
+            "title" or "titlescreen" or "タイトル"=>DccUiPreset.TitleScreen,
+            "dialogue" or "dialoguewindow" or "会話"=>DccUiPreset.DialogueWindow,
+            "inventory" or "inventorymenu" or "インベントリ"=>DccUiPreset.InventoryMenu,
+            _=>DccUiPreset.ActionHud
+        };
+        var Recipe=DccUiHudRecipe.CreatePreset(Parsed,SafeName);
+        var Safe=DccUiHudEngine.AuditSafeArea(Recipe,IsPortrait:false);
+        var Sounds=DccUiHudEngine.SynthesizeUiSounds(Recipe);
+        var Saved=DccAssetBridge.SaveUiHudAsset(GameDir,Recipe,Sounds);
+        var ThemeRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Ui/{SafeName}.cgeuitheme";
+        var AudioOk=Sounds.ConfirmEar.Passed&&Sounds.CancelEar.Passed;
+        var Summary=$"UI/HUD 生成完了: {Saved.RelativePath} + {ThemeRel}（セーフエリア:{(Safe.Passed?"合格":"注意")} / 操作音AI耳:{(AudioOk?"合格":"注意")}）";
+        return new DccAiUiHudResult(Saved.RelativePath,ThemeRel,SafeName,Parsed.ToString(),Safe.Passed,AudioOk,Summary);
+    }
+
+    public static DccAiCharacterLookResult GenerateCharacterLook(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="HeroLook",
+        string Outfit="Knight"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_look");
+        var Recipe=DccCharacterLookRecipe.CreateDefault(SafeName);
+        if(!string.IsNullOrWhiteSpace(Outfit)){Recipe.ActiveOutfit=Outfit.Trim();}
+        var Saved=DccAssetBridge.SaveCharacterLookAsset(GameDir,Recipe);
+        var Summary=$"キャラ見た目・揺れ物生成完了: {Saved.RelativePath}（衣装 {Recipe.ActiveOutfit} / 揺れ物チェーン {Recipe.SpringChains.Count} 本）";
+        return new DccAiCharacterLookResult(Saved.RelativePath,SafeName,Recipe.ActiveOutfit,Recipe.SpringChains.Count,Summary);
+    }
+
+    public static DccAiGameFeelResult GenerateGameFeel(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="HeavySlash",
+        string Preset="heavy_slash"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_feel");
+        var Parsed=Preset.Trim().ToLowerInvariant() switch{
+            "light" or "light_combo" or "連撃"=>DccGameFeelPreset.LightCombo,
+            "boss" or "boss_impact" or "ボス"=>DccGameFeelPreset.BossImpact,
+            "explosion" or "explosion_shock" or "爆発"=>DccGameFeelPreset.ExplosionShock,
+            _=>DccGameFeelPreset.HeavySlash
+        };
+        var Recipe=DccGameFeelRecipe.CreatePreset(Parsed,SafeName);
+        var Audio=DccGameFeelSimulator.SynthesizeHitAudio(Recipe);
+        var Saved=DccAssetBridge.SaveGameFeelAsset(GameDir,Recipe,Audio.MonoPcm,Audio.SampleRate);
+        var WavRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Feel/{SafeName}.wav";
+        var Summary=$"ゲームフィール生成完了: {Saved.RelativePath} + {WavRel}（ヒットストップ {Recipe.HitstopFrames}f / シェイク {Recipe.ShakeAmplitudeMeters:0.00}m / AI耳:{(Audio.AiEarReport.Passed?"合格":"注意")}）";
+        return new DccAiGameFeelResult(Saved.RelativePath,WavRel,SafeName,Recipe.HitstopFrames,Audio.AiEarReport.Passed,Summary);
+    }
+
+    public static DccAiDungeonResult GenerateDungeonLayout(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="StoneDungeon",
+        string Theme="stone_dungeon",
+        int RoomCount=4,
+        bool PlaceInScene=true,
+        string? ScenePath=null){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_dungeon");
+        var ParsedTheme=Theme.Trim().ToLowerInvariant() switch{
+            "castle" or "castle_hall" or "城"=>DccArchitectureTheme.CastleHall,
+            "village" or "village_house" or "民家" or "村"=>DccArchitectureTheme.VillageHouse,
+            "temple" or "ruined_temple" or "神殿"=>DccArchitectureTheme.RuinedTemple,
+            _=>DccArchitectureTheme.StoneDungeon
+        };
+        var Recipe=DccDungeonRecipe.CreatePreset(ParsedTheme,SafeName);
+        Recipe.RoomCount=Math.Clamp(RoomCount,2,8);
+        var Built=DccDungeonGenerator.Build(Recipe);
+        var Saved=DccAssetBridge.SaveDungeonAsset(GameDir,Recipe,Built);
+        var GlbRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Models/{SafeName}_dungeon.glb";
+        if(PlaceInScene){
+            var Files=Workspace.Inspect(GameName).Files;
+            var TargetScene=!string.IsNullOrWhiteSpace(ScenePath)&&Files.Contains(ScenePath)
+                ?ScenePath
+                :Files.FirstOrDefault(static F=>F.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&F.EndsWith(".json",StringComparison.OrdinalIgnoreCase));
+            if(TargetScene!=null){
+                var Doc=Workspace.Read(GameName,TargetScene);
+                var (NextText,_)=SceneEditing.AddImportedMesh(Doc,SafeName,GlbRel,HasSkin:false,0,0,0);
+                Workspace.Save(GameName,TargetScene,NextText,Doc.Revision);
+            }
+        }
+        var Summary=$"建築・ダンジョン生成完了: {Saved.RelativePath} + {GlbRel}（{Built.RoomCount} 部屋 / 扉ヒンジ {Built.DoorCount} / コライダー {Built.Colliders.Count} / BFS到達:{(Built.IsPathReachable?"OK":"NG")}）";
+        return new DccAiDungeonResult(Saved.RelativePath,GlbRel,SafeName,Built.RoomCount,Built.DoorCount,Built.IsPathReachable,Built.Colliders.Count,Summary);
+    }
+
+    public static DccAiAdaptiveAudioResult GenerateAdaptiveAudio(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="DynamicTheme",
+        string State="combat",
+        string ReverbSpace="cave"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_adaptive");
+        var Recipe=DccAdaptiveAudioRecipe.CreateDefault(SafeName);
+        Recipe.State=State.Trim().ToLowerInvariant() switch{
+            "explore" or "探索"=>DccMusicCombatState.Explore,
+            "pinch" or "bosspinch" or "ピンチ"=>DccMusicCombatState.BossPinch,
+            _=>DccMusicCombatState.Combat
+        };
+        Recipe.ReverbSpace=ReverbSpace.Trim().ToLowerInvariant() switch{
+            "field" or "open" or "屋外"=>DccReverbSpaceKind.OpenField,
+            "forest" or "森"=>DccReverbSpaceKind.Forest,
+            "cathedral" or "大聖堂"=>DccReverbSpaceKind.Cathedral,
+            _=>DccReverbSpaceKind.Cave
+        };
+        var Rendered=DccAdaptiveAudioEngine.RenderAdaptiveMix(Recipe,Seconds:1.8f);
+        var Saved=DccAssetBridge.SaveAdaptiveAudioAsset(GameDir,Recipe,Rendered.MonoPcm,Rendered.SampleRate);
+        var WavRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Audio/{SafeName}.wav";
+        return new DccAiAdaptiveAudioResult(Saved.RelativePath,WavRel,SafeName,Rendered.ActiveLayerCount,Rendered.AiEarReport.Passed,Rendered.Summary);
+    }
+
+    public static DccAiReleaseResult GenerateReleasePackage(
+        GameWorkspace Workspace,
+        string GameName,
+        string GameTitle="AIGameEngineTitle",
+        string StyleTheme="FantasyForest"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var Recipe=DccReleasePackageRecipe.CreateDefault(string.IsNullOrWhiteSpace(GameTitle)?GameName:GameTitle.Trim());
+        Recipe.StyleTheme=string.IsNullOrWhiteSpace(StyleTheme)?"FantasyForest":StyleTheme.Trim();
+        var Result=DccReleasePackager.GeneratePackage(GameDir,Recipe);
+        return new DccAiReleaseResult(Result.OutputDirectory,Result.TrailerManifestPath,Result.KeyVisualPngPath,Result.AuditReportJsonPath,Result.OverallReady,Result.Summary);
+    }
+
     /// <summary>
     /// 右パネル AI チャット入力から DCC ローカル実行コマンド（単発または複数アセット一括）を判定する。
     /// 通常の C# / ゲームルール依頼には誤爆せず空一覧を返す。
@@ -673,6 +873,12 @@ public static partial class DccAiCommandService{
                     "motion" or "locomotion"=>new(DccAiCommandKind.LocomotionGraph,Name,Variant.Length>0?Variant:"Stone"),
                     "lookdev" or "sky" or "weather"=>new(DccAiCommandKind.LookdevPreset,Name,Variant.Length>0?Variant:"sunset"),
                     "inspire" or "concept"=>new(DccAiCommandKind.InspirationStyle,Name,Variant.Length>0?Variant:"FantasyForest"),
+                    "ui" or "hud"=>new(DccAiCommandKind.UiHud,Name,Variant.Length>0?Variant:"action_hud"),
+                    "look" or "outfit" or "spring"=>new(DccAiCommandKind.CharacterLook,Name,Variant.Length>0?Variant:"Knight"),
+                    "feel" or "hitstop" or "shake"=>new(DccAiCommandKind.GameFeel,Name,Variant.Length>0?Variant:"heavy_slash"),
+                    "dungeon" or "arch" or "building"=>new(DccAiCommandKind.DungeonLayout,Name,Variant.Length>0?Variant:"stone_dungeon",PlaceInScene:true),
+                    "adaptive" or "reverb"=>new(DccAiCommandKind.AdaptiveAudio,Name,Variant.Length>0?Variant:"combat"),
+                    "release" or "trailer" or "promo"=>new(DccAiCommandKind.ReleasePackage,Name,Variant.Length>0?Variant:"FantasyForest"),
                     "timeline" or "export" or "video"=>new(DccAiCommandKind.TimelineExport,Name,Variant.Length>0?Variant:"PathTracingHighQuality"),
                     "style" or "audit"=>new(DccAiCommandKind.StyleAudit,Name,Variant.Length>0?Variant:"ToonFantasy"),
                     "optimize" or "opt"=>new(DccAiCommandKind.OptimizeReport,Name,Variant.Length>0?Variant:"smooth_union"),
@@ -706,6 +912,29 @@ public static partial class DccAiCommandService{
         var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して","抽出して","セットで","まとめて","一括")
             ||ContainsAny(Lower,"generate","create","export","render","extract");
         if(IsCreateVerb){
+            if(ContainsAny(Text,"タイトル画面","HUD","インベントリ","会話ウィンドウ","ゲームUI")||ContainsAny(Lower,"action hud","title screen","cgeui")){
+                var Preset=ContainsAny(Text,"タイトル")?"title":ContainsAny(Text,"インベントリ")?"inventory":ContainsAny(Text,"会話ウィンドウ")?"dialogue":"action_hud";
+                Results.Add(new(DccAiCommandKind.UiHud,QuotedBase??$"ai_{Preset}",Preset));
+            }
+            if(ContainsAny(Text,"揺れ物","着せ替え","表情モーフ","マント物理")||ContainsAny(Lower,"spring bone","character look")){
+                var Outfit=ContainsAny(Text,"魔法使い","メイジ")?"Mage":ContainsAny(Text,"レンジャー","弓")?"Ranger":"Knight";
+                Results.Add(new(DccAiCommandKind.CharacterLook,QuotedBase??"ai_char_look",Outfit));
+            }
+            if(ContainsAny(Text,"ヒットストップ","画面シェイク","ゲームフィール","手触り演出")||ContainsAny(Lower,"game feel","hitstop","camera shake")){
+                var Preset=ContainsAny(Text,"ボス")?"boss_impact":ContainsAny(Text,"連撃")?"light_combo":ContainsAny(Text,"爆発")?"explosion":"heavy_slash";
+                Results.Add(new(DccAiCommandKind.GameFeel,QuotedBase??$"ai_{Preset}",Preset));
+            }
+            if(ContainsAny(Text,"ダンジョン","城の大広間","室内レイアウト","プロシージャル建築")||ContainsAny(Lower,"dungeon","castle hall")){
+                var Theme=ContainsAny(Text,"城")?"castle":ContainsAny(Text,"民家","村")?"village":ContainsAny(Text,"神殿")?"temple":"stone_dungeon";
+                Results.Add(new(DccAiCommandKind.DungeonLayout,QuotedBase??$"ai_{Theme}",Theme,PlaceInScene:true));
+            }
+            if(ContainsAny(Text,"動的BGM","動的 BGM","空間音響","立体リバーブ","洞窟リバーブ")||ContainsAny(Lower,"adaptive audio","adaptive bgm","spatial reverb")){
+                var State=ContainsAny(Text,"探索")?"explore":ContainsAny(Text,"ピンチ","ボス")?"pinch":"combat";
+                Results.Add(new(DccAiCommandKind.AdaptiveAudio,QuotedBase??"ai_adaptive_bgm",State));
+            }
+            if(ContainsAny(Text,"トレイラー","広報パッケージ","リリース監査","ストアサムネ")||ContainsAny(Lower,"release package","promo trailer")){
+                Results.Add(new(DccAiCommandKind.ReleasePackage,QuotedBase??"GameRelease","FantasyForest"));
+            }
             if(ContainsAny(Text,"地形","ワールド","ステージ","草原","道と川")||ContainsAny(Lower,"terrain","world sculpt")){
                 Results.Add(new(DccAiCommandKind.WorldTerrain,QuotedBase??"ai_valley","valley",PlaceInScene:true));
             }
