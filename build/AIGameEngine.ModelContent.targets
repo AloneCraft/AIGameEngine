@@ -18,18 +18,29 @@
       <CgeModelImportModule Condition="'$(CgeModelImportModule)' == ''">$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll</CgeModelImportModule>
     </PropertyGroup>
   </Target>
-  <Target Name="CgePrepareModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="_CgeBuildModelTools"
+  <Target Name="_CgeWriteModelInputList" DependsOnTargets="_CgeBuildModelTools"
     Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'">
     <PropertyGroup>
       <CgeModelCookDirectory Condition="'$(CgeModelCookDirectory)' == ''">$(MSBuildProjectDirectory)\obj\cge-content\models</CgeModelCookDirectory>
       <CgeModelRuntimeDirectory Condition="'$(CgeModelRuntimeDirectory)' == ''">$(TargetDir)Content\Models</CgeModelRuntimeDirectory>
       <CgeModelInputList>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)','$(IntermediateOutputPath)','cge-models','inputs.txt'))</CgeModelInputList>
       <CgeModelRuntimeFileList>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)','$(IntermediateOutputPath)','cge-models','files.txt'))</CgeModelRuntimeFileList>
+      <_CgeModelStamp>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)','$(IntermediateOutputPath)','cge-models','prepare.stamp'))</_CgeModelStamp>
     </PropertyGroup>
     <Error Condition="!Exists('$(CgeToolDll)') or !Exists('$(CgeModelCookCli)') or !Exists('$(CgeModelImportModule)')" Text="CGE model production tools are missing from the selected engine installation." />
     <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(CgeModelInputList)'))" />
     <WriteLinesToFile File="$(CgeModelInputList)" Lines="@(CgeModelSource->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Delete Files="$(_CgeModelStamp)" Condition="Exists('$(_CgeModelStamp)') and (!Exists('$(CgeModelCookDirectory)\content-index.json') or !Exists('$(CgeModelRuntimeFileList)') or !Exists('$(CgeModelRuntimeDirectory)'))" />
+  </Target>
+  <Target Name="CgePrepareModels" DependsOnTargets="_CgeWriteModelInputList"
+    Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'"
+    Inputs="@(CgeModelSource);$(CgeModelInputList);$(CgeToolDll);$(CgeModelCookCli);$(CgeModelImportModule)"
+    Outputs="$(_CgeModelStamp)">
     <Exec Command="$(CgeToolCommand) content compile-project --project &quot;$(MSBuildProjectDirectory)&quot; --template-root &quot;$(AigeTemplateDirectory)&quot; --cook &quot;$(CgeModelCookCli)&quot; --module &quot;$(CgeModelImportModule)&quot; --resources-module &quot;$(CgeModelImportModule)&quot; --inputs &quot;$(CgeModelInputList)&quot; --out &quot;$(CgeModelCookDirectory)&quot; --copy-to &quot;$(CgeModelRuntimeDirectory)&quot; --file-list &quot;$(CgeModelRuntimeFileList)&quot;" StandardOutputImportance="Low" />
+    <Touch Files="$(_CgeModelStamp)" AlwaysCreate="true" />
+  </Target>
+  <Target Name="CgeCollectModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="CgePrepareModels"
+    Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'">
     <ReadLinesFromFile File="$(CgeModelRuntimeFileList)"><Output TaskParameter="Lines" ItemName="CgeModelRuntimeFile" /></ReadLinesFromFile>
     <ItemGroup>
       <Content Include="@(CgeModelRuntimeFile)">
@@ -40,7 +51,7 @@
     </ItemGroup>
   </Target>
   <!-- PortableScene loads Cge.Models.zip. Only desktop needs the loose model files in the publish directory. -->
-  <Target Name="_CgePublishModelFiles" BeforeTargets="ComputeFilesToPublish" DependsOnTargets="CgePrepareModels"
+  <Target Name="_CgePublishModelFiles" BeforeTargets="ComputeFilesToPublish" DependsOnTargets="CgeCollectModels"
     Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true' and '$(CgePlatform)' != 'Browser' and '$(CgePlatform)' != 'Android'">
     <ItemGroup>
       <ResolvedFileToPublish Include="@(CgeModelRuntimeFile)">
@@ -49,7 +60,7 @@
       </ResolvedFileToPublish>
     </ItemGroup>
   </Target>
-  <Target Name="CgeEmbedPortableModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="CgePrepareModels"
+  <Target Name="CgeEmbedPortableModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="CgeCollectModels"
           Condition="('$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser') and '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup><_CgePortableArchive>$(IntermediateOutputPath)cge-models.zip</_CgePortableArchive></PropertyGroup>
     <ZipDirectory Condition="Exists('$(CgeModelRuntimeDirectory)')" SourceDirectory="$(CgeModelRuntimeDirectory)" DestinationFile="$(_CgePortableArchive)" Overwrite="true" />

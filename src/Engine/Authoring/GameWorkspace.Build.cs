@@ -208,7 +208,7 @@ public sealed partial class GameWorkspace{
         // 出力に写したファイルと、参照するプロジェクトの出力は、MSBuild が場所を覚えている。
         string[] CleanSettings=[];
         if(Live){CleanSettings=BrowserLiveSettings;}
-        await AskMsBuild(Path.Combine(Dir,Name+".csproj"),[..CleanSettings,"-t:Clean","-v:q"],Token);
+        await AskMsBuild(Path.Combine(Dir,Name+".csproj"),[..CleanSettings,"-p:BuildProjectReferences=false","-t:Clean","-v:q"],Token);
         var Mine=new DirectoryInfo(Path.Combine(Intermediate.FullName,"Browser"));
         FileSystemInfo[] Old=[Mine,new DirectoryInfo(this.BrowserLiveDirectory(Name))];
         if(!Live){Old=[..Unsure(Intermediate)];}

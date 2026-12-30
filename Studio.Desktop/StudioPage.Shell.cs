@@ -31,8 +31,9 @@ public sealed partial class StudioPage{
         ("Ctrl+B","左右のパネルを隠す、出す"),
         ("Ctrl+＋ / Ctrl+− / Ctrl+0","文字を大きく、小さく、100% に戻す"),
         ("Q / W / E","シーン：移動、回転、拡縮"),
+        ("F","シーン：選択中の物へフォーカス"),
         ("Shift+Ctrl（移動・回転）","シーン：視点基準の移動（左右・上下）／視点奥行軸で回転"),
-        ("右ドラッグ＋WASD","シーン：視点の移動と見回し（Shift で加速）"),
+        ("右ドラッグ＋WASD/QR","シーン：視点の移動と見回し（Q 下／R 上、Shift で加速）"),
         ("中ドラッグ / ホイール","シーン：平行に動かす、近づく・離れる"),
         ("↑ ↓ / ← →","一覧：物を選ぶ、子を閉じる・開く"),
         ("F2","一覧と詳細：物の名前を変える"),
@@ -398,8 +399,17 @@ public sealed partial class StudioPage{
             case VirtualKey.Y when Control&&this.CanHandleSceneHistoryKey():
                 this.RedoSceneEdit();
                 return true;
+            case VirtualKey.F when !Control&&!Shift&&!KeyHeld(VirtualKey.Menu)&&this.CanHandleViewportFocusKey():
+                return this.FocusSelectedNode();
         }
         return false;
+    }
+
+    private bool CanHandleViewportFocusKey(){
+        if(this.ViewportDock.Visibility!=Visibility.Visible||this.MenuLayer.Visibility==Visibility.Visible||this.EndRename!=null){return false;}
+        if(this.Current is not {} Doc||!IsScenePath(Doc.Path)||this.NavigationPreview.IsRightLooking){return false;}
+        if(this.FocusedElement() is TextBox{IsReadOnly:false} or PasswordBox or AutoSuggestBox){return false;}
+        return true;
     }
 
     private void MoveArea(int Direction){

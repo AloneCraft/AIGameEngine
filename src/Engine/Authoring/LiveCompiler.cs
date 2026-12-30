@@ -171,6 +171,7 @@ public sealed partial class LiveCompiler:IDisposable{
                 this.Stop();
                 var Info=new ProcessStartInfo("dotnet"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,WorkingDirectory=Path.GetDirectoryName(this.Tool)!};
                 Info.ArgumentList.Add(this.Tool);
+                if(string.Equals(Path.GetFileNameWithoutExtension(this.Tool),"Studio.Desktop",StringComparison.OrdinalIgnoreCase)){Info.ArgumentList.Add("--game-compiler");}
                 var Made=Process.Start(Info)??throw new IOException("コンパイラーを起動できません。");
                 this.Child=Made;
                 _=Task.Run(()=>this.Read(Made));

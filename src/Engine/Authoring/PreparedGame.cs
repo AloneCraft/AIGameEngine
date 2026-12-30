@@ -55,7 +55,10 @@ public sealed class PreparedGame:IDisposable{
         var Folder=Path.GetDirectoryName(AssemblyPath)!;
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Path.GetDirectoryName(Host)!,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardError=true,StandardErrorEncoding=System.Text.Encoding.UTF8};
         // GC やスレッド数など、起動の時に決まる設定は、ゲームのものを使う。
-        foreach(var Item in new[]{"exec","--runtimeconfig",Path.ChangeExtension(AssemblyPath,".runtimeconfig.json"),Host,"--run-game",Folder,Path.GetFileName(AssemblyPath)}){Info.ArgumentList.Add(Item);}
+        var Prefix=string.Equals(Path.GetFileNameWithoutExtension(Host),"Studio.Desktop",StringComparison.OrdinalIgnoreCase)
+            ?new[]{"exec","--runtimeconfig",Path.ChangeExtension(AssemblyPath,".runtimeconfig.json"),Host,"--preview-host","--run-game",Folder,Path.GetFileName(AssemblyPath)}
+            :new[]{"exec","--runtimeconfig",Path.ChangeExtension(AssemblyPath,".runtimeconfig.json"),Host,"--run-game",Folder,Path.GetFileName(AssemblyPath)};
+        foreach(var Item in Prefix){Info.ArgumentList.Add(Item);}
         if(!Warm){Info.ArgumentList.Add("--cold");}
         // 違いだけで届いた版（LiveDelta）を当てられるようにする。.NET が起動の時にだけ見る。
         Info.Environment["DOTNET_MODIFIABLE_ASSEMBLIES"]="debug";

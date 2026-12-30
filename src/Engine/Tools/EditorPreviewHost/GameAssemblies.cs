@@ -111,6 +111,11 @@ internal sealed class GameAssemblies{
             var Reader=System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(Image);
             return $"{File} {Reader.GetGuid(Reader.GetModuleDefinition().Mvid)}";
         }
+        private static bool HasManagedMetadata(string File){
+            using var Stream=System.IO.File.OpenRead(File);
+            using var Image=new System.Reflection.PortableExecutable.PEReader(Stream);
+            return Image.HasMetadata;
+        }
         internal Assembly?Find(AssemblyName Name){
             var ContractsAssembly=typeof(IRuntimePreviewBridge).Assembly;
             if(string.Equals(Name.Name,ContractsAssembly.GetName().Name,StringComparison.OrdinalIgnoreCase)){
@@ -121,12 +126,12 @@ internal sealed class GameAssemblies{
         }
         internal void ReadAll(){
             foreach(var File in Directory.EnumerateFiles(Folder,"*.dll")){
-                if(this.Version.Contains(File+" ",StringComparison.Ordinal)){this.Find(new AssemblyName(Path.GetFileNameWithoutExtension(File)));}
+                if(this.Version.Contains(File+" ",StringComparison.Ordinal)&&HasManagedMetadata(File)){this.Find(new AssemblyName(Path.GetFileNameWithoutExtension(File)));}
             }
         }
         private Assembly?Read(AssemblyName Name){
             var Candidate=Path.Combine(Folder,Name.Name+".dll");
-            if(!File.Exists(Candidate)){return null;}
+            if(!File.Exists(Candidate)||!HasManagedMetadata(Candidate)){return null;}
             if(new FileInfo(Candidate).Length>CopyLimit){return this.LoadFromAssemblyPath(Candidate);}
             var Symbols=Path.ChangeExtension(Candidate,".pdb");
             return this.LoadFromStream(new MemoryStream(File.ReadAllBytes(Candidate)),File.Exists(Symbols)?new MemoryStream(File.ReadAllBytes(Symbols)):null);

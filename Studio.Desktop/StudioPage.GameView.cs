@@ -11,7 +11,6 @@ namespace AIGameEngine.Studio;
 /// ここで変える設定は画面だけのもので、シーンには保存しない。
 /// </summary>
 public sealed partial class StudioPage{
-    private const string ViewFolder="game-view";
     /// <summary>ビルドは 1 つずつ行う。裏の準備と、利用者の「実行」「ビルド」がぶつからないようにする。</summary>
     private readonly SemaphoreSlim BuildTurn=new(1,1);
     private bool WantsGameView=StudioSettings.GameView;
@@ -378,7 +377,7 @@ public sealed partial class StudioPage{
             },
             (Now,Width,Height)=>{if(this.ViewportDocument is {} Shown){Made.Ask(this.WantView(Now,Shown.Text,Width,Height));}});
     }
-    private static string ViewHost=>Path.Combine(AppContext.BaseDirectory,ViewFolder,"EditorPreview.Host.dll");
+    private static string ViewHost=>Path.Combine(AppContext.BaseDirectory,"Studio.Desktop.dll");
     private void MatchIfNeeded(){
         if(this.NeedsMatch()){this.MatchVersion();}
         this.ShowViewState();

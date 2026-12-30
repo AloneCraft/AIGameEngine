@@ -84,7 +84,7 @@ internal static class Program{
                     var Build=await Workspace.Build(Game,Token,Target);
                     return 出力(Command,new{Target,Build.ExitCode,Build.Diagnostics,Build.Output},Build.ExitCode==0);
                 case ["browser-kit",var Game]:
-                    var Kit=await BrowserKit.Make(System.IO.Path.Combine(AppContext.BaseDirectory,"game-compiler","AIGameEngine.GameCompiler.dll"),Workspace,Game,Token);
+                    var Kit=await BrowserKit.Make(System.IO.Path.Combine(AppContext.BaseDirectory,"Studio.Desktop.dll"),Workspace,Game,Token);
                     return 出力(Command,new{Folder=BrowserKit.Folder(Workspace,Game),Kit.ExitCode,Kit.Diagnostics,Kit.Output},Kit.ExitCode==0);
                 case ["play",var Game,var Scenario]:
                     var Result=await GameDevelopment.Play(Workspace,Game,JsonElement.Parse(File.ReadAllText(Scenario)),Token);

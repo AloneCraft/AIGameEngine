@@ -130,7 +130,7 @@ public sealed partial class StudioPage{
         if(this.LogTab==null){return;}
         this.LogTab.IsChecked=!(this.LogTab.IsChecked==true);
     }
-    private static string GameCompiler=>Path.Combine(AppContext.BaseDirectory,"game-compiler","AIGameEngine.GameCompiler.dll");
+    private static string GameCompiler=>Path.Combine(AppContext.BaseDirectory,"Studio.Desktop.dll");
     private LiveGame LiveFor(string Name){
         if(this.Live is {} Active&&Active.Name==Name&&Active.Workspace==this.Workspace){return Active.Live;}
         this.CloseLive();

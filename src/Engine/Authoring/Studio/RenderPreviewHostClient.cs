@@ -271,6 +271,9 @@ internal static class PreviewHostProcessStartInfo{
         };
     }
 
+    internal static bool IsStudioHost(string HostPath)=>
+        string.Equals(Path.GetFileNameWithoutExtension(HostPath),"Studio.Desktop",StringComparison.OrdinalIgnoreCase);
+
     internal static string Quote(string Value)=>
         string.Concat((char)34,Value,(char)34);
 }
@@ -287,8 +290,9 @@ internal sealed class RenderPreviewHostProcessTransport:IDisposable{
 
     internal RenderPreviewHostProcessTransport(string HostPath,TimeSpan ResponseTimeout){
         this.ResponseTimeout=ResponseTimeout;
+        string Mode=PreviewHostProcessStartInfo.IsStudioHost(HostPath)?"--preview-host ":"";
         ProcessStartInfo StartInfo=PreviewHostProcessStartInfo.Create(
-            HostPath,$"--render-server {PreviewHostProcessStartInfo.Quote(this.PipeName)}");
+            HostPath,$"{Mode}--render-server {PreviewHostProcessStartInfo.Quote(this.PipeName)}");
         this.Process=Process.Start(StartInfo)
             ??throw new InvalidOperationException("Render Preview Host did not start.");
     }

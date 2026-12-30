@@ -145,6 +145,7 @@ public sealed partial class StudioPage{
                 return this.SceneInfoJson();
             }
             case ["scene-info"]:return this.SceneInfoJson();
+            case ["focus"]:return this.FocusSelectedNode()?"focused":"none";
             case ["nodes"]:return string.Join('\n',this.NodeRows.Select(Row=>$"{Row.Entry.Id}\t{Row.Entry.Name}\t{Row.Entry.Parent??""}\t{Row.Icon}"));
             case ["select-node",var Id]:{
                 var Row=this.FindNode(Id)??throw new ArgumentException($"ノード ID「{Id}」がありません。");
@@ -213,7 +214,8 @@ public sealed partial class StudioPage{
             triangles=Geo?.TriangleCount??0,
             missingAssets=Geo?.MissingAssets??0,
             nodeCount=this.NodeRows.Count,
-            selectedNode=this.ActiveNodeId
+            selectedNode=this.ActiveNodeId,
+            camera=new[]{this.NavigationPreview.ViewPose.Position.X,this.NavigationPreview.ViewPose.Position.Y,this.NavigationPreview.ViewPose.Position.Z}
         });
     }
 

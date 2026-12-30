@@ -90,7 +90,7 @@ public sealed partial class StudioPage{
 
     /// <summary>選択中のノードへシーンビューのカメラをフォーカスする。</summary>
     private bool FocusSelectedNode(){
-        if(this.NavigationPreview.Visibility!=Visibility.Visible||this.SceneGeometry is not {} Scene||this.ActiveNodeId is not {} Id){return false;}
+        if(this.ViewportDock.Visibility!=Visibility.Visible||this.NavigationPreview.Visibility!=Visibility.Visible||this.SceneGeometry is not {} Scene||this.ActiveNodeId is not {} Id){return false;}
         if(Scene.TryNodeBounds(Id,out var Center,out var Radius)){
             this.NavigationPreview.FramePoint(Center,Radius);
             return true;

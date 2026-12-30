@@ -62,7 +62,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     internal bool IsToolKeySuppressed(VirtualKey Key)=>this.SuppressedToolKeys.Contains(Key);
     private void EndRightLook(){
         if(this.RightLooking){
-            foreach(var Key in new[]{VirtualKey.Q,VirtualKey.W,VirtualKey.E,VirtualKey.A,VirtualKey.S,VirtualKey.D}){
+            foreach(var Key in new[]{VirtualKey.Q,VirtualKey.W,VirtualKey.E,VirtualKey.R,VirtualKey.A,VirtualKey.S,VirtualKey.D}){
                 if((Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Key)&Windows.UI.Core.CoreVirtualKeyStates.Down)!=0){
                     this.SuppressedToolKeys.Add(Key);
                 }
@@ -97,6 +97,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     }
     /// <summary>現在の視線方向を維持したまま、指定した中心と半径の球が画面に収まる距離へ移動する。</summary>
     internal void FramePoint(Vector3 Center,float Radius){
+        if(!float.IsFinite(Center.X)||!float.IsFinite(Center.Y)||!float.IsFinite(Center.Z)||!float.IsFinite(Radius)){return;}
         var (_,_,Forward)=this.ViewAxes();
         var SafeRadius=MathF.Max(.5f,Radius);
         var Distance=MathF.Max(1.5f,SafeRadius*this.ActiveFovScale*1.35f);
@@ -218,7 +219,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             }
         };
         this.InputHost.KeyDown+=(_,Args)=>{
-            if(this.RightLooking&&Args.Key is VirtualKey.Q or VirtualKey.W or VirtualKey.E or VirtualKey.A or VirtualKey.S or VirtualKey.D){
+            if(this.RightLooking&&Args.Key is VirtualKey.Q or VirtualKey.W or VirtualKey.E or VirtualKey.R or VirtualKey.A or VirtualKey.S or VirtualKey.D){
                 this.SuppressedToolKeys.Add(Args.Key);
             }
             var Movement=MovementKey(Args.Key);
@@ -283,6 +284,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private static FlightKeys MovementKey(VirtualKey Key)=>Key switch{
         VirtualKey.W=>FlightKeys.Forward,VirtualKey.S=>FlightKeys.Back,
         VirtualKey.A=>FlightKeys.Left,VirtualKey.D=>FlightKeys.Right,
+        VirtualKey.Q=>FlightKeys.Down,VirtualKey.R=>FlightKeys.Up,
         VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift=>FlightKeys.Fast,
         _=>FlightKeys.None,
     };

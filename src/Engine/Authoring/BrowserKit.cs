@@ -17,7 +17,10 @@ public static class BrowserKit{
         if(Published.ExitCode!=0){return Published;}
         using var Compiler=new LiveCompiler(Tool,Workspace,Name,LivePlatform.Browser);
         var Info=new ProcessStartInfo("dotnet"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
-        foreach(var Item in (string[])[Tool,"--browser-kit",await Compiler.Arguments(Token),Workspace.GameDirectory(Name),Workspace.EngineRoot,Workspace.BrowserLiveRoot(Name),Folder(Workspace,Name),..BuildFreshness.Bakes.Select(Item=>Item.Part)]){
+        var KitArgs=string.Equals(Path.GetFileNameWithoutExtension(Tool),"Studio.Desktop",StringComparison.OrdinalIgnoreCase)
+            ?(string[])[Tool,"--game-compiler","--browser-kit",await Compiler.Arguments(Token),Workspace.GameDirectory(Name),Workspace.EngineRoot,Workspace.BrowserLiveRoot(Name),Folder(Workspace,Name),..BuildFreshness.Bakes.Select(Item=>Item.Part)]
+            :(string[])[Tool,"--browser-kit",await Compiler.Arguments(Token),Workspace.GameDirectory(Name),Workspace.EngineRoot,Workspace.BrowserLiveRoot(Name),Folder(Workspace,Name),..BuildFreshness.Bakes.Select(Item=>Item.Part)];
+        foreach(var Item in KitArgs){
             Info.ArgumentList.Add(Item);
         }
         using var Child=ChildProcess.Start(Info,Token,out var Stopping);
