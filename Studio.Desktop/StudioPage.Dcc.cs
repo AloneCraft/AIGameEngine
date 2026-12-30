@@ -55,6 +55,7 @@ public sealed partial class StudioPage{
     private DccUiHudPane? UiHudWorkspace;
     private DccGameFeelPane? GameFeelWorkspace;
     private DccReleasePackagePane? ReleaseWorkspace;
+    private DccNextGenSuitePane? NextGenSuiteWorkspace;
     private readonly Dictionary<string,DccVfxRecipe> TimelineVfxRecipes=new(StringComparer.Ordinal);
     private readonly List<DccAudioTrackClip> TimelineDialogueTracks=[];
 
@@ -589,6 +590,27 @@ public sealed partial class StudioPage{
             Content=this.OptimizeWorkspace;
             Icon=ToolId=="optimize.dependencies"?"flow":"cube";
             Title="自動最適化・依存グラフ＆アセット整理";
+        }else if(ToolId.StartsWith("nextgen.",StringComparison.Ordinal)){
+            this.NextGenSuiteWorkspace??=new DccNextGenSuitePane(
+                Msg=>this.Status.Text=Msg,
+                R=>{var S=DccAssetBridge.SaveQuestGraphAsset(this.CurrentGameDirectory(),R);this.RefreshFilesIfOpen();this.RecordDccHistory("Quest",$"クエスト保存: {R.Name}","Author");return S;},
+                R=>{var S=DccAssetBridge.SaveBossPatternAsset(this.CurrentGameDirectory(),R);this.RefreshFilesIfOpen();this.RecordDccHistory("BossAI",$"ボスAI保存: {R.Name}","Author");return S;},
+                (R,Rep)=>{var S=DccAssetBridge.SaveLevelFlowAsset(this.CurrentGameDirectory(),R,Rep);this.RefreshFilesIfOpen();this.RecordDccHistory("NavFlow",$"動線NavMesh保存: {R.Name}","Author");return S;},
+                R=>{var S=DccAssetBridge.SaveCinematicCameraAsset(this.CurrentGameDirectory(),R);this.RefreshFilesIfOpen();this.RecordDccHistory("Camera",$"シネマカメラ保存: {R.Name}","Author");return S;},
+                (R,Built)=>{var S=DccAssetBridge.SaveFoliageAsset(this.CurrentGameDirectory(),R,Built);this.RefreshFilesIfOpen();this.RecordDccHistory("Foliage",$"植生GLB保存: {R.Name}","Author");return S;},
+                (R,Rep)=>{var S=DccAssetBridge.SaveAccessibilityAsset(this.CurrentGameDirectory(),R,Rep);this.RefreshFilesIfOpen();this.RecordDccHistory("A11y",$"アクセシビリティ監査保存: {R.Name}","Author");return S;});
+            var Mode=ToolId switch{
+                "nextgen.boss"=>1,
+                "nextgen.flow"=>2,
+                "nextgen.camera"=>3,
+                "nextgen.foliage"=>4,
+                "nextgen.a11y"=>5,
+                _=>0
+            };
+            this.NextGenSuiteWorkspace.SetMode(Mode);
+            Content=this.NextGenSuiteWorkspace;
+            Icon=Mode switch{1=>"target",2=>"floor",3=>"video",4=>"spark",5=>"eye",_=>"flow"};
+            Title=$"次世代ゲームプレイ＆品質 DCC スイート · {TargetName}";
         }else{
             this.ExternalGenWorkspace??=new DccExternalGenPane(Msg=>this.Status.Text=Msg);
             Content=this.ExternalGenWorkspace;

@@ -281,6 +281,56 @@ public sealed partial class StudioPage{
                         Replies.Add(Result.Summary);
                         break;
                     }
+                    case DccAiCommandKind.QuestGraph:{
+                        var Result=DccAiCommandService.GenerateQuestGraph(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: QuestGraph ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="QuestGraph",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.BossPattern:{
+                        var Result=DccAiCommandService.GenerateBossPattern(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: BossPattern ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="BossPattern",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.LevelFlow:{
+                        var Result=DccAiCommandService.AnalyzeLevelFlow(this.Workspace,GameName,Parsed.AssetName);
+                        this.RefreshFilesIfOpen();
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.CinematicCamera:{
+                        var Result=DccAiCommandService.GenerateCinematicCamera(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: CinematicCamera ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="CinematicCamera",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.FoliageStudio:{
+                        var ScenePath=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
+                        var Result=DccAiCommandService.GenerateFoliage(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,Parsed.PlaceInScene,ScenePath);
+                        this.RefreshFilesIfOpen();
+                        if(ScenePath!=null&&Parsed.PlaceInScene){
+                            var UpdatedDoc=this.Workspace.Read(GameName,ScenePath);
+                            if(this.Current?.Path==ScenePath){this.Display(UpdatedDoc);}
+                            this.RefreshSceneViewport(UpdatedDoc,Reload:true);
+                        }
+                        this.RecordDccHistory("AI",$"AI: Foliage ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="FoliageStudio",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.AccessibilityAudit:{
+                        var Result=DccAiCommandService.AuditAccessibility(this.Workspace,GameName,Parsed.AssetName);
+                        this.RefreshFilesIfOpen();
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
                     case DccAiCommandKind.TimelineExport:{
                         var Result=DccAiCommandService.ExportTimelineSequence(
                             this.Workspace,GameName,Parsed.AssetName,LengthTicks:90,Fps:15,RenderMode:Parsed.Variant);

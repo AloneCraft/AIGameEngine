@@ -264,6 +264,12 @@ public sealed partial class StudioPage{
         yield return new("flow","マルチバース分岐履歴（比較・部分統合・AI案取消）","DCC",()=>this.OpenDccWorkspace("history.multiverse"),Keywords:"history multiverse branch diff undo ai");
         yield return new("palette","世界観チェッカー＆コンセプト画像抽出（インスピレーション）","DCC",()=>this.OpenDccWorkspace("style.director"),Keywords:"style guide audit harmonize inspiration concept palette");
         yield return new("flow","アセット依存グラフ・参照切れ自動修復＆未使用素材クリーナー","DCC",()=>this.OpenDccWorkspace("optimize.dependencies"),Keywords:"dependency graph broken reference repair unused asset cleaner");
+        yield return new("flow","クエスト・分岐シナリオ＆フラグ整合性エディタ","DCC",()=>this.OpenDccWorkspace("nextgen.quest"),Keywords:"quest narrative story branch flag ending deadlock");
+        yield return new("target","ボス・敵 AI 行動パターン＆弾幕デザイナー","DCC",()=>this.OpenDccWorkspace("nextgen.boss"),Keywords:"boss enemy ai pattern phase barrage telegraph fairness");
+        yield return new("floor","レベルデザイン・動線(NavMesh)＆ヒートマップ解析","DCC",()=>this.OpenDccWorkspace("nextgen.flow"),Keywords:"level flow navmesh heatmap bottleneck waypoint respawn");
+        yield return new("video","シネマティック・カメラワーク＆三分割構図ディレクター","DCC",()=>this.OpenDccWorkspace("nextgen.camera"),Keywords:"cinematic camera rail orbit crane dolly dof bokeh framing");
+        yield return new("spark","プロシージャル植生・季節変化＆風揺れスタジオ","DCC",()=>this.OpenDccWorkspace("nextgen.foliage"),Keywords:"foliage tree oak pine sakura bush season wind glb");
+        yield return new("eye","アクセシビリティ・色覚多様性＆光過敏リスク監査","DCC",()=>this.OpenDccWorkspace("nextgen.a11y"),Keywords:"accessibility a11y wcag contrast colorblind protanopia photosensitivity");
         yield return new("cube","自動最適化レポート（UV・VirtualGeo・固定小数点コライダー）","DCC",()=>this.OpenDccWorkspace("optimize.report"),Keywords:"optimize uv virtual geometry sdf collider");
         yield return new("ai","外部生成・履歴（Provenance・承認ゲート）","DCC",()=>this.OpenDccWorkspace("external.generate"),Keywords:"external generate provenance ai api");
         foreach(var Menu in this.Menus){

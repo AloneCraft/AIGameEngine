@@ -653,6 +653,24 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         Require(this.Find<TextBlock>("Status").Text.Contains(".balance.json",StringComparison.Ordinal),"ゲームバランスの保存がステータスに反映されません。");
         await this.Picture(this.Page,"44-dcc-balance");
 
+        // 5m. 次世代 6 大 DCC（1:クエスト分岐 / 2:ボスAI弾幕 / 3:動線NavMesh / 4:シネマカメラ / 5:植生＆風揺れ / 6:アクセシビリティ）
+        foreach(var (ToolId,SnapName,ExpectedExt) in new (string,string,string)[]{
+            ("nextgen.quest","45-dcc-quest-graph",".quest.json"),
+            ("nextgen.boss","46-dcc-boss-pattern",".boss.json"),
+            ("nextgen.flow","47-dcc-level-flow",".navflow.json"),
+            ("nextgen.camera","48-dcc-cinematic-cam",".camrail.json"),
+            ("nextgen.foliage","49-dcc-foliage",".foliage.json"),
+            ("nextgen.a11y","50-dcc-accessibility",".a11y.json"),
+        }){
+            OpenDcc.Invoke(this.Page,[ToolId]);
+            await this.Settle(130);
+            this.AuditErgonomics(this.Page,SnapName);
+            await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+            await this.Settle(110);
+            Require(this.Find<TextBlock>("Status").Text.Contains(ExpectedExt,StringComparison.Ordinal),$"{ToolId} の保存がステータスに反映されません。");
+            await this.Picture(this.Page,SnapName);
+        }
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;

@@ -430,6 +430,94 @@ public static class DccAssetBridge {
         return new DccSavedAssetResult(Rel,Full,[RelReport]);
     }
 
+    public static DccSavedAssetResult SaveQuestGraphAsset(string GameDirectory,DccQuestGraphRecipe Recipe){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"main_quest");
+        var Dir=Path.Combine(GameDirectory,"Assets","Quests");
+        Directory.CreateDirectory(Dir);
+        var Rel=$"Assets/Quests/{Stem}.quest.json";
+        var Full=Path.Combine(Dir,$"{Stem}.quest.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",new UTF8Encoding(false));
+        return new DccSavedAssetResult(Rel,Full,[]);
+    }
+
+    public static DccSavedAssetResult SaveBossPatternAsset(string GameDirectory,DccBossPatternRecipe Recipe){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"boss_ai");
+        var Dir=Path.Combine(GameDirectory,"Assets","Ai");
+        Directory.CreateDirectory(Dir);
+        var Utf8=new UTF8Encoding(false);
+        var Rel=$"Assets/Ai/{Stem}.boss.json";
+        var Full=Path.Combine(Dir,$"{Stem}.boss.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",Utf8);
+        var RelSummary=$"Assets/Ai/{Stem}.behavior.txt";
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.behavior.txt"),DccBossPatternEngine.GenerateBehaviorSummaryCode(Recipe),Utf8);
+        return new DccSavedAssetResult(Rel,Full,[RelSummary]);
+    }
+
+    public static DccSavedAssetResult SaveLevelFlowAsset(string GameDirectory,DccLevelFlowRecipe Recipe,DccLevelFlowReport Report){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        ArgumentNullException.ThrowIfNull(Report);
+        var Stem=SanitizeFileStem(Recipe.Name,"stage_flow");
+        var Dir=Path.Combine(GameDirectory,"Assets","Worlds");
+        Directory.CreateDirectory(Dir);
+        var Utf8=new UTF8Encoding(false);
+        var Rel=$"Assets/Worlds/{Stem}.navflow.json";
+        var Full=Path.Combine(Dir,$"{Stem}.navflow.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",Utf8);
+        var RelRep=$"Assets/Worlds/{Stem}.navflow.txt";
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.navflow.txt"),Report.Summary+"\n",Utf8);
+        return new DccSavedAssetResult(Rel,Full,[RelRep]);
+    }
+
+    public static DccSavedAssetResult SaveCinematicCameraAsset(string GameDirectory,DccCinematicCameraRecipe Recipe){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"cinema_cam");
+        var Dir=Path.Combine(GameDirectory,"Assets","Cameras");
+        Directory.CreateDirectory(Dir);
+        var Rel=$"Assets/Cameras/{Stem}.camrail.json";
+        var Full=Path.Combine(Dir,$"{Stem}.camrail.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",new UTF8Encoding(false));
+        return new DccSavedAssetResult(Rel,Full,[]);
+    }
+
+    public static DccSavedAssetResult SaveFoliageAsset(string GameDirectory,DccFoliageRecipe Recipe,DccFoliageBuildResult Built){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        ArgumentNullException.ThrowIfNull(Built);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_foliage");
+        var Dir=Path.Combine(GameDirectory,"Assets","Foliage");
+        var ModelDir=Path.Combine(GameDirectory,"Assets","Models");
+        Directory.CreateDirectory(Dir);
+        Directory.CreateDirectory(ModelDir);
+        var Rel=$"Assets/Foliage/{Stem}.foliage.json";
+        var Full=Path.Combine(Dir,$"{Stem}.foliage.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",new UTF8Encoding(false));
+        var GlbRel=$"Assets/Models/{Stem}.glb";
+        WriteGlb(Built.Mesh,Path.Combine(ModelDir,$"{Stem}.glb"));
+        return new DccSavedAssetResult(Rel,Full,[GlbRel]);
+    }
+
+    public static DccSavedAssetResult SaveAccessibilityAsset(string GameDirectory,DccAccessibilityRecipe Recipe,DccAccessibilityReport Report){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        ArgumentNullException.ThrowIfNull(Report);
+        var Stem=SanitizeFileStem(Recipe.Name,"accessibility_audit");
+        var Dir=Path.Combine(GameDirectory,"Assets","Styles");
+        Directory.CreateDirectory(Dir);
+        var Utf8=new UTF8Encoding(false);
+        var Rel=$"Assets/Styles/{Stem}.a11y.json";
+        var Full=Path.Combine(Dir,$"{Stem}.a11y.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",Utf8);
+        var RelRep=$"Assets/Styles/{Stem}.a11y.txt";
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.a11y.txt"),Report.Summary+"\n",Utf8);
+        return new DccSavedAssetResult(Rel,Full,[RelRep]);
+    }
+
     /// <summary>
     /// 外部依存なしの最小 glTF 2.0 バイナリ（.glb）書き出し。
     /// POSITION / NORMAL / TEXCOORD_0 / SCALAR uint32 indices を格納する。

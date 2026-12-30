@@ -190,4 +190,28 @@ internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="dcc_simulate_game_balance"),Description("Generate level growth curves (Lv1-20), run a 100-battle deterministic simulation (casual/standard/hardcore), auto-tune if unbalanced, and save into Assets/Data/.")]
     public AIGameEngine.Authoring.Dcc.DccAiBalanceResult DccSimulateGameBalance(string name,string assetName="StandardBalance",string difficulty="standard",int testLevel=5,bool autoTune=true)
         =>AIGameEngine.Authoring.Dcc.DccAiCommandService.SimulateGameBalance(Workspace,name,assetName,difficulty,testLevel,autoTune);
+
+    [McpServerTool(Name="dcc_generate_quest_graph"),Description("Generate a branching quest & narrative graph (main_quest, branch_mystery), audit ending reachability / deadlocks / undefined flags, and save into Assets/Quests/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiQuestGraphResult DccGenerateQuestGraph(string name,string assetName="AncientTempleQuest",string preset="main_quest")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateQuestGraph(Workspace,name,assetName,preset);
+
+    [McpServerTool(Name="dcc_generate_boss_pattern"),Description("Generate a multi-phase boss AI & barrage pattern (dragon_knight, bullet_witch), audit dodge fairness (telegraph/recovery/density), auto-make fair, and save into Assets/Ai/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiBossPatternResult DccGenerateBossPattern(string name,string assetName="DragonKnightBoss",string preset="dragon_knight",bool autoMakeFair=true)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateBossPattern(Workspace,name,assetName,preset,autoMakeFair);
+
+    [McpServerTool(Name="dcc_analyze_level_flow"),Description("Analyze stage NavMesh walkability, shortest path, bottleneck cells, traffic heatmap, and fixed-point mm waypoints/respawn points into Assets/Worlds/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiLevelFlowResult DccAnalyzeLevelFlow(string name,string assetName="EmeraldStageFlow",int gridSize=16)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.AnalyzeLevelFlow(Workspace,name,assetName,gridSize);
+
+    [McpServerTool(Name="dcc_generate_cinematic_camera"),Description("Generate a cinematic camera rail (orbit, crane, dialogue, dolly) with focal length, aperture bokeh, rule-of-thirds score, and wall collision guard into Assets/Cameras/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiCinematicCameraResult DccGenerateCinematicCamera(string name,string assetName="HeroRevealOrbit",string preset="orbit")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateCinematicCamera(Workspace,name,assetName,preset);
+
+    [McpServerTool(Name="dcc_generate_foliage"),Description("Generate procedural foliage (oak, pine, sakura, bush) with seasonal colors, wind sway parameters, and GLB mesh export into Assets/Foliage/ and Assets/Models/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiFoliageResult DccGenerateFoliage(string name,string assetName="AncientOak",string preset="oak",bool placeInScene=true,string? scenePath=null)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateFoliage(Workspace,name,assetName,preset,placeInScene,scenePath);
+
+    [McpServerTool(Name="dcc_audit_accessibility"),Description("Audit WCAG text contrast, P/D/T color-blindness distinguishability, photosensitivity flash frequency (<=3Hz), and auto-remediate into Assets/Styles/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiAccessibilityResult DccAuditAccessibility(string name,string assetName="GameAccessibilityAudit",bool autoRemediate=true)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.AuditAccessibility(Workspace,name,assetName,autoRemediate);
 }

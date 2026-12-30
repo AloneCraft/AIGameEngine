@@ -27,6 +27,12 @@ namespace AIGameEngine.Authoring.Dcc;
 [JsonSerializable(typeof(DccLocalizationRecipe))]
 [JsonSerializable(typeof(DccTextureStudioRecipe))]
 [JsonSerializable(typeof(DccBalanceRecipe))]
+[JsonSerializable(typeof(DccQuestGraphRecipe))]
+[JsonSerializable(typeof(DccBossPatternRecipe))]
+[JsonSerializable(typeof(DccLevelFlowRecipe))]
+[JsonSerializable(typeof(DccCinematicCameraRecipe))]
+[JsonSerializable(typeof(DccFoliageRecipe))]
+[JsonSerializable(typeof(DccAccessibilityRecipe))]
 internal sealed partial class DccRecipeJsonContext:JsonSerializerContext;
 
 /// <summary>

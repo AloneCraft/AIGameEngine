@@ -235,6 +235,55 @@ public sealed record DccAiBalanceResult(
     bool IsBalanced,
     string Summary);
 
+public sealed record DccAiQuestGraphResult(
+    string RelativePath,
+    string AssetName,
+    int NodeCount,
+    int ReachableEndingCount,
+    bool Passed,
+    string Summary);
+
+public sealed record DccAiBossPatternResult(
+    string RelativePath,
+    string AssetName,
+    int PhaseCount,
+    int ActionCount,
+    bool IsFair,
+    string Summary);
+
+public sealed record DccAiLevelFlowResult(
+    string RelativePath,
+    string AssetName,
+    bool GoalReachable,
+    int WaypointCount,
+    int BottleneckCount,
+    string Summary);
+
+public sealed record DccAiCinematicCameraResult(
+    string RelativePath,
+    string AssetName,
+    string RailKind,
+    float VerticalFovDegrees,
+    float RuleOfThirdsScore,
+    bool FramingPassed,
+    string Summary);
+
+public sealed record DccAiFoliageResult(
+    string RelativePath,
+    string GlbRelativePath,
+    string AssetName,
+    string Kind,
+    string Season,
+    int TriangleCount,
+    string Summary);
+
+public sealed record DccAiAccessibilityResult(
+    string RelativePath,
+    float TextContrastRatio,
+    bool PhotosensitivitySafe,
+    bool OverallPassed,
+    string Summary);
+
 public enum DccAiCommandKind{
     Geometry,
     Material,
@@ -244,6 +293,12 @@ public enum DccAiCommandKind{
     SeamlessTexture,
     AssetDependencies,
     GameBalance,
+    QuestGraph,
+    BossPattern,
+    LevelFlow,
+    CinematicCamera,
+    FoliageStudio,
+    AccessibilityAudit,
     Sprite,
     Music,
     Vfx,
@@ -1003,6 +1058,112 @@ public static partial class DccAiCommandService{
         return new DccAiBalanceResult(Saved.RelativePath,SafeName,Recipe.Difficulty.ToString(),Report.TestLevel,Report.WinRate,Report.AverageKillSeconds,Report.IsBalanced,Report.Summary);
     }
 
+    public static DccAiQuestGraphResult GenerateQuestGraph(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="AncientTempleQuest",
+        string Preset="main_quest"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"main_quest");
+        var Recipe=DccQuestGraphRecipe.CreatePreset(Preset,SafeName);
+        var Audit=DccQuestGraphAnalyzer.Audit(Recipe);
+        var Saved=DccAssetBridge.SaveQuestGraphAsset(GameDir,Recipe);
+        return new DccAiQuestGraphResult(Saved.RelativePath,SafeName,Audit.NodeCount,Audit.ReachableEndingCount,Audit.Passed,Audit.Summary);
+    }
+
+    public static DccAiBossPatternResult GenerateBossPattern(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="DragonKnightBoss",
+        string Preset="dragon_knight",
+        bool AutoMakeFair=true){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"boss_ai");
+        var Recipe=DccBossPatternRecipe.CreatePreset(Preset,SafeName);
+        if(AutoMakeFair){DccBossPatternEngine.AutoMakeFair(Recipe);}
+        var Audit=DccBossPatternEngine.AuditFairness(Recipe);
+        var Saved=DccAssetBridge.SaveBossPatternAsset(GameDir,Recipe);
+        return new DccAiBossPatternResult(Saved.RelativePath,SafeName,Audit.PhaseCount,Audit.ActionCount,Audit.IsFair,Audit.Summary);
+    }
+
+    public static DccAiLevelFlowResult AnalyzeLevelFlow(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="EmeraldStageFlow",
+        int GridSize=16){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"stage_flow");
+        var Recipe=DccLevelFlowRecipe.CreateDefault(SafeName);
+        Recipe.GridSize=Math.Clamp(GridSize,8,32);
+        var Report=DccLevelFlowAnalyzer.Analyze(Recipe);
+        var Saved=DccAssetBridge.SaveLevelFlowAsset(GameDir,Recipe,Report);
+        return new DccAiLevelFlowResult(Saved.RelativePath,SafeName,Report.GoalReachable,Report.WaypointsMm.Count,Report.BottleneckCellCount,Report.Summary);
+    }
+
+    public static DccAiCinematicCameraResult GenerateCinematicCamera(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="HeroRevealOrbit",
+        string Preset="orbit"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"cinema_cam");
+        var Recipe=DccCinematicCameraRecipe.CreatePreset(Preset,SafeName);
+        var Eval=DccCinematicCameraEngine.Evaluate(Recipe);
+        var Saved=DccAssetBridge.SaveCinematicCameraAsset(GameDir,Recipe);
+        return new DccAiCinematicCameraResult(Saved.RelativePath,SafeName,Recipe.RailKind.ToString(),Eval.VerticalFovDegrees,Eval.RuleOfThirdsScore,Eval.FramingPassed,Eval.Summary);
+    }
+
+    public static DccAiFoliageResult GenerateFoliage(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="AncientOak",
+        string Preset="oak",
+        bool PlaceInScene=true,
+        string? ScenePath=null){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_foliage");
+        var Recipe=DccFoliageRecipe.CreatePreset(Preset,SafeName);
+        var Built=DccFoliageGenerator.Generate(Recipe);
+        var Saved=DccAssetBridge.SaveFoliageAsset(GameDir,Recipe,Built);
+        var GlbRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Models/{SafeName}.glb";
+        if(PlaceInScene){
+            var TargetScene=ScenePath??Workspace.Inspect(GameName).Files
+                .FirstOrDefault(static F=>F.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&F.EndsWith(".json",StringComparison.OrdinalIgnoreCase));
+            if(TargetScene!=null){
+                var Doc=Workspace.Read(GameName,TargetScene);
+                var (Text,_)=SceneEditing.AddImportedMesh(Doc,SafeName,GlbRel,HasSkin:false,0,0,0);
+                Workspace.Save(GameName,TargetScene,Text,Doc.Revision);
+            }
+        }
+        return new DccAiFoliageResult(Saved.RelativePath,GlbRel,SafeName,Recipe.Kind.ToString(),Recipe.Season.ToString(),Built.Mesh.TriangleCount,Built.Summary);
+    }
+
+    public static DccAiAccessibilityResult AuditAccessibility(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="GameAccessibilityAudit",
+        bool AutoRemediate=true){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"accessibility_audit");
+        var Recipe=DccAccessibilityRecipe.CreateDefault(SafeName);
+        if(AutoRemediate){DccAccessibilityAuditor.AutoRemediate(Recipe);}
+        var Report=DccAccessibilityAuditor.Audit(Recipe);
+        var Saved=DccAssetBridge.SaveAccessibilityAsset(GameDir,Recipe,Report);
+        return new DccAiAccessibilityResult(Saved.RelativePath,Report.TextContrastRatio,Report.PhotosensitivitySafe,Report.OverallPassed,Report.Summary);
+    }
+
     /// <summary>
     /// 右パネル AI チャット入力から DCC ローカル実行コマンド（単発または複数アセット一括）を判定する。
     /// 通常の C# / ゲームルール依頼には誤爆せず空一覧を返す。
@@ -1032,6 +1193,12 @@ public static partial class DccAiCommandService{
                     "texture" or "tile" or "normal" or "9slice"=>new(DccAiCommandKind.SeamlessTexture,Name,Variant.Length>0?Variant:(Action=="9slice"?"nineslice":"stone")),
                     "deps" or "dependency" or "cleanup"=>new(DccAiCommandKind.AssetDependencies,Name,"repair"),
                     "balance" or "sim" or "battle"=>new(DccAiCommandKind.GameBalance,Name,Variant.Length>0?Variant:"standard"),
+                    "quest" or "narrative" or "story"=>new(DccAiCommandKind.QuestGraph,Name,Variant.Length>0?Variant:"main_quest"),
+                    "boss" or "barrage" or "enemyai"=>new(DccAiCommandKind.BossPattern,Name,Variant.Length>0?Variant:"dragon_knight"),
+                    "navmesh" or "flow" or "heatmap"=>new(DccAiCommandKind.LevelFlow,Name,Variant.Length>0?Variant:"16"),
+                    "camera" or "camrail" or "framing"=>new(DccAiCommandKind.CinematicCamera,Name,Variant.Length>0?Variant:"orbit"),
+                    "foliage" or "tree" or "plant"=>new(DccAiCommandKind.FoliageStudio,Name,Variant.Length>0?Variant:"oak",PlaceInScene:true),
+                    "a11y" or "accessibility" or "colorblind"=>new(DccAiCommandKind.AccessibilityAudit,Name,"autofix"),
                     "sprite" or "pixel"=>new(DccAiCommandKind.Sprite,Name,Variant.Length>0?Variant:"gem",ColorHex:ExtractHex(Text)??"#9A6CFF"),
                     "music" or "audio" or "bgm"=>new(DccAiCommandKind.Music,Name,Variant.Length>0?Variant:"bright",NumberValue:ExtractBpm(Text,120)),
                     "vfx" or "effect" or "destruction" or "fluid"=>new(DccAiCommandKind.Vfx,Name,Variant.Length>0?Variant:(Action=="destruction"?"stone_shatter":Action=="fluid"?"water_splash":"fire"),ColorHex:ExtractHex(Text)),
@@ -1076,9 +1243,37 @@ public static partial class DccAiCommandService{
 
         var Results=new List<DccAiParsedCommand>();
         var QuotedBase=ExtractQuotedOrNull(Text);
-        var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して","抽出して","検査して","調整して","シミュレート","セットで","まとめて","一括")
-            ||ContainsAny(Lower,"generate","create","export","render","extract","audit","simulate");
+        var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して","抽出して","検査して","調整して","シミュレート","解析して","セットで","まとめて","一括")
+            ||ContainsAny(Lower,"generate","create","export","render","extract","audit","simulate","analyze");
         if(IsCreateVerb){
+            if(ContainsAny(Text,"クエスト","分岐シナリオ","フラグ検査","エンディング分岐")||ContainsAny(Lower,"quest graph","narrative graph","branching story")){
+                var Preset=ContainsAny(Text,"推理","謎")||Lower.Contains("mystery")?"branch_mystery":"main_quest";
+                Results.Add(new(DccAiCommandKind.QuestGraph,QuotedBase??"ai_quest",Preset));
+            }
+            if(ContainsAny(Text,"ボス行動","ボスAI","敵AI","弾幕パターン","フェーズ遷移")||ContainsAny(Lower,"boss pattern","boss ai","barrage")){
+                var Preset=ContainsAny(Text,"弾幕","魔女")||Lower.Contains("witch")?"bullet_witch":"dragon_knight";
+                Results.Add(new(DccAiCommandKind.BossPattern,QuotedBase??"ai_boss_ai",Preset));
+            }
+            if(ContainsAny(Text,"動線解析","ナビメッシュ","ヒートマップ","ウェイポイント")||ContainsAny(Lower,"navmesh","level flow","heatmap")){
+                Results.Add(new(DccAiCommandKind.LevelFlow,QuotedBase??"ai_stage_flow","16"));
+            }
+            if(ContainsAny(Text,"カメラワーク","カメラレール","三分割構図","被写界深度")||ContainsAny(Lower,"camera rail","cinematic camera","framing")){
+                var Preset=ContainsAny(Text,"クレーン","仰角")||Lower.Contains("crane")?"crane"
+                    :ContainsAny(Text,"肩越し","会話カメラ")||Lower.Contains("dialogue")?"dialogue"
+                    :ContainsAny(Text,"ドリー","パノラマ")||Lower.Contains("dolly")?"dolly"
+                    :"orbit";
+                Results.Add(new(DccAiCommandKind.CinematicCamera,QuotedBase??$"ai_{Preset}_cam",Preset));
+            }
+            if(ContainsAny(Text,"植生","桜の木","松の木","樹木","風揺れ")||ContainsAny(Lower,"foliage","sakura tree","oak tree","pine tree")){
+                var Preset=ContainsAny(Text,"桜")||Lower.Contains("sakura")?"sakura"
+                    :ContainsAny(Text,"松","針葉")||Lower.Contains("pine")?"pine"
+                    :ContainsAny(Text,"低木","茂み")||Lower.Contains("bush")?"bush"
+                    :"oak";
+                Results.Add(new(DccAiCommandKind.FoliageStudio,QuotedBase??$"ai_{Preset}_tree",Preset,PlaceInScene:true));
+            }
+            if(ContainsAny(Text,"アクセシビリティ","色覚","光過敏","WCAG","コントラスト監査")||ContainsAny(Lower,"accessibility","colorblind","wcag","photosensitivity")){
+                Results.Add(new(DccAiCommandKind.AccessibilityAudit,QuotedBase??"GameAccessibilityAudit","autofix"));
+            }
             if(ContainsAny(Text,"ローカライズ","多言語","翻訳辞書","文字あふれ")||ContainsAny(Lower,"localization","i18n","overflow")){
                 Results.Add(new(DccAiCommandKind.Localization,QuotedBase??"GameStrings","autofix"));
             }
