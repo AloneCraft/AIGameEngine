@@ -19,7 +19,7 @@ dotnet build Studio.Desktop/Studio.Desktop.csproj -c Debug
 以降はビルド済みエディターを直接起動します。次のコマンドは再コンパイルや復元を行いません。
 
 ```sh
-dotnet Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll
+Studio.Desktop/bin/Debug/Studio.Desktop.exe
 ```
 
 ### Linux とクラウドで Studio を動かす

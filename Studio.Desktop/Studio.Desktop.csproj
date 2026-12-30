@@ -19,6 +19,8 @@
     <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104</WarningsNotAsErrors>
   </PropertyGroup>
   <PropertyGroup Condition="$(TargetFramework.EndsWith('-desktop'))">
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <DefaultItemExcludes>$(DefaultItemExcludes);BrowserFilesPane.xaml;BrowserFilesPane*.cs;BrowserProjectStorage.cs;BrowserPlayer.cs;ViewportCheckPage.Play.cs;Probe\**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'browserwasm' and !$(TargetFramework.EndsWith('-browserwasm'))">

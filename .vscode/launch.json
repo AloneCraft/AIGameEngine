@@ -6,7 +6,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "Studio をビルド",
-            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/Studio.Desktop.dll",
             "cwd": "${workspaceFolder}",
             "console": "internalConsole",
             "justMyCode": true,
@@ -19,7 +19,7 @@
             "name": "AIGameEngine Studio (ビルドなし)",
             "type": "coreclr",
             "request": "launch",
-            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/Studio.Desktop.dll",
             "cwd": "${workspaceFolder}",
             "console": "internalConsole",
             "justMyCode": true,
@@ -33,7 +33,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "Studio をビルド",
-            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/Studio.Desktop.dll",
             "cwd": "${workspaceFolder}",
             "args": ["--viewport-check"],
             "console": "internalConsole"
@@ -43,7 +43,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "Studio をビルド",
-            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/Studio.Desktop.dll",
             "cwd": "${workspaceFolder}",
             "args": ["--engine-harness", "list"]
         },
@@ -52,7 +52,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "Studio をビルド",
-            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/Studio.Desktop.dll",
             "cwd": "${workspaceFolder}",
             "args": ["--game-harness", "list"]
         },
@@ -61,7 +61,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "Studio をビルド",
-            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/Studio.Desktop.dll",
             "cwd": "${workspaceFolder}",
             "args": ["--mcp"]
         },
@@ -70,7 +70,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "Studio をビルド",
-            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/Studio.Desktop.dll",
             "cwd": "${workspaceFolder}",
             "args": ["--cge"]
         },

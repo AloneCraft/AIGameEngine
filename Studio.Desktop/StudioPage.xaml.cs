@@ -218,6 +218,7 @@ public sealed partial class StudioPage:Page{
             this.FileSearch.Text="";
             this.ApplyFileFilter(null);
             this.Files.SelectedItem=this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).StartsWith("Lvl_",StringComparison.OrdinalIgnoreCase))
+                ??this.LibraryFiles.FirstOrDefault(P=>P.StartsWith("Scenes/場面/",StringComparison.OrdinalIgnoreCase)&&P.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
             this.SetViewportMode(true);
             this.ShowGameName();

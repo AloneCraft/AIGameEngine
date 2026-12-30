@@ -27,7 +27,8 @@ internal sealed partial record ScenePreviewGeometry(
     PreviewMesh[] Meshes,PreviewInstance[] Instances,PreviewBatch[] Batches,float[] InstanceBuffer,
     string[] Nodes,Vector3 Center,float Radius,int MissingAssets,
     Vector3 TowardLight,Vector3 SunRadiance,Vector3 SkyRadiance,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,
-    bool UseUnrealFilmic,NodeSpan[] Spans,string? SunNode,Vector3 SkyDepth,string[] Lights,Vector3? Metering){
+    bool UseUnrealFilmic,NodeSpan[] Spans,string? SunNode,Vector3 SkyDepth,string[] Lights,Vector3? Metering,
+    bool IsPlaceholder=false,string? PlaceholderSummary=null){
     /// <summary>PreviewMesh.Vertices の 1 頂点あたりの float 数（Position 3 + Normal 3）。</summary>
     internal const int VertexStride=6;
     /// <summary>InstanceBuffer の 1 インスタンスあたりの float 数（mat4x4f + colorAndNode + grid + mainColor + subColor = 128 bytes）。</summary>

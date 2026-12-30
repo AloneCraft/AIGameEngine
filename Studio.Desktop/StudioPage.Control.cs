@@ -119,6 +119,68 @@ public sealed partial class StudioPage{
                 return Width+"x"+Height;
             }
             case ["shot",var Path]:return await this.Shot(Path);
+            case ["games"]:return string.Join('\n',this.Workspace.Games());
+            case ["open-game",var Name]:{
+                if(!this.SwitchGame(Name)){throw new InvalidOperationException($"ゲーム「{Name}」を開けません: {this.Status.Text}");}
+                return this.ControlStatus();
+            }
+            case ["files"]:return string.Join('\n',this.LibraryFiles);
+            case ["files",var Query]:return string.Join('\n',this.LibraryFiles.Where(F=>F.Contains(Query,StringComparison.OrdinalIgnoreCase)));
+            case ["open-file",var PathName]:{
+                if(this.Game is not {} Game){throw new InvalidOperationException("ゲームを開いてください。");}
+                if(!this.LibraryFiles.Contains(PathName,StringComparer.Ordinal)){throw new ArgumentException($"ファイル「{PathName}」が見つかりません。");}
+                this.SavePending();
+                this.Switching=true;
+                try{
+                    this.Files.SelectedItem=PathName;
+                    this.Display(this.Workspace.Read(Game,PathName));
+                    this.SetViewportMode(IsScenePath(PathName));
+                    if(IsScenePath(PathName)&&this.Current!=null){this.RefreshSceneViewport(this.Current);}
+                }finally{this.Switching=false;}
+                // ビューポートの非同期読み込み完了を最大 15 秒待つ。
+                if(IsScenePath(PathName)){
+                    var Deadline=DateTime.UtcNow.AddSeconds(15);
+                    while(this.ViewportLoad!=null&&DateTime.UtcNow<Deadline){await Task.Delay(50);}
+                }
+                return this.SceneInfoJson();
+            }
+            case ["scene-info"]:return this.SceneInfoJson();
+            case ["nodes"]:return string.Join('\n',this.NodeRows.Select(Row=>$"{Row.Entry.Id}\t{Row.Entry.Name}\t{Row.Entry.Parent??""}\t{Row.Icon}"));
+            case ["select-node",var Id]:{
+                var Row=this.FindNode(Id)??throw new ArgumentException($"ノード ID「{Id}」がありません。");
+                this.Nodes.SelectedItem=Row.Row;
+                return $"{Row.Entry.Id}\t{Row.Entry.Name}\t{this.EntityTitle.Text}";
+            }
+            case ["prompt",..var Parts] when Parts.Length>0:{
+                if(this.Game is null){throw new InvalidOperationException("ゲームを開いてください。");}
+                if(this.Reviewing){throw new InvalidOperationException("先にレビュー待ちの変更を ai-apply / ai-reject で処理してください。");}
+                this.ChatTab.IsChecked=true;
+                this.ToggleChat(this.ChatTab,new RoutedEventArgs());
+                this.Prompt.Text=string.Join(' ',Parts);
+                this.SendPrompt(this.SendPromptButton,new RoutedEventArgs());
+                return "AI への送信を開始しました。ai-state で進捗を確認できます。";
+            }
+            case ["ai-state"]:{
+                var Tail=this.History.Text.Length>2000?this.History.Text[^2000..]:this.History.Text;
+                return JsonSerializer.Serialize(new{
+                    game=this.Game,
+                    status=this.Status.Text,
+                    working=this.IsWorking,
+                    reviewing=this.Reviewing,
+                    reviewPending=this.ReviewDecision!=null,
+                    history=Tail
+                });
+            }
+            case ["ai-apply"]:{
+                if(this.ReviewDecision is not {} Decision){throw new InvalidOperationException("レビュー待ちの変更はありません。");}
+                Decision.TrySetResult(true);
+                return "承認しました。";
+            }
+            case ["ai-reject"]:{
+                if(this.ReviewDecision is not {} Decision){throw new InvalidOperationException("レビュー待ちの変更はありません。");}
+                Decision.TrySetResult(false);
+                return "却下しました。";
+            }
             case ["stop",..var Rest]:{
                 if(this.MapEditor is {HasUnsaved:true}&&!Rest.Contains("--discard")){throw new InvalidOperationException("地図に保存していない変更があります。保存するか、--discard を付けてください。");}
                 if(this.LookPane.HasUnsaved&&!Rest.Contains("--discard")){throw new InvalidOperationException("画面の見た目に保存していない変更があります。保存するか、--discard を付けてください。");}
@@ -133,6 +195,26 @@ public sealed partial class StudioPage{
         if(this.WaitingAsk is not null){return this.MapAskText.Text;}
         if(this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map){return Map.Report;}
         return this.Status.Text;
+    }
+
+    private string SceneInfoJson(){
+        var Geo=this.SceneGeometry;
+        return JsonSerializer.Serialize(new{
+            game=this.Game,
+            path=this.Current?.Path,
+            notice=this.SceneNotice.Text,
+            status=this.Status.Text,
+            hasGeometry=Geo?.HasGeometry??false,
+            isPlaceholder=Geo?.IsPlaceholder??false,
+            placeholderSummary=Geo?.PlaceholderSummary,
+            meshes=Geo?.Meshes.Length??0,
+            instances=Geo?.Instances.Length??0,
+            batches=Geo?.Batches.Length??0,
+            triangles=Geo?.TriangleCount??0,
+            missingAssets=Geo?.MissingAssets??0,
+            nodeCount=this.NodeRows.Count,
+            selectedNode=this.ActiveNodeId
+        });
     }
 
     private MapPane OpenMap()=>this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map?Map:throw new InvalidOperationException("地図エディタを開いてください（run 地図を編集）。");

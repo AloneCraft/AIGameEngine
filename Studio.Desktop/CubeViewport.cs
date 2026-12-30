@@ -624,8 +624,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                     Api.RenderPassEncoderSetBindGroup(Pass,1,this.ShadowSamplingGroup,0,(uint*)null);
                     foreach(var Batch in this.SceneLighting.Batches){
                         var Mesh=this.MeshBuffers[Batch.MeshIndex];
-                        Api.RenderPassEncoderSetVertexBuffer(Pass,0,Mesh.Vertices,0,0);
-                        Api.RenderPassEncoderSetIndexBuffer(Pass,Mesh.Indices,IndexFormat.Uint32,0,0);
+                        Api.RenderPassEncoderSetVertexBuffer(Pass,0,Mesh.Vertices,0,Mesh.VertexBytes);
+                        Api.RenderPassEncoderSetIndexBuffer(Pass,Mesh.Indices,IndexFormat.Uint32,0,Mesh.IndexBytes);
                         Api.RenderPassEncoderDrawIndexed(Pass,Mesh.IndexCount,(uint)Batch.InstanceCount,0,0,(uint)Batch.FirstInstance);
                     }
                 }

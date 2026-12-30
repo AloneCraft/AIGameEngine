@@ -378,7 +378,7 @@ public sealed partial class StudioPage{
             var (Text,_)=CreateAssetNode(new Document("preview.json","{\"root\":{\"id\":\"root\"}}",""),Asset,Vector3.Zero);
             var Token=this.Lifetime.Token;
             var Geometry=await Task.Run(()=>ScenePreviewGeometry.Read(Text,ModelPath,null,Token),Token);
-            if(!Geometry.HasGeometry){throw new InvalidDataException("描画できるメッシュがありません。");}
+            if(!Geometry.HasGeometry||Geometry.IsPlaceholder){throw new InvalidDataException("描画できるメッシュがありません。");}
             var Preview=new CubeViewport{Animate=false,Width=420,Height=280};
             Preview.ShowScene(Geometry,true);
             var Dialog=new UiDialog{Title=Asset.Name,XamlRoot=this.XamlRoot,Content=Preview.InputHost,CloseButtonText="閉じる"};

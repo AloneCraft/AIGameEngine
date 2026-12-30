@@ -21,8 +21,8 @@
         {
             "label": "Studio を起動",
             "type": "process",
-            "command": "dotnet",
-            "args": ["Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll"],
+            "command": "${workspaceFolder}/Studio.Desktop/bin/Debug/Studio.Desktop.exe",
+            "args": [],
             "options": { "cwd": "${workspaceFolder}" },
             "dependsOn": "Studio をビルド",
             "problemMatcher": []

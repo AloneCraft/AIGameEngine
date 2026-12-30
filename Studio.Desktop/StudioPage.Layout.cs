@@ -124,6 +124,9 @@ public sealed partial class StudioPage{
             this.NavigationPreview.ShowScene(Geometry,Frame);
             this.HighlightSceneNode();
             this.SceneNotice.Text=Geometry.MissingAssets>0?$"読み込めないモデル {Geometry.MissingAssets} 件":
+                Geometry.IsPlaceholder?(Geometry.PlaceholderSummary is {Length:>0} Summary
+                    ?$"メッシュなし · 仮マーカー表示（{Summary}）"
+                    :"メッシュなし · 仮マーカー表示"):
                 !Geometry.HasGeometry?"描画できるメッシュがありません":"";
             this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
         }catch(OperationCanceledException)when(Load.IsCancellationRequested){}

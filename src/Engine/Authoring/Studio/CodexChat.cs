@@ -6,12 +6,21 @@ namespace AIGameEngine.Editor;
 internal sealed class CodexChat{
     private string? Session;
     public async Task<string> Send(WorkspaceOptions Options,string Game,string Prompt,CancellationToken Token,IProgress<string>? Progress=null,bool ReviewOnly=false){
-        var Mcp=Path.Combine(Path.GetDirectoryName(typeof(CodexChat).Assembly.Location)!,"mcp","Mcp.dll");
-        if(!File.Exists(Mcp)){Mcp=Path.Combine(Options.Engine,"Mcp","bin",typeof(CodexChat).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute),false).OfType<System.Reflection.AssemblyConfigurationAttribute>().First().Configuration,"net10.0","Mcp.dll");}
-        if(!File.Exists(Mcp)){throw new FileNotFoundException("MCP サーバーをビルドしてください。",Mcp);}
-        var Args=new List<string>{Mcp,"--engine",Options.Engine,"--games",Options.Games};
+        var BaseDir=AppContext.BaseDirectory;
+        var HostDll=Path.Combine(BaseDir,"Studio.Desktop.dll");
+        if(!File.Exists(HostDll)){
+            var Config=typeof(CodexChat).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute),false).OfType<System.Reflection.AssemblyConfigurationAttribute>().FirstOrDefault()?.Configuration??"Debug";
+            HostDll=Path.Combine(Options.Engine,"Studio.Desktop","bin",Config,"Studio.Desktop.dll");
+        }
+        var LegacyMcp=Path.Combine(BaseDir,"mcp","Mcp.dll");
+        var Args=File.Exists(HostDll)
+            ?new List<string>{HostDll,"--mcp","--engine",Options.Engine,"--games",Options.Games}
+            :File.Exists(LegacyMcp)
+                ?new List<string>{LegacyMcp,"--engine",Options.Engine,"--games",Options.Games}
+                :throw new FileNotFoundException("MCP サーバー（Studio.Desktop.dll）をビルドしてください。",HostDll);
         if(Options.Assets!=null){Args.AddRange(["--assets",Options.Assets]);}
-        var Info=new ProcessStartInfo(OperatingSystem.IsWindows()?"codex.exe":"codex"){
+        var CodexExe=FindCodexExecutable();
+        var Info=new ProcessStartInfo(CodexExe){
             WorkingDirectory=Path.Combine(Options.Games,Game),UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardInputEncoding=new UTF8Encoding(false),StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8
@@ -54,5 +63,25 @@ internal sealed class CodexChat{
         var Error=await Errors;
         if(Child.ExitCode!=0){throw new IOException(Response+"\n"+Error);}
         return Response.ToString().Trim();
+    }
+
+    private static string FindCodexExecutable(){
+        var Name=OperatingSystem.IsWindows()?"codex.exe":"codex";
+        if(OperatingSystem.IsWindows()){
+            var PathEnv=Environment.GetEnvironmentVariable("PATH")??"";
+            foreach(var Dir in PathEnv.Split(Path.PathSeparator,StringSplitOptions.RemoveEmptyEntries)){
+                var Candidate=Path.Combine(Dir.Trim(),Name);
+                if(File.Exists(Candidate)){return Candidate;}
+            }
+            var Profile=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            foreach(var Rel in new[]{
+                Path.Combine(".codex","plugins",".plugin-appserver","codex.exe"),
+                Path.Combine(".codex",".sandbox-bin","codex.exe"),
+            }){
+                var Candidate=Path.Combine(Profile,Rel);
+                if(File.Exists(Candidate)){return Candidate;}
+            }
+        }
+        return Name;
     }
 }

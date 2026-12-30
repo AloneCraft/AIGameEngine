@@ -21,6 +21,17 @@ const string Usage="""
   status                    状態の文を読む
   size 幅 高さ               窓の大きさを変える
   shot ファイル.png           画面を画像にする
+  games                     開けるゲームの一覧
+  open-game 名前            指定したゲームを開く
+  files [検索語]            現在のゲームのファイル一覧
+  open-file パス            指定したファイルやシーンを開く
+  scene-info                現在のシーンの描画・警告状態を JSON で読む
+  nodes                     アウトライナーのノード一覧
+  select-node ID            指定したノードを選んで詳細を表示する
+  prompt 依頼文             AI チャットにプロンプトを送る（非同期）
+  prompt-wait 依頼文        AI チャットにプロンプトを送り、完了またはレビュー待ちまで待機する
+  ai-state                  AI の進捗・レビュー状態・履歴を JSON で読む
+  ai-apply / ai-reject      レビュー待ちの AI 変更を承認／却下する
   stop [--discard]          Studio を閉じる
 """;
 
@@ -46,7 +57,26 @@ try{
         if(Running.Length>1){return Fail("Studio が複数あります。--pid で指定してください: "+string.Join("、",Running));}
         Pid=Running[0];
     }
-    var Reply=Send(Pid.Value,[.. Line],10_000);
+    if(Line[0]=="prompt-wait"){
+        if(Line.Count<2){return Fail("依頼文を指定してください。");}
+        var SendReply=Send(Pid.Value,["prompt",.. Line.Skip(1)],25_000);
+        if(!SendReply.Ok){return Fail(SendReply.Text);}
+        var Deadline=DateTime.UtcNow.AddMinutes(3);
+        while(DateTime.UtcNow<Deadline){
+            Thread.Sleep(1000);
+            var State=Send(Pid.Value,["ai-state"],25_000);
+            if(!State.Ok){return Fail(State.Text);}
+            using var Doc=JsonDocument.Parse(State.Text);
+            var Working=Doc.RootElement.GetProperty("working").GetBoolean();
+            var ReviewPending=Doc.RootElement.GetProperty("reviewPending").GetBoolean();
+            if(ReviewPending||!Working){
+                Console.WriteLine(State.Text);
+                return 0;
+            }
+        }
+        return Fail("AI 応答がタイムアウトしました。");
+    }
+    var Reply=Send(Pid.Value,[.. Line],25_000);
     if(!Reply.Ok){return Fail(Reply.Text);}
     Console.WriteLine(Reply.Text);
     return 0;
@@ -97,7 +127,7 @@ static int Start(string[] Options){
     var Folder=new DirectoryInfo(AppContext.BaseDirectory);
     while(Folder is not null&&!File.Exists(Path.Combine(Folder.FullName,"AIGameEngine.slnx"))){Folder=Folder.Parent;}
     if(Folder is null){return Fail("AIGameEngine.slnx が見つかりません。");}
-    var Studio=Path.Combine(Folder.FullName,"Studio.Desktop","bin","Debug","net10.0-desktop",OperatingSystem.IsWindows()?"Studio.Desktop.exe":"Studio.Desktop");
+    var Studio=Path.Combine(Folder.FullName,"Studio.Desktop","bin","Debug",OperatingSystem.IsWindows()?"Studio.Desktop.exe":"Studio.Desktop");
     if(!File.Exists(Studio)){return Fail("Studio をビルドしてください: dotnet build Studio.Desktop/Studio.Desktop.csproj");}
     Process? Screen=null;
     if(OperatingSystem.IsLinux()&&string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY"))){

@@ -135,7 +135,7 @@ internal static class StudioCliProbe{
             Kill();
 
             //受け口は --control を付けたときだけ開く。
-            var Plain=new ProcessStartInfo(Path.Combine(Root,"Studio.Desktop","bin","Debug","net10.0-desktop",OperatingSystem.IsWindows()?"Studio.Desktop.exe":"Studio.Desktop")){UseShellExecute=false,WorkingDirectory=Root};
+            var Plain=new ProcessStartInfo(Path.Combine(Root,"Studio.Desktop","bin","Debug",OperatingSystem.IsWindows()?"Studio.Desktop.exe":"Studio.Desktop")){UseShellExecute=false,WorkingDirectory=Root};
             Plain.ArgumentList.Add("--games");
             Plain.ArgumentList.Add(Path.Combine(Work,"Games"));
             using var Quiet=Process.Start(Plain)!;

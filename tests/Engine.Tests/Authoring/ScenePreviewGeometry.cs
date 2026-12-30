@@ -125,10 +125,10 @@ public sealed class ScenePreviewGeometry{
         Assert.NotNull(Hit);
         Assert.True(Vector3.Distance(new(-2.5f,4.5f,5),Hit!.Value)<1e-4f,$"Unexpected hit: {Hit}");
         Assert.Null(Geometry.Pick(new(100,100,0),Vector3.UnitZ));
-        // ResolveBytes が null または不正な配置データはクラッシュせず MissingAssets に計上する。
+        // ResolveBytes が null または不正な配置データはクラッシュせず MissingAssets に計上し、実メッシュなし（仮マーカー表示）になる。
         var Missing=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>null);
         Assert.Equal(1,Missing.MissingAssets);
-        Assert.False(Missing.HasGeometry);
+        Assert.True(Missing.IsPlaceholder);
         byte[] MakePlace(float[] Values){
             var Buf=new byte[Values.Length*sizeof(float)];
             for(var I=0;I<Values.Length;I++){System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(Buf.AsSpan(I*sizeof(float)),Values[I]);}
@@ -140,15 +140,36 @@ public sealed class ScenePreviewGeometry{
             MakePlace([0,0,0,0,0,0,0,1,1,1])}){
             var Invalid=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>Bad);
             Assert.Equal(1,Invalid.MissingAssets);
-            Assert.False(Invalid.HasGeometry);
+            Assert.True(Invalid.IsPlaceholder);
         }
         var Empty=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>[]);
         Assert.Equal(0,Empty.MissingAssets);
-        Assert.False(Empty.HasGeometry);
+        Assert.True(Empty.IsPlaceholder);
         // ゼロスケールは行列式 0 としてスキップされる。
         var ZeroScale=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>MakePlace([0,0,0,0,0,0,1,0,0,0]));
         Assert.Equal(0,ZeroScale.MissingAssets);
-        Assert.False(ZeroScale.HasGeometry);
+        Assert.True(ZeroScale.IsPlaceholder);
+    }
+
+    [Fact,Trait("Category","Unit")]public void ReadMeshlessPlaceholders(){
+        // 実メッシュを持たない各種 JSON でも、役割に応じた仮マーカーが表示され、空画面にならないこと。
+        var Cases=new (string Json,string ExpectedPart)[]{
+            ("""{"root":{"id":"r","children":[{"id":"c","components":[{"type":"AIGameEngine.Runtime.Audio.AudioSource","members":{}}]}]}}""","AudioSource"),
+            ("""{"root":{"id":"r","children":[{"id":"c","components":[{"type":"AIGameEngine.Runtime.Windows.StaticMesh","members":{}}]}]}}""","StaticMesh"),
+            ("""{"root":{"id":"r","children":[{"id":"c","components":[{"type":"AIGameEngine.Runtime.Lighting.SpotLight","members":{}}]}]}}""","SpotLight"),
+            ("""{"root":{"id":"r","children":[{"id":"c","components":[{"type":"AIGameEngine.Runtime.Windows.Camera","members":{}}]}]}}""","Camera"),
+            ("""{"root":{"id":"r","children":[{"id":"c","components":[{"type":"UE見本.UE.UE粒子","members":{}}]}]}}""","UE粒子"),
+            ("""{"root":{"id":"r","children":[{"id":"c","components":[{"type":"AIGameEngine.Runtime.Windows.WorldText","members":{}}]}]}}""","WorldText"),
+            ("""{"root":{"id":"r","components":[{"type":"AIGameEngine.Entities.Transform","members":{}}]}}""",""),
+        };
+        foreach(var (Json,ExpectedPart) in Cases){
+            var G=Target.Read(Json,static _=>null,CancellationToken.None);
+            Assert.True(G.HasGeometry,$"Missing placeholder geometry for {ExpectedPart}");
+            Assert.True(G.IsPlaceholder);
+            Assert.NotEmpty(G.Meshes);
+            Assert.NotEmpty(G.Batches);
+            if(ExpectedPart.Length>0){Assert.Contains(ExpectedPart,G.PlaceholderSummary);}
+        }
     }
 
     [Fact,Trait("Category","Unit")]public void PortableIndexPacking(){

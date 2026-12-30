@@ -247,8 +247,14 @@ internal sealed partial record ScenePreviewGeometry{
         }
 
         var (Minimum,Maximum)=Visit(Root,Matrix4x4.Identity);
+        var IsPlaceholder=false;
+        string? PlaceholderSummary=null;
         if(Instances.Count==0){
-            return new(Meshes.ToArray(),[],[],[],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering);
+            IsPlaceholder=true;
+            (Minimum,Maximum,PlaceholderSummary)=AddPlaceholders(Root,Matrix4x4.Identity);
+            if(Instances.Count==0){
+                return new(Meshes.ToArray(),[],[],[],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering,true,PlaceholderSummary);
+            }
         }
 
         // 同じメッシュのインスタンスを連続配置して、GPU インスタンス描画バッチを組む。
@@ -265,7 +271,82 @@ internal sealed partial record ScenePreviewGeometry{
         var InstanceData=PackInstances(SortedInstances);
         return new(Meshes.ToArray(),SortedInstances,Batches.ToArray(),InstanceData,Nodes.ToArray(),
             (Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f),
-            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering);
+            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering,IsPlaceholder,PlaceholderSummary);
+
+        (Vector3 Low,Vector3 High,string? Summary) AddPlaceholders(JsonObject StartRoot,Matrix4x4 StartParent){
+            var NodeCursor=0;
+            var Labels=new List<string>();
+            var SeenLabels=new HashSet<string>(StringComparer.Ordinal);
+            static void AddLabel(List<string> List,HashSet<string> Seen,string TypeName){
+                var Short=TypeName[(TypeName.LastIndexOf('.')+1)..];
+                if(Short is "Transform" or "MeshMaterials" or "MeshVisibility"){return;}
+                if(Seen.Add(Short)&&List.Count<4){List.Add(Short);}
+            }
+            static (string Shape,Vector3 Color,Vector3 Scale)? ProxyFor(JsonObject[] Comps){
+                foreach(var C in Comps){
+                    var T=(string?)C["type"]??"";
+                    var Short=T[(T.LastIndexOf('.')+1)..];
+                    switch(Short){
+                        case "SpotLight":return ("Cone",new(1f,.85f,.25f),new(.5f,.4f,.5f));
+                        case "DirectionalLight":
+                        case "PointLight":
+                        case "AreaLight":
+                        case "RectLight":return ("Sphere",new(1f,.85f,.25f),new(.6f,.6f,.6f));
+                        case "Camera":return ("Cone",new(.2f,.8f,.95f),new(.45f,.35f,.45f));
+                        case "AudioSource":return ("Sphere",new(.25f,.85f,.45f),new(.65f,.65f,.65f));
+                        case "WorldText":return ("Plane",new(.85f,.9f,1f),new(1.2f,1.2f,1.2f));
+                        case "Collider":
+                        case "RigidBody":return ("Box",new(.65f,.5f,1f),new(.8f,.8f,.8f));
+                        case "StaticMesh":
+                        case "SkeletalMesh":
+                        case "PlacedMeshes":return ("Box",new(.55f,.58f,.62f),new(.8f,.8f,.8f));
+                        default:
+                            if(Short.Contains("粒子",StringComparison.Ordinal)||Short.Contains("Particle",StringComparison.Ordinal)||Short.Contains("Niagara",StringComparison.Ordinal)){
+                                return ("Torus",new(1f,.5f,.15f),new(.9f,.9f,.9f));
+                            }
+                            break;
+                    }
+                }
+                return null;
+            }
+            (Vector3 Low,Vector3 High) Walk(JsonObject Node,Matrix4x4 Parent){
+                var Index=NodeCursor++;
+                var Comps=ComponentsOf(Node);
+                var World=WorldOf(Comps,Parent);
+                foreach(var C in Comps){
+                    if((string?)C["type"] is {Length:>0} TypeName){AddLabel(Labels,SeenLabels,TypeName);}
+                }
+                var Low=new Vector3(float.PositiveInfinity);
+                var High=new Vector3(float.NegativeInfinity);
+                if(ProxyFor(Comps) is {} Proxy){
+                    var MeshIdx=GetPrimitiveMesh(Proxy.Shape);
+                    if(MeshIdx>=0){
+                        var ProxyWorld=Matrix4x4.CreateScale(Proxy.Scale)*World;
+                        AddInstance(MeshIdx,Index,ProxyWorld,Proxy.Color,null,ref Low,ref High);
+                    }
+                }
+                if(Node["children"] is JsonArray Kids){
+                    foreach(var Kid in Kids.OfType<JsonObject>()){
+                        var Inner=Walk(Kid,World);
+                        Low=Vector3.Min(Low,Inner.Low);
+                        High=Vector3.Max(High,Inner.High);
+                    }
+                }
+                if(Low.X<=High.X){Spans[Index]=new(NodeCursor-1,Low,High);}
+                return (Low,High);
+            }
+            var (PLow,PHigh)=Walk(StartRoot,StartParent);
+            // どのノードにも役割マーカーが無かった場合（Transform のみ等）、原点に基準マーカーを置く。
+            if(Instances.Count==0){
+                var BoxIdx=GetPrimitiveMesh("Box");
+                var RootWorld=WorldOf(ComponentsOf(StartRoot),StartParent);
+                var MarkerWorld=Matrix4x4.CreateScale(new Vector3(.6f,.6f,.6f))*RootWorld;
+                (PLow,PHigh)=(new(float.PositiveInfinity),new(float.NegativeInfinity));
+                AddInstance(BoxIdx,0,MarkerWorld,new(.35f,.42f,.52f),null,ref PLow,ref PHigh);
+                Spans[0]=new(Nodes.Count-1,PLow,PHigh);
+            }
+            return (PLow,PHigh,Labels.Count>0?string.Join(" / ",Labels):null);
+        }
     }
 
     private static float[] PackInstances(PreviewInstance[] Instances){
