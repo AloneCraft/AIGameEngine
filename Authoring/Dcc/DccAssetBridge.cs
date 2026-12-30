@@ -162,6 +162,90 @@ public static class DccAssetBridge {
         return new DccSavedAssetResult(RelJson,FullJson,[]);
     }
 
+    public static DccSavedAssetResult SaveWorldTerrainAsset(string GameDirectory,DccWorldSculptRecipe Recipe,DccMeshData TerrainMesh){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        ArgumentNullException.ThrowIfNull(TerrainMesh);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_terrain");
+        var WorldsDir=Path.Combine(GameDirectory,"Assets","Worlds");
+        Directory.CreateDirectory(WorldsDir);
+
+        var RelJson=$"Assets/Worlds/{Stem}.terrain.json";
+        var FullJson=Path.Combine(WorldsDir,$"{Stem}.terrain.json");
+        File.WriteAllText(FullJson,Recipe.ToJson()+"\n",new UTF8Encoding(false));
+
+        var GlbSaved=SaveGeometryAsGlb(GameDirectory,$"{Stem}_terrain",TerrainMesh);
+        return new DccSavedAssetResult(RelJson,FullJson,[GlbSaved.RelativePath]);
+    }
+
+    public static DccSavedAssetResult SaveDialogueCutsceneAsset(string GameDirectory,DccDialogueScript Script,DccDialogueCutsceneResult Cutscene){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Script);
+        ArgumentNullException.ThrowIfNull(Cutscene);
+        var Stem=SanitizeFileStem(Script.Title,"dcc_dialogue");
+        var Dir=Path.Combine(GameDirectory,"Assets","Sequences");
+        Directory.CreateDirectory(Dir);
+
+        var RelScript=$"Assets/Sequences/{Stem}.dialogue.json";
+        var FullScript=Path.Combine(Dir,$"{Stem}.dialogue.json");
+        File.WriteAllText(FullScript,Script.ToJson()+"\n",new UTF8Encoding(false));
+
+        var SeqSaved=SaveSequenceAsset(GameDirectory,Cutscene.Sequence,Cutscene.CameraCuts);
+        return new DccSavedAssetResult(RelScript,FullScript,[SeqSaved.RelativePath]);
+    }
+
+    public static DccSavedAssetResult SaveLocomotionAsset(string GameDirectory,DccLocomotionGraph Graph){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Graph);
+        var Stem=SanitizeFileStem(Graph.Name,"dcc_locomotion");
+        var Dir=Path.Combine(GameDirectory,"Assets","Motions");
+        Directory.CreateDirectory(Dir);
+
+        var RelJson=$"Assets/Motions/{Stem}.locomotion.json";
+        var FullJson=Path.Combine(Dir,$"{Stem}.locomotion.json");
+        File.WriteAllText(FullJson,Graph.ToJson()+"\n",new UTF8Encoding(false));
+        return new DccSavedAssetResult(RelJson,FullJson,[]);
+    }
+
+    public static DccSavedAssetResult SaveLookdevAsset(string GameDirectory,DccLookdevSettings Settings){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Settings);
+        var Stem=SanitizeFileStem(Settings.Name,"dcc_lookdev");
+        var Dir=Path.Combine(GameDirectory,"Assets","Lookdev");
+        Directory.CreateDirectory(Dir);
+
+        var RelJson=$"Assets/Lookdev/{Stem}.lookdev.json";
+        var FullJson=Path.Combine(Dir,$"{Stem}.lookdev.json");
+        File.WriteAllText(FullJson,Settings.ToJson()+"\n",new UTF8Encoding(false));
+        return new DccSavedAssetResult(RelJson,FullJson,[]);
+    }
+
+    public static DccSavedAssetResult SaveInspirationSet(string GameDirectory,DccInspirationExtractionResult Extracted){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Extracted);
+        var Stem=SanitizeFileStem(Extracted.SourceName,"dcc_style");
+        var StylesDir=Path.Combine(GameDirectory,"Assets","Styles");
+        Directory.CreateDirectory(StylesDir);
+
+        var RelStyle=$"Assets/Styles/{Stem}.style.json";
+        var FullStyle=Path.Combine(StylesDir,$"{Stem}.style.json");
+        var StyleJson=JsonSerializer.Serialize(new{
+            name=Extracted.GeneratedStyleGuide.Name,
+            averageSaturation=Extracted.AverageSaturation,
+            averageLuminance=Extracted.AverageLuminance,
+            palette=Extracted.Palette.Select(static P=>new{role=P.Role,hex=P.Hex,ratio=P.Ratio}).ToArray(),
+            guide=Extracted.GeneratedStyleGuide,
+            suggestedBgmMood=Extracted.SuggestedBgmMood,
+            suggestedBgmBpm=Extracted.SuggestedBgmBpm
+        },JsonOptions);
+        File.WriteAllText(FullStyle,StyleJson+"\n",new UTF8Encoding(false));
+
+        var MatSaved=SaveMaterialRecipe(GameDirectory,Extracted.SuggestedMaterial);
+        var Sidecars=new List<string>{MatSaved.RelativePath};
+        Sidecars.AddRange(MatSaved.SidecarRelativePaths);
+        return new DccSavedAssetResult(RelStyle,FullStyle,Sidecars);
+    }
+
     /// <summary>
     /// 外部依存なしの最小 glTF 2.0 バイナリ（.glb）書き出し。
     /// POSITION / NORMAL / TEXCOORD_0 / SCALAR uint32 indices を格納する。

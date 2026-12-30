@@ -94,6 +94,12 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         this.ViewChanged?.Invoke();
     }
 
+    internal void ApplyLookdevPreview(float SunIntensity){
+        this.TimelineSunScale=Math.Clamp(SunIntensity,0.1f,8f);
+        this.Invalidate();
+        this.ViewChanged?.Invoke();
+    }
+
     internal void ResetTimelinePreview(){
         if(this.TimelineFovScale==0f&&MathF.Abs(this.TimelineSunScale-1f)<1e-6f){return;}
         this.TimelineFovScale=0f;

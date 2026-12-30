@@ -50,7 +50,10 @@ public sealed partial class StudioPage{
     private DccStylePane? StyleWorkspace;
     private DccOptimizePane? OptimizeWorkspace;
     private DccVfxPane? VfxWorkspace;
+    private DccWorldSculptPane? WorldSculptWorkspace;
+    private DccLookdevPane? LookdevWorkspace;
     private readonly Dictionary<string,DccVfxRecipe> TimelineVfxRecipes=new(StringComparer.Ordinal);
+    private readonly List<DccAudioTrackClip> TimelineDialogueTracks=[];
 
     private static readonly SKTypeface? JapaneseTypeface=SKFontManager.Default.MatchCharacter('あ');
 
@@ -181,6 +184,8 @@ public sealed partial class StudioPage{
     }
 
     private void OpenVfxWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("vfx.particles"));
+    private void OpenWorldSculptWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("world.sculpt"));
+    private void OpenLookdevWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("lookdev.director"));
     private void OpenCaptureWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("capture.performance"));
     private void OpenExternalGenWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("external.generate"));
     private void OpenHistoryWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("history.multiverse"));
@@ -266,6 +271,111 @@ public sealed partial class StudioPage{
         this.Status.Text=$"タイムラインへ VFX 合図を追加しました · {NotifyName}";
     }
 
+    private DccSavedAssetResult SaveWorldSculptToScene(DccWorldSculptRecipe Recipe,DccMeshData TerrainMesh,DccWorldScatterOutput Scatter){
+        var Saved=DccAssetBridge.SaveWorldTerrainAsset(this.CurrentGameDirectory(),Recipe,TerrainMesh);
+        this.RefreshFilesIfOpen();
+        var GlbRel=Saved.SidecarRelativePaths.FirstOrDefault();
+        if(GlbRel!=null&&this.Game!=null&&this.Current is { } Doc&&IsScenePath(Doc.Path)){
+            var Scene=this.SceneForEdit();
+            var (Text,Id)=SceneEditing.AddImportedMesh(Scene,Recipe.Name,GlbRel,HasSkin:false,0,0,0);
+            this.ShowSceneEdit(Scene,Text,Id);
+            this.RefreshSceneViewport(Scene with{Text=Text},Reload:true);
+        }
+        this.RecordDccHistory("WorldSculpt",$"ワールド造形保存: {Recipe.Name} (散布 {Scatter.Instances.Count} 個)","Author",new Dictionary<string,string>{
+            ["LastAsset"]=Saved.RelativePath,
+            ["ScatterCount"]=Scatter.Instances.Count.ToString(),
+            ["RiverCells"]=Scatter.RiverCellCount.ToString()
+        });
+        return Saved;
+    }
+
+    private void ApplyDialogueCutsceneToTimeline(DccDialogueScript Script,DccDialogueCutsceneResult Cutscene){
+        DccAssetBridge.SaveDialogueCutsceneAsset(this.CurrentGameDirectory(),Script,Cutscene);
+        this.RefreshFilesIfOpen();
+        this.TimelineSequence=Cutscene.Sequence;
+        this.TimelineCameraCuts.Clear();
+        this.TimelineCameraCuts.AddRange(Cutscene.CameraCuts);
+        this.TimelineDialogueTracks.Clear();
+        this.TimelineDialogueTracks.AddRange(Cutscene.AudioTracks.Where(static T=>T.Kind==DccAudioTrackKind.Voice));
+        this.TimelineScrubber.Maximum=Math.Max(1,this.TimelineSequence.LengthTicks);
+        this.TimelineTick=0;
+        this.CloseSheets();
+        this.SetCenter(Center.Timeline);
+        this.RefreshTimelineView();
+        this.RecordDccHistory("Timeline",$"会話カットシーン自動生成: {Script.Title} ({Cutscene.Subtitles.Count} セリフ)","Author",new Dictionary<string,string>{
+            ["DialogueTitle"]=Script.Title,
+            ["CameraCuts"]=Cutscene.CameraCuts.Count.ToString()
+        });
+        this.TimelineSummary.Text=Cutscene.Summary;
+        this.Status.Text=$"会話カットシーンをタイムラインへ展開しました · {Script.Title}";
+    }
+
+    private DccSavedAssetResult SaveLocomotionToAssets(DccLocomotionGraph Graph){
+        var Saved=DccAssetBridge.SaveLocomotionAsset(this.CurrentGameDirectory(),Graph);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("RigMotion",$"モーション遷移保存: {Graph.Name} ({Graph.GroundMaterialTag})","Author",new Dictionary<string,string>{
+            ["LastAsset"]=Saved.RelativePath,
+            ["GroundMaterial"]=Graph.GroundMaterialTag
+        });
+        return Saved;
+    }
+
+    private void ApplyLookdevToViewport(DccLookdevSettings Settings,DccAtmosphereEvaluation Eval){
+        this.NavigationPreview?.ApplyLookdevPreview(Eval.SunIntensity);
+    }
+
+    private void RegisterLookdevTimelineKeys(DccLookdevSettings Settings){
+        var Eval=DccLookdevDirector.EvaluateAtmosphere(Settings);
+        void UpsertKey(string PathName,double Value){
+            var Track=this.TimelineSequence.ScalarTracks.FirstOrDefault(T=>T.TargetPath==PathName);
+            if(Track==null){
+                Track=new DccScalarTrack{TargetPath=PathName};
+                this.TimelineSequence.ScalarTracks.Add(Track);
+            }
+            Track.Keys.RemoveAll(K=>K.Tick==this.TimelineTick);
+            Track.Keys.Add(new DccScalarKey(this.TimelineTick,Math.Round(Value,3)));
+            Track.Keys.Sort(static (A,B)=>A.Tick.CompareTo(B.Tick));
+        }
+        UpsertKey("Sun.Intensity",Eval.SunIntensity);
+        UpsertKey("Sky.Hour",Settings.HourOfDay);
+        UpsertKey("Fog.Density",Settings.FogDensity);
+        UpsertKey("Exposure.Ev",Settings.ExposureEv);
+        this.CloseSheets();
+        this.SetCenter(Center.Timeline);
+        this.RefreshTimelineView();
+        this.RecordDccHistory("Lookdev",$"ルックデブキー登録: {Settings.Name}@{this.TimelineTick}t","Author",DccLookdevDirector.ToHistoryParameters(Settings));
+        this.TimelineSummary.Text=$"ルックデブ設定をタイムラインへ登録しました · {Settings.Name} @ {this.TimelineTick}t（Sun / Sky / Fog / Exposure）";
+        this.Status.Text=$"ルックデブキーを登録しました · {Settings.Name}";
+    }
+
+    private void BranchLookdevPresetsToMultiverse(IReadOnlyList<DccLookdevSettings> Presets){
+        var Tree=this.EnsureDccHistory();
+        var Anchor=Tree.CurrentNodeId;
+        foreach(var Preset in Presets){
+            Tree.SwitchTo(Anchor);
+            this.RecordDccHistory("Lookdev",$"ルックデブ案: {Preset.Name}","Author",DccLookdevDirector.ToHistoryParameters(Preset));
+        }
+        this.Status.Text=$"ルックデブ {Presets.Count} 案をマルチバース分岐へ登録しました（履歴画面で比較可能）";
+    }
+
+    private DccSavedAssetResult SaveLookdevToAssets(DccLookdevSettings Settings){
+        var Saved=DccAssetBridge.SaveLookdevAsset(this.CurrentGameDirectory(),Settings);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Lookdev",$"ルックデブ保存: {Settings.Name}","Author",DccLookdevDirector.ToHistoryParameters(Settings));
+        return Saved;
+    }
+
+    private DccSavedAssetResult SaveInspirationSetToAssets(DccInspirationExtractionResult Extracted){
+        var Saved=DccAssetBridge.SaveInspirationSet(this.CurrentGameDirectory(),Extracted);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Style",$"画像世界観セット保存: {Extracted.SourceName}","Author",new Dictionary<string,string>{
+            ["LastAsset"]=Saved.RelativePath,
+            ["BgmMood"]=Extracted.SuggestedBgmMood,
+            ["Bpm"]=Extracted.SuggestedBgmBpm.ToString()
+        });
+        return Saved;
+    }
+
     private void OpenDccWorkspace(string ToolId){
         var TargetName=this.EntityTitle.Text.Length>0?this.EntityTitle.Text:"Scene";
         FrameworkElement Content;
@@ -290,11 +400,11 @@ public sealed partial class StudioPage{
             Icon=DccToolIcon(ToolId);
             Title=$"材質レイヤー＆シェーダー · {TargetName}";
         }else if(ToolId.StartsWith("rig.",StringComparison.Ordinal)){
-            this.RigWorkspace??=new DccRigPane(Msg=>this.Status.Text=Msg);
+            this.RigWorkspace??=new DccRigPane(Msg=>this.Status.Text=Msg,this.SaveLocomotionToAssets);
             this.RigWorkspace.SetMode(ToolId=="rig.preview-physics");
             Content=this.RigWorkspace;
             Icon=DccToolIcon(ToolId);
-            Title=$"自動リグ＆物理プレビュー · {TargetName}";
+            Title=$"自動リグ・物理・モーション試遊 · {TargetName}";
         }else if(ToolId.StartsWith("audio.",StringComparison.Ordinal)){
             this.AudioWorkspace??=new DccAudioPane(this.CurrentDccExportDirectory,Msg=>this.Status.Text=Msg,this.SaveDccMusicToAssets);
             this.AudioWorkspace.SetMode(ToolId=="audio.hum-to-music");
@@ -307,11 +417,27 @@ public sealed partial class StudioPage{
             Content=this.VfxWorkspace;
             Icon=DccToolIcon(ToolId);
             Title=$"VFX・破壊・流体（見た目＋物理＋音） · {TargetName}";
-        }else if(ToolId=="capture.performance"){
-            this.CaptureWorkspace??=new DccCapturePane(this.ApplyPerformanceToTimeline,Msg=>this.Status.Text=Msg);
+        }else if(ToolId=="world.sculpt"){
+            this.WorldSculptWorkspace??=new DccWorldSculptPane(Msg=>this.Status.Text=Msg,this.SaveWorldSculptToScene);
+            Content=this.WorldSculptWorkspace;
+            Icon="floor";
+            Title=$"ワールド・スカルプト（地形・道・川・自動散布） · {TargetName}";
+        }else if(ToolId=="lookdev.director"){
+            this.LookdevWorkspace??=new DccLookdevPane(
+                Msg=>this.Status.Text=Msg,
+                this.ApplyLookdevToViewport,
+                this.RegisterLookdevTimelineKeys,
+                this.BranchLookdevPresetsToMultiverse,
+                this.SaveLookdevToAssets);
+            Content=this.LookdevWorkspace;
+            Icon="sky";
+            Title=$"ルックデブ・時間帯＆天候ディレクター · {TargetName}";
+        }else if(ToolId=="capture.performance"||ToolId=="capture.dialogue"){
+            this.CaptureWorkspace??=new DccCapturePane(this.ApplyPerformanceToTimeline,Msg=>this.Status.Text=Msg,this.ApplyDialogueCutsceneToTimeline);
+            this.CaptureWorkspace.SetCaptureTab(ToolId=="capture.dialogue");
             Content=this.CaptureWorkspace;
             Icon="video";
-            Title="実写演技・音声演出を取り込む";
+            Title="実写演技・会話カットシーン";
         }else if(ToolId=="history.multiverse"){
             this.HistoryWorkspace??=new DccHistoryPane(
                 Msg=>this.Status.Text=Msg,
@@ -323,10 +449,10 @@ public sealed partial class StudioPage{
             Icon="flow";
             Title="マルチバース分岐履歴";
         }else if(ToolId=="style.director"){
-            this.StyleWorkspace??=new DccStylePane(Msg=>this.Status.Text=Msg);
+            this.StyleWorkspace??=new DccStylePane(Msg=>this.Status.Text=Msg,this.SaveInspirationSetToAssets);
             Content=this.StyleWorkspace;
             Icon="palette";
-            Title="世界観チェッカー";
+            Title="世界観チェッカー＆画像抽出";
         }else if(ToolId=="optimize.report"){
             this.OptimizeWorkspace??=new DccOptimizePane(Msg=>this.Status.Text=Msg);
             Content=this.OptimizeWorkspace;
@@ -752,8 +878,12 @@ public sealed partial class StudioPage{
         var Tracks=new List<DccAudioTrackClip>{
             new("BGM_Main",DccAudioTrackKind.Bgm,0,BgmPcm,Rate,Gain:0.75f,Pan:0f)
         };
+        Tracks.AddRange(this.TimelineDialogueTracks);
         var SfxIndex=0;
         foreach(var Notify in this.TimelineSequence.Notifies){
+            if(Notify.Name.StartsWith("Sub:",StringComparison.Ordinal)||Notify.Name.StartsWith("Emo:",StringComparison.Ordinal)){
+                continue;
+            }
             float[] SfxPcm;
             if(Notify.Name.StartsWith("VFX:",StringComparison.Ordinal)){
                 var VfxName=Notify.Name[4..];

@@ -122,6 +122,65 @@ public sealed partial class StudioPage{
                         Replies.Add(Result.Summary);
                         break;
                     }
+                    case DccAiCommandKind.WorldTerrain:{
+                        var ScenePath=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
+                        var Result=DccAiCommandService.GenerateWorldTerrain(
+                            this.Workspace,GameName,Parsed.AssetName,GridSize:20,PlaceInScene:Parsed.PlaceInScene,ScenePath:ScenePath);
+                        this.RefreshFilesIfOpen();
+                        if(ScenePath!=null&&Parsed.PlaceInScene){
+                            var UpdatedDoc=this.Workspace.Read(GameName,ScenePath);
+                            if(this.Current?.Path==ScenePath){
+                                this.Display(UpdatedDoc);
+                            }
+                            this.RefreshSceneViewport(UpdatedDoc,Reload:true);
+                        }
+                        this.RecordDccHistory("AI",$"AI: WorldTerrain ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="WorldTerrain",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.DialogueCutscene:{
+                        var Result=DccAiCommandService.GenerateDialogueCutscene(
+                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: Dialogue ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="DialogueCutscene",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.SequenceRelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.LocomotionGraph:{
+                        var Result=DccAiCommandService.GenerateLocomotionGraph(
+                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: Locomotion ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="LocomotionGraph",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.LookdevPreset:{
+                        var Result=DccAiCommandService.GenerateLookdevPreset(
+                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.NavigationPreview?.ApplyLookdevPreview(Result.SunIntensity);
+                        this.RecordDccHistory("AI",$"AI: Lookdev ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="LookdevPreset",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.InspirationStyle:{
+                        var Result=DccAiCommandService.ExtractInspirationStyle(
+                            this.Workspace,GameName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: Inspiration ({Parsed.Variant})","AI",
+                            new Dictionary<string,string>{["Kind"]="InspirationStyle",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.StyleRelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
                     case DccAiCommandKind.TimelineExport:{
                         var Result=DccAiCommandService.ExportTimelineSequence(
                             this.Workspace,GameName,Parsed.AssetName,LengthTicks:90,Fps:15,RenderMode:Parsed.Variant);

@@ -481,6 +481,53 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         Require(this.Find<Grid>("TimelineDock").Visibility==Visibility.Visible,"VFX 合図追加後にタイムラインへ遷移しません。");
         Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("VFX:",StringComparison.Ordinal),"タイムラインへ VFX 合図が反映されません。");
 
+        // 5h. 拡張機能 #2〜#6（ワールド・スカルプト／会話カットシーン／モーション試遊／ルックデブ／インスピレーション抽出）
+        OpenDcc.Invoke(this.Page,["world.sculpt"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-world-sculpt");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="GLB保存＋シーン配置"));
+        await this.Settle(150);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Worlds/",StringComparison.Ordinal),"ワールド・スカルプトの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"30-dcc-world-sculpt");
+
+        OpenDcc.Invoke(this.Page,["capture.dialogue"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-dialogue");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="会話カットシーンをタイムラインへ自動生成"));
+        await this.Settle(150);
+        Require(this.Find<Grid>("TimelineDock").Visibility==Visibility.Visible,"会話カットシーン生成後にタイムラインへ遷移しません。");
+        Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("カメラ切り返し",StringComparison.Ordinal),"会話カットシーンの生成要約が表示されません。");
+
+        OpenDcc.Invoke(this.Page,["rig.autorig"]);
+        await this.Settle(140);
+        await this.Click(Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="モーション遷移・試遊"));
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="走り"));
+        await this.Settle(100);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="遷移グラフをAssets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Motions/",StringComparison.Ordinal),"モーション遷移グラフの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"31-dcc-locomotion");
+
+        OpenDcc.Invoke(this.Page,["lookdev.director"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-lookdev");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="3案をマルチバース比較"));
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Lookdev/",StringComparison.Ordinal),"ルックデブ設定の保存がステータスに反映されません。");
+        await this.Picture(this.Page,"32-dcc-lookdev");
+
+        OpenDcc.Invoke(this.Page,["style.director"]);
+        await this.Settle(140);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="画像から世界観抽出"));
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="抽出セット保存"));
+        await this.Settle(140);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Styles/",StringComparison.Ordinal),"インスピレーション抽出セットの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"33-dcc-inspiration");
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;

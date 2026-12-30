@@ -245,7 +245,10 @@ internal sealed class DccStylePane:UserControl {
     ];
 
     private readonly Action<string> Notify;
+    private readonly Func<DccInspirationExtractionResult,DccSavedAssetResult>? SaveInspiration;
     private int GuideIndex;
+    private DccInspirationExtractionResult? ExtractedInspiration;
+    private readonly ComboBox ConceptThemeBox=new(){MinWidth=160};
     private readonly List<DccAssetStyleMetrics> Assets=[
         new("HeroCharacter",DccDomain.RigMotion,Saturation:0.88,Luminance:0.62,OutlineWidthMm:2.5,DetailDensityPerMeter:14.0),
         new("StoneCrate",DccDomain.Geometry3D,Saturation:0.32,Luminance:0.45,OutlineWidthMm:2.0,DetailDensityPerMeter:32.0),
@@ -254,16 +257,28 @@ internal sealed class DccStylePane:UserControl {
     private readonly StackPanel ReportList=new(){Spacing=UiScale.Gap};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
 
-    internal DccStylePane(Action<string> Notify){
+    internal DccStylePane(Action<string> Notify,Func<DccInspirationExtractionResult,DccSavedAssetResult>? SaveInspiration=null){
         this.Notify=Notify;
+        this.SaveInspiration=SaveInspiration;
+
+        AutomationProperties.SetName(this.ConceptThemeBox,"コンセプト画サンプル");
+        this.ConceptThemeBox.Items.Add("幻想の森 (FantasyForest)");
+        this.ConceptThemeBox.Items.Add("サイバー夜景 (CyberNeon)");
+        this.ConceptThemeBox.Items.Add("夕陽の砂漠 (WarmDesert)");
+        this.ConceptThemeBox.Items.Add("月夜の遺跡 (MoonlitRuins)");
+        this.ConceptThemeBox.SelectedIndex=0;
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         TopBar.Children.Add(Ui.Button("palette","スタイル切替",()=>{
+            this.ExtractedInspiration=null;
             this.GuideIndex=(this.GuideIndex+1)%Guides.Length;
             this.Refresh();
         }));
         TopBar.Children.Add(Ui.PrimaryButton("ok","全アセットを自動調和",this.HarmonizeAll));
         TopBar.Children.Add(Ui.Button("back","サンプル値を戻す",this.ResetSamples));
+        TopBar.Children.Add(this.ConceptThemeBox);
+        TopBar.Children.Add(Ui.Button("ai","画像から世界観抽出",this.ExtractFromConceptSample));
+        TopBar.Children.Add(Ui.Button("save","抽出セット保存",this.SaveExtractedSet));
 
         var Body=new ScrollViewer{
             Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),
@@ -288,8 +303,32 @@ internal sealed class DccStylePane:UserControl {
         this.Refresh();
     }
 
+    private DccStyleGuide ActiveGuide=>this.ExtractedInspiration?.GeneratedStyleGuide??Guides[this.GuideIndex];
+
+    private void ExtractFromConceptSample(){
+        var Theme=this.ConceptThemeBox.SelectedIndex switch{
+            1=>"CyberNeon",
+            2=>"WarmDesert",
+            3=>"MoonlitRuins",
+            _=>"FantasyForest"
+        };
+        var (Rgba,W,H)=DccInspirationExtractor.CreateSampleArtworkRgba8(Theme);
+        this.ExtractedInspiration=DccInspirationExtractor.ExtractFromRgba8(Theme,Rgba,W,H);
+        this.Notify(this.ExtractedInspiration.Summary);
+        this.Refresh();
+    }
+
+    private void SaveExtractedSet(){
+        if(this.ExtractedInspiration==null){this.ExtractFromConceptSample();}
+        if(this.ExtractedInspiration!=null&&this.SaveInspiration!=null){
+            var Saved=this.SaveInspiration(this.ExtractedInspiration);
+            this.SummaryText.Text=$"一貫アセットセット保存完了 · {Saved.RelativePath} + 材質＆シェーダー ({Saved.SidecarRelativePaths.Count} 件)";
+            this.Notify($"抽出世界観セットを保存しました · {Saved.RelativePath}");
+        }
+    }
+
     private void HarmonizeAll(){
-        var Guide=Guides[this.GuideIndex];
+        var Guide=this.ActiveGuide;
         for(var I=0;I<this.Assets.Count;I++){
             this.Assets[I]=DccStyleDirector.Harmonize(Guide,this.Assets[I]);
         }
@@ -308,9 +347,25 @@ internal sealed class DccStylePane:UserControl {
     }
 
     private void Refresh(){
-        var Guide=Guides[this.GuideIndex];
+        var Guide=this.ActiveGuide;
         this.ReportList.Children.Clear();
         this.ReportList.Children.Add(Ui.Line("palette",$"スタイルガイド: {Guide.Name}",$"彩度 {Guide.MinSaturation:0.##}–{Guide.MaxSaturation:0.##} / 音量 {Guide.MinLoudnessLufs:0}〜{Guide.MaxLoudnessLufs:0} LUFS"));
+        if(this.ExtractedInspiration is { } Inspired){
+            var InspireCard=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=6};
+            InspireCard.Children.Add(Ui.Line("ai",$"インスピレーション抽出: {Inspired.SourceName}",$"推奨 BGM {Inspired.SuggestedBgmMood} ({Inspired.SuggestedBgmBpm} BPM) / 材質 {Inspired.SuggestedMaterial.Name}"));
+            var Swatches=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};
+            foreach(var Swatch in Inspired.Palette){
+                var Chip=new Border{
+                    Background=new SolidColorBrush(Windows.UI.Color.FromArgb(255,Swatch.R,Swatch.G,Swatch.B)),
+                    BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),
+                    Padding=new Thickness(8,4),
+                    Child=new TextBlock{Text=$"{Swatch.Role} {Swatch.Hex}",Foreground=new SolidColorBrush(Swatch.R+Swatch.G+Swatch.B>360?Microsoft.UI.Colors.Black:Microsoft.UI.Colors.White),FontSize=UiScale.Small}
+                };
+                Swatches.Children.Add(Chip);
+            }
+            InspireCard.Children.Add(Swatches);
+            this.ReportList.Children.Add(InspireCard);
+        }
 
         var TotalViolations=0;
         for(var I=0;I<this.Assets.Count;I++){

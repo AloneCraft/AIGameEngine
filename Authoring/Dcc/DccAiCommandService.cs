@@ -88,12 +88,61 @@ public sealed record DccAiVfxResult(
     double LoudnessLufs,
     string Summary);
 
+public sealed record DccAiWorldResult(
+    string RelativePath,
+    string GlbRelativePath,
+    string AssetName,
+    int ScatterCount,
+    int RiverCellCount,
+    int RoadCellCount,
+    bool StylePassed,
+    string Summary);
+
+public sealed record DccAiDialogueResult(
+    string ScriptRelativePath,
+    string SequenceRelativePath,
+    string Title,
+    int LineCount,
+    int CameraCutCount,
+    int AudioTrackCount,
+    string Summary);
+
+public sealed record DccAiLocomotionResult(
+    string RelativePath,
+    string AssetName,
+    string GroundMaterialTag,
+    int TransitionCount,
+    bool FootstepAiEarPassed,
+    string Summary);
+
+public sealed record DccAiLookdevResult(
+    string RelativePath,
+    string AssetName,
+    string Preset,
+    float HourOfDay,
+    float SunIntensity,
+    string Summary);
+
+public sealed record DccAiInspirationResult(
+    string StyleRelativePath,
+    string MaterialRelativePath,
+    string SourceName,
+    IReadOnlyList<string> PaletteHexes,
+    string SuggestedBgmMood,
+    int SuggestedBgmBpm,
+    string Summary);
+
 public enum DccAiCommandKind{
     Geometry,
     Material,
     Sprite,
     Music,
     Vfx,
+    WorldTerrain,
+    DialogueCutscene,
+    LocomotionGraph,
+    LookdevPreset,
+    InspirationStyle,
     TimelineExport,
     StyleAudit,
     OptimizeReport,
@@ -481,6 +530,118 @@ public static partial class DccAiCommandService{
         _=>DccVfxPreset.FireExplosion
     };
 
+    public static DccAiWorldResult GenerateWorldTerrain(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="EmeraldValley",
+        int GridSize=20,
+        bool PlaceInScene=true,
+        string? ScenePath=null){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_world");
+        var Recipe=DccWorldSculptRecipe.CreateDefault(SafeName,GridSize);
+        var Scatter=DccWorldSculptEngine.EvaluateAndScatter(Recipe);
+        var Mesh=DccWorldSculptEngine.BuildTerrainMesh(Recipe);
+        var Saved=DccAssetBridge.SaveWorldTerrainAsset(GameDir,Recipe,Mesh);
+        var GlbRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Models/{SafeName}_terrain.glb";
+        if(PlaceInScene){
+            var Files=Workspace.Inspect(GameName).Files;
+            var TargetScene=!string.IsNullOrWhiteSpace(ScenePath)&&Files.Contains(ScenePath)
+                ?ScenePath
+                :Files.FirstOrDefault(static F=>F.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&F.EndsWith(".json",StringComparison.OrdinalIgnoreCase));
+            if(TargetScene!=null){
+                var Doc=Workspace.Read(GameName,TargetScene);
+                var (NextText,_)=SceneEditing.AddImportedMesh(Doc,SafeName,GlbRel,HasSkin:false,0,0,0);
+                Workspace.Save(GameName,TargetScene,NextText,Doc.Revision);
+            }
+        }
+        var Summary=$"ワールド・スカルプト生成完了: {Saved.RelativePath} + {GlbRel}（道 {Scatter.RoadCellCount} / 川 {Scatter.RiverCellCount} セル / 散布 {Scatter.Instances.Count} 個 / 世界観:{(Scatter.StyleAudit.Passed?"合格":"注意")}）";
+        return new DccAiWorldResult(Saved.RelativePath,GlbRel,SafeName,Scatter.Instances.Count,Scatter.RiverCellCount,Scatter.RoadCellCount,Scatter.StyleAudit.Passed,Summary);
+    }
+
+    public static DccAiDialogueResult GenerateDialogueCutscene(
+        GameWorkspace Workspace,
+        string GameName,
+        string Title="HeroAndSage",
+        string Preset="hero_sage",
+        string? RawLines=null){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var Script=string.IsNullOrWhiteSpace(RawLines)
+            ?DccDialogueScript.CreateSample(Preset)
+            :DccDialogueCutsceneBuilder.ParseSimpleScript(Title,RawLines);
+        if(!string.IsNullOrWhiteSpace(Title)){Script.Title=DccAssetBridge.SanitizeFileStem(Title,Script.Title);}
+        var Cutscene=DccDialogueCutsceneBuilder.Build(Script);
+        var Saved=DccAssetBridge.SaveDialogueCutsceneAsset(GameDir,Script,Cutscene);
+        var SeqRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Sequences/{Script.Title}.sequence.json";
+        return new DccAiDialogueResult(Saved.RelativePath,SeqRel,Script.Title,Script.Lines.Count,Cutscene.CameraCuts.Count,Cutscene.AudioTracks.Count,Cutscene.Summary);
+    }
+
+    public static DccAiLocomotionResult GenerateLocomotionGraph(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="HeroLocomotion",
+        string GroundMaterialTag="Stone"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_locomotion");
+        var Graph=DccLocomotionGraph.CreateDefault(SafeName);
+        Graph.GroundMaterialTag=string.IsNullOrWhiteSpace(GroundMaterialTag)?"Stone":GroundMaterialTag.Trim();
+        var Footstep=DccLocomotionPreviewSession.SynthesizeFootstep(Graph.GroundMaterialTag,6.5f);
+        var Ear=DccAiEarInspector.Inspect(Footstep,DccAudioSynthEngine.DefaultSampleRate,ExpectLoop:false);
+        var Saved=DccAssetBridge.SaveLocomotionAsset(GameDir,Graph);
+        var Summary=$"モーション遷移グラフ生成完了: {Saved.RelativePath}（{Graph.Transitions.Count} 遷移 / 地面材質 {Graph.GroundMaterialTag} / 足音AI耳:{(Ear.Passed?"合格":"注意")}）";
+        return new DccAiLocomotionResult(Saved.RelativePath,SafeName,Graph.GroundMaterialTag,Graph.Transitions.Count,Ear.Passed,Summary);
+    }
+
+    public static DccAiLookdevResult GenerateLookdevPreset(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="GoldenSunset",
+        string Preset="sunset"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_lookdev");
+        var ParsedPreset=Preset.Trim().ToLowerInvariant() switch{
+            "morning" or "朝"=>DccTimeOfDayPreset.Morning,
+            "noon" or "day" or "昼"=>DccTimeOfDayPreset.Noon,
+            "rainy" or "night" or "rainynight" or "雨夜" or "夜"=>DccTimeOfDayPreset.RainyNight,
+            _=>DccTimeOfDayPreset.Sunset
+        };
+        var Settings=DccLookdevSettings.CreatePreset(ParsedPreset,SafeName);
+        var Eval=DccLookdevDirector.EvaluateAtmosphere(Settings);
+        var Saved=DccAssetBridge.SaveLookdevAsset(GameDir,Settings);
+        var Summary=$"ルックデブ設定生成完了: {Saved.RelativePath}（{Settings.Preset} / {Settings.HourOfDay:0.0}h / 線形太陽強度 {Eval.SunIntensity:0.00} / 霧 {Settings.FogDensity:0.00}）";
+        return new DccAiLookdevResult(Saved.RelativePath,SafeName,Settings.Preset.ToString(),Settings.HourOfDay,Eval.SunIntensity,Summary);
+    }
+
+    public static DccAiInspirationResult ExtractInspirationStyle(
+        GameWorkspace Workspace,
+        string GameName,
+        string Theme="FantasyForest"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeTheme=string.IsNullOrWhiteSpace(Theme)?"FantasyForest":Theme.Trim();
+        var (Rgba,W,H)=DccInspirationExtractor.CreateSampleArtworkRgba8(SafeTheme);
+        var Extracted=DccInspirationExtractor.ExtractFromRgba8(SafeTheme,Rgba,W,H);
+        var Saved=DccAssetBridge.SaveInspirationSet(GameDir,Extracted);
+        var MatRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Materials/{Extracted.SuggestedMaterial.Name}.material.json";
+        return new DccAiInspirationResult(
+            Saved.RelativePath,
+            MatRel,
+            Extracted.SourceName,
+            Extracted.Palette.Select(static P=>P.Hex).ToArray(),
+            Extracted.SuggestedBgmMood,
+            Extracted.SuggestedBgmBpm,
+            Extracted.Summary);
+    }
+
     /// <summary>
     /// 右パネル AI チャット入力から DCC ローカル実行コマンド（単発または複数アセット一括）を判定する。
     /// 通常の C# / ゲームルール依頼には誤爆せず空一覧を返す。
@@ -507,6 +668,11 @@ public static partial class DccAiCommandService{
                     "sprite" or "pixel"=>new(DccAiCommandKind.Sprite,Name,Variant.Length>0?Variant:"gem",ColorHex:ExtractHex(Text)??"#9A6CFF"),
                     "music" or "audio" or "bgm"=>new(DccAiCommandKind.Music,Name,Variant.Length>0?Variant:"bright",NumberValue:ExtractBpm(Text,120)),
                     "vfx" or "effect" or "destruction" or "fluid"=>new(DccAiCommandKind.Vfx,Name,Variant.Length>0?Variant:(Action=="destruction"?"stone_shatter":Action=="fluid"?"water_splash":"fire"),ColorHex:ExtractHex(Text)),
+                    "terrain" or "world"=>new(DccAiCommandKind.WorldTerrain,Name,Variant.Length>0?Variant:"valley",PlaceInScene:true),
+                    "dialogue" or "script"=>new(DccAiCommandKind.DialogueCutscene,Name,Variant.Length>0?Variant:"hero_sage"),
+                    "motion" or "locomotion"=>new(DccAiCommandKind.LocomotionGraph,Name,Variant.Length>0?Variant:"Stone"),
+                    "lookdev" or "sky" or "weather"=>new(DccAiCommandKind.LookdevPreset,Name,Variant.Length>0?Variant:"sunset"),
+                    "inspire" or "concept"=>new(DccAiCommandKind.InspirationStyle,Name,Variant.Length>0?Variant:"FantasyForest"),
                     "timeline" or "export" or "video"=>new(DccAiCommandKind.TimelineExport,Name,Variant.Length>0?Variant:"PathTracingHighQuality"),
                     "style" or "audit"=>new(DccAiCommandKind.StyleAudit,Name,Variant.Length>0?Variant:"ToonFantasy"),
                     "optimize" or "opt"=>new(DccAiCommandKind.OptimizeReport,Name,Variant.Length>0?Variant:"smooth_union"),
@@ -537,9 +703,28 @@ public static partial class DccAiCommandService{
 
         var Results=new List<DccAiParsedCommand>();
         var QuotedBase=ExtractQuotedOrNull(Text);
-        var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して","セットで","まとめて","一括")
-            ||ContainsAny(Lower,"generate","create","export","render");
+        var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して","抽出して","セットで","まとめて","一括")
+            ||ContainsAny(Lower,"generate","create","export","render","extract");
         if(IsCreateVerb){
+            if(ContainsAny(Text,"地形","ワールド","ステージ","草原","道と川")||ContainsAny(Lower,"terrain","world sculpt")){
+                Results.Add(new(DccAiCommandKind.WorldTerrain,QuotedBase??"ai_valley","valley",PlaceInScene:true));
+            }
+            if(ContainsAny(Text,"会話カットシーン","会話シーン","対話シーン","台本から")||ContainsAny(Lower,"dialogue cutscene")){
+                var Preset=ContainsAny(Text,"ボス","魔王")?"boss_confront":"hero_sage";
+                Results.Add(new(DccAiCommandKind.DialogueCutscene,QuotedBase??"ai_dialogue",Preset));
+            }
+            if(ContainsAny(Text,"モーション遷移","待機と歩き","足音設定","ロコモーション")||ContainsAny(Lower,"locomotion")){
+                var Ground=ContainsAny(Text,"金属","鉄")?"Metal":ContainsAny(Text,"草","芝")?"Grass":"Stone";
+                Results.Add(new(DccAiCommandKind.LocomotionGraph,QuotedBase??"ai_locomotion",Ground));
+            }
+            if(ContainsAny(Text,"ルックデブ","夕景","雨夜","時間帯","天候")||ContainsAny(Lower,"lookdev","sunset","rainy night")){
+                var Preset=ContainsAny(Text,"雨夜","夜")?"rainy":ContainsAny(Text,"朝")?"morning":ContainsAny(Text,"昼")?"noon":"sunset";
+                Results.Add(new(DccAiCommandKind.LookdevPreset,QuotedBase??$"ai_{Preset}",Preset));
+            }
+            if(ContainsAny(Text,"コンセプト画像","画像から世界観","インスピレーション")||ContainsAny(Lower,"concept art","inspiration")){
+                var Theme=ContainsAny(Text,"サイバー","ネオン")?"CyberNeon":ContainsAny(Text,"砂漠")?"WarmDesert":ContainsAny(Text,"月夜","遺跡")?"MoonlitRuins":"FantasyForest";
+                Results.Add(new(DccAiCommandKind.InspirationStyle,QuotedBase??Theme,Theme));
+            }
             if(ContainsAny(Text,"3dモデル","3d モデル","立体モデル","柱","アーチ","彫像","石柱")||ContainsAny(Lower,"glb","3d model","pillar","arch")){
                 var Shape=ContainsAny(Text,"柱","石柱")||Lower.Contains("pillar")?"pillar"
                     :ContainsAny(Text,"アーチ")||Lower.Contains("arch")?"arch"
@@ -580,7 +765,7 @@ public static partial class DccAiCommandService{
                 var MusicName=QuotedBase!=null?(Results.Count>0?$"{QuotedBase}_bgm":QuotedBase):$"ai_{Mood}_bgm";
                 Results.Add(new(DccAiCommandKind.Music,MusicName,Mood,NumberValue:ExtractBpm(Text,120)));
             }
-            if((ContainsAny(Text,"カットシーン","動画","タイムライン")&&ContainsAny(Text,"書き出","出力","作って","生成"))||ContainsAny(Lower,"export video","export timeline")){
+            if(!Results.Any(static R=>R.Kind==DccAiCommandKind.DialogueCutscene)&&((ContainsAny(Text,"カットシーン","動画","タイムライン")&&ContainsAny(Text,"書き出","出力","作って","生成"))||ContainsAny(Lower,"export video","export timeline"))){
                 var Mode=ContainsAny(Text,"リアルタイム","高速")||Lower.Contains("realtime")?"RealtimeGame":"PathTracingHighQuality";
                 var SeqName=QuotedBase!=null?(Results.Count>0?$"{QuotedBase}_cutscene":QuotedBase):"ai_cutscene";
                 Results.Add(new(DccAiCommandKind.TimelineExport,SeqName,Mode));

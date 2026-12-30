@@ -122,4 +122,24 @@ internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="dcc_generate_vfx"),Description("Generate a unified VFX/Destruction/Fluid recipe (fire, blue_magic, slash, stone_shatter, metal_crash, water_splash) with synthesized impact WAV, AI-ear check, and editable [Effect] C# source.")]
     public AIGameEngine.Authoring.Dcc.DccAiVfxResult DccGenerateVfx(string name,string assetName,string preset="fire",string? colorHex=null,float intensity=2.0f)
         =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateVfx(Workspace,name,assetName,preset,colorHex,intensity);
+
+    [McpServerTool(Name="dcc_generate_world_terrain"),Description("Generate a sculpted world terrain with road/river curves, deterministic asset scattering with fixed-point colliders, style audit, and GLB export into Assets/Worlds/ and Assets/Models/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiWorldResult DccGenerateWorldTerrain(string name,string assetName="EmeraldValley",int gridSize=20,bool placeInScene=true,string? scenePath=null)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateWorldTerrain(Workspace,name,assetName,gridSize,placeInScene,scenePath);
+
+    [McpServerTool(Name="dcc_generate_dialogue_cutscene"),Description("Generate a dialogue cutscene sequence from a script with 60Hz lipsync, shot/reverse-shot camera cuts, multilingual subtitles, and voice tracks ready for BGM ducking.")]
+    public AIGameEngine.Authoring.Dcc.DccAiDialogueResult DccGenerateDialogueCutscene(string name,string title="HeroAndSage",string preset="hero_sage",string? rawLines=null)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateDialogueCutscene(Workspace,name,title,preset,rawLines);
+
+    [McpServerTool(Name="dcc_generate_locomotion_graph"),Description("Generate a gameplay locomotion transition graph (Idle/Walk/Run/Attack) with foot grounding IK and material-linked footstep SE (Stone, Metal, Grass) with AI-ear verification.")]
+    public AIGameEngine.Authoring.Dcc.DccAiLocomotionResult DccGenerateLocomotionGraph(string name,string assetName="HeroLocomotion",string groundMaterialTag="Stone")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateLocomotionGraph(Workspace,name,assetName,groundMaterialTag);
+
+    [McpServerTool(Name="dcc_generate_lookdev_preset"),Description("Generate a linear-HDR time-of-day and weather lookdev preset (morning, noon, sunset, rainy) into Assets/Lookdev/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiLookdevResult DccGenerateLookdevPreset(string name,string assetName="GoldenSunset",string preset="sunset")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateLookdevPreset(Workspace,name,assetName,preset);
+
+    [McpServerTool(Name="dcc_extract_inspiration_style"),Description("Extract a 5-color palette, style guide, layered material, pixel palette, and BGM mood from concept artwork (FantasyForest, CyberNeon, WarmDesert, MoonlitRuins) into Assets/Styles/ and Assets/Materials/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiInspirationResult DccExtractInspirationStyle(string name,string theme="FantasyForest")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.ExtractInspirationStyle(Workspace,name,theme);
 }

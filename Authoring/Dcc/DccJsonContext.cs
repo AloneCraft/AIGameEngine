@@ -12,6 +12,10 @@ namespace AIGameEngine.Authoring.Dcc;
     UseStringEnumConverter=true)]
 [JsonSerializable(typeof(DccRecipeDocument))]
 [JsonSerializable(typeof(DccVfxRecipe))]
+[JsonSerializable(typeof(DccWorldSculptRecipe))]
+[JsonSerializable(typeof(DccDialogueScript))]
+[JsonSerializable(typeof(DccLocomotionGraph))]
+[JsonSerializable(typeof(DccLookdevSettings))]
 internal sealed partial class DccRecipeJsonContext:JsonSerializerContext;
 
 /// <summary>
