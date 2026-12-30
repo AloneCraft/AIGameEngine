@@ -40,7 +40,7 @@ public sealed partial class ViewportCheckPage:Page{
         this.CurrentWorkspaceGizmo=null;
         this.WorkspaceSelection=SelectedIndex>=0?Geometry.Nodes[SelectedIndex]:null;
         this.WorkspaceGizmoMessage=null;
-        this.Viewport.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,Reframe,Geometry);
+        this.Viewport.ShowScene(Geometry,Reframe);
         this.Viewport.HighlightNode(SelectedIndex);
         if(OpenViewport){this.ViewportTab.IsChecked=true;}
         this.DrawWorkspaceGizmo();
@@ -86,7 +86,7 @@ public sealed partial class ViewportCheckPage:Page{
         // Reattaching the canvas resets the property to null before the host reports a result.
         if(Initialized is {} Known){this.LastWebGpuInitializationFailed=!Known;}
         var Summary=this.WorkspaceGeometry is {} Geometry
-            ?$"{this.WorkspaceScene?.Path} · {Geometry.Vertices.Length/ScenePreviewGeometry.VertexStride/3:N0} 三角形 · 未読み込みモデル {Geometry.MissingAssets}\n"
+            ?$"{this.WorkspaceScene?.Path} · {Geometry.TriangleCount:N0} 三角形 · 未読み込みモデル {Geometry.MissingAssets}\n"
             :"";
         this.ViewportStatus.Text=this.ViewportTab.IsChecked!=true
             ?this.WorkspaceHost.Content==null?"3D ビューポートを閉じています":""

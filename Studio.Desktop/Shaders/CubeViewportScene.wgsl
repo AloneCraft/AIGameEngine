@@ -37,18 +37,38 @@ const floor = array<vec2f,6>(vec2f(-50,-50),vec2f(50,-50),vec2f(50,50),vec2f(-50
     }
     return project(world,color,u32(i>=36u));
 }
-@vertex fn scene(@location(0) world:vec3f,@location(1) color:vec3f,@location(2) node:f32,
-    @location(3) grid:vec3f,@location(4) mainColor:vec3f,@location(5) subColor:vec3f,@location(6) normal:vec3f) -> Vertex {
-    var result=project(place(world,node),color,0u);
-    result.grid=grid;
-    result.mainColor=mainColor;
-    result.subColor=subColor;
+struct InstanceData {
+    world: mat4x4f,
+    colorAndNode: vec4f,
+    grid: vec4f,
+    mainColor: vec4f,
+    subColor: vec4f,
+}
+@group(0) @binding(10) var<storage, read> instances: array<InstanceData>;
+fn transformNormal(pose:mat4x4f,normal:vec3f) -> vec3f {
+    let x=pose[0].xyz;
+    let y=pose[1].xyz;
+    let z=pose[2].xyz;
+    let yz=cross(y,z);
+    let transformed=normal.x*yz+normal.y*cross(z,x)+normal.z*cross(x,y);
+    let magnitude=length(transformed);
+    if(magnitude==0.) { return vec3f(0.); }
+    return transformed*(select(1.,-1.,dot(x,yz)<0.)/magnitude);
+}
+@vertex fn scene(@location(0) local:vec3f,@location(1) normal:vec3f,@builtin(instance_index) instanceIndex:u32) -> Vertex {
+    let inst=instances[instanceIndex];
+    let node=inst.colorAndNode.w;
+    let world=(inst.world*vec4f(local,1)).xyz;
+    var result=project(place(world,node),inst.colorAndNode.rgb,0u);
+    result.grid=inst.grid.xyz;
+    result.mainColor=inst.mainColor.rgb;
+    result.subColor=inst.subColor.rgb;
     result.selected=u32(node>=camera.chosen.x-.25 && node<=camera.chosen.y+.25);
-    result.normal=normal;
+    result.normal=transformNormal(inst.world,normal);
     if(dragged(node)){
         // 面の向きは、拡縮で傾きが変わる分を補って回す。
         let m=mat3x3f(camera.moved[0].xyz,camera.moved[1].xyz,camera.moved[2].xyz);
-        result.normal=mat3x3f(cross(m[1],m[2]),cross(m[2],m[0]),cross(m[0],m[1]))*normal*sign(determinant(m));
+        result.normal=mat3x3f(cross(m[1],m[2]),cross(m[2],m[0]),cross(m[0],m[1]))*result.normal*sign(determinant(m));
     }
     return result;
 }
@@ -194,8 +214,10 @@ fn unrealFilmic(linear:vec3f) -> vec3f {
     return clamp(fromAp1*restored,vec3f(0),vec3f(1));
 }
 fn shadowDepth(depth:f32) -> f32 { return log2(1+clamp(depth,0,1)); }
-@vertex fn shadow_vs(@location(0) world:vec3f,@location(2) node:f32) -> @builtin(position) vec4f {
-    return camera.lightProjection*vec4f(place(world,node),1);
+@vertex fn shadow_vs(@location(0) local:vec3f,@builtin(instance_index) instanceIndex:u32) -> @builtin(position) vec4f {
+    let inst=instances[instanceIndex];
+    let world=(inst.world*vec4f(local,1)).xyz;
+    return camera.lightProjection*vec4f(place(world,inst.colorAndNode.w),1);
 }
 @fragment fn shadow_fs(@builtin(position) position:vec4f) -> @builtin(frag_depth) f32 {
     return shadowDepth(position.z);

@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Geometry;
@@ -22,12 +21,13 @@ internal sealed partial record ScenePreviewGeometry{
     internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token,Func<string,byte[]?>? ResolveBytes=null){
         var Scene=JsonNode.Parse(Text);
         var Root=Scene?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
-        var Models=new Dictionary<string,ImportedScene?>(StringComparer.Ordinal);
+        var Models=new Dictionary<string,(ImportedScene Scene,(int MeshIndex,Matrix4x4 Local,Vector3 Color,ImportedWorldGrid? Grid)[] Parts)?>(StringComparer.Ordinal);
         var Placements=new Dictionary<string,Matrix4x4[]?>(StringComparer.Ordinal);
-        var Vertices=new List<float>();
+        var PrimitiveCache=new Dictionary<string,int>(StringComparer.Ordinal);
+        var Meshes=new List<PreviewMesh>();
+        var Instances=new List<PreviewInstance>();
         var Nodes=new List<string>();
         var Spans=new List<NodeSpan>();
-        var (Low,High)=(new Vector3(float.PositiveInfinity),new Vector3(float.NegativeInfinity));
         var Missing=0;
         var LightDirection=Vector3.Normalize(new Vector3(.3f,.8f,-.5f));
         var SunRadiance=new Vector3(.64f);
@@ -42,6 +42,7 @@ internal sealed partial record ScenePreviewGeometry{
         var SunLux=-1f;
         var SkyDepth=Vector3.Zero;
         float? ShadowBiasMeters=null;
+
         void ReadLighting(JsonObject Node,Matrix4x4 Parent){
             var Components=ComponentsOf(Node);
             var World=WorldOf(Components,Parent);
@@ -103,48 +104,64 @@ internal sealed partial record ScenePreviewGeometry{
         var SkyRadiance=SkyTint*(.36f*SkyIntensity*ExposureScale);
         AtmosphereRadiance*=ExposureScale;
 
-        void Add(IReadOnlyList<Vector3> Positions,IReadOnlyList<Vector3> Normals,IReadOnlyList<uint> Indices,
-            Matrix4x4 World,Vector3 Color,int NodeIndex,ImportedWorldGrid? Grid=null){
-            if(Indices.Count==0||!Matrix4x4.Invert(World,out var Inverse)){return;}
-            var NormalMatrix=Matrix4x4.Transpose(Inverse);
-            var Main=Grid?.GridColor??Vector3.Zero;
-            var Sub=Grid?.SubGridColor??Vector3.Zero;
-            var GridSize=Grid?.GridSizeMeters??0;
-            var SubDiv=Grid?.SubGridDivisions??1;
-            var WireWidth=Grid?.WireHalfWidth??0;
-            var Offset=Vertices.Count;
-            var Added=Indices.Count*VertexStride;
-            Vertices.EnsureCapacity(Offset+Added);
-            CollectionsMarshal.SetCount(Vertices,Offset+Added);
-            var Target=CollectionsMarshal.AsSpan(Vertices).Slice(Offset,Added);
-            var LocalLow=Low;
-            var LocalHigh=High;
-            for(var I=0;I<Indices.Count;I++){
-                var Index=(int)Indices[I];
-                var Position=Vector3.Transform(Positions[Index],World);
-                var Normal=Vector3.TransformNormal(Normals[Index],NormalMatrix);
-                if(Normal.LengthSquared()>0){Normal=Vector3.Normalize(Normal);}
-                LocalLow=Vector3.Min(LocalLow,Position);
-                LocalHigh=Vector3.Max(LocalHigh,Position);
+        int RegisterMesh(IReadOnlyList<Vector3> Positions,IReadOnlyList<Vector3> Normals,IReadOnlyList<uint> Indices){
+            var Vertices=new float[Positions.Count*VertexStride];
+            var Min=new Vector3(float.PositiveInfinity);
+            var Max=new Vector3(float.NegativeInfinity);
+            for(var I=0;I<Positions.Count;I++){
+                var P=Positions[I];
+                var N=Normals[I];
+                if(N.LengthSquared()>0){N=Vector3.Normalize(N);}
+                Min=Vector3.Min(Min,P);
+                Max=Vector3.Max(Max,P);
                 var At=I*VertexStride;
-                Target[At]=Position.X;Target[At+1]=Position.Y;Target[At+2]=Position.Z;
-                Target[At+3]=Color.X;Target[At+4]=Color.Y;Target[At+5]=Color.Z;
-                Target[At+6]=NodeIndex;
-                Target[At+7]=GridSize;Target[At+8]=SubDiv;Target[At+9]=WireWidth;
-                Target[At+10]=Main.X;Target[At+11]=Main.Y;Target[At+12]=Main.Z;
-                Target[At+13]=Sub.X;Target[At+14]=Sub.Y;Target[At+15]=Sub.Z;
-                Target[At+16]=Normal.X;Target[At+17]=Normal.Y;Target[At+18]=Normal.Z;
+                Vertices[At]=P.X;Vertices[At+1]=P.Y;Vertices[At+2]=P.Z;
+                Vertices[At+3]=N.X;Vertices[At+4]=N.Y;Vertices[At+5]=N.Z;
             }
-            Low=LocalLow;
-            High=LocalHigh;
+            var IndexArray=Indices as uint[]??Indices.ToArray();
+            if(Positions.Count==0){(Min,Max)=(Vector3.Zero,Vector3.Zero);}
+            var MeshIndex=Meshes.Count;
+            Meshes.Add(new(Vertices,IndexArray,Min,Max));
+            return MeshIndex;
         }
-        ImportedScene? ReadModel(string AssetPath){
+
+        (ImportedScene Scene,(int MeshIndex,Matrix4x4 Local,Vector3 Color,ImportedWorldGrid? Grid)[] Parts)? ReadModel(string AssetPath){
             if(Models.TryGetValue(AssetPath,out var Cached)){return Cached;}
             var Imported=Resolve(AssetPath);
-            Models.Add(AssetPath,Imported);
-            if(Imported==null){Missing++;}
-            return Imported;
+            if(Imported==null){
+                Models.Add(AssetPath,null);
+                Missing++;
+                return null;
+            }
+            var MeshMap=new int[Imported.Meshes.Count];
+            Array.Fill(MeshMap,-1);
+            var Parts=new List<(int,Matrix4x4,Vector3,ImportedWorldGrid?)>(Imported.Nodes.Count);
+            foreach(var Object in Imported.Nodes){
+                if(Object.MeshIndex is not {} SourceMeshIndex){continue;}
+                var SourceMesh=Imported.Meshes[SourceMeshIndex];
+                if(SourceMesh.Indices.Count==0||SourceMesh.Positions.Count==0){continue;}
+                var Registered=MeshMap[SourceMeshIndex];
+                if(Registered<0){
+                    Registered=RegisterMesh(SourceMesh.Positions,SourceMesh.Normals,SourceMesh.Indices);
+                    MeshMap[SourceMeshIndex]=Registered;
+                }
+                var Material=Object.MaterialIndex is {} Slot?Imported.Materials[Slot]:null;
+                var Color=Material?.BaseColorFactor??Vector4.One;
+                Parts.Add((Registered,Object.WorldTransform,new(Color.X,Color.Y,Color.Z),Material?.WorldGrid));
+            }
+            var Entry=(Imported,Parts.ToArray());
+            Models.Add(AssetPath,Entry);
+            return Entry;
         }
+
+        int GetPrimitiveMesh(string Shape){
+            if(PrimitiveCache.TryGetValue(Shape,out var Cached)){return Cached;}
+            if(PrimitiveMesh(Shape) is not {} Data){return -1;}
+            var Registered=RegisterMesh(Data.Positions,Data.Normals,Data.Indices);
+            PrimitiveCache.Add(Shape,Registered);
+            return Registered;
+        }
+
         Matrix4x4[]? ReadPlacements(string PlacementsPath){
             if(Placements.TryGetValue(PlacementsPath,out var Cached)){return Cached;}
             var Bytes=ResolveBytes?.Invoke(PlacementsPath);
@@ -153,33 +170,48 @@ internal sealed partial record ScenePreviewGeometry{
             if(Parsed==null){Missing++;}
             return Parsed;
         }
-        void AddModel(ImportedScene Model,Matrix4x4 World,int Index){
-            foreach(var Object in Model.Nodes){
-                if(Object.MeshIndex is not {} MeshIndex){continue;}
-                var Mesh=Model.Meshes[MeshIndex];
-                var Material=Object.MaterialIndex is {} Slot?Model.Materials[Slot]:null;
-                var Color=Material?.BaseColorFactor??Vector4.One;
-                Add(Mesh.Positions,Mesh.Normals,Mesh.Indices,Object.WorldTransform*World,new(Color.X,Color.Y,Color.Z),Index,Material?.WorldGrid);
+
+        static (Vector3 Low,Vector3 High) TransformBounds(Vector3 Min,Vector3 Max,Matrix4x4 World){
+            var Low=new Vector3(float.PositiveInfinity);
+            var High=new Vector3(float.NegativeInfinity);
+            for(var I=0;I<8;I++){
+                var Corner=new Vector3((I&1)==0?Min.X:Max.X,(I&2)==0?Min.Y:Max.Y,(I&4)==0?Min.Z:Max.Z);
+                var Transformed=Vector3.Transform(Corner,World);
+                Low=Vector3.Min(Low,Transformed);
+                High=Vector3.Max(High,Transformed);
             }
+            return (Low,High);
         }
+
+        void AddInstance(int MeshIndex,int NodeIndex,Matrix4x4 World,Vector3 Color,ImportedWorldGrid? Grid,ref Vector3 Low,ref Vector3 High){
+            if(MathF.Abs(World.GetDeterminant())<1e-12f){return;}
+            var Mesh=Meshes[MeshIndex];
+            var Bounds=TransformBounds(Mesh.Minimum,Mesh.Maximum,World);
+            Low=Vector3.Min(Low,Bounds.Low);
+            High=Vector3.Max(High,Bounds.High);
+            Instances.Add(new(MeshIndex,NodeIndex,World,Color,Grid));
+        }
+
         // 戻り値は、子を含めた大きさ。
         (Vector3 Low,Vector3 High) Visit(JsonObject Node,Matrix4x4 Parent){
             Token.ThrowIfCancellationRequested();
             var Components=ComponentsOf(Node);
             var World=WorldOf(Components,Parent);
             var Index=Nodes.Count;
-            var First=Vertices.Count/VertexStride;
             // 置いた場面の中の物は、置いた物として選ぶ。
             Nodes.Add(SceneComposition.Placed((string)Node["id"]!));
             Spans.Add(default);
-            (Low,High)=(new(float.PositiveInfinity),new(float.NegativeInfinity));
+            var Smallest=new Vector3(float.PositiveInfinity);
+            var Largest=new Vector3(float.NegativeInfinity);
             foreach(var Component in Components){
                 var Members=Component["members"];
                 switch((string?)Component["type"]){
                     case "AIGameEngine.Runtime.Windows.StaticMesh":
                     case "AIGameEngine.Runtime.Animation.SkeletalMesh":
                         if((string?)Members?["AssetPath"] is {Length:>0} AssetPath&&ReadModel(AssetPath) is {} Model){
-                            AddModel(Model,World,Index);
+                            foreach(var Part in Model.Parts){
+                                AddInstance(Part.MeshIndex,Index,Part.Local*World,Part.Color,Part.Grid,ref Smallest,ref Largest);
+                            }
                         }
                         break;
                     case "AIGameEngine.Runtime.Windows.PlacedMeshes":
@@ -187,19 +219,22 @@ internal sealed partial record ScenePreviewGeometry{
                             &&ReadModel(PlacedAsset) is {} PlacedModel&&ReadPlacements(PlacementsPath) is {} Places){
                             foreach(var Place in Places){
                                 Token.ThrowIfCancellationRequested();
-                                AddModel(PlacedModel,Place*World,Index);
+                                var InstanceWorld=Place*World;
+                                foreach(var Part in PlacedModel.Parts){
+                                    AddInstance(Part.MeshIndex,Index,Part.Local*InstanceWorld,Part.Color,Part.Grid,ref Smallest,ref Largest);
+                                }
                             }
                         }
                         break;
                     case "AIGameEngine.Runtime.Windows.PrimitiveMesh":
-                        if(PrimitiveMesh((string?)Members?["Type"]) is {} Primitive){
-                            Add(Primitive.Positions,Primitive.Normals,Primitive.Indices,World,PrimitiveColor(Components),Index);
+                        var Shape=(string?)Members?["Type"]??"Plane";
+                        var Primitive=GetPrimitiveMesh(Shape);
+                        if(Primitive>=0){
+                            AddInstance(Primitive,Index,World,PrimitiveColor(Components),null,ref Smallest,ref Largest);
                         }
                         break;
                 }
             }
-            var (Smallest,Largest)=(Low,High);
-            var Own=Vertices.Count/VertexStride-First;
             if(Node["children"] is JsonArray Children){
                 foreach(var Child in Children.OfType<JsonObject>()){
                     var Inner=Visit(Child,World);
@@ -207,13 +242,51 @@ internal sealed partial record ScenePreviewGeometry{
                     Largest=Vector3.Max(Largest,Inner.High);
                 }
             }
-            Spans[Index]=new(First,Own,Vertices.Count/VertexStride-First,Nodes.Count-1,Smallest,Largest);
+            Spans[Index]=new(Nodes.Count-1,Smallest,Largest);
             return (Smallest,Largest);
         }
+
         var (Minimum,Maximum)=Visit(Root,Matrix4x4.Identity);
-        if(Vertices.Count==0){return new([],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering);}
-        return new(Vertices.ToArray(),Nodes.ToArray(),(Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f),
+        if(Instances.Count==0){
+            return new(Meshes.ToArray(),[],[],[],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering);
+        }
+
+        // 同じメッシュのインスタンスを連続配置して、GPU インスタンス描画バッチを組む。
+        Instances.Sort(static (A,B)=>A.MeshIndex!=B.MeshIndex?A.MeshIndex.CompareTo(B.MeshIndex):A.NodeIndex.CompareTo(B.NodeIndex));
+        var SortedInstances=Instances.ToArray();
+        var Batches=new List<PreviewBatch>(Meshes.Count);
+        var BatchStart=0;
+        for(var I=1;I<=SortedInstances.Length;I++){
+            if(I==SortedInstances.Length||SortedInstances[I].MeshIndex!=SortedInstances[BatchStart].MeshIndex){
+                Batches.Add(new(SortedInstances[BatchStart].MeshIndex,BatchStart,I-BatchStart));
+                BatchStart=I;
+            }
+        }
+        var InstanceData=PackInstances(SortedInstances);
+        return new(Meshes.ToArray(),SortedInstances,Batches.ToArray(),InstanceData,Nodes.ToArray(),
+            (Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f),
             Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering);
+    }
+
+    private static float[] PackInstances(PreviewInstance[] Instances){
+        var Data=new float[Instances.Length*InstanceStride];
+        for(var I=0;I<Instances.Length;I++){
+            ref readonly var Inst=ref Instances[I];
+            var At=I*InstanceStride;
+            var M=Inst.World;
+            Data[At+0]=M.M11;Data[At+1]=M.M12;Data[At+2]=M.M13;Data[At+3]=M.M14;
+            Data[At+4]=M.M21;Data[At+5]=M.M22;Data[At+6]=M.M23;Data[At+7]=M.M24;
+            Data[At+8]=M.M31;Data[At+9]=M.M32;Data[At+10]=M.M33;Data[At+11]=M.M34;
+            Data[At+12]=M.M41;Data[At+13]=M.M42;Data[At+14]=M.M43;Data[At+15]=M.M44;
+            Data[At+16]=Inst.Color.X;Data[At+17]=Inst.Color.Y;Data[At+18]=Inst.Color.Z;Data[At+19]=Inst.NodeIndex;
+            var Grid=Inst.Grid;
+            Data[At+20]=Grid?.GridSizeMeters??0;Data[At+21]=Grid?.SubGridDivisions??1;Data[At+22]=Grid?.WireHalfWidth??0;Data[At+23]=0;
+            var Main=Grid?.GridColor??Vector3.Zero;
+            Data[At+24]=Main.X;Data[At+25]=Main.Y;Data[At+26]=Main.Z;Data[At+27]=0;
+            var Sub=Grid?.SubGridColor??Vector3.Zero;
+            Data[At+28]=Sub.X;Data[At+29]=Sub.Y;Data[At+30]=Sub.Z;Data[At+31]=0;
+        }
+        return Data;
     }
 
     internal static IEnumerable<string> MeshAssets(string Text){

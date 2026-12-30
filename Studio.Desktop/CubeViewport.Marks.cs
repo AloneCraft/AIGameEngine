@@ -178,13 +178,55 @@ internal sealed unsafe partial class CubeViewport{
 
     // ---- 選んだ物 ----
 
+    private ScenePreviewGeometry? CachedChosenScene;
+    private int CachedChosenNode=-2;
+    private int ChosenLastNode=-1;
+    private PreviewBatch[] CachedChosenBatches=[];
+    private void InvalidateChosenBatches(){
+        this.CachedChosenScene=null;
+        this.CachedChosenNode=-2;
+        this.ChosenLastNode=-1;
+        this.CachedChosenBatches=[];
+    }
+
     private NodeSpan? ChosenSpan=>this.SceneLighting is {} Scene&&this.SelectedNode>=0&&this.SelectedNode<Scene.Spans.Length
         ?Scene.Spans[this.SelectedNode]:null;
-    /// <summary>光と輪郭を出す頂点の範囲。子も一緒に動くので含める。シーン全体を含むルートだけは、自身の形に限る。</summary>
-    private (uint First,uint Count,int LastNode) Outlined(){
-        if(this.ChosenSpan is not {} Span){return default;}
-        if(this.SelectedNode==0){return ((uint)Span.First,(uint)Span.Own,0);}
-        return ((uint)Span.First,(uint)Span.WithChildren,Span.LastNode);
+    /// <summary>光と輪郭を出すインスタンスのバッチ一覧。子も一緒に動くので含める。シーン全体を含むルートだけは、自身の形に限る。</summary>
+    private PreviewBatch[] Outlined(){
+        if(this.SceneLighting is not {HasGeometry:true} Scene||this.ChosenSpan is not {} Span){
+            this.ChosenLastNode=-1;
+            return [];
+        }
+        if(ReferenceEquals(this.CachedChosenScene,Scene)&&this.CachedChosenNode==this.SelectedNode){
+            return this.CachedChosenBatches;
+        }
+        var First=this.SelectedNode;
+        var Last=First==0?0:Span.LastNode;
+        var List=new List<PreviewBatch>();
+        var Instances=Scene.Instances;
+        var Start=-1;
+        var CurrentMesh=-1;
+        for(var I=0;I<Instances.Length;I++){
+            var Inst=Instances[I];
+            var Inside=Inst.NodeIndex>=First&&Inst.NodeIndex<=Last;
+            if(Inside&&Start<0){
+                Start=I;
+                CurrentMesh=Inst.MeshIndex;
+            }else if(Inside&&Inst.MeshIndex!=CurrentMesh){
+                List.Add(new(CurrentMesh,Start,I-Start));
+                Start=I;
+                CurrentMesh=Inst.MeshIndex;
+            }else if(!Inside&&Start>=0){
+                List.Add(new(CurrentMesh,Start,I-Start));
+                Start=-1;
+            }
+        }
+        if(Start>=0){List.Add(new(CurrentMesh,Start,Instances.Length-Start));}
+        this.CachedChosenScene=Scene;
+        this.CachedChosenNode=First;
+        this.ChosenLastNode=Last;
+        this.CachedChosenBatches=List.ToArray();
+        return this.CachedChosenBatches;
     }
 
     /// <summary>選んだ物を囲む箱の、画面の上の範囲と、輪郭に沿った長さの表を作る。</summary>
@@ -273,7 +315,6 @@ internal sealed unsafe partial class CubeViewport{
         if(this.ChosenPipeline==null||this.ReachPipeline==null||this.OutlinePipeline==null||this.MarkPipeline==null){
             throw new InvalidOperationException("選択とギズモの描画を準備できません。");
         }
-        this.ChosenGroup=this.CreateGroup(Context,this.ChosenPipeline);
 
         RenderPipeline* Make(byte* Vertex,byte* Entry,TextureFormat Format,BlendState* Blend,DepthStencilState* Depth,VertexBufferLayout* Buffers){
             var Target=new ColorTargetState{Format=Format,WriteMask=ColorWriteMask.All,Blend=Blend};
@@ -349,8 +390,8 @@ internal sealed unsafe partial class CubeViewport{
     }
 
     /// <summary>選んだ物だけの深度 → 輪郭までの距離 → 輪郭とギズモ、の順に描く。範囲は輪郭が届く所に限る。</summary>
-    private void RenderMarks(WebGPU Api,CommandEncoder* Encoder,(uint First,uint Count,int LastNode) Chosen,(uint X,uint Y,uint Width,uint Height) Area){
-        var Outline=Chosen.Count>0&&Area.Width>0&&Area.Height>0;
+    private void RenderMarks(WebGPU Api,CommandEncoder* Encoder,PreviewBatch[] Chosen,(uint X,uint Y,uint Width,uint Height) Area){
+        var Outline=Chosen.Length>0&&this.ChosenGroup!=null&&this.InstanceBuffer!=null&&Area.Width>0&&Area.Height>0;
         if(Outline){
             var Depth=new RenderPassDepthStencilAttachment{
                 View=this.ChosenDepthView,DepthClearValue=1,DepthLoadOp=LoadOp.Clear,DepthStoreOp=StoreOp.Store,StencilReadOnly=true,
@@ -359,8 +400,12 @@ internal sealed unsafe partial class CubeViewport{
             var Pass=Api.CommandEncoderBeginRenderPass(Encoder,&DepthOnly);
             Api.RenderPassEncoderSetPipeline(Pass,this.ChosenPipeline);
             Api.RenderPassEncoderSetBindGroup(Pass,0,this.ChosenGroup,0,(uint*)null);
-            Api.RenderPassEncoderSetVertexBuffer(Pass,0,this.SceneBuffer,0,(ulong)this.SceneVertices!.Length*sizeof(float));
-            Api.RenderPassEncoderDraw(Pass,Chosen.Count,1,Chosen.First,0);
+            foreach(var Batch in Chosen){
+                var Mesh=this.MeshBuffers[Batch.MeshIndex];
+                Api.RenderPassEncoderSetVertexBuffer(Pass,0,Mesh.Vertices,0,Mesh.VertexBytes);
+                Api.RenderPassEncoderSetIndexBuffer(Pass,Mesh.Indices,IndexFormat.Uint32,0,Mesh.IndexBytes);
+                Api.RenderPassEncoderDrawIndexed(Pass,Mesh.IndexCount,(uint)Batch.InstanceCount,0,0,(uint)Batch.FirstInstance);
+            }
             End(Pass);
             // 描かない所は「見つからない」と読ませる。
             Pass=Begin(this.ReachView,1000);

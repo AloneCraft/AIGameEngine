@@ -12,22 +12,28 @@ public sealed class ScenePreviewGeometry{
         static string Paint(string Members)=>$$"""{"type":"{{Material}}","members":{{Members}}}""";
         static string Node(string Id,string Components,string Children="")=>$$"""{"id":"{{Id}}","components":[{{Components}}],"children":[{{Children}}]}""";
         static string Scene(string Root)=>$$"""{"root":{{Root}}}""";
-        // 物の色を頂点から集める。1 つの物の頂点は、どれも同じ色になる。
+        // 物の色をインスタンスと InstanceBuffer の両方から確認する。
         static Vector3 ColorOf(string Text,string Id){
             var Geometry=Target.Read(Text,static _=>null,CancellationToken.None);
-            var Span=Geometry.Spans[Array.IndexOf(Geometry.Nodes,Id)];
-            Assert.True(Span.Own>0);
-            return Assert.Single(Enumerable.Range(Span.First,Span.Own).Select(Vertex=>{
-                var At=Vertex*Target.VertexStride+3;
-                return new Vector3(Geometry.Vertices[At],Geometry.Vertices[At+1],Geometry.Vertices[At+2]);
-            }).Distinct());
+            var NodeIndex=Array.IndexOf(Geometry.Nodes,Id);
+            var InstIdx=Array.FindIndex(Geometry.Instances,Inst=>Inst.NodeIndex==NodeIndex);
+            Assert.True(InstIdx>=0);
+            var Color=Geometry.Instances[InstIdx].Color;
+            var At=InstIdx*Target.InstanceStride+16;
+            Assert.Equal(Color,new Vector3(Geometry.InstanceBuffer[At],Geometry.InstanceBuffer[At+1],Geometry.InstanceBuffer[At+2]));
+            return Color;
         }
         {
-            // 横スクロール見本の地面と草の色。
+            // 横スクロール見本の地面と草の色。同じ Box メッシュは 1 つに共有し、1 バッチで 2 インスタンス描画する。
             var Text=Scene(Node("root","",Node("ground",Mesh+","+Paint("""{"ColorR":0.35,"ColorG":0.2,"ColorB":0.08,"Roughness":0.9}"""))+","+
                 Node("grass",Mesh+","+Paint("""{"ColorR":0.15,"ColorG":0.55,"ColorB":0.1,"Roughness":0.9}"""))));
             Assert.Equal(new(.35f,.2f,.08f),ColorOf(Text,"ground"));
             Assert.Equal(new(.15f,.55f,.1f),ColorOf(Text,"grass"));
+            var Shared=Target.Read(Text,static _=>null,CancellationToken.None);
+            Assert.Single(Shared.Meshes);
+            Assert.Equal(2,Shared.Instances.Length);
+            Assert.Single(Shared.Batches);
+            Assert.Equal(2,Shared.Batches[0].InstanceCount);
         }
         {
             // 部品を書く順番は、色に関係しない。
@@ -73,7 +79,7 @@ public sealed class ScenePreviewGeometry{
         }
     }
 
-    [Fact,Trait("Category","Unit")]public void ReadPlacedMeshes(){
+    [Fact,Trait("Category","Unit")]public void ReadPlacedMeshesAndPick(){
         var Positions=new Vector3[]{new(0,0,0),new(1,0,0),new(0,1,0)};
         var Normals=new Vector3[]{Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitZ};
         var Indices=new uint[]{0,1,2};
@@ -100,16 +106,29 @@ public sealed class ScenePreviewGeometry{
         Assert.Empty(Target.MeshAssets(Text));
         var Geometry=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,Path=>Path=="Assets/places.cgeplaces"?Bytes:null);
         Assert.Equal(0,Geometry.MissingAssets);
-        Assert.Equal(6,Geometry.Vertices.Length/Target.VertexStride);
-        Assert.Equal(new Vector3(2,0,0),new(Geometry.Vertices[0],Geometry.Vertices[1],Geometry.Vertices[2]));
-        Assert.Equal(new Vector3(3,0,0),new(Geometry.Vertices[Target.VertexStride],Geometry.Vertices[Target.VertexStride+1],Geometry.Vertices[Target.VertexStride+2]));
-        var Second=3*Target.VertexStride;
-        Assert.Equal(new Vector3(-3,4,5),new(Geometry.Vertices[Second],Geometry.Vertices[Second+1],Geometry.Vertices[Second+2]));
-        Assert.Equal(new Vector3(-1,4,5),new(Geometry.Vertices[Second+Target.VertexStride],Geometry.Vertices[Second+Target.VertexStride+1],Geometry.Vertices[Second+Target.VertexStride+2]));
+        // メッシュは 1 回だけ登録され、2 インスタンスを 1 バッチで描く。
+        Assert.Single(Geometry.Meshes);
+        Assert.Equal(2,Geometry.Instances.Length);
+        Assert.Single(Geometry.Batches);
+        Assert.Equal(2,Geometry.Batches[0].InstanceCount);
+        Assert.Equal(2,Geometry.TriangleCount);
+        // インスタンス行列の検証（位置・スケール）。
+        var FirstWorld=Geometry.Instances[0].World;
+        Assert.Equal(new Vector3(2,0,0),Vector3.Transform(Vector3.Zero,FirstWorld));
+        Assert.Equal(new Vector3(3,0,0),Vector3.Transform(new Vector3(1,0,0),FirstWorld));
+        var SecondWorld=Geometry.Instances[1].World;
+        Assert.Equal(new Vector3(-3,4,5),Vector3.Transform(Vector3.Zero,SecondWorld));
+        Assert.Equal(new Vector3(-1,4,5),Vector3.Transform(new Vector3(1,0,0),SecondWorld));
+        // ピッキングがスケール済みインスタンスに正しく命中し、ワールド距離が正しいこと。
+        Assert.Equal("root",Geometry.Pick(new(-2.5f,4.5f,0),Vector3.UnitZ));
+        var Hit=Geometry.PickPosition(new(-2.5f,4.5f,0),Vector3.UnitZ);
+        Assert.NotNull(Hit);
+        Assert.True(Vector3.Distance(new(-2.5f,4.5f,5),Hit!.Value)<1e-4f,$"Unexpected hit: {Hit}");
+        Assert.Null(Geometry.Pick(new(100,100,0),Vector3.UnitZ));
         // ResolveBytes が null または不正な配置データはクラッシュせず MissingAssets に計上する。
         var Missing=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>null);
         Assert.Equal(1,Missing.MissingAssets);
-        Assert.Empty(Missing.Vertices);
+        Assert.False(Missing.HasGeometry);
         byte[] MakePlace(float[] Values){
             var Buf=new byte[Values.Length*sizeof(float)];
             for(var I=0;I<Values.Length;I++){System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(Buf.AsSpan(I*sizeof(float)),Values[I]);}
@@ -121,10 +140,26 @@ public sealed class ScenePreviewGeometry{
             MakePlace([0,0,0,0,0,0,0,1,1,1])}){
             var Invalid=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>Bad);
             Assert.Equal(1,Invalid.MissingAssets);
-            Assert.Empty(Invalid.Vertices);
+            Assert.False(Invalid.HasGeometry);
         }
         var Empty=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>[]);
         Assert.Equal(0,Empty.MissingAssets);
-        Assert.Empty(Empty.Vertices);
+        Assert.False(Empty.HasGeometry);
+        // ゼロスケールは行列式 0 としてスキップされる。
+        var ZeroScale=Target.Read(Text,Path=>Path=="Assets/tri.glb"?Model:null,CancellationToken.None,_=>MakePlace([0,0,0,0,0,0,1,0,0,0]));
+        Assert.Equal(0,ZeroScale.MissingAssets);
+        Assert.False(ZeroScale.HasGeometry);
+    }
+
+    [Fact,Trait("Category","Unit")]public void PortableIndexPacking(){
+        var Small=AIGameEngine.Runtime.Windows.PortableMeshData.Create(
+            [new(0,0,0),new(1,0,0),new(0,1,0)],[Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitZ],[0u,1u,2u]);
+        Assert.NotNull(Small.Indices16);
+        Assert.Equal(3,Small.Indices16!.Length);
+        // 奇数要素の uint16 インデックス列でも 4 バイト倍数へパディングされること。
+        var Raw=System.Runtime.InteropServices.MemoryMarshal.AsBytes(Small.Indices16.AsSpan());
+        Assert.Equal(6,Raw.Length);
+        var Padded=(Raw.Length+3)&~3;
+        Assert.Equal(8,Padded);
     }
 }

@@ -341,8 +341,9 @@ async function start() {
                 const instance=plan[page++];
                 const mesh=meshes.get(frame[headerSize+instance*drawStride]);
                 shadows.setBindGroup(0,objects[instance].group);
-                shadows.setVertexBuffer(0,mesh.buffer);
-                shadows.draw(mesh.count);
+                shadows.setVertexBuffer(0,mesh.vertexBuffer);
+                shadows.setIndexBuffer(mesh.indexBuffer,mesh.indexFormat);
+                shadows.drawIndexed(mesh.indexCount);
             }
         }
         shadows.end();
@@ -357,10 +358,17 @@ async function start() {
         for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++) {
             const id=frame[i];
             if(!meshes.has(id)){
-                const data=api.Mesh(id);
-                const buffer=device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
-                device.queue.writeBuffer(buffer,0,data);
-                meshes.set(id,{buffer,count:data.byteLength/24,bounds:meshBounds(data)});
+                const vertices=api.MeshVertices(id);
+                const packed=api.MeshIndices(id);
+                const header=new Uint32Array(packed.buffer,packed.byteOffset,2);
+                const indexFormat=header[0]===16?"uint16":"uint32";
+                const indexCount=header[1];
+                const indices=packed.subarray(8);
+                const vertexBuffer=device.createBuffer({size:Math.max(4,vertices.byteLength),usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
+                if(vertices.byteLength>0) device.queue.writeBuffer(vertexBuffer,0,vertices);
+                const indexBuffer=device.createBuffer({size:Math.max(4,indices.byteLength),usage:GPUBufferUsage.INDEX|GPUBufferUsage.COPY_DST});
+                if(indices.byteLength>0) device.queue.writeBuffer(indexBuffer,0,indices);
+                meshes.set(id,{vertexBuffer,indexBuffer,indexFormat,indexCount,bounds:meshBounds(vertices)});
             }
             if(!objects[instance]){
                 const buffer=device.createBuffer({label:"aige-object-"+instance,size:uniformFloats*4,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
@@ -399,8 +407,9 @@ async function start() {
                 if(frame[i+drawStride-1]===0) continue;
                 const mesh=meshes.get(frame[i]);
                 shadows.setBindGroup(0,objects[instance].group);
-                shadows.setVertexBuffer(0,mesh.buffer);
-                shadows.draw(mesh.count);
+                shadows.setVertexBuffer(0,mesh.vertexBuffer);
+                shadows.setIndexBuffer(mesh.indexBuffer,mesh.indexFormat);
+                shadows.drawIndexed(mesh.indexCount);
             }
             shadows.end();
         }
@@ -412,8 +421,9 @@ async function start() {
             for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++){
                 const mesh=meshes.get(frame[i]);
                 receiver.setBindGroup(0,objects[instance].group);
-                receiver.setVertexBuffer(0,mesh.buffer);
-                receiver.draw(mesh.count);
+                receiver.setVertexBuffer(0,mesh.vertexBuffer);
+                receiver.setIndexBuffer(mesh.indexBuffer,mesh.indexFormat);
+                receiver.drawIndexed(mesh.indexCount);
             }
             receiver.end();
         }
@@ -430,8 +440,9 @@ async function start() {
         for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++){
             const mesh=meshes.get(frame[i]);
             pass.setBindGroup(0,objects[instance].group);
-            pass.setVertexBuffer(0,mesh.buffer);
-            pass.draw(mesh.count);
+            pass.setVertexBuffer(0,mesh.vertexBuffer);
+            pass.setIndexBuffer(mesh.indexBuffer,mesh.indexFormat);
+            pass.drawIndexed(mesh.indexCount);
         }
         pass.end();
         let final=plain;

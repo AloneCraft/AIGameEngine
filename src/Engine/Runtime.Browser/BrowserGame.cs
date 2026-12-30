@@ -79,7 +79,9 @@ public static partial class BrowserGame{
     public static void Point(float X,float Y,bool Inside,int Button,bool IsFinger)=>
         Primary?.Controls.Point(X,Y,Inside,Button<0?null:Button!=0,IsFinger);
     [JSExport]
-    public static byte[] Mesh(int Index)=>Primary?.Mesh(Index)??[];
+    public static byte[] MeshVertices(int Index)=>Primary?.MeshVertices(Index)??[];
+    [JSExport]
+    public static byte[] MeshIndices(int Index)=>Primary?.MeshIndices(Index)??[];
     [JSExport]
     public static int ShadowAtlasSize()=>VirtualShadowPageWindow.AtlasSize;
     [JSExport]
@@ -131,7 +133,22 @@ internal sealed class BrowserGameSession:IDisposable{
         return this.Host.PortableScene.Latest;
     }
 
-    internal byte[] Mesh(int Index)=>MemoryMarshal.AsBytes(this.Host.PortableScene.Mesh(Index).ToFlatVertices().AsSpan()).ToArray();
+    internal byte[] MeshVertices(int Index)=>MemoryMarshal.AsBytes(this.Host.PortableScene.Mesh(Index).Vertices.AsSpan()).ToArray();
+    /// <summary>先頭 8 バイトに indexFormat (16 または 32) と indexCount、続けて 4 バイト境界へ揃えたインデックス列を返す。</summary>
+    internal byte[] MeshIndices(int Index){
+        var Mesh=this.Host.PortableScene.Mesh(Index);
+        var Format=Mesh.Indices16!=null?16u:32u;
+        ReadOnlySpan<byte> Payload=Mesh.Indices16 is {} Small
+            ?MemoryMarshal.AsBytes(Small.AsSpan())
+            :MemoryMarshal.AsBytes((Mesh.Indices32??[]).AsSpan());
+        var Count=(uint)(Mesh.Indices16?.Length??Mesh.Indices32?.Length??0);
+        var Padded=(Payload.Length+3)&~3;
+        var Result=new byte[8+Padded];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(Result.AsSpan(0,4),Format);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(Result.AsSpan(4,4),Count);
+        Payload.CopyTo(Result.AsSpan(8));
+        return Result;
+    }
 
     internal byte[] Effects(float LensX,float LensY){
         if(this.Host.PortableScene.Latest is not {} Frame){return [];}

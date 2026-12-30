@@ -49,7 +49,7 @@ internal sealed unsafe partial class CubeViewport{
     /// <summary>1 コマごとに、いまの視点と画面の画素数を知らせる。</summary>
     internal Action<ViewportMoment,int,int>? Drawing{get;private set;}
     /// <summary>届いた絵を下地にしている間は真。</summary>
-    internal bool ShowsPicture=>this.PictureMoment!=null&&this.SceneVertices!=null;
+    internal bool ShowsPicture=>this.PictureMoment!=null&&this.SceneLighting!=null;
 
     /// <summary>いま下地にしている絵を頼んだ時点。軽い表示の間は null。</summary>
     internal ViewportMoment? ShownMoment=>this.PictureMoment;

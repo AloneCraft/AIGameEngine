@@ -15,13 +15,23 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private static readonly string Shader=CubeViewportShaders.SceneShader+"\n"+MarkShader+"\n"+ExposureShader+"\n"+PictureShader;
 
     private readonly Stopwatch Clock=Stopwatch.StartNew();
+    private readonly struct MeshBuffer(GpuBuffer* Vertices,ulong VertexBytes,GpuBuffer* Indices,ulong IndexBytes,uint IndexCount){
+        internal readonly GpuBuffer* Vertices=Vertices;
+        internal readonly ulong VertexBytes=VertexBytes;
+        internal readonly GpuBuffer* Indices=Indices;
+        internal readonly ulong IndexBytes=IndexBytes;
+        internal readonly uint IndexCount=IndexCount;
+    }
+
     private RenderPipeline* Pipeline;
     private RenderPipeline* ScenePipeline;
     private RenderPipeline* SkyPipeline;
     private RenderPipeline* DisplayPipeline;
     private RenderPipeline* ShadowPipeline;
     private GpuBuffer* Uniforms;
-    private GpuBuffer* SceneBuffer;
+    private MeshBuffer[] MeshBuffers=[];
+    private GpuBuffer* InstanceBuffer;
+    private ulong InstanceBufferSize;
     private BindGroup* Group;
     private BindGroup* SceneGroup;
     private BindGroup* SkyGroup;
@@ -37,8 +47,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private const uint ShadowSize=2048;
     private const uint UniformSize=38*16;
     private const uint SceneStride=ScenePreviewGeometry.VertexStride*sizeof(float);
-    private ScenePreviewGeometry? SceneLighting;
-    private float[]? SceneVertices,UploadedVertices;
+    private const uint InstanceBytes=ScenePreviewGeometry.InstanceStride*sizeof(float);
+    private ScenePreviewGeometry? SceneLighting,UploadedScene;
     private int SelectedNode=-1;
     private Texture* Depth;
     private TextureView* DepthView;
@@ -56,16 +66,15 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     internal event Action? ViewChanged;
     internal (Vector3 Position,Quaternion Rotation) ViewPose=>(this.Position,Quaternion.CreateFromYawPitchRoll(this.Yaw,this.Pitch,0));
 
-    internal void ShowScene(float[]? Vertices,Vector3 Center,float Radius,bool Frame,ScenePreviewGeometry? Lighting=null){
-        this.SceneVertices=Vertices;
-        this.SceneLighting=Lighting;
+    internal void ShowScene(ScenePreviewGeometry? Scene,bool Frame){
+        this.SceneLighting=Scene;
         this.Moved=null;
         this.DraggedLight=null;
         this.ShadowDirty=true;
-        if(Frame&&Vertices is {Length:>0}){
+        if(Frame&&Scene is {HasGeometry:true}){
             this.Yaw=0;
             this.Pitch=.53f;
-            this.Position=Center+new Vector3(0,Radius*1.25f,-Radius*2.12f);
+            this.Position=Scene.Center+new Vector3(0,Scene.Radius*1.25f,-Scene.Radius*2.12f);
         }
         this.Invalidate();
         this.ViewChanged?.Invoke();
@@ -279,13 +288,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             var Attributes=stackalloc VertexAttribute[]{
                 new(){Format=VertexFormat.Float32x3,Offset=0,ShaderLocation=0},
                 new(){Format=VertexFormat.Float32x3,Offset=12,ShaderLocation=1},
-                new(){Format=VertexFormat.Float32,Offset=24,ShaderLocation=2},
-                new(){Format=VertexFormat.Float32x3,Offset=28,ShaderLocation=3},
-                new(){Format=VertexFormat.Float32x3,Offset=40,ShaderLocation=4},
-                new(){Format=VertexFormat.Float32x3,Offset=52,ShaderLocation=5},
-                new(){Format=VertexFormat.Float32x3,Offset=64,ShaderLocation=6}
             };
-            var VertexLayout=new VertexBufferLayout{ArrayStride=SceneStride,StepMode=VertexStepMode.Vertex,Attributes=Attributes,AttributeCount=7};
+            var VertexLayout=new VertexBufferLayout{ArrayStride=SceneStride,StepMode=VertexStepMode.Vertex,Attributes=Attributes,AttributeCount=2};
             PipelineSpec.Vertex.EntryPoint=SceneName;
             PipelineSpec.Vertex.BufferCount=1;
             PipelineSpec.Vertex.Buffers=&VertexLayout;
@@ -315,9 +319,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 this.Uniforms=Api.DeviceCreateBuffer(Context.Device,&BufferSpec);
             }
             this.Group=this.CreateGroup(Context,this.Pipeline);
-            this.SceneGroup=this.CreateGroup(Context,this.ScenePipeline);
             this.SkyGroup=this.CreateGroup(Context,this.SkyPipeline);
-            if(this.Uniforms==null||this.Group==null||this.SceneGroup==null||this.SkyGroup==null){throw new InvalidOperationException("WebGPU の定数バッファーを作成できません。");}
+            if(this.Uniforms==null||this.Group==null||this.SkyGroup==null){throw new InvalidOperationException("WebGPU の定数バッファーを作成できません。");}
             this.InitShadow(Context,Module,&VertexLayout);
             this.InitMarks(Context,Module,&VertexLayout);
             this.InitExposure(Context,Module);
@@ -340,11 +343,38 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         }finally{Api.BindGroupLayoutRelease(Layout);}
     }
 
+    private BindGroup* CreateInstanceGroup(WebGpuCanvasContext Context,RenderPipeline* Pipeline){
+        var Api=Context.Api;
+        var Layout=Api.RenderPipelineGetBindGroupLayout(Pipeline,0);
+        try{
+            var Entries=stackalloc BindGroupEntry[]{
+                new(){Binding=0,Buffer=this.Uniforms,Size=UniformSize},
+                new(){Binding=10,Buffer=this.InstanceBuffer,Size=this.InstanceBufferSize},
+            };
+            var GroupSpec=new BindGroupDescriptor{Layout=Layout,EntryCount=2,Entries=Entries};
+            return Api.DeviceCreateBindGroup(Context.Device,&GroupSpec);
+        }finally{Api.BindGroupLayoutRelease(Layout);}
+    }
+
+    private void ReleaseInstanceGroups(WebGPU Api){
+        if(this.SceneGroup!=null){Api.BindGroupRelease(this.SceneGroup);this.SceneGroup=null;}
+        if(this.ShadowGroup!=null){Api.BindGroupRelease(this.ShadowGroup);this.ShadowGroup=null;}
+        if(this.ChosenGroup!=null){Api.BindGroupRelease(this.ChosenGroup);this.ChosenGroup=null;}
+    }
+
+    private void ReleaseMeshBuffers(WebGPU Api){
+        foreach(var Mesh in this.MeshBuffers){
+            if(Mesh.Vertices!=null){Api.BufferRelease(Mesh.Vertices);}
+            if(Mesh.Indices!=null){Api.BufferRelease(Mesh.Indices);}
+        }
+        this.MeshBuffers=[];
+    }
+
     private void InitShadow(WebGpuCanvasContext Context,ShaderModule* Module,VertexBufferLayout* VertexLayout){
         var Api=Context.Api;
-        var PositionAttributes=stackalloc VertexAttribute[]{VertexLayout->Attributes[0],VertexLayout->Attributes[2]};
+        var PositionAttributes=stackalloc VertexAttribute[]{VertexLayout->Attributes[0]};
         var PositionLayout=*VertexLayout;
-        PositionLayout.AttributeCount=2;
+        PositionLayout.AttributeCount=1;
         PositionLayout.Attributes=PositionAttributes;
         fixed(byte* ShadowVertex="shadow_vs\0"u8,ShadowFragment="shadow_fs\0"u8){
             var Fragment=new FragmentState{Module=Module,EntryPoint=ShadowFragment};
@@ -373,7 +403,6 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         }
         this.ShadowView=Api.TextureCreateView(this.ShadowTexture,null);
         if(this.ShadowView==null){throw new InvalidOperationException("WebGPU のシャドウビューを作成できません。");}
-        this.ShadowGroup=this.CreateGroup(Context,this.ShadowPipeline);
         var Layout=Api.RenderPipelineGetBindGroupLayout(this.ScenePipeline,1);
         try{
             var Bindings=stackalloc BindGroupEntry[]{
@@ -383,11 +412,11 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             var Spec=new BindGroupDescriptor{Layout=Layout,EntryCount=2,Entries=Bindings};
             this.ShadowSamplingGroup=Api.DeviceCreateBindGroup(Context.Device,&Spec);
         }finally{Api.BindGroupLayoutRelease(Layout);}
-        if(this.ShadowGroup==null||this.ShadowSamplingGroup==null){throw new InvalidOperationException("WebGPU のシャドウマップをバインドできません。");}
+        if(this.ShadowSamplingGroup==null){throw new InvalidOperationException("WebGPU のシャドウマップをバインドできません。");}
         this.ShadowDirty=true;
     }
 
-    private void RenderShadow(WebGPU Api,CommandEncoder* Encoder,int VertexCount){
+    private void RenderShadow(WebGPU Api,CommandEncoder* Encoder,ScenePreviewGeometry Scene){
         var Depth=new RenderPassDepthStencilAttachment{
             View=this.ShadowView,DepthClearValue=1,DepthLoadOp=LoadOp.Clear,DepthStoreOp=StoreOp.Store,StencilReadOnly=true,
         };
@@ -396,24 +425,57 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         try{
             Api.RenderPassEncoderSetPipeline(Pass,this.ShadowPipeline);
             Api.RenderPassEncoderSetBindGroup(Pass,0,this.ShadowGroup,0,(uint*)null);
-            Api.RenderPassEncoderSetVertexBuffer(Pass,0,this.SceneBuffer,0,(ulong)VertexCount*SceneStride);
-            Api.RenderPassEncoderDraw(Pass,(uint)VertexCount,1,0,0);
+            foreach(var Batch in Scene.Batches){
+                var Mesh=this.MeshBuffers[Batch.MeshIndex];
+                Api.RenderPassEncoderSetVertexBuffer(Pass,0,Mesh.Vertices,0,Mesh.VertexBytes);
+                Api.RenderPassEncoderSetIndexBuffer(Pass,Mesh.Indices,IndexFormat.Uint32,0,Mesh.IndexBytes);
+                Api.RenderPassEncoderDrawIndexed(Pass,Mesh.IndexCount,(uint)Batch.InstanceCount,0,0,(uint)Batch.FirstInstance);
+            }
             Api.RenderPassEncoderEnd(Pass);
         }finally{Api.RenderPassEncoderRelease(Pass);}
     }
 
     private void UploadScene(WebGpuCanvasContext Context){
-        if(ReferenceEquals(this.SceneVertices,this.UploadedVertices)){return;}
+        if(ReferenceEquals(this.SceneLighting,this.UploadedScene)){return;}
         var Api=Context.Api;
-        if(this.SceneBuffer!=null){Api.BufferRelease(this.SceneBuffer);this.SceneBuffer=null;}
-        if(this.SceneVertices is {Length:>0} Vertices){
-            var Size=(ulong)Vertices.Length*sizeof(float);
-            var Descriptor=new BufferDescriptor{Size=Size,Usage=BufferUsage.Vertex|BufferUsage.CopyDst};
-            this.SceneBuffer=Api.DeviceCreateBuffer(Context.Device,&Descriptor);
-            if(this.SceneBuffer==null){throw new InvalidOperationException("シーンの頂点バッファーを作成できません。");}
-            fixed(float* Data=Vertices){Api.QueueWriteBuffer(Context.Queue,this.SceneBuffer,0,Data,(nuint)Size);}
+        this.ReleaseInstanceGroups(Api);
+        this.ReleaseMeshBuffers(Api);
+        if(this.InstanceBuffer!=null){Api.BufferRelease(this.InstanceBuffer);this.InstanceBuffer=null;this.InstanceBufferSize=0;}
+        if(this.SceneLighting is {HasGeometry:true} Scene){
+            var Uploaded=new MeshBuffer[Scene.Meshes.Length];
+            for(var I=0;I<Scene.Meshes.Length;I++){
+                var Mesh=Scene.Meshes[I];
+                if(Mesh.Vertices.Length==0||Mesh.Indices.Length==0){continue;}
+                var VertexBytes=(ulong)Mesh.Vertices.Length*sizeof(float);
+                var VertexSpec=new BufferDescriptor{Size=VertexBytes,Usage=BufferUsage.Vertex|BufferUsage.CopyDst};
+                var VertexBuffer=Api.DeviceCreateBuffer(Context.Device,&VertexSpec);
+                if(VertexBuffer==null){throw new InvalidOperationException("シーンの頂点バッファーを作成できません。");}
+                fixed(float* Data=Mesh.Vertices){Api.QueueWriteBuffer(Context.Queue,VertexBuffer,0,Data,(nuint)VertexBytes);}
+                var IndexBytes=(ulong)Mesh.Indices.Length*sizeof(uint);
+                var IndexSpec=new BufferDescriptor{Size=IndexBytes,Usage=BufferUsage.Index|BufferUsage.CopyDst};
+                var IndexBuffer=Api.DeviceCreateBuffer(Context.Device,&IndexSpec);
+                if(IndexBuffer==null){
+                    Api.BufferRelease(VertexBuffer);
+                    throw new InvalidOperationException("シーンの索引バッファーを作成できません。");}
+                fixed(uint* Indices=Mesh.Indices){Api.QueueWriteBuffer(Context.Queue,IndexBuffer,0,Indices,(nuint)IndexBytes);}
+                Uploaded[I]=new(VertexBuffer,VertexBytes,IndexBuffer,IndexBytes,(uint)Mesh.Indices.Length);
+            }
+            this.MeshBuffers=Uploaded;
+            var Size=Math.Max((ulong)Scene.InstanceBuffer.Length*sizeof(float),InstanceBytes);
+            var InstanceSpec=new BufferDescriptor{Size=Size,Usage=BufferUsage.Storage|BufferUsage.CopyDst};
+            this.InstanceBuffer=Api.DeviceCreateBuffer(Context.Device,&InstanceSpec);
+            if(this.InstanceBuffer==null){throw new InvalidOperationException("シーンのインスタンスバッファーを作成できません。");}
+            this.InstanceBufferSize=Size;
+            fixed(float* Data=Scene.InstanceBuffer){Api.QueueWriteBuffer(Context.Queue,this.InstanceBuffer,0,Data,(nuint)((ulong)Scene.InstanceBuffer.Length*sizeof(float)));}
+            this.SceneGroup=this.CreateInstanceGroup(Context,this.ScenePipeline);
+            this.ShadowGroup=this.CreateInstanceGroup(Context,this.ShadowPipeline);
+            this.ChosenGroup=this.CreateInstanceGroup(Context,this.ChosenPipeline);
+            if(this.SceneGroup==null||this.ShadowGroup==null||this.ChosenGroup==null){
+                throw new InvalidOperationException("シーンのインスタンスバインドグループを作成できません。");
+            }
         }
-        this.UploadedVertices=this.SceneVertices;
+        this.UploadedScene=this.SceneLighting;
+        this.InvalidateChosenBatches();
     }
 
     protected override void RenderOverride(WebGpuCanvasContext Context){
@@ -491,7 +553,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         var Search=MathF.Ceiling(Half+1.5f*Scale+1);
         (Vector2 Low,Vector2 High,Vector2 Center,float Periods) Shape=default;
         var (CueAxis,CueSide,CueCenter,CueReach)=(Vector3.UnitX,Vector3.UnitY,Vector3.Zero,1f);
-        if(Chosen.Count>0&&this.ChosenSpan is {} Span){
+        if(Chosen.Length>0&&this.ChosenSpan is {} Span){
             Shape=this.MeasureOutline(Span);
             if(this.Marks.Cue is {} Cue){
                 var Size=(Span.Maximum-Span.Minimum)*.5f;
@@ -508,7 +570,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         // 画面の色にする式。0 は見本の箱、1 はフィルム調を使わないシーン、2 はフィルム調のシーン、3 はゲームの描画結果。
         var DisplayMode=0;
         var Backdrop=new Color(.10,.18,.24,0);
-        if(this.SceneVertices!=null){
+        if(this.SceneLighting!=null){
             DisplayMode=this.ShowsPicture?3:Lighting?.UseUnrealFilmic==true?2:1;
             // 空のないシーンの背景も、ゲームの背景と同じ光にする。log2(1+光) で書く。
             Backdrop=new(.0732,.1289,.2456,0);
@@ -523,7 +585,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             new((Lighting?.SunRadiance??new Vector3(.64f))*this.TimelineSunScale,Bias),new((Lighting?.SkyRadiance??new Vector3(.36f))*SkyShade,HasShadow?1:0),
             new((Lighting?.AtmosphereRadiance??Vector3.Zero)*SkyShade,DisplayMode),
             new(Toward,Lighting?.AtmosphereRadiance==null?0:1),
-            Chosen.Count>0?new(this.SelectedNode,Chosen.LastNode,Dragged.X,Dragged.Y):new(-2,-1,Dragged.X,Dragged.Y),
+            Chosen.Length>0?new(this.SelectedNode,this.ChosenLastNode,Dragged.X,Dragged.Y):new(-2,-1,Dragged.X,Dragged.Y),
             new(CueAxis,this.Marks.CueMode=="Scale"?2:this.Marks.CueMode=="Rotation"?1:0),
             new(CueSide,this.Marks.Cue?.Part??0),new(CueCenter,CueReach),
             new(Moved.M11,Moved.M12,Moved.M13,Moved.M14),new(Moved.M21,Moved.M22,Moved.M23,Moved.M24),
@@ -538,8 +600,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         Api.QueueWriteBuffer(Context.Queue,this.Uniforms,0,Camera,UniformSize);
         var Encoder=Api.DeviceCreateCommandEncoder(Context.Device,null);
         try{
-            if(this.ShadowDirty&&HasShadow&&this.SceneBuffer!=null&&!this.ShowsPicture){
-                this.RenderShadow(Api,Encoder,this.SceneVertices!.Length/ScenePreviewGeometry.VertexStride);
+            if(this.ShadowDirty&&HasShadow&&this.InstanceBuffer!=null&&Lighting is {HasGeometry:true}&&!this.ShowsPicture){
+                this.RenderShadow(Api,Encoder,Lighting);
             }
             var Color=new RenderPassColorAttachment{
                 View=this.EncodedSceneView,DepthSlice=uint.MaxValue,LoadOp=LoadOp.Clear,StoreOp=StoreOp.Store,
@@ -551,17 +613,21 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             var Descriptor=new RenderPassDescriptor{ColorAttachmentCount=1,ColorAttachments=&Color,DepthStencilAttachment=&DepthAttachment};
             var Pass=Api.CommandEncoderBeginRenderPass(Encoder,&Descriptor);
             try{
-                if(this.SceneVertices==null){
+                if(this.SceneLighting==null){
                     Api.RenderPassEncoderSetPipeline(Pass,this.Pipeline);
                     Api.RenderPassEncoderSetBindGroup(Pass,0,this.Group,0,(uint*)null);
                     Api.RenderPassEncoderDraw(Pass,36,1,0,0);
                     Api.RenderPassEncoderDraw(Pass,6,1,36,0);
-                }else if(this.SceneBuffer!=null){
+                }else if(this.InstanceBuffer!=null&&this.SceneGroup!=null&&this.SceneLighting.HasGeometry){
                     Api.RenderPassEncoderSetPipeline(Pass,this.ScenePipeline);
                     Api.RenderPassEncoderSetBindGroup(Pass,0,this.SceneGroup,0,(uint*)null);
                     Api.RenderPassEncoderSetBindGroup(Pass,1,this.ShadowSamplingGroup,0,(uint*)null);
-                    Api.RenderPassEncoderSetVertexBuffer(Pass,0,this.SceneBuffer,0,(ulong)this.SceneVertices.Length*sizeof(float));
-                    Api.RenderPassEncoderDraw(Pass,(uint)this.SceneVertices.Length/(SceneStride/sizeof(float)),1,0,0);
+                    foreach(var Batch in this.SceneLighting.Batches){
+                        var Mesh=this.MeshBuffers[Batch.MeshIndex];
+                        Api.RenderPassEncoderSetVertexBuffer(Pass,0,Mesh.Vertices,0,0);
+                        Api.RenderPassEncoderSetIndexBuffer(Pass,Mesh.Indices,IndexFormat.Uint32,0,0);
+                        Api.RenderPassEncoderDrawIndexed(Pass,Mesh.IndexCount,(uint)Batch.InstanceCount,0,0,(uint)Batch.FirstInstance);
+                    }
                 }
                 if(Lighting?.AtmosphereRadiance is not null){
                     Api.RenderPassEncoderSetPipeline(Pass,this.SkyPipeline);
@@ -607,16 +673,17 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         this.ReleaseExposure(Api);
         this.ReleasePicture(Api);
         if(this.Group!=null){Api.BindGroupRelease(this.Group);this.Group=null;}
-        if(this.SceneGroup!=null){Api.BindGroupRelease(this.SceneGroup);this.SceneGroup=null;}
+        this.ReleaseInstanceGroups(Api);
         if(this.SkyGroup!=null){Api.BindGroupRelease(this.SkyGroup);this.SkyGroup=null;}
-        if(this.ShadowGroup!=null){Api.BindGroupRelease(this.ShadowGroup);this.ShadowGroup=null;}
         if(this.ShadowSamplingGroup!=null){Api.BindGroupRelease(this.ShadowSamplingGroup);this.ShadowSamplingGroup=null;}
         if(this.ShadowView!=null){Api.TextureViewRelease(this.ShadowView);this.ShadowView=null;}
         if(this.ShadowTexture!=null){Api.TextureRelease(this.ShadowTexture);this.ShadowTexture=null;}
         if(this.ShadowSampler!=null){Api.SamplerRelease(this.ShadowSampler);this.ShadowSampler=null;}
         if(this.ShadowPipeline!=null){Api.RenderPipelineRelease(this.ShadowPipeline);this.ShadowPipeline=null;}
-        if(this.SceneBuffer!=null){Api.BufferRelease(this.SceneBuffer);this.SceneBuffer=null;}
-        this.UploadedVertices=null;
+        this.ReleaseMeshBuffers(Api);
+        if(this.InstanceBuffer!=null){Api.BufferRelease(this.InstanceBuffer);this.InstanceBuffer=null;this.InstanceBufferSize=0;}
+        this.UploadedScene=null;
+        this.InvalidateChosenBatches();
         if(this.ScenePipeline!=null){Api.RenderPipelineRelease(this.ScenePipeline);this.ScenePipeline=null;}
         if(this.SkyPipeline!=null){Api.RenderPipelineRelease(this.SkyPipeline);this.SkyPipeline=null;}
         if(this.DisplayPipeline!=null){Api.RenderPipelineRelease(this.DisplayPipeline);this.DisplayPipeline=null;}

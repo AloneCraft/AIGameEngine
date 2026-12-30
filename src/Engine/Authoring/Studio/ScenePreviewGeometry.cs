@@ -1,16 +1,47 @@
 using System.Numerics;
+using AIGameEngine.Import.Gltf;
 
 namespace AIGameEngine.Studio;
 
 /// <summary>
-/// 1 つの物の頂点の範囲と、子を含めた大きさ。子の頂点は、親の頂点のすぐ後ろに並ぶ。
+/// 1 つの物の境界ボックスと、子ノード番号の終端。
 /// </summary>
-internal readonly record struct NodeSpan(int First,int Own,int WithChildren,int LastNode,Vector3 Minimum,Vector3 Maximum);
+internal readonly record struct NodeSpan(int LastNode,Vector3 Minimum,Vector3 Maximum);
 
-internal sealed partial record ScenePreviewGeometry(float[] Vertices,string[] Nodes,Vector3 Center,float Radius,int MissingAssets,
+/// <summary>
+/// プレビュー用のユニークなメッシュ形状。Vertices は Position(3) + Normal(3) の 6 floats / 頂点。
+/// </summary>
+internal sealed record PreviewMesh(float[] Vertices,uint[] Indices,Vector3 Minimum,Vector3 Maximum);
+
+/// <summary>
+/// シーンに配置された 1 つのメッシュ描画要素。World はローカル→ワールド変換。
+/// </summary>
+internal readonly record struct PreviewInstance(int MeshIndex,int NodeIndex,Matrix4x4 World,Vector3 Color,ImportedWorldGrid? Grid);
+
+/// <summary>
+/// 同じメッシュを使う連続したインスタンスの範囲。DrawIndexed(indexCount, InstanceCount, 0, 0, FirstInstance) で描く。
+/// </summary>
+internal readonly record struct PreviewBatch(int MeshIndex,int FirstInstance,int InstanceCount);
+
+internal sealed partial record ScenePreviewGeometry(
+    PreviewMesh[] Meshes,PreviewInstance[] Instances,PreviewBatch[] Batches,float[] InstanceBuffer,
+    string[] Nodes,Vector3 Center,float Radius,int MissingAssets,
     Vector3 TowardLight,Vector3 SunRadiance,Vector3 SkyRadiance,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,
     bool UseUnrealFilmic,NodeSpan[] Spans,string? SunNode,Vector3 SkyDepth,string[] Lights,Vector3? Metering){
-    internal const int VertexStride=19;
+    /// <summary>PreviewMesh.Vertices の 1 頂点あたりの float 数（Position 3 + Normal 3）。</summary>
+    internal const int VertexStride=6;
+    /// <summary>InstanceBuffer の 1 インスタンスあたりの float 数（mat4x4f + colorAndNode + grid + mainColor + subColor = 128 bytes）。</summary>
+    internal const int InstanceStride=32;
+
+    internal int TriangleCount{
+        get{
+            var Total=0;
+            foreach(var Batch in this.Batches){Total+=(this.Meshes[Batch.MeshIndex].Indices.Length/3)*Batch.InstanceCount;}
+            return Total;
+        }
+    }
+
+    internal bool HasGeometry=>this.Instances.Length>0;
 
     // Metering は自動の露出の範囲で、最小と最大の EV100、露出補正。手動の露出では null。
     /// <summary>空と連動する太陽の ID。空がなければ、いちばん明るい平行光源があっても null。</summary>
@@ -43,21 +74,59 @@ internal sealed partial record ScenePreviewGeometry(float[] Vertices,string[] No
     private (string Id,float Distance)? PickHit(Vector3 Origin,Vector3 Direction){
         var Nearest=float.PositiveInfinity;
         var Selected=-1;
-        Vector3 Vertex(int Index)=>new(this.Vertices[Index],this.Vertices[Index+1],this.Vertices[Index+2]);
-        for(var I=0;I<this.Vertices.Length;I+=3*VertexStride){
-            var A=Vertex(I);var B=Vertex(I+VertexStride)-A;var C=Vertex(I+2*VertexStride)-A;
-            var Cross=Vector3.Cross(Direction,C);
-            var Determinant=Vector3.Dot(B,Cross);
-            if(MathF.Abs(Determinant)<1e-7f){continue;}
-            var From=Origin-A;
-            var U=Vector3.Dot(From,Cross)/Determinant;
-            if(U<0||U>1){continue;}
-            var Q=Vector3.Cross(From,B);
-            var V=Vector3.Dot(Direction,Q)/Determinant;
-            if(V<0||U+V>1){continue;}
-            var Distance=Vector3.Dot(C,Q)/Determinant;
-            if(Distance>.04f&&Distance<Nearest){Nearest=Distance;Selected=(int)this.Vertices[I+6];}
+        for(var InstIdx=0;InstIdx<this.Instances.Length;InstIdx++){
+            ref readonly var Instance=ref this.Instances[InstIdx];
+            if(!Matrix4x4.Invert(Instance.World,out var Inverse)){continue;}
+            var Mesh=this.Meshes[Instance.MeshIndex];
+            // レイ方向を正規化しないことで、ローカル空間の距離 t がそのままワールド空間の距離になる。
+            var LocalOrigin=Vector3.Transform(Origin,Inverse);
+            var LocalDirection=Vector3.TransformNormal(Direction,Inverse);
+            if(!IntersectsBox(LocalOrigin,LocalDirection,Mesh.Minimum,Mesh.Maximum,Nearest)){continue;}
+            var Vertices=Mesh.Vertices;
+            var Indices=Mesh.Indices;
+            for(var I=0;I<Indices.Length;I+=3){
+                var Ia=(int)Indices[I]*VertexStride;
+                var Ib=(int)Indices[I+1]*VertexStride;
+                var Ic=(int)Indices[I+2]*VertexStride;
+                var A=new Vector3(Vertices[Ia],Vertices[Ia+1],Vertices[Ia+2]);
+                var B=new Vector3(Vertices[Ib],Vertices[Ib+1],Vertices[Ib+2])-A;
+                var C=new Vector3(Vertices[Ic],Vertices[Ic+1],Vertices[Ic+2])-A;
+                var Cross=Vector3.Cross(LocalDirection,C);
+                var Determinant=Vector3.Dot(B,Cross);
+                if(MathF.Abs(Determinant)<1e-7f){continue;}
+                var From=LocalOrigin-A;
+                var U=Vector3.Dot(From,Cross)/Determinant;
+                if(U<0||U>1){continue;}
+                var Q=Vector3.Cross(From,B);
+                var V=Vector3.Dot(LocalDirection,Q)/Determinant;
+                if(V<0||U+V>1){continue;}
+                var Distance=Vector3.Dot(C,Q)/Determinant;
+                if(Distance>.04f&&Distance<Nearest){Nearest=Distance;Selected=Instance.NodeIndex;}
+            }
         }
         return Selected>=0?(this.Nodes[Selected],Nearest):null;
+    }
+
+    private static bool IntersectsBox(Vector3 Origin,Vector3 Direction,Vector3 Min,Vector3 Max,float MaxDistance){
+        var TMin=.04f;
+        var TMax=MaxDistance;
+        for(var Axis=0;Axis<3;Axis++){
+            var O=Axis==0?Origin.X:Axis==1?Origin.Y:Origin.Z;
+            var D=Axis==0?Direction.X:Axis==1?Direction.Y:Direction.Z;
+            var Low=Axis==0?Min.X:Axis==1?Min.Y:Min.Z;
+            var High=Axis==0?Max.X:Axis==1?Max.Y:Max.Z;
+            if(MathF.Abs(D)<1e-8f){
+                if(O<Low||O>High){return false;}
+                continue;
+            }
+            var InvD=1f/D;
+            var T1=(Low-O)*InvD;
+            var T2=(High-O)*InvD;
+            if(T1>T2){(T1,T2)=(T2,T1);}
+            if(T1>TMin){TMin=T1;}
+            if(T2<TMax){TMax=T2;}
+            if(TMin>TMax){return false;}
+        }
+        return true;
     }
 }

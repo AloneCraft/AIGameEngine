@@ -92,11 +92,11 @@ public sealed partial class StudioPage{
         if(!Reload&&Doc==this.ViewportDocument){return;}
         if(Reload||Doc!=this.ViewportDocument){this.ClearPhysicsOverlay();}
         this.ViewportLoad?.Cancel();
-        var Frame=Doc?.Path!=this.ViewportDocument?.Path||this.SceneGeometry?.Vertices.Length is null or 0;
+        var Frame=Doc?.Path!=this.ViewportDocument?.Path||this.SceneGeometry?.HasGeometry is not true;
         this.ViewportDocument=Doc;
         if(Doc==null||this.Game is not {} Name){
             this.SceneGeometry=null;
-            this.NavigationPreview.ShowScene(null,default,1,false);
+            this.NavigationPreview.ShowScene(null,false);
             this.SceneNotice.Text="";
             this.SceneNoticeArea.Visibility=Visibility.Collapsed;
             this.UpdateGameView();
@@ -104,7 +104,7 @@ public sealed partial class StudioPage{
         }
         if(Frame){
             this.SceneGeometry=null;
-            this.NavigationPreview.ShowScene([],default,1,false);
+            this.NavigationPreview.ShowScene(null,false);
         }
         this.UpdateGameView();
         this.SceneNotice.Text="シーンを読み込み中…";
@@ -121,17 +121,17 @@ public sealed partial class StudioPage{
             Load.Token.ThrowIfCancellationRequested();
             this.ExpandedScene=(Doc.Text,Expanded);
             this.SceneGeometry=Geometry;
-            this.NavigationPreview.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,Frame,Geometry);
+            this.NavigationPreview.ShowScene(Geometry,Frame);
             this.HighlightSceneNode();
             this.SceneNotice.Text=Geometry.MissingAssets>0?$"読み込めないモデル {Geometry.MissingAssets} 件":
-                Geometry.Vertices.Length==0?"描画できるメッシュがありません":"";
+                !Geometry.HasGeometry?"描画できるメッシュがありません":"";
             this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
         }catch(OperationCanceledException)when(Load.IsCancellationRequested){}
         catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             if(!Load.IsCancellationRequested){
                 this.ViewportDocument=null;
                 this.SceneGeometry=null;
-                this.NavigationPreview.ShowScene([],default,1,false);
+                this.NavigationPreview.ShowScene(null,false);
                 this.SceneNotice.Text=Error.Message;
                 this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
                 this.ShowViewState();
