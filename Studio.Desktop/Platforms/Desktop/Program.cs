@@ -4,10 +4,23 @@ namespace AIGameEngine.Studio;
 
 internal static class Program{
     [STAThread]
-    private static void Main(string[] Args){
+    private static int Main(string[] Args){
+        if(Args.Length>0){
+            switch(Args[0]){
+                case "--cge":return AIGameEngine.Cge.Program.RunMain(Args[1..]).GetAwaiter().GetResult();
+                case "--cook":return AIGameEngine.Cook.Cli.CookCliEntry.RunMain(Args[1..]).GetAwaiter().GetResult();
+                case "--game-compiler":return AIGameEngine.Compiler.GameCompilerEntry.RunMain(Args[1..]).GetAwaiter().GetResult();
+                case "--preview-host":AIGameEngine.EditorPreview.Host.EditorPreviewHostEntry.RunMain(Args[1..]).GetAwaiter().GetResult();return 0;
+                case "--engine-harness":return AIGameEngine.EngineHarness.Program.RunMain(Args[1..]).GetAwaiter().GetResult();
+                case "--game-harness":return AIGameEngine.GameHarness.Program.RunMain(Args[1..]).GetAwaiter().GetResult();
+                case "--mcp":AIGameEngine.Mcp.McpEntry.RunMain(Args[1..]).GetAwaiter().GetResult();return 0;
+                case "--studio-cli":return AIGameEngine.StudioCli.StudioCliEntry.RunMain(Args[1..]);
+                case "--unreal-import":return AIGameEngine.UnrealImport.Program.RunMain(Args[1..]);
+            }
+        }
         if(Args is ["--serve-studio",var Root]){
             ServeStudio(Root).GetAwaiter().GetResult();
-            return;
+            return 0;
         }
         var Builder=UnoPlatformHostBuilder.Create()
             .GraphicsBackend(Uno.UI.Composition.WebGpu.WebGpuBackend.CreateGraphicsProvider())
@@ -25,6 +38,7 @@ internal static class Program{
             Builder.App(()=>new App(Options,Controlled,Option("--game"),Option("--scene")));
         }
         Builder.UseX11().UseMacOS().UseWin32().Build().Run();
+        return 0;
     }
 
     private static async Task ServeStudio(string Root){

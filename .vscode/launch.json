@@ -2,15 +2,6 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "森の手紙配達 (Windows)",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "森の手紙配達をビルド",
-            "program": "${workspaceFolder}/Games/横スクロール見本/bin/Debug/net10.0-windows10.0.19041.0/win-x64/横スクロール見本.exe",
-            "cwd": "${workspaceFolder}/Games/横スクロール見本/bin/Debug/net10.0-windows10.0.19041.0/win-x64",
-            "console": "internalConsole"
-        },
-        {
             "name": "AIGameEngine Studio",
             "type": "coreclr",
             "request": "launch",
@@ -18,24 +9,6 @@
             "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
             "cwd": "${workspaceFolder}",
             "console": "internalConsole"
-        },
-        {
-            "name": "AIGameEngine Game Harness",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "ゲーム開発ハーネスをビルド",
-            "program": "${workspaceFolder}/tools/GameHarness/bin/Debug/net10.0/GameHarness.dll",
-            "cwd": "${workspaceFolder}",
-            "args": ["list"]
-        },
-        {
-            "name": "AIGameEngine Engine Harness",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "機能開発ハーネスをビルド",
-            "program": "${workspaceFolder}/tools/EngineHarness/bin/Debug/net10.0/EngineHarness.dll",
-            "cwd": "${workspaceFolder}",
-            "args": ["list"]
         },
         {
             "name": "Studio · WebGPU ビューポート",
@@ -48,13 +21,40 @@
             "console": "internalConsole"
         },
         {
-            "name": "TopDown (Windows)",
+            "name": "AIGameEngine Engine Harness",
             "type": "coreclr",
             "request": "launch",
-            "preLaunchTask": "TopDown (Windows) をビルド",
-            "program": "${workspaceFolder}/Templates/TopDown/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeTopDown.dll",
-            "cwd": "${workspaceFolder}/Templates/TopDown",
-            "console": "internalConsole"
+            "preLaunchTask": "Studio をビルド",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "cwd": "${workspaceFolder}",
+            "args": ["--engine-harness", "list"]
+        },
+        {
+            "name": "AIGameEngine Game Harness",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "Studio をビルド",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "cwd": "${workspaceFolder}",
+            "args": ["--game-harness", "list"]
+        },
+        {
+            "name": "AIGameEngine MCP",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "Studio をビルド",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "cwd": "${workspaceFolder}",
+            "args": ["--mcp"]
+        },
+        {
+            "name": "AIGameEngine Cge",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "Studio をビルド",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "cwd": "${workspaceFolder}",
+            "args": ["--cge"]
         },
         {
             "name": "Studio · WebAssembly (Edge)",
@@ -70,6 +70,24 @@
                 "args": ["--no-build", "-p:StudioBrowser=true", "-f", "net10.0-browserwasm", "--launch-profile", "Studio · WebAssembly"],
                 "cwd": "${workspaceFolder}/Studio.Desktop"
             }
+        },
+        {
+            "name": "森の手紙配達 (Windows)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "森の手紙配達をビルド",
+            "program": "${workspaceFolder}/Games/横スクロール見本/bin/Debug/net10.0-windows10.0.19041.0/win-x64/横スクロール見本.exe",
+            "cwd": "${workspaceFolder}/Games/横スクロール見本/bin/Debug/net10.0-windows10.0.19041.0/win-x64",
+            "console": "internalConsole"
+        },
+        {
+            "name": "TopDown (Windows)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "TopDown (Windows) をビルド",
+            "program": "${workspaceFolder}/Templates/TopDown/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeTopDown.dll",
+            "cwd": "${workspaceFolder}/Templates/TopDown",
+            "console": "internalConsole"
         }
     ]
 }

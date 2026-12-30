@@ -1,26 +1,52 @@
 [
     {
-        "Name": "森の手紙配達 (Windows)",
-        "Projects": [
-            { "Path": "Games\\横スクロール見本\\横スクロール見本.csproj", "Action": "Start" }
-        ]
-    },
-    {
         "Name": "AIGameEngine Studio",
         "Projects": [
-            { "Path": "Studio.Desktop\\Studio.Desktop.csproj", "Action": "Start" }
+            {
+                "Path": "Studio.Desktop\\Studio.Desktop.csproj",
+                "Action": "Start",
+                "DebugTarget": "AIGameEngine Studio"
+            }
         ]
     },
     {
-        "Name": "AIGameEngine Game Harness",
+        "Name": "Studio · WebGPU ビューポート",
         "Projects": [
-            { "Path": "tools\\GameHarness\\GameHarness.csproj", "Action": "Start" }
+            {
+                "Path": "Studio.Desktop\\Studio.Desktop.csproj",
+                "Action": "Start",
+                "DebugTarget": "Studio · WebGPU ビューポート"
+            }
         ]
     },
     {
         "Name": "AIGameEngine Engine Harness",
         "Projects": [
-            { "Path": "tools\\EngineHarness\\EngineHarness.csproj", "Action": "Start" }
+            {
+                "Path": "Studio.Desktop\\Studio.Desktop.csproj",
+                "Action": "Start",
+                "DebugTarget": "AIGameEngine Engine Harness"
+            }
+        ]
+    },
+    {
+        "Name": "AIGameEngine Game Harness",
+        "Projects": [
+            {
+                "Path": "Studio.Desktop\\Studio.Desktop.csproj",
+                "Action": "Start",
+                "DebugTarget": "AIGameEngine Game Harness"
+            }
+        ]
+    },
+    {
+        "Name": "AIGameEngine MCP",
+        "Projects": [
+            {
+                "Path": "Studio.Desktop\\Studio.Desktop.csproj",
+                "Action": "Start",
+                "DebugTarget": "AIGameEngine MCP"
+            }
         ]
     }
 ]

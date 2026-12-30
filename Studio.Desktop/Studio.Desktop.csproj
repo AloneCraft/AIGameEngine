@@ -5,6 +5,7 @@
     <TargetFrameworks Condition="'$(StudioBrowser)' == 'true'">$(StudioDotNetVersion)-desktop;$(StudioDotNetVersion)-browserwasm</TargetFrameworks>
     <UnoSingleProject>true</UnoSingleProject>
     <OutputType>Exe</OutputType>
+    <CgeStartupCandidate>true</CgeStartupCandidate>
     <RootNamespace>AIGameEngine.Studio</RootNamespace>
     <ApplicationTitle>AIGameEngine Studio</ApplicationTitle>
     <ApplicationId>org.aigameengine.studio</ApplicationId>

@@ -1,11 +1,33 @@
 {
     "profiles": {
         "AIGameEngine Studio": {
-            "commandName": "Project"
+            "commandName": "Project",
+            "workingDirectory": "$(SolutionDir)"
         },
         "Studio · WebGPU ビューポート": {
             "commandName": "Project",
-            "commandLineArgs": "--viewport-check"
+            "commandLineArgs": "--viewport-check",
+            "workingDirectory": "$(SolutionDir)"
+        },
+        "AIGameEngine Engine Harness": {
+            "commandName": "Project",
+            "commandLineArgs": "--engine-harness list",
+            "workingDirectory": "$(SolutionDir)"
+        },
+        "AIGameEngine Game Harness": {
+            "commandName": "Project",
+            "commandLineArgs": "--game-harness list",
+            "workingDirectory": "$(SolutionDir)"
+        },
+        "AIGameEngine MCP": {
+            "commandName": "Project",
+            "commandLineArgs": "--mcp",
+            "workingDirectory": "$(SolutionDir)"
+        },
+        "AIGameEngine Cge": {
+            "commandName": "Project",
+            "commandLineArgs": "--cge",
+            "workingDirectory": "$(SolutionDir)"
         },
         "Studio · WebAssembly": {
             "commandName": "Project",
