@@ -11,6 +11,7 @@ namespace AIGameEngine.Authoring.Dcc;
     DefaultIgnoreCondition=JsonIgnoreCondition.WhenWritingNull,
     UseStringEnumConverter=true)]
 [JsonSerializable(typeof(DccRecipeDocument))]
+[JsonSerializable(typeof(DccVfxRecipe))]
 internal sealed partial class DccRecipeJsonContext:JsonSerializerContext;
 
 /// <summary>

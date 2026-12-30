@@ -399,6 +399,7 @@
             <Button x:Name="ProfileButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="log" ui:Ui.Label="速さを調べる" Click="OpenProfile"/>
             <Border Style="{StaticResource UiMenuDivider}"/>
             <Button x:Name="ViewportDirectEditMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="brush" ui:Ui.Label="3D ビューポート直接編集" Click="SelectViewportEditSculpt"/>
+            <Button x:Name="VfxMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="motion" ui:Ui.Label="VFX・破壊・流体" Click="OpenVfxWorkspace"/>
             <Button x:Name="CaptureMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="video" ui:Ui.Label="実写演技を取り込む" Click="OpenCaptureWorkspace"/>
             <Button x:Name="ExternalGenMenuButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="ai" ui:Ui.Label="外部生成・履歴" Click="OpenExternalGenWorkspace"/>
             <Border Style="{StaticResource UiMenuDivider}"/>

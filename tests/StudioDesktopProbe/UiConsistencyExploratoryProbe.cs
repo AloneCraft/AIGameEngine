@@ -456,6 +456,31 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Settle(100);
         Require(this.Find<TextBlock>("Status").Text.Contains("復元",StringComparison.Ordinal),"AI 案を取消で状態復元が呼ばれません。");
 
+        // 5g. VFX・破壊・流体（見た目＋物理＋音）一体ワークスペースの切替・AI耳検査・Assets保存・タイムライン合図連動を確認
+        OpenDcc.Invoke(this.Page,["vfx.particles"]);
+        await this.Settle(150);
+        Require(DccSheet.Visibility==Visibility.Visible,"VFX・破壊・流体ワークスペースが開きません。");
+        this.AuditErgonomics(this.Page,"dcc-vfx");
+        var DestructionTab=Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="破壊物理");
+        await this.Click(DestructionTab);
+        await this.Settle(100);
+        var FluidTab=Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="流体・水");
+        await this.Click(FluidTab);
+        await this.Settle(100);
+        var AudioCheckBtn=Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="AI耳SE検査");
+        await this.Click(AudioCheckBtn);
+        await this.Settle(100);
+        var SaveVfxBtn=Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存");
+        await this.Click(SaveVfxBtn);
+        await this.Settle(140);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Effects/",StringComparison.Ordinal),"VFX の Assets 保存結果がステータスに反映されません: "+this.Find<TextBlock>("Status").Text);
+        await this.Picture(this.Page,"29-dcc-vfx");
+        var CueTimelineBtn=Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="タイムラインへ合図");
+        await this.Click(CueTimelineBtn);
+        await this.Settle(140);
+        Require(this.Find<Grid>("TimelineDock").Visibility==Visibility.Visible,"VFX 合図追加後にタイムラインへ遷移しません。");
+        Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("VFX:",StringComparison.Ordinal),"タイムラインへ VFX 合図が反映されません。");
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;

@@ -117,6 +117,28 @@ public static class DccAssetBridge {
         return new DccSavedAssetResult(RelJson,FullJson,[RelWav]);
     }
 
+    public static DccSavedAssetResult SaveVfxAsset(string GameDirectory,DccVfxRecipe Recipe,ReadOnlySpan<float> AudioPcm,int SampleRate){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_vfx");
+        var EffectsDir=Path.Combine(GameDirectory,"Assets","Effects");
+        var SourceDir=Path.Combine(GameDirectory,"Source","Effects");
+        Directory.CreateDirectory(EffectsDir);
+        Directory.CreateDirectory(SourceDir);
+
+        var RelJson=$"Assets/Effects/{Stem}.vfx.json";
+        var RelWav=$"Assets/Effects/{Stem}.wav";
+        var RelCs=$"Source/Effects/{Stem}Effect.cs";
+
+        var FullJson=Path.Combine(EffectsDir,$"{Stem}.vfx.json");
+        File.WriteAllText(FullJson,Recipe.ToJson()+"\n",new UTF8Encoding(false));
+        DccVideoFileWriter.WriteWavMono16(Path.Combine(EffectsDir,$"{Stem}.wav"),AudioPcm,SampleRate);
+        var EffectCode=DccVfxSimulation.GenerateEffectCSharp(Recipe);
+        File.WriteAllText(Path.Combine(SourceDir,$"{Stem}Effect.cs"),EffectCode,new UTF8Encoding(false));
+
+        return new DccSavedAssetResult(RelJson,FullJson,[RelWav,RelCs]);
+    }
+
     public static DccSavedAssetResult SaveSequenceAsset(string GameDirectory,DccSequenceAsset Sequence,IReadOnlyList<DccCameraCut> CameraCuts){
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
         ArgumentNullException.ThrowIfNull(Sequence);

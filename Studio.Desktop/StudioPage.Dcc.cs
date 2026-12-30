@@ -49,6 +49,8 @@ public sealed partial class StudioPage{
     private DccHistoryPane? HistoryWorkspace;
     private DccStylePane? StyleWorkspace;
     private DccOptimizePane? OptimizeWorkspace;
+    private DccVfxPane? VfxWorkspace;
+    private readonly Dictionary<string,DccVfxRecipe> TimelineVfxRecipes=new(StringComparer.Ordinal);
 
     private static readonly SKTypeface? JapaneseTypeface=SKFontManager.Default.MatchCharacter('あ');
 
@@ -102,7 +104,9 @@ public sealed partial class StudioPage{
 
     private void UpdateDccContextFromTypes(IReadOnlyList<string> ComponentTypes){
         var Kind=DccSelectionKind.SceneObject;
-        if(ComponentTypes.Any(static T=>T.Contains("Skeletal",StringComparison.Ordinal)||T.Contains("Locomotion",StringComparison.Ordinal)||T.Contains("Pose",StringComparison.Ordinal))){
+        if(ComponentTypes.Any(static T=>T.Contains("Effect",StringComparison.Ordinal)||T.Contains("Particle",StringComparison.Ordinal)||T.Contains("Destruct",StringComparison.Ordinal)||T.Contains("Water",StringComparison.Ordinal)||T.Contains("Fluid",StringComparison.Ordinal))){
+            Kind=DccSelectionKind.VfxPhysics;
+        }else if(ComponentTypes.Any(static T=>T.Contains("Skeletal",StringComparison.Ordinal)||T.Contains("Locomotion",StringComparison.Ordinal)||T.Contains("Pose",StringComparison.Ordinal))){
             Kind=DccSelectionKind.RigMotion;
         }else if(ComponentTypes.Any(static T=>T.Contains("Audio",StringComparison.Ordinal))){
             Kind=DccSelectionKind.Audio;
@@ -150,6 +154,9 @@ public sealed partial class StudioPage{
         "rig.preview-physics"=>"物理確認",
         "audio.piano-roll"=>"ピアノ",
         "audio.hum-to-music"=>"鼻歌作曲",
+        "vfx.particles"=>"粒子",
+        "vfx.destruction"=>"破壊",
+        "vfx.fluid"=>"流体",
         "seq.add-key"=>"キー登録",
         "seq.export-video"=>"動画出力",
         _=>FullLabel,
@@ -173,6 +180,7 @@ public sealed partial class StudioPage{
         this.OpenDccWorkspace(Tool.Id);
     }
 
+    private void OpenVfxWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("vfx.particles"));
     private void OpenCaptureWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("capture.performance"));
     private void OpenExternalGenWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("external.generate"));
     private void OpenHistoryWorkspace(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.OpenDccWorkspace("history.multiverse"));
@@ -229,6 +237,35 @@ public sealed partial class StudioPage{
         return Saved.RelativePath;
     }
 
+    private DccSavedAssetResult SaveDccVfxToAssets(DccVfxRecipe Recipe,float[] Pcm,int SampleRate){
+        var Saved=DccAssetBridge.SaveVfxAsset(this.CurrentGameDirectory(),Recipe,Pcm,SampleRate);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Vfx",$"VFX 保存: {Recipe.Name} ({Recipe.Kind})","Author",new Dictionary<string,string>{
+            ["LastAsset"]=Saved.RelativePath,
+            ["VfxKind"]=Recipe.Kind.ToString(),
+            ["AudioTag"]=Recipe.AudioMaterialTag
+        });
+        return Saved;
+    }
+
+    private void AddVfxCueToTimeline(DccVfxRecipe Recipe){
+        var Copy=DccVfxRecipe.ReadJson(Recipe.ToJson());
+        this.TimelineVfxRecipes[Copy.Name]=Copy;
+        var NotifyName=$"VFX:{Copy.Name}";
+        this.TimelineSequence.Notifies.RemoveAll(N=>N.Tick==this.TimelineTick&&N.Name==NotifyName);
+        this.TimelineSequence.Notifies.Add(new DccMotionNotify(this.TimelineTick,NotifyName,Copy.AudioMaterialTag));
+        this.TimelineSequence.Notifies.Sort(static (A,B)=>A.Tick.CompareTo(B.Tick));
+        this.CloseSheets();
+        this.SetCenter(Center.Timeline);
+        this.RefreshTimelineView();
+        this.RecordDccHistory("Timeline",$"VFX 合図追加: {NotifyName}@{this.TimelineTick}t","Author",new Dictionary<string,string>{
+            ["VfxName"]=Copy.Name,
+            ["AudioTag"]=Copy.AudioMaterialTag
+        });
+        this.TimelineSummary.Text=$"VFX 合図を追加しました · {NotifyName} @ {this.TimelineTick} tick（動画書き出し時に {Copy.AudioMaterialTag} 連動 SE を自動合成）";
+        this.Status.Text=$"タイムラインへ VFX 合図を追加しました · {NotifyName}";
+    }
+
     private void OpenDccWorkspace(string ToolId){
         var TargetName=this.EntityTitle.Text.Length>0?this.EntityTitle.Text:"Scene";
         FrameworkElement Content;
@@ -264,6 +301,12 @@ public sealed partial class StudioPage{
             Content=this.AudioWorkspace;
             Icon=DccToolIcon(ToolId);
             Title=$"音楽・ピアノロール・鼻歌作曲 · {TargetName}";
+        }else if(ToolId.StartsWith("vfx.",StringComparison.Ordinal)){
+            this.VfxWorkspace??=new DccVfxPane(Msg=>this.Status.Text=Msg,this.SaveDccVfxToAssets,this.AddVfxCueToTimeline);
+            this.VfxWorkspace.SetToolMode(ToolId);
+            Content=this.VfxWorkspace;
+            Icon=DccToolIcon(ToolId);
+            Title=$"VFX・破壊・流体（見た目＋物理＋音） · {TargetName}";
         }else if(ToolId=="capture.performance"){
             this.CaptureWorkspace??=new DccCapturePane(this.ApplyPerformanceToTimeline,Msg=>this.Status.Text=Msg);
             Content=this.CaptureWorkspace;
@@ -348,6 +391,9 @@ public sealed partial class StudioPage{
         "rig.preview-physics"=>"motion",
         "audio.piano-roll"=>"sound",
         "audio.hum-to-music"=>"mic",
+        "vfx.particles"=>"motion",
+        "vfx.destruction"=>"cube",
+        "vfx.fluid"=>"layers",
         "seq.add-key"=>"key",
         "seq.export-video"=>"video",
         _=>"sliders",
@@ -708,8 +754,23 @@ public sealed partial class StudioPage{
         };
         var SfxIndex=0;
         foreach(var Notify in this.TimelineSequence.Notifies){
-            var Tag=(SfxIndex%2)==0?"Metal":"Stone";
-            var SfxPcm=DccAudioSynthEngine.RenderImpact(Tag,6.5f,Seed:(uint)(10+SfxIndex),SampleRate:Rate);
+            float[] SfxPcm;
+            if(Notify.Name.StartsWith("VFX:",StringComparison.Ordinal)){
+                var VfxName=Notify.Name[4..];
+                if(!this.TimelineVfxRecipes.TryGetValue(VfxName,out var VfxRecipe)){
+                    var FallbackTag=string.IsNullOrWhiteSpace(Notify.Payload)?"Magic":Notify.Payload;
+                    VfxRecipe=new DccVfxRecipe{
+                        Name=VfxName,
+                        AudioMaterialTag=FallbackTag,
+                        ImpactSpeedMetersPerSec=8.5f,
+                        Seed=(uint)(100+SfxIndex)
+                    };
+                }
+                SfxPcm=DccVfxSimulation.SynthesizeImpactAudio(VfxRecipe,Rate).MonoPcm;
+            }else{
+                var Tag=(SfxIndex%2)==0?"Metal":"Stone";
+                SfxPcm=DccAudioSynthEngine.RenderImpact(Tag,6.5f,Seed:(uint)(10+SfxIndex),SampleRate:Rate);
+            }
             var Pan=(SfxIndex%2)==0?-0.25f:0.25f;
             Tracks.Add(new DccAudioTrackClip($"SFX_{Notify.Name}",DccAudioTrackKind.Sfx,Notify.Tick,SfxPcm,Rate,Gain:0.65f,Pan:Pan));
             SfxIndex++;

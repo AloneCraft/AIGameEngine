@@ -118,4 +118,8 @@ internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="dcc_optimize_geometry"),Description("Run the automatic geometry optimization pipeline (auto-UV, VirtualGeometry clusters, SDF field, fixed-point colliders) and return a report.")]
     public AIGameEngine.Authoring.Dcc.DccAiOptimizeResult DccOptimizeGeometry(string shapeKind="smooth_union",float scale=1.0f)
         =>AIGameEngine.Authoring.Dcc.DccAiCommandService.OptimizeGeometryReport(shapeKind,scale);
+
+    [McpServerTool(Name="dcc_generate_vfx"),Description("Generate a unified VFX/Destruction/Fluid recipe (fire, blue_magic, slash, stone_shatter, metal_crash, water_splash) with synthesized impact WAV, AI-ear check, and editable [Effect] C# source.")]
+    public AIGameEngine.Authoring.Dcc.DccAiVfxResult DccGenerateVfx(string name,string assetName,string preset="fire",string? colorHex=null,float intensity=2.0f)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateVfx(Workspace,name,assetName,preset,colorHex,intensity);
 }

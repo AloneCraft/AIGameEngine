@@ -76,11 +76,24 @@ public sealed record DccAiOptimizeResult(
     int DistanceFieldResolution,
     string Summary);
 
+public sealed record DccAiVfxResult(
+    string RelativePath,
+    string AudioWavRelativePath,
+    string EffectCSharpRelativePath,
+    string AssetName,
+    string Kind,
+    string Preset,
+    string AudioMaterialTag,
+    bool AiEarPassed,
+    double LoudnessLufs,
+    string Summary);
+
 public enum DccAiCommandKind{
     Geometry,
     Material,
     Sprite,
     Music,
+    Vfx,
     TimelineExport,
     StyleAudit,
     OptimizeReport,
@@ -418,6 +431,56 @@ public static partial class DccAiCommandService{
             Summary);
     }
 
+    public static DccAiVfxResult GenerateVfx(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName,
+        string Preset="fire",
+        string? ColorHex=null,
+        float Intensity=2.0f){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_vfx");
+        var ParsedPreset=ResolveVfxPreset(Preset);
+        var Recipe=DccVfxRecipe.CreatePreset(ParsedPreset,SafeName);
+        Recipe.EmissiveIntensity=Math.Clamp(Intensity,0.2f,8.0f);
+        if(!string.IsNullOrWhiteSpace(ColorHex)){
+            var (R,G,B)=ParseHexColor(ColorHex);
+            var Scale=Math.Max(0.4f,Recipe.EmissiveIntensity*0.85f);
+            Recipe.LinearColorR=R/255f*Scale;
+            Recipe.LinearColorG=G/255f*Scale;
+            Recipe.LinearColorB=B/255f*Scale;
+        }
+
+        var Audio=DccVfxSimulation.SynthesizeImpactAudio(Recipe);
+        var Saved=DccAssetBridge.SaveVfxAsset(GameDir,Recipe,Audio.MonoPcm,Audio.SampleRate);
+        var WavRel=Saved.SidecarRelativePaths.FirstOrDefault(static P=>P.EndsWith(".wav",StringComparison.OrdinalIgnoreCase))??$"Assets/Effects/{SafeName}.wav";
+        var CsRel=Saved.SidecarRelativePaths.FirstOrDefault(static P=>P.EndsWith(".cs",StringComparison.OrdinalIgnoreCase))??$"Source/Effects/{SafeName}Effect.cs";
+        var Summary=$"VFX・物理・音生成完了: {Saved.RelativePath} + {WavRel} + {CsRel}（{Recipe.Kind}/{Recipe.Preset}, 音:{Recipe.AudioMaterialTag}, AI耳:{(Audio.AiEarReport.Passed?"合格":"注意")}, {Audio.AiEarReport.EstimatedLoudnessLufs:0.0} LUFS）";
+        return new DccAiVfxResult(
+            Saved.RelativePath,
+            WavRel,
+            CsRel,
+            SafeName,
+            Recipe.Kind.ToString(),
+            Recipe.Preset.ToString(),
+            Recipe.AudioMaterialTag,
+            Audio.AiEarReport.Passed,
+            Audio.AiEarReport.EstimatedLoudnessLufs,
+            Summary);
+    }
+
+    private static DccVfxPreset ResolveVfxPreset(string? Raw)=>Raw?.Trim().ToLowerInvariant() switch{
+        "blue_magic" or "magic" or "blue_flame" or "blue"=>DccVfxPreset.BlueMagicFlame,
+        "slash" or "sword_slash" or "sword"=>DccVfxPreset.SwordSlash,
+        "stone_shatter" or "shatter" or "destruction" or "stone"=>DccVfxPreset.StoneShatter,
+        "metal_crash" or "metal" or "crash"=>DccVfxPreset.MetalCrash,
+        "water_splash" or "water" or "fluid" or "splash"=>DccVfxPreset.WaterSplash,
+        _=>DccVfxPreset.FireExplosion
+    };
+
     /// <summary>
     /// 右パネル AI チャット入力から DCC ローカル実行コマンド（単発または複数アセット一括）を判定する。
     /// 通常の C# / ゲームルール依頼には誤爆せず空一覧を返す。
@@ -431,7 +494,7 @@ public static partial class DccAiCommandService{
         if(string.IsNullOrWhiteSpace(Prompt)){return [];}
         var Text=Prompt.Trim();
 
-        // 明示的な /dcc サブコマンド（例: /dcc model pillar_01 pillar, /dcc undo, /dcc redo, /dcc undo-ai）
+        // 明示的な /dcc サブコマンド（例: /dcc model pillar_01 pillar, /dcc vfx blue_flame blue_magic #3399FF）
         if(Text.StartsWith("/dcc ",StringComparison.OrdinalIgnoreCase)){
             var Parts=Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
             if(Parts.Length>=2){
@@ -443,6 +506,7 @@ public static partial class DccAiCommandService{
                     "mat" or "material" or "shader"=>new(DccAiCommandKind.Material,Name,Variant.Length>0?Variant:"stone",ColorHex:ExtractHex(Text)),
                     "sprite" or "pixel"=>new(DccAiCommandKind.Sprite,Name,Variant.Length>0?Variant:"gem",ColorHex:ExtractHex(Text)??"#9A6CFF"),
                     "music" or "audio" or "bgm"=>new(DccAiCommandKind.Music,Name,Variant.Length>0?Variant:"bright",NumberValue:ExtractBpm(Text,120)),
+                    "vfx" or "effect" or "destruction" or "fluid"=>new(DccAiCommandKind.Vfx,Name,Variant.Length>0?Variant:(Action=="destruction"?"stone_shatter":Action=="fluid"?"water_splash":"fire"),ColorHex:ExtractHex(Text)),
                     "timeline" or "export" or "video"=>new(DccAiCommandKind.TimelineExport,Name,Variant.Length>0?Variant:"PathTracingHighQuality"),
                     "style" or "audit"=>new(DccAiCommandKind.StyleAudit,Name,Variant.Length>0?Variant:"ToonFantasy"),
                     "optimize" or "opt"=>new(DccAiCommandKind.OptimizeReport,Name,Variant.Length>0?Variant:"smooth_union"),
@@ -497,6 +561,16 @@ public static partial class DccAiCommandService{
                     :"gem";
                 var SpriteName=QuotedBase!=null?(Results.Count>0?$"{QuotedBase}_sprite":QuotedBase):$"ai_{Motif}";
                 Results.Add(new(DccAiCommandKind.Sprite,SpriteName,Motif,ColorHex:ExtractHex(Text)??"#9A6CFF"));
+            }
+            if(ContainsAny(Text,"エフェクト","パーティクル","魔法","炎","爆発","斬撃","破壊","破片","水しぶき","流体","水流")||ContainsAny(Lower,"vfx","particle","explosion","shatter","water splash","fluid")){
+                var Preset=ContainsAny(Text,"青い炎","魔法")||Lower.Contains("magic")?"blue_magic"
+                    :ContainsAny(Text,"斬撃")||Lower.Contains("slash")?"slash"
+                    :ContainsAny(Text,"金属","鉄")&&ContainsAny(Text,"破壊","破片")?"metal_crash"
+                    :ContainsAny(Text,"破壊","破片","砕け")||Lower.Contains("shatter")?"stone_shatter"
+                    :ContainsAny(Text,"水しぶき","流体","水流")||ContainsAny(Lower,"water","fluid")?"water_splash"
+                    :"fire";
+                var VfxName=QuotedBase!=null?(Results.Count>0?$"{QuotedBase}_vfx":QuotedBase):$"ai_{Preset}";
+                Results.Add(new(DccAiCommandKind.Vfx,VfxName,Preset,ColorHex:ExtractHex(Text)));
             }
             if(ContainsAny(Text,"bgm","音楽","作曲","メロディ")||ContainsAny(Lower,"music","bgm")){
                 var Mood=ContainsAny(Text,"戦闘","バトル")||Lower.Contains("battle")?"battle"

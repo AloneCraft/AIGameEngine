@@ -112,6 +112,16 @@ public sealed partial class StudioPage{
                         Replies.Add(Result.Summary);
                         break;
                     }
+                    case DccAiCommandKind.Vfx:{
+                        var Result=DccAiCommandService.GenerateVfx(
+                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,Parsed.ColorHex,Intensity:2.2f);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: Vfx ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="Vfx",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
                     case DccAiCommandKind.TimelineExport:{
                         var Result=DccAiCommandService.ExportTimelineSequence(
                             this.Workspace,GameName,Parsed.AssetName,LengthTicks:90,Fps:15,RenderMode:Parsed.Variant);

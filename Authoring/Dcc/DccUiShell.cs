@@ -13,7 +13,8 @@ public enum DccSelectionKind{
     Pixel2D,
     RigMotion,
     Audio,
-    Sequencer
+    Sequencer,
+    VfxPhysics
 }
 
 public sealed record DccToolCommand(string Id,string Label,DccSelectionKind Scope);
@@ -58,7 +59,10 @@ public sealed class DccUiShellState{
         new("audio.piano-roll","ピアノロール",DccSelectionKind.Audio),
         new("audio.hum-to-music","鼻歌から作曲",DccSelectionKind.Audio),
         new("seq.add-key","キー登録",DccSelectionKind.Sequencer),
-        new("seq.export-video","高画質動画書き出し",DccSelectionKind.Sequencer)
+        new("seq.export-video","高画質動画書き出し",DccSelectionKind.Sequencer),
+        new("vfx.particles","パーティクル",DccSelectionKind.VfxPhysics),
+        new("vfx.destruction","破壊物理",DccSelectionKind.VfxPhysics),
+        new("vfx.fluid","流体・水しぶき",DccSelectionKind.VfxPhysics)
     ];
 
     private DccMainTab CurrentTab=DccMainTab.Scene;
