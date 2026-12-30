@@ -43,7 +43,7 @@ public sealed partial class StudioPage:Page{
             this.GamesBox.SelectedItem=this.Workspace.Games().FirstOrDefault(this.CanOpenGame);
         }else if(this.SwitchGame(InitialGame)&&InitialScene is not null){
             if(this.LibraryFiles.Contains(InitialScene)&&IsScenePath(InitialScene)){
-                this.Files.SelectedItem=InitialScene;
+                this.SelectFilePath(InitialScene);
                 this.WantsGameView=true;
                 this.ShowViewChoice();
                 this.Loaded+=(_,_)=>this.UpdateGameView();
@@ -216,10 +216,13 @@ public sealed partial class StudioPage:Page{
             if(this.AssetLibraryToggle.IsChecked==true){this.RefreshAssetLibrary();}
             this.History.Text="";
             this.FileSearch.Text="";
+            this.CollapsedFolders=FileTreeBuilder.InitialCollapsed(this.LibraryFiles);
             this.ApplyFileFilter(null);
-            this.Files.SelectedItem=this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).StartsWith("Lvl_",StringComparison.OrdinalIgnoreCase))
+            var Initial=this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).StartsWith("Lvl_",StringComparison.OrdinalIgnoreCase))
+                ??this.LibraryFiles.FirstOrDefault(P=>P.StartsWith("Scenes/Maps/",StringComparison.OrdinalIgnoreCase)&&P.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(P=>P.StartsWith("Scenes/場面/",StringComparison.OrdinalIgnoreCase)&&P.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
+            this.SelectFilePath(Initial);
             this.SetViewportMode(true);
             this.ShowGameName();
             this.MarkOpenGame();
@@ -238,8 +241,8 @@ public sealed partial class StudioPage:Page{
         if(this.Game is null){return;}
         string? Target=null;
         for(DependencyObject? Node=Args.OriginalSource as DependencyObject;Node!=null&&Node!=this.Files;Node=VisualTreeHelper.GetParent(Node)){
-            if(Node is UiNameRow Row&&Row.Value.Length>0){Target=Row.Value;break;}
-            if(Node is ListViewItem Item&&this.Files.ItemFromContainer(Item) is string PathName){Target=PathName;break;}
+            if(Node is ListViewItem Item&&Item.Tag is FileTreeRow Row){Target=Row.Path;break;}
+            if(Node is UiNameRow OldRow&&OldRow.Value.Length>0){Target=OldRow.Value;break;}
         }
         Target??=this.Current?.Path;
         var Menu=new MenuFlyout();
@@ -265,16 +268,20 @@ public sealed partial class StudioPage:Page{
     });
 
     private void FileSelected(object Sender,SelectionChangedEventArgs Args){
-        if(this.Switching||this.Game==null||this.Files.SelectedItem is not string PathName){return;}
+        if(this.Switching||this.Game==null||this.Files.SelectedItem is not ListViewItem Item||Item.Tag is not FileTreeRow Row){return;}
+        if(Row.IsFolder){
+            if(!this.CollapsedFolders.Add(Row.Path)){this.CollapsedFolders.Remove(Row.Path);}
+            this.ApplyFileFilter(this.Current?.Path);
+            return;
+        }
+        var PathName=Row.Path;
         try{
             this.SavePending();
             this.Display(this.Workspace.Read(this.Game,PathName));
             this.SetViewportMode(IsScenePath(PathName));
             this.Feedback("select",this.FileTitle);
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
-            this.Switching=true;
-            this.Files.SelectedItem=this.Current?.Path;
-            this.Switching=false;
+            this.SelectFilePath(this.Current?.Path);
             this.ShowError(Error);
         }
     }
@@ -423,6 +430,11 @@ public sealed partial class StudioPage:Page{
         }
         this.Feedback("saved",this.StatusPanel);
     });
+    private void PromptKeyDown(object Sender,Microsoft.UI.Xaml.Input.KeyRoutedEventArgs Args){
+        if(Args.Key!=Windows.System.VirtualKey.Enter||!KeyHeld(Windows.System.VirtualKey.Control)){return;}
+        Args.Handled=true;
+        if(this.SendPromptButton.IsEnabled){this.SendPrompt(this.SendPromptButton,new RoutedEventArgs());}
+    }
     private async void SendPrompt(object Sender,RoutedEventArgs Args){
         var Request=this.Prompt.Text.Trim();
         if(Request.Length==0||this.Reviewing){return;}

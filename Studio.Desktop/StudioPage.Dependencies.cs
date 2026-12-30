@@ -4,7 +4,13 @@ namespace AIGameEngine.Studio;
 
 // 開いている C# に関係するシステムと部品を、コードの下に並べる。
 public sealed partial class StudioPage{
-    private void ToggleDependencies(object Sender,RoutedEventArgs Args)=>this.RefreshDependencies();
+    private void ToggleDependencies(object Sender,RoutedEventArgs Args){
+        if(this.DependencyToggle?.IsChecked==true&&this.FlowToggle?.IsChecked==true){this.FlowToggle.IsChecked=false;}
+        this.RefreshDependencies();
+    }
+    private void CloseDependencies(object Sender,RoutedEventArgs Args){
+        if(this.DependencyToggle!=null){this.DependencyToggle.IsChecked=false;}
+    }
 
     private void RefreshDependencies(){
         if(this.DependencyPanel==null||this.DependencyToggle==null){return;}
@@ -52,7 +58,7 @@ public sealed partial class StudioPage{
         var Link=new HyperlinkButton{Content=Text,Padding=new(0),MinHeight=0,Margin=new(Indent,2,0,0),Foreground=CodeBrushes[CodeKind.Struct]};
         AutomationProperties.SetName(Link,System.Name+" のコードへ移動");
         Link.Click+=(Sender,_)=>this.Command(Sender,()=>{
-            if(this.Current?.Path!=System.File){this.Files.SelectedItem=System.File;}
+            if(this.Current?.Path!=System.File){this.SelectFilePath(System.File);}
             if(this.Current?.Path!=System.File){return;}
             this.Code.Focus(FocusState.Programmatic);
             this.Code.Select(Math.Min(System.Offset,this.Code.Text.Length),System.Name.Length);

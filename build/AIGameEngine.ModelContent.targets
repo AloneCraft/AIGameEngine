@@ -13,20 +13,9 @@
     <None Update="Assets\**\*.gltf;Assets\**\*.glb" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
   <Target Name="_CgeBuildModelTools" DependsOnTargets="_CgeEnsureCgeTool" Condition="'$(CgeEngineMode)' == 'Source' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'">
-    <ItemGroup>
-      <_CgeModelToolProject Include="$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj;$(CgeEngineRoot)src\Import\Import.csproj" />
-    </ItemGroup>
-    <MSBuild Projects="@(_CgeModelToolProject)" Targets="Restore" BuildInParallel="false"
-      Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
-      RemoveProperties="$(CgeToolRemoveProperties)" />
-    <MSBuild Projects="@(_CgeModelToolProject)" Targets="Build" BuildInParallel="false"
-      Properties="$(CgeToolBuildProperties)"
-      RemoveProperties="$(CgeToolRemoveProperties)">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeModelToolAssembly" />
-    </MSBuild>
     <PropertyGroup>
-      <CgeModelCookCli>@(_CgeModelToolAssembly->WithMetadataValue('Filename','Cook.Cli')->'%(FullPath)')</CgeModelCookCli>
-      <CgeModelImportModule>@(_CgeModelToolAssembly->WithMetadataValue('Filename','Import')->'%(FullPath)')</CgeModelImportModule>
+      <CgeModelCookCli Condition="'$(CgeModelCookCli)' == ''">$(CgeToolDll)</CgeModelCookCli>
+      <CgeModelImportModule Condition="'$(CgeModelImportModule)' == ''">$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll</CgeModelImportModule>
     </PropertyGroup>
   </Target>
   <Target Name="CgePrepareModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="_CgeBuildModelTools"
@@ -40,7 +29,7 @@
     <Error Condition="!Exists('$(CgeToolDll)') or !Exists('$(CgeModelCookCli)') or !Exists('$(CgeModelImportModule)')" Text="CGE model production tools are missing from the selected engine installation." />
     <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(CgeModelInputList)'))" />
     <WriteLinesToFile File="$(CgeModelInputList)" Lines="@(CgeModelSource->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
-    <Exec Command="dotnet &quot;$(CgeToolDll)&quot; content compile-project --project &quot;$(MSBuildProjectDirectory)&quot; --template-root &quot;$(AigeTemplateDirectory)&quot; --cook &quot;$(CgeModelCookCli)&quot; --module &quot;$(CgeModelImportModule)&quot; --resources-module &quot;$(CgeModelImportModule)&quot; --inputs &quot;$(CgeModelInputList)&quot; --out &quot;$(CgeModelCookDirectory)&quot; --copy-to &quot;$(CgeModelRuntimeDirectory)&quot; --file-list &quot;$(CgeModelRuntimeFileList)&quot;" StandardOutputImportance="Low" />
+    <Exec Command="$(CgeToolCommand) content compile-project --project &quot;$(MSBuildProjectDirectory)&quot; --template-root &quot;$(AigeTemplateDirectory)&quot; --cook &quot;$(CgeModelCookCli)&quot; --module &quot;$(CgeModelImportModule)&quot; --resources-module &quot;$(CgeModelImportModule)&quot; --inputs &quot;$(CgeModelInputList)&quot; --out &quot;$(CgeModelCookDirectory)&quot; --copy-to &quot;$(CgeModelRuntimeDirectory)&quot; --file-list &quot;$(CgeModelRuntimeFileList)&quot;" StandardOutputImportance="Low" />
     <ReadLinesFromFile File="$(CgeModelRuntimeFileList)"><Output TaskParameter="Lines" ItemName="CgeModelRuntimeFile" /></ReadLinesFromFile>
     <ItemGroup>
       <Content Include="@(CgeModelRuntimeFile)">

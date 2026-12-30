@@ -458,7 +458,7 @@ public sealed partial class StudioPage{
     }
     private void OpenFile(string Name){
         this.FileSearch.Text="";
-        this.Files.SelectedItem=Name;
+        this.SelectFilePath(Name);
     }
 
     // ---- キー操作 ----

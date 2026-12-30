@@ -47,7 +47,7 @@
     Inputs="@(_CgeTileJob)" Outputs="%(_CgeTileJob.Index)">
     <Error Condition="!Exists('$(CgeToolDll)')" Text="The CGE tile compiler (tools/Cge) is missing from the selected engine installation." />
     <MakeDir Directories="$(CgeTileCookDirectory)" />
-    <Exec Command="dotnet &quot;$(CgeToolDll)&quot; content compile-tiles &quot;%(_CgeTileJob.FullPath)&quot; &quot;%(_CgeTileJob.Index)&quot; %(_CgeTileJob.Options)" />
+    <Exec Command="$(CgeToolCommand) content compile-tiles &quot;%(_CgeTileJob.FullPath)&quot; &quot;%(_CgeTileJob.Index)&quot; %(_CgeTileJob.Options)" />
   </Target>
   <Target Name="_CgeCopyTiles" AfterTargets="CgeCompileTiles" Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '@(CgeTileSource)' != ''">
     <ItemGroup>

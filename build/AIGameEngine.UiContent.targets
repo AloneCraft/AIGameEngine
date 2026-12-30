@@ -37,7 +37,7 @@
     Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true'"
     Inputs="@(_CgeUiInput)" Outputs="$(_CgeUiStamp)">
     <!-- 印のファイルは、間違いも警告も無い時にだけ Cge が作る。直すまで、毎回同じ文が出る。 -->
-    <Exec Command="dotnet &quot;$(CgeToolDll)&quot; ui build &quot;$(_CgeUiList)&quot; &quot;$(_CgeUiStamp)&quot;" StandardOutputImportance="low" StdOutEncoding="utf-8" StdErrEncoding="utf-8" IgnoreExitCode="true">
+    <Exec Command="$(CgeToolCommand) ui build &quot;$(_CgeUiList)&quot; &quot;$(_CgeUiStamp)&quot;" StandardOutputImportance="low" StdOutEncoding="utf-8" StdErrEncoding="utf-8" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_CgeUiExitCode" />
     </Exec>
     <!-- 書き間違いは、上で誤りの行になって止まる。ここに来るのは、道具そのものが動かなかった時である。 -->

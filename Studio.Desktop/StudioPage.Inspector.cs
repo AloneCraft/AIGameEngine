@@ -61,7 +61,7 @@ public sealed partial class StudioPage{
         var Saved=this.Current is {} Current&&Current.Path==Scene.Path?Current:Scene;
         var WasSwitching=this.Switching;
         this.Switching=true;
-        try{this.Files.SelectedItem=Scene.Path;}finally{this.Switching=WasSwitching;}
+        try{this.SelectFilePath(Scene.Path);}finally{this.Switching=WasSwitching;}
         // 編集後の文字から一覧を作り直す。保存済みの版と、未保存の印は残す。
         this.Display(Scene with{Text=Text});
         this.Current=Saved;
@@ -89,7 +89,7 @@ public sealed partial class StudioPage{
                 var Scene=this.Workspace.Read(this.Game!,ScenePath);
                 var WasSwitching=this.Switching;
                 this.Switching=true;
-                try{this.Files.SelectedItem=ScenePath;}finally{this.Switching=WasSwitching;}
+                try{this.SelectFilePath(ScenePath);}finally{this.Switching=WasSwitching;}
                 this.Display(Scene);
                 this.SetViewportMode(true);
                 this.SelectNode(Node.Id);

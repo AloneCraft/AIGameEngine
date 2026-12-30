@@ -13,9 +13,9 @@ internal sealed class CookerHost:IDisposable{
         internal IReadOnlyList<string> Messages{get;}=Messages;
     }
 
-    private readonly PluginModuleLoadContext Context;
+    private readonly PluginModuleLoadContext? Context;
 
-    private CookerHost(PluginModuleLoadContext Context,IReadOnlyList<IAssetCooker> Cookers){
+    private CookerHost(PluginModuleLoadContext? Context,IReadOnlyList<IAssetCooker> Cookers){
         this.Context=Context;
         this.Cookers=Cookers;
     }
@@ -25,8 +25,11 @@ internal sealed class CookerHost:IDisposable{
     internal static CookerHost Load(string ModulePath){
         var FullPath=Path.GetFullPath(ModulePath);
         if(!File.Exists(FullPath)){throw new FileNotFoundException($"The Cook module was not found: {FullPath}",FullPath);}
-        var Context=new PluginModuleLoadContext(FullPath);
-        var Assembly=Context.LoadFromAssemblyPath(FullPath);
+        // 4 プロジェクト統合後は Engine.dll がホスト自身の既定コンテキストにあるため、二重ロードしない。
+        var AlreadyLoaded=string.Equals(Path.GetFileNameWithoutExtension(FullPath),"Engine",StringComparison.OrdinalIgnoreCase)
+            ?AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(A=>string.Equals(A.GetName().Name,"Engine",StringComparison.OrdinalIgnoreCase)):null;
+        PluginModuleLoadContext? Context=AlreadyLoaded is null?new PluginModuleLoadContext(FullPath):null;
+        var Assembly=AlreadyLoaded??Context!.LoadFromAssemblyPath(FullPath);
         List<IAssetCooker> Cookers=[];
         foreach(var Type in Assembly.GetExportedTypes().OrderBy(static Type=>Type.FullName,StringComparer.Ordinal)){
             if(Type.IsAbstract||!typeof(IAssetCooker).IsAssignableFrom(Type)){continue;}
@@ -111,5 +114,5 @@ internal sealed class CookerHost:IDisposable{
         return Outputs;
     }
 
-    public void Dispose()=>this.Context.Unload();
+    public void Dispose()=>this.Context?.Unload();
 }

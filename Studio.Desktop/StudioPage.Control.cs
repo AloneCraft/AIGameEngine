@@ -132,7 +132,7 @@ public sealed partial class StudioPage{
                 this.SavePending();
                 this.Switching=true;
                 try{
-                    this.Files.SelectedItem=PathName;
+                    this.SelectFilePath(PathName);
                     this.Display(this.Workspace.Read(Game,PathName));
                     this.SetViewportMode(IsScenePath(PathName));
                     if(IsScenePath(PathName)&&this.Current!=null){this.RefreshSceneViewport(this.Current);}

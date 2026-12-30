@@ -42,7 +42,7 @@ public sealed partial class StudioPage{
             this.Workspace.Save(Game,Path_,Text,"new");
             this.LibraryFiles=this.Workspace.Inspect(Game).Files.ToArray();
             this.ApplyFileFilter(null);
-            this.Files.SelectedItem=Path_;
+            this.SelectFilePath(Path_);
             Popup.Hide();
         });
         Popup.ShowAt(Anchor);

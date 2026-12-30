@@ -71,13 +71,17 @@ public sealed partial class StudioPage{
     }
 
     private void ToggleAssetLibrary(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.AssetLibrary==null||this.FileLibrary==null){return;}
+        if(this.AssetLibrary==null){return;}
         var Show=this.AssetLibraryToggle.IsChecked==true;
         this.AssetLibrary.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        this.FileLibrary.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
-        this.FilesTab.IsChecked=!Show;
-        if(Show){this.RefreshAssetLibrary();}
+        if(Show){
+            if(this.LogTab!=null){this.LogTab.IsChecked=false;}
+            this.RefreshAssetLibrary();
+        }
     });
+    private void CloseAssetLibrary(object Sender,RoutedEventArgs Args){
+        if(this.AssetLibraryToggle!=null){this.AssetLibraryToggle.IsChecked=false;}
+    }
 
     private void RefreshAssetLibrary(){
         var SelectedId=this.SelectedAsset?.Id;
@@ -94,7 +98,12 @@ public sealed partial class StudioPage{
         this.AssetDetail.Text="";
         this.AssetActions.Visibility=Visibility.Collapsed;
         if(this.Game is not {} Game){return;}
-        foreach(var Source in this.Workspace.ImportedAssets(Game)){
+        var Sources=this.Workspace.ImportedAssets(Game);
+        if(Sources.Length==0){
+            this.AssetTree.Children.Add(new TextBlock{Text="取り込んだアセットはありません。右上の「取り込む」から追加できます。",Foreground=Ui.Brush("UiSub"),Margin=new Thickness(8,6,8,6),TextWrapping=TextWrapping.Wrap});
+            return;
+        }
+        foreach(var Source in Sources){
             var Items=new StackPanel{Spacing=UiScale.Gap};
             var Reload=Ui.Button("reload","元ファイルから再取り込み");
             Reload.Tag=Source.Path;

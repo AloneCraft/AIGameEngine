@@ -4,8 +4,8 @@ using AIGameEngine.Cooking;
 using AIGameEngine.Interchange;
 namespace AIGameEngine.Cook.Cli;
 internal sealed class ImporterHost:IDisposable{
-    private readonly PluginModuleLoadContext Context;
-    private ImporterHost(PluginModuleLoadContext Context,ImmutableArray<IAssetImporter>Importers,ImmutableArray<IModelProcessor>Processors){
+    private readonly PluginModuleLoadContext? Context;
+    private ImporterHost(PluginModuleLoadContext? Context,ImmutableArray<IAssetImporter>Importers,ImmutableArray<IModelProcessor>Processors){
         this.Context=Context;this.Importers=Importers;this.Processors=Processors;
     }
     internal ImmutableArray<IAssetImporter>Importers{get;}
@@ -13,9 +13,12 @@ internal sealed class ImporterHost:IDisposable{
     internal static ImporterHost Load(string ModulePath){
         var Full=Path.GetFullPath(ModulePath);
         if(!File.Exists(Full)){throw new FileNotFoundException("Import module not found.",Full);}
-        var Context=new PluginModuleLoadContext(Full);
+        // 4 プロジェクト統合後は Engine.dll がホスト自身の既定コンテキストにあるため、二重ロードしない。
+        var AlreadyLoaded=string.Equals(Path.GetFileNameWithoutExtension(Full),"Engine",StringComparison.OrdinalIgnoreCase)
+            ?AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(A=>string.Equals(A.GetName().Name,"Engine",StringComparison.OrdinalIgnoreCase)):null;
+        PluginModuleLoadContext? Context=AlreadyLoaded is null?new PluginModuleLoadContext(Full):null;
         try{
-            var Assembly=Context.LoadFromAssemblyPath(Full);
+            var Assembly=AlreadyLoaded??Context!.LoadFromAssemblyPath(Full);
             var Importers=ImmutableArray.CreateBuilder<IAssetImporter>();
             var Processors=ImmutableArray.CreateBuilder<IModelProcessor>();
             foreach(var Type in Assembly.GetExportedTypes().OrderBy(Type=>Type.FullName,StringComparer.Ordinal)){
@@ -35,7 +38,7 @@ internal sealed class ImporterHost:IDisposable{
             }
             foreach(var Importer in Importers){_=ImportOptions.Resolve(Importer.Descriptor,Processors.Select(Processor=>Processor.Descriptor),new Dictionary<string,string>());}
             return new(Context,Importers.ToImmutable(),Processors.ToImmutable());
-        }catch{Context.Unload();throw;}
+        }catch{Context?.Unload();throw;}
     }
     internal IAssetImporter Select(string Identity,string Extension)=>this.Importers.SingleOrDefault(Importer=>Importer.Descriptor.Identity==Identity&&Importer.Descriptor.Extensions.Contains(Extension,StringComparer.OrdinalIgnoreCase))
         ??throw new InvalidDataException($"IMP002: module does not register '{Identity}' for '{Extension}'.");
@@ -69,5 +72,5 @@ internal sealed class ImporterHost:IDisposable{
             throw new InvalidDataException("IMP002: invalid importer descriptor.");
         }
     }
-    public void Dispose()=>this.Context.Unload();
+    public void Dispose()=>this.Context?.Unload();
 }

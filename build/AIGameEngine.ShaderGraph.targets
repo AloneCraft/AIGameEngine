@@ -13,13 +13,13 @@
           Condition="('@(CgeMaterialProgram)' != '' or '@(CgeComputeProgram)' != '' or '@(CgeShaderGraph)' != '' or '@(CgeComputeShader)' != '' or '@(CgeMeshDistanceFieldSource)' != '')" />
   <Target Name="CompileCgeComputeShaders" BeforeTargets="PrepareForBuild" DependsOnTargets="BuildCgeShaderGraphCli" Condition="'@(CgeComputeShader)' != ''" Inputs="@(CgeComputeShader);$(CgeToolDll)" Outputs="@(CgeComputeShader->'$(CgeShaderGraphIntermediateDirectory)%(Filename).cgeshaderartifact')">
     <MakeDir Directories="$(CgeShaderGraphIntermediateDirectory)" />
-    <Exec Command="&quot;$(CgeShaderTool)&quot; shader-graph build-compute &quot;%(CgeComputeShader.FullPath)&quot; &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeComputeShader.Filename).cgeshaderartifact&quot; &quot;$(CgeShaderConfiguration)&quot;" />
+    <Exec Command="$(CgeShaderToolCommand) shader-graph build-compute &quot;%(CgeComputeShader.FullPath)&quot; &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeComputeShader.Filename).cgeshaderartifact&quot; &quot;$(CgeShaderConfiguration)&quot;" />
     <!-- The CLI leaves an identical artifact untouched; mark it current so a rebuilt CLI does not rerun DXC on every build. -->
     <Touch Files="@(CgeComputeShader->'$(CgeShaderGraphIntermediateDirectory)%(Filename).cgeshaderartifact')" />
   </Target>
   <Target Name="CompileCgeShaderGraphs" BeforeTargets="PrepareForBuild" DependsOnTargets="BuildCgeShaderGraphCli" Condition="'@(CgeShaderGraph)' != ''" Inputs="@(CgeShaderGraph);@(CgeShaderSubgraph);$(CgeToolDll)" Outputs="@(CgeShaderGraph->'$(CgeShaderGraphIntermediateDirectory)%(Filename).cgeshaderartifact')">
     <MakeDir Directories="$(CgeShaderGraphIntermediateDirectory)" />
-    <Exec Command="&quot;$(CgeShaderTool)&quot; shader-graph build &quot;%(CgeShaderGraph.FullPath)&quot; &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeShaderGraph.Filename).cgeshaderartifact&quot; &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeShaderGraph.Filename).generated.hlsl&quot; &quot;$(CgeShaderConfiguration)&quot;" />
+    <Exec Command="$(CgeShaderToolCommand) shader-graph build &quot;%(CgeShaderGraph.FullPath)&quot; &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeShaderGraph.Filename).cgeshaderartifact&quot; &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeShaderGraph.Filename).generated.hlsl&quot; &quot;$(CgeShaderConfiguration)&quot;" />
     <Touch Files="@(CgeShaderGraph->'$(CgeShaderGraphIntermediateDirectory)%(Filename).cgeshaderartifact')" />
   </Target>
   <!--
@@ -34,7 +34,7 @@
     <MakeDir Directories="$(CgeMaterialProgramIntermediateDirectory)" />
     <WriteLinesToFile File="$(CgeMaterialProgramIntermediateDirectory)programs.txt" Overwrite="true"
                       Lines="@(CgeMaterialProgram->'Assets/%(RecursiveDir)%(Filename)%(Extension)|$(CgeMaterialProgramIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgeshaderartifact')" />
-    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(CgeShaderTool)&quot; shader-graph build-programs &quot;$(CgeShaderGraphIntermediateDirectory)Stage.generated.hlsl&quot; &quot;$(CgeMaterialProgramIntermediateDirectory)programs.txt&quot; &quot;$(CgeShaderConfiguration)&quot;" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="$(CgeShaderToolCommand) shader-graph build-programs &quot;$(CgeShaderGraphIntermediateDirectory)Stage.generated.hlsl&quot; &quot;$(CgeMaterialProgramIntermediateDirectory)programs.txt&quot; &quot;$(CgeShaderConfiguration)&quot;" />
     <Touch Files="$(CgeMaterialProgramIntermediateDirectory)programs.stamp" AlwaysCreate="true" />
   </Target>
   <Target Name="CollectCgeMaterialPrograms" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileCgeMaterialPrograms"
@@ -58,7 +58,7 @@
     <!-- One run for the whole list: starting the CLI once per model took longer than the work. -->
     <WriteLinesToFile File="$(CgeMeshDistanceFieldIntermediateDirectory)models.txt" Overwrite="true"
                       Lines="@(CgeMeshDistanceFieldSource->'Assets/%(RecursiveDir)%(Filename)%(Extension)|$(CgeMeshDistanceFieldIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgesdf')" />
-    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(CgeShaderTool)&quot; shader-graph build-distance-fields &quot;$(CgeModelCookDirectory)&quot; &quot;$(CgeMeshDistanceFieldIntermediateDirectory)models.txt&quot;" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="$(CgeShaderToolCommand) shader-graph build-distance-fields &quot;$(CgeModelCookDirectory)&quot; &quot;$(CgeMeshDistanceFieldIntermediateDirectory)models.txt&quot;" />
     <Touch Files="@(CgeMeshDistanceFieldSource->'$(CgeMeshDistanceFieldIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgesdf')" />
   </Target>
   <Target Name="CollectCgeMeshDistanceFields" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileCgeMeshDistanceFields"
@@ -71,11 +71,11 @@
   </Target>
   <Target Name="PublishCgeShaderArtifacts" AfterTargets="Build" DependsOnTargets="CompileCgeShaderGraphs" Condition="'@(CgeShaderGraph)' != ''">
     <MakeDir Directories="$(TargetDir)Shaders" />
-    <Exec Command="&quot;$(CgeShaderTool)&quot; shader-graph publish &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeShaderGraph.Filename).cgeshaderartifact&quot; &quot;$(TargetDir)Shaders\%(CgeShaderGraph.Filename).cgeshaderartifact&quot;" />
+    <Exec Command="$(CgeShaderToolCommand) shader-graph publish &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeShaderGraph.Filename).cgeshaderartifact&quot; &quot;$(TargetDir)Shaders\%(CgeShaderGraph.Filename).cgeshaderartifact&quot;" />
   </Target>
   <Target Name="PublishCgeComputeArtifacts" AfterTargets="Build" DependsOnTargets="CompileCgeComputeShaders" Condition="'@(CgeComputeShader)' != ''">
     <MakeDir Directories="$(TargetDir)Shaders" />
-    <Exec Command="&quot;$(CgeShaderTool)&quot; shader-graph publish &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeComputeShader.Filename).cgeshaderartifact&quot; &quot;$(TargetDir)Shaders/%(CgeComputeShader.Filename).cgeshaderartifact&quot;" />
+    <Exec Command="$(CgeShaderToolCommand) shader-graph publish &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeComputeShader.Filename).cgeshaderartifact&quot; &quot;$(TargetDir)Shaders/%(CgeComputeShader.Filename).cgeshaderartifact&quot;" />
   </Target>
   <Target Name="CollectCgeShaderArtifactsForPublish"
           AfterTargets="ComputeFilesToPublish"
@@ -105,7 +105,7 @@
     <MakeDir Directories="$(CgeComputeProgramIntermediateDirectory)" />
     <WriteLinesToFile File="$(CgeComputeProgramIntermediateDirectory)computes.txt" Overwrite="true"
                       Lines="@(CgeComputeProgram->'Assets/%(RecursiveDir)%(Filename)%(Extension)|$(CgeComputeProgramIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgeshaderartifact')" />
-    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(CgeShaderTool)&quot; shader-graph build-computes &quot;$(CgeComputeProgramIntermediateDirectory)computes.txt&quot; &quot;$(CgeShaderConfiguration)&quot;" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="$(CgeShaderToolCommand) shader-graph build-computes &quot;$(CgeComputeProgramIntermediateDirectory)computes.txt&quot; &quot;$(CgeShaderConfiguration)&quot;" />
     <Touch Files="$(CgeComputeProgramIntermediateDirectory)computes.stamp" AlwaysCreate="true" />
   </Target>
   <Target Name="CollectCgeComputePrograms" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileCgeComputePrograms"

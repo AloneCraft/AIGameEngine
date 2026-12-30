@@ -209,8 +209,8 @@ public sealed partial class StudioPage{
     private async Task OpenLocation(Uri Uri,JsonElement Position){
         if(!Uri.IsFile){throw new IOException("この定義は読み取り可能なローカルファイルにありません。");}
         var Relative=Path.GetRelativePath(this.Workspace.GameDirectory(this.Game!),Uri.LocalPath).Replace('\\','/');
-        if(this.Files.Items.Contains(Relative)){
-            this.Files.SelectedItem=Relative;
+        if(this.LibraryFiles.Contains(Relative,StringComparer.OrdinalIgnoreCase)){
+            this.SelectFilePath(Relative);
             if(this.Current?.Path!=Relative){return;}
             this.Code.Focus(FocusState.Programmatic);this.Code.Select(CSharpSession.Offset(this.Code.Text,Position),0);
         }else{

@@ -50,7 +50,7 @@ public sealed partial class StudioPage{
         this.NavigationPreview.SizeChanged+=(_,_)=>this.DrawGizmo();
         this.NavigationPreview.ViewChanged+=()=>this.DispatcherQueue.TryEnqueue(()=>{
             // 操作の案内は、自分で視点を動かすまで出す。
-            if(this.NavigationPreview.InputHost.FocusState!=FocusState.Unfocused){this.ViewportHint.Visibility=Visibility.Collapsed;}
+            if(this.NavigationPreview.InputHost.FocusState!=FocusState.Unfocused){this.ViewportHintArea.Visibility=Visibility.Collapsed;}
             this.DrawGizmo();
         });
         this.NavigationPreview.InputHost.KeyDown+=(_,Args)=>{
@@ -118,7 +118,7 @@ public sealed partial class StudioPage{
         }
         this.UpdateGameView();
         this.SceneNotice.Text="シーンを読み込み中…";
-        this.SceneNoticeArea.Visibility=Visibility.Visible;
+        this.SceneNoticeArea.Visibility=!string.Equals(this.SceneNotice.Text,this.Status.Text,StringComparison.Ordinal)?Visibility.Visible:Visibility.Collapsed;
         using var Load=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         this.ViewportLoad=Load;
         try{
@@ -138,7 +138,7 @@ public sealed partial class StudioPage{
                     ?$"メッシュなし · 仮マーカー表示（{Summary}）"
                     :"メッシュなし · 仮マーカー表示"):
                 !Geometry.HasGeometry?"描画できるメッシュがありません":"";
-            this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
+            this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0&&!string.Equals(this.SceneNotice.Text,this.Status.Text,StringComparison.Ordinal)?Visibility.Visible:Visibility.Collapsed;
         }catch(OperationCanceledException)when(Load.IsCancellationRequested){}
         catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             if(!Load.IsCancellationRequested){
@@ -146,7 +146,7 @@ public sealed partial class StudioPage{
                 this.SceneGeometry=null;
                 this.NavigationPreview.ShowScene(null,false);
                 this.SceneNotice.Text=Error.Message;
-                this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
+                this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0&&!string.Equals(this.SceneNotice.Text,this.Status.Text,StringComparison.Ordinal)?Visibility.Visible:Visibility.Collapsed;
                 this.ShowViewState();
             }
         }finally{if(this.ViewportLoad==Load){this.ViewportLoad=null;}}
@@ -216,23 +216,69 @@ public sealed partial class StudioPage{
         this.ChatTab.IsChecked=false;
         this.DetailTab.IsChecked=true;
     }
+    private HashSet<string> CollapsedFolders=new(StringComparer.OrdinalIgnoreCase);
+
     private void ShowFileLibrary(object Sender,RoutedEventArgs Args){
-        this.AssetLibraryToggle.IsChecked=false;
-        this.FilesTab.IsChecked=true;
+        this.FileSearch.Focus(FocusState.Programmatic);
     }
-    private void ToggleLog(object Sender,RoutedEventArgs Args)=>
-        this.Inspector.Visibility=this.LogTab.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
+    private void ToggleLog(object Sender,RoutedEventArgs Args){
+        var Show=this.LogTab.IsChecked==true;
+        this.Inspector.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
+        if(Show&&this.AssetLibraryToggle!=null){this.AssetLibraryToggle.IsChecked=false;}
+    }
     private void FilterFiles(object Sender,TextChangedEventArgs Args){
         if(this.Files!=null){this.ApplyFileFilter(this.Current?.Path);}
     }
+    private void SelectFilePath(string? PathName){
+        if(PathName==null){
+            var WasSwitching=this.Switching;
+            this.Switching=true;
+            try{this.Files.SelectedItem=null;}finally{this.Switching=WasSwitching;}
+            return;
+        }
+        var Normalized=PathName.Replace('\\','/');
+        var Changed=false;
+        var Slash=Normalized.LastIndexOf('/');
+        while(Slash>0){
+            var Folder=Normalized[..Slash];
+            if(this.CollapsedFolders.Remove(Folder)){Changed=true;}
+            Slash=Folder.LastIndexOf('/');
+        }
+        if(Changed||this.FindFileRowItem(Normalized)==null){this.ApplyFileFilter(Normalized);return;}
+        this.Files.SelectedItem=this.FindFileRowItem(Normalized);
+    }
+    private ListViewItem? FindFileRowItem(string PathName)=>
+        this.Files.Items.OfType<ListViewItem>().FirstOrDefault(Item=>Item.Tag is FileTreeRow Row&&Row.IsFile&&string.Equals(Row.Path,PathName,StringComparison.OrdinalIgnoreCase));
     private void ApplyFileFilter(string? Selected){
         var WasSwitching=this.Switching;
         this.Switching=true;
         try{
-            var Query=this.FileSearch.Text.Trim();
-            this.Files.ItemsSource=Query.Length==0?this.LibraryFiles:
-                this.LibraryFiles.Where(Name=>Name.Contains(Query,StringComparison.OrdinalIgnoreCase)).ToArray();
-            this.Files.SelectedItem=Selected;
+            var Rows=FileTreeBuilder.Build(this.LibraryFiles,this.FileSearch.Text,this.CollapsedFolders);
+            var Items=new List<ListViewItem>(Rows.Length);
+            ListViewItem? SelectedItem=null;
+            foreach(var Row in Rows){
+                var Panel=new Grid{ColumnSpacing=4,Margin=new Thickness(Row.Depth*14,0,0,0)};
+                Panel.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+                Panel.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+                if(Row.IsFolder){
+                    var Arrow=Row.Expanded?"▾ ":"▸ ";
+                    var Line=Ui.Line("folder",Arrow+Row.Name);
+                    Panel.Children.Add(Line);
+                    var Count=new TextBlock{Text=Row.FileCount.ToString(),Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(4,0,4,0)};
+                    Grid.SetColumn(Count,1);
+                    Panel.Children.Add(Count);
+                }else{
+                    var Line=Ui.Line(UiNameRow.FileIcon(Row.Path),Row.Name);
+                    Panel.Children.Add(Line);
+                }
+                var Item=new ListViewItem{Content=Panel,Tag=Row,HorizontalContentAlignment=HorizontalAlignment.Stretch};
+                ToolTipService.SetToolTip(Item,Row.Path);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Item,Row.IsFolder?Row.Name+" フォルダ":Row.Path);
+                Items.Add(Item);
+                if(Selected!=null&&Row.IsFile&&string.Equals(Row.Path,Selected,StringComparison.OrdinalIgnoreCase)){SelectedItem=Item;}
+            }
+            this.Files.ItemsSource=Items;
+            this.Files.SelectedItem=SelectedItem;
         }finally{this.Switching=WasSwitching;}
     }
 }

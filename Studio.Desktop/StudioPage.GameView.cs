@@ -121,12 +121,13 @@ public sealed partial class StudioPage{
         this.GameViewButton.IsEnabled=OperatingSystem.IsWindows();
         foreach(var (Name,_) in EffectNames){((CheckBox)this.FindName(Name)).IsEnabled=this.GameViewButton.IsChecked==true;}
     }
-    /// <summary>メニューと、3D 画面の左上に、いまの状態を出す。</summary>
+    /// <summary>メニューと、3D 画面の左上に、いまの状態を出す。ステータスバーと同じ文言は重複させない。</summary>
     private void ShowViewNotice(string Text,bool InScene=true){
         this.ViewReason.Text=Text;
         this.ViewReason.Visibility=Text.Length>0?Visibility.Visible:Visibility.Collapsed;
-        this.GameViewNotice.Text=InScene?Text:"";
-        this.GameViewNoticeArea.Visibility=InScene&&Text.Length>0?Visibility.Visible:Visibility.Collapsed;
+        var ShowInScene=InScene&&Text.Length>0&&!string.Equals(Text,this.Status.Text,StringComparison.Ordinal);
+        this.GameViewNotice.Text=ShowInScene?Text:"";
+        this.GameViewNoticeArea.Visibility=ShowInScene?Visibility.Visible:Visibility.Collapsed;
     }
 
     /// <summary>シーン、設定、3D 画面の準備のどれかが変わったときに呼ぶ。</summary>

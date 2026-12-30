@@ -45,39 +45,25 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_CgeBuildDestructionTools" DependsOnTargets="_CgeFindDestructionScenes" Condition="'$(DesignTimeBuild)' != 'true' and '$(CgeEngineMode)' != 'Package'">
-    <!-- A game built on its own does not restore these tools; restore in a separate evaluation first (as the shader and scene schema tools do).
-         Platform=AnyCPU and no numeric properties for the default setting, as the solution builds these tools: anything else is a
-         second build into the same outputs, which can collide with the solution's ("used by another process"). -->
-    <MSBuild Condition="'@(CgeDestructionScene)' != ''" Projects="$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj" Targets="Restore"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false" />
-    <MSBuild Condition="'@(CgeDestructionScene)' != ''" Projects="$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj" Targets="Build"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties)"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeDestructionCookCliAssembly" />
-    </MSBuild>
-    <MSBuild Condition="'@(CgeDestructionScene)' != ''" Projects="$(CgeDestructionCookProject)" Targets="Restore"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false" />
-    <MSBuild Condition="'@(CgeDestructionScene)' != ''" Projects="$(CgeDestructionCookProject)" Targets="Build"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties)"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeDestructionCookModuleAssembly" />
-    </MSBuild>
+  <Target Name="_CgeBuildDestructionTools" DependsOnTargets="_CgeFindDestructionScenes;_CgeEnsureCgeTool" Condition="'$(DesignTimeBuild)' != 'true' and '$(CgeEngineMode)' != 'Package'">
     <PropertyGroup Condition="'@(CgeDestructionScene)' != ''">
-      <CgeCookCli>@(_CgeDestructionCookCliAssembly->'%(FullPath)')</CgeCookCli>
-      <CgeDestructionCookModule>@(_CgeDestructionCookModuleAssembly->'%(FullPath)')</CgeDestructionCookModule>
+      <CgeCookCli>$(CgeToolDll)</CgeCookCli>
+      <CgeDestructionCookModule>$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll</CgeDestructionCookModule>
+      <CgeDestructionCookArgs>--cooker Fracture</CgeDestructionCookArgs>
+      <CgeDestructionCookCommand>dotnet &quot;$(CgeCookCli)&quot; --cook</CgeDestructionCookCommand>
     </PropertyGroup>
   </Target>
 
   <Target Name="_CgeRunDestructionCook" DependsOnTargets="_CgeFindDestructionScenes;_CgeBuildDestructionTools" Condition="'$(DesignTimeBuild)' != 'true'"
           Inputs="@(AdditionalFiles);$(CgeCookCli);$(CgeDestructionCookModule)" Outputs="$(CgeDestructionCookDirectory).stamp">
+    <PropertyGroup>
+      <CgeDestructionCookCommand Condition="'$(CgeDestructionCookCommand)' == ''">dotnet &quot;$(CgeCookCli)&quot;</CgeDestructionCookCommand>
+    </PropertyGroup>
     <RemoveDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
     <MakeDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
     <!-- One process cooks every scene: starting it and reading the scenes that others place costs more than most cooks. -->
     <WriteLinesToFile Condition="'@(CgeDestructionScene)' != ''" File="$(CgeDestructionCookDirectory).scenes.txt" Lines="@(CgeDestructionScene->'%(FullPath)')" Overwrite="true" />
-    <Exec Condition="'@(CgeDestructionScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeDestructionCookModule)&quot; &quot;@$(CgeDestructionCookDirectory).scenes.txt&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot;" />
+    <Exec Condition="'@(CgeDestructionScene)' != ''" Command="$(CgeDestructionCookCommand) cook &quot;$(CgeDestructionCookModule)&quot; &quot;@$(CgeDestructionCookDirectory).scenes.txt&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; $(CgeDestructionCookArgs)" />
     <!-- Studio runs the same command again when only scenes changed (Authoring/BakeCommand.cs): the tool, the module, the output directory, "each" (one run per scene) or "list" (one run with @list.txt) as the Exec above does, then the other arguments. -->
     <WriteLinesToFile Condition="'@(CgeDestructionScene)' != ''" File="$(CgeDestructionCookDirectory).command.txt" Lines="$(CgeCookCli);$(CgeDestructionCookModule);$(CgeDestructionCookDirectory);list;--project;$(MSBuildProjectDirectory)" Overwrite="true" />
     <Touch Files="$(CgeDestructionCookDirectory).stamp" AlwaysCreate="true" Time="$(_CgeDestructionCookStarted)" />

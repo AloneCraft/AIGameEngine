@@ -6,8 +6,14 @@ public sealed class ImportProcessRunner(string CookToolPath){
     private readonly string CookToolPath=Path.GetFullPath(CookToolPath);
     public async Task<ImportProcessOutput>RunAsync(IEnumerable<string>Arguments,CancellationToken CancellationToken=default){
         CancellationToken.ThrowIfCancellationRequested();
-        var Start=new ProcessStartInfo("dotnet"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
-        Start.ArgumentList.Add(this.CookToolPath);
+        var FileName=Path.GetFileName(this.CookToolPath);
+        var IsDesktopHost=FileName.Equals("Studio.Desktop.dll",StringComparison.OrdinalIgnoreCase)
+            ||FileName.Equals("Studio.Desktop.exe",StringComparison.OrdinalIgnoreCase)
+            ||FileName.Equals("Studio.Desktop",StringComparison.OrdinalIgnoreCase);
+        var IsDll=this.CookToolPath.EndsWith(".dll",StringComparison.OrdinalIgnoreCase);
+        var Start=new ProcessStartInfo(IsDll?"dotnet":this.CookToolPath){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
+        if(IsDll){Start.ArgumentList.Add(this.CookToolPath);}
+        if(IsDesktopHost){Start.ArgumentList.Add("--cook");}
         foreach(var Argument in Arguments){Start.ArgumentList.Add(Argument);}
         using var Process=new Process{StartInfo=Start};
         if(!Process.Start()){throw new IOException("IMP801: failed to start import worker.");}

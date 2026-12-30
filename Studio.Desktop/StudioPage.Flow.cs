@@ -16,7 +16,13 @@ public sealed partial class StudioPage{
     private string? FlowSource;
     private SyntaxNode? FlowRoot;
 
-    private void ToggleFlow(object Sender,RoutedEventArgs Args)=>this.RefreshFlow();
+    private void ToggleFlow(object Sender,RoutedEventArgs Args){
+        if(this.FlowToggle?.IsChecked==true&&this.DependencyToggle?.IsChecked==true){this.DependencyToggle.IsChecked=false;}
+        this.RefreshFlow();
+    }
+    private void CloseFlow(object Sender,RoutedEventArgs Args){
+        if(this.FlowToggle!=null){this.FlowToggle.IsChecked=false;}
+    }
     private void FlowSelectionChanged(object Sender,RoutedEventArgs Args){
         if(!this.SelectingFlowTarget){this.RefreshFlow();}
     }
@@ -50,8 +56,14 @@ public sealed partial class StudioPage{
             this.FlowSource=Source;
             this.FlowNodes.Children.Clear();
             var View=FindFlow(Root,Position);
-            this.FlowStatus.Text=View==null?"制御文の近くにカーソルを置いてください。":"制御フロー · ノードを選んでコードへ移動";
-            if(View==null){return;}
+            if(View==null){
+                var Total=CountFlowStatements(Root);
+                this.FlowStatus.Text=Total==0
+                    ?"このファイルには制御文（if / for / while / switch 等）がありません。"
+                    :$"制御文の近くにカーソルを置いてください（このファイルに {Total} 件）。";
+                return;
+            }
+            this.FlowStatus.Text="制御フロー · ノードを選んでコードへ移動";
             this.FlowNodes.Children.Add(this.FlowButton(View.Entry,Source,true));
             var Paths=View.Paths.ToArray();
             if(View.Fork&&Paths.Length>=2){
@@ -111,6 +123,10 @@ public sealed partial class StudioPage{
         };
         return Button;
     }
+
+    private static int CountFlowStatements(SyntaxNode Root)=>Root.DescendantNodes().Count(S=>
+        S is IfStatementSyntax or WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax
+            or CommonForEachStatementSyntax or SwitchStatementSyntax or SwitchExpressionSyntax or ConditionalExpressionSyntax);
 
     private static FlowView? FindFlow(SyntaxNode Root,int Position){
         if(Root.FullSpan.IsEmpty){return null;}

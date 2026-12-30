@@ -25,6 +25,7 @@ public sealed partial class StudioPage{
         ("F1","操作・ファイル・シーンの物を探す"),
         ("F6 / Shift+F6","次の区画、前の区画へ移る"),
         ("Ctrl+S","保存"),
+        ("Ctrl+Enter","AI チャット：指示を送信"),
         ("F5","ビルドして実行"),
         ("Ctrl+L","シーン：Ctrl を押したままマウスを動かして、太陽を動かす"),
         ("Ctrl+B","左右のパネルを隠す、出す"),
@@ -255,7 +256,7 @@ public sealed partial class StudioPage{
         foreach(var Name in this.LibraryFiles){
             yield return new(UiNameRow.FileIcon(Name),Name,"ファイル",()=>{
                 this.FileSearch.Text="";
-                this.Files.SelectedItem=Name;
+                this.SelectFilePath(Name);
             });
         }
         foreach(var Row in this.NodeRows){

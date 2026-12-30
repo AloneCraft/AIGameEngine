@@ -51,7 +51,7 @@ public sealed partial class StudioPage{
         this.RowLight.Fill=this.RowBrush;
         this.BusyLight.Fill=this.BusyBrush;
         foreach(var Group in new ToggleButton[][]{[this.ViewportTab,this.TimelineTab,this.SourceTab],[this.CodeTextTab,this.GraphTab],
-            [this.AssetLibraryToggle,this.FilesTab],[this.DetailTab,this.ChatTab],[this.MoveTool,this.RotateTool,this.ScaleTool]}){
+            [this.DetailTab,this.ChatTab],[this.MoveTool,this.RotateTool,this.ScaleTool]}){
             var Last=Group.First(Tab=>Tab.IsChecked==true);
             foreach(var Tab in Group){
                 this.TabGroups[Tab]=Group;

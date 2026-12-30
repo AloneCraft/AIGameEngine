@@ -13,6 +13,6 @@
   <Target Name="BuildCgeSceneSchemaCli" BeforeTargets="WriteCgeSceneSchema" DependsOnTargets="_CgeEnsureCgeTool"
           Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Windows' and '$(CgeEngineMode)' != 'Package'" />
   <Target Name="WriteCgeSceneSchema" AfterTargets="Build" DependsOnTargets="BuildCgeSceneSchemaCli" Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Windows'">
-    <Exec Command="dotnet &quot;$(CgeToolDll)&quot; scene-schema &quot;$(TargetPath)&quot; &quot;$(CgeSceneSchemaPath)&quot;" StandardOutputImportance="low" />
+    <Exec Command="$(CgeToolCommand) scene-schema &quot;$(TargetPath)&quot; &quot;$(CgeSceneSchemaPath)&quot;" StandardOutputImportance="low" />
   </Target>
 </Project>

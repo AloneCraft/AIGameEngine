@@ -29,23 +29,12 @@
     <Compile Remove="Recipes\**\*.cs" />
   </ItemGroup>
 
-  <Target Name="_CgeBuildRecipeTools" Condition="'@(CgeRecipe)' != '' and '$(DesignTimeBuild)' != 'true' and '$(CgeEngineMode)' != 'Package'">
-    <!-- A game built on its own does not restore these tools; restore in a separate evaluation first (as the model tools do). The same
-         properties as those, so MSBuild builds Cook.Cli once per game build. -->
-    <ItemGroup>
-      <_CgeRecipeToolProject Include="$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj;$(CgeRecipesCookProject)" />
-    </ItemGroup>
-    <MSBuild Projects="@(_CgeRecipeToolProject)" Targets="Restore" BuildInParallel="false"
-             Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
-             RemoveProperties="$(CgeToolRemoveProperties)" />
-    <MSBuild Projects="@(_CgeRecipeToolProject)" Targets="Build" BuildInParallel="false"
-             Properties="$(CgeToolBuildProperties)"
-             RemoveProperties="$(CgeToolRemoveProperties)">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeRecipeToolAssembly" />
-    </MSBuild>
+  <Target Name="_CgeBuildRecipeTools" DependsOnTargets="_CgeEnsureCgeTool" Condition="'@(CgeRecipe)' != '' and '$(DesignTimeBuild)' != 'true' and '$(CgeEngineMode)' != 'Package'">
     <PropertyGroup>
-      <CgeRecipeCookCli>@(_CgeRecipeToolAssembly->WithMetadataValue('Filename','Cook.Cli')->'%(FullPath)')</CgeRecipeCookCli>
-      <CgeRecipesCookModule>@(_CgeRecipeToolAssembly->WithMetadataValue('Filename','Recipes.Cook')->'%(FullPath)')</CgeRecipesCookModule>
+      <CgeRecipeCookCli>$(CgeToolDll)</CgeRecipeCookCli>
+      <CgeRecipesCookModule>$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll</CgeRecipesCookModule>
+      <CgeRecipeCookArgs>--cooker Recipe</CgeRecipeCookArgs>
+      <CgeRecipeCookCommand>dotnet &quot;$(CgeRecipeCookCli)&quot; --cook</CgeRecipeCookCommand>
     </PropertyGroup>
   </Target>
 
@@ -66,8 +55,9 @@
           Inputs="@(CgeRecipe);@(CgeRecipeCode);$(CgeRecipeCookCli);$(CgeRecipesCookModule)" Outputs="%(CgeRecipe.Mark)">
     <PropertyGroup>
       <_CgeRecipeVerify Condition="'$(CgeVerifyRecipes)' == 'true'"> --verify</_CgeRecipeVerify>
+      <CgeRecipeCookCommand Condition="'$(CgeRecipeCookCommand)' == ''">dotnet &quot;$(CgeRecipeCookCli)&quot;</CgeRecipeCookCommand>
     </PropertyGroup>
-    <Exec Command="dotnet &quot;$(CgeRecipeCookCli)&quot; cook &quot;$(CgeRecipesCookModule)&quot; &quot;%(CgeRecipe.FullPath)&quot; &quot;$(MSBuildProjectDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot;$(_CgeRecipeVerify)" />
+    <Exec Command="$(CgeRecipeCookCommand) cook &quot;$(CgeRecipesCookModule)&quot; &quot;%(CgeRecipe.FullPath)&quot; &quot;$(MSBuildProjectDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; $(CgeRecipeCookArgs)$(_CgeRecipeVerify)" />
     <MakeDir Directories="$(MSBuildProjectDirectory)\obj\cge-recipes\%(CgeRecipe.RecursiveDir)" />
     <Touch Files="%(CgeRecipe.Mark)" AlwaysCreate="true" ForceTouch="true" />
   </Target>
