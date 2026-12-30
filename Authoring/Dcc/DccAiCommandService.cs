@@ -83,7 +83,10 @@ public enum DccAiCommandKind{
     Music,
     TimelineExport,
     StyleAudit,
-    OptimizeReport
+    OptimizeReport,
+    Undo,
+    Redo,
+    UndoAi
 }
 
 public sealed record DccAiParsedCommand(
@@ -416,21 +419,26 @@ public static partial class DccAiCommandService{
     }
 
     /// <summary>
-    /// 右パネル AI チャット入力から DCC ローカル実行コマンドを判定する。
-    /// 通常の C# / ゲームルール依頼には誤爆せず null を返す。
+    /// 右パネル AI チャット入力から DCC ローカル実行コマンド（単発または複数アセット一括）を判定する。
+    /// 通常の C# / ゲームルール依頼には誤爆せず空一覧を返す。
     /// </summary>
     public static DccAiParsedCommand? TryParseNaturalCommand(string Prompt){
-        if(string.IsNullOrWhiteSpace(Prompt)){return null;}
+        var List=TryParseNaturalCommands(Prompt);
+        return List.Count>0?List[0]:null;
+    }
+
+    public static IReadOnlyList<DccAiParsedCommand> TryParseNaturalCommands(string Prompt){
+        if(string.IsNullOrWhiteSpace(Prompt)){return [];}
         var Text=Prompt.Trim();
 
-        // 明示的な /dcc サブコマンド（例: /dcc model pillar_01 pillar）
+        // 明示的な /dcc サブコマンド（例: /dcc model pillar_01 pillar, /dcc undo, /dcc redo, /dcc undo-ai）
         if(Text.StartsWith("/dcc ",StringComparison.OrdinalIgnoreCase)){
             var Parts=Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
             if(Parts.Length>=2){
                 var Action=Parts[1].ToLowerInvariant();
                 var Name=Parts.Length>=3?Parts[2]:"ai_asset";
                 var Variant=Parts.Length>=4?Parts[3]:"";
-                return Action switch{
+                DccAiParsedCommand? Cmd=Action switch{
                     "model" or "geo" or "mesh" or "geometry"=>new(DccAiCommandKind.Geometry,Name,Variant.Length>0?Variant:"smooth_union",PlaceInScene:true),
                     "mat" or "material" or "shader"=>new(DccAiCommandKind.Material,Name,Variant.Length>0?Variant:"stone",ColorHex:ExtractHex(Text)),
                     "sprite" or "pixel"=>new(DccAiCommandKind.Sprite,Name,Variant.Length>0?Variant:"gem",ColorHex:ExtractHex(Text)??"#9A6CFF"),
@@ -438,13 +446,34 @@ public static partial class DccAiCommandService{
                     "timeline" or "export" or "video"=>new(DccAiCommandKind.TimelineExport,Name,Variant.Length>0?Variant:"PathTracingHighQuality"),
                     "style" or "audit"=>new(DccAiCommandKind.StyleAudit,Name,Variant.Length>0?Variant:"ToonFantasy"),
                     "optimize" or "opt"=>new(DccAiCommandKind.OptimizeReport,Name,Variant.Length>0?Variant:"smooth_union"),
+                    "undo"=>new(DccAiCommandKind.Undo,"history","undo"),
+                    "redo"=>new(DccAiCommandKind.Redo,"history","redo"),
+                    "undo-ai" or "undoai"=>new(DccAiCommandKind.UndoAi,"history","undo-ai"),
                     _=>null
                 };
+                return Cmd!=null?[Cmd]:[];
             }
         }
 
         var Lower=Text.ToLowerInvariant();
-        var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して")
+
+        // Undo / Redo / AI 案取消の自然言語（通常コード依頼への誤爆を防ぐため明確表現のみ）
+        if(ContainsAny(Text,"AI案を取り消","AI 案を取り消","AIの変更を戻","AI の変更を戻","AI案を取消","AI 案を取消")
+            ||Lower is "undo ai" or "undo-ai"){
+            return [new(DccAiCommandKind.UndoAi,"history","undo-ai")];
+        }
+        if(ContainsAny(Text,"元に戻して","ひとつ戻して","1つ戻して","アンドゥ","直前を取り消して")
+            ||Lower is "undo" or "undo last"){
+            return [new(DccAiCommandKind.Undo,"history","undo")];
+        }
+        if(ContainsAny(Text,"やり直して","リドゥ")
+            ||Lower is "redo" or "redo last"){
+            return [new(DccAiCommandKind.Redo,"history","redo")];
+        }
+
+        var Results=new List<DccAiParsedCommand>();
+        var QuotedBase=ExtractQuotedOrNull(Text);
+        var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して","セットで","まとめて","一括")
             ||ContainsAny(Lower,"generate","create","export","render");
         if(IsCreateVerb){
             if(ContainsAny(Text,"3dモデル","3d モデル","立体モデル","柱","アーチ","彫像","石柱")||ContainsAny(Lower,"glb","3d model","pillar","arch")){
@@ -453,7 +482,12 @@ public static partial class DccAiCommandService{
                     :ContainsAny(Text,"箱","ブロック")||Lower.Contains("box")?"box"
                     :ContainsAny(Text,"球","ボール")||Lower.Contains("sphere")?"sphere"
                     :"smooth_union";
-                return new(DccAiCommandKind.Geometry,ExtractQuotedOrDefault(Text,$"ai_{Shape}"),Shape,PlaceInScene:true);
+                Results.Add(new(DccAiCommandKind.Geometry,QuotedBase??$"ai_{Shape}",Shape,PlaceInScene:true));
+            }
+            if(ContainsAny(Text,"材質","マテリアル","シェーダー")||ContainsAny(Lower,"material","wgsl","shader")){
+                var Tag=ContainsAny(Text,"金属","メタル","鉄")||Lower.Contains("metal")?"Metal":"Stone";
+                var MatName=QuotedBase!=null?(Results.Count>0?$"{QuotedBase}_mat":QuotedBase):$"ai_{Tag.ToLowerInvariant()}";
+                Results.Add(new(DccAiCommandKind.Material,MatName,Tag,ColorHex:ExtractHex(Text)));
             }
             if(ContainsAny(Text,"ドット絵","スプライト","アイコン画像")||ContainsAny(Lower,"sprite","pixel art")){
                 var Motif=ContainsAny(Text,"ハート")||Lower.Contains("heart")?"heart"
@@ -461,31 +495,35 @@ public static partial class DccAiCommandService{
                     :ContainsAny(Text,"盾")||Lower.Contains("shield")?"shield"
                     :ContainsAny(Text,"薬","ポーション")||Lower.Contains("potion")?"potion"
                     :"gem";
-                return new(DccAiCommandKind.Sprite,ExtractQuotedOrDefault(Text,$"ai_{Motif}"),Motif,ColorHex:ExtractHex(Text)??"#9A6CFF");
-            }
-            if(ContainsAny(Text,"材質","マテリアル","シェーダー")||ContainsAny(Lower,"material","wgsl","shader")){
-                var Tag=ContainsAny(Text,"金属","メタル","鉄")||Lower.Contains("metal")?"Metal":"Stone";
-                return new(DccAiCommandKind.Material,ExtractQuotedOrDefault(Text,$"ai_{Tag.ToLowerInvariant()}"),Tag,ColorHex:ExtractHex(Text));
+                var SpriteName=QuotedBase!=null?(Results.Count>0?$"{QuotedBase}_sprite":QuotedBase):$"ai_{Motif}";
+                Results.Add(new(DccAiCommandKind.Sprite,SpriteName,Motif,ColorHex:ExtractHex(Text)??"#9A6CFF"));
             }
             if(ContainsAny(Text,"bgm","音楽","作曲","メロディ")||ContainsAny(Lower,"music","bgm")){
                 var Mood=ContainsAny(Text,"戦闘","バトル")||Lower.Contains("battle")?"battle"
                     :ContainsAny(Text,"静か","穏やか","夜")||Lower.Contains("calm")?"calm"
                     :ContainsAny(Text,"緊張","不穏","ボス")||Lower.Contains("tense")?"tense"
                     :"bright";
-                return new(DccAiCommandKind.Music,ExtractQuotedOrDefault(Text,$"ai_{Mood}_bgm"),Mood,NumberValue:ExtractBpm(Text,120));
+                var MusicName=QuotedBase!=null?(Results.Count>0?$"{QuotedBase}_bgm":QuotedBase):$"ai_{Mood}_bgm";
+                Results.Add(new(DccAiCommandKind.Music,MusicName,Mood,NumberValue:ExtractBpm(Text,120)));
             }
-            if(ContainsAny(Text,"カットシーン","動画","タイムライン")&&ContainsAny(Text,"書き出","出力")||ContainsAny(Lower,"export video","export timeline")){
+            if((ContainsAny(Text,"カットシーン","動画","タイムライン")&&ContainsAny(Text,"書き出","出力","作って","生成"))||ContainsAny(Lower,"export video","export timeline")){
                 var Mode=ContainsAny(Text,"リアルタイム","高速")||Lower.Contains("realtime")?"RealtimeGame":"PathTracingHighQuality";
-                return new(DccAiCommandKind.TimelineExport,ExtractQuotedOrDefault(Text,"ai_cutscene"),Mode);
+                var SeqName=QuotedBase!=null?(Results.Count>0?$"{QuotedBase}_cutscene":QuotedBase):"ai_cutscene";
+                Results.Add(new(DccAiCommandKind.TimelineExport,SeqName,Mode));
             }
         }
         if(ContainsAny(Text,"世界観チェック","スタイルチェック","世界観監査")||Lower.Contains("style audit")){
-            return new(DccAiCommandKind.StyleAudit,"active_scene","ToonFantasy");
+            Results.Add(new(DccAiCommandKind.StyleAudit,"active_scene","ToonFantasy"));
         }
         if(ContainsAny(Text,"自動最適化レポート","最適化レポート")||Lower.Contains("optimize report")){
-            return new(DccAiCommandKind.OptimizeReport,"active_mesh","smooth_union");
+            Results.Add(new(DccAiCommandKind.OptimizeReport,"active_mesh","smooth_union"));
         }
-        return null;
+        return Results;
+    }
+
+    private static string? ExtractQuotedOrNull(string Text){
+        var Match=QuotedNameRegex().Match(Text);
+        return Match.Success?DccAssetBridge.SanitizeFileStem(Match.Groups[1].Value,"ai_asset"):null;
     }
 
     public static string NormalizeShapeKind(string? ShapeKind)=>ShapeKind?.Trim().ToLowerInvariant() switch{

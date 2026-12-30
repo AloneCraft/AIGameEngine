@@ -4,17 +4,41 @@ namespace AIGameEngine.Studio;
 
 /// <summary>
 /// Studio 全体（造形・3D 直接編集・ドット絵・材質・音楽・タイムライン・AI 操作）で共有する
-/// マルチバース分岐履歴（<see cref="DccHistoryTree"/>）と、実状態スナップショットの記録・復元。
+/// マルチバース分岐履歴（<see cref="DccHistoryTree"/>）と、実状態スナップショットの記録・復元・ディスク自動永続化。
 /// </summary>
 public sealed partial class StudioPage{
     private DccHistoryTree? SharedDccHistory;
+    private string? SharedDccHistoryGameDir;
     private int NextAiHistorySeq=1;
 
+    private string CurrentDccHistoryPath()=>Path.Combine(this.CurrentGameDirectory(),".cge","dcc-history.json");
+
     private DccHistoryTree EnsureDccHistory(){
-        if(this.SharedDccHistory!=null){return this.SharedDccHistory;}
+        var GameDir=this.CurrentGameDirectory();
+        if(this.SharedDccHistory!=null&&string.Equals(this.SharedDccHistoryGameDir,GameDir,StringComparison.OrdinalIgnoreCase)){
+            return this.SharedDccHistory;
+        }
+        this.SharedDccHistoryGameDir=GameDir;
+        var Loaded=DccHistoryTree.TryLoadFromFile(this.CurrentDccHistoryPath());
+        if(Loaded!=null){
+            this.SharedDccHistory=Loaded;
+            this.NextAiHistorySeq=Math.Max(1,Loaded.Nodes.Count+1);
+            this.HistoryWorkspace=null;
+            return this.SharedDccHistory;
+        }
         var Initial=this.CaptureStudioDccState();
         this.SharedDccHistory=new DccHistoryTree(Initial,"初期シーン");
+        this.HistoryWorkspace=null;
         return this.SharedDccHistory;
+    }
+
+    private void SaveDccHistoryToDisk(){
+        if(this.SharedDccHistory==null){return;}
+        try{
+            this.SharedDccHistory.SaveToFile(this.CurrentDccHistoryPath());
+        }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
+            System.Diagnostics.Trace.WriteLine("DCC 履歴の保存をスキップしました: "+Error.Message);
+        }
     }
 
     private DccProjectState CaptureStudioDccState(){
@@ -56,6 +80,7 @@ public sealed partial class StudioPage{
                 }
             }
         },AiPromptId:AiPromptId);
+        this.SaveDccHistoryToDisk();
         this.HistoryWorkspace?.RefreshFromHost();
         return NodeId;
     }
@@ -76,6 +101,7 @@ public sealed partial class StudioPage{
                 return;
             }
         }
+        this.SaveDccHistoryToDisk();
         this.Status.Text=$"履歴ノード {NodeId}（{Label}）の状態を Studio へ復元しました";
     }
 }

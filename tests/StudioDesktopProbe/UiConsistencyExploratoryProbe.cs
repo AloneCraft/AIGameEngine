@@ -421,18 +421,29 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Settle(80);
         Require(DirectBar.Visibility==Visibility.Collapsed,"3D 直接編集を終了してもバーが閉じません。");
 
-        // 5e. 右パネル AI チャットからの DCC 自然言語操作（石柱 GLB 生成＋シーン配置）を確認
+        // 5e. 右パネル AI チャットからの DCC 自然言語操作（複数アセット一括生成＋Undo/Redo＋履歴永続化）を確認
         await this.Click(this.Find<ToggleButton>("ChatTab"));
         await this.Settle(100);
         var PromptBox=this.Find<TextBox>("Prompt");
-        PromptBox.Text="「ai_stone_pillar」の石柱を作って";
+        PromptBox.Text="「ai_stone_pillar」の石柱と材質とBGMをセットで作って";
         await this.Click(this.Find<Button>("SendPromptButton"));
-        await this.Settle(200);
-        Require(this.Find<TextBox>("History").Text.Contains("3D モデル生成完了",StringComparison.Ordinal),"AI チャットで DCC モデル生成が実行されません。");
+        await this.Settle(260);
+        var ChatLog=this.Find<TextBox>("History").Text;
+        Require(ChatLog.Contains("一括実行完了（3 件",StringComparison.Ordinal),"AI チャットで複数アセット一括生成が実行されません。");
         Require(this.Find<ListView>("Nodes").Items.Cast<Grid>().Any(R=>((SceneEntry)R.Tag).Name=="ai_stone_pillar"),"AI チャット生成モデルがシーン階層へ追加されません。");
+        PromptBox.Text="元に戻して";
+        await this.Click(this.Find<Button>("SendPromptButton"));
+        await this.Settle(120);
+        Require(this.Find<TextBox>("History").Text.Contains("履歴を 1 つ元に戻しました",StringComparison.Ordinal),"AI チャットから Undo が実行されません。");
+        PromptBox.Text="やり直して";
+        await this.Click(this.Find<Button>("SendPromptButton"));
+        await this.Settle(120);
+        Require(this.Find<TextBox>("History").Text.Contains("履歴を 1 つやり直しました",StringComparison.Ordinal),"AI チャットから Redo が実行されません。");
         await this.Picture(this.Page,"28-ai-dcc-chat");
 
-        // 5f. マルチバース分岐履歴に実際の編集（タイムライン・GLB 保存・AI 生成）が連動記録され、AI 案を取消できることを確認
+        // 5f. マルチバース分岐履歴に実際の編集（タイムライン・GLB 保存・AI 生成）が連動記録＆ディスク保存され、AI 案を一括取消できることを確認
+        var HistoryPath=Path.Combine(Options.Games,GameName,".cge","dcc-history.json");
+        Require(File.Exists(HistoryPath),"マルチバース分岐履歴がディスク（.cge/dcc-history.json）へ自動保存されていません。");
         OpenDcc.Invoke(this.Page,["history.multiverse"]);
         await this.Settle(150);
         var HistoryTexts=Descendants(DccSheet).OfType<TextBlock>().Select(static T=>T.Text).ToArray();

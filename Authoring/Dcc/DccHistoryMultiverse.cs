@@ -250,4 +250,23 @@ public sealed class DccHistoryTree{
         }
         return new DccHistoryTree(Snapshot.CurrentNodeId,Snapshot.NextSequence,Snapshot.Nodes);
     }
+
+    public void SaveToFile(string FilePath){
+        ArgumentException.ThrowIfNullOrWhiteSpace(FilePath);
+        var Dir=Path.GetDirectoryName(FilePath);
+        if(!string.IsNullOrEmpty(Dir)){Directory.CreateDirectory(Dir);}
+        var TempPath=FilePath+".tmp";
+        File.WriteAllText(TempPath,this.ToJson()+"\n",new System.Text.UTF8Encoding(false));
+        File.Move(TempPath,FilePath,overwrite:true);
+    }
+
+    public static DccHistoryTree? TryLoadFromFile(string FilePath){
+        if(string.IsNullOrWhiteSpace(FilePath)||!File.Exists(FilePath)){return null;}
+        try{
+            var Json=File.ReadAllText(FilePath,System.Text.Encoding.UTF8);
+            return ReadJson(Json);
+        }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException){
+            return null;
+        }
+    }
 }

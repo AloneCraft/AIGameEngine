@@ -67,9 +67,27 @@ public sealed class DccHistoryIntegrationTests{
         Assert.Equal("2",Tree.CurrentState.Sections["Timeline"]["TrackCount"]);
         Assert.Equal("Assets/Models/stone_pillar.glb",Tree.CurrentState.Sections["Geometry"]["LastAsset"]);
 
-        // 6. JSON 往復永続化
+        // 6. JSON 往復永続化およびディスク自動保存・復元
         var Reloaded=DccHistoryTree.ReadJson(Tree.ToJson());
         Assert.Equal(Tree.Nodes.Count,Reloaded.Nodes.Count);
         Assert.Equal(MergedId,Reloaded.CurrentNodeId);
+
+        var TempDir=Path.Combine(Path.GetTempPath(),"aige_hist_"+Guid.NewGuid().ToString("N"));
+        try{
+            var HistFile=Path.Combine(TempDir,".cge","dcc-history.json");
+            Tree.SaveToFile(HistFile);
+            Assert.True(File.Exists(HistFile));
+            var DiskLoaded=DccHistoryTree.TryLoadFromFile(HistFile);
+            Assert.NotNull(DiskLoaded);
+            Assert.Equal(Tree.Nodes.Count,DiskLoaded!.Nodes.Count);
+            Assert.Equal(MergedId,DiskLoaded.CurrentNodeId);
+
+            // 破損 JSON でも例外を投げず null を返す
+            var BrokenFile=Path.Combine(TempDir,".cge","broken.json");
+            File.WriteAllText(BrokenFile,"{not-valid-json");
+            Assert.Null(DccHistoryTree.TryLoadFromFile(BrokenFile));
+        }finally{
+            try{Directory.Delete(TempDir,recursive:true);}catch{}
+        }
     }
 }

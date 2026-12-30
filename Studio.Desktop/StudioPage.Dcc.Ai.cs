@@ -4,92 +4,146 @@ namespace AIGameEngine.Studio;
 
 /// <summary>
 /// Studio 右パネル AI チャットからの DCC 自然言語／<c>/dcc</c> コマンド実行ブリッジ。
-/// <see cref="DccAiCommandService"/> を MCP と共有し、生成・検証・保存・シーン配置まで即座に反映する。
+/// <see cref="DccAiCommandService"/> を MCP と共有し、単発・複数アセット一括生成および Undo/Redo/AI 案取消を即時反映する。
 /// </summary>
 public sealed partial class StudioPage{
     private bool TryHandleDccAiPrompt(string Request){
-        var Parsed=DccAiCommandService.TryParseNaturalCommand(Request);
-        if(Parsed==null){return false;}
+        var Commands=DccAiCommandService.TryParseNaturalCommands(Request);
+        if(Commands.Count==0){return false;}
         if(this.Game is not { } GameName){
             this.Status.Text="DCC AI 操作を行うには先にゲームを開いてください";
             return true;
         }
 
-        string Reply;
+        var Replies=new List<string>(Commands.Count);
+        var PromptId=this.NextAiPromptHistoryId();
         try{
-            switch(Parsed.Kind){
-                case DccAiCommandKind.Geometry:{
-                    var ScenePath=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
-                    var Result=DccAiCommandService.GenerateGeometry(
-                        this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,
-                        Scale:1.0f,Blend:0.22f,PlaceInScene:Parsed.PlaceInScene,ScenePath:ScenePath);
-                    this.RefreshFilesIfOpen();
-                    if(Result.ScenePath!=null&&Result.PlacedNodeId!=null){
-                        var UpdatedDoc=this.Workspace.Read(GameName,Result.ScenePath);
-                        if(this.Current?.Path==Result.ScenePath){
-                            this.Display(UpdatedDoc);
+            foreach(var Parsed in Commands){
+                switch(Parsed.Kind){
+                    case DccAiCommandKind.Undo:{
+                        var Tree=this.EnsureDccHistory();
+                        if(Tree.Undo()){
+                            var Active=Tree.Nodes[Tree.CurrentNodeId];
+                            this.ApplyHistoryStateToStudio(Tree.CurrentState,Active.NodeId,Active.Label);
+                            this.HistoryWorkspace?.RefreshFromHost();
+                            Replies.Add($"履歴を 1 つ元に戻しました → {Active.NodeId}（{Active.Label}）");
+                        }else{
+                            Replies.Add("これ以上元に戻せる履歴がありません。");
                         }
-                        this.RefreshSceneViewport(UpdatedDoc,Reload:true);
+                        break;
                     }
-                    Reply=Result.Summary;
-                    break;
+                    case DccAiCommandKind.Redo:{
+                        var Tree=this.EnsureDccHistory();
+                        if(Tree.Redo()){
+                            var Active=Tree.Nodes[Tree.CurrentNodeId];
+                            this.ApplyHistoryStateToStudio(Tree.CurrentState,Active.NodeId,Active.Label);
+                            this.HistoryWorkspace?.RefreshFromHost();
+                            Replies.Add($"履歴を 1 つやり直しました → {Active.NodeId}（{Active.Label}）");
+                        }else{
+                            Replies.Add("やり直せる履歴がありません。");
+                        }
+                        break;
+                    }
+                    case DccAiCommandKind.UndoAi:{
+                        var Tree=this.EnsureDccHistory();
+                        var ActiveBefore=Tree.Nodes[Tree.CurrentNodeId];
+                        if(ActiveBefore.AiPromptId is { } TargetPid&&Tree.UndoAiPrompt(TargetPid)){
+                            var Active=Tree.Nodes[Tree.CurrentNodeId];
+                            this.ApplyHistoryStateToStudio(Tree.CurrentState,Active.NodeId,Active.Label);
+                            this.HistoryWorkspace?.RefreshFromHost();
+                            Replies.Add($"AI 変更（{TargetPid}）を一括で取り消しました → {Active.NodeId}（{Active.Label}）");
+                        }else{
+                            Replies.Add("現在の履歴ノードは AI 変更ではありません。");
+                        }
+                        break;
+                    }
+                    case DccAiCommandKind.Geometry:{
+                        var ScenePath=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
+                        var Result=DccAiCommandService.GenerateGeometry(
+                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,
+                            Scale:1.0f,Blend:0.22f,PlaceInScene:Parsed.PlaceInScene,ScenePath:ScenePath);
+                        this.RefreshFilesIfOpen();
+                        if(Result.ScenePath!=null&&Result.PlacedNodeId!=null){
+                            var UpdatedDoc=this.Workspace.Read(GameName,Result.ScenePath);
+                            if(this.Current?.Path==Result.ScenePath){
+                                this.Display(UpdatedDoc);
+                            }
+                            this.RefreshSceneViewport(UpdatedDoc,Reload:true);
+                        }
+                        this.RecordDccHistory("AI",$"AI: Geometry ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="Geometry",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.Material:{
+                        var (R,G,B)=DccAiCommandService.ParseHexColor(Parsed.ColorHex);
+                        var IsMetal=string.Equals(Parsed.Variant,"Metal",StringComparison.OrdinalIgnoreCase);
+                        var Result=DccAiCommandService.GenerateMaterial(
+                            this.Workspace,GameName,Parsed.AssetName,
+                            Red:R/255f,Green:G/255f,Blue:B/255f,
+                            Roughness:IsMetal?0.25f:0.68f,Metallic:IsMetal?0.90f:0.05f,
+                            PhysicsTag:IsMetal?"Metal":"Stone",AudioTag:IsMetal?"Metal":"Stone");
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: Material ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="Material",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.Sprite:{
+                        var Result=DccAiCommandService.GenerateSprite(
+                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,Parsed.ColorHex??"#9A6CFF",Size:16);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: Sprite ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="Sprite",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.Music:{
+                        var Bpm=Parsed.NumberValue>0?Parsed.NumberValue:120;
+                        var Result=DccAiCommandService.GenerateMusic(
+                            this.Workspace,GameName,Parsed.AssetName,Bpm,Parsed.Variant,Seconds:2.0f);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: Music ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="Music",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.TimelineExport:{
+                        var Result=DccAiCommandService.ExportTimelineSequence(
+                            this.Workspace,GameName,Parsed.AssetName,LengthTicks:90,Fps:15,RenderMode:Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.SetCenter(Center.Timeline);
+                        this.TimelineSummary.Text=Result.Summary;
+                        this.RecordDccHistory("AI",$"AI: TimelineExport ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="TimelineExport",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.SequenceRelativePath,["Prompt"]=Request},
+                            AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.StyleAudit:{
+                        var Result=DccAiCommandService.AuditStyle(Parsed.AssetName,Parsed.Variant);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.OptimizeReport:{
+                        var Result=DccAiCommandService.OptimizeGeometryReport(Parsed.Variant);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
                 }
-                case DccAiCommandKind.Material:{
-                    var (R,G,B)=DccAiCommandService.ParseHexColor(Parsed.ColorHex);
-                    var IsMetal=string.Equals(Parsed.Variant,"Metal",StringComparison.OrdinalIgnoreCase);
-                    var Result=DccAiCommandService.GenerateMaterial(
-                        this.Workspace,GameName,Parsed.AssetName,
-                        Red:R/255f,Green:G/255f,Blue:B/255f,
-                        Roughness:IsMetal?0.25f:0.68f,Metallic:IsMetal?0.90f:0.05f,
-                        PhysicsTag:IsMetal?"Metal":"Stone",AudioTag:IsMetal?"Metal":"Stone");
-                    this.RefreshFilesIfOpen();
-                    Reply=Result.Summary;
-                    break;
-                }
-                case DccAiCommandKind.Sprite:{
-                    var Result=DccAiCommandService.GenerateSprite(
-                        this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,Parsed.ColorHex??"#9A6CFF",Size:16);
-                    this.RefreshFilesIfOpen();
-                    Reply=Result.Summary;
-                    break;
-                }
-                case DccAiCommandKind.Music:{
-                    var Bpm=Parsed.NumberValue>0?Parsed.NumberValue:120;
-                    var Result=DccAiCommandService.GenerateMusic(
-                        this.Workspace,GameName,Parsed.AssetName,Bpm,Parsed.Variant,Seconds:2.0f);
-                    this.RefreshFilesIfOpen();
-                    Reply=Result.Summary;
-                    break;
-                }
-                case DccAiCommandKind.TimelineExport:{
-                    var Result=DccAiCommandService.ExportTimelineSequence(
-                        this.Workspace,GameName,Parsed.AssetName,LengthTicks:90,Fps:15,RenderMode:Parsed.Variant);
-                    this.RefreshFilesIfOpen();
-                    this.SetCenter(Center.Timeline);
-                    this.TimelineSummary.Text=Result.Summary;
-                    Reply=Result.Summary;
-                    break;
-                }
-                case DccAiCommandKind.StyleAudit:{
-                    var Result=DccAiCommandService.AuditStyle(Parsed.AssetName,Parsed.Variant);
-                    Reply=Result.Summary;
-                    break;
-                }
-                case DccAiCommandKind.OptimizeReport:{
-                    var Result=DccAiCommandService.OptimizeGeometryReport(Parsed.Variant);
-                    Reply=Result.Summary;
-                    break;
-                }
-                default:
-                    return false;
             }
-            var PromptId=this.NextAiPromptHistoryId();
-            this.RecordDccHistory("AI",$"AI: {Parsed.Kind} ({Parsed.AssetName})","AI",
-                new Dictionary<string,string>{["Kind"]=Parsed.Kind.ToString(),["AssetName"]=Parsed.AssetName,["Prompt"]=Request},
-                AiPromptId:PromptId);
-            this.History.Text+=$"あなた　{Request}\n\nAI（DCC）　{Reply}\n\n";
+
+            if(Replies.Count==0){return false;}
+            var CombinedReply=Replies.Count==1
+                ?Replies[0]
+                :$"一括実行完了（{Replies.Count} 件 · 履歴 ID {PromptId}）:\n- "+string.Join("\n- ",Replies);
+            this.History.Text+=$"あなた　{Request}\n\nAI（DCC）　{CombinedReply}\n\n";
             this.Prompt.Text="";
-            this.Status.Text=Reply;
+            this.Status.Text=Replies.Count==1?Replies[0]:$"AI 一括処理完了（{Replies.Count} 件）";
             this.Feedback("saved",this.StatusPanel);
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.History.Text+=$"あなた　{Request}\n\nAI（DCC エラー）　{Error.Message}\n\n";

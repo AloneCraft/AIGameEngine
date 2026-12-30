@@ -95,6 +95,7 @@ public sealed partial class StudioPage{
     }
 
     private void StopDcc(){
+        this.SaveDccHistoryToDisk();
         this.TimelineTimer?.Stop();
         this.TimelineTimer=null;
     }

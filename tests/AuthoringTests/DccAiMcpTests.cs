@@ -85,6 +85,24 @@ public sealed class DccAiMcpTests{
         Assert.NotNull(Style);
         Assert.Equal(DccAiCommandKind.StyleAudit,Style!.Kind);
 
+        // 複数アセット一括生成
+        var Batch=DccAiCommandService.TryParseNaturalCommands("「ruin」の石柱と材質とBGMをセットで作って");
+        Assert.Equal(3,Batch.Count);
+        Assert.Equal(DccAiCommandKind.Geometry,Batch[0].Kind);
+        Assert.Equal("ruin",Batch[0].AssetName);
+        Assert.Equal(DccAiCommandKind.Material,Batch[1].Kind);
+        Assert.Equal("ruin_mat",Batch[1].AssetName);
+        Assert.Equal(DccAiCommandKind.Music,Batch[2].Kind);
+        Assert.Equal("ruin_bgm",Batch[2].AssetName);
+
+        // Undo / Redo / AI 案取消
+        Assert.Equal(DccAiCommandKind.Undo,DccAiCommandService.TryParseNaturalCommand("元に戻して")!.Kind);
+        Assert.Equal(DccAiCommandKind.Redo,DccAiCommandService.TryParseNaturalCommand("やり直して")!.Kind);
+        Assert.Equal(DccAiCommandKind.UndoAi,DccAiCommandService.TryParseNaturalCommand("AI案を取り消して")!.Kind);
+        Assert.Equal(DccAiCommandKind.Undo,DccAiCommandService.TryParseNaturalCommand("/dcc undo")!.Kind);
+        Assert.Equal(DccAiCommandKind.Redo,DccAiCommandService.TryParseNaturalCommand("/dcc redo")!.Kind);
+        Assert.Equal(DccAiCommandKind.UndoAi,DccAiCommandService.TryParseNaturalCommand("/dcc undo-ai")!.Kind);
+
         // 通常の C# 実装依頼には誤爆しない
         Assert.Null(DccAiCommandService.TryParseNaturalCommand("プレイヤーのジャンプ力を 2 倍にして"));
         Assert.Null(DccAiCommandService.TryParseNaturalCommand("敵が近づいたら攻撃するシステムを C# で書いて"));
