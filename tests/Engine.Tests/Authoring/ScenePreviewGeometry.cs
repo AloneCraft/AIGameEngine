@@ -230,4 +230,45 @@ public sealed class ScenePreviewGeometry{
         var ZeroG=Target.Read(ZeroCount,Path=>Path=="Assets/Cursor/SM_CursorMesh.glb"?Model:null,CancellationToken.None);
         Assert.True(ZeroG.IsPlaceholder);
     }
+
+    [Fact,Trait("Category","Unit")]public void ReadMeshMaterialsAndSurfaceDefaults(){
+        var Model=new AIGameEngine.Import.Gltf.ImportedScene{
+            Meshes=[new(){Positions=[new(0,0,0),new(1,0,0),new(0,1,0)],Normals=[Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitZ],Tangents=[],Uvs=[],Indices=[0,1,2]}],
+            Materials=[new(){BaseColorFactor=new(0,0,0,1),MetallicFactor=0,RoughnessFactor=0.5f}],
+            Nodes=[new(){Name="wall",WorldTransform=Matrix4x4.Identity,MeshIndex=0,MaterialIndex=0}],
+            Lights=[]
+        };
+        const string Scene="""
+            {"root":{"id":"root","children":[
+              {"id":"a","components":[
+                {"type":"AIGameEngine.Runtime.Windows.StaticMesh","members":{"AssetPath":"Assets/wall.glb"}},
+                {"type":"AIGameEngine.Runtime.Windows.MeshMaterials","members":{"Paths":"Assets/demo.material.json"}}
+              ]},
+              {"id":"b","components":[
+                {"type":"AIGameEngine.Runtime.Windows.StaticMesh","members":{"AssetPath":"Assets/wall.glb"}},
+                {"type":"AIGameEngine.Runtime.Windows.MeshMaterials","members":{"Paths":"Assets/demo.material.json?Colour=0.2,0.4,0.8"}}
+              ]},
+              {"id":"c","components":[
+                {"type":"AIGameEngine.Runtime.Windows.StaticMesh","members":{"AssetPath":"Assets/wall.glb"}},
+                {"type":"AIGameEngine.Runtime.Windows.MeshMaterials","members":{"Paths":"Assets/plain.material.json"}}
+              ]}
+            ]}}
+            """;
+        var Files=new Dictionary<string,byte[]>(StringComparer.Ordinal){
+            ["Assets/demo.material.json"]="""{"ColorR":0,"ColorG":0,"ColorB":0,"Program":"Assets/demo.cgesurface"}"""u8.ToArray(),
+            ["Assets/demo.cgesurface"]="""
+                //@value V0 "Colour" = 0.9,0.8,0.7,1
+                void MaterialSurface(MaterialInputs m, inout MaterialOutputs o) { o.BaseColor = (V0).xyz; }
+                """u8.ToArray(),
+            ["Assets/plain.material.json"]="""{"ColorR":0.1,"ColorG":0.5,"ColorB":0.3}"""u8.ToArray(),
+        };
+        var G=Target.Read(Scene,Path=>Path=="Assets/wall.glb"?Model:null,CancellationToken.None,Path=>Files.GetValueOrDefault(Path));
+        Vector3 ColorOf(string Id){
+            var NodeIdx=Array.IndexOf(G.Nodes,Id);
+            return G.Instances.Single(I=>I.NodeIndex==NodeIdx).Color;
+        }
+        Assert.Equal(new(0.9f,0.8f,0.7f),ColorOf("a"));
+        Assert.Equal(new(0.2f,0.4f,0.8f),ColorOf("b"));
+        Assert.Equal(new(0.1f,0.5f,0.3f),ColorOf("c"));
+    }
 }

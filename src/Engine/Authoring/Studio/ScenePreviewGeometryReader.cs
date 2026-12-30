@@ -1,6 +1,9 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Numerics;
+using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using AIGameEngine.Authoring;
 using AIGameEngine.Geometry;
 using AIGameEngine.Import.Gltf;
@@ -9,20 +12,30 @@ using AIGameEngine.Rendering;
 namespace AIGameEngine.Studio;
 
 internal sealed partial record ScenePreviewGeometry{
+    [GeneratedRegex(@"o\.BaseColor\s*=\s*\((V\d+)\)\.xyz\s*;")]
+    private static partial Regex SurfaceBaseColorParamRegex();
+    [GeneratedRegex(@"o\.BaseColor\s*=\s*\(\(float3\)\(([^)]+)\)\)\s*;")]
+    private static partial Regex SurfaceBaseColorScalarRegex();
+    [GeneratedRegex(@"//@value\s+(V\d+)\s+""([^""]+)""\s*=\s*([^\r\n]+)")]
+    private static partial Regex SurfaceValueDeclRegex();
+
     internal static ScenePreviewGeometry Read(string Text,string GameDirectory,string? TemplateDirectory,CancellationToken Token)=>
         Read(Text,AssetPath=>{
             var PathName=FindAsset(GameDirectory,AssetPath,".glb")??FindAsset(TemplateDirectory,AssetPath,".glb");
             return PathName!=null?GltfImporter.ImportScene(PathName).Scene:null;
         },Token,FilePath=>{
-            var PathName=FindAsset(GameDirectory,FilePath,".cgeplaces")??FindAsset(TemplateDirectory,FilePath,".cgeplaces");
+            var PathName=FindAsset(GameDirectory,FilePath,".cgeplaces",".material.json",".cgesurface")
+                ??FindAsset(TemplateDirectory,FilePath,".cgeplaces",".material.json",".cgesurface");
             return PathName!=null?File.ReadAllBytes(PathName):null;
         });
 
     internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token,Func<string,byte[]?>? ResolveBytes=null){
         var Scene=JsonNode.Parse(Text);
         var Root=Scene?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
-        var Models=new Dictionary<string,(ImportedScene Scene,(int MeshIndex,Matrix4x4 Local,Vector3 Color,ImportedWorldGrid? Grid)[] Parts)?>(StringComparer.Ordinal);
+        var Models=new Dictionary<string,(ImportedScene Scene,(int MeshIndex,Matrix4x4 Local,Vector3 Color,ImportedWorldGrid? Grid,int? MaterialIndex)[] Parts)?>(StringComparer.Ordinal);
         var Placements=new Dictionary<string,Matrix4x4[]?>(StringComparer.Ordinal);
+        var MaterialColors=new Dictionary<string,Vector3?>(StringComparer.Ordinal);
+        var SurfaceTexts=new Dictionary<string,string?>(StringComparer.Ordinal);
         var PrimitiveCache=new Dictionary<string,int>(StringComparer.Ordinal);
         var Meshes=new List<PreviewMesh>();
         var Instances=new List<PreviewInstance>();
@@ -125,7 +138,7 @@ internal sealed partial record ScenePreviewGeometry{
             return MeshIndex;
         }
 
-        (ImportedScene Scene,(int MeshIndex,Matrix4x4 Local,Vector3 Color,ImportedWorldGrid? Grid)[] Parts)? ReadModel(string AssetPath){
+        (ImportedScene Scene,(int MeshIndex,Matrix4x4 Local,Vector3 Color,ImportedWorldGrid? Grid,int? MaterialIndex)[] Parts)? ReadModel(string AssetPath){
             if(Models.TryGetValue(AssetPath,out var Cached)){return Cached;}
             var Imported=Resolve(AssetPath);
             if(Imported==null){
@@ -135,7 +148,7 @@ internal sealed partial record ScenePreviewGeometry{
             }
             var MeshMap=new int[Imported.Meshes.Count];
             Array.Fill(MeshMap,-1);
-            var Parts=new List<(int,Matrix4x4,Vector3,ImportedWorldGrid?)>(Imported.Nodes.Count);
+            var Parts=new List<(int,Matrix4x4,Vector3,ImportedWorldGrid?,int?)>(Imported.Nodes.Count);
             foreach(var Object in Imported.Nodes){
                 if(Object.MeshIndex is not {} SourceMeshIndex){continue;}
                 var SourceMesh=Imported.Meshes[SourceMeshIndex];
@@ -147,11 +160,79 @@ internal sealed partial record ScenePreviewGeometry{
                 }
                 var Material=Object.MaterialIndex is {} Slot?Imported.Materials[Slot]:null;
                 var Color=Material?.BaseColorFactor??Vector4.One;
-                Parts.Add((Registered,Object.WorldTransform,new(Color.X,Color.Y,Color.Z),Material?.WorldGrid));
+                Parts.Add((Registered,Object.WorldTransform,new(Color.X,Color.Y,Color.Z),Material?.WorldGrid,Object.MaterialIndex));
             }
             var Entry=(Imported,Parts.ToArray());
             Models.Add(AssetPath,Entry);
             return Entry;
+        }
+
+        Vector3? ReadSurfaceBaseColor(string SurfacePath,string? ProgramValues){
+            if(!SurfaceTexts.TryGetValue(SurfacePath,out var SurfaceText)){
+                var Bytes=ResolveBytes?.Invoke(SurfacePath);
+                SurfaceText=Bytes!=null?Encoding.UTF8.GetString(Bytes):null;
+                SurfaceTexts.Add(SurfacePath,SurfaceText);
+            }
+            if(string.IsNullOrEmpty(SurfaceText)){return null;}
+            if(SurfaceBaseColorParamRegex().Match(SurfaceText) is {Success:true} ParamMatch){
+                var VarId=ParamMatch.Groups[1].Value;
+                foreach(Match Decl in SurfaceValueDeclRegex().Matches(SurfaceText)){
+                    if(Decl.Groups[1].Value!=VarId){continue;}
+                    var ParamName=Decl.Groups[2].Value;
+                    var Raw=Decl.Groups[3].Value.Trim();
+                    if(!string.IsNullOrEmpty(ProgramValues)){
+                        foreach(var Entry in ProgramValues.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)){
+                            var Eq=Entry.IndexOf('=');
+                            if(Eq>0&&Entry[..Eq].Trim().Equals(ParamName,StringComparison.Ordinal)){
+                                Raw=Entry[(Eq+1)..].Trim();
+                            }
+                        }
+                    }
+                    if(TryParseColor(Raw,out var Parsed)){return Parsed;}
+                }
+            }
+            if(SurfaceBaseColorScalarRegex().Match(SurfaceText) is {Success:true} ScalarMatch
+                &&float.TryParse(ScalarMatch.Groups[1].Value.Trim(),NumberStyles.Float,CultureInfo.InvariantCulture,out var Scalar)){
+                var V=Math.Clamp(Scalar,0f,1f);
+                return new(V,V,V);
+            }
+            return null;
+        }
+
+        Vector3? ReadMaterialColor(string SlotSpec){
+            if(string.IsNullOrWhiteSpace(SlotSpec)||ResolveBytes==null){return null;}
+            if(MaterialColors.TryGetValue(SlotSpec,out var Cached)){return Cached;}
+            var QueryIndex=SlotSpec.IndexOf('?');
+            var MaterialPath=(QueryIndex>=0?SlotSpec[..QueryIndex]:SlotSpec).Trim();
+            var OverrideValues=QueryIndex>=0?SlotSpec[(QueryIndex+1)..]:null;
+            var Bytes=ResolveBytes(MaterialPath);
+            Vector3? Result=null;
+            if(Bytes!=null&&JsonNode.Parse(Bytes) is JsonObject MaterialJson){
+                float Channel(string Name)=>Math.Clamp((float?)MaterialJson[Name]??.6f,0f,1f);
+                var Color=new Vector3(Channel("ColorR"),Channel("ColorG"),Channel("ColorB"));
+                var HasColorMap=!string.IsNullOrEmpty((string?)MaterialJson["ColorMap"]);
+                var ProgramPath=(string?)MaterialJson["Program"];
+                if(!HasColorMap&&Color==Vector3.Zero&&!string.IsNullOrEmpty(ProgramPath)){
+                    var MergedValues=(string?)MaterialJson["ProgramValues"];
+                    if(!string.IsNullOrEmpty(OverrideValues)){
+                        MergedValues=string.IsNullOrEmpty(MergedValues)?OverrideValues:MergedValues+";"+OverrideValues;
+                    }
+                    if(ReadSurfaceBaseColor(ProgramPath,MergedValues) is {} SurfaceColor){
+                        Color=SurfaceColor;
+                    }
+                }
+                Result=Color;
+            }
+            MaterialColors.Add(SlotSpec,Result);
+            return Result;
+        }
+
+        Vector3 PartColor((int MeshIndex,Matrix4x4 Local,Vector3 Color,ImportedWorldGrid? Grid,int? MaterialIndex) Part,string[]? Overrides){
+            if(Overrides!=null&&Part.MaterialIndex is {} Slot&&Slot>=0&&Slot<Overrides.Length
+                &&ReadMaterialColor(Overrides[Slot]) is {} OverrideColor){
+                return OverrideColor;
+            }
+            return Part.Color;
         }
 
         int GetPrimitiveMesh(string Shape){
@@ -203,6 +284,8 @@ internal sealed partial record ScenePreviewGeometry{
             Spans.Add(default);
             var Smallest=new Vector3(float.PositiveInfinity);
             var Largest=new Vector3(float.NegativeInfinity);
+            var MeshMaterialPaths=(string?)Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Windows.MeshMaterials")?["members"]?["Paths"];
+            var MaterialOverrides=!string.IsNullOrEmpty(MeshMaterialPaths)?MeshMaterialPaths.Split('|'):null;
             foreach(var Component in Components){
                 var Members=Component["members"];
                 switch((string?)Component["type"]){
@@ -210,7 +293,7 @@ internal sealed partial record ScenePreviewGeometry{
                     case "AIGameEngine.Runtime.Animation.SkeletalMesh":
                         if((string?)Members?["AssetPath"] is {Length:>0} AssetPath&&ReadModel(AssetPath) is {} Model){
                             foreach(var Part in Model.Parts){
-                                AddInstance(Part.MeshIndex,Index,Part.Local*World,Part.Color,Part.Grid,ref Smallest,ref Largest);
+                                AddInstance(Part.MeshIndex,Index,Part.Local*World,PartColor(Part,MaterialOverrides),Part.Grid,ref Smallest,ref Largest);
                             }
                         }
                         break;
@@ -221,7 +304,7 @@ internal sealed partial record ScenePreviewGeometry{
                                 Token.ThrowIfCancellationRequested();
                                 var InstanceWorld=Place*World;
                                 foreach(var Part in PlacedModel.Parts){
-                                    AddInstance(Part.MeshIndex,Index,Part.Local*InstanceWorld,Part.Color,Part.Grid,ref Smallest,ref Largest);
+                                    AddInstance(Part.MeshIndex,Index,Part.Local*InstanceWorld,PartColor(Part,MaterialOverrides),Part.Grid,ref Smallest,ref Largest);
                                 }
                             }
                         }
@@ -241,7 +324,7 @@ internal sealed partial record ScenePreviewGeometry{
                         if((string?)Members?["AssetPath"] is {Length:>0} BurstAsset){
                             if(ReadModel(BurstAsset) is {} BurstModel){
                                 foreach(var Part in BurstModel.Parts){
-                                    AddInstance(Part.MeshIndex,Index,Part.Local*BurstWorld,Part.Color,Part.Grid,ref Smallest,ref Largest);
+                                    AddInstance(Part.MeshIndex,Index,Part.Local*BurstWorld,PartColor(Part,MaterialOverrides),Part.Grid,ref Smallest,ref Largest);
                                 }
                             }
                         }else{
@@ -443,8 +526,21 @@ internal sealed partial record ScenePreviewGeometry{
         return Places;
     }
 
-    private static string? FindAsset(string? Root,string AssetPath,string Extension){
-        if(Root==null||Path.IsPathRooted(AssetPath)||!AssetPath.EndsWith(Extension,StringComparison.OrdinalIgnoreCase)){return null;}
+    private static bool TryParseColor(string Raw,out Vector3 Color){
+        Color=default;
+        var Parts=Raw.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
+        if(Parts.Length>=3
+            &&float.TryParse(Parts[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var R)
+            &&float.TryParse(Parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var G)
+            &&float.TryParse(Parts[2],NumberStyles.Float,CultureInfo.InvariantCulture,out var B)){
+            Color=new(Math.Clamp(R,0f,1f),Math.Clamp(G,0f,1f),Math.Clamp(B,0f,1f));
+            return true;
+        }
+        return false;
+    }
+
+    private static string? FindAsset(string? Root,string AssetPath,params string[] Extensions){
+        if(Root==null||Path.IsPathRooted(AssetPath)||!Extensions.Any(Ext=>AssetPath.EndsWith(Ext,StringComparison.OrdinalIgnoreCase))){return null;}
         var Full=Path.GetFullPath(AssetPath,Root);
         var Relative=Path.GetRelativePath(Root,Full);
         return Relative!=".."&&!Relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal)
