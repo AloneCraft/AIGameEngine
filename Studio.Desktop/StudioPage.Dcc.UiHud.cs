@@ -6,24 +6,42 @@ using SkiaSharp;
 namespace AIGameEngine.Studio;
 
 /// <summary>
-/// #1 ゲーム内 UI / HUD＆UI モーションデザイナー（.cgeui / .cgeuitheme / 操作音 SE 同時出力）。
-/// PC 横画面 (16:9) / スマホ縦画面 (9:16) 切替・セーフエリア監査・UI モーション確認を提供する。
+/// #1 ゲーム内 UI / HUD デザイナー＋#3 多言語ローカライズ＆UI 文字あふれ自動検査ワークスペース。
 /// </summary>
 internal sealed class DccUiHudPane:UserControl{
     private readonly Action<string> Notify;
     private readonly Func<DccUiHudRecipe,DccUiAudioResult,DccSavedAssetResult> SaveUiHud;
+    private readonly Func<DccLocalizationRecipe,DccSavedAssetResult>? SaveLocalization;
 
+    private readonly ToggleButton UiTab=new(),LocaleTab=new();
     private readonly ComboBox PresetBox=new(){MinWidth=170};
     private readonly ToggleButton PortraitToggle=new();
     private readonly Image PreviewImage=new(){Stretch=Stretch.Uniform};
+    private readonly ScrollViewer LocaleListScroll=new(){Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Visibility=Visibility.Collapsed};
+    private readonly StackPanel LocaleList=new(){Spacing=UiScale.Gap};
+    private readonly StackPanel SidePanel=new(){Spacing=UiScale.Gap};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
 
     private DccUiHudRecipe Recipe=DccUiHudRecipe.CreatePreset(DccUiPreset.TitleScreen);
+    private readonly DccLocalizationRecipe LocaleRecipe=DccLocalizationRecipe.CreateDefault("GameStrings");
     private bool PortraitMode;
+    private bool LocalizationMode;
 
-    internal DccUiHudPane(Action<string> Notify,Func<DccUiHudRecipe,DccUiAudioResult,DccSavedAssetResult> SaveUiHud){
+    internal DccUiHudPane(
+        Action<string> Notify,
+        Func<DccUiHudRecipe,DccUiAudioResult,DccSavedAssetResult> SaveUiHud,
+        Func<DccLocalizationRecipe,DccSavedAssetResult>? SaveLocalization=null){
         this.Notify=Notify;
         this.SaveUiHud=SaveUiHud;
+        this.SaveLocalization=SaveLocalization;
+
+        Ui.SetIcon(this.UiTab,"panel");Ui.SetLabel(this.UiTab,"UIレイアウト");
+        AutomationProperties.SetName(this.UiTab,"UIレイアウト");
+        this.UiTab.Click+=(_,_)=>this.SetLocalizationMode(false);
+
+        Ui.SetIcon(this.LocaleTab,"chat");Ui.SetLabel(this.LocaleTab,"多言語・文字あふれ");
+        AutomationProperties.SetName(this.LocaleTab,"多言語・文字あふれ");
+        this.LocaleTab.Click+=(_,_)=>this.SetLocalizationMode(true);
 
         AutomationProperties.SetName(this.PresetBox,"UIプリセット");
         this.PresetBox.Items.Add("タイトル画面 (Title)");
@@ -51,25 +69,23 @@ internal sealed class DccUiHudPane:UserControl{
         };
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        TopBar.Children.Add(this.UiTab);
+        TopBar.Children.Add(this.LocaleTab);
         TopBar.Children.Add(this.PresetBox);
         TopBar.Children.Add(this.PortraitToggle);
         TopBar.Children.Add(Ui.Button("ok","操作音AI耳検査",this.CheckUiSounds));
         TopBar.Children.Add(Ui.PrimaryButton("save",".cgeui＋SEをAssets保存",this.SaveCurrentUi));
 
-        var Options=new StackPanel{Spacing=UiScale.Gap};
-        Options.Children.Add(Ui.Line("sliders","UI 見た目＆操作音設定"));
-        Options.Children.Add(MakeSlider("決定音ピッチ (Hz)",300,1200,this.Recipe.ClickSoundPitchHz,V=>this.Recipe.ClickSoundPitchHz=(float)V));
-        Options.Children.Add(MakeSlider("キャンセル音ピッチ (Hz)",180,700,this.Recipe.CancelSoundPitchHz,V=>this.Recipe.CancelSoundPitchHz=(float)V));
-        Options.Children.Add(new TextBlock{
-            Text="保存すると AIGameEngine 本体 Runtime.Ui がそのまま読み込める .cgeui / .cgeuitheme と決定・キャンセル WAV を一括出力します。",
-            Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap
-        });
+        this.LocaleListScroll.Content=this.LocaleList;
+        var MainHost=new Grid();
+        MainHost.Children.Add(new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.PreviewImage});
+        MainHost.Children.Add(this.LocaleListScroll);
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-        Body.ColumnDefinitions.Add(new(){Width=new GridLength(250)});
-        Body.Children.Add(new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.PreviewImage});
-        var Side=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=Options};
+        Body.ColumnDefinitions.Add(new(){Width=new GridLength(260)});
+        Body.Children.Add(MainHost);
+        var Side=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.SidePanel};
         Grid.SetColumn(Side,1);
         Body.Children.Add(Side);
 
@@ -88,7 +104,78 @@ internal sealed class DccUiHudPane:UserControl{
         Layout.Children.Add(Footer);
 
         this.Content=Layout;
-        this.RedrawPreview();
+        this.SetLocalizationMode(false);
+    }
+
+    internal void SetLocalizationMode(bool Enabled){
+        this.LocalizationMode=Enabled;
+        this.UiTab.IsChecked=!Enabled;
+        this.LocaleTab.IsChecked=Enabled;
+        this.PreviewImage.Visibility=Enabled?Visibility.Collapsed:Visibility.Visible;
+        this.LocaleListScroll.Visibility=Enabled?Visibility.Visible:Visibility.Collapsed;
+        this.RebuildSidePanel();
+        if(Enabled){this.RefreshLocalization();}
+        else{this.RedrawPreview();}
+    }
+
+    private void RebuildSidePanel(){
+        this.SidePanel.Children.Clear();
+        if(this.LocalizationMode){
+            this.SidePanel.Children.Add(Ui.Line("chat","多言語＆文字あふれ監査"));
+            this.SidePanel.Children.Add(MakeSlider("基準フォント (px)",12,24,this.LocaleRecipe.FontSizePx,V=>{this.LocaleRecipe.FontSizePx=(float)V;this.RefreshLocalization();}));
+            this.SidePanel.Children.Add(Ui.Button("spark","文字あふれを自動短縮",()=>{
+                var Fixed=DccLocalizationEngine.AutoFixOverflows(this.LocaleRecipe);
+                this.RefreshLocalization();
+                this.Notify($"文字あふれ {Fixed} 件を自動短縮しました");
+            }));
+            this.SidePanel.Children.Add(Ui.PrimaryButton("save","辞書JSON＋CSVをAssets保存",()=>{
+                if(this.SaveLocalization is { } Save){
+                    var Saved=Save(this.LocaleRecipe);
+                    this.SummaryText.Text=$"ローカライズ辞書保存完了 · {Saved.RelativePath} + {string.Join(", ",Saved.SidecarRelativePaths)}";
+                    this.Notify($"ローカライズ辞書を保存しました · {Saved.RelativePath}");
+                }
+            }));
+            this.SidePanel.Children.Add(new TextBlock{
+                Text="PC (16:9) とスマホ (9:16) の枠幅に対して ja / en / zh / ko の文字あふれを自動検出し、会話字幕の表示尺も話速から再計算します。",
+                Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap
+            });
+            return;
+        }
+        this.SidePanel.Children.Add(Ui.Line("sliders","UI 見た目＆操作音設定"));
+        this.SidePanel.Children.Add(MakeSlider("決定音ピッチ (Hz)",300,1200,this.Recipe.ClickSoundPitchHz,V=>this.Recipe.ClickSoundPitchHz=(float)V));
+        this.SidePanel.Children.Add(MakeSlider("キャンセル音ピッチ (Hz)",180,700,this.Recipe.CancelSoundPitchHz,V=>this.Recipe.CancelSoundPitchHz=(float)V));
+        this.SidePanel.Children.Add(new TextBlock{
+            Text="保存すると AIGameEngine 本体 Runtime.Ui がそのまま読み込める .cgeui / .cgeuitheme と決定・キャンセル WAV を一括出力します。",
+            Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap
+        });
+    }
+
+    private void RefreshLocalization(){
+        this.LocaleList.Children.Clear();
+        var Audit=DccLocalizationEngine.Audit(this.LocaleRecipe);
+        this.LocaleList.Children.Add(Ui.Line(Audit.Passed?"ok":"error","多言語ローカライズ＆文字あふれ監査",Audit.Passed?"全言語 合格":$"あふれ {Audit.OverflowIssues.Count} 件"));
+        foreach(var Entry in this.LocaleRecipe.Entries){
+            var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=3};
+            Card.Children.Add(Ui.Line("key",Entry.Key,$"{Entry.Context} · PC≤{Entry.MaxWidthPxDesktop}px / Mobile≤{Entry.MaxWidthPxMobile}px"));
+            foreach(var Loc in this.LocaleRecipe.SupportedLocales){
+                Entry.Translations.TryGetValue(Loc,out var Text);
+                var Est=DccLocalizationEngine.EstimateTextWidthPx(Text??"",this.LocaleRecipe.FontSizePx);
+                var Over=Entry.Context!="DialogueSubtitle"&&Est>Entry.MaxWidthPxMobile;
+                Card.Children.Add(new TextBlock{
+                    Text=$"[{Loc}] {Text}  ({Est:0}px{(Over?" ⚠あふれ":"")})",
+                    Foreground=Ui.Brush(Over?"UiWarn":"UiSub"),
+                    FontSize=UiScale.Small,
+                    TextWrapping=TextWrapping.Wrap
+                });
+            }
+            this.LocaleList.Children.Add(Card);
+        }
+        foreach(var Timing in Audit.SubtitleTimings){
+            var TCard=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,4)};
+            TCard.Children.Add(Ui.Line("timeline",$"字幕尺 {Timing.Key} [{Timing.Locale}]",$"{Timing.DurationSeconds:0.0}秒 ({Timing.Ticks60Hz} ticks @ 60Hz)"));
+            this.LocaleList.Children.Add(TCard);
+        }
+        this.SummaryText.Text=Audit.Summary;
     }
 
     private void CheckUiSounds(){
@@ -112,7 +199,6 @@ internal sealed class DccUiHudPane:UserControl{
         using var Canvas=new SKCanvas(Bitmap);
         Canvas.Clear(new SKColor(18,16,28));
 
-        // セーフエリア枠
         var SafeX=W*(this.PortraitMode?0.05f:0.04f);
         var SafeY=H*(this.PortraitMode?0.06f:0.04f);
         using var SafePaint=new SKPaint{Color=new SKColor(112,214,162,150),StrokeWidth=1.5f,Style=SKPaintStyle.Stroke};

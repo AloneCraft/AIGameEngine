@@ -617,6 +617,42 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         Require(this.Find<TextBlock>("Status").Text.Contains(".postprocess.json",StringComparison.Ordinal),"ポストプロセスの保存がステータスに反映されません。");
         await this.Picture(this.Page,"40-dcc-post-process");
 
+        // 5l. #3 多言語ローカライズ、#5 シームレス＆9-Slice、#6 依存グラフ、#4 バランス＆模擬バトルの操作・保存・監査
+        OpenDcc.Invoke(this.Page,["ui.localization"]);
+        await this.Settle(140);
+        this.AuditErgonomics(this.Page,"dcc-localization");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="文字あふれを自動短縮"));
+        await this.Settle(90);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="辞書JSON＋CSVをAssets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".locale.json",StringComparison.Ordinal),"ローカライズ辞書の保存がステータスに反映されません。");
+        await this.Picture(this.Page,"41-dcc-localization");
+
+        OpenDcc.Invoke(this.Page,["pixel.textures"]);
+        await this.Settle(140);
+        this.AuditErgonomics(this.Page,"dcc-texture-studio");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="9-Slice UI枠"));
+        await this.Settle(90);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".texstudio.json",StringComparison.Ordinal),"シームレス/9-Sliceテクスチャの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"42-dcc-texture-studio");
+
+        OpenDcc.Invoke(this.Page,["optimize.dependencies"]);
+        await this.Settle(140);
+        this.AuditErgonomics(this.Page,"dcc-dependencies");
+        await this.Picture(this.Page,"43-dcc-dependencies");
+
+        OpenDcc.Invoke(this.Page,["release.balance"]);
+        await this.Settle(140);
+        this.AuditErgonomics(this.Page,"dcc-balance");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="適正帯へ自動バランス調整"));
+        await this.Settle(100);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="バランスDataAsset保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".balance.json",StringComparison.Ordinal),"ゲームバランスの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"44-dcc-balance");
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;

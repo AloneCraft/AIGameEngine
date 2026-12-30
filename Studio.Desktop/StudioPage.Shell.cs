@@ -243,6 +243,7 @@ public sealed partial class StudioPage{
         yield return new("floor","ワールド・スカルプト（地形ペイント・道・川・自動散布）","DCC",()=>this.OpenDccWorkspace("world.sculpt"),Keywords:"world terrain sculpt road river scatter");
         yield return new("cube","プロシージャル建築・ダンジョン（部屋・扉ヒンジ・BFS）","DCC",()=>this.OpenDccWorkspace("world.dungeon"),Keywords:"dungeon architecture building room door bfs");
         yield return new("palette","2D ドット絵エディタ","DCC",()=>this.OpenDccWorkspace("pixel.brush"),Keywords:"pixel sprite 2d art png");
+        yield return new("layers","シームレス背景テクスチャ・法線マップ＆9-Slice UI枠","DCC",()=>this.OpenDccWorkspace("pixel.textures"),Keywords:"seamless texture tile normal map roughness 9-slice nineslice ui frame");
         yield return new("layers","材質レイヤー＆シェーダー（WGSL/HLSL/GLSL）","DCC",()=>this.OpenDccWorkspace("mat.layer-add"),Keywords:"material shader wgsl hlsl glsl");
         yield return new("flow","ビジュアル・シェーダーノードエディタ（ノイズ・フレネル・時間スクロール）","DCC",()=>this.OpenDccWorkspace("mat.shadergraph"),Keywords:"shader node graph wgsl hlsl glsl hologram lava water fresnel");
         yield return new("spark","ポストプロセス視覚エディタ（ブルーム・ビネット・色収差・スキャンライン）","DCC",()=>this.OpenDccWorkspace("mat.postprocess"),Keywords:"post process postprocess bloom vignette chromatic aberration scanline lut aces");
@@ -253,13 +254,16 @@ public sealed partial class StudioPage{
         yield return new("sound","音楽・ピアノロール・鼻歌作曲（AI耳検査）","DCC",()=>this.OpenDccWorkspace("audio.piano-roll"),Keywords:"music audio piano roll humming bgm wav");
         yield return new("layers","動的 BGM・空間音響（探索/戦闘/ピンチ・洞窟リバーブ）","DCC",()=>this.OpenDccWorkspace("audio.adaptive"),Keywords:"adaptive bgm dynamic audio spatial reverb cave cathedral");
         yield return new("panel","UI / HUD デザイナー（.cgeui / .cgeuitheme / セーフエリア）","DCC",()=>this.OpenDccWorkspace("ui.hud"),Keywords:"ui hud cgeui theme title menu inventory safearea");
+        yield return new("chat","多言語ローカライズ辞書＆UI文字あふれ自動検査（CSV/JSON）","DCC",()=>this.OpenDccWorkspace("ui.localization"),Keywords:"localization i18n l10n csv translation overflow subtitle");
         yield return new("sky","ルックデブ・時間帯＆天候ディレクター（朝/昼/夕景/雨夜）","DCC",()=>this.OpenDccWorkspace("lookdev.director"),Keywords:"lookdev sky weather sun fog cloud bloom hdr sunset");
         yield return new("target","ゲームフィール演出（ヒットストップ・画面シェイク・スロー）","DCC",()=>this.OpenDccWorkspace("feel.director"),Keywords:"gamefeel hitstop shake slow flash camera");
         yield return new("video","実写演技・音声演出を取り込む（カメラ/マイク/姿勢推定）","DCC",()=>this.OpenDccWorkspace("capture.performance"),Keywords:"capture performance mocap pose camera mic");
         yield return new("chat","会話・カットシーン自動演出（台本→リップシンク・切り返し・字幕）","DCC",()=>this.OpenDccWorkspace("capture.dialogue"),Keywords:"dialogue cutscene script lipsync subtitle ducking");
         yield return new("export","広報・リリース監査（トレイラー・サムネ・総合監査）","DCC",()=>this.OpenDccWorkspace("release.package"),Keywords:"release promo trailer thumbnail audit store");
+        yield return new("sliders","ゲームバランス・難易度カーブ＆100戦模擬バトル","DCC",()=>this.OpenDccWorkspace("release.balance"),Keywords:"balance difficulty curve battle simulator winrate ttk drop");
         yield return new("flow","マルチバース分岐履歴（比較・部分統合・AI案取消）","DCC",()=>this.OpenDccWorkspace("history.multiverse"),Keywords:"history multiverse branch diff undo ai");
         yield return new("palette","世界観チェッカー＆コンセプト画像抽出（インスピレーション）","DCC",()=>this.OpenDccWorkspace("style.director"),Keywords:"style guide audit harmonize inspiration concept palette");
+        yield return new("flow","アセット依存グラフ・参照切れ自動修復＆未使用素材クリーナー","DCC",()=>this.OpenDccWorkspace("optimize.dependencies"),Keywords:"dependency graph broken reference repair unused asset cleaner");
         yield return new("cube","自動最適化レポート（UV・VirtualGeo・固定小数点コライダー）","DCC",()=>this.OpenDccWorkspace("optimize.report"),Keywords:"optimize uv virtual geometry sdf collider");
         yield return new("ai","外部生成・履歴（Provenance・承認ゲート）","DCC",()=>this.OpenDccWorkspace("external.generate"),Keywords:"external generate provenance ai api");
         foreach(var Menu in this.Menus){

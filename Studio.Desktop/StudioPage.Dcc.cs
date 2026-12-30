@@ -458,6 +458,27 @@ public sealed partial class StudioPage{
         return Result;
     }
 
+    private DccSavedAssetResult SaveLocalizationToAssets(DccLocalizationRecipe Recipe){
+        var Saved=DccAssetBridge.SaveLocalizationAsset(this.CurrentGameDirectory(),Recipe);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Localization",$"多言語辞書保存: {Recipe.Name}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return Saved;
+    }
+
+    private DccSavedAssetResult SaveTextureStudioToAssets(DccTextureStudioRecipe Recipe,DccGeneratedTextureSet Set){
+        var Saved=DccAssetBridge.SaveTextureStudioAsset(this.CurrentGameDirectory(),Recipe,Set);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("TextureStudio",$"シームレス・法線保存: {Recipe.Name} ({Recipe.Kind})","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return Saved;
+    }
+
+    private DccSavedAssetResult SaveBalanceToAssets(DccBalanceRecipe Recipe,DccBattleSimulationReport Report){
+        var Saved=DccAssetBridge.SaveBalanceAsset(this.CurrentGameDirectory(),Recipe,Report);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("Balance",$"ゲームバランス保存: {Recipe.Name} (勝率 {Report.WinRate*100f:0.#}%)","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return Saved;
+    }
+
     private void OpenDccWorkspace(string ToolId){
         var TargetName=this.EntityTitle.Text.Length>0?this.EntityTitle.Text:"Scene";
         FrameworkElement Content;
@@ -470,11 +491,11 @@ public sealed partial class StudioPage{
             Icon=DccToolIcon(ToolId);
             Title=$"3D 造形（スカルプト・カーブ・合体） · {TargetName}";
         }else if(ToolId.StartsWith("pixel.",StringComparison.Ordinal)){
-            this.PixelWorkspace??=new DccPixelPane(this.CurrentDccExportDirectory,Msg=>this.Status.Text=Msg,this.SaveDccSpriteToAssets);
+            this.PixelWorkspace??=new DccPixelPane(this.CurrentDccExportDirectory,Msg=>this.Status.Text=Msg,this.SaveDccSpriteToAssets,this.SaveTextureStudioToAssets);
             this.PixelWorkspace.SetTool(ToolId);
             Content=this.PixelWorkspace;
             Icon=DccToolIcon(ToolId);
-            Title=$"2D ドット絵エディタ · {TargetName}";
+            Title=$"2D ドット絵＆シームレス・法線・9-Slice · {TargetName}";
         }else if(ToolId.StartsWith("mat.",StringComparison.Ordinal)){
             this.MaterialWorkspace??=new DccMaterialPane(
                 Msg=>this.Status.Text=Msg,
@@ -524,21 +545,23 @@ public sealed partial class StudioPage{
             Content=this.LookdevWorkspace;
             Icon="sky";
             Title=$"ルックデブ・時間帯＆天候ディレクター · {TargetName}";
-        }else if(ToolId=="ui.hud"){
-            this.UiHudWorkspace??=new DccUiHudPane(Msg=>this.Status.Text=Msg,this.SaveUiHudToAssets);
+        }else if(ToolId=="ui.hud"||ToolId=="ui.localization"){
+            this.UiHudWorkspace??=new DccUiHudPane(Msg=>this.Status.Text=Msg,this.SaveUiHudToAssets,this.SaveLocalizationToAssets);
+            this.UiHudWorkspace.SetLocalizationMode(ToolId=="ui.localization");
             Content=this.UiHudWorkspace;
-            Icon="panel";
-            Title=$"UI / HUD デザイナー (.cgeui) · {TargetName}";
+            Icon=ToolId=="ui.localization"?"chat":"panel";
+            Title=$"UI / HUD・多言語ローカライズ · {TargetName}";
         }else if(ToolId=="feel.director"){
             this.GameFeelWorkspace??=new DccGameFeelPane(Msg=>this.Status.Text=Msg,this.SaveGameFeelToAssets,this.ApplyGameFeelToTimeline);
             Content=this.GameFeelWorkspace;
             Icon="target";
             Title=$"ゲームフィール演出 · {TargetName}";
-        }else if(ToolId=="release.package"){
-            this.ReleaseWorkspace??=new DccReleasePackagePane(Msg=>this.Status.Text=Msg,this.RunReleasePackage);
+        }else if(ToolId=="release.package"||ToolId=="release.balance"){
+            this.ReleaseWorkspace??=new DccReleasePackagePane(Msg=>this.Status.Text=Msg,this.RunReleasePackage,this.SaveBalanceToAssets);
+            this.ReleaseWorkspace.SetBalanceMode(ToolId=="release.balance");
             Content=this.ReleaseWorkspace;
-            Icon="export";
-            Title=$"広報・リリース監査 · {TargetName}";
+            Icon=ToolId=="release.balance"?"sliders":"export";
+            Title=$"広報・リリース監査＆ゲームバランス · {TargetName}";
         }else if(ToolId=="capture.performance"||ToolId=="capture.dialogue"){
             this.CaptureWorkspace??=new DccCapturePane(this.ApplyPerformanceToTimeline,Msg=>this.Status.Text=Msg,this.ApplyDialogueCutsceneToTimeline);
             this.CaptureWorkspace.SetCaptureTab(ToolId=="capture.dialogue");
@@ -560,11 +583,12 @@ public sealed partial class StudioPage{
             Content=this.StyleWorkspace;
             Icon="palette";
             Title="世界観チェッカー＆画像抽出";
-        }else if(ToolId=="optimize.report"){
-            this.OptimizeWorkspace??=new DccOptimizePane(Msg=>this.Status.Text=Msg);
+        }else if(ToolId=="optimize.report"||ToolId=="optimize.dependencies"){
+            this.OptimizeWorkspace??=new DccOptimizePane(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,this.EnsureDccHistory);
+            this.OptimizeWorkspace.SetDependencyMode(ToolId=="optimize.dependencies");
             Content=this.OptimizeWorkspace;
-            Icon="cube";
-            Title="自動最適化レポート";
+            Icon=ToolId=="optimize.dependencies"?"flow":"cube";
+            Title="自動最適化・依存グラフ＆アセット整理";
         }else{
             this.ExternalGenWorkspace??=new DccExternalGenPane(Msg=>this.Status.Text=Msg);
             Content=this.ExternalGenWorkspace;

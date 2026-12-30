@@ -200,11 +200,50 @@ public sealed record DccAiPostProcessResult(
     string StructureHash,
     string Summary);
 
+public sealed record DccAiLocalizationResult(
+    string RelativePath,
+    string CsvRelativePath,
+    int EntryCount,
+    int OverflowCount,
+    bool Passed,
+    string Summary);
+
+public sealed record DccAiTextureStudioResult(
+    string RelativePath,
+    IReadOnlyList<string> OutputRelativePaths,
+    string AssetName,
+    string Kind,
+    float SeamError,
+    bool IsSeamless,
+    string Summary);
+
+public sealed record DccAiDependencyAuditResult(
+    int TotalAssets,
+    int TotalEdges,
+    int BrokenCount,
+    int UnusedCount,
+    int RepairedCount,
+    string Summary);
+
+public sealed record DccAiBalanceResult(
+    string RelativePath,
+    string AssetName,
+    string Difficulty,
+    int TestLevel,
+    float WinRate,
+    float AverageKillSeconds,
+    bool IsBalanced,
+    string Summary);
+
 public enum DccAiCommandKind{
     Geometry,
     Material,
     ShaderGraph,
     PostProcess,
+    Localization,
+    SeamlessTexture,
+    AssetDependencies,
+    GameBalance,
     Sprite,
     Music,
     Vfx,
@@ -894,6 +933,76 @@ public static partial class DccAiCommandService{
         return new DccAiPostProcessResult(Saved.RelativePath,Saved.SidecarRelativePaths,SafeName,Recipe.Preset,Recipe.TonemapMode.ToString(),Compiled.StructureHash,Summary);
     }
 
+    public static DccAiLocalizationResult GenerateLocalization(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="GameStrings",
+        bool AutoFixOverflow=true){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"game_strings");
+        var Recipe=DccLocalizationRecipe.CreateDefault(SafeName);
+        if(AutoFixOverflow){DccLocalizationEngine.AutoFixOverflows(Recipe);}
+        var Audit=DccLocalizationEngine.Audit(Recipe);
+        var Saved=DccAssetBridge.SaveLocalizationAsset(GameDir,Recipe);
+        var CsvRel=Saved.SidecarRelativePaths.FirstOrDefault()??$"Assets/Localization/{SafeName}.csv";
+        return new DccAiLocalizationResult(Saved.RelativePath,CsvRel,Audit.TotalEntries,Audit.OverflowIssues.Count,Audit.Passed,Audit.Summary);
+    }
+
+    public static DccAiTextureStudioResult GenerateSeamlessTexture(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="StoneBrickTile",
+        string Preset="stone",
+        int Resolution=64){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_texture");
+        var Recipe=DccTextureStudioRecipe.CreatePreset(Preset,SafeName);
+        Recipe.Resolution=Math.Clamp(Resolution,32,256);
+        var Set=DccTextureStudioEngine.Generate(Recipe);
+        var Saved=DccAssetBridge.SaveTextureStudioAsset(GameDir,Recipe,Set);
+        return new DccAiTextureStudioResult(Saved.RelativePath,Saved.SidecarRelativePaths,SafeName,Recipe.Kind.ToString(),Set.SeamError,Set.IsSeamless,Set.Summary);
+    }
+
+    public static DccAiDependencyAuditResult AuditAssetDependencies(
+        GameWorkspace Workspace,
+        string GameName,
+        bool RepairBroken=true){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var Report=DccAssetDependencyAnalyzer.Scan(GameDir);
+        var Repaired=0;
+        if(RepairBroken&&Report.BrokenReferences.Any(static B=>!string.IsNullOrWhiteSpace(B.SuggestedRepairPath))){
+            var Cleaned=DccAssetDependencyAnalyzer.RepairAndClean(GameDir,Report,RepairBroken:true,QuarantineUnused:false);
+            Repaired=Cleaned.RepairedReferenceCount;
+            Report=DccAssetDependencyAnalyzer.Scan(GameDir);
+        }
+        return new DccAiDependencyAuditResult(Report.TotalAssets,Report.TotalEdges,Report.BrokenReferences.Count,Report.UnusedAssets.Count,Repaired,Report.Summary);
+    }
+
+    public static DccAiBalanceResult SimulateGameBalance(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="StandardBalance",
+        string Difficulty="standard",
+        int TestLevel=5,
+        bool AutoTune=true){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"game_balance");
+        var Recipe=DccBalanceRecipe.CreatePreset(Difficulty,SafeName);
+        var Report=AutoTune
+            ?DccBalanceSimulator.AutoTune(Recipe,TestLevel)
+            :DccBalanceSimulator.SimulateBattles(Recipe,TestLevel,100,42);
+        var Saved=DccAssetBridge.SaveBalanceAsset(GameDir,Recipe,Report);
+        return new DccAiBalanceResult(Saved.RelativePath,SafeName,Recipe.Difficulty.ToString(),Report.TestLevel,Report.WinRate,Report.AverageKillSeconds,Report.IsBalanced,Report.Summary);
+    }
+
     /// <summary>
     /// 右パネル AI チャット入力から DCC ローカル実行コマンド（単発または複数アセット一括）を判定する。
     /// 通常の C# / ゲームルール依頼には誤爆せず空一覧を返す。
@@ -919,6 +1028,10 @@ public static partial class DccAiCommandService{
                     "mat" or "material" or "shader"=>new(DccAiCommandKind.Material,Name,Variant.Length>0?Variant:"stone",ColorHex:ExtractHex(Text)),
                     "shadergraph" or "nodegraph" or "sgraph"=>new(DccAiCommandKind.ShaderGraph,Name,Variant.Length>0?Variant:"hologram"),
                     "post" or "postprocess" or "lut"=>new(DccAiCommandKind.PostProcess,Name,Variant.Length>0?Variant:"cinematic"),
+                    "locale" or "l10n" or "i18n"=>new(DccAiCommandKind.Localization,Name,Variant.Length>0?Variant:"autofix"),
+                    "texture" or "tile" or "normal" or "9slice"=>new(DccAiCommandKind.SeamlessTexture,Name,Variant.Length>0?Variant:(Action=="9slice"?"nineslice":"stone")),
+                    "deps" or "dependency" or "cleanup"=>new(DccAiCommandKind.AssetDependencies,Name,"repair"),
+                    "balance" or "sim" or "battle"=>new(DccAiCommandKind.GameBalance,Name,Variant.Length>0?Variant:"standard"),
                     "sprite" or "pixel"=>new(DccAiCommandKind.Sprite,Name,Variant.Length>0?Variant:"gem",ColorHex:ExtractHex(Text)??"#9A6CFF"),
                     "music" or "audio" or "bgm"=>new(DccAiCommandKind.Music,Name,Variant.Length>0?Variant:"bright",NumberValue:ExtractBpm(Text,120)),
                     "vfx" or "effect" or "destruction" or "fluid"=>new(DccAiCommandKind.Vfx,Name,Variant.Length>0?Variant:(Action=="destruction"?"stone_shatter":Action=="fluid"?"water_splash":"fire"),ColorHex:ExtractHex(Text)),
@@ -963,9 +1076,28 @@ public static partial class DccAiCommandService{
 
         var Results=new List<DccAiParsedCommand>();
         var QuotedBase=ExtractQuotedOrNull(Text);
-        var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して","抽出して","セットで","まとめて","一括")
-            ||ContainsAny(Lower,"generate","create","export","render","extract");
+        var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して","抽出して","検査して","調整して","シミュレート","セットで","まとめて","一括")
+            ||ContainsAny(Lower,"generate","create","export","render","extract","audit","simulate");
         if(IsCreateVerb){
+            if(ContainsAny(Text,"ローカライズ","多言語","翻訳辞書","文字あふれ")||ContainsAny(Lower,"localization","i18n","overflow")){
+                Results.Add(new(DccAiCommandKind.Localization,QuotedBase??"GameStrings","autofix"));
+            }
+            if(ContainsAny(Text,"シームレス","法線マップ","9-Slice","9スライス","タイルテクスチャ","石畳テクスチャ")||ContainsAny(Lower,"seamless","normal map","9-slice","nineslice")){
+                var Preset=ContainsAny(Text,"木目","木材")||Lower.Contains("wood")?"wood"
+                    :ContainsAny(Text,"草原","芝")||Lower.Contains("grass")?"grass"
+                    :ContainsAny(Text,"9-Slice","9スライス","UI枠")||Lower.Contains("slice")?"nineslice"
+                    :"stone";
+                Results.Add(new(DccAiCommandKind.SeamlessTexture,QuotedBase??$"ai_{Preset}_tile",Preset));
+            }
+            if(ContainsAny(Text,"依存グラフ","参照切れ","未使用素材","アセット整理")||ContainsAny(Lower,"dependency graph","broken ref","unused asset")){
+                Results.Add(new(DccAiCommandKind.AssetDependencies,"project","repair"));
+            }
+            if(ContainsAny(Text,"ゲームバランス","難易度カーブ","模擬バトル","勝率シミュ")||ContainsAny(Lower,"game balance","battle sim","difficulty curve")){
+                var Diff=ContainsAny(Text,"ハード","高難度")||Lower.Contains("hard")?"hardcore"
+                    :ContainsAny(Text,"カジュアル","易し")||Lower.Contains("casual")?"casual"
+                    :"standard";
+                Results.Add(new(DccAiCommandKind.GameBalance,QuotedBase??$"ai_{Diff}_balance",Diff));
+            }
             if(ContainsAny(Text,"シェーダーノード","ホログラム","溶岩シェーダー","水面シェーダー","フレネル")||ContainsAny(Lower,"shader graph","shader node","hologram","lava shader")){
                 var Preset=ContainsAny(Text,"溶岩","マグマ")||Lower.Contains("lava")?"lava"
                     :ContainsAny(Text,"水面","波紋")||Lower.Contains("water")?"water"

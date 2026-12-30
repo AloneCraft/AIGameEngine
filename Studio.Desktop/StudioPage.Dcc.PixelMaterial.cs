@@ -23,12 +23,15 @@ internal sealed class DccPixelPane:UserControl {
     private readonly Action<string> Notify;
     private readonly DccPixelCanvas CanvasModel;
     private readonly DccSpriteAnimation Anim=new("IdleLoop",FrameCount:4,TicksPerFrame:15,Loop:true);
-    private readonly ToggleButton BrushBtn,FillBtn,MirrorBtn;
+    private readonly ToggleButton PixelTab,TextureTab,BrushBtn,FillBtn,MirrorBtn;
     private readonly Image Preview=new(){Stretch=Stretch.Uniform};
     private readonly Border CanvasHost;
     private readonly StackPanel PaletteList=new(){Spacing=UiScale.Gap};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
 
+    private bool TextureStudioMode;
+    private DccTextureStudioRecipe TextureRecipe=DccTextureStudioRecipe.CreatePreset("stone");
+    private DccGeneratedTextureSet? LastTextureSet;
     private bool FillMode;
     private bool MirrorX=true;
     private byte ActiveColor=3;
@@ -37,11 +40,17 @@ internal sealed class DccPixelPane:UserControl {
     private bool Drawing;
 
     private readonly Func<DccPixelCanvas,string>? SaveToAssets;
+    private readonly Func<DccTextureStudioRecipe,DccGeneratedTextureSet,DccSavedAssetResult>? SaveTextureStudio;
 
-    internal DccPixelPane(Func<string> ExportRoot,Action<string> Notify,Func<DccPixelCanvas,string>? SaveToAssets=null){
+    internal DccPixelPane(
+        Func<string> ExportRoot,
+        Action<string> Notify,
+        Func<DccPixelCanvas,string>? SaveToAssets=null,
+        Func<DccTextureStudioRecipe,DccGeneratedTextureSet,DccSavedAssetResult>? SaveTextureStudio=null){
         this.ExportRoot=ExportRoot;
         this.Notify=Notify;
         this.SaveToAssets=SaveToAssets;
+        this.SaveTextureStudio=SaveTextureStudio;
         var Layer=new DccPixelLayer{Name="Main",Width=16,Height=16,Indices=new byte[16*16]};
         SeedSampleSprite(Layer);
         this.CanvasModel=new DccPixelCanvas{
@@ -50,12 +59,16 @@ internal sealed class DccPixelPane:UserControl {
             Layers=[Layer]
         };
 
+        this.PixelTab=MakeToggle("palette","ドット絵",()=>this.SetTextureStudioMode(false));
+        this.TextureTab=MakeToggle("layers","シームレス・法線・9-Slice",()=>this.SetTextureStudioMode(true));
         this.BrushBtn=MakeToggle("brush","ドット筆",()=>{this.FillMode=false;this.SyncToolButtons();});
         this.FillBtn=MakeToggle("fill","塗りつぶし",()=>{this.FillMode=true;this.SyncToolButtons();});
         this.MirrorBtn=MakeToggle("sliders","左右対称",()=>{this.MirrorX=!this.MirrorX;this.RenderCanvas();});
         this.MirrorBtn.IsChecked=true;
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        TopBar.Children.Add(this.PixelTab);
+        TopBar.Children.Add(this.TextureTab);
         TopBar.Children.Add(this.BrushBtn);
         TopBar.Children.Add(this.FillBtn);
         TopBar.Children.Add(this.MirrorBtn);
@@ -63,7 +76,9 @@ internal sealed class DccPixelPane:UserControl {
         TopBar.Children.Add(Ui.Button("run","コマ送り",this.StepAnimation));
         TopBar.Children.Add(Ui.Button("export","PNG 出力",this.ExportPng));
         TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",()=>{
-            if(this.SaveToAssets is { } Save){
+            if(this.TextureStudioMode){
+                this.SaveCurrentTextureStudio();
+            }else if(this.SaveToAssets is { } Save){
                 var SavedPath=Save(this.CanvasModel);
                 this.SummaryText.Text=$"Assets 保存完了 · {SavedPath}";
                 this.Notify($"ドット絵を保存しました · {SavedPath}");
@@ -83,7 +98,7 @@ internal sealed class DccPixelPane:UserControl {
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-        Body.ColumnDefinitions.Add(new(){Width=new GridLength(220)});
+        Body.ColumnDefinitions.Add(new(){Width=new GridLength(250)});
         Body.Children.Add(this.CanvasHost);
         var Side=new ScrollViewer{
             Background=Ui.Brush("UiPanel"),
@@ -110,15 +125,100 @@ internal sealed class DccPixelPane:UserControl {
 
         this.Content=Layout;
         this.SyncToolButtons();
-        this.RebuildPaletteUi();
-        this.RenderCanvas();
+        this.SetTextureStudioMode(false);
     }
 
     internal void SetTool(string ToolId){
+        if(ToolId=="pixel.textures"){this.SetTextureStudioMode(true);return;}
+        this.SetTextureStudioMode(false);
         if(ToolId=="pixel.fill"){this.FillMode=true;}
         else if(ToolId=="pixel.brush"){this.FillMode=false;}
         else if(ToolId=="pixel.palette"){this.CyclePalette();}
         this.SyncToolButtons();
+    }
+
+    internal void SetTextureStudioMode(bool Enabled){
+        this.TextureStudioMode=Enabled;
+        this.PixelTab.IsChecked=!Enabled;
+        this.TextureTab.IsChecked=Enabled;
+        if(Enabled){
+            this.RebuildTextureStudioSide();
+            this.RenderTextureStudio();
+        }else{
+            this.RebuildPaletteUi();
+            this.RenderCanvas();
+        }
+    }
+
+    private void RebuildTextureStudioSide(){
+        this.PaletteList.Children.Clear();
+        this.PaletteList.Children.Add(Ui.Line("layers","シームレス＆法線・9-Slice"));
+        var Presets=new Grid{ColumnSpacing=4,RowSpacing=4};
+        Presets.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        Presets.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        Presets.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        Presets.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        void AddTexBtn(string Label,string Key,int Col,int Row){
+            var Btn=Ui.Button("spark",Label,()=>{
+                this.TextureRecipe=DccTextureStudioRecipe.CreatePreset(Key);
+                this.RenderTextureStudio();
+                this.Notify($"テクスチャ「{Label}」を生成しました");
+            });
+            Btn.HorizontalAlignment=HorizontalAlignment.Stretch;
+            Grid.SetColumn(Btn,Col);Grid.SetRow(Btn,Row);
+            Presets.Children.Add(Btn);
+        }
+        AddTexBtn("石畳タイル","stone",0,0);
+        AddTexBtn("木目ボード","wood",1,0);
+        AddTexBtn("草原タイル","grass",0,1);
+        AddTexBtn("9-Slice UI枠","nineslice",1,1);
+        this.PaletteList.Children.Add(Presets);
+        this.PaletteList.Children.Add(new TextBlock{
+            Text="左：2×2 シームレス連結プレビュー / 右：自動生成されたタンジェント空間法線マップ。保存で Albedo / Normal / Roughness PNG（9-Slice は .cgeuitheme も）を出力します。",
+            Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap
+        });
+    }
+
+    private void RenderTextureStudio(){
+        var Set=DccTextureStudioEngine.Generate(this.TextureRecipe);
+        this.LastTextureSet=Set;
+        var Tile=128;
+        var W=Tile*4+16;
+        var H=Tile*2;
+        using var Bitmap=new SKBitmap(new SKImageInfo(W,H,SKColorType.Bgra8888,SKAlphaType.Premul));
+        var Dst=Bitmap.GetPixelSpan();
+        // 左側：2×2 タイリング（シームレス確認）、右側：法線マップ 2×2
+        static void BlitTile(byte[] SrcRgba,int SrcW,int SrcH,int TileSize,int DstW,int DstX,int DstY,Span<byte> DstSpan){
+            for(var Y=0;Y<TileSize;Y++){
+                var Sy=Y*SrcH/TileSize;
+                for(var X=0;X<TileSize;X++){
+                    var Sx=X*SrcW/TileSize;
+                    var So=(Sy*SrcW+Sx)*4;
+                    var Do=((DstY+Y)*DstW+(DstX+X))*4;
+                    DstSpan[Do]=SrcRgba[So+2];
+                    DstSpan[Do+1]=SrcRgba[So+1];
+                    DstSpan[Do+2]=SrcRgba[So];
+                    DstSpan[Do+3]=SrcRgba[So+3];
+                }
+            }
+        }
+        for(var Ty=0;Ty<2;Ty++){
+            for(var Tx=0;Tx<2;Tx++){
+                BlitTile(Set.AlbedoRgba,Set.Width,Set.Height,Tile,W,Tx*Tile,Ty*Tile,Dst);
+                BlitTile(Set.NormalRgba,Set.Width,Set.Height,Tile,W,Tile*2+16+Tx*Tile,Ty*Tile,Dst);
+            }
+        }
+        this.Preview.Source=StudioPage.ToBitmap(Bitmap);
+        this.SummaryText.Text=Set.Summary;
+    }
+
+    private void SaveCurrentTextureStudio(){
+        var Set=this.LastTextureSet??DccTextureStudioEngine.Generate(this.TextureRecipe);
+        if(this.SaveTextureStudio is { } Save){
+            var Saved=Save(this.TextureRecipe,Set);
+            this.SummaryText.Text=$"テクスチャ＋法線＋ラフネス保存完了 · {Saved.RelativePath}";
+            this.Notify($"シームレステクスチャを保存しました · {Saved.RelativePath}");
+        }
     }
 
     private static ToggleButton MakeToggle(string Icon,string Label,Action OnClick){

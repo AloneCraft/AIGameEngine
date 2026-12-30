@@ -361,6 +361,75 @@ public static class DccAssetBridge {
         return new DccSavedAssetResult(Rel,Full,[RelWgsl,RelHlsl,RelGlsl]);
     }
 
+    public static DccSavedAssetResult SaveLocalizationAsset(string GameDirectory,DccLocalizationRecipe Recipe){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"game_strings");
+        var Dir=Path.Combine(GameDirectory,"Assets","Localization");
+        Directory.CreateDirectory(Dir);
+        var Utf8=new UTF8Encoding(false);
+        var RelJson=$"Assets/Localization/{Stem}.locale.json";
+        var RelCsv=$"Assets/Localization/{Stem}.csv";
+        var Full=Path.Combine(Dir,$"{Stem}.locale.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",Utf8);
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.csv"),DccLocalizationEngine.ExportCsv(Recipe),Utf8);
+        return new DccSavedAssetResult(RelJson,Full,[RelCsv]);
+    }
+
+    public static DccSavedAssetResult SaveTextureStudioAsset(string GameDirectory,DccTextureStudioRecipe Recipe,DccGeneratedTextureSet Set){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        ArgumentNullException.ThrowIfNull(Set);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_texture");
+        var Dir=Path.Combine(GameDirectory,"Assets","Textures");
+        Directory.CreateDirectory(Dir);
+        var Utf8=new UTF8Encoding(false);
+        var RelJson=$"Assets/Textures/{Stem}.texstudio.json";
+        var Full=Path.Combine(Dir,$"{Stem}.texstudio.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",Utf8);
+
+        var RelAlbedo=$"Assets/Textures/{Stem}_albedo.png";
+        var RelNormal=$"Assets/Textures/{Stem}_normal.png";
+        var RelRough=$"Assets/Textures/{Stem}_roughness.png";
+        DccVideoFileWriter.WritePngRgba8(Path.Combine(Dir,$"{Stem}_albedo.png"),Set.Width,Set.Height,Set.AlbedoRgba);
+        DccVideoFileWriter.WritePngRgba8(Path.Combine(Dir,$"{Stem}_normal.png"),Set.Width,Set.Height,Set.NormalRgba);
+        DccVideoFileWriter.WritePngRgba8(Path.Combine(Dir,$"{Stem}_roughness.png"),Set.Width,Set.Height,Set.RoughnessRgba);
+        var Sidecars=new List<string>{RelAlbedo,RelNormal,RelRough};
+        if(Recipe.Kind==DccTextureKind.OrnateUiNineSlice){
+            var ThemeRel=$"Assets/Ui/{Stem}_9slice.cgeuitheme";
+            var UiDir=Path.Combine(GameDirectory,"Assets","Ui");
+            Directory.CreateDirectory(UiDir);
+            var ThemeJson=$$"""
+            {
+              "schema": "cge-ui-theme/2",
+              "name": "{{Stem}}_9slice",
+              "nineSliceTexture": "{{RelAlbedo}}",
+              "slice": { "left": {{Recipe.SliceLeft}}, "right": {{Recipe.SliceRight}}, "top": {{Recipe.SliceTop}}, "bottom": {{Recipe.SliceBottom}} },
+              "colors": { "accent": "{{Recipe.PrimaryHex}}", "surface": "{{Recipe.SecondaryHex}}" }
+            }
+            """;
+            File.WriteAllText(Path.Combine(UiDir,$"{Stem}_9slice.cgeuitheme"),ThemeJson+"\n",Utf8);
+            Sidecars.Add(ThemeRel);
+        }
+        return new DccSavedAssetResult(RelJson,Full,Sidecars);
+    }
+
+    public static DccSavedAssetResult SaveBalanceAsset(string GameDirectory,DccBalanceRecipe Recipe,DccBattleSimulationReport Report){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        ArgumentNullException.ThrowIfNull(Report);
+        var Stem=SanitizeFileStem(Recipe.Name,"game_balance");
+        var Dir=Path.Combine(GameDirectory,"Assets","Data");
+        Directory.CreateDirectory(Dir);
+        var Utf8=new UTF8Encoding(false);
+        var Rel=$"Assets/Data/{Stem}.balance.json";
+        var Full=Path.Combine(Dir,$"{Stem}.balance.json");
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",Utf8);
+        var RelReport=$"Assets/Data/{Stem}.simreport.txt";
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.simreport.txt"),Report.Summary+"\n",Utf8);
+        return new DccSavedAssetResult(Rel,Full,[RelReport]);
+    }
+
     /// <summary>
     /// 外部依存なしの最小 glTF 2.0 バイナリ（.glb）書き出し。
     /// POSITION / NORMAL / TEXCOORD_0 / SCALAR uint32 indices を格納する。

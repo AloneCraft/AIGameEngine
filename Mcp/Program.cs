@@ -174,4 +174,20 @@ internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="dcc_generate_post_process"),Description("Generate a linear-HDR post-process recipe (cinematic, cyber, retro, warm) with bloom, vignette, chromatic aberration, scanlines, ACES filmic tonemap, and WGSL/HLSL/GLSL into Assets/Materials/.")]
     public AIGameEngine.Authoring.Dcc.DccAiPostProcessResult DccGeneratePostProcess(string name,string assetName="CinematicHdrPost",string preset="cinematic")
         =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GeneratePostProcess(Workspace,name,assetName,preset);
+
+    [McpServerTool(Name="dcc_generate_localization"),Description("Generate a multilingual localization dictionary (ja/en/zh/ko JSON + CSV), audit PC/mobile UI text overflow, recalculate subtitle durations, and optionally auto-fix overflows.")]
+    public AIGameEngine.Authoring.Dcc.DccAiLocalizationResult DccGenerateLocalization(string name,string assetName="GameStrings",bool autoFixOverflow=true)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateLocalization(Workspace,name,assetName,autoFixOverflow);
+
+    [McpServerTool(Name="dcc_generate_seamless_texture"),Description("Generate a seamless tiling texture (stone, wood, grass, nineslice) with tangent-space normal map, roughness map, seam error check, and optional 9-slice .cgeuitheme into Assets/Textures/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiTextureStudioResult DccGenerateSeamlessTexture(string name,string assetName="StoneBrickTile",string preset="stone",int resolution=64)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateSeamlessTexture(Workspace,name,assetName,preset,resolution);
+
+    [McpServerTool(Name="dcc_audit_asset_dependencies"),Description("Scan Scenes and Assets to build an asset dependency graph, detect broken references and unused assets, and optionally auto-repair moved paths.")]
+    public AIGameEngine.Authoring.Dcc.DccAiDependencyAuditResult DccAuditAssetDependencies(string name,bool repairBroken=true)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.AuditAssetDependencies(Workspace,name,repairBroken);
+
+    [McpServerTool(Name="dcc_simulate_game_balance"),Description("Generate level growth curves (Lv1-20), run a 100-battle deterministic simulation (casual/standard/hardcore), auto-tune if unbalanced, and save into Assets/Data/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiBalanceResult DccSimulateGameBalance(string name,string assetName="StandardBalance",string difficulty="standard",int testLevel=5,bool autoTune=true)
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.SimulateGameBalance(Workspace,name,assetName,difficulty,testLevel,autoTune);
 }

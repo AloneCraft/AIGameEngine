@@ -251,6 +251,36 @@ public sealed partial class StudioPage{
                         Replies.Add(Result.Summary);
                         break;
                     }
+                    case DccAiCommandKind.Localization:{
+                        var Result=DccAiCommandService.GenerateLocalization(this.Workspace,GameName,Parsed.AssetName,AutoFixOverflow:true);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: Localization ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="Localization",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.SeamlessTexture:{
+                        var Result=DccAiCommandService.GenerateSeamlessTexture(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: SeamlessTexture ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="SeamlessTexture",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.AssetDependencies:{
+                        var Result=DccAiCommandService.AuditAssetDependencies(this.Workspace,GameName,RepairBroken:true);
+                        this.RefreshFilesIfOpen();
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.GameBalance:{
+                        var Result=DccAiCommandService.SimulateGameBalance(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: GameBalance ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="GameBalance",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
                     case DccAiCommandKind.TimelineExport:{
                         var Result=DccAiCommandService.ExportTimelineSequence(
                             this.Workspace,GameName,Parsed.AssetName,LengthTicks:90,Fps:15,RenderMode:Parsed.Variant);

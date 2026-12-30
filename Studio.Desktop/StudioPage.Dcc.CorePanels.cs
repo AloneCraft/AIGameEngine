@@ -1,6 +1,7 @@
 using System.Numerics;
 using AIGameEngine.Authoring.Dcc;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using SkiaSharp;
 
@@ -406,29 +407,59 @@ internal sealed class DccStylePane:UserControl {
 }
 
 /// <summary>
-/// 自動最適化レポートワークスペース（<see cref="DccAutoOptimizePipeline"/>）。
-/// 仮想ジオメトリ・距離場断面・固定小数点コライダー＆ジョイントをワンクリック生成・可視化する。
+/// 自動最適化レポート（<see cref="DccAutoOptimizePipeline"/>）＋
+/// #6 アセット依存グラフ・参照切れ自動修復＆未使用素材クリーナー統合ワークスペース。
 /// </summary>
 internal sealed class DccOptimizePane:UserControl {
     private readonly Action<string> Notify;
+    private readonly Func<string>? GetGameDirectory;
+    private readonly Func<DccHistoryTree>? GetHistoryTree;
+    private readonly ToggleButton OptTab=new(),DepTab=new();
     private readonly Image Preview=new(){Stretch=Stretch.Uniform};
+    private readonly ScrollViewer DepListScroll=new(){Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Visibility=Visibility.Collapsed};
+    private readonly StackPanel DepList=new(){Spacing=UiScale.Gap};
     private readonly StackPanel MetricsPanel=new(){Spacing=UiScale.Gap};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
     private int ShapeKind; // 0=SmoothUnion, 1=Subtract, 2=Capsule
     private int FieldRes=10;
+    private bool DependencyMode;
+    private DccAssetDependencyReport? LastDepReport;
 
-    internal DccOptimizePane(Action<string> Notify){
+    internal DccOptimizePane(
+        Action<string> Notify,
+        Func<string>? GetGameDirectory=null,
+        Func<DccHistoryTree>? GetHistoryTree=null){
         this.Notify=Notify;
+        this.GetGameDirectory=GetGameDirectory;
+        this.GetHistoryTree=GetHistoryTree;
+
+        Ui.SetIcon(this.OptTab,"cube");Ui.SetLabel(this.OptTab,"自動最適化");
+        AutomationProperties.SetName(this.OptTab,"自動最適化");
+        this.OptTab.Click+=(_,_)=>this.SetDependencyMode(false);
+
+        Ui.SetIcon(this.DepTab,"flow");Ui.SetLabel(this.DepTab,"依存グラフ・整理");
+        AutomationProperties.SetName(this.DepTab,"依存グラフ・整理");
+        this.DepTab.Click+=(_,_)=>this.SetDependencyMode(true);
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        TopBar.Children.Add(this.OptTab);
+        TopBar.Children.Add(this.DepTab);
         TopBar.Children.Add(Ui.Button("cube","形状切替",()=>{this.ShapeKind=(this.ShapeKind+1)%3;this.RunPipeline();}));
         TopBar.Children.Add(Ui.Button("sliders","解像度 10 / 14",()=>{this.FieldRes=this.FieldRes==10?14:10;this.RunPipeline();}));
-        TopBar.Children.Add(Ui.PrimaryButton("run","自動最適化を再実行",this.RunPipeline));
+        TopBar.Children.Add(Ui.PrimaryButton("run","自動最適化を再実行",()=>{
+            if(this.DependencyMode){this.ScanDependencies();}
+            else{this.RunPipeline();}
+        }));
+
+        this.DepListScroll.Content=this.DepList;
+        var MainHost=new Grid();
+        MainHost.Children.Add(new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.Preview});
+        MainHost.Children.Add(this.DepListScroll);
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(280)});
-        Body.Children.Add(new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.Preview});
+        Body.Children.Add(MainHost);
         var Side=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.MetricsPanel};
         Grid.SetColumn(Side,1);
         Body.Children.Add(Side);
@@ -448,7 +479,64 @@ internal sealed class DccOptimizePane:UserControl {
         Layout.Children.Add(Footer);
 
         this.Content=Layout;
-        this.RunPipeline();
+        this.SetDependencyMode(false);
+    }
+
+    internal void SetDependencyMode(bool Enabled){
+        this.DependencyMode=Enabled;
+        this.OptTab.IsChecked=!Enabled;
+        this.DepTab.IsChecked=Enabled;
+        this.Preview.Visibility=Enabled?Visibility.Collapsed:Visibility.Visible;
+        this.DepListScroll.Visibility=Enabled?Visibility.Visible:Visibility.Collapsed;
+        if(Enabled){this.ScanDependencies();}
+        else{this.RunPipeline();}
+    }
+
+    private void ScanDependencies(){
+        var Dir=this.GetGameDirectory?.Invoke()??"";
+        var Report=string.IsNullOrWhiteSpace(Dir)
+            ?new DccAssetDependencyReport(0,0,[],[],[],"ゲームが開かれていません。")
+            :DccAssetDependencyAnalyzer.Scan(Dir);
+        this.LastDepReport=Report;
+
+        this.DepList.Children.Clear();
+        this.DepList.Children.Add(Ui.Line(Report.BrokenReferences.Count==0?"ok":"error","アセット依存グラフ監査",Report.Summary));
+        if(Report.BrokenReferences.Count>0){
+            this.DepList.Children.Add(Ui.Line("error",$"参照切れ ({Report.BrokenReferences.Count}件)"));
+            foreach(var B in Report.BrokenReferences.Take(12)){
+                AddCard(this.DepList,"error",B.SourceRelativePath,$"欠損: {B.MissingRelativePath} → 修復案: {B.SuggestedRepairPath??"(なし)"}");
+            }
+        }
+        if(Report.UnusedAssets.Count>0){
+            this.DepList.Children.Add(Ui.Line("sliders",$"未使用素材候補 ({Report.UnusedAssets.Count}件)"));
+            foreach(var U in Report.UnusedAssets.Take(16)){
+                AddCard(this.DepList,"asset",U,"どのシーン・レシピからも未参照");
+            }
+        }
+        if(Report.Edges.Count>0){
+            this.DepList.Children.Add(Ui.Line("flow",$"依存エッジ抜粋 ({Report.Edges.Count}本)"));
+            foreach(var E in Report.Edges.Take(12)){
+                AddCard(this.DepList,E.TargetExists?"ok":"error",E.SourceRelativePath,$"→ {E.TargetRelativePath}");
+            }
+        }
+
+        this.MetricsPanel.Children.Clear();
+        this.MetricsPanel.Children.Add(Ui.Line("flow","依存グラフ＆クリーンアップ"));
+        AddCard(this.MetricsPanel,"asset","スキャン結果",$"全素材 {Report.TotalAssets} / エッジ {Report.TotalEdges} / 参照切れ {Report.BrokenReferences.Count} / 未使用 {Report.UnusedAssets.Count}");
+        this.MetricsPanel.Children.Add(Ui.Button("run","依存グラフを再スキャン",this.ScanDependencies));
+        this.MetricsPanel.Children.Add(Ui.Button("spark","参照切れを自動修復",()=>{
+            if(string.IsNullOrWhiteSpace(Dir)||this.LastDepReport==null){return;}
+            var Res=DccAssetDependencyAnalyzer.RepairAndClean(Dir,this.LastDepReport,RepairBroken:true,QuarantineUnused:false,this.GetHistoryTree?.Invoke());
+            this.Notify(Res.Summary);
+            this.ScanDependencies();
+        }));
+        this.MetricsPanel.Children.Add(Ui.PrimaryButton("trash","未使用素材を履歴保存＋安全隔離",()=>{
+            if(string.IsNullOrWhiteSpace(Dir)||this.LastDepReport==null){return;}
+            var Res=DccAssetDependencyAnalyzer.RepairAndClean(Dir,this.LastDepReport,RepairBroken:true,QuarantineUnused:true,this.GetHistoryTree?.Invoke());
+            this.Notify(Res.Summary);
+            this.ScanDependencies();
+        }));
+        this.SummaryText.Text=Report.Summary;
     }
 
     private void RunPipeline(){
