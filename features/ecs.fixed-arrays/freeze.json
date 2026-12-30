@@ -1,12 +1,14 @@
 {
   "mode": "existing",
   "files": {
-    "features/ecs.fixed-arrays/feature.json": "cd208dd038a4c69203e1c66268a52c9e28b5b7dde9e3c4892934dcdcd1fea5ff",
-    "tests/ECSのテスト/FixedScalarSpec.cs": "ce6210b85760537a0de739164656b0162ef7ad44a7776a3002ac3f15680e0605",
-    "tests/ECSのテスト/FixedSeriesSnapshotSpec.cs": "c2cc3a3be9c4dee2916c48dae8c82c78b717639757319a0f57ee383fdd4090a6",
-    "tests/ECSのテスト/SnapshotFormatSpec.cs": "13bd37922c40a2e3a4417a4f08f9864159832e5793d4d9002d76820ec1c13f9b",
-    "tests/EngineProbe/NumericsProbe.cs": "2c6da3d9fba212d0c6fd727ca5f7e896b1483695478b9c8f1cbcc0d2dc00e7ba",
-    "tests/生成器のテスト/SnapshotSeriesSpec.cs": "c0324db49adc8302e94f099ecc080aad3c985a0864911af3af3a6cc96c1e95d0"
+    "features/ecs.fixed-arrays/feature.json": "6ddc57c8c153f618ae5f28a4190cbd5902b7bcd71167e598a41661dfad86e160",
+    "tests/ECSのテスト/FixedScalarSpec.cs": "e8dba303bbd81792da864197fa5fe641cb0a4f870fdcf180b659b3ef53f725c7",
+    "tests/ECSのテスト/FixedSeriesSnapshotSpec.cs": "914c7f2f965d0598276eaca621c95cf1bf760d27fac234a5911b00974000a701",
+    "tests/ECSのテスト/InlineArraySnapshotSpec.cs": "ca9f316a2e150c3007f65be272a27a0247e8bf3e225557a3963a834ec631e2d6",
+    "tests/ECSのテスト/SnapshotFormatSpec.cs": "a4e7f552555e1b73afe03e4a734de161e2c1e4f671b67554123dce8ebcd46a8b",
+    "tests/EngineProbe/NumericsProbe.cs": "3db48c0e32f50f9c3d6dc2592c1978056ef7f4fdfccfecd58b378b37d2109012",
+    "tests/生成器のテスト/SnapshotInlineArraySpec.cs": "25c06e28a251363a6c012713fb23a8b57d8eed531b13e2953a927a1313eda634",
+    "tests/生成器のテスト/SnapshotSeriesSpec.cs": "cb69319e163eeeec4a833ef177e5d4d45dd996025c3c466f74b969844e6cb7e2"
   },
   "history": [
     {
@@ -28,6 +30,30 @@
       "reason": "速さの測定が JIT の最適化前に終わっていて、実際は約 3.5 倍のところを 15 倍と出していた。1.5 秒動かしてから測るように直した。合格の基準（3 倍以上）は変えていない",
       "changedFiles": [
         "tests/EngineProbe/NumericsProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-26T15:52:05Z",
+      "mode": "existing",
+      "reason": "固定長の並び（InlineArray）が中身を落として保存される不具合の検査を 2 つ加えた。前からある検査は変えていない",
+      "changedFiles": [
+        "features/ecs.fixed-arrays/feature.json",
+        "tests/ECSのテスト/InlineArraySnapshotSpec.cs",
+        "tests/生成器のテスト/SnapshotInlineArraySpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-29T15:23:33Z",
+      "mode": "existing",
+      "reason": "固定長の並び（InlineArray）が中身を落として保存される不具合の検査を 2 つ加えた。前からある検査は、main で行われた名前空間の変更と書式の整理に合わせて固定し直した。保存の形のハッシュ 3 つは型の名前を含むため、main で変わっている",
+      "changedFiles": [
+        "tests/ECSのテスト/FixedScalarSpec.cs",
+        "tests/ECSのテスト/FixedSeriesSnapshotSpec.cs",
+        "tests/ECSのテスト/InlineArraySnapshotSpec.cs",
+        "tests/ECSのテスト/SnapshotFormatSpec.cs",
+        "tests/EngineProbe/NumericsProbe.cs",
+        "tests/生成器のテスト/SnapshotInlineArraySpec.cs",
+        "tests/生成器のテスト/SnapshotSeriesSpec.cs"
       ]
     }
   ]

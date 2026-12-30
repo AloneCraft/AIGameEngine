@@ -1,7 +1,7 @@
 {
-  "utc": "2026-12-24T14:48:18Z",
-  "sourceFingerprint": "bb89cd3c552131ac1e0081dcdaac37fa97264ff9a800fdef569055e154e88b5e",
-  "freezeFingerprint": "c3509e0f53aa4622aef1cde62addbd2c5c590f5ec2e52e9828ab3da83c09c7c7",
+  "utc": "2026-12-29T15:31:58Z",
+  "sourceFingerprint": "53040ddfbf9443b3d39822211bf22d52d544813861b290f834f5b68b5b2a94d8",
+  "freezeFingerprint": "357fbb100fcffef1e0e5845be6a62a1f4a08456b417dd9e2bba9888d84c213f3",
   "checks": [
     "build-ecs",
     "build-generator",
@@ -9,6 +9,8 @@
     "arithmetic",
     "series",
     "accepted-types",
+    "inline-arrays",
+    "inline-arrays-runtime",
     "existing-snapshots",
     "speed"
   ],
@@ -24,6 +26,8 @@
     "any-rank",
     "nothing-accepted",
     "slow-multiply",
-    "shape-changed"
+    "shape-changed",
+    "inline-array-saved",
+    "inline-array-saved-at-runtime"
   ]
 }
