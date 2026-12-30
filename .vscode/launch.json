@@ -8,7 +8,25 @@
             "preLaunchTask": "Studio をビルド",
             "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
             "cwd": "${workspaceFolder}",
-            "console": "internalConsole"
+            "console": "internalConsole",
+            "justMyCode": true,
+            "symbolOptions": {
+                "searchMicrosoftSymbolServer": false,
+                "searchNuGetOrgSymbolServer": false
+            }
+        },
+        {
+            "name": "AIGameEngine Studio (ビルドなし)",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole",
+            "justMyCode": true,
+            "symbolOptions": {
+                "searchMicrosoftSymbolServer": false,
+                "searchNuGetOrgSymbolServer": false
+            }
         },
         {
             "name": "Studio · WebGPU ビューポート",

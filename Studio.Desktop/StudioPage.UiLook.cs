@@ -25,9 +25,14 @@ public sealed partial class StudioPage{
         this.SetCenter(Center.Look);
         this.LookPane.Open(this.Workspace.EngineRoot,this.Workspace.GameDirectory(Name));
     });
+    private readonly Dictionary<string,bool> CachedGameHasScreens=new(StringComparer.Ordinal);
+    private void InvalidateGameScreens()=>this.CachedGameHasScreens.Clear();
     private bool GameHasScreens(){
         if(this.Game is not {} Name){return false;}
+        if(this.CachedGameHasScreens.TryGetValue(Name,out var Has)){return Has;}
         var Assets=Path.Combine(this.Workspace.GameDirectory(Name),"Assets");
-        return Directory.Exists(Assets)&&Directory.EnumerateFiles(Assets,"*.cgeui",SearchOption.AllDirectories).Any();
+        Has=Directory.Exists(Assets)&&Directory.EnumerateFiles(Assets,"*.cgeui",SearchOption.AllDirectories).Any();
+        this.CachedGameHasScreens[Name]=Has;
+        return Has;
     }
 }

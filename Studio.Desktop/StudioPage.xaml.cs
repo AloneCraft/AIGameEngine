@@ -207,6 +207,7 @@ public sealed partial class StudioPage:Page{
             this.OpenScenePath=null;
             this.CloseLanguage();
             this.FoldedNodes.Clear();
+            this.InvalidateGameScreens();
             this.LibraryFiles=Info.Files.ToArray();
             this.Display(null);
             this.ReadCatalog();
@@ -250,12 +251,27 @@ public sealed partial class StudioPage:Page{
         this.Current=Doc;
         if(Doc==null||!Doc.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){this.CloseLanguage();}
         var IsCSharp=Doc?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true;
-        var HasScreens=this.GameHasScreens();
+        var HasScreens=Doc!=null&&this.GameHasScreens();
         this.LookTab.Visibility=HasScreens?Visibility.Visible:Visibility.Collapsed;
         this.FlowToggle.Visibility=this.DependencyToggle.Visibility=IsCSharp?Visibility.Visible:Visibility.Collapsed;
         this.CodeTools.Visibility=IsCSharp||HasScreens?Visibility.Visible:Visibility.Collapsed;
         this.CodeMenuButton.Visibility=IsCSharp?Visibility.Visible:Visibility.Collapsed;
         this.Code.Text=Doc?.Text??"";
+        if(Doc==null){
+            this.SemanticPending?.Cancel();
+            this.FlowPending?.Cancel();
+            this.HideHover();
+            this.CodeColors.Inlines.Clear();
+            this.CodeColors.Visibility=Visibility.Collapsed;
+            this.Code.Foreground=this.PlainCodeBrush;
+            if(this.FlowPanel!=null){this.FlowPanel.Visibility=Visibility.Collapsed;this.FlowNodes.Children.Clear();}
+            if(this.BlocksPanel!=null){this.BlocksPanel.Visibility=Visibility.Collapsed;}
+            if(this.BlocksToggle!=null){this.BlocksToggle.Visibility=Visibility.Collapsed;}
+            if(this.DependencyPanel!=null){this.DependencyPanel.Visibility=Visibility.Collapsed;this.DependencyRows.Children.Clear();}
+            this.CloseGraph();
+            this.DisplayedText="";
+            return;
+        }
         this.RefreshFlow();
         this.RefreshBlocks();
         // 同じ文字を開き直したときは TextChanged が出ないので、ここでも色を付ける。

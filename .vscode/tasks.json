@@ -2,10 +2,18 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "Studio を復元",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["restore", "Studio.Desktop/Studio.Desktop.csproj"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile"
+        },
+        {
             "label": "Studio をビルド",
             "type": "process",
             "command": "dotnet",
-            "args": ["build", "Studio.Desktop/Studio.Desktop.csproj", "-c", "Debug"],
+            "args": ["build", "Studio.Desktop/Studio.Desktop.csproj", "-c", "Debug", "--no-restore"],
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": "$msCompile",
             "group": "build"
