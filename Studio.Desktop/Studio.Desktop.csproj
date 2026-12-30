@@ -33,7 +33,6 @@
     <!-- 動いている MCP が DLL をつかんでいる間も Studio を作れるように、StudioSkipMcp=true で外せる。 -->
     <ProjectReference Include="../Mcp/Mcp.csproj" ReferenceOutputAssembly="false" Condition="'$(StudioSkipMcp)' != 'true'" />
     <!-- 「ゲームと同じ表示」を描く別プロセスと、その呼び出し。 -->
-    <ProjectReference Include="../tools/Bridge.Hosting/Bridge.Hosting.csproj" />
     <ProjectReference Include="../tools/EditorPreview.Host/EditorPreview.Host.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <!-- 編集中のゲームをメモリの中で作る別プロセス。 -->
@@ -41,8 +40,7 @@
                       UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <ProjectReference Include="../src/Numerics/Numerics.csproj" />
-    <ProjectReference Include="../src/Physics/Physics.csproj" />
-    <ProjectReference Include="../src/Runtime.Core/Runtime.Core.csproj" />
+    <ProjectReference Include="../src/Engine/Engine.csproj" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
@@ -102,11 +100,10 @@
     <ItemGroup><PackageReference Remove="Microsoft.Extensions.Logging.Console" /></ItemGroup>
   </Target>
   <ItemGroup>
-    <ProjectReference Include="../src/SceneModel.Json/SceneModel.Json.csproj" />
+    <ProjectReference Include="../src/Contracts/Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Authoring/Authoring.csproj" />
-    <ProjectReference Include="../Studio.Core/Studio.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Shaders/CubeViewportScene.wgsl" LogicalName="AIGameEngine.Studio.Shaders.CubeViewportScene.wgsl" />

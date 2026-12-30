@@ -17,7 +17,6 @@
     <CgeVerifyRecipes Condition="'$(CgeVerifyRecipes)' == ''">true</CgeVerifyRecipes>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="$(MSBuildThisFileDirectory)Runtime\Recipes.Runtime.csproj" Condition="'$(CgeEngineMode)' != 'Package'" />
     <Reference Include="Recipes.Runtime" HintPath="$(CgeEngineRoot)modules\Recipes.Runtime.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Recipes.cgeplugin" />
     <CgeRecipe Include="Assets\**\*.cgerecipe" Exclude="Assets\Editor\**;Assets\Baked\**" />

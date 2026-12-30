@@ -30,7 +30,7 @@
   <Target Name="CollectGeneratorDependencies" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
     <ItemGroup>
       <_GeneratorPath Include="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'CodeAnalysis'" />
-      <Analyzer Include="@(_GeneratorPath->'%(RootDir)%(Directory)SceneModel.Analysis.dll');@(_GeneratorPath->'%(RootDir)%(Directory)SceneModel.Json.dll');@(_GeneratorPath->'%(RootDir)%(Directory)Kernels.dll');@(_GeneratorPath->'%(RootDir)%(Directory)Contracts.Shared.dll')" />
+      <Analyzer Include="@(_GeneratorPath->'%(RootDir)%(Directory)Contracts.dll')" />
     </ItemGroup>
   </Target>
 </Project>

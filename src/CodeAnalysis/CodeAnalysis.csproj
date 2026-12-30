@@ -22,32 +22,17 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../SceneModel.Analysis/SceneModel.Analysis.csproj" />
-    <ProjectReference Include="../Kernels/Kernels.csproj" />
+    <ProjectReference Include="../Contracts/Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+    <EmbeddedResource Include="../Engine/Rendering/Effects/Shared/*.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 生成層のモデル(SceneEmitModel/GenerationGate)は internal だが、値等価性が壊れると
-         インクリメンタルキャッシュが静かにミスし続けて性能だけが劣化する。テストで直接固定する。 -->
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>エンジンのテスト</_Parameter1>
-    </AssemblyAttribute>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>生成器のテスト</_Parameter1>
-    </AssemblyAttribute>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="$(OutputPath)\SceneModel.Analysis.dll;$(OutputPath)\SceneModel.Json.dll;$(OutputPath)\Kernels.dll;$(OutputPath)\Contracts.Shared.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="$(OutputPath)\Contracts.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="../Contracts.Shared/Contracts.Shared.csproj" />
   </ItemGroup>
 </Project>

@@ -34,31 +34,13 @@
     <PackageReference Include="StbImageSharp" />
   </ItemGroup>
   <ItemGroup>
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Entities\Entities.csproj" />
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Physics\Physics.csproj" />
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Effects\Effects.csproj" />
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Runtime.Ui\Runtime.Ui.csproj" />
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Runtime.Core\Runtime.Core.csproj" />
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Runtime.Windows\Runtime.Windows.csproj" />
     <CgeOptionalLibrary Include="$(CgeRepositoryRoot)src\Runtime.Browser\Runtime.Browser.csproj" />
     <CgeOptionalLibrary Include="$(CgeRepositoryRoot)src\Runtime.Android\Runtime.Android.csproj" />
-    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Destruction\Core\Destruction.Core.csproj" />
-    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Destruction\Runtime\Destruction.Runtime.csproj" />
-    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Liquid\Runtime\Liquid.Runtime.csproj" />
-    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Navigation\Core\Navigation.Core.csproj" />
-    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Navigation\Runtime\Navigation.Runtime.csproj" />
-    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Recipes\Runtime\Recipes.Runtime.csproj" />
-    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Smoke\Runtime\Smoke.Runtime.csproj" />
-    <CgeOptionalLibrary Include="$(CgeRepositoryRoot)plugins\Vehicles\Runtime\Vehicles.Runtime.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Contracts\Contracts.csproj" />
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Contracts.Shared\Contracts.Shared.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Windows\Windows.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Engine\Engine.csproj" />
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Execution\Execution.csproj" />
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Numerics\Numerics.csproj" />
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\World\World.csproj" />
     <!-- ADR-0079: build the Cook contract for the tool host; it is excluded from runtime lib below. -->
-    <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Cooking\Cooking.csproj" />
     <None Include="build\AIGameEngine.Sdk.props;build\AIGameEngine.Sdk.targets" Pack="true" PackagePath="build\" />
     <None Include="build\AIGameEngine.Sdk.NumericProfiles.targets;build\AIGameEngine.ProfileLibrary.csproj.in" Pack="true" PackagePath="build\" />
     <None Include="$(CgeRepositoryRoot)build\AIGameEngine.NumericProfile.*" Pack="true" PackagePath="build\" />
@@ -139,7 +121,7 @@
       <None Include="@(_CgeModuleAssembly)" Pack="true" PackagePath="modules\" />
       <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking'" Pack="true" PackagePath="lib\$(TargetFramework)\" />
       <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking' and '%(_CgeEngineAssembly.Filename)' != 'Windows' and '%(_CgeEngineAssembly.Filename)' != 'Runtime.Windows'" Pack="true" PackagePath="lib\net10.0\" />
-      <None Include="@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)SceneModel.Analysis.dll');@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)SceneModel.Json.dll');@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)Kernels.dll');@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)Contracts.Shared.dll')" Pack="true" PackagePath="analyzers/dotnet/cs/" />
+      <None Include="@(_CgeAnalyzerAssembly->'%(RootDir)%(Directory)Contracts.dll')" Pack="true" PackagePath="analyzers/dotnet/cs/" />
       <None Include="@(_CgeAnalyzerAssembly)" Pack="true" PackagePath="analyzers\dotnet\cs\" />
       <!-- With its runtimes\ folder (AssimpNet's native asset is listed in Cge.deps.json). Not Cook\ (packed as tools\Cook below) and not a
            win-x64\ copy an x64 test run of the solution can leave below the output folder. -->

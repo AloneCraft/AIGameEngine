@@ -5,7 +5,7 @@
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/Runtime.Core/Runtime.Core.csproj" />
+    <ProjectReference Include="../../src/Engine/Engine.csproj" />
     <ProjectReference Include="../../Studio.Desktop/Studio.Desktop.csproj" />
     <PackageReference Include="Uno.WinUI.Runtime.Headless" Version="7.0.65" />
   </ItemGroup>
@@ -13,7 +13,7 @@
     <ItemGroup><PackageReference Remove="Microsoft.Extensions.Logging.Console" /></ItemGroup>
   </Target>
   <ItemGroup>
-    <ProjectReference Include="../../Studio.Core/Studio.Core.csproj" />
+    <ProjectReference Include="../../Authoring/Authoring.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Probe.Shared/Probe.Shared.csproj" />

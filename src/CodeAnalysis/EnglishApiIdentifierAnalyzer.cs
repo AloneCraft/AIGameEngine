@@ -82,7 +82,7 @@ public sealed class EnglishApiIdentifierAnalyzer:DiagnosticAnalyzer{
     internal static bool IsCompiledIntoGames(string?FilePath){
         if(string.IsNullOrEmpty(FilePath)){return false;}
         var Path=FilePath!.Replace('\\','/');
-        if(Path.Contains("/src/Runtime/")||Path.Contains("/src/Runtime.Ui/")||Path.Contains("/src/Runtime.Core/")||Path.Contains("/src/Runtime.Windows/")||Path.Contains("/src/Runtime.Android/")||Path.Contains("/src/Runtime.Browser/")||Path.Contains("/src/Physics/")||Path.Contains("/src/Effects/")||Path.Contains("/src/Entities/")){return true;}
+        if(Path.Contains("/src/Runtime/")||Path.Contains("/src/Engine/Runtime.")||Path.Contains("/src/Runtime.Android/")||Path.Contains("/src/Runtime.Browser/")||Path.Contains("/src/Windows/Runtime/")||Path.Contains("/src/Engine/Physics/")||Path.Contains("/src/Engine/Effects/")||Path.Contains("/src/Engine/Entities/")){return true;}
         var Plugins=Path.IndexOf("/plugins/",StringComparison.Ordinal);
         return Plugins>=0&&Path.IndexOf("/Runtime/",Plugins,StringComparison.Ordinal)>=0;
     }

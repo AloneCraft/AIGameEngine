@@ -9,6 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../tests/AndroidGl/AndroidGl.csproj" />
-    <ProjectReference Include="../../Runtime.Core/Runtime.Core.csproj" />
+    <ProjectReference Include="../../Engine/Engine.csproj" />
   </ItemGroup>
 </Project>

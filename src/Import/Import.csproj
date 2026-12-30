@@ -40,7 +40,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Engine\Engine.csproj" />
-    <ProjectReference Include="..\Cooking\Cooking.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -27,7 +27,7 @@ internal sealed class UiBindingAnalyzer{
         // 画面を使えないコンパイル（道具や、画面を持たない試験）では、何もしない。
         if(Screens.IsEmpty||Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Windows.UiScreens") is null){return UiBindingModel.Empty;}
         var DrawType=Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Windows.UiScreenDraw");
-        var IsDrawn=DrawType is not null&&ExternalSystemCollector.IsAssemblyEnabled(Compilation,DrawType.ContainingAssembly,GlobalOptions);
+        var IsDrawn=DrawType is not null&&!ExternalSystemCollector.IsSimulationOnly(GlobalOptions)&&ExternalSystemCollector.IsAssemblyEnabled(Compilation,DrawType.ContainingAssembly,GlobalOptions);
         var Work=new UiBindingAnalyzer(Compilation);
         foreach(var (Path,Text) in Screens.OrderBy(static Screen=>Screen.Path,StringComparer.Ordinal)){
             Work.Path=Path;

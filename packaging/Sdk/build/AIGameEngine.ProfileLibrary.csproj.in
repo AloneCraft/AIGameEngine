@@ -21,7 +21,6 @@
     <_CgeSdkCook Condition="'$(MSBuildProjectName)' == 'Navigation.Cook' or '$(MSBuildProjectName)' == 'Destruction.Cook'">true</_CgeSdkCook>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Contracts.Shared" HintPath="$(_CgeSdkLib)Contracts.Shared.dll" />
     <Reference Include="Contracts" HintPath="$(_CgeSdkLib)Contracts.dll" />
     <Analyzer Include="$(CgeEngineRoot)analyzers\dotnet\cs\*.dll" />
     <CompilerVisibleProperty Include="CgeEngineAssembly" />

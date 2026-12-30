@@ -15,7 +15,7 @@ public sealed class BuildFreshness{
                 return PathName;
             }
             Put("AIGameEngine.slnx","");
-            Put("src/Runtime.Core/World.cs","class World{}");
+            Put("src/Engine/Runtime.Core/World.cs","class World{}");
             Put("src/Engine/Engine.cs","class Engine{}");
             Put("Games/Sample/game.json","""{"template":"Own"}""");
             Put("Games/Sample/Sample.csproj","""<Project><Import Project="..\..\build\AIGameEngine.Game.props" /></Project>""");
@@ -58,7 +58,7 @@ public sealed class BuildFreshness{
             {
                 //増減したファイルも数え、ゲームに入らないファイルは数えない
                 foreach(var (Name,Need) in new[]{("Games/Sample/New.cs",BuildNeed.Code),("Games/Sample/Assets/絵.png",BuildNeed.Full),("Games/Sample/画面/1.png",BuildNeed.None),("Games/Sample/.cge/x.cs",BuildNeed.None),
-                    ("Games/Sample/obj/x.cs",BuildNeed.None),("src/Runtime.Core/New.cs",BuildNeed.Code),("src/Engine/New.cs",BuildNeed.Full),("src/Engine/obj/x.cs",BuildNeed.None),("src/Runtime.Core/Portable/x.json",BuildNeed.Full)}){
+                    ("Games/Sample/obj/x.cs",BuildNeed.None),("src/Engine/Runtime.Core/New.cs",BuildNeed.Code),("src/Engine/New.cs",BuildNeed.Full),("src/Engine/obj/x.cs",BuildNeed.None),("src/Engine/Runtime.Core/Portable/x.json",BuildNeed.Full)}){
                     var Added=Put(Name,"x");
                     Assert.Equal((Name,Need),(Name,Now()));
                     File.Delete(Added);
@@ -137,10 +137,10 @@ public sealed class BuildFreshness{
             {
                 //割れた形を作る道具の元になる、エンジンの物理が変わったら作り直す
                 Put("Games/Sample/Scenes/Main.json","""{"type":"AIGameEngine.Destruction.Destructible"}""");
-                Put("src/Physics/形.cs","class Hull{}");
+                Put("src/Engine/Physics/形.cs","class Hull{}");
                 new Target(Workspace,Game).Finish(new Target(Workspace,Game).Begin(Dll),Dll);
                 Assert.Empty(new Target(Workspace,Game).CheckBakes().Bakes);
-                Put("src/Physics/形.cs","class Hull2{}");
+                Put("src/Engine/Physics/形.cs","class Hull2{}");
                 Assert.Equal((BuildNeed.Code,1),(Now(),Assert.Single(new Target(Workspace,Game).CheckBakes().Bakes)));
                 //道具から作り直すのは、そのときだけ。シーンの変更では、今ある道具を使う
                 Assert.False(new Target(Workspace,Game).HasBakeTools(new Target(Workspace,Game).CheckBakes().Scenes));

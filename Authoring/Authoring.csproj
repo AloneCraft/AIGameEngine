@@ -1,18 +1,32 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference></PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+  </PropertyGroup>
   <ItemGroup>
     <!-- 効果の C# を、段とブロックの図として読む。部品の一覧は、エンジンのソースから作る。 -->
-    <EmbeddedResource Include="../src/Effects/Motion.cs" LogicalName="Motion.cs" />
-  </ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="Engine.Tests;BehaviorGraphWatchProbe;Studio.Desktop;Studio.Core;StudioDesktopProbe;PlayLatencyProbe" /></ItemGroup>
-  <ItemGroup><PackageReference Include="Microsoft.CodeAnalysis.CSharp" /></ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="../tools/Tools.Shared/Tools.Shared.csproj" />
+    <EmbeddedResource Include="../src/Engine/Effects/Motion.cs" LogicalName="Motion.cs" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../src/SceneModel.Json/SceneModel.Json.csproj" />
+    <InternalsVisibleTo Include="Engine.Tests" />
+    <InternalsVisibleTo Include="BehaviorGraphWatchProbe" />
+    <InternalsVisibleTo Include="Studio.Desktop" />
+    <InternalsVisibleTo Include="StudioDesktopProbe" />
+    <InternalsVisibleTo Include="PlayLatencyProbe" />
+    <InternalsVisibleTo Include="AIGameEngine.GameCompiler" />
+    <InternalsVisibleTo Include="AIGameEngine.BrowserCompiler" />
+    <InternalsVisibleTo Include="Cook.Cli" />
+    <InternalsVisibleTo Include="EditorPreview.Host" />
+    <InternalsVisibleTo Include="Cge" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../src/Contracts/Contracts.csproj" />
+    <ProjectReference Include="../src/Import/Import.csproj" />
   </ItemGroup>
 </Project>

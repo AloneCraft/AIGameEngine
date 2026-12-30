@@ -4,7 +4,6 @@
     after every property, so they must not use the CgePlugin* properties that each plugin overwrites.
   -->
   <ItemGroup>
-    <ProjectReference Include="$(MSBuildThisFileDirectory)Runtime\Smoke.Runtime.csproj" Condition="'$(CgeEngineMode)' != 'Package'" />
     <Reference Include="Smoke.Runtime" HintPath="$(CgeEngineRoot)modules\Smoke.Runtime.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Smoke.cgeplugin" />
   </ItemGroup>

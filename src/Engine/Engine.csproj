@@ -3,31 +3,49 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CgeNumericProfileProject>true</CgeNumericProfileProject>
   </PropertyGroup>
-  <!--
-    The runtime half of the engine that a game reads (ADR-0099). It holds three folders that were
-    separate libraries, with every namespace left unchanged:
-    - Core/: AIGameEngine.Core, .Spatial.*, .Geometry, .Audio, .Authoring, .Input (ADR-0034).
-    - Content/: AIGameEngine.Content and .Content.Models.
-    - Rendering/: the portable renderer, AIGameEngine.Rendering.* (ADR-0087).
-    It has no reference to Windows/D3D/DXC (ADR-0003) and no PackageReference of any kind.
-    The layers inside are kept by EngineLayerSpec, which checks the namespaces each folder names:
-    Core and Content do not name each other or Rendering; Rendering may name both.
-  -->
   <ItemGroup>
+    <Compile Remove="Entities\Generated\**\*.cs" />
+    <Using Include="AIGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Runtime.Animation" />
+    <Using Include="AIGameEngine.Runtime.Character" />
+    <Using Include="AIGameEngine.Runtime.Lighting" />
+    <Using Include="AIGameEngine.Lighting" />
     <AdditionalFiles Include="../../assets/Shaders/Common/LogEncoding.hlsli" />
+    <PackageReference Include="StbImageSharp" />
     <ProjectReference Include="..\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\Numerics\Numerics.csproj" />
+    <CgeKernelSource Include="Effects\*.cs;Plugins\Liquid.Runtime\Liquid.cs;Plugins\Liquid.Runtime\LiquidSource.cs;Plugins\Smoke.Runtime\Smoke.cs;Plugins\Smoke.Runtime\SmokeSource.cs" Exclude="Effects\EffectsAssembly.cs" />
   </ItemGroup>
+  <Import Project="..\..\build\AIGameEngine.KernelSource.targets" />
   <ItemGroup>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>ECSのテスト</_Parameter1>
-    </AssemblyAttribute>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>粒のテスト</_Parameter1>
-    </AssemblyAttribute>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>画面UIのテスト</_Parameter1>
-    </AssemblyAttribute>
+    <InternalsVisibleTo Include="Windows" />
+    <InternalsVisibleTo Include="Runtime.Browser" />
+    <InternalsVisibleTo Include="Runtime.Android" />
+    <InternalsVisibleTo Include="Destruction.Core" />
+    <InternalsVisibleTo Include="Destruction.Runtime" />
+    <InternalsVisibleTo Include="Destruction.Cook" />
+    <InternalsVisibleTo Include="Navigation.Core" />
+    <InternalsVisibleTo Include="Navigation.Runtime" />
+    <InternalsVisibleTo Include="Navigation.Cook" />
+    <InternalsVisibleTo Include="Liquid.Runtime" />
+    <InternalsVisibleTo Include="Smoke.Runtime" />
+    <InternalsVisibleTo Include="Vehicles.Runtime" />
+    <InternalsVisibleTo Include="Recipes.Runtime" />
+    <InternalsVisibleTo Include="Recipes.Cook" />
+    <InternalsVisibleTo Include="UiPreview" />
+    <InternalsVisibleTo Include="Engine.Tests" />
+    <InternalsVisibleTo Include="ECSの測定" />
+    <InternalsVisibleTo Include="EngineProbe" />
+    <InternalsVisibleTo Include="AndroidEffectsProbe" />
+    <InternalsVisibleTo Include="UnrealParticles" />
+    <InternalsVisibleTo Include="DestructionProbe" />
+    <InternalsVisibleTo Include="WaterFlowProbe" />
+    <InternalsVisibleTo Include="BehaviorGraphWatchProbe" />
+    <InternalsVisibleTo Include="UiPortableProbe" />
+    <InternalsVisibleTo Include="UiMenuProbe" />
+    <InternalsVisibleTo Include="StudioDesktopProbe" />
   </ItemGroup>
 </Project>

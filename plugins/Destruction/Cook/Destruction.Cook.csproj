@@ -22,9 +22,7 @@
     <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Core\Destruction.Core.csproj" />
-    <ProjectReference Include="..\..\..\src\Physics\Physics.csproj" />
-    <ProjectReference Include="..\..\..\src\Cooking\Cooking.csproj" />
+    <ProjectReference Include="..\..\..\src\Engine/Engine.csproj" />
     <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\..\src\Import\Import.csproj" />
   </ItemGroup>

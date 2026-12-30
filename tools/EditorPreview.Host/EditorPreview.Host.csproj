@@ -14,7 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Contracts/Contracts.csproj" />
     <ProjectReference Include="../../src/Windows/Windows.csproj" />
-    <ProjectReference Include="../Bridge.Hosting/Bridge.Hosting.csproj" />
+    <ProjectReference Include="../../Authoring/Authoring.csproj" />
     <!-- ADR-0097: decoding source models belongs to the production worker. -->
     <ProjectReference Include="../../src/Engine/Engine.csproj" />
   </ItemGroup>
@@ -26,12 +26,10 @@
     <!-- The generator's exact fixed-point angle conversion, shared so the preview reads scene angles to the same values. -->
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Tools.Shared/Tools.Shared.csproj" />
+    <ProjectReference Include="../../Authoring/Authoring.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/SceneModel.Json/SceneModel.Json.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/Runtime.Core/Runtime.Core.csproj" />
   </ItemGroup>
 </Project>

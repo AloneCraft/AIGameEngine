@@ -16,18 +16,12 @@
   <ItemGroup>
     <!-- 画像を区画に詰める変換の測定。 -->
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
-    <ProjectReference Include="..\..\src\Entities\Entities.csproj" />
-    <ProjectReference Include="..\..\src\Physics\Physics.csproj" />
-    <ProjectReference Include="..\..\src\Runtime.Core\Runtime.Core.csproj" />
-    <ProjectReference Include="..\..\plugins\Vehicles\Runtime\Vehicles.Runtime.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
-    <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <Import Project="..\..\build\AIGameEngine.NumericProfile.Aliases.props" />
   <ItemGroup>
-    <ProjectReference Include="../../src/World/World.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Probe.Shared/Probe.Shared.csproj" />

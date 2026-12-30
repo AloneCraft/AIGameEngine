@@ -18,7 +18,6 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\src\Cooking\Cooking.csproj" />
     <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
   </ItemGroup>
@@ -26,6 +25,5 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>エンジンのテスト</_Parameter1></AssemblyAttribute>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Core/Navigation.Core.csproj" />
   </ItemGroup>
 </Project>

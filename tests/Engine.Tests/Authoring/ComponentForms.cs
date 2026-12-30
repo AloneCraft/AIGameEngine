@@ -9,7 +9,7 @@ public sealed class ComponentForms{
     [Fact,Trait("Category","Unit")]public void LocomotionSlots(){
         {
             //クリップ欄が実行側の Locomotion の文字列メンバーと同じ名前・順序である
-            var Body=StructBody("src/Runtime.Core/Animation/AnimationComponents.cs","public struct Locomotion()");
+            var Body=StructBody("src/Engine/Runtime.Core/Animation/AnimationComponents.cs","public struct Locomotion()");
             var Members=Regex.Matches(Body,@"public string (\w+)="""";").Select(Match=>Match.Groups[1].Value).ToArray();
             Assert.Equal(20,Members.Length);
             Assert.Equal(Members,Target.LocomotionSlots.Select(Slot=>Slot.Member));
@@ -23,7 +23,7 @@ public sealed class ComponentForms{
     [Fact,Trait("Category","Unit")]public void ParticleFields(){
         {
             //項目と既定値が実行側の ParticleBurst と一致する
-            var Body=StructBody("src/Runtime.Core/Windows/ParticleBurst.cs","public struct ParticleBurst()");
+            var Body=StructBody("src/Engine/Runtime.Core/Windows/ParticleBurst.cs","public struct ParticleBurst()");
             var Source=Regex.Matches(Body,@"public (\w+) (\w+)=([^;]+);").ToDictionary(Match=>Match.Groups[2].Value,Match=>DefaultText(Match.Groups[3].Value));
             Assert.Equal(Source.Keys.Order(),Target.ParticleFields.Select(Field=>Field.Member).Order());
             foreach(var Field in Target.ParticleFields){
@@ -39,7 +39,7 @@ public sealed class ComponentForms{
     [Fact,Trait("Category","Unit")]public void PrimitiveShapes(){
         {
             //形状の一覧が実行側の PrimitiveType と同じ名前・順序である
-            var Body=StructBody("src/Runtime.Core/Windows/PrimitiveType.cs","public enum PrimitiveType");
+            var Body=StructBody("src/Engine/Runtime.Core/Windows/PrimitiveType.cs","public enum PrimitiveType");
             var Names=Regex.Matches(Body,@"^\s*(\w+),?\s*$",RegexOptions.Multiline).Select(Match=>Match.Groups[1].Value);
             Assert.Equal(Names,Target.PrimitiveShapes);
         }

@@ -65,7 +65,7 @@ public class UiMathSpec{
     public void 並べ方と動きと三角形作りは環境で答えが変わる計算を使わない(){
         var Forbidden=new Regex(@"Vector[234]\.(Lerp|Transform|TransformNormal)\(|Matrix3x2\.(CreateRotation|CreateSkew|Lerp)|Matrix3x2\.Create\w+\([^;]*\)\*|MathF?\.(Sin|Cos|SinCos|Tan|Pow|Exp|Log\w*|Cbrt|FusedMultiplyAdd)\(|MultiplyAddEstimate|float\.Lerp|\*Matrix3x2");
         var Count=0;
-        foreach(var Folder in new[]{"src/Engine/Core/Ui","src/Engine/Core/UiMenu","src/Engine/Rendering/Ui","src/Runtime.Ui"}){
+        foreach(var Folder in new[]{"src/Engine/Core/Ui","src/Engine/Core/UiMenu","src/Engine/Rendering/Ui","src/Engine/Runtime.Ui"}){
             foreach(var File in Directory.EnumerateFiles(Path.Combine(Root(),Folder),"*.cs")){
                 if(Path.GetFileName(File)=="UiMath.cs"){continue;}
                 Count++;

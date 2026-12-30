@@ -8,7 +8,7 @@
     <InternalsVisibleTo Include="粒のテスト" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../src/Effects/Effects.csproj" />
+    <ProjectReference Include="../../../src/Engine/Engine.csproj" />
   </ItemGroup>
   <ItemGroup>
     <CgeKernelSource Include="UnrealGlow.cs" />

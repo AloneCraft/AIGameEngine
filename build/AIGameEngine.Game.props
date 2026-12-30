@@ -136,19 +136,11 @@
 
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Source'">
     <ProjectReference Include="$(CgeEngineSourceRoot)Contracts\Contracts.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Entities\Entities.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Physics\Physics.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Effects\Effects.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Ui\Runtime.Ui.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Core\Runtime.Core.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Windows\Runtime.Windows.csproj" Condition="'$(CgePlatform)' == 'Windows'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Android\Runtime.Android.csproj" Condition="'$(CgePlatform)' == 'Android'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Browser\Runtime.Browser.csproj" Condition="'$(CgePlatform)' == 'Browser'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Windows\Windows.csproj" Condition="'$(CgePlatform)' == 'Windows'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Engine\Engine.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Execution\Execution.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Numerics\Numerics.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)World\World.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Package' and ('$(CgePlatform)' == 'Browser' or '$(CgePlatform)' == 'Android')">
     <Reference Include="Runtime.$(CgePlatform)" HintPath="$(CgeEngineRoot)modules\Runtime.$(CgePlatform).dll" />

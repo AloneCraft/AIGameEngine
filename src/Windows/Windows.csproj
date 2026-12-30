@@ -5,18 +5,17 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Platforms>x64</Platforms>
+    <CgeNumericProfileProject>true</CgeNumericProfileProject>
     <!-- No Windows Runtime (Windows.*) types are used: do not copy their 25 MB of projections. -->
     <IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="AIGameEngine.Numerics" />
     <PackageReference Include="TerraFX.Interop.Windows" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Engine/Engine.csproj" />
-    <ProjectReference Include="../Execution/Execution.csproj" />
     <ProjectReference Include="../Contracts/Contracts.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="../Entities/Entities.csproj" />
+    <ProjectReference Include="../Numerics/Numerics.csproj" />
   </ItemGroup>
 </Project>

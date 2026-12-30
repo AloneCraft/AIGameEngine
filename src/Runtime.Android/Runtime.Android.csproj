@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Effects/obj/**;Effects/bin/**" />
-    <ProjectReference Include="..\Runtime.Core\Runtime.Core.csproj" />
+    <ProjectReference Include="..\Engine/Engine.csproj" />
   </ItemGroup>
 </Project>

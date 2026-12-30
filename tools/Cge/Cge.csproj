@@ -17,11 +17,10 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
-    <ProjectReference Include="..\..\src\Cooking\Cooking.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Import\Import.csproj" />
     <!-- ADR-0023: the bridges' resident-server mode (the serve option after the command name). -->
-    <ProjectReference Include="..\Bridge.Hosting\Bridge.Hosting.csproj" />
+    <ProjectReference Include="../../Authoring/Authoring.csproj" />
     <!-- asset-authoring prepares models with Cook.Cli in a process of its own (copied to Cook/ below), never in this one. -->
     <!-- Platform=AnyCPU, the platform the solution builds Cook.Cli with, rather than no platform: a build without one is a second
          build into the same outputs that can collide with the solution's ("used by another process"). -->
@@ -66,12 +65,10 @@
   <!-- Game builds start this tool while other builds may rebuild it. -->
   <Import Project="..\..\build\AIGameEngine.BuildTool.targets" />
   <ItemGroup>
-    <ProjectReference Include="../../src/ShaderCompiler/ShaderCompiler.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/SceneModel.Json/SceneModel.Json.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Tools.Shared/Tools.Shared.csproj" />
+    <ProjectReference Include="../../Authoring/Authoring.csproj" />
   </ItemGroup>
 </Project>

@@ -36,12 +36,12 @@
     <InternalsVisibleTo Include="GameCompilerのテスト" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Tools.Shared/Tools.Shared.csproj" />
+    <ProjectReference Include="../../Authoring/Authoring.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Compiler.Core/Compiler.Core.csproj" />
+    <ProjectReference Include="../../Authoring/Authoring.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/SceneModel.Json/SceneModel.Json.csproj" />
+    <ProjectReference Include="../../src/Contracts/Contracts.csproj" />
   </ItemGroup>
 </Project>

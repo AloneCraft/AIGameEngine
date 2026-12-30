@@ -11,9 +11,7 @@
     A target's Condition is evaluated before its DependsOnTargets run, so the conditions on the scenes found by a target sit on the tasks.
   -->
   <ItemGroup>
-    <ProjectReference Include="$(MSBuildThisFileDirectory)Core\Destruction.Core.csproj" Condition="'$(CgeEngineMode)' != 'Package'" />
     <Reference Include="Destruction.Core" HintPath="$(CgeEngineRoot)modules\Destruction.Core.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)Runtime\Destruction.Runtime.csproj" Condition="'$(CgeEngineMode)' != 'Package'" />
     <Reference Include="Destruction.Runtime" HintPath="$(CgeEngineRoot)modules\Destruction.Runtime.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Destruction.cgeplugin" />
   </ItemGroup>
