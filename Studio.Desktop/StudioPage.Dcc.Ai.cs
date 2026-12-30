@@ -235,6 +235,22 @@ public sealed partial class StudioPage{
                         Replies.Add(Result.Summary);
                         break;
                     }
+                    case DccAiCommandKind.ShaderGraph:{
+                        var Result=DccAiCommandService.GenerateShaderGraph(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: ShaderGraph ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="ShaderGraph",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
+                    case DccAiCommandKind.PostProcess:{
+                        var Result=DccAiCommandService.GeneratePostProcess(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        this.RefreshFilesIfOpen();
+                        this.RecordDccHistory("AI",$"AI: PostProcess ({Parsed.AssetName})","AI",
+                            new Dictionary<string,string>{["Kind"]="PostProcess",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        Replies.Add(Result.Summary);
+                        break;
+                    }
                     case DccAiCommandKind.TimelineExport:{
                         var Result=DccAiCommandService.ExportTimelineSequence(
                             this.Workspace,GameName,Parsed.AssetName,LengthTicks:90,Fps:15,RenderMode:Parsed.Variant);

@@ -321,6 +321,46 @@ public static class DccAssetBridge {
         return new DccSavedAssetResult(Rel,Full,[RelWav]);
     }
 
+    public static DccSavedAssetResult SaveShaderGraphAsset(string GameDirectory,DccShaderGraphRecipe Recipe){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_shader");
+        var Dir=Path.Combine(GameDirectory,"Assets","Materials");
+        Directory.CreateDirectory(Dir);
+        var Rel=$"Assets/Materials/{Stem}.shadergraph.json";
+        var Full=Path.Combine(Dir,$"{Stem}.shadergraph.json");
+        var Utf8=new UTF8Encoding(false);
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",Utf8);
+        var Compiled=DccShaderGraphCompiler.Compile(Recipe);
+        var RelWgsl=$"Assets/Materials/{Stem}.graph.wgsl";
+        var RelHlsl=$"Assets/Materials/{Stem}.graph.hlsl";
+        var RelGlsl=$"Assets/Materials/{Stem}.graph.glsl";
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.graph.wgsl"),Compiled.Wgsl+"\n",Utf8);
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.graph.hlsl"),Compiled.Hlsl+"\n",Utf8);
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.graph.glsl"),Compiled.Glsl+"\n",Utf8);
+        return new DccSavedAssetResult(Rel,Full,[RelWgsl,RelHlsl,RelGlsl]);
+    }
+
+    public static DccSavedAssetResult SavePostProcessAsset(string GameDirectory,DccPostProcessRecipe Recipe){
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Stem=SanitizeFileStem(Recipe.Name,"dcc_post");
+        var Dir=Path.Combine(GameDirectory,"Assets","Materials");
+        Directory.CreateDirectory(Dir);
+        var Rel=$"Assets/Materials/{Stem}.postprocess.json";
+        var Full=Path.Combine(Dir,$"{Stem}.postprocess.json");
+        var Utf8=new UTF8Encoding(false);
+        File.WriteAllText(Full,Recipe.ToJson()+"\n",Utf8);
+        var Compiled=DccPostProcessCompiler.Compile(Recipe);
+        var RelWgsl=$"Assets/Materials/{Stem}.post.wgsl";
+        var RelHlsl=$"Assets/Materials/{Stem}.post.hlsl";
+        var RelGlsl=$"Assets/Materials/{Stem}.post.glsl";
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.post.wgsl"),Compiled.Wgsl+"\n",Utf8);
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.post.hlsl"),Compiled.Hlsl+"\n",Utf8);
+        File.WriteAllText(Path.Combine(Dir,$"{Stem}.post.glsl"),Compiled.Glsl+"\n",Utf8);
+        return new DccSavedAssetResult(Rel,Full,[RelWgsl,RelHlsl,RelGlsl]);
+    }
+
     /// <summary>
     /// 外部依存なしの最小 glTF 2.0 バイナリ（.glb）書き出し。
     /// POSITION / NORMAL / TEXCOORD_0 / SCALAR uint32 indices を格納する。

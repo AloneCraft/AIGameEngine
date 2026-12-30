@@ -182,9 +182,29 @@ public sealed record DccAiReleaseResult(
     bool OverallReady,
     string Summary);
 
+public sealed record DccAiShaderGraphResult(
+    string RelativePath,
+    IReadOnlyList<string> ShaderRelativePaths,
+    string AssetName,
+    string Preset,
+    int NodeCount,
+    string StructureHash,
+    string Summary);
+
+public sealed record DccAiPostProcessResult(
+    string RelativePath,
+    IReadOnlyList<string> ShaderRelativePaths,
+    string AssetName,
+    string Preset,
+    string TonemapMode,
+    string StructureHash,
+    string Summary);
+
 public enum DccAiCommandKind{
     Geometry,
     Material,
+    ShaderGraph,
+    PostProcess,
     Sprite,
     Music,
     Vfx,
@@ -842,6 +862,38 @@ public static partial class DccAiCommandService{
         return new DccAiReleaseResult(Result.OutputDirectory,Result.TrailerManifestPath,Result.KeyVisualPngPath,Result.AuditReportJsonPath,Result.OverallReady,Result.Summary);
     }
 
+    public static DccAiShaderGraphResult GenerateShaderGraph(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="HologramEnergy",
+        string Preset="hologram"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_shader");
+        var Recipe=DccShaderGraphRecipe.CreatePreset(Preset,SafeName);
+        var Compiled=DccShaderGraphCompiler.Compile(Recipe);
+        var Saved=DccAssetBridge.SaveShaderGraphAsset(GameDir,Recipe);
+        var Summary=$"シェーダーノードグラフ「{Recipe.Name}」({Recipe.Preset} / {Recipe.Nodes.Count}ノード / WGSL·HLSL·GLSL) を生成しました";
+        return new DccAiShaderGraphResult(Saved.RelativePath,Saved.SidecarRelativePaths,SafeName,Recipe.Preset,Recipe.Nodes.Count,Compiled.StructureHash,Summary);
+    }
+
+    public static DccAiPostProcessResult GeneratePostProcess(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="CinematicHdrPost",
+        string Preset="cinematic"){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccAssetBridge.SanitizeFileStem(AssetName,"dcc_post");
+        var Recipe=DccPostProcessRecipe.CreatePreset(Preset,SafeName);
+        var Compiled=DccPostProcessCompiler.Compile(Recipe);
+        var Saved=DccAssetBridge.SavePostProcessAsset(GameDir,Recipe);
+        var Summary=$"ポストプロセス「{Recipe.Name}」({Recipe.Preset} / {Recipe.TonemapMode} / WGSL·HLSL·GLSL) を生成しました";
+        return new DccAiPostProcessResult(Saved.RelativePath,Saved.SidecarRelativePaths,SafeName,Recipe.Preset,Recipe.TonemapMode.ToString(),Compiled.StructureHash,Summary);
+    }
+
     /// <summary>
     /// 右パネル AI チャット入力から DCC ローカル実行コマンド（単発または複数アセット一括）を判定する。
     /// 通常の C# / ゲームルール依頼には誤爆せず空一覧を返す。
@@ -865,6 +917,8 @@ public static partial class DccAiCommandService{
                 DccAiParsedCommand? Cmd=Action switch{
                     "model" or "geo" or "mesh" or "geometry"=>new(DccAiCommandKind.Geometry,Name,Variant.Length>0?Variant:"smooth_union",PlaceInScene:true),
                     "mat" or "material" or "shader"=>new(DccAiCommandKind.Material,Name,Variant.Length>0?Variant:"stone",ColorHex:ExtractHex(Text)),
+                    "shadergraph" or "nodegraph" or "sgraph"=>new(DccAiCommandKind.ShaderGraph,Name,Variant.Length>0?Variant:"hologram"),
+                    "post" or "postprocess" or "lut"=>new(DccAiCommandKind.PostProcess,Name,Variant.Length>0?Variant:"cinematic"),
                     "sprite" or "pixel"=>new(DccAiCommandKind.Sprite,Name,Variant.Length>0?Variant:"gem",ColorHex:ExtractHex(Text)??"#9A6CFF"),
                     "music" or "audio" or "bgm"=>new(DccAiCommandKind.Music,Name,Variant.Length>0?Variant:"bright",NumberValue:ExtractBpm(Text,120)),
                     "vfx" or "effect" or "destruction" or "fluid"=>new(DccAiCommandKind.Vfx,Name,Variant.Length>0?Variant:(Action=="destruction"?"stone_shatter":Action=="fluid"?"water_splash":"fire"),ColorHex:ExtractHex(Text)),
@@ -912,6 +966,20 @@ public static partial class DccAiCommandService{
         var IsCreateVerb=ContainsAny(Text,"作って","作成","生成","追加して","配置して","出力して","書き出して","抽出して","セットで","まとめて","一括")
             ||ContainsAny(Lower,"generate","create","export","render","extract");
         if(IsCreateVerb){
+            if(ContainsAny(Text,"シェーダーノード","ホログラム","溶岩シェーダー","水面シェーダー","フレネル")||ContainsAny(Lower,"shader graph","shader node","hologram","lava shader")){
+                var Preset=ContainsAny(Text,"溶岩","マグマ")||Lower.Contains("lava")?"lava"
+                    :ContainsAny(Text,"水面","波紋")||Lower.Contains("water")?"water"
+                    :ContainsAny(Text,"石","トゥーン")||Lower.Contains("stone")?"toon"
+                    :"hologram";
+                Results.Add(new(DccAiCommandKind.ShaderGraph,QuotedBase??$"ai_{Preset}_shader",Preset));
+            }
+            if(ContainsAny(Text,"ポストプロセス","ポスト処理","色収差","スキャンライン","ビネット","レトロCRT")||ContainsAny(Lower,"post process","postprocess","chromatic aberration","scanline","vignette")){
+                var Preset=ContainsAny(Text,"サイバー","ネオン")||Lower.Contains("cyber")?"cyber"
+                    :ContainsAny(Text,"レトロ","CRT","スキャンライン")||Lower.Contains("retro")?"retro"
+                    :ContainsAny(Text,"暖色","ファンタジー")||Lower.Contains("warm")?"warm"
+                    :"cinematic";
+                Results.Add(new(DccAiCommandKind.PostProcess,QuotedBase??$"ai_{Preset}_post",Preset));
+            }
             if(ContainsAny(Text,"タイトル画面","HUD","インベントリ","会話ウィンドウ","ゲームUI")||ContainsAny(Lower,"action hud","title screen","cgeui")){
                 var Preset=ContainsAny(Text,"タイトル")?"title":ContainsAny(Text,"インベントリ")?"inventory":ContainsAny(Text,"会話ウィンドウ")?"dialogue":"action_hud";
                 Results.Add(new(DccAiCommandKind.UiHud,QuotedBase??$"ai_{Preset}",Preset));
@@ -962,7 +1030,7 @@ public static partial class DccAiCommandService{
                     :"smooth_union";
                 Results.Add(new(DccAiCommandKind.Geometry,QuotedBase??$"ai_{Shape}",Shape,PlaceInScene:true));
             }
-            if(ContainsAny(Text,"材質","マテリアル","シェーダー")||ContainsAny(Lower,"material","wgsl","shader")){
+            if(!Results.Any(static R=>R.Kind==DccAiCommandKind.ShaderGraph)&&(ContainsAny(Text,"材質","マテリアル","シェーダー")||ContainsAny(Lower,"material","wgsl","shader"))){
                 var Tag=ContainsAny(Text,"金属","メタル","鉄")||Lower.Contains("metal")?"Metal":"Stone";
                 var MatName=QuotedBase!=null?(Results.Count>0?$"{QuotedBase}_mat":QuotedBase):$"ai_{Tag.ToLowerInvariant()}";
                 Results.Add(new(DccAiCommandKind.Material,MatName,Tag,ColorHex:ExtractHex(Text)));

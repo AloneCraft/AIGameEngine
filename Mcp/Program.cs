@@ -166,4 +166,12 @@ internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="dcc_generate_release_package"),Description("Generate a complete release/promo package including trailer PNG sequence + stereo WAV + manifest, 16:9 key visual & store thumbnail PNGs, and performance/balance/style audit JSON.")]
     public AIGameEngine.Authoring.Dcc.DccAiReleaseResult DccGenerateReleasePackage(string name,string gameTitle="AIGameEngineTitle",string styleTheme="FantasyForest")
         =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateReleasePackage(Workspace,name,gameTitle,styleTheme);
+
+    [McpServerTool(Name="dcc_generate_shader_graph"),Description("Generate a visual shader node-graph (hologram, lava, water, toon) in Linear HDR and compile to WGSL/HLSL/GLSL into Assets/Materials/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiShaderGraphResult DccGenerateShaderGraph(string name,string assetName="HologramEnergy",string preset="hologram")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GenerateShaderGraph(Workspace,name,assetName,preset);
+
+    [McpServerTool(Name="dcc_generate_post_process"),Description("Generate a linear-HDR post-process recipe (cinematic, cyber, retro, warm) with bloom, vignette, chromatic aberration, scanlines, ACES filmic tonemap, and WGSL/HLSL/GLSL into Assets/Materials/.")]
+    public AIGameEngine.Authoring.Dcc.DccAiPostProcessResult DccGeneratePostProcess(string name,string assetName="CinematicHdrPost",string preset="cinematic")
+        =>AIGameEngine.Authoring.Dcc.DccAiCommandService.GeneratePostProcess(Workspace,name,assetName,preset);
 }

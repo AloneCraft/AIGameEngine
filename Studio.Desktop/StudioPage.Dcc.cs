@@ -241,6 +241,20 @@ public sealed partial class StudioPage{
         return Saved.RelativePath;
     }
 
+    private string SaveDccShaderGraphToAssets(DccShaderGraphRecipe Recipe){
+        var Saved=DccAssetBridge.SaveShaderGraphAsset(this.CurrentGameDirectory(),Recipe);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("ShaderGraph",$"シェーダーノード保存: {Recipe.Name} ({Recipe.Preset})","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Preset"]=Recipe.Preset});
+        return Saved.RelativePath;
+    }
+
+    private string SaveDccPostProcessToAssets(DccPostProcessRecipe Recipe){
+        var Saved=DccAssetBridge.SavePostProcessAsset(this.CurrentGameDirectory(),Recipe);
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("PostProcess",$"ポスト処理保存: {Recipe.Name} ({Recipe.Preset})","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Preset"]=Recipe.Preset});
+        return Saved.RelativePath;
+    }
+
     private string SaveDccMusicToAssets(DccMusicMap Map,float[] Pcm,int SampleRate){
         var Saved=DccAssetBridge.SaveMusicAsset(this.CurrentGameDirectory(),Map,Pcm,SampleRate);
         this.RefreshFilesIfOpen();
@@ -462,11 +476,17 @@ public sealed partial class StudioPage{
             Icon=DccToolIcon(ToolId);
             Title=$"2D ドット絵エディタ · {TargetName}";
         }else if(ToolId.StartsWith("mat.",StringComparison.Ordinal)){
-            this.MaterialWorkspace??=new DccMaterialPane(Msg=>this.Status.Text=Msg,this.SaveDccMaterialToAssets);
-            this.MaterialWorkspace.FocusTab(ToolId=="mat.open-graph");
+            this.MaterialWorkspace??=new DccMaterialPane(
+                Msg=>this.Status.Text=Msg,
+                this.SaveDccMaterialToAssets,
+                this.SaveDccShaderGraphToAssets,
+                this.SaveDccPostProcessToAssets);
+            if(ToolId=="mat.shadergraph"||ToolId=="mat.open-graph"){this.MaterialWorkspace.SetTabIndex(1);}
+            else if(ToolId=="mat.postprocess"){this.MaterialWorkspace.SetTabIndex(2);}
+            else{this.MaterialWorkspace.SetTabIndex(0);}
             Content=this.MaterialWorkspace;
             Icon=DccToolIcon(ToolId);
-            Title=$"材質レイヤー＆シェーダー · {TargetName}";
+            Title=$"材質・シェーダーノード＆ポスト処理 · {TargetName}";
         }else if(ToolId.StartsWith("rig.",StringComparison.Ordinal)){
             this.RigWorkspace??=new DccRigPane(Msg=>this.Status.Text=Msg,this.SaveLocomotionToAssets,this.SaveCharacterLookToAssets);
             if(ToolId=="rig.locomotion"){this.RigWorkspace.SetTabIndex(2);}

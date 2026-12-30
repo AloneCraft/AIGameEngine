@@ -260,8 +260,9 @@ internal sealed class DccPixelPane:UserControl {
 }
 
 /// <summary>
-/// 材質レイヤー＆シェーダーワークスペース（<see cref="DccMaterialRecipe"/> / <see cref="DccMaterialCompiler"/>）。
-/// CPU 評価によるリアルタイム球体プレビューと HLSL/WGSL/GLSL 出力を 1 画面で扱う。
+/// 材質レイヤー・ビジュアルシェーダーノード・ポストプロセス統合ワークスペース。
+/// レイヤー材質（<see cref="DccMaterialCompiler"/>）、ノードグラフ（<see cref="DccShaderGraphCompiler"/>）、
+/// ポストプロセス（<see cref="DccPostProcessCompiler"/>）を 1 画面で視覚編集し、WGSL / HLSL / GLSL へコンパイル・保存する。
 /// </summary>
 internal sealed class DccMaterialPane:UserControl {
     private readonly Action<string> Notify;
@@ -276,54 +277,64 @@ internal sealed class DccMaterialPane:UserControl {
             new("上面の苔",new Vector3(0.20f,0.52f,0.24f),Roughness:0.85f,Metallic:0.0f,Vector3.Zero,DccMaskSource.UpNormal,Opacity:0.55f),
         ]
     };
+    private DccShaderGraphRecipe ShaderGraph=DccShaderGraphRecipe.CreatePreset("hologram");
+    private DccPostProcessRecipe PostProcess=DccPostProcessRecipe.CreatePreset("cinematic");
 
-    private readonly ToggleButton PreviewTab,ShaderTab;
+    private readonly ToggleButton PreviewTab,NodeGraphTab,PostTab,ShaderTab;
     private readonly Grid PreviewHost=new();
     private readonly Image SphereImage=new(){Stretch=Stretch.Uniform};
+    private readonly Image NodeGraphImage=new(){Stretch=Stretch.Uniform,Visibility=Visibility.Collapsed};
     private readonly TextBox ShaderCodeBox=new(){IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.NoWrap,Visibility=Visibility.Collapsed};
-    private readonly StackPanel LayerList=new(){Spacing=UiScale.Gap};
+    private readonly StackPanel SideList=new(){Spacing=UiScale.Gap};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
+    private int ActiveTab; // 0=プレビュー, 1=ノード図, 2=ポスト処理, 3=コード
     private int ShaderTarget; // 0=WGSL, 1=HLSL, 2=GLSL
+    private bool UseShaderGraphPreview=true;
+    private bool ApplyPostPreview=true;
+    private float PreviewTimeSeconds=0.6f;
 
     private readonly Func<DccMaterialRecipe,string>? SaveToAssets;
+    private readonly Func<DccShaderGraphRecipe,string>? SaveShaderGraphToAssets;
+    private readonly Func<DccPostProcessRecipe,string>? SavePostProcessToAssets;
 
-    internal DccMaterialPane(Action<string> Notify,Func<DccMaterialRecipe,string>? SaveToAssets=null){
+    internal DccMaterialPane(
+        Action<string> Notify,
+        Func<DccMaterialRecipe,string>? SaveToAssets=null,
+        Func<DccShaderGraphRecipe,string>? SaveShaderGraphToAssets=null,
+        Func<DccPostProcessRecipe,string>? SavePostProcessToAssets=null){
         this.Notify=Notify;
         this.SaveToAssets=SaveToAssets;
-        this.PreviewTab=MakeToggle("eye","プレビュー",()=>this.FocusTab(false));
-        this.ShaderTab=MakeToggle("code","シェーダー図",()=>this.FocusTab(true));
+        this.SaveShaderGraphToAssets=SaveShaderGraphToAssets;
+        this.SavePostProcessToAssets=SavePostProcessToAssets;
+        this.PreviewTab=MakeToggle("eye","プレビュー",()=>this.SetTabIndex(0));
+        this.NodeGraphTab=MakeToggle("flow","ノード図",()=>this.SetTabIndex(1));
+        this.PostTab=MakeToggle("spark","ポスト処理",()=>this.SetTabIndex(2));
+        this.ShaderTab=MakeToggle("code","生成コード",()=>this.SetTabIndex(3));
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         TopBar.Children.Add(this.PreviewTab);
+        TopBar.Children.Add(this.NodeGraphTab);
+        TopBar.Children.Add(this.PostTab);
         TopBar.Children.Add(this.ShaderTab);
-        TopBar.Children.Add(Ui.Button("plus","レイヤーを追加",this.AddLayer));
+        TopBar.Children.Add(Ui.Button("plus","レイヤー追加",this.AddLayer));
         TopBar.Children.Add(Ui.Button("sliders","WGSL / HLSL / GLSL",()=>{
             this.ShaderTarget=(this.ShaderTarget+1)%3;
             this.RefreshAll();
         }));
-        TopBar.Children.Add(Ui.Button("spark","トゥーン切替",()=>{
-            this.Recipe.ToonSteps=this.Recipe.ToonSteps==0?3:0;
-            this.RefreshAll();
-        }));
-        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",()=>{
-            if(this.SaveToAssets is { } Save){
-                var SavedPath=Save(this.Recipe);
-                this.SummaryText.Text=$"材質レシピ＋WGSL/HLSL/GLSL 保存完了 · {SavedPath}";
-                this.Notify($"材質を保存しました · {SavedPath}");
-            }
-        }));
+        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",this.SaveCurrentAsset));
 
         this.PreviewHost.Background=Ui.Brush("UiVoid");
         this.PreviewHost.Children.Add(this.SphereImage);
+        this.PreviewHost.Children.Add(this.NodeGraphImage);
         this.PreviewHost.Children.Add(this.ShaderCodeBox);
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-        Body.ColumnDefinitions.Add(new(){Width=new GridLength(280)});
+        Body.ColumnDefinitions.Add(new(){Width=new GridLength(300)});
         Body.Children.Add(new Border{BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.PreviewHost});
         var Side=new ScrollViewer{
             Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),
-            VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.LayerList
+            VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.SideList
         };
         Grid.SetColumn(Side,1);
         Body.Children.Add(Side);
@@ -343,15 +354,41 @@ internal sealed class DccMaterialPane:UserControl {
         Layout.Children.Add(Footer);
 
         this.Content=Layout;
-        this.FocusTab(false);
+        this.SetTabIndex(0);
+    }
+
+    internal void FocusTab(bool ShowShader)=>this.SetTabIndex(ShowShader?1:0);
+
+    internal void SetTabIndex(int Index){
+        this.ActiveTab=Math.Clamp(Index,0,3);
+        this.PreviewTab.IsChecked=this.ActiveTab==0;
+        this.NodeGraphTab.IsChecked=this.ActiveTab==1;
+        this.PostTab.IsChecked=this.ActiveTab==2;
+        this.ShaderTab.IsChecked=this.ActiveTab==3;
+        this.SphereImage.Visibility=(this.ActiveTab==0||this.ActiveTab==2)?Visibility.Visible:Visibility.Collapsed;
+        this.NodeGraphImage.Visibility=this.ActiveTab==1?Visibility.Visible:Visibility.Collapsed;
+        this.ShaderCodeBox.Visibility=this.ActiveTab==3?Visibility.Visible:Visibility.Collapsed;
         this.RefreshAll();
     }
 
-    internal void FocusTab(bool ShowShader){
-        this.PreviewTab.IsChecked=!ShowShader;
-        this.ShaderTab.IsChecked=ShowShader;
-        this.SphereImage.Visibility=ShowShader?Visibility.Collapsed:Visibility.Visible;
-        this.ShaderCodeBox.Visibility=ShowShader?Visibility.Visible:Visibility.Collapsed;
+    private void SaveCurrentAsset(){
+        if(this.ActiveTab==1&&this.SaveShaderGraphToAssets is { } SaveGraph){
+            var SavedPath=SaveGraph(this.ShaderGraph);
+            this.SummaryText.Text=$"シェーダーノード＋WGSL/HLSL/GLSL 保存完了 · {SavedPath}";
+            this.Notify($"シェーダーノードを保存しました · {SavedPath}");
+            return;
+        }
+        if(this.ActiveTab==2&&this.SavePostProcessToAssets is { } SavePost){
+            var SavedPath=SavePost(this.PostProcess);
+            this.SummaryText.Text=$"ポストプロセス＋WGSL/HLSL/GLSL 保存完了 · {SavedPath}";
+            this.Notify($"ポストプロセスを保存しました · {SavedPath}");
+            return;
+        }
+        if(this.SaveToAssets is { } Save){
+            var SavedPath=Save(this.Recipe);
+            this.SummaryText.Text=$"材質レシピ＋WGSL/HLSL/GLSL 保存完了 · {SavedPath}";
+            this.Notify($"材質を保存しました · {SavedPath}");
+        }
     }
 
     private static ToggleButton MakeToggle(string Icon,string Label,Action OnClick){
@@ -369,22 +406,125 @@ internal sealed class DccMaterialPane:UserControl {
             new Vector3(0.68f,0.34f,0.82f),
             Roughness:0.45f,Metallic:0.25f,Vector3.Zero,
             DccMaskSource.AmbientOcclusion,Opacity:0.5f));
+        this.UseShaderGraphPreview=false;
         this.RefreshAll();
         this.Notify($"材質レイヤー {Index} を追加しました");
     }
 
     private void RefreshAll(){
-        this.RebuildLayerList();
-        var Compiled=DccMaterialCompiler.Compile(this.Recipe);
+        this.RebuildSidePanel();
         var Lang=this.ShaderTarget switch{1=>"HLSL",2=>"GLSL",_=>"WGSL"};
-        this.ShaderCodeBox.Text=this.ShaderTarget switch{1=>Compiled.Hlsl,2=>Compiled.Glsl,_=>Compiled.Wgsl};
-        this.RenderSphere();
-        this.SummaryText.Text=$"材質 {this.Recipe.Name} · {this.Recipe.Layers.Count} レイヤー / トゥーン {(this.Recipe.ToonSteps==0?"OFF":$"{this.Recipe.ToonSteps}段")} / {Lang} / 構造ハッシュ {Compiled.StructureHash[..12]}";
+        string Hash;
+        if(this.ActiveTab==2){
+            var Compiled=DccPostProcessCompiler.Compile(this.PostProcess);
+            Hash=Compiled.StructureHash;
+            this.ShaderCodeBox.Text=this.ShaderTarget switch{1=>Compiled.Hlsl,2=>Compiled.Glsl,_=>Compiled.Wgsl};
+        }else if(this.UseShaderGraphPreview||this.ActiveTab==1){
+            var Compiled=DccShaderGraphCompiler.Compile(this.ShaderGraph);
+            Hash=Compiled.StructureHash;
+            this.ShaderCodeBox.Text=this.ShaderTarget switch{1=>Compiled.Hlsl,2=>Compiled.Glsl,_=>Compiled.Wgsl};
+        }else{
+            var Compiled=DccMaterialCompiler.Compile(this.Recipe);
+            Hash=Compiled.StructureHash;
+            this.ShaderCodeBox.Text=this.ShaderTarget switch{1=>Compiled.Hlsl,2=>Compiled.Glsl,_=>Compiled.Wgsl};
+        }
+        if(this.ActiveTab==1){
+            this.RenderNodeGraph();
+        }else if(this.ActiveTab==0||this.ActiveTab==2){
+            this.RenderSphere();
+        }
+        this.SummaryText.Text=this.ActiveTab switch{
+            1=>$"シェーダーノード「{this.ShaderGraph.Name}」({this.ShaderGraph.Preset}) · {this.ShaderGraph.Nodes.Count}ノード / {this.ShaderGraph.Connections.Count}接続 / {Lang} / ハッシュ {Hash[..12]}",
+            2=>$"ポストプロセス「{this.PostProcess.Name}」({this.PostProcess.Preset}) · {this.PostProcess.TonemapMode} / 露出 {this.PostProcess.ExposureEv:+0.00;-0.00}EV / ビネット {this.PostProcess.VignetteIntensity:0.00} / 色収差 {this.PostProcess.ChromaticAberration:0.00}",
+            _=>$"材質 {(this.UseShaderGraphPreview?this.ShaderGraph.Name:this.Recipe.Name)} · ポスト処理 {(this.ApplyPostPreview?this.PostProcess.Preset:"OFF")} / {Lang} / ハッシュ {Hash[..12]}"
+        };
     }
 
-    private void RebuildLayerList(){
-        this.LayerList.Children.Clear();
-        this.LayerList.Children.Add(Ui.Line("layers","材質レイヤー一覧"));
+    private void RebuildSidePanel(){
+        this.SideList.Children.Clear();
+        if(this.ActiveTab==1){
+            this.SideList.Children.Add(Ui.Line("flow","シェーダーノード構成"));
+            var Presets=new Grid{ColumnSpacing=4,RowSpacing=4};
+            Presets.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+            Presets.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+            Presets.RowDefinitions.Add(new(){Height=GridLength.Auto});
+            Presets.RowDefinitions.Add(new(){Height=GridLength.Auto});
+            void AddPresetBtn(string Label,string Key,int Col,int Row){
+                var Btn=Ui.Button("spark",Label,()=>{
+                    this.ShaderGraph=DccShaderGraphRecipe.CreatePreset(Key);
+                    this.UseShaderGraphPreview=true;
+                    this.RefreshAll();
+                    this.Notify($"シェーダーノード「{Label}」を読み込みました");
+                });
+                Btn.HorizontalAlignment=HorizontalAlignment.Stretch;
+                Grid.SetColumn(Btn,Col);Grid.SetRow(Btn,Row);
+                Presets.Children.Add(Btn);
+            }
+            AddPresetBtn("ホログラム","hologram",0,0);
+            AddPresetBtn("溶岩マグマ","lava",1,0);
+            AddPresetBtn("波紋水面","water",0,1);
+            AddPresetBtn("トゥーン石","toon",1,1);
+            this.SideList.Children.Add(Presets);
+
+            this.AddSliderCard("発光ブースト (HDR)",0.0,3.5,0.1,this.ShaderGraph.EmissiveBoost,V=>{this.ShaderGraph.EmissiveBoost=(float)V;this.RenderNodeGraph();});
+            this.AddSliderCard("ラフネス",0.04,1.0,0.04,this.ShaderGraph.BaseRoughness,V=>{this.ShaderGraph.BaseRoughness=(float)V;});
+            this.AddSliderCard("プレビュー時刻 (秒)",0.0,10.0,0.2,this.PreviewTimeSeconds,V=>{this.PreviewTimeSeconds=(float)V;});
+
+            foreach(var Node in this.ShaderGraph.Nodes){
+                var Card=new StackPanel{Spacing=2,Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6)};
+                Card.Children.Add(Ui.Line("flow",Node.Title,Node.Kind.ToString()));
+                Card.Children.Add(new TextBlock{Text=$"ID: {Node.Id} · ParamA={Node.ParamA:0.##}, ParamB={Node.ParamB:0.##}",Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small});
+                this.SideList.Children.Add(Card);
+            }
+            return;
+        }
+
+        if(this.ActiveTab==2){
+            this.SideList.Children.Add(Ui.Line("spark","ポストプロセス視覚設定"));
+            var Presets=new Grid{ColumnSpacing=4,RowSpacing=4};
+            Presets.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+            Presets.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+            Presets.RowDefinitions.Add(new(){Height=GridLength.Auto});
+            Presets.RowDefinitions.Add(new(){Height=GridLength.Auto});
+            void AddPostBtn(string Label,string Key,int Col,int Row){
+                var Btn=Ui.Button("spark",Label,()=>{
+                    this.PostProcess=DccPostProcessRecipe.CreatePreset(Key);
+                    this.ApplyPostPreview=true;
+                    this.RefreshAll();
+                    this.Notify($"ポストプロセス「{Label}」を適用しました");
+                });
+                Btn.HorizontalAlignment=HorizontalAlignment.Stretch;
+                Grid.SetColumn(Btn,Col);Grid.SetRow(Btn,Row);
+                Presets.Children.Add(Btn);
+            }
+            AddPostBtn("シネマHDR","cinematic",0,0);
+            AddPostBtn("サイバー","cyber",1,0);
+            AddPostBtn("レトロCRT","retro",0,1);
+            AddPostBtn("暖色幻想","warm",1,1);
+            this.SideList.Children.Add(Presets);
+
+            this.AddSliderCard("露出 (EV)",-2.0,2.0,0.05,this.PostProcess.ExposureEv,V=>{this.PostProcess.ExposureEv=(float)V;this.RenderSphere();});
+            this.AddSliderCard("ブルーム強度",0.0,1.5,0.05,this.PostProcess.BloomIntensity,V=>{this.PostProcess.BloomIntensity=(float)V;this.RenderSphere();});
+            this.AddSliderCard("ビネット",0.0,0.9,0.05,this.PostProcess.VignetteIntensity,V=>{this.PostProcess.VignetteIntensity=(float)V;this.RenderSphere();});
+            this.AddSliderCard("色収差",0.0,1.0,0.05,this.PostProcess.ChromaticAberration,V=>{this.PostProcess.ChromaticAberration=(float)V;this.RenderSphere();});
+            this.AddSliderCard("スキャンライン",0.0,0.8,0.05,this.PostProcess.ScanlineIntensity,V=>{this.PostProcess.ScanlineIntensity=(float)V;this.RenderSphere();});
+            this.AddSliderCard("彩度 (LUT)",0.2,2.0,0.05,this.PostProcess.Saturation,V=>{this.PostProcess.Saturation=(float)V;this.RenderSphere();});
+            return;
+        }
+
+        this.SideList.Children.Add(Ui.Line("layers","プレビュー・材質レイヤー"));
+        var ToggleRow=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};
+        ToggleRow.Children.Add(Ui.Button("flow",this.UseShaderGraphPreview?"評価: ノード図":"評価: レイヤー",()=>{
+            this.UseShaderGraphPreview=!this.UseShaderGraphPreview;
+            this.RefreshAll();
+        }));
+        ToggleRow.Children.Add(Ui.Button("spark",this.ApplyPostPreview?"ポスト: ON":"ポスト: OFF",()=>{
+            this.ApplyPostPreview=!this.ApplyPostPreview;
+            this.RefreshAll();
+        }));
+        this.SideList.Children.Add(ToggleRow);
+        this.AddSliderCard("時間スクロール (秒)",0.0,10.0,0.2,this.PreviewTimeSeconds,V=>{this.PreviewTimeSeconds=(float)V;this.RenderSphere();});
+
         for(var I=0;I<this.Recipe.Layers.Count;I++){
             var Index=I;
             var Layer=this.Recipe.Layers[I];
@@ -403,11 +543,78 @@ internal sealed class DccMaterialPane:UserControl {
             AutomationProperties.SetName(OpacitySlider,$"{Layer.Name} 不透明度");
             OpacitySlider.ValueChanged+=(_,Args)=>{
                 this.Recipe.Layers[Index]=this.Recipe.Layers[Index] with{Opacity=(float)Args.NewValue};
+                this.UseShaderGraphPreview=false;
                 this.RenderSphere();
             };
             Card.Children.Add(OpacitySlider);
-            this.LayerList.Children.Add(Card);
+            this.SideList.Children.Add(Card);
         }
+    }
+
+    private void AddSliderCard(string Label,double Min,double Max,double Step,double Value,Action<double> OnChanged){
+        var Card=new StackPanel{Spacing=2,Background=Ui.Brush("UiCell"),Padding=new Thickness(8,5)};
+        var ValText=new TextBlock{Text=$"{Label}: {Value:0.00}",Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small};
+        var Slider=new Slider{Minimum=Min,Maximum=Max,StepFrequency=Step,Value=Math.Clamp(Value,Min,Max)};
+        AutomationProperties.SetName(Slider,Label);
+        Slider.ValueChanged+=(_,Args)=>{
+            ValText.Text=$"{Label}: {Args.NewValue:0.00}";
+            OnChanged(Args.NewValue);
+        };
+        Card.Children.Add(ValText);
+        Card.Children.Add(Slider);
+        this.SideList.Children.Add(Card);
+    }
+
+    private void RenderNodeGraph(){
+        const int W=780;
+        const int H=340;
+        using var Bitmap=new SKBitmap(new SKImageInfo(W,H,SKColorType.Bgra8888,SKAlphaType.Premul));
+        using var Canvas=new SKCanvas(Bitmap);
+        Canvas.Clear(new SKColor(18,16,24));
+
+        // 方眼グリッド
+        using var GridPaint=new SKPaint{Color=new SKColor(34,31,46),StrokeWidth=1};
+        for(var X=0;X<W;X+=28){Canvas.DrawLine(X,0,X,H,GridPaint);}
+        for(var Y=0;Y<H;Y+=28){Canvas.DrawLine(0,Y,W,Y,GridPaint);}
+
+        var ById=this.ShaderGraph.Nodes.ToDictionary(static N=>N.Id,StringComparer.Ordinal);
+        using var WirePaint=new SKPaint{Color=new SKColor(154,108,255,220),StrokeWidth=2.6f,IsAntialias=true,Style=SKPaintStyle.Stroke};
+        foreach(var Conn in this.ShaderGraph.Connections){
+            if(!ById.TryGetValue(Conn.FromNodeId,out var From)||!ById.TryGetValue(Conn.ToNodeId,out var To)){continue;}
+            var Start=new SKPoint(From.X+146,From.Y+34);
+            var End=new SKPoint(To.X,To.Y+(Conn.ToInput=="Emissive"?50:30));
+            using var Builder=new SKPathBuilder();
+            Builder.MoveTo(Start);
+            var MidX=(Start.X+End.X)*0.5f;
+            Builder.CubicTo(MidX,Start.Y,MidX,End.Y,End.X,End.Y);
+            using var Path=Builder.Detach();
+            Canvas.DrawPath(Path,WirePaint);
+        }
+
+        using var CardBg=new SKPaint{Color=new SKColor(30,27,42),IsAntialias=true};
+        using var CardBorder=new SKPaint{Color=new SKColor(122,92,224),StrokeWidth=1.6f,IsAntialias=true,Style=SKPaintStyle.Stroke};
+        using var HeaderBg=new SKPaint{Color=new SKColor(72,48,140),IsAntialias=true};
+        using var JpFace=SKFontManager.Default.MatchCharacter('あ');
+        using var TitleFont=JpFace!=null?new SKFont(JpFace,13):new SKFont{Size=13};
+        using var SubFont=new SKFont{Size=11};
+        using var TextPaint=new SKPaint{Color=SKColors.White,IsAntialias=true};
+        using var SubPaint=new SKPaint{Color=new SKColor(190,184,214),IsAntialias=true};
+        using var PinPaint=new SKPaint{Color=new SKColor(96,214,255),IsAntialias=true};
+
+        foreach(var Node in this.ShaderGraph.Nodes){
+            var Rect=new SKRect(Node.X,Node.Y,Node.X+146,Node.Y+72);
+            Canvas.DrawRoundRect(Rect,8,8,CardBg);
+            Canvas.DrawRoundRect(new SKRect(Node.X,Node.Y,Node.X+146,Node.Y+24),8,8,HeaderBg);
+            Canvas.DrawRoundRect(Rect,8,8,CardBorder);
+            var HeaderText=JpFace!=null?Node.Title:Node.Kind.ToString();
+            Canvas.DrawText(HeaderText,Node.X+10,Node.Y+16,SKTextAlign.Left,TitleFont,TextPaint);
+            Canvas.DrawText(Node.Kind.ToString(),Node.X+10,Node.Y+42,SKTextAlign.Left,SubFont,SubPaint);
+            Canvas.DrawText($"A:{Node.ParamA:0.#} B:{Node.ParamB:0.#}",Node.X+10,Node.Y+58,SKTextAlign.Left,SubFont,SubPaint);
+            Canvas.DrawCircle(Node.X,Node.Y+32,4.5f,PinPaint);
+            Canvas.DrawCircle(Node.X+146,Node.Y+34,4.5f,PinPaint);
+        }
+
+        this.NodeGraphImage.Source=StudioPage.ToBitmap(Bitmap);
     }
 
     private void RenderSphere(){
@@ -420,29 +627,40 @@ internal sealed class DccMaterialPane:UserControl {
 
         for(var Y=0;Y<Size;Y++){
             var Ny=1f-(Y/(float)Size)*2f;
+            var UvY=Y/(float)Size;
             for(var X=0;X<Size;X++){
                 var Nx=(X/(float)Size)*2f-1f;
+                var UvX=X/(float)Size;
                 var R2=Nx*Nx+Ny*Ny;
                 var Off=(Y*Size+X)*4;
+                Vector3 LinearHdr;
                 if(R2>0.82f){
-                    Pixels[Off]=20;Pixels[Off+1]=16;Pixels[Off+2]=18;Pixels[Off+3]=255;
-                    continue;
+                    LinearHdr=new Vector3(0.025f,0.022f,0.036f);
+                }else{
+                    var Nz=MathF.Sqrt(MathF.Max(0.0001f,0.82f-R2));
+                    var Normal=Vector3.Normalize(new Vector3(Nx,Ny,Nz));
+                    var Curvature=Math.Clamp(R2*1.15f,0f,1f);
+                    var Ao=Math.Clamp(0.4f+Normal.Y*0.35f+Normal.Z*0.25f,0f,1f);
+                    var Eval=this.UseShaderGraphPreview
+                        ?DccShaderGraphCompiler.EvaluateCpu(this.ShaderGraph,new DccShaderSample(new Vector2(UvX,UvY),Normal,View,this.PreviewTimeSeconds))
+                        :DccMaterialCompiler.EvaluateCpu(this.Recipe,new DccSurfaceSample(Curvature,Ao,Normal));
+                    var NdL=Math.Clamp(Vector3.Dot(Normal,Light),0f,1f);
+                    if(!this.UseShaderGraphPreview&&this.Recipe.ToonSteps>0){
+                        NdL=MathF.Floor(NdL*this.Recipe.ToonSteps+0.5f)/this.Recipe.ToonSteps;
+                    }
+                    var SpecPow=8f+(96f-8f)*(1f-Eval.Roughness);
+                    var Spec=MathF.Pow(Math.Clamp(Vector3.Dot(Normal,Half),0f,1f),SpecPow)*(0.25f+Eval.Metallic*0.75f);
+                    LinearHdr=Eval.LinearColor*(0.24f+NdL*0.76f)+new Vector3(Spec)+Eval.EmissiveLinear;
                 }
-                var Nz=MathF.Sqrt(MathF.Max(0.0001f,0.82f-R2));
-                var Normal=Vector3.Normalize(new Vector3(Nx,Ny,Nz));
-                var Curvature=Math.Clamp(R2*1.15f,0f,1f);
-                var Ao=Math.Clamp(0.4f+Normal.Y*0.35f+Normal.Z*0.25f,0f,1f);
-                var Eval=DccMaterialCompiler.EvaluateCpu(this.Recipe,new DccSurfaceSample(Curvature,Ao,Normal));
-                var NdL=Math.Clamp(Vector3.Dot(Normal,Light),0f,1f);
-                if(this.Recipe.ToonSteps>0){
-                    NdL=MathF.Floor(NdL*this.Recipe.ToonSteps+0.5f)/this.Recipe.ToonSteps;
-                }
-                var SpecPow=8f+(96f-8f)*(1f-Eval.Roughness);
-                var Spec=MathF.Pow(Math.Clamp(Vector3.Dot(Normal,Half),0f,1f),SpecPow)*(0.25f+Eval.Metallic*0.75f);
-                var Col=Eval.LinearColor*(0.22f+NdL*0.78f)+new Vector3(Spec)+Eval.EmissiveLinear;
-                Pixels[Off]=(byte)Math.Clamp(MathF.Pow(Math.Clamp(Col.Z,0f,1f),1f/2.2f)*255f,0f,255f);
-                Pixels[Off+1]=(byte)Math.Clamp(MathF.Pow(Math.Clamp(Col.Y,0f,1f),1f/2.2f)*255f,0f,255f);
-                Pixels[Off+2]=(byte)Math.Clamp(MathF.Pow(Math.Clamp(Col.X,0f,1f),1f/2.2f)*255f,0f,255f);
+                var Srgb=this.ApplyPostPreview
+                    ?DccPostProcessCompiler.ApplyCpuPixel(this.PostProcess,LinearHdr,UvX,UvY,Y)
+                    :new Vector3(
+                        MathF.Pow(Math.Clamp(LinearHdr.X,0f,1f),1f/2.2f),
+                        MathF.Pow(Math.Clamp(LinearHdr.Y,0f,1f),1f/2.2f),
+                        MathF.Pow(Math.Clamp(LinearHdr.Z,0f,1f),1f/2.2f));
+                Pixels[Off]=(byte)Math.Clamp(Srgb.Z*255f,0f,255f);
+                Pixels[Off+1]=(byte)Math.Clamp(Srgb.Y*255f,0f,255f);
+                Pixels[Off+2]=(byte)Math.Clamp(Srgb.X*255f,0f,255f);
                 Pixels[Off+3]=255;
             }
         }

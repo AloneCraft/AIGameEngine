@@ -244,6 +244,8 @@ public sealed partial class StudioPage{
         yield return new("cube","プロシージャル建築・ダンジョン（部屋・扉ヒンジ・BFS）","DCC",()=>this.OpenDccWorkspace("world.dungeon"),Keywords:"dungeon architecture building room door bfs");
         yield return new("palette","2D ドット絵エディタ","DCC",()=>this.OpenDccWorkspace("pixel.brush"),Keywords:"pixel sprite 2d art png");
         yield return new("layers","材質レイヤー＆シェーダー（WGSL/HLSL/GLSL）","DCC",()=>this.OpenDccWorkspace("mat.layer-add"),Keywords:"material shader wgsl hlsl glsl");
+        yield return new("flow","ビジュアル・シェーダーノードエディタ（ノイズ・フレネル・時間スクロール）","DCC",()=>this.OpenDccWorkspace("mat.shadergraph"),Keywords:"shader node graph wgsl hlsl glsl hologram lava water fresnel");
+        yield return new("spark","ポストプロセス視覚エディタ（ブルーム・ビネット・色収差・スキャンライン）","DCC",()=>this.OpenDccWorkspace("mat.postprocess"),Keywords:"post process postprocess bloom vignette chromatic aberration scanline lut aces");
         yield return new("motion","VFX・破壊・流体（パーティクル・破片・Q32.32浅水）","DCC",()=>this.OpenDccWorkspace("vfx.particles"),Keywords:"vfx particle destruction fluid water effect");
         yield return new("rig","自動リグ＆物理プレビュー（17ボーン・足接地IK）","DCC",()=>this.OpenDccWorkspace("rig.autorig"),Keywords:"rig bone skeleton ik weight");
         yield return new("run","モーション遷移・ゲームプレイ試遊（待機・歩き・走り・攻撃）","DCC",()=>this.OpenDccWorkspace("rig.locomotion"),Keywords:"motion locomotion idle walk run attack footstep");

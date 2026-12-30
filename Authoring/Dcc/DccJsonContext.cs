@@ -22,6 +22,8 @@ namespace AIGameEngine.Authoring.Dcc;
 [JsonSerializable(typeof(DccDungeonRecipe))]
 [JsonSerializable(typeof(DccAdaptiveAudioRecipe))]
 [JsonSerializable(typeof(DccReleasePackageRecipe))]
+[JsonSerializable(typeof(DccShaderGraphRecipe))]
+[JsonSerializable(typeof(DccPostProcessRecipe))]
 internal sealed partial class DccRecipeJsonContext:JsonSerializerContext;
 
 /// <summary>

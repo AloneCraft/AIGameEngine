@@ -596,6 +596,27 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Settle(120);
         Require(DccSheet.Visibility==Visibility.Visible&&this.Find<TextBlock>("DccSheetTitle").Text.Contains("建築ダンジョン",StringComparison.Ordinal),"F1 コマンドパレットから建築ダンジョンを起動できません。");
 
+        // 5k. ビジュアル・シェーダーノードエディタ＆ポストプロセス視覚エディタの操作・保存・エルゴノミクス監査
+        OpenDcc.Invoke(this.Page,["mat.shadergraph"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-shader-graph");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="溶岩マグマ"));
+        await this.Settle(100);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".shadergraph.json",StringComparison.Ordinal),"シェーダーノードの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"39-dcc-shader-graph");
+
+        OpenDcc.Invoke(this.Page,["mat.postprocess"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-post-process");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="サイバー"));
+        await this.Settle(100);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".postprocess.json",StringComparison.Ordinal),"ポストプロセスの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"40-dcc-post-process");
+
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();
         this.Window!.Content=BrowserPage;
