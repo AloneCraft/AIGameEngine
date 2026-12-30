@@ -9,7 +9,7 @@
     <MetadataUpdaterSupport>true</MetadataUpdaterSupport>
     <RunSettingsFilePath>$(MSBuildProjectDirectory)\GameCompiler\試験.runsettings</RunSettingsFilePath>
     <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
-    <CgeExternalSystemAssemblies>Engine,UnrealParticles</CgeExternalSystemAssemblies>
+    <CgeExternalSystemAssemblies>Engine</CgeExternalSystemAssemblies>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)Generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
@@ -37,8 +37,8 @@
     <None Include="Recipes\見本\**\*" Link="見本\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Remove="Kernels\見本\**\*.cs" />
     <EmbeddedResource Include="Kernels\見本\*.cs" LogicalName="%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Effects\見本\*.cs;..\..\tools\UnrealImport\Effects\UnrealGlow.cs;..\..\src\Engine\Effects\Effect*.cs;..\..\src\Engine\Effects\Motion.cs;..\..\src\Engine\Physics\GravityQuery.cs;..\..\src\Engine\Effects\Wind.cs;..\..\src\Engine\Effects\Scene*.cs;..\..\src\Engine\Effects\MeshSurface.cs;..\..\src\Engine\Effects\SunLight.cs;..\..\src\Engine\Plugins\Smoke.Runtime\Smoke.cs;..\..\src\Engine\Plugins\Smoke.Runtime\SmokeSource.cs;..\..\src\Engine\Plugins\Liquid.Runtime\Liquid.cs;..\..\src\Engine\Plugins\Liquid.Runtime\LiquidSource.cs;..\..\assets\Shaders\GasVolume.hlsl" LogicalName="%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Effects\道具\effects.html;..\..\src\Runtime.Browser\wwwroot\effects.js;..\..\src\Runtime.Browser\wwwroot\effects.wgsl" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Effects\見本\*.cs;..\..\src\Engine\UnrealParticles\UnrealGlow.cs;..\..\src\Engine\Effects\Effect*.cs;..\..\src\Engine\Effects\Motion.cs;..\..\src\Engine\Physics\GravityQuery.cs;..\..\src\Engine\Effects\Wind.cs;..\..\src\Engine\Effects\Scene*.cs;..\..\src\Engine\Effects\MeshSurface.cs;..\..\src\Engine\Effects\SunLight.cs;..\..\src\Engine\Plugins\Smoke.Runtime\Smoke.cs;..\..\src\Engine\Plugins\Smoke.Runtime\SmokeSource.cs;..\..\src\Engine\Plugins\Liquid.Runtime\Liquid.cs;..\..\src\Engine\Plugins\Liquid.Runtime\LiquidSource.cs;..\..\assets\Shaders\GasVolume.hlsl" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Effects\道具\effects.html;..\..\src\Engine\Runtime.Browser\wwwroot\effects.js;..\..\src\Engine\Runtime.Browser\wwwroot\effects.wgsl" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\src\Engine\Runtime.Core\Behaviour\BehaviorGraph*.cs" LogicalName="Behaviour/%(Filename)%(Extension)" />
     <None Include="Ui\見本\Assets\UI\メニュー.cgeui;Ui\見本\Assets\UI\標準.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\UiMenuProbe\Assets\形\切り抜き.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -49,23 +49,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Authoring\Authoring.csproj" />
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
-    <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
-    <ProjectReference Include="..\..\src\Import\Import.csproj" />
-    <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
-    <ProjectReference Include="..\..\src\Runtime.Android\Effects\AndroidEffectsProbe.csproj" />
-    <ProjectReference Include="..\..\src\Runtime.Browser\Runtime.Browser.csproj" />
-    <ProjectReference Include="..\..\src\Windows\Windows.csproj" />
-    <ProjectReference Include="..\..\plugins\Recipes\Cook\Recipes.Cook.csproj" />
-    <ProjectReference Include="..\..\tools\Cge\Cge.csproj" />
-    <ProjectReference Include="..\..\tools\EngineHarness\EngineHarness.csproj" />
-    <ProjectReference Include="..\..\tools\GameCompiler\GameCompiler.csproj" />
-    <ProjectReference Include="..\..\tools\UnrealImport\Effects\UnrealParticles.csproj" />
-    <ProjectReference Include="..\..\tools\UnrealImport\UnrealImport.csproj" />
-    <ProjectReference Include="..\AndroidGl\AndroidGl.csproj" />
-    <ProjectReference Include="..\GiReference\GiReference.csproj" />
   </ItemGroup>
 
   <Import Project="..\..\build\AIGameEngine.NumericProfile.Aliases.props" />

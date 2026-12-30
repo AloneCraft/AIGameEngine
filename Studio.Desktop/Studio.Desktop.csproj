@@ -18,7 +18,7 @@
     <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104</WarningsNotAsErrors>
   </PropertyGroup>
   <PropertyGroup Condition="$(TargetFramework.EndsWith('-desktop'))">
-    <DefaultItemExcludes>$(DefaultItemExcludes);BrowserFilesPane.xaml;BrowserFilesPane*.cs;BrowserProjectStorage.cs;BrowserPlayer.cs;ViewportCheckPage.Play.cs</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);BrowserFilesPane.xaml;BrowserFilesPane*.cs;BrowserProjectStorage.cs;BrowserPlayer.cs;ViewportCheckPage.Play.cs;Probe\**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'browserwasm' and !$(TargetFramework.EndsWith('-browserwasm'))">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -29,17 +29,7 @@
     <Content Include="$(NuGetPackageRoot)csharp-ls/0.28.0/tools/net10.0/any/**/*"
              Link="language-server/%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <ProjectReference Include="../src/Import/Import.csproj" />
-    <!-- 動いている MCP が DLL をつかんでいる間も Studio を作れるように、StudioSkipMcp=true で外せる。 -->
-    <ProjectReference Include="../Mcp/Mcp.csproj" ReferenceOutputAssembly="false" Condition="'$(StudioSkipMcp)' != 'true'" />
-    <!-- 「ゲームと同じ表示」を描く別プロセスと、その呼び出し。 -->
-    <ProjectReference Include="../tools/EditorPreview.Host/EditorPreview.Host.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
-                      UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
-    <!-- 編集中のゲームをメモリの中で作る別プロセス。 -->
-    <ProjectReference Include="../tools/GameCompiler/GameCompiler.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
-                      UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
-    <ProjectReference Include="../src/Numerics/Numerics.csproj" />
     <ProjectReference Include="../src/Engine/Engine.csproj" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
@@ -49,31 +39,8 @@
     <Compile Remove="Ui/EditCell.cs;Ui/NumberCell.cs;Ui/ValueRow.cs" />
     <!-- 置いた場面を、ビルドと同じ規則で展開する。 -->
     <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js;wwwroot/studio-play.js;wwwroot/studio-play-worker.js" UnoDeploy="Root" />
-    <ProjectReference Include="../src/Import/Import.csproj" />
   </ItemGroup>
   <Import Project="../build/AIGameEngine.NumericProfile.Aliases.props" Condition="$(TargetFramework.EndsWith('-desktop'))" />
-  <!-- 描画のプロセスとコンパイラーは、アプリの隣の game-view と game-compiler フォルダーへ置く。出力の場所は、ビルドの設定で変わるので、毎回尋ねる。 -->
-  <Target Name="AddGameViewHost" BeforeTargets="AssignTargetPaths;GetCopyToOutputDirectoryItems;_GetCopyToOutputDirectoryItemsFromThisProject"
-          DependsOnTargets="ResolveProjectReferences" Condition="$(TargetFramework.EndsWith('-desktop')) and $([MSBuild]::IsOSPlatform('Windows'))">
-    <MSBuild Projects="../tools/EditorPreview.Host/EditorPreview.Host.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)"
-             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained">
-      <Output TaskParameter="TargetOutputs" ItemName="GameViewHost" />
-    </MSBuild>
-    <PropertyGroup><GameViewHostFolder>@(GameViewHost->'%(RootDir)%(Directory)')</GameViewHostFolder></PropertyGroup>
-    <MSBuild Projects="../tools/GameCompiler/GameCompiler.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)"
-             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained">
-      <Output TaskParameter="TargetOutputs" ItemName="GameCompilerTool" />
-    </MSBuild>
-    <PropertyGroup><GameCompilerFolder>@(GameCompilerTool->'%(RootDir)%(Directory)')</GameCompilerFolder></PropertyGroup>
-    <ItemGroup>
-      <GameCompilerFile Include="$(GameCompilerFolder)**/*" />
-      <None Include="@(GameCompilerFile)" Link="game-compiler/%(GameCompilerFile.RecursiveDir)%(GameCompilerFile.Filename)%(GameCompilerFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-      <GameViewHostFile Include="$(GameViewHostFolder)**/*" />
-      <None Include="@(GameViewHostFile)" Link="game-view/%(GameViewHostFile.RecursiveDir)%(GameViewHostFile.Filename)%(GameViewHostFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    </ItemGroup>
-  </Target>
   <!-- 「実行」で使うコンパイラーは、別の WebAssembly として発行し、ページの隣の compiler フォルダーへ置く。 -->
   <Target Name="AddBrowserCompiler" AfterTargets="Publish" Condition="$(TargetFramework.EndsWith('-browserwasm'))">
     <PropertyGroup>
@@ -100,10 +67,9 @@
     <ItemGroup><PackageReference Remove="Microsoft.Extensions.Logging.Console" /></ItemGroup>
   </Target>
   <ItemGroup>
-    <ProjectReference Include="../src/Contracts/Contracts.csproj" />
+    <ProjectReference Include="../src/CodeAnalysis/CodeAnalysis.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Authoring/Authoring.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Shaders/CubeViewportScene.wgsl" LogicalName="AIGameEngine.Studio.Shaders.CubeViewportScene.wgsl" />

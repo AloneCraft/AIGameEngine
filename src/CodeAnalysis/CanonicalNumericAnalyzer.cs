@@ -97,6 +97,14 @@ public sealed class CanonicalNumericAnalyzer:DiagnosticAnalyzer{
         return false;
     }
     private static bool IsAdapter(SyntaxNodeAnalysisContext Context,SyntaxNode Syntax){
+        var FilePath=Syntax.SyntaxTree.FilePath.Replace('\\','/');
+        if(FilePath.Contains("/src/Engine/Authoring/",StringComparison.OrdinalIgnoreCase)
+            ||FilePath.Contains("/src/Engine/Import/",StringComparison.OrdinalIgnoreCase)
+            ||FilePath.Contains("/src/Engine/Tools/",StringComparison.OrdinalIgnoreCase)
+            ||FilePath.Contains(".Cook/",StringComparison.OrdinalIgnoreCase)
+            ||(FilePath.Contains("/src/Engine/Windows/",StringComparison.OrdinalIgnoreCase)&&!FilePath.Contains("/src/Engine/Windows/Runtime/",StringComparison.OrdinalIgnoreCase))){
+            return true;
+        }
         if(IsAdapter(Context.ContainingSymbol)){return true;}
         foreach(var Declaration in Syntax.AncestorsAndSelf().OfType<MemberDeclarationSyntax>()){
             var Symbol=Context.SemanticModel.GetDeclaredSymbol(Declaration,Context.CancellationToken);

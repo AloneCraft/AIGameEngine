@@ -23,6 +23,6 @@
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
   <ItemGroup>
-    <ProjectReference Include="../../Authoring/Authoring.csproj" />
+    <ProjectReference Include="../../src/Engine/Engine.csproj" />
   </ItemGroup>
 </Project>

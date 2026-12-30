@@ -4,7 +4,7 @@ using Target=AIGameEngine.GiReference.SceneReader;
 namespace AIGameEngine.GiReference.Tests;
 
 public sealed class SceneReader{
-    private static readonly string Source=Path.Combine(Repository.Root,"tests","GiReference","Scenes","ColorRoom.json");
+    private static readonly string Source=Path.Combine(Repository.Root,"tests","Engine.Tests","GiReferenceRunner","Scenes","ColorRoom.json");
 
     private static LoadedScene Changed(Action<JsonArray> Change){
         var Root=JsonNode.Parse(File.ReadAllText(Source))!;

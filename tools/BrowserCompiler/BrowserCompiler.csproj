@@ -21,6 +21,6 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Authoring/Authoring.csproj" />
+    <ProjectReference Include="../../src/Engine/Engine.csproj" />
   </ItemGroup>
 </Project>

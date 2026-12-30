@@ -26,11 +26,7 @@
   <!-- The game projects' plugins (ADR-0079); the package imports it from AIGameEngine.Sdk.targets. -->
   <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.Game.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\AIGameEngine.NumericProfile.targets" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(MSBuildProjectName)' != 'Numerics'" />
-  <!-- Roslyn は生成器の依存 DLL も Analyzer 一覧から解決する。編集用コンパイラーも同じ一覧を受け取る。 -->
+  <!-- Roslyn は生成器の依存 DLL も Analyzer 一覧から解決する。Contracts は CodeAnalysis に統合済み。 -->
   <Target Name="CollectGeneratorDependencies" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
-    <ItemGroup>
-      <_GeneratorPath Include="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'CodeAnalysis'" />
-      <Analyzer Include="@(_GeneratorPath->'%(RootDir)%(Directory)Contracts.dll')" />
-    </ItemGroup>
   </Target>
 </Project>

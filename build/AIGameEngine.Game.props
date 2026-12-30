@@ -131,16 +131,13 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgePlatform)' == 'Browser'">
-    <Content Include="$(CgeEngineSourceRoot)Runtime.Browser\wwwroot\*" Link="wwwroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(CgeEngineSourceRoot)Engine\Runtime.Browser\wwwroot\*" Link="wwwroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Source'">
-    <ProjectReference Include="$(CgeEngineSourceRoot)Contracts\Contracts.csproj" />
+    <ProjectReference Include="$(CgeEngineSourceRoot)CodeAnalysis\CodeAnalysis.csproj" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Android\Runtime.Android.csproj" Condition="'$(CgePlatform)' == 'Android'" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Browser\Runtime.Browser.csproj" Condition="'$(CgePlatform)' == 'Browser'" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Windows\Windows.csproj" Condition="'$(CgePlatform)' == 'Windows'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Engine\Engine.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Numerics\Numerics.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Package' and ('$(CgePlatform)' == 'Browser' or '$(CgePlatform)' == 'Android')">
     <Reference Include="Runtime.$(CgePlatform)" HintPath="$(CgeEngineRoot)modules\Runtime.$(CgePlatform).dll" />

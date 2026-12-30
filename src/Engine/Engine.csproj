@@ -5,6 +5,9 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <CgeNumericProfileProject>true</CgeNumericProfileProject>
+    <IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
+    <DefineConstants>$(DefineConstants);CGE_NUMERIC_ADAPTER</DefineConstants>
+    <NoWarn>$(NoWarn);NU1701;CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Entities\Generated\**\*.cs" />
@@ -14,38 +17,40 @@
     <Using Include="AIGameEngine.Runtime.Lighting" />
     <Using Include="AIGameEngine.Lighting" />
     <AdditionalFiles Include="../../assets/Shaders/Common/LogEncoding.hlsli" />
+    <EmbeddedResource Include="Effects/Motion.cs" LogicalName="Motion.cs" />
+    <EmbeddedResource Include="Tools/UnrealImport/Surfaces/UE.hlsl" LogicalName="UE.hlsl" />
+    <EmbeddedResource Include="Tools/UnrealImport/Surfaces/UECustom.hlsl" LogicalName="UECustom.hlsl" />
+    <EmbeddedResource Include="Tools/UnrealImport/Surfaces/UEDistance.hlsl" LogicalName="UEDistance.hlsl" />
+    <EmbeddedResource Include="Tools/UnrealImport/Particles/粒子.hlsl" LogicalName="粒子.hlsl" />
+    <EmbeddedResource Include="Tools/UnrealImport/Particles/粒子の下ごしらえ.cgecompute" LogicalName="粒子の下ごしらえ.cgecompute" />
+    <EmbeddedResource Include="UnrealParticles/UnrealGlow.cs" LogicalName="UnrealGlow.cs" />
     <PackageReference Include="StbImageSharp" />
-    <ProjectReference Include="..\Contracts\Contracts.csproj" />
-    <ProjectReference Include="..\Numerics\Numerics.csproj" />
-    <CgeKernelSource Include="Effects\*.cs;Plugins\Liquid.Runtime\Liquid.cs;Plugins\Liquid.Runtime\LiquidSource.cs;Plugins\Smoke.Runtime\Smoke.cs;Plugins\Smoke.Runtime\SmokeSource.cs" Exclude="Effects\EffectsAssembly.cs" />
+    <PackageReference Include="SharpGLTF.Core" />
+    <PackageReference Include="SharpGLTF.Toolkit" />
+    <PackageReference Include="AssimpNet" />
+    <PackageReference Include="TerraFX.Interop.Windows" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.Direct3D.DXC" GeneratePathProperty="true" ExcludeAssets="build" />
+    <PackageReference Include="UnityShaderParser" />
+    <PackageReference Include="System.Drawing.Common" />
+    <PackageReference Include="System.IO.Hashing" />
+    <PackageReference Include="ModelContextProtocol" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\CodeAnalysis\CodeAnalysis.csproj" />
+    <CgeKernelSource Include="Effects\*.cs;Plugins\Liquid.Runtime\Liquid.cs;Plugins\Liquid.Runtime\LiquidSource.cs;Plugins\Smoke.Runtime\Smoke.cs;Plugins\Smoke.Runtime\SmokeSource.cs;UnrealParticles\UnrealGlow.cs" Exclude="Effects\EffectsAssembly.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="$(NuGetPackageRoot)assimpnet\4.1.0\runtimes\win-x64\native\assimp.dll" Link="assimp.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <Import Project="..\..\build\AIGameEngine.KernelSource.targets" />
   <ItemGroup>
-    <InternalsVisibleTo Include="Windows" />
-    <InternalsVisibleTo Include="Runtime.Browser" />
-    <InternalsVisibleTo Include="Runtime.Android" />
-    <InternalsVisibleTo Include="Destruction.Core" />
-    <InternalsVisibleTo Include="Destruction.Runtime" />
-    <InternalsVisibleTo Include="Destruction.Cook" />
-    <InternalsVisibleTo Include="Navigation.Core" />
-    <InternalsVisibleTo Include="Navigation.Runtime" />
-    <InternalsVisibleTo Include="Navigation.Cook" />
-    <InternalsVisibleTo Include="Liquid.Runtime" />
-    <InternalsVisibleTo Include="Smoke.Runtime" />
-    <InternalsVisibleTo Include="Vehicles.Runtime" />
-    <InternalsVisibleTo Include="Recipes.Runtime" />
-    <InternalsVisibleTo Include="Recipes.Cook" />
-    <InternalsVisibleTo Include="UiPreview" />
+    <InternalsVisibleTo Include="Studio.Desktop" />
     <InternalsVisibleTo Include="Engine.Tests" />
-    <InternalsVisibleTo Include="ECSの測定" />
-    <InternalsVisibleTo Include="EngineProbe" />
-    <InternalsVisibleTo Include="AndroidEffectsProbe" />
-    <InternalsVisibleTo Include="UnrealParticles" />
+    <InternalsVisibleTo Include="UiPreview" />
     <InternalsVisibleTo Include="DestructionProbe" />
     <InternalsVisibleTo Include="WaterFlowProbe" />
     <InternalsVisibleTo Include="BehaviorGraphWatchProbe" />
     <InternalsVisibleTo Include="UiPortableProbe" />
     <InternalsVisibleTo Include="UiMenuProbe" />
-    <InternalsVisibleTo Include="StudioDesktopProbe" />
   </ItemGroup>
 </Project>

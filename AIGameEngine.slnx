@@ -1,42 +1,6 @@
 <Solution>
-  <Project Path="Authoring/Authoring.csproj" />
-  <Project Path="Studio.Desktop/Studio.Desktop.csproj" />
-  <Project Path="tests/StudioDesktopProbe/StudioDesktopProbe.csproj" />
-  <Project Path="Mcp/Mcp.csproj" />
-  <Project Path="tools/EngineHarness/EngineHarness.csproj" />
-  <Project Path="tools/GameHarness/GameHarness.csproj" />
-  <Project Path="tools/StudioCli/StudioCli.csproj" />
-  <Project Path="packaging/Sdk/Sdk.csproj" />
-  <Project Path="plugins/Destruction/Cook/Destruction.Cook.csproj" />
-  <Project Path="plugins/Navigation/Cook/Navigation.Cook.csproj" />
-  <Project Path="plugins/Recipes/Cook/Recipes.Cook.csproj" />
   <Project Path="src/CodeAnalysis/CodeAnalysis.csproj" />
-  <Project Path="src/Contracts/Contracts.csproj" />
   <Project Path="src/Engine/Engine.csproj" />
-  <Project Path="src/Import/Import.csproj" />
-  <Project Path="src/Numerics/Numerics.csproj" />
-  <Project Path="src/Windows/Windows.csproj">
-    <Platform Project="x64" />
-  </Project>
+  <Project Path="Studio.Desktop/Studio.Desktop.csproj" />
   <Project Path="tests/Engine.Tests/Engine.Tests.csproj" />
-  <Project Path="tests/ECSの測定/ECSの測定.csproj" />
-  <Project Path="tests/GiReference/GiReference.csproj" />
-  <Project Path="tests/PlayLatencyProbe/PlayLatencyProbe.csproj" />
-  <Project Path="tests/EngineProbe/EngineProbe.csproj" />
-  <Project Path="tools/BrowserCompiler/BrowserCompiler.csproj" />
-  <Project Path="tools/BrowserLiveUpdate/BrowserLiveUpdate.csproj" />
-  <Project Path="tools/Cge/Cge.csproj" />
-  <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />
-  <Project Path="tools/GameCompiler/GameCompiler.csproj" />
-  <Project Path="tools/UnrealImport/UnrealImport.csproj" />
-  <Project Path="tools/UiPreview/UiPreview.csproj" />
-  <Project Path="tools/EditorPreview.Host/EditorPreview.Host.csproj">
-    <Platform Project="x64" />
-  </Project>
-  <Project Path="tests/Probe.Shared/Probe.Shared.csproj" />
-  <Project Path="src/Runtime.Android/Runtime.Android.csproj" />
-  <Project Path="src/Runtime.Browser/Runtime.Browser.csproj" />
-  <Project Path="tests/AndroidGl/AndroidGl.csproj" />
-  <Project Path="src/Runtime.Android/Effects/AndroidEffectsProbe.csproj" />
-  <Project Path="tools/UnrealImport/Effects/UnrealParticles.csproj" />
 </Solution>
