@@ -2,7 +2,7 @@
   {
     "id": "ignore-metal-material",
     "breaks": "物理材質の Metal 分岐を無効化し、Wood と同じ波形を生成してしまう",
-    "file": "Authoring/Dcc/DccAudioSynth.cs",
+    "file": "src/Engine/Authoring/Dcc/DccAudioSynth.cs",
     "find": "if(string.Equals(PhysicsMaterialTag,\"Metal\",StringComparison.OrdinalIgnoreCase)){",
     "replace": "if(string.Equals(PhysicsMaterialTag,\"NeverMetal\",StringComparison.OrdinalIgnoreCase)){",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "ignore-impact-speed-gain",
     "breaks": "衝突速度に応じた音量ゲイン変化を無効化する",
-    "file": "Authoring/Dcc/DccAudioSynth.cs",
+    "file": "src/Engine/Authoring/Dcc/DccAudioSynth.cs",
     "find": "var Gain=Math.Clamp(Speed/10f,0.15f,0.95f);",
     "replace": "var Gain=Math.Clamp(Speed*0f+0.5f,0.15f,0.95f);",
     "caughtBy": [
@@ -22,7 +22,7 @@
   {
     "id": "ignore-clipping-in-ai-ear",
     "breaks": "AI の耳のクリップ判定しきい値を緩めて音割れを見逃す",
-    "file": "Authoring/Dcc/DccAudioSynth.cs",
+    "file": "src/Engine/Authoring/Dcc/DccAudioSynth.cs",
     "find": "var HasClipping=Peak>1.0f;",
     "replace": "var HasClipping=Peak>10.0f;",
     "caughtBy": [

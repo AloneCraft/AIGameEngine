@@ -21,7 +21,7 @@
     "src/Engine/Core/Audio/SoundMeter.cs"
   ],
   "frozen": [
-    "tests/ECSのテスト/SoundMeterSpec.cs"
+    "tests/Engine.Tests/Ecs/SoundMeterSpec.cs"
   ],
   "checks": [
     {
@@ -31,7 +31,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -48,7 +48,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

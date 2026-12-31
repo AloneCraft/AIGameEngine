@@ -180,11 +180,11 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
         });
         await this.Case("元に戻して、やり直す",async()=>{
             var Now=this.Code;
-            for(var Count=0;Count<30&&this.Named<Button>("元に戻す（Ctrl+Z）").IsEnabled;Count++){await this.Press(VirtualKey.Z,VirtualKey.Control);}
+            for(var Count=0;Count<30&&this.PaneButton("元に戻す（Ctrl+Z）").IsEnabled;Count++){await this.Press(VirtualKey.Z,VirtualKey.Control);}
             Require(Now!=Lines(Original),"まだ何も変えていない");
             Equal(Lines(Original),this.Code);
             Equal(false,this.Unsaved);
-            for(var Count=0;Count<30&&this.Named<Button>("やり直す（Ctrl+Y）").IsEnabled;Count++){await this.Press(VirtualKey.Y,VirtualKey.Control);}
+            for(var Count=0;Count<30&&this.PaneButton("やり直す（Ctrl+Y）").IsEnabled;Count++){await this.Press(VirtualKey.Y,VirtualKey.Control);}
             Equal(Now,this.Code);
         });
         await this.Case("矢印で、つながりに沿って移る",async()=>{
@@ -200,7 +200,7 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
             await this.Press(VirtualKey.S,VirtualKey.Control);
             Equal(false,this.Unsaved);
             Equal(Edited,this.Saved(Source));
-            Require(this.Named<Button>("元に戻す（Ctrl+Z）").IsEnabled,"保存すると、元に戻せなくなった");
+            Require(this.PaneButton("元に戻す（Ctrl+Z）").IsEnabled,"保存すると、元に戻せなくなった");
         });
         await this.Case("動かした場所は、隣のファイルだけに書く",async()=>{
             var Written=File.GetLastWriteTimeUtc(this.PathOf(Source));
@@ -279,6 +279,8 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
         var Found=Descendants(this.Page).OfType<T>().Where(Item=>AutomationProperties.GetName(Item)==Name).ToArray();
         return Found.SingleOrDefault(AssetReferenceProbe.IsShown)??Found.Single();
     }
+    /// <summary>行動のグラフのタブの中のボタン。同じ名前のボタンが、ほかのタブにもある。</summary>
+    private Button PaneButton(string Name)=>Descendants(Descendants(this.Page).Single(static Item=>Item.GetType().Name=="BehaviorGraphPane")).OfType<Button>().Single(Item=>AutomationProperties.GetName(Item)==Name);
     private ContentControl[] Cards=>[..Descendants(this.Page).OfType<ContentControl>().Where(static Item=>AutomationProperties.GetName(Item).StartsWith("ノード ",StringComparison.Ordinal))];
     private static string NameOf(FrameworkElement Card)=>AutomationProperties.GetName(Card).Split(' ')[1];
     private ContentControl Card(string Name)=>this.Cards.Single(Item=>NameOf(Item)==Name);

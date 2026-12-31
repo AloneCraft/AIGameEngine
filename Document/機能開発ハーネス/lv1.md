@@ -72,8 +72,8 @@
 
 | もの | 置き場所 |
 | --- | --- |
-| 進行役（実装済み） | [`tools/EngineHarness`](../../tools/EngineHarness/Program.cs)。コマンドごとに JSON を一つ返す |
-| 検査役（実装済み） | [`tests/EngineProbe`](../../tests/EngineProbe/Program.cs)。今は落下と、スレッド数による違いを測る |
+| 進行役（実装済み） | [`src/Engine/Tools/EngineHarness`](../../src/Engine/Tools/EngineHarness/Program.cs)。コマンドごとに JSON を一つ返す |
+| 検査役（実装済み） | [`tests/Engine.Tests/EngineProbe`](../../tests/Engine.Tests/EngineProbe/Program.cs)。今は落下と、スレッド数による違いを測る |
 | AI 向けの手順（実装済み） | [`.agents/skills/aige-engine-dev`](../../.agents/skills/aige-engine-dev/SKILL.md)。ゲーム用の手順とは分ける |
 | 機能票と固定した検査の記録（実装済み） | `features/<機能名>/`。最初の例は [`physics.baseline`](../../features/physics.baseline/feature.json) |
 | 物理、アニメーションなどの本体 | `src/Runtime`。使うゲームが限られるものは `plugins` |

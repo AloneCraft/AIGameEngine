@@ -14,12 +14,12 @@
   "sources": [
     "assets/Shaders/ScreenEffects.hlsl",
     "src/Engine/Rendering/RenderScreenLayer.cs",
-    "src/Runtime.Core/Windows/ScreenUi.cs",
-    "src/Windows/Graphics/StageRenderer.ScreenLayer.cs",
-    "src/Windows/Graphics/StageScreenEffects.cs"
+    "src/Engine/Runtime.Core/Windows/ScreenUi.cs",
+    "src/Engine/Windows/Graphics/StageRenderer.ScreenLayer.cs",
+    "src/Engine/Windows/Graphics/StageScreenEffects.cs"
   ],
   "frozen": [
-    "tests/EngineProbe/ScreenBackdropProbe.cs",
+    "tests/Engine.Tests/EngineProbe/ScreenBackdropProbe.cs",
     "tests/MaterialProgramProbe/ScreenProbe.cs",
     "tests/MaterialProgramProbe/Assets/ScreenShow.cgesurface",
     "tests/MaterialProgramProbe/Assets/ScreenShow.json"
@@ -29,7 +29,7 @@
       "id": "build-probe",
       "stage": 1,
       "purpose": "検査役のビルドが通る",
-      "run": ["dotnet", "build", "tests/EngineProbe/EngineProbe.csproj", "--nologo", "-m:1", "-nodeReuse:false"],
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo", "-m:1", "-nodeReuse:false"],
       "timeoutSeconds": 1500
     },
     {
@@ -44,7 +44,7 @@
       "needs": ["build-probe", "build-game"],
       "stage": 3,
       "purpose": "ぼかした明るさ、写しの中身、材質に掛けた色が、計算した値と合う",
-      "run": ["dotnet", "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll", "ui.backdrop", "{measure}"],
+      "run": ["dotnet", "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll", "--engine-probe", "ui.backdrop", "{measure}"],
       "timeoutSeconds": 300,
       "expect": [
         {"measure": "points", "value": 28},

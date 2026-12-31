@@ -2,7 +2,7 @@
   {
     "id": "one-way-blur",
     "breaks": "横だけをぼかさず、縦だけをぼかす",
-    "file": "src/Windows/Graphics/StageScreenEffects.cs",
+    "file": "src/Engine/Windows/Graphics/StageScreenEffects.cs",
     "find": "A=new(1f/this.DisplayWidth,0f,Math.Max(Pixels,0.5f),Pixels*1.5f)",
     "replace": "A=new(0f,1f/this.DisplayHeight,Math.Max(Pixels,0.5f),Pixels*1.5f)",
     "caughtBy": ["picture"]
@@ -10,8 +10,8 @@
   {
     "id": "snapshot-after-all",
     "breaks": "写す所で、それまでのまとまりを閉じない（同じ種類の箱が続くと、後の箱も写る）",
-    "file": "src/Runtime.Core/Windows/ScreenUi.cs",
-    "find": "                    if(Open is{ }Below){ this.BatchBuffer.Add(Below with{ VertexCount=Before-Below.FirstVertex }); }\n                    Open=null;\n",
+    "file": "src/Engine/Runtime.Core/Windows/ScreenUi.cs",
+    "find": "if(Open is{}Below){this.BatchBuffer.Add(Below with{VertexCount=Before-Below.FirstVertex});}\n                    Open=null;",
     "replace": "                    if(Open is{ }Below){ this.BatchBuffer.Add(Below with{ VertexCount=Before-Below.FirstVertex+6*Convert.ToInt32(Below.Shading<RenderScreenShading.Material) }); }\n                    Open=null;\n",
     "caughtBy": ["picture"]
   },

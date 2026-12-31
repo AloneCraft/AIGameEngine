@@ -21,10 +21,10 @@
     "Document/DCC統合/2Dと動きの統合/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccAutoRig.cs"
+    "src/Engine/Authoring/Dcc/DccAutoRig.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccAutoRigSpec.cs"
+    "tests/Engine.Tests/Authoring/DccAutoRigSpec.cs"
   ],
   "checks": [
     {

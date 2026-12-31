@@ -21,13 +21,13 @@
   ],
   "sources": [
     "src/Engine/Core/Audio/SoundMuffle.cs",
-    "src/Runtime.Core/Windows/AudioOcclusion.cs",
-    "src/Runtime.Core/Windows/EngineHost.Occlusion.cs",
-    "src/Runtime.Core/Windows/Audio.cs",
-    "src/Windows/Audio/AudioDeviceServer.cs"
+    "src/Engine/Runtime.Core/Windows/AudioOcclusion.cs",
+    "src/Engine/Runtime.Core/Windows/EngineHost.Occlusion.cs",
+    "src/Engine/Runtime.Core/Windows/Audio.cs",
+    "src/Engine/Windows/Audio/AudioDeviceServer.cs"
   ],
   "frozen": [
-    "tests/ECSのテスト/SoundMuffleSpec.cs",
+    "tests/Engine.Tests/Ecs/SoundMuffleSpec.cs",
     "tests/AudioTextProbe/Probe.cs"
   ],
   "checks": [

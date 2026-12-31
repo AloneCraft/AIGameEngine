@@ -131,6 +131,10 @@ public sealed class GameSystemParallelAnalyzerSpec{
         return (Loop,[..Diagnostics.Where(static Diagnostic=>Diagnostic.Id=="SYSGEN046")]);
     }
 
+    /// <summary>生成したループの組。Engine.dll にある標準のシステムは除き、試験のシステムだけを返す。</summary>
+    internal static string[][]OwnEntries(string Loop)=>[..System.Text.RegularExpressions.Regex.Matches(Loop,"Measurement\\?\\.Begin\\(Phase, \"([^\"]*)\"\\)")
+        .Select(static Match=>Match.Groups[1].Value.Split(" + ").Where(static Name=>Name.StartsWith("Sample.",StringComparison.Ordinal)).ToArray()).Where(static Names=>Names.Length>0)];
+
     /// <summary>共通の部品に、渡したシステムを足して生成する。</summary>
     internal static (string Loop,ImmutableArray<Diagnostic>Diagnostics) GenerateSystems(string Systems){
         var Source=Shared+"\n"+Systems;
@@ -159,7 +163,7 @@ public sealed class GameSystemParallelAnalyzerSpec{
 
     internal static readonly Lazy<MetadataReference[]>References=new(static ()=>[
         ..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is {}Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Contracts.Shared" or "World" or "Engine" or "Numerics" or "Execution" or "Entities"))
+            .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is {}Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "CodeAnalysis" or "Engine"))
             .Select(static Path=>MetadataReference.CreateFromFile(Path)),
     ]);
 }

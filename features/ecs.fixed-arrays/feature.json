@@ -23,13 +23,13 @@
     {"question": "水の格子の値を 64 ビットと論理座標のどちらで持つか", "answer": "64 ビットで持つ"}
   ],
   "documents": ["Document/物理演算/流体/lv2.md"],
-  "sources": ["src/Numerics", "src/Entities", "src/CodeAnalysis"],
+  "sources": ["src/Engine/Numerics", "src/Engine/Entities", "src/CodeAnalysis"],
   "frozen": [
-    "tests/ECSのテスト/FixedSeriesSnapshotSpec.cs",
-    "tests/ECSのテスト/FixedScalarSpec.cs",
-    "tests/ECSのテスト/SnapshotFormatSpec.cs",
-    "tests/生成器のテスト/SnapshotSeriesSpec.cs",
-    "tests/EngineProbe/NumericsProbe.cs"
+    "tests/Engine.Tests/Ecs/FixedSeriesSnapshotSpec.cs",
+    "tests/Engine.Tests/Ecs/FixedScalarSpec.cs",
+    "tests/Engine.Tests/Ecs/SnapshotFormatSpec.cs",
+    "tests/Engine.Tests/CodeAnalysis/SnapshotSeriesSpec.cs",
+    "tests/Engine.Tests/EngineProbe/NumericsProbe.cs"
   ],
   "checks": [
     {
@@ -48,7 +48,7 @@
       "id": "build-probe",
       "stage": 1,
       "purpose": "最適化した測定用プログラムのビルドが通る",
-      "run": ["dotnet", "build", "tests/EngineProbe/EngineProbe.csproj", "-c", "Release", "--nologo", "-m:8"]
+      "run": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "-c", "Release", "--nologo", "-m:8"]
     },
     {
       "id": "arithmetic",
@@ -88,7 +88,7 @@
       "needs": ["build-probe"],
       "stage": 4,
       "purpose": "64 ビットの演算が、既定の 128 ビットの 3 倍以上速い",
-      "run": ["dotnet", "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll", "numerics.fixed64-speed", "{measure}"],
+      "run": ["dotnet", "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll", "--engine-probe", "numerics.fixed64-speed", "{measure}"],
       "expect": [
         {"measure": "timesFasterThanLogical128", "op": "ge", "value": 3},
         {"measure": "sumDifference", "op": "le", "value": 0.001}

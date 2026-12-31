@@ -21,19 +21,19 @@
     "Document/物理演算/重力の源/lv2.md"
   ],
   "sources": [
-    "src/Physics",
-    "src/Runtime.Core/Character/CharacterMotor.cs",
-    "src/Runtime.Core/Windows/Cloth.cs",
-    "src/Runtime.Core/Windows/Hair.cs",
-    "src/Runtime.Core/Windows/WaterSurface.cs",
-    "src/Runtime.Core/Windows/ParticleSimulation.cs",
-    "src/Runtime.Core/Windows/GpuParticles.cs",
-    "plugins/Vehicles/Runtime",
-    "src/Numerics"
+    "src/Engine/Physics",
+    "src/Engine/Runtime.Core/Character/CharacterMotor.cs",
+    "src/Engine/Runtime.Core/Windows/Cloth.cs",
+    "src/Engine/Runtime.Core/Windows/Hair.cs",
+    "src/Engine/Runtime.Core/Windows/WaterSurface.cs",
+    "src/Engine/Runtime.Core/Windows/ParticleSimulation.cs",
+    "src/Engine/Runtime.Core/Windows/GpuParticles.cs",
+    "src/Engine/Plugins/Vehicles.Runtime",
+    "src/Engine/Numerics"
   ],
   "frozen": [
-    "tests/EngineProbe/GravityProbe.cs",
-    "tests/ECSのテスト/GravityQuerySpec.cs",
+    "tests/Engine.Tests/EngineProbe/GravityProbe.cs",
+    "tests/Engine.Tests/Ecs/GravityQuerySpec.cs",
     "features/physics.gravity-query/基準のハッシュ.json"
   ],
   "checks": [
@@ -44,7 +44,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:8"
       ]
@@ -71,7 +71,8 @@
       "startsFailing": true,
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "physics.gravity-readers",
         "{measure}"
       ],
@@ -123,7 +124,8 @@
       "purpose": "既存の場面の全部の刻みのハッシュが、1 本と 8 本のスレッドの両方で、値と着地の判定と箱の段と連続衝突判定だけを変えた版と一致する",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "physics.gravity-hashes",
         "{measure}"
       ],

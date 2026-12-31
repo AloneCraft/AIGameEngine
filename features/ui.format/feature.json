@@ -28,14 +28,14 @@
   ],
   "sources": [
     "src/Engine/Core/Ui",
-    "tools/Cge/Ui"
+    "src/Engine/Tools/Cge/Ui"
   ],
   "frozen": [
-    "tests/画面UIのテスト/Samples.cs",
-    "tests/画面UIのテスト/UiCommandSpec.cs",
-    "tests/画面UIのテスト/UiLookSpec.cs",
-    "tests/画面UIのテスト/UiScreenDocumentSpec.cs",
-    "tests/画面UIのテスト/見本"
+    "tests/Engine.Tests/Ui/Samples.cs",
+    "tests/Engine.Tests/Ui/UiCommandSpec.cs",
+    "tests/Engine.Tests/Ui/UiLookSpec.cs",
+    "tests/Engine.Tests/Ui/UiScreenDocumentSpec.cs",
+    "tests/Engine.Tests/Ui/見本"
   ],
   "checks": [
     {

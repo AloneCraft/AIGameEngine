@@ -26,11 +26,11 @@
   ],
   "sources": [
     "src/Engine/Rendering",
-    "src/Windows/Graphics",
+    "src/Engine/Windows/Graphics",
     "assets/Shaders"
   ],
   "frozen": [
-    "tests/EngineProbe/SizedLightProbe.cs",
+    "tests/Engine.Tests/EngineProbe/SizedLightProbe.cs",
     "tests/EmissiveLightProbe/SizedProbe.cs",
     "tests/EmissiveLightProbe/Scenes/Lvl_EmissiveLightProbe.json",
     "tests/EmissiveLightProbe/Scenes/ProbeGameMode.json"
@@ -43,7 +43,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:1"
       ],
@@ -72,7 +72,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "lighting.sized-cards",
         "{measure}"
       ],
@@ -200,7 +201,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "lighting.sized-probes",
         "{measure}"
       ],
@@ -248,7 +250,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "lighting.sized-leaks",
         "{measure}"
       ],

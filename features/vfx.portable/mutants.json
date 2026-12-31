@@ -22,7 +22,7 @@
   {
     "id": "no-wait",
     "breaks": "状態を持たない粒が、全部同時に出始める",
-    "file": "src/Kernels/Writers/KernelWriter.Particles.cs",
+    "file": "src/CodeAnalysis/Kernels/Writers/KernelWriter.Particles.cs",
     "find": "\"Part*Life/Count\"",
     "replace": "\"Part*0u\"",
     "caughtBy": [
@@ -32,7 +32,7 @@
   {
     "id": "one-round",
     "breaks": "2 周目の粒が、1 周目と同じ番号になる",
-    "file": "src/Kernels/Writers/KernelWriter.Particles.cs",
+    "file": "src/CodeAnalysis/Kernels/Writers/KernelWriter.Particles.cs",
     "find": "\"Serial=Past/Life*Count+Part;\"",
     "replace": "\"Serial=Part;\"",
     "caughtBy": [
@@ -42,7 +42,7 @@
   {
     "id": "web-ignore-depth",
     "breaks": "ブラウザーで、景色の深度を見ずに壁の手前へ描く",
-    "file": "src/Runtime.Browser/wwwroot/effects.wgsl",
+    "file": "src/Engine/Runtime.Browser/wwwroot/effects.wgsl",
     "find": "if(encoded<1.){soft=",
     "replace": "if(encoded<0.){soft=",
     "caughtBy": [
@@ -53,7 +53,7 @@
   {
     "id": "android-ignore-depth",
     "breaks": "Android で、景色の深度を見ずに壁の手前へ描く",
-    "file": "src/Runtime.Android/Effects/AndroidEffects.cs",
+    "file": "tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs",
     "find": "if(encoded<1.)soft=",
     "replace": "if(encoded<0.)soft=",
     "caughtBy": [
@@ -63,7 +63,7 @@
   {
     "id": "late-show",
     "breaks": "効果を渡す処理を、画面に出した後に動くままにする",
-    "file": "src/Runtime.Core/Windows/EffectShow.cs",
+    "file": "src/Engine/Runtime.Core/Windows/EffectShow.cs",
     "find": "[RunsBefore(typeof(Present))]\n",
     "replace": "",
     "caughtBy": [

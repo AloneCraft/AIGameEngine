@@ -180,8 +180,8 @@ public sealed class BehaviorGraphAnalyzerSpec{
         }
         static string Ran(string Source)=>string.Join(",",Entries(Text(Source)).Select(static Name=>Name.Replace("Sample.",string.Empty,StringComparison.Ordinal)));
         // 共通に置いた Other は、どの部品にも触れないので、どの組にも入る。
-        static string[]Entries(string Loop)=>[..Regex.Matches(Loop,"Measurement\\?\\.Begin\\(Phase, \"([^\"]*)\"\\)")
-            .Select(static Match=>string.Join(" + ",Match.Groups[1].Value.Split(" + ").Where(static Name=>Name!="Sample.Other"))).Where(static Names=>Names.Length>0)];
+        static string[]Entries(string Loop)=>[..GameSystemParallelAnalyzerSpec.OwnEntries(Loop)
+            .Select(static Names=>string.Join(" + ",Names.Where(static Name=>Name!="Sample.Other"))).Where(static Names=>Names.Length>0)];
         static string Text(string Source){
             Assert.Empty(Generate(Source,out var Made));
             return Made;

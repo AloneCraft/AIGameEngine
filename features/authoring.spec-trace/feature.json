@@ -25,10 +25,10 @@
     "Document/AIによるゲーム開発/開発ハーネス/lv2.md"
   ],
   "sources": [
-    "Authoring/GameHarness/Trace.cs"
+    "src/Engine/Authoring/GameHarness/Trace.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/追跡.cs"
+    "tests/Engine.Tests/Authoring/追跡.cs"
   ],
   "checks": [
     {

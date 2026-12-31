@@ -8,7 +8,7 @@ using AIGameEngine.Maps;
 namespace AIGameEngine.EngineProbe;
 
 /// <summary>
-/// <c>tools/StudioCli</c> だけで Studio の地図エディタを動かし、ファイルに何が起きたかを測る。
+/// <c>Studio.Desktop --studio-cli</c> だけで Studio の地図エディタを動かし、ファイルに何が起きたかを測る。
 /// 使うゲームは測るたびに作る小さなもので、手元のゲームには触れない。リポジトリの直下で実行する。
 /// </summary>
 internal static class StudioCliProbe{
@@ -28,12 +28,13 @@ internal static class StudioCliProbe{
         var Original=File.ReadAllBytes(MapPath);
 
         var Result=new JsonObject();
-        var Cli=Path.Combine(Root,"tools","StudioCli","bin","Debug","net10.0","StudioCli.dll");
+        var Cli=Path.Combine(Root,"Studio.Desktop","bin","Debug","Studio.Desktop.dll");
         var Failures=new List<string>();
         var Pid=0;
         (int Code,string Text) Call(params string[] Args){
             var Start=new ProcessStartInfo("dotnet"){RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
             Start.ArgumentList.Add(Cli);
+            Start.ArgumentList.Add("--studio-cli");
             foreach(var Arg in Args){Start.ArgumentList.Add(Arg);}
             if(Pid!=0){
                 Start.ArgumentList.Add("--pid");

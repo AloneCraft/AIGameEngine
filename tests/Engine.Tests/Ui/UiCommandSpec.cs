@@ -173,7 +173,7 @@ public partial class UiCommandSpec{
 
     [Fact,Trait("Category","Integration")]
     public void 出来上がったコマンドから同じ結果が返る(){
-        var Start=new ProcessStartInfo("dotnet",[Path.Combine(AppContext.BaseDirectory,"Cge.dll"),"ui","check",Samples.PathOf(Path.Combine("間違い","形式の名前.cgeui"))]){RedirectStandardOutput=true,StandardOutputEncoding=Encoding.UTF8};
+        var Start=new ProcessStartInfo("dotnet",[typeof(UiCommandSpec).Assembly.Location,"--cge","ui","check",Samples.PathOf(Path.Combine("間違い","形式の名前.cgeui"))]){RedirectStandardOutput=true,StandardOutputEncoding=Encoding.UTF8};
         using var Command=Process.Start(Start)!;
         var Output=Command.StandardOutput.ReadToEnd();
         Assert.True(Command.WaitForExit(60_000));

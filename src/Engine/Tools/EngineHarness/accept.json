@@ -5,13 +5,13 @@
       "id": "build",
       "type": "command",
       "stage": 2,
-      "cmd": ["dotnet", "build", "tests/EngineHarnessTests/EngineHarnessTests.csproj", "--nologo"]
+      "cmd": ["dotnet", "build", "tests/Engine.Tests/Engine.Tests.csproj", "--nologo"]
     },
     {
       "id": "harness-tests",
       "type": "command",
       "stage": 3,
-      "cmd": ["dotnet", "test", "tests/EngineHarnessTests/EngineHarnessTests.csproj", "--no-build", "--nologo"]
+      "cmd": ["dotnet", "test", "tests/Engine.Tests/Engine.Tests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~EngineHarness"]
     }
   ]
 }

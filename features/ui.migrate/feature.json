@@ -34,18 +34,18 @@
     "src/Engine/Core/UiMenu",
     "src/Engine/Rendering/Ui",
     "src/Engine/Rendering/RenderScreenLayer.cs",
-    "src/Runtime.Ui",
-    "src/Runtime.Core/Windows/UiScreenView.cs",
-    "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
-    "tools/Cge/Ui",
+    "src/Engine/Runtime.Ui",
+    "src/Engine/Runtime.Core/Windows/UiScreenView.cs",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
+    "src/Engine/Tools/Cge/Ui",
     "build/AIGameEngine.UiContent.targets"
   ],
   "frozen": [
-    "tests/画面UIのテスト/UiDottedMeshSpec.cs",
-    "tests/画面UIのテスト/UiPixelLookSpec.cs",
-    "tests/画面UIのテスト/UiOldFormatSpec.cs",
-    "tests/ECSのテスト/UiScreenRevealSpec.cs",
-    "tests/EngineProbe/UiMigrateProbe.cs",
+    "tests/Engine.Tests/Ui/UiDottedMeshSpec.cs",
+    "tests/Engine.Tests/Ui/UiPixelLookSpec.cs",
+    "tests/Engine.Tests/Ui/UiOldFormatSpec.cs",
+    "tests/Engine.Tests/Ecs/UiScreenRevealSpec.cs",
+    "tests/Engine.Tests/EngineProbe/UiMigrateProbe.cs",
     "features/ui.migrate/灯守の旅/台本",
     "features/ui.migrate/灯守の旅/基準",
     "Games/灯守の旅/試験/進行.cs"
@@ -82,7 +82,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:1"
       ]
@@ -242,7 +242,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "ui.migrate-build",
         "{measure}"
       ],
@@ -268,7 +269,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "ui.migrate-short",
         "{measure}"
       ],
@@ -310,7 +312,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "ui.migrate",
         "{measure}"
       ],

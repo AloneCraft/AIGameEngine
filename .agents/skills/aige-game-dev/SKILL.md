@@ -28,7 +28,7 @@ description: AIGameEngine で個別のゲームを企画・制作・検証する
 CLI を使う場合はエンジンのルートで次を実行する。
 
 ```powershell
-dotnet build Studio.Desktop/Studio.Desktop.csproj -c Debug
+dotnet build Studio.Desktop/Studio.Desktop.csproj
 $h = 'Studio.Desktop/bin/Debug/Studio.Desktop.dll'
 dotnet $h --game-harness list
 ```

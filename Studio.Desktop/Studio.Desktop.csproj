@@ -34,6 +34,8 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <ProjectReference Include="../src/Engine/Engine.csproj" />
+    <!-- ブラウザー版へ渡す束に入れる。Studio 自身は使わない。 -->
+    <ProjectReference Include="../tools/BrowserLiveUpdate/BrowserLiveUpdate.csproj" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../src/Engine/Tools/GameCompiler/CaptureCompilation.targets" Link="CaptureCompilation.targets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
@@ -77,5 +79,9 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Shaders/CubeViewportScene.wgsl" LogicalName="AIGameEngine.Studio.Shaders.CubeViewportScene.wgsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 画面の検査は別のプロジェクトで、画面の内部の操作を呼ぶ。 -->
+    <InternalsVisibleTo Include="StudioDesktopProbe" />
   </ItemGroup>
 </Project>

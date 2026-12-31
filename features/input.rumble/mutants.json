@@ -23,7 +23,7 @@
   {
     "id": "not-advanced",
     "breaks": "毎フレームの処理が振動を進めない",
-    "file": "src/Runtime.Core/Windows/EngineHost.Rumble.cs",
+    "file": "src/Engine/Runtime.Core/Windows/EngineHost.Rumble.cs",
     "find": "Host.FlushRumble(Math.Clamp(State.FrameDeltaSeconds,0f,0.25f));",
     "replace": "",
     "caughtBy": [
@@ -34,7 +34,7 @@
     "id": "playhead-existing",
     "breaks": "無関係の再生位置を壊し、既存の試験が走っていることを確かめる",
     "file": "src/Engine/Core/Audio/AudioSourceTracks.cs",
-    "find": "if(Loop){ return Elapsed%Duration; }",
+    "find": "if(Loop){return Elapsed%Duration;}",
     "replace": "if(Loop){ return 0f; }",
     "caughtBy": [
       "existing"

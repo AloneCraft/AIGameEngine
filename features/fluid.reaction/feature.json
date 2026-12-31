@@ -28,12 +28,12 @@
     "Document/物理演算/流体/lv2.md"
   ],
   "sources": [
-    "src/Physics",
-    "src/Runtime.Core/Windows/WaterFlow.cs",
-    "src/Runtime.Core/Windows/Waters.cs"
+    "src/Engine/Physics",
+    "src/Engine/Runtime.Core/Windows/WaterFlow.cs",
+    "src/Engine/Runtime.Core/Windows/Waters.cs"
   ],
   "frozen": [
-    "tests/EngineProbe/WaveProbe.cs",
+    "tests/Engine.Tests/EngineProbe/WaveProbe.cs",
     "tests/WaterBodyProbe/WaveGame.cs"
   ],
   "checks": [
@@ -45,7 +45,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "-c",
         "Release",
         "--nologo",
@@ -76,7 +76,8 @@
       "purpose": "沈めた物のまわりは静まり、水面は、押しのけた体積の分だけ上がって平らになる",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.wave-rise",
         "{measure}"
       ],
@@ -128,7 +129,8 @@
       "purpose": "物が押した波は、√(gH) の速さで広がる。始めは、全部の水が休んでいる",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.wave-spread",
         "{measure}"
       ],
@@ -165,7 +167,8 @@
       "purpose": "物が水を引きずる勢いは、渡した量と合い、水は物を追い越さない",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.wave-push",
         "{measure}"
       ],
@@ -212,7 +215,8 @@
       "purpose": "物が動き、増えて消えても、総量が 1 ビットも変わらず、止まれば水が完全に静まる",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.wave-moving",
         "{measure}"
       ],
@@ -265,7 +269,8 @@
       "purpose": "箱を落とすと波が立ち、静まって眠る。保存と再開、記録の再生、遠い場所、並列数で同じになる",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.wave-game",
         "{measure}"
       ],
@@ -428,7 +433,8 @@
       "purpose": "水から物への力は、段階 3 で決めたとおりのままになる（浮く深さ、流れの速さ、眠り、保存と再開）",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.float-game",
         "{measure}"
       ],
@@ -509,7 +515,8 @@
       "purpose": "128×128 マスの全部が動き、32 個の箱が毎ティック動いても、1 スレッドで 1 ティック 2 ms 以下",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.wave-speed",
         "{measure}"
       ],
@@ -535,7 +542,8 @@
       "purpose": "物が無い 128×128 マスの水が、1 スレッドで 1 ティック 2 ms 以下のままになる",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.speed",
         "{measure}"
       ],

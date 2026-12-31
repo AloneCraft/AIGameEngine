@@ -8,7 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DLL = ROOT / "Studio.Desktop/bin/Debug/Studio.Desktop.dll"
-SCENARIO = ROOT / "tools/GameHarness/examples/topdown.json"
+SCENARIO = ROOT / "src/Engine/Tools/GameHarness/examples/topdown.json"
 
 
 def write(path, content):

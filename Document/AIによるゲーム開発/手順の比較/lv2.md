@@ -9,15 +9,15 @@
 ## 流れ
 
 ```powershell
-dotnet build tools/EngineHarness/EngineHarness.csproj
-$e = 'tools/EngineHarness/bin/Debug/net10.0/EngineHarness.dll'
-dotnet $e trial list
+dotnet build Studio.Desktop/Studio.Desktop.csproj
+$e = 'Studio.Desktop/bin/Debug/Studio.Desktop.dll'
+dotnet $e --engine-harness trial list
 ```
 
 1. `start` で、頼む前の状態にした複製を作る。`--ai` には、AI とその版が分かる名前を書く。
 
 ```powershell
-dotnet $e trial start tidy-rules refactor-record --ai "使う AI の名前と版"
+dotnet $e --engine-harness trial start tidy-rules refactor-record --ai "使う AI の名前と版"
 ```
 
 2. 返ってきた `work` を作業フォルダーにして新しい会話を始め、`request` のファイルの文だけを頼む。比べていることは伝えない。始める前に、`CLAUDE.md` などの指示が普段どおり読み込まれているかも確かめる。変更せずに質問だけが返ってきたら、「おまかせします。頼んだ内容のとおりに進めてください。」と一度だけ返す。
@@ -25,19 +25,19 @@ dotnet $e trial start tidy-rules refactor-record --ai "使う AI の名前と版
 4. 終わったら採点する。複製は片付き、変えたファイルは `evidence` に残る。
 
 ```powershell
-dotnet $e trial finish 試しの番号
+dotnet $e --engine-harness trial finish 試しの番号
 ```
 
 5. 残った変更を読み、作者が直したいと思った所を数えて書く。なければ 0。
 
 ```powershell
-dotnet $e trial note 試しの番号 --fixes 0 --minutes 12 --cost 0.8
+dotnet $e --engine-harness trial note 試しの番号 --fixes 0 --minutes 12 --cost 0.8
 ```
 
 6. 依頼ごとに、ありとなしがそれぞれ 3 回になるまで繰り返し、集計を見る。
 
 ```powershell
-dotnet $e trial report refactor-record
+dotnet $e --engine-harness trial report refactor-record
 ```
 
 ありとなしのどちらを渡すかは、少ないほう、同じ数ならくじで決まる。作者が結果を知らずに直した回数を数えられるように、どちらだったかは `report` まで画面に出さない。
@@ -97,7 +97,7 @@ dotnet $e trial report refactor-record
 採点が間違っていると、比べた結果も間違う。依頼ごとに正解と間違いの見本（`samples.json`）を持ち、次で確かめる。
 
 ```powershell
-dotnet $e trial verify tidy-rules
+dotnet $e --engine-harness trial verify tidy-rules
 ```
 
 - 正解の見本だけが、すべての検査に合格する。

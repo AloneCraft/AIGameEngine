@@ -195,9 +195,9 @@ python tools/UnrealExport/export_topdown_collision.py <衝突 JSON> Templates/To
 
 リポジトリ内の [ゲーム開発専用スキル](.agents/skills/aige-game-dev/SKILL.md) は、ゲームの企画、C# とシーンの変更、同じ入力での再試遊を扱います。Codex での呼び出し例は「`$aige-game-dev` で TopDown のクリック移動を確認して」です。Claude Code は `CLAUDE.md` が読み込む `AGENTS.md` から同じ手順を参照します。
 
-コマンドから利用するときは Studio を組み立ててから、`dotnet Studio.Desktop/bin/Debug/Studio.Desktop.dll --game-harness help` で操作一覧を表示します。[変更案と試遊シナリオの書き方](Document/AIによるゲーム開発/開発ハーネス/lv2.md) に実行例があります。
+コマンドから利用するときは `dotnet build Studio.Desktop/Studio.Desktop.csproj` を実行し、`dotnet Studio.Desktop/bin/Debug/Studio.Desktop.dll --game-harness help` で操作一覧を表示します。[変更案と試遊シナリオの書き方](Document/AIによるゲーム開発/開発ハーネス/lv2.md) に実行例があります。
 
-エンジン本体の機能を AI に作らせるときは、`tools/EngineHarness` を使います。目的と合格条件を機能票に書き、検査を固定してから実装します。わざと壊した実装を検査が見つけられるかも確かめます。使い方は [機能開発ハーネス](Document/機能開発ハーネス/lv1.md) にあります。
+エンジン本体の機能を AI に作らせるときは、`src/Engine/Tools/EngineHarness` を使います。目的と合格条件を機能票に書き、検査を固定してから実装します。わざと壊した実装を検査が見つけられるかも確かめます。使い方は [機能開発ハーネス](Document/機能開発ハーネス/lv1.md) にあります。
 
 C# を開くとコード支援の操作が表示されます。入力中の補完と `Ctrl+Space`、引数ヒント、定義へ移動（`F12`）、使用箇所、リネーム（`F2`）、コード検査、修正候補を利用できます。候補は上下キーと Tab または Enter で選択します。リネームと修正は適用するファイルを表示し、取得時点から内容が変わった場合は変更を中止します。
 
@@ -288,17 +288,16 @@ ECS の位置と物理演算は固定小数点の論理座標を使います。�
 ## テストの実行
 
 ```powershell
-dotnet test "tests/ECSのテスト/ECSのテスト.csproj"
-dotnet test "tests/ECSのテスト/ECSのテスト.csproj" -p:CgeFixedBits=192
-dotnet test tests/AuthoringTests/AuthoringTests.csproj
-dotnet run --project tests/StudioDesktopProbe
-dotnet run --project tests/StudioDesktopProbe -- --language
-dotnet run --project tests/StudioDesktopProbe -- --asset-reimport
-dotnet run --project tests/StudioDesktopProbe -- --asset-references
-dotnet run --project tests/StudioDesktopProbe -- --component-forms
-dotnet run --project tests/StudioDesktopProbe -- --studio-ui
-dotnet run --project tests/StudioDesktopProbe -- --studio-demo
-dotnet run --project tests/StudioDesktopProbe -- --studio-window
+dotnet test tests/Engine.Tests/Engine.Tests.csproj
+dotnet test tests/Engine.Tests/Engine.Tests.csproj -p:CgeFixedBits=192
+dotnet run --project Studio.Desktop/Probe
+dotnet run --project Studio.Desktop/Probe -- --language
+dotnet run --project Studio.Desktop/Probe -- --asset-reimport
+dotnet run --project Studio.Desktop/Probe -- --asset-references
+dotnet run --project Studio.Desktop/Probe -- --component-forms
+dotnet run --project Studio.Desktop/Probe -- --studio-ui
+dotnet run --project Studio.Desktop/Probe -- --studio-demo
+dotnet run --project Studio.Desktop/Probe -- --studio-window
 dotnet build tests/InstancingProbe/InstancingProbe.csproj
 python -B tests/instancing_smoke.py
 python -B tests/mcp_smoke.py --assets G:\Assets\Templates

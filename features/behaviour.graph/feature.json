@@ -24,7 +24,7 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
+    "src/Engine/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "src/CodeAnalysis/Behaviour",
     "src/CodeAnalysis/GameSystemGenerator.cs",
     "src/CodeAnalysis/GameSystemLoopEmitter.cs",
@@ -37,7 +37,7 @@
     "tests/BehaviorGraphProbe/Actions.cs",
     "tests/BehaviorGraphProbe/Stands.cs",
     "tests/BehaviorGraphProbe/Scenes/Post.json",
-    "tests/生成器のテスト/BehaviorGraphAnalyzerSpec.cs"
+    "tests/Engine.Tests/CodeAnalysis/BehaviorGraphAnalyzerSpec.cs"
   ],
   "checks": [
     {

@@ -18,10 +18,10 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "plugins/Navigation/Runtime"
+    "src/Engine/Plugins/Navigation.Runtime"
   ],
   "frozen": [
-    "tests/ECSのテスト/NavMeshSpec.cs"
+    "tests/Engine.Tests/Ecs/NavMeshSpec.cs"
   ],
   "checks": [
     {
@@ -31,7 +31,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -48,7 +48,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

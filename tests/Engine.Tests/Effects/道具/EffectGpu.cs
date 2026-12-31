@@ -150,8 +150,10 @@ internal abstract class EffectGpu:IEffectCommands,IDisposable{
             Sources[(Key,KernelLanguage.Wgsl)]=Wgsl;
             Sources[(Key,KernelLanguage.Glsl)]=Glsl;
         }
-        foreach(var Type in typeof(EffectGpu).Assembly.GetTypes().Where(static Type=>Type.IsDefined(typeof(EffectAttribute),false))){
-            var Result=KernelTranslator.Translate(Compilation,Compilation.Assembly.GetTypeByMetadataName(Type.FullName!)!);
+        //煙、液体、UE の光の粒はエンジンの側にある。見本の C# を渡していない型は、ここでは翻訳しない
+        foreach(var Effect in new[]{typeof(EffectGpu).Assembly,typeof(EffectAttribute).Assembly}.SelectMany(static Assembly=>Assembly.GetTypes()).Where(static Type=>Type.IsDefined(typeof(EffectAttribute),false))
+            .Select(Type=>Compilation.Assembly.GetTypeByMetadataName(Type.FullName!)).OfType<INamedTypeSymbol>()){
+            var Result=KernelTranslator.Translate(Compilation,Effect);
             Assert.True(Result.Program!=null,string.Join("\n",Result.Diagnostics));
             foreach(var Pass in Result.Program!.Passes){Add(Result.Program.Write(Pass,KernelLanguage.Hlsl),Result.Program.Write(Pass,KernelLanguage.Wgsl),Result.Program.Write(Pass,KernelLanguage.Glsl));}
         }

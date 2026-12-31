@@ -13,12 +13,13 @@ internal static class Program{
     private static int Main(string[] Args){
         if(Args.Contains("--portable-input")){PortableInputProbe.Run();return 0;}
         if(Args.Contains("--shader-check")){return ShaderProbe.Run();}
-        KeySource.IsSent=true;
         var Defaults=WorkspaceOptions.Parse([]);
         var Engine=Defaults.Engine;
         var Output=Directory.CreateDirectory(Path.Combine(Engine,".artifacts","verification","uno-"+Guid.NewGuid().ToString("N"))).FullName;
         // 利用者の文字の大きさなどの設定を、読みも書きもしない。
         Environment.SetEnvironmentVariable("AIGE_STUDIO_SETTINGS",Path.Combine(Output,"studio-settings.json"));
+        // 試験の入力は実キーに表れない。利用者が押しているキーも、結果に混ぜない。
+        AppContext.SetSwitch("AIGameEngine.Studio.InjectedKeys",true);
         var NativeGpu=Args.Contains("--native-webgpu");
         var Builder=UnoPlatformHostBuilder.Create();
         if(NativeGpu){

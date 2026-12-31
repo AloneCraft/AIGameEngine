@@ -47,6 +47,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Studio.Desktop" />
     <InternalsVisibleTo Include="Engine.Tests" />
+    <InternalsVisibleTo Include="StudioDesktopProbe" />
     <InternalsVisibleTo Include="UiPreview" />
     <InternalsVisibleTo Include="DestructionProbe" />
     <InternalsVisibleTo Include="WaterFlowProbe" />

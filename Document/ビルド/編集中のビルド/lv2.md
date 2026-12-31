@@ -207,7 +207,7 @@ C# のファイルを足すか消した後の、コンパイラーの外で待�
 ## 確認方法
 
 - `tests/AuthoringTests` の `BuildFreshness`、`FolderSwap`、`GameLeftovers`、`ProjectSources`、`SceneShape`、`PreparedGame`、`tests/GameCompilerのテスト`。
-- `tests/StudioDesktopProbe` の `--studio-game-build`、`--studio-browser-run`（[内容](../../エディタ/画面設計/lv2.md#自動で確かめている項目)）。
+- `Studio.Desktop/Probe` の `--studio-game-build`、`--studio-browser-run`（[内容](../../エディタ/画面設計/lv2.md#自動で確かめている項目)）。
 - `tests/PlayLatencyProbe` は、操作ごとの時間、メモリ、書き込み量を測る。
 
 ## 未決事項

@@ -27,17 +27,17 @@
     "Document/視覚効果/計算の作り方/lv2.md"
   ],
   "sources": [
-    "src/Kernels",
+    "src/CodeAnalysis/Kernels",
     "src/Engine/Core/Effects"
   ],
   "frozen": [
-    "tests/計算の変換のテスト/KernelTranslatorSpec.cs",
-    "tests/計算の変換のテスト/KernelProgramSpec.cs",
-    "tests/計算の変換のテスト/KernelAnswerSpec.cs",
-    "tests/計算の変換のテスト/KernelMergeSpec.cs",
-    "tests/計算の変換のテスト/KernelRandomSpec.cs",
-    "tests/計算の変換のテスト/見本",
-    "tests/計算の変換のテスト/道具"
+    "tests/Engine.Tests/Kernels/KernelTranslatorSpec.cs",
+    "tests/Engine.Tests/Kernels/KernelProgramSpec.cs",
+    "tests/Engine.Tests/Kernels/KernelAnswerSpec.cs",
+    "tests/Engine.Tests/Kernels/KernelMergeSpec.cs",
+    "tests/Engine.Tests/Kernels/KernelRandomSpec.cs",
+    "tests/Engine.Tests/Kernels/見本",
+    "tests/Engine.Tests/Kernels/道具"
   ],
   "checks": [
     {

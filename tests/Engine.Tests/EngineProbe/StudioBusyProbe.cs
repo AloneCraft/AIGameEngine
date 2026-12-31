@@ -8,7 +8,7 @@ namespace AIGameEngine.EngineProbe;
 /// <summary>
 /// AI の作業中で画面を操作できない間に、「終了」で閉じられるか、使えない操作を断るかを測る。
 /// 本物の <c>codex</c> は使わず、この検査役を <c>codex</c> の名前で写し、合図があるまで終わらない AI の代わりにする。
-/// 操作は <c>tools/StudioCli</c> で行う。リポジトリの直下で実行する。
+/// 操作は <c>Studio.Desktop --studio-cli</c> で行う。リポジトリの直下で実行する。
 /// </summary>
 internal static class StudioBusyProbe{
     /// <summary>この環境変数があるとき、検査役は AI の代わりとして動く。値は、合図のファイルを置くフォルダー。</summary>
@@ -67,7 +67,7 @@ internal static class StudioBusyProbe{
         foreach(var Item in Directory.GetFiles(AppContext.BaseDirectory)){File.Copy(Item,Path.Combine(Folder,Path.GetFileName(Item)));}
         var Extension="";
         if(OperatingSystem.IsWindows()){Extension=".exe";}
-        File.Move(Path.Combine(Folder,"EngineProbe"+Extension),Path.Combine(Folder,"codex"+Extension));
+        File.Move(Path.Combine(Folder,"Engine.Tests"+Extension),Path.Combine(Folder,"codex"+Extension));
         return Folder;
     }
     /// <summary>Studio は MCP のファイルが無いと AI を起動しない。リポジトリには触れず、ここに空のファイルを置く。AI の代わりは MCP を使わない。</summary>
@@ -85,7 +85,7 @@ internal static class StudioBusyProbe{
         private readonly int Pid;
 
         internal Session(string Root,string Tools,string Engine,string Work){
-            this.Cli=Path.Combine(Root,"tools","StudioCli","bin","Debug","net10.0","StudioCli.dll");
+            this.Cli=Path.Combine(Root,"Studio.Desktop","bin","Debug","Studio.Desktop.dll");
             this.Tools=Tools;
             this.Games=Path.Combine(Work,"Games");
             this.Signals=Directory.CreateDirectory(Path.Combine(Work,"signals")).FullName;
@@ -187,6 +187,7 @@ internal static class StudioBusyProbe{
             Start.Environment["PATH"]=this.Tools+Path.PathSeparator+Environment.GetEnvironmentVariable("PATH");
             Start.Environment[PretendVariable]=this.Signals;
             Start.ArgumentList.Add(this.Cli);
+            Start.ArgumentList.Add("--studio-cli");
             foreach(var Arg in Args){Start.ArgumentList.Add(Arg);}
             if(this.Pid!=0){
                 Start.ArgumentList.Add("--pid");

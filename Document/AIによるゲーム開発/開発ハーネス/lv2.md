@@ -19,12 +19,12 @@ CLI と MCP は [Authoring の共通処理](../../../Authoring/GameHarness/GameD
 エンジンのルートから PowerShell で実行する。.NET SDK と [テンプレート素材](../../../README.md) が必要。ゲームはエンジンのソースを直接使う。ゲームの組み立てには、先に組み立てた Studio を使う。
 
 ```powershell
-dotnet build Studio.Desktop/Studio.Desktop.csproj -c Debug
+dotnet build Studio.Desktop/Studio.Desktop.csproj
 $h = 'Studio.Desktop/bin/Debug/Studio.Desktop.dll'
 dotnet $h --game-harness list
 dotnet $h --game-harness new Walk TopDown
 dotnet $h --game-harness context Walk
-dotnet $h --game-harness play Walk tools/GameHarness/examples/topdown.json
+dotnet $h --game-harness play Walk src/Engine/Tools/GameHarness/examples/topdown.json
 ```
 
 既存のゲームには `new` を実行せずに `context` から始める。既定の保存先は `Games`。各コマンドの末尾に `--games PATH`、`--engine PATH`、`--assets PATH` を指定できる。`--assets` はテンプレート名のフォルダーを含む親を指し、新規作成時にゲームのローカル設定へ記録する。既存ゲームの素材登録を変更する場合は Studio または MCP の `bind_assets` を使う。
@@ -61,7 +61,7 @@ dotnet $h --game-harness review Walk .artifacts/walk-plan.json
 ```powershell
 dotnet $h --game-harness apply Walk .artifacts/walk-plan.json
 dotnet $h --game-harness check Walk
-dotnet $h --game-harness play Walk tools/GameHarness/examples/topdown.json
+dotnet $h --game-harness play Walk src/Engine/Tools/GameHarness/examples/topdown.json
 ```
 
 - 1 ファイルの変更は 1 件にまとめる。`members` は既存シーンの複数ノードを扱える。複合値を変えるときは残す成分も含めて値を渡す。

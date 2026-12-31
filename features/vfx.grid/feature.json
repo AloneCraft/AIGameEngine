@@ -27,30 +27,30 @@
     "Document/視覚効果/計算の作り方/lv2.md"
   ],
   "sources": [
-    "src/Kernels",
+    "src/CodeAnalysis/Kernels",
     "src/Engine/Core/Effects",
     "src/Engine/Rendering/Effects",
-    "src/Effects",
-    "src/Runtime.Core/Portable",
-    "src/Runtime.Browser",
-    "src/Runtime.Android/Effects/AndroidEffects.cs",
-    "src/Runtime.Core/Windows/EffectSurroundings.cs",
-    "src/Windows/Graphics/StageEffects.cs",
+    "src/Engine/Effects",
+    "src/Engine/Runtime.Core/Portable",
+    "src/Engine/Runtime.Browser",
+    "tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs",
+    "src/Engine/Runtime.Core/Windows/EffectSurroundings.cs",
+    "src/Engine/Windows/Graphics/StageEffects.cs",
     "src/CodeAnalysis/EffectSystemEmitter.cs",
     "plugins/Smoke",
     "assets/Shaders/GasVolume.hlsl"
   ],
   "frozen": [
-    "tests/粒のテスト/EffectVolumeSpec.cs",
-    "tests/粒のテスト/SmokeSpec.cs",
-    "tests/粒のテスト/見本/Steam.cs",
-    "tests/粒のテスト/道具/Volumes.cs",
-    "tests/粒のテスト/道具/GasReference.cs",
-    "tests/粒のテスト/道具/KernelProblems.cs",
-    "tests/粒のテスト/道具/AndroidGl.Volumes.cs",
+    "tests/Engine.Tests/Effects/EffectVolumeSpec.cs",
+    "tests/Engine.Tests/Effects/SmokeSpec.cs",
+    "tests/Engine.Tests/Effects/見本/Steam.cs",
+    "tests/Engine.Tests/Effects/道具/Volumes.cs",
+    "tests/Engine.Tests/Effects/道具/GasReference.cs",
+    "tests/Engine.Tests/Effects/道具/KernelProblems.cs",
+    "tests/Engine.Tests/AndroidGl/AndroidGl.Volumes.cs",
     "tests/EffectVolumeProbe/Probe.cs",
     "tests/EffectVolumeProbe/Scenes",
-    "tests/EngineProbe/EffectVolumeProbe.cs"
+    "tests/Engine.Tests/EngineProbe/EffectVolumeProbe.cs"
   ],
   "checks": [
     {
@@ -74,7 +74,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -197,7 +197,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "effects.volume",
         "{measure}"
       ],
@@ -275,7 +276,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "effects.volume-cost",
         "{measure}"
       ],

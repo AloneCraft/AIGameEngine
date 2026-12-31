@@ -21,10 +21,10 @@
     "Document/アニメーション/lv1.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccMotionDriven.cs"
+    "src/Engine/Authoring/Dcc/DccMotionDriven.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccMotionDrivenSpec.cs"
+    "tests/Engine.Tests/Authoring/DccMotionDrivenSpec.cs"
   ],
   "checks": [
     {

@@ -32,20 +32,21 @@
     "Document/ゲーム画面のUI/実装と段階/lv2.md"
   ],
   "sources": [
+    "assets/Shaders/Stage/StagePresentation.hlsl",
     "src/Engine/Core/UiMenu",
     "src/Engine/Rendering/Pipeline/StagePipelinePlan.cs",
     "src/Engine/Rendering/RenderScreenLayer.cs",
     "src/Engine/Rendering/Server/RenderServer.cs",
-    "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
-    "src/Runtime.Ui",
-    "src/Runtime.Core/Windows/ScreenUi.cs",
-    "src/Runtime.Core/Windows/UiScreenView.cs",
-    "src/Windows/Graphics/StageRenderer.SceneHold.cs",
-    "src/Windows/Graphics/StageRenderer.ScreenLayer.cs"
+    "src/CodeAnalysis/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
+    "src/Engine/Runtime.Ui",
+    "src/Engine/Runtime.Core/Windows/ScreenUi.cs",
+    "src/Engine/Runtime.Core/Windows/UiScreenView.cs",
+    "src/Engine/Windows/Graphics/StageRenderer.SceneHold.cs",
+    "src/Engine/Windows/Graphics/StageRenderer.ScreenLayer.cs"
   ],
   "frozen": [
-    "tests/画面UIのテスト/UiSceneSpec.cs",
-    "tests/EngineProbe/UiSceneProbe.cs",
+    "tests/Engine.Tests/Ui/UiSceneSpec.cs",
+    "tests/Engine.Tests/EngineProbe/UiSceneProbe.cs",
     "tests/UiMenuProbe/Scenes.cs",
     "tests/UiMenuProbe/Assets/場面"
   ],
@@ -81,7 +82,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:1"
       ]
@@ -172,7 +173,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "ui.scene",
         "{measure}"
       ],
@@ -231,7 +233,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "ui.scene-hold",
         "{measure}"
       ],
@@ -277,7 +280,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "ui.scene-cost",
         "{measure}"
       ],

@@ -64,9 +64,9 @@ AI に最初に渡す 1 枚の仕様。作者が読んで判断できる長さ�
 ## コマンド
 
 ```powershell
-dotnet build tools/EngineHarness/EngineHarness.csproj
-$e = 'tools/EngineHarness/bin/Debug/net10.0/EngineHarness.dll'
-dotnet $e check physics.baseline --stage 2
+dotnet build Studio.Desktop/Studio.Desktop.csproj
+$e = 'Studio.Desktop/bin/Debug/Studio.Desktop.dll'
+dotnet $e --engine-harness check physics.baseline --stage 2
 ```
 
 | コマンド | 動作 |
@@ -123,7 +123,7 @@ dotnet $e check physics.baseline --stage 2
 
 ## ハーネス自身の試験
 
-`dotnet test tests/EngineHarnessTests/EngineHarnessTests.csproj` で、エンジンをビルドせずに進行役の判断を確かめる。検査を緩めた場合、試験が 0 件の場合、壊した実装を見逃した場合、必要なプログラムがない場合に、合格にしないことを含む。共通の入口は [`accept.json`](../../../tools/EngineHarness/accept.json)。
+`dotnet test tests/Engine.Tests/Engine.Tests.csproj --filter "FullyQualifiedName~EngineHarness"` で、エンジンをビルドせずに進行役の判断を確かめる。検査を緩めた場合、試験が 0 件の場合、壊した実装を見逃した場合、必要なプログラムがない場合に、合格にしないことを含む。共通の入口は [`accept.json`](../../../tools/EngineHarness/accept.json)。
 
 ## 未決事項
 

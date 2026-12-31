@@ -24,12 +24,12 @@
     "Document/AIによるゲーム開発/変化に備える設計/lv2.md"
   ],
   "sources": [
-    "tools/EngineHarness/TrialHarness.cs",
-    "tools/EngineHarness/TrialFiles.cs",
-    "tools/EngineHarness/WorkspaceCopy.cs"
+    "src/Engine/Tools/EngineHarness/TrialHarness.cs",
+    "src/Engine/Tools/EngineHarness/TrialFiles.cs",
+    "src/Engine/Tools/EngineHarness/WorkspaceCopy.cs"
   ],
   "frozen": [
-    "tests/EngineHarnessTests/TrialHarness.cs"
+    "tests/Engine.Tests/EngineHarness/TrialHarness.cs"
   ],
   "checks": [
     {

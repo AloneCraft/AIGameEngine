@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace AIGameEngine.CodeAnalysis.Tests;
 
 /// <summary>場面の中に置いた場面が、同じ中身を手で書いた場面と同じになるか。</summary>
+[Collection("GeneratedWorldBackend")]
 public sealed class SceneJsonComposerSpec{
     private const string Transform="AIGameEngine.Entities.Transform";
     // 扉の場面。枠の下に取っ手がある。

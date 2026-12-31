@@ -29,13 +29,14 @@
     "Document/AIによるゲーム開発/開発ハーネス/lv2.md"
   ],
   "sources": [
-    "Authoring/GameWorkspace.cs",
-    "Authoring/GameChangeReview.cs",
-    "Authoring/GameHarness"
+    "src/Engine/Authoring/GameWorkspace.Documents.cs",
+    "src/Engine/Authoring/GameWorkspace.cs",
+    "src/Engine/Authoring/GameChangeReview.cs",
+    "src/Engine/Authoring/GameHarness"
   ],
   "frozen": [
-    "tests/AuthoringTests/GameDevelopment.cs",
-    "tests/AuthoringTests/GameChangeReview.cs"
+    "tests/Engine.Tests/Authoring/GameDevelopment.cs",
+    "tests/Engine.Tests/Authoring/GameChangeReview.cs"
   ],
   "checks": [
     {

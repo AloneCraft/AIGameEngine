@@ -2,8 +2,8 @@
   {
     "id": "always-both-ways",
     "breaks": "片方向の近道も戻れる",
-    "file": "plugins/Navigation/Runtime/NavMesh.Links.cs",
-    "find": "if(Item.BothWays){ this.Add(To,From); }",
+    "file": "src/Engine/Plugins/Navigation.Core/NavMesh.Links.cs",
+    "find": "if(Item.BothWays){this.Add(To,From);}",
     "replace": "this.Add(To,From);",
     "caughtBy": [
       "passages"

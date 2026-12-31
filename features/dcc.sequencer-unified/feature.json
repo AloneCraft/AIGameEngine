@@ -21,10 +21,10 @@
     "Document/シーケンサー/lv1.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccSequencerUnified.cs"
+    "src/Engine/Authoring/Dcc/DccSequencerUnified.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccSequencerUnifiedSpec.cs"
+    "tests/Engine.Tests/Authoring/DccSequencerUnifiedSpec.cs"
   ],
   "checks": [
     {

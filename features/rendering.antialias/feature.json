@@ -19,12 +19,12 @@
     "Document/輪郭のならし/lv1.md"
   ],
   "sources": [
-    "src/Windows/Graphics",
+    "src/Engine/Windows/Graphics",
     "assets/Shaders",
-    "src/Runtime.Core/Windows/EnvironmentCollection.cs"
+    "src/Engine/Runtime.Core/Windows/EnvironmentCollection.cs"
   ],
   "frozen": [
-    "tests/EngineProbe/AntiAliasingProbe.cs",
+    "tests/Engine.Tests/EngineProbe/AntiAliasingProbe.cs",
     "tests/AntiAliasingProbe/Probe.cs",
     "tests/AntiAliasingProbe/Scenes/Lvl_AntiAliasingProbe.json",
     "tests/AntiAliasingProbe/Scenes/ProbeGameMode.json"
@@ -37,7 +37,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -68,7 +68,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "antialias.pictures",
         "{measure}"
       ],

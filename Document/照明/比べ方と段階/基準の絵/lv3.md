@@ -201,19 +201,19 @@ Windows と GPU が要る。他の重い処理を止め、リポジトリの一�
 1. 機能票の検査の道具を組み立てる。
 
    ```bash
-   dotnet build tools/EngineHarness/EngineHarness.csproj
+   dotnet build Studio.Desktop/Studio.Desktop.csproj
    ```
 
 2. CPU だけの検査を行う。絵の指紋もここで確かめる。
 
    ```bash
-   dotnet tools/EngineHarness/bin/Debug/net10.0/EngineHarness.dll check gi.reference --stage 5
+   dotnet Studio.Desktop/bin/Debug/Studio.Desktop.dll --engine-harness check gi.reference --stage 5
    ```
 
 3. 成績表を作る。検査用のゲームを組み立て、5 場面を 3 つの品質で撮り、採点までを一度に行う。
 
    ```bash
-   dotnet tools/EngineHarness/bin/Debug/net10.0/EngineHarness.dll check gi.reference
+   dotnet Studio.Desktop/bin/Debug/Studio.Desktop.dll --engine-harness check gi.reference
    ```
 
 4. `.artifacts/gi-reference/scorecard/scorecard.md` に表ができる。撮った絵も同じ場所にある。表をこの文書へ写し、機材、ドライバー、日付、版を書く。
@@ -221,7 +221,7 @@ Windows と GPU が要る。他の重い処理を止め、リポジトリの一�
 5. わざと壊した版の試験も含めて、全部を行い直す。合格すると `features/gi.reference/accepted.json` ができる。
 
    ```bash
-   dotnet tools/EngineHarness/bin/Debug/net10.0/EngineHarness.dll accept gi.reference
+   dotnet Studio.Desktop/bin/Debug/Studio.Desktop.dll --engine-harness accept gi.reference
    ```
 
 採点だけをやり直すときは、撮った絵のフォルダーを渡す。

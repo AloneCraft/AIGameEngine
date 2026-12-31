@@ -2,7 +2,7 @@
   {
     "id": "drop-brackets",
     "breaks": "右側の同じ強さの式を、かっこなしで書く",
-    "file": "Authoring/EffectNodes.cs",
+    "file": "src/Engine/Authoring/EffectNodes.cs",
     "find": "Write(Node.Inputs[1],Mine+1)",
     "replace": "Write(Node.Inputs[1],Mine)",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "loop",
     "breaks": "輪につなごうとしても、断ったことを知らせない",
-    "file": "Authoring/EffectNodes.cs",
+    "file": "src/Engine/Authoring/EffectNodes.cs",
     "find": "throw new InvalidOperationException(\"ノードを輪につなぐことはできません。\");",
     "replace": "return;",
     "caughtBy": [
@@ -22,7 +22,7 @@
   {
     "id": "tidy-file",
     "breaks": "保存のついでに、ファイル全体の空白を整える",
-    "file": "Authoring/EffectBlocks.cs",
+    "file": "src/Engine/Authoring/EffectBlocks.cs",
     "find": "return this.Source.Remove(Span.Start,Span.Length).Insert(Span.Start,Text);",
     "replace": "return CSharpSyntaxTree.ParseText(this.Source.Remove(Span.Start,Span.Length).Insert(Span.Start,Text)).GetRoot().NormalizeWhitespace().ToFullString();",
     "caughtBy": [

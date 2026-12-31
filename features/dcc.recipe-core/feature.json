@@ -36,11 +36,11 @@
     "Document/ゲームプロジェクト/素材管理/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc",
-    "Authoring/GameArchive.cs"
+    "src/Engine/Authoring/Dcc",
+    "src/Engine/Authoring/GameArchive.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccRecipeCoreSpec.cs"
+    "tests/Engine.Tests/Authoring/DccRecipeCoreSpec.cs"
   ],
   "checks": [
     {

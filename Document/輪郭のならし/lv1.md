@@ -23,7 +23,7 @@
 
 ## 測り方と結果（2026-12-27、GeForce RTX 4060 Ti）
 
-`tests/EngineProbe` の `antialias.pictures`。暗い壁の前に光る細い棒を並べた場面を `tests/AntiAliasingProbe` で描く。正解の絵は、1 画素に 16 点で描いて縮めた絵。
+`tests/Engine.Tests/EngineProbe` の `antialias.pictures`。暗い壁の前に光る細い棒を並べた場面を `tests/AntiAliasingProbe` で描く。正解の絵は、1 画素に 16 点で描いて縮めた絵。
 
 | 値 | 切 | `Fxaa` |
 | --- | --- | --- |

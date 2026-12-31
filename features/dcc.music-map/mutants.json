@@ -2,7 +2,7 @@
   {
     "id": "wrong-bar-boundary",
     "breaks": "次の小節頭ティックの繰り上げ計算を誤る",
-    "file": "Authoring/Dcc/DccMusicMap.cs",
+    "file": "src/Engine/Authoring/Dcc/DccMusicMap.cs",
     "find": "return SafeTick+(Pos.TicksPerBar-Remainder);",
     "replace": "return SafeTick+Remainder;",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "leak-raw-humming-path",
     "breaks": "元の鼻歌録音ファイルパスを曲の地図タイトルへ漏洩させる",
-    "file": "Authoring/Dcc/DccMusicMap.cs",
+    "file": "src/Engine/Authoring/Dcc/DccMusicMap.cs",
     "find": "Title=$\"HummedTheme_{MidiNote}\",",
     "replace": "Title=$\"HummedTheme_{MidiNote}_{RawRecordingPath}\",",
     "caughtBy": [
@@ -22,7 +22,7 @@
   {
     "id": "wrong-frequency-scaling",
     "breaks": "鼻歌・日常音の支配周波数推定を1オクターブ低く誤算する",
-    "file": "Authoring/Dcc/DccMusicMap.cs",
+    "file": "src/Engine/Authoring/Dcc/DccMusicMap.cs",
     "find": "return Math.Clamp(Crossings/DurationSeconds,40f,4000f);",
     "replace": "return Math.Clamp((Crossings/DurationSeconds)*0.5f,40f,4000f);",
     "caughtBy": [

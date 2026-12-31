@@ -72,7 +72,7 @@
 **確かめたのは、Linux の上で CPU が描く環境だけである。本物の GPU と Windows では、まだ動かしていない。** 計算の試験は Vulkan の 2 つの描画器（llvmpipe と SwiftShader）、ゲームの試験は Wine と vkd3d-proton で行った。Windows の PC では、次を実行して確かめる。
 
 ```powershell
-dotnet run --project tools/EngineHarness -- accept rendering.toon
+dotnet run --project Studio.Desktop -- --engine-harness accept rendering.toon
 ```
 
 ```powershell
