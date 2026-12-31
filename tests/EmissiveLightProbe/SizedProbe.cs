@@ -75,8 +75,11 @@ internal struct SizedProbeCameraSystem:ISystem{
     }
 }
 internal struct SizedProbeVolumeSettingsSystem:ISystem{
+    /// <summary>EMISSIVE_PROBE_STOPS：露出を上げる段数。暗い床は、表示用の 256 段階では 1 段階が 10% を超えるので、明るく写して細かく読む。</summary>
+    private static readonly float Stops=float.Parse(Environment.GetEnvironmentVariable("EMISSIVE_PROBE_STOPS")??"0",CultureInfo.InvariantCulture);
     /// <summary>筒の中では、角の暗がりを切る。光線が届いた量だけを測るため。</summary>
     public void Update(ref PostProcessVolume Volume){
+        Volume.ExposureCompensation=Stops;
         if(ProbeMode.Name.StartsWith("shaft-",StringComparison.Ordinal)){Volume.AmbientOcclusionIntensity=0f;}
     }
 }

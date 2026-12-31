@@ -718,7 +718,7 @@ float4 DisplayEncode(int2 pixel)
 }
 
 // 続くコマを重ねて、輪郭をならす。Source = このコマの色、First = 動いた物の画面上の動き、Second = 前のコマまでを重ねた絵（a = 明るさのずれの平均）。
-// A.x = 止まっている所で新しい絵を混ぜる割合（1 なら前の絵を使わない）、A.y = 動いている所の割合。
+// A.x = 止まっている所で新しい絵を混ぜる割合（1 なら前の絵を使わない）、A.y = 動いている所の割合、A.z = コマの番号（64 で繰り返す）。
 // 明るい 1 点が輪郭の平均を独り占めしないよう、線形の色を 0～1 に縮めてから平均し、最後に戻す。
 float3 Compress(float3 color)
 {
@@ -760,6 +760,15 @@ float4 EarlierBetween(float2 place)
         }
     }
     return sum;
+}
+// 重ねた絵は 16 ビットの小数で残す。書き込みの丸めに任せると、1 コマに混ぜる分が小さいので、同じ向きの端数が積もり、平らな面まで数 % 暗くなる。
+// 端数の大きさに応じた確率で切り上げ、平均した誤差を 0 にする。value は 0 以上。
+float3 RoundToHalf(float3 value, int2 pixel)
+{
+    float2 place = float2(pixel) + float2(5.588238, 3.17) * A.z;
+    float3 chance = float3(Noise(place), Noise(place + float2(17.3, 47.1)), Noise(place + float2(59.8, 23.4)));
+    // 32 ビットの小数の仮数は、16 ビットの小数より 13 ビット長い。
+    return asfloat((asuint(value) + uint3(chance * 8192.0)) & ~0x1fffu);
 }
 float4 Temporal(int2 pixel, float2 uv)
 {
@@ -827,7 +836,7 @@ float4 Temporal(int2 pixel, float2 uv)
         share = lerp(A.x, A.y, changed);
     }
     float3 blended = lerp(kept, here, share);
-    return float4(Encode(max(Expand(max(FromLumaChroma(blended), 0.0)), 0.0)).rgb, offset);
+    return float4(RoundToHalf(Encode(max(Expand(max(FromLumaChroma(blended), 0.0)), 0.0)).rgb, pixel), offset);
 }
 
 [numthreads(8, 8, 1)]
