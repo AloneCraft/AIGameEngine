@@ -203,7 +203,7 @@ internal sealed class ProfilePane:UserControl{
     private static StackPanel Legend(params (string Color,string Text)[] Items){
         var Row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=12,Margin=new Thickness(1,0,0,0)};
         foreach(var (Color,Text) in Items){
-            Row.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={
+            Row.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,Spacing=2,Children={
                 new Rectangle{Width=10,Height=10,Fill=Ui.Brush(Color),VerticalAlignment=VerticalAlignment.Center},Ui.Text(Text,Quiet:true)}});
         }
         return Row;

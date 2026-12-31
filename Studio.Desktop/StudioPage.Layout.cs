@@ -40,8 +40,9 @@ public sealed partial class StudioPage{
         };
         this.NavigationPreview.InputHost.LostFocus+=(_,_)=>this.ReleaseSunKey();
         this.NavigationPreview.InputHost.KeyUp+=(_,Args)=>{
-            if(Args.Key is VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){this.ReleaseSunKey();}
-            if(Args.Key is VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift or VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){
+            var Key=Args.Typed();
+            if(Key is VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){this.ReleaseSunKey();}
+            if(Key is VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift or VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){
                 this.DrawGizmo();
             }
         };
@@ -53,19 +54,20 @@ public sealed partial class StudioPage{
             this.DrawGizmo();
         });
         this.NavigationPreview.InputHost.KeyDown+=(_,Args)=>{
+            var Key=Args.Typed();
             if(Args.Handled){return;}
-            if(Args.Key is VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift or VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){
+            if(Key is VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift or VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){
                 this.DrawGizmo();
             }
             if(KeyHeld(VirtualKey.Control)){
-                if(Args.Key==VirtualKey.L){
+                if(Key==VirtualKey.L){
                     this.HoldSun();
                     Args.Handled=true;
                 }
                 return;
             }
-            if(this.NavigationPreview.IsRightLooking||this.NavigationPreview.IsToolKeySuppressed(Args.Key)){return;}
-            switch(Args.Key){
+            if(this.NavigationPreview.IsRightLooking||this.NavigationPreview.IsToolKeySuppressed(Key)){return;}
+            switch(Key){
                 case VirtualKey.Q:this.SelectTool("Position");break;
                 case VirtualKey.W:this.SelectTool("Rotation");break;
                 case VirtualKey.E:this.SelectTool("Scale");break;

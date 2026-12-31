@@ -20,7 +20,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- 左：ファイル作成・取込・一覧 -->
-            <Grid RowSpacing="2" Background="{StaticResource UiPanel}" Padding="4">
+            <Grid RowSpacing="2" Background="{StaticResource UiPanel}" Padding="1">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -60,7 +60,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <Grid Background="{StaticResource UiPanel}" Padding="6,4" ColumnSpacing="4">
+                <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -87,7 +87,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="2*"/>
                     </Grid.ColumnDefinitions>
-                    <Grid RowSpacing="2" Background="{StaticResource UiPanel}" Padding="4">
+                    <Grid RowSpacing="2" Background="{StaticResource UiPanel}" Padding="1">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
@@ -95,7 +95,7 @@
                         <Button x:Name="AddFloor" ui:Ui.Icon="floor" ui:Ui.Label="床を追加" Click="AddSceneFloor"/>
                         <ListView Grid.Row="1" x:Name="SceneNodes" SelectionChanged="NodeSelected" AutomationProperties.Name="シーン階層"/>
                     </Grid>
-                    <Grid Grid.Column="1" RowSpacing="4" Background="{StaticResource UiPanel}" Padding="6">
+                    <Grid Grid.Column="1" RowSpacing="2" Background="{StaticResource UiPanel}" Padding="1">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
@@ -121,7 +121,7 @@
             </Grid>
         </Grid>
 
-        <Grid Grid.Row="1" Background="{StaticResource UiPanel}" Padding="8,6" ColumnSpacing="6">
+        <Grid Grid.Row="1" Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>

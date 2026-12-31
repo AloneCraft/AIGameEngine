@@ -107,7 +107,7 @@ public sealed partial class StudioPage{
         var History=this.CurrentSceneHistory();
         var Root=new StackPanel{Spacing=UiScale.Gap,Width=UiScale.Size(360)};
 
-        var Quick=new Grid{ColumnSpacing=4};
+        var Quick=new Grid{ColumnSpacing=2};
         Quick.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
         Quick.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
         var UndoBtn=Ui.Button("undo","元に戻す");
@@ -133,7 +133,7 @@ public sealed partial class StudioPage{
                 Text="まだ変更履歴はありません。\n移動・回転・拡縮・追加・編集するとここに追加されます。",
                 Foreground=Ui.Brush("UiSub"),
                 TextWrapping=TextWrapping.Wrap,
-                Margin=new Thickness(6,8,6,8),
+                Margin=new Thickness(1),
             });
         }else{
             var List=new StackPanel{Spacing=2};
@@ -143,7 +143,7 @@ public sealed partial class StudioPage{
                 var IsCurrent=Index==History.Cursor;
                 var IsFuture=Index>History.Cursor;
 
-                var Content=new Grid{ColumnSpacing=8,HorizontalAlignment=HorizontalAlignment.Stretch};
+                var Content=new Grid{ColumnSpacing=2,HorizontalAlignment=HorizontalAlignment.Stretch};
                 Content.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
                 Content.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
                 Content.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
@@ -184,7 +184,7 @@ public sealed partial class StudioPage{
                     Content=Content,
                     HorizontalAlignment=HorizontalAlignment.Stretch,
                     HorizontalContentAlignment=HorizontalAlignment.Stretch,
-                    Padding=new Thickness(8,5,8,5),
+                    Padding=new Thickness(1),
                     Background=IsCurrent?Ui.Brush("UiVioletDim"):Ui.Brush("UiClear"),
                     BorderBrush=IsCurrent?Ui.Brush("UiViolet"):Ui.Brush("UiClear"),
                     BorderThickness=new Thickness(1),

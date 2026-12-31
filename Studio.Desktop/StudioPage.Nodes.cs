@@ -213,7 +213,7 @@ public sealed partial class StudioPage{
     private void NodesKeyDown(object Sender,KeyRoutedEventArgs Args){
         if(this.EndRename!=null||KeyHeld(VirtualKey.Control)||KeyHeld(VirtualKey.Menu)||this.FindNode(this.ActiveNodeId) is not {} Node){return;}
         var Folded=this.FoldedNodes.Contains(Node.Entry.Id);
-        switch(Args.Key){
+        switch(Args.Typed()){
             case VirtualKey.F:if(!this.FocusSelectedNode()){return;}break;
             case VirtualKey.F2:this.RenameNode(InDetail:false);break;
             case VirtualKey.Enter:

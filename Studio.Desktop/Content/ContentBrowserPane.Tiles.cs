@@ -28,8 +28,9 @@ public sealed partial class ContentBrowserPane{
 
     private int TileSize=StudioSettings.ContentTile;
     private double TileWidth=>UiScale.Size(TileWidths[this.TileSize]);
-    private double TileHeight=>this.TileWidth+UiScale.Size(50);
-    private int Columns=>Math.Max(1,(int)((this.Scroll.ActualWidth-12)/(this.TileWidth+6)));
+    //絵、色の線 2px、名前 2 行と種類 1 行、上下 1px。
+    private double TileHeight=>this.TileWidth+4+UiScale.Line*3;
+    private int Columns=>Math.Max(1,(int)((this.Scroll.ActualWidth-12)/(this.TileWidth+UiScale.Gap)));
 
     private void InitializeTiles(){
         this.Empty.Foreground=Ui.Brush("UiSub");
@@ -74,7 +75,7 @@ public sealed partial class ContentBrowserPane{
             this.Shown.Clear();
             this.Board.Children.Clear();
         }
-        var (Width,Height,Columns)=(this.TileWidth+6,this.TileHeight+6,this.Columns);
+        var (Width,Height,Columns)=(this.TileWidth+UiScale.Gap,this.TileHeight+UiScale.Gap,this.Columns);
         this.Board.Height=Math.Ceiling(this.Items.Length/(double)Columns)*Height+8;
         var From=Math.Max(0,(int)(this.Scroll.VerticalOffset/Height)-1)*Columns;
         var To=Math.Min(this.Items.Length,((int)((this.Scroll.VerticalOffset+this.Scroll.ActualHeight)/Height)+2)*Columns);
@@ -103,14 +104,11 @@ public sealed partial class ContentBrowserPane{
         var Line=new Border{Background=Item.IsFolder?Ui.Brush("UiClear"):Ui.Tint(Item.Type.Color)};
         SetRow(Line,1);
         Look.Children.Add(Line);
-        var Texts=new Grid{Padding=new(4,2)};
-        Texts.RowDefinitions.Add(new());
-        Texts.RowDefinitions.Add(new(){Height=GridLength.Auto});
-        Texts.Children.Add(new TextBlock{Text=Item.Name,FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap,MaxLines=2,TextTrimming=TextTrimming.CharacterEllipsis,
+        var Texts=new StackPanel{Padding=new(1)};
+        Texts.Children.Add(new TextBlock{Text=Item.Name,FontSize=UiScale.Small,LineHeight=UiScale.Line,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,TextWrapping=TextWrapping.Wrap,MaxLines=2,TextTrimming=TextTrimming.CharacterEllipsis,
             TextAlignment=Item.IsFolder?TextAlignment.Center:TextAlignment.Left});
         if(!Item.IsFolder){
-            var Kind=new TextBlock{Text=Item.Type.Name,FontSize=UiScale.Small*.88,Foreground=Ui.Brush("UiSub"),TextTrimming=TextTrimming.CharacterEllipsis,MaxLines=1};
-            SetRow(Kind,1);
+            var Kind=new TextBlock{Text=Item.Type.Name,FontSize=UiScale.Small*.88,LineHeight=UiScale.Line,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,Foreground=Ui.Brush("UiSub"),TextTrimming=TextTrimming.CharacterEllipsis,MaxLines=1};
             Texts.Children.Add(Kind);
         }
         SetRow(Texts,2);
@@ -176,7 +174,7 @@ public sealed partial class ContentBrowserPane{
     private void Reveal(string Path){
         var Index=Array.FindIndex(this.Items,Item=>Item.Path==Path);
         if(Index<0||this.Scroll.ActualHeight<=0){return;}
-        var Top=Index/this.Columns*(this.TileHeight+6);
+        var Top=Index/this.Columns*(this.TileHeight+UiScale.Gap);
         if(Top<this.Scroll.VerticalOffset||Top+this.TileHeight>this.Scroll.VerticalOffset+this.Scroll.ActualHeight){
             this.Scroll.ChangeView(null,Top,null,disableAnimation:true);
             this.Scroll.UpdateLayout();

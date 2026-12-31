@@ -13,6 +13,12 @@ public static class Ui{
     /// <summary>右端に薄く出す文字。キー操作や種類を書く。</summary>
     public static readonly DependencyProperty NoteProperty=Register("Note");
 
+    /// <summary>窓のタブと上のメニューのように、目立たせる文字。部品の形（Style）から指定する。</summary>
+    public static readonly DependencyProperty ProminentProperty=DependencyProperty.RegisterAttached(
+        "Prominent",typeof(bool),typeof(Ui),new PropertyMetadata(false,(Target,_)=>Compose((ContentControl)Target)));
+    public static bool GetProminent(DependencyObject Target)=>(bool)Target.GetValue(ProminentProperty);
+    public static void SetProminent(DependencyObject Target,bool Value)=>Target.SetValue(ProminentProperty,Value);
+
     private static DependencyProperty Register(string Name)=>DependencyProperty.RegisterAttached(
         Name,typeof(string),typeof(Ui),new PropertyMetadata(null,(Target,_)=>Compose((ContentControl)Target)));
 
@@ -25,8 +31,15 @@ public static class Ui{
 
     private static void Compose(ContentControl Target){
         var Label=GetLabel(Target);
+        //形を付けただけの、アイコンも文字もない部品は中身を替えない。
+        if(Label==null&&GetIcon(Target)==null){return;}
         if(!string.IsNullOrEmpty(Label)){AutomationProperties.SetName(Target,Label);}
-        Target.Content=Line(GetIcon(Target),Label,GetNote(Target));
+        var Row=Line(GetIcon(Target),Label,GetNote(Target));
+        //窓のタブと上のメニューは目立つ文字なので大きくする。TextBlock の既定の形が部品の文字の大きさを上書きするため、ここで形を替える。
+        if(GetProminent(Target)){
+            Enlarge(Row);
+        }
+        Target.Content=Row;
     }
 
     /// <summary>アイコン、文字、右端の補助の文字を、見やすい間隔で並べる。</summary>
@@ -51,6 +64,12 @@ public static class Ui{
             Row.ColumnDefinitions.Add(new(){Width=Width});
             Row.Children.Add(Text);
         }
+    }
+
+    /// <summary>並びの中の文字を、タブの大きさにする。</summary>
+    internal static Grid Enlarge(Grid Row){
+        foreach(var Text in Row.Children.OfType<TextBlock>()){Text.Style=Style("UiTabLabel");}
+        return Row;
     }
 
     internal static Button Button(string Icon,string Label,Action? Click=null){

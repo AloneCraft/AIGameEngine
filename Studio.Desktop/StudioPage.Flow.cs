@@ -90,7 +90,7 @@ public sealed partial class StudioPage{
         Connectors.Children.Add(Fork);
         this.FlowNodes.Children.Add(Connectors);
 
-        var Row=new Grid{ColumnSpacing=8};
+        var Row=new Grid{ColumnSpacing=2};
         foreach(var Target in Paths){
             var Button=this.FlowButton(Target,Source,false);
             Button.Margin=new Thickness();

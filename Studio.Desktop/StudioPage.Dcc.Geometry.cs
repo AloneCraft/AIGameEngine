@@ -78,7 +78,7 @@ internal sealed class DccGeometryPane:UserControl {
         Body.Children.Add(this.CanvasHost);
         var Side=new ScrollViewer{
             Background=Ui.Brush("UiPanel"),
-            Padding=new Thickness(8),
+            Padding=new Thickness(1),
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
             Content=this.OptionsPanel
         };
@@ -91,13 +91,13 @@ internal sealed class DccGeometryPane:UserControl {
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var TopHost=new Border{
             Background=Ui.Brush("UiPanel"),
-            Padding=new Thickness(6,4),
+            Padding=new Thickness(1),
             Child=new ScrollViewer{Content=TopBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}
         };
         Layout.Children.Add(TopHost);
         Grid.SetRow(Body,1);
         Layout.Children.Add(Body);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 

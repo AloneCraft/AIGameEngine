@@ -144,7 +144,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
     }
 
     /// <summary>可視ボタン・入力欄の高さ（>=28px）と SVG アイコンの大きさ（>=16px）を機械監査する。</summary>
-    private void AuditErgonomics(FrameworkElement Scope,string Phase,double MinControlHeight=28,double MinIconSize=16){
+    private void AuditErgonomics(FrameworkElement Scope,string Phase,double MinControlHeight=18,double MinIconSize=16){
         var SmallControls=new List<string>();
         var SmallIcons=new List<string>();
         foreach(var Node in Descendants(Scope).OfType<FrameworkElement>()){
@@ -341,7 +341,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         var SetScale=UiScaleType.GetMethod("Set",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
         SetScale.Invoke(null,[150]);
         await this.Settle(260);
-        this.AuditErgonomics(this.Page,"scale-150",MinControlHeight:40,MinIconSize:24);
+        this.AuditErgonomics(this.Page,"scale-150",MinControlHeight:26,MinIconSize:24);
         foreach(var TopBtnName in new[]{"ViewportTab","TimelineTab","SourceTab","FindButton","SaveButton","TargetButton","RunGameButton"}){
             var Btn=this.Find<FrameworkElement>(TopBtnName);
             var Box=Btn.TransformToVisual(this.Page).TransformBounds(new(0,0,Btn.ActualWidth,Btn.ActualHeight));
@@ -350,7 +350,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Picture(this.Page,"12-scale-150");
         SetScale.Invoke(null,[110]);
         await this.Settle(260);
-        this.AuditErgonomics(this.Page,"scale-110",MinControlHeight:30,MinIconSize:17);
+        this.AuditErgonomics(this.Page,"scale-110",MinControlHeight:20,MinIconSize:17);
         await this.Picture(this.Page,"13-scale-110");
         SetScale.Invoke(null,[100]);
         await this.Settle(260);

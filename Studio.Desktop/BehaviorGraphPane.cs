@@ -37,7 +37,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     }
     private sealed class Card(string Node):ContentControl{
         internal readonly string Node=Node;
-        internal readonly Border Frame=new(){BorderThickness=new Thickness(1),Padding=new Thickness(8,6)};
+        internal readonly Border Frame=new(){BorderThickness=new Thickness(1),Padding=new Thickness(1)};
         internal readonly TextBlock Running=new(){Text="実行中",Foreground=Ui.Brush("UiWarn"),Visibility=Visibility.Collapsed};
         internal string Label="";
         internal Ellipse? Port;
@@ -48,7 +48,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     private readonly Canvas Board=new(){Background=Ui.Brush("UiVoid"),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
     private readonly ScrollViewer View;
     private readonly ColumnDefinition SideColumn=new();
-    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6,4)};
+    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(1)};
     private readonly Button AddNodeButton,UndoButton,RedoButton;
     private readonly Flyout AddNodeFlyout;
     private readonly List<Field> Fields=[];
@@ -89,7 +89,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         this.AddNodeFlyout=Ui.Flyout(Menu);
         void AddCategory(string Title,params string[] Words){
             if(Menu.Children.Count>0){Menu.Children.Add(Ui.Divider());}
-            Menu.Children.Add(new TextBlock{Text=Title,Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,Margin=new Thickness(6,2)});
+            Menu.Children.Add(new TextBlock{Text=Title,Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,Margin=new Thickness(1)});
             foreach(var Shape in BehaviorNodeShape.All.Where(S=>Words.Contains(S.Word))){
                 var Item=Ui.Button(Icons[Shape.Word],Shape.Label,()=>{
                     this.AddNodeFlyout.Hide();
@@ -110,7 +110,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         ToolTipService.SetToolTip(this.AddNodeButton,"選んだノードの下に新しいノードを追加");
         this.AddNodeButton.Click+=(_,_)=>this.AddNodeFlyout.ShowAt(this.AddNodeButton);
 
-        var Top=new Grid{ColumnSpacing=UiScale.Gap,Background=Ui.Brush("UiPanel"),Padding=new Thickness(4)};
+        var Top=new Grid{ColumnSpacing=UiScale.Gap,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1)};
         Put(Top,this.Graphs,GridLength.Auto);
         Put(Top,this.AddNodeButton,GridLength.Auto);
         Put(Top,this.UndoButton,GridLength.Auto);
@@ -120,7 +120,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         var Middle=new Grid{ColumnSpacing=UiScale.Gap};
         Put(Middle,this.View,new(1,GridUnitType.Star));
         Middle.ColumnDefinitions.Add(this.SideColumn);
-        var SideView=new ScrollViewer{Content=this.Side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.Brush("UiPanel"),Padding=new Thickness(6)};
+        var SideView=new ScrollViewer{Content=this.Side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1)};
         Grid.SetColumn(SideView,1);
         Middle.Children.Add(SideView);
         var All=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};

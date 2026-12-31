@@ -18,7 +18,10 @@ public sealed partial class StudioTheme:ResourceDictionary{
         this["UiSmall"]=UiScale.Small;
         this["UiCode"]=UiScale.Code;
         this["UiTitle"]=UiScale.Title;
-        this["UiTitleLine"]=UiScale.Size(26);
+        this["UiTitleLine"]=UiScale.Size(22);
+        this["UiTabText"]=UiScale.TabText;
+        this["UiTabHeight"]=UiScale.Tab;
+        this["UiTabLine"]=UiScale.Tab-2;
         this["UiLine"]=UiScale.Line;
         this["UiListRow"]=UiScale.ListRow;
         this["UiRow"]=UiScale.Row;

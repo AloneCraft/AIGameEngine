@@ -28,7 +28,7 @@ public sealed partial class StudioPage{
     private bool ShowsGizmo=true;
     private DispatcherTimer? StatsTimer;
     private readonly TextBlock StatsText=new(){Foreground=Ui.Tint("#D8D2E8")};
-    private readonly Border StatsArea=new(){Background=Ui.Tint("#17151D"),Opacity=.85,Padding=new Thickness(6,3,6,3),Margin=new Thickness(6),
+    private readonly Border StatsArea=new(){Background=Ui.Tint("#17151D"),Opacity=.85,Padding=new Thickness(6,3,6,3),Margin=new Thickness(1),
         HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Bottom,IsHitTestVisible=false,Visibility=Visibility.Collapsed};
     private long PicturesSeen;
 
@@ -48,7 +48,7 @@ public sealed partial class StudioPage{
             });
         }
         foreach(var Speed in SpeedSteps){this.SpeedItems[Speed]=this.AddChoice(this.SpeedMenu,"speed",Speed+" 倍",()=>this.SetCameraSpeed(Speed));}
-        this.SpeedMenu.Children.Add(new TextBlock{Text="右ドラッグの間にホイールを回しても変わります。",Margin=new Thickness(6,2,6,2),MaxWidth=UiScale.Size(236),
+        this.SpeedMenu.Children.Add(new TextBlock{Text="右ドラッグの間にホイールを回しても変わります。",Margin=new Thickness(1),MaxWidth=UiScale.Size(236),
             TextWrapping=TextWrapping.Wrap,Foreground=Ui.Brush("UiSub")});
         foreach(var Percent in DetailSteps){
             this.DetailItems[Percent]=this.AddChoice(this.ResolutionChoices,"size",Percent+"%",()=>{
@@ -293,7 +293,7 @@ public sealed partial class StudioPage{
         var Name=CameraNames.First(Item=>Item.Kind==Kind);
         AutomationProperties.SetName(Added.InputHost,"シーンビューポート（"+Name.Label+"）");
         Added.InputHost.PointerPressed+=(_,Args)=>this.PickInView(Added,Args);
-        var Label=new Border{Background=Ui.Tint("#17151D"),Opacity=.85,Padding=new Thickness(6,3,6,3),Margin=new Thickness(6),IsHitTestVisible=false,
+        var Label=new Border{Background=Ui.Tint("#17151D"),Opacity=.85,Padding=new Thickness(6,3,6,3),Margin=new Thickness(1),IsHitTestVisible=false,
             HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top,Child=new TextBlock{Text=Name.Label,Foreground=Ui.Tint("#D8D2E8")}};
         var Cell=new Grid{Background=Ui.Brush("UiPanel")};
         Cell.Children.Add(Label);
