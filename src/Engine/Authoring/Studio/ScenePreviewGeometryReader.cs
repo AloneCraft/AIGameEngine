@@ -27,9 +27,9 @@ internal sealed partial record ScenePreviewGeometry{
             var PathName=FindAsset(GameDirectory,FilePath,".cgeplaces",".material.json",".cgesurface")
                 ??FindAsset(TemplateDirectory,FilePath,".cgeplaces",".material.json",".cgesurface");
             return PathName!=null?File.ReadAllBytes(PathName):null;
-        });
+        },Tiles=>FindTiles(GameDirectory,TemplateDirectory,Tiles));
 
-    internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token,Func<string,byte[]?>? ResolveBytes=null){
+    internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token,Func<string,byte[]?>? ResolveBytes=null,Func<string,string?>? ResolveFile=null){
         var Scene=JsonNode.Parse(Text);
         var Root=Scene?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
         var Models=new Dictionary<string,(ImportedScene Scene,(int MeshIndex,Matrix4x4 Local,Vector3 Color,ImportedWorldGrid? Grid,int? MaterialIndex)[] Parts)?>(StringComparer.Ordinal);
@@ -273,8 +273,8 @@ internal sealed partial record ScenePreviewGeometry{
             Instances.Add(new(MeshIndex,NodeIndex,World,Color,Grid));
         }
 
-        // 戻り値は、子を含めた大きさ。
-        (Vector3 Low,Vector3 High) Visit(JsonObject Node,Matrix4x4 Parent){
+        // 戻り値は、子を含めた大きさ。Solid は地形を除いた大きさで、全体の視点合わせに使う（地形は展示よりずっと広い）。
+        (Vector3 Low,Vector3 High,Vector3 SolidLow,Vector3 SolidHigh) Visit(JsonObject Node,Matrix4x4 Parent){
             Token.ThrowIfCancellationRequested();
             var Components=ComponentsOf(Node);
             var World=WorldOf(Components,Parent);
@@ -284,6 +284,8 @@ internal sealed partial record ScenePreviewGeometry{
             Spans.Add(default);
             var Smallest=new Vector3(float.PositiveInfinity);
             var Largest=new Vector3(float.NegativeInfinity);
+            var GroundLow=new Vector3(float.PositiveInfinity);
+            var GroundHigh=new Vector3(float.NegativeInfinity);
             var MeshMaterialPaths=(string?)Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Windows.MeshMaterials")?["members"]?["Paths"];
             var MaterialOverrides=!string.IsNullOrEmpty(MeshMaterialPaths)?MeshMaterialPaths.Split('|'):null;
             foreach(var Component in Components){
@@ -316,6 +318,12 @@ internal sealed partial record ScenePreviewGeometry{
                             AddInstance(Primitive,Index,World,PrimitiveColor(Components),null,ref Smallest,ref Largest);
                         }
                         break;
+                    case "AIGameEngine.Runtime.Windows.Terrain":
+                        foreach(var Cell in TerrainMeshes(Members,World.Translation,ResolveFile,Token)){
+                            Cell.Anchor.TryToSingle(out var Anchor);
+                            AddInstance(RegisterMesh(Cell.Positions,Cell.Normals,Cell.Indices),Index,Matrix4x4.CreateTranslation(Anchor),TerrainColor,null,ref GroundLow,ref GroundHigh);
+                        }
+                        break;
                     case "AIGameEngine.Runtime.Windows.ParticleBurst":
                         var BurstCount=(int?)Members?["Count"]??8;
                         if(BurstCount<=0){break;}
@@ -340,15 +348,21 @@ internal sealed partial record ScenePreviewGeometry{
             if(Node["children"] is JsonArray Children){
                 foreach(var Child in Children.OfType<JsonObject>()){
                     var Inner=Visit(Child,World);
-                    Smallest=Vector3.Min(Smallest,Inner.Low);
-                    Largest=Vector3.Max(Largest,Inner.High);
+                    Smallest=Vector3.Min(Smallest,Inner.SolidLow);
+                    Largest=Vector3.Max(Largest,Inner.SolidHigh);
+                    GroundLow=Vector3.Min(GroundLow,Inner.Low);
+                    GroundHigh=Vector3.Max(GroundHigh,Inner.High);
                 }
             }
-            Spans[Index]=new(Nodes.Count-1,Smallest,Largest);
-            return (Smallest,Largest);
+            var Low=Vector3.Min(Smallest,GroundLow);
+            var High=Vector3.Max(Largest,GroundHigh);
+            Spans[Index]=new(Nodes.Count-1,Low,High);
+            return (Low,High,Smallest,Largest);
         }
 
-        var (Minimum,Maximum)=Visit(Root,Matrix4x4.Identity);
+        var Whole=Visit(Root,Matrix4x4.Identity);
+        var (Minimum,Maximum)=(Whole.SolidLow,Whole.SolidHigh);
+        if(Minimum.X>Maximum.X){(Minimum,Maximum)=(Whole.Low,Whole.High);}
         var IsPlaceholder=false;
         string? PlaceholderSummary=null;
         if(Instances.Count==0){
