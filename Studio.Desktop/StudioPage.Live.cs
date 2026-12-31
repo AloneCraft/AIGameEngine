@@ -74,19 +74,22 @@ public sealed partial class StudioPage{
         }
         if(ShouldQueue){this.DispatcherQueue.TryEnqueue(this.FlushBuildProgress);}
     }
-    private void FlushBuildProgress(){
+    private void FlushBuildProgress()=>this.FlushBuildProgress(ForceLog:false);
+    private void FlushBuildProgress(bool ForceLog){
         string Text;
         string Notice;
+        bool Building;
         lock(this.BuildLogSync){
             this.BuildUiPending=false;
+            Building=this.LiveBuilding;
             Text=string.Join('\n',this.BuildLogLines);
             Notice=this.CurrentBuildNoticeUnlocked();
         }
-        if(this.Inspector!=null&&this.LiveBuilding){
+        if(this.Inspector!=null&&(Building||ForceLog)){
             this.Inspector.Text=Text;
             this.Inspector.SelectionStart=Text.Length;
         }
-        if(this.LiveBuilding){
+        if(Building){
             this.Status.Text=Notice;
             this.ShowViewState();
         }
@@ -173,6 +176,7 @@ public sealed partial class StudioPage{
         this.Live=null;
         this.CloseBrowserLive();
         this.DropPrepared();
+        this.DetachLiveSync();
         // 前のゲームの誤りを、次のゲームのものに見せない。
         this.ForgetLogProblem();
     }
@@ -182,11 +186,25 @@ public sealed partial class StudioPage{
     /// <summary>今の版を用意する。普通のビルドになることがあるので、ほかのビルドとは順番に行う。</summary>
     private async Task<GameVersion> LatestVersion(LiveGame Live,Dictionary<string,string> Unsaved,CancellationToken Token,bool ToRun){
         await this.BuildTurn.WaitAsync(Token);
-        try{return await Live.Latest(Unsaved,Token,ToRun);}
-        finally{
+        var Succeeded=false;
+        try{
+            var Result=await Live.Latest(Unsaved,Token,ToRun);
+            Succeeded=true;
+            return Result;
+        }finally{
+            var WasBuilding=this.LiveBuilding;
             this.LiveBuilding=false;
-            lock(this.BuildLogSync){this.BuildClock.Stop();}
-            this.FlushBuildProgress();
+            TimeSpan Elapsed;
+            lock(this.BuildLogSync){
+                this.BuildClock.Stop();
+                Elapsed=this.BuildClock.Elapsed;
+            }
+            this.FlushBuildProgress(ForceLog:WasBuilding);
+            if(WasBuilding&&this.Status.Text.StartsWith("裏ビルド中",StringComparison.Ordinal)){
+                this.Status.Text=Succeeded
+                    ?$"裏ビルド完了 ({(int)Elapsed.TotalSeconds}s)"
+                    :"ビルドに失敗しました。下部のログを確認してください。";
+            }
             this.ShowViewState();
             this.BuildTurn.Release();
         }
@@ -306,11 +324,16 @@ public sealed partial class StudioPage{
     }
     private void StartPrepared(GameVersion Version){
         this.PreparedWatch=NewWatchFile();
-        this.Prepared=PreparedGame.Start(ViewHost,Version.AssemblyPath,Info=>Info.Environment[BehaviorGraphWatchFile.Variable]=this.PreparedWatch);
+        var Sync=this.CreatePreparedLiveSync();
+        this.Prepared=PreparedGame.Start(ViewHost,Version.AssemblyPath,Info=>{
+            Info.Environment[BehaviorGraphWatchFile.Variable]=this.PreparedWatch;
+            Info.Environment[AIGameEngine.Runtime.Windows.LiveSyncProtocol.PipeVariable]=Sync.PipeName;
+        });
     }
     private void DropPrepared(){
         this.Prepared?.Dispose();
         this.Prepared=null;
+        this.DropPreparedLiveSync();
     }
     private async Task StartGame(LiveGame Live,string Name,GameVersion Version,CancellationToken Token){
         Token.ThrowIfCancellationRequested();
@@ -320,13 +343,16 @@ public sealed partial class StudioPage{
             this.StartPrepared(Version);
         }
         // 渡すのを待つ間に、次の用意が始まることがある。
-        var (Used,Watched)=(this.Prepared!,this.PreparedWatch);
+        var (Used,Watched,Sync)=(this.Prepared!,this.PreparedWatch,this.PreparedLiveSync);
         this.Prepared=null;
+        this.PreparedLiveSync=null;
         var Child=await Used.Run(Version);
         var Same=this.Game==Name;
         var Started=new StartedGame(Live,Name,++this.RunCount);
         this.RunningGame=Child;
         this.RunningGameNumber=Started.Number;
+        this.BeginPlayModeRevert();
+        this.AttachLiveSync(Sync);
         this.ShowRunButton(true);
         if(Same){this.WatchGraph(Watched);}
         this.WatchGame(Started,Child,Used.Errors,Version,Watched,Warm:true);
@@ -348,9 +374,13 @@ public sealed partial class StudioPage{
                 var WasActive=this.RunningGameNumber==Game.Number&&ReferenceEquals(this.RunningGame,Child);
                 if(WasActive){
                     this.RunningGame=null;
+                    this.DetachLiveSync();
                     this.ShowRunButton(false);
                 }
                 if(Child.ExitCode==0){
+                    if(WasActive&&this.EndPlayModeAndRevert()){
+                        this.Status.Text="ゲームを停止し、実行中の変更を取り消しました";
+                    }
                     // 動いている間に書いた注意は、ブラウザーと同じように、ログに載せるだけにする。
                     if(Game.Number==this.RunCount&&this.Game==Game.Name&&!this.ShowsLogProblem&&await Errors is {Length:>0} Notes){this.Inspector.Text=Notes;}
                     return;
@@ -370,10 +400,15 @@ public sealed partial class StudioPage{
                             if(this.Live?.Live!=Game.Live){return;}
                         }
                         var Again=NewWatchFile();
-                        var Cold=PreparedGame.Start(ViewHost,Version.AssemblyPath,Info=>Info.Environment[BehaviorGraphWatchFile.Variable]=Again,Warm:false);
+                        var NextSync=new LiveSyncServer();
+                        var Cold=PreparedGame.Start(ViewHost,Version.AssemblyPath,Info=>{
+                            Info.Environment[BehaviorGraphWatchFile.Variable]=Again;
+                            Info.Environment[AIGameEngine.Runtime.Windows.LiveSyncProtocol.PipeVariable]=NextSync.PipeName;
+                        },Warm:false);
                         var Next=await Cold.Run(Version);
                         this.RunningGame=Next;
                         this.RunningGameNumber=Game.Number;
+                        this.AttachLiveSync(NextSync);
                         this.ShowRunButton(true);
                         // 待つ間に別の実行を見張り始めていたら、そちらを続ける。
                         if(Shown&&this.GraphWatched==null){this.WatchGraph(Again);}
@@ -385,6 +420,7 @@ public sealed partial class StudioPage{
                     }catch(Exception Error)when(Error is IOException or InvalidOperationException or System.ComponentModel.Win32Exception){this.ShowError(Error);}
                     return;
                 }
+                if(WasActive){this.EndPlayModeAndRevert();}
                 if(Game.Number!=this.RunCount||this.Game!=Game.Name){
                     // 直した後の今の版が止まったように見せない。
                     this.Status.Text=$"前に始めた「{Game.Name}」が誤りで終わりました。";

@@ -71,4 +71,12 @@ internal sealed class SceneEditHistory{
         this.Cursor=Index;
         return this.Items[this.Cursor];
     }
+
+    internal (SceneEditEntry[] Entries,int Cursor) Capture()=>([..this.Items],this.Cursor);
+
+    internal void Restore((SceneEditEntry[] Entries,int Cursor) Snapshot){
+        this.Items.Clear();
+        this.Items.AddRange(Snapshot.Entries);
+        this.Cursor=Math.Clamp(Snapshot.Cursor,-1,this.Items.Count-1);
+    }
 }

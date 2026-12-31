@@ -104,4 +104,30 @@ public sealed class SceneGizmoTests{
         Assert.True(MathF.Abs(Gizmo.Turned)>0.05f);
         Assert.NotNull(Gizmo.Edit());
     }
+
+    [Fact,Trait("Category","Unit")]public void InfiniteDragContinuesFarPastScreenEdge(){
+        // 単軸移動：画面端よりはるかに大きい 5000px でも滑らかに移動する
+        var Move=Make("Position",Yaw:.4f,Pitch:.2f);
+        Assert.True(Move.TryBeginAxis(ToPoint(Move.GrabPoint(0)!.Value)));
+        Move.PointerMoveInfinite(new Vector2(5000,0));
+        var MoveEdit=Move.Edit();
+        Assert.NotNull(MoveEdit);
+        Assert.True(Math.Abs(MoveEdit!.Value.Value.GetProperty("R").GetDouble())>5);
+
+        // 2 軸平面移動（RF）：法線軸 U を 0 に保ったまま無限に移動する
+        var Plane=Make("Position",Yaw:.4f,Pitch:.45f);
+        Assert.True(Plane.TryBeginAxis(ToPoint(Plane.GrabPoint(3)!.Value)));
+        Plane.PointerMoveInfinite(new Vector2(3000,-2000));
+        var PlaneEdit=Plane.Edit();
+        Assert.NotNull(PlaneEdit);
+        Assert.Equal(0,PlaneEdit!.Value.Value.GetProperty("U").GetDouble(),5);
+        Assert.True(Math.Abs(PlaneEdit.Value.Value.GetProperty("R").GetDouble())>2);
+        Assert.True(Math.Abs(PlaneEdit.Value.Value.GetProperty("F").GetDouble())>2);
+
+        // 単軸回転：大きく直線ドラッグしても複数周まで回転できる
+        var Rot=Make("Rotation",Yaw:.4f,Pitch:.3f);
+        Assert.True(Rot.TryBeginAxis(ToPoint(Rot.GrabPoint(1)!.Value)));
+        Rot.PointerMoveInfinite(new Vector2(4000,0));
+        Assert.True(MathF.Abs(Rot.Turned)>MathF.Tau);
+    }
 }

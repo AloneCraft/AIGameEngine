@@ -145,4 +145,13 @@ public sealed class SceneInstanceTable{
         SceneInstanceSlot Slot=this.Slots[SlotIndex];
         return Slot.Alive?new SceneInstance(SlotIndex,Slot.Version):SceneInstance.None;
     }
+
+    /// <summary>生きている全 Scene インスタンスを順に訪れる。一覧のコピーは作らない。</summary>
+    public void ForEachAlive(Action<SceneInstanceSlot> Visit){
+        ArgumentNullException.ThrowIfNull(Visit);
+        for(var Index=0;Index<this.Slots.Count;Index++){
+            var Slot=this.Slots[Index];
+            if(Slot.Alive){Visit(Slot);}
+        }
+    }
 }

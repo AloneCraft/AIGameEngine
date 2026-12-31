@@ -86,6 +86,8 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     internal EditorCameraPose?EditorCamera{get;private set;}
     private AIGameEngine.Contracts.RenderPreviewEffects EditorEffects=AIGameEngine.Contracts.RenderPreviewEffects.All;
     private FramePixelReader?EditorFrameReader;
+    private LiveSyncClient?LiveSync;
+    private bool LiveSyncChecked;
     public RenderServer?Renderer{get;private set;}
     public InputServer Input{get;private set;}=new(new InputActionMap([]));
     internal RenderCamera RenderCamera{get;set;}
@@ -442,6 +444,8 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     public void Dispose(){
         if(this.Disposed){return;}
         this.StopRumble();
+        this.LiveSync?.Dispose();
+        this.LiveSync=null;
         this.Disposed=true;
         try{
             this.WorldStreaming?.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -454,6 +458,8 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     public async ValueTask DisposeAsync(){
         if(this.Disposed){return;}
         this.StopRumble();
+        this.LiveSync?.Dispose();
+        this.LiveSync=null;
         this.Disposed=true;
         try{
             if(this.WorldStreaming is not null){

@@ -66,6 +66,7 @@ internal sealed unsafe partial class CubeViewport{
         this.ShadowDirty=true;
         this.Invalidate();
     }
+    internal (float Yaw,float Pitch) ViewAngles=>(this.Yaw,this.Pitch);
     private ViewportMoment Moment=>new(this.Position,this.Yaw,this.Pitch,this.Moved,this.DraggedLight,this.SceneLighting);
     private void Restore(ViewportMoment To){
         (this.Position,this.Yaw,this.Pitch)=(To.Position,To.Yaw,To.Pitch);

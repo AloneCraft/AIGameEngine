@@ -59,6 +59,7 @@ public sealed partial class StudioPage{
     }
     private void ShowSceneEdit(Document Scene,string Text,string Id,string Icon="edit",string? Title=null,string? Detail=null){
         var BeforeText=Scene.Text;
+        this.RecordPrePlayScene(Scene.Path,BeforeText);
         var BeforeNodeId=this.ActiveNodeId;
         var Saved=this.Current is {} Current&&Current.Path==Scene.Path?Current:Scene;
         var WasSwitching=this.Switching;
@@ -74,6 +75,7 @@ public sealed partial class StudioPage{
         var EntryTitle=Title??(this.NodeDisplayName(Id)+" を編集");
         var EntryDetail=Detail??Scene.Path;
         this.RecordSceneHistory(Scene.Path,Icon,EntryTitle,EntryDetail,BeforeText,Text,Id,BeforeNodeId);
+        this.SyncSceneDiffToGame(BeforeText,Text);
         this.Status.Text="シーンを編集しました · "+Scene.Path;
     }
     private void AddFloor(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
@@ -213,9 +215,11 @@ public sealed partial class StudioPage{
         this.Code.Text=AfterText;
         foreach(var Field in this.Fields){Field.Accept();}
         if(IsScenePath(Doc.Path)&&AfterText!=BeforeText){
+            this.RecordPrePlayScene(Doc.Path,BeforeText);
             var Detail=string.Join(" / ",Edits.Take(3).Select(E=>$"{E.Member}: {E.Before} → {E.After}"));
             if(Edits.Length>3){Detail+=$" 他 {Edits.Length-3} 件";}
             this.RecordSceneHistory(Doc.Path,"edit",this.NodeDisplayName(Id)+" を編集",Detail,BeforeText,AfterText,Id,Id);
+            this.SyncSceneDiffToGame(BeforeText,AfterText);
         }
         // 待っていた描き直しは、欄を作り直すと取り消される。書いた値を、ここで 3D 画面に出す。
         if(this.ViewportDock.Visibility==Visibility.Visible){this.RefreshSceneViewport(Doc with{Text=this.Code.Text});}

@@ -71,11 +71,15 @@
   </Target>
   <Target Name="PublishCgeShaderArtifacts" AfterTargets="Build" DependsOnTargets="CompileCgeShaderGraphs" Condition="'@(CgeShaderGraph)' != ''">
     <MakeDir Directories="$(TargetDir)Shaders" />
-    <Exec Command="$(CgeShaderToolCommand) shader-graph publish &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeShaderGraph.Filename).cgeshaderartifact&quot; &quot;$(TargetDir)Shaders\%(CgeShaderGraph.Filename).cgeshaderartifact&quot;" />
+    <Copy SourceFiles="@(CgeShaderGraph->'$(CgeShaderGraphIntermediateDirectory)%(Filename).cgeshaderartifact')"
+          DestinationFiles="@(CgeShaderGraph->'$(TargetDir)Shaders\%(Filename).cgeshaderartifact')"
+          SkipUnchangedFiles="true" />
   </Target>
   <Target Name="PublishCgeComputeArtifacts" AfterTargets="Build" DependsOnTargets="CompileCgeComputeShaders" Condition="'@(CgeComputeShader)' != ''">
     <MakeDir Directories="$(TargetDir)Shaders" />
-    <Exec Command="$(CgeShaderToolCommand) shader-graph publish &quot;$(CgeShaderGraphIntermediateDirectory)%(CgeComputeShader.Filename).cgeshaderartifact&quot; &quot;$(TargetDir)Shaders/%(CgeComputeShader.Filename).cgeshaderartifact&quot;" />
+    <Copy SourceFiles="@(CgeComputeShader->'$(CgeShaderGraphIntermediateDirectory)%(Filename).cgeshaderartifact')"
+          DestinationFiles="@(CgeComputeShader->'$(TargetDir)Shaders\%(Filename).cgeshaderartifact')"
+          SkipUnchangedFiles="true" />
   </Target>
   <Target Name="CollectCgeShaderArtifactsForPublish"
           AfterTargets="ComputeFilesToPublish"

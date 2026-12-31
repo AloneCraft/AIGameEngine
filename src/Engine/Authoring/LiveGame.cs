@@ -65,9 +65,10 @@ public sealed class LiveGame:IDisposable{
         catch(FileNotFoundException){return null;}
     }
     /// <summary>
-    /// 最後のビルドの dll。素材や設定がその後に変わっていなければ、少し古くても、これを出してから新しい版に替えられる。なければ null。
+    /// 最後のビルドの dll。素材・シェーダー・エンジンがその後に変わっていても、まずはキャッシュ済み表示をすぐに出し、
+    /// 裏ビルド完了後に最新版へ差し替える（UE/Unity と同じ段階表示）。読めなければビュー側が閉じて最新ビルドを待つ。
     /// </summary>
-    public string? Shown()=>this.Freshness().Check(this.Built())==BuildNeed.Full?null:this.Built();
+    public string? Shown()=>this.Built() is {} Path&&File.Exists(Path)?Path:null;
 
     private BuildFreshness Freshness()=>new(this.Workspace,this.Name,this.Platform);
 

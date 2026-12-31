@@ -13,6 +13,8 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage{
     private string GizmoMode="Position";
     private SceneGizmo? DragGizmo;
+    private System.Numerics.Vector2 GizmoVirtualDelta;
+    private Point GizmoStartPosition;
     /// <summary>軸か数値をドラッグしている間は真。値を合わせる邪魔をしないように、動きを止める。</summary>
     private bool EditingByDrag=>this.DragGizmo!=null||this.SunDragging||this.SunByKey||NumberCell.AnyDragging;
     private SceneGizmo? ViewGizmo;
@@ -89,9 +91,17 @@ public sealed partial class StudioPage{
             return;
         }
         Args.Handled=true;
-        Gizmo.PointerMove(At);
+        var (LockDx,LockDy,UsedLock)=this.NavigationPreview.ConsumeCursorLockDelta(this);
+        if(UsedLock){
+            if(LockDx==0&&LockDy==0){return;}
+            this.GizmoVirtualDelta+=new System.Numerics.Vector2(LockDx,LockDy);
+        }else{
+            this.GizmoVirtualDelta=new System.Numerics.Vector2((float)(Place.X-this.GizmoStartPosition.X),(float)(Place.Y-this.GizmoStartPosition.Y));
+        }
+        Gizmo.PointerMoveInfinite(this.GizmoVirtualDelta);
         var Change=Gizmo.Edit();
         this.DragValue=Change is {} Dragged?Gizmo.Override(Dragged.Id,Dragged.Member,Dragged.Value):null;
+        this.SyncDragTransformToGame(this.DragValue);
         this.NavigationPreview.Preview(Gizmo.Moved());
         this.LabelGizmo();
         if(Change is {} Edit){this.Status.Text=DescribeEdit(Gizmo,Edit.Value);}
@@ -126,6 +136,8 @@ public sealed partial class StudioPage{
         if(this.DragGizmo is not {} Gizmo){return;}
         this.DragGizmo=null;
         this.DragValue=null;
+        this.GizmoVirtualDelta=default;
+        this.NavigationPreview.EndCursorLock(this);
         Gizmo.Cancel();
         this.NavigationPreview.Preview(null);
         this.FinishGizmoDrag();
@@ -142,6 +154,9 @@ public sealed partial class StudioPage{
             if(Gizmo==null||!Gizmo.TryBeginAxis(GizmoPoint(Position))||
                 !this.NavigationPreview.InputHost.CapturePointer(Args.Pointer)){return false;}
             this.DragGizmo=Gizmo;
+            this.GizmoStartPosition=Position;
+            this.GizmoVirtualDelta=default;
+            this.NavigationPreview.BeginCursorLock(this);
             this.NavigationPreview.Adjusting=true;
             this.LabelGizmo();
             Args.Handled=true;
@@ -151,15 +166,24 @@ public sealed partial class StudioPage{
 
     private void EndGizmoDrag(object Sender,PointerRoutedEventArgs Args){
         if(this.EndSunDrag(Args)||this.DragGizmo is not {} Gizmo){return;}
+        var (LockDx,LockDy,UsedLock)=this.NavigationPreview.ConsumeCursorLockDelta(this);
+        if(UsedLock){
+            this.GizmoVirtualDelta+=new System.Numerics.Vector2(LockDx,LockDy);
+        }else{
+            var EndPos=Args.GetCurrentPoint(this.NavigationPreview).Position;
+            this.GizmoVirtualDelta=new System.Numerics.Vector2((float)(EndPos.X-this.GizmoStartPosition.X),(float)(EndPos.Y-this.GizmoStartPosition.Y));
+        }
+        var TotalDrag=this.GizmoVirtualDelta;
+        this.GizmoVirtualDelta=default;
         this.DragGizmo=null;
         this.DragValue=null;
+        this.NavigationPreview.EndCursorLock(this);
         this.NavigationPreview.InputHost.ReleasePointerCapture(Args.Pointer);
         Args.Handled=true;
-        var Point=Args.GetCurrentPoint(this.NavigationPreview).Position;
         var Before=this.ViewportDocument;
         this.Command(Sender,()=>{
             // PointerUp 内の Cancel() で Active / Amount が消える前に、操作内容の文字を確定させる。
-            Gizmo.PointerMove(GizmoPoint(Point));
+            Gizmo.PointerMoveInfinite(TotalDrag);
             var Current=Gizmo.Edit();
             var Detail=Current is {} Preview?DescribeEdit(Gizmo,Preview.Value):"";
             var (Icon,Verb)=Gizmo.Mode switch{

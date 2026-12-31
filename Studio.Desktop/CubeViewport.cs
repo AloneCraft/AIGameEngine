@@ -56,7 +56,11 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private Point? Pointer;
     private bool Panning;
     private bool RightLooking;
+    private readonly StudioCursorLock CursorLock=new();
     internal bool IsRightLooking=>this.RightLooking;
+    internal void BeginCursorLock(object Owner)=>this.CursorLock.Begin(Owner,this.XamlRoot?.RasterizationScale??1.0);
+    internal (float Dx,float Dy,bool UsedLock) ConsumeCursorLockDelta(object Owner)=>this.CursorLock.ConsumeDelta(Owner);
+    internal void EndCursorLock(object Owner)=>this.CursorLock.End(Owner);
     /// <summary>右クリック移動中に押していたキー。離される（KeyUp）までツール切替をさせない。</summary>
     private readonly HashSet<VirtualKey> SuppressedToolKeys=[];
     internal bool IsToolKeySuppressed(VirtualKey Key)=>this.SuppressedToolKeys.Contains(Key);
@@ -76,6 +80,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private float Yaw,Pitch=.18f;
     private Vector3 Position=new(0,2.2f,-6);
     private FlightKeys Held;
+    private FlightMomentum Flight;
     private double PreviousFrame;
     internal bool Animate{get;init;}=true;
     internal ContentControl InputHost{get;}
@@ -184,6 +189,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 this.RightLooking=Right;
                 if(this.Panning){this.BeginPan(Point.Position);}
                 this.Pointer=Point.Position;
+                this.BeginCursorLock(this);
                 Args.Handled=true;
             }
         };
@@ -194,13 +200,21 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 this.Pointer=null;
                 this.Panning=false;
                 this.EndRightLook();
+                this.EndCursorLock(this);
                 return;
             }
-            var To=Current.Position;
-            var X=(float)(To.X-From.X);
-            var Y=(float)(To.Y-From.Y);
+            var (LockDx,LockDy,UsedLock)=this.ConsumeCursorLockDelta(this);
+            float X,Y;
+            if(UsedLock){
+                if(LockDx==0&&LockDy==0){return;}
+                (X,Y)=(LockDx,LockDy);
+            }else{
+                var To=Current.Position;
+                X=(float)(To.X-From.X);
+                Y=(float)(To.Y-From.Y);
+                this.Pointer=To;
+            }
             if(this.Panning){this.Pan(X,Y);}else{this.Orbit(X*.006f,Y*.006f);}
-            this.Pointer=To;
         };
         this.InputHost.PointerWheelChanged+=(_,Args)=>{
             var Point=Args.GetCurrentPoint(this);
@@ -208,18 +222,19 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             this.Approach(Point.Position,Point.Properties.MouseWheelDelta/120f);
             Args.Handled=true;
         };
-        this.InputHost.PointerCaptureLost+=(_,_)=>{this.Pointer=null;this.Panning=false;this.EndRightLook();};
+        this.InputHost.PointerCaptureLost+=(_,_)=>{this.Pointer=null;this.Panning=false;this.EndRightLook();this.EndCursorLock(this);};
         this.InputHost.PointerReleased+=(_,Args)=>{
             var Current=Args.GetCurrentPoint(this);
             if(!Current.Properties.IsRightButtonPressed){this.EndRightLook();}
             this.Panning=Current.Properties.IsMiddleButtonPressed&&!this.RightLooking;
             if(!this.RightLooking&&!this.Panning&&this.Pointer!=null){
                 this.Pointer=null;
+                this.EndCursorLock(this);
                 this.InputHost.ReleasePointerCapture(Args.Pointer);
             }
         };
         this.InputHost.KeyDown+=(_,Args)=>{
-            if(this.RightLooking&&Args.Key is VirtualKey.Q or VirtualKey.W or VirtualKey.E or VirtualKey.R or VirtualKey.A or VirtualKey.S or VirtualKey.D){
+            if(this.RightLooking&&Args.Key is VirtualKey.Q or VirtualKey.W or VirtualKey.E or VirtualKey.A or VirtualKey.S or VirtualKey.D){
                 this.SuppressedToolKeys.Add(Args.Key);
             }
             var Movement=MovementKey(Args.Key);
@@ -272,11 +287,11 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         };
     }
 
-    internal void ClearInput(){this.Held=FlightKeys.None;this.Pointer=null;this.Panning=false;this.RightLooking=false;this.SuppressedToolKeys.Clear();}
+    internal void ClearInput(){this.Held=FlightKeys.None;this.Flight.Reset();this.Pointer=null;this.Panning=false;this.RightLooking=false;this.SuppressedToolKeys.Clear();this.CursorLock.EndAll();}
     internal void SetFlightKey(FlightKeys Key,bool Pressed){
         if(Key==FlightKeys.None){return;}
         if(Pressed){
-            if((this.Held&~FlightKeys.Fast)==FlightKeys.None){this.PreviousFrame=this.Clock.Elapsed.TotalSeconds;}
+            if((this.Held&~FlightKeys.Fast)==FlightKeys.None&&!this.Flight.IsMoving){this.PreviousFrame=this.Clock.Elapsed.TotalSeconds;}
             this.Held|=Key;
             this.Invalidate();
         }else{this.Held&=~Key;}
@@ -284,7 +299,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private static FlightKeys MovementKey(VirtualKey Key)=>Key switch{
         VirtualKey.W=>FlightKeys.Forward,VirtualKey.S=>FlightKeys.Back,
         VirtualKey.A=>FlightKeys.Left,VirtualKey.D=>FlightKeys.Right,
-        VirtualKey.Q=>FlightKeys.Down,VirtualKey.R=>FlightKeys.Up,
+        VirtualKey.Q=>FlightKeys.Down,VirtualKey.E=>FlightKeys.Up,
         VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift=>FlightKeys.Fast,
         _=>FlightKeys.None,
     };
@@ -560,7 +575,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             (this.DepthWidth,this.DepthHeight)=(Width,Height);
         }
         var Now=this.Clock.Elapsed.TotalSeconds;
-        var Move=CameraFlight.Step(this.Held,this.Yaw,this.RightLooking?this.Pitch:0,(float)(Now-this.PreviousFrame),3.2f);
+        var Move=this.Flight.Step(this.Held,this.Yaw,this.RightLooking?this.Pitch:0,(float)(Now-this.PreviousFrame),3.2f);
         this.Position+=Move;
         this.PreviousFrame=Now;
         var Live=this.Moment;
@@ -579,7 +594,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 (this.Moved,this.DraggedLight)=(Live.Moved,Live.DraggedLight);
             }
         }
-        if(this.Animate||(this.Held&~FlightKeys.Fast)!=FlightKeys.None){this.Invalidate();}
+        if(this.Animate||(this.Held&~FlightKeys.Fast)!=FlightKeys.None||this.Flight.IsMoving){this.Invalidate();}
         if(Move!=Vector3.Zero){this.ViewChanged?.Invoke();}
     }
 
@@ -666,31 +681,34 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 View=this.DepthView,DepthClearValue=1,DepthLoadOp=LoadOp.Clear,DepthStoreOp=StoreOp.Store,StencilReadOnly=true,
             };
             var Descriptor=new RenderPassDescriptor{ColorAttachmentCount=1,ColorAttachments=&Color,DepthStencilAttachment=&DepthAttachment};
-            var Pass=Api.CommandEncoderBeginRenderPass(Encoder,&Descriptor);
-            try{
-                if(this.SceneLighting==null){
-                    Api.RenderPassEncoderSetPipeline(Pass,this.Pipeline);
-                    Api.RenderPassEncoderSetBindGroup(Pass,0,this.Group,0,(uint*)null);
-                    Api.RenderPassEncoderDraw(Pass,36,1,0,0);
-                    Api.RenderPassEncoderDraw(Pass,6,1,36,0);
-                }else if(this.InstanceBuffer!=null&&this.SceneGroup!=null&&this.SceneLighting.HasGeometry){
-                    Api.RenderPassEncoderSetPipeline(Pass,this.ScenePipeline);
-                    Api.RenderPassEncoderSetBindGroup(Pass,0,this.SceneGroup,0,(uint*)null);
-                    Api.RenderPassEncoderSetBindGroup(Pass,1,this.ShadowSamplingGroup,0,(uint*)null);
-                    foreach(var Batch in this.SceneLighting.Batches){
-                        var Mesh=this.MeshBuffers[Batch.MeshIndex];
-                        Api.RenderPassEncoderSetVertexBuffer(Pass,0,Mesh.Vertices,0,Mesh.VertexBytes);
-                        Api.RenderPassEncoderSetIndexBuffer(Pass,Mesh.Indices,IndexFormat.Uint32,0,Mesh.IndexBytes);
-                        Api.RenderPassEncoderDrawIndexed(Pass,Mesh.IndexCount,(uint)Batch.InstanceCount,0,0,(uint)Batch.FirstInstance);
+            var NeedWebGpuScene=!this.ShowsPicture||Chosen.Length>0||this.Marks.Count>0;
+            if(NeedWebGpuScene){
+                var Pass=Api.CommandEncoderBeginRenderPass(Encoder,&Descriptor);
+                try{
+                    if(this.SceneLighting==null){
+                        Api.RenderPassEncoderSetPipeline(Pass,this.Pipeline);
+                        Api.RenderPassEncoderSetBindGroup(Pass,0,this.Group,0,(uint*)null);
+                        Api.RenderPassEncoderDraw(Pass,36,1,0,0);
+                        Api.RenderPassEncoderDraw(Pass,6,1,36,0);
+                    }else if(this.InstanceBuffer!=null&&this.SceneGroup!=null&&this.SceneLighting.HasGeometry){
+                        Api.RenderPassEncoderSetPipeline(Pass,this.ScenePipeline);
+                        Api.RenderPassEncoderSetBindGroup(Pass,0,this.SceneGroup,0,(uint*)null);
+                        Api.RenderPassEncoderSetBindGroup(Pass,1,this.ShadowSamplingGroup,0,(uint*)null);
+                        foreach(var Batch in this.SceneLighting.Batches){
+                            var Mesh=this.MeshBuffers[Batch.MeshIndex];
+                            Api.RenderPassEncoderSetVertexBuffer(Pass,0,Mesh.Vertices,0,Mesh.VertexBytes);
+                            Api.RenderPassEncoderSetIndexBuffer(Pass,Mesh.Indices,IndexFormat.Uint32,0,Mesh.IndexBytes);
+                            Api.RenderPassEncoderDrawIndexed(Pass,Mesh.IndexCount,(uint)Batch.InstanceCount,0,0,(uint)Batch.FirstInstance);
+                        }
                     }
-                }
-                if(Lighting?.AtmosphereRadiance is not null){
-                    Api.RenderPassEncoderSetPipeline(Pass,this.SkyPipeline);
-                    Api.RenderPassEncoderSetBindGroup(Pass,0,this.SkyGroup,0,(uint*)null);
-                    Api.RenderPassEncoderDraw(Pass,3,1,0,0);
-                }
-                Api.RenderPassEncoderEnd(Pass);
-            }finally{Api.RenderPassEncoderRelease(Pass);}
+                    if(Lighting?.AtmosphereRadiance is not null&&!this.ShowsPicture){
+                        Api.RenderPassEncoderSetPipeline(Pass,this.SkyPipeline);
+                        Api.RenderPassEncoderSetBindGroup(Pass,0,this.SkyGroup,0,(uint*)null);
+                        Api.RenderPassEncoderDraw(Pass,3,1,0,0);
+                    }
+                    Api.RenderPassEncoderEnd(Pass);
+                }finally{Api.RenderPassEncoderRelease(Pass);}
+            }
             if(Lighting?.Metering!=null&&!this.ShowsPicture){this.MeterExposure(Api,Encoder,Width,Height);}
             var Low=Vector2.Clamp(Shape.Low-new Vector2(Search),Vector2.Zero,this.Marks.Size);
             var High=Vector2.Clamp(Shape.High+new Vector2(Search+1),Vector2.Zero,this.Marks.Size);

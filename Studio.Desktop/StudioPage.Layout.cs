@@ -90,13 +90,19 @@ public sealed partial class StudioPage{
 
     /// <summary>選択中のノードへシーンビューのカメラをフォーカスする。</summary>
     private bool FocusSelectedNode(){
-        if(this.ViewportDock.Visibility!=Visibility.Visible||this.NavigationPreview.Visibility!=Visibility.Visible||this.SceneGeometry is not {} Scene||this.ActiveNodeId is not {} Id){return false;}
+        if(this.ViewportDock.Visibility!=Visibility.Visible||this.NavigationPreview.Visibility!=Visibility.Visible||this.SceneGeometry is not {} Scene){return false;}
+        if(this.ActiveNodeId is not {} Id){
+            this.Status.Text="フォーカスする物をシーン一覧か 3D 画面で選んでください。";
+            return false;
+        }
         if(Scene.TryNodeBounds(Id,out var Center,out var Radius)){
             this.NavigationPreview.FramePoint(Center,Radius);
+            this.Status.Text=$"{this.NodeDisplayName(Id)} にフォーカスしました";
             return true;
         }
         if(this.ShownGizmo() is {} Gizmo){
             this.NavigationPreview.FramePoint(Gizmo.Origin,2f);
+            this.Status.Text=$"{this.NodeDisplayName(Id)} にフォーカスしました";
             return true;
         }
         return false;
@@ -139,11 +145,14 @@ public sealed partial class StudioPage{
         try{
             var Directory=this.Workspace.GameDirectory(Name);
             var Assets=this.Workspace.TemplateAssetDirectory(Name);
-            var (Expanded,Geometry)=await Task.Run(()=>{
+            var (Expanded,Geometry)=await Task.Run<(string,ScenePreviewGeometry?)>(()=>{
+                if(Load.IsCancellationRequested){return ("",null);}
                 var Text=SceneComposition.Expand(Doc.Text,Directory);
-                return (Text,ScenePreviewGeometry.Read(Text,Directory,Assets,Load.Token));
-            },Load.Token);
-            Load.Token.ThrowIfCancellationRequested();
+                if(Load.IsCancellationRequested){return (Text,null);}
+                try{return (Text,ScenePreviewGeometry.Read(Text,Directory,Assets,Load.Token));}
+                catch(OperationCanceledException)when(Load.IsCancellationRequested){return (Text,null);}
+            });
+            if(Load.IsCancellationRequested||Geometry is null){return;}
             this.ExpandedScene=(Doc.Text,Expanded);
             this.SceneGeometry=Geometry;
             this.NavigationPreview.ShowScene(Geometry,Frame);

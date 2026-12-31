@@ -85,6 +85,7 @@ public sealed partial class StudioPage{
     }
 
     private void StopRunningGame(Process Running){
+        var Reverted=false;
         try{
             if(!Running.HasExited){
                 if(!Running.CloseMainWindow()||!Running.WaitForExit(1200)){
@@ -96,10 +97,12 @@ public sealed partial class StudioPage{
         }finally{
             if(ReferenceEquals(this.RunningGame,Running)){
                 this.RunningGame=null;
+                this.DetachLiveSync();
+                Reverted=this.EndPlayModeAndRevert();
                 this.ShowRunButton(false);
             }
         }
-        this.Status.Text="ゲームを停止しました";
+        this.Status.Text=Reverted?"ゲームを停止し、実行中の変更を取り消しました":"ゲームを停止しました";
     }
 
     /// <summary>

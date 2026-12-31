@@ -393,8 +393,10 @@ public sealed partial class StudioPage{
             this.ShowViewState();
         }
     }
-    private GameViewWant WantView(ViewportMoment Moment,string Scene,int Width,int Height)=>
-        new(this.ExpandScene(Scene),Width,Height,this.ShownEffects,this.DragValue,Moment);
+    private GameViewWant WantView(ViewportMoment Moment,string Scene,int Width,int Height){
+        var Expanded=this.ExpandScene(Scene);
+        return new(Expanded,Width,Height,this.ShownEffects,this.DragValue,Moment,this.CurrentLiveOverrides(Expanded));
+    }
     /// <summary>止めた後に遅れて届いた知らせは捨てる。</summary>
     private void OnView(GameView? From,Action Then)=>this.DispatcherQueue.TryEnqueue(()=>{
         if(From!=null&&this.RunningView==From){Then();}

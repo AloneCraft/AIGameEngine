@@ -19,6 +19,7 @@ public sealed partial class StudioPage{
 
     private double SunUntil=double.NegativeInfinity;
     private bool SunByKey,SunDragging,SunDrawn;
+    private readonly object SunCursorOwner=new();
     private Point? SunFrom;
     private Vector2 SunTurn;
     private (string Id,JsonElement Value)? SunEdit;
@@ -62,6 +63,7 @@ public sealed partial class StudioPage{
         if(Vector2.Distance(new((float)At.X,(float)At.Y),Center)>Radius*1.5f||!this.NavigationPreview.InputHost.CapturePointer(Args.Pointer)){return false;}
         this.SunDragging=true;
         this.SunFrom=At;
+        this.NavigationPreview.BeginCursorLock(this.SunCursorOwner);
         this.BeginSun();
         Args.Handled=true;
         return true;
@@ -75,8 +77,15 @@ public sealed partial class StudioPage{
     /// <summary>太陽を動かしている間は真を返す。ほかの操作へは渡さない。</summary>
     private bool MoveSun(Point At){
         if(!this.SunByKey&&!this.SunDragging){return false;}
+        float Dx=0,Dy=0;
+        var UsedLock=false;
+        if(this.SunDragging){
+            (Dx,Dy,UsedLock)=this.NavigationPreview.ConsumeCursorLockDelta(this.SunCursorOwner);
+            if(UsedLock&&Dx==0&&Dy==0){return true;}
+        }
         if(this.SunFrom is {} From&&this.SceneGeometry?.SkySun is {} Sun&&this.CreateGizmo(this.ViewportDocument,Sun) is {} Scene){
-            this.SunTurn+=new Vector2((float)(At.X-From.X),(float)(At.Y-From.Y))*SunTurnPerPixel;
+            if(!UsedLock){(Dx,Dy)=((float)(At.X-From.X),(float)(At.Y-From.Y));}
+            this.SunTurn+=new Vector2(Dx,Dy)*SunTurnPerPixel;
             if(Scene.TurnLight(Sun,this.SunTurn.X,this.SunTurn.Y) is {} Turned){
                 this.SunTurn.Y=Turned.Pitch;
                 this.SunEdit=(Sun,Turned.Value);
@@ -87,7 +96,7 @@ public sealed partial class StudioPage{
                 this.Status.Text="この太陽には Transform がないため、動かせません。";
             }
         }
-        this.SunFrom=At;
+        if(!UsedLock){this.SunFrom=At;}
         return true;
     }
     private void EndSun(){
@@ -110,6 +119,7 @@ public sealed partial class StudioPage{
     private bool EndSunDrag(PointerRoutedEventArgs Args){
         if(!this.SunDragging){return false;}
         this.SunDragging=false;
+        this.NavigationPreview.EndCursorLock(this.SunCursorOwner);
         this.NavigationPreview.InputHost.ReleasePointerCapture(Args.Pointer);
         Args.Handled=true;
         this.EndSun();
@@ -118,6 +128,7 @@ public sealed partial class StudioPage{
     private void CancelSun(){
         if(!this.SunDragging&&!this.SunByKey){return;}
         this.SunDragging=false;
+        this.NavigationPreview.EndCursorLock(this.SunCursorOwner);
         this.SunByKey=false;
         this.SunEdit=null;
         this.EndSun();

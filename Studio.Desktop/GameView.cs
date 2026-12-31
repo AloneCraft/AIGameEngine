@@ -12,7 +12,7 @@ internal sealed record GameViewSource(GameVersion Version,string SceneName){
     internal string? Shape{get;set;}
 }
 /// <summary>描いてほしい内容。前と同じなら、しばらくして描くのを休む。</summary>
-internal sealed record GameViewWant(string Scene,int Width,int Height,RenderPreviewEffects Effects,RenderPreviewTransformOverride? Dragged,ViewportMoment Moment);
+internal sealed record GameViewWant(string Scene,int Width,int Height,RenderPreviewEffects Effects,RenderPreviewTransformOverride? Dragged,ViewportMoment Moment,RenderPreviewTransformOverride[]? LiveTransforms=null);
 
 /// <summary>
 /// ゲームの描画を別のプロセスに頼み、できた絵を受け取る。やり取りは専用のスレッドで行い、画面のスレッドを待たせない。
@@ -157,8 +157,9 @@ internal sealed class GameView:IDisposable{
             var Next=this.Want;
             if(Next!=Sent){
                 ChangedAt=Clock.Elapsed;
-                // ドラッグをやめたときは、保存してある値へ戻すために、同じ文字でももう一度渡す。
-                if(Next.Scene!=Sent.Scene||(Sent.Dragged!=null&&Next.Dragged==null)){
+                var LiveCleared=(Sent.LiveTransforms?.Length??0)>0&&(Next.LiveTransforms?.Length??0)==0;
+                // ドラッグをやめたとき・実行終了で同期値を外したときは、保存してある値へ戻すために、同じ文字でももう一度渡す。
+                if(Next.Scene!=Sent.Scene||(Sent.Dragged!=null&&Next.Dragged==null)||LiveCleared){
                     var Differs=Client.ReplaceScene(new RenderPreviewScene{Camera=CameraOf(Next,Size)},Next.Scene).BuildRequired;
                     if(Differs!=Stale){
                         Stale=Differs;
@@ -181,7 +182,7 @@ internal sealed class GameView:IDisposable{
             var Done=Client.Render(false,new RenderPreviewFrame{
                 Camera=CameraOf(Sent,Size),Effects=Sent.Effects,
                 // 構成が違う間は、番号がずれて、ほかの物を動かしてしまう。
-                TransformOverrides=Sent.Dragged is {} Dragged&&!Stale?[Dragged]:[],
+                TransformOverrides=Stale?[]:MergeTransformOverrides(Sent.Dragged,Sent.LiveTransforms),
             });
             this.Unreleased=Done.UnreleasedGames;
             // 始めた直後と、大きさを変えた直後は、絵がまだない。
@@ -235,6 +236,16 @@ internal sealed class GameView:IDisposable{
             this.HasReady=true;
             this.Pictures++;
         }
+    }
+    private static RenderPreviewTransformOverride[] MergeTransformOverrides(RenderPreviewTransformOverride? Dragged,RenderPreviewTransformOverride[]? Live){
+        if(Live is not {Length:>0}){return Dragged is {} Only?[Only]:[];}
+        if(Dragged is not {} Active){return Live;}
+        var Merged=new List<RenderPreviewTransformOverride>(Live.Length+1);
+        foreach(var Item in Live){
+            if(!string.Equals(Item.ObjectId,Active.ObjectId,StringComparison.Ordinal)){Merged.Add(Item);}
+        }
+        Merged.Add(Active);
+        return [..Merged];
     }
     private static (int Width,int Height) Fit(GameViewWant Want){
         var Shrink=Math.Min(1,Math.Sqrt(MostPixels/((double)Want.Width*Want.Height)));

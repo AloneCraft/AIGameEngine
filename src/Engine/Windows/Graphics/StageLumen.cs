@@ -950,8 +950,9 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         Integers[189]=0;
         Integers[190]=0;
         Integers[191]=0;
-        // Unrealのスクリーンプローブ時間フィルターは約10フレームを保持する。履歴がそれより短ければ、現在までのサンプルを平均する。
-        Target[192]=MathF.Min(1f,MathF.Max(1f/(this.HistoryFrames+1),0.12f*Input.Settings.FinalGatherLightingUpdateSpeed));
+        // UE5 のスクリーンプローブ時間フィルターに近い滑らかさ（約 16 フレーム蓄積）で、斑点のちらつきを抑える。
+        // 履歴がそれより短ければ、現在までのサンプルを平均する。
+        Target[192]=MathF.Min(1f,MathF.Max(1f/(this.HistoryFrames+1),0.06f*Input.Settings.FinalGatherLightingUpdateSpeed));
         Target[193]=0f;
         Target[194]=0.75f;
         Target[195]=Input.ManualExposure;

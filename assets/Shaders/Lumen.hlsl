@@ -1468,9 +1468,9 @@ void RadianceCacheTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
 }
 
 // 画面の点 1 つから出す光線は 64 本しかないので、小さくて明るい物に当たった 1 本が、周りの面を白く飛ばします。
-// 画面で白く飛ぶ明るさを十分に超えた分は、数えません。Unreal の Lumen は、明るい向きの光線を 4 本に分け、1 本ごとに 10 で止めます。
-// ここでは分けないので、1 本を 4 本分の 40 で止めます。
-static const float MaximumGatheredBrightness = 40.0;
+// ここでは 4 本への分割を行わないため、UE5 Lumen の 1 本あたりの上限と同じ 10.0 で止めます。
+// （以前の 40.0 は分散が 16 倍になり、壁や床に大きな明滅・斑点のアーティファクトが出ていた。）
+static const float MaximumGatheredBrightness = 10.0;
 void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
 {
     uint2 probe = groupId.xy;
@@ -1541,9 +1541,15 @@ void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
     float weightSum = 0.0;
     if (centre.w > 0.0)
     {
-        [unroll] for (int dy = -1; dy <= 1; dy++)
+        float3 centreValue = ProbeRadiance.Load(int3(probe * OctahedronTexels + groupThread.xy, 0)).rgb;
+        float centreLuma = dot(centreValue, float3(0.2126, 0.7152, 0.0722));
+        float3 minV = centreValue;
+        float3 maxV = centreValue;
+        float maxNeighborLuma = centreLuma * 2.5 + 0.25;
+        // 5x5 のバイラテラル空間フィルターで、角や段差への光漏れを抑えつつ低周波の斑点を均します。
+        [unroll] for (int dy = -2; dy <= 2; dy++)
         {
-            [unroll] for (int dx = -1; dx <= 1; dx++)
+            [unroll] for (int dx = -2; dx <= 2; dx++)
             {
                 int2 neighbour = int2(probe) + int2(dx, dy);
                 if (any(neighbour < 0) || any(neighbour >= int2(ProbeGrid.xy)))
@@ -1557,18 +1563,40 @@ void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
                 {
                     continue;
                 }
+                float3 sampleValue = ProbeRadiance.Load(int3(neighbour * (int)OctahedronTexels + (int2)groupThread.xy, 0)).rgb;
                 float weight = 1.0;
                 if (dx != 0 || dy != 0)
                 {
                     float plane = abs(dot(position.xyz - centre.xyz, centreNormal.xyz));
-                    weight = 0.5 * saturate(1.0 - plane / (0.05 * centreNormal.w + 0.1)) * pow(saturate(dot(normal.xyz, centreNormal.xyz)), 4.0);
+                    float planeWeight = saturate(1.0 - plane / (0.03 * centreNormal.w + 0.06));
+                    float normalWeight = pow(saturate(dot(normal.xyz, centreNormal.xyz)), 12.0);
+                    float spatialWeight = exp(-(float)(dx * dx + dy * dy) * 0.35);
+                    weight = 0.7 * spatialWeight * planeWeight * normalWeight;
+                    // 突出した 1 本の明るいヒット（firefly）が周囲へ滲むのを抑えます。
+                    float sampleLuma = dot(sampleValue, float3(0.2126, 0.7152, 0.0722));
+                    if (sampleLuma > maxNeighborLuma)
+                    {
+                        sampleValue *= maxNeighborLuma / max(sampleLuma, 1e-4);
+                    }
+                    if (weight > 0.05)
+                    {
+                        minV = min(minV, sampleValue);
+                        maxV = max(maxV, sampleValue);
+                    }
                 }
-                total += ProbeRadiance.Load(int3(neighbour * (int)OctahedronTexels + (int2)groupThread.xy, 0)).rgb * weight;
+                total += sampleValue * weight;
                 weightSum += weight;
             }
         }
+        // 中心プローブ自身が周囲の有効範囲から極端に外れた外れ値なら軽く丸めます。
+        float3 filtered = weightSum > 0.0 ? total / weightSum : centreValue;
+        float3 clamped = clamp(filtered, minV * 0.85, maxV * 1.15 + 0.02);
+        SharedRadiance[groupIndex] = clamped;
     }
-    SharedRadiance[groupIndex] = weightSum > 0.0 ? total / weightSum : 0.0;
+    else
+    {
+        SharedRadiance[groupIndex] = 0.0;
+    }
     SharedWeight[groupIndex] = TexelSolidAngle(groupThread.xy, (float)OctahedronTexels);
     GroupMemoryBarrierWithGroupSync();
     if (groupIndex < 9u)
@@ -1597,8 +1625,9 @@ float4 ProbeIrradiance(uint2 pixel, float3 p, float3 n, float distance, float3 d
         }
         float4 normal = ProbeInfo[index * 2u + 1u];
         float2 bilinear = lerp(1.0 - alpha, alpha, (float2)offset);
-        float plane = dot(position.xyz - p, n) / (0.03 * distance + 0.05);
-        float weight = bilinear.x * bilinear.y * exp(-plane * plane) * (0.05 + saturate(dot(normal.xyz, n))) + 1e-5;
+        float plane = dot(position.xyz - p, n) / (0.02 * distance + 0.04);
+        float nDot = saturate(dot(normal.xyz, n));
+        float weight = bilinear.x * bilinear.y * exp(-plane * plane) * (nDot * nDot) + 1e-6;
         float basis[9];
         ShBasis(direction, basis);
         float3 value = 0.0;
@@ -1632,7 +1661,7 @@ bool PreviousPlace(float3 p, float3 n, out float2 uv)
     float expected = length(p - PreviousCamera.xyz);
     float previous = PreviousSurfaceDistance.SampleLevel(PointClamp, uv, 0);
     float3 previousNormal = PreviousSurfaceNormal.SampleLevel(PointClamp, uv, 0).xyz;
-    return abs(previous - expected) <= 0.03 * expected + 0.05 && dot(previousNormal, n) >= 0.8;
+    return abs(previous - expected) <= 0.02 * expected + 0.03 && dot(previousNormal, n) >= 0.9;
 }
 // 前 frame の、この pixel の surface の履歴。無ければ w = 0。
 float4 Reproject(Texture2D<float4> history, float3 p, float3 n)
@@ -1799,6 +1828,8 @@ float GatheredShare(float roughness)
 {
     return saturate((roughness - 0.75 * Trace.w) / max(0.25 * Trace.w, 1e-4));
 }
+// ReflectionTraceMain と ReflectionResolve が共有する、間引き時のサブピクセル標本位置。
+static const uint2 ReflectionPhases[4] = { uint2(0, 0), uint2(1, 1), uint2(1, 0), uint2(0, 1) };
 // ReflectionTraceOut の a は、光線が当たった所までの長さ。0 なら、その場所に面が無い。
 void ReflectionTraceMain(uint2 tracePixel)
 {
@@ -1807,8 +1838,7 @@ void ReflectionTraceMain(uint2 tracePixel)
         return;
     }
     uint downsample = ProbeGrid.w;
-    static const uint2 phases[4] = { uint2(0, 0), uint2(1, 1), uint2(1, 0), uint2(0, 1) };
-    uint2 pixel = min(tracePixel * downsample + (downsample > 1u ? phases[Pass.z & 3u] : uint2(0, 0)), Screen.xy - 1u);
+    uint2 pixel = min(tracePixel * downsample + (downsample > 1u ? ReflectionPhases[Pass.z & 3u] : uint2(0, 0)), Screen.xy - 1u);
     float distance = SurfaceDistance.Load(int3(pixel, 0));
     if (distance <= 0.0)
     {
@@ -1909,8 +1939,10 @@ void ReflectionResolve(uint2 pixel)
     float spacing = max(reach / 3.0, 1.0);
     // 集める場所を画素ごとにずらします。同じ形で集めると、明るい光線 1 本が四角い模様になります。
     float2 shift = spacing > 1.0 ? (Random2(pixel, Pass.z + 13u) - 0.5) * spacing : 0.0;
-    float2 within = (float2(pixel % downsample) + 0.5) / (float)downsample - 0.5;   // centre の trace から見た pixel の位置。無視すると、trace 1 本ぶんの四角が見えます。
-    float falloff = radius == 1 ? 0.25 : 1.4 / max(reach * reach, 1.0);
+    // trace が実際に標本を取ったサブピクセル位置（phase）を基準に距離を計算する。
+    // ここを (0,0) 固定にすると、視点移動直後に 2x2 のギザギザや段差がそのまま出る。
+    uint2 phase = downsample > 1u ? ReflectionPhases[Pass.z & 3u] : uint2(0, 0);
+    float falloff = radius == 1 ? 0.5 : 1.4 / max(reach * reach, 1.0);
     float3 total = 0.0;
     float weightSum = 0.0;
     float3 squares = 0.0;
@@ -1925,10 +1957,12 @@ void ReflectionResolve(uint2 pixel)
             {
                 continue;
             }
-            uint2 tapPixel = min(uint2(tap) * downsample, Screen.xy - 1u);
+            uint2 tapPixel = min(uint2(tap) * downsample + phase, Screen.xy - 1u);
             float3 tapNormal = SurfaceNormal.Load(int3(tapPixel, 0)).xyz;
-            float away = abs(dot(SurfacePosition(tapPixel, SurfaceDistance.Load(int3(tapPixel, 0))) - p, n));
-            float weight = saturate(1.0 - away / (0.01 * distance + 0.02)) * pow(saturate(dot(tapNormal, n)), 8.0) * exp(-dot(offset - within, offset - within) * falloff);
+            float tapDistance = SurfaceDistance.Load(int3(tapPixel, 0));
+            float away = abs(dot(SurfacePosition(tapPixel, tapDistance) - p, n));
+            float2 sampleDelta = (float2(tapPixel) - float2(pixel)) / (float)max(downsample, 1u);
+            float weight = saturate(1.0 - away / (0.01 * distance + 0.02)) * pow(saturate(dot(tapNormal, n)), 8.0) * exp(-dot(sampleDelta, sampleDelta) * falloff);
             if (weight <= 1e-4)
             {
                 continue;
@@ -2157,7 +2191,9 @@ void ReflectionFilter(uint2 pixel)
     float under = surface.w < 0.0 ? max(Luminance(RoughSpecular(pixel, p, n, distance, reflect(-TowardView(p), n))) * SpecularOcclusion(pixel, n, TowardView(p), 0.6), 1e-6) : 0.0;
     // 光線を飛ばした反射は、近くの物にも当たるので、probe から集めた分だけを暗くする。
     float shade = lerp(1.0, SpecularOcclusion(pixel, n, TowardView(p), roughness), GatheredShare(roughness));
-    float reach = ReflectionRadius(roughness);
+    // ためた数が少ない間（視点移動直後）は間引き trace のギザギザが出るため、鏡面に近い床でも軽くエッジ保持スムージングをかける。
+    float fresh = 1.0 - saturate((here.a - 1.0) / 2.5);
+    float reach = max(ReflectionRadius(roughness), (float)ProbeGrid.w * 1.5 * fresh);
     if (reach <= 1.0)
     {
         ReflectionOut[pixel] = float4(here.rgb * shade, under);
@@ -2176,8 +2212,6 @@ void ReflectionFilter(uint2 pixel)
     }
     float mean = sums.x / 9.0;
     float spread = sqrt(max(sums.y / 9.0 - mean * mean, 0.0));
-    // ためた数が少ない間は、ばらつきを測れないので、明るさの違いを見ずに混ぜます。
-    float fresh = 1.0 - saturate((here.a - 1.0) / 2.0);
     float turn = Random2(pixel, Pass.z + 29u).x * 2.0 * PI;
     float3 total = centre;
     float weightSum = 1.0;

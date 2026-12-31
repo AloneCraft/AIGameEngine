@@ -110,6 +110,11 @@ public sealed partial class EngineHost{
             return !RuntimePlatformRegistry.Current.IsCloseRequested();
         }
         if(this.ExternalSurface is not null){return true;}
+        if(!this.LiveSyncChecked){
+            this.LiveSyncChecked=true;
+            this.LiveSync=LiveSyncClient.TryStart();
+        }
+        this.LiveSync?.Step(this.WorldStorage);
         if(this.Window is null){
             this.EnsureWindow(App);
             return true;

@@ -132,7 +132,10 @@ internal sealed class GameAssemblies{
         private Assembly?Read(AssemblyName Name){
             var Candidate=Path.Combine(Folder,Name.Name+".dll");
             if(!File.Exists(Candidate)||!HasManagedMetadata(Candidate)){return null;}
-            if(new FileInfo(Candidate).Length>CopyLimit){return this.LoadFromAssemblyPath(Candidate);}
+            // Engine.dll と CodeAnalysis.dll は 4MB を超えるが、ビルドで置き換わるのでロックしないようメモリへ写して読む。
+            var AlwaysCopy=string.Equals(Name.Name,"Engine",StringComparison.OrdinalIgnoreCase)
+                ||string.Equals(Name.Name,"CodeAnalysis",StringComparison.OrdinalIgnoreCase);
+            if(!AlwaysCopy&&new FileInfo(Candidate).Length>CopyLimit){return this.LoadFromAssemblyPath(Candidate);}
             var Symbols=Path.ChangeExtension(Candidate,".pdb");
             return this.LoadFromStream(new MemoryStream(File.ReadAllBytes(Candidate)),File.Exists(Symbols)?new MemoryStream(File.ReadAllBytes(Symbols)):null);
         }

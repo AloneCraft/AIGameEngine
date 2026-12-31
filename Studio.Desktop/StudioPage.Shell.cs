@@ -33,7 +33,7 @@ public sealed partial class StudioPage{
         ("Q / W / E","シーン：移動、回転、拡縮"),
         ("F","シーン：選択中の物へフォーカス"),
         ("Shift+Ctrl（移動・回転）","シーン：視点基準の移動（左右・上下）／視点奥行軸で回転"),
-        ("右ドラッグ＋WASD/QR","シーン：視点の移動と見回し（Q 下／R 上、Shift で加速）"),
+        ("右ドラッグ＋WASD/QE","シーン：視点の移動と見回し（Q 下／E 上、押し続けて加速、Shift でさらに加速）"),
         ("中ドラッグ / ホイール","シーン：平行に動かす、近づく・離れる"),
         ("↑ ↓ / ← →","一覧：物を選ぶ、子を閉じる・開く"),
         ("F2","一覧と詳細：物の名前を変える"),
@@ -72,6 +72,7 @@ public sealed partial class StudioPage{
             ToolTipService.SetToolTip(this.Status,this.Status.Text);
         });
         this.PreviewKeyDown+=this.ShellKeyDown;
+        this.AddHandler(KeyDownEvent,new KeyEventHandler(this.ShellKeyFallback),handledEventsToo:false);
         this.Nodes.PreviewKeyDown+=this.NodesKeyDown;
         this.NodeSearch.PreviewKeyDown+=this.NodeSearchKeyDown;
         this.ComponentView.PreviewKeyDown+=this.DetailKeyDown;
@@ -374,6 +375,11 @@ public sealed partial class StudioPage{
         var Control=KeyHeld(VirtualKey.Control);
         Args.Handled=this.ShellKey(Args.Key,Control,KeyHeld(VirtualKey.Shift))||Args.Handled;
     }
+    /// <summary>Uno Desktop で一部コントロールから PreviewKeyDown が届かない場合でも、F キー等の共通ショートカットを拾う。</summary>
+    private void ShellKeyFallback(object Sender,KeyRoutedEventArgs Args){
+        if(Args.Handled||Args.Key!=VirtualKey.F){return;}
+        this.ShellKeyDown(Sender,Args);
+    }
     private bool ShellKey(VirtualKey Key,bool Control,bool Shift){
         // 文字の大きさは、重ねた画面が出ていても変えられる。
         if(Control){
@@ -407,7 +413,7 @@ public sealed partial class StudioPage{
 
     private bool CanHandleViewportFocusKey(){
         if(this.ViewportDock.Visibility!=Visibility.Visible||this.MenuLayer.Visibility==Visibility.Visible||this.EndRename!=null){return false;}
-        if(this.Current is not {} Doc||!IsScenePath(Doc.Path)||this.NavigationPreview.IsRightLooking){return false;}
+        if(this.ViewportDocument is null||this.NavigationPreview.IsRightLooking){return false;}
         if(this.FocusedElement() is TextBox{IsReadOnly:false} or PasswordBox or AutoSuggestBox){return false;}
         return true;
     }

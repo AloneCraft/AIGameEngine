@@ -79,6 +79,7 @@ public sealed partial class StudioPage{
     }
 
     private void ApplyHistoryEntry(Document Saved,SceneEditEntry Entry,string Verb){
+        var BeforeText=this.Code.Text;
         var Next=Saved with{Text=Entry.Text};
         this.Display(Next);
         this.Current=Saved;
@@ -87,6 +88,7 @@ public sealed partial class StudioPage{
         this.SetViewportMode(true);
         if(Entry.SelectedNodeId is {} Id&&this.FindNode(Id)!=null){this.SelectNode(Id);}
         this.RefreshSceneViewport(Next,Reload:true);
+        this.SyncSceneDiffToGame(BeforeText,Next.Text);
         this.UpdateHistoryButton();
         this.Status.Text=$"{Verb} · {Entry.Title}";
     }

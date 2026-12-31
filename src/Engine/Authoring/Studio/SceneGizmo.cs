@@ -435,6 +435,85 @@ internal sealed class SceneGizmo{
         if(MathF.Abs(Next)<this.Length*1000){this.Amount=Next;}
     }
 
+    /// <summary>
+    /// カーソル非表示・無限ドラッグ時の移動量（開始位置からの累積ピクセル）で更新する。
+    /// 画面端や地平線の射影破綻を避け、どの方向にも滑らかにどこまでも操作できる。
+    /// </summary>
+    internal void PointerMoveInfinite(Vector2 Drag){
+        if(this.Axis<0||this.Selected is not {} H){return;}
+        if(!this.Dragged&&Drag.LengthSquared()<4){return;}
+        this.Dragged=true;
+        if(this.Mode=="Rotation"){
+            if(this.Axis is >=3 and <=5){
+                this.Amount=-Drag.Y*.008;
+                this.Amount2=Drag.X*.008;
+                return;
+            }
+            if(this.Project(this.OnRing(this.Axis,this.TurnFrom)) is {} P&&this.Project(this.OnRing(this.Axis,this.TurnFrom+.01f)) is {} Q&&P!=Q){
+                var Tangent=Vector2.Normalize(Q-P);
+                var RadiusPx=this.Project(this.Origin) is {} Center?MathF.Max(24f,Vector2.Distance(Center,P)):MathF.Max(24f,this.Size.Height*ScreenLength);
+                this.Amount=Vector2.Dot(Drag,Tangent)/RadiusPx;
+            }else{
+                this.Amount=Drag.X*.008;
+            }
+            return;
+        }
+        if(this.Mode=="Scale"){
+            if(this.Axis==6){
+                var Unit=Math.Max(40f,this.Size.Height*ScreenLength);
+                this.Amount=Math.Max(-.99,(Drag.X-Drag.Y)/Unit);
+                return;
+            }
+            if(this.Axis is >=3 and <=5){
+                var P=Planes[this.Axis-3];
+                var Diag=Vector3.Normalize(this.Direction(P.A)+this.Direction(P.B));
+                if(this.Project(this.Origin) is {} C&&this.Project(this.Origin+Diag*this.Length) is {} E){
+                    var OnScreen=E-C;
+                    var Pixels=Vector2.Dot(Drag,OnScreen)/MathF.Max(OnScreen.Length(),4);
+                    this.Amount=Math.Max(-.99,Pixels/Math.Max(20,OnScreen.Length()));
+                }
+                return;
+            }
+            if(this.ScreenAxis(this.Axis) is {} SLine){
+                var Vec=SLine.B-SLine.A;
+                var Pixels=Vector2.Dot(Drag,Vec)/MathF.Max(Vec.Length(),4);
+                this.Amount=Math.Max(-.99,Pixels/Math.Max(20,Vec.Length()));
+            }
+            return;
+        }
+        // Position: 開始時の Origin における画面投影の線形ヤコビアンで無限に移動する。
+        if(this.Axis is >=6 and <=8){
+            var MetersPerPx=MathF.Max(this.InView(this.Origin).Z,this.Camera.NearZ)*this.ViewHeight/Math.Max(1,this.Size.Height);
+            var Right=this.Axis==8?0:Drag.X*MetersPerPx;
+            var Up=this.Axis==7?0:-Drag.Y*MetersPerPx;
+            this.WorldShift=this.ViewRight*Right+this.ViewUp*Up;
+            this.Amount=this.Axis==8?Up:Right;
+            this.Amount2=this.Axis==6?Up:0;
+            return;
+        }
+        if(this.Axis is >=3 and <=5){
+            var P=Planes[this.Axis-3];
+            var Da=this.Direction(P.A);
+            var Db=this.Direction(P.B);
+            if(this.Project(this.Origin) is {} C&&this.Project(this.Origin+Da*this.Length) is {} Ea&&this.Project(this.Origin+Db*this.Length) is {} Eb){
+                var A=(Ea-C)/this.Length;
+                var B=(Eb-C)/this.Length;
+                var Det=A.X*B.Y-A.Y*B.X;
+                if(MathF.Abs(Det)>1e-5f){
+                    this.Amount=(Drag.X*B.Y-Drag.Y*B.X)/Det;
+                    this.Amount2=(A.X*Drag.Y-A.Y*Drag.X)/Det;
+                    return;
+                }
+            }
+            return;
+        }
+        if(this.ScreenAxis(this.Axis) is {} Line){
+            var LineVec=Line.B-Line.A;
+            var LineLen=MathF.Max(LineVec.Length(),4);
+            this.Amount=Vector2.Dot(Drag,LineVec)/LineLen*(this.Length/LineLen);
+        }
+    }
+
     /// <summary>今のドラッグの結果。動かしていなければ null。</summary>
     internal (string Id,string Member,JsonElement Value)? Edit(){
         if(this.Axis<0||!this.Dragged||this.Selected is not {} H){return null;}
